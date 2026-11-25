@@ -22,6 +22,7 @@ target_sources(
           ${src_path}/CSRMatrix_ConstructorMethods@Methods.F90
           ${src_path}/CSRMatrix_DiagonalScalingMethods@Methods.F90
           ${src_path}/CSRMatrix_GetBlockColMethods@Methods.F90
+          ${src_path}/CSRMatrix_GetBlockRowMethods@Methods.F90
           ${src_path}/CSRMatrix_GetColMethods@Methods.F90
           ${src_path}/CSRMatrix_GetMethods@Methods.F90
           ${src_path}/CSRMatrix_GetRowMethods@Methods.F90

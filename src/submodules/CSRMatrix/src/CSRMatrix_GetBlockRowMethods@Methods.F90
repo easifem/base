@@ -69,7 +69,7 @@ END IF
   !!
   !! check
   !!
-IF ((.StorageFMT.obj) .NE. FMT_DOF) THEN
+IF ((obj.StorageFMT.2) .NE. FMT_DOF) THEN
   CALL ErrorMSG(  &
     & Msg="For this rotuine storage format should FMT_DOF", &
     & File="CSRMatrix_Method@getMethod.F90", &
