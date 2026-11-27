@@ -439,12 +439,24 @@ INTEGER(I4B), PARAMETER, PUBLIC :: MAX_RANK_FEVARIABLE = 6
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-03-05
-! summary: A collection of common math constants
+! summary: Named mathematical constants
 !
-! Holds named constants as components with default values.
-! The components are real numbers, integers, logicals, small identity
-! matrices and the imaginary unit.
-! `TypeMathOpt` is a constant instance, so use it to read the values.
+! `MathOpt_` collects common constants under readable names. Use them
+! through the named constant `TypeMathOpt`. A short local name keeps
+! the code readable:
+!
+! ```fortran
+! USE BaseType, ONLY: math => TypeMathOpt
+! q = math%sqrt_three_by_two * normS
+! ```
+!
+! Real constants have no suffix. Integer constants end in `_i`.
+! Fractions use `_by_`, so `sqrt_two_by_three` is $\sqrt{2/3}$.
+!
+! Changes:
+!   - 2026-11-27: Add real and integer constants up to ten, thirds and
+!     square roots. Compute `pi` and `e` with intrinsics for full
+!     precision.
 !
 ! Examples
 !
@@ -469,16 +481,62 @@ TYPE :: MathOpt_
   !! Real 3
   REAL(DFP) :: minus_three = -3.0_DFP
   !! Real -3
-  REAL(DFP) :: pi = 3.14159265359_DFP
-  !! The number pi
-  REAL(DFP) :: two_pi = 2.0_DFP * 3.14159265359_DFP
-  !! 2 pi
-  REAL(DFP) :: pi_by_two = 0.5_DFP * 3.14159265359_DFP
-  !! pi / 2
-  REAL(DFP) :: pi_by_four = 0.25_DFP * 3.14159265359_DFP
-  !! pi / 4
-  REAL(DFP) :: e = 2.718281828459045_DFP
-  !! Euler's number
+  REAL(DFP) :: four = 4.0_DFP
+  !! Real 4
+  REAL(DFP) :: minus_four = -4.0_DFP
+  !! Real -4
+  REAL(DFP) :: five = 5.0_DFP
+  !! Real 5
+  REAL(DFP) :: minus_five = -5.0_DFP
+  !! Real -5
+  REAL(DFP) :: six = 6.0_DFP
+  !! Real 6
+  REAL(DFP) :: minus_six = -6.0_DFP
+  !! Real -6
+  REAL(DFP) :: seven = 7.0_DFP
+  !! Real 7
+  REAL(DFP) :: minus_seven = -7.0_DFP
+  !! Real -7
+  REAL(DFP) :: eight = 8.0_DFP
+  !! Real 8
+  REAL(DFP) :: minus_eight = -8.0_DFP
+  !! Real -8
+  REAL(DFP) :: nine = 9.0_DFP
+  !! Real 9
+  REAL(DFP) :: minus_nine = -9.0_DFP
+  !! Real -9
+  REAL(DFP) :: ten = 10.0_DFP
+  !! Real 10
+  REAL(DFP) :: minus_ten = -10.0_DFP
+  !! Real -10
+  REAL(DFP) :: one_by_three = 1.0_DFP / 3.0_DFP
+  !! Real 1/3, used in the volumetric part `tr(A) / 3`
+  REAL(DFP) :: one_by_four = 1.0_DFP / 4.0_DFP
+  !! Real 1/4
+  REAL(DFP) :: two_by_three = 2.0_DFP / 3.0_DFP
+  !! Real 2/3
+  REAL(DFP) :: sqrt_two = SQRT(2.0_DFP)
+  !! $\sqrt{2}$
+  REAL(DFP) :: sqrt_three = SQRT(3.0_DFP)
+  !! $\sqrt{3}$
+  REAL(DFP) :: sqrt_two_by_three = SQRT(2.0_DFP / 3.0_DFP)
+  !! $\sqrt{2/3}$, used in the J2 radial return
+  REAL(DFP) :: sqrt_three_by_two = SQRT(3.0_DFP / 2.0_DFP)
+  !! $\sqrt{3/2}$, von Mises stress $q = \sqrt{3/2}\,\|s\|$
+  REAL(DFP) :: one_by_sqrt_two = 1.0_DFP / SQRT(2.0_DFP)
+  !! $1/\sqrt{2}$, used in the Mandel notation
+  REAL(DFP) :: one_by_sqrt_three = 1.0_DFP / SQRT(3.0_DFP)
+  !! $1/\sqrt{3}$, used in Drucker-Prager models
+  REAL(DFP) :: pi = ACOS(-1.0_DFP)
+  !! The number $\pi$
+  REAL(DFP) :: two_pi = 2.0_DFP * ACOS(-1.0_DFP)
+  !! $2\pi$
+  REAL(DFP) :: pi_by_two = 0.5_DFP * ACOS(-1.0_DFP)
+  !! $\pi/2$
+  REAL(DFP) :: pi_by_four = 0.25_DFP * ACOS(-1.0_DFP)
+  !! $\pi/4$
+  REAL(DFP) :: e = EXP(1.0_DFP)
+  !! Euler's number $e$
   REAL(DFP), DIMENSION(3, 3) :: eye3 = RESHAPE([ &
                                                1.0_DFP, 0.0_DFP, 0.0_DFP, &
                                                0.0_DFP, 1.0_DFP, 0.0_DFP, &
@@ -516,6 +574,30 @@ TYPE :: MathOpt_
   !! Integer 4
   INTEGER(I4B) :: minus_four_i = -4_I4B
   !! Integer -4
+  INTEGER(I4B) :: five_i = 5_I4B
+  !! Integer 5
+  INTEGER(I4B) :: minus_five_i = -5_I4B
+  !! Integer -5
+  INTEGER(I4B) :: six_i = 6_I4B
+  !! Integer 6
+  INTEGER(I4B) :: minus_six_i = -6_I4B
+  !! Integer -6
+  INTEGER(I4B) :: seven_i = 7_I4B
+  !! Integer 7
+  INTEGER(I4B) :: minus_seven_i = -7_I4B
+  !! Integer -7
+  INTEGER(I4B) :: eight_i = 8_I4B
+  !! Integer 8
+  INTEGER(I4B) :: minus_eight_i = -8_I4B
+  !! Integer -8
+  INTEGER(I4B) :: nine_i = 9_I4B
+  !! Integer 9
+  INTEGER(I4B) :: minus_nine_i = -9_I4B
+  !! Integer -9
+  INTEGER(I4B) :: ten_i = 10_I4B
+  !! Integer 10
+  INTEGER(I4B) :: minus_ten_i = -10_I4B
+  !! Integer -10
 END TYPE MathOpt_
 
 TYPE(MathOpt_), PARAMETER :: TypeMathOpt = MathOpt_()
