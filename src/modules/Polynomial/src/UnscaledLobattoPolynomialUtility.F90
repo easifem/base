@@ -18,40 +18,19 @@
 ! date: 2026-10-30
 ! summary: Unscaled integrated Legendre basis utilities.
 !
-! The first two modes are endpoint functions. Interior derivatives are
-! Legendre polynomials. Unlike scaled Lobatto interior modes, their derivative
-! norms are not one.
+! This module provides the unscaled Lobatto basis on the interval
+! `[-1, 1]`. It evaluates the basis and builds its zeros, monomial
+! expansions, gradients, mass matrix and stiffness matrix.
 !
-! Arguments:
-!   None at module scope; see the public interfaces.
+! The first two modes are the endpoint functions. The other modes vanish
+! at both endpoints. Their derivatives are Legendre polynomials.
 !
-! Returns:
-!   Public polynomial and interpolation procedures.
+! Unlike the scaled Lobatto interior modes, the derivative norms of these
+! modes are not one.
 !
 ! Formula:
 ! $$\psi_0=(1-x)/2,\quad\psi_1=(1+x)/2$$
 ! $$\psi_n=(P_n-P_{n-2})/(2n-1),\quad n\ge2$$
-!
-! Examples
-!
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-!
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = UnscaledLobattoEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(1.5_DFP*(x*x-1.0_DFP)/3.0_DFP))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(UnscaledLobattoEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
 
 MODULE UnscaledLobattoPolynomialUtility
 USE GlobalData, ONLY: DFP
@@ -83,42 +62,38 @@ PUBLIC :: UnscaledLobattoStiffnessMatrix
 ! date: 2026-10-30
 ! summary: Return the coefficient of the highest power.
 !
-!  For n=0 and n=1 the current implementation returns +1/2 and -1/2,
-! respectively; these signs disagree with the endpoint functions. The example
-! uses the consistent interior case n=2.
+! Returns the leading coefficient of the polynomial of degree `n`.
+! For `n >= 2`, it is the Legendre leading coefficient divided by
+! `2n - 1`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! @note
+! For `n=0` the function returns `0.5`, and for `n=1` it returns `-0.5`.
+! These signs do not match the endpoint functions. Use `n >= 2` for the
+! interior modes.
+! @endnote
+!
+! @warning
+! With 32-bit integers the result is wrong for `n >= 7`. The factorial of
+! `2n` does not fit in the integer kind.
+! @endwarning
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - coefficient of `x^n`
 !
 ! Formula:
 ! $$p_n(x)=k_n x^n+\cdots$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoLeadingCoeff
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
-!
-! y = UnscaledLobattoLeadingCoeff(n=2_I4B)
-! CALL OK(ABS(y-(1.5_DFP/3.0_DFP)) < 1.0E-11_DFP, &
-!   "Degree two coefficient or norm")
-! END PROGRAM main
-!```
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLeadingCoeff_test_1.F90)
+!   with `n=2`
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoLeadingCoeff(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of UnscaledLobatto polynomial
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP) :: ans
-    !! answer
+    !! coefficient of the highest power
   END FUNCTION UnscaledLobattoLeadingCoeff
 END INTERFACE
 
@@ -127,14 +102,21 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
+! date: 2022-09-08
 ! summary: Square norm of UnscaledLobatto polynomial
 !
+! Returns the integral of the square of the polynomial of degree `n`
+! over `[-1, 1]`.
+!
+! For `n=0` and `n=1`, the value is `2/3`.
+! For `n >= 2`, the value is `4 / ((2n-3)(2n-1)(2n+1))`.
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoNormSQR(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP) :: ans
+    !! square of the norm
   END FUNCTION UnscaledLobattoNormSQR
 END INTERFACE
 
@@ -146,44 +128,36 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Return Lobatto interpolation nodes.
 !
-! n is the number of nodes. For n>=2 both endpoints are included; interior
-! nodes are Jacobi(1,1) roots of degree n-2. This is not a request for zeros
-! of degree n LobattoEval. Use n>=1.
+! Returns `n` nodes on `[-1, 1]`, in increasing order.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Number of returned nodes; use n>=1 and
-! enough nodes for the rule.
+! For `n >= 2`, the nodes are the `n` zeros of the polynomial of degree
+! `n`. The first node is `-1` and the last node is `1`.
+! The interior nodes are the roots of the Jacobi polynomial with
+! `alpha=1` and `beta=1` of degree `n-2`.
+!
+! @note
+! For `n=1`, the only node is `1`. The zero of the polynomial of degree
+! one is `-1`.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP)(n).
+!   ans : REAL(DFP) - nodes, size `n`
 !
 ! Formula:
 ! $$z_1=-1,\quad z_n=1,\quad P_{n-2}^{(1,1)}(z_i)=0$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoZeros
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: z(3)
-!
-! z = UnscaledLobattoZeros(n=3_I4B)
-! CALL OK(MAXVAL(ABS(z- &
-!   [-1.0_DFP, 0.0_DFP, 1.0_DFP])) < 1.0E-11_DFP, &
-!   "Three nodes include both endpoints")
-! END PROGRAM main
-!```
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoZeros_test_1.F90)
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoZeros_test_2.F90)
+!   with several values of `n`
 
 INTERFACE
   MODULE FUNCTION UnscaledLobattoZeros(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of UnscaledLobatto polynomial, should be greater than equal to 2
+    !! number of nodes, `n >= 1`
     REAL(DFP) :: ans(n)
-    !!
+    !! nodes in increasing order
   END FUNCTION UnscaledLobattoZeros
 END INTERFACE
 
@@ -195,43 +169,26 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate one polynomial.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!
-! Returns:
-!   ans : REAL(DFP).
+! Returns the value of the polynomial of degree `n` at the point `x`.
 !
 ! Formula:
-! $$y_i=p_n(x_i)$$
+! $$y=p_n(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoEval_test_1.F90)
+!   compares scalar and vector calls
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = UnscaledLobattoEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(1.5_DFP*(x*x-1.0_DFP)/3.0_DFP))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(UnscaledLobattoEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoEval2]]
 
 INTERFACE UnscaledLobattoEval
   MODULE PURE FUNCTION UnscaledLobattoEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans
-    !! Evaluate UnscaledLobatto polynomial of order n at point x
+    !! value of the polynomial at `x`
   END FUNCTION UnscaledLobattoEval1
 END INTERFACE UnscaledLobattoEval
 
@@ -243,43 +200,27 @@ END INTERFACE UnscaledLobattoEval
 ! date: 2026-10-30
 ! summary: Evaluate one polynomial.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!
-! Returns:
-!   ans : REAL(DFP)(SIZE(x)).
+! Returns the values of the polynomial of degree `n` at all points
+! in `x`.
 !
 ! Formula:
 ! $$y_i=p_n(x_i)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoEval_test_1.F90)
+!   compares scalar and vector calls
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = UnscaledLobattoEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(1.5_DFP*(x*x-1.0_DFP)/3.0_DFP))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(UnscaledLobattoEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoEval1]]
 
 INTERFACE UnscaledLobattoEval
   MODULE PURE FUNCTION UnscaledLobattoEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate UnscaledLobatto polynomial of order n at point x
+    !! value of the polynomial at each point of `x`
   END FUNCTION UnscaledLobattoEval2
 END INTERFACE UnscaledLobattoEval
 
@@ -291,44 +232,26 @@ END INTERFACE UnscaledLobattoEval
 ! date: 2026-10-30
 ! summary: Evaluate polynomials through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points.
-!
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!
-! Returns:
-!   ans : REAL(DFP)(n + 1).
+! Evaluates the polynomials of degree 0 to `n` at the point `x`.
+! Entry `j+1` of the result holds the polynomial of degree `j`.
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
+! $$y_{j+1}=p_j(x),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoEvalAll_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = UnscaledLobattoEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 3)-(1.5_DFP*(x*x-1.0_DFP)/3.0_DFP))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoEvalAll1_]]
 
 INTERFACE UnscaledLobattoEvalAll
   MODULE PURE FUNCTION UnscaledLobattoEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans(n + 1)
-    !! Evaluate UnscaledLobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! values of the polynomials of degree 0 to `n` at `x`
   END FUNCTION UnscaledLobattoEvalAll1
 END INTERFACE UnscaledLobattoEvalAll
 
@@ -340,52 +263,36 @@ END INTERFACE UnscaledLobattoEvalAll
 ! date: 2026-10-30
 ! summary: Evaluate polynomials through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points. Supply enough
-! storage for the active output; trailing entries are not part of the result.
+! Evaluates the polynomials of degree 0 to `n` at the point `x`.
+! It writes the values into the preallocated array `ans`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! The routine sets `tsize` to `n + 1`. Only `ans(1:tsize)` holds the
+! result. Entry `j+1` holds the polynomial of degree `j`.
 !
-! Returns:
-!   Writes ans(:), tsize.
+! @note
+! `ans` must have at least `n + 1` entries.
+! @endnote
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
+! $$y_{j+1}=p_j(x),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-! INTEGER(I4B) :: nr, nc
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL UnscaledLobattoEvalAll_(n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(nr == 3 .AND. nc == 3, "Active dimensions")
-! CALL OK(MAXVAL(ABS(y(:, 3)-(1.5_DFP*(x*x-1.0_DFP)/3.0_DFP))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoEvalAll1]]
 
 INTERFACE UnscaledLobattoEvalAll_
   MODULE PURE SUBROUTINE UnscaledLobattoEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(n + 1)
-    !! Evaluate UnscaledLobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! values of the polynomials of degree 0 to `n` at `x`,
+    !! size at least `n + 1`; active part is `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `ans`, equal to `n + 1`
   END SUBROUTINE UnscaledLobattoEvalAll1_
 END INTERFACE UnscaledLobattoEvalAll_
 
@@ -397,45 +304,29 @@ END INTERFACE UnscaledLobattoEvalAll_
 ! date: 2026-10-30
 ! summary: Evaluate polynomials through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points.
-!
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!
-! Returns:
-!   ans : REAL(DFP)(SIZE(x), n + 1).
+! Evaluates the polynomials of degree 0 to `n` at all points in `x`.
+! Each row of the result belongs to one point.
+! Column `j+1` holds the polynomial of degree `j`.
 !
 ! Formula:
 ! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoEvalAll_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = UnscaledLobattoEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 3)-(1.5_DFP*(x*x-1.0_DFP)/3.0_DFP))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoEvalAll2_]]
 
 INTERFACE UnscaledLobattoEvalAll
 
   MODULE PURE FUNCTION UnscaledLobattoEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(SIZE(x), n + 1)
-    !! Evaluate UnscaledLobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! values of the polynomials; row `i` is point `x(i)`, column `j+1`
+    !! is the polynomial of degree `j`
   END FUNCTION UnscaledLobattoEvalAll2
 END INTERFACE UnscaledLobattoEvalAll
 
@@ -447,54 +338,41 @@ END INTERFACE UnscaledLobattoEvalAll
 ! date: 2026-10-30
 ! summary: Evaluate polynomials through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points. Supply enough
-! storage for the active output; trailing entries are not part of the result.
+! Evaluates the polynomials of degree 0 to `n` at all points in `x`.
+! It writes the values into the preallocated array `ans`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
+! The routine sets `nrow` to `SIZE(x)` and `ncol` to `n + 1`.
+! Only `ans(1:nrow, 1:ncol)` holds the result.
+! Row `i` belongs to the point `x(i)`.
+! Column `j+1` holds the polynomial of degree `j`.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
+! @endnote
 !
 ! Formula:
 ! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL UnscaledLobattoEvalAll_(n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(nr == 3 .AND. nc == 3, "Active dimensions")
-! CALL OK(MAXVAL(ABS(y(:, 3)-(1.5_DFP*(x*x-1.0_DFP)/3.0_DFP))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoEvalAll2]]
 
 INTERFACE UnscaledLobattoEvalAll_
 
   MODULE PURE SUBROUTINE UnscaledLobattoEvalAll2_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! ans(SIZE(x), n + 1)
-    !! Evaluate UnscaledLobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! values of the polynomials, size at least `SIZE(x)` by `n + 1`;
+    !! active part is `ans(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! `nrow` is the number of rows written, equal to `SIZE(x)`
+    !! `ncol` is the number of columns written, equal to `n + 1`
   END SUBROUTINE UnscaledLobattoEvalAll2_
 END INTERFACE UnscaledLobattoEvalAll_
 
@@ -506,40 +384,33 @@ END INTERFACE UnscaledLobattoEvalAll_
 ! date: 2026-10-30
 ! summary: Expand all polynomials through degree n in monomials.
 !
-! Rows correspond to powers and columns to polynomial degrees.
+! Returns the monomial coefficients of the polynomials of degree 0 to `n`.
+! Row `k+1` holds the coefficient of `x**k`.
+! Column `j+1` belongs to the polynomial of degree `j`.
+! The first two columns hold the two endpoint functions.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!
-! Returns:
-!   ans : REAL(DFP)(1:n + 1, 1:n + 1).
+! @note
+! Use `n >= 1`. For `n = 0` the result has one row. It holds only the
+! constant term of the first endpoint function.
+! @endnote
 !
 ! Formula:
-! $$p_j(x)=\sum_{k=0}^{j} C_{k+1,j+1}x^k$$
+! $$p_j(x)=\sum_{k=0}^{n} C_{k+1,j+1}x^k$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: &
-!   UnscaledLobattoMonomialExpansionAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: c(3, 3)
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoMonomialExpansionAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoMonomialExpansionAll_test_2.F90)
 !
-! c = UnscaledLobattoMonomialExpansionAll(n=2_I4B)
-! CALL OK(MAXVAL(ABS(c(:, 3)- &
-!   ([-1.5_DFP, 0.0_DFP, 1.5_DFP]/3.0_DFP))) < 1.0E-11_DFP, &
-!   "Coefficients are ordered by increasing power")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoMonomialExpansion]]
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoMonomialExpansionAll(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP) :: ans(1:n + 1, 1:n + 1)
+    !! coefficients; row `k+1` is the power `k`, column `j+1` is
+    !! the polynomial of degree `j`
   END FUNCTION UnscaledLobattoMonomialExpansionAll
 END INTERFACE
 
@@ -551,341 +422,252 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Expand one polynomial in monomials.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! Returns the monomial coefficients of the polynomial of degree `n`.
+! Entry `k+1` of the result is the coefficient of `x**k`.
 !
-! Returns:
-!   ans : REAL(DFP)(1:n + 1).
+! @note
+! Use `n >= 1`. For `n = 0` the result has one entry. It holds only the
+! constant term of the first endpoint function.
+! @endnote
 !
 ! Formula:
 ! $$p_n(x)=\sum_{k=0}^{n} c_{k+1}x^k$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoMonomialExpansion
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: c(3)
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoMonomialExpansion_test_1.F90)
 !
-! c = UnscaledLobattoMonomialExpansion(n=2_I4B)
-! CALL OK(MAXVAL(ABS(c- &
-!   ([-1.5_DFP, 0.0_DFP, 1.5_DFP]/3.0_DFP))) < 1.0E-11_DFP, &
-!   "Coefficients are ordered by increasing power")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoMonomialExpansionAll]]
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoMonomialExpansion(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP) :: ans(1:n + 1)
+    !! coefficients in increasing power of `x`
   END FUNCTION UnscaledLobattoMonomialExpansion
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!
+!                                           UnscaledLobattoGradientEvalAll
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Evaluate first derivatives through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points.
-!
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!
-! Returns:
-!   ans : REAL(DFP)(1:n + 1).
+! Evaluates the first derivatives of the polynomials of degree 0 to `n`
+! at the point `x`.
+! Entry `j+1` of the result is the derivative of the polynomial of
+! degree `j`.
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
+! $$y_{j+1}=p_j'(x),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoGradientEvalAll_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = UnscaledLobattoGradientEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 3)-(3.0_DFP*x/3.0_DFP))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoGradientEvalAll1_]]
 
 INTERFACE UnscaledLobattoGradientEvalAll
   MODULE PURE FUNCTION UnscaledLobattoGradientEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans(1:n + 1)
+    !! derivative values, entry `j+1` is the degree `j`
   END FUNCTION UnscaledLobattoGradientEvalAll1
 END INTERFACE UnscaledLobattoGradientEvalAll
 
 !----------------------------------------------------------------------------
-!
+!                                          UnscaledLobattoGradientEvalAll_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Evaluate first derivatives through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points. Supply enough
-! storage for the active output; trailing entries are not part of the result.
+! Evaluates the first derivatives of the polynomials of degree 0 to `n`
+! at the point `x`.
+! It writes the values into the preallocated array `ans`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! The routine sets `tsize` to `n + 1`. Only `ans(1:tsize)` holds the
+! result. Entry `j+1` holds the derivative of the polynomial of degree `j`.
 !
-! Returns:
-!   Writes ans(:), tsize.
+! @note
+! `ans` must have at least `n + 1` entries.
+! @endnote
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
+! $$y_{j+1}=p_j'(x),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-! INTEGER(I4B) :: nr, nc
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoGradientEvalAll__test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL UnscaledLobattoGradientEvalAll_( &
-!   n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(nr == 3 .AND. nc == 3, "Active dimensions")
-! CALL OK(MAXVAL(ABS(y(:, 3)-(3.0_DFP*x/3.0_DFP))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoGradientEvalAll1]]
 
 INTERFACE UnscaledLobattoGradientEvalAll_
   MODULE PURE SUBROUTINE UnscaledLobattoGradientEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! derivative values at `x`, size at least `n + 1`;
+    !! active part is `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! ans(1:n + 1)
+    !! number of entries written to `ans`, equal to `n + 1`
   END SUBROUTINE UnscaledLobattoGradientEvalAll1_
 END INTERFACE UnscaledLobattoGradientEvalAll_
 
 !----------------------------------------------------------------------------
-!
+!                                           UnscaledLobattoGradientEvalAll
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Evaluate first derivatives through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points.
-!
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!
-! Returns:
-!   ans : REAL(DFP)(1:SIZE(x), 1:n + 1).
+! Evaluates the first derivatives of the polynomials of degree 0 to `n`
+! at all points in `x`.
+! Each row of the result belongs to one point.
+! Column `j+1` holds the derivative of the polynomial of degree `j`.
 !
 ! Formula:
 ! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoGradientEvalAll_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = UnscaledLobattoGradientEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 3)-(3.0_DFP*x/3.0_DFP))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoGradientEvalAll2_]]
 
 INTERFACE UnscaledLobattoGradientEvalAll
   MODULE PURE FUNCTION UnscaledLobattoGradientEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
+    !! derivative values; row `i` is point `x(i)`, column `j+1`
+    !! is the derivative of the polynomial of degree `j`
   END FUNCTION UnscaledLobattoGradientEvalAll2
 END INTERFACE UnscaledLobattoGradientEvalAll
 
 !----------------------------------------------------------------------------
-!
+!                                          UnscaledLobattoGradientEvalAll_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Evaluate first derivatives through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points. Supply enough
-! storage for the active output; trailing entries are not part of the result.
+! Evaluates the first derivatives of the polynomials of degree 0 to `n`
+! at all points in `x`.
+! It writes the values into the preallocated array `ans`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
+! The routine sets `nrow` to `SIZE(x)` and `ncol` to `n + 1`.
+! Only `ans(1:nrow, 1:ncol)` holds the result.
+! Row `i` belongs to the point `x(i)`.
+! Column `j+1` holds the derivative of the polynomial of degree `j`.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
+! @endnote
 !
 ! Formula:
 ! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoGradientEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoGradientEvalAll__test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL UnscaledLobattoGradientEvalAll_( &
-!   n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(nr == 3 .AND. nc == 3, "Active dimensions")
-! CALL OK(MAXVAL(ABS(y(:, 3)-(3.0_DFP*x/3.0_DFP))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoGradientEvalAll2]]
 
 INTERFACE UnscaledLobattoGradientEvalAll_
   MODULE PURE SUBROUTINE UnscaledLobattoGradientEvalAll2_(n, x, ans, &
                                                           nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! derivative values, size at least `SIZE(x)` by `n + 1`;
+    !! active part is `ans(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! nrow = SIZE(x)
-    !! ncol = n + 1
+    !! `nrow` is the number of rows written, equal to `SIZE(x)`
+    !! `ncol` is the number of columns written, equal to `n + 1`
   END SUBROUTINE UnscaledLobattoGradientEvalAll2_
 END INTERFACE UnscaledLobattoGradientEvalAll_
 
 !----------------------------------------------------------------------------
-!
+!                                                  UnscaledLobattoGradientEval
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Evaluate the first derivative.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!
-! Returns:
-!   ans : REAL(DFP).
+! Evaluates the first derivative of the polynomial of degree `n`
+! at the point `x`.
+! For `n = 0` the derivative is `-0.5`, and for `n = 1` it is `0.5`.
+! For `n >= 2` it is the Legendre polynomial of degree `n - 1`.
 !
 ! Formula:
-! $$y_i=p_n'(x_i)$$
+! $$y=p_n'(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoGradientEval_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = UnscaledLobattoGradientEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(3.0_DFP*x/3.0_DFP))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(UnscaledLobattoGradientEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoGradientEval2]]
 
 INTERFACE UnscaledLobattoGradientEval
   MODULE PURE FUNCTION UnscaledLobattoGradientEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans
+    !! derivative value at `x`
   END FUNCTION UnscaledLobattoGradientEval1
 END INTERFACE UnscaledLobattoGradientEval
-!!
 
 !----------------------------------------------------------------------------
-!
+!                                                  UnscaledLobattoGradientEval
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Evaluate the first derivative.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!
-! Returns:
-!   ans : REAL(DFP)(1:SIZE(x)).
+! Evaluates the first derivative of the polynomial of degree `n`
+! at all points in `x`.
+! Entry `i` of the result belongs to the point `x(i)`.
+! For `n = 0` the derivative is `-0.5`, and for `n = 1` it is `0.5`.
+! For `n >= 2` it is the Legendre polynomial of degree `n - 1`.
 !
 ! Formula:
 ! $$y_i=p_n'(x_i)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoGradientEval_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = UnscaledLobattoGradientEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(3.0_DFP*x/3.0_DFP))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(UnscaledLobattoGradientEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoGradientEval1]]
 
 INTERFACE UnscaledLobattoGradientEval
   MODULE PURE FUNCTION UnscaledLobattoGradientEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x))
+    !! derivative values, `ans(i)` is the value at `x(i)`
   END FUNCTION UnscaledLobattoGradientEval2
 END INTERFACE UnscaledLobattoGradientEval
 
@@ -897,41 +679,27 @@ END INTERFACE UnscaledLobattoGradientEval
 ! date: 2026-10-30
 ! summary: Return the mass matrix on the biunit interval.
 !
-! Rows and columns enumerate modes zero through n.
-!
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!
-! Returns:
-!   ans : REAL(DFP)(n + 1, n + 1).
+! Returns the mass matrix of the unscaled Lobatto polynomials
+! of degree 0 to `n`.
+! Row and column `j+1` belong to the polynomial of degree `j`.
+! The matrix is symmetric.
 !
 ! Formula:
 ! $$M_{ij}=\int_{-1}^{1}p_i(x)p_j(x)\,dx$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoMassMatrix
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: a(3, 3)
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoMassMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoMassMatrix_test_2.F90)
 !
-! a = UnscaledLobattoMassMatrix(n=2_I4B)
-! CALL OK(MAXVAL(ABS(a-TRANSPOSE(a))) < 1.0E-11_DFP, &
-!   "Matrix is symmetric")
-! CALL OK(ABS(a(1, 1)-(2.0_DFP/3.0_DFP)) < 1.0E-11_DFP .AND. &
-!   ABS(a(1, 2)-(1.0_DFP/3.0_DFP)) < 1.0E-11_DFP, &
-!   "Endpoint block agrees with exact integrals")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoStiffnessMatrix]]
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoMassMatrix(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP) :: ans(n + 1, n + 1)
+    !! mass matrix, row and column `j+1` is the degree `j`
   END FUNCTION UnscaledLobattoMassMatrix
 END INTERFACE
 
@@ -943,41 +711,27 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Return the stiffness matrix on the biunit interval.
 !
-! Rows and columns enumerate modes zero through n.
-!
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!
-! Returns:
-!   ans : REAL(DFP)(n + 1, n + 1).
+! Returns the stiffness matrix of the unscaled Lobatto polynomials
+! of degree 0 to `n`.
+! Row and column `j+1` belong to the polynomial of degree `j`.
+! The matrix is symmetric.
 !
 ! Formula:
 ! $$K_{ij}=\int_{-1}^{1}p_i'(x)p_j'(x)\,dx$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoStiffnessMatrix
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: a(3, 3)
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoStiffnessMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoStiffnessMatrix_test_2.F90)
 !
-! a = UnscaledLobattoStiffnessMatrix(n=2_I4B)
-! CALL OK(MAXVAL(ABS(a-TRANSPOSE(a))) < 1.0E-11_DFP, &
-!   "Matrix is symmetric")
-! CALL OK(ABS(a(1, 1)-(0.5_DFP)) < 1.0E-11_DFP .AND. &
-!   ABS(a(1, 2)-(-0.5_DFP)) < 1.0E-11_DFP, &
-!   "Endpoint block agrees with exact integrals")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoMassMatrix]]
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoStiffnessMatrix(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP) :: ans(n + 1, n + 1)
+    !! stiffness matrix, row and column `j+1` is the degree `j`
   END FUNCTION UnscaledLobattoStiffnessMatrix
 END INTERFACE
 
@@ -989,49 +743,38 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Reserved second derivative interface; currently unimplemented.
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! Placeholder for the second derivatives of the polynomials of degree 0
+! to `n` at the point `x`. The body is empty, so it computes nothing.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! @warning
+! Do not call this function. It never sets `ans`, so the result is
+! undefined.
+! @endwarning
+!
+! To get second derivatives today, difference the output of
+! `UnscaledLobattoGradientEval`. The linked test does this.
 !
 ! Returns:
-!   No defined result: the implementation body is empty.
+!   ans : REAL(DFP) - undefined, `n + 1` values
 !
 ! Formula:
 ! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll_test_1.F90)
+!   gradient workaround; it does not call this function
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = UnscaledLobattoGradientEval(n=2_I4B, x=x+h)
-! gm = UnscaledLobattoGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(1.0_DFP))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoLaplacianEvalAll1_]]
 
 INTERFACE UnscaledLobattoLaplacianEvalAll
   MODULE PURE FUNCTION UnscaledLobattoLaplacianEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans(1:n + 1)
+    !! undefined, one entry per degree 0 to `n`
   END FUNCTION UnscaledLobattoLaplacianEvalAll1
 END INTERFACE UnscaledLobattoLaplacianEvalAll
 
@@ -1043,54 +786,37 @@ END INTERFACE UnscaledLobattoLaplacianEvalAll
 ! date: 2026-10-30
 ! summary: Reserved second derivative interface; currently unimplemented.
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! Placeholder for the second derivatives of the polynomials of degree 0
+! to `n` at the point `x`. The body is empty, so it computes nothing.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! @warning
+! Do not call this subroutine. It never sets `ans` or `tsize`, so both
+! are undefined on return.
+! @endwarning
 !
-! Returns:
-!   No defined result: the implementation body is empty.
+! To get second derivatives today, difference the output of
+! `UnscaledLobattoGradientEval`. The linked test does this.
 !
 ! Formula:
 ! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll__test_1.F90)
+!   gradient workaround; it does not call this subroutine
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = UnscaledLobattoGradientEval(n=2_I4B, x=x+h)
-! gm = UnscaledLobattoGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(1.0_DFP))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoLaplacianEvalAll1]]
 
 INTERFACE UnscaledLobattoLaplacianEvalAll_
   MODULE PURE SUBROUTINE UnscaledLobattoLaplacianEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! intended result, at least `n + 1` entries; never set
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! ans(1:n + 1)
+    !! intended number of entries (`n + 1`); never set
   END SUBROUTINE UnscaledLobattoLaplacianEvalAll1_
 END INTERFACE UnscaledLobattoLaplacianEvalAll_
 
@@ -1102,49 +828,38 @@ END INTERFACE UnscaledLobattoLaplacianEvalAll_
 ! date: 2026-10-30
 ! summary: Reserved second derivative interface; currently unimplemented.
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! Placeholder for the second derivatives of the polynomials of degree 0
+! to `n` at each point of `x`. The body is empty, so it computes nothing.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! @warning
+! Do not call this function. It never sets `ans`, so the result is
+! undefined.
+! @endwarning
+!
+! To get second derivatives today, difference the output of
+! `UnscaledLobattoGradientEval`. The linked test does this.
 !
 ! Returns:
-!   No defined result: the implementation body is empty.
+!   ans : REAL(DFP) - undefined, shape `SIZE(x)` by `n + 1`
 !
 ! Formula:
 ! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll_test_1.F90)
+!   gradient workaround; it does not call this function
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = UnscaledLobattoGradientEval(n=2_I4B, x=x+h)
-! gm = UnscaledLobattoGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(1.0_DFP))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoLaplacianEvalAll2_]]
 
 INTERFACE UnscaledLobattoLaplacianEvalAll
   MODULE PURE FUNCTION UnscaledLobattoLaplacianEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
+    !! undefined, one row per point and one column per degree
   END FUNCTION UnscaledLobattoLaplacianEvalAll2
 END INTERFACE UnscaledLobattoLaplacianEvalAll
 
@@ -1156,57 +871,40 @@ END INTERFACE UnscaledLobattoLaplacianEvalAll
 ! date: 2026-10-30
 ! summary: Reserved second derivative interface; currently unimplemented.
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! Placeholder for the second derivatives of the polynomials of degree 0
+! to `n` at each point of `x`. The body is empty, so it computes nothing.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
+! @warning
+! Do not call this subroutine. It never sets `ans`, `nrow` or `ncol`,
+! so all three are undefined on return.
+! @endwarning
 !
-! Returns:
-!   No defined result: the implementation body is empty.
+! To get second derivatives today, difference the output of
+! `UnscaledLobattoGradientEval`. The linked test does this.
 !
 ! Formula:
 ! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll__test_1.F90)
+!   gradient workaround; it does not call this subroutine
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = UnscaledLobattoGradientEval(n=2_I4B, x=x+h)
-! gm = UnscaledLobattoGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(1.0_DFP))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[UnscaledLobattoLaplacianEvalAll2]]
 
 INTERFACE UnscaledLobattoLaplacianEvalAll_
   MODULE PURE SUBROUTINE UnscaledLobattoLaplacianEvalAll2_(n, x, ans, &
                                                            nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! intended result, at least `SIZE(x)` rows and `n + 1` columns;
+    !! never set
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! nrow = SIZE(x)
-    !! ncol = n + 1
+    !! intended number of rows (`SIZE(x)`) and columns (`n + 1`);
+    !! never set
   END SUBROUTINE UnscaledLobattoLaplacianEvalAll2_
 END INTERFACE UnscaledLobattoLaplacianEvalAll_
 
@@ -1218,49 +916,36 @@ END INTERFACE UnscaledLobattoLaplacianEvalAll_
 ! date: 2026-10-30
 ! summary: Reserved second derivative interface; currently unimplemented.
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! Placeholder for the second derivative of the degree `n` polynomial at
+! the point `x`. The body is empty, so it computes nothing.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! @warning
+! Do not call this function. It never sets `ans`, so the result is
+! undefined.
+! @endwarning
+!
+! To get second derivatives today, difference the output of
+! `UnscaledLobattoGradientEval`. The linked test does this.
 !
 ! Returns:
-!   No defined result: the implementation body is empty.
+!   ans : REAL(DFP) - undefined
 !
 ! Formula:
 ! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
-!
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = UnscaledLobattoGradientEval(n=2_I4B, x=x+h)
-! gm = UnscaledLobattoGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(1.0_DFP))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEval_test_1.F90)
+!   gradient workaround; it does not call this function
 
 INTERFACE UnscaledLobattoLaplacianEval
   MODULE PURE FUNCTION UnscaledLobattoLaplacianEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans
+    !! undefined
   END FUNCTION UnscaledLobattoLaplacianEval1
 END INTERFACE UnscaledLobattoLaplacianEval
 !!
@@ -1273,49 +958,36 @@ END INTERFACE UnscaledLobattoLaplacianEval
 ! date: 2026-10-30
 ! summary: Reserved second derivative interface; currently unimplemented.
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! Placeholder for the second derivative of the degree `n` polynomial at
+! each point of `x`. The body is empty, so it computes nothing.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! @warning
+! Do not call this function. It never sets `ans`, so the result is
+! undefined.
+! @endwarning
+!
+! To get second derivatives today, difference the output of
+! `UnscaledLobattoGradientEval`. The linked test does this.
 !
 ! Returns:
-!   No defined result: the implementation body is empty.
+!   ans : REAL(DFP) - undefined, `SIZE(x)` values
 !
 ! Formula:
 ! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
-!
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = UnscaledLobattoGradientEval(n=2_I4B, x=x+h)
-! gm = UnscaledLobattoGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(1.0_DFP))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEval_test_1.F90)
+!   gradient workaround; it does not call this function
 
 INTERFACE UnscaledLobattoLaplacianEval
   MODULE PURE FUNCTION UnscaledLobattoLaplacianEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x))
+    !! undefined, one entry per point of `x`
   END FUNCTION UnscaledLobattoLaplacianEval2
 END INTERFACE UnscaledLobattoLaplacianEval
 

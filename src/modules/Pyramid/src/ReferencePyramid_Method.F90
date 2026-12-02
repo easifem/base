@@ -46,8 +46,10 @@ PUBLIC :: MaxOrder_Pyramid
 
 #ifdef MAX_PYRAMID_ORDER
 INTEGER(I4B), PARAMETER :: MaxOrder_Pyramid = MAX_PYRAMID_ORDER
+!! highest pyramid order supported; set by the macro `MAX_PYRAMID_ORDER`
 #else
 INTEGER(I4B), PARAMETER :: MaxOrder_Pyramid = 2_I4B
+!! highest pyramid order supported; default 2
 #endif
 
 !----------------------------------------------------------------------------
@@ -56,12 +58,24 @@ INTEGER(I4B), PARAMETER :: MaxOrder_Pyramid = 2_I4B
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-25
-! summary: Returns element name in character from element number/type
+! summary: Returns the name of a pyramid element from its element type
+!
+! Returns `"Pyramid5"`, `"Pyramid13"` or `"Pyramid14"` for the types
+! `Pyramid5`, `Pyramid13` and `Pyramid14`.
+! For any other value it returns `"NONE"`.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/ElementName_Pyramid_test_1.F90)
+!
+! See also: [[ElementType_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION ElementName_Pyramid(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Pyramid5`
     CHARACTER(:), ALLOCATABLE :: ans
+    !! element name, or `"NONE"` if `elemType` is not a pyramid
   END FUNCTION ElementName_Pyramid
 END INTERFACE
 
@@ -71,13 +85,20 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-23
-! summary:  Returns the topology of tetrahedron
+! summary:  Returns the topology of the facets of a pyramid element
+!
+! @note
+! This routine is not implemented yet. It does not change `ans`.
+! @endnote
 
 INTERFACE
   MODULE PURE SUBROUTINE FacetTopology_Pyramid(elemType, nptrs, ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Pyramid5`
     INTEGER(I4B), INTENT(IN) :: nptrs(:)
+    !! node numbers of the element
     TYPE(ReferenceTopology_), INTENT(INOUT) :: ans(:)
+    !! topology of each facet
   END SUBROUTINE FacetTopology_Pyramid
 END INTERFACE
 
@@ -87,12 +108,29 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-22
-! summary:  Returns total entities in Pyramid
+! summary:  Returns the number of entities in a pyramid element
+!
+! Returns the number of nodes, edges, faces and volumes.
+! It returns 9 edges, 5 faces and 1 volume.
+! A pyramid has 8 edges, so the edge count is wrong.
+! The number of nodes depends on `elemType`.
+! For an unknown `elemType` the number of nodes is 0.
+!
+! Returns:
+!   ans : INTEGER(I4B)(4) - nodes, edges, faces, volumes
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/TotalEntities_Pyramid_test_1.F90)
+!
+! See also: [[TotalNodesInElement_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION TotalEntities_Pyramid(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Pyramid5`
     INTEGER(I4B) :: ans(4)
+    !! entity counts in the order nodes, edges, faces, volumes
   END FUNCTION TotalEntities_Pyramid
 END INTERFACE
 
@@ -102,12 +140,23 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-22
-! summary:  Returns total nodes in element
+! summary:  Returns the number of nodes in a pyramid element
+!
+! Returns 5, 13 or 14 for `Pyramid5`, `Pyramid13` or `Pyramid14`.
+! For any other value it returns 0.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/TotalEntities_Pyramid_test_1.F90)
+!
+! See also: [[TotalEntities_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION TotalNodesInElement_Pyramid(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Pyramid5`
     INTEGER(I4B) :: ans
+    !! number of nodes, or 0 if `elemType` is not a pyramid
   END FUNCTION TotalNodesInElement_Pyramid
 END INTERFACE
 
@@ -117,12 +166,25 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-22
-! summary:  Returns the type of element from char name
+! summary:  Returns the element type of a pyramid from its name
+!
+! The name is case sensitive.
+! `"Pyramid"` and `"Pyramid5"` give `Pyramid5`.
+! `"Pyramid13"` gives `Pyramid13` and `"Pyramid14"` gives `Pyramid14`.
+! Any other name gives 0.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/ElementName_Pyramid_test_1.F90)
+!
+! See also: [[ElementName_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION ElementType_Pyramid(elemName) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: elemName
+    !! element name, for example `"Pyramid13"`
     INTEGER(I4B) :: ans
+    !! element type, or 0 if `elemName` is not a pyramid name
   END FUNCTION ElementType_Pyramid
 END INTERFACE
 
@@ -132,12 +194,21 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-22
-! summary:  Returns the order of element
+! summary:  Returns the polynomial order of a pyramid element
+!
+! Returns 1 for `Pyramid5` and 2 for `Pyramid13` and `Pyramid14`.
+! For any other value it returns 0.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/TotalEntities_Pyramid_test_1.F90)
 
 INTERFACE
   MODULE PURE FUNCTION ElementOrder_Pyramid(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Pyramid5`
     INTEGER(I4B) :: ans
+    !! element order, or 0 if `elemType` is not a pyramid
   END FUNCTION ElementOrder_Pyramid
 END INTERFACE
 
@@ -147,12 +218,20 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-21
-! summary:  Get FacetElements
+! summary:  Returns the facet elements of a pyramid reference element
+!
+! @note
+! This routine is not implemented yet. It does not change `ans`.
+! @endnote
+!
+! See also: [[FacetElements_Pyramid2]]
 
 INTERFACE FacetElements_Pyramid
   MODULE SUBROUTINE FacetElements_Pyramid1(refelem, ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference element of the pyramid
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
+    !! reference elements of the facets
   END SUBROUTINE FacetElements_Pyramid1
 END INTERFACE FacetElements_Pyramid
 
@@ -162,13 +241,22 @@ END INTERFACE FacetElements_Pyramid
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-21
-! summary:  Get FacetElements
+! summary:  Returns the facet elements of a pyramid from its element type
+!
+! @note
+! This routine is not implemented yet. It does not change `ans`.
+! @endnote
+!
+! See also: [[FacetElements_Pyramid1]]
 
 INTERFACE FacetElements_Pyramid
   MODULE SUBROUTINE FacetElements_Pyramid2(elemType, nsd, ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Pyramid5`
     INTEGER(I4B), INTENT(IN) :: nsd
+    !! spatial dimension
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
+    !! reference elements of the facets
   END SUBROUTINE FacetElements_Pyramid2
 END INTERFACE FacetElements_Pyramid
 
@@ -177,15 +265,39 @@ END INTERFACE FacetElements_Pyramid
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         1 March 2021
-! summary: This subroutine for constructing the object
+! date: 2021-03-01
+! summary: Initiates a [[ReferencePyramid_]] object
+!
+! Sets up a linear pyramid with 5 nodes, 8 edges and 5 faces.
+! It first deletes any earlier content of `obj`.
+!
+! The node coordinates follow these rules.
+!
+! 1. If `xij` is present, it gives the coordinates.
+!    The domain name becomes `"UNIT"` or `"BIUNIT"` when `xij` matches
+!    that reference pyramid.
+!    Otherwise it becomes `"GENERAL"`.
+! 2. Otherwise, if `domainName` is present, it sets the domain name.
+!    Only `"UNIT"` and `"BIUNIT"` also give coordinates.
+! 3. Otherwise the domain name is `"UNIT"`.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/ReferencePyramid_test_1.F90)
+!
+! See also: [[Reference_Pyramid]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE Initiate_Ref_Pyramid(obj, nsd, xij, domainName)
     CLASS(ReferencePyramid_), INTENT(INOUT) :: obj
+    !! reference pyramid to initiate
     INTEGER(I4B), INTENT(IN) :: nsd
+    !! spatial dimension
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
+    !! node coordinates, at least 3 rows and 5 columns; the routine
+    !! reads only the first 3 rows and 5 columns
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domainName
+    !! `"UNIT"`, `"BIUNIT"` or another name; ignored if `xij` is present
   END SUBROUTINE Initiate_Ref_Pyramid
 END INTERFACE Initiate
 
@@ -193,12 +305,29 @@ END INTERFACE Initiate
 !                                                  ReferencePyramid@Pyramid
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-01
+! summary: Returns a [[ReferencePyramid_]] object
+!
+! Creates a reference pyramid.
+! The arguments have the same meaning as in [[Initiate_Ref_Pyramid]].
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/ReferencePyramid_test_1.F90)
+!
+! See also: [[Initiate_Ref_Pyramid]]
+
 INTERFACE ReferencePyramid
   MODULE FUNCTION Reference_Pyramid(nsd, xij, domainName) RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: nsd
+    !! spatial dimension
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
+    !! node coordinates, at least 3 rows and 5 columns
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domainName
+    !! `"UNIT"`, `"BIUNIT"` or another name; ignored if `xij` is present
     TYPE(ReferencePyramid_) :: obj
+    !! the new reference pyramid
   END FUNCTION Reference_Pyramid
 END INTERFACE ReferencePyramid
 
@@ -206,13 +335,31 @@ END INTERFACE ReferencePyramid
 !                                          ReferencePyramid_Pointer@Pyramid
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-01
+! summary: Returns a pointer to a new [[ReferencePyramid_]] object
+!
+! Allocates a reference pyramid and initiates it.
+! The arguments have the same meaning as in [[Initiate_Ref_Pyramid]].
+! The caller must deallocate the pointer.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/ReferencePyramid_test_1.F90)
+!
+! See also: [[Initiate_Ref_Pyramid]]
+
 INTERFACE ReferencePyramid_Pointer
   MODULE FUNCTION Reference_Pyramid_Pointer(nsd, xij, domainName) &
     & RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: nsd
+    !! spatial dimension
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
+    !! node coordinates, at least 3 rows and 5 columns
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domainName
+    !! `"UNIT"`, `"BIUNIT"` or another name; ignored if `xij` is present
     CLASS(ReferencePyramid_), POINTER :: obj
+    !! pointer to the new reference pyramid
   END FUNCTION Reference_Pyramid_Pointer
 END INTERFACE ReferencePyramid_Pointer
 
@@ -220,12 +367,28 @@ END INTERFACE ReferencePyramid_Pointer
 !                                                    LagrangeElement@Pyramid
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-01
+! summary: Builds a high order pyramid from a reference element
+!
+! This routine should build the high order pyramid `obj` of order
+! `Order` from the reference element `RefElem`.
+!
+! @warning
+! This routine is not implemented yet.
+! It does nothing and leaves `obj` unchanged.
+! @endwarning
+
 INTERFACE
   MODULE PURE SUBROUTINE HighOrderElement_Pyramid(RefElem, Order, obj, ipType)
     CLASS(ReferenceElement_), INTENT(IN) :: RefElem
+    !! linear reference element
     INTEGER(I4B), INTENT(IN) :: Order
+    !! order of the high order element
     CLASS(ReferenceElement_), INTENT(INOUT) :: obj
+    !! high order element
     INTEGER(I4B), INTENT(IN) :: ipType
+    !! interpolation point type
   END SUBROUTINE HighOrderElement_Pyramid
 END INTERFACE
 
@@ -233,11 +396,27 @@ END INTERFACE
 !                                                   MeasureSimplex@Geometry
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-01
+! summary: Returns the volume of a pyramid
+!
+! Returns the volume of the pyramid with the node coordinates `XiJ`.
+! The faces come from the facet matrix of `RefElem`.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/Measure_Simplex_Pyramid_test_1.F90)
+
 INTERFACE
   MODULE PURE FUNCTION Measure_Simplex_Pyramid(RefElem, XiJ) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: RefElem
+    !! reference pyramid
     REAL(DFP), INTENT(IN) :: XiJ(:, :)
+    !! node coordinates, one node per column.
+    !! The size is at least 3 by 5.
+    !! Only the first 3 rows and 5 columns count.
     REAL(DFP) :: Ans
+    !! volume of the pyramid
   END FUNCTION Measure_Simplex_Pyramid
 END INTERFACE
 
@@ -245,12 +424,28 @@ END INTERFACE
 !                                                            Pyramid_Quality
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-01
+! summary: Returns a quality measure of a pyramid
+!
+! This function should return the quality of the pyramid with the node
+! coordinates `xij`, using the quality measure `measure`.
+!
+! @warning
+! This function is not implemented yet.
+! It always returns 0.
+! @endwarning
+
 INTERFACE Quality_Pyramid
   MODULE FUNCTION Pyramid_Quality(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference pyramid
     REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! node coordinates, one node per column
     INTEGER(I4B), INTENT(IN) :: measure
+    !! quality measure
     REAL(DFP) :: Ans
+    !! quality of the pyramid
   END FUNCTION Pyramid_Quality
 END INTERFACE Quality_Pyramid
 
@@ -260,26 +455,36 @@ END INTERFACE Quality_Pyramid
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-08
-! summary:  Returns number of edges in the element
+! summary:  Returns the edge connectivity of a linear pyramid
+!
+! Writes the two local node numbers of each of the 8 edges into `con`.
+! Column `j` holds edge `j`.
+!
+! @note
+! The caller must allocate `con` with at least 2 rows and 8 columns.
+! The arguments `opt` and `order` are not used.
+! The result is always for the linear pyramid.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/GetEdgeConnectivity_Pyramid_test_1.F90)
+!
+! See also: [[GetFaceConnectivity_Pyramid]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetEdgeConnectivity_Pyramid(con, opt, order, &
                                                      nrow, ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
-    !! Connectivity
-    !! The columns represents the edge number
-    !! The row represents a edge
-    !! con should be allocated by the user
+    !! edge connectivity, one edge per column
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then edge connectivity for hierarchial approximation
-    !! If opt =2, then edge connectivity for Lagrangian approximation
-    !! opt=1 is default
+    !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! Order of element
+    !! not used
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! Number of rows written in con
+    !! number of rows written in `con`, always 2
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
-    !! Numbers of cols written in con
+    !! number of columns written in `con`, always 8
   END SUBROUTINE GetEdgeConnectivity_Pyramid
 END INTERFACE
 
@@ -289,26 +494,39 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-08
-! summary:  Returns number of edges in the element
+! summary:  Returns the face connectivity of a linear pyramid
+!
+! Writes the local node numbers of the 5 faces into `con`.
+! Column `j` holds face `j`.
+! Face 1 is the quadrangle with 4 nodes.
+! Faces 2 to 5 are triangles with 3 nodes.
+! The fourth entry of a triangle column is 0.
+!
+! @note
+! The caller must allocate `con` with at least 4 rows and 5 columns.
+! The arguments `opt` and `order` are not used.
+! The result is always for the linear pyramid.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/GetFaceConnectivity_Pyramid_test_1.F90)
+!
+! See also: [[GetEdgeConnectivity_Pyramid]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetFaceConnectivity_Pyramid(con, opt, order, &
                                                      nrow, ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
-    !! Connectivity
-    !! The columns represents the face number
-    !! The row represents a face
-    !! con should be allocated by the user
+    !! face connectivity, one face per column
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then face connectivity for hierarchial approximation
-    !! If opt =2, then face connectivity for Lagrangian approximation
-    !! opt=1 is default
+    !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! Order of element
+    !! not used
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! Number of rows written in con
+    !! number of rows written in `con`, always 4
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
-    !! Numbers of cols written in con
+    !! number of columns written in `con`, always 5
   END SUBROUTINE GetFaceConnectivity_Pyramid
 END INTERFACE
 
@@ -318,12 +536,28 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-09
-! summary:  Reference Coordinates of pyramid
+! summary:  Returns the node coordinates of a reference pyramid
+!
+! Returns the coordinates of the 5 nodes of the reference pyramid
+! `refPyramid`, one node per column.
+!
+! @warning
+! This routine is not implemented yet.
+! It always returns zeros.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/RefCoord_Pyramid_test_1.F90)
+!
+! See also: [[Initiate_Ref_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION RefCoord_Pyramid(refPyramid) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: refPyramid
+    !! name of the reference pyramid, `"UNIT"` or `"BIUNIT"`
     REAL(DFP) :: ans(3, 5)
+    !! node coordinates, one node per column
   END FUNCTION RefCoord_Pyramid
 END INTERFACE
 
@@ -333,21 +567,35 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-11
-! summary:  Returns the element type of each face
+! summary:  Returns the element type of each face of a pyramid
+!
+! Fills the element type and the number of nodes of all 5 faces.
+! Face 1 is a `Quadrangle4` with 4 nodes.
+! Faces 2 to 5 are `Triangle3` with 3 nodes.
+! It writes only the outputs that are present.
+!
+! @note
+! The arguments `elemType` and `opt` are not used.
+! The result is always for the linear pyramid.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_1.F90)
+!
+! See also: [[GetFaceElemType_Pyramid2]]
 
 INTERFACE GetFaceElemType_Pyramid
   MODULE PURE SUBROUTINE GetFaceElemType_Pyramid1(elemType, faceElemType, &
                                                   tFaceNodes, opt)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
-    !!  Element type
+    !! pyramid element type; not used
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
-    !! Face element type
+    !! element type of each face, size at least 5
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
-    !! total nodes in each face
+    !! number of nodes in each face, size at least 5
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then edge connectivity for hierarchial approximation
-    !! If opt = 2, then edge connectivity for Lagrangian approximation
-    !! opt = 1 is default
+    !! not used
   END SUBROUTINE GetFaceElemType_Pyramid1
 END INTERFACE GetFaceElemType_Pyramid
 
@@ -357,23 +605,37 @@ END INTERFACE GetFaceElemType_Pyramid
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-11
-! summary:  Returns the element type of each face
+! summary:  Returns the element type of one face of a pyramid
+!
+! Returns the element type and the number of nodes of the face
+! `localFaceNumber`.
+! Face 1 is a `Quadrangle4` with 4 nodes.
+! Faces 2 to 5 are `Triangle3` with 3 nodes.
+!
+! @note
+! The arguments `elemType` and `opt` are not used.
+! The result is always for the linear pyramid.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_2.F90)
+!
+! See also: [[GetFaceElemType_Pyramid1]]
 
 INTERFACE GetFaceElemType_Pyramid
   MODULE PURE SUBROUTINE GetFaceElemType_Pyramid2( &
     elemType, localFaceNumber, faceElemType, tFaceNodes, opt)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type for prism
+    !! pyramid element type; not used
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
-    !! local face number
+    !! local face number, from 1 to 5
     INTEGER(I4B), INTENT(OUT) :: faceElemType
-    !! Face element type
+    !! element type of the face
     INTEGER(I4B), INTENT(OUT) :: tFaceNodes
-    !! total nodes in each face
+    !! number of nodes in the face
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then edge connectivity for hierarchial approximation
-    !! If opt = 2, then edge connectivity for Lagrangian approximation
-    !! opt = 1 is default
+    !! not used
   END SUBROUTINE GetFaceElemType_Pyramid2
 END INTERFACE GetFaceElemType_Pyramid
 

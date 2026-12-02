@@ -51,12 +51,41 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 30 Aug 2021
-! summary: This routine returns a pointer to a child of BaseContinuity_
+! date: 2021-08-30
+! summary: Returns a pointer to a new continuity object from its name
+!
+! Allocates a new object of the type named by `name` and returns a
+! pointer to it.
+! The result has the dynamic type `H1_`, `HDiv_`, `HCurl_` or `DG_`.
+!
+! The routine reads only the first two characters of `name`, in any
+! letter case.
+! They must be one of the following.
+!
+! - `H1` gives `H1_`.
+! - `HD` gives `HDiv_`.
+! - `HC` gives `HCurl_`.
+! - `DG` gives `DG_`.
+!
+! The caller owns the pointer and must deallocate it.
+!
+! @warning
+! If the first two characters match no case, the routine prints an
+! error message and stops the program.
+! `name` must have at least two characters.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|BaseContinuity/examples/BaseContinuityPointer_FromString_test_1.F90)
+!
+! See also: [[BaseContinuity_FromString]], [[BaseContinuity_ToString]]
 
 FUNCTION BaseContinuityPointer_FromString(name) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: name
+  !! name of the continuity type: "H1", "HDiv", "HCurl" or "DG"
   CLASS(BaseContinuity_), POINTER :: ans
+  !! pointer to the new object
   !!
   CHARACTER(len=2) :: astr
 
@@ -89,11 +118,28 @@ END FUNCTION BaseContinuityPointer_FromString
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-08-09
-! summary:  Copy BaseContinuity
+! summary:  Copies a continuity object, `obj1 = obj2`
+!
+! Makes `obj1` an object of the same type as `obj2`.
+! The type can be `H1_`, `HDiv_`, `HCurl_` or `DG_`.
+! If `obj1` is already allocated, the routine deallocates it first.
+!
+! @warning
+! If `obj2` has none of these types, the routine prints an error
+! message and stops the program.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|BaseContinuity/examples/Assignment_test_1.F90)
+!
+! See also: [[BaseContinuity_FromString]]
 
 SUBROUTINE BaseContinuity_Copy(obj1, obj2)
   CLASS(BaseContinuity_), ALLOCATABLE, INTENT(INOUT) :: obj1
+  !! the copy; on return it has the dynamic type of `obj2`
   CLASS(BaseContinuity_), INTENT(IN) :: obj2
+  !! the object to copy
 
   IF (ALLOCATED(obj1)) THEN
     DEALLOCATE (obj1)
@@ -127,12 +173,35 @@ END SUBROUTINE BaseContinuity_Copy
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-08-09
-! summary:  Returns a string name of base interpolation type
+! summary:  Returns the name of a continuity type as a string
+!
+! Returns "H1", "HDiv", "HCurl" or "DG", according to the type of `obj`.
+!
+! If `isUpper` is true, it returns "HDIV" and "HCURL" instead of "HDiv"
+! and "HCurl".
+! "H1" and "DG" are always upper case.
+!
+! @warning
+! If `obj` has none of these types, the routine prints an error
+! message and stops the program.
+! @endwarning
+!
+! Returns:
+!   ans : String - name of the continuity type
+!
+! Examples
+!
+! - [test 1](|base|BaseContinuity/examples/BaseContinuity_ToString_test_1.F90)
+!
+! See also: [[BaseContinuity_FromString]]
 
 FUNCTION BaseContinuity_ToString(obj, isUpper) RESULT(ans)
   CLASS(BaseContinuity_), INTENT(IN) :: obj
+  !! continuity object
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+  !! if true, the name is in upper case; default is false
   TYPE(String) :: ans
+  !! name of the continuity type
 
   ! internal variables
   LOGICAL(LGT) :: isUpper0
@@ -176,11 +245,38 @@ END FUNCTION BaseContinuity_ToString
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-08-09
-! summary:  Returns a string name of base interpolation type
+! summary:  Allocates a continuity object from its name
+!
+! Allocates `obj` with the type named by `name`.
+! If `obj` is already allocated, the routine deallocates it first.
+!
+! The routine reads only the first two characters of `name`, in any
+! letter case.
+! They must be one of the following.
+!
+! - `H1` gives `H1_`.
+! - `HD` gives `HDiv_`.
+! - `HC` gives `HCurl_`.
+! - `DG` gives `DG_`.
+!
+! @warning
+! If the first two characters match no case, the routine prints an
+! error message and stops the program.
+! `name` must have at least two characters.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|BaseContinuity/examples/BaseContinuity_FromString_test_1.F90)
+!
+! See also: [[BaseContinuityPointer_FromString]],
+! [[BaseContinuity_ToString]]
 
 SUBROUTINE BaseContinuity_FromString(obj, name)
   CLASS(BaseContinuity_), ALLOCATABLE, INTENT(INOUT) :: obj
+  !! the new object
   CHARACTER(*), INTENT(IN) :: name
+  !! name of the continuity type: "H1", "HDiv", "HCurl" or "DG"
 
   CHARACTER(len=2) :: ans
 

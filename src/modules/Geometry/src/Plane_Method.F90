@@ -28,45 +28,50 @@ PUBLIC :: plane_normal_line_exp_int_3d
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         intersection of plane and line in 3D.
+! date: 2022-08-28
+! summary: Intersection of a plane and a line in 3D
 !
-!# Introduction
+! Finds where a line meets a plane in 3D.
+! The plane is given by a point `pp` and a normal vector `normal`.
+! The line is given by two distinct points `p1` and `p2`.
 !
-!    The normal form of a plane in 3D is:
+! The result `ival` tells the kind of intersection.
 !
-!      PP is a point on the plane,
-!      N is a normal vector to the plane.
+! - `ival = 0`: the line is parallel to the plane and does not touch it.
+!   Every entry of `pint` is set to `HUGE`.
+! - `ival = 1`: the line crosses the plane at one point.
+!   `pint` holds that point.
+! - `ival = 2`: the line lies in the plane.
+!   `pint` is set to `p1`.
 !
-!    The explicit form of a line in 3D is:
+! @note
+! The routine scales `normal` to unit length on return.
+! @endnote
 !
-!      P1, P2 are two points on the line.
+! @warning
+! If `p1` and `p2` coincide, or `normal` is zero, the routine returns
+! at once. Then `ival` and `pint` are not set.
+! @endwarning
 !
-!# Parameters:
+! Examples
 !
-!    Input, real ( kind = 8 ) PP(3), a point on the plane.
-!
-!    Input, real ( kind = 8 ) NORMAL(3), a normal vector to the plane.
-!
-!    Input, real ( kind = 8 ) P1(3), P2(3), two distinct points on the line.
-!
-!    Output, integer ( kind = 4 ) IVAL, the kind of intersection;
-!    0, the line and plane seem to be parallel and separate;
-!    1, the line and plane intersect at a single point;
-!    2, the line and plane seem to be parallel and joined.
-!
-!    Output, real ( kind = 8 ) PINT(3), the coordinates of a
-!    common point of the plane and line, when IVAL is 1 or 2.
+! - [test 1](|base|Geometry/examples/plane_normal_line_exp_int_3d_test_1.F90)
 
 INTERFACE
   MODULE PURE SUBROUTINE plane_normal_line_exp_int_3d(pp, normal, &
                                                       p1, p2, ival, pint)
     REAL(dfp), INTENT(in) :: pp(3)
+    !! a point on the plane
     REAL(dfp), INTENT(inout) :: normal(3)
+    !! a normal vector of the plane, it is scaled to unit length
     REAL(dfp), INTENT(in) :: p1(3)
+    !! first point on the line
     REAL(dfp), INTENT(in) :: p2(3)
+    !! second point on the line, it must differ from `p1`
     INTEGER(i4b), INTENT(out) :: ival
+    !! kind of intersection: 0 none, 1 single point, 2 line in plane
     REAL(dfp), INTENT(out) :: pint(3)
+    !! a common point of the plane and the line when `ival` is 1 or 2
   END SUBROUTINE
 END INTERFACE
 

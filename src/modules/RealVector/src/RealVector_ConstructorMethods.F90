@@ -16,8 +16,11 @@
 !
 
 MODULE RealVector_ConstructorMethods
-USE GlobalData, ONLY: I4B, DFP, LGT
-USE BaseType, ONLY: RealVector_, DOF_
+USE BaseType, ONLY: DOF_
+USE BaseType, ONLY: RealVector_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 
 IMPLICIT NONE
 PRIVATE
@@ -42,12 +45,26 @@ PUBLIC :: isInitiated
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-11-11
-! summary: Returns true if the instance is allocated
+! summary: Returns true if the vector is allocated
+!
+! This function checks whether the data array `obj%val` has memory.
+! `isInitiated` is another name for `isAllocated`.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - true if `obj%val` has memory
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/IsAllocated_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Initiate1]]
 
 INTERFACE isAllocated
   MODULE PURE FUNCTION obj_isAllocated(obj) RESULT(Ans)
     CLASS(RealVector_), INTENT(IN) :: obj
+    !! the vector to check
     LOGICAL(LGT) :: ans
+    !! true if the vector has memory
   END FUNCTION obj_isAllocated
 END INTERFACE isAllocated
 
@@ -60,13 +77,27 @@ END INTERFACE isInitiated
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 27 Feb 2021
-! summary: This function returns the shape of RealVector_
+! date: 2021-02-27
+! summary: Returns the shape of a `RealVector_`
+!
+! The shape has one entry, the number of values in the vector.
+! It is zero if the vector is not allocated.
+!
+! Returns:
+!   ans : INTEGER(I4B) - array of length 1 with the number of values
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/Shape_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_size]]
 
 INTERFACE Shape
   MODULE PURE FUNCTION obj_shape(obj) RESULT(Ans)
     CLASS(RealVector_), INTENT(IN) :: obj
+    !! the vector
     INTEGER(I4B) :: Ans(1)
+    !! the number of values in `obj`
   END FUNCTION obj_shape
 END INTERFACE Shape
 
@@ -75,14 +106,33 @@ END INTERFACE Shape
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 27 Feb 2021
-! summary: This function returns the size of RealVector_
+! date: 2021-02-27
+! summary: Returns the number of values in a `RealVector_`
+!
+! The result is zero if the vector is not allocated.
+!
+! @note
+! `Dims` is not used. A vector has one dimension, so the result is the
+! same with or without it.
+! @endnote
+!
+! Returns:
+!   ans : INTEGER(I4B) - number of values in `obj`
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/Size_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_shape]]
 
 INTERFACE Size
   MODULE PURE FUNCTION obj_size(obj, Dims) RESULT(Ans)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! the vector
     INTEGER(I4B), INTENT(IN), OPTIONAL :: Dims
+    !! dimension number, ignored
     INTEGER(I4B) :: Ans
+    !! the number of values in `obj`
   END FUNCTION obj_size
 END INTERFACE Size
 
@@ -91,17 +141,27 @@ END INTERFACE Size
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Feb 2021
-! summary: Returns the total dimension of an array
+! date: 2021-02-23
+! summary: Returns the total dimension (rank) of a `RealVector_`
 !
-!# Introduction
+! This function returns the value stored in `obj%tDimension`.
+! A new vector has total dimension 1.
 !
-! This function returns the total dimension (or rank) of an array,
+! Returns:
+!   ans : INTEGER(I4B) - total dimension of `obj`
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/SetTotalDimension_test_1.F90)
+!
+! See also: [[RealVector_Method:RealVec_SetTotalDimension]]
 
 INTERFACE GetTotalDimension
   MODULE PURE FUNCTION RealVec_GetTotalDimension(obj) RESULT(Ans)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! the vector
     INTEGER(I4B) :: ans
+    !! total dimension of `obj`
   END FUNCTION RealVec_GetTotalDimension
 END INTERFACE GetTotalDimension
 
@@ -110,17 +170,24 @@ END INTERFACE GetTotalDimension
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Feb 2021
-! summary: This subroutine Set the total dimension (rank) of an array
+! date: 2021-02-23
+! summary: Sets the total dimension (rank) of a `RealVector_`
 !
-!# Introduction
+! This subroutine stores `tDimension` in `obj%tDimension`.
+! It does not check the value and does not change the data.
 !
-! This subroutine Sets the rank(total dimension) of an array
+! Examples
+!
+! - [test 1](|base|RealVector/examples/SetTotalDimension_test_1.F90)
+!
+! See also: [[RealVector_Method:RealVec_GetTotalDimension]]
 
 INTERFACE SetTotalDimension
   MODULE PURE SUBROUTINE RealVec_SetTotalDimension(obj, tDimension)
     CLASS(RealVector_), INTENT(INOUT) :: obj
+    !! the vector
     INTEGER(I4B), INTENT(IN) :: tDimension
+    !! the new total dimension
   END SUBROUTINE RealVec_SetTotalDimension
 END INTERFACE SetTotalDimension
 
@@ -129,13 +196,29 @@ END INTERFACE SetTotalDimension
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 27 Feb 2021
-! summary: This subroutine allocates memory for RealVector
+! date: 2021-02-27
+! summary: Allocates memory for a `RealVector_`
+!
+! This subroutine allocates `obj%val` with `Dims` values.
+! It sets all values to zero.
+! It also sets the total dimension of `obj` to 1.
+!
+! If `obj%val` already has `Dims` values, it sets them to zero.
+! If the size differs, it allocates the array again.
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/Allocate_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Initiate1]],
+! [[RealVector_Method:obj_Deallocate]]
 
 INTERFACE ALLOCATE
   MODULE PURE SUBROUTINE obj_Allocate(obj, Dims)
     CLASS(RealVector_), INTENT(INOUT) :: obj
+    !! the vector to allocate
     INTEGER(I4B), INTENT(IN) :: Dims
+    !! number of values, zero gives an empty allocated array
   END SUBROUTINE obj_Allocate
 END INTERFACE ALLOCATE
 
@@ -144,13 +227,31 @@ END INTERFACE ALLOCATE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 25 Feb 2021
-! summary: Allocate memory for the vector
+! date: 2021-02-25
+! summary: Resizes an array of `RealVector_` objects to `row` items
+!
+! This subroutine works on an array of vectors, not on one vector.
+!
+! 1. If `obj` is not allocated, it allocates `row` items.
+! 2. If `obj` has a different size, it frees `obj` and allocates `row`
+!    new items. The old items no longer exist.
+! 3. If `obj` already has `row` items, it does nothing.
+!
+! The new items are not allocated. Call `Initiate` on each item to
+! give it values.
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/Reallocate_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Initiate2]]
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE obj_Reallocate(obj, row)
     TYPE(RealVector_), ALLOCATABLE, INTENT(INOUT) :: obj(:)
+    !! array of vectors, allocated on return with `row` items
     INTEGER(I4B), INTENT(IN) :: row
+    !! the required number of items
   END SUBROUTINE obj_Reallocate
 END INTERFACE Reallocate
 
@@ -159,12 +260,23 @@ END INTERFACE Reallocate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 27 Feb 2021
-! summary: This subroutine deallocates the data in RealVector_
+! date: 2021-02-27
+! summary: Frees the data of a `RealVector_`
+!
+! This subroutine deallocates `obj%val` if it has memory.
+! It does nothing otherwise.
+! It does not change `obj%tDimension`.
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/Deallocate_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Allocate]]
 
 INTERFACE DEALLOCATE
   MODULE PURE SUBROUTINE obj_Deallocate(obj)
     CLASS(RealVector_), INTENT(INOUT) :: obj
+    !! the vector to free
   END SUBROUTINE obj_Deallocate
 END INTERFACE DEALLOCATE
 
@@ -173,19 +285,25 @@ END INTERFACE DEALLOCATE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 27 Feb 2021
-! summary: This subroutine allocates the memory for RealVector_
+! date: 2021-02-27
+! summary: Allocates a `RealVector_` with `tSize` values
 !
-!# Introduction This subroutine allocates the memeory for RealVector_
+! This subroutine allocates `obj%val` with `tSize` values.
+! It sets all values to zero.
+! It does the same as `ALLOCATE(obj, tSize)`.
 !
-!@note
-! This subroutine is an alias for Allocate_Data
-!@endnote
+! Examples
+!
+! - [test 1](|base|RealVector/examples/Initiate_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Allocate]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_initiate1(obj, tSize)
     CLASS(RealVector_), INTENT(INOUT) :: obj
+    !! the vector to allocate
     INTEGER(I4B), INTENT(IN) :: tSize
+    !! number of values
   END SUBROUTINE obj_initiate1
 END INTERFACE Initiate
 
@@ -194,20 +312,32 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 27 Feb 2021
-! summary: This subroutine allocate the memory for a vector of type
-! RealVector_
+! date: 2021-02-27
+! summary: Allocates an array of `RealVector_` with given item sizes
 !
-!# Introduction
-! This subroutine allocate the memory for a vector of type RealVector_
-!@note
-! The size of `obj` would be same as the size of `tSize`
-!@endnote
+! This subroutine creates an array of vectors.
+! Item `i` of `obj` gets `tSize(i)` values, all set to zero.
+!
+! 1. If `obj` has no memory, or its size is not `SIZE(tSize)`, it
+!    allocates `obj` again with `SIZE(tSize)` items.
+! 2. It allocates each item `obj(i)` with `tSize(i)` values.
+!
+! @note
+! `SIZE(obj)` equals `SIZE(tSize)` on return.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/Initiate_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Reallocate]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate2(obj, tSize)
     TYPE(RealVector_), ALLOCATABLE, INTENT(INOUT) :: obj(:)
+    !! array of vectors, `SIZE(obj) = SIZE(tSize)` on return
     INTEGER(I4B), INTENT(IN) :: tSize(:)
+    !! number of values of each item
   END SUBROUTINE obj_Initiate2
 END INTERFACE Initiate
 
@@ -216,18 +346,28 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 27 Feb 2021
-! summary: This subroutine allocate the memory for an instance of
-! RealVector_
+! date: 2021-02-27
+! summary: Allocates a `RealVector_` with index range `a:b`
 !
-!# Introduction
-! This subroutine allocate the memory for an instance of RealVector_.
-! User can specify the lowerbounds and upper bounds.
+! This subroutine allocates `obj%val` with the index range `a:b`.
+! It sets all values to zero.
+! It also sets the total dimension of `obj` to 1.
+!
+! If `obj%val` already has data, it frees the old data first.
+! If `b` is less than `a`, the vector is empty.
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/Initiate_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Initiate1]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate3(obj, a, b)
     CLASS(RealVector_), INTENT(INOUT) :: obj
+    !! the vector to allocate
     INTEGER(I4B), INTENT(IN) :: a, b
+    !! lower bound `a` and upper bound `b` of `obj%val`
   END SUBROUTINE obj_Initiate3
 END INTERFACE Initiate
 
@@ -236,20 +376,26 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Feb 2021
-! summary: Initiate RealVector_ using dof_ object
+! date: 2021-02-23
+! summary: Allocates a `RealVector_` with the size given by a `DOF_`
 !
-!# Introduction
+! This subroutine allocates `obj%val` with one value for each degree of
+! freedom at each node of `dofobj`. The size covers all physical
+! variables of `dofobj`.
+! It sets the values to zero.
 !
-! This subroutine initiate RealVector_ using the information stored inside
-! dof_ object. It Gets the information of total size of RealVector_
-! from DOF_ and call RealVector_Method:Initiate routine.
-! All values of RealVector_ is Set to zero.
+! Examples
+!
+! - [test 2](|base|RealVector/examples/Initiate_test_2.F90)
+!
+! See also: [[RealVector_Method:obj_Initiate1]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate4(obj, dofobj)
     CLASS(RealVector_), INTENT(INOUT) :: obj
+    !! the vector to allocate
     CLASS(DOF_), INTENT(IN) :: dofobj
+    !! the degree of freedom object that gives the size
   END SUBROUTINE obj_Initiate4
 END INTERFACE Initiate
 
@@ -258,20 +404,27 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 10 Oct, 2021
-! summary: Initiate a vector of realvector_ from dof_ object
+! date: 2021-10-10
+! summary: Allocates an array of `RealVector_`, one per degree of freedom
 !
-!# Introduction
+! This subroutine creates one vector for each degree of freedom of
+! `dofobj`. Item `idof` of `obj` holds the nodal values of degree of
+! freedom `idof`. Its size is the number of nodes that `dofobj` stores for
+! the physical variable of that degree of freedom.
+! It sets all values to zero.
 !
-! This subroutine initiates a vector of realvector_ object.
-! The size of `val` will be total number of degrees of freedom inside
-! the DOF_ object. Therefore, each `val( idof )` denotes the
-! nodal vector of correrponding to a degree of freedom number `idof`
+! Examples
+!
+! - [test 2](|base|RealVector/examples/Initiate_test_2.F90)
+!
+! See also: [[RealVector_Method:obj_Initiate2]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate5(obj, dofobj)
     TYPE(RealVector_), ALLOCATABLE, INTENT(INOUT) :: obj(:)
+    !! array of vectors, one item per degree of freedom
     CLASS(DOF_), INTENT(IN) :: dofobj
+    !! the degree of freedom object that gives the sizes
   END SUBROUTINE obj_Initiate5
 END INTERFACE Initiate
 
@@ -280,18 +433,24 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Feb 2021
-! summary: This routine computes radom_number
+! date: 2021-02-28
+! summary: Fills a `RealVector_` of size `tsize` with random numbers
 !
-!# Introduction
+! This subroutine allocates `obj%val` with `tsize` values.
+! Then it fills `obj%val` with random numbers in the range [0, 1).
 !
-! This routine calls `RANDOM_NUMBER` to generate a random instnance of
-! RealVector_
+! Examples
+!
+! - [test 1](|base|RealVector/examples/Random_Number_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Initiate1]]
 
 INTERFACE RANDOM_NUMBER
   MODULE SUBROUTINE obj_Random_Number1(obj, tsize)
     CLASS(RealVector_), INTENT(INOUT) :: obj
+    !! the vector to fill
     INTEGER(I4B), INTENT(IN) :: tsize
+    !! number of values
   END SUBROUTINE obj_Random_Number1
 END INTERFACE RANDOM_NUMBER
 
@@ -300,22 +459,29 @@ END INTERFACE RANDOM_NUMBER
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Feb 2021
-! summary: This routine computes radom_number
+! date: 2021-02-28
+! summary: Fills an array of `RealVector_` with random numbers
 !
-!# Introduction
+! This subroutine creates an array of vectors.
+! Item `i` of `obj` gets `tsize(i)` values.
+! Each value is a random number in the range [0, 1).
 !
-! This routine calls `RANDOM_NUMBER` to generate a random instnance of
-! RealVector_
+! 1. If `obj` has no memory, or its size is not `SIZE(tsize)`, it
+!    allocates `obj` again with `SIZE(tsize)` items.
+! 2. It fills each item `obj(i)` with `tsize(i)` random numbers.
 !
-!@note
-!         Here argument `obj` is a vector of RealVector_ data-types.
-!@endnote
+! Examples
+!
+! - [test 1](|base|RealVector/examples/Random_Number_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Initiate2]]
 
 INTERFACE RANDOM_NUMBER
   MODULE SUBROUTINE obj_Random_Number2(obj, tsize)
     TYPE(RealVector_), ALLOCATABLE, INTENT(INOUT) :: obj(:)
+    !! array of vectors, `SIZE(obj) = SIZE(tsize)` on return
     INTEGER(I4B), INTENT(IN) :: tsize(:)
+    !! number of values of each item
   END SUBROUTINE obj_Random_Number2
 END INTERFACE RANDOM_NUMBER
 
@@ -324,17 +490,27 @@ END INTERFACE RANDOM_NUMBER
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Feb 2021
-! summary: This function returns an instance of RealVector_
+! date: 2021-02-28
+! summary: Returns a `RealVector_` with `tSize` values
 !
-!# Introduction
+! This function returns a vector with `tSize` values, all set to zero.
 !
-! This function returns an instance of RealVector_
+! Returns:
+!   obj : `RealVector_` - the new vector
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/RealVector_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Constructor2]],
+! [[RealVector_Method:obj_Constructor3]]
 
 INTERFACE RealVector
   MODULE PURE FUNCTION obj_Constructor1(tSize) RESULT(obj)
     TYPE(RealVector_) :: obj
+    !! the new vector
     INTEGER(I4B), INTENT(IN) :: tSize
+    !! number of values
   END FUNCTION obj_Constructor1
 END INTERFACE RealVector
 
@@ -343,21 +519,28 @@ END INTERFACE RealVector
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Feb 2021
-! summary: This function returns an instance of RealVector_
+! date: 2021-02-28
+! summary: Returns a `RealVector_` copied from an integer array
 !
-!# Introduction
-! This function returns an instance of RealVector_ by copying the
-! contents of a fortran integer vector.
+! This function returns a vector of size `SIZE(Val)`.
+! It converts each integer in `Val` to a real number.
 !
-!@note
-!         This routine internally calls RealVector_Method:COPY routine.
-!@endnote
+! Returns:
+!   obj : `RealVector_` - the new vector
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/RealVector_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Constructor1]],
+! [[RealVector_Method:obj_Constructor3]]
 
 INTERFACE RealVector
   MODULE PURE FUNCTION obj_Constructor2(Val) RESULT(obj)
     TYPE(RealVector_) :: obj
+    !! the new vector
     INTEGER(I4B), INTENT(IN) :: Val(:)
+    !! the integer values to copy
   END FUNCTION obj_Constructor2
 END INTERFACE RealVector
 
@@ -366,21 +549,28 @@ END INTERFACE RealVector
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Feb 2021
-! summary: This function returns an instance of RealVector_
+! date: 2021-02-28
+! summary: Returns a `RealVector_` copied from a real array
 !
-!# Introduction
-! This function returns an instance of RealVector_ by copying the
-! contents of a fortran real vector.
+! This function returns a vector of size `SIZE(Val)`.
+! It copies the values of `Val` into the vector.
 !
-!@note
-!         This routine internally calls RealVector_Method:COPY routine.
-!@endnote
+! Returns:
+!   obj : `RealVector_` - the new vector
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/RealVector_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Constructor1]],
+! [[RealVector_Method:obj_Constructor2]]
 
 INTERFACE RealVector
   MODULE PURE FUNCTION obj_Constructor3(Val) RESULT(obj)
     TYPE(RealVector_) :: obj
+    !! the new vector
     REAL(DFP), INTENT(IN) :: Val(:)
+    !! the real values to copy
   END FUNCTION obj_Constructor3
 END INTERFACE RealVector
 
@@ -389,18 +579,31 @@ END INTERFACE RealVector
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Feb 2021
-! summary: This function returnt the pointer to a newly created instance of
-! RealVector_
+! date: 2021-02-28
+! summary: Returns a pointer to a new `RealVector_` with `tSize` values
 !
-!# Introduction
-! This function returnt the pointer to a newly created instance of
-! RealVector_
+! This function creates a vector with `tSize` values, all set to zero.
+! It returns a pointer to the new vector.
+!
+! @warning
+! The caller owns the pointer. Deallocate it when it is no longer needed.
+! @endwarning
+!
+! Returns:
+!   obj : `CLASS(RealVector_), POINTER` - the new vector
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/RealVector_Pointer_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Constructor1]]
 
 INTERFACE RealVector_Pointer
   MODULE PURE FUNCTION obj_Constructor_1(tSize) RESULT(obj)
     CLASS(RealVector_), POINTER :: obj
+    !! pointer to the new vector
     INTEGER(I4B), INTENT(IN) :: tSize
+    !! number of values
   END FUNCTION obj_Constructor_1
 END INTERFACE RealVector_Pointer
 
@@ -409,21 +612,32 @@ END INTERFACE RealVector_Pointer
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Feb 2021
-! summary: This function returns the pointer to an instance ofRealVector_
+! date: 2021-02-28
+! summary: Returns a pointer to a new `RealVector_` copied from integers
 !
-!# Introduction
-! This function returns a pointer to an newly created instance of
-! RealVector_ by copying the contents of a fortran integer vector.
+! This function creates a vector of size `SIZE(Val)`.
+! It converts each integer in `Val` to a real number.
+! It returns a pointer to the new vector.
 !
-!@note
-!         This routine internally calls RealVector_Method:COPY routine.
-!@endnote
+! @warning
+! The caller owns the pointer. Deallocate it when it is no longer needed.
+! @endwarning
+!
+! Returns:
+!   obj : `CLASS(RealVector_), POINTER` - the new vector
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/RealVector_Pointer_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Constructor_1]]
 
 INTERFACE RealVector_Pointer
   MODULE PURE FUNCTION obj_Constructor_2(Val) RESULT(obj)
     CLASS(RealVector_), POINTER :: obj
+    !! pointer to the new vector
     INTEGER(I4B), INTENT(IN) :: Val(:)
+    !! the integer values to copy
   END FUNCTION obj_Constructor_2
 END INTERFACE RealVector_Pointer
 
@@ -432,21 +646,33 @@ END INTERFACE RealVector_Pointer
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Feb 2021
-! summary: This function returns the pointer to an instance ofRealVector_
+! date: 2021-02-28
+! summary: Returns a pointer to a new `RealVector_` copied from reals
 !
-!# Introduction
-! This function returns a pointer to an newly created instance of
-! RealVector_ by copying the contents of a fortran real vector.
+! This function creates a vector of size `SIZE(Val)`.
+! It copies the values of `Val` into the vector.
+! It returns a pointer to the new vector.
 !
-!@note
-!         This routine internally calls RealVector_Method:COPY routine.
-!@endnote
+! @warning
+! The caller owns the pointer. Deallocate it when it is no longer needed.
+! @endwarning
+!
+! Returns:
+!   obj : `CLASS(RealVector_), POINTER` - the new vector
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/RealVector_Pointer_test_1.F90)
+!
+! See also: [[RealVector_Method:obj_Constructor_1]],
+! [[RealVector_Method:obj_Constructor_2]]
 
 INTERFACE RealVector_Pointer
   MODULE PURE FUNCTION obj_Constructor_3(Val) RESULT(obj)
     CLASS(RealVector_), POINTER :: obj
+    !! pointer to the new vector
     REAL(DFP), INTENT(IN) :: Val(:)
+    !! the real values to copy
   END FUNCTION obj_Constructor_3
 END INTERFACE RealVector_Pointer
 

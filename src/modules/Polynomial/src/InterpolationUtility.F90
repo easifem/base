@@ -16,39 +16,19 @@
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Vandermonde matrices and element interpolation metadata.
+! summary: Vandermonde matrices and interpolation data of elements.
 !
-! This module provides a one dimensional Vandermonde constructor and
-! dispatches DOF counts and reference domain names to element modules.
+! This module builds the one dimensional monomial Vandermonde matrix.
+! It also gives the number of degrees of freedom of an element and the
+! name of its reference domain.
+! For the element data, it calls the routine of the element topology.
 !
-! Arguments:
-!   None at module scope; see the public interfaces.
+! The public procedures are:
 !
-! Returns:
-!   Public polynomial and interpolation procedures.
-!
-! Formula:
-! $$V_{i,j+1}=x_i^j$$
-!
-! Examples
-!
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE InterpolationUtility, ONLY: VandermondeMatrix
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), v(3, 3)
-!
-! x = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! v = VandermondeMatrix(order=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(v(:, 1)-1.0_DFP)) < 1.0E-12_DFP, &
-!   "Constant column")
-! CALL OK(MAXVAL(ABS(v(:, 3)-x*x)) < 1.0E-12_DFP, &
-!   "Quadratic column")
-! END PROGRAM main
-!```
+! - [[VandermondeMatrix]]
+! - [[GetTotalDOF]]
+! - [[GetTotalInDOF]]
+! - [[RefElemDomain]]
 
 MODULE InterpolationUtility
 USE GlobalData, ONLY: I4B
@@ -70,56 +50,47 @@ PUBLIC :: RefElemDomain
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Build a one dimensional monomial Vandermonde matrix.
+! summary: Builds the one dimensional monomial Vandermonde matrix.
 !
-! Use nonnegative order. Rows correspond to points and columns to increasing
-! powers.
+! Returns a matrix with one row for each point in `x`.
+! Column `j+1` holds the power `x**j`, for `j = 0, 1, ..., order`.
+! The first column is all ones.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   x : REAL(REAL32), INTENT(IN)(:). Evaluation coordinate(s).
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   x : REAL(REAL64), INTENT(IN)(:). Evaluation coordinate(s).
+! The function exists for `REAL32` and `REAL64` coordinates.
+! The result has the same kind as `x`.
+!
+! @note
+! `order` must not be negative.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(REAL32)(SIZE(x), order + 1).
+!   ans : REAL(REAL32) or REAL(REAL64), shape `(SIZE(x), order + 1)`
 !
 ! Formula:
-! $$V_{i,j+1}=x_i^j,\quad 0\le j\le\mathrm{order}$$
+!   $$V_{i,j+1}=x_i^j,\quad 0\le j\le\mathrm{order}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE InterpolationUtility, ONLY: VandermondeMatrix
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), v(3, 3)
-!
-! x = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! v = VandermondeMatrix(order=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(v(:, 1)-1.0_DFP)) < 1.0E-12_DFP, &
-!   "Constant column")
-! CALL OK(MAXVAL(ABS(v(:, 3)-x*x)) < 1.0E-12_DFP, &
-!   "Quadratic column")
-! END PROGRAM main
-!```
+! - [test 1](|base|Polynomial/examples/VandermondeMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/VandermondeMatrix_test_2.F90)
 
 INTERFACE VandermondeMatrix
   MODULE PURE FUNCTION VandermondeMatrix_Real32(order, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
+    !! highest power of `x`, not negative
     REAL(REAL32), INTENT(IN) :: x(:)
+    !! coordinates of the points
     REAL(REAL32) :: ans(SIZE(x), order + 1)
+    !! Vandermonde matrix
   END FUNCTION VandermondeMatrix_Real32
 
   MODULE PURE FUNCTION VandermondeMatrix_Real64(order, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
+    !! highest power of `x`, not negative
     REAL(REAL64), INTENT(IN) :: x(:)
+    !! coordinates of the points
     REAL(REAL64) :: ans(SIZE(x), order + 1)
+    !! Vandermonde matrix
   END FUNCTION VandermondeMatrix_Real64
 END INTERFACE VandermondeMatrix
 
@@ -129,57 +100,40 @@ END INTERFACE VandermondeMatrix
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return total interpolation DOFs for an element.
+! summary: Returns the total number of degrees of freedom of an element.
 !
-! Dispatches by element topology. Supported continuity and interpolation names
-! depend on the element specific implementation.
+! The count depends on the topology of `elemType` and on `order`.
+! It is the count of a full Lagrange basis of that order.
+! `Triangle6` and `Triangle` give the same result for the same `order`.
 !
-! Arguments:
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   baseContinuity : CHARACTER(LEN=*), INTENT(IN). Continuity family string,
-! for example H1.
-!   baseInterpolation : CHARACTER(LEN=*), INTENT(IN). Interpolation family
-! string, for example Lagrange.
+! @note
+! `baseContinuity` and `baseInterpolation` do not change the result.
+! @endnote
+!
+! For a `Point` element the result is 0.
+! For an unsupported topology the result is -1.
 !
 ! Returns:
-!   ans : INTEGER(I4B).
-!
-! Formula:
-! $$N_{\mathrm{line}}=p+1,\quad N_{\mathrm{line,int}}=\max(p-1,0)$$
+!   ans : INTEGER(I4B) - total number of degrees of freedom
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE InterpolationUtility, ONLY: GetTotalDOF
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B) :: ndof
+! - [test 1](|base|Polynomial/examples/GetTotalDOF_test_1.F90)
+! - [test 2](|base|Polynomial/examples/GetTotalDOF_test_2.F90)
 !
-! ndof = GetTotalDOF(elemType=Line, order=2_I4B, &
-!   baseContinuity="H1", baseInterpolation="Lagrange")
-! CALL OK(ndof == 3, "Quadratic line degree count")
-! END PROGRAM main
-!```
+! See also: [[GetTotalInDOF]]
 
 INTERFACE GetTotalDOF
   MODULE PURE FUNCTION GetTotalDOF1(elemType, order, baseContinuity, &
                                     baseInterpolation) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type, Point, Line, Triangle
+    !! element type, for example `Point`, `Line` or `Triangle`
     INTEGER(I4B), INTENT(IN) :: order
     !! order of interpolation
     CHARACTER(LEN=*), INTENT(IN) :: baseContinuity
-    !! continuity of basis, H1, HDiv, HCurl
-    !! We just need two letters to make a decision
+    !! continuity of the basis, for example `"H1"`; not used
     CHARACTER(LEN=*), INTENT(IN) :: baseInterpolation
-    !! interpolation of basis, Lagrange, Heirarchical
-    !! We just need four letters to make a decision
+    !! interpolation family, for example `"Lagrange"`; not used
     INTEGER(I4B) :: ans
     !! total number of degrees of freedom
   END FUNCTION GetTotalDOF1
@@ -191,57 +145,47 @@ END INTERFACE GetTotalDOF
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return interior interpolation DOFs for an element.
+! summary: Returns the number of interior degrees of freedom of an element.
 !
-! Dispatches by element topology. Supported continuity and interpolation names
-! depend on the element specific implementation.
+! Interior degrees of freedom belong to the element itself.
+! They are not shared with vertices, edges or faces.
+! The count depends on the topology of `elemType` and on `order`.
+! It is the count of a full Lagrange basis of that order.
+! Use `order` of at least 1.
 !
-! Arguments:
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   baseContinuity : CHARACTER(LEN=*), INTENT(IN). Continuity family string,
-! for example H1.
-!   baseInterpolation : CHARACTER(LEN=*), INTENT(IN). Interpolation family
-! string, for example Lagrange.
+! @note
+! `baseContinuity` and `baseInterpolation` do not change the result.
+! @endnote
+!
+! For a `Point` element the result is 0.
+!
+! @note
+! For an unsupported topology, `ans` is not set.
+! @endnote
 !
 ! Returns:
-!   ans : INTEGER(I4B).
-!
-! Formula:
-! $$N_{\mathrm{line}}=p+1,\quad N_{\mathrm{line,int}}=\max(p-1,0)$$
+!   ans : INTEGER(I4B) - number of interior degrees of freedom
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE InterpolationUtility, ONLY: GetTotalInDOF
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B) :: ndof
+! - [test 1](|base|Polynomial/examples/GetTotalInDOF_test_1.F90)
+! - [test 2](|base|Polynomial/examples/GetTotalInDOF_test_2.F90)
 !
-! ndof = GetTotalInDOF(elemType=Line, order=2_I4B, &
-!   baseContinuity="H1", baseInterpolation="Lagrange")
-! CALL OK(ndof == 1, "Quadratic line degree count")
-! END PROGRAM main
-!```
+! See also: [[GetTotalDOF]]
 
 INTERFACE GetTotalInDOF
   MODULE PURE FUNCTION GetTotalInDOF1(elemType, order, baseContinuity, &
                                       baseInterpolation) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type, Point, Line, Triangle
+    !! element type, for example `Point`, `Line` or `Triangle`
     INTEGER(I4B), INTENT(IN) :: order
     !! order of interpolation
     CHARACTER(LEN=*), INTENT(IN) :: baseContinuity
-    !! continuity of basis, H1, HDiv, HCurl
+    !! continuity of the basis, for example `"H1"`; not used
     CHARACTER(LEN=*), INTENT(IN) :: baseInterpolation
-    !! interpolation of basis, Lagrange, Heirarchical
+    !! interpolation family, for example `"Lagrange"`; not used
     INTEGER(I4B) :: ans
-    !! total number of degrees of freedom
+    !! number of interior degrees of freedom
   END FUNCTION GetTotalInDOF1
 END INTERFACE GetTotalInDOF
 
@@ -251,55 +195,46 @@ END INTERFACE GetTotalInDOF
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return the reference domain name for an interpolation family.
+! summary: Returns the name of the reference domain of an element.
 !
-! The result is a String object. The Line implementation currently returns
-! BIUNIT.
+! Returns the name of the reference domain of the basis functions.
+! The name is `"UNIT"` or `"BIUNIT"`.
 !
-! Arguments:
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   baseContinuity : CHARACTER(*), INTENT(IN). Continuity family string, for
-! example H1.
-!   baseInterpol : CHARACTER(*), INTENT(IN). Interpolation family string, for
-! example Lagrange.
+! - `Line`, `Quadrangle` and `Hexahedron` give `"BIUNIT"`.
+! - `Triangle` and `Tetrahedron` give `"UNIT"` for Lagrange and Serendipity
+!   bases. They give `"BIUNIT"` for hierarchical and orthogonal bases.
+! - `Point` gives an empty string.
+!
+! @note
+! `Triangle` and `Tetrahedron` accept only the continuity `"H1"`.
+! Other elements ignore the continuity and the family.
+! @endnote
+!
+! @warning
+! `Prism` and `Pyramid` do not set `ans`, because they are not implemented.
+! An unsupported topology, continuity or family does not set `ans` either.
+! @endwarning
 !
 ! Returns:
-!   ans : TYPE(String).
-!
-! Formula:
-! $$\widehat K_{\mathrm{line}}=[-1,1]$$
+!   ans : TYPE(String) - name of the reference domain
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE InterpolationUtility, ONLY: RefElemDomain
-! USE String_Class, ONLY: String
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! TYPE(String) :: domain
-!
-! domain = RefElemDomain(elemType=Line, baseContinuity="H1", &
-!   baseInterpol="Lagrange")
-! CALL OK(domain%chars() == "BIUNIT", "Line reference domain")
-! END PROGRAM main
-!```
+! - [test 1](|base|Polynomial/examples/RefElemDomain_test_1.F90)
+! - [test 2](|base|Polynomial/examples/RefElemDomain_test_2.F90)
 
 INTERFACE
   MODULE FUNCTION RefElemDomain(elemType, baseContinuity, baseInterpol) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! Element type
+    !! element type, for example `Line` or `Triangle`
     CHARACTER(*), INTENT(IN) :: baseContinuity
-    !! Cointinuity (conformity) of basis functions
-    !! "H1", "HDiv", "HCurl", "DG"
+    !! continuity of the basis functions, for example `"H1"`
     CHARACTER(*), INTENT(IN) :: baseInterpol
-    !! Basis function family for Interpolation
-    !! Lagrange, Hierarchy, Serendipity, Hermit, Orthogonal
+    !! basis family: `"Lagrange"`, `"Serendipity"`, `"Hierarchy"` or
+    !! `"Orthogonal"`
     TYPE(String) :: ans
+    !! name of the reference domain
   END FUNCTION RefElemDomain
 END INTERFACE
 

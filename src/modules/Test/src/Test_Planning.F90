@@ -36,8 +36,23 @@ CONTAINS
 !                                                                   bail_out
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Writes `Bail out!` and stops the program
+!
+! Writes the line `Bail out!` to `test_unit` and stops the program.
+! If `msg` is present, the line continues with a space and `msg`.
+! A TAP reader treats this line as an abort of the whole test run.
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/bail_out_test_1.F90)
+!
+! See also: [[plan]], [[skip_all]]
+
 SUBROUTINE bail_out(msg)
   CHARACTER(*), INTENT(in), OPTIONAL :: msg
+  !! reason for stopping; default is no reason
 
   IF (PRESENT(msg)) THEN
     WRITE (test_unit, '("Bail out! ",A)') msg
@@ -51,8 +66,33 @@ END SUBROUTINE bail_out
 !                                                                       plan
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Writes the test plan line `1..tests`
+!
+! Declares how many tests the program will run.
+! The behaviour depends on `tests`.
+!
+! - If `tests` is positive, it writes the line `1..tests`.
+! - If `tests` is zero, it writes `1..0` and stops the program.
+! - If `tests` is negative, it calls [[bail_out]].
+!
+! @note
+! A program can have only one plan. A second call with a positive
+! `tests` calls [[bail_out]].
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/plan_test_1.F90)
+! - [test 2](|base|Test/examples/plan_test_2.F90)
+!   zero, negative and second plan
+!
+! See also: [[done_testing]], [[bail_out]], [[skip_all]]
+
 SUBROUTINE plan(tests)
   INTEGER, INTENT(IN) :: tests
+  !! number of planned tests
 
   SELECT CASE (tests)
   CASE (:-1)
@@ -75,8 +115,33 @@ END SUBROUTINE plan
 !                                                               done_testing
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Writes the test plan line at the end of the output
+!
+! Writes the plan line after the tests have run.
+!
+! - If `howmany` is present, it calls [[plan]] with `howmany`.
+! - Otherwise, if no plan exists yet, it plans the number of tests run
+!   so far.
+! - Otherwise, it does nothing.
+!
+! @note
+! If a plan was already written, `done_testing(howmany)` is a second
+! plan and calls [[bail_out]].
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/done_testing_test_1.F90)
+! - [test 2](|base|Test/examples/done_testing_test_2.F90)
+!   with `howmany`
+!
+! See also: [[plan]]
+
 SUBROUTINE done_testing(howmany)
   INTEGER, INTENT(in), OPTIONAL :: howmany
+  !! planned number of tests; default is the number of tests run
 
   ! Put plan at the end of test output
   IF (PRESENT(howmany)) THEN
@@ -91,8 +156,22 @@ END SUBROUTINE done_testing
 !                                                                   skip_all
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Skips the whole test program
+!
+! Writes the line `1..0 # Skipped: msg` and stops the program.
+! If `msg` is absent, the line is `1..0 # Skipped all`.
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/bail_out_test_1.F90)
+!
+! See also: [[plan]], [[bail_out]]
+
 SUBROUTINE skip_all(msg)
   CHARACTER(*), INTENT(in), OPTIONAL :: msg
+  !! reason for skipping; default is no reason
   IF (PRESENT(msg)) THEN
     WRITE (test_unit, '("1..0 # Skipped: ",A)') msg
   ELSE

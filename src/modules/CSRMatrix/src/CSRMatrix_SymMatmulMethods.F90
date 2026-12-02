@@ -29,12 +29,22 @@ PUBLIC :: SymMatSquare
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-27
-! summary:  Returns A^2
+! summary: Computes the square of a symmetric CSR matrix (not implemented)
+!
+! The aim of this routine is to store the product `A * A` in `obj`,
+! where `A` is a symmetric matrix in CSR format.
+!
+! @warning
+! The routine is not implemented yet. It prints a message and stops the
+! program.
+! @endwarning
 
 INTERFACE SymMatSquare
   MODULE SUBROUTINE obj_SymMatSquare(obj, A)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! matrix that should receive the square of `A`
     TYPE(CSRMatrix_), INTENT(IN) :: A
+    !! symmetric matrix to square
   END SUBROUTINE obj_SymMatSquare
 END INTERFACE SymMatSquare
 

@@ -11,23 +11,23 @@
 
 !> author: John S. Urban
 ! date: 2026-02-04
-! summary: Fortran interface to C system interface
+! summary: Tests existence, access and type of a pathname
 !
-!# System_Method
+! This module tells whether a path exists, whether the process can
+! access it, and what kind of file it is.
+! Each routine calls the C system library.
 !
-! M_system(3fm) is a collection of Fortran procedures that call C
-! or a C wrapper using the ISO_C_BINDING interface to access system calls.
-! System calls are a special set of functions used by programs to communicate
-! directly with an operating system.
+! 1. [[SystemEnquiry_Method:System_Access]] tests existence and access.
+! 2. [[SystemEnquiry_Method:System_Isdir]] tests for a directory.
+! 3. [[SystemEnquiry_Method:System_Islnk]] tests for a symbolic link.
+! 4. [[SystemEnquiry_Method:System_Isreg]] tests for a regular file.
+! 5. [[SystemEnquiry_Method:System_Isblk]] tests for a block device.
+! 6. [[SystemEnquiry_Method:System_Ischr]] tests for a character device.
+! 7. [[SystemEnquiry_Method:System_Isfifo]] tests for a fifo.
+! 8. [[SystemEnquiry_Method:System_Issock]] tests for a socket.
 !
-! Generally, system calls are slower than normal function calls because
-! when you make a call control is relinquished to the operating system
-! to perform the system call. In addition, depending on the nature of the
-! system call, your program may be blocked by the OS until the system call
-! has finished, thus making the execution time of your program even longer.
-!
-! One rule-of-thumb that should always be followed when calling a system
-! call -- Always check the return value.
+! The module is based on the project `M_system` by Urban Jost, at
+! https://github.com/urbanjost/M_system.
 
 MODULE SystemEnquiry_Method
 USE ISO_C_BINDING, ONLY: C_FLOAT, C_INT, C_CHAR
@@ -61,35 +61,38 @@ PUBLIC :: System_Issock
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: Check accessibility or existence of a pathname
+! summary: Checks if a pathname exists or can be accessed
 !
-!# System_Access
+! Tests `pathname` for the access given by `amode`.
+! The test uses the real user ID and the real group ID of the process.
+! It does not use the effective IDs.
 !
-! The system_access(3f) function checks pathname existence and access
-! permissions. The function checks the pathname for accessibility
-! according to the bit pattern contained in amode, using the real user
-! ID in place of the effective user ID and the real group ID in place
-! of the effective group ID.
+! `amode` is one of these values, or a sum of several of them.
 !
-! The value of amode is either the bitwise-inclusive OR of the access
-! permissions to be checked (R_OK, W_OK, X_OK) or the existence test (F_OK).
+! - `F_OK` tests that the path exists.
+! - `R_OK` tests read permission.
+! - `W_OK` tests write permission.
+! - `X_OK` tests execute permission.
 !
-!## Examples
+! Trailing spaces in `pathname` are ignored.
+! The function is elemental, so `pathname` and `amode` can be arrays.
 !
-!```fortran
-! {{% fortran-code file="examples/System_Access_test_1.F90" %}}
-!```
+! Returns:
+!   `.TRUE.` if every requested access is granted. Otherwise `.FALSE.`.
+!   An error, such as a missing path, also gives `.FALSE.`.
+!
+! Examples
+!
+! - [test 1](|base|System/examples/System_Access_test_1.F90)
 
 INTERFACE
   MODULE ELEMENTAL IMPURE FUNCTION System_Access(pathname, amode)
     CHARACTER(len=*), INTENT(IN) :: pathname
-    !! a character string representing a directory pathname.
-    !! Trailing spaces are ignored.
+    !! path to test; trailing spaces have no effect
     INTEGER, INTENT(IN) :: amode
-    !! bitwise-inclusive OR of the values R_OK, W_OK, X_OK, or F_OK.
+    !! `F_OK`, `R_OK`, `W_OK`, `X_OK`, or a sum of them
     LOGICAL :: System_Access
-    !! Return value: If not true an error occurred or
-    !! the requested access is not granted
+    !! `.TRUE.` if the process has the requested access
   END FUNCTION System_Access
 END INTERFACE
 
@@ -99,20 +102,26 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: checks if argument is a socket
+! summary: Checks if a pathname is a socket
 !
-!# System_Issock
+! Checks if `pathname` names a socket.
+! Trailing spaces in `pathname` are ignored.
 !
-! The issock(3f) function checks if path is a path to a socket
+! Returns:
+!   `.TRUE.` if the path is a socket. Otherwise `.FALSE.`.
+!
+! Examples
+!
+! - [test 1](|base|System/examples/System_Issock_test_1.F90)
+!
+! See also: [[System_Isfifo]]
 
 INTERFACE
   MODULE FUNCTION System_Issock(pathname)
     CHARACTER(*), INTENT(IN) :: pathname
-    !! a character string representing a socket pathname.
-    !! Trailing spaces are ignored.
+    !! path to test; trailing spaces have no effect
     LOGICAL :: System_Issock
-    !! The system_issock() function should always be successful and no
-    !! return value is reserved to indicate an error.
+    !! `.TRUE.` if the path is a socket; `.FALSE.` if it does not exist
   END FUNCTION System_Issock
 END INTERFACE
 
@@ -122,20 +131,26 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: check if argument is a fifo named pipe
+! summary: Checks if a pathname is a fifo
 !
-!# System_Isfifo
+! Checks if `pathname` names a fifo, also called a named pipe.
+! Trailing spaces in `pathname` are ignored.
 !
-! Check if argument is a fifo named pipe.
+! Returns:
+!   `.TRUE.` if the path is a fifo. Otherwise `.FALSE.`.
+!
+! Examples
+!
+! - [test 1](|base|System/examples/System_Isfifo_test_1.F90)
+!
+! See also: [[System_Issock]]
 
 INTERFACE
   MODULE ELEMENTAL IMPURE FUNCTION System_Isfifo(pathname)
     CHARACTER(len=*), INTENT(in) :: pathname
-    !! a character string representing a fifo - named pipe pathname.
-    !! Trailing spaces are ignored.
+    !! path to test; trailing spaces have no effect
     LOGICAL :: System_Isfifo
-    !! The system_isfifo() function should always be successful and no
-    !! return value is reserved to indicate an error.
+    !! `.TRUE.` if the path is a fifo; `.FALSE.` if it does not exist
   END FUNCTION System_Isfifo
 END INTERFACE
 
@@ -145,20 +160,26 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: checks if argument is a character device
+! summary: Checks if a pathname is a character device
 !
-!# System_Ischr
+! Checks if `pathname` names a character device.
+! Trailing spaces in `pathname` are ignored.
 !
-! The ischr(3f) function checks if path is a path to a character device.
+! Returns:
+!   `.TRUE.` if the path is a character device. Otherwise `.FALSE.`.
+!
+! Examples
+!
+! - [test 1](|base|System/examples/System_Ischr_test_1.F90)
+!
+! See also: [[System_Isblk]]
 
 INTERFACE
   MODULE ELEMENTAL IMPURE FUNCTION System_Ischr(pathname)
     CHARACTER(*), INTENT(IN) :: pathname
-    !! a character string representing a character device pathname.
-    !! Trailing spaces are ignored.
+    !! path to test; trailing spaces have no effect
     LOGICAL :: System_Ischr
-    !! The system_ischr() function should always be successful and no
-    !! return value is reserved to indicate an error.
+    !! `.TRUE.` for a character device; `.FALSE.` if it does not exist
   END FUNCTION System_Ischr
 END INTERFACE
 
@@ -168,32 +189,26 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: checks if argument is a regular file
+! summary: Checks if a pathname is a regular file
 !
-!# System_Isreg
+! Checks if `pathname` names a regular file.
+! Trailing spaces in `pathname` are ignored.
 !
-! The isreg(3f) function checks if path is a regular file
+! Returns:
+!   `.TRUE.` if the path is a regular file. Otherwise `.FALSE.`.
 !
-!## Examples 1
+! Examples
 !
-!```fortran
-! {{% fortran-code file="examples/System_Isreg_test_1.F90" %}}
-!```
+! - [test 1](|base|System/examples/System_Isreg_test_1.F90)
 !
-!## Examples 2
-!
-!```fortran
-! {{% fortran-code file="examples/System_Isreg_test_2.F90" %}}
-!```
+! See also: [[System_Isdir]], [[System_Islnk]]
 
 INTERFACE
   MODULE ELEMENTAL impure FUNCTION System_Isreg(pathname)
     CHARACTER(*), INTENT(IN) :: pathname
-    !! a character string representing a pathname.
-    !! Trailing spaces are ignored.
+    !! path to test; trailing spaces have no effect
     LOGICAL :: System_Isreg
-    !! The system_isreg() function should always be successful and no
-    !! return value is reserved to indicate an error.
+    !! `.TRUE.` for a regular file; `.FALSE.` if it does not exist
   END FUNCTION System_Isreg
 END INTERFACE
 
@@ -203,27 +218,26 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: checks if argument is a link
+! summary: Checks if a pathname is a symbolic link
 !
-!# System_Islnk
+! Checks if `pathname` names a symbolic link.
+! Trailing spaces in `pathname` are ignored.
 !
-! The islnk(3f) function checks if path is a path to a link.
+! Returns:
+!   `.TRUE.` if the path is a symbolic link. Otherwise `.FALSE.`.
 !
-!## Examples
+! Examples
 !
-!```fortran
-! {{% fortran-code file="examples/System_Islink_test_1.F90" %}}
-!```
+! - [test 1](|base|System/examples/System_Islnk_test_1.F90)
+!
+! See also: [[System_Isreg]], [[System_Isdir]]
 
 INTERFACE
   MODULE ELEMENTAL IMPURE FUNCTION System_Islnk(pathname)
     CHARACTER(len=*), INTENT(in) :: pathname
-    !! a character string representing a link
-    !! pathname. Trailing spaces are ignored.
+    !! path to test; trailing spaces have no effect
     LOGICAL :: System_Islnk
-    !! The system_islnk() function should always be
-    !! successful and no return value is reserved to
-    !! indicate an error.
+    !! `.TRUE.` for a symbolic link; `.FALSE.` if it does not exist
   END FUNCTION System_Islnk
 END INTERFACE
 
@@ -233,26 +247,26 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: Check if argument is a block device
+! summary: Checks if a pathname is a block device
 !
-!# System_Isblk
+! Checks if `pathname` names a block device.
+! Trailing spaces in `pathname` are ignored.
 !
-! The isblk(3f) function checks if path is a path to a block device.
+! Returns:
+!   `.TRUE.` if the path is a block device. Otherwise `.FALSE.`.
 !
-!## Examples
+! Examples
 !
-!```fortran
-! {{% fortran-code file="examples/System_Isblk_test_1.F90" %}}
-!```
+! - [test 1](|base|System/examples/System_Isblk_test_1.F90)
+!
+! See also: [[System_Ischr]]
 
 INTERFACE
   MODULE ELEMENTAL IMPURE FUNCTION System_Isblk(pathname)
     CHARACTER(*), INTENT(IN) :: pathname
-    !! a character string representing a block device pathname.
-    !! Trailing spaces are ignored.
+    !! path to test; trailing spaces have no effect
     LOGICAL :: System_Isblk
-    !! The system_isblk() function should always be successful and no
-    !! return value is reserved to indicate an error.
+    !! `.TRUE.` for a block device; `.FALSE.` if it does not exist
   END FUNCTION System_Isblk
 END INTERFACE
 
@@ -262,27 +276,26 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: checks if argument is a directory of not
+! summary: Checks if a pathname is a directory
 !
-!# System_Isdir
+! Checks if `dirname` names a directory.
+! Trailing spaces in `dirname` are ignored.
 !
-! The system_isdir(3f) function checks if path is a directory.
+! Returns:
+!   `.TRUE.` if the path is a directory. Otherwise `.FALSE.`.
 !
+! Examples
 !
-!## Examples
+! - [test 1](|base|System/examples/System_Isdir_test_1.F90)
 !
-!```fortran
-! {{% fortran-code file="examples/System_Isdir_test_1.F90" %}}
-!```
+! See also: [[System_Isreg]], [[System_Islnk]]
 
 INTERFACE
   MODULE ELEMENTAL IMPURE FUNCTION System_Isdir(dirname)
     CHARACTER(len=*), INTENT(in) :: dirname
-    !! a character string representing a directory pathname.
-    !! Trailing spaces are ignored.
+    !! path to test; trailing spaces have no effect
     LOGICAL :: System_Isdir
-    !! The system_isdir() function should always be successful and no
-    !! return value is reserved to indicate an error.
+    !! `.TRUE.` for a directory; `.FALSE.` if it does not exist
   END FUNCTION System_Isdir
 END INTERFACE
 

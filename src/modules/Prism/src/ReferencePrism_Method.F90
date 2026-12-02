@@ -58,12 +58,24 @@ INTEGER(I4B), PARAMETER :: MaxOrder_Prism = 2_I4B
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-25
-! summary: Returns element name in character from element number/type
+! summary: Returns the name of a prism element type as a string
+!
+! Returns `"Prism6"`, `"Prism15"` or `"Prism18"` for the matching
+! element type.
+! For any other value of `elemType`, it returns `"NONE"`.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/ElementName_Prism_test_1.F90)
+!
+! See also: [[ElementType_Prism]]
 
 INTERFACE
   MODULE PURE FUNCTION ElementName_Prism(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type: `Prism6`, `Prism15` or `Prism18`
     CHARACTER(:), ALLOCATABLE :: ans
+    !! name of the element, or `"NONE"` if `elemType` is not a prism
   END FUNCTION ElementName_Prism
 END INTERFACE
 
@@ -73,13 +85,23 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-23
-! summary:  Returns the topology of tetrahedron
+! summary:  Returns the topology of the facets of a prism
+!
+! This routine will fill `ans` with the topology of each facet.
+! A prism has five facets: three quadrangles and two triangles.
+!
+! @note
+! The routine is not implemented yet. It does not touch `ans`.
+! @endnote
 
 INTERFACE
   MODULE PURE SUBROUTINE FacetTopology_Prism(elemType, nptrs, ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type: `Prism6`, `Prism15` or `Prism18`
     INTEGER(I4B), INTENT(IN) :: nptrs(:)
+    !! node numbers of the prism
     TYPE(ReferenceTopology_), INTENT(INOUT) :: ans(:)
+    !! topology of the facets
   END SUBROUTINE FacetTopology_Prism
 END INTERFACE
 
@@ -89,12 +111,23 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-22
-! summary:  Returns total entities in Prism
+! summary:  Returns the number of nodes, edges, faces and cells of a prism
+!
+! The first entry is the number of nodes of `elemType`.
+! The other entries are always 9 edges, 5 faces and 1 cell.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/TotalEntities_Prism_test_1.F90)
+!
+! See also: [[TotalNodesInElement_Prism]]
 
 INTERFACE
   MODULE PURE FUNCTION TotalEntities_Prism(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type: `Prism6`, `Prism15` or `Prism18`
     INTEGER(I4B) :: ans(4)
+    !! number of nodes, edges, faces and cells, in this order
   END FUNCTION TotalEntities_Prism
 END INTERFACE
 
@@ -104,12 +137,23 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-22
-! summary:  Returns total nodes in element
+! summary:  Returns the number of nodes in a prism element
+!
+! The result is 6 for `Prism6`, 15 for `Prism15` and 18 for `Prism18`.
+! For any other value of `elemType`, the result is 0.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/TotalNodesInElement_Prism_test_1.F90)
+!
+! See also: [[TotalEntities_Prism]]
 
 INTERFACE
   MODULE PURE FUNCTION TotalNodesInElement_Prism(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type: `Prism6`, `Prism15` or `Prism18`
     INTEGER(I4B) :: ans
+    !! number of nodes, or 0 if `elemType` is not a prism
   END FUNCTION TotalNodesInElement_Prism
 END INTERFACE
 
@@ -119,12 +163,25 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-22
-! summary:  Returns the type of element from char name
+! summary:  Returns the prism element type from its name
+!
+! The name `"Prism"` or `"Prism6"` gives `Prism6`.
+! The names `"Prism15"` and `"Prism18"` give `Prism15` and `Prism18`.
+! Any other name gives 0.
+! The comparison is case sensitive.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/ElementType_Prism_test_1.F90)
+!
+! See also: [[ElementName_Prism]]
 
 INTERFACE
   MODULE PURE FUNCTION ElementType_Prism(elemName) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: elemName
+    !! element name
     INTEGER(I4B) :: ans
+    !! element type, or 0 if the name is not known
   END FUNCTION ElementType_Prism
 END INTERFACE
 
@@ -134,12 +191,21 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-22
-! summary:  Returns the order of element
+! summary:  Returns the polynomial order of a prism element
+!
+! The order is 1 for `Prism6`, and 2 for `Prism15` and `Prism18`.
+! For any other value of `elemType`, the order is 0.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/ElementOrder_Prism_test_1.F90)
 
 INTERFACE
   MODULE PURE FUNCTION ElementOrder_Prism(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type: `Prism6`, `Prism15` or `Prism18`
     INTEGER(I4B) :: ans
+    !! order of the element, or 0 if `elemType` is not a prism
   END FUNCTION ElementOrder_Prism
 END INTERFACE
 
@@ -149,12 +215,23 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-21
-! summary:  Get FacetElements
+! summary:  Returns the facet elements of a reference prism
+!
+! This routine will fill `ans` with the reference element of each
+! facet of `refelem`.
+!
+! @note
+! The routine is not implemented yet. It does not touch `ans`.
+! @endnote
+!
+! See also: [[FacetElements_Prism2]]
 
 INTERFACE FacetElements_Prism
   MODULE SUBROUTINE FacetElements_Prism1(refelem, ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference prism element
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
+    !! reference elements of the facets
   END SUBROUTINE FacetElements_Prism1
 END INTERFACE FacetElements_Prism
 
@@ -164,13 +241,25 @@ END INTERFACE FacetElements_Prism
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-21
-! summary:  Get FacetElements
+! summary:  Returns the facet elements of a prism from its element type
+!
+! This routine will fill `ans` with the reference element of each
+! facet of the prism `elemType`.
+!
+! @note
+! The routine is not implemented yet. It does not touch `ans`.
+! @endnote
+!
+! See also: [[FacetElements_Prism1]]
 
 INTERFACE FacetElements_Prism
   MODULE SUBROUTINE FacetElements_Prism2(elemType, nsd, ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type: `Prism6`, `Prism15` or `Prism18`
     INTEGER(I4B), INTENT(IN) :: nsd
+    !! spatial dimension
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
+    !! reference elements of the facets
   END SUBROUTINE FacetElements_Prism2
 END INTERFACE FacetElements_Prism
 
@@ -179,15 +268,46 @@ END INTERFACE FacetElements_Prism
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         1 March 2021
-! summary: This subroutine for constructing the object
+! date:         2021-03-01
+! summary: Initiates a first-order reference prism, `Prism6`
+!
+! This routine first deallocates `obj`.
+! It then sets `obj` to a linear prism with 6 nodes, 9 edges and 5 faces.
+!
+! The routine picks the node coordinates and the domain name as follows.
+!
+! 1. If `xij` is present, `obj%xij` is `xij(1:3, 1:6)`.
+!    The domain name is `"UNIT"` or `"BIUNIT"` when the coordinates match
+!    that reference prism.
+!    Otherwise, it is `"GENERAL"`.
+! 2. Otherwise, if `domainName` is present, the routine stores it in
+!    upper case.
+!    For `"UNIT"` and `"BIUNIT"`, the coordinates are those of that
+!    reference prism.
+!    For any other name, `obj%xij` is not set.
+! 3. If neither is present, the domain is `"UNIT"`.
+!
+! @note
+! The routine skips `domainName` when `xij` is present.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/ReferencePrism_test_1.F90)
+!
+! See also: [[Reference_Prism]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE Initiate_Ref_Prism(obj, nsd, xij, domainName)
     CLASS(ReferencePrism_), INTENT(INOUT) :: obj
+    !! reference prism to initiate
     INTEGER(I4B), INTENT(IN) :: nsd
+    !! spatial dimension
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
+    !! node coordinates, at least 3 rows and 6 columns; only the
+    !! first 3 rows and 6 columns are used
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domainName
+    !! `"UNIT"`, `"BIUNIT"` or `"GENERAL"`; default `"UNIT"`
   END SUBROUTINE Initiate_Ref_Prism
 END INTERFACE Initiate
 
@@ -195,12 +315,29 @@ END INTERFACE Initiate
 !                                            ReferencePrism@Prism
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-01
+! summary: Returns a first-order reference prism, `Prism6`
+!
+! This function builds a [[ReferencePrism_]] with the same rules as
+! [[Initiate_Ref_Prism]].
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/ReferencePrism_test_1.F90)
+!
+! See also: [[Initiate_Ref_Prism]], [[Reference_Prism_Pointer]]
+
 INTERFACE ReferencePrism
   MODULE FUNCTION Reference_Prism(nsd, xij, domainName) RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: nsd
+    !! spatial dimension
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
+    !! node coordinates, at least 3 rows and 6 columns
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domainName
+    !! `"UNIT"`, `"BIUNIT"` or `"GENERAL"`; default `"UNIT"`
     TYPE(ReferencePrism_) :: obj
+    !! the reference prism
   END FUNCTION Reference_Prism
 END INTERFACE ReferencePrism
 
@@ -208,12 +345,33 @@ END INTERFACE ReferencePrism
 !                                   ReferencePrism_Pointer@Prism
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-01
+! summary: Returns a pointer to a first-order reference prism, `Prism6`
+!
+! This function allocates a [[ReferencePrism_]] and initiates it with
+! the same rules as [[Initiate_Ref_Prism]].
+!
+! @note
+! The caller owns the pointer and must deallocate it.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/ReferencePrism_test_1.F90)
+!
+! See also: [[Reference_Prism]]
+
 INTERFACE ReferencePrism_Pointer
   MODULE FUNCTION Reference_Prism_Pointer(nsd, xij, domainName) RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: nsd
+    !! spatial dimension
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
+    !! node coordinates, at least 3 rows and 6 columns
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domainName
+    !! `"UNIT"`, `"BIUNIT"` or `"GENERAL"`; default `"UNIT"`
     CLASS(ReferencePrism_), POINTER :: obj
+    !! pointer to the new reference prism
   END FUNCTION Reference_Prism_Pointer
 END INTERFACE ReferencePrism_Pointer
 
@@ -221,12 +379,29 @@ END INTERFACE ReferencePrism_Pointer
 !                                               LagrangeElement@Prism
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-01
+! summary: Builds a high-order prism from a first-order prism
+!
+! This routine is meant to build a prism of order `Order` in `obj`.
+! `Initiate_Ref_Prism` stores it as the `highOrderElement` of a
+! [[ReferencePrism_]].
+!
+! @bug
+! Not implemented yet. The routine does nothing and leaves `obj`
+! unchanged. See easifem/base#250.
+! @endbug
+
 INTERFACE
   MODULE PURE SUBROUTINE highOrderElement_Prism(RefElem, Order, obj, ipType)
     CLASS(ReferenceElement_), INTENT(IN) :: RefElem
+    !! first-order reference prism
     INTEGER(I4B), INTENT(IN) :: Order
+    !! order of the high-order prism
     CLASS(ReferenceElement_), INTENT(INOUT) :: obj
+    !! the high-order prism
     INTEGER(I4B), INTENT(IN) :: ipType
+    !! interpolation point type
   END SUBROUTINE highOrderElement_Prism
 END INTERFACE
 
@@ -234,11 +409,25 @@ END INTERFACE
 !                                                  MeasureSimplex@Geometry
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-01
+! summary: Returns the volume of a first-order prism
+!
+! This function computes the volume of the prism with node coordinates
+! `XiJ`.
+! It reads the face layout from `RefElem`.
+! It uses only the first 3 rows and 6 columns of `XiJ`.
+!
+! See also: [[PolyhedronVolume3D]]
+
 INTERFACE
   MODULE PURE FUNCTION Measure_Simplex_Prism(RefElem, XiJ) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: RefElem
+    !! reference element of the prism
     REAL(DFP), INTENT(IN) :: XiJ(:, :)
+    !! node coordinates, at least 3 rows and 6 columns
     REAL(DFP) :: Ans
+    !! volume of the prism
   END FUNCTION Measure_Simplex_Prism
 END INTERFACE
 
@@ -246,12 +435,27 @@ END INTERFACE
 !                                                             Prism_Quality
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-01
+! summary: Returns a quality measure of a prism
+!
+! This function is meant to return the quality of the prism with node
+! coordinates `xij`, using the quality measure `measure`.
+!
+! @bug
+! Not implemented yet. The function always returns 0.
+! @endbug
+
 INTERFACE Quality_Prism
   MODULE FUNCTION Prism_Quality(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference element of the prism
     REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! node coordinates, one column per node
     INTEGER(I4B), INTENT(IN) :: measure
+    !! quality measure to use
     REAL(DFP) :: Ans
+    !! quality of the prism
   END FUNCTION Prism_Quality
 END INTERFACE Quality_Prism
 
@@ -261,50 +465,42 @@ END INTERFACE Quality_Prism
 
 !> author: John Burkardt, Vikas Sharma
 ! date:  2023-08-08
-! summary: computes the volume of a polyhedron in 3D.
+! summary: Computes the volume of a polyhedron in 3D
 !
-!  Licensing:
-!    This code is distributed under the GNU LGPL license.
-!  Modified:
-!    19 August 2003
-!  Author:
-!    John Burkardt
-!  Parameters:
+! This routine returns the volume of a polyhedron given by its faces.
+! It splits each face into triangles and adds the signed volume of
+! each triangle.
+! The vertices of each face must be in neighbouring order.
+! The face orientation must be the same for all faces.
+! Otherwise the sign of the result can be wrong.
 !
-!    Input, real ( kind = 8 ) COORD(3,NODE_NUM), the coordinates of
-!    the vertices.  The vertices may be listed in any order.
+! The code is adapted from John Burkardt and is distributed under the
+! GNU LGPL license.
 !
-!    Input, integer ( kind = 4 ) ORDER_MAX, the maximum number of vertices
-!    that make up a face of the polyhedron.
+! Examples
 !
-!    Input, integer ( kind = 4 ) FACE_NUM, the number of faces of the
-!    polyhedron.
+! - [test 1](|base|Prism/examples/PolyhedronVolume3D_test_1.F90)
 !
-!    Input, integer ( kind = 4 ) NODE(FACE_NUM,ORDER_MAX).  Face I is
-! defined by
-!    the vertices NODE(I,1) through NODE(I,ORDER(I)).  These vertices
-!    are listed in neighboring order.
-!
-!    Input, integer ( kind = 4 ) NODE_NUM, the number of points stored in
-! COORD.
-!
-!    Input, integer ( kind = 4 ) ORDER(FACE_NUM), the number of vertices
-! making
-!    up each face.
-!
-!    Output, real ( kind = 8 ) VOLUME, the volume of the polyhedron.
+! See also: [[Measure_Simplex_Prism]]
 
 INTERFACE
   MODULE PURE SUBROUTINE PolyhedronVolume3D(  &
      & coord, order_max, face_num, node, &
      & node_num, order, ans)
     INTEGER(I4B), INTENT(IN) :: order_max
+    !! maximum number of vertices in a face
     INTEGER(I4B), INTENT(IN) :: face_num
+    !! number of faces of the polyhedron
     INTEGER(I4B), INTENT(IN) :: node(face_num, order_max)
+    !! face `i` has the vertices `node(i, 1)` to `node(i, order(i))`
     INTEGER(I4B), INTENT(IN) :: node_num
+    !! number of points stored in `coord`
     REAL(DFP), INTENT(IN) :: coord(3, node_num)
+    !! coordinates of the vertices, one column per vertex
     INTEGER(I4B), INTENT(IN) :: order(face_num)
+    !! number of vertices in each face
     REAL(DFP), INTENT(OUT) :: ans
+    !! volume of the polyhedron
   END SUBROUTINE PolyhedronVolume3D
 END INTERFACE
 
@@ -314,25 +510,37 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-08
-! summary:  Returns number of edges in the element
+! summary:  Returns the vertex connectivity of the 9 edges of a prism
+!
+! This routine writes the two local vertex numbers of each edge into
+! `con`.
+! Column `j` of `con` holds edge `j`.
+!
+! @note
+! The routine ignores `opt` and `order`.
+! It always writes the first-order connectivity.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/GetEdgeConnectivity_Prism_test_1.F90)
+!
+! See also: [[GetFaceConnectivity_Prism]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetEdgeConnectivity_Prism(con, opt, order, &
                                                    nrow, ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
-    !! Connectivity
-    !! The columns represents the edge number
-    !! The row represents a edge
-    !! con should be allocated by the user
+    !! edge connectivity, at least 2 rows and 9 columns
+    !! the user must allocate it
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then edge connectivity for hierarchial approximation
-    !! If opt =2, then edge connectivity for Lagrangian approximation
-    !! opt=1 is default
+    !! 1 for hierarchical, 2 for Lagrange approximation; not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
+    !! element order; not used
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! Number of rows written in con
+    !! number of rows written in `con`, always 2
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
-    !! Numbers of cols written in con
+    !! number of columns written in `con`, always 9
   END SUBROUTINE GetEdgeConnectivity_Prism
 END INTERFACE
 
@@ -342,25 +550,38 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-08
-! summary:  Returns number of edges in the element
+! summary:  Returns the vertex connectivity of the 5 faces of a prism
+!
+! This routine writes the local vertex numbers of each face into `con`.
+! Column `j` of `con` holds face `j`.
+! The triangle faces 1 and 5 have 3 vertices.
+! The routine sets the fourth entry of their columns to 0.
+!
+! @note
+! The routine ignores `opt` and `order`.
+! It always writes the first-order connectivity.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/GetFaceConnectivity_Prism_test_1.F90)
+!
+! See also: [[GetEdgeConnectivity_Prism]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetFaceConnectivity_Prism(con, opt, order, &
                                                    nrow, ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
-    !! Connectivity
-    !! The columns represents the face number
-    !! The row represents a face
-    !! con should be allocated by the user
+    !! face connectivity, at least 4 rows and 5 columns
+    !! the user must allocate it
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then face connectivity for hierarchial approximation
-    !! If opt =2, then face connectivity for Lagrangian approximation
-    !! opt=1 is default
+    !! 1 for hierarchical, 2 for Lagrange approximation; not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
+    !! element order; not used
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! Number of rows written in con
+    !! number of rows written in `con`, always 4
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
-    !! Numbers of cols written in con
+    !! number of columns written in `con`, always 5
   END SUBROUTINE GetFaceConnectivity_Prism
 END INTERFACE
 
@@ -370,12 +591,25 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-08-09
-! summary:  Reference Coordinates of prism
+! summary:  Returns the node coordinates of a reference prism
+!
+! This function is meant to return the 3 by 6 coordinates of the
+! reference prism named `refPrism`.
+!
+! @bug
+! Not implemented yet. The function always returns zeros.
+! @endbug
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/RefCoord_Prism_test_1.F90)
 
 INTERFACE
   MODULE PURE FUNCTION RefCoord_Prism(refPrism) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: refPrism
+    !! name of the reference prism, for example `"UNIT"`
     REAL(DFP) :: ans(3, 6)
+    !! node coordinates, one column per node
   END FUNCTION RefCoord_Prism
 END INTERFACE
 
@@ -385,22 +619,36 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-11
-! summary:  Returns the element type of each face
+! summary:  Returns the element types and node counts of all prism faces
+!
+! This routine fills `faceElemType` with the type of each of the 5 faces.
+! It fills `tFaceNodes` with the number of nodes in each face.
+! Each output is filled only when it is present.
+! The faces are `Triangle3`, `Quadrangle4`, `Quadrangle4`,
+! `Quadrangle4` and `Triangle3`.
+!
+! @note
+! The routine ignores `elemType` and `opt`.
+! It always returns the faces of the first-order prism.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/GetFaceElemType_Prism_test_1.F90)
+!
+! See also: [[GetFaceElemType_Prism2]]
 
 INTERFACE GetFaceElemType_Prism
   MODULE PURE SUBROUTINE GetFaceElemType_Prism1(elemType, faceElemType, &
                                                 tFaceNodes, opt)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
-    !! elemType for prism
-    !! default is Prism
+    !! element type of the prism; not used
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
-    !! Face element type
+    !! element type of each face, size at least 5
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
-    !! total nodes in each face
+    !! total number of nodes in each face, size at least 5
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then edge connectivity for hierarchial approximation
-    !! If opt = 2, then edge connectivity for Lagrangian approximation
-    !! opt = 1 is default
+    !! 1 for hierarchical, 2 for Lagrange approximation; not used
   END SUBROUTINE GetFaceElemType_Prism1
 END INTERFACE GetFaceElemType_Prism
 
@@ -410,23 +658,37 @@ END INTERFACE GetFaceElemType_Prism
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-11
-! summary:  Returns the element type of each face
+! summary:  Returns the element type and node count of one prism face
+!
+! This routine returns the type of the face `localFaceNumber`.
+! It also returns the number of nodes in that face.
+! Faces 1 and 5 are `Triangle3` faces with 3 nodes.
+! Faces 2, 3 and 4 are `Quadrangle4` faces with 4 nodes.
+!
+! @note
+! The routine ignores `elemType` and `opt`.
+! It always returns the faces of the first-order prism.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/GetFaceElemType_Prism_test_1.F90)
+!
+! See also: [[GetFaceElemType_Prism1]]
 
 INTERFACE GetFaceElemType_Prism
   MODULE PURE SUBROUTINE GetFaceElemType_Prism2( &
     elemType, localFaceNumber, faceElemType, tFaceNodes, opt)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type for prism
+    !! element type of the prism; not used
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
-    !! local face number
+    !! local face number, from 1 to 5
     INTEGER(I4B), INTENT(OUT) :: faceElemType
-    !! Face element type
+    !! element type of the face
     INTEGER(I4B), INTENT(OUT) :: tFaceNodes
-    !! total nodes in each face
+    !! total number of nodes in the face
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then edge connectivity for hierarchial approximation
-    !! If opt = 2, then edge connectivity for Lagrangian approximation
-    !! opt = 1 is default
+    !! 1 for hierarchical, 2 for Lagrange approximation; not used
   END SUBROUTINE GetFaceElemType_Prism2
 END INTERFACE GetFaceElemType_Prism
 

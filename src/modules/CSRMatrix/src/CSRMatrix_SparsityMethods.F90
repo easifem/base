@@ -30,24 +30,34 @@ PUBLIC :: SetSparsity
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary:          This subroutine set the sparsity pattern of a given row
+! date: 2021-03-22
+! summary: Adds column indices to the sparsity pattern of one row
 !
-!# Introduction
+! Adds the column indices `col` to row `row` of the sparsity pattern.
+! The indices may come in any order and may repeat.
+! Calling it again for the same row adds more columns to that row.
 !
-! This subroutine sets the sparsity pattern of a given row
-!  - If `obj%tdof` is equal to 1, then `Col` is sorted in increasing order,
-! and appended to `obj%Row(Row)`
-! - If `obj%tdof` is not equal to 1, then based on the storage format and
-! `Col` connectivity information is generated.
+! Each entry of `col` is a node number.
+!
+! @note
+! The pattern is not final until you call `SetSparsity(obj)`.
+! That call sorts each row and removes repeated columns.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SetSparsity_test_1.F90)
+!
+! See also: [[CSRMatrix_SparsityMethods:obj_SetSparsity5]]
 
 INTERFACE SetSparsity
   MODULE SUBROUTINE obj_SetSparsity1(obj, row, col)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! the matrix
     INTEGER(I4B), INTENT(IN) :: row
     !! row number
     INTEGER(I4B), INTENT(IN) :: col(:)
-    !! column indices (only node number is required)
+    !! column indices of `row`, given as node numbers
   END SUBROUTINE obj_SetSparsity1
 END INTERFACE SetSparsity
 
@@ -56,20 +66,32 @@ END INTERFACE SetSparsity
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary:          This subroutine sets the sparsity pattern of a given row
+! date: 2021-03-22
+! summary: Adds column indices to the sparsity pattern of many rows
 !
-!# Introduction
+! Adds column indices to the sparsity pattern of every row in `row`.
+! `col(i)` holds the columns of `row(i)`.
+! The result is the same as calling `SetSparsity(obj, row(i), col(i))`
+! for each `i`.
 !
-! This subroutine sets the sparsity pattern of many rows
+! @note
+! `row` and `col` must have the same size.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|CSRMatrix/examples/SetSparsity_test_2.F90)
+!
+! See also: [[CSRMatrix_SparsityMethods:obj_SetSparsity1]]
 
 INTERFACE SetSparsity
   MODULE SUBROUTINE obj_SetSparsity2(obj, row, col)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! the matrix
     INTEGER(I4B), INTENT(IN) :: row(:)
-    !! row indices
+    !! row numbers
     TYPE(IntVector_), INTENT(IN) :: col(:)
-    !! each intVector, col(i), contains col indices of row(i)
+    !! `col(i)` holds the column indices of row `row(i)`
   END SUBROUTINE obj_SetSparsity2
 END INTERFACE SetSparsity
 
@@ -78,28 +100,39 @@ END INTERFACE SetSparsity
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 22 March 2021
-! summary: This subroutine set the sparsity pattern of a given row
+! date: 2021-03-22
+! summary: Adds column indices of one row for two physical variables
 !
-!# Introduction
+! Adds the column indices `col` to row `row` of the sparsity pattern.
+! The row is a node of physical variable `ivar`.
+! The columns are nodes of physical variable `jvar`.
 !
-! This subroutine sets the sparsity pattern of a given row
-!  - If `obj%tdof` is equal to 1, then `Col` is sorted in increasing order,
-! and appended to `obj%Row(Row)`
-! - If `obj%tdof` is not equal to 1, then based on the storage format and
-! `Col` connectivity information is generated.
+! Initiate the matrix with DOF objects (`idof`, `jdof`) that describe
+! the physical variables, in the `FMT_DOF` storage format.
+!
+! @note
+! The pattern is not final until you call `SetSparsity(obj)`.
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/SetSparsity_test_3.F90)
+!   with one row per call
+!
+! See also: [[CSRMatrix_SparsityMethods:obj_SetSparsity5]]
 
 INTERFACE SetSparsity
   MODULE SUBROUTINE obj_SetSparsity3(obj, row, col, ivar, jvar)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! the matrix
     INTEGER(I4B), INTENT(IN) :: row
-    !! row index
+    !! node number of the row, in variable `ivar`
     INTEGER(I4B), INTENT(IN) :: col(:)
-    !! col indices
+    !! node numbers of the columns, in variable `jvar`
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! physical variable i
+    !! physical variable of the row
     INTEGER(I4B), INTENT(IN) :: jvar
-    !! physical variable j
+    !! physical variable of the columns
   END SUBROUTINE obj_SetSparsity3
 END INTERFACE SetSparsity
 
@@ -108,21 +141,38 @@ END INTERFACE SetSparsity
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary:          This subroutine sets the sparsity pattern of a given row
+! date: 2021-03-22
+! summary: Adds column indices of many rows for two physical variables
 !
-!# Introduction
+! Adds column indices to the sparsity pattern of every row in `row`.
+! `col(i)` holds the columns of `row(i)`.
+! The rows are nodes of physical variable `ivar`.
+! The columns are nodes of physical variable `jvar`.
 !
-! This subroutine sets the sparsity pattern of a given row
-! This subroutine calls `obj_SetSparsity1`
+! @note
+! `row` and `col` must have the same size.
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/SetSparsity_test_3.F90)
+!   the second case of the test uses many rows
+!
+! See also: [[CSRMatrix_SparsityMethods:obj_SetSparsity3]]
 
 INTERFACE SetSparsity
   MODULE SUBROUTINE obj_SetSparsity4(obj, row, col, ivar, jvar)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! the matrix
     INTEGER(I4B), INTENT(IN) :: row(:)
+    !! node numbers of the rows, in variable `ivar`
     TYPE(IntVector_), INTENT(IN) :: col(:)
+    !! `col(i)` holds the node numbers of the columns of `row(i)`,
+    !! in variable `jvar`
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable of the rows
     INTEGER(I4B), INTENT(IN) :: jvar
+    !! physical variable of the columns
   END SUBROUTINE obj_SetSparsity4
 END INTERFACE SetSparsity
 
@@ -131,25 +181,37 @@ END INTERFACE SetSparsity
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary:          This subroutine set sparsity pattern of `sparsematrix_`
+! date: 2021-03-22
+! summary: Finishes the sparsity pattern and allocates the values
 !
-!# Introduction
+! Builds the final sparsity pattern in CSR format.
+! Call it after you add all rows with the other `SetSparsity` forms.
 !
-! authors: Dr. Vikas Sharma
+! 1. It sorts the columns of each row and removes repeated columns.
+! 2. It allocates `obj%A` with one value for each stored entry.
+! 3. It locks the pattern.
 !
-! This subroutine set sparsity pattern of `sparsematrix_`
-! This will finally set the data into
+! Sometimes the size of `obj%A` equals the number of stored entries.
+! Then each value moves with its column when the routine sorts a row.
+! Otherwise the routine resizes `obj%A` and keeps the old values by
+! position, not by column.
 !
-! - `obj%A(:)`
-! - `obj%IA(:)`
-! - `obj%JA(:)`
-! in CSR format. This routine also set data inside `obj%ColSize(:)` and
-! `obj%RowSize(:) `, and `obj%DiagIndx(:)`
+! @note
+! Do not add rows after this call.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SetSparsity_test_1.F90)
+! - [test 4](|base|CSRMatrix/examples/SetSparsity_test_4.F90)
+!   values stay with their columns
+!
+! See also: [[CSRMatrix_SparsityMethods:obj_SetSparsity1]]
 
 INTERFACE SetSparsity
   MODULE SUBROUTINE obj_SetSparsity5(obj)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! the matrix
   END SUBROUTINE obj_SetSparsity5
 END INTERFACE SetSparsity
 

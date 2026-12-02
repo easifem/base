@@ -20,16 +20,52 @@ USE GlobalData, ONLY: DFPC, I4B, DFP, LGT, stdout, stderr, stdin
 IMPLICIT NONE
 PRIVATE
 
+!----------------------------------------------------------------------------
+!                                                               ParseHeader
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2023-01-19
+! summary: Split the first line of a Matrix Market file into five words.
+!
+! This routine splits the header line of a Matrix Market file into
+! words. Blanks separate the words.
+!
+! A valid header has exactly five words, for example
+! `%%MatrixMarket matrix coordinate real general`.
+! The routine copies them into `h1` to `h5`, in order.
+! It does not change the case of the words.
+! It does not check their values.
+!
+! If the line does not have five words, the routine sets `ierr` to a
+! nonzero value and `errmsg` to a message. The `h1` to `h5` are then
+! not set.
+!
+! @note
+! If the line has fewer or more than five words, `ierr` equals the
+! number of words in the line. If the line has no words, `ierr` is -10.
+! @endnote
+!
+! See also: [[MMRead]]
+
 INTERFACE
   MODULE SUBROUTINE ParseHeader(aline, h1, h2, h3, h4, h5, ierr, errmsg)
     CHARACTER(*), INTENT(IN) :: aline
+    !! header line of the file
     CHARACTER(*), INTENT(OUT) :: h1
+    !! first word, the banner `%%MatrixMarket`
     CHARACTER(*), INTENT(OUT) :: h2
+    !! second word, the object, for example `matrix`
     CHARACTER(*), INTENT(OUT) :: h3
+    !! third word, the format: `coordinate` or `array`
     CHARACTER(*), INTENT(OUT) :: h4
+    !! fourth word, the field: `real`, `integer`, `complex` or `pattern`
     CHARACTER(*), INTENT(OUT) :: h5
+    !! fifth word, the symmetry, for example `general` or `symmetric`
     INTEGER(I4B), INTENT(OUT) :: ierr
+    !! error code, 0 on success
     CHARACTER(*), INTENT(OUT) :: errmsg
+    !! error message, empty on success
   END SUBROUTINE ParseHeader
 END INTERFACE
 
@@ -38,53 +74,99 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:  23-01-19
-! summary: Read sparse matrix from matrix market format.
+! date: 2023-01-19
+! summary: Read a sparse matrix in Matrix Market format from a unit.
 !
-!# Introduction
-!
-! This routine reads the sparse matrix from matrix market format.
-!
-! The matrix market format is described here:
+! This routine reads a matrix in Matrix Market format from an open file.
+! For the format, see
 ! https://math.nist.gov/MatrixMarket/formats.html
 !
-! - Matrix should contains real values
-! - The forth argumnet of header should be real
+! The routine does the following.
+!
+! 1. Reads the header line and checks its words.
+! 2. Skips the comment lines, which start with `%`.
+! 3. Reads the size line.
+! 4. Reads the entries into `indx`, `jndx` and a value array.
+!
+! The header words are not case sensitive.
+! The routine returns them in `rep`, `field` and `symm` as written in
+! the file.
+!
+! For `rep = "coordinate"`, the size line has the rows, the columns and
+! the number of entries. For `rep = "array"`, it has the rows and the
+! columns. Then `nnz` is `rows * cols`.
+!
+! @warning
+! For `rep = "array"`, the routine only parses the size line. It then
+! reads each entry as a line of the form `i j value`, as in the
+! `coordinate` format. It does not read the standard `array` layout,
+! which has one value per line in column-major order. Use `coordinate`
+! files with this routine.
+! @endwarning
+!
+! The value array depends on `field`.
+! Pass `rval` for a `real` field and `ival` for an `integer` field.
+! The routine prints a message and returns if the array is missing.
+!
+! @note
+! The `complex` field is not supported yet.
+! @endnote
+!
+! @warning
+! For a `pattern` field, the routine allocates `indx` and `jndx` but
+! does not read the entries. Their values are undefined.
+! @endwarning
+!
+! @warning
+! The routine does not return an error code. On an error it prints a
+! message to `stdout` and returns early. The outputs are then not
+! reliable.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/MMRead_test_1.F90)
+!   real, general matrix with comment lines
+! - [test 2](|base|CSRMatrix/examples/MMRead_test_2.F90)
+!   integer, symmetric matrix
+! - [test 3](|base|CSRMatrix/examples/MMRead_test_3.F90)
+!   pattern matrix
+!
+! See also: [[ParseHeader]]
 
 INTERFACE
   MODULE SUBROUTINE MMRead(unitno, rep, field, symm, rows, cols, nnz, &
       & indx, jndx, rval, ival, cval)
     INTEGER(I4B), INTENT(IN) :: unitno
-    !! unit number of file
+    !! unit number of the open file, positioned at its first line
     CHARACTER(*), INTENT(OUT) :: rep
-    !! coordinate <-- sparse array in COO format
-    !! array <-- dense array
+    !! format word of the header
+    !! `coordinate`: sparse matrix, one line per entry
+    !! `array`: dense matrix
     CHARACTER(*), INTENT(OUT) :: field
-    !! real
-    !! integer
-    !! pattern
-    !! complex
+    !! field word of the header: `real`, `integer`, `pattern` or `complex`
     CHARACTER(*), INTENT(OUT) :: symm
-    !! symmetric <-- if the matrix is symmetric
-    !! skew-symmetric <-- if the matrix is skew-symmetric
-    !! general <-- if the matrix is general
-    !! hermitian <-- if the matrix is complex and symmetric
+    !! symmetry word of the header
+    !! `general`: no symmetry
+    !! `symmetric`: the matrix is symmetric
+    !! `skew-symmetric`: the matrix is skew-symmetric
+    !! `hermitian`: the matrix is Hermitian
     INTEGER(I4B), INTENT(OUT) :: rows
-    !! number of rows in matrix
+    !! number of rows of the matrix
     INTEGER(I4B), INTENT(OUT) :: cols
-    !! number of columns in matrix
+    !! number of columns of the matrix
     INTEGER(I4B), INTENT(OUT) :: nnz
-    !! number of nonzero elements
+    !! number of entries stored in the file
     INTEGER(I4B), ALLOCATABLE, INTENT(OUT) :: indx(:)
-    !! row number (index)
+    !! row index of each entry, size `nnz`
     INTEGER(I4B), ALLOCATABLE, INTENT(OUT) :: jndx(:)
-    !! col number (index)
+    !! column index of each entry, size `nnz`
     REAL(DFP), OPTIONAL, ALLOCATABLE, INTENT(OUT) :: rval(:)
-    !! real value needed when field is `real`
+    !! values of the entries, size `nnz`; needed when `field` is `real`
     INTEGER(I4B), OPTIONAL, ALLOCATABLE, INTENT(OUT) :: ival(:)
-    !! integer value needed when field is `integer`
+    !! values of the entries, size `nnz`; needed when `field` is `integer`
     COMPLEX(DFPC), OPTIONAL, ALLOCATABLE, INTENT(OUT) :: cval(:)
-    !! complex value needed when field is `complex`
+    !! reserved for the `complex` field, which is not supported yet
   END SUBROUTINE MMRead
 END INTERFACE
 

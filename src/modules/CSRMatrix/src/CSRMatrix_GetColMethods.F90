@@ -16,8 +16,10 @@
 !
 
 MODULE CSRMatrix_GetColMethods
-USE GlobalData, ONLY: I4B, DFP, LGT
 USE BaseType, ONLY: CSRMatrix_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 
 PRIVATE
@@ -28,38 +30,43 @@ PUBLIC :: GetColumn
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the Column of a sparse matrix
+! date: 2021-07-24
+! summary: Gets one column of a sparse matrix
 !
-!# Introduction
+! Gets the column `iColumn` of `obj` and stores it in `VALUE`.
+! Entry `i` of `VALUE` is the matrix value at row `i` and column `iColumn`.
+! Rows with no stored entry in that column get zero.
 !
-! - This routine returns the column of a sparse matrix
-! - This rouine does not care about the storage pattern
-! - Therefore, it should be used with care.
-! - The result is returned inside the value
-! - `value` should be allocated
-! - the size of `value` should be atleast the number of rows in csrmatrix
+! If `addContribution` is present, the routine adds `scale * column` to
+! `VALUE`. The default of `scale` is 1.
 !
-! If addContribution is not present
-! then the this routine performs the following action
+! If `addContribution` is absent, the routine overwrites `VALUE` with the
+! column. In that case `scale` is not used.
 !
-!```fortran
-! DO i = 1, obj%csr%nrow
-!   value( i ) = 0.0_DFP
-!   DO j = obj%csr%IA( i ), obj%csr%IA( i+1 ) - 1
-!     IF( obj%csr%JA(j) .EQ. iColumn ) value( i ) = obj%A( j )
-!   END DO
-! END DO
-!```
+! @note
+! Allocate `VALUE` before the call. Its size must be at least the number
+! of rows of `obj`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetColumn_test_1.F90)
+!
+! See also: [[csrMat_GetColumn1b]]
 
 INTERFACE GetColumn
   MODULE SUBROUTINE csrMat_GetColumn1(obj, iColumn, VALUE, scale, &
     & addContribution)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: iColumn
+    !! column index
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
+    !! scale factor, used only if `addContribution` is present; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
+    !! if present, adds to `VALUE` instead of overwriting it
   END SUBROUTINE csrMat_GetColumn1
 END INTERFACE GetColumn
 
@@ -68,38 +75,49 @@ END INTERFACE GetColumn
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the Column of a sparse matrix
+! date: 2021-07-24
+! summary: Gets several columns of a sparse matrix into one vector
 !
-!# Introduction
+! Gets the columns listed in `iColumn` and stores them in `VALUE`.
+! Entry `i` of `VALUE` comes from row `i` of `obj`.
 !
-! - This routine returns the column of a sparse matrix
-! - This rouine does not care about the storage pattern
-! - Therefore, it should be used with care.
-! - The result is returned inside the value
-! - `value` should be allocated
-! - the size of `value` should be atleast the number of rows in csrmatrix
+! If `addContribution` is present, the routine adds `scale * column` to
+! `VALUE` for each listed column. The default of `scale` is 1.
 !
-! If addContribution is not present
-! then the this routine performs the following action
+! If `addContribution` is absent, the routine overwrites `VALUE`.
+! In that case `scale` is not used.
 !
-!```fortran
-! DO i = 1, obj%csr%nrow
-!   value( i ) = 0.0_DFP
-!   DO j = obj%csr%IA( i ), obj%csr%IA( i+1 ) - 1
-!     IF( obj%csr%JA(j) .EQ. iColumn ) value( i ) = obj%A( j )
-!   END DO
-! END DO
-!```
+! @note
+! Without `addContribution`, the columns do not add up. In each row, the
+! last listed column with a stored entry sets the value. Use
+! `addContribution` to sum the columns.
+! @endnote
+!
+! @note
+! Allocate `VALUE` before the call. Its size must be at least the number
+! of rows of `obj`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetColumn_test_1.F90)
+!   with an array of column indices
+!
+! See also: [[csrMat_GetColumn1]]
 
 INTERFACE GetColumn
   MODULE SUBROUTINE csrMat_GetColumn1b(obj, iColumn, VALUE, scale, &
     & addContribution)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: iColumn(:)
+    !! column indices
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
+    !! scale factor, used only if `addContribution` is present; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
+    !! if present, adds to `VALUE` instead of overwriting it
   END SUBROUTINE csrMat_GetColumn1b
 END INTERFACE GetColumn
 
@@ -108,37 +126,51 @@ END INTERFACE GetColumn
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the Column of a sparse matrix
+! date: 2021-07-24
+! summary: Gets one column of a sparse matrix by node and dof
 !
-!# Introduction
+! Gets one column of `obj` and stores it in `VALUE`.
+! The column index comes from the node number `nodenum` and the degree of
+! freedom `idof`. Then the routine gets that column as
+! [[csrMat_GetColumn1]] does.
 !
-! - This routine returns the Column of a sparse matrix. The Column index is
-! calculated using the `nodenum` and `idof`.
-! - `nodenum` is the node number
-! - `idof` is the degree of freedom number
-! - `iColumn` calculated from nodenum and idof depends upon the storageFMT.
+! If `addContribution` is present, the routine adds `scale * column` to
+! `VALUE`. The default of `scale` is 1.
 !
-!@note
-! idofs are continuously numbered, so if there are two
-! or more physical variables, then idof of the second or later physical
-! variables will not start from 1.
-!@endnote
+! If `addContribution` is absent, the routine overwrites `VALUE` with the
+! column. In that case `scale` is not used.
 !
-!@note
-! This routine calls [[DOF_Method:GetNodeLoc]] method to calculate
-! the column index from nodenum and idof
-!@endnote
+! @note
+! `idof` counts over all physical variables. For the second or a later
+! variable, `idof` does not start from 1.
+! @endnote
+!
+! @note
+! The column index depends on the storage format of the matrix. The
+! routine finds it with [[DOF_Method:GetNodeLoc]].
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|CSRMatrix/examples/GetColumn_test_2.F90)
+!
+! See also: [[csrMat_GetColumn1]]
 
 INTERFACE GetColumn
   MODULE SUBROUTINE csrMat_GetColumn2(obj, nodenum, idof, VALUE, scale,  &
     & addContribution)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum
+    !! node number
     INTEGER(I4B), INTENT(IN) :: idof
+    !! degree of freedom number, counted over all physical variables
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
+    !! scale factor, used only if `addContribution` is present; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
+    !! if present, adds to `VALUE` instead of overwriting it
   END SUBROUTINE csrMat_GetColumn2
 END INTERFACE GetColumn
 
@@ -147,38 +179,48 @@ END INTERFACE GetColumn
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the Column of a sparse matrix
+! date: 2021-07-24
+! summary: Gets one column of a sparse matrix by node, variable and dof
 !
-!# Introduction
+! Gets one column of `obj` and stores it in `VALUE`.
+! The column index comes from `nodenum`, `ivar` and `idof`. Here `idof`
+! counts the degrees of freedom of the variable `ivar` only.
 !
-! - This routine returns the Column of a sparse matrix. The Column index is
-! calculated using the `nodenum` and `idof`.
-! - `nodenum` is the node number
-! - `idof` is the degree of freedom number
-! - `iColumn` calculated from nodenum and idof depends upon the storageFMT.
+! If `addContribution` is present, the routine adds `scale * column` to
+! `VALUE`. The default of `scale` is 1.
 !
-!@note
-! idofs are continuously numbered, so if there are two
-! or more physical variables, then idof of the second or later physical
-! variables will not start from 1.
-!@endnote
+! If `addContribution` is absent, the routine overwrites `VALUE` with the
+! column. In that case `scale` is not used.
 !
-!@note
-! This routine calls [[DOF_Method:GetNodeLoc]] method to calculate
-! the column index from nodenum and idof
-!@endnote
+! @note
+! The column index depends on the storage format of the matrix. The
+! routine finds it with [[DOF_Method:GetNodeLoc]].
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|CSRMatrix/examples/GetColumn_test_2.F90)
+!   with `ivar`
+!
+! See also: [[csrMat_GetColumn1]]
 
 INTERFACE GetColumn
   MODULE SUBROUTINE csrMat_GetColumn3(obj, nodenum, ivar, idof, VALUE,  &
     & scale, addContribution)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum
+    !! node number
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable number
     INTEGER(I4B), INTENT(IN) :: idof
+    !! degree of freedom number of the variable `ivar`
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
+    !! scale factor, used only if `addContribution` is present; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
+    !! if present, adds to `VALUE` instead of overwriting it
   END SUBROUTINE csrMat_GetColumn3
 END INTERFACE GetColumn
 
@@ -187,39 +229,49 @@ END INTERFACE GetColumn
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the Column of a sparse matrix
+! date: 2021-07-24
+! summary: Gets one column of a sparse matrix by node and components
 !
-!# Introduction
+! Gets one column of `obj` and stores it in `VALUE`.
+! The column index comes from `nodenum`, `ivar`, `spacecompo` and
+! `timecompo`.
 !
-! - This routine returns the Column of a sparse matrix. The Column index is
-! calculated using the `nodenum` and `idof`.
-! - `nodenum` is the node number
-! - `idof` is the degree of freedom number
-! - `iColumn` calculated from nodenum and idof depends upon the storageFMT.
+! If `addContribution` is present, the routine adds `scale * column` to
+! `VALUE`. The default of `scale` is 1.
 !
-!@note
-! idofs are continuously numbered, so if there are two
-! or more physical variables, then idof of the second or later physical
-! variables will not start from 1.
-!@endnote
+! If `addContribution` is absent, the routine overwrites `VALUE` with the
+! column. In that case `scale` is not used.
 !
-!@note
-! This routine calls [[DOF_Method:GetNodeLoc]] method to calculate
-! the column index from nodenum and idof
-!@endnote
+! @note
+! The column index depends on the storage format of the matrix. The
+! routine finds it with [[DOF_Method:GetNodeLoc]].
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|CSRMatrix/examples/GetColumn_test_2.F90)
+!
+! See also: [[csrMat_GetColumn1]]
 
 INTERFACE GetColumn
   MODULE SUBROUTINE csrMat_GetColumn4(obj, nodenum, ivar, spacecompo, &
     & timecompo, VALUE, scale, addContribution)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum
+    !! node number
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo
+    !! space component
     INTEGER(I4B), INTENT(IN) :: timecompo
+    !! time component
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
+    !! scale factor, used only if `addContribution` is present; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
+    !! if present, adds to `VALUE` instead of overwriting it
   END SUBROUTINE csrMat_GetColumn4
 END INTERFACE GetColumn
 
@@ -228,39 +280,57 @@ END INTERFACE GetColumn
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the Column of a sparse matrix
+! date: 2021-07-24
+! summary: Gets columns for several time components of a node
 !
-!# Introduction
+! Gets the columns of `obj` for one node, one space component and
+! several time components. The routine stores them in `VALUE`.
+! The column indices come from `nodenum`, `ivar`, `spacecompo` and
+! `timecompo`. The routine then treats them as [[csrMat_GetColumn1b]]
+! does.
 !
-! - This routine returns the Column of a sparse matrix. The Column index is
-! calculated using the `nodenum` and `idof`.
-! - `nodenum` is the node number
-! - `idof` is the degree of freedom number
-! - `iColumn` calculated from nodenum and idof depends upon the storageFMT.
+! If `addContribution` is present, the routine adds `scale * column` to
+! `VALUE` for each column. The default of `scale` is 1.
 !
-!@note
-! idofs are continuously numbered, so if there are two
-! or more physical variables, then idof of the second or later physical
-! variables will not start from 1.
-!@endnote
+! If `addContribution` is absent, the routine overwrites `VALUE`.
+! In that case `scale` is not used.
 !
-!@note
-! This routine calls [[DOF_Method:GetNodeLoc]] method to calculate
-! the column index from nodenum and idof
-!@endnote
+! @note
+! Without `addContribution`, the columns do not add up. In each row, the
+! last column with a stored entry sets the value. Use `addContribution`
+! to sum the columns.
+! @endnote
+!
+! @note
+! The column indices depend on the storage format of the matrix. The
+! routine finds them with [[DOF_Method:GetNodeLoc]].
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/GetColumn_test_3.F90)
+!
+! See also: [[csrMat_GetColumn4]]
 
 INTERFACE GetColumn
   MODULE SUBROUTINE csrMat_GetColumn5(obj, nodenum, ivar, spacecompo, &
     & timecompo, VALUE, scale, addContribution)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum
+    !! node number
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo
+    !! space component
     INTEGER(I4B), INTENT(IN) :: timecompo(:)
+    !! time components
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
+    !! scale factor, used only if `addContribution` is present; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
+    !! if present, adds to `VALUE` instead of overwriting it
   END SUBROUTINE csrMat_GetColumn5
 END INTERFACE GetColumn
 
@@ -269,39 +339,57 @@ END INTERFACE GetColumn
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the Column of a sparse matrix
+! date: 2021-07-24
+! summary: Gets columns for several space components of a node
 !
-!# Introduction
+! Gets the columns of `obj` for one node, several space components and
+! one time component. The routine stores them in `VALUE`.
+! The column indices come from `nodenum`, `ivar`, `spacecompo` and
+! `timecompo`. The routine then treats them as [[csrMat_GetColumn1b]]
+! does.
 !
-! - This routine returns the Column of a sparse matrix. The Column index is
-! calculated using the `nodenum` and `idof`.
-! - `nodenum` is the node number
-! - `idof` is the degree of freedom number
-! - `iColumn` calculated from nodenum and idof depends upon the storageFMT.
+! If `addContribution` is present, the routine adds `scale * column` to
+! `VALUE` for each column. The default of `scale` is 1.
 !
-!@note
-! idofs are continuously numbered, so if there are two
-! or more physical variables, then idof of the second or later physical
-! variables will not start from 1.
-!@endnote
+! If `addContribution` is absent, the routine overwrites `VALUE`.
+! In that case `scale` is not used.
 !
-!@note
-! This routine calls [[DOF_Method:GetNodeLoc]] method to calculate
-! the column index from nodenum and idof
-!@endnote
+! @note
+! Without `addContribution`, the columns do not add up. In each row, the
+! last column with a stored entry sets the value. Use `addContribution`
+! to sum the columns.
+! @endnote
+!
+! @note
+! The column indices depend on the storage format of the matrix. The
+! routine finds them with [[DOF_Method:GetNodeLoc]].
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/GetColumn_test_3.F90)
+!
+! See also: [[csrMat_GetColumn4]]
 
 INTERFACE GetColumn
   MODULE SUBROUTINE csrMat_GetColumn6(obj, nodenum, ivar, spacecompo, &
     & timecompo, VALUE, scale, addContribution)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum
+    !! node number
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo(:)
+    !! space components
     INTEGER(I4B), INTENT(IN) :: timecompo
+    !! time component
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
+    !! scale factor, used only if `addContribution` is present; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
+    !! if present, adds to `VALUE` instead of overwriting it
   END SUBROUTINE csrMat_GetColumn6
 END INTERFACE GetColumn
 
@@ -310,39 +398,57 @@ END INTERFACE GetColumn
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the Column of a sparse matrix
+! date: 2021-07-24
+! summary: Gets columns for several nodes and time components
 !
-!# Introduction
+! Gets the columns of `obj` for several nodes, one space component and
+! several time components. The routine stores them in `VALUE`.
+! The column indices come from `nodenum`, `ivar`, `spacecompo` and
+! `timecompo`. The routine then treats them as [[csrMat_GetColumn1b]]
+! does.
 !
-! - This routine returns the Column of a sparse matrix. The Column index is
-! calculated using the `nodenum` and `idof`.
-! - `nodenum` is the node number
-! - `idof` is the degree of freedom number
-! - `iColumn` calculated from nodenum and idof depends upon the storageFMT.
+! If `addContribution` is present, the routine adds `scale * column` to
+! `VALUE` for each column. The default of `scale` is 1.
 !
-!@note
-! idofs are continuously numbered, so if there are two
-! or more physical variables, then idof of the second or later physical
-! variables will not start from 1.
-!@endnote
+! If `addContribution` is absent, the routine overwrites `VALUE`.
+! In that case `scale` is not used.
 !
-!@note
-! This routine calls [[DOF_Method:GetNodeLoc]] method to calculate
-! the column index from nodenum and idof
-!@endnote
+! @note
+! Without `addContribution`, the columns do not add up. In each row, the
+! last column with a stored entry sets the value. Use `addContribution`
+! to sum the columns.
+! @endnote
+!
+! @note
+! The column indices depend on the storage format of the matrix. The
+! routine finds them with [[DOF_Method:GetNodeLoc]].
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/GetColumn_test_3.F90)
+!
+! See also: [[csrMat_GetColumn4]]
 
 INTERFACE GetColumn
   MODULE SUBROUTINE csrMat_GetColumn7(obj, nodenum, ivar, spacecompo, &
     & timecompo, VALUE, scale, addContribution)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
+    !! node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo
+    !! space component
     INTEGER(I4B), INTENT(IN) :: timecompo(:)
+    !! time components
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
+    !! scale factor, used only if `addContribution` is present; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
+    !! if present, adds to `VALUE` instead of overwriting it
   END SUBROUTINE csrMat_GetColumn7
 END INTERFACE GetColumn
 
@@ -351,39 +457,57 @@ END INTERFACE GetColumn
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the Column of a sparse matrix
+! date: 2021-07-24
+! summary: Gets columns for several nodes and space components
 !
-!# Introduction
+! Gets the columns of `obj` for several nodes, several space components
+! and one time component. The routine stores them in `VALUE`.
+! The column indices come from `nodenum`, `ivar`, `spacecompo` and
+! `timecompo`. The routine then treats them as [[csrMat_GetColumn1b]]
+! does.
 !
-! - This routine returns the Column of a sparse matrix. The Column index is
-! calculated using the `nodenum` and `idof`.
-! - `nodenum` is the node number
-! - `idof` is the degree of freedom number
-! - `iColumn` calculated from nodenum and idof depends upon the storageFMT.
+! If `addContribution` is present, the routine adds `scale * column` to
+! `VALUE` for each column. The default of `scale` is 1.
 !
-!@note
-! idofs are continuously numbered, so if there are two
-! or more physical variables, then idof of the second or later physical
-! variables will not start from 1.
-!@endnote
+! If `addContribution` is absent, the routine overwrites `VALUE`.
+! In that case `scale` is not used.
 !
-!@note
-! This routine calls [[DOF_Method:GetNodeLoc]] method to calculate
-! the column index from nodenum and idof
-!@endnote
+! @note
+! Without `addContribution`, the columns do not add up. In each row, the
+! last column with a stored entry sets the value. Use `addContribution`
+! to sum the columns.
+! @endnote
+!
+! @note
+! The column indices depend on the storage format of the matrix. The
+! routine finds them with [[DOF_Method:GetNodeLoc]].
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/GetColumn_test_3.F90)
+!
+! See also: [[csrMat_GetColumn4]]
 
 INTERFACE GetColumn
   MODULE SUBROUTINE csrMat_GetColumn8(obj, nodenum, ivar, spacecompo, &
     & timecompo, VALUE, scale, addContribution)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
+    !! node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo(:)
+    !! space components
     INTEGER(I4B), INTENT(IN) :: timecompo
+    !! time component
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
+    !! scale factor, used only if `addContribution` is present; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
+    !! if present, adds to `VALUE` instead of overwriting it
   END SUBROUTINE csrMat_GetColumn8
 END INTERFACE GetColumn
 

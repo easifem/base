@@ -18,40 +18,22 @@
 ! date: 2026-10-30
 ! summary: Scaled integrated Legendre basis and Lobatto kernel utilities.
 !
-! The first two modes are endpoint functions. Interior modes vanish at both
-! endpoints and have unit derivative norm. These modes are not an orthogonal
-! mass basis; projection solves a mass matrix system.
+! This module evaluates a basis of polynomials on the interval `[-1, 1]`.
+! The basis is built from integrated Legendre polynomials.
 !
-! Arguments:
-!   None at module scope; see the public interfaces.
+! The first two functions are the endpoint functions. The other functions
+! are the interior functions. Each interior function vanishes at both
+! endpoints and has unit derivative norm.
 !
-! Returns:
-!   Public polynomial and interpolation procedures.
+! The basis is not orthogonal in the mass (L2) sense. Projection onto the
+! basis therefore solves a mass matrix system.
+!
+! In the formulas, $P_n$ is the Legendre polynomial of degree $n$. The
+! symbol $\phi_n$ is the Lobatto polynomial of degree $n$.
 !
 ! Formula:
-! $$\phi_0=(1-x)/2,\quad\phi_1=(1+x)/2$$
-! $$\phi_n=(P_n-P_{n-2})/\sqrt{2(2n-1)},\quad n\ge2$$
-!
-! Examples
-!
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-!
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LobattoEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(1.5_DFP*(x*x-1.0_DFP)/SQRT(6.0_DFP)))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(LobattoEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+!   $$\phi_0=(1-x)/2,\quad\phi_1=(1+x)/2$$
+!   $$\phi_n=(P_n-P_{n-2})/\sqrt{2(2n-1)},\quad n\ge2$$
 
 MODULE LobattoPolynomialUtility
 USE GlobalData, ONLY: I4B
@@ -96,85 +78,58 @@ PUBLIC :: Lobatto6, Lobatto7, Lobatto8, Lobatto9, Lobatto10
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Project sampled values onto the polynomial basis.
+! summary: Project sampled values onto the Lobatto basis, using stored
+!   basis values.
 !
-! coeff contains sampled function values on input, not modal coefficients.
-! Output entries are modal coefficients. Callback overloads map reference
-! nodes to [x1,x2]. Precomputed PP uses rows for points and columns for
-! degrees.
+! This routine computes the modal coefficients of a sampled function.
+! The coefficients belong to the Lobatto polynomials of degree 0 to `n`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   coeff : REAL(DFP), INTENT(IN)(0:). Sampled function values at quadrature
-! nodes.
-!   PP : REAL(DFP), INTENT(IN)(0:, 0:). Precomputed polynomial values, with
-! point rows and degree columns.
-!   w : REAL(DFP), INTENT(IN)(0:). Quadrature weights paired with x or PP
-! rows.
-!   quadType : INTEGER(I4B), INTENT(IN). Quadrature selector from GlobalData;
-! must match the supplied nodes.
-!   ans : REAL(DFP), INTENT(INOUT)(0:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! On input, `coeff` holds the function values at the quadrature points.
+! These are not modal coefficients.
 !
-! Returns:
-!   Writes ans(0:), tsize.
+! The caller supplies the basis values in `PP`. Row `ii` of `PP` holds the
+! values of all polynomials at point `ii`. Column `jj` holds polynomial
+! `jj` at all points. `PP` needs at least `n + 1` columns.
+!
+! The routine writes the `n + 1` coefficients to `ans(0:n)` and sets
+! `tsize` to `n + 1`.
+!
+! @note
+! The routine does not use `quadType`. Pass the type that matches the
+! points and weights.
+! @endnote
 !
 ! Formula:
-! $$M c=b,\quad M_{ij}=\int p_i p_j w\,dx,\quad b_j=\sum_k w_k f_k p_j(x_k)$$
+!   $$M c=b,\quad M_{ij}=\int \phi_i \phi_j\,dx,
+!   \quad b_j=\sum_k w_k f_k \phi_j(x_k)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Gauss
-! USE LobattoPolynomialUtility, ONLY: LobattoTransform_
-! USE LegendrePolynomialUtility, ONLY: LegendreGaussQuadrature
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(4), w(4), f(4), c(0:2)
-! INTEGER(I4B) :: ns
+! - [test 2](|base|Polynomial/examples/LobattoTransform__test_2.F90)
 !
-! CALL LegendreGaussQuadrature(n=4_I4B, pt=x, wt=w)
-! f = 1.5_DFP*(x*x-1.0_DFP)/SQRT(6.0_DFP)
-! CALL LobattoTransform_( &
-!   n=2_I4B, coeff=f, x=x, w=w, quadType=Gauss, ans=c, tsize=ns)
-! CALL OK(MAXVAL(ABS(c- &
-!   [0.0_DFP, 0.0_DFP, 1.0_DFP])) < 1.0E-10_DFP, &
-!   "Recover the single degree two modal coefficient")
-! END PROGRAM main
-!```
+! See also: [[LobattoMassMatrix]]
 
 INTERFACE LobattoTransform_
   MODULE SUBROUTINE LobattoTransform1_(n, coeff, PP, w, quadType, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Order of Legendre polynomials
-    !! n+1  coefficient (modal values)
+    !! Highest polynomial degree. The result has `n + 1` coefficients.
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! Value of function at quadrature points
-    !! size of coeff is number of quadrature points
+    !! Function values at the quadrature points.
+    !! Its size is the number of quadrature points.
     REAL(DFP), INTENT(IN) :: PP(0:, 0:)
-    !! Value of lobatto polynomials
-    !! PP(:, jj) value of Pjj at quadrature points
-    !! PP(ii, :) value of all lobatto polynomials at point ii
-    !! number of rows in PP is number of quadrature points
-    !! number of columns in PP is n+1
+    !! Values of the Lobatto polynomials at the quadrature points.
+    !! `PP(ii, jj)` is polynomial `jj` at point `ii`.
+    !! It has one row per point and at least `n + 1` columns.
     REAL(DFP), INTENT(IN) :: w(0:)
-    !! Weights for each quadrature points
-    !! size of w is number of quadrature points
+    !! Quadrature weights, one for each point.
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type
-    !! Gauss, GaussLobatto, GaussRadau, GaussRadauLeft GaussRadauRight
+    !! Quadrature type: `Gauss`, `GaussLobatto`, `GaussRadau`,
+    !! `GaussRadauLeft` or `GaussRadauRight`. The routine does not use it.
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients of Legendre polynomial
-    !! ans(0) is coefficient of P0
-    !! ans(1) is coefficient of P1
-    !! and so on
-    ! REAL(DFP) :: ans(0:n)
+    !! Modal coefficients. `ans(jj)` is the coefficient of polynomial
+    !! `jj`. The routine fills `ans(0:n)`.
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size of ans
+    !! Number of coefficients written, `n + 1`.
   END SUBROUTINE LobattoTransform1_
 END INTERFACE LobattoTransform_
 
@@ -184,80 +139,57 @@ END INTERFACE LobattoTransform_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Project sampled values onto the polynomial basis.
+! summary: Project sampled values onto the Lobatto basis, using quadrature
+!   points.
 !
-! coeff contains sampled function values on input, not modal coefficients.
-! Output entries are modal coefficients. Callback overloads map reference
-! nodes to [x1,x2]. Precomputed PP uses rows for points and columns for
-! degrees.
+! This routine computes the modal coefficients of a sampled function.
+! The coefficients belong to the Lobatto polynomials of degree 0 to `n`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   coeff : REAL(DFP), INTENT(IN)(0:). Sampled function values at quadrature
-! nodes.
-!   x : REAL(DFP), INTENT(IN)(0:). Evaluation coordinate(s).
-!   w : REAL(DFP), INTENT(IN)(0:). Quadrature weights paired with x or PP
-! rows.
-!   quadType : INTEGER(I4B), INTENT(IN). Quadrature selector from GlobalData;
-! must match the supplied nodes.
-!   ans : REAL(DFP), INTENT(INOUT)(0:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! On input, `coeff` holds the function values at the quadrature points
+! `x`. These are not modal coefficients.
 !
-! Returns:
-!   Writes ans(0:), tsize.
+! The routine evaluates the basis at `x`, then projects onto it.
+! It writes the `n + 1` coefficients to `ans(0:n)` and sets `tsize` to
+! `n + 1`.
+!
+! `x`, `w` and `coeff` must have the same size.
+!
+! @note
+! The routine does not use `quadType`. Pass the type that matches the
+! points and weights.
+! @endnote
 !
 ! Formula:
-! $$M c=b,\quad M_{ij}=\int p_i p_j w\,dx,\quad b_j=\sum_k w_k f_k p_j(x_k)$$
+!   $$M c=b,\quad M_{ij}=\int \phi_i \phi_j\,dx,
+!   \quad b_j=\sum_k w_k f_k \phi_j(x_k)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Gauss
-! USE LobattoPolynomialUtility, ONLY: LobattoTransform_
-! USE LegendrePolynomialUtility, ONLY: LegendreGaussQuadrature
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(4), w(4), f(4), c(0:2)
-! INTEGER(I4B) :: ns
+! - [test 1](|base|Polynomial/examples/LobattoTransform__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoTransform__test_2.F90)
 !
-! CALL LegendreGaussQuadrature(n=4_I4B, pt=x, wt=w)
-! f = 1.5_DFP*(x*x-1.0_DFP)/SQRT(6.0_DFP)
-! CALL LobattoTransform_( &
-!   n=2_I4B, coeff=f, x=x, w=w, quadType=Gauss, ans=c, tsize=ns)
-! CALL OK(MAXVAL(ABS(c- &
-!   [0.0_DFP, 0.0_DFP, 1.0_DFP])) < 1.0E-10_DFP, &
-!   "Recover the single degree two modal coefficient")
-! END PROGRAM main
-!```
+! See also: [[LobattoTransform1_]]
 
 INTERFACE LobattoTransform_
   MODULE SUBROUTINE LobattoTransform2_(n, coeff, x, w, quadType, ans, &
                                        tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Order of Lobatto polynomials
-    !! n+1  coefficient (modal values)
+    !! Highest polynomial degree. The result has `n + 1` coefficients.
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! Value of function at quadrature points
+    !! Function values at the quadrature points `x`.
     REAL(DFP), INTENT(IN) :: x(0:)
-    !! Quadrature points
-    !! These quadrature points are used in LobattoEvalAll method
+    !! Quadrature points in `[-1, 1]`.
+    !! The routine evaluates the basis at these points.
     REAL(DFP), INTENT(IN) :: w(0:)
-    !! Weights
+    !! Quadrature weights, one for each point.
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! Quadrature type: `Gauss`, `GaussLobatto`, `GaussRadau`,
+    !! `GaussRadauLeft` or `GaussRadauRight`. The routine does not use it.
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients of Lobatto polynomial
-    !! ans(0) is coefficient of P0
-    !! ans(1) is coefficient of P1
-    !! and so on
-    ! REAL(DFP) :: ans(0:n)
+    !! Modal coefficients. `ans(jj)` is the coefficient of polynomial
+    !! `jj`. The routine fills `ans(0:n)`.
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size of ans
+    !! Number of coefficients written, `n + 1`.
   END SUBROUTINE LobattoTransform2_
 END INTERFACE LobattoTransform_
 
@@ -267,74 +199,60 @@ END INTERFACE LobattoTransform_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Project sampled values onto the polynomial basis.
+! summary: Project a function onto the Lobatto basis.
 !
-! coeff contains sampled function values on input, not modal coefficients.
-! Output entries are modal coefficients. Callback overloads map reference
-! nodes to [x1,x2]. Precomputed PP uses rows for points and columns for
-! degrees.
+! This routine computes the modal coefficients of the function `f`.
+! The coefficients belong to the Lobatto polynomials of degree 0 to `n`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   f : PROCEDURE(iface_1DFunction), POINTER, INTENT(IN). Procedure pointer to
-! an iface_1DFunction callback.
-!   quadType : INTEGER(I4B), INTENT(IN). Quadrature selector from GlobalData;
-! must match the supplied nodes.
-!   x1 : REAL(DFP), INTENT(IN). Left endpoint of the callback evaluation
-! interval.
-!   x2 : REAL(DFP), INTENT(IN). Right endpoint of the callback evaluation
-! interval.
-!   ans : REAL(DFP), INTENT(INOUT)(0:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! The routine does the following.
 !
-! Returns:
-!   Writes ans(0:), tsize.
+! 1. It takes `n + 2` Legendre quadrature points of type `quadType` on
+!    `[-1, 1]`.
+! 2. It maps the points to the interval `[x1, x2]`.
+! 3. It evaluates `f` at the mapped points.
+! 4. It projects the values onto the basis.
+!
+! The coefficients are written to `ans(0:n)`. The value `tsize` is set to
+! `n + 1`.
+!
+! @note
+! The pointer `f` must be associated before the call.
+! @endnote
+!
+! @warning
+! For `n = 0`, use a type other than `GaussLobatto`. Two such points do not
+! integrate the linear basis function times a linear `f` exactly.
+! @endwarning
 !
 ! Formula:
-! $$M c=b,\quad M_{ij}=\int p_i p_j w\,dx,\quad b_j=\sum_k w_k f_k p_j(x_k)$$
+!   $$M c=b,\quad M_{ij}=\int \phi_i \phi_j\,dx,
+!   \quad b_j=\sum_k w_k f_k \phi_j(x_k)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Gauss
-! USE LobattoPolynomialUtility, ONLY: LobattoTransform_
-! USE LegendrePolynomialUtility, ONLY: LegendreGaussQuadrature
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(4), w(4), f(4), c(0:2)
-! INTEGER(I4B) :: ns
+! - [test 3](|base|Polynomial/examples/LobattoTransform__test_3.F90)
+! - [test 4](|base|Polynomial/examples/LobattoTransform__test_4.F90)
+!   with `GaussLobatto` points
 !
-! CALL LegendreGaussQuadrature(n=4_I4B, pt=x, wt=w)
-! f = 1.5_DFP*(x*x-1.0_DFP)/SQRT(6.0_DFP)
-! CALL LobattoTransform_( &
-!   n=2_I4B, coeff=f, x=x, w=w, quadType=Gauss, ans=c, tsize=ns)
-! CALL OK(MAXVAL(ABS(c- &
-!   [0.0_DFP, 0.0_DFP, 1.0_DFP])) < 1.0E-10_DFP, &
-!   "Recover the single degree two modal coefficient")
-! END PROGRAM main
-!```
+! See also: [[LobattoTransform2_]]
 
 INTERFACE LobattoTransform_
   MODULE SUBROUTINE LobattoTransform3_(n, f, quadType, x1, x2, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial
+    !! Highest polynomial degree. The result has `n + 1` coefficients.
     PROCEDURE(iface_1DFunction), POINTER, INTENT(IN) :: f
-    !! 1D space function
+    !! Function of one variable to project.
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type
-    !! Gauss, GaussLobatto, GaussRadau, GaussRadauLeft GaussRadauRight
-    !! We will use Legendre quadrature points
+    !! Quadrature type: `Gauss`, `GaussLobatto`, `GaussRadau`,
+    !! `GaussRadauLeft` or `GaussRadauRight`.
+    !! The routine uses Legendre quadrature points of this type.
     REAL(DFP), INTENT(IN) :: x1, x2
-    !! domain of function f
+    !! Left and right ends of the interval on which `f` is sampled.
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients
-    !! ans(0:n)
+    !! Modal coefficients. `ans(jj)` is the coefficient of polynomial
+    !! `jj`. The routine fills `ans(0:n)`.
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! n+1
+    !! Number of coefficients written, `n + 1`.
   END SUBROUTINE LobattoTransform3_
 END INTERFACE LobattoTransform_
 
@@ -344,44 +262,43 @@ END INTERFACE LobattoTransform_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return the coefficient of the highest power.
+! summary: Return the coefficient of the highest power of a Lobatto
+!   polynomial.
 !
-!  For n=0 and n=1 the current implementation returns +1/2 and -1/2,
-! respectively; these signs disagree with the endpoint functions. The example
-! uses the consistent interior case n=2.
+! This function returns the coefficient of $x^n$ in the Lobatto polynomial
+! of degree `n`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! @warning
+! For `n = 0` the function returns `0.5`. For `n = 1` it returns `-0.5`.
+! The endpoint functions have the opposite coefficients, `-0.5` and
+! `0.5`. Use the result only for `n >= 2`.
+! @endwarning
+!
+! @warning
+! With 32-bit integers the result is wrong for `n >= 7`.
+! The factorials overflow.
+! @endwarning
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - coefficient of the highest power
 !
 ! Formula:
-! $$p_n(x)=k_n x^n+\cdots$$
+!   $$\phi_n(x)=k_n x^n+\cdots,\quad
+!   k_n=\frac{\text{LegendreLeadingCoeff}(n)}{\sqrt{2(2n-1)}},\quad n\ge2$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoLeadingCoeff
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/LobattoLeadingCoeff_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoLeadingCoeff_test_2.F90)
 !
-! y = LobattoLeadingCoeff(n=2_I4B)
-! CALL OK(ABS(y-(1.5_DFP/SQRT(6.0_DFP))) < 1.0E-11_DFP, &
-!   "Degree two coefficient or norm")
-! END PROGRAM main
-!```
+! See also: [[LobattoEval]]
 
 INTERFACE
   MODULE PURE FUNCTION LobattoLeadingCoeff(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Lobatto polynomial
+    !! Degree of the Lobatto polynomial.
     REAL(DFP) :: ans
-    !! answer
+    !! Coefficient of the highest power.
   END FUNCTION LobattoLeadingCoeff
 END INTERFACE
 
@@ -390,14 +307,28 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Square norm of Lobatto polynomial
+! date: 2022-09-08
+! summary: Square of the L2 norm of a Lobatto polynomial.
 !
+! This function returns the integral of $\phi_n^2$ over `[-1, 1]`.
+! Both endpoint functions, `n = 0` and `n = 1`, give `2/3`.
+!
+! @note
+! This function is not public. Only code inside the module can call it.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - square of the norm
+!
+! Formula:
+!   $$\int_{-1}^{1}\phi_n^2\,dx=\frac{2}{(2n-3)(2n+1)},\quad n\ge2$$
 
 INTERFACE
   MODULE PURE FUNCTION LobattoNormSQR(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Degree of the Lobatto polynomial.
     REAL(DFP) :: ans
+    !! Square of the norm.
   END FUNCTION LobattoNormSQR
 END INTERFACE
 
@@ -407,46 +338,38 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return Lobatto interpolation nodes.
+! summary: Return the zeros of a Lobatto polynomial.
 !
-! n is the number of nodes. For n>=2 both endpoints are included; interior
-! nodes are Jacobi(1,1) roots of degree n-2. This is not a request for zeros
-! of degree n LobattoEval. Use n>=1.
+! This function returns the `n` zeros of the Lobatto polynomial of degree
+! `n`, in increasing order. They are also the `n` Gauss-Lobatto points.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Number of returned nodes; use n>=1 and
-! enough nodes for the rule.
+! - For `n = 2` the zeros are `-1` and `1`.
+! - For `n >= 3` the zeros are `-1`, `1` and `n - 2` interior points.
+!   The interior points are the roots of the Jacobi polynomial of degree
+!   `n - 2` with `alpha = 1` and `beta = 1`.
+!
+! @warning
+! For `n = 1` the function returns `1`. The zero of the polynomial
+! $(1+x)/2$ is `-1`. Use the function only for `n >= 2`.
+! @endwarning
 !
 ! Returns:
-!   ans : REAL(DFP)(n).
+!   ans : REAL(DFP)(n) - the zeros
 !
 ! Formula:
-! $$z_1=-1,\quad z_n=1,\quad P_{n-2}^{(1,1)}(z_i)=0$$
+!   $$z_1=-1,\quad z_n=1,\quad P_{n-2}^{(1,1)}(z_i)=0,\quad 1<i<n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoZeros
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: z(3)
-!
-! z = LobattoZeros(n=3_I4B)
-! CALL OK(MAXVAL(ABS(z- &
-!   [-1.0_DFP, 0.0_DFP, 1.0_DFP])) < 1.0E-11_DFP, &
-!   "Three nodes include both endpoints")
-! END PROGRAM main
-!```
+! - [test 1](|base|Polynomial/examples/LobattoZeros_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoZeros_test_2.F90)
 
 INTERFACE
   MODULE FUNCTION LobattoZeros(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Lobatto polynomial, should be greater than equal to 2
+    !! Degree of the Lobatto polynomial, `n >= 2`.
     REAL(DFP) :: ans(n)
-    !!
+    !! The zeros, in increasing order.
   END FUNCTION LobattoZeros
 END INTERFACE
 
@@ -456,45 +379,35 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate one polynomial.
+! summary: Evaluate one Lobatto polynomial at a point.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! This function evaluates the Lobatto polynomial of degree `n` at the
+! point `x`.
+!
+! - For `n = 0` the polynomial is $(1-x)/2$.
+! - For `n = 1` the polynomial is $(1+x)/2$.
+! - For `n >= 2` the polynomial is $(P_n-P_{n-2})/\sqrt{2(2n-1)}$.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the polynomial at `x`
 !
 ! Formula:
-! $$y_i=p_n(x_i)$$
+!   $$y=\phi_n(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LobattoEval_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LobattoEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(1.5_DFP*(x*x-1.0_DFP)/SQRT(6.0_DFP)))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(LobattoEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoEvalAll]]
 
 INTERFACE LobattoEval
   MODULE PURE FUNCTION LobattoEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Degree of the Lobatto polynomial, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
-    !! Evaluate Lobatto polynomial of order n at point x
+    !! Value of the polynomial at `x`.
   END FUNCTION LobattoEval1
 END INTERFACE LobattoEval
 
@@ -504,45 +417,35 @@ END INTERFACE LobattoEval
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate one polynomial.
+! summary: Evaluate one Lobatto polynomial at many points.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! This function evaluates the Lobatto polynomial of degree `n` at every
+! entry of the vector `x`.
+!
+! - For `n = 0` the polynomial is $(1-x)/2$.
+! - For `n = 1` the polynomial is $(1+x)/2$.
+! - For `n >= 2` the polynomial is $(P_n-P_{n-2})/\sqrt{2(2n-1)}$.
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(x)).
+!   ans : REAL(DFP)(SIZE(x)) - values of the polynomial at the points
 !
 ! Formula:
-! $$y_i=p_n(x_i)$$
+!   $$y_i=\phi_n(x_i)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LobattoEval_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LobattoEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(1.5_DFP*(x*x-1.0_DFP)/SQRT(6.0_DFP)))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(LobattoEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoEvalAll]]
 
 INTERFACE LobattoEval
   MODULE PURE FUNCTION LobattoEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Degree of the Lobatto polynomial, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Lobatto polynomial of order n at point x
+    !! Values of the polynomial at the points `x`.
   END FUNCTION LobattoEval2
 END INTERFACE LobattoEval
 
@@ -552,46 +455,34 @@ END INTERFACE LobattoEval
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate polynomials through degree n.
+! summary: Evaluate all Lobatto polynomials up to degree n at a point.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points.
+! This function evaluates the Lobatto polynomials of degree 0 to `n` at
+! the point `x`. It returns `n + 1` values.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! The entry `ans(j + 1)` is the polynomial of degree `j`. Hence `ans(1)`
+! and `ans(2)` are the two endpoint functions.
 !
 ! Returns:
-!   ans : REAL(DFP)(n + 1).
+!   ans : REAL(DFP)(n + 1) - values of the polynomials at `x`
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
+!   $$ans_{j+1}=\phi_j(x),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 2](|base|Polynomial/examples/LobattoEvalAll_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LobattoEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 3)-(1.5_DFP*(x*x-1.0_DFP)/SQRT(6.0_DFP)))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LobattoEvalAll_]]
 
 INTERFACE LobattoEvalAll
   MODULE PURE FUNCTION LobattoEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(n + 1)
-    !! Evaluate Lobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! Values of the polynomials of degree 0 to `n` at `x`.
   END FUNCTION LobattoEvalAll1
 END INTERFACE LobattoEvalAll
 
@@ -601,54 +492,39 @@ END INTERFACE LobattoEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate polynomials through degree n.
+! summary: Evaluate Lobatto polynomials 0 to n at a point, into storage.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points. Supply enough
-! storage for the active output; trailing entries are not part of the result.
+! This routine evaluates the Lobatto polynomials of degree 0 to `n` at
+! the point `x`. It writes them into `ans` and does not allocate.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! The entry `ans(j + 1)` is the polynomial of degree `j`. The routine
+! sets `tsize = n + 1` and writes only `ans(1:tsize)`.
 !
-! Returns:
-!   Writes ans(:), tsize.
+! @note
+! `ans` must have at least `n + 1` entries. The routine does not check
+! this.
+! @endnote
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
+!   $$ans_{j+1}=\phi_j(x),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-! INTEGER(I4B) :: nr, nc
+! - [test 2](|base|Polynomial/examples/LobattoEvalAll__test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL LobattoEvalAll_(n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(nr == 3 .AND. nc == 3, "Active dimensions")
-! CALL OK(MAXVAL(ABS(y(:, 3)-(1.5_DFP*(x*x-1.0_DFP)/SQRT(6.0_DFP)))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LobattoEvalAll]]
 
 INTERFACE LobattoEvalAll_
   MODULE PURE SUBROUTINE LobattoEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(n + 1)
-    !! Evaluate Lobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! Polynomial values, `ans(j + 1)` is the polynomial of degree `j`.
+    !! Active part is `ans(1:n + 1)`.
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! Number of active entries, `n + 1`.
   END SUBROUTINE LobattoEvalAll1_
 END INTERFACE LobattoEvalAll_
 
@@ -658,46 +534,38 @@ END INTERFACE LobattoEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate polynomials through degree n.
+! summary: Evaluate Lobatto polynomials of degree 0 to n at many points.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points.
+! This function evaluates the Lobatto polynomials of degree 0 to `n` at
+! each point of `x`. It returns a matrix with `SIZE(x)` rows and `n + 1`
+! columns.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! Row `i` belongs to the point `x(i)`. Column `j + 1` holds the
+! polynomial of degree `j`. Hence the first two columns are the endpoint
+! functions.
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(x), n + 1).
+!   ans : REAL(DFP)(SIZE(x), n + 1) - values of the polynomials
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
+!   $$ans_{i,j+1}=\phi_j(x_i),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LobattoEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoEvalAll_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LobattoEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 3)-(1.5_DFP*(x*x-1.0_DFP)/SQRT(6.0_DFP)))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LobattoEvalAll_]]
 
 INTERFACE LobattoEvalAll
   MODULE PURE FUNCTION LobattoEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(SIZE(x), n + 1)
-    !! Evaluate Lobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! Polynomial values, `ans(i, j + 1)` is the polynomial of degree `j`
+    !! at `x(i)`.
   END FUNCTION LobattoEvalAll2
 END INTERFACE LobattoEvalAll
 
@@ -707,55 +575,42 @@ END INTERFACE LobattoEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate polynomials through degree n.
+! summary: Evaluate Lobatto polynomials of degree 0 to n, into storage.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points. Supply enough
-! storage for the active output; trailing entries are not part of the result.
+! This routine evaluates the Lobatto polynomials of degree 0 to `n` at
+! each point of `x`. It writes them into `ans` and does not allocate.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
+! Row `i` of `ans` belongs to the point `x(i)`. Column `j + 1` holds the
+! polynomial of degree `j`. The routine sets `nrow = SIZE(x)` and
+! `ncol = n + 1`. It writes only `ans(1:nrow, 1:ncol)`.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns. The
+! routine does not check this.
+! @endnote
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
+!   $$ans_{i,j+1}=\phi_j(x_i),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/LobattoEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoEvalAll__test_2.F90)
+!   also with storage that is too large
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL LobattoEvalAll_(n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(nr == 3 .AND. nc == 3, "Active dimensions")
-! CALL OK(MAXVAL(ABS(y(:, 3)-(1.5_DFP*(x*x-1.0_DFP)/SQRT(6.0_DFP)))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LobattoEvalAll]]
 
 INTERFACE LobattoEvalAll_
   MODULE PURE SUBROUTINE LobattoEvalAll2_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    ! ans(SIZE(x), n + 1)
-    !! Evaluate Lobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! Polynomial values, `ans(i, j + 1)` is the polynomial of degree `j`
+    !! at `x(i)`. Active part is `ans(1:SIZE(x), 1:n + 1)`.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of active rows, `SIZE(x)`, and columns, `n + 1`.
   END SUBROUTINE LobattoEvalAll2_
 END INTERFACE LobattoEvalAll_
 
@@ -765,46 +620,44 @@ END INTERFACE LobattoEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate Lobatto kernel modes.
+! summary: Evaluate Lobatto kernel functions.
 !
-! The second index enumerates kernel modes from zero.
+! This function evaluates the Lobatto kernel functions of degree 0 to
+! `n` at each point of `x`. It returns a matrix with `SIZE(x)` rows and
+! `n + 1` columns.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! Column `j` holds the kernel function `K_j`. Column numbering starts at
+! 0. Row `i` belongs to the point `x(i)`.
+!
+! Kernel function `K_j` times `(1 - x**2) / 4` is the Lobatto polynomial
+! of degree `j + 2`.
+!
+! Here `C_j^{3/2}` is the ultraspherical polynomial of degree `j` with
+! parameter 3/2.
 !
 ! Returns:
-!   ans : REAL(DFP)(1:SIZE(x), 0:n).
+!   ans : REAL(DFP)(SIZE(x), 0:n) - values of the kernel functions
 !
 ! Formula:
-! $$K_j(x)=-\frac{\sqrt{8(2j+3)}}{(j+1)(j+2)}C_j^{3/2}(x)$$
+!   $$ans_{i,j}=K_j(x_i),\quad 0\le j\le n$$
+!
+!   $$K_j(x)=-\frac{\sqrt{8(2j+3)}}{(j+1)(j+2)}C_j^{3/2}(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoKernelEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 0:2)
+! - [test 1](|base|Polynomial/examples/LobattoKernelEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoKernelEvalAll_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LobattoKernelEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 0)-(-SQRT(6.0_DFP)))) &
-!   < 1.0E-11_DFP, "Constant kernel mode")
-! END PROGRAM main
-!```
+! See also: [[LobattoKernelEvalAll_]]
 
 INTERFACE LobattoKernelEvalAll
   MODULE PURE FUNCTION LobattoKernelEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n
+    !! Highest kernel degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(1:SIZE(x), 0:n)
-    !! Evaluate Lobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! Kernel function values, `ans(i, j)` is `K_j` at `x(i)`.
   END FUNCTION LobattoKernelEvalAll1
 END INTERFACE LobattoKernelEvalAll
 
@@ -814,53 +667,52 @@ END INTERFACE LobattoKernelEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate Lobatto kernel modes.
+! summary: Evaluate Lobatto kernel functions, into existing storage.
 !
-! The second index enumerates kernel modes from zero.
+! This routine evaluates the Lobatto kernel functions of degree 0 to `n`
+! at each point of `x`. It writes them into `ans` and does not allocate.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(1:, 0:). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
+! Column `j` of `ans` holds the kernel function `K_j`. Column numbering
+! starts at 0. The routine sets `nrow = SIZE(x)` and `ncol = n + 1`. The
+! values are in `ans(1:nrow, 0:n)`.
 !
-! Returns:
-!   Writes ans(1:, 0:), nrow, ncol.
+! @note
+! The routine sets all other entries of `ans` to zero.
+! @endnote
+!
+! Kernel function `K_j` times `(1 - x**2) / 4` is the Lobatto polynomial
+! of degree `j + 2`.
+!
+! Here `C_j^{3/2}` is the ultraspherical polynomial of degree `j` with
+! parameter 3/2.
+!
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns. The
+! routine does not check this.
+! @endnote
 !
 ! Formula:
-! $$K_j(x)=-\frac{\sqrt{8(2j+3)}}{(j+1)(j+2)}C_j^{3/2}(x)$$
+!   $$ans_{i,j}=K_j(x_i),\quad 0\le j\le n$$
+!
+!   $$K_j(x)=-\frac{\sqrt{8(2j+3)}}{(j+1)(j+2)}C_j^{3/2}(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoKernelEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 0:2)
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/LobattoKernelEvalAll__test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL LobattoKernelEvalAll_(n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(MAXVAL(ABS(y(:, 0)-(-SQRT(6.0_DFP)))) &
-!   < 1.0E-11_DFP, "Constant kernel mode")
-! END PROGRAM main
-!```
+! See also: [[LobattoKernelEvalAll]]
 
 INTERFACE LobattoKernelEvalAll_
   MODULE PURE SUBROUTINE LobattoKernelEvalAll1_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n
+    !! Highest kernel degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(1:, 0:)
-    !! ans(1:SIZE(x), 0:n)
-    !! Evaluate Lobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! Kernel function values, `ans(i, j)` is `K_j` at `x(i)`.
+    !! Active part is `ans(1:SIZE(x), 0:n)`.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of active rows, `SIZE(x)`, and columns, `n + 1`.
   END SUBROUTINE LobattoKernelEvalAll1_
 END INTERFACE LobattoKernelEvalAll_
 
@@ -870,46 +722,42 @@ END INTERFACE LobattoKernelEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate derivatives of Lobatto kernel modes.
+! summary: Evaluate derivatives of Lobatto kernel functions.
 !
-! The second index enumerates kernel modes from zero. The returned values are
-! derivatives of the displayed kernel formula.
+! This function evaluates the first derivatives of the Lobatto kernel
+! functions of degree 0 to `n` at each point of `x`. It returns a matrix
+! with `SIZE(x)` rows and `n + 1` columns.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! Column `j` holds the derivative of the kernel function `K_j`. Column
+! numbering starts at 0. Row `i` belongs to the point `x(i)`.
+!
+! Here `C_j^{3/2}` is the ultraspherical polynomial of degree `j` with
+! parameter 3/2.
 !
 ! Returns:
-!   ans : REAL(DFP)(1:SIZE(x), 0:n).
+!   ans : REAL(DFP)(SIZE(x), 0:n) - derivatives of the kernel functions
 !
 ! Formula:
-! $$K_j(x)=-\frac{\sqrt{8(2j+3)}}{(j+1)(j+2)}C_j^{3/2}(x)$$
+!   $$ans_{i,j}=K_j'(x_i),\quad 0\le j\le n$$
+!
+!   $$K_j(x)=-\frac{\sqrt{8(2j+3)}}{(j+1)(j+2)}C_j^{3/2}(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoKernelGradientEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 0:2)
+! - [test 1](|base|Polynomial/examples/LobattoKernelGradientEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoKernelGradientEvalAll_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LobattoKernelGradientEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 0)-(0.0_DFP))) &
-!   < 1.0E-11_DFP, "Constant kernel mode")
-! END PROGRAM main
-!```
+! See also: [[LobattoKernelGradientEvalAll_]]
 
 INTERFACE LobattoKernelGradientEvalAll
   MODULE PURE FUNCTION LobattoKernelGradientEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n
+    !! Highest kernel degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(1:SIZE(x), 0:n)
-    !! Gradient of Lobatto bubbles of order 0 to n
+    !! Derivatives of the kernel functions, `ans(i, j)` is the derivative
+    !! of `K_j` at `x(i)`.
   END FUNCTION LobattoKernelGradientEvalAll1
 END INTERFACE LobattoKernelGradientEvalAll
 
@@ -919,54 +767,48 @@ END INTERFACE LobattoKernelGradientEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate derivatives of Lobatto kernel modes.
+! summary: Evaluate derivatives of Lobatto kernel functions, into storage.
 !
-! The second index enumerates kernel modes from zero. The returned values are
-! derivatives of the displayed kernel formula.
+! This routine evaluates the first derivatives of the Lobatto kernel
+! functions of degree 0 to `n` at each point of `x`. It writes them
+! into `ans` and does not allocate.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(1:, 0:). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
+! Column `j` of `ans` holds the derivative of the kernel function `K_j`.
+! Column numbering starts at 0. The routine sets `nrow = SIZE(x)` and
+! `ncol = n + 1`. It writes only `ans(1:nrow, 0:n)`.
 !
-! Returns:
-!   Writes ans(1:, 0:), nrow, ncol.
+! Here `C_j^{3/2}` is the ultraspherical polynomial of degree `j` with
+! parameter 3/2.
+!
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns. The
+! routine does not check this.
+! @endnote
 !
 ! Formula:
-! $$K_j(x)=-\frac{\sqrt{8(2j+3)}}{(j+1)(j+2)}C_j^{3/2}(x)$$
+!   $$ans_{i,j}=K_j'(x_i),\quad 0\le j\le n$$
+!
+!   $$K_j(x)=-\frac{\sqrt{8(2j+3)}}{(j+1)(j+2)}C_j^{3/2}(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoKernelGradientEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 0:2)
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/LobattoKernelGradientEvalAll__test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL LobattoKernelGradientEvalAll_(n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(MAXVAL(ABS(y(:, 0)-(0.0_DFP))) &
-!   < 1.0E-11_DFP, "Constant kernel mode")
-! END PROGRAM main
-!```
+! See also: [[LobattoKernelGradientEvalAll]]
 
 INTERFACE LobattoKernelGradientEvalAll_
   MODULE PURE SUBROUTINE LobattoKernelGradientEvalAll1_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n
+    !! Highest kernel degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(1:, 0:)
-    ! ans(1:SIZE(x), 0:n)
-    !! Gradient of Lobatto bubbles of order 0 to n
+    !! Derivatives of the kernel functions, `ans(i, j)` is the derivative
+    !! of `K_j` at `x(i)`. Active part is `ans(1:SIZE(x), 0:n)`.
     INTEGER(I4B), INTENT(OUT) :: nrow
+    !! Number of active rows, `SIZE(x)`.
     INTEGER(I4B), INTENT(OUT) :: ncol
+    !! Number of active columns, `n + 1`.
   END SUBROUTINE LobattoKernelGradientEvalAll1_
 END INTERFACE LobattoKernelGradientEvalAll_
 
@@ -976,41 +818,40 @@ END INTERFACE LobattoKernelGradientEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Expand all polynomials through degree n in monomials.
+! summary: Expand Lobatto polynomials of degree 0 to n in monomials.
 !
-! Rows correspond to powers and columns to polynomial degrees.
+! This function returns the monomial coefficients of the Lobatto
+! polynomials of degree 0 to `n`. It returns an `(n + 1)` by `(n + 1)`
+! matrix.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! Column `j + 1` holds polynomial `j`. Row `k + 1` holds the coefficient
+! of `x**k`. Polynomials 0 and 1 are both linear. Entries for powers above
+! the degree are zero.
+!
+! @warning
+! For `n = 0` the matrix has one entry, `1/2`. The `x` term of the
+! polynomial `(1 - x) / 2` is not stored.
+! @endwarning
 !
 ! Returns:
-!   ans : REAL(DFP)(1:n + 1, 1:n + 1).
+!   ans : REAL(DFP)(n + 1, n + 1) - coefficients, one column per polynomial
 !
 ! Formula:
-! $$p_j(x)=\sum_{k=0}^{j} C_{k+1,j+1}x^k$$
+!   $$\phi_j(x)=\sum_{k=0}^{n} ans_{k+1,j+1}x^k$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoMonomialExpansionAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: c(3, 3)
+! - [test 1](|base|Polynomial/examples/LobattoMonomialExpansionAll_test_1.F90)
 !
-! c = LobattoMonomialExpansionAll(n=2_I4B)
-! CALL OK(MAXVAL(ABS(c(:, 3)- &
-!   ([-1.5_DFP, 0.0_DFP, 1.5_DFP]/SQRT(6.0_DFP)))) < 1.0E-11_DFP, &
-!   "Coefficients are ordered by increasing power")
-! END PROGRAM main
-!```
+! See also: [[LobattoMonomialExpansion]]
 
 INTERFACE
   MODULE PURE FUNCTION LobattoMonomialExpansionAll(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP) :: ans(1:n + 1, 1:n + 1)
+    !! Monomial coefficients, `ans(k + 1, j + 1)` multiplies `x**k` in
+    !! the polynomial of degree `j`.
   END FUNCTION LobattoMonomialExpansionAll
 END INTERFACE
 
@@ -1020,39 +861,35 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Expand one polynomial in monomials.
+! summary: Expand one Lobatto polynomial in monomials.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! This function returns the monomial coefficients of the Lobatto
+! polynomial of degree `n`. The coefficients are in increasing order of
+! the power of `x`.
+!
+! @warning
+! For `n = 0` the result has one entry, `1/2`. The `x` term of the
+! polynomial `(1 - x) / 2` is not stored.
+! @endwarning
 !
 ! Returns:
-!   ans : REAL(DFP)(1:n + 1).
+!   ans : REAL(DFP)(n + 1) - coefficients, `ans(k + 1)` multiplies `x**k`
 !
 ! Formula:
-! $$p_n(x)=\sum_{k=0}^{n} c_{k+1}x^k$$
+!   $$\phi_n(x)=\sum_{k=0}^{n} ans_{k+1}x^k$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoMonomialExpansion
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: c(3)
+! - [test 1](|base|Polynomial/examples/LobattoMonomialExpansion_test_1.F90)
 !
-! c = LobattoMonomialExpansion(n=2_I4B)
-! CALL OK(MAXVAL(ABS(c- &
-!   ([-1.5_DFP, 0.0_DFP, 1.5_DFP]/SQRT(6.0_DFP)))) < 1.0E-11_DFP, &
-!   "Coefficients are ordered by increasing power")
-! END PROGRAM main
-!```
+! See also: [[LobattoMonomialExpansionAll]]
 
 INTERFACE
   MODULE PURE FUNCTION LobattoMonomialExpansion(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Degree of the polynomial, `n >= 0`.
     REAL(DFP) :: ans(1:n + 1)
+    !! Monomial coefficients, `ans(k + 1)` is the coefficient of `x**k`.
   END FUNCTION LobattoMonomialExpansion
 END INTERFACE
 
@@ -1062,44 +899,35 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate first derivatives through degree n.
+! summary: Evaluate first derivatives of Lobatto polynomials at a point.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points.
+! This function evaluates the first derivatives of the Lobatto
+! polynomials of degree 0 to `n` at the point `x`. It returns `n + 1`
+! values.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! The entry `ans(j + 1)` is the derivative of the polynomial of degree
+! `j`. Hence `ans(1)` and `ans(2)` are `-1/2` and `1/2`.
 !
 ! Returns:
-!   ans : REAL(DFP)(1:n + 1).
+!   ans : REAL(DFP)(n + 1) - derivatives of the polynomials at `x`
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
+!   $$ans_{j+1}=\phi_j'(x),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoGradientEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 2](|base|Polynomial/examples/LobattoGradientEvalAll_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LobattoGradientEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 3)-(3.0_DFP*x/SQRT(6.0_DFP)))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LobattoGradientEvalAll_]]
 
 INTERFACE LobattoGradientEvalAll
   MODULE PURE FUNCTION LobattoGradientEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(1:n + 1)
+    !! First derivatives of the polynomials of degree 0 to `n` at `x`.
   END FUNCTION LobattoGradientEvalAll1
 END INTERFACE LobattoGradientEvalAll
 
@@ -1109,52 +937,41 @@ END INTERFACE LobattoGradientEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate first derivatives through degree n.
+! summary: Evaluate first derivatives of Lobatto polynomials at a
+!   point, into storage.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points. Supply enough
-! storage for the active output; trailing entries are not part of the result.
+! Evaluates the first derivatives of the Lobatto polynomials of degree
+! 0 to `n` at the point `x`.
+! It writes them into `ans` and does not allocate.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! The entry `ans(j + 1)` is the derivative of the degree `j` polynomial.
+! The routine sets `tsize = n + 1` and writes only `ans(1:tsize)`.
 !
-! Returns:
-!   Writes ans(:), tsize.
+! @note
+! `ans` must have at least `n + 1` entries. The routine does not check
+! this.
+! @endnote
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
+!   $$ans_{j+1}=\phi_j'(x),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoGradientEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-! INTEGER(I4B) :: nr, nc
+! - [test 2](|base|Polynomial/examples/LobattoGradientEvalAll__test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL LobattoGradientEvalAll_(n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(nr == 3 .AND. nc == 3, "Active dimensions")
-! CALL OK(MAXVAL(ABS(y(:, 3)-(3.0_DFP*x/SQRT(6.0_DFP)))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LobattoGradientEvalAll]]
 
 INTERFACE LobattoGradientEvalAll_
   MODULE PURE SUBROUTINE LobattoGradientEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(1:n + 1)
+    !! Derivatives, `ans(j + 1)` belongs to degree `j`.
+    !! Active part is `ans(1:n + 1)`.
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! Number of active entries, `n + 1`.
   END SUBROUTINE LobattoGradientEvalAll1_
 END INTERFACE LobattoGradientEvalAll_
 
@@ -1164,44 +981,37 @@ END INTERFACE LobattoGradientEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate first derivatives through degree n.
+! summary: Evaluate first derivatives of Lobatto polynomials at many
+!   points.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points.
+! Evaluates the first derivatives of the Lobatto polynomials of degree
+! 0 to `n` at all points of `x`.
+! It returns a matrix with `SIZE(x)` rows and `n + 1` columns.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! The entry `ans(i, j + 1)` is the derivative of the degree `j`
+! polynomial at `x(i)`.
 !
 ! Returns:
-!   ans : REAL(DFP)(1:SIZE(x), 1:n + 1).
+!   ans : REAL(DFP)(SIZE(x), n + 1) - derivatives at the points
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
+!   $$ans_{i,j+1}=\phi_j'(x_i),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoGradientEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LobattoGradientEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoGradientEvalAll_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LobattoGradientEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 3)-(3.0_DFP*x/SQRT(6.0_DFP)))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LobattoGradientEvalAll_]]
 
 INTERFACE LobattoGradientEvalAll
   MODULE PURE FUNCTION LobattoGradientEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
+    !! Derivatives, `ans(i, j + 1)` belongs to `x(i)` and degree `j`.
   END FUNCTION LobattoGradientEvalAll2
 END INTERFACE LobattoGradientEvalAll
 
@@ -1211,53 +1021,44 @@ END INTERFACE LobattoGradientEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate first derivatives through degree n.
+! summary: Evaluate first derivatives of Lobatto polynomials, into a
+!   matrix.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points. Supply enough
-! storage for the active output; trailing entries are not part of the result.
+! Evaluates the first derivatives of the Lobatto polynomials of degree
+! 0 to `n` at all points of `x`.
+! It writes them into `ans` and does not allocate.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
+! The entry `ans(i, j + 1)` is the derivative of the degree `j`
+! polynomial at `x(i)`.
+! The routine sets `nrow = SIZE(x)` and `ncol = n + 1`.
+! It writes only `ans(1:nrow, 1:ncol)`.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
+! The routine does not check this.
+! @endnote
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
+!   $$ans_{i,j+1}=\phi_j'(x_i),\quad 0\le j\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoGradientEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/LobattoGradientEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoGradientEvalAll__test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL LobattoGradientEvalAll_(n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(nr == 3 .AND. nc == 3, "Active dimensions")
-! CALL OK(MAXVAL(ABS(y(:, 3)-(3.0_DFP*x/SQRT(6.0_DFP)))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LobattoGradientEvalAll]]
 
 INTERFACE LobattoGradientEvalAll_
   MODULE PURE SUBROUTINE LobattoGradientEvalAll2_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Derivatives, `ans(i, j + 1)` belongs to `x(i)` and degree `j`.
+    !! Active part is `ans(1:SIZE(x), 1:n + 1)`.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    ! ans(1:SIZE(x), 1:n + 1)
+    !! Number of active rows `SIZE(x)` and columns `n + 1`.
   END SUBROUTINE LobattoGradientEvalAll2_
 END INTERFACE LobattoGradientEvalAll_
 
@@ -1267,47 +1068,35 @@ END INTERFACE LobattoGradientEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate the first derivative.
+! summary: Evaluate the first derivative of one Lobatto polynomial at a
+!   point.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the first derivative of the Lobatto polynomial of degree `n`
+! at the point `x`.
+! The derivative of degree 0 is `-1/2`, and that of degree 1 is `1/2`.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - derivative at `x`
 !
 ! Formula:
-! $$y_i=p_n'(x_i)$$
+!   $$ans=\phi_n'(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LobattoGradientEval_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LobattoGradientEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(3.0_DFP*x/SQRT(6.0_DFP)))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(LobattoGradientEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoGradientEvalAll]]
 
 INTERFACE LobattoGradientEval
   MODULE PURE FUNCTION LobattoGradientEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Derivative of the degree `n` polynomial at `x`.
   END FUNCTION LobattoGradientEval1
 END INTERFACE LobattoGradientEval
-!!
 
 !----------------------------------------------------------------------------
 !
@@ -1315,44 +1104,33 @@ END INTERFACE LobattoGradientEval
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate the first derivative.
+! summary: Evaluate the first derivative of one Lobatto polynomial at
+!   many points.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! Returns the first derivative of the Lobatto polynomial of degree `n`
+! at each point of `x`.
+! The derivative of degree 0 is `-1/2`, and that of degree 1 is `1/2`.
 !
 ! Returns:
-!   ans : REAL(DFP)(1:SIZE(x)).
+!   ans : REAL(DFP)(SIZE(x)) - derivative at each point
 !
 ! Formula:
-! $$y_i=p_n'(x_i)$$
+!   $$ans_i=\phi_n'(x_i)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LobattoGradientEval_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LobattoGradientEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(3.0_DFP*x/SQRT(6.0_DFP)))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(LobattoGradientEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoGradientEvalAll]]
 
 INTERFACE LobattoGradientEval
   MODULE PURE FUNCTION LobattoGradientEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(1:SIZE(x))
+    !! Derivative at each point, `ans(i)` belongs to `x(i)`.
   END FUNCTION LobattoGradientEval2
 END INTERFACE LobattoGradientEval
 
@@ -1364,41 +1142,32 @@ END INTERFACE LobattoGradientEval
 ! date: 2026-10-30
 ! summary: Return the mass matrix on the biunit interval.
 !
-! Rows and columns enumerate modes zero through n.
+! Returns the mass matrix of the Lobatto polynomials of degree 0 to
+! `n` on the interval `[-1, 1]`.
+! Row and column `j + 1` belong to the polynomial of degree `j`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! The matrix is symmetric. Only the diagonal and a few off-diagonals
+! are nonzero.
 !
 ! Returns:
-!   ans : REAL(DFP)(n + 1, n + 1).
+!   ans : REAL(DFP)(n + 1, n + 1) - the matrix
 !
 ! Formula:
-! $$M_{ij}=\int_{-1}^{1}p_i(x)p_j(x)\,dx$$
+!   $$M_{ij}=\int_{-1}^{1}\phi_i(x)\phi_j(x)\,dx$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoMassMatrix
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: a(3, 3)
+! - [test 1](|base|Polynomial/examples/LobattoMassMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoMassMatrix_test_2.F90)
 !
-! a = LobattoMassMatrix(n=2_I4B)
-! CALL OK(MAXVAL(ABS(a-TRANSPOSE(a))) < 1.0E-11_DFP, &
-!   "Matrix is symmetric")
-! CALL OK(ABS(a(1, 1)-(2.0_DFP/3.0_DFP)) < 1.0E-11_DFP .AND. &
-!   ABS(a(1, 2)-(1.0_DFP/3.0_DFP)) < 1.0E-11_DFP, &
-!   "Endpoint block agrees with exact integrals")
-! END PROGRAM main
-!```
+! See also: [[LobattoStiffnessMatrix]]
 
 INTERFACE
   MODULE PURE FUNCTION LobattoMassMatrix(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP) :: ans(n + 1, n + 1)
+    !! Mass matrix, `ans(i + 1, j + 1)` pairs degrees `i` and `j`.
   END FUNCTION LobattoMassMatrix
 END INTERFACE
 
@@ -1410,41 +1179,33 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Return the stiffness matrix on the biunit interval.
 !
-! Rows and columns enumerate modes zero through n.
+! Returns the stiffness matrix of the Lobatto polynomials of degree 0
+! to `n` on the interval `[-1, 1]`.
+! Row and column `j + 1` belong to the polynomial of degree `j`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! The matrix is symmetric. It equals the identity matrix, except for
+! the upper left block, which is `[1/2, -1/2; -1/2, 1/2]`.
+! For `n = 0` the matrix is the single value `1/2`.
 !
 ! Returns:
-!   ans : REAL(DFP)(n + 1, n + 1).
+!   ans : REAL(DFP)(n + 1, n + 1) - the matrix
 !
 ! Formula:
-! $$K_{ij}=\int_{-1}^{1}p_i'(x)p_j'(x)\,dx$$
+!   $$K_{ij}=\int_{-1}^{1}\phi_i'(x)\phi_j'(x)\,dx$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoStiffnessMatrix
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: a(3, 3)
+! - [test 1](|base|Polynomial/examples/LobattoStiffnessMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoStiffnessMatrix_test_2.F90)
 !
-! a = LobattoStiffnessMatrix(n=2_I4B)
-! CALL OK(MAXVAL(ABS(a-TRANSPOSE(a))) < 1.0E-11_DFP, &
-!   "Matrix is symmetric")
-! CALL OK(ABS(a(1, 1)-(0.5_DFP)) < 1.0E-11_DFP .AND. &
-!   ABS(a(1, 2)-(-0.5_DFP)) < 1.0E-11_DFP, &
-!   "Endpoint block agrees with exact integrals")
-! END PROGRAM main
-!```
+! See also: [[LobattoMassMatrix]]
 
 INTERFACE
   MODULE PURE FUNCTION LobattoStiffnessMatrix(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP) :: ans(n + 1, n + 1)
+    !! Stiffness matrix, `ans(i + 1, j + 1)` pairs degrees `i` and `j`.
   END FUNCTION LobattoStiffnessMatrix
 END INTERFACE
 
@@ -1456,37 +1217,27 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate the fixed degree 0 Lobatto polynomial.
 !
-! Arguments:
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the degree 0 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=0, x=x)`, written in closed form.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the polynomial at `x`
 !
 ! Formula:
-! $$y=\phi_{0}(x)$$
+!   $$\phi_0(x)=\frac{1-x}{2}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: Lobatto0
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/Lobatto0_test_1.F90)
 !
-! y = Lobatto0(x=0.25_DFP)
-! CALL OK(ABS(y-LobattoEval(n=0_I4B, x=0.25_DFP)) &
-!   < 1.0E-11_DFP, "Fixed degree and general evaluator agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoEval]]
 
 INTERFACE
   MODULE PURE FUNCTION Lobatto0(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 0 polynomial at `x`.
   END FUNCTION Lobatto0
 END INTERFACE
 
@@ -1498,37 +1249,27 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate the fixed degree 1 Lobatto polynomial.
 !
-! Arguments:
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the degree 1 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=1, x=x)`, written in closed form.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the polynomial at `x`
 !
 ! Formula:
-! $$y=\phi_{1}(x)$$
+!   $$\phi_1(x)=\frac{1+x}{2}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: Lobatto1
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/Lobatto1_test_1.F90)
 !
-! y = Lobatto1(x=0.25_DFP)
-! CALL OK(ABS(y-LobattoEval(n=1_I4B, x=0.25_DFP)) &
-!   < 1.0E-11_DFP, "Fixed degree and general evaluator agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoEval]]
 
 INTERFACE
   MODULE PURE FUNCTION Lobatto1(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 1 polynomial at `x`.
   END FUNCTION Lobatto1
 END INTERFACE
 
@@ -1540,37 +1281,27 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate the fixed degree 2 Lobatto polynomial.
 !
-! Arguments:
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the degree 2 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=2, x=x)`, written in closed form.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the polynomial at `x`
 !
 ! Formula:
-! $$y=\phi_{2}(x)$$
+!   $$\phi_2(x)=\frac{\sqrt{6}}{4}(x^2-1)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: Lobatto2
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/Lobatto2_test_1.F90)
 !
-! y = Lobatto2(x=0.25_DFP)
-! CALL OK(ABS(y-LobattoEval(n=2_I4B, x=0.25_DFP)) &
-!   < 1.0E-11_DFP, "Fixed degree and general evaluator agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoEval]]
 
 INTERFACE
   MODULE PURE FUNCTION Lobatto2(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 2 polynomial at `x`.
   END FUNCTION Lobatto2
 END INTERFACE
 
@@ -1582,37 +1313,27 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate the fixed degree 3 Lobatto polynomial.
 !
-! Arguments:
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the degree 3 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=3, x=x)`, written in closed form.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the polynomial at `x`
 !
 ! Formula:
-! $$y=\phi_{3}(x)$$
+!   $$\phi_3(x)=\frac{\sqrt{10}}{4}x(x^2-1)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: Lobatto3
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/Lobatto3_test_1.F90)
 !
-! y = Lobatto3(x=0.25_DFP)
-! CALL OK(ABS(y-LobattoEval(n=3_I4B, x=0.25_DFP)) &
-!   < 1.0E-11_DFP, "Fixed degree and general evaluator agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoEval]]
 
 INTERFACE
   MODULE PURE FUNCTION Lobatto3(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 3 polynomial at `x`.
   END FUNCTION Lobatto3
 END INTERFACE
 
@@ -1624,37 +1345,27 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate the fixed degree 4 Lobatto polynomial.
 !
-! Arguments:
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the degree 4 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=4, x=x)`, written in closed form.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the polynomial at `x`
 !
 ! Formula:
-! $$y=\phi_{4}(x)$$
+!   $$\phi_4(x)=\frac{\sqrt{14}}{16}(x^2-1)(5x^2-1)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: Lobatto4
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/Lobatto4_test_1.F90)
 !
-! y = Lobatto4(x=0.25_DFP)
-! CALL OK(ABS(y-LobattoEval(n=4_I4B, x=0.25_DFP)) &
-!   < 1.0E-11_DFP, "Fixed degree and general evaluator agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoEval]]
 
 INTERFACE
   MODULE PURE FUNCTION Lobatto4(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 4 polynomial at `x`.
   END FUNCTION Lobatto4
 END INTERFACE
 
@@ -1666,37 +1377,27 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate the fixed degree 5 Lobatto polynomial.
 !
-! Arguments:
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the degree 5 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=5, x=x)`, written in closed form.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the polynomial at `x`
 !
 ! Formula:
-! $$y=\phi_{5}(x)$$
+!   $$\phi_5(x)=\frac{3\sqrt{2}}{16}x(x^2-1)(7x^2-3)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: Lobatto5
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/Lobatto5_test_1.F90)
 !
-! y = Lobatto5(x=0.25_DFP)
-! CALL OK(ABS(y-LobattoEval(n=5_I4B, x=0.25_DFP)) &
-!   < 1.0E-11_DFP, "Fixed degree and general evaluator agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoEval]]
 
 INTERFACE
   MODULE PURE FUNCTION Lobatto5(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 5 polynomial at `x`.
   END FUNCTION Lobatto5
 END INTERFACE
 
@@ -1708,37 +1409,27 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate the fixed degree 6 Lobatto polynomial.
 !
-! Arguments:
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the degree 6 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=6, x=x)`, written in closed form.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the polynomial at `x`
 !
 ! Formula:
-! $$y=\phi_{6}(x)$$
+!   $$\phi_6(x)=\frac{\sqrt{22}}{32}(x^2-1)(21x^4-14x^2+1)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: Lobatto6
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/Lobatto6_test_1.F90)
 !
-! y = Lobatto6(x=0.25_DFP)
-! CALL OK(ABS(y-LobattoEval(n=6_I4B, x=0.25_DFP)) &
-!   < 1.0E-11_DFP, "Fixed degree and general evaluator agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoEval]]
 
 INTERFACE
   MODULE PURE FUNCTION Lobatto6(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 6 polynomial at `x`.
   END FUNCTION Lobatto6
 END INTERFACE
 
@@ -1750,37 +1441,27 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate the fixed degree 7 Lobatto polynomial.
 !
-! Arguments:
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the degree 7 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=7, x=x)`, written in closed form.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the polynomial at `x`
 !
 ! Formula:
-! $$y=\phi_{7}(x)$$
+!   $$\phi_7(x)=\frac{\sqrt{26}}{32}x(x^2-1)(33x^4-30x^2+5)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: Lobatto7
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/Lobatto7_test_1.F90)
 !
-! y = Lobatto7(x=0.25_DFP)
-! CALL OK(ABS(y-LobattoEval(n=7_I4B, x=0.25_DFP)) &
-!   < 1.0E-11_DFP, "Fixed degree and general evaluator agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoEval]]
 
 INTERFACE
   MODULE PURE FUNCTION Lobatto7(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 7 polynomial at `x`.
   END FUNCTION Lobatto7
 END INTERFACE
 
@@ -1792,37 +1473,28 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate the fixed degree 8 Lobatto polynomial.
 !
-! Arguments:
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the degree 8 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=8, x=x)`, written in closed form.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the polynomial at `x`
 !
 ! Formula:
-! $$y=\phi_{8}(x)$$
+!   $$\phi_8(x)=\frac{\sqrt{30}}{256}(x^2-1)
+!   (429x^6-495x^4+135x^2-5)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: Lobatto8
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/Lobatto8_test_1.F90)
 !
-! y = Lobatto8(x=0.25_DFP)
-! CALL OK(ABS(y-LobattoEval(n=8_I4B, x=0.25_DFP)) &
-!   < 1.0E-11_DFP, "Fixed degree and general evaluator agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoEval]]
 
 INTERFACE
   MODULE PURE FUNCTION Lobatto8(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 8 polynomial at `x`.
   END FUNCTION Lobatto8
 END INTERFACE
 
@@ -1834,37 +1506,28 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate the fixed degree 9 Lobatto polynomial.
 !
-! Arguments:
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the degree 9 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=9, x=x)`, written in closed form.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the polynomial at `x`
 !
 ! Formula:
-! $$y=\phi_{9}(x)$$
+!   $$\phi_9(x)=\frac{\sqrt{34}}{256}x(x^2-1)
+!   (715x^6-1001x^4+385x^2-35)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: Lobatto9
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/Lobatto9_test_1.F90)
 !
-! y = Lobatto9(x=0.25_DFP)
-! CALL OK(ABS(y-LobattoEval(n=9_I4B, x=0.25_DFP)) &
-!   < 1.0E-11_DFP, "Fixed degree and general evaluator agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoEval]]
 
 INTERFACE
   MODULE PURE FUNCTION Lobatto9(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 9 polynomial at `x`.
   END FUNCTION Lobatto9
 END INTERFACE
 
@@ -1876,37 +1539,28 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate the fixed degree 10 Lobatto polynomial.
 !
-! Arguments:
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the degree 10 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=10, x=x)`, written in closed form.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the polynomial at `x`
 !
 ! Formula:
-! $$y=\phi_{10}(x)$$
+!   $$\phi_{10}(x)=\frac{\sqrt{38}}{512}(x^2-1)
+!   (2431x^8-4004x^6+2002x^4-308x^2+7)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: Lobatto10
-! USE LobattoPolynomialUtility, ONLY: LobattoEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/Lobatto10_test_1.F90)
 !
-! y = Lobatto10(x=0.25_DFP)
-! CALL OK(ABS(y-LobattoEval(n=10_I4B, x=0.25_DFP)) &
-!   < 1.0E-11_DFP, "Fixed degree and general evaluator agree")
-! END PROGRAM main
-!```
+! See also: [[LobattoEval]]
 
 INTERFACE
   MODULE PURE FUNCTION Lobatto10(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 10 polynomial at `x`.
   END FUNCTION Lobatto10
 END INTERFACE
 
@@ -1916,51 +1570,38 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of the Lobatto polynomials of degree 0 to n
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! Returns the second derivatives of the Lobatto polynomials of degree 0
+! to `n` at the point `x`.
+! Entry `k + 1` of `ans` belongs to the polynomial of degree `k`.
+! The second derivative is zero for degrees 0 and 1.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! @warning
+! The implementation body is currently empty. The routine returns no
+! defined values until it is written.
+! @endwarning
 !
 ! Returns:
-!   No defined result: the implementation body is empty.
+!   ans : REAL(DFP)(n + 1) - second derivatives at `x`
 !
 ! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!   $$ ans_{k+1} = \phi_k''(x), \quad k = 0, 1, \ldots, n $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/LobattoLaplacianEvalAll_test_1.F90)
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = LobattoGradientEval(n=2_I4B, x=x+h)
-! gm = LobattoGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(3.0_DFP/SQRT(6.0_DFP)))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[LobattoLaplacianEvalAll_]]
 
 INTERFACE LobattoLaplacianEvalAll
   MODULE PURE FUNCTION LobattoLaplacianEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(1:n + 1)
+    !! Second derivatives of the degrees 0 to `n` at `x`.
   END FUNCTION LobattoLaplacianEvalAll1
 END INTERFACE LobattoLaplacianEvalAll
 
@@ -1970,56 +1611,41 @@ END INTERFACE LobattoLaplacianEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of the Lobatto polynomials at one point,
+!   without allocation
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! Fills `ans` with the second derivatives of the Lobatto polynomials of
+! degree 0 to `n` at the point `x`.
+! Entry `k + 1` of `ans` belongs to the polynomial of degree `k`.
+! The routine sets `tsize` to `n + 1`.
+! It does not change the entries of `ans` after `tsize`.
+! The second derivative is zero for degrees 0 and 1.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
-!
-! Returns:
-!   No defined result: the implementation body is empty.
+! @warning
+! The implementation body is currently empty. The routine returns no
+! defined values until it is written.
+! @endwarning
 !
 ! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!   $$ ans_{k+1} = \phi_k''(x), \quad k = 0, 1, \ldots, n $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/LobattoLaplacianEvalAll__test_1.F90)
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = LobattoGradientEval(n=2_I4B, x=x+h)
-! gm = LobattoGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(3.0_DFP/SQRT(6.0_DFP)))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[LobattoLaplacianEvalAll]]
 
 INTERFACE LobattoLaplacianEvalAll_
   MODULE PURE SUBROUTINE LobattoLaplacianEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(1:n + 1)
+    !! Second derivatives of the degrees 0 to `n` at `x`.
+    !! The size must be at least `n + 1`. Entries `1:tsize` are set.
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! Number of entries set in `ans`, equal to `n + 1`.
   END SUBROUTINE LobattoLaplacianEvalAll1_
 END INTERFACE LobattoLaplacianEvalAll_
 
@@ -2029,51 +1655,39 @@ END INTERFACE LobattoLaplacianEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of the Lobatto polynomials at many points
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! Returns the second derivatives of the Lobatto polynomials of degree 0
+! to `n` at each point of `x`.
+! Row `i` belongs to the point `x(i)`.
+! Column `k + 1` belongs to the polynomial of degree `k`.
+! The second derivative is zero for degrees 0 and 1.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! @warning
+! The implementation body is currently empty. The routine returns no
+! defined values until it is written.
+! @endwarning
 !
 ! Returns:
-!   No defined result: the implementation body is empty.
+!   ans : REAL(DFP)(SIZE(x), n + 1) - second derivatives at the points
 !
 ! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!   $$ ans_{i,k+1} = \phi_k''(x_i), \quad k = 0, 1, \ldots, n $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/LobattoLaplacianEvalAll_test_1.F90)
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = LobattoGradientEval(n=2_I4B, x=x+h)
-! gm = LobattoGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(3.0_DFP/SQRT(6.0_DFP)))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[LobattoLaplacianEvalAll_]]
 
 INTERFACE LobattoLaplacianEvalAll
   MODULE PURE FUNCTION LobattoLaplacianEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
+    !! Second derivatives, one row per point, one column per degree.
   END FUNCTION LobattoLaplacianEvalAll2
 END INTERFACE LobattoLaplacianEvalAll
 
@@ -2083,57 +1697,43 @@ END INTERFACE LobattoLaplacianEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of the Lobatto polynomials at many points,
+!   without allocation
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! Fills `ans` with the second derivatives of the Lobatto polynomials of
+! degree 0 to `n` at each point of `x`.
+! Row `i` belongs to the point `x(i)`.
+! Column `k + 1` belongs to the polynomial of degree `k`.
+! The routine sets `nrow` to `SIZE(x)` and `ncol` to `n + 1`.
+! It does not change the entries of `ans` outside these ranges.
+! The second derivative is zero for degrees 0 and 1.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
-!
-! Returns:
-!   No defined result: the implementation body is empty.
+! @warning
+! The implementation body is currently empty. The routine returns no
+! defined values until it is written.
+! @endwarning
 !
 ! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!   $$ ans_{i,k+1} = \phi_k''(x_i), \quad k = 0, 1, \ldots, n $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/LobattoLaplacianEvalAll__test_1.F90)
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = LobattoGradientEval(n=2_I4B, x=x+h)
-! gm = LobattoGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(3.0_DFP/SQRT(6.0_DFP)))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[LobattoLaplacianEvalAll]]
 
 INTERFACE LobattoLaplacianEvalAll_
   MODULE PURE SUBROUTINE LobattoLaplacianEvalAll2_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Second derivatives. The shape must be at least `SIZE(x)` by
+    !! `n + 1`. Entries `1:nrow, 1:ncol` are set.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    ! ans(1:SIZE(x), 1:n + 1)
+    !! Number of rows and columns set in `ans`.
+    !! They equal `SIZE(x)` and `n + 1`.
   END SUBROUTINE LobattoLaplacianEvalAll2_
 END INTERFACE LobattoLaplacianEvalAll_
 
@@ -2143,51 +1743,37 @@ END INTERFACE LobattoLaplacianEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivative of the Lobatto polynomial of degree n
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! Returns the second derivative of the Lobatto polynomial of degree `n`
+! at the point `x`.
+! The result is zero for `n` equal to 0 or 1.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! @warning
+! The implementation body is currently empty. The routine returns no
+! defined value until it is written.
+! @endwarning
 !
 ! Returns:
-!   No defined result: the implementation body is empty.
+!   ans : REAL(DFP) - second derivative at `x`
 !
 ! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!   $$ ans = \phi_n''(x) $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/LobattoLaplacianEval_test_1.F90)
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = LobattoGradientEval(n=2_I4B, x=x+h)
-! gm = LobattoGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(3.0_DFP/SQRT(6.0_DFP)))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[LobattoLaplacianEvalAll]]
 
 INTERFACE LobattoLaplacianEval
   MODULE PURE FUNCTION LobattoLaplacianEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Second derivative of the degree `n` polynomial at `x`.
   END FUNCTION LobattoLaplacianEval1
 END INTERFACE LobattoLaplacianEval
 !!
@@ -2198,51 +1784,39 @@ END INTERFACE LobattoLaplacianEval
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivative of the Lobatto polynomial of degree n at
+!   many points
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! Returns the second derivative of the Lobatto polynomial of degree `n`
+! at each point of `x`.
+! Entry `i` of the result belongs to the point `x(i)`.
+! The result is zero for `n` equal to 0 or 1.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! @warning
+! The implementation body is currently empty. The routine returns no
+! defined values until it is written.
+! @endwarning
 !
 ! Returns:
-!   No defined result: the implementation body is empty.
+!   ans : REAL(DFP)(SIZE(x)) - second derivative at each point
 !
 ! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!   $$ ans_i = \phi_n''(x_i) $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LobattoPolynomialUtility, ONLY: LobattoGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/LobattoLaplacianEval_test_1.F90)
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = LobattoGradientEval(n=2_I4B, x=x+h)
-! gm = LobattoGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(3.0_DFP/SQRT(6.0_DFP)))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[LobattoLaplacianEvalAll]]
 
 INTERFACE LobattoLaplacianEval
   MODULE PURE FUNCTION LobattoLaplacianEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(1:SIZE(x))
+    !! Second derivative of the degree `n` polynomial at each point.
   END FUNCTION LobattoLaplacianEval2
 END INTERFACE LobattoLaplacianEval
 

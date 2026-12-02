@@ -21,7 +21,7 @@ IMPLICIT NONE
 PRIVATE
 
 PUBLIC :: SchurMatVec
-PUBLIC :: SymSchurLargestEigenval
+PUBLIC :: SymSchurLargestEigenVal
 
 !----------------------------------------------------------------------------
 !                                                    AMatVec1@MatvecMethods
@@ -29,26 +29,36 @@ PUBLIC :: SymSchurLargestEigenval
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-01-30
-! summary: This routine computes y = (Transpose(B) * Inv(A) * B)
+! summary: Multiplies the Schur complement matrix with a vector.
 !
-!# Introduction
+! Computes `y = S x`, where `S` is the Schur complement matrix.
+! The routine never forms `S`. It applies `B`, solves with `A`, and
+! applies the transpose of `B`.
 !
-!$$
-!y = S \cdot x
-!$$
+! If `B` has `n` rows and `m` columns, then `A` must be `n` by `n`.
+! The vectors `x` and `y` must have size `m`.
+! The routine stops the program if the shapes do not match.
 !
-!where,
+! @warning
+! Factor `A` before the call, for example with a first call to
+! `LinSolve` and `isFactored=.FALSE.`. The routine reuses the factors.
+! @endwarning
 !
-!$$
-! {\bf S}=\left({\bf B}^{T}{\bf A}^{-1}{\bf B}\right),
-!$$
+! Formula:
+!   $$ y = S x, \quad S = B^{T} A^{-1} B $$
+!
+! See also: [[csrMat_SchurMatVec]], [[csrMat_AtMatVec]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_AMatVec(A, B, x, y)
     TYPE(CSRMatrix_), INTENT(INOUT) :: A
+    !! square matrix of size `n` by `n`, already factored
     TYPE(CSRMatrix_), INTENT(INOUT) :: B
+    !! matrix of size `n` by `m`, it can be rectangular
     REAL(DFP), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = m`
     REAL(DFP), INTENT(INOUT) :: y(:)
+    !! result `S x`, `SIZE(y) = m`
   END SUBROUTINE csrMat_AMatVec
 END INTERFACE
 
@@ -58,30 +68,41 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-01-30
-! summary: This routine computes y = (Transpose(B) * Inv(A) * B)
+! summary: Multiplies the transpose of the Schur complement with a vector.
 !
-!# Introduction
+! Computes `y = S^T x`, where `S` is the Schur complement matrix.
+! The routine never forms `S`. It applies `B`, solves with `A` or its
+! transpose, and applies the transpose of `B`.
 !
-!$$
-!y = S^{T} \cdot x
-!$$
+! If `B` has `n` rows and `m` columns, then `A` must be `n` by `n`.
+! The vectors `x` and `y` must have size `m`.
+! The routine stops the program if the shapes do not match.
 !
-!where,
+! If `isASym` is true, the solve uses `A` itself, which saves work.
+! Otherwise the solve uses the transpose of `A`.
 !
-!$$
-! {\bf S}=\left({\bf B}^{T}{\bf A}^{-1}{\bf B}\right),
-!$$
+! @warning
+! Factor `A` before the call, for example with a first call to
+! `LinSolve` and `isFactored=.FALSE.`. The routine reuses the factors.
+! @endwarning
+!
+! Formula:
+!   $$ y = S^{T} x, \quad S = B^{T} A^{-1} B $$
+!
+! See also: [[csrMat_SchurMatVec]], [[csrMat_AMatVec]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_AtMatVec(A, B, x, y, isASym)
     TYPE(CSRMatrix_), INTENT(INOUT) :: A
+    !! square matrix of size `n` by `n`, already factored
     TYPE(CSRMatrix_), INTENT(INOUT) :: B
+    !! matrix of size `n` by `m`, it can be rectangular
     REAL(DFP), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = m`
     REAL(DFP), INTENT(INOUT) :: y(:)
+    !! result `S^T x`, `SIZE(y) = m`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isASym
-    !! True if A is symmetric
-    !! False if A is not symmetric
-    !! Default is False
+    !! true if `A` is symmetric, default is false
   END SUBROUTINE csrMat_AtMatVec
 END INTERFACE
 
@@ -91,17 +112,43 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-01-30
-! summary: This routine computes y = (Transpose(B) * Inv(A) * B)
+! summary: Multiplies the Schur complement (or its transpose) with a vector.
 !
+! Computes `y = S x`, or `y = S^T x` if `isTranspose` is true.
+! Here `S` is the Schur complement matrix. The routine never forms `S`.
+!
+! If `B` has `n` rows and `m` columns, then `A` must be `n` by `n`.
+! The vectors `x` and `y` must have size `m`.
+!
+! @warning
+! Factor `A` before the call, for example with a first call to
+! `LinSolve` and `isFactored=.FALSE.`. The routine reuses the factors.
+! @endwarning
+!
+! Formula:
+!   $$ S = B^{T} A^{-1} B $$
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SchurMatVec_test_1.F90)
+!
+! See also: [[csrMat_AMatVec]], [[csrMat_AtMatVec]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_SchurMatVec(A, B, x, y, isTranspose, isASym)
     TYPE(CSRMatrix_), INTENT(INOUT) :: A
+    !! square matrix of size `n` by `n`, already factored
     TYPE(CSRMatrix_), INTENT(INOUT) :: B
+    !! matrix of size `n` by `m`, it can be rectangular
     REAL(DFP), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = m`
     REAL(DFP), INTENT(INOUT) :: y(:)
+    !! result, `SIZE(y) = m`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isTranspose
+    !! if true, computes `S^T x` instead of `S x`, default is false
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isASym
+    !! true if `A` is symmetric, default is false.
+    !! It matters only when `isTranspose` is true.
   END SUBROUTINE csrMat_SchurMatVec
 END INTERFACE
 
@@ -115,30 +162,51 @@ END INTERFACE SchurMatVec
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-12-10
-! summary:
+! summary: Returns the largest eigenvalue of the Schur complement.
 !
+! Computes the largest eigenvalue of `S = B^T A^{-1} B`, where `A` is
+! symmetric. The routine never forms `S`. It uses the Lanczos method
+! from ARPACK, which needs only products of `S` with a vector.
+!
+! Let `n` be the number of columns of `B`. The eigenproblem has size `n`.
+!
+! If the Lanczos method fails, the routine prints a message and returns
+! 0.
+!
+! @warning
+! Factor `A` before the call, for example with a first call to
+! `LinSolve` and `isFactored=.FALSE.`. The routine reuses the factors.
+! @endwarning
+!
+! Formula:
+!   $$ S = B^{T} A^{-1} B $$
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SymSchurLargestEigenVal_test_1.F90)
+!
+! See also: [[SymSchurLargestEigenVal2]], [[csrMat_SchurMatVec]]
 
 INTERFACE
   MODULE FUNCTION SymSchurLargestEigenVal1(A, B, which, NCV, maxIter, tol) &
     & RESULT(ans)
     TYPE(CSRMatrix_), INTENT(INOUT) :: A
-    !! Symmetric matrix
+    !! symmetric square matrix, already factored
     TYPE(CSRMatrix_), INTENT(INOUT) :: B
-    !! B matrix, it can be rectangle
+    !! matrix with `n` columns, it can be rectangular
     CHARACTER(*), OPTIONAL, INTENT(IN) :: which
-    !! `which = "LM"` ⇨ absolute largest eigenvalue
-    !! `which = "LA"` ⇨ algebraic largest eigenvalue
-    !! default is "LA"
+    !! `which = "LM"` selects the eigenvalue of largest absolute value.
+    !! `which = "LA"` selects the algebraically largest eigenvalue.
+    !! Default is `"LA"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
-    !! Number of Lanczos vectors generated
-    !! It must be greater than 1 and smaller than `size(mat,1)`
-    !! Default is `NCV = MIN(n, 20)`
+    !! number of Lanczos vectors, it must be greater than 1
+    !! and not larger than `n`. Default is `MIN(n, 20)`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
-    !! Maximum number of iteration default = `N*10`
+    !! maximum number of iterations, default is `10 * n`
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
-    !! tolerance, default = 0.0
+    !! relative tolerance, default is 0.0, which means machine precision
     REAL(DFP) :: ans
-    !! maximum eigenvalue
+    !! the selected eigenvalue, or 0 if the method failed
   END FUNCTION SymSchurLargestEigenVal1
 END INTERFACE
 
@@ -147,36 +215,61 @@ INTERFACE SymSchurLargestEigenVal
 END INTERFACE SymSchurLargestEigenVal
 
 !----------------------------------------------------------------------------
-!
+!                                                 SymSchurLargestEigenVal2
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-01-30
-! summary:
+! summary: Returns several largest eigenvalues of the Schur complement.
+!
+! Computes `nev` eigenvalues of `S = B^T A^{-1} B`, where `A` is
+! symmetric. The routine never forms `S`. It uses the Lanczos method
+! from ARPACK, which needs only products of `S` with a vector.
+!
+! Let `n` be the number of columns of `B`. The eigenproblem has size `n`.
+! The `which` argument selects the end of the spectrum.
+!
+! If the Lanczos method fails, the routine prints a message and sets
+! all returned values to 0.
+!
+! @warning
+! Factor `A` before the call, for example with a first call to
+! `LinSolve` and `isFactored=.FALSE.`. The routine reuses the factors.
+! @endwarning
+!
+! Formula:
+!   $$ S = B^{T} A^{-1} B $$
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SymSchurLargestEigenVal_test_1.F90)
+!   with `nev = 2`
+!
+! See also: [[SymSchurLargestEigenVal1]]
 
 INTERFACE
   MODULE FUNCTION SymSchurLargestEigenVal2(A, B, nev, which, NCV, &
       & maxIter, tol) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(INOUT) :: A
-    !! CSRMatrix, symmetric
+    !! symmetric square matrix, already factored
     TYPE(CSRMatrix_), INTENT(INOUT) :: B
-    !! B matrix, possibly rectangle
+    !! matrix with `n` columns, it can be rectangular
     INTEGER(I4B), INTENT(IN) :: nev
-    !! number of eigenvalues requested
+    !! number of eigenvalues requested, `nev < n`
     CHARACTER(*), OPTIONAL, INTENT(IN) :: which
-    !! `which = "LM"` ⇨ absolute largest eigenvalue
-    !! `which = "LA"` ⇨ algebraic largest eigenvalue
-    !! default is "LA"
+    !! `which = "LM"` selects the eigenvalues of largest absolute value.
+    !! `which = "LA"` selects the algebraically largest eigenvalues.
+    !! Default is `"LA"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
-    !! Number of Lanczos vectors generated
-    !! It must be greater than 1 and smaller than `size(mat,1)`
-    !! Default is `NCV = MIN(n, MAX(2*nev+1, 20))`
+    !! number of Lanczos vectors, it must be greater than `nev`
+    !! and not larger than `n`.
+    !! Default is `MIN(n, MAX(2*nev+1, 20))`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
-    !! Maximum number of iteration default = `N*10`
+    !! maximum number of iterations, default is `10 * n`
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
-    !! tolerance, default = 0.0
+    !! relative tolerance, default is 0.0, which means machine precision
     REAL(DFP) :: ans(nev)
-    !! first k, largest eigenvalue
+    !! the selected eigenvalues, or zeros if the method failed
   END FUNCTION SymSchurLargestEigenVal2
 END INTERFACE
 

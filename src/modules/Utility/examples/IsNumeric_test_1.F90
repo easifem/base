@@ -1,19 +1,35 @@
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Testing isNumeric
+
 PROGRAM main
-USE GlobalData, ONLY: DFP, I4B, LGT
-USE ApproxUtility, ONLY: CharToNumber
-USE ApproxUtility, ONLY: OPERATOR(.APPROXEQ.)
-USE Display_Method, ONLY: Display
+USE ApproxUtility, ONLY: isNumeric
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
-INTEGER(I4B) :: aint
-REAL(DFP) :: areal
 
-CALL CharToNumber(aint, "12")
-CALL OK(aint .EQ. 12_I4B, "test 1: ")
+! Test 1: strings of digits are numeric
+BLOCK
+  CALL OK(isNumeric("7"), "isNumeric: one digit")
+  CALL OK(isNumeric("0123456789"), "isNumeric: all digits")
+END BLOCK
 
-CALL CharToNumber(areal, "12.23")
-CALL OK(areal.APPROXEQ.12.23_DFP, "test 2: ")
+! Test 2: strings with letters are not numeric
+BLOCK
+  CALL OK(.NOT. isNumeric("abc"), "isNumeric: letters")
+  CALL OK(.NOT. isNumeric("a12"), "isNumeric: letter at the start")
+  CALL OK(.NOT. isNumeric("1a2"), "isNumeric: letter in the middle")
+  CALL OK(.NOT. isNumeric("12a"), "isNumeric: letter at the end")
+END BLOCK
+
+! Test 3: an empty string is not numeric
+BLOCK
+  CALL OK(.NOT. isNumeric(""), "isNumeric: empty string")
+END BLOCK
+
+! Test 4: the characters next to the digits in ASCII are not numeric
+BLOCK
+  CALL OK(.NOT. isNumeric("/"), "isNumeric: character before 0")
+  CALL OK(.NOT. isNumeric(":"), "isNumeric: character after 9")
+END BLOCK
+
 END PROGRAM main
-
-! ok 1 - test 1: 
-! ok 2 - test 2: 

@@ -18,9 +18,12 @@
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-12-01
-! summary: This module contains projection methods for getting DOF values
-!          This module uses ElemshapeData, various matrix and forceVector
-!          modules
+! summary: Projection methods that compute DOF values of a function
+!
+! This module computes degree of freedom (DOF) values by L2 projection.
+! The function has values at the quadrature points of an element.
+! The methods use the shape function data in `ElemShapeData_`.
+! They cover functions of space and functions of space and time.
 
 MODULE Projection_Method
 USE GlobalData, ONLY: DFP, I4B, LGT
@@ -38,31 +41,52 @@ PUBLIC :: GetL2ProjectionDOFValueFromQuadrature
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-12-01
-! summary: L2 Projection method to get DOF values
+! summary: L2 projection of a function of space onto the shape functions
+!
+! Computes the DOF values of the L2 projection of a function of space.
+! You pass the function values at the quadrature points of `elemsd`.
+!
+! 1. Build the mass matrix from `elemsd`.
+! 2. Build the load vector from `func`.
+! 3. Solve the linear system with an LU decomposition.
+!
+! The routine writes the DOF values to `ans(1:tsize)`.
+!
+! @note
+! `func` must hold at least `elemsd%nips` values. Debug builds check
+! the size.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Projection/examples/GetL2ProjectionDOFValueFromQuadrature_test_1.F90)
+!
+! See also: [[obj_GetL2ProjectionDOFValueFromQuadrature2]],
+! [[obj_GetL2ProjectionDOFValueFromQuadrature3]]
 
 INTERFACE
   MODULE SUBROUTINE obj_GetL2ProjectionDOFValueFromQuadrature1( &
     elemsd, func, ans, tsize, massMat, ipiv, skipVertices, tVertices)
     TYPE(ElemShapeData_), INTENT(INOUT) :: elemsd
-    !! shape function defined on the face of element
+    !! shape function data of the element, with `elemsd%nips`
+    !! quadrature points and `elemsd%nns` shape functions
     REAL(DFP), INTENT(INOUT) :: func(:)
-    !! user defined functions
-    !! quadrature values of function
+    !! values of the function at the quadrature points,
+    !! size at least `elemsd%nips`
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! nodal coordinates of interpolation points
+    !! DOF values of the projection, written in `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! data written in xij
+    !! number of DOF values written in `ans`
     REAL(DFP), INTENT(INOUT) :: massMat(:, :)
-    !! mass matrix
+    !! work space for the mass matrix, at least `tsize` by `tsize`
     INTEGER(I4B), INTENT(INOUT) :: ipiv(:)
-    !! pivot indices for LU decomposition of mass matrix
+    !! work space for the pivot indices of the LU decomposition,
+    !! size at least `tsize`
     LOGICAL(LGT), INTENT(IN) :: skipVertices
-    !! if true then we include only face bubble, that is,
-    !! only include internal face bubble.
+    !! if true, the routine skips the vertex DOFs and projects only
+    !! the remaining (bubble) DOFs
     INTEGER(I4B), INTENT(IN) :: tVertices
-    !! tVertices are needed when onlyFaceBubble is true
-    !! tVertices are total number of vertex degree of
-    !! freedom
+    !! total number of vertex DOFs, used when `skipVertices` is true
   END SUBROUTINE obj_GetL2ProjectionDOFValueFromQuadrature1
 END INTERFACE
 
@@ -76,42 +100,64 @@ END INTERFACE GetL2ProjectionDOFValueFromQuadrature
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-12-01
-! summary: L2 Projection method to get DOF values
+! summary: L2 projection of a function of space and time
+!
+! Computes the DOF values of the L2 projection of a function of space
+! and time. You pass the function values at the quadrature points.
+! The space points come from `elemsd`.
+! The time points come from `timeElemsd`.
+!
+! 1. Build the space-time mass matrix.
+! 2. Build the space-time load vector from `func`.
+! 3. Solve the linear system with an LU decomposition.
+!
+! The routine writes the DOF values to `ans(1:tsize)`.
+!
+! @note
+! `func` must have at least `elemsd%nips` rows and `timeElemsd%nips`
+! columns. Debug builds check the sizes.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|Projection/examples/GetL2ProjectionDOFValueFromQuadrature_test_2.F90)
+!
+! See also: [[obj_GetL2ProjectionDOFValueFromQuadrature1]],
+! [[obj_GetL2ProjectionDOFValueFromQuadrature4]]
 
 INTERFACE
   MODULE SUBROUTINE obj_GetL2ProjectionDOFValueFromQuadrature2( &
     elemsd, timeElemsd, func, ans, tsize, massMat, ipiv, &
     skipVertices, tSpaceVertices, tTimeVertices)
     TYPE(ElemShapeData_), INTENT(INOUT) :: elemsd, timeElemsd
-    !! shape function defined on the face of space element
-    !! timeElemsd is shape function data for time element
+    !! `elemsd` is the shape function data of the space element.
+    !! `timeElemsd` is the shape function data of the time element.
     REAL(DFP), INTENT(INOUT) :: func(:, :)
-    !! user defined functions quadrature values of function
-    !! Each column contains value at a given time quadrature points
-    !! Each row contains value at a given space quadrature points
-    !! Size should be atleast elemsd%nips by timeElemsd%nips
+    !! values of the function at the quadrature points.
+    !! Row `i` is the `i`-th space quadrature point.
+    !! Column `j` is the `j`-th time quadrature point.
+    !! Size at least `elemsd%nips` by `timeElemsd%nips`.
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! nodal coordinates of interpolation points
-    !! These are in DOF Format
+    !! DOF values of the projection in DOF format,
+    !! written in `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! data written in ans
+    !! number of DOF values written in `ans`
     REAL(DFP), INTENT(INOUT) :: massMat(:, :)
-    !! mass matrix, the size should be atleast nns * nnt by nns * nnt
-    !! We will make space time mass matrix here
+    !! work space for the space-time mass matrix.
+    !! Size at least `nns * nnt` by `nns * nnt`, where `nns` and `nnt`
+    !! are the numbers of space and time shape functions.
     INTEGER(I4B), INTENT(INOUT) :: ipiv(:)
-    !! pivot indices for LU decomposition of mass matrix
-    !! the size should be atleast nns * nnt
+    !! work space for the pivot indices of the LU decomposition,
+    !! size at least `nns * nnt`
     LOGICAL(LGT), INTENT(IN) :: skipVertices
-    !! if true then we include only face bubble, that is,
-    !! only include internal face bubble.
+    !! if true, the routine skips the vertex DOFs and projects only
+    !! the remaining (bubble) DOFs
     INTEGER(I4B), INTENT(IN) :: tSpaceVertices
-    !! tSpaceVertices are needed when onlyFaceBubble is true
-    !! tSpaceVertices are total number of vertex degree of
-    !! freedom in space
+    !! total number of vertex DOFs in space,
+    !! used when `skipVertices` is true
     INTEGER(I4B), INTENT(IN) :: tTimeVertices
-    !! tTimeVertices are needed when onlyFaceBubble is true
-    !! tTimeVertices are total number of vertex degree of
-    !! freedom in Time
+    !! total number of vertex DOFs in time,
+    !! used when `skipVertices` is true
   END SUBROUTINE obj_GetL2ProjectionDOFValueFromQuadrature2
 END INTERFACE
 
@@ -125,28 +171,39 @@ END INTERFACE GetL2ProjectionDOFValueFromQuadrature
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-12-01
-! summary: L2 Projection of constant function
+! summary: L2 projection of the constant function 1 in space
+!
+! Computes the DOF values of the L2 projection of the function that is
+! equal to 1 everywhere. You pass no function values.
+!
+! The routine writes the DOF values to `ans(1:tsize)`.
+!
+! Examples
+!
+! - [test 3](|base|Projection/examples/GetL2ProjectionDOFValueFromQuadrature_test_3.F90)
+!
+! See also: [[obj_GetL2ProjectionDOFValueFromQuadrature1]]
 
 INTERFACE
   MODULE SUBROUTINE obj_GetL2ProjectionDOFValueFromQuadrature3( &
     elemsd, ans, tsize, massMat, ipiv, skipVertices, tVertices)
     TYPE(ElemShapeData_), INTENT(INOUT) :: elemsd
-    !! shape function defined on the face of element
+    !! shape function data of the element, with `elemsd%nips`
+    !! quadrature points and `elemsd%nns` shape functions
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! nodal coordinates of interpolation points
+    !! DOF values of the projection, written in `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! data written in xij
+    !! number of DOF values written in `ans`
     REAL(DFP), INTENT(INOUT) :: massMat(:, :)
-    !! mass matrix
+    !! work space for the mass matrix, at least `tsize` by `tsize`
     INTEGER(I4B), INTENT(INOUT) :: ipiv(:)
-    !! pivot indices for LU decomposition of mass matrix
+    !! work space for the pivot indices of the LU decomposition,
+    !! size at least `tsize`
     LOGICAL(LGT), INTENT(IN) :: skipVertices
-    !! if true then we include only face bubble, that is,
-    !! only include internal face bubble.
+    !! if true, the routine skips the vertex DOFs and projects only
+    !! the remaining (bubble) DOFs
     INTEGER(I4B), INTENT(IN) :: tVertices
-    !! tVertices are needed when onlyFaceBubble is true
-    !! tVertices are total number of vertex degree of
-    !! freedom
+    !! total number of vertex DOFs, used when `skipVertices` is true
   END SUBROUTINE obj_GetL2ProjectionDOFValueFromQuadrature3
 END INTERFACE
 
@@ -160,37 +217,48 @@ END INTERFACE GetL2ProjectionDOFValueFromQuadrature
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-12-01
-! summary: L2 Projection method to get DOF values
+! summary: L2 projection of the constant function 1 in space and time
+!
+! Computes the DOF values of the L2 projection of the constant 1.
+! The constant 1 holds everywhere in space and time.
+! You pass no function values.
+!
+! The routine writes the DOF values to `ans(1:tsize)`.
+!
+! Examples
+!
+! - [test 4](|base|Projection/examples/GetL2ProjectionDOFValueFromQuadrature_test_4.F90)
+!
+! See also: [[obj_GetL2ProjectionDOFValueFromQuadrature2]]
 
 INTERFACE
   MODULE SUBROUTINE obj_GetL2ProjectionDOFValueFromQuadrature4( &
     elemsd, timeElemsd, ans, tsize, massMat, ipiv, &
     skipVertices, tSpaceVertices, tTimeVertices)
     TYPE(ElemShapeData_), INTENT(INOUT) :: elemsd, timeElemsd
-    !! shape function defined on the face of space element
-    !! timeElemsd is shape function data for time element
+    !! `elemsd` is the shape function data of the space element.
+    !! `timeElemsd` is the shape function data of the time element.
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! nodal coordinates of interpolation points
-    !! These are in DOF Format
+    !! DOF values of the projection in DOF format,
+    !! written in `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! data written in ans
+    !! number of DOF values written in `ans`
     REAL(DFP), INTENT(INOUT) :: massMat(:, :)
-    !! mass matrix, the size should be atleast nns * nnt by nns * nnt
-    !! We will make space time mass matrix here
+    !! work space for the space-time mass matrix.
+    !! Size at least `nns * nnt` by `nns * nnt`, where `nns` and `nnt`
+    !! are the numbers of space and time shape functions.
     INTEGER(I4B), INTENT(INOUT) :: ipiv(:)
-    !! pivot indices for LU decomposition of mass matrix
-    !! the size should be atleast nns * nnt
+    !! work space for the pivot indices of the LU decomposition,
+    !! size at least `nns * nnt`
     LOGICAL(LGT), INTENT(IN) :: skipVertices
-    !! if true then we include only face bubble, that is,
-    !! only include internal face bubble.
+    !! if true, the routine skips the vertex DOFs and projects only
+    !! the remaining (bubble) DOFs
     INTEGER(I4B), INTENT(IN) :: tSpaceVertices
-    !! tSpaceVertices are needed when onlyFaceBubble is true
-    !! tSpaceVertices are total number of vertex degree of
-    !! freedom in space
+    !! total number of vertex DOFs in space,
+    !! used when `skipVertices` is true
     INTEGER(I4B), INTENT(IN) :: tTimeVertices
-    !! tTimeVertices are needed when onlyFaceBubble is true
-    !! tTimeVertices are total number of vertex degree of
-    !! freedom in Time
+    !! total number of vertex DOFs in time,
+    !! used when `skipVertices` is true
   END SUBROUTINE obj_GetL2ProjectionDOFValueFromQuadrature4
 END INTERFACE
 

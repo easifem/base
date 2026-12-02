@@ -37,25 +37,36 @@ END INTERFACE GetValue_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 19 Jan 2022
-! summary: Returns a vector of real from [[RealVector_]]
+! date: 2022-01-19
+! summary: Copies `obj` into a strided range of another `RealVector_`
 !
-!# Introduction
+! This routine writes the values of `obj` into `VALUE`.
+! The first value goes to position `istart` of `VALUE`.
+! Each next value goes `stride` positions further.
 !
-! This routine returns a RealVector from a subset of another
-! RealVector.
+! The routine copies all `SIZE(obj)` values of `obj`.
+! It does not read `iend`.
 !
-! Both obj and value should be allocated.
+! @warning
+! Allocate `VALUE` before the call.
+! Make it large enough to hold the strided range.
+! The routine does not extract a subset of `obj`.
+! The test below expects a subset, so please confirm the intended
+! behaviour.
+! @endwarning
 !
-!@note
-!   We call set method
-!@endnote
+! Examples
+!
+! - [test 1](|base|RealVector/examples/GetValue_test_1.F90)
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue1(obj, VALUE, istart, iend, stride)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! source vector
     INTEGER(I4B), INTENT(IN) :: istart, iend, stride
+    !! first position, last position and step in `VALUE`
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
+    !! destination vector, allocate it first
   END SUBROUTINE obj_GetValue1
 END INTERFACE GetValue
 
@@ -64,26 +75,35 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 19 Jan 2022
-! summary: Returns a vector of real from [[RealVector_]]
+! date: 2022-01-19
+! summary: Copies `obj` into the range of one degree of freedom of `VALUE`
 !
-!# Introduction
+! This routine writes the values of `obj` into `VALUE`.
+! The target positions are the nodal range of `idof` taken from `dofobj`.
+! It first reads the first position, last position and stride of `idof`.
+! Then it behaves like the `istart`, `iend`, `stride` form of `GetValue`.
 !
-! This routine returns a RealVector from a subset of another
-! RealVector.
+! @warning
+! This routine copies all of `obj`, not only the values of `idof`.
+! Please confirm the intended behaviour.
+! @endwarning
 !
-! Both obj and value should be allocated.
+! Examples
 !
-!@note
-!   We call set method
-!@endnote
+! - [test 2](|base|RealVector/examples/GetValue_test_2.F90)
+!
+! See also: [[obj_GetValue1]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue2(obj, dofobj, VALUE, idof)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! source vector
     TYPE(DOF_), INTENT(IN) :: dofobj
+    !! degree of freedom map used to locate `idof`
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
+    !! destination vector, allocate it first
     INTEGER(I4B), INTENT(IN) :: idof
+    !! degree of freedom number
   END SUBROUTINE obj_GetValue2
 END INTERFACE GetValue
 
@@ -92,23 +112,36 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 19 Jan 2022
-! summary: Returns a vector of real from [[RealVector_]]
+! date: 2022-01-19
+! summary: Copies `obj` into the range of one degree of freedom of `VALUE`
 !
-!# Introduction
+! This routine works like [[obj_GetValue2]].
+! You choose the degree of freedom with `idof`, a local number of the
+! physical variable `ivar`.
 !
-! This routine returns a RealVector from a subset of another
-! RealVector.
+! @warning
+! This routine copies all of `obj`, not only the values of `idof`.
+! Please confirm the intended behaviour.
+! @endwarning
 !
-! Both obj and value should be allocated.
+! Examples
+!
+! - [test 2](|base|RealVector/examples/GetValue_test_2.F90)
+!
+! See also: [[obj_GetValue1]], [[obj_GetValue2]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue3(obj, dofobj, VALUE, ivar, idof)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! source vector
     TYPE(DOF_), INTENT(IN) :: dofobj
+    !! degree of freedom map used to locate the range
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
+    !! destination vector, allocate it first
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable
     INTEGER(I4B), INTENT(IN) :: idof
+    !! local degree of freedom of `ivar`
   END SUBROUTINE obj_GetValue3
 END INTERFACE GetValue
 
@@ -117,25 +150,40 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 19 Jan 2022
-! summary: Returns a vector of real from [[RealVector_]]
+! date: 2022-01-19
+! summary: Copies `obj` into the range of one degree of freedom of `VALUE`
 !
-!# Introduction
+! This routine works like [[obj_GetValue2]].
+! You choose the degree of freedom with the space and time components
+! of the physical variable `ivar`.
 !
-! This routine returns a RealVector from a subset of another
-! RealVector.
+! @warning
+! This routine copies all of `obj`, not only the values of the
+! selected degree of freedom.
+! Please confirm the intended behaviour.
+! @endwarning
 !
-! Both obj and value should be allocated.
+! Examples
+!
+! - [test 2](|base|RealVector/examples/GetValue_test_2.F90)
+!
+! See also: [[obj_GetValue1]], [[obj_GetValue2]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue4(obj, dofobj, VALUE, ivar, &
                                   spaceCompo, timeCompo)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! source vector
     TYPE(DOF_), INTENT(IN) :: dofobj
+    !! degree of freedom map used to locate the range
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
+    !! destination vector, allocate it first
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable
     INTEGER(I4B), INTENT(IN) :: spaceCompo
+    !! space component of `ivar`
     INTEGER(I4B), INTENT(IN) :: timeCompo
+    !! time component of `ivar`
   END SUBROUTINE obj_GetValue4
 END INTERFACE GetValue
 
@@ -144,31 +192,34 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 19 Jan 2022
-! summary: Returns a vector of real from [[RealVector_]]
+! date: 2022-01-19
+! summary: Copies one degree of freedom of `obj` into `VALUE`
 !
-!# Introduction
+! This routine copies the values of degree of freedom `idofobj` of `obj`
+! into degree of freedom `idofvalue` of `VALUE`.
+! Allocate `VALUE` before the call.
 !
-! This routine returns a RealVector from a subset of another
-! RealVector.
+! Examples
 !
-! Both obj and value should be allocated.
+! - [test 3](|base|RealVector/examples/GetValue_test_3.F90)
+!
+! See also: [[obj_GetValue6]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue5(obj, dofobj, idofobj, &
                                   VALUE, dofvalue, idofvalue)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! Real vector whose value is to be extracted
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! DOF for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idofobj
-    !! idof for obj
+    !! degree of freedom of `obj` to copy
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
-    !! real vector to be returned
+    !! vector to write to
     TYPE(DOF_), INTENT(IN) :: dofvalue
-    !! dof for value
+    !! degree of freedom map of `VALUE`
     INTEGER(I4B), INTENT(IN) :: idofvalue
-    !! idof for value
+    !! degree of freedom of `VALUE` to write
   END SUBROUTINE obj_GetValue5
 END INTERFACE GetValue
 
@@ -177,35 +228,39 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 19 Jan 2022
-! summary: Returns a vector of real from [[RealVector_]]
+! date: 2022-01-19
+! summary: Copies several degrees of freedom of `obj` into `VALUE`
 !
-!# Introduction
+! This routine copies degree of freedom `idofobj(ii)` of `obj` into
+! degree of freedom `idofvalue(ii)` of `VALUE`.
+! It repeats this for each entry of `idofobj`.
+! Allocate `VALUE` before the call.
 !
-! This routine returns a RealVector from a subset of another
-! RealVector.
+! @note
+! `idofvalue` must have at least `SIZE(idofobj)` entries.
+! @endnote
 !
-! Both obj and value should be allocated.
+! Examples
 !
-!@note
-! The size of idofobj and idofvalue should be equal.
-!@endnote
+! - [test 3](|base|RealVector/examples/GetValue_test_3.F90)
+!
+! See also: [[obj_GetValue5]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue6(obj, dofobj, idofobj, &
                                   VALUE, dofvalue, idofvalue)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! Real vector whose value is to be extracted
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! DOF for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idofobj(:)
-    !! idof for obj
+    !! degrees of freedom of `obj` to copy
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
-    !! values to be returned
+    !! vector to write to
     TYPE(DOF_), INTENT(IN) :: dofvalue
-    !! dof for value
+    !! degree of freedom map of `VALUE`
     INTEGER(I4B), INTENT(IN) :: idofvalue(:)
-    !! idof for value
+    !! degrees of freedom of `VALUE` to write
   END SUBROUTINE obj_GetValue6
 END INTERFACE GetValue
 
@@ -214,27 +269,34 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 19 Jan 2022
-! summary: Returns a vector of real from [[RealVector_]]
+! date: 2022-01-19
+! summary: Copies one degree of freedom of `obj` into `VALUE`
 !
-!# Introduction
+! This routine copies one degree of freedom of `obj` into one degree of
+! freedom of `VALUE`.
+! You choose each degree of freedom with a local number `idofobj` or
+! `idofvalue` of a physical variable `ivarobj` or `ivarvalue`.
+! Allocate `VALUE` before the call.
 !
-! This routine returns a RealVector from a subset of another
-! RealVector.
+! Examples
 !
-! Both obj and value should be allocated.
+! - [test 3](|base|RealVector/examples/GetValue_test_3.F90)
+!
+! See also: [[obj_GetValue8]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue7(obj, dofobj, ivarobj, idofobj, &
                                   VALUE, dofvalue, ivarvalue, idofvalue)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! degree of freedom object for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: ivarobj
-    !! physical variable for obj
+    !! physical variable of `obj`
     INTEGER(I4B), INTENT(IN) :: idofobj
-    !! local degree of freedom of physical variable for obj
+    !! local degree of freedom of `ivarobj`
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
+    !! vector to write to
     TYPE(DOF_), INTENT(IN) :: dofvalue
     !! degree of freedom object for value
     INTEGER(I4B), INTENT(IN) :: ivarvalue
@@ -249,25 +311,29 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 19 Jan 2022
-! summary: Returns a vector of real from [[RealVector_]]
+! date: 2022-01-19
+! summary: Copies several degrees of freedom of `obj` into `VALUE`
 !
-!# Introduction
+! This routine copies degree of freedom `idofobj(ii)` of `ivarobj` in
+! `obj` into degree of freedom `idofvalue(ii)` of `ivarvalue` in `VALUE`.
+! It repeats this for each entry of `idofobj`.
+! Allocate `VALUE` before the call.
 !
-! This routine returns a RealVector from a subset of another
-! RealVector.
+! @note
+! `idofvalue` must have at least `SIZE(idofobj)` entries.
+! @endnote
 !
-! Both obj and value should be allocated.
+! Examples
 !
-!@note
-!   The size of idofobj and idofvalue should be equal.
-!@endnote
+! - [test 3](|base|RealVector/examples/GetValue_test_3.F90)
+!
+! See also: [[obj_GetValue7]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue8(obj, dofobj, ivarobj, idofobj, &
                                   VALUE, dofvalue, ivarvalue, idofvalue)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! Real vector whose value is to be extracted
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
     !! degree of freedom object for obj
     INTEGER(I4B), INTENT(IN) :: ivarobj
@@ -275,7 +341,7 @@ INTERFACE GetValue
     INTEGER(I4B), INTENT(IN) :: idofobj(:)
     !! local degree of freedom of physical variable for obj
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
-    !! values to be returned
+    !! vector to write to
     TYPE(DOF_), INTENT(IN) :: dofvalue
     !! degree of freedom object for value
     INTEGER(I4B), INTENT(IN) :: ivarvalue
@@ -290,23 +356,29 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 19 Jan 2022
-! summary: Returns a vector of real from [[RealVector_]]
+! date: 2022-01-19
+! summary: Copies one degree of freedom of `obj` into `VALUE`
 !
-!# Introduction
+! This routine copies one degree of freedom of `obj` into one degree of
+! freedom of `VALUE`.
+! You choose each degree of freedom with the space and time components
+! of a physical variable.
+! Allocate `VALUE` before the call.
 !
-! This routine returns a RealVector from a subset of another
-! RealVector.
+! Examples
 !
-! Both obj and value should be allocated.
+! - [test 4](|base|RealVector/examples/GetValue_test_4.F90)
+!
+! See also: [[obj_GetValue10]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue9(obj, dofobj, ivarobj, &
                     spaceCompoObj, timeCompoObj, VALUE, dofvalue, ivarvalue, &
                                   spaceCompoValue, timeCompoValue)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: ivarobj
     !! physical variable for obj
     INTEGER(I4B), INTENT(IN) :: spaceCompoObj
@@ -314,7 +386,7 @@ INTERFACE GetValue
     INTEGER(I4B), INTENT(IN) :: timeCompoObj
     !! time component for obj
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
-    !! values to be returned
+    !! vector to write to
     TYPE(DOF_), INTENT(IN) :: dofvalue
     !! dof for value
     INTEGER(I4B), INTENT(IN) :: ivarvalue
@@ -331,23 +403,35 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 19 Jan 2022
-! summary: Returns a vector of real from [[RealVector_]]
+! date: 2022-01-19
+! summary: Copies several time components of `obj` into `VALUE`
 !
-!# Introduction
+! This routine copies one degree of freedom of `obj` into `VALUE`.
+! The source has space component `spaceCompoObj` and time component
+! `timeCompoObj(ii)`.
+! The target has space component `spaceCompoValue` and time component
+! `timeCompoValue(ii)`.
+! It repeats this for each entry of `timeCompoObj`.
+! Allocate `VALUE` before the call.
 !
-! This routine returns a RealVector from a subset of another
-! RealVector.
+! @note
+! `timeCompoValue` must have at least `SIZE(timeCompoObj)` entries.
+! @endnote
 !
-! Both obj and value should be allocated.
+! Examples
+!
+! - [test 4](|base|RealVector/examples/GetValue_test_4.F90)
+!
+! See also: [[obj_GetValue9]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue10(obj, dofobj, ivarobj, &
                     spaceCompoObj, timeCompoObj, VALUE, dofvalue, ivarvalue, &
                                    spaceCompoValue, timeCompoValue)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: ivarobj
     !! physical variable for obj
     INTEGER(I4B), INTENT(IN) :: spaceCompoObj
@@ -355,7 +439,7 @@ INTERFACE GetValue
     INTEGER(I4B), INTENT(IN) :: timeCompoObj(:)
     !! time component for obj
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
-    !! values to be returned
+    !! vector to write to
     TYPE(DOF_), INTENT(IN) :: dofvalue
     !! dof value
     INTEGER(I4B), INTENT(IN) :: ivarvalue
@@ -372,39 +456,51 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 19 Jan 2022
-! summary: Returns a vector of real from [[RealVector_]]
+! date: 2022-01-19
+! summary: Copies several space components of `obj` into `VALUE`
 !
-!# Introduction
+! This routine copies degrees of freedom of `obj` into `VALUE`.
+! For each `ii`, the source has space component `spaceCompoObj(ii)`
+! and time component `timeCompoObj`.
+! The target has space component `spaceCompoValue(ii)` and time
+! component `timeCompoValue`.
+! It repeats this for each entry of `spaceCompoObj`.
+! Allocate `VALUE` before the call.
 !
-! This routine returns a RealVector from a subset of another
-! RealVector.
+! @note
+! `spaceCompoValue` must have at least `SIZE(spaceCompoObj)` entries.
+! @endnote
 !
-! Both obj and value should be allocated.
+! Examples
+!
+! - [test 4](|base|RealVector/examples/GetValue_test_4.F90)
+!
+! See also: [[obj_GetValue9]], [[obj_GetValue10]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue11(obj, dofobj, ivarobj, &
                     spaceCompoObj, timeCompoObj, VALUE, dofvalue, ivarvalue, &
                                    spaceCompoValue, timeCompoValue)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: ivarobj
-    !! physical variable for obj
+    !! physical variable of `obj`
     INTEGER(I4B), INTENT(IN) :: spaceCompoObj(:)
-    !! space component for obj
+    !! space components of `obj`
     INTEGER(I4B), INTENT(IN) :: timeCompoObj
-    !! time component for obj
+    !! time component of `obj`
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
-    !! values to be returned
+    !! vector to write to
     TYPE(DOF_), INTENT(IN) :: dofvalue
-    !! dof value
+    !! degree of freedom map of `VALUE`
     INTEGER(I4B), INTENT(IN) :: ivarvalue
-    !! physical variable for value
+    !! physical variable of `VALUE`
     INTEGER(I4B), INTENT(IN) :: spaceCompoValue(:)
-    !! psace component for value
+    !! space components of `VALUE`
     INTEGER(I4B), INTENT(IN) :: timeCompoValue
-    !! time component for value
+    !! time component of `VALUE`
   END SUBROUTINE obj_GetValue11
 END INTERFACE GetValue
 
@@ -413,32 +509,37 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the values of degrees of freedom in a single vector
+! date: 2021-06-26
+! summary: Returns some degrees of freedom at some nodes in one vector
 !
-!# Introduction
+! This routine returns the values of the degrees of freedom `idof` at
+! the nodes listed in `nodenum`.
+! It resizes `VALUE` and writes the result there.
+! `storageFMT` sets the order of the values in `VALUE`.
+! Use `DOF_FMT` to group the values by degree of freedom.
+! Use `NODES_FMT` to group them by node.
 !
-! This subroutine extracts the values from `val` corresponding to
-! degrees of freedom specified by `idof(:)` and return it in `V`
+! Examples
 !
-! - `StorageFMT` can be 'Nodes_FMT' or `DOF_FMT`. It specify the storage
-! format of returned vector.
+! - [test 5](|base|RealVector/examples/GetValue_test_5.F90)
+!
+! See also: [[obj_GetValue13]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue12(obj, dofobj, idof, VALUE, &
                                    storageFMT, nodenum)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj to extract values
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! degree of freedom for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idof(:)
-    !! global degree of freedom for obj
+    !! degrees of freedom to read
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: VALUE(:)
-    !! values to be returned
+    !! returned values
     INTEGER(I4B), INTENT(IN) :: storageFMT
-    !! storage format
+    !! storage format of `VALUE`, `DOF_FMT` or `NODES_FMT`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! nodenum
+    !! node numbers
   END SUBROUTINE obj_GetValue12
 END INTERFACE GetValue
 
@@ -447,29 +548,35 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the values of degrees of freedom in a single vector
+! date: 2021-06-26
+! summary: Returns some degrees of freedom at all nodes in one vector
 !
-!# Introduction
-! This subroutine extracts the values from `val` corresponding to
-! degrees of freedom specified by `idof(:)` and return it in `V`
+! This routine returns the values of the degrees of freedom `idof` at
+! all nodes.
+! It resizes `VALUE` and writes the result there.
+! `storageFMT` sets the order of the values in `VALUE`.
+! Use `DOF_FMT` to group the values by degree of freedom.
+! Use `NODES_FMT` to group them by node.
 !
-! - `StorageFMT` can be 'Nodes_FMT' or `DOF_FMT`. It specify the storage
-! format of returned vector.
+! Examples
+!
+! - [test 6](|base|RealVector/examples/GetValue_test_6.F90)
+!
+! See also: [[obj_GetValue12]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue13(obj, dofobj, idof, VALUE, &
                                    storageFMT)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj to extract values
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idof(:)
-    !! idof for obj
+    !! degrees of freedom to read
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: VALUE(:)
-    !! values to be returned
+    !! returned values
     INTEGER(I4B), INTENT(IN) :: storageFMT
-    !! stroage format
+    !! storage format of `VALUE`, `DOF_FMT` or `NODES_FMT`
   END SUBROUTINE obj_GetValue13
 END INTERFACE GetValue
 
@@ -478,29 +585,36 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the values of degrees of freedom in a single vector
+! date: 2021-06-26
+! summary: Returns some degrees of freedom at all nodes as a matrix
 !
-!# Introduction
-! This subroutine extracts the values from `val` corresponding to
-! degrees of freedom specified by `idof(:)` and return it in `V`
+! This routine returns the values of the degrees of freedom `idof` at
+! all nodes.
+! It resizes `VALUE` and writes the result there.
+! Row `ii` holds the values of degree of freedom `idof(ii)`.
+! Column `jj` holds the values at the `jj`-th node.
 !
-! - `StorageFMT` can be 'Nodes_FMT' or `DOF_FMT`. It specify the storage
-! format of returned vector.
+! If `force3D` is true, `VALUE` has three rows.
+!
+! Examples
+!
+! - [test 7](|base|RealVector/examples/GetValue_test_7.F90)
+!
+! See also: [[obj_GetValue13]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue14(obj, dofobj, idof, VALUE, &
                                    force3D)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj to extract values
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idof(:)
-    !! idof for obj
+    !! degrees of freedom to read
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: VALUE(:, :)
-    !! values to be returned
+    !! returned values, one row per entry of `idof`, one column per node
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: force3D
-    !! force 3D
+    !! if true, the matrix has three rows
   END SUBROUTINE obj_GetValue14
 END INTERFACE GetValue
 
@@ -509,22 +623,33 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 20 Jan 2022
-! summary: This function returns a vector of real from [[RealVector_]]
+! date: 2022-01-20
+! summary: Returns one degree of freedom at one node
+!
+! This routine returns the value of one degree of freedom at the node
+! `nodenum`.
+! The degree of freedom is the local number `idof` of the physical
+! variable `ivar`.
+!
+! Examples
+!
+! - [test 8](|base|RealVector/examples/GetValue_test_8.F90)
+!
+! See also: [[obj_GetValue16]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue15(obj, dofobj, ivar, idof, &
                                    VALUE, nodenum)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj whose value is to be extracted
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! physical variable for obj
+    !! physical variable
     INTEGER(I4B), INTENT(IN) :: idof
-    !! idof for obj
+    !! local degree of freedom of `ivar`
     REAL(DFP), INTENT(INOUT) :: VALUE
-    !! values to be returned
+    !! returned value
     INTEGER(I4B), INTENT(IN) :: nodenum
     !! node number
   END SUBROUTINE obj_GetValue15
@@ -535,24 +660,37 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 20 Jan 2022
-! summary: This function returns a vector of real from [[RealVector_]]
+! date: 2022-01-20
+! summary: Returns one degree of freedom at some nodes
+!
+! This routine returns the values of one degree of freedom at the nodes
+! listed in `nodenum`.
+! The degree of freedom is the local number `idof` of the physical
+! variable `ivar`.
+! It resizes `VALUE` and writes the result there.
+! It has one entry for each node of `nodenum`, in the same order.
+!
+! Examples
+!
+! - [test 8](|base|RealVector/examples/GetValue_test_8.F90)
+!
+! See also: [[obj_GetValue15]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue16(obj, dofobj, ivar, idof, &
                                    VALUE, nodenum)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj whose value is to be extracted
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! physical variable for obj
+    !! physical variable
     INTEGER(I4B), INTENT(IN) :: idof
-    !! idof for obj
+    !! local degree of freedom of `ivar`
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: VALUE(:)
-    !! values to be returned
+    !! returned values, one per entry of `nodenum`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node number
+    !! node numbers
   END SUBROUTINE obj_GetValue16
 END INTERFACE GetValue
 
@@ -561,21 +699,37 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 20 Jan 2022
-! summary: This function returns a vector of real from [[RealVector_]]
+! date: 2022-01-20
+! summary: Returns all degrees of freedom of a variable at some nodes
+!
+! This routine returns the values of all degrees of freedom of the
+! physical variable `ivar` at the nodes listed in `nodenum`.
+! It resizes `VALUE` and writes the result there.
+! The order of the values follows the storage format of `dofobj`.
+! With `DOF_FMT`, the values come degree of freedom by degree of freedom.
+! The first degree of freedom comes first, at all nodes of `nodenum`.
+! The next degree of freedom follows, and so on.
+! With `NODES_FMT`, the values come node by node.
+!
+! Examples
+!
+! - [test 8](|base|RealVector/examples/GetValue_test_8.F90)
+!
+! See also: [[obj_GetValue16]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue17(obj, dofobj, ivar, VALUE, nodenum)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj whose value is to be extracted
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! physical variable for obj
+    !! physical variable
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: VALUE(:)
-    !! values to be returned
+    !! returned values, `SIZE(nodenum)` times the number of
+    !! degrees of freedom of `ivar`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node number
+    !! node numbers
   END SUBROUTINE obj_GetValue17
 END INTERFACE GetValue
 
@@ -584,19 +738,39 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 20 Jan 2022
-! summary: This function returns a vector of real from [[RealVector_]]
+! date: 2022-01-20
+! summary: Returns one space-time component at some nodes
+!
+! This routine returns the values of one degree of freedom at the nodes
+! listed in `nodenum`.
+! `spaceCompo` and `timeCompo` select the degree of freedom of the
+! physical variable `ivar`.
+! It resizes `VALUE` and writes the result there.
+! It has one entry for each node of `nodenum`, in the same order.
+!
+! Examples
+!
+! - [test 8](|base|RealVector/examples/GetValue_test_8.F90)
+!
+! See also: [[obj_GetValue16]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue18(obj, dofobj, ivar, spaceCompo, &
                                    timeCompo, VALUE, nodenum)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable
     INTEGER(I4B), INTENT(IN) :: spaceCompo
+    !! space component of `ivar`
     INTEGER(I4B), INTENT(IN) :: timeCompo
+    !! time component of `ivar`
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: VALUE(:)
+    !! returned values, one per entry of `nodenum`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
+    !! node numbers
   END SUBROUTINE obj_GetValue18
 END INTERFACE GetValue
 
@@ -605,15 +779,30 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 20 Jan 2022
-! summary: This function returns a vector of real from [[RealVector_]]
+! date: 2022-01-20
+! summary: Returns one degree of freedom at all nodes
+!
+! This routine returns the values of the degree of freedom `idof` at
+! all nodes.
+! It resizes `VALUE` and writes the result there.
+! It has one entry for each node.
+!
+! Examples
+!
+! - [test 9](|base|RealVector/examples/GetValue_test_9.F90)
+!
+! See also: [[obj_GetValue20]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue19(obj, dofobj, VALUE, idof)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
+    !! degree of freedom map of `obj`
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: VALUE(:)
+    !! returned values, one per node
     INTEGER(I4B), INTENT(IN) :: idof
+    !! degree of freedom number
   END SUBROUTINE obj_GetValue19
 END INTERFACE GetValue
 
@@ -622,16 +811,32 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 20 Jan 2022
-! summary: This function returns a vector of real from [[RealVector_]]
+! date: 2022-01-20
+! summary: Returns one degree of freedom of a variable at all nodes
+!
+! This routine returns the values of one degree of freedom of the
+! physical variable `ivar` at all nodes.
+! The degree of freedom is the local number `idof` of `ivar`.
+! It resizes `VALUE` and writes the result there.
+!
+! Examples
+!
+! - [test 9](|base|RealVector/examples/GetValue_test_9.F90)
+!
+! See also: [[obj_GetValue19]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue20(obj, dofobj, VALUE, ivar, idof)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
+    !! degree of freedom map of `obj`
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: VALUE(:)
+    !! returned values, one per node
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable
     INTEGER(I4B), INTENT(IN) :: idof
+    !! local degree of freedom of `ivar`
   END SUBROUTINE obj_GetValue20
 END INTERFACE GetValue
 
@@ -640,18 +845,37 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 20 Jan 2022
-! summary: This function returns a vector of real from [[RealVector_]]
+! date: 2022-01-20
+! summary: Returns one space-time component of a variable at all nodes
+!
+! This routine returns the values of one degree of freedom of the
+! physical variable `ivar` at all nodes.
+! `spaceCompo` and `timeCompo` select the degree of freedom.
+! It resizes `VALUE` and writes the result there.
+! `VALUE` has one entry for each node.
+!
+! Examples
+!
+! - [test 9](|base|RealVector/examples/GetValue_test_9.F90)
+!   with `ivar`, `spaceCompo` and `timeCompo`
+!
+! See also: [[obj_GetValue20]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue21(obj, dofobj, VALUE, ivar, &
                                    spaceCompo, timeCompo)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
+    !! degree of freedom map of `obj`
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: VALUE(:)
+    !! returned values, one per node
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable
     INTEGER(I4B), INTENT(IN) :: spaceCompo
+    !! space component of `ivar`
     INTEGER(I4B), INTENT(IN) :: timeCompo
+    !! time component of `ivar`
   END SUBROUTINE obj_GetValue21
 END INTERFACE GetValue
 
@@ -660,23 +884,36 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the values of degrees of freedom in a single vector
+! date: 2021-06-26
+! summary: Returns some degrees of freedom at some nodes in one vector
 !
-!# Introduction
-! This subroutine extracts the values from `val` corresponding to
-! degrees of freedom specified by `idof(:)` and return it in `V`
+! This routine returns the values of the degrees of freedom `idof` at
+! the nodes listed in `nodenum`.
+! It resizes `VALUE` to `SIZE(idof) * SIZE(nodenum)` and writes the
+! result there.
+! The values follow the storage format of `dofobj`.
+! With `DOF_FMT`, the values of one degree of freedom stay together.
+! With `NODES_FMT`, the values of one node stay together.
 !
-! - `StorageFMT` can be 'Nodes_FMT' or `DOF_FMT`. It specify the storage
-! format of returned vector.
+! Examples
+!
+! - [test 5](|base|RealVector/examples/GetValue_test_5.F90)
+!   shows the call without `storageFMT`
+!
+! See also: [[obj_GetValue12]], [[obj_GetValue23]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue22(obj, dofobj, idof, VALUE, nodenum)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idof(:)
+    !! degrees of freedom to read
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: VALUE(:)
+    !! returned values, `SIZE(idof) * SIZE(nodenum)` entries
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
+    !! node numbers
   END SUBROUTINE obj_GetValue22
 END INTERFACE GetValue
 
@@ -685,22 +922,33 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the values of degrees of freedom in a single vector
+! date: 2021-06-26
+! summary: Returns some degrees of freedom at all nodes in one vector
 !
-!# Introduction
-! This subroutine extracts the values from `val` corresponding to
-! degrees of freedom specified by `idof(:)` and return it in `V`
+! This routine returns the values of the degrees of freedom `idof` at
+! all nodes.
+! It resizes `VALUE` and writes the result there.
+! The values follow the storage format of `dofobj`.
+! With `DOF_FMT`, the values of one degree of freedom stay together.
+! With `NODES_FMT`, the values of one node stay together.
 !
-! - `StorageFMT` can be 'Nodes_FMT' or `DOF_FMT`. It specify the storage
-! format of returned vector.
+! Examples
+!
+! - [test 6](|base|RealVector/examples/GetValue_test_6.F90)
+!   shows the call without `storageFMT`
+!
+! See also: [[obj_GetValue13]], [[obj_GetValue22]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue23(obj, dofobj, idof, VALUE)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idof(:)
+    !! degrees of freedom to read
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: VALUE(:)
+    !! returned values
   END SUBROUTINE obj_GetValue23
 END INTERFACE GetValue
 
@@ -709,13 +957,26 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 10 May 2022
-! summary: copy a realvector into another realvector
+! date: 2022-05-10
+! summary: Copies one `RealVector_` into another
+!
+! This routine copies all entries of `obj` into `VALUE`.
+!
+! @note
+! Allocate `VALUE%val` with the size of `obj%val` before the call.
+! The routine does not resize it.
+! @endnote
+!
+! Examples
+!
+! - [test 10](|base|RealVector/examples/GetValue_test_10.F90)
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue24(obj, VALUE)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
+    !! vector to write to
   END SUBROUTINE obj_GetValue24
 END INTERFACE GetValue
 
@@ -725,30 +986,43 @@ END INTERFACE GetValue
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-25
-! summary: Returns the values of degrees of freedom in a single vector
+! summary: Returns some degrees of freedom at some nodes, no allocation
 !
-!# Introduction
+! This routine does the same as [[obj_GetValue12]].
+! It does not resize `VALUE`.
+! It writes the first `tsize` entries of `VALUE` and leaves the rest
+! unchanged.
+! `storageFMT` sets the order of the values in `VALUE`.
+! Use `DOF_FMT` to group the values by degree of freedom.
+! Use `NODES_FMT` to group them by node.
 !
-! This routine is similar to the ob_GetValue12 but it does not allocate
-! extra memory for value.
+! @note
+! `VALUE` needs at least `SIZE(idof) * SIZE(nodenum)` entries.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/GetValue__test_1.F90)
+!
+! See also: [[obj_GetValue12]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_12(obj, dofobj, idof, VALUE, &
                                     tsize, storageFMT, nodenum)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idof(:)
-    !! idof for obj
+    !! degrees of freedom to read
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
-    !! values to be returned
+    !! returned values, written to `VALUE(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total entries written to value
+    !! number of entries written to `VALUE`
     INTEGER(I4B), INTENT(IN) :: storageFMT
-    !! storage format
+    !! storage format of `VALUE`, `DOF_FMT` or `NODES_FMT`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! nodenum
+    !! node numbers
   END SUBROUTINE obj_GetValue_12
 END INTERFACE GetValue_
 
@@ -758,28 +1032,41 @@ END INTERFACE GetValue_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-25
-! summary: Returns the values of degrees of freedom in a single vector
+! summary: Returns some degrees of freedom at all nodes, no allocation
 !
-!# Introduction
+! This routine does the same as [[obj_GetValue13]].
+! It does not resize `VALUE`.
+! It writes the first `tsize` entries of `VALUE` and leaves the rest
+! unchanged.
+! `storageFMT` sets the order of the values in `VALUE`.
+! Use `DOF_FMT` to group the values by degree of freedom.
+! Use `NODES_FMT` to group them by node.
 !
-! This routine is similar to the ob_GetValue13 but it does not allocate
-! extra memory for value.
+! @note
+! `VALUE` needs one entry for each node and each entry of `idof`.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|RealVector/examples/GetValue__test_2.F90)
+!
+! See also: [[obj_GetValue13]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_13(obj, dofobj, idof, VALUE, &
                                     tsize, storageFMT)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj to extract values
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idof(:)
-    !! idof for obj
+    !! degrees of freedom to read
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
-    !! values to be returned
+    !! returned values, written to `VALUE(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total entries written to value
+    !! number of entries written to `VALUE`
     INTEGER(I4B), INTENT(IN) :: storageFMT
-    !! stroage format
+    !! storage format of `VALUE`, `DOF_FMT` or `NODES_FMT`
   END SUBROUTINE obj_GetValue_13
 END INTERFACE GetValue_
 
@@ -789,28 +1076,39 @@ END INTERFACE GetValue_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-25
-! summary: Returns the values of degrees of freedom in a single vector
+! summary: Returns some degrees of freedom at all nodes as a matrix,
+!   no allocation
 !
-!# Introduction
+! This routine does the same as [[obj_GetValue14]].
+! It does not resize `VALUE`.
+! It writes the block `VALUE(1:nrow, 1:ncol)` and leaves the rest
+! unchanged.
+! Row `ii` holds the values of degree of freedom `idof(ii)`.
+! Column `jj` holds the values at the `jj`-th node.
 !
-! This routine is similar to the ob_GetValue14 but it does not allocate
-! extra memory for value.
+! If `force3D` is true, `VALUE` has three rows.
+!
+! Examples
+!
+! - [test 3](|base|RealVector/examples/GetValue__test_3.F90)
+!
+! See also: [[obj_GetValue14]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_14(obj, dofobj, idof, VALUE, &
                                     nrow, ncol, force3D)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj to extract values
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idof(:)
-    !! idof for obj
+    !! degrees of freedom to read
     REAL(DFP), INTENT(INOUT) :: VALUE(:, :)
-    !! values to be returned
+    !! returned values, written to `VALUE(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns written to value
+    !! number of rows and columns written to `VALUE`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: force3D
-    !! force 3D
+    !! if true, the matrix has three rows
   END SUBROUTINE obj_GetValue_14
 END INTERFACE GetValue_
 
@@ -820,25 +1118,43 @@ END INTERFACE GetValue_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-25
-! summary: This function returns a vector of real from [[RealVector_]]
+! summary: Returns one degree of freedom at some nodes, no allocation
+!
+! This routine does the same as [[obj_GetValue16]].
+! It does not resize `VALUE`.
+! It writes the first `tsize` entries of `VALUE` and leaves the rest
+! unchanged.
+! The degree of freedom is the local number `idof` of the physical
+! variable `ivar`.
+! `VALUE` has one entry for each node of `nodenum`, in the same order.
+!
+! @note
+! `VALUE` needs at least `SIZE(nodenum)` entries.
+! @endnote
+!
+! Examples
+!
+! - [test 4](|base|RealVector/examples/GetValue__test_4.F90)
+!
+! See also: [[obj_GetValue16]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_16(obj, dofobj, ivar, idof, &
                                     VALUE, tsize, nodenum)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj whose value is to be extracted
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! physical variable for obj
+    !! physical variable
     INTEGER(I4B), INTENT(IN) :: idof
-    !! idof for obj
+    !! local degree of freedom of `ivar`
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
-    !! values to be returned
+    !! returned values, written to `VALUE(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size written to value
+    !! number of entries written to `VALUE`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node number
+    !! node numbers
   END SUBROUTINE obj_GetValue_16
 END INTERFACE GetValue_
 
@@ -847,31 +1163,46 @@ END INTERFACE GetValue_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 20 Jan 2022
-! summary: This function returns a vector of real from [[RealVector_]]
+! date: 2022-01-20
+! summary: Returns all degrees of freedom of a variable at some nodes,
+!   no allocation
 !
-!# Introduction
+! This routine does the same as [[obj_GetValue17]].
+! It does not resize `VALUE`.
+! It writes the first `tsize` entries of `VALUE` and leaves the rest
+! unchanged.
+! The order of the values follows the storage format of `dofobj`.
+! With `DOF_FMT`, the values come degree of freedom by degree of freedom.
+! The first degree of freedom comes first, at all nodes of `nodenum`.
+! The next degree of freedom follows, and so on.
+! With `NODES_FMT`, the values come node by node.
 !
-!@note
-! This routine first computes the IDOF and then
-!   This routine calls obj_GetValue_12
-!@endnote
+! @note
+! `VALUE` needs one entry for each node of `nodenum` and each degree of
+! freedom of `ivar`.
+! @endnote
+!
+! Examples
+!
+! - [test 4](|base|RealVector/examples/GetValue__test_4.F90)
+!
+! See also: [[obj_GetValue17]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_17(obj, dofobj, ivar, VALUE, &
                                     tsize, nodenum)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj whose value is to be extracted
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! physical variable for obj
+    !! physical variable
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
-    !! values to be returned
+    !! returned values, written to `VALUE(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size written to value
+    !! number of entries written to `VALUE`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node number
+    !! node numbers
   END SUBROUTINE obj_GetValue_17
 END INTERFACE GetValue_
 
@@ -881,26 +1212,45 @@ END INTERFACE GetValue_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-25
-! summary: This function returns a vector of real from [[RealVector_]]
+! summary: Returns one space-time component at some nodes, no allocation
+!
+! This routine does the same as [[obj_GetValue18]].
+! It does not resize `VALUE`.
+! It writes the first `tsize` entries of `VALUE` and leaves the rest
+! unchanged.
+! `spaceCompo` and `timeCompo` select the degree of freedom of the
+! physical variable `ivar`.
+! `VALUE` has one entry for each node of `nodenum`, in the same order.
+!
+! @note
+! `VALUE` needs at least `SIZE(nodenum)` entries.
+! @endnote
+!
+! Examples
+!
+! - [test 4](|base|RealVector/examples/GetValue__test_4.F90)
+!
+! See also: [[obj_GetValue18]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_18(obj, dofobj, ivar, spaceCompo, &
                                     timeCompo, VALUE, tsize, nodenum)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! degree of freedom for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! physical variable for obj
+    !! physical variable
     INTEGER(I4B), INTENT(IN) :: spaceCompo
-    !! space component for obj
+    !! space component of `ivar`
     INTEGER(I4B), INTENT(IN) :: timeCompo
-    !! time component for obj
+    !! time component of `ivar`
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
-    !! values to be returned
+    !! returned values, written to `VALUE(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size written to value
+    !! number of entries written to `VALUE`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node number
+    !! node numbers
   END SUBROUTINE obj_GetValue_18
 END INTERFACE GetValue_
 
@@ -910,15 +1260,36 @@ END INTERFACE GetValue_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-25
-! summary: This function returns a vector of real from [[RealVector_]]
+! summary: Returns one degree of freedom at all nodes, no allocation
+!
+! This routine does the same as [[obj_GetValue19]].
+! It does not resize `VALUE`.
+! It writes the first `tsize` entries of `VALUE` and leaves the rest
+! unchanged.
+! `idof` is the global number of the degree of freedom.
+!
+! @note
+! `VALUE` needs one entry for each node of the degree of freedom.
+! @endnote
+!
+! Examples
+!
+! - [test 5](|base|RealVector/examples/GetValue__test_5.F90)
+!
+! See also: [[obj_GetValue19]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_19(obj, dofobj, VALUE, tsize, idof)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
+    !! degree of freedom map of `obj`
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! returned values, written to `VALUE(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `VALUE`
     INTEGER(I4B), INTENT(IN) :: idof
+    !! global degree of freedom
   END SUBROUTINE obj_GetValue_19
 END INTERFACE GetValue_
 
@@ -928,17 +1299,41 @@ END INTERFACE GetValue_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-25
-! summary: This function returns a vector of real from [[RealVector_]]
+! summary: Returns one degree of freedom of a variable at all nodes,
+!   no allocation
+!
+! This routine does the same as [[obj_GetValue20]].
+! It does not resize `VALUE`.
+! It writes the first `tsize` entries of `VALUE` and leaves the rest
+! unchanged.
+! The degree of freedom is the local number `idof` of the physical
+! variable `ivar`.
+!
+! @note
+! `VALUE` needs one entry for each node of the degree of freedom.
+! @endnote
+!
+! Examples
+!
+! - [test 5](|base|RealVector/examples/GetValue__test_5.F90)
+!
+! See also: [[obj_GetValue20]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_20(obj, dofobj, VALUE, tsize, &
                                     ivar, idof)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
+    !! degree of freedom map of `obj`
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! returned values, written to `VALUE(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `VALUE`
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable
     INTEGER(I4B), INTENT(IN) :: idof
+    !! local degree of freedom of `ivar`
   END SUBROUTINE obj_GetValue_20
 END INTERFACE GetValue_
 
@@ -948,18 +1343,43 @@ END INTERFACE GetValue_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-25
-! summary: This function returns a vector of real from [[RealVector_]]
+! summary: Returns one space-time component of a variable at all nodes,
+!   no allocation
+!
+! This routine does the same as [[obj_GetValue21]].
+! It does not resize `VALUE`.
+! It writes the first `tsize` entries of `VALUE` and leaves the rest
+! unchanged.
+! `spaceCompo` and `timeCompo` select the degree of freedom of the
+! physical variable `ivar`.
+!
+! @note
+! `VALUE` needs one entry for each node of the degree of freedom.
+! @endnote
+!
+! Examples
+!
+! - [test 5](|base|RealVector/examples/GetValue__test_5.F90)
+!
+! See also: [[obj_GetValue21]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_21(obj, dofobj, VALUE, tsize, ivar, &
                                     spaceCompo, timeCompo)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
+    !! degree of freedom map of `obj`
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! returned values, written to `VALUE(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `VALUE`
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable
     INTEGER(I4B), INTENT(IN) :: spaceCompo
+    !! space component of `ivar`
     INTEGER(I4B), INTENT(IN) :: timeCompo
+    !! time component of `ivar`
   END SUBROUTINE obj_GetValue_21
 END INTERFACE GetValue_
 
@@ -969,24 +1389,45 @@ END INTERFACE GetValue_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-25
-! summary: Returns the values of degrees of freedom in a single vector
+! summary: Returns some degrees of freedom at some nodes in one vector,
+!   no allocation
 !
-!# Introduction
-! This subroutine extracts the values from `val` corresponding to
-! degrees of freedom specified by `idof(:)` and return it in `V`
+! This routine does the same as [[obj_GetValue22]].
+! It does not resize `VALUE`.
+! It writes the first `tsize` entries of `VALUE` and leaves the rest
+! unchanged.
+! The order of the values follows the storage format of `dofobj`.
+! With `DOF_FMT`, the values come degree of freedom by degree of freedom.
+! The first entry of `idof` comes first, at all nodes of `nodenum`.
+! The next entry of `idof` follows, and so on.
+! With `NODES_FMT`, the values come node by node.
 !
-! - `StorageFMT` can be 'Nodes_FMT' or `DOF_FMT`. It specify the storage
-! format of returned vector.
+! @note
+! `VALUE` needs one entry for each node of `nodenum` and each entry of
+! `idof`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/GetValue__test_1.F90)
+!
+! See also: [[obj_GetValue22]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_22(obj, dofobj, idof, VALUE, &
                                     tsize, nodenum)
     TYPE(RealVector_), INTENT(IN) :: obj
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idof(:)
+    !! global degrees of freedom to read
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! returned values, written to `VALUE(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `VALUE`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
+    !! node numbers
   END SUBROUTINE obj_GetValue_22
 END INTERFACE GetValue_
 
@@ -995,28 +1436,43 @@ END INTERFACE GetValue_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the values of degrees of freedom in a single vector
+! date: 2021-06-26
+! summary: Returns some degrees of freedom at all nodes in one vector,
+!   no allocation
 !
-!# Introduction
-! This subroutine extracts the values from `val` corresponding to
-! degrees of freedom specified by `idof(:)` and return it in `V`
+! This routine does the same as [[obj_GetValue23]].
+! It does not resize `VALUE`.
+! It writes the first `tsize` entries of `VALUE` and leaves the rest
+! unchanged.
+! The order of the values follows the storage format of `dofobj`.
+! With `DOF_FMT`, the values come degree of freedom by degree of freedom.
+! The first entry of `idof` comes first, at all nodes.
+! The next entry of `idof` follows, and so on.
+! With `NODES_FMT`, the values come node by node.
 !
-! - `StorageFMT` can be 'Nodes_FMT' or `DOF_FMT`. It specify the storage
-! format of returned vector.
+! @note
+! `VALUE` needs one entry for each node of each degree of freedom in
+! `idof`.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|RealVector/examples/GetValue__test_2.F90)
+!
+! See also: [[obj_GetValue23]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_23(obj, dofobj, idof, VALUE, tsize)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj to extract values
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! degree of freedom for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idof(:)
-    !! idof for obj
+    !! global degrees of freedom to read
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
-    !! values to be returned
+    !! returned values, written to `VALUE(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! number of entries written to value
+    !! number of entries written to `VALUE`
   END SUBROUTINE obj_GetValue_23
 END INTERFACE GetValue_
 
@@ -1025,35 +1481,54 @@ END INTERFACE GetValue_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the values of degrees of freedom in a single vector
+! date: 2021-06-26
+! summary: Returns some degrees of freedom at some nodes as a matrix,
+!   no allocation
 !
-!# Introduction
-! This subroutine extracts the values from `val` corresponding to
-! degrees of freedom specified by `idof(:)` and return it in `V`
+! This routine copies the values of the degrees of freedom `idof` at the
+! nodes `nodenum` into the matrix `VALUE`.
+! It does not resize `VALUE`.
+! It writes the block `VALUE(1:nrow, 1:ncol)` and leaves the rest
+! unchanged.
+! `storageFMT` sets the layout of the matrix.
 !
-! - `StorageFMT` can be 'Nodes_FMT' or `DOF_FMT`. It specify the storage
-! format of returned vector.
+! - With `DOF_FMT`, each column holds one degree of freedom.
+!   `nrow` is `SIZE(nodenum)` and `ncol` is `SIZE(idof)`.
+! - With `NODES_FMT`, each column holds one node.
+!   `nrow` is `SIZE(idof)` and `ncol` is `SIZE(nodenum)`.
+!
+! @note
+! `storageFMT` is the layout of `VALUE`, not of `dofobj`.
+! @endnote
+!
+! @warning
+! If `storageFMT` is neither `DOF_FMT` nor `NODES_FMT`, the routine
+! does nothing and leaves `nrow` and `ncol` undefined.
+! @endwarning
+!
+! Examples
+!
+! - [test 3](|base|RealVector/examples/GetValue__test_3.F90)
+!
+! See also: [[obj_GetValue_25]], [[obj_GetValue_14]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_24(obj, dofobj, idof, VALUE, nrow, ncol, &
                                     storageFMT, nodenum)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj to extract values
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idof(:)
-    !! idof for obj
+    !! global degrees of freedom to read
     REAL(DFP), INTENT(INOUT) :: VALUE(:, :)
-    !! values to be returned
+    !! returned values, written to `VALUE(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow
-    !! number of rows written to value
+    !! number of rows written to `VALUE`
     INTEGER(I4B), INTENT(OUT) :: ncol
-    !! number of columns written to value
+    !! number of columns written to `VALUE`
     INTEGER(I4B), INTENT(IN) :: storageFMT
-    !! storage format can be DOF_FMT or Nodes_FMT
-    !! if DOF_FMT then nrow size(nodenum) and ncol size(idof)
-    !! if Nodes_FMT then nrow is size(idof) and ncol is size(nodenum)
+    !! layout of `VALUE`, `DOF_FMT` or `NODES_FMT`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
     !! node numbers
   END SUBROUTINE obj_GetValue_24
@@ -1064,35 +1539,54 @@ END INTERFACE GetValue_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the values of degrees of freedom in a single vector
+! date: 2021-06-26
+! summary: Returns some degrees of freedom at all nodes as a matrix,
+!   no allocation
 !
-!# Introduction
-! This subroutine extracts the values from `val` corresponding to
-! degrees of freedom specified by `idof(:)` and return it in `V`
+! This routine copies the values of the degrees of freedom `idof` at all
+! nodes into the matrix `VALUE`.
+! It does not resize `VALUE`.
+! It writes the block `VALUE(1:nrow, 1:ncol)` and leaves the rest
+! unchanged.
+! `storageFMT` sets the layout of the matrix.
 !
-! - `StorageFMT` can be 'Nodes_FMT' or `DOF_FMT`. It specify the storage
-! format of returned vector.
+! - With `DOF_FMT`, each column holds one degree of freedom.
+!   `nrow` is the number of nodes and `ncol` is `SIZE(idof)`.
+! - With `NODES_FMT`, each column holds one node.
+!   `nrow` is `SIZE(idof)` and `ncol` is the number of nodes.
+!
+! @note
+! `storageFMT` is the layout of `VALUE`, not of `dofobj`.
+! @endnote
+!
+! @warning
+! If `storageFMT` is neither `DOF_FMT` nor `NODES_FMT`, the routine
+! does nothing and leaves `nrow` and `ncol` undefined.
+! @endwarning
+!
+! Examples
+!
+! - [test 3](|base|RealVector/examples/GetValue__test_3.F90)
+!
+! See also: [[obj_GetValue_24]], [[obj_GetValue_14]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_25(obj, dofobj, idof, VALUE, nrow, ncol, &
                                     storageFMT)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj to extract values
+    !! vector to read from
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! dof for obj
+    !! degree of freedom map of `obj`
     INTEGER(I4B), INTENT(IN) :: idof(:)
-    !! idof for obj
+    !! global degrees of freedom to read
     REAL(DFP), INTENT(INOUT) :: VALUE(:, :)
-    !! values to be returned
+    !! returned values, written to `VALUE(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow
-    !! number of rows written to value
+    !! number of rows written to `VALUE`
     INTEGER(I4B), INTENT(OUT) :: ncol
-    !! number of columns written to value
+    !! number of columns written to `VALUE`
     INTEGER(I4B), INTENT(IN) :: storageFMT
-    !! storage format can be DOF_FMT or Nodes_FMT
-    !! if DOF_FMT then nrow size(nodenum) and ncol size(idof)
-    !! if Nodes_FMT then nrow is size(idof) and ncol is size(nodenum)
+    !! layout of `VALUE`, `DOF_FMT` or `NODES_FMT`
   END SUBROUTINE obj_GetValue_25
 END INTERFACE GetValue_
 
@@ -1101,19 +1595,34 @@ END INTERFACE GetValue_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Get multiple values
+! date: 2021-06-26
+! summary: Returns the entries of `obj` at given indices, no allocation
+!
+! This routine copies the entries `obj%val(nodenum)` into `VALUE`.
+! It does not resize `VALUE`.
+! It writes the first `tsize` entries of `VALUE` and leaves the rest
+! unchanged.
+! `VALUE(ii)` is the entry of `obj` at index `nodenum(ii)`.
+! This routine ignores the degree of freedom layout.
+!
+! @note
+! `VALUE` needs at least `SIZE(nodenum)` entries.
+! @endnote
+!
+! Examples
+!
+! - [test 6](|base|RealVector/examples/GetValue__test_6.F90)
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_26(obj, nodenum, VALUE, tsize)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj to extract values
+    !! vector to read from
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! index
+    !! indices of the entries to read
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
-    !! values to be returned
+    !! returned values, written to `VALUE(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size written to value
+    !! number of entries written to `VALUE`
   END SUBROUTINE obj_GetValue_26
 END INTERFACE GetValue_
 
@@ -1122,19 +1631,37 @@ END INTERFACE GetValue_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Get multiple values
+! date: 2021-06-26
+! summary: Returns a strided range of `obj`, no allocation
+!
+! This routine copies the entries `istart`, `istart + stride`, ... up to
+! `iend` of `obj` into `VALUE`.
+! It does not resize `VALUE`.
+! It writes `VALUE(1:tsize)` and leaves the rest unchanged.
+! `tsize` is `(iend - istart + stride) / stride`.
+! A negative `stride` reads the range backwards, with `istart` larger
+! than `iend`.
+!
+! @note
+! `VALUE` needs at least `tsize` entries.
+! @endnote
+!
+! Examples
+!
+! - [test 6](|base|RealVector/examples/GetValue__test_6.F90)
+!
+! See also: [[obj_GetValue_28]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_27(obj, istart, iend, stride, VALUE, tsize)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj to extract values
+    !! vector to read from
     INTEGER(I4B), INTENT(IN) :: istart, iend, stride
-    !! index
+    !! first index, last index and step of the range to read
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
-    !! values to be returned
+    !! returned values, written to `VALUE(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size written to value
+    !! number of entries written to `VALUE`
   END SUBROUTINE obj_GetValue_27
 END INTERFACE GetValue_
 
@@ -1143,21 +1670,46 @@ END INTERFACE GetValue_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Get multiple values
+! date: 2021-06-26
+! summary: Returns a strided range of `obj` into a strided range of
+!   `VALUE`, no allocation
+!
+! This routine copies the entries `istart`, `istart + stride`, ... up to
+! `iend` of `obj` into `VALUE`.
+! It does not resize `VALUE`.
+! The first entry goes to `VALUE(istart_value)`.
+! The next entries follow with step `stride_value`.
+! `tsize` is `(iend - istart + stride) / stride`.
+!
+! @note
+! `VALUE` needs room for `tsize` entries from `istart_value` with step
+! `stride_value`.
+! @endnote
+!
+! @note
+! The routine does not use `iend_value`.
+! @endnote
+!
+! Examples
+!
+! - [test 6](|base|RealVector/examples/GetValue__test_6.F90)
+!
+! See also: [[obj_GetValue_27]]
 
 INTERFACE GetValue_
   MODULE SUBROUTINE obj_GetValue_28(obj, istart, iend, stride, VALUE, &
                                 tsize, istart_value, iend_value, stride_value)
     TYPE(RealVector_), INTENT(IN) :: obj
-    !! obj to extract values
+    !! vector to read from
     INTEGER(I4B), INTENT(IN) :: istart, iend, stride
-    !! index
+    !! first index, last index and step of the range to read
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
-    !! values to be returned
+    !! returned values
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size written to value
+    !! number of entries written to `VALUE`
     INTEGER(I4B), INTENT(IN) :: istart_value, iend_value, stride_value
+    !! first index, last index and step of the range written in `VALUE`;
+    !! `iend_value` is not used
   END SUBROUTINE obj_GetValue_28
 END INTERFACE GetValue_
 

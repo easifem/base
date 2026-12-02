@@ -30,32 +30,46 @@ PUBLIC :: SymSmallestEigenval
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-12-10
-! summary: Calculate the largest eigenvalue of a real sym dense matrix
+! summary: Returns the largest eigenvalue of a real symmetric CSR matrix
 !
-!# Introduction
+! This function returns the largest eigenvalue of the symmetric matrix
+! `mat`. It uses the ARPACK Lanczos method for symmetric problems.
 !
-!- This routine calculates the largest eigenvalue of a real sym dense matrix.
-!- It calls ARPACK SSAUPD or DSAUPD routine
+! The matrix is only multiplied with vectors. It is not changed.
+!
+! If ARPACK reports an error, the function prints the error message
+! and returns zero.
+!
+! @note
+! The matrix must be symmetric. This is not checked.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SymLargestEigenVal_test_1.F90)
+!
+! See also: [[SymLargestEigenVal2]], [[SymSmallestEigenVal1]]
 
 INTERFACE
   MODULE FUNCTION SymLargestEigenVal1(mat, which, NCV, maxIter, tol) &
     & RESULT(ans)
     TYPE(CSRMatrix_), INTENT(INOUT) :: mat
-    !! dense matrix
+    !! real symmetric sparse matrix of size n by n
     CHARACTER(*), OPTIONAL, INTENT(IN) :: which
-    !! `which = "LM"` ⇨ absolute largest eigenvalue
-    !! `which = "LA"` ⇨ algebraic largest eigenvalue
-    !! default is "LA"
+    !! `which = "LM"` finds the eigenvalue of largest magnitude.
+    !! `which = "LA"` finds the algebraically largest eigenvalue.
+    !! Default is `"LA"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
-    !! Number of Lanczos vectors generated
-    !! It must be greater than 1 and smaller than `size(mat,1)`
-    !! Default is `NCV = MIN(n, 20)`
+    !! Number of Lanczos vectors generated.
+    !! It must be greater than 1 and at most `SIZE(mat, 1)`.
+    !! Default is `MIN(n, 20)`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
-    !! Maximum number of iteration default = `N*10`
+    !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
-    !! tolerance, default = 0.0
+    !! Relative accuracy of the eigenvalue.
+    !! Default is 0.0, which lets ARPACK use the machine precision.
     REAL(DFP) :: ans
-    !! maximum eigenvalue
+    !! the eigenvalue selected by `which`
   END FUNCTION SymLargestEigenVal1
 END INTERFACE
 
@@ -69,34 +83,55 @@ END INTERFACE SymLargestEigenVal
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-12-10
-! summary: Calculate the `nev` smallest eigenvalue of a real sym dense matrix
+! summary: Returns the `nev` largest eigenvalues of a symmetric CSR matrix
 !
-!# Introduction
+! This function returns `nev` eigenvalues of the symmetric matrix `mat`.
+! It selects them from the large end of the spectrum, as set by `which`.
+! It uses the ARPACK Lanczos method for symmetric problems.
 !
-!- This routine calculates the smallest eigenvalue of a real sym dense matrix.
-!- It calls ARPACK SSAUPD or DSAUPD routine
+! The matrix is only multiplied with vectors. It is not changed.
+!
+! If ARPACK reports an error, the function prints the error message
+! and returns zeros.
+!
+! @note
+! The matrix must be symmetric. This is not checked.
+! @endnote
+!
+! @note
+! ARPACK needs `nev` smaller than `SIZE(mat, 1)`. The order of the
+! returned values is the one given by ARPACK. Do not rely on it.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SymLargestEigenVal_test_1.F90)
+!   includes `nev = 3` and user given `NCV`, `maxIter` and `tol`
+!
+! See also: [[SymLargestEigenVal1]], [[SymSmallestEigenVal2]]
 
 INTERFACE
   MODULE FUNCTION SymLargestEigenVal2(mat, nev, which, NCV, maxIter, tol) &
     & RESULT(ans)
     TYPE(CSRMatrix_), INTENT(INOUT) :: mat
-    !! dense matrix
+    !! real symmetric sparse matrix of size n by n
     INTEGER(I4B), INTENT(IN) :: nev
     !! number of eigenvalues requested
     CHARACTER(*), OPTIONAL, INTENT(IN) :: which
-    !! `which = "LM"` ⇨ absolute largest eigenvalue
-    !! `which = "LA"` ⇨ algebraic largest eigenvalue
-    !! default is "LA"
+    !! `which = "LM"` finds the eigenvalues of largest magnitude.
+    !! `which = "LA"` finds the algebraically largest eigenvalues.
+    !! Default is `"LA"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
-    !! Number of Lanczos vectors generated
-    !! It must be greater than 1 and smaller than `size(mat,1)`
-    !! Default is `NCV = MIN(n, MAX(2*nev+1, 20))`
+    !! Number of Lanczos vectors generated.
+    !! It must be greater than `nev` and at most `SIZE(mat, 1)`.
+    !! Default is `MIN(n, MAX(2 * nev + 1, 20))`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
-    !! Maximum number of iteration default = `N*10`
+    !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
-    !! tolerance, default = 0.0
+    !! Relative accuracy of the eigenvalues.
+    !! Default is 0.0, which lets ARPACK use the machine precision.
     REAL(DFP) :: ans(nev)
-    !! first k, largest eigenvalue
+    !! the `nev` eigenvalues selected by `which`
   END FUNCTION SymLargestEigenVal2
 END INTERFACE
 
@@ -110,46 +145,58 @@ END INTERFACE SymLargestEigenVal
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-12-10
-! summary: Calculate the smallest eigenvalue of a real sym dense matrix
+! summary: Returns the smallest eigenvalue of a real symmetric CSR matrix
 !
-!# Introduction
+! This function returns the smallest eigenvalue of the symmetric matrix
+! `mat`. It uses the ARPACK Lanczos method with the shift-invert mode.
+! ARPACK finds large eigenvalues best, so the function works on the
+! inverse of `mat`.
 !
-!- This routine calculates the smallest eigenvalue of a real sym dense matrix.
-!- It calls ARPACK SSAUPD or DSAUPD routine with MODE=3
+! Each Lanczos step solves a linear system with `mat`. The first solve
+! factors `mat` with SuperLU. The next solves reuse the factors.
 !
-! In this routine we use shift-inverted method to compute the
-! smallest eigenvalue of a regular (standard) eigenvalue problem. This is
-! because `ARPACK` is good at finding the largest eigenvalue.
+! If ARPACK reports an error in the first stage, the function prints the
+! error message and returns zero. If it reports an error when it extracts
+! the eigenvalue, the function prints the message and stops the program.
+! The program also stops if a linear solve fails.
 !
-! Internally this routine solves a system of linear equations: `mat * y = x`
-! by using LU decomposition.
+! @note
+! The matrix must be symmetric and nonsingular. This is not checked.
+! @endnote
 !
-! In this routine we make a call to LUSolve and getLU routine.
+! @note
+! This function needs SuperLU. The SuperLU factors stay stored in
+! `mat` after the call. If `mat` already holds factors from an earlier
+! LinSolve, the function uses them and does not factor `mat` again.
+! @endnote
 !
-!@note
-! In this routine we make a copy of mat in mat0. Then, compute the LU
-! decomposition of mat0.
-!@endnote
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SymSmallestEigenVal_test_1.F90)
+!
+! See also: [[SymSmallestEigenVal2]], [[SymLargestEigenVal1]]
 
 INTERFACE
   MODULE FUNCTION SymSmallestEigenVal1(mat, which, NCV, maxIter, tol) &
     & RESULT(ans)
     TYPE(CSRMatrix_), INTENT(INOUT) :: mat
-    !! dense matrix
+    !! real symmetric sparse matrix of size n by n
     CHARACTER(*), OPTIONAL, INTENT(IN) :: which
-    !! `which = "SM"` ⇨ absolute smallest eigenvalue
-    !! `which = "SA"` ⇨ algebraic smallest eigenvalue
-    !! default is "SA"
+    !! `which = "SM"` finds the eigenvalue closest to zero.
+    !! `which = "SA"` finds the smallest positive eigenvalue.
+    !! Default is `"SA"`. Both are the smallest one if `mat` is
+    !! positive definite.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
-    !! Number of Lanczos vectors generated
-    !! It must be greater than 1 and smaller than `size(mat,1)`
-    !! Default is `NCV = MIN(n, 20)`
+    !! Number of Lanczos vectors generated.
+    !! It must be greater than 1 and at most `SIZE(mat, 1)`.
+    !! Default is `MIN(n, 20)`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
-    !! Maximum number of iteration default = `N*10`
+    !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
-    !! tolerance, default = 0.0
+    !! Relative accuracy of the eigenvalue.
+    !! Default is 0.0, which lets ARPACK use the machine precision.
     REAL(DFP) :: ans
-    !! maximum eigenvalue
+    !! the eigenvalue selected by `which`
   END FUNCTION SymSmallestEigenVal1
 END INTERFACE
 
@@ -163,42 +210,60 @@ END INTERFACE SymSmallestEigenVal
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-12-10
-! summary: Calculate the smallest eigenvalue of a real sym dense matrix
+! summary: Returns the `nev` smallest eigenvalues of a symmetric CSR matrix
 !
-!# Introduction
+! This function returns `nev` eigenvalues of the symmetric matrix `mat`.
+! It selects them from the small end of the spectrum, as set by `which`.
+! It uses the ARPACK Lanczos method with the shift-invert mode.
 !
-! This routine is similar to SysSmallestEigenVal1()
-! In this routine you can pass a factorized matrix `mat` and set `isLU=true`
-! Then, this routine will not perform LU decomposition on mat.
+! Each Lanczos step solves a linear system with `mat`. The first solve
+! factors `mat` with SuperLU. The next solves reuse the factors.
 !
-! However, if `isLU=false`, then we will change mat, and on return
-! it will contain the LU factorization of `mat`
+! If ARPACK reports an error in the first stage, the function prints the
+! error message and stops the program. If it reports an error when it
+! extracts the eigenvalues, the function prints the message and returns
+! zeros. The program also stops if a linear solve fails.
 !
-!- [ ] TODO use Cholsky factorization instead of LU as mat is
-! symmetric.
+! @note
+! The matrix must be symmetric and nonsingular. This is not checked.
+! @endnote
 !
+! @note
+! This function needs SuperLU. The SuperLU factors stay stored in
+! `mat` after the call. If `mat` already holds factors from an earlier
+! LinSolve, the function uses them and does not factor `mat` again.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SymSmallestEigenVal_test_1.F90)
+!   includes `nev = 3` and user given `NCV`, `maxIter` and `tol`
+!
+! See also: [[SymSmallestEigenVal1]], [[SymLargestEigenVal2]]
 
 INTERFACE
   MODULE FUNCTION SymSmallestEigenVal2(mat, nev, which, &
     & NCV, maxIter, tol) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(INOUT) :: mat
-    !! CSRMatrix
+    !! real symmetric sparse matrix of size n by n
     INTEGER(I4B), INTENT(IN) :: nev
-    !! number of eigenvalues
+    !! number of eigenvalues requested
     CHARACTER(*), OPTIONAL, INTENT(IN) :: which
-    !! `which = "SM"` ⇨ absolute smallest eigenvalue
-    !! `which = "SA"` ⇨ algebraic smallest eigenvalue
-    !! default is "SA"
+    !! `which = "SM"` finds the eigenvalues closest to zero.
+    !! `which = "SA"` finds the smallest positive eigenvalues.
+    !! Default is `"SA"`. Both are the smallest ones if `mat` is
+    !! positive definite.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
-    !! Number of Lanczos vectors generated
-    !! It must be greater than 1 and smaller than `size(mat,1)`
-    !! Default is `NCV = MIN(n, 20)`
+    !! Number of Lanczos vectors generated.
+    !! It must be greater than `nev` and at most `SIZE(mat, 1)`.
+    !! Default is `MIN(n, 20)`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
-    !! Maximum number of iteration default = `N*10`
+    !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
-    !! tolerance, default = 0.0
+    !! Relative accuracy of the eigenvalues.
+    !! Default is 0.0, which lets ARPACK use the machine precision.
     REAL(DFP) :: ans(nev)
-    !! smallest eigenvalue
+    !! the `nev` eigenvalues selected by `which`
   END FUNCTION SymSmallestEigenVal2
 END INTERFACE
 

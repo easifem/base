@@ -141,7 +141,26 @@ PUBLIC :: ASSIGNMENT(=)
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-03-17
-! summary: convert c string to fortran string
+! summary: Copy a C string to a Fortran string.
+!
+! Copies a C string to a Fortran string and fills the rest with blanks.
+! The copy stops at the first `NUL` character or when the Fortran string
+! is full.
+!
+! The call has two forms.
+!
+! 1. `CALL C_F_String(F_string, C_string)`, where `C_string` is a
+!    `C_CHAR_PTR` pointer. A null pointer gives a blank `F_string`.
+!    See [[F_String_Assign_C_String]].
+! 2. `CALL C_F_String(C_string, F_string)`, where `C_string` is an array
+!    of single characters. See [[C_F_String_Chars]].
+!
+! Note that the argument order differs between the two forms.
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_F_String_test_1.F90)
+! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
 
 INTERFACE C_F_String
   MODULE PROCEDURE F_String_Assign_C_String, C_F_String_Chars
@@ -150,6 +169,20 @@ END INTERFACE C_F_String
 !----------------------------------------------------------------------------
 !                                                                  Assignment
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-23
+! summary: Assign a C string pointer to a Fortran string.
+!
+! Writes `F_string = C_string`, where `C_string` is a `C_CHAR_PTR`
+! pointer. It copies the C string into `F_string` and fills the rest
+! with blanks. A null pointer gives a blank `F_string`.
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/Assignment_test_1.F90)
+!
+! See also: [[F_String_Assign_C_String]], [[C_F_String]]
 
 INTERFACE ASSIGNMENT(=)
   MODULE PROCEDURE F_String_Assign_C_String
@@ -161,7 +194,16 @@ END INTERFACE ASSIGNMENT(=)
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-03-17
-! summary:         function for getting fortran string from c string
+! summary: Get a Fortran string from a C string.
+!
+! Returns the text of a C string, held in a character array, as a
+! Fortran string. The result stops before the first `NUL`.
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/FString_test_1.F90)
+!
+! See also: [[FString1]], [[C_F_String]]
 
 INTERFACE FString
   MODULE PROCEDURE FString1
@@ -173,7 +215,22 @@ END INTERFACE FString
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-03-17
-! summary: convert fortran string to c string
+! summary: Copy a Fortran string to a C string.
+!
+! Copies a Fortran string into memory owned by the caller and ends it
+! with `NUL`. The call is `CALL F_C_String(F_string, C_string)`, with an
+! optional third argument `C_string_len`.
+!
+! The argument `C_string` has two forms.
+!
+! 1. A `C_CHAR_PTR` pointer. See [[F_C_String_Ptr]].
+! 2. An array of single characters. See [[F_C_String_Chars]].
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/F_C_String_test_1.F90)
+!
+! See also: [[F_C_String_Dup]], [[CString]]
 
 INTERFACE F_C_STRING
   MODULE PROCEDURE F_C_STRING_CHARS, F_C_STRING_PTR
@@ -183,22 +240,85 @@ END INTERFACE F_C_STRING
 !                                                           C_Ptr_To_Int_Vec
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-23
+! summary: Copy a C array of integers into a Fortran vector.
+!
+! Generic name for `C_Ptr_To_Int8_Vec`, `C_Ptr_To_Int16_Vec`,
+! `C_Ptr_To_Int32_Vec` and `C_Ptr_To_Int64_Vec`.
+! The kind of `vec` selects the routine.
+!
+! @warning
+! The routine frees the memory behind `cptr` after the copy.
+! Do not use or free `cptr` afterwards.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Ptr_To_Int_Vec_test_1.F90)
+!
+! See also: [[C_Ptr_To_Real_Vec]]
+
 INTERFACE C_Ptr_To_Int_Vec
   MODULE PROCEDURE C_Ptr_To_Int8_Vec, C_Ptr_To_Int16_Vec, &
     C_Ptr_To_Int32_Vec, C_Ptr_To_Int64_Vec
 END INTERFACE C_Ptr_To_Int_Vec
 
 !----------------------------------------------------------------------------
-!                                                           C_Ptr_To_Int_Vec
+!                                                          C_Ptr_To_Real_Vec
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-23
+! summary: Copy a C array of reals into a Fortran vector.
+!
+! Generic name for `C_Ptr_To_Real32_Vec` and `C_Ptr_To_Real64_Vec`.
+! The kind of `vec` selects the routine.
+!
+! @warning
+! The routine frees the memory behind `cptr` after the copy.
+! Do not use or free `cptr` afterwards.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Ptr_To_Real_Vec_test_1.F90)
+!
+! See also: [[C_Ptr_To_Int_Vec]]
 
 INTERFACE C_Ptr_To_Real_Vec
   MODULE PROCEDURE C_Ptr_To_Real32_Vec, C_Ptr_To_Real64_Vec
 END INTERFACE C_Ptr_To_Real_Vec
 
 !----------------------------------------------------------------------------
-!                                                           C_Ptr_To_Int_Vec
+!                                                                  C2Fortran
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-23
+! summary: Generic name to convert C data to Fortran data.
+!
+! Copies C data into Fortran data. It has three uses.
+!
+! 1. Copy a C array of `INT8`, `INT16`, `INT32` or `INT64` values into
+!    a Fortran integer vector.
+! 2. Copy a C array of `REAL32` or `REAL64` values into a Fortran real
+!    vector.
+! 3. Copy a C string into a Fortran string.
+!
+! The types of the arguments select the specific procedure.
+!
+! @warning
+! For vectors the routine frees the memory behind the C pointer.
+! Do not use or free that pointer afterwards.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C2Fortran_test_1.F90)
+!
+! See also: [[C_Ptr_To_Int_Vec]], [[C_Ptr_To_Real_Vec]],
+! [[C_F_String]]
 
 INTERFACE C2Fortran
   MODULE PROCEDURE C_Ptr_To_Int8_Vec, C_Ptr_To_Int16_Vec, &
@@ -208,24 +328,74 @@ INTERFACE C2Fortran
 END INTERFACE C2Fortran
 
 !----------------------------------------------------------------------------
-!
+!                                                                optval_c_int
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-11-06
+! summary: Generic name to return an optional value as `C_INT`.
+!
+! Returns `option` if it is present.
+! Otherwise it returns `default`.
+! It helps to pass optional Fortran arguments to C functions.
+!
+! The idea comes from the Fortran API of
+! [gmsh](https://gitlab.onelab.info/gmsh/gmsh/-/blob/master/api/gmsh.f90).
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/optval_c_int_test_1.F90)
+!
+! See also: [[optval_c_int_1]]
 
 INTERFACE optval_c_int
   MODULE PROCEDURE optval_c_int_1
 END INTERFACE optval_c_int
 
 !----------------------------------------------------------------------------
-!
+!                                                              optval_c_size_t
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-11-06
+! summary: Generic name to return an optional value as `C_SIZE_T`.
+!
+! Returns `option` if it is present.
+! Otherwise it returns `default`.
+! The result has the kind `C_SIZE_T`.
+!
+! The arguments are either both `I4B` or both `C_SIZE_T`.
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/optval_c_size_t_test_1.F90)
+!   with `I4B` and `C_SIZE_T` arguments
+!
+! See also: [[optval_c_size_t_1]], [[optval_c_size_t_2]]
 
 INTERFACE optval_c_size_t
   MODULE PROCEDURE optval_c_size_t_1, optval_c_size_t_2
 END INTERFACE optval_c_size_t
 
 !----------------------------------------------------------------------------
-!
+!                                                             optval_c_double
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-11-06
+! summary: Generic name to return an optional value as `C_DOUBLE`.
+!
+! Returns `option` if it is present.
+! Otherwise it returns `default`, converted to `C_DOUBLE`.
+!
+! The `default` argument is either `REAL32` or `REAL64`.
+! The `option` argument always has the kind `C_DOUBLE`.
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/optval_c_double_test_1.F90)
+!
+! See also: [[optval_c_double_1]], [[optval_c_double_2]]
 
 INTERFACE optval_c_double
   MODULE PROCEDURE optval_c_double_1, optval_c_double_2
@@ -236,28 +406,41 @@ END INTERFACE optval_c_double
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Copy N bytes of SRC to DEST, no aliasing or overlapping allowed.
+! date: 2021-09-23
+! summary: Copy `n` bytes from `src` to `dest` (C `memcpy`).
 !
-!# C_MEMCPY
+! This binds to the C function `memcpy`.
+! It copies `n` bytes from the memory at `src` to the memory at `dest`.
+! It returns `dest`.
 !
-! Copy N bytes of SRC to DEST, no aliasing or overlapping allowed.
+! @warning
+! The two memory ranges must not overlap.
+! Use [[C_Memmove]] when they can overlap.
+! @endwarning
 !
-! CInterface:
+! The C prototype is:
 !
 !```c
-! extern void *memcpy (void *dest, const void *src, size_t n);
+! void *memcpy(void *dest, const void *src, size_t n);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Memcpy_test_1.F90)
+!
+! See also: [[C_Memmove]]
 
 INTERFACE
   FUNCTION C_MEMCPY(dest, src, n) RESULT(RESULT) BIND(C, name="memcpy")
     IMPORT C_void_ptr, C_SIZE_T
     TYPE(C_VOID_PTR) :: RESULT
+    !! the pointer `dest`
     TYPE(C_VOID_PTR), VALUE, INTENT(IN) :: dest
-    !! target=intent(out)
+    !! destination memory, written by the call, at least `n` bytes
     TYPE(C_VOID_PTR), VALUE, INTENT(IN) :: src
-    !! target=INTENT(IN)
+    !! source memory, read only, at least `n` bytes
     INTEGER(C_SIZE_T), VALUE, INTENT(IN) :: n
+    !! number of bytes to copy
   END FUNCTION C_MEMCPY
 END INTERFACE
 
@@ -267,28 +450,37 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-03-17
-! summary: Copy N bytes of SRC to DEST, guaranteeing correct behavior
-! for overlapping strings.
+! summary: Copy `n` bytes from `src` to `dest`, overlap allowed (C `memmove`).
 !
-!# C_memmove
+! This binds to the C function `memmove`.
+! It copies `n` bytes from the memory at `src` to the memory at `dest`.
+! It returns `dest`.
 !
-! Copy N bytes of SRC to DEST, guaranteeing correct behavior for
-! overlapping strings.
+! The result is correct even when the two ranges overlap.
 !
-!### CInterface
+! The C prototype is:
 !
 !```c
-! extern void *memmove (void *dest, const void *src, size_t n)
+! void *memmove(void *dest, const void *src, size_t n);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Memmove_test_1.F90)
+!
+! See also: [[C_Memcpy]]
 
 INTERFACE
   FUNCTION C_memmove(dest, src, n) RESULT(RESULT) BIND(C, name="memmove")
     IMPORT C_void_ptr, C_SIZE_T
     TYPE(C_void_ptr) :: RESULT
+    !! the pointer `dest`
     TYPE(C_void_ptr), VALUE, INTENT(IN) :: dest
-    ! target=intent(out)
+    !! destination memory, written by the call, at least `n` bytes
     TYPE(C_void_ptr), VALUE, INTENT(IN) :: src
+    !! source memory, read only, at least `n` bytes
     INTEGER(C_SIZE_T), VALUE, INTENT(IN) :: n
+    !! number of bytes to copy
   END FUNCTION C_memmove
 END INTERFACE
 
@@ -297,27 +489,34 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Set N bytes of S to C.
+! date: 2021-09-23
+! summary: Set `n` bytes of `s` to the value `c` (C `memset`).
 !
-!# Introduction
+! This binds to the C function `memset`.
+! It writes the byte value `c` into the first `n` bytes at `s`.
+! It returns `s`.
 !
-! Set N bytes of S to C.
-!
-!### CInterface
+! The C prototype is:
 !
 !```c
-!extern void *memset (void *s, int c, size_t n)
+! void *memset(void *s, int c, size_t n);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Memset_test_1.F90)
 
 INTERFACE
   FUNCTION C_memset(s, c, n) RESULT(RESULT) BIND(C, name="memset")
     IMPORT :: C_void_ptr, C_INT, C_SIZE_T
     TYPE(C_void_ptr) :: RESULT
+    !! the pointer `s`
     TYPE(C_void_ptr), VALUE, INTENT(in) :: s
-    ! target=intent(out)
+    !! memory to fill, written by the call, at least `n` bytes
     INTEGER(C_INT), VALUE, INTENT(in) :: c
+    !! byte value to write; C converts it to an unsigned char
     INTEGER(C_SIZE_T), VALUE, INTENT(in) :: n
+    !! number of bytes to set
   END FUNCTION C_memset
 END INTERFACE
 
@@ -326,25 +525,37 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Compare N bytes of S1 and S2.
+! date: 2021-09-23
+! summary: Compare `n` bytes of `s1` and `s2` (C `memcmp`).
 !
-!# Introduction
-! Compare N bytes of S1 and S2.
+! This binds to the C function `memcmp`.
+! It compares the first `n` bytes at `s1` and `s2`, byte by byte.
 !
-!### CInterface
+! The result is zero if all `n` bytes are equal.
+! It is negative if the first differing byte of `s1` is smaller.
+! It is positive if that byte of `s1` is larger.
+!
+! The C prototype is:
 !
 !```c
-!extern int memcmp (const void *s1, const void *s2, size_t n)
+! int memcmp(const void *s1, const void *s2, size_t n);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Memcmp_test_1.F90)
 
 INTERFACE
   PURE FUNCTION C_memcmp(s1, s2, n) RESULT(RESULT) BIND(C, name="memcmp")
     IMPORT :: C_INT, C_void_ptr, C_SIZE_T
     INTEGER(C_INT) :: RESULT
+    !! zero, negative or positive, as described above
     TYPE(C_void_ptr), VALUE, INTENT(IN) :: s1
+    !! first memory block, at least `n` bytes
     TYPE(C_void_ptr), VALUE, INTENT(IN) :: s2
+    !! second memory block, at least `n` bytes
     INTEGER(C_SIZE_T), VALUE, INTENT(IN) :: n
+    !! number of bytes to compare
   END FUNCTION C_memcmp
 END INTERFACE
 
@@ -353,25 +564,35 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Search N bytes of S for C.
+! date: 2021-09-23
+! summary: Search the first `n` bytes of `s` for the value `c` (C `memchr`).
 !
-!# Introduction
-! Search N bytes of S for C.
+! This binds to the C function `memchr`.
+! It returns a pointer to the first byte equal to `c`.
+! It returns a null pointer if no byte matches.
+! Test the result with `C_ASSOCIATED`.
 !
-!### CInterface
+! The C prototype is:
 !
 !```c
-!extern void *memchr (const void *s, int c, size_t n)
+! void *memchr(const void *s, int c, size_t n);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Memchr_test_1.F90)
 
 INTERFACE
   PURE FUNCTION C_memchr(s, c, n) RESULT(RESULT) BIND(C, name="memchr")
     IMPORT :: C_void_ptr, C_INT, C_SIZE_T
     TYPE(C_void_ptr) :: RESULT
+    !! pointer to the first match, or a null pointer
     TYPE(C_void_ptr), VALUE, INTENT(IN) :: s
+    !! memory to search, at least `n` bytes
     INTEGER(C_INT), VALUE, INTENT(IN) :: c
+    !! byte value to look for; C converts it to an unsigned char
     INTEGER(C_SIZE_T), VALUE, INTENT(IN) :: n
+    !! number of bytes to search
   END FUNCTION C_memchr
 END INTERFACE
 
@@ -380,25 +601,40 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Copy SRC to DEST.
+! date: 2021-09-23
+! summary: Copy the C string `src` to `dest` (C `strcpy`).
 !
-!# Introduction
-! Copy SRC to DEST.
+! This binds to the C function `strcpy`.
+! It copies the string at `src`, including its end mark `NUL`, to `dest`.
+! It returns `dest`.
 !
-!### CInterface
+! @warning
+! `dest` must have room for the whole string and its `NUL`.
+! The call does not check this.
+! Use [[C_Strncpy]] to limit the number of copied characters.
+! @endwarning
+!
+! The C prototype is:
 !
 !```c
-!extern char *strcpy (char *dest, const char *src)
+! char *strcpy(char *dest, const char *src);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Strcpy_test_1.F90)
+!
+! See also: [[C_Strncpy]]
 
 INTERFACE
   FUNCTION C_strcpy(dest, src) RESULT(RESULT) BIND(C, name="strcpy")
     IMPORT :: C_CHAR_PTR, C_SIZE_T
     TYPE(C_CHAR_PTR) :: RESULT
+    !! the pointer `dest`
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: dest
-    ! target=intent(out)
+    !! destination buffer, written by the call
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: src
+    !! source string, ended by `NUL`
   END FUNCTION C_strcpy
 END INTERFACE
 
@@ -407,27 +643,43 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Copy no more than N characters of SRC to DEST.
+! date: 2021-09-23
+! summary: Copy at most `n` characters of `src` to `dest` (C `strncpy`).
 !
-!# Introduction
-! Copy no more than N characters of SRC to DEST.
+! This binds to the C function `strncpy`.
+! It copies at most `n` characters of the string at `src` to `dest`.
+! It returns `dest`.
 !
+! If `src` is shorter than `n`, C pads `dest` with `NUL` up to `n`.
 !
-!### CInterface
+! @warning
+! If `src` has `n` or more characters, `dest` gets no `NUL`.
+! Add the end mark yourself in that case.
+! @endwarning
+!
+! The C prototype is:
 !
 !```c
-!extern char *strncpy (char *dest, const char *src, size_t n)
+! char *strncpy(char *dest, const char *src, size_t n);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Strncpy_test_1.F90)
+!
+! See also: [[C_Strcpy]]
 
 INTERFACE
   FUNCTION C_strncpy(dest, src, n) RESULT(RESULT) BIND(C, name="strncpy")
     IMPORT C_CHAR_PTR, C_SIZE_T
     TYPE(C_CHAR_PTR) :: RESULT
+    !! the pointer `dest`
     TYPE(C_CHAR_PTR), VALUE, INTENT(in) :: dest
-    ! target=intent(out)
+    !! destination buffer, written by the call, at least `n` characters
     TYPE(C_CHAR_PTR), VALUE, INTENT(in) :: src
+    !! source string
     INTEGER(C_SIZE_T), VALUE, INTENT(in) :: n
+    !! maximum number of characters to copy
   END FUNCTION C_strncpy
 END INTERFACE
 
@@ -436,26 +688,41 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Append SRC onto DEST.
+! date: 2021-09-23
+! summary: Append the C string `src` to the end of `dest` (C `strcat`).
 !
-!# Introduction
-! Append SRC onto DEST.
+! This binds to the C function `strcat`.
+! It copies the string at `src` over the `NUL` that ends `dest`.
+! It adds a new `NUL` at the end.
+! It returns `dest`.
 !
+! @warning
+! `dest` must be a `NUL`-ended string with room for both strings.
+! The call does not check this.
+! Use [[C_Strncat]] to limit the number of appended characters.
+! @endwarning
 !
-!### CInterface
+! The C prototype is:
 !
 !```c
-!extern char *strcat (char *dest, const char *src)
+! char *strcat(char *dest, const char *src);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Strcat_test_1.F90)
+!
+! See also: [[C_Strncat]]
 
 INTERFACE
   FUNCTION C_strcat(dest, src) RESULT(RESULT) BIND(C, name="strcat")
     IMPORT :: C_CHAR_PTR, C_SIZE_T
     TYPE(C_CHAR_PTR) :: RESULT
+    !! the pointer `dest`
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: dest
-    !! target=intent(out)
+    !! string to extend, written by the call
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: src
+    !! string to append, ended by `NUL`
   END FUNCTION C_strcat
 END INTERFACE
 
@@ -464,26 +731,43 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Append no more than N characters from SRC onto DEST.
+! date: 2021-09-23
+! summary: Append at most `n` characters of `src` to `dest` (C `strncat`).
 !
-!# Introduction
-! Append no more than N characters from SRC onto DEST.
+! This binds to the C function `strncat`.
+! It appends at most `n` characters of the string at `src` to `dest`.
+! It always adds a `NUL` at the end.
+! It returns `dest`.
 !
-!### CInterface
+! @warning
+! `dest` must be a `NUL`-ended string with room for the appended
+! characters and the new `NUL`.
+! The call does not check this.
+! @endwarning
+!
+! The C prototype is:
 !
 !```c
-!extern char *strncat (char *dest, const char *src, size_t n)
+! char *strncat(char *dest, const char *src, size_t n);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Strncat_test_1.F90)
+!
+! See also: [[C_Strcat]]
 
 INTERFACE
   FUNCTION C_strncat(dest, src, n) RESULT(RESULT) BIND(C, name="strncat")
     IMPORT :: C_CHAR_PTR, C_SIZE_T
     TYPE(C_CHAR_PTR) :: RESULT
+    !! the pointer `dest`
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: dest
-    !! target=intent(out)
+    !! string to extend, written by the call
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: src
+    !! string to append
     INTEGER(C_SIZE_T), VALUE, INTENT(IN) :: n
+    !! maximum number of characters to append
   END FUNCTION C_strncat
 END INTERFACE
 
@@ -492,24 +776,37 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Compare S1 and S2.
+! date: 2021-09-23
+! summary: Compare the C strings `s1` and `s2` (C `strcmp`).
 !
-!# Introduction
-! Compare S1 and S2.
+! This binds to the C function `strcmp`.
+! It compares the two strings character by character.
 !
-!### CInterface
+! The result is zero if the strings are equal.
+! It is negative if `s1` sorts before `s2`.
+! It is positive if `s1` sorts after `s2`.
+!
+! The C prototype is:
 !
 !```c
-!extern int strcmp (const char *s1, const char *s2)
+! int strcmp(const char *s1, const char *s2);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Strcmp_test_1.F90)
+!
+! See also: [[C_Strncmp]]
 
 INTERFACE
   PURE FUNCTION C_strcmp(s1, s2) RESULT(RESULT) BIND(C, name="strcmp")
     IMPORT :: C_INT, C_CHAR_PTR, C_SIZE_T
     INTEGER(C_INT) :: RESULT
+    !! zero, negative or positive, as described above
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: s1
+    !! first string, ended by `NUL`
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: s2
+    !! second string, ended by `NUL`
   END FUNCTION C_strcmp
 END INTERFACE
 
@@ -518,25 +815,40 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Compare N characters of S1 and S2.
+! date: 2021-09-23
+! summary: Compare at most `n` characters of `s1` and `s2` (C `strncmp`).
 !
-!# Introduction
-! Compare N characters of S1 and S2.
+! This binds to the C function `strncmp`.
+! It compares the strings character by character.
+! It stops after `n` characters or at the first `NUL`.
 !
-!### CInterface
+! The result is zero if the compared parts are equal.
+! It is negative if `s1` sorts before `s2`.
+! It is positive if `s1` sorts after `s2`.
+!
+! The C prototype is:
 !
 !```c
-!extern int strncmp (const char *s1, const char *s2, size_t n)
+! int strncmp(const char *s1, const char *s2, size_t n);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Strncmp_test_1.F90)
+!
+! See also: [[C_Strcmp]]
 
 INTERFACE
   PURE FUNCTION C_strncmp(s1, s2, n) RESULT(RESULT) BIND(C, name="strncmp")
     IMPORT :: C_INT, C_CHAR_PTR, C_SIZE_T
     INTEGER(C_INT) :: RESULT
+    !! zero, negative or positive, as described above
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: s1
+    !! first string
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: s2
+    !! second string
     INTEGER(C_SIZE_T), VALUE, INTENT(IN) :: n
+    !! maximum number of characters to compare
   END FUNCTION C_strncmp
 END INTERFACE
 
@@ -545,24 +857,37 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Return the length of S.
+! date: 2021-09-23
+! summary: Return the length of the C string `s` (C `strlen`).
 !
-!# Introduction
-! Return the length of S.
+! This binds to the C function `strlen`.
+! It counts the characters before the first `NUL`.
+! The `NUL` itself is not counted.
 !
-!### CInterface
+! @warning
+! `s` must end with `NUL` and must not be a null pointer.
+! Otherwise the call can crash.
+! @endwarning
+!
+! The C prototype is:
 !
 !```c
-!extern size_t strlen (const char *s)
+! size_t strlen(const char *s);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Strlen_test_1.F90)
+!
+! See also: [[C_Strlen_Safe]]
 
 INTERFACE
   PURE FUNCTION C_strlen(s) RESULT(RESULT) BIND(C, name="strlen")
     IMPORT :: C_CHAR_PTR, C_SIZE_T
     INTEGER(C_SIZE_T) :: RESULT
+    !! number of characters before `NUL`
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: s
-    !character(len=*), intent(in)
+    !! string, ended by `NUL`
   END FUNCTION C_strlen
 END INTERFACE
 
@@ -571,22 +896,36 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: CAlloc function
+! date: 2021-09-23
+! summary: Allocate a block of zeroed C memory (C `calloc`).
 !
-!# Introduction
-! CAlloc function.
+! This binds to the C function `calloc`.
+! It returns a pointer to a block of `nmemb * size` bytes.
+! It sets all bytes of the block to zero.
+! It returns a null pointer if the allocation fails.
 !
-!### CInterface
+! @note
+! Release the block with [[C_Free]].
+! @endnote
+!
+! The C prototype is:
 !
 !```c
-!void *calloc(size_t nmemb, size_t size);
+! void *calloc(size_t nmemb, size_t size);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Calloc_test_1.F90)
+!
+! See also: [[C_Malloc]], [[C_Realloc]], [[C_Free]]
 
 INTERFACE
   TYPE(C_void_ptr) FUNCTION C_calloc(nmemb, size) BIND(C, name="calloc")
     IMPORT :: C_void_ptr, C_SIZE_T
     INTEGER(C_SIZE_T), VALUE, INTENT(IN) :: nmemb, size
+    !! `nmemb` is the number of elements, `size` is the size of one
+    !! element in bytes
   END FUNCTION C_calloc
 END INTERFACE
 
@@ -595,21 +934,35 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary:
+! date: 2021-09-23
+! summary: Allocate a block of C memory (C `malloc`).
 !
-!# C_Malloc
+! This binds to the C function `malloc`.
+! It returns a pointer to a block of `size` bytes.
+! The content of the block stays undefined.
+! It returns a null pointer if the allocation fails.
 !
-! C interface:
+! @note
+! Release the block with [[C_Free]].
+! @endnote
+!
+! The C prototype is:
 !
 !```c
 ! void *malloc(size_t size);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Malloc_test_1.F90)
+!
+! See also: [[C_Calloc]], [[C_Realloc]], [[C_Free]]
 
 INTERFACE
   TYPE(C_void_ptr) FUNCTION C_malloc(size) BIND(C, name="malloc")
     IMPORT :: C_void_ptr, C_SIZE_T
     INTEGER(C_SIZE_T), VALUE, INTENT(IN) :: size
+    !! number of bytes to allocate
   END FUNCTION C_malloc
 END INTERFACE
 
@@ -618,19 +971,33 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: free the c pointer
+! date: 2021-09-23
+! summary: Release a block of C memory (C `free`).
 !
-!# C_Free
+! This binds to the C function `free`.
+! It releases the block at `ptr`.
 !
-!```fortran
+! @warning
+! Do not use `ptr` after the call. Do not free the same block twice.
+! @endwarning
+!
+! The C prototype is:
+!
+!```c
 ! void free(void *ptr);
 !```
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Free_test_1.F90)
+!
+! See also: [[C_Malloc]], [[C_Calloc]], [[C_Realloc]]
 
 INTERFACE
   SUBROUTINE C_free(ptr) BIND(C, name="free")
     IMPORT :: C_void_ptr
     TYPE(C_void_ptr), VALUE, INTENT(IN) :: ptr
+    !! block to release, from `C_Malloc`, `C_Calloc` or `C_Realloc`
   END SUBROUTINE C_free
 END INTERFACE
 
@@ -639,22 +1006,35 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary:
+! date: 2021-09-23
+! summary: Change the size of a block of C memory (C `realloc`).
 !
-!# C_Realloc
+! This binds to the C function `realloc`.
+! It resizes the block at `ptr` to `size` bytes.
+! It keeps the content up to the smaller of the old and new sizes.
+! The block may move, so use the returned pointer from now on.
+! It returns a null pointer if the allocation fails.
 !
-! CInterface:
+! @warning
+! Do not use `ptr` after a successful call. Free the returned pointer
+! with [[C_Free]]. After a failed call the old block is still valid.
+! @endwarning
+!
+! The C prototype is:
 !
 !```c
 ! void *realloc(void *ptr, size_t size);
 !```
+!
+! See also: [[C_Malloc]], [[C_Calloc]], [[C_Free]]
 
 INTERFACE
   TYPE(C_void_ptr) FUNCTION C_realloc(ptr, size) BIND(C, name="realloc")
     IMPORT :: C_void_ptr, C_SIZE_T
     TYPE(C_void_ptr), VALUE, INTENT(IN) :: ptr
+    !! block to resize, from `C_Malloc`, `C_Calloc` or `C_Realloc`
     INTEGER(C_SIZE_T), VALUE, INTENT(IN) :: size
+    !! new size in bytes
   END FUNCTION C_realloc
 END INTERFACE
 
@@ -669,12 +1049,25 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary:
+! date: 2021-09-23
+! summary: Check whether a C pointer is not null, in a pure function.
+!
+! Returns `.TRUE.` if `ptr` is not a null pointer.
+! It does the same as the Fortran intrinsic `C_ASSOCIATED`.
+! Unlike the intrinsic, it works inside `PURE` procedures.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` if `ptr` is not null
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Associated_Pure_test_1.F90)
 
 PURE FUNCTION C_ASSOCIATED_PURE(ptr) RESULT(ans)
   TYPE(C_PTR), INTENT(IN) :: ptr
+  !! C pointer to check
   LOGICAL(LGT) :: ans
+  !! `.TRUE.` if `ptr` is not null
 
   ! internal variables
   INTEGER(C_INTPTR_T) :: iptr
@@ -688,23 +1081,36 @@ END FUNCTION C_ASSOCIATED_PURE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Set a fixed-length Fortran string to the value of a C string.
+! date: 2021-09-23
+! summary: Copy a C string, given by a pointer, to a Fortran string.
 !
-!# F_String_Assign_C_String
+! Copies the characters that `C_string` points to into `F_string`.
+! The copy stops at the first `NUL` character or when `F_string` is full.
+! It fills the rest of `F_string` with blanks.
 !
-! Copy a C string, passed by pointer, to a Fortran string.
+! If `C_string` is a null pointer, `F_string` becomes blank.
 !
-! If the C pointer is NULL, the Fortran string is blanked.
+! You can call it as `C_F_String(F_string, C_string)` or as an
+! assignment `F_string = C_string`.
 !
-! C_string must be NUL terminated, or at least as long as F_string.
+! @note
+! `C_string` must end with `NUL`, or be at least `LEN(F_string)` long.
+! @endnote
 !
-! If C_string is longer, it is truncated. Otherwise, F_string is
-! blank-padded at the end.
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_F_String_test_1.F90)
+! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
+! - [test 1](|base|CInterface/examples/Assignment_test_1.F90)
+!   with the assignment form
+!
+! See also: [[C_F_String_Chars]]
 
 SUBROUTINE F_String_Assign_C_String(F_string, C_string)
   CHARACTER(*), INTENT(OUT) :: F_string
+  !! Fortran string that receives the copy
   TYPE(C_CHAR_PTR), INTENT(IN) :: C_string
+  !! pointer to the C string, ended by `NUL`
 
   ! internal variables
   CHARACTER(1, KIND=C_CHAR), POINTER :: p_chars(:)
@@ -734,24 +1140,30 @@ END SUBROUTINE F_String_Assign_C_String
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-03-17
-! summary: Copy a C string
+! summary: Copy a C string held in a character array to a Fortran string.
 !
-!# C_F_String_Chars
+! Copies the characters of `C_string` to `F_string`.
+! The copy stops at the first `NUL` character or when `F_string` is full.
+! It fills the rest of `F_string` with blanks.
 !
-! Copy a C string, passed as a char-array reference,
-! to a Fortran string.
+! Call it through the generic name [[C_F_String]].
 !
-! Copy a C string, passed by pointer, to a Fortran string.
-! If the C pointer is NULL, the Fortran string is blanked.
-! C_string must be NUL terminated, or at least as long as F_string.
-! If C_string is longer, it is truncated. Otherwise, F_string is
-! blank-padded at the end.
+! @note
+! `C_string` must end with `NUL`, or be at least `LEN(F_string)` long.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_F_String_test_1.F90)
+! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
+!
+! See also: [[F_String_Assign_C_String]]
 
 SUBROUTINE C_F_String_Chars(C_string, F_string)
   CHARACTER(1, KIND=C_CHAR), INTENT(IN) :: C_string(:)
+  !! C string as an array of single characters, ended by `NUL`
   CHARACTER(*), INTENT(OUT) :: F_string
-  !! F_String is fortran string, it should be allocated
-  !! before calling the routine
+  !! Fortran string that receives the copy, its length is `LEN(F_string)`
 
   ! internal variable
   INTEGER(I4B) :: i
@@ -770,11 +1182,25 @@ END SUBROUTINE C_F_String_Chars
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-03-17
-! summary: convert c string into fortran string
+! summary: Convert a C string in a character array to a Fortran string.
 !
+! Returns the characters of `C_string` before the first `NUL`.
+! If there is no `NUL`, it returns all characters of the array.
+! The result has exactly that length.
+!
+! Call it through the generic name [[FString]].
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/FString_test_1.F90)
+!
+! See also: [[C_F_String]]
+
 FUNCTION FString1(C_string) RESULT(ans)
   CHARACTER(1, KIND=C_CHAR), INTENT(IN) :: C_string(:)
+  !! C string as an array of single characters
   CHARACTER(:), ALLOCATABLE :: ans
+  !! Fortran string without the final `NUL`
 
   ! internal variables
   INTEGER(I4B) :: i, n, m
@@ -803,28 +1229,42 @@ END FUNCTION FString1
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Copy a Fortran string to an allocated C string pointer.
+! date: 2021-09-23
+! summary: Copy a Fortran string to memory that a C pointer points to.
 !
-!# Introduction
+! Copies `F_string` into the memory at `C_string` and ends it with
+! `NUL`. The routine does not allocate memory.
 !
-! Copy a Fortran string to an allocated C string pointer.
-! If the C pointer is NULL, no action is taken.
-! (Maybe auto allocate via libc call?)
-! If the length is not passed, the C string must be at least: len(F_string)+1
-! If the length is passed and F_string is too long, it is truncated.
+! If `C_string_len` is present, the routine copies at most
+! `C_string_len - 1` characters and cuts a longer `F_string`.
+! If `C_string_len` is zero or negative, it copies nothing.
+!
+! If `C_string` is a null pointer, it copies nothing.
+!
+! Call it through the generic name [[F_C_String]].
+!
+! @note
+! Without `C_string_len`, the memory must hold `LEN(F_string) + 1`
+! characters.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/F_C_String_test_1.F90)
+!
+! See also: [[F_C_String_Chars]], [[F_C_String_Dup]]
 
 SUBROUTINE F_C_STRING_PTR(F_string, C_string, C_string_len)
   CHARACTER(*), INTENT(IN) :: F_string
+  !! Fortran string to copy
   TYPE(C_CHAR_PTR), INTENT(IN) :: C_string
-    !! target = intent(out)
+  !! pointer to the memory that receives the C string
   INTEGER(I4B), INTENT(IN), OPTIONAL :: C_string_len
-    !! Max string length,
-    !! INCLUDING THE TERMINAL NUL
-  !> internal variables
+  !! size of the memory, including the final `NUL`
+  ! internal variables
   CHARACTER(1, KIND=C_CHAR), DIMENSION(:), POINTER :: p_chars
   INTEGER(I4B) :: i, strlen
-  !> main
+  ! main
   strlen = LEN(F_string)
   IF (PRESENT(C_string_len)) THEN
     IF (C_string_len .LE. 0) RETURN
@@ -843,24 +1283,35 @@ END SUBROUTINE F_C_STRING_PTR
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Copy a Fortran string to a C string.
+! date: 2021-09-23
+! summary: Copy a Fortran string to a C string held in a character array.
 !
-!# F_C_STRING_CHARS
+! Copies `F_string` into the array `C_string` and ends it with `NUL`.
 !
-! Copy a Fortran string to a C string passed by char-array reference.
+! If `C_string_len` is present, the routine copies at most
+! `C_string_len - 1` characters and cuts a longer `F_string`.
+! If `C_string_len` is zero or negative, it copies nothing.
 !
-! If the length is not passed, the C string must be at least: len(F_string)+1
+! Call it through the generic name [[F_C_String]].
 !
-! If the length is passed and F_string is too long, it is truncated.
+! @note
+! Without `C_string_len`, `C_string` must hold `LEN(F_string) + 1`
+! characters.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/F_C_String_test_1.F90)
+!
+! See also: [[F_C_String_Ptr]]
 
 SUBROUTINE F_C_STRING_CHARS(F_string, C_string, C_string_len)
   CHARACTER(*), INTENT(IN) :: F_string
-  ! fortran string
+  !! Fortran string to copy
   CHARACTER(1, KIND=C_CHAR), INTENT(OUT) :: C_string(*)
-  ! c string
+  !! receives the C string, including the final `NUL`
   INTEGER(I4B), INTENT(IN), OPTIONAL :: C_string_len
-  ! max string length, optional
+  !! size of `C_string`, including the final `NUL`
 
   ! internal variables
   INTEGER(I4B) :: i, strlen
@@ -883,12 +1334,24 @@ END SUBROUTINE F_C_STRING_CHARS
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:  23-01-21
-! summary: Convert a fortran string to cString
+! date: 2023-01-21
+! summary: Convert a Fortran string to a C string.
+!
+! Returns `o` without trailing blanks, followed by `C_NULL_CHAR`.
+! Use the result as an argument of a C function that expects a
+! `const char *`.
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/CString_test_1.F90)
+!
+! See also: [[F_C_String]]
 
 FUNCTION CString(o) RESULT(v)
   CHARACTER(*), INTENT(in) :: o
+  !! Fortran string
   CHARACTER(:, kind=C_CHAR), ALLOCATABLE :: v
+  !! `TRIM(o)` followed by `C_NULL_CHAR`
   v = TRIM(o)//C_NULL_CHAR
 END FUNCTION CString
 
@@ -897,18 +1360,47 @@ END FUNCTION CString
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Convert Fortran string to C string
+! date: 2021-09-23
+! summary: Copy a Fortran string to new C memory and return the pointer.
+!
+! Allocates C memory with `C_Malloc`, copies `F_string` into it and
+! ends it with `NUL`. It returns a pointer to the new C string.
+!
+! If `length` is present, it gives the number of characters to copy.
+! Otherwise it copies the whole string `F_string`.
+!
+! The result is a null pointer if the number of characters is zero or
+! negative, or if the allocation fails.
+!
+! @warning
+! `length` must not exceed `LEN(F_string)`. The routine does not check it.
+! @endwarning
+!
+! @note
+! The caller owns the memory. Release it with [[C_String_Free]].
+! @endnote
+!
+! Returns:
+!   `C_string` : `TYPE(C_PTR)` - pointer to the new C string, or null
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/F_C_String_Dup_test_1.F90)
+!
+! See also: [[F_C_String]], [[C_String_Free]]
 
 FUNCTION F_C_STRING_DUP(F_string, length) RESULT(C_string)
   CHARACTER(*), INTENT(IN) :: F_string
+  !! Fortran string to copy
   INTEGER, INTENT(IN), OPTIONAL :: length
+  !! number of characters to copy, default `LEN(F_string)`
   TYPE(C_PTR) :: C_string
-  !> internal variables
+  !! pointer to the new C string, null on failure
+  ! internal variables
   CHARACTER(1, KIND=C_CHAR), POINTER :: C_string_ptr(:)
   INTEGER(I4B) :: i
   INTEGER(C_SIZE_T) :: strlen
-  !> main
+  ! main
   IF (PRESENT(length)) THEN
     strlen = length
   ELSE
@@ -933,13 +1425,28 @@ END FUNCTION F_C_STRING_DUP
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: This function returns length of string
+! date: 2021-09-23
+! summary: Return the length of a C string, or 0 for a null pointer.
+!
+! Returns the number of characters before the final `NUL` of `s`.
+! If `s` is a null pointer, it returns 0.
+! This differs from `C_Strlen`, which needs a valid pointer.
+!
+! Returns:
+!   length : `INTEGER(C_SIZE_T)` - length of the C string, 0 if null
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Strlen_Safe_test_1.F90)
+!
+! See also: [[C_Strlen]], [[C_String_Value]]
 
 PURE FUNCTION C_STRLEN_SAFE(s) RESULT(length)
   INTEGER(C_SIZE_T) :: length
+  !! length of the C string, without the final `NUL`
   TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: s
-  !>
+  !! pointer to a C string, ended by `NUL`
+  !
   IF (.NOT. C_ASSOCIATED_PURE(s)) THEN
     length = 0
   ELSE
@@ -952,16 +1459,28 @@ END FUNCTION C_STRLEN_SAFE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Returns the value of target of C string
+! date: 2021-09-23
+! summary: Return the text of a C string as a Fortran string.
+!
+! Returns a copy of the characters that `C_string` points to.
+! The result has the length of the C string, without the final `NUL`.
+! If `C_string` is a null pointer, the result is an empty string.
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_String_Value_test_1.F90)
+!
+! See also: [[C_Strlen_Safe]]
 
 FUNCTION C_STRING_VALUE(C_string) RESULT(F_string)
   TYPE(C_CHAR_PTR), INTENT(IN) :: C_string
+  !! pointer to a C string, ended by `NUL`
   CHARACTER(LEN=C_STRLEN_SAFE(C_string)) :: F_string
-  !> internal variables
+  !! copy of the C string
+  ! internal variables
   CHARACTER(1, kind=C_CHAR), DIMENSION(:), POINTER :: p_chars
   INTEGER(I4B) :: i, length
-  !> main
+  ! main
   length = LEN(F_string)
   IF (length .NE. 0) THEN
     CALL C_F_POINTER(C_string, p_chars, [length])
@@ -977,11 +1496,33 @@ END FUNCTION C_STRING_VALUE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-03-17
-! summary: Allocate memory space and return C string
+! summary: Allocate C memory for a string of given length.
+!
+! Allocates `length + 1` bytes of C memory with `C_Malloc`.
+! The extra byte holds the final `NUL`.
+! The routine writes `NUL` into the first byte only.
+! The other bytes are not initialized.
+!
+! The result is a null pointer if the allocation fails.
+!
+! @note
+! The caller owns the memory. Release it with [[C_String_Free]].
+! @endnote
+!
+! Returns:
+!   `C_string` : `TYPE(C_PTR)` - pointer to the new memory, or null
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_String_Alloc_test_1.F90)
+!
+! See also: [[C_String_Free]], [[F_C_String_Dup]]
 
 FUNCTION C_STRING_ALLOC(length) RESULT(C_string)
   INTEGER(C_SIZE_T), INTENT(IN) :: length
+  !! number of characters, without the final `NUL`
   TYPE(C_PTR) :: C_String
+  !! pointer to the new memory, null on failure
 
   ! internal variables
   CHARACTER(1, KIND=C_CHAR), POINTER :: C_CHARPTR
@@ -997,8 +1538,23 @@ END FUNCTION C_STRING_ALLOC
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-23
+! summary: Release C memory and reset the pointer to null.
+!
+! Frees the memory that `ptr` points to, then sets `ptr` to null.
+! If `ptr` is already null, it does nothing.
+! This makes a second call with the same `ptr` safe.
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_String_Free_test_1.F90)
+!
+! See also: [[C_String_Alloc]], [[F_C_String_Dup]]
+
 SUBROUTINE C_STRING_FREE(ptr)
   TYPE(C_PTR), INTENT(INOUT) :: ptr
+  !! pointer to the memory to free, null on return
 
   IF (C_ASSOCIATED(ptr)) THEN
     CALL C_FREE(ptr)
@@ -1011,13 +1567,29 @@ END SUBROUTINE C_STRING_FREE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Converts C pointer to integer vector
+! date: 2021-09-23
+! summary: Copy a C array of `INT8` values into a Fortran vector.
+!
+! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
+! If `cptr` is null, it sets `vec` to zero.
+!
+! @warning
+! The routine frees the memory behind `cptr` after the copy.
+! Do not use or free `cptr` afterwards.
+! @endwarning
+!
+! @note
+! The C array must hold at least `SIZE(vec)` values of type `INT8`.
+! @endnote
+!
+! See also: [[C_Ptr_To_Int_Vec]]
 
 SUBROUTINE C_PTR_TO_Int8_VEC(vec, cptr)
   INTEGER(INT8), INTENT(OUT) :: vec(:)
+  !! output vector, set to zero if `cptr` is null
   TYPE(C_PTR), INTENT(IN) :: cptr
-  !> Internal variables
+  !! C pointer to an array of at least `SIZE(vec)` values
+  ! Internal variables
   INTEGER(I4B) :: n, ii
   INTEGER(INT8), POINTER :: p(:)
   !> main
@@ -1037,13 +1609,29 @@ END SUBROUTINE C_PTR_TO_Int8_VEC
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Converts C pointer to integer vector
+! date: 2021-09-23
+! summary: Copy a C array of `INT16` values into a Fortran vector.
+!
+! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
+! If `cptr` is null, it sets `vec` to zero.
+!
+! @warning
+! The routine frees the memory behind `cptr` after the copy.
+! Do not use or free `cptr` afterwards.
+! @endwarning
+!
+! @note
+! The C array must hold at least `SIZE(vec)` values of type `INT16`.
+! @endnote
+!
+! See also: [[C_Ptr_To_Int8_Vec]], [[C_Ptr_To_Int_Vec]]
 
 SUBROUTINE C_PTR_TO_Int16_VEC(vec, cptr)
   INTEGER(INT16), INTENT(OUT) :: vec(:)
+  !! output vector, set to zero if `cptr` is null
   TYPE(C_PTR), INTENT(IN) :: cptr
-  !> Internal variables
+  !! C pointer to an array of at least `SIZE(vec)` values
+  ! Internal variables
   INTEGER(I4B) :: n, ii
   INTEGER(INT16), POINTER :: p(:)
   !> main
@@ -1063,13 +1651,33 @@ END SUBROUTINE C_PTR_TO_Int16_VEC
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Converts C pointer to integer vector
+! date: 2021-09-23
+! summary: Copy a C array of `INT32` values into a Fortran vector.
+!
+! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
+! If `cptr` is null, it sets `vec` to zero.
+!
+! @warning
+! The routine frees the memory behind `cptr` after the copy.
+! Do not use or free `cptr` afterwards.
+! @endwarning
+!
+! @note
+! The C array must hold at least `SIZE(vec)` values of type `INT32`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Ptr_To_Int_Vec_test_1.F90)
+!
+! See also: [[C_Ptr_To_Int8_Vec]], [[C_Ptr_To_Int_Vec]]
 
 SUBROUTINE C_PTR_TO_Int32_VEC(vec, cptr)
   INTEGER(INT32), INTENT(OUT) :: vec(:)
+  !! output vector, set to zero if `cptr` is null
   TYPE(C_PTR), INTENT(IN) :: cptr
-  !> Internal variables
+  !! C pointer to an array of at least `SIZE(vec)` values
+  ! Internal variables
   INTEGER(I4B) :: n, ii
   INTEGER(INT32), POINTER :: p(:)
   !> main
@@ -1089,13 +1697,29 @@ END SUBROUTINE C_PTR_TO_Int32_VEC
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Converts C pointer to integer vector
+! date: 2021-09-23
+! summary: Copy a C array of `INT64` values into a Fortran vector.
+!
+! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
+! If `cptr` is null, it sets `vec` to zero.
+!
+! @warning
+! The routine frees the memory behind `cptr` after the copy.
+! Do not use or free `cptr` afterwards.
+! @endwarning
+!
+! @note
+! The C array must hold at least `SIZE(vec)` values of type `INT64`.
+! @endnote
+!
+! See also: [[C_Ptr_To_Int8_Vec]], [[C_Ptr_To_Int_Vec]]
 
 SUBROUTINE C_PTR_TO_Int64_VEC(vec, cptr)
   INTEGER(INT64), INTENT(OUT) :: vec(:)
+  !! output vector, set to zero if `cptr` is null
   TYPE(C_PTR), INTENT(IN) :: cptr
-  !> Internal variables
+  !! C pointer to an array of at least `SIZE(vec)` values
+  ! Internal variables
   INTEGER(I4B) :: n, ii
   INTEGER(INT64), POINTER :: p(:)
   !> main
@@ -1115,12 +1739,28 @@ END SUBROUTINE C_PTR_TO_Int64_VEC
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Converts C pointer to real vector
+! date: 2021-09-23
+! summary: Copy a C array of `REAL32` values into a Fortran vector.
+!
+! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
+! If `cptr` is null, it sets `vec` to zero.
+!
+! @warning
+! The routine frees the memory behind `cptr` after the copy.
+! Do not use or free `cptr` afterwards.
+! @endwarning
+!
+! @note
+! The C array must hold at least `SIZE(vec)` values of type `REAL32`.
+! @endnote
+!
+! See also: [[C_Ptr_To_Real_Vec]]
 
 SUBROUTINE C_PTR_TO_Real32_VEC(vec, cptr)
   REAL(REAL32), INTENT(OUT) :: vec(:)
+  !! output vector, set to zero if `cptr` is null
   TYPE(C_PTR), INTENT(IN) :: cptr
+  !! C pointer to an array of at least `SIZE(vec)` values
   ! Internal variables
   INTEGER :: n, ii
   REAL(REAL32), POINTER :: p(:)
@@ -1141,12 +1781,32 @@ END SUBROUTINE C_PTR_TO_Real32_VEC
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 Sept 2021
-! summary: Converts C pointer to real vector
+! date: 2021-09-23
+! summary: Copy a C array of `REAL64` values into a Fortran vector.
+!
+! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
+! If `cptr` is null, it sets `vec` to zero.
+!
+! @warning
+! The routine frees the memory behind `cptr` after the copy.
+! Do not use or free `cptr` afterwards.
+! @endwarning
+!
+! @note
+! The C array must hold at least `SIZE(vec)` values of type `REAL64`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Ptr_To_Real_Vec_test_1.F90)
+!
+! See also: [[C_Ptr_To_Real32_Vec]], [[C_Ptr_To_Real_Vec]]
 
 SUBROUTINE C_PTR_TO_Real64_VEC(vec, cptr)
   REAL(REAL64), INTENT(OUT) :: vec(:)
+  !! output vector, set to zero if `cptr` is null
   TYPE(C_PTR), INTENT(IN) :: cptr
+  !! C pointer to an array of at least `SIZE(vec)` values
   ! Internal variables
   INTEGER :: n, ii
   REAL(REAL64), POINTER :: p(:)
@@ -1167,18 +1827,23 @@ END SUBROUTINE C_PTR_TO_Real64_VEC
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 6 Nov 2022
-! summary: optional value for `C_INT`
+! date: 2022-11-06
+! summary: Return an optional `C_INT` value.
 !
-!# Introduction
+! Returns `option` if it is present.
+! Otherwise it returns `default`.
 !
-! Reference: https://gitlab.onelab.info/gmsh/gmsh/-/blob/master/api/gmsh.f90
+! Call it through the generic name [[optval_c_int]].
+!
+! See also: [[optval_c_int]]
 
 PURE FUNCTION optval_c_int_1(default, option) RESULT(res)
   INTEGER(C_INT), INTENT(IN) :: default
+  !! value to use when `option` is absent
   INTEGER(C_INT), OPTIONAL, INTENT(IN) :: option
+  !! optional value, it takes precedence over `default`
   INTEGER(C_INT) :: res
-  !!
+  !! `option` if present, otherwise `default`
   IF (PRESENT(option)) THEN
     res = INT(option, KIND=C_INT)
   ELSE
@@ -1191,18 +1856,24 @@ END FUNCTION optval_c_int_1
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 6 Nov 2022
-! summary: Optional value for `C_SIZE_T`
+! date: 2022-11-06
+! summary: Return an optional value as `C_SIZE_T`, from `I4B` arguments.
 !
-!# Introduction
+! Returns `option` if it is present.
+! Otherwise it returns `default`.
+! The result has the kind `C_SIZE_T`.
 !
-! Reference: https://gitlab.onelab.info/gmsh/gmsh/-/blob/master/api/gmsh.f90
+! Call it through the generic name [[optval_c_size_t]].
+!
+! See also: [[optval_c_size_t]], [[optval_c_size_t_2]]
 
 PURE FUNCTION optval_c_size_t_1(default, option) RESULT(res)
   INTEGER(I4B), INTENT(IN) :: default
+  !! value to use when `option` is absent
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: option
+  !! optional value, it takes precedence over `default`
   INTEGER(C_SIZE_T) :: res
-  !!
+  !! `option` if present, otherwise `default`
   IF (PRESENT(option)) THEN
     res = INT(option, KIND=C_SIZE_T)
   ELSE
@@ -1215,18 +1886,23 @@ END FUNCTION optval_c_size_t_1
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 6 Nov 2022
-! summary: Optional value for `C_SIZE_T`
+! date: 2022-11-06
+! summary: Return an optional `C_SIZE_T` value, with a `C_SIZE_T` default.
 !
-!# Introduction
+! Returns `option` if it is present.
+! Otherwise it returns `default`.
 !
-! Reference: https://gitlab.onelab.info/gmsh/gmsh/-/blob/master/api/gmsh.f90
+! Call it through the generic name [[optval_c_size_t]].
+!
+! See also: [[optval_c_size_t]], [[optval_c_size_t_1]]
 
 PURE FUNCTION optval_c_size_t_2(default, option) RESULT(res)
   INTEGER(C_SIZE_T), INTENT(IN) :: default
+  !! value to use when `option` is absent
   INTEGER(C_SIZE_T), OPTIONAL, INTENT(IN) :: option
+  !! optional value, it takes precedence over `default`
   INTEGER(C_SIZE_T) :: res
-  !!
+  !! `option` if present, otherwise `default`
   IF (PRESENT(option)) THEN
     res = INT(option, KIND=C_SIZE_T)
   ELSE
@@ -1239,18 +1915,23 @@ END FUNCTION optval_c_size_t_2
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 6 Nov 2022
-! summary: Optional value for `C_DOUBLE`
+! date: 2022-11-06
+! summary: Return an optional `C_DOUBLE` value, with a `REAL32` default.
 !
-!# Introduction
+! Returns `option` if it is present.
+! Otherwise it returns `default`, converted to `C_DOUBLE`.
 !
-! Reference: https://gitlab.onelab.info/gmsh/gmsh/-/blob/master/api/gmsh.f90
+! Call it through the generic name [[optval_c_double]].
+!
+! See also: [[optval_c_double]], [[optval_c_double_2]]
 
 PURE FUNCTION optval_c_double_1(default, option) RESULT(res)
   REAL(REAL32), INTENT(in) :: default
+  !! value to use when `option` is absent
   REAL(C_DOUBLE), OPTIONAL, INTENT(in) :: option
+  !! optional value, it takes precedence over `default`
   REAL(C_DOUBLE) :: res
-  !!
+  !! `option` if present, otherwise `default`
   res = REAL(default, kind=C_DOUBLE)
   IF (PRESENT(option)) res = REAL(option, kind=C_DOUBLE)
 END FUNCTION optval_c_double_1
@@ -1260,18 +1941,23 @@ END FUNCTION optval_c_double_1
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 6 Nov 2022
-! summary: Optional value for `C_DOUBLE`
+! date: 2022-11-06
+! summary: Return an optional `C_DOUBLE` value, with a `REAL64` default.
 !
-!# Introduction
+! Returns `option` if it is present.
+! Otherwise it returns `default`, converted to `C_DOUBLE`.
 !
-! Reference: https://gitlab.onelab.info/gmsh/gmsh/-/blob/master/api/gmsh.f90
+! Call it through the generic name [[optval_c_double]].
+!
+! See also: [[optval_c_double]], [[optval_c_double_1]]
 
 PURE FUNCTION optval_c_double_2(default, option) RESULT(res)
   REAL(REAL64), INTENT(IN) :: default
+  !! value to use when `option` is absent
   REAL(C_DOUBLE), OPTIONAL, INTENT(in) :: option
+  !! optional value, it takes precedence over `default`
   REAL(C_DOUBLE) :: res
-  !!
+  !! `option` if present, otherwise `default`
   res = REAL(default, kind=C_DOUBLE)
   IF (PRESENT(option)) res = REAL(option, kind=C_DOUBLE)
 END FUNCTION optval_c_double_2
@@ -1281,17 +1967,31 @@ END FUNCTION optval_c_double_2
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 6 Nov 2022
-! summary: Optional value for boolean
+! date: 2022-11-06
+! summary: Return an optional logical value as a C integer.
 !
-!# Introduction
+! Returns 1 if `option` is present and true, or if `option` is absent
+! and `default` is true.
+! Otherwise it returns 0.
+! The result is a `C_INT` that holds 1 or 0, not a logical value.
 !
-! Reference: https://gitlab.onelab.info/gmsh/gmsh/-/blob/master/api/gmsh.f90
+! The idea comes from the Fortran API of
+! [gmsh](https://gitlab.onelab.info/gmsh/gmsh/-/blob/master/api/gmsh.f90).
+!
+! Returns:
+!   `res` : `INTEGER(C_INT)` - 1 for true, 0 for false
+!
+! Examples
+!
+! - [test 1](|base|CInterface/examples/optval_c_bool_test_1.F90)
 
 PURE FUNCTION optval_c_bool(default, option) RESULT(res)
   LOGICAL(LGT), INTENT(IN) :: default
+  !! value to use when `option` is absent
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: option
+  !! optional value, it takes precedence over `default`
   INTEGER(C_INT) :: res
+  !! 1 for true, 0 for false
 
   res = MERGE(1_C_INT, 0_C_INT, default)
   IF (PRESENT(option)) res = MERGE(1_C_INT, 0_C_INT, option)

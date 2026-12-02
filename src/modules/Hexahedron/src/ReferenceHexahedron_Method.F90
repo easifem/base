@@ -58,12 +58,25 @@ INTEGER(I4B), PARAMETER :: MaxOrder_Hexahedron = 2_I4B
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-25
-! summary: Returns element name in character from element number/type
+! summary: Returns the name of a hexahedron element type
+!
+! Returns the name of the element type as a string, for example
+! `"Hexahedron8"`. The known types are `Hexahedron8`, `Hexahedron20`,
+! `Hexahedron27`, `Hexahedron64` and `Hexahedron125`. For any other
+! `elemType` it returns `"NONE"`.
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/ElementName_Hexahedron_test_1.F90)
+!
+! See also: [[ElementType_Hexahedron]]
 
 INTERFACE
   MODULE PURE FUNCTION ElementName_Hexahedron(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type number
     CHARACTER(:), ALLOCATABLE :: ans
+    !! name of the element, or `"NONE"` if the type is unknown
   END FUNCTION ElementName_Hexahedron
 END INTERFACE
 
@@ -73,13 +86,27 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-23
-! summary:  Returns the topology of tetrahedron
+! summary:  Returns the topology of the six faces of a hexahedron
+!
+! Fills `ans(1:6)`, one entry per face of the hexahedron.
+! Each entry gets the node numbers of that face, taken from `nptrs`.
+! It also gets the dimension 2 and the element type of the face.
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/FacetTopology_Hexahedron_test_1.F90)
+!
+! See also: [[GetFaceConnectivity_Hexahedron]],
+! [[GetFaceElemType_Hexahedron]]
 
 INTERFACE
   MODULE PURE SUBROUTINE FacetTopology_Hexahedron(elemType, nptrs, ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! hexahedron element type
     INTEGER(I4B), INTENT(IN) :: nptrs(:)
+    !! node numbers of the element, in local node order
     TYPE(ReferenceTopology_), INTENT(INOUT) :: ans(:)
+    !! topology of the faces, its size must be at least 6
   END SUBROUTINE FacetTopology_Hexahedron
 END INTERFACE
 
@@ -89,12 +116,24 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-22
-! summary:  Returns total entities in Hexahedron
+! summary:  Returns the number of points, edges, faces and cells
+!
+! Returns four counts for a hexahedron.
+! The count of points is the number of nodes of `elemType`.
+! The counts of edges, faces and cells are always 12, 6 and 1.
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/TotalEntities_Hexahedron_test_1.F90)
+!
+! See also: [[TotalNodesInElement_Hexahedron]]
 
 INTERFACE
   MODULE PURE FUNCTION TotalEntities_Hexahedron(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! hexahedron element type
     INTEGER(I4B) :: ans(4)
+    !! number of points, edges, faces and cells, in this order
   END FUNCTION TotalEntities_Hexahedron
 END INTERFACE
 
@@ -104,12 +143,24 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-22
-! summary:  Returns total nodes in element
+! summary:  Returns the number of nodes in a hexahedron element
+!
+! Returns 8, 20, 27, 64 or 125 for `Hexahedron8`, `Hexahedron20`,
+! `Hexahedron27`, `Hexahedron64` and `Hexahedron125`.
+! It returns 0 for any other `elemType`.
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/TotalNodesInElement_Hexahedron_test_1.F90)
+!
+! See also: [[TotalEntities_Hexahedron]]
 
 INTERFACE
   MODULE PURE FUNCTION TotalNodesInElement_Hexahedron(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type number
     INTEGER(I4B) :: ans
+    !! number of nodes, 0 if the type is unknown
   END FUNCTION TotalNodesInElement_Hexahedron
 END INTERFACE
 
@@ -119,12 +170,26 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-22
-! summary:  Returns the type of element from char name
+! summary:  Returns the hexahedron element type from its name
+!
+! Converts a name such as `"Hexahedron27"` to its element type number.
+! The known names are `"Hexahedron8"`, `"Hexahedron20"`,
+! `"Hexahedron27"`, `"Hexahedron64"` and `"Hexahedron125"`.
+! The name `"Hexahedron"` is the same as `"Hexahedron8"`.
+! For any other name it returns 0.
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/ElementType_Hexahedron_test_1.F90)
+!
+! See also: [[ElementName_Hexahedron]]
 
 INTERFACE
   MODULE PURE FUNCTION ElementType_Hexahedron(elemName) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: elemName
+    !! name of the element, case sensitive
     INTEGER(I4B) :: ans
+    !! element type number, 0 if the name is unknown
   END FUNCTION ElementType_Hexahedron
 END INTERFACE
 
@@ -134,12 +199,22 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-22
-! summary:  Returns the order of element
+! summary:  Returns the polynomial order of a hexahedron element
+!
+! Returns 1 for `Hexahedron8`, 2 for `Hexahedron20` and `Hexahedron27`,
+! 3 for `Hexahedron64` and 4 for `Hexahedron125`.
+! It returns 0 for any other `elemType`.
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/ElementOrder_Hexahedron_test_1.F90)
 
 INTERFACE
   MODULE PURE FUNCTION ElementOrder_Hexahedron(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type number
     INTEGER(I4B) :: ans
+    !! order of the element, 0 if the type is unknown
   END FUNCTION ElementOrder_Hexahedron
 END INTERFACE
 
@@ -149,12 +224,30 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-21
-! summary:  Get FacetElements
+! summary:  Returns the four-node face elements of a reference element
+!
+! Fills `ans(1:4)` with the quadrangle faces taken from the topology of
+! `refelem`. Each face copies `nsd` and the interpolation point type
+! from `refelem`. Each face gets its own points, edges and surface
+! topology.
+!
+! @note
+! The routine builds only four faces. A hexahedron has six.
+! Use [[FacetElements_Hexahedron2]] to get all six faces.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/FacetElements_Hexahedron_test_1.F90)
+!
+! See also: [[FacetElements_Hexahedron2]]
 
 INTERFACE FacetElements_Hexahedron
   MODULE SUBROUTINE FacetElements_Hexahedron1(refelem, ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference hexahedron element
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
+    !! face elements, its size must be at least 4
   END SUBROUTINE FacetElements_Hexahedron1
 END INTERFACE FacetElements_Hexahedron
 
@@ -164,13 +257,27 @@ END INTERFACE FacetElements_Hexahedron
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-21
-! summary:  Get FacetElements
+! summary:  Returns the six face elements of a hexahedron type
+!
+! Fills `ans(1:6)` with the faces of the hexahedron `elemType`.
+! Each face has dimension 2 and the same order as the hexahedron.
+! The face uses equidistant interpolation points.
+! Each face gets its own points, edges and surface topology.
+!
+! Examples
+!
+! - [test 2](|base|Hexahedron/examples/FacetElements_Hexahedron_test_2.F90)
+!
+! See also: [[FacetElements_Hexahedron1]]
 
 INTERFACE FacetElements_Hexahedron
   MODULE SUBROUTINE FacetElements_Hexahedron2(elemType, nsd, ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! hexahedron element type
     INTEGER(I4B), INTENT(IN) :: nsd
+    !! number of spatial dimensions
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
+    !! face elements, its size must be at least 6
   END SUBROUTINE FacetElements_Hexahedron2
 END INTERFACE FacetElements_Hexahedron
 
@@ -179,15 +286,47 @@ END INTERFACE FacetElements_Hexahedron
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         1 March 2021
-! summary: This subroutine for constructing the object
+! date: 2021-03-01
+! summary: Initiates a reference hexahedron with 8 nodes
+!
+! Builds `obj` as a linear hexahedron of type `Hexahedron8`.
+! It sets the coordinates, the entity counts and the topology of the
+! points, edges, faces and the cell.
+!
+! The coordinates come from one of these sources, in this order.
+!
+! 1. If `xij` is present, the routine copies its first 8 columns.
+!    It sets `obj%domainName` to `"UNIT"` or `"BIUNIT"` when they match
+!    these domains, and to `"GENERAL"` otherwise. It ignores
+!    `domainName`.
+! 2. Otherwise, if `domainName` is present, the routine converts it to
+!    upper case. For `"UNIT"` and `"BIUNIT"` it sets the coordinates of
+!    that domain.
+! 3. Otherwise the domain is `"BIUNIT"`.
+!
+! @note
+! For any other `domainName`, and no `xij`, the routine sets
+! `obj%domainName` but leaves `obj%xij` unset.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/Initiate_test_1.F90)
+!
+! See also: [[Reference_Hexahedron]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE Initiate_Ref_Hexahedron(obj, nsd, xij, domainName)
     CLASS(ReferenceHexahedron_), INTENT(INOUT) :: obj
+    !! reference hexahedron to build
     INTEGER(I4B), INTENT(IN) :: nsd
+    !! number of spatial dimensions
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
+    !! nodal coordinates, size (3, 8) at least; the routine reads only
+    !! the first 3 rows and 8 columns
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domainName
+    !! `"UNIT"` or `"BIUNIT"`, default `"BIUNIT"`; ignored if `xij` is
+    !! present
   END SUBROUTINE Initiate_Ref_Hexahedron
 END INTERFACE Initiate
 
@@ -195,12 +334,31 @@ END INTERFACE Initiate
 !                                            ReferenceHexahedron@Hexahedron
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-01
+! summary: Returns a reference hexahedron with 8 nodes
+!
+! Returns a new `ReferenceHexahedron_` object.
+! It is the function form of [[Initiate_Ref_Hexahedron]] and takes the
+! same arguments and rules.
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/ReferenceHexahedron_test_1.F90)
+!
+! See also: [[Initiate_Ref_Hexahedron]]
+
 INTERFACE ReferenceHexahedron
   MODULE PURE FUNCTION Reference_Hexahedron(nsd, xij, domainName) RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: NSD
+    !! number of spatial dimensions
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
+    !! nodal coordinates, size (3, 8) at least
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domainName
+    !! `"UNIT"` or `"BIUNIT"`, default `"BIUNIT"`; ignored if `xij` is
+    !! present
     TYPE(ReferenceHexahedron_) :: obj
+    !! the reference hexahedron
   END FUNCTION Reference_Hexahedron
 END INTERFACE ReferenceHexahedron
 
@@ -208,13 +366,37 @@ END INTERFACE ReferenceHexahedron
 !                                   ReferenceHexahedron_Pointer@Hexahedron
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-27
+! summary: Returns a pointer to a new reference hexahedron
+!
+! Allocates a new `ReferenceHexahedron_` object and returns a pointer to
+! it. It then calls [[Initiate_Ref_Hexahedron]] on the object, with the
+! same arguments and rules.
+!
+! @note
+! The caller owns the object. Deallocate the pointer when you no longer
+! need it.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/ReferenceHexahedron_Pointer_test_1.F90)
+!
+! See also: [[Initiate_Ref_Hexahedron]], [[Reference_Hexahedron]]
+
 INTERFACE ReferenceHexahedron_Pointer
   MODULE FUNCTION Reference_Hexahedron_Pointer(nsd, xij, domainName)  &
     & RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: NSD
+    !! number of spatial dimensions
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
+    !! nodal coordinates, size (3, 8) at least
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domainName
+    !! `"UNIT"` or `"BIUNIT"`, default `"BIUNIT"`; ignored if `xij` is
+    !! present
     CLASS(ReferenceHexahedron_), POINTER :: obj
+    !! pointer to the new reference hexahedron
   END FUNCTION Reference_Hexahedron_Pointer
 END INTERFACE ReferenceHexahedron_Pointer
 
@@ -222,13 +404,37 @@ END INTERFACE ReferenceHexahedron_Pointer
 !                                               LagrangeElement@Hexahedron
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-27
+! summary: Builds a higher-order Lagrange hexahedron from a linear one
+!
+! Builds `obj` as a hexahedron of polynomial order `order`.
+! The routine takes the 8 vertices of `refelem` as the corners.
+!
+! 1. It clears `obj`.
+! 2. It places the nodes with the interpolation points of type `ipType`.
+! 3. It copies `domainName`, `nsd` and `xiDimension` from `refelem`.
+! 4. It sets the element type, the entity counts and `order`.
+! 5. It builds the topology of the points, edges, faces and the cell.
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/HighorderElement_Hexahedron_test_1.F90)
+!
+! See also: [[GetEdgeConnectivity_Hexahedron]],
+! [[GetFaceConnectivity_Hexahedron]]
+
 INTERFACE
   MODULE SUBROUTINE HighorderElement_Hexahedron(refelem, order, obj, &
     & ipType)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! linear hexahedron; its first 8 coordinates are the corners
     INTEGER(I4B), INTENT(IN) :: order
+    !! polynomial order of the new element
     CLASS(ReferenceElement_), INTENT(INOUT) :: obj
+    !! the higher-order hexahedron; the routine clears it first
     INTEGER(I4B), INTENT(IN) :: ipType
+    !! type of interpolation points
   END SUBROUTINE HighorderElement_Hexahedron
 END INTERFACE
 
@@ -236,11 +442,31 @@ END INTERFACE
 !                                                 MeasureSimplex@Geometry
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-27
+! summary: Returns the volume of a hexahedron
+!
+! Computes the volume of the hexahedron with the vertices `xij`.
+! It uses the face topology of `refelem`, which must be a hexahedron.
+!
+! Returns:
+!   Ans : REAL(DFP) - volume of the hexahedron
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/Measure_Simplex_Hexahedron_test_1.F90)
+!
+! See also: [[HexahedronVolume3D]]
+
 INTERFACE
   MODULE PURE FUNCTION Measure_Simplex_Hexahedron(refelem, xij) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference hexahedron that gives the face topology
     REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates, size (3, 8) at least; the routine uses
+    !! rows 1 to 3 and columns 1 to 8
     REAL(DFP) :: Ans
+    !! volume
   END FUNCTION Measure_Simplex_Hexahedron
 END INTERFACE
 
@@ -248,12 +474,30 @@ END INTERFACE
 !                                                        Hexahedron_quality
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-27
+! summary: Returns a quality measure of a hexahedron
+!
+! This routine is a placeholder. It is not implemented yet and always
+! returns 0.
+!
+! @note
+! The arguments `refelem`, `xij` and `measure` have no effect.
+! @endnote
+!
+! Returns:
+!   Ans : REAL(DFP) - always 0
+
 INTERFACE Quality_Hexahedron
   MODULE FUNCTION Hexahedron_Quality(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference hexahedron
     REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates
     INTEGER(I4B), INTENT(IN) :: measure
+    !! quality measure to compute
     REAL(DFP) :: Ans
+    !! quality value, always 0
   END FUNCTION Hexahedron_Quality
 END INTERFACE Quality_Hexahedron
 
@@ -261,10 +505,26 @@ END INTERFACE Quality_Hexahedron
 !                                                       HexahedronVolume3D
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-27
+! summary: Returns the volume of a hexahedron in 3D
+!
+! Computes the volume of the hexahedron with the vertices `xij`.
+! The routine builds a reference hexahedron itself, so you need not pass
+! one.
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/HexahedronVolume3D_test_1.F90)
+!
+! See also: [[Measure_Simplex_Hexahedron]]
+
 INTERFACE
   MODULE PURE SUBROUTINE HexahedronVolume3D(xij, ans)
     REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates, size (3, 8) at least
     REAL(DFP), INTENT(OUT) :: ans
+    !! volume
   END SUBROUTINE HexahedronVolume3D
 END INTERFACE
 
@@ -274,28 +534,43 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-08
-!> author: Shion Shimizu
-! update: 2024-03-22
-! summary:  Returns number of edges in the element
+! summary:  Returns the node numbers of the twelve edges of a hexahedron
+!
+! Fills `con` with the local node numbers of the edges.
+! Column `j` holds the nodes of edge `j`.
+!
+! Rows 1 and 2 hold the two end vertices of the edge.
+! Rows 3 to `order + 1` hold the interior nodes of the edge.
+! Interior node numbers start after the 8 vertices and run edge by edge.
+!
+! @note
+! The caller must allocate `con` with at least 12 columns and
+! `order + 1` rows.
+! @endnote
+!
+! Changes:
+!   - 2024-03-22: Shion Shimizu revised the routine
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/GetEdgeConnectivity_Hexahedron_test_1.F90)
+!
+! See also: [[GetFaceConnectivity_Hexahedron]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetEdgeConnectivity_Hexahedron(con, opt, order, &
                                                         nrow, ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
-    !! Connectivity
-    !! The columns represents the edge number
-    !! The row represents a edge
-    !! con should be allocated by the user
+    !! edge connectivity; column `j` holds the nodes of edge `j`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then edge connectivity for hierarchial approximation
-    !! If opt =2, then edge connectivity for Lagrangian approximation
-    !! opt=1 is default
+    !! 1 for hierarchical, 2 for Lagrangian approximation; the routine
+    !! does not use it
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! order default is 1
+    !! polynomial order, default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! Number of rows written in con
+    !! number of rows written in `con`, equal to `order + 1`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
-    !! Numbers of cols written in con
+    !! number of columns written in `con`, always 12
   END SUBROUTINE GetEdgeConnectivity_Hexahedron
 END INTERFACE
 
@@ -305,28 +580,47 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-08
-!> author: Shion Shimizu
-! update : 2024-03-22
-! summary:  Returns number of edges in the element
+! summary:  Returns the node numbers of the six faces of a hexahedron
+!
+! Fills `con` with the local node numbers of the faces.
+! Column `j` holds the nodes of face `j`.
+! The faces are in this order: back, front, left, right, bottom, top.
+!
+! Rows 1 to 4 hold the four vertices of the face.
+! The routine writes only these rows, and `nrow` is 4.
+!
+! @note
+! The caller must allocate `con` with at least 6 columns and 4 rows.
+! @endnote
+!
+! @warning
+! Do not use `order` 2. The code assigns five node numbers to four rows
+! of `con`.
+! @endwarning
+!
+! Changes:
+!   - 2024-03-22: Shion Shimizu revised the routine
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/GetFaceConnectivity_Hexahedron_test_1.F90)
+!
+! See also: [[GetEdgeConnectivity_Hexahedron]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetFaceConnectivity_Hexahedron(con, opt, order, &
                                                         nrow, ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
-    !! Connectivity
-    !! The columns represents the face number
-    !! The row represents a face
-    !! con should be allocated by the user
+    !! face connectivity; column `j` holds the nodes of face `j`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then face connectivity for hierarchial approximation
-    !! If opt =2, then face connectivity for Lagrangian approximation
-    !! opt=1 is default
+    !! 1 for hierarchical, 2 for Lagrangian approximation; the routine
+    !! does not use it
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! order default is 1
+    !! polynomial order, default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! Number of rows written in con
+    !! number of rows written in `con`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
-    !! Numbers of cols written in con
+    !! number of columns written in `con`, always 6
   END SUBROUTINE GetFaceConnectivity_Hexahedron
 END INTERFACE
 
@@ -336,14 +630,33 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-07-07
-! summary:  Returns coordinates of reference Hexahedron
+! summary:  Returns the coordinates of a reference hexahedron
+!
+! Returns the 8 vertex coordinates of the unit or the biunit hexahedron.
+! The unit hexahedron is the cube $[0,1]^3$.
+! The biunit hexahedron is the cube $[-1,1]^3$.
+!
+! The routine reads only the first letter of `refHexahedron`, in upper
+! or lower case.
+!
+! @note
+! If the first letter is not `U` or `B`, the result has no defined
+! values.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - vertex coordinates, size (3, 8)
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/RefHexahedronCoord_test_1.F90)
 
 INTERFACE RefCoord_Hexahedron
   MODULE PURE FUNCTION RefHexahedronCoord(refHexahedron) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: refHexahedron
-    !! UNIT
-    !! BIUNIT
+    !! `"UNIT"` or `"BIUNIT"`
     REAL(DFP) :: ans(3, 8)
+    !! vertex coordinates; each column is one vertex
   END FUNCTION RefHexahedronCoord
 END INTERFACE RefCoord_Hexahedron
 
@@ -353,22 +666,41 @@ END INTERFACE RefCoord_Hexahedron
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-11
-! summary:  Returns the element type of each face
+! summary:  Returns the element type of each face of a hexahedron
+!
+! Returns the quadrangle type of the six faces and their number of
+! nodes. Each output is optional. The routine fills only those you pass.
+! All faces have the same type, which follows from `elemType`.
+!
+! | `elemType`     | `faceElemType` | `tFaceNodes` |
+! | -------------- | -------------- | ------------ |
+! | `Hexahedron8`  | `Quadrangle4`  | 4            |
+! | `Hexahedron20` | `Quadrangle8`  | 8            |
+! | `Hexahedron27` | `Quadrangle9`  | 9            |
+! | `Hexahedron64` | `Quadrangle16` | 16           |
+!
+! @note
+! For any other `elemType`, the outputs stay unchanged.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/GetFaceElemType_Hexahedron_test_1.F90)
+!
+! See also: [[GetFaceElemType_Hexahedron2]]
 
 INTERFACE GetFaceElemType_Hexahedron
   MODULE PURE SUBROUTINE GetFaceElemType_Hexahedron1(elemType, faceElemType, &
                                                      tFaceNodes, opt)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
-    !! This denotes the element type of Hexahedron
-    !! Default value is Hexahedron6
+    !! element type of the hexahedron, default `Hexahedron8`
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
-    !! Face element type
+    !! element type of each face; the routine sets entries 1 to 6
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
-    !! total nodes in each face
+    !! number of nodes in each face; the routine sets entries 1 to 6
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then edge connectivity for hierarchial approximation
-    !! If opt = 2, then edge connectivity for Lagrangian approximation
-    !! opt = 1 is default
+    !! 1 for hierarchical, 2 for Lagrangian approximation; the routine
+    !! does not use it
   END SUBROUTINE GetFaceElemType_Hexahedron1
 END INTERFACE GetFaceElemType_Hexahedron
 
@@ -378,23 +710,43 @@ END INTERFACE GetFaceElemType_Hexahedron
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-11
-! summary:  Returns the element type of each face
+! summary:  Returns the element type of one face of a hexahedron
+!
+! Returns the quadrangle type of a face and its number of nodes.
+! All faces of a hexahedron have the same type.
+! The type follows from `elemType`.
+!
+! | `elemType`     | `faceElemType` | `tFaceNodes` |
+! | -------------- | -------------- | ------------ |
+! | `Hexahedron8`  | `Quadrangle4`  | 4            |
+! | `Hexahedron20` | `Quadrangle8`  | 8            |
+! | `Hexahedron27` | `Quadrangle9`  | 9            |
+! | `Hexahedron64` | `Quadrangle16` | 16           |
+!
+! @note
+! For any other `elemType`, the outputs stay unchanged.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/GetFaceElemType_Hexahedron_test_1.F90)
+!
+! See also: [[GetFaceElemType_Hexahedron1]]
 
 INTERFACE GetFaceElemType_Hexahedron
   MODULE PURE SUBROUTINE GetFaceElemType_Hexahedron2( &
     elemType, localFaceNumber, faceElemType, tFaceNodes, opt)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type of Hexahedron
+    !! element type of the hexahedron
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
-    !! local face number
+    !! local face number; the routine does not use it
     INTEGER(I4B), INTENT(OUT) :: faceElemType
-    !! Face element type
+    !! element type of the face
     INTEGER(I4B), INTENT(OUT) :: tFaceNodes
-    !! total nodes in each face
+    !! number of nodes in the face
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then edge connectivity for hierarchial approximation
-    !! If opt = 2, then edge connectivity for Lagrangian approximation
-    !! opt = 1 is default
+    !! 1 for hierarchical, 2 for Lagrangian approximation; the routine
+    !! does not use it
   END SUBROUTINE GetFaceElemType_Hexahedron2
 END INTERFACE GetFaceElemType_Hexahedron
 

@@ -21,16 +21,15 @@
 ! date: 2024-04-08
 ! summary: Size of an allocatable vector that may not be allocated.
 !
-! Description:
-!   This module contains the generic function `SafeSize`. It works like
-!   the intrinsic `SIZE` for an allocatable vector, but returns 0 when the
-!   vector is not allocated, instead of being an error.
+! This module provides the generic function `SafeSize`.
+! It works like the intrinsic `SIZE` for an allocatable vector.
+! It returns 0 when the vector is not allocated, instead of failing.
 !
-!   `SafeSize` is available for allocatable vectors of
+! `SafeSize` accepts allocatable vectors of these types:
 !
-!   - integers (`INT8`, `INT16`, `INT32`, `INT64`),
-!   - reals (`REAL32`, `REAL64`),
-!   - logicals (`LGT`).
+! - integers: `INT8`, `INT16`, `INT32`, `INT64`
+! - reals: `REAL32`, `REAL64`
+! - logicals: `LGT`
 
 MODULE SafeSizeUtility
 USE GlobalData, ONLY: INT8
@@ -55,76 +54,52 @@ PUBLIC :: SafeSize
 ! date: 2024-04-08
 ! summary: Size of an allocatable integer vector, or 0 if not allocated.
 !
-! Description:
-!   Returns `SIZE(value)` if `value` is allocated, and 0 otherwise. It is
-!   available for `INT8`, `INT16`, `INT32` and `INT64`.
+! Returns the size of an allocatable integer vector.
+! If `VALUE` is not allocated, it returns 0.
 !
-!   An allocated vector of size 0 also gives 0.
-!
-! Arguments:
-!   value : INTEGER, ALLOCATABLE, rank(1) - input vector, may be
-!     unallocated
+! It accepts the kinds `INT8`, `INT16`, `INT32` and `INT64`.
+! An allocated vector of size 0 also gives 0.
 !
 ! Returns:
-!   ans : INTEGER(I4B) - `SIZE(value)` if allocated, otherwise 0
+!   ans : INTEGER(I4B) - `SIZE(VALUE)` if allocated, otherwise 0
 !
 ! Formula:
 !   $$\mathrm{ans} = \begin{cases}
-!     \mathrm{SIZE}(\mathrm{value}), & \text{if value is allocated} \\
+!     \mathrm{SIZE}(\mathrm{VALUE}), & \text{if VALUE is allocated} \\
 !     0, & \text{otherwise}
 !   \end{cases}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE SafeSizeUtility, ONLY: SafeSize
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! INTEGER(I4B), ALLOCATABLE :: a(:)
-!
-! ! not allocated
-! CALL OK(SafeSize(a) .EQ. 0_I4B, "not allocated")
-!
-! ! allocated with size 0
-! ALLOCATE (a(0))
-! CALL OK(SafeSize(a) .EQ. 0_I4B, "allocated with size 0")
-! DEALLOCATE (a)
-!
-! ! allocated with size 5
-! ALLOCATE (a(5))
-! a = 1_I4B
-! CALL OK(SafeSize(a) .EQ. 5_I4B, "allocated with size 5")
-! CALL OK(SafeSize(a) .EQ. SIZE(a), "same as SIZE when allocated")
-!
-! ! after deallocation
-! DEALLOCATE (a)
-! CALL OK(SafeSize(a) .EQ. 0_I4B, "after deallocation")
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Utility/examples/SafeSize_test_1.F90)
 
 INTERFACE SafeSize
   MODULE PURE FUNCTION SafeSize1(VALUE) RESULT(ans)
     INTEGER(INT8), ALLOCATABLE, INTENT(IN) :: VALUE(:)
+    !! input vector, allocated or not
     INTEGER(I4B) :: ans
+    !! size of `VALUE`, or 0 if not allocated
   END FUNCTION SafeSize1
 
   MODULE PURE FUNCTION SafeSize2(VALUE) RESULT(ans)
     INTEGER(INT16), ALLOCATABLE, INTENT(IN) :: VALUE(:)
+    !! input vector, allocated or not
     INTEGER(I4B) :: ans
+    !! size of `VALUE`, or 0 if not allocated
   END FUNCTION SafeSize2
 
   MODULE PURE FUNCTION SafeSize3(VALUE) RESULT(ans)
     INTEGER(INT32), ALLOCATABLE, INTENT(IN) :: VALUE(:)
+    !! input vector, allocated or not
     INTEGER(I4B) :: ans
+    !! size of `VALUE`, or 0 if not allocated
   END FUNCTION SafeSize3
 
   MODULE PURE FUNCTION SafeSize6(VALUE) RESULT(ans)
     INTEGER(INT64), ALLOCATABLE, INTENT(IN) :: VALUE(:)
+    !! input vector, allocated or not
     INTEGER(I4B) :: ans
+    !! size of `VALUE`, or 0 if not allocated
   END FUNCTION SafeSize6
 END INTERFACE SafeSize
 
@@ -136,70 +111,39 @@ END INTERFACE SafeSize
 ! date: 2024-04-08
 ! summary: Size of an allocatable real vector, or 0 if not allocated.
 !
-! Description:
-!   Returns `SIZE(value)` if `value` is allocated, and 0 otherwise. It is
-!   available for `REAL32` and `REAL64`.
+! Returns the size of an allocatable real vector.
+! If `VALUE` is not allocated, it returns 0.
 !
-!   An allocated vector of size 0 also gives 0. The lower bound of
-!   `value` does not matter.
-!
-! Arguments:
-!   value : REAL, ALLOCATABLE, rank(1) - input vector, may be
-!     unallocated
+! It accepts the kinds `REAL32` and `REAL64`.
+! An allocated vector of size 0 also gives 0.
+! The lower bound of `VALUE` does not matter.
 !
 ! Returns:
-!   ans : INTEGER(I4B) - `SIZE(value)` if allocated, otherwise 0
+!   ans : INTEGER(I4B) - `SIZE(VALUE)` if allocated, otherwise 0
 !
 ! Formula:
 !   $$\mathrm{ans} = \begin{cases}
-!     \mathrm{SIZE}(\mathrm{value}), & \text{if value is allocated} \\
+!     \mathrm{SIZE}(\mathrm{VALUE}), & \text{if VALUE is allocated} \\
 !     0, & \text{otherwise}
 !   \end{cases}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE SafeSizeUtility, ONLY: SafeSize
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), ALLOCATABLE :: a(:)
-!
-! ! not allocated
-! CALL OK(SafeSize(a) .EQ. 0_I4B, "not allocated")
-!
-! ! allocated with size 0
-! ALLOCATE (a(0))
-! CALL OK(SafeSize(a) .EQ. 0_I4B, "allocated with size 0")
-! DEALLOCATE (a)
-!
-! ! allocated with size 3, lower bound is not 1
-! ALLOCATE (a(-1:1))
-! a = 0.5_DFP
-! CALL OK(SafeSize(a) .EQ. 3_I4B, "allocated with size 3")
-!
-! ! automatic reallocation on assignment
-! a = [1.0_DFP, 2.0_DFP, 3.0_DFP, 4.0_DFP]
-! CALL OK(SafeSize(a) .EQ. 4_I4B, "size after reallocation")
-!
-! DEALLOCATE (a)
-! CALL OK(SafeSize(a) .EQ. 0_I4B, "after deallocation")
-!
-! END PROGRAM main
-!```
+! - [test 2](|base|Utility/examples/SafeSize_test_2.F90)
 
 INTERFACE SafeSize
   MODULE PURE FUNCTION SafeSize4(VALUE) RESULT(ans)
     REAL(REAL32), ALLOCATABLE, INTENT(IN) :: VALUE(:)
+    !! input vector, allocated or not
     INTEGER(I4B) :: ans
+    !! size of `VALUE`, or 0 if not allocated
   END FUNCTION SafeSize4
 
   MODULE PURE FUNCTION SafeSize5(VALUE) RESULT(ans)
     REAL(REAL64), ALLOCATABLE, INTENT(IN) :: VALUE(:)
+    !! input vector, allocated or not
     INTEGER(I4B) :: ans
+    !! size of `VALUE`, or 0 if not allocated
   END FUNCTION SafeSize5
 END INTERFACE SafeSize
 
@@ -211,49 +155,28 @@ END INTERFACE SafeSize
 ! date: 2026-10-19
 ! summary: Size of an allocatable logical vector, or 0 if not allocated.
 !
-! Description:
-!   Returns `SIZE(value)` if `value` is allocated, and 0 otherwise.
-!
-! Arguments:
-!   value : LOGICAL(LGT), ALLOCATABLE, rank(1) - input vector, may be
-!     unallocated
+! Returns the size of an allocatable logical vector.
+! If `VALUE` is not allocated, it returns 0.
 !
 ! Returns:
-!   ans : INTEGER(I4B) - `SIZE(value)` if allocated, otherwise 0
+!   ans : INTEGER(I4B) - `SIZE(VALUE)` if allocated, otherwise 0
 !
 ! Formula:
 !   $$\mathrm{ans} = \begin{cases}
-!     \mathrm{SIZE}(\mathrm{value}), & \text{if value is allocated} \\
+!     \mathrm{SIZE}(\mathrm{VALUE}), & \text{if VALUE is allocated} \\
 !     0, & \text{otherwise}
 !   \end{cases}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: LGT
-! USE SafeSizeUtility, ONLY: SafeSize
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! LOGICAL(LGT), ALLOCATABLE :: a(:)
-!
-! ! not allocated
-! CALL OK(SafeSize(a) .EQ. 0_I4B, "not allocated")
-!
-! ! allocated with size 3
-! ALLOCATE (a(3))
-! a = .TRUE.
-! CALL OK(SafeSize(a) .EQ. 3_I4B, "allocated with size 3")
-!
-! END PROGRAM main
-!```
+! - [test 3](|base|Utility/examples/SafeSize_test_3.F90)
 
 INTERFACE SafeSize
   MODULE PURE FUNCTION SafeSize7(VALUE) RESULT(ans)
     LOGICAL(LGT), ALLOCATABLE, INTENT(IN) :: VALUE(:)
+    !! input vector, allocated or not
     INTEGER(I4B) :: ans
+    !! size of `VALUE`, or 0 if not allocated
   END FUNCTION SafeSize7
 END INTERFACE SafeSize
 

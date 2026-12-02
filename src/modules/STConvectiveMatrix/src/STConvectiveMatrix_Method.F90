@@ -33,32 +33,70 @@ PUBLIC :: STConvectiveMatrix
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-11-22
-! update: 2021-11-22
-! summary: Returns the space-time convective matrix in rank-4 array
+! summary: Returns the space-time convective matrix without a coefficient
+!
+! Returns a rank-4 array.
+! It holds a derivative of the test function times a derivative of the
+! trial function.
+! The coefficient is 1.
+!
+! In `ans(I, J, a, b)`, `I` is a space node and `a` a time function of
+! the test function.
+! Likewise `J` and `b` belong to the trial function.
+!
+! `term1` selects the derivative of the test function.
+! `term2` selects the derivative of the trial function.
+! The function handles these pairs:
+!
+! - `term1 = DEL_NONE` with `term2` a space derivative.
+! - `term1` a space derivative with `term2 = DEL_NONE`.
+! - `term1` a space derivative with `term2 = DEL_T`.
+! - `term1 = DEL_T` with `term2` a space derivative.
+!
+! A space derivative may also be `DEL_X_ALL`.
+! It joins the blocks of all space directions into one matrix.
+! In that case you must pass `opt`.
+!
+! @note
+! For any other pair the function does not set `ans`.
+! The result stays unallocated.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_1.F90)
+!   with `DEL_X` and `opt`
+! - [test 2](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_2.F90)
+!   with `DEL_X_ALL`
+!
+! See also: [[Mat4_STConvectiveMatrix_2]]
 
 INTERFACE
   MODULE PURE FUNCTION Mat4_STConvectiveMatrix_1(test, trial, &
     & term1, term2, opt, projecton) RESULT(ans)
     CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    !! space-time shape data of the test function
+    !! one entry per time quadrature point
     CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    !! space-time shape data of the trial function
+    !! one entry per time quadrature point
     INTEGER(I4B), INTENT(IN) :: term1
-    !! term1 denotes first order derivative in space or time
-    !! DEL_NONE => no derivative
-    !! DEL_X, DEL_Y, DEL_Z => space derivative
-    !! DEL_t => time derivative
+    !! derivative of the test function
+    !! `DEL_NONE` => no derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
+    !! `DEL_T` => time derivative
     INTEGER(I4B), INTENT(IN) :: term2
-    !! term2 denotes first order derivative in space or time
-    !! DEL_NONE => no derivative
-    !! DEL_X, DEL_Y, DEL_Z => space derivative
-    !! DEL_t => time derivative
+    !! derivative of the trial function
+    !! `DEL_NONE` => no derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
+    !! `DEL_T` => time derivative
     INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
-    !! This option is used to create
-    !! ncopy Mii(I,J,a,b)
-    !! and Mi1(I,J,a,b)
-    !! and M1i(I,J,a,b)
+    !! For a single space derivative, `opt = n` makes `n` diagonal
+    !! copies of the space matrix.
+    !! For `DEL_X_ALL`, `opt = 1` stacks the blocks by rows.
+    !! Any other value places the blocks side by side.
     CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: projecton
-    !! "trial" take projection of C on trial
-    !! "test" take projection of C on test
+    !! Not used by this function.
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! returned finite element matrix.
   END FUNCTION Mat4_STConvectiveMatrix_1
@@ -74,36 +112,63 @@ END INTERFACE STConvectiveMatrix
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-11-22
-! update: 2021-11-22
-! summary: Returns the space-time convective matrix in rank-4 array
+! summary: Returns the space-time convective matrix, scalar coefficient
+!
+! Returns a rank-4 array.
+! It holds a derivative of the test function times a derivative of the
+! trial function.
+! The scalar coefficient `c` multiplies the integrand.
+!
+! In `ans(I, J, a, b)`, `I` is a space node and `a` a time function of
+! the test function.
+! Likewise `J` and `b` belong to the trial function.
+!
+! `term1` selects the derivative of the test function.
+! `term2` selects the derivative of the trial function.
+! The supported pairs and the meaning of `opt` are the same as in
+! [[Mat4_STConvectiveMatrix_1]].
+!
+! @note
+! For any unsupported pair the function does not set `ans`.
+! The result stays unallocated.
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_3.F90)
+!
+! See also: [[Mat4_STConvectiveMatrix_1]]
 
 INTERFACE
   MODULE PURE FUNCTION Mat4_STConvectiveMatrix_2(test, trial, c, crank, &
     & term1, term2, opt, projecton) RESULT(ans)
     CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    !! space-time shape data of the test function
+    !! one entry per time quadrature point
     CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    !! space-time shape data of the trial function
+    !! one entry per time quadrature point
     TYPE(FEVariable_), INTENT(IN) :: c
-    !! scalar FEVariable
+    !! scalar coefficient
     TYPE(FEVariableScalar_), INTENT( IN ) :: crank
-    !! scalar variable
+    !! marks `c` as scalar, selects this overload
     INTEGER(I4B), INTENT(IN) :: term1
-    !! term1 denotes first order derivative in space or time
-    !! DEL_NONE => no derivative
-    !! DEL_X, DEL_Y, DEL_Z => space derivative
-    !! DEL_t => time derivative
+    !! derivative of the test function
+    !! `DEL_NONE` => no derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
+    !! `DEL_T` => time derivative
     INTEGER(I4B), INTENT(IN) :: term2
-    !! term2 denotes first order derivative in space or time
-    !! DEL_NONE => no derivative
-    !! DEL_X, DEL_Y, DEL_Z => space derivative
-    !! DEL_t => time derivative
+    !! derivative of the trial function
+    !! `DEL_NONE` => no derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
+    !! `DEL_T` => time derivative
     INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
-    !! This option is used to create
-    !! ncopy Mii(I,J,a,b)
-    !! and Mi1(I,J,a,b)
-    !! and M1i(I,J,a,b)
+    !! For a single space derivative, `opt = n` makes `n` diagonal
+    !! copies of the space matrix.
+    !! For `DEL_X_ALL`, `opt = 1` stacks the blocks by rows.
+    !! Any other value places the blocks side by side.
     CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: projecton
-    !! "trial" take projection of C on trial
-    !! "test" take projection of C on test
+    !! Not used by this function.
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! returned finite element matrix.
   END FUNCTION Mat4_STConvectiveMatrix_2
@@ -119,38 +184,72 @@ END INTERFACE STConvectiveMatrix
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-11-22
-! update: 2021-11-22
-! summary: Returns the space-time convective matrix in rank-4 array
+! summary: Returns the space-time convective matrix, velocity coefficient
+!
+! Returns the space-time matrix of a convective term with a velocity
+! `c`, as a rank-4 array.
+! The velocity multiplies a space gradient, written `c . grad`.
+! The gradient acts on the trial function if `term1` is `DEL_NONE`.
+! It acts on the test function if `term1` is a space derivative and
+! `term2` is `DEL_NONE`.
+!
+! In `ans(I, J, a, b)`, `I` is a space node and `a` a time function of
+! the test function.
+! Likewise `J` and `b` belong to the trial function.
+!
+! `term1` selects the derivative of the test function.
+! `term2` selects the derivative of the trial function.
+! If both are space derivatives, `projecton` chooses where the
+! projection of `c` acts.
+! With `projecton = "trial"` it acts on the trial function.
+! Otherwise it acts on the test function.
+!
+! @note
+! Pass `projecton` when `term1` and `term2` are both space
+! derivatives.
+! @endnote
+!
+! @note
+! For a pair of `term1` and `term2` that is not supported, the function
+! does not set `ans`. The result stays unallocated.
+! @endnote
+!
+! Examples
+!
+! - [test 4](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_4.F90)
+!
+! See also: [[Mat4_STConvectiveMatrix_1]]
 
 INTERFACE
   MODULE PURE FUNCTION Mat4_STConvectiveMatrix_3(test, trial, c, crank, &
     & term1, term2, opt, projecton) RESULT(ans)
     CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    !! space-time shape data of the test function
+    !! one entry per time quadrature point
     CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    !! space-time shape data of the trial function
+    !! one entry per time quadrature point
     TYPE(FEVariable_), INTENT(IN) :: c
-    !! vector FEVariable, convective velocity
+    !! vector FEVariable, the convective velocity
     TYPE(FEVariableVector_), INTENT( IN ) :: crank
-    !! convective velocity
+    !! marks `c` as vector, selects this overload
     INTEGER(I4B), INTENT(IN) :: term1
-    !! term1 denotes first order derivative in space or time
-    !! DEL_NONE => no derivative
-    !! DEL_X, DEL_Y, DEL_Z => space derivative
-    !! DEL_t => time derivative
+    !! derivative of the test function
+    !! `DEL_NONE` => no derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
+    !! `DEL_T` => time derivative
     INTEGER(I4B), INTENT(IN) :: term2
-    !! term2 denotes first order derivative in space or time
-    !! DEL_NONE => no derivative
-    !! DEL_X, DEL_Y, DEL_Z => space derivative
-    !! DEL_t => time derivative
+    !! derivative of the trial function
+    !! `DEL_NONE` => no derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
+    !! `DEL_T` => time derivative
     INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
-    !! This option is used to create
-    !! ncopy Mii(I,J,a,b)
-    !! and Mi1(I,J,a,b)
-    !! and M1i(I,J,a,b)
+    !! Sets the block layout of the result, see
+    !! [[Mat4_STConvectiveMatrix_1]].
     CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: projecton
-    !! "trial" take projection of C on trial
-    !! "test" take projection of C on test
-    !! it is needed only when
-    !! term1=term2= {del_x, del_y, del_z, del_x_all}
+    !! `"trial"` takes the projection of `c` on the trial function.
+    !! Any other value takes the projection on the test function.
+    !! Required when `term1` and `term2` are both space derivatives.
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! returned finite element matrix.
   END FUNCTION Mat4_STConvectiveMatrix_3
@@ -166,40 +265,70 @@ END INTERFACE STConvectiveMatrix
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-11-22
-! update: 2021-11-22
-! summary: Returns the space-time convective matrix in rank-4 array
+! summary: Returns the space-time convective matrix, scalar and velocity
+!
+! Returns a rank-4 array for a convective term.
+! The term has a scalar coefficient `c1` and a velocity `c2`.
+! The scalar `c1` is typically the density.
+!
+! This function works like [[Mat4_STConvectiveMatrix_3]].
+! The scalar `c1` multiplies the integrand.
+! The velocity `c2` plays the role of `c` there.
+!
+! In `ans(I, J, a, b)`, `I` is a space node and `a` a time function of
+! the test function.
+! Likewise `J` and `b` belong to the trial function.
+!
+! @note
+! Pass `projecton` when `term1` and `term2` are both space
+! derivatives.
+! @endnote
+!
+! @note
+! For a pair of `term1` and `term2` that is not supported, the function
+! does not set `ans`. The result stays unallocated.
+! @endnote
+!
+! Examples
+!
+! - [test 5](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_5.F90)
+!
+! See also: [[Mat4_STConvectiveMatrix_3]]
 
 INTERFACE
   MODULE PURE FUNCTION Mat4_STConvectiveMatrix_4(test, trial, c1, c2, &
       & c1rank, c2rank, term1, term2, opt, projecton) RESULT(ans)
     CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    !! space-time shape data of the test function
+    !! one entry per time quadrature point
     CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    !! space-time shape data of the trial function
+    !! one entry per time quadrature point
     TYPE(FEVariable_), INTENT(IN) :: c1
-    !! Scalar FE variable
+    !! scalar FEVariable, for example the density
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! convective velocity, vector FEVariable,
+    !! vector FEVariable, the convective velocity
     TYPE(FEVariableScalar_), INTENT(IN) :: c1rank
-    !! Scalar FE variable
+    !! marks `c1` as scalar, selects this overload
     TYPE(FEVariableVector_), INTENT(IN) :: c2rank
-    !! vector FEVariable,
+    !! marks `c2` as vector, selects this overload
     INTEGER(I4B), INTENT(IN) :: term1
-    !! term1 denotes first order derivative in space or time
-    !! DEL_NONE => no derivative
-    !! DEL_X, DEL_Y, DEL_Z, DEL_X_ALL => space derivative
-    !! DEL_t => time derivative
+    !! derivative of the test function
+    !! `DEL_NONE` => no derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
+    !! `DEL_T` => time derivative
     INTEGER(I4B), INTENT(IN) :: term2
-    !! term2 denotes first order derivative in space or time
-    !! DEL_NONE => no derivative
-    !! DEL_X, DEL_Y, DEL_Z, DEL_X_ALL => space derivative
-    !! DEL_t => time derivative
+    !! derivative of the trial function
+    !! `DEL_NONE` => no derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
+    !! `DEL_T` => time derivative
     INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
-    !! This option is used to create
-    !! ncopy Mii(I,J,a,b)
-    !! and Mi1(I,J,a,b)
-    !! and M1i(I,J,a,b)
+    !! Sets the block layout of the result, see
+    !! [[Mat4_STConvectiveMatrix_1]].
     CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: projecton
-    !! "trial" take projection of C on trial
-    !! "test" take projection of C on test
+    !! `"trial"` takes the projection of `c2` on the trial function.
+    !! Any other value takes the projection on the test function.
+    !! Required when `term1` and `term2` are both space derivatives.
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! returned finite element matrix.
   END FUNCTION Mat4_STConvectiveMatrix_4
@@ -215,29 +344,64 @@ END INTERFACE STConvectiveMatrix
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-11-22
-! update: 2021-11-22
-! summary: Returns the space-time convective matrix in rank-4 array
+! summary: Returns the space-time convective matrix in block form, with a
+!   velocity
 !
-! This is a special matrix
-! it calls STCM_13a, STCM_13b, STCM_13c, STCM_13d
-! it calls STCM_14a, STCM_14b, STCM_14c, STCM_14d
+! Returns the space-time matrix of a convective term with a velocity `c`.
+! The matrix is built from `nsd x nsd` blocks of the product
+! `v(i) dN/dx(j)`, where `nsd` is the number of space dimensions.
+! The index `i` runs over the velocity components.
+! The index `j` runs over the space directions.
+!
+! `opt(1)` selects which index belongs to the rows:
+!
+! - `opt(1) = 1`: the velocity index `i` is on the row blocks.
+! - any other value: the velocity index `i` is on the column blocks.
+!
+! Exactly one of `term1` and `term2` must be a space derivative.
+! The other one must be `DEL_NONE` or `DEL_T`.
+! The space derivative may be `DEL_X`, `DEL_Y`, `DEL_Z` or `DEL_X_ALL`.
+!
+! In one space dimension there is a single block.
+! Then both values of `opt(1)` give the same result.
+!
+! @note
+! For a pair of `term1` and `term2` that is not supported, the function
+! does not set `ans`. The result stays unallocated.
+! @endnote
+!
+! Examples
+!
+! - [test 6](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_6.F90)
+!
+! See also: [[Mat4_STConvectiveMatrix_6]]
 
 INTERFACE
   MODULE PURE FUNCTION Mat4_STConvectiveMatrix_5(test, trial, c, crank, &
     & term1, term2, opt) RESULT(ans)
     CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    !! space-time shape data of the test function
+    !! one entry per time quadrature point
     CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    !! space-time shape data of the trial function
+    !! one entry per time quadrature point
     TYPE(FEVariable_), INTENT(IN) :: c
-    !! convective velocity
+    !! vector FEVariable, the convective velocity
     TYPE(FEVariableVector_), INTENT(IN) :: crank
-    !! convective velocity
+    !! marks `c` as vector, selects this overload
     INTEGER(I4B), INTENT(IN) :: term1
-    !!
+    !! derivative of the test function
+    !! `DEL_NONE` => no derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
+    !! `DEL_T` => time derivative
     INTEGER(I4B), INTENT(IN) :: term2
-    !!
+    !! derivative of the trial function
+    !! `DEL_NONE` => no derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
+    !! `DEL_T` => time derivative
     INTEGER( I4B ), INTENT( IN ) :: opt(1)
-    !! 1 --> v(i) dNTdXt(:,:,j)
-    !! 2 --> dNTdXt(:,:,i) v(j)
+    !! `opt(1) = 1` gives `v(i) dNTdXt(:,:,j)`
+    !! Any other value gives `dNTdXt(:,:,i) v(j)`
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! returned finite element matrix.
   END FUNCTION Mat4_STConvectiveMatrix_5
@@ -253,35 +417,85 @@ END INTERFACE STConvectiveMatrix
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-11-22
-! update: 2021-11-22
-! summary: Returns the space-time convective matrix in rank-4 array
+! summary: Returns the space-time convective matrix in block form, with
+!   a scalar and a velocity
 !
-! This is a special matrix
-! it calls STCM_15a, STCM_15b, STCM_15c, STCM_15d
-! it calls STCM_16a, STCM_16b, STCM_16c, STCM_16d
-! it calls STCM_17a, STCM_17b, STCM_17c, STCM_17d
+! Returns the space-time matrix of a convective term with a scalar
+! coefficient `c1` and a velocity `c2`.
+! The scalar `c1` is typically the density.
+! The matrix is built from `nsd x nsd` blocks, as in
+! [[Mat4_STConvectiveMatrix_5]].
+! The scalar `c1` multiplies the integrand.
+!
+! `opt(1)` selects which index belongs to the rows:
+!
+! - `opt(1) = 1`: the velocity index `i` is on the row blocks.
+! - any other value: the velocity index `i` is on the column blocks.
+!
+! The function handles these pairs:
+!
+! - `term1 = DEL_NONE` with `term2` a space derivative.
+! - `term1 = DEL_T` with `term2` a space derivative.
+! - `term1` a space derivative with `term2 = DEL_NONE`.
+! - `term1` a space derivative with `term2 = DEL_T`.
+! - `term1` and `term2` both space derivatives.
+!
+! In the last case, `projecton = "test"` takes the projection of `c2`
+! on the test function.
+! Any other value takes the projection on the trial function.
+!
+! @note
+! Pass `projecton` when `term1` and `term2` are both space
+! derivatives.
+! @endnote
+!
+! @note
+! In the supported pairs, a space derivative is `DEL_X`, `DEL_Y` or
+! `DEL_Z`. `DEL_X_ALL` is not handled.
+! For any other pair the function does not set `ans`.
+! The result stays unallocated.
+! @endnote
+!
+! Examples
+!
+! - [test 6](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_6.F90)
+!
+! See also: [[Mat4_STConvectiveMatrix_5]]
 
 INTERFACE
   MODULE PURE FUNCTION Mat4_STConvectiveMatrix_6(test, trial, c1, &
     & c2, c1rank, c2rank, term1, term2, opt, projecton) RESULT(ans)
     CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    !! space-time shape data of the test function
+    !! one entry per time quadrature point
     CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    !! space-time shape data of the trial function
+    !! one entry per time quadrature point
     TYPE(FEVariable_), INTENT(IN) :: c1
-    !! scalar FEVariable
+    !! scalar FEVariable, for example the density
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! vector FEVariable
+    !! vector FEVariable, the convective velocity
     TYPE(FEVariableScalar_), INTENT( IN ) :: c1rank
-    !! scalar FEvariable
+    !! marks `c1` as scalar, selects this overload
     TYPE(FEVariableVector_), INTENT( IN ) :: c2rank
-    !! vector FEVariable
+    !! marks `c2` as vector, selects this overload
     INTEGER(I4B), INTENT(IN) :: term1
-    !!
+    !! derivative of the test function
+    !! `DEL_NONE` => no derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z` => space derivative
+    !! `DEL_T` => time derivative
     INTEGER(I4B), INTENT(IN) :: term2
-    !!
+    !! derivative of the trial function
+    !! `DEL_NONE` => no derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z` => space derivative
+    !! `DEL_T` => time derivative
     INTEGER( I4B ), INTENT( IN ) :: opt(1)
-    !! 1 --> v(i) dNTdXt(:,:,j)
-    !! 2 --> dNTdXt(:,:,i) v(j)
+    !! `opt(1) = 1` gives `v(i) dNTdXt(:,:,j)`
+    !! Any other value gives `dNTdXt(:,:,i) v(j)`
     CHARACTER(LEN=*), OPTIONAL, INTENT( IN ) :: projecton
+    !! `"test"` takes the projection of `c2` on the test function.
+    !! Any other value takes the projection on the trial function.
+    !! Required when `term1` and `term2` are both space derivatives.
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! returned finite element matrix.
   END FUNCTION Mat4_STConvectiveMatrix_6

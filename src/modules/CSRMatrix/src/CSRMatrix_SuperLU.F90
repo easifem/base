@@ -18,22 +18,33 @@
 ! date: 2023-01-26
 ! summary: Direct solver SuperLU for [[CSRMatrix_]]
 !
-! [[LinSolve]] solves `A X = B` with the SuperLU routine `dgssvx`. The
-! SuperLU data (a copy of the matrix in compressed column form, the
-! right-hand sides, the options, the permutations, the scalings and the
-! L and U factors) are kept in `A%slu`, so that later calls can factor
-! a matrix with the same sparsity pattern again, or reuse the factors
-! for a new right-hand side (`isFactored`). [[SuperluDeallocate]] frees
-! them.
+! [[LinSolve]] solves `A X = B` with the SuperLU routine `dgssvx`.
+! It stores the SuperLU data in `A%slu`. These data are a copy of the
+! matrix in compressed column form, the right-hand sides and the
+! options. They also hold the permutations, the scalings and the L and
+! U factors.
+!
+! Later calls can factor a matrix with the same sparsity pattern again.
+! They can also reuse the factors for a new right-hand side, with
+! `isFactored`. [[SuperluDeallocate]] frees the data.
 !
 ! The other routines are the steps of [[LinSolve]]. All of them need
-! the SuperLU library (`USE_SuperLU`); without it they stop with an
+! the SuperLU library (`USE_SuperLU`). Without it they stop with an
 ! error.
 !
+! The solver options of [[LinSolve]] work differently for the four
+! specific routines.
+!
+! - For one right-hand side with a separate `x`, the options apply at
+!   every call.
+! - For the other three routines, the options apply at the first call
+!   only. A later call changes only the factorization mode and the
+!   transpose flag.
+!
 ! Changes:
-!   - 2026-11-17: the factors are kept for isFactored, new argument
-!     isFreeFactors (easifem/base#358); reformatted with obj_ names and
-!     docblocks
+!   - 2026-11-17: the solve keeps the factors for `isFactored`. New
+!     argument `isFreeFactors` (easifem/base#358). New docblocks and
+!     `obj_` names.
 
 MODULE CSRMatrix_Superlu
 USE BaseType, ONLY: CSRMatrix_
@@ -56,16 +67,31 @@ PUBLIC :: SuperluDeallocate
 ! date: 2023-01-26
 ! summary: Copy the matrix to the SuperLU matrix A
 !
-! Description:
-!   Allocates the compressed column copy of `obj%A` in `obj%slu` and
-!   creates the SuperLU matrix `obj%slu%A`. The CSR storage of row-major
-!   `obj` is the CSC storage of its transpose, which is why LinSolve
-!   solves with `Trans = TRANS`. Stops if it was already initiated.
+! Copies the values and the sparsity pattern of `obj` into `obj%slu`.
+! It then creates the SuperLU matrix `obj%slu%A` from this copy.
+!
+! The CSR storage of `obj` is the compressed column storage of its
+! transpose. For this reason [[LinSolve]] calls SuperLU with the
+! opposite transpose flag.
+!
+! @note
+! `obj` must be an initiated matrix with allocated values, and `obj%slu`
+! must exist. The routine stops with an error if `obj%slu%A` is already
+! initiated.
+! @endnote
+!
+! [[LinSolve]] calls this routine on its first call.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/InitiateSuperluA_test_1.F90)
+!
+! See also: [[SetSuperluA]], [[LinSolve]]
 
 INTERFACE InitiateSuperluA
   MODULE SUBROUTINE obj_InitiateSuperluA(obj)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
   END SUBROUTINE obj_InitiateSuperluA
 END INTERFACE InitiateSuperluA
 
@@ -77,14 +103,22 @@ END INTERFACE InitiateSuperluA
 ! date: 2023-01-26
 ! summary: Copy new values of the matrix to the SuperLU matrix A
 !
-! Description:
-!   The sparsity pattern must be the one of [[InitiateSuperluA]]; only
-!   the values are copied.
+! Copies the current values of `obj` into `obj%slu`. The SuperLU matrix
+! `obj%slu%A` then holds the new values. The sparsity pattern is not
+! copied again.
+!
+! @note
+! Call [[InitiateSuperluA]] first. The sparsity pattern of `obj` must
+! not change after that. The routine stops with an error if the sizes
+! do not match.
+! @endnote
+!
+! See also: [[InitiateSuperluA]], [[LinSolve]]
 
 INTERFACE SetSuperluA
   MODULE SUBROUTINE obj_SetSuperluA(obj)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
   END SUBROUTINE obj_SetSuperluA
 END INTERFACE SetSuperluA
 
@@ -96,17 +130,28 @@ END INTERFACE SetSuperluA
 ! date: 2023-01-26
 ! summary: Allocate the right-hand sides and the solutions
 !
-! Description:
-!   Copies `rhs` (one right-hand side) to `obj%slu%rhs` and creates the
-!   SuperLU dense matrices `B` and `X`. Stops if they were already
-!   initiated.
+! Stores one right-hand side in `obj%slu` and allocates space for the
+! solution. It then creates the SuperLU dense matrices `B` and `X`.
+!
+! @note
+! Initiate `obj` first. `obj%slu` must already exist, and its `B` and
+! `X` must still be empty. Otherwise the routine stops with an error.
+! @endnote
+!
+! [[LinSolve]] calls this routine on its first call.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/InitiateSuperluRHS_test_1.F90)
+!
+! See also: [[SetSuperluRHS]], [[LinSolve]]
 
 INTERFACE InitiateSuperluRHS
   MODULE SUBROUTINE obj_InitiateSuperluRHS1(obj, rhs)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
     REAL(DFP), INTENT(IN) :: rhs(:)
-    !! right-hand side
+    !! right-hand side, `SIZE(rhs)` is the number of rows of the system
   END SUBROUTINE obj_InitiateSuperluRHS1
 END INTERFACE InitiateSuperluRHS
 
@@ -118,17 +163,30 @@ END INTERFACE InitiateSuperluRHS
 ! date: 2023-01-26
 ! summary: Allocate the right-hand sides and the solutions
 !
-! Description:
-!   Copies `rhs` (one right-hand side per column) to `obj%slu%rhs` and
-!   creates the SuperLU dense matrices `B` and `X`. Stops if they were
-!   already initiated.
+! Stores several right-hand sides in `obj%slu`, one per column of `rhs`.
+! It allocates space for the solutions. It then creates the SuperLU
+! dense matrices `B` and `X`.
+!
+! @note
+! Initiate `obj` first. `obj%slu` must already exist, and its `B` and
+! `X` must still be empty. Otherwise the routine stops with an error.
+! @endnote
+!
+! [[LinSolve]] calls this routine on its first call.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/InitiateSuperluRHS_test_1.F90)
+!
+! See also: [[SetSuperluRHS]], [[LinSolve]]
 
 INTERFACE InitiateSuperluRHS
   MODULE SUBROUTINE obj_InitiateSuperluRHS2(obj, rhs)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
     REAL(DFP), INTENT(IN) :: rhs(:, :)
-    !! right-hand sides, one per column
+    !! right-hand sides, one per column, `SIZE(rhs, 1)` is the number
+    !! of rows of the system
   END SUBROUTINE obj_InitiateSuperluRHS2
 END INTERFACE InitiateSuperluRHS
 
@@ -140,15 +198,23 @@ END INTERFACE InitiateSuperluRHS
 ! date: 2023-01-26
 ! summary: Copy new right-hand sides
 !
-! Description:
-!   The size must be the one of [[InitiateSuperluRHS]].
+! Copies one new right-hand side into `obj%slu`. The solver uses it in
+! the next solve.
+!
+! @note
+! Call [[InitiateSuperluRHS]] first. `rhs` must have the size used
+! there, with one right-hand side. Otherwise the routine stops with an
+! error.
+! @endnote
+!
+! See also: [[InitiateSuperluRHS]], [[LinSolve]]
 
 INTERFACE SetSuperluRHS
   MODULE SUBROUTINE obj_SetSuperluRHS1(obj, rhs)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
     REAL(DFP), INTENT(IN) :: rhs(:)
-    !! right-hand side
+    !! right-hand side, `SIZE(rhs)` is the number of rows of the system
   END SUBROUTINE obj_SetSuperluRHS1
 END INTERFACE SetSuperluRHS
 
@@ -160,15 +226,23 @@ END INTERFACE SetSuperluRHS
 ! date: 2023-01-26
 ! summary: Copy new right-hand sides
 !
-! Description:
-!   The size must be the one of [[InitiateSuperluRHS]].
+! Copies several new right-hand sides into `obj%slu`, one per column of
+! `rhs`. The solver uses them in the next solve.
+!
+! @note
+! Call [[InitiateSuperluRHS]] first. `rhs` must have the shape used
+! there. Otherwise the routine stops with an error.
+! @endnote
+!
+! See also: [[InitiateSuperluRHS]], [[LinSolve]]
 
 INTERFACE SetSuperluRHS
   MODULE SUBROUTINE obj_SetSuperluRHS2(obj, rhs)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
     REAL(DFP), INTENT(IN) :: rhs(:, :)
-    !! right-hand sides, one per column
+    !! right-hand sides, one per column, `SIZE(rhs, 1)` is the number
+    !! of rows of the system
   END SUBROUTINE obj_SetSuperluRHS2
 END INTERFACE SetSuperluRHS
 
@@ -178,14 +252,24 @@ END INTERFACE SetSuperluRHS
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-01-26
-! summary: Copy the solutions
+! summary: Copy the solution of one right-hand side
+!
+! Copies the solution stored in `obj%slu` into `x`.
+!
+! @note
+! The solution must exist, so call [[InitiateSuperluRHS]] and solve
+! first. `x` must have the size of the system, with one right-hand side.
+! Otherwise the routine stops with an error.
+! @endnote
+!
+! See also: [[InitiateSuperluRHS]], [[LinSolve]]
 
 INTERFACE GetSuperluX
   MODULE SUBROUTINE obj_GetSuperluX1(obj, x)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
     REAL(DFP), INTENT(INOUT) :: x(:)
-    !! solution
+    !! solution, `SIZE(x)` is the number of rows of the system
   END SUBROUTINE obj_GetSuperluX1
 END INTERFACE GetSuperluX
 
@@ -195,14 +279,25 @@ END INTERFACE GetSuperluX
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-01-26
-! summary: Copy the solutions
+! summary: Copy the solutions of several right-hand sides
+!
+! Copies the solutions stored in `obj%slu` into `x`, one per column.
+!
+! @note
+! The solutions must exist, so call [[InitiateSuperluRHS]] and solve
+! first. `x` must have the shape of the right-hand sides. Otherwise the
+! routine stops with an error.
+! @endnote
+!
+! See also: [[InitiateSuperluRHS]], [[LinSolve]]
 
 INTERFACE GetSuperluX
   MODULE SUBROUTINE obj_GetSuperluX2(obj, x)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
     REAL(DFP), INTENT(INOUT) :: x(:, :)
-    !! solutions, one per column
+    !! solutions, one per column, `SIZE(x, 1)` is the number of rows
+    !! of the system
   END SUBROUTINE obj_GetSuperluX2
 END INTERFACE GetSuperluX
 
@@ -214,16 +309,26 @@ END INTERFACE GetSuperluX
 ! date: 2023-01-26
 ! summary: Set the default SuperLU options
 !
-! Description:
-!   `set_default_options` of SuperLU, then equilibration, transposed
-!   solve (`Trans = TRANS`), COLAMD ordering, new factorization, double
-!   precision iterative refinement, pivot growth, partial pivoting
-!   (threshold 1) and condition number.
+! Sets `obj%slu%options` to the defaults of SuperLU. It then changes
+! these options.
+!
+! 1. Equilibrate the matrix.
+! 2. Solve the transposed system, `Trans_t%TRANS`.
+! 3. Use the COLAMD column ordering.
+! 4. Compute a new factorization, `Fact_t%DOFACT`.
+! 5. Refine the solution in double precision.
+! 6. Compute the reciprocal pivot growth.
+! 7. Use partial pivoting with threshold 1.
+! 8. Estimate the condition number.
+!
+! Use [[SetSuperluOptions]] to change single options afterwards.
+!
+! See also: [[SetSuperluOptions]], [[LinSolve]]
 
 INTERFACE InitiateSuperluOptions
   MODULE SUBROUTINE obj_InitiateSuperluOptions(obj)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
   END SUBROUTINE obj_InitiateSuperluOptions
 END INTERFACE InitiateSuperluOptions
 
@@ -235,13 +340,19 @@ END INTERFACE InitiateSuperluOptions
 ! date: 2023-01-26
 ! summary: Set SuperLU options
 !
-! Only the options that are present are changed in
-! `obj%slu%options`.
+! Sets options of SuperLU in `obj%slu%options`. It sets only the options
+! that you pass. All others keep their values.
+!
+! The values of the integer options are the constants of the SuperLU
+! Fortran interface, for example `Fact_t%DOFACT`.
+!
+! See also: [[InitiateSuperluOptions]], [[LinSolve]]
 !
 ! Changes:
-!   - 2026-11-18: argument names in camelCase; ILU_DropRule,
-!     ILU_DropTol, ILU_FillFactor and ILU_MILU are renamed iluDropRule,
-!     iluDropTol, iluFillFactor and iluMilu
+!   - 2026-11-18: new argument names `iluDropRule`, `iluDropTol`,
+!     `iluFillFactor` and `iluMilu`. They replace `ILU_DropRule`,
+!     `ILU_DropTol`, `ILU_FillFactor` and `ILU_MILU`. The other names
+!     use `camelCase` too.
 
 INTERFACE SetSuperluOptions
   MODULE SUBROUTINE obj_SetSuperluOptions(obj, fact, equil, colPerm, trans, &
@@ -252,29 +363,33 @@ INTERFACE SetSuperluOptions
                                           iluFillFactor, iluMilu, &
                                           printStat)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: fact
-    !! Fact_t%DOFACT, SamePattern, SamePattern_SameRowPerm or FACTORED
+    !! factorization mode, `Fact_t%DOFACT`, `Fact_t%SamePattern`,
+    !! `Fact_t%SamePattern_SameRowPerm` or `Fact_t%FACTORED`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: equil
-    !! equilibrate the matrix, yes_no_t%YES or NO
+    !! equilibrate the matrix, `yes_no_t%YES` or `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: colPerm
-    !! column ordering, Colperm_t%NATURAL, MMD_ATA, MMD_AT_PLUS_A, COLAMD or
-    !! MY_PERMC
+    !! column ordering, `Colperm_t%NATURAL`, `Colperm_t%MMD_ATA`,
+    !! `Colperm_t%MMD_AT_PLUS_A`, `Colperm_t%COLAMD` or
+    !! `Colperm_t%MY_PERMC`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: trans
-    !! Trans_t%NOTRANS, TRANS or CONJ
+    !! `Trans_t%NOTRANS`, `Trans_t%TRANS` or `Trans_t%CONJ`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: iterRefine
-    !! iterative refinement, IterRefine_t%NOREFINE, SLU_SINGLE, SLU_DOUBLE or
-    !! SLU_EXTRA
+    !! iterative refinement, `IterRefine_t%NOREFINE`,
+    !! `IterRefine_t%SLU_SINGLE`, `IterRefine_t%SLU_DOUBLE` or
+    !! `IterRefine_t%SLU_EXTRA`
     REAL(DFP), OPTIONAL, INTENT(IN) :: diagPivotThresh
     !! threshold of partial pivoting, between 0 and 1
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: symmetricMode
-    !! symmetric mode, yes_no_t%YES or NO
+    !! symmetric mode, `yes_no_t%YES` or `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: pivotGrowth
-    !! compute the reciprocal pivot growth, yes_no_t%YES or NO
+    !! compute the reciprocal pivot growth, `yes_no_t%YES` or
+    !! `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: conditionNumber
-    !! estimate the condition number, yes_no_t%YES or NO
+    !! estimate the condition number, `yes_no_t%YES` or `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: rowPerm
-    !! row permutation, rowperm_t
+    !! row permutation, a constant of `rowperm_t`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: iluDropRule
     !! drop rule of ILU
     REAL(DFP), OPTIONAL, INTENT(IN) :: iluDropTol
@@ -282,9 +397,9 @@ INTERFACE SetSuperluOptions
     REAL(DFP), OPTIONAL, INTENT(IN) :: iluFillFactor
     !! fill factor of ILU
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: iluMilu
-    !! modified ILU, milu_t
+    !! modified ILU, a constant of `milu_t`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: printStat
-    !! print the statistics, yes_no_t%YES or NO
+    !! print the statistics, `yes_no_t%YES` or `yes_no_t%NO`
   END SUBROUTINE obj_SetSuperluOptions
 END INTERFACE SetSuperluOptions
 
@@ -296,14 +411,25 @@ END INTERFACE SetSuperluOptions
 ! date: 2023-01-26
 ! summary: Call dgssvx of SuperLU
 !
-! Description:
-!   Solves with the options, the matrix, the right-hand sides and the
-!   work arrays in `obj%slu`. The status is in `obj%slu%info`.
+! Solves the system with the SuperLU routine `dgssvx`. It reads the
+! options, the matrix, the right-hand sides and the work arrays from
+! `obj%slu`. It writes the solutions to `obj%slu`.
+!
+! The routine keeps the L and U factors in `obj%slu`. The status code
+! of `dgssvx` is in `obj%slu%info`.
+!
+! @note
+! Call [[InitiateSuperluDGSSVXParam]] first. The routine stops with an
+! error if a work array is not allocated.
+! @endnote
+!
+! See also: [[InitiateSuperluDGSSVXParam]], [[SuperluDisplayStat]],
+! [[LinSolve]]
 
 INTERFACE SuperluDGSSVX
   MODULE SUBROUTINE obj_SuperluDGSSVX(obj)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
   END SUBROUTINE obj_SuperluDGSSVX
 END INTERFACE SuperluDGSSVX
 
@@ -315,14 +441,24 @@ END INTERFACE SuperluDGSSVX
 ! date: 2023-01-26
 ! summary: Allocate the work arrays of dgssvx
 !
-! Description:
-!   The permutations `perm_c`, `perm_r`, the elimination tree `etree`,
-!   the scalings `R`, `C` and the error bounds `ferr`, `berr`.
+! Allocates the arrays that `dgssvx` needs, in `obj%slu`. These are the
+! permutations `perm_c` and `perm_r`, the elimination tree `etree`, the
+! scalings `R` and `C`, and the error bounds `ferr` and `berr`.
+!
+! The sizes follow from the matrix and from the number of right-hand
+! sides in `obj%slu%rhs`.
+!
+! @note
+! Call [[InitiateSuperluRHS]] first. The number of right-hand sides
+! comes from `obj%slu%rhs`.
+! @endnote
+!
+! See also: [[SuperluDGSSVX]], [[InitiateSuperluRHS]]
 
 INTERFACE InitiateSuperluDGSSVXParam
   MODULE SUBROUTINE obj_InitiateSuperluDGSSVXParam(obj)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
   END SUBROUTINE obj_InitiateSuperluDGSSVXParam
 END INTERFACE InitiateSuperluDGSSVXParam
 
@@ -334,15 +470,24 @@ END INTERFACE InitiateSuperluDGSSVXParam
 ! date: 2023-01-26
 ! summary: Display the statistics of the last solve
 !
-! Description:
-!   Only when `PrintStat = yes_no_t%YES`: pivot growth, condition number,
-!   refinement steps and error bounds, the SuperLU statistics and the
-!   memory used.
+! Prints the statistics of the last solve. It prints only if the option
+! `PrintStat` is `yes_no_t%YES`. Otherwise it does nothing.
+!
+! The output has these parts.
+!
+! 1. The reciprocal pivot growth, if the option `PivotGrowth` is on.
+! 2. The condition number, if the option `ConditionNumber` is on.
+! 3. The refinement steps and error bounds of each right-hand side, if
+!    iterative refinement is on.
+! 4. The SuperLU statistics.
+! 5. The memory needed, in millions of bytes.
+!
+! See also: [[SuperluDGSSVX]], [[SetSuperluOptions]]
 
 INTERFACE SuperluDisplayStat
   MODULE SUBROUTINE obj_SuperluDisplayStat(obj)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
   END SUBROUTINE obj_SuperluDisplayStat
 END INTERFACE SuperluDisplayStat
 
@@ -354,15 +499,26 @@ END INTERFACE SuperluDisplayStat
 ! date: 2023-01-26
 ! summary: Free all SuperLU data of a matrix
 !
-! Description:
-!   Frees the arrays, the SuperLU matrices A, B, X, L and U, the work
-!   array and the statistics, and deallocates `obj%slu`. It is called by
-!   the Deallocate of [[CSRMatrix_]].
+! Frees all SuperLU data of `obj`. It frees the copy of the matrix, the
+! right-hand sides, the solutions and the L and U factors. It also
+! frees the work arrays and the statistics. It then deallocates
+! `obj%slu`.
+!
+! Nothing happens if `obj%slu` does not exist. The values of `obj` are
+! not changed. A later [[LinSolve]] sets up the SuperLU data again.
+!
+! The `Deallocate` method of [[CSRMatrix_]] calls this routine.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SuperluDeallocate_test_1.F90)
+!
+! See also: [[LinSolve]]
 
 INTERFACE SuperluDeallocate
   MODULE SUBROUTINE obj_SuperluDeallocate(obj)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! matrix, obj%slu holds the SuperLU data
+    !! matrix, `obj%slu` holds the SuperLU data
   END SUBROUTINE obj_SuperluDeallocate
 END INTERFACE SuperluDeallocate
 
@@ -374,32 +530,44 @@ END INTERFACE SuperluDeallocate
 ! date: 2023-01-26
 ! summary: Solve A X = B with SuperLU, one right-hand side
 !
-! Description:
-!   Solves `a x = b` with SuperLU (`dgssvx`).
+! Solves the linear system `a x = b` with the SuperLU direct solver.
+! The solution goes to `x`, and `b` is not changed.
 !
-!   - The first call sets up the SuperLU data of `a` and factors `a`.
-!   - A later call with `isFactored = .TRUE.` uses the stored factors
-!     (`Fact = FACTORED`), so only the new right-hand side is solved; new
-!     values of `a` are ignored.
-!   - With `isFactored = .FALSE.` (default) the matrix is factored again
-!     with the same sparsity pattern (`Fact = SamePattern`).
-!   - The factors are kept after the solve. With `isFreeFactors = .TRUE.`
-!     they are freed at the end to save memory; the next call must then use
-!     `isFactored = .FALSE.`, a call with `isFactored = .TRUE.` stops with
-!     an error.
+! The routine behaves as follows.
 !
-!   The options (colPerm to printStat) are applied at every call.
+! 1. On the first call, it sets up the SuperLU data of `a` and factors
+!    `a` into L and U.
+! 2. On a later call with `isFactored = .TRUE.`, it reuses the stored
+!    factors and solves for the new `b`. It ignores new values of `a`.
+! 3. On a later call with `isFactored = .FALSE.`, it copies the new
+!    values of `a` and factors again. The sparsity pattern of `a` must
+!    not change.
+!
+! The factors stay in memory after the solve. Set `isFreeFactors` to
+! `.TRUE.` to free them and save memory. The next call must then use
+! `isFactored = .FALSE.`. Otherwise it stops with an error.
+!
+! The solver options `colPerm` to `printStat` take effect at every call.
+!
+! @note
+! Build with `USE_SuperLU`. Otherwise the routine stops with an error.
+! @endnote
 !
 ! Changes:
-!   - 2026-11-17: the L and U factors are kept after a solve, so that
-!     `isFactored = .TRUE.` works (it crashed before); new argument
+!   - 2026-11-17: the solve keeps the L and U factors. Now
+!     `isFactored = .TRUE.` works, it crashed before. New argument
 !     `isFreeFactors`, easifem/base#358
-!   - 2026-11-18: argument names in camelCase (x, a, b and the
-!     options)
+!   - 2026-11-18: new `camelCase` names for `x`, `a`, `b` and the
+!     options
 !
 ! Examples
 !
-! Full example: src/modules/CSRMatrix/examples/LinSolve_test_1.F90
+! - [test 1](|base|CSRMatrix/examples/LinSolve_test_1.F90)
+!   reuse of the factors, one right-hand side
+! - [test 2](|base|CSRMatrix/examples/LinSolve_test_2.F90)
+!   transpose solve and options
+!
+! See also: [[SuperluDeallocate]]
 
 INTERFACE LinSolve
   MODULE SUBROUTINE obj_LinSolve1(x, a, b, isTranspose, isFactored, colPerm, &
@@ -410,31 +578,38 @@ INTERFACE LinSolve
     REAL(DFP), INTENT(INOUT) :: x(:)
     !! solution
     TYPE(CSRMatrix_), INTENT(INOUT) :: a
-    !! matrix, a%slu holds the SuperLU data
+    !! matrix, `a%slu` holds the SuperLU data
     REAL(DFP), INTENT(IN) :: b(:)
     !! right-hand side, not changed
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isTranspose
-    !! solve transpose(a) x = b instead, default false
+    !! solve `transpose(a) x = b` instead, default false
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFactored
     !! use the stored factors of the last factorization, default false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: colPerm
-    !! column ordering, Colperm_t%NATURAL, MMD_ATA, MMD_AT_PLUS_A, COLAMD or
-    !! MY_PERMC, default COLAMD
+    !! column ordering, `Colperm_t%NATURAL`, `Colperm_t%MMD_ATA`,
+    !! `Colperm_t%MMD_AT_PLUS_A`, `Colperm_t%COLAMD` or
+    !! `Colperm_t%MY_PERMC`, default `Colperm_t%COLAMD`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: equil
-    !! equilibrate the matrix, yes_no_t%YES or NO, default YES
+    !! equilibrate the matrix, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%YES`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: iterRefine
-    !! iterative refinement, IterRefine_t%NOREFINE, SLU_SINGLE, SLU_DOUBLE or
-    !! SLU_EXTRA, default SLU_DOUBLE
+    !! iterative refinement, `IterRefine_t%NOREFINE`,
+    !! `IterRefine_t%SLU_SINGLE`, `IterRefine_t%SLU_DOUBLE` or
+    !! `IterRefine_t%SLU_EXTRA`, default `IterRefine_t%SLU_DOUBLE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: pivotGrowth
-    !! compute the reciprocal pivot growth, yes_no_t%YES or NO, default NO
+    !! compute the reciprocal pivot growth, `yes_no_t%YES` or
+    !! `yes_no_t%NO`, default `yes_no_t%NO`
     REAL(DFP), OPTIONAL, INTENT(IN) :: diagPivotThresh
     !! threshold of partial pivoting, between 0 and 1, default 1
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: conditionNumber
-    !! estimate the condition number, yes_no_t%YES or NO, default NO
+    !! estimate the condition number, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: symmetricMode
-    !! symmetric mode, yes_no_t%YES or NO, default NO
+    !! symmetric mode, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: printStat
-    !! print the statistics, yes_no_t%YES or NO, default NO
+    !! print the statistics, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
     !! info of dgssvx, zero on success
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFreeFactors
@@ -450,33 +625,48 @@ END INTERFACE LinSolve
 ! date: 2023-01-26
 ! summary: Solve A X = B with SuperLU, several right-hand sides
 !
-! Description:
-!   Solves `a x = b` with SuperLU (`dgssvx`).
+! Solves `a x = b` with the SuperLU direct solver for several
+! right-hand sides at once. Each column of `b` is one right-hand side.
+! The matching solutions go to the columns of `x`, and `b` is not
+! changed.
 !
-!   - The first call sets up the SuperLU data of `a` and factors `a`.
-!   - A later call with `isFactored = .TRUE.` uses the stored factors
-!     (`Fact = FACTORED`), so only the new right-hand side is solved; new
-!     values of `a` are ignored.
-!   - With `isFactored = .FALSE.` (default) the matrix is factored again
-!     with the same sparsity pattern (`Fact = SamePattern`).
-!   - The factors are kept after the solve. With `isFreeFactors = .TRUE.`
-!     they are freed at the end to save memory; the next call must then use
-!     `isFactored = .FALSE.`, a call with `isFactored = .TRUE.` stops with
-!     an error.
+! The routine behaves as follows.
 !
-!   The options (colPerm to printStat) are applied at the first call only;
-!   later calls change only Fact and Trans.
+! 1. On the first call, it sets up the SuperLU data of `a` and factors
+!    `a` into L and U.
+! 2. On a later call with `isFactored = .TRUE.`, it reuses the stored
+!    factors and solves for the new `b`. It ignores new values of `a`.
+! 3. On a later call with `isFactored = .FALSE.`, it copies the new
+!    values of `a` and factors again. The sparsity pattern of `a` must
+!    not change.
+!
+! The factors stay in memory after the solve. Set `isFreeFactors` to
+! `.TRUE.` to free them and save memory. The next call must then use
+! `isFactored = .FALSE.`. Otherwise it stops with an error.
+!
+! @note
+! The solver options `colPerm` to `printStat` take effect on the first
+! call only. A later call uses only `isTranspose`, `isFactored`,
+! `isFreeFactors` and `info`.
+! @endnote
+!
+! @note
+! Build with `USE_SuperLU`. Otherwise the routine stops with an error.
+! @endnote
 !
 ! Changes:
-!   - 2026-11-17: the L and U factors are kept after a solve, so that
-!     `isFactored = .TRUE.` works (it crashed before); new argument
+!   - 2026-11-17: the solve keeps the L and U factors. Now
+!     `isFactored = .TRUE.` works, it crashed before. New argument
 !     `isFreeFactors`, easifem/base#358
-!   - 2026-11-18: argument names in camelCase (x, a, b and the
-!     options)
+!   - 2026-11-18: new `camelCase` names for `x`, `a`, `b` and the
+!     options
 !
 ! Examples
 !
-! Full example: src/modules/CSRMatrix/examples/LinSolve_test_1.F90
+! - [test 1](|base|CSRMatrix/examples/LinSolve_test_1.F90)
+!   reuse of the factors, two right-hand sides
+!
+! See also: [[SuperluDeallocate]]
 
 INTERFACE LinSolve
   MODULE SUBROUTINE obj_LinSolve2(x, a, b, isTranspose, isFactored, colPerm, &
@@ -487,31 +677,38 @@ INTERFACE LinSolve
     REAL(DFP), INTENT(INOUT) :: x(:, :)
     !! solutions, one per column
     TYPE(CSRMatrix_), INTENT(INOUT) :: a
-    !! matrix, a%slu holds the SuperLU data
+    !! matrix, `a%slu` holds the SuperLU data
     REAL(DFP), INTENT(IN) :: b(:, :)
     !! right-hand sides, one per column, not changed
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isTranspose
-    !! solve transpose(a) x = b instead, default false
+    !! solve `transpose(a) x = b` instead, default false
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFactored
     !! use the stored factors of the last factorization, default false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: colPerm
-    !! column ordering, Colperm_t%NATURAL, MMD_ATA, MMD_AT_PLUS_A, COLAMD or
-    !! MY_PERMC, default COLAMD
+    !! column ordering, `Colperm_t%NATURAL`, `Colperm_t%MMD_ATA`,
+    !! `Colperm_t%MMD_AT_PLUS_A`, `Colperm_t%COLAMD` or
+    !! `Colperm_t%MY_PERMC`, default `Colperm_t%COLAMD`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: equil
-    !! equilibrate the matrix, yes_no_t%YES or NO, default YES
+    !! equilibrate the matrix, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%YES`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: iterRefine
-    !! iterative refinement, IterRefine_t%NOREFINE, SLU_SINGLE, SLU_DOUBLE or
-    !! SLU_EXTRA, default SLU_DOUBLE
+    !! iterative refinement, `IterRefine_t%NOREFINE`,
+    !! `IterRefine_t%SLU_SINGLE`, `IterRefine_t%SLU_DOUBLE` or
+    !! `IterRefine_t%SLU_EXTRA`, default `IterRefine_t%SLU_DOUBLE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: pivotGrowth
-    !! compute the reciprocal pivot growth, yes_no_t%YES or NO, default NO
+    !! compute the reciprocal pivot growth, `yes_no_t%YES` or
+    !! `yes_no_t%NO`, default `yes_no_t%NO`
     REAL(DFP), OPTIONAL, INTENT(IN) :: diagPivotThresh
     !! threshold of partial pivoting, between 0 and 1, default 1
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: conditionNumber
-    !! estimate the condition number, yes_no_t%YES or NO, default NO
+    !! estimate the condition number, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: symmetricMode
-    !! symmetric mode, yes_no_t%YES or NO, default NO
+    !! symmetric mode, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: printStat
-    !! print the statistics, yes_no_t%YES or NO, default NO
+    !! print the statistics, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
     !! info of dgssvx, zero on success
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFreeFactors
@@ -527,33 +724,46 @@ END INTERFACE LinSolve
 ! date: 2023-01-26
 ! summary: Solve A X = B with SuperLU, solution returned in B
 !
-! Description:
-!   Solves `a x = b` with SuperLU (`dgssvx`).
+! Solves `a x = b` with the SuperLU direct solver. The solution
+! overwrites the right-hand side `b`.
 !
-!   - The first call sets up the SuperLU data of `a` and factors `a`.
-!   - A later call with `isFactored = .TRUE.` uses the stored factors
-!     (`Fact = FACTORED`), so only the new right-hand side is solved; new
-!     values of `a` are ignored.
-!   - With `isFactored = .FALSE.` (default) the matrix is factored again
-!     with the same sparsity pattern (`Fact = SamePattern`).
-!   - The factors are kept after the solve. With `isFreeFactors = .TRUE.`
-!     they are freed at the end to save memory; the next call must then use
-!     `isFactored = .FALSE.`, a call with `isFactored = .TRUE.` stops with
-!     an error.
+! The routine behaves as follows.
 !
-!   The options (colPerm to printStat) are applied at the first call only;
-!   later calls change only Fact and Trans.
+! 1. On the first call, it sets up the SuperLU data of `a` and factors
+!    `a` into L and U.
+! 2. On a later call with `isFactored = .TRUE.`, it reuses the stored
+!    factors and solves for the new `b`. It ignores new values of `a`.
+! 3. On a later call with `isFactored = .FALSE.`, it copies the new
+!    values of `a` and factors again. The sparsity pattern of `a` must
+!    not change.
+!
+! The factors stay in memory after the solve. Set `isFreeFactors` to
+! `.TRUE.` to free them and save memory. The next call must then use
+! `isFactored = .FALSE.`. Otherwise it stops with an error.
+!
+! @note
+! The solver options `colPerm` to `printStat` take effect on the first
+! call only. A later call uses only `isTranspose`, `isFactored`,
+! `isFreeFactors` and `info`.
+! @endnote
+!
+! @note
+! Build with `USE_SuperLU`. Otherwise the routine stops with an error.
+! @endnote
 !
 ! Changes:
-!   - 2026-11-17: the L and U factors are kept after a solve, so that
-!     `isFactored = .TRUE.` works (it crashed before); new argument
+!   - 2026-11-17: the solve keeps the L and U factors. Now
+!     `isFactored = .TRUE.` works, it crashed before. New argument
 !     `isFreeFactors`, easifem/base#358
-!   - 2026-11-18: argument names in camelCase (a, b and the
-!     options)
+!   - 2026-11-18: new `camelCase` names for `a`, `b` and the
+!     options
 !
 ! Examples
 !
-! Full example: src/modules/CSRMatrix/examples/LinSolve_test_1.F90
+! - [test 1](|base|CSRMatrix/examples/LinSolve_test_1.F90)
+!   reuse of the factors, solution returned in `b`
+!
+! See also: [[SuperluDeallocate]]
 
 INTERFACE LinSolve
   MODULE SUBROUTINE obj_LinSolve3(a, b, isTranspose, isFactored, colPerm, &
@@ -562,31 +772,38 @@ INTERFACE LinSolve
                                   symmetricMode, printStat, info, &
                                   isFreeFactors)
     TYPE(CSRMatrix_), INTENT(INOUT) :: a
-    !! matrix, a%slu holds the SuperLU data
+    !! matrix, `a%slu` holds the SuperLU data
     REAL(DFP), INTENT(INOUT) :: b(:)
     !! right-hand side on entry, solution on return
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isTranspose
-    !! solve transpose(a) x = b instead, default false
+    !! solve `transpose(a) x = b` instead, default false
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFactored
     !! use the stored factors of the last factorization, default false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: colPerm
-    !! column ordering, Colperm_t%NATURAL, MMD_ATA, MMD_AT_PLUS_A, COLAMD or
-    !! MY_PERMC, default COLAMD
+    !! column ordering, `Colperm_t%NATURAL`, `Colperm_t%MMD_ATA`,
+    !! `Colperm_t%MMD_AT_PLUS_A`, `Colperm_t%COLAMD` or
+    !! `Colperm_t%MY_PERMC`, default `Colperm_t%COLAMD`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: equil
-    !! equilibrate the matrix, yes_no_t%YES or NO, default YES
+    !! equilibrate the matrix, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%YES`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: iterRefine
-    !! iterative refinement, IterRefine_t%NOREFINE, SLU_SINGLE, SLU_DOUBLE or
-    !! SLU_EXTRA, default SLU_DOUBLE
+    !! iterative refinement, `IterRefine_t%NOREFINE`,
+    !! `IterRefine_t%SLU_SINGLE`, `IterRefine_t%SLU_DOUBLE` or
+    !! `IterRefine_t%SLU_EXTRA`, default `IterRefine_t%SLU_DOUBLE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: pivotGrowth
-    !! compute the reciprocal pivot growth, yes_no_t%YES or NO, default NO
+    !! compute the reciprocal pivot growth, `yes_no_t%YES` or
+    !! `yes_no_t%NO`, default `yes_no_t%NO`
     REAL(DFP), OPTIONAL, INTENT(IN) :: diagPivotThresh
     !! threshold of partial pivoting, between 0 and 1, default 1
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: conditionNumber
-    !! estimate the condition number, yes_no_t%YES or NO, default NO
+    !! estimate the condition number, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: symmetricMode
-    !! symmetric mode, yes_no_t%YES or NO, default NO
+    !! symmetric mode, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: printStat
-    !! print the statistics, yes_no_t%YES or NO, default NO
+    !! print the statistics, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
     !! info of dgssvx, zero on success
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFreeFactors
@@ -602,33 +819,47 @@ END INTERFACE LinSolve
 ! date: 2023-01-26
 ! summary: Solve A X = B with SuperLU, solutions returned in B
 !
-! Description:
-!   Solves `a x = b` with SuperLU (`dgssvx`).
+! Solves `a x = b` with the SuperLU direct solver for several
+! right-hand sides at once. Each column of `b` is one right-hand side.
+! The solutions overwrite the columns of `b`.
 !
-!   - The first call sets up the SuperLU data of `a` and factors `a`.
-!   - A later call with `isFactored = .TRUE.` uses the stored factors
-!     (`Fact = FACTORED`), so only the new right-hand side is solved; new
-!     values of `a` are ignored.
-!   - With `isFactored = .FALSE.` (default) the matrix is factored again
-!     with the same sparsity pattern (`Fact = SamePattern`).
-!   - The factors are kept after the solve. With `isFreeFactors = .TRUE.`
-!     they are freed at the end to save memory; the next call must then use
-!     `isFactored = .FALSE.`, a call with `isFactored = .TRUE.` stops with
-!     an error.
+! The routine behaves as follows.
 !
-!   The options (colPerm to printStat) are applied at the first call only;
-!   later calls change only Fact and Trans.
+! 1. On the first call, it sets up the SuperLU data of `a` and factors
+!    `a` into L and U.
+! 2. On a later call with `isFactored = .TRUE.`, it reuses the stored
+!    factors and solves for the new `b`. It ignores new values of `a`.
+! 3. On a later call with `isFactored = .FALSE.`, it copies the new
+!    values of `a` and factors again. The sparsity pattern of `a` must
+!    not change.
+!
+! The factors stay in memory after the solve. Set `isFreeFactors` to
+! `.TRUE.` to free them and save memory. The next call must then use
+! `isFactored = .FALSE.`. Otherwise it stops with an error.
+!
+! @note
+! The solver options `colPerm` to `printStat` take effect on the first
+! call only. A later call uses only `isTranspose`, `isFactored`,
+! `isFreeFactors` and `info`.
+! @endnote
+!
+! @note
+! Build with `USE_SuperLU`. Otherwise the routine stops with an error.
+! @endnote
 !
 ! Changes:
-!   - 2026-11-17: the L and U factors are kept after a solve, so that
-!     `isFactored = .TRUE.` works (it crashed before); new argument
+!   - 2026-11-17: the solve keeps the L and U factors. Now
+!     `isFactored = .TRUE.` works, it crashed before. New argument
 !     `isFreeFactors`, easifem/base#358
-!   - 2026-11-18: argument names in camelCase (a, b and the
-!     options)
+!   - 2026-11-18: new `camelCase` names for `a`, `b` and the
+!     options
 !
 ! Examples
 !
-! Full example: src/modules/CSRMatrix/examples/LinSolve_test_1.F90
+! - [test 1](|base|CSRMatrix/examples/LinSolve_test_1.F90)
+!   reuse of the factors, two right-hand sides returned in `b`
+!
+! See also: [[SuperluDeallocate]]
 
 INTERFACE LinSolve
   MODULE SUBROUTINE obj_LinSolve4(a, b, isTranspose, isFactored, colPerm, &
@@ -637,31 +868,38 @@ INTERFACE LinSolve
                                   symmetricMode, printStat, info, &
                                   isFreeFactors)
     TYPE(CSRMatrix_), INTENT(INOUT) :: a
-    !! matrix, a%slu holds the SuperLU data
+    !! matrix, `a%slu` holds the SuperLU data
     REAL(DFP), INTENT(INOUT) :: b(:, :)
     !! right-hand sides on entry, solutions on return, one per column
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isTranspose
-    !! solve transpose(a) x = b instead, default false
+    !! solve `transpose(a) x = b` instead, default false
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFactored
     !! use the stored factors of the last factorization, default false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: colPerm
-    !! column ordering, Colperm_t%NATURAL, MMD_ATA, MMD_AT_PLUS_A, COLAMD or
-    !! MY_PERMC, default COLAMD
+    !! column ordering, `Colperm_t%NATURAL`, `Colperm_t%MMD_ATA`,
+    !! `Colperm_t%MMD_AT_PLUS_A`, `Colperm_t%COLAMD` or
+    !! `Colperm_t%MY_PERMC`, default `Colperm_t%COLAMD`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: equil
-    !! equilibrate the matrix, yes_no_t%YES or NO, default YES
+    !! equilibrate the matrix, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%YES`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: iterRefine
-    !! iterative refinement, IterRefine_t%NOREFINE, SLU_SINGLE, SLU_DOUBLE or
-    !! SLU_EXTRA, default SLU_DOUBLE
+    !! iterative refinement, `IterRefine_t%NOREFINE`,
+    !! `IterRefine_t%SLU_SINGLE`, `IterRefine_t%SLU_DOUBLE` or
+    !! `IterRefine_t%SLU_EXTRA`, default `IterRefine_t%SLU_DOUBLE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: pivotGrowth
-    !! compute the reciprocal pivot growth, yes_no_t%YES or NO, default NO
+    !! compute the reciprocal pivot growth, `yes_no_t%YES` or
+    !! `yes_no_t%NO`, default `yes_no_t%NO`
     REAL(DFP), OPTIONAL, INTENT(IN) :: diagPivotThresh
     !! threshold of partial pivoting, between 0 and 1, default 1
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: conditionNumber
-    !! estimate the condition number, yes_no_t%YES or NO, default NO
+    !! estimate the condition number, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: symmetricMode
-    !! symmetric mode, yes_no_t%YES or NO, default NO
+    !! symmetric mode, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: printStat
-    !! print the statistics, yes_no_t%YES or NO, default NO
+    !! print the statistics, `yes_no_t%YES` or `yes_no_t%NO`,
+    !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
     !! info of dgssvx, zero on success
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFreeFactors
