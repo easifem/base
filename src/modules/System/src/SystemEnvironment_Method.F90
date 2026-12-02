@@ -11,23 +11,26 @@
 
 !> author: John S. Urban
 ! date: 2026-02-04
-! summary: Fortran interface to C system interface
+! summary: Read and change the environment variables of the process
 !
-!# System_Method
+! This module gives access to the environment variables of the running
+! program. It calls C system functions through `ISO_C_BINDING`.
 !
-! M_system(3fm) is a collection of Fortran procedures that call C
-! or a C wrapper using the ISO_C_BINDING interface to access system calls.
-! System calls are a special set of functions used by programs to communicate
-! directly with an operating system.
+! It provides these procedures:
 !
-! Generally, system calls are slower than normal function calls because
-! when you make a call control is relinquished to the operating system
-! to perform the system call. In addition, depending on the nature of the
-! system call, your program may be blocked by the OS until the system call
-! has finished, thus making the execution time of your program even longer.
+! - `System_Getenv` reads a variable.
+! - `System_Putenv` and `Set_Environment_Variable` add or change a
+!   variable.
+! - `System_Unsetenv` deletes a variable.
+! - `System_Clearenv` deletes all variables.
+! - `System_Readenv` steps through the whole environment table.
 !
-! One rule-of-thumb that should always be followed when calling a system
-! call -- Always check the return value.
+! A system call can be slower than a normal call, because the operating
+! system does the work.
+!
+! @note
+! Always check the error code that a procedure returns.
+! @endnote
 
 MODULE SystemEnvironment_Method
 USE ISO_C_BINDING, ONLY: C_LONG
@@ -43,6 +46,10 @@ PUBLIC :: System_Clearenv
 
 INTEGER(C_LONG), BIND(c, name="longest_env_variable") :: &
   LONGEST_ENV_VARIABLE
+!! Length of the longest entry of the environment table.
+!! The C side sets it when `System_Initenv` runs, with a minimum of 4096.
+!! It is 0 before the first call to `System_Initenv`.
+!! `System_Readenv` uses it to size its buffer.
 
 !----------------------------------------------------------------------------
 !                                                       System_Putenv@Methods
@@ -50,37 +57,32 @@ INTEGER(C_LONG), BIND(c, name="longest_env_variable") :: &
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: Set environment variable from Fortran
+! summary: Add or change an environment variable from a string
 !
-!# System_Putenv
+! Adds or changes an environment variable. The input `string` has the
+! form `"NAME=value"`.
 !
-! The system_putenv() function adds or changes the value
-!  of environment variables.
+! If `NAME` is not in the environment, the routine adds it. Otherwise it
+! sets the value of `NAME` to `value`.
 !
-!## Examples
+! @note
+! Each call allocates a new string that stays alive for the rest of the
+! run. Many calls therefore increase the memory use of the program.
+! @endnote
 !
-!```fortran
-! {{% fortran-code file="examples/System_Putenv_test_1.F90" %}}
-!```
+! Examples
+!
+! - [test 1](|base|System/examples/System_Putenv_test_1.F90)
+!
+! See also: [[Set_Environment_Variable]]
 
 INTERFACE
   MODULE SUBROUTINE System_Putenv(string, err)
     CHARACTER(*), INTENT(IN) :: string
-    !! string of format "NAME=value".
-    !! If name does not already exist in the environment,
-    !! then string is added to the environment.
-    !! If name does exist, then the value of name in the environment is
-    !! changed to value.
-    !! The string passed to putenv(3c) becomes part of the environment,
-    !! so this routine creates a string each time it is called that
-    !! increases the amount of
-    !! memory the program uses.
+    !! the setting in the form `"NAME=value"`
     INTEGER, OPTIONAL, INTENT(OUT) :: err
-    !! The system_putenv() function returns zero on success,
-    !! or nonzero if an error occurs.
-    !! A non-zero error usually indicates sufficient memory
-    !! does not exist to store the
-    !! variable.
+    !! error code, 0 on success and nonzero on failure.
+    !! A nonzero value usually means the system has too little memory.
   END SUBROUTINE System_Putenv
 END INTERFACE
 
@@ -90,27 +92,30 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: get environment variable
+! summary: Get the value of an environment variable
 !
-!# System_Getenv
+! Returns the value of the environment variable `name`.
 !
-! The system_getenv() function gets the value of an environment variable.
+! The result is blank if `name` is empty, not defined, or has an empty
+! value. In that case, if `default` is present, the result is `default`.
 !
-!## Examples
+! Returns:
+!   `VALUE` : `CHARACTER(:), ALLOCATABLE` - value of the variable
 !
-!```fortran
-! {{% fortran-code file="examples/System_Getenv_test_1.F90" %}}
-!```
+! Examples
+!
+! - [test 1](|base|System/examples/System_Getenv_test_1.F90)
+!
+! See also: [[System_Putenv]], [[Set_Environment_Variable]]
 
 INTERFACE
   MODULE FUNCTION System_Getenv(name, default) RESULT(VALUE)
     CHARACTER(*), INTENT(IN) :: name
-    !! Return the value of the specified environment variable or
-    !! blank if the variable is not defined.
+    !! name of the environment variable
     CHARACTER(*), INTENT(IN), OPTIONAL :: default
-    !! If the value returned would be blank this value will be used
-    !! instead.
+    !! value to return when the value would be blank
     CHARACTER(:), ALLOCATABLE :: VALUE
+    !! value of the variable, or blank if it is not defined
   END FUNCTION System_Getenv
 END INTERFACE
 
@@ -120,33 +125,28 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: call setenv(3c) to set environment variable
+! summary: Add or change an environment variable by name and value
 !
-!# Set_Environment
+! Adds or changes the environment variable `NAME`.
 !
-! The set_environment_variable() procedure adds or changes the value of
-! environment variables.
+! If `NAME` is not in the environment, the routine adds it. Otherwise it
+! sets the value of `NAME` to `VALUE`.
 !
-!## Examples
+! Examples
 !
-!```fortran
-! {{% fortran-code file="examples/Set_Environment_Variable_test_1.F90" %}}
-!```
+! - [test 1](|base|System/examples/Set_Environment_Variable_test_1.F90)
+!
+! See also: [[System_Putenv]], [[System_Getenv]]
 
 INTERFACE
   MODULE SUBROUTINE Set_Environment_Variable(NAME, VALUE, STATUS)
     CHARACTER(*), INTENT(IN) :: NAME
-    !! If name does not already exist in the environment,
-    !! then string is added to the environment.
-    !! If name does exist, then the value of name in the environment
-    !! is changed to value.
+    !! name of the environment variable
     CHARACTER(*), INTENT(IN) :: VALUE
-    !! Value to assign to environment variable NAME
+    !! value to assign to `NAME`
     INTEGER, OPTIONAL, INTENT(OUT) :: STATUS
-    !! returns zero on success, or nonzero if an error occurs.
-    !! A non-zero error usually indicates sufficient memory does
-    !! not exist to store the
-    !! variable.
+    !! error code, 0 on success and nonzero on failure.
+    !! A nonzero value usually means the system has too little memory.
   END SUBROUTINE Set_Environment_Variable
 END INTERFACE
 
@@ -156,26 +156,29 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: Clear environment by calling clearenv(3c)
+! summary: Delete all environment variables
 !
-!# System_Clearenv
+! Deletes every name-value pair from the environment.
+! This helps programs that must start from a known environment.
 !
-! The System_Clearenv() procedure clears the environment of all name-value
-! pairs. Typically used in security-conscious applications or ones where
-! configuration control requires ensuring specific variables are set.
+! The routine removes the variables one by one with [[System_Unsetenv]].
+! It does not call the C function `clearenv`, which some platforms lack.
 !
+! @warning
+! If an error occurs and `ierr` is absent, the program stops.
+! @endwarning
 !
-!## Examples
+! Examples
 !
-!```fortran
-! {{% fortran-code file="examples/System_Clearenv_test_1.F90" %}}
-!```
+! - [test 1](|base|System/examples/System_Clearenv_test_1.F90)
+!
+! See also: [[System_Unsetenv]]
 
 INTERFACE
   MODULE SUBROUTINE System_Clearenv(ierr)
     INTEGER, INTENT(OUT), OPTIONAL :: ierr
-    !! returns zero on success, and a nonzero value on failure. Optional.
-    !! If not present and an error occurs the program stops.
+    !! error code, 0 on success and nonzero on failure.
+    !! If any removal fails, it holds the code of the last failure.
   END SUBROUTINE System_Clearenv
 END INTERFACE
 
@@ -185,25 +188,30 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: delete an environment variable by calling unsetenv(3c)
+! summary: Delete an environment variable
 !
-!# System_Unsetenv
+! Deletes the variable `name` from the environment.
 !
-! The System_Unsetenv(3f) function deletes the variable name from the
-! environment.
+! If `name` is not in the environment, the call succeeds and nothing
+! changes.
+!
+! @warning
+! If an error occurs and `ierr` is absent, the program stops.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|System/examples/System_Unsetenv_test_1.F90)
+!
+! See also: [[System_Clearenv]]
 
 INTERFACE
   MODULE SUBROUTINE System_Unsetenv(name, ierr)
     CHARACTER(*), INTENT(IN) :: name
-    !! name of variable to delete.
-    !! If name does not exist in the environment, then the
-    !! function succeeds, and the environment is unchanged.
+    !! name of the variable to delete
     INTEGER, INTENT(OUT), OPTIONAL :: ierr
-    !! The system_unsetenv(3f) function returns zero on success,
-    !! or -1 on error.
-    !! name is NULL, points to a string of length 0, or
-    !! contains an '=' character.
-    !! Insufficient memory to add a new variable to the environment.
+    !! error code, 0 on success and -1 on failure.
+    !! It fails if `name` is empty or contains the character `=`.
   END SUBROUTINE System_Unsetenv
 END INTERFACE
 
@@ -213,41 +221,42 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: step thru and read environment table
+! summary: Read the next entry of the environment table
 !
-! ## System_Readenv
+! Returns the next entry of the environment table of the process.
+! Each call moves one entry forward.
 !
-! This routine provides a simple interface for reading the environment
-! variable table of the current process.
+! To read the whole table:
 !
-! The recommended usage pattern is as follows:
+! 1. Call `System_Initenv` to start at the first entry.
+! 2. Call `System_Readenv` repeatedly.
+! 3. Stop when it returns a blank string.
 !
-! - Call `system_initenv(3f)` to initialize access to the environment
-!   table.
+! After the blank string, the next call starts again at the first entry.
 !
-! - Repeatedly call `system_readenv(3f)` to read entries from the
-!   environment table.
+! @note
+! Reading from several threads at the same time gives undefined results.
+! Changing the environment while reading also gives undefined results.
+! @endnote
 !
-! - Reading terminates when a blank line is returned.
+! @warning
+! Call `System_Initenv` before the first call. Without it the program
+! crashes.
+! @endwarning
 !
-! ### Notes
+! Returns:
+!   `string` : `CHARACTER(:), ALLOCATABLE` - the entry
 !
-! - If more than one thread reads the environment simultaneously, the
-!   results are undefined.
+! Examples
 !
-! - If the environment is modified while it is being read, the results
-!   are also undefined.
+! - [test 1](|base|System/examples/System_Readenv_test_1.F90)
 !
-!## Examples
-!
-!```fortran
-! {{% fortran-code file="examples/System_Readenv_test_1.F90" %}}
-!```
+! See also: [[System_Clearenv]]
 
 INTERFACE
   MODULE FUNCTION System_Readenv() RESULT(string)
     CHARACTER(:), ALLOCATABLE :: string
-    !! the string returned from the environment of the form "NAME=VALUE"
+    !! the entry in the form `"NAME=VALUE"`, or blank at the end
   END FUNCTION System_Readenv
 END INTERFACE
 

@@ -15,6 +15,32 @@
 ! You should have received a copy of the GNU General Public License
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
+!> author: John S. Urban
+! date: 2026-02-04
+! summary: Fortran interfaces to C functions of the operating system
+!
+! This module declares Fortran interfaces to C functions of the C
+! library and to small C wrappers. The interfaces use `ISO_C_BINDING`.
+! They give access to processes, signals, memory, files, users, groups
+! and environment variables.
+!
+! The module is based on the project `M_system` by Urban Jost, at
+! https://github.com/urbanjost/M_system. EASIFEM renamed it and split it
+! into a module and submodules.
+!
+! A system call talks to the operating system directly. It is slower than
+! a normal function call, and it can block the program until it finishes.
+!
+! @note
+! Always check the return value of a system call.
+! @endnote
+!
+! Functions with the prefix `System_` call C functions of the same
+! purpose. Functions with the prefix `C_` call the C library or a C
+! wrapper. Text passed to C usually must end with `C_NULL_CHAR`.
+!
+! See also: [[SystemSignal_Method]]
+
 MODULE SystemInterface
 USE ISO_C_BINDING, ONLY: C_INT, C_SIZE_T, C_INTPTR_T, C_LONG, C_FLOAT
 USE ISO_C_BINDING, ONLY: C_LONG_LONG, C_PTR, C_FUNPTR, C_CHAR, C_LONG
@@ -82,11 +108,35 @@ PUBLIC :: C_Stat
 !                                                               System_Alarm
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Schedules a `SIGALRM` signal after a number of seconds
+!
+! Asks the system to send the signal `SIGALRM` to the calling process
+! after `seconds` seconds. This calls the C function `alarm`.
+!
+! A new call replaces any earlier alarm. If `seconds` is 0, the call
+! cancels the pending alarm.
+!
+! The function returns the seconds left on the earlier alarm. It
+! returns 0 if no alarm was pending.
+!
+! Returns:
+!   `System_Alarm` : `INTEGER(C_INT)` - seconds left on the earlier alarm
+!
+! Examples
+!
+! - [test 1](|base|System/examples/System_Alarm_test_1.F90)
+!
+! See also: [[System_Kill]]
+
 INTERFACE
   FUNCTION System_Alarm(seconds) BIND(c, name="alarm")
     IMPORT :: C_INT
     INTEGER(kind=C_INT), VALUE :: seconds
+    !! number of seconds until the signal; 0 cancels the alarm
     INTEGER(kind=C_INT) :: System_Alarm
+    !! seconds left on the earlier alarm, or 0
   END FUNCTION System_Alarm
 END INTERFACE
 
@@ -94,11 +144,37 @@ END INTERFACE
 !                                                               System_Calloc
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Allocates zero-filled memory for an array of elements
+!
+! Allocates `nelem * elsize` bytes and sets every byte to zero.
+! This calls the C function `calloc`.
+!
+! The function returns the address of the block as an integer. It
+! returns 0 if the allocation fails.
+!
+! @note
+! Release the block with [[System_Free]] when you no longer need it.
+! @endnote
+!
+! Returns:
+!   `System_Calloc` : `INTEGER(C_INTPTR_T)` - address of the block, or 0
+!
+! Examples
+!
+! - [test 1](|base|System/examples/System_Calloc_test_1.F90)
+!
+! See also: [[System_Malloc]], [[System_Realloc]], [[System_Free]]
+
 INTERFACE
   FUNCTION System_Calloc(nelem, elsize) BIND(c, name="calloc")
     IMPORT :: C_SIZE_T, C_INTPTR_T
     INTEGER(C_SIZE_T), VALUE :: nelem, elsize
+    !! `nelem` is the number of elements; `elsize` is the size of one
+    !! element in bytes
     INTEGER(C_INTPTR_T) :: System_Calloc
+    !! address of the block, or 0 on failure
   END FUNCTION System_Calloc
 END INTERFACE
 
@@ -106,10 +182,30 @@ END INTERFACE
 !                                                               SYSTEM_CLOCK
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Returns the processor time used by the program
+!
+! Returns the processor time used by the program so far, in clock
+! ticks. This calls the C function `clock`.
+!
+! To get seconds, divide the difference of two calls by the C constant
+! `CLOCKS_PER_SEC`. On POSIX systems it is 1000000.
+!
+! Returns:
+!   `system_clock` : `INTEGER(C_LONG)` - processor time in clock ticks
+!
+! Examples
+!
+! - [test 1](|base|System/examples/System_Clock_test_1.F90)
+!
+! See also: [[System_Time]]
+
 INTERFACE
   PURE FUNCTION SYSTEM_CLOCK() BIND(c, name="clock")
     IMPORT :: C_LONG
     INTEGER(C_LONG) :: system_clock
+    !! processor time in clock ticks
   END FUNCTION SYSTEM_CLOCK
 END INTERFACE
 
@@ -117,14 +213,33 @@ END INTERFACE
 !                                                              System_Memcpy
 !----------------------------------------------------------------------------
 
-! Copy N bytes of SRC to DEST, no aliasing or overlapping allowed.
-! extern void *memcpy (void *dest, const void *src, size_t n);
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Copies bytes from one memory block to another
+!
+! Copies `n` bytes from the address `src` to the address `dest`.
+! This calls the C function `memcpy`.
+!
+! @warning
+! The two blocks must not overlap. Both must hold at least `n` bytes.
+! Otherwise the result is undefined.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|System/examples/System_Memcpy_test_1.F90)
+!
+! See also: [[System_Malloc]]
+
 INTERFACE
   SUBROUTINE System_Memcpy(dest, src, n) BIND(C, name='memcpy')
     IMPORT :: C_INTPTR_T, C_SIZE_T
     INTEGER(C_INTPTR_T), VALUE :: dest
+    !! address of the destination block
     INTEGER(C_INTPTR_T), VALUE :: src
+    !! address of the source block
     INTEGER(C_SIZE_T), VALUE :: n
+    !! number of bytes to copy
   END SUBROUTINE System_Memcpy
 END INTERFACE
 
@@ -132,10 +247,31 @@ END INTERFACE
 !                                                                System_Free
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Releases a block of memory
+!
+! Releases the block at the address `ptr`. This calls the C function
+! `free`.
+!
+! The address must come from [[System_Malloc]], [[System_Calloc]] or
+! [[System_Realloc]]. If `ptr` is 0, the call does nothing.
+!
+! @warning
+! Do not use the block after this call. Do not release it twice.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|System/examples/System_Free_test_1.F90)
+!
+! See also: [[System_Malloc]], [[System_Calloc]], [[System_Realloc]]
+
 INTERFACE
   SUBROUTINE System_Free(ptr) BIND(c, name="free")
     IMPORT :: C_INTPTR_T
     INTEGER(C_INTPTR_T), VALUE :: ptr
+    !! address of the block to release
   END SUBROUTINE System_Free
 END INTERFACE
 
@@ -143,11 +279,35 @@ END INTERFACE
 !                                                              System_Malloc
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Allocates a block of memory
+!
+! Allocates `size` bytes. This calls the C function `malloc`.
+!
+! The function returns the address of the block as an integer. It
+! returns 0 if the allocation fails. The block is not initialized.
+!
+! @note
+! Release the block with [[System_Free]] when you no longer need it.
+! @endnote
+!
+! Returns:
+!   `System_Malloc` : `INTEGER(C_INTPTR_T)` - address of the block, or 0
+!
+! Examples
+!
+! - [test 1](|base|System/examples/System_Malloc_test_1.F90)
+!
+! See also: [[System_Calloc]], [[System_Realloc]], [[System_Free]]
+
 INTERFACE
   FUNCTION System_Malloc(size) BIND(c, name="malloc")
     IMPORT :: C_SIZE_T, C_INTPTR_T
     INTEGER(C_SIZE_T), VALUE :: size
+    !! number of bytes to allocate
     INTEGER(C_INTPTR_T) :: System_Malloc
+    !! address of the block, or 0 on failure
   END FUNCTION System_Malloc
 END INTERFACE
 
@@ -155,12 +315,42 @@ END INTERFACE
 !                                                             System_Realloc
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Changes the size of a block of memory
+!
+! Resizes the block at the address `ptr` to `size` bytes. This calls
+! the C function `realloc`.
+!
+! The function keeps the old contents up to the smaller of the two
+! sizes. The block may move, so use the returned address from now on.
+! If `ptr` is 0, the call works like [[System_Malloc]].
+!
+! If the allocation fails, the function returns 0. The old block stays
+! valid in that case.
+!
+! @warning
+! After a successful call, the old address `ptr` is no longer valid.
+! @endwarning
+!
+! Returns:
+!   `System_Realloc` : `INTEGER(C_INTPTR_T)` - address of the block, or 0
+!
+! Examples
+!
+! - [test 1](|base|System/examples/System_Realloc_test_1.F90)
+!
+! See also: [[System_Malloc]], [[System_Calloc]], [[System_Free]]
+
 INTERFACE
   FUNCTION System_Realloc(ptr, size) BIND(c, name="realloc")
     IMPORT :: C_SIZE_T, C_INTPTR_T
     INTEGER(C_INTPTR_T), VALUE :: ptr
+    !! address of the block to resize
     INTEGER(C_SIZE_T), VALUE :: size
+    !! new size in bytes
     INTEGER(C_INTPTR_T) :: System_Realloc
+    !! address of the resized block, or 0 on failure
   END FUNCTION System_Realloc
 END INTERFACE
 
@@ -168,12 +358,33 @@ END INTERFACE
 !                                                                System_Time
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Returns the current calendar time in seconds
+!
+! Returns the number of seconds since the Epoch, 1970-01-01 00:00:00
+! UTC. This calls the C function `time`.
+!
+! If `tloc` is not null, the function also stores the result in the
+! variable that `tloc` points to. Get such a pointer with `C_LOC`. Pass
+! `C_NULL_PTR` to skip this.
+!
+! Returns:
+!   `System_Time` : `INTEGER(C_LONG)` - seconds since the Epoch
+!
+! Examples
+!
+! - [test 1](|base|System/examples/System_Time_test_1.F90)
+!
+! See also: [[System_Clock]]
+
 INTERFACE
   FUNCTION System_Time(tloc) BIND(c, name="time")
-    ! tloc argument should be loaded via C_LOC from iso_c_binding
     IMPORT :: C_PTR, C_LONG
     TYPE(C_PTR), VALUE :: tloc
+    !! pointer to a variable that receives the result, or `C_NULL_PTR`
     INTEGER(C_LONG) :: System_Time
+    !! seconds since the Epoch
   END FUNCTION System_Time
 END INTERFACE
 
@@ -183,40 +394,25 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: Set seed for pseudo-random number generator system_rand(3f)
+! summary: Sets the seed of the pseudo-random number generator
 !
-!# System_Srand
+! Sets the seed of the sequence of integers returned by [[System_Rand]].
+! This calls the C function `srand`.
 !
-! System_Srand(3f) calls the C routine srand(3c) The
-! srand(3c)/System_Srand(3f) function uses its argument as the seed
-! for a new sequence of pseudo-random integers to be returned by
-! system_rand(3f)/rand(3c). These sequences are repeatable by calling
-! System_Srand(3f) with the same seed value. If no seed value is
-! provided, the system_rand(3f) function is automatically seeded with
-! a value of 1.
+! Calling `System_Srand` twice with the same `seed` repeats the same
+! sequence. If you never call it, the generator starts with seed 1.
 !
+! Examples
 !
-!## Usage
+! - [test 1](|base|System/examples/System_Srand_test_1.F90)
 !
-!```fortran
-!       program System_Srand
-!       use M_system, only : System_Srand, system_rand
-!       implicit none
-!       integer :: i,j
-!       do j=1,2
-!          call System_Srand(1001)
-!          do i=1,10
-!             write(*,*)system_rand()
-!          enddo
-!          write(*,*)
-!       enddo
-!       end program System_Srand
-!```
+! See also: [[System_Rand]]
 
 INTERFACE
   SUBROUTINE System_Srand(seed) BIND(c, name='srand')
     IMPORT C_INT
     INTEGER(kind=C_INT), INTENT(in) :: seed
+    !! seed of the new sequence
   END SUBROUTINE System_Srand
 END INTERFACE
 
@@ -226,110 +422,52 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-04
-! summary: sends a signal to a process or a group of processes
+! summary: Sends a signal to a process or a group of processes
 !
-!# System_Kill
+! Sends the signal `signal` to the process or processes selected by
+! `pid`. This calls the C function `kill`.
 !
-! The kill() function shall send a signal to a process or a group of
-! processes specified by pid. The signal to be sent is specified by sig
-! and is either one from the list given in <signal.h> or 0. If sig is 0
-! (the null signal), error checking is performed but no signal is actually
-! sent. The null signal can be used to check the validity of pid.
+! The value of `pid` selects the receivers.
 !
-! For a process to have permission to send a signal to a process designated
-! by pid, unless the sending process has appropriate privileges, the real
-! or effective user ID of the sending process shall match the real or
-! saved set-user-ID of the receiving process.
+! - `pid > 0`: the process with that ID.
+! - `pid = 0`: all processes in the process group of the caller.
+! - `pid = -1`: all processes the caller may signal.
+! - `pid < -1`: all processes in the group with ID `ABS(pid)`.
 !
-! If pid is greater than 0, sig shall be sent to the process whose process
-! ID is equal to pid.
+! If `signal` is 0, no signal is sent. The call only checks whether
+! `pid` is valid and whether the caller may signal it.
 !
-! If pid is 0, sig shall be sent to all processes (excluding an unspecified
-! set of system processes) whose process group ID is equal to the process
-! group ID of the sender, and for which the process has permission to send
-! a signal.
+! The call returns 0 on success and -1 on failure. A failure has one
+! of these causes.
 !
-! If pid is -1, sig shall be sent to all processes (excluding an unspecified
-! set of system processes) for which the process has permission to send
-! that signal.
+! - `EINVAL`: `signal` is invalid or not supported.
+! - `EPERM`: the caller has no permission to signal any receiver.
+! - `ESRCH`: no process or group matches `pid`.
 !
-! If pid is negative, but not -1, sig shall be sent to all processes
-! (excluding an unspecified set of system processes) whose process group
-! ID is equal to the absolute value of pid, and for which the process has
-! permission to send a signal.
+! @note
+! The caller needs permission to signal the receiver. Its real or
+! effective user ID must match the real or saved ID of the receiver.
+! A caller with special privileges can signal any process.
+! @endnote
 !
-! If the value of pid causes sig to be generated for the sending process,
-! and if sig is not blocked for the calling thread and if no other thread
-! has sig unblocked or is waiting in a sigwait() function for sig, either
-! sig or at least one pending unblocked signal shall be delivered to the
-! sending thread before kill() returns.
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 0 on success, -1 on failure
 !
-! The user ID tests described above shall not be applied when sending
-! SIGCONT to a process that is a member of the same session as the sending
-! process.
+! Examples
 !
-! An implementation that provides extended security controls may impose
-! further implementation-defined restrictions on the sending of signals,
-! including the null signal. In particular, the system may deny the
-! existence of some or all of the processes specified by pid.
+! - [test 1](|base|System/examples/System_Kill_test_1.F90)
 !
-! The kill() function is successful if the process has permission to send
-! sig to any of the processes specified by pid. If kill() fails, no signal
-! shall be sent.
-!
-!
-! Upon successful completion, 0 shall be returned. Otherwise, -1 shall be
-! returned and errno set to indicate the error.
-!
-!## ERRORS
-!
-! The kill() function shall fail if:
-!
-! EINVAL The value of the sig argument is an invalid or unsupported signal
-!       number.
-!
-! EPERM The process does not have permission to send the signal to
-!       any receiving process.
-!
-! ESRCH No process or process group can be found corresponding to
-!       that specified by pid. The following sections are informative.
-!
-!## Examples
-!
-!```fortran
-!    program demo_system_kill
-!    use M_system, only : system_kill
-!    use M_system, only : system_perror
-!    implicit none
-!    integer           :: i,pid,ios,ierr,signal=9
-!    character(len=80) :: argument
-!
-!       do i=1,command_argument_count()
-!          ! get arguments from command line
-!          call get_command_argument(i, argument)
-!          ! convert arguments to integers assuming they are PID numbers
-!          read(argument,'(i80)',iostat=ios) pid
-!          if(ios.ne.0)then
-!             write(*,*)'bad PID=',trim(argument)
-!          else
-!             write(*,*)'kill SIGNAL=',signal,' PID=',pid
-!          ! send signal SIGNAL to pid PID
-!             ierr=system_kill(pid,signal)
-!          ! write message if an error was detected
-!             if(ierr.ne.0)then
-!                call system_perror('*demo_system_kill*')
-!             endif
-!          endif
-!       enddo
-!    end program demo_system_kill
-!```
+! See also: [[System_Getpid]]
 
 INTERFACE
   FUNCTION System_Kill(pid, signal) BIND(c, name="kill") RESULT(c_ierr)
     IMPORT C_INT
     INTEGER(kind=C_INT), VALUE, INTENT(in) :: pid
+    !! ID of the process or group to signal, see the description
     INTEGER(kind=C_INT), VALUE, INTENT(in) :: signal
+    !! signal number from `signal.h`; 0 only checks `pid`
     INTEGER(kind=C_INT) :: c_ierr
+    !! 0 on success, -1 on failure
   END FUNCTION System_Kill
 END INTERFACE
 
@@ -339,41 +477,26 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-04
-! summary: C error return value
+! summary: Returns the error code of the last failed C call
 !
-!# System_Errno
+! Returns the C error code `errno` of the calling process.
+! Many C routines set `errno` when they fail.
+! Call `System_Errno` right after a failing routine to read the code.
+! The value is only meaningful after a failure.
 !
-! Many C routines return an error code which can be queried by errno.
-! The M_system(3fm) is primarily composed of Fortran routines that call
-! C routines. In the cases where an error code is returned vi
-! system_errno(3f) these routines will indicate it.
+! Returns:
+!   `System_Errno` : `INTEGER(C_INT)` - the current value of `errno`
 !
-!## Examples
+! Examples
 !
-!   Sample program:
+! - [test 1](|base|System/examples/System_Errno_test_1.F90)
 !
-!```fortran
-! program demo_system_errno
-! use M_system, only : system_errno, system_unlink, system_perror
-! implicit none
-! integer :: stat
-! stat=system_unlink('not there/OR/anywhere')
-! if(stat.ne.0)then
-!         write(*,*)'err=',system_errno()
-!         call system_perror('*demo_system_errno*')
-! endif
-! end program demo_system_errno
-!```
-!
-!```txt
-! Typical Results:
-! err=           2
-! *demo_system_errno*: No such file or directory
-!```
+! See also: [[System_Perror]], [[System_Unlink]]
 
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION System_Errno() BIND(C, name="my_errno")
     IMPORT C_INT
+    !! the current value of `errno`
   END FUNCTION System_Errno
 END INTERFACE
 
@@ -383,27 +506,24 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: Get effective UID of current process from Fortran
+! summary: Returns the effective user ID of the current process
 !
-!# System_Geteuid
+! Returns the effective user ID of the calling process.
+! The call always succeeds. It has no error value.
 !
-! The system_geteuid(3f) function shall return the effective user
-! ID of the calling process. The geteuid() function shall always be
-! successful and no return value is reserved to indicate the error.
+! Returns:
+!   `System_Geteuid` : `INTEGER(C_INT)` - effective user ID
 !
-!## Examples
+! Examples
 !
-!```fortran
-! program demo_system_geteuid
-! use M_system, only : system_geteuid
-! implicit none
-! write(*,*)'EFFECTIVE UID=',system_geteuid()
-! end program demo_system_geteuid
-!```
+! - [test 1](|base|System/examples/System_Geteuid_test_1.F90)
+!
+! See also: [[System_Getuid]]
 
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION System_Geteuid() BIND(C, name="geteuid")
     IMPORT C_INT
+    !! effective user ID
   END FUNCTION System_Geteuid
 END INTERFACE
 
@@ -413,59 +533,51 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: get real UID of current process from Fortran
+! summary: Returns the real user ID of the current process
 !
-!# System_Getuid
+! Returns the real user ID of the calling process.
+! The call always succeeds. It has no error value.
 !
-! The system_getuid(3f) function shall return the real user ID
-! of the calling process. The getuid() function shall always be
-! successful and no return value is reserved to indicate the error.
+! Returns:
+!   `System_Getuid` : `INTEGER(C_INT)` - real user ID
 !
-!## Examples
+! Examples
 !
-!```fortran
-!    program demo_system_getuid
-!    use M_system, only : system_getuid
-!    implicit none
-!       write(*,*)'UID=',system_getuid()
-!    end program demo_system_getuid
-!```
+! - [test 1](|base|System/examples/System_Getuid_test_1.F90)
+!
+! See also: [[System_Geteuid]]
 
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION System_Getuid() BIND(C, name="getuid")
     IMPORT C_INT
+    !! real user ID
   END FUNCTION System_Getuid
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!
+!                                                              System_Getegid
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: get the effective group ID (GID) of current process from Fortran
+! summary: Returns the effective group ID of the current process
 !
-!# System_Getegid
+! Returns the effective group ID of the calling process.
+! The call always succeeds. It has no error value.
 !
-! The getegid() function returns the effective group ID of the
-! calling process.
+! Returns:
+!   `System_Getegid` : `INTEGER(C_INT)` - effective group ID
 !
-! The getegid() should always be successful and no return value is
-! reserved to indicate an error.
+! Examples
 !
-!## Examples
+! - [test 1](|base|System/examples/System_Getegid_test_1.F90)
 !
-!```fortran
-!    program demo_system_getegid
-!    use M_system, only : system_getegid
-!    implicit none
-!       write(*,*)'GID=',system_getegid()
-!    end program demo_system_getegid
-!```
+! See also: [[System_Getgid]]
 
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION System_Getegid() BIND(C, name="getegid")
     IMPORT C_INT
+    !! effective group ID
   END FUNCTION System_Getegid
 END INTERFACE
 
@@ -475,28 +587,24 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: get the real group ID (GID) of current process from Fortran
+! summary: Returns the real group ID of the current process
 !
-!# System_Getgid
+! Returns the real group ID of the calling process.
+! The call always succeeds. It has no error value.
 !
-! The getgid() function returns the real group ID of the calling process.
+! Returns:
+!   `System_Getgid` : `INTEGER(C_INT)` - real group ID
 !
-! The getgid() should always be successful and no return value is
-! reserved to indicate an error.
+! Examples
 !
-!## Examples
+! - [test 1](|base|System/examples/System_Getgid_test_1.F90)
 !
-!```fortran
-!    program demo_system_getgid
-!    use M_system, only : system_getgid
-!    implicit none
-!       write(*,*)'GID=',system_getgid()
-!    end program demo_system_getgid
-!```
+! See also: [[System_Getegid]]
 
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION System_Getgid() BIND(C, name="getgid")
     IMPORT C_INT
+    !! real group ID
   END FUNCTION System_Getgid
 END INTERFACE
 
@@ -506,45 +614,34 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: create session and set the process group ID of a session leader
+! summary: Creates a new session for the current process
 !
-!# System_Setsid
+! Creates a new session and makes the calling process its leader.
+! The process also becomes the leader of a new process group.
+! The new session has no controlling terminal.
 !
-! The setsid() function creates a new session, if the calling process
-! is not a process group leader. Upon return the
-! calling process shall be the session leader of this new session,
-!  shall be the process group leader of a new process
-! group, and shall have no controlling terminal.
-!  The process group ID of the calling process shall be set equal to the
-! process ID of the calling process.
-!  The calling process shall be the only process in the new process group
-!  and the only process in the new session.
+! If the call succeeds, it returns the ID of the new process group.
+! This equals the process ID of the caller.
+! If it fails, it returns -1 and sets `errno`.
+! Read the error code with [[System_Errno]].
 !
-!  Upon successful completion, setsid() shall return the value of
-!  the new process group ID of the calling process. Otherwise,
-!   it shall return �-1 and set errno to indicate the error.
+! @note
+! The call fails if the caller already leads a process group.
+! @endnote
 !
-!## Errors
+! Returns:
+!   `System_Setsid` : `INTEGER(C_INT)` - new process group ID, or -1
 !
-! The setsid() function shall fail if:
+! Examples
 !
-!- The calling process is already a process group leader
-!- the process group ID of a process other than the calling
-! process matches the process ID of the calling process.
+! - [test 1](|base|System/examples/System_Setsid_test_1.F90)
 !
-!## Examples
-!
-!```fortran
-!    program demo_system_setsid
-!    use M_system,      only : system_setsid
-!    implicit none
-!       write(*,*)'SID=',system_setsid()
-!    end program demo_system_setsid
-!```
+! See also: [[System_Getsid]], [[System_Errno]]
 
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION System_Setsid() BIND(C, name="setsid")
     IMPORT C_INT
+    !! new process group ID, or -1 on failure
   END FUNCTION System_Setsid
 END INTERFACE
 
@@ -554,34 +651,28 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: Get the process group ID of a session leader
+! summary: Returns the session ID of a process
 !
-!# System_Getsid
+! Returns the session ID of the process `c_pid`.
+! If `c_pid` is 0, the call uses the calling process.
 !
-! The system_getsid() function obtains the process group ID of the
-! process that is the session leader of the process specified by pid.
-! If pid is 0, it specifies the calling process.
+! If the call fails, it returns -1 and sets `errno`.
+! Read the error code with [[System_Errno]].
 !
-! Upon successful completion, system_getsid() shall return the process group
-! ID of the session leader of the specified process. Otherwise,
-! it shall return -1 and set errno to indicate the error.
+! Returns:
+!   `System_Getsid` : `INTEGER(C_INT)` - session ID, or -1 on failure
 !
+! Examples
 !
-!## Usage
+! - [test 1](|base|System/examples/System_Getsid_test_1.F90)
 !
-!```fortran
-!    program demo_system_getsid
-!    use M_system,      only : system_getsid
-!    use ISO_C_BINDING, only : c_int
-!    implicit none
-!       write(*,*)'SID=',system_getsid(0_c_int)
-!    end program demo_system_getsid
-!```
+! See also: [[System_Setsid]], [[System_Errno]]
 
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION System_Getsid(c_pid) BIND(C, name="getsid")
     IMPORT C_INT
     INTEGER(kind=C_INT) :: c_pid
+    !! process ID to query; 0 means the calling process
   END FUNCTION System_Getsid
 END INTERFACE
 
@@ -591,31 +682,24 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: Get PID (process ID) of current process from Fortran
+! summary: Returns the process ID of the current process
 !
-!# System_Getpid
+! Returns the process ID of the calling process.
+! The call always succeeds. It has no error value.
 !
-! The system_getpid() function returns the process ID of the
-! calling process.
+! Returns:
+!   `System_Getpid` : `INTEGER(C_INT)` - process ID
 !
-! The value returned is the integer process ID. The system_getpid()
-! function shall always be successful and no return value is reserved
-! to indicate an error.
+! Examples
 !
+! - [test 1](|base|System/examples/System_Getpid_test_1.F90)
 !
-!## Usage
-!
-!```fortran
-!    program demo_system_getpid
-!    use M_system, only : system_getpid
-!    implicit none
-!       write(*,*)'PID=',system_getpid()
-!    end program demo_system_getpid
-!```
+! See also: [[System_Getppid]]
 
 INTERFACE
   PURE INTEGER(kind=C_INT) FUNCTION System_Getpid() BIND(C, name="getpid")
     IMPORT C_INT
+    !! process ID of the caller
   END FUNCTION System_Getpid
 END INTERFACE
 
@@ -625,83 +709,57 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: get parent process ID (PPID) of current process from Fortran
+! summary: Returns the parent process ID of the current process
 !
-!# System_Getppid
+! Returns the process ID of the parent of the calling process.
+! The call always succeeds. It has no error value.
 !
-! The system_getppid() function returns the parent process ID of
-! the calling process.
+! Returns:
+!   `System_Getppid` : `INTEGER(C_INT)` - parent process ID
 !
-! The system_getppid() function should always be successful and no
-! return value is reserved to indicate an error.
+! Examples
 !
-!## Examples
+! - [test 1](|base|System/examples/System_Getppid_test_1.F90)
 !
-!```fortran
-!    program demo_system_getppid
-!    use M_system, only : system_getppid
-!    implicit none
-!       write(*,*)'PPID=',system_getppid()
-!    end program demo_system_getppid
-!```
+! See also: [[System_Getpid]]
 
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION System_Getppid() BIND(C, name="getppid")
     IMPORT C_INT
+    !! parent process ID
   END FUNCTION System_Getppid
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!
+!                                                                System_Umask
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary:  Set and get the file mode creation mask
+! summary: Sets the file mode creation mask and returns the old one
 !
-!# System_Umask
+! Sets the file mode creation mask of the process to `umask_value`.
+! It returns the previous mask.
 !
-! The system_umask() function shall set the file mode creation mask of the
-! process to cmask and return the previous value of the mask. Only
-! the file permission bits of cmask (see <sys/stat.h>) are used;
-! the meaning of the other bits is implementation-defined.
+! Only the permission bits of `umask_value` are used.
+! A bit set in the mask is cleared in the mode of each new file or
+! directory.
 !
-! The file mode creation mask of the process is used to turn off
-! permission bits in the mode argument supplied during calls to
-! the following functions:
+! To read the mask, call `System_Umask` and then restore the returned
+! value with a second call. The call always succeeds.
 !
-! Bit positions that are set in cmask are cleared in the mode of
-!  the created file.
+! Returns:
+!   `System_Umask` : `INTEGER(C_INT)` - the previous mask
 !
-! The file permission bits in the value returned by umask() shall be
-! the previous value of the file mode creation mask. The state of any
-! other bits in that value is unspecified, except that a subsequent
-! call to umask() with the returned value as cmask shall leave the
-! state of the mask the same as its state before the first call,
-! including any unspecified use of those bits.
+! Examples
 !
-!
-!## Examples
-!
-!```fortran
-!    program demo_system_umask
-!    use M_system, only : system_getumask, system_setumask
-!    implicit none
-!    integer value
-!    integer mask
-!    mask=O'002'
-!    value=system_setumask(mask)
-!    write(*,'(a,"octal=",O4.4," decimal=",i0)')'OLD VALUE=',value,value
-!    value=system_getumask()
-!    write(*,'(a,"octal=",O4.4," decimal=",i0)')'MASK=',mask,mask
-!    write(*,'(a,"octal=",O4.4," decimal=",i0)')'NEW VALUE=',value,value
-!    end program demo_system_umask
-!```
+! - [test 1](|base|System/examples/System_Umask_test_1.F90)
 
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION System_Umask(umask_value) BIND(C, name="umask")
     IMPORT C_INT
     INTEGER(kind=C_INT), VALUE :: umask_value
+    !! new mask, for example `O'022'`
   END FUNCTION System_Umask
 END INTERFACE
 
@@ -711,29 +769,21 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: Call pseudo-random number generator rand(3c)
+! summary: Returns the next pseudo-random integer
 !
-!# System_Rand
+! Returns the next integer of a pseudo-random sequence, from 0 to
+! `RAND_MAX`. This calls the C function `rand`.
 !
-! Use rand(3c) to generate pseudo-random numbers.
+! Use [[System_Srand]] to set the seed of the sequence.
 !
-!## Examples
+! Returns:
+!   `System_Rand` : `INTEGER(C_INT)` - the next pseudo-random integer
 !
-!## Usage
+! Examples
 !
-!```fortran
-!       program demo_system_rand
-!       use M_system, only : system_srand, system_rand
-!       implicit none
-!       integer :: i
+! - [test 1](|base|System/examples/System_Rand_test_1.F90)
 !
-!       call system_srand(1001)
-!       do i=1,10
-!          write(*,*)system_rand()
-!       enddo
-!       write(*,*)
-!       end program demo_system_rand
-!```
+! See also: [[System_Srand]]
 
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION System_Rand() BIND(C, name="rand")
@@ -747,35 +797,19 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: Initialize environment table pointer and size
-!          so table can be read by readenv(3f)
+! summary: Resets the reader of the environment variable table
 !
-!# System_Initenv
+! Moves the reader of the environment table back to the first entry.
+! Call it before you read the environment variables one by one.
 !
-! A simple interface allows reading the environment variable table
-! of the process. Call system_initenv(3f) to initialize reading the
-! environment table, then call system_readenv(3f) until a blank line
-! is returned. If more than one thread reads the environment or the
-! environment is changed while being read the results are undefined.
+! @warning
+! Do not read the environment from several threads at once. Do not
+! change the environment while you read it. The result is unreliable.
+! @endwarning
 !
+! Examples
 !
-!## Examples
-!
-!```fortran
-!    program demo_system_initenv
-!    use M_system, only : system_initenv, system_readenv
-!    character(len=:),allocatable :: string
-!       call system_initenv()
-!       do
-!          string=system_readenv()
-!          if(string.eq.'')then
-!             exit
-!          else
-!             write(*,'(a)')string
-!          endif
-!       enddo
-!    end program demo_system_initenv
-!```
+! - [test 1](|base|System/examples/System_Initenv_test_1.F90)
 
 INTERFACE
   SUBROUTINE System_Initenv() BIND(C, NAME='my_initenv')
@@ -786,6 +820,17 @@ END INTERFACE
 !                                                                    C_Flush
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Flushes all C output streams
+!
+! Writes any buffered data of all open C output streams to their files.
+! It also flushes `stdin` and `stdout`.
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Flush_test_1.F90)
+
 INTERFACE
   SUBROUTINE C_Flush() BIND(C, name="my_flush")
   END SUBROUTINE C_Flush
@@ -795,12 +840,35 @@ END INTERFACE
 !                                                                   C_Signal
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Installs a handler for a signal
+!
+! Sets `sighandler` as the function that runs when the process receives
+! `signal`. This calls the C function `signal`.
+!
+! The result is the handler that was active before. Keep it to restore
+! the old behaviour later.
+!
+! Get `sighandler` with `C_FUNLOC`. The handler must be a `BIND(C)`
+! subroutine with one `INTEGER(C_INT), VALUE` argument.
+!
+! Returns:
+!   `C_Signal` : `TYPE(C_FUNPTR)` - the previous handler
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Signal_test_1.F90)
+
 INTERFACE
   FUNCTION C_Signal(signal, sighandler) BIND(c, name='signal')
     IMPORT :: C_INT, C_FUNPTR
     INTEGER(C_INT), VALUE, INTENT(in) :: signal
+    !! signal number, for example `SIGTERM`
     TYPE(C_FUNPTR), VALUE, INTENT(in) :: sighandler
+    !! the new handler
     TYPE(C_FUNPTR) :: C_Signal
+    !! the previous handler
   END FUNCTION C_Signal
 END INTERFACE
 
@@ -808,13 +876,39 @@ END INTERFACE
 !                                                                    C_Access
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Checks whether a file exists or can be accessed
+!
+! Checks the file `c_pathname` against the access mode `c_amode`.
+! This calls the C function `access`.
+!
+! `c_amode` holds the C constants `F_OK`, `R_OK`, `W_OK`, `X_OK`, or
+! a sum of them. `F_OK` tests only that the file exists.
+!
+! @note
+! `c_pathname` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 0 if access works, -1 otherwise
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Access_test_1.F90)
+!
+! See also: [[System_Access]]
+
 INTERFACE
   FUNCTION C_Access(c_pathname, c_amode) BIND(C, name="my_access") &
     RESULT(c_ierr)
     IMPORT :: C_CHAR, C_INT
     CHARACTER(kind=C_CHAR, len=1), INTENT(in) :: c_pathname(*)
+    !! path of the file, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT), VALUE :: c_amode
+    !! access mode to test, a sum of `F_OK`, `R_OK`, `W_OK`, `X_OK`
     INTEGER(kind=C_INT) :: c_ierr
+    !! 0 if access works, -1 otherwise
   END FUNCTION C_Access
 END INTERFACE
 
@@ -822,12 +916,37 @@ END INTERFACE
 !                                                                    C_Utime
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Sets the access and modification times of a file
+!
+! Sets the access time and the modification time of the file
+! `c_pathname`. This calls the C function `utime`.
+!
+! Both times are in seconds since the Epoch.
+!
+! @note
+! `c_pathname` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 0 on success, -1 on failure
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Utime_test_1.F90)
+!
+! See also: [[System_Utime]]
+
 INTERFACE
  FUNCTION C_Utime(c_pathname, c_times) BIND(C, name="my_utime") RESULT(c_ierr)
     IMPORT C_CHAR, C_INT
     CHARACTER(kind=C_CHAR, len=1), INTENT(in) :: c_pathname(*)
+    !! path of the file, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT), INTENT(in) :: c_times(2)
+    !! `c_times(1)` is the access time, `c_times(2)` the modification time
     INTEGER(kind=C_INT) :: c_ierr
+    !! 0 on success, -1 on failure
   END FUNCTION C_Utime
 END INTERFACE
 
@@ -835,11 +954,37 @@ END INTERFACE
 !                                                            System_RealPath
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Resolves a path to an absolute path without symbolic links
+!
+! Returns a C pointer to the canonical absolute path of `c_input`.
+! This calls the C function `realpath`.
+!
+! The memory behind the pointer comes from `malloc`. Convert it to a
+! Fortran string, then release it with `System_Free`. If `realpath`
+! fails, the result is `C_NULL_PTR`.
+!
+! @note
+! `c_input` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_buffer` : `TYPE(C_PTR)` - the resolved path, or `C_NULL_PTR`
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_RealPath_test_1.F90)
+!
+! See also: [[System_RealPath]], [[System_Free]]
+
 INTERFACE
   FUNCTION C_RealPath(c_input) BIND(c, name="my_realpath") RESULT(c_buffer)
     IMPORT C_CHAR, C_SIZE_T, C_PTR, C_INT
     CHARACTER(kind=C_CHAR), INTENT(in) :: c_input(*)
+    !! path to resolve, ended by `C_NULL_CHAR`
     TYPE(C_PTR) :: c_buffer
+    !! resolved path, or `C_NULL_PTR` on failure
   END FUNCTION C_RealPath
 END INTERFACE
 
@@ -847,11 +992,33 @@ END INTERFACE
 !                                                                   C_Issock
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Tests whether a path is a socket
+!
+! Returns 1 if `pathname` exists and is a socket. Returns 0 in all other
+! cases, including when the path does not exist.
+!
+! @note
+! `pathname` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 1 for a socket, 0 otherwise
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Issock_test_1.F90)
+!
+! See also: [[System_Issock]]
+
 INTERFACE
   FUNCTION C_Issock(pathname) BIND(C, name="my_issock") RESULT(c_ierr)
     IMPORT :: C_CHAR, C_INT
     CHARACTER(kind=C_CHAR, len=1), INTENT(in) :: pathname(*)
+    !! path to test, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT) :: c_ierr
+    !! 1 for a socket, 0 otherwise
   END FUNCTION C_Issock
 END INTERFACE
 
@@ -859,11 +1026,34 @@ END INTERFACE
 !                                                                     C_Time
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Returns the current calendar time in seconds
+!
+! Returns the number of seconds since the Epoch, 1970-01-01 00:00:00
+! UTC. This calls the C function `time`.
+!
+! @note
+! The C function expects a pointer in `tloc`, but this interface passes
+! an integer. Always pass `0_C_LONG`, which is the null pointer.
+! @endnote
+!
+! Returns:
+!   `C_Time` : `INTEGER(C_LONG)` - seconds since the Epoch
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Time_test_1.F90)
+!
+! See also: [[System_Time]]
+
 INTERFACE
   FUNCTION C_Time(tloc) BIND(c, name='time')
     IMPORT :: C_LONG
     INTEGER(kind=C_LONG), INTENT(in), VALUE :: tloc
+    !! must be `0_C_LONG`; the result is not stored
     INTEGER(kind=C_LONG) :: C_Time
+    !! seconds since the Epoch
   END FUNCTION C_Time
 END INTERFACE
 
@@ -871,14 +1061,40 @@ END INTERFACE
 !                                                                     C_Chown
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Changes the owner and the group of a file
+!
+! Changes the owner and the group of the file `c_dirname`.
+! This calls the C function `chown` through a small wrapper.
+!
+! Pass -1 for `c_owner` or `c_group` to leave that value unchanged.
+!
+! @note
+! `c_dirname` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 0 on success, -1 on failure
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Chown_test_1.F90)
+!
+! See also: [[System_Chown]]
+
 INTERFACE
   FUNCTION C_Chown(c_dirname, c_owner, c_group) &
     BIND(C, name="my_chown") RESULT(c_ierr)
     IMPORT :: C_CHAR, C_INT
     CHARACTER(kind=C_CHAR, len=1), INTENT(IN) :: c_dirname(*)
+    !! path of the file, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT), INTENT(IN), VALUE :: c_owner
+    !! user ID of the new owner, or -1 to keep the owner
     INTEGER(kind=C_INT), INTENT(IN), VALUE :: c_group
+    !! group ID of the new group, or -1 to keep the group
     INTEGER(kind=C_INT) :: c_ierr
+    !! 0 on success, -1 on failure
   END FUNCTION C_Chown
 END INTERFACE
 
@@ -886,13 +1102,37 @@ END INTERFACE
 !                                                                     C_Link
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Creates a hard link to a file
+!
+! Creates the new name `c_newname` for the existing file `c_oldname`.
+! Both names then refer to the same file.
+! This calls the C function `link`.
+!
+! @note
+! `c_oldname` and `c_newname` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 0 on success, -1 on failure
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Link_test_1.F90)
+!
+! See also: [[System_Link]], [[C_Unlink]]
+
 INTERFACE
   FUNCTION C_Link(C_Oldname, C_Newname) &
     BIND(C, name="link") RESULT(c_ierr)
     IMPORT C_CHAR, C_INT
     CHARACTER(kind=C_CHAR, len=1), INTENT(in) :: c_oldname(*)
+    !! path of the existing file, ended by `C_NULL_CHAR`
     CHARACTER(kind=C_CHAR, len=1), INTENT(in) :: c_newname(*)
+    !! path of the new link, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT) :: c_ierr
+    !! 0 on success, -1 on failure
   END FUNCTION C_Link
 END INTERFACE
 
@@ -900,12 +1140,35 @@ END INTERFACE
 !                                                                    C_Unlink
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Removes a file name
+!
+! Removes the name `c_fname` from the file system.
+! The file itself is deleted when no other name refers to it.
+! This calls the C function `unlink`.
+!
+! @note
+! `c_fname` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 0 on success, -1 on failure
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Unlink_test_1.F90)
+!
+! See also: [[System_Unlink]], [[C_Link]], [[C_Remove]]
+
 INTERFACE
   FUNCTION C_Unlink(C_Fname) &
     BIND(C, name="unlink") RESULT(c_ierr)
     IMPORT C_CHAR, C_INT
     CHARACTER(kind=C_CHAR, len=1) :: c_fname(*)
+    !! path of the file name to remove, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT) :: c_ierr
+    !! 0 on success, -1 on failure
   END FUNCTION C_Unlink
 END INTERFACE
 
@@ -913,11 +1176,32 @@ END INTERFACE
 !                                                                    C_Chdir
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Changes the current working directory
+!
+! Makes the directory `c_path` the current working directory of the
+! program. This calls the C function `chdir`.
+!
+! @note
+! `c_path` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `C_Chdir` : `INTEGER(C_INT)` - 0 on success, -1 on failure
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Chdir_test_1.F90)
+!
+! See also: [[System_Chdir]]
+
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION C_Chdir(C_Path) &
     BIND(C, name="chdir")
     IMPORT C_CHAR, C_INT
     CHARACTER(kind=C_CHAR) :: c_path(*)
+    !! path of the new directory, ended by `C_NULL_CHAR`
   END FUNCTION C_Chdir
 END INTERFACE
 
@@ -925,11 +1209,33 @@ END INTERFACE
 !                                                                   C_Remove
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Removes a file or an empty directory
+!
+! Deletes the file or the empty directory `c_path`.
+! This calls the C function `remove`.
+!
+! @note
+! `c_path` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_err` : `INTEGER(C_INT)` - 0 on success, nonzero on failure
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Remove_test_1.F90)
+!
+! See also: [[System_Remove]], [[C_Unlink]]
+
 INTERFACE
   FUNCTION C_Remove(C_Path) BIND(c, name="remove") RESULT(c_err)
     IMPORT C_CHAR, C_INT
     CHARACTER(kind=C_CHAR, len=1), INTENT(in) :: C_Path(*)
+    !! path to remove, ended by `C_NULL_CHAR`
     INTEGER(C_INT) :: c_err
+    !! 0 on success, nonzero on failure
   END FUNCTION C_Remove
 END INTERFACE
 
@@ -937,12 +1243,35 @@ END INTERFACE
 !                                                                   C_Rename
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Renames or moves a file
+!
+! Renames the file `c_input` to `c_output`.
+! This calls the C function `rename`.
+!
+! @note
+! `c_input` and `c_output` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_err` : `INTEGER(C_INT)` - 0 on success, nonzero on failure
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Rename_test_1.F90)
+!
+! See also: [[System_Rename]]
+
 INTERFACE
   FUNCTION C_Rename(C_Input, C_Output) BIND(c, name="rename") RESULT(C_Err)
     IMPORT C_CHAR, C_INT
     CHARACTER(kind=C_CHAR), INTENT(in) :: C_Input(*)
+    !! current path, ended by `C_NULL_CHAR`
     CHARACTER(kind=C_CHAR), INTENT(in) :: C_Output(*)
+    !! new path, ended by `C_NULL_CHAR`
     INTEGER(C_INT) :: C_Err
+    !! 0 on success, nonzero on failure
   END FUNCTION C_Rename
 END INTERFACE
 
@@ -950,12 +1279,35 @@ END INTERFACE
 !                                                                    C_Chmod
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Changes the permission bits of a file
+!
+! Sets the permission bits of the file `filename` to `mode`.
+! This calls the C function `chmod`.
+!
+! @note
+! `filename` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `ierr` : `INTEGER(C_INT)` - 0 on success, -1 on failure
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Chmod_test_1.F90)
+!
+! See also: [[System_Chmod]]
+
 INTERFACE
   FUNCTION C_Chmod(filename, mode) BIND(c, name="chmod") RESULT(ierr)
     IMPORT C_CHAR, C_INT
     CHARACTER(kind=C_CHAR), INTENT(IN) :: filename(*)
+    !! path of the file, ended by `C_NULL_CHAR`
     INTEGER(C_INT), VALUE, INTENT(IN) :: mode
+    !! new permission bits, for example `INT(O"644", C_INT)`
     INTEGER(C_INT) :: ierr
+    !! 0 on success, -1 on failure
   END FUNCTION C_Chmod
 END INTERFACE
 
@@ -963,12 +1315,40 @@ END INTERFACE
 !                                                                   C_Setenv
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Sets an environment variable
+!
+! Sets the environment variable `c_name` to the text `c_value`.
+! This calls the C function `setenv`.
+!
+! @warning
+! The C function has a third argument, `overwrite`. This interface does
+! not pass it, so its value is not defined. An existing variable may
+! keep its old value.
+! @endwarning
+!
+! @note
+! `c_name` and `c_value` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `C_Setenv` : `INTEGER(C_INT)` - 0 on success, -1 on failure
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Setenv_test_1.F90)
+!
+! See also: [[Set_Environment_Variable]], [[C_Unsetenv]]
+
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION C_Setenv(C_Name, C_VALUE) &
     BIND(C, NAME="setenv")
     IMPORT C_INT, C_CHAR
     CHARACTER(kind=C_CHAR) :: C_Name(*)
+    !! name of the variable, ended by `C_NULL_CHAR`
     CHARACTER(kind=C_CHAR) :: C_VALUE(*)
+    !! new value, ended by `C_NULL_CHAR`
   END FUNCTION C_Setenv
 END INTERFACE
 
@@ -976,11 +1356,32 @@ END INTERFACE
 !                                                                 C_Unsetenv
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Removes an environment variable
+!
+! Removes the variable `c_name` from the environment.
+! This calls the C function `unsetenv`.
+!
+! @note
+! `c_name` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `C_Unsetenv` : `INTEGER(C_INT)` - 0 on success, -1 on failure
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Unsetenv_test_1.F90)
+!
+! See also: [[System_Unsetenv]], [[C_Setenv]]
+
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION C_Unsetenv(C_Name) &
     BIND(C, NAME="unsetenv")
     IMPORT C_INT, C_CHAR
     CHARACTER(len=1, kind=C_CHAR) :: C_Name(*)
+    !! name of the variable, ended by `C_NULL_CHAR`
   END FUNCTION C_Unsetenv
 END INTERFACE
 
@@ -988,11 +1389,35 @@ END INTERFACE
 !                                                                  C_Readenv
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Reads the next entry of the environment table
+!
+! Copies the next entry of the environment table into `c_string`.
+! An entry has the form `NAME=VALUE`.
+!
+! Call [[System_Initenv]] first. Then call `C_Readenv` again for each
+! entry. After the last entry, the call returns an empty string and moves
+! the reader back to the first entry.
+!
+! @warning
+! Fill `c_string` with non-null characters before the call, and end it
+! with `C_NULL_CHAR`. The routine copies at most as many characters as
+! `c_string` holds before the first `C_NULL_CHAR`. A longer entry is cut.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Readenv_test_1.F90)
+!
+! See also: [[System_Readenv]], [[System_Initenv]]
+
 INTERFACE
   SUBROUTINE C_Readenv(C_String) &
     BIND(C, NAME='my_readenv')
     IMPORT C_CHAR, C_INT, C_PTR, C_SIZE_T
     CHARACTER(kind=C_CHAR), INTENT(OUT) :: c_string(*)
+    !! buffer that receives the entry, ended by `C_NULL_CHAR`
   END SUBROUTINE C_Readenv
 END INTERFACE
 
@@ -1000,11 +1425,37 @@ END INTERFACE
 !                                                                   C_Putenv
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Adds or changes an environment variable
+!
+! Sets a variable from the text `c_string`, which has the form
+! `NAME=VALUE`. This calls the C function `putenv`.
+!
+! @warning
+! The environment keeps a pointer to `c_string`, not a copy. Keep the
+! memory valid while the variable is in use.
+! @endwarning
+!
+! @note
+! `c_string` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `C_Putenv` : `INTEGER(C_INT)` - 0 on success, nonzero on failure
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Putenv_test_1.F90)
+!
+! See also: [[System_Putenv]], [[C_Setenv]]
+
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION C_Putenv(C_String) &
     BIND(C, name="putenv")
     IMPORT C_INT, C_CHAR
     CHARACTER(kind=C_CHAR) :: C_String(*)
+    !! the text `NAME=VALUE`, ended by `C_NULL_CHAR`
   END FUNCTION C_Putenv
 END INTERFACE
 
@@ -1012,12 +1463,37 @@ END INTERFACE
 !                                                                   C_Isfifo
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Tests whether a path is a named pipe (FIFO)
+!
+! Tests whether `pathname` is a named pipe. This calls the C function
+! `stat`.
+!
+! The function follows symbolic links. A missing path gives 0.
+!
+! @note
+! `pathname` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 1 if the path is a named pipe, 0 if not
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Isfifo_test_1.F90)
+!
+! See also: [[C_Isreg]], [[C_Isdir]], [[C_Ischr]], [[C_Isblk]],
+! [[C_Islnk]]
+
 INTERFACE
   FUNCTION C_Isfifo(pathname) &
     BIND(C, name="my_isfifo") RESULT(c_ierr)
     IMPORT C_CHAR, C_INT
     CHARACTER(kind=C_CHAR, len=1), INTENT(in) :: pathname(*)
+    !! path to test, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT) :: c_ierr
+    !! 1 if the path is a named pipe, 0 if not
   END FUNCTION C_Isfifo
 END INTERFACE
 
@@ -1025,12 +1501,37 @@ END INTERFACE
 !                                                        C_Ischr
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Tests whether a path is a character device
+!
+! Tests whether `pathname` is a character device. This calls the C
+! function `stat`.
+!
+! The function follows symbolic links. A missing path gives 0.
+!
+! @note
+! `pathname` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 1 if a character device, 0 if not
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Ischr_test_1.F90)
+!
+! See also: [[C_Isreg]], [[C_Isdir]], [[C_Isfifo]], [[C_Isblk]],
+! [[C_Islnk]]
+
 INTERFACE
   FUNCTION C_Ischr(pathname) &
     BIND(C, name="my_ischr") RESULT(c_ierr)
     IMPORT C_CHAR, C_INT
     CHARACTER(kind=C_CHAR, len=1), INTENT(in) :: pathname(*)
+    !! path to test, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT) :: c_ierr
+    !! 1 if the path is a character device, 0 if not
   END FUNCTION C_Ischr
 END INTERFACE
 
@@ -1038,12 +1539,37 @@ END INTERFACE
 !                                                                    C_Isreg
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Tests whether a path is a regular file
+!
+! Tests whether `pathname` is a regular file. This calls the C
+! function `stat`.
+!
+! The function follows symbolic links. A missing path gives 0.
+!
+! @note
+! `pathname` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 1 if a regular file, 0 if not
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Isreg_test_1.F90)
+!
+! See also: [[C_Isdir]], [[C_Isfifo]], [[C_Ischr]], [[C_Isblk]],
+! [[C_Islnk]]
+
 INTERFACE
   FUNCTION C_Isreg(pathname) &
     BIND(C, name="my_isreg") RESULT(c_ierr)
     IMPORT :: C_CHAR, C_INT
     CHARACTER(kind=C_CHAR, len=1), INTENT(in) :: pathname(*)
+    !! path to test, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT) :: c_ierr
+    !! 1 if the path is a regular file, 0 if not
   END FUNCTION C_Isreg
 END INTERFACE
 
@@ -1051,12 +1577,38 @@ END INTERFACE
 !                                                                    C_Islnk
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Tests whether a path is a symbolic link
+!
+! Tests whether `pathname` is a symbolic link. This calls the C
+! function `lstat`.
+!
+! The function does not follow links, so it tests the link itself.
+! A missing path gives 0.
+!
+! @note
+! `pathname` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 1 if a symbolic link, 0 if not
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Islnk_test_1.F90)
+!
+! See also: [[C_Isreg]], [[C_Isdir]], [[C_Isfifo]], [[C_Ischr]],
+! [[C_Isblk]]
+
 INTERFACE
   FUNCTION C_Islnk(pathname) &
     BIND(C, name="my_islnk") RESULT(c_ierr)
     IMPORT C_CHAR, C_INT
     CHARACTER(kind=C_CHAR, len=1), INTENT(IN) :: pathname(*)
+    !! path to test, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT) :: c_ierr
+    !! 1 if the path is a symbolic link, 0 if not
   END FUNCTION C_Islnk
 END INTERFACE
 
@@ -1064,12 +1616,37 @@ END INTERFACE
 !                                                                    C_Isblk
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Tests whether a path is a block device
+!
+! Tests whether `pathname` is a block device. This calls the C
+! function `stat`.
+!
+! The function follows symbolic links. A missing path gives 0.
+!
+! @note
+! `pathname` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 1 if a block device, 0 if not
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Isblk_test_1.F90)
+!
+! See also: [[C_Isreg]], [[C_Isdir]], [[C_Isfifo]], [[C_Ischr]],
+! [[C_Islnk]]
+
 INTERFACE
   FUNCTION C_Isblk(pathname) &
     BIND(C, name="my_isblk") RESULT(c_ierr)
     IMPORT :: C_CHAR, C_INT
     CHARACTER(kind=C_CHAR, len=1), INTENT(IN) :: pathname(*)
+    !! path to test, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT) :: c_ierr
+    !! 1 if the path is a block device, 0 if not
   END FUNCTION C_Isblk
 END INTERFACE
 
@@ -1077,12 +1654,37 @@ END INTERFACE
 !                                                                    C_Isdir
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Tests whether a path is a directory
+!
+! Tests whether `dirname` is a directory. This calls the C function
+! `stat`.
+!
+! The function follows symbolic links. A missing path gives 0.
+!
+! @note
+! `dirname` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 1 if a directory, 0 if not
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Isdir_test_1.F90)
+!
+! See also: [[C_Isreg]], [[C_Isfifo]], [[C_Ischr]], [[C_Isblk]],
+! [[C_Islnk]]
+
 INTERFACE
   FUNCTION C_Isdir(dirname) &
     BIND(C, name="my_isdir") RESULT(c_ierr)
     IMPORT :: C_CHAR, C_INT
     CHARACTER(kind=C_CHAR, len=1), INTENT(IN) :: dirname(*)
+    !! path to test, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT) :: c_ierr
+    !! 1 if the path is a directory, 0 if not
   END FUNCTION C_Isdir
 END INTERFACE
 
@@ -1090,11 +1692,32 @@ END INTERFACE
 !                                                                 C_CPU_Time
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Gets the CPU time used by the program
+!
+! Gets the CPU time used by the program so far, in seconds.
+! This calls the C function `times`.
+!
+! The call sets three values. `user` is the time spent in the program
+! code. `system` is the time spent in the kernel for the program.
+! `total` is their sum.
+!
+! The values are single precision.
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_CPU_Time_test_1.F90)
+!
+! See also: [[System_Clock]]
+
 INTERFACE
   SUBROUTINE C_CPU_Time(total, user, system) &
     BIND(C, NAME='my_cpu_time')
     IMPORT :: C_FLOAT
     REAL(C_FLOAT) :: total, user, system
+    !! `total` is `user + system`, in seconds.
+    !! `user` is the user CPU time and `system` is the system CPU time
   END SUBROUTINE C_CPU_Time
 END INTERFACE
 
@@ -1102,10 +1725,31 @@ END INTERFACE
 !                                                                   C_Perror
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Prints a message for the last system error
+!
+! Prints `prefix`, a colon and the text of the last system error to
+! the standard error unit. This calls the C function `perror`.
+!
+! The text comes from the C variable `errno`. A failed system call
+! sets it.
+!
+! @note
+! `prefix` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Perror_test_1.F90)
+!
+! See also: [[System_Errno]]
+
 INTERFACE
   SUBROUTINE C_Perror(prefix) BIND(C, name="perror")
     IMPORT C_CHAR
     CHARACTER(kind=C_CHAR) :: prefix(*)
+    !! text printed before the error text, ended by `C_NULL_CHAR`
   END SUBROUTINE C_Perror
 END INTERFACE
 
@@ -1113,13 +1757,47 @@ END INTERFACE
 !                                                                    C_Uname
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Gets one item of the system name data
+!
+! Copies one item of the system name data into `BUF`. The letter
+! `WHICH` selects the item.
+!
+! 1. `"s"` gives the operating system name.
+! 2. `"n"` gives the node name of the machine.
+! 3. `"r"` gives the release of the operating system.
+! 4. `"v"` gives the version of the operating system.
+! 5. `"m"` gives the hardware name.
+! 6. `"T"` prints all five items to the standard error unit. It sets
+!    `BUF` to blanks.
+!
+! Any other letter prints an error message and sets `BUF` to
+! `"UNKNOWN"`. A failed system call also gives `"UNKNOWN"`.
+!
+! The text has at most `BUFLEN` characters. The routine fills the rest
+! of `BUF`, up to `BUFLEN`, with blanks.
+!
+! @note
+! `BUF` must hold at least `BUFLEN` characters.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Uname_test_1.F90)
+!
+! See also: [[C_Gethostname]]
+
 INTERFACE
   SUBROUTINE C_Uname(WHICH, BUF, BUFLEN) BIND(C, NAME='my_uname')
     IMPORT :: C_CHAR, C_INT
     IMPLICIT NONE
     CHARACTER(KIND=C_CHAR), INTENT(in) :: WHICH
+    !! letter that selects the item: `s`, `n`, `r`, `v`, `m` or `T`
     CHARACTER(KIND=C_CHAR), INTENT(out) :: BUF(*)
+    !! receives the text, padded with blanks
     INTEGER(C_INT), INTENT(in) :: BUFLEN
+    !! number of characters of `BUF` to fill
   END SUBROUTINE C_Uname
 END INTERFACE
 
@@ -1127,12 +1805,39 @@ END INTERFACE
 !                                                              C_Gethostname
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Gets the host name of the machine
+!
+! Copies the host name of the machine into `c_buf`. This calls the C
+! function `gethostname`.
+!
+! If the name is longer than `c_buflen`, the system cuts it. The
+! result may then lack the end character.
+!
+! @note
+! The function does not fill the rest of `c_buf` with blanks. The
+! text ends with `C_NULL_CHAR`.
+! @endnote
+!
+! Returns:
+!   `C_Gethostname` : `INTEGER(C_INT)` - 0 on success, -1 on failure
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Gethostname_test_1.F90)
+!
+! See also: [[C_Uname]]
+
 INTERFACE
   FUNCTION C_Gethostname(c_buf, c_buflen) BIND(C, NAME='gethostname')
     IMPORT :: C_CHAR, C_INT
     INTEGER(kind=C_INT) :: C_Gethostname
+    !! 0 on success, -1 on failure
     CHARACTER(KIND=C_CHAR), INTENT(out) :: c_buf(*)
+    !! receives the host name, ended by `C_NULL_CHAR`
     INTEGER(C_INT), INTENT(in), VALUE :: c_buflen
+    !! size of `c_buf` in characters
   END FUNCTION C_Gethostname
 END INTERFACE
 
@@ -1140,44 +1845,169 @@ END INTERFACE
 !                                                                  C_Getlogin
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Returns the login name of the current user
+!
+! Returns a C pointer to the login name of the user. This calls the C
+! function `getlogin`.
+!
+! The result is a null pointer if the system cannot find the name.
+! Use `C_F_POINTER` to read the characters behind the pointer.
+!
+! @note
+! The text belongs to the C library. Do not free it. A later call can
+! overwrite it.
+! @endnote
+!
+! Returns:
+!   `c_username` : `TYPE(C_PTR)` - pointer to the name, ended by
+!   `C_NULL_CHAR`
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Getlogin_test_1.F90)
+!
+! See also: [[C_Getpwuid]]
+
 INTERFACE
   FUNCTION C_Getlogin() &
     BIND(c, name="getlogin") RESULT(c_username)
     IMPORT C_INT, C_PTR
     TYPE(C_PTR) :: c_username
+    !! pointer to the login name, null if not found
   END FUNCTION C_Getlogin
 END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                     C_Perm
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Converts a file mode into a text such as `drwxr-xr-x`
+!
+! Returns a C pointer to a text that describes the file mode `c_mode`.
+! Use the `st_mode` value of [[C_Stat]] as input.
+!
+! The text has 14 characters, in the style of `ls -l`:
+!
+! 1. The file type: `-` regular file, `d` directory, `l` symbolic
+!    link, `b` block device, `c` character device, `p` named pipe,
+!    `?` unknown.
+! 2. Nine permission characters for owner, group and others. Each
+!    group shows `r`, `w` and `x`, or `-` if the right is missing.
+! 3. A blank.
+! 4. Three flags: `U` for set-user-ID, `G` for set-group-ID and `S` for
+!    the sticky bit. A missing flag shows `-`.
+!
+! @note
+! The text sits in a static C buffer. The next call overwrites it.
+! Copy it before you call `C_Perm` again.
+! @endnote
+!
+! Returns:
+!   `c_permissions` : `TYPE(C_PTR)` - pointer to the text, ended by
+!   `C_NULL_CHAR`
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Perm_test_1.F90)
+!
+! See also: [[C_Stat]]
 
 INTERFACE
   FUNCTION C_Perm(c_mode) &
     BIND(c, name="my_get_perm") RESULT(c_permissions)
     IMPORT C_INT, C_PTR, C_LONG
     INTEGER(kind=C_LONG), VALUE :: c_mode
+    !! file mode, for example the `st_mode` value of [[C_Stat]]
     TYPE(C_PTR) :: c_permissions
+    !! pointer to the permission text
   END FUNCTION C_Perm
 END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                 C_Getgrgid
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Gets the name of a group from its group ID
+!
+! Copies the name of the group with ID `c_gid` into `c_groupname`. This
+! calls the C function `getgrgid`.
+!
+! If the group does not exist, `c_groupname` becomes an empty text. The
+! function also prints a message to the error stream.
+!
+! @note
+! `c_groupname` must be large enough for the name and its end
+! character. The function does not check the size.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 0 on success, otherwise the system
+!   error number
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Getgrgid_test_1.F90)
+!
+! See also: [[C_Getpwuid]], [[C_Stat]]
 
 INTERFACE
   FUNCTION C_Getgrgid(C_Gid, C_Groupname) &
     BIND(c, name="my_getgrgid") RESULT(c_ierr)
     IMPORT C_INT, C_PTR, C_CHAR, C_LONG_LONG
     INTEGER(kind=C_LONG_LONG), VALUE, INTENT(in) :: c_gid
+    !! group ID
     CHARACTER(kind=C_CHAR), INTENT(out) :: c_groupname(*)
+    !! receives the group name, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT) :: c_ierr
+    !! 0 on success, otherwise the system error number
   END FUNCTION C_Getgrgid
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!
+!                                                                 C_Getpwuid
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Gets the name of a user from its user ID
+!
+! Copies the name of the user with ID `c_uid` into `c_username`. This
+! calls the C function `getpwuid`.
+!
+! If the user does not exist, `c_username` becomes an empty text. The
+! function also prints a message to the error stream.
+!
+! @note
+! `c_username` must be large enough for the name and its end
+! character. The function does not check the size.
+! @endnote
+!
+! Returns:
+!   `c_ierr` : `INTEGER(C_INT)` - 0 on success, otherwise the system
+!   error number
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Getpwuid_test_1.F90)
+!
+! See also: [[C_Getgrgid]], [[C_Getlogin]], [[C_Stat]]
 
 INTERFACE
   FUNCTION C_Getpwuid(C_Uid, C_Username) &
     BIND(c, name="my_getpwuid") RESULT(c_ierr)
     IMPORT C_INT, C_PTR, C_CHAR, C_LONG_LONG
     INTEGER(kind=C_LONG_LONG), VALUE, INTENT(in) :: c_uid
+    !! user ID
     CHARACTER(kind=C_CHAR), INTENT(out) :: c_username(*)
+    !! receives the user name, ended by `C_NULL_CHAR`
     INTEGER(kind=C_INT) :: c_ierr
+    !! 0 on success, otherwise the system error number
   END FUNCTION C_Getpwuid
 END INTERFACE
 
@@ -1185,16 +2015,60 @@ END INTERFACE
 !                                                                     C_Stat
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-02-05
+! summary: Gets information about a file
+!
+! Fills `cvalues` with the status of the file `buffer`. This calls the
+! C function `stat`, which follows symbolic links.
+!
+! The array `cvalues` has 13 entries. Entry `k` holds this value:
+!
+! 1. `cvalues(1)`: ID of the device that holds the file.
+! 2. `cvalues(2)`: inode number.
+! 3. `cvalues(3)`: file mode. Pass it to [[C_Perm]].
+! 4. `cvalues(4)`: number of hard links.
+! 5. `cvalues(5)`: user ID of the owner.
+! 6. `cvalues(6)`: group ID of the owner.
+! 7. `cvalues(7)`: device ID, if the file is a special file.
+! 8. `cvalues(8)`: size in bytes.
+! 9. `cvalues(9)`: time of last access, in seconds since the epoch.
+! 10. `cvalues(10)`: time of last change of contents.
+! 11. `cvalues(11)`: time of last change of status.
+! 12. `cvalues(12)`: preferred block size for I/O.
+! 13. `cvalues(13)`: number of blocks allocated.
+!
+! The C function has a debug report, but this interface does not switch
+! it on. It passes the address of `cdebug` instead of its value.
+!
+! If the call fails, `cierr` is 1 and `cvalues` is not changed. The
+! function also prints a message to the error stream.
+!
+! @note
+! `buffer` must end with `C_NULL_CHAR`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|System/examples/C_Stat_test_1.F90)
+!
+! See also: [[C_Perm]], [[C_Getpwuid]], [[C_Getgrgid]]
+
 INTERFACE
   SUBROUTINE C_Stat(buffer, cvalues, cierr, cdebug) &
     BIND(c, name="my_stat")
     IMPORT :: C_CHAR, C_SIZE_T, C_PTR, C_INT, C_LONG
     CHARACTER(kind=C_CHAR), INTENT(IN) :: buffer(*)
+    !! path of the file, ended by `C_NULL_CHAR`
     INTEGER(C_LONG), INTENT(OUT) :: cvalues(*)
+    !! receives the 13 status values, size at least 13
     INTEGER(C_INT) :: cierr
+    !! 0 on success, 1 if the file status cannot be read
     INTEGER(C_INT), INTENT(in) :: cdebug
+    !! has no effect, because the C function receives its address
   END SUBROUTINE C_Stat
 END INTERFACE
+
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------

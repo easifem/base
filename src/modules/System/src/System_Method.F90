@@ -16,23 +16,28 @@
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-07
-! summary: Fortran interface to C system interface
+! summary: Fortran interface to the C system calls
 !
-!# System_Method
+! This module gives access to the C system calls from Fortran.
+! It holds no code of its own.
+! It re-exports these modules.
 !
-! M_system(3fm) is a collection of Fortran procedures that call C
-! or a C wrapper using the ISO_C_BINDING interface to access system calls.
-! System calls are a special set of functions used by programs to communicate
-! directly with an operating system.
+! - `SystemOptions`: constants and types shared by the interfaces.
+! - `SystemInterface`: interfaces to the C routines.
+! - `SystemSignal_Method`: handlers for system signals.
+! - `SystemFile_Method`: files and directories.
+! - `SystemEnvironment_Method`: environment variables.
+! - `SystemEnquiry_Method`: tests of the existence, access and type
+!   of a pathname.
+! - `SystemProcess_Method`: process, machine and user information.
 !
-! Generally, system calls are slower than normal function calls because
-! when you make a call control is relinquished to the operating system
-! to perform the system call. In addition, depending on the nature of the
-! system call, your program may be blocked by the OS until the system call
-! has finished, thus making the execution time of your program even longer.
+! A system call hands control to the operating system.
+! It is slower than a normal function call.
+! The program may wait until the system call ends.
 !
-! One rule-of-thumb that should always be followed when calling a system
-! call -- Always check the return value.
+! @note
+! Always check the return value of a system call.
+! @endnote
 
 MODULE System_Method
 USE SystemOptions

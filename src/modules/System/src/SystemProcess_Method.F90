@@ -11,23 +11,30 @@
 
 !> author: John S. Urban
 ! date: 2026-02-04
-! summary: Fortran interface to C system interface
+! summary: Fortran interface to the C system calls for the process,
+!   the machine and the user
 !
-!# SystemProcess_Method
+! This module holds Fortran procedures that call C system routines.
+! The routines give information about the process, the machine and the
+! user.
 !
-! M_system(3fm) is a collection of Fortran procedures that call C
-! or a C wrapper using the ISO_C_BINDING interface to access system calls.
-! System calls are a special set of functions used by programs to communicate
-! directly with an operating system.
+! - Process time and errors: `System_cpu_Time`, `System_Perror`,
+!   `System_Getumask`.
+! - Machine: `System_Uname`, `System_Gethostname`.
+! - User and group: `System_Getlogin`, `System_Getpwuid`,
+!   `System_Getgrgid`.
+! - Files: `System_Stat`, `System_Perm`.
 !
-! Generally, system calls are slower than normal function calls because
-! when you make a call control is relinquished to the operating system
-! to perform the system call. In addition, depending on the nature of the
-! system call, your program may be blocked by the OS until the system call
-! has finished, thus making the execution time of your program even longer.
+! The module also defines the integer kind `mode_t`.
+! It is the kind of the file mode arguments.
 !
-! One rule-of-thumb that should always be followed when calling a system
-! call -- Always check the return value.
+! A system call hands control to the operating system.
+! It is slower than a normal function call.
+! The program may wait until the system call ends.
+!
+! @note
+! Always check the return value of a system call.
+! @endnote
 
 MODULE SystemProcess_Method
 USE ISO_C_BINDING, ONLY: C_FLOAT, C_INT, C_CHAR
@@ -51,10 +58,12 @@ PUBLIC :: System_Getlogin
 PUBLIC :: System_Getpwuid
 PUBLIC :: System_Getgrgid
 
-! C types. Might be platform dependent
 INTEGER, PARAMETER, PUBLIC :: mode_t = INT32
-! Host names are limited to {HOST_NAME_MAX} bytes.
+!! Integer kind of the C type `mode_t`, which holds file modes.
+!! It is `INT32` and may depend on the platform.
 INTEGER(kind=mode_t), BIND(c, name="FHOST_NAME_MAX") :: HOST_NAME_MAX
+!! Largest host name length in bytes. It is the C variable
+!! `FHOST_NAME_MAX`, set in `System_Method.c`. The module keeps it private.
 
 !----------------------------------------------------------------------------
 !                                                 System_Cpu_Time@GetMethods
@@ -62,24 +71,22 @@ INTEGER(kind=mode_t), BIND(c, name="FHOST_NAME_MAX") :: HOST_NAME_MAX
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: Get processor time by calling times
+! summary: Get the processor time used by the current process
 !
-!# System_Cpu_Time
+! Returns the processor time used so far by the current process.
+! The time is split into user time and system time.
+! The total is the sum of the two.
 !
-! Get processor time by calling times
+! Examples
 !
-!## Examples
-!
-!```fortran
-! {{% fortran-code file="examples/System_Cpu_Time" %}}
-!```
+! - [test 1](|base|System/examples/System_Cpu_Time_test_1.F90)
 
 INTERFACE
   MODULE SUBROUTINE System_Cpu_Time(total, user, system)
     REAL, INTENT(OUT) :: user, system, total
-    !! C_Total   total processor time ( C_User + C_System )
-    !! C_User    processor user time
-    !! C_System  processor system time
+    !! `total` is the total processor time, `user + system`.
+    !! `user` is the processor user time.
+    !! `system` is the processor system time.
   END SUBROUTINE System_Cpu_Time
 END INTERFACE
 
@@ -89,31 +96,31 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: Get current umask
+! summary: Get the current file creation mask (umask)
 !
-!# System_Getumask
+! Returns the file creation mask of the current process.
+! The mask decides which permission bits are removed from new files.
 !
-! The return value from getumask(3f) is the value of the file
-! creation mask, obtained by using umask(3c).
+! The system call `umask` can only set a mask and return the old one.
+! This function sets the mask to 0, reads the old value, and then
+! restores it.
 !
+! @warning
+! The mask is briefly 0 during the call.
+! This is not safe if other threads create files at the same time.
+! @endwarning
 !
-!## Examples
+! Returns:
+!   `Umask_Value` : `INTEGER` - current mask
 !
-!```fortran
-! {{% fortran-code file="examples/System_Getumask_test_1.F90" %}}
-!```
+! Examples
+!
+! - [test 1](|base|System/examples/System_Getumask_test_1.F90)
 
 INTERFACE
   MODULE FUNCTION System_Getumask() RESULT(Umask_Value)
     INTEGER :: Umask_Value
-    !! The return value from umask() is just the previous value of the file
-    !! creation mask, so that this system call can be used both to get and
-    !! set the required values. Sadly, however,
-    !! there is no way to get the old
-    !! umask value without setting a new value at the same time.
-    !! This means that in order just to see the current value,
-    !! it is necessary
-    !! to execute a piece of code like the following function:
+    !! the current file creation mask
   END FUNCTION System_Getumask
 END INTERFACE
 
@@ -123,59 +130,63 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: print error message for last C error on stderr
+! summary: Print the message for the last C error on stderr
 !
-!# System_Perror
+! Prints the message for the current value of the C variable `errno`
+! on `stderr`.
+! The output is `prefix`, a colon, a space, and the system message.
 !
-! Use system_perror(3f) to print an error message on stderr
-! corresponding to the current value of the C global variable errno.
-! Unless you use NULL as the argument prefix, the error message will
-! begin with the prefix string, followed by a colon and a space
-! (:). The remainder of the error message produced is one of the
-! strings described for strerror(3c).
+! The routine flushes the Fortran units for standard error, output and
+! input before it prints.
 !
-!## Examples
+! Examples
 !
-!```fortran
-! {{% fortran-code file="examples/System_Perror_test_1.F90" %}}
-!```
+! - [test 1](|base|System/examples/System_Perror_test_1.F90)
 
 INTERFACE
   MODULE SUBROUTINE System_Perror(prefix)
     CHARACTER(len=*), INTENT(IN) :: prefix
+    !! text printed before the system message
   END SUBROUTINE System_Perror
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                 System_Getuname@GetMethods
+!                                                    System_Uname@GetMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: Get current system information
+! summary: Get information about the current operating system
 !
-! ## System_Getuname
+! Returns one item of system information as a string.
+! The argument `WHICH` selects the item.
+! These values are supported:
 !
-! Given a single-character selector, this routine returns the corresponding
-! description of the current operating system.
+! - `s` returns the kernel name.
+! - `r` returns the kernel release.
+! - `v` returns the kernel version.
+! - `n` returns the network node host name.
+! - `m` returns the machine hardware name.
+! - `T` is a test mode that prints all items in the order `s r v n m`.
 !
-! The `NAMEOUT` variable is assumed to be sufficiently large to hold the
-! returned value.
+! The test mode `T` sets `NAMEOUT` to blanks.
+! Any other selector prints a message and sets `NAMEOUT` to `UNKNOWN`.
 !
-! The following selector values are supported:
+! @warning
+! `NAMEOUT` must be longer than the result.
+! Otherwise the routine reads memory past the end of `NAMEOUT`.
+! @endwarning
 !
-! - `s` Returns the kernel name.
-! - `r` Returns the kernel release.
-! - `v` Returns the kernel version.
-! - `n` Returns the network node hostname.
-! - `m` Returns the machine hardware name.
-! - `T` Test mode: prints all information in the following order:
-! `s r v n m`.
+! Examples
+!
+! - [test 1](|base|System/examples/System_Uname_test_1.F90)
 
 INTERFACE
   MODULE SUBROUTINE System_Uname(WHICH, NAMEOUT)
     CHARACTER(KIND=C_CHAR), INTENT(IN) :: WHICH
+    !! selector character: `s`, `r`, `v`, `n`, `m` or `T`
     CHARACTER(*), INTENT(OUT) :: NAMEOUT
+    !! the requested information
   END SUBROUTINE System_Uname
 END INTERFACE
 
@@ -185,26 +196,21 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: Get name of current host
+! summary: Get the standard host name of the current machine
 !
-!# System_Gethostname
+! Returns the host name without trailing blanks in `NAME`.
+! The error flag `IERR` is 0 on success and -1 on failure.
 !
-! The system_gethostname(3f) procedure returns the standard host
-! name for the current machine.
+! Examples
 !
-!## Examples
-!
-!```fortran
-! {{% fortran-code file="examples/System_Gethostname_test_1.F90" %}}
-!```
+! - [test 1](|base|System/examples/System_Gethostname_test_1.F90)
 
 INTERFACE
   MODULE SUBROUTINE System_Gethostname(NAME, IERR)
     CHARACTER(:), ALLOCATABLE, INTENT(OUT) :: NAME
-    !! string returns the hostname.
+    !! the host name
     INTEGER, INTENT(OUT) :: IERR
-    !! Upon successful completion, 0 shall be returned; otherwise, -1
-    !! shall be returned.
+    !! error flag; 0 on success, -1 on failure
   END SUBROUTINE System_Gethostname
 END INTERFACE
 
@@ -214,38 +220,32 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: Get login name
+! summary: Get the login name of the current user
 !
-!## System_Getlogin
+! Returns the user name of the login activity of the controlling
+! terminal of the current process.
 !
-! The `system_getlogin(3f)` function returns a string containing the user
-! name associated with the login activity of the controlling terminal of the
-! current process.
+! If the system cannot give this name, the function returns the user
+! name of the effective user ID of the process.
 !
-! If the user name cannot be determined, the function returns a null string
-! and sets `errno` to indicate the error.
+! The login name can differ from the names of the real and effective
+! user IDs.
+! Use `System_Getpwuid(System_Getuid())` for the real user ID.
+! Use `System_Getpwuid(System_Geteuid())` for the effective user ID.
 !
-! The following three user names associated with the current process can be
-! determined:
+! Returns:
+!   `fname` : `CHARACTER(:), ALLOCATABLE` - login name
 !
-! - `system_getpwuid(system_getuid())`
-!   Returns the name associated with the real user ID of the process.
+! Examples
 !
-! - `system_getpwuid(system_geteuid())`
-!   Returns the name associated with the effective user ID of the process.
+! - [test 1](|base|System/examples/System_Getlogin_test_1.F90)
 !
-! - `system_getlogin()`
-!   Returns the name associated with the current login activity.!!
-!!
-!## Examples
-!
-!```fortran
-! {{% fortran-code file="examples/System_Getlogin_test_1.F90" %}}
-!```
+! See also: [[System_Getpwuid]]
 
 INTERFACE
   MODULE FUNCTION System_Getlogin() RESULT(fname)
     CHARACTER(:), ALLOCATABLE :: fname
+    !! the login name, or the name of the effective user
   END FUNCTION System_Getlogin
 END INTERFACE
 
@@ -255,25 +255,33 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: Get file type and permission as a string
+! summary: Get the file type and permissions as a string
 !
-!# System_Perm
+! Converts the file `mode` into a string.
+! The string has 14 characters, for example `-rwxr-xr-x ---`.
+! The first character is the file type.
+! The next nine characters are the permissions.
+! After a blank, `U`, `G` and `S` mark the set-user-ID, set-group-ID and
+! sticky bits.
 !
-! The system_perm(3f) function returns a string containing the type
-! and permission of a file implied by the value of the mode value.
+! The input `mode` can be an integer of any kind.
+! The third value of [[System_Stat]] gives such a mode.
 !
-!## Examples
+! Returns:
+!   `perms` : `CHARACTER(:), ALLOCATABLE` - type and permissions
 !
-!```fortran
-! {{% fortran-code file="examples/System_Perm_test_1.F90" %}}
-!```
+! Examples
+!
+! - [test 1](|base|System/examples/System_Perm_test_1.F90)
+!
+! See also: [[System_Stat]]
 
 INTERFACE
   MODULE FUNCTION System_Perm(mode) RESULT(perms)
     CLASS(*), INTENT(IN) :: mode
+    !! file mode; an integer of any kind
     CHARACTER(len=:), ALLOCATABLE :: perms
-    !! returns the permission string in a format similar to that
-    !! used by Unix commands such as ls(1).
+    !! the type and permission string, like the output of `ls -l`
   END FUNCTION System_Perm
 END INTERFACE
 
@@ -283,28 +291,25 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-06
-! summary: Get groupd name associated with a GID
+! summary: Get the group name that belongs to a group ID
 !
-!# System_Getgrgid
+! Returns the name of the group with the given group ID `gid`.
+! If no group matches, the function returns an empty string.
+! It also prints a message on `stderr`.
 !
-!    The System_Getgrgid() function returns a string containing the group
-!    name associated with the given GID. If no match is found
-!    it returns a null string and sets errno to indicate the error.
+! Returns:
+!   `gname` : `CHARACTER(:), ALLOCATABLE` - group name
 !
+! Examples
 !
-!## Examples
-!
-!```fortran
-! {{% fortran-code file="examples/System_Getgrgid_test_1.F90" %}}
-!```
+! - [test 1](|base|System/examples/System_Getgrgid_test_1.F90)
 
 INTERFACE
   MODULE FUNCTION System_Getgrgid(gid) RESULT(gname)
     CLASS(*), INTENT(IN) :: gid
-    !! GID to try to look up associated group for. Can be of any
-    !! INTEGER type.
+    !! group ID to look up; an integer of any kind
     CHARACTER(len=:), ALLOCATABLE :: gname
-    !! returns the group name. Blank if an error occurs
+    !! the group name; empty if no group matches
   END FUNCTION System_Getgrgid
 END INTERFACE
 
@@ -314,28 +319,25 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: Get login name associated with a UID
+! summary: Get the user name that belongs to a user ID
 !
-!# System_Getpwuid
+! Returns the name of the user with the given user ID `uid`.
+! If no user matches, the function returns an empty string.
+! It also prints a message on `stderr`.
 !
-! The system_getpwuid() function returns a string containing the user
-! name associated with the given UID. If no match is found it returns
-! a null string and sets errno to indicate the error.
+! Returns:
+!   `uname` : `CHARACTER(:), ALLOCATABLE` - user name
 !
+! Examples
 !
-!## Examples
-!
-!```fortran
-! {{% fortran-code file="examples/System_Getpwuid_test_1.F90" %}}
-!```
+! - [test 1](|base|System/examples/System_Getpwuid_test_1.F90)
 
 INTERFACE
   MODULE FUNCTION System_Getpwuid(uid) RESULT(uname)
     CLASS(*), INTENT(IN) :: uid
-    !! UID to try to look up associated username for. Can be of any
-    !! INTEGER type.
+    !! user ID to look up; an integer of any kind
     CHARACTER(:), ALLOCATABLE :: uname
-    !! returns the login name.
+    !! the user name; empty if no user matches
   END FUNCTION System_Getpwuid
 END INTERFACE
 
@@ -345,50 +347,53 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-02-05
-! summary: Get file status information
+! summary: Get status information about a file
 !
-!# System_Stat
+! Fills `values` with information about the file `pathname`.
+! You need no permission on the file itself.
+! You need search permission on every directory in the path.
 !
-! This function returns information about a file. No permissions are
-! required on the file itself, but execute (search) permission is required
-! on all of the directories in path that lead to the file. The elements
-! that are obtained and stored in the array VALUES:
+! The routine follows symbolic links.
+! On failure it prints a message on `stderr` and sets `ierr` to 1.
+! Then `values` holds no valid data.
 !
-! | Index | VALUES(n) | Description |
-! |-------|-----------|-------------|
-! | 1  | VALUES(1)  | Device ID |
-! | 2  | VALUES(2)  | Inode number |
-! | 3  | VALUES(3)  | File mode |
-! | 4  | VALUES(4)  | Number of links |
-! | 5  | VALUES(5)  | Owner UID |
-! | 6  | VALUES(6)  | Owner GID |
-! | 7  | VALUES(7)  | ID of device containing dir entry for file  |
-! | 8  | VALUES(8)  | File size (bytes) |
-! | 9  | VALUES(9)  | Last access time as a Unix Epoch time (seconds) |
-! | 10 | VALUES(10) | Last modification time as a Unix Epoch time (seconds) |
-! | 11 | VALUES(11) | Last file status change time as a Unix Epoch time |
-! | 12 | VALUES(12) | Preferred I/O block size (-1 if not available) |
-! | 13 | VALUES(13) | Number of blocks allocated (-1 if not available) |
+! The elements of `values` are:
 !
-! > [!NOTE]
-! > Not all these elements are relevant on all systems.
-! > If an element is not relevant, it is returned as `0`.!!
+! | Index | Meaning |
+! |-------|---------|
+! | 1  | Device ID |
+! | 2  | Inode number |
+! | 3  | File mode |
+! | 4  | Number of links |
+! | 5  | Owner user ID |
+! | 6  | Owner group ID |
+! | 7  | Device ID, if the file is a special file |
+! | 8  | File size in bytes |
+! | 9  | Last access time, Unix epoch time in seconds |
+! | 10 | Last modification time, Unix epoch time in seconds |
+! | 11 | Last status change time, Unix epoch time in seconds |
+! | 12 | Preferred I/O block size, -1 if not available |
+! | 13 | Number of blocks allocated, -1 if not available |
 !
+! @note
+! Not all elements are meaningful on every system.
+! An element that does not apply is returned as `0`.
+! @endnote
 !
-!## Examples
+! Examples
 !
-! ```fortran
-! {{% fortran-code file="examples/System_Stat_test_1.F90" %}}
-! ```
+! - [test 1](|base|System/examples/System_Stat_test_1.F90)
+!
+! See also: [[System_Perm]]
 
 INTERFACE
   MODULE SUBROUTINE System_Stat(pathname, values, ierr)
     CHARACTER(*), INTENT(IN) :: pathname
-    !! The type shall be CHARACTER, of the default kind and a valid
-    !! path within the file system.
+    !! path of the file or directory
     INTEGER(INT64), INTENT(OUT) :: values(13)
-    !! VALUES  The type shall be INTEGER(8), DIMENSION(13).
+    !! the 13 status values, see the table above
     INTEGER, OPTIONAL, INTENT(OUT) :: ierr
+    !! error flag; 0 on success, 1 on failure
   END SUBROUTINE System_Stat
 END INTERFACE
 
