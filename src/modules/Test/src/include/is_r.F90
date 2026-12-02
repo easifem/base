@@ -1,9 +1,32 @@
 ! Template parameter: wp (working precision)
 ! Template free identifiers: testline, tests
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Tests two reals with an absolute tolerance
+!
+! Compares `got` with `expected` and writes one test line.
+! The test passes if `ABS(got - expected) < eps`.
+! If it fails, it also writes the test name, `got` and `expected`
+! as diagnostic lines.
+!
+! The generic accepts reals of 32 and 64 bits. It also accepts reals of
+! 128 bits if the library has `USE_Real128`.
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/isabs_test_1.F90)
+!
+! See also: [[isrel]], [[isnear]], [[is]]
+
 SUBROUTINE isabs(got, expected, eps, msg)
   REAL(kind=wp), INTENT(in) :: got, expected
+  !! `got` is the value produced by the code under test.
+  !! `expected` is the value the test expects.
   CHARACTER(len=*), INTENT(in), OPTIONAL :: msg
+  !! test name; default is no name
   REAL(kind=wp), INTENT(in), OPTIONAL :: eps
+  !! absolute tolerance; default is `EPSILON(got)`
   CHARACTER(len=:), ALLOCATABLE :: testmsg, idmsg
   CHARACTER(len=120) gotmsg, expectedmsg
   REAL(kind=wp) tolerance
@@ -36,10 +59,34 @@ END
 !                                                                      IsRel
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Tests two reals with a relative tolerance
+!
+! Compares `got` with `expected` and writes one test line.
+! The test passes if
+! `ABS(got - expected) < eps * (ABS(got) + ABS(expected))`.
+! If it fails, it also writes the test name, `got` and `expected`
+! as diagnostic lines.
+!
+! @note
+! The test fails if both values are zero. Use [[isabs]] in this case.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/isrel_test_1.F90)
+!
+! See also: [[isabs]], [[isnear]]
+
 SUBROUTINE isrel(got, expected, eps, msg)
   REAL(kind=wp), INTENT(in) :: got, expected
+  !! `got` is the value produced by the code under test.
+  !! `expected` is the value the test expects.
   CHARACTER(len=*), INTENT(in), OPTIONAL :: msg
+  !! test name; default is no name
   REAL(kind=wp), INTENT(in), OPTIONAL :: eps
+  !! relative tolerance; default is `EPSILON(got)`
   REAL(kind=wp) tolerance
 
   ! eps = (abs(a) + abs(b)) * 0.5e-10_wp
@@ -57,10 +104,33 @@ END
 !                                                                     IsNear
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Tests that the ratio of two reals is close to one
+!
+! Compares `got` with `expected` and writes one test line.
+! The test passes if `ABS(got / expected - 1) <= eps`.
+! If it fails, it also writes the test name, `got` and `expected`
+! as diagnostic lines.
+!
+! @note
+! `expected` must not be zero.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/isnear_test_1.F90)
+!
+! See also: [[isabs]], [[isrel]]
+
 SUBROUTINE isnear(got, expected, eps, msg)
   REAL(kind=wp), INTENT(in) :: got, expected
+  !! `got` is the value produced by the code under test.
+  !! `expected` is the value the test expects.
   CHARACTER(len=*), INTENT(in), OPTIONAL :: msg
+  !! test name; default is no name
   REAL(kind=wp), INTENT(in), OPTIONAL :: eps
+  !! tolerance of the ratio; default is `EPSILON(got)`
   CHARACTER(len=:), ALLOCATABLE :: testmsg, idmsg
   CHARACTER(len=120) gotmsg, expectedmsg
   REAL(kind=wp) tolerance

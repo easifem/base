@@ -42,6 +42,32 @@ INTEGER :: test_unit = OUTPUT_UNIT, diago_unit = ERROR_UNIT
 INTEGER :: tests = 0, todos = 0
 CHARACTER(120) :: todomsg = ""
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Marks the next tests as TODO
+!
+! Marks the next tests as expected to fail.
+! A marked test line ends with `# TODO`, followed by the reason if given.
+!
+! The generic has four forms.
+!
+! - `todo()` marks the next test.
+! - `todo(msg)` marks the next test and sets the reason `msg`.
+! - `todo(howmany)` marks the next `howmany` tests.
+! - `todo(msg, howmany)` marks the next `howmany` tests with reason `msg`.
+!
+! The last marked test clears the reason.
+!
+! @note
+! A new call replaces the previous count and reason.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/todo_test_1.F90)
+!
+! See also: [[ok]], [[testline]]
+
 INTERFACE todo
   MODULE PROCEDURE todo_i, todo_s, todo_s_i, todo
 END INTERFACE
@@ -52,8 +78,27 @@ CONTAINS
 !                                                                      Diago
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Writes a diagnostic line to `diago_unit`
+!
+! Writes `# ` followed by `msg` to the diagnostic unit `diago_unit`.
+! It removes the trailing spaces of `msg`.
+!
+! @note
+! The default unit is `stderr` of `GlobalData`, which equals `stdout`.
+! Set `diago_unit` to send the line somewhere else.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/note_test_1.F90)
+!
+! See also: [[note]]
+
 SUBROUTINE diago(msg)
   CHARACTER(*), INTENT(in) :: msg
+  !! diagnostic text
   WRITE (diago_unit, '("# ",A)') TRIM(msg) ! only trailing spaces
 END SUBROUTINE diago
 
@@ -61,18 +106,57 @@ END SUBROUTINE diago
 !                                                                       Note
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Writes a comment line to `test_unit`
+!
+! Writes `# ` followed by `msg` to the test unit `test_unit`.
+! The unit is standard output by default.
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/note_test_1.F90)
+!
+! See also: [[diago]]
+
 SUBROUTINE note(msg)
   CHARACTER(*), INTENT(in) :: msg
+  !! comment text
   WRITE (test_unit, '("# ",A)') TRIM(msg)
 END SUBROUTINE note
 
 !----------------------------------------------------------------------------
-!
+!                                                                   testline
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Writes one numbered test result line
+!
+! Adds one to the test counter `tests` and writes a result line.
+! The line is `ok N` if `ok` is true, and `not ok N` otherwise.
+! `N` is the test number.
+! If `msg` is not empty, the line continues with `- msg`.
+!
+! If a [[todo]] mark is active, the line ends with `# TODO` and the
+! reason.
+! The mark then counts down by one.
+!
+! If the test failed, it writes each non-empty `idmsg`, `gotmsg` and
+! `expectedmsg` as a diagnostic line.
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/testline_test_1.F90)
+!
+! See also: [[ok]], [[PASS]], [[fail]]
 
 SUBROUTINE testline(ok, msg, idmsg, gotmsg, expectedmsg)
   LOGICAL, INTENT(IN) :: ok
+  !! test result, true means the test passed
   CHARACTER(*), INTENT(IN) :: msg, idmsg, gotmsg, expectedmsg
+  !! `msg` is the test name. `idmsg`, `gotmsg` and `expectedmsg` are the
+  !! diagnostic lines of a failed test. Each one can be empty.
 
   tests = tests + 1
   IF (.NOT. ok) CALL out("not ")
@@ -109,12 +193,28 @@ CONTAINS
 END SUBROUTINE testline
 
 !----------------------------------------------------------------------------
-!
+!                                                                         ok
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Writes a test result line for a condition
+!
+! Writes an `ok` result line if `condition` is true.
+! Otherwise it writes a `not ok` line.
+! The optional `msg` names the test.
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/OK_test_1.F90)
+!
+! See also: [[testline]], [[PASS]], [[fail]]
 
 SUBROUTINE ok(condition, msg)
   LOGICAL, INTENT(in) :: condition
+  !! test result, true means the test passed
   CHARACTER(*), INTENT(in), OPTIONAL :: msg
+  !! test name, default is empty
   IF (PRESENT(msg)) THEN
     CALL testline(condition, msg, "", "", "")
   ELSE
@@ -123,20 +223,48 @@ SUBROUTINE ok(condition, msg)
 END SUBROUTINE ok
 
 !----------------------------------------------------------------------------
-!
+!                                                                       PASS
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Writes a passing test result line
+!
+! Writes an `ok` result line.
+! The optional `msg` names the test.
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/PASS_test_1.F90)
+!
+! See also: [[ok]], [[fail]]
 
 SUBROUTINE PASS(msg)
   CHARACTER(*), INTENT(in), OPTIONAL :: msg
+  !! test name, default is empty
   CALL ok(.TRUE., msg)
 END SUBROUTINE PASS
 
 !----------------------------------------------------------------------------
-!
+!                                                                       fail
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Writes a failing test result line
+!
+! Writes a `not ok` result line.
+! The optional `msg` names the test.
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/PASS_test_1.F90)
+!
+! See also: [[ok]], [[PASS]]
 
 SUBROUTINE fail(msg)
   CHARACTER(*), INTENT(in), OPTIONAL :: msg
+  !! test name, default is empty
   CALL ok(.FALSE., msg)
 END SUBROUTINE fail
 
@@ -146,7 +274,9 @@ END SUBROUTINE fail
 
 SUBROUTINE todo_s_i(msg, howmany)
   CHARACTER(*), INTENT(in) :: msg
+  !! reason shown after `# TODO`
   INTEGER, INTENT(in) :: howmany
+  !! number of tests to mark
   todomsg = msg
   todos = howmany
 END SUBROUTINE todo_s_i
@@ -165,6 +295,7 @@ END SUBROUTINE todo
 
 SUBROUTINE todo_s(msg)
   CHARACTER(*), INTENT(in) :: msg
+  !! reason shown after `# TODO`
   CALL todo_s_i(msg, 1)
 END SUBROUTINE todo_s
 
@@ -174,6 +305,7 @@ END SUBROUTINE todo_s
 
 SUBROUTINE todo_i(howmany)
   INTEGER, INTENT(in) :: howmany
+  !! number of tests to mark
   CALL todo_s_i("", howmany)
 END SUBROUTINE todo_i
 
