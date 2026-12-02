@@ -18,10 +18,18 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
-!> author: Dr. Vikas Sharma
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Routines that display Fortran variables on the screen or a file
 !
-! [[Display_Method]] module consists small routines related
-! to displaying the fortran variables on the screen
+! The module provides the generic [[Display]]. It writes strings,
+! scalars, vectors and matrices, each with a message in front.
+!
+! It also provides line helpers such as `BlankLines`, `DashLine`,
+! `DotLine` and `EqualLine`, and `TIMESTAMP`.
+!
+! The output style comes from a display profile. The default profile is
+! `DisplayProfileTerminal`. Use `setDisplayProfile` to change it.
 
 MODULE Display_Method
 USE GlobalData
@@ -43,9 +51,50 @@ CHARACTER(*), PARAMETER :: COLOR_FG = "CYAN"
 CHARACTER(*), PARAMETER :: COLOR_BG = "BLACK"
 CHARACTER(*), PARAMETER :: COLOR_STYLE = "BOLD_ON"
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Display profile for the terminal
+!
+! This constant holds the settings that `Display` uses by default.
+! The first call of `Display` loads it.
+!
+! - Vectors are columns.
+! - Titles have an underline.
+! - A comma separates items on the same line.
+!
+! @note
+! The component `zeroas` has no effect, because `zaslen` is zero.
+! Zeros show as numbers. Use the argument `zeroas` of
+! `setDisplayProfile` to change them.
+! @endnote
+!
+! Pass it to `setDisplayProfile` to return to these settings.
+!
+! Examples
+!
+! - [test 1](|base|Display/examples/setDisplayProfile_test_1.F90)
+!
+! See also: [[Display_Method:DisplayProfilePrint]]
+
 TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfileTerminal = &
    DISP_SETTINGS(advance="YES", matsep=",", orient="COL", style="UNDERLINE", &
                                                      trim="FALSE", ZEROAS=".")
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Display profile for printed output
+!
+! This constant differs from [[Display_Method:DisplayProfileTerminal]]
+! only in the component `zeroas`, which is empty here. At present this
+! component has no effect, so both profiles give the same output.
+!
+! Pass it to `setDisplayProfile` to use these settings.
+!
+! Examples
+!
+! - [test 1](|base|Display/examples/setDisplayProfile_test_1.F90)
+!
+! See also: [[Display_Method:DisplayProfileTerminal]]
 
 TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfilePrint = &
    DISP_SETTINGS(advance="YES", matsep=",", orient="COL", style="UNDERLINE", &
@@ -58,6 +107,49 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 !----------------------------------------------------------------------------
 !                                                                    Display
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Writes a message and a value on the screen or in a file
+!
+! `Display` writes a text message, and optionally a value, on `stdout`
+! or in a file. The value can be a string, a scalar, a vector or an array.
+! The specific procedure follows from the type and rank of `val`.
+!
+! 1. Strings: `Display(msg)` and `Display(val, msg)`.
+! 2. Scalars: real, complex, integer and logical, in all kinds.
+! 3. Vectors: real, complex, integer and logical.
+! 4. Matrices (rank 2): real, complex, integer and logical.
+! 5. Arrays of rank 3 and 4: real, complex and integer.
+!
+! Every specific procedure takes `msg`, the text written before the
+! value. The optional argument `unitNo` selects the output unit. The
+! default is `stdout`.
+!
+! The output style comes from the current display profile. The first
+! call loads [[Display_Method:DisplayProfileTerminal]]. Call
+! `setDisplayProfile` to use another profile.
+!
+! @note
+! On `stdout`, long vectors and matrices show only their corner entries.
+! Set the optional argument `full` to `.TRUE.` to show every entry.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Display/examples/Display_test_1.F90)
+!   strings and a logical scalar
+! - [test 2](|base|Display/examples/Display_test_2.F90)
+!   real, integer and complex scalars
+! - [test 3](|base|Display/examples/Display_test_3.F90)
+!   vectors
+! - [test 4](|base|Display/examples/Display_test_4.F90)
+!   matrices
+! - [test 5](|base|Display/examples/Display_test_5.F90)
+!   rank 3 and rank 4 arrays
+!
+! See also: [[Display_Str]], [[Display_Real64]],
+! [[Display_Vector_Real64]], [[Display_Mat2_Real64]]
 
 INTERFACE Display
   MODULE PROCEDURE &
@@ -111,8 +203,11 @@ END INTERFACE
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                         setDefaultSetting
+!                                                         setDefaultSettings
 !----------------------------------------------------------------------------
+
+! Loads `DisplayProfileTerminal` the first time it is called.
+! Later calls do nothing. Every `Display` routine calls it first.
 
 SUBROUTINE setDefaultSettings
   IF (defaultSettingSet) THEN
@@ -128,39 +223,56 @@ END SUBROUTINE setDefaultSettings
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This routine sets the display profile
+! date: 2021-09-21
+! summary: Changes the settings used by `Display`
+!
+! This routine first loads all settings of `DispProfile`.
+! Then it overrides each setting whose optional argument is present.
+! The new settings stay active for all later calls of [[Display]].
+!
+! @warning
+! Call `Display` once before this routine.
+! The first call of `Display` loads `DisplayProfileTerminal`.
+! It would replace settings made before that call.
+! @endwarning
+!
+! @note
+! `Display` ignores the settings `unit` and `orient`. It uses its own
+! arguments or their defaults. Scalars also ignore `style`.
+! Calls of `DISP` use all settings.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Display/examples/setDisplayProfile_test_1.F90)
+!
+! See also: [[Display]]
 
 SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
   & matsep, orient, sep, style, unit, zeroas)
   TYPE(DISP_SETTINGS), INTENT(IN) :: DispProfile
-  !! An instance of Display settings
-  !! It can be DisplayProfileTerminal, DisplayProfilePrint
-  !!
+  !! display settings to load first,
+  !! for example `DisplayProfileTerminal` or `DisplayProfilePrint`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
-  !! "NO", stay on the same line
-  !! "YES", advance to the next line, default
+  !! `"NO"` stays on the same line,
+  !! `"YES"` advances to the next line
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: digmax
-  !! Number of significant digits to show for X-element of largest
-  !! absolute magnitude
+  !! number of significant digits shown for the element of largest
+  !! absolute value
   CHARACTER(*), OPTIONAL, INTENT(IN) :: matsep
-  !!
+  !! string that separates items displayed on the same line
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  !! "ROW" display vector as row
-  !! "COL" display vector as column, default
+  !! `"ROW"` displays a vector as a row,
+  !! `"COL"` displays a vector as a column
   CHARACTER(*), OPTIONAL, INTENT(IN) :: sep
-  !! String used to separate matrix column
+  !! string that separates the columns of a matrix
   CHARACTER(*), OPTIONAL, INTENT(IN) :: style
-  !! "LEFT", default
-  !! "ABOVE"
-  !! "PAD"
-  !! "UNDERLINE"
-  !! "NUMBER"
+  !! title style: `"LEFT"`, `"ABOVE"`, `"PAD"`, `"UNDERLINE"`
+  !! or `"NUMBER"`
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: unit
-  !! External file unit to send output to (stdout is default)
+  !! unit number used by `DISP`; `Display` ignores it
   CHARACTER(*), OPTIONAL, INTENT(IN) :: zeroas
-  !! String to display instead of zeros
-  !> internal variables
+  !! string displayed instead of zeros
   CALL DISP_SET(DispProfile)
   CALL DISP_SET(advance=advance, digmax=digmax, matsep=matsep, &
     & orient=orient, sep=sep, style=style, unit=unit, zeroas=zeroas)
@@ -171,24 +283,27 @@ END SUBROUTINE setDisplayProfile
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine Displays the string
+! date: 2021-09-21
+! summary: Displays a string
 !
-!# Introduction
-! This routine displays a string
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg` on its own line.
 !
-!## usage
-!```fortran
-! CALL Display( msg="hello world", unitno=stdout )
-!```
+! Examples
+!
+! - [test 1](|base|Display/examples/Display_test_1.F90)
+!
+! See also: [[Display_Str2]]
 
 SUBROUTINE Display_Str(msg, unitno, advance)
-  ! Dummt arguments
+  ! Dummy arguments
   CHARACTER(*), INTENT(IN) :: msg
-  !! input message
+  !! string to display
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
-  !! unit no
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: advance
+  !! if `.FALSE.`, the next output stays on the same line;
+  !! default is `.TRUE.`
   ! Internal variables
   INTEGER(I4B) :: i
   CHARACTER(:), ALLOCATABLE :: advance0
@@ -222,23 +337,29 @@ END SUBROUTINE Display_Str
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This routine prints a string; msg=val
+! date: 2021-09-21
+! summary: Displays a message followed by a string value
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg` and then `val`, without a space between them.
+! It drops the blanks at the end of both strings.
 !
-!  This routine prints a string; msg=val
+! Examples
 !
-!## Usage
-!```fortran
-!  CALL Display( val=" world!", msg="hello", stdout)
-!```
+! - [test 1](|base|Display/examples/Display_test_1.F90)
+!
+! See also: [[Display_Str]]
 
 SUBROUTINE Display_Str2(val, msg, unitno, advance)
   CHARACTER(*), INTENT(IN) :: val
+  !! string written after `msg`
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written before `val`
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: advance
+  !! if `.FALSE.`, the next output stays on the same line;
+  !! default is `.TRUE.`
   CALL Display(msg=TRIM(msg)//TRIM(val), unitNo=unitNo, advance=advance)
 END SUBROUTINE Display_Str2
 
@@ -247,25 +368,29 @@ END SUBROUTINE Display_Str2
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary:         This subroutine display a scalar real number
+! date: 2021-09-21
+! summary: Displays a scalar double precision real number
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the value `val`, on the same line.
 !
-! This subroutine display a scalar real number
+! Examples
 !
-!## Usage
+! - [test 2](|base|Display/examples/Display_test_2.F90)
 !
-!```fortran
-! call display( val=1.0_DFP, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Real32]]
 
 SUBROUTINE Display_Real64(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   REAL(REAL64), INTENT(IN) :: val
+  !! double precision real number to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written before the value
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the value, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
 END SUBROUTINE Display_Real64
 
@@ -274,25 +399,25 @@ END SUBROUTINE Display_Real64
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary:         This subroutine display a scalar real number
+! date: 2021-09-21
+! summary: Displays a scalar single precision real number
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the value `val`, on the same line.
 !
-! This subroutine display a scalar real number
-!
-!## Usage
-!
-!```fortran
-! call display( val=1.0_DFP, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Real64]]
 
 SUBROUTINE Display_Real32(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   REAL(REAL32), INTENT(IN) :: val
+  !! single precision real number to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written before the value
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the value, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
 END SUBROUTINE Display_Real32
 
@@ -302,20 +427,28 @@ END SUBROUTINE Display_Real32
 
 !> author: Shion Shimizu
 ! date:   2024-05-17
-! summary:       This subroutine displays a scalar complex number
+! summary: Displays a scalar double precision complex number
 !
-!## Usage
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the value `val`, on the same line.
 !
-!```fortran
-! call display( val=CMPLX(1.0_DFP, 1.0_DFP), msg="var=", unitno=stdout)
-!```
+! Examples
+!
+! - [test 2](|base|Display/examples/Display_test_2.F90)
+!
+! See also: [[Display_Cmplx32]]
 
 SUBROUTINE Display_Cmplx64(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   COMPLEX(DPC), INTENT(IN) :: val
+  !! double precision complex number to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written before the value
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the value, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
 END SUBROUTINE Display_Cmplx64
 
@@ -325,20 +458,24 @@ END SUBROUTINE Display_Cmplx64
 
 !> author: Shion Shimizu
 ! date:   2024-05-17
-! summary:       This subroutine displays a scalar complex number
+! summary: Displays a scalar single precision complex number
 !
-!## Usage
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the value `val`, on the same line.
 !
-!```fortran
-! call display( val=CMPLX(1.0_DFP, 1.0_DFP), msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Cmplx64]]
 
 SUBROUTINE Display_Cmplx32(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   COMPLEX(SPC), INTENT(IN) :: val
+  !! single precision complex number to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written before the value
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the value, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
 END SUBROUTINE Display_Cmplx32
 
@@ -347,25 +484,25 @@ END SUBROUTINE Display_Cmplx32
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine display a scalar integer number
+! date: 2021-09-21
+! summary: Displays a scalar 64-bit integer with a message in front
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the value `val`, on the same line.
 !
-! This subroutine display a scalar integer number
-!
-!## Usage
-!
-!```fortran
-!  call display( val=1.0_I4B, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Real64]]
 
 SUBROUTINE Display_Int64(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   INTEGER(INT64), INTENT(IN) :: val
+  !! 64-bit integer to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written before the value
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the value, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
 END SUBROUTINE Display_Int64
 
@@ -374,25 +511,29 @@ END SUBROUTINE Display_Int64
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine display a scalar integer number
+! date: 2021-09-21
+! summary: Displays a scalar 32-bit integer with a message in front
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the value `val`, on the same line.
 !
-! This subroutine display a scalar integer number
+! Examples
 !
-!## Usage
+! - [test 2](|base|Display/examples/Display_test_2.F90)
 !
-!```fortran
-!  call display( val=1.0_I4B, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Int16]], [[Display_Int64]]
 
 SUBROUTINE Display_Int32(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   INTEGER(INT32), INTENT(IN) :: val
+  !! 32-bit integer to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written before the value
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the value, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
 END SUBROUTINE Display_Int32
 
@@ -401,25 +542,25 @@ END SUBROUTINE Display_Int32
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine display a scalar integer number
+! date: 2021-09-21
+! summary: Displays a scalar 16-bit integer with a message in front
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the value `val`, on the same line.
 !
-! This subroutine display a scalar integer number
-!
-!## Usage
-!
-!```fortran
-!  call display( val=1.0_I4B, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Int32]], [[Display_Int8]]
 
 SUBROUTINE Display_Int16(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   INTEGER(INT16), INTENT(IN) :: val
+  !! 16-bit integer to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written before the value
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the value, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
 END SUBROUTINE Display_Int16
 
@@ -428,25 +569,25 @@ END SUBROUTINE Display_Int16
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine display a scalar integer number
+! date: 2021-09-21
+! summary: Displays a scalar 8-bit integer with a message in front
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the value `val`, on the same line.
 !
-! This subroutine display a scalar integer number
-!
-!## Usage
-!
-!```fortran
-!  call display( val=1.0_I4B, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Int16]]
 
 SUBROUTINE Display_Int8(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   INTEGER(INT8), INTENT(IN) :: val
+  !! 8-bit integer to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written before the value
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the value, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
 END SUBROUTINE Display_Int8
 
@@ -455,25 +596,29 @@ END SUBROUTINE Display_Int8
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine display a scalar logical variable
+! date: 2021-09-21
+! summary: Displays a scalar logical value with a message in front
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the word `TRUE` or `FALSE`, on the same line.
 !
-! This subroutine display a scalar logical variable
+! Examples
 !
-!## Usage
+! - [test 1](|base|Display/examples/Display_test_1.F90)
 !
-!```fortran
-!  call display( val=.TRUE., msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Vector_Logical]]
 
 SUBROUTINE Display_Logical(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   LOGICAL(LGT), INTENT(IN) :: val
+  !! logical value to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written before the value
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"NO"` in capitals stays on the line after the value.
+  !! Any other text ends the line. Default is `"YES"`.
 
   ! Internal variables
   CHARACTER(:), ALLOCATABLE :: advance0
@@ -504,32 +649,41 @@ END SUBROUTINE Display_Logical
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine display a scalar logical variable
+! date: 2021-09-21
+! summary: Displays a vector of logical values
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the vector `val`.
+! By default the vector is a column below the message.
+! If `orient` starts with `r` or `R`, the vector is a row.
 !
-! This subroutine display a scalar logical variable
+! @note
+! On `stdout`, a vector with more than 8 entries shows only its first 4
+! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!## Usage
+! Examples
 !
-!```fortran
-!  call display( val=.TRUE., msg="var=", unitno=stdout)
-!```
+! - [test 3](|base|Display/examples/Display_test_3.F90)
+!
+! See also: [[Display_Logical]]
 
 SUBROUTINE Display_Vector_Logical(val, msg, unitNo, orient, full, advance)
   ! Define intent of dummy variables
   LOGICAL(LGT), INTENT(IN) :: val(:)
+  !! logical vector to display
   CHARACTER(*), INTENT(IN) :: msg
-  ! message
+  !! text written above the vector
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
-  ! Unit number
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  ! orient=row => rowwise printing
-  ! orient=col =>  columnwise printing
+  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
-  ! logical variable to print the whole vector
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Logical
 
@@ -538,36 +692,41 @@ END SUBROUTINE Display_Vector_Logical
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine display a vector of real numbers
+! date: 2021-09-21
+! summary: Displays a vector of double precision real numbers
 !
-!# Introduction
-!  This subroutine display a vector of real numbers
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the vector `val`.
+! By default the vector is a column below the message.
+! If `orient` starts with `r` or `R`, the vector is a row.
 !
+! @note
+! On `stdout`, a vector with more than 8 entries shows only its first 4
+! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!### Usage
+! Examples
 !
-!```fortran
-! real( dfp ) :: vec(10)
-! call RANDOM_NUMBER(vec)
-! call display( val=vec, msg="var=", unitno=stdout)
-! call display( val=vec, msg="var=", unitno=stdout, orient="col")
-!```
+! - [test 3](|base|Display/examples/Display_test_3.F90)
+!
+! See also: [[Display_Vector_Real32]]
 
 SUBROUTINE Display_Vector_Real64(val, msg, unitNo, orient, full, advance)
   ! Define intent of dummy variables
   REAL(REAL64), INTENT(IN) :: val(:)
+  !! double precision real vector to display
   CHARACTER(*), INTENT(IN) :: msg
-  ! message
+  !! text written above the vector
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
-  ! Unit number
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  ! orient=row => rowwise printing
-  ! orient=col =>  columnwise printing
+  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
-  ! logical variable to print the whole vector
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
-    !! vector of real numbers
+  !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Real64
 
@@ -576,35 +735,37 @@ END SUBROUTINE Display_Vector_Real64
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine display a vector of real numbers
+! date: 2021-09-21
+! summary: Displays a vector of single precision real numbers
 !
-!# Introduction
-!  This subroutine display a vector of real numbers
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the vector `val`.
+! By default the vector is a column below the message.
+! If `orient` starts with `r` or `R`, the vector is a row.
 !
+! @note
+! On `stdout`, a vector with more than 8 entries shows only its first 4
+! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!### Usage
-!
-!```fortran
-! real( dfp ) :: vec(10)
-! call RANDOM_NUMBER(vec)
-! call display( val=vec, msg="var=", unitno=stdout)
-! call display( val=vec, msg="var=", unitno=stdout, orient="col")
-!```
+! See also: [[Display_Vector_Real64]]
 
 SUBROUTINE Display_Vector_Real32(val, msg, unitNo, orient, full, advance)
   ! Define intent of dummy variables
   REAL(REAL32), INTENT(IN) :: val(:)
+  !! single precision real vector to display
   CHARACTER(*), INTENT(IN) :: msg
-  ! message
+  !! text written above the vector
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
-  ! Unit number
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  ! orient=row => rowwise printing
-  ! orient=col =>  columnwise printing
+  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
-  ! logical variable to print the whole vector
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Real32
 
@@ -614,35 +775,40 @@ END SUBROUTINE Display_Vector_Real32
 
 !> author: Shion Shimizu
 ! date:  2024-05-17
-! summary:  This subroutine displays a vector of complex numbers
+! summary: Displays a vector of double precision complex numbers
 !
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the vector `val`.
+! By default the vector is a column below the message.
+! If `orient` starts with `r` or `R`, the vector is a row.
 !
-!### Usage
+! @note
+! On `stdout`, a vector with more than 8 entries shows only its first 4
+! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!```fortran
-! REAL(DFP) :: x(10), y(10)
-! COMPLEX( DFPC ), INTENT(IN) :: vec(10)
-! call random_number(x)
-! call random_number(y)
-! vec = cmplx(x, y, kind=DFP)
-! call display( val=vec, msg="var=", unitno=stdout)
-! call display( val=vec, msg="var=", unitno=stdout, orient="col")
-!```
+! Examples
+!
+! - [test 3](|base|Display/examples/Display_test_3.F90)
+!
+! See also: [[Display_Vector_Cmplx32]]
 
 SUBROUTINE Display_Vector_Cmplx64(val, msg, unitNo, orient, full, advance)
   ! Define intent of dummy variables
   COMPLEX(DPC), INTENT(IN) :: val(:)
+  !! double precision complex vector to display
   CHARACTER(*), INTENT(IN) :: msg
-  ! message
+  !! text written above the vector
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
-  ! Unit number
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  ! orient=row => rowwise printing
-  ! orient=col =>  columnwise printing
+  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
-  ! logical variable to print the whole vector
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
-    !! vector of real numbers
+  !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Cmplx64
 
@@ -652,34 +818,36 @@ END SUBROUTINE Display_Vector_Cmplx64
 
 !> author: Shion Shimizu
 ! date:  2024-05-17
-! summary:  This subroutine displays a vector of complex numbers
+! summary: Displays a vector of single precision complex numbers
 !
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the vector `val`.
+! By default the vector is a column below the message.
+! If `orient` starts with `r` or `R`, the vector is a row.
 !
-!### Usage
+! @note
+! On `stdout`, a vector with more than 8 entries shows only its first 4
+! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!```fortran
-! REAL(DFP) :: x(10), y(10)
-! COMPLEX( DFPC ), INTENT(IN) :: vec(10)
-! call random_number(x)
-! call random_number(y)
-! vec = cmplx(x, y, kind=DFP)
-! call display( val=vec, msg="var=", unitno=stdout)
-! call display( val=vec, msg="var=", unitno=stdout, orient="col")
-!```
+! See also: [[Display_Vector_Cmplx64]]
 
 SUBROUTINE Display_Vector_Cmplx32(val, msg, unitNo, orient, full, advance)
   ! Define intent of dummy variables
   COMPLEX(SPC), INTENT(IN) :: val(:)
+  !! single precision complex vector to display
   CHARACTER(*), INTENT(IN) :: msg
-  ! message
+  !! text written above the vector
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
-  ! Unit number
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  ! orient=row => rowwise printing
-  ! orient=col =>  columnwise printing
+  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
-  ! logical variable to print the whole vector
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Cmplx32
 
@@ -688,36 +856,41 @@ END SUBROUTINE Display_Vector_Cmplx32
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary:  This subroutine display a vector of integer numbers
+! date: 2021-09-21
+! summary: Displays a vector of 32-bit integers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the vector `val`.
+! By default the vector is a column below the message.
+! If `orient` starts with `r` or `R`, the vector is a row.
 !
-! This subroutine display a vector of integer numbers
+! @note
+! On `stdout`, a vector with more than 8 entries shows only its first 4
+! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!### Usage
+! Examples
 !
-!```fortran
-! real( dfp ) :: vec(10)
-! call RANDOM_NUMBER(vec)
-! call display( val=vec, msg="var=", unitno=stdout)
-! call display( val=vec, msg="var=", unitno=stdout, orient="col")
-!```
+! - [test 3](|base|Display/examples/Display_test_3.F90)
+!
+! See also: [[Display_Vector_Real64]]
 
 SUBROUTINE Display_Vector_Int32(val, msg, unitNo, orient, full, advance)
   ! Define intent of dummy variables
   INTEGER(INT32), INTENT(IN) :: val(:)
-  !! vector of real numbers
+  !! 32-bit integer vector to display
   CHARACTER(*), INTENT(IN) :: msg
-  ! message
+  !! text written above the vector
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
-  ! Unit number
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  ! orient=row => rowwise printing
-  ! orient=col =>  columnwise printing
+  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
-  ! logical variable to print the whole vector
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Int32
 
@@ -726,36 +899,37 @@ END SUBROUTINE Display_Vector_Int32
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary:  This subroutine display a vector of integer numbers
+! date: 2021-09-21
+! summary: Displays a vector of 64-bit integers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the vector `val`.
+! By default the vector is a column below the message.
+! If `orient` starts with `r` or `R`, the vector is a row.
 !
-! This subroutine display a vector of integer numbers
+! @note
+! On `stdout`, a vector with more than 8 entries shows only its first 4
+! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!### Usage
-!
-!```fortran
-! real( dfp ) :: vec(10)
-! call RANDOM_NUMBER(vec)
-! call display( val=vec, msg="var=", unitno=stdout)
-! call display( val=vec, msg="var=", unitno=stdout, orient="col")
-!```
+! See also: [[Display_Vector_Int32]]
 
 SUBROUTINE Display_Vector_Int64(val, msg, unitNo, orient, full, advance)
   ! Define intent of dummy variables
   INTEGER(INT64), INTENT(IN) :: val(:)
-  !! vector of real numbers
+  !! 64-bit integer vector to display
   CHARACTER(*), INTENT(IN) :: msg
-  ! message
+  !! text written above the vector
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
-  ! Unit number
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  ! orient=row => rowwise printing
-  ! orient=col =>  columnwise printing
+  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
-  ! logical variable to print the whole vector
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Int64
 
@@ -764,35 +938,37 @@ END SUBROUTINE Display_Vector_Int64
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary:  This subroutine display a vector of integer numbers
+! date: 2021-09-21
+! summary: Displays a vector of 16-bit integers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the vector `val`.
+! By default the vector is a column below the message.
+! If `orient` starts with `r` or `R`, the vector is a row.
 !
-! This subroutine display a vector of integer numbers
+! @note
+! On `stdout`, a vector with more than 8 entries shows only its first 4
+! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!### Usage
-!
-!```fortran
-! real( dfp ) :: vec(10)
-! call RANDOM_NUMBER(vec)
-! call display( val=vec, msg="var=", unitno=stdout)
-! call display( val=vec, msg="var=", unitno=stdout, orient="col")
-!```
+! See also: [[Display_Vector_Int32]]
 
 SUBROUTINE Display_Vector_Int16(val, msg, unitNo, orient, full, advance)
   ! Define intent of dummy variables
   INTEGER(INT16), INTENT(IN) :: val(:)
+  !! 16-bit integer vector to display
   CHARACTER(*), INTENT(IN) :: msg
-  ! message
+  !! text written above the vector
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
-  ! Unit number
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  ! orient=row => rowwise printing
-  ! orient=col =>  columnwise printing
+  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
-  ! logical variable to print the whole vector
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Int16
 
@@ -801,35 +977,37 @@ END SUBROUTINE Display_Vector_Int16
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary:  This subroutine display a vector of integer numbers
+! date: 2021-09-21
+! summary: Displays a vector of 8-bit integers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the vector `val`.
+! By default the vector is a column below the message.
+! If `orient` starts with `r` or `R`, the vector is a row.
 !
-! This subroutine display a vector of integer numbers
+! @note
+! On `stdout`, a vector with more than 8 entries shows only its first 4
+! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!### Usage
-!
-!```fortran
-! real( dfp ) :: vec(10)
-! call RANDOM_NUMBER(vec)
-! call display( val=vec, msg="var=", unitno=stdout)
-! call display( val=vec, msg="var=", unitno=stdout, orient="col")
-!```
+! See also: [[Display_Vector_Int32]]
 
 SUBROUTINE Display_Vector_Int8(val, msg, unitNo, orient, full, advance)
   ! Define intent of dummy variables
   INTEGER(INT8), INTENT(IN) :: val(:)
+  !! 8-bit integer vector to display
   CHARACTER(*), INTENT(IN) :: msg
-  ! message
+  !! text written above the vector
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
-  ! Unit number
+  !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  ! orient=row => rowwise printing
-  ! orient=col =>  columnwise printing
+  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
-  ! logical variable to print the whole vector
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Int8
 
@@ -838,25 +1016,39 @@ END SUBROUTINE Display_Vector_Int8
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine display a matrix of real numbers
+! date: 2021-09-21
+! summary: Displays a matrix of double precision real numbers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the matrix `val` row by row.
 !
-! ## Usage
-! ```fortran
-! real( dfp ) :: mat(10, 10)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-! ```
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
+!
+! Examples
+!
+! - [test 4](|base|Display/examples/Display_test_4.F90)
+!
+! See also: [[Display_Mat2_Real32]]
 
 SUBROUTINE Display_Mat2_Real64(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   REAL(REAL64), DIMENSION(:, :), INTENT(IN) :: Val
+  !! double precision real matrix to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above the matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Real64
 
@@ -865,25 +1057,35 @@ END SUBROUTINE Display_Mat2_Real64
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine display a matrix of real numbers
+! date: 2021-09-21
+! summary: Displays a matrix of single precision real numbers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the matrix `val` row by row.
 !
-! ## Usage
-! ```fortran
-! real( dfp ) :: mat(10, 10)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-! ```
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
+!
+! See also: [[Display_Mat2_Real64]]
 
 SUBROUTINE Display_Mat2_Real32(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   REAL(REAL32), DIMENSION(:, :), INTENT(IN) :: Val
+  !! single precision real matrix to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above the matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Real32
 
@@ -893,25 +1095,38 @@ END SUBROUTINE Display_Mat2_Real32
 
 !> author: Shion Shimizu
 ! date:  2024-05-17
-! summary: This subroutine display a matrix of complex numbers
+! summary: Displays a matrix of double precision complex numbers
 !
-! ## Usage
-! ```fortran
-! REAL(DFP) :: x(10, 10), y(10, 10)
-! COMPLEX(DFPC) :: mat(10, 10)
-! call RANDOM_NUMBER(x)
-! call RANDOM_NUMBER(y)
-! mat = CMPLX(x, y, kind=DFP)
-! call display( val=mat, msg="var=", unitno=stdout)
-! ```
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the matrix `val` row by row.
+!
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
+!
+! Examples
+!
+! - [test 4](|base|Display/examples/Display_test_4.F90)
+!
+! See also: [[Display_Mat2_Cmplx32]]
 
 SUBROUTINE Display_Mat2_Cmplx64(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   COMPLEX(DPC), INTENT(IN) :: Val(:, :)
+  !! double precision complex matrix to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above the matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Cmplx64
 
@@ -921,25 +1136,34 @@ END SUBROUTINE Display_Mat2_Cmplx64
 
 !> author: Shion Shimizu
 ! date:  2024-05-17
-! summary: This subroutine display a matrix of complex numbers
+! summary: Displays a matrix of single precision complex numbers
 !
-! ## Usage
-! ```fortran
-! REAL(DFP) :: x(10, 10), y(10, 10)
-! COMPLEX(DFPC) :: mat(10, 10)
-! call RANDOM_NUMBER(x)
-! call RANDOM_NUMBER(y)
-! mat = CMPLX(x, y, kind=DFP)
-! call display( val=mat, msg="var=", unitno=stdout)
-! ```
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the matrix `val` row by row.
+!
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
+!
+! See also: [[Display_Mat2_Cmplx64]]
 
 SUBROUTINE Display_Mat2_Cmplx32(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   COMPLEX(SPC), INTENT(IN) :: Val(:, :)
+  !! single precision complex matrix to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above the matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Cmplx32
 
@@ -947,24 +1171,36 @@ END SUBROUTINE Display_Mat2_Cmplx32
 !                                                                    Display
 !----------------------------------------------------------------------------
 
-!> author: Dr. Vikas Sharma
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Displays a matrix of 64-bit integers
 !
-! This subroutine display a matrix of real numbers
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the matrix `val` row by row.
 !
-! ## Usage
-! ```fortran
-! integer( i4b ) :: mat(10, 10)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-! ```
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
+!
+! See also: [[Display_Mat2_Int32]]
 
 SUBROUTINE Display_Mat2_Int64(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   INTEGER(INT64), DIMENSION(:, :), INTENT(IN) :: Val
+  !! 64-bit integer matrix to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above the matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Int64
 
@@ -972,24 +1208,40 @@ END SUBROUTINE Display_Mat2_Int64
 !                                                                    Display
 !----------------------------------------------------------------------------
 
-!> author: Dr. Vikas Sharma
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Displays a matrix of 32-bit integers
 !
-! This subroutine display a matrix of real numbers
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the matrix `val` row by row.
 !
-! ## Usage
-! ```fortran
-! integer( i4b ) :: mat(10, 10)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-! ```
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
+!
+! Examples
+!
+! - [test 4](|base|Display/examples/Display_test_4.F90)
+!
+! See also: [[Display_Mat2_Int64]]
 
 SUBROUTINE Display_Mat2_Int32(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   INTEGER(INT32), DIMENSION(:, :), INTENT(IN) :: Val
+  !! 32-bit integer matrix to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above the matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Int32
 
@@ -997,24 +1249,36 @@ END SUBROUTINE Display_Mat2_Int32
 !                                                                    Display
 !----------------------------------------------------------------------------
 
-!> author: Dr. Vikas Sharma
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Displays a matrix of 16-bit integers
 !
-! This subroutine display a matrix of real numbers
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the matrix `val` row by row.
 !
-! ## Usage
-! ```fortran
-! integer( i4b ) :: mat(10, 10)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-! ```
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
+!
+! See also: [[Display_Mat2_Int32]]
 
 SUBROUTINE Display_Mat2_Int16(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   INTEGER(INT16), DIMENSION(:, :), INTENT(IN) :: Val
+  !! 16-bit integer matrix to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above the matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Int16
 
@@ -1022,24 +1286,36 @@ END SUBROUTINE Display_Mat2_Int16
 !                                                                    Display
 !----------------------------------------------------------------------------
 
-!> author: Dr. Vikas Sharma
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Displays a matrix of 8-bit integers
 !
-! This subroutine display a matrix of real numbers
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the matrix `val` row by row.
 !
-! ## Usage
-! ```fortran
-! integer( i4b ) :: mat(10, 10)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-! ```
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
+!
+! See also: [[Display_Mat2_Int16]]
 
 SUBROUTINE Display_Mat2_Int8(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   INTEGER(INT8), DIMENSION(:, :), INTENT(IN) :: Val
+  !! 8-bit integer matrix to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above the matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Int8
 
@@ -1047,24 +1323,40 @@ END SUBROUTINE Display_Mat2_Int8
 !                                                                    Display
 !----------------------------------------------------------------------------
 
-!> author: Dr. Vikas Sharma
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Displays a matrix of logical values
 !
-! This subroutine display a matrix of real numbers
+! This routine is a specific procedure of the generic [[Display]].
+! It writes `msg`, then the matrix `val` row by row.
 !
-! ## Usage
-! ```fortran
-! integer( i4b ) :: mat(10, 10)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-! ```
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
+!
+! Examples
+!
+! - [test 4](|base|Display/examples/Display_test_4.F90)
+!
+! See also: [[Display_Mat2_Int32]]
 
 SUBROUTINE Display_Mat2_Bool(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   LOGICAL(LGT), DIMENSION(:, :), INTENT(IN) :: Val
+  !! logical matrix to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above the matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Bool
 
@@ -1073,27 +1365,35 @@ END SUBROUTINE Display_Mat2_Bool
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine displays the contents of a rank 3 array.
+! date: 2021-09-21
+! summary: Displays a rank 3 array of double precision real numbers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each index of the
+! third dimension.
 !
-! This subroutine displays the contents of a rank 3 array.
+! Above each matrix `val(:, :, j)` it writes `msg( :, :, j ) = `.
 !
-! ## Usage
-!```fortran
-! real( dfp ) :: mat(5, 5, 2)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-!```
+! Examples
+!
+! - [test 5](|base|Display/examples/Display_test_5.F90)
+!
+! See also: [[Display_Mat2_Real64]]
 
 SUBROUTINE Display_Mat3_Real64(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   REAL(REAL64), INTENT(IN) :: Val(:, :, :)
+  !! double precision real array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
 END SUBROUTINE Display_Mat3_Real64
 
@@ -1102,27 +1402,31 @@ END SUBROUTINE Display_Mat3_Real64
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine displays the contents of a rank 3 array.
+! date: 2021-09-21
+! summary: Displays a rank 3 array of single precision real numbers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each index of the
+! third dimension.
 !
-! This subroutine displays the contents of a rank 3 array.
+! Above each matrix `val(:, :, j)` it writes `msg( :, :, j ) = `.
 !
-! ## Usage
-!```fortran
-! real( dfp ) :: mat(5, 5, 2)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Mat3_Real64]]
 
 SUBROUTINE Display_Mat3_Real32(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   REAL(REAL32), INTENT(IN) :: Val(:, :, :)
+  !! single precision real array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
 END SUBROUTINE Display_Mat3_Real32
 
@@ -1132,27 +1436,34 @@ END SUBROUTINE Display_Mat3_Real32
 
 !> author: Shion Shimizu
 ! date:  2024-05-17
-! summary: This subroutine displays the contents of a rank 3 array.
+! summary: Displays a rank 3 array of double precision complex numbers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each index of the
+! third dimension.
 !
-! #Usage
-! ```fortran
-! REAL(DFP) :: x(5, 5, 2), y(5, 5, 2)
-! COMPLEX(DFPC) :: mat(5, 5, 2)
-! call RANDOM_NUMBER(x)
-! call RANDOM_NUMBER(y)
-! mat = CMPLX(x, y, kind=DFP)
-! call display( val=mat, msg="var=", unitno=stdout)
-! ```
+! Above each matrix `val(:, :, j)` it writes `msg( :, :, j ) = `.
+!
+! Examples
+!
+! - [test 5](|base|Display/examples/Display_test_5.F90)
+!
+! See also: [[Display_Mat3_Cmplx32]]
 
 SUBROUTINE Display_Mat3_Cmplx64(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   COMPLEX(DPC), INTENT(IN) :: Val(:, :, :)
+  !! double precision complex array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
 END SUBROUTINE Display_Mat3_Cmplx64
 
@@ -1162,27 +1473,30 @@ END SUBROUTINE Display_Mat3_Cmplx64
 
 !> author: Shion Shimizu
 ! date:  2024-05-17
-! summary: This subroutine displays the contents of a rank 3 array.
+! summary: Displays a rank 3 array of single precision complex numbers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each index of the
+! third dimension.
 !
-! #Usage
-! ```fortran
-! REAL(DFP) :: x(5, 5, 2), y(5, 5, 2)
-! COMPLEX(DFPC) :: mat(5, 5, 2)
-! call RANDOM_NUMBER(x)
-! call RANDOM_NUMBER(y)
-! mat = CMPLX(x, y, kind=DFP)
-! call display( val=mat, msg="var=", unitno=stdout)
-! ```
+! Above each matrix `val(:, :, j)` it writes `msg( :, :, j ) = `.
+!
+! See also: [[Display_Mat3_Cmplx64]]
 
 SUBROUTINE Display_Mat3_Cmplx32(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   COMPLEX(SPC), INTENT(IN) :: Val(:, :, :)
+  !! single precision complex array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
 END SUBROUTINE Display_Mat3_Cmplx32
 
@@ -1191,27 +1505,31 @@ END SUBROUTINE Display_Mat3_Cmplx32
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine displays the contents of a rank 3 array.
+! date: 2021-09-21
+! summary: Displays a rank 3 array of 64-bit integers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each index of the
+! third dimension.
 !
-! This subroutine displays the contents of a rank 3 array.
+! Above each matrix `val(:, :, j)` it writes `msg( :, :, j ) = `.
 !
-! ## Usage
-!```fortran
-! real( dfp ) :: mat(5, 5, 2)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Mat3_Int32]]
 
 SUBROUTINE Display_Mat3_Int64(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   INTEGER(INT64), INTENT(IN) :: Val(:, :, :)
+  !! 64-bit integer array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
 END SUBROUTINE Display_Mat3_Int64
 
@@ -1220,27 +1538,35 @@ END SUBROUTINE Display_Mat3_Int64
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine displays the contents of a rank 3 array.
+! date: 2021-09-21
+! summary: Displays a rank 3 array of 32-bit integers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each index of the
+! third dimension.
 !
-! This subroutine displays the contents of a rank 3 array.
+! Above each matrix `val(:, :, j)` it writes `msg( :, :, j ) = `.
 !
-! ## Usage
-!```fortran
-! real( dfp ) :: mat(5, 5, 2)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-!```
+! Examples
+!
+! - [test 5](|base|Display/examples/Display_test_5.F90)
+!
+! See also: [[Display_Mat3_Int64]]
 
 SUBROUTINE Display_Mat3_Int32(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   INTEGER(INT32), INTENT(IN) :: Val(:, :, :)
+  !! 32-bit integer array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
 END SUBROUTINE Display_Mat3_Int32
 
@@ -1249,28 +1575,31 @@ END SUBROUTINE Display_Mat3_Int32
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine displays the contents of a rank 3 array.
+! date: 2021-09-21
+! summary: Displays a rank 3 array of 16-bit integers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each index of the
+! third dimension.
 !
-! This subroutine displays the contents of a rank 3 array.
+! Above each matrix `val(:, :, j)` it writes `msg( :, :, j ) = `.
 !
-!### Usage
-!
-!```fortran
-! real( dfp ) :: mat(5, 5, 2)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Mat3_Int32]]
 
 SUBROUTINE Display_Mat3_Int16(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   INTEGER(INT16), INTENT(IN) :: Val(:, :, :)
+  !! 16-bit integer array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
 END SUBROUTINE Display_Mat3_Int16
 
@@ -1279,28 +1608,31 @@ END SUBROUTINE Display_Mat3_Int16
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine displays the contents of a rank 3 array.
+! date: 2021-09-21
+! summary: Displays a rank 3 array of 8-bit integers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each index of the
+! third dimension.
 !
-! This subroutine displays the contents of a rank 3 array.
+! Above each matrix `val(:, :, j)` it writes `msg( :, :, j ) = `.
 !
-!### Usage
-!
-!```fortran
-! real( dfp ) :: mat(5, 5, 2)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Mat3_Int16]]
 
 SUBROUTINE Display_Mat3_Int8(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   INTEGER(INT8), INTENT(IN) :: Val(:, :, :)
+  !! 8-bit integer array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
 END SUBROUTINE Display_Mat3_Int8
 
@@ -1309,28 +1641,43 @@ END SUBROUTINE Display_Mat3_Int8
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine displays the content of rank4 matrix
+! date: 2021-09-21
+! summary: Displays a rank 4 array of double precision real numbers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each pair of indices
+! of the third and fourth dimensions.
 !
-! This subroutine displays the content of rank4 matrix
+! Above each matrix `val(:, :, j, k)` it writes `msg( :, :, j, k ) = `.
+! The index `j` runs faster than `k`.
 !
-!### Usage
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!```fortran
-! real( dfp ) :: mat(3, 3, 2, 2)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-!```
+! Examples
+!
+! - [test 5](|base|Display/examples/Display_test_5.F90)
+!
+! See also: [[Display_Mat3_Real64]]
 
 SUBROUTINE Display_Mat4_Real64(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   REAL(REAL64), INTENT(IN) :: Val(:, :, :, :)
+  !! double precision real array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
 END SUBROUTINE Display_Mat4_Real64
 
@@ -1339,28 +1686,39 @@ END SUBROUTINE Display_Mat4_Real64
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine displays the content of rank4 matrix
+! date: 2021-09-21
+! summary: Displays a rank 4 array of single precision real numbers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each pair of indices
+! of the third and fourth dimensions.
 !
-! This subroutine displays the content of rank4 matrix
+! Above each matrix `val(:, :, j, k)` it writes `msg( :, :, j, k ) = `.
+! The index `j` runs faster than `k`.
 !
-!### Usage
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!```fortran
-! real( dfp ) :: mat(3, 3, 2, 2)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Mat4_Real64]]
 
 SUBROUTINE Display_Mat4_Real32(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   REAL(REAL32), INTENT(IN) :: Val(:, :, :, :)
+  !! single precision real array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
 END SUBROUTINE Display_Mat4_Real32
 
@@ -1370,28 +1728,42 @@ END SUBROUTINE Display_Mat4_Real32
 
 !> author: Shion Shimizu
 ! date:   2024-05-17
-! summary:  This subroutine displays the content of rank4 matrix
+! summary: Displays a rank 4 array of double precision complex numbers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each pair of indices
+! of the third and fourth dimensions.
 !
-!### Usage
+! Above each matrix `val(:, :, j, k)` it writes `msg( :, :, j, k ) = `.
+! The index `j` runs faster than `k`.
 !
-! ```fortran
-! REAL(DFP) :: x(3, 3, 3, 2), y(3, 3, 3, 2)
-! COMPLEX(DFPC) :: mat(3, 3, 3, 2)
-! call RANDOM_NUMBER(x)
-! call RANDOM_NUMBER(y)
-! mat = CMPLX(x, y, kind=DFP)
-! call display( val=mat, msg="var=", unitno=stdout)
-! ```
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
+!
+! Examples
+!
+! - [test 5](|base|Display/examples/Display_test_5.F90)
+!
+! See also: [[Display_Mat4_Real64]]
 
 SUBROUTINE Display_Mat4_Cmplx64(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   COMPLEX(DPC), INTENT(IN) :: Val(:, :, :, :)
+  !! double precision complex array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
 END SUBROUTINE Display_Mat4_Cmplx64
 
@@ -1400,28 +1772,39 @@ END SUBROUTINE Display_Mat4_Cmplx64
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine displays the content of rank4 matrix
+! date: 2021-09-21
+! summary: Displays a rank 4 array of single precision complex numbers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each pair of indices
+! of the third and fourth dimensions.
 !
-! This subroutine displays the content of rank4 matrix
+! Above each matrix `val(:, :, j, k)` it writes `msg( :, :, j, k ) = `.
+! The index `j` runs faster than `k`.
 !
-!### Usage
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!```fortran
-! real( dfp ) :: mat(3, 3, 2, 2)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Mat4_Cmplx64]]
 
 SUBROUTINE Display_Mat4_Cmplx32(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   COMPLEX(SPC), INTENT(IN) :: Val(:, :, :, :)
+  !! single precision complex array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
 END SUBROUTINE Display_Mat4_Cmplx32
 
@@ -1430,28 +1813,39 @@ END SUBROUTINE Display_Mat4_Cmplx32
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine displays the content of rank4 matrix
+! date: 2021-09-21
+! summary: Displays a rank 4 array of 64-bit integers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each pair of indices
+! of the third and fourth dimensions.
 !
-! This subroutine displays the content of rank4 matrix
+! Above each matrix `val(:, :, j, k)` it writes `msg( :, :, j, k ) = `.
+! The index `j` runs faster than `k`.
 !
-!### Usage
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!```fortran
-! real( dfp ) :: mat(3, 3, 2, 2)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Mat4_Int32]]
 
 SUBROUTINE Display_Mat4_Int64(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   INTEGER(INT64), INTENT(IN) :: Val(:, :, :, :)
+  !! 64-bit integer array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
 END SUBROUTINE Display_Mat4_Int64
 
@@ -1460,28 +1854,43 @@ END SUBROUTINE Display_Mat4_Int64
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine displays the content of rank4 matrix
+! date: 2021-09-21
+! summary: Displays a rank 4 array of 32-bit integers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each pair of indices
+! of the third and fourth dimensions.
 !
-! This subroutine displays the content of rank4 matrix
+! Above each matrix `val(:, :, j, k)` it writes `msg( :, :, j, k ) = `.
+! The index `j` runs faster than `k`.
 !
-!### Usage
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!```fortran
-! real( dfp ) :: mat(3, 3, 2, 2)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-!```
+! Examples
+!
+! - [test 5](|base|Display/examples/Display_test_5.F90)
+!
+! See also: [[Display_Mat4_Int64]]
 
 SUBROUTINE Display_Mat4_Int32(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   INTEGER(INT32), INTENT(IN) :: Val(:, :, :, :)
+  !! 32-bit integer array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
 END SUBROUTINE Display_Mat4_Int32
 
@@ -1490,28 +1899,39 @@ END SUBROUTINE Display_Mat4_Int32
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine displays the content of rank4 matrix
+! date: 2021-09-21
+! summary: Displays a rank 4 array of 16-bit integers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each pair of indices
+! of the third and fourth dimensions.
 !
-! This subroutine displays the content of rank4 matrix
+! Above each matrix `val(:, :, j, k)` it writes `msg( :, :, j, k ) = `.
+! The index `j` runs faster than `k`.
 !
-!### Usage
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!```fortran
-! real( dfp ) :: mat(3, 3, 2, 2)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Mat4_Int32]]
 
 SUBROUTINE Display_Mat4_Int16(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   INTEGER(INT16), INTENT(IN) :: Val(:, :, :, :)
+  !! 16-bit integer array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
 END SUBROUTINE Display_Mat4_Int16
 
@@ -1520,28 +1940,39 @@ END SUBROUTINE Display_Mat4_Int16
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This subroutine displays the content of rank4 matrix
+! date: 2021-09-21
+! summary: Displays a rank 4 array of 8-bit integers
 !
-!# Introduction
+! This routine is a specific procedure of the generic [[Display]].
+! It displays `val` as a list of matrices, one for each pair of indices
+! of the third and fourth dimensions.
 !
-! This subroutine displays the content of rank4 matrix
+! Above each matrix `val(:, :, j, k)` it writes `msg( :, :, j, k ) = `.
+! The index `j` runs faster than `k`.
 !
-!### Usage
+! @note
+! On `stdout`, the routine shortens a matrix with more than 8 rows and
+! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! Set `full` to `.TRUE.` to show every entry.
+! Any other unit gets every entry.
+! @endnote
 !
-!```fortran
-! real( dfp ) :: mat(3, 3, 2, 2)
-! call RANDOM_NUMBER(mat)
-! call display( val=mat, msg="var=", unitno=stdout)
-!```
+! See also: [[Display_Mat4_Int16]]
 
 SUBROUTINE Display_Mat4_Int8(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   INTEGER(INT8), INTENT(IN) :: Val(:, :, :, :)
+  !! 8-bit integer array to display
   CHARACTER(*), INTENT(IN) :: msg
+  !! text written above each matrix
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: full
+  !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"` ends the line after each matrix. `"NO"` puts the next output
+  !! on the right. `"DOUBLE"` adds an empty line.
+  !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
 END SUBROUTINE Display_Mat4_Int8
 
@@ -1550,13 +1981,22 @@ END SUBROUTINE Display_Mat4_Int8
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 Sept 2021
-! summary: This function converts integer to character
+! date: 2021-09-21
+! summary: Converts an integer to a string without leading blanks
+!
+! This function writes `I` as left-adjusted text.
+! The result has 15 characters, with blanks at the end.
+! Use `TRIM` to remove them. A longer number does not fit.
+!
+! Returns:
+!   Int2Str : CHARACTER(15) - the integer as text
 
 FUNCTION Int2Str(I)
   ! Define intent of dummy arguments
   INTEGER(I4B), INTENT(IN) :: I
+  !! integer to convert
   CHARACTER(15) :: Int2Str
+  !! text form of `I`
   ! Define internal variables
   CHARACTER(15) :: Str
   WRITE (Str, "(I15)") I
@@ -1567,13 +2007,30 @@ END FUNCTION Int2Str
 !
 !----------------------------------------------------------------------------
 
-!> author: Dr. Vikas Sharma
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Writes blank lines
 !
-! This subroutine prints blankline
+! This subroutine writes `NOL` blank lines on the unit `unitNo`.
+! If `unitNo` is absent, it writes on `stdout`.
+! If `NOL` is zero or negative, it writes nothing.
+!
+! @note
+! A call without `NOL` uses the value of `NOL` from the previous call
+! that gave it. If no earlier call gave it, the value is 1.
+! Pass `NOL` every time to avoid surprises.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Display/examples/BlankLines_test_1.F90)
 
 SUBROUTINE BlankLines(unitNo, NOL)
   ! INTENT OF DUMMY VARIABLES
   INTEGER(I4B), INTENT(IN), OPTIONAL :: NOL, unitNo
+  !! `NOL` is the number of blank lines.
+  !! Default is the last value given, or 1.
+  !! `unitNo` is the unit number of the output file; default is `stdout`.
   ! Define internal variables
   INTEGER(I4B) :: M = 1, I
 
@@ -1594,13 +2051,23 @@ END SUBROUTINE BlankLines
 !
 !----------------------------------------------------------------------------
 
-!> author: Dr. Vikas Sharma
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Writes a line of 30 dashes
 !
-! This subroutine prints dash line
+! This subroutine writes one line of 30 `-` characters.
+! If `unitNo` is absent, it writes on `stdout`.
+!
+! Examples
+!
+! - [test 1](|base|Display/examples/DashLine_test_1.F90)
+!
+! See also: [[DotLine]], [[EqualLine]]
 
 SUBROUTINE DashLine(unitNo)
   ! INTENT OF DUMMY VARIABLES
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
 
   IF (PRESENT(unitNo)) THEN
     WRITE (unitNo, "(A)") dash
@@ -1613,13 +2080,23 @@ END SUBROUTINE DashLine
 !
 !----------------------------------------------------------------------------
 
-!> author: Dr. Vikas Sharma
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Writes a line of 30 dots
 !
-! This subroutine prints dot line
+! This subroutine writes one line of 30 `.` characters.
+! If `unitNo` is absent, it writes on `stdout`.
+!
+! Examples
+!
+! - [test 1](|base|Display/examples/DotLine_test_1.F90)
+!
+! See also: [[DashLine]], [[EqualLine]]
 
 SUBROUTINE DotLine(unitNo)
   ! INTENT OF DUMMY VARIABLES
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
 
   IF (PRESENT(unitNo)) THEN
     WRITE (unitNo, "(A)") dot
@@ -1633,13 +2110,27 @@ END SUBROUTINE DotLine
 !
 !----------------------------------------------------------------------------
 
-!> author: Dr. Vikas Sharma
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Writes a line of 80 equal signs
 !
-! This subroutine prints equal line
+! This subroutine writes one line of 80 `=` characters.
+! If `unitNo` is absent, it writes on `stdout`.
+!
+! @note
+! `DashLine` and `DotLine` write 30 characters. `EqualLine` writes 80.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Display/examples/EqualLine_test_1.F90)
+!
+! See also: [[DashLine]], [[DotLine]]
 
 SUBROUTINE EqualLine(unitNo)
   ! INTENT OF DUMMY VARIABLES
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
+  !! unit number of the output file; default is `stdout`
 
   IF (PRESENT(unitNo)) THEN
     WRITE (unitNo, '(80("="))')
@@ -1653,9 +2144,20 @@ END SUBROUTINE EqualLine
 !
 !----------------------------------------------------------------------------
 
-!> author: Dr. Vikas Sharma
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-09-21
+! summary: Writes the current date and time on `stdout`
 !
-! This subroutine prints the time stamp
+! This subroutine writes one line with the current date and time.
+! The line looks like `26 November 2026  3:07:45.123 PM`.
+! The time uses a 12 hour clock and shows milliseconds.
+! At exactly 12:00:00 it shows `Noon` instead of `PM`.
+!
+! The subroutine has no arguments and always writes on `stdout`.
+!
+! Examples
+!
+! - [test 1](|base|Display/examples/TIMESTAMP_test_1.F90)
 
 SUBROUTINE TIMESTAMP()
   ! Define Intent of dummy Variable

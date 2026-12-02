@@ -21,12 +21,14 @@
 ! This module collects the methods for second order tensors in three
 ! dimensions. The implementations live in the following submodules:
 !
-! - `@ConstructorMethods`: Initiate, Rank2Tensor, assignment, special
-!   tensors, Sym, SkewSym, Transpose, Inv
+! - `@ConstructorMethods`: Initiate, Rank2Tensor, Rank2Tensor_Pointer,
+!   assignment, special tensors, `isSym`, `isDeviatoric`, Sym, SkewSym,
+!   Transpose, Inv
 ! - `@IOMethods`: Display
-! - `@InvarMethods`: Trace, Det, invariants, Lode angle, Iso, Dev,
-!   Eigen, PolarDecomp
-! - `@ContractionMethods`: double contraction with Voigt tensors
+! - `@InvarMethods`: Trace, Det, J2, J3, Invariants, LodeAngle,
+!   Isotropic (Iso), Deviatoric (Dev), Eigen, PolarDecomp
+! - `@ContractionMethods`: double contraction of two tensors, also with
+!   Voigt tensors
 ! - `@OperatorMethods`: `+`, `-`, `*`, `/`, MATMUL
 ! - `@PullbackMethods`, `@PushForwardMethods`
 ! - `@UtilityMethods`: Otimes, PrincipalValues, SpectralRadius,
@@ -157,6 +159,9 @@ PUBLIC :: EquivalentStressDerivative
 ! date: 2021-03-13
 ! summary: Initiate [[Rank2Tensor_]] from another [[Rank2Tensor_]]
 !
+! Copies the components and the symmetry flag of `obj2` into `obj`.
+! If both tensors are `Stress_`, it copies the stress measure too.
+!
 ! This routine is also used for `obj = obj2`.
 !
 ! Formula:
@@ -164,32 +169,11 @@ PUBLIC :: EquivalentStressDerivative
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Initiate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Initiate_test_1.F90)
+! - [test 2](|base|Rank2Tensor/examples/Initiate_test_2.F90)
+!   with `Stress_` tensors
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 2: from another Rank2Tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj, obj2
-!
-!   CALL Initiate(obj2, S0, .TRUE.)
-!   CALL Initiate(obj, obj2)
-!   CALL OK(MAXVAL(ABS(obj%T - S0)) .LT. tol, "copy: T")
-!   CALL OK(obj%isSym, "copy: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_Initiate2]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE Rank2Tensor_Initiate1(obj, obj2)
@@ -212,38 +196,18 @@ END INTERFACE ASSIGNMENT(=)
 ! date: 2021-03-13
 ! summary: Initiate [[Rank2Tensor_]] from a 3x3 matrix
 !
+! Copies `mat` into the components of `obj`.
+! If `isSym` is absent, the symmetry flag of `obj` is false.
+!
 ! Formula:
 !   $$T_{ij} = \mathrm{mat}_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Initiate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Initiate_test_1.F90)
+!   with and without `isSym`
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: from a matrix, with and without the symmetry flag
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   CALL Initiate(obj, S0)
-!   CALL OK(MAXVAL(ABS(obj%T - S0)) .LT. tol, "matrix: T")
-!   CALL OK(.NOT. obj%isSym, "matrix: isSym defaults to false")
-!   CALL Initiate(obj, S0, .TRUE.)
-!   CALL OK(obj%isSym, "matrix: isSym is true")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_ObjEqMat]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE Rank2Tensor_Initiate2(obj, mat, isSym)
@@ -264,40 +228,21 @@ END INTERFACE Initiate
 ! date: 2021-03-13
 ! summary: Initiate [[Rank2Tensor_]] from a [[VoigtRank2Tensor_]]
 !
-! The result is symmetric. This routine is also used for `obj = V`.
+! Sets `obj` from the Voigt tensor `V`.
+! It multiplies the shear entries by `V%scale`.
+! The result is symmetric.
+!
+! This routine is also used for `obj = V`.
 !
 ! Formula:
 !   $$T_{12} = T_{21} = \mathrm{Scale}\, V_4$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StrainTypeVoigt
-! USE Rank2Tensor_Method, ONLY: Initiate
-! USE Test_Method, ONLY: OK
-! USE VoigtRank2Tensor_Method, ONLY: VoigtRank2Tensor
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Initiate_test_1.F90)
+!   from a strain-like Voigt tensor
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 3: from a strain-like Voigt tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   CALL Initiate(obj, VoigtRank2Tensor(S0, StrainTypeVoigt))
-!   CALL OK(MAXVAL(ABS(obj%T - S0)) .LT. tol, "from Voigt: T")
-!   CALL OK(obj%isSym, "from Voigt: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_Initiate4]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE Rank2Tensor_Initiate3(obj, V)
@@ -320,48 +265,18 @@ END INTERFACE ASSIGNMENT(=)
 ! date: 2021-03-13
 ! summary: Initiate [[VoigtRank2Tensor_]] from a [[Rank2Tensor_]]
 !
-! Formula:
-!   $$V_4 = \frac{s}{2}\left(T_{12} + T_{21}\right)$$
+! Sets the Voigt tensor `obj` from the tensor `T`.
+! Use `voigtType` to choose a stress-like or a strain-like layout.
+!
+! For a strain-like tensor, `obj%scale` is 0.5 and `obj` stores twice
+! the shear entries of `T`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE BaseType, ONLY: VoigtRank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StrainTypeVoigt
-! USE GlobalData, ONLY: StressTypeVoigt
-! USE Rank2Tensor_Method, ONLY: Initiate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Initiate_test_1.F90)
+!   stress-like and strain-like Voigt tensors
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 4: a Voigt tensor from a Rank2Tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!   TYPE(VoigtRank2Tensor_) :: v
-!
-!   CALL Initiate(obj, S0, .TRUE.)
-!   CALL Initiate(v, obj, StrainTypeVoigt)
-!   CALL OK(MAXVAL(ABS(v%V - [1.0_DFP, 2.0_DFP, 3.0_DFP, 8.0_DFP, &
-!                             10.0_DFP, 12.0_DFP])) .LT. tol, &
-!           "to Voigt, strain-like: V")
-!   CALL OK(ABS(v%scale - 0.5_DFP) .LT. tol, "to Voigt, strain-like: scale")
-!   CALL Initiate(v, obj, StressTypeVoigt)
-!   CALL OK(MAXVAL(ABS(v%V - [1.0_DFP, 2.0_DFP, 3.0_DFP, 4.0_DFP, &
-!                             5.0_DFP, 6.0_DFP])) .LT. tol, &
-!           "to Voigt, stress-like: V")
-!   CALL OK(v%voigtType .EQ. StressTypeVoigt, "to Voigt: voigtType")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_Initiate3]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE Rank2Tensor_Initiate4(obj, T, voigtType)
@@ -382,44 +297,21 @@ END INTERFACE Initiate
 ! date: 2021-03-14
 ! summary: Returns a [[Rank2Tensor_]] from a 3x3 matrix
 !
+! Builds a tensor from `mat`.
+! If `isSym` is absent, the symmetry flag of the tensor is false.
+!
 ! Returns:
-!   ans : Rank2Tensor_
+!   ans : `Rank2Tensor_` - tensor with components `mat`
 !
 ! Formula:
 !   $$T_{ij} = \mathrm{mat}_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: ASSIGNMENT(=)
-! USE Rank2Tensor_Method, ONLY: Display
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
+!   with and without `isSym`
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: from a matrix, with and without the symmetry flag
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   obj = Rank2Tensor(S0)
-!   CALL OK(MAXVAL(ABS(obj%T - S0)) .LT. tol, "matrix: T")
-!   CALL OK(.NOT. obj%isSym, "matrix: isSym defaults to false")
-!   obj = Rank2Tensor(S0, .TRUE.)
-!   CALL OK(obj%isSym, "matrix: isSym is true")
-!   CALL Display(obj, "obj: ")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_Initiate2]]
 
 INTERFACE Rank2Tensor
   MODULE PURE FUNCTION Rank2Tensor_Constructor1(mat, isSym) RESULT(ans)
@@ -428,7 +320,7 @@ INTERFACE Rank2Tensor
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isSym
     !! symmetry flag, default is false
     TYPE(Rank2Tensor_) :: ans
-    !! rank2Tensor_
+    !! tensor with components `mat`
   END FUNCTION Rank2Tensor_Constructor1
 END INTERFACE Rank2Tensor
 
@@ -440,46 +332,21 @@ END INTERFACE Rank2Tensor
 ! date: 2021-03-14
 ! summary: Returns a [[Rank2Tensor_]] from a [[VoigtRank2Tensor_]]
 !
+! Builds a tensor from the Voigt tensor `V`.
+! The result is symmetric.
+!
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric tensor
+!   ans : `Rank2Tensor_` - symmetric tensor
 !
 ! Formula:
 !   $$T_{12} = T_{21} = \mathrm{Scale}\, V_4$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StrainTypeVoigt
-! USE GlobalData, ONLY: StressTypeVoigt
-! USE Rank2Tensor_Method, ONLY: ASSIGNMENT(=)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! USE VoigtRank2Tensor_Method, ONLY: VoigtRank2Tensor
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
+!   includes stress-like and strain-like Voigt tensors
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 2: from a stress-like and a strain-like Voigt tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   obj = Rank2Tensor(VoigtRank2Tensor(S0, StressTypeVoigt))
-!   CALL OK(MAXVAL(ABS(obj%T - S0)) .LT. tol, "Voigt stress-like: T")
-!   CALL OK(obj%isSym, "Voigt stress-like: isSym")
-!   obj = Rank2Tensor(VoigtRank2Tensor(S0, StrainTypeVoigt))
-!   CALL OK(MAXVAL(ABS(obj%T - S0)) .LT. tol, "Voigt strain-like: T")
-!   CALL OK(obj%isSym, "Voigt strain-like: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_Initiate3]]
 
 INTERFACE Rank2Tensor
   MODULE PURE FUNCTION Rank2Tensor_Constructor2(V) RESULT(ans)
@@ -496,49 +363,21 @@ END INTERFACE Rank2Tensor
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-03-14
-! summary: Returns a pointer to a new [[Rank2Tensor_]]
+! summary: Returns a pointer to a new [[Rank2Tensor_]] from a 3x3 matrix
+!
+! Allocates a new tensor and sets it from `mat`.
+! If `isSym` is absent, the symmetry flag of the tensor is false.
+! The caller must deallocate the pointer.
 !
 ! Returns:
-!   ans : CLASS(Rank2Tensor_), POINTER - caller must deallocate
-!
-! Formula:
-!   $$T_{ij} = \mathrm{mat}_{ij}$$
+!   ans : `CLASS(Rank2Tensor_), POINTER` - new tensor
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StrainTypeVoigt
-! USE Rank2Tensor_Method, ONLY: ASSIGNMENT(=)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor_Pointer
-! USE Test_Method, ONLY: OK
-! USE VoigtRank2Tensor_Method, ONLY: VoigtRank2Tensor
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
+!   pointer from a matrix
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 3: pointer from a matrix and from a Voigt tensor
-! BLOCK
-!   CLASS(Rank2Tensor_), POINTER :: ptr
-!
-!   ptr => Rank2Tensor_Pointer(S0, .TRUE.)
-!   CALL OK(MAXVAL(ABS(ptr%T - S0)) .LT. tol, "pointer, matrix: T")
-!   CALL OK(ptr%isSym, "pointer, matrix: isSym")
-!   DEALLOCATE (ptr)
-!   ptr => Rank2Tensor_Pointer(VoigtRank2Tensor(S0, StrainTypeVoigt))
-!   CALL OK(MAXVAL(ABS(ptr%T - S0)) .LT. tol, "pointer, Voigt: T")
-!   CALL OK(ptr%isSym, "pointer, Voigt: isSym")
-!   DEALLOCATE (ptr)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_Initiate2]]
 
 INTERFACE Rank2Tensor_Pointer
   MODULE PURE FUNCTION Rank2Tensor_Pointer1(mat, isSym) RESULT(ans)
@@ -547,7 +386,7 @@ INTERFACE Rank2Tensor_Pointer
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isSym
     !! symmetry flag, default is false
     CLASS(Rank2Tensor_), POINTER :: ans
-    !! caller must deallocate
+    !! new tensor, the caller must deallocate it
   END FUNCTION Rank2Tensor_Pointer1
 END INTERFACE Rank2Tensor_Pointer
 
@@ -557,56 +396,28 @@ END INTERFACE Rank2Tensor_Pointer
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-03-14
-! summary: Returns a pointer to a new [[Rank2Tensor_]]
+! summary: Returns a pointer to a new [[Rank2Tensor_]] from a Voigt tensor
+!
+! Allocates a new tensor and sets it from the Voigt tensor `V`.
+! The new tensor is symmetric.
+! The caller must deallocate the pointer.
 !
 ! Returns:
-!   ans : CLASS(Rank2Tensor_), POINTER - caller must deallocate
-!
-! Formula:
-!   $$T_{12} = T_{21} = \mathrm{Scale}\, V_4$$
+!   ans : `CLASS(Rank2Tensor_), POINTER` - new symmetric tensor
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StrainTypeVoigt
-! USE Rank2Tensor_Method, ONLY: ASSIGNMENT(=)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor_Pointer
-! USE Test_Method, ONLY: OK
-! USE VoigtRank2Tensor_Method, ONLY: VoigtRank2Tensor
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
+!   pointer from a Voigt tensor
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 3: pointer from a matrix and from a Voigt tensor
-! BLOCK
-!   CLASS(Rank2Tensor_), POINTER :: ptr
-!
-!   ptr => Rank2Tensor_Pointer(S0, .TRUE.)
-!   CALL OK(MAXVAL(ABS(ptr%T - S0)) .LT. tol, "pointer, matrix: T")
-!   CALL OK(ptr%isSym, "pointer, matrix: isSym")
-!   DEALLOCATE (ptr)
-!   ptr => Rank2Tensor_Pointer(VoigtRank2Tensor(S0, StrainTypeVoigt))
-!   CALL OK(MAXVAL(ABS(ptr%T - S0)) .LT. tol, "pointer, Voigt: T")
-!   CALL OK(ptr%isSym, "pointer, Voigt: isSym")
-!   DEALLOCATE (ptr)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_Initiate3]]
 
 INTERFACE Rank2Tensor_Pointer
   MODULE PURE FUNCTION Rank2Tensor_Pointer2(V) RESULT(ans)
     CLASS(VoigtRank2Tensor_), INTENT(IN) :: V
     !! source tensor in Voigt notation
     CLASS(Rank2Tensor_), POINTER :: ans
-    !! caller must deallocate
+    !! new symmetric tensor, the caller must deallocate it
   END FUNCTION Rank2Tensor_Pointer2
 END INTERFACE Rank2Tensor_Pointer
 
@@ -616,44 +427,20 @@ END INTERFACE Rank2Tensor_Pointer
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-03-13
-! summary: [[Rank2Tensor_]] = Matrix(3,3)
+! summary: Sets a [[Rank2Tensor_]] from a 3x3 matrix, `obj = mat`
 !
-! The resulting tensor is marked as not symmetric.
+! Copies `mat` into the components of `obj`.
+! The symmetry flag of `obj` is false.
 !
 ! Formula:
 !   $$T_{ij} = \mathrm{mat}_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: ASSIGNMENT(=)
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
+!   `obj = mat`
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 4: obj = mat and mat = obj
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!   REAL(DFP) :: mat(3, 3)
-!
-!   obj = S0
-!   CALL OK(MAXVAL(ABS(obj%T - S0)) .LT. tol, "obj = mat: T")
-!   CALL OK(.NOT. obj%isSym, "obj = mat: not symmetric")
-!   mat = 0.0_DFP
-!   mat = obj
-!   CALL OK(MAXVAL(ABS(mat - S0)) .LT. tol, "mat = obj")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_Initiate2]]
 
 INTERFACE ASSIGNMENT(=)
   MODULE PURE SUBROUTINE Rank2Tensor_ObjEqMat(obj, mat)
@@ -670,49 +457,26 @@ END INTERFACE ASSIGNMENT(=)
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-03-13
-! summary: Matrix(3,3) = [[Rank2Tensor_]]
+! summary: Copies a [[Rank2Tensor_]] into a 3x3 matrix, `mat = obj`
+!
+! Copies the components `obj%T` into `mat`.
 !
 ! Formula:
 !   $$\mathrm{mat}_{ij} = T_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: ASSIGNMENT(=)
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
+!   `mat = obj`
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 4: obj = mat and mat = obj
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!   REAL(DFP) :: mat(3, 3)
-!
-!   obj = S0
-!   CALL OK(MAXVAL(ABS(obj%T - S0)) .LT. tol, "obj = mat: T")
-!   CALL OK(.NOT. obj%isSym, "obj = mat: not symmetric")
-!   mat = 0.0_DFP
-!   mat = obj
-!   CALL OK(MAXVAL(ABS(mat - S0)) .LT. tol, "mat = obj")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_ObjEqMat]]
 
 INTERFACE ASSIGNMENT(=)
   MODULE PURE SUBROUTINE Rank2Tensor_MatEqObj(mat, obj)
     REAL(DFP), INTENT(INOUT) :: mat(3, 3)
     !! tensor components (output), SHAPE(3,3)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
-    !! tensor
+    !! source tensor
   END SUBROUTINE Rank2Tensor_MatEqObj
 END INTERFACE ASSIGNMENT(=)
 
@@ -724,41 +488,18 @@ END INTERFACE ASSIGNMENT(=)
 ! date: 2021-03-14
 ! summary: [[VoigtRank2Tensor_]] = [[Rank2Tensor_]]
 !
-! The Voigt type of the result is `StressTypeVoigt`.
+! Sets the Voigt tensor `V` from the tensor `obj`.
+! The result is a stress-like Voigt tensor, with type `StressTypeVoigt`.
 !
 ! Formula:
 !   $$V_4 = \frac{1}{2}\left(T_{12} + T_{21}\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: VoigtRank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressTypeVoigt
-! USE Rank2Tensor_Method, ONLY: ASSIGNMENT(=)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
+!   stress-like result
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 5: VoigtRank2Tensor_ = obj is stress-like
-! BLOCK
-!   TYPE(VoigtRank2Tensor_) :: v
-!
-!   v = Rank2Tensor(S0, .TRUE.)
-!   CALL OK(MAXVAL(ABS(v%V - [1.0_DFP, 2.0_DFP, 3.0_DFP, 4.0_DFP, &
-!                             5.0_DFP, 6.0_DFP])) .LT. tol, "Voigt = obj: V")
-!   CALL OK(v%voigtType .EQ. StressTypeVoigt, "Voigt = obj: voigtType")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_Initiate4]]
 
 INTERFACE ASSIGNMENT(=)
   MODULE PURE SUBROUTINE Rank2Tensor_VoigtEqObj(V, obj)
@@ -777,33 +518,17 @@ END INTERFACE ASSIGNMENT(=)
 ! date: 2021-03-14
 ! summary: Set obj to the rank-2 identity tensor
 !
+! Sets `obj` to the identity tensor.
+! The symmetry flag of `obj` is true.
+!
 ! Formula:
 !   $$T_{ij} = \delta_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: IdentityTensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/IdentityTensor_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 1: identity tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   CALL IdentityTensor(obj)
-!   CALL OK(MAXVAL(ABS(obj%T - Eye3)) .LT. tol, "IdentityTensor: T")
-!   CALL OK(obj%isSym, "IdentityTensor: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_IsotropicTensor]]
 
 INTERFACE IdentityTensor
   MODULE PURE SUBROUTINE Rank2Tensor_IdentityTensor(obj)
@@ -820,32 +545,17 @@ END INTERFACE IdentityTensor
 ! date: 2021-03-14
 ! summary: Set every component of obj to one
 !
+! Sets all nine components of `obj` to one.
+! The symmetry flag of `obj` is true.
+!
 ! Formula:
 !   $$T_{ij} = 1$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: getOnes
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/IdentityTensor_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 2: all components equal to one
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   CALL getOnes(obj)
-!   CALL OK(MAXVAL(ABS(obj%T - 1.0_DFP)) .LT. tol, "getOnes: T")
-!   CALL OK(obj%isSym, "getOnes: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_GetZeros]]
 
 INTERFACE getOnes
   MODULE PURE SUBROUTINE Rank2Tensor_GetOnes(obj)
@@ -862,34 +572,17 @@ END INTERFACE getOnes
 ! date: 2021-03-14
 ! summary: Set every component of obj to zero
 !
+! Sets all nine components of `obj` to zero.
+! The symmetry flag of `obj` is true.
+!
 ! Formula:
 !   $$T_{ij} = 0$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: getOnes
-! USE Rank2Tensor_Method, ONLY: getZeros
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/IdentityTensor_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 3: all components equal to zero
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   CALL getOnes(obj)
-!   CALL getZeros(obj)
-!   CALL OK(MAXVAL(ABS(obj%T)) .LT. tol, "getZeros: T")
-!   CALL OK(obj%isSym, "getZeros: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_GetOnes]]
 
 INTERFACE getZeros
   MODULE PURE SUBROUTINE Rank2Tensor_GetZeros(obj)
@@ -906,34 +599,17 @@ END INTERFACE getZeros
 ! date: 2021-03-14
 ! summary: Set obj to a second order isotropic tensor
 !
+! Sets `obj` to `lambda` times the identity tensor.
+! The symmetry flag of `obj` is true.
+!
 ! Formula:
 !   $$T_{ij} = \lambda\, \delta_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: IsotropicTensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/IdentityTensor_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 4: isotropic tensor lambda * I
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   CALL IsotropicTensor(obj, 2.5_DFP)
-!   CALL OK(MAXVAL(ABS(obj%T - 2.5_DFP * Eye3)) .LT. tol, &
-!           "IsotropicTensor: T")
-!   CALL OK(obj%isSym, "IsotropicTensor: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_IdentityTensor]]
 
 INTERFACE IsotropicTensor
   MODULE PURE SUBROUTINE Rank2Tensor_IsotropicTensor(obj, lambda)
@@ -952,41 +628,17 @@ END INTERFACE IsotropicTensor
 ! date: 2021-03-17
 ! summary: Returns the symmetry flag of the tensor
 !
+! Returns the symmetry flag `obj%isSym`.
+! The routine reads the flag only. It does not compare the components.
+!
 ! Returns:
 !   ans : LOGICAL(LGT) - value of `obj%isSym`
 !
-! Formula:
-!   $$\mathrm{ans} = (T = T^{T})$$
-!
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: isSym
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/isSym_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.0_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: isSym returns the symmetry flag
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   obj = Rank2Tensor(A0)
-!   CALL OK(.NOT. isSym(obj), "isSym: false by default")
-!   obj = Rank2Tensor(Eye3, .TRUE.)
-!   CALL OK(isSym(obj), "isSym: true when the flag is set")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_IsDeviatoric]]
 
 INTERFACE isSym
   MODULE PURE FUNCTION Rank2Tensor_IsSym(obj) RESULT(ans)
@@ -1005,58 +657,28 @@ END INTERFACE isSym
 ! date: 2021-03-17
 ! summary: Returns true if the tensor is traceless
 !
-! The trace is compared with a tolerance relative to the largest
-! absolute component, so the test does not depend on the magnitude of
-! the tensor.
+! Returns true if the trace of `obj` is zero within a tolerance.
+! The tolerance is `1.0E-12` times the largest absolute component of
+! `obj`. The test therefore does not depend on the size of the tensor.
 !
 ! Returns:
-!   ans : LOGICAL(LGT)
+!   ans : LOGICAL(LGT) - true if `obj` is traceless
 !
 ! Formula:
 !   $$|T_{ii}| \le 10^{-12} \max_{ij} |T_{ij}|$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: isDeviatoric
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/isSym_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.0_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 2: isDeviatoric checks the trace
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!   REAL(DFP) :: mat(3, 3)
-!
-!   obj = Rank2Tensor(A0)
-!   CALL OK(.NOT. isDeviatoric(obj), "isDeviatoric: trace is 9")
-!   mat = A0 - 3.0_DFP * Eye3
-!   obj = Rank2Tensor(mat)
-!   CALL OK(isDeviatoric(obj), "isDeviatoric: traceless")
-!   obj = Rank2Tensor(1.0E+6_DFP * mat)
-!   CALL OK(isDeviatoric(obj), "isDeviatoric: scale independent")
-!   obj = Rank2Tensor(1.0E-6_DFP * Eye3)
-!   CALL OK(.NOT. isDeviatoric(obj), "isDeviatoric: small identity")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_IsSym]]
 
 INTERFACE isDeviatoric
   MODULE PURE FUNCTION Rank2Tensor_IsDeviatoric(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     LOGICAL(LGT) :: ans
-    !! LOGICAL(LGT)
+    !! true if `obj` is traceless
   END FUNCTION Rank2Tensor_IsDeviatoric
 END INTERFACE isDeviatoric
 
@@ -1068,42 +690,15 @@ END INTERFACE isDeviatoric
 ! date: 2021-03-17
 ! summary: Inverse of a tensor
 !
+! Computes the inverse of `obj` and stores it in `invObj`.
+! `invObj` gets the symmetry flag of `obj`.
+!
 ! Formula:
 !   $$T^{-1} T = I$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: Inv
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.0_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: inverse of a non-symmetric tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj, invObj
-!
-!   obj = Rank2Tensor(A0)
-!   CALL Inv(obj, invObj)
-!   CALL OK(MAXVAL(ABS(MATMUL(invObj%T, obj%T) - Eye3)) .LT. tol, &
-!           "Inv: inv(A) A = I")
-!   CALL OK(MAXVAL(ABS(MATMUL(obj%T, invObj%T) - Eye3)) .LT. tol, &
-!           "Inv: A inv(A) = I")
-!   CALL OK(.NOT. invObj%isSym, "Inv: not symmetric")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Inv_test_1.F90)
 
 INTERFACE Inv
   MODULE PURE SUBROUTINE Rank2Tensor_Inv(obj, invObj)
@@ -1122,50 +717,25 @@ END INTERFACE Inv
 ! date: 2021-03-17
 ! summary: Transpose of a tensor
 !
+! Returns the transpose of `obj`.
+! The result has the symmetry flag of `obj`.
+!
 ! Returns:
-!   ans : Rank2Tensor_
+!   ans : `Rank2Tensor_` - transpose of `obj`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = T_{ji}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Rank2Tensor_Method, ONLY: TRANSPOSE
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.0_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: transpose of a non-symmetric tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj, ans
-!
-!   obj = Rank2Tensor(A0)
-!   ans = TRANSPOSE(obj)
-!   CALL OK(ABS(ans%T(1, 2) - 1.0_DFP) .LT. tol, "TRANSPOSE: T12")
-!   CALL OK(ABS(ans%T(2, 1) + 1.0_DFP) .LT. tol, "TRANSPOSE: T21")
-!   CALL OK(MAXVAL(ABS(ans%T - TRANSPOSE(A0))) .LT. tol, "TRANSPOSE: T")
-!   CALL OK(.NOT. ans%isSym, "TRANSPOSE: isSym is kept")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/TRANSPOSE_test_1.F90)
 
 INTERFACE TRANSPOSE
   MODULE PURE FUNCTION Rank2Tensor_Transpose(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     TYPE(Rank2Tensor_) :: ans
-    !! rank2Tensor_
+    !! transpose of `obj`
   END FUNCTION Rank2Tensor_Transpose
 END INTERFACE TRANSPOSE
 
@@ -1177,51 +747,29 @@ END INTERFACE TRANSPOSE
 ! date: 2021-03-14
 ! summary: Symmetric part of a tensor
 !
+! Returns the symmetric part of `obj`.
+! The symmetry flag of the result is true.
+! If the symmetry flag of `obj` is true, the result has the same
+! components as `obj`.
+!
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric tensor
+!   ans : `Rank2Tensor_` - symmetric part of `obj`
 !
 ! Formula:
 !   $$\mathrm{sym}(T) = \frac{1}{2}\left(T + T^{T}\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Rank2Tensor_Method, ONLY: Sym
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Sym_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.0_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: symmetric part
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj, ans
-!
-!   obj = Rank2Tensor(A0)
-!   ans = Sym(obj)
-!   CALL OK(ABS(ans%T(1, 2)) .LT. tol, "Sym: T12")
-!   CALL OK(ABS(ans%T(2, 3) - 0.875_DFP) .LT. tol, "Sym: T23")
-!   CALL OK(MAXVAL(ABS(ans%T - TRANSPOSE(ans%T))) .LT. tol, &
-!           "Sym: symmetric")
-!   CALL OK(ans%isSym, "Sym: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_SkewSym]]
 
 INTERFACE Sym
   MODULE PURE FUNCTION Rank2Tensor_Sym(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     TYPE(Rank2Tensor_) :: ans
-    !! symmetric tensor
+    !! symmetric part of `obj`
   END FUNCTION Rank2Tensor_Sym
 END INTERFACE Sym
 
@@ -1233,43 +781,20 @@ END INTERFACE Sym
 ! date: 2021-03-14
 ! summary: Skew-symmetric part of a tensor
 !
+! Returns the skew-symmetric part of `obj`.
+! The result is always flagged as not symmetric.
+!
 ! Returns:
-!   ans : Rank2Tensor_ - skew-symmetric tensor
+!   ans : `Rank2Tensor_` - skew-symmetric tensor
 !
 ! Formula:
 !   $$\mathrm{skew}(T) = \frac{1}{2}\left(T - T^{T}\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Rank2Tensor_Method, ONLY: SkewSym
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Sym_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.0_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 2: skew-symmetric part
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj, ans
-!
-!   obj = Rank2Tensor(A0)
-!   ans = SkewSym(obj)
-!   CALL OK(ABS(ans%T(2, 1) - 1.0_DFP) .LT. tol, "SkewSym: T21")
-!   CALL OK(MAXVAL(ABS(ans%T + TRANSPOSE(ans%T))) .LT. tol, &
-!           "SkewSym: skew-symmetric")
-!   CALL OK(.NOT. ans%isSym, "SkewSym: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_Sym]]
 
 INTERFACE SkewSym
   MODULE PURE FUNCTION Rank2Tensor_SkewSym(obj) RESULT(ans)
@@ -1288,45 +813,24 @@ END INTERFACE SkewSym
 ! date: 2021-03-14
 ! summary: Display the content of [[Rank2Tensor_]]
 !
+! Prints `msg`, then the 3x3 matrix of `obj`.
+! The output goes to `unitNo`, or to the screen if `unitNo` is absent.
+!
+! If `obj` is a `Stress_`, it also prints the name of the stress
+! measure.
+!
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: ASSIGNMENT(=)
-! USE Rank2Tensor_Method, ONLY: Display
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: from a matrix, with and without the symmetry flag
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   obj = Rank2Tensor(S0)
-!   CALL OK(MAXVAL(ABS(obj%T - S0)) .LT. tol, "matrix: T")
-!   CALL OK(.NOT. obj%isSym, "matrix: isSym defaults to false")
-!   obj = Rank2Tensor(S0, .TRUE.)
-!   CALL OK(obj%isSym, "matrix: isSym is true")
-!   CALL Display(obj, "obj: ")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
+! - [test 1](|base|Rank2Tensor/examples/Display_test_1.F90)
+!   with a `Stress_`
 
 INTERFACE Display
   MODULE SUBROUTINE Rank2Tensor_Display(obj, msg, unitNo)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     CHARACTER(*), INTENT(IN) :: msg
-    !! header message
+    !! message printed before the tensor
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitNo
     !! output unit, default is stdout
   END SUBROUTINE Rank2Tensor_Display
@@ -1340,8 +844,12 @@ END INTERFACE Display
 ! date: 2021-03-14
 ! summary: Trace of a power of the tensor
 !
-! Returns $\mathrm{tr}(T^n)$ where $n$ is `power` (default 1). For
-! `power < 1` the result is $\mathrm{tr}(I) = 3$.
+! Returns the trace of the power `n` of `obj`.
+! Here `n` is `power`, and its default is 1.
+! The trace is the sum of the diagonal terms.
+!
+! If `power` is less than 1, the result is 3.
+! This is the trace of the identity tensor.
 !
 ! Returns:
 !   ans : REAL(DFP)
@@ -1352,50 +860,19 @@ END INTERFACE Display
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Rank2Tensor_Method, ONLY: Trace
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 1.0_DFP, &
-!                                             0.0_DFP, 1.0_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: trace without power
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   obj = Rank2Tensor(A0)
-!   CALL OK(ABS(Trace(obj) - 9.0_DFP) .LT. tol, "tr(A) = 9")
-! END BLOCK
-!
-! ! Test 2: trace of the square and of the cube
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   obj = Rank2Tensor(A0)
-!   CALL OK(ABS(Trace(obj, power=2) - 29.0_DFP) .LT. tol, "tr(A^2) = 29")
-!   CALL OK(ABS(Trace(obj, power=3) - 105.0_DFP) .LT. tol, &
-!           "tr(A^3) = 105")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Trace_test_1.F90)
+! - [test 2](|base|Rank2Tensor/examples/Trace_test_2.F90)
+!   with powers above 3 and a negative power
+! - [test 1](|base|Rank2Tensor/examples/Isotropic_test_1.F90)
 
 INTERFACE Trace
   MODULE PURE FUNCTION Rank2Tensor_Trace(obj, power) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: power
-    !! power n, default is 1
+    !! power `n`, default is 1
     REAL(DFP) :: ans
-    !! REAL(DFP)
+    !! trace of the power `n` of the tensor
   END FUNCTION Rank2Tensor_Trace
 END INTERFACE Trace
 
@@ -1407,8 +884,17 @@ END INTERFACE Trace
 ! date: 2021-03-14
 ! summary: Second invariant of the deviatoric part
 !
-! If `isDeviatoric` is true, then the tensor is assumed to be
-! traceless. Otherwise the deviatoric part is used implicitly.
+! Returns the second invariant `J2` of the deviatoric part of `obj`.
+! The routine finds the deviatoric part itself.
+! `obj` need not be traceless.
+!
+! If `isDeviatoric` is true, the routine skips that step.
+! It then uses `obj` as the deviatoric tensor.
+!
+! @warning
+! The routine does not check `isDeviatoric`.
+! The result is wrong if it is true and the trace of `obj` is not zero.
+! @endwarning
 !
 ! Returns:
 !   ans : REAL(DFP)
@@ -1418,57 +904,19 @@ END INTERFACE Trace
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: Dev
-! USE Rank2Tensor_Method, ONLY: J2
-! USE Rank2Tensor_Method, ONLY: J3
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/J2_test_1.F90)
+! - [test 1](|base|Rank2Tensor/examples/Invariants_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 1: uniaxial stress 3 plus a pressure, J2 = 3 and J3 = 2
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!   REAL(DFP) :: mat(3, 3)
-!
-!   mat = 5.0_DFP * Eye3
-!   mat(1, 1) = mat(1, 1) + 3.0_DFP
-!   obj = Rank2Tensor(mat, .TRUE.)
-!   CALL OK(ABS(J2(obj) - 3.0_DFP) .LT. tol, "uniaxial: J2 = 3")
-!   CALL OK(ABS(J3(obj) - 2.0_DFP) .LT. tol, "uniaxial: J3 = 2")
-! END BLOCK
-!
-! ! Test 2: isDeviatoric with a traceless tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!   REAL(DFP) :: mat(3, 3)
-!
-!   mat = 5.0_DFP * Eye3
-!   mat(1, 1) = mat(1, 1) + 3.0_DFP
-!   obj = Dev(Rank2Tensor(mat, .TRUE.))
-!   CALL OK(ABS(J2(obj, isDeviatoric=.TRUE.) - 3.0_DFP) .LT. tol, &
-!           "deviatoric: J2 = 3")
-!   CALL OK(ABS(J3(obj, isDeviatoric=.TRUE.) - 2.0_DFP) .LT. tol, &
-!           "deviatoric: J3 = 2")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_J3]], [[Rank2Tensor_Deviatoric]]
 
 INTERFACE J2
   MODULE PURE FUNCTION Rank2Tensor_J2(obj, isDeviatoric) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isDeviatoric
-    !! default is false
+    !! true if `obj` is already traceless, default is false
     REAL(DFP) :: ans
-    !! REAL(DFP)
+    !! second invariant of the deviatoric part
   END FUNCTION Rank2Tensor_J2
 END INTERFACE J2
 
@@ -1480,6 +928,19 @@ END INTERFACE J2
 ! date: 2021-03-14
 ! summary: Third invariant of the deviatoric part
 !
+! Returns the third invariant `J3` of the deviatoric part of `obj`.
+! This is the determinant of the deviatoric part.
+! The routine finds the deviatoric part itself.
+! `obj` need not be traceless.
+!
+! If `isDeviatoric` is true, the routine skips that step.
+! It then returns the determinant of `obj`.
+!
+! @warning
+! The routine does not check `isDeviatoric`.
+! The result is wrong if it is true and the trace of `obj` is not zero.
+! @endwarning
+!
 ! Returns:
 !   ans : REAL(DFP)
 !
@@ -1488,57 +949,18 @@ END INTERFACE J2
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: J2
-! USE Rank2Tensor_Method, ONLY: J3
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/J2_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 1: uniaxial stress 3 plus a pressure, J2 = 3 and J3 = 2
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!   REAL(DFP) :: mat(3, 3)
-!
-!   mat = 5.0_DFP * Eye3
-!   mat(1, 1) = mat(1, 1) + 3.0_DFP
-!   obj = Rank2Tensor(mat, .TRUE.)
-!   CALL OK(ABS(J2(obj) - 3.0_DFP) .LT. tol, "uniaxial: J2 = 3")
-!   CALL OK(ABS(J3(obj) - 2.0_DFP) .LT. tol, "uniaxial: J3 = 2")
-! END BLOCK
-!
-! ! Test 3: pure shear 3, J2 = 9 and J3 = 0
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!   REAL(DFP) :: mat(3, 3)
-!
-!   mat = 0.0_DFP
-!   mat(1, 2) = 3.0_DFP
-!   mat(2, 1) = 3.0_DFP
-!   obj = Rank2Tensor(mat, .TRUE.)
-!   CALL OK(ABS(J2(obj) - 9.0_DFP) .LT. tol, "shear: J2 = 9")
-!   CALL OK(ABS(J3(obj)) .LT. tol, "shear: J3 = 0")
-!   CALL OK(ABS(J2(obj, isDeviatoric=.TRUE.) - 9.0_DFP) .LT. tol, &
-!           "shear deviatoric: J2 = 9")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_J2]], [[Rank2Tensor_Deviatoric]]
 
 INTERFACE J3
   MODULE PURE FUNCTION Rank2Tensor_J3(obj, isDeviatoric) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isDeviatoric
-    !! default is false
+    !! true if `obj` is already traceless, default is false
     REAL(DFP) :: ans
-    !! REAL(DFP)
+    !! third invariant of the deviatoric part
   END FUNCTION Rank2Tensor_J3
 END INTERFACE J3
 
@@ -1550,6 +972,8 @@ END INTERFACE J3
 ! date: 2021-03-14
 ! summary: Determinant of a tensor
 !
+! Returns the determinant of `obj`.
+!
 ! Returns:
 !   ans : REAL(DFP)
 !
@@ -1558,38 +982,14 @@ END INTERFACE J3
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Det
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 1.0_DFP, &
-!                                             0.0_DFP, 1.0_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: determinant of a non-symmetric tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   obj = Rank2Tensor(A0)
-!   CALL OK(ABS(Det(obj) - 26.0_DFP) .LT. tol, "det(A) = 26")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Det_test_1.F90)
 
 INTERFACE Det
   MODULE PURE FUNCTION Rank2Tensor_Det(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     REAL(DFP) :: ans
-    !! REAL(DFP)
+    !! determinant of the tensor
   END FUNCTION Rank2Tensor_Det
 END INTERFACE Det
 
@@ -1601,8 +1001,16 @@ END INTERFACE Det
 ! date: 2021-03-14
 ! summary: Lode angle from the invariants J2 and J3
 !
-! `lodeType` is `SineLode` or `CosineLode`. Any other value is treated
-! as `CosineLode`. If $J_2 \le 0$, then the result is zero.
+! Returns the Lode angle for the invariants `J2` and `J3`.
+! `lodeType` selects the form of the angle.
+!
+! 1. With `CosineLode`, the angle follows from $\cos 3\theta$.
+! 2. With `SineLode`, the angle follows from $\sin 3\theta$.
+!
+! Any other value of `lodeType` gives the `CosineLode` form.
+! If `J2` is not positive, the result is zero.
+! The routine limits the argument of the inverse function to [-1, 1].
+! This keeps rounding errors from producing a NaN.
 !
 ! Returns:
 !   ans : REAL(DFP) - Lode angle in radians
@@ -1613,28 +1021,9 @@ END INTERFACE Det
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: CosineLode
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: SineLode
-! USE Rank2Tensor_Method, ONLY: LodeAngle
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/LodeAngle_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: pi = 4.0_DFP * ATAN(1.0_DFP)
-!
-! ! Test 1: from J2 and J3, uniaxial tension (J2 = 3, J3 = 2)
-! BLOCK
-!   CALL OK(ABS(LodeAngle(CosineLode, 3.0_DFP, 2.0_DFP)) .LT. tol, &
-!           "J2, J3 uniaxial: cos form = 0")
-!   CALL OK(ABS(LodeAngle(SineLode, 3.0_DFP, 2.0_DFP) + pi / 6.0_DFP) &
-!           .LT. tol, "J2, J3 uniaxial: sin form = -pi/6")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_LodeAngle2]]
 
 INTERFACE LodeAngle
   MODULE PURE FUNCTION Rank2Tensor_LodeAngle1(lodeType, J2, J3) &
@@ -1658,6 +1047,13 @@ END INTERFACE LodeAngle
 ! date: 2021-03-14
 ! summary: Lode angle of a tensor
 !
+! Returns the Lode angle of `obj`.
+! The routine first finds `J2` and `J3` of `obj`.
+! It then computes the angle as in [[Rank2Tensor_LodeAngle1]].
+!
+! If `isDeviatoric` is true, the routine uses `obj` as the deviatoric
+! tensor. See [[Rank2Tensor_J2]] for the limits of this option.
+!
 ! Returns:
 !   ans : REAL(DFP) - Lode angle in radians
 !
@@ -1666,41 +1062,10 @@ END INTERFACE LodeAngle
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: CosineLode
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE GlobalData, ONLY: SineLode
-! USE Rank2Tensor_Method, ONLY: Dev
-! USE Rank2Tensor_Method, ONLY: LodeAngle
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/LodeAngle_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: pi = 4.0_DFP * ATAN(1.0_DFP)
-!
-! ! Test 3: from a tensor, uniaxial tension with a pressure
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!   REAL(DFP) :: mat(3, 3)
-!
-!   mat = 5.0_DFP * Eye3
-!   mat(1, 1) = mat(1, 1) + 3.0_DFP
-!   obj = Rank2Tensor(mat, .TRUE.)
-!   CALL OK(ABS(LodeAngle(obj, CosineLode)) .LT. 1.0E-6_DFP, &
-!           "tensor uniaxial: cos form = 0")
-!   CALL OK(ABS(LodeAngle(obj, SineLode) + pi / 6.0_DFP) .LT. 1.0E-6_DFP, &
-!           "tensor uniaxial: sin form = -pi/6")
-!   obj = Dev(obj)
-!   CALL OK(ABS(LodeAngle(obj, SineLode, isDeviatoric=.TRUE.) &
-!               + pi / 6.0_DFP) .LT. 1.0E-6_DFP, &
-!           "tensor deviatoric: sin form = -pi/6")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_LodeAngle1]], [[Rank2Tensor_J2]],
+! [[Rank2Tensor_J3]]
 
 INTERFACE LodeAngle
   MODULE PURE FUNCTION Rank2Tensor_LodeAngle2(obj, lodeType, &
@@ -1710,7 +1075,7 @@ INTERFACE LodeAngle
     INTEGER(I4B), INTENT(IN) :: lodeType
     !! `SineLode` or `CosineLode`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isDeviatoric
-    !! default is false
+    !! true if `obj` is already traceless, default is false
     REAL(DFP) :: ans
     !! lode angle in radians
   END FUNCTION Rank2Tensor_LodeAngle2
@@ -1724,59 +1089,23 @@ END INTERFACE LodeAngle
 ! date: 2021-03-14
 ! summary: Isotropic (hydrostatic) part of a tensor
 !
+! Returns the isotropic part of `obj`.
+! This is the mean of the diagonal terms, times the identity tensor.
+! The result has the symmetry flag set.
+!
+! `Iso` is a short name for `Isotropic`.
+!
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric tensor
+!   ans : `Rank2Tensor_` - symmetric tensor
 !
 ! Formula:
 !   $$\mathrm{iso}(T) = \frac{1}{3}\mathrm{tr}(T)\, I$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: Dev
-! USE Rank2Tensor_Method, ONLY: Deviatoric
-! USE Rank2Tensor_Method, ONLY: Iso
-! USE Rank2Tensor_Method, ONLY: Isotropic
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Isotropic_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 1.0_DFP, &
-!                                             0.0_DFP, 1.0_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: Isotropic part is tr(A)/3 I and is symmetric
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj, isoObj
-!
-!   obj = Rank2Tensor(A0)
-!   isoObj = Isotropic(obj)
-!   CALL OK(MAXVAL(ABS(isoObj%T - 3.0_DFP * Eye3)) .LT. tol, &
-!           "Isotropic = 3 I")
-!   CALL OK(isoObj%isSym, "Isotropic: symmetric")
-! END BLOCK
-!
-! ! Test 4: Iso is the same as Isotropic, Dev is the same as Deviatoric
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj, t1, t2
-!
-!   obj = Rank2Tensor(A0)
-!   t1 = Iso(obj)
-!   t2 = Isotropic(obj)
-!   CALL OK(MAXVAL(ABS(t1%T - t2%T)) .LT. tol, "Iso == Isotropic")
-!   t1 = Dev(obj)
-!   t2 = Deviatoric(obj)
-!   CALL OK(MAXVAL(ABS(t1%T - t2%T)) .LT. tol, "Dev == Deviatoric")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_Deviatoric]]
 
 INTERFACE Isotropic
   MODULE PURE FUNCTION Rank2Tensor_Isotropic(obj) RESULT(ans)
@@ -1799,61 +1128,26 @@ END INTERFACE Iso
 ! date: 2021-03-14
 ! summary: Deviatoric part of a tensor
 !
+! Returns the deviatoric part of `obj`.
+! This is `obj` minus its isotropic part, so the trace is zero.
+! The result keeps the symmetry flag of `obj`.
+!
+! `Dev` is a short name for `Deviatoric`.
+!
 ! Returns:
-!   ans : Rank2Tensor_ - traceless tensor, symmetric if obj is symmetric
+!   ans : `Rank2Tensor_` - traceless, symmetric if `obj` is symmetric
 !
 ! Formula:
 !   $$\mathrm{dev}(T) = T - \frac{1}{3}\mathrm{tr}(T)\, I$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: Dev
-! USE Rank2Tensor_Method, ONLY: Deviatoric
-! USE Rank2Tensor_Method, ONLY: Iso
-! USE Rank2Tensor_Method, ONLY: Isotropic
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Rank2Tensor_Method, ONLY: Trace
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Isotropic_test_1.F90)
+! - [test 1](|base|Rank2Tensor/examples/J2_test_1.F90)
+! - [test 1](|base|Rank2Tensor/examples/Invariants_test_1.F90)
+! - [test 1](|base|Rank2Tensor/examples/LodeAngle_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 1.0_DFP, &
-!                                             0.0_DFP, 1.0_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 2: Deviatoric part is A - tr(A)/3 I and is traceless
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj, devObj
-!
-!   obj = Rank2Tensor(A0)
-!   devObj = Deviatoric(obj)
-!   CALL OK(MAXVAL(ABS(devObj%T - (A0 - 3.0_DFP * Eye3))) .LT. tol, &
-!           "Deviatoric = A - 3 I")
-!   CALL OK(ABS(Trace(devObj)) .LT. tol, "Deviatoric: trace is 0")
-!   CALL OK(.NOT. devObj%isSym, "Deviatoric: keeps isSym")
-! END BLOCK
-!
-! ! Test 4: Iso is the same as Isotropic, Dev is the same as Deviatoric
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj, t1, t2
-!
-!   obj = Rank2Tensor(A0)
-!   t1 = Iso(obj)
-!   t2 = Isotropic(obj)
-!   CALL OK(MAXVAL(ABS(t1%T - t2%T)) .LT. tol, "Iso == Isotropic")
-!   t1 = Dev(obj)
-!   t2 = Deviatoric(obj)
-!   CALL OK(MAXVAL(ABS(t1%T - t2%T)) .LT. tol, "Dev == Deviatoric")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_Isotropic]]
 
 INTERFACE Deviatoric
   MODULE PURE FUNCTION Rank2Tensor_Deviatoric(obj) RESULT(ans)
@@ -1876,9 +1170,12 @@ END INTERFACE Dev
 ! date: 2021-03-14
 ! summary: Principal invariants of a tensor
 !
-! If `isDeviatoric` is true, then the tensor is assumed to be
-! traceless and $I_1$ is set to zero. Both branches return the same
-! principal invariants.
+! Returns the principal invariants $I_1$, $I_2$ and $I_3$ of the tensor
+! `obj`. They are the trace, the second invariant and the determinant.
+!
+! If `isDeviatoric` is true, the routine sets $I_1$ to zero. Use this
+! for a traceless tensor. The routine does not check that the tensor
+! is traceless.
 !
 ! Returns:
 !   ans : REAL(DFP), SIZE(3) - $[I_1, I_2, I_3]$
@@ -1890,34 +1187,9 @@ END INTERFACE Dev
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Invariants
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Invariants_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 1.0_DFP, &
-!                                             0.0_DFP, 1.0_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: invariants of a non-symmetric tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!   REAL(DFP) :: inv(3)
-!
-!   obj = Rank2Tensor(A0)
-!   inv = Invariants(obj)
-!   CALL OK(MAXVAL(ABS(inv - [9.0_DFP, 26.0_DFP, 26.0_DFP])) .LT. tol, &
-!           "I1, I2, I3 = 9, 26, 26")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Trace]], [[Det]]
 
 INTERFACE Invariants
   MODULE PURE FUNCTION Rank2Tensor_Invariants(obj, isDeviatoric) &
@@ -1925,7 +1197,7 @@ INTERFACE Invariants
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isDeviatoric
-    !! default is false
+    !! if true, sets $I_1$ to zero; default is false
     REAL(DFP) :: ans(3)
     !! $[I_1, I_2, I_3]$, SIZE(3)
   END FUNCTION Rank2Tensor_Invariants
@@ -1939,75 +1211,31 @@ END INTERFACE Invariants
 ! date: 2021-03-14
 ! summary: Eigenvalues and eigenvectors of a tensor
 !
-! If the tensor is symmetric (`obj%isSym`), then the Jacobi method is
-! used and the imaginary parts are zero. Otherwise LAPACK GEEV is used.
-! A complex conjugate pair is returned in two consecutive columns.
+! Computes the eigenvalues and eigenvectors of the tensor `obj`.
+! Column `k` of `QR` and `QI` holds the real and imaginary parts of
+! eigenvector `k`. `WR(k)` and `WI(k)` hold the real and imaginary parts
+! of eigenvalue `k`.
+!
+! If `obj%isSym` is true, the routine uses the Jacobi method. The
+! imaginary parts are then zero. Otherwise it uses LAPACK GEEV.
+!
+! @note
+! A non-symmetric tensor can have complex eigenvalues. Pass `QI` and
+! `WI` to receive their imaginary parts. Without them, the routine
+! drops those parts.
+! @endnote
+!
+! @note
+! The routine trusts the flag `obj%isSym`. It does not test the values.
+! @endnote
 !
 ! Formula:
 !   $$T q_k = w_k q_k$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE Rank2Tensor_Method, ONLY: Eigen
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-!
-! ! Test 1: symmetric tensor, eigenvalues 5, 10, -15
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!   REAL(DFP) :: mat(3, 3), QR(3, 3), WR(3), QI(3, 3), WI(3)
-!   INTEGER(I4B) :: k
-!
-!   mat = RESHAPE([5.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                  0.0_DFP, -6.0_DFP, -12.0_DFP, &
-!                  0.0_DFP, -12.0_DFP, 1.0_DFP], [3, 3])
-!   obj = Rank2Tensor(mat, .TRUE.)
-!   CALL OK(obj%isSym, "symmetric: isSym is true")
-!   CALL Eigen(obj, QR, WR, QI, WI)
-!   DO k = 1, 3
-!     CALL OK(MAXVAL(ABS(MATMUL(mat, QR(:, k)) - WR(k) * QR(:, k))) &
-!             .LT. tol, "symmetric: A q = w q")
-!   END DO
-!   CALL OK(ABS(SUM(WR)) .LT. tol, "symmetric: sum of w = 0")
-!   CALL OK(ABS(PRODUCT(WR) + 750.0_DFP) .LT. tol, &
-!           "symmetric: product of w = -750")
-!   CALL OK(MAXVAL(ABS(WI)) .LT. tol, "symmetric: WI = 0")
-!   CALL OK(MAXVAL(ABS(QI)) .LT. tol, "symmetric: QI = 0")
-! END BLOCK
-!
-! ! Test 2: non-symmetric tensor with a complex pair, w = 1, 2i, -2i
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!   REAL(DFP) :: mat(3, 3), QR(3, 3), WR(3), QI(3, 3), WI(3)
-!   COMPLEX(DFP) :: q(3), r(3)
-!   INTEGER(I4B) :: k
-!
-!   mat = 0.0_DFP
-!   mat(1, 2) = -2.0_DFP
-!   mat(2, 1) = 2.0_DFP
-!   mat(3, 3) = 1.0_DFP
-!   obj = Rank2Tensor(mat)
-!   CALL Eigen(obj, QR, WR, QI, WI)
-!   DO k = 1, 3
-!     q = CMPLX(QR(:, k), QI(:, k), DFP)
-!     r = MATMUL(mat, q) - CMPLX(WR(k), WI(k), DFP) * q
-!     CALL OK(MAXVAL(ABS(r)) .LT. tol, "non-symmetric: A q = w q")
-!   END DO
-!   CALL OK(ABS(SUM(WR) - 1.0_DFP) .LT. tol, "non-symmetric: sum WR = 1")
-!   CALL OK(ABS(MAXVAL(WI) - 2.0_DFP) .LT. tol .AND. &
-!           ABS(MINVAL(WI) + 2.0_DFP) .LT. tol, "non-symmetric: WI = +-2")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Eigen_test_1.F90)
+!   symmetric and non-symmetric tensors
 
 INTERFACE Eigen
   MODULE SUBROUTINE Rank2Tensor_Eigen(obj, QR, WR, QI, WI)
@@ -2018,9 +1246,9 @@ INTERFACE Eigen
     REAL(DFP), INTENT(INOUT) :: WR(3)
     !! real part of the eigenvalues, SIZE(3)
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: QI(3, 3)
-    !! imaginary part of eigenvectors, SHAPE(3,3)
+    !! imaginary part of eigenvectors, SHAPE(3,3); dropped if absent
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: WI(3)
-    !! imaginary part of eigenvalues, SIZE(3)
+    !! imaginary part of eigenvalues, SIZE(3); dropped if absent
   END SUBROUTINE Rank2Tensor_Eigen
 END INTERFACE Eigen
 
@@ -2032,51 +1260,30 @@ END INTERFACE Eigen
 ! date: 2021-03-17
 ! summary: Polar decomposition of a tensor
 !
-! Computes the right and left polar decompositions of a tensor with
-! positive determinant. The method is Algorithm 3.1 of Higham and
-! Noferini (2015).
+! Splits the tensor `obj` into a rotation and two stretch tensors.
+! The routine returns `R`, `U` and `V` with `obj = R U = V R`.
+! `R` is a rotation. `U` and `V` are symmetric.
+!
+! The routine sets `R%isSym` to false, and `U%isSym` and `V%isSym` to
+! true.
+!
+! @warning
+! `obj` must have a positive determinant.
+! @endwarning
+!
+! The method is Algorithm 3.1 of Higham and Noferini (2015).
 !
 ! Formula:
 !   $$T = R U = V R,\quad R^{T} R = I$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: PolarDecomp
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/PolarDecomp_test_1.F90)
+! - [test 1](|base|Rank2Tensor/examples/RightStretch_test_1.F90)
+!   checks the decomposition through `RightStretch`, `LeftStretch`
+!   and `Rotation`
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-!
-! ! Test 2: rotation by 90 deg about z times U = diag(2, 1, 3)
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj, R, U, V
-!   REAL(DFP) :: mat(3, 3), R0(3, 3), U0(3, 3), V0(3, 3)
-!
-!   R0 = RESHAPE([0.0_DFP, 1.0_DFP, 0.0_DFP, -1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                 0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3])
-!   U0 = 0.0_DFP
-!   U0(1, 1) = 2.0_DFP
-!   U0(2, 2) = 1.0_DFP
-!   U0(3, 3) = 3.0_DFP
-!   V0 = 0.0_DFP
-!   V0(1, 1) = 1.0_DFP
-!   V0(2, 2) = 2.0_DFP
-!   V0(3, 3) = 3.0_DFP
-!   mat = MATMUL(R0, U0)
-!   obj = Rank2Tensor(mat)
-!   CALL PolarDecomp(obj, R, U, V)
-!   CALL OK(MAXVAL(ABS(R%T - R0)) .LT. tol, "rotation: R")
-!   CALL OK(MAXVAL(ABS(U%T - U0)) .LT. tol, "rotation: U = diag(2,1,3)")
-!   CALL OK(MAXVAL(ABS(V%T - V0)) .LT. tol, "rotation: V = diag(1,2,3)")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[RotationPart]], [[RightStretch]], [[LeftStretch]]
 
 INTERFACE PolarDecomp
   MODULE PURE SUBROUTINE Rank2Tensor_PolarDecomp(obj, R, U, V)
@@ -2099,43 +1306,19 @@ END INTERFACE PolarDecomp
 ! date: 2021-03-14
 ! summary: Double contraction of two tensors
 !
+! Returns the double contraction of two tensors.
+! It is the sum of the products of matching components.
+!
 ! Returns:
-!   ans : REAL(DFP)
+!   ans : REAL(DFP) - the double contraction
 !
 ! Formula:
 !   $$A : B = A_{ij} B_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Contraction
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.0_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: two Rank2Tensors
-! BLOCK
-!   REAL(DFP) :: ans
-!
-!   ans = Contraction(Rank2Tensor(A0), Rank2Tensor(S0))
-!   CALL OK(ABS(ans - 31.75_DFP) .LT. tol, "obj : obj")
-!   CALL OK(ABS(ans - SUM(A0 * S0)) .LT. tol, "obj : obj = SUM(A*B)")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Contraction_test_1.F90)
+!   covers all four `Contraction` overloads
 
 INTERFACE Contraction
   MODULE PURE FUNCTION Rank2Tensor_Contraction1(obj1, obj2) RESULT(ans)
@@ -2144,7 +1327,7 @@ INTERFACE Contraction
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor B
     REAL(DFP) :: ans
-    !! REAL(DFP)
+    !! double contraction of A and B
   END FUNCTION Rank2Tensor_Contraction1
 END INTERFACE Contraction
 
@@ -2156,49 +1339,20 @@ END INTERFACE Contraction
 ! date: 2021-03-14
 ! summary: Double contraction of a tensor and a Voigt tensor
 !
+! Returns the double contraction of a tensor `obj1` and a Voigt tensor
+! `obj2`. The Voigt tensor stores a symmetric tensor. The routine
+! contracts `obj1` with the full tensor it represents.
+!
 ! Returns:
-!   ans : REAL(DFP)
+!   ans : REAL(DFP) - the double contraction
 !
 ! Formula:
 !   $$A : B = A_{ij} B_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StrainTypeVoigt
-! USE GlobalData, ONLY: StressTypeVoigt
-! USE Rank2Tensor_Method, ONLY: Contraction
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! USE VoigtRank2Tensor_Method, ONLY: VoigtRank2Tensor
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.0_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 2: a Rank2Tensor and a Voigt tensor
-! BLOCK
-!   REAL(DFP) :: ans
-!
-!   ans = Contraction(Rank2Tensor(A0), &
-!                     VoigtRank2Tensor(S0, StressTypeVoigt))
-!   CALL OK(ABS(ans - 31.75_DFP) .LT. tol, "obj : Voigt stress-like")
-!   ans = Contraction(Rank2Tensor(A0), &
-!                     VoigtRank2Tensor(S0, StrainTypeVoigt))
-!   CALL OK(ABS(ans - 31.75_DFP) .LT. tol, "obj : Voigt strain-like")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Contraction_test_1.F90)
+!   covers all four `Contraction` overloads
 
 INTERFACE Contraction
   MODULE PURE FUNCTION Rank2Tensor_Contraction2(obj1, obj2) RESULT(ans)
@@ -2207,7 +1361,7 @@ INTERFACE Contraction
     CLASS(VoigtRank2Tensor_), INTENT(IN) :: obj2
     !! symmetric tensor B in Voigt notation
     REAL(DFP) :: ans
-    !! REAL(DFP)
+    !! double contraction of A and B
   END FUNCTION Rank2Tensor_Contraction2
 END INTERFACE Contraction
 
@@ -2219,49 +1373,20 @@ END INTERFACE Contraction
 ! date: 2021-03-14
 ! summary: Double contraction of a Voigt tensor and a tensor
 !
+! Returns the double contraction of a Voigt tensor `obj1` and a tensor
+! `obj2`. The Voigt tensor stores a symmetric tensor. The routine
+! contracts the full tensor it represents with `obj2`.
+!
 ! Returns:
-!   ans : REAL(DFP)
+!   ans : REAL(DFP) - the double contraction
 !
 ! Formula:
 !   $$A : B = A_{ij} B_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StrainTypeVoigt
-! USE GlobalData, ONLY: StressTypeVoigt
-! USE Rank2Tensor_Method, ONLY: Contraction
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! USE VoigtRank2Tensor_Method, ONLY: VoigtRank2Tensor
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.0_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 3: a Voigt tensor and a Rank2Tensor
-! BLOCK
-!   REAL(DFP) :: ans
-!
-!   ans = Contraction(VoigtRank2Tensor(S0, StressTypeVoigt), &
-!                     Rank2Tensor(A0))
-!   CALL OK(ABS(ans - 31.75_DFP) .LT. tol, "Voigt stress-like : obj")
-!   ans = Contraction(VoigtRank2Tensor(S0, StrainTypeVoigt), &
-!                     Rank2Tensor(A0))
-!   CALL OK(ABS(ans - 31.75_DFP) .LT. tol, "Voigt strain-like : obj")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Contraction_test_1.F90)
+!   covers all four `Contraction` overloads
 
 INTERFACE Contraction
   MODULE PURE FUNCTION Rank2Tensor_Contraction3(obj1, obj2) RESULT(ans)
@@ -2270,7 +1395,7 @@ INTERFACE Contraction
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor B
     REAL(DFP) :: ans
-    !! REAL(DFP)
+    !! double contraction of A and B
   END FUNCTION Rank2Tensor_Contraction3
 END INTERFACE Contraction
 
@@ -2282,47 +1407,21 @@ END INTERFACE Contraction
 ! date: 2021-03-14
 ! summary: Double contraction of two Voigt tensors
 !
+! Returns the double contraction of two Voigt tensors.
+! Each Voigt tensor stores a symmetric tensor.
+! The routine contracts the full tensors they represent.
+! The Voigt types of `obj1` and `obj2` may differ.
+!
 ! Returns:
-!   ans : REAL(DFP)
+!   ans : REAL(DFP) - the double contraction
 !
 ! Formula:
 !   $$A : B = A_{ij} B_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StrainTypeVoigt
-! USE GlobalData, ONLY: StressTypeVoigt
-! USE Rank2Tensor_Method, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! USE VoigtRank2Tensor_Method, ONLY: VoigtRank2Tensor
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 4: two Voigt tensors of any type
-! BLOCK
-!   REAL(DFP) :: ans
-!
-!   ans = Contraction(VoigtRank2Tensor(S0, StressTypeVoigt), &
-!                     VoigtRank2Tensor(S0, StressTypeVoigt))
-!   CALL OK(ABS(ans - SUM(S0 * S0)) .LT. tol, "Voigt : Voigt, stress")
-!   ans = Contraction(VoigtRank2Tensor(S0, StressTypeVoigt), &
-!                     VoigtRank2Tensor(S0, StrainTypeVoigt))
-!   CALL OK(ABS(ans - SUM(S0 * S0)) .LT. tol, "Voigt : Voigt, mixed")
-!   ans = Contraction(VoigtRank2Tensor(S0, StrainTypeVoigt), &
-!                     VoigtRank2Tensor(S0, StrainTypeVoigt))
-!   CALL OK(ABS(ans - SUM(S0 * S0)) .LT. tol, "Voigt : Voigt, strain")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Contraction_test_1.F90)
+!   covers all four `Contraction` overloads
 
 INTERFACE Contraction
   MODULE PURE FUNCTION Rank2Tensor_Contraction4(obj1, obj2) RESULT(ans)
@@ -2331,7 +1430,7 @@ INTERFACE Contraction
     CLASS(VoigtRank2Tensor_), INTENT(IN) :: obj2
     !! symmetric tensor B in Voigt notation
     REAL(DFP) :: ans
-    !! REAL(DFP)
+    !! double contraction of A and B
   END FUNCTION Rank2Tensor_Contraction4
 END INTERFACE Contraction
 
@@ -2343,53 +1442,19 @@ END INTERFACE Contraction
 ! date: 2021-03-17
 ! summary: Addition of two tensors
 !
+! Adds two tensors component by component. The result is symmetric only
+! if both tensors are symmetric.
+!
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric if both A and B are symmetric
+!   ans : `Rank2Tensor_` - the sum `obj1 + obj2`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = A_{ij} + B_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: OPERATOR(+)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(-)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s = 2.0_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.5_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: B0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 4.0_DFP, &
-!                                             2.0_DFP, 5.0_DFP, 0.5_DFP, &
-!                                             4.0_DFP, 0.5_DFP, 8.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: addition
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a, b, c
-!
-!   a = Rank2Tensor(A0)
-!   b = Rank2Tensor(B0, .TRUE.)
-!   c = a + b
-!   CALL OK(MAXVAL(ABS(c%T - (A0 + B0))) .LT. tol, "obj + obj")
-!   CALL OK(.NOT. c%isSym, "obj + obj: isSym")
-!   c = b + s
-!   CALL OK(MAXVAL(ABS(c%T - (B0 + s))) .LT. tol, "obj + scalar")
-!   CALL OK(c%isSym, "obj + scalar: isSym")
-!   c = s + a
-!   CALL OK(MAXVAL(ABS(c%T - (s + A0))) .LT. tol, "scalar + obj")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Operator_test_1.F90)
+!   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(+)
   MODULE PURE FUNCTION Rank2Tensor_AddObjObj(obj1, obj2) RESULT(ans)
@@ -2410,53 +1475,23 @@ END INTERFACE OPERATOR(+)
 ! date: 2021-03-17
 ! summary: Addition of a tensor and a scalar
 !
+! Adds the scalar `obj2` to every component of the tensor `obj1`.
+! The result is symmetric if `obj1` is symmetric.
+!
+! @note
+! This changes all nine components, not only the diagonal.
+! @endnote
+!
 ! Returns:
-!   ans : Rank2Tensor_
+!   ans : `Rank2Tensor_` - the sum `obj1 + obj2`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = A_{ij} + s$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: OPERATOR(+)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(-)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s = 2.0_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.5_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: B0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 4.0_DFP, &
-!                                             2.0_DFP, 5.0_DFP, 0.5_DFP, &
-!                                             4.0_DFP, 0.5_DFP, 8.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: addition
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a, b, c
-!
-!   a = Rank2Tensor(A0)
-!   b = Rank2Tensor(B0, .TRUE.)
-!   c = a + b
-!   CALL OK(MAXVAL(ABS(c%T - (A0 + B0))) .LT. tol, "obj + obj")
-!   CALL OK(.NOT. c%isSym, "obj + obj: isSym")
-!   c = b + s
-!   CALL OK(MAXVAL(ABS(c%T - (B0 + s))) .LT. tol, "obj + scalar")
-!   CALL OK(c%isSym, "obj + scalar: isSym")
-!   c = s + a
-!   CALL OK(MAXVAL(ABS(c%T - (s + A0))) .LT. tol, "scalar + obj")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Operator_test_1.F90)
+!   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(+)
   MODULE PURE FUNCTION Rank2Tensor_AddObjScalar(obj1, obj2) RESULT(ans)
@@ -2465,7 +1500,7 @@ INTERFACE OPERATOR(+)
     REAL(DFP), INTENT(IN) :: obj2
     !! scalar s
     TYPE(Rank2Tensor_) :: ans
-    !! rank2Tensor_
+    !! sum, symmetric if `obj1` is symmetric
   END FUNCTION Rank2Tensor_AddObjScalar
 END INTERFACE OPERATOR(+)
 
@@ -2477,53 +1512,23 @@ END INTERFACE OPERATOR(+)
 ! date: 2021-03-17
 ! summary: Addition of a scalar and a tensor
 !
+! Adds the scalar `obj1` to every component of the tensor `obj2`.
+! The result is symmetric if `obj2` is symmetric.
+!
+! @note
+! This changes all nine components, not only the diagonal.
+! @endnote
+!
 ! Returns:
-!   ans : Rank2Tensor_
+!   ans : `Rank2Tensor_` - the sum `obj1 + obj2`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = s + A_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: OPERATOR(+)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(-)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s = 2.0_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.5_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: B0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 4.0_DFP, &
-!                                             2.0_DFP, 5.0_DFP, 0.5_DFP, &
-!                                             4.0_DFP, 0.5_DFP, 8.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: addition
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a, b, c
-!
-!   a = Rank2Tensor(A0)
-!   b = Rank2Tensor(B0, .TRUE.)
-!   c = a + b
-!   CALL OK(MAXVAL(ABS(c%T - (A0 + B0))) .LT. tol, "obj + obj")
-!   CALL OK(.NOT. c%isSym, "obj + obj: isSym")
-!   c = b + s
-!   CALL OK(MAXVAL(ABS(c%T - (B0 + s))) .LT. tol, "obj + scalar")
-!   CALL OK(c%isSym, "obj + scalar: isSym")
-!   c = s + a
-!   CALL OK(MAXVAL(ABS(c%T - (s + A0))) .LT. tol, "scalar + obj")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Operator_test_1.F90)
+!   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(+)
   MODULE PURE FUNCTION Rank2Tensor_AddScalarObj(obj1, obj2) RESULT(ans)
@@ -2532,7 +1537,7 @@ INTERFACE OPERATOR(+)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor A
     TYPE(Rank2Tensor_) :: ans
-    !! rank2Tensor_
+    !! sum, symmetric if `obj2` is symmetric
   END FUNCTION Rank2Tensor_AddScalarObj
 END INTERFACE OPERATOR(+)
 
@@ -2544,50 +1549,19 @@ END INTERFACE OPERATOR(+)
 ! date: 2021-03-17
 ! summary: Subtraction of two tensors
 !
+! Subtracts `obj2` from `obj1` component by component.
+! The `isSym` flag of the result is true only if both tensors have it set.
+!
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric if both A and B are symmetric
+!   ans : `Rank2Tensor_` - the difference `obj1 - obj2`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = A_{ij} - B_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: OPERATOR(-)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s = 2.0_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.5_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: B0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 4.0_DFP, &
-!                                             2.0_DFP, 5.0_DFP, 0.5_DFP, &
-!                                             4.0_DFP, 0.5_DFP, 8.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 2: subtraction
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a, b, c
-!
-!   a = Rank2Tensor(A0)
-!   b = Rank2Tensor(B0, .TRUE.)
-!   c = a - b
-!   CALL OK(MAXVAL(ABS(c%T - (A0 - B0))) .LT. tol, "obj - obj")
-!   c = a - s
-!   CALL OK(MAXVAL(ABS(c%T - (A0 - s))) .LT. tol, "obj - scalar")
-!   c = s - a
-!   CALL OK(MAXVAL(ABS(c%T - (s - A0))) .LT. tol, "scalar - obj")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Operator_test_1.F90)
+!   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(-)
   MODULE PURE FUNCTION Rank2Tensor_MinusObjObj(obj1, obj2) RESULT(ans)
@@ -2608,50 +1582,23 @@ END INTERFACE OPERATOR(-)
 ! date: 2021-03-17
 ! summary: Subtraction of a scalar from a tensor
 !
+! Subtracts the scalar `obj2` from every component of the tensor `obj1`.
+! The result keeps the `isSym` flag of `obj1`.
+!
+! @note
+! The scalar acts on all nine components, not only the diagonal.
+! @endnote
+!
 ! Returns:
-!   ans : Rank2Tensor_
+!   ans : `Rank2Tensor_` - the difference `obj1 - obj2`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = A_{ij} - s$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: OPERATOR(-)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s = 2.0_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.5_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: B0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 4.0_DFP, &
-!                                             2.0_DFP, 5.0_DFP, 0.5_DFP, &
-!                                             4.0_DFP, 0.5_DFP, 8.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 2: subtraction
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a, b, c
-!
-!   a = Rank2Tensor(A0)
-!   b = Rank2Tensor(B0, .TRUE.)
-!   c = a - b
-!   CALL OK(MAXVAL(ABS(c%T - (A0 - B0))) .LT. tol, "obj - obj")
-!   c = a - s
-!   CALL OK(MAXVAL(ABS(c%T - (A0 - s))) .LT. tol, "obj - scalar")
-!   c = s - a
-!   CALL OK(MAXVAL(ABS(c%T - (s - A0))) .LT. tol, "scalar - obj")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Operator_test_1.F90)
+!   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(-)
   MODULE PURE FUNCTION Rank2Tensor_MinusObjScalar(obj1, obj2) RESULT(ans)
@@ -2660,7 +1607,7 @@ INTERFACE OPERATOR(-)
     REAL(DFP), INTENT(IN) :: obj2
     !! scalar s
     TYPE(Rank2Tensor_) :: ans
-    !! rank2Tensor_
+    !! difference, with the `isSym` flag of `obj1`
   END FUNCTION Rank2Tensor_MinusObjScalar
 END INTERFACE OPERATOR(-)
 
@@ -2672,50 +1619,23 @@ END INTERFACE OPERATOR(-)
 ! date: 2021-03-17
 ! summary: Subtraction of a tensor from a scalar
 !
+! Subtracts every component of the tensor `obj2` from the scalar `obj1`.
+! The result keeps the `isSym` flag of `obj2`.
+!
+! @note
+! The scalar acts on all nine components, not only the diagonal.
+! @endnote
+!
 ! Returns:
-!   ans : Rank2Tensor_
+!   ans : `Rank2Tensor_` - the difference `obj1 - obj2`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = s - A_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: OPERATOR(-)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s = 2.0_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.5_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: B0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 4.0_DFP, &
-!                                             2.0_DFP, 5.0_DFP, 0.5_DFP, &
-!                                             4.0_DFP, 0.5_DFP, 8.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 2: subtraction
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a, b, c
-!
-!   a = Rank2Tensor(A0)
-!   b = Rank2Tensor(B0, .TRUE.)
-!   c = a - b
-!   CALL OK(MAXVAL(ABS(c%T - (A0 - B0))) .LT. tol, "obj - obj")
-!   c = a - s
-!   CALL OK(MAXVAL(ABS(c%T - (A0 - s))) .LT. tol, "obj - scalar")
-!   c = s - a
-!   CALL OK(MAXVAL(ABS(c%T - (s - A0))) .LT. tol, "scalar - obj")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Operator_test_1.F90)
+!   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(-)
   MODULE PURE FUNCTION Rank2Tensor_MinusScalarObj(obj1, obj2) RESULT(ans)
@@ -2724,7 +1644,7 @@ INTERFACE OPERATOR(-)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor A
     TYPE(Rank2Tensor_) :: ans
-    !! rank2Tensor_
+    !! difference, with the `isSym` flag of `obj2`
   END FUNCTION Rank2Tensor_MinusScalarObj
 END INTERFACE OPERATOR(-)
 
@@ -2736,56 +1656,23 @@ END INTERFACE OPERATOR(-)
 ! date: 2021-03-17
 ! summary: Element-wise (Hadamard) product of two tensors
 !
-! This is not the single contraction. Use `MATMUL` for $A \cdot B$.
+! Multiplies `obj1` and `obj2` component by component.
+! The `isSym` flag of the result is true only if both tensors have it set.
+!
+! @note
+! This is not the matrix product. Use `MATMUL` for $A \cdot B$.
+! @endnote
 !
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric if both A and B are symmetric
+!   ans : `Rank2Tensor_` - the element-wise product `obj1 * obj2`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = A_{ij} B_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: OPERATOR(*)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(+)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(-)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s = 2.0_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.5_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: B0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 4.0_DFP, &
-!                                             2.0_DFP, 5.0_DFP, 0.5_DFP, &
-!                                             4.0_DFP, 0.5_DFP, 8.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 3: element-wise product, not the matrix product
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a, b, c
-!
-!   a = Rank2Tensor(A0)
-!   b = Rank2Tensor(B0, .TRUE.)
-!   c = a * b
-!   CALL OK(ABS(c%T(1, 2) + 2.0_DFP) .LT. tol, "obj * obj: T12")
-!   CALL OK(MAXVAL(ABS(c%T - A0 * B0)) .LT. tol, "obj * obj")
-!   c = a * s
-!   CALL OK(MAXVAL(ABS(c%T - A0 * s)) .LT. tol, "obj * scalar")
-!   c = s * b
-!   CALL OK(MAXVAL(ABS(c%T - s * B0)) .LT. tol, "scalar * obj")
-!   CALL OK(c%isSym, "scalar * obj: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Operator_test_1.F90)
+!   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(*)
   MODULE PURE FUNCTION Rank2Tensor_TimesObjObj(obj1, obj2) RESULT(ans)
@@ -2806,54 +1693,19 @@ END INTERFACE OPERATOR(*)
 ! date: 2021-03-17
 ! summary: Tensor times scalar
 !
+! Multiplies every component of the tensor `obj1` by the scalar `obj2`.
+! The result keeps the `isSym` flag of `obj1`.
+!
 ! Returns:
-!   ans : Rank2Tensor_
+!   ans : `Rank2Tensor_` - the product `obj1 * obj2`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = s A_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: OPERATOR(*)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(+)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(-)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s = 2.0_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.5_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: B0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 4.0_DFP, &
-!                                             2.0_DFP, 5.0_DFP, 0.5_DFP, &
-!                                             4.0_DFP, 0.5_DFP, 8.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 3: element-wise product, not the matrix product
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a, b, c
-!
-!   a = Rank2Tensor(A0)
-!   b = Rank2Tensor(B0, .TRUE.)
-!   c = a * b
-!   CALL OK(ABS(c%T(1, 2) + 2.0_DFP) .LT. tol, "obj * obj: T12")
-!   CALL OK(MAXVAL(ABS(c%T - A0 * B0)) .LT. tol, "obj * obj")
-!   c = a * s
-!   CALL OK(MAXVAL(ABS(c%T - A0 * s)) .LT. tol, "obj * scalar")
-!   c = s * b
-!   CALL OK(MAXVAL(ABS(c%T - s * B0)) .LT. tol, "scalar * obj")
-!   CALL OK(c%isSym, "scalar * obj: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Operator_test_1.F90)
+!   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(*)
   MODULE PURE FUNCTION Rank2Tensor_TimesObjScalar(obj1, obj2) RESULT(ans)
@@ -2862,7 +1714,7 @@ INTERFACE OPERATOR(*)
     REAL(DFP), INTENT(IN) :: obj2
     !! scalar s
     TYPE(Rank2Tensor_) :: ans
-    !! rank2Tensor_
+    !! product, with the `isSym` flag of `obj1`
   END FUNCTION Rank2Tensor_TimesObjScalar
 END INTERFACE OPERATOR(*)
 
@@ -2874,54 +1726,19 @@ END INTERFACE OPERATOR(*)
 ! date: 2021-03-17
 ! summary: Scalar times tensor
 !
+! Multiplies every component of the tensor `obj2` by the scalar `obj1`.
+! The result keeps the `isSym` flag of `obj2`.
+!
 ! Returns:
-!   ans : Rank2Tensor_
+!   ans : `Rank2Tensor_` - the product `obj1 * obj2`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = s A_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: OPERATOR(*)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(+)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(-)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s = 2.0_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.5_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: B0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 4.0_DFP, &
-!                                             2.0_DFP, 5.0_DFP, 0.5_DFP, &
-!                                             4.0_DFP, 0.5_DFP, 8.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 3: element-wise product, not the matrix product
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a, b, c
-!
-!   a = Rank2Tensor(A0)
-!   b = Rank2Tensor(B0, .TRUE.)
-!   c = a * b
-!   CALL OK(ABS(c%T(1, 2) + 2.0_DFP) .LT. tol, "obj * obj: T12")
-!   CALL OK(MAXVAL(ABS(c%T - A0 * B0)) .LT. tol, "obj * obj")
-!   c = a * s
-!   CALL OK(MAXVAL(ABS(c%T - A0 * s)) .LT. tol, "obj * scalar")
-!   c = s * b
-!   CALL OK(MAXVAL(ABS(c%T - s * B0)) .LT. tol, "scalar * obj")
-!   CALL OK(c%isSym, "scalar * obj: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Operator_test_1.F90)
+!   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(*)
   MODULE PURE FUNCTION Rank2Tensor_TimesScalarObj(obj1, obj2) RESULT(ans)
@@ -2930,7 +1747,7 @@ INTERFACE OPERATOR(*)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor A
     TYPE(Rank2Tensor_) :: ans
-    !! rank2Tensor_
+    !! product, with the `isSym` flag of `obj2`
   END FUNCTION Rank2Tensor_TimesScalarObj
 END INTERFACE OPERATOR(*)
 
@@ -2942,53 +1759,23 @@ END INTERFACE OPERATOR(*)
 ! date: 2021-03-17
 ! summary: Element-wise division of two tensors
 !
+! Divides `obj1` by `obj2` component by component.
+! The `isSym` flag of the result is true only if both tensors have it set.
+!
+! @warning
+! The routine does not check for zero components in `obj2`.
+! @endwarning
+!
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric if both A and B are symmetric
+!   ans : `Rank2Tensor_` - the quotient `obj1 / obj2`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = A_{ij} / B_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: OPERATOR(+)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(-)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(/)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s = 2.0_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.5_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: B0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 4.0_DFP, &
-!                                             2.0_DFP, 5.0_DFP, 0.5_DFP, &
-!                                             4.0_DFP, 0.5_DFP, 8.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 4: element-wise division
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a, b, c
-!
-!   a = Rank2Tensor(A0)
-!   b = Rank2Tensor(B0, .TRUE.)
-!   c = a / b
-!   CALL OK(ABS(c%T(1, 2) + 0.5_DFP) .LT. tol, "obj / obj: T12")
-!   CALL OK(MAXVAL(ABS(c%T - A0 / B0)) .LT. tol, "obj / obj")
-!   c = a / s
-!   CALL OK(MAXVAL(ABS(c%T - A0 / s)) .LT. tol, "obj / scalar")
-!   c = s / b
-!   CALL OK(MAXVAL(ABS(c%T - s / B0)) .LT. tol, "scalar / obj")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Operator_test_1.F90)
+!   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(/)
   MODULE PURE FUNCTION Rank2Tensor_DivObjObj(obj1, obj2) RESULT(ans)
@@ -3009,53 +1796,23 @@ END INTERFACE OPERATOR(/)
 ! date: 2021-03-17
 ! summary: Tensor divided by scalar
 !
+! Divides every component of the tensor `obj1` by the scalar `obj2`.
+! The result keeps the `isSym` flag of `obj1`.
+!
+! @warning
+! The routine does not check whether `obj2` is zero.
+! @endwarning
+!
 ! Returns:
-!   ans : Rank2Tensor_
+!   ans : `Rank2Tensor_` - the quotient `obj1 / obj2`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = A_{ij} / s$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: OPERATOR(+)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(-)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(/)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s = 2.0_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.5_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: B0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 4.0_DFP, &
-!                                             2.0_DFP, 5.0_DFP, 0.5_DFP, &
-!                                             4.0_DFP, 0.5_DFP, 8.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 4: element-wise division
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a, b, c
-!
-!   a = Rank2Tensor(A0)
-!   b = Rank2Tensor(B0, .TRUE.)
-!   c = a / b
-!   CALL OK(ABS(c%T(1, 2) + 0.5_DFP) .LT. tol, "obj / obj: T12")
-!   CALL OK(MAXVAL(ABS(c%T - A0 / B0)) .LT. tol, "obj / obj")
-!   c = a / s
-!   CALL OK(MAXVAL(ABS(c%T - A0 / s)) .LT. tol, "obj / scalar")
-!   c = s / b
-!   CALL OK(MAXVAL(ABS(c%T - s / B0)) .LT. tol, "scalar / obj")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Operator_test_1.F90)
+!   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(/)
   MODULE PURE FUNCTION Rank2Tensor_DivObjScalar(obj1, obj2) RESULT(ans)
@@ -3064,7 +1821,7 @@ INTERFACE OPERATOR(/)
     REAL(DFP), INTENT(IN) :: obj2
     !! scalar s
     TYPE(Rank2Tensor_) :: ans
-    !! rank2Tensor_
+    !! quotient, with the `isSym` flag of `obj1`
   END FUNCTION Rank2Tensor_DivObjScalar
 END INTERFACE OPERATOR(/)
 
@@ -3076,53 +1833,23 @@ END INTERFACE OPERATOR(/)
 ! date: 2021-03-17
 ! summary: Scalar divided element-wise by a tensor
 !
+! Divides the scalar `obj1` by every component of the tensor `obj2`.
+! The result keeps the `isSym` flag of `obj2`.
+!
+! @warning
+! The routine does not check for zero components in `obj2`.
+! @endwarning
+!
 ! Returns:
-!   ans : Rank2Tensor_
+!   ans : `Rank2Tensor_` - the quotient `obj1 / obj2`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = s / A_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: OPERATOR(+)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(-)
-! USE Rank2Tensor_Method, ONLY: OPERATOR(/)
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s = 2.0_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.5_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: B0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 4.0_DFP, &
-!                                             2.0_DFP, 5.0_DFP, 0.5_DFP, &
-!                                             4.0_DFP, 0.5_DFP, 8.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 4: element-wise division
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a, b, c
-!
-!   a = Rank2Tensor(A0)
-!   b = Rank2Tensor(B0, .TRUE.)
-!   c = a / b
-!   CALL OK(ABS(c%T(1, 2) + 0.5_DFP) .LT. tol, "obj / obj: T12")
-!   CALL OK(MAXVAL(ABS(c%T - A0 / B0)) .LT. tol, "obj / obj")
-!   c = a / s
-!   CALL OK(MAXVAL(ABS(c%T - A0 / s)) .LT. tol, "obj / scalar")
-!   c = s / b
-!   CALL OK(MAXVAL(ABS(c%T - s / B0)) .LT. tol, "scalar / obj")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Operator_test_1.F90)
+!   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(/)
   MODULE PURE FUNCTION Rank2Tensor_DivScalarObj(obj1, obj2) RESULT(ans)
@@ -3131,7 +1858,7 @@ INTERFACE OPERATOR(/)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor A
     TYPE(Rank2Tensor_) :: ans
-    !! rank2Tensor_
+    !! quotient, with the `isSym` flag of `obj2`
   END FUNCTION Rank2Tensor_DivScalarObj
 END INTERFACE OPERATOR(/)
 
@@ -3143,44 +1870,24 @@ END INTERFACE OPERATOR(/)
 ! date: 2021-03-17
 ! summary: Single contraction of two tensors
 !
+! Multiplies two tensors as 3x3 matrices.
+! This is the single contraction of `obj1` and `obj2`.
+! The result is never flagged symmetric, so its `isSym` is false.
+!
+! @note
+! The order matters. `MATMUL(A, B)` is in general not `MATMUL(B, A)`.
+! @endnote
+!
 ! Returns:
-!   ans : Rank2Tensor_
+!   ans : `Rank2Tensor_` - the product of `obj1` and `obj2`
 !
 ! Formula:
 !   $$(A \cdot B)_{ij} = A_{ik} B_{kj}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: MATMUL
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.0_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: tensor times tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a, b, c
-!
-!   a = Rank2Tensor(A0)
-!   b = Rank2Tensor(TRANSPOSE(A0))
-!   c = MATMUL(a, b)
-!   CALL OK(ABS(c%T(1, 1) - 5.0_DFP) .LT. tol, "obj obj: T11")
-!   CALL OK(MAXVAL(ABS(c%T - MATMUL(A0, TRANSPOSE(A0)))) .LT. tol, &
-!           "obj obj: T")
-!   CALL OK(.NOT. c%isSym, "obj obj: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/MATMUL_test_1.F90)
+!   covers all three `MATMUL` overloads
 
 INTERFACE MATMUL
   MODULE PURE FUNCTION Rank2Tensor_MatmulObjObj(obj1, obj2) RESULT(ans)
@@ -3189,7 +1896,7 @@ INTERFACE MATMUL
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor B
     TYPE(Rank2Tensor_) :: ans
-    !! rank2Tensor_
+    !! matrix product, never flagged symmetric
   END FUNCTION Rank2Tensor_MatmulObjObj
 END INTERFACE MATMUL
 
@@ -3201,6 +1908,9 @@ END INTERFACE MATMUL
 ! date: 2021-03-17
 ! summary: Tensor times vector
 !
+! Multiplies the tensor `obj1` by the column vector `obj2`.
+! The result is a vector of size 3.
+!
 ! Returns:
 !   ans : REAL(DFP), SIZE(3)
 !
@@ -3209,34 +1919,10 @@ END INTERFACE MATMUL
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: MATMUL
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/MATMUL_test_1.F90)
+!   also covers the other `MATMUL` overloads
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.0_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 2: tensor times vector
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a
-!   REAL(DFP) :: v(3)
-!
-!   a = Rank2Tensor(A0)
-!   v = MATMUL(a, [1.0_DFP, 1.0_DFP, 1.0_DFP])
-!   CALL OK(MAXVAL(ABS(v - [1.0_DFP, 5.5_DFP, 4.75_DFP])) .LT. tol, &
-!           "obj vec")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_MatmulVecObj]]
 
 INTERFACE MATMUL
   MODULE PURE FUNCTION Rank2Tensor_MatmulObjVec(obj1, obj2) RESULT(ans)
@@ -3257,6 +1943,9 @@ END INTERFACE MATMUL
 ! date: 2021-03-17
 ! summary: Vector times tensor
 !
+! Multiplies the row vector `obj1` by the tensor `obj2`.
+! The result is a vector of size 3.
+!
 ! Returns:
 !   ans : REAL(DFP), SIZE(3)
 !
@@ -3265,34 +1954,10 @@ END INTERFACE MATMUL
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: MATMUL
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/MATMUL_test_1.F90)
+!   also covers the other `MATMUL` overloads
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([2.0_DFP, 1.0_DFP, 0.5_DFP, &
-!                                             -1.0_DFP, 3.0_DFP, 0.25_DFP, &
-!                                             0.0_DFP, 1.5_DFP, 4.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 3: vector times tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: a
-!   REAL(DFP) :: v(3)
-!
-!   a = Rank2Tensor(A0)
-!   v = MATMUL([1.0_DFP, 1.0_DFP, 1.0_DFP], a)
-!   CALL OK(MAXVAL(ABS(v - [3.5_DFP, 2.25_DFP, 5.5_DFP])) .LT. tol, &
-!           "vec obj")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_MatmulObjVec]]
 
 INTERFACE MATMUL
   MODULE PURE FUNCTION Rank2Tensor_MatmulVecObj(obj1, obj2) RESULT(ans)
@@ -3313,12 +1978,17 @@ END INTERFACE MATMUL
 ! date: 2021-03-17
 ! summary: Pull back of a tensor to the reference configuration
 !
-! `indx1` and `indx2` describe the variance of the first and second
-! index. Each is one of `"CONTRAVAR"`, `"COVAR"` or `"NA"` (no
-! transformation). An unknown value is treated as `"NA"`.
+! Maps the spatial tensor `T` to the reference configuration.
+! `indx1` and `indx2` give the variance of the first and second index.
+! Each is `"CONTRAVAR"`, `"COVAR"` or `"NA"`, which means no
+! transformation.
+! Any other value acts like `"NA"`.
+! The function trims blanks around both values.
+!
+! The `isSym` flag of the result is `.FALSE.`.
 !
 ! Returns:
-!   ans : Rank2Tensor_ - material tensor
+!   ans : `Rank2Tensor_` - material tensor
 !
 ! Formula:
 !   $$\text{CONTRAVAR, CONTRAVAR}: F^{-1} T F^{-T},\quad
@@ -3326,47 +1996,10 @@ END INTERFACE MATMUL
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Pullback
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Pullback_test_1.F90)
+!   also covers the vector overload and `PushForward`
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE([1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                                             2.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                                             0.0_DFP, 0.0_DFP, 2.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: invF0(3, 3) = RESHAPE( &
-!                         [1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                          -2.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                          0.0_DFP, 0.0_DFP, 0.5_DFP], [3, 3])
-! REAL(DFP), PARAMETER :: T0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                                             4.0_DFP, 5.0_DFP, 6.0_DFP, &
-!                                             7.0_DFP, 8.0_DFP, 10.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: tensor pull back with known values
-! BLOCK
-!   TYPE(Rank2Tensor_) :: F, T, P
-!
-!   F = Rank2Tensor(F0)
-!   T = Rank2Tensor(T0)
-!   P = Pullback(T, F, "CONTRAVAR", "CONTRAVAR")
-!   CALL OK(MAXVAL(ABS(P%T - MATMUL(invF0, MATMUL(T0, TRANSPOSE(invF0))))) &
-!           .LT. tol, "CONTRAVAR, CONTRAVAR: inv(F) T inv(F)^T")
-!   P = Pullback(T, F, "COVAR", "COVAR")
-!   CALL OK(MAXVAL(ABS(P%T - MATMUL(TRANSPOSE(F0), MATMUL(T0, F0)))) &
-!           .LT. tol, "COVAR, COVAR: F^T T F")
-!   P = Pullback(T, F, "NA", "NA")
-!   CALL OK(MAXVAL(ABS(P%T - T0)) .LT. tol, "NA, NA: T")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[PushForward]]
 
 INTERFACE Pullback
   MODULE PURE FUNCTION Rank2Tensor_Pullback1(T, F, indx1, indx2) &
@@ -3392,6 +2025,13 @@ END INTERFACE Pullback
 ! date: 2021-03-17
 ! summary: Pull back of a vector to the reference configuration
 !
+! Maps the spatial vector `vec` to the reference configuration.
+! `indx1` gives the variance of the vector index.
+! It is `"CONTRAVAR"`, `"COVAR"` or `"NA"`, which means no
+! transformation.
+! Any other value acts like `"NA"`.
+! The function trims blanks around `indx1`.
+!
 ! Returns:
 !   ans : REAL(DFP), SIZE(3) - material vector
 !
@@ -3400,45 +2040,10 @@ END INTERFACE Pullback
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Pullback
-! USE Rank2Tensor_Method, ONLY: PushForward
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Pullback_test_1.F90)
+!   also covers the tensor overload and `PushForward`
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE([1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                                             2.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                                             0.0_DFP, 0.0_DFP, 2.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 4: vector pull back and push forward
-! BLOCK
-!   TYPE(Rank2Tensor_) :: F
-!   REAL(DFP) :: v(3), w(3)
-!
-!   F = Rank2Tensor(F0)
-!   v = [1.0_DFP, -2.0_DFP, 0.5_DFP]
-!   w = Pullback(v, F, "CONTRAVAR")
-!   CALL OK(MAXVAL(ABS(w - [5.0_DFP, -2.0_DFP, 0.25_DFP])) .LT. tol, &
-!           "vector CONTRAVAR: inv(F) v")
-!   w = Pullback(v, F, "COVAR")
-!   CALL OK(MAXVAL(ABS(w - [1.0_DFP, 0.0_DFP, 1.0_DFP])) .LT. tol, &
-!           "vector COVAR: F^T v")
-!   w = PushForward(Pullback(v, F, "CONTRAVAR"), F, "CONTRAVAR")
-!   CALL OK(MAXVAL(ABS(w - v)) .LT. tol, "vector push(pull) CONTRAVAR")
-!   w = PushForward(Pullback(v, F, "COVAR"), F, "COVAR")
-!   CALL OK(MAXVAL(ABS(w - v)) .LT. tol, "vector push(pull) COVAR")
-!   w = PushForward(v, F, "NA")
-!   CALL OK(MAXVAL(ABS(w - v)) .LT. tol, "vector NA: v")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Pullback]], [[PushForward]]
 
 INTERFACE Pullback
   MODULE PURE FUNCTION Rank2Tensor_Pullback2(vec, F, indx1) RESULT(ans)
@@ -3461,12 +2066,17 @@ END INTERFACE Pullback
 ! date: 2021-03-17
 ! summary: Push forward of a tensor to the current configuration
 !
-! `indx1` and `indx2` describe the variance of the first and second
-! index. Each is one of `"CONTRAVAR"`, `"COVAR"` or `"NA"` (no
-! transformation). An unknown value is treated as `"NA"`.
+! Maps the material tensor `T` to the current configuration.
+! `indx1` and `indx2` give the variance of the first and second index.
+! Each is `"CONTRAVAR"`, `"COVAR"` or `"NA"`, which means no
+! transformation.
+! Any other value acts like `"NA"`.
+! The function trims blanks around both values.
+!
+! The `isSym` flag of the result is `.FALSE.`.
 !
 ! Returns:
-!   ans : Rank2Tensor_ - spatial tensor
+!   ans : `Rank2Tensor_` - spatial tensor
 !
 ! Formula:
 !   $$\text{CONTRAVAR, CONTRAVAR}: F T F^{T},\quad
@@ -3474,45 +2084,10 @@ END INTERFACE Pullback
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: PushForward
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Pullback_test_1.F90)
+!   also covers `Pullback`
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE([1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                                             2.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                                             0.0_DFP, 0.0_DFP, 2.0_DFP], &
-!                                            [3, 3])
-! REAL(DFP), PARAMETER :: invF0(3, 3) = RESHAPE( &
-!                         [1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                          -2.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                          0.0_DFP, 0.0_DFP, 0.5_DFP], [3, 3])
-! REAL(DFP), PARAMETER :: T0(3, 3) = RESHAPE([1.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                                             4.0_DFP, 5.0_DFP, 6.0_DFP, &
-!                                             7.0_DFP, 8.0_DFP, 10.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 2: tensor push forward with known values
-! BLOCK
-!   TYPE(Rank2Tensor_) :: F, T, P
-!
-!   F = Rank2Tensor(F0)
-!   T = Rank2Tensor(T0)
-!   P = PushForward(T, F, "CONTRAVAR", "CONTRAVAR")
-!   CALL OK(MAXVAL(ABS(P%T - MATMUL(F0, MATMUL(T0, TRANSPOSE(F0))))) &
-!           .LT. tol, "push CONTRAVAR, CONTRAVAR: F T F^T")
-!   P = PushForward(T, F, "COVAR", "COVAR")
-!   CALL OK(MAXVAL(ABS(P%T - MATMUL(TRANSPOSE(invF0), MATMUL(T0, invF0)))) &
-!           .LT. tol, "push COVAR, COVAR: inv(F)^T T inv(F)")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Pullback]]
 
 INTERFACE PushForward
   MODULE PURE FUNCTION Rank2Tensor_PushForward1(T, F, indx1, indx2) &
@@ -3538,6 +2113,13 @@ END INTERFACE PushForward
 ! date: 2021-03-17
 ! summary: Push forward of a vector to the current configuration
 !
+! Maps the material vector `vec` to the current configuration.
+! `indx1` gives the variance of the vector index.
+! It is `"CONTRAVAR"`, `"COVAR"` or `"NA"`, which means no
+! transformation.
+! Any other value acts like `"NA"`.
+! The function trims blanks around `indx1`.
+!
 ! Returns:
 !   ans : REAL(DFP), SIZE(3) - spatial vector
 !
@@ -3546,45 +2128,10 @@ END INTERFACE PushForward
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Pullback
-! USE Rank2Tensor_Method, ONLY: PushForward
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Pullback_test_1.F90)
+!   checks the vector push forward against the pull back
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE([1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                                             2.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                                             0.0_DFP, 0.0_DFP, 2.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 4: vector pull back and push forward
-! BLOCK
-!   TYPE(Rank2Tensor_) :: F
-!   REAL(DFP) :: v(3), w(3)
-!
-!   F = Rank2Tensor(F0)
-!   v = [1.0_DFP, -2.0_DFP, 0.5_DFP]
-!   w = Pullback(v, F, "CONTRAVAR")
-!   CALL OK(MAXVAL(ABS(w - [5.0_DFP, -2.0_DFP, 0.25_DFP])) .LT. tol, &
-!           "vector CONTRAVAR: inv(F) v")
-!   w = Pullback(v, F, "COVAR")
-!   CALL OK(MAXVAL(ABS(w - [1.0_DFP, 0.0_DFP, 1.0_DFP])) .LT. tol, &
-!           "vector COVAR: F^T v")
-!   w = PushForward(Pullback(v, F, "CONTRAVAR"), F, "CONTRAVAR")
-!   CALL OK(MAXVAL(ABS(w - v)) .LT. tol, "vector push(pull) CONTRAVAR")
-!   w = PushForward(Pullback(v, F, "COVAR"), F, "COVAR")
-!   CALL OK(MAXVAL(ABS(w - v)) .LT. tol, "vector push(pull) COVAR")
-!   w = PushForward(v, F, "NA")
-!   CALL OK(MAXVAL(ABS(w - v)) .LT. tol, "vector NA: v")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[PushForward]], [[Pullback]]
 
 INTERFACE PushForward
   MODULE PURE FUNCTION Rank2Tensor_PushForward2(vec, F, indx1) &
@@ -3608,41 +2155,20 @@ END INTERFACE PushForward
 ! date: 2026-10-21
 ! summary: Dyadic product of two vectors
 !
+! Returns the dyadic product of `a` and `b` as a [[Rank2Tensor_]].
+! The `isSym` flag of the result is `.FALSE.`.
+!
 ! Returns:
-!   ans : Rank2Tensor_
+!   ans : `Rank2Tensor_` - dyadic product
 !
 ! Formula:
 !   $$(a \otimes b)_{ij} = a_{i} b_{j}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Otimes
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Otimes_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 1: dyadic product of two vectors
-! BLOCK
-!   TYPE(Rank2Tensor_) :: ans
-!   REAL(DFP) :: a(3), b(3)
-!
-!   a = [1.0_DFP, 2.0_DFP, 3.0_DFP]
-!   b = [4.0_DFP, 5.0_DFP, 6.0_DFP]
-!   ans = Otimes(a, b)
-!   CALL OK(ABS(ans%T(1, 2) - 5.0_DFP) .LT. tol, "vec vec: T12")
-!   CALL OK(ABS(ans%T(3, 1) - 12.0_DFP) .LT. tol, "vec vec: T31")
-!   CALL OK(MAXVAL(ABS(ans%T - SPREAD(a, 2, 3) * SPREAD(b, 1, 3))) &
-!           .LT. tol, "vec vec: T")
-!   CALL OK(.NOT. ans%isSym, "vec vec: isSym")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_OtimesObjObj]]
 
 INTERFACE Otimes
   MODULE PURE FUNCTION Rank2Tensor_OtimesVecVec(a, b) RESULT(ans)
@@ -3651,7 +2177,7 @@ INTERFACE Otimes
     REAL(DFP), INTENT(IN) :: b(3)
     !! vector b, SIZE(3)
     TYPE(Rank2Tensor_) :: ans
-    !! rank2Tensor_
+    !! dyadic product of `a` and `b`
   END FUNCTION Rank2Tensor_OtimesVecVec
 END INTERFACE Otimes
 
@@ -3663,6 +2189,9 @@ END INTERFACE Otimes
 ! date: 2026-10-21
 ! summary: Dyadic product of two rank-2 tensors
 !
+! Returns the dyadic product of `obj1` and `obj2` as a rank-4 array.
+! The result is a plain array, not a [[Rank2Tensor_]].
+!
 ! Returns:
 !   ans : REAL(DFP), SHAPE(3,3,3,3) - rank-4 tensor
 !
@@ -3671,32 +2200,9 @@ END INTERFACE Otimes
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: Otimes
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Otimes_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 2: dyadic product of two tensors
-! BLOCK
-!   REAL(DFP) :: ans(3, 3, 3, 3), B0(3, 3)
-!
-!   B0 = RESHAPE([1.0_DFP, 2.0_DFP, 3.0_DFP, 4.0_DFP, 5.0_DFP, &
-!                 6.0_DFP, 7.0_DFP, 8.0_DFP, 9.0_DFP], [3, 3])
-!   ans = Otimes(Rank2Tensor(Eye3), Rank2Tensor(B0))
-!   CALL OK(ABS(ans(1, 1, 2, 3) - 8.0_DFP) .LT. tol, "obj obj: 1123")
-!   CALL OK(ABS(ans(1, 2, 2, 3)) .LT. tol, "obj obj: 1223")
-!   CALL OK(ABS(ans(3, 3, 3, 1) - 3.0_DFP) .LT. tol, "obj obj: 3331")
-!   CALL OK(ABS(SUM(ans) - 3.0_DFP * SUM(B0)) .LT. tol, "obj obj: sum")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Rank2Tensor_OtimesVecVec]]
 
 INTERFACE Otimes
   MODULE PURE FUNCTION Rank2Tensor_OtimesObjObj(obj1, obj2) RESULT(ans)
@@ -3717,7 +2223,8 @@ END INTERFACE Otimes
 ! date: 2026-10-21
 ! summary: Principal values of a tensor
 !
-! Returns the real parts of the eigenvalues sorted in descending order.
+! Returns the three eigenvalues of `obj` in descending order.
+! It keeps only the real parts.
 ! For a symmetric tensor these are the principal values.
 !
 ! Returns:
@@ -3728,34 +2235,9 @@ END INTERFACE Otimes
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: PrincipalValues
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/PrincipalValues_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([5.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                                             0.0_DFP, -6.0_DFP, -12.0_DFP, &
-!                                             0.0_DFP, -12.0_DFP, 1.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 1: principal values of a symmetric tensor, descending order
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!   REAL(DFP) :: pv(3)
-!
-!   obj = Rank2Tensor(S0, .TRUE.)
-!   pv = PrincipalValues(obj)
-!   CALL OK(MAXVAL(ABS(pv - [10.0_DFP, 5.0_DFP, -15.0_DFP])) .LT. tol, &
-!           "PrincipalValues = 10, 5, -15")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[SpectralRadius]]
 
 INTERFACE PrincipalValues
   MODULE FUNCTION Rank2Tensor_PrincipalValues(obj) RESULT(ans)
@@ -3774,40 +2256,22 @@ END INTERFACE PrincipalValues
 ! date: 2026-10-21
 ! summary: Spectral radius of a tensor
 !
+! Returns the spectral radius of `obj`.
+! This is the largest modulus among the three eigenvalues.
+! The eigenvalues may be complex.
+!
 ! Returns:
-!   ans : REAL(DFP) - largest modulus of the (complex) eigenvalues
+!   ans : REAL(DFP) - largest modulus of the eigenvalues
 !
 ! Formula:
 !   $$\rho(T) = \max_{k} |\lambda_k|$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Rank2Tensor_Method, ONLY: SpectralRadius
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/PrincipalValues_test_1.F90)
+!   also checks `SpectralRadius`
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([5.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                                             0.0_DFP, -6.0_DFP, -12.0_DFP, &
-!                                             0.0_DFP, -12.0_DFP, 1.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 2: spectral radius of a symmetric tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   obj = Rank2Tensor(S0, .TRUE.)
-!   CALL OK(ABS(SpectralRadius(obj) - 15.0_DFP) .LT. tol, &
-!           "SpectralRadius symmetric = 15")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[PrincipalValues]]
 
 INTERFACE SpectralRadius
   MODULE FUNCTION Rank2Tensor_SpectralRadius(obj) RESULT(ans)
@@ -3826,42 +2290,25 @@ END INTERFACE SpectralRadius
 ! date: 2026-10-21
 ! summary: Rotation part of the polar decomposition
 !
+! Returns the rotation `R` of the polar decomposition of `obj`.
+! The decomposition is `obj = R U = V R`.
+! The result is a proper orthogonal tensor with `isSym` false.
+!
+! @warning
+! `obj` must have a positive determinant.
+! @endwarning
+!
 ! Returns:
-!   ans : Rank2Tensor_ - proper orthogonal tensor R
+!   ans : `Rank2Tensor_` - proper orthogonal tensor R
 !
 ! Formula:
 !   $$T = R U,\quad R^{T} R = I,\quad \det R = 1$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: PolarDecomp
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Rank2Tensor_Method, ONLY: RotationPart
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/PolarDecomp_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: A0(3, 3) = RESHAPE([1.0_DFP, -0.333_DFP, &
-!                                             0.959_DFP, 0.495_DFP, &
-!                                             1.0_DFP, 0.0_DFP, 0.5_DFP, &
-!                                             -0.247_DFP, 1.5_DFP], [3, 3])
-!
-! ! Test 3: RotationPart is the R of PolarDecomp
-! BLOCK
-!   TYPE(Rank2Tensor_) :: obj, R, U, V, R2
-!
-!   obj = Rank2Tensor(A0)
-!   CALL PolarDecomp(obj, R, U, V)
-!   R2 = RotationPart(obj)
-!   CALL OK(MAXVAL(ABS(R2%T - R%T)) .LT. tol, "RotationPart = R")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[PolarDecomp]], [[Rotation]]
 
 INTERFACE RotationPart
   MODULE PURE FUNCTION Rank2Tensor_RotationPart(obj) RESULT(ans)
@@ -3880,58 +2327,21 @@ END INTERFACE RotationPart
 ! date: 2026-10-21
 ! summary: Exponential of a tensor
 !
-! Uses scaling and squaring with a diagonal Pade approximant of order
-! 6 (Moler and Van Loan, 2003).
+! Returns the matrix exponential of `obj`.
+! The method is scaling and squaring with a diagonal Pade approximant
+! of order 6, see Moler and Van Loan (2003).
+!
+! If `obj` is symmetric, the result is symmetric too.
 !
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric if obj is symmetric
+!   ans : `Rank2Tensor_` - exponential of obj
 !
 ! Formula:
 !   $$\exp(T) = \sum_{k=0}^{\infty} \frac{T^{k}}{k!}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: Exp
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-!
-! ! Test 1: exp(0) = I
-! BLOCK
-!   TYPE(Rank2Tensor_) :: E
-!
-!   E = Exp(Rank2Tensor(0.0_DFP * Eye3, .TRUE.))
-!   CALL OK(MAXVAL(ABS(E%T - Eye3)) .LT. tol, "exp(0) = I")
-! END BLOCK
-!
-! ! Test 2: exponential of a diagonal tensor
-! BLOCK
-!   TYPE(Rank2Tensor_) :: E
-!   REAL(DFP) :: mat(3, 3), expected(3, 3)
-!
-!   mat = 0.0_DFP
-!   mat(1, 1) = 1.0_DFP
-!   mat(2, 2) = -2.0_DFP
-!   mat(3, 3) = 5.0_DFP
-!   expected = 0.0_DFP
-!   expected(1, 1) = EXP(1.0_DFP)
-!   expected(2, 2) = EXP(-2.0_DFP)
-!   expected(3, 3) = EXP(5.0_DFP)
-!   E = Exp(Rank2Tensor(mat, .TRUE.))
-!   CALL OK(MAXVAL(ABS(E%T - expected)) .LT. tol * EXP(5.0_DFP), &
-!           "exp of diagonal")
-!   CALL OK(E%isSym, "exp of symmetric is symmetric")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Exp_test_1.F90)
 
 INTERFACE Exp
   MODULE PURE FUNCTION Rank2Tensor_Exp(obj) RESULT(ans)
@@ -3950,58 +2360,28 @@ END INTERFACE Exp
 ! date: 2021-03-22
 ! summary: Returns a [[DeformationGradient_]]
 !
+! Returns a [[DeformationGradient_]].
+! `F` takes its components from `obj`.
+! If `obj` is absent, all components of `F` are zero.
+!
 ! Returns:
-!   ans : DeformationGradient_
+!   ans : `DeformationGradient_` - the deformation gradient
 !
 ! Formula:
 !   $$F = \frac{\partial x}{\partial X}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/DeformationGradient_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 2: from a Rank2Tensor_
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(Rank2Tensor_) :: obj
-!
-!   obj = Rank2Tensor(F0)
-!   F = DeformationGradient(obj)
-!   CALL OK(MAXVAL(ABS(F%T - F0)) .LT. tol, "obj: components")
-!   CALL OK(.NOT. F%isSym, "obj: not symmetric")
-! END BLOCK
-!
-! ! Test 3: with no argument F is zero
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!
-!   F = DeformationGradient()
-!   CALL OK(MAXVAL(ABS(F%T)) .LT. tol, "no argument: F is zero")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[DeformationGradient_Pointer]]
 
 INTERFACE DeformationGradient
   MODULE PURE FUNCTION Rank2Tensor_DeformationGradient1(obj) RESULT(ans)
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: obj
     !! components; if absent F is zero
     TYPE(DeformationGradient_) :: ans
-    !! deformationGradient_
+    !! deformation gradient
   END FUNCTION Rank2Tensor_DeformationGradient1
 END INTERFACE DeformationGradient
 
@@ -4013,45 +2393,27 @@ END INTERFACE DeformationGradient
 ! date: 2026-10-21
 ! summary: Returns a [[DeformationGradient_]] from a 3x3 matrix
 !
+! Returns a [[DeformationGradient_]].
+! `F` takes its components from `mat`.
+!
 ! Returns:
-!   ans : DeformationGradient_
+!   ans : `DeformationGradient_` - the deformation gradient
 !
 ! Formula:
 !   $$F_{ij} = \mathrm{mat}_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/DeformationGradient_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 1: from a matrix
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!
-!   F = DeformationGradient(F0)
-!   CALL OK(MAXVAL(ABS(F%T - F0)) .LT. tol, "mat: components")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[DeformationGradient_Pointer]]
 
 INTERFACE DeformationGradient
   MODULE PURE FUNCTION Rank2Tensor_DeformationGradient2(mat) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(3, 3)
     !! components of F, SHAPE(3,3)
     TYPE(DeformationGradient_) :: ans
-    !! deformationGradient_
+    !! deformation gradient
   END FUNCTION Rank2Tensor_DeformationGradient2
 END INTERFACE DeformationGradient
 
@@ -4063,44 +2425,25 @@ END INTERFACE DeformationGradient
 ! date: 2021-03-22
 ! summary: Returns a pointer to a new [[DeformationGradient_]]
 !
+! Allocates a new [[DeformationGradient_]] and returns a pointer to it.
+! `F` takes its components from `obj`.
+! If `obj` is absent, all components of `F` are zero.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(DeformationGradient_), POINTER - caller must deallocate
+!   ans : `CLASS(DeformationGradient_), POINTER` - new object
 !
 ! Formula:
 !   $$F = \frac{\partial x}{\partial X}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: DeformationGradient_Pointer
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/DeformationGradient_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 5: pointer from a Rank2Tensor_ and with no argument
-! BLOCK
-!   CLASS(DeformationGradient_), POINTER :: ptr
-!
-!   ptr => DeformationGradient_Pointer(Rank2Tensor(F0))
-!   CALL OK(MAXVAL(ABS(ptr%T - F0)) .LT. tol, "pointer obj: components")
-!   DEALLOCATE (ptr)
-!   ptr => DeformationGradient_Pointer()
-!   CALL OK(MAXVAL(ABS(ptr%T)) .LT. tol, "pointer no argument: zero")
-!   DEALLOCATE (ptr)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[DeformationGradient]]
 
 INTERFACE DeformationGradient_Pointer
   MODULE PURE FUNCTION Rank2Tensor_DeformationGradientPtr1(obj) &
@@ -4120,40 +2463,24 @@ END INTERFACE DeformationGradient_Pointer
 ! date: 2026-10-21
 ! summary: Returns a pointer to a new [[DeformationGradient_]]
 !
+! Allocates a new [[DeformationGradient_]] and returns a pointer to it.
+! `F` takes its components from `mat`.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(DeformationGradient_), POINTER - caller must deallocate
+!   ans : `CLASS(DeformationGradient_), POINTER` - new object
 !
 ! Formula:
 !   $$F_{ij} = \mathrm{mat}_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: DeformationGradient_Pointer
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/DeformationGradient_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 4: pointer from a matrix
-! BLOCK
-!   CLASS(DeformationGradient_), POINTER :: ptr
-!
-!   ptr => DeformationGradient_Pointer(F0)
-!   CALL OK(ASSOCIATED(ptr), "pointer mat: associated")
-!   CALL OK(MAXVAL(ABS(ptr%T - F0)) .LT. tol, "pointer mat: components")
-!   DEALLOCATE (ptr)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[DeformationGradient]]
 
 INTERFACE DeformationGradient_Pointer
   MODULE PURE FUNCTION Rank2Tensor_DeformationGradientPtr2(mat) &
@@ -4173,46 +2500,26 @@ END INTERFACE DeformationGradient_Pointer
 ! date: 2026-10-21
 ! summary: Volume ratio of a deformation gradient
 !
+! Returns the Jacobian `J` of the deformation gradient `F`.
+! This is the ratio of the current volume to the reference volume.
+! It equals the determinant of `F`.
+!
 ! Returns:
-!   ans : REAL(DFP)
+!   ans : REAL(DFP) - determinant of F
 !
 ! Formula:
 !   $$J = \det F$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: Jacobian
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 2: upper triangular F, J is the product of the diagonal
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   REAL(DFP) :: mat(3, 3)
-!
-!   mat = RESHAPE([2.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                  1.0_DFP, 3.0_DFP, 0.0_DFP, &
-!                  0.5_DFP, -1.0_DFP, 4.0_DFP], [3, 3])
-!   F = DeformationGradient(mat)
-!   CALL OK(ABS(Jacobian(F) - 24.0_DFP) .LT. tol, "triangular: J = 24")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Rank2Tensor/examples/Jacobian_test_1.F90)
 
 INTERFACE Jacobian
   MODULE PURE FUNCTION Rank2Tensor_Jacobian(F) RESULT(ans)
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     REAL(DFP) :: ans
-    !! REAL(DFP)
+    !! Jacobian J = det(F)
   END FUNCTION Rank2Tensor_Jacobian
 END INTERFACE Jacobian
 
@@ -4224,53 +2531,27 @@ END INTERFACE Jacobian
 ! date: 2026-10-21
 ! summary: Right stretch tensor of a deformation gradient
 !
+! Returns the right stretch tensor `U` of the polar decomposition of `F`.
+! The decomposition is `F = R U`.
+! The result is symmetric and positive definite.
+!
+! @warning
+! `F` must have a positive determinant.
+! @endwarning
+!
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric positive definite U
+!   ans : `Rank2Tensor_` - symmetric positive definite tensor U
 !
 ! Formula:
 !   $$F = R U,\quad U^{2} = F^{T} F$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: LeftStretch
-! USE Rank2Tensor_Method, ONLY: RightStretch
-! USE Rank2Tensor_Method, ONLY: Rotation
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/RightStretch_test_1.F90)
+!   also checks `LeftStretch` and `Rotation`
+! - [test 2](|base|Rank2Tensor/examples/LeftCauchyGreen_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-!
-! ! Test 1: F = R U with R a 90 degree rotation about z
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(Rank2Tensor_) :: U, V, R
-!   REAL(DFP) :: rot(3, 3), stretch(3, 3)
-!
-!   rot = RESHAPE([0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                  -1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                  0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3])
-!   stretch = 0.0_DFP
-!   stretch(1, 1) = 2.0_DFP
-!   stretch(2, 2) = 3.0_DFP
-!   stretch(3, 3) = 1.0_DFP
-!   F = DeformationGradient(MATMUL(rot, stretch))
-!   U = RightStretch(F)
-!   V = LeftStretch(F)
-!   R = Rotation(F)
-!   CALL OK(MAXVAL(ABS(U%T - stretch)) .LT. tol, "rotated: U")
-!   CALL OK(MAXVAL(ABS(R%T - rot)) .LT. tol, "rotated: R")
-!   CALL OK(MAXVAL(ABS(V%T - MATMUL(rot, MATMUL(stretch, &
-!           TRANSPOSE(rot))))) .LT. tol, "rotated: V = R U R^T")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[LeftStretch]], [[Rotation]], [[PolarDecomp]]
 
 INTERFACE RightStretch
   MODULE PURE FUNCTION Rank2Tensor_RightStretch(F) RESULT(ans)
@@ -4289,53 +2570,27 @@ END INTERFACE RightStretch
 ! date: 2026-10-21
 ! summary: Left stretch tensor of a deformation gradient
 !
+! Returns the left stretch tensor `V` of the polar decomposition of `F`.
+! The decomposition is `F = V R`.
+! The result is symmetric and positive definite.
+!
+! @warning
+! `F` must have a positive determinant.
+! @endwarning
+!
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric positive definite V
+!   ans : `Rank2Tensor_` - symmetric positive definite tensor V
 !
 ! Formula:
 !   $$F = V R,\quad V^{2} = F F^{T}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: LeftStretch
-! USE Rank2Tensor_Method, ONLY: RightStretch
-! USE Rank2Tensor_Method, ONLY: Rotation
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/RightStretch_test_1.F90)
+!   also checks `RightStretch` and `Rotation`
+! - [test 2](|base|Rank2Tensor/examples/LeftCauchyGreen_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-!
-! ! Test 1: F = R U with R a 90 degree rotation about z
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(Rank2Tensor_) :: U, V, R
-!   REAL(DFP) :: rot(3, 3), stretch(3, 3)
-!
-!   rot = RESHAPE([0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                  -1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                  0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3])
-!   stretch = 0.0_DFP
-!   stretch(1, 1) = 2.0_DFP
-!   stretch(2, 2) = 3.0_DFP
-!   stretch(3, 3) = 1.0_DFP
-!   F = DeformationGradient(MATMUL(rot, stretch))
-!   U = RightStretch(F)
-!   V = LeftStretch(F)
-!   R = Rotation(F)
-!   CALL OK(MAXVAL(ABS(U%T - stretch)) .LT. tol, "rotated: U")
-!   CALL OK(MAXVAL(ABS(R%T - rot)) .LT. tol, "rotated: R")
-!   CALL OK(MAXVAL(ABS(V%T - MATMUL(rot, MATMUL(stretch, &
-!           TRANSPOSE(rot))))) .LT. tol, "rotated: V = R U R^T")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[RightStretch]], [[Rotation]], [[PolarDecomp]]
 
 INTERFACE LeftStretch
   MODULE PURE FUNCTION Rank2Tensor_LeftStretch(F) RESULT(ans)
@@ -4354,53 +2609,26 @@ END INTERFACE LeftStretch
 ! date: 2026-10-21
 ! summary: Rotation tensor of a deformation gradient
 !
+! Returns the rotation tensor `R` of the polar decomposition of `F`.
+! The decomposition is `F = R U = V R`.
+! The result is a proper orthogonal tensor with `isSym` false.
+!
+! @warning
+! `F` must have a positive determinant.
+! @endwarning
+!
 ! Returns:
-!   ans : Rank2Tensor_ - proper orthogonal R
+!   ans : `Rank2Tensor_` - proper orthogonal tensor R
 !
 ! Formula:
-!   $$F = R U = V R$$
+!   $$F = R U = V R,\quad R^{T} R = I$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: LeftStretch
-! USE Rank2Tensor_Method, ONLY: RightStretch
-! USE Rank2Tensor_Method, ONLY: Rotation
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/RightStretch_test_1.F90)
+!   also checks `RightStretch` and `LeftStretch`
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-!
-! ! Test 1: F = R U with R a 90 degree rotation about z
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(Rank2Tensor_) :: U, V, R
-!   REAL(DFP) :: rot(3, 3), stretch(3, 3)
-!
-!   rot = RESHAPE([0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!                  -1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                  0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3])
-!   stretch = 0.0_DFP
-!   stretch(1, 1) = 2.0_DFP
-!   stretch(2, 2) = 3.0_DFP
-!   stretch(3, 3) = 1.0_DFP
-!   F = DeformationGradient(MATMUL(rot, stretch))
-!   U = RightStretch(F)
-!   V = LeftStretch(F)
-!   R = Rotation(F)
-!   CALL OK(MAXVAL(ABS(U%T - stretch)) .LT. tol, "rotated: U")
-!   CALL OK(MAXVAL(ABS(R%T - rot)) .LT. tol, "rotated: R")
-!   CALL OK(MAXVAL(ABS(V%T - MATMUL(rot, MATMUL(stretch, &
-!           TRANSPOSE(rot))))) .LT. tol, "rotated: V = R U R^T")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[RightStretch]], [[LeftStretch]], [[PolarDecomp]]
 
 INTERFACE Rotation
   MODULE PURE FUNCTION Rank2Tensor_Rotation(F) RESULT(ans)
@@ -4419,6 +2647,11 @@ END INTERFACE Rotation
 ! date: 2026-10-21
 ! summary: Principal stretches of a deformation gradient
 !
+! Returns the three principal stretches of the deformation gradient `F`.
+! They are the square roots of the eigenvalues of `F^T F`.
+! Small negative eigenvalues from round-off count as zero.
+! The routine returns the stretches in descending order.
+!
 ! Returns:
 !   ans : REAL(DFP), SIZE(3) - stretches in descending order
 !
@@ -4427,34 +2660,9 @@ END INTERFACE Rotation
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: PrincipalStretch
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/RightStretch_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-!
-! ! Test 3: principal stretches are sorted in descending order
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   REAL(DFP) :: mat(3, 3), lam(3)
-!
-!   mat = 0.0_DFP
-!   mat(1, 1) = 1.0_DFP
-!   mat(2, 2) = 3.0_DFP
-!   mat(3, 3) = 2.0_DFP
-!   F = DeformationGradient(mat)
-!   lam = PrincipalStretch(F)
-!   CALL OK(MAXVAL(ABS(lam - [3.0_DFP, 2.0_DFP, 1.0_DFP])) .LT. tol, &
-!           "diagonal: stretches 3, 2, 1")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[RightStretch]], [[LeftStretch]]
 
 INTERFACE PrincipalStretch
   MODULE PURE FUNCTION Rank2Tensor_PrincipalStretch(F) RESULT(ans)
@@ -4473,51 +2681,27 @@ END INTERFACE PrincipalStretch
 ! date: 2021-03-22
 ! summary: Returns a [[LeftCauchyGreen_]] tensor
 !
-! If `F` is present it is used, else if `V` is present it is used,
-! otherwise the identity is returned.
+! Returns the left Cauchy-Green tensor `b`.
+! The result is symmetric, and `isSym` is true.
+!
+! The routine uses the first argument that is present.
+!
+! 1. If `F` is present, it takes `b = F F^T`.
+! 2. Otherwise, if `V` is present, it takes `b = V V`.
+! 3. Otherwise, `b` is the identity.
 !
 ! Returns:
-!   ans : LeftCauchyGreen_ - symmetric tensor
+!   ans : `LeftCauchyGreen_` - symmetric tensor
 !
 ! Formula:
 !   $$b = F F^{T} = V^{2}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: LeftCauchyGreen_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: LeftCauchyGreen
-! USE Rank2Tensor_Method, ONLY: LeftStretch
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/LeftCauchyGreen_test_1.F90)
+!   also calls it with no argument
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 1: b = F F^T and b = V^2
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(LeftCauchyGreen_) :: b
-!
-!   F = DeformationGradient(F0)
-!   b = LeftCauchyGreen(F=F)
-!   CALL OK(MAXVAL(ABS(b%T - MATMUL(F0, TRANSPOSE(F0)))) .LT. tol, &
-!           "b from F")
-!   CALL OK(b%isSym, "b from F: symmetric")
-!   b = LeftCauchyGreen(V=LeftStretch(F))
-!   CALL OK(MAXVAL(ABS(b%T - MATMUL(F0, TRANSPOSE(F0)))) .LT. tol, &
-!           "b from V")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[LeftCauchyGreen_Pointer]], [[RightCauchyGreen]]
 
 INTERFACE LeftCauchyGreen
   MODULE PURE FUNCTION Rank2Tensor_LeftCauchyGreen(F, V) RESULT(ans)
@@ -4538,54 +2722,25 @@ END INTERFACE LeftCauchyGreen
 ! date: 2021-03-22
 ! summary: Returns a pointer to a new [[LeftCauchyGreen_]] tensor
 !
+! Allocates a new [[LeftCauchyGreen_]] and returns a pointer to it.
+! The value follows the rules of [[LeftCauchyGreen]].
+! If both `F` and `V` are absent, the result is the identity.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(LeftCauchyGreen_), POINTER - caller must deallocate
+!   ans : `CLASS(LeftCauchyGreen_), POINTER` - new object
 !
 ! Formula:
 !   $$b = F F^{T} = V^{2}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: LeftCauchyGreen_
-! USE BaseType, ONLY: RightCauchyGreen_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: LeftCauchyGreen_Pointer
-! USE Rank2Tensor_Method, ONLY: RightCauchyGreen_Pointer
-! USE Rank2Tensor_Method, ONLY: RightStretch
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/LeftCauchyGreen_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 4: pointers to b and C
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   CLASS(LeftCauchyGreen_), POINTER :: pb
-!   CLASS(RightCauchyGreen_), POINTER :: pc
-!
-!   F = DeformationGradient(F0)
-!   pb => LeftCauchyGreen_Pointer(F=F)
-!   CALL OK(MAXVAL(ABS(pb%T - MATMUL(F0, TRANSPOSE(F0)))) .LT. tol, &
-!           "pointer: b from F")
-!   CALL OK(pb%isSym, "pointer: b symmetric")
-!   DEALLOCATE (pb)
-!   pc => RightCauchyGreen_Pointer(U=RightStretch(F))
-!   CALL OK(MAXVAL(ABS(pc%T - MATMUL(TRANSPOSE(F0), F0))) .LT. tol, &
-!           "pointer: C from U")
-!   CALL OK(pc%isSym, "pointer: C symmetric")
-!   DEALLOCATE (pc)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[LeftCauchyGreen]]
 
 INTERFACE LeftCauchyGreen_Pointer
   MODULE PURE FUNCTION Rank2Tensor_LeftCauchyGreenPtr(F, V) RESULT(ans)
@@ -4606,51 +2761,27 @@ END INTERFACE LeftCauchyGreen_Pointer
 ! date: 2021-03-22
 ! summary: Returns a [[RightCauchyGreen_]] tensor
 !
-! If `F` is present it is used, else if `U` is present it is used,
-! otherwise the identity is returned.
+! Returns the right Cauchy-Green tensor `C`.
+! The result is symmetric, and `isSym` is true.
+!
+! The routine uses the first argument that is present.
+!
+! 1. If `F` is present, it takes `C = F^T F`.
+! 2. Otherwise, if `U` is present, it takes `C = U U`.
+! 3. Otherwise, `C` is the identity.
 !
 ! Returns:
-!   ans : RightCauchyGreen_ - symmetric tensor
+!   ans : `RightCauchyGreen_` - symmetric tensor
 !
 ! Formula:
 !   $$C = F^{T} F = U^{2}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: RightCauchyGreen_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: RightCauchyGreen
-! USE Rank2Tensor_Method, ONLY: RightStretch
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/LeftCauchyGreen_test_1.F90)
+!   also calls it with no argument
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 2: C = F^T F and C = U^2
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(RightCauchyGreen_) :: C
-!
-!   F = DeformationGradient(F0)
-!   C = RightCauchyGreen(F=F)
-!   CALL OK(MAXVAL(ABS(C%T - MATMUL(TRANSPOSE(F0), F0))) .LT. tol, &
-!           "C from F")
-!   CALL OK(C%isSym, "C from F: symmetric")
-!   C = RightCauchyGreen(U=RightStretch(F))
-!   CALL OK(MAXVAL(ABS(C%T - MATMUL(TRANSPOSE(F0), F0))) .LT. tol, &
-!           "C from U")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[RightCauchyGreen_Pointer]], [[LeftCauchyGreen]]
 
 INTERFACE RightCauchyGreen
   MODULE PURE FUNCTION Rank2Tensor_RightCauchyGreen(F, U) RESULT(ans)
@@ -4671,54 +2802,25 @@ END INTERFACE RightCauchyGreen
 ! date: 2021-03-22
 ! summary: Returns a pointer to a new [[RightCauchyGreen_]] tensor
 !
+! Allocates a new [[RightCauchyGreen_]] and returns a pointer to it.
+! The value follows the rules of [[RightCauchyGreen]].
+! If both `F` and `U` are absent, the result is the identity.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(RightCauchyGreen_), POINTER - caller must deallocate
+!   ans : `CLASS(RightCauchyGreen_), POINTER` - new object
 !
 ! Formula:
 !   $$C = F^{T} F = U^{2}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: LeftCauchyGreen_
-! USE BaseType, ONLY: RightCauchyGreen_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: LeftCauchyGreen_Pointer
-! USE Rank2Tensor_Method, ONLY: RightCauchyGreen_Pointer
-! USE Rank2Tensor_Method, ONLY: RightStretch
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/LeftCauchyGreen_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 4: pointers to b and C
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   CLASS(LeftCauchyGreen_), POINTER :: pb
-!   CLASS(RightCauchyGreen_), POINTER :: pc
-!
-!   F = DeformationGradient(F0)
-!   pb => LeftCauchyGreen_Pointer(F=F)
-!   CALL OK(MAXVAL(ABS(pb%T - MATMUL(F0, TRANSPOSE(F0)))) .LT. tol, &
-!           "pointer: b from F")
-!   CALL OK(pb%isSym, "pointer: b symmetric")
-!   DEALLOCATE (pb)
-!   pc => RightCauchyGreen_Pointer(U=RightStretch(F))
-!   CALL OK(MAXVAL(ABS(pc%T - MATMUL(TRANSPOSE(F0), F0))) .LT. tol, &
-!           "pointer: C from U")
-!   CALL OK(pc%isSym, "pointer: C symmetric")
-!   DEALLOCATE (pc)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[RightCauchyGreen]]
 
 INTERFACE RightCauchyGreen_Pointer
   MODULE PURE FUNCTION Rank2Tensor_RightCauchyGreenPtr(F, U) RESULT(ans)
@@ -4739,45 +2841,20 @@ END INTERFACE RightCauchyGreen_Pointer
 ! date: 2026-10-21
 ! summary: Green-Lagrange strain from a deformation gradient
 !
+! Returns the Green-Lagrange strain `E` of the deformation gradient `F`.
+! The result is symmetric, and `isSym` is true.
+!
 ! Returns:
-!   ans : GreenStrain_ - symmetric tensor
+!   ans : `GreenStrain_` - symmetric tensor
 !
 ! Formula:
 !   $$E = \frac{1}{2}\left(F^{T} F - I\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: GreenStrain_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: GreenStrain
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/GreenStrain_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 1: uniaxial stretch, E11 = (2^2 - 1) / 2
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(GreenStrain_) :: E
-!   REAL(DFP) :: mat(3, 3), expected(3, 3)
-!
-!   mat = Eye3
-!   mat(1, 1) = 2.0_DFP
-!   F = DeformationGradient(mat)
-!   E = GreenStrain(F)
-!   expected = 0.0_DFP
-!   expected(1, 1) = 1.5_DFP
-!   CALL OK(MAXVAL(ABS(E%T - expected)) .LT. tol, "uniaxial: E11 = 1.5")
-!   CALL OK(E%isSym, "uniaxial: symmetric")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[AlmansiStrain]], [[GreenStrain_Pointer]]
 
 INTERFACE GreenStrain
   MODULE PURE FUNCTION Rank2Tensor_GreenStrain1(F) RESULT(ans)
@@ -4796,52 +2873,21 @@ END INTERFACE GreenStrain
 ! date: 2026-10-21
 ! summary: Green-Lagrange strain from the right Cauchy-Green tensor
 !
+! Returns the Green-Lagrange strain `E` computed from the right
+! Cauchy-Green tensor `C`.
+! The result is symmetric, and `isSym` is true.
+!
 ! Returns:
-!   ans : GreenStrain_ - symmetric tensor
+!   ans : `GreenStrain_` - symmetric tensor
 !
 ! Formula:
 !   $$E = \frac{1}{2}\left(C - I\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: GreenStrain_
-! USE BaseType, ONLY: RightCauchyGreen_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: GreenStrain
-! USE Rank2Tensor_Method, ONLY: RightCauchyGreen
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/GreenStrain_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 2: E = (F^T F - I) / 2 and E(C) = E(F)
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(RightCauchyGreen_) :: C
-!   TYPE(GreenStrain_) :: E
-!   REAL(DFP) :: expected(3, 3)
-!
-!   expected = 0.5_DFP * (MATMUL(TRANSPOSE(F0), F0) - Eye3)
-!   F = DeformationGradient(F0)
-!   E = GreenStrain(F)
-!   CALL OK(MAXVAL(ABS(E%T - expected)) .LT. tol, "general: E from F")
-!   C = RightCauchyGreen(F=F)
-!   E = GreenStrain(C)
-!   CALL OK(MAXVAL(ABS(E%T - expected)) .LT. tol, "general: E from C")
-!   CALL OK(E%isSym, "general: E from C symmetric")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[RightCauchyGreen]], [[GreenStrain_Pointer]]
 
 INTERFACE GreenStrain
   MODULE PURE FUNCTION Rank2Tensor_GreenStrain2(C) RESULT(ans)
@@ -4860,51 +2906,25 @@ END INTERFACE GreenStrain
 ! date: 2026-10-21
 ! summary: Pointer to a new Green-Lagrange strain from F
 !
+! Allocates a new [[GreenStrain_]] and returns a pointer to it.
+! The strain `E` comes from the deformation gradient `F`.
+! The result is symmetric, and `isSym` is true.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(GreenStrain_), POINTER - caller must deallocate
+!   ans : `CLASS(GreenStrain_), POINTER` - new object
 !
 ! Formula:
 !   $$E = \frac{1}{2}\left(F^{T} F - I\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: GreenStrain_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: GreenStrain_Pointer
-! USE Rank2Tensor_Method, ONLY: RightCauchyGreen
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/GreenStrain_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 3: pointers from F and from C
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   CLASS(GreenStrain_), POINTER :: ptr
-!   REAL(DFP) :: expected(3, 3)
-!
-!   expected = 0.5_DFP * (MATMUL(TRANSPOSE(F0), F0) - Eye3)
-!   F = DeformationGradient(F0)
-!   ptr => GreenStrain_Pointer(F)
-!   CALL OK(MAXVAL(ABS(ptr%T - expected)) .LT. tol, "pointer: from F")
-!   CALL OK(ptr%isSym, "pointer: from F symmetric")
-!   DEALLOCATE (ptr)
-!   ptr => GreenStrain_Pointer(RightCauchyGreen(F=F))
-!   CALL OK(MAXVAL(ABS(ptr%T - expected)) .LT. tol, "pointer: from C")
-!   DEALLOCATE (ptr)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[GreenStrain]]
 
 INTERFACE GreenStrain_Pointer
   MODULE PURE FUNCTION Rank2Tensor_GreenStrainPtr1(F) RESULT(ans)
@@ -4923,51 +2943,25 @@ END INTERFACE GreenStrain_Pointer
 ! date: 2026-10-21
 ! summary: Pointer to a new Green-Lagrange strain from C
 !
+! Allocates a new [[GreenStrain_]] and returns a pointer to it.
+! The strain `E` comes from the right Cauchy-Green tensor `C`.
+! The result is symmetric, and `isSym` is true.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(GreenStrain_), POINTER - caller must deallocate
+!   ans : `CLASS(GreenStrain_), POINTER` - new object
 !
 ! Formula:
 !   $$E = \frac{1}{2}\left(C - I\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: GreenStrain_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: GreenStrain_Pointer
-! USE Rank2Tensor_Method, ONLY: RightCauchyGreen
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/GreenStrain_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 3: pointers from F and from C
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   CLASS(GreenStrain_), POINTER :: ptr
-!   REAL(DFP) :: expected(3, 3)
-!
-!   expected = 0.5_DFP * (MATMUL(TRANSPOSE(F0), F0) - Eye3)
-!   F = DeformationGradient(F0)
-!   ptr => GreenStrain_Pointer(F)
-!   CALL OK(MAXVAL(ABS(ptr%T - expected)) .LT. tol, "pointer: from F")
-!   CALL OK(ptr%isSym, "pointer: from F symmetric")
-!   DEALLOCATE (ptr)
-!   ptr => GreenStrain_Pointer(RightCauchyGreen(F=F))
-!   CALL OK(MAXVAL(ABS(ptr%T - expected)) .LT. tol, "pointer: from C")
-!   DEALLOCATE (ptr)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[GreenStrain]]
 
 INTERFACE GreenStrain_Pointer
   MODULE PURE FUNCTION Rank2Tensor_GreenStrainPtr2(C) RESULT(ans)
@@ -4986,45 +2980,24 @@ END INTERFACE GreenStrain_Pointer
 ! date: 2026-10-21
 ! summary: Euler-Almansi strain from a deformation gradient
 !
+! Returns the Euler-Almansi strain `e` of the deformation gradient `F`.
+! The result is symmetric, and `isSym` is true.
+!
+! @warning
+! `F` must be invertible.
+! @endwarning
+!
 ! Returns:
-!   ans : AlmansiStrain_ - symmetric tensor
+!   ans : `AlmansiStrain_` - symmetric tensor
 !
 ! Formula:
 !   $$e = \frac{1}{2}\left(I - F^{-T} F^{-1}\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: AlmansiStrain_
-! USE BaseType, ONLY: DeformationGradient_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: AlmansiStrain
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/AlmansiStrain_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 1: uniaxial stretch, e11 = (1 - 1 / 2^2) / 2
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(AlmansiStrain_) :: e
-!   REAL(DFP) :: mat(3, 3), expected(3, 3)
-!
-!   mat = Eye3
-!   mat(1, 1) = 2.0_DFP
-!   F = DeformationGradient(mat)
-!   e = AlmansiStrain(F)
-!   expected = 0.0_DFP
-!   expected(1, 1) = 0.375_DFP
-!   CALL OK(MAXVAL(ABS(e%T - expected)) .LT. tol, "uniaxial: e11")
-!   CALL OK(e%isSym, "uniaxial: symmetric")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[GreenStrain]]
 
 INTERFACE AlmansiStrain
   MODULE PURE FUNCTION Rank2Tensor_AlmansiStrain1(F) RESULT(ans)
@@ -5043,45 +3016,25 @@ END INTERFACE AlmansiStrain
 ! date: 2026-10-21
 ! summary: Euler-Almansi strain from the left Cauchy-Green tensor
 !
+! Returns the Euler-Almansi strain `e` of the left Cauchy-Green
+! tensor `B`.
+! The result is symmetric, and `isSym` is true.
+!
+! @warning
+! `B` must be invertible.
+! @endwarning
+!
 ! Returns:
-!   ans : AlmansiStrain_ - symmetric tensor
+!   ans : `AlmansiStrain_` - symmetric tensor
 !
 ! Formula:
 !   $$e = \frac{1}{2}\left(I - b^{-1}\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: AlmansiStrain_
-! USE BaseType, ONLY: DeformationGradient_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: AlmansiStrain
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: LeftCauchyGreen
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/AlmansiStrain_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 3: e(b) = e(F)
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(AlmansiStrain_) :: e1, e2
-!
-!   F = DeformationGradient(F0)
-!   e1 = AlmansiStrain(F)
-!   e2 = AlmansiStrain(LeftCauchyGreen(F=F))
-!   CALL OK(MAXVAL(ABS(e2%T - e1%T)) .LT. tol, "general: e(b) = e(F)")
-!   CALL OK(e2%isSym, "general: e(b) symmetric")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[LeftCauchyGreen]], [[AlmansiStrain_Pointer]]
 
 INTERFACE AlmansiStrain
   MODULE PURE FUNCTION Rank2Tensor_AlmansiStrain2(B) RESULT(ans)
@@ -5100,51 +3053,25 @@ END INTERFACE AlmansiStrain
 ! date: 2026-10-21
 ! summary: Pointer to a new Euler-Almansi strain from F
 !
+! Allocates a new [[AlmansiStrain_]] and returns a pointer to it.
+! The strain `e` comes from the deformation gradient `F`.
+! The result is symmetric, and `isSym` is true.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(AlmansiStrain_), POINTER - caller must deallocate
+!   ans : `CLASS(AlmansiStrain_), POINTER` - new object
 !
 ! Formula:
 !   $$e = \frac{1}{2}\left(I - F^{-T} F^{-1}\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: AlmansiStrain_
-! USE BaseType, ONLY: DeformationGradient_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: AlmansiStrain
-! USE Rank2Tensor_Method, ONLY: AlmansiStrain_Pointer
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: LeftCauchyGreen
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/AlmansiStrain_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 4: pointers from F and from b
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(AlmansiStrain_) :: e
-!   CLASS(AlmansiStrain_), POINTER :: ptr
-!
-!   F = DeformationGradient(F0)
-!   e = AlmansiStrain(F)
-!   ptr => AlmansiStrain_Pointer(F)
-!   CALL OK(MAXVAL(ABS(ptr%T - e%T)) .LT. tol, "pointer: from F")
-!   CALL OK(ptr%isSym, "pointer: from F symmetric")
-!   DEALLOCATE (ptr)
-!   ptr => AlmansiStrain_Pointer(LeftCauchyGreen(F=F))
-!   CALL OK(MAXVAL(ABS(ptr%T - e%T)) .LT. tol, "pointer: from b")
-!   DEALLOCATE (ptr)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[AlmansiStrain]]
 
 INTERFACE AlmansiStrain_Pointer
   MODULE PURE FUNCTION Rank2Tensor_AlmansiStrainPtr1(F) RESULT(ans)
@@ -5163,51 +3090,25 @@ END INTERFACE AlmansiStrain_Pointer
 ! date: 2026-10-21
 ! summary: Pointer to a new Euler-Almansi strain from b
 !
+! Allocates a new [[AlmansiStrain_]] and returns a pointer to it.
+! The strain `e` comes from the left Cauchy-Green tensor `B`.
+! The result is symmetric, and `isSym` is true.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(AlmansiStrain_), POINTER - caller must deallocate
+!   ans : `CLASS(AlmansiStrain_), POINTER` - new object
 !
 ! Formula:
 !   $$e = \frac{1}{2}\left(I - b^{-1}\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: AlmansiStrain_
-! USE BaseType, ONLY: DeformationGradient_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: AlmansiStrain
-! USE Rank2Tensor_Method, ONLY: AlmansiStrain_Pointer
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: LeftCauchyGreen
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/AlmansiStrain_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: F0(3, 3) = RESHAPE( &
-!                         [1.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, 0.9_DFP, 0.2_DFP, &
-!                          0.0_DFP, -0.1_DFP, 1.1_DFP], [3, 3])
-!
-! ! Test 4: pointers from F and from b
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(AlmansiStrain_) :: e
-!   CLASS(AlmansiStrain_), POINTER :: ptr
-!
-!   F = DeformationGradient(F0)
-!   e = AlmansiStrain(F)
-!   ptr => AlmansiStrain_Pointer(F)
-!   CALL OK(MAXVAL(ABS(ptr%T - e%T)) .LT. tol, "pointer: from F")
-!   CALL OK(ptr%isSym, "pointer: from F symmetric")
-!   DEALLOCATE (ptr)
-!   ptr => AlmansiStrain_Pointer(LeftCauchyGreen(F=F))
-!   CALL OK(MAXVAL(ABS(ptr%T - e%T)) .LT. tol, "pointer: from b")
-!   DEALLOCATE (ptr)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[AlmansiStrain]]
 
 INTERFACE AlmansiStrain_Pointer
   MODULE PURE FUNCTION Rank2Tensor_AlmansiStrainPtr2(B) RESULT(ans)
@@ -5226,43 +3127,21 @@ END INTERFACE AlmansiStrain_Pointer
 ! date: 2026-10-21
 ! summary: Infinitesimal strain from a displacement gradient
 !
+! Returns the infinitesimal strain of the displacement gradient `gradU`.
+! It is the symmetric part of `gradU`.
+! The result is symmetric, and `isSym` is true.
+!
 ! Returns:
-!   ans : SmallStrain_ - symmetric tensor
+!   ans : `SmallStrain_` - symmetric tensor
 !
 ! Formula:
 !   $$\varepsilon = \frac{1}{2}\left(\nabla u + \nabla u^{T}\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: SmallStrain_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: SmallStrain
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/SmallStrain_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: gradU(3, 3) = RESHAPE( &
-!                         [0.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, -0.1_DFP, 0.2_DFP, &
-!                          0.4_DFP, -0.1_DFP, 0.1_DFP], [3, 3])
-! REAL(DFP), PARAMETER :: eps(3, 3) = RESHAPE( &
-!                         [0.2_DFP, 0.2_DFP, 0.2_DFP, &
-!                          0.2_DFP, -0.1_DFP, 0.05_DFP, &
-!                          0.2_DFP, 0.05_DFP, 0.1_DFP], [3, 3])
-!
-! ! Test 1: symmetric part of the displacement gradient
-! BLOCK
-!   TYPE(SmallStrain_) :: e
-!
-!   e = SmallStrain(gradU)
-!   CALL OK(MAXVAL(ABS(e%T - eps)) .LT. tol, "SmallStrain: components")
-!   CALL OK(e%isSym, "SmallStrain: symmetric")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[SmallStrain_Pointer]], [[GreenStrain]]
 
 INTERFACE SmallStrain
   MODULE PURE FUNCTION Rank2Tensor_SmallStrain(gradU) RESULT(ans)
@@ -5281,44 +3160,25 @@ END INTERFACE SmallStrain
 ! date: 2026-10-21
 ! summary: Pointer to a new infinitesimal strain
 !
+! Allocates a new [[SmallStrain_]] and returns a pointer to it.
+! The value is the same as that of [[SmallStrain]].
+! The result is symmetric, and `isSym` is true.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(SmallStrain_), POINTER - caller must deallocate
+!   ans : `CLASS(SmallStrain_), POINTER` - new object
 !
 ! Formula:
 !   $$\varepsilon = \frac{1}{2}\left(\nabla u + \nabla u^{T}\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: SmallStrain_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: SmallStrain_Pointer
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/SmallStrain_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: gradU(3, 3) = RESHAPE( &
-!                         [0.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, -0.1_DFP, 0.2_DFP, &
-!                          0.4_DFP, -0.1_DFP, 0.1_DFP], [3, 3])
-! REAL(DFP), PARAMETER :: eps(3, 3) = RESHAPE( &
-!                         [0.2_DFP, 0.2_DFP, 0.2_DFP, &
-!                          0.2_DFP, -0.1_DFP, 0.05_DFP, &
-!                          0.2_DFP, 0.05_DFP, 0.1_DFP], [3, 3])
-!
-! ! Test 3: pointer
-! BLOCK
-!   CLASS(SmallStrain_), POINTER :: ptr
-!
-!   ptr => SmallStrain_Pointer(gradU)
-!   CALL OK(MAXVAL(ABS(ptr%T - eps)) .LT. tol, "pointer: components")
-!   CALL OK(ptr%isSym, "pointer: symmetric")
-!   DEALLOCATE (ptr)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[SmallStrain]]
 
 INTERFACE SmallStrain_Pointer
   MODULE PURE FUNCTION Rank2Tensor_SmallStrainPtr(gradU) RESULT(ans)
@@ -5337,45 +3197,29 @@ END INTERFACE SmallStrain_Pointer
 ! date: 2026-10-21
 ! summary: Returns a [[VelocityGradient_]]
 !
+! Returns the velocity gradient `L` with the components of `mat`.
+! Row `i` and column `j` of `mat` hold the derivative of velocity
+! component `i` with respect to coordinate `j`.
+!
 ! Returns:
-!   ans : VelocityGradient_
+!   ans : `VelocityGradient_` - velocity gradient
 !
 ! Formula:
 !   $$L_{ij} = \frac{\partial v_i}{\partial x_j}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: VelocityGradient_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: VelocityGradient
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/VelocityGradient_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: L0(3, 3) = RESHAPE( &
-!                         [0.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, -0.1_DFP, 0.2_DFP, &
-!                          0.4_DFP, -0.1_DFP, 0.1_DFP], [3, 3])
-!
-! ! Test 1: from a matrix
-! BLOCK
-!   TYPE(VelocityGradient_) :: L
-!
-!   L = VelocityGradient(L0)
-!   CALL OK(MAXVAL(ABS(L%T - L0)) .LT. tol, "VelocityGradient: components")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[VelocityGradient_Pointer]], [[StrainRate]],
+! [[ContinuumSpin]]
 
 INTERFACE VelocityGradient
   MODULE PURE FUNCTION Rank2Tensor_VelocityGradient(mat) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(3, 3)
     !! components $\partial v_i/\partial x_j$, SHAPE(3,3)
     TYPE(VelocityGradient_) :: ans
-    !! velocityGradient_
+    !! velocity gradient
   END FUNCTION Rank2Tensor_VelocityGradient
 END INTERFACE VelocityGradient
 
@@ -5387,40 +3231,24 @@ END INTERFACE VelocityGradient
 ! date: 2026-10-21
 ! summary: Returns a pointer to a new [[VelocityGradient_]]
 !
+! Allocates a new [[VelocityGradient_]] and returns a pointer to it.
+! The new object holds the components of the 3x3 matrix `mat`.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(VelocityGradient_), POINTER - caller must deallocate
+!   ans : `CLASS(VelocityGradient_), POINTER` - new object
 !
 ! Formula:
 !   $$L_{ij} = \frac{\partial v_i}{\partial x_j}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: VelocityGradient_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: VelocityGradient_Pointer
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/VelocityGradient_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: L0(3, 3) = RESHAPE( &
-!                         [0.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, -0.1_DFP, 0.2_DFP, &
-!                          0.4_DFP, -0.1_DFP, 0.1_DFP], [3, 3])
-!
-! ! Test 2: pointer from a matrix
-! BLOCK
-!   CLASS(VelocityGradient_), POINTER :: ptr
-!
-!   ptr => VelocityGradient_Pointer(L0)
-!   CALL OK(ASSOCIATED(ptr), "pointer: associated")
-!   CALL OK(MAXVAL(ABS(ptr%T - L0)) .LT. tol, "pointer: components")
-!   DEALLOCATE (ptr)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[VelocityGradient]]
 
 INTERFACE VelocityGradient_Pointer
   MODULE PURE FUNCTION Rank2Tensor_VelocityGradientPtr(mat) RESULT(ans)
@@ -5439,44 +3267,22 @@ END INTERFACE VelocityGradient_Pointer
 ! date: 2026-10-21
 ! summary: Rate of deformation from a velocity gradient
 !
+! Returns the rate of deformation tensor `D` of the velocity gradient `L`.
+! It is the symmetric part of `L`.
+! The result is symmetric, and `isSym` is true.
+!
 ! Returns:
-!   ans : StrainRate_ - symmetric tensor
+!   ans : `StrainRate_` - symmetric tensor
 !
 ! Formula:
 !   $$D = \frac{1}{2}\left(L + L^{T}\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: StrainRate_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: StrainRate
-! USE Rank2Tensor_Method, ONLY: VelocityGradient
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/StrainRate_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: L0(3, 3) = RESHAPE( &
-!                         [0.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, -0.1_DFP, 0.2_DFP, &
-!                          0.4_DFP, -0.1_DFP, 0.1_DFP], [3, 3])
-!
-! ! Test 1: D is the symmetric part of L
-! BLOCK
-!   TYPE(StrainRate_) :: D
-!   REAL(DFP) :: expected(3, 3)
-!
-!   expected = RESHAPE([0.2_DFP, 0.2_DFP, 0.2_DFP, &
-!                       0.2_DFP, -0.1_DFP, 0.05_DFP, &
-!                       0.2_DFP, 0.05_DFP, 0.1_DFP], [3, 3])
-!   D = StrainRate(VelocityGradient(L0))
-!   CALL OK(MAXVAL(ABS(D%T - expected)) .LT. tol, "D: components")
-!   CALL OK(D%isSym, "D: symmetric flag")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[StrainRate_Pointer]], [[ContinuumSpin]],
+! [[VelocityGradient]]
 
 INTERFACE StrainRate
   MODULE PURE FUNCTION Rank2Tensor_StrainRate(L) RESULT(ans)
@@ -5495,53 +3301,25 @@ END INTERFACE StrainRate
 ! date: 2026-10-21
 ! summary: Pointer to a new rate of deformation tensor
 !
+! Allocates a new [[StrainRate_]] and returns a pointer to it.
+! The value is the same as that of [[StrainRate]].
+! The result is symmetric, and `isSym` is true.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(StrainRate_), POINTER - caller must deallocate
+!   ans : `CLASS(StrainRate_), POINTER` - new object
 !
 ! Formula:
 !   $$D = \frac{1}{2}\left(L + L^{T}\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: ContinuumSpin_
-! USE BaseType, ONLY: StrainRate_
-! USE BaseType, ONLY: VelocityGradient_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: ContinuumSpin_Pointer
-! USE Rank2Tensor_Method, ONLY: StrainRate_Pointer
-! USE Rank2Tensor_Method, ONLY: VelocityGradient
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/StrainRate_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: L0(3, 3) = RESHAPE( &
-!                         [0.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, -0.1_DFP, 0.2_DFP, &
-!                          0.4_DFP, -0.1_DFP, 0.1_DFP], [3, 3])
-!
-! ! Test 4: pointers to D and W
-! BLOCK
-!   TYPE(VelocityGradient_) :: L
-!   CLASS(StrainRate_), POINTER :: pD
-!   CLASS(ContinuumSpin_), POINTER :: pW
-!
-!   L = VelocityGradient(L0)
-!   pD => StrainRate_Pointer(L)
-!   pW => ContinuumSpin_Pointer(L)
-!   CALL OK(MAXVAL(ABS(pD%T - 0.5_DFP * (L0 + TRANSPOSE(L0)))) .LT. tol, &
-!           "pointer: D")
-!   CALL OK(pD%isSym, "pointer: D symmetric flag")
-!   CALL OK(MAXVAL(ABS(pW%T - 0.5_DFP * (L0 - TRANSPOSE(L0)))) .LT. tol, &
-!           "pointer: W")
-!   CALL OK(.NOT. pW%isSym, "pointer: W not symmetric flag")
-!   DEALLOCATE (pD)
-!   DEALLOCATE (pW)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[StrainRate]]
 
 INTERFACE StrainRate_Pointer
   MODULE PURE FUNCTION Rank2Tensor_StrainRatePtr(L) RESULT(ans)
@@ -5560,45 +3338,22 @@ END INTERFACE StrainRate_Pointer
 ! date: 2026-10-21
 ! summary: Spin tensor from a velocity gradient
 !
+! Returns the spin tensor `W` of the velocity gradient `L`.
+! It is the skew-symmetric part of `L`.
+! The result is not symmetric, and `isSym` is false.
+!
 ! Returns:
-!   ans : ContinuumSpin_ - skew-symmetric tensor
+!   ans : `ContinuumSpin_` - skew-symmetric tensor
 !
 ! Formula:
 !   $$W = \frac{1}{2}\left(L - L^{T}\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: ContinuumSpin_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: ContinuumSpin
-! USE Rank2Tensor_Method, ONLY: VelocityGradient
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/StrainRate_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: L0(3, 3) = RESHAPE( &
-!                         [0.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, -0.1_DFP, 0.2_DFP, &
-!                          0.4_DFP, -0.1_DFP, 0.1_DFP], [3, 3])
-!
-! ! Test 2: W is the skew part of L
-! BLOCK
-!   TYPE(ContinuumSpin_) :: W
-!   REAL(DFP) :: expected(3, 3)
-!
-!   expected = RESHAPE([0.0_DFP, -0.1_DFP, -0.2_DFP, &
-!                       0.1_DFP, 0.0_DFP, 0.15_DFP, &
-!                       0.2_DFP, -0.15_DFP, 0.0_DFP], [3, 3])
-!   W = ContinuumSpin(VelocityGradient(L0))
-!   CALL OK(MAXVAL(ABS(W%T - expected)) .LT. tol, "W: components")
-!   CALL OK(MAXVAL(ABS(W%T + TRANSPOSE(W%T))) .LT. tol, "W: skew")
-!   CALL OK(.NOT. W%isSym, "W: not symmetric flag")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[ContinuumSpin_Pointer]], [[StrainRate]],
+! [[VelocityGradient]]
 
 INTERFACE ContinuumSpin
   MODULE PURE FUNCTION Rank2Tensor_ContinuumSpin(L) RESULT(ans)
@@ -5617,53 +3372,24 @@ END INTERFACE ContinuumSpin
 ! date: 2026-10-21
 ! summary: Pointer to a new spin tensor
 !
+! Allocates a new [[ContinuumSpin_]] and returns a pointer to it.
+! The spin is the skew-symmetric part of the velocity gradient `L`.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(ContinuumSpin_), POINTER - caller must deallocate
+!   ans : `CLASS(ContinuumSpin_), POINTER` - new spin tensor
 !
 ! Formula:
 !   $$W = \frac{1}{2}\left(L - L^{T}\right)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: ContinuumSpin_
-! USE BaseType, ONLY: StrainRate_
-! USE BaseType, ONLY: VelocityGradient_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: ContinuumSpin_Pointer
-! USE Rank2Tensor_Method, ONLY: StrainRate_Pointer
-! USE Rank2Tensor_Method, ONLY: VelocityGradient
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/StrainRate_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: L0(3, 3) = RESHAPE( &
-!                         [0.2_DFP, 0.1_DFP, 0.0_DFP, &
-!                          0.3_DFP, -0.1_DFP, 0.2_DFP, &
-!                          0.4_DFP, -0.1_DFP, 0.1_DFP], [3, 3])
-!
-! ! Test 4: pointers to D and W
-! BLOCK
-!   TYPE(VelocityGradient_) :: L
-!   CLASS(StrainRate_), POINTER :: pD
-!   CLASS(ContinuumSpin_), POINTER :: pW
-!
-!   L = VelocityGradient(L0)
-!   pD => StrainRate_Pointer(L)
-!   pW => ContinuumSpin_Pointer(L)
-!   CALL OK(MAXVAL(ABS(pD%T - 0.5_DFP * (L0 + TRANSPOSE(L0)))) .LT. tol, &
-!           "pointer: D")
-!   CALL OK(pD%isSym, "pointer: D symmetric flag")
-!   CALL OK(MAXVAL(ABS(pW%T - 0.5_DFP * (L0 - TRANSPOSE(L0)))) .LT. tol, &
-!           "pointer: W")
-!   CALL OK(.NOT. pW%isSym, "pointer: W not symmetric flag")
-!   DEALLOCATE (pD)
-!   DEALLOCATE (pW)
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[ContinuumSpin]]
 
 INTERFACE ContinuumSpin_Pointer
   MODULE PURE FUNCTION Rank2Tensor_ContinuumSpinPtr(L) RESULT(ans)
@@ -5682,47 +3408,23 @@ END INTERFACE ContinuumSpin_Pointer
 ! date: 2026-10-21
 ! summary: Returns a [[Stress_]] from a 3x3 matrix
 !
-! `isSym` of the result is true when `mat` is symmetric within a
-! relative tolerance of 1e-12.
+! Builds a [[Stress_]] from the matrix `mat`.
+! `isSym` of the result is true when `mat` is symmetric.
+! The check allows a difference between `mat(i,j)` and `mat(j,i)` of
+! up to `1.0E-12` times the largest absolute component of `mat`.
+! The stress measure of the result is `stressType`.
 !
 ! Returns:
-!   ans : Stress_
+!   ans : `Stress_` - stress with the components of `mat`
 !
 ! Formula:
 !   $$\sigma_{ij} = \mathrm{mat}_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressMeasureCauchy
-! USE Rank2Tensor_Method, ONLY: Stress
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Stress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-!
-! ! Test 1: from a symmetric matrix
-! BLOCK
-!   TYPE(Stress_) :: sig
-!
-!   sig = Stress(s0, StressMeasureCauchy)
-!   CALL OK(MAXVAL(ABS(sig%T - s0)) .LT. tol, "mat: components")
-!   CALL OK(sig%isSym, "mat: isSym is true")
-!   CALL OK(sig%stressType .EQ. StressMeasureCauchy, "mat: stressType")
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/Stress_test_1.F90
+! See also: [[Stress_Pointer]], [[Initiate]]
 
 INTERFACE Stress
   MODULE PURE FUNCTION Rank2Tensor_Stress1(mat, stressType) RESULT(ans)
@@ -5731,7 +3433,7 @@ INTERFACE Stress
     INTEGER(I4B), INTENT(IN) :: stressType
     !! one of the `StressMeasure*` constants
     TYPE(Stress_) :: ans
-    !! stress_
+    !! stress with the components of `mat`
   END FUNCTION Rank2Tensor_Stress1
 END INTERFACE Stress
 
@@ -5743,45 +3445,23 @@ END INTERFACE Stress
 ! date: 2026-10-21
 ! summary: Returns a [[Stress_]] from a [[Rank2Tensor_]]
 !
+! Builds a [[Stress_]] by copying the components of `T`.
+! `isSym` of the result is true when the components are symmetric.
+! The check allows a difference between `T%T(i,j)` and `T%T(j,i)` of
+! up to `1.0E-12` times the largest absolute component.
+! The stress measure of the result is `stressType`.
+!
 ! Returns:
-!   ans : Stress_
+!   ans : `Stress_` - stress with the components of `T`
 !
 ! Formula:
 !   $$\sigma_{ij} = T_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressMeasurePK2
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Rank2Tensor_Method, ONLY: Stress
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Stress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-!
-! ! Test 3: from a Rank2Tensor_
-! BLOCK
-!   TYPE(Stress_) :: sig
-!
-!   sig = Stress(Rank2Tensor(s0, .TRUE.), StressMeasurePK2)
-!   CALL OK(MAXVAL(ABS(sig%T - s0)) .LT. tol, "Rank2Tensor: components")
-!   CALL OK(sig%isSym, "Rank2Tensor: isSym is true")
-!   CALL OK(sig%stressType .EQ. StressMeasurePK2, "Rank2Tensor: stressType")
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/Stress_test_1.F90
+! See also: [[Stress_Pointer]]
 
 INTERFACE Stress
   MODULE PURE FUNCTION Rank2Tensor_Stress2(T, stressType) RESULT(ans)
@@ -5790,7 +3470,7 @@ INTERFACE Stress
     INTEGER(I4B), INTENT(IN) :: stressType
     !! one of the `StressMeasure*` constants
     TYPE(Stress_) :: ans
-    !! stress_
+    !! stress with the components of `T`
   END FUNCTION Rank2Tensor_Stress2
 END INTERFACE Stress
 
@@ -5802,50 +3482,27 @@ END INTERFACE Stress
 ! date: 2026-10-21
 ! summary: Returns a symmetric [[Stress_]] from a [[VoigtRank2Tensor_]]
 !
+! Builds a [[Stress_]] from the Voigt tensor `V`.
+! The result is symmetric.
+! The diagonal terms are the first three entries of `V%V`.
+! Each shear term is the matching entry of `V%V` times `V%scale`.
+! The stress measure of the result is `stressType`.
+!
 ! Returns:
-!   ans : Stress_ - symmetric
+!   ans : `Stress_` - symmetric stress
 !
 ! Formula:
-!   $$\sigma_{12} = \sigma_{21} = \mathrm{Scale}\, V_4$$
+!   $$\sigma_{ii} = V_i,\quad \sigma_{12} = \sigma_{21} = s V_4,\quad
+!   \sigma_{23} = \sigma_{32} = s V_5,\quad
+!   \sigma_{13} = \sigma_{31} = s V_6$$
+!
+! Here $s$ is `V%scale`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StrainTypeVoigt
-! USE GlobalData, ONLY: StressMeasureCauchy
-! USE GlobalData, ONLY: StressMeasureMandel
-! USE GlobalData, ONLY: StressTypeVoigt
-! USE Rank2Tensor_Method, ONLY: Stress
-! USE Test_Method, ONLY: OK
-! USE VoigtRank2Tensor_Method, ONLY: VoigtRank2Tensor
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Stress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-!
-! ! Test 4: from a stress-like and a strain-like VoigtRank2Tensor_
-! BLOCK
-!   TYPE(Stress_) :: sig
-!
-!   sig = Stress(VoigtRank2Tensor(s0, StressTypeVoigt), StressMeasureMandel)
-!   CALL OK(MAXVAL(ABS(sig%T - s0)) .LT. tol, "Voigt stress: components")
-!   CALL OK(sig%isSym, "Voigt stress: isSym is true")
-!   CALL OK(sig%stressType .EQ. StressMeasureMandel, "Voigt: stressType")
-!   sig = Stress(VoigtRank2Tensor(s0, StrainTypeVoigt), StressMeasureCauchy)
-!   CALL OK(MAXVAL(ABS(sig%T - s0)) .LT. tol, "Voigt strain: components")
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/Stress_test_1.F90
+! See also: [[Stress_Pointer]]
 
 INTERFACE Stress
   MODULE PURE FUNCTION Rank2Tensor_Stress3(V, stressType) RESULT(ans)
@@ -5866,47 +3523,28 @@ END INTERFACE Stress
 ! date: 2026-10-21
 ! summary: Returns a pointer to a new [[Stress_]] from a 3x3 matrix
 !
+! Allocates a new [[Stress_]] and returns a pointer to it.
+! The new stress holds the components of `mat`.
+! `isSym` is true when `mat` is symmetric.
+! The check allows a difference between `mat(i,j)` and `mat(j,i)` of
+! up to `1.0E-12` times the largest absolute component of `mat`.
+! The stress measure is `stressType`.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(Stress_), POINTER - caller must deallocate
+!   ans : `CLASS(Stress_), POINTER` - new stress
 !
 ! Formula:
 !   $$\sigma_{ij} = \mathrm{mat}_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressMeasureKirchhoff
-! USE Rank2Tensor_Method, ONLY: Stress_Pointer
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Stress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-!
-! ! Test 5: Stress_Pointer from a matrix
-! BLOCK
-!   CLASS(Stress_), POINTER :: ptr
-!
-!   ptr => Stress_Pointer(s0, StressMeasureKirchhoff)
-!   CALL OK(ASSOCIATED(ptr), "pointer mat: associated")
-!   CALL OK(MAXVAL(ABS(ptr%T - s0)) .LT. tol, "pointer mat: components")
-!   CALL OK(ptr%isSym, "pointer mat: isSym is true")
-!   CALL OK(ptr%stressType .EQ. StressMeasureKirchhoff, &
-!           "pointer mat: stressType")
-!   DEALLOCATE (ptr)
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/Stress_test_1.F90
+! See also: [[Stress]]
 
 INTERFACE Stress_Pointer
   MODULE PURE FUNCTION Rank2Tensor_StressPtr1(mat, stressType) RESULT(ans)
@@ -5927,45 +3565,28 @@ END INTERFACE Stress_Pointer
 ! date: 2026-10-21
 ! summary: Returns a pointer to a new [[Stress_]] from a tensor
 !
+! Allocates a new [[Stress_]] and returns a pointer to it.
+! The new stress holds the components of `T`.
+! `isSym` is true when the components are symmetric.
+! The check allows a difference between `T%T(i,j)` and `T%T(j,i)` of
+! up to `1.0E-12` times the largest absolute component.
+! The stress measure is `stressType`.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(Stress_), POINTER - caller must deallocate
+!   ans : `CLASS(Stress_), POINTER` - new stress
 !
 ! Formula:
 !   $$\sigma_{ij} = T_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressMeasurePK2
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Rank2Tensor_Method, ONLY: Stress_Pointer
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Stress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-!
-! ! Test 6: Stress_Pointer from a Rank2Tensor_
-! BLOCK
-!   CLASS(Stress_), POINTER :: ptr
-!
-!   ptr => Stress_Pointer(Rank2Tensor(s0, .TRUE.), StressMeasurePK2)
-!   CALL OK(MAXVAL(ABS(ptr%T - s0)) .LT. tol, "pointer T: components")
-!   CALL OK(ptr%stressType .EQ. StressMeasurePK2, "pointer T: stressType")
-!   DEALLOCATE (ptr)
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/Stress_test_1.F90
+! See also: [[Stress]]
 
 INTERFACE Stress_Pointer
   MODULE PURE FUNCTION Rank2Tensor_StressPtr2(T, stressType) RESULT(ans)
@@ -5986,49 +3607,32 @@ END INTERFACE Stress_Pointer
 ! date: 2026-10-21
 ! summary: Returns a pointer to a new [[Stress_]] from a Voigt tensor
 !
+! Allocates a new [[Stress_]] and returns a pointer to it.
+! The components come from the Voigt tensor `V`.
+! The new stress is symmetric.
+! The diagonal terms are the first three entries of `V%V`.
+! Each shear term is the matching entry of `V%V` times `V%scale`.
+! The stress measure is `stressType`.
+!
+! @warning
+! The caller owns the pointer and must deallocate it.
+! @endwarning
+!
 ! Returns:
-!   ans : CLASS(Stress_), POINTER - caller must deallocate
+!   ans : `CLASS(Stress_), POINTER` - new stress
 !
 ! Formula:
-!   $$\sigma_{12} = \sigma_{21} = \mathrm{Scale}\, V_4$$
+!   $$\sigma_{ii} = V_i,\quad \sigma_{12} = \sigma_{21} = s V_4,\quad
+!   \sigma_{23} = \sigma_{32} = s V_5,\quad
+!   \sigma_{13} = \sigma_{31} = s V_6$$
+!
+! Here $s$ is `V%scale`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressMeasurePK1
-! USE GlobalData, ONLY: StressTypeVoigt
-! USE Rank2Tensor_Method, ONLY: Stress_Pointer
-! USE Test_Method, ONLY: OK
-! USE VoigtRank2Tensor_Method, ONLY: VoigtRank2Tensor
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/Stress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-!
-! ! Test 7: Stress_Pointer from a VoigtRank2Tensor_
-! BLOCK
-!   CLASS(Stress_), POINTER :: ptr
-!
-!   ptr => Stress_Pointer(VoigtRank2Tensor(s0, StressTypeVoigt), &
-!                         StressMeasurePK1)
-!   CALL OK(MAXVAL(ABS(ptr%T - s0)) .LT. tol, "pointer Voigt: components")
-!   CALL OK(ptr%isSym, "pointer Voigt: isSym is true")
-!   CALL OK(ptr%stressType .EQ. StressMeasurePK1, &
-!           "pointer Voigt: stressType")
-!   DEALLOCATE (ptr)
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/Stress_test_1.F90
+! See also: [[Stress]]
 
 INTERFACE Stress_Pointer
   MODULE PURE FUNCTION Rank2Tensor_StressPtr3(V, stressType) RESULT(ans)
@@ -6049,45 +3653,19 @@ END INTERFACE Stress_Pointer
 ! date: 2026-10-21
 ! summary: Initiate a [[Stress_]] from a 3x3 matrix
 !
+! Copies `mat` into `obj` and sets `stressType` as its stress measure.
+! `obj%isSym` is true when `mat` is symmetric.
+! The check allows a difference between `mat(i,j)` and `mat(j,i)` of
+! up to `1.0E-12` times the largest absolute component of `mat`.
+!
 ! Formula:
 !   $$\sigma_{ij} = \mathrm{mat}_{ij}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressMeasureCauchy
-! USE GlobalData, ONLY: StressMeasurePK1
-! USE Rank2Tensor_Method, ONLY: Initiate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 5](|base|Rank2Tensor/examples/Initiate_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: S0(3, 3) = RESHAPE([1.0_DFP, 4.0_DFP, 6.0_DFP, &
-!                                             4.0_DFP, 2.0_DFP, 5.0_DFP, &
-!                                             6.0_DFP, 5.0_DFP, 3.0_DFP], &
-!                                            [3, 3])
-!
-! ! Test 5: a Stress from a matrix and a stress measure
-! BLOCK
-!   TYPE(Stress_) :: sig
-!   REAL(DFP) :: mat(3, 3)
-!
-!   CALL Initiate(sig, S0, StressMeasureCauchy)
-!   CALL OK(MAXVAL(ABS(sig%T - S0)) .LT. tol, "stress: T")
-!   CALL OK(sig%isSym, "stress: symmetric matrix gives isSym")
-!   CALL OK(sig%stressType .EQ. StressMeasureCauchy, "stress: stressType")
-!   mat = S0
-!   mat(1, 2) = 0.0_DFP
-!   CALL Initiate(sig, mat, StressMeasurePK1)
-!   CALL OK(.NOT. sig%isSym, "stress: non-symmetric matrix")
-!   CALL OK(sig%stressType .EQ. StressMeasurePK1, "stress: PK1")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[Stress]], [[Stress_Pointer]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE Rank2Tensor_InitiateStress(obj, mat, stressType)
@@ -6108,44 +3686,17 @@ END INTERFACE Initiate
 ! date: 2026-10-21
 ! summary: Returns the stress measure of a [[Stress_]]
 !
-! Returns:
-!   ans : INTEGER(I4B) - one of the `StressMeasure*` constants
+! Returns the stress measure `obj%stressType`.
+! It is one of the `StressMeasure*` constants.
 !
-! Formula:
-!   $$\mathrm{ans} = \mathrm{obj\%stressType}$$
+! Returns:
+!   ans : INTEGER(I4B) - stress measure of `obj`
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressMeasureKirchhoff
-! USE GlobalData, ONLY: StressMeasurePK1
-! USE Rank2Tensor_Method, ONLY: GetStressType
-! USE Rank2Tensor_Method, ONLY: Stress
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/GetStressType_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-!
-! ! Test 1: GetStressType returns the measure given to the constructor
-! BLOCK
-!   TYPE(Stress_) :: sig
-!
-!   sig = Stress(s0, StressMeasureKirchhoff)
-!   CALL OK(GetStressType(sig) .EQ. StressMeasureKirchhoff, &
-!           "GetStressType: Kirchhoff")
-!   sig = Stress(s0, StressMeasurePK1)
-!   CALL OK(GetStressType(sig) .EQ. StressMeasurePK1, &
-!           "GetStressType: PK1")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[SetStressType]]
 
 INTERFACE GetStressType
   MODULE PURE FUNCTION Rank2Tensor_GetStressType(obj) RESULT(ans)
@@ -6164,47 +3715,18 @@ END INTERFACE GetStressType
 ! date: 2026-10-21
 ! summary: Sets the stress measure of a [[Stress_]]
 !
-! Only the label is changed, the components are not converted. Use
-! [[ConvertStress]] to change the measure.
+! Changes only the label `obj%stressType`.
+! The components are not converted.
 !
-! Formula:
-!   $$\mathrm{obj\%stressType} = \mathrm{stressType}$$
+! @note
+! Use [[ConvertStress]] to change the measure and the components.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressMeasureCauchy
-! USE GlobalData, ONLY: StressMeasureMandel
-! USE Rank2Tensor_Method, ONLY: GetStressType
-! USE Rank2Tensor_Method, ONLY: SetStressType
-! USE Rank2Tensor_Method, ONLY: Stress
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/GetStressType_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-!
-! ! Test 3: SetStressType changes the label but not the components
-! BLOCK
-!   TYPE(Stress_) :: sig
-!
-!   sig = Stress(s0, StressMeasureCauchy)
-!   CALL SetStressType(sig, StressMeasureMandel)
-!   CALL OK(GetStressType(sig) .EQ. StressMeasureMandel, &
-!           "SetStressType: new measure")
-!   CALL OK(MAXVAL(ABS(sig%T - s0)) .LT. tol, &
-!           "SetStressType: components unchanged")
-!   CALL OK(sig%isSym, "SetStressType: isSym unchanged")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[GetStressType]], [[ConvertStress]]
 
 INTERFACE SetStressType
   MODULE PURE SUBROUTINE Rank2Tensor_SetStressType(obj, stressType)
@@ -6223,9 +3745,17 @@ END INTERFACE SetStressType
 ! date: 2026-10-21
 ! summary: Converts a stress to another stress measure
 !
-! The conversion goes through the Kirchhoff stress $\tau$. In debug
-! mode an unknown stress measure (of obj or of the target) stops the
-! program; in release mode it is not checked.
+! Converts `obj` to the stress measure `stressType`.
+! It takes the measure of `obj` from `obj%stressType`.
+! The result has `stressType` as its measure.
+!
+! The conversion has two steps.
+!
+! 1. Convert `obj` to the Kirchhoff stress $\tau$.
+! 2. Convert $\tau$ to the target measure.
+!
+! The table lists both steps.
+! $J$ is the determinant of `F`.
 !
 ! | measure   | to $\tau$             | from $\tau$            |
 ! | --------- | --------------------- | ---------------------- |
@@ -6235,63 +3765,36 @@ END INTERFACE SetStressType
 ! | PK2       | $F S F^{T}$           | $F^{-1}\tau F^{-T}$    |
 ! | Mandel    | $F^{-T} M F^{T}$      | $F^{T}\tau F^{-T}$     |
 !
+! The `isSym` flag of the result is false for PK1 and Mandel stress.
+! For the other measures it is true when the result is symmetric.
+!
+! @note
+! `F` must be invertible.
+! @endnote
+!
+! @warning
+! In debug mode an unknown stress measure stops the program.
+! This holds for the measure of `obj` and for `stressType`.
+! In release mode the measures are not checked, and the result is not
+! defined.
+! @endwarning
+!
 ! Changes:
-!   - 2026-11-13: the check of the stress measure is done only in debug
+!   - 2026-11-13: the check of the stress measure runs only in debug
 !     mode
 !
 ! Returns:
-!   ans : Stress_ - stress in the target measure
+!   ans : `Stress_` - stress in the target measure
 !
 ! Formula:
 !   $$\tau = J\sigma = P F^{T} = F S F^{T},\quad M = F^{T} P = C S$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: LGT
-! USE GlobalData, ONLY: StressMeasureCauchy
-! USE GlobalData, ONLY: StressMeasureMandel
-! USE Rank2Tensor_Method, ONLY: ConvertStress
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: Stress
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/ConvertStress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-!
-! ! Test 5: with F = I all measures are equal
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(Stress_) :: sig, X
-!   INTEGER(I4B) :: a
-!   LOGICAL(LGT) :: isok
-!
-!   F = DeformationGradient(Eye3)
-!   sig = Stress(s0, StressMeasureCauchy)
-!   isok = .TRUE.
-!   DO a = StressMeasureCauchy, StressMeasureMandel
-!     X = ConvertStress(sig, F, a)
-!     isok = isok .AND. MAXVAL(ABS(X%T - s0)) .LT. tol
-!     isok = isok .AND. X%stressType .EQ. a
-!   END DO
-!   CALL OK(isok, "F = I: all measures equal sigma")
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/ConvertStress_test_1.F90
+! See also: [[CauchyStress]], [[KirchhoffStress]], [[PK1Stress]],
+! [[PK2Stress]], [[MandelStress]]
 
 INTERFACE ConvertStress
   MODULE FUNCTION Rank2Tensor_ConvertStress(obj, F, stressType) &
@@ -6315,56 +3818,25 @@ END INTERFACE ConvertStress
 ! date: 2026-10-21
 ! summary: Cauchy stress from any stress measure
 !
+! Converts `obj` to the Cauchy stress.
+! It takes the measure of `obj` from `obj%stressType`.
+! The Cauchy stress is the true stress in the current configuration.
+!
+! @note
+! `F` must be invertible.
+! @endnote
+!
 ! Returns:
-!   ans : Stress_ - Cauchy stress
+!   ans : `Stress_` - Cauchy stress
 !
 ! Formula:
 !   $$\sigma = J^{-1}\tau$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressMeasureCauchy
-! USE Rank2Tensor_Method, ONLY: CauchyStress
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: PK2Stress
-! USE Rank2Tensor_Method, ONLY: Stress
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/ConvertStress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-! REAL(DFP), PARAMETER :: f0(3, 3) = RESHAPE( &
-!                         [2.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                          0.5_DFP, 1.0_DFP, 0.0_DFP, &
-!                          0.0_DFP, 0.2_DFP, 1.0_DFP], [3, 3])
-!
-! ! Test 4: Cauchy stress back from PK2
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(Stress_) :: S, sig
-!
-!   F = DeformationGradient(f0)
-!   S = PK2Stress(Stress(s0, StressMeasureCauchy), F)
-!   sig = CauchyStress(S, F)
-!   CALL OK(MAXVAL(ABS(sig%T - s0)) .LT. tol, "S -> sigma: components")
-!   CALL OK(sig%stressType .EQ. StressMeasureCauchy, &
-!           "S -> sigma: stressType")
-!   CALL OK(sig%isSym, "S -> sigma: isSym is true")
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/ConvertStress_test_1.F90
+! See also: [[ConvertStress]]
 
 INTERFACE CauchyStress
   MODULE FUNCTION Rank2Tensor_CauchyStress(obj, F) RESULT(ans)
@@ -6385,52 +3857,25 @@ END INTERFACE CauchyStress
 ! date: 2026-10-21
 ! summary: Kirchhoff stress from any stress measure
 !
+! Converts `obj` to the Kirchhoff stress.
+! It takes the measure of `obj` from `obj%stressType`.
+! The Kirchhoff stress is the Cauchy stress scaled by $J$.
+!
+! @note
+! `F` must be invertible.
+! @endnote
+!
 ! Returns:
-!   ans : Stress_ - Kirchhoff stress
+!   ans : `Stress_` - Kirchhoff stress
 !
 ! Formula:
 !   $$\tau = J\sigma$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressMeasureCauchy
-! USE GlobalData, ONLY: StressMeasureKirchhoff
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: KirchhoffStress
-! USE Rank2Tensor_Method, ONLY: Stress
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/ConvertStress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-! REAL(DFP), PARAMETER :: f0(3, 3) = RESHAPE( &
-!                         [2.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                          0.5_DFP, 1.0_DFP, 0.0_DFP, &
-!                          0.0_DFP, 0.2_DFP, 1.0_DFP], [3, 3])
-!
-! ! Test 1: Kirchhoff stress tau = J sigma
-! BLOCK
-!   TYPE(Stress_) :: tau
-!
-!   tau = KirchhoffStress(Stress(s0, StressMeasureCauchy), &
-!                         DeformationGradient(f0))
-!   CALL OK(MAXVAL(ABS(tau%T - 2.0_DFP * s0)) .LT. tol, "tau = J sigma")
-!   CALL OK(tau%stressType .EQ. StressMeasureKirchhoff, "tau: stressType")
-!   CALL OK(tau%isSym, "tau: isSym is true")
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/ConvertStress_test_1.F90
+! See also: [[ConvertStress]]
 
 INTERFACE KirchhoffStress
   MODULE FUNCTION Rank2Tensor_KirchhoffStress(obj, F) RESULT(ans)
@@ -6451,60 +3896,26 @@ END INTERFACE KirchhoffStress
 ! date: 2026-10-21
 ! summary: First Piola-Kirchhoff stress from any stress measure
 !
+! Converts `obj` to the first Piola-Kirchhoff stress.
+! It takes the measure of `obj` from `obj%stressType`.
+! This stress relates the current force to the reference area.
+! It is not symmetric, so `ans%isSym` is false.
+!
+! @note
+! `F` must be invertible.
+! @endnote
+!
 ! Returns:
-!   ans : Stress_ - first Piola-Kirchhoff stress (not symmetric)
+!   ans : `Stress_` - first Piola-Kirchhoff stress
 !
 ! Formula:
 !   $$P = \tau F^{-T}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressMeasureCauchy
-! USE GlobalData, ONLY: StressMeasurePK1
-! USE GlobalData, ONLY: StressMeasurePK2
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: PK1Stress
-! USE Rank2Tensor_Method, ONLY: PK2Stress
-! USE Rank2Tensor_Method, ONLY: Stress
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/ConvertStress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-! REAL(DFP), PARAMETER :: f0(3, 3) = RESHAPE( &
-!                         [2.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                          0.5_DFP, 1.0_DFP, 0.0_DFP, &
-!                          0.0_DFP, 0.2_DFP, 1.0_DFP], [3, 3])
-!
-! ! Test 2: first Piola-Kirchhoff stress P = F S
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(Stress_) :: sig, P, S
-!
-!   F = DeformationGradient(f0)
-!   sig = Stress(s0, StressMeasureCauchy)
-!   P = PK1Stress(sig, F)
-!   S = PK2Stress(sig, F)
-!   CALL OK(MAXVAL(ABS(P%T - MATMUL(f0, S%T))) .LT. tol, "P = F S")
-!   CALL OK(P%stressType .EQ. StressMeasurePK1, "P: stressType")
-!   CALL OK(.NOT. P%isSym, "P: isSym is false")
-!   CALL OK(S%stressType .EQ. StressMeasurePK2, "S: stressType")
-!   CALL OK(S%isSym, "S: isSym is true")
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/ConvertStress_test_1.F90
+! See also: [[ConvertStress]], [[PK2Stress]]
 
 INTERFACE PK1Stress
   MODULE FUNCTION Rank2Tensor_PK1Stress(obj, F) RESULT(ans)
@@ -6525,60 +3936,26 @@ END INTERFACE PK1Stress
 ! date: 2026-10-21
 ! summary: Second Piola-Kirchhoff stress from any stress measure
 !
+! Converts `obj` to the second Piola-Kirchhoff stress.
+! It takes the measure of `obj` from `obj%stressType`.
+! This stress lives in the reference configuration.
+! It is symmetric when the Cauchy stress is symmetric.
+!
+! @note
+! `F` must be invertible.
+! @endnote
+!
 ! Returns:
-!   ans : Stress_ - second Piola-Kirchhoff stress
+!   ans : `Stress_` - second Piola-Kirchhoff stress
 !
 ! Formula:
 !   $$S = F^{-1}\tau F^{-T}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressMeasureCauchy
-! USE GlobalData, ONLY: StressMeasurePK1
-! USE GlobalData, ONLY: StressMeasurePK2
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: PK1Stress
-! USE Rank2Tensor_Method, ONLY: PK2Stress
-! USE Rank2Tensor_Method, ONLY: Stress
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/ConvertStress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-! REAL(DFP), PARAMETER :: f0(3, 3) = RESHAPE( &
-!                         [2.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                          0.5_DFP, 1.0_DFP, 0.0_DFP, &
-!                          0.0_DFP, 0.2_DFP, 1.0_DFP], [3, 3])
-!
-! ! Test 2: first Piola-Kirchhoff stress P = F S
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(Stress_) :: sig, P, S
-!
-!   F = DeformationGradient(f0)
-!   sig = Stress(s0, StressMeasureCauchy)
-!   P = PK1Stress(sig, F)
-!   S = PK2Stress(sig, F)
-!   CALL OK(MAXVAL(ABS(P%T - MATMUL(f0, S%T))) .LT. tol, "P = F S")
-!   CALL OK(P%stressType .EQ. StressMeasurePK1, "P: stressType")
-!   CALL OK(.NOT. P%isSym, "P: isSym is false")
-!   CALL OK(S%stressType .EQ. StressMeasurePK2, "S: stressType")
-!   CALL OK(S%isSym, "S: isSym is true")
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/ConvertStress_test_1.F90
+! See also: [[ConvertStress]], [[PK1Stress]]
 
 INTERFACE PK2Stress
   MODULE FUNCTION Rank2Tensor_PK2Stress(obj, F) RESULT(ans)
@@ -6599,64 +3976,28 @@ END INTERFACE PK2Stress
 ! date: 2026-10-21
 ! summary: Mandel stress from any stress measure
 !
-! This is the "Eshelby-like" stress of the old Stress_Class.
+! Converts `obj` to the Mandel stress.
+! It takes the measure of `obj` from `obj%stressType`.
+! This is the "Eshelby-like" stress of the old `Stress_Class`.
+! It is not symmetric in general, so `ans%isSym` is false.
+!
+! @note
+! `F` must be invertible.
+! @endnote
 !
 ! Returns:
-!   ans : Stress_ - Mandel stress (not symmetric in general)
+!   ans : `Stress_` - Mandel stress
 !
 ! Formula:
 !   $$M = F^{T}\tau F^{-T} = F^{T} P = C S$$
 !
+! Here $C$ is the right Cauchy-Green tensor $F^{T}F$.
+!
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: DeformationGradient_
-! USE BaseType, ONLY: Stress_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: StressMeasureCauchy
-! USE GlobalData, ONLY: StressMeasureMandel
-! USE Rank2Tensor_Method, ONLY: DeformationGradient
-! USE Rank2Tensor_Method, ONLY: MandelStress
-! USE Rank2Tensor_Method, ONLY: PK1Stress
-! USE Rank2Tensor_Method, ONLY: PK2Stress
-! USE Rank2Tensor_Method, ONLY: Stress
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/ConvertStress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, 20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-! REAL(DFP), PARAMETER :: f0(3, 3) = RESHAPE( &
-!                         [2.0_DFP, 0.0_DFP, 0.0_DFP, &
-!                          0.5_DFP, 1.0_DFP, 0.0_DFP, &
-!                          0.0_DFP, 0.2_DFP, 1.0_DFP], [3, 3])
-!
-! ! Test 3: Mandel stress M = C S = F^T P
-! BLOCK
-!   TYPE(DeformationGradient_) :: F
-!   TYPE(Stress_) :: sig, P, S, M
-!
-!   F = DeformationGradient(f0)
-!   sig = Stress(s0, StressMeasureCauchy)
-!   P = PK1Stress(sig, F)
-!   S = PK2Stress(sig, F)
-!   M = MandelStress(sig, F)
-!   CALL OK(MAXVAL(ABS(M%T - MATMUL(MATMUL(TRANSPOSE(f0), f0), S%T))) &
-!           .LT. tol, "M = C S")
-!   CALL OK(MAXVAL(ABS(M%T - MATMUL(TRANSPOSE(f0), P%T))) .LT. tol, &
-!           "M = F^T P")
-!   CALL OK(M%stressType .EQ. StressMeasureMandel, "M: stressType")
-!   CALL OK(.NOT. M%isSym, "M: isSym is false")
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/ConvertStress_test_1.F90
+! See also: [[ConvertStress]]
 
 INTERFACE MandelStress
   MODULE FUNCTION Rank2Tensor_MandelStress(obj, F) RESULT(ans)
@@ -6677,48 +4018,27 @@ END INTERFACE MandelStress
 ! date: 2026-10-21
 ! summary: Mean (hydrostatic) stress
 !
+! Returns one third of the trace of the stress `obj`.
+! This is the part of the stress that changes volume only.
+!
 ! Returns:
-!   ans : REAL(DFP)
+!   ans : REAL(DFP) - mean stress
 !
 ! Formula:
 !   $$\sigma_m = \frac{1}{3}\mathrm{tr}(\sigma)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: EquivalentStress
-! USE Rank2Tensor_Method, ONLY: MeanStress
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/MeanStress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 1: uniaxial stress diag(6, 0, 0)
-! BLOCK
-!   TYPE(Rank2Tensor_) :: sig
-!   REAL(DFP) :: s0(3, 3)
-!
-!   s0 = 0.0_DFP
-!   s0(1, 1) = 6.0_DFP
-!   sig = Rank2Tensor(s0, .TRUE.)
-!   CALL OK(ABS(MeanStress(sig) - 2.0_DFP) .LT. tol, "uniaxial: mean = 2")
-!   CALL OK(ABS(EquivalentStress(sig) - 6.0_DFP) .LT. tol, &
-!           "uniaxial: equivalent = 6")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[EquivalentStress]], [[MeanStressDerivative]]
 
 INTERFACE MeanStress
   MODULE PURE FUNCTION Rank2Tensor_MeanStress(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress
     REAL(DFP) :: ans
-    !! REAL(DFP)
+    !! mean stress, one third of the trace of `obj`
   END FUNCTION Rank2Tensor_MeanStress
 END INTERFACE MeanStress
 
@@ -6730,48 +4050,29 @@ END INTERFACE MeanStress
 ! date: 2026-10-21
 ! summary: von Mises equivalent stress
 !
+! Returns the von Mises equivalent stress of `obj`.
+! It is a single number that measures the shear load.
+! It uses the second invariant $J_2$ of the deviatoric stress.
+! If $J_2$ is negative, the function uses zero instead.
+!
 ! Returns:
-!   ans : REAL(DFP)
+!   ans : REAL(DFP) - equivalent stress, not negative
 !
 ! Formula:
 !   $$\bar{\sigma} = \sqrt{3 J_2}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: EquivalentStress
-! USE Rank2Tensor_Method, ONLY: MeanStress
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/MeanStress_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 1: uniaxial stress diag(6, 0, 0)
-! BLOCK
-!   TYPE(Rank2Tensor_) :: sig
-!   REAL(DFP) :: s0(3, 3)
-!
-!   s0 = 0.0_DFP
-!   s0(1, 1) = 6.0_DFP
-!   sig = Rank2Tensor(s0, .TRUE.)
-!   CALL OK(ABS(MeanStress(sig) - 2.0_DFP) .LT. tol, "uniaxial: mean = 2")
-!   CALL OK(ABS(EquivalentStress(sig) - 6.0_DFP) .LT. tol, &
-!           "uniaxial: equivalent = 6")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[MeanStress]], [[J2]]
 
 INTERFACE EquivalentStress
   MODULE PURE FUNCTION Rank2Tensor_EquivalentStress(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress
     REAL(DFP) :: ans
-    !! REAL(DFP)
+    !! von Mises equivalent stress
   END FUNCTION Rank2Tensor_EquivalentStress
 END INTERFACE EquivalentStress
 
@@ -6783,7 +4084,14 @@ END INTERFACE EquivalentStress
 ! date: 2026-10-21
 ! summary: Haigh-Westergaard coordinates of a stress
 !
-! `lodeType` is `SineLode` or `CosineLode` (default).
+! Returns the Haigh-Westergaard coordinates of the stress `obj`.
+! The coordinates are $\xi$ along the hydrostatic axis, $\rho$ as the
+! distance from that axis, and $\theta$ as the Lode angle.
+!
+! `lodeType` selects the Lode angle convention.
+! Use `SineLode` or `CosineLode`.
+! The default is `CosineLode`.
+! If the deviatoric stress is zero, $\theta$ is zero.
 !
 ! Returns:
 !   ans : REAL(DFP), SIZE(3) - $[\xi, \rho, \theta]$
@@ -6792,38 +4100,13 @@ END INTERFACE EquivalentStress
 !   $$\xi = \frac{I_1}{\sqrt{3}},\quad \rho = \sqrt{2 J_2},\quad
 !   \theta = \mathrm{LodeAngle}(\sigma)$$
 !
+! Here $I_1$ is the trace of the stress.
+!
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: HaighWestergaard
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/HaighWestergaard_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP), PARAMETER :: atol = 1.0E-6_DFP
-!
-! ! Test 1: uniaxial tension diag(6, 0, 0), default (cosine) Lode angle
-! BLOCK
-!   TYPE(Rank2Tensor_) :: sig
-!   REAL(DFP) :: s0(3, 3), hw(3)
-!
-!   s0 = 0.0_DFP
-!   s0(1, 1) = 6.0_DFP
-!   sig = Rank2Tensor(s0, .TRUE.)
-!   hw = HaighWestergaard(sig)
-!   CALL OK(ABS(hw(1) - 6.0_DFP / SQRT(3.0_DFP)) .LT. tol, &
-!           "tension: xi = I1/sqrt(3)")
-!   CALL OK(ABS(hw(2) - SQRT(24.0_DFP)) .LT. tol, &
-!           "tension: rho = sqrt(2 J2)")
-!   CALL OK(ABS(hw(3)) .LT. atol, "tension: cosine theta = 0")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! See also: [[LodeAngle]], [[EquivalentStress]]
 
 INTERFACE HaighWestergaard
   MODULE PURE FUNCTION Rank2Tensor_HaighWestergaard(obj, lodeType) &
@@ -6831,7 +4114,8 @@ INTERFACE HaighWestergaard
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: lodeType
-    !! lode angle convention
+    !! Lode angle convention, `SineLode` or `CosineLode`
+    !! default is `CosineLode`
     REAL(DFP) :: ans(3)
     !! $[\xi, \rho, \theta]$, SIZE(3)
   END FUNCTION Rank2Tensor_HaighWestergaard
@@ -6845,65 +4129,31 @@ END INTERFACE HaighWestergaard
 ! date: 2026-10-21
 ! summary: Derivative of the mean stress with respect to stress
 !
+! The result is one third of the identity tensor.
+! It does not depend on the values of `obj`.
+! The argument only keeps the call the same as for the other derivatives.
+!
 ! For the Voigt form that is work conjugate to the engineering strain,
 ! use `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
 !
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric
+!   ans : `Rank2Tensor_` - symmetric, equal to $I/3$
 !
 ! Formula:
 !   $$\frac{\partial \sigma_m}{\partial \sigma} = \frac{1}{3} I$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: MeanStress
-! USE Rank2Tensor_Method, ONLY: MeanStressDerivative
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/J2Derivative_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
-! REAL(DFP), PARAMETER :: fdTol = 1.0E-6_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, -20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-! REAL(DFP), PARAMETER :: E(3, 3) = RESHAPE( &
-!                         [0.3_DFP, -0.2_DFP, 0.5_DFP, &
-!                          -0.2_DFP, 0.7_DFP, 0.1_DFP, &
-!                          0.5_DFP, 0.1_DFP, -0.4_DFP], [3, 3])
-!
-! ! Test 1: MeanStressDerivative is I/3 and matches finite differences
-! BLOCK
-!   TYPE(Rank2Tensor_) :: D
-!   REAL(DFP) :: fd
-!
-!   D = MeanStressDerivative(Rank2Tensor(s0, .TRUE.))
-!   CALL OK(MAXVAL(ABS(D%T - Eye3 / 3.0_DFP)) .LT. tol, "mean: D = I/3")
-!   CALL OK(D%isSym, "mean: isSym is true")
-!   fd = (MeanStress(Rank2Tensor(s0 + h * E, .TRUE.)) &
-!         - MeanStress(Rank2Tensor(s0 - h * E, .TRUE.))) / (2.0_DFP * h)
-!   CALL OK(ABS(SUM(D%T * E) - fd) .LT. fdTol, "mean: D:E = finite diff")
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/J2Derivative_test_1.F90
+! See also: [[MeanStress]], [[J2Derivative]]
 
 INTERFACE MeanStressDerivative
   MODULE PURE FUNCTION Rank2Tensor_MeanStressDerivative(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
-    !! stress
+    !! stress, its values are not used
     TYPE(Rank2Tensor_) :: ans
-    !! symmetric
+    !! derivative, symmetric, equal to one third of the identity
   END FUNCTION Rank2Tensor_MeanStressDerivative
 END INTERFACE MeanStressDerivative
 
@@ -6915,68 +4165,32 @@ END INTERFACE MeanStressDerivative
 ! date: 2026-10-21
 ! summary: Derivative of J2 with respect to stress
 !
-! The stress is assumed symmetric. For the Voigt form that is work
-! conjugate to the engineering strain, use
-! `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
+! Returns the derivative of the second invariant $J_2$ of the deviatoric
+! stress with respect to the stress `obj`.
+! The result is the deviatoric part of `obj`.
+! The code assumes that `obj` is symmetric.
+!
+! For the Voigt form that is work conjugate to the engineering strain,
+! use `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
 !
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric
+!   ans : `Rank2Tensor_` - symmetric, `ans%isSym` is true
 !
 ! Formula:
 !   $$\frac{\partial J_2}{\partial \sigma} = s = \mathrm{dev}(\sigma)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: Eye3
-! USE Rank2Tensor_Method, ONLY: J2
-! USE Rank2Tensor_Method, ONLY: J2Derivative
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/J2Derivative_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
-! REAL(DFP), PARAMETER :: fdTol = 1.0E-6_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, -20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-! REAL(DFP), PARAMETER :: E(3, 3) = RESHAPE( &
-!                         [0.3_DFP, -0.2_DFP, 0.5_DFP, &
-!                          -0.2_DFP, 0.7_DFP, 0.1_DFP, &
-!                          0.5_DFP, 0.1_DFP, -0.4_DFP], [3, 3])
-!
-! ! Test 2: J2Derivative is dev(sigma) and matches finite differences
-! BLOCK
-!   TYPE(Rank2Tensor_) :: D
-!   REAL(DFP) :: fd, dev(3, 3)
-!
-!   dev = s0 - (s0(1, 1) + s0(2, 2) + s0(3, 3)) / 3.0_DFP * Eye3
-!   D = J2Derivative(Rank2Tensor(s0, .TRUE.))
-!   CALL OK(MAXVAL(ABS(D%T - dev)) .LT. tol, "J2: D = dev(sigma)")
-!   CALL OK(D%isSym, "J2: isSym is true")
-!   fd = (J2(Rank2Tensor(s0 + h * E, .TRUE.)) &
-!         - J2(Rank2Tensor(s0 - h * E, .TRUE.))) / (2.0_DFP * h)
-!   CALL OK(ABS(SUM(D%T * E) - fd) .LT. fdTol * ABS(fd), &
-!           "J2: D:E = finite diff")
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/J2Derivative_test_1.F90
+! See also: [[J2]], [[Deviatoric]], [[J3Derivative]]
 
 INTERFACE J2Derivative
   MODULE PURE FUNCTION Rank2Tensor_J2Derivative(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
-    !! stress
+    !! stress, assumed symmetric
     TYPE(Rank2Tensor_) :: ans
-    !! symmetric
+    !! derivative of J2, the deviatoric part of `obj`
   END FUNCTION Rank2Tensor_J2Derivative
 END INTERFACE J2Derivative
 
@@ -6988,67 +4202,35 @@ END INTERFACE J2Derivative
 ! date: 2026-10-21
 ! summary: Derivative of J3 with respect to stress (Hill tensor)
 !
-! The stress is assumed symmetric. For the Voigt form that is work
-! conjugate to the engineering strain, use
-! `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
+! Returns the derivative of the third invariant $J_3$ of the deviatoric
+! stress with respect to the stress `obj`.
+! This derivative is also called the Hill tensor.
+! The code assumes that `obj` is symmetric.
+!
+! The result has zero trace.
+! Here $s$ is the deviatoric part of `obj`.
+!
+! For the Voigt form that is work conjugate to the engineering strain,
+! use `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
 !
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric
+!   ans : `Rank2Tensor_` - symmetric, `ans%isSym` is true
 !
 ! Formula:
 !   $$\frac{\partial J_3}{\partial \sigma} = s s - \frac{2}{3} J_2 I$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: J3
-! USE Rank2Tensor_Method, ONLY: J3Derivative
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/J2Derivative_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
-! REAL(DFP), PARAMETER :: fdTol = 1.0E-6_DFP
-! REAL(DFP), PARAMETER :: s0(3, 3) = RESHAPE( &
-!                         [10.0_DFP, 2.0_DFP, 3.0_DFP, &
-!                          2.0_DFP, -20.0_DFP, 4.0_DFP, &
-!                          3.0_DFP, 4.0_DFP, 30.0_DFP], [3, 3])
-! REAL(DFP), PARAMETER :: E(3, 3) = RESHAPE( &
-!                         [0.3_DFP, -0.2_DFP, 0.5_DFP, &
-!                          -0.2_DFP, 0.7_DFP, 0.1_DFP, &
-!                          0.5_DFP, 0.1_DFP, -0.4_DFP], [3, 3])
-!
-! ! Test 3: J3Derivative matches finite differences and is deviatoric
-! BLOCK
-!   TYPE(Rank2Tensor_) :: D
-!   REAL(DFP) :: fd
-!
-!   D = J3Derivative(Rank2Tensor(s0, .TRUE.))
-!   CALL OK(ABS(D%T(1, 1) + D%T(2, 2) + D%T(3, 3)) .LT. 1.0E-9_DFP, &
-!           "J3: trace of D = 0")
-!   CALL OK(MAXVAL(ABS(D%T - TRANSPOSE(D%T))) .LT. tol, "J3: D symmetric")
-!   fd = (J3(Rank2Tensor(s0 + h * E, .TRUE.)) &
-!         - J3(Rank2Tensor(s0 - h * E, .TRUE.))) / (2.0_DFP * h)
-!   CALL OK(ABS(SUM(D%T * E) - fd) .LT. fdTol * ABS(fd), &
-!           "J3: D:E = finite diff")
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/J2Derivative_test_1.F90
+! See also: [[J3]], [[Deviatoric]], [[J2Derivative]]
 
 INTERFACE J3Derivative
   MODULE PURE FUNCTION Rank2Tensor_J3Derivative(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
-    !! stress
+    !! stress, assumed symmetric
     TYPE(Rank2Tensor_) :: ans
-    !! symmetric
+    !! derivative of J3, symmetric with zero trace
   END FUNCTION Rank2Tensor_J3Derivative
 END INTERFACE J3Derivative
 
@@ -7060,13 +4242,19 @@ END INTERFACE J3Derivative
 ! date: 2026-10-21
 ! summary: Derivative of the equivalent stress with respect to stress
 !
-! The stress is assumed symmetric. The result is zero when the
-! equivalent stress is zero. For the Voigt form that is work conjugate
-! to the engineering strain, use
-! `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
+! Returns the derivative of the equivalent (von Mises) stress
+! $\bar{\sigma}$ with respect to the stress `obj`.
+! The code assumes that `obj` is symmetric.
+!
+! If the equivalent stress is zero, the derivative is not defined.
+! The function then returns the zero tensor.
+! Here $s$ is the deviatoric part of `obj`.
+!
+! For the Voigt form that is work conjugate to the engineering strain,
+! use `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
 !
 ! Returns:
-!   ans : Rank2Tensor_ - symmetric
+!   ans : `Rank2Tensor_` - symmetric, `ans%isSym` is true
 !
 ! Formula:
 !   $$\frac{\partial \bar{\sigma}}{\partial \sigma} =
@@ -7074,44 +4262,16 @@ END INTERFACE J3Derivative
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: Rank2Tensor_
-! USE GlobalData, ONLY: DFP
-! USE Rank2Tensor_Method, ONLY: EquivalentStressDerivative
-! USE Rank2Tensor_Method, ONLY: Rank2Tensor
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Rank2Tensor/examples/J2Derivative_test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! ! Test 5: uniaxial stress diag(6, 0, 0) gives D = diag(1, -1/2, -1/2)
-! BLOCK
-!   TYPE(Rank2Tensor_) :: D
-!   REAL(DFP) :: a0(3, 3)
-!
-!   a0 = 0.0_DFP
-!   a0(1, 1) = 6.0_DFP
-!   D = EquivalentStressDerivative(Rank2Tensor(a0, .TRUE.))
-!   a0 = 0.0_DFP
-!   a0(1, 1) = 1.0_DFP
-!   a0(2, 2) = -0.5_DFP
-!   a0(3, 3) = -0.5_DFP
-!   CALL OK(MAXVAL(ABS(D%T - a0)) .LT. tol, "equivalent: uniaxial D")
-! END BLOCK
-!
-! END PROGRAM main
-!```
-!
-! Full example:
-! src/modules/Rank2Tensor/examples/J2Derivative_test_1.F90
+! See also: [[EquivalentStress]], [[J2Derivative]]
 
 INTERFACE EquivalentStressDerivative
   MODULE PURE FUNCTION Rank2Tensor_EquivalentStressDeriv(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
-    !! stress
+    !! stress, assumed symmetric
     TYPE(Rank2Tensor_) :: ans
-    !! symmetric
+    !! derivative, symmetric; zero if the equivalent stress is zero
   END FUNCTION Rank2Tensor_EquivalentStressDeriv
 END INTERFACE EquivalentStressDerivative
 

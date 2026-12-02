@@ -17,13 +17,12 @@
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-08-22
-! summary: Hashing utilities, a unique number for a string.
+! summary: Hashing utilities, an integer hash of a string.
 !
-! Description:
-!   This module contains hashing utilities.
+! This module holds hashing utilities.
 !
-!   - `StringToUID` converts a string into an integer by using the
-!     polynomial rolling hash.
+! - `StringToUID` converts a string into an integer. It uses the
+!   polynomial rolling hash.
 
 MODULE HashingUtility
 USE GlobalData, ONLY: I4B, LGT, DFP
@@ -33,86 +32,73 @@ PRIVATE
 PUBLIC :: StringToUID
 
 !----------------------------------------------------------------------------
-!                                                StringToUID@HashingMethods
+!                                                       StringToUID@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-08-22
 ! summary: Returns an integer (a hash) for a given string.
 !
-! Description:
-!   Returns an integer for the string `charVar` by using the polynomial
-!   rolling hash. The same string always gives the same integer, and a
-!   different order of the characters gives a different integer in
-!   general. Different strings can, however, have the same value (a
-!   collision), so the result should not be used as a guaranteed unique
-!   identifier.
+! This function returns an integer for the string `charVar`. It uses the
+! polynomial rolling hash.
 !
-!   - Only `LEN_TRIM(charVar)` characters are used, so the trailing
-!     blanks are ignored. The leading blanks are part of the string.
-!   - An empty string (or a string of blanks) gives 0.
-!   - The weight of a character `c` is `ICHAR(c) - ICHAR('A') + 1`.
-!     Therefore `A` to `Z` have the weights 1 to 26, and `a` to `z`
-!     have the weights 33 to 58.
-!   - The characters with a code smaller than `ICHAR('A')`, such as
-!     digits, `*`, `-` and blank, have a zero or negative weight. As
-!     `MOD` keeps the sign of its first argument, the result is
-!     negative for some strings, e.g., `x**2`.
-!   - For a string of letters the result is in the range $[0, m)$.
+! The same string always gives the same integer. A different order of the
+! characters gives a different integer in general.
 !
-!   The parameters are $p = 53$ and $m = 1000009$.
+! Different strings can share one value. Such a clash is a collision.
 !
-!   Reference: https://cp-algorithms.com/string/string-hashing.html
+! @warning
+! Do not use the result as a guaranteed unique identifier.
+! @endwarning
 !
-! Arguments:
-!   charVar : CHARACTER(*) - the string to be hashed
+! The function follows these rules.
+!
+! - The function reads the first `LEN_TRIM(charVar)` characters. It skips
+!   trailing blanks. Leading blanks count as part of the string.
+! - An empty string, or a string of blanks, gives 0.
+! - The weight of a character `c` is `ICHAR(c) - ICHAR('A') + 1`. Thus
+!   `A` to `Z` have the weights 1 to 26, and `a` to `z` have the weights
+!   33 to 58.
+! - Characters with a code below `ICHAR('A')` have a zero or negative
+!   weight. Digits, `*`, `-` and blank are examples.
+! - For a string of letters, the result is in the range $[0, m)$.
+!
+! @note
+! `MOD` keeps the sign of its first argument. The result is therefore
+! negative for some strings, for example `x**2`.
+! @endnote
+!
+! The parameters are $p = 53$ and $m = 1000009$.
+! For more details, see https://cp-algorithms.com/string/string-hashing.html
 !
 ! Returns:
 !   ans : INTEGER(I4B) - hash of `charVar`
 !
 ! Formula:
-!   Let $n$ = `LEN_TRIM(charVar)` and let $c_i$ be the weight of the
+!   Let $n$ be `LEN_TRIM(charVar)`. Let $c_i$ be the weight of the
 !   $i$-th character. Then
 !
-!   $$\mathrm{ans} = \left( \sum_{i=1}^{n} c_i\, p^{\,i-1} \right)
-!   \bmod m$$
+!   $$\mathrm{ans} \equiv \sum_{i=1}^{n} c_i\, p^{\,i-1} \pmod{m}$$
 !
-!   The sum is evaluated term by term, and the remainder is taken after
-!   each addition, so that no integer overflow occurs.
+!   The result lies in $(-m, m)$. Strings of letters give the remainder in
+!   $[0, m)$. Other strings can give this remainder minus $m$.
+!
+!   The function adds the terms one by one. It takes the remainder after
+!   each addition, so no integer overflow occurs.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE HashingUtility, ONLY: StringToUID
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! ! The code of a character c is ICHAR(c) - ICHAR('A') + 1, so that
-! ! A = 1, B = 2, ..., Z = 26, a = 33, ..., z = 58.
-! CALL OK(StringToUID("A") .EQ. 1_I4B, "A = 1")
-! CALL OK(StringToUID("B") .EQ. 2_I4B, "B = 2")
-! CALL OK(StringToUID("Z") .EQ. 26_I4B, "Z = 26")
-! CALL OK(StringToUID("a") .EQ. 33_I4B, "a = 33")
-! CALL OK(StringToUID("z") .EQ. 58_I4B, "z = 58")
-!
-! ! The base of the polynomial is p = 53
-! ! AB = 1 + 2 * 53, BA = 2 + 1 * 53, AAA = 1 + 53 + 53**2
-! CALL OK(StringToUID("AB") .EQ. 107_I4B, "AB = 107")
-! CALL OK(StringToUID("BA") .EQ. 55_I4B, "BA = 55")
-! CALL OK(StringToUID("AAA") .EQ. 2863_I4B, "AAA = 2863")
-!
-! CALL OK(StringToUID("AB") .NE. StringToUID("BA"), "order matters")
-! CALL OK(StringToUID("A") .NE. StringToUID("a"), "case matters")
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Utility/examples/StringToUID_test_1.F90)
+! - [test 2](|base|Utility/examples/StringToUID_test_2.F90)
+! - [test 3](|base|Utility/examples/StringToUID_test_3.F90)
+! - [test 4](|base|Utility/examples/StringToUID_test_4.F90)
 
 INTERFACE StringToUID
   MODULE PURE FUNCTION StringToUID_PolyRoll(charVar) RESULT(Ans)
     CHARACTER(*), INTENT(IN) :: charVar
+    !! the string to hash
     INTEGER(I4B) :: ans
+    !! hash of `charVar`
   END FUNCTION StringToUID_PolyRoll
 END INTERFACE StringToUID
 

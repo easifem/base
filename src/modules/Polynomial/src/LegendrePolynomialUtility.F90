@@ -18,38 +18,16 @@
 ! date: 2026-10-30
 ! summary: Legendre evaluation, recurrence, quadrature and transforms.
 !
-! Standard Legendre normalization has P_n(1)=1. Evaluation degree n and
-! quadrature point count n are distinct concepts.
+! This module collects the tools for Legendre polynomials on the interval
+! `[-1, 1]` with weight `1`. It covers the recurrence coefficients, norms,
+! evaluation, gradients, quadrature rules and transforms.
 !
-! Arguments:
-!   None at module scope; see the public interfaces.
+! The standard Legendre polynomial `P_n` satisfies `P_n(1) = 1`.
+! The degree `n` of a polynomial is not the same as the number of
+! quadrature points. Check the argument description of each routine.
 !
-! Returns:
-!   Public polynomial and interpolation procedures.
-!
-! Formula:
-! $$P_0=1,\quad P_1=x,\quad w(x)=1$$
-!
-! Examples
-!
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-!
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LegendreEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(0.5_DFP*(3.0_DFP*x*x-1.0_DFP)))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(LegendreEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! The docs write `qp` for `TypeQuadratureOpt` of `BaseType`. For example,
+! `qp%Gauss` selects the Gauss rule.
 
 MODULE LegendrePolynomialUtility
 USE GlobalData, ONLY: DFP
@@ -102,40 +80,31 @@ PUBLIC :: LegendreDMatEvenOdd
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return a monic recurrence diagonal coefficient.
+! summary: Return the coefficient alpha of the monic Legendre recurrence.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! Returns $\alpha_n$ in the recurrence of the monic Legendre polynomials
+! $\pi_j$. A monic polynomial has leading coefficient one.
+!
+! $$ \pi_{n+1} = (x - \alpha_n) \pi_n - \beta_n \pi_{n-1} $$
+!
+! The result is always zero, because the Legendre polynomials are
+! symmetric about `x = 0`.
 !
 ! Returns:
-!   ans : REAL(DFP).
-!
-! Formula:
-! $$\pi_{n+1}=(x-\alpha_n)\pi_n-\beta_n\pi_{n-1}$$
+!   ans : REAL(DFP) - the coefficient $\alpha_n$, which is `0`
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreAlpha
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/LegendreAlpha_test_1.F90)
 !
-! y = LegendreAlpha(n=2_I4B)
-! CALL OK(ABS(y-(0.0_DFP)) < 1.0E-11_DFP, &
-!   "Degree two coefficient or norm")
-! END PROGRAM main
-!```
+! See also: [[LegendreBeta]], [[GetLegendreRecurrenceCoeff]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreAlpha(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial
+    !! index of the coefficient, use `n >= 0`
     REAL(DFP) :: ans
-    !! answer
+    !! the coefficient $\alpha_n$, always zero
   END FUNCTION LegendreAlpha
 END INTERFACE
 
@@ -145,44 +114,34 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return a monic recurrence beta coefficient.
+! summary: Return the coefficient beta of the monic Legendre recurrence.
 !
-! For beta, n=0 denotes the weight integral; the displayed norm ratio uses
-! monic squared norms.
+! Returns $\beta_n$ in the recurrence of the monic Legendre polynomials
+! $\pi_j$. A monic polynomial has leading coefficient one.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! $$ \pi_{n+1} = (x - \alpha_n) \pi_n - \beta_n \pi_{n-1} $$
+!
+! For `n = 0`, the value is the integral of the weight over `[-1, 1]`,
+! which is `2`.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - the coefficient $\beta_n$
 !
 ! Formula:
-! $$\beta_0=\int_{-1}^{1}w(x)\,dx,\quad \beta_n=\widehat h_n/\widehat
-! h_{n-1}$$
+!   $$ \beta_0 = 2, \quad \beta_n = \frac{n^2}{4n^2-1} \;\; (n \ge 1) $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreBeta
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/LegendreBeta_test_1.F90)
 !
-! y = LegendreBeta(n=2_I4B)
-! CALL OK(ABS(y-(4.0_DFP/15.0_DFP)) < 1.0E-11_DFP, &
-!   "Degree two coefficient or norm")
-! END PROGRAM main
-!```
+! See also: [[LegendreAlpha]], [[GetLegendreRecurrenceCoeff]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreBeta(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial
+    !! index of the coefficient, use `n >= 0`
     REAL(DFP) :: ans
-    !! answer
+    !! the coefficient $\beta_n$
   END FUNCTION LegendreBeta
 END INTERFACE
 
@@ -192,49 +151,38 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return monic three term recurrence coefficients.
+! summary: Return the coefficients of the monic Legendre recurrence.
 !
-! Arrays are indexed from zero and contain n coefficients. Use n>=1.
-! betaCoeff(0) stores the weight integral.
+! Computes `n` coefficients of the three term recurrence of the monic
+! Legendre polynomials $\pi_j$. A monic polynomial has leading
+! coefficient one. The recurrence is
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Recurrence length or matrix size; use n>=1.
-!   alphaCoeff : REAL(DFP), INTENT(OUT)(0:n - 1). Monic recurrence diagonal
-! coefficients, indexed from zero.
-!   betaCoeff : REAL(DFP), INTENT(OUT)(0:n - 1). Monic recurrence beta values;
-! index zero is the weight integral.
+! $$ \pi_{j+1} = (x - \alpha_j) \pi_j - \beta_j \pi_{j-1} $$
 !
-! Returns:
-!   Writes alphaCoeff(0:n - 1), betaCoeff(0:n - 1).
+! The arrays start at index `0`. The value `betaCoeff(0)` is the integral
+! of the weight over `[-1, 1]`, which is `2`.
+!
+! If `n < 1`, the routine returns and leaves the arrays unchanged.
 !
 ! Formula:
-! $$\pi_{j+1}=(x-\alpha_j)\pi_j-\beta_j\pi_{j-1}$$
+!   $$ \alpha_j = 0, \quad \beta_0 = 2, \quad
+!   \beta_j = \frac{j^2}{4j^2-1} \;\; (j \ge 1) $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: GetLegendreRecurrenceCoeff
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: a(0:2), b(0:2)
+! - [test 1](|base|Polynomial/examples/GetLegendreRecurrenceCoeff_test_1.F90)
 !
-! CALL GetLegendreRecurrenceCoeff(n=3_I4B, alphaCoeff=a, betaCoeff=b)
-! CALL OK(MAXVAL(ABS(a)) < 1.0E-11_DFP, &
-!   "Symmetric family has zero diagonal")
-! CALL OK(ABS(b(2)-4.0_DFP/15.0_DFP) &
-!   < 1.0E-11_DFP, "Monic beta coefficient")
-! END PROGRAM main
-!```
+! See also: [[GetLegendreRecurrenceCoeff2]], [[LegendreAlpha]],
+! [[LegendreBeta]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetLegendreRecurrenceCoeff(n, alphaCoeff, betaCoeff)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial, it should be greater than 1
+    !! number of coefficients, use `n >= 1`
     REAL(DFP), INTENT(OUT) :: alphaCoeff(0:n - 1)
+    !! coefficients $\alpha_j$, size is `n`, all zero
     REAL(DFP), INTENT(OUT) :: betaCoeff(0:n - 1)
+    !! coefficients $\beta_j$, size is `n`
   END SUBROUTINE GetLegendreRecurrenceCoeff
 END INTERFACE
 
@@ -244,56 +192,37 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return standard three term recurrence coefficients.
+! summary: Return the coefficients of the standard Legendre recurrence.
 !
-! Arrays are indexed from zero and contain n coefficients. Use n>=1.
-! Initialize the family specific degree zero and degree one polynomials before
-! advancing the recurrence.
+! Computes `n` coefficients of the three term recurrence of the standard
+! Legendre polynomials $P_j$. The recurrence is
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Recurrence length or matrix size; use n>=1.
-!   A : REAL(DFP), INTENT(OUT)(0:n - 1). Multiplier of x in the standard three
-! term recurrence.
-!   B : REAL(DFP), INTENT(OUT)(0:n - 1). Constant term in the standard three
-! term recurrence.
-!   C : REAL(DFP), INTENT(OUT)(0:n - 1). Multiplier of the previous
-! polynomial, subtracted in the recurrence.
+! $$ P_{j+1} = (A_j x + B_j) P_j - C_j P_{j-1} $$
 !
-! Returns:
-!   Writes A(0:n - 1), B(0:n - 1), C(0:n - 1).
+! The arrays start at index `0`. The caller must set `P_0 = 1` and
+! `P_1 = x` before using the recurrence.
+!
+! If `n < 1`, the routine returns and leaves the arrays unchanged.
 !
 ! Formula:
-! $$p_{j+1}=(A_j x+B_j)p_j-C_j p_{j-1}$$
+!   $$ A_j = \frac{2j+1}{j+1}, \quad B_j = 0, \quad C_j = \frac{j}{j+1} $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: GetLegendreRecurrenceCoeff2
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: a(0:2), b(0:2), c(0:2)
+! - [test 1](|base|Polynomial/examples/GetLegendreRecurrenceCoeff2_test_1.F90)
 !
-! CALL GetLegendreRecurrenceCoeff2(n=3_I4B, A=a, B=b, C=c)
-! CALL OK(MAXVAL(ABS(b)) < 1.0E-11_DFP, &
-!   "Symmetric family has no constant recurrence term")
-! CALL OK(ABS(a(1)-1.5_DFP) < 1.0E-11_DFP, &
-!   "Degree two recurrence multiplier")
-! END PROGRAM main
-!```
+! See also: [[GetLegendreRecurrenceCoeff]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetLegendreRecurrenceCoeff2(n, A, B, C)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial, it should be greater than 1
+    !! number of coefficients, use `n >= 1`
     REAL(DFP), INTENT(OUT) :: A(0:n - 1)
-    !! size is n
+    !! multiplier of `x`, size is `n`
     REAL(DFP), INTENT(OUT) :: B(0:n - 1)
-    !! this coefficient is zero
+    !! constant term, size is `n`, always zero
     REAL(DFP), INTENT(OUT) :: C(0:n - 1)
-    !! size is n
+    !! multiplier of the previous polynomial, size is `n`
   END SUBROUTINE GetLegendreRecurrenceCoeff2
 END INTERFACE
 
@@ -303,40 +232,29 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return the coefficient of the highest power.
+! summary: Return the leading coefficient of a Legendre polynomial.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! Returns the coefficient of $x^n$ in the standard Legendre polynomial
+! of degree `n`.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - the leading coefficient $k_n$
 !
 ! Formula:
-! $$p_n(x)=k_n x^n+\cdots$$
+!   $$ k_n = \frac{(2n)!}{2^n (n!)^2} $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreLeadingCoeff
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/LegendreLeadingCoeff_test_1.F90)
 !
-! y = LegendreLeadingCoeff(n=2_I4B)
-! CALL OK(ABS(y-(1.5_DFP)) < 1.0E-11_DFP, &
-!   "Degree two coefficient or norm")
-! END PROGRAM main
-!```
+! See also: [[LegendreLeadingCoeffRatio]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreLeadingCoeff(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial
+    !! polynomial degree, use `n >= 0`
     REAL(DFP) :: ans
-    !! answer
+    !! coefficient of $x^n$ in the degree `n` polynomial
   END FUNCTION LegendreLeadingCoeff
 END INTERFACE
 
@@ -346,40 +264,29 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return the ratio of consecutive leading coefficients.
+! summary: Return the ratio of two consecutive leading coefficients.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! Returns the leading coefficient of the standard Legendre polynomial of
+! degree `n+1` divided by the one of degree `n`.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - the ratio $k_{n+1}/k_n$
 !
 ! Formula:
-! $$r_n=k_{n+1}/k_n$$
+!   $$ \frac{k_{n+1}}{k_n} = \frac{2n+1}{n+1} $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreLeadingCoeffRatio
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/LegendreLeadingCoeffRatio_test_1.F90)
 !
-! y = LegendreLeadingCoeffRatio(n=2_I4B)
-! CALL OK(ABS(y-(5.0_DFP/3.0_DFP)) < 1.0E-11_DFP, &
-!   "Degree two coefficient or norm")
-! END PROGRAM main
-!```
+! See also: [[LegendreLeadingCoeff]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreLeadingCoeffRatio(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial
+    !! polynomial degree, use `n >= 0`
     REAL(DFP) :: ans
-    !! answer
+    !! ratio of the leading coefficients of degree `n+1` and `n`
   END FUNCTION LegendreLeadingCoeffRatio
 END INTERFACE
 
@@ -389,38 +296,29 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return the weighted squared norm.
+! summary: Return the squared norm of the Legendre polynomial of degree n.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! Returns the integral of the square of the standard Legendre polynomial
+! of degree `n` over `[-1, 1]`. The weight is `1`.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - the squared norm $h_n$
 !
 ! Formula:
-! $$h_n=\int_{-1}^{1}p_n(x)^2w(x)\,dx$$
+!   $$ h_n = \int_{-1}^{1} P_n(x)^2 \, dx = \frac{2}{2n+1} $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreNormSQR
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/LegendreNormSQR_test_1.F90)
 !
-! y = LegendreNormSQR(n=2_I4B)
-! CALL OK(ABS(y-(2.0_DFP/5.0_DFP)) < 1.0E-11_DFP, &
-!   "Degree two coefficient or norm")
-! END PROGRAM main
-!```
+! See also: [[LegendreNormSQR2]], [[LegendreNormSQRRatio]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreNormSQR(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, use `n >= 0`
     REAL(DFP) :: ans
+    !! squared norm of the degree `n` polynomial
   END FUNCTION LegendreNormSQR
 END INTERFACE
 
@@ -430,38 +328,30 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return weighted squared norms from degree zero through n.
+! summary: Return the squared norms of degrees zero through n.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! Returns an array with the squared norm of every standard Legendre
+! polynomial from degree `0` to degree `n`. The weight is `1` on the
+! interval `[-1, 1]`.
 !
 ! Returns:
-!   ans : REAL(DFP)(0:n).
+!   ans : REAL(DFP) - array indexed from `0` to `n`
 !
 ! Formula:
-! $$h_j=\int_{-1}^{1}p_j(x)^2w(x)\,dx,\quad 0\le j\le n$$
+!   $$ h_j = \frac{2}{2j+1}, \quad 0 \le j \le n $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreNormSQR2
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y(0:2)
+! - [test 1](|base|Polynomial/examples/LegendreNormSQR2_test_1.F90)
 !
-! y = LegendreNormSQR2(n=2_I4B)
-! CALL OK(ABS(y(2)-(2.0_DFP/5.0_DFP)) < 1.0E-11_DFP, &
-!   "Norm array includes degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreNormSQR]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreNormSQR2(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, use `n >= 0`
     REAL(DFP) :: ans(0:n)
+    !! squared norms, `ans(j)` is the value for degree `j`
   END FUNCTION LegendreNormSQR2
 END INTERFACE
 
@@ -471,38 +361,30 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return the ratio of consecutive squared norms.
+! summary: Return the ratio of two consecutive squared norms.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! Returns the ratio of the squared norm of degree `n+1` to the squared
+! norm of degree `n`. The norm is the standard Legendre norm, with
+! weight `1` on the interval `[-1, 1]`.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - the ratio $h_{n+1}/h_n$
 !
 ! Formula:
-! $$r_n=h_{n+1}/h_n$$
+!   $$ \frac{h_{n+1}}{h_n} = \frac{2n+1}{2n+3} $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreNormSqrRatio
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: y
+! - [test 1](|base|Polynomial/examples/LegendreNormSqrRatio_test_1.F90)
 !
-! y = LegendreNormSqrRatio(n=2_I4B)
-! CALL OK(ABS(y-(5.0_DFP/7.0_DFP)) < 1.0E-11_DFP, &
-!   "Degree two coefficient or norm")
-! END PROGRAM main
-!```
+! See also: [[LegendreNormSQR]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreNormSQRRatio(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, use `n >= 0`
     REAL(DFP) :: ans
+    !! ratio of the squared norms of degree `n+1` and `n`
   END FUNCTION LegendreNormSQRRatio
 END INTERFACE
 
@@ -512,58 +394,42 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Build the symmetric tridiagonal Gauss Jacobi matrix.
+! summary: Build the symmetric tridiagonal Jacobi matrix of the Legendre
+! polynomials.
 !
-! Allocate D with n entries and E with one fewer. Optional recurrence outputs
-! use zero based indexing.
+! Returns the diagonal `D` and the off diagonal `E` of the matrix.
+! The matrix has `n` rows.
+! Its eigenvalues are the zeros of the Legendre polynomial of degree `n`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Recurrence length or matrix size; use n>=1.
-!   D : REAL(DFP), INTENT(OUT)(:). Jacobi matrix diagonal, or nodal derivative
-! matrix in the block splitter.
-!   E : REAL(DFP), INTENT(OUT)(:). Jacobi matrix off diagonal, or even block
-! in the block splitter.
-!   alphaCoeff : REAL(DFP), OPTIONAL, INTENT(OUT)(0:). Monic recurrence
-! diagonal coefficients, indexed from zero.
-!   betaCoeff : REAL(DFP), OPTIONAL, INTENT(OUT)(0:). Monic recurrence beta
-! values; index zero is the weight integral.
+! If `alphaCoeff` or `betaCoeff` is present, the routine also returns the
+! recurrence coefficients of the monic Legendre polynomials.
+! These arrays start at index zero.
 !
-! Returns:
-!   Writes D(:), E(:), alphaCoeff(0:), betaCoeff(0:).
+! If `n < 1`, the routine returns without writing anything.
 !
 ! Formula:
-! $$J_{i,i}=\alpha_{i-1},\quad J_{i,i+1}=\sqrt{\beta_i}$$
+!   $$J_{i,i}=\alpha_{i-1},\quad J_{i,i+1}=\sqrt{\beta_i}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreJacobiMatrix
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: d(2), e(1)
+! - [test 1](|base|Polynomial/examples/LegendreJacobiMatrix_test_1.F90)
 !
-! CALL LegendreJacobiMatrix(n=2_I4B, D=d, E=e)
-! CALL OK(ALL(e > 0.0_DFP), "Positive off diagonal")
-! CALL OK(MAXVAL(ABS(d)) < 1.0E-11_DFP, &
-!   "Symmetric weight has a zero diagonal")
-! END PROGRAM main
-!```
+! See also: [[LegendreJacobiRadauMatrix]], [[LegendreJacobiLobattoMatrix]]
 
 INTERFACE
   MODULE PURE SUBROUTINE LegendreJacobiMatrix(n, D, E, alphaCoeff, betaCoeff)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n should be greater than or equal to 1
+    !! number of rows of the matrix, `n >= 1`
     REAL(DFP), INTENT(OUT) :: D(:)
-    !! the size should be 1:n
+    !! diagonal of the matrix, size `n`
     REAL(DFP), INTENT(OUT) :: E(:)
-    !! the size should be 1:n-1
+    !! off diagonal of the matrix, size `n - 1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: alphaCoeff(0:)
-    !! recurrence coefficient of monic legendre polynomial, from 0 to n-1
+    !! recurrence coefficient `alpha` of the monic Legendre polynomials,
+    !! indices 0 to `n - 1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: betaCoeff(0:)
-    !! recurrence coefficient of monic legendre polynomial, from 0 to n-1
+    !! recurrence coefficient `beta` of the monic Legendre polynomials,
+    !! indices 0 to `n - 1`
   END SUBROUTINE LegendreJacobiMatrix
 END INTERFACE
 
@@ -573,52 +439,37 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Compute Gauss quadrature nodes and weights.
+! summary: Compute the `n` Gauss-Legendre points and weights.
 !
-! This low level routine returns n nodes.  Weights include the family weight.
-! Nodes and weights must be paired in the returned order.
+! Returns `n` points in `pt`, in increasing order.
+! They are the zeros of the Legendre polynomial of degree `n`.
+! If `wt` is present, it returns the matching weights.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Number of returned nodes; use n>=1 and
-! enough nodes for the rule.
-!   pt : REAL(DFP), INTENT(OUT)(:). Quadrature nodes; allocate the point count
-! specified above.
-!   wt : REAL(DFP), OPTIONAL, INTENT(OUT)(:). Quadrature weights paired with
-! pt; includes the family weight.
+! The rule integrates polynomials up to degree `2n - 1` exactly on
+! the interval from -1 to 1.
 !
-! Returns:
-!   Writes pt(:), wt(:).
+! @note
+! The routine needs the LAPACK95 package.
+! Without it, the routine only prints an error message.
+! @endnote
 !
 ! Formula:
-! $$\int_{-1}^{1} f(x)w(x)\,dx\simeq\sum_i w_i f(x_i)$$
+!   $$\int_{-1}^{1} f(x)\,dx\simeq\sum_{i=1}^{n} w_i f(x_i)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGaussQuadrature
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(2), w(2)
+! - [test 1](|base|Polynomial/examples/LegendreGaussQuadrature_test_1.F90)
 !
-! CALL LegendreGaussQuadrature(n=2_I4B, pt=x, wt=w)
-! CALL OK(ABS(SUM(w)-(2.0_DFP)) < 1.0E-10_DFP, &
-!   "Weights integrate a constant")
-! CALL OK(ABS(SUM(w*x*x)-(2.0_DFP/3.0_DFP)) < 1.0E-10_DFP, &
-!   "Weights integrate the weighted second moment")
-! END PROGRAM main
-!```
+! See also: [[LegendreQuadrature]], [[LegendreJacobiMatrix]]
 
 INTERFACE
   MODULE SUBROUTINE LegendreGaussQuadrature(n, pt, wt)
     INTEGER(I4B), INTENT(IN) :: n
-    !! It represents the order of Legendre polynomial
+    !! number of points, which is also the degree of the polynomial
     REAL(DFP), INTENT(OUT) :: pt(:)
-    !! the size is 1 to n
+    !! quadrature points, size `n`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: wt(:)
-    !! the size is 1 to n
+    !! quadrature weights, size `n`
   END SUBROUTINE LegendreGaussQuadrature
 END INTERFACE
 
@@ -628,60 +479,47 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Build the symmetric tridiagonal Radau Jacobi matrix.
+! summary: Build the symmetric tridiagonal Jacobi matrix of the
+! Gauss-Radau rule.
 !
-! Allocate D with n+1 entries and E with one fewer. The final recurrence
-! entries are modified to include the prescribed endpoint(s).
+! Returns the diagonal `D` and the off diagonal `E` of the matrix.
+! The matrix has `n + 1` rows.
+! Its eigenvalues are the points of the Gauss-Radau rule.
+! The rule includes the end point `a`.
 !
-! Arguments:
-!   a : REAL(DFP), INTENT(IN). Recurrence multiplier array, or prescribed
-! endpoint -1/+1 for Radau.
-!   n : INTEGER(I4B), INTENT(IN). Number of free nodes; output has n+1 points
-! or matrix rows.
-!   D : REAL(DFP), INTENT(OUT)(:). Jacobi matrix diagonal, or nodal derivative
-! matrix in the block splitter.
-!   E : REAL(DFP), INTENT(OUT)(:). Jacobi matrix off diagonal, or even block
-! in the block splitter.
-!   alphaCoeff : REAL(DFP), OPTIONAL, INTENT(OUT)(0:). Monic recurrence
-! diagonal coefficients, indexed from zero.
-!   betaCoeff : REAL(DFP), OPTIONAL, INTENT(OUT)(0:). Monic recurrence beta
-! values; index zero is the weight integral.
+! The first `n` rows come from [[LegendreJacobiMatrix]].
+! The routine then replaces the last diagonal and off diagonal entries.
+! This adds the end point `a` to the rule.
 !
-! Returns:
-!   Writes D(:), E(:), alphaCoeff(0:), betaCoeff(0:).
+! If `alphaCoeff` or `betaCoeff` is present, the routine also returns the
+! recurrence coefficients of the monic Legendre polynomials.
+! These arrays start at index zero.
 !
-! Formula:
-! $$J_{i,i}=\alpha_{i-1},\quad J_{i,i+1}=\sqrt{\beta_i}$$
+! If `n < 1`, the routine returns without writing anything.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreJacobiRadauMatrix
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: d(3), e(2)
+! - [test 1](|base|Polynomial/examples/LegendreJacobiRadauMatrix_test_1.F90)
 !
-! CALL LegendreJacobiRadauMatrix(a=-1.0_DFP, n=2_I4B, D=d, E=e)
-! CALL OK(ALL(e > 0.0_DFP), "Positive off diagonal")
-! END PROGRAM main
-!```
+! See also: [[LegendreGaussRadauQuadrature]], [[LegendreJacobiMatrix]]
 
 INTERFACE
   MODULE PURE SUBROUTINE LegendreJacobiRadauMatrix(a, n, D, E, alphaCoeff, &
     & betaCoeff)
     REAL(DFP), INTENT(IN) :: a
-    !! one of the end of the domain
+    !! end point of the interval that the rule includes, -1 or +1
     INTEGER(I4B), INTENT(IN) :: n
-    !! n should be greater than or equal to 1
+    !! one less than the number of rows, `n >= 1`
     REAL(DFP), INTENT(OUT) :: D(:)
-    !! the size should be 1:n+1
+    !! diagonal of the matrix, size `n + 1`
     REAL(DFP), INTENT(OUT) :: E(:)
-    !! the size should be 1:n
+    !! off diagonal of the matrix, size `n`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: alphaCoeff(0:)
+    !! recurrence coefficient `alpha` of the monic Legendre polynomials,
+    !! indices 0 to `n - 1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: betaCoeff(0:)
+    !! recurrence coefficient `beta` of the monic Legendre polynomials,
+    !! indices 0 to `n - 1`
   END SUBROUTINE LegendreJacobiRadauMatrix
 END INTERFACE
 
@@ -691,120 +529,87 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Compute Gauss Radau quadrature nodes and weights.
+! summary: Compute the `n + 1` Gauss-Radau-Legendre points and weights.
 !
-! This low level routine returns n+1 nodes. Set a to -1 or +1. Weights include
-! the family weight. Nodes and weights must be paired in the returned order.
+! Returns `n + 1` points in `pt`, in increasing order.
+! One of the points is the end point `a`.
+! If `wt` is present, it returns the matching weights.
 !
-! Arguments:
-!   a : REAL(DFP), INTENT(IN). Recurrence multiplier array, or prescribed
-! endpoint -1/+1 for Radau.
-!   n : INTEGER(I4B), INTENT(IN). Number of free nodes; output has n+1 points
-! or matrix rows.
-!   pt : REAL(DFP), INTENT(OUT)(:). Quadrature nodes; allocate the point count
-! specified above.
-!   wt : REAL(DFP), OPTIONAL, INTENT(OUT)(:). Quadrature weights paired with
-! pt; includes the family weight.
+! The rule integrates polynomials up to degree `2n` exactly on
+! the interval from -1 to 1.
 !
-! Returns:
-!   Writes pt(:), wt(:).
+! @note
+! The routine needs the LAPACK95 package.
+! Without it, the routine only prints an error message.
+! @endnote
 !
 ! Formula:
-! $$\int_{-1}^{1} f(x)w(x)\,dx\simeq\sum_i w_i f(x_i)$$
+!   $$\int_{-1}^{1} f(x)\,dx\simeq\sum_{i=1}^{n+1} w_i f(x_i)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGaussRadauQuadrature
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), w(3)
+! - [test 1](|base|Polynomial/examples/LegendreGaussRadauQuadrature_test_1.F90)
 !
-! CALL LegendreGaussRadauQuadrature(a=-1.0_DFP, n=2_I4B, pt=x, wt=w)
-! CALL OK(ABS(SUM(w)-(2.0_DFP)) < 1.0E-10_DFP, &
-!   "Weights integrate a constant")
-! CALL OK(ABS(SUM(w*x*x)-(2.0_DFP/3.0_DFP)) < 1.0E-10_DFP, &
-!   "Weights integrate the weighted second moment")
-! CALL OK(MINVAL(ABS(x+1.0_DFP)) < 1.0E-11_DFP, &
-!   "Prescribed endpoint is present")
-! END PROGRAM main
-!```
+! See also: [[LegendreQuadrature]], [[LegendreJacobiRadauMatrix]]
 
 INTERFACE
   MODULE SUBROUTINE LegendreGaussRadauQuadrature(a, n, pt, wt)
     REAL(DFP), INTENT(IN) :: a
-    !! the value of one of the end points
-    !! it should be either -1 or +1
+    !! end point of the interval that the rule includes, -1 or +1
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial
+    !! degree of the Legendre polynomial, one less than the number of points
     REAL(DFP), INTENT(OUT) :: pt(:)
-    !! n+1 quadrature points from 1 to n+1
+    !! quadrature points, size `n + 1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: wt(:)
-    !! n+1 weights from 1 to n+1
+    !! quadrature weights, size `n + 1`
   END SUBROUTINE LegendreGaussRadauQuadrature
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                             LegendreLegendreLobattoMatrix
+!                                               LegendreJacobiLobattoMatrix
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Build the symmetric tridiagonal Lobatto Jacobi matrix.
+! summary: Build the symmetric tridiagonal Jacobi matrix of the
+! Gauss-Lobatto rule.
 !
-! Allocate D with n+2 entries and E with one fewer. The final recurrence
-! entries are modified to include the prescribed endpoint(s).
+! Returns the diagonal `D` and the off diagonal `E` of the matrix.
+! The matrix has `n + 2` rows.
+! Its eigenvalues are the points of the Gauss-Lobatto rule.
+! The rule includes both end points, -1 and +1.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Number of free nodes; output has n+2 points
-! or matrix rows.
-!   D : REAL(DFP), INTENT(OUT)(:). Jacobi matrix diagonal, or nodal derivative
-! matrix in the block splitter.
-!   E : REAL(DFP), INTENT(OUT)(:). Jacobi matrix off diagonal, or even block
-! in the block splitter.
-!   alphaCoeff : REAL(DFP), OPTIONAL, INTENT(OUT)(0:). Monic recurrence
-! diagonal coefficients, indexed from zero.
-!   betaCoeff : REAL(DFP), OPTIONAL, INTENT(OUT)(0:). Monic recurrence beta
-! values; index zero is the weight integral.
+! The first `n + 1` rows come from [[LegendreJacobiMatrix]].
+! The routine then replaces the last diagonal and off diagonal entries.
+! This adds the end points to the rule.
 !
-! Returns:
-!   Writes D(:), E(:), alphaCoeff(0:), betaCoeff(0:).
+! If `alphaCoeff` or `betaCoeff` is present, the routine also returns the
+! recurrence coefficients of the monic Legendre polynomials.
+! These arrays start at index zero.
 !
-! Formula:
-! $$J_{i,i}=\alpha_{i-1},\quad J_{i,i+1}=\sqrt{\beta_i}$$
+! If `n < 0`, the routine returns without writing anything.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreJacobiLobattoMatrix
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: d(4), e(3)
+! - [test 1](|base|Polynomial/examples/LegendreJacobiLobattoMatrix_test_1.F90)
 !
-! CALL LegendreJacobiLobattoMatrix(n=2_I4B, D=d, E=e)
-! CALL OK(ALL(e > 0.0_DFP), "Positive off diagonal")
-! CALL OK(MAXVAL(ABS(d)) < 1.0E-11_DFP, &
-!   "Symmetric weight has a zero diagonal")
-! END PROGRAM main
-!```
+! See also: [[LegendreGaussLobattoQuadrature]], [[LegendreJacobiMatrix]]
 
 INTERFACE
   MODULE PURE SUBROUTINE LegendreJacobiLobattoMatrix(n, D, E, alphaCoeff, &
     & betaCoeff)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n should be greater than or equal to 1
+    !! two less than the number of rows, `n >= 0`
     REAL(DFP), INTENT(OUT) :: D(:)
-    !! the size should be 1:n+2
+    !! diagonal of the matrix, size `n + 2`
     REAL(DFP), INTENT(OUT) :: E(:)
-    !! the size should be 1:n+1
+    !! off diagonal of the matrix, size `n + 1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: alphaCoeff(0:)
+    !! recurrence coefficient `alpha` of the monic Legendre polynomials,
+    !! indices 0 to `n`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: betaCoeff(0:)
+    !! recurrence coefficient `beta` of the monic Legendre polynomials,
+    !! indices 0 to `n`
   END SUBROUTINE LegendreJacobiLobattoMatrix
 END INTERFACE
 
@@ -814,54 +619,37 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Compute Gauss Lobatto quadrature nodes and weights.
+! summary: Compute the `n + 2` Gauss-Lobatto-Legendre points and weights.
 !
-! This low level routine returns n+2 nodes.  Weights include the family
-! weight. Nodes and weights must be paired in the returned order.
+! Returns `n + 2` points in `pt`, in increasing order.
+! The first point is -1 and the last point is +1.
+! If `wt` is present, it returns the matching weights.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Number of free nodes; output has n+2 points
-! or matrix rows.
-!   pt : REAL(DFP), INTENT(OUT)(:). Quadrature nodes; allocate the point count
-! specified above.
-!   wt : REAL(DFP), OPTIONAL, INTENT(OUT)(:). Quadrature weights paired with
-! pt; includes the family weight.
+! The rule integrates polynomials up to degree `2n + 1` exactly on
+! the interval from -1 to 1.
 !
-! Returns:
-!   Writes pt(:), wt(:).
+! @note
+! The routine needs the LAPACK95 package.
+! Without it, the routine only prints an error message.
+! @endnote
 !
 ! Formula:
-! $$\int_{-1}^{1} f(x)w(x)\,dx\simeq\sum_i w_i f(x_i)$$
+!   $$\int_{-1}^{1} f(x)\,dx\simeq\sum_{i=1}^{n+2} w_i f(x_i)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGaussLobattoQuadrature
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(4), w(4)
+! - [test 1](|base|Polynomial/examples/LegendreGaussLobattoQuadrature_test_1.F90)
 !
-! CALL LegendreGaussLobattoQuadrature(n=2_I4B, pt=x, wt=w)
-! CALL OK(ABS(SUM(w)-(2.0_DFP)) < 1.0E-10_DFP, &
-!   "Weights integrate a constant")
-! CALL OK(ABS(SUM(w*x*x)-(2.0_DFP/3.0_DFP)) < 1.0E-10_DFP, &
-!   "Weights integrate the weighted second moment")
-! CALL OK(ABS(MINVAL(x)+1.0_DFP) < 1.0E-11_DFP .AND. &
-!   ABS(MAXVAL(x)-1.0_DFP) < 1.0E-11_DFP, "Both endpoints")
-! END PROGRAM main
-!```
+! See also: [[LegendreQuadrature]], [[LegendreJacobiLobattoMatrix]]
 
 INTERFACE
   MODULE SUBROUTINE LegendreGaussLobattoQuadrature(n, pt, wt)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomials
+    !! degree of the Legendre polynomial, two less than the number of points
     REAL(DFP), INTENT(OUT) :: pt(:)
-    !! n+2 quad points indexed from 1 to n+2
+    !! quadrature points, size `n + 2`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: wt(:)
-    !! n+2 weights, index from 1 to n+2
+    !! quadrature weights, size `n + 2`
   END SUBROUTINE LegendreGaussLobattoQuadrature
 END INTERFACE
 
@@ -871,42 +659,29 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return the n roots of a degree n polynomial.
+! summary: Return the zeros of the Legendre polynomial of degree `n`.
 !
-! Use n>=1. Root order is family dependent; do not assume increasing order.
-!
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Number of returned nodes; use n>=1 and
-! enough nodes for the rule.
+! The polynomial has `n` zeros, all inside the interval from -1 to 1.
+! Do not rely on the order of the zeros.
 !
 ! Returns:
-!   ans : REAL(DFP)(n).
+!   ans : REAL(DFP) - the `n` zeros
 !
 ! Formula:
-! $$p_n(z_i)=0,\quad 1\le i\le n$$
+!   $$P_n(z_i)=0,\quad 1\le i\le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreZeros
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: z(2)
+! - [test 1](|base|Polynomial/examples/LegendreZeros_test_1.F90)
 !
-! z = LegendreZeros(n=2_I4B)
-! CALL OK(MAXVAL(ABS(z*z-1.0_DFP/3.0_DFP)) &
-!   < 1.0E-11_DFP, "Roots satisfy the quadratic")
-! END PROGRAM main
-!```
+! See also: [[LegendreGaussQuadrature]]
 
 INTERFACE
   MODULE FUNCTION LegendreZeros(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial
+    !! degree of the Legendre polynomial, `n >= 1`
     REAL(DFP) :: ans(n)
+    !! zeros of the polynomial
   END FUNCTION LegendreZeros
 END INTERFACE
 
@@ -916,70 +691,60 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Compute a selected quadrature nodes and weights.
+! summary: Compute `n` Legendre quadrature points and weights of a chosen
+! rule.
 !
-! n is the total number of requested points. Select Gauss, GaussRadauLeft,
-! GaussRadauRight, or GaussLobatto from GlobalData. Weights include the family
-! weight. Nodes and weights must be paired in the returned order.
+! Returns `n` points in `pt`.
+! If `wt` is present, it returns the matching weights.
+! The argument `quadType` selects the rule.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Number of returned nodes; use n>=1 and
-! enough nodes for the rule.
-!   pt : REAL(DFP), INTENT(OUT)(n). Quadrature nodes; allocate the point count
-! specified above.
-!   wt : REAL(DFP), OPTIONAL, INTENT(OUT)(n). Quadrature weights paired with
-! pt; includes the family weight.
-!   quadType : INTEGER(I4B), INTENT(IN). Quadrature selector from GlobalData;
-! must match the supplied nodes.
-!   onlyInside : LOGICAL(LGT), OPTIONAL, INTENT(IN). Optional endpoint
-! exclusion flag for the quadrature dispatcher.
+! - `Gauss`: the Gauss-Legendre rule.
+! - `GaussRadau` or `GaussRadauLeft`: the Gauss-Radau rule that includes
+!   the end point -1.
+! - `GaussRadauRight`: the Gauss-Radau rule that includes the end point +1.
+! - `GaussLobatto`: the Gauss-Lobatto rule, which includes both end points.
 !
-! Returns:
-!   Writes pt(n), wt(n).
+! The constants are components of `TypeQuadratureOpt` in `BaseType`.
+! If `quadType` matches none of them, the routine writes nothing.
+!
+! If `onlyInside` is true, the routine drops the end points of the
+! Radau and Lobatto rules.
+! It builds a rule with one more point for Radau, or two more for Lobatto.
+! Then it removes the end points and keeps `n` interior points.
+! The `Gauss` rule has no end points, so `onlyInside` has no effect on it.
+! The default is false.
+!
+! @note
+! The routine needs the LAPACK95 package.
+! @endnote
 !
 ! Formula:
-! $$\int_{-1}^{1} f(x)w(x)\,dx\simeq\sum_i w_i f(x_i)$$
+!   $$\int_{-1}^{1} f(x)\,dx\simeq\sum_{i=1}^{n} w_i f(x_i)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: GaussLobatto
-! USE LegendrePolynomialUtility, ONLY: LegendreQuadrature
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(4), w(4)
+! - [test 1](|base|Polynomial/examples/LegendreQuadrature_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreQuadrature_test_2.F90)
+!   all rules and `onlyInside`
 !
-! CALL LegendreQuadrature(n=4_I4B, pt=x, wt=w, quadType=GaussLobatto)
-! CALL OK(ABS(SUM(w)-(2.0_DFP)) < 1.0E-10_DFP, &
-!   "Weights integrate a constant")
-! CALL OK(ABS(SUM(w*x*x)-(2.0_DFP/3.0_DFP)) < 1.0E-10_DFP, &
-!   "Weights integrate the weighted second moment")
-! CALL OK(ABS(MINVAL(x)+1.0_DFP) < 1.0E-11_DFP .AND. &
-!   ABS(MAXVAL(x)-1.0_DFP) < 1.0E-11_DFP, "Both endpoints")
-! END PROGRAM main
-!```
+! See also: [[LegendreGaussQuadrature]], [[LegendreGaussRadauQuadrature]],
+! [[LegendreGaussLobattoQuadrature]]
 
 INTERFACE
   MODULE SUBROUTINE LegendreQuadrature(n, pt, wt, quadType, onlyInside)
     INTEGER(I4B), INTENT(IN) :: n
-    !! number of quadrature points, the order will be computed as follows
-    !! for quadType = Gauss, n is same as order of Legendre polynomial
-    !! for quadType = GaussRadauLeft or GaussRadauRight n is order+1
-    !! for quadType = GaussLobatto, n = order+2
+    !! number of points to return, `n >= 1`
+    !! the polynomial degree is `n` for `Gauss`, `n - 1` for the Radau
+    !! rules and `n - 2` for `GaussLobatto`
     REAL(DFP), INTENT(OUT) :: pt(n)
-    !! n+1 quadrature points from 1 to n+1
+    !! quadrature points
     REAL(DFP), OPTIONAL, INTENT(OUT) :: wt(n)
-    !! n+1 weights from 1 to n+1
+    !! quadrature weights
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Gauss
-    !! GaussRadauLeft
-    !! GaussRadauRight
-    !! GaussLobatto
+    !! rule to use: `Gauss`, `GaussRadau`, `GaussRadauLeft`,
+    !! `GaussRadauRight` or `GaussLobatto`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: onlyInside
-    !! only inside
+    !! if true, the points exclude the end points; default false
   END SUBROUTINE LegendreQuadrature
 END INTERFACE
 
@@ -989,83 +754,48 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate one polynomial.
+! summary: Evaluate the Legendre polynomial of degree `n` at one point.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the value of the polynomial at the point `x`.
+! If `n < 0`, it returns 0.
+! The routine does not check that `x` lies in the interval from -1 to 1.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the polynomial at `x`
 !
 ! Formula:
-! $$y_i=p_n(x_i)$$
+!   $$ans=P_n(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LegendreEval_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LegendreEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(0.5_DFP*(3.0_DFP*x*x-1.0_DFP)))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(LegendreEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[LegendreEvalAll]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
-    !! point of evaluation, it should be between -1 and 1
+    !! point of evaluation, usually between -1 and 1
     REAL(DFP) :: ans
-    !! Evaluate Legendre polynomial of order n at point x
+    !! value of the polynomial of degree `n` at `x`
   END FUNCTION LegendreEval1
 END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate one polynomial.
+! summary: Evaluate the Legendre polynomial of degree `n`.
 !
-! Arguments:
-!   See the specific overload declarations for arguments.
-!
-! Returns:
-!   The selected overload returns or writes the documented result.
-!
-! Formula:
-! $$y_i=p_n(x_i)$$
+! This generic name joins the specific routines that evaluate one
+! polynomial.
+! This block lists the version for a single point, [[LegendreEval1]].
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LegendreEval_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LegendreEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(0.5_DFP*(3.0_DFP*x*x-1.0_DFP)))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(LegendreEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[LegendreEval1]]
 
 INTERFACE LegendreEval
   MODULE PROCEDURE LegendreEval1
@@ -1077,83 +807,48 @@ END INTERFACE LegendreEval
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate one polynomial.
+! summary: Evaluate the Legendre polynomial of degree `n` at many points.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! Returns the value of the polynomial at each entry of `x`.
+! If `n < 0`, it returns zeros.
+! The routine does not check that `x` lies in the interval from -1 to 1.
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(x)).
+!   ans : REAL(DFP) - values at the points, size `SIZE(x)`
 !
 ! Formula:
-! $$y_i=p_n(x_i)$$
+!   $$ans_i=P_n(x_i)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LegendreEval_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LegendreEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(0.5_DFP*(3.0_DFP*x*x-1.0_DFP)))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(LegendreEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[LegendreEval1]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! several points of evaluation
+    !! points of evaluation, usually between -1 and 1
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Legendre polynomial of order n at points x
+    !! values of the polynomial of degree `n` at the points `x`
   END FUNCTION LegendreEval2
 END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate one polynomial.
+! summary: Evaluate the Legendre polynomial of degree `n`.
 !
-! Arguments:
-!   See the specific overload declarations for arguments.
-!
-! Returns:
-!   The selected overload returns or writes the documented result.
-!
-! Formula:
-! $$y_i=p_n(x_i)$$
+! This generic name joins the specific routines that evaluate one
+! polynomial.
+! This block lists the version for many points, [[LegendreEval2]].
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LegendreEval_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LegendreEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(0.5_DFP*(3.0_DFP*x*x-1.0_DFP)))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(LegendreEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[LegendreEval2]]
 
 INTERFACE LegendreEval
   MODULE PROCEDURE LegendreEval2
@@ -1167,47 +862,32 @@ END INTERFACE LegendreEval
 ! date: 2026-10-30
 ! summary: Evaluate polynomials through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points.
+! Returns the Legendre polynomials of degree 0 to `n` at one point `x`.
+! Entry `ans(j + 1)` holds the polynomial of degree `j`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! If `n < 0`, the result is empty.
 !
 ! Returns:
-!   ans : REAL(DFP)(n + 1).
+!   ans : REAL(DFP) - values of degrees 0 to `n`, size `n + 1`
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
+!   $$ans_{j+1}=P_j(x), \quad 0 \le j \le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 2](|base|Polynomial/examples/LegendreEvalAll_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LegendreEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 3)-(0.5_DFP*(3.0_DFP*x*x-1.0_DFP)))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreEvalAll1_]], [[LegendreEvalAll2]]
 
 INTERFACE LegendreEvalAll
   MODULE PURE FUNCTION LegendreEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Highest order of polynomial.
-    !! Polynomials from 0 to n will be computed.
+    !! highest degree of the polynomials, `n >= 0`
+    !! the routine computes the degrees 0 to `n`
     REAL(DFP), INTENT(IN) :: x
-    !! Point of evaluation, $x \in [-1, 1]$
+    !! point of evaluation, usually between -1 and 1
     REAL(DFP) :: ans(n + 1)
-    !! Evaluate Legendre polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! values of the polynomials of degree 0 to `n` at `x`
   END FUNCTION LegendreEvalAll1
 END INTERFACE LegendreEvalAll
 
@@ -1219,55 +899,40 @@ END INTERFACE LegendreEvalAll
 ! date: 2026-10-30
 ! summary: Evaluate polynomials through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points. Supply enough
-! storage for the active output; trailing entries are not part of the result.
+! Writes the Legendre polynomials of degree 0 to `n` at one point `x`
+! into `ans`.
+! Entry `ans(j + 1)` holds the polynomial of degree `j`.
+! The routine never allocates.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! If `n < 0`, it sets `tsize` to 0 and leaves `ans` unchanged.
 !
-! Returns:
-!   Writes ans(:), tsize.
+! @note
+! `ans` must hold at least `n + 1` entries.
+! The routine does not check this.
+! Entries after `tsize` are not changed.
+! @endnote
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
+!   $$ans_{j+1}=P_j(x), \quad 0 \le j \le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-! INTEGER(I4B) :: nr, nc
+! - [test 2](|base|Polynomial/examples/LegendreEvalAll__test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL LegendreEvalAll_(n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(nr == 3 .AND. nc == 3, "Active dimensions")
-! CALL OK(MAXVAL(ABS(y(:, 3)-(0.5_DFP*(3.0_DFP*x*x-1.0_DFP)))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreEvalAll1]], [[LegendreEvalAll2_]]
 
 INTERFACE LegendreEvalAll_
   MODULE PURE SUBROUTINE LegendreEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Highest order of polynomial.
-    !! Polynomials from 0 to n will be computed.
+    !! highest degree of the polynomials, `n >= 0`
+    !! the routine computes the degrees 0 to `n`
     REAL(DFP), INTENT(IN) :: x
-    !! Point of evaluation, $x \in [-1, 1]$
+    !! point of evaluation, usually between -1 and 1
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(n + 1)
-    !! Evaluate Legendre polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! values of the polynomials of degree 0 to `n` at `x`
+    !! active entries are `ans(1:n + 1)`, so `SIZE(ans) >= n + 1`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of active entries in `ans`, equal to `n + 1`
   END SUBROUTINE LegendreEvalAll1_
 END INTERFACE LegendreEvalAll_
 
@@ -1279,46 +944,34 @@ END INTERFACE LegendreEvalAll_
 ! date: 2026-10-30
 ! summary: Evaluate polynomials through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points.
+! Returns the Legendre polynomials of degree 0 to `n` at many points.
+! Row `i` belongs to the point `x(i)`.
+! Column `j + 1` belongs to the polynomial of degree `j`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! If `n < 0`, the result is empty.
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(x), n + 1).
+!   ans : REAL(DFP) - values, shape `(SIZE(x), n + 1)`
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
+!   $$ans_{i,j+1}=P_j(x_i), \quad 0 \le j \le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LegendreEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreEvalAll_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LegendreEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 3)-(0.5_DFP*(3.0_DFP*x*x-1.0_DFP)))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreEvalAll2_]], [[LegendreEvalAll1]]
 
 INTERFACE LegendreEvalAll
   MODULE PURE FUNCTION LegendreEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Highest order of polynomial.
-    !! Polynomials from 0 to n will be computed.
+    !! highest degree of the polynomials, `n >= 0`
+    !! the routine computes the degrees 0 to `n`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! number of points, SIZE(x)=M
+    !! points of evaluation, usually between -1 and 1
     REAL(DFP) :: ans(SIZE(x), n + 1)
-    !! shape (M,N+1)
+    !! `ans(i, j + 1)` is the polynomial of degree `j` at `x(i)`
   END FUNCTION LegendreEvalAll2
 END INTERFACE LegendreEvalAll
 
@@ -1330,57 +983,43 @@ END INTERFACE LegendreEvalAll
 ! date: 2026-10-30
 ! summary: Evaluate polynomials through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points. Supply enough
-! storage for the active output; trailing entries are not part of the result.
+! Writes the Legendre polynomials of degree 0 to `n` at many points
+! into `ans`.
+! Row `i` belongs to the point `x(i)`.
+! Column `j + 1` belongs to the polynomial of degree `j`.
+! The routine never allocates.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
+! If `n < 0`, it sets `nrow` and `ncol` to 0 and leaves `ans` unchanged.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
+! The routine does not check this.
+! Entries outside the active block are not changed.
+! @endnote
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
+!   $$ans_{i,j+1}=P_j(x_i), \quad 0 \le j \le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/LegendreEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreEvalAll__test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL LegendreEvalAll_(n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(nr == 3 .AND. nc == 3, "Active dimensions")
-! CALL OK(MAXVAL(ABS(y(:, 3)-(0.5_DFP*(3.0_DFP*x*x-1.0_DFP)))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreEvalAll2]], [[LegendreEvalAll1_]]
 
 INTERFACE LegendreEvalAll_
   MODULE PURE SUBROUTINE LegendreEvalAll2_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Highest order of polynomial.
-    !! Polynomials from 0 to n will be computed.
+    !! highest degree of the polynomials, `n >= 0`
+    !! the routine computes the degrees 0 to `n`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! number of points, SIZE(x)=M
+    !! points of evaluation, usually between -1 and 1
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! ans(SIZE(x), n + 1)
-    !! shape (M,N+1)
-    !! ans(:, jj) denotes value of Pjj at x
-    !! ans(ii, :) denotes value of all polynomials at x(ii)
+    !! `ans(i, j + 1)` is the polynomial of degree `j` at `x(i)`
+    !! active block is `ans(1:SIZE(x), 1:n + 1)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! `nrow` is the number of active rows in `ans`, equal to `SIZE(x)`
+    !! `ncol` is the number of active columns, equal to `n + 1`
   END SUBROUTINE LegendreEvalAll2_
 END INTERFACE LegendreEvalAll_
 
@@ -1392,39 +1031,32 @@ END INTERFACE LegendreEvalAll_
 ! date: 2026-10-30
 ! summary: Expand all polynomials through degree n in monomials.
 !
-! Rows correspond to powers and columns to polynomial degrees.
+! Returns the monomial coefficients of the Legendre polynomials of
+! degree 0 to `n`.
+! Column `j + 1` holds the coefficients of the polynomial of degree `j`.
+! Row `k + 1` holds the coefficient of `x**k`.
+! Entries above the degree of a polynomial are zero.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! If `n < 0`, the result is empty.
 !
 ! Returns:
-!   ans : REAL(DFP)(1:n + 1, 1:n + 1).
+!   ans : REAL(DFP) - coefficients, shape `(n + 1, n + 1)`
 !
 ! Formula:
-! $$p_j(x)=\sum_{k=0}^{j} C_{k+1,j+1}x^k$$
+!   $$P_j(x)=\sum_{k=0}^{j} ans_{k+1,j+1} x^k$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreMonomialExpansionAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: c(3, 3)
+! - [test 1](|base|Polynomial/examples/LegendreMonomialExpansionAll_test_1.F90)
 !
-! c = LegendreMonomialExpansionAll(n=2_I4B)
-! CALL OK(MAXVAL(ABS(c(:, 3)- &
-!   ([-0.5_DFP, 0.0_DFP, 1.5_DFP]))) < 1.0E-11_DFP, &
-!   "Coefficients are ordered by increasing power")
-! END PROGRAM main
-!```
+! See also: [[LegendreMonomialExpansion]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreMonomialExpansionAll(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree of the polynomials, `n >= 0`
     REAL(DFP) :: ans(1:n + 1, 1:n + 1)
+    !! `ans(k + 1, j + 1)` is the coefficient of `x**k` in `P_j`
   END FUNCTION LegendreMonomialExpansionAll
 END INTERFACE
 
@@ -1436,37 +1068,28 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Expand one polynomial in monomials.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
+! Returns the monomial coefficients of the Legendre polynomial of
+! degree `n`.
+! Entry `k + 1` holds the coefficient of `x**k`.
 !
 ! Returns:
-!   ans : REAL(DFP)(1:n + 1).
+!   ans : REAL(DFP) - coefficients, size `n + 1`
 !
 ! Formula:
-! $$p_n(x)=\sum_{k=0}^{n} c_{k+1}x^k$$
+!   $$P_n(x)=\sum_{k=0}^{n} ans_{k+1} x^k$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreMonomialExpansion
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: c(3)
+! - [test 1](|base|Polynomial/examples/LegendreMonomialExpansion_test_1.F90)
 !
-! c = LegendreMonomialExpansion(n=2_I4B)
-! CALL OK(MAXVAL(ABS(c- &
-!   ([-0.5_DFP, 0.0_DFP, 1.5_DFP]))) < 1.0E-11_DFP, &
-!   "Coefficients are ordered by increasing power")
-! END PROGRAM main
-!```
+! See also: [[LegendreMonomialExpansionAll]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreMonomialExpansion(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP) :: ans(1:n + 1)
+    !! `ans(k + 1)` is the coefficient of `x**k`
   END FUNCTION LegendreMonomialExpansion
 END INTERFACE
 
@@ -1478,42 +1101,33 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate first derivatives through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points.
+! Returns the first derivatives of the Legendre polynomials of degree
+! 0 to `n` at one point `x`.
+! Entry `ans(j + 1)` holds the derivative of the polynomial of degree `j`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! If `n < 0`, the result is empty.
 !
 ! Returns:
-!   ans : REAL(DFP)(1:n + 1).
+!   ans : REAL(DFP) - derivatives of degrees 0 to `n`, size `n + 1`
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
+!   $$ans_{j+1}=P_j'(x), \quad 0 \le j \le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalAll_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LegendreGradientEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 3)-(3.0_DFP*x))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEvalAll1_]], [[LegendreGradientEvalAll2]]
 
 INTERFACE LegendreGradientEvalAll
   MODULE PURE FUNCTION LegendreGradientEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree of the polynomials, `n >= 0`
+    !! the routine computes the degrees 0 to `n`
     REAL(DFP), INTENT(IN) :: x
+    !! point of evaluation, usually between -1 and 1
     REAL(DFP) :: ans(1:n + 1)
+    !! first derivatives of the polynomials of degree 0 to `n` at `x`
   END FUNCTION LegendreGradientEvalAll1
 END INTERFACE LegendreGradientEvalAll
 
@@ -1525,51 +1139,40 @@ END INTERFACE LegendreGradientEvalAll
 ! date: 2026-10-30
 ! summary: Evaluate first derivatives through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points. Supply enough
-! storage for the active output; trailing entries are not part of the result.
+! Writes the first derivatives of the Legendre polynomials of degree
+! 0 to `n` at one point `x` into `ans`.
+! Entry `ans(j + 1)` holds the derivative of the polynomial of degree `j`.
+! The routine never allocates.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! If `n < 0`, it sets `tsize` to 0 and leaves `ans` unchanged.
 !
-! Returns:
-!   Writes ans(:), tsize.
+! @note
+! `ans` must hold at least `n + 1` entries.
+! The routine does not check this.
+! Entries after `tsize` are not changed.
+! @endnote
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
+!   $$ans_{j+1}=P_j'(x), \quad 0 \le j \le n$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-! INTEGER(I4B) :: nr, nc
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalAll__test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL LegendreGradientEvalAll_(n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(nr == 3 .AND. nc == 3, "Active dimensions")
-! CALL OK(MAXVAL(ABS(y(:, 3)-(3.0_DFP*x))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEvalAll1]]
 
 INTERFACE LegendreGradientEvalAll_
   MODULE PURE SUBROUTINE LegendreGradientEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree of the polynomials, `n >= 0`
+    !! the routine computes the degrees 0 to `n`
     REAL(DFP), INTENT(IN) :: x
+    !! point of evaluation, usually between -1 and 1
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(1:n + 1)
+    !! first derivatives of the polynomials of degree 0 to `n` at `x`
+    !! active entries are `ans(1:n + 1)`, so `SIZE(ans) >= n + 1`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size
+    !! number of active entries in `ans`, equal to `n + 1`
   END SUBROUTINE LegendreGradientEvalAll1_
 END INTERFACE LegendreGradientEvalAll_
 
@@ -1581,42 +1184,36 @@ END INTERFACE LegendreGradientEvalAll_
 ! date: 2026-10-30
 ! summary: Evaluate first derivatives through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points.
+! Returns the first derivatives of the Legendre polynomials of degree
+! 0 to `n` at every point in `x`.
+! Row `i` belongs to the point `x(i)`.
+! Column `j + 1` belongs to the polynomial of degree `j`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! If `n < 0`, the result is empty.
 !
 ! Returns:
-!   ans : REAL(DFP)(1:SIZE(x), 1:n + 1).
+!   ans : REAL(DFP) - matrix of size `SIZE(x)` by `n + 1`
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
+!   $$ ans_{i,j+1} = p_j'(x_i), \quad 0 \le j \le n $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LegendreGradientEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalAll_test_2.F90)
+!   compares rows with single-point calls
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LegendreGradientEvalAll(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y(:, 3)-(3.0_DFP*x))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEvalAll2_]]
 
 INTERFACE LegendreGradientEvalAll
   MODULE PURE FUNCTION LegendreGradientEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
+    !! first derivatives, `ans(i, j + 1)` is the derivative of degree
+    !! `j` at `x(i)`
   END FUNCTION LegendreGradientEvalAll2
 END INTERFACE LegendreGradientEvalAll
 
@@ -1628,53 +1225,41 @@ END INTERFACE LegendreGradientEvalAll
 ! date: 2026-10-30
 ! summary: Evaluate first derivatives through degree n.
 !
-! Scalar x returns n+1 entries; vector x uses rows for points. Supply enough
-! storage for the active output; trailing entries are not part of the result.
+! Writes the first derivatives of the Legendre polynomials of degree
+! 0 to `n` at every point in `x` into `ans`.
+! Row `i` belongs to the point `x(i)`.
+! Column `j + 1` belongs to the polynomial of degree `j`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
+! `ans` may be larger than needed.
+! The routine fills only the first `nrow` rows and `ncol` columns.
+! It does not touch the other entries.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! If `n` is negative, it sets `nrow` and `ncol` to 0 and leaves `ans`
+! unchanged.
 !
 ! Formula:
-! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
+!   $$ ans_{i,j+1} = p_j'(x_i), \quad 0 \le j \le n $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/LegendreGradientEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalAll__test_2.F90)
+!   with larger buffers
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! CALL LegendreGradientEvalAll_(n=2_I4B, x=x, ans=y, nrow=nr, ncol=nc)
-! CALL OK(nr == 3 .AND. nc == 3, "Active dimensions")
-! CALL OK(MAXVAL(ABS(y(:, 3)-(3.0_DFP*x))) < tol, &
-!   "Third column contains degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEvalAll2]]
 
 INTERFACE LegendreGradientEvalAll_
   MODULE PURE SUBROUTINE LegendreGradientEvalAll2_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! ans(1:SIZE(x), 1:n + 1)
+    !! first derivatives, needs at least `SIZE(x)` rows and `n + 1`
+    !! columns; `ans(i, j + 1)` is the derivative of degree `j` at `x(i)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! nrow = SIZE(x)
-    !! ncol = n + 1
+    !! `nrow` is the number of rows written, `SIZE(x)`
+    !! `ncol` is the number of columns written, `n + 1`
   END SUBROUTINE LegendreGradientEvalAll2_
 END INTERFACE LegendreGradientEvalAll_
 
@@ -1686,42 +1271,31 @@ END INTERFACE LegendreGradientEvalAll_
 ! date: 2026-10-30
 ! summary: Evaluate the first derivative.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Returns the first derivative of the Legendre polynomial of degree `n`
+! at the point `x`.
+!
+! If `n` is negative, `ans` is not set.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - derivative of the degree `n` polynomial at `x`
 !
 ! Formula:
-! $$y_i=p_n'(x_i)$$
+!   $$ ans = p_n'(x) $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LegendreGradientEval_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LegendreGradientEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(3.0_DFP*x))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(LegendreGradientEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEval2]]
 
 INTERFACE LegendreGradientEval
   MODULE PURE FUNCTION LegendreGradientEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans
+    !! derivative of the degree `n` polynomial at `x`
   END FUNCTION LegendreGradientEval1
 END INTERFACE LegendreGradientEval
 
@@ -1733,42 +1307,31 @@ END INTERFACE LegendreGradientEval
 ! date: 2026-10-30
 ! summary: Evaluate the first derivative.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! Returns the first derivative of the Legendre polynomial of degree `n`
+! at every point in `x`.
+!
+! If `n` is negative, `ans` is not set.
 !
 ! Returns:
-!   ans : REAL(DFP)(1:SIZE(x)).
+!   ans : REAL(DFP) - vector of size `SIZE(x)`
 !
 ! Formula:
-! $$y_i=p_n'(x_i)$$
+!   $$ ans_i = p_n'(x_i) $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-11_DFP
+! - [test 1](|base|Polynomial/examples/LegendreGradientEval_test_1.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! y = LegendreGradientEval(n=2_I4B, x=x)
-! CALL OK(MAXVAL(ABS(y-(3.0_DFP*x))) < tol, &
-!   "Degree two agrees with its analytic formula")
-! CALL OK(ABS(LegendreGradientEval(n=2_I4B, x=0.0_DFP) &
-!   -y(2)) < tol, "Scalar and vector calls agree")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEval1]]
 
 INTERFACE LegendreGradientEval
   MODULE PURE FUNCTION LegendreGradientEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x))
+    !! derivative of the degree `n` polynomial at each `x(i)`
   END FUNCTION LegendreGradientEval2
 END INTERFACE LegendreGradientEval
 
@@ -1780,50 +1343,40 @@ END INTERFACE LegendreGradientEval
 ! date: 2026-10-30
 ! summary: Evaluate a polynomial expansion.
 !
-! Coefficients are modal values indexed from zero.
+! Returns the value of a Legendre series at the point `x`.
+! The series is the sum of the Legendre polynomials of degree 0 to `n`,
+! each multiplied by its coefficient in `coeff`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!   coeff : REAL(DFP), INTENT(IN)(0:n). Modal expansion coefficients, indexed
-! from zero.
+! If `n` is negative, `ans` is not set.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the series at `x`
 !
 ! Formula:
-! $$y(x)=\sum_{j=0}^{n}c_j p_j(x)$$
+!   $$ ans = \sum_{j=0}^{n} c_j p_j(x) $$
+!
+! where `c_j` is `coeff(j)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreEvalSum
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3), c(0:2)
+! - [test 1](|base|Polynomial/examples/LegendreEvalSum_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreEvalSum_test_2.F90)
+!   at one point
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! c = [0.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = LegendreEvalSum(n=2_I4B, x=x, coeff=c)
-! CALL OK(MAXVAL(ABS(y-(0.5_DFP*(3.0_DFP*x*x-1.0_DFP)))) < 1.0E-11_DFP, &
-!   "A single modal coefficient recovers degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreEvalSum2]]
 
 INTERFACE LegendreEvalSum
   MODULE PURE FUNCTION LegendreEvalSum1(n, x, coeff) &
     & RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
-    !! point
+    !! evaluation point
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! series coefficients, `coeff(j)` multiplies the degree `j`
+    !! polynomial
     REAL(DFP) :: ans
-    !! Evaluate Legendre polynomial of order n at point x
+    !! value of the series at `x`
   END FUNCTION LegendreEvalSum1
 END INTERFACE LegendreEvalSum
 
@@ -1835,49 +1388,39 @@ END INTERFACE LegendreEvalSum
 ! date: 2026-10-30
 ! summary: Evaluate a polynomial expansion.
 !
-! Coefficients are modal values indexed from zero.
+! Returns the value of a Legendre series at every point in `x`.
+! The series is the sum of the Legendre polynomials of degree 0 to `n`,
+! each multiplied by its coefficient in `coeff`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   coeff : REAL(DFP), INTENT(IN)(0:n). Modal expansion coefficients, indexed
-! from zero.
+! If `n` is negative, `ans` is not set.
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(x)).
+!   ans : REAL(DFP) - vector of size `SIZE(x)`
 !
 ! Formula:
-! $$y(x)=\sum_{j=0}^{n}c_j p_j(x)$$
+!   $$ ans_i = \sum_{j=0}^{n} c_j p_j(x_i) $$
+!
+! where `c_j` is `coeff(j)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreEvalSum
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3), c(0:2)
+! - [test 1](|base|Polynomial/examples/LegendreEvalSum_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreEvalSum_test_2.F90)
+!   with several points
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! c = [0.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = LegendreEvalSum(n=2_I4B, x=x, coeff=c)
-! CALL OK(MAXVAL(ABS(y-(0.5_DFP*(3.0_DFP*x*x-1.0_DFP)))) < 1.0E-11_DFP, &
-!   "A single modal coefficient recovers degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreEvalSum1]]
 
 INTERFACE LegendreEvalSum
   MODULE PURE FUNCTION LegendreEvalSum2(n, x, coeff) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! point
+    !! evaluation points
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! series coefficients, `coeff(j)` multiplies the degree `j`
+    !! polynomial
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Legendre polynomial of order n at point x
+    !! value of the series at each `x(i)`
   END FUNCTION LegendreEvalSum2
 END INTERFACE LegendreEvalSum
 
@@ -1889,50 +1432,38 @@ END INTERFACE LegendreEvalSum
 ! date: 2026-10-30
 ! summary: Evaluate the derivative of a polynomial expansion.
 !
-! Coefficients are modal values indexed from zero. Overloads with k request
-! the kth derivative.
+! Returns the first derivative of a Legendre series at the point `x`.
+! The series is the sum of the Legendre polynomials of degree 0 to `n`,
+! each multiplied by its coefficient in `coeff`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!   coeff : REAL(DFP), INTENT(IN)(0:n). Modal expansion coefficients, indexed
-! from zero.
+! If `n` is negative, `ans` is not set.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - derivative of the series at `x`
 !
 ! Formula:
-! $$y(x)=\sum_{j=0}^{n}c_j p_j'(x)$$
+!   $$ ans = \sum_{j=0}^{n} c_j p_j'(x) $$
+!
+! where `c_j` is `coeff(j)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalSum
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3), c(0:2)
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalSum_test_2.F90)
+!   at one point
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! c = [0.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = LegendreGradientEvalSum(n=2_I4B, x=x, coeff=c)
-! CALL OK(MAXVAL(ABS(y-(3.0_DFP*x))) < 1.0E-11_DFP, &
-!   "A single modal coefficient recovers degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEvalSum2]], [[LegendreGradientEvalSum3]]
 
 INTERFACE LegendreGradientEvalSum
   MODULE PURE FUNCTION LegendreGradientEvalSum1(n, x, coeff) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
-    !! point
+    !! evaluation point
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! series coefficients, `coeff(j)` multiplies the degree `j`
+    !! polynomial
     REAL(DFP) :: ans
-    !! Evaluate Legendre polynomial of order n at point x
+    !! derivative of the series at `x`
   END FUNCTION LegendreGradientEvalSum1
 END INTERFACE LegendreGradientEvalSum
 
@@ -1944,50 +1475,38 @@ END INTERFACE LegendreGradientEvalSum
 ! date: 2026-10-30
 ! summary: Evaluate the derivative of a polynomial expansion.
 !
-! Coefficients are modal values indexed from zero. Overloads with k request
-! the kth derivative.
+! Returns the first derivative of a Legendre series at every point in `x`.
+! The series is the sum of the Legendre polynomials of degree 0 to `n`,
+! each multiplied by its coefficient in `coeff`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   coeff : REAL(DFP), INTENT(IN)(0:n). Modal expansion coefficients, indexed
-! from zero.
+! If `n` is negative, `ans` is not set.
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(x)).
+!   ans : REAL(DFP) - vector of size `SIZE(x)`
 !
 ! Formula:
-! $$y(x)=\sum_{j=0}^{n}c_j p_j'(x)$$
+!   $$ ans_i = \sum_{j=0}^{n} c_j p_j'(x_i) $$
+!
+! where `c_j` is `coeff(j)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalSum
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3), c(0:2)
+! - [test 1](|base|Polynomial/examples/LegendreGradientEvalSum_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalSum_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! c = [0.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = LegendreGradientEvalSum(n=2_I4B, x=x, coeff=c)
-! CALL OK(MAXVAL(ABS(y-(3.0_DFP*x))) < 1.0E-11_DFP, &
-!   "A single modal coefficient recovers degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEvalSum1]], [[LegendreGradientEvalSum4]]
 
 INTERFACE LegendreGradientEvalSum
   MODULE PURE FUNCTION LegendreGradientEvalSum2(n, x, coeff) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! point
+    !! evaluation points
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! series coefficients, `coeff(j)` multiplies the degree `j`
+    !! polynomial
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Legendre polynomial of order n at point x
+    !! derivative of the series at each `x(i)`
   END FUNCTION LegendreGradientEvalSum2
 END INTERFACE LegendreGradientEvalSum
 
@@ -1999,53 +1518,41 @@ END INTERFACE LegendreGradientEvalSum
 ! date: 2026-10-30
 ! summary: Evaluate the derivative of a polynomial expansion.
 !
-! Coefficients are modal values indexed from zero. Overloads with k request
-! the kth derivative.
+! Returns the `k`th derivative of a Legendre series at the point `x`.
+! The series is the sum of the Legendre polynomials of degree 0 to `n`,
+! each multiplied by its coefficient in `coeff`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!   coeff : REAL(DFP), INTENT(IN)(0:n). Modal expansion coefficients, indexed
-! from zero.
-!   k : INTEGER(I4B), INTENT(IN). Derivative order.
+! With `k = 0` it returns the series itself.
+! If `k` is larger than `n`, it returns 0.
+! If `n` is negative, `ans` is not set.
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - `k`th derivative of the series at `x`
 !
 ! Formula:
-! $$y(x)=\sum_{j=0}^{n}c_j p_j'(x)$$
+!   $$ ans = \sum_{j=0}^{n} c_j p_j^{(k)}(x) $$
+!
+! where `c_j` is `coeff(j)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalSum
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3), c(0:2)
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalSum_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! c = [0.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = LegendreGradientEvalSum(n=2_I4B, x=x, coeff=c)
-! CALL OK(MAXVAL(ABS(y-(3.0_DFP*x))) < 1.0E-11_DFP, &
-!   "A single modal coefficient recovers degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEvalSum1]], [[LegendreGradientEvalSum4]]
 
 INTERFACE LegendreGradientEvalSum
   MODULE PURE FUNCTION LegendreGradientEvalSum3(n, x, coeff, k) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
-    !! point
+    !! evaluation point
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! series coefficients, `coeff(j)` multiplies the degree `j`
+    !! polynomial
     INTEGER(I4B), INTENT(IN) :: k
-    !! order of derivative
+    !! derivative order, `k >= 0`
     REAL(DFP) :: ans
-    !! Evaluate Legendre polynomial of order n at point x
+    !! `k`th derivative of the series at `x`
   END FUNCTION LegendreGradientEvalSum3
 END INTERFACE LegendreGradientEvalSum
 
@@ -2057,53 +1564,41 @@ END INTERFACE LegendreGradientEvalSum
 ! date: 2026-10-30
 ! summary: Evaluate the derivative of a polynomial expansion.
 !
-! Coefficients are modal values indexed from zero. Overloads with k request
-! the kth derivative.
+! Returns the `k`th derivative of a Legendre series at every point in `x`.
+! The series is the sum of the Legendre polynomials of degree 0 to `n`,
+! each multiplied by its coefficient in `coeff`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   coeff : REAL(DFP), INTENT(IN)(0:n). Modal expansion coefficients, indexed
-! from zero.
-!   k : INTEGER(I4B), INTENT(IN). Derivative order.
+! With `k = 0` it returns the series itself.
+! If `k` is larger than `n`, it returns zeros.
+! If `n` is negative, `ans` is not set.
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(x)).
+!   ans : REAL(DFP) - vector of size `SIZE(x)`
 !
 ! Formula:
-! $$y(x)=\sum_{j=0}^{n}c_j p_j'(x)$$
+!   $$ ans_i = \sum_{j=0}^{n} c_j p_j^{(k)}(x_i) $$
+!
+! where `c_j` is `coeff(j)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalSum
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3), c(0:2)
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalSum_test_2.F90)
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! c = [0.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = LegendreGradientEvalSum(n=2_I4B, x=x, coeff=c)
-! CALL OK(MAXVAL(ABS(y-(3.0_DFP*x))) < 1.0E-11_DFP, &
-!   "A single modal coefficient recovers degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEvalSum2]], [[LegendreGradientEvalSum3]]
 
 INTERFACE LegendreGradientEvalSum
   MODULE PURE FUNCTION LegendreGradientEvalSum4(n, x, coeff, k) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! point
+    !! evaluation points
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! series coefficients, `coeff(j)` multiplies the degree `j`
+    !! polynomial
     INTEGER(I4B), INTENT(IN) :: k
-    !! kth order derivative
+    !! derivative order, `k >= 0`
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Legendre polynomial of order n at point x
+    !! `k`th derivative of the series at each `x(i)`
   END FUNCTION LegendreGradientEvalSum4
 END INTERFACE LegendreGradientEvalSum
 
@@ -2113,76 +1608,45 @@ END INTERFACE LegendreGradientEvalSum
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Project sampled values onto the polynomial basis.
+! summary: Compute Legendre coefficients from function values at
+!   quadrature points.
 !
-! coeff contains sampled function values on input, not modal coefficients.
-! Output entries are modal coefficients. Callback overloads map reference
-! nodes to [x1,x2]. Precomputed PP uses rows for points and columns for
-! degrees.
-!
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   coeff : REAL(DFP), INTENT(IN)(0:). Sampled function values at quadrature
-! nodes.
-!   x : REAL(DFP), INTENT(IN)(0:). Evaluation coordinate(s).
-!   w : REAL(DFP), INTENT(IN)(0:). Quadrature weights paired with x or PP
-! rows.
-!   quadType : INTEGER(I4B), INTENT(IN). Quadrature selector from GlobalData;
-! must match the supplied nodes.
+! Computes the Legendre coefficients of degree 0 to `n` from the values
+! of a function at the quadrature points `x`. The input `coeff` holds
+! function values, not coefficients.
 !
 ! Returns:
-!   ans : REAL(DFP)(0:n).
+!   ans : REAL(DFP)(0:n) - modal coefficients, `ans(j)` belongs to
+!     degree `j`
 !
 ! Formula:
-! $$M c=b,\quad M_{ij}=\int p_i p_j w\,dx,\quad b_j=\sum_k w_k f_k p_j(x_k)$$
+!   $$c_j=\frac{\sum_k w_k f_k p_j(x_k)}{\|p_j\|^2}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Gauss
-! USE LegendrePolynomialUtility, ONLY: LegendreTransform
-! USE LegendrePolynomialUtility, ONLY: LegendreGaussQuadrature
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), w(3), f(3), c(0:2)
+! - [test 1](|base|Polynomial/examples/LegendreTransform_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreTransform_test_2.F90)
+!   with several quadrature types
 !
-! CALL LegendreGaussQuadrature(n=3_I4B, pt=x, wt=w)
-! f = 0.5_DFP*(3.0_DFP*x*x-1.0_DFP)
-! c = LegendreTransform(n=2_I4B, coeff=f, x=x, w=w, quadType=Gauss)
-! CALL OK(MAXVAL(ABS(c- &
-!   [0.0_DFP, 0.0_DFP, 1.0_DFP])) < 1.0E-10_DFP, &
-!   "Recover the single degree two modal coefficient")
-! END PROGRAM main
-!```
+! See also: [[LegendreTransform_]], [[LegendreInvTransform]]
 
 INTERFACE LegendreTransform
   MODULE PURE FUNCTION LegendreTransform1(n, coeff, x, w, &
                                           quadType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomials
-    !! n+1  coefficient (modal values)
+    !! highest polynomial degree, the result has `n + 1` coefficients
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! value of function at quadrature points
-    !! size if number of quadrature points
-    !! number of quadrature points should be at least n+1
+    !! function values at the quadrature points
+    !! the size is the number of quadrature points, at least `n + 1`
     REAL(DFP), INTENT(IN) :: x(0:)
-    !! quadrature points
-    !! These quadrature points are used in LegendreEvalAll method
-    !! size is number of quadrature points
+    !! quadrature points, same size as `coeff`
     REAL(DFP), INTENT(IN) :: w(0:)
-    !! weights
-    !! size is number of quadrature points
+    !! quadrature weights, same size as `coeff`
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! quadrature type: `qp%Gauss`, `qp%GaussLobatto`, `qp%GaussRadau`,
+    !! `qp%GaussRadauLeft` or `qp%GaussRadauRight`
     REAL(DFP) :: ans(0:n)
-    !! modal values  or coefficients of Legendre polynomial
-    !! ans(0) is coefficient of P0
-    !! ans(1) is coefficient of P1
-    !! and so on
+    !! modal coefficients
   END FUNCTION LegendreTransform1
 END INTERFACE LegendreTransform
 
@@ -2192,80 +1656,45 @@ END INTERFACE LegendreTransform
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Project sampled values onto the polynomial basis.
+! summary: Compute Legendre coefficients from function values at
+!   quadrature points, into a preallocated array.
 !
-! coeff contains sampled function values on input, not modal coefficients.
-! Output entries are modal coefficients. Callback overloads map reference
-! nodes to [x1,x2]. Precomputed PP uses rows for points and columns for
-! degrees.
+! Computes the Legendre coefficients of degree 0 to `n` from the values
+! of a function at the quadrature points `x`. The routine evaluates the
+! Legendre polynomials at `x` itself.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   coeff : REAL(DFP), INTENT(IN)(0:). Sampled function values at quadrature
-! nodes.
-!   x : REAL(DFP), INTENT(IN)(0:). Evaluation coordinate(s).
-!   w : REAL(DFP), INTENT(IN)(0:). Quadrature weights paired with x or PP
-! rows.
-!   quadType : INTEGER(I4B), INTENT(IN). Quadrature selector from GlobalData;
-! must match the supplied nodes.
-!   ans : REAL(DFP), INTENT(INOUT)(0:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
-!
-! Returns:
-!   Writes ans(0:), tsize.
+! The routine writes the coefficients to `ans(0:n)` and sets
+! `tsize = n + 1`. It does not allocate `ans`.
 !
 ! Formula:
-! $$M c=b,\quad M_{ij}=\int p_i p_j w\,dx,\quad b_j=\sum_k w_k f_k p_j(x_k)$$
+!   $$c_j=\frac{\sum_k w_k f_k p_j(x_k)}{\|p_j\|^2}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Gauss
-! USE LegendrePolynomialUtility, ONLY: LegendreTransform_
-! USE LegendrePolynomialUtility, ONLY: LegendreGaussQuadrature
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), w(3), f(3), c(0:2)
-! INTEGER(I4B) :: ns
+! - [test 1](|base|Polynomial/examples/LegendreTransform__test_1.F90)
 !
-! CALL LegendreGaussQuadrature(n=3_I4B, pt=x, wt=w)
-! f = 0.5_DFP*(3.0_DFP*x*x-1.0_DFP)
-! CALL LegendreTransform_( &
-!   n=2_I4B, coeff=f, x=x, w=w, quadType=Gauss, ans=c, tsize=ns)
-! CALL OK(MAXVAL(ABS(c- &
-!   [0.0_DFP, 0.0_DFP, 1.0_DFP])) < 1.0E-10_DFP, &
-!   "Recover the single degree two modal coefficient")
-! END PROGRAM main
-!```
+! See also: [[LegendreTransform]]
 
 INTERFACE LegendreTransform_
   MODULE PURE SUBROUTINE LegendreTransform1_(n, coeff, x, w, quadType, ans, &
                                              tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Order of Legendre polynomials
-    !! n+1  coefficient (modal values)
+    !! highest polynomial degree, the result has `n + 1` coefficients
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! Value of function at quadrature points
+    !! function values at the quadrature points
+    !! the size is the number of quadrature points, at least `n + 1`
     REAL(DFP), INTENT(IN) :: x(0:)
-    !! Quadrature points
-    !! These quadrature points are used in LegendreEvalAll method
+    !! quadrature points, same size as `coeff`
     REAL(DFP), INTENT(IN) :: w(0:)
-    !! Weights
+    !! quadrature weights, same size as `coeff`
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! quadrature type: `qp%Gauss`, `qp%GaussLobatto`, `qp%GaussRadau`,
+    !! `qp%GaussRadauLeft` or `qp%GaussRadauRight`
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients of Legendre polynomial
-    !! ans(0) is coefficient of P0
-    !! ans(1) is coefficient of P1
-    !! and so on
-    ! REAL(DFP) :: ans(0:n)
+    !! modal coefficients, `ans(j)` belongs to degree `j`
+    !! `SIZE(ans)` must be at least `n + 1`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size of ans
+    !! number of coefficients written, `n + 1`
   END SUBROUTINE LegendreTransform1_
 END INTERFACE LegendreTransform_
 
@@ -2275,84 +1704,54 @@ END INTERFACE LegendreTransform_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Project sampled values onto the polynomial basis.
+! summary: Compute Legendre coefficients from function values and
+!   precomputed polynomial values.
 !
-! coeff contains sampled function values on input, not modal coefficients.
-! Output entries are modal coefficients. Callback overloads map reference
-! nodes to [x1,x2]. Precomputed PP uses rows for points and columns for
-! degrees.
+! Computes the Legendre coefficients of degree 0 to `n` from the values
+! of a function at quadrature points. The caller passes the values of the
+! Legendre polynomials at the same points in `PP`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   coeff : REAL(DFP), INTENT(IN)(0:). Sampled function values at quadrature
-! nodes.
-!   PP : REAL(DFP), INTENT(IN)(0:, 0:). Precomputed polynomial values, with
-! point rows and degree columns.
-!   w : REAL(DFP), INTENT(IN)(0:). Quadrature weights paired with x or PP
-! rows.
-!   quadType : INTEGER(I4B), INTENT(IN). Quadrature selector from GlobalData;
-! must match the supplied nodes.
-!   ans : REAL(DFP), INTENT(INOUT)(0:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! The routine writes the coefficients to `ans(0:n)` and sets
+! `tsize = n + 1`. It does not allocate `ans`.
 !
-! Returns:
-!   Writes ans(0:), tsize.
+! @note
+! Take the case where `quadType` is `qp%GaussLobatto` and there are
+! `n + 1` points. Then the routine divides the degree `n` sum by `2 / n`.
+! It does not use the usual squared norm of `p_n`.
+! @endnote
 !
 ! Formula:
-! $$M c=b,\quad M_{ij}=\int p_i p_j w\,dx,\quad b_j=\sum_k w_k f_k p_j(x_k)$$
+!   $$c_j=\frac{\sum_k w_k f_k p_j(x_k)}{\|p_j\|^2}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Gauss
-! USE LegendrePolynomialUtility, ONLY: LegendreTransform_
-! USE LegendrePolynomialUtility, ONLY: LegendreGaussQuadrature
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), w(3), f(3), c(0:2)
-! INTEGER(I4B) :: ns
+! - [test 2](|base|Polynomial/examples/LegendreTransform__test_2.F90)
 !
-! CALL LegendreGaussQuadrature(n=3_I4B, pt=x, wt=w)
-! f = 0.5_DFP*(3.0_DFP*x*x-1.0_DFP)
-! CALL LegendreTransform_( &
-!   n=2_I4B, coeff=f, x=x, w=w, quadType=Gauss, ans=c, tsize=ns)
-! CALL OK(MAXVAL(ABS(c- &
-!   [0.0_DFP, 0.0_DFP, 1.0_DFP])) < 1.0E-10_DFP, &
-!   "Recover the single degree two modal coefficient")
-! END PROGRAM main
-!```
+! See also: [[LegendreTransform]], [[LegendreEvalAll]]
 
 INTERFACE LegendreTransform_
   MODULE PURE SUBROUTINE LegendreTransform4_(n, coeff, PP, w, quadType, ans, &
                                              tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Order of Legendre polynomials
-    !! n+1  coefficient (modal values)
+    !! highest polynomial degree, the result has `n + 1` coefficients
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! Value of function at quadrature points
-    !! size is number of quadrature points
+    !! function values at the quadrature points
+    !! the size is the number of quadrature points
     REAL(DFP), INTENT(IN) :: PP(0:, 0:)
-    !! Quadrature points
-    !! These quadrature points are used in LegendreEvalAll method
-    !! number of rows in PP is number of quadrature points
-    !! number of columns in PP is n+1
+    !! Legendre polynomial values at the quadrature points.
+    !! `PP(k, j)` is the polynomial of degree `j` at point `k`.
+    !! Rows match quadrature points.
+    !! It has at least `n + 1` columns.
     REAL(DFP), INTENT(IN) :: w(0:)
-    !! Weights
-    !! soze of w is number of quadrature points
+    !! quadrature weights, one per quadrature point
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
+    !! quadrature type: `qp%Gauss`, `qp%GaussLobatto`, `qp%GaussRadau`,
+    !! `qp%GaussRadauLeft` or `qp%GaussRadauRight`
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients of Legendre polynomial
-    !! ans(0) is coefficient of P0
-    !! ans(1) is coefficient of P1
-    !! and so on
-    ! REAL(DFP) :: ans(0:n)
+    !! modal coefficients, `ans(j)` belongs to degree `j`
+    !! `SIZE(ans)` must be at least `n + 1`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size of ans
+    !! number of coefficients written, `n + 1`
   END SUBROUTINE LegendreTransform4_
 END INTERFACE LegendreTransform_
 
@@ -2362,65 +1761,39 @@ END INTERFACE LegendreTransform_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Project sampled values onto the polynomial basis.
+! summary: Compute Legendre coefficients of a function.
 !
-! coeff contains sampled function values on input, not modal coefficients.
-! Output entries are modal coefficients. Callback overloads map reference
-! nodes to [x1,x2]. Precomputed PP uses rows for points and columns for
-! degrees.
+! Expands the function `f`, defined on the interval `[x1, x2]`, in
+! Legendre polynomials of degree 0 to `n`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   f : PROCEDURE(iface_1DFunction), POINTER, INTENT(IN). Procedure pointer to
-! an iface_1DFunction callback.
-!   quadType : INTEGER(I4B), INTENT(IN). Quadrature selector from GlobalData;
-! must match the supplied nodes.
-!   x1 : REAL(DFP), INTENT(IN). Left endpoint of the callback evaluation
-! interval.
-!   x2 : REAL(DFP), INTENT(IN). Right endpoint of the callback evaluation
-! interval.
+! 1. It builds the `n + 1` quadrature points of type `quadType` on
+!    `[-1, 1]`.
+! 2. It maps the points to `[x1, x2]` and evaluates `f` there.
+! 3. It projects the values onto the Legendre basis.
 !
 ! Returns:
-!   ans : REAL(DFP)(0:n).
-!
-! Formula:
-! $$M c=b,\quad M_{ij}=\int p_i p_j w\,dx,\quad b_j=\sum_k w_k f_k p_j(x_k)$$
+!   ans : REAL(DFP)(0:n) - modal coefficients, `ans(j)` belongs to
+!     degree `j`
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Gauss
-! USE LegendrePolynomialUtility, ONLY: LegendreTransform
-! USE LegendrePolynomialUtility, ONLY: LegendreGaussQuadrature
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), w(3), f(3), c(0:2)
+! - [test 2](|base|Polynomial/examples/LegendreTransform_test_2.F90)
 !
-! CALL LegendreGaussQuadrature(n=3_I4B, pt=x, wt=w)
-! f = 0.5_DFP*(3.0_DFP*x*x-1.0_DFP)
-! c = LegendreTransform(n=2_I4B, coeff=f, x=x, w=w, quadType=Gauss)
-! CALL OK(MAXVAL(ABS(c- &
-!   [0.0_DFP, 0.0_DFP, 1.0_DFP])) < 1.0E-10_DFP, &
-!   "Recover the single degree two modal coefficient")
-! END PROGRAM main
-!```
+! See also: [[LegendreTransform_]], [[LegendreInvTransform]]
 
 INTERFACE LegendreTransform
   MODULE FUNCTION LegendreTransform3(n, f, quadType, x1, x2) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial
+    !! highest polynomial degree
     PROCEDURE(iface_1DFunction), POINTER, INTENT(IN) :: f
-    !! 1D space function
+    !! function of one variable, defined on `[x1, x2]`
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! quadrature type: `qp%Gauss`, `qp%GaussLobatto`, `qp%GaussRadau`,
+    !! `qp%GaussRadauLeft` or `qp%GaussRadauRight`
     REAL(DFP), INTENT(IN) :: x1, x2
-    !! domain of function f
+    !! left and right end of the interval of `f`
     REAL(DFP) :: ans(0:n)
-    !! modal values  or coefficients
+    !! modal coefficients
   END FUNCTION LegendreTransform3
 END INTERFACE LegendreTransform
 
@@ -2430,73 +1803,42 @@ END INTERFACE LegendreTransform
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Project sampled values onto the polynomial basis.
+! summary: Compute Legendre coefficients of a function into a
+!   preallocated array.
 !
-! coeff contains sampled function values on input, not modal coefficients.
-! Output entries are modal coefficients. Callback overloads map reference
-! nodes to [x1,x2]. Precomputed PP uses rows for points and columns for
-! degrees.
+! Expands the function `f`, defined on the interval `[x1, x2]`, in
+! Legendre polynomials of degree 0 to `n`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   f : PROCEDURE(iface_1DFunction), POINTER, INTENT(IN). Procedure pointer to
-! an iface_1DFunction callback.
-!   quadType : INTEGER(I4B), INTENT(IN). Quadrature selector from GlobalData;
-! must match the supplied nodes.
-!   x1 : REAL(DFP), INTENT(IN). Left endpoint of the callback evaluation
-! interval.
-!   x2 : REAL(DFP), INTENT(IN). Right endpoint of the callback evaluation
-! interval.
-!   ans : REAL(DFP), INTENT(INOUT)(0:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! 1. It builds the `n + 1` quadrature points of type `quadType` on
+!    `[-1, 1]`.
+! 2. It maps the points to `[x1, x2]` and evaluates `f` there.
+! 3. It projects the values onto the Legendre basis.
 !
-! Returns:
-!   Writes ans(0:), tsize.
-!
-! Formula:
-! $$M c=b,\quad M_{ij}=\int p_i p_j w\,dx,\quad b_j=\sum_k w_k f_k p_j(x_k)$$
+! The routine writes the coefficients to `ans(0:n)` and sets
+! `tsize = n + 1`. It does not allocate `ans`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Gauss
-! USE LegendrePolynomialUtility, ONLY: LegendreTransform_
-! USE LegendrePolynomialUtility, ONLY: LegendreGaussQuadrature
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), w(3), f(3), c(0:2)
-! INTEGER(I4B) :: ns
+! - [test 2](|base|Polynomial/examples/LegendreTransform__test_2.F90)
 !
-! CALL LegendreGaussQuadrature(n=3_I4B, pt=x, wt=w)
-! f = 0.5_DFP*(3.0_DFP*x*x-1.0_DFP)
-! CALL LegendreTransform_( &
-!   n=2_I4B, coeff=f, x=x, w=w, quadType=Gauss, ans=c, tsize=ns)
-! CALL OK(MAXVAL(ABS(c- &
-!   [0.0_DFP, 0.0_DFP, 1.0_DFP])) < 1.0E-10_DFP, &
-!   "Recover the single degree two modal coefficient")
-! END PROGRAM main
-!```
+! See also: [[LegendreTransform]]
 
 INTERFACE LegendreTransform_
   MODULE SUBROUTINE LegendreTransform3_(n, f, quadType, x1, x2, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial
+    !! highest polynomial degree
     PROCEDURE(iface_1DFunction), POINTER, INTENT(IN) :: f
-    !! 1D space function
+    !! function of one variable, defined on `[x1, x2]`
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! quadrature type: `qp%Gauss`, `qp%GaussLobatto`, `qp%GaussRadau`,
+    !! `qp%GaussRadauLeft` or `qp%GaussRadauRight`
     REAL(DFP), INTENT(IN) :: x1, x2
-    !! domain of function f
+    !! left and right end of the interval of `f`
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients
-    !! ans(0:n)
+    !! modal coefficients, `ans(j)` belongs to degree `j`
+    !! `SIZE(ans)` must be at least `n + 1`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! n+1
+    !! number of coefficients written, `n + 1`
   END SUBROUTINE LegendreTransform3_
 END INTERFACE LegendreTransform_
 
@@ -2506,52 +1848,36 @@ END INTERFACE LegendreTransform_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate a polynomial expansion.
+! summary: Evaluate a Legendre expansion at one point.
 !
-! Coefficients are modal values indexed from zero.
-!
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   coeff : REAL(DFP), INTENT(IN)(0:n). Modal expansion coefficients, indexed
-! from zero.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
+! Computes the value of the expansion with modal coefficients `coeff` at
+! the point `x`. This is the inverse of [[LegendreTransform]].
 !
 ! Returns:
-!   ans : REAL(DFP).
+!   ans : REAL(DFP) - value of the expansion at `x`
 !
 ! Formula:
-! $$y(x)=\sum_{j=0}^{n}c_j p_j(x)$$
+!   $$y(x)=\sum_{j=0}^{n}c_j p_j(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreInvTransform
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3), c(0:2)
+! - [test 1](|base|Polynomial/examples/LegendreInvTransform_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreInvTransform_test_2.F90)
+!   with a round trip through `LegendreTransform`
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! c = [0.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = LegendreInvTransform(n=2_I4B, x=x, coeff=c)
-! CALL OK(MAXVAL(ABS(y-(0.5_DFP*(3.0_DFP*x*x-1.0_DFP)))) < 1.0E-11_DFP, &
-!   "A single modal coefficient recovers degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreTransform]]
 
 INTERFACE LegendreInvTransform
   MODULE PURE FUNCTION LegendreInvTransform1(n, coeff, x) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomial
+    !! order of the Legendre polynomial
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! n+1  coefficient (modal values)
+    !! modal coefficients, `n + 1` values, `coeff(j)` belongs to degree `j`
     REAL(DFP), INTENT(IN) :: x
-    !! x point in physical space
+    !! evaluation point
     REAL(DFP) :: ans
-    !! value in physical space
+    !! value of the expansion at `x`
   END FUNCTION LegendreInvTransform1
 END INTERFACE LegendreInvTransform
 
@@ -2561,52 +1887,36 @@ END INTERFACE LegendreInvTransform
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate a polynomial expansion.
+! summary: Evaluate a Legendre expansion at many points.
 !
-! Coefficients are modal values indexed from zero.
-!
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   coeff : REAL(DFP), INTENT(IN)(0:n). Modal expansion coefficients, indexed
-! from zero.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
+! Computes the value of the expansion with modal coefficients `coeff` at
+! every point of `x`. This is the inverse of [[LegendreTransform]].
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(x)).
+!   ans : REAL(DFP) - value of the expansion at each `x(i)`
 !
 ! Formula:
-! $$y(x)=\sum_{j=0}^{n}c_j p_j(x)$$
+!   $$y(x)=\sum_{j=0}^{n}c_j p_j(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreInvTransform
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), y(3), c(0:2)
+! - [test 1](|base|Polynomial/examples/LegendreInvTransform_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreInvTransform_test_2.F90)
+!   with a round trip through `LegendreTransform`
 !
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! c = [0.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = LegendreInvTransform(n=2_I4B, x=x, coeff=c)
-! CALL OK(MAXVAL(ABS(y-(0.5_DFP*(3.0_DFP*x*x-1.0_DFP)))) < 1.0E-11_DFP, &
-!   "A single modal coefficient recovers degree two")
-! END PROGRAM main
-!```
+! See also: [[LegendreTransform]]
 
 INTERFACE LegendreInvTransform
   MODULE PURE FUNCTION LegendreInvTransform2(n, coeff, x) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomial
+    !! order of the Legendre polynomial
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! n+1  coefficient (modal values)
+    !! modal coefficients, `n + 1` values, `coeff(j)` belongs to degree `j`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! x point in physical space
+    !! evaluation points
     REAL(DFP) :: ans(SIZE(x))
-    !! value in physical space
+    !! value of the expansion at each point of `x`
   END FUNCTION LegendreInvTransform2
 END INTERFACE LegendreInvTransform
 
@@ -2616,48 +1926,37 @@ END INTERFACE LegendreInvTransform
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Differentiate modal coefficients in the same family.
+! summary: Convert Legendre coefficients of a function to those of its
+!   first derivative.
 !
-! The output retains n+1 entries; the final coefficient is zero.
+! Takes the coefficients of a function in the Legendre basis. Returns the
+! coefficients of its first derivative in the same basis.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   coeff : REAL(DFP), INTENT(IN)(0:n). Modal expansion coefficients, indexed
-! from zero.
+! The result has `n + 1` entries. The last entry, `ans(n)`, is always
+! zero, because the derivative has degree `n - 1`.
 !
 ! Returns:
-!   ans : REAL(DFP)(0:n).
+!   ans : REAL(DFP) - coefficients of the derivative, indices 0 to `n`
 !
 ! Formula:
-! $$\sum_{j=0}^{n}d_j p_j(x)=\sum_{j=0}^{n}c_j p_j'(x)$$
+!   $$\sum_{j=0}^{n}d_j p_j(x)=\sum_{j=0}^{n}c_j p_j'(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientCoeff
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: c(0:2), dc(0:2)
+! - [test 1](|base|Polynomial/examples/LegendreGradientCoeff_test_1.F90)
 !
-! c = [0.0_DFP, 0.0_DFP, 1.0_DFP]
-! dc = LegendreGradientCoeff(n=2_I4B, coeff=c)
-! CALL OK(MAXVAL(ABS(dc-[0.0_DFP, 3.0_DFP, 0.0_DFP])) &
-!   < 1.0E-11_DFP, "Derivative coefficients in the same basis")
-! END PROGRAM main
-!```
+! See also: [[LegendreTransform]]
 
 INTERFACE LegendreGradientCoeff
   MODULE PURE FUNCTION LegendreGradientCoeff1(n, coeff) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-      !! order of Jacobi polynomial
+      !! order of the Legendre polynomial
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-      !! coefficients $\tilde{u}_{n}$ obtained from LegendreTransform
+      !! coefficients `c_j` of the function, for example from
+      !! `LegendreTransform`
     REAL(DFP) :: ans(0:n)
-      !! coefficient of gradient
+      !! coefficients `d_j` of the derivative
   END FUNCTION LegendreGradientCoeff1
 END INTERFACE LegendreGradientCoeff
 
@@ -2669,52 +1968,42 @@ END INTERFACE LegendreGradientCoeff
 ! date: 2026-10-30
 ! summary: Build the nodal first derivative matrix.
 !
-! n is the interpolation degree; pass n+1 nodes from the selected quadrature
-! rule in their returned order.
+! Returns the matrix `D` that differentiates a function known at the
+! quadrature points `x`. Multiplying `D` by the nodal values gives the
+! nodal values of the first derivative.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Interpolation degree; x contains n+1 nodes.
-!   x : REAL(DFP), INTENT(IN)(0:n). Evaluation coordinate(s).
-!   quadType : INTEGER(I4B), INTENT(IN). Quadrature selector from GlobalData;
-! must match the supplied nodes.
+! Pass the `n + 1` points of the quadrature rule in the order the rule
+! returned them. The points must match `quadType`.
+!
+! @note
+! The routine supports only `qp%Gauss` and `qp%GaussLobatto`. For any
+! other `quadType`, it leaves `ans` unassigned.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP)(0:n, 0:n).
+!   ans : REAL(DFP)(0:n, 0:n) - the derivative matrix
 !
 ! Formula:
-! $$f'(x_i)=\sum_{j=0}^{n}D_{ij} f(x_j)$$
+!   $$f'(x_i)=\sum_{j=0}^{n}D_{ij} f(x_j)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Gauss
-! USE LegendrePolynomialUtility, ONLY: LegendreDMatrix
-! USE LegendrePolynomialUtility, ONLY: LegendreQuadrature
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(0:2), w(0:2), d(0:2, 0:2)
+! - [test 1](|base|Polynomial/examples/LegendreDMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreDMatrix_test_2.F90)
 !
-! CALL LegendreQuadrature(n=3_I4B, pt=x, wt=w, quadType=Gauss)
-! d = LegendreDMatrix(n=2_I4B, x=x, quadType=Gauss)
-! CALL OK(MAXVAL(ABS(MATMUL(d, x*x)-2.0_DFP*x)) &
-!   < 1.0E-10_DFP, "Differentiate a nodal quadratic")
-! END PROGRAM main
-!```
+! See also: [[LegendreDMatEvenOdd]]
 
 INTERFACE LegendreDMatrix
   MODULE PURE FUNCTION LegendreDMatrix1(n, x, quadType) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-      !! order of Legendre polynomial
+      !! interpolation degree, `x` holds `n + 1` points
     REAL(DFP), INTENT(IN) :: x(0:n)
       !! quadrature points
     INTEGER(I4B), INTENT(IN) :: quadType
-      !! Gauss and GaussLobatto
+      !! quadrature type, `qp%Gauss` or `qp%GaussLobatto`
     REAL(DFP) :: ans(0:n, 0:n)
-      !! D matrix
+      !! derivative matrix
   END FUNCTION LegendreDMatrix1
 END INTERFACE LegendreDMatrix
 
@@ -2724,60 +2013,42 @@ END INTERFACE LegendreDMatrix
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Form even and odd blocks by pairing mirrored columns.
+! summary: Split a nodal derivative matrix into even and odd blocks.
 !
-! The example uses odd n, where both blocks are fully assigned. The even n
-! branch does not assign every output entry; initialize buffers and inspect
-! that branch before use.
+! Combines each column `j` of `D` with its mirror column `n - j`.
+! The sum goes to the even block `e`.
+! The difference goes to the odd block `o`.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   D : REAL(DFP), INTENT(IN)(0:n, 0:n). Jacobi matrix diagonal, or nodal
-! derivative matrix in the block splitter.
-!   e : REAL(DFP), INTENT(OUT)(0:, 0:). Jacobi matrix off diagonal, or even
-! block in the block splitter.
-!   o : REAL(DFP), INTENT(OUT)(0:, 0:). Odd block formed by mirrored column
-! subtraction.
+! For odd `n`, both blocks have `(n + 1) / 2` rows and columns. The
+! routine fills every entry.
 !
-! Returns:
-!   Writes e(0:, 0:), o(0:, 0:).
+! @warning
+! For even `n`, both blocks need `n / 2 + 1` rows and columns.
+! The routine does not assign every entry of `e` and `o` in this case.
+! Initialize both arrays before the call, and check the result before
+! you use it.
+! @endwarning
 !
 ! Formula:
-! $$E_{ij}=D_{ij}+D_{i,n-j},\quad O_{ij}=D_{ij}-D_{i,n-j}$$
+!   $$E_{ij}=D_{ij}+D_{i,n-j},\quad O_{ij}=D_{ij}-D_{i,n-j}$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreDMatEvenOdd
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: d(0:3, 0:3), e(0:1, 0:1), o(0:1, 0:1)
-! INTEGER(I4B) :: j
+! - [test 1](|base|Polynomial/examples/LegendreDMatEvenOdd_test_1.F90)
+!   with `n = 3`
 !
-! DO j = 0, 3
-!   d(:, j) = REAL(j, DFP)
-! END DO
-! CALL LegendreDMatEvenOdd(n=3_I4B, D=d, e=e, o=o)
-! CALL OK(MAXVAL(ABS(e-3.0_DFP)) < 1.0E-11_DFP, &
-!   "Even block combines mirrored columns")
-! CALL OK(MAXVAL(ABS(o(:, 0)+3.0_DFP)) < 1.0E-11_DFP, &
-!   "Odd block subtracts mirrored columns")
-! END PROGRAM main
-!```
+! See also: [[LegendreDMatrix]]
 
 INTERFACE LegendreDMatEvenOdd
   MODULE PURE SUBROUTINE LegendreDMatEvenOdd1(n, D, e, o)
     INTEGER(I4B), INTENT(IN) :: n
-      !! order of Legendre polynomial
+      !! order of the Legendre polynomial
     REAL(DFP), INTENT(IN) :: D(0:n, 0:n)
-      !! n+1 by n+1
+      !! nodal derivative matrix, size `n + 1` by `n + 1`
     REAL(DFP), INTENT(OUT) :: e(0:, 0:)
-      !! even Decomposition, 0:n/2, 0:n/2
+      !! even block, `n / 2 + 1` rows and columns
     REAL(DFP), INTENT(OUT) :: o(0:, 0:)
-      !! odd decomposition, 0:n/2, 0:n/2
+      !! odd block, `n / 2 + 1` rows and columns
   END SUBROUTINE LegendreDMatEvenOdd1
 END INTERFACE LegendreDMatEvenOdd
 
@@ -2787,51 +2058,35 @@ END INTERFACE LegendreDMatEvenOdd
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of Legendre polynomials of degree 0 to `n`
+!   at one point. Not implemented yet.
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! This routine will return the second derivatives of the Legendre
+! polynomials of degree 0 to `n` at the point `x`.
+! Entry `j` belongs to degree `j - 1`.
+! The routine body is empty.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!
-! Returns:
-!   No defined result: the implementation body is empty.
-!
-! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+! @warning
+! The result `ans` is undefined. Do not use this routine.
+! To approximate the second derivative, take a finite difference of
+! [[LegendreGradientEvalAll]].
+! @endwarning
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/LegendreLaplacianEvalAll_test_1.F90)
+!   shows the finite difference, it does not call this routine
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = LegendreGradientEval(n=2_I4B, x=x+h)
-! gm = LegendreGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(3.0_DFP))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[LegendreLaplacianEvalAll1_]]
 
 INTERFACE LegendreLaplacianEvalAll
   MODULE PURE FUNCTION LegendreLaplacianEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans(1:n + 1)
+    !! one value per degree; undefined
   END FUNCTION LegendreLaplacianEvalAll1
 END INTERFACE LegendreLaplacianEvalAll
 
@@ -2841,57 +2096,37 @@ END INTERFACE LegendreLaplacianEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of Legendre polynomials of degree 0 to `n`
+!   at one point, into a given vector. Not implemented yet.
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! This routine will write the second derivatives of the Legendre
+! polynomials of degree 0 to `n` at the point `x` into `ans`.
+! Entry `j` belongs to degree `j - 1`.
+! The routine body is empty.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
-!
-! Returns:
-!   No defined result: the implementation body is empty.
-!
-! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+! @warning
+! `ans` and `tsize` are not set. Do not use this routine.
+! To approximate the second derivative, take a finite difference of
+! [[LegendreGradientEvalAll_]].
+! @endwarning
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/LegendreLaplacianEvalAll__test_1.F90)
+!   shows the finite difference, it does not call this routine
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = LegendreGradientEval(n=2_I4B, x=x+h)
-! gm = LegendreGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(3.0_DFP))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEvalAll_]]
 
 INTERFACE LegendreLaplacianEvalAll_
   MODULE PURE SUBROUTINE LegendreLaplacianEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(1:n + 1)
+    !! intended result, size at least `n + 1`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size
+    !! intended number of entries written, `n + 1`
   END SUBROUTINE LegendreLaplacianEvalAll1_
 END INTERFACE LegendreLaplacianEvalAll_
 
@@ -2901,51 +2136,36 @@ END INTERFACE LegendreLaplacianEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of Legendre polynomials of degree 0 to `n`
+!   at many points. Not implemented yet.
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! This routine will return the second derivatives of the Legendre
+! polynomials of degree 0 to `n` at each point of `x`.
+! Row `i` belongs to the point `x(i)`.
+! Column `j` belongs to degree `j - 1`.
+! The routine body is empty.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!
-! Returns:
-!   No defined result: the implementation body is empty.
-!
-! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+! @warning
+! The result `ans` is undefined. Do not use this routine.
+! To approximate the second derivative, take a finite difference of
+! [[LegendreGradientEvalAll]].
+! @endwarning
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/LegendreLaplacianEvalAll_test_1.F90)
+!   shows the finite difference, it does not call this routine
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = LegendreGradientEval(n=2_I4B, x=x+h)
-! gm = LegendreGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(3.0_DFP))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[LegendreLaplacianEvalAll2_]]
 
 INTERFACE LegendreLaplacianEvalAll
   MODULE PURE FUNCTION LegendreLaplacianEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
+    !! one row per point, one column per degree; undefined
   END FUNCTION LegendreLaplacianEvalAll2
 END INTERFACE LegendreLaplacianEvalAll
 
@@ -2955,59 +2175,39 @@ END INTERFACE LegendreLaplacianEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of Legendre polynomials of degree 0 to `n`
+!   at many points, into a given matrix. Not implemented yet.
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! This routine will write the second derivatives of the Legendre
+! polynomials of degree 0 to `n` into `ans`.
+! Row `i` belongs to the point `x(i)`.
+! Column `j` belongs to degree `j - 1`.
+! The routine body is empty.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
-!
-! Returns:
-!   No defined result: the implementation body is empty.
-!
-! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+! @warning
+! `ans`, `nrow` and `ncol` are not set. Do not use this routine.
+! To approximate the second derivative, take a finite difference of
+! [[LegendreGradientEvalAll_]].
+! @endwarning
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/LegendreLaplacianEvalAll__test_1.F90)
+!   shows the finite difference, it does not call this routine
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = LegendreGradientEval(n=2_I4B, x=x+h)
-! gm = LegendreGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(3.0_DFP))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEvalAll_]]
 
 INTERFACE LegendreLaplacianEvalAll_
   MODULE PURE SUBROUTINE LegendreLaplacianEvalAll2_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! ans(1:SIZE(x), 1:n + 1)
+    !! intended result, size at least `SIZE(x)` by `n + 1`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! nrow = SIZE(x)
-    !! ncol = n + 1
+    !! `nrow` is the intended number of rows, `SIZE(x)`
+    !! `ncol` is the intended number of columns, `n + 1`
   END SUBROUTINE LegendreLaplacianEvalAll2_
 END INTERFACE LegendreLaplacianEvalAll_
 
@@ -3017,51 +2217,34 @@ END INTERFACE LegendreLaplacianEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivative of the degree `n` Legendre polynomial at
+!   one point. Not implemented yet.
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! This routine will return the second derivative of the Legendre
+! polynomial of degree `n` at the point `x`.
+! The routine body is empty.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN). Evaluation coordinate(s).
-!
-! Returns:
-!   No defined result: the implementation body is empty.
-!
-! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+! @warning
+! The result `ans` is undefined. Do not use this routine.
+! To approximate the second derivative, take a finite difference of
+! [[LegendreGradientEval]].
+! @endwarning
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/LegendreLaplacianEval_test_1.F90)
+!   shows the finite difference, it does not call this routine
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = LegendreGradientEval(n=2_I4B, x=x+h)
-! gm = LegendreGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(3.0_DFP))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEval]]
 
 INTERFACE LegendreLaplacianEval
   MODULE PURE FUNCTION LegendreLaplacianEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans
+    !! undefined, the routine is not implemented
   END FUNCTION LegendreLaplacianEval1
 END INTERFACE LegendreLaplacianEval
 
@@ -3071,51 +2254,34 @@ END INTERFACE LegendreLaplacianEval
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivative of the degree `n` Legendre polynomial at
+!   many points. Not implemented yet.
 !
-! Do not call this interface: its implementation is empty or forwards to an
-! empty body. Function results and output dimensions are undefined. The
-! example deliberately calls GradientEval instead and demonstrates a numerical
-! workaround; it is not validation of this Laplacian interface.
+! This routine will return the second derivative of the Legendre
+! polynomial of degree `n` at each point of `x`.
+! The routine body is empty.
 !
-! Arguments:
-!   n : INTEGER(I4B), INTENT(IN). Maximum polynomial degree; use n>=0.
-!   x : REAL(DFP), INTENT(IN)(:). Evaluation coordinate(s).
-!
-! Returns:
-!   No defined result: the implementation body is empty.
-!
-! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+! @warning
+! The result `ans` is undefined. Do not use this routine.
+! To approximate the second derivative, take a finite difference of
+! [[LegendreGradientEval]].
+! @endwarning
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE LegendrePolynomialUtility, ONLY: LegendreGradientEval
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(3), gp(3), gm(3), d2(3)
-! REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
+! - [test 1](|base|Polynomial/examples/LegendreLaplacianEval_test_1.F90)
+!   shows the finite difference, it does not call this routine
 !
-! ! The declared Laplacian routine has no implementation.
-! ! Approximate the second derivative using the working gradient API.
-! x = [-0.5_DFP, 0.0_DFP, 0.5_DFP]
-! gp = LegendreGradientEval(n=2_I4B, x=x+h)
-! gm = LegendreGradientEval(n=2_I4B, x=x-h)
-! d2 = (gp-gm)/(2.0_DFP*h)
-! CALL OK(MAXVAL(ABS(d2-(3.0_DFP))) < 1.0E-8_DFP, &
-!   "Gradient based second derivative workaround")
-! END PROGRAM main
-!```
+! See also: [[LegendreGradientEval]]
 
 INTERFACE LegendreLaplacianEval
   MODULE PURE FUNCTION LegendreLaplacianEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x))
+    !! one value per point; undefined, the routine is not implemented
   END FUNCTION LegendreLaplacianEval2
 END INTERFACE LegendreLaplacianEval
 

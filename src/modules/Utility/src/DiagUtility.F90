@@ -19,33 +19,28 @@
 ! date: 2022-12-11
 ! summary: Routines related to diagonal and tridiagonal dense matrices.
 !
-! Description:
-!   This module contains useful routines for diagonal matrices.
+! This module works on dense matrices. It builds diagonal and
+! tridiagonal matrices. It reads and sets diagonals. It gives the size
+! and the indices of a diagonal.
 !
-!   - `Diag` makes a diagonal matrix from a vector, or extracts a
-!     diagonal from a square matrix.
-!   - `SetDiag` sets a diagonal of a square matrix.
-!   - `DiagSize` returns the number of entries on a diagonal of a square
-!     or rectangle matrix.
-!   - `DiagIndx` returns the (row, column) indices of the entries on a
-!     diagonal of a square or rectangle matrix.
-!   - `TriDiag` makes a tridiagonal matrix from three vectors.
-!   - `SetTriDiag` sets the three main diagonals of a square matrix.
+! - `Diag` makes a diagonal matrix from a vector.
+!   It also extracts one diagonal of a square matrix.
+! - `SetDiag` sets one diagonal of a square matrix.
+! - `DiagSize` returns the number of entries on a diagonal.
+! - `DiagIndx` returns the row and column indices of a diagonal.
+! - `TriDiag` makes a tridiagonal matrix from three vectors.
+! - `SetTriDiag` sets the three main diagonals of a square matrix.
 !
-! Diagonal numbering:
-!   A diagonal is identified by an integer `diagNo`, which is the
-!   column index minus the row index of its entries.
+! A diagonal has an integer number `diagNo`. It equals the column index
+! minus the row index of the entries on that diagonal.
 !
-!   - `diagNo = 0` is the main diagonal,
-!   - `diagNo > 0` is a super-diagonal (above the main diagonal),
-!   - `diagNo < 0` is a sub-diagonal (below the main diagonal).
+! - `diagNo = 0` is the main diagonal.
+! - `diagNo > 0` is a super-diagonal, above the main diagonal.
+! - `diagNo < 0` is a sub-diagonal, below the main diagonal.
 !
-!   $$\mathrm{diagNo} = j - i \quad \mathrm{for\ the\ entry}\ A_{ij}$$
-!
-! Supported types:
-!   The vector arguments can be of kind `Int8`, `Int16`, `Int32`,
-!   `Int64`, `Real32` or `Real64` (and `Int128` when `USE_Int128` is
-!   defined). The matrices are always `REAL(DFP)`.
+! The vector arguments have kind `Int8`, `Int16`, `Int32`, `Int64`,
+! `Real32` or `Real64`. `Diag` also accepts `Int128` when `USE_Int128`
+! is defined. The matrices are always `REAL(DFP)`.
 
 MODULE DiagUtility
 USE GlobalData, ONLY: DFP, I4B, LGT
@@ -74,90 +69,74 @@ PUBLIC :: SetTriDiag
 ! date: 2022-12-11
 ! summary: Make a diagonal matrix from a vector.
 !
-! Description:
-!   Creates a square diagonal matrix whose main diagonal is the vector
-!   `a`. All off-diagonal entries are zero.
+! Returns a square matrix with the vector `a` on its main diagonal.
+! All other entries are zero.
 !
-!   - `Diag_1` ... `Diag_4` accept `Int8`, `Int16`, `Int32`, `Int64`.
-!   - `Diag_5`, `Diag_6` accept `Real32`, `Real64`.
-!   - The result is always an `n x n` matrix of `REAL(DFP)`, where
-!     `n = SIZE(a)`.
+! The result has shape `(n, n)`, where `n = SIZE(a)`.
+! Its kind is always `REAL(DFP)`.
 !
-! Arguments:
-!   a : vector of size n, main diagonal of the result
+! - `Diag_1` to `Diag_4` take a vector of kind `Int8`, `Int16`, `Int32`
+!   or `Int64`.
+! - `Diag_5` and `Diag_6` take a vector of kind `Real32` or `Real64`.
 !
 ! Returns:
 !   ans : REAL(DFP), shape (SIZE(a), SIZE(a)) - diagonal matrix
 !
 ! Formula:
-!   $$\mathrm{ans}_{ij} = a_i\,\delta_{ij}, \qquad 1 \le i,j \le n$$
+!   $$ ans_{ij} = a_i \delta_{ij}, \qquad 1 \le i,j \le n $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: REAL64
-! USE DiagUtility, ONLY: Diag
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/Diag_test_1.F90)
+!   with a `REAL64` vector
+! - [test 4](|base|Utility/examples/Diag_test_4.F90)
+!   with an `INTEGER(I4B)` vector
+! - [test 5](|base|Utility/examples/Diag_test_5.F90)
+!   with an empty vector
 !
-! INTEGER(I4B), PARAMETER :: n = 5
-! REAL(REAL64) :: d(n)
-! REAL(DFP) :: mat(n, n), expected(n, n)
-! INTEGER(I4B) :: ii
-!
-! d = [8.25_REAL64, 3.5_REAL64, 0.5_REAL64, 0.25_REAL64, 2.75_REAL64]
-!
-! expected = 0.0_DFP
-! DO ii = 1, n
-!   expected(ii, ii) = REAL(d(ii), DFP)
-! END DO
-!
-! mat = Diag(d)
-!
-! CALL OK(ALL(SHAPE(mat) .EQ. [n, n]), "Diag(REAL64) shape")
-! CALL OK(ALL(mat .EQ. expected), "Diag(REAL64) values")
-!
-! ! off-diagonal entries are exactly zero: clear the diagonal, rest is zero
-! DO ii = 1, n
-!   mat(ii, ii) = 0.0_DFP
-! END DO
-! CALL OK(ALL(mat .EQ. 0.0_DFP), "Diag(REAL64) off-diagonal is zero")
-!
-! END PROGRAM main
-!```
+! See also: [[Diag]], [[SetDiag]]
 
 INTERFACE Diag
   MODULE PURE FUNCTION Diag_1(a) RESULT(Ans)
     INTEGER(INT8), INTENT(IN) :: a(:)
+    !! main diagonal of the result, `SIZE(a) = n`
     REAL(DFP) :: ans(SIZE(a), SIZE(a))
+    !! diagonal matrix of shape `(n, n)`
   END FUNCTION Diag_1
 
   MODULE PURE FUNCTION Diag_2(a) RESULT(Ans)
     INTEGER(INT16), INTENT(IN) :: a(:)
+    !! main diagonal of the result, `SIZE(a) = n`
     REAL(DFP) :: ans(SIZE(a), SIZE(a))
+    !! diagonal matrix of shape `(n, n)`
   END FUNCTION Diag_2
 
   MODULE PURE FUNCTION Diag_3(a) RESULT(Ans)
     INTEGER(INT32), INTENT(IN) :: a(:)
+    !! main diagonal of the result, `SIZE(a) = n`
     REAL(DFP) :: ans(SIZE(a), SIZE(a))
+    !! diagonal matrix of shape `(n, n)`
   END FUNCTION Diag_3
 
   MODULE PURE FUNCTION Diag_4(a) RESULT(Ans)
     INTEGER(INT64), INTENT(IN) :: a(:)
+    !! main diagonal of the result, `SIZE(a) = n`
     REAL(DFP) :: ans(SIZE(a), SIZE(a))
+    !! diagonal matrix of shape `(n, n)`
   END FUNCTION Diag_4
 
   MODULE PURE FUNCTION Diag_5(a) RESULT(Ans)
     REAL(REAL32), INTENT(IN) :: a(:)
+    !! main diagonal of the result, `SIZE(a) = n`
     REAL(DFP) :: ans(SIZE(a), SIZE(a))
+    !! diagonal matrix of shape `(n, n)`
   END FUNCTION Diag_5
 
   MODULE PURE FUNCTION Diag_6(a) RESULT(Ans)
     REAL(REAL64), INTENT(IN) :: a(:)
+    !! main diagonal of the result, `SIZE(a) = n`
     REAL(DFP) :: ans(SIZE(a), SIZE(a))
+    !! diagonal matrix of shape `(n, n)`
   END FUNCTION Diag_6
 END INTERFACE Diag
 
@@ -171,23 +150,26 @@ END INTERFACE Diag
 ! date: 2022-12-11
 ! summary: Make diagonal matrix from Int128 vector.
 !
-! Description:
-!   Same as `Diag_1` ... `Diag_6`, but for a vector of kind `Int128`.
-!   This routine is available only when `USE_Int128` is defined.
+! Returns a square matrix with the `Int128` vector `a` on its main
+! diagonal. All other entries are zero.
 !
-! Arguments:
-!   a : INTEGER(Int128), vector of size n
+! This routine exists only when `USE_Int128` is defined.
+! It works like `Diag_1` to `Diag_6`.
 !
 ! Returns:
 !   ans : REAL(DFP), shape (SIZE(a), SIZE(a)) - diagonal matrix
 !
 ! Formula:
-!   $$\mathrm{ans}_{ij} = a_i\,\delta_{ij}$$
+!   $$ ans_{ij} = a_i \delta_{ij} $$
+!
+! See also: [[Diag]]
 
 INTERFACE Diag
   MODULE PURE FUNCTION Diag_7(a) RESULT(Ans)
     INTEGER(Int128), INTENT(IN) :: a(:)
+    !! main diagonal of the result, `SIZE(a) = n`
     REAL(DFP) :: ans(SIZE(a), SIZE(a))
+    !! diagonal matrix of shape `(n, n)`
   END FUNCTION Diag_7
 END INTERFACE Diag
 
@@ -201,92 +183,49 @@ END INTERFACE Diag
 ! date: 2022-12-11
 ! summary: Get the diagNo-th diagonal of a square matrix.
 !
-! Description:
-!   Returns the diagonal of the square matrix `mat` selected by
-!   `diagNo`.
+! Returns one diagonal of the square matrix `mat` as a vector.
+! The argument `diagNo` selects the diagonal.
 !
-!   - `diagNo = 0` denotes the main diagonal.
-!   - `diagNo > 0` denotes the super-diagonal.
-!   - `diagNo < 0` denotes the sub-diagonal.
+! - `diagNo = 0` gives the main diagonal.
+! - `diagNo > 0` gives a super-diagonal.
+! - `diagNo < 0` gives a sub-diagonal.
 !
-!   The result `ans` is a vector of default reals (DFP) and is
-!   allocated by the function. Its size is `n - ABS(diagNo)`, where
-!   `n = SIZE(mat, 1)`.
+! Let `n = SIZE(mat, 1)`. The function allocates `ans` with
+! `n - ABS(diagNo)` entries. If `ABS(diagNo)` is at least `n`, `ans` is
+! empty.
 !
-!   This function is meant for square matrices, and `ABS(diagNo)` should
-!   be smaller than `n`.
-!
-! Arguments:
-!   mat : REAL(DFP), rank 2 - square matrix of shape (n, n)
-!   diagNo : INTEGER(I4B) - diagonal number
+! @note
+! `mat` must be square. The routine uses only `SIZE(mat, 1)`.
+! @endnote
 !
 ! Returns:
 !   ans : REAL(DFP), ALLOCATABLE, size n - ABS(diagNo)
 !
 ! Formula:
-!   $$\mathrm{ans}_i = \begin{cases}
-!   A_{i,\,i+k} & k \ge 0, \quad 1 \le i \le n-k \\
-!   A_{i-k,\,i} & k < 0, \quad 1 \le i \le n+k
-!   \end{cases}$$
+!   $$ ans_i = \begin{cases}
+!   A_{i,i+k} & k \ge 0 \\
+!   A_{i-k,i} & k < 0
+!   \end{cases} $$
 !
-!   where $k$ = `diagNo`.
+!   for $1 \le i \le n - |k|$, where $k$ = `diagNo`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE DiagUtility, ONLY: Diag
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 2](|base|Utility/examples/Diag_test_2.F90)
+!   every diagonal of a 5 x 5 matrix
+! - [test 5](|base|Utility/examples/Diag_test_5.F90)
+!   diagonals outside the matrix
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! INTEGER(I4B), PARAMETER :: n = 5
-! REAL(DFP) :: mat(n, n)
-! INTEGER(I4B) :: ii, jj
-!
-! DO jj = 1, n
-!   DO ii = 1, n
-!     mat(ii, jj) = REAL(10 * ii + jj, DFP)
-!   END DO
-! END DO
-!
-! CALL OK(isEqual(Diag(mat, 0), REAL([11, 22, 33, 44, 55], DFP)), &
-!         "Diag main diagonal")
-! CALL OK(isEqual(Diag(mat, 1), REAL([12, 23, 34, 45], DFP)), &
-!         "Diag first super-diagonal")
-! CALL OK(isEqual(Diag(mat, 2), REAL([13, 24, 35], DFP)), &
-!         "Diag second super-diagonal")
-! CALL OK(isEqual(Diag(mat, 4), REAL([15], DFP)), &
-!         "Diag last super-diagonal")
-! CALL OK(isEqual(Diag(mat, -1), REAL([21, 32, 43, 54], DFP)), &
-!         "Diag first sub-diagonal")
-! CALL OK(isEqual(Diag(mat, -2), REAL([31, 42, 53], DFP)), &
-!         "Diag second sub-diagonal")
-! CALL OK(isEqual(Diag(mat, -4), REAL([51], DFP)), &
-!         "Diag last sub-diagonal")
-!
-! CONTAINS
-!
-! PURE FUNCTION isEqual(a, b) RESULT(ans)
-!   REAL(DFP), INTENT(IN) :: a(:), b(:)
-!   LOGICAL :: ans
-!   ans = SIZE(a) .EQ. SIZE(b)
-!   IF (ans) ans = ALL(ABS(a - b) .LT. tol)
-! END FUNCTION isEqual
-!
-! END PROGRAM main
-!```
+! See also: [[SetDiag]]
 
 INTERFACE Diag
   MODULE PURE FUNCTION Diag_8(mat, diagNo) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(:, :)
-    !! matrix
+    !! square matrix of shape `(n, n)`
     INTEGER(I4B), INTENT(IN) :: diagNo
-    !! diagonal  number
+    !! diagonal number
     REAL(DFP), ALLOCATABLE :: ans(:)
-    !! diagonal
+    !! entries of the diagonal
   END FUNCTION Diag_8
 END INTERFACE Diag
 
@@ -298,110 +237,94 @@ END INTERFACE Diag
 ! date: 2022-12-11
 ! summary: Set the diagNo-th diagonal of a square matrix.
 !
-! Description:
-!   Sets the diagonal of the square matrix `mat` selected by `diagNo`.
-!   The entries of `mat` that are not on this diagonal are not modified.
+! Sets one diagonal of the square matrix `mat` from the vector `d`.
+! The argument `diagNo` selects the diagonal.
+! Other entries of `mat` keep their values.
 !
-!   - `diagNo = 0` denotes the main diagonal.
-!   - `diagNo > 0` denotes the super-diagonal.
-!   - `diagNo < 0` denotes the sub-diagonal.
+! - `diagNo = 0` sets the main diagonal.
+! - `diagNo > 0` sets a super-diagonal.
+! - `diagNo < 0` sets a sub-diagonal.
 !
-!   The vector `d` can be of kind `Int8`, `Int16`, `Int32`, `Int64`,
-!   `Real32` or `Real64`.
+! The vector `d` has kind `Int8`, `Int16`, `Int32`, `Int64`, `Real32` or
+! `Real64`.
 !
-!   - If `SIZE(d) = 1`, then all entries of the diagonal are set to
-!     this value (constant diagonal).
-!   - If `SIZE(d) .NE. 1`, then the size of `d` should be at least the
-!     size of the diagonal, which is `n - ABS(diagNo)`. For example, the
-!     first sub-diagonal has `n - 1` entries.
+! Let `n = SIZE(mat, 1)`. The diagonal has `n - ABS(diagNo)` entries.
 !
-!   Sizes are not checked at run time.
+! - If `SIZE(d) = 1`, every entry of the diagonal gets the value `d(1)`.
+! - Otherwise entry `i` of the diagonal gets the value `d(i)`.
+! - If `ABS(diagNo)` is at least `n`, `mat` does not change.
 !
-! Arguments:
-!   mat : REAL(DFP), rank 2, INOUT - square matrix of shape (n, n)
-!   d : vector of size 1 or at least n - ABS(diagNo)
-!   diagNo : INTEGER(I4B) - diagonal number
+! @note
+! The routine does not check sizes. `SIZE(d)` must be 1 or at least
+! `n - ABS(diagNo)`.
+! @endnote
 !
 ! Formula:
-!   $$A_{i,\,i+k} \leftarrow d_i \quad (k \ge 0), \qquad
-!   A_{i-k,\,i} \leftarrow d_i \quad (k < 0)$$
+!   $$ A_{i,i+k} = d_i \; (k \ge 0), \qquad
+!   A_{i-k,i} = d_i \; (k < 0) $$
 !
-!   for $1 \le i \le n - |k|$, where $k$ = `diagNo`. If `SIZE(d) = 1`
-!   then $d_i$ is replaced by $d_1$.
+!   for $1 \le i \le n - |k|$, where $k$ = `diagNo`.
+!   If `SIZE(d) = 1`, use $d_1$ in place of $d_i$.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE DiagUtility, ONLY: SetDiag
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/SetDiag_test_1.F90)
+!   with vectors of full size
+! - [test 2](|base|Utility/examples/SetDiag_test_2.F90)
+!   with a vector of size 1
+! - [test 3](|base|Utility/examples/SetDiag_test_3.F90)
+!   with `INTEGER(I4B)` vectors and longer vectors
 !
-! INTEGER(I4B), PARAMETER :: n = 5
-! REAL(DFP), PARAMETER :: base = 1.0_DFP
-! REAL(DFP) :: mat(n, n), expected(n, n)
-! REAL(DFP), ALLOCATABLE :: d(:)
-! INTEGER(I4B) :: k, ii, jj
-! CHARACTER(LEN=32) :: msg
-!
-! DO k = -3, 3
-!   mat = base
-!   d = REAL([(10 + ii, ii=1, n - ABS(k))], DFP)
-!
-!   CALL SetDiag(mat, d, k)
-!
-!   expected = base
-!   DO jj = 1, n
-!     DO ii = 1, n
-!       IF (jj - ii .EQ. k) expected(ii, jj) = REAL(10 + MIN(ii, jj), DFP)
-!     END DO
-!   END DO
-!
-!   WRITE (msg, "(A,I0)") "SetDiag diagNo = ", k
-!   CALL OK(ALL(mat .EQ. expected), TRIM(msg))
-! END DO
-!
-! ! constant diagonal: SIZE(d) == 1
-! mat = 0.0_DFP
-! CALL SetDiag(mat, [7.0_DFP], 1)
-! CALL OK(mat(1, 2) .EQ. 7.0_DFP .AND. mat(4, 5) .EQ. 7.0_DFP &
-!         .AND. mat(1, 1) .EQ. 0.0_DFP, "SetDiag constant diagonal")
-!
-! END PROGRAM main
-!```
+! See also: [[Diag]], [[SetTriDiag]]
 
 INTERFACE SetDiag
   MODULE PURE SUBROUTINE SetDiag1(mat, d, diagNo)
     REAL(DFP), INTENT(INOUT) :: mat(:, :)
+    !! square matrix of shape `(n, n)`
     INTEGER(INT8), INTENT(IN) :: d(:)
+    !! values of the diagonal, size 1 or at least `n - ABS(diagNo)`
     INTEGER(I4B), INTENT(IN) :: diagNo
+    !! diagonal number
   END SUBROUTINE SetDiag1
   MODULE PURE SUBROUTINE SetDiag2(mat, d, diagNo)
     REAL(DFP), INTENT(INOUT) :: mat(:, :)
+    !! square matrix of shape `(n, n)`
     INTEGER(INT16), INTENT(IN) :: d(:)
+    !! values of the diagonal, size 1 or at least `n - ABS(diagNo)`
     INTEGER(I4B), INTENT(IN) :: diagNo
+    !! diagonal number
   END SUBROUTINE SetDiag2
   MODULE PURE SUBROUTINE SetDiag3(mat, d, diagNo)
     REAL(DFP), INTENT(INOUT) :: mat(:, :)
+    !! square matrix of shape `(n, n)`
     INTEGER(INT32), INTENT(IN) :: d(:)
+    !! values of the diagonal, size 1 or at least `n - ABS(diagNo)`
     INTEGER(I4B), INTENT(IN) :: diagNo
+    !! diagonal number
   END SUBROUTINE SetDiag3
   MODULE PURE SUBROUTINE SetDiag4(mat, d, diagNo)
     REAL(DFP), INTENT(INOUT) :: mat(:, :)
+    !! square matrix of shape `(n, n)`
     INTEGER(INT64), INTENT(IN) :: d(:)
+    !! values of the diagonal, size 1 or at least `n - ABS(diagNo)`
     INTEGER(I4B), INTENT(IN) :: diagNo
+    !! diagonal number
   END SUBROUTINE SetDiag4
   MODULE PURE SUBROUTINE SetDiag5(mat, d, diagNo)
     REAL(DFP), INTENT(INOUT) :: mat(:, :)
+    !! square matrix of shape `(n, n)`
     REAL(REAL32), INTENT(IN) :: d(:)
+    !! values of the diagonal, size 1 or at least `n - ABS(diagNo)`
     INTEGER(I4B), INTENT(IN) :: diagNo
+    !! diagonal number
   END SUBROUTINE SetDiag5
   MODULE PURE SUBROUTINE SetDiag6(mat, d, diagNo)
     REAL(DFP), INTENT(INOUT) :: mat(:, :)
+    !! square matrix of shape `(n, n)`
     REAL(REAL64), INTENT(IN) :: d(:)
+    !! values of the diagonal, size 1 or at least `n - ABS(diagNo)`
     INTEGER(I4B), INTENT(IN) :: diagNo
+    !! diagonal number
   END SUBROUTINE SetDiag6
 END INTERFACE SetDiag
 
@@ -413,59 +336,35 @@ END INTERFACE SetDiag
 ! date: 2022-12-11
 ! summary: Size of a diagonal of a square matrix.
 !
-! Description:
-!   Returns the number of entries on the `diagNo`-th diagonal of an
-!   `n x n` matrix. It returns 0 if the diagonal lies outside the
-!   matrix.
+! Returns the number of entries on the `diagNo`-th diagonal of an
+! `n x n` matrix. The result is 0 if the diagonal lies outside the matrix.
 !
-!   For example, `DiagSize(n=3, diagNo=1)` is the size of the first
-!   super-diagonal of a (3, 3) matrix, i.e. 2, and
-!   `DiagSize(n=3, diagNo=-1)` is the size of its first sub-diagonal,
-!   i.e. 2.
-!
-! Arguments:
-!   n : INTEGER(I4B) - size of the (square) matrix
-!   diagNo : INTEGER(I4B) - diagonal number
+! For example, the first super-diagonal of a (3, 3) matrix has 2 entries.
+! Its first sub-diagonal has 2 entries too.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - size of the diagonal
 !
 ! Formula:
-!   $$\mathrm{ans} = \max(n - |k|,\, 0)$$
+!   $$ ans = \max(n - |k|,\, 0) $$
 !
 !   where $k$ = `diagNo`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE DiagUtility, ONLY: DiagSize
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/DiagSize_test_1.F90)
+!   with a 4 x 4 matrix
 !
-! ! square (4,4), DiagSize(n, diagNo)
-! CALL OK(DiagSize(4, 0) .EQ. 4, "DiagSize(4, 0)")
-! CALL OK(DiagSize(4, 1) .EQ. 3, "DiagSize(4, 1)")
-! CALL OK(DiagSize(4, 2) .EQ. 2, "DiagSize(4, 2)")
-! CALL OK(DiagSize(4, 3) .EQ. 1, "DiagSize(4, 3)")
-! CALL OK(DiagSize(4, 5) .EQ. 0, "DiagSize(4, 5) out of bound")
-! CALL OK(DiagSize(4, -1) .EQ. 3, "DiagSize(4, -1)")
-! CALL OK(DiagSize(4, -2) .EQ. 2, "DiagSize(4, -2)")
-! CALL OK(DiagSize(4, -3) .EQ. 1, "DiagSize(4, -3)")
-! CALL OK(DiagSize(4, -5) .EQ. 0, "DiagSize(4, -5) out of bound")
-!
-! END PROGRAM main
-!```
+! See also: [[DiagSize]]
 
 INTERFACE DiagSize
   MODULE PURE FUNCTION DiagSize1(n, diagNo) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-  !! size of matrix
+    !! number of rows and columns of the matrix
     INTEGER(I4B), INTENT(IN) :: diagNo
-  !! diagonal number
+    !! diagonal number
     INTEGER(I4B) :: ans
-  !! size of diagonal
+    !! number of entries on the diagonal
   END FUNCTION DiagSize1
 END INTERFACE DiagSize
 
@@ -477,65 +376,32 @@ END INTERFACE DiagSize
 ! date: 2022-12-11
 ! summary: Size of a diagonal of a rectangle matrix.
 !
-! Description:
-!   Returns the number of entries on the `diagNo`-th diagonal of an
-!   `m x n` matrix, where `m` is the number of rows and `n` is the
-!   number of columns. It returns 0 if the diagonal lies outside the
-!   matrix.
+! Returns the number of entries on the `diagNo`-th diagonal of an
+! `m x n` matrix. `m` is the number of rows and `n` is the number of
+! columns. The result is 0 if the diagonal lies outside the matrix.
 !
-!   For example, `DiagSize(m=4, n=7, diagNo=1)` is the size of the
-!   first super-diagonal of a (4, 7) matrix, i.e. 4.
-!
-! Arguments:
-!   m : INTEGER(I4B) - number of rows
-!   n : INTEGER(I4B) - number of columns
-!   diagNo : INTEGER(I4B) - diagonal number
+! For example, the first super-diagonal of a (4, 7) matrix has 4 entries.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - size of the diagonal
 !
 ! Formula:
-!   $$\mathrm{ans} = \begin{cases}
+!   $$ ans = \begin{cases}
 !   \min(m,\, n-k) & 0 \le k \le n \\
 !   \min(n,\, m+k) & -m \le k < 0 \\
-!   0 & \mathrm{otherwise}
-!   \end{cases}$$
+!   0 & \text{otherwise}
+!   \end{cases} $$
 !
 !   where $k$ = `diagNo`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE DiagUtility, ONLY: DiagSize
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/DiagSize_test_1.F90)
+!   with a 4 x 4, a 4 x 7 and a 7 x 4 matrix
+! - [test 2](|base|Utility/examples/DiagSize_test_2.F90)
+!   with several shapes and every `diagNo`
 !
-! ! rectangle (4,7), super-diagonals 0..7
-! CALL OK(DiagSize(4, 7, 0) .EQ. 4, "DiagSize(4, 7, 0)")
-! CALL OK(DiagSize(4, 7, 1) .EQ. 4, "DiagSize(4, 7, 1)")
-! CALL OK(DiagSize(4, 7, 2) .EQ. 4, "DiagSize(4, 7, 2)")
-! CALL OK(DiagSize(4, 7, 3) .EQ. 4, "DiagSize(4, 7, 3)")
-! CALL OK(DiagSize(4, 7, 4) .EQ. 3, "DiagSize(4, 7, 4)")
-! CALL OK(DiagSize(4, 7, 5) .EQ. 2, "DiagSize(4, 7, 5)")
-! CALL OK(DiagSize(4, 7, 6) .EQ. 1, "DiagSize(4, 7, 6)")
-! CALL OK(DiagSize(4, 7, 7) .EQ. 0, "DiagSize(4, 7, 7) out of bound")
-!
-! ! rectangle (4,7), sub-diagonals
-! CALL OK(DiagSize(4, 7, -1) .EQ. 3, "DiagSize(4, 7, -1)")
-! CALL OK(DiagSize(4, 7, -2) .EQ. 2, "DiagSize(4, 7, -2)")
-! CALL OK(DiagSize(4, 7, -3) .EQ. 1, "DiagSize(4, 7, -3)")
-! CALL OK(DiagSize(4, 7, -4) .EQ. 0, "DiagSize(4, 7, -4) out of bound")
-!
-! ! rectangle (7,4)
-! CALL OK(DiagSize(7, 4, 1) .EQ. 3, "DiagSize(7, 4, 1)")
-! CALL OK(DiagSize(7, 4, 4) .EQ. 0, "DiagSize(7, 4, 4) out of bound")
-! CALL OK(DiagSize(7, 4, -3) .EQ. 4, "DiagSize(7, 4, -3)")
-! CALL OK(DiagSize(7, 4, -4) .EQ. 3, "DiagSize(7, 4, -4)")
-!
-! END PROGRAM main
-!```
+! See also: [[DiagIndx]]
 
 INTERFACE DiagSize
   MODULE PURE FUNCTION DiagSize2(m, n, diagNo) RESULT(ans)
@@ -546,7 +412,7 @@ INTERFACE DiagSize
     INTEGER(I4B), INTENT(IN) :: diagNo
     !! diagonal number
     INTEGER(I4B) :: ans
-    !! size of diagonal
+    !! number of entries on the diagonal
   END FUNCTION DiagSize2
 END INTERFACE DiagSize
 
@@ -558,93 +424,38 @@ END INTERFACE DiagSize
 ! date: 2022-12-11
 ! summary: Indices of the entries on a diagonal of a matrix.
 !
-! Description:
-!   Returns the indices of the entries along the `diagNo`-th diagonal
-!   of a square or rectangle matrix of shape `(m, n)`.
+! Returns the row and column indices of the entries on the `diagNo`-th
+! diagonal of an `m x n` matrix. `m` is the number of rows and `n` is the
+! number of columns.
 !
-!   The indices are returned in a two dimensional integer array `ans`
-!   with two columns.
+! The result `ans` is an integer array with two columns.
 !
-!   - The first column `ans(:, 1)` is the row index.
-!   - The second column `ans(:, 2)` is the column index.
-!   - The number of rows of `ans` is `DiagSize(m, n, diagNo)`. It is
-!     zero if the diagonal lies outside the matrix.
-!   - The entries are ordered from the top-left to the bottom-right.
+! - `ans(:, 1)` holds the row indices.
+! - `ans(:, 2)` holds the column indices.
+! - The entries run from the top left to the bottom right.
 !
-! Arguments:
-!   m : INTEGER(I4B) - number of rows in matrix
-!   n : INTEGER(I4B) - number of columns in matrix
-!   diagNo : INTEGER(I4B) - diagonal number
+! The number of rows of `ans` is `DiagSize(m, n, diagNo)`.
+! It is zero if the diagonal lies outside the matrix.
 !
 ! Returns:
 !   ans : INTEGER(I4B), ALLOCATABLE, shape (DiagSize(m, n, diagNo), 2)
 !
 ! Formula:
-!   $$(\mathrm{ans}_{l,1},\, \mathrm{ans}_{l,2}) = \begin{cases}
+!   $$ (ans_{l,1}, ans_{l,2}) = \begin{cases}
 !   (l,\, l+k) & k \ge 0 \\
 !   (l-k,\, l) & k < 0
-!   \end{cases}, \qquad 1 \le l \le \mathrm{DiagSize}(m, n, k)$$
+!   \end{cases} $$
 !
-!   where $k$ = `diagNo`.
+!   where $k$ = `diagNo` and $1 \le l \le$ `DiagSize(m, n, k)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE DiagUtility, ONLY: DiagIndx
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/DiagIndx_test_1.F90)
+!   with a 4 x 4 and a 4 x 7 matrix
+! - [test 2](|base|Utility/examples/DiagIndx_test_2.F90)
+!   with several shapes and every `diagNo`
 !
-! ! (4,4)
-! CALL OK(isEqual(DiagIndx(4, 4, 0), &
-!                 RESHAPE([1, 2, 3, 4, 1, 2, 3, 4], [4, 2])), &
-!         "DiagIndx(4,4, 0)")
-! CALL OK(isEqual(DiagIndx(4, 4, 1), &
-!                 RESHAPE([1, 2, 3, 2, 3, 4], [3, 2])), &
-!         "DiagIndx(4,4, 1)")
-! CALL OK(isEqual(DiagIndx(4, 4, 2), &
-!                 RESHAPE([1, 2, 3, 4], [2, 2])), &
-!         "DiagIndx(4,4, 2)")
-! CALL OK(isEqual(DiagIndx(4, 4, -1), &
-!                 RESHAPE([2, 3, 4, 1, 2, 3], [3, 2])), &
-!         "DiagIndx(4,4, -1)")
-! CALL OK(isEqual(DiagIndx(4, 4, -2), &
-!                 RESHAPE([3, 4, 1, 2], [2, 2])), &
-!         "DiagIndx(4,4, -2)")
-!
-! ! (4,7)
-! CALL OK(isEqual(DiagIndx(4, 7, 3), &
-!                 RESHAPE([1, 2, 3, 4, 4, 5, 6, 7], [4, 2])), &
-!         "DiagIndx(4,7, 3)")
-! CALL OK(isEqual(DiagIndx(4, 7, 4), &
-!                 RESHAPE([1, 2, 3, 5, 6, 7], [3, 2])), &
-!         "DiagIndx(4,7, 4)")
-! CALL OK(isEqual(DiagIndx(4, 7, 6), &
-!                 RESHAPE([1, 7], [1, 2])), &
-!         "DiagIndx(4,7, 6)")
-! CALL OK(isEqual(DiagIndx(4, 7, -1), &
-!                 RESHAPE([2, 3, 4, 1, 2, 3], [3, 2])), &
-!         "DiagIndx(4,7, -1)")
-! CALL OK(isEqual(DiagIndx(4, 7, -3), &
-!                 RESHAPE([4, 1], [1, 2])), &
-!         "DiagIndx(4,7, -3)")
-!
-! ! out of bound diagonals have no entries
-! CALL OK(SIZE(DiagIndx(4, 7, 7), 1) .EQ. 0, "DiagIndx(4,7, 7) is empty")
-! CALL OK(SIZE(DiagIndx(4, 7, -4), 1) .EQ. 0, "DiagIndx(4,7, -4) is empty")
-!
-! CONTAINS
-!
-! PURE FUNCTION isEqual(a, b) RESULT(ans)
-!   INTEGER(I4B), INTENT(IN) :: a(:, :), b(:, :)
-!   LOGICAL :: ans
-!   ans = ALL(SHAPE(a) .EQ. SHAPE(b))
-!   IF (ans) ans = ALL(a .EQ. b)
-! END FUNCTION isEqual
-!
-! END PROGRAM main
-!```
+! See also: [[DiagSize]]
 
 INTERFACE DiagIndx
   MODULE PURE FUNCTION DiagIndx(m, n, diagNo) RESULT(ans)
@@ -655,7 +466,7 @@ INTERFACE DiagIndx
     INTEGER(I4B), INTENT(IN) :: diagNo
     !! diagonal number
     INTEGER(I4B), ALLOCATABLE :: ans(:, :)
-    !! size of diagonal
+    !! row and column indices, shape `(DiagSize(m, n, diagNo), 2)`
   END FUNCTION DiagIndx
 END INTERFACE DiagIndx
 
@@ -667,89 +478,37 @@ END INTERFACE DiagIndx
 ! date: 2022-12-11
 ! summary: Set the three diagonals of a tridiagonal matrix.
 !
-! Description:
-!   Sets the main diagonal, the first super-diagonal and the first
-!   sub-diagonal of the square matrix `mat`. The other entries of `mat`
-!   are not modified.
+! Sets the main diagonal and the first super- and sub-diagonals of the
+! square matrix `mat`. Other entries of `mat` keep their values.
 !
-!   - `d` denotes the main diagonal.
-!   - `da` denotes the super-diagonal (a for above).
-!   - `db` denotes the sub-diagonal (b for below).
+! - `d` is the main diagonal.
+! - `da` is the super-diagonal. The letter a stands for above.
+! - `db` is the sub-diagonal. The letter b stands for below.
 !
-!   `d`, `da`, `db` are vectors of the same kind, which can be `Int8`,
-!   `Int16`, `Int32`, `Int64`, `Real32` or `Real64`.
+! The three vectors have the same kind. It is `Int8`, `Int16`, `Int32`,
+! `Int64`, `Real32` or `Real64`.
 !
-!   - If `SIZE(d/da/db) = 1`, then all entries of the respective
-!     diagonal are set to this value.
-!   - If `SIZE(d/da/db) .NE. 1`, then the size of `d/da/db` should be
-!     at least the size of the respective diagonal, i.e., `n` for `d`
-!     and `n - 1` for `da` and `db`.
+! Let `n = SIZE(mat, 1)`. A vector of size 1 sets its whole diagonal to
+! that value. Any other vector needs at least `n` entries for `d`, and
+! at least `n - 1` entries for `da` and `db`.
 !
-!   Sizes are not checked at run time.
-!
-! Arguments:
-!   mat : REAL(DFP), rank 2, INOUT - square matrix of shape (n, n)
-!   d : main diagonal, size 1 or at least n
-!   da : first super-diagonal, size 1 or at least n - 1
-!   db : first sub-diagonal, size 1 or at least n - 1
+! @warning
+! The routine does not check sizes. Wrong sizes can read out of bounds.
+! @endwarning
 !
 ! Formula:
-!   $$A_{ii} \leftarrow d_i, \qquad
-!   A_{i,\,i+1} \leftarrow da_i, \qquad
-!   A_{i+1,\,i} \leftarrow db_i$$
-!
-!   for the valid range of $i$. If the size of a vector is 1 then its
-!   entries are replaced by its first entry.
+!   $$ A_{ii} = d_i, \quad A_{i,i+1} = da_i, \quad A_{i+1,i} = db_i $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE DiagUtility, ONLY: SetTriDiag
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/SetTriDiag_test_1.F90)
+!   with vectors of full size
+! - [test 2](|base|Utility/examples/SetTriDiag_test_2.F90)
+!   with vectors of size 1
+! - [test 3](|base|Utility/examples/SetTriDiag_test_3.F90)
+!   with `INTEGER(I4B)` vectors and longer vectors
 !
-! INTEGER(I4B), PARAMETER :: n = 5
-! REAL(DFP), PARAMETER :: base = 7.0_DFP
-! REAL(DFP) :: mat(n, n), expected(n, n)
-! REAL(DFP) :: d(n), da(n - 1), db(n - 1)
-! INTEGER(I4B) :: ii
-!
-! DO ii = 1, n
-!   d(ii) = REAL(10 + ii, DFP)
-! END DO
-! DO ii = 1, n - 1
-!   da(ii) = REAL(20 + ii, DFP)
-!   db(ii) = REAL(30 + ii, DFP)
-! END DO
-!
-! mat = base
-! CALL SetTriDiag(mat=mat, d=d, da=da, db=db)
-!
-! expected = base
-! DO ii = 1, n
-!   expected(ii, ii) = d(ii)
-! END DO
-! DO ii = 1, n - 1
-!   expected(ii, ii + 1) = da(ii)
-!   expected(ii + 1, ii) = db(ii)
-! END DO
-!
-! CALL OK(ALL(mat .EQ. expected), "SetTriDiag values")
-!
-! ! entries away from the three diagonals are untouched
-! CALL OK(mat(1, 3) .EQ. base .AND. mat(3, 1) .EQ. base &
-!         .AND. mat(1, 5) .EQ. base .AND. mat(5, 1) .EQ. base, &
-!         "SetTriDiag untouched entries")
-!
-! ! the super-diagonal goes to (i, i+1), the sub-diagonal to (i+1, i)
-! CALL OK(mat(1, 2) .EQ. 21.0_DFP .AND. mat(2, 1) .EQ. 31.0_DFP, &
-!         "SetTriDiag da is above, db is below")
-!
-! END PROGRAM main
-!```
+! See also: [[SetDiag]], [[Tridiag]]
 
 INTERFACE SetTriDiag
   MODULE PURE SUBROUTINE SetTriDiag1(mat, d, da, db)
@@ -827,75 +586,50 @@ END INTERFACE SetTriDiag
 ! date: 2022-12-11
 ! summary: Make a tridiagonal matrix from main, sub, super diagonal.
 !
-! Description:
-!   Creates a square matrix with the main diagonal `d`, the
-!   super-diagonal `da` and the sub-diagonal `db`. All other entries are
-!   zero.
+! Makes a square matrix from a main diagonal and two other diagonals.
+! All other entries are zero.
 !
-!   - `d`, `da`, `db` are vectors of the same kind, which can be `Int8`,
-!     `Int16`, `Int32`, `Int64`, `Real32` or `Real64`.
-!   - `diagNo` is the number of the super and sub-diagonal. It is
-!     optional and its default value is 1, which gives a standard
-!     tridiagonal matrix. Larger values give a "banded" matrix with
-!     the two diagonals shifted away from the main diagonal.
-!     `diagNo` should be positive; its absolute value is used.
-!   - If `SIZE(da/db) = 1`, all entries of the diagonal are set to
-!     this value, otherwise the size of `da` and `db` should be at least
-!     `n - diagNo`.
-!   - The result is `n x n` matrix of `REAL(DFP)`, where `n = SIZE(d)`.
+! - `d` is the main diagonal. The result has shape `(n, n)`, where
+!   `n = SIZE(d)`.
+! - `da` is the super-diagonal.
+! - `db` is the sub-diagonal.
 !
-! Arguments:
-!   d : main diagonal, size n
-!   da : super diagonal, size 1 or at least n - diagNo
-!   db : sub diagonal, size 1 or at least n - diagNo
-!   diagNo : INTEGER(I4B), OPTIONAL - diagonal number, default is 1
+! The three vectors have the same kind. It is `Int8`, `Int16`, `Int32`,
+! `Int64`, `Real32` or `Real64`. The result is always `REAL(DFP)`.
+!
+! The optional `diagNo` sets the distance of `da` and `db` from the main
+! diagonal. The default is 1, which gives a standard tridiagonal matrix.
+! A larger value gives a banded matrix. The routine uses `ABS(diagNo)`.
+!
+! If `SIZE(da) = 1`, every entry of the super-diagonal is `da(1)`.
+! The same holds for `db` and the sub-diagonal.
+! Otherwise `da` and `db` need at least `n - ABS(diagNo)` entries.
+!
+! @warning
+! Do not use `diagNo = 0`. Then `db` overwrites `d` on the main diagonal.
+! @endwarning
 !
 ! Returns:
-!   ans : REAL(DFP), shape (SIZE(d), SIZE(d))
+!   ans : REAL(DFP), shape (SIZE(d), SIZE(d)) - tridiagonal matrix
 !
 ! Formula:
-!   $$\mathrm{ans}_{ii} = d_i, \qquad
-!   \mathrm{ans}_{i,\,i+k} = da_i, \qquad
-!   \mathrm{ans}_{i+k,\,i} = db_i$$
+!   $$ ans_{ii} = d_i, \quad ans_{i,i+k} = da_i, \quad
+!   ans_{i+k,i} = db_i $$
 !
-!   where $k$ = `diagNo`, and all other entries are zero.
+!   where $k$ = `ABS(diagNo)` and all other entries are zero.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE DiagUtility, ONLY: TriDiag
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/TriDiag_test_1.F90)
+!   with `diagNo = 1`
+! - [test 2](|base|Utility/examples/TriDiag_test_2.F90)
+!   with `diagNo = 2`
+! - [test 3](|base|Utility/examples/TriDiag_test_3.F90)
+!   with the default `diagNo`
+! - [test 4](|base|Utility/examples/TriDiag_test_4.F90)
+!   with `INTEGER(I4B)` vectors and a 1 x 1 matrix
 !
-! INTEGER(I4B), PARAMETER :: n = 5
-! REAL(DFP) :: d(n), da(n - 1), db(n - 1)
-! REAL(DFP) :: amat(n, n), expected(n, n)
-!
-! d = 1.0_DFP
-! da = 2.0_DFP
-! db = -2.0_DFP
-!
-! ! RESHAPE fills column by column, so the rows written below are
-! ! transposed to get the matrix in the natural (row-wise) reading order
-! expected = TRANSPOSE(RESHAPE([ &
-!                       1, 2, 0, 0, 0, &
-!                       -2, 1, 2, 0, 0, &
-!                       0, -2, 1, 2, 0, &
-!                       0, 0, -2, 1, 2, &
-!                       0, 0, 0, -2, 1], [n, n]))
-!
-! amat = TriDiag(d=d, da=da, db=db, diagNo=1_I4B)
-! CALL OK(ALL(SHAPE(amat) .EQ. [n, n]), "TriDiag shape")
-! CALL OK(ALL(amat .EQ. expected), "TriDiag diagNo = 1")
-!
-! amat = TriDiag(d=d, da=da, db=db)
-! CALL OK(ALL(amat .EQ. expected), "TriDiag default diagNo")
-!
-! END PROGRAM main
-!```
+! See also: [[SetTriDiag]], [[Diag]]
 
 INTERFACE Tridiag
   MODULE PURE FUNCTION Tridiag_1(d, da, db, diagNo) RESULT(Ans)
@@ -907,8 +641,9 @@ INTERFACE Tridiag
     !! subdiagonal
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! sub and super diagonal number, default is 1
-    !! diagNo should be positive
+    !! `diagNo` should be positive
     REAL(DFP) :: ans(SIZE(d), SIZE(d))
+    !! tridiagonal matrix of shape `(n, n)`, `n = SIZE(d)`
   END FUNCTION Tridiag_1
 
   MODULE PURE FUNCTION Tridiag_2(d, da, db, diagNo) RESULT(Ans)
@@ -920,8 +655,9 @@ INTERFACE Tridiag
     !! subdiagonal
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! sub and super diagonal number, default is 1
-    !! diagNo should be positive
+    !! `diagNo` should be positive
     REAL(DFP) :: ans(SIZE(d), SIZE(d))
+    !! tridiagonal matrix of shape `(n, n)`, `n = SIZE(d)`
   END FUNCTION Tridiag_2
 
   MODULE PURE FUNCTION Tridiag_3(d, da, db, diagNo) RESULT(Ans)
@@ -933,8 +669,9 @@ INTERFACE Tridiag
     !! subdiagonal
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! sub and super diagonal number, default is 1
-    !! diagNo should be positive
+    !! `diagNo` should be positive
     REAL(DFP) :: ans(SIZE(d), SIZE(d))
+    !! tridiagonal matrix of shape `(n, n)`, `n = SIZE(d)`
   END FUNCTION Tridiag_3
 
   MODULE PURE FUNCTION Tridiag_4(d, da, db, diagNo) RESULT(Ans)
@@ -946,8 +683,9 @@ INTERFACE Tridiag
     !! subdiagonal
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! sub and super diagonal number, default is 1
-    !! diagNo should be positive
+    !! `diagNo` should be positive
     REAL(DFP) :: ans(SIZE(d), SIZE(d))
+    !! tridiagonal matrix of shape `(n, n)`, `n = SIZE(d)`
   END FUNCTION Tridiag_4
 
   MODULE PURE FUNCTION Tridiag_5(d, da, db, diagNo) RESULT(Ans)
@@ -959,8 +697,9 @@ INTERFACE Tridiag
     !! subdiagonal
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! sub and super diagonal number, default is 1
-    !! diagNo should be positive
+    !! `diagNo` should be positive
     REAL(DFP) :: ans(SIZE(d), SIZE(d))
+    !! tridiagonal matrix of shape `(n, n)`, `n = SIZE(d)`
   END FUNCTION Tridiag_5
 
   MODULE PURE FUNCTION Tridiag_6(d, da, db, diagNo) RESULT(Ans)
@@ -972,8 +711,9 @@ INTERFACE Tridiag
     !! subdiagonal
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! sub and super diagonal number, default is 1
-    !! diagNo should be positive
+    !! `diagNo` should be positive
     REAL(DFP) :: ans(SIZE(d), SIZE(d))
+    !! tridiagonal matrix of shape `(n, n)`, `n = SIZE(d)`
   END FUNCTION Tridiag_6
 
 END INTERFACE Tridiag

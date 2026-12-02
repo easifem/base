@@ -19,21 +19,19 @@
 ! date: 2021-04-03
 ! summary: Determinant and inverse of small square matrices.
 !
-! Description:
-!   This module contains the generic function `DET` and the generic
-!   subroutine `INV`. They use closed-form (cofactor) formulas, so
-!   they are meant for small matrices, such as Jacobians in finite
-!   element computations.
+! This module contains the generic function `DET` and the generic
+! subroutine `INV`. Use them for small matrices, such as Jacobians
+! in finite element computations.
 !
-!   - `DET` uses closed-form formulas for sizes 1 to 5, and Gaussian
-!     elimination with partial pivoting for larger sizes.
-!   - `INV` uses the adjugate for sizes 1 to 4, and Gauss-Jordan
-!     elimination with partial pivoting for larger sizes.
-!   - Both accept a single matrix `A(:, :)` or a batch of matrices
-!     `A(:, :, :)`, where the last index is the batch index.
+! - `DET` uses closed-form formulas for sizes 1 to 5. It uses
+!   Gaussian elimination with partial pivoting for larger sizes.
+! - `INV` uses the adjugate for sizes 1 to 4. It uses Gauss-Jordan
+!   elimination with partial pivoting for larger sizes.
+! - Both accept a single matrix `A(:, :)`. They also accept a batch
+!   `A(:, :, :)`, where the last index is the batch index.
 !
-!   For large matrices an LU decomposition from the LAPACK interface
-!   of easifem is faster.
+! For large matrices, an LU decomposition from the LAPACK interface
+! of easifem is faster.
 
 MODULE InvUtility
 USE GlobalData, ONLY: DFP
@@ -51,18 +49,17 @@ PUBLIC :: INV
 ! date: 2021-04-03
 ! summary: Returns the determinant of a small square matrix.
 !
-! Description:
-!   Returns the determinant of the square matrix `A`. Closed-form
-!   formulas are used for sizes 1 to 4, and the expansion along the
-!   first row is used for size 5. Larger matrices use Gaussian
-!   elimination with partial pivoting.
+! Returns the determinant of the square matrix `A`.
 !
-!   - Only `SIZE(A, 1)` is used to select the formula. `A` should be
-!     square; this is not checked.
+! The routine picks its method from `SIZE(A, 1)`.
 !
-! Arguments:
-!   A : REAL(DFP), rank(2) - square matrix,
-!     `SIZE(A, 1) = SIZE(A, 2)`
+! 1. Sizes 1 to 4 use closed-form formulas.
+! 2. Size 5 expands along the first row.
+! 3. Other sizes use Gaussian elimination with partial pivoting.
+!
+! @note
+! `A` must be square. The routine does not check this.
+! @endnote
 !
 ! Returns:
 !   ans : REAL(DFP) - determinant of `A`
@@ -75,69 +72,21 @@ PUBLIC :: INV
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE InvUtility, ONLY: DET
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/Det_test_1.F90)
+!   sizes 1 to 4
+! - [test 2](|base|Utility/examples/Det_test_2.F90)
+!   properties, singular and 5 x 5 matrices
+! - [test 5](|base|Utility/examples/Det_test_5.F90)
+!   sizes above 5
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(1, 1), a2(2, 2), a3(3, 3), a4(4, 4), eye(4, 4)
-! REAL(DFP) :: ans
-! INTEGER(I4B) :: i
-!
-! ! 1 x 1 matrix
-! a1 = 5.0_DFP
-! ans = DET(a1)
-! CALL OK(ABS(ans - 5.0_DFP) .LT. tol, "det of 1x1 matrix")
-!
-! ! 2 x 2 matrix, det = 3*6 - 8*4 = -14
-! a2 = RESHAPE(REAL([3, 8, 4, 6], KIND=DFP), [2, 2], ORDER=[2, 1])
-! ans = DET(a2)
-! CALL OK(ABS(ans + 14.0_DFP) .LT. tol, "det of 2x2 matrix")
-!
-! ! 3 x 3 matrix, det = 1
-! a3 = RESHAPE(REAL([1, 2, 3, 0, 1, 4, 5, 6, 0], KIND=DFP), [3, 3], &
-!              ORDER=[2, 1])
-! ans = DET(a3)
-! CALL OK(ABS(ans - 1.0_DFP) .LT. tol, "det of 3x3 matrix")
-!
-! ! 3 x 3 tridiagonal matrix, det = 4
-! a3 = RESHAPE(REAL([2, -1, 0, -1, 2, -1, 0, -1, 2], KIND=DFP), &
-!              [3, 3], ORDER=[2, 1])
-! ans = DET(a3)
-! CALL OK(ABS(ans - 4.0_DFP) .LT. tol, "det of 3x3 tridiagonal matrix")
-!
-! ! 4 x 4 identity matrix
-! eye = 0.0_DFP
-! DO i = 1, 4
-!   eye(i, i) = 1.0_DFP
-! END DO
-! ans = DET(eye)
-! CALL OK(ABS(ans - 1.0_DFP) .LT. tol, "det of 4x4 identity")
-!
-! ! 4 x 4 Pascal matrix, det = 1
-! a4 = RESHAPE(REAL([1, 1, 1, 1, 1, 2, 3, 4, 1, 3, 6, 10, 1, 4, 10, &
-!                    20], KIND=DFP), [4, 4], ORDER=[2, 1])
-! ans = DET(a4)
-! CALL OK(ABS(ans - 1.0_DFP) .LT. tol, "det of 4x4 Pascal matrix")
-!
-! ! 4 x 4 non-symmetric matrix, det = 16
-! a4 = RESHAPE(REAL([1, 2, 0, 1, 0, 1, 3, 0, 2, 0, 1, 1, 1, 1, 0, 2], &
-!                   KIND=DFP), [4, 4], ORDER=[2, 1])
-! ans = DET(a4)
-! CALL OK(ABS(ans - 16.0_DFP) .LT. tol, &
-!         "det of 4x4 non-symmetric matrix")
-!
-! END PROGRAM main
-!```
+! See also: [[InvUtility:Inv_2D]]
 
 INTERFACE DET
   MODULE PURE FUNCTION det_2D(A) RESULT(Ans)
     REAL(DFP), INTENT(IN) :: A(:, :)
+    !! square matrix, `SIZE(A, 1) = SIZE(A, 2)`
     REAL(DFP) :: Ans
+    !! determinant of `A`
   END FUNCTION det_2D
 END INTERFACE DET
 
@@ -149,17 +98,17 @@ END INTERFACE DET
 ! date: 2021-04-03
 ! summary: Returns the determinants of a batch of small matrices.
 !
-! Description:
-!   Returns the determinant of each matrix `A(:, :, k)`, where the
-!   last index `k` is the batch index. Each determinant is computed
-!   by the rank-2 version of `DET`, so the same size limits apply.
+! Returns the determinant of each matrix `A(:, :, k)`.
+! The last index `k` is the batch index.
 !
-!   - The result is allocated to `SIZE(A, 3)`.
-!   - Each matrix should be square.
+! The routine allocates the result with size `SIZE(A, 3)`.
+! Each matrix follows the same size rules as a single matrix passed
+! to `DET`.
 !
-! Arguments:
-!   A : REAL(DFP), rank(3) - batch of square matrices,
-!     `SIZE(A, 1) = SIZE(A, 2)`
+! @note
+! Each matrix `A(:, :, k)` must be square. The routine does not check
+! this.
+! @endnote
 !
 ! Returns:
 !   ans : REAL(DFP), ALLOCATABLE, rank(1) - determinants,
@@ -171,53 +120,20 @@ END INTERFACE DET
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE InvUtility, ONLY: DET
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 3](|base|Utility/examples/Det_test_3.F90)
+!   batch of 2 x 2 matrices
+! - [test 4](|base|Utility/examples/Det_test_4.F90)
+!   batches of 3 x 3 and 4 x 4 matrices
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a(2, 2, 3), b(2, 2, 1)
-! REAL(DFP), ALLOCATABLE :: ans(:)
-! INTEGER(I4B) :: k
-!
-! ! the last index is the batch index
-! a(:, :, 1) = RESHAPE(REAL([1, 0, 0, 1], KIND=DFP), [2, 2], &
-!                      ORDER=[2, 1])
-! a(:, :, 2) = RESHAPE(REAL([3, 8, 4, 6], KIND=DFP), [2, 2], &
-!                      ORDER=[2, 1])
-! a(:, :, 3) = RESHAPE(REAL([1, 2, 3, 4], KIND=DFP), [2, 2], &
-!                      ORDER=[2, 1])
-!
-! ans = DET(a)
-! CALL OK(ALLOCATED(ans), "ans is allocated")
-! CALL OK(SIZE(ans) .EQ. 3_I4B, "size of ans equals the batch size")
-! CALL OK(ABS(ans(1) - 1.0_DFP) .LT. tol, "det of identity")
-! CALL OK(ABS(ans(2) + 14.0_DFP) .LT. tol, "det of a(:,:,2)")
-! CALL OK(ABS(ans(3) + 2.0_DFP) .LT. tol, "det of a(:,:,3)")
-!
-! ! each entry equals the determinant of the corresponding slice
-! DO k = 1, 3
-!   CALL OK(ABS(ans(k) - DET(a(:, :, k))) .LT. tol, &
-!           "slice consistency")
-! END DO
-!
-! ! batch of size one
-! b(:, :, 1) = a(:, :, 2)
-! ans = DET(b)
-! CALL OK(SIZE(ans) .EQ. 1_I4B, "size of ans for a single matrix")
-! CALL OK(ABS(ans(1) + 14.0_DFP) .LT. tol, "det of a single matrix")
-!
-! END PROGRAM main
-!```
+! See also: [[InvUtility:det_2D]]
 
 INTERFACE DET
   MODULE PURE FUNCTION det_3D(A) RESULT(Ans)
     REAL(DFP), INTENT(IN) :: A(:, :, :)
+    !! batch of square matrices, `SIZE(A, 1) = SIZE(A, 2)`
+    !! the last index is the batch index
     REAL(DFP), ALLOCATABLE :: Ans(:)
+    !! determinants, `SIZE(Ans) = SIZE(A, 3)`
   END FUNCTION det_3D
 END INTERFACE DET
 
@@ -229,25 +145,31 @@ END INTERFACE DET
 ! date: 2022-10-18
 ! summary: Computes the inverse of a small square matrix.
 !
-! Description:
-!   Computes the inverse of the square matrix `A` and stores it in
-!   `invA`, by using the adjugate (transpose of the cofactor matrix)
-!   divided by the determinant.
+! Computes the inverse of the square matrix `A` and stores it in
+! `invA`.
 !
-!   - The adjugate is used for `SIZE(A, 1)` from 1 to 4. Larger
-!     matrices use Gauss-Jordan elimination with partial pivoting.
-!   - `invA` should be allocated with the same shape as `A` before
-!     the call.
-!   - If `ABS(DET(A)) < Zero` (`Zero` from `GlobalData`, about the
-!     machine epsilon), then `A` is treated as singular and `invA` is
-!     set to zero. No error is raised. The test does not depend on
-!     the scale of `A`.
+! The routine picks its method from `SIZE(A, 1)`.
 !
-! Arguments:
-!   invA : REAL(DFP), rank(2), INOUT - inverse of `A`,
-!     `SHAPE(invA) = SHAPE(A)`
-!   A : REAL(DFP), rank(2) - square matrix,
-!     `SIZE(A, 1) = SIZE(A, 2)`
+! 1. Sizes 1 to 4 divide the adjugate of `A` by its determinant.
+!    The adjugate is the transpose of the cofactor matrix.
+! 2. Other sizes use Gauss-Jordan elimination with partial pivoting.
+!
+! The routine treats `A` as singular when `ABS(DET(A)) < Zero`.
+! `Zero` comes from `GlobalData` and is about the machine epsilon.
+! In that case the routine sets `invA` to zero and raises no error.
+!
+! @warning
+! The test ignores the scale of `A`. A regular matrix with small
+! entries can fail it, and then `invA` is zero.
+! @endwarning
+!
+! @note
+! `A` must be square. The routine does not check this.
+! @endnote
+!
+! @note
+! Allocate `invA` with the same shape as `A` before the call.
+! @endnote
 !
 ! Formula:
 !   $$A^{-1} = \frac{1}{\det(A)}\, C^{T}, \quad
@@ -257,56 +179,21 @@ END INTERFACE DET
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE InvUtility, ONLY: INV
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/Inv_test_1.F90)
+!   sizes 1 to 3
+! - [test 2](|base|Utility/examples/Inv_test_2.F90)
+!   4 x 4 and singular matrices
+! - [test 4](|base|Utility/examples/Inv_test_4.F90)
+!   sizes above 4
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(1, 1), b1(1, 1), a2(2, 2), b2(2, 2), ex2(2, 2)
-! REAL(DFP) :: a3(3, 3), b3(3, 3), ex3(3, 3), eye3(3, 3)
-! INTEGER(I4B) :: i
-!
-! ! 1 x 1 matrix
-! a1 = 4.0_DFP
-! CALL INV(invA=b1, A=a1)
-! CALL OK(ABS(b1(1, 1) - 0.25_DFP) .LT. tol, "inverse of 1x1 matrix")
-!
-! ! 2 x 2 matrix, det = 10
-! a2 = RESHAPE(REAL([4, 7, 2, 6], KIND=DFP), [2, 2], ORDER=[2, 1])
-! ex2 = RESHAPE([0.6_DFP, -0.7_DFP, -0.2_DFP, 0.4_DFP], [2, 2], &
-!               ORDER=[2, 1])
-! CALL INV(invA=b2, A=a2)
-! CALL OK(MAXVAL(ABS(b2 - ex2)) .LT. tol, "inverse of 2x2 matrix")
-!
-! ! 3 x 3 matrix, det = 1, the inverse has integer entries
-! a3 = RESHAPE(REAL([1, 2, 3, 0, 1, 4, 5, 6, 0], KIND=DFP), [3, 3], &
-!              ORDER=[2, 1])
-! ex3 = RESHAPE(REAL([-24, 18, 5, 20, -15, -4, -5, 4, 1], KIND=DFP), &
-!               [3, 3], ORDER=[2, 1])
-! CALL INV(invA=b3, A=a3)
-! CALL OK(MAXVAL(ABS(b3 - ex3)) .LT. tol, "inverse of 3x3 matrix")
-!
-! ! A * inv(A) = inv(A) * A = I
-! eye3 = 0.0_DFP
-! DO i = 1, 3
-!   eye3(i, i) = 1.0_DFP
-! END DO
-! CALL OK(MAXVAL(ABS(MATMUL(a3, b3) - eye3)) .LT. tol, &
-!         "A * inv(A) = I")
-! CALL OK(MAXVAL(ABS(MATMUL(b3, a3) - eye3)) .LT. tol, &
-!         "inv(A) * A = I")
-!
-! END PROGRAM main
-!```
+! See also: [[InvUtility:det_2D]]
 
 INTERFACE INV
   MODULE PURE SUBROUTINE Inv_2D(invA, A)
     REAL(DFP), INTENT(INOUT) :: invA(:, :)
+    !! inverse of `A`, `SHAPE(invA) = SHAPE(A)`
     REAL(DFP), INTENT(IN) :: A(:, :)
+    !! square matrix, `SIZE(A, 1) = SIZE(A, 2)`
   END SUBROUTINE Inv_2D
 END INTERFACE INV
 
@@ -318,20 +205,16 @@ END INTERFACE INV
 ! date: 2022-10-18
 ! summary: Computes the inverses of a batch of small matrices.
 !
-! Description:
-!   Computes the inverse of each matrix `A(:, :, k)` and stores it in
-!   `invA(:, :, k)`, where the last index `k` is the batch index.
-!   Each inverse is computed by the rank-2 version of `INV`, so the
-!   same rules apply, and a singular matrix gives a zero slice.
+! Computes the inverse of each matrix `A(:, :, k)` and stores it in
+! `invA(:, :, k)`. The last index `k` is the batch index.
 !
-!   - `invA` should be allocated with the same shape as `A` before
-!     the call.
+! The routine inverts each slice as if you passed it alone to `INV`,
+! so the same rules apply. A singular matrix gives a zero slice.
 !
-! Arguments:
-!   invA : REAL(DFP), rank(3), INOUT - inverses,
-!     `SHAPE(invA) = SHAPE(A)`
-!   A : REAL(DFP), rank(3) - batch of square matrices,
-!     `SIZE(A, 1) = SIZE(A, 2)`
+! @note
+! Each matrix `A(:, :, k)` must be square. Allocate `invA` with the
+! same shape as `A` before the call.
+! @endnote
 !
 ! Formula:
 !   $$\mathrm{invA}_{:,:,k} = \left(A_{:,:,k}\right)^{-1},
@@ -339,54 +222,18 @@ END INTERFACE INV
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE InvUtility, ONLY: INV
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 3](|base|Utility/examples/Inv_test_3.F90)
+!   batch of 3 x 3 matrices
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a(3, 3, 3), b(3, 3, 3), c(3, 3), eye3(3, 3)
-! INTEGER(I4B) :: i, k
-!
-! eye3 = 0.0_DFP
-! DO i = 1, 3
-!   eye3(i, i) = 1.0_DFP
-! END DO
-!
-! ! the last index is the batch index
-! a(:, :, 1) = 2.0_DFP * eye3
-! a(:, :, 2) = RESHAPE(REAL([1, 2, 3, 0, 1, 4, 5, 6, 0], KIND=DFP), &
-!                      [3, 3], ORDER=[2, 1])
-! a(:, :, 3) = RESHAPE(REAL([2, -1, 0, -1, 2, -1, 0, -1, 2], &
-!                           KIND=DFP), [3, 3], ORDER=[2, 1])
-!
-! CALL INV(invA=b, A=a)
-!
-! CALL OK(MAXVAL(ABS(b(:, :, 1) - 0.5_DFP * eye3)) .LT. tol, &
-!         "inverse of 2*I")
-!
-! ! each slice is the inverse of the corresponding slice of a
-! DO k = 1, 3
-!   CALL OK(MAXVAL(ABS(MATMUL(a(:, :, k), b(:, :, k)) - eye3)) &
-!           .LT. tol, "A(:,:,k) * invA(:,:,k) = I")
-! END DO
-!
-! ! each slice equals the inverse computed one matrix at a time
-! DO k = 1, 3
-!   CALL INV(invA=c, A=a(:, :, k))
-!   CALL OK(MAXVAL(ABS(b(:, :, k) - c)) .LT. tol, "slice consistency")
-! END DO
-!
-! END PROGRAM main
-!```
+! See also: [[InvUtility:Inv_2D]]
 
 INTERFACE INV
   MODULE PURE SUBROUTINE Inv_3D(invA, A)
     REAL(DFP), INTENT(INOUT) :: invA(:, :, :)
+    !! inverses, `SHAPE(invA) = SHAPE(A)`
     REAL(DFP), INTENT(IN) :: A(:, :, :)
+    !! batch of square matrices, `SIZE(A, 1) = SIZE(A, 2)`
+    !! the last index is the batch index
   END SUBROUTINE Inv_3D
 END INTERFACE INV
 

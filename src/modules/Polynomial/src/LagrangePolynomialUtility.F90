@@ -18,51 +18,22 @@
 ! date: 2026-10-30
 ! summary: Nodal polynomial construction and evaluation on reference elements.
 !
-! Coordinate arrays place points in columns. Degree tables place monomials in
-! rows and coordinate exponents in columns. Values use point rows and basis
-! columns; gradients add a final coordinate axis.
+! Utilities for Lagrange polynomials on reference elements.
+! They count degrees of freedom, build interpolation points, and compute
+! the coefficients of the nodal basis.
+! They also evaluate the basis and its gradients.
 !
-! Arguments:
-!   None at module scope; see the public interfaces.
+! Point arrays store one point per column. Degree tables store one
+! monomial per row and one coordinate per column. Basis values use one row
+! per point and one column per basis function. Gradients add a last axis
+! for the coordinate direction.
 !
-! Returns:
-!   Public polynomial and interpolation procedures.
+! Each nodal basis function is one at its own node and zero at the other
+! nodes. The coefficient matrix `C` of the basis satisfies the relation
+! below. Here `V` is the Vandermonde matrix at the nodes.
 !
 ! Formula:
-! $$V C=I,\quad\ell_j(x_i)=\delta_{ij}$$
-!
-! Examples
-!
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE GlobalData, ONLY: LGT
-! USE GlobalData, ONLY: poly
-! USE LagrangePolynomialUtility, ONLY: LagrangeEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
-! REAL(DFP) :: coeff(3, 3)
-! LOGICAL(LGT) :: firstCall
-! REAL(DFP) :: points(1, 3)
-!
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! firstCall = .TRUE.
-! coeff = 0.0_DFP
-! points = nodes
-! y = LagrangeEvalAll(order=2_I4B, elemType=Line, x=points, xij=nodes, &
-!   domainName="BIUNIT", coeff=coeff, firstCall=firstCall, &
-!   basisType=poly%Monomial)
-! CALL OK(MAXVAL(ABS(y-RESHAPE( &
-!   [1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3]))) < 1.0E-10_DFP, &
-!   "Nodal interpolation identity")
-! END PROGRAM main
-!```
+!   $$V C=I,\quad\ell_j(x_i)=\delta_{ij}$$
 
 MODULE LagrangePolynomialUtility
 USE GlobalData, ONLY: DFP
@@ -101,44 +72,35 @@ PUBLIC :: LagrangeGradientEvalAll_
 ! date: 2026-10-30
 ! summary: Count total Lagrange interpolation DOFs.
 !
-! The p,q,r overload of LagrangeDOF supplies directional orders for tensor
-! product elements.
+! Returns the number of Lagrange degrees of freedom of an element of
+! degree `order`.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
+! The count follows the element topology. A `Point` element has one degree
+! of freedom. If the element type is not supported, the result is 0.
 !
 ! Returns:
-!   ans : INTEGER(I4B).
+!   ans : INTEGER(I4B) - total number of degrees of freedom
 !
 ! Formula:
-! $$N_{\mathrm{line}}=p+1,\quad N_{\mathrm{line,int}}=\max(p-1,0)$$
+!   $$N_{\mathrm{line}}=p+1$$
+!
+! This is the count for a `Line` element of degree `p`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeDOF
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B) :: ndof
+! - [test 1](|base|Polynomial/examples/LagrangeDOF_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeDOF_test_2.F90)
 !
-! ndof = LagrangeDOF(order=2_I4B, elemType=Line)
-! CALL OK(ndof == 3, "Quadratic line degree count")
-! END PROGRAM main
-!```
+! See also: [[LagrangeInDOF]]
 
 INTERFACE LagrangeDOF
   MODULE PURE FUNCTION LagrangeDOF1(order, elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order
+    !! polynomial degree
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, such as `Line` or `Triangle`
     INTEGER(I4B) :: ans
-    !! number of degree of freedom
+    !! total number of degrees of freedom
   END FUNCTION LagrangeDOF1
 END INTERFACE LagrangeDOF
 
@@ -150,47 +112,34 @@ END INTERFACE LagrangeDOF
 ! date: 2026-10-30
 ! summary: Count total Lagrange interpolation DOFs.
 !
-! The p,q,r overload of LagrangeDOF supplies directional orders for tensor
-! product elements.
+! Returns the number of Lagrange degrees of freedom of an element.
+! The polynomial degree can differ in each direction.
 !
-! Arguments:
-!   p : INTEGER(I4B), INTENT(IN). First directional interpolation order.
-!   q : INTEGER(I4B), INTENT(IN). Second directional interpolation order.
-!   r : INTEGER(I4B), INTENT(IN). Third directional interpolation order.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
+! The element type decides which of `p`, `q` and `r` matter.
+!
+! 1. `Line`, `Triangle`, `Tetrahedron`, `Prism` and `Pyramid` use only `p`.
+! 2. `Quadrangle` uses `p` and `q`.
+! 3. `Hexahedron` uses `p`, `q` and `r`.
+!
+! A `Point` element always has one degree of freedom.
 !
 ! Returns:
-!   ans : INTEGER(I4B).
-!
-! Formula:
-! $$N_{\mathrm{line}}=p+1,\quad N_{\mathrm{line,int}}=\max(p-1,0)$$
+!   ans : INTEGER(I4B) - total number of degrees of freedom
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeDOF
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B) :: ndof
+! - [test 2](|base|Polynomial/examples/LagrangeDOF_test_2.F90)
 !
-! ndof = LagrangeDOF(order=2_I4B, elemType=Line)
-! CALL OK(ndof == 3, "Quadratic line degree count")
-! END PROGRAM main
-!```
+! See also: [[LagrangeInDOF]]
 
 INTERFACE LagrangeDOF
   MODULE PURE FUNCTION LagrangeDOF2(p, q, r, elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p, q, r
-    !! order in x, y, and z direction
+    !! polynomial degree in the x, y and z direction
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! for line, triangle, tetrahedron, prism , and pyramid only p is used
-    !! for quadrangle and hexahedron, pq are used and pqr are used
+    !! element type, such as `Quadrangle` or `Hexahedron`
     INTEGER(I4B) :: ans
-    !! number of degree of freedom
+    !! total number of degrees of freedom
   END FUNCTION LagrangeDOF2
 END INTERFACE LagrangeDOF
 
@@ -202,44 +151,34 @@ END INTERFACE LagrangeDOF
 ! date: 2026-10-30
 ! summary: Count interior Lagrange interpolation DOFs.
 !
-! The p,q,r overload of LagrangeDOF supplies directional orders for tensor
-! product elements.
+! Returns the number of interior Lagrange degrees of freedom of an
+! element of degree `order`.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
+! Interior degrees of freedom belong to the element itself. They do not
+! belong to its vertices, edges or faces. A `Point` element has none.
 !
 ! Returns:
-!   ans : INTEGER(I4B).
+!   ans : INTEGER(I4B) - number of interior degrees of freedom
 !
 ! Formula:
-! $$N_{\mathrm{line}}=p+1,\quad N_{\mathrm{line,int}}=\max(p-1,0)$$
+!   $$N_{\mathrm{line,int}}=p-1$$
+!
+! This is the count for a `Line` element of degree `p`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeInDOF
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B) :: ndof
+! - [test 1](|base|Polynomial/examples/LagrangeInDOF_test_1.F90)
 !
-! ndof = LagrangeInDOF(order=2_I4B, elemType=Line)
-! CALL OK(ndof == 1, "Quadratic line degree count")
-! END PROGRAM main
-!```
+! See also: [[LagrangeDOF]]
 
 INTERFACE
   MODULE PURE FUNCTION LagrangeInDOF(order, elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order
+    !! polynomial degree
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, such as `Line` or `Triangle`
     INTEGER(I4B) :: ans
-    !! number of degree of freedom
+    !! number of interior degrees of freedom
   END FUNCTION LagrangeInDOF
 END INTERFACE
 
@@ -251,44 +190,37 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Return the monomial exponent table for an element.
 !
-! Rows enumerate monomials and columns enumerate coordinate directions.
+! Returns the table of monomial exponents of the Lagrange polynomial
+! space of degree `order` on an element.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
+! Each row of the table is one monomial. Each column is one coordinate.
+! Entry `ans(j, k)` is the power of coordinate `k` in monomial `j`.
+! The table has `LagrangeDOF(order, elemType)` rows. For a `Point`
+! element it has size 0 by 0.
 !
 ! Returns:
-!   ans : INTEGER(I4B), ALLOCATABLE(:, :).
+!   ans : INTEGER(I4B) - allocatable table, monomials by coordinates
 !
 ! Formula:
-! $$m_j(x)=\prod_{k=1}^{d}x_k^{a_{jk}}$$
+!   $$m_j(x)=\prod_{k=1}^{d}x_k^{a_{jk}}$$
+!
+! Here `a_{jk}` is `ans(j, k)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeDegree
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), ALLOCATABLE :: degree(:, :)
+! - [test 1](|base|Polynomial/examples/LagrangeDegree_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeDegree_test_2.F90)
 !
-! degree = LagrangeDegree(order=2_I4B, elemType=Line)
-! CALL OK(ALL(SHAPE(degree) == [3, 1]), "One exponent per monomial")
-! CALL OK(ALL(degree(:, 1) == [0_I4B, 1_I4B, 2_I4B]), &
-!   "Increasing line monomial powers")
-! END PROGRAM main
-!```
+! See also: [[LagrangeVandermonde]], [[LagrangeDOF]]
 
 INTERFACE
   MODULE PURE FUNCTION LagrangeDegree(order, elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
+    !! polynomial degree
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! Element type: Line, Triangle, Quadrangle, Tetrahedron, ...
+    !! element type, such as `Line`, `Triangle` or `Quadrangle`
     INTEGER(I4B), ALLOCATABLE :: ans(:, :)
+    !! exponent table, monomials by coordinates
   END FUNCTION LagrangeDegree
 END INTERFACE
 
@@ -300,55 +232,42 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Build the monomial Vandermonde matrix for an element.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns.
+! Returns the monomial Vandermonde matrix of the given points for a
+! Lagrange element of degree `order`.
 !
-! Arguments:
-!   xij : REAL(DFP), INTENT(IN)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
+! Entry `ans(i, j)` is the `j`-th monomial of the element evaluated at the
+! `i`-th point. The result has `SIZE(xij, 2)` rows. It has one column per
+! monomial, which is `LagrangeDOF(order, elemType)`.
 !
 ! Returns:
-!   ans : REAL(DFP), ALLOCATABLE(:, :).
+!   ans : REAL(DFP) - allocatable matrix of points by monomials
 !
 ! Formula:
-! $$V_{ij}=\prod_{k=1}^{d}x_{ki}^{a_{jk}}$$
+!   $$V_{ij}=\prod_{k=1}^{d}x_{ki}^{a_{jk}}$$
+!
+! Here `x_{ki}` is `xij(k, i)`. The exponent `a_{jk}` comes from
+! [[LagrangeDegree]].
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
+! - [test 1](|base|Polynomial/examples/LagrangeVandermonde_test_1.F90)
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = LagrangeVandermonde(order=2_I4B, elemType=Line, xij=nodes)
-! CALL OK(MAXVAL(ABS(y(:, 3)-nodes(1, :)**2)) < 1.0E-11_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[LagrangeVandermonde_]]
 
 INTERFACE
   MODULE PURE FUNCTION LagrangeVandermonde(xij, order, elemType) &
     RESULT(ans)
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !!  points in $x_{iJ}$ format
+    !! points, one point per column
+    !! `SIZE(xij, 1)` is the number of coordinates
+    !! `SIZE(xij, 2)` is the number of points
     INTEGER(I4B), INTENT(IN) :: order
-    !! order
+    !! polynomial degree, see [[LagrangeDegree]]
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! element type, such as `Line` or `Triangle`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! vandermonde matrix
-    !! nrows := number of points
-    !! ncols := number of dof
+    !! Vandermonde matrix
+    !! rows are points, columns are monomials
   END FUNCTION LagrangeVandermonde
 END INTERFACE
 
@@ -360,62 +279,49 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Build the monomial Vandermonde matrix for an element.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns.
+! Fills `ans` with the monomial Vandermonde matrix of the given points
+! for a Lagrange element of degree `order`.
 !
-! Arguments:
-!   xij : REAL(DFP), INTENT(IN)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
+! Entry `ans(i, j)` is the `j`-th monomial of the element evaluated at the
+! `i`-th point. The routine writes only the leading `nrow` by `ncol`
+! block of `ans`.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! @note
+! `ans` must be at least `SIZE(xij, 2)` by `LagrangeDOF(order, elemType)`.
+! The routine does not check this.
+! @endnote
 !
 ! Formula:
-! $$V_{ij}=\prod_{k=1}^{d}x_{ki}^{a_{jk}}$$
+!   $$V_{ij}=\prod_{k=1}^{d}x_{ki}^{a_{jk}}$$
+!
+! Here `x_{ki}` is `xij(k, i)`. The exponent `a_{jk}` comes from
+! [[LagrangeDegree]].
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/LagrangeVandermonde__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeVandermonde__test_2.F90)
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! CALL LagrangeVandermonde_(order=2_I4B, elemType=Line, xij=nodes, &
-!   ans=y, nrow=nr, ncol=nc)
-! CALL OK(MAXVAL(ABS(y(:, 3)-nodes(1, :)**2)) < 1.0E-11_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[LagrangeVandermonde2_]], [[LagrangeVandermonde]]
 
 INTERFACE LagrangeVandermonde_
   MODULE PURE SUBROUTINE LagrangeVandermonde1_(xij, order, elemType, ans, &
                                                nrow, ncol)
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !!  points in $x_{iJ}$ format
+    !! points, one point per column
+    !! `SIZE(xij, 1)` is the number of coordinates
+    !! `SIZE(xij, 2)` is the number of points
     INTEGER(I4B), INTENT(IN) :: order
-    !! order
+    !! polynomial degree, see [[LagrangeDegree]]
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! element type, such as `Line` or `Triangle`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! vandermonde matrix
-    !! nrows := number of points
-    !! ncols := number of dof
+    !! Vandermonde matrix
+    !! rows are points, columns are monomials
+    !! the routine fills only the leading `nrow` by `ncol` block
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! `nrow = SIZE(xij, 2)`, the number of points
+    !! `ncol` is the number of monomials, `LagrangeDOF(order, elemType)`
   END SUBROUTINE LagrangeVandermonde1_
 END INTERFACE LagrangeVandermonde_
 
@@ -425,62 +331,49 @@ END INTERFACE LagrangeVandermonde_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Build the monomial Vandermonde matrix for an element.
+! summary: Build the monomial Vandermonde matrix from an exponent table.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns.
+! Fills `ans` with the monomial Vandermonde matrix of the given points.
+! The monomial exponents come from the table `degree`.
 !
-! Arguments:
-!   xij : REAL(DFP), INTENT(IN)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
-!   degree : INTEGER(I4B), INTENT(IN)(:, :). Monomial exponent table, one
-! monomial per row.
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
+! Entry `ans(i, j)` is the `j`-th monomial evaluated at the `i`-th point.
+! The routine writes only the leading `nrow` by `ncol` block of `ans`.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! The number of coordinates is `SIZE(degree, 2)`. It must be 1, 2 or 3.
+! For any other value the routine leaves `ans` unchanged.
+!
+! @note
+! `ans` must be at least `SIZE(xij, 2)` by `SIZE(degree, 1)`. The routine
+! does not check this.
+! @endnote
 !
 ! Formula:
-! $$V_{ij}=\prod_{k=1}^{d}x_{ki}^{a_{jk}}$$
+!   $$V_{ij}=\prod_{k=1}^{d}x_{ki}^{a_{jk}}$$
+!
+! Here `x_{ki}` is `xij(k, i)` and `a_{jk}` is `degree(j, k)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
-! INTEGER(I4B) :: nr, nc
+! - [test 2](|base|Polynomial/examples/LagrangeVandermonde__test_2.F90)
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! CALL LagrangeVandermonde_(order=2_I4B, elemType=Line, xij=nodes, &
-!   ans=y, nrow=nr, ncol=nc)
-! CALL OK(MAXVAL(ABS(y(:, 3)-nodes(1, :)**2)) < 1.0E-11_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[LagrangeVandermonde1_]], [[LagrangeDegree]]
 
 INTERFACE LagrangeVandermonde_
   MODULE PURE SUBROUTINE LagrangeVandermonde2_(xij, degree, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !!  points in $x_{iJ}$ format
+    !! points, one point per column
+    !! `SIZE(xij, 1)` is the number of coordinates
+    !! `SIZE(xij, 2)` is the number of points
     INTEGER(I4B), INTENT(IN) :: degree(:, :)
-    !! degree of monomials
+    !! monomial exponents, one monomial per row
+    !! `degree(j, k)` is the power of coordinate `k` in monomial `j`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! vandermonde matrix
-    !! nrows := number of points
-    !! ncols := number of dof
+    !! Vandermonde matrix
+    !! rows are points, columns are monomials
+    !! the routine fills only the leading `nrow` by `ncol` block
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! nrow = SIZE(xij, 2)
-    !! ncol = SIZE(degree, 1)
+    !! `nrow = SIZE(xij, 2)`, the number of points
+    !! `ncol = SIZE(degree, 1)`, the number of monomials
   END SUBROUTINE LagrangeVandermonde2_
 END INTERFACE LagrangeVandermonde_
 
@@ -490,63 +383,54 @@ END INTERFACE LagrangeVandermonde_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Construct equally spaced interpolation points.
+! summary: Returns equally spaced interpolation points of an element.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns.
+! Returns the points as columns of an allocated array.
+! The number of points is `LagrangeDOF(order, elemType)`.
+! The points come in the order vertices, edges, faces, then interior.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   xij : REAL(DFP), OPTIONAL, INTENT(IN)(:, :). Coordinate array with points
-! in columns; its role is specified by the interface.
+! The element shape follows from the topology of `elemType`.
+! It can be a point, line, triangle, quadrangle, tetrahedron or
+! hexahedron.
+!
+! @note
+! The routine does not compute points for prisms and pyramids yet.
+! @endnote
+!
+! If `xij` is absent, the points lie on the reference element.
+! The reference elements are the biunit line, the unit triangle,
+! the biunit quadrangle, the unit tetrahedron, and the biunit hexahedron.
+!
+! If `xij` is present, it holds the vertices of the element.
+! Then the points lie on the element described by `xij`.
+! The number of rows of the result is `SIZE(xij, 1)`.
 !
 ! Returns:
-!   ans : REAL(DFP), ALLOCATABLE(:, :).
-!
-! Formula:
-! $$x_j=a+(b-a)j/p,\quad 0\le j\le p$$
+!   ans : REAL(DFP), ALLOCATABLE(:, :) - points, one per column
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: EquidistancePoint
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(1, 3)
+! - [test 1](|base|Polynomial/examples/EquidistancePoint_test_1.F90)
+! - [test 2](|base|Polynomial/examples/EquidistancePoint_test_2.F90)
+!   point, line, triangle, quadrangle, tetrahedron and hexahedron,
+!   with and without `xij`
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = EquidistancePoint(order=2_I4B, elemType=Line, xij=nodes(:, [1, 3]))
-! CALL OK(MAXVAL(ABS(y(1, :))) <= 1.0_DFP .AND. &
-!   ABS(SUM(y)) < 1.0E-11_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[EquidistancePoint_]], [[InterpolationPoint]]
 
 INTERFACE
   MODULE FUNCTION EquidistancePoint(order, elemType, xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! Order of element
+    !! Polynomial order, a nonnegative integer.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! Element type
-    !! Point, Line, Triangle, Quadrangle, Tetrahedron
-    !! Hexahedron, Prism, Pyramid
+    !! Element type, for example `Line` or `Triangle`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of linear elements
-    !! Default values:
-    !! Biunit line ! Unit triangle ! Biunit Quadrangle ! Unit Tetrahedron
-    !! Biunit Hexahedron
+    !! Vertex coordinates of the element, one vertex per column.
+    !! The number of rows is the spatial dimension.
+    !! Default: the reference element.
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Equidistance points in xij format
-    !! Number of rows = nsd
-    !! Number of columns = Number of points
-    !! The number of points depend upon the order and elemType
+    !! Points, one per column.
+    !! The number of columns is `LagrangeDOF(order, elemType)`.
+    !! The number of rows is the spatial dimension.
   END FUNCTION EquidistancePoint
 END INTERFACE
 
@@ -556,71 +440,55 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Construct equally spaced interpolation points.
+! summary: Writes equally spaced interpolation points into an array.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns.
+! Writes the points as columns of `ans`.
+! It does not allocate `ans`. The caller supplies an array that is large
+! enough.
+! The routine sets `nrow` and `ncol`.
+! The routine changes only `ans(1:nrow, 1:ncol)`. Other entries stay
+! unchanged.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
-!   xij : REAL(DFP), OPTIONAL, INTENT(IN)(:, :). Coordinate array with points
-! in columns; its role is specified by the interface.
+! The number of points is `LagrangeDOF(order, elemType)`.
+! The points come in the order vertices, edges, faces, then interior.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! If `xij` is absent, the points lie on the reference element.
+! The reference elements are the biunit line, the unit triangle,
+! the biunit quadrangle, the unit tetrahedron, and the biunit hexahedron.
 !
-! Formula:
-! $$x_j=a+(b-a)j/p,\quad 0\le j\le p$$
+! If `xij` is present, it holds the vertices of the element.
+! Then `nrow` is `SIZE(xij, 1)`.
+!
+! @note
+! For a `Point` element without `xij`, the routine sets `nrow` and `ncol`
+! to 0.
+! @endnote
+!
+! @note
+! The routine does not compute points for prisms and pyramids yet.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: EquidistancePoint_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(1, 3)
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/EquidistancePoint__test_1.F90)
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! CALL EquidistancePoint_(order=2_I4B, elemType=Line, xij=nodes(:, [1, 3]), &
-!   ans=y, nrow=nr, ncol=nc)
-! CALL OK(MAXVAL(ABS(y(1, :))) <= 1.0_DFP .AND. &
-!   ABS(SUM(y)) < 1.0E-11_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[EquidistancePoint]], [[InterpolationPoint_]]
 
 INTERFACE
   MODULE SUBROUTINE EquidistancePoint_(order, elemType, ans, nrow, ncol, xij)
     INTEGER(I4B), INTENT(IN) :: order
-    !! Order of element
+    !! Polynomial order, a nonnegative integer.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! Element type
-    !! Point, Line, Triangle, Quadrangle, Tetrahedron
-    !! Hexahedron, Prism, Pyramid
+    !! Element type, for example `Line` or `Triangle`.
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! Equidistance points in xij format
-    !! Number of rows = nsd
-    !! Number of columns = Number of points
-    !! The number of points depend upon the order and elemType
+    !! Points, one per column.
+    !! It needs at least `nrow` rows and `LagrangeDOF(order, elemType)`
+    !! columns.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns in ans
+    !! Number of rows and columns written in `ans`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of linear elements
-    !! Default values:
-    !! Biunit line ! Unit triangle ! Biunit Quadrangle ! Unit Tetrahedron
-    !! Biunit Hexahedron
+    !! Vertex coordinates of the element, one vertex per column.
+    !! Default: the reference element.
   END SUBROUTINE EquidistancePoint_
 END INTERFACE
 
@@ -630,86 +498,69 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Construct interpolation nodes for a selected node family.
+! summary: Returns interpolation points of an element for a point family.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. layout is required; use an element supported layout such as
-! INCREASING for Line or VEFC for entity ordering.
+! Returns the points as columns of an allocated array.
+! The number of points is `LagrangeDOF(order, elemType)`.
+! The argument `ipType` selects the family of points.
+! The argument `layout` selects the order of the points.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   ipType : INTEGER(I4B), INTENT(IN). Interpolation node selector from
-! GlobalData.
-!   xij : REAL(DFP), OPTIONAL, INTENT(IN)(:, :). Coordinate array with points
-! in columns; its role is specified by the interface.
-!   layout : CHARACTER(*), INTENT(IN). Required node ordering supported by the
-! selected element.
-!   alpha : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at +1.
-!   beta : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at -1.
-!   lambda : REAL(DFP), OPTIONAL, INTENT(IN). Gegenbauer family parameter.
+! If `xij` is absent, the points lie on the reference element.
+! The reference elements are the biunit line, the unit triangle,
+! the biunit quadrangle, the unit tetrahedron, and the biunit hexahedron.
+!
+! If `xij` is present, it holds the vertices of the element.
+! The number of rows of the result is `SIZE(xij, 1)`.
+!
+! The arguments `alpha`, `beta` and `lambda` set the parameters of the
+! Jacobi and ultraspherical families.
+!
+! @note
+! The element type decides which values of `layout` are valid.
+! @endnote
+!
+! @note
+! Hexahedra, prisms and pyramids do not work yet. For them, the routine
+! prints an error message and leaves the output undefined.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), ALLOCATABLE(:, :).
-!
-! Formula:
-! $$x_j=-1+2j/p,\quad 0\le j\le p$$
+!   ans : REAL(DFP), ALLOCATABLE(:, :) - points, one per column
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE GlobalData, ONLY: Equidistance
-! USE LagrangePolynomialUtility, ONLY: InterpolationPoint
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(1, 3)
+! - [test 1](|base|Polynomial/examples/InterpolationPoint_test_1.F90)
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = InterpolationPoint(order=2_I4B, elemType=Line, ipType=Equidistance, &
-!   xij=nodes(:, [1, 3]), layout="INCREASING")
-! CALL OK(MAXVAL(ABS(y-nodes)) < 1.0E-11_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[InterpolationPoint_]], [[EquidistancePoint]]
 
 INTERFACE
   MODULE FUNCTION InterpolationPoint(order, elemType, ipType, xij, layout, &
                                      alpha, beta, lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of interpolation
+    !! Polynomial order, a nonnegative integer.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type, following values are allowed.
-    !! Point, Line, Triangle, Quadrangle, Tetrahedron
-    !! Hexahedron, Prism, Pyramid
+    !! Element type, for example `Line` or `Triangle`.
     INTEGER(I4B), INTENT(IN) :: ipType
-    !! interpolation point type
-    !! Equidistance, GaussLegendre, GaussLegendreLobatto, GaussChebyshev,
-    !! GaussChebyshevLobatto, GaussJacobi, GaussJacobiLobatto,
-    !! GaussUltraspherical, GaussUltrasphericalLobatto
+    !! Family of points. The values are
+    !! `Equidistance`, `GaussLegendre`, `GaussLegendreLobatto`,
+    !! `GaussChebyshev`, `GaussChebyshevLobatto`, `GaussJacobi`,
+    !! `GaussJacobiLobatto`, `GaussUltraspherical`, and
+    !! `GaussUltrasphericalLobatto`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! Nodal coordinates of linear elements.
-    !! Domain of interpolation, default values are given by:
-    !! Biunit line
-    !! Unit triangle
-    !! Biunit Quadrangle
-    !! Unit Tetrahedron
-    !! Biunit Hexahedron
+    !! Vertex coordinates of the element, one vertex per column.
+    !! The number of rows is the spatial dimension.
+    !! Default: the reference element.
     CHARACTER(*), INTENT(IN) :: layout
-    !! "VEFC" Vertex, Edge, Face, Cell
-    !! "INCREASING" incresing order
-    !! "DECREASING" decreasing order
-    !! "XYZ" First X, then Y, then Z
-    !! "YXZ" First Y, then X, then Z
+    !! Order of the points.
+    !! `"VEFC"` is vertices, edges, faces, then cell.
+    !! `"INCREASING"` and `"DECREASING"` are increasing and decreasing order.
+    !! `"XYZ"` runs first along x, then y, then z.
+    !! `"YXZ"` runs first along y, then x, then z.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
-    !! Jacobi and Ultraspherical parameters
+    !! Parameters of the Jacobi and ultraspherical families.
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! interpolation points in xij format
+    !! Points, one per column.
+    !! The number of columns is `LagrangeDOF(order, elemType)`.
   END FUNCTION InterpolationPoint
 END INTERFACE
 
@@ -719,94 +570,73 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Construct interpolation nodes for a selected node family.
+! summary: Writes interpolation points for a point family into an array.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. layout is required; use an element supported layout such as
-! INCREASING for Line or VEFC for entity ordering.
+! Writes the points as columns of `ans`.
+! It does not allocate `ans`. The caller supplies an array that is large
+! enough.
+! The routine sets `nrow` and `ncol`.
+! The routine changes only `ans(1:nrow, 1:ncol)`. Other entries stay
+! unchanged.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   ipType : INTEGER(I4B), INTENT(IN). Interpolation node selector from
-! GlobalData.
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
-!   layout : CHARACTER(*), INTENT(IN). Required node ordering supported by the
-! selected element.
-!   xij : REAL(DFP), OPTIONAL, INTENT(IN)(:, :). Coordinate array with points
-! in columns; its role is specified by the interface.
-!   alpha : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at +1.
-!   beta : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at -1.
-!   lambda : REAL(DFP), OPTIONAL, INTENT(IN). Gegenbauer family parameter.
+! The number of points is `LagrangeDOF(order, elemType)`.
+! The argument `ipType` selects the family of points.
+! The argument `layout` selects the order of the points.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! If `xij` is absent, the points lie on the reference element.
+! The reference elements are the biunit line, the unit triangle,
+! the biunit quadrangle, the unit tetrahedron, and the biunit hexahedron.
 !
-! Formula:
-! $$x_j=-1+2j/p,\quad 0\le j\le p$$
+! If `xij` is present, it holds the vertices of the element.
+!
+! The arguments `alpha`, `beta` and `lambda` set the parameters of the
+! Jacobi and ultraspherical families.
+!
+! @note
+! The element type decides which values of `layout` are valid.
+! @endnote
+!
+! @note
+! Hexahedra, prisms and pyramids do not work yet. For them, the routine
+! prints an error message and leaves the output undefined.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE GlobalData, ONLY: Equidistance
-! USE LagrangePolynomialUtility, ONLY: InterpolationPoint_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(1, 3)
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/InterpolationPoint__test_1.F90)
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! CALL InterpolationPoint_(order=2_I4B, elemType=Line, ipType=Equidistance, &
-!   xij=nodes(:, [1, 3]), layout="INCREASING", &
-!   ans=y, nrow=nr, ncol=nc)
-! CALL OK(MAXVAL(ABS(y-nodes)) < 1.0E-11_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[InterpolationPoint]], [[EquidistancePoint_]]
 
 INTERFACE
  MODULE SUBROUTINE InterpolationPoint_(order, elemType, ipType, xij, layout, &
                                         alpha, beta, lambda, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of interpolation
+    !! Polynomial order, a nonnegative integer.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type, following values are allowed.
-    !! Point, Line, Triangle, Quadrangle, Tetrahedron
-    !! Hexahedron, Prism, Pyramid
+    !! Element type, for example `Line` or `Triangle`.
     INTEGER(I4B), INTENT(IN) :: ipType
-    !! interpolation point type
-    !! Equidistance, GaussLegendre, GaussLegendreLobatto, GaussChebyshev,
-    !! GaussChebyshevLobatto, GaussJacobi, GaussJacobiLobatto,
-    !! GaussUltraspherical, GaussUltrasphericalLobatto
+    !! Family of points. The values are
+    !! `Equidistance`, `GaussLegendre`, `GaussLegendreLobatto`,
+    !! `GaussChebyshev`, `GaussChebyshevLobatto`, `GaussJacobi`,
+    !! `GaussJacobiLobatto`, `GaussUltraspherical`, and
+    !! `GaussUltrasphericalLobatto`.
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! interpolation points in xij format
+    !! Points, one per column.
+    !! It needs at least `nrow` rows and `LagrangeDOF(order, elemType)`
+    !! columns.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! the number of rows and cols written in ans
+    !! Number of rows and columns written in `ans`.
     CHARACTER(*), INTENT(IN) :: layout
-    !! "VEFC" Vertex, Edge, Face, Cell
-    !! "INCREASING" incresing order
-    !! "DECREASING" decreasing order
-    !! "XYZ" First X, then Y, then Z
-    !! "YXZ" First Y, then X, then Z
+    !! Order of the points.
+    !! `"VEFC"` is vertices, edges, faces, then cell.
+    !! `"INCREASING"` and `"DECREASING"` are increasing and decreasing order.
+    !! `"XYZ"` runs first along x, then y, then z.
+    !! `"YXZ"` runs first along y, then x, then z.
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! Nodal coordinates of linear elements.
-    !! Domain of interpolation, default values are given by:
-    !! Biunit line
-    !! Unit triangle
-    !! Biunit Quadrangle
-    !! Unit Tetrahedron
-    !! Biunit Hexahedron
+    !! Vertex coordinates of the element, one vertex per column.
+    !! Default: the reference element.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
-    !! Jacobi and Ultraspherical parameters
+    !! Parameters of the Jacobi and ultraspherical families.
   END SUBROUTINE InterpolationPoint_
 END INTERFACE
 
@@ -816,65 +646,42 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Compute monomial coefficients of the nodal basis.
+! summary: Returns the monomial coefficients of one Lagrange polynomial.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. The i overload computes one basis column; isVandermonde
-! accepts an existing Vandermonde matrix; ipiv overloads require its LU
-! factorization and pivots.
+! Returns the coefficients of the `i`-th Lagrange polynomial.
+! The coefficients refer to the monomial basis.
+! The polynomial equals 1 at the `i`-th point of `xij` and 0 at the other
+! points.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   i : INTEGER(I4B), INTENT(IN). One based index of the nodal basis function
-! to construct.
-!   xij : REAL(DFP), INTENT(IN)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
+! The result `c` solves `V c = e`.
+! Here `V` is the Vandermonde matrix at the points `xij`.
+! The vector `e` has a 1 at position `i` and 0 elsewhere.
+!
+! This routine is the `i` form of the generic interface `LagrangeCoeff`.
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(xij, 2)).
-!
-! Formula:
-! $$VC=I,\quad \ell_j(x)=\sum_k C_{kj}m_k(x)$$
+!   ans : REAL(DFP)(SIZE(xij, 2)) - coefficients
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeCoeff
-! USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
+! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = LagrangeCoeff(order=2_I4B, elemType=Line, xij=nodes)
-! CALL OK(MAXVAL(ABS(MATMUL( &
-!   LagrangeVandermonde(xij=nodes, order=2_I4B, elemType=Line), &
-!   y)-RESHAPE([1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3]))) < 1.0E-10_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[LagrangeCoeff1_]], [[LagrangeCoeff2]],
+! [[LagrangeVandermonde]]
 
 INTERFACE LagrangeCoeff
   MODULE FUNCTION LagrangeCoeff1(order, elemType, i, xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! Polynomial order, a nonnegative integer.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! Element type, for example `Line` or `Triangle`.
     INTEGER(I4B), INTENT(IN) :: i
-    !! ith coefficients for lagrange polynomial
+    !! Index of the Lagrange polynomial, from 1 to `SIZE(xij, 2)`.
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! points in xij format
+    !! Interpolation points, one per column.
+    !! The number of rows is the spatial dimension.
     REAL(DFP) :: ans(SIZE(xij, 2))
-    !! coefficients
+    !! Coefficients of the polynomial.
   END FUNCTION LagrangeCoeff1
 END INTERFACE LagrangeCoeff
 
@@ -884,72 +691,47 @@ END INTERFACE LagrangeCoeff
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Compute monomial coefficients of the nodal basis.
+! summary: Writes the monomial coefficients of one Lagrange polynomial.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. The i overload computes one basis column; isVandermonde
-! accepts an existing Vandermonde matrix; ipiv overloads require its LU
-! factorization and pivots.
+! Writes the coefficients of the `i`-th Lagrange polynomial into `ans`.
+! The coefficients refer to the monomial basis.
+! The polynomial equals 1 at the `i`-th point of `xij` and 0 at the other
+! points.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   i : INTEGER(I4B), INTENT(IN). One based index of the nodal basis function
-! to construct.
-!   xij : REAL(DFP), INTENT(IN)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
-!   ans : REAL(DFP), INTENT(INOUT)(:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! It does not allocate `ans`. The caller supplies an array that is large
+! enough.
+! The routine sets `tsize`.
+! It changes only `ans(1:tsize)`. Other entries stay unchanged.
 !
-! Returns:
-!   Writes ans(:), tsize.
+! The result `c` solves `V c = e`.
+! Here `V` is the Vandermonde matrix at the points `xij`.
+! The vector `e` has a 1 at position `i` and 0 elsewhere.
 !
-! Formula:
-! $$VC=I,\quad \ell_j(x)=\sum_k C_{kj}m_k(x)$$
+! This routine is the `i` form of the generic interface `LagrangeCoeff_`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeCoeff_
-! USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
-! INTEGER(I4B) :: nr, nc
+! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! CALL LagrangeCoeff_(order=2_I4B, elemType=Line, xij=nodes, &
-!   ans=y, nrow=nr, ncol=nc)
-! CALL OK(MAXVAL(ABS(MATMUL( &
-!   LagrangeVandermonde(xij=nodes, order=2_I4B, elemType=Line), &
-!   y)-RESHAPE([1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3]))) < 1.0E-10_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[LagrangeCoeff1]], [[LagrangeCoeff2_]],
+! [[LagrangeVandermonde]]
 
 INTERFACE LagrangeCoeff_
   MODULE SUBROUTINE LagrangeCoeff1_(order, elemType, i, xij, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! Polynomial order, a nonnegative integer.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! Element type, for example `Line` or `Triangle`.
     INTEGER(I4B), INTENT(IN) :: i
-    !! ith coefficients for lagrange polynomial
+    !! Index of the Lagrange polynomial, from 1 to `SIZE(xij, 2)`.
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! points in xij format
+    !! Interpolation points, one per column.
+    !! The number of rows is the spatial dimension.
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(SIZE(xij, 2))
-    !! coefficients
+    !! Coefficients of the polynomial.
+    !! It needs at least `SIZE(xij, 2)` entries.
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! Number of entries written in `ans`.
   END SUBROUTINE LagrangeCoeff1_
 END INTERFACE LagrangeCoeff_
 
@@ -959,61 +741,44 @@ END INTERFACE LagrangeCoeff_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Compute monomial coefficients of the nodal basis.
+! summary: Returns the monomial coefficients of all Lagrange polynomials.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. The i overload computes one basis column; isVandermonde
-! accepts an existing Vandermonde matrix; ipiv overloads require its LU
-! factorization and pivots.
+! Returns a square matrix `C`.
+! Column `j` of `C` holds the coefficients of the `j`-th Lagrange
+! polynomial in the monomial basis.
+! That polynomial equals 1 at the `j`-th point of `xij` and 0 at the other
+! points.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   xij : REAL(DFP), INTENT(IN)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
+! The matrix solves `V C = I`.
+! Here `V` is the Vandermonde matrix at the points `xij`.
+! Hence `C` is the inverse of `V`.
+!
+! This routine is the form without `i` of the generic interface
+! `LagrangeCoeff`.
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(xij, 2), SIZE(xij, 2)).
-!
-! Formula:
-! $$VC=I,\quad \ell_j(x)=\sum_k C_{kj}m_k(x)$$
+!   ans : REAL(DFP)(SIZE(xij, 2), SIZE(xij, 2)) - coefficients
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeCoeff
-! USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
+! - [test 1](|base|Polynomial/examples/LagrangeCoeff_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
+!   for several element types
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = LagrangeCoeff(order=2_I4B, elemType=Line, xij=nodes)
-! CALL OK(MAXVAL(ABS(MATMUL( &
-!   LagrangeVandermonde(xij=nodes, order=2_I4B, elemType=Line), &
-!   y)-RESHAPE([1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3]))) < 1.0E-10_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[LagrangeCoeff2_]], [[LagrangeCoeff1]],
+! [[LagrangeVandermonde]]
 
 INTERFACE LagrangeCoeff
   MODULE FUNCTION LagrangeCoeff2(order, elemType, xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! Polynomial order, a nonnegative integer.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! Element type, for example `Line` or `Triangle`.
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! points in xij format
+    !! Interpolation points, one per column.
+    !! The number of rows is the spatial dimension.
     REAL(DFP) :: ans(SIZE(xij, 2), SIZE(xij, 2))
-    !! coefficients
+    !! Coefficients. Column `j` belongs to the `j`-th polynomial.
   END FUNCTION LagrangeCoeff2
 END INTERFACE LagrangeCoeff
 
@@ -1023,69 +788,50 @@ END INTERFACE LagrangeCoeff
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Compute monomial coefficients of the nodal basis.
+! summary: Writes the monomial coefficients of all Lagrange polynomials.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. The i overload computes one basis column; isVandermonde
-! accepts an existing Vandermonde matrix; ipiv overloads require its LU
-! factorization and pivots.
+! Writes a square matrix `C` into `ans`.
+! Column `j` of `C` holds the coefficients of the `j`-th Lagrange
+! polynomial in the monomial basis.
+! That polynomial equals 1 at the `j`-th point of `xij` and 0 at the other
+! points.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   xij : REAL(DFP), INTENT(IN)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
+! It does not allocate `ans`. The caller supplies an array that is large
+! enough.
+! The routine sets `nrow` and `ncol`.
+! The routine changes only `ans(1:nrow, 1:ncol)`. Other entries stay
+! unchanged.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! The matrix solves `V C = I`.
+! Here `V` is the Vandermonde matrix at the points `xij`.
+! Hence `C` is the inverse of `V`.
 !
-! Formula:
-! $$VC=I,\quad \ell_j(x)=\sum_k C_{kj}m_k(x)$$
+! This routine is the form without `i` of the generic interface
+! `LagrangeCoeff_`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeCoeff_
-! USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/LagrangeCoeff__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
+!   uses `LagrangeCoeff2_` on a triangle
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! CALL LagrangeCoeff_(order=2_I4B, elemType=Line, xij=nodes, &
-!   ans=y, nrow=nr, ncol=nc)
-! CALL OK(MAXVAL(ABS(MATMUL( &
-!   LagrangeVandermonde(xij=nodes, order=2_I4B, elemType=Line), &
-!   y)-RESHAPE([1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3]))) < 1.0E-10_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[LagrangeCoeff2]], [[LagrangeCoeff1_]],
+! [[LagrangeVandermonde_]]
 
 INTERFACE LagrangeCoeff_
   MODULE SUBROUTINE LagrangeCoeff2_(order, elemType, xij, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! Polynomial order, a nonnegative integer.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! Element type, for example `Line` or `Triangle`.
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! points in xij format
+    !! Interpolation points, one per column.
+    !! The number of rows is the spatial dimension.
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! ans(SIZE(xij, 2), SIZE(xij, 2))
-    !! coefficients
+    !! Coefficients. Column `j` belongs to the `j`-th polynomial.
+    !! It needs at least `SIZE(xij, 2)` rows and columns.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of rows and columns written in `ans`.
   END SUBROUTINE LagrangeCoeff2_
 END INTERFACE LagrangeCoeff_
 
@@ -1095,70 +841,65 @@ END INTERFACE LagrangeCoeff_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Compute monomial coefficients of the nodal basis.
+! summary: Returns the monomial coefficients of one Lagrange polynomial,
+!   given the Vandermonde matrix.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. The i overload computes one basis column; isVandermonde
-! accepts an existing Vandermonde matrix; ipiv overloads require its LU
-! factorization and pivots.
+! Returns the coefficients of the `i`-th Lagrange polynomial.
+! The coefficients refer to the monomial basis.
+! The caller passes the Vandermonde matrix `v` instead of the points.
+! This avoids building the matrix again for each polynomial.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   i : INTEGER(I4B), INTENT(IN). One based index of the nodal basis function
-! to construct.
-!   v : REAL(DFP), INTENT(IN)(:, :). Vandermonde matrix, or its LU factors
-! when ipiv is supplied.
-!   isVandermonde : LOGICAL(LGT), INTENT(IN). Indicates that v is a
-! Vandermonde matrix.
+! The result `c` solves `V c = e`.
+! Here `V` is the matrix `v`.
+! The vector `e` has a 1 at position `i` and 0 elsewhere.
+!
+! The routine factorizes a copy of `v` and leaves `v` unchanged.
+!
+! This routine is the `v` and `isVandermonde` form of the generic
+! interface `LagrangeCoeff`.
+!
+! @note
+! The value of `isVandermonde` is not used.
+! The routine always treats `v` as a Vandermonde matrix.
+! The argument only selects this form of `LagrangeCoeff`.
+! @endnote
+!
+! @note
+! For a `Point` element the routine does nothing, so `ans` is not set.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(v, 1)).
+!   ans : REAL(DFP)(SIZE(v, 1)) - coefficients
 !
 ! Formula:
-! $$VC=I,\quad \ell_j(x)=\sum_k C_{kj}m_k(x)$$
+!   $$ V c = e_i $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeCoeff
-! USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
+! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
+!   for several element types
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = LagrangeCoeff(order=2_I4B, elemType=Line, xij=nodes)
-! CALL OK(MAXVAL(ABS(MATMUL( &
-!   LagrangeVandermonde(xij=nodes, order=2_I4B, elemType=Line), &
-!   y)-RESHAPE([1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3]))) < 1.0E-10_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[LagrangeCoeff3_]], [[LagrangeCoeff4]], [[LagrangeCoeff1]],
+! [[LagrangeVandermonde]]
 
 INTERFACE LagrangeCoeff
   MODULE FUNCTION LagrangeCoeff3(order, elemType, i, v, &
                                  isVandermonde) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial, it should be SIZE(v,2)-1
+    !! Polynomial order, a nonnegative integer.
+    !! `SIZE(v, 1)` must equal `LagrangeDOF(order, elemType)`.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! Element type, for example `Line` or `Triangle`.
     INTEGER(I4B), INTENT(IN) :: i
-    !! coefficient for ith lagrange polynomial
+    !! Index of the Lagrange polynomial, from 1 to `SIZE(v, 1)`.
     REAL(DFP), INTENT(IN) :: v(:, :)
-    !! vandermonde matrix size should be (order+1,order+1)
+    !! Vandermonde matrix at the interpolation points.
+    !! It is square with `SIZE(v, 1)` rows.
     LOGICAL(LGT), INTENT(IN) :: isVandermonde
-    !! This is just to resolve interface issue
+    !! Only selects this form of `LagrangeCoeff`.
+    !! Pass `.TRUE.`. The value is not used.
     REAL(DFP) :: ans(SIZE(v, 1))
-    !! coefficients
+    !! Coefficients of the polynomial.
   END FUNCTION LagrangeCoeff3
 END INTERFACE LagrangeCoeff
 
@@ -1168,77 +909,71 @@ END INTERFACE LagrangeCoeff
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Compute monomial coefficients of the nodal basis.
+! summary: Writes the monomial coefficients of one Lagrange polynomial,
+!   given the Vandermonde matrix.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. The i overload computes one basis column; isVandermonde
-! accepts an existing Vandermonde matrix; ipiv overloads require its LU
-! factorization and pivots.
+! Writes the coefficients of the `i`-th Lagrange polynomial into `ans`.
+! The coefficients refer to the monomial basis.
+! The caller passes the Vandermonde matrix `v` instead of the points.
+! This avoids building the matrix again for each polynomial.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   i : INTEGER(I4B), INTENT(IN). One based index of the nodal basis function
-! to construct.
-!   v : REAL(DFP), INTENT(IN)(:, :). Vandermonde matrix, or its LU factors
-! when ipiv is supplied.
-!   isVandermonde : LOGICAL(LGT), INTENT(IN). Indicates that v is a
-! Vandermonde matrix.
-!   ans : REAL(DFP), INTENT(INOUT)(:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! It does not allocate `ans`. The caller supplies an array that is large
+! enough.
+! The routine sets `tsize`.
+! It changes only `ans(1:tsize)`. Other entries stay unchanged.
 !
-! Returns:
-!   Writes ans(:), tsize.
+! The result `c` solves `V c = e`.
+! Here `V` is the matrix `v`.
+! The vector `e` has a 1 at position `i` and 0 elsewhere.
+!
+! The routine factorizes a copy of `v` and leaves `v` unchanged.
+!
+! This routine is the `v` and `isVandermonde` form of the generic
+! interface `LagrangeCoeff_`.
+!
+! @note
+! The value of `isVandermonde` is not used.
+! The routine always treats `v` as a Vandermonde matrix.
+! The argument only selects this form of `LagrangeCoeff_`.
+! @endnote
+!
+! @note
+! For a `Point` element the routine does nothing.
+! It does not set `ans` or `tsize`.
+! @endnote
 !
 ! Formula:
-! $$VC=I,\quad \ell_j(x)=\sum_k C_{kj}m_k(x)$$
+!   $$ V c = e_i $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeCoeff_
-! USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
-! INTEGER(I4B) :: nr, nc
+! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
+!   uses `LagrangeCoeff3_` on a triangle
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! CALL LagrangeCoeff_(order=2_I4B, elemType=Line, xij=nodes, &
-!   ans=y, nrow=nr, ncol=nc)
-! CALL OK(MAXVAL(ABS(MATMUL( &
-!   LagrangeVandermonde(xij=nodes, order=2_I4B, elemType=Line), &
-!   y)-RESHAPE([1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3]))) < 1.0E-10_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[LagrangeCoeff3]], [[LagrangeCoeff4_]], [[LagrangeCoeff1_]],
+! [[LagrangeVandermonde]]
 
 INTERFACE LagrangeCoeff_
   MODULE SUBROUTINE LagrangeCoeff3_(order, elemType, i, v, &
                                     isVandermonde, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial, it should be SIZE(v,2)-1
+    !! Polynomial order, a nonnegative integer.
+    !! `SIZE(v, 1)` must equal `LagrangeDOF(order, elemType)`.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! Element type, for example `Line` or `Triangle`.
     INTEGER(I4B), INTENT(IN) :: i
-    !! coefficient for ith lagrange polynomial
+    !! Index of the Lagrange polynomial, from 1 to `SIZE(v, 1)`.
     REAL(DFP), INTENT(IN) :: v(:, :)
-    !! vandermonde matrix size should be (order+1,order+1)
+    !! Vandermonde matrix at the interpolation points.
+    !! It is square with `SIZE(v, 1)` rows.
     LOGICAL(LGT), INTENT(IN) :: isVandermonde
-    !! This is just to resolve interface issue
+    !! Only selects this form of `LagrangeCoeff_`.
+    !! Pass `.TRUE.`. The value is not used.
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(SIZE(v, 1))
-    !! coefficients
+    !! Coefficients of the polynomial.
+    !! It needs at least `SIZE(v, 1)` entries.
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! Number of entries written in `ans`.
   END SUBROUTINE LagrangeCoeff3_
 END INTERFACE LagrangeCoeff_
 
@@ -1248,69 +983,60 @@ END INTERFACE LagrangeCoeff_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Compute monomial coefficients of the nodal basis.
+! summary: Returns the monomial coefficients of one Lagrange polynomial,
+!   given the LU factors of the Vandermonde matrix.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. The i overload computes one basis column; isVandermonde
-! accepts an existing Vandermonde matrix; ipiv overloads require its LU
-! factorization and pivots.
+! Returns the coefficients of the `i`-th Lagrange polynomial.
+! The coefficients refer to the monomial basis.
+! The caller passes the LU factors of the Vandermonde matrix.
+! The routine then only solves a triangular system.
+! This is cheap when the caller needs several polynomials.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   i : INTEGER(I4B), INTENT(IN). One based index of the nodal basis function
-! to construct.
-!   v : REAL(DFP), INTENT(INOUT)(:, :). Vandermonde matrix, or its LU factors
-! when ipiv is supplied.
-!   ipiv : INTEGER(I4B), INTENT(IN)(:). Pivot indices from the LU
-! factorization of v.
+! The result `c` solves `V c = e`.
+! Here `V` is the Vandermonde matrix.
+! The vector `e` has a 1 at position `i` and 0 elsewhere.
+!
+! Compute `v` and `ipiv` once, with `GetLU` applied to the Vandermonde
+! matrix.
+! Then call this routine for each `i`.
+!
+! This routine is the `v` and `ipiv` form of the generic interface
+! `LagrangeCoeff`.
+!
+! @note
+! For a `Point` element the routine does nothing, so `ans` is not set.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(v, 1)).
+!   ans : REAL(DFP)(SIZE(v, 1)) - coefficients
 !
 ! Formula:
-! $$VC=I,\quad \ell_j(x)=\sum_k C_{kj}m_k(x)$$
+!   $$ V c = e_i $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeCoeff
-! USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
+! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
+!   for several element types
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = LagrangeCoeff(order=2_I4B, elemType=Line, xij=nodes)
-! CALL OK(MAXVAL(ABS(MATMUL( &
-!   LagrangeVandermonde(xij=nodes, order=2_I4B, elemType=Line), &
-!   y)-RESHAPE([1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3]))) < 1.0E-10_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[LagrangeCoeff4_]], [[LagrangeCoeff3]], [[LagrangeCoeff1]],
+! [[LagrangeVandermonde]]
 
 INTERFACE LagrangeCoeff
   MODULE FUNCTION LagrangeCoeff4(order, elemType, i, v, ipiv) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial, it should be SIZE(x,2)-1
+    !! Polynomial order, a nonnegative integer.
+    !! `SIZE(v, 1)` must equal `LagrangeDOF(order, elemType)`.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! Element type, for example `Line` or `Triangle`.
     INTEGER(I4B), INTENT(IN) :: i
-    !! ith coefficients for lagrange polynomial
+    !! Index of the Lagrange polynomial, from 1 to `SIZE(v, 1)`.
     REAL(DFP), INTENT(INOUT) :: v(:, :)
-    !! LU decomposition of vandermonde matrix
+    !! LU factors of the Vandermonde matrix, as returned by `GetLU`.
+    !! It is square with `SIZE(v, 1)` rows.
     INTEGER(I4B), INTENT(IN) :: ipiv(:)
-    !! inverse pivoting mapping, compes from LU decomposition
+    !! Pivot indices of the LU factorization, as returned by `GetLU`.
     REAL(DFP) :: ans(SIZE(v, 1))
-    !! coefficients
+    !! Coefficients of the polynomial.
   END FUNCTION LagrangeCoeff4
 END INTERFACE LagrangeCoeff
 
@@ -1320,76 +1046,66 @@ END INTERFACE LagrangeCoeff
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Compute monomial coefficients of the nodal basis.
+! summary: Writes the monomial coefficients of one Lagrange polynomial,
+!   given the LU factors of the Vandermonde matrix.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. The i overload computes one basis column; isVandermonde
-! accepts an existing Vandermonde matrix; ipiv overloads require its LU
-! factorization and pivots.
+! Writes the coefficients of the `i`-th Lagrange polynomial into `ans`.
+! The coefficients refer to the monomial basis.
+! The caller passes the LU factors of the Vandermonde matrix.
+! The routine then only solves a triangular system.
+! This is cheap when the caller needs several polynomials.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   i : INTEGER(I4B), INTENT(IN). One based index of the nodal basis function
-! to construct.
-!   v : REAL(DFP), INTENT(INOUT)(:, :). Vandermonde matrix, or its LU factors
-! when ipiv is supplied.
-!   ipiv : INTEGER(I4B), INTENT(IN)(:). Pivot indices from the LU
-! factorization of v.
-!   ans : REAL(DFP), INTENT(INOUT)(:). Result storage; allocate enough space
-! for all active dimensions.
-!   tsize : INTEGER(I4B), INTENT(OUT). Number of active vector output entries.
+! It does not allocate `ans`. The caller supplies an array that is large
+! enough.
+! The routine sets `tsize`.
+! It changes only `ans(1:tsize)`. Other entries stay unchanged.
 !
-! Returns:
-!   Writes v(:, :), ans(:), tsize.
+! The result `c` solves `V c = e`.
+! Here `V` is the Vandermonde matrix.
+! The vector `e` has a 1 at position `i` and 0 elsewhere.
+!
+! Compute `v` and `ipiv` once, with `GetLU` applied to the Vandermonde
+! matrix.
+! Then call this routine for each `i`.
+!
+! This routine is the `v` and `ipiv` form of the generic interface
+! `LagrangeCoeff_`.
+!
+! @note
+! For a `Point` element the routine does nothing.
+! It does not set `ans` or `tsize`.
+! @endnote
 !
 ! Formula:
-! $$VC=I,\quad \ell_j(x)=\sum_k C_{kj}m_k(x)$$
+!   $$ V c = e_i $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE LagrangePolynomialUtility, ONLY: LagrangeCoeff_
-! USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
-! INTEGER(I4B) :: nr, nc
+! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
+!   uses `LagrangeCoeff4_` on a quadrangle
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! CALL LagrangeCoeff_(order=2_I4B, elemType=Line, xij=nodes, &
-!   ans=y, nrow=nr, ncol=nc)
-! CALL OK(MAXVAL(ABS(MATMUL( &
-!   LagrangeVandermonde(xij=nodes, order=2_I4B, elemType=Line), &
-!   y)-RESHAPE([1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3]))) < 1.0E-10_DFP, &
-!   "Interpolation construction")
-! END PROGRAM main
-!```
+! See also: [[LagrangeCoeff4]], [[LagrangeCoeff3_]], [[LagrangeCoeff1_]],
+! [[LagrangeVandermonde]]
 
 INTERFACE LagrangeCoeff_
   MODULE SUBROUTINE LagrangeCoeff4_(order, elemType, i, v, ipiv, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial, it should be SIZE(x,2)-1
+    !! Polynomial order, a nonnegative integer.
+    !! `SIZE(v, 1)` must equal `LagrangeDOF(order, elemType)`.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! Element type, for example `Line` or `Triangle`.
     INTEGER(I4B), INTENT(IN) :: i
-    !! ith coefficients for lagrange polynomial
+    !! Index of the Lagrange polynomial, from 1 to `SIZE(v, 1)`.
     REAL(DFP), INTENT(INOUT) :: v(:, :)
-    !! LU decomposition of vandermonde matrix
+    !! LU factors of the Vandermonde matrix, as returned by `GetLU`.
+    !! It is square with `SIZE(v, 1)` rows.
     INTEGER(I4B), INTENT(IN) :: ipiv(:)
-    !! inverse pivoting mapping, compes from LU decomposition
+    !! Pivot indices of the LU factorization, as returned by `GetLU`.
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(SIZE(v, 1))
-    !! coefficients
+    !! Coefficients of the polynomial.
+    !! It needs at least `SIZE(v, 1)` entries.
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! Number of entries written in `ans`.
   END SUBROUTINE LagrangeCoeff4_
 END INTERFACE LagrangeCoeff_
 
@@ -1399,102 +1115,91 @@ END INTERFACE LagrangeCoeff_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate the nodal Lagrange basis.
+! summary: Returns the values of all Lagrange polynomials at given points.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. xij is INOUT and can be transformed internally. To reuse
-! coeff, initialize firstCall=.TRUE. for the first call, then reuse the
-! resulting cache only with the same nodes, order and basis.
+! Returns the values of all Lagrange polynomials of an element.
+! The `j`-th polynomial equals 1 at the `j`-th interpolation point
+! `xij(:, j)` and 0 at the other interpolation points.
+! The value of the `j`-th polynomial at the point `x(:, i)` is `ans(i, j)`.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   x : REAL(DFP), INTENT(IN)(:, :). Evaluation coordinate(s).
-!   xij : REAL(DFP), INTENT(INOUT)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
-!   domainName : CHARACTER(*), INTENT(IN). Reference domain name supported by
-! the selected element.
-!   coeff : REAL(DFP), OPTIONAL, INTENT(INOUT)(SIZE(xij, 2), SIZE(xij, 2)).
-! Optional cached basis coefficient matrix; initialize with firstCall.
-!   firstCall : LOGICAL(LGT), OPTIONAL. Initialize to .TRUE. when constructing
-! a new coefficient cache.
-!   basisType : INTEGER(I4B), OPTIONAL, INTENT(IN). Polynomial family selector
-! from GlobalData (poly).
-!   alpha : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at +1.
-!   beta : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at -1.
-!   lambda : REAL(DFP), OPTIONAL, INTENT(IN). Gegenbauer family parameter.
+! The routine builds the polynomial coefficients from `xij`.
+! To skip this work in later calls, pass `coeff` and use `firstCall`.
+!
+! 1. In the first call, set `firstCall` to `.TRUE.`.
+!    The routine stores the coefficients in `coeff`.
+! 2. In later calls, set `firstCall` to `.FALSE.`.
+!    The routine reuses the coefficients in `coeff`.
+!
+! Reuse `coeff` only with the same `xij`, `order`, `elemType` and
+! `basisType`.
+!
+! @note
+! Set `firstCall` to `.FALSE.` only when `coeff` is present.
+! Without `coeff`, the routine builds the coefficients in every call.
+! @endnote
+!
+! @note
+! Prisms and pyramids do not work yet. For them, the routine prints an
+! error message and leaves the output undefined.
+! @endnote
+!
+! @note
+! For a `Point` element the routine does nothing, so `ans` is not set.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(x, 2), SIZE(xij, 2)).
+!   ans : REAL(DFP)(SIZE(x, 2), SIZE(xij, 2)) - values
 !
 ! Formula:
-! $$\ell_j(x_i)=\delta_{ij},\quad \sum_j\ell_j(x)=1$$
+!   $$ \ell_j(x_i) = \delta_{ij}, \quad \sum_j \ell_j(x) = 1 $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE GlobalData, ONLY: LGT
-! USE GlobalData, ONLY: poly
-! USE LagrangePolynomialUtility, ONLY: LagrangeEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
-! REAL(DFP) :: coeff(3, 3)
-! LOGICAL(LGT) :: firstCall
-! REAL(DFP) :: points(1, 3)
+! - [test 1](|base|Polynomial/examples/LagrangeEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeEvalAll_test_2.F90)
+!   several element types, reuse of `coeff`, and `basisType`
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! firstCall = .TRUE.
-! coeff = 0.0_DFP
-! points = nodes
-! y = LagrangeEvalAll(order=2_I4B, elemType=Line, x=points, xij=nodes, &
-!   domainName="BIUNIT", coeff=coeff, firstCall=firstCall, &
-!   basisType=poly%Monomial)
-! CALL OK(MAXVAL(ABS(y-RESHAPE( &
-!   [1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3]))) < 1.0E-10_DFP, &
-!   "Nodal interpolation identity")
-! END PROGRAM main
-!```
+! See also: [[LagrangeEvalAll1_]], [[LagrangeGradientEvalAll1]],
+! [[LagrangeCoeff]]
 
 INTERFACE LagrangeEvalAll
   MODULE FUNCTION LagrangeEvalAll1(order, elemType, x, xij, domainName, &
                  coeff, firstCall, basisType, alpha, beta, lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! Order of Lagrange polynomials
+    !! Polynomial order, a nonnegative integer.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! Element type, for example `Line` or `Triangle`.
     REAL(DFP), INTENT(IN) :: x(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! Evaluation points, one per column.
+    !! `x(1, :)` holds the x coordinates, `x(2, :)` the y coordinates,
+    !! and `x(3, :)` the z coordinates.
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
-    !! Interpolation points
+    !! Interpolation points, one per column.
+    !! The number of columns is `LagrangeDOF(order, elemType)`.
+    !! The argument has `INTENT(INOUT)`, so pass a variable.
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain of reference element
-    !! UNIT
-    !! BIUNIT
+    !! Reference domain, `"UNIT"` or `"BIUNIT"`.
+    !! Triangle, tetrahedron, prism and pyramid use it.
+    !! Other elements ignore it.
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! Coefficient of Lagrange polynomials
+    !! Coefficients of the Lagrange polynomials.
+    !! The routine writes it when `firstCall` is true.
+    !! It reads it otherwise.
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be made
-    !! If firstCall is False, then coeff will be used
-    !! Default value of firstCall is True
+    !! If true, the routine builds `coeff`.
+    !! If false, the routine uses `coeff` as it is.
+    !! Default: `.TRUE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
-    !! Jacobi=Dubiner
-    !! Heirarchical
+    !! Polynomial family used to build the basis.
+    !! Default: `TypePolynomialOpt%Monomial`.
+    !! Other values include `TypePolynomialOpt%Legendre`
+    !! and `TypePolynomialOpt%Jacobi`.
+    !! The supported values depend on the element.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
+    !! Parameters of the Jacobi and ultraspherical families.
     REAL(DFP) :: ans(SIZE(x, 2), SIZE(xij, 2))
-    !! Value of n+1 Lagrange polynomials at point x
+    !! Values of the Lagrange polynomials.
+    !! `ans(i, j)` is the `j`-th polynomial at the point `x(:, i)`.
   END FUNCTION LagrangeEvalAll1
 END INTERFACE LagrangeEvalAll
 
@@ -1504,111 +1209,97 @@ END INTERFACE LagrangeEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate the nodal Lagrange basis.
+! summary: Writes the values of all Lagrange polynomials at given points.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. xij is INOUT and can be transformed internally. To reuse
-! coeff, initialize firstCall=.TRUE. for the first call, then reuse the
-! resulting cache only with the same nodes, order and basis.
+! Writes the values of all Lagrange polynomials of an element into `ans`.
+! The `j`-th polynomial equals 1 at the `j`-th interpolation point
+! `xij(:, j)` and 0 at the other interpolation points.
+! The value of the `j`-th polynomial at the point `x(:, i)` is `ans(i, j)`.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   x : REAL(DFP), INTENT(IN)(:, :). Evaluation coordinate(s).
-!   xij : REAL(DFP), INTENT(INOUT)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
-!   domainName : CHARACTER(*), INTENT(IN). Reference domain name supported by
-! the selected element.
-!   coeff : REAL(DFP), OPTIONAL, INTENT(INOUT)(:, :). Optional cached basis
-! coefficient matrix; initialize with firstCall.
-!   firstCall : LOGICAL(LGT), OPTIONAL. Initialize to .TRUE. when constructing
-! a new coefficient cache.
-!   basisType : INTEGER(I4B), OPTIONAL, INTENT(IN). Polynomial family selector
-! from GlobalData (poly).
-!   alpha : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at +1.
-!   beta : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at -1.
-!   lambda : REAL(DFP), OPTIONAL, INTENT(IN). Gegenbauer family parameter.
+! It does not allocate `ans`. The caller supplies an array that is large
+! enough.
+! The routine sets `nrow` and `ncol`.
+! It changes only `ans(1:nrow, 1:ncol)`. Other entries stay unchanged.
 !
-! Returns:
-!   Writes xij(:, :), ans(:, :), nrow, ncol, coeff(:, :).
+! The routine builds the polynomial coefficients from `xij`.
+! To skip this work in later calls, pass `coeff` and use `firstCall`.
+!
+! 1. In the first call, set `firstCall` to `.TRUE.`.
+!    The routine stores the coefficients in `coeff`.
+! 2. In later calls, set `firstCall` to `.FALSE.`.
+!    The routine reuses the coefficients in `coeff`.
+!
+! Reuse `coeff` only with the same `xij`, `order`, `elemType` and
+! `basisType`.
+!
+! @note
+! Set `firstCall` to `.FALSE.` only when `coeff` is present.
+! Without `coeff`, the routine builds the coefficients in every call.
+! @endnote
+!
+! @note
+! Prisms and pyramids do not work yet. For them, the routine prints an
+! error message and leaves the output undefined.
+! @endnote
+!
+! @note
+! For a `Point` element the routine does nothing.
+! It does not set `ans`, `nrow` or `ncol`.
+! @endnote
 !
 ! Formula:
-! $$\ell_j(x_i)=\delta_{ij},\quad \sum_j\ell_j(x)=1$$
+!   $$ \ell_j(x_i) = \delta_{ij}, \quad \sum_j \ell_j(x) = 1 $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE GlobalData, ONLY: LGT
-! USE GlobalData, ONLY: poly
-! USE LagrangePolynomialUtility, ONLY: LagrangeEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3)
-! INTEGER(I4B) :: nr, nc
-! REAL(DFP) :: coeff(3, 3)
-! LOGICAL(LGT) :: firstCall
-! REAL(DFP) :: points(1, 3)
+! - [test 1](|base|Polynomial/examples/LagrangeEvalAll__test_1.F90)
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! firstCall = .TRUE.
-! coeff = 0.0_DFP
-! points = nodes
-! CALL LagrangeEvalAll_(order=2_I4B, elemType=Line, x=points, xij=nodes, &
-!   domainName="BIUNIT", coeff=coeff, firstCall=firstCall, &
-!   basisType=poly%Monomial, &
-!   ans=y, nrow=nr, ncol=nc)
-! CALL OK(MAXVAL(ABS(y-RESHAPE( &
-!   [1.0_DFP, 0.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 1.0_DFP, 0.0_DFP, &
-!   0.0_DFP, 0.0_DFP, 1.0_DFP], [3, 3]))) < 1.0E-10_DFP, &
-!   "Nodal interpolation identity")
-! END PROGRAM main
-!```
+! See also: [[LagrangeEvalAll1]], [[LagrangeGradientEvalAll1_]],
+! [[LagrangeCoeff_]]
 
 INTERFACE LagrangeEvalAll_
   MODULE SUBROUTINE LagrangeEvalAll1_(order, elemType, x, xij, ans, &
      nrow, ncol, domainName, coeff, firstCall, basisType, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! Order of Lagrange polynomials
+    !! Polynomial order, a nonnegative integer.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! Element type, for example `Line` or `Triangle`.
     REAL(DFP), INTENT(IN) :: x(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! Evaluation points, one per column.
+    !! `x(1, :)` holds the x coordinates, `x(2, :)` the y coordinates,
+    !! and `x(3, :)` the z coordinates.
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
-    !! Interpolation points
+    !! Interpolation points, one per column.
+    !! The number of columns is `LagrangeDOF(order, elemType)`.
+    !! The argument has `INTENT(INOUT)`, so pass a variable.
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! Value of n+1 Lagrange polynomials at point x
+    !! Values of the Lagrange polynomials.
+    !! `ans(i, j)` is the `j`-th polynomial at the point `x(:, i)`.
+    !! It needs at least `SIZE(x, 2)` rows and `SIZE(xij, 2)` columns.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! nrow = SIZE(x, 2)
-    !! ncol = SIZE(xij, 2)
+    !! Number of rows and columns written in `ans`.
+    !! `nrow` is `SIZE(x, 2)` and `ncol` is `SIZE(xij, 2)`.
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain of reference element
-    !! UNIT
-    !! BIUNIT
+    !! Reference domain, `"UNIT"` or `"BIUNIT"`.
+    !! Triangle, tetrahedron, prism and pyramid use it.
+    !! Other elements ignore it.
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
-    !! Coefficient of Lagrange polynomials
+    !! Coefficients of the Lagrange polynomials.
+    !! It needs at least `SIZE(xij, 2)` rows and columns.
+    !! The routine writes it when `firstCall` is true.
+    !! It reads it otherwise.
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be made
-    !! If firstCall is False, then coeff will be used
-    !! Default value of firstCall is True
+    !! If true, the routine builds `coeff`.
+    !! If false, the routine uses `coeff` as it is.
+    !! Default: `.TRUE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
-    !! Jacobi=Dubiner
-    !! Heirarchical
+    !! Polynomial family used to build the basis.
+    !! Default: `TypePolynomialOpt%Monomial`.
+    !! Other values include `TypePolynomialOpt%Legendre`
+    !! and `TypePolynomialOpt%Jacobi`.
+    !! The supported values depend on the element.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
+    !! Parameters of the Jacobi and ultraspherical families.
   END SUBROUTINE LagrangeEvalAll1_
 END INTERFACE LagrangeEvalAll_
 
@@ -1618,100 +1309,95 @@ END INTERFACE LagrangeEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate gradients of the nodal Lagrange basis.
+! summary: Returns the gradients of all Lagrange polynomials at given points.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. xij is INOUT and can be transformed internally. To reuse
-! coeff, initialize firstCall=.TRUE. for the first call, then reuse the
-! resulting cache only with the same nodes, order and basis.
+! Returns the gradients of all Lagrange polynomials of an element.
+! The `j`-th polynomial equals 1 at the `j`-th interpolation point
+! `xij(:, j)` and 0 at the other interpolation points.
+! The derivative of the `j`-th polynomial with respect to the `k`-th
+! coordinate at the point `x(:, i)` is `ans(i, j, k)`.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   x : REAL(DFP), INTENT(IN)(:, :). Evaluation coordinate(s).
-!   xij : REAL(DFP), INTENT(INOUT)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
-!   domainName : CHARACTER(*), INTENT(IN). Reference domain name supported by
-! the selected element.
-!   coeff : REAL(DFP), OPTIONAL, INTENT(INOUT)(SIZE(xij, 2), SIZE(xij, 2)).
-! Optional cached basis coefficient matrix; initialize with firstCall.
-!   firstCall : LOGICAL(LGT), OPTIONAL. Initialize to .TRUE. when constructing
-! a new coefficient cache.
-!   basisType : INTEGER(I4B), OPTIONAL, INTENT(IN). Polynomial family selector
-! from GlobalData (poly).
-!   alpha : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at +1.
-!   beta : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at -1.
-!   lambda : REAL(DFP), OPTIONAL, INTENT(IN). Gegenbauer family parameter.
+! The routine builds the polynomial coefficients from `xij`.
+! To skip this work in later calls, pass `coeff` and use `firstCall`.
+!
+! 1. In the first call, set `firstCall` to `.TRUE.`.
+!    The routine stores the coefficients in `coeff`.
+! 2. In later calls, set `firstCall` to `.FALSE.`.
+!    The routine reuses the coefficients in `coeff`.
+!
+! Reuse `coeff` only with the same `xij`, `order`, `elemType` and
+! `basisType`.
+!
+! @note
+! Set `firstCall` to `.FALSE.` only when `coeff` is present.
+! Without `coeff`, the routine builds the coefficients in every call.
+! @endnote
+!
+! @note
+! Prisms and pyramids do not work yet. For them, the routine prints an
+! error message and leaves the output undefined.
+! @endnote
+!
+! @note
+! For a `Point` element the routine does nothing, so `ans` is not set.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP)(SIZE(x, 2), SIZE(xij, 2), SIZE(x, 1)).
+!   ans : REAL(DFP)(SIZE(x, 2), SIZE(xij, 2), SIZE(x, 1)) - gradients
 !
 ! Formula:
-! $$\nabla\ell_j(x)=\sum_k C_{kj}\nabla m_k(x)$$
+!   $$ \nabla \ell_j(x) = \sum_k C_{kj} \nabla m_k(x) $$
+!
+! Here `C` holds the coefficients and `m_k` are the basis functions.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE GlobalData, ONLY: LGT
-! USE GlobalData, ONLY: poly
-! USE LagrangePolynomialUtility, ONLY: LagrangeGradientEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3, 1)
-! REAL(DFP) :: coeff(3, 3)
-! LOGICAL(LGT) :: firstCall
-! REAL(DFP) :: points(1, 3)
+! - [test 1](|base|Polynomial/examples/LagrangeGradientEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeGradientEvalAll_test_2.F90)
+!   several element types, reuse of `coeff`, and `basisType`
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! firstCall = .TRUE.
-! coeff = 0.0_DFP
-! points = nodes
-! y = LagrangeGradientEvalAll(order=2_I4B, elemType=Line, x=points, &
-!   xij=nodes, &
-!   domainName="BIUNIT", coeff=coeff, firstCall=firstCall, &
-!   basisType=poly%Monomial)
-! CALL OK(MAXVAL(ABS(SUM(y(:, :, 1), DIM=2))) < 1.0E-10_DFP, &
-!   "Gradient of partition of unity")
-! END PROGRAM main
-!```
+! See also: [[LagrangeGradientEvalAll1_]], [[LagrangeEvalAll1]],
+! [[LagrangeCoeff]]
 
 INTERFACE LagrangeGradientEvalAll
   MODULE FUNCTION LagrangeGradientEvalAll1(order, elemType, x, xij, &
      domainName, coeff, firstCall, basisType, alpha, beta, lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! Order of Lagrange polynomials
+    !! Polynomial order, a nonnegative integer.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! Element type, for example `Line` or `Triangle`.
     REAL(DFP), INTENT(IN) :: x(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! Evaluation points, one per column.
+    !! `x(1, :)` holds the x coordinates, `x(2, :)` the y coordinates,
+    !! and `x(3, :)` the z coordinates.
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
-    !! Interpolation points
+    !! Interpolation points, one per column.
+    !! The number of columns is `LagrangeDOF(order, elemType)`.
+    !! The argument has `INTENT(INOUT)`, so pass a variable.
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain of reference element
-    !! UNIT
-    !! BIUNIT
+    !! Reference domain, `"UNIT"` or `"BIUNIT"`.
+    !! Triangle, tetrahedron, prism and pyramid use it.
+    !! Other elements ignore it.
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! Coefficient of Lagrange polynomials
+    !! Coefficients of the Lagrange polynomials.
+    !! The routine writes it when `firstCall` is true.
+    !! It reads it otherwise.
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be made
-    !! If firstCall is False, then coeff will be used
-    !! Default value of firstCall is True
+    !! If true, the routine builds `coeff`.
+    !! If false, the routine uses `coeff` as it is.
+    !! Default: `.TRUE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
-    !! Jacobi=Dubiner
-    !! Heirarchical
+    !! Polynomial family used to build the basis.
+    !! Default: `TypePolynomialOpt%Monomial`.
+    !! Other values include `TypePolynomialOpt%Legendre`
+    !! and `TypePolynomialOpt%Jacobi`.
+    !! The supported values depend on the element.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
+    !! Parameters of the Jacobi and ultraspherical families.
     REAL(DFP) :: ans(SIZE(x, 2), SIZE(xij, 2), SIZE(x, 1))
-    !! Value of n+1 Lagrange polynomials at point x
+    !! Gradients of the Lagrange polynomials.
+    !! `ans(i, j, k)` is the derivative of the `j`-th polynomial
+    !! with respect to the `k`-th coordinate at the point `x(:, i)`.
   END FUNCTION LagrangeGradientEvalAll1
 END INTERFACE LagrangeGradientEvalAll
 
@@ -1721,120 +1407,105 @@ END INTERFACE LagrangeGradientEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Evaluate gradients of the nodal Lagrange basis.
+! summary: Writes the gradients of all Lagrange polynomials at given points.
 !
-! Points are columns of coordinate arrays; basis values use point rows and
-! basis columns. xij is INOUT and can be transformed internally. To reuse
-! coeff, initialize firstCall=.TRUE. for the first call, then reuse the
-! resulting cache only with the same nodes, order and basis.
+! Writes the gradients of all Lagrange polynomials of an element into
+! `ans`.
+! The `j`-th polynomial equals 1 at the `j`-th interpolation point
+! `xij(:, j)` and 0 at the other interpolation points.
+! The derivative of the `j`-th polynomial with respect to the `k`-th
+! coordinate at the point `x(:, i)` is `ans(i, j, k)`.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   x : REAL(DFP), INTENT(IN)(:, :). Evaluation coordinate(s).
-!   xij : REAL(DFP), INTENT(INOUT)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
-!   ans : REAL(DFP), INTENT(INOUT)(:, :, :). Result storage; allocate enough
-! space for all active dimensions.
-!   dim1 : INTEGER(I4B), INTENT(OUT). Active first dimension (evaluation
-! points).
-!   dim2 : INTEGER(I4B), INTENT(OUT). Active second dimension (basis
-! functions).
-!   dim3 : INTEGER(I4B), INTENT(OUT). Active third dimension (coordinate
-! directions).
-!   domainName : CHARACTER(*), INTENT(IN). Reference domain name supported by
-! the selected element.
-!   coeff : REAL(DFP), OPTIONAL, INTENT(INOUT)(SIZE(xij, 2), SIZE(xij, 2)).
-! Optional cached basis coefficient matrix; initialize with firstCall.
-!   firstCall : LOGICAL(LGT), OPTIONAL. Initialize to .TRUE. when constructing
-! a new coefficient cache.
-!   basisType : INTEGER(I4B), OPTIONAL, INTENT(IN). Polynomial family selector
-! from GlobalData (poly).
-!   alpha : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at +1.
-!   beta : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at -1.
-!   lambda : REAL(DFP), OPTIONAL, INTENT(IN). Gegenbauer family parameter.
+! It does not allocate `ans`. The caller supplies an array that is large
+! enough.
+! The routine sets `dim1`, `dim2` and `dim3`.
+! It changes only `ans(1:dim1, 1:dim2, 1:dim3)`. Other entries stay
+! unchanged.
 !
-! Returns:
-!   Writes xij(:, :), ans(:, :, :), dim1, dim2, dim3, coeff(SIZE(xij, 2),
-! SIZE(xij, 2)).
+! The routine builds the polynomial coefficients from `xij`.
+! To skip this work in later calls, pass `coeff` and use `firstCall`.
+!
+! 1. In the first call, set `firstCall` to `.TRUE.`.
+!    The routine stores the coefficients in `coeff`.
+! 2. In later calls, set `firstCall` to `.FALSE.`.
+!    The routine reuses the coefficients in `coeff`.
+!
+! Reuse `coeff` only with the same `xij`, `order`, `elemType` and
+! `basisType`.
+!
+! @note
+! Set `firstCall` to `.FALSE.` only when `coeff` is present.
+! Without `coeff`, the routine builds the coefficients in every call.
+! @endnote
+!
+! @note
+! Prisms and pyramids do not work yet. For them, the routine prints an
+! error message and leaves the output undefined.
+! @endnote
+!
+! @note
+! For a `Point` element the routine sets `dim1`, `dim2` and `dim3`.
+! It does not change `ans`.
+! @endnote
 !
 ! Formula:
-! $$\nabla\ell_j(x)=\sum_k C_{kj}\nabla m_k(x)$$
+!   $$ \nabla \ell_j(x) = \sum_k C_{kj} \nabla m_k(x) $$
+!
+! Here `C` holds the coefficients and `m_k` are the basis functions.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE GlobalData, ONLY: LGT
-! USE GlobalData, ONLY: poly
-! USE LagrangePolynomialUtility, ONLY: LagrangeGradientEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(1, 3)
-! REAL(DFP) :: y(3, 3, 1)
-! INTEGER(I4B) :: nr, nc, nd
-! REAL(DFP) :: coeff(3, 3)
-! LOGICAL(LGT) :: firstCall
-! REAL(DFP) :: points(1, 3)
+! - [test 1](|base|Polynomial/examples/LagrangeGradientEvalAll__test_1.F90)
 !
-! nodes(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! firstCall = .TRUE.
-! coeff = 0.0_DFP
-! points = nodes
-! CALL LagrangeGradientEvalAll_(order=2_I4B, elemType=Line, x=points, &
-!   xij=nodes, &
-!   domainName="BIUNIT", coeff=coeff, firstCall=firstCall, &
-!   basisType=poly%Monomial, &
-!   ans=y, dim1=nr, dim2=nc, dim3=nd)
-! CALL OK(MAXVAL(ABS(SUM(y(:, :, 1), DIM=2))) < 1.0E-10_DFP, &
-!   "Gradient of partition of unity")
-! END PROGRAM main
-!```
+! See also: [[LagrangeGradientEvalAll1]], [[LagrangeEvalAll1_]],
+! [[LagrangeCoeff_]]
 
 INTERFACE LagrangeGradientEvalAll_
   MODULE SUBROUTINE LagrangeGradientEvalAll1_(order, elemType, x, xij, ans, &
            dim1, dim2, dim3, domainName, coeff, firstCall, basisType, alpha, &
                                               beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! Order of Lagrange polynomials
+    !! Polynomial order, a nonnegative integer.
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! Element type, for example `Line` or `Triangle`.
     REAL(DFP), INTENT(IN) :: x(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! Evaluation points, one per column.
+    !! `x(1, :)` holds the x coordinates, `x(2, :)` the y coordinates,
+    !! and `x(3, :)` the z coordinates.
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
-    !! Interpolation points
+    !! Interpolation points, one per column.
+    !! The number of columns is `LagrangeDOF(order, elemType)`.
+    !! The argument has `INTENT(INOUT)`, so pass a variable.
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
-    !! Value of n+1 Lagrange polynomials at point x
-    !! dim1 =  SIZE(x, 2)
-    !! dim2 = SIZE(xij, 2)
-    !! dim3 = SIZE(x, 1)
-    !! ans(:, :, 1) denotes x gradient
-    !! ans(:,:, 2) denotes y gradient
-    !! ans(:,:, 3) denotes z gradient
+    !! Gradients of the Lagrange polynomials.
+    !! `ans(i, j, k)` is the derivative of the `j`-th polynomial
+    !! with respect to the `k`-th coordinate at the point `x(:, i)`.
+    !! It needs at least `SIZE(x, 2)` by `SIZE(xij, 2)` by `SIZE(x, 1)`
+    !! entries.
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
-    !! data written in ans
+    !! Extents written in `ans`.
+    !! `dim1` is `SIZE(x, 2)`, `dim2` is `SIZE(xij, 2)`,
+    !! and `dim3` is `SIZE(x, 1)`.
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain of reference element
-    !! UNIT
-    !! BIUNIT
+    !! Reference domain, `"UNIT"` or `"BIUNIT"`.
+    !! Triangle, tetrahedron, prism and pyramid use it.
+    !! Other elements ignore it.
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! Coefficient of Lagrange polynomials
+    !! Coefficients of the Lagrange polynomials.
+    !! The routine writes it when `firstCall` is true.
+    !! It reads it otherwise.
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be made
-    !! If firstCall is False, then coeff will be used
-    !! Default value of firstCall is True
+    !! If true, the routine builds `coeff`.
+    !! If false, the routine uses `coeff` as it is.
+    !! Default: `.TRUE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
-    !! Jacobi=Dubiner
-    !! Heirarchical
+    !! Polynomial family used to build the basis.
+    !! Default: `TypePolynomialOpt%Monomial`.
+    !! Other values include `TypePolynomialOpt%Legendre`
+    !! and `TypePolynomialOpt%Jacobi`.
+    !! The supported values depend on the element.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
+    !! Parameters of the Jacobi and ultraspherical families.
   END SUBROUTINE LagrangeGradientEvalAll1_
 END INTERFACE LagrangeGradientEvalAll_
 

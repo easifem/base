@@ -20,8 +20,12 @@
 ! summary: This module contains BLAS1 methods
 
 MODULE RealVector_Blas1Methods
-USE GlobalData, ONLY: DFP, I4B, LGT, REAL32, REAL64
-USE BaseType, ONLY: RealVector_, DOF_
+USE BaseType, ONLY: RealVector_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: REAL32
+USE GlobalData, ONLY: REAL64
 
 IMPLICIT NONE
 PRIVATE
@@ -45,34 +49,30 @@ PUBLIC :: Reciprocal
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         25 Feb 2021
-! summary:         This function computes the absolute sum of a vector
+! date: 2021-02-25
+! summary: Returns the sum of absolute values of a [[RealVector_]]
 !
-!# Introduction
+! This function returns the sum of the absolute values of all entries
+! of `obj`. This is the l1 norm of the vector.
 !
-! This function computes the absolute sum of a vector.
+! Formula:
+!   $$ ans = \sum_{i=1}^{N} \left| obj_i \right| $$
 !
-! $$\left| \left| V\right|  \right|_{1}  =\sum^{N}_{i=1} \left( \
-! \left| V_{i}\right|  \right)$$
+! Returns:
+!   ans : REAL(DFP) - sum of absolute values
 !
-!@note
-! This function calls BLAS function ASUM.
-!@endnote
+! Examples
 !
-!@todo
-! subroutine test1
-!   type( RealVector_ ) :: obj
-!   real( dfp ) :: ans
-!   obj = RealVector(arange(1,1000,1))
-!   ans = ASUM(obj)
-!   call display( ans-sum(obj%val), "test1: 0 if correct : " )
-! end
-!@endtodo
+! - [test 1](|base|RealVector/examples/ASUM_test_1.F90)
+!
+! See also: [[ASUMvector]]
 
 INTERFACE ASUM
   MODULE FUNCTION ASUMScalar(obj) RESULT(ans)
     CLASS(RealVector_), INTENT(IN) :: obj
+    !! vector
     REAL(DFP) :: ans
+    !! sum of absolute values of the entries
   END FUNCTION ASUMScalar
 END INTERFACE ASUM
 
@@ -81,62 +81,31 @@ END INTERFACE ASUM
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         25 Feb 2021
-! summary:         This function computes the absolute sum of a vector
-!# Introduction
+! date: 2021-02-25
+! summary: Returns the sum of absolute values of an array of
+!   [[RealVector_]]
 !
-! This function computes the absolute sum of a vector.
+! This function returns the sum of the absolute values of all entries
+! of all vectors in `obj`.
 !
-! $$\left| \left| V\right|  \right|_{1}  =\sum^{N}_{i=1} \left( \
-! \left| V_{i}\right|  \right)$$
+! Formula:
+!   $$ ans = \sum_{k=1}^{m} \sum_{i=1}^{N_k} \left| obj_{k,i} \right| $$
 !
-!@note
-!         This function calls [[ASUMScalar]] method
-!@endnote
+! Returns:
+!   ans : REAL(DFP) - sum of absolute values
 !
-!### Usage
+! Examples
 !
-!```fortran
-!   integer( i4b ), parameter :: n = 10, m=5
-!   integer( i4b ) :: i
-!   type( RealVector_ ) :: obj( m )
-!   real( dfp ) :: ans_l(m), ans
-!   do i = 1, m
-!     obj( i ) = RealVector(arange(1,n,1))
-!   end do
-!   ans = 0.0
-!   !$omp parallel default(shared) private( i ) reduction(+:ans)
-!   CALL OMP_INITIATE
-!   !$omp do
-!   do i = 1, m
-!     ans = ans + ASUM(obj(i)) !! no parallel
-!   enddo
-!   !$omp enddo
-!   CALL OMP_FINALIZE
-!   !$omp end parallel
-!   call display( ans - (m*sum(obj(1)%val)), "test2: 0 if correct : " )
-!```
+! - [test 1](|base|RealVector/examples/ASUM_test_1.F90)
 !
-! Another example
-!
-!### Usage
-!
-!```fortran
-! integer( i4b ), parameter :: n = 100, m=5
-! integer( i4b ) :: i
-! type( RealVector_ ) :: obj( m )
-! real( dfp ) :: ans_l(m), ans
-! do i = 1, m
-!   obj( i ) = RealVector(arange(1,n,1))
-! end do
-! ans = ASUM(obj)
-! call display( ans - (m*sum(obj(1)%val)), "test3: 0 if correct : " )
-!```
+! See also: [[ASUMScalar]]
 
 INTERFACE ASUM
   MODULE FUNCTION ASUMvector(obj) RESULT(ans)
     CLASS(RealVector_), INTENT(IN) :: obj(:)
+    !! array of vectors
     REAL(DFP) :: ans
+    !! sum of absolute values of all entries
   END FUNCTION ASUMvector
 END INTERFACE ASUM
 
@@ -145,45 +114,32 @@ END INTERFACE ASUM
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         8 March 2021
-! summary: This subroutine computes AXPY
+! date: 2021-03-08
+! summary: Computes `Y = Y + A * X` for two [[RealVector_]]
 !
-!# Introduction
+! This subroutine adds `A * X` to `Y`. Here `A` is a single real number.
 !
-! This subroutine performs following task
+! @note
+! `X` and `Y` must have the same size.
+! @endnote
 !
-! $$Y=Y+A*X$$
+! Formula:
+!   $$ Y = Y + A X $$
 !
-! Y = Y + A*X
+! Examples
 !
-! Here A is an scalar
+! - [test 1](|base|RealVector/examples/AXPY_test_1.F90)
 !
-!@note
-! In joined state this subroutine creates new threads and share the work.
-! If this subroutine is called within parallel block (i.e., forked state)
-! then it does not create any new threads. Each thread will call this
-! subroutine while X, Y, A treated as shared type.
-!@endnote
-!
-!### Usage
-!
-!```fortran
-! integer( i4b ), parameter :: n = 100
-! integer( i4b ) :: i
-! real( dfp ) :: a = 1.0_DFP
-! type( RealVector_ ) :: x, y, z
-! call random_number( x, n )
-! call random_number( y, n )
-! z%val = y%val + a * x%val
-! call AXPY( x = x, y = y, A = a  )
-! call display( ASUM(y%val - z%val), "test4: 0 if correct : " )
-!```
+! See also: [[scalarAXPYintrinsic]], [[vectorAXPYvector]]
 
 INTERFACE AXPY
   MODULE SUBROUTINE scalarAXPYscalar(X, Y, A)
     CLASS(RealVector_), INTENT(IN) :: X
+    !! vector to scale
     CLASS(RealVector_), INTENT(INOUT) :: Y
+    !! vector to update, `SIZE(Y) = SIZE(X)`
     REAL(DFP), INTENT(IN) :: A
+    !! scale factor
   END SUBROUTINE scalarAXPYscalar
 END INTERFACE AXPY
 
@@ -192,29 +148,34 @@ END INTERFACE AXPY
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 8 March 2021
-! summary: This subroutine computes AXPY
+! date: 2021-03-08
+! summary: Computes `Y = Y + A * X` for a real array `X` and a
+!   [[RealVector_]] `Y`
 !
-!# Introduction
-!         This subroutine performs following task
+! This subroutine adds `A * X` to `Y`.
+! Here `X` is a plain real array and `A` is a single real number.
 !
-! $$Y=Y+A*X$$
+! @note
+! `X` and `Y` must have the same size.
+! @endnote
 !
-! Here A is an scalar
+! Formula:
+!   $$ Y = Y + A X $$
 !
-!@note
-! In joined state this subroutine creates new threads and share the work.
-! If this subroutine is called within parallel block (i.e., forked state)
-! then it does not create any new threads. Each thread will call this
-! subroutine while X, Y, A treated as shared type.
-!@endnote
+! Examples
 !
+! - [test 1](|base|RealVector/examples/AXPY_test_1.F90)
+!
+! See also: [[scalarAXPYscalar]]
 
 INTERFACE AXPY
   MODULE SUBROUTINE scalarAXPYintrinsic(X, Y, A)
     REAL(DFP), INTENT(IN) :: X(:)
+    !! array to scale
     CLASS(RealVector_), INTENT(INOUT) :: Y
+    !! vector to update, `SIZE(Y) = SIZE(X)`
     REAL(DFP), INTENT(IN) :: A
+    !! scale factor
   END SUBROUTINE scalarAXPYintrinsic
 END INTERFACE AXPY
 
@@ -223,50 +184,35 @@ END INTERFACE AXPY
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 8 March 2021
-! summary: This subroutine computes AXPY
+! date: 2021-03-08
+! summary: Computes `Y(i) = Y(i) + A(i) * X(i)` for arrays of
+!   [[RealVector_]]
 !
-!# Introduction
-! This subroutine performs `AXPY` operation. It performs the following task.
+! This subroutine adds `A(i) * X(i)` to `Y(i)` for each `i`.
+! Each `A(i)` is a single real number.
 !
-! $$Y(i)=Y(i)+A(i)*X(i)$$
+! @note
+! `X`, `Y` and `A` must have the same size.
+! `X(i)` and `Y(i)` must have the same length.
+! @endnote
 !
-! Here A is an vector of length same as size of `X` or `Y`.
+! Formula:
+!   $$ Y_i = Y_i + A_i X_i $$
 !
-!@note
-! In joined state this subroutine creates new threads and share the work.
-! If this subroutine is called within parallel block (i.e., forked state)
-! then it does not create any new threads. Each thread will call this
-! subroutine while X, Y, A treated as shared type.
-!@endnote
+! Examples
 !
-!### Usage
+! - [test 1](|base|RealVector/examples/AXPY_test_1.F90)
 !
-!```fortran
-! integer( i4b ), parameter :: n = 100, m = 4
-! integer( i4b ) :: i, tsize(m)
-! real( dfp ) :: a( m ), ans
-! type( RealVector_ ), allocatable :: x( : ), y( : ), z( : )
-! tsize = m; a = 1.0
-! call random_number( x, tsize )
-! call random_number( y, tsize )
-! call initiate( z, tsize )
-! do i = 1, m
-!   z(i)%val = y(i)%val + a( i ) * x(i)%val
-! end do
-! call AXPY( x = x, y = y, A = a )
-! ans = 0.0
-! do i = 1, m
-!   ans = ans + ASUM( y(i)%val - z(i)%val )
-! end do
-! call display( ans, "test5: 0 if correct : " )
-!```
+! See also: [[scalarAXPYscalar]]
 
 INTERFACE AXPY
   MODULE SUBROUTINE vectorAXPYvector(X, Y, A)
     CLASS(RealVector_), INTENT(IN) :: X(:)
+    !! vectors to scale, `SIZE(X) = SIZE(A)`
     CLASS(RealVector_), INTENT(INOUT) :: Y(:)
+    !! vectors to update, `SIZE(Y) = SIZE(X)`
     REAL(DFP), INTENT(IN) :: A(:)
+    !! scale factors, one for each pair `X(i)`, `Y(i)`
   END SUBROUTINE vectorAXPYvector
 END INTERFACE AXPY
 
@@ -275,39 +221,25 @@ END INTERFACE AXPY
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 25 Feb 2021
-! summary: This routine copies one vector into another
+! date: 2021-02-25
+! summary: Copies a [[RealVector_]] into another, `Y = X`
 !
-!# Introduction
-! This subroutine copies one [[RealVector_]] object into another object, i.e.
-! `Y=X`. See figure given below:
+! This subroutine copies `X` into `Y`.
+! `Y` takes the size of `X`, so it needs no allocation before the call.
 !
-! <img src=|media|/scalar_COPY_scalar.jpg alt="drawing"
-! style="max-width:500px;"/>
+! Examples
 !
-!@note
-! This subroutine internally uses [[intrinsicCOPYintrinsic]] routine.
-!@endnote
+! - [test 1](|base|RealVector/examples/COPY_test_1.F90)
+! - [test 2](|base|RealVector/examples/COPY_test_2.F90)
 !
-!### Usage
-!
-!```fortran
-! integer( i4b ), parameter :: n = 10000
-! type( RealVector_ ) :: x, y
-! real( dfp ), allocatable :: z( : )
-! call random_number( x, n )
-! call COPY( x = x, y = y )
-! call display( ASUM( x%val - y%val ), "test6: 0 if correct : " )
-! call COPY( y=z, x=x )
-! call display( ASUM( z - x%val ), "test6: 0 if correct : " )
-! call COPY( y=x, x=z )
-! call display( ASUM( z - x%val ), "test6: 0 if correct : " )
-!```
+! See also: [[scalarCOPYintrinsic_1a]], [[intrinsicCOPYscalar_1a]]
 
 INTERFACE COPY
   MODULE SUBROUTINE scalarCOPYscalar(Y, X)
     TYPE(RealVector_), INTENT(INOUT) :: Y
+    !! destination vector, resized to the size of `X`
     CLASS(RealVector_), INTENT(IN) :: X
+    !! source vector
   END SUBROUTINE scalarCOPYscalar
 END INTERFACE COPY
 
@@ -316,46 +248,51 @@ END INTERFACE COPY
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 25 Feb 2021
-! summary: This routine copies one vector into another
+! date: 2021-02-25
+! summary: Copies a single precision real array into a [[RealVector_]]
 !
-!# Introduction
-! This subroutine COPY a fortran vector into [[RealVector_]] obj, i.e. `Y=X`
+! This subroutine copies the `REAL32` array `X` into `Y`, that is
+! `Y = X`. `Y` takes the size of `X`.
+! The assignment casts each value of `X` to the real kind of `Y`.
 !
-!@note
-! This subroutine internally uses [[intrinsicCOPYintrinsic]] routine.
-!@endnote
+! Examples
 !
-!### Usage
+! - [test 1](|base|RealVector/examples/COPY_test_1.F90)
 !
-!```fortran
-! integer( i4b ), parameter :: n = 10000
-! type( RealVector_ ) :: x, y
-! real( dfp ), allocatable :: z( : )
-! call random_number( x, n )
-! call COPY( x = x, y = y )
-! call display( ASUM( x%val - y%val ), "test6: 0 if correct : " )
-! call COPY( y=z, x=x )
-! call display( ASUM( z - x%val ), "test6: 0 if correct : " )
-! call COPY( y=x, x=z )
-! call display( ASUM( z - x%val ), "test6: 0 if correct : " )
-!```
+! See also: [[scalarCOPYintrinsic_1b]], [[scalarCOPYscalar]]
 
 INTERFACE COPY
   MODULE SUBROUTINE scalarCOPYintrinsic_1a(Y, X)
     CLASS(RealVector_), INTENT(INOUT) :: Y
+    !! destination vector, resized to the size of `X`
     REAL(REAL32), INTENT(IN) :: X(:)
+    !! source array
   END SUBROUTINE scalarCOPYintrinsic_1a
 END INTERFACE COPY
 
 !----------------------------------------------------------------------------
-!
+!                                                                 COPY@BLAS1
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-02-25
+! summary: Copies a double precision real array into a [[RealVector_]]
+!
+! This subroutine copies the `REAL64` array `X` into `Y`, that is
+! `Y = X`. `Y` takes the size of `X`.
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/COPY_test_1.F90)
+!
+! See also: [[scalarCOPYintrinsic_1a]]
 
 INTERFACE COPY
   MODULE SUBROUTINE scalarCOPYintrinsic_1b(Y, X)
     CLASS(RealVector_), INTENT(INOUT) :: Y
+    !! destination vector, resized to the size of `X`
     REAL(REAL64), INTENT(IN) :: X(:)
+    !! source array
   END SUBROUTINE scalarCOPYintrinsic_1b
 END INTERFACE COPY
 
@@ -364,49 +301,50 @@ END INTERFACE COPY
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 25 Feb 2021
-! summary: This routine copies one vector into another
+! date: 2021-02-25
+! summary: Copies a [[RealVector_]] into a single precision real array
 !
-!# Introduction
-! This subroutine COPY an instance of [[RealVector_]] in another fortran
-! vector, i.e. `Val=obj`
+! This subroutine copies `X` into the `REAL32` array `Y`, that is
+! `Y = X`. `Y` is allocatable and takes the size of `X`.
 !
-!@note
-! This subroutine internally calls [[intrinsicCOPYintrinsic]]. Also `Val`
-! is allocatable.
-!@endnote
+! Examples
 !
+! - [test 1](|base|RealVector/examples/COPY_test_1.F90)
 !
-!### Usage
-!
-!```fortran
-! integer( i4b ), parameter :: n = 10000
-! type( RealVector_ ) :: x, y
-! real( dfp ), allocatable :: z( : )
-! call random_number( x, n )
-! call COPY( x = x, y = y )
-! call display( ASUM( x%val - y%val ), "test6: 0 if correct : " )
-! call COPY( y=z, x=x )
-! call display( ASUM( z - x%val ), "test6: 0 if correct : " )
-! call COPY( y=x, x=z )
-! call display( ASUM( z - x%val ), "test6: 0 if correct : " )
-!```
+! See also: [[intrinsicCOPYscalar_1b]], [[scalarCOPYscalar]]
 
 INTERFACE COPY
   MODULE SUBROUTINE intrinsicCOPYscalar_1a(Y, X)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: Y(:)
+    !! destination array, resized to the size of `X`
     CLASS(RealVector_), INTENT(IN) :: X
+    !! source vector
   END SUBROUTINE intrinsicCOPYscalar_1a
 END INTERFACE COPY
 
 !----------------------------------------------------------------------------
-!
+!                                                                 COPY@BLAS1
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-02-25
+! summary: Copies a [[RealVector_]] into a double precision real array
+!
+! This subroutine copies `X` into the `REAL64` array `Y`, that is
+! `Y = X`. `Y` is allocatable and takes the size of `X`.
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/COPY_test_1.F90)
+!
+! See also: [[intrinsicCOPYscalar_1a]]
 
 INTERFACE COPY
   MODULE SUBROUTINE intrinsicCOPYscalar_1b(Y, X)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: Y(:)
+    !! destination array, resized to the size of `X`
     CLASS(RealVector_), INTENT(IN) :: X
+    !! source vector
   END SUBROUTINE intrinsicCOPYscalar_1b
 END INTERFACE
 
@@ -415,44 +353,24 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 25 Feb 2021
-! summary: This routine copies one vector into another
+! date: 2021-02-25
+! summary: Copies a vector of [[RealVector_]] into another, `Y = X`
 !
-!# Introduction
-! This subroutine COPY a vector of [[RealVector_]] into another vector, i.e.
-! `obj1=obj2` see the figure below:
+! This subroutine copies each entry `X(i)` into `Y(i)`.
+! `Y` takes the size of `X`, and each `Y(i)` takes the size of `X(i)`.
 !
-! <img src=|media|/vector_COPY_vector.jpg alt="drawing"
-! style="max-width:500px;"/>
+! Examples
 !
-!@note
-!This subroutine internally uses [[intrinsicCOPYintrinsic]] routine. Also
-! note that `obj1` and `obj2` are vectors of [[RealVector_]] data type.
-!@endnote
+! - [test 2](|base|RealVector/examples/COPY_test_2.F90)
 !
-!
-!### Usage
-!
-!```fortran
-! integer( i4b ), parameter :: n = 10000, m = 5
-! type( RealVector_ ), allocatable :: x( : ), y( : )
-! integer( i4b ) :: tsize( m ), i
-! real( dfp ), allocatable :: z( : )
-! real( dfp ) :: ans
-! tsize = n
-! call random_number(x, tsize)
-! call COPY( x = x, y = y )
-! ans = 0.0
-! do i = 1, size( x )
-!   ans = ans + ASUM( x(i)%val - y(i)%val )
-! end do
-! call display( ans, "test7: 0 if correct : " )
-!```
+! See also: [[scalarCOPYvector]], [[scalarCOPYscalar]]
 
 INTERFACE COPY
   MODULE SUBROUTINE vectorCOPYvector(Y, X)
     TYPE(RealVector_), INTENT(INOUT), ALLOCATABLE :: Y(:)
+    !! destination vectors, resized to the size of `X`
     CLASS(RealVector_), INTENT(IN) :: X(:)
+    !! source vectors
   END SUBROUTINE vectorCOPYvector
 END INTERFACE COPY
 
@@ -461,28 +379,25 @@ END INTERFACE COPY
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 25 Feb 2021
-! summary: This routine copies one vector into another
+! date: 2021-02-25
+! summary: Joins a vector of [[RealVector_]] into one [[RealVector_]]
 !
-!# Introduction
-! This subroutine copies a vector of [[RealVector_]] into a scalar instance
-! of [[RealVector_]]. See Figure below:
+! This subroutine copies the values of `X(1)`, `X(2)`, ... one after
+! another into `Y`.
+! `Y` takes the total size of all entries of `X`.
 !
-! <img src=|media|/scalar_COPY_vector.jpg alt="drawing"
-! style="max-width:500px;"/>
+! Examples
 !
-!@note
-! This subroutine internally uses [[intrinsicCOPYintrinsic]] routine.
-!@endnote
+! - [test 2](|base|RealVector/examples/COPY_test_2.F90)
 !
-!@todo
-! need parallel
-!@endtodo
+! See also: [[vectorCOPYvector]]
 
 INTERFACE COPY
   MODULE SUBROUTINE scalarCOPYvector(Y, X)
     TYPE(RealVector_), INTENT(INOUT) :: Y
+    !! destination vector, resized to the total size of `X`
     CLASS(RealVector_), INTENT(IN) :: X(:)
+    !! source vectors
   END SUBROUTINE scalarCOPYvector
 END INTERFACE COPY
 
@@ -490,22 +405,54 @@ END INTERFACE COPY
 !                                                            Compact@BLAS1V
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-02-25
+! summary: Shrinks a real array to its first `row` entries
+!
+! This subroutine keeps the first `row` entries of `Val`.
+! The array shrinks to size `row`.
+! If `SIZE(Val)` is not larger than `row`, `Val` does not change.
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/Compact_test_1.F90)
+!
+! See also: [[Compact_int_1]]
+
 INTERFACE Compact
   MODULE SUBROUTINE Compact_real_1(Val, row)
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: Val(:)
+    !! array to shrink
     INTEGER(I4B), INTENT(IN) :: row
-  END SUBROUTINE
+    !! number of entries to keep
+  END SUBROUTINE Compact_real_1
 END INTERFACE Compact
 
 !----------------------------------------------------------------------------
 !                                                            Compact@BLAS1V
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-02-25
+! summary: Shrinks an integer array to its first `row` entries
+!
+! This subroutine keeps the first `row` entries of `Val`.
+! The array shrinks to size `row`.
+! If `SIZE(Val)` is not larger than `row`, `Val` does not change.
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/Compact_test_1.F90)
+!
+! See also: [[Compact_real_1]]
+
 INTERFACE Compact
   MODULE SUBROUTINE Compact_int_1(Val, row)
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: Val(:)
+    !! array to shrink
     INTEGER(I4B), INTENT(IN) :: row
-  END SUBROUTINE
+    !! number of entries to keep
+  END SUBROUTINE Compact_int_1
 END INTERFACE Compact
 
 !----------------------------------------------------------------------------
@@ -513,20 +460,32 @@ END INTERFACE Compact
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 25 Feb 2021
-! summary: This routine returns dot product of two [[RealVector_]]
+! date: 2021-02-25
+! summary: Dot product of two [[RealVector_]]
 !
-!@todo
-! type(_obj_) :: obj1, obj2
-! call RANDOM_NUMBER( obj1, 100 )
-! call RANDOM_NUMBER( obj2, 100 )
-! CALL Display( DOT(obj1, obj2), "dot 1=" )
-!@endtodo
+! This function returns the dot product of `obj1` and `obj2`.
+! The two vectors must have the same size.
+!
+! Returns:
+!   ans : REAL(DFP) - dot product
+!
+! Formula:
+!   $$ ans = \sum_{i=1}^{n} a_i b_i $$
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/DOT_PRODUCT_test_1.F90)
+!
+! See also: [[scalarDOTintrinsic]], [[vectorDOTvector]]
 
 INTERFACE DOT_PRODUCT
   MODULE PURE FUNCTION scalarDOTscalar(obj1, obj2) RESULT(ans)
-    CLASS(RealVector_), INTENT(IN) :: obj1, obj2
+    CLASS(RealVector_), INTENT(IN) :: obj1
+    !! first vector
+    CLASS(RealVector_), INTENT(IN) :: obj2
+    !! second vector, `SIZE(obj2) = SIZE(obj1)`
     REAL(DFP) :: ans
+    !! dot product
   END FUNCTION scalarDOTscalar
 END INTERFACE DOT_PRODUCT
 
@@ -535,23 +494,32 @@ END INTERFACE DOT_PRODUCT
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 25 Feb 2021
-! summary: This routine computes dot product of a fortran array and scalar
-! instance of [[RealVector_]]
+! date: 2021-02-25
+! summary: Dot product of a [[RealVector_]] and a real array
 !
-!@todo
-! type(_obj_) :: obj1
-! real( dfp ) :: val( 100 )
-! call RANDOM_NUMBER( obj1, 100 )
-! call RANDOM_NUMBER( val )
-! CALL Display( DOT(obj1, val), "dot =" )
-!@endtodo
+! This function returns the dot product of `obj` and `Val`.
+! `Val` must have the same size as `obj`.
+!
+! Returns:
+!   ans : REAL(DFP) - dot product
+!
+! Formula:
+!   $$ ans = \sum_{i=1}^{n} a_i b_i $$
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/DOT_PRODUCT_test_1.F90)
+!
+! See also: [[scalarDOTscalar]]
 
 INTERFACE DOT_PRODUCT
   MODULE PURE FUNCTION scalarDOTintrinsic(obj, Val) RESULT(ans)
-    REAL(DFP), INTENT(IN) :: Val(:)
     CLASS(RealVector_), INTENT(IN) :: obj
+    !! vector
+    REAL(DFP), INTENT(IN) :: Val(:)
+    !! real array, `SIZE(Val) = SIZE(obj)`
     REAL(DFP) :: ans
+    !! dot product
   END FUNCTION scalarDOTintrinsic
 END INTERFACE DOT_PRODUCT
 
@@ -560,22 +528,33 @@ END INTERFACE DOT_PRODUCT
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:  25 Feb 2021
-! summary:   This routines returns the dot product of vector of
-! [[RealVector_]] data type.
+! date: 2021-02-25
+! summary: Dot product of two vectors of [[RealVector_]]
 !
-!@todo
-! type(_obj_) :: obj1(2), obj2(2)
-! call RANDOM_NUMBER( obj1(1), 100 )
-! call RANDOM_NUMBER( obj1(2), 100 )
-! obj2 = obj1
-! CALL Display( DOT(obj1, obj2), "dot =" )
-!@endtodo
+! This function returns the sum of the dot products of matching entries
+! of `obj1` and `obj2`.
+! Both must have the same size. Matching entries must have the same size.
+!
+! Returns:
+!   ans : REAL(DFP) - sum of the dot products
+!
+! Formula:
+!   $$ ans = \sum_{i=1}^{m} \mathbf{a}_i \cdot \mathbf{b}_i $$
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/DOT_PRODUCT_test_1.F90)
+!
+! See also: [[scalarDOTscalar]]
 
 INTERFACE DOT_PRODUCT
   MODULE PURE FUNCTION vectorDOTvector(obj1, obj2) RESULT(ans)
-    CLASS(RealVector_), INTENT(IN) :: obj1(:), obj2(:)
+    CLASS(RealVector_), INTENT(IN) :: obj1(:)
+    !! first vector of vectors
+    CLASS(RealVector_), INTENT(IN) :: obj2(:)
+    !! second vector of vectors, `SIZE(obj2) = SIZE(obj1)`
     REAL(DFP) :: ans
+    !! sum of the dot products
   END FUNCTION vectorDOTvector
 END INTERFACE DOT_PRODUCT
 
@@ -584,22 +563,33 @@ END INTERFACE DOT_PRODUCT
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:    25 Feb 2021
-! summary: This routine computes dot product of a vector of [[RealVector_]]
-! and scalar of [[RealVector_]]
+! date: 2021-02-25
+! summary: Dot product of a vector of [[RealVector_]] and a [[RealVector_]]
 !
-!@todo
-! type(_obj_) :: obj1(2), obj2(2)
-! call RANDOM_NUMBER( obj1(1), 100 )
-! call RANDOM_NUMBER( obj1(2), 100 )
-! obj2 = obj1
-! CALL Display( DOT(obj1, obj2), "dot =" )
-!@endtodo
+! This function returns the sum of the dot products of each entry of
+! `obj1` with `obj2`.
+! `obj2` and every entry of `obj1` must have the same size.
+!
+! Returns:
+!   ans : REAL(DFP) - sum of the dot products
+!
+! Formula:
+!   $$ ans = \sum_{i=1}^{m} \mathbf{a}_i \cdot \mathbf{b} $$
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/DOT_PRODUCT_test_1.F90)
+!
+! See also: [[scalarDOTvector]]
 
 INTERFACE DOT_PRODUCT
   MODULE PURE FUNCTION vectorDOTscalar(obj1, obj2) RESULT(ans)
-    CLASS(RealVector_), INTENT(IN) :: obj1(:), obj2
+    CLASS(RealVector_), INTENT(IN) :: obj1(:)
+    !! vector of vectors
+    CLASS(RealVector_), INTENT(IN) :: obj2
+    !! single vector
     REAL(DFP) :: ans
+    !! sum of the dot products
   END FUNCTION vectorDOTscalar
 END INTERFACE DOT_PRODUCT
 
@@ -609,23 +599,32 @@ END INTERFACE DOT_PRODUCT
 
 !> author: Vikas Sharma, Ph. D.
 ! date:    25 Feb 2021
-! summary:  This routine computes dot product of a scalar of [[RealVector_]]
-! and vector of [[RealVector_]]
+! summary: Dot product of a [[RealVector_]] and a vector of [[RealVector_]]
 !
-!### Usage
+! This function returns the sum of the dot products of `obj1` with
+! each entry of `obj2`.
+! `obj1` and every entry of `obj2` must have the same size.
 !
-!```fortran
-! type(_obj_) :: obj1
-! real( dfp ) :: val( 100 )
-! call RANDOM_NUMBER( obj1, 100 )
-! call RANDOM_NUMBER( val )
-! CALL Display( DOT(obj1, val), "dot =" )
-!```
+! Returns:
+!   ans : REAL(DFP) - sum of the dot products
+!
+! Formula:
+!   $$ ans = \sum_{i=1}^{m} \mathbf{a} \cdot \mathbf{b}_i $$
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/DOT_PRODUCT_test_1.F90)
+!
+! See also: [[vectorDOTscalar]]
 
 INTERFACE DOT_PRODUCT
   MODULE PURE FUNCTION scalarDOTvector(obj1, obj2) RESULT(ans)
-    CLASS(RealVector_), INTENT(IN) :: obj1, obj2(:)
+    CLASS(RealVector_), INTENT(IN) :: obj1
+    !! single vector
+    CLASS(RealVector_), INTENT(IN) :: obj2(:)
+    !! vector of vectors
     REAL(DFP) :: ans
+    !! sum of the dot products
   END FUNCTION scalarDOTvector
 END INTERFACE DOT_PRODUCT
 
@@ -635,28 +634,28 @@ END INTERFACE DOT_PRODUCT
 
 !> author: Vikas Sharma, Ph. D.
 ! date:    25 Feb 2021
-! summary: This function computes Euclidean norm of [[RealVector_]]
+! summary: Returns the Euclidean norm of a [[RealVector_]]
 !
-!# Introduction
+! This function returns the L2 norm of the values stored in `obj`.
 !
-! L2 norm of a vector is give by
+! Returns:
+!   ans : REAL(DFP) - Euclidean norm of `obj`
 !
-! $$\left| \left| \bf{V} \right|  \right|  =\sqrt{\bf{V} \cdot \bf{V} }$$
+! Formula:
+!   $$ ans = \sqrt{\sum_{i=1}^{n} v_i^2} $$
 !
-!@note
-! This subroutine uses DOT function.
-!@endnote
+! Examples
 !
-!### Usage
+! - [test 3](|base|RealVector/examples/Norm2_test_3.F90)
 !
-!```fortran
-!s = NORM2(obj)
-!```
+! See also: [[NRM2vector]]
 
 INTERFACE NORM2
   MODULE PURE FUNCTION NRM2scalar(obj) RESULT(ans)
     CLASS(RealVector_), INTENT(IN) :: obj
+    !! input vector
     REAL(DFP) :: ans
+    !! Euclidean norm
   END FUNCTION NRM2scalar
 END INTERFACE NORM2
 
@@ -665,59 +664,93 @@ END INTERFACE NORM2
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 25 Feb 2021
-! summary:   This routine computes the L2 norm of [[RealVector_]]
+! date: 2021-02-25
+! summary: Returns the Euclidean norm of an array of [[RealVector_]]
 !
-!# Introduction
+! This function returns the L2 norm of all values stored in `obj`.
+! It treats the values of all vectors in `obj` as one long vector.
 !
-! This routine computes L2 norm of a vector of [[RealVector_]].
+! Returns:
+!   ans : REAL(DFP) - Euclidean norm of `obj`
 !
-!@note
-! This function employs DOT function.
-!@endnote
+! Formula:
+!   $$ ans = \sqrt{\sum_{k} \sum_{i} (obj(k)_i)^2} $$
 !
-!@todo
-! type(_obj_) :: obj1
-! real( dfp ) :: val( 100 )
-! call RANDOM_NUMBER( obj1, 100 )
-! call RANDOM_NUMBER( val )
-! CALL Display( DOT(obj1, val), "dot =" )
-!@endtodo
+! Examples
+!
+! - [test 3](|base|RealVector/examples/Norm2_test_3.F90)
+!
+! See also: [[NRM2scalar]]
 
 INTERFACE NORM2
   MODULE PURE FUNCTION NRM2vector(obj) RESULT(ans)
     CLASS(RealVector_), INTENT(IN) :: obj(:)
+    !! array of vectors
     REAL(DFP) :: ans
+    !! Euclidean norm
   END FUNCTION NRM2vector
 END INTERFACE NORM2
 
 !----------------------------------------------------------------------------
-!                                                                Norm2@BLAS1
+!                                                                Norm1@BLAS1
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:    25 Feb 2021
-! summary: This function computes the l1 norm
+! date: 2021-02-25
+! summary: Returns the l1 norm of a [[RealVector_]]
+!
+! This function returns the sum of the absolute values stored in `obj`.
+!
+! Returns:
+!   ans : REAL(DFP) - l1 norm of `obj`
+!
+! Formula:
+!   $$ ans = \sum_{i=1}^{n} |v_i| $$
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/NORM1_test_1.F90)
+!
+! See also: [[NORMi]], [[ASUM]]
 
 INTERFACE NORM1
   MODULE FUNCTION obj_NORM1(obj) RESULT(ans)
     CLASS(RealVector_), INTENT(IN) :: obj
+    !! input vector
     REAL(DFP) :: ans
+    !! l1 norm
   END FUNCTION obj_NORM1
 END INTERFACE NORM1
 
 !----------------------------------------------------------------------------
-!                                                                Norm2@BLAS1
+!                                                                Normi@BLAS1
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:    25 Feb 2021
-! summary: This function computes the l1 norm
+! date: 2021-02-25
+! summary: Returns the maximum norm of a [[RealVector_]]
+!
+! This function returns the largest absolute value stored in `obj`.
+! This is the l-infinity norm.
+!
+! Returns:
+!   ans : REAL(DFP) - maximum norm of `obj`
+!
+! Formula:
+!   $$ ans = \max_{i} |v_i| $$
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/NORMi_test_1.F90)
+!
+! See also: [[NORM1]]
 
 INTERFACE NORMi
   MODULE FUNCTION obj_NORMi(obj) RESULT(ans)
     CLASS(RealVector_), INTENT(IN) :: obj
+    !! input vector
     REAL(DFP) :: ans
+    !! maximum norm
   END FUNCTION obj_NORMi
 END INTERFACE NORMi
 
@@ -725,36 +758,126 @@ END INTERFACE NORMi
 !                                                                 SWAP@BLAS1
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-02-25
+! summary: Swaps the values of two [[RealVector_]] (`scalarSWAPscalar`)
+!
+! This routine exchanges the values stored in `X` and `Y`.
+!
+! @note
+! `X` and `Y` must have the same size.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/SWAP_test_1.F90)
+!
+! See also: [[vectorSWAPvector]], [[scalarSWAPintrinsic]]
+
 INTERFACE SWAP
   MODULE PURE SUBROUTINE scalarSWAPscalar(X, Y)
     CLASS(RealVector_), INTENT(INOUT) :: X
+    !! first vector
     CLASS(RealVector_), INTENT(INOUT) :: Y
+    !! second vector
   END SUBROUTINE scalarSWAPscalar
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-02-25
+! summary: Swaps two arrays of [[RealVector_]] (`vectorSWAPvector`)
+!
+! This routine swaps `X(i)` and `Y(i)` for each `i`.
+! That is, it exchanges the values of the two vectors in each pair.
+!
+! @note
+! `X` and `Y` must have the same length. `X(i)` and `Y(i)` must have
+! the same size.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/SWAP_test_1.F90)
+!
+! See also: [[scalarSWAPscalar]]
 
   MODULE PURE SUBROUTINE vectorSWAPvector(X, Y)
     CLASS(RealVector_), INTENT(INOUT) :: X(:)
+    !! first array of vectors
     CLASS(RealVector_), INTENT(INOUT) :: Y(:)
+    !! second array of vectors
   END SUBROUTINE vectorSWAPvector
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-02-25
+! summary: Swaps a [[RealVector_]] and a real array (`scalarSWAPintrinsic`)
+!
+! This routine exchanges the values stored in `X` and the array `Y`.
+!
+! @note
+! `Y` must have the same size as `X`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/SWAP_test_1.F90)
+!
+! See also: [[scalarSWAPscalar]]
 
   MODULE PURE SUBROUTINE scalarSWAPintrinsic(X, Y)
     CLASS(RealVector_), INTENT(INOUT) :: X
+    !! input vector
     REAL(DFP), INTENT(INOUT) :: Y(:)
+    !! real array
   END SUBROUTINE scalarSWAPintrinsic
 END INTERFACE SWAP
 
 !----------------------------------------------------------------------------
-!                                                                SCALE@BLAS1
+!                                                                  SCAL@BLAS1
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-02-25
+! summary: Scales a [[RealVector_]], `X = A * X` (`SCALscalar`)
+!
+! This routine multiplies every value of `X` by `A`.
+!
+! Formula:
+!   $$ X_i = A \, X_i $$
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/SCAL_test_1.F90)
+!
+! See also: [[SCALvector]]
 
 INTERFACE SCAL
   MODULE PURE SUBROUTINE SCALscalar(X, A)
     CLASS(RealVector_), INTENT(INOUT) :: X
+    !! vector to scale
     REAL(DFP), INTENT(IN) :: A
+    !! scale factor
   END SUBROUTINE SCALscalar
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-02-25
+! summary: Scales an array of [[RealVector_]], `X(i) = A * X(i)`
+!
+! This routine multiplies every value of every `X(i)` by `A`.
+!
+! Formula:
+!   $$ X(i)_j = A \, X(i)_j $$
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/SCAL_test_1.F90)
+!
+! See also: [[SCALscalar]]
 
   MODULE PURE SUBROUTINE SCALvector(X, A)
     CLASS(RealVector_), INTENT(INOUT) :: X(:)
+    !! array of vectors to scale
     REAL(DFP), INTENT(IN) :: A
+    !! scale factor
   END SUBROUTINE SCALvector
 END INTERFACE SCAL
 
@@ -764,46 +887,119 @@ END INTERFACE SCAL
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-12-28
-! summary:  obj = obj1 * obj2
+! summary: Multiplies two [[RealVector_]] entry by entry, `obj = obj1 * obj2`
+!
+! This routine stores the entrywise product of `obj1` and `obj2` in
+! `obj`.
+!
+! @note
+! Allocate `obj` before the call. `obj`, `obj1` and `obj2` must have
+! the same size.
+! @endnote
+!
+! Formula:
+!   $$ obj_i = obj1_i \, obj2_i $$
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/PMUL_test_1.F90)
+!
+! See also: [[PDIV]]
 
 INTERFACE PMUL
   MODULE SUBROUTINE obj_PMUL1(obj, obj1, obj2)
     CLASS(RealVector_), INTENT(INOUT) :: obj
+    !! result vector
     CLASS(RealVector_), INTENT(IN) :: obj1
+    !! first factor
     CLASS(RealVector_), INTENT(IN) :: obj2
+    !! second factor
   END SUBROUTINE obj_PMUL1
 END INTERFACE PMUL
 
 !----------------------------------------------------------------------------
-!                                                                 PMUL@BLAS1
+!                                                                 PDIV@BLAS1
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-12-28
-! summary:  obj = obj1 / obj2
+! summary: Divides two [[RealVector_]] entry by entry, `obj = obj1 / obj2`
+!
+! This routine stores the entrywise quotient of `obj1` and `obj2` in
+! `obj`.
+!
+! If `check_divide_by_zero` is true, it skips the entries where `obj2`
+! is zero. Those entries of `obj` keep their old values.
+! By default, `check_divide_by_zero` is false and the routine does not
+! check.
+!
+! @note
+! Allocate `obj` before the call. `obj`, `obj1` and `obj2` must have
+! the same size.
+! @endnote
+!
+! Formula:
+!   $$ obj_i = obj1_i / obj2_i $$
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/PDIV_test_1.F90)
+!
+! See also: [[PMUL]], [[Reciprocal]]
 
 INTERFACE PDIV
   MODULE SUBROUTINE obj_PDIV1(obj, obj1, obj2, check_divide_by_zero)
     CLASS(RealVector_), INTENT(INOUT) :: obj
+    !! result vector
     CLASS(RealVector_), INTENT(IN) :: obj1
+    !! numerator
     CLASS(RealVector_), INTENT(IN) :: obj2
+    !! denominator
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: check_divide_by_zero
+    !! if true, skip entries with a zero denominator, so they keep
+    !! their old values; default is false
   END SUBROUTINE obj_PDIV1
 END INTERFACE PDIV
 
 !----------------------------------------------------------------------------
-!                                                                 PMUL@BLAS1
+!                                                            Reciprocal@BLAS1
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-12-28
-! summary: Reciprocal obj1 = 1.0/obj2
+! summary: Takes the entrywise reciprocal of a [[RealVector_]],
+! `obj1 = 1.0 / obj2`
+!
+! This routine stores the reciprocal of each entry of `obj2` in `obj1`.
+!
+! If `check_divide_by_zero` is true, it skips the entries where `obj2`
+! is zero. Those entries of `obj1` keep their old values.
+! By default, `check_divide_by_zero` is false and the routine does not
+! check.
+!
+! @note
+! Allocate `obj1` before the call. `obj1` and `obj2` must have the same
+! size.
+! @endnote
+!
+! Formula:
+!   $$ obj1_i = 1 / obj2_i $$
+!
+! Examples
+!
+! - [test 1](|base|RealVector/examples/Reciprocal_test_1.F90)
+!
+! See also: [[PDIV]]
 
 INTERFACE Reciprocal
   MODULE SUBROUTINE obj_Reciprocal1(obj1, obj2, check_divide_by_zero)
     CLASS(RealVector_), INTENT(INOUT) :: obj1
+    !! result vector
     CLASS(RealVector_), INTENT(IN) :: obj2
+    !! input vector
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: check_divide_by_zero
+    !! if true, skip entries where `obj2` is zero, so they keep
+    !! their old values; default is false
   END SUBROUTINE obj_Reciprocal1
 END INTERFACE Reciprocal
 

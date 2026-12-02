@@ -20,42 +20,30 @@
 ! date: 2021-04-03
 ! summary: Contraction of arrays of rank up to four.
 !
-! Description:
-!   This module contains the generic function `Matmul` and the generic
-!   subroutine `Matmul_`. They contract the last index of `a1` with the
-!   first index of `a2`, so the rank of the result is
-!   `RANK(a1) + RANK(a2) - 2`.
+! This module contracts arrays of rank up to four.
+! The generic function `Matmul` returns the result.
+! The generic subroutine `Matmul_` writes it into an array of the
+! caller.
 !
-!   The following combinations of ranks are available:
+! Both contract the last index of `a1` with the first index of `a2`.
+! The rank of the result is `RANK(a1) + RANK(a2) - 2`.
+! All arrays are `REAL(DFP)`.
 !
-!   - rank-4 `a1` with rank-1, 2, 3 or 4 `a2`,
-!   - rank-3 `a1` with rank-1, 2, 3 or 4 `a2`,
-!   - rank-2 `a1` with rank-3 or 4 `a2`,
-!   - rank-1 `a1` with rank-1, 3 or 4 `a2`.
+! These rank combinations are available:
 !
-!   The generic name `Matmul` extends the intrinsic `MATMUL`, so the
-!   rank-1 and rank-2 combinations of the intrinsic are still available.
+! - rank-4 `a1` with rank-1, 2, 3 or 4 `a2`,
+! - rank-3 `a1` with rank-1, 2, 3 or 4 `a2`,
+! - rank-2 `a1` with rank-3 or 4 `a2`,
+! - rank-1 `a1` with rank-1, 3 or 4 `a2`.
 !
-!   `Matmul_` does the same work as `Matmul`, but it writes the result
-!   into an array given by the caller and returns the size of the
-!   written part. It does not allocate memory.
+! The name `Matmul` extends the intrinsic `MATMUL`.
+! The intrinsic rank-1 and rank-2 combinations stay available.
 !
-!   All arrays are `REAL(DFP)`. The result is the same as the intrinsic
-!   `MATMUL` on reshaped arrays:
-!
-!```fortran
-! ans = RESHAPE(MATMUL(RESHAPE(a1, [P, L]), RESHAPE(a2, [L, Q])), &
-!               SHAPE(ans))
-!```
-!
-!   where `L` is the size of the contracted index, `P` is the product
-!   of the other extents of `a1`, and `Q` is the product of the other
-!   extents of `a2`.
-!
-!   The contracted sizes `n = SIZE(a1, RANK(a1))` and `m = SIZE(a2, 1)`
-!   should be equal. This is not checked: every combination sums over
-!   the first `MIN(n, m)` indices only, so a mismatch gives a shorter
-!   sum and no error.
+! @note
+! The contracted extents `SIZE(a1, RANK(a1))` and `SIZE(a2, 1)` should
+! be equal. The routines do not check this. If they differ, they sum
+! over the smaller extent and raise no error.
+! @endnote
 
 MODULE MatmulUtility
 USE GlobalData, ONLY: DFP
@@ -74,74 +62,40 @@ PUBLIC :: Matmul_
 ! date: 2021-04-03
 ! summary: Contracts a rank-4 array with a vector.
 !
-! Description:
-!   Contracts the last index of `a1` with the first index of `a2`.
-!   The result has rank 3.
+! Contracts the last index of `a1` with the first index of `a2`.
+! The result `ans` has rank 3.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(4) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(1) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 4)`
+! @note
+! The extents `SIZE(a1, 4)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), rank(3) - shape
+!   ans : REAL(DFP) - rank 3, shape
 !     `(SIZE(a1, 1), SIZE(a1, 2), SIZE(a1, 3))`
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijk} = \sum_{l=1}^{L} a1_{ijkl}\, a2_{l}$$
+!   $$ ans_{ijk} = \sum_{l=1}^{L} a1_{ijkl} a2_{l} $$
 !
 !   where $L$ is `SIZE(a1, 4)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/Matmul_test_1.F90)
+! - [test 14](|base|Utility/examples/Matmul_test_14.F90)
+!   with unequal contracted extents
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3, 2, 4), a2(4)
-! REAL(DFP) :: ans(2, 3, 2)
-! REAL(DFP) :: ref(2, 3, 2)
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 48)], &
-!              [2_I4B, 3_I4B, 2_I4B, 4_I4B])
-! a2 = [(0.5_DFP * REAL(ii, DFP), ii = 1, 4)]
-!
-! ans = Matmul(a1, a2)
-!
-! ! reference: contract the last index of a1 with the first
-! ! index of a2 by using the intrinsic MATMUL on reshaped arrays
-! ref = RESHAPE(MATMUL(RESHAPE(a1, [12_I4B, 4_I4B]), a2), SHAPE(ref))
-! CALL OK(ALL(ABS(ans - ref) .LT. tol), "same as the reference")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1) - 125.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 3, 2) - 180.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the shape of the result
-! CALL OK(ALL(SHAPE(Matmul(a1, a2)) .EQ. [2, 3, 2]), &
-!         "shape of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul_]]
 
 INTERFACE Matmul
   MODULE PURE FUNCTION matmul_r4_r1(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :, :)
+    !! first array of rank 4, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:)
+    !! vector, its only index is contracted
     REAL(DFP) :: ans(SIZE(a1, 1), SIZE(a1, 2), SIZE(a1, 3))
+    !! result of rank 3
   END FUNCTION matmul_r4_r1
 END INTERFACE Matmul
 
@@ -153,88 +107,42 @@ END INTERFACE Matmul
 ! date: 2021-04-03
 ! summary: Contracts a rank-4 array with a vector without allocation.
 !
-! Description:
-!   Same as `Matmul(a1, a2)` for a rank-4 array and a vector,
-!   but the result is written into `ans`.
+! Contracts the last index of `a1` with the first index of `a2`.
+! This gives the same values as `Matmul`, but the result goes into
+! `ans`. The routine does not allocate memory.
 !
-!   - `ans` should be allocated by the caller, and it can be larger
-!     than the result.
-!   - Only `ans(1:dim1, 1:dim2, 1:dim3)` is written.
-!     The rest of `ans` is not changed.
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
+! The caller allocates `ans`. It may be larger than the result.
+! The routine writes only `ans(1:dim1, 1:dim2, 1:dim3)`.
+! The rest of `ans` keeps its values.
+! The extents of the result come back in `dim1`, `dim2` and `dim3`.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(4) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(1) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 4)`
-!   ans : REAL(DFP), rank(3), INTENT(INOUT) - result,
-!     each extent of `ans` should be at least the matching extent
-!     returned below
-!   dim1 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 1)`
-!   dim2 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 2)`
-!   dim3 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 3)`
+! @note
+! The extents `SIZE(a1, 4)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijk} = \sum_{l=1}^{L} a1_{ijkl}\, a2_{l}$$
+!   $$ ans_{ijk} = \sum_{l=1}^{L} a1_{ijkl} a2_{l} $$
 !
 !   where $L$ is `SIZE(a1, 4)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE MatmulUtility, ONLY: Matmul_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/Matmul__test_1.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3, 2, 4), a2(4)
-! REAL(DFP) :: ans(3, 4, 3)
-! REAL(DFP) :: ref(2, 3, 2)
-! INTEGER(I4B) :: dim1, dim2, dim3
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 48)], &
-!              [2_I4B, 3_I4B, 2_I4B, 4_I4B])
-! a2 = [(0.5_DFP * REAL(ii, DFP), ii = 1, 4)]
-!
-! ! ans is larger than needed, only a part of it is written
-! ans = 0.0_DFP
-! CALL Matmul_(a1, a2, ans, dim1, dim2, dim3)
-!
-! ! the size of the written part
-! CALL OK(ALL([dim1, dim2, dim3] .EQ. [2, 3, 2]), &
-!         "size of the result")
-!
-! ! same as the function version
-! ref = Matmul(a1, a2)
-! CALL OK(ALL(ABS(ans(1:dim1, 1:dim2, 1:dim3) - ref) .LT. tol), &
-!         "same as Matmul")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1) - 125.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 3, 2) - 180.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the rest of ans is not changed
-! CALL OK(ABS(SUM(ans) - SUM(ref)) .LT. tol, "rest is untouched")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul]]
 
 INTERFACE Matmul_
   MODULE PURE SUBROUTINE matmul_r4_r1_(a1, a2, ans, dim1, dim2, dim3)
     REAL(DFP), INTENT(IN) :: a1(:, :, :, :)
+    !! first array of rank 4, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:)
+    !! vector, its only index is contracted
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
+    !! result of rank 3, each extent at least the matching `dim`
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
+    !! extents of the result, `SIZE(a1, 1)` to `SIZE(a1, 3)`
   END SUBROUTINE matmul_r4_r1_
 END INTERFACE Matmul_
 
@@ -246,75 +154,38 @@ END INTERFACE Matmul_
 ! date: 2021-04-03
 ! summary: Contracts a rank-4 array with a rank-2 array.
 !
-! Description:
-!   Contracts the last index of `a1` with the first index of `a2`.
-!   The result has rank 4.
+! Contracts the last index of `a1` with the first index of `a2`.
+! The result `ans` has rank 4.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(4) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(2) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 4)`
+! @note
+! The extents `SIZE(a1, 4)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), rank(4) - shape
+!   ans : REAL(DFP) - rank 4, shape
 !     `(SIZE(a1, 1), SIZE(a1, 2), SIZE(a1, 3), SIZE(a2, 2))`
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijkm} = \sum_{l=1}^{L} a1_{ijkl}\, a2_{lm}$$
+!   $$ ans_{ijkm} = \sum_{l=1}^{L} a1_{ijkl} a2_{lm} $$
 !
 !   where $L$ is `SIZE(a1, 4)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 2](|base|Utility/examples/Matmul_test_2.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3, 2, 3), a2(3, 2)
-! REAL(DFP) :: ans(2, 3, 2, 2)
-! REAL(DFP) :: ref(2, 3, 2, 2)
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 36)], &
-!              [2_I4B, 3_I4B, 2_I4B, 3_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 6)], &
-!              [3_I4B, 2_I4B])
-!
-! ans = Matmul(a1, a2)
-!
-! ! reference: contract the last index of a1 with the first
-! ! index of a2 by using the intrinsic MATMUL on reshaped arrays
-! ref = RESHAPE(MATMUL(RESHAPE(a1, [12_I4B, 3_I4B]), a2), SHAPE(ref))
-! CALL OK(ALL(ABS(ans - ref) .LT. tol), "same as the reference")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1, 1) - 51.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 3, 2, 2) - 192.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the shape of the result
-! CALL OK(ALL(SHAPE(Matmul(a1, a2)) .EQ. [2, 3, 2, 2]), &
-!         "shape of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul_]]
 
 INTERFACE Matmul
   MODULE PURE FUNCTION matmul_r4_r2(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :, :)
+    !! first array of rank 4, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :)
+    !! second array of rank 2, its first index is contracted
     REAL(DFP) :: ans(SIZE(a1, 1), SIZE(a1, 2), SIZE(a1, 3), SIZE(a2, 2))
+    !! result of rank 4
   END FUNCTION matmul_r4_r2
 END INTERFACE Matmul
 
@@ -326,90 +197,44 @@ END INTERFACE Matmul
 ! date: 2021-04-03
 ! summary: Contracts a rank-4 array with a rank-2 array without allocation.
 !
-! Description:
-!   Same as `Matmul(a1, a2)` for a rank-4 array and a rank-2 array,
-!   but the result is written into `ans`.
+! Contracts the last index of `a1` with the first index of `a2`.
+! This gives the same values as `Matmul`, but the result goes into
+! `ans`. The routine does not allocate memory.
 !
-!   - `ans` should be allocated by the caller, and it can be larger
-!     than the result.
-!   - Only `ans(1:dim1, 1:dim2, 1:dim3, 1:dim4)` is written.
-!     The rest of `ans` is not changed.
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
+! The caller allocates `ans`. It may be larger than the result.
+! The routine writes only `ans(1:dim1, 1:dim2, 1:dim3, 1:dim4)`.
+! The rest of `ans` keeps its values.
+! The extents of the result come back in `dim1` to `dim4`.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(4) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(2) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 4)`
-!   ans : REAL(DFP), rank(4), INTENT(INOUT) - result,
-!     each extent of `ans` should be at least the matching extent
-!     returned below
-!   dim1 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 1)`
-!   dim2 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 2)`
-!   dim3 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 3)`
-!   dim4 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 2)`
+! @note
+! The extents `SIZE(a1, 4)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijkm} = \sum_{l=1}^{L} a1_{ijkl}\, a2_{lm}$$
+!   $$ ans_{ijkm} = \sum_{l=1}^{L} a1_{ijkl} a2_{lm} $$
 !
 !   where $L$ is `SIZE(a1, 4)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE MatmulUtility, ONLY: Matmul_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 2](|base|Utility/examples/Matmul__test_2.F90)
+! - [test 14](|base|Utility/examples/Matmul_test_14.F90)
+!   with `SIZE(a2, 2) = 0`
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3, 2, 3), a2(3, 2)
-! REAL(DFP) :: ans(3, 4, 3, 3)
-! REAL(DFP) :: ref(2, 3, 2, 2)
-! INTEGER(I4B) :: dim1, dim2, dim3, dim4
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 36)], &
-!              [2_I4B, 3_I4B, 2_I4B, 3_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 6)], &
-!              [3_I4B, 2_I4B])
-!
-! ! ans is larger than needed, only a part of it is written
-! ans = 0.0_DFP
-! CALL Matmul_(a1, a2, ans, dim1, dim2, dim3, dim4)
-!
-! ! the size of the written part
-! CALL OK(ALL([dim1, dim2, dim3, dim4] .EQ. [2, 3, 2, 2]), &
-!         "size of the result")
-!
-! ! same as the function version
-! ref = Matmul(a1, a2)
-! CALL OK(ALL(ABS(ans(1:dim1, 1:dim2, 1:dim3, 1:dim4) - ref) .LT. tol), &
-!         "same as Matmul")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1, 1) - 51.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 3, 2, 2) - 192.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the rest of ans is not changed
-! CALL OK(ABS(SUM(ans) - SUM(ref)) .LT. tol, "rest is untouched")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul]]
 
 INTERFACE Matmul_
   MODULE PURE SUBROUTINE matmul_r4_r2_(a1, a2, ans, dim1, dim2, dim3, dim4)
     REAL(DFP), INTENT(IN) :: a1(:, :, :, :)
+    !! first array of rank 4, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :)
+    !! second array of rank 2, its first index is contracted
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :)
+    !! result of rank 4, each extent at least the matching `dim`
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3, dim4
+    !! extents of the result: `SIZE(a1, 1)` to `SIZE(a1, 3)`, `SIZE(a2, 2)`
   END SUBROUTINE matmul_r4_r2_
 END INTERFACE Matmul_
 
@@ -421,77 +246,39 @@ END INTERFACE Matmul_
 ! date: 2021-04-03
 ! summary: Contracts a rank-4 array with a rank-3 array.
 !
-! Description:
-!   Contracts the last index of `a1` with the first index of `a2`.
-!   The result has rank 5.
+! Contracts the last index of `a1` with the first index of `a2`.
+! The result `ans` has rank 5.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(4) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(3) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 4)`
+! @note
+! The extents `SIZE(a1, 4)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), rank(5) - shape
+!   ans : REAL(DFP) - rank 5, shape
 !     `(SIZE(a1, 1), SIZE(a1, 2), SIZE(a1, 3), SIZE(a2, 2), SIZE(a2, 3))`
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijkmn} = \sum_{l=1}^{L} a1_{ijkl}\, a2_{lmn}$$
+!   $$ ans_{ijkmn} = \sum_{l=1}^{L} a1_{ijkl} a2_{lmn} $$
 !
 !   where $L$ is `SIZE(a1, 4)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 3](|base|Utility/examples/Matmul_test_3.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 2, 2, 3), a2(3, 2, 2)
-! REAL(DFP) :: ans(2, 2, 2, 2, 2)
-! REAL(DFP) :: ref(2, 2, 2, 2, 2)
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 24)], &
-!              [2_I4B, 2_I4B, 2_I4B, 3_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 12)], &
-!              [3_I4B, 2_I4B, 2_I4B])
-!
-! ans = Matmul(a1, a2)
-!
-! ! reference: contract the last index of a1 with the first
-! ! index of a2 by using the intrinsic MATMUL on reshaped arrays
-! ref = RESHAPE(MATMUL(RESHAPE(a1, [8_I4B, 3_I4B]), &
-!                      RESHAPE(a2, [3_I4B, 4_I4B])), SHAPE(ref))
-! CALL OK(ALL(ABS(ans - ref) .LT. tol), "same as the reference")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1, 1, 1) - 35.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 2, 2, 2, 2) - 272.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the shape of the result
-! CALL OK(ALL(SHAPE(Matmul(a1, a2)) .EQ. [2, 2, 2, 2, 2]), &
-!         "shape of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul_]]
 
 INTERFACE Matmul
   MODULE PURE FUNCTION matmul_r4_r3(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :, :)
+    !! first array of rank 4, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :, :)
+    !! second array of rank 3, its first index is contracted
     REAL(DFP) :: ans(SIZE(a1, 1), SIZE(a1, 2), SIZE(a1, 3), &
       & SIZE(a2, 2), SIZE(a2, 3))
+    !! result of rank 5
   END FUNCTION matmul_r4_r3
 END INTERFACE Matmul
 
@@ -503,92 +290,44 @@ END INTERFACE Matmul
 ! date: 2021-04-03
 ! summary: Contracts a rank-4 array with a rank-3 array without allocation.
 !
-! Description:
-!   Same as `Matmul(a1, a2)` for a rank-4 array and a rank-3 array,
-!   but the result is written into `ans`.
+! Contracts the last index of `a1` with the first index of `a2`.
+! This gives the same values as `Matmul`, but the result goes into
+! `ans`. The routine does not allocate memory.
 !
-!   - `ans` should be allocated by the caller, and it can be larger
-!     than the result.
-!   - Only `ans(1:dim1, 1:dim2, 1:dim3, 1:dim4, 1:dim5)` is written.
-!     The rest of `ans` is not changed.
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
+! The caller allocates `ans`. It may be larger than the result.
+! The routine writes only `ans(1:dim1, 1:dim2, 1:dim3, 1:dim4, 1:dim5)`.
+! The rest of `ans` keeps its values.
+! The extents of the result come back in `dim1` to `dim5`.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(4) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(3) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 4)`
-!   ans : REAL(DFP), rank(5), INTENT(INOUT) - result,
-!     each extent of `ans` should be at least the matching extent
-!     returned below
-!   dim1 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 1)`
-!   dim2 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 2)`
-!   dim3 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 3)`
-!   dim4 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 2)`
-!   dim5 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 3)`
+! @note
+! The extents `SIZE(a1, 4)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijkmn} = \sum_{l=1}^{L} a1_{ijkl}\, a2_{lmn}$$
+!   $$ ans_{ijkmn} = \sum_{l=1}^{L} a1_{ijkl} a2_{lmn} $$
 !
 !   where $L$ is `SIZE(a1, 4)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE MatmulUtility, ONLY: Matmul_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 3](|base|Utility/examples/Matmul__test_3.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 2, 2, 3), a2(3, 2, 2)
-! REAL(DFP) :: ans(3, 3, 3, 3, 3)
-! REAL(DFP) :: ref(2, 2, 2, 2, 2)
-! INTEGER(I4B) :: dim1, dim2, dim3, dim4, dim5
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 24)], &
-!              [2_I4B, 2_I4B, 2_I4B, 3_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 12)], &
-!              [3_I4B, 2_I4B, 2_I4B])
-!
-! ! ans is larger than needed, only a part of it is written
-! ans = 0.0_DFP
-! CALL Matmul_(a1, a2, ans, dim1, dim2, dim3, dim4, dim5)
-!
-! ! the size of the written part
-! CALL OK(ALL([dim1, dim2, dim3, dim4, dim5] .EQ. [2, 2, 2, 2, 2]), &
-!         "size of the result")
-!
-! ! same as the function version
-! ref = Matmul(a1, a2)
-! CALL OK(ALL(ABS(ans(1:dim1, 1:dim2, 1:dim3, 1:dim4, 1:dim5) &
-!             - ref) .LT. tol), "same as Matmul")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1, 1, 1) - 35.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 2, 2, 2, 2) - 272.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the rest of ans is not changed
-! CALL OK(ABS(SUM(ans) - SUM(ref)) .LT. tol, "rest is untouched")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul]]
 
 INTERFACE Matmul_
   MODULE PURE SUBROUTINE matmul_r4_r3_(a1, a2, ans, dim1, dim2, dim3, dim4, &
                                        dim5)
     REAL(DFP), INTENT(IN) :: a1(:, :, :, :)
+    !! first array of rank 4, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :, :)
+    !! second array of rank 3, its first index is contracted
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :, :)
+    !! result of rank 5, each extent at least the matching `dim`
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3, dim4, dim5
+    !! extents of the result: `SIZE(a1, 1)`, `SIZE(a1, 2)`,
+    !! `SIZE(a1, 3)`, `SIZE(a2, 2)`, `SIZE(a2, 3)`
   END SUBROUTINE matmul_r4_r3_
 END INTERFACE Matmul_
 
@@ -600,78 +339,40 @@ END INTERFACE Matmul_
 ! date: 2021-04-03
 ! summary: Contracts a rank-4 array with a rank-4 array.
 !
-! Description:
-!   Contracts the last index of `a1` with the first index of `a2`.
-!   The result has rank 6.
+! Contracts the last index of `a1` with the first index of `a2`.
+! The result `ans` has rank 6.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(4) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(4) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 4)`
+! @note
+! The extents `SIZE(a1, 4)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), rank(6) - shape
+!   ans : REAL(DFP) - rank 6, shape
 !     `(SIZE(a1, 1), SIZE(a1, 2), SIZE(a1, 3), SIZE(a2, 2), SIZE(a2, 3),
 !       SIZE(a2, 4))`
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijkmno} = \sum_{l=1}^{L} a1_{ijkl}\, a2_{lmno}$$
+!   $$ ans_{ijkmno} = \sum_{l=1}^{L} a1_{ijkl} a2_{lmno} $$
 !
 !   where $L$ is `SIZE(a1, 4)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 4](|base|Utility/examples/Matmul_test_4.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 2, 2, 3), a2(3, 2, 2, 2)
-! REAL(DFP) :: ans(2, 2, 2, 2, 2, 2)
-! REAL(DFP) :: ref(2, 2, 2, 2, 2, 2)
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 24)], &
-!              [2_I4B, 2_I4B, 2_I4B, 3_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [3_I4B, 2_I4B, 2_I4B, 2_I4B])
-!
-! ans = Matmul(a1, a2)
-!
-! ! reference: contract the last index of a1 with the first
-! ! index of a2 by using the intrinsic MATMUL on reshaped arrays
-! ref = RESHAPE(MATMUL(RESHAPE(a1, [8_I4B, 3_I4B]), &
-!                      RESHAPE(a2, [3_I4B, 8_I4B])), SHAPE(ref))
-! CALL OK(ALL(ABS(ans - ref) .LT. tol), "same as the reference")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1, 1, 1, 1) - 35.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 2, 2, 2, 2, 2) - 560.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the shape of the result
-! CALL OK(ALL(SHAPE(Matmul(a1, a2)) .EQ. [2, 2, 2, 2, 2, 2]), &
-!         "shape of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul_]]
 
 INTERFACE Matmul
   MODULE PURE FUNCTION matmul_r4_r4(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :, :)
+    !! first array of rank 4, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :, :, :)
+    !! second array of rank 4, its first index is contracted
     REAL(DFP) :: ans(SIZE(a1, 1), SIZE(a1, 2), SIZE(a1, 3), &
       & SIZE(a2, 2), SIZE(a2, 3), SIZE(a2, 4))
+    !! result of rank 6
   END FUNCTION matmul_r4_r4
 END INTERFACE Matmul
 
@@ -683,93 +384,44 @@ END INTERFACE Matmul
 ! date: 2021-04-03
 ! summary: Contracts a rank-4 array with a rank-4 array without allocation.
 !
-! Description:
-!   Same as `Matmul(a1, a2)` for a rank-4 array and a rank-4 array,
-!   but the result is written into `ans`.
+! Contracts the last index of `a1` with the first index of `a2`.
+! This gives the same values as `Matmul`, but the result goes into
+! `ans`. The routine does not allocate memory.
 !
-!   - `ans` should be allocated by the caller, and it can be larger
-!     than the result.
-!   - Only `ans(1:dim1, 1:dim2, 1:dim3, 1:dim4, 1:dim5, 1:dim6)` is written.
-!     The rest of `ans` is not changed.
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
+! The caller allocates `ans`. It may be larger than the result.
+! The routine writes only the block of `ans` with extents `dim1` to
+! `dim6`. The rest of `ans` keeps its values.
+! The extents of the result come back in `dim1` to `dim6`.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(4) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(4) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 4)`
-!   ans : REAL(DFP), rank(6), INTENT(INOUT) - result,
-!     each extent of `ans` should be at least the matching extent
-!     returned below
-!   dim1 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 1)`
-!   dim2 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 2)`
-!   dim3 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 3)`
-!   dim4 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 2)`
-!   dim5 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 3)`
-!   dim6 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 4)`
+! @note
+! The extents `SIZE(a1, 4)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijkmno} = \sum_{l=1}^{L} a1_{ijkl}\, a2_{lmno}$$
+!   $$ ans_{ijkmno} = \sum_{l=1}^{L} a1_{ijkl} a2_{lmno} $$
 !
 !   where $L$ is `SIZE(a1, 4)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE MatmulUtility, ONLY: Matmul_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 4](|base|Utility/examples/Matmul__test_4.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 2, 2, 3), a2(3, 2, 2, 2)
-! REAL(DFP) :: ans(3, 3, 3, 3, 3, 3)
-! REAL(DFP) :: ref(2, 2, 2, 2, 2, 2)
-! INTEGER(I4B) :: dim1, dim2, dim3, dim4, dim5, dim6
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 24)], &
-!              [2_I4B, 2_I4B, 2_I4B, 3_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [3_I4B, 2_I4B, 2_I4B, 2_I4B])
-!
-! ! ans is larger than needed, only a part of it is written
-! ans = 0.0_DFP
-! CALL Matmul_(a1, a2, ans, dim1, dim2, dim3, dim4, dim5, dim6)
-!
-! ! the size of the written part
-! CALL OK(ALL([dim1, dim2, dim3, dim4, dim5, dim6] .EQ. [2, 2, 2, 2, 2, 2]), &
-!         "size of the result")
-!
-! ! same as the function version
-! ref = Matmul(a1, a2)
-! CALL OK(ALL(ABS(ans(1:dim1, 1:dim2, 1:dim3, 1:dim4, 1:dim5, 1:dim6) &
-!             - ref) .LT. tol), "same as Matmul")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1, 1, 1, 1) - 35.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 2, 2, 2, 2, 2) - 560.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the rest of ans is not changed
-! CALL OK(ABS(SUM(ans) - SUM(ref)) .LT. tol, "rest is untouched")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul]]
 
 INTERFACE Matmul_
   MODULE PURE SUBROUTINE matmul_r4_r4_(a1, a2, ans, dim1, dim2, dim3, &
                                        dim4, dim5, dim6)
     REAL(DFP), INTENT(IN) :: a1(:, :, :, :)
+    !! first array of rank 4, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :, :, :)
+    !! second array of rank 4, its first index is contracted
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :, :, :)
+    !! result of rank 6, each extent at least the matching `dim`
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3, dim4, dim5, dim6
+    !! extents of the result: `SIZE(a1, 1)`, `SIZE(a1, 2)`,
+    !! `SIZE(a1, 3)`, `SIZE(a2, 2)`, `SIZE(a2, 3)`, `SIZE(a2, 4)`
   END SUBROUTINE matmul_r4_r4_
 END INTERFACE Matmul_
 
@@ -781,74 +433,39 @@ END INTERFACE Matmul_
 ! date: 2021-04-03
 ! summary: Contracts a rank-3 array with a vector.
 !
-! Description:
-!   Contracts the last index of `a1` with the first index of `a2`.
-!   The result has rank 2.
+! Contracts the last index of `a1` with the first index of `a2`.
+! The result `ans` has rank 2.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(3) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(1) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 3)`
+! @note
+! The extents `SIZE(a1, 3)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), rank(2) - shape
-!     `(SIZE(a1, 1), SIZE(a1, 2))`
+!   ans : REAL(DFP) - rank 2, shape `(SIZE(a1, 1), SIZE(a1, 2))`
 !
 ! Formula:
-!   $$\mathrm{ans}_{ij} = \sum_{l=1}^{L} a1_{ijl}\, a2_{l}$$
+!   $$ ans_{ij} = \sum_{l=1}^{L} a1_{ijl} a2_{l} $$
 !
 !   where $L$ is `SIZE(a1, 3)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 5](|base|Utility/examples/Matmul_test_5.F90)
+! - [test 14](|base|Utility/examples/Matmul_test_14.F90)
+!   with unequal contracted extents
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3, 4), a2(4)
-! REAL(DFP) :: ans(2, 3)
-! REAL(DFP) :: ref(2, 3)
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 24)], &
-!              [2_I4B, 3_I4B, 4_I4B])
-! a2 = [(0.5_DFP * REAL(ii, DFP), ii = 1, 4)]
-!
-! ans = Matmul(a1, a2)
-!
-! ! reference: contract the last index of a1 with the first
-! ! index of a2 by using the intrinsic MATMUL on reshaped arrays
-! ref = RESHAPE(MATMUL(RESHAPE(a1, [6_I4B, 4_I4B]), a2), SHAPE(ref))
-! CALL OK(ALL(ABS(ans - ref) .LT. tol), "same as the reference")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1) - 65.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 3) - 90.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the shape of the result
-! CALL OK(ALL(SHAPE(Matmul(a1, a2)) .EQ. [2, 3]), &
-!         "shape of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul_]]
 
 INTERFACE Matmul
   MODULE PURE FUNCTION matmul_r3_r1(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :)
+    !! first array of rank 3, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:)
+    !! vector, its only index is contracted
     REAL(DFP) :: ans(SIZE(a1, 1), SIZE(a1, 2))
+    !! result of rank 2
   END FUNCTION matmul_r3_r1
 END INTERFACE Matmul
 
@@ -860,87 +477,42 @@ END INTERFACE Matmul
 ! date: 2021-04-03
 ! summary: Contracts a rank-3 array with a vector without allocation.
 !
-! Description:
-!   Same as `Matmul(a1, a2)` for a rank-3 array and a vector,
-!   but the result is written into `ans`.
+! Contracts the last index of `a1` with the first index of `a2`.
+! This gives the same values as `Matmul`, but the result goes into
+! `ans`. The routine does not allocate memory.
 !
-!   - `ans` should be allocated by the caller, and it can be larger
-!     than the result.
-!   - Only `ans(1:nrow, 1:ncol)` is written.
-!     The rest of `ans` is not changed.
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
+! The caller allocates `ans`. It may be larger than the result.
+! The routine writes only `ans(1:nrow, 1:ncol)`.
+! The rest of `ans` keeps its values.
+! The extents of the result come back in `nrow` and `ncol`.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(3) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(1) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 3)`
-!   ans : REAL(DFP), rank(2), INTENT(INOUT) - result,
-!     each extent of `ans` should be at least the matching extent
-!     returned below
-!   nrow : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 1)`
-!   ncol : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 2)`
+! @note
+! The extents `SIZE(a1, 3)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{ans}_{ij} = \sum_{l=1}^{L} a1_{ijl}\, a2_{l}$$
+!   $$ ans_{ij} = \sum_{l=1}^{L} a1_{ijl} a2_{l} $$
 !
 !   where $L$ is `SIZE(a1, 3)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE MatmulUtility, ONLY: Matmul_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 5](|base|Utility/examples/Matmul__test_5.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3, 4), a2(4)
-! REAL(DFP) :: ans(3, 4)
-! REAL(DFP) :: ref(2, 3)
-! INTEGER(I4B) :: nrow, ncol
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 24)], &
-!              [2_I4B, 3_I4B, 4_I4B])
-! a2 = [(0.5_DFP * REAL(ii, DFP), ii = 1, 4)]
-!
-! ! ans is larger than needed, only a part of it is written
-! ans = 0.0_DFP
-! CALL Matmul_(a1, a2, ans, nrow, ncol)
-!
-! ! the size of the written part
-! CALL OK(ALL([nrow, ncol] .EQ. [2, 3]), &
-!         "size of the result")
-!
-! ! same as the function version
-! ref = Matmul(a1, a2)
-! CALL OK(ALL(ABS(ans(1:nrow, 1:ncol) - ref) .LT. tol), &
-!         "same as Matmul")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1) - 65.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 3) - 90.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the rest of ans is not changed
-! CALL OK(ABS(SUM(ans) - SUM(ref)) .LT. tol, "rest is untouched")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul]]
 
 INTERFACE Matmul_
   MODULE PURE SUBROUTINE matmul_r3_r1_(a1, a2, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: a1(:, :, :)
+    !! first array of rank 3, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:)
+    !! vector, its only index is contracted
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! result of rank 2, at least `nrow` by `ncol`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! extents of the result, `SIZE(a1, 1)` and `SIZE(a1, 2)`
   END SUBROUTINE matmul_r3_r1_
 END INTERFACE Matmul_
 
@@ -952,76 +524,39 @@ END INTERFACE Matmul_
 ! date: 2021-04-03
 ! summary: Contracts a rank-3 array with a rank-2 array.
 !
-! Description:
-!   Contracts the last index of `a1` with the first index of `a2`.
-!   The result has rank 3.
+! Contracts the last index of `a1` with the first index of `a2`.
+! The result `ans` has rank 3.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(3) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(2) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 3)`
+! @note
+! The extents `SIZE(a1, 3)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), rank(3) - shape
+!   ans : REAL(DFP) - rank 3, shape
 !     `(SIZE(a1, 1), SIZE(a1, 2), SIZE(a2, 2))`
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijk} = \sum_{l=1}^{L} a1_{ijl}\, a2_{lk}$$
+!   $$ ans_{ijk} = \sum_{l=1}^{L} a1_{ijl} a2_{lk} $$
 !
 !   where $L$ is `SIZE(a1, 3)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 6](|base|Utility/examples/Matmul_test_6.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3, 4), a2(4, 2)
-! REAL(DFP) :: ans(2, 3, 2)
-! REAL(DFP) :: ref(2, 3, 2)
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 24)], &
-!              [2_I4B, 3_I4B, 4_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 8)], &
-!              [4_I4B, 2_I4B])
-!
-! ans = Matmul(a1, a2)
-!
-! ! reference: contract the last index of a1 with the first
-! ! index of a2 by using the intrinsic MATMUL on reshaped arrays
-! ref = RESHAPE(MATMUL(RESHAPE(a1, [6_I4B, 4_I4B]), a2), SHAPE(ref))
-! CALL OK(ALL(ABS(ans - ref) .LT. tol), "same as the reference")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1) - 65.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 3, 2) - 210.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the shape of the result
-! CALL OK(ALL(SHAPE(Matmul(a1, a2)) .EQ. [2, 3, 2]), &
-!         "shape of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul_]]
 
 INTERFACE Matmul
   MODULE PURE FUNCTION matmul_r3_r2(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :)
+    !! first array of rank 3, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :)
+    !! second array of rank 2, its first index is contracted
     REAL(DFP) :: ans(SIZE(a1, 1), SIZE(a1, 2), &
                      SIZE(a2, 2))
+    !! result of rank 3
   END FUNCTION matmul_r3_r2
 END INTERFACE Matmul
 
@@ -1033,89 +568,42 @@ END INTERFACE Matmul
 ! date: 2021-04-03
 ! summary: Contracts a rank-3 array with a rank-2 array without allocation.
 !
-! Description:
-!   Same as `Matmul(a1, a2)` for a rank-3 array and a rank-2 array,
-!   but the result is written into `ans`.
+! Contracts the last index of `a1` with the first index of `a2`.
+! This gives the same values as `Matmul`, but the result goes into
+! `ans`. The routine does not allocate memory.
 !
-!   - `ans` should be allocated by the caller, and it can be larger
-!     than the result.
-!   - Only `ans(1:dim1, 1:dim2, 1:dim3)` is written.
-!     The rest of `ans` is not changed.
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
+! The caller allocates `ans`. It may be larger than the result.
+! The routine writes only `ans(1:dim1, 1:dim2, 1:dim3)`.
+! The rest of `ans` keeps its values.
+! The extents of the result come back in `dim1`, `dim2` and `dim3`.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(3) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(2) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 3)`
-!   ans : REAL(DFP), rank(3), INTENT(INOUT) - result,
-!     each extent of `ans` should be at least the matching extent
-!     returned below
-!   dim1 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 1)`
-!   dim2 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 2)`
-!   dim3 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 2)`
+! @note
+! The extents `SIZE(a1, 3)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijk} = \sum_{l=1}^{L} a1_{ijl}\, a2_{lk}$$
+!   $$ ans_{ijk} = \sum_{l=1}^{L} a1_{ijl} a2_{lk} $$
 !
 !   where $L$ is `SIZE(a1, 3)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE MatmulUtility, ONLY: Matmul_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 6](|base|Utility/examples/Matmul__test_6.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3, 4), a2(4, 2)
-! REAL(DFP) :: ans(3, 4, 3)
-! REAL(DFP) :: ref(2, 3, 2)
-! INTEGER(I4B) :: dim1, dim2, dim3
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 24)], &
-!              [2_I4B, 3_I4B, 4_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 8)], &
-!              [4_I4B, 2_I4B])
-!
-! ! ans is larger than needed, only a part of it is written
-! ans = 0.0_DFP
-! CALL Matmul_(a1, a2, ans, dim1, dim2, dim3)
-!
-! ! the size of the written part
-! CALL OK(ALL([dim1, dim2, dim3] .EQ. [2, 3, 2]), &
-!         "size of the result")
-!
-! ! same as the function version
-! ref = Matmul(a1, a2)
-! CALL OK(ALL(ABS(ans(1:dim1, 1:dim2, 1:dim3) - ref) .LT. tol), &
-!         "same as Matmul")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1) - 65.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 3, 2) - 210.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the rest of ans is not changed
-! CALL OK(ABS(SUM(ans) - SUM(ref)) .LT. tol, "rest is untouched")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul]]
 
 INTERFACE Matmul_
   MODULE PURE SUBROUTINE matmul_r3_r2_(a1, a2, ans, dim1, dim2, dim3)
     REAL(DFP), INTENT(IN) :: a1(:, :, :)
+    !! first array of rank 3, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :)
+    !! second array of rank 2, its first index is contracted
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
+    !! result of rank 3, at least `dim1` by `dim2` by `dim3`
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
+    !! extents of the result: `SIZE(a1, 1)`, `SIZE(a1, 2)`, `SIZE(a2, 2)`
   END SUBROUTINE matmul_r3_r2_
 END INTERFACE Matmul_
 
@@ -1127,77 +615,39 @@ END INTERFACE Matmul_
 ! date: 2021-04-03
 ! summary: Contracts a rank-3 array with a rank-3 array.
 !
-! Description:
-!   Contracts the last index of `a1` with the first index of `a2`.
-!   The result has rank 4.
+! Contracts the last index of `a1` with the first index of `a2`.
+! The result `ans` has rank 4.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(3) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(3) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 3)`
+! @note
+! The extents `SIZE(a1, 3)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), rank(4) - shape
+!   ans : REAL(DFP) - rank 4, shape
 !     `(SIZE(a1, 1), SIZE(a1, 2), SIZE(a2, 2), SIZE(a2, 3))`
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijkm} = \sum_{l=1}^{L} a1_{ijl}\, a2_{lkm}$$
+!   $$ ans_{ijkm} = \sum_{l=1}^{L} a1_{ijl} a2_{lkm} $$
 !
 !   where $L$ is `SIZE(a1, 3)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 7](|base|Utility/examples/Matmul_test_7.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3, 4), a2(4, 2, 3)
-! REAL(DFP) :: ans(2, 3, 2, 3)
-! REAL(DFP) :: ref(2, 3, 2, 3)
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 24)], &
-!              [2_I4B, 3_I4B, 4_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [4_I4B, 2_I4B, 3_I4B])
-!
-! ans = Matmul(a1, a2)
-!
-! ! reference: contract the last index of a1 with the first
-! ! index of a2 by using the intrinsic MATMUL on reshaped arrays
-! ref = RESHAPE(MATMUL(RESHAPE(a1, [6_I4B, 4_I4B]), &
-!                      RESHAPE(a2, [4_I4B, 6_I4B])), SHAPE(ref))
-! CALL OK(ALL(ABS(ans - ref) .LT. tol), "same as the reference")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1, 1) - 65.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 3, 2, 3) - 690.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the shape of the result
-! CALL OK(ALL(SHAPE(Matmul(a1, a2)) .EQ. [2, 3, 2, 3]), &
-!         "shape of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul_]]
 
 INTERFACE Matmul
   MODULE PURE FUNCTION matmul_r3_r3(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :)
+    !! first array of rank 3, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :, :)
+    !! second array of rank 3, its first index is contracted
     REAL(DFP) :: ans(SIZE(a1, 1), SIZE(a1, 2), &
                      SIZE(a2, 2), SIZE(a2, 3))
+    !! result of rank 4
   END FUNCTION matmul_r3_r3
 END INTERFACE Matmul
 
@@ -1209,91 +659,44 @@ END INTERFACE Matmul
 ! date: 2021-04-03
 ! summary: Contracts a rank-3 array with a rank-3 array without allocation.
 !
-! Description:
-!   Same as `Matmul(a1, a2)` for a rank-3 array and a rank-3 array,
-!   but the result is written into `ans`.
+! Contracts the last index of `a1` with the first index of `a2`.
+! This gives the same values as `Matmul`, but the result goes into
+! `ans`. The routine does not allocate memory.
 !
-!   - `ans` should be allocated by the caller, and it can be larger
-!     than the result.
-!   - Only `ans(1:dim1, 1:dim2, 1:dim3, 1:dim4)` is written.
-!     The rest of `ans` is not changed.
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
+! The caller allocates `ans`. It may be larger than the result.
+! The routine writes only `ans(1:dim1, 1:dim2, 1:dim3, 1:dim4)`.
+! The rest of `ans` keeps its values.
+! The extents of the result come back in `dim1` to `dim4`.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(3) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(3) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 3)`
-!   ans : REAL(DFP), rank(4), INTENT(INOUT) - result,
-!     each extent of `ans` should be at least the matching extent
-!     returned below
-!   dim1 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 1)`
-!   dim2 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 2)`
-!   dim3 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 2)`
-!   dim4 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 3)`
+! @note
+! The extents `SIZE(a1, 3)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijkm} = \sum_{l=1}^{L} a1_{ijl}\, a2_{lkm}$$
+!   $$ ans_{ijkm} = \sum_{l=1}^{L} a1_{ijl} a2_{lkm} $$
 !
 !   where $L$ is `SIZE(a1, 3)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE MatmulUtility, ONLY: Matmul_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 7](|base|Utility/examples/Matmul__test_7.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3, 4), a2(4, 2, 3)
-! REAL(DFP) :: ans(3, 4, 3, 4)
-! REAL(DFP) :: ref(2, 3, 2, 3)
-! INTEGER(I4B) :: dim1, dim2, dim3, dim4
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 24)], &
-!              [2_I4B, 3_I4B, 4_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [4_I4B, 2_I4B, 3_I4B])
-!
-! ! ans is larger than needed, only a part of it is written
-! ans = 0.0_DFP
-! CALL Matmul_(a1, a2, ans, dim1, dim2, dim3, dim4)
-!
-! ! the size of the written part
-! CALL OK(ALL([dim1, dim2, dim3, dim4] .EQ. [2, 3, 2, 3]), &
-!         "size of the result")
-!
-! ! same as the function version
-! ref = Matmul(a1, a2)
-! CALL OK(ALL(ABS(ans(1:dim1, 1:dim2, 1:dim3, 1:dim4) - ref) .LT. tol), &
-!         "same as Matmul")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1, 1) - 65.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 3, 2, 3) - 690.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the rest of ans is not changed
-! CALL OK(ABS(SUM(ans) - SUM(ref)) .LT. tol, "rest is untouched")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul]]
 
 INTERFACE Matmul_
   MODULE PURE SUBROUTINE matmul_r3_r3_(a1, a2, ans, dim1, dim2, dim3, &
                                        dim4)
     REAL(DFP), INTENT(IN) :: a1(:, :, :)
+    !! first array of rank 3, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :, :)
+    !! second array of rank 3, its first index is contracted
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :)
+    !! result of rank 4, at least `dim1` by `dim2` by `dim3` by `dim4`
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3, dim4
+    !! extents of the result: `SIZE(a1, 1)`, `SIZE(a1, 2)`,
+    !! `SIZE(a2, 2)`, `SIZE(a2, 3)`
   END SUBROUTINE matmul_r3_r3_
 END INTERFACE Matmul_
 
@@ -1305,77 +708,39 @@ END INTERFACE Matmul_
 ! date: 2021-04-03
 ! summary: Contracts a rank-3 array with a rank-4 array.
 !
-! Description:
-!   Contracts the last index of `a1` with the first index of `a2`.
-!   The result has rank 5.
+! Contracts the last index of `a1` with the first index of `a2`.
+! The result `ans` has rank 5.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(3) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(4) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 3)`
+! @note
+! The extents `SIZE(a1, 3)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), rank(5) - shape
+!   ans : REAL(DFP) - rank 5, shape
 !     `(SIZE(a1, 1), SIZE(a1, 2), SIZE(a2, 2), SIZE(a2, 3), SIZE(a2, 4))`
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijkmn} = \sum_{l=1}^{L} a1_{ijl}\, a2_{lkmn}$$
+!   $$ ans_{ijkmn} = \sum_{l=1}^{L} a1_{ijl} a2_{lkmn} $$
 !
 !   where $L$ is `SIZE(a1, 3)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 8](|base|Utility/examples/Matmul_test_8.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3, 3), a2(3, 2, 2, 2)
-! REAL(DFP) :: ans(2, 3, 2, 2, 2)
-! REAL(DFP) :: ref(2, 3, 2, 2, 2)
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 18)], &
-!              [2_I4B, 3_I4B, 3_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [3_I4B, 2_I4B, 2_I4B, 2_I4B])
-!
-! ans = Matmul(a1, a2)
-!
-! ! reference: contract the last index of a1 with the first
-! ! index of a2 by using the intrinsic MATMUL on reshaped arrays
-! ref = RESHAPE(MATMUL(RESHAPE(a1, [6_I4B, 3_I4B]), &
-!                      RESHAPE(a2, [3_I4B, 8_I4B])), SHAPE(ref))
-! CALL OK(ALL(ABS(ans - ref) .LT. tol), "same as the reference")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1, 1, 1) - 27.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 3, 2, 2, 2) - 420.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the shape of the result
-! CALL OK(ALL(SHAPE(Matmul(a1, a2)) .EQ. [2, 3, 2, 2, 2]), &
-!         "shape of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul_]]
 
 INTERFACE Matmul
   MODULE PURE FUNCTION matmul_r3_r4(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :)
+    !! first array of rank 3, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :, :, :)
+    !! second array of rank 4, its first index is contracted
     REAL(DFP) :: ans(SIZE(a1, 1), SIZE(a1, 2), &
                      SIZE(a2, 2), SIZE(a2, 3), SIZE(a2, 4))
+    !! result of rank 5
   END FUNCTION matmul_r3_r4
 END INTERFACE Matmul
 
@@ -1387,92 +752,44 @@ END INTERFACE Matmul
 ! date: 2021-04-03
 ! summary: Contracts a rank-3 array with a rank-4 array without allocation.
 !
-! Description:
-!   Same as `Matmul(a1, a2)` for a rank-3 array and a rank-4 array,
-!   but the result is written into `ans`.
+! Contracts the last index of `a1` with the first index of `a2`.
+! This gives the same values as `Matmul`, but the result goes into
+! `ans`. The routine does not allocate memory.
 !
-!   - `ans` should be allocated by the caller, and it can be larger
-!     than the result.
-!   - Only `ans(1:dim1, 1:dim2, 1:dim3, 1:dim4, 1:dim5)` is written.
-!     The rest of `ans` is not changed.
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
+! The caller allocates `ans`. It may be larger than the result.
+! The routine writes only `ans(1:dim1, 1:dim2, 1:dim3, 1:dim4, 1:dim5)`.
+! The rest of `ans` keeps its values.
+! The extents of the result come back in `dim1` to `dim5`.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(3) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(4) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 3)`
-!   ans : REAL(DFP), rank(5), INTENT(INOUT) - result,
-!     each extent of `ans` should be at least the matching extent
-!     returned below
-!   dim1 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 1)`
-!   dim2 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 2)`
-!   dim3 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 2)`
-!   dim4 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 3)`
-!   dim5 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 4)`
+! @note
+! The extents `SIZE(a1, 3)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijkmn} = \sum_{l=1}^{L} a1_{ijl}\, a2_{lkmn}$$
+!   $$ ans_{ijkmn} = \sum_{l=1}^{L} a1_{ijl} a2_{lkmn} $$
 !
 !   where $L$ is `SIZE(a1, 3)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE MatmulUtility, ONLY: Matmul_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 8](|base|Utility/examples/Matmul__test_8.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3, 3), a2(3, 2, 2, 2)
-! REAL(DFP) :: ans(3, 4, 3, 3, 3)
-! REAL(DFP) :: ref(2, 3, 2, 2, 2)
-! INTEGER(I4B) :: dim1, dim2, dim3, dim4, dim5
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 18)], &
-!              [2_I4B, 3_I4B, 3_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [3_I4B, 2_I4B, 2_I4B, 2_I4B])
-!
-! ! ans is larger than needed, only a part of it is written
-! ans = 0.0_DFP
-! CALL Matmul_(a1, a2, ans, dim1, dim2, dim3, dim4, dim5)
-!
-! ! the size of the written part
-! CALL OK(ALL([dim1, dim2, dim3, dim4, dim5] .EQ. [2, 3, 2, 2, 2]), &
-!         "size of the result")
-!
-! ! same as the function version
-! ref = Matmul(a1, a2)
-! CALL OK(ALL(ABS(ans(1:dim1, 1:dim2, 1:dim3, 1:dim4, 1:dim5) &
-!             - ref) .LT. tol), "same as Matmul")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1, 1, 1) - 27.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 3, 2, 2, 2) - 420.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the rest of ans is not changed
-! CALL OK(ABS(SUM(ans) - SUM(ref)) .LT. tol, "rest is untouched")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul]]
 
 INTERFACE Matmul_
   MODULE PURE SUBROUTINE matmul_r3_r4_(a1, a2, ans, dim1, dim2, dim3, &
                                        dim4, dim5)
     REAL(DFP), INTENT(IN) :: a1(:, :, :)
+    !! first array of rank 3, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :, :, :)
+    !! second array of rank 4, its first index is contracted
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :, :)
+    !! result of rank 5, at least `dim1` to `dim5` in each index
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3, dim4, dim5
+    !! extents of the result: `SIZE(a1, 1)`, `SIZE(a1, 2)`,
+    !! `SIZE(a2, 2)`, `SIZE(a2, 3)`, `SIZE(a2, 4)`
   END SUBROUTINE matmul_r3_r4_
 END INTERFACE Matmul_
 
@@ -1484,75 +801,40 @@ END INTERFACE Matmul_
 ! date: 2021-04-03
 ! summary: Contracts a rank-2 array with a rank-3 array.
 !
-! Description:
-!   Contracts the last index of `a1` with the first index of `a2`.
-!   The result has rank 3.
+! Contracts the last index of `a1` with the first index of `a2`.
+! The result `ans` has rank 3.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(2) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(3) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 2)`
+! @note
+! The extents `SIZE(a1, 2)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), rank(3) - shape
+!   ans : REAL(DFP) - rank 3, shape
 !     `(SIZE(a1, 1), SIZE(a2, 2), SIZE(a2, 3))`
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijk} = \sum_{l=1}^{L} a1_{il}\, a2_{ljk}$$
+!   $$ ans_{ijk} = \sum_{l=1}^{L} a1_{il} a2_{ljk} $$
 !
 !   where $L$ is `SIZE(a1, 2)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 9](|base|Utility/examples/Matmul_test_9.F90)
+! - [test 14](|base|Utility/examples/Matmul_test_14.F90)
+!   with unequal contracted extents
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3), a2(3, 2, 4)
-! REAL(DFP) :: ans(2, 2, 4)
-! REAL(DFP) :: ref(2, 2, 4)
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 6)], &
-!              [2_I4B, 3_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [3_I4B, 2_I4B, 4_I4B])
-!
-! ans = Matmul(a1, a2)
-!
-! ! reference: contract the last index of a1 with the first
-! ! index of a2 by using the intrinsic MATMUL on reshaped arrays
-! ref = RESHAPE(MATMUL(a1, RESHAPE(a2, [3_I4B, 8_I4B])), SHAPE(ref))
-! CALL OK(ALL(ABS(ans - ref) .LT. tol), "same as the reference")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1) - 11.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 2, 4) - 140.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the shape of the result
-! CALL OK(ALL(SHAPE(Matmul(a1, a2)) .EQ. [2, 2, 4]), &
-!         "shape of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul_]]
 
 INTERFACE Matmul
   MODULE PURE FUNCTION matmul_r2_r3(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :)
+    !! first array of rank 2, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :, :)
+    !! second array of rank 3, its first index is contracted
     REAL(DFP) :: ans(SIZE(a1, 1), SIZE(a2, 2), SIZE(a2, 3))
+    !! result of rank 3
   END FUNCTION matmul_r2_r3
 END INTERFACE Matmul
 
@@ -1562,91 +844,44 @@ END INTERFACE Matmul
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contracts a rank-2 array with a rank-3 array without allocation.
+! summary: Contracts a rank-2 array with a rank-3 array into a given array.
 !
-! Description:
-!   Same as `Matmul(a1, a2)` for a rank-2 array and a rank-3 array,
-!   but the result is written into `ans`.
+! Contracts the last index of `a1` with the first index of `a2`.
+! This gives the same values as `Matmul`, but the result goes into
+! `ans`. The compiler may use temporary memory for the product.
 !
-!   - `ans` should be allocated by the caller, and it can be larger
-!     than the result.
-!   - Only `ans(1:dim1, 1:dim2, 1:dim3)` is written.
-!     The rest of `ans` is not changed.
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
+! The caller allocates `ans`. It may be larger than the result.
+! The routine writes only `ans(1:dim1, 1:dim2, 1:dim3)`.
+! The rest of `ans` keeps its values.
+! The extents of the result come back in `dim1`, `dim2` and `dim3`.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(2) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(3) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 2)`
-!   ans : REAL(DFP), rank(3), INTENT(INOUT) - result,
-!     each extent of `ans` should be at least the matching extent
-!     returned below
-!   dim1 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 1)`
-!   dim2 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 2)`
-!   dim3 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 3)`
+! @note
+! The extents `SIZE(a1, 2)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijk} = \sum_{l=1}^{L} a1_{il}\, a2_{ljk}$$
+!   $$ ans_{ijk} = \sum_{l=1}^{L} a1_{il} a2_{ljk} $$
 !
 !   where $L$ is `SIZE(a1, 2)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE MatmulUtility, ONLY: Matmul_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 9](|base|Utility/examples/Matmul__test_9.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3), a2(3, 2, 4)
-! REAL(DFP) :: ans(3, 3, 5)
-! REAL(DFP) :: ref(2, 2, 4)
-! INTEGER(I4B) :: dim1, dim2, dim3
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 6)], &
-!              [2_I4B, 3_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [3_I4B, 2_I4B, 4_I4B])
-!
-! ! ans is larger than needed, only a part of it is written
-! ans = 0.0_DFP
-! CALL Matmul_(a1, a2, ans, dim1, dim2, dim3)
-!
-! ! the size of the written part
-! CALL OK(ALL([dim1, dim2, dim3] .EQ. [2, 2, 4]), &
-!         "size of the result")
-!
-! ! same as the function version
-! ref = Matmul(a1, a2)
-! CALL OK(ALL(ABS(ans(1:dim1, 1:dim2, 1:dim3) - ref) .LT. tol), &
-!         "same as Matmul")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1) - 11.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 2, 4) - 140.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the rest of ans is not changed
-! CALL OK(ABS(SUM(ans) - SUM(ref)) .LT. tol, "rest is untouched")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul]]
 
 INTERFACE Matmul_
   MODULE PURE SUBROUTINE matmul_r2_r3_(a1, a2, ans, dim1, dim2, dim3)
     REAL(DFP), INTENT(IN) :: a1(:, :)
+    !! first array of rank 2, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :, :)
+    !! second array of rank 3, its first index is contracted
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
+    !! result of rank 3, at least `dim1` by `dim2` by `dim3`
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
+    !! extents of the result: `SIZE(a1, 1)`, `SIZE(a2, 2)`, `SIZE(a2, 3)`
   END SUBROUTINE matmul_r2_r3_
 END INTERFACE Matmul_
 
@@ -1658,76 +893,39 @@ END INTERFACE Matmul_
 ! date: 2021-04-03
 ! summary: Contracts a rank-2 array with a rank-4 array.
 !
-! Description:
-!   Contracts the last index of `a1` with the first index of `a2`.
-!   The result has rank 4.
+! Contracts the last index of `a1` with the first index of `a2`.
+! The result `ans` has rank 4.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(2) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(4) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 2)`
+! @note
+! The extents `SIZE(a1, 2)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), rank(4) - shape
+!   ans : REAL(DFP) - rank 4, shape
 !     `(SIZE(a1, 1), SIZE(a2, 2), SIZE(a2, 3), SIZE(a2, 4))`
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijkm} = \sum_{l=1}^{L} a1_{il}\, a2_{ljkm}$$
+!   $$ ans_{ijkm} = \sum_{l=1}^{L} a1_{il} a2_{ljkm} $$
 !
 !   where $L$ is `SIZE(a1, 2)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 10](|base|Utility/examples/Matmul_test_10.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3), a2(3, 2, 2, 2)
-! REAL(DFP) :: ans(2, 2, 2, 2)
-! REAL(DFP) :: ref(2, 2, 2, 2)
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 6)], &
-!              [2_I4B, 3_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [3_I4B, 2_I4B, 2_I4B, 2_I4B])
-!
-! ans = Matmul(a1, a2)
-!
-! ! reference: contract the last index of a1 with the first
-! ! index of a2 by using the intrinsic MATMUL on reshaped arrays
-! ref = RESHAPE(MATMUL(a1, RESHAPE(a2, [3_I4B, 8_I4B])), SHAPE(ref))
-! CALL OK(ALL(ABS(ans - ref) .LT. tol), "same as the reference")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1, 1) - 11.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 2, 2, 2) - 140.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the shape of the result
-! CALL OK(ALL(SHAPE(Matmul(a1, a2)) .EQ. [2, 2, 2, 2]), &
-!         "shape of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul_]]
 
 INTERFACE Matmul
   MODULE PURE FUNCTION matmul_r2_r4(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :)
+    !! first array of rank 2, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :, :, :)
+    !! second array of rank 4, its first index is contracted
     REAL(DFP) :: ans(SIZE(a1, 1), SIZE(a2, 2), &
       & SIZE(a2, 3), SIZE(a2, 4))
+    !! result of rank 4
   END FUNCTION matmul_r2_r4
 END INTERFACE Matmul
 
@@ -1737,92 +935,45 @@ END INTERFACE Matmul
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contracts a rank-2 array with a rank-4 array without allocation.
+! summary: Contracts a rank-2 array with a rank-4 array into a given array.
 !
-! Description:
-!   Same as `Matmul(a1, a2)` for a rank-2 array and a rank-4 array,
-!   but the result is written into `ans`.
+! Contracts the last index of `a1` with the first index of `a2`.
+! This gives the same values as `Matmul`, but the result goes into
+! `ans`. The compiler may use temporary memory for the product.
 !
-!   - `ans` should be allocated by the caller, and it can be larger
-!     than the result.
-!   - Only `ans(1:dim1, 1:dim2, 1:dim3, 1:dim4)` is written.
-!     The rest of `ans` is not changed.
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
+! The caller allocates `ans`. It may be larger than the result.
+! The routine writes only `ans(1:dim1, 1:dim2, 1:dim3, 1:dim4)`.
+! The rest of `ans` keeps its values.
+! The extents of the result come back in `dim1` to `dim4`.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(2) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(4) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1, 2)`
-!   ans : REAL(DFP), rank(4), INTENT(INOUT) - result,
-!     each extent of `ans` should be at least the matching extent
-!     returned below
-!   dim1 : INTEGER(I4B), INTENT(OUT) - `SIZE(a1, 1)`
-!   dim2 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 2)`
-!   dim3 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 3)`
-!   dim4 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 4)`
+! @note
+! The extents `SIZE(a1, 2)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijkm} = \sum_{l=1}^{L} a1_{il}\, a2_{ljkm}$$
+!   $$ ans_{ijkm} = \sum_{l=1}^{L} a1_{il} a2_{ljkm} $$
 !
 !   where $L$ is `SIZE(a1, 2)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE MatmulUtility, ONLY: Matmul_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 10](|base|Utility/examples/Matmul__test_10.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(2, 3), a2(3, 2, 2, 2)
-! REAL(DFP) :: ans(3, 3, 3, 3)
-! REAL(DFP) :: ref(2, 2, 2, 2)
-! INTEGER(I4B) :: dim1, dim2, dim3, dim4
-! INTEGER(I4B) :: ii
-!
-! a1 = RESHAPE([(REAL(ii, DFP), ii = 1, 6)], &
-!              [2_I4B, 3_I4B])
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [3_I4B, 2_I4B, 2_I4B, 2_I4B])
-!
-! ! ans is larger than needed, only a part of it is written
-! ans = 0.0_DFP
-! CALL Matmul_(a1, a2, ans, dim1, dim2, dim3, dim4)
-!
-! ! the size of the written part
-! CALL OK(ALL([dim1, dim2, dim3, dim4] .EQ. [2, 2, 2, 2]), &
-!         "size of the result")
-!
-! ! same as the function version
-! ref = Matmul(a1, a2)
-! CALL OK(ALL(ABS(ans(1:dim1, 1:dim2, 1:dim3, 1:dim4) - ref) .LT. tol), &
-!         "same as Matmul")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1, 1) - 11.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 2, 2, 2) - 140.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the rest of ans is not changed
-! CALL OK(ABS(SUM(ans) - SUM(ref)) .LT. tol, "rest is untouched")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul]]
 
 INTERFACE Matmul_
   MODULE PURE SUBROUTINE matmul_r2_r4_(a1, a2, ans, dim1, dim2, dim3, dim4)
     REAL(DFP), INTENT(IN) :: a1(:, :)
+    !! first array of rank 2, its last index is contracted
     REAL(DFP), INTENT(IN) :: a2(:, :, :, :)
+    !! second array of rank 4, its first index is contracted
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :)
+    !! result of rank 4, at least `dim1` by `dim2` by `dim3` by `dim4`
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3, dim4
+    !! extents of the result: `SIZE(a1, 1)`, `SIZE(a2, 2)`,
+    !! `SIZE(a2, 3)`, `SIZE(a2, 4)`
   END SUBROUTINE matmul_r2_r4_
 END INTERFACE Matmul_
 
@@ -1834,61 +985,39 @@ END INTERFACE Matmul_
 ! date: 2021-04-03
 ! summary: Contracts a vector with a vector.
 !
-! Description:
-!   Contracts the last index of `a1` with the first index of `a2`.
-!   The result is a scalar, the dot product of `a1` and `a2`.
+! Returns the dot product of the vectors `a1` and `a2`.
+! The result is a scalar.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(1) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(1) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1)`
+! @note
+! `SIZE(a1)` and `SIZE(a2)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller size and raises no error.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP) - scalar
+!   ans : REAL(DFP) - dot product of `a1` and `a2`
 !
 ! Formula:
-!   $$\mathrm{ans} = \sum_{l=1}^{L} a1_{l}\, a2_{l}$$
+!   $$ ans = \sum_{l=1}^{L} a1_{l} a2_{l} $$
 !
 !   where $L$ is `SIZE(a1)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 11](|base|Utility/examples/Matmul_test_11.F90)
+! - [test 14](|base|Utility/examples/Matmul_test_14.F90)
+!   with different sizes of the vectors
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(3), a2(3)
-! REAL(DFP) :: ans
-! INTEGER(I4B) :: ii
-!
-! a1 = [(REAL(ii, DFP), ii = 1, 3)]
-! a2 = [(0.5_DFP * REAL(ii, DFP), ii = 1, 3)]
-!
-! ans = Matmul(a1, a2)
-!
-! ! a1 . a2 = 0.5 * (1 + 4 + 9)
-! CALL OK(ABS(ans - 7.0_DFP) .LT. tol, "value of the result")
-! CALL OK(ABS(ans - DOT_PRODUCT(a1, a2)) .LT. tol, &
-!         "same as DOT_PRODUCT")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul_]]
 
 INTERFACE Matmul
   MODULE PURE FUNCTION matmul_r1_r1(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:)
+    !! first vector
     REAL(DFP), INTENT(IN) :: a2(:)
+    !! second vector
     REAL(DFP) :: ans
+    !! dot product of `a1` and `a2`
   END FUNCTION matmul_r1_r1
 END INTERFACE Matmul
 
@@ -1900,60 +1029,35 @@ END INTERFACE Matmul
 ! date: 2021-04-03
 ! summary: Contracts a vector with a vector without allocation.
 !
-! Description:
-!   Same as `Matmul(a1, a2)` for a vector and a vector,
-!   but the result is written into `ans`.
+! Computes the dot product of the vectors `a1` and `a2`.
+! This gives the same value as `Matmul`, but the result goes into
+! the scalar `ans`. The routine overwrites the old value of `ans`.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(1) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(1) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1)`
-!   ans : REAL(DFP), INTENT(INOUT) - result
+! @note
+! `SIZE(a1)` and `SIZE(a2)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller size and raises no error.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{ans} = \sum_{l=1}^{L} a1_{l}\, a2_{l}$$
+!   $$ ans = \sum_{l=1}^{L} a1_{l} a2_{l} $$
 !
 !   where $L$ is `SIZE(a1)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 11](|base|Utility/examples/Matmul__test_11.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(3), a2(3)
-! REAL(DFP) :: ans
-! INTEGER(I4B) :: ii
-!
-! a1 = [(REAL(ii, DFP), ii = 1, 3)]
-! a2 = [(0.5_DFP * REAL(ii, DFP), ii = 1, 3)]
-!
-! ans = 0.0_DFP
-! CALL Matmul_(a1, a2, ans)
-!
-! ! a1 . a2 = 0.5 * (1 + 4 + 9)
-! CALL OK(ABS(ans - 7.0_DFP) .LT. tol, "value of the result")
-! CALL OK(ABS(ans - DOT_PRODUCT(a1, a2)) .LT. tol, &
-!         "same as DOT_PRODUCT")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul]]
 
 INTERFACE Matmul_
   MODULE PURE SUBROUTINE matmul_r1_r1_(a1, a2, ans)
     REAL(DFP), INTENT(IN) :: a1(:)
+    !! first vector
     REAL(DFP), INTENT(IN) :: a2(:)
+    !! second vector
     REAL(DFP), INTENT(INOUT) :: ans
+    !! dot product of `a1` and `a2`
   END SUBROUTINE matmul_r1_r1_
 END INTERFACE Matmul_
 
@@ -1965,74 +1069,39 @@ END INTERFACE Matmul_
 ! date: 2021-04-03
 ! summary: Contracts a vector with a rank-3 array.
 !
-! Description:
-!   Contracts the last index of `a1` with the first index of `a2`.
-!   The result has rank 2.
+! Contracts the vector `a1` with the first index of the rank-3 array
+! `a2`. The result `ans` has rank 2.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(1) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(3) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1)`
+! @note
+! `SIZE(a1)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller size and raises no error.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), rank(2) - shape
-!     `(SIZE(a2, 2), SIZE(a2, 3))`
+!   ans : REAL(DFP) - rank 2, shape `(SIZE(a2, 2), SIZE(a2, 3))`
 !
 ! Formula:
-!   $$\mathrm{ans}_{ij} = \sum_{l=1}^{L} a1_{l}\, a2_{lij}$$
+!   $$ ans_{ij} = \sum_{l=1}^{L} a1_{l} a2_{lij} $$
 !
 !   where $L$ is `SIZE(a1)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 12](|base|Utility/examples/Matmul_test_12.F90)
+! - [test 14](|base|Utility/examples/Matmul_test_14.F90)
+!   with different sizes of the contracted index
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(3), a2(3, 2, 4)
-! REAL(DFP) :: ans(2, 4)
-! REAL(DFP) :: ref(2, 4)
-! INTEGER(I4B) :: ii
-!
-! a1 = [(REAL(ii, DFP), ii = 1, 3)]
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [3_I4B, 2_I4B, 4_I4B])
-!
-! ans = Matmul(a1, a2)
-!
-! ! reference: contract the last index of a1 with the first
-! ! index of a2 by using the intrinsic MATMUL on reshaped arrays
-! ref = RESHAPE(MATMUL(a1, RESHAPE(a2, [3_I4B, 8_I4B])), SHAPE(ref))
-! CALL OK(ALL(ABS(ans - ref) .LT. tol), "same as the reference")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1) - 7.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 4) - 70.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the shape of the result
-! CALL OK(ALL(SHAPE(Matmul(a1, a2)) .EQ. [2, 4]), &
-!         "shape of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul_]]
 
 INTERFACE Matmul
   MODULE PURE FUNCTION matmul_r1_r3(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:)
+    !! vector, summed against the first index of `a2`
     REAL(DFP), INTENT(IN) :: a2(:, :, :)
+    !! array of rank 3, summed over its first index
     REAL(DFP) :: ans(SIZE(a2, 2), SIZE(a2, 3))
+    !! result of rank 2
   END FUNCTION matmul_r1_r3
 END INTERFACE Matmul
 
@@ -2044,87 +1113,42 @@ END INTERFACE Matmul
 ! date: 2021-04-03
 ! summary: Contracts a vector with a rank-3 array without allocation.
 !
-! Description:
-!   Same as `Matmul(a1, a2)` for a vector and a rank-3 array,
-!   but the result is written into `ans`.
+! Contracts the vector `a1` with the first index of the rank-3 array
+! `a2`. This gives the same values as `Matmul`, but the result goes
+! into `ans`. The routine does not allocate memory.
 !
-!   - `ans` should be allocated by the caller, and it can be larger
-!     than the result.
-!   - Only `ans(1:nrow, 1:ncol)` is written.
-!     The rest of `ans` is not changed.
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
+! The caller allocates `ans`. It may be larger than the result.
+! The routine writes only `ans(1:nrow, 1:ncol)`.
+! The rest of `ans` keeps its values.
+! The extents of the result come back in `nrow` and `ncol`.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(1) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(3) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1)`
-!   ans : REAL(DFP), rank(2), INTENT(INOUT) - result,
-!     each extent of `ans` should be at least the matching extent
-!     returned below
-!   nrow : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 2)`
-!   ncol : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 3)`
+! @note
+! `SIZE(a1)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller size and raises no error.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{ans}_{ij} = \sum_{l=1}^{L} a1_{l}\, a2_{lij}$$
+!   $$ ans_{ij} = \sum_{l=1}^{L} a1_{l} a2_{lij} $$
 !
 !   where $L$ is `SIZE(a1)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE MatmulUtility, ONLY: Matmul_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 12](|base|Utility/examples/Matmul__test_12.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(3), a2(3, 2, 4)
-! REAL(DFP) :: ans(3, 5)
-! REAL(DFP) :: ref(2, 4)
-! INTEGER(I4B) :: nrow, ncol
-! INTEGER(I4B) :: ii
-!
-! a1 = [(REAL(ii, DFP), ii = 1, 3)]
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [3_I4B, 2_I4B, 4_I4B])
-!
-! ! ans is larger than needed, only a part of it is written
-! ans = 0.0_DFP
-! CALL Matmul_(a1, a2, ans, nrow, ncol)
-!
-! ! the size of the written part
-! CALL OK(ALL([nrow, ncol] .EQ. [2, 4]), &
-!         "size of the result")
-!
-! ! same as the function version
-! ref = Matmul(a1, a2)
-! CALL OK(ALL(ABS(ans(1:nrow, 1:ncol) - ref) .LT. tol), &
-!         "same as Matmul")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1) - 7.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 4) - 70.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the rest of ans is not changed
-! CALL OK(ABS(SUM(ans) - SUM(ref)) .LT. tol, "rest is untouched")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul]]
 
 INTERFACE Matmul_
   MODULE PURE SUBROUTINE matmul_r1_r3_(a1, a2, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: a1(:)
+    !! vector, summed against the first index of `a2`
     REAL(DFP), INTENT(IN) :: a2(:, :, :)
+    !! array of rank 3, summed over its first index
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! result of rank 2, at least `nrow` by `ncol`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! extents of the result: `SIZE(a2, 2)` and `SIZE(a2, 3)`
   END SUBROUTINE matmul_r1_r3_
 END INTERFACE Matmul_
 
@@ -2136,74 +1160,40 @@ END INTERFACE Matmul_
 ! date: 2021-04-03
 ! summary: Contracts a vector with a rank-4 array.
 !
-! Description:
-!   Contracts the last index of `a1` with the first index of `a2`.
-!   The result has rank 3.
+! Contracts the vector `a1` with the first index of the rank-4 array
+! `a2`. The result `ans` has rank 3.
 !
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
-!
-! Arguments:
-!   a1 : REAL(DFP), rank(1) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(4) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1)`
+! @note
+! `SIZE(a1)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller size and raises no error.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), rank(3) - shape
+!   ans : REAL(DFP) - rank 3, shape
 !     `(SIZE(a2, 2), SIZE(a2, 3), SIZE(a2, 4))`
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijk} = \sum_{l=1}^{L} a1_{l}\, a2_{lijk}$$
+!   $$ ans_{ijk} = \sum_{l=1}^{L} a1_{l} a2_{lijk} $$
 !
 !   where $L$ is `SIZE(a1)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 13](|base|Utility/examples/Matmul_test_13.F90)
+! - [test 14](|base|Utility/examples/Matmul_test_14.F90)
+!   with an empty `a1`
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(3), a2(3, 2, 2, 2)
-! REAL(DFP) :: ans(2, 2, 2)
-! REAL(DFP) :: ref(2, 2, 2)
-! INTEGER(I4B) :: ii
-!
-! a1 = [(REAL(ii, DFP), ii = 1, 3)]
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [3_I4B, 2_I4B, 2_I4B, 2_I4B])
-!
-! ans = Matmul(a1, a2)
-!
-! ! reference: contract the last index of a1 with the first
-! ! index of a2 by using the intrinsic MATMUL on reshaped arrays
-! ref = RESHAPE(MATMUL(a1, RESHAPE(a2, [3_I4B, 8_I4B])), SHAPE(ref))
-! CALL OK(ALL(ABS(ans - ref) .LT. tol), "same as the reference")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1) - 7.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 2, 2) - 70.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the shape of the result
-! CALL OK(ALL(SHAPE(Matmul(a1, a2)) .EQ. [2, 2, 2]), &
-!         "shape of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul_]]
 
 INTERFACE Matmul
   MODULE PURE FUNCTION matmul_r1_r4(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:)
+    !! vector, summed against the first index of `a2`
     REAL(DFP), INTENT(IN) :: a2(:, :, :, :)
+    !! array of rank 4, summed over its first index
     REAL(DFP) :: ans(SIZE(a2, 2), SIZE(a2, 3), SIZE(a2, 4))
+    !! result of rank 3
   END FUNCTION matmul_r1_r4
 END INTERFACE Matmul
 
@@ -2215,88 +1205,42 @@ END INTERFACE Matmul
 ! date: 2021-04-03
 ! summary: Contracts a vector with a rank-4 array without allocation.
 !
-! Description:
-!   Same as `Matmul(a1, a2)` for a vector and a rank-4 array,
-!   but the result is written into `ans`.
+! Contracts the vector `a1` with the first index of the rank-4 array
+! `a2`. This gives the same values as `Matmul`, but the result goes
+! into `ans`. The routine does not allocate memory.
 !
-!   - `ans` should be allocated by the caller, and it can be larger
-!     than the result.
-!   - Only `ans(1:dim1, 1:dim2, 1:dim3)` is written.
-!     The rest of `ans` is not changed.
-!   - The sizes of the contracted indices should be equal. This is
-!     not checked: if they differ, only the first `MIN(n, m)` terms
-!     are summed, with `n = SIZE(a1, RANK(a1))` and
-!     `m = SIZE(a2, 1)`, and no error is raised.
+! The caller allocates `ans`. It may be larger than the result.
+! The routine writes only `ans(1:dim1, 1:dim2, 1:dim3)`.
+! The rest of `ans` keeps its values.
+! The extents of the result come back in `dim1`, `dim2` and `dim3`.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(1) - first array, the last index is contracted
-!   a2 : REAL(DFP), rank(4) - second array, the first index is contracted,
-!     `SIZE(a2, 1) = SIZE(a1)`
-!   ans : REAL(DFP), rank(3), INTENT(INOUT) - result,
-!     each extent of `ans` should be at least the matching extent
-!     returned below
-!   dim1 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 2)`
-!   dim2 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 3)`
-!   dim3 : INTEGER(I4B), INTENT(OUT) - `SIZE(a2, 4)`
+! @note
+! `SIZE(a1)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller size and raises no error.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{ans}_{ijk} = \sum_{l=1}^{L} a1_{l}\, a2_{lijk}$$
+!   $$ ans_{ijk} = \sum_{l=1}^{L} a1_{l} a2_{lijk} $$
 !
 !   where $L$ is `SIZE(a1)`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE MatmulUtility, ONLY: Matmul
-! USE MatmulUtility, ONLY: Matmul_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 13](|base|Utility/examples/Matmul__test_13.F90)
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(3), a2(3, 2, 2, 2)
-! REAL(DFP) :: ans(3, 3, 3)
-! REAL(DFP) :: ref(2, 2, 2)
-! INTEGER(I4B) :: dim1, dim2, dim3
-! INTEGER(I4B) :: ii
-!
-! a1 = [(REAL(ii, DFP), ii = 1, 3)]
-! a2 = RESHAPE([(0.5_DFP * REAL(ii, DFP), ii = 1, 24)], &
-!              [3_I4B, 2_I4B, 2_I4B, 2_I4B])
-!
-! ! ans is larger than needed, only a part of it is written
-! ans = 0.0_DFP
-! CALL Matmul_(a1, a2, ans, dim1, dim2, dim3)
-!
-! ! the size of the written part
-! CALL OK(ALL([dim1, dim2, dim3] .EQ. [2, 2, 2]), &
-!         "size of the result")
-!
-! ! same as the function version
-! ref = Matmul(a1, a2)
-! CALL OK(ALL(ABS(ans(1:dim1, 1:dim2, 1:dim3) - ref) .LT. tol), &
-!         "same as Matmul")
-!
-! ! first and last entries computed by hand
-! CALL OK(ABS(ans(1, 1, 1) - 7.0_DFP) .LT. tol, &
-!         "first entry")
-! CALL OK(ABS(ans(2, 2, 2) - 70.0_DFP) .LT. tol, &
-!         "last entry")
-!
-! ! the rest of ans is not changed
-! CALL OK(ABS(SUM(ans) - SUM(ref)) .LT. tol, "rest is untouched")
-!
-! END PROGRAM main
-!```
+! See also: [[Matmul]]
 
 INTERFACE Matmul_
   MODULE PURE SUBROUTINE matmul_r1_r4_(a1, a2, ans, dim1, dim2, dim3)
     REAL(DFP), INTENT(IN) :: a1(:)
+    !! vector, summed against the first index of `a2`
     REAL(DFP), INTENT(IN) :: a2(:, :, :, :)
+    !! array of rank 4, summed over its first index
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
+    !! result of rank 3, at least `dim1` by `dim2` by `dim3`
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
+    !! extents of the result: `SIZE(a2, 2)`, `SIZE(a2, 3)`, `SIZE(a2, 4)`
   END SUBROUTINE matmul_r1_r4_
 END INTERFACE Matmul_
 

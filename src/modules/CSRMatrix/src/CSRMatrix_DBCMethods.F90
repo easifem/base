@@ -26,10 +26,35 @@ PUBLIC :: ApplyDBC
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-07-14
+! summary: Applies Dirichlet boundary conditions to a square CSR matrix
+!
+! Zeros the rows and the columns of the Dirichlet degrees of freedom.
+! Then it sets their diagonal entries to one.
+!
+! The sparsity pattern does not change. The method does not touch a
+! right-hand side vector.
+!
+! @note
+! Every row in `dbcptrs` must store its diagonal entry in the pattern.
+! @endnote
+!
+! @note
+! If the diagonal positions are not yet stored, the method finds and
+! stores them in `obj%csr`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/ApplyDBC_test_1.F90)
+
 INTERFACE ApplyDBC
   MODULE SUBROUTINE csrMat_ApplyDBC(obj, dbcptrs)
     CLASS(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix, changed in place
     INTEGER(I4B), INTENT(IN) :: dbcptrs(:)
+    !! row numbers of the Dirichlet degrees of freedom, in 1..SIZE(obj, 1)
   END SUBROUTINE csrMat_ApplyDBC
 END INTERFACE ApplyDBC
 

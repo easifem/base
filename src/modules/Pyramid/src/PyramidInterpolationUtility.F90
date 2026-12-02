@@ -54,42 +54,68 @@ INTEGER(I4B), PARAMETER :: CONST_MIN_NODES_FACE = 3
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 Aug 2022
-! summary: Returns the total number of degree of freedom for a
-! lagrange polynomial on Pyramid
+! date: 2022-08-14
+! summary: Returns the total number of DOF of a Pyramid.
+!
+! This function returns the number of degrees of freedom of the given
+! `order` on a Pyramid. It counts the DOF on the vertices, edges, faces
+! and inside.
+!
+! The result uses the Lagrange formula. It does not depend on
+! `baseContinuity` and `baseInterpolation`.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeDOF_Pyramid_test_1.F90)
+!
+! See also: [[GetTotalInDOF_Pyramid]], [[LagrangeDOF_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION GetTotalDOF_Pyramid(order, baseContinuity, &
                                            baseInterpolation) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
+    !! order of the polynomial
     CHARACTER(*), INTENT(IN) :: baseContinuity
+    !! continuity of the basis, such as "H1"; not used
     CHARACTER(*), INTENT(IN) :: baseInterpolation
+    !! basis family, such as "Lagrange"; not used
     INTEGER(I4B) :: ans
+    !! total number of DOF
   END FUNCTION GetTotalDOF_Pyramid
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                  LagrangeInDOF_Pyramid
+!                                                    GetTotalInDOF_Pyramid
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 Aug 2022
-! summary:         Returns the total number of degree of freedom for a
-! lagrange polynomial on an edge of a Pyramid
+! date: 2022-08-14
+! summary: Returns the number of DOF strictly inside a Pyramid.
 !
-!# Introduction
+! This function counts the degrees of freedom of the given `order` that
+! lie inside the Pyramid. DOF on its vertices, edges and faces are not
+! counted.
 !
-!- Returns the total number of degree of freedom for a
-! lagrange polynomial on an edge of a Pyramid
-!- These dof are strictly inside the Pyramid
+! The result uses the Lagrange formula. It does not depend on
+! `baseContinuity` and `baseInterpolation`.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeDOF_Pyramid_test_1.F90)
+!
+! See also: [[GetTotalDOF_Pyramid]], [[LagrangeInDOF_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION GetTotalInDOF_Pyramid(order, baseContinuity, &
                                              baseInterpolation) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
+    !! order of the polynomial
     CHARACTER(*), INTENT(IN) :: baseContinuity
+    !! continuity of the basis, such as "H1"; not used
     CHARACTER(*), INTENT(IN) :: baseInterpolation
+    !! basis family, such as "Lagrange"; not used
     INTEGER(I4B) :: ans
+    !! number of DOF inside the Pyramid
   END FUNCTION GetTotalInDOF_Pyramid
 END INTERFACE
 
@@ -99,15 +125,30 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-07
-! summary:  This function returns the edge connectivity of Pyramid
+! summary: Returns the edge connectivity of a Pyramid.
+!
+! This function returns the two vertex numbers of each of the 8 edges.
+! Column `j` of `ans` holds the vertices of edge `j`.
+! Vertex numbers start at 1.
+!
+! The result does not depend on `baseInterpol` and `baseContinuity`.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/GetEdgeConnectivity_Pyramid_test_1.F90)
+!
+! See also: [[FacetConnectivity_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION EdgeConnectivity_Pyramid( &
     & baseInterpol,  &
     & baseContinuity) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: baseInterpol
+    !! basis family, such as "Lagrange"; not used
     CHARACTER(*), INTENT(IN) :: baseContinuity
+    !! continuity of the basis, such as "H1"; not used
     INTEGER(I4B) :: ans(2, CONST_tEDGES)
+    !! `ans(:, j)` holds the two vertex numbers of edge `j`
   END FUNCTION EdgeConnectivity_Pyramid
 END INTERFACE
 
@@ -117,18 +158,35 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-08-10
-! summary:  This function returns the facet-connectivity of Pyramid
+! summary: Returns the facet connectivity of a Pyramid.
+!
+! This function returns, for each of the 5 facets, the number of
+! vertices, the element type and the vertex numbers.
+! Facet 1 is the quadrangle base. Facets 2 to 5 are triangles.
+! Vertex numbers start at 1.
+!
+! The result does not depend on `baseInterpol` and `baseContinuity`.
+!
+! Unused entries in a column are 0.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/GetFaceConnectivity_Pyramid_test_1.F90)
+!
+! See also: [[EdgeConnectivity_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION FacetConnectivity_Pyramid( &
     & baseInterpol, &
     & baseContinuity) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: baseInterpol
+    !! basis family, such as "Lagrange"; not used
     CHARACTER(*), INTENT(IN) :: baseContinuity
+    !! continuity of the basis, such as "H1"; not used
     INTEGER(I4B) :: ans(2 + CONST_MAX_NODES_FACE, CONST_tFACES)
-    !! ans(1, iface) contains the total nodes in facet (iface)
-    !! ans(2, iface) contains the integer name of facet element
-    !! ans(3:2+ans(1,iface), iface ) contains the node numbers
+    !! `ans(1, iface)` is the number of vertices of facet `iface`
+    !! `ans(2, iface)` is the integer name of the facet element
+    !! `ans(3:2+ans(1,iface), iface)` are the vertex numbers
   END FUNCTION FacetConnectivity_Pyramid
 END INTERFACE
 
@@ -138,18 +196,27 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-03
-! summary:  Returns the coordinate of reference element
+! summary: Returns the domain of the reference Pyramid as a string.
+!
+! This function will describe the reference element for the
+! given continuity and interpolation family.
+!
+! @note
+! The routine is not implemented yet. It writes a work-in-progress
+! message to `stderr` and leaves `ans` undefined.
+! @endnote
 
 INTERFACE
   MODULE FUNCTION RefElemDomain_Pyramid(baseContinuity, baseInterpol) &
     & RESULT(ans)
     CHARACTER(*), INTENT(IN) :: baseContinuity
-    !! Cointinuity (conformity) of basis functions
-    !! "H1", "HDiv", "HCurl", "DG"
+    !! Continuity (conformity) of the basis functions.
+    !! One of "H1", "HDiv", "HCurl", "DG".
     CHARACTER(*), INTENT(IN) :: baseInterpol
-    !! Basis function family for Interpolation
-    !! Lagrange, Hierarchy, Serendipity, Hermit, Orthogonal
+    !! Basis function family for interpolation.
+    !! One of Lagrange, Hierarchy, Serendipity, Hermit, Orthogonal.
     TYPE(String) :: ans
+    !! Domain of the reference Pyramid, not set yet.
   END FUNCTION RefElemDomain_Pyramid
 END INTERFACE
 
@@ -158,13 +225,22 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 Aug 2022
-! summary:         Returns the degree of monomials for Lagrange polynomials
+! date: 2022-08-18
+! summary: Returns the degrees of the monomials of Lagrange polynomials.
+!
+! This function will return the exponents of the monomials of the
+! Lagrange polynomials of the given `order` on a Pyramid.
+!
+! @note
+! The routine is not implemented yet. It leaves `ans` unallocated.
+! @endnote
 
 INTERFACE
   MODULE PURE FUNCTION LagrangeDegree_Pyramid(order) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
+    !! order of the polynomial
     INTEGER(I4B), ALLOCATABLE :: ans(:, :)
+    !! degrees of the monomials
   END FUNCTION LagrangeDegree_Pyramid
 END INTERFACE
 
@@ -173,14 +249,28 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 Aug 2022
-! summary:         Returns the total number of degree of freedom for a
-! lagrange polynomial on Pyramid
+! date: 2022-08-14
+! summary: Returns the total number of Lagrange DOF of a Pyramid.
+!
+! This function returns the number of degrees of freedom of a Lagrange
+! polynomial of the given `order` on a Pyramid. It counts the DOF on
+! the vertices, edges, faces and inside.
+!
+! Formula:
+!   $$ \frac{(p+1)(p+2)(2p+3)}{6} $$
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeDOF_Pyramid_test_1.F90)
+!
+! See also: [[LagrangeInDOF_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION LagrangeDOF_Pyramid(order) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
+    !! order of the polynomial, `p` in the formula
     INTEGER(I4B) :: ans
+    !! total number of DOF
   END FUNCTION LagrangeDOF_Pyramid
 END INTERFACE
 
@@ -189,20 +279,35 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 Aug 2022
-! summary:         Returns the total number of degree of freedom for a
-! lagrange polynomial in cell of Pyramid
+! date: 2022-08-14
+! summary: Returns the number of Lagrange DOF strictly inside a Pyramid.
 !
-!# Introduction
+! This function counts the degrees of freedom of a Lagrange polynomial
+! of the given `order` that lie inside the Pyramid. DOF on its vertices,
+! edges and faces are not counted.
 !
-!- Returns the total number of degree of freedom for a
-! lagrange polynomial in cell of Pyramid
-!- These dof are strictly inside the Pyramid
+! The result is 0 for `order` 1 and 2.
+!
+! @note
+! The routine does not check `order`. The formula gives -1 for
+! `order` 0.
+! @endnote
+!
+! Formula:
+!   $$ \frac{(p-1)(p-2)(2p-3)}{6} $$
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeDOF_Pyramid_test_1.F90)
+!
+! See also: [[LagrangeDOF_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION LagrangeInDOF_Pyramid(order) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
+    !! order of the polynomial, `p` in the formula
     INTEGER(I4B) :: ans
+    !! number of DOF inside the Pyramid
   END FUNCTION LagrangeInDOF_Pyramid
 END INTERFACE
 
@@ -211,25 +316,29 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 Aug 2022
-! summary: Returns equidistance points in Pyramid
+! date: 2022-08-14
+! summary: Returns the equidistant points strictly inside a Pyramid.
 !
-!# Introduction
+! This function will return the uniformly spaced points that lie
+! inside the Pyramid. It will skip points on the edges and faces.
 !
-!- This function returns the equidistance points in Pyramid
-!- All points are inside the Pyramid
+! @note
+! The routine is not implemented yet. It leaves `ans` unallocated.
+! @endnote
+!
+! See also: [[EquidistancePoint_Pyramid]], [[LagrangeInDOF_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION EquidistanceInPoint_Pyramid(order, xij) &
     & RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-  !! order
+    !! order of the polynomial
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-  !! coordinates of point 1 and point 2 in $x_{iJ}$ format
-  !! number of rows = nsd
-  !! number of cols = 4
+    !! vertex coordinates in $x_{iJ}$ format
+    !! number of rows = nsd
+    !! number of cols = 5
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-  !! returned coordinates in $x_{iJ}$ format
+    !! returned coordinates in $x_{iJ}$ format
   END FUNCTION EquidistanceInPoint_Pyramid
 END INTERFACE
 
@@ -238,48 +347,75 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 12 Aug 2022
-! summary: Returns the nodal coordinates of higher order Pyramid element
+! date: 2022-08-12
+! summary: Returns the equidistant nodal coordinates of a Pyramid.
 !
-!# Introduction
+! This function allocates `ans` for a Pyramid of the given `order`.
+! It spreads the nodes uniformly.
+! The coordinates are in $x_{iJ}$ format, one column per node.
+! The number of rows is 3. The number of columns is
+! `LagrangeDOF_Pyramid(order)`.
 !
-!- This function returns the nodal coordinates of higher order
-! Pyramid element
-!- The coordinates are distributed uniformly
-!- These coordinates can be used to construct lagrange polynomials
-!- The returned coordinates are in $x_{iJ}$ format.
-!- The node numbering is according to Gmsh convention.
+! @note
+! The routine does not fill `ans` yet. The values stay undefined.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/EquidistancePoint_Pyramid_test_1.F90)
+!
+! See also: [[LagrangeDOF_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION EquidistancePoint_Pyramid(order, xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-  !! order
+    !! order of the polynomial
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-  !! coordinates of point 1 and point 2 in $x_{iJ}$ format
-  !! number of rows = nsd
-  !! number of cols = 3
+    !! vertex coordinates in $x_{iJ}$ format
+    !! number of rows = nsd
+    !! number of cols = 5
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-  !! returned coordinates in $x_{iJ}$ format
+    !! returned coordinates in $x_{iJ}$ format
   END FUNCTION EquidistancePoint_Pyramid
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!
+!                                              EquidistancePoint_Pyramid_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-12
+! summary: Computes the equidistant nodal coordinates of a Pyramid.
+!
+! This routine works like [[EquidistancePoint_Pyramid]], but it does not
+! allocate memory. You must pass a preallocated `ans`.
+! It sets `nrow` to 3 and `ncol` to `LagrangeDOF_Pyramid(order)`.
+! `ans` needs at least `nrow` rows and `ncol` columns.
+!
+! @note
+! The routine does not fill `ans` yet. It only sets `nrow` and `ncol`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/EquidistancePoint_Pyramid_test_1.F90)
+!
+! See also: [[EquidistancePoint_Pyramid]], [[LagrangeDOF_Pyramid]]
 
 INTERFACE
   MODULE PURE SUBROUTINE EquidistancePoint_Pyramid_(order, ans, nrow, ncol, &
                                                     xij)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order
+    !! order of the polynomial
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! returned coordinates in $x_{iJ}$ format
+    !! coordinates in $x_{iJ}$ format, one column per node
+    !! needs at least 3 rows and `LagrangeDOF_Pyramid(order)` columns
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns in ans
+    !! number of rows and columns of `ans` that the routine fills
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! coordinates of point 1 and point 2 in $x_{iJ}$ format
+    !! vertex coordinates in $x_{iJ}$ format
     !! number of rows = nsd
-    !! number of cols = 3
+    !! number of cols = 5
   END SUBROUTINE EquidistancePoint_Pyramid_
 END INTERFACE
 
@@ -288,22 +424,39 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 Aug 2022
-! summary:         Interpolation point on Pyramid
+! date: 2022-08-18
+! summary: Returns the interpolation points of a Pyramid.
+!
+! This function returns the coordinates of the interpolation points
+! for the given `order` and point type `ipType`.
+! The coordinates are in $x_{iJ}$ format, one column per point.
+!
+! The function handles only `ipType = Equidistance`. It calls
+! [[EquidistancePoint_Pyramid]]. For any other `ipType`, the function
+! leaves `nodecoord` unallocated.
+!
+! @note
+! `layout`, `alpha`, `beta` and `lambda` are not used yet.
+! @endnote
+!
+! See also: [[InterpolationPoint_Pyramid_]], [[EquidistancePoint_Pyramid]]
 
 INTERFACE
   MODULE FUNCTION InterpolationPoint_Pyramid(order, ipType, layout, &
                                    xij, alpha, beta, lambda) RESULT(nodecoord)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of element
+    !! order of the polynomial
     INTEGER(I4B), INTENT(IN) :: ipType
-    !! interpolation points
+    !! type of interpolation points, such as `Equidistance`
     CHARACTER(*), INTENT(IN) :: layout
-    !! layout
+    !! layout of the points, not used yet
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! coords of vertices in $x_{iJ}$ format
+    !! vertex coordinates in $x_{iJ}$ format
+    !! number of rows = nsd
+    !! number of cols = 5
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
-    !! Alpha, beta, and lambda
+    !! parameters of the Jacobi and ultraspherical polynomials,
+    !! not used yet
     REAL(DFP), ALLOCATABLE :: nodecoord(:, :)
     !! interpolation points in $x_{iJ}$ format
   END FUNCTION InterpolationPoint_Pyramid
@@ -314,26 +467,38 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 Aug 2022
-! summary:         Interpolation point on Pyramid
+! date: 2022-08-18
+! summary: Computes the interpolation points of a Pyramid.
+!
+! This routine works like [[InterpolationPoint_Pyramid]], but it does
+! not allocate memory. You must pass a preallocated `ans`.
+!
+! @note
+! The routine is not implemented yet. It writes an error message to
+! `stderr` and leaves `ans`, `nrow` and `ncol` undefined.
+! @endnote
+!
+! See also: [[InterpolationPoint_Pyramid]]
 
 INTERFACE
   MODULE SUBROUTINE InterpolationPoint_Pyramid_(order, ipType, ans, &
                                  nrow, ncol, layout, xij, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of element
+    !! order of the polynomial
     INTEGER(I4B), INTENT(IN) :: ipType
-    !! interpolation points
+    !! type of interpolation points, such as `Equidistance`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! interpolation points in $x_{iJ}$ format
+    !! interpolation points in $x_{iJ}$ format, one column per point
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns in ans
+    !! number of rows and columns of `ans` that the routine fills
     CHARACTER(*), INTENT(IN) :: layout
-    !! layout
+    !! layout of the points
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! coords of vertices in $x_{iJ}$ format
+    !! vertex coordinates in $x_{iJ}$ format
+    !! number of rows = nsd
+    !! number of cols = 5
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
-    !! Alpha, beta, and lambda
+    !! parameters of the Jacobi and ultraspherical polynomials
   END SUBROUTINE InterpolationPoint_Pyramid_
 END INTERFACE
 
@@ -341,16 +506,33 @@ END INTERFACE
 !                                                  LagrangeCoeff_Pyramid
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Returns the coefficients of one Lagrange polynomial of a Pyramid.
+!
+! This function returns the coefficients of the `i`th Lagrange
+! polynomial of the given `order`. The polynomial is 1 at the `i`th
+! point of `xij` and 0 at the other points.
+!
+! The function builds the Vandermonde matrix from `xij` and solves a
+! linear system with it.
+!
+! @note
+! `SIZE(xij, 2)` must equal `LagrangeDOF_Pyramid(order)`.
+! @endnote
+!
+! See also: [[LagrangeCoeff_Pyramid1_]]
+
 INTERFACE LagrangeCoeff_Pyramid
   MODULE FUNCTION LagrangeCoeff_Pyramid1(order, i, xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! order of the polynomial
     INTEGER(I4B), INTENT(IN) :: i
-    !! ith coefficients for lagrange polynomial
+    !! index of the Lagrange polynomial, from 1 to `SIZE(xij, 2)`
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! points in xij format, size(xij,2)
+    !! interpolation points in $x_{iJ}$ format, one column per point
     REAL(DFP) :: ans(SIZE(xij, 2))
-    !! coefficients
+    !! coefficients of the `i`th Lagrange polynomial
   END FUNCTION LagrangeCoeff_Pyramid1
 END INTERFACE LagrangeCoeff_Pyramid
 
@@ -358,19 +540,38 @@ END INTERFACE LagrangeCoeff_Pyramid
 !                                                   LagrangeCoeff_Pyramid
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Returns the coefficients of one Lagrange polynomial of a Pyramid.
+!
+! This function returns the coefficients of the `i`th Lagrange
+! polynomial. You pass the Vandermonde matrix `v` of the
+! interpolation points. The polynomial is 1 at the `i`th point
+! and 0 at the other points.
+!
+! The function factorizes a copy of `v`. It leaves `v` unchanged.
+! Use [[LagrangeCoeff_Pyramid3]] if you already have the factors.
+!
+! @note
+! `order` and `isVandermonde` are not used. `isVandermonde` only lets
+! the compiler tell this function from the other specific functions.
+! @endnote
+!
+! See also: [[LagrangeCoeff_Pyramid2_]]
+
 INTERFACE LagrangeCoeff_Pyramid
   MODULE FUNCTION LagrangeCoeff_Pyramid2(order, i, v, isVandermonde) &
     & RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial, it should be SIZE(v,2)-1
+    !! order of the polynomial, not used
     INTEGER(I4B), INTENT(IN) :: i
-    !! coefficient for ith lagrange polynomial
+    !! index of the Lagrange polynomial, from 1 to `SIZE(v, 1)`
     REAL(DFP), INTENT(IN) :: v(:, :)
-    !! vandermonde matrix size should be (order+1,order+1)
+    !! Vandermonde matrix, a square matrix
     LOGICAL(LGT), INTENT(IN) :: isVandermonde
-    !! This is just to resolve interface issue
+    !! only selects this specific function, its value is not used
     REAL(DFP) :: ans(SIZE(v, 1))
-    !! coefficients
+    !! coefficients of the `i`th Lagrange polynomial
   END FUNCTION LagrangeCoeff_Pyramid2
 END INTERFACE LagrangeCoeff_Pyramid
 
@@ -378,18 +579,36 @@ END INTERFACE LagrangeCoeff_Pyramid
 !                                                  LagrangeCoeff_Pyramid
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Returns the coefficients of one Lagrange polynomial of a Pyramid.
+!
+! This function returns the coefficients of the `i`th Lagrange
+! polynomial. You pass the LU factors of the Vandermonde matrix
+! in `v` and the pivot indices in `ipiv`. The polynomial is 1 at the
+! `i`th point and 0 at the other points.
+!
+! This saves work when you need many polynomials, because you
+! factorize the matrix only once.
+!
+! @note
+! `order` is not used.
+! @endnote
+!
+! See also: [[LagrangeCoeff_Pyramid3_]]
+
 INTERFACE LagrangeCoeff_Pyramid
   MODULE FUNCTION LagrangeCoeff_Pyramid3(order, i, v, ipiv) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial, it should be SIZE(x,2)-1
+    !! order of the polynomial, not used
     INTEGER(I4B), INTENT(IN) :: i
-    !! ith coefficients for lagrange polynomial
+    !! index of the Lagrange polynomial, from 1 to `SIZE(v, 1)`
     REAL(DFP), INTENT(INOUT) :: v(:, :)
-    !! LU decomposition of vandermonde matrix
+    !! LU factors of the Vandermonde matrix
     INTEGER(I4B), INTENT(IN) :: ipiv(:)
-    !! inverse pivoting mapping, compes from LU decomposition
+    !! pivot indices from the LU factorization
     REAL(DFP) :: ans(SIZE(v, 1))
-    !! coefficients
+    !! coefficients of the `i`th Lagrange polynomial
   END FUNCTION LagrangeCoeff_Pyramid3
 END INTERFACE LagrangeCoeff_Pyramid
 
@@ -397,28 +616,44 @@ END INTERFACE LagrangeCoeff_Pyramid
 !                                                  LagrangeCoeff_Pyramid
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Returns the coefficients of all Lagrange polynomials of a Pyramid.
+!
+! This function returns the coefficients of all Lagrange polynomials
+! of the given `order` as a square matrix.
+! The matrix is the inverse of the Vandermonde matrix of `xij`.
+!
+! @note
+! `SIZE(xij, 2)` must equal `LagrangeDOF_Pyramid(order)`.
+! @endnote
+!
+! @note
+! `basisType`, `refPyramid`, `alpha`, `beta` and `lambda` are not
+! used. The Vandermonde matrix always uses the same basis.
+! @endnote
+!
+! See also: [[LagrangeCoeff_Pyramid4_]]
+
 INTERFACE LagrangeCoeff_Pyramid
   MODULE FUNCTION LagrangeCoeff_Pyramid4(order, xij, basisType, &
                                   refPyramid, alpha, beta, lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! order of the polynomial
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! points in xij format, size(xij,2)
+    !! interpolation points in $x_{iJ}$ format, one column per point
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials
-    !! Jacobi (Dubiner)
-    !! Heirarchical
+    !! basis type, not used
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! UNIT * default
-    !! BIUNIT
+    !! reference Pyramid, "UNIT" or "BIUNIT", not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical polynomial parameter
+    !! ultraspherical polynomial parameter, not used
     REAL(DFP) :: ans(SIZE(xij, 2), SIZE(xij, 2))
-    !! coefficients
+    !! coefficients of all Lagrange polynomials
   END FUNCTION LagrangeCoeff_Pyramid4
 END INTERFACE LagrangeCoeff_Pyramid
 
@@ -426,18 +661,30 @@ END INTERFACE LagrangeCoeff_Pyramid
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Computes the coefficients of one Lagrange polynomial of a Pyramid.
+!
+! This routine works like [[LagrangeCoeff_Pyramid1]], but it does not
+! allocate memory. You must pass a preallocated `ans`.
+! It sets `tsize` to `SIZE(xij, 2)` and writes the coefficients to
+! `ans(1:tsize)`.
+!
+! See also: [[LagrangeCoeff_Pyramid1]]
+
 INTERFACE LagrangeCoeff_Pyramid_
   MODULE SUBROUTINE LagrangeCoeff_Pyramid1_(order, i, xij, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! order of the polynomial
     INTEGER(I4B), INTENT(IN) :: i
-    !! ith coefficients for lagrange polynomial
+    !! index of the Lagrange polynomial, from 1 to `SIZE(xij, 2)`
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! points in xij format, size(xij,2)
+    !! interpolation points in $x_{iJ}$ format, one column per point
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(SIZE(xij, 2))
-    !! coefficients
+    !! coefficients of the `i`th Lagrange polynomial
+    !! needs at least `SIZE(xij, 2)` entries
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of coefficients written to `ans`
   END SUBROUTINE LagrangeCoeff_Pyramid1_
 END INTERFACE LagrangeCoeff_Pyramid_
 
@@ -445,21 +692,37 @@ END INTERFACE LagrangeCoeff_Pyramid_
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Computes the coefficients of one Lagrange polynomial of a Pyramid.
+!
+! This routine works like [[LagrangeCoeff_Pyramid2]], but it does not
+! allocate memory. You must pass a preallocated `ans`.
+! It sets `tsize` to `SIZE(v, 1)` and writes the coefficients to
+! `ans(1:tsize)`.
+!
+! @note
+! `order` and `isVandermonde` are not used.
+! @endnote
+!
+! See also: [[LagrangeCoeff_Pyramid2]]
+
 INTERFACE LagrangeCoeff_Pyramid_
   MODULE SUBROUTINE LagrangeCoeff_Pyramid2_(order, i, v, isVandermonde, &
                                             ans, tsize)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial, it should be SIZE(v,2)-1
+    !! order of the polynomial, not used
     INTEGER(I4B), INTENT(IN) :: i
-    !! coefficient for ith lagrange polynomial
+    !! index of the Lagrange polynomial, from 1 to `SIZE(v, 1)`
     REAL(DFP), INTENT(IN) :: v(:, :)
-    !! vandermonde matrix size should be (order+1,order+1)
+    !! Vandermonde matrix, a square matrix
     LOGICAL(LGT), INTENT(IN) :: isVandermonde
-    !! This is just to resolve interface issue
+    !! only selects this specific routine, its value is not used
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    ! ans(SIZE(v, 1))
-    !! coefficients
+    !! coefficients of the `i`th Lagrange polynomial
+    !! needs at least `SIZE(v, 1)` entries
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of coefficients written to `ans`
   END SUBROUTINE LagrangeCoeff_Pyramid2_
 END INTERFACE LagrangeCoeff_Pyramid_
 
@@ -467,51 +730,85 @@ END INTERFACE LagrangeCoeff_Pyramid_
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Computes the coefficients of one Lagrange polynomial of a Pyramid.
+!
+! This routine works like [[LagrangeCoeff_Pyramid3]], but it does not
+! allocate memory. You must pass a preallocated `ans`.
+! It sets `tsize` to `SIZE(v, 1)` and writes the coefficients to
+! `ans(1:tsize)`.
+!
+! @note
+! `order` is not used.
+! @endnote
+!
+! See also: [[LagrangeCoeff_Pyramid3]]
+
 INTERFACE LagrangeCoeff_Pyramid_
   MODULE SUBROUTINE LagrangeCoeff_Pyramid3_(order, i, v, ipiv, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial, it should be SIZE(x,2)-1
+    !! order of the polynomial, not used
     INTEGER(I4B), INTENT(IN) :: i
-    !! ith coefficients for lagrange polynomial
+    !! index of the Lagrange polynomial, from 1 to `SIZE(v, 1)`
     REAL(DFP), INTENT(INOUT) :: v(:, :)
-    !! LU decomposition of vandermonde matrix
+    !! LU factors of the Vandermonde matrix
     INTEGER(I4B), INTENT(IN) :: ipiv(:)
-    !! inverse pivoting mapping, compes from LU decomposition
+    !! pivot indices from the LU factorization
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(SIZE(v, 1))
-    !! coefficients
+    !! coefficients of the `i`th Lagrange polynomial
+    !! needs at least `SIZE(v, 1)` entries
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of coefficients written to `ans`
   END SUBROUTINE LagrangeCoeff_Pyramid3_
 END INTERFACE LagrangeCoeff_Pyramid_
 
 !----------------------------------------------------------------------------
-!
+!                                                 LagrangeCoeff_Pyramid_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Computes the coefficients of all Lagrange polynomials of a Pyramid.
+!
+! This routine works like [[LagrangeCoeff_Pyramid4]], but it does not
+! allocate memory. You must pass a preallocated `ans`.
+! It sets `nrow` and `ncol` to `SIZE(xij, 2)`.
+!
+! @note
+! `SIZE(xij, 2)` must equal `LagrangeDOF_Pyramid(order)`.
+! `ans` needs at least `nrow` rows and `ncol` columns.
+! @endnote
+!
+! @note
+! `basisType`, `refPyramid`, `alpha`, `beta` and `lambda` are not
+! used.
+! @endnote
+!
+! See also: [[LagrangeCoeff_Pyramid4]]
 
 INTERFACE LagrangeCoeff_Pyramid_
   MODULE SUBROUTINE LagrangeCoeff_Pyramid4_(order, xij, basisType, &
                              refPyramid, alpha, beta, lambda, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! order of the polynomial
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! points in xij format, size(xij,2)
+    !! interpolation points in $x_{iJ}$ format, one column per point
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials
-    !! Jacobi (Dubiner)
-    !! Heirarchical
+    !! basis type, not used
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! UNIT * default
-    !! BIUNIT
+    !! reference Pyramid, "UNIT" or "BIUNIT", not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical polynomial parameter
+    !! ultraspherical polynomial parameter, not used
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! ans(SIZE(xij, 2), SIZE(xij, 2))
-    !! coefficients
+    !! coefficients of all Lagrange polynomials
+    !! needs at least `SIZE(xij, 2)` rows and columns
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns of `ans` that the routine fills
   END SUBROUTINE LagrangeCoeff_Pyramid4_
 END INTERFACE LagrangeCoeff_Pyramid_
 
@@ -521,7 +818,17 @@ END INTERFACE LagrangeCoeff_Pyramid_
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-20
-! summary:  quadrature points on Pyramid
+! summary: Returns quadrature points of a Pyramid from an order.
+!
+! This function returns the quadrature points of a Pyramid that integrate
+! a polynomial of the given `order` exactly.
+!
+! @note
+! The function is not implemented yet. It writes an error message to
+! `stdout` and leaves `ans` unallocated.
+! @endnote
+!
+! See also: [[QuadraturePoint_Pyramid2]]
 
 INTERFACE QuadraturePoint_Pyramid
   MODULE FUNCTION QuadraturePoint_Pyramid1(&
@@ -530,20 +837,15 @@ INTERFACE QuadraturePoint_Pyramid
     & refPyramid, &
     & xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of integrand
+    !! order of the integrand
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type
-    !! currently this variable is not used
+    !! quadrature point type, not used yet
     CHARACTER(*), INTENT(IN) :: refPyramid
-    !! Reference triangle
-    !! BIUNIT
-    !! UNIT
+    !! reference Pyramid, "UNIT" or "BIUNIT"
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of triangle.
-    !! The number of rows in xij should be  3.
-    !! The number of columns in xij should be 4
+    !! nodal coordinates of the Pyramid, not used yet
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Quadrature points
+    !! quadrature points
   END FUNCTION QuadraturePoint_Pyramid1
 END INTERFACE QuadraturePoint_Pyramid
 
@@ -553,7 +855,17 @@ END INTERFACE QuadraturePoint_Pyramid
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-20
-! summary:  quadrature points on Pyramid
+! summary: Returns quadrature points of a Pyramid from a point count.
+!
+! This function returns the quadrature points of a Pyramid for the given
+! number of points `nips`.
+!
+! @note
+! The function is not implemented yet. It writes an error message to
+! `stdout` and leaves `ans` unallocated.
+! @endnote
+!
+! See also: [[QuadraturePoint_Pyramid1]]
 
 INTERFACE QuadraturePoint_Pyramid
   MODULE FUNCTION QuadraturePoint_Pyramid2(&
@@ -562,23 +874,15 @@ INTERFACE QuadraturePoint_Pyramid
     & refPyramid, &
     & xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: nips(1)
-    !! nips(1) .LE. 79, then we call
-    !! economical quadrature rules.
-    !! Otherwise, this routine will retport
-    !! error
+    !! number of integration points
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type,
-    !! currently this variable is not used
+    !! quadrature point type, not used yet
     CHARACTER(*), INTENT(IN) :: refPyramid
-    !! Reference triangle
-    !! BIUNIT
-    !! UNIT
+    !! reference Pyramid, "UNIT" or "BIUNIT"
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of triangle.
-    !! The number of rows in xij should be 3
-    !! The number of columns in xij should be 4
+    !! nodal coordinates of the Pyramid, not used yet
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Quadrature points
+    !! quadrature points
   END FUNCTION QuadraturePoint_Pyramid2
 END INTERFACE QuadraturePoint_Pyramid
 
@@ -588,26 +892,31 @@ END INTERFACE QuadraturePoint_Pyramid
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-20
-! summary: Tensor based quadrature points on Pyramid
+! summary: Returns tensor-product quadrature points of a Pyramid.
+!
+! This function returns the quadrature points of a Pyramid that integrate
+! a polynomial of the given `order` exactly.
+!
+! @note
+! The function is not implemented yet. It writes an error message to
+! `stdout` and leaves `ans` unallocated.
+! @endnote
+!
+! See also: [[TensorQuadraturePoint_Pyramid2]]
 
 INTERFACE TensorQuadraturePoint_Pyramid
   MODULE FUNCTION TensorQuadraturePoint_Pyramid1(order, quadType, &
     & refPyramid, xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of integrand
+    !! order of the integrand
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type
-    !! currently this variable is not used
+    !! quadrature point type, not used yet
     CHARACTER(*), INTENT(IN) :: refPyramid
-    !! Reference triangle
-    !! BIUNIT
-    !! UNIT
+    !! reference Pyramid, "UNIT" or "BIUNIT"
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of triangle.
-    !! The number of rows in xij can be 4.
-    !! The number of columns in xij should be 4
+    !! nodal coordinates of the Pyramid, not used yet
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Quadrature points
+    !! quadrature points
   END FUNCTION TensorQuadraturePoint_Pyramid1
 END INTERFACE TensorQuadraturePoint_Pyramid
 
@@ -617,7 +926,17 @@ END INTERFACE TensorQuadraturePoint_Pyramid
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-20
-! summary: Tensor based quadrature points
+! summary: Returns tensor-product quadrature points of a Pyramid.
+!
+! This function returns the quadrature points of a Pyramid for the given
+! numbers of points `nipsx`, `nipsy` and `nipsz` in each direction.
+!
+! @note
+! The function is not implemented yet. It writes an error message to
+! `stdout` and leaves `ans` unallocated.
+! @endnote
+!
+! See also: [[TensorQuadraturePoint_Pyramid1]]
 
 INTERFACE TensorQuadraturePoint_Pyramid
   MODULE FUNCTION TensorQuadraturePoint_Pyramid2( &
@@ -628,24 +947,19 @@ INTERFACE TensorQuadraturePoint_Pyramid
     & refPyramid, &
     & xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: nipsx(1)
-    !! number of integration points in x direction
+    !! number of integration points in the x direction
     INTEGER(I4B), INTENT(IN) :: nipsy(1)
-    !! number of integration points in y direction
+    !! number of integration points in the y direction
     INTEGER(I4B), INTENT(IN) :: nipsz(1)
-    !! number of integration points in z direction
+    !! number of integration points in the z direction
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type
-    !! currently this variable is not used
+    !! quadrature point type, not used yet
     CHARACTER(*), INTENT(IN) :: refPyramid
-    !! Reference triangle
-    !! BIUNIT
-    !! UNIT
+    !! reference Pyramid, "UNIT" or "BIUNIT"
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of triangle.
-    !! The number of rows in xij should be 3
-    !! The number of columns in xij should be 4
+    !! nodal coordinates of the Pyramid, not used yet
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Quadrature points
+    !! quadrature points
   END FUNCTION TensorQuadraturePoint_Pyramid2
 END INTERFACE TensorQuadraturePoint_Pyramid
 
@@ -655,7 +969,18 @@ END INTERFACE TensorQuadraturePoint_Pyramid
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-23
-! summary:  Evaluate all Lagrange polynomials at several points
+! summary: Returns all Lagrange polynomials of a Pyramid at one point.
+!
+! This function evaluates all Lagrange polynomials of the given `order`
+! at the point `x`.
+! The result `ans` has `SIZE(xij, 2)` entries.
+!
+! @note
+! The function is not implemented yet. It returns without computing
+! anything, so `ans` has no defined values.
+! @endnote
+!
+! See also: [[LagrangeEvalAll_Pyramid_]]
 
 INTERFACE LagrangeEvalAll_Pyramid
   MODULE FUNCTION LagrangeEvalAll_Pyramid1( &
@@ -670,97 +995,90 @@ INTERFACE LagrangeEvalAll_Pyramid
     & beta, &
     & lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of Lagrange polynomials
+    !! order of the Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(3)
-    !! point of evaluation
-    !! x(1) is x coord
-    !! x(2) is y coord
-    !! x(3) is z coord
+    !! evaluation point
+    !! `x(1)` is the x coordinate
+    !! `x(2)` is the y coordinate
+    !! `x(3)` is the z coordinate
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
-    !! Interpolation points
-    !! The number of rows in xij is 3
-    !! The number of columns in xij should be equal to total
-    !! degree of freedom
+    !! interpolation points in $x_{iJ}$ format, one column per point
+    !! 3 rows, one column per degree of freedom
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! UNIT *default
-    !! BIUNIT
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! coefficient of Lagrange polynomials
+    !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be computed and returned
-    !! by this routine.
-    !! If firstCall is False, then coeff should be given, which will be
-    !! used.
-    !! Default value of firstCall is True
+    !! if true, the routine computes `coeff`
+    !! if false, the routine uses the `coeff` you pass
+    !! default is true
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
-    !! Legendre
-    !! Lobatto
-    !! Chebyshev
-    !! Jacobi
-    !! Ultraspherical
-    !! Heirarchical
-    !! Orthogonal
+    !! basis type: Monomials (default), Legendre, Lobatto, Chebyshev,
+    !! Jacobi, Ultraspherical, Heirarchical or Orthogonal
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter
+    !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter
+    !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! ultraspherical polynomial parameter
     REAL(DFP) :: ans(SIZE(xij, 2))
-    !! Value of n+1 Lagrange polynomials at point x
+    !! values of the Lagrange polynomials at the point `x`
   END FUNCTION LagrangeEvalAll_Pyramid1
 END INTERFACE LagrangeEvalAll_Pyramid
 
 !----------------------------------------------------------------------------
-!
+!                                             LagrangeEvalAll_Pyramid_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2023-07-23
+! summary: Computes all Lagrange polynomials of a Pyramid at one point.
+!
+! This routine works like [[LagrangeEvalAll_Pyramid]] for one point, but
+! it does not allocate memory. You must pass a preallocated `ans`.
+!
+! @note
+! The routine is not implemented yet. It writes an error message to
+! `stdout` and leaves `ans` and `tsize` undefined.
+! @endnote
+!
+! See also: [[LagrangeEvalAll_Pyramid]]
 
 INTERFACE LagrangeEvalAll_Pyramid_
   MODULE SUBROUTINE LagrangeEvalAll_Pyramid1_(order, x, xij, ans, tsize, &
                  refPyramid, coeff, firstCall, basisType, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of Lagrange polynomials
+    !! order of the Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(3)
-    !! point of evaluation
-    !! x(1) is x coord
-    !! x(2) is y coord
-    !! x(3) is z coord
+    !! evaluation point
+    !! `x(1)` is the x coordinate
+    !! `x(2)` is the y coordinate
+    !! `x(3)` is the z coordinate
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
-    !! Interpolation points
-    !! The number of rows in xij is 3
-    !! The number of columns in xij should be equal to total
-    !! degree of freedom
+    !! interpolation points in $x_{iJ}$ format, one column per point
+    !! 3 rows, one column per degree of freedom
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! Value of n+1 Lagrange polynomials at point x
+    !! values of the Lagrange polynomials at the point `x`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! ans(SIZE(xij, 2))
+    !! number of entries of `ans` that the routine fills
+    !! `tsize = SIZE(xij, 2)`
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! UNIT *default
-    !! BIUNIT
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! coefficient of Lagrange polynomials
+    !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be computed and returned
-    !! by this routine.
-    !! If firstCall is False, then coeff should be given, which will be
-    !! used.
-    !! Default value of firstCall is True
+    !! if true, the routine computes `coeff`
+    !! if false, the routine uses the `coeff` you pass
+    !! default is true
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
-    !! Legendre
-    !! Lobatto
-    !! Chebyshev
-    !! Jacobi
-    !! Ultraspherical
-    !! Heirarchical
-    !! Orthogonal
+    !! basis type: Monomials (default), Legendre, Lobatto, Chebyshev,
+    !! Jacobi, Ultraspherical, Heirarchical or Orthogonal
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter
+    !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter
+    !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! ultraspherical polynomial parameter
   END SUBROUTINE LagrangeEvalAll_Pyramid1_
 END INTERFACE LagrangeEvalAll_Pyramid_
 
@@ -770,7 +1088,18 @@ END INTERFACE LagrangeEvalAll_Pyramid_
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-23
-! summary:  Evaluate all Lagrange polynomials at several points
+! summary: Returns all Lagrange polynomials of a Pyramid at many points.
+!
+! This function evaluates all Lagrange polynomials of the given `order`
+! at the points `x`.
+! The result `ans` has shape `(SIZE(x, 2), SIZE(xij, 2))`.
+!
+! @note
+! The function is not implemented yet. It writes an error message to
+! `stdout` and leaves `ans` undefined.
+! @endnote
+!
+! See also: [[LagrangeEvalAll_Pyramid_]]
 
 INTERFACE LagrangeEvalAll_Pyramid
   MODULE FUNCTION LagrangeEvalAll_Pyramid2( &
@@ -786,88 +1115,90 @@ INTERFACE LagrangeEvalAll_Pyramid
     & lambda &
     & ) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! Order of Lagrange polynomials
+    !! order of the Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! evaluation points, one column per point
+    !! `x(1, :)` holds the x coordinates
+    !! `x(2, :)` holds the y coordinates
+    !! `x(3, :)` holds the z coordinates
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
-    !! Interpolation points
+    !! interpolation points in $x_{iJ}$ format, one column per point
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! UNIT *default
-    !! BIUNIT
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! Coefficient of Lagrange polynomials
+    !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be made
-    !! If firstCall is False, then coeff will be used
-    !! Default value of firstCall is True
+    !! if true, the routine computes `coeff`
+    !! if false, the routine uses the `coeff` you pass
+    !! default is true
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
-    !! Legendre
-    !! Lobatto
-    !! Chebyshev
-    !! Jacobi
-    !! Ultraspherical
-    !! Heirarchical
-    !! Orthogonal
+    !! basis type: Monomials (default), Legendre, Lobatto, Chebyshev,
+    !! Jacobi, Ultraspherical, Heirarchical or Orthogonal
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter
+    !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter
+    !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! ultraspherical polynomial parameter
     REAL(DFP) :: ans(SIZE(x, 2), SIZE(xij, 2))
-    !! Value of n+1 Lagrange polynomials at point x
+    !! values of the Lagrange polynomials at the points `x`
+    !! row: evaluation point, column: Lagrange polynomial
   END FUNCTION LagrangeEvalAll_Pyramid2
 END INTERFACE LagrangeEvalAll_Pyramid
 
 !----------------------------------------------------------------------------
-!
+!                                             LagrangeEvalAll_Pyramid_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2023-07-23
+! summary: Computes all Lagrange polynomials of a Pyramid at many points.
+!
+! This routine works like [[LagrangeEvalAll_Pyramid]] for many points, but
+! it does not allocate memory. You must pass a preallocated `ans`.
+!
+! @note
+! The routine is not implemented yet. It writes an error message to
+! `stdout` and leaves `ans`, `nrow` and `ncol` undefined.
+! @endnote
+!
+! See also: [[LagrangeEvalAll_Pyramid]]
 
 INTERFACE LagrangeEvalAll_Pyramid_
   MODULE SUBROUTINE LagrangeEvalAll_Pyramid2_(order, x, xij, ans, nrow, &
            ncol, refPyramid, coeff, firstCall, basisType, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! Order of Lagrange polynomials
+    !! order of the Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! evaluation points, one column per point
+    !! `x(1, :)` holds the x coordinates
+    !! `x(2, :)` holds the y coordinates
+    !! `x(3, :)` holds the z coordinates
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
-    !! Interpolation points
+    !! interpolation points in $x_{iJ}$ format, one column per point
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! Value of n+1 Lagrange polynomials at point x
+    !! values of the Lagrange polynomials at the points `x`
+    !! row: evaluation point, column: Lagrange polynomial
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! nrow = SIZE(x, 2),
-    !! ncol = SIZE(xij, 2)
+    !! extent of `ans` that the routine fills
+    !! `nrow = SIZE(x, 2)`, `ncol = SIZE(xij, 2)`
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! UNIT *default
-    !! BIUNIT
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! Coefficient of Lagrange polynomials
+    !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be made
-    !! If firstCall is False, then coeff will be used
-    !! Default value of firstCall is True
+    !! if true, the routine computes `coeff`
+    !! if false, the routine uses the `coeff` you pass
+    !! default is true
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
-    !! Legendre
-    !! Lobatto
-    !! Chebyshev
-    !! Jacobi
-    !! Ultraspherical
-    !! Heirarchical
-    !! Orthogonal
+    !! basis type: Monomials (default), Legendre, Lobatto, Chebyshev,
+    !! Jacobi, Ultraspherical, Heirarchical or Orthogonal
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter
+    !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter
+    !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! ultraspherical polynomial parameter
   END SUBROUTINE LagrangeEvalAll_Pyramid2_
 END INTERFACE LagrangeEvalAll_Pyramid_
 
@@ -877,7 +1208,18 @@ END INTERFACE LagrangeEvalAll_Pyramid_
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-23
-! summary:  GradientEvaluate all Lagrange polynomials at several points
+! summary: Returns the gradients of all Lagrange polynomials of a Pyramid.
+!
+! This function returns the gradients of all Lagrange polynomials of the
+! given `order` at the points `x`.
+! The result `ans` has shape `(SIZE(x, 2), SIZE(xij, 2), 3)`.
+!
+! @note
+! The function is not implemented yet. It writes an error message to
+! `stdout` and leaves `ans` undefined.
+! @endnote
+!
+! See also: [[LagrangeGradientEvalAll_Pyramid_]]
 
 INTERFACE LagrangeGradientEvalAll_Pyramid
   MODULE FUNCTION LagrangeGradientEvalAll_Pyramid1( &
@@ -893,89 +1235,95 @@ INTERFACE LagrangeGradientEvalAll_Pyramid
     & lambda &
     & ) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! Order of Lagrange polynomials
+    !! order of the Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! evaluation points, one column per point
+    !! `x(1, :)` holds the x coordinates
+    !! `x(2, :)` holds the y coordinates
+    !! `x(3, :)` holds the z coordinates
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
-    !! Interpolation points
+    !! interpolation points in $x_{iJ}$ format, one column per point
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! UNIT *default
-    !! BIUNIT
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! Coefficient of Lagrange polynomials
+    !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be made
-    !! If firstCall is False, then coeff will be used
-    !! Default value of firstCall is True
+    !! if true, the routine computes `coeff`
+    !! if false, the routine uses the `coeff` you pass
+    !! default is true
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
-    !! Legendre
-    !! Lobatto
-    !! Chebyshev
-    !! Jacobi
-    !! Ultraspherical
-    !! Heirarchical
-    !! Orthogonal
+    !! basis type: Monomials (default), Legendre, Lobatto, Chebyshev,
+    !! Jacobi, Ultraspherical, Heirarchical or Orthogonal
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter
+    !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter
+    !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! ultraspherical polynomial parameter
     REAL(DFP) :: ans(SIZE(x, 2), SIZE(xij, 2), 3)
-    !! Value of gradient of nth order Lagrange polynomials at point x
-    !! The first index denotes point of evaluation
-    !! the second index denotes Lagrange polynomial number
-    !! The third index denotes the spatial dimension in which gradient is
-    !! computed
+    !! gradients of the Lagrange polynomials at the points `x`.
+    !! The first index is the evaluation point.
+    !! The second index is the Lagrange polynomial.
+    !! The third index is the spatial direction.
   END FUNCTION LagrangeGradientEvalAll_Pyramid1
 END INTERFACE LagrangeGradientEvalAll_Pyramid
 
 !----------------------------------------------------------------------------
-!
+!                                      LagrangeGradientEvalAll_Pyramid_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2023-07-23
+! summary: Computes the gradients of all Lagrange polynomials of a Pyramid.
+!
+! This routine works like [[LagrangeGradientEvalAll_Pyramid]], but it does
+! not allocate memory. You must pass a preallocated `ans`.
+!
+! @note
+! The routine is not implemented yet. It writes an error message to
+! `stdout` and leaves `ans`, `dim1`, `dim2` and `dim3` undefined.
+! @endnote
+!
+! See also: [[LagrangeGradientEvalAll_Pyramid]]
 
 INTERFACE LagrangeGradientEvalAll_Pyramid_
   MODULE SUBROUTINE LagrangeGradientEvalAll_Pyramid1_(order, x, xij, ans, &
            dim1, dim2, dim3, refPyramid, coeff, firstCall, basisType, alpha, &
                                                       beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! Order of Lagrange polynomials
+    !! order of the Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! evaluation points, one column per point
+    !! `x(1, :)` holds the x coordinates
+    !! `x(2, :)` holds the y coordinates
+    !! `x(3, :)` holds the z coordinates
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
-    !! Interpolation points
+    !! interpolation points in $x_{iJ}$ format, one column per point
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
-    !! Value of gradient of nth order Lagrange polynomials at point x
-    !! The first index denotes point of evaluation
-    !! the second index denotes Lagrange polynomial number
-    !! The third index denotes the spatial dimension in which gradient is
-    !! computed
+    !! gradients of the Lagrange polynomials at the points `x`.
+    !! The first index is the evaluation point.
+    !! The second index is the Lagrange polynomial.
+    !! The third index is the spatial direction.
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
-    !! (SIZE(x, 2), SIZE(xij, 2), 3
+    !! extent of `ans` that the routine fills
+    !! `dim1 = SIZE(x, 2)`, `dim2 = SIZE(xij, 2)`, `dim3 = 3`
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! UNIT *default ! BIUNIT
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! Coefficient of Lagrange polynomials
+    !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be made
-    !! If firstCall is False, then coeff will be used
-    !! Default value of firstCall is True
+    !! if true, the routine computes `coeff`
+    !! if false, the routine uses the `coeff` you pass
+    !! default is true
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default ! Legendre ! Lobatto ! Chebyshev ! Jacobi
-    !! Ultraspherical ! Heirarchical ! Orthogonal
+    !! basis type: Monomials (default), Legendre, Lobatto, Chebyshev,
+    !! Jacobi, Ultraspherical, Heirarchical or Orthogonal
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter
+    !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter
+    !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! ultraspherical polynomial parameter
   END SUBROUTINE LagrangeGradientEvalAll_Pyramid1_
 END INTERFACE LagrangeGradientEvalAll_Pyramid_
 

@@ -35,11 +35,28 @@ INTEGER(I4B), PARAMETER :: FPAR_LENGTH = 14
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-03-14
 ! summary: Return integer code of linear solver from character name
+!
+! Returns the integer code of the linear solver called `name`.
+! The code is the matching component of `TypeSolverNameOpt`.
+!
+! The name must be in upper case, for example `"GMRES"`.
+! Trailing blanks are ignored.
+! Some solvers have more than one name.
+! For example, `"GMRES"` and `"GMR"` give the same code.
+!
+! If the name is not known, the function returns 0.
+!
+! Returns:
+!   ans : INTEGER(I4B) - solver code, or 0 for an unknown name
+!
+! See also: [[GetLinSolverNameFromCode]]
 
 INTERFACE
   MODULE PURE FUNCTION GetLinSolverCodeFromName(name) RESULT(Ans)
     CHARACTER(*), INTENT(IN) :: name
+    !! name of the solver in upper case, for example `"CG"`
     INTEGER(I4B) :: ans
+    !! solver code, 0 if `name` is not known
   END FUNCTION GetLinSolverCodeFromName
 END INTERFACE
 
@@ -50,11 +67,23 @@ END INTERFACE
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-03-14
 ! summary: Return character name of linear solver from integer code
+!
+! Returns the upper case name of the linear solver with the given code.
+! The code is a component of `TypeSolverNameOpt`.
+!
+! If the code is not known, the function returns `"NONE"`.
+!
+! Returns:
+!   ans : CHARACTER(15) - solver name, or `"NONE"` for an unknown code
+!
+! See also: [[GetLinSolverCodeFromName]]
 
 INTERFACE
   MODULE PURE FUNCTION GetLinSolverNameFromCode(name) RESULT(Ans)
     INTEGER(I4B), INTENT(IN) :: name
+    !! solver code, a component of `TypeSolverNameOpt`
     CHARACTER(15) :: ans
+    !! solver name, `"NONE"` if `name` is not a known code
   END FUNCTION GetLinSolverNameFromCode
 END INTERFACE
 
@@ -62,43 +91,86 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date:  2023-03-14
+! summary: Initiate the parameters and workspace of an iterative solver
+!
+! Sets the parameter arrays `ipar` and `fpar` and the workspace `W`.
+! Pass them to [[CSRMatrix_CG]], [[CSRMatrix_GMRES]] or
+! [[CSRMatrix_BiCGStab]] to solve a linear system.
+!
+! 1. Allocate `ipar` and `fpar` with size 13 if they are not allocated.
+! 2. Set the preconditioner, the convergence test, the Krylov subspace
+!    size, the maximum number of iterations and the tolerances.
+! 3. Allocate `W` for the solver `solverName` if `W` is not allocated.
+!
+! The defaults are as follows.
+!
+! - `solverName`: `TypeSolverNameOpt%cg`
+! - `preconditionOption`: `TypePrecondOpt%none`
+! - `convergenceIn`: `TypeConvergenceOpt%res`
+! - `convergenceType`: `TypeConvergenceOpt%relative`
+! - `relativeToRHS`: `.TRUE.`
+! - `maxIter`: -1, which sets no limit
+! - `KrylovSubspaceSize`: 5
+! - `rtol` and `atol`: `1.0D-10`
+!
+! @note
+! `W` is sized only when it is not allocated.
+! To change the solver, deallocate `W` before the call.
+! @endnote
+!
+! @note
+! Preconditioning is not supported yet by the solver routines.
+! Keep the default `preconditionOption`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_1.F90)
+!
+! See also: [[CSRMatrix_CG]], [[CSRMatrix_GMRES]], [[CSRMatrix_BiCGStab]]
+
 INTERFACE CSRMatrixLinSolveInitiate
   MODULE SUBROUTINE CSRMatrix_LinSolve_Initiate( &
     ipar, fpar, W, n, solverName, preConditionOption, convergenceIn, &
     convergenceType, maxIter, KrylovSubspaceSize, rtol, atol, &
     relativeToRHS)
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: ipar(:)
-    !! Integer PARAMETER
+    !! integer parameters of the solver, allocated with size 13 if needed
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: fpar(:)
-    !! Read PARAMETER
+    !! real parameters of the solver, allocated with size 13 if needed
+    !! `fpar(1)` is `rtol` and `fpar(2)` is `atol`
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: W(:)
-    !! Workspace requirement
+    !! workspace of the solver, allocated if not yet allocated
     INTEGER(I4B), INTENT(IN) :: n
-    !! size of the problem
+    !! number of rows of the matrix
     INTEGER(I4B), OPTIONAL, INTENT(in) :: solverName
-    !! solverName
+    !! solver code, a component of `TypeSolverNameOpt`
+    !! default `TypeSolverNameOpt%cg`
     INTEGER(I4B), OPTIONAL, INTENT(in) :: preconditionOption
-    !! preconditionOption
-    !! NO_PRECONDITION
-    !! LEFT_PRECONDITION
-    !! RIGHT_PRECONDITON
-    !! LEFT_RIGHT_PRECONDITION
+    !! preconditioner side, a component of `TypePrecondOpt`
+    !! `none`, `left`, `right` or `both`
+    !! default `TypePrecondOpt%none`
     INTEGER(I4B), OPTIONAL, INTENT(in) :: convergenceIn
-    !! convergenceInRes
-    !! convergenceInSol
+    !! quantity that is tested, a component of `TypeConvergenceOpt`
+    !! `res` for the residual or `sol` for the solution
+    !! default `TypeConvergenceOpt%res`
     INTEGER(I4B), OPTIONAL, INTENT(in) :: convergenceType
-    !! absoluteConvergence
-    !! relativeConvergence
+    !! kind of test, a component of `TypeConvergenceOpt`
+    !! `absolute` or `relative`
+    !! default `TypeConvergenceOpt%relative`
     INTEGER(I4B), OPTIONAL, INTENT(in) :: maxIter
-    !! maximum number of iterations
+    !! maximum number of iterations, default -1 (no limit)
     INTEGER(I4B), OPTIONAL, INTENT(in) :: KrylovSubspaceSize
-    !! Size of KrylovSubspace
+    !! size of the Krylov subspace, default 5
     REAL(DFP), OPTIONAL, INTENT(in) :: rtol
-    !! relative tolerance
+    !! relative tolerance, default `1.0D-10`
     REAL(DFP), OPTIONAL, INTENT(in) :: atol
-    !! absolute tolerance
+    !! absolute tolerance, default `1.0D-10`
     LOGICAL(LGT), OPTIONAL, INTENT(in) :: relativeToRHS
-    !! true if convergence is checked relatative to RHS
+    !! if true, a relative test uses the norm of `rhs` as reference
+    !! default `.TRUE.`
   END SUBROUTINE CSRMatrix_LinSolve_Initiate
 END INTERFACE CSRMatrixLinSolveInitiate
 
@@ -108,16 +180,48 @@ END INTERFACE CSRMatrixLinSolveInitiate
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-03-14
-! summary: Solver
+! summary: Solve a linear system with the GMRES method
+!
+! Solves `obj * sol = rhs` with the GMRES method.
+! Call [[CSRMatrixLinSolveInitiate]] first to set `ipar`, `fpar` and `W`.
+!
+! The routine starts from the values in `sol` as the initial guess.
+! It overwrites `sol` with the solution.
+! It iterates until the convergence test in `ipar` and `fpar` is met.
+! It also stops when the iteration limit is reached or an error occurs.
+! Then it prints a short report of the convergence or of the failure.
+!
+! @note
+! Initiate with `solverName` set to `TypeSolverNameOpt%gmres`.
+! This sizes `W` for GMRES and uses `KrylovSubspaceSize`.
+! @endnote
+!
+! @warning
+! Preconditioners are not supported yet.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrix_GMRES_test_1.F90)
+!
+! See also: [[CSRMatrixLinSolveInitiate]], [[CSRMatrix_CG]],
+! [[CSRMatrix_BiCGStab]]
 
 INTERFACE
   MODULE SUBROUTINE CSRMatrix_GMRES(obj, sol, rhs, ipar, fpar, W)
     CLASS(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix in CSR format
     REAL(DFP), INTENT(INOUT) :: sol(:)
+    !! initial guess on input, solution on output
+    !! size is the number of rows of `obj`
     REAL(DFP), INTENT(INOUT) :: rhs(:)
+    !! right hand side, same size as `sol`
     INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+    !! integer parameters made by [[CSRMatrixLinSolveInitiate]]
     REAL(DFP), INTENT(INOUT) :: fpar(:)
+    !! real parameters made by [[CSRMatrixLinSolveInitiate]]
     REAL(DFP), INTENT(INOUT) :: W(:)
+    !! workspace made by [[CSRMatrixLinSolveInitiate]]
   END SUBROUTINE CSRMatrix_GMRES
 END INTERFACE
 
@@ -127,16 +231,47 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-03-14
-! summary: Solver
+! summary: Solve a linear system with the conjugate gradient method
+!
+! Solves `obj * sol = rhs` with the conjugate gradient method.
+! Call [[CSRMatrixLinSolveInitiate]] first to set `ipar`, `fpar` and `W`.
+!
+! The routine starts from the values in `sol` as the initial guess.
+! It overwrites `sol` with the solution.
+! It iterates until the convergence test in `ipar` and `fpar` is met.
+! It also stops when the iteration limit is reached or an error occurs.
+! Then it prints a short report of the convergence or of the failure.
+!
+! @note
+! The matrix must be symmetric and positive definite.
+! @endnote
+!
+! @warning
+! Preconditioners are not supported yet.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrix_CG_test_1.F90)
+!
+! See also: [[CSRMatrixLinSolveInitiate]], [[CSRMatrix_GMRES]],
+! [[CSRMatrix_BiCGStab]]
 
 INTERFACE
   MODULE SUBROUTINE CSRMatrix_CG(obj, sol, rhs, ipar, fpar, W)
     CLASS(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix in CSR format
     REAL(DFP), INTENT(INOUT) :: sol(:)
+    !! initial guess on input, solution on output
+    !! size is the number of rows of `obj`
     REAL(DFP), INTENT(INOUT) :: rhs(:)
+    !! right hand side, same size as `sol`
     INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+    !! integer parameters made by [[CSRMatrixLinSolveInitiate]]
     REAL(DFP), INTENT(INOUT) :: fpar(:)
+    !! real parameters made by [[CSRMatrixLinSolveInitiate]]
     REAL(DFP), INTENT(INOUT) :: W(:)
+    !! workspace made by [[CSRMatrixLinSolveInitiate]]
   END SUBROUTINE CSRMatrix_CG
 END INTERFACE
 
@@ -146,16 +281,48 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-03-14
-! summary: Solver
+! summary: Solve a linear system with the BiCGStab method
+!
+! Solves `obj * sol = rhs` with the BiCGStab method.
+! Call [[CSRMatrixLinSolveInitiate]] first to set `ipar`, `fpar` and `W`.
+!
+! The routine starts from the values in `sol` as the initial guess.
+! It overwrites `sol` with the solution.
+! It iterates until the convergence test in `ipar` and `fpar` is met.
+! It also stops when the iteration limit is reached or an error occurs.
+! Then it prints a short report of the convergence or of the failure.
+!
+! @note
+! Initiate with `solverName` set to `TypeSolverNameOpt%bicgstab`.
+! This sizes `W` for BiCGStab.
+! @endnote
+!
+! @warning
+! Preconditioners are not supported yet.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrix_BiCGStab_test_1.F90)
+!
+! See also: [[CSRMatrixLinSolveInitiate]], [[CSRMatrix_CG]],
+! [[CSRMatrix_GMRES]]
 
 INTERFACE
   MODULE SUBROUTINE CSRMatrix_BiCGStab(obj, sol, rhs, ipar, fpar, W)
     CLASS(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix in CSR format
     REAL(DFP), INTENT(INOUT) :: sol(:)
+    !! initial guess on input, solution on output
+    !! size is the number of rows of `obj`
     REAL(DFP), INTENT(INOUT) :: rhs(:)
+    !! right hand side, same size as `sol`
     INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+    !! integer parameters made by [[CSRMatrixLinSolveInitiate]]
     REAL(DFP), INTENT(INOUT) :: fpar(:)
+    !! real parameters made by [[CSRMatrixLinSolveInitiate]]
     REAL(DFP), INTENT(INOUT) :: W(:)
+    !! workspace made by [[CSRMatrixLinSolveInitiate]]
   END SUBROUTINE CSRMatrix_BiCGStab
 END INTERFACE
 

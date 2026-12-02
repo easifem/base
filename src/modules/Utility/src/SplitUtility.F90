@@ -19,22 +19,18 @@
 ! date: 2021-03-22
 ! summary: Returns the first or the second half of an array or a string.
 !
-! Description:
-!   This module contains the generic function `SPLIT`.
+! This module provides the generic function `SPLIT`.
+! It returns the first or the second half of a vector or a string.
+! `SPLIT(x, 1)` is the first half and `SPLIT(x, 2)` is the second half.
 !
-!```fortran
-! a = SPLIT(x, 1) ! first half of x
-! a = SPLIT(x, 2) ! second half of x
-!```
+! For an odd size, the middle entry goes to the second half.
+! `SPLIT(x, 1)` has `SIZE(x)/2` entries and `SPLIT(x, 2)` has the rest.
 !
-!   For an odd size the middle entry goes to the second half, so
-!   `SPLIT(x, 1)` has `SIZE(x)/2` entries and `SPLIT(x, 2)` has the rest.
+! `SPLIT` works for these types.
 !
-!   `SPLIT` is available for
-!
-!   - integer vectors (`INT8`, `INT16`, `INT32`, `INT64`),
-!   - real vectors (`REAL32`, `REAL64`),
-!   - strings (`CHARACTER(*)`).
+! - Integer vectors of kind `INT8`, `INT16`, `INT32` and `INT64`.
+! - Real vectors of kind `REAL32` and `REAL64`.
+! - Strings of type `CHARACTER(*)`.
 
 MODULE SplitUtility
 USE GlobalData, ONLY: I4B
@@ -56,22 +52,20 @@ PUBLIC :: SPLIT
 ! date: 2021-03-22
 ! summary: Returns the first or the second half of an integer vector.
 !
-! Description:
-!   Returns `x(1:n/2)` if `section == 1` and `x(n/2+1:n)` if
-!   `section == 2`, where `n = SIZE(x)` and `/` is integer division.
-!   It is available for `INT8`, `INT16`, `INT32` and `INT64`.
+! Returns the first or the second half of an integer vector.
+! It works for `INT8`, `INT16`, `INT32` and `INT64` vectors.
+! Let `n` be `SIZE(x)`.
 !
-!   - For an odd `n` the middle entry goes to the second half.
-!   - If `n == 1`, `SPLIT(x, 1)` is empty and `SPLIT(x, 2)` is `[x(1)]`.
-!   - For any other `section` the result is an empty vector.
+! - If `section` is 1, it returns `x(1:n/2)`.
+! - If `section` is 2, it returns `x(n/2+1:n)`.
+! - For any other `section`, it returns an empty vector.
 !
-! Arguments:
-!   x : INTEGER, rank(1) - input vector, `n = SIZE(x)`
-!   section : INTEGER(I4B) - 1 for the first half, 2 for the second
+! The division `n/2` is an integer division.
+! For an odd `n`, the middle entry goes to the second half.
+! If `n` is 1, the first half is empty and the second half is `[x(1)]`.
 !
 ! Returns:
-!   ans : INTEGER, ALLOCATABLE, rank(1) - same kind as `x`,
-!     `SIZE(ans) = n/2` for section 1 and `n - n/2` for section 2
+!   ans : INTEGER, ALLOCATABLE, rank(1) - the selected half, same kind as `x`
 !
 ! Formula:
 !   $$\mathrm{ans} = \begin{cases}
@@ -81,79 +75,49 @@ PUBLIC :: SPLIT
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE SplitUtility, ONLY: Split
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! INTEGER(I4B) :: even(6), odd(5), one(1)
-! INTEGER(I4B), ALLOCATABLE :: b(:)
-!
-! even = [1_I4B, 2_I4B, 3_I4B, 4_I4B, 5_I4B, 6_I4B]
-! odd = [1_I4B, 2_I4B, 3_I4B, 4_I4B, 5_I4B]
-! one = [7_I4B]
-!
-! ! even size: two halves of equal size
-! b = Split(even, 1)
-! CALL OK(ALL(b .EQ. [1_I4B, 2_I4B, 3_I4B]), "even size, section 1")
-! b = Split(even, 2)
-! CALL OK(ALL(b .EQ. [4_I4B, 5_I4B, 6_I4B]), "even size, section 2")
-!
-! ! odd size: the middle entry goes to the second half
-! b = Split(odd, 1)
-! CALL OK(SIZE(b) .EQ. 2_I4B, "odd size, size of section 1")
-! CALL OK(ALL(b .EQ. [1_I4B, 2_I4B]), "odd size, section 1")
-! b = Split(odd, 2)
-! CALL OK(SIZE(b) .EQ. 3_I4B, "odd size, size of section 2")
-! CALL OK(ALL(b .EQ. [3_I4B, 4_I4B, 5_I4B]), "odd size, section 2")
-!
-! ! size 1: section 1 is empty, section 2 is x(1)
-! b = Split(one, 1)
-! CALL OK(SIZE(b) .EQ. 0_I4B, "size 1, section 1 is empty")
-! b = Split(one, 2)
-! CALL OK(SIZE(b) .EQ. 1_I4B, "size 1, size of section 2")
-! CALL OK(b(1) .EQ. 7_I4B, "size 1, section 2 is x(1)")
-!
-! ! the two halves give back the input
-! CALL OK(ALL([Split(odd, 1), Split(odd, 2)] .EQ. odd), &
-!         "halves joined give the input")
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Utility/examples/Split_test_1.F90)
+! - [test 4](|base|Utility/examples/Split_test_4.F90)
+!   with a `section` other than 1 and 2
 
 INTERFACE SPLIT
   MODULE PURE FUNCTION split_Int8(x, section) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: x(:)
-    !! Input array
+    !! Input vector, `n = SIZE(x)`
     INTEGER(I4B), INTENT(IN) :: section
-    !! Array section to return
+    !! 1 returns the first half, 2 returns the second half.
+    !! Any other value returns an empty vector.
     INTEGER(INT8), ALLOCATABLE :: ans(:)
+    !! Selected half of `x`
   END FUNCTION split_Int8
 
   MODULE PURE FUNCTION split_Int16(x, section) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: x(:)
-    !! Input array
+    !! Input vector, `n = SIZE(x)`
     INTEGER(I4B), INTENT(IN) :: section
-    !! Array section to return
+    !! 1 returns the first half, 2 returns the second half.
+    !! Any other value returns an empty vector.
     INTEGER(INT16), ALLOCATABLE :: ans(:)
+    !! Selected half of `x`
   END FUNCTION split_Int16
 
   MODULE PURE FUNCTION split_Int32(x, section) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: x(:)
-    !! Input array
+    !! Input vector, `n = SIZE(x)`
     INTEGER(I4B), INTENT(IN) :: section
-    !! Array section to return
+    !! 1 returns the first half, 2 returns the second half.
+    !! Any other value returns an empty vector.
     INTEGER(INT32), ALLOCATABLE :: ans(:)
+    !! Selected half of `x`
   END FUNCTION split_Int32
 
   MODULE PURE FUNCTION split_Int64(x, section) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: x(:)
-    !! Input array
+    !! Input vector, `n = SIZE(x)`
     INTEGER(I4B), INTENT(IN) :: section
-    !! Array section to return
+    !! 1 returns the first half, 2 returns the second half.
+    !! Any other value returns an empty vector.
     INTEGER(INT64), ALLOCATABLE :: ans(:)
+    !! Selected half of `x`
   END FUNCTION split_Int64
 END INTERFACE SPLIT
 
@@ -165,22 +129,20 @@ END INTERFACE SPLIT
 ! date: 2021-03-22
 ! summary: Returns the first or the second half of a real vector.
 !
-! Description:
-!   Returns `x(1:n/2)` if `section == 1` and `x(n/2+1:n)` if
-!   `section == 2`, where `n = SIZE(x)` and `/` is integer division.
-!   It is available for `REAL32` and `REAL64`.
+! Returns the first or the second half of a real vector.
+! It works for `REAL32` and `REAL64` vectors.
+! Let `n` be `SIZE(x)`.
 !
-!   - For an odd `n` the middle entry goes to the second half.
-!   - If `n == 1`, `SPLIT(x, 1)` is empty and `SPLIT(x, 2)` is `[x(1)]`.
-!   - For any other `section` the result is an empty vector.
+! - If `section` is 1, it returns `x(1:n/2)`.
+! - If `section` is 2, it returns `x(n/2+1:n)`.
+! - For any other `section`, it returns an empty vector.
 !
-! Arguments:
-!   x : REAL, rank(1) - input vector, `n = SIZE(x)`
-!   section : INTEGER(I4B) - 1 for the first half, 2 for the second
+! The division `n/2` is an integer division.
+! For an odd `n`, the middle entry goes to the second half.
+! If `n` is 1, the first half is empty and the second half is `[x(1)]`.
 !
 ! Returns:
-!   ans : REAL, ALLOCATABLE, rank(1) - same kind as `x`,
-!     `SIZE(ans) = n/2` for section 1 and `n - n/2` for section 2
+!   ans : REAL, ALLOCATABLE, rank(1) - the selected half, same kind as `x`
 !
 ! Formula:
 !   $$\mathrm{ans} = \begin{cases}
@@ -190,64 +152,29 @@ END INTERFACE SPLIT
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE SplitUtility, ONLY: Split
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP) :: areal(10), breal(9)
-! REAL(DFP), ALLOCATABLE :: b(:)
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! INTEGER(I4B) :: ii
-!
-! DO ii = 1, 10
-!   areal(ii) = 0.5_DFP * REAL(ii, DFP)
-! END DO
-! breal = areal(1:9)
-!
-! ! even size 10: 5 + 5
-! b = Split(areal, 1)
-! CALL OK(SIZE(b) .EQ. 5_I4B, "even size, size of section 1")
-! CALL OK(ALL(ABS(b - areal(:5)) .LT. tol), "even size, section 1")
-! b = Split(areal, 2)
-! CALL OK(SIZE(b) .EQ. 5_I4B, "even size, size of section 2")
-! CALL OK(ALL(ABS(b - areal(6:)) .LT. tol), "even size, section 2")
-!
-! ! odd size 9: 4 + 5
-! b = Split(breal, 1)
-! CALL OK(SIZE(b) .EQ. 4_I4B, "odd size, size of section 1")
-! CALL OK(ALL(ABS(b - breal(:4)) .LT. tol), "odd size, section 1")
-! b = Split(breal, 2)
-! CALL OK(SIZE(b) .EQ. 5_I4B, "odd size, size of section 2")
-! CALL OK(ALL(ABS(b - breal(5:)) .LT. tol), "odd size, section 2")
-!
-! ! size 1
-! b = Split(areal(3:3), 1)
-! CALL OK(SIZE(b) .EQ. 0_I4B, "size 1, section 1 is empty")
-! b = Split(areal(3:3), 2)
-! CALL OK(ABS(b(1) - 1.5_DFP) .LT. tol, "size 1, section 2 is x(1)")
-!
-! END PROGRAM main
-!```
+! - [test 2](|base|Utility/examples/Split_test_2.F90)
+! - [test 4](|base|Utility/examples/Split_test_4.F90)
+!   with a `section` other than 1 and 2
 
 INTERFACE SPLIT
   MODULE PURE FUNCTION split_Real32(x, section) RESULT(ans)
     REAL(REAL32), DIMENSION(:), INTENT(IN) :: x
-    !! Input array
+    !! Input vector, `n = SIZE(x)`
     INTEGER(I4B), INTENT(IN) :: section
-    !! Array section to return
+    !! 1 returns the first half, 2 returns the second half.
+    !! Any other value returns an empty vector.
     REAL(REAL32), DIMENSION(:), ALLOCATABLE :: ans
+    !! Selected half of `x`
   END FUNCTION split_Real32
 
   MODULE PURE FUNCTION split_Real64(x, section) RESULT(ans)
     REAL(REAL64), DIMENSION(:), INTENT(IN) :: x
-    !! Input array
+    !! Input vector, `n = SIZE(x)`
     INTEGER(I4B), INTENT(IN) :: section
-    !! Array section to return
+    !! 1 returns the first half, 2 returns the second half.
+    !! Any other value returns an empty vector.
     REAL(REAL64), DIMENSION(:), ALLOCATABLE :: ans
+    !! Selected half of `x`
   END FUNCTION split_Real64
 END INTERFACE SPLIT
 
@@ -259,22 +186,23 @@ END INTERFACE SPLIT
 ! date: 2021-03-22
 ! summary: Returns the first or the second half of a string.
 !
-! Description:
-!   Returns `x(1:n/2)` if `section == 1` and `x(n/2+1:n)` if
-!   `section == 2`, where `n = LEN(x)` and `/` is integer division.
+! Returns the first or the second half of a string.
+! Let `n` be `LEN(x)`.
 !
-!   - For an odd `n` the middle character goes to the second half.
-!   - If `n == 1`, `SPLIT(x, 1)` is empty and `SPLIT(x, 2)` is `x`.
-!   - For any other `section` the result is an empty string.
-!   - Trailing blanks of `x` are counted in `n` and are kept.
+! - If `section` is 1, it returns `x(1:n/2)`.
+! - If `section` is 2, it returns `x(n/2+1:n)`.
+! - For any other `section`, it returns an empty string.
 !
-! Arguments:
-!   x : CHARACTER(*) - input string, `n = LEN(x)`
-!   section : INTEGER(I4B) - 1 for the first half, 2 for the second
+! The division `n/2` is an integer division.
+! For an odd `n`, the middle character goes to the second half.
+! If `n` is 1, the first half is empty and the second half is `x`.
+!
+! @note
+! Trailing blanks of `x` count in `n` and stay in the result.
+! @endnote
 !
 ! Returns:
-!   ans : CHARACTER(:), ALLOCATABLE - `LEN(ans) = n/2` for section 1,
-!     `n - n/2` for section 2, and 0 otherwise
+!   ans : CHARACTER(:), ALLOCATABLE - the selected half of `x`
 !
 ! Formula:
 !   $$\mathrm{ans} = \begin{cases}
@@ -285,53 +213,17 @@ END INTERFACE SPLIT
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE SplitUtility, ONLY: Split
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! CHARACTER(:), ALLOCATABLE :: s
-!
-! ! even length
-! CALL OK(Split("abcdef", 1) .EQ. "abc", "even length, section 1")
-! CALL OK(Split("abcdef", 2) .EQ. "def", "even length, section 2")
-!
-! ! odd length: the middle character goes to the second half
-! s = Split("hello", 1)
-! CALL OK(s .EQ. "he", "odd length, section 1")
-! CALL OK(LEN(s) .EQ. 2_I4B, "odd length, length of section 1")
-! s = Split("hello", 2)
-! CALL OK(s .EQ. "llo", "odd length, section 2")
-! CALL OK(LEN(s) .EQ. 3_I4B, "odd length, length of section 2")
-!
-! ! length 1
-! s = Split("x", 1)
-! CALL OK(LEN(s) .EQ. 0_I4B, "length 1, section 1 is empty")
-! s = Split("x", 2)
-! CALL OK(s .EQ. "x", "length 1, section 2")
-!
-! ! any other section gives an empty string
-! s = Split("abcdef", 3)
-! CALL OK(LEN(s) .EQ. 0_I4B, "section 3 gives an empty string")
-! s = Split("abcdef", 0)
-! CALL OK(LEN(s) .EQ. 0_I4B, "section 0 gives an empty string")
-!
-! ! trailing blanks are part of the string
-! s = Split("ab  ", 2)
-! CALL OK(LEN(s) .EQ. 2_I4B, "trailing blanks are kept")
-!
-! END PROGRAM main
-!```
+! - [test 3](|base|Utility/examples/Split_test_3.F90)
 
 INTERFACE SPLIT
   MODULE PURE FUNCTION split_char(x, section) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: x
-    !! Input array
+    !! Input string, `n = LEN(x)`
     INTEGER(I4B), INTENT(IN) :: section
-    !! Array section to return
+    !! 1 returns the first half, 2 returns the second half.
+    !! Any other value returns an empty string.
     CHARACTER(:), ALLOCATABLE :: ans
+    !! Selected half of `x`
   END FUNCTION split_char
 END INTERFACE SPLIT
 

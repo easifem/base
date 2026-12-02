@@ -18,7 +18,7 @@
 ! date:         22 March 2021
 ! summary:         UnaryMethods operator for [[SparseMaatrix_]]
 !
-! Following subroutines are planned to include in this module
+! The plan is to include the following subroutines in this module
 !
 ! | subroutine  | description  |
 ! |---|---|
@@ -92,11 +92,20 @@ PUBLIC :: SCAL
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-12-17
 ! summary:  Scale the matrix
+!
+! Multiplies every stored value of `obj` by `a`.
+! The sparsity pattern does not change.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Scal_test_1.F90)
 
 INTERFACE Scal
   MODULE SUBROUTINE obj_Scal(obj, a)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! matrix to scale
     REAL(DFP), INTENT(IN) :: a
+    !! scale factor
   END SUBROUTINE obj_Scal
 END INTERFACE Scal
 
@@ -105,21 +114,36 @@ END INTERFACE Scal
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary:          This subroutine converts sparsematrix to dense storage
+! date: 2021-03-22
+! summary: Converts CSR arrays to a dense matrix
 !
-!# Introduction
+! Converts a matrix given by the CSR arrays `A`, `IA` and `JA` into a
+! dense matrix `mat`.
+! The routine reallocates `mat` with size `n` by `n`, where `n` is
+! `SIZE(IA) - 1`, and sets it to zero first.
+! Use it for debugging.
 !
-! This subroutine converts sparsematrix into a dense storage format
-! `A(:), IA(:), JA(:)` denotes CSR format.
-! This subroutine can be used for debuggin purpose.
+! @note
+! The dense matrix is always square, so the matrix must have as many
+! columns as rows.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Convert_test_1.F90)
+!
+! See also: [[obj_Convert2]], [[obj_Convert3]]
 
 INTERFACE Convert
   MODULE PURE SUBROUTINE obj_Convert1(A, IA, JA, mat)
     REAL(DFP), INTENT(IN) :: A(:)
+    !! stored values, in CSR format
     INTEGER(I4B), INTENT(IN) :: IA(:)
+    !! row pointers, in CSR format; the number of rows is `SIZE(IA) - 1`
     INTEGER(I4B), INTENT(IN) :: JA(:)
+    !! column indices, in CSR format
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! dense matrix, reallocated to `n` by `n`
   END SUBROUTINE obj_Convert1
 END INTERFACE Convert
 
@@ -128,18 +152,26 @@ END INTERFACE Convert
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary:          This subroutine converts sparsematrix to dense storage
+! date: 2021-03-22
+! summary: Converts a `CSRMatrix_` to a dense matrix
 !
-!# Introduction
+! Copies the sparse matrix `From` into the dense matrix `To`.
+! The routine reallocates `To` to the size of `From` and sets it to zero
+! first.
+! The assignment `To = From` calls this routine too.
 !
-! This subroutine converts sparsematrix to dense storage format
-! `A(:), IA(:), JA(:)` denotes CSR format.
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Convert_test_1.F90)
+!
+! See also: [[obj_Convert1]], [[obj_Convert3]]
 
 INTERFACE Convert
   MODULE PURE SUBROUTINE obj_Convert2(To, From)
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: To(:, :)
+    !! dense matrix, reallocated to the number of rows and columns of `From`
     TYPE(CSRMatrix_), INTENT(IN) :: From
+    !! sparse matrix to convert
   END SUBROUTINE obj_Convert2
 END INTERFACE Convert
 
@@ -152,18 +184,25 @@ END INTERFACE ASSIGNMENT(=)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary:          This subroutine converts sparsematrix to dense storage
+! date: 2021-03-22
+! summary: Converts a `CSRMatrix_` to a `RealMatrix_`
 !
-!# Introduction
+! Copies the sparse matrix `From` into the dense component `To%val`.
+! It then sets the total dimension of `To` to 2.
+! The assignment `To = From` calls this routine too.
 !
-! This subroutine converts sparsematrix to dense storage format
-! `A(:), IA(:), JA(:)` denotes CSR format.
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Convert_test_1.F90)
+!
+! See also: [[obj_Convert1]], [[obj_Convert2]]
 
 INTERFACE Convert
   MODULE PURE SUBROUTINE obj_Convert3(To, From)
     TYPE(RealMatrix_), INTENT(INOUT) :: To
+    !! dense matrix that receives the values
     TYPE(CSRMatrix_), INTENT(IN) :: From
+    !! sparse matrix to convert
   END SUBROUTINE obj_Convert3
 END INTERFACE Convert
 
@@ -176,25 +215,27 @@ END INTERFACE ASSIGNMENT(=)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         23 March 2021
-! summary: Sort column of row
+! date: 2021-03-23
+! summary: Sorts the column indices in each row
 !
-!# Introduction
+! Sorts the entries of each row of `obj` in increasing order of their
+! column indices.
+! The routine then marks the matrix as sorted.
 !
-! - This routine sorts the elements of a matrix (stored in Compressed
-! Sparse Row Format) in increasing order of their column indices within
-! each row. It uses insertion sort algorithm
+! If `isValues` is `.TRUE.`, the stored values move together with their
+! column indices.
+! If it is `.FALSE.`, the values are not touched.
 !
-! - `values`= logical indicating whether or not the real values a(*) must
-! also be permuted. IF (.not. values) then the array a is not
-! touched by csort and can be a dummy array.
+! Examples
 !
-! - Default value of `SortValue` is true.
+! - [test 1](|base|CSRMatrix/examples/ColumnSORT_test_1.F90)
 
 INTERFACE ColumnSORT
   MODULE SUBROUTINE obj_ColumnSORT(obj, isValues)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! matrix to sort
     LOGICAL(LGT), INTENT(IN), OPTIONAL :: isValues
+    !! if `.TRUE.`, the values move with their columns; default `.TRUE.`
   END SUBROUTINE obj_ColumnSORT
 END INTERFACE ColumnSORT
 
@@ -203,17 +244,29 @@ END INTERFACE ColumnSORT
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 July 2021
+! date: 2021-07-14
 ! summary: Removes duplicate entries from the sparse matrix
 !
-!# Introduction
+! Removes repeated entries of the same row and column from `obj`.
+! The routine then updates the sparsity of `obj`.
 !
-! This routine calls CLNCSR routine from Sparsekit
+! @note
+! The argument `isValues` is not used.
+! The values are always processed.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/RemoveDuplicates_test_1.F90)
+!
+! See also: [[obj_Clean]]
 
 INTERFACE RemoveDuplicates
   MODULE SUBROUTINE obj_RemoveDuplicates(obj, isValues)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! matrix to clean
     LOGICAL(LGT), INTENT(IN), OPTIONAL :: isValues
+    !! not used
   END SUBROUTINE obj_RemoveDuplicates
 END INTERFACE RemoveDuplicates
 
@@ -222,23 +275,32 @@ END INTERFACE RemoveDuplicates
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 July 2021
-! summary: Performs different tasks related to cleaning of sparse matrix
+! date: 2021-07-14
+! summary: Cleans the sparse matrix
 !
-!# Introduction
-! This routine performs tasks related to the cleaning of sparse matrix.
+! Removes unwanted entries from `obj` and can reorder the rest.
+! The task depends on `ExtraOption`.
+! The routine then updates the sparsity of `obj`.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Clean_test_1.F90)
+!
+! See also: [[obj_RemoveDuplicates]], [[obj_ColumnSORT]]
 
 INTERFACE Clean
   MODULE SUBROUTINE obj_Clean(obj, isValues, ExtraOption)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! matrix to clean
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isValues
-    !! If .TRUE. then values will be touched, otherwise they remain
-    !! untouched by this subroutine
+    !! if `.TRUE.`, the routine also handles the values; otherwise it
+    !! leaves them alone; default `.TRUE.`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: ExtraOption
-    !! If it is 0, then do nothing
-    !! If 1, then remove duplicates and zeros, if any
-    !! If 2, then remove duplicates and perform partial ordering
-    !! If 3, then remove duplicates, sort entries in increasing order of col
+    !! task to perform; default 1.
+    !! 0: do nothing.
+    !! 1: remove duplicates and zeros, if any.
+    !! 2: remove duplicates and perform partial ordering.
+    !! 3: remove duplicates and sort by increasing column index.
   END SUBROUTINE obj_Clean
 END INTERFACE Clean
 
@@ -247,13 +309,22 @@ END INTERFACE Clean
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         23 March 2021
-! summary:         Copy sparse matrix into each other
+! date: 2021-03-23
+! summary: Copies a sparse matrix into another one
+!
+! Copies `From` into `To`.
+! This is the same as the assignment `To = From`.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Copy_test_1.F90)
 
 INTERFACE Copy
   MODULE SUBROUTINE obj_Copy(From, To)
     TYPE(CSRMatrix_), INTENT(IN) :: From
+    !! matrix to copy
     TYPE(CSRMatrix_), INTENT(INOUT) :: To
+    !! copy of `From`
   END SUBROUTINE obj_Copy
 END INTERFACE Copy
 
@@ -262,14 +333,27 @@ END INTERFACE Copy
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 July 2021
-! summary: This returns a sigle value from the matrix
+! date: 2021-07-14
+! summary: Returns one entry of the matrix
+!
+! Returns the entry in row `i` and column `j` of `obj`.
+! If the entry is not stored, the result is zero.
+!
+! Returns:
+!   Ans : REAL(DFP) - value at row `i` and column `j`
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Get_test_1.F90)
 
 INTERFACE Get
   MODULE FUNCTION obj_Get1(obj, i, j) RESULT(Ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: i, j
+    !! row index `i` and column index `j`
     REAL(DFP) :: Ans
+    !! value at row `i` and column `j`
   END FUNCTION obj_Get1
 END INTERFACE Get
 
@@ -278,28 +362,37 @@ END INTERFACE Get
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 15 July, 2021
-! summary: This routine removes any elements whose absolute value is small
-!  from an input matrix A and puts the resulting matrix in B.
+! date: 2021-07-15
+! summary: Drops small entries of a matrix and stores the result in
+!  another matrix
 !
-!# Introduction
+! Removes the entries of `objIn` that are small.
+! The remaining entries form the matrix `objOut`.
+! The matrix `objIn` does not change.
 !
-! - `option` = integer. used to determine strategy chosen by caller to drop
-!  elements from matrix A.
-! - `option` = 1, Elements whose absolute value is less than the drop
-! tolerance are removed.
-! - `option` = 2, Elements whose absolute value is less than the product of
-! the drop tolerance and the Euclidean norm of the row are removed.
-! - `option` = 3, Elements whose absolute value is less that the product of
-! the drop tolerance and the largest element in the row are removed.
-! - `droptol` = real. drop tolerance used for dropping strategy.
+! The argument `option` selects which entries count as small.
+!
+! 1. The routine drops an entry if its absolute value is less than
+!    `droptol`.
+! 2. The routine drops an entry if its absolute value is less than
+!    `droptol` times the Euclidean norm of its row.
+! 3. The routine drops an entry if its absolute value is less than
+!    `droptol` times the largest absolute value in its row.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/DropEntry_test_1.F90)
 
 INTERFACE DropEntry
   MODULE SUBROUTINE obj_DropEntry(objIn, objOut, droptol, option)
     TYPE(CSRMatrix_), INTENT(IN) :: objIn
+    !! input matrix
     TYPE(CSRMatrix_), INTENT(INOUT) :: objOut
+    !! matrix with the small entries removed
     REAL(DFP), INTENT(IN) :: droptol
+    !! drop tolerance
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: option
+    !! dropping strategy, 1, 2 or 3; default 1
   END SUBROUTINE obj_DropEntry
 END INTERFACE DropEntry
 
@@ -308,19 +401,26 @@ END INTERFACE DropEntry
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 15 July 2021
-! summary: Transpose of the sparse matrix
+! date: 2021-07-15
+! summary: Transposes the sparse matrix in place
 !
-!# Introduction
+! Replaces `obj` by its transpose.
+! The routine then sorts the column indices of each row.
+! It also swaps the row and column degree-of-freedom data of `obj`.
 !
-! In-place transposition routine. This subroutine transposes a matrix stored
-! in compressed sparse row format. the transposition is done in place in that
-! the arrays a,ja,ia c of the transpose are overwritten onto the original
-! arrays.
+! @note
+! If the transposition fails, the routine prints an error message and
+! stops the program.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetTRANSPOSE_test_1.F90)
 
 INTERFACE GetTRANSPOSE
   MODULE SUBROUTINE obj_Transpose(obj)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! matrix to transpose; it holds the transpose on return
   END SUBROUTINE obj_Transpose
 END INTERFACE GetTRANSPOSE
 
@@ -329,29 +429,33 @@ END INTERFACE GetTRANSPOSE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 15 July 2021
-! summary: Returns the diagonal of sparse matrix
+! date: 2021-07-15
+! summary: Returns a diagonal of the sparse matrix and its positions
 !
-!# Introduction
+! Extracts one diagonal of `obj` into `diag`.
+! The diagonal holds the entries `a(i,j)` with `j - i = offset`.
+! The value `offset = 0` selects the main diagonal.
 !
-! This subroutine returns the diagonal entries of sparse matrix.
+! The routine also returns `idiag`.
+! It holds the position of each diagonal entry in the stored values of `obj`.
+! A zero in `idiag(i)` means that row `i` has no entry on this diagonal.
 !
-! - offset: containing the offset of the wanted diagonal the diagonal
-! extracted is the one corresponding to the entries `a(i,j)` with `j-i =
-! ioff`. thus `ioff = 0` means the main diagonal
-! - `diag` : real*8 array of length nrow containing the wanted diagonal. diag
-! contains the diagonal (`a(i,j),j-i = ioff`) as defined above.
-! - `idiag` = integer array of  length `len`, containing the poisitions in
-! the original arrays `a` and `ja` of the diagonal elements collected in
-! `diag`. A zero entry in `idiag(i)` means that there was no entry found in
-! row i belonging to the diagonal.
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetDiagonal_test_1.F90)
+!
+! See also: [[obj_getDiagonal2]]
 
 INTERFACE GetDiagonal
   MODULE SUBROUTINE obj_getDiagonal1(obj, diag, idiag, offset)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: diag(:)
+    !! entries of the selected diagonal
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: idiag(:)
+    !! position of each diagonal entry in the stored values; 0 if absent
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: offset
+    !! offset `j - i` of the wanted diagonal; default 0
   END SUBROUTINE obj_getDiagonal1
 END INTERFACE GetDiagonal
 
@@ -360,24 +464,27 @@ END INTERFACE GetDiagonal
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 15 July 2021
-! summary: Returns the diagonal of sparse matrix
+! date: 2021-07-15
+! summary: Returns a diagonal of the sparse matrix
 !
-!# Introduction
+! Extracts one diagonal of `obj` into `diag`.
+! The diagonal holds the entries `a(i,j)` with `j - i = offset`.
+! The value `offset = 0` selects the main diagonal.
 !
-! This subroutine returns the diagonal entries of sparse matrix.
+! Examples
 !
-! - offset: containing the offset of the wanted diagonal the diagonal
-! extracted is the one corresponding to the entries `a(i,j)` with `j-i =
-! ioff`. thus `ioff = 0` means the main diagonal
-! - `diag` : real*8 array of length nrow containing the wanted diagonal. diag
-! contains the diagonal (`a(i,j),j-i = ioff`) as defined above.
+! - [test 1](|base|CSRMatrix/examples/GetDiagonal_test_1.F90)
+!
+! See also: [[obj_getDiagonal1]]
 
 INTERFACE GetDiagonal
   MODULE SUBROUTINE obj_getDiagonal2(obj, diag, offset)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: diag(:)
+    !! entries of the selected diagonal
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: offset
+    !! offset `j - i` of the wanted diagonal; default 0
   END SUBROUTINE obj_getDiagonal2
 END INTERFACE GetDiagonal
 
@@ -386,17 +493,24 @@ END INTERFACE GetDiagonal
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 15 July 2021
-! summary: Returns the lower part of the sparse matrix
+! date: 2021-07-15
+! summary: Returns the lower triangular part of the sparse matrix
 !
-!# Introduction
+! Copies the entries of `obj` on and below the main diagonal into `L`.
+! The matrix `obj` does not change.
 !
-! This subroutine returns the lower part of the sparse matrix.
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetLowerTriangle_test_1.F90)
+!
+! See also: [[obj_getUpperTriangle]]
 
 INTERFACE GetLowerTriangle
   MODULE SUBROUTINE obj_getLowerTriangle(obj, L)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     TYPE(CSRMatrix_), INTENT(INOUT) :: L
+    !! lower triangular part of `obj`
   END SUBROUTINE obj_getLowerTriangle
 END INTERFACE GetLowerTriangle
 
@@ -405,17 +519,24 @@ END INTERFACE GetLowerTriangle
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 15 July 2021
-! summary: Returns the Upper part of the sparse matrix
+! date: 2021-07-15
+! summary: Returns the upper triangular part of the sparse matrix
 !
-!# Introduction
+! Copies the entries of `obj` on and above the main diagonal into `U`.
+! The matrix `obj` does not change.
 !
-! This subroutine returns the Upper part of the sparse matrix.
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetUpperTriangle_test_1.F90)
+!
+! See also: [[obj_getLowerTriangle]]
 
 INTERFACE GetUpperTriangle
   MODULE SUBROUTINE obj_getUpperTriangle(obj, U)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     TYPE(CSRMatrix_), INTENT(INOUT) :: U
+    !! upper triangular part of `obj`
   END SUBROUTINE obj_getUpperTriangle
 END INTERFACE GetUpperTriangle
 
@@ -424,16 +545,31 @@ END INTERFACE GetUpperTriangle
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 July 2021
-! summary: Permute the rows of sparse matrix
+! date: 2021-07-28
+! summary: Permutes the rows of the sparse matrix
+!
+! Returns a new matrix in which row `i` of `obj` becomes row `PERM(i)`.
+! The matrix `obj` does not change.
+!
+! If `isValues` is `.FALSE.`, the result holds only the sparsity pattern.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/PermuteRow_test_1.F90)
+!
+! See also: [[obj_permuteColumn]], [[obj_permute]]
 
 INTERFACE PermuteRow
   MODULE FUNCTION obj_permuteRow(obj, PERM, isValues) &
     & RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: PERM(:)
+    !! new row index of each row, `SIZE(PERM)` is the number of rows
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isValues
+    !! if `.FALSE.`, the values are not copied; default `.TRUE.`
     TYPE(CSRMatrix_) :: ans
+    !! matrix with permuted rows
   END FUNCTION obj_permuteRow
 END INTERFACE PermuteRow
 
@@ -442,16 +578,32 @@ END INTERFACE PermuteRow
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 July 2021
-! summary: Permute the columns of sparse matrix
+! date: 2021-07-28
+! summary: Permutes the columns of the sparse matrix
+!
+! Returns a new matrix in which column `j` of `obj` becomes column
+! `PERM(j)`.
+! The matrix `obj` does not change.
+!
+! If `isValues` is `.FALSE.`, the result holds only the sparsity pattern.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/PermuteColumn_test_1.F90)
+!
+! See also: [[obj_permuteRow]], [[obj_permute]]
 
 INTERFACE PermuteColumn
   MODULE FUNCTION obj_permuteColumn(obj, PERM, isValues) &
     & RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: PERM(:)
+    !! new index of each column
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isValues
+    !! if `.FALSE.`, the values are not copied; default `.TRUE.`
     TYPE(CSRMatrix_) :: ans
+    !! matrix with permuted columns
   END FUNCTION obj_permuteColumn
 END INTERFACE PermuteColumn
 
@@ -460,18 +612,47 @@ END INTERFACE PermuteColumn
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 July 2021
-! summary: Permute the columns of sparse matrix
+! date: 2021-07-28
+! summary: Permutes the rows and columns of the sparse matrix
+!
+! Returns a permuted copy of `obj`.
+! The matrix `obj` does not change.
+! The result depends on which permutations you give.
+!
+! 1. With `rowPERM` and `colPERM`, entry `(i,j)` moves to
+!    `(rowPERM(i), colPERM(j))`.
+! 2. With only `rowPERM`, the routine permutes the rows.
+! 3. With only `colPERM`, the routine permutes the columns.
+! 4. With neither, the result is a copy of `obj`.
+!
+! If `symPERM` is `.TRUE.` and you give only one permutation, the routine
+! applies it to both rows and columns.
+! The argument `symPERM` has no effect in case 1.
+!
+! If `isValues` is `.FALSE.`, the result holds only the sparsity pattern.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Permute_test_1.F90)
+!
+! See also: [[obj_permuteRow]], [[obj_permuteColumn]]
 
 INTERFACE Permute
   MODULE FUNCTION obj_permute(obj, rowPERM, colPERM, &
     & isValues, symPERM) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: rowPERM(:)
+    !! new index of each row
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: colPERM(:)
+    !! new index of each column
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isValues
+    !! if `.FALSE.`, the values are not copied; default `.TRUE.`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: symPERM
+    !! if `.TRUE.`, one permutation acts on rows and columns; default
+    !! `.FALSE.`
     TYPE(CSRMatrix_) :: ans
+    !! permuted matrix
   END FUNCTION obj_permute
 END INTERFACE Permute
 
@@ -481,13 +662,32 @@ END INTERFACE Permute
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-01-28
-! summary: Returns symmetric part of csrmatrix in symObj
+! summary: Returns the symmetric part of a matrix in another matrix
+!
+! Builds a symmetric matrix `symObj` from one triangle of `obj`.
+! The argument `from` selects the triangle.
+! The matrix `obj` does not change.
+!
+! @note
+! `obj` must be square.
+! If `from` is not `"U"`, `"u"`, `"L"` or `"l"`, the routine prints an
+! error message and stops the program.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetSym_test_1.F90)
+!
+! See also: [[obj_GetSym2]]
 
 INTERFACE GetSym
   MODULE SUBROUTINE obj_GetSym1(obj, symObj, from)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square sparse matrix
     TYPE(CSRMatrix_), INTENT(INOUT) :: symObj
+    !! symmetric matrix built from `obj`
     CHARACTER(1), INTENT(IN) :: from
+    !! `"U"` or `"u"` uses the upper triangle, `"L"` or `"l"` the lower
   END SUBROUTINE obj_GetSym1
 END INTERFACE GetSym
 
@@ -497,12 +697,30 @@ END INTERFACE GetSym
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-01-28
-! summary: Returns symmetric part of csrmatrix in symObj
+! summary: Makes a matrix symmetric in place
+!
+! Replaces `obj` by the symmetric matrix built from one triangle of
+! `obj`.
+! The argument `from` selects the triangle.
+!
+! @note
+! `obj` must be square.
+! If `from` is not `"U"`, `"u"`, `"L"` or `"l"`, the routine prints an
+! error message and stops the program.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetSym_test_1.F90)
+!
+! See also: [[obj_GetSym1]]
 
 INTERFACE GetSym
   MODULE SUBROUTINE obj_GetSym2(obj, from)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square sparse matrix; it holds the symmetric matrix on return
     CHARACTER(1), INTENT(IN) :: from
+    !! `"U"` or `"u"` uses the upper triangle, `"L"` or `"l"` the lower
   END SUBROUTINE obj_GetSym2
 END INTERFACE GetSym
 

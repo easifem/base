@@ -16,8 +16,11 @@
 !
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 June 2021
-! summary: This submodule contains method for [[ReferencePoint_]]
+! date: 2021-06-18
+! summary: Methods for the point reference element [[ReferencePoint_]]
+!
+! This module builds a point reference element.
+! It also gives the measure, quality and node count of that element.
 
 MODULE ReferencePoint_Method
 USE BaseType
@@ -38,38 +41,33 @@ PUBLIC :: TotalNodesInElement_Point
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         1 March 2021
-! summary: This subroutine constructs an instance of point reference element
+! date: 2021-03-01
+! summary: Initiates a point reference element
 !
-!# Introduction
-! This routine constructs an instance of [[ReferencePoint_]] element
+! This routine sets up `obj` as a [[ReferencePoint_]] element.
+! The element has one node and order 0.
 !
-! - `XiJ` denotes the nodal coordinate, if it is not present than zero is
-! used.
+! The node coordinate is `XiJ`.
+! If `XiJ` is absent, the coordinate is zero.
 !
-!@note
-!         Note that SIZE(XiJ,1) should be equal to 3, i.e., x,y,z coord.
-! Also note that this routine creats a linear element.
-!@endnote
+! @note
+! `XiJ` must have shape `[3, 1]`, that is, the x, y and z coordinates.
+! @endnote
 !
-!### Usage
+! Examples
 !
-!```fortran
-! type( ReferencePoint_ ) :: obj1
-! real( dfp ) :: xij( 3, 1 )
-! call random_number( xij )
-! call initiate( obj=obj1, NSD=3, xij )
-! call display( obj1, "obj1 : " )
-!```
+! - [test 1](|base|Point/examples/Initiate_test_1.F90)
+!
+! See also: [[ReferencePoint]], [[ReferencePoint_Pointer]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE refPoint_Initiate(obj, NSD, XiJ)
     CLASS(ReferencePoint_), INTENT(INOUT) :: obj
-    !! The instance
+    !! The point element to set up
     INTEGER(I4B), INTENT(IN) :: NSD
     !! Spatial dimension of the problem
     REAL(DFP), INTENT(IN), OPTIONAL :: XiJ(:, :)
-    !! Coords of element
+    !! Nodal coordinates, shape `[3, 1]`; default is zero
   END SUBROUTINE refPoint_Initiate
 END INTERFACE Initiate
 
@@ -78,32 +76,33 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         3 March 2021
-! summary: This routine constructs an instance of Point reference element
+! date: 2021-03-03
+! summary: Returns a point reference element
 !
-!# Introduction
-! This routine constructs an instance of [[ReferencePoint_]] element
+! This function returns a [[ReferencePoint_]] element.
+! The element has one node and order 0.
 !
-! - `XiJ` denotes the nodal coordinate, if it is not present than
-! RESHAPE( [0.0, 0.0, 0.0], [3, 1] ) is used.
+! The node coordinate is `XiJ`.
+! If `XiJ` is absent, the coordinate is zero.
 !
-!@note
-!         Note that SIZE(XiJ,1) should be equal to 3, i.e., x,y,z coord.
-!@endnote
+! @note
+! `XiJ` must have shape `[3, 1]`, that is, the x, y and z coordinates.
+! @endnote
 !
-!### Usage
+! Examples
 !
-!```fortran
-! type( ReferencePoint_ ) :: obj
-! obj = ReferencePoint(nsd=3)
-! call display( obj, 'obj : ' )
-!```
+! - [test 1](|base|Point/examples/ReferencePoint_test_1.F90)
+!
+! See also: [[Initiate]], [[ReferencePoint_Pointer]]
 
 INTERFACE ReferencePoint
   MODULE PURE FUNCTION refPoint_Constructor1(NSD, XiJ) RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: NSD
+    !! Spatial dimension of the problem
     REAL(DFP), INTENT(IN), OPTIONAL :: XiJ(:, :)
+    !! Nodal coordinates, shape `[3, 1]`; default is zero
     TYPE(ReferencePoint_) :: obj
+    !! The point element
   END FUNCTION refPoint_Constructor1
 END INTERFACE ReferencePoint
 
@@ -112,33 +111,33 @@ END INTERFACE ReferencePoint
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         3 March 2021
-! summary: Constructs a pointer to an instance of point reference element
+! date: 2021-03-03
+! summary: Returns a pointer to a new point reference element
 !
-!# Introduction
-! This routine constructs a pointer to an instance of [[ReferencePoint_]]
-! element, and returns this pointer
+! This function allocates a [[ReferencePoint_]] element and returns a
+! pointer to it.
 !
-! - `XiJ` denotes the nodal coordinate, if it is not present than RESHAPE( [
-! 0.0_DFP, 0.0_DFP, 0.0_DFP], [3, 1] ) is used.
+! The node coordinate is `XiJ`.
+! If `XiJ` is absent, the coordinate is zero.
 !
-!@note
-!         Note that SIZE(XiJ,1) should be equal to 3, i.e., x,y,z coord.
-!@endnote
+! @note
+! `XiJ` must have shape `[3, 1]`, that is, the x, y and z coordinates.
+! @endnote
 !
-!### Usage
+! Examples
 !
-!```fortran
-! class( ReferenceElement_ ), pointer :: obj => NULL()
-! obj => ReferencePoint_Pointer( nsd = 3 )
-! call display( obj, "obj : ")
-!```
+! - [test 1](|base|Point/examples/ReferencePoint_Pointer_test_1.F90)
+!
+! See also: [[Initiate]], [[ReferencePoint]]
 
 INTERFACE ReferencePoint_Pointer
   MODULE PURE FUNCTION refPoint_Constructor_1(NSD, XiJ) RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: NSD
+    !! Spatial dimension of the problem
     REAL(DFP), INTENT(IN), OPTIONAL :: XiJ(:, :)
+    !! Nodal coordinates, shape `[3, 1]`; default is zero
     CLASS(ReferencePoint_), POINTER :: obj
+    !! Pointer to the new point element
   END FUNCTION refPoint_Constructor_1
 END INTERFACE ReferencePoint_Pointer
 
@@ -147,33 +146,27 @@ END INTERFACE ReferencePoint_Pointer
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 1 March 2021
-! summary: This function returns lagrange element on point
+! date: 2021-03-01
+! summary: Returns the high order Lagrange element of a point element
 !
-!# Introduction
-! Returns lagrange point element.
+! A point has only one node at every order.
+! This routine copies `RefElem` into `obj`.
+! It ignores `Order` and `ipType`.
 !
-!### Usage
+! Examples
 !
-!```fortran
-! type( ReferencePoint_ ) :: obj1, obj3
-! real( dfp ) :: xij( 3, 1 )
-! call random_number( xij )
-! call initiate( obj=obj1, NSD=3, XiJ=xij )
-! call display( obj1, "obj1 : " )
-! call obj1%LagrangeElement( Order=2, HighOrderobj=obj3 ) <---
-! call display( obj3, "Second Order Lagrange Element : ")
-!```
+! - [test 1](|base|Point/examples/HighOrderElement_Point_test_1.F90)
 
 INTERFACE
   MODULE PURE SUBROUTINE highOrderElement_Point(RefElem, Order, obj, ipType)
     CLASS(ReferenceElement_), INTENT(IN) :: RefElem
-    !! Linear line element
+    !! The linear point element
     INTEGER(I4B), INTENT(IN) :: Order
-    !! Order or generated element
+    !! Order of the element to generate; not used
     CLASS(ReferenceElement_), INTENT(INOUT) :: obj
-    !! High order lagrange line element
+    !! The generated element, a copy of `RefElem`
     INTEGER(I4B), INTENT(IN) :: ipType
+    !! Interpolation point type; not used
   END SUBROUTINE highOrderElement_Point
 END INTERFACE
 
@@ -182,29 +175,27 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         3 March 2021
-! summary:         This function returns the measure of linear point element
+! date: 2021-03-03
+! summary: Returns the measure of a point element
 !
-!# Introduction
+! The measure of a point is always zero.
+! The generic form is [[ReferenceElement_Method:MeasureSimplex]].
 !
-! This function returns the measure of point element. Its generic form is
-! given by [[ReferenceElement_Method:MeasureSimplex]]
+! Returns:
+!   Ans : REAL(DFP) - zero
 !
-!### Usage
+! Examples
 !
-!```fortran
-! type( ReferencePoint_ ) :: obj
-! real( dfp ) :: xij( 3, 1 )
-! call random_number( xij )
-! call initiate( obj=obj, NSD=3, XiJ=xij )
-! call display( MeasureSimplex(obj, obj%xij), "Measure :: ")
-!```
+! - [test 1](|base|Point/examples/Measure_Simplex_Point_test_1.F90)
 
 INTERFACE
   MODULE PURE FUNCTION Measure_Simplex_Point(RefElem, XiJ) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: RefElem
+    !! The point element; not used
     REAL(DFP), INTENT(IN) :: XiJ(:, :)
+    !! Nodal coordinates; not used
     REAL(DFP) :: Ans
+    !! The measure, always zero
   END FUNCTION Measure_Simplex_Point
 END INTERFACE
 
@@ -212,12 +203,30 @@ END INTERFACE
 !                                                             Point_quality
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-26
+! summary: Returns the quality of a point element
+!
+! A point has no shape to measure.
+! This function always returns zero.
+!
+! Returns:
+!   Ans : REAL(DFP) - zero
+!
+! Examples
+!
+! - [test 1](|base|Point/examples/Quality_Point_test_1.F90)
+
 INTERFACE Quality_Point
   MODULE FUNCTION Point_Quality(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferencePoint_), INTENT(IN) :: refelem
+    !! The point element; not used
     REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! Nodal coordinates; not used
     INTEGER(I4B), INTENT(IN) :: measure
+    !! Quality measure; not used
     REAL(DFP) :: Ans
+    !! The quality, always zero
   END FUNCTION Point_Quality
 END INTERFACE Quality_Point
 
@@ -227,12 +236,24 @@ END INTERFACE Quality_Point
 
 !> author: Shion Shimizu
 ! date:   2024-04-14
-! summary:  Returns total nodes in element
+! summary: Returns the number of nodes in a point element
+!
+! This function returns 1 if `elemType` is `Point`.
+! For any other element type it returns 0.
+!
+! Returns:
+!   Ans : INTEGER(I4B) - number of nodes
+!
+! Examples
+!
+! - [test 1](|base|Point/examples/TotalNodesInElement_Point_test_1.F90)
 
 INTERFACE
   MODULE PURE FUNCTION TotalNodesInElement_Point(elemType) RESULT(Ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! Element type, for example `Point`
     INTEGER(I4B) :: Ans
+    !! Number of nodes
   END FUNCTION TotalNodesInElement_Point
 END INTERFACE
 

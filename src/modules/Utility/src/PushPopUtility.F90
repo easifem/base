@@ -19,18 +19,16 @@
 ! date: 2022-09-05
 ! summary: Insert an entry into a vector or remove one from it.
 !
-! Description:
-!   This module contains two generic functions.
+! This module has two generic functions.
 !
-!   - `Push(vec, pos, value)` returns a copy of `vec` with `value`
-!     inserted at position `pos`, so the result has `SIZE(vec)+1`
-!     entries.
-!   - `Pop(vec, pos)` returns a copy of `vec` without the entry at
-!     position `pos`, so the result has `MAX(SIZE(vec)-1, 0)` entries.
+! - `Push(vec, pos, value)` returns a copy of `vec` with `value`
+!   inserted at position `pos`. The result has `SIZE(vec) + 1` entries.
+! - `Pop(vec, pos)` returns a copy of `vec` without the entry at
+!   position `pos`. The result has `MAX(SIZE(vec) - 1, 0)` entries.
 !
-!   `vec` is never changed. Both are available for integer vectors
-!   (`INT8`, `INT16`, `INT32`, `INT64`) and real vectors (`REAL32`,
-!   `REAL64`).
+! Neither function changes `vec`. Both work on integer vectors of kind
+! `INT8`, `INT16`, `INT32` and `INT64`. Both also work on real vectors of
+! kind `REAL32` and `REAL64`.
 
 MODULE PushPopUtility
 USE GlobalData, ONLY: I4B
@@ -54,102 +52,74 @@ PUBLIC :: Pop
 ! date: 2022-09-05
 ! summary: Insert an integer value into an integer vector.
 !
-! Description:
-!   Returns a copy of `vec` with `value` inserted at position `pos`.
-!   The entries `vec(pos:)` are shifted one place to the right. It is
-!   available for `INT8`, `INT16`, `INT32` and `INT64`.
+! Inserts `value` into the integer vector `vec` and returns the new
+! vector. The entries `vec(pos:)` move one place to the right.
 !
-!   - `1 <= pos <= SIZE(vec)`: `ans(pos) = value`. For example
-!     `pos = SIZE(vec)` puts `value` before the last entry.
-!   - `pos > SIZE(vec)`: `value` is appended at the end.
-!   - `pos < 1`: `value` is put at the front.
+! The result depends on `pos`.
 !
-! Arguments:
-!   vec : INTEGER, rank(1) - input vector
-!   pos : INTEGER(I4B) - position of the new entry in the result
-!   value : INTEGER - value to insert, same kind as `vec`
+! - If `1 <= pos <= SIZE(vec)`, then `ans(pos) = value`. For
+!   `pos = SIZE(vec)`, `value` goes before the last entry.
+! - If `pos > SIZE(vec)`, `value` goes at the end.
+! - If `pos < 1`, `value` goes at the front.
+!
+! The function works for `INT8`, `INT16`, `INT32` and `INT64`.
 !
 ! Returns:
-!   ans : INTEGER, rank(1) - `SIZE(ans) = SIZE(vec) + 1`
+!   ans : INTEGER, rank 1 - the new vector, `SIZE(vec) + 1` entries
 !
 ! Formula:
-!   $$\mathrm{ans} = [\,vec_1, \ldots, vec_{pos-1}, \mathrm{value},
-!   vec_{pos}, \ldots, vec_n\,]$$
+!   $$ ans = [vec_1, \ldots, vec_{pos-1}, value,
+!   vec_{pos}, \ldots, vec_n] $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE PushPopUtility, ONLY: Push
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/Push_test_1.F90)
 !
-! INTEGER(I4B) :: vec(5)
-! INTEGER(I4B), ALLOCATABLE :: ans(:)
-!
-! vec = [1_I4B, 2_I4B, 3_I4B, 4_I4B, 5_I4B]
-!
-! ! push at the front
-! ans = Push(vec, 1_I4B, 0_I4B)
-! CALL OK(ALL(ans .EQ. [0_I4B, 1_I4B, 2_I4B, 3_I4B, 4_I4B, 5_I4B]), &
-!         "push at pos=1")
-!
-! ! push in the middle
-! ans = Push(vec, 2_I4B, 0_I4B)
-! CALL OK(ALL(ans .EQ. [1_I4B, 0_I4B, 2_I4B, 3_I4B, 4_I4B, 5_I4B]), &
-!         "push at pos=2")
-!
-! ! pos = SIZE(vec) puts value before the last entry
-! ans = Push(vec, 5_I4B, 0_I4B)
-! CALL OK(ALL(ans .EQ. [1_I4B, 2_I4B, 3_I4B, 4_I4B, 0_I4B, 5_I4B]), &
-!         "push at pos=5")
-!
-! ! pos = SIZE(vec) + 1 appends
-! ans = Push(vec, 6_I4B, 0_I4B)
-! CALL OK(ALL(ans .EQ. [1_I4B, 2_I4B, 3_I4B, 4_I4B, 5_I4B, 0_I4B]), &
-!         "push at pos=6")
-!
-! ! out of range positions
-! ans = Push(vec, 100_I4B, 0_I4B)
-! CALL OK(ans(6) .EQ. 0_I4B, "pos > SIZE(vec) appends")
-! ans = Push(vec, 0_I4B, 9_I4B)
-! CALL OK(ans(1) .EQ. 9_I4B .AND. ALL(ans(2:6) .EQ. vec), &
-!         "pos < 1 prepends")
-!
-! ! the result has one more entry
-! CALL OK(SIZE(Push(vec, 3_I4B, 0_I4B)) .EQ. 6_I4B, "size of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Pop]]
 
 INTERFACE Push
   MODULE PURE FUNCTION push_int8(vec, pos, value) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: vec(:)
+    !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
+    !! position of `value` in the result
     INTEGER(INT8), INTENT(IN) :: value
+    !! value to insert
     INTEGER(INT8) :: ans(SIZE(vec) + 1)
+    !! new vector
   END FUNCTION push_int8
 
   MODULE PURE FUNCTION push_int16(vec, pos, value) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: vec(:)
+    !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
+    !! position of `value` in the result
     INTEGER(INT16), INTENT(IN) :: value
+    !! value to insert
     INTEGER(INT16) :: ans(SIZE(vec) + 1)
+    !! new vector
   END FUNCTION push_int16
 
   MODULE PURE FUNCTION push_int32(vec, pos, value) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: vec(:)
+    !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
+    !! position of `value` in the result
     INTEGER(INT32), INTENT(IN) :: value
+    !! value to insert
     INTEGER(INT32) :: ans(SIZE(vec) + 1)
+    !! new vector
   END FUNCTION push_int32
 
   MODULE PURE FUNCTION push_int64(vec, pos, value) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: vec(:)
+    !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
+    !! position of `value` in the result
     INTEGER(INT64), INTENT(IN) :: value
+    !! value to insert
     INTEGER(INT64) :: ans(SIZE(vec) + 1)
+    !! new vector
   END FUNCTION push_int64
 END INTERFACE Push
 
@@ -161,77 +131,51 @@ END INTERFACE Push
 ! date: 2022-09-05
 ! summary: Insert a real value into a real vector.
 !
-! Description:
-!   Returns a copy of `vec` with `value` inserted at position `pos`.
-!   The entries `vec(pos:)` are shifted one place to the right. It is
-!   available for `REAL32` and `REAL64`.
+! Inserts `value` into the real vector `vec` and returns the new
+! vector. The entries `vec(pos:)` move one place to the right.
 !
-!   - `1 <= pos <= SIZE(vec)`: `ans(pos) = value`.
-!   - `pos > SIZE(vec)`: `value` is appended at the end.
-!   - `pos < 1`: `value` is put at the front.
+! The result depends on `pos`.
 !
-! Arguments:
-!   vec : REAL, rank(1) - input vector
-!   pos : INTEGER(I4B) - position of the new entry in the result
-!   value : REAL - value to insert, same kind as `vec`
+! - If `1 <= pos <= SIZE(vec)`, then `ans(pos) = value`.
+! - If `pos > SIZE(vec)`, `value` goes at the end.
+! - If `pos < 1`, `value` goes at the front.
+!
+! The function works for `REAL32` and `REAL64`.
 !
 ! Returns:
-!   ans : REAL, rank(1) - `SIZE(ans) = SIZE(vec) + 1`
+!   ans : REAL, rank 1 - the new vector, `SIZE(vec) + 1` entries
 !
 ! Formula:
-!   $$\mathrm{ans} = [\,vec_1, \ldots, vec_{pos-1}, \mathrm{value},
-!   vec_{pos}, \ldots, vec_n\,]$$
+!   $$ ans = [vec_1, \ldots, vec_{pos-1}, value,
+!   vec_{pos}, \ldots, vec_n] $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE PushPopUtility, ONLY: Push
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 2](|base|Utility/examples/Push_test_2.F90)
 !
-! REAL(DFP) :: vec(3)
-! REAL(DFP), ALLOCATABLE :: ans(:)
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! vec = [1.5_DFP, 2.5_DFP, 3.5_DFP]
-!
-! ! push at the front
-! ans = Push(vec, 1_I4B, -1.0_DFP)
-! CALL OK(ALL(ABS(ans - [-1.0_DFP, 1.5_DFP, 2.5_DFP, 3.5_DFP]) .LT. tol), &
-!         "push at pos=1")
-!
-! ! push in the middle
-! ans = Push(vec, 2_I4B, -1.0_DFP)
-! CALL OK(ALL(ABS(ans - [1.5_DFP, -1.0_DFP, 2.5_DFP, 3.5_DFP]) .LT. tol), &
-!         "push at pos=2")
-!
-! ! pos = SIZE(vec) + 1 appends
-! ans = Push(vec, 4_I4B, -1.0_DFP)
-! CALL OK(ALL(ABS(ans - [1.5_DFP, 2.5_DFP, 3.5_DFP, -1.0_DFP]) .LT. tol), &
-!         "push at pos=4")
-!
-! ! the result has one more entry
-! CALL OK(SIZE(ans) .EQ. 4_I4B, "size of the result")
-!
-! END PROGRAM main
-!```
+! See also: [[Pop]]
 
 INTERFACE Push
   MODULE PURE FUNCTION push_real32(vec, pos, value) RESULT(ans)
     REAL(REAL32), INTENT(IN) :: vec(:)
+    !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
+    !! position of `value` in the result
     REAL(REAL32), INTENT(IN) :: value
+    !! value to insert
     REAL(REAL32) :: ans(SIZE(vec) + 1)
+    !! new vector
   END FUNCTION push_real32
 
   MODULE PURE FUNCTION push_real64(vec, pos, value) RESULT(ans)
     REAL(REAL64), INTENT(IN) :: vec(:)
+    !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
+    !! position of `value` in the result
     REAL(REAL64), INTENT(IN) :: value
+    !! value to insert
     REAL(REAL64) :: ans(SIZE(vec) + 1)
+    !! new vector
   END FUNCTION push_real64
 END INTERFACE Push
 
@@ -243,91 +187,65 @@ END INTERFACE Push
 ! date: 2022-09-05
 ! summary: Remove an entry from an integer vector.
 !
-! Description:
-!   Returns a copy of `vec` without the entry `vec(pos)`. The entries
-!   `vec(pos+1:)` are shifted one place to the left. It is available
-!   for `INT8`, `INT16`, `INT32` and `INT64`.
+! Removes the entry `vec(pos)` from the integer vector `vec` and
+! returns the new vector. The entries `vec(pos+1:)` move one place to
+! the left.
 !
-!   - `pos > SIZE(vec)`: the last entry is removed.
-!   - `pos < 1`: the first entry is removed.
-!   - If `SIZE(vec) <= 1` the result is an empty vector.
+! The result depends on `pos`.
 !
-! Arguments:
-!   vec : INTEGER, rank(1) - input vector
-!   pos : INTEGER(I4B) - position of the entry to remove
+! - If `pos > SIZE(vec)`, it removes the last entry.
+! - If `pos < 1`, it removes the first entry.
+! - If `SIZE(vec) <= 1`, the result is an empty vector.
+!
+! The function works for `INT8`, `INT16`, `INT32` and `INT64`.
 !
 ! Returns:
-!   ans : INTEGER, rank(1) - `SIZE(ans) = MAX(SIZE(vec) - 1, 0)`
+!   ans : INTEGER, rank 1 - the new vector, `MAX(SIZE(vec)-1, 0)` entries
 !
 ! Formula:
-!   $$\mathrm{ans} = [\,vec_1, \ldots, vec_{pos-1},
-!   vec_{pos+1}, \ldots, vec_n\,]$$
+!   $$ ans = [vec_1, \ldots, vec_{pos-1}, vec_{pos+1}, \ldots, vec_n] $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE PushPopUtility, ONLY: Pop
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/Pop_test_1.F90)
 !
-! INTEGER(I4B) :: vec(5), one(1)
-! INTEGER(I4B), ALLOCATABLE :: ans(:)
-!
-! vec = [1_I4B, 2_I4B, 3_I4B, 4_I4B, 5_I4B]
-!
-! ! pop the first entry
-! ans = Pop(vec, 1_I4B)
-! CALL OK(ALL(ans .EQ. [2_I4B, 3_I4B, 4_I4B, 5_I4B]), "pop at pos=1")
-!
-! ! pop a middle entry
-! ans = Pop(vec, 2_I4B)
-! CALL OK(ALL(ans .EQ. [1_I4B, 3_I4B, 4_I4B, 5_I4B]), "pop at pos=2")
-!
-! ! pop the last entry
-! ans = Pop(vec, 5_I4B)
-! CALL OK(ALL(ans .EQ. [1_I4B, 2_I4B, 3_I4B, 4_I4B]), "pop at pos=5")
-!
-! ! out of range positions
-! ans = Pop(vec, 100_I4B)
-! CALL OK(ALL(ans .EQ. [1_I4B, 2_I4B, 3_I4B, 4_I4B]), &
-!         "pos > SIZE(vec) pops the last entry")
-! ans = Pop(vec, 0_I4B)
-! CALL OK(ALL(ans .EQ. [2_I4B, 3_I4B, 4_I4B, 5_I4B]), &
-!         "pos < 1 pops the first entry")
-!
-! ! a vector of size 1 gives an empty vector
-! one = [7_I4B]
-! ans = Pop(one, 1_I4B)
-! CALL OK(SIZE(ans) .EQ. 0_I4B, "pop from a vector of size 1")
-!
-! END PROGRAM main
-!```
+! See also: [[Push]]
 
 INTERFACE Pop
   MODULE PURE FUNCTION Pop_int8(vec, pos) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: vec(:)
+    !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
+    !! position of the entry to remove
     INTEGER(INT8) :: ans(MAX(SIZE(vec) - 1, 0))
+    !! new vector
   END FUNCTION Pop_int8
 
   MODULE PURE FUNCTION Pop_int16(vec, pos) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: vec(:)
+    !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
+    !! position of the entry to remove
     INTEGER(INT16) :: ans(MAX(SIZE(vec) - 1, 0))
+    !! new vector
   END FUNCTION Pop_int16
 
   MODULE PURE FUNCTION Pop_int32(vec, pos) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: vec(:)
+    !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
+    !! position of the entry to remove
     INTEGER(INT32) :: ans(MAX(SIZE(vec) - 1, 0))
+    !! new vector
   END FUNCTION Pop_int32
 
   MODULE PURE FUNCTION Pop_int64(vec, pos) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: vec(:)
+    !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
+    !! position of the entry to remove
     INTEGER(INT64) :: ans(MAX(SIZE(vec) - 1, 0))
+    !! new vector
   END FUNCTION Pop_int64
 END INTERFACE Pop
 
@@ -339,76 +257,46 @@ END INTERFACE Pop
 ! date: 2022-09-05
 ! summary: Remove an entry from a real vector.
 !
-! Description:
-!   Returns a copy of `vec` without the entry `vec(pos)`. The entries
-!   `vec(pos+1:)` are shifted one place to the left. It is available
-!   for `REAL32` and `REAL64`.
+! Removes the entry `vec(pos)` from the real vector `vec` and returns
+! the new vector. The entries `vec(pos+1:)` move one place to the left.
 !
-!   - `pos > SIZE(vec)`: the last entry is removed.
-!   - `pos < 1`: the first entry is removed.
-!   - If `SIZE(vec) <= 1` the result is an empty vector.
+! The result depends on `pos`.
 !
-! Arguments:
-!   vec : REAL, rank(1) - input vector
-!   pos : INTEGER(I4B) - position of the entry to remove
+! - If `pos > SIZE(vec)`, it removes the last entry.
+! - If `pos < 1`, it removes the first entry.
+! - If `SIZE(vec) <= 1`, the result is an empty vector.
+!
+! The function works for `REAL32` and `REAL64`.
 !
 ! Returns:
-!   ans : REAL, rank(1) - `SIZE(ans) = MAX(SIZE(vec) - 1, 0)`
+!   ans : REAL, rank 1 - the new vector, `MAX(SIZE(vec)-1, 0)` entries
 !
 ! Formula:
-!   $$\mathrm{ans} = [\,vec_1, \ldots, vec_{pos-1},
-!   vec_{pos+1}, \ldots, vec_n\,]$$
+!   $$ ans = [vec_1, \ldots, vec_{pos-1}, vec_{pos+1}, \ldots, vec_n] $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE PushPopUtility, ONLY: Pop
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 2](|base|Utility/examples/Pop_test_2.F90)
 !
-! REAL(DFP) :: vec(4), one(1)
-! REAL(DFP), ALLOCATABLE :: ans(:)
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! vec = [1.5_DFP, 2.5_DFP, 3.5_DFP, 4.5_DFP]
-!
-! ! pop the first entry
-! ans = Pop(vec, 1_I4B)
-! CALL OK(ALL(ABS(ans - [2.5_DFP, 3.5_DFP, 4.5_DFP]) .LT. tol), &
-!         "pop at pos=1")
-!
-! ! pop a middle entry
-! ans = Pop(vec, 3_I4B)
-! CALL OK(ALL(ABS(ans - [1.5_DFP, 2.5_DFP, 4.5_DFP]) .LT. tol), &
-!         "pop at pos=3")
-!
-! ! pop the last entry
-! ans = Pop(vec, 4_I4B)
-! CALL OK(ALL(ABS(ans - [1.5_DFP, 2.5_DFP, 3.5_DFP]) .LT. tol), &
-!         "pop at pos=4")
-!
-! ! a vector of size 1 gives an empty vector
-! one = [7.0_DFP]
-! ans = Pop(one, 1_I4B)
-! CALL OK(SIZE(ans) .EQ. 0_I4B, "pop from a vector of size 1")
-!
-! END PROGRAM main
-!```
+! See also: [[Push]]
 
 INTERFACE Pop
   MODULE PURE FUNCTION Pop_real32(vec, pos) RESULT(ans)
     REAL(REAL32), INTENT(IN) :: vec(:)
+    !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
+    !! position of the entry to remove
     REAL(REAL32) :: ans(MAX(SIZE(vec) - 1, 0))
+    !! new vector
   END FUNCTION Pop_real32
 
   MODULE PURE FUNCTION Pop_real64(vec, pos) RESULT(ans)
     REAL(REAL64), INTENT(IN) :: vec(:)
+    !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
+    !! position of the entry to remove
     REAL(REAL64) :: ans(MAX(SIZE(vec) - 1, 0))
+    !! new vector
   END FUNCTION Pop_real64
 END INTERFACE Pop
 

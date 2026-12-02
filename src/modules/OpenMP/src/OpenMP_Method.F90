@@ -32,6 +32,27 @@ PUBLIC :: OMP_Partition
 !                                                      Initiate@Constructor
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-09
+! summary: Sets the OpenMP state of the calling thread at the start of a
+!   parallel region.
+!
+! Marks the threads as forked and the state as initiated.
+! With OpenMP enabled at build time, it also stores three values.
+! These are the maximum number of threads, the current number of
+! threads and the rank of the calling thread.
+!
+! @note
+! The OpenMP state `OMP` is private to each thread.
+! Call `OMP_Initiate` from every thread inside the parallel region.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|OpenMP/examples/OMP_Initiate_test_1.F90)
+!
+! See also: [[OMP_Finalize]], [[OMP_Partition]]
+
 INTERFACE OMP_Initiate
   MODULE SUBROUTINE obj_initiate
   END SUBROUTINE obj_initiate
@@ -40,6 +61,21 @@ END INTERFACE OMP_Initiate
 !----------------------------------------------------------------------------
 !                                                       Finalize@Constructor
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-09
+! summary: Resets the OpenMP state of the calling thread at the end of a
+!   parallel region.
+!
+! Marks the threads as joined and clears the initiated flag.
+! It sets the thread counts to 1 and the rank to 0.
+! It changes only the state of the calling thread.
+!
+! Examples
+!
+! - [test 1](|base|OpenMP/examples/OMP_Finalize_test_1.F90)
+!
+! See also: [[OMP_Initiate]]
 
 INTERFACE OMP_Finalize
   MODULE SUBROUTINE obj_finalize
@@ -51,31 +87,50 @@ END INTERFACE OMP_Finalize
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         9 March 2021
-! summary:         This function partition a vector for omp
+! date: 2021-03-09
+! summary: Splits the index range `1:N` among the OpenMP threads.
 !
-!# Introduction
+! Returns the part of `1:N` that belongs to the calling thread.
+! It uses the rank of the calling thread, stored in `OMP%RANK`.
 !
-! This function partition a vector for [[OpenMP_]],
-! and returns a vector of length 4 (i.e., Ans)
+! The result `Ans` has four entries.
 !
-! * Ans( 1 ) = istart
-! * Ans( 2 ) = iend
-! * Ans( 3 ) = stride
-! * Ans( 4 ) = Length
+! - `Ans(1)` is the first index.
+! - `Ans(2)` is the last index.
+! - `Ans(3)` is the stride, always 1.
+! - `Ans(4)` is the number of indices.
 !
+! Each thread gets `N / OMP_NUM_THREADS` indices, rounded down.
+! The last thread also takes the remaining indices.
 !
-!### Usage
+! If `N` is smaller than `OMP_NUM_THREADS`, thread 0 takes all indices.
+! Every other thread gets `[0, 0, 1, 0]`, so its count is zero.
 !
-!```fortran
-! to do
-!```
+! @warning
+! A loop from 0 to 0 runs one time. Check that `Ans(4)` is positive
+! before you loop from `Ans(1)` to `Ans(2)`.
+! @endwarning
+!
+! @note
+! Call [[OMP_Initiate]] first. It stores the rank of the thread.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|OpenMP/examples/OMP_Partition_test_1.F90)
+! - [test 2](|base|OpenMP/examples/OMP_Partition_test_2.F90)
+! - [test 3](|base|OpenMP/examples/OMP_Partition_test_3.F90)
+!
+! See also: [[OMP_Initiate]]
 
 INTERFACE OMP_Partition
   MODULE FUNCTION obj_partition_vec(N, OMP_NUM_THREADS) RESULT(Ans)
     INTEGER(I4B), INTENT(IN) :: N
+    !! length of the index range `1:N`
     INTEGER(I4B), INTENT(IN) :: OMP_NUM_THREADS
+    !! number of threads sharing the range, must be positive
     INTEGER(I4B) :: Ans(4)
+    !! first index, last index, stride and count for the calling thread
   END FUNCTION obj_partition_vec
 END INTERFACE OMP_Partition
 

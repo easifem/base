@@ -29,19 +29,33 @@ PUBLIC :: IMPORT
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary:          This subroutine display the content of sparse matrix
+! date: 2021-03-22
+! summary: Displays the content of a sparse matrix
 !
-!# Introduction
+! Writes the message `Msg`, followed by the matrix, to a unit.
+! The output has these parts:
 !
-! This subroutine display the content of sparse matrix
-! - In this subroutine `dump` routine from sparsekit lib is called
+! 1. the CSR ownership flag, the total dimension and the matrix property;
+! 2. the sparsity pattern;
+! 3. the matrix entries, row by row.
+!
+! If the values of `obj` are not allocated, the routine writes only
+! the pattern, without entries.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Display_test_1.F90)
+!
+! See also: [[CSRMatrix_IOMethods:SPY]]
 
 INTERFACE Display
   MODULE SUBROUTINE obj_Display(obj, Msg, UnitNo)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! the sparse matrix to display
     CHARACTER(*), INTENT(IN) :: Msg
+    !! message written before the matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: UnitNo
+    !! unit number to write to; default is the standard output
   END SUBROUTINE obj_Display
 END INTERFACE Display
 
@@ -50,14 +64,41 @@ END INTERFACE Display
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary: Prints the structure of sparse matrix in pdf/svg/png format.
+! date: 2021-03-22
+! summary: Plots the sparsity pattern of a sparse matrix to a file
+!
+! Draws one point for each stored entry of the matrix.
+! Columns run along the x axis and rows along the y axis.
+! The format of the output file comes from `ext`.
+!
+! - `"pdf"`, `"svg"`, `"eps"`, `"png"` and `"ps"` write the file
+!   `filename` plus the extension. These formats need a build with
+!   PLplot support.
+! - `"gp"` writes the data file `filename.txt` and the gnuplot script
+!   `filename.gp`. Running the script creates `filename.eps`.
+!
+! You can write each extension with or without the leading dot.
+!
+! @note
+! If `ext` is not in the list above, the routine does nothing and
+! gives no message.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SPY_test_1.F90)
+!
+! See also: [[CSRMatrix_IOMethods:Display]]
 
 INTERFACE SPY
   MODULE SUBROUTINE obj_SPY(obj, filename, ext)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! the sparse matrix to plot
     CHARACTER(*), INTENT(IN) :: filename
+    !! name of the output file, without extension
     CHARACTER(*), INTENT(IN) :: ext
+    !! output format, one of `"pdf"`, `"svg"`, `"eps"`, `"png"`, `"ps"`
+    !! and `"gp"`
   END SUBROUTINE obj_SPY
 END INTERFACE SPY
 
@@ -66,24 +107,41 @@ END INTERFACE SPY
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Jul 2021
-! summary: Import sparse matrix from a file
+! date: 2021-07-28
+! summary: Imports a sparse matrix from a Matrix Market file
 !
-!# Introduction
+! Opens the file `fileName`, reads the matrix in coordinate (COO)
+! format, converts it to CSR format and closes the file.
 !
-! this routine will open the file and read the data and close the file
-! Currently only matFormat="SPARSE_FMT_COO" is supported.
+! The matrix property of `obj` follows the symmetry entry in the file
+! header:
 !
+! - `symmetric` gives `"SYM"`;
+! - `skew-symmetric` gives `"SKEWSYM"`;
+! - any other entry gives `"UNSYM"`.
+!
+! If the routine cannot open the file, it writes an error message to
+! `stderr` and returns. It leaves `obj` unchanged.
+!
+! @note
+! The argument `matFormat` is not used at present. The file is always
+! read as a Matrix Market file.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Import_test_1.F90)
+!
+! See also: [[CSRMatrix_IOMethods:Display]]
 
 INTERFACE IMPORT
   MODULE SUBROUTINE obj_Import(obj, fileName, matFormat)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! the sparse matrix to fill
     CHARACTER(*), INTENT(IN) :: fileName
-    !! File from which data should be read. This file will
-    !! be opened by the this routine on entry. This file
-    !! will be closed on return.
+    !! name of the file to read; the routine opens and closes it
     INTEGER(I4B), INTENT(IN) :: matFormat
-    !! Currently only `SPARSE_FMT_COO` is supported
+    !! format of the data in the file; use `SPARSE_FMT_COO`
   END SUBROUTINE obj_Import
 END INTERFACE IMPORT
 
@@ -92,18 +150,32 @@ END INTERFACE IMPORT
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:  23-01-19
-! summary: Deprecated version of obj_Import
+! date: 2023-01-19
+! summary: Deprecated version of `obj_Import`
+!
+! Reads a matrix from a plain text file and converts it to CSR format.
+! The file holds these lines:
+!
+! 1. a header line to skip;
+! 2. a line with the number of rows, columns and nonzero entries;
+! 3. one line per nonzero entry, with row, column and value.
+!
+! The matrix property is not set. Use [[CSRMatrix_IOMethods:IMPORT]]
+! instead.
+!
+! @warning
+! After a read error the routine writes a message to `stderr` but
+! goes on. The resulting matrix may be wrong.
+! @endwarning
 
 INTERFACE
   MODULE SUBROUTINE deprecated_obj_Import(obj, fileName, matFormat)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! the sparse matrix to fill
     CHARACTER(*), INTENT(IN) :: fileName
-    !! File from which data should be read. This file will
-    !! be opened by the this routine on entry. This file
-    !! will be closed on return.
+    !! name of the file to read; the routine opens and closes it
     INTEGER(I4B), INTENT(IN) :: matFormat
-    !! Currently only `SPARSE_FMT_COO` is supported
+    !! format of the data in the file; it is not used at present
   END SUBROUTINE deprecated_obj_Import
 END INTERFACE
 
