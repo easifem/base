@@ -36,40 +36,48 @@ PUBLIC :: DOF
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         23 Feb 2021
-! summary: This subroutine Initiate DOF_ object
+! date: 2021-02-23
+! summary: Initiates a `DOF_` object from the description of its variables.
 !
-!# Introduction
+! Fills `obj` with the layout of the degrees of freedom (DOFs).
+! Each physical variable has a name and a number of nodes.
+! It also has a number of space components and of time components.
 !
-! This subroutine Initiate DOF_ object
+! A variable has `spacecompo * timecompo` DOFs.
+! A scalar variable, such as pressure or temperature, has
+! `spacecompo = -1`. It has `timecompo` DOFs.
+! A time-independent variable has `timecompo = 1`.
 !
-!- If the size of all physical variables are equal then set
-! tNodes = [tNodes] otherwise we need to provide size of each dof
-!- For a scalar physical variable such as pressure and temperature,
-! `spacecompo` is set to -1.
-!- For a time independent physical variable `timecompo` is set to 1.
-!- The size of `names`, `spacecompo`, `timecompo` should be same
+! A vector variable is one physical variable.
+! Each of its components is a separate DOF.
 !
-!@note
-!         $\matbf{v}$ is a physical variable, however,
-!   its component $v_1, v_2, v_3$ all are degrees of freedom.
-!@endnote
+! @note
+! `tNodes`, `names`, `spacecompo` and `timecompo` must have the same
+! size, one entry per physical variable. Give `tNodes` for every
+! variable, even when all variables have the same number of nodes.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/Initiate_test_1.F90)
+!
+! See also: [[obj_Constructor1]], [[obj_Constructor_1]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate1(obj, tNodes, names, spacecompo, &
                                        timecompo, storagefmt)
     CLASS(DOF_), INTENT(INOUT) :: obj
-    !! degree of freedom object
+    !! degree of freedom object to initiate
     INTEGER(I4B), INTENT(IN) :: tNodes(:)
-    !! number of nodes for each physical variable
+    !! number of nodes of each physical variable
     CHARACTER(1), INTENT(IN) :: names(:)
-    !! names of each physical variable
+    !! name of each physical variable
     INTEGER(I4B), INTENT(IN) :: spacecompo(:)
-    !! Space component of each physical variable
+    !! space components of each physical variable, -1 for a scalar
     INTEGER(I4B), INTENT(IN) :: timecompo(:)
-    !! Time component of each physical variable
+    !! time components of each physical variable, 1 if time independent
     INTEGER(I4B), INTENT(IN) :: storagefmt
-    !! Storage format `FMT_DOF`, `FMT_Nodes`
+    !! storage format, `FMT_DOF` or `FMT_NODES`
   END SUBROUTINE obj_Initiate1
 END INTERFACE Initiate
 
@@ -78,22 +86,24 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         23 Feb 2021
-! summary: Initiate a fortran vector using DOF_ object
+! date: 2021-02-23
+! summary: Allocates a real vector with the size given by a `DOF_` object.
 !
-!# Introduction
+! Reallocates `val` to the total number of values stored in `obj`.
+! It then sets all values of `val` to zero.
 !
-! This subroutine Initiates a fortran vector (rank-1 fortran array ) of
-! real using the information stored inside DOF_ object. This subroutine
-! gets the size of array from the DOF_ object and then reallocates
-! `val` and set its all values to zero.
+! Examples
+!
+! - [test 2](|base|DOF/examples/Initiate_test_2.F90)
+!
+! See also: [[obj_Initiate3]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate2(val, obj)
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: val(:)
-    !! This vector will be Initiated by using obj
+    !! vector to allocate; the routine zeroes it
     CLASS(DOF_), INTENT(IN) :: obj
-    !! DOF object
+    !! degree of freedom object
   END SUBROUTINE obj_Initiate2
 END INTERFACE Initiate
 
@@ -102,18 +112,24 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 10 Oct, 2021
-! summary: Initiate two fortran vectors using obj_ object
+! date: 2021-10-10
+! summary: Allocates two real vectors with the size given by a `DOF_`.
 !
-!# Introduction
+! Reallocates `Val1` and `Val2` to the total number of values stored in
+! `obj`. It then sets all values of both vectors to zero.
 !
-! This subroutine can Initiate two fortran vectors (rank-1 fortran arrays)
-! using  the information stored inside the DOF_ object
+! Examples
+!
+! - [test 3](|base|DOF/examples/Initiate_test_3.F90)
+!
+! See also: [[obj_Initiate2]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate3(Val1, Val2, obj)
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: Val1(:), Val2(:)
+    !! vectors to allocate; the routine zeroes them
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
   END SUBROUTINE obj_Initiate3
 END INTERFACE Initiate
 
@@ -122,17 +138,26 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 25 July 2021
-! summary: Initiate an instance of DOF_ by copying other object
+! date: 2021-07-25
+! summary: Copies one `DOF_` object into another.
 !
-!# Introduction
+! Copies the storage format and the layout of `obj2` into `obj1`.
+! The assignment `obj1 = obj2` calls this routine too.
 !
-! This routine copy obj2 into obj1. It also define an assignment operator
+! @note
+! If `obj2` has no layout yet, `obj1` keeps its old layout.
+! @endnote
+!
+! Examples
+!
+! - [test 4](|base|DOF/examples/Initiate_test_4.F90)
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate4(obj1, obj2)
     CLASS(DOF_), INTENT(INOUT) :: obj1
+    !! destination object
     CLASS(DOF_), INTENT(IN) :: obj2
+    !! source object
   END SUBROUTINE obj_Initiate4
 END INTERFACE Initiate
 
@@ -145,22 +170,31 @@ END INTERFACE ASSIGNMENT(=)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 10 oct 2021
-! summary:          Constructor for dof_ object
+! date: 2021-10-10
+! summary: Returns a new `DOF_` object.
 !
-!# Introduction
+! Creates a `DOF_` object from the description of its physical variables.
+! The arguments have the same meaning as in [[obj_Initiate1]].
 !
-! This function return instance of DOF_
-! This function calls DOF_Method:DOF_Initiate1 method
-! for more see dof_
+! Examples
+!
+! - [test 1](|base|DOF/examples/DOF_test_1.F90)
+!
+! See also: [[obj_Initiate1]], [[obj_Constructor_1]]
 
 INTERFACE DOF
  MODULE PURE FUNCTION obj_Constructor1(tNodes, names, spacecompo, timecompo, &
                                     & storagefmt) RESULT(obj)
     TYPE(DOF_) :: obj
+    !! new degree of freedom object
     INTEGER(I4B), INTENT(IN) :: tNodes(:), spacecompo(:), &
       & timecompo(:), storagefmt
+    !! `tNodes`: number of nodes of each physical variable.
+    !! `spacecompo`: space components, -1 for a scalar.
+    !! `timecompo`: time components, 1 if time independent.
+    !! `storagefmt`: storage format, `FMT_DOF` or `FMT_NODES`.
     CHARACTER(1), INTENT(IN) :: names(:)
+    !! name of each physical variable
   END FUNCTION obj_Constructor1
 END INTERFACE DOF
 
@@ -169,29 +203,34 @@ END INTERFACE DOF
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 10 Oct, 2021
-! summary: Returns pointer to newly created dof_ object
+! date: 2021-10-10
+! summary: Returns a pointer to a new `DOF_` object.
 !
-!# Introduction
+! Allocates a `DOF_` object and initiates it from the description of its
+! physical variables. The arguments have the same meaning as in
+! [[obj_Initiate1]].
 !
-! This function returns the pointer to instance of dof_ object
-! for more see dof_
+! Examples
+!
+! - [test 1](|base|DOF/examples/DOF_Pointer_test_1.F90)
+!
+! See also: [[obj_Initiate1]], [[obj_Constructor1]]
 
 INTERFACE DOF_Pointer
   MODULE FUNCTION obj_Constructor_1(tNodes, names, spacecompo, timecompo, &
     & storagefmt) RESULT(obj)
     CLASS(DOF_), POINTER :: obj
-    !! dof_ object
+    !! pointer to the new degree of freedom object
     INTEGER(I4B), INTENT(IN) :: tNodes(:)
-    !! total number of nodes for each dof
+    !! number of nodes of each physical variable
     CHARACTER(1), INTENT(IN) :: names(:)
-    !! name of each dof
+    !! name of each physical variable
     INTEGER(I4B), INTENT(IN) :: spacecompo(:)
-    !! space components for each dof
+    !! space components of each physical variable, -1 for a scalar
     INTEGER(I4B), INTENT(IN) :: timecompo(:)
-    !! time component for each dof
+    !! time components of each physical variable, 1 if time independent
     INTEGER(I4B), INTENT(IN) :: storagefmt
-    !! storage format for dof
+    !! storage format, `FMT_DOF` or `FMT_NODES`
   END FUNCTION obj_Constructor_1
 END INTERFACE DOF_Pointer
 
@@ -200,16 +239,20 @@ END INTERFACE DOF_Pointer
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: Oct 10, 2021
-! summary: Deallocate data in dof_
+! date: 2021-10-10
+! summary: Deallocates the data of a `DOF_` object.
 !
-!# Introduction
+! Frees the arrays `map` and `valMap` of `obj`.
+! Nothing happens if they are not allocated.
 !
-! This subroutine deallocates the data in DOF_ object
+! Examples
+!
+! - [test 1](|base|DOF/examples/Deallocate_test_1.F90)
 
 INTERFACE DEALLOCATE
   MODULE PURE SUBROUTINE obj_Deallocate(obj)
     CLASS(DOF_), INTENT(INOUT) :: obj
+    !! degree of freedom object
   END SUBROUTINE obj_Deallocate
 END INTERFACE DEALLOCATE
 
