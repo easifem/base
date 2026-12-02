@@ -15,6 +15,10 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-26
+! summary: Constructors for the [[IndexValue_]] data type
+
 MODULE IndexValue_Method
 USE GlobalData
 USE BaseType
@@ -25,11 +29,28 @@ PRIVATE
 !                                                    IndexValue@Constructor
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-26
+! summary: Builds one [[IndexValue_]] from an index and a value
+!
+! Returns an `IndexValue_` with `obj%indx = Indx` and `obj%val = Val`.
+! Call it through the generic name `IndexValue`.
+!
+! Examples
+!
+! - [test 1](|base|IndexValue/examples/IndexValue_test_1.F90)
+!
+! See also: [[IndexValue_Method:Constructor2]],
+! [[IndexValue_Method:Constructor3]]
+
 INTERFACE
   MODULE PURE FUNCTION Constructor1( Indx, Val ) RESULT( obj )
     INTEGER( I4B ), INTENT( IN ) :: Indx
+    !! index
     REAL( DFP ), INTENT( IN ) :: Val
+    !! value
     TYPE(IndexValue_) :: obj
+    !! the new `IndexValue_`
   END FUNCTION Constructor1
 END INTERFACE
 
@@ -37,11 +58,33 @@ END INTERFACE
 !                                                    IndexValue@Constructor
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-26
+! summary: Builds an array of [[IndexValue_]] from indices and values
+!
+! Returns an array with `SIZE(Indx)` entries. Entry `i` has
+! `indx = Indx(i)` and `val = Val(i)`.
+!
+! @note
+! `Val` must have at least `SIZE(Indx)` entries. The routine does not
+! check this.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|IndexValue/examples/IndexValue_test_2.F90)
+!
+! See also: [[IndexValue_Method:Constructor1]],
+! [[IndexValue_Method:Constructor3]]
+
 INTERFACE
   MODULE PURE FUNCTION Constructor2( Indx, Val ) RESULT( obj )
     INTEGER( I4B ), INTENT( IN ) :: Indx( : )
+    !! indices
     REAL( DFP ), INTENT( IN ) :: Val( : )
+    !! values, one for each index
     TYPE(IndexValue_), ALLOCATABLE :: obj( : )
+    !! new array of size `SIZE(Indx)`
   END FUNCTION Constructor2
 END INTERFACE
 
@@ -49,17 +92,54 @@ END INTERFACE
 !                                                    IndexValue@Constructor
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-26
+! summary: Builds an array of [[IndexValue_]] with one shared value
+!
+! Returns an array with `SIZE(Indx)` entries. Entry `i` has
+! `indx = Indx(i)`. Every entry has `val = Val`.
+!
+! Examples
+!
+! - [test 3](|base|IndexValue/examples/IndexValue_test_3.F90)
+!
+! See also: [[IndexValue_Method:Constructor1]],
+! [[IndexValue_Method:Constructor2]]
+
 INTERFACE
   MODULE PURE FUNCTION Constructor3( Indx, Val ) RESULT( obj )
     INTEGER( I4B ), INTENT( IN ) :: Indx( : )
+    !! indices
     REAL( DFP ), INTENT( IN ) :: Val
+    !! value given to every entry
     TYPE(IndexValue_), ALLOCATABLE :: obj( : )
+    !! new array of size `SIZE(Indx)`
   END FUNCTION Constructor3
 END INTERFACE
 
 !----------------------------------------------------------------------------
 !                                                    IndexValue@Constructor
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-26
+! summary: Generic constructor of [[IndexValue_]]
+!
+! Builds an `IndexValue_` or an array of them. The arguments are
+! `Indx` and `Val`. The argument ranks select the form.
+!
+! - Scalar `Indx`, scalar `Val`: one `IndexValue_`
+!   ([[IndexValue_Method:Constructor1]]).
+! - Array `Indx`, array `Val`: an array, one entry per pair
+!   ([[IndexValue_Method:Constructor2]]).
+! - Array `Indx`, scalar `Val`: an array, all with the same value
+!   ([[IndexValue_Method:Constructor3]]).
+!
+! Examples
+!
+! - [test 1](|base|IndexValue/examples/IndexValue_test_1.F90)
+! - [test 2](|base|IndexValue/examples/IndexValue_test_2.F90)
+! - [test 3](|base|IndexValue/examples/IndexValue_test_3.F90)
 
 INTERFACE IndexValue
   MODULE PROCEDURE Constructor1, Constructor2, Constructor3
