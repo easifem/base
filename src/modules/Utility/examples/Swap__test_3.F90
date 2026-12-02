@@ -2,9 +2,7 @@
 ! date: 2026-10-18
 ! summary: Swap_ the indices of a rank-4 array without allocation
 !
-! For rank 4 the argument `a` of Swap_ is ALLOCATABLE, so the actual
-! argument must be ALLOCATABLE too, and it must be allocated before
-! the call.
+! The argument `a` of Swap_ does not have to be ALLOCATABLE.
 
 PROGRAM main
 USE GlobalData, ONLY: I4B

@@ -28,13 +28,35 @@ PUBLIC :: ASSERT_EQ
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: If n1 and n2 are same, then return n1, else print error
+! summary: Returns `n1` if `n1` and `n2` are equal, else stops the program.
 !
+! Compares two integers, often array sizes.
+! If they are equal, the function returns `n1`.
+! If they differ, it prints an error message with both values and stops.
+! The argument `string` is not used.
+!
+! @note
+! The error message and the stop exist only in a debug build
+! (`DEBUG_VER`). In a release build `ans` is not set when the values
+! differ.
+! @endnote
+!
+! Returns:
+!   ans : INTEGER(I4B) - the common value `n1`
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Assert_Eq_test_1.F90)
+!
+! See also: [[assert_eq3]], [[assert_eq4]], [[assert_eqn]]
 INTERFACE ASSERT_EQ
   MODULE FUNCTION assert_eq2(n1, n2, string) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1, n2
+    !! values to compare
     CHARACTER(*), INTENT(IN) :: string
+    !! not used by the current implementation
     INTEGER(I4B) :: ans
+    !! the common value `n1`
   END FUNCTION assert_eq2
 END INTERFACE ASSERT_EQ
 
@@ -44,13 +66,36 @@ END INTERFACE ASSERT_EQ
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: If n1, n2, n3 are same, then return n1, else print error
+! summary: Returns `n1` if `n1`, `n2` and `n3` are equal, else stops.
 !
+! Compares three integers, often array sizes.
+! If all are equal, the function returns `n1`.
+! If any differ, it prints an error message with the three values and
+! stops.
+! The argument `string` is not used.
+!
+! @note
+! The error message and the stop exist only in a debug build
+! (`DEBUG_VER`). In a release build `ans` is not set when the values
+! differ.
+! @endnote
+!
+! Returns:
+!   ans : INTEGER(I4B) - the common value `n1`
+!
+! Examples
+!
+! - [test 2](|base|Utility/examples/Assert_Eq_test_2.F90)
+!
+! See also: [[assert_eq2]], [[assert_eq4]], [[assert_eqn]]
 INTERFACE ASSERT_EQ
   MODULE FUNCTION assert_eq3(n1, n2, n3, string) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1, n2, n3
+    !! values to compare
     CHARACTER(*), INTENT(IN) :: string
+    !! not used by the current implementation
     INTEGER(I4B) :: ans
+    !! the common value `n1`
   END FUNCTION assert_eq3
 END INTERFACE ASSERT_EQ
 
@@ -60,13 +105,36 @@ END INTERFACE ASSERT_EQ
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: If n1, n2, n3, n4 are same, then return n1, else print error
+! summary: Returns `n1` if `n1` to `n4` are equal, else stops.
 !
+! Compares four integers, often array sizes.
+! If all are equal, the function returns `n1`.
+! If any differ, it prints an error message with the four values and
+! stops.
+! The argument `string` is not used.
+!
+! @note
+! The error message and the stop exist only in a debug build
+! (`DEBUG_VER`). In a release build `ans` is not set when the values
+! differ.
+! @endnote
+!
+! Returns:
+!   ans : INTEGER(I4B) - the common value `n1`
+!
+! Examples
+!
+! - [test 3](|base|Utility/examples/Assert_Eq_test_3.F90)
+!
+! See also: [[assert_eq2]], [[assert_eq3]], [[assert_eqn]]
 INTERFACE ASSERT_EQ
   MODULE FUNCTION assert_eq4(n1, n2, n3, n4, string) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1, n2, n3, n4
+    !! values to compare
     CHARACTER(*), INTENT(IN) :: string
+    !! not used by the current implementation
     INTEGER(I4B) :: ans
+    !! the common value `n1`
   END FUNCTION assert_eq4
 END INTERFACE ASSERT_EQ
 
@@ -76,13 +144,40 @@ END INTERFACE ASSERT_EQ
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: If all nn are same, then return nn(1), else print error
+! summary: Returns `nn(1)` if all entries of `nn` are equal, else stops.
 !
+! Compares all entries of an integer vector.
+! If all are equal, the function returns `nn(1)`.
+! If any differ, it prints an error message and stops.
+! The message does not list the values.
+! The argument `string` is not used.
+!
+! @note
+! The error message and the stop exist only in a debug build
+! (`DEBUG_VER`). In a release build `ans` is not set when the values
+! differ.
+! @endnote
+!
+! @warning
+! `nn` must have at least one entry.
+! @endwarning
+!
+! Returns:
+!   ans : INTEGER(I4B) - the common value `nn(1)`
+!
+! Examples
+!
+! - [test 4](|base|Utility/examples/Assert_Eq_test_4.F90)
+!
+! See also: [[assert_eq2]], [[assert_eq3]], [[assert_eq4]]
 INTERFACE ASSERT_EQ
   MODULE FUNCTION assert_eqn(nn, string) RESULT(ans)
     INTEGER(I4B), DIMENSION(:), INTENT(IN) :: nn
+    !! values to compare
     CHARACTER(*), INTENT(IN) :: string
+    !! not used by the current implementation
     INTEGER(I4B) :: ans
+    !! the common value `nn(1)`
   END FUNCTION assert_eqn
 END INTERFACE ASSERT_EQ
 
@@ -92,30 +187,34 @@ END INTERFACE ASSERT_EQ
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: compare the shape of matrix.
+! summary: Stops the program if a rank-2 array has a shape other than `s`.
 !
-! Check the shape of mat is same as s(1:2).
+! Compares the shape of `mat` with `s`.
+! If the shapes differ, it prints `msg` with the file, line and routine
+! name, and stops.
+!
+! @note
+! The check runs only in a debug build (`DEBUG_VER`). A release build
+! does nothing.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE AssertUtility, ONLY: Assert
-! IMPLICIT NONE
-! REAL(DFP) :: mat(4, 4)
-! CALL Assert(mat=mat, s=[4, 4], msg="shape of mat is not same as [4,4]", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! CALL Assert(mat=mat, s=[5, 5], msg="shape of mat is not same as [5,5]", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! END PROGRAM main
-!```
+! - [test 1](|base|Utility/examples/Assert_test_1.F90)
+! - [test 7](|base|Utility/examples/Assert_test_7.F90)
+!
+! See also: [[assert_shape_3]], [[assert_shape_4]], [[assert_2]]
 INTERFACE ASSERT
   MODULE SUBROUTINE assert_shape_2(mat, s, msg, file, line, routine)
     REAL(DFP), INTENT(IN) :: mat(:, :)
+    !! array to check
     INTEGER(I4B), INTENT(IN) :: s(2)
+    !! expected shape of `mat`
     INTEGER(I4B), INTENT(IN) :: line
+    !! line number of the call, usually `__LINE__`
     CHARACTER(*), INTENT(IN) :: msg, file, routine
+    !! `msg` is the error message, `file` is the source file of the call,
+    !! `routine` is the name of the calling routine
   END SUBROUTINE assert_shape_2
 END INTERFACE ASSERT
 
@@ -125,32 +224,34 @@ END INTERFACE ASSERT
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: compare the shape of matrix.
+! summary: Stops the program if a rank-3 array has a shape other than `s`.
 !
-! Check the shape of mat is same as s(1:3).
+! Compares the shape of `mat` with `s`.
+! If the shapes differ, it prints `msg` with the file, line and routine
+! name, and stops.
+!
+! @note
+! The check runs only in a debug build (`DEBUG_VER`). A release build
+! does nothing.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE AssertUtility, ONLY: Assert
-! IMPLICIT NONE
-! REAL(DFP) :: mat(4, 4, 2)
-! CALL Assert(mat=mat, s=[4, 4, 2], &
-!             msg="shape of mat is not same as [4,4,2]", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! CALL Assert(mat=mat, s=[5, 5, 2], &
-!             msg="shape of mat is not same as [5,5,2]", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! END PROGRAM main
-!```
+! - [test 2](|base|Utility/examples/Assert_test_2.F90)
+! - [test 7](|base|Utility/examples/Assert_test_7.F90)
+!
+! See also: [[assert_shape_2]], [[assert_shape_4]], [[assert_3]]
 INTERFACE ASSERT
   MODULE SUBROUTINE assert_shape_3(Mat, s, msg, file, line, routine)
     REAL(DFP), INTENT(IN) :: mat(:, :, :)
+    !! array to check
     INTEGER(I4B), INTENT(IN) :: s(3)
+    !! expected shape of `mat`
     INTEGER(I4B), INTENT(IN) :: line
+    !! line number of the call, usually `__LINE__`
     CHARACTER(*), INTENT(IN) :: msg, file, routine
+    !! `msg` is the error message, `file` is the source file of the call,
+    !! `routine` is the name of the calling routine
   END SUBROUTINE assert_shape_3
 END INTERFACE ASSERT
 
@@ -160,32 +261,34 @@ END INTERFACE ASSERT
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: compare the shape of matrix.
+! summary: Stops the program if a rank-4 array has a shape other than `s`.
 !
-! Check the shape of mat is same as s(1:4).
+! Compares the shape of `mat` with `s`.
+! If the shapes differ, it prints `msg` with the file, line and routine
+! name, and stops.
+!
+! @note
+! The check runs only in a debug build (`DEBUG_VER`). A release build
+! does nothing.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE AssertUtility, ONLY: Assert
-! IMPLICIT NONE
-! REAL(DFP) :: mat(4, 4, 2, 2)
-! CALL Assert(mat=mat, s=[4, 4, 2, 2], &
-!             msg="shape of mat is not same as [4,4,2,2]", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! CALL Assert(mat=mat, s=[5, 5, 2, 2], &
-!             msg="shape of mat is not same as [5,5,2,2]", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! END PROGRAM main
-!```
+! - [test 3](|base|Utility/examples/Assert_test_3.F90)
+! - [test 7](|base|Utility/examples/Assert_test_7.F90)
+!
+! See also: [[assert_shape_2]], [[assert_shape_3]], [[assert_4]]
 INTERFACE ASSERT
   MODULE SUBROUTINE assert_shape_4(mat, s, msg, file, line, routine)
     REAL(DFP), INTENT(IN) :: mat(:, :, :, :)
+    !! array to check
     INTEGER(I4B), INTENT(IN) :: s(4)
+    !! expected shape of `mat`
     INTEGER(I4B), INTENT(IN) :: line
+    !! line number of the call, usually `__LINE__`
     CHARACTER(*), INTENT(IN) :: msg, file, routine
+    !! `msg` is the error message, `file` is the source file of the call,
+    !! `routine` is the name of the calling routine
   END SUBROUTINE assert_shape_4
 END INTERFACE ASSERT
 
@@ -195,30 +298,32 @@ END INTERFACE ASSERT
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: compare the n1 and n2.
+! summary: Stops the program if `n1` and `n2` are not equal.
+!
+! Compares the integers `n1` and `n2`.
+! If they differ, it prints `msg` with the file, line and routine name,
+! and stops.
+!
+! @note
+! The check runs only in a debug build (`DEBUG_VER`). A release build
+! does nothing.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE AssertUtility, ONLY: Assert
-! IMPLICIT NONE
-! CALL Assert(n1=1, n2=2, msg="n1 and n2 are not same", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! CALL Assert(n1=1, n2=1, n3=1, &
-!             msg="n1, n2, n3 are not same", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! CALL Assert(n1=1, n2=1, n3=1, n4=1, &
-!             msg="n1, n2, n3, n4 are not same", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! END PROGRAM main
-!```
+! - [test 4](|base|Utility/examples/Assert_test_4.F90)
+! - [test 6](|base|Utility/examples/Assert_test_6.F90)
+!
+! See also: [[assert_3]], [[assert_4]], [[assert_shape_2]]
 INTERFACE ASSERT
   MODULE SUBROUTINE assert_2(n1, n2, msg, file, line, routine)
     INTEGER(I4B), INTENT(IN) :: n1, n2
+    !! integers to compare
     INTEGER(I4B), INTENT(IN) :: line
+    !! line number of the call, usually `__LINE__`
     CHARACTER(*), INTENT(IN) :: msg, file, routine
+    !! `msg` is the error message, `file` is the source file of the call,
+    !! `routine` is the name of the calling routine
   END SUBROUTINE assert_2
 END INTERFACE ASSERT
 
@@ -228,31 +333,32 @@ END INTERFACE ASSERT
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: compare the n1, n2, n3.
+! summary: Stops the program if `n1`, `n2` and `n3` are not all equal.
 !
+! Compares the integers `n1`, `n2` and `n3`.
+! If they are not all equal, it prints `msg` with the file, line and
+! routine name, and stops.
+!
+! @note
+! The check runs only in a debug build (`DEBUG_VER`). A release build
+! does nothing.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE AssertUtility, ONLY: Assert
-! IMPLICIT NONE
-! CALL Assert(n1=1, n2=2, msg="n1 and n2 are not same", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! CALL Assert(n1=1, n2=1, n3=1, &
-!             msg="n1, n2, n3 are not same", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! CALL Assert(n1=1, n2=1, n3=1, n4=1, &
-!             msg="n1, n2, n3, n4 are not same", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! END PROGRAM main
-!```
+! - [test 4](|base|Utility/examples/Assert_test_4.F90)
+! - [test 6](|base|Utility/examples/Assert_test_6.F90)
+!
+! See also: [[assert_2]], [[assert_4]], [[assert_shape_3]]
 INTERFACE ASSERT
   MODULE SUBROUTINE assert_3(n1, n2, n3, msg, file, line, routine)
     INTEGER(I4B), INTENT(IN) :: n1, n2, n3
+    !! integers to compare
     INTEGER(I4B), INTENT(IN) :: line
+    !! line number of the call, usually `__LINE__`
     CHARACTER(*), INTENT(IN) :: msg, file, routine
+    !! `msg` is the error message, `file` is the source file of the call,
+    !! `routine` is the name of the calling routine
   END SUBROUTINE assert_3
 END INTERFACE ASSERT
 
@@ -262,32 +368,32 @@ END INTERFACE ASSERT
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: compare the n1, n2, n3, n4.
+! summary: Stops the program if `n1` to `n4` are not all equal.
 !
+! Compares the integers `n1`, `n2`, `n3` and `n4`.
+! If they are not all equal, it prints `msg` with the file, line and
+! routine name, and stops.
+!
+! @note
+! The check runs only in a debug build (`DEBUG_VER`). A release build
+! does nothing.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE AssertUtility, ONLY: Assert
-! IMPLICIT NONE
-! CALL Assert(n1=1, n2=2, msg="n1 and n2 are not same", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! CALL Assert(n1=1, n2=1, n3=1, &
-!             msg="n1, n2, n3 are not same", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! CALL Assert(n1=1, n2=1, n3=1, n4=1, &
-!             msg="n1, n2, n3, n4 are not same", &
-!             line=__LINE__, file=__FILE__, routine="main()")
-! END PROGRAM main
-!```
+! - [test 4](|base|Utility/examples/Assert_test_4.F90)
+! - [test 6](|base|Utility/examples/Assert_test_6.F90)
+!
+! See also: [[assert_2]], [[assert_3]], [[assert_shape_4]]
 INTERFACE ASSERT
-
   MODULE SUBROUTINE assert_4(n1, n2, n3, n4, msg, file, line, routine)
     INTEGER(I4B), INTENT(IN) :: n1, n2, n3, n4
+    !! integers to compare
     INTEGER(I4B), INTENT(IN) :: line
+    !! line number of the call, usually `__LINE__`
     CHARACTER(*), INTENT(IN) :: msg, file, routine
+    !! `msg` is the error message, `file` is the source file of the call,
+    !! `routine` is the name of the calling routine
   END SUBROUTINE assert_4
 END INTERFACE ASSERT
 
@@ -297,13 +403,35 @@ END INTERFACE ASSERT
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: compare the all elements of nn.
+! summary: Stops the program if the entries of `nn` are not all equal.
 !
+! Compares every entry of the integer array `nn` with `nn(1)`.
+! If any entry differs, it prints `msg` with the file, line and
+! routine name, and stops.
+!
+! @note
+! The check runs only in a debug build (`DEBUG_VER`). A release build
+! does nothing.
+! @endnote
+!
+! @note
+! `nn` must have at least one entry.
+! @endnote
+!
+! Examples
+!
+! - [test 5](|base|Utility/examples/Assert_test_5.F90)
+!
+! See also: [[assert_2]], [[assert_3]], [[assert_4]]
 INTERFACE ASSERT
   MODULE SUBROUTINE assert_n(nn, msg, file, line, routine)
     INTEGER(I4B), DIMENSION(:), INTENT(IN) :: nn
+    !! integers to compare, `SIZE(nn) >= 1`
     INTEGER(I4B), INTENT(IN) :: line
+    !! line number of the call, usually `__LINE__`
     CHARACTER(*), INTENT(IN) :: msg, file, routine
+    !! `msg` is the error message, `file` is the source file of the call,
+    !! `routine` is the name of the calling routine
   END SUBROUTINE assert_n
 END INTERFACE ASSERT
 

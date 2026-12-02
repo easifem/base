@@ -19,28 +19,14 @@
 ! date: 2022-12-12
 ! summary: Makes a symmetric matrix from one triangle of a matrix.
 !
-! Description:
-!   This module contains two generic routines that build a symmetric
-!   matrix from the upper or the lower triangle of a square dense
-!   matrix.
+! This module builds a symmetric matrix from the upper or lower triangle
+! of a square dense matrix.
 !
-!   - `Sym(mat, from)` is a function. It returns a new matrix and does
-!     not change `mat`.
-!   - `GetSym(mat, from)` is a subroutine. It changes `mat` in place
-!     and does not allocate any extra memory, so prefer it for large
-!     matrices.
+! - [[Sym]] returns a new matrix and leaves the input unchanged.
+! - [[GetSym]] changes the matrix in place and needs no extra memory.
 !
-!   `from = "U"` (or `"u"`) copies the upper triangle into the lower
-!   one, and `from = "L"` (or `"l"`) copies the lower triangle into the
-!   upper one. The diagonal is kept.
-!
-!   Neither routine checks its input: `mat` must be square, and `from`
-!   must be one of `"U"`, `"u"`, `"L"` or `"l"`. A rectangular `mat` is
-!   accessed out of bounds. For any other `from`, `Sym` returns an
-!   undefined result and `GetSym` leaves `mat` unchanged.
-!
-!   Both routines are available for integers (`INT8`, `INT16`, `INT32`,
-!   `INT64`) and reals (`REAL32`, `REAL64`).
+! Both routines work with `INT8`, `INT16`, `INT32`, `INT64`, `REAL32`
+! and `REAL64` matrices.
 
 MODULE SymUtility
 USE GlobalData, ONLY: I4B
@@ -64,125 +50,105 @@ PUBLIC :: GetSym
 ! date: 2022-12-12
 ! summary: Returns a symmetric matrix from the upper or lower triangle.
 !
-! Description:
-!   Returns a symmetric matrix built from one triangle of the square
-!   matrix `mat`. The input `mat` is not changed.
+! Returns a symmetric copy of the square matrix `mat`. The input `mat`
+! does not change.
 !
-!   - `from = "U"` or `"u"`: the upper triangle (with the diagonal) of
-!     `mat` is used, and the lower triangle of `ans` is its mirror.
-!   - `from = "L"` or `"l"`: the lower triangle (with the diagonal) of
-!     `mat` is used, and the upper triangle of `ans` is its mirror.
-!   - Any other value of `from` leaves `ans` undefined.
-!   - `mat` must be square. This is not checked; a rectangular `mat`
-!     is accessed out of bounds.
+! - `from = "U"` or `"u"` uses the upper triangle, with the diagonal.
+!   The lower triangle of `ans` is its mirror.
+! - `from = "L"` or `"l"` uses the lower triangle, with the diagonal.
+!   The upper triangle of `ans` is its mirror.
 !
-!   For a large matrix use `GetSym`, which works in place.
+! The function exists for `INT8`, `INT16`, `INT32`, `INT64`, `REAL32`
+! and `REAL64` matrices. For a large matrix, use [[GetSym]], which
+! works in place.
 !
-! Arguments:
-!   mat : INTEGER or REAL, rank(2) - square matrix,
-!     `SIZE(mat, 1) = SIZE(mat, 2)`
-!   from : CHARACTER(1) - `"U"`/`"u"` or `"L"`/`"l"`
+! @warning
+! `mat` must be square. The function does not check this.
+! A rectangular `mat` can cause out-of-bounds access.
+! @endwarning
+!
+! @warning
+! `from` must be one of the four letters above. The function does not
+! check this. With any other value, `ans` has undefined values.
+! @endwarning
 !
 ! Returns:
-!   ans : same type and kind as `mat`, rank(2) - symmetric matrix,
-!     `SHAPE(ans) = SHAPE(mat)`
+!   ans : symmetric matrix, same type, kind and shape as `mat`
 !
 ! Formula:
-!   $$\mathrm{ans}_{ij} = \begin{cases}
-!     \mathrm{mat}_{\min(i,j),\max(i,j)}, & \text{from = U} \\
-!     \mathrm{mat}_{\max(i,j),\min(i,j)}, & \text{from = L}
-!   \end{cases}$$
+!   $$ ans_{ij} = mat_{ij} \quad (i \le j, \ from = U) $$
+!   $$ ans_{ij} = mat_{ji} \quad (i > j, \ from = U) $$
+!   $$ ans_{ij} = mat_{ij} \quad (i \ge j, \ from = L) $$
+!   $$ ans_{ij} = mat_{ji} \quad (i < j, \ from = L) $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE SymUtility, ONLY: Sym
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/Sym_test_1.F90)
+!   with an integer matrix
+! - [test 2](|base|Utility/examples/Sym_test_2.F90)
+!   with a real matrix
 !
-! INTEGER(I4B) :: mat(3, 3), ans(3, 3), expected(3, 3), one(1, 1)
-!
-! ! mat = | 1 4 7 |
-! !       | 2 5 8 |
-! !       | 3 6 9 |
-! mat = RESHAPE([1, 2, 3, 4, 5, 6, 7, 8, 9], [3, 3])
-!
-! ! use the upper triangle
-! ans = Sym(mat, "U")
-! expected = RESHAPE([1, 4, 7, 4, 5, 8, 7, 8, 9], [3, 3])
-! CALL OK(ALL(ans .EQ. expected), "from upper triangle")
-! CALL OK(ALL(ans .EQ. TRANSPOSE(ans)), "result is symmetric")
-!
-! ! use the lower triangle
-! ans = Sym(mat, "L")
-! expected = RESHAPE([1, 2, 3, 2, 5, 6, 3, 6, 9], [3, 3])
-! CALL OK(ALL(ans .EQ. expected), "from lower triangle")
-! CALL OK(ALL(ans .EQ. TRANSPOSE(ans)), "result is symmetric")
-!
-! ! lower case is also accepted
-! CALL OK(ALL(Sym(mat, "u") .EQ. Sym(mat, "U")), "from = u")
-! CALL OK(ALL(Sym(mat, "l") .EQ. Sym(mat, "L")), "from = l")
-!
-! ! the input is not changed
-! CALL OK(mat(2, 1) .EQ. 2_I4B .AND. mat(1, 2) .EQ. 4_I4B, &
-!         "mat is unchanged")
-!
-! ! 1x1 matrix
-! one = 5_I4B
-! CALL OK(ALL(Sym(one, "U") .EQ. 5_I4B), "1x1 matrix")
-!
-! END PROGRAM main
-!```
+! See also: [[GetSym]]
 
 INTERFACE Sym
   MODULE PURE FUNCTION Sym_Int8(mat, from) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: mat(:, :)
+    !! square matrix, `SIZE(mat, 1) = SIZE(mat, 2)`
     CHARACTER(1), INTENT(IN) :: from
-    !! from = "U", then upper triangular part must be provided
-    !! from = "L", then lower triangular part must be provided
+    !! triangle to use: `"U"` or `"u"` for the upper one,
+    !! `"L"` or `"l"` for the lower one
     INTEGER(INT8) :: ans(SIZE(mat, 1), SIZE(mat, 2))
+    !! symmetric matrix, same shape as `mat`
   END FUNCTION Sym_Int8
 
   MODULE PURE FUNCTION Sym_Int16(mat, from) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: mat(:, :)
+    !! square matrix, `SIZE(mat, 1) = SIZE(mat, 2)`
     CHARACTER(1), INTENT(IN) :: from
-    !! from = "U", then upper triangular part must be provided
-    !! from = "L", then lower triangular part must be provided
+    !! triangle to use: `"U"` or `"u"` for the upper one,
+    !! `"L"` or `"l"` for the lower one
     INTEGER(INT16) :: ans(SIZE(mat, 1), SIZE(mat, 2))
+    !! symmetric matrix, same shape as `mat`
   END FUNCTION Sym_Int16
 
   MODULE PURE FUNCTION Sym_Int32(mat, from) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: mat(:, :)
+    !! square matrix, `SIZE(mat, 1) = SIZE(mat, 2)`
     CHARACTER(1), INTENT(IN) :: from
-    !! from = "U", then upper triangular part must be provided
-    !! from = "L", then lower triangular part must be provided
+    !! triangle to use: `"U"` or `"u"` for the upper one,
+    !! `"L"` or `"l"` for the lower one
     INTEGER(INT32) :: ans(SIZE(mat, 1), SIZE(mat, 2))
+    !! symmetric matrix, same shape as `mat`
   END FUNCTION Sym_Int32
 
   MODULE PURE FUNCTION Sym_Int64(mat, from) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: mat(:, :)
+    !! square matrix, `SIZE(mat, 1) = SIZE(mat, 2)`
     CHARACTER(1), INTENT(IN) :: from
-    !! from = "U", then upper triangular part must be provided
-    !! from = "L", then lower triangular part must be provided
+    !! triangle to use: `"U"` or `"u"` for the upper one,
+    !! `"L"` or `"l"` for the lower one
     INTEGER(INT64) :: ans(SIZE(mat, 1), SIZE(mat, 2))
+    !! symmetric matrix, same shape as `mat`
   END FUNCTION Sym_Int64
 
   MODULE PURE FUNCTION Sym_Real32(mat, from) RESULT(ans)
     REAL(REAL32), INTENT(IN) :: mat(:, :)
+    !! square matrix, `SIZE(mat, 1) = SIZE(mat, 2)`
     CHARACTER(1), INTENT(IN) :: from
-    !! from = "U", then upper triangular part must be provided
-    !! from = "L", then lower triangular part must be provided
+    !! triangle to use: `"U"` or `"u"` for the upper one,
+    !! `"L"` or `"l"` for the lower one
     REAL(REAL32) :: ans(SIZE(mat, 1), SIZE(mat, 2))
+    !! symmetric matrix, same shape as `mat`
   END FUNCTION Sym_Real32
 
   MODULE PURE FUNCTION Sym_Real64(mat, from) RESULT(ans)
     REAL(REAL64), INTENT(IN) :: mat(:, :)
+    !! square matrix, `SIZE(mat, 1) = SIZE(mat, 2)`
     CHARACTER(1), INTENT(IN) :: from
-    !! from = "U", then upper triangular part must be provided
-    !! from = "L", then lower triangular part must be provided
+    !! triangle to use: `"U"` or `"u"` for the upper one,
+    !! `"L"` or `"l"` for the lower one
     REAL(REAL64) :: ans(SIZE(mat, 1), SIZE(mat, 2))
+    !! symmetric matrix, same shape as `mat`
   END FUNCTION Sym_Real64
 END INTERFACE Sym
 
@@ -194,116 +160,91 @@ END INTERFACE Sym
 ! date: 2022-12-12
 ! summary: Makes a matrix symmetric in place from one of its triangles.
 !
-! Description:
-!   Overwrites one triangle of the square matrix `mat` with the mirror
-!   of the other one, so that `mat` becomes symmetric. It gives the
-!   same result as `mat = Sym(mat, from)` but needs no extra memory.
+! Overwrites one triangle of the square matrix `mat` with the mirror of
+! the other triangle. On return `mat` is symmetric.
 !
-!   - `from = "U"` or `"u"`: the upper triangle is kept and copied into
-!     the lower triangle.
-!   - `from = "L"` or `"l"`: the lower triangle is kept and copied into
-!     the upper triangle.
-!   - Any other value of `from` leaves `mat` unchanged.
-!   - `mat` must be square. This is not checked; a rectangular `mat`
-!     is accessed out of bounds.
+! The result equals `mat = Sym(mat, from)`. The routine needs no extra
+! memory.
 !
-! Arguments:
-!   mat : INTEGER or REAL, rank(2), INTENT(INOUT) - square matrix,
-!     `SIZE(mat, 1) = SIZE(mat, 2)`; symmetric on return
-!   from : CHARACTER(1) - `"U"`/`"u"` or `"L"`/`"l"`
+! - `from = "U"` or `"u"` keeps the upper triangle and copies it into
+!   the lower triangle.
+! - `from = "L"` or `"l"` keeps the lower triangle and copies it into
+!   the upper triangle.
+! - The diagonal does not change.
 !
-! Returns:
-!   mat is changed in place.
+! The routine exists for `INT8`, `INT16`, `INT32`, `INT64`, `REAL32`
+! and `REAL64` matrices.
+!
+! @warning
+! `mat` must be square. The routine does not check this.
+! It accesses memory out of bounds if `mat` has more rows than columns.
+! @endwarning
+!
+! @note
+! `from` must be one of the four letters above. With any other value,
+! `mat` stays unchanged.
+! @endnote
 !
 ! Formula:
-!   $$\mathrm{mat}_{ij} \leftarrow \begin{cases}
-!     \mathrm{mat}_{ji}, & i > j, \ \text{from = U} \\
-!     \mathrm{mat}_{ji}, & i < j, \ \text{from = L}
-!   \end{cases}$$
+!   $$ mat_{ij} \leftarrow mat_{ji} \quad (i > j, \ from = U) $$
+!   $$ mat_{ji} \leftarrow mat_{ij} \quad (i > j, \ from = L) $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE SymUtility, ONLY: GetSym
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/GetSym_test_1.F90)
+!   with an integer matrix
+! - [test 2](|base|Utility/examples/GetSym_test_2.F90)
+!   with a real matrix
 !
-! INTEGER(I4B) :: mat(3, 3), mat0(3, 3), expected(3, 3)
-!
-! ! mat0 = | 1 4 7 |
-! !        | 2 5 8 |
-! !        | 3 6 9 |
-! mat0 = RESHAPE([1, 2, 3, 4, 5, 6, 7, 8, 9], [3, 3])
-!
-! ! use the upper triangle, mat is changed in place
-! mat = mat0
-! CALL GetSym(mat, "U")
-! expected = RESHAPE([1, 4, 7, 4, 5, 8, 7, 8, 9], [3, 3])
-! CALL OK(ALL(mat .EQ. expected), "from upper triangle")
-! CALL OK(ALL(mat .EQ. TRANSPOSE(mat)), "result is symmetric")
-!
-! ! use the lower triangle
-! mat = mat0
-! CALL GetSym(mat, "L")
-! expected = RESHAPE([1, 2, 3, 2, 5, 6, 3, 6, 9], [3, 3])
-! CALL OK(ALL(mat .EQ. expected), "from lower triangle")
-!
-! ! lower case is also accepted
-! mat = mat0
-! CALL GetSym(mat, "l")
-! CALL OK(ALL(mat .EQ. expected), "from = l")
-!
-! ! any other value leaves mat unchanged
-! mat = mat0
-! CALL GetSym(mat, "X")
-! CALL OK(ALL(mat .EQ. mat0), "unknown from does nothing")
-!
-! END PROGRAM main
-!```
+! See also: [[Sym]]
 
 INTERFACE GetSym
   MODULE PURE SUBROUTINE GetSym_Int8(mat, from)
     INTEGER(INT8), INTENT(INOUT) :: mat(:, :)
+    !! square matrix, `SIZE(mat, 1) = SIZE(mat, 2)`; symmetric on return
     CHARACTER(1), INTENT(IN) :: from
-    !! from = "U", then upper triangular part must be provided
-    !! from = "L", then lower triangular part must be provided
+    !! triangle to keep: `"U"` or `"u"` for the upper one,
+    !! `"L"` or `"l"` for the lower one
   END SUBROUTINE GetSym_Int8
 
   MODULE PURE SUBROUTINE GetSym_Int16(mat, from)
     INTEGER(INT16), INTENT(INOUT) :: mat(:, :)
+    !! square matrix, `SIZE(mat, 1) = SIZE(mat, 2)`; symmetric on return
     CHARACTER(1), INTENT(IN) :: from
-    !! from = "U", then upper triangular part must be provided
-    !! from = "L", then lower triangular part must be provided
+    !! triangle to keep: `"U"` or `"u"` for the upper one,
+    !! `"L"` or `"l"` for the lower one
   END SUBROUTINE GetSym_Int16
 
   MODULE PURE SUBROUTINE GetSym_Int32(mat, from)
     INTEGER(INT32), INTENT(INOUT) :: mat(:, :)
+    !! square matrix, `SIZE(mat, 1) = SIZE(mat, 2)`; symmetric on return
     CHARACTER(1), INTENT(IN) :: from
-    !! from = "U", then upper triangular part must be provided
-    !! from = "L", then lower triangular part must be provided
+    !! triangle to keep: `"U"` or `"u"` for the upper one,
+    !! `"L"` or `"l"` for the lower one
   END SUBROUTINE GetSym_Int32
 
   MODULE PURE SUBROUTINE GetSym_Int64(mat, from)
     INTEGER(INT64), INTENT(INOUT) :: mat(:, :)
+    !! square matrix, `SIZE(mat, 1) = SIZE(mat, 2)`; symmetric on return
     CHARACTER(1), INTENT(IN) :: from
-    !! from = "U", then upper triangular part must be provided
-    !! from = "L", then lower triangular part must be provided
+    !! triangle to keep: `"U"` or `"u"` for the upper one,
+    !! `"L"` or `"l"` for the lower one
   END SUBROUTINE GetSym_Int64
 
   MODULE PURE SUBROUTINE GetSym_Real32(mat, from)
     REAL(REAL32), INTENT(INOUT) :: mat(:, :)
+    !! square matrix, `SIZE(mat, 1) = SIZE(mat, 2)`; symmetric on return
     CHARACTER(1), INTENT(IN) :: from
-    !! from = "U", then upper triangular part must be provided
-    !! from = "L", then lower triangular part must be provided
+    !! triangle to keep: `"U"` or `"u"` for the upper one,
+    !! `"L"` or `"l"` for the lower one
   END SUBROUTINE GetSym_Real32
 
   MODULE PURE SUBROUTINE GetSym_Real64(mat, from)
     REAL(REAL64), INTENT(INOUT) :: mat(:, :)
+    !! square matrix, `SIZE(mat, 1) = SIZE(mat, 2)`; symmetric on return
     CHARACTER(1), INTENT(IN) :: from
-    !! from = "U", then upper triangular part must be provided
-    !! from = "L", then lower triangular part must be provided
+    !! triangle to keep: `"U"` or `"u"` for the upper one,
+    !! `"L"` or `"l"` for the lower one
   END SUBROUTINE GetSym_Real64
 END INTERFACE GetSym
 

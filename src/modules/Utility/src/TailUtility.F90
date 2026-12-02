@@ -19,20 +19,23 @@
 ! date: 2023-06-29
 ! summary: Returns the tail or the last element of an array or a string.
 !
-! Description:
-!   This module contains two generic functions:
+! This module has two generic functions, `TAIL` and `LAST`.
 !
-!   - `TAIL` returns all elements of a vector except the first one,
-!     or all characters of a string except the first one.
-!   - `LAST` returns the last element of a vector, or the last
-!     character of a string.
+! - `TAIL` returns all elements of a vector except the first one.
+!   For a string, it returns all characters except the first one.
+! - `LAST` returns the last element of a vector.
+!   For a string, it returns the last character.
 !
-!   Together with `HEAD` (see `HeadUtility`) they split a vector into
-!   its first element and the rest. Both are available for
+! `HEAD` from `HeadUtility` and `TAIL` split a vector into its first
+! element and the rest.
 !
-!   - integer vectors (`INT8`, `INT16`, `INT32`, `INT64`),
-!   - real vectors (`REAL32`, `REAL64`),
-!   - strings (`CHARACTER(*)`).
+! Both functions accept these input types:
+!
+! - integer vectors of kind `INT8`, `INT16`, `INT32` or `INT64`,
+! - real vectors of kind `REAL32` or `REAL64`,
+! - strings of type `CHARACTER(*)`.
+!
+! See also: [[TailUtility:TAIL]], [[TailUtility:LAST]]
 
 MODULE TailUtility
 USE GlobalData, ONLY: INT8
@@ -55,73 +58,56 @@ PUBLIC :: LAST
 ! date: 2023-06-29
 ! summary: Returns all but the first element of an integer vector.
 !
-! Description:
-!   Returns `x(2:)`, where `x` is a vector of `INT8`, `INT16`, `INT32`
-!   or `INT64`. The result has the same kind as `x` and one element
-!   less than `x`.
+! Returns `x(2:)`, the vector `x` without its first element.
+! The result has the same kind as `x`.
+! It has one element less than `x`.
 !
-!   A vector of size one, or an empty vector, gives an empty result.
+! A vector of size one gives an empty result.
+! An empty vector also gives an empty result.
 !
-! Arguments:
-!   x : INTEGER, rank(1) - input vector
+! This block covers the kinds `INT8`, `INT16`, `INT32` and `INT64`.
 !
 ! Returns:
-!   ans : INTEGER, rank(1) - `x(2:)`, same kind as `x`,
-!     `SIZE(ans) = MAX(SIZE(x) - 1, 0)`
+!   ans : INTEGER, rank 1 - the elements `x(2:)`
 !
 ! Formula:
-!   $$\mathrm{ans}_i = x_{i+1}, \quad i = 1, \dots, n - 1$$
+!   $$ ans_i = x_{i+1}, \quad i = 1, \dots, n - 1 $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE TailUtility, ONLY: TAIL
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/Tail_test_1.F90)
+! - [test 4](|base|Utility/examples/Tail_test_4.F90)
+!   with strided sections
 !
-! INTEGER(I4B) :: x(4), y(1)
-! INTEGER(I4B), ALLOCATABLE :: z(:)
-!
-! x = [10_I4B, 20_I4B, 30_I4B, 40_I4B]
-! CALL OK(ALL(TAIL(x) .EQ. [20_I4B, 30_I4B, 40_I4B]), "tail of a vector")
-! CALL OK(ALL(TAIL(x) .EQ. x(2:)), "tail is x(2:)")
-! CALL OK(SIZE(TAIL(x)) .EQ. SIZE(x) - 1, "size is SIZE(x) - 1")
-!
-! ! array section
-! CALL OK(ALL(TAIL(x(2:3)) .EQ. [30_I4B]), "tail of x(2:3)")
-!
-! ! vector with a single element gives an empty vector
-! y = [7_I4B]
-! CALL OK(SIZE(TAIL(y)) .EQ. 0_I4B, "tail of a vector of size 1")
-!
-! ! empty vector gives an empty vector
-! ALLOCATE (z(0))
-! CALL OK(SIZE(TAIL(z)) .EQ. 0_I4B, "tail of an empty vector")
-!
-! END PROGRAM main
-!```
+! See also: [[TailUtility:LAST]]
 
 INTERFACE TAIL
   MODULE PURE FUNCTION tail_Int8(x) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = n`
     INTEGER(INT8) :: ans(SIZE(x) - 1)
+    !! the elements `x(2:)`
   END FUNCTION tail_Int8
 
   MODULE PURE FUNCTION tail_Int16(x) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = n`
     INTEGER(INT16) :: ans(SIZE(x) - 1)
+    !! the elements `x(2:)`
   END FUNCTION tail_Int16
 
   MODULE PURE FUNCTION tail_Int32(x) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = n`
     INTEGER(INT32) :: ans(SIZE(x) - 1)
+    !! the elements `x(2:)`
   END FUNCTION tail_Int32
 
   MODULE PURE FUNCTION tail_Int64(x) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = n`
     INTEGER(INT64) :: ans(SIZE(x) - 1)
+    !! the elements `x(2:)`
   END FUNCTION tail_Int64
 END INTERFACE TAIL
 
@@ -133,61 +119,42 @@ END INTERFACE TAIL
 ! date: 2023-06-29
 ! summary: Returns all but the first element of a real vector.
 !
-! Description:
-!   Returns `x(2:)`, where `x` is a vector of `REAL32` or `REAL64`.
-!   The result has the same kind as `x` and one element less than
-!   `x`.
+! Returns `x(2:)`, the vector `x` without its first element.
+! The result has the same kind as `x`.
+! It has one element less than `x`.
 !
-!   A vector of size one, or an empty vector, gives an empty result.
+! A vector of size one gives an empty result.
+! An empty vector also gives an empty result.
 !
-! Arguments:
-!   x : REAL, rank(1) - input vector
+! This block covers the kinds `REAL32` and `REAL64`.
 !
 ! Returns:
-!   ans : REAL, rank(1) - `x(2:)`, same kind as `x`,
-!     `SIZE(ans) = MAX(SIZE(x) - 1, 0)`
+!   ans : REAL, rank 1 - the elements `x(2:)`
 !
 ! Formula:
-!   $$\mathrm{ans}_i = x_{i+1}, \quad i = 1, \dots, n - 1$$
+!   $$ ans_i = x_{i+1}, \quad i = 1, \dots, n - 1 $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE TailUtility, ONLY: TAIL
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 2](|base|Utility/examples/Tail_test_2.F90)
+! - [test 4](|base|Utility/examples/Tail_test_4.F90)
+!   with an empty vector and a matrix row
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP) :: x(5), y(1), t(4)
-!
-! x = [1.5_DFP, 2.5_DFP, 3.5_DFP, 4.5_DFP, 5.5_DFP]
-! CALL OK(ALL(ABS(TAIL(x) - x(2:)) .LE. tol), "tail is x(2:)")
-! CALL OK(SIZE(TAIL(x)) .EQ. 4_I4B, "size of the tail")
-! t = TAIL(x)
-! CALL OK(ABS(t(1) - 2.5_DFP) .LE. tol, "first entry of tail")
-!
-! ! tail of the tail
-! CALL OK(ALL(ABS(TAIL(TAIL(x)) - x(3:)) .LE. tol), "tail of tail")
-!
-! ! vector with a single element gives an empty vector
-! y = [7.25_DFP]
-! CALL OK(SIZE(TAIL(y)) .EQ. 0_I4B, "tail of a vector of size 1")
-!
-! END PROGRAM main
-!```
+! See also: [[TailUtility:LAST]]
 
 INTERFACE TAIL
   MODULE PURE FUNCTION tail_Real32(x) RESULT(ans)
     REAL(REAL32), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = n`
     REAL(REAL32) :: ans(SIZE(x) - 1)
+    !! the elements `x(2:)`
   END FUNCTION tail_Real32
 
   MODULE PURE FUNCTION tail_Real64(x) RESULT(ans)
     REAL(REAL64), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = n`
     REAL(REAL64) :: ans(SIZE(x) - 1)
+    !! the elements `x(2:)`
   END FUNCTION tail_Real64
 END INTERFACE TAIL
 
@@ -199,51 +166,37 @@ END INTERFACE TAIL
 ! date: 2023-06-29
 ! summary: Returns all but the first character of a string.
 !
-! Description:
-!   Returns `x(2:)`, the string `x` without its first character. The
-!   result has length `LEN(x) - 1`.
+! Returns `x(2:)`, the string `x` without its first character.
+! The result has length `LEN(x) - 1`.
 !
-!   - Trailing blanks of `x` are kept; use `TRIM` to drop them.
-!   - A string of length one gives an empty string.
+! A string of length one gives an empty string.
+! An empty string also gives an empty string.
 !
-! Arguments:
-!   x : CHARACTER(*) - input string
+! @note
+! Trailing blanks of `x` stay in the result.
+! Use `TAIL(TRIM(x))` to drop them first.
+! @endnote
 !
 ! Returns:
-!   ans : CHARACTER(LEN(x) - 1) - `x(2:)`
+!   ans : CHARACTER(LEN(x) - 1) - the characters `x(2:)`
 !
 ! Formula:
-!   $$\mathrm{ans} = x_{2:n}, \quad n = \mathrm{LEN}(x)$$
+!   $$ ans = x_{2:n}, \quad n = \mathrm{LEN}(x) $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE TailUtility, ONLY: TAIL
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 3](|base|Utility/examples/Tail_test_3.F90)
+! - [test 4](|base|Utility/examples/Tail_test_4.F90)
+!   with an empty string
 !
-! CHARACTER(LEN=8) :: aline
-!
-! CALL OK(TAIL("Hello") .EQ. "ello", "tail of Hello")
-! CALL OK(LEN(TAIL("Hello")) .EQ. 4_I4B, "length is LEN(x) - 1")
-!
-! ! a string of length 1 gives an empty string
-! CALL OK(LEN(TAIL("a")) .EQ. 0_I4B, "tail of a string of length 1")
-!
-! ! trailing blanks of a padded variable are kept
-! aline = "World"
-! CALL OK(LEN(TAIL(aline)) .EQ. 7_I4B, "tail keeps trailing blanks")
-! CALL OK(TAIL(TRIM(aline)) .EQ. "orld", "tail of TRIM(aline)")
-!
-! END PROGRAM main
-!```
+! See also: [[TailUtility:LAST]]
 
 INTERFACE TAIL
   MODULE PURE FUNCTION tail_char(x) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: x
+    !! input string, `LEN(x) = n`
     CHARACTER(LEN(x) - 1) :: ans
+    !! the characters `x(2:)`
   END FUNCTION tail_char
 END INTERFACE TAIL
 
@@ -255,68 +208,54 @@ END INTERFACE TAIL
 ! date: 2023-06-29
 ! summary: Returns the last element of an integer vector.
 !
-! Description:
-!   Returns `x(SIZE(x))`, where `x` is a vector of `INT8`, `INT16`,
-!   `INT32` or `INT64`. The result has the same kind as `x`.
+! Returns `x(SIZE(x))`, the last element of the vector `x`.
+! The result has the same kind as `x`.
 !
-!   An empty vector gives 0.
+! An empty vector gives 0.
 !
-! Arguments:
-!   x : INTEGER, rank(1) - input vector
+! This block covers the kinds `INT8`, `INT16`, `INT32` and `INT64`.
 !
 ! Returns:
-!   ans : INTEGER - the last element of `x`, same kind as `x`
+!   ans : INTEGER - the last element of `x`
 !
 ! Formula:
-!   $$\mathrm{ans} = x_n, \quad n = \mathrm{SIZE}(x)$$
+!   $$ ans = x_n, \quad n = \mathrm{SIZE}(x) $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE TailUtility, ONLY: LAST
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/Last_test_1.F90)
+! - [test 4](|base|Utility/examples/Last_test_4.F90)
+!   with an empty vector
 !
-! INTEGER(I4B) :: x(4), y(1)
-!
-! x = [10_I4B, 20_I4B, 30_I4B, 40_I4B]
-! CALL OK(LAST(x) .EQ. 40_I4B, "last of a vector")
-! CALL OK(LAST(x) .EQ. x(SIZE(x)), "last is x(SIZE(x))")
-!
-! ! array section
-! CALL OK(LAST(x(1:2)) .EQ. 20_I4B, "last of x(1:2)")
-!
-! ! vector with a single element
-! y = [7_I4B]
-! CALL OK(LAST(y) .EQ. 7_I4B, "last of a vector of size 1")
-!
-! ! negative values
-! CALL OK(LAST([1_I4B, 0_I4B, -5_I4B]) .EQ. -5_I4B, "negative last entry")
-!
-! END PROGRAM main
-!```
+! See also: [[TailUtility:TAIL]]
 
 INTERFACE LAST
   MODULE PURE FUNCTION last_Int8(x) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = n`
     INTEGER(INT8) :: ans
+    !! the last element of `x`, or 0 if `x` is empty
   END FUNCTION last_Int8
 
   MODULE PURE FUNCTION last_Int16(x) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = n`
     INTEGER(INT16) :: ans
+    !! the last element of `x`, or 0 if `x` is empty
   END FUNCTION last_Int16
 
   MODULE PURE FUNCTION last_Int32(x) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = n`
     INTEGER(INT32) :: ans
+    !! the last element of `x`, or 0 if `x` is empty
   END FUNCTION last_Int32
 
   MODULE PURE FUNCTION last_Int64(x) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = n`
     INTEGER(INT64) :: ans
+    !! the last element of `x`, or 0 if `x` is empty
   END FUNCTION last_Int64
 END INTERFACE LAST
 
@@ -328,56 +267,40 @@ END INTERFACE LAST
 ! date: 2023-06-29
 ! summary: Returns the last element of a real vector.
 !
-! Description:
-!   Returns `x(SIZE(x))`, where `x` is a vector of `REAL32` or
-!   `REAL64`. The result has the same kind as `x`.
+! Returns `x(SIZE(x))`, the last element of the vector `x`.
+! The result has the same kind as `x`.
 !
-!   An empty vector gives 0.
+! An empty vector gives 0.
 !
-! Arguments:
-!   x : REAL, rank(1) - input vector
+! This block covers the kinds `REAL32` and `REAL64`.
 !
 ! Returns:
-!   ans : REAL - the last element of `x`, same kind as `x`
+!   ans : REAL - the last element of `x`
 !
 ! Formula:
-!   $$\mathrm{ans} = x_n, \quad n = \mathrm{SIZE}(x)$$
+!   $$ ans = x_n, \quad n = \mathrm{SIZE}(x) $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE TailUtility, ONLY: LAST
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 2](|base|Utility/examples/Last_test_2.F90)
+! - [test 4](|base|Utility/examples/Last_test_4.F90)
+!   with an empty vector
 !
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-! REAL(DFP) :: x(3), y(1)
-!
-! x = [1.0_DFP, 2.0_DFP, 3.0_DFP]
-! CALL OK(ABS(LAST(x) - 3.0_DFP) .LE. tol, "last of a vector")
-! CALL OK(LAST(x) .EQ. x(SIZE(x)), "last is x(SIZE(x))")
-!
-! ! array section
-! CALL OK(ABS(LAST(x(1:2)) - 2.0_DFP) .LE. tol, "last of x(1:2)")
-!
-! ! vector with a single element
-! y = [7.25_DFP]
-! CALL OK(ABS(LAST(y) - 7.25_DFP) .LE. tol, "last of a vector of size 1")
-!
-! END PROGRAM main
-!```
+! See also: [[TailUtility:TAIL]]
 
 INTERFACE LAST
   MODULE PURE FUNCTION last_Real32(x) RESULT(ans)
     REAL(REAL32), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = n`
     REAL(REAL32) :: ans
+    !! the last element of `x`, or 0 if `x` is empty
   END FUNCTION last_Real32
 
   MODULE PURE FUNCTION last_Real64(x) RESULT(ans)
     REAL(REAL64), INTENT(IN) :: x(:)
+    !! input vector, `SIZE(x) = n`
     REAL(REAL64) :: ans
+    !! the last element of `x`, or 0 if `x` is empty
   END FUNCTION last_Real64
 END INTERFACE LAST
 
@@ -389,53 +312,37 @@ END INTERFACE LAST
 ! date: 2023-06-29
 ! summary: Returns the last character of a string.
 !
-! Description:
-!   Returns `x(LEN(x):LEN(x))`, the last character of the string `x`.
-!   The result always has length one.
+! Returns `x(LEN(x):LEN(x))`, the last character of the string `x`.
+! The result always has length one.
 !
-!   - Trailing blanks count: for a padded variable the result is a
-!     blank. Use `LAST(TRIM(x))` to get the last non-blank character.
-!   - An empty string gives a blank.
+! An empty string gives a blank.
 !
-! Arguments:
-!   x : CHARACTER(*) - input string
+! @note
+! Trailing blanks count as characters.
+! For a padded variable, the result is a blank.
+! Use `LAST(TRIM(x))` to get the last non-blank character.
+! @endnote
 !
 ! Returns:
 !   ans : CHARACTER(1) - the last character of `x`
 !
 ! Formula:
-!   $$\mathrm{ans} = x_{n:n}, \quad n = \mathrm{LEN}(x)$$
+!   $$ ans = x_{n:n}, \quad n = \mathrm{LEN}(x) $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE TailUtility, ONLY: LAST
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 3](|base|Utility/examples/Last_test_3.F90)
+! - [test 4](|base|Utility/examples/Last_test_4.F90)
+!   with an empty string
 !
-! CHARACTER(LEN=8) :: aline
-!
-! CALL OK(LAST("hello world!") .EQ. "!", "last of hello world!")
-! CALL OK(LAST("a") .EQ. "a", "last of a string of length 1")
-! CALL OK(LEN(LAST("abc")) .EQ. 1_I4B, "result has length 1")
-!
-! ! a trailing blank is the last character
-! CALL OK(LAST("ab ") .EQ. " ", "last is a trailing blank")
-!
-! ! a padded variable: use TRIM to get the last non-blank character
-! aline = "World"
-! CALL OK(LAST(aline) .EQ. " ", "last of a padded variable")
-! CALL OK(LAST(TRIM(aline)) .EQ. "d", "last of TRIM(aline)")
-!
-! END PROGRAM main
-!```
+! See also: [[TailUtility:TAIL]]
 
 INTERFACE LAST
   MODULE PURE FUNCTION last_char(x) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: x
+    !! input string, `LEN(x) = n`
     CHARACTER(1) :: ans
+    !! the last character of `x`, or a blank if `x` is empty
   END FUNCTION last_char
 END INTERFACE LAST
 

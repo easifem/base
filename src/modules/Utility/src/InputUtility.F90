@@ -19,23 +19,33 @@
 ! date: 2021-04-03
 ! summary: Returns an optional argument or its default value.
 !
-! Description:
-!   This module contains the generic function `Input`, which handles
-!   optional arguments. It returns `option` when it is present, and
-!   `default` otherwise.
+! This module provides the generic function `Input`.
+! It helps a routine handle an optional dummy argument.
+! `Input` returns `option` when it is present.
+! Otherwise, it returns `default`.
 !
-!```fortran
-! a = Input(default=default, option=option)
-!```
+! `Input` is available for these types.
 !
-!   `a`, `default` and `option` should have the same type, kind and
-!   shape. `Input` is available for
+! - Integer scalars, vectors and matrices of kind `INT8`, `INT16`,
+!   `INT32` and `INT64`.
+! - Real scalars, vectors and matrices of kind `REAL32` and `REAL64`.
+! - Logical scalars, vectors and matrices of kind `LGT`.
+! - Strings of type `CHARACTER(*)`.
 !
-!   - integer scalars, vectors and matrices
-!     (`INT8`, `INT16`, `INT32`, `INT64`),
-!   - real scalars, vectors and matrices (`REAL32`, `REAL64`),
-!   - logical scalars, vectors and matrices (`LGT`),
-!   - strings (`CHARACTER(*)`).
+! The result, `default` and `option` have the same type, kind and rank.
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Input_test_1.F90)
+! - [test 2](|base|Utility/examples/Input_test_2.F90)
+! - [test 3](|base|Utility/examples/Input_test_3.F90)
+! - [test 4](|base|Utility/examples/Input_test_4.F90)
+! - [test 5](|base|Utility/examples/Input_test_5.F90)
+! - [test 6](|base|Utility/examples/Input_test_6.F90)
+! - [test 7](|base|Utility/examples/Input_test_7.F90)
+! - [test 8](|base|Utility/examples/Input_test_8.F90)
+! - [test 9](|base|Utility/examples/Input_test_9.F90)
+! - [test 10](|base|Utility/examples/Input_test_10.F90)
 
 MODULE InputUtility
 USE GlobalData, ONLY: LGT
@@ -58,18 +68,14 @@ PUBLIC :: Input
 ! date: 2021-04-03
 ! summary: Returns an optional integer scalar or its default value.
 !
-! Description:
-!   Returns `option` if it is present, otherwise returns `default`.
-!   It is available for `INT8`, `INT16`, `INT32` and `INT64`. The result
-!   has the same kind as `default`.
+! Returns `option` if the caller passes it.
+! Otherwise it returns `default`.
 !
-! Arguments:
-!   default : INTEGER - value returned when `option` is absent
-!   option : INTEGER, OPTIONAL - value returned when it is present,
-!     same kind as `default`
+! This version works for integer scalars of kind `INT8`, `INT16`,
+! `INT32` and `INT64`. The result has the kind of `default`.
 !
 ! Returns:
-!   ans : INTEGER - `option` or `default`, same kind as `default`
+!   Ans : INTEGER - `option` or `default`
 !
 ! Formula:
 !   $$\mathrm{ans} = \begin{cases}
@@ -79,58 +85,45 @@ PUBLIC :: Input
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE InputUtility, ONLY: Input
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 1](|base|Utility/examples/Input_test_1.F90)
 !
-! INTEGER(I4B) :: a, b
-!
-! a = 10_I4B
-! b = 20_I4B
-!
-! ! option is present
-! CALL OK(Input(a, b) .EQ. 20_I4B, "option is present")
-! CALL OK(Input(default=a, option=b) .EQ. b, "keyword arguments")
-!
-! ! option is absent
-! CALL OK(Input(a) .EQ. 10_I4B, "option is absent")
-! CALL OK(Input(default=5_I4B) .EQ. 5_I4B, "literal default")
-!
-! ! option is present and equal to zero
-! CALL OK(Input(a, 0_I4B) .EQ. 0_I4B, "option is zero")
-!
-! ! negative values
-! CALL OK(Input(-3_I4B, -7_I4B) .EQ. -7_I4B, "negative option")
-!
-! END PROGRAM main
-!```
+! See also: [[input_Real32]], [[input_logical]], [[input_String]]
 
 INTERFACE Input
   MODULE PURE FUNCTION input_Int8(default, option) RESULT(Ans)
     INTEGER(INT8), INTENT(IN) :: default
+    !! value returned when `option` is absent
     INTEGER(INT8), OPTIONAL, INTENT(IN) :: option
+    !! value returned when it is present
     INTEGER(INT8) :: Ans
+    !! `option` or `default`
   END FUNCTION input_Int8
 
   MODULE PURE FUNCTION input_Int16(default, option) RESULT(Ans)
     INTEGER(INT16), INTENT(IN) :: default
+    !! value returned when `option` is absent
     INTEGER(INT16), OPTIONAL, INTENT(IN) :: option
+    !! value returned when it is present
     INTEGER(INT16) :: Ans
+    !! `option` or `default`
   END FUNCTION input_Int16
 
   MODULE PURE FUNCTION input_Int32(default, option) RESULT(Ans)
     INTEGER(INT32), INTENT(IN) :: default
+    !! value returned when `option` is absent
     INTEGER(INT32), OPTIONAL, INTENT(IN) :: option
+    !! value returned when it is present
     INTEGER(INT32) :: Ans
+    !! `option` or `default`
   END FUNCTION input_Int32
 
   MODULE PURE FUNCTION input_Int64(default, option) RESULT(Ans)
     INTEGER(INT64), INTENT(IN) :: default
+    !! value returned when `option` is absent
     INTEGER(INT64), OPTIONAL, INTENT(IN) :: option
+    !! value returned when it is present
     INTEGER(INT64) :: Ans
+    !! `option` or `default`
   END FUNCTION input_Int64
 END INTERFACE Input
 
@@ -142,18 +135,14 @@ END INTERFACE Input
 ! date: 2021-04-03
 ! summary: Returns an optional real scalar or its default value.
 !
-! Description:
-!   Returns `option` if it is present, otherwise returns `default`.
-!   It is available for `REAL32` and `REAL64`. The result has the same
-!   kind as `default`.
+! Returns `option` if the caller passes it.
+! Otherwise it returns `default`.
 !
-! Arguments:
-!   default : REAL - value returned when `option` is absent
-!   option : REAL, OPTIONAL - value returned when it is present,
-!     same kind as `default`
+! This version works for real scalars of kind `REAL32` and `REAL64`.
+! The result has the kind of `default`.
 !
 ! Returns:
-!   ans : REAL - `option` or `default`, same kind as `default`
+!   ans : REAL - `option` or `default`
 !
 ! Formula:
 !   $$\mathrm{ans} = \begin{cases}
@@ -163,50 +152,27 @@ END INTERFACE Input
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE InputUtility, ONLY: Input
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 2](|base|Utility/examples/Input_test_2.F90)
 !
-! REAL(DFP) :: a, b
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! a = 1.5_DFP
-! b = 2.5_DFP
-!
-! ! option is present
-! CALL OK(ABS(Input(a, b) - 2.5_DFP) .LT. tol, "option is present")
-! CALL OK(ABS(Input(default=a, option=b) - b) .LT. tol, &
-!         "keyword arguments")
-!
-! ! option is absent
-! CALL OK(ABS(Input(a) - 1.5_DFP) .LT. tol, "option is absent")
-! CALL OK(ABS(Input(default=0.25_DFP) - 0.25_DFP) .LT. tol, &
-!         "literal default")
-!
-! ! option is present and equal to zero
-! CALL OK(ABS(Input(a, 0.0_DFP)) .LT. tol, "option is zero")
-!
-! ! negative values
-! CALL OK(ABS(Input(-3.0_DFP, -7.5_DFP) + 7.5_DFP) .LT. tol, &
-!         "negative option")
-!
-! END PROGRAM main
-!```
+! See also: [[input_Int32]], [[input_logical]], [[input_String]]
 
 INTERFACE Input
   MODULE PURE FUNCTION input_Real32(default, option) RESULT(ans)
     REAL(REAL32), INTENT(in) :: default
+    !! value returned when `option` is absent
     REAL(REAL32), OPTIONAL, INTENT(in) :: option
+    !! value returned when it is present
     REAL(REAL32) :: ans
+    !! `option` or `default`
   END FUNCTION input_Real32
 
   MODULE PURE FUNCTION input_Real64(default, option) RESULT(ans)
     REAL(REAL64), INTENT(in) :: default
+    !! value returned when `option` is absent
     REAL(REAL64), OPTIONAL, INTENT(in) :: option
+    !! value returned when it is present
     REAL(REAL64) :: ans
+    !! `option` or `default`
   END FUNCTION input_Real64
 END INTERFACE Input
 
@@ -218,22 +184,19 @@ END INTERFACE Input
 ! date: 2021-04-03
 ! summary: Returns an optional integer vector or its default value.
 !
-! Description:
-!   Returns `option` if it is present, otherwise returns `default`.
-!   It is available for `INT8`, `INT16`, `INT32` and `INT64`.
+! Returns `option` if the caller passes it.
+! Otherwise it returns `default`.
 !
-!   - The result has the same kind and size as `default`.
-!   - `option` should have the same size as `default`. This is not
-!     checked, so a different size gives an undefined result.
+! This version works for integer vectors of kind `INT8`, `INT16`,
+! `INT32` and `INT64`. The result has the kind and size of `default`.
 !
-! Arguments:
-!   default : INTEGER, rank(1) - value returned when `option` is absent
-!   option : INTEGER, rank(1), OPTIONAL - value returned when it is
-!     present, `SIZE(option) = SIZE(default)`
+! @warning
+! `option` must have the same size as `default`. The routine does not
+! check this, so a different size gives an undefined result.
+! @endwarning
 !
 ! Returns:
-!   ans : INTEGER, rank(1) - `option` or `default`,
-!     `SIZE(ans) = SIZE(default)`
+!   ans : INTEGER, rank 1 - `option` or `default`
 !
 ! Formula:
 !   $$\mathrm{ans}_i = \begin{cases}
@@ -243,62 +206,45 @@ END INTERFACE Input
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE InputUtility, ONLY: Input
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 3](|base|Utility/examples/Input_test_3.F90)
 !
-! INTEGER(I4B) :: a(3), b(3), c(3)
-!
-! a = [1_I4B, 2_I4B, 3_I4B]
-! b = [4_I4B, 5_I4B, 6_I4B]
-!
-! ! option is present
-! c = Input(a, b)
-! CALL OK(ALL(c .EQ. b), "option is present")
-!
-! ! option is absent
-! c = Input(a)
-! CALL OK(ALL(c .EQ. a), "option is absent")
-!
-! ! the size of the result is the size of default
-! CALL OK(SIZE(Input(a)) .EQ. 3_I4B, "size of the result")
-! CALL OK(SIZE(Input(a, b)) .EQ. 3_I4B, "size of the result with option")
-!
-! ! array sections
-! CALL OK(ALL(Input(a(1:2), b(2:3)) .EQ. [5_I4B, 6_I4B]), &
-!         "option is an array section")
-! CALL OK(ALL(Input(a(2:3)) .EQ. [2_I4B, 3_I4B]), &
-!         "default is an array section")
-!
-! END PROGRAM main
-!```
+! See also: [[input_Int32]], [[input_Real32vec]], [[input_logicalvec]]
 
 INTERFACE Input
   MODULE PURE FUNCTION input_Int8Vec(default, option) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: default(:)
+    !! value returned when `option` is absent
     INTEGER(INT8), OPTIONAL, INTENT(IN) :: option(:)
+    !! value returned when it is present, `SIZE(option) = SIZE(default)`
     INTEGER(INT8) :: ans(SIZE(default))
+    !! `option` or `default`
   END FUNCTION input_Int8Vec
 
   MODULE PURE FUNCTION input_Int16Vec(default, option) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: default(:)
+    !! value returned when `option` is absent
     INTEGER(INT16), OPTIONAL, INTENT(IN) :: option(:)
+    !! value returned when it is present, `SIZE(option) = SIZE(default)`
     INTEGER(INT16) :: ans(SIZE(default))
+    !! `option` or `default`
   END FUNCTION input_Int16Vec
 
   MODULE PURE FUNCTION input_Int32Vec(default, option) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: default(:)
+    !! value returned when `option` is absent
     INTEGER(INT32), OPTIONAL, INTENT(IN) :: option(:)
+    !! value returned when it is present, `SIZE(option) = SIZE(default)`
     INTEGER(INT32) :: ans(SIZE(default))
+    !! `option` or `default`
   END FUNCTION input_Int32Vec
 
   MODULE PURE FUNCTION input_Int64Vec(default, option) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: default(:)
+    !! value returned when `option` is absent
     INTEGER(INT64), OPTIONAL, INTENT(IN) :: option(:)
+    !! value returned when it is present, `SIZE(option) = SIZE(default)`
     INTEGER(INT64) :: ans(SIZE(default))
+    !! `option` or `default`
   END FUNCTION input_Int64Vec
 END INTERFACE Input
 
@@ -310,22 +256,19 @@ END INTERFACE Input
 ! date: 2021-04-03
 ! summary: Returns an optional real vector or its default value.
 !
-! Description:
-!   Returns `option` if it is present, otherwise returns `default`.
-!   It is available for `REAL32` and `REAL64`.
+! Returns `option` if the caller passes it.
+! Otherwise it returns `default`.
 !
-!   - The result has the same kind and size as `default`.
-!   - `option` should have the same size as `default`. This is not
-!     checked, so a different size gives an undefined result.
+! This version works for real vectors of kind `REAL32` and `REAL64`.
+! The result has the kind and size of `default`.
 !
-! Arguments:
-!   default : REAL, rank(1) - value returned when `option` is absent
-!   option : REAL, rank(1), OPTIONAL - value returned when it is
-!     present, `SIZE(option) = SIZE(default)`
+! @warning
+! `option` must have the same size as `default`. The routine does not
+! check this, so a different size gives an undefined result.
+! @endwarning
 !
 ! Returns:
-!   ans : REAL, rank(1) - `option` or `default`,
-!     `SIZE(ans) = SIZE(default)`
+!   ans : REAL, rank 1 - `option` or `default`
 !
 ! Formula:
 !   $$\mathrm{ans}_i = \begin{cases}
@@ -335,52 +278,27 @@ END INTERFACE Input
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE InputUtility, ONLY: Input
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 4](|base|Utility/examples/Input_test_4.F90)
 !
-! REAL(DFP) :: a(3), b(3), c(3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! a = [1.0_DFP, 2.0_DFP, 3.0_DFP]
-! b = [4.5_DFP, 5.5_DFP, 6.5_DFP]
-!
-! ! option is present
-! c = Input(a, b)
-! CALL OK(ALL(ABS(c - b) .LT. tol), "option is present")
-!
-! ! option is absent
-! c = Input(a)
-! CALL OK(ALL(ABS(c - a) .LT. tol), "option is absent")
-!
-! ! the size of the result is the size of default
-! CALL OK(SIZE(Input(a)) .EQ. 3_I4B, "size of the result")
-! CALL OK(SIZE(Input(a, b)) .EQ. 3_I4B, "size of the result with option")
-!
-! ! array sections
-! CALL OK(ALL(ABS(Input(a(1:2), b(2:3)) - [5.5_DFP, 6.5_DFP]) &
-!         .LT. tol), "option is an array section")
-! CALL OK(ALL(ABS(Input(a(2:3)) - [2.0_DFP, 3.0_DFP]) .LT. tol), &
-!         "default is an array section")
-!
-! END PROGRAM main
-!```
+! See also: [[input_Real32]], [[input_Int32Vec]], [[input_logicalvec]]
 
 INTERFACE Input
   MODULE PURE FUNCTION input_Real32vec(default, option) RESULT(ans)
     REAL(REAL32), INTENT(IN) :: default(:)
+    !! value returned when `option` is absent
     REAL(REAL32), OPTIONAL, INTENT(IN) :: option(:)
+    !! value returned when it is present, `SIZE(option) = SIZE(default)`
     REAL(REAL32) :: ans(SIZE(default))
+    !! `option` or `default`
   END FUNCTION input_Real32vec
 
   MODULE PURE FUNCTION input_Real64vec(default, option) RESULT(ans)
     REAL(REAL64), INTENT(IN) :: default(:)
+    !! value returned when `option` is absent
     REAL(REAL64), OPTIONAL, INTENT(IN) :: option(:)
+    !! value returned when it is present, `SIZE(option) = SIZE(default)`
     REAL(REAL64) :: ans(SIZE(default))
+    !! `option` or `default`
   END FUNCTION input_Real64vec
 END INTERFACE Input
 
@@ -392,22 +310,20 @@ END INTERFACE Input
 ! date: 2021-04-03
 ! summary: Returns an optional integer matrix or its default value.
 !
-! Description:
-!   Returns `option` if it is present, otherwise returns `default`.
-!   It is available for `INT8`, `INT16`, `INT32` and `INT64`.
+! Returns `option` if the caller passes it.
+! Otherwise it returns `default`.
 !
-!   - The result has the same kind and shape as `default`.
-!   - `option` should have the same shape as `default`. This is not
-!     checked, so a different shape gives an undefined result.
+! This version works for integer matrices of kind `INT8`, `INT16`,
+! `INT32` and `INT64`. A matrix is a rank 2 array. The result has the
+! kind and shape of `default`.
 !
-! Arguments:
-!   default : INTEGER, rank(2) - value returned when `option` is absent
-!   option : INTEGER, rank(2), OPTIONAL - value returned when it is
-!     present, `SHAPE(option) = SHAPE(default)`
+! @warning
+! `option` must have the same shape as `default`. The routine does not
+! check this, so a different shape gives an undefined result.
+! @endwarning
 !
 ! Returns:
-!   ans : INTEGER, rank(2) - `option` or `default`,
-!     `SHAPE(ans) = SHAPE(default)`
+!   ans : INTEGER, rank 2 - `option` or `default`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = \begin{cases}
@@ -417,65 +333,45 @@ END INTERFACE Input
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE InputUtility, ONLY: Input
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 5](|base|Utility/examples/Input_test_5.F90)
 !
-! INTEGER(I4B) :: a(2, 3), b(2, 3), c(2, 3)
-!
-! a = RESHAPE([1_I4B, 2_I4B, 3_I4B, 4_I4B, 5_I4B, 6_I4B], &
-!             [2_I4B, 3_I4B])
-! b = 10_I4B * a
-!
-! ! option is present
-! c = Input(a, b)
-! CALL OK(ALL(c .EQ. b), "option is present")
-!
-! ! option is absent
-! c = Input(a)
-! CALL OK(ALL(c .EQ. a), "option is absent")
-!
-! ! the shape of the result is the shape of default
-! CALL OK(ALL(SHAPE(Input(a)) .EQ. [2_I4B, 3_I4B]), &
-!         "shape of the result")
-! CALL OK(ALL(SHAPE(Input(a, b)) .EQ. [2_I4B, 3_I4B]), &
-!         "shape of the result with option")
-!
-! ! array sections
-! CALL OK(ALL(Input(a(:, 1:2), b(:, 2:3)) .EQ. b(:, 2:3)), &
-!         "option is an array section")
-! CALL OK(ALL(Input(a(:, 2:3)) .EQ. a(:, 2:3)), &
-!         "default is an array section")
-!
-! END PROGRAM main
-!```
+! See also: [[input_Int32]], [[input_Real32Array]], [[input_logicalArray]]
 
 INTERFACE Input
   MODULE PURE FUNCTION input_Int8Array(default, option) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: default(:, :)
+    !! value returned when `option` is absent
     INTEGER(INT8), OPTIONAL, INTENT(IN) :: option(:, :)
+    !! value returned when it is present, same shape as `default`
     INTEGER(INT8) :: ans(SIZE(default, 1), SIZE(default, 2))
+    !! `option` or `default`
   END FUNCTION input_Int8Array
 
   MODULE PURE FUNCTION input_Int16Array(default, option) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: default(:, :)
+    !! value returned when `option` is absent
     INTEGER(INT16), OPTIONAL, INTENT(IN) :: option(:, :)
+    !! value returned when it is present, same shape as `default`
     INTEGER(INT16) :: ans(SIZE(default, 1), SIZE(default, 2))
+    !! `option` or `default`
   END FUNCTION input_Int16Array
 
   MODULE PURE FUNCTION input_Int32Array(default, option) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: default(:, :)
+    !! value returned when `option` is absent
     INTEGER(INT32), OPTIONAL, INTENT(IN) :: option(:, :)
+    !! value returned when it is present, same shape as `default`
     INTEGER(INT32) :: ans(SIZE(default, 1), SIZE(default, 2))
+    !! `option` or `default`
   END FUNCTION input_Int32Array
 
   MODULE PURE FUNCTION input_Int64Array(default, option) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: default(:, :)
+    !! value returned when `option` is absent
     INTEGER(INT64), OPTIONAL, INTENT(IN) :: option(:, :)
+    !! value returned when it is present, same shape as `default`
     INTEGER(INT64) :: ans(SIZE(default, 1), SIZE(default, 2))
+    !! `option` or `default`
   END FUNCTION input_Int64Array
 END INTERFACE Input
 
@@ -487,22 +383,20 @@ END INTERFACE Input
 ! date: 2021-04-03
 ! summary: Returns an optional real matrix or its default value.
 !
-! Description:
-!   Returns `option` if it is present, otherwise returns `default`.
-!   It is available for `REAL32` and `REAL64`.
+! Returns `option` if the caller passes it.
+! Otherwise it returns `default`.
 !
-!   - The result has the same kind and shape as `default`.
-!   - `option` should have the same shape as `default`. This is not
-!     checked, so a different shape gives an undefined result.
+! This version works for real matrices of kind `REAL32` and `REAL64`.
+! A matrix is a rank 2 array. The result has the kind and shape of
+! `default`.
 !
-! Arguments:
-!   default : REAL, rank(2) - value returned when `option` is absent
-!   option : REAL, rank(2), OPTIONAL - value returned when it is
-!     present, `SHAPE(option) = SHAPE(default)`
+! @warning
+! `option` must have the same shape as `default`. The routine does not
+! check this, so a different shape gives an undefined result.
+! @endwarning
 !
 ! Returns:
-!   ans : REAL, rank(2) - `option` or `default`,
-!     `SHAPE(ans) = SHAPE(default)`
+!   ans : REAL, rank 2 - `option` or `default`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = \begin{cases}
@@ -512,55 +406,27 @@ END INTERFACE Input
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE InputUtility, ONLY: Input
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 6](|base|Utility/examples/Input_test_6.F90)
 !
-! REAL(DFP) :: a(2, 3), b(2, 3), c(2, 3)
-! REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
-!
-! a = RESHAPE([1.0_DFP, 2.0_DFP, 3.0_DFP, 4.0_DFP, 5.0_DFP, 6.0_DFP], &
-!             [2_I4B, 3_I4B])
-! b = 0.5_DFP * a
-!
-! ! option is present
-! c = Input(a, b)
-! CALL OK(ALL(ABS(c - b) .LT. tol), "option is present")
-!
-! ! option is absent
-! c = Input(a)
-! CALL OK(ALL(ABS(c - a) .LT. tol), "option is absent")
-!
-! ! the shape of the result is the shape of default
-! CALL OK(ALL(SHAPE(Input(a)) .EQ. [2_I4B, 3_I4B]), &
-!         "shape of the result")
-! CALL OK(ALL(SHAPE(Input(a, b)) .EQ. [2_I4B, 3_I4B]), &
-!         "shape of the result with option")
-!
-! ! array sections
-! CALL OK(ALL(ABS(Input(a(:, 1:2), b(:, 2:3)) - b(:, 2:3)) .LT. tol), &
-!         "option is an array section")
-! CALL OK(ALL(ABS(Input(a(:, 2:3)) - a(:, 2:3)) .LT. tol), &
-!         "default is an array section")
-!
-! END PROGRAM main
-!```
+! See also: [[input_Real32]], [[input_Int32Array]], [[input_logicalArray]]
 
 INTERFACE Input
   MODULE PURE FUNCTION input_Real32Array(default, option) RESULT(ans)
     REAL(REAL32), INTENT(IN) :: default(:, :)
+    !! value returned when `option` is absent
     REAL(REAL32), OPTIONAL, INTENT(IN) :: option(:, :)
+    !! value returned when it is present, same shape as `default`
     REAL(REAL32) :: ans(SIZE(default, 1), SIZE(default, 2))
+    !! `option` or `default`
   END FUNCTION input_Real32Array
 
   MODULE PURE FUNCTION input_Real64Array(default, option) RESULT(ans)
     REAL(REAL64), INTENT(IN) :: default(:, :)
+    !! value returned when `option` is absent
     REAL(REAL64), OPTIONAL, INTENT(IN) :: option(:, :)
+    !! value returned when it is present, same shape as `default`
     REAL(REAL64) :: ans(SIZE(default, 1), SIZE(default, 2))
+    !! `option` or `default`
   END FUNCTION input_Real64Array
 END INTERFACE Input
 
@@ -572,21 +438,16 @@ END INTERFACE Input
 ! date: 2021-04-03
 ! summary: Returns an optional string or its default value.
 !
-! Description:
-!   Returns `option` if it is present, otherwise returns `default`.
+! Returns `option` if the caller passes it.
+! Otherwise it returns `default`.
 !
-!   - The result is allocated to the length of the selected string.
-!   - Trailing blanks are kept; the result is not trimmed.
-!   - An empty `option` is still present, so it gives an empty result.
-!
-! Arguments:
-!   default : CHARACTER(*) - value returned when `option` is absent
-!   option : CHARACTER(*), OPTIONAL - value returned when it is present
+! The result has the length of the string it returns.
+! It keeps trailing blanks.
+! An empty `option` still counts as present, so the result is then an
+! empty string.
 !
 ! Returns:
-!   ans : CHARACTER(:), ALLOCATABLE - `option` or `default`,
-!     `LEN(ans) = LEN(option)` if `option` is present, otherwise
-!     `LEN(ans) = LEN(default)`
+!   ans : CHARACTER(:), ALLOCATABLE - `option` or `default`
 !
 ! Formula:
 !   $$\mathrm{ans} = \begin{cases}
@@ -596,45 +457,18 @@ END INTERFACE Input
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE InputUtility, ONLY: Input
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 7](|base|Utility/examples/Input_test_7.F90)
 !
-! CHARACTER(:), ALLOCATABLE :: s
-!
-! ! option is present
-! s = Input("abc", "xyz")
-! CALL OK(s .EQ. "xyz", "option is present")
-!
-! ! option is absent
-! s = Input("abc")
-! CALL OK(s .EQ. "abc", "option is absent")
-! CALL OK(LEN(s) .EQ. 3_I4B, "length of default")
-!
-! ! the result has the length of the selected string
-! s = Input("abc", "hello")
-! CALL OK(s .EQ. "hello", "longer option")
-! CALL OK(LEN(s) .EQ. 5_I4B, "length of longer option")
-!
-! ! trailing blanks of the option are kept
-! s = Input("abc", "xy  ")
-! CALL OK(LEN(s) .EQ. 4_I4B, "trailing blanks are kept")
-!
-! ! an empty option is still an option
-! s = Input("abc", "")
-! CALL OK(LEN(s) .EQ. 0_I4B, "empty option")
-!
-! END PROGRAM main
-!```
+! See also: [[input_Int32]], [[input_Real32]], [[input_logical]]
 
 INTERFACE Input
   MODULE PURE FUNCTION input_String(default, option) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: default
+    !! value returned when `option` is absent
     CHARACTER(*), OPTIONAL, INTENT(IN) :: option
+    !! value returned when it is present
     CHARACTER(:), ALLOCATABLE :: ans
+    !! `option` or `default`
   END FUNCTION input_String
 END INTERFACE Input
 
@@ -662,14 +496,11 @@ END INTERFACE Input
 ! date: 2021-04-03
 ! summary: Returns an optional logical scalar or its default value.
 !
-! Description:
-!   Returns `option` if it is present, otherwise returns `default`.
-!   This is useful for optional flags, for example
-!   `isok = Input(default=.FALSE., option=flag)`.
+! Returns `option` if the caller passes it.
+! Otherwise it returns `default`.
 !
-! Arguments:
-!   default : LOGICAL(LGT) - value returned when `option` is absent
-!   option : LOGICAL(LGT), OPTIONAL - value returned when it is present
+! This is useful for optional flags. For example,
+! `isok = Input(default=.FALSE., option=flag)`.
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `option` or `default`
@@ -682,36 +513,18 @@ END INTERFACE Input
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: LGT
-! USE InputUtility, ONLY: Input
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 8](|base|Utility/examples/Input_test_8.F90)
 !
-! LOGICAL(LGT) :: t, f
-!
-! t = .TRUE.
-! f = .FALSE.
-!
-! ! option is present
-! CALL OK(.NOT. Input(t, f), "option is present (false)")
-! CALL OK(Input(f, t), "option is present (true)")
-! CALL OK(Input(default=f, option=t), "keyword arguments")
-!
-! ! option is absent
-! CALL OK(Input(t), "option is absent (true)")
-! CALL OK(.NOT. Input(f), "option is absent (false)")
-! CALL OK(Input(default=t), "keyword default")
-!
-! END PROGRAM main
-!```
+! See also: [[input_logicalvec]], [[input_Int32]], [[input_Real32]]
 
 INTERFACE Input
   MODULE PURE FUNCTION input_logical(default, option) RESULT(ans)
     LOGICAL(LGT), INTENT(IN) :: default
+    !! value returned when `option` is absent
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: option
+    !! value returned when it is present
     LOGICAL(LGT) :: ans
+    !! `option` or `default`
   END FUNCTION input_logical
 END INTERFACE Input
 
@@ -723,22 +536,18 @@ END INTERFACE Input
 ! date: 2021-04-03
 ! summary: Returns an optional logical vector or its default value.
 !
-! Description:
-!   Returns `option` if it is present, otherwise returns `default`.
+! Returns `option` if the caller passes it.
+! Otherwise it returns `default`.
 !
-!   - The result has the same size as `default`.
-!   - `option` should have the same size as `default`. This is not
-!     checked, so a different size gives an undefined result.
+! The result has the size of `default`.
 !
-! Arguments:
-!   default : LOGICAL(LGT), rank(1) - value returned when `option` is
-!     absent
-!   option : LOGICAL(LGT), rank(1), OPTIONAL - value returned when it
-!     is present, `SIZE(option) = SIZE(default)`
+! @warning
+! `option` must have the same size as `default`. The routine does not
+! check this, so a different size gives an undefined result.
+! @endwarning
 !
 ! Returns:
-!   ans : LOGICAL(LGT), rank(1) - `option` or `default`,
-!     `SIZE(ans) = SIZE(default)`
+!   ans : LOGICAL(LGT), rank 1 - `option` or `default`
 !
 ! Formula:
 !   $$\mathrm{ans}_i = \begin{cases}
@@ -748,43 +557,18 @@ END INTERFACE Input
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: LGT
-! USE GlobalData, ONLY: I4B
-! USE InputUtility, ONLY: Input
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 9](|base|Utility/examples/Input_test_9.F90)
 !
-! LOGICAL(LGT) :: a(3), b(3), c(3)
-!
-! a = [.TRUE., .FALSE., .TRUE.]
-! b = .NOT. a
-!
-! ! option is present
-! c = Input(a, b)
-! CALL OK(ALL(c .EQV. b), "option is present")
-!
-! ! option is absent
-! c = Input(a)
-! CALL OK(ALL(c .EQV. a), "option is absent")
-!
-! ! the size of the result is the size of default
-! CALL OK(SIZE(Input(a)) .EQ. 3_I4B, "size of the result")
-! CALL OK(SIZE(Input(a, b)) .EQ. 3_I4B, "size of the result with option")
-!
-! ! array sections
-! CALL OK(ALL(Input(a(1:2), b(2:3)) .EQV. b(2:3)), &
-!         "option is an array section")
-!
-! END PROGRAM main
-!```
+! See also: [[input_logical]], [[input_Int32Vec]], [[input_Real32vec]]
 
 INTERFACE Input
   MODULE PURE FUNCTION input_logicalvec(default, option) RESULT(ans)
     LOGICAL(LGT), INTENT(IN) :: default(:)
+    !! value returned when `option` is absent
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: option(:)
+    !! value returned when it is present, `SIZE(option) = SIZE(default)`
     LOGICAL(LGT) :: ans(SIZE(default))
+    !! `option` or `default`
   END FUNCTION input_logicalvec
 END INTERFACE Input
 
@@ -796,22 +580,18 @@ END INTERFACE Input
 ! date: 2021-04-03
 ! summary: Returns an optional logical matrix or its default value.
 !
-! Description:
-!   Returns `option` if it is present, otherwise returns `default`.
+! Returns `option` if the caller passes it.
+! Otherwise it returns `default`.
 !
-!   - The result has the same shape as `default`.
-!   - `option` should have the same shape as `default`. This is not
-!     checked, so a different shape gives an undefined result.
+! A matrix is a rank 2 array. The result has the shape of `default`.
 !
-! Arguments:
-!   default : LOGICAL(LGT), rank(2) - value returned when `option` is
-!     absent
-!   option : LOGICAL(LGT), rank(2), OPTIONAL - value returned when it
-!     is present, `SHAPE(option) = SHAPE(default)`
+! @warning
+! `option` must have the same shape as `default`. The routine does not
+! check this, so a different shape gives an undefined result.
+! @endwarning
 !
 ! Returns:
-!   ans : LOGICAL(LGT), rank(2) - `option` or `default`,
-!     `SHAPE(ans) = SHAPE(default)`
+!   ans : LOGICAL(LGT), rank 2 - `option` or `default`
 !
 ! Formula:
 !   $$\mathrm{ans}_{ij} = \begin{cases}
@@ -821,46 +601,18 @@ END INTERFACE Input
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: LGT
-! USE GlobalData, ONLY: I4B
-! USE InputUtility, ONLY: Input
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 10](|base|Utility/examples/Input_test_10.F90)
 !
-! LOGICAL(LGT) :: a(2, 3), b(2, 3), c(2, 3)
-!
-! a = RESHAPE([.TRUE., .FALSE., .FALSE., .TRUE., .TRUE., .FALSE.], &
-!             [2_I4B, 3_I4B])
-! b = .NOT. a
-!
-! ! option is present
-! c = Input(a, b)
-! CALL OK(ALL(c .EQV. b), "option is present")
-!
-! ! option is absent
-! c = Input(a)
-! CALL OK(ALL(c .EQV. a), "option is absent")
-!
-! ! the shape of the result is the shape of default
-! CALL OK(ALL(SHAPE(Input(a)) .EQ. [2_I4B, 3_I4B]), &
-!         "shape of the result")
-! CALL OK(ALL(SHAPE(Input(a, b)) .EQ. [2_I4B, 3_I4B]), &
-!         "shape of the result with option")
-!
-! ! array sections
-! CALL OK(ALL(Input(a(:, 1:2), b(:, 2:3)) .EQV. b(:, 2:3)), &
-!         "option is an array section")
-!
-! END PROGRAM main
-!```
+! See also: [[input_logical]], [[input_Int32Array]], [[input_Real32Array]]
 
 INTERFACE Input
   MODULE PURE FUNCTION input_logicalArray(default, option) RESULT(ans)
     LOGICAL(LGT), INTENT(IN) :: default(:, :)
+    !! value returned when `option` is absent
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: option(:, :)
+    !! value returned when it is present, same shape as `default`
     LOGICAL(LGT) :: ans(SIZE(default, 1), SIZE(default, 2))
+    !! `option` or `default`
   END FUNCTION input_logicalArray
 END INTERFACE Input
 

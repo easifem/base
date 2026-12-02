@@ -17,35 +17,21 @@
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Tensor contraction utilities (ranks 1..4).
+! summary: Tensor contraction utilities for arrays of rank 1 to 4.
 !
-! Description:
+! This module provides pure functions that contract two real arrays of
+! rank 1 to 4. A contraction sums the products of the two arrays over
+! their shared indices. All arrays have kind `REAL(DFP)`.
 !
-!   This module provides pure functions implementing contraction (index
-!   summation) operations between real arrays of ranks 1 through 4 using
-!   the project's double precision kind (REAL(DFP)). The generic
-!   interface `Contraction` dispatches to a specific implementation
-!   depending on the ranks of the operands.
-!
-! The general syntax is given below:
+! The generic interface `Contraction` picks the specific function from
+! the ranks of its two arguments.
 !
 ! ```fortran
-! ans = CONTRACTION(a1, a2)
+! ans = Contraction(a1, a2)
 ! ```
 !
-! where,
-!
-! - `a1` and `a2` can be a Fortran array of rank 1, 2, 3, and 4.
-!
-! Let's employ the following notation:
-!
-! - `r0` rank-0 scalar
-! - `r1` rank-1 vector
-! - `r2` rank-2 matrix
-! - `r3` rank-3
-! - `r4` rank-4
-!
-! Then, the following table explains this operator.
+! In the table, `r0` is a scalar, `r1` a vector and `r2` a matrix.
+! The names `r3` and `r4` stand for arrays of rank 3 and 4.
 !
 ! | a1   | a2   | ans  |
 ! | ---- | ---- | ---- |
@@ -65,31 +51,18 @@
 ! | `r4` | `r2` | `r2` |
 ! | `r4` | `r3` | `r1` |
 ! | `r4` | `r4` | `r0` |
-! |      |      |      |
 !
-! Usage:
+! Each function documents the sum it computes.
 !
-!   B = Contraction(A, v)
+! @note
+! The extents of the contracted dimensions must match.
+! The functions do not check this.
+! @endnote
 !
-! Implementations (selected):
-! - Contraction_r4_r1(a1(:,:,:,:), a2(:))
-!   $\mathrm{ans}(i,j,k)=\sum_{l}a_1(i,j,k,l)\,a_2(l)$
-! - Contraction_r4_r2(a1(:,:,:,:), a2(:, :))
-! $\mathrm{ans}(i,j)=\sum_{k,l}a_1(i,j,k,l)\,a_2(k,l)$
-! - Contraction_r4_r3(a1(:,:,:,:), a2(:, :, :))
-! $\mathrm{ans}(i)=\sum_{j,k,l}a_1(i,j,k,l)\,a_2(j,k,l)$
-! - Contraction_r4_r4(a1(:,:,:,:), a2(:,:,:,:))
-! $\mathrm{ans}=\sum_{i,j,k,l}a_1\,a_2$
-! - (and all combinations for ranks 1..4)
+! Examples
 !
-! Preconditions:
-! - Contracted dimensions must have matching extents.
-! - Arrays are REAL(DFP) and assumed-shape.
-!
-! Notes for maintainers:
-! - Functions are declared PURE and do not perform explicit shape checks.
-! - Follow project style when adding tests or extending the interface.
-!
+! - [test 1](|base|Utility/examples/Contraction_test_1.F90)
+!   for `r4` and `r1`
 MODULE ContractionUtility
 USE GlobalData, ONLY: DFP, I4B, LGT
 IMPLICIT NONE
@@ -103,58 +76,34 @@ PUBLIC :: Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contract rank-4 tensor with rank-1 vector -> rank-3 tensor.
+! summary: Contracts a rank-4 array with a vector, giving a rank-3 array.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(4) - tensor with indices (i,j,k,l)
-!   a2 : REAL(DFP), rank(1) - vector over index l
+! Sums the product of `a1` and `a2` over the last index of `a1`.
+! The result has the shape of `a1` without its last dimension.
+!
+! `SIZE(a2)` must equal `SIZE(a1, 4)`.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP), rank(3) with shape (SIZE(a1,1),SIZE(a1,2),SIZE(a1,3))
+!   `ans` : `REAL(DFP)` rank-3 array
 !
 ! Formula:
 !
 !   $$\mathrm{ans}(i,j,k) = \sum_{l} a_1(i,j,k,l)\, a_2(l)$$
 !
 ! Examples
-!```fortran
 !
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! USE Display_Method, ONLY: Display
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 2, n2 = 3, n3 = 4, n4 = 5
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1, n2, n3, n4), a2(n4)
-! REAL(DFP) :: ans(n1, n2, n3), expected(n1, n2, n3)
-! INTEGER(I4B) :: ii, jj, kk, ll
-! a1 = RESHAPE([(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, &
-!                ii=1, SIZE(a1))], SHAPE(a1))
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO ll = 1, n4
-!   DO kk = 1, n3
-!     DO jj = 1, n2
-!       DO ii = 1, n1
-!         expected(ii, jj, kk) = expected(ii, jj, kk) &
-!                                + a1(ii, jj, kk, ll) * a2(ll)
-!       END DO
-!     END DO
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(MAXVAL(ABS(ans - expected)) .LT. tol, "Contraction_r4_r1")
-! END PROGRAM main
-!```
+! - [test 1](|base|Utility/examples/Contraction_test_1.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r4_r1(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :, :)
+    !! rank-4 array with indices (i,j,k,l)
     REAL(DFP), INTENT(IN) :: a2(:)
+    !! vector over index l, `SIZE(a2) = SIZE(a1, 4)`
     REAL(DFP) :: ans(SIZE(a1, 1), SIZE(a1, 2), SIZE(a1, 3))
+    !! rank-3 array over indices (i,j,k)
   END FUNCTION Contraction_r4_r1
 END INTERFACE Contraction
 
@@ -164,14 +113,16 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contract rank-4 tensor with rank-2 tensor -> rank-2 tensor.
+! summary: Contracts a rank-4 array with a matrix, giving a matrix.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(4) - tensor with indices (i,j,k,l)
-!   a2 : REAL(DFP), rank(2) - tensor with indices (k,l)
+! Sums the product of `a1` and `a2` over the last two indices of `a1`.
+! The result is a matrix over the first two indices of `a1`.
+!
+! The shape of `a2` must equal the last two dimensions of `a1`.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP), rank(2) with shape (SIZE(a1,1),SIZE(a1,2))
+!   `ans` : `REAL(DFP)` matrix
 !
 ! Formula:
 !
@@ -179,42 +130,17 @@ END INTERFACE Contraction
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 2, n2 = 3, n3 = 4, n4 = 5
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1, n2, n3, n4), a2(n3, n4)
-! REAL(DFP) :: ans(n1, n2), expected(n1, n2)
-! INTEGER(I4B) :: ii, jj, kk, ll
-! a1 = RESHAPE([(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, &
-!                ii=1, SIZE(a1))], SHAPE(a1))
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO ll = 1, n4
-!   DO kk = 1, n3
-!     DO jj = 1, n2
-!       DO ii = 1, n1
-!         expected(ii, jj) = expected(ii, jj) &
-!                            + a1(ii, jj, kk, ll) * a2(kk, ll)
-!       END DO
-!     END DO
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(MAXVAL(ABS(ans - expected)) .LT. tol, "Contraction_r4_r2")
-! END PROGRAM main
-!```
+! - [test 2](|base|Utility/examples/Contraction_test_2.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r4_r2(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :, :)
+    !! rank-4 array with indices (i,j,k,l)
     REAL(DFP), INTENT(IN) :: a2(:, :)
+    !! matrix over indices (k,l)
     REAL(DFP) :: ans(SIZE(a1, 1), SIZE(a1, 2))
+    !! matrix over indices (i,j)
   END FUNCTION Contraction_r4_r2
 END INTERFACE Contraction
 
@@ -224,14 +150,16 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contract rank-4 tensor with rank-3 tensor -> rank-1 vector.
+! summary: Contracts a rank-4 array with a rank-3 array, giving a vector.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(4) - tensor with indices (i,j,k,l)
-!   a2 : REAL(DFP), rank(3) - tensor with indices (j,k,l)
+! Sums the product of `a1` and `a2` over the last three indices of `a1`.
+! The result is a vector over the first index of `a1`.
+!
+! The shape of `a2` must equal the last three dimensions of `a1`.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP), rank(1) with shape (SIZE(a1,1))
+!   `ans` : `REAL(DFP)` vector
 !
 ! Formula:
 !
@@ -239,42 +167,17 @@ END INTERFACE Contraction
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 2, n2 = 3, n3 = 4, n4 = 5
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1, n2, n3, n4), a2(n2, n3, n4)
-! REAL(DFP) :: ans(n1), expected(n1)
-! INTEGER(I4B) :: ii, jj, kk, ll
-! a1 = RESHAPE([(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, &
-!                ii=1, SIZE(a1))], SHAPE(a1))
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO ll = 1, n4
-!   DO kk = 1, n3
-!     DO jj = 1, n2
-!       DO ii = 1, n1
-!         expected(ii) = expected(ii) &
-!                        + a1(ii, jj, kk, ll) * a2(jj, kk, ll)
-!       END DO
-!     END DO
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(MAXVAL(ABS(ans - expected)) .LT. tol, "Contraction_r4_r3")
-! END PROGRAM main
-!```
+! - [test 3](|base|Utility/examples/Contraction_test_3.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r4_r3(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :, :)
+    !! rank-4 array with indices (i,j,k,l)
     REAL(DFP), INTENT(IN) :: a2(:, :, :)
+    !! rank-3 array over indices (j,k,l)
     REAL(DFP) :: ans(SIZE(a1, 1))
+    !! vector over index i, of size `SIZE(a1, 1)`
   END FUNCTION Contraction_r4_r3
 END INTERFACE Contraction
 
@@ -284,54 +187,33 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Inner product of two rank-4 tensors -> scalar.
+! summary: Contracts two rank-4 arrays over all indices, giving a scalar.
 !
-! Arguments:
-!   a1, a2 : REAL(DFP), rank(4) tensors with matching shapes
+! Sums the product of `a1` and `a2` over all four indices.
+!
+! `a1` and `a2` must have the same shape.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP) scalar
+!   `ans` : `REAL(DFP)` scalar
 !
 ! Formula:
+!
 !   $$\mathrm{ans} = \sum_{i,j,k,l} a_1(i,j,k,l)\, a_2(i,j,k,l)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 2, n2 = 3, n3 = 4, n4 = 5
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1, n2, n3, n4), a2(n1, n2, n3, n4)
-! REAL(DFP) :: ans, expected
-! INTEGER(I4B) :: ii, jj, kk, ll
-! a1 = RESHAPE([(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, &
-!                ii=1, SIZE(a1))], SHAPE(a1))
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO ll = 1, n4
-!   DO kk = 1, n3
-!     DO jj = 1, n2
-!       DO ii = 1, n1
-!         expected = expected + a1(ii, jj, kk, ll) * a2(ii, jj, kk, ll)
-!       END DO
-!     END DO
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(ABS(ans - expected) .LT. tol, "Contraction_r4_r4")
-! END PROGRAM main
-!```
+! - [test 4](|base|Utility/examples/Contraction_test_4.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r4_r4(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :, :)
+    !! first rank-4 array
     REAL(DFP), INTENT(IN) :: a2(:, :, :, :)
+    !! second rank-4 array, same shape as `a1`
     REAL(DFP) :: ans
+    !! sum of the products of all entries
   END FUNCTION Contraction_r4_r4
 END INTERFACE Contraction
 
@@ -341,59 +223,34 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contract rank-3 tensor with rank-1 vector -> rank-2 tensor.
+! summary: Contracts a rank-3 array with a vector, giving a matrix.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(3) - tensor with indices (i,j,k)
-!   a2 : REAL(DFP), rank(1) - vector over index k
+! Sums the product of `a1` and `a2` over the last index of `a1`.
+! The result is a matrix over the first two indices of `a1`.
+!
+! `SIZE(a2)` must equal `SIZE(a1, 3)`.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP), rank(2) with shape (SIZE(a1,1),SIZE(a1,2))
+!   `ans` : `REAL(DFP)` matrix
 !
 ! Formula:
-!   $$\mathrm{ans}(i,j) = \sum_{k} a_1(i,j,k)\, a_2(k)$$
 !
+!   $$\mathrm{ans}(i,j) = \sum_{k} a_1(i,j,k)\, a_2(k)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 5](|base|Utility/examples/Contraction_test_5.F90)
 !
-! INTEGER(I4B), PARAMETER :: n1 = 2, n2 = 3, n3 = 4
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1, n2, n3), a2(n3)
-! REAL(DFP) :: ans(n1, n2), expected(n1, n2)
-! INTEGER(I4B) :: ii, jj, kk
-!
-! a1 = RESHAPE([(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, &
-!                ii=1, SIZE(a1))], SHAPE(a1))
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-!
-! expected = 0.0_DFP
-! DO kk = 1, n3
-!   DO jj = 1, n2
-!     DO ii = 1, n1
-!       expected(ii, jj) = expected(ii, jj) + a1(ii, jj, kk) * a2(kk)
-!     END DO
-!   END DO
-! END DO
-!
-! ans = Contraction(a1, a2)
-!
-! CALL OK(MAXVAL(ABS(ans - expected)) .LT. tol, "Contraction_r3_r1")
-! END PROGRAM main
-!```
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r3_r1(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :)
+    !! rank-3 array with indices (i,j,k)
     REAL(DFP), INTENT(IN) :: a2(:)
+    !! vector over index k, `SIZE(a2) = SIZE(a1, 3)`
     REAL(DFP) :: ans(SIZE(a1, 1), SIZE(a1, 2))
+    !! matrix over indices (i,j)
   END FUNCTION Contraction_r3_r1
 END INTERFACE Contraction
 
@@ -403,53 +260,34 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contract rank-3 tensor with rank-2 tensor -> rank-1 vector.
+! summary: Contracts a rank-3 array with a matrix, giving a vector.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(3) - tensor with indices (i,j,k)
-!   a2 : REAL(DFP), rank(2) - tensor with indices (j,k)
+! Sums the product of `a1` and `a2` over the last two indices of `a1`.
+! The result is a vector over the first index of `a1`.
+!
+! The shape of `a2` must equal the last two dimensions of `a1`.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP), rank(1) with shape (SIZE(a1,1))
+!   `ans` : `REAL(DFP)` vector
 !
 ! Formula:
+!
 !   $$\mathrm{ans}(i) = \sum_{j,k} a_1(i,j,k)\, a_2(j,k)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 2, n2 = 3, n3 = 4
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1, n2, n3), a2(n2, n3)
-! REAL(DFP) :: ans(n1), expected(n1)
-! INTEGER(I4B) :: ii, jj, kk
-! a1 = RESHAPE([(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, &
-!                ii=1, SIZE(a1))], SHAPE(a1))
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO kk = 1, n3
-!   DO jj = 1, n2
-!     DO ii = 1, n1
-!       expected(ii) = expected(ii) + a1(ii, jj, kk) * a2(jj, kk)
-!     END DO
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(MAXVAL(ABS(ans - expected)) .LT. tol, "Contraction_r3_r2")
-! END PROGRAM main
-!```
+! - [test 6](|base|Utility/examples/Contraction_test_6.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r3_r2(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :)
+    !! rank-3 array with indices (i,j,k)
     REAL(DFP), INTENT(IN) :: a2(:, :)
+    !! matrix over indices (j,k)
     REAL(DFP) :: ans(SIZE(a1, 1))
+    !! vector over index i, of size `SIZE(a1, 1)`
   END FUNCTION Contraction_r3_r2
 END INTERFACE Contraction
 
@@ -459,53 +297,33 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Inner product of two rank-3 tensors -> scalar.
+! summary: Contracts two rank-3 arrays over all indices, giving a scalar.
 !
-! Arguments:
-!   a1, a2 : REAL(DFP), rank(3) tensors with matching shapes
+! Sums the product of `a1` and `a2` over all three indices.
+!
+! `a1` and `a2` must have the same shape.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP) scalar
+!   `ans` : `REAL(DFP)` scalar
 !
 ! Formula:
-!   $$\mathrm{ans} = \sum_{i,j,k} a_1(i,j,k)\, a_2(i,j,k)$$
 !
+!   $$\mathrm{ans} = \sum_{i,j,k} a_1(i,j,k)\, a_2(i,j,k)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 2, n2 = 3, n3 = 4
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1, n2, n3), a2(n1, n2, n3)
-! REAL(DFP) :: ans, expected
-! INTEGER(I4B) :: ii, jj, kk
-! a1 = RESHAPE([(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, &
-!                ii=1, SIZE(a1))], SHAPE(a1))
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO kk = 1, n3
-!   DO jj = 1, n2
-!     DO ii = 1, n1
-!       expected = expected + a1(ii, jj, kk) * a2(ii, jj, kk)
-!     END DO
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(ABS(ans - expected) .LT. tol, "Contraction_r3_r3")
-! END PROGRAM main
-!```
+! - [test 7](|base|Utility/examples/Contraction_test_7.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r3_r3(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :)
+    !! first rank-3 array
     REAL(DFP), INTENT(IN) :: a2(:, :, :)
+    !! second rank-3 array, same shape as `a1`
     REAL(DFP) :: ans
+    !! sum of the products of all entries
   END FUNCTION Contraction_r3_r3
 END INTERFACE Contraction
 
@@ -515,56 +333,34 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contract rank-3 tensor with rank-4 tensor -> rank-1 vector.
+! summary: Contracts a rank-3 array with a rank-4 array, giving a vector.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(3) - tensor with indices (i,j,k)
-!   a2 : REAL(DFP), rank(4) - tensor with indices (i,j,k,l)
+! Sums the product of `a1` and `a2` over the first three indices of `a2`.
+! The result is a vector over the last index of `a2`.
+!
+! The shape of `a1` must equal the first three dimensions of `a2`.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP), rank(1) with shape (SIZE(a2,4))
+!   `ans` : `REAL(DFP)` vector
 !
 ! Formula:
+!
 !   $$\mathrm{ans}(l) = \sum_{i,j,k} a_1(i,j,k)\, a_2(i,j,k,l)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 2, n2 = 3, n3 = 4, n4 = 5
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1, n2, n3), a2(n1, n2, n3, n4)
-! REAL(DFP) :: ans(n4), expected(n4)
-! INTEGER(I4B) :: ii, jj, kk, ll
-! a1 = RESHAPE([(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, &
-!                ii=1, SIZE(a1))], SHAPE(a1))
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO ll = 1, n4
-!   DO kk = 1, n3
-!     DO jj = 1, n2
-!       DO ii = 1, n1
-!         expected(ll) = expected(ll) &
-!                        + a1(ii, jj, kk) * a2(ii, jj, kk, ll)
-!       END DO
-!     END DO
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(MAXVAL(ABS(ans - expected)) .LT. tol, "Contraction_r3_r4")
-! END PROGRAM main
-!```
+! - [test 8](|base|Utility/examples/Contraction_test_8.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r3_r4(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :, :)
+    !! rank-3 array with indices (i,j,k)
     REAL(DFP), INTENT(IN) :: a2(:, :, :, :)
+    !! rank-4 array with indices (i,j,k,l)
     REAL(DFP) :: ans(SIZE(a2, 4))
+    !! vector over index l, of size `SIZE(a2, 4)`
   END FUNCTION Contraction_r3_r4
 END INTERFACE Contraction
 
@@ -574,57 +370,34 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contract rank-2 matrix with vector -> rank-1 vector.
+! summary: Contracts a matrix with a vector, giving a vector.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(2) - matrix with indices (i,j)
-!   a2 : REAL(DFP), rank(1) - vector over index j
+! Sums the product of `a1` and `a2` over the second index of `a1`.
+! This is the matrix-vector product.
+!
+! `SIZE(a2)` must equal `SIZE(a1, 2)`.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP), rank(1) with shape (SIZE(a1,1))
+!   `ans` : `REAL(DFP)` vector
 !
 ! Formula:
+!
 !   $$\mathrm{ans}(i) = \sum_{j} a_1(i,j)\, a_2(j)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 3, n2 = 4
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1, n2), a2(n2)
-! REAL(DFP) :: ans(n1), expected(n1), exact(2)
-! INTEGER(I4B) :: ii, jj
-! ! hand computed case
-! exact = Contraction(RESHAPE([1.0_DFP, 2.0_DFP, 3.0_DFP, 4.0_DFP, &
-!                              5.0_DFP, 6.0_DFP], [2, 3]), &
-!                     [1.0_DFP, 0.0_DFP, -1.0_DFP])
-! ! [1 3 5; 2 4 6] * [1; 0; -1] = [-4; -4]
-! CALL OK(ALL(ABS(exact + 4.0_DFP) .LT. tol), "Contraction_r2_r1 exact")
-! a1 = RESHAPE([(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, &
-!                ii=1, SIZE(a1))], SHAPE(a1))
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO jj = 1, n2
-!   DO ii = 1, n1
-!     expected(ii) = expected(ii) + a1(ii, jj) * a2(jj)
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(MAXVAL(ABS(ans - expected)) .LT. tol, "Contraction_r2_r1")
-! END PROGRAM main
-!```
+! - [test 9](|base|Utility/examples/Contraction_test_9.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r2_r1(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :)
+    !! matrix with indices (i,j)
     REAL(DFP), INTENT(IN) :: a2(:)
+    !! vector over index j, `SIZE(a2) = SIZE(a1, 2)`
     REAL(DFP) :: ans(SIZE(a1, 1))
+    !! vector over index i, `SIZE(ans) = SIZE(a1, 1)`
   END FUNCTION Contraction_r2_r1
 END INTERFACE Contraction
 
@@ -634,55 +407,34 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Frobenius inner product of two matrices -> scalar.
+! summary: Contracts two matrices over all indices, giving a scalar.
 !
-! Arguments:
-!   a1, a2 : REAL(DFP), rank(2) matrices with matching shapes
+! Sums the product of `a1` and `a2` over both indices.
+! This is the Frobenius inner product.
+!
+! `a1` and `a2` must have the same shape.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP) scalar
+!   `ans` : `REAL(DFP)` scalar
 !
 ! Formula:
+!
 !   $$\mathrm{ans} = \sum_{i,j} a_1(i,j)\, a_2(i,j)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 3, n2 = 4
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1, n2), a2(n1, n2)
-! REAL(DFP) :: ans, expected
-! INTEGER(I4B) :: ii, jj
-! ! hand computed case: identity-like inner product
-! ans = Contraction(RESHAPE([1.0_DFP, 2.0_DFP, 3.0_DFP, 4.0_DFP], [2, 2]), &
-!                   RESHAPE([1.0_DFP, 1.0_DFP, 1.0_DFP, 1.0_DFP], [2, 2]))
-! CALL OK(ABS(ans - 10.0_DFP) .LT. tol, "Contraction_r2_r2 exact")
-
-! a1 = RESHAPE([(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, &
-!                ii=1, SIZE(a1))], SHAPE(a1))
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO jj = 1, n2
-!   DO ii = 1, n1
-!     expected = expected + a1(ii, jj) * a2(ii, jj)
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(ABS(ans - expected) .LT. tol, "Contraction_r2_r2")
-! END PROGRAM main
-!```
+! - [test 10](|base|Utility/examples/Contraction_test_10.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r2_r2(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :)
+    !! matrix with indices (i,j)
     REAL(DFP), INTENT(IN) :: a2(:, :)
+    !! matrix with indices (i,j), same shape as `a1`
     REAL(DFP) :: ans
+    !! scalar result
   END FUNCTION Contraction_r2_r2
 END INTERFACE Contraction
 
@@ -692,53 +444,34 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contract rank-2 matrix with rank-3 tensor -> rank-1 vector.
+! summary: Contracts a matrix with a rank-3 array, giving a vector.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(2) - matrix with indices (i,j)
-!   a2 : REAL(DFP), rank(3) - tensor with indices (i,j,k)
+! Sums the product of `a1` and `a2` over the first two indices of `a2`.
+! The result has one entry for each index k.
+!
+! The first two dimensions of `a2` must match the shape of `a1`.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP), rank(1) with shape (SIZE(a2,3))
+!   `ans` : `REAL(DFP)` vector
 !
 ! Formula:
+!
 !   $$\mathrm{ans}(k) = \sum_{i,j} a_1(i,j)\, a_2(i,j,k)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 2, n2 = 3, n3 = 4
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1, n2), a2(n1, n2, n3)
-! REAL(DFP) :: ans(n3), expected(n3)
-! INTEGER(I4B) :: ii, jj, kk
-! a1 = RESHAPE([(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, &
-!                ii=1, SIZE(a1))], SHAPE(a1))
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO kk = 1, n3
-!   DO jj = 1, n2
-!     DO ii = 1, n1
-!       expected(kk) = expected(kk) + a1(ii, jj) * a2(ii, jj, kk)
-!     END DO
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(MAXVAL(ABS(ans - expected)) .LT. tol, "Contraction_r2_r3")
-! END PROGRAM main
-!```
+! - [test 11](|base|Utility/examples/Contraction_test_11.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r2_r3(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :)
+    !! matrix with indices (i,j)
     REAL(DFP), INTENT(IN) :: a2(:, :, :)
+    !! rank-3 array with indices (i,j,k)
     REAL(DFP) :: ans(SIZE(a2, 3))
+    !! vector over index k, `SIZE(ans) = SIZE(a2, 3)`
   END FUNCTION Contraction_r2_r3
 END INTERFACE Contraction
 
@@ -748,56 +481,34 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contract rank-2 matrix with rank-4 tensor -> rank-2 tensor.
+! summary: Contracts a matrix with a rank-4 array, giving a matrix.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(2) - matrix with indices (i,j)
-!   a2 : REAL(DFP), rank(4) - tensor with indices (i,j,k,l)
+! Sums the product of `a1` and `a2` over the first two indices of `a2`.
+! The result has the last two dimensions of `a2`.
+!
+! The first two dimensions of `a2` must match the shape of `a1`.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP), rank(2) with shape (SIZE(a2,3),SIZE(a2,4))
+!   `ans` : `REAL(DFP)` matrix
 !
 ! Formula:
+!
 !   $$\mathrm{ans}(k,l) = \sum_{i,j} a_1(i,j)\, a_2(i,j,k,l)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 2, n2 = 3, n3 = 4, n4 = 5
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1, n2), a2(n1, n2, n3, n4)
-! REAL(DFP) :: ans(n3, n4), expected(n3, n4)
-! INTEGER(I4B) :: ii, jj, kk, ll
-! a1 = RESHAPE([(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, &
-!                ii=1, SIZE(a1))], SHAPE(a1))
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO ll = 1, n4
-!   DO kk = 1, n3
-!     DO jj = 1, n2
-!       DO ii = 1, n1
-!         expected(kk, ll) = expected(kk, ll) &
-!                            + a1(ii, jj) * a2(ii, jj, kk, ll)
-!       END DO
-!     END DO
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(MAXVAL(ABS(ans - expected)) .LT. tol, "Contraction_r2_r4")
-! END PROGRAM main
-!```
+! - [test 12](|base|Utility/examples/Contraction_test_12.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r2_r4(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:, :)
+    !! matrix with indices (i,j)
     REAL(DFP), INTENT(IN) :: a2(:, :, :, :)
+    !! rank-4 array with indices (i,j,k,l)
     REAL(DFP) :: ans(SIZE(a2, 3), SIZE(a2, 4))
+    !! matrix over indices (k,l)
   END FUNCTION Contraction_r2_r4
 END INTERFACE Contraction
 
@@ -807,49 +518,34 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Dot product of two vectors -> scalar.
+! summary: Contracts two vectors, giving a scalar.
 !
-! Arguments:
-!   a1, a2 : REAL(DFP), rank(1) vectors with matching length
+! Sums the product of `a1` and `a2` over their only index.
+! This is the dot product.
+!
+! `a1` and `a2` must have the same size.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP) scalar
+!   `ans` : `REAL(DFP)` scalar
 !
 ! Formula:
+!
 !   $$\mathrm{ans} = \sum_{i} a_1(i)\, a_2(i)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 6
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1), a2(n1)
-! REAL(DFP) :: ans, expected
-! INTEGER(I4B) :: ii
-! ! hand computed case: [1,2,3].[4,5,6] = 32
-! ans = Contraction([1.0_DFP, 2.0_DFP, 3.0_DFP], [4.0_DFP, 5.0_DFP, 6.0_DFP])
-! CALL OK(ABS(ans - 32.0_DFP) .LT. tol, "Contraction_r1_r1 exact")
-! a1 = [(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, ii=1, n1)]
-! a2 = [(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, ii=1, n1)]
-! expected = 0.0_DFP
-! DO ii = 1, n1
-!   expected = expected + a1(ii) * a2(ii)
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(ABS(ans - expected) .LT. tol, "Contraction_r1_r1")
-! END PROGRAM main
-!```
+! - [test 13](|base|Utility/examples/Contraction_test_13.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r1_r1(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:)
+    !! vector over index i
     REAL(DFP), INTENT(IN) :: a2(:)
+    !! vector over index i, `SIZE(a2) = SIZE(a1)`
     REAL(DFP) :: ans
+    !! scalar result
   END FUNCTION Contraction_r1_r1
 END INTERFACE Contraction
 
@@ -859,50 +555,34 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Multiply vector into matrix -> rank-1 vector.
+! summary: Contracts a vector with a matrix, giving a vector.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(1) - vector with index (i)
-!   a2 : REAL(DFP), rank(2) - matrix with indices (i,j)
+! Sums the product of `a1` and `a2` over the first index of `a2`.
+! This is the product of a row vector and a matrix.
+!
+! `SIZE(a1)` must equal `SIZE(a2, 1)`.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP), rank(1) with shape (SIZE(a2,2))
+!   `ans` : `REAL(DFP)` vector
 !
 ! Formula:
+!
 !   $$\mathrm{ans}(j) = \sum_{i} a_1(i)\, a_2(i,j)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 3, n2 = 4
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1), a2(n1, n2)
-! REAL(DFP) :: ans(n2), expected(n2)
-! INTEGER(I4B) :: ii, jj
-! a1 = [(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, ii=1, n1)]
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO jj = 1, n2
-!   DO ii = 1, n1
-!     expected(jj) = expected(jj) + a1(ii) * a2(ii, jj)
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(MAXVAL(ABS(ans - expected)) .LT. tol, "Contraction_r1_r2")
-! END PROGRAM main
-!```
+! - [test 14](|base|Utility/examples/Contraction_test_14.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r1_r2(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:)
+    !! vector over index i
     REAL(DFP), INTENT(IN) :: a2(:, :)
+    !! matrix with indices (i,j), `SIZE(a2, 1) = SIZE(a1)`
     REAL(DFP) :: ans(SIZE(a2, 2))
+    !! vector over index j, `SIZE(ans) = SIZE(a2, 2)`
   END FUNCTION Contraction_r1_r2
 END INTERFACE Contraction
 
@@ -912,52 +592,34 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contract vector with rank-3 tensor -> rank-2 tensor.
+! summary: Contracts a vector with a rank-3 array, giving a matrix.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(1) - vector with index (i)
-!   a2 : REAL(DFP), rank(3) - tensor with indices (i,j,k)
+! Sums the product of `a1` and `a2` over the first index of `a2`.
+! The result has the last two dimensions of `a2`.
+!
+! `SIZE(a1)` must equal `SIZE(a2, 1)`.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP), rank(2) with shape (SIZE(a2,2),SIZE(a2,3))
+!   `ans` : `REAL(DFP)` matrix
 !
 ! Formula:
+!
 !   $$\mathrm{ans}(j,k) = \sum_{i} a_1(i)\, a_2(i,j,k)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 2, n2 = 3, n3 = 4
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1), a2(n1, n2, n3)
-! REAL(DFP) :: ans(n2, n3), expected(n2, n3)
-! INTEGER(I4B) :: ii, jj, kk
-! a1 = [(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, ii=1, n1)]
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO kk = 1, n3
-!   DO jj = 1, n2
-!     DO ii = 1, n1
-!       expected(jj, kk) = expected(jj, kk) + a1(ii) * a2(ii, jj, kk)
-!     END DO
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(MAXVAL(ABS(ans - expected)) .LT. tol, "Contraction_r1_r3")
-! END PROGRAM main
-!```
+! - [test 15](|base|Utility/examples/Contraction_test_15.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r1_r3(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:)
+    !! vector over index i
     REAL(DFP), INTENT(IN) :: a2(:, :, :)
+    !! rank-3 array with indices (i,j,k), `SIZE(a2, 1) = SIZE(a1)`
     REAL(DFP) :: ans(SIZE(a2, 2), SIZE(a2, 3))
+    !! matrix over indices (j,k)
   END FUNCTION Contraction_r1_r3
 END INTERFACE Contraction
 
@@ -967,55 +629,34 @@ END INTERFACE Contraction
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contract vector with rank-4 tensor -> rank-3 tensor.
+! summary: Contracts a vector with a rank-4 array, giving a rank-3 array.
 !
-! Arguments:
-!   a1 : REAL(DFP), rank(1) - vector with index (i)
-!   a2 : REAL(DFP), rank(4) - tensor with indices (i,j,k,l)
+! Sums the product of `a1` and `a2` over the first index of `a2`.
+! The result has the last three dimensions of `a2`.
+!
+! `SIZE(a1)` must equal `SIZE(a2, 1)`.
+! The function does not check this.
 !
 ! Returns:
-!   ans : REAL(DFP), rank(3) with shape (SIZE(a2,2),SIZE(a2,3),SIZE(a2,4))
+!   `ans` : `REAL(DFP)` rank-3 array
 !
 ! Formula:
+!
 !   $$\mathrm{ans}(j,k,l) = \sum_{i} a_1(i)\, a_2(i,j,k,l)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ContractionUtility, ONLY: Contraction
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: n1 = 2, n2 = 3, n3 = 4, n4 = 5
-! REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
-! REAL(DFP) :: a1(n1), a2(n1, n2, n3, n4)
-! REAL(DFP) :: ans(n2, n3, n4), expected(n2, n3, n4)
-! INTEGER(I4B) :: ii, jj, kk, ll
-! a1 = [(REAL(MOD(7 * ii, 13) - 6, DFP) / 4.0_DFP, ii=1, n1)]
-! a2 = RESHAPE([(REAL(MOD(5 * ii + 3, 11) - 5, DFP) / 2.0_DFP, &
-!                ii=1, SIZE(a2))], SHAPE(a2))
-! expected = 0.0_DFP
-! DO ll = 1, n4
-!   DO kk = 1, n3
-!     DO jj = 1, n2
-!       DO ii = 1, n1
-!         expected(jj, kk, ll) = expected(jj, kk, ll) &
-!                                + a1(ii) * a2(ii, jj, kk, ll)
-!       END DO
-!     END DO
-!   END DO
-! END DO
-! ans = Contraction(a1, a2)
-! CALL OK(MAXVAL(ABS(ans - expected)) .LT. tol, "Contraction_r1_r4")
-! END PROGRAM main
-!```
+! - [test 16](|base|Utility/examples/Contraction_test_16.F90)
+!
+! See also: [[Contraction]]
 INTERFACE Contraction
   MODULE PURE FUNCTION Contraction_r1_r4(a1, a2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a1(:)
+    !! vector over index i
     REAL(DFP), INTENT(IN) :: a2(:, :, :, :)
+    !! rank-4 array with indices (i,j,k,l), `SIZE(a2, 1) = SIZE(a1)`
     REAL(DFP) :: ans(SIZE(a2, 2), SIZE(a2, 3), SIZE(a2, 4))
+    !! rank-3 array over indices (j,k,l)
   END FUNCTION Contraction_r1_r4
 END INTERFACE Contraction
 

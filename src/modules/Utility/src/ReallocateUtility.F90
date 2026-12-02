@@ -19,34 +19,38 @@
 ! date: 2022-08-05
 ! summary: Allocates or reallocates vectors and arrays.
 !
-! Description:
-!   This module contains the generic subroutine `Reallocate`. It makes
-!   an allocatable array ready to hold a given shape and sets its
-!   entries to zero (`.FALSE.` for logical). The old values are never
-!   kept, so `Reallocate` is not a resize that copies data.
+! The module provides the generic subroutine `Reallocate`. It makes an
+! allocatable array ready to hold a requested size or shape. It then
+! sets the entries to zero, or to `.FALSE.` for a logical array.
 !
-!   `Reallocate` is available for
+! `Reallocate` never keeps the old values. It is not a resize that
+! copies data.
 !
-!   - logical arrays of rank 1 to 3,
-!   - real (`REAL32`, `REAL64`) arrays of rank 1 to 7,
-!   - integer arrays of rank 1 to 7 (`INT8` to `INT64` for rank 1 and
-!     2, `INT32` and `INT64` for rank 3 to 7),
-!   - up to six integer or real vectors in one call,
-!   - a real vector with one or two integer vectors (sparse storage).
+! `Reallocate` works for these arrays:
 !
-!   The shape is given either as separate sizes or as a vector `s`.
-!   All overloads accept the optional `isExpand` and `expandFactor`
-!   and follow the same rule for each array:
+! - logical arrays of rank 1 to 3,
+! - real arrays of rank 1 to 7, kind `REAL32` or `REAL64`,
+! - integer arrays of rank 1 and 2, kind `INT8` to `INT64`,
+! - integer arrays of rank 3 to 7, kind `INT32` or `INT64`,
+! - up to six integer or real vectors in one call,
+! - a real vector with one or two integer vectors, as used for sparse
+!   storage.
 !
-!   - not allocated: allocate exactly the requested size or shape;
-!   - `isExpand` false or absent: reallocate when the size or shape
-!     differs;
-!   - `isExpand` true: keep every extent that is large enough, and
-!     grow an extent that is too small to `n * expandFactor`.
+! You give the shape as separate sizes or as one vector `s`.
+! Every form accepts the optional `isExpand` and `expandFactor`.
+! For each array, `Reallocate` follows these rules:
 !
-!   A newly allocated array is set to zero everywhere. When `isExpand`
-!   keeps a larger existing array, only the requested leading part is
-!   set to zero and the other entries keep their values.
+! 1. If the array is not allocated, it allocates the exact size or
+!    shape.
+! 2. If `isExpand` is false or absent, it reallocates the array only
+!    when the size or shape differs.
+! 3. If `isExpand` is true, it keeps every extent that is large
+!    enough. It grows an extent that is too small to
+!    `n * expandFactor`, where `n` is the requested extent.
+!
+! A newly allocated array is zero everywhere. If `isExpand` keeps a
+! larger array, it zeroes only the requested leading part. The other
+! entries keep their values.
 !
 ! Changes:
 !   - 2026-11-13: logical arrays of rank 2 and 3, and the `s` form for
@@ -76,26 +80,24 @@ PUBLIC :: Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates a logical vector.
 !
-! Makes `mat` ready to hold `row` entries and sets `mat(1:row)` to
-! `.FALSE.`. The old values are not kept.
+! Makes the logical vector `mat` ready to hold `row` entries. It sets
+! `mat(1:row)` to `.FALSE.`. The old values are not kept.
 !
-! - If `mat` is not allocated, it is allocated with size `row`.
-!   `expandFactor` is not used in this case.
-! - If `mat` is allocated and `isExpand` is `.FALSE.` (default), it
-!   is reallocated only when `SIZE(mat) /= row`, so that
-!   `SIZE(mat) = row`.
-! - If `mat` is allocated and `isExpand` is `.TRUE.`, it is kept when
-!   `SIZE(mat) >= row`, and reallocated with size
-!   `row * expandFactor` otherwise. A new vector is `.FALSE.`
-!   everywhere.
-! - Only `mat(1:row)` is set. Entries after `row` keep their old
-!   value when `mat` is kept.
+! 1. If `mat` is not allocated, it allocates `row` entries.
+! 2. If `mat` is allocated and `isExpand` is false or absent, it
+!    reallocates `mat` only when `SIZE(mat)` differs from `row`.
+! 3. If `mat` is allocated and `isExpand` is `.TRUE.`, it keeps `mat`
+!    when `SIZE(mat) >= row`. Otherwise it allocates
+!    `row * expandFactor` entries and sets all of them to `.FALSE.`.
 !
-! The size can also be given as a vector `s`; then `row = s(1)` and
+! A kept vector changes only in `mat(1:row)`. The entries after `row`
+! keep their values.
+!
+! You can give the size as a vector `s`. Then the size is `s(1)`, and
 ! the other entries of `s` are not used.
 !
 ! Changes:
-!   - 2026-11-13: added the `s` form (Reallocate_Logical_R1b)
+!   - 2026-11-13: added the `s` form (`Reallocate_Logical_R1b`)
 !
 ! Formula:
 !   $$n = \begin{cases}
@@ -109,57 +111,11 @@ PUBLIC :: Reallocate
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: LGT
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! ! Test 1: not allocated, the size is s(1)
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: a(:)
-!
-!   CALL Reallocate(a, [5_I4B])
-!   CALL OK(SIZE(a) .EQ. 5_I4B, "size is s(1)")
-!   CALL OK(.NOT. ANY(a), "all entries are .FALSE.")
-! END BLOCK
-!
-! ! Test 2: same size, the old values are reset
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: a(:)
-!
-!   CALL Reallocate(a, [5_I4B])
-!   a = .TRUE.
-!   CALL Reallocate(a, [5_I4B])
-!   CALL OK(.NOT. ANY(a), "old values are reset")
-! END BLOCK
-!
-! ! Test 3: isExpand keeps a larger vector, only a(1:s(1)) is reset
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: a(:)
-!
-!   CALL Reallocate(a, [6_I4B])
-!   a = .TRUE.
-!   CALL Reallocate(a, [2_I4B], isExpand=.TRUE.)
-!   CALL OK(SIZE(a) .EQ. 6_I4B, "isExpand keeps the larger size")
-!   CALL OK(.NOT. ANY(a(1:2)), "a(1:2) is reset")
-!   CALL OK(ALL(a(3:6)), "a(3:6) is not touched")
-! END BLOCK
-!
-! ! Test 4: isExpand grows to s(1) * expandFactor, all .FALSE.
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: a(:)
-!
-!   CALL Reallocate(a, [2_I4B])
-!   CALL Reallocate(a, [4_I4B], isExpand=.TRUE., expandFactor=3_I4B)
-!   CALL OK(SIZE(a) .EQ. 12_I4B, "size is 4 * 3")
-!   CALL OK(.NOT. ANY(a), "new vector is .FALSE. everywhere")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|Utility/examples/Reallocate_test_1.F90)
+! - [test 23](|base|Utility/examples/Reallocate_test_23.F90)
+!   size given as a vector
+! - [test 29](|base|Utility/examples/Reallocate_test_29.F90)
+!   edge cases
 !
 ! See also: [[Reallocate_Logical_R2]], [[Reallocate_Logical_R3]]
 
@@ -173,7 +129,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep a larger vector, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when isExpand is true, default is 1
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Logical_R1
 
   MODULE PURE SUBROUTINE Reallocate_Logical_R1b(mat, s, isExpand, &
@@ -185,7 +141,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep a larger vector, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when isExpand is true, default is 1
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Logical_R1b
 END INTERFACE Reallocate
 
@@ -197,18 +153,23 @@ END INTERFACE Reallocate
 ! date: 2026-11-13
 ! summary: Allocates or reallocates a logical rank-2 array.
 !
-! Makes `mat` ready to hold an array of shape (row, col) and sets the
-! block `mat(1:row, 1:col)` to `.FALSE.`. The old values are not kept.
+! Makes the logical matrix `mat` ready to hold `row` rows and `col`
+! columns. It sets the block `mat(1:row, 1:col)` to `.FALSE.`. The old
+! values are not kept.
 !
-! - If `mat` is not allocated, it is allocated with shape (row, col).
-! - If `isExpand` is `.FALSE.` (default), `mat` is reallocated when
-!   its shape differs from (row, col).
-! - If `isExpand` is `.TRUE.`, every extent that is large enough is
-!   kept, and an extent that is too small grows to
-!   `n * expandFactor`. A newly allocated array is `.FALSE.`
-!   everywhere; a kept array changes only in the leading block.
+! 1. If `mat` is not allocated, it allocates the shape `[row, col]`.
+! 2. If `mat` is allocated and `isExpand` is false or absent, it
+!    reallocates `mat` only when its shape differs from `[row, col]`.
+! 3. If `mat` is allocated and `isExpand` is `.TRUE.`, it keeps each
+!    extent that is large enough. It grows an extent that is too small
+!    to `n * expandFactor`, where `n` is the requested extent.
 !
-! The shape can also be given as a vector `s = [row, col]`.
+! A newly allocated matrix is `.FALSE.` everywhere. A kept matrix
+! changes only in the leading block. The other entries keep their
+! values.
+!
+! You can give the shape as a vector `s`. Then the shape is
+! `s(1:2)`, and the other entries of `s` are not used.
 !
 ! Formula:
 !   $$n_k = \begin{cases}
@@ -222,69 +183,7 @@ END INTERFACE Reallocate
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: LGT
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! ! Test 1: not allocated, allocate (row, col) and set to .FALSE.
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: m(:, :)
-!
-!   CALL Reallocate(m, 3_I4B, 2_I4B)
-!   CALL OK(ALL(SHAPE(m) .EQ. [3_I4B, 2_I4B]), "shape is (3, 2)")
-!   CALL OK(.NOT. ANY(m), "all entries are .FALSE.")
-! END BLOCK
-!
-! ! Test 2: same shape resets, another shape reallocates
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: m(:, :)
-!
-!   CALL Reallocate(m, 3_I4B, 2_I4B)
-!   m = .TRUE.
-!   CALL Reallocate(m, 3_I4B, 2_I4B)
-!   CALL OK(.NOT. ANY(m), "same shape: old values are reset")
-!   CALL Reallocate(m, 1_I4B, 4_I4B)
-!   CALL OK(ALL(SHAPE(m) .EQ. [1_I4B, 4_I4B]), "new shape is (1, 4)")
-! END BLOCK
-!
-! ! Test 3: isExpand keeps a larger array, only the block is reset
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: m(:, :)
-!
-!   CALL Reallocate(m, 4_I4B, 3_I4B)
-!   m = .TRUE.
-!   CALL Reallocate(m, 2_I4B, 2_I4B, isExpand=.TRUE.)
-!   CALL OK(ALL(SHAPE(m) .EQ. [4_I4B, 3_I4B]), "isExpand keeps (4, 3)")
-!   CALL OK(.NOT. ANY(m(1:2, 1:2)), "m(1:2, 1:2) is reset")
-!   CALL OK(ALL(m(3:4, :)) .AND. ALL(m(:, 3)), "other entries kept")
-! END BLOCK
-!
-! ! Test 4: isExpand grows a too small extent by expandFactor
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: m(:, :)
-!
-!   CALL Reallocate(m, 2_I4B, 5_I4B)
-!   CALL Reallocate(m, 3_I4B, 2_I4B, isExpand=.TRUE., expandFactor=2_I4B)
-!   CALL OK(ALL(SHAPE(m) .EQ. [6_I4B, 5_I4B]), "shape is (3 * 2, 5)")
-!   CALL OK(.NOT. ANY(m), "new array is .FALSE. everywhere")
-! END BLOCK
-!
-! ! Test 5: shape given as a vector, and a zero extent
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: m(:, :)
-!
-!   CALL Reallocate(m, [2_I4B, 3_I4B])
-!   CALL OK(ALL(SHAPE(m) .EQ. [2_I4B, 3_I4B]), "shape from s")
-!   CALL Reallocate(m, 0_I4B, 3_I4B)
-!   CALL OK(SIZE(m) .EQ. 0_I4B, "size is 0")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 24](|base|Utility/examples/Reallocate_test_24.F90)
 !
 ! See also: [[Reallocate_Logical_R1]], [[Reallocate_Logical_R3]]
 
@@ -300,7 +199,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when isExpand is true, default is 1
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Logical_R2
 
   MODULE PURE SUBROUTINE Reallocate_Logical_R2b(mat, s, isExpand, &
@@ -312,7 +211,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when isExpand is true, default is 1
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Logical_R2b
 END INTERFACE Reallocate
 
@@ -324,19 +223,23 @@ END INTERFACE Reallocate
 ! date: 2026-11-13
 ! summary: Allocates or reallocates a logical rank-3 array.
 !
-! Makes `mat` ready to hold an array of shape (i1, i2, i3) and sets
-! the block `mat(1:i1, 1:i2, 1:i3)` to `.FALSE.`. The old values are
-! not kept.
+! Makes the logical array `mat` ready to hold the shape `[i1, i2, i3]`.
+! It sets the block `mat(1:i1, 1:i2, 1:i3)` to `.FALSE.`. The old
+! values are not kept.
 !
-! - If `mat` is not allocated, it is allocated with shape (i1, i2, i3).
-! - If `isExpand` is `.FALSE.` (default), `mat` is reallocated when
-!   its shape differs from (i1, i2, i3).
-! - If `isExpand` is `.TRUE.`, every extent that is large enough is
-!   kept, and an extent that is too small grows to
-!   `n * expandFactor`. A newly allocated array is `.FALSE.`
-!   everywhere; a kept array changes only in the leading block.
+! 1. If `mat` is not allocated, it allocates the shape `[i1, i2, i3]`.
+! 2. If `mat` is allocated and `isExpand` is false or absent, it
+!    reallocates `mat` only when its shape differs from
+!    `[i1, i2, i3]`.
+! 3. If `mat` is allocated and `isExpand` is `.TRUE.`, it keeps each
+!    extent that is large enough. It grows an extent that is too small
+!    to `n * expandFactor`, where `n` is the requested extent.
 !
-! The shape can also be given as a vector `s = [i1, i2, i3]`.
+! A newly allocated array is `.FALSE.` everywhere. A kept array changes
+! only in the leading block. The other entries keep their values.
+!
+! You can give the shape as a vector `s`. Then the shape is
+! `s(1:3)`, and the other entries of `s` are not used.
 !
 ! Formula:
 !   $$n_k = \begin{cases}
@@ -350,73 +253,7 @@ END INTERFACE Reallocate
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: LGT
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! ! Test 1: not allocated, allocate (i1, i2, i3) and set to .FALSE.
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: m(:, :, :)
-!
-!   CALL Reallocate(m, 2_I4B, 3_I4B, 4_I4B)
-!   CALL OK(ALL(SHAPE(m) .EQ. [2_I4B, 3_I4B, 4_I4B]), &
-!           "shape is (2, 3, 4)")
-!   CALL OK(.NOT. ANY(m), "all entries are .FALSE.")
-! END BLOCK
-!
-! ! Test 2: same shape resets, another shape reallocates
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: m(:, :, :)
-!
-!   CALL Reallocate(m, 2_I4B, 3_I4B, 4_I4B)
-!   m = .TRUE.
-!   CALL Reallocate(m, 2_I4B, 3_I4B, 4_I4B)
-!   CALL OK(.NOT. ANY(m), "same shape: old values are reset")
-!   CALL Reallocate(m, 1_I4B, 1_I4B, 2_I4B)
-!   CALL OK(ALL(SHAPE(m) .EQ. [1_I4B, 1_I4B, 2_I4B]), &
-!           "new shape is (1, 1, 2)")
-! END BLOCK
-!
-! ! Test 3: isExpand keeps a larger array, only the block is reset
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: m(:, :, :)
-!
-!   CALL Reallocate(m, 3_I4B, 3_I4B, 3_I4B)
-!   m = .TRUE.
-!   CALL Reallocate(m, 2_I4B, 2_I4B, 2_I4B, isExpand=.TRUE.)
-!   CALL OK(ALL(SHAPE(m) .EQ. [3_I4B, 3_I4B, 3_I4B]), &
-!           "isExpand keeps (3, 3, 3)")
-!   CALL OK(.NOT. ANY(m(1:2, 1:2, 1:2)), "m(1:2, 1:2, 1:2) is reset")
-!   CALL OK(ALL(m(3, :, :)) .AND. ALL(m(:, :, 3)), "other entries kept")
-! END BLOCK
-!
-! ! Test 4: isExpand grows a too small extent by expandFactor
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: m(:, :, :)
-!
-!   CALL Reallocate(m, 2_I4B, 2_I4B, 2_I4B)
-!   CALL Reallocate(m, 2_I4B, 3_I4B, 1_I4B, isExpand=.TRUE., &
-!                   expandFactor=2_I4B)
-!   CALL OK(ALL(SHAPE(m) .EQ. [2_I4B, 6_I4B, 2_I4B]), &
-!           "shape is (2, 3 * 2, 2)")
-!   CALL OK(.NOT. ANY(m), "new array is .FALSE. everywhere")
-! END BLOCK
-!
-! ! Test 5: shape given as a vector
-! BLOCK
-!   LOGICAL(LGT), ALLOCATABLE :: m(:, :, :)
-!
-!   CALL Reallocate(m, [4_I4B, 1_I4B, 2_I4B])
-!   CALL OK(ALL(SHAPE(m) .EQ. [4_I4B, 1_I4B, 2_I4B]), "shape from s")
-!   CALL OK(.NOT. ANY(m), "shape from s: all .FALSE.")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 25](|base|Utility/examples/Reallocate_test_25.F90)
 !
 ! See also: [[Reallocate_Logical_R1]], [[Reallocate_Logical_R2]]
 
@@ -434,7 +271,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when isExpand is true, default is 1
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Logical_R3
 
   MODULE PURE SUBROUTINE Reallocate_Logical_R3b(mat, s, isExpand, &
@@ -446,7 +283,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when isExpand is true, default is 1
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Logical_R3b
 END INTERFACE Reallocate
 
@@ -458,142 +295,87 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates a real vector.
 !
-! Description:
-!   Makes `mat` ready to hold `row` entries and sets `mat(1:row)` to
-!   zero. The old values are not kept.
+! Makes the real vector `mat` ready to hold `row` entries. It sets
+! `mat(1:row)` to zero. The old values are not kept.
 !
-!   - If `mat` is not allocated, it is allocated with size `row`.
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default), it
-!     is reallocated only when `SIZE(mat) /= row`, so that
-!     `SIZE(mat) = row`.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, it is kept when
-!     `SIZE(mat) >= row`, and reallocated with size
-!     `row * expandFactor` otherwise.
-!   - Only `mat(1:row)` is set. Entries after `row` keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, it allocates `row` entries.
+! 2. If `mat` is allocated and `isExpand` is false or absent, it
+!    reallocates `mat` only when `SIZE(mat)` differs from `row`.
+! 3. If `mat` is allocated and `isExpand` is `.TRUE.`, it keeps `mat`
+!    when `SIZE(mat) >= row`. Otherwise it allocates
+!    `row * expandFactor` entries and sets all of them to zero.
 !
-!   The size can also be given as a vector `s`; then `row = s(1)`
-!   and the other entries of `s` are not used.
+! A kept vector changes only in `mat(1:row)`. The entries after `row`
+! keep their values.
 !
-! Arguments:
-!   mat : REAL (REAL32 or REAL64), ALLOCATABLE,
-!     rank(1) - vector to reallocate
-!   row : INTEGER(I4B) - required size, `row >= 0`
-!   s : INTEGER(I4B), rank(1) - required size as `s(1)`, `SIZE(s) >= 1`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
+! You can give the size as a vector `s`. Then the size is `s(1)`, and
+! the other entries of `s` are not used.
 !
-! Returns:
-!   mat : `SIZE(mat) >= row`, with `mat(1:row) = 0`
+! Both `REAL64` and `REAL32` vectors are supported.
 !
 ! Formula:
 !   $$n = \begin{cases}
-!     \mathrm{row} \cdot f, & \text{mat is not allocated} \\
+!     \mathrm{row}, & \text{mat is not allocated} \\
 !     \mathrm{row}, & \text{isExpand is false} \\
 !     n_{old}, & \text{isExpand}, n_{old} \ge \mathrm{row} \\
 !     \mathrm{row} \cdot f, & \text{isExpand}, n_{old} < \mathrm{row}
 !   \end{cases}$$
 !
-!   $$\mathrm{mat}_i = 0, \; i = 1, \dots, \mathrm{row}$$
-!
 !   where $n = \mathrm{SIZE(mat)}$ and $f$ is `expandFactor`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), ALLOCATABLE :: a(:)
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 10_I4B)
-! CALL OK(SIZE(a) .EQ. 10_I4B, "size is 10")
-! CALL OK(ALL(a .EQ. 0.0_DFP), "all entries are zero")
-!
-! ! same size: the old values are not kept
-! a = 1.0_DFP
-! CALL Reallocate(a, 10_I4B)
-! CALL OK(ALL(a .EQ. 0.0_DFP), "old values are reset")
-!
-! ! without isExpand the vector can shrink
-! CALL Reallocate(a, 5_I4B)
-! CALL OK(SIZE(a) .EQ. 5_I4B, "size is 5")
-!
-! ! isExpand: grow when the vector is too small
-! CALL Reallocate(a, 20_I4B, isExpand=.TRUE., expandFactor=1_I4B)
-! CALL OK(SIZE(a) .EQ. 20_I4B, "isExpand grows to 20")
-!
-! ! isExpand: keep a larger vector, only a(1:row) is reset
-! a = 1.0_DFP
-! CALL Reallocate(a, 10_I4B, isExpand=.TRUE.)
-! CALL OK(SIZE(a) .EQ. 20_I4B, "isExpand keeps size 20")
-! CALL OK(ALL(a(1:10) .EQ. 0.0_DFP), "a(1:10) is reset")
-! CALL OK(ALL(a(11:20) .EQ. 1.0_DFP), "a(11:20) is not touched")
-!
-! ! expandFactor: the new size is row * expandFactor
-! CALL Reallocate(a, 30_I4B, isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(SIZE(a) .EQ. 60_I4B, "size is 30 * 2")
-!
-! ! the size can also be given as a vector
-! CALL Reallocate(a, [4_I4B])
-! CALL OK(SIZE(a) .EQ. 4_I4B, "size from s(1)")
-!
-! ! a vector of size zero
-! CALL Reallocate(a, 0_I4B)
-! CALL OK(ALLOCATED(a), "allocated with size 0")
-! CALL OK(SIZE(a) .EQ. 0_I4B, "size is 0")
-!
-! END PROGRAM main
-!```
+! - [test 2](|base|Utility/examples/Reallocate_test_2.F90)
+! - [test 22](|base|Utility/examples/Reallocate_test_22.F90)
+!   new larger array is zero everywhere
+! - [test 29](|base|Utility/examples/Reallocate_test_29.F90)
+!   edge cases
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Real64_R1(mat, row, isExpand, &
                                               expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to reallocate, SIZE(mat) >= row on return
     INTEGER(I4B), INTENT(IN) :: row
+    !! required size, row >= 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep a larger vector, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R1
 
   MODULE PURE SUBROUTINE Reallocate_Real64_R1b(mat, s, isExpand, expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to reallocate, SIZE(mat) >= s(1) on return
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required size in s(1), SIZE(s) >= 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep a larger vector, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R1b
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R1(mat, row, isExpand, &
                                               expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to reallocate, SIZE(mat) >= row on return
     INTEGER(I4B), INTENT(IN) :: row
+    !! required size, row >= 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep a larger vector, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R1
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R1b(mat, s, isExpand, expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to reallocate, SIZE(mat) >= s(1) on return
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required size in s(1), SIZE(s) >= 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep a larger vector, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R1b
 END INTERFACE Reallocate
 
@@ -605,137 +387,86 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates a real rank-2 array.
 !
-! Description:
-!   Makes `mat` ready to hold an array of shape (row, col) and sets
-!   the leading block `mat(1:row, ...)` to zero. The old values
-!   are not kept.
+! Makes the real matrix `mat` ready to hold `row` rows and `col`
+! columns. It sets the block `mat(1:row, 1:col)` to zero. The old
+! values are not kept.
 !
-!   - If `mat` is not allocated, it is allocated with shape (row, col).
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default), it
-!     is reallocated only when its shape differs, so that
-!     `SHAPE(mat) = [row, col]`.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, every
-!     dimension that is too small grows to `n_k * expandFactor`, and
-!     the other dimensions keep their size. If any dimension grows,
-!     `mat` is reallocated.
-!   - Only the leading block is set. Other entries keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, it allocates the shape `[row, col]`.
+! 2. If `mat` is allocated and `isExpand` is false or absent, it
+!    reallocates `mat` only when its shape differs from `[row, col]`.
+! 3. If `mat` is allocated and `isExpand` is `.TRUE.`, it keeps each
+!    extent that is large enough. It grows an extent that is too small
+!    to `n * expandFactor`, where `n` is the requested extent.
 !
-!   The shape can also be given as a vector `s`; then the first 2
-!   entries of `s` are used.
+! A newly allocated matrix is zero everywhere. A kept matrix changes
+! only in the leading block. The other entries keep their values.
 !
-! Arguments:
-!   mat : REAL (REAL32 or REAL64), ALLOCATABLE,
-!     rank(2) - array to reallocate
-!   row, col : INTEGER(I4B) - required size of each dimension
-!   s : INTEGER(I4B), rank(1) - required shape, `SIZE(s) >= 2`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
+! You can give the shape as a vector `s`. Then the shape is
+! `s(1:2)`, and the other entries of `s` are not used.
 !
-! Returns:
-!   mat : `SIZE(mat, k) >= n_k` for every k, with the leading
-!     block set to zero
+! Both `REAL64` and `REAL32` matrices are supported.
 !
 ! Formula:
-!   $$s_k = \begin{cases}
-!     n_k, & \text{mat is not allocated or isExpand is false} \\
-!     s_k^{old}, & \text{isExpand}, s_k^{old} \ge n_k \\
-!     n_k f, & \text{isExpand}, s_k^{old} < n_k
+!   $$n_k = \begin{cases}
+!     r_k, & \text{mat is not allocated or isExpand is false} \\
+!     n_k^{old}, & \text{isExpand}, n_k^{old} \ge r_k \\
+!     r_k \cdot f, & \text{isExpand}, n_k^{old} < r_k
 !   \end{cases}$$
 !
-!   where $s_k = \mathrm{SIZE(mat, k)}$, $n_k$ is the requested size of
-!   dimension $k$ and $f$ is `expandFactor`.
+!   where $n_k$ is the k-th extent of mat, $r = (\mathrm{row},
+!   \mathrm{col})$ and $f$ is `expandFactor`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), ALLOCATABLE :: a(:, :)
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 10_I4B, 4_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [10_I4B, 4_I4B]), "shape is (10, 4)")
-! CALL OK(ALL(a .EQ. 0.0_DFP), "all entries are zero")
-!
-! ! isExpand: grow the rows
-! CALL Reallocate(a, 20_I4B, 4_I4B, isExpand=.TRUE., expandFactor=1_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [20_I4B, 4_I4B]), "shape is (20, 4)")
-!
-! ! isExpand: a larger matrix is kept
-! CALL Reallocate(a, 10_I4B, 4_I4B, isExpand=.TRUE., expandFactor=1_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [20_I4B, 4_I4B]), "shape is still (20, 4)")
-!
-! ! expandFactor: only a dimension that is too small grows
-! CALL Reallocate(a, 30_I4B, 4_I4B, isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [60_I4B, 4_I4B]), "shape is (60, 4)")
-!
-! CALL Reallocate(a, 30_I4B, 8_I4B, isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [60_I4B, 16_I4B]), "shape is (60, 16)")
-!
-! ! isExpand: only the leading block a(1:row, 1:col) is reset
-! a = 1.0_DFP
-! CALL Reallocate(a, 2_I4B, 3_I4B, isExpand=.TRUE.)
-! CALL OK(ALL(SHAPE(a) .EQ. [60_I4B, 16_I4B]), "shape is kept")
-! CALL OK(ALL(a(1:2, 1:3) .EQ. 0.0_DFP), "leading block is reset")
-! CALL OK(a(3, 1) .EQ. 1.0_DFP, "a(3, 1) is not touched")
-!
-! ! the shape can also be given as a vector
-! CALL Reallocate(a, [2_I4B, 3_I4B])
-! CALL OK(ALL(SHAPE(a) .EQ. [2_I4B, 3_I4B]), "shape from s")
-! CALL OK(ALL(a .EQ. 0.0_DFP), "entries are zero")
-!
-! END PROGRAM main
-!```
+! - [test 4](|base|Utility/examples/Reallocate_test_4.F90)
+! - [test 29](|base|Utility/examples/Reallocate_test_29.F90)
+!   edge cases
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Real64_R2(mat, row, col, isExpand, &
                                               expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! array to reallocate, SHAPE(mat) >= [row, col] on return
     INTEGER(I4B), INTENT(IN) :: row, col
+    !! required number of rows row and columns col, both >= 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R2
 
   MODULE PURE SUBROUTINE Reallocate_Real64_R2b(mat, s, isExpand, expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:2) on return
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [row, col], SIZE(s) >= 2
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R2b
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R2(mat, row, col, isExpand, &
                                               expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! array to reallocate, SHAPE(mat) >= [row, col] on return
     INTEGER(I4B), INTENT(IN) :: row, col
+    !! required number of rows row and columns col, both >= 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R2
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R2b(mat, s, isExpand, expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:2) on return
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [row, col], SIZE(s) >= 2
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R2b
 END INTERFACE Reallocate
 
@@ -747,132 +478,89 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates a real rank-3 array.
 !
-! Description:
-!   Makes `mat` ready to hold an array of shape (i1, i2, i3) and sets
-!   the leading block `mat(1:i1, ...)` to zero. The old values
-!   are not kept.
+! Makes the real array `mat` ready to hold the shape `[i1, i2, i3]`.
+! It sets the block `mat(1:i1, 1:i2, 1:i3)` to zero. The old values
+! are not kept.
 !
-!   - If `mat` is not allocated, it is allocated with shape (i1, i2, i3).
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default), it
-!     is reallocated only when its shape differs, so that
-!     `SHAPE(mat) = [i1, i2, i3]`.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, every
-!     dimension that is too small grows to `n_k * expandFactor`, and
-!     the other dimensions keep their size. If any dimension grows,
-!     `mat` is reallocated.
-!   - Only the leading block is set. Other entries keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, it allocates the shape `[i1, i2, i3]`.
+! 2. If `mat` is allocated and `isExpand` is false or absent, it
+!    reallocates `mat` only when its shape differs from
+!    `[i1, i2, i3]`.
+! 3. If `mat` is allocated and `isExpand` is `.TRUE.`, it keeps each
+!    extent that is large enough. It grows an extent that is too small
+!    to `n * expandFactor`, where `n` is the requested extent.
 !
-!   The shape can also be given as a vector `s`; then the first 3
-!   entries of `s` are used.
+! A newly allocated array is zero everywhere. A kept array changes only
+! in the leading block. The other entries keep their values.
 !
-! Arguments:
-!   mat : REAL (REAL32 or REAL64), ALLOCATABLE,
-!     rank(3) - array to reallocate
-!   i1, i2, i3 : INTEGER(I4B) - required size of each dimension
-!   s : INTEGER(I4B), rank(1) - required shape, `SIZE(s) >= 3`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
+! You can give the shape as a vector `s`. Then the shape is
+! `s(1:3)`, and the other entries of `s` are not used.
 !
-! Returns:
-!   mat : `SIZE(mat, k) >= n_k` for every k, with the leading
-!     block set to zero
+! Both `REAL64` and `REAL32` arrays are supported.
 !
 ! Formula:
-!   $$s_k = \begin{cases}
-!     n_k, & \text{mat is not allocated or isExpand is false} \\
-!     s_k^{old}, & \text{isExpand}, s_k^{old} \ge n_k \\
-!     n_k f, & \text{isExpand}, s_k^{old} < n_k
+!   $$n_k = \begin{cases}
+!     r_k, & \text{mat is not allocated or isExpand is false} \\
+!     n_k^{old}, & \text{isExpand}, n_k^{old} \ge r_k \\
+!     r_k \cdot f, & \text{isExpand}, n_k^{old} < r_k
 !   \end{cases}$$
 !
-!   where $s_k = \mathrm{SIZE(mat, k)}$, $n_k$ is the requested size of
-!   dimension $k$ and $f$ is `expandFactor`.
+!   where $n_k$ is the k-th extent of mat, $r = (i_1, i_2, i_3)$ and
+!   $f$ is `expandFactor`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), ALLOCATABLE :: a(:, :, :)
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 2_I4B, 3_I4B, 4_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [2_I4B, 3_I4B, 4_I4B]), "shape is (2, 3, 4)")
-! CALL OK(ALL(a .EQ. 0.0_DFP), "all entries are zero")
-!
-! ! isExpand: grow the last dimension
-! CALL Reallocate(a, 2_I4B, 3_I4B, 8_I4B, isExpand=.TRUE., &
-!                 expandFactor=1_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [2_I4B, 3_I4B, 8_I4B]), "shape is (2, 3, 8)")
-!
-! ! isExpand: a large enough array is kept
-! CALL Reallocate(a, 2_I4B, 3_I4B, 4_I4B, isExpand=.TRUE., &
-!                 expandFactor=2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [2_I4B, 3_I4B, 8_I4B]), "shape is kept")
-!
-! ! expandFactor: only the dimensions that are too small grow
-! CALL Reallocate(a, 4_I4B, 6_I4B, 4_I4B, isExpand=.TRUE., &
-!                 expandFactor=2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [8_I4B, 12_I4B, 8_I4B]), &
-!         "shape is (8, 12, 8)")
-!
-! ! the shape can also be given as a vector
-! a = 1.0_DFP
-! CALL Reallocate(a, [1_I4B, 2_I4B, 3_I4B])
-! CALL OK(ALL(SHAPE(a) .EQ. [1_I4B, 2_I4B, 3_I4B]), "shape from s")
-! CALL OK(ALL(a .EQ. 0.0_DFP), "entries are zero")
-!
-! END PROGRAM main
-!```
+! - [test 6](|base|Utility/examples/Reallocate_test_6.F90)
+! - [test 26](|base|Utility/examples/Reallocate_test_26.F90)
+!   with `isExpand`
+! - [test 29](|base|Utility/examples/Reallocate_test_29.F90)
+!   edge cases
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Real64_R3(mat, i1, i2, i3, isExpand, &
                                               expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :)
+    !! array to reallocate, SHAPE(mat) >= [i1, i2, i3] on return
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3
+    !! required extents, each >= 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R3
 
   MODULE PURE SUBROUTINE Reallocate_Real64_R3b(mat, s, isExpand, expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:3) on return
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [i1, i2, i3], SIZE(s) >= 3
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R3b
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R3(mat, i1, i2, i3, isExpand, &
                                               expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :)
+    !! array to reallocate, SHAPE(mat) >= [i1, i2, i3] on return
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3
+    !! required extents, each >= 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R3
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R3b(mat, s, isExpand, expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:3) on return
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [i1, i2, i3], SIZE(s) >= 3
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R3b
 END INTERFACE Reallocate
 
@@ -884,128 +572,92 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates a real rank-4 array.
 !
-! Description:
-!   Makes `mat` ready to hold an array of shape (i1, i2, i3, i4)
-!   and sets the leading block `mat(1:i1, ...)` to zero. The old
-!   values are not kept.
+! Makes the real array `mat` ready to hold the shape
+! `[i1, i2, i3, i4]`. It sets the block `mat(1:i1, 1:i2, 1:i3, 1:i4)`
+! to zero. The old values are not kept.
 !
-!   - If `mat` is not allocated, it is allocated with that shape.
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default),
-!     it is reallocated only when its shape differs.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, every
-!     dimension that is too small grows to `n_k * expandFactor`,
-!     and the other dimensions keep their size. If any dimension
-!     grows, `mat` is reallocated.
-!   - Only the leading block is set. Other entries keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, it allocates the shape
+!    `[i1, i2, i3, i4]`.
+! 2. If `mat` is allocated and `isExpand` is false or absent, it
+!    reallocates `mat` only when its shape differs from
+!    `[i1, i2, i3, i4]`.
+! 3. If `mat` is allocated and `isExpand` is `.TRUE.`, it keeps each
+!    extent that is large enough. It grows an extent that is too small
+!    to `n * expandFactor`, where `n` is the requested extent.
 !
-!   The shape can also be given as a vector `s`; then the first 4
-!   entries of `s` are used.
+! A newly allocated array is zero everywhere. A kept array changes only
+! in the leading block. The other entries keep their values.
 !
-! Arguments:
-!   mat : REAL (REAL32 or REAL64), ALLOCATABLE,
-!     rank(4) - array to reallocate
-!   i1 ... i4 : INTEGER(I4B) - required size of each dimension
-!   s : INTEGER(I4B), rank(1) - required shape, `SIZE(s) >= 4`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
+! You can give the shape as a vector `s`. Then the shape is
+! `s(1:4)`, and the other entries of `s` are not used.
 !
-! Returns:
-!   mat : `SHAPE(mat) = [i1, i2, i3, i4]`, all entries zero
+! Both `REAL64` and `REAL32` arrays are supported.
 !
 ! Formula:
-!   $$\mathrm{SIZE(mat, k)} = i_k, \; k = 1, \dots, 4, \; \mathrm{mat} = 0$$
+!   $$n_k = \begin{cases}
+!     r_k, & \text{mat is not allocated or isExpand is false} \\
+!     n_k^{old}, & \text{isExpand}, n_k^{old} \ge r_k \\
+!     r_k \cdot f, & \text{isExpand}, n_k^{old} < r_k
+!   \end{cases}$$
+!
+!   where $n_k$ is the k-th extent of mat, $r = (i_1, \dots, i_4)$ and
+!   $f$ is `expandFactor`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), ALLOCATABLE :: a(:, :, :, :)
-! INTEGER(I4B) :: s1(4), s2(4)
-!
-! s1 = [2_I4B, 2_I4B, 2_I4B, 2_I4B]
-! s2 = [2_I4B, 2_I4B, 2_I4B, 3_I4B]
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape is (2, 2, 2, 2)")
-! CALL OK(ALL(a .EQ. 0.0_DFP), "all entries are zero")
-!
-! ! same shape: the old values are not kept
-! a = 1.0_DFP
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(a .EQ. 0.0_DFP), "old values are reset")
-!
-! ! isExpand: dimensions that are large enough are kept, a
-! ! dimension that is too small grows to the requested size
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 3_I4B, &
-!                 isExpand=.TRUE.)
-! CALL OK(ALL(SHAPE(a) .EQ. s2), "isExpand: shape is (2, 2, 2, 3)")
-!
-! ! expandFactor: a dimension that is too small grows to
-! ! n * expandFactor, the others are kept
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 4_I4B, &
-!                 isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(SIZE(a, 4) .EQ. 8_I4B, "expandFactor: last extent is 8")
-! CALL OK(ALL(SHAPE(a) .GE. 2_I4B), "expandFactor: others are kept")
-!
-! ! the shape can also be given as a vector
-! CALL Reallocate(a, s1)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape from s")
-! CALL OK(ALL(a .EQ. 0.0_DFP), "entries are zero")
-!
-! END PROGRAM main
-!```
+! - [test 8](|base|Utility/examples/Reallocate_test_8.F90)
+! - [test 22](|base|Utility/examples/Reallocate_test_22.F90)
+!   new larger array is zero everywhere
+! - [test 26](|base|Utility/examples/Reallocate_test_26.F90)
+!   with `isExpand`
+! - [test 29](|base|Utility/examples/Reallocate_test_29.F90)
+!   edge cases
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Real64_R4(mat, i1, i2, i3, i4, isExpand, &
                                               expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :)
+    !! array to reallocate, SHAPE(mat) >= [i1, i2, i3, i4] on return
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4
+    !! required extents, each >= 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R4
 
   MODULE PURE SUBROUTINE Reallocate_Real64_R4b(mat, s, isExpand, expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:4) on return
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [i1, i2, i3, i4], SIZE(s) >= 4
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R4b
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R4(mat, i1, i2, i3, i4, isExpand, &
                                               expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :)
+    !! array to reallocate, SHAPE(mat) >= [i1, i2, i3, i4] on return
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4
+    !! required extents, each >= 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R4
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R4b(mat, s, isExpand, expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:4) on return
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [i1, i2, i3, i4], SIZE(s) >= 4
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R4b
 END INTERFACE Reallocate
 
@@ -1017,128 +669,89 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates a real rank-5 array.
 !
-! Description:
-!   Makes `mat` ready to hold an array of shape (i1, i2, i3, i4, i5)
-!   and sets the leading block `mat(1:i1, ...)` to zero. The old
-!   values are not kept.
+! Makes the real array `mat` ready to hold the shape
+! `[i1, i2, i3, i4, i5]`. It sets the block
+! `mat(1:i1, 1:i2, 1:i3, 1:i4, 1:i5)` to zero. The old values are not
+! kept.
 !
-!   - If `mat` is not allocated, it is allocated with that shape.
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default),
-!     it is reallocated only when its shape differs.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, every
-!     dimension that is too small grows to `n_k * expandFactor`,
-!     and the other dimensions keep their size. If any dimension
-!     grows, `mat` is reallocated.
-!   - Only the leading block is set. Other entries keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, it allocates the shape
+!    `[i1, i2, i3, i4, i5]`.
+! 2. If `mat` is allocated and `isExpand` is false or absent, it
+!    reallocates `mat` only when its shape differs from
+!    `[i1, i2, i3, i4, i5]`.
+! 3. If `mat` is allocated and `isExpand` is `.TRUE.`, it keeps each
+!    extent that is large enough. It grows an extent that is too small
+!    to `n * expandFactor`, where `n` is the requested extent.
 !
-!   The shape can also be given as a vector `s`; then the first 5
-!   entries of `s` are used.
+! A newly allocated array is zero everywhere. A kept array changes only
+! in the leading block. The other entries keep their values.
 !
-! Arguments:
-!   mat : REAL (REAL32 or REAL64), ALLOCATABLE,
-!     rank(5) - array to reallocate
-!   i1 ... i5 : INTEGER(I4B) - required size of each dimension
-!   s : INTEGER(I4B), rank(1) - required shape, `SIZE(s) >= 5`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
+! You can give the shape as a vector `s`. Then the shape is
+! `s(1:5)`, and the other entries of `s` are not used.
 !
-! Returns:
-!   mat : `SHAPE(mat) = [i1, i2, i3, i4, i5]`, all entries zero
+! Both `REAL64` and `REAL32` arrays are supported.
 !
 ! Formula:
-!   $$\mathrm{SIZE(mat, k)} = i_k, \; k = 1, \dots, 5, \; \mathrm{mat} = 0$$
+!   $$n_k = \begin{cases}
+!     r_k, & \text{mat is not allocated or isExpand is false} \\
+!     n_k^{old}, & \text{isExpand}, n_k^{old} \ge r_k \\
+!     r_k \cdot f, & \text{isExpand}, n_k^{old} < r_k
+!   \end{cases}$$
+!
+!   where $n_k$ is the k-th extent of mat, $r = (i_1, \dots, i_5)$ and
+!   $f$ is `expandFactor`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), ALLOCATABLE :: a(:, :, :, :, :)
-! INTEGER(I4B) :: s1(5), s2(5)
-!
-! s1 = [2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B]
-! s2 = [2_I4B, 2_I4B, 2_I4B, 2_I4B, 3_I4B]
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape is (2, 2, 2, 2, 2)")
-! CALL OK(ALL(a .EQ. 0.0_DFP), "all entries are zero")
-!
-! ! same shape: the old values are not kept
-! a = 1.0_DFP
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(a .EQ. 0.0_DFP), "old values are reset")
-!
-! ! isExpand: dimensions that are large enough are kept, a
-! ! dimension that is too small grows to the requested size
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 3_I4B, &
-!                 isExpand=.TRUE.)
-! CALL OK(ALL(SHAPE(a) .EQ. s2), "isExpand: shape is (2, 2, 2, 2, 3)")
-!
-! ! expandFactor: a dimension that is too small grows to
-! ! n * expandFactor, the others are kept
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 4_I4B, &
-!                 isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(SIZE(a, 5) .EQ. 8_I4B, "expandFactor: last extent is 8")
-! CALL OK(ALL(SHAPE(a) .GE. 2_I4B), "expandFactor: others are kept")
-!
-! ! the shape can also be given as a vector
-! CALL Reallocate(a, s1)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape from s")
-! CALL OK(ALL(a .EQ. 0.0_DFP), "entries are zero")
-!
-! END PROGRAM main
-!```
+! - [test 10](|base|Utility/examples/Reallocate_test_10.F90)
+! - [test 26](|base|Utility/examples/Reallocate_test_26.F90)
+!   with `isExpand`
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Real64_R5(mat, i1, i2, i3, i4, i5, &
                                               isExpand, expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :)
+    !! array to reallocate, SHAPE(mat) >= [i1, ..., i5] on return
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4, i5
+    !! required extents, each >= 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R5
 
   MODULE PURE SUBROUTINE Reallocate_Real64_R5b(mat, s, isExpand, expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:5) on return
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [i1, ..., i5], SIZE(s) >= 5
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R5b
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R5(mat, i1, i2, i3, i4, i5, &
                                               isExpand, expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :)
+    !! array to reallocate, SHAPE(mat) >= [i1, ..., i5] on return
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4, i5
+    !! required extents, each >= 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R5
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R5b(mat, s, isExpand, expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:5) on return
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [i1, ..., i5], SIZE(s) >= 5
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R5b
 END INTERFACE Reallocate
 
@@ -1150,128 +763,89 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates a real rank-6 array.
 !
-! Description:
-!   Makes `mat` ready to hold an array of shape (i1, i2, i3, i4, i5, i6)
-!   and sets the leading block `mat(1:i1, ...)` to zero. The old
-!   values are not kept.
+! Makes the real array `mat` ready to hold the shape
+! `[i1, i2, i3, i4, i5, i6]`. It sets the block
+! `mat(1:i1, 1:i2, 1:i3, 1:i4, 1:i5, 1:i6)` to zero. The old values
+! are not kept.
 !
-!   - If `mat` is not allocated, it is allocated with that shape.
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default),
-!     it is reallocated only when its shape differs.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, every
-!     dimension that is too small grows to `n_k * expandFactor`,
-!     and the other dimensions keep their size. If any dimension
-!     grows, `mat` is reallocated.
-!   - Only the leading block is set. Other entries keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, it allocates the shape
+!    `[i1, i2, i3, i4, i5, i6]`.
+! 2. If `mat` is allocated and `isExpand` is false or absent, it
+!    reallocates `mat` only when its shape differs from
+!    `[i1, i2, i3, i4, i5, i6]`.
+! 3. If `mat` is allocated and `isExpand` is `.TRUE.`, it keeps each
+!    extent that is large enough. It grows an extent that is too small
+!    to `n * expandFactor`, where `n` is the requested extent.
 !
-!   The shape can also be given as a vector `s`; then the first 6
-!   entries of `s` are used.
+! A newly allocated array is zero everywhere. A kept array changes only
+! in the leading block. The other entries keep their values.
 !
-! Arguments:
-!   mat : REAL (REAL32 or REAL64), ALLOCATABLE,
-!     rank(6) - array to reallocate
-!   i1 ... i6 : INTEGER(I4B) - required size of each dimension
-!   s : INTEGER(I4B), rank(1) - required shape, `SIZE(s) >= 6`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
+! You can give the shape as a vector `s`. Then the shape is
+! `s(1:6)`, and the other entries of `s` are not used.
 !
-! Returns:
-!   mat : `SHAPE(mat) = [i1, i2, i3, i4, i5, i6]`, all entries zero
+! Both `REAL64` and `REAL32` arrays are supported.
 !
 ! Formula:
-!   $$\mathrm{SIZE(mat, k)} = i_k, \; k = 1, \dots, 6, \; \mathrm{mat} = 0$$
+!   $$n_k = \begin{cases}
+!     r_k, & \text{mat is not allocated or isExpand is false} \\
+!     n_k^{old}, & \text{isExpand}, n_k^{old} \ge r_k \\
+!     r_k \cdot f, & \text{isExpand}, n_k^{old} < r_k
+!   \end{cases}$$
+!
+!   where $n_k$ is the k-th extent of mat, $r = (i_1, \dots, i_6)$ and
+!   $f$ is `expandFactor`.
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), ALLOCATABLE :: a(:, :, :, :, :, :)
-! INTEGER(I4B) :: s1(6), s2(6)
-!
-! s1 = [2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B]
-! s2 = [2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 3_I4B]
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape is (2, 2, 2, 2, 2, 2)")
-! CALL OK(ALL(a .EQ. 0.0_DFP), "all entries are zero")
-!
-! ! same shape: the old values are not kept
-! a = 1.0_DFP
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(a .EQ. 0.0_DFP), "old values are reset")
-!
-! ! isExpand: dimensions that are large enough are kept, a
-! ! dimension that is too small grows to the requested size
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 3_I4B, &
-!                 isExpand=.TRUE.)
-! CALL OK(ALL(SHAPE(a) .EQ. s2), "isExpand: shape is (2, 2, 2, 2, 2, 3)")
-!
-! ! expandFactor: a dimension that is too small grows to
-! ! n * expandFactor, the others are kept
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 4_I4B, &
-!                 isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(SIZE(a, 6) .EQ. 8_I4B, "expandFactor: last extent is 8")
-! CALL OK(ALL(SHAPE(a) .GE. 2_I4B), "expandFactor: others are kept")
-!
-! ! the shape can also be given as a vector
-! CALL Reallocate(a, s1)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape from s")
-! CALL OK(ALL(a .EQ. 0.0_DFP), "entries are zero")
-!
-! END PROGRAM main
-!```
+! - [test 12](|base|Utility/examples/Reallocate_test_12.F90)
+! - [test 26](|base|Utility/examples/Reallocate_test_26.F90)
+!   with `isExpand`
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Real64_R6(mat, i1, i2, i3, i4, i5, i6, &
                                               isExpand, expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :)
+    !! array to reallocate, SHAPE(mat) >= [i1, ..., i6] on return
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4, i5, i6
+    !! required extents, each >= 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R6
 
   MODULE PURE SUBROUTINE Reallocate_Real64_R6b(mat, s, isExpand, expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:6) on return
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [i1, ..., i6], SIZE(s) >= 6
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R6b
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R6(mat, i1, i2, i3, i4, i5, i6, &
                                               isExpand, expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :)
+    !! array to reallocate, SHAPE(mat) >= [i1, ..., i6] on return
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4, i5, i6
+    !! required extents, each >= 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R6
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R6b(mat, s, isExpand, expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:6) on return
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [i1, ..., i6], SIZE(s) >= 6
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R6b
 END INTERFACE Reallocate
 
@@ -1283,128 +857,93 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates a real rank-7 array.
 !
-! Description:
-!   Makes `mat` ready to hold an array of shape (i1, i2, i3, i4, i5, i6, i7)
-!   and sets the leading block `mat(1:i1, ...)` to zero. The old
-!   values are not kept.
+! Allocates or reallocates the rank-7 array `mat` to a requested shape.
+! The shape is `[i1, i2, i3, i4, i5, i6, i7]`.
+! You can also give the shape as the vector `s`.
+! Then the routine uses the first 7 entries of `s`.
+! Versions exist for `REAL64` and `REAL32` arrays.
 !
-!   - If `mat` is not allocated, it is allocated with that shape.
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default),
-!     it is reallocated only when its shape differs.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, every
-!     dimension that is too small grows to `n_k * expandFactor`,
-!     and the other dimensions keep their size. If any dimension
-!     grows, `mat` is reallocated.
-!   - Only the leading block is set. Other entries keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, the routine allocates it with the
+!    requested shape. It ignores `expandFactor`.
+! 2. If `mat` is allocated and `isExpand` is absent or `.FALSE.`, the
+!    routine reallocates `mat` when its shape differs.
+! 3. If `isExpand` is `.TRUE.`, each dimension that is large enough
+!    keeps its size. Each dimension that is too small grows to its
+!    requested size times `expandFactor`.
+! 4. If any dimension grows, the routine reallocates `mat`.
 !
-!   The shape can also be given as a vector `s`; then the first 7
-!   entries of `s` are used.
+! The routine sets the leading block `mat(1:i1, ..., 1:i7)` to zero.
+! A reallocated `mat` is zero everywhere.
 !
-! Arguments:
-!   mat : REAL (REAL32 or REAL64), ALLOCATABLE,
-!     rank(7) - array to reallocate
-!   i1 ... i7 : INTEGER(I4B) - required size of each dimension
-!   s : INTEGER(I4B), rank(1) - required shape, `SIZE(s) >= 7`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
-!
-! Returns:
-!   mat : `SHAPE(mat) = [i1, i2, i3, i4, i5, i6, i7]`, all entries zero
-!
-! Formula:
-!   $$\mathrm{SIZE(mat, k)} = i_k, \; k = 1, \dots, 7, \; \mathrm{mat} = 0$$
+! @note
+! With `isExpand`, a kept `mat` can be larger than the requested shape.
+! Then the routine zeroes only the leading block. The other entries
+! keep their values.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), ALLOCATABLE :: a(:, :, :, :, :, :, :)
-! INTEGER(I4B) :: s1(7), s2(7)
-!
-! s1 = [2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B]
-! s2 = [2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 3_I4B]
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape is (2, 2, 2, 2, 2, 2, 2)")
-! CALL OK(ALL(a .EQ. 0.0_DFP), "all entries are zero")
-!
-! ! same shape: the old values are not kept
-! a = 1.0_DFP
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(a .EQ. 0.0_DFP), "old values are reset")
-!
-! ! isExpand: dimensions that are large enough are kept, a
-! ! dimension that is too small grows to the requested size
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 3_I4B, &
-!                 isExpand=.TRUE.)
-! CALL OK(ALL(SHAPE(a) .EQ. s2), "isExpand: shape is (2, 2, 2, 2, 2, 2, 3)")
-!
-! ! expandFactor: a dimension that is too small grows to
-! ! n * expandFactor, the others are kept
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 4_I4B, &
-!                 isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(SIZE(a, 7) .EQ. 8_I4B, "expandFactor: last extent is 8")
-! CALL OK(ALL(SHAPE(a) .GE. 2_I4B), "expandFactor: others are kept")
-!
-! ! the shape can also be given as a vector
-! CALL Reallocate(a, s1)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape from s")
-! CALL OK(ALL(a .EQ. 0.0_DFP), "entries are zero")
-!
-! END PROGRAM main
-!```
+! - [test 14](|base|Utility/examples/Reallocate_test_14.F90)
+! - [test 26](|base|Utility/examples/Reallocate_test_26.F90)
+!   with `isExpand`
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Real64_R7(mat, i1, i2, i3, i4, i5, &
     & i6, i7, isExpand, expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4, i5, i6, i7
+    !! required size of each dimension
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Real64_R7
 
   MODULE PURE SUBROUTINE Reallocate_Real64_R7b(mat, s, isExpand, expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 7 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Real64_R7b
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R7(mat, i1, i2, i3, i4, i5, i6, &
                                               i7, isExpand, expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4, i5, i6, i7
+    !! required size of each dimension
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Real32_R7
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R7b(mat, s, isExpand, expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 7 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Real32_R7b
 END INTERFACE Reallocate
 
@@ -1416,169 +955,140 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates an integer vector.
 !
-! Description:
-!   Makes `mat` ready to hold `row` entries and sets `mat(1:row)` to
-!   zero. The old values are not kept.
+! Allocates or reallocates the vector `mat` to the size `row`.
+! You can also give the size as `s(1)` of the vector `s`.
+! The routine does not use the other entries of `s`.
+! Versions exist for `INT64`, `INT32`, `INT16` and `INT8` vectors.
 !
-!   - If `mat` is not allocated, it is allocated with size `row`.
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default), it
-!     is reallocated only when `SIZE(mat) /= row`, so that
-!     `SIZE(mat) = row`.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, it is kept when
-!     `SIZE(mat) >= row`, and reallocated with size
-!     `row * expandFactor` otherwise.
-!   - Only `mat(1:row)` is set. Entries after `row` keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, the routine allocates it with `row`
+!    entries. It ignores `expandFactor`.
+! 2. If `mat` is allocated and `isExpand` is absent or `.FALSE.`, the
+!    routine reallocates `mat` when `SIZE(mat)` is not `row`.
+! 3. If `isExpand` is `.TRUE.` and `SIZE(mat)` is less than `row`, the
+!    routine reallocates `mat` with `row * expandFactor` entries.
+! 4. If `isExpand` is `.TRUE.` and `SIZE(mat)` is at least `row`, the
+!    routine keeps `mat`.
 !
-!   The size can also be given as a vector `s`; then `row = s(1)`
-!   and the other entries of `s` are not used.
+! The routine sets `mat(1:row)` to zero.
+! A reallocated `mat` is zero everywhere.
 !
-! Arguments:
-!   mat : INTEGER (INT8, INT16, INT32 or INT64), ALLOCATABLE,
-!     rank(1) - vector to reallocate
-!   row : INTEGER(I4B) - required size, `row >= 0`
-!   s : INTEGER(I4B), rank(1) - required size as `s(1)`, `SIZE(s) >= 1`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
-!
-! Returns:
-!   mat : `SIZE(mat) >= row`, with `mat(1:row) = 0`
-!
-! Formula:
-!   $$n = \begin{cases}
-!     \mathrm{row} \cdot f, & \text{mat is not allocated} \\
-!     \mathrm{row}, & \text{isExpand is false} \\
-!     n_{old}, & \text{isExpand}, n_{old} \ge \mathrm{row} \\
-!     \mathrm{row} \cdot f, & \text{isExpand}, n_{old} < \mathrm{row}
-!   \end{cases}$$
-!
-!   $$\mathrm{mat}_i = 0, \; i = 1, \dots, \mathrm{row}$$
-!
-!   where $n = \mathrm{SIZE(mat)}$ and $f$ is `expandFactor`.
+! @note
+! With `isExpand`, a kept `mat` can be larger than `row`.
+! Then the routine zeroes only `mat(1:row)`. The other entries keep
+! their values.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! INTEGER(I4B), ALLOCATABLE :: a(:)
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 3_I4B)
-! CALL OK(SIZE(a) .EQ. 3_I4B, "size is 3")
-! CALL OK(ALL(a .EQ. 0_I4B), "all entries are zero")
-!
-! ! a different size without isExpand
-! a = 7_I4B
-! CALL Reallocate(a, 2_I4B)
-! CALL OK(SIZE(a) .EQ. 2_I4B, "size is 2")
-! CALL OK(ALL(a .EQ. 0_I4B), "entries are zero")
-!
-! ! not allocated: expandFactor is not used, as for rank 2 and 3
-! DEALLOCATE (a)
-! CALL Reallocate(a, 3_I4B, isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(SIZE(a) .EQ. 3_I4B, "new vector has size 3")
-! CALL OK(ALL(a .EQ. 0_I4B), "new vector is zero")
-! DEALLOCATE (a)
-! CALL Reallocate(a, 3_I4B, expandFactor=2_I4B)
-! CALL OK(SIZE(a) .EQ. 3_I4B, "expandFactor alone: size 3")
-!
-! ! allocated and too small: the new size is row * expandFactor
-! CALL Reallocate(a, 4_I4B, isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(SIZE(a) .EQ. 8_I4B, "grows to 4 * 2")
-!
-! ! the size can also be given as a vector
-! CALL Reallocate(a, [5_I4B])
-! CALL OK(SIZE(a) .EQ. 5_I4B, "size from s(1)")
-!
-! END PROGRAM main
-!```
+! - [test 3](|base|Utility/examples/Reallocate_test_3.F90)
+! - [test 27](|base|Utility/examples/Reallocate_test_27.F90)
+!   with `isExpand`
+! - [test 29](|base|Utility/examples/Reallocate_test_29.F90)
+!   with size zero
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Int64_R1(mat, row, isExpand, expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: row
+    !! required size
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, the routine keeps `mat` when it is large enough.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! if `mat` is too small, its new size is `row * expandFactor`.
+    !! Used only if `isExpand` is `.TRUE.`. Default is 1.
   END SUBROUTINE Reallocate_Int64_R1
 
   MODULE PURE SUBROUTINE Reallocate_Int64_R1b(mat, s, isExpand, expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required size in `s(1)`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, the routine keeps `mat` when it is large enough.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! if `mat` is too small, its new size is `s(1) * expandFactor`.
+    !! Used only if `isExpand` is `.TRUE.`. Default is 1.
   END SUBROUTINE Reallocate_Int64_R1b
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R1(mat, row, isExpand, expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: row
+    !! required size
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, the routine keeps `mat` when it is large enough.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! if `mat` is too small, its new size is `row * expandFactor`.
+    !! Used only if `isExpand` is `.TRUE.`. Default is 1.
   END SUBROUTINE Reallocate_Int32_R1
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R1b(mat, s, isExpand, expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required size in `s(1)`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, the routine keeps `mat` when it is large enough.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! if `mat` is too small, its new size is `s(1) * expandFactor`.
+    !! Used only if `isExpand` is `.TRUE.`. Default is 1.
   END SUBROUTINE Reallocate_Int32_R1b
 
   MODULE PURE SUBROUTINE Reallocate_Int16_R1(mat, row, isExpand, expandFactor)
     INTEGER(INT16), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: row
+    !! required size
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, the routine keeps `mat` when it is large enough.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! if `mat` is too small, its new size is `row * expandFactor`.
+    !! Used only if `isExpand` is `.TRUE.`. Default is 1.
   END SUBROUTINE Reallocate_Int16_R1
 
   MODULE PURE SUBROUTINE Reallocate_Int16_R1b(mat, s, isExpand, expandFactor)
     INTEGER(INT16), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required size in `s(1)`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, the routine keeps `mat` when it is large enough.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! if `mat` is too small, its new size is `s(1) * expandFactor`.
+    !! Used only if `isExpand` is `.TRUE.`. Default is 1.
   END SUBROUTINE Reallocate_Int16_R1b
 
   MODULE PURE SUBROUTINE Reallocate_Int8_R1(mat, row, isExpand, expandFactor)
     INTEGER(INT8), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: row
+    !! required size
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, the routine keeps `mat` when it is large enough.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! if `mat` is too small, its new size is `row * expandFactor`.
+    !! Used only if `isExpand` is `.TRUE.`. Default is 1.
   END SUBROUTINE Reallocate_Int8_R1
 
   MODULE PURE SUBROUTINE Reallocate_Int8_R1b(mat, s, isExpand, expandFactor)
     INTEGER(INT8), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required size in `s(1)`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, the routine keeps `mat` when it is large enough.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! if `mat` is too small, its new size is `s(1) * expandFactor`.
+    !! Used only if `isExpand` is `.TRUE.`. Default is 1.
   END SUBROUTINE Reallocate_Int8_R1b
 END INTERFACE Reallocate
 
@@ -1590,165 +1100,155 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates an integer rank-2 array.
 !
-! Description:
-!   Makes `mat` ready to hold an array of shape (row, col) and sets
-!   the leading block `mat(1:row, ...)` to zero. The old values
-!   are not kept.
+! Allocates or reallocates the matrix `mat` to a requested shape.
+! The shape is `[row, col]`.
+! You can also give the shape as the vector `s`.
+! Then the routine uses the first 2 entries of `s`.
+! Versions exist for `INT64`, `INT32`, `INT16` and `INT8` matrices.
 !
-!   - If `mat` is not allocated, it is allocated with shape (row, col).
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default), it
-!     is reallocated only when its shape differs, so that
-!     `SHAPE(mat) = [row, col]`.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, every
-!     dimension that is too small grows to `n_k * expandFactor`, and
-!     the other dimensions keep their size. If any dimension grows,
-!     `mat` is reallocated.
-!   - Only the leading block is set. Other entries keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, the routine allocates it with the
+!    requested shape. It ignores `expandFactor`.
+! 2. If `mat` is allocated and `isExpand` is absent or `.FALSE.`, the
+!    routine reallocates `mat` when its shape differs.
+! 3. If `isExpand` is `.TRUE.`, each dimension that is large enough
+!    keeps its size. Each dimension that is too small grows to its
+!    requested size times `expandFactor`.
+! 4. If any dimension grows, the routine reallocates `mat`.
 !
-!   The shape can also be given as a vector `s`; then the first 2
-!   entries of `s` are used.
+! The routine sets the leading block `mat(1:row, 1:col)` to zero.
+! A reallocated `mat` is zero everywhere.
 !
-! Arguments:
-!   mat : INTEGER (INT8, INT16, INT32 or INT64), ALLOCATABLE,
-!     rank(2) - array to reallocate
-!   row, col : INTEGER(I4B) - required size of each dimension
-!   s : INTEGER(I4B), rank(1) - required shape, `SIZE(s) >= 2`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
-!
-! Returns:
-!   mat : `SIZE(mat, k) >= n_k` for every k, with the leading
-!     block set to zero
-!
-! Formula:
-!   $$s_k = \begin{cases}
-!     n_k, & \text{mat is not allocated or isExpand is false} \\
-!     s_k^{old}, & \text{isExpand}, s_k^{old} \ge n_k \\
-!     n_k f, & \text{isExpand}, s_k^{old} < n_k
-!   \end{cases}$$
-!
-!   where $s_k = \mathrm{SIZE(mat, k)}$, $n_k$ is the requested size of
-!   dimension $k$ and $f$ is `expandFactor`.
+! @note
+! With `isExpand`, a kept `mat` can be larger than the requested shape.
+! Then the routine zeroes only the leading block. The other entries
+! keep their values.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! INTEGER(I4B), ALLOCATABLE :: a(:, :)
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 2_I4B, 3_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [2_I4B, 3_I4B]), "shape is (2, 3)")
-! CALL OK(ALL(a .EQ. 0_I4B), "all entries are zero")
-!
-! ! a different shape without isExpand
-! a = 5_I4B
-! CALL Reallocate(a, 3_I4B, 2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [3_I4B, 2_I4B]), "shape is (3, 2)")
-! CALL OK(ALL(a .EQ. 0_I4B), "entries are zero")
-!
-! ! isExpand with expandFactor
-! CALL Reallocate(a, 4_I4B, 2_I4B, isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [8_I4B, 2_I4B]), "shape is (8, 2)")
-!
-! ! the shape can also be given as a vector
-! CALL Reallocate(a, [1_I4B, 4_I4B])
-! CALL OK(ALL(SHAPE(a) .EQ. [1_I4B, 4_I4B]), "shape from s")
-!
-! END PROGRAM main
-!```
+! - [test 5](|base|Utility/examples/Reallocate_test_5.F90)
+! - [test 22](|base|Utility/examples/Reallocate_test_22.F90)
+!   with `isExpand` and `expandFactor`
+! - [test 27](|base|Utility/examples/Reallocate_test_27.F90)
+!   with `isExpand`
+! - [test 29](|base|Utility/examples/Reallocate_test_29.F90)
+!   with size zero
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Int64_R2(mat, row, col, isExpand, &
                                              expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! matrix to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: row, col
+    !! required number of rows and columns
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int64_R2
 
   MODULE PURE SUBROUTINE Reallocate_Int64_R2b(mat, s, isExpand, expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! matrix to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 2 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int64_R2b
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R2(mat, row, col, isExpand, &
                                              expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! matrix to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: row, col
+    !! required number of rows and columns
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int32_R2
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R2b(mat, s, isExpand, expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! matrix to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 2 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int32_R2b
 
   MODULE PURE SUBROUTINE Reallocate_Int16_R2(mat, row, col, isExpand, &
                                              expandFactor)
     INTEGER(INT16), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! matrix to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: row, col
+    !! required number of rows and columns
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int16_R2
 
   MODULE PURE SUBROUTINE Reallocate_Int16_R2b(mat, s, isExpand, expandFactor)
     INTEGER(INT16), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! matrix to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 2 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int16_R2b
 
   MODULE PURE SUBROUTINE Reallocate_Int8_R2(mat, row, col, isExpand, &
                                             expandFactor)
     INTEGER(INT8), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! matrix to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: row, col
+    !! required number of rows and columns
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int8_R2
 
   MODULE PURE SUBROUTINE Reallocate_Int8_R2b(mat, s, isExpand, expandFactor)
     INTEGER(INT8), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! matrix to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 2 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int8_R2b
 END INTERFACE Reallocate
 
@@ -1760,124 +1260,93 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates an integer rank-3 array.
 !
-! Description:
-!   Makes `mat` ready to hold an array of shape (i1, i2, i3) and sets
-!   the leading block `mat(1:i1, ...)` to zero. The old values
-!   are not kept.
+! Allocates or reallocates the rank-3 array `mat` to a requested shape.
+! The shape is `[i1, i2, i3]`.
+! You can also give the shape as the vector `s`.
+! Then the routine uses the first 3 entries of `s`.
+! Versions exist for `INT64` and `INT32` arrays.
 !
-!   - If `mat` is not allocated, it is allocated with shape (i1, i2, i3).
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default), it
-!     is reallocated only when its shape differs, so that
-!     `SHAPE(mat) = [i1, i2, i3]`.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, every
-!     dimension that is too small grows to `n_k * expandFactor`, and
-!     the other dimensions keep their size. If any dimension grows,
-!     `mat` is reallocated.
-!   - Only the leading block is set. Other entries keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, the routine allocates it with the
+!    requested shape. It ignores `expandFactor`.
+! 2. If `mat` is allocated and `isExpand` is absent or `.FALSE.`, the
+!    routine reallocates `mat` when its shape differs.
+! 3. If `isExpand` is `.TRUE.`, each dimension that is large enough
+!    keeps its size. Each dimension that is too small grows to its
+!    requested size times `expandFactor`.
+! 4. If any dimension grows, the routine reallocates `mat`.
 !
-!   The shape can also be given as a vector `s`; then the first 3
-!   entries of `s` are used.
+! The routine sets the leading block `mat(1:i1, 1:i2, 1:i3)` to zero.
+! A reallocated `mat` is zero everywhere.
 !
-! Arguments:
-!   mat : INTEGER (INT32 or INT64), ALLOCATABLE,
-!     rank(3) - array to reallocate
-!   i1, i2, i3 : INTEGER(I4B) - required size of each dimension
-!   s : INTEGER(I4B), rank(1) - required shape, `SIZE(s) >= 3`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
-!
-! Returns:
-!   mat : `SIZE(mat, k) >= n_k` for every k, with the leading
-!     block set to zero
-!
-! Formula:
-!   $$s_k = \begin{cases}
-!     n_k, & \text{mat is not allocated or isExpand is false} \\
-!     s_k^{old}, & \text{isExpand}, s_k^{old} \ge n_k \\
-!     n_k f, & \text{isExpand}, s_k^{old} < n_k
-!   \end{cases}$$
-!
-!   where $s_k = \mathrm{SIZE(mat, k)}$, $n_k$ is the requested size of
-!   dimension $k$ and $f$ is `expandFactor`.
+! @note
+! With `isExpand`, a kept `mat` can be larger than the requested shape.
+! Then the routine zeroes only the leading block. The other entries
+! keep their values.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! INTEGER(I4B), ALLOCATABLE :: a(:, :, :)
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [2_I4B, 2_I4B, 2_I4B]), "shape is (2, 2, 2)")
-! CALL OK(ALL(a .EQ. 0_I4B), "all entries are zero")
-!
-! ! a different shape without isExpand
-! a = 3_I4B
-! CALL Reallocate(a, 1_I4B, 2_I4B, 3_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [1_I4B, 2_I4B, 3_I4B]), "shape is (1, 2, 3)")
-! CALL OK(ALL(a .EQ. 0_I4B), "entries are zero")
-!
-! ! isExpand with expandFactor
-! CALL Reallocate(a, 2_I4B, 2_I4B, 3_I4B, isExpand=.TRUE., &
-!                 expandFactor=3_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. [6_I4B, 2_I4B, 3_I4B]), "shape is (6, 2, 3)")
-!
-! ! the shape can also be given as a vector
-! CALL Reallocate(a, [2_I4B, 1_I4B, 1_I4B])
-! CALL OK(ALL(SHAPE(a) .EQ. [2_I4B, 1_I4B, 1_I4B]), "shape from s")
-!
-! END PROGRAM main
-!```
+! - [test 7](|base|Utility/examples/Reallocate_test_7.F90)
+! - [test 27](|base|Utility/examples/Reallocate_test_27.F90)
+!   with `isExpand`
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Int64_R3(mat, i1, i2, i3, isExpand, &
                                              expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3
+    !! required size of each dimension
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int64_R3
 
   MODULE PURE SUBROUTINE Reallocate_Int64_R3b(mat, s, isExpand, expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 3 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int64_R3b
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R3(mat, i1, i2, i3, isExpand, &
                                              expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3
+    !! required size of each dimension
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int32_R3
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R3b(mat, s, isExpand, expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 3 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int32_R3b
 END INTERFACE Reallocate
 
@@ -1889,127 +1358,93 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates an integer rank-4 array.
 !
-! Description:
-!   Makes `mat` ready to hold an array of shape (i1, i2, i3, i4)
-!   and sets the leading block `mat(1:i1, ...)` to zero. The old
-!   values are not kept.
+! Allocates or reallocates the rank-4 array `mat` to a requested shape.
+! The shape is `[i1, i2, i3, i4]`.
+! You can also give the shape as the vector `s`.
+! Then the routine uses the first 4 entries of `s`.
+! Versions exist for `INT64` and `INT32` arrays.
 !
-!   - If `mat` is not allocated, it is allocated with that shape.
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default),
-!     it is reallocated only when its shape differs.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, every
-!     dimension that is too small grows to `n_k * expandFactor`,
-!     and the other dimensions keep their size. If any dimension
-!     grows, `mat` is reallocated.
-!   - Only the leading block is set. Other entries keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, the routine allocates it with the
+!    requested shape. It ignores `expandFactor`.
+! 2. If `mat` is allocated and `isExpand` is absent or `.FALSE.`, the
+!    routine reallocates `mat` when its shape differs.
+! 3. If `isExpand` is `.TRUE.`, each dimension that is large enough
+!    keeps its size. Each dimension that is too small grows to its
+!    requested size times `expandFactor`.
+! 4. If any dimension grows, the routine reallocates `mat`.
 !
-!   The shape can also be given as a vector `s`; then the first 4
-!   entries of `s` are used.
+! The routine sets the leading block `mat(1:i1, ..., 1:i4)` to zero.
+! A reallocated `mat` is zero everywhere.
 !
-! Arguments:
-!   mat : INTEGER (INT32 or INT64), ALLOCATABLE,
-!     rank(4) - array to reallocate
-!   i1 ... i4 : INTEGER(I4B) - required size of each dimension
-!   s : INTEGER(I4B), rank(1) - required shape, `SIZE(s) >= 4`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
-!
-! Returns:
-!   mat : `SHAPE(mat) = [i1, i2, i3, i4]`, all entries zero
-!
-! Formula:
-!   $$\mathrm{SIZE(mat, k)} = i_k, \; k = 1, \dots, 4, \; \mathrm{mat} = 0$$
+! @note
+! With `isExpand`, a kept `mat` can be larger than the requested shape.
+! Then the routine zeroes only the leading block. The other entries
+! keep their values.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! INTEGER(I4B), ALLOCATABLE :: a(:, :, :, :)
-! INTEGER(I4B) :: s1(4), s2(4)
-!
-! s1 = [2_I4B, 2_I4B, 2_I4B, 2_I4B]
-! s2 = [2_I4B, 2_I4B, 2_I4B, 3_I4B]
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape is (2, 2, 2, 2)")
-! CALL OK(ALL(a .EQ. 0_I4B), "all entries are zero")
-!
-! ! same shape: the old values are not kept
-! a = 1_I4B
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(a .EQ. 0_I4B), "old values are reset")
-!
-! ! isExpand: dimensions that are large enough are kept, a
-! ! dimension that is too small grows to the requested size
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 3_I4B, &
-!                 isExpand=.TRUE.)
-! CALL OK(ALL(SHAPE(a) .EQ. s2), "isExpand: shape is (2, 2, 2, 3)")
-!
-! ! expandFactor: a dimension that is too small grows to
-! ! n * expandFactor, the others are kept
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 4_I4B, &
-!                 isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(SIZE(a, 4) .EQ. 8_I4B, "expandFactor: last extent is 8")
-! CALL OK(ALL(SHAPE(a) .GE. 2_I4B), "expandFactor: others are kept")
-!
-! ! the shape can also be given as a vector
-! CALL Reallocate(a, s1)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape from s")
-! CALL OK(ALL(a .EQ. 0_I4B), "entries are zero")
-!
-! END PROGRAM main
-!```
+! - [test 9](|base|Utility/examples/Reallocate_test_9.F90)
+! - [test 27](|base|Utility/examples/Reallocate_test_27.F90)
+!   with `isExpand`
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Int64_R4(mat, i1, i2, i3, i4, isExpand, &
                                              expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4
+    !! required size of each dimension
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int64_R4
 
   MODULE PURE SUBROUTINE Reallocate_Int64_R4b(mat, s, isExpand, expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 4 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int64_R4b
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R4(mat, i1, i2, i3, i4, isExpand, &
                                              expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4
+    !! required size of each dimension
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int32_R4
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R4b(mat, s, isExpand, expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 4 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int32_R4b
 END INTERFACE Reallocate
 
@@ -2021,127 +1456,93 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates an integer rank-5 array.
 !
-! Description:
-!   Makes `mat` ready to hold an array of shape (i1, i2, i3, i4, i5)
-!   and sets the leading block `mat(1:i1, ...)` to zero. The old
-!   values are not kept.
+! Allocates or reallocates the rank-5 array `mat` to a requested shape.
+! The shape is `[i1, i2, i3, i4, i5]`.
+! You can also give the shape as the vector `s`.
+! Then the routine uses the first 5 entries of `s`.
+! Versions exist for `INT64` and `INT32` arrays.
 !
-!   - If `mat` is not allocated, it is allocated with that shape.
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default),
-!     it is reallocated only when its shape differs.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, every
-!     dimension that is too small grows to `n_k * expandFactor`,
-!     and the other dimensions keep their size. If any dimension
-!     grows, `mat` is reallocated.
-!   - Only the leading block is set. Other entries keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, the routine allocates it with the
+!    requested shape. It ignores `expandFactor`.
+! 2. If `mat` is allocated and `isExpand` is absent or `.FALSE.`, the
+!    routine reallocates `mat` when its shape differs.
+! 3. If `isExpand` is `.TRUE.`, each dimension that is large enough
+!    keeps its size. Each dimension that is too small grows to its
+!    requested size times `expandFactor`.
+! 4. If any dimension grows, the routine reallocates `mat`.
 !
-!   The shape can also be given as a vector `s`; then the first 5
-!   entries of `s` are used.
+! The routine sets the leading block `mat(1:i1, ..., 1:i5)` to zero.
+! A reallocated `mat` is zero everywhere.
 !
-! Arguments:
-!   mat : INTEGER (INT32 or INT64), ALLOCATABLE,
-!     rank(5) - array to reallocate
-!   i1 ... i5 : INTEGER(I4B) - required size of each dimension
-!   s : INTEGER(I4B), rank(1) - required shape, `SIZE(s) >= 5`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
-!
-! Returns:
-!   mat : `SHAPE(mat) = [i1, i2, i3, i4, i5]`, all entries zero
-!
-! Formula:
-!   $$\mathrm{SIZE(mat, k)} = i_k, \; k = 1, \dots, 5, \; \mathrm{mat} = 0$$
+! @note
+! With `isExpand`, a kept `mat` can be larger than the requested shape.
+! Then the routine zeroes only the leading block. The other entries
+! keep their values.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! INTEGER(I4B), ALLOCATABLE :: a(:, :, :, :, :)
-! INTEGER(I4B) :: s1(5), s2(5)
-!
-! s1 = [2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B]
-! s2 = [2_I4B, 2_I4B, 2_I4B, 2_I4B, 3_I4B]
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape is (2, 2, 2, 2, 2)")
-! CALL OK(ALL(a .EQ. 0_I4B), "all entries are zero")
-!
-! ! same shape: the old values are not kept
-! a = 1_I4B
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(a .EQ. 0_I4B), "old values are reset")
-!
-! ! isExpand: dimensions that are large enough are kept, a
-! ! dimension that is too small grows to the requested size
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 3_I4B, &
-!                 isExpand=.TRUE.)
-! CALL OK(ALL(SHAPE(a) .EQ. s2), "isExpand: shape is (2, 2, 2, 2, 3)")
-!
-! ! expandFactor: a dimension that is too small grows to
-! ! n * expandFactor, the others are kept
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 4_I4B, &
-!                 isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(SIZE(a, 5) .EQ. 8_I4B, "expandFactor: last extent is 8")
-! CALL OK(ALL(SHAPE(a) .GE. 2_I4B), "expandFactor: others are kept")
-!
-! ! the shape can also be given as a vector
-! CALL Reallocate(a, s1)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape from s")
-! CALL OK(ALL(a .EQ. 0_I4B), "entries are zero")
-!
-! END PROGRAM main
-!```
+! - [test 11](|base|Utility/examples/Reallocate_test_11.F90)
+! - [test 27](|base|Utility/examples/Reallocate_test_27.F90)
+!   with `isExpand`
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Int64_R5(mat, i1, i2, i3, i4, i5, &
                                              isExpand, expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4, i5
+    !! required size of each dimension
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int64_R5
 
   MODULE PURE SUBROUTINE Reallocate_Int64_R5b(mat, s, isExpand, expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 5 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int64_R5b
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R5(mat, i1, i2, i3, i4, i5, &
                                              isExpand, expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4, i5
+    !! required size of each dimension
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int32_R5
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R5b(mat, s, isExpand, expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 5 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int32_R5b
 END INTERFACE Reallocate
 
@@ -2153,127 +1554,93 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates an integer rank-6 array.
 !
-! Description:
-!   Makes `mat` ready to hold an array of shape (i1, i2, i3, i4, i5, i6)
-!   and sets the leading block `mat(1:i1, ...)` to zero. The old
-!   values are not kept.
+! Allocates or reallocates the rank-6 array `mat` to a requested shape.
+! The shape is `[i1, i2, i3, i4, i5, i6]`.
+! You can also give the shape as the vector `s`.
+! Then the routine uses the first 6 entries of `s`.
+! Versions exist for `INT64` and `INT32` arrays.
 !
-!   - If `mat` is not allocated, it is allocated with that shape.
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default),
-!     it is reallocated only when its shape differs.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, every
-!     dimension that is too small grows to `n_k * expandFactor`,
-!     and the other dimensions keep their size. If any dimension
-!     grows, `mat` is reallocated.
-!   - Only the leading block is set. Other entries keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, the routine allocates it with the
+!    requested shape. It ignores `expandFactor`.
+! 2. If `mat` is allocated and `isExpand` is absent or `.FALSE.`, the
+!    routine reallocates `mat` when its shape differs.
+! 3. If `isExpand` is `.TRUE.`, each dimension that is large enough
+!    keeps its size. Each dimension that is too small grows to its
+!    requested size times `expandFactor`.
+! 4. If any dimension grows, the routine reallocates `mat`.
 !
-!   The shape can also be given as a vector `s`; then the first 6
-!   entries of `s` are used.
+! The routine sets the leading block `mat(1:i1, ..., 1:i6)` to zero.
+! A reallocated `mat` is zero everywhere.
 !
-! Arguments:
-!   mat : INTEGER (INT32 or INT64), ALLOCATABLE,
-!     rank(6) - array to reallocate
-!   i1 ... i6 : INTEGER(I4B) - required size of each dimension
-!   s : INTEGER(I4B), rank(1) - required shape, `SIZE(s) >= 6`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
-!
-! Returns:
-!   mat : `SHAPE(mat) = [i1, i2, i3, i4, i5, i6]`, all entries zero
-!
-! Formula:
-!   $$\mathrm{SIZE(mat, k)} = i_k, \; k = 1, \dots, 6, \; \mathrm{mat} = 0$$
+! @note
+! With `isExpand`, a kept `mat` can be larger than the requested shape.
+! Then the routine zeroes only the leading block. The other entries
+! keep their values.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! INTEGER(I4B), ALLOCATABLE :: a(:, :, :, :, :, :)
-! INTEGER(I4B) :: s1(6), s2(6)
-!
-! s1 = [2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B]
-! s2 = [2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 3_I4B]
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape is (2, 2, 2, 2, 2, 2)")
-! CALL OK(ALL(a .EQ. 0_I4B), "all entries are zero")
-!
-! ! same shape: the old values are not kept
-! a = 1_I4B
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(a .EQ. 0_I4B), "old values are reset")
-!
-! ! isExpand: dimensions that are large enough are kept, a
-! ! dimension that is too small grows to the requested size
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 3_I4B, &
-!                 isExpand=.TRUE.)
-! CALL OK(ALL(SHAPE(a) .EQ. s2), "isExpand: shape is (2, 2, 2, 2, 2, 3)")
-!
-! ! expandFactor: a dimension that is too small grows to
-! ! n * expandFactor, the others are kept
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 4_I4B, &
-!                 isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(SIZE(a, 6) .EQ. 8_I4B, "expandFactor: last extent is 8")
-! CALL OK(ALL(SHAPE(a) .GE. 2_I4B), "expandFactor: others are kept")
-!
-! ! the shape can also be given as a vector
-! CALL Reallocate(a, s1)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape from s")
-! CALL OK(ALL(a .EQ. 0_I4B), "entries are zero")
-!
-! END PROGRAM main
-!```
+! - [test 13](|base|Utility/examples/Reallocate_test_13.F90)
+! - [test 27](|base|Utility/examples/Reallocate_test_27.F90)
+!   with `isExpand`
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Int64_R6(mat, i1, i2, i3, i4, i5, i6, &
                                              isExpand, expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4, i5, i6
+    !! required size of each dimension
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int64_R6
 
   MODULE PURE SUBROUTINE Reallocate_Int64_R6b(mat, s, isExpand, expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 6 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int64_R6b
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R6(mat, i1, i2, i3, i4, i5, i6, &
                                              isExpand, expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4, i5, i6
+    !! required size of each dimension
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int32_R6
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R6b(mat, s, isExpand, expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 6 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int32_R6b
 END INTERFACE Reallocate
 
@@ -2285,127 +1652,93 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates an integer rank-7 array.
 !
-! Description:
-!   Makes `mat` ready to hold an array of shape (i1, i2, i3, i4, i5, i6, i7)
-!   and sets the leading block `mat(1:i1, ...)` to zero. The old
-!   values are not kept.
+! Allocates or reallocates the rank-7 array `mat` to a requested shape.
+! The shape is `[i1, i2, i3, i4, i5, i6, i7]`.
+! You can also give the shape as the vector `s`.
+! Then the routine uses the first 7 entries of `s`.
+! Versions exist for `INT64` and `INT32` arrays.
 !
-!   - If `mat` is not allocated, it is allocated with that shape.
-!     `expandFactor` is not used in this case.
-!   - If `mat` is allocated and `isExpand` is `.FALSE.` (default),
-!     it is reallocated only when its shape differs.
-!   - If `mat` is allocated and `isExpand` is `.TRUE.`, every
-!     dimension that is too small grows to `n_k * expandFactor`,
-!     and the other dimensions keep their size. If any dimension
-!     grows, `mat` is reallocated.
-!   - Only the leading block is set. Other entries keep their old
-!     value when `mat` is kept, and are zero when it is newly
-!     allocated.
+! 1. If `mat` is not allocated, the routine allocates it with the
+!    requested shape. It ignores `expandFactor`.
+! 2. If `mat` is allocated and `isExpand` is absent or `.FALSE.`, the
+!    routine reallocates `mat` when its shape differs.
+! 3. If `isExpand` is `.TRUE.`, each dimension that is large enough
+!    keeps its size. Each dimension that is too small grows to its
+!    requested size times `expandFactor`.
+! 4. If any dimension grows, the routine reallocates `mat`.
 !
-!   The shape can also be given as a vector `s`; then the first 7
-!   entries of `s` are used.
+! The routine sets the leading block `mat(1:i1, ..., 1:i7)` to zero.
+! A reallocated `mat` is zero everywhere.
 !
-! Arguments:
-!   mat : INTEGER (INT32 or INT64), ALLOCATABLE,
-!     rank(7) - array to reallocate
-!   i1 ... i7 : INTEGER(I4B) - required size of each dimension
-!   s : INTEGER(I4B), rank(1) - required shape, `SIZE(s) >= 7`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
-!
-! Returns:
-!   mat : `SHAPE(mat) = [i1, i2, i3, i4, i5, i6, i7]`, all entries zero
-!
-! Formula:
-!   $$\mathrm{SIZE(mat, k)} = i_k, \; k = 1, \dots, 7, \; \mathrm{mat} = 0$$
+! @note
+! With `isExpand`, a kept `mat` can be larger than the requested shape.
+! Then the routine zeroes only the leading block. The other entries
+! keep their values.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! INTEGER(I4B), ALLOCATABLE :: a(:, :, :, :, :, :, :)
-! INTEGER(I4B) :: s1(7), s2(7)
-!
-! s1 = [2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B]
-! s2 = [2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 3_I4B]
-!
-! ! not allocated: allocate and set to zero
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape is (2, 2, 2, 2, 2, 2, 2)")
-! CALL OK(ALL(a .EQ. 0_I4B), "all entries are zero")
-!
-! ! same shape: the old values are not kept
-! a = 1_I4B
-! CALL Reallocate(a, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B)
-! CALL OK(ALL(a .EQ. 0_I4B), "old values are reset")
-!
-! ! isExpand: dimensions that are large enough are kept, a
-! ! dimension that is too small grows to the requested size
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 3_I4B, &
-!                 isExpand=.TRUE.)
-! CALL OK(ALL(SHAPE(a) .EQ. s2), "isExpand: shape is (2, 2, 2, 2, 2, 2, 3)")
-!
-! ! expandFactor: a dimension that is too small grows to
-! ! n * expandFactor, the others are kept
-! CALL Reallocate(a, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 1_I4B, 4_I4B, &
-!                 isExpand=.TRUE., expandFactor=2_I4B)
-! CALL OK(SIZE(a, 7) .EQ. 8_I4B, "expandFactor: last extent is 8")
-! CALL OK(ALL(SHAPE(a) .GE. 2_I4B), "expandFactor: others are kept")
-!
-! ! the shape can also be given as a vector
-! CALL Reallocate(a, s1)
-! CALL OK(ALL(SHAPE(a) .EQ. s1), "shape from s")
-! CALL OK(ALL(a .EQ. 0_I4B), "entries are zero")
-!
-! END PROGRAM main
-!```
+! - [test 15](|base|Utility/examples/Reallocate_test_15.F90)
+! - [test 27](|base|Utility/examples/Reallocate_test_27.F90)
+!   with `isExpand`
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Int64_R7(mat, i1, i2, i3, i4, i5, &
                                              i6, i7, isExpand, expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4, i5, i6, i7
+    !! required size of each dimension
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int64_R7
 
   MODULE PURE SUBROUTINE Reallocate_Int64_R7b(mat, s, isExpand, expandFactor)
     INTEGER(INT64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 7 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int64_R7b
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R7(mat, i1, i2, i3, i4, i5, i6, &
                                              i7, isExpand, expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: i1, i2, i3, i4, i5, i6, i7
+    !! required size of each dimension
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int32_R7
 
   MODULE PURE SUBROUTINE Reallocate_Int32_R7b(mat, s, isExpand, expandFactor)
     INTEGER(INT32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :, :, :, :, :)
+    !! array to allocate or reallocate
     INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape. Only the first 7 entries count.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, a dimension that is large enough keeps its size.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a dimension that is too small grows to its requested size
+    !! times `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int32_R7b
 END INTERFACE Reallocate
 
@@ -2417,91 +1750,63 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates up to six integer vectors.
 !
-! Description:
-!   Reallocates `vec1` and `vec2`, and also `vec3` to `vec6` when they
-!   are present, in one call. Each `vec_k` is set to zero and has
-!   size `n_k` on return. The old values are not kept.
+! Allocates or reallocates up to six integer vectors in one call.
+! The routine always needs `vec1` and `vec2`.
+! The vectors `vec3` to `vec6` are optional.
+! Each vector has a required size in the argument with the same
+! number: `n1` for `vec1`, `n2` for `vec2`, and so on.
 !
-!   - A vector that is not allocated is allocated with exactly `n_k`
-!     entries. `expandFactor` is not used in this case.
-!   - If `isExpand` is `.FALSE.` (default), an allocated vector is
-!     reallocated only when `SIZE(vec_k) /= n_k`.
-!   - If `isExpand` is `.TRUE.`, an allocated vector is kept when it
-!     has at least `n_k` entries, and reallocated with
-!     `n_k * expandFactor` entries otherwise.
-!   - `vec_k(1:n_k)` is set to zero. A newly allocated vector is zero
-!     everywhere; a kept, larger vector keeps its other entries.
-!   - When `vec_k` is present, `n_k` must be present too. This is
-!     not checked.
+! Each vector follows these rules on its own.
 !
-! Arguments:
-!   vec1, vec2 : INTEGER(I4B), ALLOCATABLE, rank(1) - vectors
-!     to reallocate
-!   n1, n2 : INTEGER(I4B) - required sizes of `vec1` and `vec2`
-!   vec3 ... vec6 : INTEGER(I4B), ALLOCATABLE, rank(1),
-!     OPTIONAL - more vectors to reallocate
-!   n3 ... n6 : INTEGER(I4B), OPTIONAL - required sizes of `vec3` to
-!     `vec6`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
+! 1. If the vector is not allocated, the routine allocates it with its
+!    required size. It ignores `expandFactor`.
+! 2. If the vector is allocated and `isExpand` is absent or `.FALSE.`,
+!    the routine reallocates it when its size differs.
+! 3. If `isExpand` is `.TRUE.` and the vector is too small, the routine
+!    reallocates it with the required size times `expandFactor`.
+! 4. If `isExpand` is `.TRUE.` and the vector is large enough, the
+!    routine keeps it.
 !
-! Returns:
-!   vec_k : `SIZE(vec_k) = n_k`, all entries zero
+! The routine sets the first `n1` entries of `vec1` to zero, and does
+! the same for the other vectors.
+! A reallocated vector is zero everywhere.
 !
-! Formula:
-!   $$\mathrm{SIZE}(\mathrm{vec}_k) = n_k, \quad \mathrm{vec}_k = 0$$
+! @warning
+! Give `n3` with `vec3`, and likewise for `vec4` to `vec6`. The routine
+! does not check this. A missing size gives undefined results.
+! @endwarning
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! INTEGER(I4B), ALLOCATABLE :: v1(:), v2(:), v3(:), v4(:), v5(:), v6(:)
-!
-! ! two vectors
-! CALL Reallocate(v1, 3_I4B, v2, 4_I4B)
-! CALL OK(SIZE(v1) .EQ. 3_I4B, "size of v1 is 3")
-! CALL OK(SIZE(v2) .EQ. 4_I4B, "size of v2 is 4")
-! CALL OK(ALL(v1 .EQ. 0_I4B) .AND. ALL(v2 .EQ. 0_I4B), "entries are zero")
-! CALL OK(.NOT. ALLOCATED(v3), "v3 is not touched")
-!
-! ! the old values are not kept
-! v1 = 7_I4B
-! v2 = 7_I4B
-! CALL Reallocate(v1, 3_I4B, v2, 2_I4B)
-! CALL OK(ALL(v1 .EQ. 0_I4B), "v1 is reset")
-! CALL OK(SIZE(v2) .EQ. 2_I4B, "size of v2 is 2")
-!
-! ! six vectors
-! CALL Reallocate(v1, 1_I4B, v2, 2_I4B, v3, 3_I4B, v4, 4_I4B, &
-!                 v5, 5_I4B, v6, 6_I4B)
-! CALL OK(SIZE(v1) .EQ. 1_I4B, "size of v1 is 1")
-! CALL OK(SIZE(v3) .EQ. 3_I4B, "size of v3 is 3")
-! CALL OK(SIZE(v6) .EQ. 6_I4B, "size of v6 is 6")
-! CALL OK(ALL(v6 .EQ. 0_I4B), "v6 is zero")
-!
-! END PROGRAM main
-!```
+! - [test 16](|base|Utility/examples/Reallocate_test_16.F90)
+! - [test 20](|base|Utility/examples/Reallocate_test_20.F90)
+!   with `isExpand`
+! - [test 22](|base|Utility/examples/Reallocate_test_22.F90)
+!   with `isExpand` and `expandFactor`
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Int32_R1_6(vec1, n1, vec2, n2, vec3, &
                                                n3, vec4, n4, vec5, n5, vec6, &
                                                n6, isExpand, expandFactor)
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: vec1(:), vec2(:)
+    !! first and second vector to allocate or reallocate
     INTEGER(I4B), ALLOCATABLE, OPTIONAL, INTENT(INOUT) :: vec3(:), &
                                                           vec4(:), &
                                                           vec5(:), vec6(:)
+    !! third to sixth vector to allocate or reallocate.
+    !! A vector that is absent is not touched.
     INTEGER(I4B), INTENT(IN) :: n1, n2
+    !! required sizes of `vec1` and `vec2`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: n3, n4, n5, n6
+    !! required sizes of `vec3` to `vec6`.
+    !! Give each size together with its vector.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, the routine keeps a vector that is large enough.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a vector that is too small gets its required size times
+    !! `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Int32_R1_6
 END INTERFACE Reallocate
 
@@ -2513,67 +1818,38 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates up to six real vectors.
 !
-! Description:
-!   Reallocates `vec1` and `vec2`, and also `vec3` to `vec6` when they
-!   are present, in one call. Each `vec_k` is set to zero and has
-!   size `n_k` on return. The old values are not kept.
+! Allocates or reallocates up to six real vectors in one call.
+! The routine always needs `vec1` and `vec2`.
+! The vectors `vec3` to `vec6` are optional.
+! Each vector has a required size in the argument with the same
+! number: `n1` for `vec1`, `n2` for `vec2`, and so on.
+! Versions exist for `REAL64` and `REAL32` vectors.
 !
-!   - A vector that is not allocated is allocated with exactly `n_k`
-!     entries. `expandFactor` is not used in this case.
-!   - If `isExpand` is `.FALSE.` (default), an allocated vector is
-!     reallocated only when `SIZE(vec_k) /= n_k`.
-!   - If `isExpand` is `.TRUE.`, an allocated vector is kept when it
-!     has at least `n_k` entries, and reallocated with
-!     `n_k * expandFactor` entries otherwise.
-!   - `vec_k(1:n_k)` is set to zero. A newly allocated vector is zero
-!     everywhere; a kept, larger vector keeps its other entries.
-!   - When `vec_k` is present, `n_k` must be present too. This is
-!     not checked.
+! Each vector follows these rules on its own.
 !
-! Arguments:
-!   vec1, vec2 : REAL (REAL32 or REAL64), ALLOCATABLE, rank(1) - vectors
-!     to reallocate
-!   n1, n2 : INTEGER(I4B) - required sizes of `vec1` and `vec2`
-!   vec3 ... vec6 : REAL (REAL32 or REAL64), ALLOCATABLE, rank(1),
-!     OPTIONAL - more vectors to reallocate
-!   n3 ... n6 : INTEGER(I4B), OPTIONAL - required sizes of `vec3` to
-!     `vec6`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
+! 1. If the vector is not allocated, the routine allocates it with its
+!    required size. It ignores `expandFactor`.
+! 2. If the vector is allocated and `isExpand` is absent or `.FALSE.`,
+!    the routine reallocates it when its size differs.
+! 3. If `isExpand` is `.TRUE.` and the vector is too small, the routine
+!    reallocates it with the required size times `expandFactor`.
+! 4. If `isExpand` is `.TRUE.` and the vector is large enough, the
+!    routine keeps it.
 !
-! Returns:
-!   vec_k : `SIZE(vec_k) = n_k`, all entries zero
+! The routine sets the first `n1` entries of `vec1` to zero, and does
+! the same for the other vectors.
+! A reallocated vector is zero everywhere.
 !
-! Formula:
-!   $$\mathrm{SIZE}(\mathrm{vec}_k) = n_k, \quad \mathrm{vec}_k = 0$$
+! @warning
+! Give `n3` with `vec3`, and likewise for `vec4` to `vec6`. The routine
+! does not check this. A missing size gives undefined results.
+! @endwarning
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! REAL(DFP), ALLOCATABLE :: v1(:), v2(:), v3(:)
-!
-! ! two vectors
-! CALL Reallocate(v1, 2_I4B, v2, 5_I4B)
-! CALL OK(SIZE(v1) .EQ. 2_I4B, "size of v1 is 2")
-! CALL OK(SIZE(v2) .EQ. 5_I4B, "size of v2 is 5")
-! CALL OK(ALL(v2 .EQ. 0.0_DFP), "v2 is zero")
-!
-! ! three vectors, the old values are not kept
-! v1 = 1.0_DFP
-! CALL Reallocate(v1, 2_I4B, v2, 1_I4B, v3, 4_I4B)
-! CALL OK(ALL(v1 .EQ. 0.0_DFP), "v1 is reset")
-! CALL OK(SIZE(v2) .EQ. 1_I4B, "size of v2 is 1")
-! CALL OK(SIZE(v3) .EQ. 4_I4B, "size of v3 is 4")
-!
-! END PROGRAM main
-!```
+! - [test 17](|base|Utility/examples/Reallocate_test_17.F90)
+! - [test 28](|base|Utility/examples/Reallocate_test_28.F90)
+!   with `isExpand`
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Real64_R1_6(vec1, n1, vec2, &
@@ -2581,16 +1857,24 @@ INTERFACE Reallocate
                                                 vec5, n5, vec6, n6, &
                                                 isExpand, expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: vec1(:), vec2(:)
+    !! first and second vector to allocate or reallocate
     REAL(REAL64), ALLOCATABLE, OPTIONAL, INTENT(INOUT) :: vec3(:), &
                                                           vec4(:), &
                                                           vec5(:), vec6(:)
+    !! third to sixth vector to allocate or reallocate.
+    !! A vector that is absent is not touched.
     INTEGER(I4B), INTENT(IN) :: n1, n2
+    !! required sizes of `vec1` and `vec2`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: n3, n4, n5, n6
+    !! required sizes of `vec3` to `vec6`.
+    !! Give each size together with its vector.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, the routine keeps a vector that is large enough.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a vector that is too small gets its required size times
+    !! `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Real64_R1_6
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R1_6(vec1, n1, vec2, &
@@ -2598,16 +1882,24 @@ INTERFACE Reallocate
                                                 n4, vec5, n5, vec6, &
                                                 n6, isExpand, expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: vec1(:), vec2(:)
+    !! first and second vector to allocate or reallocate
     REAL(REAL32), ALLOCATABLE, OPTIONAL, INTENT(INOUT) :: vec3(:), &
                                                           vec4(:), &
                                                           vec5(:), vec6(:)
+    !! third to sixth vector to allocate or reallocate.
+    !! A vector that is absent is not touched.
     INTEGER(I4B), INTENT(IN) :: n1, n2
+    !! required sizes of `vec1` and `vec2`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: n3, n4, n5, n6
+    !! required sizes of `vec3` to `vec6`.
+    !! Give each size together with its vector.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if `.TRUE.`, the routine keeps a vector that is large enough.
+    !! Default is `.FALSE.`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! a vector that is too small gets its required size times
+    !! `expandFactor`. Used only if `isExpand` is `.TRUE.`.
+    !! Default is 1.
   END SUBROUTINE Reallocate_Real32_R1_6
 END INTERFACE Reallocate
 
@@ -2617,99 +1909,73 @@ END INTERFACE Reallocate
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-08-05
-! summary: Allocates or reallocates the A, IA, JA vectors of a sparse matrix.
+! summary: Allocates or reallocates the three vectors of a CSR matrix.
 !
-! Description:
-!   Reallocates the real vector `A` and the integer vectors `IA` and
-!   `JA` in one call, for example the value, row-pointer and column
-!   index vectors of a CSR matrix. On return `SIZE(A) = nA`,
-!   `SIZE(IA) = nIA` and `SIZE(JA) = nJA` unless `isExpand` keeps a
-!   larger vector, and the first entries are zero.
-!   The old values are not kept.
+! Reallocates the real vector `A` and the integer vectors `IA` and
+! `JA` in one call.
+! This suits the value, row-pointer and column-index vectors of a CSR
+! matrix. The old values are not kept.
 !
-!   - A vector that is not allocated is allocated with exactly the
-!     requested size. `expandFactor` is not used in this case.
-!   - If `isExpand` is `.FALSE.` (default), an allocated vector is
-!     reallocated only when its size differs.
-!   - If `isExpand` is `.TRUE.`, an allocated vector is kept when it
-!     is large enough, and reallocated with `n * expandFactor`
-!     entries otherwise.
-!   - The first `n` entries of each vector are set to zero. A newly
-!     allocated vector is zero everywhere; a kept, larger vector keeps
-!     its other entries.
+! Each vector is treated on its own, with `n` the requested size
+! (`nA`, `nIA` or `nJA`).
 !
-! Arguments:
-!   A : REAL (REAL32 or REAL64), ALLOCATABLE, rank(1) - values
-!   nA : INTEGER(I4B) - required size of `A`
-!   IA : INTEGER(I4B), ALLOCATABLE, rank(1) - first index vector
-!   nIA : INTEGER(I4B) - required size of `IA`
-!   JA : INTEGER(I4B), ALLOCATABLE, rank(1) - second index vector
-!   nJA : INTEGER(I4B) - required size of `JA`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
+! 1. A vector that is not allocated is allocated with exactly `n`
+!    entries. `expandFactor` is not used.
+! 2. If `isExpand` is false or absent, an allocated vector is
+!    reallocated only when its size is not `n`.
+! 3. If `isExpand` is true, an allocated vector is kept when it has at
+!    least `n` entries. Otherwise it is reallocated with
+!    `n * expandFactor` entries.
+! 4. The first `n` entries of each vector are set to zero. A newly
+!    allocated vector is zero everywhere.
 !
-! Returns:
-!   A, IA, JA : sizes `nA`, `nIA`, `nJA`, all entries zero
-!
-! Formula:
-!   $$\mathrm{SIZE}(A) = n_A, \; \mathrm{SIZE}(IA) = n_{IA}, \;
-!     \mathrm{SIZE}(JA) = n_{JA}$$
+! @note
+! A kept vector can be larger than `n`. Its entries after the first
+! `n` are not changed.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 18](|base|Utility/examples/Reallocate_test_18.F90)
+! - [test 21](|base|Utility/examples/Reallocate_test_21.F90)
+!   with `isExpand` and `expandFactor`
+! - [test 28](|base|Utility/examples/Reallocate_test_28.F90)
 !
-! REAL(DFP), ALLOCATABLE :: A(:)
-! INTEGER(I4B), ALLOCATABLE :: IA(:), JA(:)
-!
-! ! CSR storage of a 3x3 matrix with 5 nonzeros
-! CALL Reallocate(A, 5_I4B, IA, 4_I4B, JA, 5_I4B)
-! CALL OK(SIZE(A) .EQ. 5_I4B, "size of A is 5")
-! CALL OK(SIZE(IA) .EQ. 4_I4B, "size of IA is 4")
-! CALL OK(SIZE(JA) .EQ. 5_I4B, "size of JA is 5")
-! CALL OK(ALL(A .EQ. 0.0_DFP), "A is zero")
-! CALL OK(ALL(IA .EQ. 0_I4B) .AND. ALL(JA .EQ. 0_I4B), "IA, JA are zero")
-!
-! ! new sizes, the old values are not kept
-! A = 1.0_DFP
-! IA = 1_I4B
-! CALL Reallocate(A, 7_I4B, IA, 4_I4B, JA, 7_I4B)
-! CALL OK(SIZE(A) .EQ. 7_I4B, "size of A is 7")
-! CALL OK(ALL(IA .EQ. 0_I4B), "IA is reset")
-! CALL OK(SIZE(JA) .EQ. 7_I4B, "size of JA is 7")
-!
-! END PROGRAM main
-!```
+! See also: [[Reallocate_Real64_AI]]
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Real64_AIJ(A, nA, IA, nIA, JA, nJA, &
                                                isExpand, expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: A(:)
+    !! real vector, `SIZE(A) = nA` on return unless `isExpand` keeps a
+    !! larger one
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: IA(:), JA(:)
+    !! integer vectors, sizes `nIA` and `nJA` on return unless
+    !! `isExpand` keeps larger ones
     INTEGER(I4B), INTENT(IN) :: nA, nIA, nJA
+    !! requested sizes of `A`, `IA` and `JA`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true, a vector that is large enough is kept; default `.FALSE.`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! new size is `n * expandFactor` when a vector must grow; used only
+    !! if `isExpand` is true; default 1
   END SUBROUTINE Reallocate_Real64_AIJ
 
   MODULE PURE SUBROUTINE Reallocate_Real32_AIJ(A, nA, IA, nIA, JA, nJA, &
                                                isExpand, expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: A(:)
+    !! real vector, `SIZE(A) = nA` on return unless `isExpand` keeps a
+    !! larger one
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: IA(:), JA(:)
+    !! integer vectors, sizes `nIA` and `nJA` on return unless
+    !! `isExpand` keeps larger ones
     INTEGER(I4B), INTENT(IN) :: nA, nIA, nJA
+    !! requested sizes of `A`, `IA` and `JA`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true, a vector that is large enough is kept; default `.FALSE.`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! new size is `n * expandFactor` when a vector must grow; used only
+    !! if `isExpand` is true; default 1
   END SUBROUTINE Reallocate_Real32_AIJ
 END INTERFACE Reallocate
 
@@ -2721,88 +1987,69 @@ END INTERFACE Reallocate
 ! date: 2022-08-05
 ! summary: Allocates or reallocates a real vector and an integer vector.
 !
-! Description:
-!   Reallocates the real vector `A` and the integer vector `IA` in one
-!   call. On return `SIZE(A) = nA` and `SIZE(IA) = nIA` unless
-!   `isExpand` keeps a larger vector, and the first entries are zero.
-!   The old values are not kept.
+! Reallocates the real vector `A` and the integer vector `IA` in one
+! call. The old values are not kept.
 !
-!   - A vector that is not allocated is allocated with exactly the
-!     requested size. `expandFactor` is not used in this case.
-!   - If `isExpand` is `.FALSE.` (default), an allocated vector is
-!     reallocated only when its size differs.
-!   - If `isExpand` is `.TRUE.`, an allocated vector is kept when it
-!     is large enough, and reallocated with `n * expandFactor`
-!     entries otherwise.
-!   - The first `n` entries of each vector are set to zero. A newly
-!     allocated vector is zero everywhere; a kept, larger vector keeps
-!     its other entries.
+! Each vector is treated on its own, with `n` the requested size
+! (`nA` or `nIA`).
 !
-! Arguments:
-!   A : REAL (REAL32 or REAL64), ALLOCATABLE, rank(1) - values
-!   nA : INTEGER(I4B) - required size of `A`
-!   IA : INTEGER(I4B), ALLOCATABLE, rank(1) - index vector
-!   nIA : INTEGER(I4B) - required size of `IA`
-!   isExpand : LOGICAL(LGT), OPTIONAL - default `.FALSE.`
-!   expandFactor : INTEGER(I4B), OPTIONAL - default 1
+! 1. A vector that is not allocated is allocated with exactly `n`
+!    entries. `expandFactor` is not used.
+! 2. If `isExpand` is false or absent, an allocated vector is
+!    reallocated only when its size is not `n`.
+! 3. If `isExpand` is true, an allocated vector is kept when it has at
+!    least `n` entries. Otherwise it is reallocated with
+!    `n * expandFactor` entries.
+! 4. The first `n` entries of each vector are set to zero. A newly
+!    allocated vector is zero everywhere.
 !
-! Returns:
-!   A, IA : sizes `nA` and `nIA`, all entries zero
-!
-! Formula:
-!   $$\mathrm{SIZE}(A) = n_A, \; \mathrm{SIZE}(IA) = n_{IA}$$
+! @note
+! A kept vector can be larger than `n`. Its entries after the first
+! `n` are not changed.
+! @endnote
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE ReallocateUtility, ONLY: Reallocate
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
+! - [test 19](|base|Utility/examples/Reallocate_test_19.F90)
+! - [test 21](|base|Utility/examples/Reallocate_test_21.F90)
+!   with `isExpand` and `expandFactor`
+! - [test 28](|base|Utility/examples/Reallocate_test_28.F90)
 !
-! REAL(DFP), ALLOCATABLE :: A(:)
-! INTEGER(I4B), ALLOCATABLE :: IA(:)
-!
-! CALL Reallocate(A, 3_I4B, IA, 4_I4B)
-! CALL OK(SIZE(A) .EQ. 3_I4B, "size of A is 3")
-! CALL OK(SIZE(IA) .EQ. 4_I4B, "size of IA is 4")
-! CALL OK(ALL(A .EQ. 0.0_DFP), "A is zero")
-! CALL OK(ALL(IA .EQ. 0_I4B), "IA is zero")
-!
-! ! new sizes, the old values are not kept
-! A = 2.0_DFP
-! CALL Reallocate(A, 3_I4B, IA, 2_I4B)
-! CALL OK(ALL(A .EQ. 0.0_DFP), "A is reset")
-! CALL OK(SIZE(IA) .EQ. 2_I4B, "size of IA is 2")
-!
-! END PROGRAM main
-!```
+! See also: [[Reallocate_Real64_AIJ]]
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Real64_AI(A, nA, IA, nIA, isExpand, &
                                               expandFactor)
     REAL(REAL64), ALLOCATABLE, INTENT(INOUT) :: A(:)
+    !! real vector, `SIZE(A) = nA` on return unless `isExpand` keeps a
+    !! larger one
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: IA(:)
+    !! integer vector, `SIZE(IA) = nIA` on return unless `isExpand`
+    !! keeps a larger one
     INTEGER(I4B), INTENT(IN) :: nA, nIA
+    !! requested sizes of `A` and `IA`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true, a vector that is large enough is kept; default `.FALSE.`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! new size is `n * expandFactor` when a vector must grow; used only
+    !! if `isExpand` is true; default 1
   END SUBROUTINE Reallocate_Real64_AI
 
   MODULE PURE SUBROUTINE Reallocate_Real32_AI(A, nA, IA, nIA, isExpand, &
                                               expandFactor)
     REAL(REAL32), ALLOCATABLE, INTENT(INOUT) :: A(:)
+    !! real vector, `SIZE(A) = nA` on return unless `isExpand` keeps a
+    !! larger one
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: IA(:)
+    !! integer vector, `SIZE(IA) = nIA` on return unless `isExpand`
+    !! keeps a larger one
     INTEGER(I4B), INTENT(IN) :: nA, nIA
+    !! requested sizes of `A` and `IA`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
-    !! if true then we do not allocate if current size is more than required
-    !! in this case if the size is not enough then the new size
-    !! is expandFactor times required size
+    !! if true, a vector that is large enough is kept; default `.FALSE.`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! new size is `n * expandFactor` when a vector must grow; used only
+    !! if `isExpand` is true; default 1
   END SUBROUTINE Reallocate_Real32_AI
 END INTERFACE Reallocate
 

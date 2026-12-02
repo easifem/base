@@ -29,20 +29,43 @@ PUBLIC :: Arange
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: Returns a range of reals.
+! summary: Returns evenly spaced `REAL64` values from `istart` to `iend`.
 !
-! Returns a range of REAL64. Starting value is istart, iend,
-! and increment.
+! Returns a vector of `REAL64` values that starts at `istart` and
+! grows by `increment`. The default `increment` is 1.0.
+!
+! The last value is the one nearest to `iend`. It can be up to half an
+! increment beyond `iend`. For example, `Arange(0.0, 2.6, 1.0)` returns
+! 0, 1, 2 and 3.
+!
+! If `increment` points away from `iend`, the result is empty.
+!
+! @warning
+! If `istart` is on the wrong side of `iend` by at most half an
+! increment, the result holds `istart` instead of being empty. For
+! example, `Arange(1.0, 0.75)` returns 1.
+! @endwarning
+!
+! @note
+! `increment` must not be zero.
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|Utility/examples/Arange_test_3.F90)
+!
+! See also: [[Arange_Real32]], [[Arange_Int32]]
 
 INTERFACE Arange
   MODULE PURE FUNCTION Arange_Real64(istart, iend, increment) RESULT(ans)
     REAL(REAL64), INTENT(IN) :: istart
-    !! Start value of the array
+    !! first value of the vector
     REAL(REAL64), INTENT(IN) :: iend
-    !! End value of the array
+    !! value near which the vector stops
     REAL(REAL64), INTENT(IN), OPTIONAL :: increment
-    !! Array increment
+    !! step between two values; default 1.0
     REAL(REAL64), DIMENSION(:), ALLOCATABLE :: ans
+    !! the vector of values
   END FUNCTION Arange_Real64
 END INTERFACE Arange
 
@@ -52,40 +75,43 @@ END INTERFACE Arange
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: Returns a vector of reals
+! summary: Returns evenly spaced `REAL32` values from `istart` to `iend`.
 !
-! Returns a range of REAL32. Starting value is istart, iend,
-! and increment.
+! Returns a vector of `REAL32` values that starts at `istart` and
+! grows by `increment`. The default `increment` is 1.0.
 !
-! Example
+! The last value is the one nearest to `iend`. It can be up to half an
+! increment beyond `iend`. For example, `Arange(0.0, 2.6, 1.0)` returns
+! 0, 1, 2 and 3.
 !
-!```fortran
-! PROGRAM main
-! USE ArangeUtility, ONLY: Arange
-! USE Display_Method, ONLY: Display
-! IMPLICIT NONE
-! CALL Display(arange(1.0, 10.0, 3.0), "ans = ", &
-!              full=.TRUE., orient="row")
-! CALL Display(arange(1, 10, 2), "ans = ", &
-!              full=.TRUE., orient="row")
-! END PROGRAM main
-! !               ans =
-! ! ----------------------------------
-! !  1.0000   4.0000   7.0000  10.0000
-! !     ans =
-! ! -------------
-! ! 1  3  5  7  9
-!```
+! If `increment` points away from `iend`, the result is empty.
+!
+! @warning
+! If `istart` is on the wrong side of `iend` by at most half an
+! increment, the result holds `istart` instead of being empty. For
+! example, `Arange(1.0, 0.75)` returns 1.
+! @endwarning
+!
+! @note
+! `increment` must not be zero.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Arange_test_1.F90)
+!
+! See also: [[Arange_Real64]], [[Arange_Int32]]
 
 INTERFACE Arange
   MODULE PURE FUNCTION Arange_Real32(istart, iend, increment) RESULT(ans)
     REAL(REAL32), INTENT(IN) :: istart
-    !! Start value of the array
+    !! first value of the vector
     REAL(REAL32), INTENT(IN) :: iend
-    !! End value of the array
+    !! value near which the vector stops
     REAL(REAL32), INTENT(IN), OPTIONAL :: increment
-    !! Array increment
+    !! step between two values; default 1.0
     REAL(REAL32), DIMENSION(:), ALLOCATABLE :: ans
+    !! the vector of values
   END FUNCTION Arange_Real32
 END INTERFACE Arange
 
@@ -95,67 +121,85 @@ END INTERFACE Arange
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-17
-! summary: Returns a vector of integer
+! summary: Returns evenly spaced integers from `istart` to `iend`.
 !
-! Returns an array of integers given `istart`,  `iend`,  and
-! `increment` values.
+! Returns a vector of integers that starts at `istart` and grows by
+! `increment`. The default `increment` is 1.
 !
-! Default value of increment is 1.
+! The vector includes `iend` when the increment reaches it. Otherwise
+! it stops before `iend`. The kinds `INT8`, `INT16`, `INT32` and `INT64`
+! each have their own version.
 !
-! Calling example:
+! For example, `Arange(1, 10, 3)` returns 1, 4, 7 and 10.
+! `Arange(1, 10, 2)` returns 1, 3, 5, 7 and 9.
 !
-!```fortran
-! Arange(1,10,1)
-! Arange(1,10,2)
-!```
+! A negative `increment` gives a decreasing vector. If the range
+! holds no value, the result is empty.
 !
-! Example
+! @note
+! `increment` must not be zero.
+! @endnote
 !
-!```fortran
-! PROGRAM main
-! USE ArangeUtility, ONLY: Arange
-! USE Display_Method, ONLY: Display
-! IMPLICIT NONE
-! CALL Display(arange(1.0, 10.0, 3.0), "ans = ", &
-!              full=.TRUE., orient="row")
-! CALL Display(arange(1, 10, 2), "ans = ", &
-!              full=.TRUE., orient="row")
-! END PROGRAM main
-! !               ans =
-! ! ----------------------------------
-! !  1.0000   4.0000   7.0000  10.0000
-! !     ans =
-! ! -------------
-! ! 1  3  5  7  9
-!```
+! @warning
+! If `istart` is on the wrong side of `iend` by less than the size of
+! `increment`, the result holds `istart` instead of being empty. For
+! example, `Arange(5, 4, 2)` returns 5.
+!
+! The code counts the values in the kind of the arguments. The result
+! is wrong if `iend - istart`, or the count, does not fit in that kind.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Arange_test_1.F90)
+! - [test 2](|base|Utility/examples/Arange_test_2.F90)
+!   with and without increment, negative values and empty ranges
+!
+! See also: [[Arange_Real64]], [[Arange_Real32]]
 
 INTERFACE Arange
   MODULE PURE FUNCTION Arange_Int8(istart, iend, increment) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: istart
+    !! first value of the vector
     INTEGER(INT8), INTENT(IN) :: iend
+    !! value at which the vector stops
     INTEGER(INT8), INTENT(IN), OPTIONAL :: increment
+    !! step between two values; default 1
     INTEGER(INT8), DIMENSION(:), ALLOCATABLE :: ans
+    !! the vector of values
   END FUNCTION Arange_Int8
 
   MODULE PURE FUNCTION Arange_Int16(istart, iend, increment) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: istart
+    !! first value of the vector
     INTEGER(INT16), INTENT(IN) :: iend
+    !! value at which the vector stops
     INTEGER(INT16), INTENT(IN), OPTIONAL :: increment
+    !! step between two values; default 1
     INTEGER(INT16), DIMENSION(:), ALLOCATABLE :: ans
+    !! the vector of values
   END FUNCTION Arange_Int16
 
   MODULE PURE FUNCTION Arange_Int32(istart, iend, increment) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: istart
+    !! first value of the vector
     INTEGER(INT32), INTENT(IN) :: iend
+    !! value at which the vector stops
     INTEGER(INT32), INTENT(IN), OPTIONAL :: increment
+    !! step between two values; default 1
     INTEGER(INT32), DIMENSION(:), ALLOCATABLE :: ans
+    !! the vector of values
   END FUNCTION Arange_Int32
 
   MODULE PURE FUNCTION Arange_Int64(istart, iend, increment) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: istart
+    !! first value of the vector
     INTEGER(INT64), INTENT(IN) :: iend
+    !! value at which the vector stops
     INTEGER(INT64), INTENT(IN), OPTIONAL :: increment
+    !! step between two values; default 1
     INTEGER(INT64), DIMENSION(:), ALLOCATABLE :: ans
+    !! the vector of values
   END FUNCTION Arange_Int64
 END INTERFACE Arange
 
