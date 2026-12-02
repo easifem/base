@@ -22,21 +22,35 @@ PUBLIC :: FacetMatrix22
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Returns the facet matrix that couples the normal derivative of
+!   the test function with the trial function, for VMS-FEM for CFD.
 !
-!# Introduction
+! Builds the element matrix of a facet term in VMS-FEM for CFD.
+! The term couples the normal derivative of the pressure test function
+! with the pressure trial function.
+! The integral runs over the facet.
+! This version uses `tau = 1`.
 !
-! $$
-! \begin{aligned}\int_{\Gamma_{e}}{\bf n}\cdot\nabla\delta p\tau pdS &
-! =\delta p_{I}\left(\int_{\Gamma_{e}}\tau{\bf n}\cdot\nabla N^{I}N^{J}
-! dS\right)p_{J}\end{aligned}
-! $$
+! Let `nns1` be the number of shape functions `N` and `nns2` the number
+! of rows of `dNdXt` in `elemsd`. The result has shape `(nns2, nns1)`.
+! Row `I` belongs to the test function and column `J` to the trial
+! function.
+!
+! Formula:
+!   $$
+!   A^{IJ} = \int_{\Gamma_{e}} \tau\,
+!   \left({\bf n}\cdot\nabla N^{I}\right) N^{J}\,dS
+!   $$
+!
+! See also: [[FacetMatrix22_2]], [[FacetMatrix22_3]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix22_1( elemsd ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: elemsd
+  !! shape data of the element on the facet
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! facet matrix of shape `(nns2, nns1)`
 END FUNCTION FacetMatrix22_1
 END INTERFACE
 
@@ -49,23 +63,37 @@ END INTERFACE FacetMatrix22
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Returns the facet matrix that couples the normal derivative of
+!   the test function with the trial function, scaled by a constant.
 !
-!# Introduction
+! Builds the element matrix of a facet term in VMS-FEM for CFD.
+! The term couples the normal derivative of the pressure test function
+! with the pressure trial function.
+! The integral runs over the facet.
+! This version uses a constant `tau` given by `tauvar`.
 !
-! $$
-! \begin{aligned}\int_{\Gamma_{e}}{\bf n}\cdot\nabla\delta p\tau pdS &
-! =\delta p_{I}\left(\int_{\Gamma_{e}}\tau{\bf n}\cdot\nabla N^{I}N^{J}
-! dS\right)p_{J}\end{aligned}
-! $$
-
+! Let `nns1` be the number of shape functions `N` and `nns2` the number
+! of rows of `dNdXt` in `elemsd`. The result has shape `(nns2, nns1)`.
+! Row `I` belongs to the test function and column `J` to the trial
+! function.
+!
+! Formula:
+!   $$
+!   A^{IJ} = \int_{\Gamma_{e}} \tau\,
+!   \left({\bf n}\cdot\nabla N^{I}\right) N^{J}\,dS
+!   $$
+!
+! See also: [[FacetMatrix22_1]], [[FacetMatrix22_3]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix22_2( elemsd, tauvar ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: elemsd
+  !! shape data of the element on the facet
   REAL( DFP ), INTENT( IN ) :: tauvar
+  !! constant stabilisation parameter `tau`
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! facet matrix of shape `(nns2, nns1)`
 END FUNCTION FacetMatrix22_2
 END INTERFACE
 
@@ -78,23 +106,37 @@ END INTERFACE FacetMatrix22
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Returns the facet matrix that couples the normal derivative of
+!   the test function with the trial function, scaled by a variable.
 !
-!# Introduction
+! Builds the element matrix of a facet term in VMS-FEM for CFD.
+! The term couples the normal derivative of the pressure test function
+! with the pressure trial function.
+! The integral runs over the facet.
+! This version takes `tau` as `FEVariable_`.
+! It interpolates `tauvar` at the quadrature points.
 !
-! $$
-! \begin{aligned}\int_{\Gamma_{e}}{\bf n}\cdot\nabla\delta p\tau pdS &
-! =\delta p_{I}\left(\int_{\Gamma_{e}}\tau{\bf n}\cdot\nabla N^{I}N^{J}
-! dS\right)p_{J}\end{aligned}
-! $$
-
+! Let `nns1` be the number of shape functions `N` and `nns2` the number
+! of rows of `dNdXt` in `elemsd`. The result is meant to have shape
+! `(nns2, nns1)`, as in [[FacetMatrix22_1]].
+!
+! Formula:
+!   $$
+!   A^{IJ} = \int_{\Gamma_{e}} \tau\,
+!   \left({\bf n}\cdot\nabla N^{I}\right) N^{J}\,dS
+!   $$
+!
+! See also: [[FacetMatrix22_1]], [[FacetMatrix22_2]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix22_3( elemsd, tauvar ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: elemsd
+  !! shape data of the element on the facet
   TYPE( FEVariable_ ), INTENT( IN ) :: tauvar
+  !! stabilisation parameter `tau` as a finite element variable
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! facet matrix of shape `(nns2, nns1)`
 END FUNCTION FacetMatrix22_3
 END INTERFACE
 

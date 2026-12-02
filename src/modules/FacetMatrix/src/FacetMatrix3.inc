@@ -22,20 +22,52 @@ PUBLIC :: FacetMatrix3
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Facet matrix of the viscous traction against a scalar shape
+!   function for VMS-FEM for CFD, with `mu = 1` and `tau = 1`.
 !
-!# Introduction
+! Returns the element matrix of a facet term of VMS-FEM for CFD.
+! The term couples the viscous traction with a scalar shape function.
 !
-! $$
-! \int_{\Gamma_{e}\bigcap\Gamma^{h}}\tau_{E1}G_{12}(I,j,i)n_{j}N^{J}dS
-! $$
+! Rows come from the gradients of the shape functions.
+! Columns come from the shape functions.
+! Let `nns1` be the number of shape functions in `elemsd%dNdXt`.
+! Let `nns2` be the number in `elemsd%N`.
+! Let `nsd` be the spatial dimension.
+!
+! The facet integral is a sum over the quadrature points of the facet.
+! The weight of each point is `js * ws * thickness`.
+!
+! If `opt` is 1, the component index goes to the rows.
+! Then `ans` has `nsd * nns1` rows and `nns2` columns.
+! Any other value puts the component index in the columns.
+! Then `ans` has `nns1` rows and `nsd * nns2` columns.
+!
+! @note
+! This variant uses `mu = 1` and `tau = 1`.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - facet matrix, shaped as described above.
+!
+! Formula:
+!   $$ \int_{\Gamma_{e}\bigcap\Gamma^{h}}
+!   \tau_{E1}G_{12}(I,j,i)n_{j}N^{J}dS $$
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix3_test_1.F90)
+!
+! See also: [[FacetMatrix3_2]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix3_1( elemsd, opt ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: elemsd
+  !! shape data of the element on the facet
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! facet matrix
   INTEGER( I4B ), INTENT( IN ) :: opt
+  !! 1 puts the component index in the rows, other values in the columns
 END FUNCTION FacetMatrix3_1
 END INTERFACE
 
@@ -48,21 +80,54 @@ END INTERFACE FacetMatrix3
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Facet matrix of the viscous traction against a scalar shape
+!   function for VMS-FEM for CFD, with constant `mu` and `tau = 1`.
 !
-!# Introduction
+! Returns the element matrix of a facet term of VMS-FEM for CFD.
+! The term couples the viscous traction with a scalar shape function.
 !
-! $$
-! \int_{\Gamma_{e}\bigcap\Gamma^{h}}\tau_{E1}G_{12}(I,j,i)n_{j}N^{J}dS
-! $$
+! Rows come from the gradients of the shape functions.
+! Columns come from the shape functions.
+! Let `nns1` be the number of shape functions in `elemsd%dNdXt`.
+! Let `nns2` be the number in `elemsd%N`.
+! Let `nsd` be the spatial dimension.
+!
+! The facet integral is a sum over the quadrature points of the facet.
+! The weight of each point is `js * ws * thickness * mu`.
+!
+! If `opt` is 1, the component index goes to the rows.
+! Then `ans` has `nsd * nns1` rows and `nns2` columns.
+! Any other value puts the component index in the columns.
+! Then `ans` has `nns1` rows and `nsd * nns2` columns.
+!
+! @note
+! This variant uses `tau = 1`.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - facet matrix, shaped as described above.
+!
+! Formula:
+!   $$ \int_{\Gamma_{e}\bigcap\Gamma^{h}}
+!   \tau_{E1}G_{12}(I,j,i)n_{j}N^{J}dS $$
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix3_test_1.F90)
+!
+! See also: [[FacetMatrix3_1]], [[FacetMatrix3_3]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix3_2( elemsd, mu, opt ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: elemsd
+  !! shape data of the element on the facet
   REAL( DFP ), INTENT( IN ) :: mu
+  !! constant coefficient
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! facet matrix
   INTEGER( I4B ), INTENT( IN ) :: opt
+  !! 1 puts the component index in the rows, other values in the columns
 END FUNCTION FacetMatrix3_2
 END INTERFACE
 
@@ -75,22 +140,53 @@ END INTERFACE FacetMatrix3
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Facet matrix of the viscous traction against a scalar shape
+!   function for VMS-FEM for CFD, with constant `mu` and variable `tau`.
 !
-!# Introduction
+! Returns the element matrix of a facet term of VMS-FEM for CFD.
+! The term couples the viscous traction with a scalar shape function.
 !
-! $$
-! \int_{\Gamma_{e}\bigcap\Gamma^{h}}\tau_{E1}G_{12}(I,j,i)n_{j}N^{J}dS
-! $$
+! Rows come from the gradients of the shape functions.
+! Columns come from the shape functions.
+! Let `nns1` be the number of shape functions in `elemsd%dNdXt`.
+! Let `nns2` be the number in `elemsd%N`.
+! Let `nsd` be the spatial dimension.
+!
+! The facet integral is a sum over the quadrature points of the facet.
+! The weight of each point is `js * ws * thickness * mu * tau`.
+! The value `tau` is `tauvar` interpolated at the quadrature point.
+!
+! If `opt` is 1, the component index goes to the rows.
+! Then `ans` has `nsd * nns1` rows and `nns2` columns.
+! Any other value puts the component index in the columns.
+! Then `ans` has `nns1` rows and `nsd * nns2` columns.
+!
+! Returns:
+!   ans : REAL(DFP) - facet matrix, shaped as described above.
+!
+! Formula:
+!   $$ \int_{\Gamma_{e}\bigcap\Gamma^{h}}
+!   \tau_{E1}G_{12}(I,j,i)n_{j}N^{J}dS $$
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix3_test_1.F90)
+!
+! See also: [[FacetMatrix3_2]], [[FacetMatrix3_5]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix3_3( elemsd, mu, tauvar, opt ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: elemsd
+  !! shape data of the element on the facet
   REAL( DFP ), INTENT( IN ) :: mu
+  !! constant coefficient
   TYPE( FEVariable_ ), INTENT( IN ) :: tauvar
+  !! stabilization parameter `tau`, given at the quadrature points
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! facet matrix
   INTEGER( I4B ), INTENT( IN ) :: opt
+  !! 1 puts the component index in the rows, other values in the columns
 END FUNCTION FacetMatrix3_3
 END INTERFACE
 
@@ -103,21 +199,55 @@ END INTERFACE FacetMatrix3
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Facet matrix of the viscous traction against a scalar shape
+!   function for VMS-FEM for CFD, with variable `mu` and `tau = 1`.
 !
-!# Introduction
+! Returns the element matrix of a facet term of VMS-FEM for CFD.
+! The term couples the viscous traction with a scalar shape function.
 !
-! $$
-! \int_{\Gamma_{e}\bigcap\Gamma^{h}}\tau_{E1}G_{12}(I,j,i)n_{j}N^{J}dS
-! $$
+! Rows come from the gradients of the shape functions.
+! Columns come from the shape functions.
+! Let `nns1` be the number of shape functions in `elemsd%dNdXt`.
+! Let `nns2` be the number in `elemsd%N`.
+! Let `nsd` be the spatial dimension.
+!
+! The facet integral is a sum over the quadrature points of the facet.
+! The weight of each point is `js * ws * thickness * mu`.
+! The value `mu` is the argument `mu` interpolated at the point.
+!
+! If `opt` is 1, the component index goes to the rows.
+! Then `ans` has `nsd * nns1` rows and `nns2` columns.
+! Any other value puts the component index in the columns.
+! Then `ans` has `nns1` rows and `nsd * nns2` columns.
+!
+! @note
+! This variant uses `tau = 1`.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - facet matrix, shaped as described above.
+!
+! Formula:
+!   $$ \int_{\Gamma_{e}\bigcap\Gamma^{h}}
+!   \tau_{E1}G_{12}(I,j,i)n_{j}N^{J}dS $$
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix3_test_1.F90)
+!
+! See also: [[FacetMatrix3_1]], [[FacetMatrix3_5]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix3_4( elemsd, mu, opt ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: elemsd
+  !! shape data of the element on the facet
   TYPE( FEVariable_ ), INTENT( IN ) :: mu
+  !! coefficient, given at the quadrature points
   INTEGER( I4B ), INTENT( IN ) :: opt
+  !! 1 puts the component index in the rows, other values in the columns
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! facet matrix
 END FUNCTION FacetMatrix3_4
 END INTERFACE
 
@@ -130,22 +260,54 @@ END INTERFACE FacetMatrix3
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Facet matrix of the viscous traction against a scalar shape
+!   function for VMS-FEM for CFD, with variable `mu` and `tau`.
 !
-!# Introduction
+! Returns the element matrix of a facet term of VMS-FEM for CFD.
+! The term couples the viscous traction with a scalar shape function.
 !
-! $$
-! \int_{\Gamma_{e}\bigcap\Gamma^{h}}\tau_{E1}G_{12}(I,j,i)n_{j}N^{J}dS
-! $$
+! Rows come from the gradients of the shape functions.
+! Columns come from the shape functions.
+! Let `nns1` be the number of shape functions in `elemsd%dNdXt`.
+! Let `nns2` be the number in `elemsd%N`.
+! Let `nsd` be the spatial dimension.
+!
+! The facet integral is a sum over the quadrature points of the facet.
+! The weight of each point is `js * ws * thickness * mu * tau`.
+! The values `mu` and `tau` are the arguments `mu` and `tauvar`,
+! interpolated at the point.
+!
+! If `opt` is 1, the component index goes to the rows.
+! Then `ans` has `nsd * nns1` rows and `nns2` columns.
+! Any other value puts the component index in the columns.
+! Then `ans` has `nns1` rows and `nsd * nns2` columns.
+!
+! Returns:
+!   ans : REAL(DFP) - facet matrix, shaped as described above.
+!
+! Formula:
+!   $$ \int_{\Gamma_{e}\bigcap\Gamma^{h}}
+!   \tau_{E1}G_{12}(I,j,i)n_{j}N^{J}dS $$
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix3_test_1.F90)
+!
+! See also: [[FacetMatrix3_3]], [[FacetMatrix3_4]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix3_5( elemsd, mu, tauvar, opt ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: elemsd
+  !! shape data of the element on the facet
   TYPE( FEVariable_ ), INTENT( IN ) :: mu
+  !! coefficient, given at the quadrature points
   TYPE( FEVariable_ ), INTENT( IN ) :: tauvar
+  !! stabilization parameter `tau`, given at the quadrature points
   INTEGER( I4B ), INTENT( IN ) :: opt
+  !! 1 puts the component index in the rows, other values in the columns
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! facet matrix
 END FUNCTION FacetMatrix3_5
 END INTERFACE
 
