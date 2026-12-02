@@ -16,8 +16,9 @@
 !
 
 MODULE CSRMatrix_DiagonalScalingMethods
-USE GlobalData, ONLY: I4B, DFP, LGT
 USE BaseType, ONLY: CSRMatrix_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 
@@ -27,18 +28,61 @@ PUBLIC :: DiagonalScaling
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-02
+! summary: Scales a CSR matrix by its own diagonal.
+!
+! This routine reads the diagonal `D` of `obj`. It then divides the
+! entries of `obj` by a function of `D`, as set by `side` and `OPERATOR`.
+! The entries of `obj` change in place.
+!
+! The routine reads the diagonal before it changes any entry. The
+! scaling therefore uses the original diagonal.
+!
+! The values of `side` are `"LEFT"`, `"RIGHT"` and `"BOTH"`. The
+! lower-case and capitalized forms also work. With `OPERATOR="SQRT"`,
+! the routine divides entry `A(i,j)` by:
+!
+! - `SQRT(ABS(D(i)))` for `"LEFT"`;
+! - `SQRT(ABS(D(j)))` for `"RIGHT"`;
+! - `SQRT(ABS(D(i) * D(j)))` for `"BOTH"`.
+!
+! With `OPERATOR="NONE"`, the routine divides entry `A(i,j)` by:
+!
+! - `D(i)` for `"LEFT"`;
+! - `D(j)` for `"RIGHT"`;
+! - `D(i) * D(j)` for `"BOTH"`.
+!
+! If `obj` is symmetric and has a positive diagonal, `"BOTH"` with
+! `"SQRT"` gives a matrix with unit diagonal.
+!
+! @note
+! An unknown `side` or `OPERATOR` leaves `obj` unchanged. The routine
+! raises no error.
+! @endnote
+!
+! @warning
+! A zero diagonal entry gives a division by zero for `"RIGHT"` with
+! `"SQRT"` and for every `"NONE"` case. For `"LEFT"` and `"BOTH"` with
+! `"SQRT"`, the routine skips entries whose scale factor is zero.
+! @endwarning
+!
+! Examples
+!
+! - [test 2](|base|CSRMatrix/examples/DiagonalScaling_test_2.F90)
+!
+! See also: [[csrmat_DiagonalScaling_2]]
+
 INTERFACE
   MODULE SUBROUTINE csrmat_DiagonalScaling_1(obj, side, OPERATOR)
     CLASS(CSRMatrix_), INTENT(INOUT) :: obj
+    !! The matrix to scale. A row without a stored diagonal entry
+    !! has `D(i) = 0`.
     CHARACTER(*), INTENT(IN) :: side
-    !! LEFT
-    !! RIGHT
-    !! BOTH
+    !! Side to scale: `"LEFT"`, `"RIGHT"` or `"BOTH"`.
     CHARACTER(*), OPTIONAL, INTENT(IN) :: OPERATOR
-    !!
-    !! SQRT <-- default
-    !! NONE
-    !!
+    !! Function of the diagonal to divide by: `"SQRT"` or `"NONE"`.
+    !! Default is `"SQRT"`.
   END SUBROUTINE csrmat_DiagonalScaling_1
 END INTERFACE
 
@@ -50,21 +94,57 @@ END INTERFACE DiagonalScaling
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-02
+! summary: Scales a CSR matrix by a given diagonal.
+!
+! This routine divides the entries of `obj` by a function of the vector
+! `diag`, as set by `side` and `OPERATOR`. The entries of `obj` change
+! in place.
+!
+! The values of `side` are `"LEFT"`, `"RIGHT"` and `"BOTH"`. The
+! lower-case and capitalized forms also work. With `OPERATOR="SQRT"`,
+! the routine divides entry `A(i,j)` by:
+!
+! - `SQRT(ABS(diag(i)))` for `"LEFT"`;
+! - `SQRT(ABS(diag(j)))` for `"RIGHT"`;
+! - `SQRT(ABS(diag(i) * diag(j)))` for `"BOTH"`.
+!
+! With `OPERATOR="NONE"`, the routine divides entry `A(i,j)` by:
+!
+! - `diag(i)` for `"LEFT"`;
+! - `diag(j)` for `"RIGHT"`;
+! - `diag(i) * diag(j)` for `"BOTH"`.
+!
+! @note
+! An unknown `side` or `OPERATOR` leaves `obj` unchanged. The routine
+! raises no error.
+! @endnote
+!
+! @warning
+! A zero entry in `diag` gives a division by zero for `"RIGHT"` with
+! `"SQRT"` and for every `"NONE"` case. For `"LEFT"` and `"BOTH"` with
+! `"SQRT"`, the routine skips entries whose scale factor is zero.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/DiagonalScaling_test_1.F90)
+!
+! See also: [[csrmat_DiagonalScaling_1]]
+
 INTERFACE
   MODULE SUBROUTINE csrmat_DiagonalScaling_2(obj, side, diag, OPERATOR)
     CLASS(CSRMatrix_), INTENT(INOUT) :: obj
+    !! The matrix to scale.
     CHARACTER(*), INTENT(IN) :: side
-    !! LEFT
-    !! RIGHT
-    !! BOTH
+    !! Side to scale: `"LEFT"`, `"RIGHT"` or `"BOTH"`.
     REAL(DFP), INTENT(IN) :: diag(:)
-    !! Use this diagonal if present
-    !!
+    !! Scaling vector. `"LEFT"` reads `diag(i)` for each row `i`;
+    !! `"RIGHT"` reads `diag(j)` for each column `j`.
     CHARACTER(*), OPTIONAL, INTENT(IN) :: OPERATOR
-    !!
-    !! SQRT <-- default
-    !! NONE
-    !!
+    !! Function of `diag` to divide by: `"SQRT"` or `"NONE"`.
+    !! Default is `"SQRT"`.
   END SUBROUTINE csrmat_DiagonalScaling_2
 END INTERFACE
 

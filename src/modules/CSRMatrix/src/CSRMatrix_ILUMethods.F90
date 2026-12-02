@@ -32,49 +32,69 @@ PUBLIC :: getILUK
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 July 2021
-! summary: Returns the ILUT precondition
+! date: 2021-07-18
+! summary: Computes the ILUT factorization in MSR format
 !
-!# Introduction
+! Builds the ILUT preconditioner of the matrix `obj`. ILUT is an
+! incomplete LU factorization with a dual truncation rule.
 !
-! This routine builds the ILUT precondition. Incomplete LU factorization with
-! dual truncation mechanism.
+! The rule works on each row of `L` and `U` in two ways.
 !
-! - `obj` matrix stored in Compressed Sparse Row format.
-! - `lfil` = integer. The fill-in parameter. Each row of L and each row of U
-! will have a maximum of lfil elements (excluding the diagonal element). lfil
-! must be .ge. 0.
-! - `droptol` = real*8. Sets the threshold for dropping small terms in the
-! factorization. See below for details on dropping strategy.
+! 1. It drops an entry of `L` whose magnitude is at most `droptol`.
+!    For `U`, the limit is `droptol` times the average magnitude of the
+!    entries in that row of `obj`.
+! 2. It keeps only the `lfil` largest entries of each row of `L`, and
+!    the `lfil - 1` largest off-diagonal entries of each row of `U`.
 !
-! - `ALU,JLU`, matrix stored in Modified Sparse Row (MSR) Format containing
-! the L and U factors together. The diagonal (stored in ALU(1:n) ) is
-! inverted. Each ith row of the ALU,JLU matrix contains the ith row of L
-! (excluding the diagonal entry=1) followed by the ith row of U.
-! - JU = integer array of length n containing the pointers to the beginning
-! of each row of U in the matrix ALU,JLU.
+! Use `droptol = 0` to keep only the largest entries. Use `lfil`
+! equal to the number of rows to get a plain threshold method. Then the
+! amount of fill-in is hard to predict.
 !
-! The diagonal elements of the input matrix must be nonzero (at least
-! 'structurally'). Dual drop strategy works as follows:
+! The factors come back in Modified Sparse Row (MSR) format, in `ALU` and
+! `JLU`. The routine allocates both arrays. `ALU(1:n)` holds the inverse
+! of the diagonal of `U`, where `n` is the number of rows. Row `i` holds
+! the strictly lower part of row `i` of `L` first, then the upper part of
+! row `i` of `U`. The unit diagonal of `L` is not stored. `JU(i)` gives
+! the position in `ALU` where row `i` of `U` starts.
 !
-! - Theresholding in L and U as set by `droptol`. Any element whose
-! MAGNITUDE is less than some tolerance (relative to the abs value of
-! diagonal element in U) is dropped.
-! - Keeping only the largest `lfil` elements in the ith row of L and the
-! largest `lfil` elements in the ith row of `U` (excluding diagonal elements).
-! - Flexibility: one  can use  `droptol=0` to get  a strategy  based on
-! keeping the largest elements in each row  of `L` and `U`.
-! - Taking `droptol .ne. 0` but `lfil=n` will give the usual threshold
-! strategy (however, fill-in is then mpredictible).
+! The size of `ALU` and `JLU` is `2 * (lfil + 1) * n`. The factors fill
+! only the first `JLU(n + 1) - 1` entries.
+!
+! @note
+! A zero pivot does not stop the routine. It replaces the pivot by a
+! small multiple of the average magnitude of the row.
+! @endnote
+!
+! @warning
+! The memory grows with `lfil * n`. A large `lfil`, such as `lfil = n`,
+! needs memory of order `n**2`.
+! @endwarning
+!
+! @note
+! On any error the routine prints a message and stops the program. Errors
+! are a zero row, an invalid `lfil` and a wrong input matrix.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/getILUT_test_1.F90)
+!
+! See also: [[csrMat_getILUT2]], [[csrMat_getILUTP1]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUT1(obj, ALU, JLU, JU, lfil, droptol)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix in CSR format
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ALU(:)
+    !! values of the `L` and `U` factors in MSR format
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: JLU(:)
+    !! index array of the MSR format, same size as `ALU`
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: JU(:)
+    !! start of each row of `U` in `ALU`, size `n`
     INTEGER(I4B), INTENT(IN) :: lfil
+    !! fill-in limit per row of `L` and of `U`, `lfil >= 0`
     REAL(DFP), INTENT(IN) :: droptol
+    !! drop tolerance
   END SUBROUTINE csrMat_getILUT1
 END INTERFACE
 
@@ -87,26 +107,39 @@ END INTERFACE getILUT
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 July 2021
-! summary: Returns the ILUT precondition
+! date: 2021-07-18
+! summary: Computes the ILUT factorization as a `CSRMatrix_`
 !
-!# Introduction
-! This routine builds the ILUT precondition. Incomplete LU factorization with
-! dual truncation mechanism.
+! Builds the ILUT preconditioner of the matrix `obj`. ILUT is an
+! incomplete LU factorization with a dual truncation rule.
 !
-! This routine calls `csrMat_getILUT1`. The only difference between
-! this routine and `csrMat_getILUT1` is that the present routine
-! returns ILU data in `CSRMatrix_` format. However, the `csrMat_getILUT1`
-! returns the ILU data in MSR format.
+! This routine gives the same factors as [[csrMat_getILUT1]]. It returns
+! them as a `CSRMatrix_` instead of MSR arrays.
 !
-! This routine calls `MSRCSR` routine from Sparsekit lib.
+! `Pmat` holds `L` without its unit diagonal, together with `U` and its
+! diagonal. `Pmat` holds the diagonal of `U` itself, not its inverse.
+!
+! @note
+! On any error the routine prints a message and stops the program. Errors
+! are a zero row, an invalid `lfil` and a wrong input matrix.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/getILUT_test_1.F90)
+!
+! See also: [[csrMat_getILUT1]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUT2(obj, Pmat, lfil, droptol)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix in CSR format
     TYPE(CSRMatrix_), INTENT(INOUT) :: Pmat
+    !! the `L` and `U` factors
     INTEGER(I4B), INTENT(IN) :: lfil
+    !! fill-in limit per row of `L` and of `U`, `lfil >= 0`
     REAL(DFP), INTENT(IN) :: droptol
+    !! drop tolerance
   END SUBROUTINE csrMat_getILUT2
 END INTERFACE
 
@@ -119,75 +152,85 @@ END INTERFACE getILUT
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 July 2021
-! summary: Returns the ILUT precondition
+! date: 2021-07-18
+! summary: Computes the ILUTP factorization in MSR format
 !
-!# Introduction
+! Builds the ILUTP preconditioner of the matrix `obj`. ILUTP is ILUT with
+! column pivoting. It is an incomplete LU factorization with a dual
+! truncation rule.
 !
-! This routine builds the ILUTP precondition. ILUT with pivoting, incomplete
-! LU factorization with dual truncation mechanism
+! The rule works on each row of `L` and `U` in two ways.
 !
-! - `obj` matrix stored in Compressed Sparse Row format.
-! - `lfil` denotes the fill-in parameter. Each row of L and each row of U
-! will have a maximum of lfil elements (excluding the diagonal element).
-! lfil
-! must be .ge. 0.
-! - `droptol` sets the threshold for dropping small terms in the
-! factorization. See below for details on dropping strategy.
-! - `permtol` = tolerance ratio used to determine whether or not to permute
-! two columns.  At step i columns i and j are permuted when
+! 1. It drops an entry of `L` whose magnitude is at most `droptol`.
+!    For `U`, the limit is `droptol` times the average magnitude of the
+!    entries in that row of `obj`.
+! 2. It keeps only the `lfil` largest entries of each row of `L`, and
+!    the `lfil - 1` largest off-diagonal entries of each row of `U`.
 !
-! `abs(a(i,j))*permtol .gt. abs(a(i,i))`.
+! The routine may swap columns during the factorization. At step `i`,
+! it swaps columns `i` and `j` when `abs(a(i,j)) * permtol` exceeds
+! `abs(a(i,i))`. Use `permtol = 0` to never swap. Values from `0.01`
+! to `0.1` work well. Set `mbloc` to the number of rows to allow swaps in the
+! whole matrix. A smaller `mbloc` allows swaps only inside diagonal
+! blocks of that size. This helps in PDE problems with several unknowns
+! per node.
 !
-! - permtol=0 implies never permute; good values 0.1 to 0.01
+! `IPERM(1:n)` holds the old number of each unknown. `IPERM(n+1:2*n)`
+! holds the new number of each unknown.
 !
-! - `mbloc` = if desired, permuting can be done only within the diagonal
-! blocks of size mbloc. Useful for PDE problems with several degrees of
-! freedom.. If feature not wanted take mbloc=n.
+! The factors come back in Modified Sparse Row (MSR) format, in `ALU` and
+! `JLU`. The routine allocates both arrays and makes them larger until
+! the factors fit. `ALU(1:n)` holds the inverse of the diagonal of `U`,
+! where `n` is the number of rows. Row `i` holds the strictly lower part
+! of row `i` of `L` first, then the upper part of row `i` of `U`. The
+! unit diagonal of `L` is not stored. `JU(i)` gives the position in `ALU`
+! where row `i` of `U` starts.
 !
-! `iperm` = contains the permutation arrays. iperm(1:n) = old numbers of
-! unknowns iperm(n+1:2*n) = reverse permutation = new unknowns.
+! @note
+! The factors are those of `A P`, where `P` permutes the columns:
+! column `j` of `A P` is column `IPERM(j)` of `A`. The column indices
+! of the factors use the new numbering. If `y` solves `L U y = b`, then
+! `x(IPERM(j)) = y(j)` solves `A x = b`.
+! @endnote
 !
-! TO AVOID PERMUTING THE SOLUTION VECTORS ARRAYS FOR EACH LU-SOLVE, THE
-! MATRIX A IS PERMUTED ON RETURN. All column indices are changed. SIMILARLY
-! FOR THE U MATRIX. To permute the matrix back to its original state use the
-! loop:
+! @warning
+! The routine changes `obj`. On return, `obj%csr%JA` holds the new
+! column numbers. To get the original numbers back, set
+! `obj%csr%JA(k) = IPERM(obj%csr%JA(k))` for every `k`.
+! @endwarning
 !
-!```fortran
-!  do k=ia(1), ia(n+1)-1
-!    ja(k) = iperm(ja(k))
-!  enddo
-!```
+! @note
+! On any error the routine prints a message and stops the program. Errors
+! are a zero row, an invalid `lfil` and a wrong input matrix.
+! @endnote
 !
-! - `ALU,JLU`, matrix stored in Modified Sparse Row (MSR) Format containing
-! the L and U factors together. The diagonal (stored in ALU(1:n) ) is
-! inverted. Each ith row of the ALU,JLU matrix contains the ith row of L
-! (excluding the diagonal entry=1) followed by the ith row of U.
-! - JU = integer array of length n containing the pointers to the beginning
-! of each row of U in the matrix ALU,JLU.
+! Examples
 !
-! - Theresholding in L and U as set by `droptol`. Any element whose
-! MAGNITUDE is less than some tolerance (relative to the abs value of
-! diagonal element in U) is dropped.
-! - Keeping only the largest `lfil` elements in the ith row of L and the
-! largest `lfil` elements in the ith row of `U` (excluding diagonal elements).
-! - Flexibility: one  can use  `droptol=0` to get  a strategy  based on
-! keeping the largest elements in each row  of `L` and `U`.
-! - Taking `droptol .ne. 0` but `lfil=n` will give the usual threshold
-! strategy (however, fill-in is then mpredictible).
+! - [test 1](|base|CSRMatrix/examples/getILUTP_test_1.F90)
+!
+! See also: [[csrMat_getILUTP2]], [[csrMat_getILUT1]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUTP1(obj, ALU, JLU, JU, lfil, droptol, &
     & permtol, mbloc, IPERM)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix in CSR format
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ALU(:)
+    !! values of the `L` and `U` factors in MSR format
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: JLU(:)
+    !! index array of the MSR format, same size as `ALU`
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: JU(:)
+    !! start of each row of `U` in `ALU`, size `n`
     INTEGER(I4B), INTENT(IN) :: lfil
+    !! fill-in limit per row of `L` and of `U`, `lfil >= 0`
     REAL(DFP), INTENT(IN) :: droptol
+    !! drop tolerance
     REAL(DFP), INTENT(IN) :: permtol
+    !! tolerance ratio for column swaps, 0 means never swap
     INTEGER(I4B), INTENT(IN) :: mbloc
+    !! size of the diagonal blocks that limit the column swaps
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: IPERM(:)
+    !! permutation arrays, size `2 * n`
   END SUBROUTINE csrMat_getILUTP1
 END INTERFACE
 
@@ -200,26 +243,58 @@ END INTERFACE getILUTP
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 July 2021
-! summary: Returns the ILUT precondition
+! date: 2021-07-18
+! summary: Computes the ILUTP factorization as a `CSRMatrix_`
 !
-!# Introduction
-! This routine builds the ILUTP precondition. ILUT with pivoting, incomplete
-! LU factorization with dual truncation mechanism
+! Builds the ILUTP preconditioner of the matrix `obj`. ILUTP is ILUT with
+! column pivoting.
 !
-! This routine calls `csrMat_getILUTP1`.
-! This routine calls `MSRCSR` from Sparsekit
+! This routine gives the same factors as [[csrMat_getILUTP1]]. It returns
+! them as a `CSRMatrix_` instead of MSR arrays. See that routine for the
+! meaning of `permtol`, `mbloc` and `IPERM`.
+!
+! `Pmat` holds `L` without its unit diagonal, together with `U` and its
+! diagonal. `Pmat` holds the diagonal of `U` itself, not its inverse.
+!
+! @note
+! The column indices of `Pmat` use the new numbering given by `IPERM`,
+! as in [[csrMat_getILUTP1]].
+! @endnote
+!
+! @warning
+! The routine changes `obj`. On return, `obj%csr%JA` holds the new
+! column numbers. To get the original numbers back, set
+! `obj%csr%JA(k) = IPERM(obj%csr%JA(k))` for every `k`.
+! @endwarning
+!
+! @note
+! On any error the routine prints a message and stops the program. Errors
+! are a zero row, an invalid `lfil` and a wrong input matrix.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/getILUTP_test_1.F90)
+!
+! See also: [[csrMat_getILUTP1]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUTP2(obj, Pmat, lfil, droptol, permtol, &
     & mbloc, IPERM)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix in CSR format
     TYPE(CSRMatrix_), INTENT(INOUT) :: Pmat
+    !! the `L` and `U` factors
     INTEGER(I4B), INTENT(IN) :: lfil
+    !! fill-in limit per row of `L` and of `U`, `lfil >= 0`
     REAL(DFP), INTENT(IN) :: droptol
+    !! drop tolerance
     REAL(DFP), INTENT(IN) :: permtol
+    !! tolerance ratio for column swaps, 0 means never swap
     INTEGER(I4B), INTENT(IN) :: mbloc
+    !! size of the diagonal blocks that limit the column swaps
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: IPERM(:)
+    !! permutation arrays, size `2 * n`
   END SUBROUTINE csrMat_getILUTP2
 END INTERFACE
 
@@ -228,55 +303,65 @@ INTERFACE getILUTP
 END INTERFACE getILUTP
 
 !----------------------------------------------------------------------------
-!                                                       getILUTD@ILUTMethods
+!                                                        getILUD@ILUTMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 July 2021
-! summary: Returns the ILUT precondition
+! date: 2021-07-18
+! summary: Computes the ILUD factorization in MSR format
 !
-!# Introduction
+! Builds the ILUD preconditioner of the matrix `obj`. ILUD is an
+! incomplete LU factorization with threshold dropping.
 !
-! This routine computes the ILU factorization with standard threshold
-! dropping: at ith step of elimination, an element a(i,j) in row i is dropped
-! if it satisfies the criterion:
+! The routine drops an entry of `L` whose magnitude is at most
+! `droptol`. For `U`, the limit is `droptol` times the magnitude of the
+! diagonal entry of `U` in that row. Unlike ILUT, there is no limit on
+! the number of entries per row.
 !
-! - abs(a(i,j)) < tol, that is, average magnitude of elements in row i of A
-! - There is no control on memory size required for the factors as is done in
-! ILUT.
-! - This routines computes also various diagonal compensation ILU's such
-! MILU. These are defined through the parameter `alph`
+! The parameter `alpha` sets the diagonal compensation. For each row,
+! the routine sums the dropped entries. It adds `alpha` times this sum
+! to the diagonal entry of `U`. With `alpha = 0` the method is ILU with
+! threshold. With `alpha = 1` it is MILU with threshold.
 !
-! - alph = diagonal compensation parameter, alph*(sum of all dropped out
-! elements in a given row) is added to the diagonal element of U of the
-! factorization
-!   - alph = 0 means the scheme is ILU with threshold,
-!   - alph = 1 means the scheme is MILU with threshold.
-! - droptol = Threshold parameter for dropping small terms in the
-! factorization. During the elimination, a term a(i,j) is dropped whenever abs
-! (a(i,j)) .lt. tol * [weighted norm of row i]. Here weighted norm = 1-norm /
-! number of nnz elements in the row.
-! - `obj` matrix stored in Compressed Sparse Row format.
+! The factors come back in Modified Sparse Row (MSR) format, in `ALU` and
+! `JLU`. The routine allocates both arrays and makes them larger until
+! the factors fit. It tries at most five times. `ALU(1:n)` holds the
+! inverse of the diagonal of `U`, where `n` is the number of rows. Row
+! `i` holds the strictly lower part of row `i` of `L` first, then the
+! upper part of row `i` of `U`. The unit diagonal of `L` is not stored.
+! `JU(i)` gives the position in `ALU` where row `i` of `U` starts.
 !
-! - `ALU,JLU`, matrix stored in Modified Sparse Row (MSR) Format containing
-! the L and U factors together. The diagonal (stored in ALU(1:n) ) is
-! inverted. Each ith row of the ALU,JLU matrix contains the ith row of L
-! (excluding the diagonal entry=1) followed by the ith row of U.
-! - JU = integer array of length n containing the pointers to the beginning
-! of each row of U in the matrix ALU,JLU.
+! @note
+! A zero pivot does not stop the routine. It replaces the pivot by a
+! small multiple of the average magnitude of the row.
+! @endnote
 !
-! - Theresholding in L and U as set by `droptol`. Any element whose
-! MAGNITUDE is less than some tolerance (relative to the abs value of
-! diagonal element in U) is dropped.
+! @note
+! On any error the routine prints a message and stops the program. Errors
+! are a zero row and a wrong input matrix. Too small an array after five
+! tries is also an error.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/getILUD_test_1.F90)
+!
+! See also: [[csrMat_getILUD2]], [[csrMat_getILUDP1]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUD1(obj, ALU, JLU, JU, alpha, droptol)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix in CSR format
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ALU(:)
+    !! values of the `L` and `U` factors in MSR format
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: JLU(:)
+    !! index array of the MSR format, same size as `ALU`
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: JU(:)
+    !! start of each row of `U` in `ALU`, size `n`
     REAL(DFP), INTENT(IN) :: alpha
+    !! diagonal compensation parameter, 0 for ILU, 1 for MILU
     REAL(DFP), INTENT(IN) :: droptol
+    !! drop tolerance
   END SUBROUTINE csrMat_getILUD1
 END INTERFACE
 
@@ -285,29 +370,45 @@ INTERFACE getILUD
 END INTERFACE getILUD
 
 !----------------------------------------------------------------------------
-!                                                          ILUD@ILUTMethods
+!                                                       getILUD@ILUTMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 July 2021
-! summary: Returns the ILUT precondition
+! date: 2021-07-18
+! summary: Computes the ILUD factorization as a `CSRMatrix_`
 !
-!# Introduction
+! Builds the ILUD preconditioner of the matrix `obj`. ILUD is an
+! incomplete LU factorization with threshold dropping.
 !
-! This routine computes the ILU factorization with standard threshold
-! dropping: at ith step of elimination, an element a(i,j) in row i is dropped
-! if it satisfies the criterion:
+! This routine gives the same factors as [[csrMat_getILUD1]]. It returns
+! them as a `CSRMatrix_` instead of MSR arrays. See that routine for the
+! meaning of `alpha` and `droptol`.
 !
-! This routine is similar to csrMat_getILUD1, but in this case the
-! matrix PMat is in CSRMatrix_ format, and it contains the ILU factorization
+! `Pmat` holds `L` without its unit diagonal, together with `U` and its
+! diagonal. `Pmat` holds the diagonal of `U` itself, not its inverse.
 !
+! @note
+! On any error the routine prints a message and stops the program. Errors
+! are a zero row and a wrong input matrix. Too small an array after five
+! tries is also an error.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/getILUD_test_1.F90)
+!
+! See also: [[csrMat_getILUD1]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUD2(obj, Pmat, alpha, droptol)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix in CSR format
     TYPE(CSRMatrix_), INTENT(INOUT) :: Pmat
+    !! the `L` and `U` factors
     REAL(DFP), INTENT(IN) :: alpha
+    !! diagonal compensation parameter, 0 for ILU, 1 for MILU
     REAL(DFP), INTENT(IN) :: droptol
+    !! drop tolerance
   END SUBROUTINE csrMat_getILUD2
 END INTERFACE
 
@@ -320,62 +421,86 @@ END INTERFACE getILUD
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 July 2021
-! summary: Returns the ILUDP precondition
+! date: 2021-07-18
+! summary: Computes the ILUDP factorization in MSR format
 !
-! # Introduction
+! Builds the ILUDP preconditioner of the matrix `obj`. ILUDP is ILUD
+! with column pivoting. It is an incomplete LU factorization with
+! threshold dropping.
 !
-! This routine computes ILUDP preconditioner, incomplete LU factorization
-! with standard droppoing strategy.
+! The routine drops an entry `a(i,j)` of row `i` if its magnitude is
+! below `droptol` times the weighted norm of that row. The weighted
+! norm is the 1-norm of the row divided by its number of nonzeros.
 !
-! - `droptol` = tolerance used for dropping elements in L and U. elements are
-! dropped if they are .lt. norm(row) x droptol row = row being eliminated
-! - `permtol` = tolerance ratio used for determning whether to permute two
-! columns.  Two columns are permuted only when abs(a(i,j))*permtol .gt. abs(a
-! (i,i)) [0 --> never permute; good values 0.1 to 0.01]
-! - `mbloc` = if desired, permuting can be done only within the diagonal
-! blocks of size mbloc. Useful for PDE problems with several degrees of
-! freedom.. If feature not wanted take mbloc=n.
+! The parameter `alpha` sets the diagonal compensation. For each row,
+! the routine sums the dropped entries. It adds `alpha` times this sum
+! to the diagonal entry of `U`. With `alpha = 0` the method is ILU with
+! threshold. With `alpha = 1` it is MILU with threshold.
 !
-! - iperm   = contains the permutation arrays, iperm(1:n) = old numbers of
-! unknowns, iperm(n+1:2*n) = reverse permutation = new unknowns.
+! The routine may swap columns during the factorization. At step `i`,
+! it swaps columns `i` and `j` when `abs(a(i,j)) * permtol` exceeds
+! `abs(a(i,i))`. Use `permtol = 0` to never swap. Values from `0.01`
+! to `0.1` work well. Set `mbloc` to the number of rows to allow swaps in the
+! whole matrix. A smaller `mbloc` allows swaps only inside diagonal
+! blocks of that size. This helps in PDE problems with several unknowns
+! per node.
 !
-! - abs(a(i,j)) < droptol, that is, average magnitude of elements in row i
-! of A
-! - alph = diagonal compensation parameter, alph*(sum of all dropped out
-! elements in a given row) is added to the diagonal element of U of the
-! factorization
-!   - alph = 0 means the scheme is ILU with threshold,
-!   - alph = 1 means the scheme is MILU with threshold.
-! - droptol = Threshold parameter for dropping small terms in the
-! factorization. During the elimination, a term a(i,j) is dropped whenever abs
-! (a(i,j)) .lt. droptol * [weighted norm of row i]. Here weighted norm =
-! 1-norm / number of nnz elements in the row.
-! - `obj` matrix stored in Compressed Sparse Row format.
+! `IPERM(1:n)` holds the old number of each unknown. `IPERM(n+1:2*n)`
+! holds the new number of each unknown.
 !
-! - `ALU,JLU`, matrix stored in Modified Sparse Row (MSR) Format containing
-! the L and U factors together. The diagonal (stored in ALU(1:n) ) is
-! inverted. Each ith row of the ALU,JLU matrix contains the ith row of L
-! (excluding the diagonal entry=1) followed by the ith row of U.
-! - JU = integer array of length n containing the pointers to the beginning
-! of each row of U in the matrix ALU,JLU.
+! The factors come back in Modified Sparse Row (MSR) format, in `ALU` and
+! `JLU`. The routine allocates both arrays and makes them larger until
+! the factors fit. `ALU(1:n)` holds the inverse of the diagonal of `U`,
+! where `n` is the number of rows. Row `i` holds the strictly lower part
+! of row `i` of `L` first, then the upper part of row `i` of `U`. The
+! unit diagonal of `L` is not stored. `JU(i)` gives the position in `ALU`
+! where row `i` of `U` starts.
 !
-! - Theresholding in L and U as set by `droptol`. Any element whose
-! MAGNITUDE is less than some tolerance (relative to the abs value of
-! diagonal element in U) is dropped.
+! @note
+! The factors are those of `A P`, where `P` permutes the columns:
+! column `j` of `A P` is column `IPERM(j)` of `A`. The column indices
+! of the factors use the new numbering. If `y` solves `L U y = b`, then
+! `x(IPERM(j)) = y(j)` solves `A x = b`.
+! @endnote
+!
+! @warning
+! The routine changes `obj`. On return, `obj%csr%JA` holds the new
+! column numbers. To get the original numbers back, set
+! `obj%csr%JA(k) = IPERM(obj%csr%JA(k))` for every `k`.
+! @endwarning
+!
+! @note
+! On any error the routine prints a message and stops the program. Errors
+! are a zero row and a wrong input matrix.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/getILUDP_test_1.F90)
+!
+! See also: [[csrMat_getILUDP2]], [[csrMat_getILUD1]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUDP1(obj, ALU, JLU, JU, alpha, droptol, &
     & permtol, mbloc, IPERM)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix in CSR format
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ALU(:)
+    !! values of the `L` and `U` factors in MSR format
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: JLU(:)
+    !! index array of the MSR format, same size as `ALU`
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: JU(:)
+    !! start of each row of `U` in `ALU`, size `n`
     REAL(DFP), INTENT(IN) :: alpha
+    !! diagonal compensation parameter, 0 for ILU, 1 for MILU
     REAL(DFP), INTENT(IN) :: droptol
+    !! drop tolerance
     REAL(DFP), INTENT(IN) :: permtol
+    !! tolerance ratio for column swaps, 0 means never swap
     INTEGER(I4B), INTENT(IN) :: mbloc
+    !! size of the diagonal blocks that limit the column swaps
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: IPERM(:)
+    !! permutation arrays, size `2 * n`
   END SUBROUTINE csrMat_getILUDP1
 END INTERFACE
 
@@ -384,31 +509,62 @@ INTERFACE getILUDP
 END INTERFACE getILUDP
 
 !----------------------------------------------------------------------------
-!                                                     getILUTDP@ILUTMethods
+!                                                      getILUDP@ILUTMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 July 2021
-! summary: Returns the ILUDP precondition
+! date: 2021-07-18
+! summary: Computes the ILUDP factorization as a `CSRMatrix_`
 !
-!# Introduction
+! Builds the ILUDP preconditioner of the matrix `obj`. ILUDP is ILUD
+! with column pivoting.
 !
-! This routine computes ILUDP preconditioner, incomplete LU factorization
-! with standard droppoing strategy.
+! This routine gives the same factors as [[csrMat_getILUDP1]]. It returns
+! them as a `CSRMatrix_` instead of MSR arrays. See that routine for the
+! meaning of `alpha`, `droptol`, `permtol`, `mbloc` and `IPERM`.
 !
-! This routine is like csrMat_getILUDP1, but in this case we ILU
-! matrix is returned as an instance of `CSRMatrix_`.
+! `Pmat` holds `L` without its unit diagonal, together with `U` and its
+! diagonal. `Pmat` holds the diagonal of `U` itself, not its inverse.
+!
+! @note
+! The column indices of `Pmat` use the new numbering given by `IPERM`,
+! as in [[csrMat_getILUDP1]].
+! @endnote
+!
+! @warning
+! The routine changes `obj`. On return, `obj%csr%JA` holds the new
+! column numbers. To get the original numbers back, set
+! `obj%csr%JA(k) = IPERM(obj%csr%JA(k))` for every `k`.
+! @endwarning
+!
+! @note
+! On any error the routine prints a message and stops the program. Errors
+! are a zero row and a wrong input matrix.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/getILUDP_test_1.F90)
+!
+! See also: [[csrMat_getILUDP1]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUDP2(obj, Pmat, alpha, droptol, &
     & permtol, mbloc, IPERM)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix in CSR format
     TYPE(CSRMatrix_), INTENT(INOUT) :: Pmat
+    !! the `L` and `U` factors
     REAL(DFP), INTENT(IN) :: alpha
+    !! diagonal compensation parameter, 0 for ILU, 1 for MILU
     REAL(DFP), INTENT(IN) :: droptol
+    !! drop tolerance
     REAL(DFP), INTENT(IN) :: permtol
+    !! tolerance ratio for column swaps, 0 means never swap
     INTEGER(I4B), INTENT(IN) :: mbloc
+    !! size of the diagonal blocks that limit the column swaps
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: IPERM(:)
+    !! permutation arrays, size `2 * n`
   END SUBROUTINE csrMat_getILUDP2
 END INTERFACE
 
@@ -421,42 +577,58 @@ END INTERFACE getILUDP
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 July 2021
-! summary: Returns the ILUK precondition
+! date: 2021-07-18
+! summary: Computes the ILU(k) factorization in MSR format
 !
-!# Introduction
+! Builds the ILU(k) preconditioner of the matrix `obj`. ILU(k) is an
+! incomplete LU factorization with level of fill-in `k`.
 !
-! This routine returns the ILU WITH LEVEL OF FILL-IN OF K (ILU(k))
+! The routine drops every entry whose level of fill is larger than
+! `lfil` during the factorization. Entries of the original matrix have
+! level 0.
 !
-! - `lfil` = integer. The fill-in parameter. Each element whose leve-of-fill
-! exceeds lfil during the ILU process is dropped. lfil must be .ge. 0
-! - droptol = real*8. Sets the threshold for dropping small terms in the
-! factorization. See below for details on dropping strategy.
-! - `ALU,JLU` = matrix stored in Modified Sparse Row (MSR) format containing
-! the L and U factors together. The diagonal (stored in alu(1:n) ) is
-! inverted. Each i-th row of the `ALU,JLU` matrix contains the i-th row of L
-! (excluding the diagonal entry=1) followed by the i-th row of `U`.
-! - `JU` = integer array of length n containing the pointers to the beginning
-! of each row of `U` in the matrix `ALU,JLU`.
-! - `LEVS` = integer (work) array of size `IWK`, which contains the levels of
-! each element in `ALU, JLU`.
+! The factors come back in Modified Sparse Row (MSR) format, in `ALU` and
+! `JLU`. The routine allocates both arrays and makes them larger until
+! the factors fit. `ALU(1:n)` holds the inverse of the diagonal of `U`,
+! where `n` is the number of rows. Row `i` holds the strictly lower part
+! of row `i` of `L` first, then the upper part of row `i` of `U`. The
+! unit diagonal of `L` is not stored. `JU(i)` gives the position in `ALU`
+! where row `i` of `U` starts.
+!
+! `LEVS` has the same size as `ALU`. `LEVS(k)` is the level of fill of
+! the entry `ALU(k)` of `U`, for `k` from `JU(i)` to `JLU(i + 1) - 1`.
+! The routine does not set `LEVS` at the positions of `L`.
 !
 ! @note
-! This is not implemented efficiently storage-wise. For example: Only the
-! part of the array levs(*) associated with the U-matrix is needed in the
-! routine.. So some storage can be saved if needed. The levels of fills in
-! the LU matrix are output for information only -- they are not needed by
-! LU-solve.
+! The levels of fill are for information only. An LU solve does not
+! need them.
 ! @endnote
+!
+! @note
+! On any error the routine prints a message and stops the program. Errors
+! are a zero row, an invalid `lfil` and a wrong input matrix.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/getILUK_test_1.F90)
+!
+! See also: [[csrMat_getILUK2]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUK1(obj, ALU, JLU, JU, lfil, LEVS)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix in CSR format
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ALU(:)
+    !! values of the `L` and `U` factors in MSR format
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: JLU(:)
+    !! index array of the MSR format, same size as `ALU`
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: JU(:)
+    !! start of each row of `U` in `ALU`, size `n`
     INTEGER(I4B), INTENT(IN) :: lfil
+    !! largest level of fill to keep, `lfil >= 0`
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: LEVS(:)
+    !! level of fill of each entry of `U` in `ALU`, same size as `ALU`
   END SUBROUTINE csrMat_getILUK1
 END INTERFACE
 
@@ -469,40 +641,48 @@ END INTERFACE getILUK
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 July 2021
-! summary: Returns the ILUK precondition
+! date: 2021-07-18
+! summary: Computes the ILU(k) factorization as a `CSRMatrix_`
 !
-!# Introduction
+! Builds the ILU(k) preconditioner of the matrix `obj`. ILU(k) is an
+! incomplete LU factorization with level of fill-in `k`.
 !
-! This routine returns the ILU WITH LEVEL OF FILL-IN OF K (ILU(k))
+! This routine gives the same factors as [[csrMat_getILUK1]]. It returns
+! them as a `CSRMatrix_` instead of MSR arrays.
 !
-! - `lfil` = integer. The fill-in parameter. Each element whose leve-of-fill
-! exceeds lfil during the ILU process is dropped. lfil must be .ge. 0
-! - droptol = real*8. Sets the threshold for dropping small terms in the
-! factorization. See below for details on dropping strategy.
-! - `ALU,JLU` = matrix stored in Modified Sparse Row (MSR) format containing
-! the L and U factors together. The diagonal (stored in alu(1:n) ) is
-! inverted. Each i-th row of the `ALU,JLU` matrix contains the i-th row of L
-! (excluding the diagonal entry=1) followed by the i-th row of `U`.
-! - `JU` = integer array of length n containing the pointers to the beginning
-! of each row of `U` in the matrix `ALU,JLU`.
-! - `LEVS` = integer (work) array of size `IWK`, which contains the levels of
-! each element in `ALU, JLU`.
+! `Pmat` holds `L` without its unit diagonal, together with `U` and its
+! diagonal. `Pmat` holds the diagonal of `U` itself, not its inverse.
+!
+! `LEVS` returns the levels of fill of `U` in the MSR form of the
+! factors, as in [[csrMat_getILUK1]]. Its size can be larger than the
+! number of entries of `Pmat`.
 !
 ! @note
-! This is not implemented efficiently storage-wise. For example: Only the
-! part of the array levs(*) associated with the U-matrix is needed in the
-! routine.. So some storage can be saved if needed. The levels of fills in
-! the LU matrix are output for information only -- they are not needed by
-! LU-solve.
+! The levels of fill are for information only. An LU solve does not
+! need them.
 ! @endnote
+!
+! @note
+! On any error the routine prints a message and stops the program. Errors
+! are a zero row, an invalid `lfil` and a wrong input matrix.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/getILUK_test_1.F90)
+!
+! See also: [[csrMat_getILUK1]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUK2(obj, Pmat, lfil, LEVS)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! square matrix in CSR format
     TYPE(CSRMatrix_), INTENT(INOUT) :: Pmat
+    !! the `L` and `U` factors
     INTEGER(I4B), INTENT(IN) :: lfil
+    !! largest level of fill to keep, `lfil >= 0`
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: LEVS(:)
+    !! level of fill of each entry of the factors
   END SUBROUTINE csrMat_getILUK2
 END INTERFACE
 
