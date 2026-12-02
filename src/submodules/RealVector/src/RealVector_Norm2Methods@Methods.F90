@@ -16,7 +16,8 @@
 !
 
 SUBMODULE(RealVector_Norm2Methods) Methods
-USE DOF_Method, ONLY: GetNodeLoc, GetIDOF
+USE DOF_Method, ONLY: GetIDOF
+USE DOF_Method, ONLY: GetNodeLoc
 
 IMPLICIT NONE
 CONTAINS
