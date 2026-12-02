@@ -16,6 +16,24 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-07-14
+! summary: Convert convergence options between names and integer codes
+!
+! This module converts the options of the convergence test of an iterative
+! solver between names and integer codes.
+! It covers three options.
+!
+! - The convergence type: relative, absolute or both.
+! - The quantity to test, `convergenceIn`: residual, solution or both.
+! - The norm type: L1, L2 or infinity.
+!
+! Each option has three functions.
+! The `ToInt` function turns a name into its integer code.
+! The `ToChar` function turns a code into a `CHARACTER` name.
+! The `ToString` function does the same and returns a `String`.
+! The integer codes are the components of `TypeConvergenceOpt`.
+
 MODULE ConvergenceOptUtility
 USE GlobalData, ONLY: DFP, I4B, LGT
 USE String_Class, ONLY: String
@@ -38,12 +56,38 @@ PUBLIC :: NormType_ToString
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-07-14
-! summary: convert convergence from character to integer
+! summary: Integer code of a convergence type from its name
+!
+! Returns the integer code of a convergence type.
+! The name is not case sensitive.
+!
+! | name | value |
+! |---|---|
+! | RELATIVE | `TypeConvergenceOpt%relative` |
+! | ABSOLUTE | `TypeConvergenceOpt%absolute` |
+! | BOTH | `TypeConvergenceOpt%both` |
+!
+! @note
+! An unknown name is an error in a debug build.
+! In a release build the result is undefined.
+! @endnote
+!
+! Returns:
+!   ans : INTEGER(I4B) - `TypeConvergenceOpt%relative`, `%absolute` or
+!     `%both`
+!
+! Examples
+!
+! - [test 1](|base|ConvergenceOpt/examples/ConvergenceType_ToInt_test_1.F90)
+!
+! See also: [[ConvergenceType_ToChar]], [[ConvergenceType_ToString]]
 
 INTERFACE
   MODULE FUNCTION ConvergenceType_ToInt(name) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: name
+    !! name of the convergence type: RELATIVE, ABSOLUTE or BOTH, any case
     INTEGER(I4B) :: ans
+    !! `TypeConvergenceOpt%relative`, `%absolute` or `%both`
   END FUNCTION ConvergenceType_ToInt
 END INTERFACE
 
@@ -53,13 +97,35 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-07-14
-! summary: convert convergence from integer to character
+! summary: Name of a convergence type from its integer code
+!
+! Returns the name of a convergence type.
+! It is the inverse of [[ConvergenceType_ToInt]].
+! The names are "Relative", "Absolute" and "Both".
+! If `isUpper` is true, the names are "RELATIVE", "ABSOLUTE" and "BOTH".
+!
+! @note
+! An unknown code is an error in a debug build.
+! In a release build the result is undefined.
+! @endnote
+!
+! Returns:
+!   ans : CHARACTER(:), ALLOCATABLE - name of the convergence type
+!
+! Examples
+!
+! - [test 1](|base|ConvergenceOpt/examples/ConvergenceType_ToChar_test_1.F90)
+!
+! See also: [[ConvergenceType_ToInt]], [[ConvergenceType_ToString]]
 
 INTERFACE
   MODULE FUNCTION ConvergenceType_ToChar(name, isUpper) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: name
+    !! `TypeConvergenceOpt%relative`, `%absolute` or `%both`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+    !! if true, the name is in upper case; default false
     CHARACTER(:), ALLOCATABLE :: ans
+    !! name of the convergence type
   END FUNCTION ConvergenceType_ToChar
 END INTERFACE
 
@@ -69,13 +135,27 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-07-14
-! summary: convert convergence from integer to character
+! summary: Name of a convergence type as a String
+!
+! Does the same as [[ConvergenceType_ToChar]], but returns a `String`.
+!
+! Returns:
+!   ans : String - name of the convergence type
+!
+! Examples
+!
+! - [test 1](|base|ConvergenceOpt/examples/ConvergenceType_ToString_test_1.F90)
+!
+! See also: [[ConvergenceType_ToChar]], [[ConvergenceType_ToInt]]
 
 INTERFACE
   MODULE FUNCTION ConvergenceType_ToString(name, isUpper) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: name
+    !! `TypeConvergenceOpt%relative`, `%absolute` or `%both`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+    !! if true, the name is in upper case; default false
     TYPE(String) :: ans
+    !! name of the convergence type
   END FUNCTION ConvergenceType_ToString
 END INTERFACE
 
@@ -85,75 +165,45 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-07-14
-! summary: Value of convergenceIn from its name
+! summary: Integer code of a convergenceIn value from its name
 !
-! Description:
-!   Converts the name of the quantity that is checked for convergence
-!   (for example `convergenceIn` of a toml file) to its integer value.
-!   The name is not case sensitive.
+! Returns the integer code of the quantity to test for convergence.
+! This is the `convergenceIn` option, for example in a toml file.
+! The name is not case sensitive.
 !
-!   | name | value |
-!   |---|---|
-!   | RESIDUAL | TypeConvergenceOpt%res (convergenceInRes) |
-!   | SOLUTION | TypeConvergenceOpt%sol (convergenceInSol) |
-!   | BOTH | TypeConvergenceOpt%both (convergenceInResSol) |
+! | name | value |
+! |---|---|
+! | RESIDUAL | `TypeConvergenceOpt%res` |
+! | SOLUTION | `TypeConvergenceOpt%sol` |
+! | BOTH | `TypeConvergenceOpt%both` |
 !
-!   TypeConvergenceOpt%both has the same value as the convergence type
-!   "both" (see ConvergenceType_ToInt).
+! `TypeConvergenceOpt%both` is also the code of the convergence type
+! "both" in [[ConvergenceType_ToInt]].
 !
-!   An unknown name is an error in a debug build; in a release build the
-!   result is undefined.
-!
-! Arguments:
-!   name : CHARACTER(*) - RESIDUAL, SOLUTION or BOTH, any case
-!
-! Returns:
-!   ans : INTEGER(I4B) - TypeConvergenceOpt%res, %sol or %both
+! @note
+! An unknown name is an error in a debug build.
+! In a release build the result is undefined.
+! @endnote
 !
 ! Changes:
-!   - 2026-11-17: returns TypeConvergenceOpt%res and %sol instead of
-!     %relative and %absolute (same values), easifem/base#357
+!   - 2026-11-17: returns `TypeConvergenceOpt%res` and `%sol` instead of
+!     `%relative` and `%absolute` (same values), easifem/base#357
+!
+! Returns:
+!   ans : INTEGER(I4B) - `TypeConvergenceOpt%res`, `%sol` or `%both`
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: TypeConvergenceOpt
-! USE ConvergenceOptUtility, ONLY: ConvergenceIn_ToInt
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! ! Test 1: upper case names
-! BLOCK
-!   CALL OK(ConvergenceIn_ToInt("RESIDUAL") .EQ. TypeConvergenceOpt%res, &
-!           "RESIDUAL")
-!   CALL OK(ConvergenceIn_ToInt("SOLUTION") .EQ. TypeConvergenceOpt%sol, &
-!           "SOLUTION")
-!   CALL OK(ConvergenceIn_ToInt("BOTH") .EQ. TypeConvergenceOpt%both, &
-!           "BOTH")
-! END BLOCK
-!
-! ! Test 2: the case of the name does not matter
-! BLOCK
-!   CALL OK(ConvergenceIn_ToInt("residual") .EQ. TypeConvergenceOpt%res, &
-!           "residual")
-!   CALL OK(ConvergenceIn_ToInt("Solution") .EQ. TypeConvergenceOpt%sol, &
-!           "Solution")
-!   CALL OK(ConvergenceIn_ToInt("both") .EQ. TypeConvergenceOpt%both, &
-!           "both")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|ConvergenceOpt/examples/ConvergenceIn_ToInt_test_1.F90)
 !
 ! See also: [[ConvergenceIn_ToChar]], [[ConvergenceIn_ToString]]
 
 INTERFACE
   MODULE FUNCTION ConvergenceIn_ToInt(name) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: name
-    !! name of convergenceIn, RESIDUAL, SOLUTION or BOTH
+    !! name of `convergenceIn`: RESIDUAL, SOLUTION or BOTH, any case
     INTEGER(I4B) :: ans
-    !! TypeConvergenceOpt%res, %sol or %both
+    !! `TypeConvergenceOpt%res`, `%sol` or `%both`
   END FUNCTION ConvergenceIn_ToInt
 END INTERFACE
 
@@ -163,75 +213,33 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-07-14
-! summary: Name of a convergenceIn value
+! summary: Name of a convergenceIn value from its integer code
 !
-! Description:
-!   Inverse of [[ConvergenceIn_ToInt]]: TypeConvergenceOpt%res, %sol and
-!   %both give "Residual", "Solution" and "Both", or "RESIDUAL",
-!   "SOLUTION" and "BOTH" when `isUpper` is true. An unknown value is an
-!   error in a debug build; in a release build the result is undefined.
+! Returns the name of the quantity to test for convergence.
+! It is the inverse of [[ConvergenceIn_ToInt]].
+! The names are "Residual", "Solution" and "Both".
+! If `isUpper` is true, the names are "RESIDUAL", "SOLUTION" and "BOTH".
 !
-! Arguments:
-!   name : INTEGER(I4B) - TypeConvergenceOpt%res, %sol or %both
-!   isUpper : LOGICAL(LGT), OPTIONAL - upper case name, default false
+! @note
+! An unknown code is an error in a debug build.
+! In a release build the result is undefined.
+! @endnote
 !
 ! Returns:
-!   ans : CHARACTER(:), ALLOCATABLE - name
+!   ans : CHARACTER(:), ALLOCATABLE - name of the value
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: TypeConvergenceOpt
-! USE ConvergenceOptUtility, ONLY: ConvergenceIn_ToChar
-! USE ConvergenceOptUtility, ONLY: ConvergenceIn_ToInt
-! USE GlobalData, ONLY: I4B
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! ! Test 1: default names
-! BLOCK
-!   CALL OK(ConvergenceIn_ToChar(TypeConvergenceOpt%res) .EQ. "Residual", &
-!           "res: Residual")
-!   CALL OK(ConvergenceIn_ToChar(TypeConvergenceOpt%sol) .EQ. "Solution", &
-!           "sol: Solution")
-!   CALL OK(ConvergenceIn_ToChar(TypeConvergenceOpt%both) .EQ. "Both", &
-!           "both: Both")
-! END BLOCK
-!
-! ! Test 2: upper case names
-! BLOCK
-!   CALL OK(ConvergenceIn_ToChar(TypeConvergenceOpt%res, isUpper=.TRUE.) &
-!           .EQ. "RESIDUAL", "res: RESIDUAL")
-!   CALL OK(ConvergenceIn_ToChar(TypeConvergenceOpt%sol, isUpper=.TRUE.) &
-!           .EQ. "SOLUTION", "sol: SOLUTION")
-!   CALL OK(ConvergenceIn_ToChar(TypeConvergenceOpt%both, isUpper=.TRUE.) &
-!           .EQ. "BOTH", "both: BOTH")
-! END BLOCK
-!
-! ! Test 3: round trip through ConvergenceIn_ToInt
-! BLOCK
-!   INTEGER(I4B) :: values(3), ii
-!
-!   values = [TypeConvergenceOpt%res, TypeConvergenceOpt%sol, &
-!             TypeConvergenceOpt%both]
-!   DO ii = 1, 3
-!     CALL OK(ConvergenceIn_ToInt(ConvergenceIn_ToChar(values(ii))) .EQ. &
-!             values(ii), "round trip: "//ConvergenceIn_ToChar(values(ii)))
-!   END DO
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|ConvergenceOpt/examples/ConvergenceIn_ToChar_test_1.F90)
 !
 ! See also: [[ConvergenceIn_ToInt]], [[ConvergenceIn_ToString]]
 
 INTERFACE
   MODULE FUNCTION ConvergenceIn_ToChar(name, isUpper) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: name
-    !! TypeConvergenceOpt%res, %sol or %both
+    !! `TypeConvergenceOpt%res`, `%sol` or `%both`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
-    !! upper case name, default false
+    !! if true, the name is in upper case; default false
     CHARACTER(:), ALLOCATABLE :: ans
     !! name of the value
   END FUNCTION ConvergenceIn_ToChar
@@ -245,49 +253,23 @@ END INTERFACE
 ! date: 2026-07-14
 ! summary: Name of a convergenceIn value as a String
 !
-! Description:
-!   Same as [[ConvergenceIn_ToChar]], but the result is a String.
-!
-! Arguments:
-!   name : INTEGER(I4B) - TypeConvergenceOpt%res, %sol or %both
-!   isUpper : LOGICAL(LGT), OPTIONAL - upper case name, default false
+! Does the same as [[ConvergenceIn_ToChar]], but returns a `String`.
 !
 ! Returns:
-!   ans : String - name
+!   ans : String - name of the value
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE BaseType, ONLY: TypeConvergenceOpt
-! USE ConvergenceOptUtility, ONLY: ConvergenceIn_ToString
-! USE String_Class, ONLY: String
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-!
-! ! Test 1: same text as ConvergenceIn_ToChar, as a String
-! BLOCK
-!   TYPE(String) :: astr
-!
-!   astr = ConvergenceIn_ToString(TypeConvergenceOpt%res)
-!   CALL OK(astr%Chars() .EQ. "Residual", "res: Residual")
-!   astr = ConvergenceIn_ToString(TypeConvergenceOpt%sol, isUpper=.TRUE.)
-!   CALL OK(astr%Chars() .EQ. "SOLUTION", "sol: SOLUTION")
-!   astr = ConvergenceIn_ToString(TypeConvergenceOpt%both)
-!   CALL OK(astr%Chars() .EQ. "Both", "both: Both")
-! END BLOCK
-!
-! END PROGRAM main
-!```
+! - [test 1](|base|ConvergenceOpt/examples/ConvergenceIn_ToString_test_1.F90)
 !
 ! See also: [[ConvergenceIn_ToChar]], [[ConvergenceIn_ToInt]]
 
 INTERFACE
   MODULE FUNCTION ConvergenceIn_ToString(name, isUpper) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: name
-    !! TypeConvergenceOpt%res, %sol or %both
+    !! `TypeConvergenceOpt%res`, `%sol` or `%both`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
-    !! upper case name, default false
+    !! if true, the name is in upper case; default false
     TYPE(String) :: ans
     !! name of the value
   END FUNCTION ConvergenceIn_ToString
@@ -299,12 +281,38 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-07-14
-! summary: convert convergence from character to integer
+! summary: Integer code of a norm type from its name
+!
+! Returns the integer code of the norm that measures the error.
+! The name is not case sensitive.
+!
+! | name | value |
+! |---|---|
+! | L1 | `TypeConvergenceOpt%normL1` |
+! | L2 | `TypeConvergenceOpt%normL2` |
+! | INFINITY | `TypeConvergenceOpt%normInfinity` |
+!
+! @note
+! An unknown name is an error in a debug build.
+! In a release build the result is undefined.
+! @endnote
+!
+! Returns:
+!   ans : INTEGER(I4B) - `TypeConvergenceOpt%normL1`, `%normL2` or
+!     `%normInfinity`
+!
+! Examples
+!
+! - [test 1](|base|ConvergenceOpt/examples/NormType_ToInt_test_1.F90)
+!
+! See also: [[NormType_ToChar]], [[NormType_ToString]]
 
 INTERFACE
   MODULE FUNCTION NormType_ToInt(name) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: name
+    !! name of the norm type: L1, L2 or INFINITY, any case
     INTEGER(I4B) :: ans
+    !! `TypeConvergenceOpt%normL1`, `%normL2` or `%normInfinity`
   END FUNCTION NormType_ToInt
 END INTERFACE
 
@@ -314,13 +322,36 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-07-14
-! summary: convert convergence from integer to character
+! summary: Name of a norm type from its integer code
+!
+! Returns the name of a norm type.
+! It is the inverse of [[NormType_ToInt]].
+! The names are "L1", "L2" and "Infinity".
+! If `isUpper` is true, the last name is "INFINITY".
+! The names "L1" and "L2" do not change.
+!
+! @note
+! An unknown code is an error in a debug build.
+! In a release build the result is undefined.
+! @endnote
+!
+! Returns:
+!   ans : CHARACTER(:), ALLOCATABLE - name of the norm type
+!
+! Examples
+!
+! - [test 1](|base|ConvergenceOpt/examples/NormType_ToChar_test_1.F90)
+!
+! See also: [[NormType_ToInt]], [[NormType_ToString]]
 
 INTERFACE
   MODULE FUNCTION NormType_ToChar(name, isUpper) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: name
+    !! `TypeConvergenceOpt%normL1`, `%normL2` or `%normInfinity`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+    !! if true, "Infinity" becomes "INFINITY"; default false
     CHARACTER(:), ALLOCATABLE :: ans
+    !! name of the norm type
   END FUNCTION NormType_ToChar
 END INTERFACE
 
@@ -330,13 +361,27 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-07-14
-! summary: convert convergence from integer to character
+! summary: Name of a norm type as a String
+!
+! Does the same as [[NormType_ToChar]], but returns a `String`.
+!
+! Returns:
+!   ans : String - name of the norm type
+!
+! Examples
+!
+! - [test 1](|base|ConvergenceOpt/examples/NormType_ToString_test_1.F90)
+!
+! See also: [[NormType_ToChar]], [[NormType_ToInt]]
 
 INTERFACE
   MODULE FUNCTION NormType_ToString(name, isUpper) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: name
+    !! `TypeConvergenceOpt%normL1`, `%normL2` or `%normInfinity`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+    !! if true, "Infinity" becomes "INFINITY"; default false
     TYPE(String) :: ans
+    !! name of the norm type
   END FUNCTION NormType_ToString
 END INTERFACE
 
