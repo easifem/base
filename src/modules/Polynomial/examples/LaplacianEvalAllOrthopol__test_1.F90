@@ -3,9 +3,9 @@
 ! summary: Dispatch basis Laplacians by polynomial family.
 
 PROGRAM main
+USE BaseType, ONLY: poly => TypePolynomialOpt
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
-USE GlobalData, ONLY: poly
 USE OrthogonalPolynomialUtility, ONLY: LaplacianEvalAllOrthopol_
 USE Test_Method, ONLY: OK
 IMPLICIT NONE

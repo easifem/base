@@ -16,44 +16,24 @@
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Hierarchical entity DOF counts and oriented basis evaluation.
+! summary: Count hierarchical DOFs and evaluate hierarchical basis functions.
 !
-! Order and orientation arrays are entity dependent. Basis evaluation
-! currently supports Line, Triangle and Quadrangle. DOF helpers cover
-! additional topologies, which does not imply corresponding evaluation
-! support.
+! This module counts the hierarchical degrees of freedom (DOF) of an
+! element. It also evaluates the hierarchical basis functions and their
+! gradients at given points.
 !
-! Arguments:
-!   None at module scope; see the public interfaces.
+! The DOF of an element are split by entity: vertices, edges, faces and
+! the cell interior. Each entity has its own polynomial order. Each edge,
+! face and cell also has an orientation code.
 !
-! Returns:
-!   Public polynomial and interpolation procedures.
+! @note
+! The DOF counting routines cover Line, Triangle, Quadrangle,
+! Tetrahedron, Hexahedron, Prism and Pyramid. The evaluation routines
+! cover only Line, Triangle and Quadrangle.
+! @endnote
 !
 ! Formula:
-! $$N=N_v+N_e+N_f+N_c$$
-!
-! Examples
-!
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE HierarchicalPolynomialUtility, ONLY: HierarchicalEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(1, 3)
-! REAL(DFP), ALLOCATABLE :: y(:, :)
-!
-! x(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = HierarchicalEvalAll(elemType=Line, xij=x, &
-!   domainName="BIUNIT", cellOrder=[1_I4B], cellOrient=[1_I4B], &
-!   faceOrder=RESHAPE([1_I4B], [1, 1]), edgeOrder=[1_I4B], &
-!   faceOrient=RESHAPE([1_I4B], [1, 1]), edgeOrient=[1_I4B])
-! CALL OK(MAXVAL(ABS(SUM(y, DIM=2)-1.0_DFP)) &
-!   < 1.0E-11_DFP, "Linear endpoint modes")
-! END PROGRAM main
-!```
+!   $$N=N_v+N_e+N_f+N_c$$
 
 MODULE HierarchicalPolynomialUtility
 USE GlobalData, ONLY: DFP
@@ -83,41 +63,29 @@ PUBLIC :: HierarchicalGradientEvalAll
 ! date: 2026-10-30
 ! summary: Count hierarchical total degrees of freedom.
 !
-! CellOrder supplies directional interior orders. For 2D elements faceOrder
-! describes boundary edges; edgeOrder is used for 3D elements. Only supplied
-! entity order arrays contribute to HierarchicalDOF. Vertex counts use the
-! nodes of the supplied element identifier.
+! Returns the total number of hierarchical DOF of an element.
+! The total is the sum of the vertex, cell, face and edge DOF.
 !
-! Arguments:
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   cellOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Directional cell
-! order(s).
-!   faceOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:, :). Orders of boundary
-! faces; in 2D these are boundary edges.
-!   edgeOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Orders of edges in 3D.
+! The vertex DOF are always counted.
+! Each other part is counted only if its order argument is present.
+!
+! @note
+! Pass the order arrays that suit `elemType`. For example, a Triangle
+! needs `cellOrder` and `faceOrder`. A Tetrahedron needs all three.
+! @endnote
 !
 ! Returns:
-!   ans : INTEGER(I4B).
+!   ans : INTEGER(I4B) - total number of DOF
 !
 ! Formula:
-! $$N=N_v+N_e+N_f+N_c$$
+!   $$N=N_v+N_e+N_f+N_c$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE HierarchicalPolynomialUtility, ONLY: HierarchicalDOF
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B) :: ndof
+! - [test 1](|base|Polynomial/examples/HierarchicalDOF_test_1.F90)
 !
-! ndof = HierarchicalDOF(elemType=Line, cellOrder=[3_I4B])
-! CALL OK(ndof == 4, "Hierarchical entity degree count")
-! END PROGRAM main
-!```
+! See also: [[HierarchicalVertexDOF]], [[HierarchicalEdgeDOF]],
+! [[HierarchicalFaceDOF]], [[HierarchicalCellDOF]]
 
 INTERFACE
   MODULE PURE FUNCTION HierarchicalDOF(elemType, cellOrder, faceOrder, &
@@ -125,13 +93,13 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
-    !! cell order, alkways needed
+    !! cell order, see [[HierarchicalCellDOF]] for its size
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)
-    !! face order, needed for 2D and 3D elements
+    !! face orders, one column per face, see [[HierarchicalFaceDOF]]
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrder(:)
-    !! edge order needed for 1D elements
+    !! edge orders, one per edge, see [[HierarchicalEdgeDOF]]
     INTEGER(I4B) :: ans
-    !! number of degree of freedom
+    !! total number of degrees of freedom
   END FUNCTION HierarchicalDOF
 END INTERFACE
 
@@ -143,42 +111,30 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Count hierarchical vertex degrees of freedom.
 !
-! CellOrder supplies directional interior orders. For 2D elements faceOrder
-! describes boundary edges; edgeOrder is used for 3D elements. Only supplied
-! entity order arrays contribute to HierarchicalDOF. Vertex counts use the
-! nodes of the supplied element identifier.
+! Returns the number of vertex DOF of an element.
+! It equals the total number of nodes of `elemType`.
 !
-! Arguments:
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
+! @warning
+! Pass the lowest order element of a shape, such as `Line2` or `Triangle3`.
+! The result also counts the extra nodes of higher order elements. For
+! example, `Line3` gives 3.
+! @endwarning
 !
 ! Returns:
-!   ans : INTEGER(I4B).
-!
-! Formula:
-! $$N=N_v+N_e+N_f+N_c$$
+!   ans : INTEGER(I4B) - number of vertex DOF
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE HierarchicalPolynomialUtility, ONLY: HierarchicalVertexDOF
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B) :: ndof
+! - [test 1](|base|Polynomial/examples/HierarchicalVertexDOF_test_1.F90)
 !
-! ndof = HierarchicalVertexDOF(elemType=Line)
-! CALL OK(ndof == 2, "Hierarchical entity degree count")
-! END PROGRAM main
-!```
+! See also: [[HierarchicalDOF]]
 
 INTERFACE
   MODULE PURE FUNCTION HierarchicalVertexDOF(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type
     INTEGER(I4B) :: ans
-    !! number of degree of freedom
+    !! number of vertex degrees of freedom
   END FUNCTION HierarchicalVertexDOF
 END INTERFACE
 
@@ -190,49 +146,30 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Count hierarchical edge interior degrees of freedom.
 !
-! CellOrder supplies directional interior orders. For 2D elements faceOrder
-! describes boundary edges; edgeOrder is used for 3D elements. Only supplied
-! entity order arrays contribute to HierarchicalDOF. Vertex counts use the
-! nodes of the supplied element identifier.
+! Returns the number of DOF inside all edges of a 3D element.
+! It adds up the interior DOF of each edge, using the order of that edge.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN)(:). Interpolation degree; use a
-! nonnegative value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
+! The result is zero for Point, Line, Triangle and Quadrangle elements.
+! For Triangle and Quadrangle, [[HierarchicalFaceDOF]] counts the edges.
 !
 ! Returns:
-!   ans : INTEGER(I4B).
-!
-! Formula:
-! $$N=N_v+N_e+N_f+N_c$$
+!   ans : INTEGER(I4B) - number of edge interior DOF
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Tetrahedron
-! USE HierarchicalPolynomialUtility, ONLY: HierarchicalEdgeDOF
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B) :: ndof
+! - [test 1](|base|Polynomial/examples/HierarchicalEdgeDOF_test_1.F90)
 !
-! ndof = HierarchicalEdgeDOF(elemType=Tetrahedron, &
-!   order=[2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B, 2_I4B])
-! CALL OK(ndof == 6, "Hierarchical entity degree count")
-! END PROGRAM main
-!```
+! See also: [[HierarchicalDOF]]
 
 INTERFACE
   MODULE PURE FUNCTION HierarchicalEdgeDOF(order, elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order(:)
-    !! order,
-    !! the size of order should be same as
-    !! the total number of edges in element
+    !! order of each edge
+    !! SIZE(order) is at least the total number of edges of the element
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type
     INTEGER(I4B) :: ans
-    !! number of degree of freedom
+    !! number of edge interior degrees of freedom
   END FUNCTION HierarchicalEdgeDOF
 END INTERFACE
 
@@ -244,47 +181,40 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Count hierarchical face interior degrees of freedom.
 !
-! CellOrder supplies directional interior orders. For 2D elements faceOrder
-! describes boundary edges; edgeOrder is used for 3D elements. Only supplied
-! entity order arrays contribute to HierarchicalDOF. Vertex counts use the
-! nodes of the supplied element identifier.
+! Returns the number of DOF inside all faces of an element.
+! It adds up the interior DOF of each face, using the order of that face.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN)(:, :). Interpolation degree; use a
-! nonnegative value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
+! For a 2D element, the faces are its edges. For a 3D element, the faces
+! are triangles or quadrangles.
+!
+! The result is zero for Point and Line, and for Prism and Pyramid.
+!
+! @note
+! `order` has one column per face. Its rows depend on the element.
+!
+! 1. Triangle, Quadrangle and Tetrahedron use row 1 only.
+! 2. Hexahedron uses rows 1 and 2, the orders along the two directions.
+! @endnote
 !
 ! Returns:
-!   ans : INTEGER(I4B).
-!
-! Formula:
-! $$N=N_v+N_e+N_f+N_c$$
+!   ans : INTEGER(I4B) - number of face interior DOF
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Triangle
-! USE HierarchicalPolynomialUtility, ONLY: HierarchicalFaceDOF
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B) :: ndof
+! - [test 1](|base|Polynomial/examples/HierarchicalFaceDOF_test_1.F90)
 !
-! ndof = HierarchicalFaceDOF(elemType=Triangle, &
-!   order=RESHAPE([2_I4B, 2_I4B, 2_I4B], [1, 3]))
-! CALL OK(ndof == 3, "Hierarchical entity degree count")
-! END PROGRAM main
-!```
+! See also: [[HierarchicalDOF]]
 
 INTERFACE
   MODULE PURE FUNCTION HierarchicalFaceDOF(order, elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order(:, :)
-    !! order
+    !! face orders, one column per face
+    !! columns needed: 3 Triangle, 4 Quadrangle, 4 Tetrahedron,
+    !! 6 Hexahedron
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type
     INTEGER(I4B) :: ans
-    !! number of degree of freedom
+    !! number of face interior degrees of freedom
   END FUNCTION HierarchicalFaceDOF
 END INTERFACE
 
@@ -296,48 +226,37 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Count hierarchical cell interior degrees of freedom.
 !
-! CellOrder supplies directional interior orders. For 2D elements faceOrder
-! describes boundary edges; edgeOrder is used for 3D elements. Only supplied
-! entity order arrays contribute to HierarchicalDOF. Vertex counts use the
-! nodes of the supplied element identifier.
+! Returns the number of DOF inside the cell of an element.
+! The result is zero for a Point.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN)(:). Interpolation degree; use a
-! nonnegative value unless noted above.
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
+! The size of `order` depends on the element.
+!
+! 1. Line, Triangle, Tetrahedron, Prism and Pyramid: one order.
+! 2. Quadrangle: two orders, one per direction.
+! 3. Hexahedron: three orders, one per direction.
+!
+! @warning
+! Each order must be at least 1. For order 0, only a Line gives zero.
+! @endwarning
 !
 ! Returns:
-!   ans : INTEGER(I4B).
-!
-! Formula:
-! $$N=N_v+N_e+N_f+N_c$$
+!   ans : INTEGER(I4B) - number of cell interior DOF
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE HierarchicalPolynomialUtility, ONLY: HierarchicalCellDOF
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! INTEGER(I4B) :: ndof
+! - [test 1](|base|Polynomial/examples/HierarchicalCellDOF_test_1.F90)
 !
-! ndof = HierarchicalCellDOF(elemType=Line, order=[3_I4B])
-! CALL OK(ndof == 2, "Hierarchical entity degree count")
-! END PROGRAM main
-!```
+! See also: [[HierarchicalDOF]]
 
 INTERFACE
   MODULE PURE FUNCTION HierarchicalCellDOF(order, elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order(:)
-    !! order
-    !! for quadrangle element, size of order should be 2
+    !! cell order
+    !! SIZE(order) is 1, 2 or 3, see the description
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
     INTEGER(I4B) :: ans
-    !! number of degree of freedom
+    !! number of cell interior degrees of freedom
   END FUNCTION HierarchicalCellDOF
 END INTERFACE
 
@@ -349,56 +268,64 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate hierarchical element basis functions.
 !
-! Currently dispatches to Line, Triangle and Quadrangle only. Points are
-! columns of xij. Results use point, basis, then coordinate axes. Function
-! forms require all three orientation arguments even for a line; unused arrays
-! may be dummy arrays. Relevant order and orientation arrays must be present
-! in subroutine forms too.
+! Returns the values of all hierarchical basis functions of an element
+! at the points `xij`. Each column of `xij` is one point.
 !
-! Arguments:
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   xij : REAL(DFP), INTENT(IN)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
-!   domainName : CHARACTER(*), INTENT(IN). Reference domain name supported by
-! the selected element.
-!   cellOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Directional cell
-! order(s).
-!   faceOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:, :). Orders of boundary
-! faces; in 2D these are boundary edges.
-!   edgeOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Orders of edges in 3D.
-!   edgeOrient : INTEGER(I4B), INTENT(IN)(:). Edge orientation code(s).
-!   faceOrient : INTEGER(I4B), INTENT(IN)(:, :). Boundary face orientation
-! code(s).
-!   cellOrient : INTEGER(I4B), INTENT(IN)(:). Cell orientation code(s).
+! The result has one row per point and one column per basis function.
+! [[HierarchicalDOF]] gives the number of columns.
+!
+! Supported elements are Line, Triangle and Quadrangle.
+! For any other element, the routine prints an error. It does not set the
+! values of `ans`.
+!
+! The element type decides which orders and orientations the routine reads.
+!
+! 1. Line: `cellOrder(1)` and `cellOrient(1)`.
+! 2. Triangle: `cellOrder(1)` and `cellOrient(1:2)`, plus row 1 and
+!    columns 1 to 3 of `faceOrder` and `faceOrient`.
+! 3. Quadrangle: `cellOrder(1:2)` and `cellOrient(1:3)`, plus row 1 and
+!    columns 1 to 4 of `faceOrder` and `faceOrient`.
+!
+! The columns of `faceOrder` and `faceOrient` are the edges of the element.
+! For a Quadrangle, they are the bottom, right, top and left edges.
+! The routine ignores `edgeOrder` and `edgeOrient`.
+!
+! An edge orientation is 1 or -1. The value 1 is the default direction.
+! The meaning of `cellOrient` depends on the element.
+!
+! 1. Line: the entry is 1 or -1. The default is `[1]`.
+! 2. Triangle: entry 1 is a rotation, 0, 1 or 2. Entry 2 is 1 or -1, and
+!    -1 reflects the cell. The default is `[0, 1]`.
+! 3. Quadrangle: entries 1 and 2 are the signs of the two directions. If
+!    entry 3 is negative, the two cell orders swap roles. The default is
+!    `[1, 1, 1]`.
+!
+! @note
+! In debug builds, `faceOrder` and `faceOrient` need at least three rows
+! for Triangle and Quadrangle. With fewer rows the routine prints an error.
+! @endnote
+!
+! @warning
+! Use `"BIUNIT"` for a Quadrangle. The routine ignores `domainName` for
+! this element, and `xij` must lie in $[-1, 1]^2$.
+! @endwarning
+!
+! @note
+! This function needs all three orientation arguments, even for a Line.
+! Pass dummy arrays for the ones the element does not use.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), ALLOCATABLE(:, :).
+!   ans : REAL(DFP) - basis values, SIZE(ans, 1) = SIZE(xij, 2)
 !
 ! Formula:
-! $$u(x)=\sum_a u_a\phi_a(x)$$
+!   $$u(x)=\sum_a u_a\phi_a(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE HierarchicalPolynomialUtility, ONLY: HierarchicalEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(1, 3)
-! REAL(DFP), ALLOCATABLE :: y(:, :)
+! - [test 1](|base|Polynomial/examples/HierarchicalEvalAll_test_1.F90)
 !
-! x(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = HierarchicalEvalAll(elemType=Line, xij=x, &
-!   domainName="BIUNIT", cellOrder=[1_I4B], cellOrient=[1_I4B], &
-!   faceOrder=RESHAPE([1_I4B], [1, 1]), edgeOrder=[1_I4B], &
-!   faceOrient=RESHAPE([1_I4B], [1, 1]), edgeOrient=[1_I4B])
-! CALL OK(MAXVAL(ABS(SUM(y, DIM=2)-1.0_DFP)) &
-!   < 1.0E-11_DFP, "Linear endpoint modes")
-! END PROGRAM main
-!```
+! See also: [[HierarchicalEvalAll_]], [[HierarchicalGradientEvalAll]]
 
 INTERFACE
   MODULE FUNCTION HierarchicalEvalAll(elemType, xij, domainName, &
@@ -407,13 +334,13 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! points of evaluation, one point per column.
+    !! xij(1, :) is x coord.
+    !! xij(2, :) is y coord.
+    !! xij(3, :) is z coord.
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain of reference element
-    !! UNIT ! BIUNIT
+    !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
+    !! A Quadrangle ignores it and uses `"BIUNIT"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
     !! cell order, always needed
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)
@@ -421,7 +348,7 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrder(:)
     !! edge order, needed for 3D elements only
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Value of n+1 Hierarchical polynomials at point x
+    !! basis values at the points, ans(point, basis function)
     INTEGER(I4B), INTENT(IN) :: edgeOrient(:)
     !! edge orientation
     INTEGER(I4B), INTENT(IN) :: faceOrient(:, :)
@@ -439,64 +366,61 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate hierarchical element basis functions.
 !
-! Currently dispatches to Line, Triangle and Quadrangle only. Points are
-! columns of xij. Results use point, basis, then coordinate axes. Function
-! forms require all three orientation arguments even for a line; unused arrays
-! may be dummy arrays. Relevant order and orientation arrays must be present
-! in subroutine forms too.
+! Computes the values of all hierarchical basis functions of an element
+! at the points `xij`. Each column of `xij` is one point.
 !
-! Arguments:
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   xij : REAL(DFP), INTENT(IN)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
-!   domainName : CHARACTER(*), INTENT(IN). Reference domain name supported by
-! the selected element.
-!   cellOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Directional cell
-! order(s).
-!   faceOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:, :). Orders of boundary
-! faces; in 2D these are boundary edges.
-!   edgeOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Orders of edges in 3D.
-!   cellOrient : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Cell orientation
-! code(s).
-!   faceOrient : INTEGER(I4B), OPTIONAL, INTENT(IN)(:, :). Boundary face
-! orientation code(s).
-!   edgeOrient : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Edge orientation
-! code(s).
+! The values go into the preallocated array `ans`.
+! The routine never allocates. It returns the used part of `ans` in
+! `nrow` and `ncol`.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! Supported elements are Line, Triangle and Quadrangle.
+! For any other element, the routine prints an error. It does not set the
+! values of `ans`.
+!
+! The element type decides which orders and orientations the routine reads.
+!
+! 1. Line: `cellOrder(1)` and `cellOrient(1)`.
+! 2. Triangle: `cellOrder(1)` and `cellOrient(1:2)`, plus row 1 and
+!    columns 1 to 3 of `faceOrder` and `faceOrient`.
+! 3. Quadrangle: `cellOrder(1:2)` and `cellOrient(1:3)`, plus row 1 and
+!    columns 1 to 4 of `faceOrder` and `faceOrient`.
+!
+! The columns of `faceOrder` and `faceOrient` are the edges of the element.
+! For a Quadrangle, they are the bottom, right, top and left edges.
+! The routine ignores `edgeOrder` and `edgeOrient`.
+!
+! An edge orientation is 1 or -1. The value 1 is the default direction.
+! The meaning of `cellOrient` depends on the element.
+!
+! 1. Line: the entry is 1 or -1. The default is `[1]`.
+! 2. Triangle: entry 1 is a rotation, 0, 1 or 2. Entry 2 is 1 or -1, and
+!    -1 reflects the cell. The default is `[0, 1]`.
+! 3. Quadrangle: entries 1 and 2 are the signs of the two directions. If
+!    entry 3 is negative, the two cell orders swap roles. The default is
+!    `[1, 1, 1]`.
+!
+! @note
+! In debug builds, `faceOrder` and `faceOrient` need at least three rows
+! for Triangle and Quadrangle. With fewer rows the routine prints an error.
+! @endnote
+!
+! @warning
+! Use `"BIUNIT"` for a Quadrangle. The routine ignores `domainName` for
+! this element, and `xij` must lie in $[-1, 1]^2$.
+! @endwarning
+!
+! @note
+! The order and orientation arrays that the element uses must be present.
+! @endnote
 !
 ! Formula:
-! $$u(x)=\sum_a u_a\phi_a(x)$$
+!   $$u(x)=\sum_a u_a\phi_a(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE HierarchicalPolynomialUtility, ONLY: HierarchicalEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(1, 3)
-! REAL(DFP) :: y(3, 2)
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/HierarchicalEvalAll__test_1.F90)
 !
-! x(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! CALL HierarchicalEvalAll_(elemType=Line, xij=x, &
-!   domainName="BIUNIT", cellOrder=[1_I4B], cellOrient=[1_I4B], &
-!   faceOrder=RESHAPE([1_I4B], [1, 1]), edgeOrder=[1_I4B], &
-!   faceOrient=RESHAPE([1_I4B], [1, 1]), edgeOrient=[1_I4B], &
-!   ans=y, nrow=nr, ncol=nc)
-! CALL OK(MAXVAL(ABS(SUM(y, DIM=2)-1.0_DFP)) &
-!   < 1.0E-11_DFP, "Linear endpoint modes")
-! END PROGRAM main
-!```
+! See also: [[HierarchicalEvalAll]], [[HierarchicalGradientEvalAll_]]
 
 INTERFACE
   MODULE SUBROUTINE HierarchicalEvalAll_(elemType, xij, ans, nrow, &
@@ -505,18 +429,21 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! points of evaluation, one point per column.
+    !! xij(1, :) is x coord.
+    !! xij(2, :) is y coord.
+    !! xij(3, :) is z coord.
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! Value of n+1 Hierarchical polynomials at point x
+    !! basis values at the points.
+    !! The indices are point and basis function.
+    !! The size must be at least `SIZE(xij, 2)` by `HierarchicalDOF`.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! nrow = SIZE(x, 2)
-    !! ncol = SIZE(xij, 2)
+    !! nrow is the number of points, SIZE(xij, 2).
+    !! ncol is the number of basis functions.
+    !! Both are zero if the element is not supported.
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain of reference element
-    !! UNIT ! BIUNIT
+    !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
+    !! A Quadrangle ignores it and uses `"BIUNIT"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
     !! cell order, always needed
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)
@@ -540,56 +467,66 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate gradients of hierarchical element basis functions.
 !
-! Currently dispatches to Line, Triangle and Quadrangle only. Points are
-! columns of xij. Results use point, basis, then coordinate axes. Function
-! forms require all three orientation arguments even for a line; unused arrays
-! may be dummy arrays. Relevant order and orientation arrays must be present
-! in subroutine forms too.
+! Returns the gradients of all hierarchical basis functions of an
+! element at the points `xij`. Each column of `xij` is one point.
 !
-! Arguments:
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   xij : REAL(DFP), INTENT(IN)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
-!   domainName : CHARACTER(*), INTENT(IN). Reference domain name supported by
-! the selected element.
-!   cellOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Directional cell
-! order(s).
-!   faceOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:, :). Orders of boundary
-! faces; in 2D these are boundary edges.
-!   edgeOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Orders of edges in 3D.
-!   edgeOrient : INTEGER(I4B), INTENT(IN)(:). Edge orientation code(s).
-!   faceOrient : INTEGER(I4B), INTENT(IN)(:, :). Boundary face orientation
-! code(s).
-!   cellOrient : INTEGER(I4B), INTENT(IN)(:). Cell orientation code(s).
+! The result is a 3D array. Its first index is the point.
+! Its second index is the basis function.
+! Its third index is the coordinate direction.
+! The number of directions is the dimension of the element.
+!
+! Supported elements are Line, Triangle and Quadrangle.
+! For any other element, the routine prints an error. It does not set the
+! values of `ans`.
+!
+! The element type decides which orders and orientations the routine reads.
+!
+! 1. Line: `cellOrder(1)` and `cellOrient(1)`.
+! 2. Triangle: `cellOrder(1)` and `cellOrient(1:2)`, plus row 1 and
+!    columns 1 to 3 of `faceOrder` and `faceOrient`.
+! 3. Quadrangle: `cellOrder(1:2)` and `cellOrient(1:3)`, plus row 1 and
+!    columns 1 to 4 of `faceOrder` and `faceOrient`.
+!
+! The columns of `faceOrder` and `faceOrient` are the edges of the element.
+! For a Quadrangle, they are the bottom, right, top and left edges.
+! The routine ignores `edgeOrder` and `edgeOrient`.
+!
+! An edge orientation is 1 or -1. The value 1 is the default direction.
+! The meaning of `cellOrient` depends on the element.
+!
+! 1. Line: the entry is 1 or -1. The default is `[1]`.
+! 2. Triangle: entry 1 is a rotation, 0, 1 or 2. Entry 2 is 1 or -1, and
+!    -1 reflects the cell. The default is `[0, 1]`.
+! 3. Quadrangle: entries 1 and 2 are the signs of the two directions. If
+!    entry 3 is negative, the two cell orders swap roles. The default is
+!    `[1, 1, 1]`.
+!
+! @note
+! In debug builds, `faceOrder` and `faceOrient` need at least three rows
+! for Triangle and Quadrangle. With fewer rows the routine prints an error.
+! @endnote
+!
+! @warning
+! Use `"BIUNIT"` for a Quadrangle. The routine ignores `domainName` for
+! this element, and `xij` must lie in $[-1, 1]^2$.
+! @endwarning
+!
+! @note
+! This function needs all three orientation arguments, even for a Line.
+! Pass dummy arrays for the ones the element does not use.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), ALLOCATABLE(:, :, :).
+!   ans : REAL(DFP) - gradient values, SIZE(ans, 1) = SIZE(xij, 2)
 !
 ! Formula:
-! $$\nabla u(x)=\sum_a u_a\nabla\phi_a(x)$$
+!   $$\nabla u(x)=\sum_a u_a\nabla\phi_a(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE HierarchicalPolynomialUtility, ONLY: HierarchicalGradientEvalAll
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(1, 3)
-! REAL(DFP), ALLOCATABLE :: y(:, :, :)
+! - [test 1](|base|Polynomial/examples/HierarchicalGradientEvalAll_test_1.F90)
 !
-! x(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! y = HierarchicalGradientEvalAll(elemType=Line, xij=x, &
-!   domainName="BIUNIT", cellOrder=[1_I4B], cellOrient=[1_I4B], &
-!   faceOrder=RESHAPE([1_I4B], [1, 1]), edgeOrder=[1_I4B], &
-!   faceOrient=RESHAPE([1_I4B], [1, 1]), edgeOrient=[1_I4B])
-! CALL OK(MAXVAL(ABS(y(:, 1, 1)+0.5_DFP)) &
-!   < 1.0E-11_DFP, "Linear endpoint modes")
-! END PROGRAM main
-!```
+! See also: [[HierarchicalGradientEvalAll_]], [[HierarchicalEvalAll]]
 
 INTERFACE
   MODULE FUNCTION HierarchicalGradientEvalAll(elemType, xij, &
@@ -598,13 +535,13 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! points of evaluation, one point per column.
+    !! xij(1, :) is x coord.
+    !! xij(2, :) is y coord.
+    !! xij(3, :) is z coord.
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain of reference element
-    !! UNIT ! BIUNIT
+    !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
+    !! A Quadrangle ignores it and uses `"BIUNIT"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
     !! cell order, always needed
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)
@@ -612,7 +549,8 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrder(:)
     !! edge order, needed for 3D elements only
     REAL(DFP), ALLOCATABLE :: ans(:, :, :)
-    !! Value of n+1 Hierarchical polynomials at point x
+    !! gradients at the points.
+    !! The indices are point, basis function and direction.
     INTEGER(I4B), INTENT(IN) :: edgeOrient(:)
     !! edge orientation
     INTEGER(I4B), INTENT(IN) :: faceOrient(:, :)
@@ -630,68 +568,64 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Evaluate gradients of hierarchical element basis functions.
 !
-! Currently dispatches to Line, Triangle and Quadrangle only. Points are
-! columns of xij. Results use point, basis, then coordinate axes. Function
-! forms require all three orientation arguments even for a line; unused arrays
-! may be dummy arrays. Relevant order and orientation arrays must be present
-! in subroutine forms too.
+! Computes the gradients of all hierarchical basis functions of an
+! element at the points `xij`. Each column of `xij` is one point.
 !
-! Arguments:
-!   elemType : INTEGER(I4B), INTENT(IN). Element identifier from GlobalData.
-!   xij : REAL(DFP), INTENT(IN)(:, :). Coordinate array with points in
-! columns; its role is specified by the interface.
-!   ans : REAL(DFP), INTENT(INOUT)(:, :, :). Result storage; allocate enough
-! space for all active dimensions.
-!   dim1 : INTEGER(I4B), INTENT(OUT). Active first dimension (evaluation
-! points).
-!   dim2 : INTEGER(I4B), INTENT(OUT). Active second dimension (basis
-! functions).
-!   dim3 : INTEGER(I4B), INTENT(OUT). Active third dimension (coordinate
-! directions).
-!   domainName : CHARACTER(*), INTENT(IN). Reference domain name supported by
-! the selected element.
-!   cellOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Directional cell
-! order(s).
-!   faceOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:, :). Orders of boundary
-! faces; in 2D these are boundary edges.
-!   edgeOrder : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Orders of edges in 3D.
-!   cellOrient : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Cell orientation
-! code(s).
-!   faceOrient : INTEGER(I4B), OPTIONAL, INTENT(IN)(:, :). Boundary face
-! orientation code(s).
-!   edgeOrient : INTEGER(I4B), OPTIONAL, INTENT(IN)(:). Edge orientation
-! code(s).
+! The values go into the preallocated 3D array `ans`.
+! Its first index is the point.
+! Its second index is the basis function.
+! Its third index is the coordinate direction.
+! The routine never allocates. It returns the used part of `ans` in
+! `dim1`, `dim2` and `dim3`.
 !
-! Returns:
-!   Writes ans(:, :, :), dim1, dim2, dim3.
+! Supported elements are Line, Triangle and Quadrangle.
+! For any other element, the routine prints an error. It does not set the
+! values of `ans`.
+!
+! The element type decides which orders and orientations the routine reads.
+!
+! 1. Line: `cellOrder(1)` and `cellOrient(1)`.
+! 2. Triangle: `cellOrder(1)` and `cellOrient(1:2)`, plus row 1 and
+!    columns 1 to 3 of `faceOrder` and `faceOrient`.
+! 3. Quadrangle: `cellOrder(1:2)` and `cellOrient(1:3)`, plus row 1 and
+!    columns 1 to 4 of `faceOrder` and `faceOrient`.
+!
+! The columns of `faceOrder` and `faceOrient` are the edges of the element.
+! For a Quadrangle, they are the bottom, right, top and left edges.
+! The routine ignores `edgeOrder` and `edgeOrient`.
+!
+! An edge orientation is 1 or -1. The value 1 is the default direction.
+! The meaning of `cellOrient` depends on the element.
+!
+! 1. Line: the entry is 1 or -1. The default is `[1]`.
+! 2. Triangle: entry 1 is a rotation, 0, 1 or 2. Entry 2 is 1 or -1, and
+!    -1 reflects the cell. The default is `[0, 1]`.
+! 3. Quadrangle: entries 1 and 2 are the signs of the two directions. If
+!    entry 3 is negative, the two cell orders swap roles. The default is
+!    `[1, 1, 1]`.
+!
+! @note
+! In debug builds, `faceOrder` and `faceOrient` need at least three rows
+! for Triangle and Quadrangle. With fewer rows the routine prints an error.
+! @endnote
+!
+! @warning
+! Use `"BIUNIT"` for a Quadrangle. The routine ignores `domainName` for
+! this element, and `xij` must lie in $[-1, 1]^2$.
+! @endwarning
+!
+! @note
+! The order and orientation arrays that the element uses must be present.
+! @endnote
 !
 ! Formula:
-! $$\nabla u(x)=\sum_a u_a\nabla\phi_a(x)$$
+!   $$\nabla u(x)=\sum_a u_a\nabla\phi_a(x)$$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Line
-! USE HierarchicalPolynomialUtility, ONLY: HierarchicalGradientEvalAll_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: x(1, 3)
-! REAL(DFP) :: y(3, 2, 1)
-! INTEGER(I4B) :: nr, nc, nd
+! - [test 1](|base|Polynomial/examples/HierarchicalGradientEvalAll__test_1.F90)
 !
-! x(1, :) = [-1.0_DFP, 0.0_DFP, 1.0_DFP]
-! CALL HierarchicalGradientEvalAll_(elemType=Line, xij=x, &
-!   domainName="BIUNIT", cellOrder=[1_I4B], cellOrient=[1_I4B], &
-!   faceOrder=RESHAPE([1_I4B], [1, 1]), edgeOrder=[1_I4B], &
-!   faceOrient=RESHAPE([1_I4B], [1, 1]), edgeOrient=[1_I4B], &
-!   ans=y, dim1=nr, dim2=nc, dim3=nd)
-! CALL OK(MAXVAL(ABS(y(:, 1, 1)+0.5_DFP)) &
-!   < 1.0E-11_DFP, "Linear endpoint modes")
-! END PROGRAM main
-!```
+! See also: [[HierarchicalGradientEvalAll]], [[HierarchicalEvalAll_]]
 
 INTERFACE
   MODULE SUBROUTINE HierarchicalGradientEvalAll_(elemType, xij, ans, &
@@ -700,25 +634,29 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! points of evaluation, one point per column.
+    !! xij(1, :) is x coord.
+    !! xij(2, :) is y coord.
+    !! xij(3, :) is z coord.
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
-    !! gradient of polynomials at quadrature points
+    !! gradients at the points.
+    !! The indices are point, basis function and direction.
+    !! The size must be at least `SIZE(xij, 2)` by `HierarchicalDOF`
+    !! by the dimension of the element.
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
-    !! dim1 = SIZE(xij, 2)
-    !! dim2 = SIZE(xij, 2)
+    !! `dim1` is the number of points, `SIZE(xij, 2)`.
+    !! `dim2` is the number of basis functions.
+    !! `dim3` is the number of coordinate directions.
+    !! They are not set if the element is not supported.
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain of reference element
-    !! UNIT ! BIUNIT
+    !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
+    !! A Quadrangle ignores it and uses `"BIUNIT"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
     !! cell order, always needed
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)
     !! face order, needed for 2D and 3D elements
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrder(:)
     !! edge order, needed for 3D elements only
-    !! cell order, always needed
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrient(:)
     !! orientation of cell
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)

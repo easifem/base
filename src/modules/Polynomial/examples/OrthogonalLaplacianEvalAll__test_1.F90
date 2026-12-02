@@ -3,9 +3,9 @@
 ! summary: Dispatch basis Laplacians on a reference element.
 
 PROGRAM main
+USE BaseType, ONLY: poly => TypePolynomialOpt
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
-USE GlobalData, ONLY: poly
 USE GlobalData, ONLY: Line
 USE OrthogonalPolynomialUtility, ONLY: OrthogonalLaplacianEvalAll_
 USE Test_Method, ONLY: OK

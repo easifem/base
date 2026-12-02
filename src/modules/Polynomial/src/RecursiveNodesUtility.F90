@@ -18,39 +18,25 @@
 ! date: 2026-10-30
 ! summary: Recursive interpolation nodes on lines, triangles and tetrahedra.
 !
-! Nodes are columns. Default barycentric output has d+1 rows; Cartesian
-! domains have d rows. Coordinate mapping helpers declared in this module are
-! private. Use positive orders up to 99 with the fixed internal work arrays.
+! This module builds interpolation nodes on the reference line, triangle
+! and tetrahedron. The construction is recursive. It starts from a family
+! of one-dimensional points chosen by `ipType`.
 !
-! Arguments:
-!   None at module scope; see the public interfaces.
+! - `RecursiveNode1D`, `RecursiveNode2D` and `RecursiveNode3D` return
+!   the nodes in an allocated array.
+! - `RecursiveNode1D_`, `RecursiveNode2D_` and `RecursiveNode3D_` write
+!   the nodes into an array that the caller provides.
 !
-! Returns:
-!   Public polynomial and interpolation procedures.
+! Each column of the result is one node. By default the coordinates are
+! barycentric, so a simplex of dimension `d` has `d + 1` rows. The domains
+! `"UNIT"`, `"BIUNIT"` and `"EQUILATERAL"` give `d` rows.
 !
-! Formula:
-! $$N=\binom{p+d}{d},\quad\sum_{i=1}^{d+1}\lambda_i=1$$
+! The helpers that map coordinates between domains are private.
 !
-! Examples
-!
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Equidistance
-! USE RecursiveNodesUtility, ONLY: RecursiveNode2D
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP), ALLOCATABLE :: nodes(:, :)
-!
-! nodes = RecursiveNode2D(order=2_I4B, ipType=Equidistance, &
-!   domain="BARYCENTRIC")
-! CALL OK(ALL(SHAPE(nodes) == [3, 6]), "Node dimensions")
-! CALL OK(MAXVAL(ABS(SUM(nodes, DIM=1)-1.0_DFP)) &
-!   < 1.0E-11_DFP, "Barycentric coordinates sum to one")
-! CALL OK(MINVAL(nodes) >= -1.0E-11_DFP, "Nodes lie in simplex")
-! END PROGRAM main
-!```
+! @note
+! The work arrays have a fixed size. The line and triangle routines accept
+! `order` up to 99. The tetrahedron routines accept `order` up to 25.
+! @endnote
 
 MODULE RecursiveNodesUtility
 USE GlobalData, ONLY: DFP
@@ -75,79 +61,65 @@ PUBLIC :: RecursiveNode3D_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Construct recursive nodes on a 1D simplex.
+! summary: Returns recursive interpolation nodes on a line.
 !
-! The default domain is BARYCENTRIC with d+1 coordinate rows; UNIT, BIUNIT and
-! EQUILATERAL use d rows. Use positive order no larger than 99 because
-! internal work arrays have fixed capacity. ipType selects the underlying line
-! node family.
+! Returns the nodes of order `order` on the reference line.
+! Each column of `ans` is one node.
+! The number of nodes is `order + 1`.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   ipType : INTEGER(I4B), INTENT(IN). Interpolation node selector from
-! GlobalData.
-!   domain : CHARACTER(*), OPTIONAL, INTENT(IN). Output coordinate domain;
-! BARYCENTRIC is the default.
-!   alpha : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at +1.
-!   beta : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at -1.
-!   lambda : REAL(DFP), OPTIONAL, INTENT(IN). Gegenbauer family parameter.
+! `ipType` selects the family of one-dimensional points that the
+! construction starts from.
+! `alpha`, `beta` and `lambda` are the parameters of the Jacobi and
+! ultraspherical families. They have no default values.
+! The Jacobi families need `alpha` and `beta`. The ultraspherical families
+! need `lambda`. The other families ignore them.
+!
+! `domain` selects the coordinates of the nodes.
+!
+! - `"BARYCENTRIC"` (default) gives two rows.
+! - `"UNIT"` gives one row on (0, 1).
+! - `"BIUNIT"` gives one row on (-1, 1).
+! - `"EQUILATERAL"` gives the same row as `"BIUNIT"`.
+!
+! @note
+! `order` must not exceed 99. The internal work arrays have a fixed size.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), ALLOCATABLE(:, :).
+!   ans : REAL(DFP) - nodes, one per column
 !
 ! Formula:
-! $$N=\binom{p+d}{d},\quad \sum_{i=1}^{d+1}\lambda_i=1$$
+!   $$ N = \binom{p+d}{d}, \quad p = \mathrm{order}, \; d = 1 $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Equidistance
-! USE RecursiveNodesUtility, ONLY: RecursiveNode1D
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP), ALLOCATABLE :: nodes(:, :)
+! - [test 1](|base|Polynomial/examples/RecursiveNode1D_test_1.F90)
+! - [test 2](|base|Polynomial/examples/RecursiveNode1D_test_2.F90)
 !
-! nodes = RecursiveNode1D(order=2_I4B, ipType=Equidistance, &
-!   domain="BARYCENTRIC")
-! CALL OK(ALL(SHAPE(nodes) == [2, 3]), "Node dimensions")
-! CALL OK(MAXVAL(ABS(SUM(nodes, DIM=1)-1.0_DFP)) &
-!   < 1.0E-11_DFP, "Barycentric coordinates sum to one")
-! CALL OK(MINVAL(nodes) >= -1.0E-11_DFP, "Nodes lie in simplex")
-! END PROGRAM main
-!```
+! See also: [[RecursiveNode1D_]], [[RecursiveNode2D]]
 
 INTERFACE
   MODULE FUNCTION RecursiveNode1D(order, ipType, domain, alpha, beta, &
                                   lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order >= 0
+    !! order of the nodes, from 0 to 99
     INTEGER(I4B), INTENT(IN) :: ipType
-    !! interpolation point type
-    !! Equidistance
-    !! LobattoGaussJacobi
-    !! LobattoGaussChebyshev
-    !! LobattoGaussGegenbauer
-    !! GaussJacobi
-    !! GaussChebyshev
-    !! GaussGegenbauer
+    !! type of the one-dimensional points: `Equidistance`,
+    !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
+    !! `GaussChebyshevLobatto`, `GaussJacobi`, `GaussJacobiLobatto`,
+    !! `GaussUltraspherical` or `GaussUltrasphericalLobatto`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! barycentric coordinates, in xiJ format
-    !! size(ans,1) = 2 corresponding to b0 and b1
-    !! size(ans,2) total number of points
+    !! nodes, one per column
+    !! `SIZE(ans, 1)` is 2 for `"BARYCENTRIC"` and 1 otherwise
+    !! `SIZE(ans, 2)` is the number of nodes
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domain
-    !! unit (0,1)
-    !! biunit (-1, 1)
-    !! equilateral
+    !! `"BARYCENTRIC"` (default), `"UNIT"`, `"BIUNIT"` or `"EQUILATERAL"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical polynomial parameter
+    !! ultraspherical parameter
   END FUNCTION RecursiveNode1D
 END INTERFACE
 
@@ -157,86 +129,71 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Construct recursive nodes on a 1D simplex.
+! summary: Writes recursive interpolation nodes on a line into `ans`.
 !
-! The default domain is BARYCENTRIC with d+1 coordinate rows; UNIT, BIUNIT and
-! EQUILATERAL use d rows. Use positive order no larger than 99 because
-! internal work arrays have fixed capacity. ipType selects the underlying line
-! node family.
+! Writes the nodes of order `order` on the reference line into `ans`.
+! Each column is one node.
+! The number of nodes is `order + 1`.
+! This routine never allocates `ans`.
+! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   ipType : INTEGER(I4B), INTENT(IN). Interpolation node selector from
-! GlobalData.
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
-!   domain : CHARACTER(*), OPTIONAL, INTENT(IN). Output coordinate domain;
-! BARYCENTRIC is the default.
-!   alpha : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at +1.
-!   beta : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at -1.
-!   lambda : REAL(DFP), OPTIONAL, INTENT(IN). Gegenbauer family parameter.
+! `ipType` selects the family of one-dimensional points that the
+! construction starts from.
+! `alpha`, `beta` and `lambda` are the parameters of the Jacobi and
+! ultraspherical families. They have no default values.
+! The Jacobi families need `alpha` and `beta`. The ultraspherical families
+! need `lambda`. The other families ignore them.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! `domain` selects the coordinates of the nodes.
+!
+! - `"BARYCENTRIC"` (default) gives two rows.
+! - `"UNIT"` gives one row on (0, 1).
+! - `"BIUNIT"` gives one row on (-1, 1).
+! - `"EQUILATERAL"` gives the same row as `"BIUNIT"`.
+!
+! @note
+! `order` must not exceed 99. The internal work arrays have a fixed size.
+! @endnote
+!
+! @warning
+! `ans` must hold at least `nrow` rows and `ncol` columns. The routine
+! does not check this.
+! @endwarning
 !
 ! Formula:
-! $$N=\binom{p+d}{d},\quad \sum_{i=1}^{d+1}\lambda_i=1$$
+!   $$ N = \binom{p+d}{d}, \quad p = \mathrm{order}, \; d = 1 $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Equidistance
-! USE RecursiveNodesUtility, ONLY: RecursiveNode1D_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(2, 3)
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/RecursiveNode1D__test_1.F90)
 !
-! CALL RecursiveNode1D_(order=2_I4B, ipType=Equidistance, &
-!   domain="BARYCENTRIC", ans=nodes, nrow=nr, ncol=nc)
-! CALL OK(nr == 2 .AND. nc == 3, "Active node dimensions")
-! CALL OK(MAXVAL(ABS(SUM(nodes, DIM=1)-1.0_DFP)) &
-!   < 1.0E-11_DFP, "Barycentric coordinates sum to one")
-! CALL OK(MINVAL(nodes) >= -1.0E-11_DFP, "Nodes lie in simplex")
-! END PROGRAM main
-!```
+! See also: [[RecursiveNode1D]], [[RecursiveNode2D_]]
 
 INTERFACE
   MODULE SUBROUTINE RecursiveNode1D_(order, ipType, domain, alpha, beta, &
                                      lambda, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order >= 0
+    !! order of the nodes, from 0 to 99
     INTEGER(I4B), INTENT(IN) :: ipType
-    !! interpolation point type
-    !! Equidistance
-    !! LobattoGaussJacobi
-    !! LobattoGaussChebyshev
-    !! LobattoGaussGegenbauer
-    !! GaussJacobi
-    !! GaussChebyshev
-    !! GaussGegenbauer
+    !! type of the one-dimensional points: `Equidistance`,
+    !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
+    !! `GaussChebyshevLobatto`, `GaussJacobi`, `GaussJacobiLobatto`,
+    !! `GaussUltraspherical` or `GaussUltrasphericalLobatto`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! barycentric coordinates, in xiJ format
-    !! size(ans,1) = 2 corresponding to b0 and b1
-    !! size(ans,2) total number of points
+    !! nodes, one per column
+    !! active part is `ans(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns of ans
+    !! number of rows and columns written to `ans`
+    !! `nrow` is 2 for `"BARYCENTRIC"` and 1 otherwise
+    !! `ncol` is the number of nodes
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domain
-    !! unit (0,1)
-    !! biunit (-1, 1)
-    !! equilateral
+    !! `"BARYCENTRIC"` (default), `"UNIT"`, `"BIUNIT"` or `"EQUILATERAL"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical polynomial parameter
+    !! ultraspherical parameter
   END SUBROUTINE RecursiveNode1D_
 END INTERFACE
 
@@ -246,79 +203,65 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Construct recursive nodes on a 2D simplex.
+! summary: Returns recursive interpolation nodes on a triangle.
 !
-! The default domain is BARYCENTRIC with d+1 coordinate rows; UNIT, BIUNIT and
-! EQUILATERAL use d rows. Use positive order no larger than 99 because
-! internal work arrays have fixed capacity. ipType selects the underlying line
-! node family.
+! Returns the nodes of order `order` on the reference triangle.
+! Each column of `ans` is one node.
+! The number of nodes is `(order + 1) * (order + 2) / 2`.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   ipType : INTEGER(I4B), INTENT(IN). Interpolation node selector from
-! GlobalData.
-!   domain : CHARACTER(*), OPTIONAL, INTENT(IN). Output coordinate domain;
-! BARYCENTRIC is the default.
-!   alpha : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at +1.
-!   beta : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at -1.
-!   lambda : REAL(DFP), OPTIONAL, INTENT(IN). Gegenbauer family parameter.
+! `ipType` selects the family of one-dimensional points that the
+! construction starts from.
+! `alpha`, `beta` and `lambda` are the parameters of the Jacobi and
+! ultraspherical families. They have no default values.
+! The Jacobi families need `alpha` and `beta`. The ultraspherical families
+! need `lambda`. The other families ignore them.
+!
+! `domain` selects the coordinates of the nodes.
+!
+! - `"BARYCENTRIC"` (default) gives three rows.
+! - `"UNIT"`, `"BIUNIT"` and `"EQUILATERAL"` give two rows.
+!
+! The equilateral triangle has side 2 and its centroid at the origin.
+!
+! @note
+! `order` must not exceed 99. The internal work arrays have a fixed size.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), ALLOCATABLE(:, :).
+!   ans : REAL(DFP) - nodes, one per column
 !
 ! Formula:
-! $$N=\binom{p+d}{d},\quad \sum_{i=1}^{d+1}\lambda_i=1$$
+!   $$ N = \binom{p+d}{d}, \quad p = \mathrm{order}, \; d = 2 $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Equidistance
-! USE RecursiveNodesUtility, ONLY: RecursiveNode2D
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP), ALLOCATABLE :: nodes(:, :)
+! - [test 1](|base|Polynomial/examples/RecursiveNode2D_test_1.F90)
+! - [test 2](|base|Polynomial/examples/RecursiveNode2D_test_2.F90)
 !
-! nodes = RecursiveNode2D(order=2_I4B, ipType=Equidistance, &
-!   domain="BARYCENTRIC")
-! CALL OK(ALL(SHAPE(nodes) == [3, 6]), "Node dimensions")
-! CALL OK(MAXVAL(ABS(SUM(nodes, DIM=1)-1.0_DFP)) &
-!   < 1.0E-11_DFP, "Barycentric coordinates sum to one")
-! CALL OK(MINVAL(nodes) >= -1.0E-11_DFP, "Nodes lie in simplex")
-! END PROGRAM main
-!```
+! See also: [[RecursiveNode2D_]], [[RecursiveNode1D]], [[RecursiveNode3D]]
 
 INTERFACE
   MODULE FUNCTION RecursiveNode2D(order, ipType, domain, alpha, beta, &
                                   lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order >= 0
+    !! order of the nodes, from 0 to 99
     INTEGER(I4B), INTENT(IN) :: ipType
-    !! interpolation point type
-    !! Equidistance
-    !! LobattoGaussJacobi
-    !! LobattoGaussChebyshev
-    !! LobattoGaussGegenbauer
-    !! GaussJacobi
-    !! GaussChebyshev
-    !! GaussGegenbauer
+    !! type of the one-dimensional points: `Equidistance`,
+    !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
+    !! `GaussChebyshevLobatto`, `GaussJacobi`, `GaussJacobiLobatto`,
+    !! `GaussUltraspherical` or `GaussUltrasphericalLobatto`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! barycentric coordinates, in xiJ format
-    !! size(ans,1) = 3 corresponding to b0, b1, b2
-    !! size(ans,2) total number of points
+    !! nodes, one per column
+    !! `SIZE(ans, 1)` is 3 for `"BARYCENTRIC"` and 2 otherwise
+    !! `SIZE(ans, 2)` is the number of nodes
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domain
-    !! unit
-    !! Biunit
-    !! Equilateral
+    !! `"BARYCENTRIC"` (default), `"UNIT"`, `"BIUNIT"` or `"EQUILATERAL"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical polynomial parameter
+    !! ultraspherical parameter
   END FUNCTION RecursiveNode2D
 END INTERFACE
 
@@ -328,86 +271,71 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Construct recursive nodes on a 2D simplex.
+! summary: Writes recursive interpolation nodes on a triangle into `ans`.
 !
-! The default domain is BARYCENTRIC with d+1 coordinate rows; UNIT, BIUNIT and
-! EQUILATERAL use d rows. Use positive order no larger than 99 because
-! internal work arrays have fixed capacity. ipType selects the underlying line
-! node family.
+! Writes the nodes of order `order` on the reference triangle into `ans`.
+! Each column is one node.
+! The number of nodes is `(order + 1) * (order + 2) / 2`.
+! This routine never allocates `ans`.
+! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   ipType : INTEGER(I4B), INTENT(IN). Interpolation node selector from
-! GlobalData.
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
-!   domain : CHARACTER(*), OPTIONAL, INTENT(IN). Output coordinate domain;
-! BARYCENTRIC is the default.
-!   alpha : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at +1.
-!   beta : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at -1.
-!   lambda : REAL(DFP), OPTIONAL, INTENT(IN). Gegenbauer family parameter.
+! `ipType` selects the family of one-dimensional points that the
+! construction starts from.
+! `alpha`, `beta` and `lambda` are the parameters of the Jacobi and
+! ultraspherical families. They have no default values.
+! The Jacobi families need `alpha` and `beta`. The ultraspherical families
+! need `lambda`. The other families ignore them.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! `domain` selects the coordinates of the nodes.
+!
+! - `"BARYCENTRIC"` (default) gives three rows.
+! - `"UNIT"`, `"BIUNIT"` and `"EQUILATERAL"` give two rows.
+!
+! The equilateral triangle has side 2 and its centroid at the origin.
+!
+! @note
+! `order` must not exceed 99. The internal work arrays have a fixed size.
+! @endnote
+!
+! @warning
+! `ans` must hold at least `nrow` rows and `ncol` columns. The routine
+! does not check this.
+! @endwarning
 !
 ! Formula:
-! $$N=\binom{p+d}{d},\quad \sum_{i=1}^{d+1}\lambda_i=1$$
+!   $$ N = \binom{p+d}{d}, \quad p = \mathrm{order}, \; d = 2 $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Equidistance
-! USE RecursiveNodesUtility, ONLY: RecursiveNode2D_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(3, 6)
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/RecursiveNode2D__test_1.F90)
 !
-! CALL RecursiveNode2D_(order=2_I4B, ipType=Equidistance, &
-!   domain="BARYCENTRIC", ans=nodes, nrow=nr, ncol=nc)
-! CALL OK(nr == 3 .AND. nc == 6, "Active node dimensions")
-! CALL OK(MAXVAL(ABS(SUM(nodes, DIM=1)-1.0_DFP)) &
-!   < 1.0E-11_DFP, "Barycentric coordinates sum to one")
-! CALL OK(MINVAL(nodes) >= -1.0E-11_DFP, "Nodes lie in simplex")
-! END PROGRAM main
-!```
+! See also: [[RecursiveNode2D]], [[RecursiveNode1D_]], [[RecursiveNode3D_]]
 
 INTERFACE
   MODULE SUBROUTINE RecursiveNode2D_(order, ipType, ans, nrow, ncol, &
                                      domain, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order >= 0
+    !! order of the nodes, from 0 to 99
     INTEGER(I4B), INTENT(IN) :: ipType
-    !! interpolation point type
-    !! Equidistance
-    !! LobattoGaussJacobi
-    !! LobattoGaussChebyshev
-    !! LobattoGaussGegenbauer
-    !! GaussJacobi
-    !! GaussChebyshev
-    !! GaussGegenbauer
+    !! type of the one-dimensional points: `Equidistance`,
+    !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
+    !! `GaussChebyshevLobatto`, `GaussJacobi`, `GaussJacobiLobatto`,
+    !! `GaussUltraspherical` or `GaussUltrasphericalLobatto`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! barycentric coordinates, in xiJ format
-    !! size(ans,1) = 3 corresponding to b0, b1, b2
-    !! size(ans,2) total number of points
+    !! nodes, one per column
+    !! active part is `ans(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns of ans
+    !! number of rows and columns written to `ans`
+    !! `nrow` is 3 for `"BARYCENTRIC"` and 2 otherwise
+    !! `ncol` is the number of nodes
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domain
-    !! unit
-    !! Biunit
-    !! Equilateral
+    !! `"BARYCENTRIC"` (default), `"UNIT"`, `"BIUNIT"` or `"EQUILATERAL"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical polynomial parameter
+    !! ultraspherical parameter
   END SUBROUTINE RecursiveNode2D_
 END INTERFACE
 
@@ -417,79 +345,65 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Construct recursive nodes on a 3D simplex.
+! summary: Returns recursive interpolation nodes on a tetrahedron.
 !
-! The default domain is BARYCENTRIC with d+1 coordinate rows; UNIT, BIUNIT and
-! EQUILATERAL use d rows. Use positive order no larger than 99 because
-! internal work arrays have fixed capacity. ipType selects the underlying line
-! node family.
+! Returns the nodes of order `order` on the reference tetrahedron.
+! Each column of `ans` is one node.
+! The number of nodes is `(order + 1) * (order + 2) * (order + 3) / 6`.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   ipType : INTEGER(I4B), INTENT(IN). Interpolation node selector from
-! GlobalData.
-!   domain : CHARACTER(*), OPTIONAL, INTENT(IN). Output coordinate domain;
-! BARYCENTRIC is the default.
-!   alpha : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at +1.
-!   beta : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at -1.
-!   lambda : REAL(DFP), OPTIONAL, INTENT(IN). Gegenbauer family parameter.
+! `ipType` selects the family of one-dimensional points that the
+! construction starts from.
+! `alpha`, `beta` and `lambda` are the parameters of the Jacobi and
+! ultraspherical families. They have no default values.
+! The Jacobi families need `alpha` and `beta`. The ultraspherical families
+! need `lambda`. The other families ignore them.
+!
+! `domain` selects the coordinates of the nodes.
+!
+! - `"BARYCENTRIC"` (default) gives four rows.
+! - `"UNIT"`, `"BIUNIT"` and `"EQUILATERAL"` give three rows.
+!
+! The equilateral tetrahedron has side 2 and its centroid at the origin.
+!
+! @note
+! `order` must not exceed 25. The internal work arrays have a fixed size.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP), ALLOCATABLE(:, :).
+!   ans : REAL(DFP) - nodes, one per column
 !
 ! Formula:
-! $$N=\binom{p+d}{d},\quad \sum_{i=1}^{d+1}\lambda_i=1$$
+!   $$ N = \binom{p+d}{d}, \quad p = \mathrm{order}, \; d = 3 $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Equidistance
-! USE RecursiveNodesUtility, ONLY: RecursiveNode3D
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP), ALLOCATABLE :: nodes(:, :)
+! - [test 1](|base|Polynomial/examples/RecursiveNode3D_test_1.F90)
+! - [test 2](|base|Polynomial/examples/RecursiveNode3D_test_2.F90)
 !
-! nodes = RecursiveNode3D(order=2_I4B, ipType=Equidistance, &
-!   domain="BARYCENTRIC")
-! CALL OK(ALL(SHAPE(nodes) == [4, 10]), "Node dimensions")
-! CALL OK(MAXVAL(ABS(SUM(nodes, DIM=1)-1.0_DFP)) &
-!   < 1.0E-11_DFP, "Barycentric coordinates sum to one")
-! CALL OK(MINVAL(nodes) >= -1.0E-11_DFP, "Nodes lie in simplex")
-! END PROGRAM main
-!```
+! See also: [[RecursiveNode3D_]], [[RecursiveNode2D]]
 
 INTERFACE
   MODULE FUNCTION RecursiveNode3D(order, ipType, domain, alpha, beta, &
                                   lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order >= 0
+    !! order of the nodes, from 0 to 25
     INTEGER(I4B), INTENT(IN) :: ipType
-    !! interpolation point type
-    !! Equidistance
-    !! LobattoGaussJacobi
-    !! LobattoGaussChebyshev
-    !! LobattoGaussGegenbauer
-    !! GaussJacobi
-    !! GaussChebyshev
-    !! GaussGegenbauer
+    !! type of the one-dimensional points: `Equidistance`,
+    !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
+    !! `GaussChebyshevLobatto`, `GaussJacobi`, `GaussJacobiLobatto`,
+    !! `GaussUltraspherical` or `GaussUltrasphericalLobatto`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! barycentric coordinates, in xiJ format
-    !! size(ans,1) = 4 corresponding to b0, b1, b2, b3
-    !! size(ans,2) total number of points
+    !! nodes, one per column
+    !! `SIZE(ans, 1)` is 4 for `"BARYCENTRIC"` and 3 otherwise
+    !! `SIZE(ans, 2)` is the number of nodes
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domain
-    !! unit
-    !! Biunit
-    !! Equilateral
+    !! `"BARYCENTRIC"` (default), `"UNIT"`, `"BIUNIT"` or `"EQUILATERAL"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical polynomial parameter
+    !! ultraspherical parameter
   END FUNCTION RecursiveNode3D
 END INTERFACE
 
@@ -499,86 +413,71 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Construct recursive nodes on a 3D simplex.
+! summary: Writes recursive interpolation nodes on a tetrahedron into `ans`.
 !
-! The default domain is BARYCENTRIC with d+1 coordinate rows; UNIT, BIUNIT and
-! EQUILATERAL use d rows. Use positive order no larger than 99 because
-! internal work arrays have fixed capacity. ipType selects the underlying line
-! node family.
+! Writes the nodes of order `order` on the reference tetrahedron into
+! `ans`. Each column is one node.
+! The number of nodes is `(order + 1) * (order + 2) * (order + 3) / 6`.
+! This routine never allocates `ans`.
+! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
 !
-! Arguments:
-!   order : INTEGER(I4B), INTENT(IN). Interpolation degree; use a nonnegative
-! value unless noted above.
-!   ipType : INTEGER(I4B), INTENT(IN). Interpolation node selector from
-! GlobalData.
-!   ans : REAL(DFP), INTENT(INOUT)(:, :). Result storage; allocate enough
-! space for all active dimensions.
-!   nrow : INTEGER(I4B), INTENT(OUT). Number of active output rows.
-!   ncol : INTEGER(I4B), INTENT(OUT). Number of active output columns.
-!   domain : CHARACTER(*), OPTIONAL, INTENT(IN). Output coordinate domain;
-! BARYCENTRIC is the default.
-!   alpha : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at +1.
-!   beta : REAL(DFP), OPTIONAL, INTENT(IN). Jacobi weight exponent at -1.
-!   lambda : REAL(DFP), OPTIONAL, INTENT(IN). Gegenbauer family parameter.
+! `ipType` selects the family of one-dimensional points that the
+! construction starts from.
+! `alpha`, `beta` and `lambda` are the parameters of the Jacobi and
+! ultraspherical families. They have no default values.
+! The Jacobi families need `alpha` and `beta`. The ultraspherical families
+! need `lambda`. The other families ignore them.
 !
-! Returns:
-!   Writes ans(:, :), nrow, ncol.
+! `domain` selects the coordinates of the nodes.
+!
+! - `"BARYCENTRIC"` (default) gives four rows.
+! - `"UNIT"`, `"BIUNIT"` and `"EQUILATERAL"` give three rows.
+!
+! The equilateral tetrahedron has side 2 and its centroid at the origin.
+!
+! @note
+! `order` must not exceed 25. The internal work arrays have a fixed size.
+! @endnote
+!
+! @warning
+! `ans` must hold at least `nrow` rows and `ncol` columns. The routine
+! does not check this.
+! @endwarning
 !
 ! Formula:
-! $$N=\binom{p+d}{d},\quad \sum_{i=1}^{d+1}\lambda_i=1$$
+!   $$ N = \binom{p+d}{d}, \quad p = \mathrm{order}, \; d = 3 $$
 !
 ! Examples
 !
-!```fortran
-! PROGRAM main
-! USE GlobalData, ONLY: DFP
-! USE GlobalData, ONLY: I4B
-! USE GlobalData, ONLY: Equidistance
-! USE RecursiveNodesUtility, ONLY: RecursiveNode3D_
-! USE Test_Method, ONLY: OK
-! IMPLICIT NONE
-! REAL(DFP) :: nodes(4, 10)
-! INTEGER(I4B) :: nr, nc
+! - [test 1](|base|Polynomial/examples/RecursiveNode3D__test_1.F90)
 !
-! CALL RecursiveNode3D_(order=2_I4B, ipType=Equidistance, &
-!   domain="BARYCENTRIC", ans=nodes, nrow=nr, ncol=nc)
-! CALL OK(nr == 4 .AND. nc == 10, "Active node dimensions")
-! CALL OK(MAXVAL(ABS(SUM(nodes, DIM=1)-1.0_DFP)) &
-!   < 1.0E-11_DFP, "Barycentric coordinates sum to one")
-! CALL OK(MINVAL(nodes) >= -1.0E-11_DFP, "Nodes lie in simplex")
-! END PROGRAM main
-!```
+! See also: [[RecursiveNode3D]], [[RecursiveNode2D_]]
 
 INTERFACE
   MODULE SUBROUTINE RecursiveNode3D_(order, ipType, ans, nrow, ncol, &
                                      domain, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order >= 0
+    !! order of the nodes, from 0 to 25
     INTEGER(I4B), INTENT(IN) :: ipType
-    !! interpolation point type
-    !! Equidistance
-    !! LobattoGaussJacobi
-    !! LobattoGaussChebyshev
-    !! LobattoGaussGegenbauer
-    !! GaussJacobi
-    !! GaussChebyshev
-    !! GaussGegenbauer
+    !! type of the one-dimensional points: `Equidistance`,
+    !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
+    !! `GaussChebyshevLobatto`, `GaussJacobi`, `GaussJacobiLobatto`,
+    !! `GaussUltraspherical` or `GaussUltrasphericalLobatto`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! barycentric coordinates, in xiJ format
-    !! size(ans,1) = 4 corresponding to b0, b1, b2, b3
-    !! size(ans,2) total number of points
+    !! nodes, one per column
+    !! active part is `ans(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns of ans
+    !! number of rows and columns written to `ans`
+    !! `nrow` is 4 for `"BARYCENTRIC"` and 3 otherwise
+    !! `ncol` is the number of nodes
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domain
-    !! unit
-    !! Biunit
-    !! Equilateral
+    !! `"BARYCENTRIC"` (default), `"UNIT"`, `"BIUNIT"` or `"EQUILATERAL"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical polynomial parameter
+    !! ultraspherical parameter
   END SUBROUTINE RecursiveNode3D_
 END INTERFACE
 
@@ -586,71 +485,239 @@ END INTERFACE
 !                                                                   ToUnit
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-11-25
+! summary: Converts node coordinates from a domain to the unit simplex.
+!
+! Returns the nodes `x` in unit coordinates.
+! Each column of `x` is one node.
+!
+! `domain` names the coordinates of `x`. Only the first two letters
+! count, and case does not matter.
+!
+! - `"UNIT"`: `x` has `d` rows. The result equals `x`.
+! - `"BIUNIT"`: `x` has `d` rows on (-1, 1). Each value `v` becomes
+!   `(v + 1) / 2`.
+! - `"BARYCENTRIC"`: `x` has `d + 1` rows. The result drops the last row.
+! - `"EQUILATERAL"`: `x` has `d` rows on the equilateral simplex.
+!
+! The result has `d` rows and `SIZE(x, 2)` columns.
+!
+! @note
+! An unknown `domain` is not an error. The result is then undefined.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - nodes in unit coordinates, one per column
+!
+! See also: [[ToUnit_]], [[FromUnit]], [[Coord_Map]]
+
 INTERFACE
   MODULE PURE FUNCTION ToUnit(x, domain) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x(:, :)
+    !! nodes in `domain`, one per column
     CHARACTER(*), INTENT(IN) :: domain
+    !! `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"` or `"EQUILATERAL"`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! nodes in unit coordinates, one per column
   END FUNCTION ToUnit
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                                   ToUnit
+!                                                                   ToUnit_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-11-25
+! summary: Writes node coordinates in the unit simplex into `ans`.
+!
+! Converts the nodes `x` from `domain` to unit coordinates.
+! Each column of `x` is one node.
+! This routine never allocates `ans`.
+! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+!
+! `domain` names the coordinates of `x`. The first two letters must be
+! all lowercase, all uppercase or capitalized, for example `"BIUNIT"`,
+! `"biunit"` or `"Biunit"`.
+!
+! - `"UNIT"`: `x` has `d` rows. `ans` equals `x`.
+! - `"BIUNIT"`: `x` has `d` rows on (-1, 1). Each value `v` becomes
+!   `(v + 1) / 2`.
+! - `"BARYCENTRIC"`: `x` has `d + 1` rows. `ans` drops the last row.
+! - `"EQUILATERAL"`: `x` has `d` rows on the equilateral simplex.
+!
+! @warning
+! `ans` must hold at least `nrow` rows and `ncol` columns. The routine
+! does not check this.
+! @endwarning
+!
+! @note
+! An unknown `domain` is not an error. `ans` is then left unchanged.
+! @endnote
+!
+! See also: [[ToUnit]], [[FromUnit_]], [[Coord_Map_]]
 
 INTERFACE
   MODULE PURE SUBROUTINE ToUnit_(x, domain, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: x(:, :)
+    !! nodes in `domain`, one per column
     CHARACTER(*), INTENT(IN) :: domain
+    !! `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"` or `"EQUILATERAL"`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! nodes in unit coordinates, one per column
+    !! active part is `ans(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written to `ans`
+    !! `nrow` is `d`, the dimension of the simplex
+    !! `ncol` is `SIZE(x, 2)`
   END SUBROUTINE ToUnit_
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                                    ToUnit
+!                                                                  FromUnit
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-11-25
+! summary: Converts node coordinates from the unit simplex to a domain.
+!
+! Returns the nodes `x`, given in unit coordinates, in `domain`.
+! Each column of `x` is one node, and `x` has `d` rows.
+!
+! `domain` names the coordinates of the result. Only the first two
+! letters count, and case does not matter.
+!
+! - `"UNIT"`: the result equals `x`.
+! - `"BIUNIT"`: each value `v` becomes `2 * v - 1`.
+! - `"BARYCENTRIC"`: the result has one more row. The last row is one
+!   minus the sum of the rows of `x`.
+! - `"EQUILATERAL"`: the result has `d` rows on the equilateral simplex.
+!
+! @note
+! An unknown `domain` is not an error. The result is then undefined.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - nodes in `domain`, one per column
+!
+! See also: [[FromUnit_]], [[ToUnit]], [[Coord_Map]]
 
 INTERFACE
   MODULE PURE FUNCTION FromUnit(x, domain) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x(:, :)
+    !! nodes in unit coordinates, one per column, `d` rows
     CHARACTER(*), INTENT(IN) :: domain
+    !! `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"` or `"EQUILATERAL"`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! nodes in `domain`, one per column
   END FUNCTION FromUnit
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                                    ToUnit
+!                                                                  FromUnit_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-11-25
+! summary: Writes node coordinates in a domain, from the unit simplex.
+!
+! Converts the nodes `x` from unit coordinates to `domain`.
+! Each column of `x` is one node, and `x` has `d` rows.
+! This routine never allocates `ans`.
+! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+!
+! `domain` names the coordinates of `ans`. The first two letters must be
+! all lowercase, all uppercase or capitalized, for example `"BIUNIT"`,
+! `"biunit"` or `"Biunit"`.
+!
+! - `"UNIT"`: `ans` equals `x`.
+! - `"BIUNIT"`: each value `v` becomes `2 * v - 1`.
+! - `"BARYCENTRIC"`: `ans` has one more row. The last row is one minus
+!   the sum of the rows of `x`.
+! - `"EQUILATERAL"`: `ans` has `d` rows on the equilateral simplex.
+!
+! @warning
+! `ans` must hold at least `nrow` rows and `ncol` columns. For
+! `"BARYCENTRIC"`, `nrow` is `d + 1`. The routine does not check this.
+! @endwarning
+!
+! @note
+! An unknown `domain` is not an error. `ans` is then left unchanged.
+! @endnote
+!
+! See also: [[FromUnit]], [[ToUnit_]], [[Coord_Map_]]
 
 INTERFACE
   MODULE PURE SUBROUTINE FromUnit_(x, domain, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: x(:, :)
+    !! nodes in unit coordinates, one per column, `d` rows
     CHARACTER(*), INTENT(IN) :: domain
+    !! `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"` or `"EQUILATERAL"`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! nodes in `domain`, one per column
+    !! active part is `ans(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written to `ans`
+    !! `nrow` is `d + 1` for `"BARYCENTRIC"` and `d` otherwise
+    !! `ncol` is `SIZE(x, 2)`
   END SUBROUTINE FromUnit_
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                                    ToUnit
+!                                                          Unit2Equilateral
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-11-25
+! summary: Maps unit simplex coordinates to equilateral ones, in place.
+!
+! Overwrites the first `d` rows of `x` with equilateral coordinates.
+! Each column of `x` is one node.
+! On entry, the rows hold coordinates on the unit simplex.
+!
+! The map is linear and keeps the origin fixed. It gives a simplex of
+! side 1 and does not move its centroid to the origin.
+! It does nothing when `d` is 1 or less.
+!
+! See also: [[Equilateral2Unit]], [[FromUnit_]]
 
 INTERFACE
   MODULE RECURSIVE PURE SUBROUTINE Unit2Equilateral(d, x)
     INTEGER(I4B), INTENT(IN) :: d
+    !! dimension of the simplex, the number of rows to convert
     REAL(DFP), INTENT(INOUT) :: x(:, :)
+    !! nodes, one per column
+    !! input is in unit coordinates, output is equilateral
+    !! only rows `1:d` change, `SIZE(x, 1)` must be at least `d`
   END SUBROUTINE Unit2Equilateral
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                                    ToUnit
+!                                                          Equilateral2Unit
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-11-25
+! summary: Maps equilateral coordinates to unit simplex ones, in place.
+!
+! Overwrites the first `d` rows of `x` with unit simplex coordinates.
+! Each column of `x` is one node.
+! On entry, the rows hold equilateral coordinates.
+! This is the inverse of [[Unit2Equilateral]].
+!
+! The map is linear and keeps the origin fixed. The input simplex has
+! side 1. It does nothing when `d` is 1 or less.
+!
+! See also: [[Unit2Equilateral]], [[ToUnit_]]
 
 INTERFACE
   MODULE RECURSIVE PURE SUBROUTINE Equilateral2Unit(d, x)
     INTEGER(I4B), INTENT(IN) :: d
+    !! dimension of the simplex, the number of rows to convert
     REAL(DFP), INTENT(INOUT) :: x(:, :)
+    !! nodes, one per column
+    !! input is equilateral, output is in unit coordinates
+    !! only rows `1:d` change, `SIZE(x, 1)` must be at least `d`
   END SUBROUTINE Equilateral2Unit
 END INTERFACE
 
@@ -658,26 +725,78 @@ END INTERFACE
 !                                                                 Coord_Map
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-11-25
+! summary: Converts node coordinates from one domain to another.
+!
+! Returns the nodes `x`, given in the domain `from`, in the domain `to`.
+! Each column of `x` is one node.
+!
+! The names `from` and `to` can be `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"`
+! or `"EQUILATERAL"`. Only the first two letters count, and case does
+! not matter.
+!
+! The routine converts `x` to unit coordinates first. Then it converts
+! the result to `to`. The number of rows of `x` must suit `from`: it is
+! `d + 1` for `"BARYCENTRIC"` and `d` otherwise.
+!
+! Returns:
+!   ans : REAL(DFP) - nodes in the domain `to`, one per column
+!
+! See also: [[Coord_Map_]], [[ToUnit]], [[FromUnit]]
+
 INTERFACE
   MODULE PURE FUNCTION Coord_Map(x, from, to) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x(:, :)
+    !! nodes in the domain `from`, one per column
     CHARACTER(*), INTENT(IN) :: from
+    !! domain of `x`
     CHARACTER(*), INTENT(IN) :: to
+    !! domain of `ans`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! nodes in the domain `to`, one per column
   END FUNCTION Coord_Map
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                                 Coord_Map
+!                                                                 Coord_Map_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-11-25
+! summary: Writes node coordinates converted to another domain into `ans`.
+!
+! Converts the nodes `x` from the domain `from` to the domain `to`.
+! Each column of `x` is one node.
+! This routine never allocates `ans`.
+! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+!
+! The names `from` and `to` can be `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"`
+! or `"EQUILATERAL"`. The first two letters must be all lowercase, all
+! uppercase or capitalized.
+!
+! @warning
+! `ans` must hold at least `nrow` rows and `ncol` columns. For `to` equal
+! to `"BARYCENTRIC"`, `nrow` is one more than the dimension of the
+! simplex. The routine does not check this.
+! @endwarning
+!
+! See also: [[Coord_Map]], [[ToUnit_]], [[FromUnit_]]
 
 INTERFACE
   MODULE PURE SUBROUTINE Coord_Map_(x, from, to, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: x(:, :)
+    !! nodes in the domain `from`, one per column
     CHARACTER(*), INTENT(IN) :: from
+    !! domain of `x`
     CHARACTER(*), INTENT(IN) :: to
+    !! domain of `ans`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! nodes in the domain `to`, one per column
+    !! active part is `ans(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written to `ans`
+    !! `ncol` is `SIZE(x, 2)`
   END SUBROUTINE Coord_Map_
 END INTERFACE
 
