@@ -14,11 +14,56 @@ src_dir: src/modules/Utility/src/
          src/modules/IntVector/src/
          src/modules/FEVariable/src/
          src/modules/ElemshapeData/src/
+         src/modules/CSRSparsity/src/
+         src/modules/MaterialJacobian/src/
+         src/modules/VoigtRank2Tensor/src/
+         src/modules/BoundingBox/src/
+         src/modules/BaseContinuity/src/
+         src/modules/ErrorHandling/src/
+         src/modules/GlobalData/src/
+         src/modules/OpenMP/src/
+         src/modules/BaseInterpolation/src/
+         src/modules/BaseType/src/
+         src/modules/Test/src/
+         src/modules/Hashing/src/
+         src/modules/CInterface/src/
+         src/modules/Display/src/
+         src/modules/MdEncode/src/
+         src/modules/System/src/
+         src/modules/IndexValue/src/
+         src/modules/Projection/src/
+         src/modules/Point/src/
+         src/modules/MultiIndices/src/
+         src/modules/ConvergenceOpt/src/
+         src/modules/Vector3D/src/
+         src/modules/QuadraturePoint/src/
+         src/modules/Pyramid/src/
+         src/modules/Prism/src/
+         src/modules/RealMatrix/src/
+         src/modules/KeyValue/src/
+         src/modules/Geometry/src/
+         src/modules/DOF/src/
+         src/modules/Rank2Tensor/src/
+         src/modules/Hexahedron/src/
+         src/modules/RealVector/src/
+         src/modules/CSRMatrix/src/
+         src/modules/ConvectiveMatrix/src/
+         src/modules/STMassMatrix/src/
+         src/modules/StiffnessMatrix/src/
+         src/modules/MassMatrix/src/
+         src/modules/STDiffusionMatrix/src/
+         src/modules/STConvectiveMatrix/src/
+         src/modules/ElasticNitscheMatrix/src/
+         src/modules/DiffusionMatrix/src/
+         src/modules/ForceVector/src/
+         src/modules/FacetMatrix/src/
+         src/modules/STForceVector/src/
 media_dir: docs/media
 page_dir: docs/pages
 output_dir: /tmp/formal/base
 exclude_dir: src/submodules/
              src/modules/BLAS95/
+             src/modules/Display/src/include/
 author: Vikas Sharma
 author_description: Graduate School of Agriculture, Kyoto University, Kyoto, Japan
 email: easifem@gmail.com

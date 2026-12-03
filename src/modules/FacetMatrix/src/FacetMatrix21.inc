@@ -22,21 +22,36 @@ PUBLIC :: FacetMatrix21
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Facet matrix of a pressure test function against the normal
+!   derivative of the pressure, for VMS-FEM for CFD
 !
-!# Introduction
+! Returns the facet matrix with entries
+! `int N^I n . grad N^J dS` over the facet.
+! Here `N^I` is a shape function, and `n` is the facet normal.
+! This version uses no weight, so `tau` is 1.
 !
-! $$
-! \begin{aligned}\int_{\Gamma_{e}}\tau\delta p{\bf n}\cdot\nabla pdS &
-! =\delta p_{I}\left(\int_{\Gamma_{e}}\tau N^{I}{\bf n}\cdot\nabla N^{J}
-! dS\right)p_{J}\end{aligned}
-! $$
+! The matrix has one row and one column per node of the element.
+!
+! Formula:
+!   $$
+!   \begin{aligned}\int_{\Gamma_{e}}\tau\delta p{\bf n}\cdot\nabla pdS &
+!   =\delta p_{I}\left(\int_{\Gamma_{e}}\tau N^{I}{\bf n}\cdot\nabla N^{J}
+!   dS\right)p_{J}\end{aligned}
+!   $$
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix21_test_1.F90)
+!
+! See also: [[FacetMatrix21_2]], [[FacetMatrix21_3]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix21_1( elemsd ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: elemsd
+  !! shape data of the element on the facet, including the normal
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! the facet matrix, shape `(nns, nns)`
 END FUNCTION FacetMatrix21_1
 END INTERFACE
 
@@ -49,23 +64,34 @@ END INTERFACE FacetMatrix21
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Weighted facet matrix of a pressure test function against the
+!   normal derivative of the pressure, with a constant weight
 !
-!# Introduction
+! Returns the facet matrix of [[FacetMatrix21_1]], multiplied by the
+! constant stabilization parameter `tauvar`.
 !
-! $$
-! \begin{aligned}\int_{\Gamma_{e}}\tau\delta p{\bf n}\cdot\nabla pdS &
-! =\delta p_{I}\left(\int_{\Gamma_{e}}\tau N^{I}{\bf n}\cdot\nabla N^{J}
-! dS\right)p_{J}\end{aligned}
-! $$
-
+! Formula:
+!   $$
+!   \begin{aligned}\int_{\Gamma_{e}}\tau\delta p{\bf n}\cdot\nabla pdS &
+!   =\delta p_{I}\left(\int_{\Gamma_{e}}\tau N^{I}{\bf n}\cdot\nabla N^{J}
+!   dS\right)p_{J}\end{aligned}
+!   $$
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix21_test_1.F90)
+!
+! See also: [[FacetMatrix21_1]], [[FacetMatrix21_3]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix21_2( elemsd, tauvar ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: elemsd
+  !! shape data of the element on the facet, including the normal
   REAL( DFP ), INTENT( IN ) :: tauvar
+  !! stabilization parameter `tau`, constant on the facet
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! the facet matrix, shape `(nns, nns)`
 END FUNCTION FacetMatrix21_2
 END INTERFACE
 
@@ -78,23 +104,35 @@ END INTERFACE FacetMatrix21
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Weighted facet matrix of a pressure test function against the
+!   normal derivative of the pressure, with a variable weight
 !
-!# Introduction
+! Returns the facet matrix of [[FacetMatrix21_1]], weighted by the
+! stabilization parameter `tauvar`.
+! The code interpolates `tauvar` at the quadrature points of the facet.
 !
-! $$
-! \begin{aligned}\int_{\Gamma_{e}}\tau\delta p{\bf n}\cdot\nabla pdS &
-! =\delta p_{I}\left(\int_{\Gamma_{e}}\tau N^{I}{\bf n}\cdot\nabla N^{J}
-! dS\right)p_{J}\end{aligned}
-! $$
-
+! Formula:
+!   $$
+!   \begin{aligned}\int_{\Gamma_{e}}\tau\delta p{\bf n}\cdot\nabla pdS &
+!   =\delta p_{I}\left(\int_{\Gamma_{e}}\tau N^{I}{\bf n}\cdot\nabla N^{J}
+!   dS\right)p_{J}\end{aligned}
+!   $$
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix21_test_1.F90)
+!
+! See also: [[FacetMatrix21_1]], [[FacetMatrix21_2]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix21_3( elemsd, tauvar ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: elemsd
+  !! shape data of the element on the facet, including the normal
   TYPE( FEVariable_ ), INTENT( IN ) :: tauvar
+  !! stabilization parameter `tau`, defined on the facet
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! the facet matrix, shape `(nns, nns)`
 END FUNCTION FacetMatrix21_3
 END INTERFACE
 
