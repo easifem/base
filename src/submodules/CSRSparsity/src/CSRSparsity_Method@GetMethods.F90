@@ -299,7 +299,8 @@ ELSE IF (obj%isDiagStored) THEN
   END DO
 
 ELSE
-  CALL Reallocate(diag, obj%nrow)
+  ! obj%idiag is not allocated if obj was not made by Initiate
+  CALL Reallocate(diag, obj%nrow, obj%idiag, obj%nrow)
   CALL GetDIA( &
     & obj%nrow,&
     & obj%ncol,&

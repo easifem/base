@@ -738,6 +738,7 @@ END INTERFACE GetDiagonal
 ! For the main diagonal, `obj` keeps the positions in `obj%idiag`.
 !
 ! 1. The first call finds the positions and sets `obj%isDiagStored`.
+!    It allocates `obj%idiag` if needed.
 ! 2. Later calls read `A(obj%idiag(i))`, which is faster.
 !
 ! Any other `offSet` is searched on every call. It leaves `obj%idiag` and
@@ -754,10 +755,14 @@ END INTERFACE GetDiagonal
 ! Changes:
 !   - 2026-11-05: Only the main diagonal is stored, so offSet is honored
 !     on every call. Rows with no entry give zero on later calls.
+!   - 2026-12-05: Allocate `obj%idiag` on the first call. A pattern
+!     that was not made by `Initiate` may not have it (#1070).
 !
 ! Examples
 !
 ! - [test 1](|base|CSRSparsity/examples/GetDiagonal_test_1.F90)
+! - [test 2](|base|CSRSparsity/examples/GetDiagonal_test_2.F90)
+!   for a pattern without allocated `idiag`
 !
 ! See also: [[CSRSparsity_Method:obj_GetDiagonal1]]
 
