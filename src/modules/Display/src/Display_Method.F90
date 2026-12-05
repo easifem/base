@@ -294,8 +294,9 @@ END FUNCTION GetDisplayOrient
 ! @note
 ! `Display` uses the setting `unit` when its argument `unitNo` is
 ! absent. Vectors use the setting `orient` when the argument `orient`
-! is absent. Scalars and strings ignore `style`, and strings ignore
-! `advance`. Calls of `DISP` use all settings.
+! is absent. All routines use the setting `advance` when the argument
+! `advance` is absent. Scalars and strings ignore `style`.
+! Calls of `DISP` use all settings.
 ! @endnote
 !
 ! Examples
@@ -347,7 +348,15 @@ END SUBROUTINE setDisplayProfile
 ! summary: Displays a string
 !
 ! This routine is a specific procedure of the generic [[Display]].
-! It writes `msg` on its own line.
+! It writes `msg` as one item.
+! By default the line ends after `msg`.
+!
+! @note
+! `advance` is `LOGICAL` here, but `CHARACTER` in the other
+! `Display` routines. `.TRUE.` acts like `"YES"` and `.FALSE.` like
+! `"NO"`. If `advance` is absent, the setting of the current profile
+! is used.
+! @endnote
 !
 ! Examples
 !
@@ -360,37 +369,52 @@ SUBROUTINE Display_Str(msg, unitno, advance)
   CHARACTER(*), INTENT(IN) :: msg
   !! string to display
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
-  !! unit number of the output file; default is `stdout`
+  !! unit number of the output file; default is the current setting
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: advance
   !! if `.FALSE.`, the next output stays on the same line;
-  !! default is `.TRUE.`
-  ! Internal variables
+  !! default is the current setting
+  IF (.NOT. PRESENT(advance)) THEN
+    CALL DisplayText(msg=msg, unitNo=unitno)
+    RETURN
+  END IF
+
+  IF (advance) THEN
+    CALL DisplayText(msg=msg, unitNo=unitno, advance="YES")
+  ELSE
+    CALL DisplayText(msg=msg, unitNo=unitno, advance="NO")
+  END IF
+END SUBROUTINE Display_Str
+
+!----------------------------------------------------------------------------
+!                                                                DisplayText
+!----------------------------------------------------------------------------
+
+! Writes `msg` with `DISP` as one item without a title.
+! `advance` goes to `DISP` as it is, so any case is accepted.
+! If `advance` is absent, the advance of the current profile is used.
+
+SUBROUTINE DisplayText(msg, unitNo, advance)
+  CHARACTER(*), INTENT(IN) :: msg
+  !! string to display
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitNo
+  !! unit number given by the caller
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `"YES"`, `"NO"` or `"DOUBLE"` in any case
   INTEGER(I4B) :: i
-  CHARACTER(:), ALLOCATABLE :: advance0
-  LOGICAL(LGT) :: bool1
 
   CALL setDefaultSettings
-
-  i = GetDisplayUnit(unitno)
-  bool1 = .TRUE.; IF (PRESENT(advance)) bool1 = advance
-
-  IF (bool1) THEN
-    advance0 = "YES"
-  ELSE
-    advance0 = "NO"
-  END IF
+  i = GetDisplayUnit(unitNo)
 
 #ifdef COLOR_DISP
   CALL DISP(title="", &
     & x=TRIM(colorize(msg, color_fg=COLOR_FG, color_bg=COLOR_BG, &
     & style=COLOR_STYLE)), &
-    & FMT='a', unit=i, style="left",  &
-    & advance=advance0)
+    & FMT='a', unit=i, style="left", advance=advance)
 #else
-  CALL DISP(title="", x=msg, FMT='a', unit=i, style="left",  &
-    & advance=advance0)
+  CALL DISP(title="", x=msg, FMT='a', unit=i, style="left", &
+    & advance=advance)
 #endif
-END SUBROUTINE Display_Str
+END SUBROUTINE DisplayText
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -416,10 +440,10 @@ SUBROUTINE Display_Str2(val, msg, unitno, advance)
   CHARACTER(*), INTENT(IN) :: msg
   !! text written before `val`
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
-  !! unit number of the output file; default is `stdout`
+  !! unit number of the output file; default is the current setting
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: advance
   !! if `.FALSE.`, the next output stays on the same line;
-  !! default is `.TRUE.`
+  !! default is the current setting
   CALL Display(msg=TRIM(msg)//TRIM(val), unitNo=unitNo, advance=advance)
 END SUBROUTINE Display_Str2
 
@@ -677,30 +701,15 @@ SUBROUTINE Display_Logical(val, msg, unitNo, advance)
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
   !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
-  !! `"NO"` in capitals stays on the line after the value.
-  !! Any other text ends the line. Default is `"YES"`.
-
-  ! Internal variables
-  CHARACTER(:), ALLOCATABLE :: advance0
-  LOGICAL(LGT) :: bool1
-
-  advance0 = "YES"; IF (PRESENT(advance)) advance0 = TRIM(advance)
-
-  SELECT CASE (TRIM(advance0))
-  CASE ("YES")
-    bool1 = .TRUE.
-  CASE ("NO")
-    bool1 = .FALSE.
-  CASE default
-    bool1 = .TRUE.
-  END SELECT
+  !! `"YES"` ends the line after the value, `"NO"` stays on the line,
+  !! `"DOUBLE"` adds an empty line; default is the current setting
 
   IF (val) THEN
-    CALL Display_Str(msg=TRIM(msg)//" TRUE",  &
-      & unitNo=unitNo, advance=bool1)
+    CALL DisplayText(msg=TRIM(msg)//" TRUE", unitNo=unitNo, &
+      & advance=advance)
   ELSE
-    CALL Display_Str(msg=TRIM(msg)//" FALSE",  &
-      & unitNo=unitNo, advance=bool1)
+    CALL DisplayText(msg=TRIM(msg)//" FALSE", unitNo=unitNo, &
+      & advance=advance)
   END IF
 END SUBROUTINE Display_Logical
 
