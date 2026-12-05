@@ -952,7 +952,7 @@ TYPE :: SparseMatrixReOrdering_
 END TYPE SparseMatrixReOrdering_
 
 TYPE(SparseMatrixReOrdering_), PARAMETER :: TypeSparseMatrixReOrdering = &
-  SparseMatrixReOrdering_(PERM=NULL(), IPERM=NULL())
+                                            SparseMatrixReOrdering_(PERM=NULL(), IPERM=NULL())
 
 !----------------------------------------------------------------------------
 !                                                               CSRSparsity_
@@ -1529,7 +1529,7 @@ TYPE, EXTENDS(Rank2Tensor_) :: VelocityGradient_
 END TYPE VelocityGradient_
 
 TYPE(VelocityGradient_), PARAMETER :: TypeVelocityGradient &
-  = VelocityGradient_()
+                                      = VelocityGradient_()
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-21
@@ -1710,7 +1710,7 @@ TYPE :: MaterialJacobian_
 END TYPE MaterialJacobian_
 
 TYPE(MaterialJacobian_), PARAMETER :: TypeMaterialJacobian = &
-  MaterialJacobian_()
+                                      MaterialJacobian_()
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-21
