@@ -76,10 +76,13 @@ INTEGER(kind=mode_t), BIND(c, name="FHOST_NAME_MAX") :: HOST_NAME_MAX
 ! Returns the processor time used so far by the current process.
 ! The time is split into user time and system time.
 ! The total is the sum of the two.
+! All times are in seconds. The routine converts clock ticks with the
+! tick rate of the system, `sysconf(_SC_CLK_TCK)`.
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Cpu_Time_test_1.F90)
+! - [test 2](|base|System/examples/System_Cpu_Time_test_2.F90)
 
 INTERFACE
   MODULE SUBROUTINE System_Cpu_Time(total, user, system)

@@ -8,6 +8,7 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <sys/times.h>
 #include <sys/types.h>
 #include <sys/utsname.h>
 #include <unistd.h>
@@ -17,10 +18,6 @@
 #endif
 
 #include <limits.h>
-
-#ifndef HZ
-#define HZ 60
-#endif
 
 #define MIN(x, y) ((x) < (y) ? (x) : (y))
 
@@ -323,15 +320,17 @@ void my_uname(char *which, char *string, int *stringlen) {
 */
 
 void my_cpu_time(float *c, float *u, float *s) {
-#include <sys/param.h>
-#include <sys/times.h>
-  clock_t t;
   struct tms mytime;
+  long ticks;
 
-  t = times(&mytime); /* call "times" */
-  *u = ((float)mytime.tms_utime) /
-       ((float)HZ); /* user time in 1/HZ seconds is in tms_utime */
-  *s = ((float)mytime.tms_stime) / ((float)HZ); /* HZ is in sys/param.h */
+  /* times(3c) counts in clock ticks; sysconf gives ticks per second */
+  ticks = sysconf(_SC_CLK_TCK);
+  if (ticks <= 0) {
+    ticks = 100;
+  }
+  times(&mytime);
+  *u = ((float)mytime.tms_utime) / ((float)ticks);
+  *s = ((float)mytime.tms_stime) / ((float)ticks);
   *c = *u + *s;
   return;
 }
