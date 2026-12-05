@@ -358,7 +358,7 @@ END FUNCTION BaseType_ToInteger
 !
 ! @note
 ! An unknown name does not stop the program.
-! The routine returns `-1` and prints no message.
+! The routine prints an error message to `stderr` and returns `-1`.
 ! The caller must check the result.
 ! @endnote
 !
@@ -370,6 +370,7 @@ END FUNCTION BaseType_ToInteger
 ! - [test 1](|base|BaseInterpolation/examples/InterpolationPoint_ToInteger_test_1.F90)
 ! - [test 2](|base|BaseInterpolation/examples/InterpolationPoint_ToInteger_test_2.F90)
 ! - [test 3](|base|BaseInterpolation/examples/InterpolationPoint_ToInteger_test_3.F90)
+! - [test 4](|base|BaseInterpolation/examples/InterpolationPoint_ToInteger_test_4.F90)
 !
 ! See also: [[InterpolationPoint_ToChar]]
 
@@ -490,10 +491,10 @@ FUNCTION InterpolationPoint_ToInteger(name) RESULT(ans)
   CASE DEFAULT
 
     ans = -1_I4B
-    ! CALL Errormsg(msg="No case found for baseInterpolation ="//name, &
-    !               routine="BaseInterpolation_ToInteger2()", &
-    !               file=__FILE__, line=__LINE__, unitno=stderr)
-    ! STOP
+    CALL Errormsg(msg="No case found for interpolation point name = " &
+                  //name, &
+                  routine="InterpolationPoint_ToInteger()", &
+                  file=__FILE__, line=__LINE__, unitno=stderr)
   END SELECT
 
   astr = ""
