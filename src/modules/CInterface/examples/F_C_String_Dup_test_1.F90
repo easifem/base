@@ -7,6 +7,7 @@ USE CInterface, ONLY: C_Strlen
 USE CInterface, ONLY: C_String_Free
 USE CInterface, ONLY: C_String_Value
 USE CInterface, ONLY: F_C_String_Dup
+USE GlobalData, ONLY: I4B
 USE ISO_C_BINDING, ONLY: C_ASSOCIATED
 USE ISO_C_BINDING, ONLY: C_PTR
 USE ISO_C_BINDING, ONLY: C_SIZE_T
@@ -24,7 +25,7 @@ CALL OK(C_String_Value(cptr) .EQ. "abc", "F_C_String_Dup: text")
 CALL C_String_Free(cptr)
 
 ! Test 2: copy the first two characters
-cptr = F_C_String_Dup("abc", 2)
+cptr = F_C_String_Dup("abc", 2_I4B)
 CALL OK(C_String_Value(cptr) .EQ. "ab", "F_C_String_Dup: length = 2")
 CALL C_String_Free(cptr)
 

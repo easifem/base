@@ -1373,13 +1373,11 @@ END FUNCTION CString
 !
 ! If `length` is present, it gives the number of characters to copy.
 ! Otherwise it copies the whole string `F_string`.
+! If `length` is larger than `LEN(F_string)`, it copies the whole
+! string `F_string`.
 !
 ! The result is a null pointer if the number of characters is zero or
 ! negative, or if the allocation fails.
-!
-! @warning
-! `length` must not exceed `LEN(F_string)`. The routine does not check it.
-! @endwarning
 !
 ! @note
 ! The caller owns the memory. Release it with [[C_String_Free]].
@@ -1391,14 +1389,16 @@ END FUNCTION CString
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/F_C_String_Dup_test_1.F90)
+! - [test 2](|base|CInterface/examples/F_C_String_Dup_test_2.F90)
 !
 ! See also: [[F_C_String]], [[C_String_Free]]
 
 FUNCTION F_C_STRING_DUP(F_string, length) RESULT(C_string)
   CHARACTER(*), INTENT(IN) :: F_string
   !! Fortran string to copy
-  INTEGER, INTENT(IN), OPTIONAL :: length
-  !! number of characters to copy, default `LEN(F_string)`
+  INTEGER(I4B), INTENT(IN), OPTIONAL :: length
+  !! number of characters to copy, default `LEN(F_string)`;
+  !! a value above `LEN(F_string)` is reduced to `LEN(F_string)`
   TYPE(C_PTR) :: C_string
   !! pointer to the new C string, null on failure
   ! internal variables
@@ -1407,7 +1407,7 @@ FUNCTION F_C_STRING_DUP(F_string, length) RESULT(C_string)
   INTEGER(C_SIZE_T) :: strlen
   ! main
   IF (PRESENT(length)) THEN
-    strlen = length
+    strlen = MIN(INT(length, C_SIZE_T), LEN(F_string, KIND=C_SIZE_T))
   ELSE
     strlen = LEN(F_string)
   END IF
