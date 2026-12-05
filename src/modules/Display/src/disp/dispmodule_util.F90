@@ -35,7 +35,8 @@ TYPE disp_settings
   CHARACTER(9) :: matsep = '   '
   CHARACTER(3) :: orient = 'COL'
   CHARACTER(9) :: sep = '  '
-  CHARACTER(9) :: style = 'LEFT'
+  CHARACTER(22) :: style = 'LEFT'
+  ! 22 characters hold combined styles such as 'xUNDERLINE & NUMBER'
   CHARACTER(4) :: trim = 'AUTO'
   CHARACTER(9) :: zeroas = ''
   INTEGER :: digmax = 6

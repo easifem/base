@@ -301,6 +301,7 @@ END FUNCTION GetDisplayOrient
 ! - [test 1](|base|Display/examples/setDisplayProfile_test_1.F90)
 ! - [test 2](|base|Display/examples/setDisplayProfile_test_2.F90)
 ! - [test 4](|base|Display/examples/setDisplayProfile_test_4.F90)
+! - [test 5](|base|Display/examples/setDisplayProfile_test_5.F90)
 !
 ! See also: [[Display]]
 
@@ -324,7 +325,9 @@ SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
   !! string that separates the columns of a matrix
   CHARACTER(*), OPTIONAL, INTENT(IN) :: style
   !! title style: `"LEFT"`, `"ABOVE"`, `"PAD"`, `"UNDERLINE"`
-  !! or `"NUMBER"`
+  !! or `"NUMBER"`; `"*PAD"` and `"*UNDERLINE"` use `*`;
+  !! combine NUMBER with `&`, for example `"ABOVE & NUMBER"`
+  !! (at most 22 characters)
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: unit
   !! unit number used by `DISP`, and by `Display` when `unitNo` is
   !! absent
