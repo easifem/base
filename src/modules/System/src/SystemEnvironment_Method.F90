@@ -164,6 +164,10 @@ END INTERFACE
 ! The routine removes the variables one by one with [[System_Unsetenv]].
 ! It does not call the C function `clearenv`, which some platforms lack.
 !
+! The routine stops at the first removal that fails.
+! The entries from that one on stay in the environment.
+! For example, an entry without `=` cannot be removed.
+!
 ! @warning
 ! If an error occurs and `ierr` is absent, the program stops.
 ! @endwarning
@@ -171,6 +175,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Clearenv_test_1.F90)
+! - [test 2](|base|System/examples/System_Clearenv_test_2.F90)
 !
 ! See also: [[System_Unsetenv]]
 
@@ -178,7 +183,7 @@ INTERFACE
   MODULE SUBROUTINE System_Clearenv(ierr)
     INTEGER, INTENT(OUT), OPTIONAL :: ierr
     !! error code, 0 on success and nonzero on failure.
-    !! If any removal fails, it holds the code of the last failure.
+    !! On failure, it holds the code of the failed removal.
   END SUBROUTINE System_Clearenv
 END INTERFACE
 

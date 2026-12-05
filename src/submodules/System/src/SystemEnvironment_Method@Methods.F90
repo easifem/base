@@ -120,7 +120,11 @@ INFINITE: DO
   IF (string .EQ. '') EXIT INFINITE
   CALL System_Unsetenv(string(1:INDEX(string, '=') - 1), Ierr_Local1)
   ! remove first name=value pair
-  IF (Ierr_Local1 .NE. 0) Ierr_Local2 = Ierr_Local1
+  ! On failure the first entry stays, so stop here; else loop forever
+  IF (Ierr_Local1 .NE. 0) THEN
+    Ierr_Local2 = Ierr_Local1
+    EXIT INFINITE
+  END IF
 END DO INFINITE
 
 IF (PRESENT(ierr)) THEN
