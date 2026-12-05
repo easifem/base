@@ -71,7 +71,9 @@ CONTAINS
 !
 ! @warning
 ! If the first two characters match no case, the routine prints an
-! error message and stops the program.
+! error message to `stderr`.
+! Then it stops the program with `ERROR STOP`, so the exit status is
+! not zero.
 ! This also happens for an empty name or a name with one character.
 ! @endwarning
 !
@@ -111,7 +113,7 @@ FUNCTION BaseContinuityPointer_FromString(name) RESULT(ans)
     CALL ErrorMsg(msg="NO CASE FOUND for given name="//astr, &
                   routine="BaseContinuityPointer_FromString()", &
                   line=__LINE__, unitno=stderr, file=__FILE__)
-    STOP
+    ERROR STOP
   END SELECT
 END FUNCTION BaseContinuityPointer_FromString
 
@@ -168,7 +170,9 @@ END SUBROUTINE BaseContinuity_Copy
 !
 ! @warning
 ! If `obj` has none of these types, the routine prints an error
-! message and stops the program.
+! message to `stderr`.
+! Then it stops the program with `ERROR STOP`, so the exit status is
+! not zero.
 ! @endwarning
 !
 ! Returns:
@@ -220,7 +224,7 @@ FUNCTION BaseContinuity_ToString(obj, isUpper) RESULT(ans)
     CALL ErrorMsg(msg="NO CASE FOUND for type of obj", &
                   routine="BaseContinuity_toString()", &
                   line=__LINE__, unitno=stderr, file=__FILE__)
-    STOP
+    ERROR STOP
   END SELECT
 END FUNCTION BaseContinuity_ToString
 
@@ -246,7 +250,9 @@ END FUNCTION BaseContinuity_ToString
 !
 ! @warning
 ! If the first two characters match no case, the routine prints an
-! error message and stops the program.
+! error message to `stderr`.
+! Then it stops the program with `ERROR STOP`, so the exit status is
+! not zero.
 ! This also happens for an empty name or a name with one character.
 ! @endwarning
 !
@@ -290,7 +296,7 @@ SUBROUTINE BaseContinuity_FromString(obj, name)
     CALL ErrorMsg(msg="NO CASE FOUND for given name="//TRIM(name), &
                   routine="BaseContinuity_fromString()", &
                   line=__LINE__, unitno=stderr, file=__FILE__)
-    STOP
+    ERROR STOP
   END SELECT
 END SUBROUTINE BaseContinuity_FromString
 
