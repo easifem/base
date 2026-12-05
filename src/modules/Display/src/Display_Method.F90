@@ -208,6 +208,7 @@ CONTAINS
 
 ! Loads `DisplayProfileTerminal` the first time it is called.
 ! Later calls do nothing. Every `Display` routine calls it first.
+! It does nothing after a call of `setDisplayProfile`.
 
 SUBROUTINE setDefaultSettings
   IF (defaultSettingSet) THEN
@@ -229,11 +230,12 @@ END SUBROUTINE setDefaultSettings
 ! This routine first loads all settings of `DispProfile`.
 ! Then it overrides each setting whose optional argument is present.
 ! The new settings stay active for all later calls of [[Display]].
+! You can call this routine before the first call of `Display`.
 !
 ! @warning
-! Call `Display` once before this routine.
-! The first call of `Display` loads `DisplayProfileTerminal`.
-! It would replace settings made before that call.
+! Settings made with `DISP_SET` before the first call of `Display`
+! are lost. The first call of `Display` loads `DisplayProfileTerminal`.
+! Use this routine instead, or call `Display` once first.
 ! @endwarning
 !
 ! @note
@@ -245,6 +247,7 @@ END SUBROUTINE setDefaultSettings
 ! Examples
 !
 ! - [test 1](|base|Display/examples/setDisplayProfile_test_1.F90)
+! - [test 2](|base|Display/examples/setDisplayProfile_test_2.F90)
 !
 ! See also: [[Display]]
 
@@ -276,6 +279,7 @@ SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
   CALL DISP_SET(DispProfile)
   CALL DISP_SET(advance=advance, digmax=digmax, matsep=matsep, &
     & orient=orient, sep=sep, style=style, unit=unit, zeroas=zeroas)
+  defaultSettingSet = .TRUE.
 END SUBROUTINE setDisplayProfile
 
 !----------------------------------------------------------------------------

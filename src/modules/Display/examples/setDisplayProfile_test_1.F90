@@ -15,12 +15,6 @@ IMPLICIT NONE
 INTEGER(I4B) :: u, n
 CHARACTER(120) :: lines(10)
 
-! The first call of Display sets the default profile. So call it once
-! before changing the profile.
-OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
-CALL Display(msg="first call", unitNo=u)
-CALL ReadLines(u, lines, n)
-
 ! Test 1: digmax sets the number of significant digits
 OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
 CALL setDisplayProfile(DisplayProfileTerminal, digmax=3)
