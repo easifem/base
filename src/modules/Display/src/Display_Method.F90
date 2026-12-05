@@ -2013,38 +2013,33 @@ END FUNCTION Int2Str
 !
 ! This subroutine writes `NOL` blank lines on the unit `unitNo`.
 ! If `unitNo` is absent, it writes on `stdout`.
+! If `NOL` is absent, it writes one blank line.
 ! If `NOL` is zero or negative, it writes nothing.
-!
-! @note
-! A call without `NOL` uses the value of `NOL` from the previous call
-! that gave it. If no earlier call gave it, the value is 1.
-! Pass `NOL` every time to avoid surprises.
-! @endnote
+! Each blank line is empty: it holds no characters.
 !
 ! Examples
 !
 ! - [test 1](|base|Display/examples/BlankLines_test_1.F90)
+! - [test 2](|base|Display/examples/BlankLines_test_2.F90)
 
 SUBROUTINE BlankLines(unitNo, NOL)
   ! INTENT OF DUMMY VARIABLES
   INTEGER(I4B), INTENT(IN), OPTIONAL :: NOL, unitNo
   !! `NOL` is the number of blank lines.
-  !! Default is the last value given, or 1.
+  !! Default is 1.
   !! `unitNo` is the unit number of the output file; default is `stdout`.
   ! Define internal variables
-  INTEGER(I4B) :: M = 1, I
+  INTEGER(I4B) :: M, I, unit
 
+  M = 1
   IF (PRESENT(NOL)) M = NOL
 
-  IF (PRESENT(unitNo)) THEN
-    DO I = 1, M
-      WRITE (unitNo, "(A)") ""
-    END DO
-  ELSE
-    DO I = 1, M
-      WRITE (stdout, *) ""
-    END DO
-  END IF
+  unit = stdout
+  IF (PRESENT(unitNo)) unit = unitNo
+
+  DO I = 1, M
+    WRITE (unit, "(A)") ""
+  END DO
 END SUBROUTINE BlankLines
 
 !----------------------------------------------------------------------------
