@@ -86,7 +86,7 @@ CONTAINS
 ! It removes the trailing spaces of `msg`.
 !
 ! @note
-! The default unit is `stderr` of `GlobalData`, which equals `stdout`.
+! The default unit is `stderr` of `GlobalData`, the standard error.
 ! Set `diago_unit` to send the line somewhere else.
 ! @endnote
 !
