@@ -212,10 +212,13 @@ SUBROUTINE find_editdesc_dble(x, SE, wid, nbl)
   INTEGER, INTENT(out) :: nbl(SIZE(x, 2)) ! Blanks to trim from left of individual columns
   INTEGER :: expmax, expmin, ww, dd, dmx
   REAL(dble) xmaxv(SIZE(x, 2)), xminv(SIZE(x, 2)), xp, xm, h
-  CHARACTER(14) :: f1 = '(SS,ESxx.xxE4)' ! could be ES99.89E4; default is ES14.05E4
+  CHARACTER(14) :: f1
+  ! could be ES99.89E4; default is ES14.05E4
   CHARACTER(99) s
     logical xzero(size(x,2)), xallz(size(x,2)), xfinite(size(x,1),size(x,2)), xnonn(size(x,2)), xalln(size(x,2))
   !
+  ! Set f1 here; an initial value would make it SAVE (shared by threads)
+  f1 = '(SS,ESxx.xxE4)'
   dmx = SE%dmx
   h = HUGE(h)
   xfinite = x == x .AND. x >= -h .AND. x <= h ! neither NaN, Inf nor -Inf
@@ -602,8 +605,10 @@ FUNCTION tostring_f_cpld(x, fmt) RESULT(st)
   COMPLEX(dble), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_cpld(x, fmt)) :: st
-  CHARACTER(widthmax_dble(REAL(x), fmt)) :: sar(SIZE(x))
-  CHARACTER(widthmax_dble(ABS(x - REAL(x)), fmt)) :: sai(SIZE(x)) ! x-real(x) instead of aimag(x) to enable the fnction
+  ! sar and sai share one length because fmt1 uses one width for both.
+  ! x-real(x) instead of aimag(x) to enable the function
+  CHARACTER(MAX(widthmax_dble(REAL(x), fmt), &
+    & widthmax_dble(ABS(x - REAL(x)), fmt))) :: sar(SIZE(x)), sai(SIZE(x))
   CHARACTER(1) :: sgn(SIZE(x)) ! to pass -stand:f95 switch of the ifort compiler.
   INTEGER :: w, d, wr, wi, i
   LOGICAL :: gedit
@@ -618,7 +623,7 @@ FUNCTION tostring_f_cpld(x, fmt) RESULT(st)
     RETURN
   ELSEIF (w == 0) THEN
     wr = maxw_dble(xre, d)
-    wi = maxw_dble(xim, d)
+    wi = maxw_dble(ABS(xim), d)
     CALL replace_w(fmt1, MAX(wr, wi))
   END IF
   WRITE (sar, fmt1) REAL(x)

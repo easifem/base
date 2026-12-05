@@ -19,10 +19,6 @@ PRIVATE
 PUBLIC DISP
 PUBLIC TOSTRING
 
-INTERFACE Display
-    module procedure disp_s_byt2, disp_ts_byt2, disp_v_byt2, disp_tv_byt2, disp_m_byt2, disp_tm_byt2
-END INTERFACE
-
 INTERFACE disp
     module procedure disp_s_byt2, disp_ts_byt2, disp_v_byt2, disp_tv_byt2, disp_m_byt2, disp_tm_byt2
 END INTERFACE

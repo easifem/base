@@ -1,6 +1,6 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-26
-! summary: DotLine writes a line of 30 dots
+! summary: DotLine writes a line of 80 dots
 
 PROGRAM main
 USE Display_Method, ONLY: DotLine
@@ -17,7 +17,7 @@ CALL DotLine(unitNo=u)
 REWIND (u)
 READ (u, "(A)") line
 CLOSE (u)
-CALL OK(line .EQ. REPEAT(".", 30), "file")
+CALL OK(line .EQ. REPEAT(".", 80), "file")
 
 ! Test 2: line on the standard output
 CALL DotLine()

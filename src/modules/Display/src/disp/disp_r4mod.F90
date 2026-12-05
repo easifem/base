@@ -176,10 +176,13 @@ SUBROUTINE find_editdesc_sngl(x, SE, wid, nbl)
   INTEGER, INTENT(out) :: nbl(SIZE(x, 2)) ! Blanks to trim from left of individual columns
   INTEGER :: expmax, expmin, ww, dd, dmx
   REAL(sngl) xmaxv(SIZE(x, 2)), xminv(SIZE(x, 2)), xp, xm, h
-  CHARACTER(14) :: f1 = '(SS,ESxx.xxE4)' ! could be ES99.89E4; default is ES14.05E4
+  CHARACTER(14) :: f1
+  ! could be ES99.89E4; default is ES14.05E4
   CHARACTER(99) s
     logical xzero(size(x,2)), xallz(size(x,2)), xfinite(size(x,1),size(x,2)), xnonn(size(x,2)), xalln(size(x,2))
   !
+  ! Set f1 here; an initial value would make it SAVE (shared by threads)
+  f1 = '(SS,ESxx.xxE4)'
   dmx = SE%dmx
   h = HUGE(h)
   xfinite = x == x .AND. x >= -h .AND. x <= h ! neither NaN, Inf nor -Inf
@@ -496,8 +499,10 @@ FUNCTION tostring_f_cplx(x, fmt) RESULT(st)
   COMPLEX(sngl), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_cplx(x, fmt)) :: st
-  CHARACTER(widthmax_sngl(REAL(x), fmt)) :: sar(SIZE(x))
-  CHARACTER(widthmax_sngl(ABS(x - REAL(x)), fmt)) :: sai(SIZE(x)) ! x-real(x) instead of aimag(x) to enable the fnction
+  ! sar and sai share one length because fmt1 uses one width for both.
+  ! x-real(x) instead of aimag(x) to enable the function
+  CHARACTER(MAX(widthmax_sngl(REAL(x), fmt), &
+    & widthmax_sngl(ABS(x - REAL(x)), fmt))) :: sar(SIZE(x)), sai(SIZE(x))
   CHARACTER(1) :: sgn(SIZE(x)) ! to pass -stand:f95 switch of the ifort compiler.
   INTEGER :: w, d, wr, wi, i
   LOGICAL :: gedit
@@ -512,7 +517,7 @@ FUNCTION tostring_f_cplx(x, fmt) RESULT(st)
     RETURN
   ELSEIF (w == 0) THEN
     wr = maxw_sngl(xre, d)
-    wi = maxw_sngl(xim, d)
+    wi = maxw_sngl(ABS(xim), d)
     CALL replace_w(fmt1, MAX(wr, wi))
   END IF
   WRITE (sar, fmt1) REAL(x)

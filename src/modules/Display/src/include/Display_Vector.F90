@@ -18,39 +18,26 @@
 INTEGER(I4B) :: I
 CHARACTER(3) :: orient_
 LOGICAL(LGT) :: full_
-INTEGER(I4B) :: ii, ff, ss
+INTEGER(I4B) :: ss
 LOGICAL(LGT) :: isok, abool
 
 CALL setDefaultSettings
 !> main
 
-I = stdout
+! unitNo and orient fall back on the current display profile
+I = GetDisplayUnit(unitNo)
+orient_ = GetDisplayOrient(orient)
 full_ = .FALSE.
-orient_ = "col"
 
-isok = PRESENT(unitNo); IF (isok) I = unitNo
-isok = PRESENT(full); IF (isok) full_ = full
-isok = (I .NE. stdout) .OR. (I .NE. stderr)
+IF (PRESENT(full)) full_ = full
+! A file (neither stdout nor stderr) always gets every entry
+isok = (I .NE. stdout) .AND. (I .NE. stderr)
 IF (isok) full_ = .TRUE.
-
-isok = PRESENT(orient)
-IF (isok) THEN
-  abool = (orient(1:1) .EQ. "r") .OR. (orient(1:1) .EQ. "R")
-  IF (abool) orient_ = "row"
-END IF
 
 ss = SIZE(val)
 abool = ss .LE. (minRow + minRow)
 IF (full_ .OR. abool) THEN
-
-#ifdef COLOR_DISP
-  CALL DISP( &
-    title=TRIM(colorize(msg, color_fg=COLOR_FG, color_bg=COLOR_BG, &
-                        style=COLOR_STYLE)), &
-    x=val, unit=I, orient=orient_, advance=advance)
-#else
   CALL DISP(title=msg, x=val, unit=I, orient=orient_, advance=advance)
-#endif
 
 ELSE
   IF (orient_ .EQ. "row") THEN
