@@ -49,7 +49,6 @@ IMPLICIT NONE
 PRIVATE
 PUBLIC :: System_Alarm
 PUBLIC :: System_Calloc
-PUBLIC :: System_Clock
 PUBLIC :: System_Memcpy
 PUBLIC :: System_Free
 PUBLIC :: System_Malloc
@@ -70,6 +69,7 @@ PUBLIC :: System_Umask
 PUBLIC :: System_Rand
 PUBLIC :: System_Initenv
 
+PUBLIC :: C_Clock
 PUBLIC :: C_Flush
 PUBLIC :: C_Signal
 PUBLIC :: C_Access
@@ -179,7 +179,7 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                               SYSTEM_CLOCK
+!                                                                    C_Clock
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -192,21 +192,29 @@ END INTERFACE
 ! To get seconds, divide the difference of two calls by the C constant
 ! `CLOCKS_PER_SEC`. On POSIX systems it is 1000000.
 !
+! The function is not `PURE`: each call can return another value.
+!
+! @note
+! This function was called `System_Clock`. It is now `C_Clock`, so it
+! no longer hides the intrinsic subroutine `SYSTEM_CLOCK`.
+! @endnote
+!
 ! Returns:
-!   `system_clock` : `INTEGER(C_LONG)` - processor time in clock ticks
+!   `ans` : `INTEGER(C_LONG)` - processor time in clock ticks
 !
 ! Examples
 !
-! - [test 1](|base|System/examples/System_Clock_test_1.F90)
+! - [test 1](|base|System/examples/C_Clock_test_1.F90)
+! - [test 2](|base|System/examples/System_Clock_test_1.F90)
 !
-! See also: [[System_Time]]
+! See also: [[System_Time]], [[C_CPU_Time]]
 
 INTERFACE
-  PURE FUNCTION SYSTEM_CLOCK() BIND(c, name="clock")
+  FUNCTION C_Clock() RESULT(ans) BIND(c, name="clock")
     IMPORT :: C_LONG
-    INTEGER(C_LONG) :: system_clock
+    INTEGER(C_LONG) :: ans
     !! processor time in clock ticks
-  END FUNCTION SYSTEM_CLOCK
+  END FUNCTION C_Clock
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -376,7 +384,7 @@ END INTERFACE
 !
 ! - [test 1](|base|System/examples/System_Time_test_1.F90)
 !
-! See also: [[System_Clock]]
+! See also: [[C_Clock]]
 
 INTERFACE
   FUNCTION System_Time(tloc) BIND(c, name="time")
@@ -1711,7 +1719,7 @@ END INTERFACE
 !
 ! - [test 1](|base|System/examples/C_CPU_Time_test_1.F90)
 !
-! See also: [[System_Clock]]
+! See also: [[C_Clock]]
 
 INTERFACE
   SUBROUTINE C_CPU_Time(total, user, system) &
