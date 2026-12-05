@@ -32,8 +32,8 @@ CALL BaseContinuity_FromString(obj, "   DG")
 CALL OK(SAME_TYPE_AS(obj, dg), "FromString: '   DG'")
 
 ! Test 2: a name of exactly two characters still works
-CALL BaseContinuity_FromString(obj, "hd")
-CALL OK(SAME_TYPE_AS(obj, hdiv), "FromString: 'hd'")
+CALL BaseContinuity_FromString(obj, "dg")
+CALL OK(SAME_TYPE_AS(obj, dg), "FromString: 'dg'")
 
 DEALLOCATE (obj)
 END PROGRAM main

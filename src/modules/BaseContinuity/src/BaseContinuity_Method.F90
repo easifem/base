@@ -58,23 +58,24 @@ CONTAINS
 ! pointer to it.
 ! The result has the dynamic type `H1_`, `HDiv_`, `HCurl_` or `DG_`.
 !
-! The routine skips leading blanks in `name`.
-! Then it reads only the first two characters, in any letter case.
-! They must be one of the following.
+! The routine skips leading and trailing blanks in `name`.
+! The letter case does not matter.
+! The whole name must be one of the following.
 !
 ! - `H1` gives `H1_`.
-! - `HD` gives `HDiv_`.
-! - `HC` gives `HCurl_`.
+! - `HDiv` gives `HDiv_`.
+! - `HCurl` gives `HCurl_`.
 ! - `DG` gives `DG_`.
 !
 ! The caller owns the pointer and must deallocate it.
 !
 ! @warning
-! If the first two characters match no case, the routine prints an
-! error message to `stderr`.
+! If `name` matches no case, the routine prints an error message to
+! `stderr`.
 ! Then it stops the program with `ERROR STOP`, so the exit status is
 ! not zero.
-! This also happens for an empty name or a name with one character.
+! Abbreviations such as `HD` and misspelled names such as `HDxyz`
+! match no case.
 ! @endwarning
 !
 ! Examples
@@ -89,21 +90,21 @@ FUNCTION BaseContinuityPointer_FromString(name) RESULT(ans)
   !! name of the continuity type: "H1", "HDiv", "HCurl" or "DG"
   CLASS(BaseContinuity_), POINTER :: ans
   !! pointer to the new object
-  !!
-  CHARACTER(len=2) :: astr
 
-  ! The assignment pads a short name with blanks
-  astr = ADJUSTL(name)
-  astr = UpperCase(astr)
+  ! internal variables
+  CHARACTER(:), ALLOCATABLE :: astr
+
+  ! Compare the whole name, without leading and trailing blanks
+  astr = UpperCase(TRIM(ADJUSTL(name)))
 
   SELECT CASE (astr)
   CASE ("H1")
     ALLOCATE (H1_ :: ans)
 
-  CASE ("HD")
+  CASE ("HDIV")
     ALLOCATE (HDiv_ :: ans)
 
-  CASE ("HC")
+  CASE ("HCURL")
     ALLOCATE (HCurl_ :: ans)
 
   CASE ("DG")
@@ -239,21 +240,22 @@ END FUNCTION BaseContinuity_ToString
 ! Allocates `obj` with the type named by `name`.
 ! If `obj` is already allocated, the routine deallocates it first.
 !
-! The routine skips leading blanks in `name`.
-! Then it reads only the first two characters, in any letter case.
-! They must be one of the following.
+! The routine skips leading and trailing blanks in `name`.
+! The letter case does not matter.
+! The whole name must be one of the following.
 !
 ! - `H1` gives `H1_`.
-! - `HD` gives `HDiv_`.
-! - `HC` gives `HCurl_`.
+! - `HDiv` gives `HDiv_`.
+! - `HCurl` gives `HCurl_`.
 ! - `DG` gives `DG_`.
 !
 ! @warning
-! If the first two characters match no case, the routine prints an
-! error message to `stderr`.
+! If `name` matches no case, the routine prints an error message to
+! `stderr`.
 ! Then it stops the program with `ERROR STOP`, so the exit status is
 ! not zero.
-! This also happens for an empty name or a name with one character.
+! Abbreviations such as `HD` and misspelled names such as `HDxyz`
+! match no case.
 ! @endwarning
 !
 ! Examples
@@ -270,11 +272,11 @@ SUBROUTINE BaseContinuity_FromString(obj, name)
   CHARACTER(*), INTENT(IN) :: name
   !! name of the continuity type: "H1", "HDiv", "HCurl" or "DG"
 
-  CHARACTER(len=2) :: ans
+  ! internal variables
+  CHARACTER(:), ALLOCATABLE :: ans
 
-  ! The assignment pads a short name with blanks
-  ans = ADJUSTL(name)
-  ans = UpperCase(ans)
+  ! Compare the whole name, without leading and trailing blanks
+  ans = UpperCase(TRIM(ADJUSTL(name)))
 
   IF (ALLOCATED(obj)) DEALLOCATE (obj)
 
@@ -283,10 +285,10 @@ SUBROUTINE BaseContinuity_FromString(obj, name)
   CASE ("H1")
     ALLOCATE (H1_ :: obj)
 
-  CASE ("HD")
+  CASE ("HDIV")
     ALLOCATE (HDiv_ :: obj)
 
-  CASE ("HC")
+  CASE ("HCURL")
     ALLOCATE (HCurl_ :: obj)
 
   CASE ("DG")
