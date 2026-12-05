@@ -671,7 +671,7 @@ END INTERFACE
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION System_Getsid(c_pid) BIND(C, name="getsid")
     IMPORT C_INT
-    INTEGER(kind=C_INT) :: c_pid
+    INTEGER(kind=C_INT), VALUE, INTENT(IN) :: c_pid
     !! process ID to query; 0 means the calling process
   END FUNCTION System_Getsid
 END INTERFACE
