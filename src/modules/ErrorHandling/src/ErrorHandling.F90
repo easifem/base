@@ -38,12 +38,15 @@ CONTAINS
 !
 ! Prints the file name, the line number and the routine name.
 ! Then it prints `msg` between two dashed lines.
+! The first two lines read `ERROR :: In file :: <file>` and
+! `at line number :: <line>`.
 !
 ! It only prints. It does not stop the program.
 !
 ! Examples
 !
 ! - [test 1](|base|ErrorHandling/examples/Errormsg_test_1.F90)
+! - [test 2](|base|ErrorHandling/examples/Errormsg_test_2.F90)
 !
 ! See also: [[Warningmsg]], [[fileError]], [[AllocationErr]]
 
@@ -59,13 +62,8 @@ SUBROUTINE Errormsg(msg, file, routine, line, unitno)
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
   !! Unit number to write to, default is `stdout`
   !!
-  CALL Display(file, "ERROR :: In file :: ", unitno=unitno)
-  CALL Display(LINE, "at line number :: ", unitno=unitno)
-  CALL Display(" ", "in routine named :: "//TRIM(routine)// &
-    & " with following message :: ", unitno=unitno)
-  CALL Dashline(unitno=unitno)
-  CALL Display(msg, unitno=unitno)
-  CALL Dashline(unitno=unitno)
+  CALL PrintReport(label="ERROR", msg=msg, file=file, routine=routine, &
+                   line=line, unitno=unitno)
 END SUBROUTINE Errormsg
 
 !----------------------------------------------------------------------------
@@ -78,10 +76,13 @@ END SUBROUTINE Errormsg
 !
 ! Prints the file name, the line number and the routine name.
 ! Then it prints `msg` between two dashed lines.
+! The first two lines read `WARNING :: In file :: <file>` and
+! `at line number :: <line>`.
 !
 ! Examples
 !
 ! - [test 1](|base|ErrorHandling/examples/Warningmsg_test_1.F90)
+! - [test 2](|base|ErrorHandling/examples/Warningmsg_test_2.F90)
 !
 ! See also: [[Errormsg]]
 
@@ -97,14 +98,44 @@ SUBROUTINE Warningmsg(msg, file, routine, line, unitno)
   INTEGER(I4B), INTENT(IN) :: line
   !! Line number that raises the warning
   !!
-  CALL Display(file, "WARNING :: In file ::", unitno=unitno)
-  CALL Display(LINE, "line number ::", unitno=unitno)
-  CALL Display(" ", "in routine named :: "//TRIM(routine)// &
-    & " with following message :: ", unitno=unitno)
+  CALL PrintReport(label="WARNING", msg=msg, file=file, routine=routine, &
+                   line=line, unitno=unitno)
+END SUBROUTINE Warningmsg
+
+!----------------------------------------------------------------------------
+!                                                               PrintReport
+!----------------------------------------------------------------------------
+
+!> Prints the report of [[Errormsg]] and [[Warningmsg]].
+!
+! The first line is `<label> :: In file :: <file>`. The next lines give
+! the line number and the routine. Then `msg` comes between two dashed
+! lines.
+
+SUBROUTINE PrintReport(label, msg, file, routine, line, unitno)
+  CHARACTER(*), INTENT(IN) :: label
+  !! Kind of report, `ERROR` or `WARNING`
+  CHARACTER(*), INTENT(IN) :: msg
+  !! Message to print
+  CHARACTER(*), INTENT(IN) :: file
+  !! Name of the source file
+  CHARACTER(*), INTENT(IN) :: routine
+  !! Name of the routine
+  INTEGER(I4B), INTENT(IN) :: line
+  !! Line number
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
+  !! Unit number to write to, default is `stdout`
+  CHARACTER(32) :: lineStr
+
+  WRITE (lineStr, "(I0)") line
+  CALL Display(label//" :: In file :: "//TRIM(file), unitno=unitno)
+  CALL Display("at line number :: "//TRIM(lineStr), unitno=unitno)
+  CALL Display("in routine named :: "//TRIM(routine)// &
+               " with following message :: ", unitno=unitno)
   CALL Dashline(unitno=unitno)
   CALL Display(msg, unitno=unitno)
   CALL Dashline(unitno=unitno)
-END SUBROUTINE Warningmsg
+END SUBROUTINE PrintReport
 
 !----------------------------------------------------------------------------
 !                                                                 fileError
@@ -130,10 +161,11 @@ END SUBROUTINE Warningmsg
 !
 ! - [test 1](|base|ErrorHandling/examples/fileError_test_1.F90)
 ! - [test 2](|base|ErrorHandling/examples/fileError_test_2.F90)
+! - [test 3](|base|ErrorHandling/examples/fileError_test_3.F90)
 !
 ! See also: [[Errormsg]]
 
-SUBROUTINE fileError(istat, filename, flg, unitno, file, routine, line, &
+SUBROUTINE fileError(istat, filename, flg, file, routine, line, unitno, &
                      iomsg)
   INTEGER(I4B), INTENT(IN) :: istat
     !! Value of `iostat` returned by the file statement. Zero means success.
@@ -142,12 +174,12 @@ SUBROUTINE fileError(istat, filename, flg, unitno, file, routine, line, &
   INTEGER(I4B), INTENT(IN) :: flg
     !! Operation that failed: `OPT_OPEN`, `OPT_READ`, `OPT_WRITE` or
     !! `OPT_CLOSE`
-  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
-    !! Unit number to write to, default is `stdout`
   CHARACTER(*), INTENT(IN) :: file, routine
     !! Name of the source file and of the routine that call `fileError`
   INTEGER(I4B), INTENT(IN) :: line
     !! Line number of the call
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
+    !! Unit number to write to, default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: iomsg
     !! Value of `iomsg` returned by the file statement
   !!
@@ -206,10 +238,11 @@ END SUBROUTINE fileError
 ! - [test 1](|base|ErrorHandling/examples/AllocationErr_test_1.F90)
 ! - [test 2](|base|ErrorHandling/examples/AllocationErr_test_2.F90)
 ! - [test 3](|base|ErrorHandling/examples/AllocationErr_test_3.F90)
+! - [test 4](|base|ErrorHandling/examples/AllocationErr_test_4.F90)
 !
 ! See also: [[Errormsg]]
 
-SUBROUTINE AllocationErr(istat, amsg, alloc, unitno, file, routine, line, &
+SUBROUTINE AllocationErr(istat, amsg, alloc, file, routine, line, unitno, &
                          errmsg)
   INTEGER(I4B), INTENT(IN) :: istat
   !! Value of `stat` returned by `ALLOCATE` or `DEALLOCATE`.
@@ -218,12 +251,12 @@ SUBROUTINE AllocationErr(istat, amsg, alloc, unitno, file, routine, line, &
   !! Text that names the array or the object
   INTEGER(I4B), INTENT(IN) :: alloc
   !! `OPT_ALLOC` after an `ALLOCATE`, `OPT_DEALLOC` after a `DEALLOCATE`
-  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
-  !! Unit number to write to, default is `stdout`
   CHARACTER(*), INTENT(IN) :: file, routine
   !! Name of the source file and of the routine that call `AllocationErr`
   INTEGER(I4B), INTENT(IN) :: line
   !! Line number of the call
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
+  !! Unit number to write to, default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: errmsg
   !! Value of `errmsg` returned by `ALLOCATE` or `DEALLOCATE`
   ! Define internal variables
