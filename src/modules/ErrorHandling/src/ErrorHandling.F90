@@ -120,17 +120,21 @@ END SUBROUTINE Warningmsg
 ! If `istat` is zero, it returns and prints nothing.
 ! Otherwise it prints an error message through [[Errormsg]].
 ! The message names the operation selected by `flg` and the file.
+! Then it gives the value of `istat`, for example `(istat = 2)`.
+! If `iomsg` is present and not blank, the message ends with it.
 !
 ! If `flg` is not one of the four values, the message reports an
-! invalid flag.
+! invalid flag. It still names the file.
 !
 ! Examples
 !
 ! - [test 1](|base|ErrorHandling/examples/fileError_test_1.F90)
+! - [test 2](|base|ErrorHandling/examples/fileError_test_2.F90)
 !
 ! See also: [[Errormsg]]
 
-SUBROUTINE fileError(istat, filename, flg, unitno, file, routine, line)
+SUBROUTINE fileError(istat, filename, flg, unitno, file, routine, line, &
+                     iomsg)
   INTEGER(I4B), INTENT(IN) :: istat
     !! Value of `iostat` returned by the file statement. Zero means success.
   CHARACTER(*), INTENT(IN) :: filename
@@ -144,6 +148,8 @@ SUBROUTINE fileError(istat, filename, flg, unitno, file, routine, line)
     !! Name of the source file and of the routine that call `fileError`
   INTEGER(I4B), INTENT(IN) :: line
     !! Line number of the call
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: iomsg
+    !! Value of `iomsg` returned by the file statement
   !!
   ! Define internal variables
   CHARACTER(:), ALLOCATABLE :: Amsg
@@ -165,9 +171,10 @@ SUBROUTINE fileError(istat, filename, flg, unitno, file, routine, line)
   CASE (OPT_CLOSE)
     Amsg = 'Closing file: '//TRIM(filename)
   CASE DEFAULT
-    Amsg = 'Error:Invalid error flag [1-4]'
+    Amsg = 'Error:Invalid error flag [1-4], file: '//TRIM(filename)
   END SELECT
   !!
+  Amsg = Amsg//StatusText(istat, iomsg)
   CALL Errormsg(msg=Amsg, unitno=unitno, file=file, line=line, &
     & routine=routine)
   !!
@@ -187,19 +194,23 @@ END SUBROUTINE fileError
 ! If `istat` is zero, it returns and prints nothing.
 ! Otherwise it prints an error message through [[Errormsg]].
 ! The message starts with "Allocating Memory" or "Deallocating Memory",
-! chosen by `alloc`, and ends with `amsg`.
+! chosen by `alloc`, followed by `amsg`.
+! Then it gives the value of `istat`, for example `(istat = 2)`.
+! If `errmsg` is present and not blank, the message ends with it.
 !
 ! If `alloc` is neither `OPT_ALLOC` nor `OPT_DEALLOC`, the message
-! says that the flag is unknown. It still ends with `amsg`.
+! says that the flag is unknown. It still contains `amsg`.
 !
 ! Examples
 !
 ! - [test 1](|base|ErrorHandling/examples/AllocationErr_test_1.F90)
 ! - [test 2](|base|ErrorHandling/examples/AllocationErr_test_2.F90)
+! - [test 3](|base|ErrorHandling/examples/AllocationErr_test_3.F90)
 !
 ! See also: [[Errormsg]]
 
-SUBROUTINE AllocationErr(istat, amsg, alloc, unitno, file, routine, line)
+SUBROUTINE AllocationErr(istat, amsg, alloc, unitno, file, routine, line, &
+                         errmsg)
   INTEGER(I4B), INTENT(IN) :: istat
   !! Value of `stat` returned by `ALLOCATE` or `DEALLOCATE`.
   !! Zero means success.
@@ -213,6 +224,8 @@ SUBROUTINE AllocationErr(istat, amsg, alloc, unitno, file, routine, line)
   !! Name of the source file and of the routine that call `AllocationErr`
   INTEGER(I4B), INTENT(IN) :: line
   !! Line number of the call
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: errmsg
+  !! Value of `errmsg` returned by `ALLOCATE` or `DEALLOCATE`
   ! Define internal variables
   CHARACTER(:), ALLOCATABLE :: tmp
   !!
@@ -229,9 +242,33 @@ SUBROUTINE AllocationErr(istat, amsg, alloc, unitno, file, routine, line)
           TRIM(amsg)
   END SELECT
   !!
+  tmp = tmp//StatusText(istat, errmsg)
   CALL Errormsg(msg=tmp, unitno=unitno, file=file, line=line, &
     & routine=routine)
   !!
 END SUBROUTINE AllocationErr
+
+!----------------------------------------------------------------------------
+!                                                                StatusText
+!----------------------------------------------------------------------------
+
+!> Returns ` (istat = <istat>)`, followed by `: <msg>` when `msg` is
+! present and not blank.
+
+FUNCTION StatusText(istat, msg) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: istat
+  !! Status code returned by the failed statement
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: msg
+  !! Message returned by the failed statement
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! Text to append to the error message
+  CHARACTER(32) :: istatStr
+
+  WRITE (istatStr, "(I0)") istat
+  ans = " (istat = "//TRIM(istatStr)//")"
+  IF (PRESENT(msg)) THEN
+    IF (LEN_TRIM(msg) .GT. 0) ans = ans//": "//TRIM(msg)
+  END IF
+END FUNCTION StatusText
 
 END MODULE ErrorHandling
