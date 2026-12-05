@@ -189,14 +189,13 @@ END SUBROUTINE fileError
 ! The message starts with "Allocating Memory" or "Deallocating Memory",
 ! chosen by `alloc`, and ends with `amsg`.
 !
-! @note
-! If `alloc` is neither `OPT_ALLOC` nor `OPT_DEALLOC`, the message is
-! empty.
-! @endnote
+! If `alloc` is neither `OPT_ALLOC` nor `OPT_DEALLOC`, the message
+! says that the flag is unknown. It still ends with `amsg`.
 !
 ! Examples
 !
 ! - [test 1](|base|ErrorHandling/examples/AllocationErr_test_1.F90)
+! - [test 2](|base|ErrorHandling/examples/AllocationErr_test_2.F90)
 !
 ! See also: [[Errormsg]]
 
@@ -225,6 +224,9 @@ SUBROUTINE AllocationErr(istat, amsg, alloc, unitno, file, routine, line)
     tmp = 'Allocating Memory: '//TRIM(amsg)
   CASE (OPT_DEALLOC)
     tmp = 'Deallocating Memory: '//TRIM(amsg)
+  CASE DEFAULT
+    tmp = 'Unknown alloc flag (not OPT_ALLOC or OPT_DEALLOC): '// &
+          TRIM(amsg)
   END SELECT
   !!
   CALL Errormsg(msg=tmp, unitno=unitno, file=file, line=line, &
