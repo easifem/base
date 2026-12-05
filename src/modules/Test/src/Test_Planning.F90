@@ -126,7 +126,8 @@ END SUBROUTINE plan
 !
 ! - If `howmany` is present, it calls [[plan]] with `howmany`.
 ! - Otherwise, if no plan exists yet, it plans the number of tests run
-!   so far.
+!   so far. If no test ran, it calls [[bail_out]] with
+!   `No tests run`, so the exit status is not zero.
 ! - Otherwise, it does nothing.
 !
 ! @note
@@ -134,11 +135,17 @@ END SUBROUTINE plan
 ! plan and calls [[bail_out]].
 ! @endnote
 !
+! @note
+! To skip all tests on purpose, call [[skip_all]] or `plan(0)`.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|Test/examples/done_testing_test_1.F90)
 ! - [test 2](|base|Test/examples/done_testing_test_2.F90)
 !   with `howmany`
+! - [test 3](|base|Test/examples/done_testing_test_3.F90)
+!   no tests run
 !
 ! See also: [[plan]]
 
@@ -149,10 +156,12 @@ SUBROUTINE done_testing(howmany)
   ! Put plan at the end of test output
   IF (PRESENT(howmany)) THEN
     CALL plan(howmany)
-  ELSE
-    IF (planned == 0) CALL plan(tests)
-    ! else - We already have a plan
+  ELSE IF (planned == 0) THEN
+    ! A run without tests is an error, not a skipped run
+    IF (tests == 0) CALL bail_out("No tests run")
+    CALL plan(tests)
   END IF
+  ! If planned > 0 and howmany is absent, we already have a plan
 END SUBROUTINE done_testing
 
 !----------------------------------------------------------------------------
