@@ -1,29 +1,23 @@
 !> author: Vikas Sharma, Ph. D.
-! date: 2026-11-26
-! summary: Testing System_Clock
+! date: 2026-12-06
+! summary: The intrinsic SYSTEM_CLOCK works after USE BaseMethod
+!
+! Regression test for issue #884: SystemInterface exported a function
+! named SYSTEM_CLOCK, so this program did not compile.
 
 PROGRAM main
-USE GlobalData, ONLY: DFP
+USE BaseMethod
 USE GlobalData, ONLY: I4B
-USE ISO_C_BINDING, ONLY: C_LONG
-USE SystemInterface, ONLY: System_Clock
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
-INTEGER(C_LONG) :: t1, t2
-REAL(DFP) :: s
-INTEGER(I4B) :: ii
+INTEGER(I4B) :: t1, t2, rate
 
-! Test 1: the processor time is not negative
-t1 = System_Clock()
-CALL OK(t1 .GE. 0, "System_Clock: not negative")
+! Test 1: the intrinsic subroutine SYSTEM_CLOCK can be called
+CALL SYSTEM_CLOCK(count=t1, count_rate=rate)
+CALL OK(rate .GE. 0, "SYSTEM_CLOCK: intrinsic is called")
 
-s = 0.0_DFP
-DO ii = 1, 1000000
-  s = s + SQRT(REAL(ii, DFP))
-END DO
-
-! Test 2: the processor time does not decrease
-t2 = System_Clock()
-CALL OK(t2 .GE. t1 .AND. s .GT. 0.0_DFP, "System_Clock: does not decrease")
+! Test 2: the count does not decrease (when a clock exists)
+CALL SYSTEM_CLOCK(count=t2)
+CALL OK(rate .EQ. 0 .OR. t2 .GE. t1, "SYSTEM_CLOCK: does not decrease")
 END PROGRAM main

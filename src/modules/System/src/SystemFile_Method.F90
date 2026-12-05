@@ -118,12 +118,15 @@ END INTERFACE
 ! If the path cannot be resolved, for example when the file does not
 ! exist, the result is the single character `CHAR(0)`.
 !
+! The routine frees the memory that `realpath` allocates.
+!
 ! Returns:
 !   `string` : `CHARACTER(:), ALLOCATABLE` - absolute path
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Realpath_test_1.F90)
+! - [test 2](|base|System/examples/System_Realpath_test_2.F90)
 !
 ! See also: [[C_RealPath]]
 
@@ -150,16 +153,13 @@ END INTERFACE
 ! Only a process with the same user ID as the file, or with special
 ! privileges, can change the ownership.
 !
+! Pass -1 for `owner` or `group` to leave that value unchanged.
+!
 ! The function is elemental, so the arguments can be arrays.
 !
-! @warning
-! The function compares the C result with 1, but C `chown` returns 0
-! on success and -1 on failure. The function therefore returns
-! `.FALSE.` even when the change succeeds. Do not rely on the result.
-! @endwarning
-!
 ! Returns:
-!   `System_Chown` : `LOGICAL` - intended to be `.TRUE.` on success
+!   `System_Chown` : `LOGICAL` - `.TRUE.` on success, `.FALSE.` on
+!   failure
 !
 ! Examples
 !
@@ -176,7 +176,7 @@ INTERFACE
     INTEGER, INTENT(IN) :: group
     !! group ID of the new group
     LOGICAL :: System_Chown
-    !! success flag, see the warning above
+    !! `.TRUE.` on success
   END FUNCTION System_Chown
 END INTERFACE
 
@@ -632,8 +632,7 @@ END INTERFACE
 ! The stream starts at the first entry of the directory.
 !
 ! If the directory cannot be opened, `dir` is not associated and
-! `ierr` is `-1`.
-! The routine then also prints a message.
+! `ierr` is `-1`. The routine prints nothing.
 ! Typical causes are a missing directory or a missing permission.
 !
 ! Examples
@@ -666,6 +665,8 @@ END INTERFACE
 !
 ! The entries `.` and `..` are returned like other entries.
 ! At the end of the stream, `filename` is empty and `ierr` is `-1`.
+! If reading fails, `filename` is empty and `ierr` is the positive
+! system error number, so an error differs from the end of the stream.
 !
 ! Examples
 !
@@ -680,7 +681,8 @@ INTERFACE
     CHARACTER(len=:), INTENT(out), ALLOCATABLE :: filename
     !! name of the entry, empty at the end of the stream
     INTEGER, INTENT(out) :: ierr
-    !! 0 on success, `-1` at the end of the stream
+    !! 0 on success, `-1` at the end of the stream, a positive error
+    !! number on failure
   END SUBROUTINE System_Readdir
 END INTERFACE
 
@@ -725,8 +727,9 @@ END INTERFACE
 ! - `EINTR`: a signal interrupted the call.
 !
 ! @note
-! If `ierr` is absent and the call fails, the program prints a message
-! and stops with code 3.
+! If `ierr` is absent and the call fails, the routine prints a message
+! on `stderr` and stops the program with `ERROR STOP`. If `ierr` is
+! present, it prints nothing.
 ! @endnote
 !
 ! Examples
@@ -760,10 +763,22 @@ END INTERFACE
 ! This routine needs a shell and `ls`, so it is not portable.
 ! @endnote
 !
+! The pattern can have any length.
+! If no file matches, or the temporary file cannot be opened,
+! `list` has size 0.
+!
 ! @note
 ! `list` is allocated by this routine.
 ! The caller must deallocate it.
+! The routine does not deallocate an associated `list` on entry.
+! Deallocate a previous list before the call, or it leaks.
 ! @endnote
+!
+! @warning
+! `glob` goes to the shell without quotes, so the shell expands it.
+! Characters such as `;`, `|` or `$( )` run commands.
+! Do not pass a pattern from an untrusted source.
+! @endwarning
 !
 ! Examples
 !
@@ -792,10 +807,7 @@ END INTERFACE
 ! The pattern follows the rules of `Matchw`.
 ! It defaults to `"*"`, which matches every name.
 !
-! @warning
-! The directory must exist. Otherwise the result is not allocated, and
-! using it is invalid.
-! @endwarning
+! If the directory cannot be opened, the result is an empty array.
 !
 ! @note
 ! Blanks fill each name up to the length of the longest name.
@@ -803,11 +815,13 @@ END INTERFACE
 ! @endnote
 !
 ! Returns:
-!   `System_Dir` : `CHARACTER(:), ALLOCATABLE` - matching names
+!   `System_Dir` : `CHARACTER(:), ALLOCATABLE` - matching names, size 0
+!   if the directory cannot be opened
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Dir_test_1.F90)
+! - [test 2](|base|System/examples/System_Dir_test_2.F90)
 
 INTERFACE
   MODULE FUNCTION System_Dir(directory, pattern)

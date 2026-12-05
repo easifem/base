@@ -49,7 +49,6 @@ IMPLICIT NONE
 PRIVATE
 PUBLIC :: System_Alarm
 PUBLIC :: System_Calloc
-PUBLIC :: System_Clock
 PUBLIC :: System_Memcpy
 PUBLIC :: System_Free
 PUBLIC :: System_Malloc
@@ -70,6 +69,7 @@ PUBLIC :: System_Umask
 PUBLIC :: System_Rand
 PUBLIC :: System_Initenv
 
+PUBLIC :: C_Clock
 PUBLIC :: C_Flush
 PUBLIC :: C_Signal
 PUBLIC :: C_Access
@@ -179,7 +179,7 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                               SYSTEM_CLOCK
+!                                                                    C_Clock
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -192,21 +192,29 @@ END INTERFACE
 ! To get seconds, divide the difference of two calls by the C constant
 ! `CLOCKS_PER_SEC`. On POSIX systems it is 1000000.
 !
+! The function is not `PURE`: each call can return another value.
+!
+! @note
+! This function was called `System_Clock`. It is now `C_Clock`, so it
+! no longer hides the intrinsic subroutine `SYSTEM_CLOCK`.
+! @endnote
+!
 ! Returns:
-!   `system_clock` : `INTEGER(C_LONG)` - processor time in clock ticks
+!   `ans` : `INTEGER(C_LONG)` - processor time in clock ticks
 !
 ! Examples
 !
-! - [test 1](|base|System/examples/System_Clock_test_1.F90)
+! - [test 1](|base|System/examples/C_Clock_test_1.F90)
+! - [test 2](|base|System/examples/System_Clock_test_1.F90)
 !
-! See also: [[System_Time]]
+! See also: [[System_Time]], [[C_CPU_Time]]
 
 INTERFACE
-  PURE FUNCTION SYSTEM_CLOCK() BIND(c, name="clock")
+  FUNCTION C_Clock() RESULT(ans) BIND(c, name="clock")
     IMPORT :: C_LONG
-    INTEGER(C_LONG) :: system_clock
+    INTEGER(C_LONG) :: ans
     !! processor time in clock ticks
-  END FUNCTION SYSTEM_CLOCK
+  END FUNCTION C_Clock
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -376,7 +384,7 @@ END INTERFACE
 !
 ! - [test 1](|base|System/examples/System_Time_test_1.F90)
 !
-! See also: [[System_Clock]]
+! See also: [[C_Clock]]
 
 INTERFACE
   FUNCTION System_Time(tloc) BIND(c, name="time")
@@ -411,7 +419,7 @@ END INTERFACE
 INTERFACE
   SUBROUTINE System_Srand(seed) BIND(c, name='srand')
     IMPORT C_INT
-    INTEGER(kind=C_INT), INTENT(in) :: seed
+    INTEGER(kind=C_INT), VALUE, INTENT(IN) :: seed
     !! seed of the new sequence
   END SUBROUTINE System_Srand
 END INTERFACE
@@ -671,7 +679,7 @@ END INTERFACE
 INTERFACE
   INTEGER(kind=C_INT) FUNCTION System_Getsid(c_pid) BIND(C, name="getsid")
     IMPORT C_INT
-    INTEGER(kind=C_INT) :: c_pid
+    INTEGER(kind=C_INT), VALUE, INTENT(IN) :: c_pid
     !! process ID to query; 0 means the calling process
   END FUNCTION System_Getsid
 END INTERFACE
@@ -1038,6 +1046,12 @@ END INTERFACE
 ! an integer. Always pass `0_C_LONG`, which is the null pointer.
 ! @endnote
 !
+! @note
+! [[System_Time]] binds the same C function with the right argument
+! type. Use `System_Time(C_NULL_PTR)` in new code. `C_Time` stays only
+! for existing callers and may be removed later.
+! @endnote
+!
 ! Returns:
 !   `C_Time` : `INTEGER(C_LONG)` - seconds since the Epoch
 !
@@ -1322,11 +1336,9 @@ END INTERFACE
 ! Sets the environment variable `c_name` to the text `c_value`.
 ! This calls the C function `setenv`.
 !
-! @warning
-! The C function has a third argument, `overwrite`. This interface does
-! not pass it, so its value is not defined. An existing variable may
-! keep its old value.
-! @endwarning
+! If the variable exists and `c_overwrite` is not 0, its value is
+! replaced. If `c_overwrite` is 0, the old value is kept, and the call
+! still returns 0.
 !
 ! @note
 ! `c_name` and `c_value` must end with `C_NULL_CHAR`.
@@ -1338,17 +1350,20 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|System/examples/C_Setenv_test_1.F90)
+! - [test 2](|base|System/examples/C_Setenv_test_2.F90)
 !
 ! See also: [[Set_Environment_Variable]], [[C_Unsetenv]]
 
 INTERFACE
-  INTEGER(kind=C_INT) FUNCTION C_Setenv(C_Name, C_VALUE) &
+  INTEGER(kind=C_INT) FUNCTION C_Setenv(C_Name, C_VALUE, c_overwrite) &
     BIND(C, NAME="setenv")
     IMPORT C_INT, C_CHAR
     CHARACTER(kind=C_CHAR) :: C_Name(*)
     !! name of the variable, ended by `C_NULL_CHAR`
     CHARACTER(kind=C_CHAR) :: C_VALUE(*)
     !! new value, ended by `C_NULL_CHAR`
+    INTEGER(kind=C_INT), VALUE, INTENT(IN) :: c_overwrite
+    !! non-zero to replace an existing value, 0 to keep it
   END FUNCTION C_Setenv
 END INTERFACE
 
@@ -1398,7 +1413,8 @@ END INTERFACE
 !
 ! Call [[System_Initenv]] first. Then call `C_Readenv` again for each
 ! entry. After the last entry, the call returns an empty string and moves
-! the reader back to the first entry.
+! the reader back to the first entry. If `System_Initenv` was never
+! called, the first call calls it and returns the first entry.
 !
 ! @warning
 ! Fill `c_string` with non-null characters before the call, and end it
@@ -1709,7 +1725,7 @@ END INTERFACE
 !
 ! - [test 1](|base|System/examples/C_CPU_Time_test_1.F90)
 !
-! See also: [[System_Clock]]
+! See also: [[C_Clock]]
 
 INTERFACE
   SUBROUTINE C_CPU_Time(total, user, system) &
@@ -1815,6 +1831,9 @@ END INTERFACE
 ! If the name is longer than `c_buflen`, the system cuts it. The
 ! result may then lack the end character.
 !
+! The C type of `c_buflen` is `size_t`, so pass an
+! `INTEGER(C_SIZE_T)` value, for example `256_C_SIZE_T`.
+!
 ! @note
 ! The function does not fill the rest of `c_buf` with blanks. The
 ! text ends with `C_NULL_CHAR`.
@@ -1831,12 +1850,12 @@ END INTERFACE
 
 INTERFACE
   FUNCTION C_Gethostname(c_buf, c_buflen) BIND(C, NAME='gethostname')
-    IMPORT :: C_CHAR, C_INT
+    IMPORT :: C_CHAR, C_INT, C_SIZE_T
     INTEGER(kind=C_INT) :: C_Gethostname
     !! 0 on success, -1 on failure
     CHARACTER(KIND=C_CHAR), INTENT(out) :: c_buf(*)
     !! receives the host name, ended by `C_NULL_CHAR`
-    INTEGER(C_INT), INTENT(in), VALUE :: c_buflen
+    INTEGER(C_SIZE_T), INTENT(in), VALUE :: c_buflen
     !! size of `c_buf` in characters
   END FUNCTION C_Gethostname
 END INTERFACE
@@ -1894,7 +1913,7 @@ END INTERFACE
 !
 ! 1. The file type: `-` regular file, `d` directory, `l` symbolic
 !    link, `b` block device, `c` character device, `p` named pipe,
-!    `?` unknown.
+!    `s` socket, `?` unknown.
 ! 2. Nine permission characters for owner, group and others. Each
 !    group shows `r`, `w` and `x`, or `-` if the right is missing.
 ! 3. A blank.
@@ -1938,34 +1957,38 @@ END INTERFACE
 ! Copies the name of the group with ID `c_gid` into `c_groupname`. This
 ! calls the C function `getgrgid`.
 !
-! If the group does not exist, `c_groupname` becomes an empty text. The
-! function also prints a message to the error stream.
+! If the group does not exist, `c_groupname` becomes an empty text and
+! the result is 1. The function prints nothing.
 !
-! @note
-! `c_groupname` must be large enough for the name and its end
-! character. The function does not check the size.
-! @endnote
+! `c_buflen` is the size of `c_groupname`. The function copies at most
+! `c_buflen - 1` characters and always adds `C_NULL_CHAR`. A longer
+! name is cut.
+!
+! The result does not depend on `errno`. A successful lookup may still
+! set `errno`.
 !
 ! Returns:
-!   `c_ierr` : `INTEGER(C_INT)` - 0 on success, otherwise the system
-!   error number
+!   `c_ierr` : `INTEGER(C_INT)` - 0 if the group exists, otherwise 1
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/C_Getgrgid_test_1.F90)
+! - [test 2](|base|System/examples/C_Getgrgid_test_2.F90)
 !
 ! See also: [[C_Getpwuid]], [[C_Stat]]
 
 INTERFACE
-  FUNCTION C_Getgrgid(C_Gid, C_Groupname) &
+  FUNCTION C_Getgrgid(C_Gid, C_Groupname, c_buflen) &
     BIND(c, name="my_getgrgid") RESULT(c_ierr)
-    IMPORT C_INT, C_PTR, C_CHAR, C_LONG_LONG
+    IMPORT C_INT, C_CHAR, C_LONG_LONG, C_SIZE_T
     INTEGER(kind=C_LONG_LONG), VALUE, INTENT(in) :: c_gid
     !! group ID
     CHARACTER(kind=C_CHAR), INTENT(out) :: c_groupname(*)
     !! receives the group name, ended by `C_NULL_CHAR`
+    INTEGER(kind=C_SIZE_T), VALUE, INTENT(in) :: c_buflen
+    !! size of `c_groupname`, including the null character
     INTEGER(kind=C_INT) :: c_ierr
-    !! 0 on success, otherwise the system error number
+    !! 0 if the group exists, otherwise 1
   END FUNCTION C_Getgrgid
 END INTERFACE
 
@@ -1980,34 +2003,38 @@ END INTERFACE
 ! Copies the name of the user with ID `c_uid` into `c_username`. This
 ! calls the C function `getpwuid`.
 !
-! If the user does not exist, `c_username` becomes an empty text. The
-! function also prints a message to the error stream.
+! If the user does not exist, `c_username` becomes an empty text and
+! the result is 1. The function prints nothing.
 !
-! @note
-! `c_username` must be large enough for the name and its end
-! character. The function does not check the size.
-! @endnote
+! `c_buflen` is the size of `c_username`. The function copies at most
+! `c_buflen - 1` characters and always adds `C_NULL_CHAR`. A longer
+! name is cut.
+!
+! The result does not depend on `errno`. A successful lookup may still
+! set `errno`.
 !
 ! Returns:
-!   `c_ierr` : `INTEGER(C_INT)` - 0 on success, otherwise the system
-!   error number
+!   `c_ierr` : `INTEGER(C_INT)` - 0 if the user exists, otherwise 1
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/C_Getpwuid_test_1.F90)
+! - [test 2](|base|System/examples/C_Getpwuid_test_2.F90)
 !
 ! See also: [[C_Getgrgid]], [[C_Getlogin]], [[C_Stat]]
 
 INTERFACE
-  FUNCTION C_Getpwuid(C_Uid, C_Username) &
+  FUNCTION C_Getpwuid(C_Uid, C_Username, c_buflen) &
     BIND(c, name="my_getpwuid") RESULT(c_ierr)
-    IMPORT C_INT, C_PTR, C_CHAR, C_LONG_LONG
+    IMPORT C_INT, C_CHAR, C_LONG_LONG, C_SIZE_T
     INTEGER(kind=C_LONG_LONG), VALUE, INTENT(in) :: c_uid
     !! user ID
     CHARACTER(kind=C_CHAR), INTENT(out) :: c_username(*)
     !! receives the user name, ended by `C_NULL_CHAR`
+    INTEGER(kind=C_SIZE_T), VALUE, INTENT(in) :: c_buflen
+    !! size of `c_username`, including the null character
     INTEGER(kind=C_INT) :: c_ierr
-    !! 0 on success, otherwise the system error number
+    !! 0 if the user exists, otherwise 1
   END FUNCTION C_Getpwuid
 END INTERFACE
 
@@ -2038,8 +2065,8 @@ END INTERFACE
 ! 12. `cvalues(12)`: preferred block size for I/O.
 ! 13. `cvalues(13)`: number of blocks allocated.
 !
-! The C function has a debug report, but this interface does not switch
-! it on. It passes the address of `cdebug` instead of its value.
+! If `cdebug` is not 0, the routine also prints a report about the file
+! to the standard output. Pass 0 for no report.
 !
 ! If the call fails, `cierr` is 1 and `cvalues` is not changed. The
 ! function also prints a message to the error stream.
@@ -2051,6 +2078,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|System/examples/C_Stat_test_1.F90)
+! - [test 2](|base|System/examples/C_Stat_test_2.F90)
 !
 ! See also: [[C_Perm]], [[C_Getpwuid]], [[C_Getgrgid]]
 
@@ -2064,8 +2092,9 @@ INTERFACE
     !! receives the 13 status values, size at least 13
     INTEGER(C_INT) :: cierr
     !! 0 on success, 1 if the file status cannot be read
-    INTEGER(C_INT), INTENT(in) :: cdebug
-    !! has no effect, because the C function receives its address
+    INTEGER(C_INT), VALUE, INTENT(in) :: cdebug
+    !! 0 for no report; any other value prints a report to the standard
+    !! output
   END SUBROUTINE C_Stat
 END INTERFACE
 

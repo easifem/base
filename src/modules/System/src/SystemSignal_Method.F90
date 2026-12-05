@@ -87,8 +87,8 @@ END INTERFACE
 ! The component `sub` points to the handler subroutine.
 
 TYPE handler_pointer
-  PROCEDURE(handler), POINTER, NOPASS :: sub
-  !! pointer to the handler subroutine
+  PROCEDURE(handler), POINTER, NOPASS :: sub => NULL()
+  !! pointer to the handler subroutine; null if none is installed
 END TYPE handler_pointer
 
 !----------------------------------------------------------------------------
@@ -114,9 +114,7 @@ TYPE(handler_pointer) :: handler_ptr_array(NO_OF_SIGNALS)
 ! The system calls this routine, not the user. [[System_Signal]] passes
 ! it to the C function `signal` for every signal.
 !
-! @note
-! `signum` must be in the range 1 to 64.
-! @endnote
+! If `signum` is not in the range 1 to 64, it does nothing.
 !
 ! Examples
 !
@@ -149,27 +147,35 @@ END INTERFACE
 ! nothing. This does not ignore the signal. The signal can still
 ! interrupt a sleep or an idle wait.
 !
-! @note
-! The signals `SIGKILL` and `SIGSTOP` cannot be handled.
-! @endnote
+! `ierr` tells whether the call worked:
+!
+! - 0: the handler is installed.
+! - 1: `signum` is not in the range 1 to 64. Nothing changes.
+! - 2: the C function `signal` failed, for example for `SIGKILL`. The
+!   old handler stays. [[SystemInterface:System_Errno]] gives the reason.
+!
+! If `ierr` is missing and the call fails, a message goes to the error
+! unit and the program goes on.
 !
 ! @note
-! `signum` must be in the range 1 to 64.
+! The signals `SIGKILL` and `SIGSTOP` cannot be handled.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Signal_test_1.F90)
+! - [test 2](|base|System/examples/System_Signal_test_2.F90)
 !
 ! See also: [[handler]], [[f_handler]], [[SystemInterface:C_Signal]]
 
 INTERFACE
-  MODULE SUBROUTINE System_Signal(signum, handler_routine)
+  MODULE SUBROUTINE System_Signal(signum, handler_routine, ierr)
     INTEGER, INTENT(IN) :: signum
     !! signal number, from 1 to 64
     PROCEDURE(handler), OPTIONAL :: handler_routine
     !! subroutine to run on the signal; default is a do-nothing handler
-    TYPE(C_FUNPTR) :: ret, c_handler
+    INTEGER, OPTIONAL, INTENT(OUT) :: ierr
+    !! 0 on success; 1 if `signum` is out of range; 2 if `signal` fails
   END SUBROUTINE System_Signal
 END INTERFACE
 

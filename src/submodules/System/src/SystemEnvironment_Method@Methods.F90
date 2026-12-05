@@ -16,16 +16,17 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 SUBMODULE(SystemEnvironment_Method) Methods
-USE ISO_C_BINDING, ONLY: C_SIZE_T
-USE ISO_C_BINDING, ONLY: C_INT
-USE ISO_C_BINDING, ONLY: C_CHAR
-USE ISO_C_BINDING, ONLY: C_NULL_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_CHAR
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
 USE System_Utility, ONLY: Arr2Str
 USE System_Utility, ONLY: Str2_Carr
+USE SystemInterface, ONLY: C_Putenv
+USE SystemInterface, ONLY: C_Readenv
 USE SystemInterface, ONLY: C_Setenv
 USE SystemInterface, ONLY: C_Unsetenv
-USE SystemInterface, ONLY: C_Readenv
-USE SystemInterface, ONLY: C_Putenv
 USE SystemInterface, ONLY: System_Initenv
 IMPLICIT NONE
 
@@ -96,7 +97,7 @@ END PROCEDURE System_Getenv
 
 MODULE PROCEDURE Set_Environment_Variable
 INTEGER :: loc_err
-loc_err = C_Setenv(Str2_Carr(TRIM(NAME)), Str2_Carr(VALUE))
+loc_err = C_Setenv(Str2_Carr(TRIM(NAME)), Str2_Carr(VALUE), 1_C_INT)
 IF (PRESENT(STATUS)) STATUS = Loc_Err
 END PROCEDURE Set_Environment_Variable
 
@@ -107,6 +108,7 @@ END PROCEDURE Set_Environment_Variable
 MODULE PROCEDURE System_Clearenv
 !  emulating because not available on some platforms
 CHARACTER(len=:), ALLOCATABLE :: string
+CHARACTER(len=64) :: msg
 INTEGER :: ierr_local1, ierr_local2
 
 ierr_local2 = 0
@@ -120,15 +122,22 @@ INFINITE: DO
   IF (string .EQ. '') EXIT INFINITE
   CALL System_Unsetenv(string(1:INDEX(string, '=') - 1), Ierr_Local1)
   ! remove first name=value pair
-  IF (Ierr_Local1 .NE. 0) Ierr_Local2 = Ierr_Local1
+  ! On failure the first entry stays, so stop here; else loop forever
+  IF (Ierr_Local1 .NE. 0) THEN
+    Ierr_Local2 = Ierr_Local1
+    EXIT INFINITE
+  END IF
 END DO INFINITE
 
 IF (PRESENT(ierr)) THEN
   ierr = Ierr_Local2
-ELSEIF (Ierr_Local2 .NE. 0) THEN
+ELSE IF (Ierr_Local2 .NE. 0) THEN
   ! if error occurs and not being returned, stop
-  WRITE (*, *) '*System_Clearenv* error=', Ierr_Local2
-  STOP
+  WRITE (msg, '(A, I0)') "System_Unsetenv failed, error = ", Ierr_Local2
+  CALL ErrorMsg(msg=TRIM(msg), &
+                file=__FILE__, &
+                routine="System_Clearenv()", line=__LINE__, unitno=stderr)
+  ERROR STOP
 END IF
 END PROCEDURE System_Clearenv
 
@@ -138,15 +147,19 @@ END PROCEDURE System_Clearenv
 
 MODULE PROCEDURE System_Unsetenv
 INTEGER :: ierr_local
+CHARACTER(len=64) :: msg
 
 ierr_local = C_Unsetenv(Str2_Carr(TRIM(NAME)))
 
 IF (PRESENT(ierr)) THEN
   ierr = Ierr_Local
-ELSEIF (Ierr_Local .NE. 0) THEN
+ELSE IF (Ierr_Local .NE. 0) THEN
   ! if error occurs and not being returned, stop
-  WRITE (*, *) '*System_Unsetenv* error=', Ierr_Local
-  STOP
+  WRITE (msg, '(A, I0)') "C unsetenv failed, error = ", Ierr_Local
+  CALL ErrorMsg(msg=TRIM(msg), &
+                file=__FILE__, &
+                routine="System_Unsetenv()", line=__LINE__, unitno=stderr)
+  ERROR STOP
 END IF
 END PROCEDURE System_Unsetenv
 
@@ -155,10 +168,14 @@ END PROCEDURE System_Unsetenv
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE System_Readenv
-CHARACTER(kind=C_CHAR) :: C_Buff(LONGEST_ENV_VARIABLE + 1)
+CHARACTER(kind=C_CHAR), ALLOCATABLE :: C_Buff(:)
 
+! The buffer size is only known after System_Initenv
+IF (LONGEST_ENV_VARIABLE .EQ. 0) CALL System_Initenv()
+
+ALLOCATE (C_Buff(LONGEST_ENV_VARIABLE + 1))
 C_Buff = ' '
-C_Buff(Longest_env_Variable + 1:Longest_env_Variable + 1) = C_NULL_CHAR
+C_Buff(LONGEST_ENV_VARIABLE + 1) = C_NULL_CHAR
 CALL C_Readenv(C_Buff)
 string = TRIM(arr2str(C_Buff))
 END PROCEDURE System_Readenv

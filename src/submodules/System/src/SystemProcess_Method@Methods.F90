@@ -16,26 +16,32 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 SUBMODULE(SystemProcess_Method) Methods
-USE ISO_FORTRAN_ENV, ONLY: ERROR_UNIT, INPUT_UNIT, OUTPUT_UNIT
-USE ISO_C_BINDING, ONLY: C_LONG_LONG
-USE ISO_C_BINDING, ONLY: C_SIZE_T
-USE ISO_C_BINDING, ONLY: C_ASSOCIATED
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_ASSOCIATED
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_FLOAT
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_LONG
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_LONG_LONG
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_PTR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SIZE_T
+USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: ERROR_UNIT
+USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: INPUT_UNIT
+USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: OUTPUT_UNIT
 USE System_Utility, ONLY: Anyinteger_to_64bit
 USE System_Utility, ONLY: Arr2Str
 USE System_Utility, ONLY: C2F_String
 USE System_Utility, ONLY: Str2_Carr
 USE SystemInterface, ONLY: C_CPU_Time
-USE SystemInterface, ONLY: System_Umask
-USE SystemInterface, ONLY: C_Perror
 USE SystemInterface, ONLY: C_Flush
-USE SystemInterface, ONLY: C_Uname
+USE SystemInterface, ONLY: C_Getgrgid
 USE SystemInterface, ONLY: C_Gethostname
 USE SystemInterface, ONLY: C_Getlogin
-USE SystemInterface, ONLY: C_Perm
-USE SystemInterface, ONLY: C_Getgrgid
 USE SystemInterface, ONLY: C_Getpwuid
+USE SystemInterface, ONLY: C_Perm
+USE SystemInterface, ONLY: C_Perror
 USE SystemInterface, ONLY: C_Stat
+USE SystemInterface, ONLY: C_Uname
 USE SystemInterface, ONLY: System_Geteuid
+USE SystemInterface, ONLY: System_Umask
 
 IMPLICIT NONE
 CONTAINS
@@ -98,8 +104,9 @@ END PROCEDURE System_Uname
 MODULE PROCEDURE System_Gethostname
 CHARACTER(kind=C_CHAR, len=1) :: C_BUFF(HOST_NAME_MAX + 1)
 C_BUFF = ' '
-ierr = C_Gethostname(C_BUFF, HOST_NAME_MAX)
-! Host names are limited to {HOST_NAME_MAX} bytes.
+! Host names are limited to {HOST_NAME_MAX} bytes; one more byte holds
+! the null character, so pass the whole buffer size.
+ierr = C_Gethostname(C_BUFF, INT(HOST_NAME_MAX + 1, KIND=C_SIZE_T))
 NAME = TRIM(arr2str(C_BUFF))
 END PROCEDURE System_Gethostname
 
@@ -149,7 +156,8 @@ INTEGER :: ierr
 INTEGER(C_LONG_LONG) :: Gid_Local
 
 Gid_Local = Anyinteger_to_64bit(gid)
-ierr = C_Getgrgid(Gid_Local, groupname)
+ierr = C_Getgrgid(Gid_Local, groupname, &
+                  INT(SIZE(groupname), C_SIZE_T))
 IF (ierr .EQ. 0) THEN
   gname = TRIM(arr2str(groupname))
 ELSE
@@ -168,7 +176,8 @@ INTEGER :: ierr
 INTEGER(kind=C_LONG_LONG) :: Uid_Local
 
 Uid_Local = Anyinteger_to_64bit(uid)
-ierr = C_Getpwuid(Uid_Local, username)
+ierr = C_Getpwuid(Uid_Local, username, &
+                  INT(SIZE(username), C_SIZE_T))
 IF (ierr .EQ. 0) THEN
   uname = TRIM(arr2str(username))
 ELSE
@@ -184,6 +193,8 @@ MODULE PROCEDURE System_Stat
 INTEGER(kind=C_LONG) :: cvalues(13)
 INTEGER(kind=C_INT) :: cierr
 
+! C_Stat does not change cvalues on failure, so start from zero
+cvalues = 0_C_LONG
 CALL C_Stat(Str2_Carr(TRIM(pathname)), cvalues, cierr, 0_C_INT)
 values = cvalues
 IF (PRESENT(ierr)) THEN

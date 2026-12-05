@@ -132,9 +132,14 @@ END INTERFACE
 ! If `NAME` is not in the environment, the routine adds it. Otherwise it
 ! sets the value of `NAME` to `VALUE`.
 !
+! Trailing blanks of `NAME` are dropped. `VALUE` is used as given, so
+! its trailing blanks stay in the value. Pass `TRIM(VALUE)` to drop
+! them.
+!
 ! Examples
 !
 ! - [test 1](|base|System/examples/Set_Environment_Variable_test_1.F90)
+! - [test 2](|base|System/examples/Set_Environment_Variable_test_2.F90)
 !
 ! See also: [[System_Putenv]], [[System_Getenv]]
 
@@ -164,13 +169,20 @@ END INTERFACE
 ! The routine removes the variables one by one with [[System_Unsetenv]].
 ! It does not call the C function `clearenv`, which some platforms lack.
 !
+! The routine stops at the first removal that fails.
+! The entries from that one on stay in the environment.
+! For example, an entry without `=` cannot be removed.
+!
 ! @warning
-! If an error occurs and `ierr` is absent, the program stops.
+! If an error occurs and `ierr` is absent, the routine prints a message
+! on `stderr` and stops the program with `ERROR STOP`. If `ierr` is
+! present, it prints nothing.
 ! @endwarning
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Clearenv_test_1.F90)
+! - [test 2](|base|System/examples/System_Clearenv_test_2.F90)
 !
 ! See also: [[System_Unsetenv]]
 
@@ -178,7 +190,7 @@ INTERFACE
   MODULE SUBROUTINE System_Clearenv(ierr)
     INTEGER, INTENT(OUT), OPTIONAL :: ierr
     !! error code, 0 on success and nonzero on failure.
-    !! If any removal fails, it holds the code of the last failure.
+    !! On failure, it holds the code of the failed removal.
   END SUBROUTINE System_Clearenv
 END INTERFACE
 
@@ -196,7 +208,9 @@ END INTERFACE
 ! changes.
 !
 ! @warning
-! If an error occurs and `ierr` is absent, the program stops.
+! If an error occurs and `ierr` is absent, the routine prints a message
+! on `stderr` and stops the program with `ERROR STOP`. If `ierr` is
+! present, it prints nothing.
 ! @endwarning
 !
 ! Examples
@@ -234,15 +248,13 @@ END INTERFACE
 !
 ! After the blank string, the next call starts again at the first entry.
 !
+! If `System_Initenv` was never called, the first call calls it.
+! Then it returns the first entry.
+!
 ! @note
 ! Reading from several threads at the same time gives undefined results.
 ! Changing the environment while reading also gives undefined results.
 ! @endnote
-!
-! @warning
-! Call `System_Initenv` before the first call. Without it the program
-! crashes.
-! @endwarning
 !
 ! Returns:
 !   `string` : `CHARACTER(:), ALLOCATABLE` - the entry
@@ -250,6 +262,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Readenv_test_1.F90)
+! - [test 2](|base|System/examples/System_Readenv_test_2.F90)
 !
 ! See also: [[System_Clearenv]]
 

@@ -17,27 +17,30 @@
 !
 
 SUBMODULE(SystemFile_Method) Methods
-USE ISO_C_BINDING, ONLY: C_ASSOCIATED
-USE ISO_C_BINDING, ONLY: C_SIZE_T
-USE ISO_C_BINDING, ONLY: C_LONG
-USE ISO_C_BINDING, ONLY: C_CHAR
-USE System_Utility, ONLY: Matchw
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_ASSOCIATED
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INTPTR_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_LONG
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SIZE_T
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
 USE System_Utility, ONLY: Arr2Str
 USE System_Utility, ONLY: C2F_String
+USE System_Utility, ONLY: Matchw
 USE System_Utility, ONLY: Str2_Carr
 USE System_Utility, ONLY: TimeStamp
-
-USE SystemInterface, ONLY: C_Utime
-USE SystemInterface, ONLY: C_RealPath
+USE SystemInterface, ONLY: C_Chdir
+USE SystemInterface, ONLY: C_Chmod
 USE SystemInterface, ONLY: C_Chown
 USE SystemInterface, ONLY: C_Link
-USE SystemInterface, ONLY: C_Unlink
-USE SystemInterface, ONLY: C_Chdir
+USE SystemInterface, ONLY: C_RealPath
 USE SystemInterface, ONLY: C_Remove
 USE SystemInterface, ONLY: C_Rename
-USE SystemInterface, ONLY: C_Chmod
-USE SystemInterface, ONLY: System_Getpid
+USE SystemInterface, ONLY: C_Unlink
+USE SystemInterface, ONLY: C_Utime
 USE SystemInterface, ONLY: System_Errno
+USE SystemInterface, ONLY: System_Free
+USE SystemInterface, ONLY: System_Getpid
 USE SystemInterface, ONLY: System_Umask
 
 IMPLICIT NONE
@@ -80,6 +83,8 @@ IF (.NOT. C_ASSOCIATED(c_output)) THEN
   string = CHAR(0)
 ELSE
   string = C2F_string(c_output)
+  ! realpath allocates the result with malloc
+  CALL System_Free(TRANSFER(c_output, 0_C_INTPTR_T))
 END IF
 END PROCEDURE System_RealPath
 
@@ -88,19 +93,10 @@ END PROCEDURE System_RealPath
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE System_Chown
-LOGICAL :: isok
-
-isok = C_Chown( &
-       Str2_Carr(TRIM(dirname)), &
-       INT(owner, kind=C_INT), &
-       INT(group, kind=C_INT)) .EQ. 1
-
-IF (isok) THEN
-  System_Chown = .TRUE.
-ELSE
-  System_Chown = .FALSE.
-END IF
-
+System_Chown = C_Chown( &
+               Str2_Carr(TRIM(dirname)), &
+               INT(owner, kind=C_INT), &
+               INT(group, kind=C_INT)) .EQ. 0
 END PROCEDURE System_Chown
 
 !----------------------------------------------------------------------------
@@ -281,10 +277,7 @@ END INTERFACE
 
 ierr = 0
 dir = c_opendir(str2_carr(TRIM(dirname)))
-IF (.NOT. C_ASSOCIATED(dir)) THEN
-  WRITE (*, '(a)') '*system_opendir* Error opening '//TRIM(dirname)
-  ierr = -1
-END IF
+IF (.NOT. C_ASSOCIATED(dir)) ierr = -1
 END PROCEDURE system_opendir
 
 !----------------------------------------------------------------------------
@@ -332,6 +325,7 @@ END PROCEDURE system_rewinddir
 
 MODULE PROCEDURE system_closedir
 INTEGER :: ierr_local
+CHARACTER(len=64) :: msg
 
 INTERFACE
   FUNCTION c_closedir(c_dir) BIND(c, name="closedir") RESULT(c_err)
@@ -344,11 +338,12 @@ END INTERFACE
 ierr_local = c_closedir(dir)
 IF (PRESENT(ierr)) THEN
   ierr = ierr_local
-ELSE
-  IF (ierr_local /= 0) THEN
-    PRINT *, "*system_closedir* error", ierr_local
-    STOP 3
-  END IF
+ELSE IF (ierr_local .NE. 0) THEN
+  WRITE (msg, '(A, I0)') "C closedir failed, error = ", ierr_local
+  CALL ErrorMsg(msg=TRIM(msg), &
+                file=__FILE__, &
+                routine="system_closedir()", line=__LINE__, unitno=stderr)
+  ERROR STOP
 END IF
 END PROCEDURE system_closedir
 
@@ -359,8 +354,9 @@ END PROCEDURE system_closedir
 MODULE PROCEDURE fileglob
 CHARACTER(len=255) :: tmpfile
 ! scratch filename to hold expanded file list
-CHARACTER(len=255) :: cmd
-! string to build system command in
+CHARACTER(:), ALLOCATABLE :: cmd
+! string to build system command in; deferred length so a long glob
+! does not push the redirection out of the command
 INTEGER :: iotmp
 ! needed to open unique scratch file for holding file list
 INTEGER :: i, ios, icount
@@ -372,8 +368,11 @@ CALL execute_command_line(cmd)
 ! Execute the command specified by the string.
 OPEN (newunit=iotmp, file=tmpfile, iostat=ios)
 ! open unique scratch filename
-IF (ios .NE. 0) RETURN
-! the open failed
+IF (ios .NE. 0) THEN
+  ! the open failed: return an empty list
+  ALLOCATE (list(0))
+  RETURN
+END IF
 icount = 0
 ! number of filenames in expanded list
 DO
@@ -413,36 +412,49 @@ IF (PRESENT(pattern)) THEN
 ELSE
   wild = '*'
 END IF
-IF (PRESENT(directory)) THEN !--- open directory stream to read from
+IF (PRESENT(directory)) THEN
   CALL system_opendir(directory, dir, ierr)
 ELSE
   CALL system_opendir('.', dir, ierr)
 END IF
-IF (ierr .EQ. 0) THEN
-  DO i = 1, 2 !--- read directory stream twice, first time to get size
-    DO
-      CALL system_readdir(dir, filename, ierr)
-      IF (filename .EQ. ' ') EXIT
-      IF (wild .NE. '*') THEN
-        IF (.NOT. matchw(filename, wild)) CYCLE ! Call a wildcard matching routine.
-      END IF
-      icount = icount + 1
-      SELECT CASE (i)
-      CASE (1)
-        longest = MAX(longest, LEN(filename))
-      CASE (2)
-        system_dir(icount) = filename
-      END SELECT
-    END DO
-    IF (i .EQ. 1) THEN
-      CALL system_rewinddir(dir)
-      IF (ALLOCATED(system_dir)) DEALLOCATE (system_dir)
-      ALLOCATE (CHARACTER(len=longest) :: system_dir(icount))
-      icount = 0
-    END IF
-  END DO
+IF (ierr .NE. 0) THEN
+  ! The directory could not be opened: return an empty list
+  ALLOCATE (CHARACTER(len=0) :: system_dir(0))
+  RETURN
 END IF
-CALL system_closedir(dir, ierr) !--- close directory stream
+
+! Read the directory stream twice: first to get the size, then to fill
+DO i = 1, 2
+  readLoop: DO
+    CALL system_readdir(dir, filename, ierr)
+    ! ierr is non-zero at the end of the stream
+    IF (ierr .NE. 0) EXIT readLoop
+    IF (wild .NE. '*') THEN
+      IF (.NOT. matchw(filename, wild)) CYCLE readLoop
+    END IF
+    IF (i .EQ. 2) THEN
+      ! The directory may have grown after the first pass
+      IF (icount .GE. SIZE(system_dir)) EXIT readLoop
+    END IF
+    icount = icount + 1
+    IF (i .EQ. 1) THEN
+      longest = MAX(longest, LEN(filename))
+    ELSE
+      system_dir(icount) = filename
+    END IF
+  END DO readLoop
+  IF (i .EQ. 1) THEN
+    CALL system_rewinddir(dir)
+    ALLOCATE (CHARACTER(len=longest) :: system_dir(icount))
+    system_dir = ' '
+    icount = 0
+  END IF
+END DO
+
+! The directory may have shrunk after the first pass
+IF (icount .LT. SIZE(system_dir)) system_dir = system_dir(1:icount)
+
+CALL system_closedir(dir, ierr)
 END PROCEDURE system_dir
 
 !----------------------------------------------------------------------------

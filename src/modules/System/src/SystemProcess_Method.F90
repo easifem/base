@@ -25,7 +25,8 @@
 !   `System_Getgrgid`.
 ! - Files: `System_Stat`, `System_Perm`.
 !
-! The module also defines the integer kind `mode_t`.
+! The module also exports the integer kind `mode_t`, which is
+! [[SystemOptions]] `System_mode_t` under another name.
 ! It is the kind of the file mode arguments.
 !
 ! A system call hands control to the operating system.
@@ -37,10 +38,10 @@
 ! @endnote
 
 MODULE SystemProcess_Method
-USE ISO_C_BINDING, ONLY: C_FLOAT, C_INT, C_CHAR
-USE ISO_C_BINDING, ONLY: C_PTR, C_F_POINTER, C_NULL_CHAR, C_NULL_PTR
-USE ISO_C_BINDING, ONLY: C_LONG, C_SHORT, C_FUNPTR
-USE GlobalData, ONLY: INT32, INT64
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT
+USE GlobalData, ONLY: INT64
+USE SystemOptions, ONLY: mode_t => System_mode_t
 IMPLICIT NONE
 
 PRIVATE
@@ -58,10 +59,10 @@ PUBLIC :: System_Getlogin
 PUBLIC :: System_Getpwuid
 PUBLIC :: System_Getgrgid
 
-INTEGER, PARAMETER, PUBLIC :: mode_t = INT32
-!! Integer kind of the C type `mode_t`, which holds file modes.
-!! It is `INT32` and may depend on the platform.
-INTEGER(kind=mode_t), BIND(c, name="FHOST_NAME_MAX") :: HOST_NAME_MAX
+PUBLIC :: mode_t
+!! Integer kind of the C type `mode_t`; the same constant as
+!! `SystemOptions:System_mode_t`, exported here under its old name.
+INTEGER(kind=C_INT), BIND(c, name="FHOST_NAME_MAX") :: HOST_NAME_MAX
 !! Largest host name length in bytes. It is the C variable
 !! `FHOST_NAME_MAX`, set in `System_Method.c`. The module keeps it private.
 
@@ -76,10 +77,13 @@ INTEGER(kind=mode_t), BIND(c, name="FHOST_NAME_MAX") :: HOST_NAME_MAX
 ! Returns the processor time used so far by the current process.
 ! The time is split into user time and system time.
 ! The total is the sum of the two.
+! All times are in seconds. The routine converts clock ticks with the
+! tick rate of the system, `sysconf(_SC_CLK_TCK)`.
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Cpu_Time_test_1.F90)
+! - [test 2](|base|System/examples/System_Cpu_Time_test_2.F90)
 
 INTERFACE
   MODULE SUBROUTINE System_Cpu_Time(total, user, system)
@@ -172,14 +176,14 @@ END INTERFACE
 ! The test mode `T` sets `NAMEOUT` to blanks.
 ! Any other selector prints a message and sets `NAMEOUT` to `UNKNOWN`.
 !
-! @warning
-! `NAMEOUT` must be longer than the result.
-! Otherwise the routine reads memory past the end of `NAMEOUT`.
-! @endwarning
+! If the result is longer than `NAMEOUT`, the routine keeps only the
+! first `LEN(NAMEOUT)` characters. A shorter result is padded with
+! blanks.
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Uname_test_1.F90)
+! - [test 2](|base|System/examples/System_Uname_test_2.F90)
 
 INTERFACE
   MODULE SUBROUTINE System_Uname(WHICH, NAMEOUT)
@@ -200,10 +204,13 @@ END INTERFACE
 !
 ! Returns the host name without trailing blanks in `NAME`.
 ! The error flag `IERR` is 0 on success and -1 on failure.
+! The buffer holds names up to the system limit `HOST_NAME_MAX`
+! (255 when the system does not define it).
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Gethostname_test_1.F90)
+! - [test 2](|base|System/examples/System_Gethostname_test_2.F90)
 
 INTERFACE
   MODULE SUBROUTINE System_Gethostname(NAME, IERR)
@@ -259,7 +266,8 @@ END INTERFACE
 !
 ! Converts the file `mode` into a string.
 ! The string has 14 characters, for example `-rwxr-xr-x ---`.
-! The first character is the file type.
+! The first character is the file type, as in [[C_Perm]]: `-`, `d`,
+! `l`, `b`, `c`, `p`, `s` (socket) or `?`.
 ! The next nine characters are the permissions.
 ! After a blank, `U`, `G` and `S` mark the set-user-ID, set-group-ID and
 ! sticky bits.
@@ -295,7 +303,7 @@ END INTERFACE
 !
 ! Returns the name of the group with the given group ID `gid`.
 ! If no group matches, the function returns an empty string.
-! It also prints a message on `stderr`.
+! It prints nothing. A name longer than 4096 characters is cut.
 !
 ! Returns:
 !   `gname` : `CHARACTER(:), ALLOCATABLE` - group name
@@ -323,7 +331,7 @@ END INTERFACE
 !
 ! Returns the name of the user with the given user ID `uid`.
 ! If no user matches, the function returns an empty string.
-! It also prints a message on `stderr`.
+! It prints nothing. A name longer than 4096 characters is cut.
 !
 ! Returns:
 !   `uname` : `CHARACTER(:), ALLOCATABLE` - user name
@@ -355,7 +363,7 @@ END INTERFACE
 !
 ! The routine follows symbolic links.
 ! On failure it prints a message on `stderr` and sets `ierr` to 1.
-! Then `values` holds no valid data.
+! Then all elements of `values` are 0.
 !
 ! The elements of `values` are:
 !
@@ -383,6 +391,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Stat_test_1.F90)
+! - [test 2](|base|System/examples/System_Stat_test_2.F90)
 !
 ! See also: [[System_Perm]]
 

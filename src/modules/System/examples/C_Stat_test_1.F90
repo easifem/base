@@ -21,12 +21,12 @@ WRITE (unitNo, "(A)") "hello"
 CLOSE (unitNo)
 
 ! Test 1: the size of the file is 6 bytes
-CALL C_Stat(fname//C_NULL_CHAR, values, ierr, 1_C_INT)
+CALL C_Stat(fname//C_NULL_CHAR, values, ierr, 0_C_INT)
 CALL OK(ierr .EQ. 0, "C_Stat: no error")
 CALL OK(values(8) .EQ. 6, "C_Stat: file size")
 
 ! Test 2: the file does not exist any more
 ierr = System_Unlink(fname)
-CALL C_Stat(fname//C_NULL_CHAR, values, ierr, 1_C_INT)
+CALL C_Stat(fname//C_NULL_CHAR, values, ierr, 0_C_INT)
 CALL OK(ierr .NE. 0, "C_Stat: no such file")
 END PROGRAM main

@@ -3,8 +3,8 @@
 ! summary: Testing Str2_Carr
 
 PROGRAM main
-USE ISO_C_BINDING, ONLY: C_CHAR
-USE ISO_C_BINDING, ONLY: C_NULL_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_CHAR
 USE System_Utility, ONLY: Str2_Carr
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
@@ -16,9 +16,9 @@ arr4 = Str2_Carr("abc")
 CALL OK(ALL(arr4 .EQ. ["a", "b", "c", C_NULL_CHAR]), "Str2_Carr: array")
 CALL OK(SIZE(Str2_Carr("abc")) .EQ. 4, "Str2_Carr: size")
 
-! Test 2: the null character comes before the trailing spaces
+! Test 2: trailing spaces are kept; the null character is last
 arr6 = Str2_Carr("abc  ")
-CALL OK(ALL(arr6(1:4) .EQ. ["a", "b", "c", C_NULL_CHAR]), &
+CALL OK(ALL(arr6 .EQ. ["a", "b", "c", " ", " ", C_NULL_CHAR]), &
         "Str2_Carr: trailing spaces")
 
 ! Test 3: an empty string

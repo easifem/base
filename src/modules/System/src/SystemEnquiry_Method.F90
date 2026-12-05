@@ -30,10 +30,6 @@
 ! https://github.com/urbanjost/M_system.
 
 MODULE SystemEnquiry_Method
-USE ISO_C_BINDING, ONLY: C_FLOAT, C_INT, C_CHAR
-USE ISO_C_BINDING, ONLY: C_PTR, C_F_POINTER, C_NULL_CHAR, C_NULL_PTR
-USE ISO_C_BINDING, ONLY: C_LONG, C_SHORT, C_FUNPTR
-
 IMPLICIT NONE
 
 PRIVATE
@@ -106,6 +102,7 @@ END INTERFACE
 !
 ! Checks if `pathname` names a socket.
 ! Trailing spaces in `pathname` are ignored.
+! The function is elemental, so `pathname` can be an array.
 !
 ! Returns:
 !   `.TRUE.` if the path is a socket. Otherwise `.FALSE.`.
@@ -113,14 +110,15 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Issock_test_1.F90)
+! - [test 2](|base|System/examples/System_Issock_test_2.F90)
 !
 ! See also: [[System_Isfifo]]
 
 INTERFACE
-  MODULE FUNCTION System_Issock(pathname)
+  MODULE ELEMENTAL IMPURE FUNCTION System_Issock(pathname) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: pathname
     !! path to test; trailing spaces have no effect
-    LOGICAL :: System_Issock
+    LOGICAL :: ans
     !! `.TRUE.` if the path is a socket; `.FALSE.` if it does not exist
   END FUNCTION System_Issock
 END INTERFACE
