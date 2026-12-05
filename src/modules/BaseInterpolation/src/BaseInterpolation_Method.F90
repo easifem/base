@@ -345,11 +345,11 @@ END FUNCTION BaseType_ToInteger
 !
 ! The valid names are `Center` and `Equidistance`.
 ! The other valid names combine a family with a variant.
-! The families are `GaussLegendre`, `GaussChebyshev`, `GaussJacobi`
-! and `GaussUltraspherical`.
+! The families are `Gauss`, `GaussLegendre`, `GaussChebyshev`,
+! `GaussJacobi` and `GaussUltraspherical`.
 ! The variants are none, `Lobatto`, `Radau`, `RadauLeft` and
 ! `RadauRight`.
-! An example is `GaussLegendreRadauLeft`.
+! Examples are `GaussLobatto` and `GaussLegendreRadauLeft`.
 !
 ! The names of the triangle points are also valid: `ChenBabuska`,
 ! `Hesthaven`, `Fekete`, `BlythPozLegendre`, `BlythPozChebyshev`,
@@ -357,7 +357,9 @@ END FUNCTION BaseType_ToInteger
 ! The old spelling `Feket` gives the same code as `Fekete`.
 !
 ! @note
-! An unknown name does not stop the program. The routine returns `-1`.
+! An unknown name does not stop the program.
+! The routine returns `-1` and prints no message.
+! The caller must check the result.
 ! @endnote
 !
 ! Returns:
@@ -367,6 +369,7 @@ END FUNCTION BaseType_ToInteger
 !
 ! - [test 1](|base|BaseInterpolation/examples/InterpolationPoint_ToInteger_test_1.F90)
 ! - [test 2](|base|BaseInterpolation/examples/InterpolationPoint_ToInteger_test_2.F90)
+! - [test 3](|base|BaseInterpolation/examples/InterpolationPoint_ToInteger_test_3.F90)
 !
 ! See also: [[InterpolationPoint_ToChar]]
 
@@ -387,6 +390,21 @@ FUNCTION InterpolationPoint_ToInteger(name) RESULT(ans)
 
   CASE ("EQUIDISTANCE")
     ans = ip%Equidistance
+
+  CASE ("GAUSS")
+    ans = ip%Gauss
+
+  CASE ("GAUSSLOBATTO")
+    ans = ip%GaussLobatto
+
+  CASE ("GAUSSRADAU")
+    ans = ip%GaussRadau
+
+  CASE ("GAUSSRADAULEFT")
+    ans = ip%GaussRadauLeft
+
+  CASE ("GAUSSRADAURIGHT")
+    ans = ip%GaussRadauRight
 
   CASE ("GAUSSLEGENDRE")
     ans = ip%GaussLegendre
@@ -949,7 +967,7 @@ END FUNCTION InterpolationPoint_ToString
 ! If `isUpper` is true, the name is in upper case.
 !
 ! The routine knows `Center`, `Equidistance` and the Gauss families
-! `GaussLegendre`, `GaussChebyshev`, `GaussJacobi` and
+! `Gauss`, `GaussLegendre`, `GaussChebyshev`, `GaussJacobi` and
 ! `GaussUltraspherical`. Each family has the variants plain, `Lobatto`,
 ! `Radau`, `RadauLeft` and `RadauRight`. `Center` and `Equidistance`
 ! have no variants.
@@ -970,6 +988,7 @@ END FUNCTION InterpolationPoint_ToString
 !
 ! - [test 1](|base|BaseInterpolation/examples/InterpolationPoint_ToChar_test_1.F90)
 ! - [test 2](|base|BaseInterpolation/examples/InterpolationPoint_ToChar_test_2.F90)
+! - [test 3](|base|BaseInterpolation/examples/InterpolationPoint_ToChar_test_3.F90)
 !
 ! See also: [[InterpolationPoint_ToString]],
 ! [[InterpolationPoint_ToInteger]]
@@ -1002,6 +1021,41 @@ FUNCTION InterpolationPoint_ToChar(name, isUpper) RESULT(ans)
       ans = "EQUIDISTANCE"
     ELSE
       ans = "Equidistance"
+    END IF
+
+  CASE (ip%Gauss)
+    IF (isUpper0) THEN
+      ans = "GAUSS"
+    ELSE
+      ans = "Gauss"
+    END IF
+
+  CASE (ip%GaussLobatto)
+    IF (isUpper0) THEN
+      ans = "GAUSSLOBATTO"
+    ELSE
+      ans = "GaussLobatto"
+    END IF
+
+  CASE (ip%GaussRadau)
+    IF (isUpper0) THEN
+      ans = "GAUSSRADAU"
+    ELSE
+      ans = "GaussRadau"
+    END IF
+
+  CASE (ip%GaussRadauLeft)
+    IF (isUpper0) THEN
+      ans = "GAUSSRADAULEFT"
+    ELSE
+      ans = "GaussRadauLeft"
+    END IF
+
+  CASE (ip%GaussRadauRight)
+    IF (isUpper0) THEN
+      ans = "GAUSSRADAURIGHT"
+    ELSE
+      ans = "GaussRadauRight"
     END IF
 
   CASE (ip%GaussLegendre)
