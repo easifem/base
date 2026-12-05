@@ -1383,8 +1383,10 @@ END FUNCTION CString
 ! If `length` is larger than `LEN(F_string)`, it copies the whole
 ! string `F_string`.
 !
-! The result is a null pointer if the number of characters is zero or
-! negative, or if the allocation fails.
+! If the number of characters is zero or negative, the result is an
+! empty C string: one byte that holds `NUL`.
+! This is the same as C `strdup("")`.
+! The result is a null pointer only if the allocation fails.
 !
 ! @note
 ! The caller owns the memory. Release it with [[C_String_Free]].
@@ -1397,6 +1399,8 @@ END FUNCTION CString
 !
 ! - [test 1](|base|CInterface/examples/F_C_String_Dup_test_1.F90)
 ! - [test 2](|base|CInterface/examples/F_C_String_Dup_test_2.F90)
+! - [test 3](|base|CInterface/examples/F_C_String_Dup_test_3.F90)
+!   with an empty string and a zero or negative length
 !
 ! See also: [[F_C_String]], [[C_String_Free]]
 
@@ -1418,17 +1422,14 @@ FUNCTION F_C_STRING_DUP(F_string, length) RESULT(C_string)
   ELSE
     strlen = LEN(F_string)
   END IF
-  IF (strlen .LE. 0) THEN
-    C_string = C_NULL_PTR
-  ELSE
-    C_string = C_MALLOC(strlen + 1)
-    IF (C_ASSOCIATED(C_string)) THEN
-      CALL C_F_POINTER(C_string, C_string_ptr, [strlen + 1])
-      DO CONCURRENT(i=1:strlen)
-        C_string_ptr(i) = F_string(i:i)
-      END DO
-      C_string_ptr(strlen + 1) = NUL
-    END IF
+  strlen = MAX(strlen, 0_C_SIZE_T)
+  C_string = C_MALLOC(strlen + 1)
+  IF (C_ASSOCIATED(C_string)) THEN
+    CALL C_F_POINTER(C_string, C_string_ptr, [strlen + 1])
+    DO CONCURRENT(i=1:strlen)
+      C_string_ptr(i) = F_string(i:i)
+    END DO
+    C_string_ptr(strlen + 1) = NUL
   END IF
 END FUNCTION F_C_STRING_DUP
 
