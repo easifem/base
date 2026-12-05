@@ -135,7 +135,8 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 ! `setDisplayProfile` to use another profile.
 !
 ! @note
-! On `stdout`, long vectors and matrices show only their corner entries.
+! On `stdout` and `stderr`, long vectors and matrices show only their
+! corner entries. Any other unit gets every entry.
 ! Set the optional argument `full` to `.TRUE.` to show every entry.
 ! @endnote
 !
@@ -732,8 +733,9 @@ END SUBROUTINE Display_Logical
 ! If `orient` starts with `r` or `R`, the vector is a row.
 !
 ! @note
-! On `stdout`, a vector with more than 8 entries shows only its first 4
-! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! On `stdout` and `stderr`, a vector with more than 8 entries shows
+! only its first 4 and last 4 entries.
+! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
 !
@@ -776,8 +778,9 @@ END SUBROUTINE Display_Vector_Logical
 ! If `orient` starts with `r` or `R`, the vector is a row.
 !
 ! @note
-! On `stdout`, a vector with more than 8 entries shows only its first 4
-! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! On `stdout` and `stderr`, a vector with more than 8 entries shows
+! only its first 4 and last 4 entries.
+! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
 !
@@ -820,8 +823,9 @@ END SUBROUTINE Display_Vector_Real64
 ! If `orient` starts with `r` or `R`, the vector is a row.
 !
 ! @note
-! On `stdout`, a vector with more than 8 entries shows only its first 4
-! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! On `stdout` and `stderr`, a vector with more than 8 entries shows
+! only its first 4 and last 4 entries.
+! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
 !
@@ -860,8 +864,9 @@ END SUBROUTINE Display_Vector_Real32
 ! If `orient` starts with `r` or `R`, the vector is a row.
 !
 ! @note
-! On `stdout`, a vector with more than 8 entries shows only its first 4
-! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! On `stdout` and `stderr`, a vector with more than 8 entries shows
+! only its first 4 and last 4 entries.
+! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
 !
@@ -904,8 +909,9 @@ END SUBROUTINE Display_Vector_Cmplx64
 ! If `orient` starts with `r` or `R`, the vector is a row.
 !
 ! @note
-! On `stdout`, a vector with more than 8 entries shows only its first 4
-! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! On `stdout` and `stderr`, a vector with more than 8 entries shows
+! only its first 4 and last 4 entries.
+! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
 !
@@ -944,8 +950,9 @@ END SUBROUTINE Display_Vector_Cmplx32
 ! If `orient` starts with `r` or `R`, the vector is a row.
 !
 ! @note
-! On `stdout`, a vector with more than 8 entries shows only its first 4
-! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! On `stdout` and `stderr`, a vector with more than 8 entries shows
+! only its first 4 and last 4 entries.
+! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
 !
@@ -988,8 +995,9 @@ END SUBROUTINE Display_Vector_Int32
 ! If `orient` starts with `r` or `R`, the vector is a row.
 !
 ! @note
-! On `stdout`, a vector with more than 8 entries shows only its first 4
-! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! On `stdout` and `stderr`, a vector with more than 8 entries shows
+! only its first 4 and last 4 entries.
+! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
 !
@@ -1028,8 +1036,9 @@ END SUBROUTINE Display_Vector_Int64
 ! If `orient` starts with `r` or `R`, the vector is a row.
 !
 ! @note
-! On `stdout`, a vector with more than 8 entries shows only its first 4
-! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! On `stdout` and `stderr`, a vector with more than 8 entries shows
+! only its first 4 and last 4 entries.
+! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
 !
@@ -1068,8 +1077,9 @@ END SUBROUTINE Display_Vector_Int16
 ! If `orient` starts with `r` or `R`, the vector is a row.
 !
 ! @note
-! On `stdout`, a vector with more than 8 entries shows only its first 4
-! and last 4 entries. Set `full` to `.TRUE.` to show every entry.
+! On `stdout` and `stderr`, a vector with more than 8 entries shows
+! only its first 4 and last 4 entries.
+! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
 !
@@ -1106,8 +1116,8 @@ END SUBROUTINE Display_Vector_Int8
 ! It writes `msg`, then the matrix `val` row by row.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1147,8 +1157,8 @@ END SUBROUTINE Display_Mat2_Real64
 ! It writes `msg`, then the matrix `val` row by row.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1184,8 +1194,8 @@ END SUBROUTINE Display_Mat2_Real32
 ! It writes `msg`, then the matrix `val` row by row.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1225,8 +1235,8 @@ END SUBROUTINE Display_Mat2_Cmplx64
 ! It writes `msg`, then the matrix `val` row by row.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1262,8 +1272,8 @@ END SUBROUTINE Display_Mat2_Cmplx32
 ! It writes `msg`, then the matrix `val` row by row.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1299,8 +1309,8 @@ END SUBROUTINE Display_Mat2_Int64
 ! It writes `msg`, then the matrix `val` row by row.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1340,8 +1350,8 @@ END SUBROUTINE Display_Mat2_Int32
 ! It writes `msg`, then the matrix `val` row by row.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1377,8 +1387,8 @@ END SUBROUTINE Display_Mat2_Int16
 ! It writes `msg`, then the matrix `val` row by row.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1414,8 +1424,8 @@ END SUBROUTINE Display_Mat2_Int8
 ! It writes `msg`, then the matrix `val` row by row.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1735,8 +1745,8 @@ END SUBROUTINE Display_Mat3_Int8
 ! The index `j` runs faster than `k`.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1780,8 +1790,8 @@ END SUBROUTINE Display_Mat4_Real64
 ! The index `j` runs faster than `k`.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1821,8 +1831,8 @@ END SUBROUTINE Display_Mat4_Real32
 ! The index `j` runs faster than `k`.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1866,8 +1876,8 @@ END SUBROUTINE Display_Mat4_Cmplx64
 ! The index `j` runs faster than `k`.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1907,8 +1917,8 @@ END SUBROUTINE Display_Mat4_Cmplx32
 ! The index `j` runs faster than `k`.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1948,8 +1958,8 @@ END SUBROUTINE Display_Mat4_Int64
 ! The index `j` runs faster than `k`.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -1993,8 +2003,8 @@ END SUBROUTINE Display_Mat4_Int32
 ! The index `j` runs faster than `k`.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote
@@ -2034,8 +2044,8 @@ END SUBROUTINE Display_Mat4_Int16
 ! The index `j` runs faster than `k`.
 !
 ! @note
-! On `stdout`, the routine shortens a matrix with more than 8 rows and
-! more than 8 columns. It shows the four 4 by 4 corner blocks.
+! On `stdout` and `stderr`, the routine shortens a matrix with more
+! than 8 rows and more than 8 columns. It shows the four 4 by 4 corner blocks.
 ! Set `full` to `.TRUE.` to show every entry.
 ! Any other unit gets every entry.
 ! @endnote

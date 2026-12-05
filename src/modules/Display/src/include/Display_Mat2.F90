@@ -30,7 +30,8 @@ ELSE
   full_ = .FALSE.
   ! do nothing for now
 END IF
-IF (I .NE. stdout .OR. (I .NE. stderr)) THEN
+! A file (neither stdout nor stderr) always gets every entry
+IF ((I .NE. stdout) .AND. (I .NE. stderr)) THEN
   full_ = .TRUE.
 END IF
 

@@ -30,7 +30,8 @@ orient_ = GetDisplayOrient(orient)
 full_ = .FALSE.
 
 IF (PRESENT(full)) full_ = full
-isok = (I .NE. stdout) .OR. (I .NE. stderr)
+! A file (neither stdout nor stderr) always gets every entry
+isok = (I .NE. stdout) .AND. (I .NE. stderr)
 IF (isok) full_ = .TRUE.
 
 ss = SIZE(val)
