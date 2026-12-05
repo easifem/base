@@ -39,6 +39,11 @@
 ! `USE_Int64`, `I4B` is a 32-bit integer. The flags `USE_Real128` and
 ! `USE_Int128` add the 128-bit kinds.
 !
+! @warning
+! The CMake build does not define `USE_Real128` or `USE_Int128` yet.
+! `REAL128` is then the kind of `REAL64`, and `INT128` does not exist.
+! @endwarning
+!
 ! @note
 ! `stderr` equals `ERROR_UNIT`. Error messages written to `stderr` go
 ! to standard error, so `2>` can separate them from standard output.
@@ -64,6 +69,8 @@
 !   triangle node codes
 ! - [test 3](|base|GlobalData/examples/PolynomialNames_test_3.F90)
 !   Lagrange interpolation point names
+! - [test 1](|base|GlobalData/examples/SpellingAliases_test_1.F90)
+!   correct spellings and old aliases
 ! - [test 1](|base|GlobalData/examples/VoigtForm_test_1.F90)
 !   Voigt forms
 
@@ -325,6 +332,8 @@ REAL(DFP), PARAMETER :: TypeDFP = 1.0_DFP
 !! Same as `TypeReal`
 REAL(Float), PARAMETER :: TypeFloat = 1.0_FLOAT
 !! Same as `TypeReal`
+! The MinInt names equal `-HUGE`, the negative of the MaxInt names.
+! This is one more than the lowest two's complement value.
 INTEGER(INT64), PARAMETER :: MinInt64 = -HUGE(1_INT64), TypeInt64 = 1_INT64
 !! `MinInt64` is the negative of `MaxInt64`. `TypeInt64` is the type
 !! marker of `INT64`.
@@ -397,7 +406,9 @@ REAL(Float), PARAMETER :: smallDFP = smallReal32
 !! Same as `smallFloat`
 #endif
 
-! Gap between the two reals next to 1.0 of each kind
+! Gap between the two reals next to 1.0 of each kind.
+! The value is 1.5 times `EPSILON` of the kind. It is not zero; the
+! names are used as a small tolerance.
 REAL(REAL128), PARAMETER :: ZeroReal128 = &
   & NEAREST(1._REAL128, 1._REAL128) - NEAREST(1._REAL128, -1._REAL128)
 !! Gap between the two `REAL128` values next to 1.0
@@ -409,10 +420,12 @@ REAL(REAL32), PARAMETER :: ZeroReal32 = &
 !! Gap between the two `REAL32` values next to 1.0
 #ifdef USE_Real64
 REAL(Float), PARAMETER :: Zero = ZeroReal64
-!! Tolerance for the default real. It is `ZeroReal64` with `USE_Real64`.
+!! Tolerance for the default real, 1.5 times `EPSILON(1.0_DFP)`.
+!! It is `ZeroReal64` with `USE_Real64`.
 #else
 REAL(Float), PARAMETER :: Zero = ZeroReal32
-!! Tolerance for the default real. It is `ZeroReal32` without `USE_Real64`.
+!! Tolerance for the default real, 1.5 times `EPSILON(1.0_DFP)`.
+!! It is `ZeroReal32` without `USE_Real64`.
 #endif
 
 ! Memory size of each kind. BI is in bits, BY is in bytes.
@@ -582,8 +595,10 @@ INTEGER(I4B), PARAMETER :: UnscaledLobatto = 10
 !! Lobatto polynomials without scaling
 INTEGER(I4B), PARAMETER :: UnscaledLobattoPolynomial = 10
 !! Same as `UnscaledLobatto`
-INTEGER(I4B), PARAMETER :: HermitPolynomial = 11
+INTEGER(I4B), PARAMETER :: HermitePolynomial = 11
 !! Hermite polynomials
+INTEGER(I4B), PARAMETER :: HermitPolynomial = HermitePolynomial
+!! Same as `HermitePolynomial`, with the old spelling
 
 ! Quadrature types
 INTEGER(I4B), PARAMETER :: Equidistance = 1
@@ -682,10 +697,14 @@ INTEGER(I4B), PARAMETER :: Hesthaven = 28
 !! Hesthaven nodes for the triangle
 INTEGER(I4B), PARAMETER :: HesthavenQP = Hesthaven
 !! Same as `Hesthaven`
-INTEGER(I4B), PARAMETER :: Feket = 29
+INTEGER(I4B), PARAMETER :: Fekete = 29
 !! Fekete nodes for the triangle
-INTEGER(I4B), PARAMETER :: FeketQP = Feket
-!! Same as `Feket`
+INTEGER(I4B), PARAMETER :: FeketeQP = Fekete
+!! Same as `Fekete`
+INTEGER(I4B), PARAMETER :: Feket = Fekete
+!! Same as `Fekete`, with the old spelling
+INTEGER(I4B), PARAMETER :: FeketQP = Fekete
+!! Same as `Fekete`, with the old spelling
 INTEGER(I4B), PARAMETER :: BlythPozLegendre = 30
 !! Blyth-Pozrikidis nodes for the triangle, from Gauss-Legendre-Lobatto
 !! points
@@ -924,6 +943,7 @@ INTEGER(I4B), PARAMETER, PUBLIC :: Matrix_COLUMN = 2
 !! Selects a column of a matrix
 INTEGER(I4B), PARAMETER, PUBLIC :: Matrix_DIAGONAL = 0
 !! Selects the diagonal of a matrix
+! The three SMALL_ constants below are not used in easifemBase.
 INTEGER(I4B), PARAMETER, PUBLIC :: SMALL_MATRIX_ROW = 10
 !! Length of a small matrix in the row dimension
 INTEGER(I4B), PARAMETER, PUBLIC :: SMALL_MATRIX_LEN_COL = 10
@@ -1034,7 +1054,8 @@ INTEGER(I4B), PARAMETER, PUBLIC :: LIS_TFQMR = 7
 INTEGER(I4B), PARAMETER, PUBLIC :: LIS_OMN = 8
 !! Orthomin
 INTEGER(I4B), PARAMETER, PUBLIC :: LIS_FOM = 8
-!! Same as `LIS_OMN`
+!! Same as `LIS_OMN`. Lis has no full orthogonalization method (FOM),
+!! so this code selects Orthomin.
 INTEGER(I4B), PARAMETER, PUBLIC :: LIS_ORTHOMIN = 8
 !! Same as `LIS_OMN`
 INTEGER(I4B), PARAMETER, PUBLIC :: LIS_GMRES = 9
@@ -1165,9 +1186,12 @@ INTEGER(I4B), PARAMETER :: AugmentedBC = 5
 !! Impose the boundary condition by an augmented method
 
 ! Symmetric and skew-symmetric Nitsche formulation
-INTEGER(I4B), PARAMETER :: SkewSymNitsch = 1, SymNitsche = 2
-!! `SkewSymNitsch` is the skew-symmetric Nitsche formulation.
-!! `SymNitsche` is the symmetric Nitsche formulation.
+INTEGER(I4B), PARAMETER :: SkewSymNitsche = 1
+!! Skew-symmetric Nitsche formulation
+INTEGER(I4B), PARAMETER :: SkewSymNitsch = SkewSymNitsche
+!! Same as `SkewSymNitsche`, with the old spelling
+INTEGER(I4B), PARAMETER :: SymNitsche = 2
+!! Symmetric Nitsche formulation
 
 ! Character constants
 CHARACTER(*), PARAMETER :: CHAR_BLANK = " "
