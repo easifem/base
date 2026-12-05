@@ -490,8 +490,8 @@ END INTERFACE GetNNZ
 ! count is returned for unsorted columns.
 !
 ! @note
-! Only "+" and "-" are implemented. For any other `op`, including "*",
-! the result is undefined.
+! The function supports "+" and "-". For any other `op`, including "*",
+! it returns 0. It prints no error, since it is `PURE`.
 ! @endnote
 !
 ! @warning
@@ -499,12 +499,17 @@ END INTERFACE GetNNZ
 ! this.
 ! @endwarning
 !
+! Changes:
+!   - 2026-12-05: An unsupported `op` now returns 0. Before, the result
+!     had no defined value.
+!
 ! Returns:
-!   ans : INTEGER(I4B) - nonzeros of the sum
+!   ans : INTEGER(I4B) - nonzeros of the sum, 0 for an unsupported `op`
 !
 ! Examples
 !
 ! - [test 2](|base|CSRSparsity/examples/GetNNZ_test_2.F90)
+! - [test 3](|base|CSRSparsity/examples/GetNNZ_test_3.F90)
 !
 ! See also: [[CSRSparsity_Method:GetNNZ_Add_Subtract]],
 ! [[CSRSparsity_Method:GetNNZ_Add_Subtract_sorted]]
@@ -517,7 +522,7 @@ INTERFACE GetNNZ
     TYPE(CSRSparsity_), INTENT(IN) :: obj2
     !! second sparsity pattern, same shape as `obj1`
     CHARACTER(1), INTENT(IN) :: op
-    !! operation, "+" or "-"
+    !! operation, "+" or "-"; any other value gives 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isSorted
     !! set it to true if the columns are sorted in each row of
     !! `obj1` and `obj2`, default is `.FALSE.`
