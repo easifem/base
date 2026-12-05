@@ -56,6 +56,8 @@
 !   element names
 ! - [test 1](|base|GlobalData/examples/PolynomialNames_test_1.F90)
 !   polynomial names
+! - [test 2](|base|GlobalData/examples/PolynomialNames_test_2.F90)
+!   triangle node codes
 ! - [test 1](|base|GlobalData/examples/VoigtForm_test_1.F90)
 !   Voigt forms
 
@@ -664,38 +666,37 @@ INTEGER(I4B), PARAMETER :: GaussUltrasphericalQP = GaussUltraspherical
 INTEGER(I4B), PARAMETER :: GaussUltrasphericalLobattoQP = &
                            GaussUltrasphericalLobatto
 !! Same as `GaussUltrasphericalLobatto`
-INTEGER(I4B), PARAMETER :: ChenBabuska = 22
-!! Chen-Babuska nodes for the triangle.
-!! The value is the same as `GaussUltraspherical`.
-INTEGER(I4B), PARAMETER :: ChenBabuskaQP = 22
+! Triangle node families. Their codes start after the line families,
+! so that no code names two families.
+INTEGER(I4B), PARAMETER :: ChenBabuska = 27
+!! Chen-Babuska nodes for the triangle
+INTEGER(I4B), PARAMETER :: ChenBabuskaQP = ChenBabuska
 !! Same as `ChenBabuska`
-INTEGER(I4B), PARAMETER :: Hesthaven = 23
-!! Hesthaven nodes for the triangle.
-!! The value is the same as `GaussUltrasphericalRadau`.
-INTEGER(I4B), PARAMETER :: HesthavenQP = 23
+INTEGER(I4B), PARAMETER :: Hesthaven = 28
+!! Hesthaven nodes for the triangle
+INTEGER(I4B), PARAMETER :: HesthavenQP = Hesthaven
 !! Same as `Hesthaven`
-INTEGER(I4B), PARAMETER :: Feket = 24
-!! Fekete nodes for the triangle.
-!! The value is the same as `GaussUltrasphericalRadauLeft`.
-INTEGER(I4B), PARAMETER :: FeketQP = 24
+INTEGER(I4B), PARAMETER :: Feket = 29
+!! Fekete nodes for the triangle
+INTEGER(I4B), PARAMETER :: FeketQP = Feket
 !! Same as `Feket`
-INTEGER(I4B), PARAMETER :: BlythPozLegendre = 25
+INTEGER(I4B), PARAMETER :: BlythPozLegendre = 30
 !! Blyth-Pozrikidis nodes for the triangle, from Gauss-Legendre-Lobatto
-!! points. The value is the same as `GaussUltrasphericalRadauRight`.
-INTEGER(I4B), PARAMETER :: BlythPozLegendreQP = 25
+!! points
+INTEGER(I4B), PARAMETER :: BlythPozLegendreQP = BlythPozLegendre
 !! Same as `BlythPozLegendre`
-INTEGER(I4B), PARAMETER :: BlythPozChebyshev = 26
+INTEGER(I4B), PARAMETER :: BlythPozChebyshev = 31
 !! Blyth-Pozrikidis nodes for the triangle, from Gauss-Chebyshev-Lobatto
-!! points. The value is the same as `GaussUltrasphericalLobatto`.
-INTEGER(I4B), PARAMETER :: BlythPozChebyshevQP = 26
+!! points
+INTEGER(I4B), PARAMETER :: BlythPozChebyshevQP = BlythPozChebyshev
 !! Same as `BlythPozChebyshev`
-INTEGER(I4B), PARAMETER :: IsaacLegendre = 27
+INTEGER(I4B), PARAMETER :: IsaacLegendre = 32
 !! Isaac nodes for the triangle, from Gauss-Legendre-Lobatto points
-INTEGER(I4B), PARAMETER :: IsaacLegendreQP = 27
+INTEGER(I4B), PARAMETER :: IsaacLegendreQP = IsaacLegendre
 !! Same as `IsaacLegendre`
-INTEGER(I4B), PARAMETER :: IsaacChebyshev = 28
+INTEGER(I4B), PARAMETER :: IsaacChebyshev = 33
 !! Isaac nodes for the triangle, from Gauss-Chebyshev-Lobatto points
-INTEGER(I4B), PARAMETER :: IsaacChebyshevQP = 28
+INTEGER(I4B), PARAMETER :: IsaacChebyshevQP = IsaacChebyshev
 !! Same as `IsaacChebyshev`
 
 ! Type of Lagrange interpolation points
