@@ -17,18 +17,15 @@
 !
 
 MODULE BaseContinuity_Method
-USE ErrorHandling, ONLY: Errormsg
-
-USE GlobalData, ONLY: I4B, LGT, stderr
-
+USE BaseType, ONLY: BaseContinuity_
+USE BaseType, ONLY: DG_
+USE BaseType, ONLY: H1_
+USE BaseType, ONLY: HCURL_
+USE BaseType, ONLY: HDIV_
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: stderr
 USE String_Class, ONLY: String
-
-USE BaseType, ONLY: BaseContinuity_, &
-                    H1_, &
-                    HCURL_, &
-                    HDIV_, &
-                    DG_
-
 USE StringUtility, ONLY: UpperCase
 
 IMPLICIT NONE
@@ -36,6 +33,7 @@ IMPLICIT NONE
 PRIVATE
 
 PUBLIC :: ASSIGNMENT(=)
+PUBLIC :: BaseContinuity_ToChar
 PUBLIC :: BaseContinuity_ToString
 PUBLIC :: BaseContinuity_FromString
 PUBLIC :: BaseContinuityPointer_FromString
@@ -164,6 +162,7 @@ END SUBROUTINE BaseContinuity_Copy
 ! summary:  Returns the name of a continuity type as a string
 !
 ! Returns "H1", "HDiv", "HCurl" or "DG", according to the type of `obj`.
+! It returns the result of [[BaseContinuity_ToChar]] as a `String`.
 !
 ! If `isUpper` is true, it returns "HDIV" and "HCURL" instead of "HDiv"
 ! and "HCurl".
@@ -183,7 +182,7 @@ END SUBROUTINE BaseContinuity_Copy
 !
 ! - [test 1](|base|BaseContinuity/examples/BaseContinuity_ToString_test_1.F90)
 !
-! See also: [[BaseContinuity_FromString]]
+! See also: [[BaseContinuity_ToChar]], [[BaseContinuity_FromString]]
 
 FUNCTION BaseContinuity_ToString(obj, isUpper) RESULT(ans)
   CLASS(BaseContinuity_), INTENT(IN) :: obj
@@ -191,6 +190,49 @@ FUNCTION BaseContinuity_ToString(obj, isUpper) RESULT(ans)
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
   !! if true, the name is in upper case; default is false
   TYPE(String) :: ans
+  !! name of the continuity type
+
+  ans = BaseContinuity_ToChar(obj=obj, isUpper=isUpper)
+END FUNCTION BaseContinuity_ToString
+
+!----------------------------------------------------------------------------
+!                                                     BaseContinuity_ToChar
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2026-12-05
+! summary:  Returns the name of a continuity type as characters
+!
+! Returns "H1", "HDiv", "HCurl" or "DG", according to the type of `obj`.
+! The name has no trailing underscore.
+! It is a name that [[BaseContinuity_FromString]] accepts.
+!
+! If `isUpper` is true, it returns "HDIV" and "HCURL" instead of "HDiv"
+! and "HCurl".
+! "H1" and "DG" are always upper case.
+!
+! @warning
+! If `obj` has none of these types, the routine prints an error
+! message to `stderr`.
+! Then it stops the program with `ERROR STOP`, so the exit status is
+! not zero.
+! @endwarning
+!
+! Returns:
+!   ans : CHARACTER(:), ALLOCATABLE - name of the continuity type
+!
+! Examples
+!
+! - [test 1](|base|BaseContinuity/examples/BaseContinuity_ToChar_test_1.F90)
+!
+! See also: [[BaseContinuity_ToString]], [[BaseContinuity_FromString]]
+
+FUNCTION BaseContinuity_ToChar(obj, isUpper) RESULT(ans)
+  CLASS(BaseContinuity_), INTENT(IN) :: obj
+  !! continuity object
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+  !! if true, the name is in upper case; default is false
+  CHARACTER(:), ALLOCATABLE :: ans
   !! name of the continuity type
 
   ! internal variables
@@ -221,13 +263,13 @@ FUNCTION BaseContinuity_ToString(obj, isUpper) RESULT(ans)
     ans = "DG"
 
   CLASS DEFAULT
-
+    ans = ""
     CALL ErrorMsg(msg="NO CASE FOUND for type of obj", &
-                  routine="BaseContinuity_toString()", &
+                  routine="BaseContinuity_ToChar()", &
                   line=__LINE__, unitno=stderr, file=__FILE__)
     ERROR STOP
   END SELECT
-END FUNCTION BaseContinuity_ToString
+END FUNCTION BaseContinuity_ToChar
 
 !----------------------------------------------------------------------------
 !                                                 BaseContinuity_fromString
