@@ -2043,8 +2043,8 @@ END INTERFACE
 ! 12. `cvalues(12)`: preferred block size for I/O.
 ! 13. `cvalues(13)`: number of blocks allocated.
 !
-! The C function has a debug report, but this interface does not switch
-! it on. It passes the address of `cdebug` instead of its value.
+! If `cdebug` is not 0, the routine also prints a report about the file
+! to the standard output. Pass 0 for no report.
 !
 ! If the call fails, `cierr` is 1 and `cvalues` is not changed. The
 ! function also prints a message to the error stream.
@@ -2056,6 +2056,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|System/examples/C_Stat_test_1.F90)
+! - [test 2](|base|System/examples/C_Stat_test_2.F90)
 !
 ! See also: [[C_Perm]], [[C_Getpwuid]], [[C_Getgrgid]]
 
@@ -2069,8 +2070,9 @@ INTERFACE
     !! receives the 13 status values, size at least 13
     INTEGER(C_INT) :: cierr
     !! 0 on success, 1 if the file status cannot be read
-    INTEGER(C_INT), INTENT(in) :: cdebug
-    !! has no effect, because the C function receives its address
+    INTEGER(C_INT), VALUE, INTENT(in) :: cdebug
+    !! 0 for no report; any other value prints a report to the standard
+    !! output
   END SUBROUTINE C_Stat
 END INTERFACE
 

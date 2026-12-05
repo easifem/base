@@ -445,7 +445,7 @@ void my_stat(char *file, long int *values, int *ierr, int debug) {
   values[12] = buf->st_blocks;  /*           Number of blocks allocated (-1 if
                                    not available) */
 
-  if (debug == 0) {
+  if (debug != 0) { /* print the report only on request */
     printf("Information for %s ", file);
     printf("(The file %s a symbolic link)\n",
            (S_ISLNK(buf->st_mode)) ? "is" : "is not");
@@ -453,9 +453,9 @@ void my_stat(char *file, long int *values, int *ierr, int debug) {
     printf("File Size ........................ %jd bytes\n",
            (intmax_t)buf->st_size); /* st_size      file size in bytes */
     printf("Number of Links .................. %ld\n",
-           buf->st_nlink); /* st_nlink     number of links to this file. */
+           (long)buf->st_nlink); /* st_nlink  number of links to this file. */
     printf("File inode ....................... %ld\n",
-           buf->st_ino); /* st_ino       The inode for the file */
+           (long)buf->st_ino); /* st_ino       The inode for the file */
 
     i = 0;
     /*
