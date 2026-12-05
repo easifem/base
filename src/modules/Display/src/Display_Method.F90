@@ -426,11 +426,14 @@ END SUBROUTINE DisplayText
 !
 ! This routine is a specific procedure of the generic [[Display]].
 ! It writes `msg` and then `val`, without a space between them.
-! It drops the blanks at the end of both strings.
+! It keeps the blanks at the end of `msg`, like the scalar routines.
+! So `msg="name = "` and `val="beam"` give `name = beam`.
+! It drops the blanks at the end of `val`.
 !
 ! Examples
 !
 ! - [test 1](|base|Display/examples/Display_test_1.F90)
+! - [test 8](|base|Display/examples/Display_test_8.F90)
 !
 ! See also: [[Display_Str]]
 
@@ -444,7 +447,7 @@ SUBROUTINE Display_Str2(val, msg, unitno, advance)
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: advance
   !! if `.FALSE.`, the next output stays on the same line;
   !! default is the current setting
-  CALL Display(msg=TRIM(msg)//TRIM(val), unitNo=unitNo, advance=advance)
+  CALL Display(msg=msg//TRIM(val), unitNo=unitNo, advance=advance)
 END SUBROUTINE Display_Str2
 
 !----------------------------------------------------------------------------
@@ -685,6 +688,8 @@ END SUBROUTINE Display_Int8
 !
 ! This routine is a specific procedure of the generic [[Display]].
 ! It writes `msg`, then the word `TRUE` or `FALSE`, on the same line.
+! It drops the blanks at the end of `msg` and puts one blank before
+! the word, so `msg="a:"` and `msg="a: "` both give `a: TRUE`.
 !
 ! Examples
 !
