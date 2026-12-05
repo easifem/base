@@ -152,7 +152,6 @@ USE GlobalData, ONLY: Hexahedron27
 USE GlobalData, ONLY: Hexahedron64
 USE GlobalData, ONLY: Hexahedron8
 USE GlobalData, ONLY: Line
-USE GlobalData, ONLY: Line1
 USE GlobalData, ONLY: Line10
 USE GlobalData, ONLY: Line11
 USE GlobalData, ONLY: Line2
@@ -227,10 +226,14 @@ USE GlobalData, ONLY: StrainMeasureSmall
 USE GlobalData, ONLY: StressRateNone
 USE String_Class, ONLY: String
 #ifdef USE_SuperLU
-USE ISO_C_BINDING, ONLY: C_CHAR
-USE ISO_C_BINDING, ONLY: C_PTR
-USE ISO_C_BINDING, ONLY: C_SIZE_T
-USE SuperLUInterface
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_PTR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SIZE_T
+USE SuperLUInterface, ONLY: GlobalLU_t
+USE SuperLUInterface, ONLY: mem_usage_t
+USE SuperLUInterface, ONLY: superlu_options_t
+USE SuperLUInterface, ONLY: SuperLUStat_t
+USE SuperLUInterface, ONLY: SuperMatrix
 #endif
 IMPLICIT NONE
 PRIVATE
@@ -268,7 +271,7 @@ PUBLIC :: TypeCSRMatrix
 PUBLIC :: CSRMatrixPointer_
 PUBLIC :: VoigtRank2Tensor_
 PUBLIC :: TypeVoigtRank2Tensor
-PUBLIC :: VoigtRank2TensorPointer
+PUBLIC :: VoigtRank2TensorPointer_
 PUBLIC :: Rank2Tensor_
 PUBLIC :: TypeRank2Tensor
 PUBLIC :: Rank2TensorPointer_
@@ -312,6 +315,7 @@ PUBLIC :: ReferenceTopology_
 PUBLIC :: ReferenceTopologyPointer_
 PUBLIC :: ReferenceElement_
 PUBLIC :: ReferenceElementPointer_
+PUBLIC :: highorder_refelem
 PUBLIC :: TypeRefelemOpt
 PUBLIC :: TypeMeshOpt
 PUBLIC :: ReferencePoint_
@@ -384,11 +388,6 @@ PUBLIC :: DerivativeTerm_, TypeDerivativeTerm
 PUBLIC :: ElementData_
 PUBLIC :: TypeElementData
 PUBLIC :: ElementDataPointer_
-PUBLIC :: ShapeData_
-PUBLIC :: TypeShapeData
-PUBLIC :: ShapeDataPointer_
-PUBLIC :: STShapeData_
-PUBLIC :: STShapeDataPointer_
 PUBLIC :: ElemShapeData_
 PUBLIC :: TypeElemShapeData
 PUBLIC :: ElemShapeDataPointer_
@@ -893,10 +892,11 @@ TYPE :: DOF_
   !! Storage format, default `FMT_NODES`.
   !! The other value is `FMT_DOF`.
   INTEGER(I4B) :: mapRow = 0
-  !! Number of rows of `map` that hold data.
-  !! The number of physical variables is `mapRow - 1`.
+  !! Reserved, default 0. No method of base sets it.
+  !! Use `SIZE(map, 1) - 1` for the number of physical variables.
   INTEGER(I4B) :: valMapSize = 0
-  !! Number of entries of `valMap` that hold data
+  !! Reserved, default 0. No method of base sets it.
+  !! Use `SIZE(valMap)` for the size of `valMap`.
   INTEGER(I4B), ALLOCATABLE :: map(:, :)
   !! Information about the degrees of freedom, with 6 columns.
   !!- Column 1 is the ASCII code of the name of the physical variable.
@@ -943,8 +943,8 @@ END TYPE DOFPointer_
 ! and unallocated arrays.
 
 TYPE :: SparseMatrixReOrdering_
-  CHARACTER(10) :: name
-  !! Name of the reordering scheme, at most 10 characters
+  CHARACTER(10) :: name = ""
+  !! Name of the reordering scheme, at most 10 characters, default empty
   INTEGER(I4B), ALLOCATABLE :: PERM(:)
   !! Permutation
   INTEGER(I4B), ALLOCATABLE :: IPERM(:)
@@ -952,8 +952,7 @@ TYPE :: SparseMatrixReOrdering_
 END TYPE SparseMatrixReOrdering_
 
 TYPE(SparseMatrixReOrdering_), PARAMETER :: TypeSparseMatrixReOrdering = &
-                                            SparseMatrixReOrdering_(NAME="", &
-                                                                    PERM=NULL(), IPERM=NULL())
+  SparseMatrixReOrdering_(PERM=NULL(), IPERM=NULL())
 
 !----------------------------------------------------------------------------
 !                                                               CSRSparsity_
@@ -1185,12 +1184,11 @@ TYPE(VoigtRank2Tensor_), PARAMETER :: TypeVoigtRank2Tensor &
 ! summary: Contains the pointer to the [[VoigtRank2Tensor_]] data type.
 !
 ! Use it to build an array of pointers to `VoigtRank2Tensor_`.
-! The name has no trailing underscore.
 
-TYPE :: VoigtRank2TensorPointer
+TYPE :: VoigtRank2TensorPointer_
   CLASS(VoigtRank2Tensor_), POINTER :: ptr => NULL()
   !! Pointer to a `VoigtRank2Tensor_`, null by default
-END TYPE VoigtRank2TensorPointer
+END TYPE VoigtRank2TensorPointer_
 
 !----------------------------------------------------------------------------
 !                                                                  Tensor_
@@ -1786,14 +1784,14 @@ END TYPE ReferenceTopologyPointer_
 ! This number selects the entry in the tables `tCells`, `tFaces`,
 ! `tEdges` and `tPoints`.
 !
-! @note
-! `faceElemTypePrism` and `faceElemTypePyramid` are not filled yet.
-! They hold 0.
-! @endnote
+! The tables `faceElemType*` give the topology of each face of an
+! element. The faces follow the face order of the element in the
+! library.
 !
 ! Examples
 !
 ! - [test 1](|base|BaseType/examples/TypeRefelemOpt_test_1.F90)
+! - [test 2](|base|BaseType/examples/TypeRefelemOpt_test_2.F90)
 !
 ! See also: [[ReferenceElement_]]
 
@@ -1928,10 +1926,15 @@ TYPE :: RefelemOpt_
   INTEGER(I4B) :: faceElemTypeHexahedron(6) = Quadrangle
   !! Element types of the faces of a hexahedron
 
-  INTEGER(I4B) :: faceElemTypePrism(5) = 0
-  !! Element types of the faces of a prism, not filled yet
-  INTEGER(I4B) :: faceElemTypePyramid(5_I4B) = 0
-  !! Element types of the faces of a pyramid, not filled yet
+  INTEGER(I4B) :: faceElemTypePrism(5) = [Triangle, Quadrangle, &
+                                          Quadrangle, Quadrangle, Triangle]
+  !! Element types of the faces of a prism, in the face order of
+  !! `GetFaceConnectivity_Prism`: bottom triangle, three quadrangles,
+  !! top triangle
+  INTEGER(I4B) :: faceElemTypePyramid(5) = [Quadrangle, Triangle, &
+                                            Triangle, Triangle, Triangle]
+  !! Element types of the faces of a pyramid, in the face order of
+  !! `GetFaceConnectivity_Pyramid`: base quadrangle, four triangles
 
 END TYPE RefelemOpt_
 
@@ -2061,14 +2064,17 @@ END TYPE ReferenceElementPointer_
 ! from a reference element.
 ! `ReferenceElement_` uses it for its component `highOrderElement`.
 ! The pointer is null by default.
+! Use `PROCEDURE(highorder_refelem)` to declare your own procedure
+! pointer of this shape.
 !
 ! Examples
 !
 ! - [test 1](|base|BaseType/examples/highorder_refelem_test_1.F90)
+! - [test 2](|base|BaseType/examples/highorder_refelem_test_2.F90)
 !
 ! See also: [[ReferenceElement_]]
 
-INTERFACE
+ABSTRACT INTERFACE
   SUBROUTINE highorder_refelem(obj, order, highOrderobj, ipType)
     IMPORT :: ReferenceElement_, I4B
     CLASS(ReferenceElement_), INTENT(IN) :: obj
@@ -2959,109 +2965,6 @@ TYPE :: ElementDataPointer_
 END TYPE ElementDataPointer_
 
 !----------------------------------------------------------------------------
-!                                                              ShapeData_
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-06-14
-! summary: Shape function data at one integration point (deprecated)
-!
-! This type holds the shape function data of a single integration point.
-! The allocatable components are not allocated by default.
-! The constant `TypeShapeData` holds the default values.
-!
-! @note
-! Avoid this type in new code.
-! Use [[ElemShapeData_]], which stores the data of all integration points.
-! @endnote
-
-TYPE :: ShapeData_
-  REAL(DFP) :: Ws = 0.0_DFP
-  !! weight of the integration point
-  REAL(DFP) :: Js = 0.0_DFP
-  !! determinant of the Jacobian
-  REAL(DFP) :: Thickness = 1.0_DFP
-  !! thickness of the element, 1 by default
-  REAL(DFP) :: Xi(3) = 0.0_DFP
-  !! coordinates of the integration point in the reference element
-  REAL(DFP) :: XBar(3) = 0.0_DFP
-  !! coordinates of the integration point in the physical element
-  REAL(DFP) :: Normal(3) = 0.0_DFP
-  !! normal vector, used for a facet element
-  INTEGER(I4B) :: ElemTopology = 0
-  !! topology of the element
-  INTEGER(I4B) :: NSD = 0
-  !! spatial dimension
-  REAL(DFP), ALLOCATABLE :: N(:)
-  !! shape function values, one per node
-  REAL(DFP), ALLOCATABLE :: dNdXi(:, :)
-  !! derivatives of the shape functions with respect to the reference
-  !! coordinates
-  REAL(DFP), ALLOCATABLE :: dNdXt(:, :)
-  !! derivatives of the shape functions with respect to the physical
-  !! coordinates
-  REAL(DFP), ALLOCATABLE :: Jacobian(:, :)
-  !! Jacobian matrix of the mapping from reference to physical element
-END TYPE ShapeData_
-
-TYPE(ShapeData_), PARAMETER :: &
-  TypeShapeData = ShapeData_( &
-  N=NULL(), &
-  dNdXi=NULL(), &
-  dNdXt=NULL(), &
-  Jacobian=NULL())
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-06-14
-! summary: Pointer to [[ShapeData_]]
-
-TYPE :: ShapeDataPointer_
-  CLASS(ShapeData_), POINTER :: ptr => NULL()
-  !! pointer to a `ShapeData_` object, null by default
-END TYPE ShapeDataPointer_
-
-!----------------------------------------------------------------------------
-!                                                               STShapeData_
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-06-14
-! summary: Shape data at one space-time integration point
-!
-! This type extends [[ShapeData_]] with the data of the time direction.
-! It keeps all components of `ShapeData_`.
-
-TYPE, EXTENDS(ShapeData_) :: STShapeData_
-  REAL(DFP) :: Theta = 0.0
-  !! integration point in the reference time element
-  REAL(DFP) :: Wt = 0.0
-  !! weight of the integration point in time
-  REAL(DFP) :: Jt = 0.0
-  !! Jacobian of the mapping in time
-  INTEGER(I4B) :: SpaceElemTopo = 0
-  !! topology of the space element
-  INTEGER(I4B) :: TimeElemTopo = 0
-  !! topology of the time element
-  REAL(DFP), ALLOCATABLE :: T(:)
-  !! values of shape function at different time nodes
-  REAL(DFP), ALLOCATABLE :: dTdTheta(:)
-  !! Value of local time derivative of T at time gauss point
-  REAL(DFP), ALLOCATABLE :: dNTdt(:, :)
-  !! Value of global time derivative of T at time gauss points
-  REAL(DFP), ALLOCATABLE :: dNTdXt(:, :, :)
-  !! Spatial gradient of the shape functions at space-time gauss points
-END TYPE STShapeData_
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-06-14
-! summary: Pointer to [[STShapeData_]]
-
-TYPE :: STShapeDataPointer_
-  CLASS(STShapeData_), POINTER :: ptr => NULL()
-  !! pointer to an `STShapeData_` object, null by default
-END TYPE STShapeDataPointer_
-
-!----------------------------------------------------------------------------
 !                                                           ElemShapeData_
 !----------------------------------------------------------------------------
 
@@ -3259,14 +3162,17 @@ TYPE(OpenMP_) :: OMP
 !
 ! Stores the dimension `d` of a simplex and the order `n` of a
 ! polynomial on it.
-! The type has no default values.
-! Set `d` and `n` before you use it.
+! Both components are 0 by default.
+!
+! Examples
+!
+! - [test 1](|base|BaseType/examples/MultiIndices_test_1.F90)
 
 TYPE :: MultiIndices_
-  INTEGER(I4B) :: d
-  !! dimension of the simplex
-  INTEGER(I4B) :: n
-  !! order
+  INTEGER(I4B) :: d = 0_I4B
+  !! dimension of the simplex, default 0
+  INTEGER(I4B) :: n = 0_I4B
+  !! order, default 0
 END TYPE MultiIndices_
 
 !----------------------------------------------------------------------------
@@ -3299,14 +3205,13 @@ END TYPE Range_
 ! summary:  Interval1D_ denotes the 1d interval
 !
 ! A closed interval on the real line, given by its two end points.
-! The type has no default values.
-! Set `lower` and `upper` before you use it.
+! Both end points are 0 by default.
 
 TYPE :: Interval1D_
-  REAL(DFP) :: lower
-  !! lower limit
-  REAL(DFP) :: upper
-  !! upper limit
+  REAL(DFP) :: lower = 0.0_DFP
+  !! lower limit, default 0
+  REAL(DFP) :: upper = 0.0_DFP
+  !! upper limit, default 0
 END TYPE Interval1D_
 
 !----------------------------------------------------------------------------
