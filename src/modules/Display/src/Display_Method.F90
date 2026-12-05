@@ -34,7 +34,6 @@
 MODULE Display_Method
 USE GlobalData
 USE DISPMODULE
-USE FACE
 IMPLICIT NONE
 PRIVATE
 INTEGER(I4B), PARAMETER :: minRow = 4, minCol = 4
@@ -47,9 +46,6 @@ PUBLIC :: ToString, DISP !! from DISPMODULE
 CHARACTER(*), PARAMETER :: equal = "=============================="
 CHARACTER(*), PARAMETER :: dot = ".............................."
 CHARACTER(*), PARAMETER :: dash = "------------------------------"
-CHARACTER(*), PARAMETER :: COLOR_FG = "CYAN"
-CHARACTER(*), PARAMETER :: COLOR_BG = "BLACK"
-CHARACTER(*), PARAMETER :: COLOR_STYLE = "BOLD_ON"
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-09-21
@@ -406,15 +402,8 @@ SUBROUTINE DisplayText(msg, unitNo, advance)
   CALL setDefaultSettings
   i = GetDisplayUnit(unitNo)
 
-#ifdef COLOR_DISP
-  CALL DISP(title="", &
-    & x=TRIM(colorize(msg, color_fg=COLOR_FG, color_bg=COLOR_BG, &
-    & style=COLOR_STYLE)), &
-    & FMT='a', unit=i, style="left", advance=advance)
-#else
   CALL DISP(title="", x=msg, FMT='a', unit=i, style="left", &
     & advance=advance)
-#endif
 END SUBROUTINE DisplayText
 
 !----------------------------------------------------------------------------

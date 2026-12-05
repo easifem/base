@@ -19,11 +19,4 @@
 INTEGER(I4B) :: I
 CALL setDefaultSettings
 I = GetDisplayUnit(unitNo)
-#ifdef COLOR_DISP
-CALL DISP( &
-  & title=TRIM(colorize(msg, color_fg=COLOR_FG, color_bg=COLOR_BG, &
-  & style=COLOR_STYLE)), &
-  & x=val, unit=I, style='left', advance=advance)
-#else
 CALL DISP(title=msg, x=val, unit=I, style='left', advance=advance)
-#endif

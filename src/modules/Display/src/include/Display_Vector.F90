@@ -37,15 +37,7 @@ IF (isok) full_ = .TRUE.
 ss = SIZE(val)
 abool = ss .LE. (minRow + minRow)
 IF (full_ .OR. abool) THEN
-
-#ifdef COLOR_DISP
-  CALL DISP( &
-    title=TRIM(colorize(msg, color_fg=COLOR_FG, color_bg=COLOR_BG, &
-                        style=COLOR_STYLE)), &
-    x=val, unit=I, orient=orient_, advance=advance)
-#else
   CALL DISP(title=msg, x=val, unit=I, orient=orient_, advance=advance)
-#endif
 
 ELSE
   IF (orient_ .EQ. "row") THEN

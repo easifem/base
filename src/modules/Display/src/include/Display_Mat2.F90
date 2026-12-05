@@ -49,14 +49,7 @@ orient_ = "row"
 mm = SIZE(val, 1)
 nn = SIZE(val, 2)
 IF (full_ .OR. mm .LE. (minRow + minRow) .OR. (nn .LE. (minCol + minCol))) THEN
-#ifdef COLOR_DISP
-  CALL DISP( &
-    & title=TRIM(colorize(msg, color_fg=COLOR_FG, color_bg=COLOR_BG, &
-    & style=COLOR_STYLE)), &
-    & x=val, unit=I, advance=advance)
-#else
   CALL DISP(title=msg, x=val, unit=I, advance=advance)
-#endif
 ELSE
   CALL Disp(title=msg, unit=I, advance="YES")
   CALL DISP(title="", x=val(1:minRow, 1:minCol), unit=I, advance="NO")
