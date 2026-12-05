@@ -40,7 +40,9 @@ PUBLIC :: fail
 ! so that test output or diagonostic output can be redirected
 INTEGER :: test_unit = OUTPUT_UNIT, diago_unit = ERROR_UNIT
 INTEGER :: tests = 0, todos = 0
-CHARACTER(120) :: todomsg = ""
+CHARACTER(:), ALLOCATABLE :: todomsg
+! reason of the active todo mark; not allocated before the first
+! call to todo or testline
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-25
@@ -57,6 +59,7 @@ CHARACTER(120) :: todomsg = ""
 ! - `todo(msg, howmany)` marks the next `howmany` tests with reason `msg`.
 !
 ! The last marked test clears the reason.
+! The reason can have any length; it is written in full.
 !
 ! @note
 ! A new call replaces the previous count and reason.
@@ -65,6 +68,8 @@ CHARACTER(120) :: todomsg = ""
 ! Examples
 !
 ! - [test 1](|base|Test/examples/todo_test_1.F90)
+! - [test 2](|base|Test/examples/todo_test_2.F90)
+!   a long reason
 !
 ! See also: [[ok]], [[testline]]
 
@@ -170,9 +175,11 @@ SUBROUTINE testline(ok, msg, idmsg, gotmsg, expectedmsg)
     todos = todos - 1
     IF (msg /= "") CALL out(" ")
     CALL out("# TODO")
-    IF (todomsg .NE. "") THEN
-      CALL out(": ")
-      CALL out(TRIM(todomsg))
+    IF (ALLOCATED(todomsg)) THEN
+      IF (todomsg .NE. "") THEN
+        CALL out(": ")
+        CALL out(TRIM(todomsg))
+      END IF
     END IF
   END IF
   IF (todos == 0) todomsg = ""

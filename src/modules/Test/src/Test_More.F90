@@ -44,6 +44,7 @@ PUBLIC :: is, skip
 !
 ! Each skipped test adds one to the test counter `tests`.
 ! The line is `ok N # SKIP: msg`, or `ok N # SKIP` if `msg` is empty.
+! The reason can have any length; it is written in full.
 !
 ! @note
 ! If `howmany` is zero or negative, it calls [[bail_out]].
@@ -52,6 +53,8 @@ PUBLIC :: is, skip
 ! Examples
 !
 ! - [test 1](|base|Test/examples/skip_test_1.F90)
+! - [test 2](|base|Test/examples/skip_test_2.F90)
+!   a long reason
 !
 ! See also: [[skip_all]]
 
@@ -95,8 +98,8 @@ SUBROUTINE skip_s_i(msg, howmany)
   !! reason for skipping, can be empty
   INTEGER, INTENT(in) :: howmany
   !! number of tests to skip, must be positive
-  CHARACTER(120) skipmsg
-  INTEGER i
+  CHARACTER(:), ALLOCATABLE :: skipmsg
+  INTEGER :: i
 
   IF (howmany <= 0) THEN
     CALL bail_out("Skipped non-positive number of tests")
