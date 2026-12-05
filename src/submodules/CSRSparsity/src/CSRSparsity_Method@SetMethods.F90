@@ -402,8 +402,7 @@ END PROCEDURE obj_SetSparsity6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_SetSparsity_final
-INTEGER(I4B) :: i, j, k
-INTEGER(I4B), ALLOCATABLE :: intvec(:)
+INTEGER(I4B) :: i, k
 
 #ifdef DEBUG_VER
 IF (.NOT. obj%isInitiated) THEN
@@ -468,14 +467,6 @@ ELSE IF (.NOT. ALLOCATED(obj%JA)) THEN
   obj%IA = 1
   ALLOCATE (obj%JA(0))
 
-END IF
-
-j = SIZE(obj%JA)
-IF (j .GT. obj%nnz) THEN
-  intvec = obj%JA(1:obj%nnz)
-  CALL Reallocate(obj%JA, obj%nnz)
-  obj%JA = intvec
-  CALL Reallocate(intvec, obj%ncol)
 END IF
 END PROCEDURE obj_SetSparsity_final
 
