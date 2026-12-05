@@ -21,6 +21,7 @@ USE ISO_C_BINDING, ONLY: C_ASSOCIATED
 USE ISO_C_BINDING, ONLY: C_SIZE_T
 USE ISO_C_BINDING, ONLY: C_LONG
 USE ISO_C_BINDING, ONLY: C_CHAR
+USE ISO_C_BINDING, ONLY: C_INTPTR_T
 USE System_Utility, ONLY: Matchw
 USE System_Utility, ONLY: Arr2Str
 USE System_Utility, ONLY: C2F_String
@@ -38,6 +39,7 @@ USE SystemInterface, ONLY: C_Rename
 USE SystemInterface, ONLY: C_Chmod
 USE SystemInterface, ONLY: System_Getpid
 USE SystemInterface, ONLY: System_Errno
+USE SystemInterface, ONLY: System_Free
 USE SystemInterface, ONLY: System_Umask
 
 IMPLICIT NONE
@@ -80,6 +82,8 @@ IF (.NOT. C_ASSOCIATED(c_output)) THEN
   string = CHAR(0)
 ELSE
   string = C2F_string(c_output)
+  ! realpath allocates the result with malloc
+  CALL System_Free(TRANSFER(c_output, 0_C_INTPTR_T))
 END IF
 END PROCEDURE System_RealPath
 

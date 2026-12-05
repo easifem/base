@@ -118,12 +118,15 @@ END INTERFACE
 ! If the path cannot be resolved, for example when the file does not
 ! exist, the result is the single character `CHAR(0)`.
 !
+! The routine frees the memory that `realpath` allocates.
+!
 ! Returns:
 !   `string` : `CHARACTER(:), ALLOCATABLE` - absolute path
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Realpath_test_1.F90)
+! - [test 2](|base|System/examples/System_Realpath_test_2.F90)
 !
 ! See also: [[C_RealPath]]
 
