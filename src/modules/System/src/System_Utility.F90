@@ -121,12 +121,13 @@ END INTERFACE
 ! date: 2026-02-05
 ! summary: Convert a Fortran string into a C character array
 !
-! This function copies `string` into `array` and adds a null character
-! after the last non-blank character.
-! Trailing blanks of `string` are not copied.
+! This function copies every character of `string` into `array`,
+! trailing blanks included, and adds a null character at the end.
+! Every element of `array` is set.
 !
 ! @note
-! The array elements after the null character are not set.
+! Trailing blanks are kept. Pass `TRIM(string)` to drop them, for
+! example for a path name.
 ! @endnote
 !
 ! Returns:
@@ -227,7 +228,10 @@ END INTERFACE
 !
 ! @warning
 ! `intin` must be an integer of kind `INT8`, `INT16`, `INT32` or
-! `INT64`. For any other type the result is not set.
+! `INT64`. For any other type, such as a real, the program stops with
+! `ERROR STOP` and a message. [[SystemProcess_Method:System_Perm]],
+! `System_Getgrgid` and `System_Getpwuid` pass their argument here, so
+! the same rule holds for them.
 ! @endwarning
 !
 ! Returns:

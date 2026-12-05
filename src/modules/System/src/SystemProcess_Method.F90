@@ -25,7 +25,8 @@
 !   `System_Getgrgid`.
 ! - Files: `System_Stat`, `System_Perm`.
 !
-! The module also defines the integer kind `mode_t`.
+! The module also exports the integer kind `mode_t`, which is
+! [[SystemOptions]] `System_mode_t` under another name.
 ! It is the kind of the file mode arguments.
 !
 ! A system call hands control to the operating system.
@@ -37,10 +38,10 @@
 ! @endnote
 
 MODULE SystemProcess_Method
-USE ISO_C_BINDING, ONLY: C_FLOAT, C_INT, C_CHAR
-USE ISO_C_BINDING, ONLY: C_PTR, C_F_POINTER, C_NULL_CHAR, C_NULL_PTR
-USE ISO_C_BINDING, ONLY: C_LONG, C_SHORT, C_FUNPTR
-USE GlobalData, ONLY: INT32, INT64
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT
+USE GlobalData, ONLY: INT64
+USE SystemOptions, ONLY: mode_t => System_mode_t
 IMPLICIT NONE
 
 PRIVATE
@@ -58,10 +59,10 @@ PUBLIC :: System_Getlogin
 PUBLIC :: System_Getpwuid
 PUBLIC :: System_Getgrgid
 
-INTEGER, PARAMETER, PUBLIC :: mode_t = INT32
-!! Integer kind of the C type `mode_t`, which holds file modes.
-!! It is `INT32` and may depend on the platform.
-INTEGER(kind=mode_t), BIND(c, name="FHOST_NAME_MAX") :: HOST_NAME_MAX
+PUBLIC :: mode_t
+!! Integer kind of the C type `mode_t`; the same constant as
+!! `SystemOptions:System_mode_t`, exported here under its old name.
+INTEGER(kind=C_INT), BIND(c, name="FHOST_NAME_MAX") :: HOST_NAME_MAX
 !! Largest host name length in bytes. It is the C variable
 !! `FHOST_NAME_MAX`, set in `System_Method.c`. The module keeps it private.
 
@@ -265,7 +266,8 @@ END INTERFACE
 !
 ! Converts the file `mode` into a string.
 ! The string has 14 characters, for example `-rwxr-xr-x ---`.
-! The first character is the file type.
+! The first character is the file type, as in [[C_Perm]]: `-`, `d`,
+! `l`, `b`, `c`, `p`, `s` (socket) or `?`.
 ! The next nine characters are the permissions.
 ! After a blank, `U`, `G` and `S` mark the set-user-ID, set-group-ID and
 ! sticky bits.

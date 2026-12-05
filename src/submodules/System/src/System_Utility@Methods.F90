@@ -19,10 +19,12 @@ SUBMODULE(System_Utility) Methods
 USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_ASSOCIATED
 USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_F_POINTER
 USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_PTR
 USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SIZE_T
-USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: ERROR_UNIT
-USE GlobalData, ONLY: INT8, INT16, INT32
-USE SystemInterface, ONLY: C_Time
+USE GlobalData, ONLY: INT16
+USE GlobalData, ONLY: INT32
+USE GlobalData, ONLY: INT8
+USE SystemInterface, ONLY: System_Time
 
 IMPLICIT NONE
 
@@ -68,11 +70,13 @@ END PROCEDURE C2F_String
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Str2_Carr
-INTEGER :: i
-DO i = 1, LEN_TRIM(string)
+INTEGER :: i, n
+
+n = LEN(string)
+DO i = 1, n
   array(i) = string(i:i)
 END DO
-array(i:i) = C_NULL_CHAR
+array(n + 1) = C_NULL_CHAR
 END PROCEDURE Str2_Carr
 
 !----------------------------------------------------------------------------
@@ -80,7 +84,7 @@ END PROCEDURE Str2_Carr
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Timestamp
-epoch = C_Time(INT(0, kind=8))
+epoch = System_Time(C_NULL_PTR)
 END PROCEDURE Timestamp
 
 !----------------------------------------------------------------------------
@@ -170,9 +174,11 @@ TYPE IS (INTEGER(INT32))
 TYPE IS (INTEGER(INT64))
   ii38 = intin
 
-  !class default
-  !write(error_unit,*)'ERROR: unknown integer type'
-  !stop 'ERROR: *Anyinteger_to_64* unknown integer type'
+CLASS DEFAULT
+  ! Fortran 2018 allows ERROR STOP in a pure procedure
+  ii38 = 0_INT64
+  ERROR STOP "Anyinteger_to_64bit: intin must be an integer of kind "// &
+    "INT8, INT16, INT32 or INT64"
 END SELECT
 END PROCEDURE Anyinteger_to_64bit
 

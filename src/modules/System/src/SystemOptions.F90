@@ -11,23 +11,19 @@
 
 !> author: John S. Urban
 ! date: 2026-02-04
-! summary: Constants and types shared by the system call interfaces
+! summary: Constants shared by the system call interfaces
 !
-! This module holds the constants and types that the `System` modules
+! This module holds the constants that the `System` modules
 ! need to call C system functions.
 !
 ! 1. File permission bits, such as `R_USR` and `RWX_G`, for functions that
 !    take a file mode.
 ! 2. Access checks, such as `F_OK` and `R_OK`.
-! 3. Directory entry types for reading directories.
 !
 ! The permission bits get their values from the C side at link time.
 
 MODULE SystemOptions
-USE ISO_C_BINDING, ONLY: C_INT
-USE ISO_C_BINDING, ONLY: C_CHAR
-USE ISO_C_BINDING, ONLY: C_LONG
-USE ISO_C_BINDING, ONLY: C_SHORT
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: INT32
 IMPLICIT NONE
@@ -84,57 +80,6 @@ INTEGER(C_INT), PUBLIC, PARAMETER :: W_OK = 2
 !! access check: the file can be written
 INTEGER(C_INT), PUBLIC, PARAMETER :: X_OK = 1
 !! access check: the file can be executed
-
-INTEGER(I4B), PARAMETER :: MAX_STR_LEN = 256
-!! maximum length of a file name in a directory entry
-
-!----------------------------------------------------------------------------
-!                                                              dirent_SYSTEMA
-!----------------------------------------------------------------------------
-
-!> author: John S. Urban
-! date: 2026-02-04
-! summary: Directory entry with the layout of the C `struct dirent`
-!
-! This type matches the C `struct dirent` of Linux systems.
-! It holds one entry read from a directory.
-
-TYPE, BIND(C) :: dirent_SYSTEMA
-  INTEGER(C_LONG) :: d_ino
-  !! inode number of the entry
-  INTEGER(C_LONG) :: d_off
-  !! offset to the next entry
-  INTEGER(C_SHORT) :: d_reclen
-  !! length of this record
-  CHARACTER(len=1, kind=C_CHAR) :: d_name(MAX_STR_LEN)
-  !! name of the entry, ended by a null character
-END TYPE dirent_SYSTEMA
-
-!----------------------------------------------------------------------------
-!                                                              dirent_CYGWIN
-!----------------------------------------------------------------------------
-
-!> author: John S. Urban
-! date: 2026-02-04
-! summary: Directory entry with the layout of `struct dirent` on Cygwin
-!
-! This type matches the C `struct dirent` of Cygwin.
-! It holds one entry read from a directory.
-
-TYPE, BIND(C) :: dirent_CYGWIN
-  INTEGER(C_INT) :: d_version
-  !! version of the structure
-  INTEGER(C_LONG) :: d_ino
-  !! inode number of the entry
-  CHARACTER(kind=C_CHAR) :: d_type
-  !! type of the entry
-  CHARACTER(kind=C_CHAR) :: d_unused1(3)
-  !! padding, not used
-  INTEGER(C_INT) :: d_internal1
-  !! reserved for internal use
-  CHARACTER(len=1, kind=C_CHAR) :: d_name(MAX_STR_LEN)
-  !! name of the entry, ended by a null character
-END TYPE dirent_CYGWIN
 
 !----------------------------------------------------------------------------
 !

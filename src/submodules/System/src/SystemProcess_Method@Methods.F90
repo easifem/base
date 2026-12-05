@@ -16,26 +16,32 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 SUBMODULE(SystemProcess_Method) Methods
-USE ISO_FORTRAN_ENV, ONLY: ERROR_UNIT, INPUT_UNIT, OUTPUT_UNIT
-USE ISO_C_BINDING, ONLY: C_LONG_LONG
-USE ISO_C_BINDING, ONLY: C_SIZE_T
-USE ISO_C_BINDING, ONLY: C_ASSOCIATED
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_ASSOCIATED
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_FLOAT
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_LONG
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_LONG_LONG
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_PTR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SIZE_T
+USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: ERROR_UNIT
+USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: INPUT_UNIT
+USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: OUTPUT_UNIT
 USE System_Utility, ONLY: Anyinteger_to_64bit
 USE System_Utility, ONLY: Arr2Str
 USE System_Utility, ONLY: C2F_String
 USE System_Utility, ONLY: Str2_Carr
 USE SystemInterface, ONLY: C_CPU_Time
-USE SystemInterface, ONLY: System_Umask
-USE SystemInterface, ONLY: C_Perror
 USE SystemInterface, ONLY: C_Flush
-USE SystemInterface, ONLY: C_Uname
+USE SystemInterface, ONLY: C_Getgrgid
 USE SystemInterface, ONLY: C_Gethostname
 USE SystemInterface, ONLY: C_Getlogin
-USE SystemInterface, ONLY: C_Perm
-USE SystemInterface, ONLY: C_Getgrgid
 USE SystemInterface, ONLY: C_Getpwuid
+USE SystemInterface, ONLY: C_Perm
+USE SystemInterface, ONLY: C_Perror
 USE SystemInterface, ONLY: C_Stat
+USE SystemInterface, ONLY: C_Uname
 USE SystemInterface, ONLY: System_Geteuid
+USE SystemInterface, ONLY: System_Umask
 
 IMPLICIT NONE
 CONTAINS

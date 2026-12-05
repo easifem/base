@@ -632,8 +632,7 @@ END INTERFACE
 ! The stream starts at the first entry of the directory.
 !
 ! If the directory cannot be opened, `dir` is not associated and
-! `ierr` is `-1`.
-! The routine then also prints a message.
+! `ierr` is `-1`. The routine prints nothing.
 ! Typical causes are a missing directory or a missing permission.
 !
 ! Examples
@@ -666,6 +665,8 @@ END INTERFACE
 !
 ! The entries `.` and `..` are returned like other entries.
 ! At the end of the stream, `filename` is empty and `ierr` is `-1`.
+! If reading fails, `filename` is empty and `ierr` is the positive
+! system error number, so an error differs from the end of the stream.
 !
 ! Examples
 !
@@ -680,7 +681,8 @@ INTERFACE
     CHARACTER(len=:), INTENT(out), ALLOCATABLE :: filename
     !! name of the entry, empty at the end of the stream
     INTEGER, INTENT(out) :: ierr
-    !! 0 on success, `-1` at the end of the stream
+    !! 0 on success, `-1` at the end of the stream, a positive error
+    !! number on failure
   END SUBROUTINE System_Readdir
 END INTERFACE
 
@@ -725,8 +727,9 @@ END INTERFACE
 ! - `EINTR`: a signal interrupted the call.
 !
 ! @note
-! If `ierr` is absent and the call fails, the program prints a message
-! and stops with code 3.
+! If `ierr` is absent and the call fails, the routine prints a message
+! on `stderr` and stops the program with `ERROR STOP`. If `ierr` is
+! present, it prints nothing.
 ! @endnote
 !
 ! Examples
@@ -805,7 +808,6 @@ END INTERFACE
 ! It defaults to `"*"`, which matches every name.
 !
 ! If the directory cannot be opened, the result is an empty array.
-! `System_Opendir` then prints a message.
 !
 ! @note
 ! Blanks fill each name up to the length of the longest name.

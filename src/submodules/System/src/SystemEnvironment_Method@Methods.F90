@@ -16,16 +16,17 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 SUBMODULE(SystemEnvironment_Method) Methods
-USE ISO_C_BINDING, ONLY: C_SIZE_T
-USE ISO_C_BINDING, ONLY: C_INT
-USE ISO_C_BINDING, ONLY: C_CHAR
-USE ISO_C_BINDING, ONLY: C_NULL_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_CHAR
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
 USE System_Utility, ONLY: Arr2Str
 USE System_Utility, ONLY: Str2_Carr
+USE SystemInterface, ONLY: C_Putenv
+USE SystemInterface, ONLY: C_Readenv
 USE SystemInterface, ONLY: C_Setenv
 USE SystemInterface, ONLY: C_Unsetenv
-USE SystemInterface, ONLY: C_Readenv
-USE SystemInterface, ONLY: C_Putenv
 USE SystemInterface, ONLY: System_Initenv
 IMPLICIT NONE
 
@@ -107,6 +108,7 @@ END PROCEDURE Set_Environment_Variable
 MODULE PROCEDURE System_Clearenv
 !  emulating because not available on some platforms
 CHARACTER(len=:), ALLOCATABLE :: string
+CHARACTER(len=64) :: msg
 INTEGER :: ierr_local1, ierr_local2
 
 ierr_local2 = 0
@@ -129,10 +131,13 @@ END DO INFINITE
 
 IF (PRESENT(ierr)) THEN
   ierr = Ierr_Local2
-ELSEIF (Ierr_Local2 .NE. 0) THEN
+ELSE IF (Ierr_Local2 .NE. 0) THEN
   ! if error occurs and not being returned, stop
-  WRITE (*, *) '*System_Clearenv* error=', Ierr_Local2
-  STOP
+  WRITE (msg, '(A, I0)') "System_Unsetenv failed, error = ", Ierr_Local2
+  CALL ErrorMsg(msg=TRIM(msg), &
+                file=__FILE__, &
+                routine="System_Clearenv()", line=__LINE__, unitno=stderr)
+  ERROR STOP
 END IF
 END PROCEDURE System_Clearenv
 
@@ -142,15 +147,19 @@ END PROCEDURE System_Clearenv
 
 MODULE PROCEDURE System_Unsetenv
 INTEGER :: ierr_local
+CHARACTER(len=64) :: msg
 
 ierr_local = C_Unsetenv(Str2_Carr(TRIM(NAME)))
 
 IF (PRESENT(ierr)) THEN
   ierr = Ierr_Local
-ELSEIF (Ierr_Local .NE. 0) THEN
+ELSE IF (Ierr_Local .NE. 0) THEN
   ! if error occurs and not being returned, stop
-  WRITE (*, *) '*System_Unsetenv* error=', Ierr_Local
-  STOP
+  WRITE (msg, '(A, I0)') "C unsetenv failed, error = ", Ierr_Local
+  CALL ErrorMsg(msg=TRIM(msg), &
+                file=__FILE__, &
+                routine="System_Unsetenv()", line=__LINE__, unitno=stderr)
+  ERROR STOP
 END IF
 END PROCEDURE System_Unsetenv
 

@@ -132,9 +132,14 @@ END INTERFACE
 ! If `NAME` is not in the environment, the routine adds it. Otherwise it
 ! sets the value of `NAME` to `VALUE`.
 !
+! Trailing blanks of `NAME` are dropped. `VALUE` is used as given, so
+! its trailing blanks stay in the value. Pass `TRIM(VALUE)` to drop
+! them.
+!
 ! Examples
 !
 ! - [test 1](|base|System/examples/Set_Environment_Variable_test_1.F90)
+! - [test 2](|base|System/examples/Set_Environment_Variable_test_2.F90)
 !
 ! See also: [[System_Putenv]], [[System_Getenv]]
 
@@ -169,7 +174,9 @@ END INTERFACE
 ! For example, an entry without `=` cannot be removed.
 !
 ! @warning
-! If an error occurs and `ierr` is absent, the program stops.
+! If an error occurs and `ierr` is absent, the routine prints a message
+! on `stderr` and stops the program with `ERROR STOP`. If `ierr` is
+! present, it prints nothing.
 ! @endwarning
 !
 ! Examples
@@ -201,7 +208,9 @@ END INTERFACE
 ! changes.
 !
 ! @warning
-! If an error occurs and `ierr` is absent, the program stops.
+! If an error occurs and `ierr` is absent, the routine prints a message
+! on `stderr` and stops the program with `ERROR STOP`. If `ierr` is
+! present, it prints nothing.
 ! @endwarning
 !
 ! Examples

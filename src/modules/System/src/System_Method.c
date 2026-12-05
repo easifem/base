@@ -135,12 +135,18 @@ void my_readdir(DIR *dirp, char *filename, int *ierr) {
   *ierr = 0;
   length = 0;
 
+  errno = 0;
   if ((dp = readdir(dirp)) != NULL) {
     length = (int)strlen(dp->d_name) + 1;
     memcpy(filename, dp->d_name, length);
+  } else if (errno == 0) {
+    /* end of the directory: readdir returns NULL and keeps errno */
+    filename[0] = '\0';
+    *ierr = -1;
   } else {
-    *ierr = -1; /*When the end of the directory is encountered, a null pointer
-                   is returned and errno is not changed.*/
+    /* a real error: return the positive error number */
+    filename[0] = '\0';
+    *ierr = errno;
   }
 }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
@@ -261,26 +267,6 @@ int my_getpwuid(long long int id, char *username, size_t buflen) {
   use a function as this might be a macro
 */
 int my_errno() { return (errno); }
-/*--------------------------------------------------------------------------------------------------------------------------------*/
-void system_unbuffer() {
-  /*
-     This routine turns off buffering of standard input so that Kevin
-     Serafini can control both input and output so that he can control
-     USH from the xush(1) X11 windows GUI program using forked pipes
-  */
-  char ident[] = "@(#)system_unbuffer(3c): FORTRAN-callable call to turn off "
-                 "buffering of stdin";
-
-  if (setvbuf(stdin, NULL, _IOLBF, 0) != 0) {
-    perror("setvbuf");
-    exit(5);
-  }
-  if (setvbuf(stdout, NULL, _IOLBF, 0) != 0) {
-    perror("setvbuf");
-    exit(5);
-  }
-  fprintf(stderr, "IN THE BUFF!\n");
-}
 /*--------------------------------------------------------------------------------------------------------------------------------*/
 /*
    my_uname -- return system information from uname(3c) to Fortran subroutine
@@ -410,15 +396,6 @@ int my_islnk(const char *fname) {
   } else {
     return S_ISLNK(statbuf.st_mode);
   }
-}
-/* ===============================================================================================================================*/
-/*
- * Checks whether a given file exists.
- * return 1 if file exists, 0 otherwise.
- */
-int my_file_exists(const char *fname) {
-  struct stat statbuf;
-  return !stat(fname, &statbuf);
 }
 /* ===============================================================================================================================*/
 #include <grp.h>
@@ -627,6 +604,8 @@ const char *my_get_perm(long int imode) {
     ftype = 'c';
   if (S_ISFIFO(mode))
     ftype = 'p';
+  if (S_ISSOCK(mode))
+    ftype = 's';
 #ifdef S_ISDOOR
   if (S_ISDOOR(mode))
     ftype = 'D'; /* Solaris 2.6, etc. */
@@ -646,22 +625,5 @@ const char *my_get_perm(long int imode) {
           mode & S_ISVTX ? 'S' : '-');
 
   return perms_buff;
-}
-/* ===============================================================================================================================*/
-/*
-   To get stream I/O out of stdin and stdout, make a getc and putc callable from
-   Fortran
-*/
-char getkeyC(void) {
-  /* @(#) Driver for reading a character from stdin */
-  char c;
-  read(0, &c, 1);
-  return (c);
-}
-
-int putkeyC(char c) {
-  /* @(#) Driver for writing a character to stdout */
-  write(1, &c, 1);
-  return (c);
 }
 /* ===============================================================================================================================*/

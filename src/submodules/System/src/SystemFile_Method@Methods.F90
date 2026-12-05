@@ -17,29 +17,30 @@
 !
 
 SUBMODULE(SystemFile_Method) Methods
-USE ISO_C_BINDING, ONLY: C_ASSOCIATED
-USE ISO_C_BINDING, ONLY: C_SIZE_T
-USE ISO_C_BINDING, ONLY: C_LONG
-USE ISO_C_BINDING, ONLY: C_CHAR
-USE ISO_C_BINDING, ONLY: C_INTPTR_T
-USE System_Utility, ONLY: Matchw
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_ASSOCIATED
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INTPTR_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_LONG
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SIZE_T
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
 USE System_Utility, ONLY: Arr2Str
 USE System_Utility, ONLY: C2F_String
+USE System_Utility, ONLY: Matchw
 USE System_Utility, ONLY: Str2_Carr
 USE System_Utility, ONLY: TimeStamp
-
-USE SystemInterface, ONLY: C_Utime
-USE SystemInterface, ONLY: C_RealPath
+USE SystemInterface, ONLY: C_Chdir
+USE SystemInterface, ONLY: C_Chmod
 USE SystemInterface, ONLY: C_Chown
 USE SystemInterface, ONLY: C_Link
-USE SystemInterface, ONLY: C_Unlink
-USE SystemInterface, ONLY: C_Chdir
+USE SystemInterface, ONLY: C_RealPath
 USE SystemInterface, ONLY: C_Remove
 USE SystemInterface, ONLY: C_Rename
-USE SystemInterface, ONLY: C_Chmod
-USE SystemInterface, ONLY: System_Getpid
+USE SystemInterface, ONLY: C_Unlink
+USE SystemInterface, ONLY: C_Utime
 USE SystemInterface, ONLY: System_Errno
 USE SystemInterface, ONLY: System_Free
+USE SystemInterface, ONLY: System_Getpid
 USE SystemInterface, ONLY: System_Umask
 
 IMPLICIT NONE
@@ -276,10 +277,7 @@ END INTERFACE
 
 ierr = 0
 dir = c_opendir(str2_carr(TRIM(dirname)))
-IF (.NOT. C_ASSOCIATED(dir)) THEN
-  WRITE (*, '(a)') '*system_opendir* Error opening '//TRIM(dirname)
-  ierr = -1
-END IF
+IF (.NOT. C_ASSOCIATED(dir)) ierr = -1
 END PROCEDURE system_opendir
 
 !----------------------------------------------------------------------------
@@ -327,6 +325,7 @@ END PROCEDURE system_rewinddir
 
 MODULE PROCEDURE system_closedir
 INTEGER :: ierr_local
+CHARACTER(len=64) :: msg
 
 INTERFACE
   FUNCTION c_closedir(c_dir) BIND(c, name="closedir") RESULT(c_err)
@@ -339,11 +338,12 @@ END INTERFACE
 ierr_local = c_closedir(dir)
 IF (PRESENT(ierr)) THEN
   ierr = ierr_local
-ELSE
-  IF (ierr_local /= 0) THEN
-    PRINT *, "*system_closedir* error", ierr_local
-    STOP 3
-  END IF
+ELSE IF (ierr_local .NE. 0) THEN
+  WRITE (msg, '(A, I0)') "C closedir failed, error = ", ierr_local
+  CALL ErrorMsg(msg=TRIM(msg), &
+                file=__FILE__, &
+                routine="system_closedir()", line=__LINE__, unitno=stderr)
+  ERROR STOP
 END IF
 END PROCEDURE system_closedir
 

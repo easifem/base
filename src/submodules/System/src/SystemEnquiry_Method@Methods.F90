@@ -16,18 +16,16 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 SUBMODULE(SystemEnquiry_Method) Methods
-USE ISO_C_BINDING, ONLY: C_SIZE_T
-USE ISO_C_BINDING, ONLY: C_ASSOCIATED
-USE System_Utility, ONLY: Arr2Str
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT
 USE System_Utility, ONLY: Str2_Carr
 USE SystemInterface, ONLY: C_Access
-USE SystemInterface, ONLY: C_Issock
-USE SystemInterface, ONLY: C_Isfifo
-USE SystemInterface, ONLY: C_Ischr
-USE SystemInterface, ONLY: C_Isreg
-USE SystemInterface, ONLY: C_Islnk
 USE SystemInterface, ONLY: C_Isblk
+USE SystemInterface, ONLY: C_Ischr
 USE SystemInterface, ONLY: C_Isdir
+USE SystemInterface, ONLY: C_Isfifo
+USE SystemInterface, ONLY: C_Islnk
+USE SystemInterface, ONLY: C_Isreg
+USE SystemInterface, ONLY: C_Issock
 
 IMPLICIT NONE
 CONTAINS
@@ -52,15 +50,7 @@ END PROCEDURE System_Access
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE System_Issock
-LOGICAL :: isok
-
-isok = C_Issock(Str2_Carr(TRIM(pathname))) .EQ. 1
-
-IF (isok) THEN
-  System_Issock = .TRUE.
-ELSE
-  System_Issock = .FALSE.
-END IF
+ans = C_Issock(Str2_Carr(TRIM(pathname))) .EQ. 1
 END PROCEDURE System_Issock
 
 !----------------------------------------------------------------------------

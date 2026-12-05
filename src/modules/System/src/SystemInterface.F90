@@ -1046,6 +1046,12 @@ END INTERFACE
 ! an integer. Always pass `0_C_LONG`, which is the null pointer.
 ! @endnote
 !
+! @note
+! [[System_Time]] binds the same C function with the right argument
+! type. Use `System_Time(C_NULL_PTR)` in new code. `C_Time` stays only
+! for existing callers and may be removed later.
+! @endnote
+!
 ! Returns:
 !   `C_Time` : `INTEGER(C_LONG)` - seconds since the Epoch
 !
@@ -1907,7 +1913,7 @@ END INTERFACE
 !
 ! 1. The file type: `-` regular file, `d` directory, `l` symbolic
 !    link, `b` block device, `c` character device, `p` named pipe,
-!    `?` unknown.
+!    `s` socket, `?` unknown.
 ! 2. Nine permission characters for owner, group and others. Each
 !    group shows `r`, `w` and `x`, or `-` if the right is missing.
 ! 3. A blank.
