@@ -602,8 +602,10 @@ FUNCTION tostring_f_cpld(x, fmt) RESULT(st)
   COMPLEX(dble), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_cpld(x, fmt)) :: st
-  CHARACTER(widthmax_dble(REAL(x), fmt)) :: sar(SIZE(x))
-  CHARACTER(widthmax_dble(ABS(x - REAL(x)), fmt)) :: sai(SIZE(x)) ! x-real(x) instead of aimag(x) to enable the fnction
+  ! sar and sai share one length because fmt1 uses one width for both.
+  ! x-real(x) instead of aimag(x) to enable the function
+  CHARACTER(MAX(widthmax_dble(REAL(x), fmt), &
+    & widthmax_dble(ABS(x - REAL(x)), fmt))) :: sar(SIZE(x)), sai(SIZE(x))
   CHARACTER(1) :: sgn(SIZE(x)) ! to pass -stand:f95 switch of the ifort compiler.
   INTEGER :: w, d, wr, wi, i
   LOGICAL :: gedit
@@ -618,7 +620,7 @@ FUNCTION tostring_f_cpld(x, fmt) RESULT(st)
     RETURN
   ELSEIF (w == 0) THEN
     wr = maxw_dble(xre, d)
-    wi = maxw_dble(xim, d)
+    wi = maxw_dble(ABS(xim), d)
     CALL replace_w(fmt1, MAX(wr, wi))
   END IF
   WRITE (sar, fmt1) REAL(x)

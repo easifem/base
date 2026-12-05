@@ -496,8 +496,10 @@ FUNCTION tostring_f_cplx(x, fmt) RESULT(st)
   COMPLEX(sngl), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_cplx(x, fmt)) :: st
-  CHARACTER(widthmax_sngl(REAL(x), fmt)) :: sar(SIZE(x))
-  CHARACTER(widthmax_sngl(ABS(x - REAL(x)), fmt)) :: sai(SIZE(x)) ! x-real(x) instead of aimag(x) to enable the fnction
+  ! sar and sai share one length because fmt1 uses one width for both.
+  ! x-real(x) instead of aimag(x) to enable the function
+  CHARACTER(MAX(widthmax_sngl(REAL(x), fmt), &
+    & widthmax_sngl(ABS(x - REAL(x)), fmt))) :: sar(SIZE(x)), sai(SIZE(x))
   CHARACTER(1) :: sgn(SIZE(x)) ! to pass -stand:f95 switch of the ifort compiler.
   INTEGER :: w, d, wr, wi, i
   LOGICAL :: gedit
@@ -512,7 +514,7 @@ FUNCTION tostring_f_cplx(x, fmt) RESULT(st)
     RETURN
   ELSEIF (w == 0) THEN
     wr = maxw_sngl(xre, d)
-    wi = maxw_sngl(xim, d)
+    wi = maxw_sngl(ABS(xim), d)
     CALL replace_w(fmt1, MAX(wr, wi))
   END IF
   WRITE (sar, fmt1) REAL(x)
