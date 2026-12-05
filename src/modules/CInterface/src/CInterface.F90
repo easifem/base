@@ -161,6 +161,7 @@ PUBLIC :: ASSIGNMENT(=)
 !
 ! - [test 1](|base|CInterface/examples/C_F_String_test_1.F90)
 ! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
+! - [test 3](|base|CInterface/examples/C_F_String_test_3.F90)
 
 INTERFACE C_F_String
   MODULE PROCEDURE F_String_Assign_C_String, C_F_String_Chars
@@ -1103,6 +1104,7 @@ END FUNCTION C_ASSOCIATED_PURE
 !
 ! - [test 1](|base|CInterface/examples/C_F_String_test_1.F90)
 ! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
+! - [test 3](|base|CInterface/examples/C_F_String_test_3.F90)
 ! - [test 1](|base|CInterface/examples/Assignment_test_1.F90)
 !   with the assignment form
 !
@@ -1132,7 +1134,7 @@ SUBROUTINE F_String_Assign_C_String(F_string, C_string)
       i = i + 1
     END DO
 
-    IF (i .LT. LEN(F_string)) F_string(i:) = ' '
+    IF (i .LE. LEN(F_string)) F_string(i:) = ' '
   END IF
 END SUBROUTINE F_String_Assign_C_String
 
@@ -1158,6 +1160,7 @@ END SUBROUTINE F_String_Assign_C_String
 !
 ! - [test 1](|base|CInterface/examples/C_F_String_test_1.F90)
 ! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
+! - [test 3](|base|CInterface/examples/C_F_String_test_3.F90)
 !
 ! See also: [[F_String_Assign_C_String]]
 
@@ -1175,7 +1178,7 @@ SUBROUTINE C_F_String_Chars(C_string, F_string)
     F_string(i:i) = C_string(i)
     i = i + 1
   END DO
-  IF (i .LT. LEN(F_string)) F_string(i:) = ' '
+  IF (i .LE. LEN(F_string)) F_string(i:) = ' '
 END SUBROUTINE C_F_String_Chars
 
 !----------------------------------------------------------------------------
