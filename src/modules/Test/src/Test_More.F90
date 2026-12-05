@@ -71,10 +71,12 @@ END INTERFACE
 ! If the test fails, it also writes the test name, `got` and `expected`
 ! as diagnostic lines.
 ! For strings, the comparison ignores trailing blanks.
+! Strings of any length are accepted.
 !
 ! Examples
 !
 ! - [test 1](|base|Test/examples/is_test_1.F90)
+! - [test 2](|base|Test/examples/is_test_2.F90)
 !
 ! See also: [[isabs]], [[isrel]], [[isnear]]
 
@@ -156,7 +158,7 @@ SUBROUTINE is_s(got, expected, msg)
   CHARACTER(*), INTENT(in), OPTIONAL :: msg
   !! test name; default is no name
   CHARACTER(:), ALLOCATABLE :: testmsg, idmsg
-  CHARACTER(120) gotmsg, expectedmsg
+  CHARACTER(:), ALLOCATABLE :: gotmsg, expectedmsg
   LOGICAL good
 
   IF (PRESENT(msg)) THEN
@@ -168,8 +170,9 @@ SUBROUTINE is_s(got, expected, msg)
     WRITE (unit=idmsg, fmt='(A,I0)') 'Failed test no. ', tests + 1
     testmsg = ""
   END IF
-  WRITE (unit=gotmsg, fmt='(A,A,A)') '     got: "', got, '"'
-  WRITE (unit=expectedmsg, fmt='(A,A,A)') 'expected: "', expected, '"'
+  ! Assignment sizes the messages, so long strings fit
+  gotmsg = '     got: "'//got//'"'
+  expectedmsg = 'expected: "'//expected//'"'
 
   good = got == expected
   CALL testline(good, testmsg, idmsg, gotmsg, expectedmsg)
