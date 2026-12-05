@@ -15,6 +15,37 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 MODULE CInterface
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SIGNED_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SHORT
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_DOUBLE
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_LONG
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_LONG_LONG
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SIZE_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT8_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT16_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT32_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT64_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_LEAST8_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_LEAST16_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_LEAST32_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_LEAST64_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_FAST8_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_FAST16_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_FAST32_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_FAST64_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INTMAX_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INTPTR_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_ASSOCIATED
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_PTR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_F_POINTER
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_PTR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CHAR_PTR => C_PTR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CONST_CHAR_PTR => C_PTR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_void_ptr => C_PTR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CONST_VOID_PTR => C_PTR
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: INT8
 USE GlobalData, ONLY: INT16
@@ -22,40 +53,7 @@ USE GlobalData, ONLY: INT32
 USE GlobalData, ONLY: INT64
 USE GlobalData, ONLY: REAL32
 USE GlobalData, ONLY: REAL64
-USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: LGT
-USE String_Class, ONLY: String
-USE ISO_C_BINDING, ONLY: C_INT
-USE ISO_C_BINDING, ONLY: C_CHAR
-USE ISO_C_BINDING, ONLY: C_SIGNED_CHAR
-USE ISO_C_BINDING, ONLY: C_NULL_CHAR
-USE ISO_C_BINDING, ONLY: C_SHORT
-USE ISO_C_BINDING, ONLY: C_DOUBLE
-USE ISO_C_BINDING, ONLY: C_LONG
-USE ISO_C_BINDING, ONLY: C_LONG_LONG
-USE ISO_C_BINDING, ONLY: C_SIZE_T
-USE ISO_C_BINDING, ONLY: C_INT8_T
-USE ISO_C_BINDING, ONLY: C_INT16_T
-USE ISO_C_BINDING, ONLY: C_INT32_T
-USE ISO_C_BINDING, ONLY: C_INT64_T
-USE ISO_C_BINDING, ONLY: C_INT_LEAST8_T
-USE ISO_C_BINDING, ONLY: C_INT_LEAST16_T
-USE ISO_C_BINDING, ONLY: C_INT_LEAST32_T
-USE ISO_C_BINDING, ONLY: C_INT_LEAST64_T
-USE ISO_C_BINDING, ONLY: C_INT_FAST8_T
-USE ISO_C_BINDING, ONLY: C_INT_FAST16_T
-USE ISO_C_BINDING, ONLY: C_INT_FAST32_T
-USE ISO_C_BINDING, ONLY: C_INT_FAST64_T
-USE ISO_C_BINDING, ONLY: C_INTMAX_T
-USE ISO_C_BINDING, ONLY: C_INTPTR_T
-USE ISO_C_BINDING, ONLY: C_ASSOCIATED
-USE ISO_C_BINDING, ONLY: C_NULL_PTR
-USE ISO_C_BINDING, ONLY: C_F_POINTER
-USE ISO_C_BINDING, ONLY: C_PTR
-USE ISO_C_BINDING, ONLY: C_CHAR_PTR => C_PTR
-USE ISO_C_BINDING, ONLY: C_CONST_CHAR_PTR => C_PTR
-USE ISO_C_BINDING, ONLY: C_void_ptr => C_PTR
-USE ISO_C_BINDING, ONLY: C_CONST_VOID_PTR => C_PTR
 IMPLICIT NONE
 PRIVATE
 
@@ -117,6 +115,7 @@ PUBLIC :: C_Strlen
 PUBLIC :: C_Calloc
 PUBLIC :: C_Malloc
 PUBLIC :: C_Free
+PUBLIC :: C_Realloc
 PUBLIC :: C_Associated_Pure
 PUBLIC :: C_F_String
 PUBLIC :: C_Strlen_Safe
@@ -197,17 +196,28 @@ END INTERFACE ASSIGNMENT(=)
 ! date: 2026-03-17
 ! summary: Get a Fortran string from a C string.
 !
-! Returns the text of a C string, held in a character array, as a
-! Fortran string. The result stops before the first `NUL`.
+! Returns the text of a C string as a Fortran string.
+! The result stops before the first `NUL`.
+!
+! The argument `C_string` has two forms.
+!
+! 1. An array of single characters. See [[FString1]].
+! 2. A scalar character string, such as the result of [[CString]].
+!    See [[FString2]].
+!
+! So `FString(CString(x))` returns `TRIM(x)`.
 !
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/FString_test_1.F90)
+!   with a character array
+! - [test 2](|base|CInterface/examples/FString_test_2.F90)
+!   with a scalar string
 !
-! See also: [[FString1]], [[C_F_String]]
+! See also: [[FString1]], [[FString2]], [[C_F_String]]
 
 INTERFACE FString
-  MODULE PROCEDURE FString1
+  MODULE PROCEDURE FString1, FString2
 END INTERFACE FString
 
 !----------------------------------------------------------------------------
@@ -638,7 +648,7 @@ END INTERFACE
 
 INTERFACE
   FUNCTION C_strcpy(dest, src) RESULT(RESULT) BIND(C, name="strcpy")
-    IMPORT :: C_CHAR_PTR, C_SIZE_T
+    IMPORT :: C_CHAR_PTR
     TYPE(C_CHAR_PTR) :: RESULT
     !! the pointer `dest`
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: dest
@@ -726,7 +736,7 @@ END INTERFACE
 
 INTERFACE
   FUNCTION C_strcat(dest, src) RESULT(RESULT) BIND(C, name="strcat")
-    IMPORT :: C_CHAR_PTR, C_SIZE_T
+    IMPORT :: C_CHAR_PTR
     TYPE(C_CHAR_PTR) :: RESULT
     !! the pointer `dest`
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: dest
@@ -810,7 +820,7 @@ END INTERFACE
 
 INTERFACE
   PURE FUNCTION C_strcmp(s1, s2) RESULT(RESULT) BIND(C, name="strcmp")
-    IMPORT :: C_INT, C_CHAR_PTR, C_SIZE_T
+    IMPORT :: C_INT, C_CHAR_PTR
     INTEGER(C_INT) :: RESULT
     !! zero, negative or positive, as described above
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: s1
@@ -1036,6 +1046,10 @@ END INTERFACE
 ! void *realloc(void *ptr, size_t size);
 !```
 !
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Realloc_test_1.F90)
+!
 ! See also: [[C_Malloc]], [[C_Calloc]], [[C_Free]]
 
 INTERFACE
@@ -1235,6 +1249,42 @@ FUNCTION FString1(C_string) RESULT(ans)
     ans(i:i) = C_string(i)
   END DO
 END FUNCTION FString1
+
+!----------------------------------------------------------------------------
+!                                                                    Fstring
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-05
+! summary: Convert a C string in a scalar character string to Fortran.
+!
+! Returns the characters of `C_string` before the first `NUL`.
+! If there is no `NUL`, it returns all of `C_string`.
+! The result has exactly that length.
+!
+! Use it for the result of [[CString]]: `FString(CString(x))`.
+!
+! Call it through the generic name [[FString]].
+!
+! Examples
+!
+! - [test 2](|base|CInterface/examples/FString_test_2.F90)
+!
+! See also: [[FString1]], [[CString]]
+
+FUNCTION FString2(C_string) RESULT(ans)
+  CHARACTER(*, KIND=C_CHAR), INTENT(IN) :: C_string
+  !! C string as a scalar character string, `NUL` at the end optional
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! Fortran string without the final `NUL`
+
+  ! internal variables
+  INTEGER(I4B) :: m
+
+  m = INDEX(C_string, NUL) - 1
+  IF (m .LT. 0) m = LEN(C_string)
+  ans = C_string(1:m)
+END FUNCTION FString2
 
 !----------------------------------------------------------------------------
 !
@@ -1605,7 +1655,7 @@ SUBROUTINE C_PTR_TO_Int8_VEC(vec, cptr)
   ! Internal variables
   INTEGER(I4B) :: n, ii
   INTEGER(INT8), POINTER :: p(:)
-  !> main
+  ! main
   n = SIZE(vec)
   vec = 0
   IF (C_ASSOCIATED(cptr)) THEN
@@ -1646,7 +1696,7 @@ SUBROUTINE C_PTR_TO_Int16_VEC(vec, cptr)
   ! Internal variables
   INTEGER(I4B) :: n, ii
   INTEGER(INT16), POINTER :: p(:)
-  !> main
+  ! main
   n = SIZE(vec)
   vec = 0
   IF (C_ASSOCIATED(cptr)) THEN
@@ -1692,7 +1742,7 @@ SUBROUTINE C_PTR_TO_Int32_VEC(vec, cptr)
   ! Internal variables
   INTEGER(I4B) :: n, ii
   INTEGER(INT32), POINTER :: p(:)
-  !> main
+  ! main
   n = SIZE(vec)
   vec = 0
   IF (C_ASSOCIATED(cptr)) THEN
@@ -1733,7 +1783,7 @@ SUBROUTINE C_PTR_TO_Int64_VEC(vec, cptr)
   ! Internal variables
   INTEGER(I4B) :: n, ii
   INTEGER(INT64), POINTER :: p(:)
-  !> main
+  ! main
   n = SIZE(vec)
   vec = 0
   IF (C_ASSOCIATED(cptr)) THEN
@@ -1774,7 +1824,7 @@ SUBROUTINE C_PTR_TO_Real32_VEC(vec, cptr)
   ! Internal variables
   INTEGER :: n, ii
   REAL(REAL32), POINTER :: p(:)
-  !> main
+  ! main
   n = SIZE(vec)
   vec = 0
   IF (C_ASSOCIATED(cptr)) THEN
@@ -1820,7 +1870,7 @@ SUBROUTINE C_PTR_TO_Real64_VEC(vec, cptr)
   ! Internal variables
   INTEGER :: n, ii
   REAL(REAL64), POINTER :: p(:)
-  !> main
+  ! main
   n = SIZE(vec)
   vec = 0
   IF (C_ASSOCIATED(cptr)) THEN
