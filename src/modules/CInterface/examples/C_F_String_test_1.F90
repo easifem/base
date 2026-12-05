@@ -2,8 +2,8 @@
 ! date: 2026-11-25
 ! summary: Testing C_F_String for a C pointer and for a character vector
 !
-! The order of the arguments depends on the type of the C string:
-! C_F_String(F_string, cptr) and C_F_String(chars, F_string).
+! The output comes first for both forms:
+! C_F_String(F_string, cptr) and C_F_String(F_string, chars).
 
 PROGRAM main
 USE CInterface, ONLY: C_F_String
@@ -30,7 +30,7 @@ BLOCK
   CALL OK(astr .EQ. "abcde   ", "C_F_String: pointer, padded")
 
   astr = "xxxxxxxx"
-  CALL C_F_String(buf, astr)
+  CALL C_F_String(astr, buf)
   CALL OK(astr .EQ. "abcde   ", "C_F_String: chars, padded")
 END BLOCK
 
@@ -40,7 +40,7 @@ BLOCK
   CALL C_F_String(astr, cptr)
   CALL OK(astr .EQ. "abc", "C_F_String: pointer, truncated")
 
-  CALL C_F_String(buf, astr)
+  CALL C_F_String(astr, buf)
   CALL OK(astr .EQ. "abc", "C_F_String: chars, truncated")
 END BLOCK
 
@@ -50,7 +50,7 @@ BLOCK
   CALL C_F_String(astr, cptr)
   CALL OK(astr .EQ. "abcde", "C_F_String: pointer, same length")
 
-  CALL C_F_String(buf, astr)
+  CALL C_F_String(astr, buf)
   CALL OK(astr .EQ. "abcde", "C_F_String: chars, same length")
 END BLOCK
 
@@ -71,7 +71,7 @@ BLOCK
   CALL OK(astr .EQ. "    ", "C_F_String: pointer, empty")
 
   astr = "xxxx"
-  CALL C_F_String(buf, astr)
+  CALL C_F_String(astr, buf)
   CALL OK(astr .EQ. "    ", "C_F_String: chars, empty")
 END BLOCK
 

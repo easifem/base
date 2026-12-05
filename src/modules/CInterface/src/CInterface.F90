@@ -147,16 +147,13 @@ PUBLIC :: ASSIGNMENT(=)
 ! The copy stops at the first `NUL` character or when the Fortran string
 ! is full.
 !
-! The call has two forms.
+! The call is `CALL C_F_String(F_string, C_string)`. The output
+! `F_string` always comes first. `C_string` has two forms.
 !
-! 1. `CALL C_F_String(F_string, C_string)`, where `C_string` is a
-!    `C_CHAR_PTR` pointer. A null pointer gives a blank `F_string`.
+! 1. A `C_CHAR_PTR` pointer. A null pointer gives a blank `F_string`.
 !    See [[F_String_Assign_C_String]].
-! 2. `CALL C_F_String(C_string, F_string)`, where `C_string` is an array
-!    of single characters. The copy also stops at the end of the array.
-!    See [[C_F_String_Chars]].
-!
-! Note that the argument order differs between the two forms.
+! 2. An array of single characters. The copy also stops at the end of
+!    the array. See [[C_F_String_Chars]].
 !
 ! Examples
 !
@@ -164,6 +161,7 @@ PUBLIC :: ASSIGNMENT(=)
 ! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
 ! - [test 3](|base|CInterface/examples/C_F_String_test_3.F90)
 ! - [test 4](|base|CInterface/examples/C_F_String_test_4.F90)
+! - [test 5](|base|CInterface/examples/C_F_String_test_5.F90)
 
 INTERFACE C_F_String
   MODULE PROCEDURE F_String_Assign_C_String, C_F_String_Chars
@@ -312,6 +310,7 @@ END INTERFACE C_Ptr_To_Real_Vec
 ! 3. Copy a C string into a Fortran string.
 !
 ! The types of the arguments select the specific procedure.
+! The output always comes first: `CALL C2Fortran(out, cdata)`.
 !
 ! @note
 ! The routine does not free the memory behind the C pointer.
@@ -321,6 +320,8 @@ END INTERFACE C_Ptr_To_Real_Vec
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/C2Fortran_test_1.F90)
+! - [test 5](|base|CInterface/examples/C_F_String_test_5.F90)
+!   for strings
 !
 ! See also: [[C_Ptr_To_Int_Vec]], [[C_Ptr_To_Real_Vec]],
 ! [[C_F_String]]
@@ -1153,7 +1154,9 @@ END SUBROUTINE F_String_Assign_C_String
 ! It fills the rest of `F_string` with blanks.
 ! `C_string` does not need a `NUL` at the end.
 !
-! Call it through the generic name [[C_F_String]].
+! Call it through the generic name [[C_F_String]] as
+! `CALL C_F_String(F_string, C_string)`. The output comes first, as in
+! [[F_String_Assign_C_String]].
 !
 ! Examples
 !
@@ -1161,14 +1164,15 @@ END SUBROUTINE F_String_Assign_C_String
 ! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
 ! - [test 3](|base|CInterface/examples/C_F_String_test_3.F90)
 ! - [test 4](|base|CInterface/examples/C_F_String_test_4.F90)
+! - [test 5](|base|CInterface/examples/C_F_String_test_5.F90)
 !
 ! See also: [[F_String_Assign_C_String]]
 
-SUBROUTINE C_F_String_Chars(C_string, F_string)
-  CHARACTER(1, KIND=C_CHAR), INTENT(IN) :: C_string(:)
-  !! C string as an array of single characters, `NUL` at the end optional
+SUBROUTINE C_F_String_Chars(F_string, C_string)
   CHARACTER(*), INTENT(OUT) :: F_string
   !! Fortran string that receives the copy, its length is `LEN(F_string)`
+  CHARACTER(1, KIND=C_CHAR), INTENT(IN) :: C_string(:)
+  !! C string as an array of single characters, `NUL` at the end optional
 
   ! internal variable
   INTEGER(I4B) :: i

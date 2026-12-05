@@ -39,7 +39,7 @@ BLOCK
   CALL OK(astr .EQ. "wxyz", "C_F_String: pointer, string full")
 
   astr = "----"
-  CALL C_F_String(buf, astr)
+  CALL C_F_String(astr, buf)
   CALL OK(astr .EQ. "wxyz", "C_F_String: chars, string full")
 END BLOCK
 

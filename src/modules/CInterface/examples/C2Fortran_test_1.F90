@@ -56,7 +56,7 @@ BLOCK
   CALL OK(astr .EQ. "abc   ", "C2Fortran: string from pointer")
 
   astr = "xxxxxx"
-  CALL C2Fortran(buf, astr)
+  CALL C2Fortran(astr, buf)
   CALL OK(astr .EQ. "abc   ", "C2Fortran: string from chars")
 END BLOCK
 

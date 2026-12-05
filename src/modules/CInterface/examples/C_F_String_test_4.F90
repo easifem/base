@@ -19,7 +19,7 @@ BLOCK
   CHARACTER(3) :: astr
   buf = ["a", "b", "c"]
   astr = "xxx"
-  CALL C_F_String(buf, astr)
+  CALL C_F_String(astr, buf)
   CALL OK(astr .EQ. "abc", "C_F_String: chars, no NUL, same length")
 END BLOCK
 
@@ -29,7 +29,7 @@ BLOCK
   CHARACTER(4) :: astr
   buf = ["a", "b"]
   astr = "xxxx"
-  CALL C_F_String(buf, astr)
+  CALL C_F_String(astr, buf)
   CALL OK(astr .EQ. "ab  ", "C_F_String: chars, no NUL, short array")
 END BLOCK
 

@@ -23,7 +23,7 @@ BLOCK
   CALL OK(astr .EQ. "abc ", "C_F_String: pointer, last place is blank")
 
   astr = "xxxx"
-  CALL C_F_String(buf, astr)
+  CALL C_F_String(astr, buf)
   CALL OK(astr .EQ. "abc ", "C_F_String: chars, last place is blank")
 END BLOCK
 
@@ -36,7 +36,7 @@ BLOCK
   CALL OK(astr .EQ. " ", "C_F_String: pointer, length one")
 
   astr = "x"
-  CALL C_F_String(buf, astr)
+  CALL C_F_String(astr, buf)
   CALL OK(astr .EQ. " ", "C_F_String: chars, length one")
 END BLOCK
 
