@@ -40,12 +40,14 @@
 ! `USE_Int128` add the 128-bit kinds.
 !
 ! @note
-! `stderr` equals `OUTPUT_UNIT`, not `ERROR_UNIT`. Error messages
-! written to `stderr` therefore go to standard output.
+! `stderr` equals `ERROR_UNIT`. Error messages written to `stderr` go
+! to standard error, so `2>` can separate them from standard output.
 ! @endnote
 !
 ! Examples
 !
+! - [test 1](|base|GlobalData/examples/Units_test_1.F90)
+!   input and output units
 ! - [test 1](|base|GlobalData/examples/Kinds_test_1.F90)
 !   kind parameters
 ! - [test 1](|base|GlobalData/examples/FormatParameters_test_1.F90)
@@ -78,8 +80,8 @@ INTEGER, PARAMETER :: stdin = INPUT_UNIT
 !! Unit of standard input
 INTEGER, PARAMETER :: stdout = OUTPUT_UNIT
 !! Unit of standard output
-INTEGER, PARAMETER :: stderr = OUTPUT_UNIT
-!! Unit used for error messages. It equals `OUTPUT_UNIT`.
+INTEGER, PARAMETER :: stderr = ERROR_UNIT
+!! Unit of standard error, used for error messages
 INTEGER, PARAMETER :: endianL = 1
 !! Code for little-endian byte order
 INTEGER, PARAMETER :: endianB = 0
