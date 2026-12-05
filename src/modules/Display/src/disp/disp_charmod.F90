@@ -161,7 +161,10 @@ SUBROUTINE disp_dchr(title, x, SE)
   CALL preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
   DO j = 1, n
     IF (SE%trm) THEN
-      call copytobox(x(:,j)(n1(j):n2(j)), lin1, wid(j), widp(j), nbl(j), boxp,  wleft)
+      ! The substring n1:n2 already drops the common blanks,
+      ! so no more characters are skipped (nblj = 0).
+      CALL copytobox(x(:, j) (n1(j):n2(j)), lin1, wid(j), widp(j), &
+                     0, boxp, wleft)
     ELSE
       if (widp(j) > lx) call copyseptobox(repeat(' ', widp(j)-lx), m, lin1, boxp,  wleft)
       CALL copytobox(x(:, j), lin1, lx, lx, 0, boxp, wleft)
