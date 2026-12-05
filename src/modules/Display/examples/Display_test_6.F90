@@ -29,12 +29,12 @@ CALL Display(msg="d", unitNo=u2)
 ! Test 1: unit u1 gets its two items on one line
 CALL ReadLines(u1, lines, n)
 CALL OK(n .EQ. 1, "u1: one line")
-CALL OK(lines(1) .EQ. "a,a", "u1: text")
+CALL OK(lines(1) .EQ. "a,  a", "u1: text")
 
 ! Test 2: unit u2 keeps its pending item
 CALL ReadLines(u2, lines, n)
 CALL OK(n .EQ. 1, "u2: one line")
-CALL OK(lines(1) .EQ. "b,d", "u2: text")
+CALL OK(lines(1) .EQ. "b,  d", "u2: text")
 
 ! Test 3: unit u3 is independent
 CALL ReadLines(u3, lines, n)

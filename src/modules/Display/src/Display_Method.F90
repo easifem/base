@@ -60,45 +60,46 @@ CHARACTER(*), PARAMETER :: COLOR_STYLE = "BOLD_ON"
 !
 ! - Vectors are columns.
 ! - Titles have an underline.
-! - A comma separates items on the same line.
+! - A comma and two blanks separate items on the same line.
+! - Strings are not trimmed.
+! - Zeros show as numbers.
 !
-! @note
-! The component `zeroas` has no effect, because `zaslen` is zero.
-! Zeros show as numbers. Use the argument `zeroas` of
-! `setDisplayProfile` to change them.
-! @endnote
+! Use the argument `zeroas` of `setDisplayProfile` to show zeros
+! as another string.
 !
 ! Pass it to `setDisplayProfile` to return to these settings.
 !
 ! Examples
 !
 ! - [test 1](|base|Display/examples/setDisplayProfile_test_1.F90)
+! - [test 3](|base|Display/examples/setDisplayProfile_test_3.F90)
 !
 ! See also: [[Display_Method:DisplayProfilePrint]]
 
 TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfileTerminal = &
-   DISP_SETTINGS(advance="YES", matsep=",", orient="COL", style="UNDERLINE", &
-                                                     trim="FALSE", ZEROAS=".")
+  DISP_SETTINGS(advance="YES", matsep=",  ", matseplen=3, orient="COL", &
+                style="UNDERLINE", trim="NO")
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-09-21
 ! summary: Display profile for printed output
 !
-! This constant differs from [[Display_Method:DisplayProfileTerminal]]
-! only in the component `zeroas`, which is empty here. At present this
-! component has no effect, so both profiles give the same output.
+! This constant has the same settings as
+! [[Display_Method:DisplayProfileTerminal]].
+! Both profiles give the same output.
 !
 ! Pass it to `setDisplayProfile` to use these settings.
 !
 ! Examples
 !
 ! - [test 1](|base|Display/examples/setDisplayProfile_test_1.F90)
+! - [test 3](|base|Display/examples/setDisplayProfile_test_3.F90)
 !
 ! See also: [[Display_Method:DisplayProfileTerminal]]
 
 TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfilePrint = &
-   DISP_SETTINGS(advance="YES", matsep=",", orient="COL", style="UNDERLINE", &
-                                                      trim="FALSE", ZEROAS="")
+  DISP_SETTINGS(advance="YES", matsep=",  ", matseplen=3, orient="COL", &
+                style="UNDERLINE", trim="NO")
 
 ! TYPE(DISP_SETTINGS), PARAMETER :: DisplayProfileOriginal = DISP_SETTINGS()
 
