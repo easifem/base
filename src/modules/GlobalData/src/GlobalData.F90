@@ -62,6 +62,8 @@
 !   polynomial names
 ! - [test 2](|base|GlobalData/examples/PolynomialNames_test_2.F90)
 !   triangle node codes
+! - [test 3](|base|GlobalData/examples/PolynomialNames_test_3.F90)
+!   Lagrange interpolation point names
 ! - [test 1](|base|GlobalData/examples/VoigtForm_test_1.F90)
 !   Voigt forms
 
@@ -710,8 +712,8 @@ INTEGER(I4B), PARAMETER :: GaussLobattoLIP = GaussLobatto
 !! Gauss-Lobatto interpolation points
 INTEGER(I4B), PARAMETER :: GaussLegendreLIP = GaussLegendre
 !! Gauss-Legendre interpolation points
-INTEGER(I4B), PARAMETER :: ChebyshevLIP = Chebyshev
-!! Same as `Chebyshev`. It has the same value as `GaussLegendreLIP`.
+INTEGER(I4B), PARAMETER :: ChebyshevLIP = GaussChebyshev
+!! Gauss-Chebyshev interpolation points
 
 ! Types of element. The codes come from the Gmsh element names in
 ! `ElementNames.txt`. Each name ends in the number of nodes.
