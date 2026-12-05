@@ -789,10 +789,8 @@ END INTERFACE
 ! The pattern follows the rules of `Matchw`.
 ! It defaults to `"*"`, which matches every name.
 !
-! @warning
-! The directory must exist. Otherwise the result is not allocated, and
-! using it is invalid.
-! @endwarning
+! If the directory cannot be opened, the result is an empty array.
+! `System_Opendir` then prints a message.
 !
 ! @note
 ! Blanks fill each name up to the length of the longest name.
@@ -800,11 +798,13 @@ END INTERFACE
 ! @endnote
 !
 ! Returns:
-!   `System_Dir` : `CHARACTER(:), ALLOCATABLE` - matching names
+!   `System_Dir` : `CHARACTER(:), ALLOCATABLE` - matching names, size 0
+!   if the directory cannot be opened
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Dir_test_1.F90)
+! - [test 2](|base|System/examples/System_Dir_test_2.F90)
 
 INTERFACE
   MODULE FUNCTION System_Dir(directory, pattern)

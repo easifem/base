@@ -404,36 +404,49 @@ IF (PRESENT(pattern)) THEN
 ELSE
   wild = '*'
 END IF
-IF (PRESENT(directory)) THEN !--- open directory stream to read from
+IF (PRESENT(directory)) THEN
   CALL system_opendir(directory, dir, ierr)
 ELSE
   CALL system_opendir('.', dir, ierr)
 END IF
-IF (ierr .EQ. 0) THEN
-  DO i = 1, 2 !--- read directory stream twice, first time to get size
-    DO
-      CALL system_readdir(dir, filename, ierr)
-      IF (filename .EQ. ' ') EXIT
-      IF (wild .NE. '*') THEN
-        IF (.NOT. matchw(filename, wild)) CYCLE ! Call a wildcard matching routine.
-      END IF
-      icount = icount + 1
-      SELECT CASE (i)
-      CASE (1)
-        longest = MAX(longest, LEN(filename))
-      CASE (2)
-        system_dir(icount) = filename
-      END SELECT
-    END DO
-    IF (i .EQ. 1) THEN
-      CALL system_rewinddir(dir)
-      IF (ALLOCATED(system_dir)) DEALLOCATE (system_dir)
-      ALLOCATE (CHARACTER(len=longest) :: system_dir(icount))
-      icount = 0
-    END IF
-  END DO
+IF (ierr .NE. 0) THEN
+  ! The directory could not be opened: return an empty list
+  ALLOCATE (CHARACTER(len=0) :: system_dir(0))
+  RETURN
 END IF
-CALL system_closedir(dir, ierr) !--- close directory stream
+
+! Read the directory stream twice: first to get the size, then to fill
+DO i = 1, 2
+  readLoop: DO
+    CALL system_readdir(dir, filename, ierr)
+    ! ierr is non-zero at the end of the stream
+    IF (ierr .NE. 0) EXIT readLoop
+    IF (wild .NE. '*') THEN
+      IF (.NOT. matchw(filename, wild)) CYCLE readLoop
+    END IF
+    IF (i .EQ. 2) THEN
+      ! The directory may have grown after the first pass
+      IF (icount .GE. SIZE(system_dir)) EXIT readLoop
+    END IF
+    icount = icount + 1
+    IF (i .EQ. 1) THEN
+      longest = MAX(longest, LEN(filename))
+    ELSE
+      system_dir(icount) = filename
+    END IF
+  END DO readLoop
+  IF (i .EQ. 1) THEN
+    CALL system_rewinddir(dir)
+    ALLOCATE (CHARACTER(len=longest) :: system_dir(icount))
+    system_dir = ' '
+    icount = 0
+  END IF
+END DO
+
+! The directory may have shrunk after the first pass
+IF (icount .LT. SIZE(system_dir)) system_dir = system_dir(1:icount)
+
+CALL system_closedir(dir, ierr)
 END PROCEDURE system_dir
 
 !----------------------------------------------------------------------------
