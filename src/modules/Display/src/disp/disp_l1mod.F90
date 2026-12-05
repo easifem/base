@@ -169,7 +169,7 @@ FUNCTION tostring_f_log1(x, fmt) RESULT(st)
   CHARACTER(widthmax_log1(fmt)) :: sa(SIZE(x))
   INTEGER :: w, d
   LOGICAL :: gedit
-  CHARACTER(nnblk(fmt) + 2) :: fmt1
+  CHARACTER(nnblk(fmt) + 5) :: fmt1
   CALL readfmt(fmt, fmt1, w, d, gedit)
   IF (w <= 0) THEN; st = errormsg; RETURN; END IF
   WRITE (sa, fmt1) x
@@ -182,7 +182,7 @@ PURE FUNCTION len_f_log1(x, fmt) RESULT(wtot)
   CHARACTER(*), INTENT(in) :: fmt
   INTEGER :: wtot, w, d
   LOGICAL :: gedit
-  CHARACTER(nnblk(fmt) + 2) :: fmt1
+  CHARACTER(nnblk(fmt) + 5) :: fmt1
   CALL readfmt(fmt, fmt1, w, d, gedit)
   IF (w <= 0) THEN; wtot = LEN(errormsg); RETURN; END IF
   IF (tosset0%trimb == 'YES') wtot = SIZE(x)
