@@ -102,6 +102,9 @@ TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfilePrint = &
 ! TYPE(DISP_SETTINGS), PARAMETER :: DisplayProfileOriginal = DISP_SETTINGS()
 
 LOGICAL(LGT) :: defaultSettingSet = .FALSE.
+!$OMP THREADPRIVATE(defaultSettingSet)
+!! True after the settings of this thread are loaded;
+!! threadprivate like DEFSET, so each thread loads the profile
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -130,6 +133,10 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 ! call loads [[Display_Method:DisplayProfileTerminal]]. Call
 ! `setDisplayProfile` to use another profile.
 !
+! With OpenMP, each thread has its own settings and its own output
+! buffers, so `Display` can be called inside a parallel region. In each
+! thread, the first call loads `DisplayProfileTerminal`.
+!
 ! @note
 ! On `stdout` and `stderr`, long vectors and matrices show only their
 ! corner entries. Any other unit gets every entry.
@@ -148,6 +155,8 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 !   matrices
 ! - [test 5](|base|Display/examples/Display_test_5.F90)
 !   rank 3 and rank 4 arrays
+! - [test 10](|base|Display/examples/Display_test_10.F90)
+!   calls in an OpenMP parallel region
 !
 ! See also: [[Display_Str]], [[Display_Real64]],
 ! [[Display_Vector_Real64]], [[Display_Mat2_Real64]]
@@ -294,6 +303,12 @@ END FUNCTION GetDisplayOrient
 ! is absent. All routines use the setting `advance` when the argument
 ! `advance` is absent. Scalars and strings ignore `style`.
 ! Calls of `DISP` use all settings.
+! @endnote
+!
+! @note
+! With OpenMP, each thread has its own settings. This routine changes
+! only the settings of the calling thread. In another thread, the first
+! call of `Display` loads `DisplayProfileTerminal`.
 ! @endnote
 !
 ! Examples

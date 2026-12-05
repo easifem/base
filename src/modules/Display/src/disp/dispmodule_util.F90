@@ -96,6 +96,8 @@ TYPE boxlist
 END TYPE boxlist
 !
 TYPE(boxlist), POINTER :: firstboxlist => NULL()
+!$OMP THREADPRIVATE(firstboxlist)
+! Each thread has its own box lists, so threads do not share them
 ! ************************ END OF BOX-PACKAGE DECLARATIONS ******************************
 
 CONTAINS
