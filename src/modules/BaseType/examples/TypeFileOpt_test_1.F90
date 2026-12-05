@@ -50,10 +50,4 @@ BLOCK
   CALL OK(opt%space .EQ. " ", "space")
 END BLOCK
 
-! Test 4: newline contains a line feed
-BLOCK
-  CALL OK(INDEX(opt%newline, CHAR_LF) .GT. 0, &
-          "newline contains a line feed")
-END BLOCK
-
 END PROGRAM main

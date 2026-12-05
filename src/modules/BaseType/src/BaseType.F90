@@ -4598,8 +4598,6 @@ TYPE :: FileOpt_
   !! the comma character
   CHARACTER(1) :: lf = CHAR_LF
   !! the line feed character
-  CHARACTER(2) :: newline = "\n"
-  !! the two characters backslash and n
   CHARACTER(1) :: space = " "
   !! the blank character
 
