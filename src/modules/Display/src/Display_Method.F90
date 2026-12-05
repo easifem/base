@@ -2234,21 +2234,31 @@ END SUBROUTINE EqualLine
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-09-21
-! summary: Writes the current date and time on `stdout`
+! summary: Writes the current date and time
 !
 ! This subroutine writes one line with the current date and time.
 ! The line looks like `26 November 2026  3:07:45.123 PM`.
 ! The time uses a 12 hour clock and shows milliseconds.
+! The hour after midnight is shown as 12, for example `12:30:00.000 AM`.
 ! At exactly 12:00:00 it shows `Noon` instead of `PM`.
+! At exactly 00:00:00 it shows `Midnight` instead of `AM`.
 !
-! The subroutine has no arguments and always writes on `stdout`.
+! By default the line goes to `stdout`. Use `unitNo` to write it to
+! another unit. Use `values` to write a given time instead of the
+! current time.
 !
 ! Examples
 !
 ! - [test 1](|base|Display/examples/TIMESTAMP_test_1.F90)
+! - [test 2](|base|Display/examples/TIMESTAMP_test_2.F90)
 
-SUBROUTINE TIMESTAMP()
-  ! Define Intent of dummy Variable
+SUBROUTINE TIMESTAMP(unitNo, values)
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitNo
+  !! unit number of the output file; default is `stdout`
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: values(8)
+  !! date and time in the layout of `values` of `DATE_AND_TIME`;
+  !! default is the current date and time
+  ! Internal variables
   CHARACTER(8) :: ampm
   INTEGER(I4B) :: d
   INTEGER(I4B) :: h
@@ -2260,41 +2270,36 @@ SUBROUTINE TIMESTAMP()
                           'September', 'October  ', 'November ', 'December '/)
   INTEGER(I4B) :: n
   INTEGER(I4B) :: s
-  INTEGER(I4B) :: values(8)
+  INTEGER(I4B) :: vals(8)
   INTEGER(I4B) :: y
+  INTEGER(I4B) :: iunit
 
-  CALL DATE_AND_TIME(values=values)
-
-  y = values(1)
-  m = values(2)
-  d = values(3)
-  h = values(5)
-  n = values(6)
-  s = values(7)
-  mm = values(8)
-
-  IF (h < 12) THEN
-    ampm = 'AM'
-  ELSE IF (h == 12) THEN
-    IF (n == 0 .AND. s == 0) THEN
-      ampm = 'Noon'
-    ELSE
-      ampm = 'PM'
-    END IF
+  IF (PRESENT(values)) THEN
+    vals = values
   ELSE
-    h = h - 12
-    IF (h < 12) THEN
-      ampm = 'PM'
-    ELSE IF (h == 12) THEN
-      IF (n == 0 .AND. s == 0) THEN
-        ampm = 'Midnight'
-      ELSE
-        ampm = 'AM'
-      END IF
-    END IF
+    CALL DATE_AND_TIME(values=vals)
   END IF
+  iunit = stdout
+  IF (PRESENT(unitNo)) iunit = unitNo
 
-  WRITE (*, '(8x, i2,1x,a,1x,i4,2x,i2,a1,i2.2,a1,i2.2,a1,i3.3,1x,a)') &
+  y = vals(1)
+  m = vals(2)
+  d = vals(3)
+  h = vals(5)
+  n = vals(6)
+  s = vals(7)
+  mm = vals(8)
+
+  ! Hours 0 to 11 are AM, 12 to 23 are PM
+  ampm = MERGE('AM', 'PM', h < 12)
+  IF (n == 0 .AND. s == 0) THEN
+    IF (h == 0) ampm = 'Midnight'
+    IF (h == 12) ampm = 'Noon'
+  END IF
+  ! Hours 0 and 12 show 12, hour 13 shows 1
+  h = MOD(h + 11, 12) + 1
+
+  WRITE (iunit, '(8x, i2,1x,a,1x,i4,2x,i2,a1,i2.2,a1,i2.2,a1,i3.3,1x,a)') &
     d, TRIM(month(m)), y, h, ':', n, ':', s, '.', mm, TRIM(ampm)
 
 END SUBROUTINE TIMESTAMP

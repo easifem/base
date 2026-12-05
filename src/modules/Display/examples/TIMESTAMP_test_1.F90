@@ -7,7 +7,7 @@ USE Display_Method, ONLY: TIMESTAMP
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
-! Test 1: TIMESTAMP has no unit argument, so only check that it runs
+! Test 1: without arguments TIMESTAMP writes the current time on stdout
 CALL TIMESTAMP()
 CALL OK(.TRUE., "TIMESTAMP runs")
 
