@@ -819,12 +819,14 @@ SUBROUTINE clearboxlist(unit)
   ! Deallocate all boxes associated with unit
   INTEGER, INTENT(in) :: unit
   TYPE(boxnode), POINTER :: p, q
-  TYPE(boxlist), POINTER :: blp
+  TYPE(boxlist), POINTER :: blp, prev
+  NULLIFY (prev)
   blp => firstboxlist
-  DO WHILE (ASSOCIATED(blp))
-    IF (blp%unit == unit) EXIT
+  searchLoop: DO WHILE (ASSOCIATED(blp))
+    IF (blp%unit == unit) EXIT searchLoop
+    prev => blp
     blp => blp%nextboxlist
-  END DO
+  END DO searchLoop
   IF (.NOT. ASSOCIATED(blp)) RETURN
   p => blp%firstbox
   DO WHILE (ASSOCIATED(p))
@@ -833,7 +835,10 @@ SUBROUTINE clearboxlist(unit)
     DEALLOCATE (q%box)
     DEALLOCATE (q)
   END DO
-  IF (ASSOCIATED(firstboxlist, blp)) THEN
+  ! Unlink blp from the list before freeing it
+  IF (ASSOCIATED(prev)) THEN
+    prev%nextboxlist => blp%nextboxlist
+  ELSE
     firstboxlist => blp%nextboxlist
   END IF
   DEALLOCATE (blp)
