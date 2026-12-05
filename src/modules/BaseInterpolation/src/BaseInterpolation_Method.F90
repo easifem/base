@@ -326,6 +326,11 @@ END FUNCTION BaseType_ToInteger
 ! `RadauRight`.
 ! An example is `GaussLegendreRadauLeft`.
 !
+! The names of the triangle points are also valid: `ChenBabuska`,
+! `Hesthaven`, `Fekete`, `BlythPozLegendre`, `BlythPozChebyshev`,
+! `IsaacLegendre` and `IsaacChebyshev`.
+! The old spelling `Feket` gives the same code as `Fekete`.
+!
 ! @note
 ! An unknown name does not stop the program. The routine returns `-1`.
 ! @endnote
@@ -336,6 +341,7 @@ END FUNCTION BaseType_ToInteger
 ! Examples
 !
 ! - [test 1](|base|BaseInterpolation/examples/InterpolationPoint_ToInteger_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/InterpolationPoint_ToInteger_test_2.F90)
 !
 ! See also: [[InterpolationPoint_ToChar]]
 
@@ -416,6 +422,27 @@ FUNCTION InterpolationPoint_ToInteger(name) RESULT(ans)
 
   CASE ("GAUSSULTRASPHERICALRADAURIGHT")
     ans = ip%GaussUltrasphericalRadauRight
+
+  CASE ("CHENBABUSKA")
+    ans = ip%ChenBabuska
+
+  CASE ("HESTHAVEN")
+    ans = ip%Hesthaven
+
+  CASE ("FEKETE", "FEKET")
+    ans = ip%Feket
+
+  CASE ("BLYTHPOZLEGENDRE")
+    ans = ip%BlythPozLegendre
+
+  CASE ("BLYTHPOZCHEBYSHEV")
+    ans = ip%BlythPozChebyshev
+
+  CASE ("ISAACLEGENDRE")
+    ans = ip%IsaacLegendre
+
+  CASE ("ISAACCHEBYSHEV")
+    ans = ip%IsaacChebyshev
 
   CASE DEFAULT
 
@@ -832,10 +859,10 @@ END FUNCTION BaseType_ToChar
 ! The name is in mixed case, such as `"GaussLegendre"`.
 ! If `isUpper` is true, the name is in upper case.
 !
-! @warning
-! For an unknown code, the routine prints an error message and stops
-! the program.
-! @endwarning
+! @note
+! For an unknown code, the routine prints an error message and returns
+! an empty string.
+! @endnote
 !
 ! Returns:
 !   ans : TYPE(String) - name of the interpolation point type
@@ -876,10 +903,14 @@ END FUNCTION InterpolationPoint_ToString
 ! `Radau`, `RadauLeft` and `RadauRight`. `Center` and `Equidistance`
 ! have no variants.
 !
-! @warning
-! For an unknown code, the routine prints an error message and stops
-! the program.
-! @endwarning
+! The routine also knows the triangle points `ChenBabuska`,
+! `Hesthaven`, `Fekete`, `BlythPozLegendre`, `BlythPozChebyshev`,
+! `IsaacLegendre` and `IsaacChebyshev`.
+!
+! @note
+! For an unknown code, the routine prints an error message and returns
+! an empty string. It does not stop the program.
+! @endnote
 !
 ! Returns:
 !   ans : CHARACTER(:), ALLOCATABLE - name of the interpolation point type
@@ -887,6 +918,7 @@ END FUNCTION InterpolationPoint_ToString
 ! Examples
 !
 ! - [test 1](|base|BaseInterpolation/examples/InterpolationPoint_ToChar_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/InterpolationPoint_ToChar_test_2.F90)
 !
 ! See also: [[InterpolationPoint_ToString]],
 ! [[InterpolationPoint_ToInteger]]
@@ -1061,12 +1093,61 @@ FUNCTION InterpolationPoint_ToChar(name, isUpper) RESULT(ans)
       ans = "GaussUltrasphericalRadauRight"
     END IF
 
+  CASE (ip%ChenBabuska)
+    IF (isUpper0) THEN
+      ans = "CHENBABUSKA"
+    ELSE
+      ans = "ChenBabuska"
+    END IF
+
+  CASE (ip%Hesthaven)
+    IF (isUpper0) THEN
+      ans = "HESTHAVEN"
+    ELSE
+      ans = "Hesthaven"
+    END IF
+
+  CASE (ip%Feket)
+    IF (isUpper0) THEN
+      ans = "FEKETE"
+    ELSE
+      ans = "Fekete"
+    END IF
+
+  CASE (ip%BlythPozLegendre)
+    IF (isUpper0) THEN
+      ans = "BLYTHPOZLEGENDRE"
+    ELSE
+      ans = "BlythPozLegendre"
+    END IF
+
+  CASE (ip%BlythPozChebyshev)
+    IF (isUpper0) THEN
+      ans = "BLYTHPOZCHEBYSHEV"
+    ELSE
+      ans = "BlythPozChebyshev"
+    END IF
+
+  CASE (ip%IsaacLegendre)
+    IF (isUpper0) THEN
+      ans = "ISAACLEGENDRE"
+    ELSE
+      ans = "IsaacLegendre"
+    END IF
+
+  CASE (ip%IsaacChebyshev)
+    IF (isUpper0) THEN
+      ans = "ISAACCHEBYSHEV"
+    ELSE
+      ans = "IsaacChebyshev"
+    END IF
+
   CASE DEFAULT
-    CALL Errormsg(msg="No case found for given quadratureType name", &
-                  routine="BaseInterpolation_ToChar()", &
+    CALL Errormsg(msg="No case found for interpolation point code = " &
+                  //Tostring(name), &
+                  routine="InterpolationPoint_ToChar()", &
                   file=__FILE__, line=__LINE__, unitno=stderr)
     ans = ""
-    STOP
   END SELECT
 
 END FUNCTION InterpolationPoint_ToChar
