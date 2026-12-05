@@ -34,7 +34,8 @@ CALL setDisplayProfile(DisplayProfileTerminal)
 ! Test 1: the vector is a row on unit u
 CALL ReadLines(u, lines, n)
 CALL OK(n .EQ. 5, "profile: five lines")
-CALL OK(lines(1) .EQ. "v", "profile: message")
+! The UNDERLINE style centres the title over the vector
+CALL OK(ADJUSTL(lines(1)) .EQ. "v", "profile: message")
 CALL OK(lines(3) .EQ. "10  20  30", "profile: row")
 
 ! Test 2: a scalar and a string go to unit u too
@@ -44,7 +45,7 @@ CALL OK(lines(5) .EQ. "text", "profile: string")
 ! Test 3: the arguments of the call win
 CALL ReadLines(u2, lines, n)
 CALL OK(n .EQ. 6, "arguments: six lines")
-CALL OK(lines(2) .EQ. "w", "arguments: message")
+CALL OK(ADJUSTL(lines(2)) .EQ. "w", "arguments: message")
 CALL OK(lines(4) .EQ. "10", "arguments: column")
 
 CONTAINS
