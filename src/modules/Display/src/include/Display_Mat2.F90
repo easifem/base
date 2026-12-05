@@ -22,7 +22,7 @@ INTEGER(I4B) :: ii, ff, mm, nn
 CHARACTER(3) :: orient_
 
 CALL setDefaultSettings
-IF (PRESENT(unitNo)) THEN; I = unitNo; ELSE; I = stdout; END IF
+I = GetDisplayUnit(unitNo)
 
 IF (PRESENT(full)) THEN
   full_ = full

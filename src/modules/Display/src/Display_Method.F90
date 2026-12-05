@@ -63,6 +63,7 @@ CHARACTER(*), PARAMETER :: COLOR_STYLE = "BOLD_ON"
 ! - A comma and two blanks separate items on the same line.
 ! - Strings are not trimmed.
 ! - Zeros show as numbers.
+! - The output unit is `stdout`.
 !
 ! Use the argument `zeroas` of `setDisplayProfile` to show zeros
 ! as another string.
@@ -73,12 +74,13 @@ CHARACTER(*), PARAMETER :: COLOR_STYLE = "BOLD_ON"
 !
 ! - [test 1](|base|Display/examples/setDisplayProfile_test_1.F90)
 ! - [test 3](|base|Display/examples/setDisplayProfile_test_3.F90)
+! - [test 4](|base|Display/examples/setDisplayProfile_test_4.F90)
 !
 ! See also: [[Display_Method:DisplayProfilePrint]]
 
 TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfileTerminal = &
   DISP_SETTINGS(advance="YES", matsep=",  ", matseplen=3, orient="COL", &
-                style="UNDERLINE", trim="NO")
+                style="UNDERLINE", trim="NO", unit=stdout)
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-09-21
@@ -99,7 +101,7 @@ TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfileTerminal = &
 
 TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfilePrint = &
   DISP_SETTINGS(advance="YES", matsep=",  ", matseplen=3, orient="COL", &
-                style="UNDERLINE", trim="NO")
+                style="UNDERLINE", trim="NO", unit=stdout)
 
 ! TYPE(DISP_SETTINGS), PARAMETER :: DisplayProfileOriginal = DISP_SETTINGS()
 
@@ -125,7 +127,8 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 !
 ! Every specific procedure takes `msg`, the text written before the
 ! value. The optional argument `unitNo` selects the output unit. The
-! default is `stdout`.
+! default is the unit of the current display profile, which is
+! `stdout` unless `setDisplayProfile` changed it.
 !
 ! The output style comes from the current display profile. The first
 ! call loads [[Display_Method:DisplayProfileTerminal]]. Call
@@ -221,6 +224,55 @@ SUBROUTINE setDefaultSettings
 END SUBROUTINE setDefaultSettings
 
 !----------------------------------------------------------------------------
+!                                                             GetDisplayUnit
+!----------------------------------------------------------------------------
+
+! Returns `unitNo` if it is present.
+! Otherwise returns the unit of the current display profile.
+
+FUNCTION GetDisplayUnit(unitNo) RESULT(ans)
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitNo
+  !! unit number given by the caller
+  INTEGER(I4B) :: ans
+  !! unit number to use
+  TYPE(DISP_SETTINGS) :: ds
+
+  IF (PRESENT(unitNo)) THEN
+    ans = unitNo
+    RETURN
+  END IF
+  ds = DISP_GET()
+  ans = ds%unit
+END FUNCTION GetDisplayUnit
+
+!----------------------------------------------------------------------------
+!                                                           GetDisplayOrient
+!----------------------------------------------------------------------------
+
+! Returns `"row"` or `"col"`.
+! If `orient` is present, a value that starts with `r` or `R` gives
+! `"row"`. Otherwise the orient of the current display profile is used.
+
+FUNCTION GetDisplayOrient(orient) RESULT(ans)
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
+  !! orient given by the caller
+  CHARACTER(3) :: ans
+  !! `"row"` or `"col"`
+  TYPE(DISP_SETTINGS) :: ds
+  LOGICAL(LGT) :: isrow
+
+  IF (PRESENT(orient)) THEN
+    isrow = .FALSE.
+    IF (LEN(orient) .GT. 0) isrow = SCAN(orient(1:1), "rR") .GT. 0
+  ELSE
+    ds = DISP_GET()
+    isrow = ds%orient .EQ. "ROW"
+  END IF
+  ans = "col"
+  IF (isrow) ans = "row"
+END FUNCTION GetDisplayOrient
+
+!----------------------------------------------------------------------------
 !                                                          setDisplayProfile
 !----------------------------------------------------------------------------
 
@@ -240,15 +292,17 @@ END SUBROUTINE setDefaultSettings
 ! @endwarning
 !
 ! @note
-! `Display` ignores the settings `unit` and `orient`. It uses its own
-! arguments or their defaults. Scalars also ignore `style`.
-! Calls of `DISP` use all settings.
+! `Display` uses the setting `unit` when its argument `unitNo` is
+! absent. Vectors use the setting `orient` when the argument `orient`
+! is absent. Scalars and strings ignore `style`, and strings ignore
+! `advance`. Calls of `DISP` use all settings.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|Display/examples/setDisplayProfile_test_1.F90)
 ! - [test 2](|base|Display/examples/setDisplayProfile_test_2.F90)
+! - [test 4](|base|Display/examples/setDisplayProfile_test_4.F90)
 !
 ! See also: [[Display]]
 
@@ -274,7 +328,8 @@ SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
   !! title style: `"LEFT"`, `"ABOVE"`, `"PAD"`, `"UNDERLINE"`
   !! or `"NUMBER"`
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: unit
-  !! unit number used by `DISP`; `Display` ignores it
+  !! unit number used by `DISP`, and by `Display` when `unitNo` is
+  !! absent
   CHARACTER(*), OPTIONAL, INTENT(IN) :: zeroas
   !! string displayed instead of zeros
   CALL DISP_SET(DispProfile)
@@ -316,7 +371,7 @@ SUBROUTINE Display_Str(msg, unitno, advance)
 
   CALL setDefaultSettings
 
-  i = stdout; IF (PRESENT(unitno)) i = unitno
+  i = GetDisplayUnit(unitno)
   bool1 = .TRUE.; IF (PRESENT(advance)) bool1 = advance
 
   IF (bool1) THEN
@@ -683,7 +738,8 @@ SUBROUTINE Display_Vector_Logical(val, msg, unitNo, orient, full, advance)
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
   !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
+  !! `"row"` writes a row, `"col"` writes a column;
+  !! default is the orient of the display profile (`"col"`)
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
   !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
@@ -726,7 +782,8 @@ SUBROUTINE Display_Vector_Real64(val, msg, unitNo, orient, full, advance)
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
   !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
+  !! `"row"` writes a row, `"col"` writes a column;
+  !! default is the orient of the display profile (`"col"`)
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
   !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
@@ -765,7 +822,8 @@ SUBROUTINE Display_Vector_Real32(val, msg, unitNo, orient, full, advance)
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
   !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
+  !! `"row"` writes a row, `"col"` writes a column;
+  !! default is the orient of the display profile (`"col"`)
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
   !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
@@ -808,7 +866,8 @@ SUBROUTINE Display_Vector_Cmplx64(val, msg, unitNo, orient, full, advance)
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
   !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
+  !! `"row"` writes a row, `"col"` writes a column;
+  !! default is the orient of the display profile (`"col"`)
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
   !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
@@ -847,7 +906,8 @@ SUBROUTINE Display_Vector_Cmplx32(val, msg, unitNo, orient, full, advance)
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
   !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
+  !! `"row"` writes a row, `"col"` writes a column;
+  !! default is the orient of the display profile (`"col"`)
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
   !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
@@ -890,7 +950,8 @@ SUBROUTINE Display_Vector_Int32(val, msg, unitNo, orient, full, advance)
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
   !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
+  !! `"row"` writes a row, `"col"` writes a column;
+  !! default is the orient of the display profile (`"col"`)
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
   !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
@@ -929,7 +990,8 @@ SUBROUTINE Display_Vector_Int64(val, msg, unitNo, orient, full, advance)
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
   !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
+  !! `"row"` writes a row, `"col"` writes a column;
+  !! default is the orient of the display profile (`"col"`)
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
   !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
@@ -968,7 +1030,8 @@ SUBROUTINE Display_Vector_Int16(val, msg, unitNo, orient, full, advance)
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
   !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
+  !! `"row"` writes a row, `"col"` writes a column;
+  !! default is the orient of the display profile (`"col"`)
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
   !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
@@ -1007,7 +1070,8 @@ SUBROUTINE Display_Vector_Int8(val, msg, unitNo, orient, full, advance)
   INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
   !! unit number of the output file; default is `stdout`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-  !! `"row"` writes a row, `"col"` writes a column; default is `"col"`
+  !! `"row"` writes a row, `"col"` writes a column;
+  !! default is the orient of the display profile (`"col"`)
   LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
   !! if `.TRUE.`, writes every entry on `stdout`; default is `.FALSE.`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance

@@ -24,20 +24,14 @@ LOGICAL(LGT) :: isok, abool
 CALL setDefaultSettings
 !> main
 
-I = stdout
+! unitNo and orient fall back on the current display profile
+I = GetDisplayUnit(unitNo)
+orient_ = GetDisplayOrient(orient)
 full_ = .FALSE.
-orient_ = "col"
 
-isok = PRESENT(unitNo); IF (isok) I = unitNo
-isok = PRESENT(full); IF (isok) full_ = full
+IF (PRESENT(full)) full_ = full
 isok = (I .NE. stdout) .OR. (I .NE. stderr)
 IF (isok) full_ = .TRUE.
-
-isok = PRESENT(orient)
-IF (isok) THEN
-  abool = (orient(1:1) .EQ. "r") .OR. (orient(1:1) .EQ. "R")
-  IF (abool) orient_ = "row"
-END IF
 
 ss = SIZE(val)
 abool = ss .LE. (minRow + minRow)

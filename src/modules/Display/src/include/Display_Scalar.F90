@@ -18,7 +18,7 @@
 ! Define internal variables
 INTEGER(I4B) :: I
 CALL setDefaultSettings
-I = stdout; IF (PRESENT(unitNo)) I = unitNo
+I = GetDisplayUnit(unitNo)
 #ifdef COLOR_DISP
 CALL DISP( &
   & title=TRIM(colorize(msg, color_fg=COLOR_FG, color_bg=COLOR_BG, &
