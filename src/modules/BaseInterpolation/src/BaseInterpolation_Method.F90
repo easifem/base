@@ -249,6 +249,8 @@ END FUNCTION BaseInterpolation_ToInteger
 ! | `JACO` | `jacobi` |
 ! | `ULTR` | `ultraspherical` |
 ! | `CHEB` | `chebyshev` |
+! | `LOBA` | `lobatto` |
+! | `UNSC` | `unscaledLobatto` |
 !
 ! @note
 ! The routine ignores leading blanks in `name`.
@@ -268,6 +270,7 @@ END FUNCTION BaseInterpolation_ToInteger
 !
 ! - [test 1](|base|BaseInterpolation/examples/BaseType_ToInteger_test_1.F90)
 ! - [test 2](|base|BaseInterpolation/examples/BaseType_ToInteger_test_2.F90)
+! - [test 3](|base|BaseInterpolation/examples/BaseType_ToInteger_test_3.F90)
 !
 ! See also: [[BaseType_ToChar]]
 
@@ -313,6 +316,12 @@ FUNCTION BaseType_ToInteger(name) RESULT(ans)
 
   CASE ("CHEB")
     ans = poly%chebyshev
+
+  CASE ("LOBA")
+    ans = poly%lobatto
+
+  CASE ("UNSC")
+    ans = poly%unscaledLobatto
 
   CASE DEFAULT
     CALL ErrorMsg(msg="NO CASE FOUND for name: "//astr, &
@@ -761,6 +770,8 @@ END FUNCTION BaseInterpolation_ToChar
 ! | `poly%jacobi` | `JacobiInterpolation` |
 ! | `poly%ultraspherical` | `UltrasphericalInterpolation` |
 ! | `poly%chebyshev` | `ChebyshevInterpolation` |
+! | `poly%lobatto` | `LobattoInterpolation` |
+! | `poly%unscaledLobatto` | `UnscaledLobattoInterpolation` |
 !
 ! @warning
 ! For an unknown code, the routine prints an error message and stops
@@ -774,6 +785,7 @@ END FUNCTION BaseInterpolation_ToChar
 ! Examples
 !
 ! - [test 1](|base|BaseInterpolation/examples/BaseType_ToChar_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/BaseType_ToChar_test_2.F90)
 !
 ! See also: [[BaseType_ToInteger]]
 
@@ -860,6 +872,20 @@ FUNCTION BaseType_ToChar(name, isUpper) RESULT(ans)
       ans = "CHEBYSHEVINTERPOLATION"
     ELSE
       ans = "ChebyshevInterpolation"
+    END IF
+
+  CASE (poly%lobatto)
+    IF (isUpper0) THEN
+      ans = "LOBATTOINTERPOLATION"
+    ELSE
+      ans = "LobattoInterpolation"
+    END IF
+
+  CASE (poly%unscaledLobatto)
+    IF (isUpper0) THEN
+      ans = "UNSCALEDLOBATTOINTERPOLATION"
+    ELSE
+      ans = "UnscaledLobattoInterpolation"
     END IF
 
   CASE DEFAULT
