@@ -96,7 +96,7 @@ END PROCEDURE System_Getenv
 
 MODULE PROCEDURE Set_Environment_Variable
 INTEGER :: loc_err
-loc_err = C_Setenv(Str2_Carr(TRIM(NAME)), Str2_Carr(VALUE))
+loc_err = C_Setenv(Str2_Carr(TRIM(NAME)), Str2_Carr(VALUE), 1_C_INT)
 IF (PRESENT(STATUS)) STATUS = Loc_Err
 END PROCEDURE Set_Environment_Variable
 

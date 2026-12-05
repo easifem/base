@@ -1322,11 +1322,9 @@ END INTERFACE
 ! Sets the environment variable `c_name` to the text `c_value`.
 ! This calls the C function `setenv`.
 !
-! @warning
-! The C function has a third argument, `overwrite`. This interface does
-! not pass it, so its value is not defined. An existing variable may
-! keep its old value.
-! @endwarning
+! If the variable exists and `c_overwrite` is not 0, its value is
+! replaced. If `c_overwrite` is 0, the old value is kept, and the call
+! still returns 0.
 !
 ! @note
 ! `c_name` and `c_value` must end with `C_NULL_CHAR`.
@@ -1338,17 +1336,20 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|System/examples/C_Setenv_test_1.F90)
+! - [test 2](|base|System/examples/C_Setenv_test_2.F90)
 !
 ! See also: [[Set_Environment_Variable]], [[C_Unsetenv]]
 
 INTERFACE
-  INTEGER(kind=C_INT) FUNCTION C_Setenv(C_Name, C_VALUE) &
+  INTEGER(kind=C_INT) FUNCTION C_Setenv(C_Name, C_VALUE, c_overwrite) &
     BIND(C, NAME="setenv")
     IMPORT C_INT, C_CHAR
     CHARACTER(kind=C_CHAR) :: C_Name(*)
     !! name of the variable, ended by `C_NULL_CHAR`
     CHARACTER(kind=C_CHAR) :: C_VALUE(*)
     !! new value, ended by `C_NULL_CHAR`
+    INTEGER(kind=C_INT), VALUE, INTENT(IN) :: c_overwrite
+    !! non-zero to replace an existing value, 0 to keep it
   END FUNCTION C_Setenv
 END INTERFACE
 
