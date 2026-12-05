@@ -120,18 +120,18 @@ END FUNCTION BaseContinuityPointer_FromString
 ! date:  2023-08-09
 ! summary:  Copies a continuity object, `obj1 = obj2`
 !
-! Makes `obj1` an object of the same type as `obj2`.
-! The type can be `H1_`, `HDiv_`, `HCurl_` or `DG_`.
-! If `obj1` is already allocated, the routine deallocates it first.
+! Makes `obj1` a copy of `obj2`, with the same dynamic type.
+! The type is usually `H1_`, `HDiv_`, `HCurl_` or `DG_`.
+! Any old value of `obj1` is replaced.
 !
-! @warning
-! If `obj2` has none of these types, the routine prints an error
-! message and stops the program.
-! @endwarning
+! The routine copies `obj2` into a temporary first.
+! Then it moves the temporary into `obj1`.
+! So the self-assignment `obj = obj` keeps the type of `obj`.
 !
 ! Examples
 !
 ! - [test 1](|base|BaseContinuity/examples/Assignment_test_1.F90)
+! - [test 2](|base|BaseContinuity/examples/Assignment_test_2.F90)
 !
 ! See also: [[BaseContinuity_FromString]]
 
@@ -141,30 +141,12 @@ SUBROUTINE BaseContinuity_Copy(obj1, obj2)
   CLASS(BaseContinuity_), INTENT(IN) :: obj2
   !! the object to copy
 
-  IF (ALLOCATED(obj1)) THEN
-    DEALLOCATE (obj1)
-  END IF
+  ! internal variables
+  CLASS(BaseContinuity_), ALLOCATABLE :: temp
 
-  SELECT TYPE (obj2)
-  CLASS IS (H1_)
-    ALLOCATE (H1_ :: obj1)
-
-  CLASS IS (HDiv_)
-    ALLOCATE (HDiv_ :: obj1)
-
-  CLASS IS (HCurl_)
-    ALLOCATE (HCurl_ :: obj1)
-
-  CLASS IS (DG_)
-    ALLOCATE (DG_ :: obj1)
-
-  CLASS DEFAULT
-    CALL ErrorMsg(msg="NO CASE FOUND for type of obj2", &
-                  routine="BaseContinuity_Copy()", line=__LINE__, &
-                  unitno=stderr, file=__FILE__)
-    STOP
-
-  END SELECT
+  ! Copy obj2 before obj1 is touched, so obj1 = obj1 is safe
+  ALLOCATE (temp, SOURCE=obj2)
+  CALL MOVE_ALLOC(temp, obj1)
 END SUBROUTINE BaseContinuity_Copy
 
 !----------------------------------------------------------------------------
