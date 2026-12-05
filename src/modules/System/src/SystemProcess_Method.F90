@@ -172,14 +172,14 @@ END INTERFACE
 ! The test mode `T` sets `NAMEOUT` to blanks.
 ! Any other selector prints a message and sets `NAMEOUT` to `UNKNOWN`.
 !
-! @warning
-! `NAMEOUT` must be longer than the result.
-! Otherwise the routine reads memory past the end of `NAMEOUT`.
-! @endwarning
+! If the result is longer than `NAMEOUT`, the routine keeps only the
+! first `LEN(NAMEOUT)` characters. A shorter result is padded with
+! blanks.
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Uname_test_1.F90)
+! - [test 2](|base|System/examples/System_Uname_test_2.F90)
 
 INTERFACE
   MODULE SUBROUTINE System_Uname(WHICH, NAMEOUT)

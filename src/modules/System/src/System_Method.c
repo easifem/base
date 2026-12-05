@@ -267,26 +267,29 @@ void system_unbuffer() {
 */
 void my_uname(char *which, char *string, int *stringlen) {
   struct utsname name;
-  int j;
+  const char *text;
+  size_t n;
+  size_t len;
+  len = (*stringlen > 0) ? (size_t)*stringlen : 0;
   if (uname(&name) == -1) {
     fprintf(stderr, "*my_uname* cannot get system name\n");
-    strncpy(string, "UNKNOWN", *stringlen);
+    text = "UNKNOWN";
   } else {
     switch (*which) {
     case 's':
-      strncpy(string, name.sysname, *stringlen);
+      text = name.sysname;
       break;
     case 'n':
-      strncpy(string, name.nodename, *stringlen);
+      text = name.nodename;
       break;
     case 'r':
-      strncpy(string, name.release, *stringlen);
+      text = name.release;
       break;
     case 'v':
-      strncpy(string, name.version, *stringlen);
+      text = name.version;
       break;
     case 'm':
-      strncpy(string, name.machine, *stringlen);
+      text = name.machine;
       break;
     case 'T':
       fprintf(stderr, "*my_uname* sysname:  %s\n", name.sysname);
@@ -294,20 +297,23 @@ void my_uname(char *which, char *string, int *stringlen) {
       fprintf(stderr, "*my_uname* release:  %s\n", name.release);
       fprintf(stderr, "*my_uname* version:  %s\n", name.version);
       fprintf(stderr, "*my_uname* machine:  %s\n", name.machine);
-      strncpy(string, "", *stringlen);
+      text = "";
       break;
     default:
+      /* string is a Fortran variable without a null character, so do
+         not print it */
       fprintf(stderr, "*my_uname* error: unknown switch %c \n", *which);
-      fprintf(stderr, "*my_uname* my_uname:%s:%c:%d\n", string, *which,
-              *stringlen);
-      strncpy(string, "UNKNOWN", *stringlen);
+      text = "UNKNOWN";
     }
   }
   /*
-     remove null string terminator and fill string with blanks for Fortran
+     copy at most len characters and fill the rest with blanks; the
+     Fortran string gets no null character
      */
-  for (j = strlen(string); j < *stringlen; j++) {
-    string[j] = ' ';
+  n = MIN(strlen(text), len);
+  memcpy(string, text, n);
+  if (n < len) {
+    memset(string + n, ' ', len - n);
   }
 }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
