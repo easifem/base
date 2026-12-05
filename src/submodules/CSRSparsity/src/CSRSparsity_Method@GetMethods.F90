@@ -94,6 +94,10 @@ CASE ("+", "-")
     ans = GetNNZ_Add_Subtract(nrow=nrow, ncol=ncol, ja=obj1%JA,  &
       & ia=obj1%IA, jb=obj2%JA, ib=obj2%IA)
   END IF
+CASE DEFAULT
+  ! Unsupported operation. The function is PURE, so it cannot print an
+  ! error message; it returns zero.
+  ans = 0
 END SELECT
 END PROCEDURE obj_GetNNZ_from_operation
 

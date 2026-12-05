@@ -490,8 +490,8 @@ END INTERFACE GetNNZ
 ! count is returned for unsorted columns.
 !
 ! @note
-! Only "+" and "-" are implemented. For any other `op`, including "*",
-! the result is undefined.
+! The function supports "+" and "-". For any other `op`, including "*",
+! it returns 0. It prints no error, since it is `PURE`.
 ! @endnote
 !
 ! @warning
@@ -499,12 +499,17 @@ END INTERFACE GetNNZ
 ! this.
 ! @endwarning
 !
+! Changes:
+!   - 2026-12-05: An unsupported `op` now returns 0. Before, the result
+!     had no defined value.
+!
 ! Returns:
-!   ans : INTEGER(I4B) - nonzeros of the sum
+!   ans : INTEGER(I4B) - nonzeros of the sum, 0 for an unsupported `op`
 !
 ! Examples
 !
 ! - [test 2](|base|CSRSparsity/examples/GetNNZ_test_2.F90)
+! - [test 3](|base|CSRSparsity/examples/GetNNZ_test_3.F90)
 !
 ! See also: [[CSRSparsity_Method:GetNNZ_Add_Subtract]],
 ! [[CSRSparsity_Method:GetNNZ_Add_Subtract_sorted]]
@@ -517,7 +522,7 @@ INTERFACE GetNNZ
     TYPE(CSRSparsity_), INTENT(IN) :: obj2
     !! second sparsity pattern, same shape as `obj1`
     CHARACTER(1), INTENT(IN) :: op
-    !! operation, "+" or "-"
+    !! operation, "+" or "-"; any other value gives 0
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isSorted
     !! set it to true if the columns are sorted in each row of
     !! `obj1` and `obj2`, default is `.FALSE.`
@@ -1202,12 +1207,22 @@ END INTERFACE SetSparsity
 ! and only locks the pattern. This is the case for an object that was
 ! initiated from `IA` and `JA`.
 !
+! If `obj` has no row storage and no `obj%JA`, the pattern is empty.
+! No `SetSparsity(obj, row, col)` call came before. The routine then
+! sets `obj%nnz` to 0 and every entry of `obj%IA` to 1. It allocates
+! `obj%JA` with size 0.
+!
 ! In debug builds, the routine stops when `obj` is not initiated.
+!
+! Changes:
+!   - 2026-12-05: An empty pattern now gives a valid `obj%IA` and a
+!     `obj%JA` of size 0.
 !
 ! Examples
 !
 ! - [test 3](|base|CSRSparsity/examples/SetSparsity_test_3.F90)
 ! - [test 12](|base|CSRSparsity/examples/SetSparsity_test_12.F90)
+! - [test 13](|base|CSRSparsity/examples/SetSparsity_test_13.F90)
 !
 ! See also: [[CSRSparsity_Method:obj_SetSparsity1]]
 
@@ -1362,6 +1377,7 @@ END INTERFACE GetJA
 !
 ! Builds in `symObj` the pattern of a symmetric matrix.
 ! The matrix is defined by one triangle stored in `obj`.
+! The routine first deallocates `symObj`, so no old content stays.
 ! Use `from = "U"` for the upper triangle and `from = "L"` for the lower
 ! one. The letter is not case sensitive. The other triangle of `obj` is
 ! ignored.
@@ -1375,19 +1391,23 @@ END INTERFACE GetJA
 ! entry in that row. `symObj%isDiagStored` is set to `.TRUE.`. The other
 ! flags, `idof` and `jdof` are copied from `obj`.
 !
-! With any other value of `from`, `symObj` stays unchanged. Debug builds
-! also print an error message.
+! With any other value of `from`, the routine deallocates `symObj`, so
+! it stays not initiated. Debug builds also print an error message.
 !
 ! @note
 ! The pattern in `obj` must be square.
 ! @endnote
 !
 ! Changes:
-!   - 2026-11-05: Fixed the last entry of symObj%IA for from = "U".
+!   - 2026-11-05: Fixed the last entry of `symObj%IA` for from = "U".
+!   - 2026-12-05: The routine deallocates `symObj` first. Old row
+!     storage no longer survives. An invalid `from` gives an empty
+!     `symObj`.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRSparsity/examples/GetSym_test_1.F90)
+! - [test 2](|base|CSRSparsity/examples/GetSym_test_2.F90)
 !
 ! See also: [[CSRSparsity_Method:obj_GetNNZ2]]
 
@@ -1408,14 +1428,31 @@ END INTERFACE GetSym
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-01-28
-! summary: Replace a pattern by its symmetric pattern (not implemented)
+! summary: Replace a pattern by its symmetric pattern
 !
-! This routine is meant to be the in-place form of
-! [[CSRSparsity_Method:obj_GetSym1]]. It is not implemented yet.
+! This routine is the in-place form of
+! [[CSRSparsity_Method:obj_GetSym1]]. It builds the symmetric pattern
+! of one triangle of `obj` and stores it back in `obj`.
+! Use `from = "U"` for the upper triangle and `from = "L"` for the lower
+! one. The letter is not case sensitive.
+!
+! The new `obj` has the same content as `symObj` of
+! [[CSRSparsity_Method:obj_GetSym1]]. The routine drops any old row
+! storage of `obj`.
+!
+! With any other value of `from`, `obj` stays unchanged. Debug builds
+! also print an error message.
 !
 ! @note
-! The routine does nothing. It leaves `obj` unchanged.
+! The pattern in `obj` must be square.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-05: Implemented. Before, the routine did nothing.
+!
+! Examples
+!
+! - [test 3](|base|CSRSparsity/examples/GetSym_test_3.F90)
 !
 ! See also: [[CSRSparsity_Method:obj_GetSym1]]
 
