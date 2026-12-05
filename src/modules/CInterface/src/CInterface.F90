@@ -153,7 +153,8 @@ PUBLIC :: ASSIGNMENT(=)
 !    `C_CHAR_PTR` pointer. A null pointer gives a blank `F_string`.
 !    See [[F_String_Assign_C_String]].
 ! 2. `CALL C_F_String(C_string, F_string)`, where `C_string` is an array
-!    of single characters. See [[C_F_String_Chars]].
+!    of single characters. The copy also stops at the end of the array.
+!    See [[C_F_String_Chars]].
 !
 ! Note that the argument order differs between the two forms.
 !
@@ -162,6 +163,7 @@ PUBLIC :: ASSIGNMENT(=)
 ! - [test 1](|base|CInterface/examples/C_F_String_test_1.F90)
 ! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
 ! - [test 3](|base|CInterface/examples/C_F_String_test_3.F90)
+! - [test 4](|base|CInterface/examples/C_F_String_test_4.F90)
 
 INTERFACE C_F_String
   MODULE PROCEDURE F_String_Assign_C_String, C_F_String_Chars
@@ -1105,6 +1107,7 @@ END FUNCTION C_ASSOCIATED_PURE
 ! - [test 1](|base|CInterface/examples/C_F_String_test_1.F90)
 ! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
 ! - [test 3](|base|CInterface/examples/C_F_String_test_3.F90)
+! - [test 4](|base|CInterface/examples/C_F_String_test_4.F90)
 ! - [test 1](|base|CInterface/examples/Assignment_test_1.F90)
 !   with the assignment form
 !
@@ -1127,11 +1130,9 @@ SUBROUTINE F_String_Assign_C_String(F_string, C_string)
   ELSE
 
     CALL C_F_POINTER(C_string, p_chars, [HUGE(0)])
-    i = 1
-
-    DO WHILE ((p_chars(i) .NE. NUL) .AND. (i .LE. LEN(F_string)))
+    DO i = 1, LEN(F_string)
+      IF (p_chars(i) .EQ. NUL) EXIT
       F_string(i:i) = p_chars(i)
-      i = i + 1
     END DO
 
     IF (i .LE. LEN(F_string)) F_string(i:) = ' '
@@ -1147,36 +1148,34 @@ END SUBROUTINE F_String_Assign_C_String
 ! summary: Copy a C string held in a character array to a Fortran string.
 !
 ! Copies the characters of `C_string` to `F_string`.
-! The copy stops at the first `NUL` character or when `F_string` is full.
+! The copy stops at the first `NUL` character, at the end of
+! `C_string`, or when `F_string` is full.
 ! It fills the rest of `F_string` with blanks.
+! `C_string` does not need a `NUL` at the end.
 !
 ! Call it through the generic name [[C_F_String]].
-!
-! @note
-! `C_string` must end with `NUL`, or be at least `LEN(F_string)` long.
-! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/C_F_String_test_1.F90)
 ! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
 ! - [test 3](|base|CInterface/examples/C_F_String_test_3.F90)
+! - [test 4](|base|CInterface/examples/C_F_String_test_4.F90)
 !
 ! See also: [[F_String_Assign_C_String]]
 
 SUBROUTINE C_F_String_Chars(C_string, F_string)
   CHARACTER(1, KIND=C_CHAR), INTENT(IN) :: C_string(:)
-  !! C string as an array of single characters, ended by `NUL`
+  !! C string as an array of single characters, `NUL` at the end optional
   CHARACTER(*), INTENT(OUT) :: F_string
   !! Fortran string that receives the copy, its length is `LEN(F_string)`
 
   ! internal variable
   INTEGER(I4B) :: i
 
-  i = 1
-  DO WHILE (C_string(i) .NE. NUL .AND. i .LE. LEN(F_string))
+  DO i = 1, MIN(LEN(F_string), SIZE(C_string))
+    IF (C_string(i) .EQ. NUL) EXIT
     F_string(i:i) = C_string(i)
-    i = i + 1
   END DO
   IF (i .LE. LEN(F_string)) F_string(i:) = ' '
 END SUBROUTINE C_F_String_Chars
