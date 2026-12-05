@@ -301,7 +301,7 @@ END INTERFACE
 !
 ! Returns the name of the group with the given group ID `gid`.
 ! If no group matches, the function returns an empty string.
-! It also prints a message on `stderr`.
+! It prints nothing. A name longer than 4096 characters is cut.
 !
 ! Returns:
 !   `gname` : `CHARACTER(:), ALLOCATABLE` - group name
@@ -329,7 +329,7 @@ END INTERFACE
 !
 ! Returns the name of the user with the given user ID `uid`.
 ! If no user matches, the function returns an empty string.
-! It also prints a message on `stderr`.
+! It prints nothing. A name longer than 4096 characters is cut.
 !
 ! Returns:
 !   `uname` : `CHARACTER(:), ALLOCATABLE` - user name

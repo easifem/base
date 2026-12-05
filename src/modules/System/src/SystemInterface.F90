@@ -1951,34 +1951,38 @@ END INTERFACE
 ! Copies the name of the group with ID `c_gid` into `c_groupname`. This
 ! calls the C function `getgrgid`.
 !
-! If the group does not exist, `c_groupname` becomes an empty text. The
-! function also prints a message to the error stream.
+! If the group does not exist, `c_groupname` becomes an empty text and
+! the result is 1. The function prints nothing.
 !
-! @note
-! `c_groupname` must be large enough for the name and its end
-! character. The function does not check the size.
-! @endnote
+! `c_buflen` is the size of `c_groupname`. The function copies at most
+! `c_buflen - 1` characters and always adds `C_NULL_CHAR`. A longer
+! name is cut.
+!
+! The result does not depend on `errno`. A successful lookup may still
+! set `errno`.
 !
 ! Returns:
-!   `c_ierr` : `INTEGER(C_INT)` - 0 on success, otherwise the system
-!   error number
+!   `c_ierr` : `INTEGER(C_INT)` - 0 if the group exists, otherwise 1
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/C_Getgrgid_test_1.F90)
+! - [test 2](|base|System/examples/C_Getgrgid_test_2.F90)
 !
 ! See also: [[C_Getpwuid]], [[C_Stat]]
 
 INTERFACE
-  FUNCTION C_Getgrgid(C_Gid, C_Groupname) &
+  FUNCTION C_Getgrgid(C_Gid, C_Groupname, c_buflen) &
     BIND(c, name="my_getgrgid") RESULT(c_ierr)
-    IMPORT C_INT, C_PTR, C_CHAR, C_LONG_LONG
+    IMPORT C_INT, C_CHAR, C_LONG_LONG, C_SIZE_T
     INTEGER(kind=C_LONG_LONG), VALUE, INTENT(in) :: c_gid
     !! group ID
     CHARACTER(kind=C_CHAR), INTENT(out) :: c_groupname(*)
     !! receives the group name, ended by `C_NULL_CHAR`
+    INTEGER(kind=C_SIZE_T), VALUE, INTENT(in) :: c_buflen
+    !! size of `c_groupname`, including the null character
     INTEGER(kind=C_INT) :: c_ierr
-    !! 0 on success, otherwise the system error number
+    !! 0 if the group exists, otherwise 1
   END FUNCTION C_Getgrgid
 END INTERFACE
 
@@ -1993,34 +1997,38 @@ END INTERFACE
 ! Copies the name of the user with ID `c_uid` into `c_username`. This
 ! calls the C function `getpwuid`.
 !
-! If the user does not exist, `c_username` becomes an empty text. The
-! function also prints a message to the error stream.
+! If the user does not exist, `c_username` becomes an empty text and
+! the result is 1. The function prints nothing.
 !
-! @note
-! `c_username` must be large enough for the name and its end
-! character. The function does not check the size.
-! @endnote
+! `c_buflen` is the size of `c_username`. The function copies at most
+! `c_buflen - 1` characters and always adds `C_NULL_CHAR`. A longer
+! name is cut.
+!
+! The result does not depend on `errno`. A successful lookup may still
+! set `errno`.
 !
 ! Returns:
-!   `c_ierr` : `INTEGER(C_INT)` - 0 on success, otherwise the system
-!   error number
+!   `c_ierr` : `INTEGER(C_INT)` - 0 if the user exists, otherwise 1
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/C_Getpwuid_test_1.F90)
+! - [test 2](|base|System/examples/C_Getpwuid_test_2.F90)
 !
 ! See also: [[C_Getgrgid]], [[C_Getlogin]], [[C_Stat]]
 
 INTERFACE
-  FUNCTION C_Getpwuid(C_Uid, C_Username) &
+  FUNCTION C_Getpwuid(C_Uid, C_Username, c_buflen) &
     BIND(c, name="my_getpwuid") RESULT(c_ierr)
-    IMPORT C_INT, C_PTR, C_CHAR, C_LONG_LONG
+    IMPORT C_INT, C_CHAR, C_LONG_LONG, C_SIZE_T
     INTEGER(kind=C_LONG_LONG), VALUE, INTENT(in) :: c_uid
     !! user ID
     CHARACTER(kind=C_CHAR), INTENT(out) :: c_username(*)
     !! receives the user name, ended by `C_NULL_CHAR`
+    INTEGER(kind=C_SIZE_T), VALUE, INTENT(in) :: c_buflen
+    !! size of `c_username`, including the null character
     INTEGER(kind=C_INT) :: c_ierr
-    !! 0 on success, otherwise the system error number
+    !! 0 if the user exists, otherwise 1
   END FUNCTION C_Getpwuid
 END INTERFACE
 

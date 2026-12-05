@@ -208,32 +208,52 @@ void my_readenv(char *variable) {
   }
 }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
-int my_getgrgid(long long int id, char *groupname) {
-  struct group *grp;
+/*
+  Copy src into dest, which holds buflen bytes. Copy at most buflen-1
+  characters and always end dest with a null character.
+*/
+static void my_copy_name(char *dest, const char *src, size_t buflen) {
+  size_t n;
 
-  errno = 0;
-
-  if ((grp = getgrgid((gid_t)id)) != NULL) {
-    strcpy(groupname, grp->gr_name);
-  } else {
-    strncpy(groupname, "", 1);
-    perror("getgrgid");
-  }
-  return errno;
+  if (buflen == 0) return;
+  n = strlen(src);
+  if (n > buflen - 1) n = buflen - 1;
+  memcpy(dest, src, n);
+  dest[n] = '\0';
 }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
-int my_getpwuid(long long int id, char *username) {
+/*
+  Return 0 if the group exists, 1 otherwise. errno is not used, because
+  a successful lookup may still set it. The name is truncated to
+  buflen-1 characters.
+*/
+int my_getgrgid(long long int id, char *groupname, size_t buflen) {
+  struct group *grp;
+
+  grp = getgrgid((gid_t)id);
+  if (grp != NULL && grp->gr_name != NULL) {
+    my_copy_name(groupname, grp->gr_name, buflen);
+    return 0;
+  }
+  my_copy_name(groupname, "", buflen);
+  return 1;
+}
+/*--------------------------------------------------------------------------------------------------------------------------------*/
+/*
+  Return 0 if the user exists, 1 otherwise. errno is not used, because
+  a successful lookup may still set it. The name is truncated to
+  buflen-1 characters.
+*/
+int my_getpwuid(long long int id, char *username, size_t buflen) {
   struct passwd *pwd;
 
-  errno = 0;
-
-  if ((pwd = getpwuid((uid_t)id)) != NULL) {
-    strcpy(username, pwd->pw_name);
-  } else {
-    strncpy(username, "", 1);
-    perror("getpwuid");
+  pwd = getpwuid((uid_t)id);
+  if (pwd != NULL && pwd->pw_name != NULL) {
+    my_copy_name(username, pwd->pw_name, buflen);
+    return 0;
   }
-  return errno;
+  my_copy_name(username, "", buflen);
+  return 1;
 }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
 /*

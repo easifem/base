@@ -150,7 +150,8 @@ INTEGER :: ierr
 INTEGER(C_LONG_LONG) :: Gid_Local
 
 Gid_Local = Anyinteger_to_64bit(gid)
-ierr = C_Getgrgid(Gid_Local, groupname)
+ierr = C_Getgrgid(Gid_Local, groupname, &
+                  INT(SIZE(groupname), C_SIZE_T))
 IF (ierr .EQ. 0) THEN
   gname = TRIM(arr2str(groupname))
 ELSE
@@ -169,7 +170,8 @@ INTEGER :: ierr
 INTEGER(kind=C_LONG_LONG) :: Uid_Local
 
 Uid_Local = Anyinteger_to_64bit(uid)
-ierr = C_Getpwuid(Uid_Local, username)
+ierr = C_Getpwuid(Uid_Local, username, &
+                  INT(SIZE(username), C_SIZE_T))
 IF (ierr .EQ. 0) THEN
   uname = TRIM(arr2str(username))
 ELSE
