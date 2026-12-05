@@ -248,14 +248,15 @@ END INTERFACE F_C_STRING
 ! `C_Ptr_To_Int32_Vec` and `C_Ptr_To_Int64_Vec`.
 ! The kind of `vec` selects the routine.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/C_Ptr_To_Int_Vec_test_1.F90)
+! - [test 2](|base|CInterface/examples/C_Ptr_To_Int_Vec_test_2.F90)
 !
 ! See also: [[C_Ptr_To_Real_Vec]]
 
@@ -275,14 +276,15 @@ END INTERFACE C_Ptr_To_Int_Vec
 ! Generic name for `C_Ptr_To_Real32_Vec` and `C_Ptr_To_Real64_Vec`.
 ! The kind of `vec` selects the routine.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/C_Ptr_To_Real_Vec_test_1.F90)
+! - [test 2](|base|CInterface/examples/C_Ptr_To_Real_Vec_test_2.F90)
 !
 ! See also: [[C_Ptr_To_Int_Vec]]
 
@@ -308,10 +310,10 @@ END INTERFACE C_Ptr_To_Real_Vec
 !
 ! The types of the arguments select the specific procedure.
 !
-! @warning
-! For vectors the routine frees the memory behind the C pointer.
-! Do not use or free that pointer afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind the C pointer.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! Examples
 !
@@ -1573,10 +1575,10 @@ END SUBROUTINE C_STRING_FREE
 ! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
 ! If `cptr` is null, it sets `vec` to zero.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! @note
 ! The C array must hold at least `SIZE(vec)` values of type `INT8`.
@@ -1600,7 +1602,6 @@ SUBROUTINE C_PTR_TO_Int8_VEC(vec, cptr)
     DO ii = 1, n
       vec(ii) = p(ii)
     END DO
-    DEALLOCATE (p)
   END IF
 END SUBROUTINE C_PTR_TO_Int8_VEC
 
@@ -1615,10 +1616,10 @@ END SUBROUTINE C_PTR_TO_Int8_VEC
 ! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
 ! If `cptr` is null, it sets `vec` to zero.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! @note
 ! The C array must hold at least `SIZE(vec)` values of type `INT16`.
@@ -1642,7 +1643,6 @@ SUBROUTINE C_PTR_TO_Int16_VEC(vec, cptr)
     DO ii = 1, n
       vec(ii) = p(ii)
     END DO
-    DEALLOCATE (p)
   END IF
 END SUBROUTINE C_PTR_TO_Int16_VEC
 
@@ -1657,10 +1657,10 @@ END SUBROUTINE C_PTR_TO_Int16_VEC
 ! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
 ! If `cptr` is null, it sets `vec` to zero.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! @note
 ! The C array must hold at least `SIZE(vec)` values of type `INT32`.
@@ -1669,6 +1669,7 @@ END SUBROUTINE C_PTR_TO_Int16_VEC
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/C_Ptr_To_Int_Vec_test_1.F90)
+! - [test 2](|base|CInterface/examples/C_Ptr_To_Int_Vec_test_2.F90)
 !
 ! See also: [[C_Ptr_To_Int8_Vec]], [[C_Ptr_To_Int_Vec]]
 
@@ -1688,7 +1689,6 @@ SUBROUTINE C_PTR_TO_Int32_VEC(vec, cptr)
     DO ii = 1, n
       vec(ii) = p(ii)
     END DO
-    DEALLOCATE (p)
   END IF
 END SUBROUTINE C_PTR_TO_Int32_VEC
 
@@ -1703,10 +1703,10 @@ END SUBROUTINE C_PTR_TO_Int32_VEC
 ! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
 ! If `cptr` is null, it sets `vec` to zero.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! @note
 ! The C array must hold at least `SIZE(vec)` values of type `INT64`.
@@ -1730,7 +1730,6 @@ SUBROUTINE C_PTR_TO_Int64_VEC(vec, cptr)
     DO ii = 1, n
       vec(ii) = p(ii)
     END DO
-    DEALLOCATE (p)
   END IF
 END SUBROUTINE C_PTR_TO_Int64_VEC
 
@@ -1745,10 +1744,10 @@ END SUBROUTINE C_PTR_TO_Int64_VEC
 ! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
 ! If `cptr` is null, it sets `vec` to zero.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! @note
 ! The C array must hold at least `SIZE(vec)` values of type `REAL32`.
@@ -1772,7 +1771,6 @@ SUBROUTINE C_PTR_TO_Real32_VEC(vec, cptr)
     DO ii = 1, n
       vec(ii) = p(ii)
     END DO
-    DEALLOCATE (p)
   END IF
 END SUBROUTINE C_PTR_TO_Real32_VEC
 
@@ -1787,10 +1785,10 @@ END SUBROUTINE C_PTR_TO_Real32_VEC
 ! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
 ! If `cptr` is null, it sets `vec` to zero.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! @note
 ! The C array must hold at least `SIZE(vec)` values of type `REAL64`.
@@ -1799,6 +1797,7 @@ END SUBROUTINE C_PTR_TO_Real32_VEC
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/C_Ptr_To_Real_Vec_test_1.F90)
+! - [test 2](|base|CInterface/examples/C_Ptr_To_Real_Vec_test_2.F90)
 !
 ! See also: [[C_Ptr_To_Real32_Vec]], [[C_Ptr_To_Real_Vec]]
 
@@ -1818,7 +1817,6 @@ SUBROUTINE C_PTR_TO_Real64_VEC(vec, cptr)
     DO ii = 1, n
       vec(ii) = p(ii)
     END DO
-    DEALLOCATE (p)
   END IF
 END SUBROUTINE C_PTR_TO_Real64_VEC
 
