@@ -58,8 +58,8 @@ CONTAINS
 ! pointer to it.
 ! The result has the dynamic type `H1_`, `HDiv_`, `HCurl_` or `DG_`.
 !
-! The routine reads only the first two characters of `name`, in any
-! letter case.
+! The routine skips leading blanks in `name`.
+! Then it reads only the first two characters, in any letter case.
 ! They must be one of the following.
 !
 ! - `H1` gives `H1_`.
@@ -72,12 +72,13 @@ CONTAINS
 ! @warning
 ! If the first two characters match no case, the routine prints an
 ! error message and stops the program.
-! `name` must have at least two characters.
+! This also happens for an empty name or a name with one character.
 ! @endwarning
 !
 ! Examples
 !
 ! - [test 1](|base|BaseContinuity/examples/BaseContinuityPointer_FromString_test_1.F90)
+! - [test 2](|base|BaseContinuity/examples/BaseContinuityPointer_FromString_test_2.F90)
 !
 ! See also: [[BaseContinuity_FromString]], [[BaseContinuity_ToString]]
 
@@ -89,7 +90,9 @@ FUNCTION BaseContinuityPointer_FromString(name) RESULT(ans)
   !!
   CHARACTER(len=2) :: astr
 
-  astr = UpperCase(name(1:2))
+  ! The assignment pads a short name with blanks
+  astr = ADJUSTL(name)
+  astr = UpperCase(astr)
 
   SELECT CASE (astr)
   CASE ("H1")
@@ -232,8 +235,8 @@ END FUNCTION BaseContinuity_ToString
 ! Allocates `obj` with the type named by `name`.
 ! If `obj` is already allocated, the routine deallocates it first.
 !
-! The routine reads only the first two characters of `name`, in any
-! letter case.
+! The routine skips leading blanks in `name`.
+! Then it reads only the first two characters, in any letter case.
 ! They must be one of the following.
 !
 ! - `H1` gives `H1_`.
@@ -244,12 +247,13 @@ END FUNCTION BaseContinuity_ToString
 ! @warning
 ! If the first two characters match no case, the routine prints an
 ! error message and stops the program.
-! `name` must have at least two characters.
+! This also happens for an empty name or a name with one character.
 ! @endwarning
 !
 ! Examples
 !
 ! - [test 1](|base|BaseContinuity/examples/BaseContinuity_FromString_test_1.F90)
+! - [test 2](|base|BaseContinuity/examples/BaseContinuity_FromString_test_2.F90)
 !
 ! See also: [[BaseContinuityPointer_FromString]],
 ! [[BaseContinuity_ToString]]
@@ -262,7 +266,9 @@ SUBROUTINE BaseContinuity_FromString(obj, name)
 
   CHARACTER(len=2) :: ans
 
-  ans = UpperCase(name(1:2))
+  ! The assignment pads a short name with blanks
+  ans = ADJUSTL(name)
+  ans = UpperCase(ans)
 
   IF (ALLOCATED(obj)) DEALLOCATE (obj)
 
