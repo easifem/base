@@ -17,9 +17,8 @@
 
 INTEGER(I4B) :: I
 
-LOGICAL(LGT) :: full_
-INTEGER(I4B) :: ii, ff, mm, nn
-CHARACTER(3) :: orient_
+LOGICAL(LGT) :: full_, cutRow, cutCol
+INTEGER(I4B) :: mm, nn
 
 CALL setDefaultSettings
 I = GetDisplayUnit(unitNo)
@@ -28,35 +27,45 @@ IF (PRESENT(full)) THEN
   full_ = full
 ELSE
   full_ = .FALSE.
-  ! do nothing for now
 END IF
 ! A file (neither stdout nor stderr) always gets every entry
 IF ((I .NE. stdout) .AND. (I .NE. stderr)) THEN
   full_ = .TRUE.
 END IF
 
-! IF (PRESENT(orient)) THEN
-!   IF (orient(1:1) .EQ. "r" .OR. orient(1:1) .EQ. "R") THEN
-!     orient_ = "row"
-!   ELSE
-!     orient_ = "col"
-!   END IF
-! ELSE
-!   orient_ = "col"
-! END IF
-orient_ = "row"
-
 mm = SIZE(val, 1)
 nn = SIZE(val, 2)
-IF (full_ .OR. mm .LE. (minRow + minRow) .OR. (nn .LE. (minCol + minCol))) THEN
+! Rows and columns are shortened independently
+cutRow = (.NOT. full_) .AND. (mm .GT. (minRow + minRow))
+cutCol = (.NOT. full_) .AND. (nn .GT. (minCol + minCol))
+
+IF ((.NOT. cutRow) .AND. (.NOT. cutCol)) THEN
   CALL DISP(title=msg, x=val, unit=I, advance=advance)
+ELSE IF (.NOT. cutCol) THEN
+  ! first and last minRow rows, all columns
+  CALL DISP(title=msg, unit=I, advance="YES")
+  CALL DISP(title="", x=val(1:minRow, :), unit=I, advance="YES")
+  CALL Display("."//CHAR_LF//"."//CHAR_LF//".", unitNo=I, advance=.TRUE.)
+  CALL DISP(title="", x=val(mm - minRow + 1:mm, :), unit=I, &
+            advance=advance)
+ELSE IF (.NOT. cutRow) THEN
+  ! all rows, first and last minCol columns
+  CALL DISP(title=msg, unit=I, advance="YES")
+  CALL DISP(title="", x=val(:, 1:minCol), unit=I, advance="NO")
+  CALL Display("...", unitNo=I, advance=.FALSE.)
+  CALL DISP(title="", x=val(:, nn - minCol + 1:nn), unit=I, &
+            advance=advance)
 ELSE
-  CALL Disp(title=msg, unit=I, advance="YES")
+  ! the four minRow by minCol corner blocks
+  CALL DISP(title=msg, unit=I, advance="YES")
   CALL DISP(title="", x=val(1:minRow, 1:minCol), unit=I, advance="NO")
   CALL Display("...", unitNo=I, advance=.FALSE.)
-  CALL DISP(title="", x=val(1:minRow, nn-minCol+1:nn), unit=I, advance="YES")
+  CALL DISP(title="", x=val(1:minRow, nn - minCol + 1:nn), unit=I, &
+            advance="YES")
   CALL Display("."//CHAR_LF//"."//CHAR_LF//".", unitNo=I, advance=.TRUE.)
-CALL DISP(title="", x=val(mm - minRow + 1:mm, 1:minCol), unit=I, advance="NO")
+  CALL DISP(title="", x=val(mm - minRow + 1:mm, 1:minCol), unit=I, &
+            advance="NO")
   CALL Display("...", unitNo=I, advance=.FALSE.)
-  CALL DISP(title="", x=val(mm-minRow+1:mm, nn-minCol+1:nn), unit=I, advance=advance)
+  CALL DISP(title="", x=val(mm - minRow + 1:mm, nn - minCol + 1:nn), &
+            unit=I, advance=advance)
 END IF

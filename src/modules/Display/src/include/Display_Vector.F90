@@ -18,7 +18,7 @@
 INTEGER(I4B) :: I
 CHARACTER(3) :: orient_
 LOGICAL(LGT) :: full_
-INTEGER(I4B) :: ii, ff, ss
+INTEGER(I4B) :: ss
 LOGICAL(LGT) :: isok, abool
 
 CALL setDefaultSettings

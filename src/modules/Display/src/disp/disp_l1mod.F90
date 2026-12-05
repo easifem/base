@@ -17,10 +17,6 @@ PUBLIC TOSTRING
 
 PRIVATE
 
-INTERFACE Display
-    module procedure disp_s_log1, disp_ts_log1, disp_v_log1, disp_tv_log1, disp_m_log1, disp_tm_log1
-END INTERFACE
-
 INTERFACE disp
     module procedure disp_s_log1, disp_ts_log1, disp_v_log1, disp_tv_log1, disp_m_log1, disp_tm_log1
 END INTERFACE
