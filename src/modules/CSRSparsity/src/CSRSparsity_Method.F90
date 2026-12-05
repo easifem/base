@@ -1202,12 +1202,22 @@ END INTERFACE SetSparsity
 ! and only locks the pattern. This is the case for an object that was
 ! initiated from `IA` and `JA`.
 !
+! If `obj` has no row storage and no `obj%JA`, the pattern is empty.
+! No `SetSparsity(obj, row, col)` call came before. The routine then
+! sets `obj%nnz` to 0 and every entry of `obj%IA` to 1. It allocates
+! `obj%JA` with size 0.
+!
 ! In debug builds, the routine stops when `obj` is not initiated.
+!
+! Changes:
+!   - 2026-12-05: An empty pattern now gives a valid `obj%IA` and a
+!     `obj%JA` of size 0.
 !
 ! Examples
 !
 ! - [test 3](|base|CSRSparsity/examples/SetSparsity_test_3.F90)
 ! - [test 12](|base|CSRSparsity/examples/SetSparsity_test_12.F90)
+! - [test 13](|base|CSRSparsity/examples/SetSparsity_test_13.F90)
 !
 ! See also: [[CSRSparsity_Method:obj_SetSparsity1]]
 

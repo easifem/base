@@ -461,6 +461,13 @@ IF (ALLOCATED(obj%row)) THEN
 
   DEALLOCATE (obj%row)
 
+ELSE IF (.NOT. ALLOCATED(obj%JA)) THEN
+  ! No SetSparsity(obj, row, col) call and no IA/JA from Initiate:
+  ! the pattern is empty (all rows have zero entries).
+  obj%nnz = 0
+  obj%IA = 1
+  ALLOCATE (obj%JA(0))
+
 END IF
 
 j = SIZE(obj%JA)
