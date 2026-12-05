@@ -15,6 +15,37 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 MODULE CInterface
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SIGNED_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SHORT
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_DOUBLE
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_LONG
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_LONG_LONG
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SIZE_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT8_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT16_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT32_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT64_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_LEAST8_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_LEAST16_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_LEAST32_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_LEAST64_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_FAST8_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_FAST16_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_FAST32_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT_FAST64_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INTMAX_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INTPTR_T
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_ASSOCIATED
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_PTR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_F_POINTER
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_PTR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CHAR_PTR => C_PTR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CONST_CHAR_PTR => C_PTR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_void_ptr => C_PTR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CONST_VOID_PTR => C_PTR
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: INT8
 USE GlobalData, ONLY: INT16
@@ -22,40 +53,7 @@ USE GlobalData, ONLY: INT32
 USE GlobalData, ONLY: INT64
 USE GlobalData, ONLY: REAL32
 USE GlobalData, ONLY: REAL64
-USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: LGT
-USE String_Class, ONLY: String
-USE ISO_C_BINDING, ONLY: C_INT
-USE ISO_C_BINDING, ONLY: C_CHAR
-USE ISO_C_BINDING, ONLY: C_SIGNED_CHAR
-USE ISO_C_BINDING, ONLY: C_NULL_CHAR
-USE ISO_C_BINDING, ONLY: C_SHORT
-USE ISO_C_BINDING, ONLY: C_DOUBLE
-USE ISO_C_BINDING, ONLY: C_LONG
-USE ISO_C_BINDING, ONLY: C_LONG_LONG
-USE ISO_C_BINDING, ONLY: C_SIZE_T
-USE ISO_C_BINDING, ONLY: C_INT8_T
-USE ISO_C_BINDING, ONLY: C_INT16_T
-USE ISO_C_BINDING, ONLY: C_INT32_T
-USE ISO_C_BINDING, ONLY: C_INT64_T
-USE ISO_C_BINDING, ONLY: C_INT_LEAST8_T
-USE ISO_C_BINDING, ONLY: C_INT_LEAST16_T
-USE ISO_C_BINDING, ONLY: C_INT_LEAST32_T
-USE ISO_C_BINDING, ONLY: C_INT_LEAST64_T
-USE ISO_C_BINDING, ONLY: C_INT_FAST8_T
-USE ISO_C_BINDING, ONLY: C_INT_FAST16_T
-USE ISO_C_BINDING, ONLY: C_INT_FAST32_T
-USE ISO_C_BINDING, ONLY: C_INT_FAST64_T
-USE ISO_C_BINDING, ONLY: C_INTMAX_T
-USE ISO_C_BINDING, ONLY: C_INTPTR_T
-USE ISO_C_BINDING, ONLY: C_ASSOCIATED
-USE ISO_C_BINDING, ONLY: C_NULL_PTR
-USE ISO_C_BINDING, ONLY: C_F_POINTER
-USE ISO_C_BINDING, ONLY: C_PTR
-USE ISO_C_BINDING, ONLY: C_CHAR_PTR => C_PTR
-USE ISO_C_BINDING, ONLY: C_CONST_CHAR_PTR => C_PTR
-USE ISO_C_BINDING, ONLY: C_void_ptr => C_PTR
-USE ISO_C_BINDING, ONLY: C_CONST_VOID_PTR => C_PTR
 IMPLICIT NONE
 PRIVATE
 
@@ -117,6 +115,7 @@ PUBLIC :: C_Strlen
 PUBLIC :: C_Calloc
 PUBLIC :: C_Malloc
 PUBLIC :: C_Free
+PUBLIC :: C_Realloc
 PUBLIC :: C_Associated_Pure
 PUBLIC :: C_F_String
 PUBLIC :: C_Strlen_Safe
@@ -147,20 +146,21 @@ PUBLIC :: ASSIGNMENT(=)
 ! The copy stops at the first `NUL` character or when the Fortran string
 ! is full.
 !
-! The call has two forms.
+! The call is `CALL C_F_String(F_string, C_string)`. The output
+! `F_string` always comes first. `C_string` has two forms.
 !
-! 1. `CALL C_F_String(F_string, C_string)`, where `C_string` is a
-!    `C_CHAR_PTR` pointer. A null pointer gives a blank `F_string`.
+! 1. A `C_CHAR_PTR` pointer. A null pointer gives a blank `F_string`.
 !    See [[F_String_Assign_C_String]].
-! 2. `CALL C_F_String(C_string, F_string)`, where `C_string` is an array
-!    of single characters. See [[C_F_String_Chars]].
-!
-! Note that the argument order differs between the two forms.
+! 2. An array of single characters. The copy also stops at the end of
+!    the array. See [[C_F_String_Chars]].
 !
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/C_F_String_test_1.F90)
 ! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
+! - [test 3](|base|CInterface/examples/C_F_String_test_3.F90)
+! - [test 4](|base|CInterface/examples/C_F_String_test_4.F90)
+! - [test 5](|base|CInterface/examples/C_F_String_test_5.F90)
 
 INTERFACE C_F_String
   MODULE PROCEDURE F_String_Assign_C_String, C_F_String_Chars
@@ -196,17 +196,28 @@ END INTERFACE ASSIGNMENT(=)
 ! date: 2026-03-17
 ! summary: Get a Fortran string from a C string.
 !
-! Returns the text of a C string, held in a character array, as a
-! Fortran string. The result stops before the first `NUL`.
+! Returns the text of a C string as a Fortran string.
+! The result stops before the first `NUL`.
+!
+! The argument `C_string` has two forms.
+!
+! 1. An array of single characters. See [[FString1]].
+! 2. A scalar character string, such as the result of [[CString]].
+!    See [[FString2]].
+!
+! So `FString(CString(x))` returns `TRIM(x)`.
 !
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/FString_test_1.F90)
+!   with a character array
+! - [test 2](|base|CInterface/examples/FString_test_2.F90)
+!   with a scalar string
 !
-! See also: [[FString1]], [[C_F_String]]
+! See also: [[FString1]], [[FString2]], [[C_F_String]]
 
 INTERFACE FString
-  MODULE PROCEDURE FString1
+  MODULE PROCEDURE FString1, FString2
 END INTERFACE FString
 
 !----------------------------------------------------------------------------
@@ -248,14 +259,15 @@ END INTERFACE F_C_STRING
 ! `C_Ptr_To_Int32_Vec` and `C_Ptr_To_Int64_Vec`.
 ! The kind of `vec` selects the routine.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/C_Ptr_To_Int_Vec_test_1.F90)
+! - [test 2](|base|CInterface/examples/C_Ptr_To_Int_Vec_test_2.F90)
 !
 ! See also: [[C_Ptr_To_Real_Vec]]
 
@@ -275,14 +287,15 @@ END INTERFACE C_Ptr_To_Int_Vec
 ! Generic name for `C_Ptr_To_Real32_Vec` and `C_Ptr_To_Real64_Vec`.
 ! The kind of `vec` selects the routine.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/C_Ptr_To_Real_Vec_test_1.F90)
+! - [test 2](|base|CInterface/examples/C_Ptr_To_Real_Vec_test_2.F90)
 !
 ! See also: [[C_Ptr_To_Int_Vec]]
 
@@ -307,15 +320,18 @@ END INTERFACE C_Ptr_To_Real_Vec
 ! 3. Copy a C string into a Fortran string.
 !
 ! The types of the arguments select the specific procedure.
+! The output always comes first: `CALL C2Fortran(out, cdata)`.
 !
-! @warning
-! For vectors the routine frees the memory behind the C pointer.
-! Do not use or free that pointer afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind the C pointer.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/C2Fortran_test_1.F90)
+! - [test 5](|base|CInterface/examples/C_F_String_test_5.F90)
+!   for strings
 !
 ! See also: [[C_Ptr_To_Int_Vec]], [[C_Ptr_To_Real_Vec]],
 ! [[C_F_String]]
@@ -364,12 +380,16 @@ END INTERFACE optval_c_int
 ! Otherwise it returns `default`.
 ! The result has the kind `C_SIZE_T`.
 !
-! The arguments are either both `I4B` or both `C_SIZE_T`.
+! The arguments are either both `INT32` or both `INT64`.
+! So `I4B` and `C_SIZE_T` arguments work with any integer kind setting.
+! The two arguments must have the same kind.
 !
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/optval_c_size_t_test_1.F90)
 !   with `I4B` and `C_SIZE_T` arguments
+! - [test 2](|base|CInterface/examples/optval_c_size_t_test_2.F90)
+!   with `INT32` and `INT64` arguments
 !
 ! See also: [[optval_c_size_t_1]], [[optval_c_size_t_2]]
 
@@ -628,7 +648,7 @@ END INTERFACE
 
 INTERFACE
   FUNCTION C_strcpy(dest, src) RESULT(RESULT) BIND(C, name="strcpy")
-    IMPORT :: C_CHAR_PTR, C_SIZE_T
+    IMPORT :: C_CHAR_PTR
     TYPE(C_CHAR_PTR) :: RESULT
     !! the pointer `dest`
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: dest
@@ -716,7 +736,7 @@ END INTERFACE
 
 INTERFACE
   FUNCTION C_strcat(dest, src) RESULT(RESULT) BIND(C, name="strcat")
-    IMPORT :: C_CHAR_PTR, C_SIZE_T
+    IMPORT :: C_CHAR_PTR
     TYPE(C_CHAR_PTR) :: RESULT
     !! the pointer `dest`
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: dest
@@ -800,7 +820,7 @@ END INTERFACE
 
 INTERFACE
   PURE FUNCTION C_strcmp(s1, s2) RESULT(RESULT) BIND(C, name="strcmp")
-    IMPORT :: C_INT, C_CHAR_PTR, C_SIZE_T
+    IMPORT :: C_INT, C_CHAR_PTR
     INTEGER(C_INT) :: RESULT
     !! zero, negative or positive, as described above
     TYPE(C_CHAR_PTR), VALUE, INTENT(IN) :: s1
@@ -1026,6 +1046,10 @@ END INTERFACE
 ! void *realloc(void *ptr, size_t size);
 !```
 !
+! Examples
+!
+! - [test 1](|base|CInterface/examples/C_Realloc_test_1.F90)
+!
 ! See also: [[C_Malloc]], [[C_Calloc]], [[C_Free]]
 
 INTERFACE
@@ -1101,6 +1125,8 @@ END FUNCTION C_ASSOCIATED_PURE
 !
 ! - [test 1](|base|CInterface/examples/C_F_String_test_1.F90)
 ! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
+! - [test 3](|base|CInterface/examples/C_F_String_test_3.F90)
+! - [test 4](|base|CInterface/examples/C_F_String_test_4.F90)
 ! - [test 1](|base|CInterface/examples/Assignment_test_1.F90)
 !   with the assignment form
 !
@@ -1123,14 +1149,12 @@ SUBROUTINE F_String_Assign_C_String(F_string, C_string)
   ELSE
 
     CALL C_F_POINTER(C_string, p_chars, [HUGE(0)])
-    i = 1
-
-    DO WHILE ((p_chars(i) .NE. NUL) .AND. (i .LE. LEN(F_string)))
+    DO i = 1, LEN(F_string)
+      IF (p_chars(i) .EQ. NUL) EXIT
       F_string(i:i) = p_chars(i)
-      i = i + 1
     END DO
 
-    IF (i .LT. LEN(F_string)) F_string(i:) = ' '
+    IF (i .LE. LEN(F_string)) F_string(i:) = ' '
   END IF
 END SUBROUTINE F_String_Assign_C_String
 
@@ -1143,37 +1167,39 @@ END SUBROUTINE F_String_Assign_C_String
 ! summary: Copy a C string held in a character array to a Fortran string.
 !
 ! Copies the characters of `C_string` to `F_string`.
-! The copy stops at the first `NUL` character or when `F_string` is full.
+! The copy stops at the first `NUL` character, at the end of
+! `C_string`, or when `F_string` is full.
 ! It fills the rest of `F_string` with blanks.
+! `C_string` does not need a `NUL` at the end.
 !
-! Call it through the generic name [[C_F_String]].
-!
-! @note
-! `C_string` must end with `NUL`, or be at least `LEN(F_string)` long.
-! @endnote
+! Call it through the generic name [[C_F_String]] as
+! `CALL C_F_String(F_string, C_string)`. The output comes first, as in
+! [[F_String_Assign_C_String]].
 !
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/C_F_String_test_1.F90)
 ! - [test 2](|base|CInterface/examples/C_F_String_test_2.F90)
+! - [test 3](|base|CInterface/examples/C_F_String_test_3.F90)
+! - [test 4](|base|CInterface/examples/C_F_String_test_4.F90)
+! - [test 5](|base|CInterface/examples/C_F_String_test_5.F90)
 !
 ! See also: [[F_String_Assign_C_String]]
 
-SUBROUTINE C_F_String_Chars(C_string, F_string)
-  CHARACTER(1, KIND=C_CHAR), INTENT(IN) :: C_string(:)
-  !! C string as an array of single characters, ended by `NUL`
+SUBROUTINE C_F_String_Chars(F_string, C_string)
   CHARACTER(*), INTENT(OUT) :: F_string
   !! Fortran string that receives the copy, its length is `LEN(F_string)`
+  CHARACTER(1, KIND=C_CHAR), INTENT(IN) :: C_string(:)
+  !! C string as an array of single characters, `NUL` at the end optional
 
   ! internal variable
   INTEGER(I4B) :: i
 
-  i = 1
-  DO WHILE (C_string(i) .NE. NUL .AND. i .LE. LEN(F_string))
+  DO i = 1, MIN(LEN(F_string), SIZE(C_string))
+    IF (C_string(i) .EQ. NUL) EXIT
     F_string(i:i) = C_string(i)
-    i = i + 1
   END DO
-  IF (i .LT. LEN(F_string)) F_string(i:) = ' '
+  IF (i .LE. LEN(F_string)) F_string(i:) = ' '
 END SUBROUTINE C_F_String_Chars
 
 !----------------------------------------------------------------------------
@@ -1223,6 +1249,42 @@ FUNCTION FString1(C_string) RESULT(ans)
     ans(i:i) = C_string(i)
   END DO
 END FUNCTION FString1
+
+!----------------------------------------------------------------------------
+!                                                                    Fstring
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-05
+! summary: Convert a C string in a scalar character string to Fortran.
+!
+! Returns the characters of `C_string` before the first `NUL`.
+! If there is no `NUL`, it returns all of `C_string`.
+! The result has exactly that length.
+!
+! Use it for the result of [[CString]]: `FString(CString(x))`.
+!
+! Call it through the generic name [[FString]].
+!
+! Examples
+!
+! - [test 2](|base|CInterface/examples/FString_test_2.F90)
+!
+! See also: [[FString1]], [[CString]]
+
+FUNCTION FString2(C_string) RESULT(ans)
+  CHARACTER(*, KIND=C_CHAR), INTENT(IN) :: C_string
+  !! C string as a scalar character string, `NUL` at the end optional
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! Fortran string without the final `NUL`
+
+  ! internal variables
+  INTEGER(I4B) :: m
+
+  m = INDEX(C_string, NUL) - 1
+  IF (m .LT. 0) m = LEN(C_string)
+  ans = C_string(1:m)
+END FUNCTION FString2
 
 !----------------------------------------------------------------------------
 !
@@ -1368,13 +1430,13 @@ END FUNCTION CString
 !
 ! If `length` is present, it gives the number of characters to copy.
 ! Otherwise it copies the whole string `F_string`.
+! If `length` is larger than `LEN(F_string)`, it copies the whole
+! string `F_string`.
 !
-! The result is a null pointer if the number of characters is zero or
-! negative, or if the allocation fails.
-!
-! @warning
-! `length` must not exceed `LEN(F_string)`. The routine does not check it.
-! @endwarning
+! If the number of characters is zero or negative, the result is an
+! empty C string: one byte that holds `NUL`.
+! This is the same as C `strdup("")`.
+! The result is a null pointer only if the allocation fails.
 !
 ! @note
 ! The caller owns the memory. Release it with [[C_String_Free]].
@@ -1386,14 +1448,18 @@ END FUNCTION CString
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/F_C_String_Dup_test_1.F90)
+! - [test 2](|base|CInterface/examples/F_C_String_Dup_test_2.F90)
+! - [test 3](|base|CInterface/examples/F_C_String_Dup_test_3.F90)
+!   with an empty string and a zero or negative length
 !
 ! See also: [[F_C_String]], [[C_String_Free]]
 
 FUNCTION F_C_STRING_DUP(F_string, length) RESULT(C_string)
   CHARACTER(*), INTENT(IN) :: F_string
   !! Fortran string to copy
-  INTEGER, INTENT(IN), OPTIONAL :: length
-  !! number of characters to copy, default `LEN(F_string)`
+  INTEGER(I4B), INTENT(IN), OPTIONAL :: length
+  !! number of characters to copy, default `LEN(F_string)`;
+  !! a value above `LEN(F_string)` is reduced to `LEN(F_string)`
   TYPE(C_PTR) :: C_string
   !! pointer to the new C string, null on failure
   ! internal variables
@@ -1402,21 +1468,18 @@ FUNCTION F_C_STRING_DUP(F_string, length) RESULT(C_string)
   INTEGER(C_SIZE_T) :: strlen
   ! main
   IF (PRESENT(length)) THEN
-    strlen = length
+    strlen = MIN(INT(length, C_SIZE_T), LEN(F_string, KIND=C_SIZE_T))
   ELSE
     strlen = LEN(F_string)
   END IF
-  IF (strlen .LE. 0) THEN
-    C_string = C_NULL_PTR
-  ELSE
-    C_string = C_MALLOC(strlen + 1)
-    IF (C_ASSOCIATED(C_string)) THEN
-      CALL C_F_POINTER(C_string, C_string_ptr, [strlen + 1])
-      DO CONCURRENT(i=1:strlen)
-        C_string_ptr(i) = F_string(i:i)
-      END DO
-      C_string_ptr(strlen + 1) = NUL
-    END IF
+  strlen = MAX(strlen, 0_C_SIZE_T)
+  C_string = C_MALLOC(strlen + 1)
+  IF (C_ASSOCIATED(C_string)) THEN
+    CALL C_F_POINTER(C_string, C_string_ptr, [strlen + 1])
+    DO CONCURRENT(i=1:strlen)
+      C_string_ptr(i) = F_string(i:i)
+    END DO
+    C_string_ptr(strlen + 1) = NUL
   END IF
 END FUNCTION F_C_STRING_DUP
 
@@ -1573,10 +1636,10 @@ END SUBROUTINE C_STRING_FREE
 ! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
 ! If `cptr` is null, it sets `vec` to zero.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! @note
 ! The C array must hold at least `SIZE(vec)` values of type `INT8`.
@@ -1592,7 +1655,7 @@ SUBROUTINE C_PTR_TO_Int8_VEC(vec, cptr)
   ! Internal variables
   INTEGER(I4B) :: n, ii
   INTEGER(INT8), POINTER :: p(:)
-  !> main
+  ! main
   n = SIZE(vec)
   vec = 0
   IF (C_ASSOCIATED(cptr)) THEN
@@ -1600,7 +1663,6 @@ SUBROUTINE C_PTR_TO_Int8_VEC(vec, cptr)
     DO ii = 1, n
       vec(ii) = p(ii)
     END DO
-    DEALLOCATE (p)
   END IF
 END SUBROUTINE C_PTR_TO_Int8_VEC
 
@@ -1615,10 +1677,10 @@ END SUBROUTINE C_PTR_TO_Int8_VEC
 ! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
 ! If `cptr` is null, it sets `vec` to zero.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! @note
 ! The C array must hold at least `SIZE(vec)` values of type `INT16`.
@@ -1634,7 +1696,7 @@ SUBROUTINE C_PTR_TO_Int16_VEC(vec, cptr)
   ! Internal variables
   INTEGER(I4B) :: n, ii
   INTEGER(INT16), POINTER :: p(:)
-  !> main
+  ! main
   n = SIZE(vec)
   vec = 0
   IF (C_ASSOCIATED(cptr)) THEN
@@ -1642,7 +1704,6 @@ SUBROUTINE C_PTR_TO_Int16_VEC(vec, cptr)
     DO ii = 1, n
       vec(ii) = p(ii)
     END DO
-    DEALLOCATE (p)
   END IF
 END SUBROUTINE C_PTR_TO_Int16_VEC
 
@@ -1657,10 +1718,10 @@ END SUBROUTINE C_PTR_TO_Int16_VEC
 ! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
 ! If `cptr` is null, it sets `vec` to zero.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! @note
 ! The C array must hold at least `SIZE(vec)` values of type `INT32`.
@@ -1669,6 +1730,7 @@ END SUBROUTINE C_PTR_TO_Int16_VEC
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/C_Ptr_To_Int_Vec_test_1.F90)
+! - [test 2](|base|CInterface/examples/C_Ptr_To_Int_Vec_test_2.F90)
 !
 ! See also: [[C_Ptr_To_Int8_Vec]], [[C_Ptr_To_Int_Vec]]
 
@@ -1680,7 +1742,7 @@ SUBROUTINE C_PTR_TO_Int32_VEC(vec, cptr)
   ! Internal variables
   INTEGER(I4B) :: n, ii
   INTEGER(INT32), POINTER :: p(:)
-  !> main
+  ! main
   n = SIZE(vec)
   vec = 0
   IF (C_ASSOCIATED(cptr)) THEN
@@ -1688,7 +1750,6 @@ SUBROUTINE C_PTR_TO_Int32_VEC(vec, cptr)
     DO ii = 1, n
       vec(ii) = p(ii)
     END DO
-    DEALLOCATE (p)
   END IF
 END SUBROUTINE C_PTR_TO_Int32_VEC
 
@@ -1703,10 +1764,10 @@ END SUBROUTINE C_PTR_TO_Int32_VEC
 ! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
 ! If `cptr` is null, it sets `vec` to zero.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! @note
 ! The C array must hold at least `SIZE(vec)` values of type `INT64`.
@@ -1722,7 +1783,7 @@ SUBROUTINE C_PTR_TO_Int64_VEC(vec, cptr)
   ! Internal variables
   INTEGER(I4B) :: n, ii
   INTEGER(INT64), POINTER :: p(:)
-  !> main
+  ! main
   n = SIZE(vec)
   vec = 0
   IF (C_ASSOCIATED(cptr)) THEN
@@ -1730,7 +1791,6 @@ SUBROUTINE C_PTR_TO_Int64_VEC(vec, cptr)
     DO ii = 1, n
       vec(ii) = p(ii)
     END DO
-    DEALLOCATE (p)
   END IF
 END SUBROUTINE C_PTR_TO_Int64_VEC
 
@@ -1745,10 +1805,10 @@ END SUBROUTINE C_PTR_TO_Int64_VEC
 ! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
 ! If `cptr` is null, it sets `vec` to zero.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! @note
 ! The C array must hold at least `SIZE(vec)` values of type `REAL32`.
@@ -1764,7 +1824,7 @@ SUBROUTINE C_PTR_TO_Real32_VEC(vec, cptr)
   ! Internal variables
   INTEGER :: n, ii
   REAL(REAL32), POINTER :: p(:)
-  !> main
+  ! main
   n = SIZE(vec)
   vec = 0
   IF (C_ASSOCIATED(cptr)) THEN
@@ -1772,7 +1832,6 @@ SUBROUTINE C_PTR_TO_Real32_VEC(vec, cptr)
     DO ii = 1, n
       vec(ii) = p(ii)
     END DO
-    DEALLOCATE (p)
   END IF
 END SUBROUTINE C_PTR_TO_Real32_VEC
 
@@ -1787,10 +1846,10 @@ END SUBROUTINE C_PTR_TO_Real32_VEC
 ! Copies `SIZE(vec)` values from the C array at `cptr` into `vec`.
 ! If `cptr` is null, it sets `vec` to zero.
 !
-! @warning
-! The routine frees the memory behind `cptr` after the copy.
-! Do not use or free `cptr` afterwards.
-! @endwarning
+! @note
+! The routine does not free the memory behind `cptr`.
+! The caller owns this memory and frees it, for example with `C_Free`.
+! @endnote
 !
 ! @note
 ! The C array must hold at least `SIZE(vec)` values of type `REAL64`.
@@ -1799,6 +1858,7 @@ END SUBROUTINE C_PTR_TO_Real32_VEC
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/C_Ptr_To_Real_Vec_test_1.F90)
+! - [test 2](|base|CInterface/examples/C_Ptr_To_Real_Vec_test_2.F90)
 !
 ! See also: [[C_Ptr_To_Real32_Vec]], [[C_Ptr_To_Real_Vec]]
 
@@ -1810,7 +1870,7 @@ SUBROUTINE C_PTR_TO_Real64_VEC(vec, cptr)
   ! Internal variables
   INTEGER :: n, ii
   REAL(REAL64), POINTER :: p(:)
-  !> main
+  ! main
   n = SIZE(vec)
   vec = 0
   IF (C_ASSOCIATED(cptr)) THEN
@@ -1818,7 +1878,6 @@ SUBROUTINE C_PTR_TO_Real64_VEC(vec, cptr)
     DO ii = 1, n
       vec(ii) = p(ii)
     END DO
-    DEALLOCATE (p)
   END IF
 END SUBROUTINE C_PTR_TO_Real64_VEC
 
@@ -1857,7 +1916,7 @@ END FUNCTION optval_c_int_1
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-11-06
-! summary: Return an optional value as `C_SIZE_T`, from `I4B` arguments.
+! summary: Return an optional value as `C_SIZE_T`, from `INT32` arguments.
 !
 ! Returns `option` if it is present.
 ! Otherwise it returns `default`.
@@ -1868,9 +1927,9 @@ END FUNCTION optval_c_int_1
 ! See also: [[optval_c_size_t]], [[optval_c_size_t_2]]
 
 PURE FUNCTION optval_c_size_t_1(default, option) RESULT(res)
-  INTEGER(I4B), INTENT(IN) :: default
+  INTEGER(INT32), INTENT(IN) :: default
   !! value to use when `option` is absent
-  INTEGER(I4B), OPTIONAL, INTENT(IN) :: option
+  INTEGER(INT32), OPTIONAL, INTENT(IN) :: option
   !! optional value, it takes precedence over `default`
   INTEGER(C_SIZE_T) :: res
   !! `option` if present, otherwise `default`
@@ -1887,19 +1946,20 @@ END FUNCTION optval_c_size_t_1
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-11-06
-! summary: Return an optional `C_SIZE_T` value, with a `C_SIZE_T` default.
+! summary: Return an optional value as `C_SIZE_T`, from `INT64` arguments.
 !
 ! Returns `option` if it is present.
 ! Otherwise it returns `default`.
+! The result has the kind `C_SIZE_T`.
 !
 ! Call it through the generic name [[optval_c_size_t]].
 !
 ! See also: [[optval_c_size_t]], [[optval_c_size_t_1]]
 
 PURE FUNCTION optval_c_size_t_2(default, option) RESULT(res)
-  INTEGER(C_SIZE_T), INTENT(IN) :: default
+  INTEGER(INT64), INTENT(IN) :: default
   !! value to use when `option` is absent
-  INTEGER(C_SIZE_T), OPTIONAL, INTENT(IN) :: option
+  INTEGER(INT64), OPTIONAL, INTENT(IN) :: option
   !! optional value, it takes precedence over `default`
   INTEGER(C_SIZE_T) :: res
   !! `option` if present, otherwise `default`

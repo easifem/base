@@ -2,12 +2,12 @@
 ! date: 2026-11-25
 ! summary: Testing C2Fortran for integers, reals and strings
 !
-! For vectors the routine releases the memory of the C pointer, so the
-! memory comes from C_Malloc and is not freed here. The memory of a
-! string is not released.
+! The routine does not release the memory of the C pointer, so the
+! memory from C_Malloc is freed here with C_Free.
 
 PROGRAM main
 USE CInterface, ONLY: C2Fortran
+USE CInterface, ONLY: C_Free
 USE CInterface, ONLY: C_Malloc
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
@@ -32,6 +32,7 @@ BLOCK
   p = [3_I4B, 4_I4B]
   CALL C2Fortran(vec, cptr)
   CALL OK(ALL(vec .EQ. [3_I4B, 4_I4B]), "C2Fortran: integers")
+  CALL C_Free(cptr)
 END BLOCK
 
 ! Test 2: vector of reals
@@ -43,6 +44,7 @@ BLOCK
   p = [0.5_DFP, -0.25_DFP]
   CALL C2Fortran(vec, cptr)
   CALL OK(ALL(vec .EQ. [0.5_DFP, -0.25_DFP]), "C2Fortran: reals")
+  CALL C_Free(cptr)
 END BLOCK
 
 ! Test 3: strings, as a C pointer and as a character vector
@@ -54,7 +56,7 @@ BLOCK
   CALL OK(astr .EQ. "abc   ", "C2Fortran: string from pointer")
 
   astr = "xxxxxx"
-  CALL C2Fortran(buf, astr)
+  CALL C2Fortran(astr, buf)
   CALL OK(astr .EQ. "abc   ", "C2Fortran: string from chars")
 END BLOCK
 
