@@ -411,7 +411,7 @@ END INTERFACE
 INTERFACE
   SUBROUTINE System_Srand(seed) BIND(c, name='srand')
     IMPORT C_INT
-    INTEGER(kind=C_INT), INTENT(in) :: seed
+    INTEGER(kind=C_INT), VALUE, INTENT(IN) :: seed
     !! seed of the new sequence
   END SUBROUTINE System_Srand
 END INTERFACE
