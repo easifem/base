@@ -17,19 +17,21 @@
 !
 
 MODULE BaseInterpolation_Method
-USE ErrorHandling, ONLY: Errormsg
-USE GlobalData, ONLY: DFP, I4B, LGT, stderr
-USE String_Class, ONLY: String
-USE StringUtility, ONLY: UpperCase
-USE Display_Method, ONLY: Tostring
-USE BaseType, ONLY: poly => TypePolynomialOpt
-USE BaseType, ONLY: ip => TypeQuadratureOpt
 USE BaseType, ONLY: BaseInterpolation_
-USE BaseType, ONLY: LagrangeInterpolation_
-USE BaseType, ONLY: SerendipityInterpolation_
 USE BaseType, ONLY: HermitInterpolation_
 USE BaseType, ONLY: HierarchyInterpolation_
+USE BaseType, ONLY: ip => TypeQuadratureOpt
+USE BaseType, ONLY: LagrangeInterpolation_
 USE BaseType, ONLY: OrthogonalInterpolation_
+USE BaseType, ONLY: poly => TypePolynomialOpt
+USE BaseType, ONLY: SerendipityInterpolation_
+USE Display_Method, ONLY: Tostring
+USE ErrorHandling, ONLY: Errormsg
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: stderr
+USE String_Class, ONLY: String
+USE StringUtility, ONLY: UpperCase
 IMPLICIT NONE
 PRIVATE
 
@@ -217,7 +219,7 @@ FUNCTION BaseInterpolation_ToInteger(obj) RESULT(ans)
     ans = poly%orthogonal
 
   CLASS DEFAULT
-    CALL ErrorMsg(msg="NO CASE FOUND for type of obj2", &
+    CALL ErrorMsg(msg="No case found for the dynamic type of obj", &
                   routine="BaseInterpolation_ToInteger()", &
                   line=__LINE__, unitno=stderr, file=__FILE__)
 
@@ -497,7 +499,6 @@ FUNCTION InterpolationPoint_ToInteger(name) RESULT(ans)
                   file=__FILE__, line=__LINE__, unitno=stderr)
   END SELECT
 
-  astr = ""
 END FUNCTION InterpolationPoint_ToInteger
 
 !----------------------------------------------------------------------------
@@ -757,7 +758,7 @@ FUNCTION BaseInterpolation_ToChar(obj, isUpper) RESULT(ans)
 
   CLASS DEFAULT
     ans = ""
-    CALL ErrorMsg(msg="No Case Found For Type of obj2", &
+    CALL ErrorMsg(msg="No case found for the dynamic type of obj", &
                   routine="BaseInterpolation_ToChar()", &
                   line=__LINE__, unitno=stderr, file=__FILE__)
     ERROR STOP
