@@ -185,6 +185,11 @@ END INTERFACE
 ! - `?` matches exactly one character.
 !
 ! The whole of `tame` must match the whole of `wild`.
+! Trailing blanks count as characters, so trim the strings first if
+! they should not count.
+!
+! The function only reads characters inside both strings. It needs no
+! end character and allocates no memory.
 !
 ! Returns:
 !   `Matchw` : `LOGICAL` - `.TRUE.` if `tame` matches `wild`
@@ -193,6 +198,7 @@ END INTERFACE
 !
 ! - [test 1](|base|System/examples/Matchw_test_1.F90)
 ! - [test 2](|base|System/examples/Matchw_test_2.F90)
+! - [test 3](|base|System/examples/Matchw_test_3.F90)
 
 INTERFACE
   MODULE FUNCTION Matchw(tame, wild)

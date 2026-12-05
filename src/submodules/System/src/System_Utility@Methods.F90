@@ -104,104 +104,51 @@ END PROCEDURE Arr2Str
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Matchw
-CHARACTER(len=LEN(tame) + 1) :: tametext
-CHARACTER(len=LEN(wild) + 1) :: wildtext
-CHARACTER(len=1), PARAMETER :: NULL = CHAR(0)
-INTEGER :: wlen, ti, wi, i
-CHARACTER(len=:), ALLOCATABLE :: tbookmark, wbookmark
+INTEGER :: tameLen, wildLen, ti, wi, starWild, starTame
 
-! These two values are set when we observe a wildcard character. They
-! represent the locations, in the two strings, from which we start once
-! we've observed it.
-tametext = tame//NULL
-wildtext = wild//NULL
-tbookmark = NULL
-wbookmark = NULL
-wlen = LEN(wild)
-wi = 1
+! Two-index match. starWild is the position of the last `*` in wild,
+! starTame the position in tame where that `*` match now ends. On a
+! mismatch, the `*` takes one more character and the match restarts.
+! Indices never pass the ends of the strings.
+tameLen = LEN(tame)
+wildLen = LEN(wild)
 ti = 1
-DO
-! Walk the text strings one character at a time.
-  IF (wildtext(wi:wi) == '*') THEN
-    ! How do you match a unique text string?
-    DO i = wi, wlen
-      ! Easy: unique up on it!
-      IF (wildtext(wi:wi) .EQ. '*') THEN
-        wi = wi + 1
-      ELSE
-        EXIT
-      END IF
-    END DO
-    IF (wildtext(wi:wi) .EQ. NULL) THEN
-      ! "x" matches "*"
-      Matchw = .TRUE.
-      RETURN
+wi = 1
+starWild = 0
+starTame = 0
+
+tameLoop: DO WHILE (ti .LE. tameLen)
+  IF (wi .LE. wildLen) THEN
+    IF (wild(wi:wi) .EQ. '*') THEN
+      starWild = wi
+      starTame = ti
+      wi = wi + 1
+      CYCLE tameLoop
     END IF
-    IF (wildtext(wi:wi) .NE. '?') THEN
-      ! Fast-forward to next possible match.
-      DO WHILE (tametext(ti:ti) .NE. wildtext(wi:wi))
-        ti = ti + 1
-        IF (tametext(ti:ti) .EQ. NULL) THEN
-          Matchw = .FALSE.
-          RETURN
-          ! "x" doesn't match "*y*"
-        END IF
-      END DO
+    IF (wild(wi:wi) .EQ. '?' .OR. wild(wi:wi) .EQ. tame(ti:ti)) THEN
+      ti = ti + 1
+      wi = wi + 1
+      CYCLE tameLoop
     END IF
-    wbookmark = wildtext(wi:)
-    tbookmark = tametext(ti:)
-  ELSEIF ((tametext(ti:ti) .NE. wildtext(wi:wi)) &
-          .AND. (wildtext(wi:wi) .NE. '?')) THEN
-    ! Got a non-match. If we've set our bookmarks,
-    !  back up to one or both of them and retry.
-    IF (wbookmark .NE. NULL) THEN
-      IF (wildtext(wi:) .NE. wbookmark) THEN
-        wildtext = wbookmark
-        wlen = LEN_TRIM(wbookmark)
-        wi = 1
-        ! Don't go this far back again.
-        IF (tametext(ti:ti) .NE. wildtext(wi:wi)) THEN
-          tbookmark = tbookmark(2:)
-          tametext = tbookmark
-          ti = 1
-          CYCLE
-          ! "xy" matches "*y"
-        ELSE
-          wi = wi + 1
-        END IF
-      END IF
-      IF (tametext(ti:ti) .NE. NULL) THEN
-        ti = ti + 1
-        CYCLE
-        ! "mississippi" matches "*sip*"
-      END IF
-    END IF
+  END IF
+
+  IF (starWild .EQ. 0) THEN
     Matchw = .FALSE.
     RETURN
-    ! "xy" doesn't match "x"
   END IF
-  ti = ti + 1
+
+  starTame = starTame + 1
+  ti = starTame
+  wi = starWild + 1
+END DO tameLoop
+
+! tame is used up; only `*` may be left in wild
+starLoop: DO WHILE (wi .LE. wildLen)
+  IF (wild(wi:wi) .NE. '*') EXIT starLoop
   wi = wi + 1
-  IF (tametext(ti:ti) .EQ. NULL) THEN
-    ! How do you match a tame text string?
-    IF (wildtext(wi:wi) .NE. NULL) THEN
-      DO WHILE (wildtext(wi:wi) == '*')
-        ! The tame way: unique up on it!
-        wi = wi + 1
-        ! "x" matches "x*"
-        IF (wildtext(wi:wi) .EQ. NULL) EXIT
-      END DO
-    END IF
-    IF (wildtext(wi:wi) .EQ. NULL) THEN
-      Matchw = .TRUE.
-      RETURN
-      ! "x" matches "x"
-    END IF
-    Matchw = .FALSE.
-    RETURN
-    ! "x" doesn't match "xy"
-  END IF
-END DO
+END DO starLoop
+
+Matchw = wi .GT. wildLen
 END PROCEDURE Matchw
 
 !----------------------------------------------------------------------------
