@@ -8,6 +8,7 @@
 PROGRAM main
 USE BaseType, ONLY: Interval1D_
 USE BaseType, ONLY: MultiIndices_
+USE BaseType, ONLY: SparseMatrixReOrdering_
 USE BaseType, ONLY: TypeSparseMatrixReOrdering
 USE BaseType, ONLY: VoigtRank2Tensor_
 USE BaseType, ONLY: VoigtRank2TensorPointer_
@@ -31,10 +32,11 @@ END BLOCK
 
 ! Test 3: the name of the reordering scheme is empty
 BLOCK
-  CALL OK(LEN_TRIM(TypeSparseMatrixReOrdering%name) .EQ. 0, &
-          "SparseMatrixReOrdering_%name")
-  CALL OK(.NOT. ALLOCATED(TypeSparseMatrixReOrdering%PERM), "PERM")
-  CALL OK(.NOT. ALLOCATED(TypeSparseMatrixReOrdering%IPERM), "IPERM")
+  TYPE(SparseMatrixReOrdering_) :: obj
+  obj = TypeSparseMatrixReOrdering
+  CALL OK(LEN_TRIM(obj%name) .EQ. 0, "SparseMatrixReOrdering_%name")
+  CALL OK(.NOT. ALLOCATED(obj%PERM), "PERM")
+  CALL OK(.NOT. ALLOCATED(obj%IPERM), "IPERM")
 END BLOCK
 
 ! Test 4: the pointer type has a trailing underscore
