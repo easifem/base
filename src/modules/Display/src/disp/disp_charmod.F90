@@ -129,22 +129,17 @@ SUBROUTINE disp_dchr(title, x, SE)
   ! Default character item to box
   CHARACTER(*), INTENT(in) :: title, x(:, :)
   TYPE(settings), INTENT(INOUT) :: SE
-  CHARACTER(13) :: edesc
   CHARACTER, POINTER :: boxp(:, :)
-  INTEGER :: m, n, j, lin1, wleft, lx, w
+  INTEGER :: m, n, j, lin1, wleft, lx, w, lc
   INTEGER, DIMENSION(SIZE(x, 2)) :: wid, nbl, n1, n2, widp
   m = SIZE(x, 1)
   n = SIZE(x, 2)
   lx = LEN(x)
   w = SE%w
-  IF (w <= 0) THEN
-    w = lx
-    IF (w < 0) THEN
-      edesc = '(A__________)'
-      WRITE (edesc(3:12), '(SS,I10)') w
-      SE%ed = edesc
-    END IF
-  END IF
+  IF (w <= 0) w = lx
+  ! Number of characters copied without trimming. A short fmt (w < lx)
+  ! keeps the leftmost w characters, as Fortran A editing does.
+  lc = MIN(lx, w)
   IF (SE%trm .AND. SIZE(x) > 0) THEN
     n1 = MINVAL(MOD(VERIFY(x, ' ') - w - 1, w + 1), 1) + w + 1
     n2 = MAXVAL(VERIFY(x, ' ', back=.TRUE.), 1)
@@ -166,8 +161,9 @@ SUBROUTINE disp_dchr(title, x, SE)
       CALL copytobox(x(:, j) (n1(j):n2(j)), lin1, wid(j), widp(j), &
                      0, boxp, wleft)
     ELSE
-      if (widp(j) > lx) call copyseptobox(repeat(' ', widp(j)-lx), m, lin1, boxp,  wleft)
-      CALL copytobox(x(:, j), lin1, lx, lx, 0, boxp, wleft)
+      IF (widp(j) > lc) CALL copyseptobox(REPEAT(' ', widp(j) - lc), &
+                                          m, lin1, boxp, wleft)
+      CALL copytobox(x(:, j), lin1, lc, lc, 0, boxp, wleft)
     END IF
     IF (j < n) CALL copyseptobox(SE%sep(1:SE%lsep), m, lin1, boxp, wleft)
   END DO
