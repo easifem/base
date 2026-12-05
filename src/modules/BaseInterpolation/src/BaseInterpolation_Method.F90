@@ -18,7 +18,7 @@
 
 MODULE BaseInterpolation_Method
 USE ErrorHandling, ONLY: Errormsg
-USE GlobalData, ONLY: DFP, I4B, LGT, stdout, stderr
+USE GlobalData, ONLY: DFP, I4B, LGT, stderr
 USE String_Class, ONLY: String
 USE StringUtility, ONLY: UpperCase
 USE Display_Method, ONLY: Tostring
@@ -81,7 +81,8 @@ CONTAINS
 !
 ! @warning
 ! For any other name, the routine prints an error message and stops
-! the program.
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
 ! @endwarning
 !
 ! The caller owns the returned pointer and must deallocate it.
@@ -125,8 +126,8 @@ FUNCTION BaseInterpolationPointer_FromString(name) RESULT(Ans)
   CASE DEFAULT
     CALL ErrorMsg(msg="NO CASE FOUND for type of name="//astr, &
                   routine="BaseInterpolationPointer_FromString()", &
-                  unitno=stdout, line=__LINE__, file=__FILE__)
-    STOP
+                  unitno=stderr, line=__LINE__, file=__FILE__)
+    ERROR STOP
   END SELECT
 
 END FUNCTION BaseInterpolationPointer_FromString
@@ -180,7 +181,8 @@ END SUBROUTINE BaseInterpolation_Copy
 !
 ! @warning
 ! For any other type, the routine prints an error message and stops
-! the program.
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
 ! @endwarning
 !
 ! Returns:
@@ -217,9 +219,9 @@ FUNCTION BaseInterpolation_ToInteger(obj) RESULT(ans)
   CLASS DEFAULT
     CALL ErrorMsg(msg="NO CASE FOUND for type of obj2", &
                   routine="BaseInterpolation_ToInteger()", &
-                  line=__LINE__, unitno=stdout, file=__FILE__)
+                  line=__LINE__, unitno=stderr, file=__FILE__)
 
-    STOP
+    ERROR STOP
 
   END SELECT
 END FUNCTION BaseInterpolation_ToInteger
@@ -255,7 +257,8 @@ END FUNCTION BaseInterpolation_ToInteger
 !
 ! @warning
 ! For any other name, the routine prints an error message and stops
-! the program.
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
 ! @endwarning
 !
 ! Returns:
@@ -314,8 +317,8 @@ FUNCTION BaseType_ToInteger(name) RESULT(ans)
   CASE DEFAULT
     CALL ErrorMsg(msg="NO CASE FOUND for name: "//astr, &
                   routine="BaseType_ToInteger()", &
-                  line=__LINE__, unitno=stdout, file=__FILE__)
-    STOP
+                  line=__LINE__, unitno=stderr, file=__FILE__)
+    ERROR STOP
 
   END SELECT
 END FUNCTION BaseType_ToInteger
@@ -484,7 +487,8 @@ END FUNCTION InterpolationPoint_ToInteger
 !
 ! @warning
 ! For any other code, the routine prints an error message and stops
-! the program.
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
 ! @endwarning
 !
 ! Examples
@@ -517,9 +521,9 @@ SUBROUTINE BaseInterpolation_FromInteger(obj, name)
 
   CASE DEFAULT
     CALL ErrorMsg(msg="NO CASE FOUND for given name="//tostring(name), &
-                  routine="BaseInterpolation_fromInteger()", &
-                  line=__LINE__, unitno=stdout, file=__FILE__)
-    STOP
+                  routine="BaseInterpolation_FromInteger()", &
+                  line=__LINE__, unitno=stderr, file=__FILE__)
+    ERROR STOP
   END SELECT
 
 END SUBROUTINE BaseInterpolation_FromInteger
@@ -552,7 +556,8 @@ END SUBROUTINE BaseInterpolation_FromInteger
 !
 ! @warning
 ! For any other name, the routine prints an error message and stops
-! the program.
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
 ! @endwarning
 !
 ! Examples
@@ -595,9 +600,9 @@ SUBROUTINE BaseInterpolation_FromString(obj, name)
 
   CASE DEFAULT
     CALL ErrorMsg(msg="NO CASE FOUND for type of name="//name, &
-                  routine="BaseInterpolation_fromString()", &
+                  routine="BaseInterpolation_FromString()", &
                   line=__LINE__, unitno=stderr, file=__FILE__)
-    STOP
+    ERROR STOP
   END SELECT
 
 END SUBROUTINE BaseInterpolation_FromString
@@ -616,7 +621,8 @@ END SUBROUTINE BaseInterpolation_FromString
 !
 ! @warning
 ! For an unknown type, the routine prints an error message and stops
-! the program.
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
 ! @endwarning
 !
 ! Returns:
@@ -657,7 +663,8 @@ END FUNCTION BaseInterpolation_ToString
 !
 ! @warning
 ! For any other type, the routine prints an error message and stops
-! the program.
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
 ! @endwarning
 !
 ! Returns:
@@ -723,9 +730,9 @@ FUNCTION BaseInterpolation_ToChar(obj, isUpper) RESULT(ans)
   CLASS DEFAULT
     ans = ""
     CALL ErrorMsg(msg="No Case Found For Type of obj2", &
-                  routine="BaseInterpolation_ToString()", &
-                  line=__LINE__, unitno=stdout, file=__FILE__)
-    STOP
+                  routine="BaseInterpolation_ToChar()", &
+                  line=__LINE__, unitno=stderr, file=__FILE__)
+    ERROR STOP
   END SELECT
 
 END FUNCTION BaseInterpolation_ToChar
@@ -757,7 +764,8 @@ END FUNCTION BaseInterpolation_ToChar
 !
 ! @warning
 ! For an unknown code, the routine prints an error message and stops
-! the program.
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
 ! @endwarning
 !
 ! Returns:
@@ -857,8 +865,8 @@ FUNCTION BaseType_ToChar(name, isUpper) RESULT(ans)
   CASE DEFAULT
     CALL ErrorMsg(msg="No Case Found For name "//tostring(name), &
                   routine="BaseType_ToChar()", &
-                  line=__LINE__, unitno=stdout, file=__FILE__)
-    STOP
+                  line=__LINE__, unitno=stderr, file=__FILE__)
+    ERROR STOP
   END SELECT
 
 END FUNCTION BaseType_ToChar
