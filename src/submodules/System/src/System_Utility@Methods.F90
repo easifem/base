@@ -16,13 +16,26 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 SUBMODULE(System_Utility) Methods
-USE ISO_FORTRAN_ENV, ONLY: ERROR_UNIT
-USE ISO_C_BINDING, ONLY: C_NULL_CHAR
-USE ISO_C_BINDING, ONLY: C_F_POINTER
-USE SystemInterface, ONLY: C_Time
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_ASSOCIATED
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_F_POINTER
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SIZE_T
+USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: ERROR_UNIT
 USE GlobalData, ONLY: INT8, INT16, INT32
+USE SystemInterface, ONLY: C_Time
 
 IMPLICIT NONE
+
+INTERFACE
+  FUNCTION C_Strlen(str) RESULT(ans) BIND(C, name="strlen")
+    IMPORT :: C_PTR, C_SIZE_T
+    TYPE(C_PTR), VALUE, INTENT(IN) :: str
+    !! pointer to a null-terminated C string
+    INTEGER(C_SIZE_T) :: ans
+    !! number of characters before the null character
+  END FUNCTION C_Strlen
+END INTERFACE
+
 CONTAINS
 
 !----------------------------------------------------------------------------
@@ -30,36 +43,24 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE C2F_String
-CHARACTER(kind=C_CHAR), POINTER :: &
-  char_array_pointer(:) => NULL()
-INTEGER, PARAMETER :: max_len = 4096
-CHARACTER(max_len) :: aux_string
+CHARACTER(kind=C_CHAR), POINTER :: char_array_pointer(:)
 INTEGER :: i
 INTEGER :: length
 
-length = 0
-CALL C_F_POINTER(c_string_pointer, char_array_pointer, [max_len])
-
-IF (.NOT. ASSOCIATED(char_array_pointer)) THEN
-  IF (ALLOCATED(f_string)) DEALLOCATE (f_string)
-  ALLOCATE (CHARACTER(len=4) :: f_string)
+IF (.NOT. C_ASSOCIATED(c_string_pointer)) THEN
   f_string = C_NULL_CHAR
   RETURN
 END IF
 
-aux_string = " "
-
-DO i = 1, max_len
-  IF (char_array_pointer(i) == C_NULL_CHAR) THEN
-    length = i - 1
-    EXIT
-  END IF
-  aux_string(i:i) = char_array_pointer(i)
-END DO
-
-IF (ALLOCATED(f_string)) DEALLOCATE (f_string)
+length = INT(C_Strlen(c_string_pointer))
 ALLOCATE (CHARACTER(len=length) :: f_string)
-f_string = aux_string(1:length)
+IF (length .EQ. 0) RETURN
+
+CALL C_F_POINTER(c_string_pointer, char_array_pointer, [length])
+
+DO i = 1, length
+  f_string(i:i) = char_array_pointer(i)
+END DO
 END PROCEDURE C2F_String
 
 !----------------------------------------------------------------------------

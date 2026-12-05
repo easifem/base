@@ -83,8 +83,8 @@ END INTERFACE
 ! This function reads the C string that `c_string_pointer` points to.
 ! It returns the characters before the terminating null character.
 !
-! The function looks at the first 4096 characters only.
-! If it finds no null character there, the result is empty.
+! The C function `strlen` gives the length, so the string can have
+! any length.
 !
 ! @warning
 ! `c_string_pointer` must point to a null-terminated C string.
@@ -92,6 +92,7 @@ END INTERFACE
 ! @endwarning
 !
 ! If `c_string_pointer` is null, the result is one null character.
+! Its length is 1.
 !
 ! Returns:
 !   `f_string` : `CHARACTER(:), ALLOCATABLE` - Fortran string
@@ -99,6 +100,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|System/examples/C2F_String_test_1.F90)
+! - [test 2](|base|System/examples/C2F_String_test_2.F90)
 !
 ! See also: [[Str2_Carr]], [[Arr2Str]]
 
