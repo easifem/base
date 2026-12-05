@@ -43,10 +43,12 @@ CONTAINS
 ! Writes the line `Bail out!` to `test_unit` and stops the program.
 ! If `msg` is present, the line continues with a space and `msg`.
 ! A TAP reader treats this line as an abort of the whole test run.
+! The program stops with `ERROR STOP 1`, so the exit status is not zero.
 !
 ! Examples
 !
 ! - [test 1](|base|Test/examples/bail_out_test_1.F90)
+! - [test 2](|base|Test/examples/bail_out_test_2.F90)
 !
 ! See also: [[plan]], [[skip_all]]
 
@@ -59,7 +61,8 @@ SUBROUTINE bail_out(msg)
   ELSE
     WRITE (test_unit, '("Bail out!")')
   END IF
-  STOP
+  ! A non-zero exit status tells scripts that the run failed
+  ERROR STOP 1
 END SUBROUTINE bail_out
 
 !----------------------------------------------------------------------------
