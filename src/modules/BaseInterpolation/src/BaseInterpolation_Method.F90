@@ -136,12 +136,16 @@ END FUNCTION BaseInterpolationPointer_FromString
 ! summary:  Copies one interpolation object into another
 !
 ! Defines `obj1 = obj2` for `BaseInterpolation_` objects.
-! If `obj1` is already allocated, the routine deallocates it first.
-! Then `obj1` takes the dynamic type and the values of `obj2`.
+! The routine first copies `obj2` into a local object.
+! Then it moves the copy into `obj1`.
+! The old value of `obj1`, if any, is deallocated.
+! On return, `obj1` has the dynamic type and the values of `obj2`.
+! The self-assignment `obj = obj` keeps the dynamic type of `obj`.
 !
 ! Examples
 !
 ! - [test 1](|base|BaseInterpolation/examples/Assignment_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/Assignment_test_2.F90)
 
 SUBROUTINE BaseInterpolation_Copy(obj1, obj2)
   CLASS(BaseInterpolation_), ALLOCATABLE, INTENT(INOUT) :: obj1
@@ -149,11 +153,12 @@ SUBROUTINE BaseInterpolation_Copy(obj1, obj2)
   CLASS(BaseInterpolation_), INTENT(IN) :: obj2
   !! source object
 
-  IF (ALLOCATED(obj1)) THEN
-    DEALLOCATE (obj1)
-  END IF
+  ! internal variables
+  CLASS(BaseInterpolation_), ALLOCATABLE :: temp
 
-  ALLOCATE (obj1, source=obj2)
+  ! Copy into temp first, so that obj1 = obj1 keeps its dynamic type
+  ALLOCATE (temp, source=obj2)
+  CALL MOVE_ALLOC(from=temp, to=obj1)
 
 END SUBROUTINE BaseInterpolation_Copy
 
