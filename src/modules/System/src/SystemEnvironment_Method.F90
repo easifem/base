@@ -234,15 +234,13 @@ END INTERFACE
 !
 ! After the blank string, the next call starts again at the first entry.
 !
+! If `System_Initenv` was never called, the first call calls it.
+! Then it returns the first entry.
+!
 ! @note
 ! Reading from several threads at the same time gives undefined results.
 ! Changing the environment while reading also gives undefined results.
 ! @endnote
-!
-! @warning
-! Call `System_Initenv` before the first call. Without it the program
-! crashes.
-! @endwarning
 !
 ! Returns:
 !   `string` : `CHARACTER(:), ALLOCATABLE` - the entry
@@ -250,6 +248,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Readenv_test_1.F90)
+! - [test 2](|base|System/examples/System_Readenv_test_2.F90)
 !
 ! See also: [[System_Clearenv]]
 

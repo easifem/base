@@ -155,10 +155,14 @@ END PROCEDURE System_Unsetenv
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE System_Readenv
-CHARACTER(kind=C_CHAR) :: C_Buff(LONGEST_ENV_VARIABLE + 1)
+CHARACTER(kind=C_CHAR), ALLOCATABLE :: C_Buff(:)
 
+! The buffer size is only known after System_Initenv
+IF (LONGEST_ENV_VARIABLE .EQ. 0) CALL System_Initenv()
+
+ALLOCATE (C_Buff(LONGEST_ENV_VARIABLE + 1))
 C_Buff = ' '
-C_Buff(Longest_env_Variable + 1:Longest_env_Variable + 1) = C_NULL_CHAR
+C_Buff(LONGEST_ENV_VARIABLE + 1) = C_NULL_CHAR
 CALL C_Readenv(C_Buff)
 string = TRIM(arr2str(C_Buff))
 END PROCEDURE System_Readenv

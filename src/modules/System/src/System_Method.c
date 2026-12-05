@@ -189,6 +189,9 @@ void my_readenv(char *variable) {
   size_t length_in;
   size_t length_out;
   size_t length_copy;
+  if (ep == NULL) {
+    my_initenv(); /* first call without my_initenv: start of table */
+  }
   if (*ep == NULL) {
     strncpy(variable, "", 1);
     /*

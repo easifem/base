@@ -1399,7 +1399,8 @@ END INTERFACE
 !
 ! Call [[System_Initenv]] first. Then call `C_Readenv` again for each
 ! entry. After the last entry, the call returns an empty string and moves
-! the reader back to the first entry.
+! the reader back to the first entry. If `System_Initenv` was never
+! called, the first call calls it and returns the first entry.
 !
 ! @warning
 ! Fill `c_string` with non-null characters before the call, and end it
