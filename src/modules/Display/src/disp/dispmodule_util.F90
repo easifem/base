@@ -474,7 +474,8 @@ trm = DEFSET%trim == 'YES' .OR. DEFSET%trim == 'AUTO' .AND. .NOT. PRESENT(FMT)
   END IF
   IF (PRESENT(seperator)) THEN
     sep = seperator
-    lsep = LEN(seperator)
+    ! sep has 9 characters; a longer separator is cut, as in DISP_SET
+    lsep = MIN(9, LEN(seperator))
   ELSE
     sep = DEFSET%sep
     lsep = DEFSET%seplen
@@ -489,7 +490,8 @@ trm = DEFSET%trim == 'YES' .OR. DEFSET%trim == 'AUTO' .AND. .NOT. PRESENT(FMT)
   IF (is_scalar) number = .FALSE.
   IF (PRESENT(zeroas)) THEN
     zas = zeroas
-    lzas = LEN(zeroas)
+    ! zas has 9 characters; a longer zeroas is cut, as in DISP_SET
+    lzas = MIN(9, LEN(zeroas))
   ELSE
     zas = DEFSET%zeroas
     lzas = DEFSET%zaslen
