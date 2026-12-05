@@ -358,7 +358,7 @@ END INTERFACE
 !
 ! The routine follows symbolic links.
 ! On failure it prints a message on `stderr` and sets `ierr` to 1.
-! Then `values` holds no valid data.
+! Then all elements of `values` are 0.
 !
 ! The elements of `values` are:
 !
@@ -386,6 +386,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Stat_test_1.F90)
+! - [test 2](|base|System/examples/System_Stat_test_2.F90)
 !
 ! See also: [[System_Perm]]
 

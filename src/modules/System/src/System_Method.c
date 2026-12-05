@@ -406,8 +406,8 @@ int my_file_exists(const char *fname) {
 #include <time.h>
 
 void my_stat(char *file, long int *values, int *ierr, int debug) {
-  struct stat *buf =
-      malloc(sizeof(struct stat)); /* allocates memory for stat structure. */
+  struct stat sbuf; /* stat structure on the stack, nothing to free */
+  struct stat *buf = &sbuf;
   struct passwd *pwd;
   struct group *grp;
   struct tm *tm;

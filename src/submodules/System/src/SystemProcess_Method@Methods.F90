@@ -185,6 +185,8 @@ MODULE PROCEDURE System_Stat
 INTEGER(kind=C_LONG) :: cvalues(13)
 INTEGER(kind=C_INT) :: cierr
 
+! C_Stat does not change cvalues on failure, so start from zero
+cvalues = 0_C_LONG
 CALL C_Stat(Str2_Carr(TRIM(pathname)), cvalues, cierr, 0_C_INT)
 values = cvalues
 IF (PRESENT(ierr)) THEN
