@@ -370,12 +370,16 @@ END INTERFACE optval_c_int
 ! Otherwise it returns `default`.
 ! The result has the kind `C_SIZE_T`.
 !
-! The arguments are either both `I4B` or both `C_SIZE_T`.
+! The arguments are either both `INT32` or both `INT64`.
+! So `I4B` and `C_SIZE_T` arguments work with any integer kind setting.
+! The two arguments must have the same kind.
 !
 ! Examples
 !
 ! - [test 1](|base|CInterface/examples/optval_c_size_t_test_1.F90)
 !   with `I4B` and `C_SIZE_T` arguments
+! - [test 2](|base|CInterface/examples/optval_c_size_t_test_2.F90)
+!   with `INT32` and `INT64` arguments
 !
 ! See also: [[optval_c_size_t_1]], [[optval_c_size_t_2]]
 
@@ -1861,7 +1865,7 @@ END FUNCTION optval_c_int_1
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-11-06
-! summary: Return an optional value as `C_SIZE_T`, from `I4B` arguments.
+! summary: Return an optional value as `C_SIZE_T`, from `INT32` arguments.
 !
 ! Returns `option` if it is present.
 ! Otherwise it returns `default`.
@@ -1872,9 +1876,9 @@ END FUNCTION optval_c_int_1
 ! See also: [[optval_c_size_t]], [[optval_c_size_t_2]]
 
 PURE FUNCTION optval_c_size_t_1(default, option) RESULT(res)
-  INTEGER(I4B), INTENT(IN) :: default
+  INTEGER(INT32), INTENT(IN) :: default
   !! value to use when `option` is absent
-  INTEGER(I4B), OPTIONAL, INTENT(IN) :: option
+  INTEGER(INT32), OPTIONAL, INTENT(IN) :: option
   !! optional value, it takes precedence over `default`
   INTEGER(C_SIZE_T) :: res
   !! `option` if present, otherwise `default`
@@ -1891,19 +1895,20 @@ END FUNCTION optval_c_size_t_1
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-11-06
-! summary: Return an optional `C_SIZE_T` value, with a `C_SIZE_T` default.
+! summary: Return an optional value as `C_SIZE_T`, from `INT64` arguments.
 !
 ! Returns `option` if it is present.
 ! Otherwise it returns `default`.
+! The result has the kind `C_SIZE_T`.
 !
 ! Call it through the generic name [[optval_c_size_t]].
 !
 ! See also: [[optval_c_size_t]], [[optval_c_size_t_1]]
 
 PURE FUNCTION optval_c_size_t_2(default, option) RESULT(res)
-  INTEGER(C_SIZE_T), INTENT(IN) :: default
+  INTEGER(INT64), INTENT(IN) :: default
   !! value to use when `option` is absent
-  INTEGER(C_SIZE_T), OPTIONAL, INTENT(IN) :: option
+  INTEGER(INT64), OPTIONAL, INTENT(IN) :: option
   !! optional value, it takes precedence over `default`
   INTEGER(C_SIZE_T) :: res
   !! `option` if present, otherwise `default`
