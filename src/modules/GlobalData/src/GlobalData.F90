@@ -52,6 +52,8 @@
 !   format parameters
 ! - [test 1](|base|GlobalData/examples/MathConstants_test_1.F90)
 !   mathematical constants
+! - [test 2](|base|GlobalData/examples/MathConstants_test_2.F90)
+!   accuracy of pi
 ! - [test 1](|base|GlobalData/examples/ElementNames_test_1.F90)
 !   element names
 ! - [test 1](|base|GlobalData/examples/PolynomialNames_test_1.F90)
@@ -490,8 +492,8 @@ INTEGER(DIP), PARAMETER :: BYI4B = INT(BIT_SIZE(MaxInt) / 8_DIP, kind=DIP)
 !! Same as `BYInt`
 
 ! Mathematical constants
-REAL(DFP), PARAMETER :: Pi = 3.14159265359_DFP
-!! The number pi, with 12 decimal digits
+REAL(DFP), PARAMETER :: Pi = 3.14159265358979323846264338327950288_DFP
+!! The number pi, rounded to the precision of `DFP`
 REAL(DFP), PARAMETER :: Eye3(3, 3) = RESHAPE( &
   & [1.0_DFP, 0.0_DFP, 0.0_DFP, &
   & 0.0_DFP, 1.0_DFP, 0.0_DFP, &
