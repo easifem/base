@@ -75,7 +75,8 @@ CONTAINS
 ! | `ORTH` | `OrthogonalInterpolation_` |
 !
 ! @note
-! `name` must have at least four characters.
+! The routine ignores leading blanks in `name`.
+! A name with fewer than four characters matches no case.
 ! @endnote
 !
 ! @warning
@@ -88,6 +89,7 @@ CONTAINS
 ! Examples
 !
 ! - [test 1](|base|BaseInterpolation/examples/BaseInterpolationPointer_FromString_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/BaseInterpolationPointer_FromString_test_2.F90)
 !
 ! See also: [[BaseInterpolation_FromString]]
 
@@ -99,7 +101,9 @@ FUNCTION BaseInterpolationPointer_FromString(name) RESULT(Ans)
 
   CHARACTER(LEN=4) :: astr
 
-  astr = UpperCase(name(1:4))
+  ! the assignment pads a short name with blanks
+  astr = ADJUSTL(name)
+  astr = UpperCase(astr)
 
   SELECT CASE (astr)
 
@@ -245,7 +249,8 @@ END FUNCTION BaseInterpolation_ToInteger
 ! | `CHEB` | `chebyshev` |
 !
 ! @note
-! `name` must have at least four characters.
+! The routine ignores leading blanks in `name`.
+! A name with fewer than four characters matches no case.
 ! @endnote
 !
 ! @warning
@@ -259,6 +264,7 @@ END FUNCTION BaseInterpolation_ToInteger
 ! Examples
 !
 ! - [test 1](|base|BaseInterpolation/examples/BaseType_ToInteger_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/BaseType_ToInteger_test_2.F90)
 !
 ! See also: [[BaseType_ToChar]]
 
@@ -270,7 +276,9 @@ FUNCTION BaseType_ToInteger(name) RESULT(ans)
 
   CHARACTER(4) :: astr
 
-  astr = UpperCase(name(1:4))
+  ! the assignment pads a short name with blanks
+  astr = ADJUSTL(name)
+  astr = UpperCase(astr)
 
   SELECT CASE (astr)
   CASE ("MONO")
@@ -538,7 +546,8 @@ END SUBROUTINE BaseInterpolation_FromInteger
 ! | `ORTH` | `OrthogonalInterpolation_` |
 !
 ! @note
-! `name` must have at least four characters.
+! The routine ignores leading blanks in `name`.
+! A name with fewer than four characters matches no case.
 ! @endnote
 !
 ! @warning
@@ -549,6 +558,7 @@ END SUBROUTINE BaseInterpolation_FromInteger
 ! Examples
 !
 ! - [test 1](|base|BaseInterpolation/examples/BaseInterpolation_FromString_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/BaseInterpolation_FromString_test_2.F90)
 !
 ! See also: [[BaseInterpolationPointer_FromString]]
 
@@ -560,7 +570,9 @@ SUBROUTINE BaseInterpolation_FromString(obj, name)
 
   CHARACTER(4) :: ans
 
-  ans = UpperCase(name(1:4))
+  ! the assignment pads a short name with blanks
+  ans = ADJUSTL(name)
+  ans = UpperCase(ans)
 
   IF (ALLOCATED(obj)) DEALLOCATE (obj)
 
