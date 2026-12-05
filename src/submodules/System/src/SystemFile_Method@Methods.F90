@@ -354,8 +354,9 @@ END PROCEDURE system_closedir
 MODULE PROCEDURE fileglob
 CHARACTER(len=255) :: tmpfile
 ! scratch filename to hold expanded file list
-CHARACTER(len=255) :: cmd
-! string to build system command in
+CHARACTER(:), ALLOCATABLE :: cmd
+! string to build system command in; deferred length so a long glob
+! does not push the redirection out of the command
 INTEGER :: iotmp
 ! needed to open unique scratch file for holding file list
 INTEGER :: i, ios, icount
@@ -367,8 +368,11 @@ CALL execute_command_line(cmd)
 ! Execute the command specified by the string.
 OPEN (newunit=iotmp, file=tmpfile, iostat=ios)
 ! open unique scratch filename
-IF (ios .NE. 0) RETURN
-! the open failed
+IF (ios .NE. 0) THEN
+  ! the open failed: return an empty list
+  ALLOCATE (list(0))
+  RETURN
+END IF
 icount = 0
 ! number of filenames in expanded list
 DO

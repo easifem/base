@@ -760,10 +760,22 @@ END INTERFACE
 ! This routine needs a shell and `ls`, so it is not portable.
 ! @endnote
 !
+! The pattern can have any length.
+! If no file matches, or the temporary file cannot be opened,
+! `list` has size 0.
+!
 ! @note
 ! `list` is allocated by this routine.
 ! The caller must deallocate it.
+! The routine does not deallocate an associated `list` on entry.
+! Deallocate a previous list before the call, or it leaks.
 ! @endnote
+!
+! @warning
+! `glob` goes to the shell without quotes, so the shell expands it.
+! Characters such as `;`, `|` or `$( )` run commands.
+! Do not pass a pattern from an untrusted source.
+! @endwarning
 !
 ! Examples
 !
