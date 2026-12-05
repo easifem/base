@@ -1377,6 +1377,7 @@ END INTERFACE GetJA
 !
 ! Builds in `symObj` the pattern of a symmetric matrix.
 ! The matrix is defined by one triangle stored in `obj`.
+! The routine first deallocates `symObj`, so no old content stays.
 ! Use `from = "U"` for the upper triangle and `from = "L"` for the lower
 ! one. The letter is not case sensitive. The other triangle of `obj` is
 ! ignored.
@@ -1390,19 +1391,23 @@ END INTERFACE GetJA
 ! entry in that row. `symObj%isDiagStored` is set to `.TRUE.`. The other
 ! flags, `idof` and `jdof` are copied from `obj`.
 !
-! With any other value of `from`, `symObj` stays unchanged. Debug builds
-! also print an error message.
+! With any other value of `from`, the routine deallocates `symObj`, so
+! it stays not initiated. Debug builds also print an error message.
 !
 ! @note
 ! The pattern in `obj` must be square.
 ! @endnote
 !
 ! Changes:
-!   - 2026-11-05: Fixed the last entry of symObj%IA for from = "U".
+!   - 2026-11-05: Fixed the last entry of `symObj%IA` for from = "U".
+!   - 2026-12-05: The routine deallocates `symObj` first. Old row
+!     storage no longer survives. An invalid `from` gives an empty
+!     `symObj`.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRSparsity/examples/GetSym_test_1.F90)
+! - [test 2](|base|CSRSparsity/examples/GetSym_test_2.F90)
 !
 ! See also: [[CSRSparsity_Method:obj_GetNNZ2]]
 

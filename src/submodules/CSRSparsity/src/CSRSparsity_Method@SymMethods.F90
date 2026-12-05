@@ -41,6 +41,9 @@ SUBROUTINE obj_GetSymU1(obj, symobj)
   REAL(DFP) :: real_dummy(1)
   CHARACTER(1), PARAMETER :: from(1) = [" "]
 
+  ! Remove the old content of symobj, such as row storage
+  CALL DEALLOCATE (symobj)
+
   nnz_parts = GetNNZ(obj=obj, from=from)
   nrow = obj%nrow
   ncol = obj%ncol
@@ -144,6 +147,9 @@ SUBROUTINE obj_GetSymL1(obj, symobj)
   REAL(DFP) :: real_dummy(1)
   CHARACTER(1), PARAMETER :: from(1) = [" "]
 
+  ! Remove the old content of symobj, such as row storage
+  CALL DEALLOCATE (symobj)
+
   nnz_parts = GetNNZ(obj=obj, from=from)
   nrow = obj%nrow
   ncol = obj%ncol
@@ -243,6 +249,8 @@ CASE ("U", "u")
 CASE ("L", "l")
   CALL obj_GetSymL1(obj=obj, symobj=symobj)
 CASE DEFAULT
+! Invalid from: return an empty (not initiated) symObj
+CALL DEALLOCATE (symobj)
 #ifdef DEBUG_VER
   CALL Errormsg( &
     msg= "No case found for given from = "//from, &
