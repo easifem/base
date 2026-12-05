@@ -26,15 +26,13 @@
 
 extern char **environ;
 
-#ifdef Linux_SYSTEM
-// extern int HOST_NAME_MAX;
-int FHOST_NAME_MAX = HOST_NAME_MAX;
-#endif
-
-#ifdef Darwin_SYSTEM
+// The CMake target of this file does not get the <OS>_SYSTEM macros,
+// so do not test them here. Use the system value when limits.h has
+// one (Linux), else the POSIX upper bound 255 (Darwin, others).
+#ifndef HOST_NAME_MAX
 #define HOST_NAME_MAX 255
-int FHOST_NAME_MAX = HOST_NAME_MAX;
 #endif
+int FHOST_NAME_MAX = HOST_NAME_MAX;
 
 extern mode_t FS_IRGRP;
 extern mode_t FS_IROTH;

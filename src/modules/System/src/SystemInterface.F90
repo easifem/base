@@ -1816,6 +1816,9 @@ END INTERFACE
 ! If the name is longer than `c_buflen`, the system cuts it. The
 ! result may then lack the end character.
 !
+! The C type of `c_buflen` is `size_t`, so pass an
+! `INTEGER(C_SIZE_T)` value, for example `256_C_SIZE_T`.
+!
 ! @note
 ! The function does not fill the rest of `c_buf` with blanks. The
 ! text ends with `C_NULL_CHAR`.
@@ -1832,12 +1835,12 @@ END INTERFACE
 
 INTERFACE
   FUNCTION C_Gethostname(c_buf, c_buflen) BIND(C, NAME='gethostname')
-    IMPORT :: C_CHAR, C_INT
+    IMPORT :: C_CHAR, C_INT, C_SIZE_T
     INTEGER(kind=C_INT) :: C_Gethostname
     !! 0 on success, -1 on failure
     CHARACTER(KIND=C_CHAR), INTENT(out) :: c_buf(*)
     !! receives the host name, ended by `C_NULL_CHAR`
-    INTEGER(C_INT), INTENT(in), VALUE :: c_buflen
+    INTEGER(C_SIZE_T), INTENT(in), VALUE :: c_buflen
     !! size of `c_buf` in characters
   END FUNCTION C_Gethostname
 END INTERFACE

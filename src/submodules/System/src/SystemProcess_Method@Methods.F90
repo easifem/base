@@ -98,8 +98,9 @@ END PROCEDURE System_Uname
 MODULE PROCEDURE System_Gethostname
 CHARACTER(kind=C_CHAR, len=1) :: C_BUFF(HOST_NAME_MAX + 1)
 C_BUFF = ' '
-ierr = C_Gethostname(C_BUFF, HOST_NAME_MAX)
-! Host names are limited to {HOST_NAME_MAX} bytes.
+! Host names are limited to {HOST_NAME_MAX} bytes; one more byte holds
+! the null character, so pass the whole buffer size.
+ierr = C_Gethostname(C_BUFF, INT(HOST_NAME_MAX + 1, KIND=C_SIZE_T))
 NAME = TRIM(arr2str(C_BUFF))
 END PROCEDURE System_Gethostname
 

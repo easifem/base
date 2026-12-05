@@ -200,10 +200,13 @@ END INTERFACE
 !
 ! Returns the host name without trailing blanks in `NAME`.
 ! The error flag `IERR` is 0 on success and -1 on failure.
+! The buffer holds names up to the system limit `HOST_NAME_MAX`
+! (255 when the system does not define it).
 !
 ! Examples
 !
 ! - [test 1](|base|System/examples/System_Gethostname_test_1.F90)
+! - [test 2](|base|System/examples/System_Gethostname_test_2.F90)
 
 INTERFACE
   MODULE SUBROUTINE System_Gethostname(NAME, IERR)
