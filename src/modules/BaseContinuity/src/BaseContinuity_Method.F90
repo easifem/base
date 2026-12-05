@@ -17,18 +17,15 @@
 !
 
 MODULE BaseContinuity_Method
-USE ErrorHandling, ONLY: Errormsg
-
-USE GlobalData, ONLY: I4B, LGT, stderr
-
+USE BaseType, ONLY: BaseContinuity_
+USE BaseType, ONLY: DG_
+USE BaseType, ONLY: H1_
+USE BaseType, ONLY: HCURL_
+USE BaseType, ONLY: HDIV_
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: stderr
 USE String_Class, ONLY: String
-
-USE BaseType, ONLY: BaseContinuity_, &
-                    H1_, &
-                    HCURL_, &
-                    HDIV_, &
-                    DG_
-
 USE StringUtility, ONLY: UpperCase
 
 IMPLICIT NONE
@@ -36,6 +33,7 @@ IMPLICIT NONE
 PRIVATE
 
 PUBLIC :: ASSIGNMENT(=)
+PUBLIC :: BaseContinuity_ToChar
 PUBLIC :: BaseContinuity_ToString
 PUBLIC :: BaseContinuity_FromString
 PUBLIC :: BaseContinuityPointer_FromString
@@ -58,26 +56,30 @@ CONTAINS
 ! pointer to it.
 ! The result has the dynamic type `H1_`, `HDiv_`, `HCurl_` or `DG_`.
 !
-! The routine reads only the first two characters of `name`, in any
-! letter case.
-! They must be one of the following.
+! The routine skips leading and trailing blanks in `name`.
+! The letter case does not matter.
+! The whole name must be one of the following.
 !
 ! - `H1` gives `H1_`.
-! - `HD` gives `HDiv_`.
-! - `HC` gives `HCurl_`.
+! - `HDiv` gives `HDiv_`.
+! - `HCurl` gives `HCurl_`.
 ! - `DG` gives `DG_`.
 !
 ! The caller owns the pointer and must deallocate it.
 !
 ! @warning
-! If the first two characters match no case, the routine prints an
-! error message and stops the program.
-! `name` must have at least two characters.
+! If `name` matches no case, the routine prints an error message to
+! `stderr`.
+! Then it stops the program with `ERROR STOP`, so the exit status is
+! not zero.
+! Abbreviations such as `HD` and misspelled names such as `HDxyz`
+! match no case.
 ! @endwarning
 !
 ! Examples
 !
 ! - [test 1](|base|BaseContinuity/examples/BaseContinuityPointer_FromString_test_1.F90)
+! - [test 2](|base|BaseContinuity/examples/BaseContinuityPointer_FromString_test_2.F90)
 !
 ! See also: [[BaseContinuity_FromString]], [[BaseContinuity_ToString]]
 
@@ -86,19 +88,21 @@ FUNCTION BaseContinuityPointer_FromString(name) RESULT(ans)
   !! name of the continuity type: "H1", "HDiv", "HCurl" or "DG"
   CLASS(BaseContinuity_), POINTER :: ans
   !! pointer to the new object
-  !!
-  CHARACTER(len=2) :: astr
 
-  astr = UpperCase(name(1:2))
+  ! internal variables
+  CHARACTER(:), ALLOCATABLE :: astr
+
+  ! Compare the whole name, without leading and trailing blanks
+  astr = UpperCase(TRIM(ADJUSTL(name)))
 
   SELECT CASE (astr)
   CASE ("H1")
     ALLOCATE (H1_ :: ans)
 
-  CASE ("HD")
+  CASE ("HDIV")
     ALLOCATE (HDiv_ :: ans)
 
-  CASE ("HC")
+  CASE ("HCURL")
     ALLOCATE (HCurl_ :: ans)
 
   CASE ("DG")
@@ -108,7 +112,7 @@ FUNCTION BaseContinuityPointer_FromString(name) RESULT(ans)
     CALL ErrorMsg(msg="NO CASE FOUND for given name="//astr, &
                   routine="BaseContinuityPointer_FromString()", &
                   line=__LINE__, unitno=stderr, file=__FILE__)
-    STOP
+    ERROR STOP
   END SELECT
 END FUNCTION BaseContinuityPointer_FromString
 
@@ -120,18 +124,18 @@ END FUNCTION BaseContinuityPointer_FromString
 ! date:  2023-08-09
 ! summary:  Copies a continuity object, `obj1 = obj2`
 !
-! Makes `obj1` an object of the same type as `obj2`.
-! The type can be `H1_`, `HDiv_`, `HCurl_` or `DG_`.
-! If `obj1` is already allocated, the routine deallocates it first.
+! Makes `obj1` a copy of `obj2`, with the same dynamic type.
+! The type is usually `H1_`, `HDiv_`, `HCurl_` or `DG_`.
+! Any old value of `obj1` is replaced.
 !
-! @warning
-! If `obj2` has none of these types, the routine prints an error
-! message and stops the program.
-! @endwarning
+! The routine copies `obj2` into a temporary first.
+! Then it moves the temporary into `obj1`.
+! So the self-assignment `obj = obj` keeps the type of `obj`.
 !
 ! Examples
 !
 ! - [test 1](|base|BaseContinuity/examples/Assignment_test_1.F90)
+! - [test 2](|base|BaseContinuity/examples/Assignment_test_2.F90)
 !
 ! See also: [[BaseContinuity_FromString]]
 
@@ -141,30 +145,12 @@ SUBROUTINE BaseContinuity_Copy(obj1, obj2)
   CLASS(BaseContinuity_), INTENT(IN) :: obj2
   !! the object to copy
 
-  IF (ALLOCATED(obj1)) THEN
-    DEALLOCATE (obj1)
-  END IF
+  ! internal variables
+  CLASS(BaseContinuity_), ALLOCATABLE :: temp
 
-  SELECT TYPE (obj2)
-  CLASS IS (H1_)
-    ALLOCATE (H1_ :: obj1)
-
-  CLASS IS (HDiv_)
-    ALLOCATE (HDiv_ :: obj1)
-
-  CLASS IS (HCurl_)
-    ALLOCATE (HCurl_ :: obj1)
-
-  CLASS IS (DG_)
-    ALLOCATE (DG_ :: obj1)
-
-  CLASS DEFAULT
-    CALL ErrorMsg(msg="NO CASE FOUND for type of obj2", &
-                  routine="BaseContinuity_Copy()", line=__LINE__, &
-                  unitno=stderr, file=__FILE__)
-    STOP
-
-  END SELECT
+  ! Copy obj2 before obj1 is touched, so obj1 = obj1 is safe
+  ALLOCATE (temp, SOURCE=obj2)
+  CALL MOVE_ALLOC(temp, obj1)
 END SUBROUTINE BaseContinuity_Copy
 
 !----------------------------------------------------------------------------
@@ -176,6 +162,7 @@ END SUBROUTINE BaseContinuity_Copy
 ! summary:  Returns the name of a continuity type as a string
 !
 ! Returns "H1", "HDiv", "HCurl" or "DG", according to the type of `obj`.
+! It returns the result of [[BaseContinuity_ToChar]] as a `String`.
 !
 ! If `isUpper` is true, it returns "HDIV" and "HCURL" instead of "HDiv"
 ! and "HCurl".
@@ -183,7 +170,9 @@ END SUBROUTINE BaseContinuity_Copy
 !
 ! @warning
 ! If `obj` has none of these types, the routine prints an error
-! message and stops the program.
+! message to `stderr`.
+! Then it stops the program with `ERROR STOP`, so the exit status is
+! not zero.
 ! @endwarning
 !
 ! Returns:
@@ -193,7 +182,7 @@ END SUBROUTINE BaseContinuity_Copy
 !
 ! - [test 1](|base|BaseContinuity/examples/BaseContinuity_ToString_test_1.F90)
 !
-! See also: [[BaseContinuity_FromString]]
+! See also: [[BaseContinuity_ToChar]], [[BaseContinuity_FromString]]
 
 FUNCTION BaseContinuity_ToString(obj, isUpper) RESULT(ans)
   CLASS(BaseContinuity_), INTENT(IN) :: obj
@@ -201,6 +190,49 @@ FUNCTION BaseContinuity_ToString(obj, isUpper) RESULT(ans)
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
   !! if true, the name is in upper case; default is false
   TYPE(String) :: ans
+  !! name of the continuity type
+
+  ans = BaseContinuity_ToChar(obj=obj, isUpper=isUpper)
+END FUNCTION BaseContinuity_ToString
+
+!----------------------------------------------------------------------------
+!                                                     BaseContinuity_ToChar
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2026-12-05
+! summary:  Returns the name of a continuity type as characters
+!
+! Returns "H1", "HDiv", "HCurl" or "DG", according to the type of `obj`.
+! The name has no trailing underscore.
+! It is a name that [[BaseContinuity_FromString]] accepts.
+!
+! If `isUpper` is true, it returns "HDIV" and "HCURL" instead of "HDiv"
+! and "HCurl".
+! "H1" and "DG" are always upper case.
+!
+! @warning
+! If `obj` has none of these types, the routine prints an error
+! message to `stderr`.
+! Then it stops the program with `ERROR STOP`, so the exit status is
+! not zero.
+! @endwarning
+!
+! Returns:
+!   ans : CHARACTER(:), ALLOCATABLE - name of the continuity type
+!
+! Examples
+!
+! - [test 1](|base|BaseContinuity/examples/BaseContinuity_ToChar_test_1.F90)
+!
+! See also: [[BaseContinuity_ToString]], [[BaseContinuity_FromString]]
+
+FUNCTION BaseContinuity_ToChar(obj, isUpper) RESULT(ans)
+  CLASS(BaseContinuity_), INTENT(IN) :: obj
+  !! continuity object
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+  !! if true, the name is in upper case; default is false
+  CHARACTER(:), ALLOCATABLE :: ans
   !! name of the continuity type
 
   ! internal variables
@@ -231,13 +263,13 @@ FUNCTION BaseContinuity_ToString(obj, isUpper) RESULT(ans)
     ans = "DG"
 
   CLASS DEFAULT
-
+    ans = ""
     CALL ErrorMsg(msg="NO CASE FOUND for type of obj", &
-                  routine="BaseContinuity_toString()", &
+                  routine="BaseContinuity_ToChar()", &
                   line=__LINE__, unitno=stderr, file=__FILE__)
-    STOP
+    ERROR STOP
   END SELECT
-END FUNCTION BaseContinuity_ToString
+END FUNCTION BaseContinuity_ToChar
 
 !----------------------------------------------------------------------------
 !                                                 BaseContinuity_fromString
@@ -250,24 +282,28 @@ END FUNCTION BaseContinuity_ToString
 ! Allocates `obj` with the type named by `name`.
 ! If `obj` is already allocated, the routine deallocates it first.
 !
-! The routine reads only the first two characters of `name`, in any
-! letter case.
-! They must be one of the following.
+! The routine skips leading and trailing blanks in `name`.
+! The letter case does not matter.
+! The whole name must be one of the following.
 !
 ! - `H1` gives `H1_`.
-! - `HD` gives `HDiv_`.
-! - `HC` gives `HCurl_`.
+! - `HDiv` gives `HDiv_`.
+! - `HCurl` gives `HCurl_`.
 ! - `DG` gives `DG_`.
 !
 ! @warning
-! If the first two characters match no case, the routine prints an
-! error message and stops the program.
-! `name` must have at least two characters.
+! If `name` matches no case, the routine prints an error message to
+! `stderr`.
+! Then it stops the program with `ERROR STOP`, so the exit status is
+! not zero.
+! Abbreviations such as `HD` and misspelled names such as `HDxyz`
+! match no case.
 ! @endwarning
 !
 ! Examples
 !
 ! - [test 1](|base|BaseContinuity/examples/BaseContinuity_FromString_test_1.F90)
+! - [test 2](|base|BaseContinuity/examples/BaseContinuity_FromString_test_2.F90)
 !
 ! See also: [[BaseContinuityPointer_FromString]],
 ! [[BaseContinuity_ToString]]
@@ -278,9 +314,11 @@ SUBROUTINE BaseContinuity_FromString(obj, name)
   CHARACTER(*), INTENT(IN) :: name
   !! name of the continuity type: "H1", "HDiv", "HCurl" or "DG"
 
-  CHARACTER(len=2) :: ans
+  ! internal variables
+  CHARACTER(:), ALLOCATABLE :: ans
 
-  ans = UpperCase(name(1:2))
+  ! Compare the whole name, without leading and trailing blanks
+  ans = UpperCase(TRIM(ADJUSTL(name)))
 
   IF (ALLOCATED(obj)) DEALLOCATE (obj)
 
@@ -289,10 +327,10 @@ SUBROUTINE BaseContinuity_FromString(obj, name)
   CASE ("H1")
     ALLOCATE (H1_ :: obj)
 
-  CASE ("HD")
+  CASE ("HDIV")
     ALLOCATE (HDiv_ :: obj)
 
-  CASE ("HC")
+  CASE ("HCURL")
     ALLOCATE (HCurl_ :: obj)
 
   CASE ("DG")
@@ -302,7 +340,7 @@ SUBROUTINE BaseContinuity_FromString(obj, name)
     CALL ErrorMsg(msg="NO CASE FOUND for given name="//TRIM(name), &
                   routine="BaseContinuity_fromString()", &
                   line=__LINE__, unitno=stderr, file=__FILE__)
-    STOP
+    ERROR STOP
   END SELECT
 END SUBROUTINE BaseContinuity_FromString
 
