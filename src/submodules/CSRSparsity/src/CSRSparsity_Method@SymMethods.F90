@@ -267,6 +267,23 @@ END PROCEDURE obj_GetSym1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetSym2
+TYPE(CSRSparsity_) :: tmp
+
+SELECT CASE (from)
+CASE ("U", "u", "L", "l")
+  CALL obj_GetSym1(obj=obj, symObj=tmp, from=from)
+  obj = tmp
+  CALL DEALLOCATE (tmp)
+CASE DEFAULT
+#ifdef DEBUG_VER
+  CALL Errormsg( &
+    msg="No case found for given from = "//from, &
+    file=__FILE__, &
+    routine="obj_GetSym2()", &
+    line=__LINE__, &
+    unitno=stderr)
+#endif
+END SELECT
 END PROCEDURE obj_GetSym2
 
 END SUBMODULE SymMethods

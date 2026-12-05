@@ -1428,14 +1428,31 @@ END INTERFACE GetSym
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-01-28
-! summary: Replace a pattern by its symmetric pattern (not implemented)
+! summary: Replace a pattern by its symmetric pattern
 !
-! This routine is meant to be the in-place form of
-! [[CSRSparsity_Method:obj_GetSym1]]. It is not implemented yet.
+! This routine is the in-place form of
+! [[CSRSparsity_Method:obj_GetSym1]]. It builds the symmetric pattern
+! of one triangle of `obj` and stores it back in `obj`.
+! Use `from = "U"` for the upper triangle and `from = "L"` for the lower
+! one. The letter is not case sensitive.
+!
+! The new `obj` has the same content as `symObj` of
+! [[CSRSparsity_Method:obj_GetSym1]]. The routine drops any old row
+! storage of `obj`.
+!
+! With any other value of `from`, `obj` stays unchanged. Debug builds
+! also print an error message.
 !
 ! @note
-! The routine does nothing. It leaves `obj` unchanged.
+! The pattern in `obj` must be square.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-05: Implemented. Before, the routine did nothing.
+!
+! Examples
+!
+! - [test 3](|base|CSRSparsity/examples/GetSym_test_3.F90)
 !
 ! See also: [[CSRSparsity_Method:obj_GetSym1]]
 
