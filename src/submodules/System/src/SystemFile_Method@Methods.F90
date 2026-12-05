@@ -88,19 +88,10 @@ END PROCEDURE System_RealPath
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE System_Chown
-LOGICAL :: isok
-
-isok = C_Chown( &
-       Str2_Carr(TRIM(dirname)), &
-       INT(owner, kind=C_INT), &
-       INT(group, kind=C_INT)) .EQ. 1
-
-IF (isok) THEN
-  System_Chown = .TRUE.
-ELSE
-  System_Chown = .FALSE.
-END IF
-
+System_Chown = C_Chown( &
+               Str2_Carr(TRIM(dirname)), &
+               INT(owner, kind=C_INT), &
+               INT(group, kind=C_INT)) .EQ. 0
 END PROCEDURE System_Chown
 
 !----------------------------------------------------------------------------

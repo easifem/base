@@ -150,16 +150,13 @@ END INTERFACE
 ! Only a process with the same user ID as the file, or with special
 ! privileges, can change the ownership.
 !
+! Pass -1 for `owner` or `group` to leave that value unchanged.
+!
 ! The function is elemental, so the arguments can be arrays.
 !
-! @warning
-! The function compares the C result with 1, but C `chown` returns 0
-! on success and -1 on failure. The function therefore returns
-! `.FALSE.` even when the change succeeds. Do not rely on the result.
-! @endwarning
-!
 ! Returns:
-!   `System_Chown` : `LOGICAL` - intended to be `.TRUE.` on success
+!   `System_Chown` : `LOGICAL` - `.TRUE.` on success, `.FALSE.` on
+!   failure
 !
 ! Examples
 !
@@ -176,7 +173,7 @@ INTERFACE
     INTEGER, INTENT(IN) :: group
     !! group ID of the new group
     LOGICAL :: System_Chown
-    !! success flag, see the warning above
+    !! `.TRUE.` on success
   END FUNCTION System_Chown
 END INTERFACE
 

@@ -125,7 +125,7 @@ int my_utime(const char *file, int times[2]) {
 /*
    wrapper around chown(3c) for a call from Fortran
 */
-int my_chown(char *filename, long long int uid, long long int gid) {
+int my_chown(char *filename, int uid, int gid) {
   return chown(filename, (uid_t)uid, (gid_t)gid);
 }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
