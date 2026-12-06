@@ -47,7 +47,9 @@ IF (IsAllocated(obj)) THEN
   CALL Display0(val=obj%tsize, msg="tsize: ", unitno=unitno)
   CALL Display0(val=obj%capacity, msg="capacity: ", unitno=unitno)
   CALL Display0(val=obj%tDimension, msg="tDimension: ", unitno=unitno)
-  CALL Display0(val=obj%val, msg='', unitno=unitno, orient=orient)
+  ! Only the active entries val(1:tsize) are data
+  CALL Display0(val=obj%val(1:obj%tsize), msg='', unitno=unitno, &
+                orient=orient)
 END IF
 END PROCEDURE obj_Display2
 
