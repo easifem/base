@@ -1446,14 +1446,16 @@ END INTERFACE Get
 !
 ! Changes:
 !   - 2026-11-05: An absent value gives zero, not the nearest one
+!   - 2026-12-06: Does not read val of an empty vector
 !
 ! Returns:
 !   ans : INTEGER(I4B) - position in 1:Size(obj), 0 if val is absent
 !
 ! Examples
 !
-! - [test 1](|base|IntVector/examples/GetIndex_test_1.F90) with repeated values
+! - [test 1](|base|IntVector/examples/GetIndex_test_1.F90) with repeats
 ! - [test 2](|base|IntVector/examples/GetIndex_test_2.F90) with absent values
+! - [test 3](|base|IntVector/examples/In_test_3.F90) with an empty vector
 !
 ! See also: [[obj_GetIndex2]]
 

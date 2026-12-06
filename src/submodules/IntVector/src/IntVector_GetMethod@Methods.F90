@@ -926,6 +926,9 @@ END PROCEDURE obj_Get13d
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetIndex1
+! Do not take a section of an unallocated val
+ans = 0
+IF (obj%tsize .EQ. 0) RETURN
 ans = Util_GetIndex(obj%val(1:obj%tsize), val)
 END PROCEDURE obj_GetIndex1
 

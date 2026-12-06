@@ -89,9 +89,12 @@ END INTERFACE IsInitiated
 ! of `obj2`. The active entries are `val(1:tsize)`.
 ! Order and repeated entries do not matter.
 ! Entries beyond `tsize` are not used.
+! An empty `obj1` gives true. A non-empty `obj1` and an empty `obj2`
+! give false. An empty vector may have no allocated `val`.
 !
 ! Changes:
 !   - 2026-11-03: Uses val(1:tsize) of obj1 and obj2
+!   - 2026-12-06: Does not read val of an empty vector
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - true if `obj1` is a subset of `obj2`
@@ -99,6 +102,7 @@ END INTERFACE IsInitiated
 ! Examples
 !
 ! - [test 1](|base|IntVector/examples/In_test_1.F90)
+! - [test 3](|base|IntVector/examples/In_test_3.F90) with empty vectors
 !
 ! See also: [[obj_In2c]], [[obj_IsPresent2]]
 
@@ -130,6 +134,7 @@ END INTERFACE OPERATOR(.IN.)
 !
 ! Changes:
 !   - 2026-11-03: Searches val(1:tsize) instead of the whole val
+!   - 2026-12-06: Does not read val of an empty vector
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - true if `a` is an active entry of `obj`
@@ -137,6 +142,7 @@ END INTERFACE OPERATOR(.IN.)
 ! Examples
 !
 ! - [test 2](|base|IntVector/examples/In_test_2.F90) with an `INT32` value
+! - [test 3](|base|IntVector/examples/In_test_3.F90) with empty vectors
 !
 ! See also: [[obj_IsPresent1]], [[obj_In1]]
 
