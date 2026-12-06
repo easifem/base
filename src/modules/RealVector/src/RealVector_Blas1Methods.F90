@@ -227,11 +227,13 @@ END INTERFACE AXPY
 !
 ! This subroutine copies `X` into `Y`.
 ! `Y` takes the size of `X`, so it needs no allocation before the call.
+! `Y` also takes the total dimension of `X`.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/COPY_test_1.F90)
 ! - [test 2](|base|RealVector/examples/COPY_test_2.F90)
+! - [test 3](|base|RealVector/examples/COPY_test_3.F90)
 !
 ! See also: [[scalarCOPYintrinsic_1a]], [[intrinsicCOPYscalar_1a]]
 
@@ -359,10 +361,12 @@ END INTERFACE
 !
 ! This subroutine copies each entry `X(i)` into `Y(i)`.
 ! `Y` takes the size of `X`, and each `Y(i)` takes the size of `X(i)`.
+! Each `Y(i)` also takes the total dimension of `X(i)`.
 !
 ! Examples
 !
 ! - [test 2](|base|RealVector/examples/COPY_test_2.F90)
+! - [test 3](|base|RealVector/examples/COPY_test_3.F90)
 !
 ! See also: [[scalarCOPYvector]], [[scalarCOPYscalar]]
 

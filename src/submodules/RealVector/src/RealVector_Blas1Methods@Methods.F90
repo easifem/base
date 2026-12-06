@@ -87,7 +87,7 @@ END PROCEDURE vectorAXPYvector
 
 MODULE PROCEDURE scalarCOPYscalar
 CALL SHALLOWCOPY(Y=Y%Val, X=X%Val)
-CALL SetTotalDimension(Y, 1_I4B)
+CALL SetTotalDimension(Y, X%tDimension)
 CALL BLAS_COPY(Y=Y%Val, X=X%Val)
 END PROCEDURE scalarCOPYscalar
 
@@ -141,7 +141,7 @@ INTEGER(I4B) :: i
 CALL SHALLOWCOPY(Y=Y, X=X)
 DO i = 1, SIZE(X)
   CALL BLAS_COPY(Y=Y(i)%Val, X=X(i)%Val)
-  CALL SetTotalDimension(Y(i), 1_I4B)
+  CALL SetTotalDimension(Y(i), X(i)%tDimension)
 END DO
 END PROCEDURE vectorCOPYvector
 

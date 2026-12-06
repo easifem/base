@@ -38,12 +38,13 @@ PUBLIC :: ASSIGNMENT(=)
 !
 ! Copies the values of `rhs` into `lhs`.
 ! The size of `lhs` becomes the size of `rhs`.
-! It sets the total dimension of `lhs` to 1.
+! `lhs` takes the total dimension of `rhs`.
 ! The copy is deep, so later changes to `lhs` do not change `rhs`.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Assign_test_1.F90)
+! - [test 9](|base|RealVector/examples/Assign_test_9.F90)
 !
 ! See also: [[obj_assign2]]
 

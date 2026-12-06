@@ -3,8 +3,8 @@
 ! summary: Testing obj1 = obj2 for two RealVector_ objects
 !
 ! `obj1 = obj2` copies the values of `obj2` into `obj1`. The size of
-! `obj1` becomes the size of `obj2`, and the total dimension of `obj1`
-! is set to 1.
+! `obj1` becomes the size of `obj2`, and `obj1` takes the total
+! dimension of `obj2`.
 
 PROGRAM main
 USE BaseType, ONLY: RealVector_
@@ -51,7 +51,7 @@ BLOCK
           "obj1 = obj2: smaller obj1, values")
 END BLOCK
 
-! Test 4: the total dimension of obj1 is set to 1
+! Test 4: obj1 takes the total dimension 1 of obj2
 BLOCK
   TYPE(RealVector_) :: obj1, obj2
   obj2%val = [1.0_DFP, 2.0_DFP]

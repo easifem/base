@@ -31,7 +31,7 @@ CONTAINS
 
 MODULE PROCEDURE obj_assign1
 CALL ShallowCopy(Y=lhs, X=rhs)
-CALL SetTotalDimension(lhs, 1_I4B)
+CALL SetTotalDimension(lhs, rhs%tDimension)
 CALL COPY(Y=lhs%val, X=rhs%val)
 END PROCEDURE obj_assign1
 
