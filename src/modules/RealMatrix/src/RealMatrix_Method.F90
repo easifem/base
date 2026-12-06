@@ -1828,6 +1828,10 @@ END INTERFACE Set
 ! - `MATRIX_ROW`: sets row `indx`, starting at column 1.
 ! - `MATRIX_COLUMN`: sets column `indx`, starting at row 1.
 !
+! The matrix may be rectangular. A diagonal holds only the entries
+! inside the matrix, and `val` fills them in order.
+! Extra entries of `val` are not used.
+!
 ! If `extraOption` has any other value, nothing happens.
 ! For a row or a column, nothing happens when `indx` is larger than the
 ! number of rows or columns.
@@ -1869,6 +1873,9 @@ END INTERFACE Set
 ! - `MATRIX_COLUMN`: column `j` of `val` goes to column `indx(j)` of
 !   `obj`.
 !
+! The matrix may be rectangular. A diagonal holds only the entries
+! inside the matrix. Extra entries of `val(:, j)` are not used.
+!
 ! If `extraOption` has any other value, nothing happens.
 !
 ! @note
@@ -1880,6 +1887,8 @@ END INTERFACE Set
 ! Examples
 !
 ! - [test 5](|base|RealMatrix/examples/Set_test_5.F90)
+! - [test 6](|base|RealMatrix/examples/Set_test_6.F90)
+!   with rectangular matrices
 !
 ! See also: [[obj_Set4]]
 
@@ -2083,6 +2092,9 @@ END INTERFACE Add
 ! If `indx` is too large for a row or a column, nothing changes.
 ! The same holds for an unknown `op` or an unknown `extraOption`.
 !
+! The matrix may be rectangular. A diagonal holds only the entries
+! inside the matrix.
+!
 ! @note
 ! For a diagonal, `SIZE(val)` must be at least the length of the
 ! diagonal. The routine does not check this.
@@ -2091,6 +2103,8 @@ END INTERFACE Add
 ! Examples
 !
 ! - [test 2](|base|RealMatrix/examples/Add_test_2.F90)
+! - [test 4](|base|RealMatrix/examples/Add_test_4.F90)
+!   with rectangular matrices
 !
 ! See also: [[obj_Add5]], [[obj_Add1]]
 
@@ -2144,6 +2158,9 @@ END INTERFACE Add
 !
 ! An unknown `op` or an unknown `extraOption` changes nothing.
 !
+! The matrix may be rectangular. A diagonal holds only the entries
+! inside the matrix.
+!
 ! @note
 ! The routine does not check the shape of `val` or the range of `indx`.
 ! For a row, `SIZE(val, 2)` must equal the number of columns of `obj`.
@@ -2153,6 +2170,8 @@ END INTERFACE Add
 ! Examples
 !
 ! - [test 3](|base|RealMatrix/examples/Add_test_3.F90)
+! - [test 4](|base|RealMatrix/examples/Add_test_4.F90)
+!   with rectangular matrices
 !
 ! See also: [[obj_Add4]], [[obj_Add3]]
 

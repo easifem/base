@@ -51,18 +51,19 @@ END PROCEDURE obj_Set3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Set4
-INTEGER(I4B) :: i
+INTEGER(I4B) :: i, tsize
 
 SELECT CASE (ExtraOption)
 
 CASE (MATRIX_DIAGONAL)
   ! diagonal
+  tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx)
   IF (indx .LT. 0) THEN
-    DO i = 1, SIZE(obj%val, 2) + indx
+    DO i = 1, tsize
       obj%val(i - indx, i) = val(i)
     END DO
   ELSE
-    DO i = 1, SIZE(obj%val, 1) - indx
+    DO i = 1, tsize
       obj%val(i, i + indx) = val(i)
     END DO
   END IF
@@ -87,7 +88,7 @@ END PROCEDURE obj_Set4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Set5
-INTEGER(I4B) :: i, j
+INTEGER(I4B) :: i, j, tsize
 
 SELECT CASE (extraOption)
 
@@ -95,12 +96,13 @@ CASE (MATRIX_DIAGONAL)
 
   ! diagonal
   DO j = 1, SIZE(indx)
+    tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx(j))
     IF (indx(j) .LT. 0) THEN
-      DO i = 1, SIZE(obj%val, 2) + indx(j)
+      DO i = 1, tsize
         obj%val(i - indx(j), i) = val(i, j)
       END DO
     ELSE
-      DO i = 1, SIZE(obj%val, 1) - indx(j)
+      DO i = 1, tsize
         obj%val(i, i + indx(j)) = val(i, j)
       END DO
     END IF
@@ -130,5 +132,31 @@ END PROCEDURE obj_Set5
 MODULE PROCEDURE obj_Set6
 obj%val = val
 END PROCEDURE obj_Set6
+
+!----------------------------------------------------------------------------
+!                                                             DiagonalLength
+!----------------------------------------------------------------------------
+
+!> summary: Number of entries in diagonal `indx` of an nrow x ncol matrix
+!
+! `indx = 0` is the main diagonal, `indx > 0` lies above it and
+! `indx < 0` lies below it.
+! Returns 0 if the diagonal lies outside the matrix.
+
+PURE FUNCTION DiagonalLength(nrow, ncol, indx) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: nrow, ncol
+  !! number of rows and columns of the matrix
+  INTEGER(I4B), INTENT(IN) :: indx
+  !! diagonal number
+  INTEGER(I4B) :: ans
+  !! number of entries in the diagonal
+
+  IF (indx .LT. 0) THEN
+    ans = MIN(ncol, nrow + indx)
+  ELSE
+    ans = MIN(nrow, ncol - indx)
+  END IF
+  ans = MAX(ans, 0_I4B)
+END FUNCTION DiagonalLength
 
 END SUBMODULE SetMethods
