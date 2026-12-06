@@ -32,6 +32,8 @@ CONTAINS
 MODULE PROCEDURE obj_assign1
 CALL ShallowCopy(Y=lhs, X=rhs)
 CALL SetTotalDimension(lhs, rhs%tDimension)
+! unallocated rhs%val: lhs is empty
+IF (.NOT. ALLOCATED(rhs%val)) RETURN
 CALL COPY(Y=lhs%val, X=rhs%val)
 END PROCEDURE obj_assign1
 
@@ -73,15 +75,20 @@ END PROCEDURE obj_assign3b
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_assign4a
+CALL ShallowCopy(Y=lhs, X=rhs)
+! unallocated rhs%val: lhs is empty
+IF (.NOT. ALLOCATED(rhs%val)) RETURN
 #ifdef USE_Real64
 lhs = rhs%val
 #else
-CALL ShallowCopy(Y=lhs, X=rhs)
 CALL COPY(Y=lhs, X=rhs%val)
 #endif
 END PROCEDURE obj_assign4a
+
 MODULE PROCEDURE obj_assign4b
 CALL ShallowCopy(Y=lhs, X=rhs)
+! unallocated rhs%val: lhs is empty
+IF (.NOT. ALLOCATED(rhs%val)) RETURN
 #ifdef USE_Real64
 CALL COPY(Y=lhs, X=rhs%val)
 #else
@@ -100,11 +107,14 @@ m = 0
 DO ii = 1, SIZE(rhs)
   aa = m + 1
   m = m + SIZE(rhs(ii))
+  ! empty or unallocated entry: nothing to copy
+  IF (m .GE. aa) THEN
 #ifndef USE_Real64
-  CALL COPY(Y=lhs(aa:m), X=rhs(ii)%val)
+    CALL COPY(Y=lhs(aa:m), X=rhs(ii)%val)
 #else
-  lhs(aa:m) = rhs(ii)%val(:)
+    lhs(aa:m) = rhs(ii)%val(:)
 #endif
+  END IF
 END DO
 END PROCEDURE obj_assign5a
 
@@ -120,11 +130,14 @@ m = 0
 DO ii = 1, SIZE(rhs)
   aa = m + 1
   m = m + SIZE(rhs(ii))
+  ! empty or unallocated entry: nothing to copy
+  IF (m .GE. aa) THEN
 #ifdef USE_Real64
-  CALL COPY(Y=lhs(aa:m), X=rhs(ii)%val)
+    CALL COPY(Y=lhs(aa:m), X=rhs(ii)%val)
 #else
-  lhs(aa:m) = rhs(ii)%val(:)
+    lhs(aa:m) = rhs(ii)%val(:)
 #endif
+  END IF
 END DO
 END PROCEDURE obj_assign5b
 

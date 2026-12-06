@@ -40,11 +40,14 @@ PUBLIC :: ASSIGNMENT(=)
 ! The size of `lhs` becomes the size of `rhs`.
 ! `lhs` takes the total dimension of `rhs`.
 ! The copy is deep, so later changes to `lhs` do not change `rhs`.
+! If `rhs%val` is not allocated, `lhs%val` becomes an allocated array
+! of size 0.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Assign_test_1.F90)
 ! - [test 9](|base|RealVector/examples/Assign_test_9.F90)
+! - [test 10](|base|RealVector/examples/Assign_test_10.F90)
 !
 ! See also: [[obj_assign2]]
 
@@ -134,7 +137,7 @@ END INTERFACE ASSIGNMENT(=)
 !
 ! Copies the values of `rhs` into the allocatable real array `lhs`.
 ! The size of `lhs` becomes the size of `rhs`.
-! A zero-size `rhs%val` gives a zero-size `lhs`.
+! A zero-size or unallocated `rhs%val` gives a zero-size `lhs`.
 !
 ! `obj_assign4a` gives a single precision array.
 ! `obj_assign4b` gives a double precision array.
@@ -142,6 +145,7 @@ END INTERFACE ASSIGNMENT(=)
 ! Examples
 !
 ! - [test 5](|base|RealVector/examples/Assign_test_5.F90)
+! - [test 10](|base|RealVector/examples/Assign_test_10.F90)
 !
 ! See also: [[obj_assign5a]]
 
@@ -172,6 +176,8 @@ END INTERFACE ASSIGNMENT(=)
 ! Copies the values of all entries of `rhs` into the allocatable real
 ! array `lhs`, in order.
 ! The size of `lhs` is the sum of the sizes of the entries.
+! An entry whose `val` is not allocated counts as size 0 and adds
+! nothing.
 !
 ! `obj_assign5a` gives a single precision array.
 ! `obj_assign5b` gives a double precision array.
@@ -179,6 +185,7 @@ END INTERFACE ASSIGNMENT(=)
 ! Examples
 !
 ! - [test 6](|base|RealVector/examples/Assign_test_6.F90)
+! - [test 10](|base|RealVector/examples/Assign_test_10.F90)
 !
 ! See also: [[obj_assign4a]]
 
@@ -238,10 +245,12 @@ END INTERFACE ASSIGNMENT(=)
 ! It then copies them into the allocatable integer array `lhs`.
 ! The conversion truncates toward zero, so `-2.7` becomes `-2`.
 ! The size of `lhs` becomes the size of `rhs`.
+! An unallocated `rhs%val` gives a zero-size `lhs`.
 !
 ! Examples
 !
 ! - [test 7](|base|RealVector/examples/Assign_test_7.F90)
+! - [test 10](|base|RealVector/examples/Assign_test_10.F90)
 !
 ! See also: [[obj_assign4b]]
 
@@ -267,10 +276,12 @@ END INTERFACE ASSIGNMENT(=)
 ! It then copies them into the allocatable integer array `lhs`.
 ! The conversion truncates toward zero, so `-2.7` becomes `-2`.
 ! The size of `lhs` is the sum of the sizes of the entries.
+! An entry whose `val` is not allocated adds nothing.
 !
 ! Examples
 !
 ! - [test 7](|base|RealVector/examples/Assign_test_7.F90)
+! - [test 10](|base|RealVector/examples/Assign_test_10.F90)
 !
 ! See also: [[obj_assign7]]
 
