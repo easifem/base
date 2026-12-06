@@ -76,6 +76,7 @@ END PROCEDURE dof_Display1
 MODULE PROCEDURE dof_Display2
 INTEGER(I4B) :: jj, tnames, idof, a(3)
 !> main
+CALL MyDisplay(msg, unitNo=unitNo)
 CALL Display(obj, 'DOF data : ', unitNo=unitNo)
 
 tnames = .tNames.obj
