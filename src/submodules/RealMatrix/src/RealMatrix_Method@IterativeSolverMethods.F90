@@ -63,6 +63,10 @@ convIn = INPUT(option=convergenceIn, default=convOpt%res)
 
 relativeToRHS0 = INPUT(option=relativeToRHS, default=math%no)
 
+! error0 = ||r0||, needed in every case
+! @blas
+error0 = NORM2(w(1:tsize, 1))
+
 ! tol
 IF (relativeToRHS0) THEN
   ! rto*||b||+atol
@@ -75,9 +79,7 @@ ELSE
 
   IF (isok) THEN
     ! rtol*r0+atol
-    ! @blas
-    tol = NORM2(w(1:tsize, 1))
-    error0 = tol
+    tol = error0
 
   ELSE
 

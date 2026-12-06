@@ -1521,6 +1521,8 @@ END INTERFACE Display
 !   with `restartAfter`
 ! - [test 4](|base|RealMatrix/examples/LinearSolver_CG_test_4.F90)
 !   with `restartAfter` equal to 0 and 1
+! - [test 5](|base|RealMatrix/examples/LinearSolver_CG_test_5.F90)
+!   with `relativeToRHS` and an exact initial guess
 !
 ! See also: [[obj_LinearSolver_CG2]]
 
@@ -1575,6 +1577,8 @@ END INTERFACE LinearSolver_CG
 ! It also stops after `maxIter + 1` iterations.
 ! The routine returns at once if the initial guess already meets the
 ! tolerance with `convergenceIn = convOpt%res`.
+! This check uses the starting residual norm, also when `relativeToRHS`
+! is true.
 !
 ! The routine updates the residual by the usual CG recursion.
 ! If `restartAfter` is positive, every `restartAfter`-th iteration
@@ -1596,6 +1600,8 @@ END INTERFACE LinearSolver_CG
 !   with `restartAfter`
 ! - [test 4](|base|RealMatrix/examples/LinearSolver_CG_test_4.F90)
 !   with `restartAfter` equal to 0 and 1
+! - [test 5](|base|RealMatrix/examples/LinearSolver_CG_test_5.F90)
+!   with `relativeToRHS` and an exact initial guess
 !
 ! See also: [[obj_LinearSolver_CG1]]
 
