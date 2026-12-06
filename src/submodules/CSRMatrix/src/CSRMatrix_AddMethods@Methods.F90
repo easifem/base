@@ -545,9 +545,9 @@ ELSE
 END IF
 
 #ifdef DEBUG_VER
-isok = ierr .NE. 0
+isok = ierr .EQ. 0
 CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "Some error occured while calling CSRMarixAPLSB.")
+                  "Some error occured while calling CSRMatrixAPLSB.")
 #endif
 END PROCEDURE obj_Add15
 
