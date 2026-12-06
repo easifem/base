@@ -87,11 +87,12 @@ END INTERFACE Append
 ! Adds the entries of `anotherobj%val` at the end of `obj%val`.
 ! The size of `obj%val` grows by the size of `anotherobj%val`.
 ! The object `anotherobj` does not change.
-! Allocate `anotherobj%val` before the call.
+! If `anotherobj%val` is not allocated, `obj` does not change.
 !
 ! Examples
 !
 ! - [test 3](|base|RealVector/examples/Append_test_3.F90)
+! - [test 4](|base|RealVector/examples/Append_test_4.F90)
 !
 ! See also: [[RealVector_AppendMethods:obj_Append2]]
 

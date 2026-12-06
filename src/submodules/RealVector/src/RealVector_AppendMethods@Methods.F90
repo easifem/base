@@ -45,6 +45,7 @@ END PROCEDURE obj_Append2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Append3
+IF (.NOT. ALLOCATED(anotherobj%val)) RETURN
 CALL Util_Append(obj%val, Anotherobj%val)
 END PROCEDURE obj_Append3
 
