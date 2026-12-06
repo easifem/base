@@ -150,6 +150,7 @@ END INTERFACE GetIndex
 ! The result has the same size as `VALUE`.
 ! `Ans(j)` is the first matching position for `VALUE(j)`, or 0 if no
 ! entry matches.
+! If `obj%val` is not allocated, every `Ans(j)` is 0.
 !
 ! If `tol` is absent, it is `1.0E-10`.
 !
@@ -183,6 +184,7 @@ END INTERFACE GetIndex
 ! Returns `.TRUE.` if some entry of `obj` differs from `VALUE` by at
 ! most `tol`.
 ! Otherwise it returns `.FALSE.`.
+! If `obj%val` is not allocated, it returns `.FALSE.`.
 !
 ! If `tol` is absent, it is `1.0E-10`.
 !
@@ -217,6 +219,7 @@ END INTERFACE IsPresent
 ! `Ans(j)` is `.TRUE.` if some entry of `obj` differs from `VALUE(j)`
 ! by at most `tol`.
 ! Otherwise `Ans(j)` is `.FALSE.`.
+! If `obj%val` is not allocated, every `Ans(j)` is `.FALSE.`.
 !
 ! If `tol` is absent, it is `1.0E-10`.
 !
@@ -477,6 +480,7 @@ END INTERFACE Get
 ! Joins the entries of all elements of `obj`, in order, into one integer
 ! vector.
 ! The function cuts each entry toward zero.
+! An element whose `val` is not allocated adds no entries.
 !
 ! Examples
 !
@@ -590,6 +594,7 @@ END INTERFACE Get
 ! vector.
 ! The kind of `dataType` selects the kind of the result.
 ! `obj_Get10a` returns `REAL32` and `obj_Get10b` returns `REAL64`.
+! An element whose `val` is not allocated adds no entries.
 !
 ! Examples
 !
@@ -1054,10 +1059,7 @@ END INTERFACE Get
 !
 ! Joins the values `obj(i)%val` of all elements of `obj`, in order, into
 ! one array.
-!
-! @note
-! Allocate every `obj(i)%val` before the call.
-! @endnote
+! An element whose `val` is not allocated adds no entries.
 !
 ! Examples
 !
