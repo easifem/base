@@ -95,7 +95,6 @@ IF (PRESENT(addContribution)) THEN
   alpha = INPUT(Default=1.0_DFP, Option=scale)
     !!
   DO ii = row_start, row_end
-    VALUE(ii) = 0.0_DFP
     DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
       IF (obj%csr%JA(jj) .EQ. icolumn) THEN
         VALUE(ii) = VALUE(ii) + alpha * obj%A(jj)
@@ -142,7 +141,6 @@ IF (PRESENT(addContribution)) THEN
   alpha = INPUT(Default=1.0_DFP, Option=scale)
     !!
   DO ii = row_start, row_end
-    VALUE(ii) = 0.0_DFP
     DO kk = 1, SIZE(icolumn)
       DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
         IF (obj%csr%JA(jj) .EQ. icolumn(kk)) THEN

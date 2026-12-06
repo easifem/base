@@ -36,17 +36,20 @@ PUBLIC :: GetBlockColumn
 !
 ! The routine works on block matrices in `FMT_DOF` storage format.
 !
-! For each row of `ivar`, the routine does the following.
+! Without `addContribution`, the routine does the following for each
+! row of `ivar`.
 !
 ! 1. It sets the entry of `VALUE` to zero.
 ! 2. It copies the stored matrix entry of the column.
 !    An entry that is not stored stays zero.
 !
-! Entries of `VALUE` outside the rows of `ivar` do not change.
+! Without `addContribution`, the routine ignores `scale`.
 !
-! If `addContribution` is present, the routine stores `scale` times the
-! matrix entry. The default of `scale` is 1. Without `addContribution`,
-! the routine ignores `scale`.
+! If `addContribution` is present, the routine adds `scale` times the
+! matrix entry to `VALUE`. The default of `scale` is 1. An entry that
+! is not stored adds nothing.
+!
+! Entries of `VALUE` outside the rows of `ivar` do not change.
 !
 ! @note
 ! `VALUE` uses the row numbers of the whole matrix. Its size must reach
@@ -61,6 +64,7 @@ PUBLIC :: GetBlockColumn
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetBlockColumn_test_1.F90)
+! - [test 8](|base|CSRMatrix/examples/GetBlockColumn_test_8.F90)
 !
 ! See also: [[csrMat_getBlockColumn1b]]
 
@@ -78,7 +82,7 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor, used only with `addContribution`; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, `VALUE` is `scale` times the entry
+    !! if present, add `scale` times the entry to `VALUE`
   END SUBROUTINE csrMat_getBlockColumn1
 END INTERFACE
 
@@ -100,17 +104,13 @@ END INTERFACE getBlockColumn
 !
 ! The routine works on block matrices in `FMT_DOF` storage format.
 !
-! For each row of `ivar`, the routine does the following.
-!
-! 1. It sets the entry of `VALUE` to zero.
-! 2. It visits the columns of `iColumn` in order.
-! 3. For each column with a stored entry, it uses that entry.
-!
 ! With `addContribution`, the routine adds the entries of all columns,
-! each multiplied by `scale`. The default of `scale` is 1.
+! each multiplied by `scale`, to `VALUE`. The default of `scale` is 1.
+! The old content of `VALUE` is kept.
 !
-! Without `addContribution`, the routine ignores `scale`. It then
-! keeps only the entry of the last column that has a stored entry.
+! Without `addContribution`, the routine ignores `scale`. For each row
+! of `ivar`, it sets the entry of `VALUE` to zero. It then keeps only
+! the entry of the last column that has a stored entry.
 !
 ! Entries of `VALUE` outside the rows of `ivar` do not change.
 !
@@ -144,7 +144,7 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor, used only with `addContribution`; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, `VALUE` is the `scale` weighted sum of the entries
+    !! if present, add the `scale` weighted sum of the entries to `VALUE`
   END SUBROUTINE csrMat_getBlockColumn1b
 END INTERFACE
 
@@ -193,7 +193,7 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor, used only with `addContribution`; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, `VALUE` is `scale` times the entry
+    !! if present, add `scale` times the entry to `VALUE`
   END SUBROUTINE csrMat_getBlockColumn2
 END INTERFACE
 
@@ -244,7 +244,7 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor, used only with `addContribution`; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, `VALUE` is `scale` times the entry
+    !! if present, add `scale` times the entry to `VALUE`
   END SUBROUTINE csrMat_getBlockColumn3
 END INTERFACE
 
@@ -295,7 +295,7 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor, used only with `addContribution`; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, `VALUE` is `scale` times the entry
+    !! if present, add `scale` times the entry to `VALUE`
   END SUBROUTINE csrMat_getBlockColumn4
 END INTERFACE
 
@@ -317,9 +317,9 @@ END INTERFACE getBlockColumn
 ! `jvar`, `nodenum`, `spacecompo` and `timecompo`, using the DOF object
 ! of the columns. The result goes into `VALUE`.
 !
-! With several columns, use `addContribution` to get their sum. Without
-! it, `VALUE` holds only the entry of the last column with a stored
-! entry.
+! With several columns, use `addContribution` to add their sum to
+! `VALUE`. Without it, `VALUE` holds only the entry of the last column
+! with a stored entry.
 !
 ! Rows, `VALUE`, `scale` and `addContribution` work as in
 ! [[csrMat_getBlockColumn1b]].
@@ -350,7 +350,7 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor, used only with `addContribution`; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, `VALUE` is the `scale` weighted sum of the entries
+    !! if present, add the `scale` weighted sum of the entries to `VALUE`
   END SUBROUTINE csrMat_getBlockColumn5
 END INTERFACE
 
@@ -372,9 +372,9 @@ END INTERFACE getBlockColumn
 ! from `jvar`, `nodenum`, `spacecompo` and `timecompo`, using the DOF
 ! object of the columns. The result goes into `VALUE`.
 !
-! With several columns, use `addContribution` to get their sum. Without
-! it, `VALUE` holds only the entry of the last column with a stored
-! entry.
+! With several columns, use `addContribution` to add their sum to
+! `VALUE`. Without it, `VALUE` holds only the entry of the last column
+! with a stored entry.
 !
 ! Rows, `VALUE`, `scale` and `addContribution` work as in
 ! [[csrMat_getBlockColumn1b]].
@@ -405,7 +405,7 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor, used only with `addContribution`; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, `VALUE` is the `scale` weighted sum of the entries
+    !! if present, add the `scale` weighted sum of the entries to `VALUE`
   END SUBROUTINE csrMat_getBlockColumn6
 END INTERFACE
 
@@ -428,9 +428,9 @@ END INTERFACE getBlockColumn
 ! `timecompo`, using the DOF object of the columns.
 ! The result goes into `VALUE`.
 !
-! With several columns, use `addContribution` to get their sum. Without
-! it, `VALUE` holds only the entry of the last column with a stored
-! entry.
+! With several columns, use `addContribution` to add their sum to
+! `VALUE`. Without it, `VALUE` holds only the entry of the last column
+! with a stored entry.
 !
 ! Rows, `VALUE`, `scale` and `addContribution` work as in
 ! [[csrMat_getBlockColumn1b]].
@@ -461,7 +461,7 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor, used only with `addContribution`; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, `VALUE` is the `scale` weighted sum of the entries
+    !! if present, add the `scale` weighted sum of the entries to `VALUE`
   END SUBROUTINE csrMat_getBlockColumn7
 END INTERFACE
 
@@ -484,9 +484,9 @@ END INTERFACE getBlockColumn
 ! `timecompo`, using the DOF object of the columns.
 ! The result goes into `VALUE`.
 !
-! With several columns, use `addContribution` to get their sum. Without
-! it, `VALUE` holds only the entry of the last column with a stored
-! entry.
+! With several columns, use `addContribution` to add their sum to
+! `VALUE`. Without it, `VALUE` holds only the entry of the last column
+! with a stored entry.
 !
 ! Rows, `VALUE`, `scale` and `addContribution` work as in
 ! [[csrMat_getBlockColumn1b]].
@@ -517,7 +517,7 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor, used only with `addContribution`; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, `VALUE` is the `scale` weighted sum of the entries
+    !! if present, add the `scale` weighted sum of the entries to `VALUE`
   END SUBROUTINE csrMat_getBlockColumn8
 END INTERFACE
 
