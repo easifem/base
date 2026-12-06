@@ -42,7 +42,9 @@ PUBLIC :: GetSubMatrixNNZ
 !
 ! @note
 ! `selectCol` must already have at least `SIZE(obj, 2)` elements. The
-! routine does not allocate it.
+! routine does not allocate it. Each entry of `cols` must be in
+! `1:SIZE(obj, 2)`. In debug mode the routine checks both rules and
+! stops with an error if one fails.
 ! @endnote
 !
 ! Examples
@@ -93,7 +95,8 @@ END INTERFACE GetSubMatrixNNZ
 ! @note
 ! `selectCol` needs at least `SIZE(obj, 2)` elements. `subIndices` needs
 ! at least as many elements as `submat` has entries. Get that number from
-! [[obj_GetSubMatrixNNZ]].
+! [[obj_GetSubMatrixNNZ]]. In debug mode the routine checks both sizes
+! and the range of `cols`, and stops with an error if a check fails.
 ! @endnote
 !
 ! On return, `tsize` is the number of entries of `submat`. This is the

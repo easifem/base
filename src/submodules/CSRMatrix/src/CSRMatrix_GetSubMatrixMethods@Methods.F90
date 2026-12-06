@@ -55,6 +55,13 @@ ncol = CSRMatrix_Size(obj, 2)
 
 ! CALL Reallocate(selectCol, ncol)
 
+#ifdef DEBUG_VER
+isok = SIZE(selectCol) .GE. ncol
+CALL AssertError1( &
+  isok, myName, modName, __LINE__, "SIZE(selectCol) = "// &
+  ToString(SIZE(selectCol))//" is less than ncol = "//ToString(ncol))
+#endif
+
 selectCol(1:ncol) = math%no
 
 nn = SIZE(cols)
@@ -66,6 +73,11 @@ DO ii = 1, nn
   CALL AssertError1( &
     isok, myName, modName, __LINE__, "Error cols( "//ToString(ii)// &
     ") is greater than ncol = "//ToString(ncol))
+
+  isok = jj .GE. 1
+  CALL AssertError1( &
+    isok, myName, modName, __LINE__, "Error cols( "//ToString(ii)// &
+    ") = "//ToString(jj)//" is less than 1")
 #endif
 
   selectCol(jj) = math%yes
@@ -116,6 +128,14 @@ ncol = CSRMatrix_Size(obj, 2)
 
 ! CALL Reallocate(selectCol, ncol)
 CALL GetSubMatrixNNZ(obj=obj, cols=cols, selectCol=selectCol, ans=submat_nnz)
+
+#ifdef DEBUG_VER
+CALL AssertError1( &
+  SIZE(subIndices) .GE. submat_nnz, myName, modName, __LINE__, &
+  "SIZE(subIndices) = "//ToString(SIZE(subIndices))// &
+  " is less than the number of entries of submat = "// &
+  ToString(submat_nnz))
+#endif
 
 ! CALL Reallocate(subIndices, submat_nnz)
 ! The submatrix keeps the matrix property of obj only if every column
