@@ -160,12 +160,24 @@ END INTERFACE Add_
 !
 ! If `storageFMT` differs from the storage format of `obj`, the routine
 ! converts `VALUE` first.
+! The rows follow `idof`: its storage format and its number of dofs per
+! node.
+! The columns follow `jdof` in the same way.
+! So `VALUE` has `(.tdof. idof) * SIZE(nodenum)` rows and
+! `(.tdof. jdof) * SIZE(nodenum)` columns.
 !
 ! The routine skips positions outside the sparsity pattern.
+!
+! @note
+! `storageFMT` must be `FMT_NODES` or `FMT_DOF`.
+! For any other value, a Debug build stops with an error.
+! A Release build leaves `obj` unchanged.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Add_test_2.F90)
+! - [test 2](|base|CSRMatrix/examples/Add_test_7.F90)
 !
 ! See also: [[CSRMatrix_AddMethods:obj_Add_1]]
 
@@ -194,18 +206,29 @@ END INTERFACE Add
 ! Adds `scale * VALUE` to the rows and columns of the nodes in
 ! `nodenum`. `VALUE` can be in `FMT_NODES` or `FMT_DOF` format.
 !
-! If `storageFMT` equals the storage format of `obj`, the routine reads
-! `VALUE` directly and leaves `m2` alone. Then `m2_nrow` and `m2_ncol`
-! are 0.
+! If `storageFMT` equals the storage format of `idof` and `jdof`, the
+! routine reads `VALUE` directly and leaves `m2` alone. Then `m2_nrow`
+! and `m2_ncol` are 0.
 !
 ! Otherwise the routine converts `VALUE` into `m2`. Then `m2_nrow` and
 ! `m2_ncol` give the size of the converted block.
+! The rows follow `idof`: its storage format and its number of dofs per
+! node.
+! The columns follow `jdof` in the same way.
 !
 ! The caller supplies the work arrays `m2`, `row` and `col`.
+!
+! @note
+! `storageFMT` must be `FMT_NODES` or `FMT_DOF`.
+! For any other value, a Debug build stops with an error.
+! A Release build leaves `obj` unchanged and sets `m2_nrow`,
+! `m2_ncol`, `nrow` and `ncol` to 0.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Add__test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/Add__test_3.F90)
 !
 ! See also: [[CSRMatrix_AddMethods:obj_Add1]]
 
@@ -1256,11 +1279,12 @@ END INTERFACE Add_
 ! index. If `isSorted` is true, it uses a faster algorithm that needs
 ! sorted column indices in each row.
 !
-!@note
-! The routine writes the result into the storage of `obj` and does not
-! make it larger. The pattern of `VALUE` must be part of the pattern of
-! `obj`.
-!@endnote
+! Without `isSameStructure`, the pattern of `VALUE` may have entries
+! that `obj` does not have. The result then has the union of both
+! patterns, and the routine updates the pattern and `nnz` of `obj`.
+! The unsorted algorithm puts the new entries at the end of each row,
+! so `obj` is then marked as unsorted. The stored positions of the
+! diagonal entries are cleared when the pattern changes.
 !
 ! `Add_` is the same routine under another generic name.
 !
@@ -1270,6 +1294,8 @@ END INTERFACE Add_
 !   with the same pattern, called through `Add` and `Add_`
 ! - [test 2](|base|CSRMatrix/examples/Add_test_5.F90)
 !   with different patterns, sorted and unsorted algorithms
+! - [test 3](|base|CSRMatrix/examples/Add_test_6.F90)
+!   `VALUE` has an entry outside the pattern of `obj`
 
 INTERFACE Add
   MODULE SUBROUTINE obj_Add15(obj, VALUE, scale, isSameStructure, &

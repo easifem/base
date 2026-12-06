@@ -50,12 +50,25 @@ END PROCEDURE obj_Scal
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Convert1
-INTEGER(I4B) :: i, j, nrow
+INTEGER(I4B) :: i, j, nrow, ncol0
+
 nrow = SIZE(IA) - 1
-CALL Reallocate(mat, nrow, nrow)
+! MAX keeps the old square shape when every column index is <= nrow
+! (MAXVAL of an empty JA is a large negative number)
+ncol0 = MAX(nrow, MAXVAL(JA(1:IA(nrow + 1) - 1)))
+IF (PRESENT(ncol)) ncol0 = ncol
+
+#ifdef DEBUG_VER
+IF (ANY(JA(1:IA(nrow + 1) - 1) .GT. ncol0)) THEN
+  ERROR STOP "obj_Convert1: a column index in JA is larger than ncol"
+END IF
+#endif
+
+CALL Reallocate(mat, nrow, ncol0)
 DO i = 1, nrow
   DO j = IA(i), IA(i + 1) - 1
-    mat(i, JA(j)) = A(j)
+    ! An entry outside the requested columns has no place in mat
+    IF (JA(j) .LE. ncol0) mat(i, JA(j)) = A(j)
   END DO
 END DO
 END PROCEDURE obj_Convert1
@@ -99,6 +112,8 @@ isValues0 = Input(option=isValues, default=math%yes)
 CALL CSORT(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, &
            isValues0)
 obj%csr%isSorted = math%yes
+! The entries moved, so the positions of the diagonal entries change
+CALL UpdateIdiag(obj)
 END PROCEDURE obj_ColumnSORT
 
 !----------------------------------------------------------------------------
@@ -107,12 +122,20 @@ END PROCEDURE obj_ColumnSORT
 
 MODULE PROCEDURE obj_RemoveDuplicates
 INTEGER(I4B), ALLOCATABLE :: iwk(:), UT(:)
+LOGICAL(LGT) :: isValues0
+
+isValues0 = Input(option=isValues, default=math%yes)
 
 CALL Reallocate(UT, obj%csr%nrow, iwk, obj%csr%nrow + 1)
-CALL CLNCSR(1, 1, obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, UT, iwk)
-!> Some entries are removed so fix sparsity
+CALL CLNCSR(1, MERGE(1, 0, isValues0), obj%csr%nrow, obj%A, &
+            obj%csr%JA, obj%csr%IA, UT, iwk)
+!> Some entries are removed so fix nnz, the array sizes and sparsity
+CALL ShrinkToIA(obj)
+! The values did not follow the compacted pattern, so they are stale
+IF (.NOT. isValues0) obj%A = 0.0_DFP
 obj%csr%isSparsityLock = math%no
 CALL CSRMatrixSetSparsity(obj)
+CALL UpdateIdiag(obj)
 DEALLOCATE (iwk, UT)
 END PROCEDURE obj_RemoveDuplicates
 
@@ -133,9 +156,13 @@ IF (isValues0) value2 = 1
 CALL Reallocate(UT, obj%csr%nrow, iwk, obj%csr%nrow + 1)
 CALL CLNCSR(extraOption0, value2, obj%csr%nrow, &
             obj%A, obj%csr%JA, obj%csr%IA, UT, iwk)
-!> Some entries are removed so fix sparsity
+!> Some entries are removed so fix nnz, the array sizes and sparsity
+CALL ShrinkToIA(obj)
+! The values did not follow the changed pattern, so they are stale
+IF (.NOT. isValues0 .AND. extraOption0 .NE. 0) obj%A = 0.0_DFP
 obj%csr%isSparsityLock = math%no
 CALL CSRMatrixSetSparsity(obj)
+CALL UpdateIdiag(obj)
 DEALLOCATE (iwk, UT)
 END PROCEDURE obj_Clean
 
@@ -190,29 +217,49 @@ END PROCEDURE obj_DropEntry
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Transpose
-INTEGER(I4B), ALLOCATABLE :: iwk(:)
-INTEGER(I4B) :: ierr
+INTEGER(I4B), ALLOCATABLE :: iwk(:), IA(:)
+INTEGER(I4B) :: ierr, nrow, ncol, jcol, nnz
 TYPE(DOF_) :: dofobj
 
-CALL Reallocate(iwk, obj%csr%nnz)
-CALL TRANSP(obj%csr%nrow,obj%csr%ncol,obj%A,obj%csr%JA,obj%csr%IA,iwk,ierr)
+nrow = obj%csr%nrow
+ncol = obj%csr%ncol
+nnz = obj%csr%IA(nrow + 1) - 1
+
+! TRANSP writes ncol + 1 row pointers, so IA needs MAX(nrow, ncol) + 1
+ALLOCATE (IA(MAX(nrow, ncol) + 1))
+IA(1:nrow + 1) = obj%csr%IA(1:nrow + 1)
+
+! TRANSP overwrites its second argument with the largest column index
+jcol = ncol
+CALL Reallocate(iwk, MAX(nnz, 1))
+CALL TRANSP(nrow, jcol, obj%A, obj%csr%JA, IA, iwk, ierr)
 
 IF (ierr .NE. 0) THEN
   CALL ErrorMSG( &
     msg="Error occured during transposing!", &
-    file="CSRMatrix_Method@UnaryMethods.F90", &
+    file=__FILE__, &
     routine="obj_Transpose()", &
     line=__LINE__, &
     unitno=stderr)
   STOP
 END IF
 
+! Trailing columns with no entry become empty rows of the transpose
+IA(jcol + 2:ncol + 1) = nnz + 1
+
+obj%csr%IA = IA(1:ncol + 1)
+obj%csr%nrow = ncol
+obj%csr%ncol = nrow
+
+! ColumnSORT also updates idiag, as the entries moved
 CALL ColumnSORT(obj)
-dofobj = obj%csr%idof
+
+dofobj = obj%csr%jdof
 obj%csr%jdof = obj%csr%idof
 obj%csr%idof = dofobj
 CALL DOFDeallocate(dofobj)
-DEALLOCATE (iwk)
+
+DEALLOCATE (iwk, IA)
 END PROCEDURE obj_Transpose
 
 !----------------------------------------------------------------------------
@@ -285,6 +332,10 @@ END IF
 CALL CSRMatrixInitiate(ans, obj, math%yes)
 CALL RPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, ans%csr%JA, &
            ans%csr%IA, PERM, job)
+! Without values, ans%A still holds the unpermuted copy of obj%A
+IF (job .EQ. 0) ans%A = 0.0_DFP
+! Rows keep their column order, but the diagonal entries move
+CALL UpdateIdiag(ans)
 END PROCEDURE obj_PermuteRow
 
 !----------------------------------------------------------------------------
@@ -304,6 +355,10 @@ END IF
 CALL CSRMatrixInitiate(ans, obj, math%yes)
 CALL CPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, ans%csr%JA, &
            ans%csr%IA, PERM, job)
+! Without values, ans%A still holds the unpermuted copy of obj%A
+IF (job .EQ. 0) ans%A = 0.0_DFP
+! CPERM leaves the rows unsorted; ColumnSORT also updates idiag
+CALL ColumnSORT(obj=ans, isValues=job .EQ. 1)
 END PROCEDURE obj_PermuteColumn
 
 !----------------------------------------------------------------------------
@@ -329,6 +384,10 @@ IF (isok) THEN
   END IF
   CALL DPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
              ans%csr%JA, ans%csr%IA, rowPERM, colPERM, job)
+  ! Without values, ans%A still holds the unpermuted copy of obj%A
+  IF (job .EQ. 4) ans%A = 0.0_DFP
+  ! DPERM leaves the rows unsorted; ColumnSORT also updates idiag
+  CALL ColumnSORT(obj=ans, isValues=job .EQ. 3)
   RETURN
 END IF
 
@@ -341,11 +400,12 @@ IF (isok) THEN
     END IF
     CALL DPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
                ans%csr%JA, ans%csr%IA, rowPERM, rowPERM, job)
-    RETURN
-  ELSE
-    ans = PermuteRow(obj=obj, PERM=rowPERM, isValues=isValues)
+    IF (job .EQ. 2) ans%A = 0.0_DFP
+    CALL ColumnSORT(obj=ans, isValues=job .EQ. 1)
     RETURN
   END IF
+  ans = PermuteRow(obj=obj, PERM=rowPERM, isValues=isValues)
+  RETURN
 END IF
 
 isok = PRESENT(colPERM)
@@ -357,11 +417,17 @@ IF (isok) THEN
     END IF
     CALL DPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
                ans%csr%JA, ans%csr%IA, colPERM, colPERM, job)
-    RETURN
-  ELSE
-    ans = PermuteColumn(obj=obj, PERM=colPERM, isValues=isValues)
+    IF (job .EQ. 2) ans%A = 0.0_DFP
+    CALL ColumnSORT(obj=ans, isValues=job .EQ. 1)
     RETURN
   END IF
+  ans = PermuteColumn(obj=obj, PERM=colPERM, isValues=isValues)
+  RETURN
+END IF
+
+! No permutation: ans is a copy of obj
+IF (PRESENT(isValues)) THEN
+  IF (.NOT. isValues) ans%A = 0.0_DFP
 END IF
 END PROCEDURE obj_Permute
 
@@ -435,7 +501,7 @@ SUBROUTINE obj_GetSymU1(obj, symobj, A, symA)
 
   DO ii = 1, symobj%nrow
     ar = IA_csr(ii + 1) - IA_csr(ii)
-    al = IA_csc(ii + 1) - IA_csr(ii)
+    al = IA_csc(ii + 1) - IA_csc(ii)
     IF (idiag(ii) .NE. 0) THEN
       ad = 1
     ELSE
@@ -534,7 +600,7 @@ SUBROUTINE obj_GetSymU2(obj, A)
 
   DO ii = 1, obj%nrow
     ar = IA_csr(ii + 1) - IA_csr(ii)
-    al = IA_csc(ii + 1) - IA_csr(ii)
+    al = IA_csc(ii + 1) - IA_csc(ii)
     IF (idiag(ii) .NE. 0) THEN
       ad = 1
     ELSE
@@ -844,6 +910,56 @@ IF (ALLOCATED(obj%A)) THEN
 END IF
 
 END PROCEDURE obj_GetSym2
+
+!----------------------------------------------------------------------------
+!                                                                 ShrinkToIA
+!----------------------------------------------------------------------------
+
+! Sets nnz from IA(nrow + 1) - 1 and shrinks JA and A to nnz.
+! Use it after a SPARSKIT routine that compacts IA, JA and A in place.
+SUBROUTINE ShrinkToIA(obj)
+  TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+  !! matrix whose IA is up to date
+
+  INTEGER(I4B) :: nnz
+  INTEGER(I4B), ALLOCATABLE :: JA(:)
+  REAL(DFP), ALLOCATABLE :: A(:)
+
+  nnz = obj%csr%IA(obj%csr%nrow + 1) - 1
+  obj%csr%nnz = nnz
+
+  IF (SIZE(obj%csr%JA) .NE. nnz) THEN
+    JA = obj%csr%JA(1:nnz)
+    CALL MOVE_ALLOC(from=JA, to=obj%csr%JA)
+  END IF
+
+  IF (SIZE(obj%A) .NE. nnz) THEN
+    A = obj%A(1:nnz)
+    CALL MOVE_ALLOC(from=A, to=obj%A)
+  END IF
+END SUBROUTINE ShrinkToIA
+
+!----------------------------------------------------------------------------
+!                                                                UpdateIdiag
+!----------------------------------------------------------------------------
+
+! Recomputes idiag after the entries of obj have moved.
+! If isDiagStored is false, idiag is only resized to nrow.
+SUBROUTINE UpdateIdiag(obj)
+  TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+  !! matrix whose entries have moved
+
+  INTEGER(I4B), ALLOCATABLE :: idiag0(:)
+  REAL(DFP), ALLOCATABLE :: diag(:)
+
+  IF (obj%csr%isDiagStored) THEN
+    CALL CSRSparsityGetDiagonal(obj=obj%csr, A=obj%A, diag=diag, &
+                                idiag=idiag0)
+    CALL MOVE_ALLOC(from=idiag0, to=obj%csr%idiag)
+  ELSE IF (ALLOCATED(obj%csr%idiag)) THEN
+    CALL Reallocate(obj%csr%idiag, obj%csr%nrow)
+  END IF
+END SUBROUTINE UpdateIdiag
 
 !----------------------------------------------------------------------------
 !

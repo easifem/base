@@ -20,13 +20,15 @@
 ! summary: It contains method for setting values in [[CSRMatrix_]]
 
 SUBMODULE(CSRMatrix_AddMethods) Methods
-USE GlobalData, ONLY: FMT_NODES, FMT_DOF, NodesToDOF, DofToNodes
+USE CSRSparsity_Method, ONLY: CSR_GetNNZ => GetNNZ
+USE CSRSparsity_Method, ONLY: CSR_SetIA => SetIA, CSR_SetJA => SetJA
 USE DOF_Method, ONLY: GetIndex, GetNodeLoc, OPERATOR(.tdof.), &
                       GetIndex_, GetNodeLoc_
-USE ConvertUtility, ONLY: Convert, Convert_
-USE CSRSparsity_Method, ONLY: CSR_SetIA => SetIA, CSR_SetJA => SetJA
-USE InputUtility, ONLY: Input
+USE ErrorHandling, ONLY: ErrorMsg
 USE F95_BLAS, ONLY: Scal, Copy
+USE GlobalData, ONLY: FMT_NODES, FMT_DOF
+USE GlobalData, ONLY: stderr
+USE InputUtility, ONLY: Input
 USE ReallocateUtility, ONLY: Reallocate
 
 USE CSRMatrix_Method, ONLY: OPERATOR(.StorageFMT.), &
@@ -126,32 +128,35 @@ END PROCEDURE obj_Add_0
 
 MODULE PROCEDURE obj_Add1
 REAL(DFP), ALLOCATABLE :: m2(:, :)
-INTEGER(I4B) :: tdof
+INTEGER(I4B) :: m2_nrow, m2_ncol
+LOGICAL(LGT) :: isSameFMT
 
-tdof = .tdof.obj%csr%idof
-SELECT CASE (storageFMT)
-CASE (FMT_NODES)
-  IF ((obj.StorageFMT.1) .EQ. FMT_NODES) THEN
-    m2 = VALUE
-  ELSE
-    CALL Convert(From=VALUE, To=m2, Conversion=NodesToDOF, &
-                 nns=SIZE(nodenum), tDOF=tdof)
-  END IF
+! Unknown storage format: obj does not change
+IF (storageFMT .NE. FMT_NODES .AND. storageFMT .NE. FMT_DOF) THEN
+#ifdef DEBUG_VER
+  ERROR STOP "CSRMatrix_AddMethods@Methods.F90:obj_Add1: "// &
+    "storageFMT should be FMT_NODES or FMT_DOF"
+#endif
+  RETURN
+END IF
 
-CASE (FMT_DOF)
-  IF ((obj.StorageFMT.1) .EQ. FMT_DOF) THEN
-    m2 = VALUE
-  ELSE
-    CALL Convert(From=VALUE, To=m2, Conversion=DofToNodes, &
-                 nns=SIZE(nodenum), tDOF=tdof)
-  END IF
+isSameFMT = (storageFMT .EQ. (obj.StorageFMT.1)) .AND. &
+            (storageFMT .EQ. (obj.StorageFMT.2))
 
-CASE DEFAULT
+IF (isSameFMT) THEN
+  CALL Add(obj=obj, nodenum=nodenum, VALUE=VALUE, scale=scale)
+  RETURN
+END IF
 
-END SELECT
-
-CALL Add(obj=obj, nodenum=nodenum, VALUE=m2, scale=scale)
-IF (ALLOCATED(m2)) DEALLOCATE (m2)
+! Rows follow idof and columns follow jdof
+m2_nrow = SIZE(nodenum) * (.tdof.obj%csr%idof)
+m2_ncol = SIZE(nodenum) * (.tdof.obj%csr%jdof)
+ALLOCATE (m2(m2_nrow, m2_ncol))
+CALL ConvertRowCol(obj=obj, nns=SIZE(nodenum), storageFMT=storageFMT, &
+                   from=VALUE, to=m2)
+CALL Add(obj=obj, nodenum=nodenum, VALUE=m2(1:m2_nrow, 1:m2_ncol), &
+         scale=scale)
+DEALLOCATE (m2)
 
 END PROCEDURE obj_Add1
 
@@ -160,13 +165,25 @@ END PROCEDURE obj_Add1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Add_1
-INTEGER(I4B) :: tdof, nns, conversion, objStorageFMT
-LOGICAL(LGT) :: m2formed, isnode2dof
+LOGICAL(LGT) :: isSameFMT
 
-objStorageFMT = (obj.StorageFMT.1)
-m2formed = storageFMT .EQ. objStorageFMT
+! Unknown storage format: obj does not change
+IF (storageFMT .NE. FMT_NODES .AND. storageFMT .NE. FMT_DOF) THEN
+#ifdef DEBUG_VER
+  ERROR STOP "CSRMatrix_AddMethods@Methods.F90:obj_Add_1: "// &
+    "storageFMT should be FMT_NODES or FMT_DOF"
+#endif
+  m2_nrow = 0
+  m2_ncol = 0
+  nrow = 0
+  ncol = 0
+  RETURN
+END IF
 
-IF (m2formed) THEN
+isSameFMT = (storageFMT .EQ. (obj.StorageFMT.1)) .AND. &
+            (storageFMT .EQ. (obj.StorageFMT.2))
+
+IF (isSameFMT) THEN
   m2_nrow = 0
   m2_ncol = 0
   CALL Add_(obj=obj, nodenum=nodenum, VALUE=VALUE, scale=scale, &
@@ -174,21 +191,92 @@ IF (m2formed) THEN
   RETURN
 END IF
 
-isnode2dof = (storageFMT .EQ. FMT_NODES) .AND. (objStorageFMT .EQ. FMT_DOF)
-IF (isnode2dof) THEN
-  conversion = NodesToDOF
-ELSE
-  conversion = DofToNodes
-END IF
+! Rows follow idof and columns follow jdof
+m2_nrow = SIZE(nodenum) * (.tdof.obj%csr%idof)
+m2_ncol = SIZE(nodenum) * (.tdof.obj%csr%jdof)
+CALL ConvertRowCol(obj=obj, nns=SIZE(nodenum), storageFMT=storageFMT, &
+                   from=VALUE, to=m2)
 
-tdof = .tdof.obj%csr%idof
-nns = SIZE(nodenum)
-CALL Convert_(from=VALUE, to=m2, conversion=conversion, &
-              nns=nns, tDOF=tdof, nrow=m2_nrow, ncol=m2_ncol)
-
-CALL Add_(obj=obj, nodenum=nodenum, VALUE=m2, scale=scale, &
-          row=row, col=col, nrow=nrow, ncol=ncol)
+CALL Add_(obj=obj, nodenum=nodenum, VALUE=m2(1:m2_nrow, 1:m2_ncol), &
+          scale=scale, row=row, col=col, nrow=nrow, ncol=ncol)
 END PROCEDURE obj_Add_1
+
+!----------------------------------------------------------------------------
+!                                                             ConvertRowCol
+!----------------------------------------------------------------------------
+
+! Converts an element matrix from storageFMT to the storage format of
+! obj. Rows use tdof and storage format of idof, columns those of jdof.
+! to(ii, jj) = from(rowMap(ii), colMap(jj)) for ii <= nrow, jj <= ncol,
+! where nrow = nns * (.tdof. idof) and ncol = nns * (.tdof. jdof).
+PURE SUBROUTINE ConvertRowCol(obj, nns, storageFMT, from, to)
+  TYPE(CSRMatrix_), INTENT(IN) :: obj
+  !! matrix that gives the DOF data
+  INTEGER(I4B), INTENT(IN) :: nns
+  !! number of nodes
+  INTEGER(I4B), INTENT(IN) :: storageFMT
+  !! storage format of from, FMT_NODES or FMT_DOF
+  REAL(DFP), INTENT(IN) :: from(:, :)
+  !! element matrix in storageFMT
+  REAL(DFP), INTENT(INOUT) :: to(:, :)
+  !! element matrix in the format of obj, to(1:nrow, 1:ncol)
+
+  INTEGER(I4B), ALLOCATABLE :: rowMap(:), colMap(:)
+  INTEGER(I4B) :: ii, jj, nrow, ncol
+
+  nrow = nns * (.tdof.obj%csr%idof)
+  ncol = nns * (.tdof.obj%csr%jdof)
+  ALLOCATE (rowMap(nrow), colMap(ncol))
+
+  CALL GetLocalMap(nns=nns, tdof=(.tdof.obj%csr%idof), &
+                   fromFMT=storageFMT, toFMT=(obj.StorageFMT.1), ans=rowMap)
+  CALL GetLocalMap(nns=nns, tdof=(.tdof.obj%csr%jdof), &
+                   fromFMT=storageFMT, toFMT=(obj.StorageFMT.2), ans=colMap)
+
+  DO jj = 1, ncol
+    DO ii = 1, nrow
+      to(ii, jj) = from(rowMap(ii), colMap(jj))
+    END DO
+  END DO
+
+  DEALLOCATE (rowMap, colMap)
+END SUBROUTINE ConvertRowCol
+
+!----------------------------------------------------------------------------
+!                                                               GetLocalMap
+!----------------------------------------------------------------------------
+
+! Local index in fromFMT of each local index in toFMT.
+! FMT_NODES: index (inode - 1) * tdof + idof.
+! FMT_DOF: index (idof - 1) * nns + inode.
+PURE SUBROUTINE GetLocalMap(nns, tdof, fromFMT, toFMT, ans)
+  INTEGER(I4B), INTENT(IN) :: nns
+  !! number of nodes
+  INTEGER(I4B), INTENT(IN) :: tdof
+  !! number of degrees of freedom of each node
+  INTEGER(I4B), INTENT(IN) :: fromFMT
+  !! storage format of the input
+  INTEGER(I4B), INTENT(IN) :: toFMT
+  !! storage format of the output
+  INTEGER(I4B), INTENT(INOUT) :: ans(:)
+  !! map, size nns * tdof
+
+  INTEGER(I4B) :: inode, idof, nodeIndx, dofIndx
+
+  DO inode = 1, nns
+    DO idof = 1, tdof
+      nodeIndx = (inode - 1) * tdof + idof
+      dofIndx = (idof - 1) * nns + inode
+      IF (fromFMT .EQ. toFMT) THEN
+        ans(nodeIndx) = nodeIndx
+      ELSE IF (toFMT .EQ. FMT_NODES) THEN
+        ans(nodeIndx) = dofIndx
+      ELSE
+        ans(dofIndx) = nodeIndx
+      END IF
+    END DO
+  END DO
+END SUBROUTINE GetLocalMap
 
 !----------------------------------------------------------------------------
 !                                                                        Add
@@ -516,6 +604,8 @@ LOGICAL(LGT) :: isok
 
 LOGICAL(LGT) :: sameStructure0, isSorted0
 INTEGER(I4B) :: nrow, ncol, nzmax, ierr
+REAL(DFP), ALLOCATABLE :: tA(:)
+INTEGER(I4B), ALLOCATABLE :: tIA(:), tJA(:)
 
 sameStructure0 = Input(default=.FALSE., option=isSameStructure)
 
@@ -528,27 +618,62 @@ isSorted0 = Input(default=.FALSE., option=isSorted)
 
 nrow = CSRMatrix_SIZE(obj, 1)
 ncol = CSRMatrix_SIZE(obj, 2)
-nzmax = CSRMatrix_GetNNZ(obj)
+
+#ifdef DEBUG_VER
+isok = (CSRMatrix_SIZE(VALUE, 1) .EQ. nrow) .AND. &
+       (CSRMatrix_SIZE(VALUE, 2) .EQ. ncol)
+IF (.NOT. isok) THEN
+  CALL ErrorMsg(msg="obj and VALUE do not have the same shape", &
+                file=modName, routine=myName, line=__LINE__, &
+                unitno=stderr)
+  RETURN
+END IF
+#endif
+
+! number of entries in the union of the two patterns
+nzmax = CSR_GetNNZ(obj1=obj%csr, obj2=VALUE%csr, op="+", &
+                   isSorted=isSorted0)
+
+! The result goes to new arrays: the input and output arrays of
+! CSRMatrixAPLSB must not be the same.
+ALLOCATE (tA(nzmax), tJA(nzmax), tIA(nrow + 1))
 
 IF (isSorted0) THEN
   CALL CSRMatrixAPLSBSorted( &
     nrow=nrow, ncol=ncol, a=obj%A, ja=obj%csr%ja, ia=obj%csr%ia, &
-    s=scale, b=VALUE%a, jb=VALUE%csr%ja, ib=VALUE%csr%ia, c=obj%A, &
-    jc=obj%csr%ja, ic=obj%csr%ia, nzmax=nzmax, ierr=ierr)
+    s=scale, b=VALUE%a, jb=VALUE%csr%ja, ib=VALUE%csr%ia, c=tA, &
+    jc=tJA, ic=tIA, nzmax=nzmax, ierr=ierr)
 
 ELSE
   CALL CSRMatrixAPLSB( &
     nrow=nrow, ncol=ncol, a=obj%A, ja=obj%csr%ja, ia=obj%csr%ia, &
     s=scale, b=VALUE%a, jb=VALUE%csr%ja, ib=VALUE%csr%ia, &
-    c=obj%A, jc=obj%csr%ja, ic=obj%csr%ia, nzmax=nzmax, &
-    ierr=ierr)
+    c=tA, jc=tJA, ic=tIA, nzmax=nzmax, ierr=ierr)
 END IF
 
 #ifdef DEBUG_VER
-isok = ierr .NE. 0
-CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "Some error occured while calling CSRMarixAPLSB.")
+isok = ierr .EQ. 0
+IF (.NOT. isok) THEN
+  CALL ErrorMsg(msg="CSRMatrixAPLSB failed; obj is not changed", &
+                file=modName, routine=myName, line=__LINE__, &
+                unitno=stderr)
+  RETURN
+END IF
 #endif
+
+! If VALUE adds new entries, the positions of the entries change.
+! The stored diagonal positions are then out of date. The unsorted
+! algorithm puts the new entries at the end of each row.
+IF (nzmax .NE. obj%csr%nnz) THEN
+  obj%csr%nnz = nzmax
+  obj%csr%isSorted = isSorted0
+  obj%csr%isDiagStored = .FALSE.
+  IF (ALLOCATED(obj%csr%idiag)) DEALLOCATE (obj%csr%idiag)
+END IF
+
+CALL MOVE_ALLOC(from=tA, to=obj%A)
+CALL MOVE_ALLOC(from=tJA, to=obj%csr%JA)
+CALL MOVE_ALLOC(from=tIA, to=obj%csr%IA)
 END PROCEDURE obj_Add15
 
 !----------------------------------------------------------------------------

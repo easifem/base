@@ -119,23 +119,38 @@ END INTERFACE Scal
 !
 ! Converts a matrix given by the CSR arrays `A`, `IA` and `JA` into a
 ! dense matrix `mat`.
-! The routine reallocates `mat` with size `n` by `n`, where `n` is
-! `SIZE(IA) - 1`, and sets it to zero first.
+! The routine reallocates `mat` with size `nrow` by `ncol` and sets it
+! to zero first.
+! `nrow` is `SIZE(IA) - 1`.
+! If `ncol` is absent, the number of columns is the larger of `nrow`
+! and the largest column index in `JA`.
+! A square matrix gives a square `mat`, and a wide matrix fits.
 ! Use it for debugging.
 !
 ! @note
-! The dense matrix is always square, so the matrix must have as many
-! columns as rows.
+! Give `ncol` for a matrix whose last columns have no entries.
 ! @endnote
+!
+! @warning
+! `ncol` must not be smaller than the largest column index in `JA`.
+! In a Debug build the routine stops with `ERROR STOP`.
+! In a Release build it skips the entries beyond column `ncol`.
+! @endwarning
+!
+! Changes:
+!
+! - 2026-12-06: Added `ncol`. The number of columns no longer equals
+!   `nrow` when `JA` has a larger column index.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Convert_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/Convert_test_2.F90)
 !
 ! See also: [[obj_Convert2]], [[obj_Convert3]]
 
 INTERFACE Convert
-  MODULE PURE SUBROUTINE obj_Convert1(A, IA, JA, mat)
+  MODULE PURE SUBROUTINE obj_Convert1(A, IA, JA, mat, ncol)
     REAL(DFP), INTENT(IN) :: A(:)
     !! stored values, in CSR format
     INTEGER(I4B), INTENT(IN) :: IA(:)
@@ -143,7 +158,10 @@ INTERFACE Convert
     INTEGER(I4B), INTENT(IN) :: JA(:)
     !! column indices, in CSR format
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
-    !! dense matrix, reallocated to `n` by `n`
+    !! dense matrix, reallocated to `nrow` by `ncol`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: ncol
+    !! number of columns of `mat`; default is
+    !! `MAX(nrow, MAXVAL(JA))`
   END SUBROUTINE obj_Convert1
 END INTERFACE Convert
 
@@ -226,9 +244,13 @@ END INTERFACE ASSIGNMENT(=)
 ! column indices.
 ! If it is `.FALSE.`, the values are not touched.
 !
+! If `isDiagStored` is true, `idiag` gets the new positions of the
+! diagonal entries.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/ColumnSORT_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/ColumnSORT_test_2.F90)
 
 INTERFACE ColumnSORT
   MODULE SUBROUTINE obj_ColumnSORT(obj, isValues)
@@ -248,16 +270,27 @@ END INTERFACE ColumnSORT
 ! summary: Removes duplicate entries from the sparse matrix
 !
 ! Removes repeated entries of the same row and column from `obj`.
+! If `isValues` is `.TRUE.`, the routine adds the values of the repeated
+! entries.
 ! The routine then updates the sparsity of `obj`.
+! `nnz` becomes `IA(nrow + 1) - 1`.
+! `JA` and `A` shrink to `nnz` entries.
+! If `isDiagStored` is true, `idiag` gets the new positions of the
+! diagonal entries.
 !
 ! @note
-! The argument `isValues` is not used.
-! The values are always processed.
+! If `isValues` is `.FALSE.`, only the pattern changes.
+! The old values no longer match the pattern, so all values become 0.
 ! @endnote
+!
+! Changes:
+!
+! - 2026-12-06: `isValues` is now used. Before, the routine ignored it.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/RemoveDuplicates_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/RemoveDuplicates_test_2.F90)
 !
 ! See also: [[obj_Clean]]
 
@@ -266,7 +299,8 @@ INTERFACE RemoveDuplicates
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
     !! matrix to clean
     LOGICAL(LGT), INTENT(IN), OPTIONAL :: isValues
-    !! not used
+    !! if `.TRUE.`, duplicate values are added; if `.FALSE.`, all values
+    !! become 0; default `.TRUE.`
   END SUBROUTINE obj_RemoveDuplicates
 END INTERFACE RemoveDuplicates
 
@@ -281,10 +315,26 @@ END INTERFACE RemoveDuplicates
 ! Removes unwanted entries from `obj` and can reorder the rest.
 ! The task depends on `ExtraOption`.
 ! The routine then updates the sparsity of `obj`.
+! `nnz` becomes `IA(nrow + 1) - 1`.
+! `JA` and `A` shrink to `nnz` entries.
+! If `isDiagStored` is true, `idiag` gets the new positions of the
+! diagonal entries.
+!
+! @note
+! If `isValues` is `.FALSE.` and `ExtraOption` is not 0, only the
+! pattern changes.
+! The old values no longer match the pattern, so all values become 0.
+! @endnote
+!
+! Changes:
+!
+! - 2026-12-06: With `isValues` `.FALSE.`, the values become 0. Before,
+!   the routine left stale values.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Clean_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/Clean_test_2.F90)
 !
 ! See also: [[obj_RemoveDuplicates]], [[obj_ColumnSORT]]
 
@@ -293,8 +343,8 @@ INTERFACE Clean
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
     !! matrix to clean
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isValues
-    !! if `.TRUE.`, the routine also handles the values; otherwise it
-    !! leaves them alone; default `.TRUE.`
+    !! if `.TRUE.`, the values follow the pattern; otherwise all values
+    !! become 0 (unless `ExtraOption` is 0); default `.TRUE.`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: ExtraOption
     !! task to perform; default 1.
     !! 0: do nothing.
@@ -405,8 +455,15 @@ END INTERFACE DropEntry
 ! summary: Transposes the sparse matrix in place
 !
 ! Replaces `obj` by its transpose.
+! `obj` can be rectangular.
+! The routine swaps `nrow` and `ncol`.
+! `IA` gets the size `ncol + 1` of the old matrix.
 ! The routine then sorts the column indices of each row.
-! It also swaps the row and column degree-of-freedom data of `obj`.
+! It also swaps the row and column degree-of-freedom data,
+! `idof` and `jdof`.
+!
+! If `isDiagStored` is true, the routine finds the new positions of
+! the diagonal entries and stores them in `idiag`.
 !
 ! @note
 ! If the transposition fails, the routine prints an error message and
@@ -416,6 +473,7 @@ END INTERFACE DropEntry
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetTRANSPOSE_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/GetTRANSPOSE_test_2.F90)
 
 INTERFACE GetTRANSPOSE
   MODULE SUBROUTINE obj_Transpose(obj)
@@ -552,10 +610,21 @@ END INTERFACE GetUpperTriangle
 ! The matrix `obj` does not change.
 !
 ! If `isValues` is `.FALSE.`, the result holds only the sparsity pattern.
+! All its values are 0.
+!
+! The rows keep their column order.
+! If `isDiagStored` is true, `idiag` of the result points to its
+! diagonal entries.
+!
+! Changes:
+!
+! - 2026-12-06: With `isValues` `.FALSE.`, the values are 0. Before,
+!   they were the old values in the wrong places.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/PermuteRow_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/PermuteRow_test_2.F90)
 !
 ! See also: [[obj_permuteColumn]], [[obj_permute]]
 
@@ -567,7 +636,7 @@ INTERFACE PermuteRow
     INTEGER(I4B), INTENT(IN) :: PERM(:)
     !! new row index of each row, `SIZE(PERM)` is the number of rows
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isValues
-    !! if `.FALSE.`, the values are not copied; default `.TRUE.`
+    !! if `.FALSE.`, all values of the result are 0; default `.TRUE.`
     TYPE(CSRMatrix_) :: ans
     !! matrix with permuted rows
   END FUNCTION obj_permuteRow
@@ -586,10 +655,21 @@ END INTERFACE PermuteRow
 ! The matrix `obj` does not change.
 !
 ! If `isValues` is `.FALSE.`, the result holds only the sparsity pattern.
+! All its values are 0.
+!
+! The routine sorts the column indices of each row of the result.
+! If `isDiagStored` is true, `idiag` of the result points to its
+! diagonal entries.
+!
+! Changes:
+!
+! - 2026-12-06: With `isValues` `.FALSE.`, the values are 0. Before,
+!   they were the old values in the wrong places.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/PermuteColumn_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/PermuteColumn_test_2.F90)
 !
 ! See also: [[obj_permuteRow]], [[obj_permute]]
 
@@ -601,7 +681,7 @@ INTERFACE PermuteColumn
     INTEGER(I4B), INTENT(IN) :: PERM(:)
     !! new index of each column
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isValues
-    !! if `.FALSE.`, the values are not copied; default `.TRUE.`
+    !! if `.FALSE.`, all values of the result are 0; default `.TRUE.`
     TYPE(CSRMatrix_) :: ans
     !! matrix with permuted columns
   END FUNCTION obj_permuteColumn
@@ -630,10 +710,22 @@ END INTERFACE PermuteColumn
 ! The argument `symPERM` has no effect in case 1.
 !
 ! If `isValues` is `.FALSE.`, the result holds only the sparsity pattern.
+! All its values are 0.
+!
+! When the columns move, the routine sorts the column indices of each
+! row of the result.
+! If `isDiagStored` is true, `idiag` of the result points to its
+! diagonal entries.
+!
+! Changes:
+!
+! - 2026-12-06: With `isValues` `.FALSE.`, the values are 0. Before,
+!   they were the old values in the wrong places.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Permute_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/Permute_test_2.F90)
 !
 ! See also: [[obj_permuteRow]], [[obj_permuteColumn]]
 
@@ -647,7 +739,7 @@ INTERFACE Permute
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: colPERM(:)
     !! new index of each column
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isValues
-    !! if `.FALSE.`, the values are not copied; default `.TRUE.`
+    !! if `.FALSE.`, all values of the result are 0; default `.TRUE.`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: symPERM
     !! if `.TRUE.`, one permutation acts on rows and columns; default
     !! `.FALSE.`

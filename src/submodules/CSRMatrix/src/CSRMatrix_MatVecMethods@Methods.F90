@@ -146,7 +146,21 @@ INTEGER(I4B) :: tsize
 
 add0 = Input(default=.FALSE., option=addContribution)
 scale0 = Input(default=1.0_DFP, option=scale)
-tsize = SIZE(y)
+
+! the number of rows comes from the matrix; y(nrow + 1:) is not touched
+tsize = CSRMatrix_Size(obj, 1)
+
+#ifdef DEBUG_VER
+IF (SIZE(y) .LT. tsize .OR. SIZE(x) .LT. CSRMatrix_Size(obj, 2)) THEN
+  CALL Errormsg(msg="Mismatch in shapes: nrow = "//ToString(tsize)// &
+                " ncol = "//ToString(CSRMatrix_Size(obj, 2))// &
+                " SIZE(x) = "//ToString(SIZE(x))// &
+                " SIZE(y) = "//ToString(SIZE(y))//"; y is not changed", &
+                file=__FILE__, routine="csrMat_AMatvec1()", &
+                line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+#endif
 
 IF (add0) THEN
   CALL CSRMatrixAMUX_Add(n=tsize, x=x, y=y, a=obj%A, &
@@ -268,10 +282,39 @@ END PROCEDURE csrMat_MatVec2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE csrMat_MatVec3
-INTEGER(I4B) :: n
-n = RealVector_Size(x)
-CALL csrMat_MatVec1(obj=obj, x=x%val(1:n), y=y%val(1:n), &
-                    isTranspose=isTranspose, &
+INTEGER(I4B) :: nx, ny
+LOGICAL(LGT) :: trans
+#ifdef DEBUG_VER
+LOGICAL(LGT) :: isok
+#endif
+
+trans = Input(option=isTranspose, default=.FALSE.)
+
+! y = A x: x has ncol entries, y has nrow entries
+! y = A^T x: x has nrow entries, y has ncol entries
+IF (trans) THEN
+  nx = CSRMatrix_Size(obj, 1)
+  ny = CSRMatrix_Size(obj, 2)
+ELSE
+  nx = CSRMatrix_Size(obj, 2)
+  ny = CSRMatrix_Size(obj, 1)
+END IF
+
+#ifdef DEBUG_VER
+isok = (RealVector_Size(x) .GE. nx) .AND. (RealVector_Size(y) .GE. ny)
+IF (.NOT. isok) THEN
+  CALL Errormsg(msg="x needs "//ToString(nx)//" entries and y needs "// &
+                ToString(ny)//" entries, but SIZE(x) = "// &
+                ToString(RealVector_Size(x))//" and SIZE(y) = "// &
+                ToString(RealVector_Size(y)), &
+                file=__FILE__, routine="csrMat_MatVec3()", &
+                line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+#endif
+
+CALL csrMat_MatVec1(obj=obj, x=x%val(1:nx), y=y%val(1:ny), &
+                    isTranspose=trans, &
                     addContribution=addContribution, scale=scale)
 END PROCEDURE csrMat_MatVec3
 

@@ -40,8 +40,9 @@ PUBLIC :: DiagonalScaling
 ! scaling therefore uses the original diagonal.
 !
 ! The values of `side` are `"LEFT"`, `"RIGHT"` and `"BOTH"`. The
-! lower-case and capitalized forms also work. With `OPERATOR="SQRT"`,
-! the routine divides entry `A(i,j)` by:
+! values of `OPERATOR` are `"SQRT"` and `"NONE"`. Both arguments are
+! matched without regard to case. With `OPERATOR="SQRT"`, the routine
+! divides entry `A(i,j)` by:
 !
 ! - `SQRT(ABS(D(i)))` for `"LEFT"`;
 ! - `SQRT(ABS(D(j)))` for `"RIGHT"`;
@@ -57,19 +58,21 @@ PUBLIC :: DiagonalScaling
 ! `"SQRT"` gives a matrix with unit diagonal.
 !
 ! @note
-! An unknown `side` or `OPERATOR` leaves `obj` unchanged. The routine
-! raises no error.
+! An unknown `side` or `OPERATOR` leaves `obj` unchanged. In a Debug
+! build the routine prints an error message.
 ! @endnote
 !
-! @warning
-! A zero diagonal entry gives a division by zero for `"RIGHT"` with
-! `"SQRT"` and for every `"NONE"` case. For `"LEFT"` and `"BOTH"` with
-! `"SQRT"`, the routine skips entries whose scale factor is zero.
-! @endwarning
+! @note
+! If the scale factor of an entry is zero, the routine leaves the entry
+! unchanged. This rule holds for every `side` and `OPERATOR`. A row
+! without a stored diagonal entry has `D(i) = 0`, so its factor is zero.
+! @endnote
 !
 ! Examples
 !
 ! - [test 2](|base|CSRMatrix/examples/DiagonalScaling_test_2.F90)
+! - [test 3](|base|CSRMatrix/examples/DiagonalScaling_test_3.F90)
+!   a row without a stored diagonal entry
 !
 ! See also: [[csrmat_DiagonalScaling_2]]
 
@@ -103,8 +106,9 @@ END INTERFACE DiagonalScaling
 ! in place.
 !
 ! The values of `side` are `"LEFT"`, `"RIGHT"` and `"BOTH"`. The
-! lower-case and capitalized forms also work. With `OPERATOR="SQRT"`,
-! the routine divides entry `A(i,j)` by:
+! values of `OPERATOR` are `"SQRT"` and `"NONE"`. Both arguments are
+! matched without regard to case. With `OPERATOR="SQRT"`, the routine
+! divides entry `A(i,j)` by:
 !
 ! - `SQRT(ABS(diag(i)))` for `"LEFT"`;
 ! - `SQRT(ABS(diag(j)))` for `"RIGHT"`;
@@ -117,19 +121,29 @@ END INTERFACE DiagonalScaling
 ! - `diag(i) * diag(j)` for `"BOTH"`.
 !
 ! @note
-! An unknown `side` or `OPERATOR` leaves `obj` unchanged. The routine
-! raises no error.
+! An unknown `side` or `OPERATOR` leaves `obj` unchanged. In a Debug
+! build the routine prints an error message.
 ! @endnote
 !
-! @warning
-! A zero entry in `diag` gives a division by zero for `"RIGHT"` with
-! `"SQRT"` and for every `"NONE"` case. For `"LEFT"` and `"BOTH"` with
-! `"SQRT"`, the routine skips entries whose scale factor is zero.
-! @endwarning
+! @note
+! If the scale factor of an entry is zero, the routine leaves the entry
+! unchanged. This rule holds for every `side` and `OPERATOR`, so a zero
+! entry in `diag` never gives a division by zero.
+! @endnote
+!
+! @note
+! `diag` needs at least `nrow` entries for `"LEFT"`, `ncol` entries for
+! `"RIGHT"` and `MAX(nrow, ncol)` entries for `"BOTH"`. In a Debug build
+! a shorter `diag` gives an error message and leaves `obj` unchanged.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/DiagonalScaling_test_1.F90)
+! - [test 4](|base|CSRMatrix/examples/DiagonalScaling_test_4.F90)
+!   `side` and `OPERATOR` in lower and mixed case
+! - [test 5](|base|CSRMatrix/examples/DiagonalScaling_test_5.F90)
+!   `diag` shorter than needed (Debug build)
 !
 ! See also: [[csrmat_DiagonalScaling_1]]
 

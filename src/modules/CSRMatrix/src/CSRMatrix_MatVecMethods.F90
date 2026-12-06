@@ -262,12 +262,17 @@ END INTERFACE CSRMatrixATMUX_Add
 ! If `addContribution` is true, it adds the product to `y` instead.
 !
 ! @note
-! The number of rows used is `SIZE(y)`.
+! The number of rows comes from `obj`, not from `SIZE(y)`. `y` needs at
+! least `nrow` entries and `x` at least `ncol` entries. Entries of `y`
+! after `nrow` do not change. In a Debug build a shorter `x` or `y`
+! gives an error message and leaves `y` unchanged.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/AMatVec_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/AMatVec_test_2.F90)
+!   `y` longer than the number of rows
 !
 ! See also: [[AtMatvec]], [[MatVec]]
 
@@ -454,14 +459,18 @@ END INTERFACE MatVec
 ! If `addContribution` is true, it adds the product to `y` instead.
 !
 ! @note
-! The routine uses the first `n` entries of both `x` and `y`, where
-! `n` is the size of `x`.
-! Both vectors must hold at least `n` entries.
+! The routine takes the lengths of `x` and `y` from the shape of `obj`.
+! For `y = A x`, it uses the first `ncol` entries of `x` and the first
+! `nrow` entries of `y`. For `y = A^T x`, it uses the first `nrow`
+! entries of `x` and the first `ncol` entries of `y`. The vectors must
+! hold at least these many entries. A Debug build checks this.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/MatVec_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/MatVec_test_2.F90)
+!   rectangular matrix
 !
 ! See also: [[MatVec]], [[AMatVec]], [[AtMatvec]]
 
