@@ -35,6 +35,13 @@ tdof = .tdof.obj
 n = SIZE(nodenum)
 m = SIZE(VALUE)
 
+#ifdef DEBUG_VER
+IF ((m .NE. 1) .AND. (m .NE. n) .AND. (m .NE. tdof * n)) THEN
+  ERROR STOP "DOF_SetMethods@Methods.F90:obj_set1: SIZE(VALUE) is not "// &
+    "1, SIZE(nodenum) or tdof * SIZE(nodenum)"
+END IF
+#endif
+
 ASSOCIATE (vm => obj%valmap)
   SELECT CASE (obj%StorageFMT)
   CASE (DOF_FMT)

@@ -42,7 +42,8 @@ PUBLIC :: Set
 ! 3. If `m == tdof * n`, each dof at each node gets its own value.
 !    `conversion(1)` sets the order of the entries of `VALUE`.
 !
-! For any other `m`, `vec` does not change.
+! Any other `m` is an error. In debug mode the program stops with
+! `ERROR STOP`. In release mode `vec` does not change.
 !
 ! In case 3, the constants come from `GlobalData`.
 ! With the `DOF_FMT` storage of `obj`:
