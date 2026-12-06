@@ -181,17 +181,7 @@ END PROCEDURE obj_Get2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get3
-INTEGER(I4B) :: tsize, ii, jj
-
-tsize = 1_I4B + (iend - istart) / stride
-ALLOCATE (ans(tsize))
-
-jj = 0
-
-DO ii = istart, iend, stride
-  jj = jj + 1
-  ans(jj) = INT(obj%val(ii), kind=I4B)
-END DO
+ans = INT(obj%val(istart:iend:stride), kind=I4B)
 END PROCEDURE obj_Get3
 
 !----------------------------------------------------------------------------
@@ -259,18 +249,7 @@ END PROCEDURE obj_Get5b
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get6
-INTEGER(I4B) :: tsize, ii, jj
-
-tsize = 1_I4B + (iend - istart) / stride
-ALLOCATE (ans(tsize))
-
-jj = 0
-
-DO ii = istart, iend, stride
-  jj = jj + 1
-  ans(jj) = obj%val(ii)
-END DO
-
+ans = obj%val(istart:iend:stride)
 END PROCEDURE obj_Get6
 
 !----------------------------------------------------------------------------
@@ -320,7 +299,7 @@ END PROCEDURE obj_Get8
 MODULE PROCEDURE obj_Get9
 INTEGER(I4B) :: N, i, M
 N = SIZE(obj)
-M = 1 + (iend - istart) / stride
+M = MAX(0_I4B, (iend - istart + stride) / stride)
 ALLOCATE (val(M * N))
 DO i = 1, N
   val((i - 1) * M + 1:i * M) = obj(i)%val(istart:iend:stride)
@@ -400,7 +379,7 @@ END PROCEDURE obj_Get11b
 MODULE PROCEDURE obj_Get12a
 INTEGER(I4B) :: N, i, M
 N = SIZE(obj)
-M = 1 + (iend - istart) / stride
+M = MAX(0_I4B, (iend - istart + stride) / stride)
 ALLOCATE (val(M * N))
 DO i = 1, N
   val((i - 1) * M + 1:i * M) = obj(i)%val(istart:iend:stride)
@@ -414,7 +393,7 @@ END PROCEDURE obj_Get12a
 MODULE PROCEDURE obj_Get12b
 INTEGER(I4B) :: N, i, M
 N = SIZE(obj)
-M = 1 + (iend - istart) / stride
+M = MAX(0_I4B, (iend - istart + stride) / stride)
 ALLOCATE (val(M * N))
 DO i = 1, N
   val((i - 1) * M + 1:i * M) = obj(i)%val(istart:iend:stride)
@@ -552,7 +531,7 @@ END PROCEDURE obj_Get23
 MODULE PROCEDURE obj_Get24
 INTEGER(I4B) :: N, i, M
 N = SIZE(obj)
-M = 1 + (iend - istart) / stride
+M = MAX(0_I4B, (iend - istart + stride) / stride)
 ALLOCATE (val(M * N))
 DO i = 1, N
   val((i - 1) * M + 1:i * M) = obj(i)%val(istart:iend:stride)

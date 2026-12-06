@@ -337,7 +337,8 @@ INTERFACE Get
     INTEGER(I4B), INTENT(IN) :: dataType
     !! selects the integer result, its value is not used
     INTEGER(I4B), ALLOCATABLE :: ans(:)
-    !! selected entries, `SIZE(ans) = 1 + (iend - istart) / stride`
+    !! selected entries,
+    !! `SIZE(ans) = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get3
 END INTERFACE Get
 
@@ -460,7 +461,8 @@ INTERFACE Get
     REAL(DFP), INTENT(IN) :: dataType
     !! selects the `DFP` result, its value is not used
     REAL(DFP), ALLOCATABLE :: ans(:)
-    !! selected entries, `SIZE(ans) = 1 + (iend - istart) / stride`
+    !! selected entries,
+    !! `SIZE(ans) = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get6
 END INTERFACE Get
 
@@ -571,7 +573,8 @@ INTERFACE Get
     !! selects the integer result, its value is not used
     INTEGER(I4B), ALLOCATABLE :: val(:)
     !! joined entries
-    !! `SIZE(val) = SIZE(obj) * (1 + (iend - istart) / stride)`
+    !! `SIZE(val) = SIZE(obj) * M`, with
+    !! `M = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get9
 END INTERFACE Get
 
@@ -699,7 +702,8 @@ INTERFACE Get
     !! selects the `REAL32` result, its value is not used
     REAL(REAL32), ALLOCATABLE :: val(:)
     !! joined entries
-    !! `SIZE(val) = SIZE(obj) * (1 + (iend - istart) / stride)`
+    !! `SIZE(val) = SIZE(obj) * M`, with
+    !! `M = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get12a
 
   MODULE PURE FUNCTION obj_Get12b(obj, istart, iend, stride, &
@@ -712,7 +716,8 @@ INTERFACE Get
     !! selects the `REAL64` result, its value is not used
     REAL(REAL64), ALLOCATABLE :: val(:)
     !! joined entries
-    !! `SIZE(val) = SIZE(obj) * (1 + (iend - istart) / stride)`
+    !! `SIZE(val) = SIZE(obj) * M`, with
+    !! `M = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get12b
 END INTERFACE Get
 
@@ -816,7 +821,8 @@ INTERFACE Get
     !! selects the [[RealVector_]] result, its value is not used
     TYPE(RealVector_) :: val
     !! joined entries
-    !! `SIZE(val) = SIZE(obj) * (1 + (iend - istart) / stride)`
+    !! `SIZE(val) = SIZE(obj) * M`, with
+    !! `M = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get15
 END INTERFACE Get
 
@@ -889,7 +895,8 @@ INTERFACE Get
     TYPE(RealVector_), INTENT(IN) :: dataType
     !! selects the [[RealVector_]] result, its value is not used
     TYPE(RealVector_) :: val
-    !! selected entries, `SIZE(val) = 1 + (iend - istart) / stride`
+    !! selected entries,
+    !! `SIZE(val) = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get17
 END INTERFACE Get
 
@@ -1031,7 +1038,8 @@ INTERFACE Get
     INTEGER(I4B), INTENT(IN) :: istart, iend, stride
     !! first position, last position and step of the range
     REAL(DFP), ALLOCATABLE :: ans(:)
-    !! selected entries, `SIZE(ans) = 1 + (iend - istart) / stride`
+    !! selected entries,
+    !! `SIZE(ans) = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get21
 END INTERFACE Get
 
@@ -1134,7 +1142,8 @@ INTERFACE Get
     !! first position, last position and step of the range
     REAL(DFP), ALLOCATABLE :: val(:)
     !! joined entries
-    !! `SIZE(val) = SIZE(obj) * (1 + (iend - istart) / stride)`
+    !! `SIZE(val) = SIZE(obj) * M`, with
+    !! `M = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get24
 END INTERFACE Get
 
