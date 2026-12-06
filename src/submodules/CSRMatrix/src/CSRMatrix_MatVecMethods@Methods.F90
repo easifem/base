@@ -146,7 +146,21 @@ INTEGER(I4B) :: tsize
 
 add0 = Input(default=.FALSE., option=addContribution)
 scale0 = Input(default=1.0_DFP, option=scale)
-tsize = SIZE(y)
+
+! the number of rows comes from the matrix; y(nrow + 1:) is not touched
+tsize = CSRMatrix_Size(obj, 1)
+
+#ifdef DEBUG_VER
+IF (SIZE(y) .LT. tsize .OR. SIZE(x) .LT. CSRMatrix_Size(obj, 2)) THEN
+  CALL Errormsg(msg="Mismatch in shapes: nrow = "//ToString(tsize)// &
+                " ncol = "//ToString(CSRMatrix_Size(obj, 2))// &
+                " SIZE(x) = "//ToString(SIZE(x))// &
+                " SIZE(y) = "//ToString(SIZE(y))//"; y is not changed", &
+                file=__FILE__, routine="csrMat_AMatvec1()", &
+                line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+#endif
 
 IF (add0) THEN
   CALL CSRMatrixAMUX_Add(n=tsize, x=x, y=y, a=obj%A, &

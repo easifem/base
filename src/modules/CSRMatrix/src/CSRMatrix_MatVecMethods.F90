@@ -262,12 +262,17 @@ END INTERFACE CSRMatrixATMUX_Add
 ! If `addContribution` is true, it adds the product to `y` instead.
 !
 ! @note
-! The number of rows used is `SIZE(y)`.
+! The number of rows comes from `obj`, not from `SIZE(y)`. `y` needs at
+! least `nrow` entries and `x` at least `ncol` entries. Entries of `y`
+! after `nrow` do not change. In a Debug build a shorter `x` or `y`
+! gives an error message and leaves `y` unchanged.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/AMatVec_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/AMatVec_test_2.F90)
+!   `y` longer than the number of rows
 !
 ! See also: [[AtMatvec]], [[MatVec]]
 
