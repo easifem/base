@@ -1493,14 +1493,15 @@ END INTERFACE GetValue_
 ! `storageFMT` is the layout of `VALUE`, not of `dofobj`.
 ! @endnote
 !
-! @warning
 ! If `storageFMT` is neither `DOF_FMT` nor `NODES_FMT`, the routine
-! does nothing and leaves `nrow` and `ncol` undefined.
-! @endwarning
+! does not write `VALUE` and sets `nrow` and `ncol` to 0.
+! A debug build also prints an error message.
 !
 ! Examples
 !
 ! - [test 3](|base|RealVector/examples/GetValue__test_3.F90)
+! - [test 8](|base|RealVector/examples/GetValue__test_8.F90)
+!   uses an unknown `storageFMT`
 !
 ! See also: [[obj_GetValue_25]], [[obj_GetValue_14]]
 
@@ -1551,14 +1552,15 @@ END INTERFACE GetValue_
 ! `storageFMT` is the layout of `VALUE`, not of `dofobj`.
 ! @endnote
 !
-! @warning
 ! If `storageFMT` is neither `DOF_FMT` nor `NODES_FMT`, the routine
-! does nothing and leaves `nrow` and `ncol` undefined.
-! @endwarning
+! does not write `VALUE` and sets `nrow` and `ncol` to 0.
+! A debug build also prints an error message.
 !
 ! Examples
 !
 ! - [test 3](|base|RealVector/examples/GetValue__test_3.F90)
+! - [test 8](|base|RealVector/examples/GetValue__test_8.F90)
+!   uses an unknown `storageFMT`
 !
 ! See also: [[obj_GetValue_24]], [[obj_GetValue_14]]
 

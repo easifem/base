@@ -451,6 +451,12 @@ END PROCEDURE obj_GetValue_23
 
 MODULE PROCEDURE obj_GetValue_24
 INTEGER(I4B) :: jj
+#ifdef DEBUG_VER
+CHARACTER(*), PARAMETER :: myName = "obj_GetValue_24()"
+#endif
+
+nrow = 0
+ncol = 0
 
 SELECT CASE (storageFMT)
 
@@ -469,6 +475,13 @@ CASE (NODES_FMT)
    CALL GetValue_(obj=obj, dofobj=dofobj, idof=idof, nodenum=nodenum(jj:jj), &
                  VALUE=VALUE(:, jj), tsize=nrow, storageFMT=dofobj%storageFMT)
   END DO
+
+CASE DEFAULT
+#ifdef DEBUG_VER
+  CALL ErrorMsg(msg="storageFMT is neither DOF_FMT nor NODES_FMT", &
+                file=__FILE__, line=__LINE__, routine=myName, &
+                unitno=stderr)
+#endif
 
 END SELECT
 
@@ -511,6 +524,12 @@ END PROCEDURE obj_GetValue24
 
 MODULE PROCEDURE obj_GetValue_25
 INTEGER(I4B) :: jj
+#ifdef DEBUG_VER
+CHARACTER(*), PARAMETER :: myName = "obj_GetValue_25()"
+#endif
+
+nrow = 0
+ncol = 0
 
 SELECT CASE (storageFMT)
 
@@ -525,6 +544,13 @@ CASE (DOF_FMT)
 CASE (NODES_FMT)
   CALL GetValue_(obj=obj, dofobj=dofobj, idof=idof, VALUE=VALUE, &
                  nrow=nrow, ncol=ncol)
+
+CASE DEFAULT
+#ifdef DEBUG_VER
+  CALL ErrorMsg(msg="storageFMT is neither DOF_FMT nor NODES_FMT", &
+                file=__FILE__, line=__LINE__, routine=myName, &
+                unitno=stderr)
+#endif
 
 END SELECT
 
