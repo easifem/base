@@ -297,7 +297,8 @@ END PROCEDURE obj_Add5
 MODULE PROCEDURE obj_Add6
 INTEGER(I4B) :: tsize
 
-tsize = SIZE(nodenum)
+! GetNodeLoc_ writes one entry per node and time component
+tsize = SIZE(nodenum) * SIZE(timecompo)
 
 IF (tsize .GT. PARAM_TEMP_INTVEC_SIZE) THEN
 
@@ -330,7 +331,8 @@ END PROCEDURE obj_Add6
 MODULE PROCEDURE obj_Add7
 INTEGER(I4B) :: tsize
 
-tsize = SIZE(nodenum)
+! GetNodeLoc_ writes one entry per node and space component
+tsize = SIZE(nodenum) * SIZE(spacecompo)
 
 IF (tsize .GT. PARAM_TEMP_INTVEC_SIZE) THEN
 
