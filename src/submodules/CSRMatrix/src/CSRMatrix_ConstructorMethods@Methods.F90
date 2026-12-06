@@ -209,37 +209,15 @@ END PROCEDURE obj_Initiate6
 
 MODULE PROCEDURE obj_Initiate7
 INTEGER(I4B) :: nzmax, nrow, ncol, ierr
-TYPE(DOF_), POINTER :: idof, jdof
-LOGICAL(LGT) :: case1, case2, isSorted0
+LOGICAL(LGT) :: isSorted0
 
 nzmax = GetNNZ(obj1=obj1%csr, obj2=obj2%csr, isSorted=isSorted, op="+")
 
 nrow = SIZE(obj1, 1)
 ncol = SIZE(obj2, 2)
 
-NULLIFY (idof, jdof)
-idof => GetDOFPointer(obj1, 1)
-jdof => GetDOFPointer(obj1, 2)
-
-case1 = ASSOCIATED(idof)
-case2 = ASSOCIATED(jdof)
-
-IF (case1 .AND. case2) THEN
-  CALL Initiate(obj=obj, ncol=ncol, nrow=nrow, idof=idof,  &
-    & jdof=jdof, nnz=nzmax)
-ELSEIF (case1 .AND. .NOT. case2) THEN
-  CALL Initiate(obj=obj, ncol=ncol, nrow=nrow, idof=idof, nnz=nzmax)
-ELSEIF (.NOT. case1 .AND. case2) THEN
-  CALL Initiate(obj=obj, ncol=ncol, nrow=nrow, jdof=jdof, nnz=nzmax)
-ELSE
-  CALL Errormsg( &
-    & "Some error occured while getting idof and jdof",  &
-    & __FILE__,  &
-    & "obj_Initiate7()",  &
-    & __LINE__,  &
-    & unitno=stderr)
-  RETURN
-END IF
+CALL Initiate(obj=obj, ncol=ncol, nrow=nrow, idof=obj1%csr%idof, &
+              jdof=obj1%csr%jdof, nnz=nzmax)
 
 isSorted0 = Input(default=.FALSE., option=isSorted)
 

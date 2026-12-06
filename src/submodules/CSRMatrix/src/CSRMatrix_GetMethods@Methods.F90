@@ -20,7 +20,6 @@
 ! summary: This submodule contains the methods for sparse matrix
 
 SUBMODULE(CSRMatrix_GetMethods) Methods
-USE BaseType, ONLY: DOF_
 USE CSRMatrix_GetMethods
 USE CSRMatrix_SetMethods
 USE CSRSparsity_Method
@@ -367,7 +366,6 @@ MODULE PROCEDURE obj_Get8
 CHARACTER(*), PARAMETER :: myName = "obj_Get8()"
 INTEGER(I4B) :: myindx(6, 2), idof1, jdof1, idof2, jdof2, &
                 row1, row2, col1, col2
-CLASS(DOF_), POINTER :: dof_obj
 LOGICAL(LGT) :: isok
 
 ! 1 ivar
@@ -394,58 +392,21 @@ myindx(4, 2) = Input(default=1, option=jvar2)
 myindx(5, 2) = Input(default=1, option=jspacecompo2)
 myindx(6, 2) = Input(default=1, option=jtimecompo2)
 
-NULLIFY (dof_obj)
+idof1 = GetIDOF(obj=obj1%csr%idof, ivar=myindx(1, 1), &
+                spacecompo=myindx(2, 1), timecompo=myindx(3, 1))
+row1 = obj1%csr%idof.tNodes.idof1
 
-dof_obj => GetDOFPointer(obj1, 1)
+jdof1 = GetIDOF(obj=obj1%csr%jdof, ivar=myindx(4, 1), &
+                spacecompo=myindx(5, 1), timecompo=myindx(6, 1))
+col1 = obj1%csr%jdof.tNodes.jdof1
 
-#ifdef DEBUG_VER
-isok = ASSOCIATED(dof_obj)
-CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "dof_obj is not associated.")
-#endif
+idof2 = GetIDOF(obj=obj2%csr%idof, ivar=myindx(1, 2), &
+                spacecompo=myindx(2, 2), timecompo=myindx(3, 2))
+row2 = obj2%csr%idof.tNodes.idof2
 
-idof1 = GetIDOF(obj=dof_obj, ivar=myindx(1, 1), spacecompo=myindx(2, 1), &
-                timecompo=myindx(3, 1))
-row1 = dof_obj.tNodes.idof1
-
-dof_obj => GetDOFPointer(obj1, 2)
-
-#ifdef DEBUG_VER
-isok = ASSOCIATED(dof_obj)
-CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "dof_obj is not associated.")
-#endif
-
-jdof1 = GetIDOF(obj=dof_obj, ivar=myindx(4, 1), spacecompo=myindx(5, 1), &
-                timecompo=myindx(6, 1))
-col1 = dof_obj.tNodes.jdof1
-
-dof_obj => GetDOFPointer(obj2, 1)
-
-#ifdef DEBUG_VER
-isok = ASSOCIATED(dof_obj)
-CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "dof_obj is not associated.")
-#endif
-
-idof2 = GetIDOF(obj=dof_obj, ivar=myindx(1, 2), spacecompo=myindx(2, 2), &
-                timecompo=myindx(3, 2))
-row2 = dof_obj.tNodes.idof2
-
-dof_obj => GetDOFPointer(obj2, 2)
-
-#ifdef DEBUG_VER
-isok = ASSOCIATED(dof_obj)
-CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "dof_obj is not associated.")
-#endif
-
-jdof2 = GetIDOF(obj=dof_obj, ivar=myindx(4, 2), spacecompo=myindx(5, 2), &
-                timecompo=myindx(6, 2))
-
-col2 = dof_obj.tNodes.jdof2
-
-NULLIFY (dof_obj)
+jdof2 = GetIDOF(obj=obj2%csr%jdof, ivar=myindx(4, 2), &
+                spacecompo=myindx(5, 2), timecompo=myindx(6, 2))
+col2 = obj2%csr%jdof.tNodes.jdof2
 
 #ifdef DEBUG_VER
 isok = (row1 .EQ. row2) .AND. (col1 .EQ. col2)

@@ -30,7 +30,6 @@ CONTAINS
 
 MODULE PROCEDURE csrMat_setBlockColumn1
 INTEGER(I4B) :: ii, jj, c(3), row_start, row_end
-CLASS(DOF_), POINTER :: idofobj
   !!
 #ifdef DEBUG_VER
   !!
@@ -47,7 +46,7 @@ END IF
   !!
 #endif
   !!
-idofobj => GetDOFPointer(obj, 1)
+ASSOCIATE (idofobj => obj%csr%idof)
   !!
 #ifdef DEBUG_VER
   !!
@@ -89,7 +88,7 @@ DO ii = row_start, row_end
   END DO
 END DO
   !!
-idofobj => NULL()
+END ASSOCIATE
   !!
 END PROCEDURE csrMat_setBlockColumn1
 
@@ -99,7 +98,6 @@ END PROCEDURE csrMat_setBlockColumn1
 
 MODULE PROCEDURE csrMat_setBlockColumn2
 INTEGER(I4B) :: ii, c(3), row_start, row_end, jj
-CLASS(DOF_), POINTER :: idofobj
   !!
 #ifdef DEBUG_VER
   !!
@@ -128,7 +126,7 @@ END IF
   !!
 #endif
   !!
-idofobj => GetDOFPointer(obj, 1)
+ASSOCIATE (idofobj => obj%csr%idof)
   !!
 #ifdef DEBUG_VER
   !!
@@ -170,7 +168,7 @@ DO ii = row_start, row_end
   END DO
 END DO
   !!
-idofobj => NULL()
+END ASSOCIATE
   !!
 END PROCEDURE csrMat_setBlockColumn2
 

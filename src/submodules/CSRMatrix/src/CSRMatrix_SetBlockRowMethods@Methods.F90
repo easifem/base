@@ -30,7 +30,6 @@ CONTAINS
 
 MODULE PROCEDURE csrMat_setBlockRow1
 INTEGER(I4B) :: jj, c(3), col_start, col_end
-CLASS(DOF_), POINTER :: jdofobj
   !!
 #ifdef DEBUG_VER
   !!
@@ -47,7 +46,7 @@ END IF
   !!
 #endif
   !!
-jdofobj => GetDOFPointer(obj, 2)
+ASSOCIATE (jdofobj => obj%csr%jdof)
   !!
 #ifdef DEBUG_VER
   !!
@@ -89,7 +88,7 @@ DO jj = obj%csr%IA(irow), obj%csr%IA(irow + 1) - 1
   END IF
 END DO
   !!
-jdofobj => NULL()
+END ASSOCIATE
   !!
 END PROCEDURE csrMat_setBlockRow1
 
@@ -99,7 +98,6 @@ END PROCEDURE csrMat_setBlockRow1
 
 MODULE PROCEDURE csrMat_setBlockRow2
 INTEGER(I4B) :: jj, c(3), col_start, col_end
-CLASS(DOF_), POINTER :: jdofobj
   !!
 #ifdef DEBUG_VER
   !!
@@ -128,7 +126,7 @@ END IF
   !!
 #endif
   !!
-jdofobj => GetDOFPointer(obj, 2)
+ASSOCIATE (jdofobj => obj%csr%jdof)
   !!
 #ifdef DEBUG_VER
   !!
@@ -170,7 +168,7 @@ DO jj = obj%csr%IA(irow), obj%csr%IA(irow + 1) - 1
   END IF
 END DO
 !!
-jdofobj => NULL()
+END ASSOCIATE
 !!
 END PROCEDURE csrMat_setBlockRow2
 

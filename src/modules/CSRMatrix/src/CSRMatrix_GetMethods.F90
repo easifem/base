@@ -258,6 +258,17 @@ END INTERFACE OPERATOR(.MatrixProp.)
 ! The pointer refers to data inside `obj`. Do not deallocate it.
 ! @endnote
 !
+! @warning
+! The actual argument `obj` must have the `TARGET` (or `POINTER`)
+! attribute. Otherwise the pointer is undefined after the call. A dummy
+! argument without `TARGET` is not enough, so do not call this function
+! from a routine that receives `obj` as a plain dummy argument; use
+! `obj%csr%idof` or `obj%csr%jdof` there.
+!
+! `obj` is `INTENT(IN)`. Use the pointer only to read the DOF object.
+! Do not change the DOF object through it.
+! @endwarning
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetStorageFMT_test_1.F90)
