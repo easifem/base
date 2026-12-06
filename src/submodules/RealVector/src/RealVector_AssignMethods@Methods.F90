@@ -124,7 +124,6 @@ END PROCEDURE obj_assign5a
 
 MODULE PROCEDURE obj_assign5b
 INTEGER(I4B) :: m, ii, aa
-  !!
 CALL ShallowCopy(Y=lhs, X=rhs)
 m = 0
 DO ii = 1, SIZE(rhs)
@@ -154,10 +153,14 @@ END PROCEDURE obj_assign6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_assign7
-REAL(DFP), ALLOCATABLE :: dummy(:)
-dummy = rhs
-lhs = INT(dummy, I4B)
-IF (ALLOCATED(dummy)) DEALLOCATE (dummy)
+IF (ALLOCATED(rhs%val)) THEN
+  lhs = INT(rhs%val, I4B)
+  RETURN
+END IF
+
+! unallocated rhs%val: lhs is empty
+IF (ALLOCATED(lhs)) DEALLOCATE (lhs)
+ALLOCATE (lhs(0))
 END PROCEDURE obj_assign7
 
 !----------------------------------------------------------------------------
@@ -165,10 +168,25 @@ END PROCEDURE obj_assign7
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_assign8
-REAL(DFP), ALLOCATABLE :: dummy(:)
-dummy = rhs
-lhs = INT(dummy, I4B)
-IF (ALLOCATED(dummy)) DEALLOCATE (dummy)
+INTEGER(I4B) :: m, ii, aa
+
+m = 0
+DO ii = 1, SIZE(rhs)
+  m = m + Size(rhs(ii))
+END DO
+
+IF (ALLOCATED(lhs)) THEN
+  IF (SIZE(lhs) .NE. m .OR. LBOUND(lhs, 1) .NE. 1) DEALLOCATE (lhs)
+END IF
+IF (.NOT. ALLOCATED(lhs)) ALLOCATE (lhs(m))
+
+m = 0
+DO ii = 1, SIZE(rhs)
+  aa = m + 1
+  m = m + Size(rhs(ii))
+  ! empty or unallocated entry: nothing to copy
+  IF (m .GE. aa) lhs(aa:m) = INT(rhs(ii)%val, I4B)
+END DO
 END PROCEDURE obj_assign8
 
 END SUBMODULE Methods

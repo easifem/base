@@ -365,8 +365,23 @@ END PROCEDURE obj_Set31
 
 MODULE PROCEDURE obj_Set32
 INTEGER(I4B) :: tsize, iend_obj, iend_val
+#ifdef DEBUG_VER
+INTEGER(I4B) :: nvalue
+#endif
+
 tsize = (iend - istart + stride) / stride
 IF (tsize .LE. 0) RETURN
+
+#ifdef DEBUG_VER
+nvalue = MAX(0_I4B, (iend_value - istart_value + stride_value) / stride_value)
+IF (nvalue .NE. tsize) THEN
+  CALL ErrorMsg(msg="The ranges of obj and VALUE have different lengths", &
+                file=__FILE__, line=__LINE__, routine="obj_Set32()", &
+                unitno=stderr)
+  STOP
+END IF
+#endif
+
 iend_obj = istart + (tsize - 1) * stride
 iend_val = istart_value + (tsize - 1) * stride_value
 obj%val(istart:iend_obj:stride) = &

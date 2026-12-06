@@ -415,12 +415,15 @@ END INTERFACE COPY
 ! summary: Shrinks a real array to its first `row` entries
 !
 ! This subroutine keeps the first `row` entries of `Val`.
-! The array shrinks to size `row`.
+! The array shrinks to size `row`, with lower bound 1.
 ! If `SIZE(Val)` is not larger than `row`, `Val` does not change.
+! If `Val` is not allocated, it does not change.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Compact_test_1.F90)
+! - [test 2](|base|RealVector/examples/Compact_test_2.F90)
+!   uses an unallocated array and a lower bound of 0
 !
 ! See also: [[Compact_int_1]]
 
@@ -442,12 +445,15 @@ END INTERFACE Compact
 ! summary: Shrinks an integer array to its first `row` entries
 !
 ! This subroutine keeps the first `row` entries of `Val`.
-! The array shrinks to size `row`.
+! The array shrinks to size `row`, with lower bound 1.
 ! If `SIZE(Val)` is not larger than `row`, `Val` does not change.
+! If `Val` is not allocated, it does not change.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Compact_test_1.F90)
+! - [test 2](|base|RealVector/examples/Compact_test_2.F90)
+!   uses an unallocated array
 !
 ! See also: [[Compact_real_1]]
 

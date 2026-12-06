@@ -138,14 +138,7 @@ MODULE PROCEDURE obj_Initiate2
 INTEGER(I4B) :: n, i
 n = SIZE(tSize)
 
-IF (ALLOCATED(obj)) THEN
-  IF (SIZE(obj) .NE. n) THEN
-    DEALLOCATE (obj)
-    ALLOCATE (obj(n))
-  END IF
-ELSE
-  ALLOCATE (obj(n))
-END IF
+CALL obj_Reallocate(obj, n)
 
 DO i = 1, n
   CALL ALLOCATE (obj(i), tSize(i))
@@ -202,18 +195,9 @@ END PROCEDURE obj_Random_Number1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Random_Number2
-INTEGER(I4B) :: ii, n
-n = SIZE(tSize)
-IF (ALLOCATED(obj)) THEN
-  IF (SIZE(obj) .NE. n) THEN
-    DEALLOCATE (obj)
-    ALLOCATE (obj(n))
-  END IF
-ELSE
-  ALLOCATE (obj(n))
-END IF
-DO ii = 1, n
-  CALL Initiate(obj=obj(ii), tSize=tSize(ii))
+INTEGER(I4B) :: ii
+CALL obj_Initiate2(obj=obj, tSize=tSize)
+DO ii = 1, SIZE(tSize)
   CALL RANDOM_NUMBER(obj(ii)%val)
 END DO
 END PROCEDURE obj_Random_Number2
@@ -270,7 +254,7 @@ END PROCEDURE obj_Constructor_2
 MODULE PROCEDURE obj_Constructor_3
 ALLOCATE (obj)
 CALL ALLOCATE (obj, SIZE(val))
-CALL COPY(Y=obj%val, X=REAL(val, DFP))
+CALL COPY(Y=obj%val, X=val)
 END PROCEDURE obj_Constructor_3
 
 END SUBMODULE Methods

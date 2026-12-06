@@ -16,8 +16,10 @@
 !
 
 MODULE RealVector_ShallowCopyMethods
-USE GlobalData, ONLY: DFP, I4B, REAL32, REAL64
-USE BaseType, ONLY: RealVector_, DOF_
+USE BaseType, ONLY: RealVector_
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: REAL32
+USE GlobalData, ONLY: REAL64
 
 IMPLICIT NONE
 

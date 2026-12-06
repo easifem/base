@@ -16,8 +16,10 @@
 !
 
 MODULE RealVector_Norm2ErrorMethods
-USE GlobalData, ONLY: I4B, DFP
-USE BaseType, ONLY: RealVector_, DOF_
+USE BaseType, ONLY: DOF_
+USE BaseType, ONLY: RealVector_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 
 IMPLICIT NONE
 PRIVATE

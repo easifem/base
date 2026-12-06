@@ -50,7 +50,7 @@ BLOCK
   OPEN (newunit=unitNo, status="scratch", action="readwrite")
   CALL Display(obj, "vec", unitNo=unitNo)
   CALL OK(HasText(unitNo, "vec"), "Display2: shows msg")
-  CALL OK(HasText(unitNo, "size : 2"), "Display2: shows number of items")
+  CALL OK(HasText(unitNo, "size: 2"), "Display2: shows number of items")
   CALL OK(HasText(unitNo, "(1)"), "Display2: shows label of obj(1)")
   CALL OK(HasText(unitNo, "(2)"), "Display2: shows label of obj(2)")
   CALL OK(HasText(unitNo, "1.25"), "Display2: shows obj(1)")

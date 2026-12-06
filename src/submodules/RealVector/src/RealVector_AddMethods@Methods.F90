@@ -374,8 +374,23 @@ END PROCEDURE obj_Add31
 
 MODULE PROCEDURE obj_Add32
 INTEGER(I4B) :: tsize, ix, iy
+#ifdef DEBUG_VER
+INTEGER(I4B) :: nvalue
+#endif
+
 tsize = (iend - istart + stride) / stride
 IF (tsize .LE. 0) RETURN
+
+#ifdef DEBUG_VER
+nvalue = MAX(0_I4B, (iend_value - istart_value + stride_value) / stride_value)
+IF (nvalue .NE. tsize) THEN
+  CALL ErrorMsg(msg="The ranges of obj and VALUE have different lengths", &
+                file=__FILE__, line=__LINE__, routine="obj_Add32()", &
+                unitno=stderr)
+  STOP
+END IF
+#endif
+
 ix = BlasStart(istart=istart_value, n=tsize, stride=stride_value)
 iy = BlasStart(istart=istart, n=tsize, stride=stride)
 CALL F77_AXPY(N=tsize, A=scale, X=VALUE(ix:), INCX=stride_value, &

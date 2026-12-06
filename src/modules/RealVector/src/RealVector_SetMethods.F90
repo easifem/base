@@ -1181,8 +1181,12 @@ END INTERFACE Set
 ! Negative `stride` and `stride_value` are allowed.
 ! An empty range changes nothing.
 !
+! `iend_value` is used only for a check in a debug build.
+! There the program stops with an error message when the `VALUE`
+! range and the `obj` range have different lengths.
+! An empty `obj` range skips the check.
+!
 ! @note
-! `iend_value` is not used. `VALUE` needs enough entries for the copy.
 ! `stride` and `stride_value` must not be zero.
 ! @endnote
 !
@@ -1205,7 +1209,7 @@ INTERFACE Set
     !! the array to copy from
     INTEGER(I4B), INTENT(IN) :: istart_value, iend_value, stride_value
     !! first position, last position and step in `VALUE`;
-    !! `iend_value` is not used
+    !! `iend_value` is checked in a debug build only
   END SUBROUTINE obj_Set32
 END INTERFACE Set
 

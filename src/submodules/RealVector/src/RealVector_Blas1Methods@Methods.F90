@@ -34,7 +34,6 @@ USE GlobalData, ONLY: stderr
 #endif
 
 USE InputUtility, ONLY: Input
-USE ReallocateUtility, ONLY: Reallocate
 USE RealVector_ConstructorMethods, ONLY: SetTotalDimension
 USE RealVector_ConstructorMethods, ONLY: Size
 USE RealVector_ShallowCopyMethods, ONLY: ShallowCopy
@@ -175,16 +174,13 @@ END PROCEDURE scalarCOPYvector
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Compact_real_1
-INTEGER(I4B) :: m
-REAL(DFP), ALLOCATABLE :: Temp_Val(:)
-m = SIZE(Val)
-IF (m .GT. row) THEN
-  CALL Reallocate(Temp_Val, m)
-  CALL BLAS_COPY(Y=Temp_Val, X=Val)
-  CALL Reallocate(Val, row)
-  CALL BLAS_COPY(Y=Val, X=Temp_Val(1:row))
-  DEALLOCATE (Temp_Val)
-END IF
+INTEGER(I4B) :: lb
+
+IF (.NOT. ALLOCATED(Val)) RETURN
+IF (SIZE(Val) .LE. row) RETURN
+! the section has lower bound 1, so Val is reallocated with size row
+lb = LBOUND(Val, 1)
+Val = Val(lb:lb + row - 1)
 END PROCEDURE Compact_real_1
 
 !----------------------------------------------------------------------------
@@ -192,15 +188,13 @@ END PROCEDURE Compact_real_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Compact_Int_1
-INTEGER(I4B) :: m
-INTEGER(I4B), ALLOCATABLE :: Temp_Val(:)
-m = SIZE(Val)
-IF (m .GT. row) THEN
-  Temp_Val = Val
-  CALL Reallocate(Val, row)
-  Val = Temp_Val(1:row)
-  DEALLOCATE (Temp_Val)
-END IF
+INTEGER(I4B) :: lb
+
+IF (.NOT. ALLOCATED(Val)) RETURN
+IF (SIZE(Val) .LE. row) RETURN
+! the section has lower bound 1, so Val is reallocated with size row
+lb = LBOUND(Val, 1)
+Val = Val(lb:lb + row - 1)
 END PROCEDURE Compact_Int_1
 
 !----------------------------------------------------------------------------

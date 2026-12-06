@@ -16,7 +16,8 @@
 !
 
 SUBMODULE(RealVector_Norm2ErrorMethods) Methods
-USE BaseMethod
+USE DOF_Method, ONLY: GetIDOF
+USE DOF_Method, ONLY: GetNodeLoc
 IMPLICIT NONE
 CONTAINS
 
@@ -25,25 +26,14 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_norm2error_1
-INTEGER(I4B) :: p(3), s(3), ii, jj
-s = GetNodeLoc(obj=dofobj, idof=getIDOF(obj=dofobj, ivar=ivarobj, &
-                                        idof=idofobj))
+INTEGER(I4B) :: p(3), s(3)
 
-p = GetNodeLoc(obj=dofobj2, idof=getIDOF(obj=dofobj2, ivar=ivarobj2, &
+s = GetNodeLoc(obj=dofobj, idof=GetIDOF(obj=dofobj, ivar=ivarobj, &
+                                        idof=idofobj))
+p = GetNodeLoc(obj=dofobj2, idof=GetIDOF(obj=dofobj2, ivar=ivarobj2, &
                                          idof=idofobj2))
 
-#ifdef DEBUG_VER
-CALL CheckNodes(s, p)
-#endif
-
-jj = 0; ans = 0.0_DFP
-
-DO ii = s(1), s(2), s(3)
-  jj = jj + 1
-  ans = ans + (obj2%val(p(1) + (jj - 1) * p(3)) - obj%val(ii))**2
-END DO
-
-ans = SQRT(ans)
+ans = SQRT(SquaredError(obj, s, obj2, p))
 END PROCEDURE obj_norm2error_1
 
 !----------------------------------------------------------------------------
@@ -51,35 +41,22 @@ END PROCEDURE obj_norm2error_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_norm2error_2
-INTEGER(I4B) :: p(3), s(3), ii, jj, kk
-ans = 0.0_DFP
+INTEGER(I4B) :: p(3), s(3), kk
 
 #ifdef DEBUG_VER
 CALL CheckLists(SIZE(idofobj), SIZE(idofobj2))
 #endif
 
+ans = 0.0_DFP
 DO kk = 1, SIZE(idofobj)
-  s = GetNodeLoc(obj=dofobj, idof=getIDOF(obj=dofobj, ivar=ivarobj, &
+  s = GetNodeLoc(obj=dofobj, idof=GetIDOF(obj=dofobj, ivar=ivarobj, &
                                           idof=idofobj(kk)))
-
-  p = GetNodeLoc(obj=dofobj2, idof=getIDOF(obj=dofobj2, ivar=ivarobj2, &
+  p = GetNodeLoc(obj=dofobj2, idof=GetIDOF(obj=dofobj2, ivar=ivarobj2, &
                                            idof=idofobj2(kk)))
-
-#ifdef DEBUG_VER
-  CALL CheckNodes(s, p)
-#endif
-
-  jj = 0
-
-  DO ii = s(1), s(2), s(3)
-    jj = jj + 1
-    ans = ans + (obj2%val(p(1) + (jj - 1) * p(3)) - obj%val(ii))**2
-  END DO
-
+  ans = ans + SquaredError(obj, s, obj2, p)
 END DO
 
 ans = SQRT(ans)
-
 END PROCEDURE obj_norm2error_2
 
 !----------------------------------------------------------------------------
@@ -87,24 +64,12 @@ END PROCEDURE obj_norm2error_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_norm2error_3
-INTEGER(I4B) :: p(3), s(3), ii, jj
+INTEGER(I4B) :: p(3), s(3)
 
 s = GetNodeLoc(obj=dofobj, idof=idofobj)
 p = GetNodeLoc(obj=dofobj2, idof=idofobj2)
 
-#ifdef DEBUG_VER
-CALL CheckNodes(s, p)
-#endif
-
-jj = 0; ans = 0.0_DFP
-
-DO ii = s(1), s(2), s(3)
-  jj = jj + 1
-  ans = ans + (obj2%val(p(1) + (jj - 1) * p(3)) - obj%val(ii))**2
-END DO
-
-ans = SQRT(ans)
-
+ans = SQRT(SquaredError(obj, s, obj2, p))
 END PROCEDURE obj_norm2error_3
 
 !----------------------------------------------------------------------------
@@ -112,31 +77,19 @@ END PROCEDURE obj_norm2error_3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_norm2error_4
-INTEGER(I4B) :: p(3), s(3), ii, jj, kk
-
-ans = 0.0_DFP
+INTEGER(I4B) :: p(3), s(3), kk
 
 #ifdef DEBUG_VER
 CALL CheckLists(SIZE(idofobj), SIZE(idofobj2))
 #endif
 
+ans = 0.0_DFP
 DO kk = 1, SIZE(idofobj)
-
   s = GetNodeLoc(obj=dofobj, idof=idofobj(kk))
   p = GetNodeLoc(obj=dofobj2, idof=idofobj2(kk))
-
-#ifdef DEBUG_VER
-  CALL CheckNodes(s, p)
-#endif
-
-  jj = 0
-
-  DO ii = s(1), s(2), s(3)
-    jj = jj + 1
-    ans = ans + (obj2%val(p(1) + (jj - 1) * p(3)) - obj%val(ii))**2
-  END DO
-
+  ans = ans + SquaredError(obj, s, obj2, p)
 END DO
+
 ans = SQRT(ans)
 END PROCEDURE obj_norm2error_4
 
@@ -145,23 +98,14 @@ END PROCEDURE obj_norm2error_4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_norm2error_5
-INTEGER(I4B) :: p(3), s(3), ii, jj
-s = GetNodeLoc(obj=dofobj, idof=getIDOF(obj=dofobj, ivar=ivarobj, &
-                            spaceCompo=spaceCompoObj, timeCompo=timeCompoObj))
+INTEGER(I4B) :: p(3), s(3)
 
-p = GetNodeLoc(obj=dofobj2, idof=getIDOF(obj=dofobj2, ivar=ivarobj2, &
+s = GetNodeLoc(obj=dofobj, idof=GetIDOF(obj=dofobj, ivar=ivarobj, &
+                            spaceCompo=spaceCompoObj, timeCompo=timeCompoObj))
+p = GetNodeLoc(obj=dofobj2, idof=GetIDOF(obj=dofobj2, ivar=ivarobj2, &
                           spaceCompo=spaceCompoobj2, timeCompo=timeCompoobj2))
 
-#ifdef DEBUG_VER
-CALL CheckNodes(s, p)
-#endif
-
-jj = 0; ans = 0.0_DFP
-DO ii = s(1), s(2), s(3)
-  jj = jj + 1
-  ans = ans + (obj2%val(p(1) + (jj - 1) * p(3)) - obj%val(ii))**2
-END DO
-ans = SQRT(ans)
+ans = SQRT(SquaredError(obj, s, obj2, p))
 END PROCEDURE obj_norm2error_5
 
 !----------------------------------------------------------------------------
@@ -169,30 +113,21 @@ END PROCEDURE obj_norm2error_5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_norm2error_6
-INTEGER(I4B) :: p(3), s(3), ii, jj, kk
-ans = 0.0_DFP
+INTEGER(I4B) :: p(3), s(3), kk
 
 #ifdef DEBUG_VER
 CALL CheckLists(SIZE(timeCompoObj), SIZE(timeCompoobj2))
 #endif
 
+ans = 0.0_DFP
 DO kk = 1, SIZE(timeCompoObj)
-  s = GetNodeLoc(obj=dofobj, idof=getIDOF(obj=dofobj, ivar=ivarobj, &
+  s = GetNodeLoc(obj=dofobj, idof=GetIDOF(obj=dofobj, ivar=ivarobj, &
                         spaceCompo=spaceCompoObj, timeCompo=timeCompoObj(kk)))
-
-  p = GetNodeLoc(obj=dofobj2, idof=getIDOF(obj=dofobj2, ivar=ivarobj2, &
+  p = GetNodeLoc(obj=dofobj2, idof=GetIDOF(obj=dofobj2, ivar=ivarobj2, &
                       spaceCompo=spaceCompoobj2, timeCompo=timeCompoobj2(kk)))
-
-#ifdef DEBUG_VER
-  CALL CheckNodes(s, p)
-#endif
-
-  jj = 0
-  DO ii = s(1), s(2), s(3)
-    jj = jj + 1
-    ans = ans + (obj2%val(p(1) + (jj - 1) * p(3)) - obj%val(ii))**2
-  END DO
+  ans = ans + SquaredError(obj, s, obj2, p)
 END DO
+
 ans = SQRT(ans)
 END PROCEDURE obj_norm2error_6
 
@@ -201,31 +136,56 @@ END PROCEDURE obj_norm2error_6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_norm2error_7
-INTEGER(I4B) :: p(3), s(3), ii, jj, kk
-ans = 0.0_DFP
+INTEGER(I4B) :: p(3), s(3), kk
 
 #ifdef DEBUG_VER
 CALL CheckLists(SIZE(spaceCompoObj), SIZE(spaceCompoobj2))
 #endif
 
+ans = 0.0_DFP
 DO kk = 1, SIZE(spaceCompoObj)
-  s = GetNodeLoc(obj=dofobj, idof=getIDOF(obj=dofobj, ivar=ivarobj, &
+  s = GetNodeLoc(obj=dofobj, idof=GetIDOF(obj=dofobj, ivar=ivarobj, &
                         spaceCompo=spaceCompoObj(kk), timeCompo=timeCompoObj))
-  p = GetNodeLoc(obj=dofobj2, idof=getIDOF(obj=dofobj2, &
+  p = GetNodeLoc(obj=dofobj2, idof=GetIDOF(obj=dofobj2, &
        ivar=ivarobj2, spaceCompo=spaceCompoobj2(kk), timeCompo=timeCompoobj2))
+  ans = ans + SquaredError(obj, s, obj2, p)
+END DO
+
+ans = SQRT(ans)
+END PROCEDURE obj_norm2error_7
+
+!----------------------------------------------------------------------------
+!                                                               SquaredError
+!----------------------------------------------------------------------------
+
+!> Returns the sum of (obj2 - obj)**2 over one pair of node ranges.
+! s is the range (start, end, stride) in obj, p the range in obj2.
+! In a debug build it stops when the two ranges differ in length.
+
+PURE FUNCTION SquaredError(obj, s, obj2, p) RESULT(ans)
+  CLASS(RealVector_), INTENT(IN) :: obj
+  !! the first vector
+  INTEGER(I4B), INTENT(IN) :: s(3)
+  !! start, end and stride of the selection in obj
+  CLASS(RealVector_), INTENT(IN) :: obj2
+  !! the second vector
+  INTEGER(I4B), INTENT(IN) :: p(3)
+  !! start, end and stride of the selection in obj2
+  REAL(DFP) :: ans
+  !! sum of squared differences
+  INTEGER(I4B) :: ii, jj
 
 #ifdef DEBUG_VER
   CALL CheckNodes(s, p)
 #endif
 
-  jj = 0
+  ans = 0.0_DFP
+  jj = p(1)
   DO ii = s(1), s(2), s(3)
-    jj = jj + 1
-    ans = ans + (obj2%val(p(1) + (jj - 1) * p(3)) - obj%val(ii))**2
+    ans = ans + (obj2%val(jj) - obj%val(ii))**2
+    jj = jj + p(3)
   END DO
-END DO
-ans = SQRT(ans)
-END PROCEDURE obj_norm2error_7
+END FUNCTION SquaredError
 
 #ifdef DEBUG_VER
 !----------------------------------------------------------------------------

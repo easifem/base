@@ -340,7 +340,7 @@ END PROCEDURE obj_GetValue_18
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetValue19
-INTEGER(I4B) :: s(3), tsize
+INTEGER(I4B) :: tsize
 
 tsize = dofobj.tNodes.idof
 CALL Reallocate(VALUE, tsize)

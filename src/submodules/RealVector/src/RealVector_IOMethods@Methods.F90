@@ -51,7 +51,7 @@ INTEGER(I4B) :: j, tsize
 
 tsize = SIZE(obj)
 CALL Util_Display(msg=msg, unitno=unitno)
-CALL Util_Display(msg="size : "//tostring(tsize), unitno=unitno)
+CALL Util_Display(msg="size: "//tostring(tsize), unitno=unitno)
 
 DO j = 1, tsize
   CALL Display(obj(j), msg="("//tostring(j)//"): ", unitno=unitno)

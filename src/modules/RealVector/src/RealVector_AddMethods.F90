@@ -1166,10 +1166,11 @@ END INTERFACE Add
 ! Either stride may be negative. The k-th entry of the `VALUE` range
 ! goes to the k-th entry of the `obj` range.
 !
-! @note
-! `iend_value` is not used. The count of entries comes from `istart`,
-! `iend` and `stride`.
-! @endnote
+! The count of entries comes from `istart`, `iend` and `stride`.
+! `iend_value` is used only for a check in a debug build.
+! There the program stops with an error message when the `VALUE`
+! range and the `obj` range have different lengths.
+! An empty `obj` range does nothing and skips the check.
 !
 ! Examples
 !
