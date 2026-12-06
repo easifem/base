@@ -17,6 +17,10 @@
 
 SUBMODULE(RealVector_Blas1Methods) Methods
 
+#ifdef DEBUG_VER
+USE ErrorHandling, ONLY: ErrorMsg
+#endif
+
 USE F95_BLAS, ONLY: BLAS_AXPY => AXPY, &
                     BLAS_COPY => COPY, &
                     BLAS_DOT => DOT, &
@@ -25,11 +29,15 @@ USE F95_BLAS, ONLY: BLAS_AXPY => AXPY, &
                     BLAS_SWAP => SWAP, &
                     BLAS_ASUM => ASUM
 
-USE RealVector_ShallowCopyMethods, ONLY: ShallowCopy
-USE RealVector_ConstructorMethods, ONLY: SetTotalDimension, Size
-USE InputUtility, ONLY: Input
+#ifdef DEBUG_VER
+USE GlobalData, ONLY: stderr
+#endif
 
+USE InputUtility, ONLY: Input
 USE ReallocateUtility, ONLY: Reallocate
+USE RealVector_ConstructorMethods, ONLY: SetTotalDimension
+USE RealVector_ConstructorMethods, ONLY: Size
+USE RealVector_ShallowCopyMethods, ONLY: ShallowCopy
 
 IMPLICIT NONE
 CONTAINS
@@ -351,14 +359,18 @@ END PROCEDURE SCALvector
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_PMUL1
-INTEGER(I4B) :: ii, tsize
+INTEGER(I4B) :: tsize
 
-tsize = SIZE(obj)
-ASSOCIATE (z => obj%val, x => obj1%val, y => obj2%val)
-  DO CONCURRENT(ii=1:tsize)
-    z(ii) = x(ii) * y(ii)
-  END DO
-END ASSOCIATE
+tsize = Size(obj1)
+
+#ifdef DEBUG_VER
+CALL CheckSameSize(n1=tsize, n2=Size(obj2), routine="obj_PMUL1()")
+#endif
+
+CALL SizeResult(obj=obj, n=tsize)
+IF (tsize .EQ. 0) RETURN
+
+obj%val(:) = obj1%val(:) * obj2%val(:)
 
 END PROCEDURE obj_PMUL1
 
@@ -367,29 +379,24 @@ END PROCEDURE obj_PMUL1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_PDIV1
-INTEGER(I4B) :: ii, tsize
+INTEGER(I4B) :: tsize
 LOGICAL(LGT) :: check0
 
 check0 = Input(default=.FALSE., option=check_divide_by_zero)
-tsize = SIZE(obj)
+tsize = Size(obj1)
 
-ASSOCIATE (z => obj%val, x => obj1%val, y => obj2%val)
+#ifdef DEBUG_VER
+CALL CheckSameSize(n1=tsize, n2=Size(obj2), routine="obj_PDIV1()")
+#endif
 
-  IF (check0) THEN
+CALL SizeResult(obj=obj, n=tsize)
+IF (tsize .EQ. 0) RETURN
 
-    DO CONCURRENT(ii=1:tsize, y(ii) .NE. 0.0_DFP)
-      z(ii) = x(ii) / y(ii)
-    END DO
-
-  ELSE
-
-    DO CONCURRENT(ii=1:tsize)
-      z(ii) = x(ii) / y(ii)
-    END DO
-
-  END IF
-
-END ASSOCIATE
+IF (check0) THEN
+  WHERE (obj2%val(:) .NE. 0.0_DFP) obj%val(:) = obj1%val(:) / obj2%val(:)
+ELSE
+  obj%val(:) = obj1%val(:) / obj2%val(:)
+END IF
 
 END PROCEDURE obj_PDIV1
 
@@ -398,30 +405,69 @@ END PROCEDURE obj_PDIV1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Reciprocal1
-INTEGER(I4B) :: ii, tsize
+INTEGER(I4B) :: tsize
 LOGICAL(LGT) :: check0
 
 check0 = Input(default=.FALSE., option=check_divide_by_zero)
-tsize = SIZE(obj1)
+tsize = Size(obj2)
 
-ASSOCIATE (x => obj1%val, y => obj2%val)
+CALL SizeResult(obj=obj1, n=tsize)
+IF (tsize .EQ. 0) RETURN
 
-  IF (check0) THEN
-
-    DO CONCURRENT(ii=1:tsize, y(ii) .NE. 0.0_DFP)
-      x(ii) = 1.0_DFP / y(ii)
-    END DO
-
-  ELSE
-
-    DO CONCURRENT(ii=1:tsize)
-      x(ii) = 1.0_DFP / y(ii)
-    END DO
-
-  END IF
-
-END ASSOCIATE
+IF (check0) THEN
+  WHERE (obj2%val(:) .NE. 0.0_DFP) obj1%val(:) = 1.0_DFP / obj2%val(:)
+ELSE
+  obj1%val(:) = 1.0_DFP / obj2%val(:)
+END IF
 
 END PROCEDURE obj_Reciprocal1
+
+!----------------------------------------------------------------------------
+!                                                                SizeResult
+!----------------------------------------------------------------------------
+
+! Make obj%val an array of size n with lower bound 1.
+! If obj%val already has this shape, its values are kept.
+! Otherwise it is allocated again and set to zero.
+
+SUBROUTINE SizeResult(obj, n)
+  CLASS(RealVector_), INTENT(INOUT) :: obj
+  !! result vector
+  INTEGER(I4B), INTENT(IN) :: n
+  !! required size
+
+  LOGICAL(LGT) :: isok
+
+  isok = ALLOCATED(obj%val)
+  IF (isok) isok = (SIZE(obj%val) .EQ. n) .AND. (LBOUND(obj%val, 1) .EQ. 1)
+  IF (isok) RETURN
+
+  IF (ALLOCATED(obj%val)) DEALLOCATE (obj%val)
+  ALLOCATE (obj%val(n))
+  obj%val = 0.0_DFP
+END SUBROUTINE SizeResult
+
+!----------------------------------------------------------------------------
+!                                                             CheckSameSize
+!----------------------------------------------------------------------------
+
+#ifdef DEBUG_VER
+! Stop with an error when the two inputs have different sizes.
+
+SUBROUTINE CheckSameSize(n1, n2, routine)
+  INTEGER(I4B), INTENT(IN) :: n1
+  !! size of the first input
+  INTEGER(I4B), INTENT(IN) :: n2
+  !! size of the second input
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+
+  IF (n1 .EQ. n2) RETURN
+  CALL ErrorMsg(msg="obj1 and obj2 have different sizes", &
+                file=__FILE__, line=__LINE__, routine=routine, &
+                unitno=stderr)
+  STOP
+END SUBROUTINE CheckSameSize
+#endif
 
 END SUBMODULE Methods

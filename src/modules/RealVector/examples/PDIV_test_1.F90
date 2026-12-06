@@ -2,8 +2,9 @@
 ! date: 2026-11-28
 ! summary: Testing PDIV, obj = obj1 / obj2 entry by entry
 !
-! PDIV does not allocate obj. With check_divide_by_zero = .TRUE., the
-! entries of obj where obj2 is zero are left unchanged.
+! Here obj is already allocated with the right size. With
+! check_divide_by_zero = .TRUE., the entries of obj where obj2 is zero
+! are left unchanged.
 
 PROGRAM main
 USE BaseType, ONLY: RealVector_
