@@ -148,6 +148,8 @@ DO irow = 1, nrow
   CALL CSRMatrix_SetIA(obj=submat, irow=irow + 1, VALUE=submat_nnz)
 
 END DO
+
+tsize = submat_nnz - 1
 END PROCEDURE obj_GetSubMatrix_1
 
 !----------------------------------------------------------------------------

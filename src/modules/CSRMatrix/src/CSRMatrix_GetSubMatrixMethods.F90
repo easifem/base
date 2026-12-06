@@ -96,13 +96,13 @@ END INTERFACE GetSubMatrixNNZ
 ! [[obj_GetSubMatrixNNZ]].
 ! @endnote
 !
-! @note
-! The current code does not set `tsize`. Do not rely on its value.
-! @endnote
+! On return, `tsize` is the number of entries of `submat`. This is the
+! number of entries written to `subIndices`.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetSubMatrix__test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/GetSubMatrix__test_2.F90)
 !
 ! See also: [[obj_GetSubMatrix1]], [[obj_GetSubMatrixNNZ]]
 
@@ -122,8 +122,7 @@ INTERFACE
     !! column flags, at least `SIZE(obj, 2)` long
     !! on return, `.TRUE.` for the columns in `cols`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! intended as the size of `subIndices`; the current code
-    !! does not set it
+    !! number of entries of `submat`, written to `subIndices`
   END SUBROUTINE obj_GetSubMatrix_1
 END INTERFACE
 
