@@ -57,7 +57,9 @@ DO i = 1, m
   k = MAX(k, obj%valmap(idof(i) + 1) - obj%valmap(idof(i)))
 END DO
 
-abool = PRESENT(force3D) .AND. (m .LT. 3)
+abool = .FALSE.
+IF (PRESENT(force3D)) abool = force3D
+abool = abool .AND. (m .LT. 3)
 IF (abool) m = 3
 
 CALL Reallocate(v, m, k)
@@ -175,8 +177,14 @@ END DO
 ncol = k
 
 nrow = m
-abool = PRESENT(force3D) .AND. (m .LT. 3)
-IF (abool) nrow = 3
+abool = .FALSE.
+IF (PRESENT(force3D)) abool = force3D
+abool = abool .AND. (m .LT. 3)
+IF (abool) THEN
+  nrow = 3
+  ! rows added by force3D are zero
+  v(m + 1:nrow, 1:ncol) = 0.0_DFP
+END IF
 
 tdof = .tdof.obj
 

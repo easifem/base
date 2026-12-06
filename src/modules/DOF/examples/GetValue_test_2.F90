@@ -8,7 +8,7 @@
 !   Each entry of val is 10 * node + idof.
 !   v(i, j) is the value of idof(i) at node j.
 !   With force3D = .TRUE. a 2-component vector gets a third row of
-!   zeros. Test 5 (force3D = .FALSE.) fails with the current code.
+!   zeros. With force3D = .FALSE. it keeps two rows (test 5, #727).
 
 PROGRAM main
 USE BaseType, ONLY: DOF_

@@ -89,12 +89,8 @@ END INTERFACE GetValue
 ! selected degrees of freedom.
 !
 ! It allocates `v`. The number of rows is `SIZE(idof)`.
-! If `force3D` is present and `SIZE(idof)` is less than 3, `v` has
-! 3 rows.
-!
-! @note
-! Only the presence of `force3D` matters. Its value is not read.
-! @endnote
+! If `force3D` is `.TRUE.` and `SIZE(idof)` is less than 3, `v` has
+! 3 rows. The extra rows are zero.
 !
 ! Examples
 !
@@ -113,7 +109,7 @@ INTERFACE GetValue
     INTEGER(I4B), INTENT(IN) :: idof(:)
     !! degrees of freedom to extract
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: force3D
-    !! if present, `v` gets at least 3 rows
+    !! if `.TRUE.`, `v` gets at least 3 rows; default `.FALSE.`
   END SUBROUTINE obj_GetValue2
 END INTERFACE GetValue
 
@@ -302,16 +298,11 @@ END INTERFACE GetValue_
 ! Row `i` of `v` holds the values of the degree of freedom `idof(i)`.
 ! The routine returns the used number of rows in `nrow` and columns
 ! in `ncol`. `nrow` is `SIZE(idof)`.
-! If `force3D` is present and `SIZE(idof)` is less than 3, `nrow` is 3.
+! If `force3D` is `.TRUE.` and `SIZE(idof)` is less than 3, `nrow` is 3.
+! The routine sets the extra rows `v(SIZE(idof)+1:3, 1:ncol)` to zero.
 !
 ! @note
 ! `v` must have at least `nrow` rows and `ncol` columns.
-! @endnote
-!
-! @note
-! Only the presence of `force3D` matters. Its value is not read.
-! The routine does not write the extra rows. Set them to zero before
-! the call if you need zeros.
 ! @endnote
 !
 ! Examples
@@ -333,7 +324,7 @@ INTERFACE GetValue_
     INTEGER(I4B), INTENT(IN) :: idof(:)
     !! degrees of freedom to extract
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: force3D
-    !! if present, `nrow` is at least 3
+    !! if `.TRUE.`, `nrow` is at least 3; default `.FALSE.`
   END SUBROUTINE obj_GetValue_2
 END INTERFACE GetValue_
 

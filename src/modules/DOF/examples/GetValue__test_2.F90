@@ -7,7 +7,8 @@
 !   with 3 nodes. Degrees of freedom: 1 = Vx, 2 = Vy, 3 = P.
 !   Each entry of val is 10 * node + idof.
 !   v(i, j) is the value of idof(i) at node j; only v(1:nrow, 1:ncol)
-!   is written. Tests 3 and 4 (force3D) fail with the current code.
+!   is written. With force3D = .TRUE. the third row is set to zero;
+!   with force3D = .FALSE. nrow stays 2 (tests 3 and 4, #727).
 
 PROGRAM main
 USE BaseType, ONLY: DOF_
