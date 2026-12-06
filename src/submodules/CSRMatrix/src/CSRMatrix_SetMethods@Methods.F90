@@ -20,17 +20,19 @@
 ! summary: It contains method for setting values in [[CSRMatrix_]]
 
 SUBMODULE(CSRMatrix_SetMethods) Methods
-USE GlobalData, ONLY: FMT_NODES, FMT_DOF, NodesToDOF, DofToNodes
-USE DOF_Method, ONLY: GetIndex, GetNodeLoc, OPERATOR(.tdof.)
 USE ConvertUtility, ONLY: Convert
 USE CSRSparsity_Method, ONLY: CSR_SetIA => SetIA, CSR_SetJA => SetJA
-USE InputUtility, ONLY: Input
+USE DOF_Method, ONLY: GetIndex, GetNodeLoc, OPERATOR(.tdof.)
+USE ErrorHandling, ONLY: ErrorMsg
 USE F95_BLAS, ONLY: Scal, Copy
+USE GlobalData, ONLY: FMT_NODES, FMT_DOF, NodesToDOF, DofToNodes
+USE GlobalData, ONLY: stderr
+USE InputUtility, ONLY: Input
 USE ReallocateUtility, ONLY: Reallocate
 
+USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrix_Size => Size
 USE CSRMatrix_GetMethods, ONLY: OPERATOR(.StorageFMT.), &
                                 CSRMatrix_GetColIndex => GetColIndex
-USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrix_Size => Size
 
 IMPLICIT NONE
 CONTAINS
@@ -389,6 +391,22 @@ END PROCEDURE obj_set14
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_set15
+#ifdef DEBUG_VER
+LOGICAL(LGT) :: isok
+
+isok = ALLOCATED(obj%A) .AND. ALLOCATED(VALUE%A)
+IF (isok) isok = SIZE(obj%A) .EQ. SIZE(VALUE%A)
+IF (.NOT. isok) THEN
+  CALL ErrorMsg(msg="obj%A and VALUE%A must be allocated and have "// &
+                "the same size", &
+                file=__FILE__, &
+                routine="obj_Set15()", &
+                line=__LINE__, &
+                unitno=stderr)
+  RETURN
+END IF
+#endif
+
 CALL Copy(Y=obj%A, X=VALUE%A)
 IF (PRESENT(scale)) THEN
   CALL Scal(X=obj%A, A=scale)

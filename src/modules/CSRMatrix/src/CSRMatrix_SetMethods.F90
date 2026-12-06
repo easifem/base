@@ -712,12 +712,20 @@ END INTERFACE Set
 ! The routine copies only the values, not the pattern.
 ! @endnote
 !
+! @note
+! `obj` must be initiated before the call. In debug mode the routine
+! checks that `obj%A` and `VALUE%A` are allocated and have the same
+! size. If not, it prints an error and returns without changing `obj`.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Set_test_1.F90)
+! - [test 5](|base|CSRMatrix/examples/Set_test_5.F90)
+!   rejects a matrix with a different number of entries
 
 INTERFACE Set
-  MODULE PURE SUBROUTINE obj_Set15(obj, VALUE, scale)
+  MODULE SUBROUTINE obj_Set15(obj, VALUE, scale)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
     !! sparse matrix
     TYPE(CSRMatrix_), INTENT(IN) :: VALUE
