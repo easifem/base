@@ -816,17 +816,27 @@ END INTERFACE SetJA
 !
 ! @note
 ! `obj` must use the storage format `FMT_DOF`.
-! Every block of `obj` must have exactly the sparsity pattern of
-! `VALUE`.
-! The routine finds the place of each entry from this rule.
-! It does not check the column numbers.
+! Entry `(i, j)` of `VALUE` goes to row
+! `(itimecompo - 1) * SIZE(VALUE, 1) + i` and column
+! `(jtimecompo - 1) * SIZE(VALUE, 2) + j` of `obj`.
 ! @endnote
+!
+! The routine is fastest when each block of `obj` has the sparsity
+! pattern of `VALUE`, in the same order. Then it finds each entry from
+! the row lengths. Otherwise it searches the column in the row of `obj`.
+! So `obj` can have extra entries, for example from coupling to other
+! variables.
+!
+! An entry of `VALUE` that is not in the pattern of `obj` is skipped.
+! Rows beyond the last row of `obj` are skipped too.
 !
 ! If `scale` is absent, the routine uses 1.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SetToSTMatrix_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/SetToSTMatrix_test_2.F90)
+!   `obj` has an extra entry in its first row
 
 INTERFACE SetToSTMatrix
   MODULE PURE SUBROUTINE obj_SetToSTMatrix1( &

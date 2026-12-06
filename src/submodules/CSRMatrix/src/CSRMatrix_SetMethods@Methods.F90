@@ -445,36 +445,60 @@ END PROCEDURE obj_SetJA
 
 MODULE PROCEDURE obj_SetToSTMatrix1
 REAL(DFP) :: scale0
-INTEGER(I4B) :: icol
+INTEGER(I4B) :: icol, jj
 INTEGER(I4B) :: irow_rhs, trow_rhs, icol_rhs, colIndex_rhs(2), &
-                tcol_rhs
+                tcol_rhs, ncol_rhs
 INTEGER(I4B) :: irow_lhs, icol_lhs, colIndex_lhs(2), &
-                offset_row_lhs, offset_col_lhs
+                offset_row_lhs, offset_col_lhs, jcol_lhs
+LOGICAL(LGT) :: isok
 
 scale0 = Input(default=1.0_DFP, option=scale)
 
 trow_rhs = CSRMatrix_Size(obj=VALUE, dims=1)
+ncol_rhs = CSRMatrix_Size(obj=VALUE, dims=2)
 offset_row_lhs = (itimecompo - 1) * trow_rhs
 
 ! start row loop
-DO irow_rhs = 1, trow_rhs
+rowLoop: DO irow_rhs = 1, trow_rhs
+  irow_lhs = offset_row_lhs + irow_rhs
+  ! rows outside obj have no place to go
+  IF (irow_lhs .GT. obj%csr%nrow) EXIT rowLoop
+
   ! Get the starting and ending data index for irow in value
   colIndex_rhs = CSRMatrix_GetColIndex(obj=VALUE, irow=irow_rhs)
   tcol_rhs = colIndex_rhs(2) - colIndex_rhs(1) + 1
 
-  ! Calculate the column offset for lhs
+  ! Column offset for lhs, valid when every block of the row of obj
+  ! has the pattern of the row of value
   offset_col_lhs = (jtimecompo - 1) * tcol_rhs
 
-  irow_lhs = offset_row_lhs + irow_rhs
   colIndex_lhs = CSRMatrix_GetColIndex(obj=obj, irow=irow_lhs)
 
-  DO icol = 1, tcol_rhs
+  colLoop: DO icol = 1, tcol_rhs
     icol_rhs = colIndex_rhs(1) + icol - 1
+    jcol_lhs = (jtimecompo - 1) * ncol_rhs + VALUE%csr%JA(icol_rhs)
+
+    ! fast path: the guessed position holds the column
     icol_lhs = colIndex_lhs(1) + offset_col_lhs + icol - 1
+    isok = icol_lhs .LE. colIndex_lhs(2)
+    IF (isok) isok = obj%csr%JA(icol_lhs) .EQ. jcol_lhs
+
+    ! slow path: search the column in the row of obj
+    IF (.NOT. isok) THEN
+      icol_lhs = 0
+      searchLoop: DO jj = colIndex_lhs(1), colIndex_lhs(2)
+        IF (obj%csr%JA(jj) .EQ. jcol_lhs) THEN
+          icol_lhs = jj
+          EXIT searchLoop
+        END IF
+      END DO searchLoop
+      ! the entry is not in the pattern of obj: skip it
+      IF (icol_lhs .EQ. 0) CYCLE colLoop
+    END IF
 
     obj%A(icol_lhs) = scale0 * VALUE%A(icol_rhs)
-  END DO
-END DO
+  END DO colLoop
+END DO rowLoop
 
 END PROCEDURE obj_SetToSTMatrix1
 
