@@ -266,10 +266,31 @@ END PROCEDURE obj_timecomponents2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_isEqual
+LOGICAL(LGT) :: isok
+
+ans = .FALSE.
+
+IF (obj1%storageFMT .NE. obj2%storageFMT) RETURN
+
+isok = ALLOCATED(obj1%map) .EQV. ALLOCATED(obj2%map)
+IF (.NOT. isok) RETURN
+
+IF (ALLOCATED(obj1%map)) THEN
+  isok = ALL(SHAPE(obj1%map) .EQ. SHAPE(obj2%map))
+  IF (.NOT. isok) RETURN
+  IF (ANY(obj1%map(:, 2:) .NE. obj2%map(:, 2:))) RETURN
+END IF
+
+isok = ALLOCATED(obj1%valmap) .EQV. ALLOCATED(obj2%valmap)
+IF (.NOT. isok) RETURN
+
+IF (ALLOCATED(obj1%valmap)) THEN
+  isok = SIZE(obj1%valmap) .EQ. SIZE(obj2%valmap)
+  IF (.NOT. isok) RETURN
+  IF (ANY(obj1%valmap .NE. obj2%valmap)) RETURN
+END IF
+
 ans = .TRUE.
-IF (obj1%storageFMT .NE. obj2%storageFMT) ans = .FALSE.
-IF (ANY(obj1%map(:, 2:) .NE. obj2%map(:, 2:))) ans = .FALSE.
-IF (ANY(obj1%valmap .NE. obj2%valmap)) ans = .FALSE.
 END PROCEDURE obj_isEqual
 
 !----------------------------------------------------------------------------

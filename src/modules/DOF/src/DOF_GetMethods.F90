@@ -685,14 +685,14 @@ END INTERFACE OPERATOR(.timecomponents.)
 ! the same `map` and the same `valmap`.
 ! The first column of `map`, which holds the names, is not compared.
 !
-! @note
-! Call `Initiate` on both objects first. They must have the same sizes.
-! The function does not check this.
-! @endnote
+! It returns `.FALSE.` when `map` or `valmap` is allocated in one object
+! only, or when their shapes differ.
+! Two objects that are not initiated are equal.
 !
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/EQ_test_1.F90)
+! - [test 2](|base|DOF/examples/EQ_test_2.F90)
 !
 ! See also: [[obj_isNE]]
 
@@ -721,6 +721,7 @@ END INTERFACE OPERATOR(.EQ.)
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/EQ_test_1.F90)
+! - [test 2](|base|DOF/examples/EQ_test_2.F90)
 !
 ! See also: [[obj_isEqual]]
 
