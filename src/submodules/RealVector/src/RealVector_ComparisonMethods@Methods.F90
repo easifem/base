@@ -16,7 +16,7 @@
 !
 
 SUBMODULE(RealVector_ComparisonMethods) Methods
-USE ApproxUtility, ONLY: OPERATOR(.APPROXEQ.)
+USE GlobalData, ONLY: DFP
 
 IMPLICIT NONE
 
@@ -28,6 +28,7 @@ CONTAINS
 
 MODULE PROCEDURE obj_isEqual
 LOGICAL(LGT) :: isok1, isok2
+REAL(DFP) :: tol
 
 isok1 = ALLOCATED(obj%val)
 isok2 = ALLOCATED(obj2%val)
@@ -43,11 +44,9 @@ IF (SIZE(obj%val) .NE. SIZE(obj2%val)) THEN
   RETURN
 END IF
 
-IF (ALL(obj%val.APPROXEQ.obj2%val)) THEN
-  ans = .TRUE.
-ELSE
-  ans = .FALSE.
-END IF
+tol = 10.0_DFP * EPSILON(1.0_DFP)
+ans = ALL(ABS(obj%val - obj2%val) .LE. &
+          tol * MAX(1.0_DFP, ABS(obj%val), ABS(obj2%val)))
 END PROCEDURE obj_isEqual
 
 END SUBMODULE Methods
