@@ -25,8 +25,10 @@ USE CSRSparsity_Method, ONLY: CSR_GetNNZ => GetNNZ
 USE CSRSparsity_Method, ONLY: CSR_SetIA => SetIA, CSR_SetJA => SetJA
 USE DOF_Method, ONLY: GetIndex, GetNodeLoc, OPERATOR(.tdof.), &
                       GetIndex_, GetNodeLoc_
+USE ErrorHandling, ONLY: ErrorMsg
 USE F95_BLAS, ONLY: Scal, Copy
 USE GlobalData, ONLY: FMT_NODES, FMT_DOF, NodesToDOF, DofToNodes
+USE GlobalData, ONLY: stderr
 USE InputUtility, ONLY: Input
 USE ReallocateUtility, ONLY: Reallocate
 
@@ -535,8 +537,12 @@ ncol = CSRMatrix_SIZE(obj, 2)
 #ifdef DEBUG_VER
 isok = (CSRMatrix_SIZE(VALUE, 1) .EQ. nrow) .AND. &
        (CSRMatrix_SIZE(VALUE, 2) .EQ. ncol)
-CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "obj and VALUE do not have the same shape.")
+IF (.NOT. isok) THEN
+  CALL ErrorMsg(msg="obj and VALUE do not have the same shape", &
+                file=modName, routine=myName, line=__LINE__, &
+                unitno=stderr)
+  RETURN
+END IF
 #endif
 
 ! number of entries in the union of the two patterns
@@ -562,8 +568,12 @@ END IF
 
 #ifdef DEBUG_VER
 isok = ierr .EQ. 0
-CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "Some error occured while calling CSRMatrixAPLSB.")
+IF (.NOT. isok) THEN
+  CALL ErrorMsg(msg="CSRMatrixAPLSB failed; obj is not changed", &
+                file=modName, routine=myName, line=__LINE__, &
+                unitno=stderr)
+  RETURN
+END IF
 #endif
 
 ! If VALUE adds new entries, the positions of the entries change.

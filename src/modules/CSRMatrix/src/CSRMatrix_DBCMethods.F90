@@ -38,6 +38,9 @@ PUBLIC :: ApplyDBC
 !
 ! @note
 ! Every row in `dbcptrs` must store its diagonal entry in the pattern.
+! If a row does not, the method sets the row to zero but cannot put one
+! on its diagonal, so the matrix is singular. In a Debug build the
+! method prints an error message for such a row.
 ! @endnote
 !
 ! @note
@@ -48,6 +51,8 @@ PUBLIC :: ApplyDBC
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/ApplyDBC_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/ApplyDBC_test_2.F90)
+!   a row without a diagonal entry
 
 INTERFACE ApplyDBC
   MODULE SUBROUTINE csrMat_ApplyDBC(obj, dbcptrs)
