@@ -25,6 +25,5 @@ target_sources(
         ${src_path}/RealMatrix_Method@SetMethods.F90
         ${src_path}/RealMatrix_Method@AddMethods.F90
         ${src_path}/RealMatrix_Method@MatmulMethods.F90
-        ${src_path}/RealMatrix_Method@LAPACKMethods.F90
         ${src_path}/RealMatrix_Method@IterativeSolverMethods.F90
 )

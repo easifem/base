@@ -129,14 +129,14 @@ CASE (43)
     ! diagonal
     isok = indx .LT. 0
     IF (isok) THEN
-      tsize = SIZE(obj%val, 2) + indx
+      tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx)
       DO i = 1, tsize
         obj%val(i - indx, i) = obj%val(i - indx, i) + scale * val(i)
       END DO
 
     ELSE
 
-      tsize = SIZE(obj%val, 1) - indx
+      tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx)
       DO i = 1, tsize
         obj%val(i, i + indx) = obj%val(i, i + indx) + scale * val(i)
       END DO
@@ -166,11 +166,11 @@ CASE (43)
 CASE (45)
 
   SELECT CASE (ExtraOption)
-  CASE (0)
+  CASE (MATRIX_DIAGONAL)
 
     ! diagonal
     isok = indx .LT. 0
-    tsize = SIZE(obj%val, 2) + indx
+    tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx)
     IF (isok) THEN
       DO i = 1, tsize
         obj%val(i - indx, i) = obj%val(i - indx, i) - scale * val(i)
@@ -178,14 +178,14 @@ CASE (45)
 
     ELSE
 
-      tsize = SIZE(obj%val, 1) - indx
+      tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx)
       DO i = 1, tsize
         obj%val(i, i + indx) = obj%val(i, i + indx) - scale * val(i)
       END DO
 
     END IF
 
-  CASE (1)
+  CASE (MATRIX_ROW)
 
     ! row
     isok = indx .LE. SIZE(obj%val, 1)
@@ -195,7 +195,7 @@ CASE (45)
                                - scale * val
     END IF
 
-  CASE (2)
+  CASE (MATRIX_COLUMN)
 
     isok = indx .LE. SIZE(obj%val, 2)
     tsize = SIZE(val)
@@ -216,14 +216,14 @@ CASE (42)
     ! diagonal
     isok = indx .LT. 0
     IF (isok) THEN
-      tsize = SIZE(obj%val, 2) + indx
+      tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx)
       DO i = 1, tsize
         obj%val(i - indx, i) = obj%val(i - indx, i) * scale * val(i)
       END DO
 
     ELSE
 
-      tsize = SIZE(obj%val, 1) - indx
+      tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx)
       DO i = 1, tsize
         obj%val(i, i + indx) = obj%val(i, i + indx) * scale * val(i)
       END DO
@@ -261,13 +261,13 @@ CASE (47)
     ! diagonal
     isok = indx .LT. 0
     IF (isok) THEN
-      tsize = SIZE(obj%val, 2) + indx
+      tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx)
       DO i = 1, tsize
         obj%val(i - indx, i) = obj%val(i - indx, i) / scale / val(i)
       END DO
 
     ELSE
-      tsize = SIZE(obj%val, 1) - indx
+      tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx)
       DO i = 1, tsize
         obj%val(i, i + indx) = obj%val(i, i + indx) / scale / val(i)
       END DO
@@ -324,7 +324,7 @@ CASE (43)
 
       isok = indx(j) .LT. 0
       IF (isok) THEN
-        tsize = SIZE(obj%val, 2) + indx(j)
+        tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx(j))
         DO i = 1, tsize
           obj%val(i - indx(j), i) = obj%val(i - indx(j), i) &
                                     + scale * val(i, j)
@@ -332,7 +332,7 @@ CASE (43)
 
       ELSE
 
-        tsize = SIZE(obj%val, 1) - indx(j)
+        tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx(j))
         DO i = 1, tsize
           obj%val(i, i + indx(j)) = obj%val(i, i + indx(j)) + &
                                     scale * val(i, j)
@@ -371,7 +371,7 @@ CASE (45)
       isok = indx(j) .LT. 0
       IF (isok) THEN
 
-        tsize = SIZE(obj%val, 2) + indx(j)
+        tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx(j))
         DO i = 1, tsize
           obj%val(i - indx(j), i) = obj%val(i - indx(j), i) &
                                     - scale * val(i, j)
@@ -379,7 +379,7 @@ CASE (45)
 
       ELSE
 
-        tsize = SIZE(obj%val, 1) - indx(j)
+        tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx(j))
         DO i = 1, tsize
           obj%val(i, i + indx(j)) = obj%val(i, i + indx(j)) - &
                                     scale * val(i, j)
@@ -421,7 +421,7 @@ CASE (42)
 
       isok = indx(j) .LT. 0
       IF (isok) THEN
-        tsize = SIZE(obj%val, 2) + indx(j)
+        tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx(j))
         DO i = 1, tsize
           obj%val(i - indx(j), i) = obj%val(i - indx(j), i) * &
                                     scale * val(i, j)
@@ -429,7 +429,7 @@ CASE (42)
 
       ELSE
 
-        tsize = SIZE(obj%val, 1) - indx(j)
+        tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx(j))
         DO i = 1, tsize
           obj%val(i, i + indx(j)) = obj%val(i, i + indx(j)) * &
                                     scale * val(i, j)
@@ -472,7 +472,7 @@ CASE (47)
 
       isok = indx(j) .LT. 0
       IF (isok) THEN
-        tsize = SIZE(obj%val, 2) + indx(j)
+        tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx(j))
         DO i = 1, tsize
           obj%val(i - indx(j), i) = obj%val(i - indx(j), i) / &
                                     scale / val(i, j)
@@ -480,7 +480,7 @@ CASE (47)
 
       ELSE
 
-        tsize = SIZE(obj%val, 1) - indx(j)
+        tsize = DiagonalLength(SIZE(obj%val, 1), SIZE(obj%val, 2), indx(j))
         DO i = 1, tsize
           obj%val(i, i + indx(j)) = obj%val(i, i + indx(j)) / &
                                     scale / val(i, j)
@@ -517,7 +517,29 @@ END SELECT
 END PROCEDURE obj_Add5
 
 !----------------------------------------------------------------------------
-!
+!                                                             DiagonalLength
 !----------------------------------------------------------------------------
+
+!> summary: Number of entries in diagonal `indx` of an nrow x ncol matrix
+!
+! `indx = 0` is the main diagonal, `indx > 0` lies above it and
+! `indx < 0` lies below it.
+! Returns 0 if the diagonal lies outside the matrix.
+
+PURE FUNCTION DiagonalLength(nrow, ncol, indx) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: nrow, ncol
+  !! number of rows and columns of the matrix
+  INTEGER(I4B), INTENT(IN) :: indx
+  !! diagonal number
+  INTEGER(I4B) :: ans
+  !! number of entries in the diagonal
+
+  IF (indx .LT. 0) THEN
+    ans = MIN(ncol, nrow + indx)
+  ELSE
+    ans = MIN(nrow, ncol - indx)
+  END IF
+  ans = MAX(ans, 0_I4B)
+END FUNCTION DiagonalLength
 
 END SUBMODULE AddMethods

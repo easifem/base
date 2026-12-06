@@ -108,7 +108,7 @@ isok = ALLOCATED(obj%val)
 nrow = 0
 ncol = 0
 IF (isok) THEN
-  nrow = (iend - istart) / stride
+  nrow = MAX(0_I4B, (iend - istart) / stride + 1_I4B)
   ncol = nrow
   ans(1:nrow, 1:ncol) = obj%val(istart:iend:stride, istart:iend:stride)
 END IF
@@ -171,7 +171,8 @@ c2 = 0
 
 DO j = 1, s(2)
   c1 = 1 + c2
-  c2 = c1 + rc(2, j) - 1
+  ! width of block column j, taken from block (1, j)
+  c2 = c1 + rc(2, 1 + (j - 1) * s(1)) - 1
   r1 = 0; r2 = 0
   DO i = 1, s(1)
     r1 = 1 + r2

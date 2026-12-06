@@ -177,6 +177,7 @@ END PROCEDURE obj_Eye1
 MODULE PROCEDURE obj_Convert1
 CALL UtilConvert(from=from%val, to=to%val, conversion=conversion, nns=nns, &
                  tdof=tdof)
+CALL SetTotalDimension(to, 2_I4B)
 END PROCEDURE obj_Convert1
 
 !----------------------------------------------------------------------------
@@ -185,6 +186,7 @@ END PROCEDURE obj_Convert1
 
 MODULE PROCEDURE obj_Sym1
 ans%val = 0.5_DFP * (obj%val + TRANSPOSE(obj%val))
+CALL SetTotalDimension(ans, 2_I4B)
 END PROCEDURE obj_Sym1
 
 !----------------------------------------------------------------------------
@@ -201,6 +203,7 @@ END PROCEDURE obj_Sym2
 
 MODULE PROCEDURE obj_SkewSym1
 ans%val = 0.5_DFP * (obj%val - TRANSPOSE(obj%val))
+CALL SetTotalDimension(ans, 2_I4B)
 END PROCEDURE obj_SkewSym1
 
 !----------------------------------------------------------------------------
@@ -296,6 +299,7 @@ END PROCEDURE obj_MakeDiagonalCopies3
 MODULE PROCEDURE obj_MakeDiagonalCopies4
 CALL MakeDiagonalCopies(from=from%val, to=to%val, &
                         nCopy=nCopy)
+CALL SetTotalDimension(to, 2_I4B)
 END PROCEDURE obj_MakeDiagonalCopies4
 
 !----------------------------------------------------------------------------
@@ -304,6 +308,12 @@ END PROCEDURE obj_MakeDiagonalCopies4
 
 MODULE PROCEDURE obj_Random_Number1
 LOGICAL(LGT) :: isok
+
+! nothing to fill: no shape given and no data in obj
+isok = PRESENT(m) .OR. PRESENT(n) .OR. ALLOCATED(obj%val)
+IF (.NOT. isok) RETURN
+
+CALL SetTotalDimension(obj, 2_I4B)
 
 isok = PRESENT(m) .AND. PRESENT(n)
 IF (isok) THEN
@@ -337,10 +347,12 @@ MODULE PROCEDURE TestMatrix
 SELECT CASE (matNo)
 CASE (1)
   ALLOCATE (ans(4, 4))
-  ans(:, 1) = [3.0, -3.0, 6.0, -9.0]
-  ans(:, 2) = [-7.0, 5.0, -4.0, 5.0]
-  ans(:, 3) = [-2.0, 1.0, 0.0, -5.0]
-  ans(:, 4) = [2.0, 0.0, -5.0, 12.0]
+  ans(:, 1) = [3.0_DFP, -3.0_DFP, 6.0_DFP, -9.0_DFP]
+  ans(:, 2) = [-7.0_DFP, 5.0_DFP, -4.0_DFP, 5.0_DFP]
+  ans(:, 3) = [-2.0_DFP, 1.0_DFP, 0.0_DFP, -5.0_DFP]
+  ans(:, 4) = [2.0_DFP, 0.0_DFP, -5.0_DFP, 12.0_DFP]
+CASE DEFAULT
+  ALLOCATE (ans(0, 0))
 END SELECT
 END PROCEDURE TestMatrix
 

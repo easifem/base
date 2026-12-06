@@ -20,10 +20,11 @@
 ! summary: This module contains methods for RealMatrix_ data type
 
 MODULE RealMatrix_Method
-USE GlobalData, ONLY: DFP, I4B, LGT
 USE BaseType, ONLY: RealMatrix_
-USE BaseType, ONLY: RealMatrixPointer_
 USE BaseType, ONLY: RealVector_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 
 PRIVATE
@@ -37,7 +38,6 @@ PUBLIC :: Initiate
 PUBLIC :: RealMatrix
 PUBLIC :: Eye
 PUBLIC :: Convert
-PUBLIC :: RealMatrix_Pointer
 PUBLIC :: SYM
 PUBLIC :: SkewSym
 PUBLIC :: MakeDiagonalCopies
@@ -132,6 +132,9 @@ END INTERFACE Size
 !
 ! - [test 1](|base|RealMatrix/examples/TotalDimension_test_1.F90)
 ! - [test 2](|base|RealMatrix/examples/TotalDimension_test_2.F90)
+!   after `Set`, `RANDOM_NUMBER` and `Convert`
+! - [test 3](|base|RealMatrix/examples/TotalDimension_test_3.F90)
+!   after `Sym`, `SkewSym` and `MakeDiagonalCopies`
 !
 ! See also: [[RealMatrix_Method:obj_SetTotalDimension]]
 
@@ -467,32 +470,6 @@ INTERFACE Convert
 END INTERFACE Convert
 
 !----------------------------------------------------------------------------
-!                                         Matrix_Pointer@ConstructorMethods
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2021-03-06
-! summary: Returns a pointer to a new `RealMatrix_` from its shape
-!
-! Declares a function that returns a pointer to a `RealMatrix_` with
-! `Dims(1)` rows and `Dims(2)` columns.
-!
-! @warning
-! No submodule implements this function. Do not call it.
-! @endwarning
-!
-! See also: [[RealMatrix_Method:Constructor1]]
-
-INTERFACE RealMatrix_Pointer
-  MODULE PURE FUNCTION Constructor_1(Dims) RESULT(obj)
-    CLASS(RealMatrix_), POINTER :: obj
-    !! the new matrix
-    INTEGER(I4B), INTENT(IN) :: Dims(2)
-    !! number of rows and columns
-  END FUNCTION Constructor_1
-END INTERFACE RealMatrix_Pointer
-
-!----------------------------------------------------------------------------
 !                                                    Sym@ConstructorMethods
 !----------------------------------------------------------------------------
 
@@ -817,13 +794,13 @@ END INTERFACE MakeDiagonalCopies
 ! 3. If only `n` is present, `obj` becomes an `n` by `n` matrix.
 ! 4. If neither is present, the routine keeps the current shape.
 !
-! @note
-! In case 4, `obj` must already hold values.
-! @endnote
+! In case 4, if `obj` holds no values, the routine does nothing.
 !
 ! Examples
 !
 ! - [test 1](|base|RealMatrix/examples/Random_Number_test_1.F90)
+! - [test 2](|base|RealMatrix/examples/Random_Number_test_2.F90)
+!   on an empty matrix without `m` and `n`
 
 INTERFACE Random_Number
   MODULE SUBROUTINE obj_Random_Number1(obj, m, n)
@@ -846,12 +823,13 @@ END INTERFACE Random_Number
 ! Only matrix 1 exists. It is a 4 by 4 matrix.
 !
 ! @note
-! For any other `matNo`, the result `Ans` is not allocated.
+! For any other `matNo`, the result `Ans` is a 0 by 0 matrix.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|RealMatrix/examples/TestMatrix_test_1.F90)
+! - [test 2](|base|RealMatrix/examples/TestMatrix_test_2.F90)
 
 INTERFACE
   MODULE FUNCTION TestMatrix(matNo) RESULT(Ans)
@@ -1078,6 +1056,8 @@ END INTERFACE Get
 ! The routine does not allocate `ans`.
 ! It returns the size of the copied block in `nrow` and `ncol`.
 ! The block is square, so `nrow` equals `ncol`.
+! Both equal `(iEnd - iStart) / stride + 1`, or 0 if the section is
+! empty.
 ! If `obj` has no values, it sets `nrow` and `ncol` to 0 and leaves `ans`
 ! unchanged.
 !
@@ -1517,6 +1497,12 @@ END INTERFACE Display
 !   with `relativeToRHS`
 ! - [test 3](|base|RealMatrix/examples/LinearSolver_CG_test_3.F90)
 !   with `restartAfter`
+! - [test 4](|base|RealMatrix/examples/LinearSolver_CG_test_4.F90)
+!   with `restartAfter` equal to 0 and 1
+! - [test 5](|base|RealMatrix/examples/LinearSolver_CG_test_5.F90)
+!   with `relativeToRHS` and an exact initial guess
+! - [test 6](|base|RealMatrix/examples/LinearSolver_CG_test_6.F90)
+!   with `maxIter` equal to 0 and 1
 !
 ! See also: [[obj_LinearSolver_CG2]]
 
@@ -1533,7 +1519,7 @@ INTERFACE LinearSolver_CG
     !! initial guess on input, solution on output, size at least `tsize`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
     !! maximum number of iterations.
-    !! A negative value means no limit.
+    !! 0 means no iteration, a negative value means no limit.
     !! The default is `MIN(tsize, 10)`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: rtol
     !! relative tolerance, default is `1.0E-6`
@@ -1548,7 +1534,7 @@ INTERFACE LinearSolver_CG
     !! If false, it is relative to the starting error.
     !! The default is false.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: restartAfter
-    !! if present, the solver recomputes the residual as
+    !! if positive, the solver recomputes the residual as
     !! `rhs - mat * sol` every `restartAfter` iterations
   END SUBROUTINE obj_LinearSolver_CG1
 END INTERFACE LinearSolver_CG
@@ -1568,9 +1554,18 @@ END INTERFACE LinearSolver_CG
 ! The iteration stops when the error is at most `rtol * e0 + atol`.
 ! Here `e0` is the starting error, or the norm of `rhs` if
 ! `relativeToRHS` is true.
-! It also stops after `maxIter + 1` iterations.
+! It also stops after `maxIter` iterations.
+! With `maxIter = 0`, the routine leaves `sol` unchanged.
 ! The routine returns at once if the initial guess already meets the
 ! tolerance with `convergenceIn = convOpt%res`.
+! This check uses the starting residual norm, also when `relativeToRHS`
+! is true.
+!
+! The routine updates the residual by the usual CG recursion.
+! If `restartAfter` is positive, every `restartAfter`-th iteration
+! replaces it with the true residual `rhs - mat * sol`.
+! This limits the drift from round-off.
+! A `restartAfter` of 0 or less is the same as leaving it out.
 !
 ! @note
 ! `mat` must be symmetric and positive definite.
@@ -1584,6 +1579,12 @@ END INTERFACE LinearSolver_CG
 !   with `relativeToRHS`
 ! - [test 3](|base|RealMatrix/examples/LinearSolver_CG_test_3.F90)
 !   with `restartAfter`
+! - [test 4](|base|RealMatrix/examples/LinearSolver_CG_test_4.F90)
+!   with `restartAfter` equal to 0 and 1
+! - [test 5](|base|RealMatrix/examples/LinearSolver_CG_test_5.F90)
+!   with `relativeToRHS` and an exact initial guess
+! - [test 6](|base|RealMatrix/examples/LinearSolver_CG_test_6.F90)
+!   with `maxIter` equal to 0 and 1
 !
 ! See also: [[obj_LinearSolver_CG1]]
 
@@ -1602,7 +1603,7 @@ INTERFACE LinearSolver_CG
     !! work array with at least `tsize` rows and 3 columns
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
     !! maximum number of iterations.
-    !! A negative value means no limit.
+    !! 0 means no iteration, a negative value means no limit.
     !! The default is `MIN(tsize, 10)`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: rtol
     !! relative tolerance, default is `1.0E-6`
@@ -1617,7 +1618,7 @@ INTERFACE LinearSolver_CG
     !! If false, it is relative to the starting error.
     !! The default is false.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: restartAfter
-    !! if present, the solver recomputes the residual as
+    !! if positive, the solver recomputes the residual as
     !! `rhs - mat * sol` every `restartAfter` iterations
   END SUBROUTINE obj_LinearSolver_CG2
 END INTERFACE LinearSolver_CG
@@ -1826,6 +1827,10 @@ END INTERFACE Set
 ! - `MATRIX_ROW`: sets row `indx`, starting at column 1.
 ! - `MATRIX_COLUMN`: sets column `indx`, starting at row 1.
 !
+! The matrix may be rectangular. A diagonal holds only the entries
+! inside the matrix, and `val` fills them in order.
+! Extra entries of `val` are not used.
+!
 ! If `extraOption` has any other value, nothing happens.
 ! For a row or a column, nothing happens when `indx` is larger than the
 ! number of rows or columns.
@@ -1867,6 +1872,9 @@ END INTERFACE Set
 ! - `MATRIX_COLUMN`: column `j` of `val` goes to column `indx(j)` of
 !   `obj`.
 !
+! The matrix may be rectangular. A diagonal holds only the entries
+! inside the matrix. Extra entries of `val(:, j)` are not used.
+!
 ! If `extraOption` has any other value, nothing happens.
 !
 ! @note
@@ -1878,6 +1886,8 @@ END INTERFACE Set
 ! Examples
 !
 ! - [test 5](|base|RealMatrix/examples/Set_test_5.F90)
+! - [test 6](|base|RealMatrix/examples/Set_test_6.F90)
+!   with rectangular matrices
 !
 ! See also: [[obj_Set4]]
 
@@ -1903,11 +1913,7 @@ END INTERFACE Set
 !
 ! Sets every entry of `obj` to the scalar `val`.
 ! It is also the assignment `obj = val`.
-!
-! @warning
-! The current implementation ignores `val` and sets every entry to
-! `1.0`.
-! @endwarning
+! The shape of `obj` does not change.
 !
 ! Examples
 !
@@ -2085,6 +2091,9 @@ END INTERFACE Add
 ! If `indx` is too large for a row or a column, nothing changes.
 ! The same holds for an unknown `op` or an unknown `extraOption`.
 !
+! The matrix may be rectangular. A diagonal holds only the entries
+! inside the matrix.
+!
 ! @note
 ! For a diagonal, `SIZE(val)` must be at least the length of the
 ! diagonal. The routine does not check this.
@@ -2093,6 +2102,8 @@ END INTERFACE Add
 ! Examples
 !
 ! - [test 2](|base|RealMatrix/examples/Add_test_2.F90)
+! - [test 4](|base|RealMatrix/examples/Add_test_4.F90)
+!   with rectangular matrices
 !
 ! See also: [[obj_Add5]], [[obj_Add1]]
 
@@ -2146,6 +2157,9 @@ END INTERFACE Add
 !
 ! An unknown `op` or an unknown `extraOption` changes nothing.
 !
+! The matrix may be rectangular. A diagonal holds only the entries
+! inside the matrix.
+!
 ! @note
 ! The routine does not check the shape of `val` or the range of `indx`.
 ! For a row, `SIZE(val, 2)` must equal the number of columns of `obj`.
@@ -2155,6 +2169,8 @@ END INTERFACE Add
 ! Examples
 !
 ! - [test 3](|base|RealMatrix/examples/Add_test_3.F90)
+! - [test 4](|base|RealMatrix/examples/Add_test_4.F90)
+!   with rectangular matrices
 !
 ! See also: [[obj_Add4]], [[obj_Add3]]
 

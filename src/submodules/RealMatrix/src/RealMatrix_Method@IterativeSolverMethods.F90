@@ -45,7 +45,7 @@ INTEGER(I4B), PARAMETER :: default_maxiter = 10
 
 REAL(DFP) :: alpha, beta, tol, pap, error0, error, rr1, rr2, &
              rtol0, atol0
-INTEGER(I4B) :: maxiter0, ii, convIn, tsize
+INTEGER(I4B) :: maxiter0, ii, convIn, tsize, restartAfter0
 LOGICAL(LGT) :: isok, relativeToRHS0, recomputeRes
 
 tsize = SIZE(rhs)
@@ -63,6 +63,10 @@ convIn = INPUT(option=convergenceIn, default=convOpt%res)
 
 relativeToRHS0 = INPUT(option=relativeToRHS, default=math%no)
 
+! error0 = ||r0||, needed in every case
+! @blas
+error0 = NORM2(w(1:tsize, 1))
+
 ! tol
 IF (relativeToRHS0) THEN
   ! rto*||b||+atol
@@ -75,9 +79,7 @@ ELSE
 
   IF (isok) THEN
     ! rtol*r0+atol
-    ! @blas
-    tol = NORM2(w(1:tsize, 1))
-    error0 = tol
+    tol = error0
 
   ELSE
 
@@ -120,15 +122,17 @@ IF (isok) THEN
   IF (maxiter .LT. 0) maxiter0 = maxI4B
 END IF
 
-! recomputeRes
-isok = PRESENT(restartAfter)
-recomputeRes = math%no
-IF (isok) recomputeRes = math%yes
+! maxIter = 0 means no iteration
+IF (maxiter0 .EQ. 0) RETURN
+
+! recomputeRes, restartAfter <= 0 is the same as absent
+restartAfter0 = INPUT(option=restartAfter, default=0_I4B)
+recomputeRes = restartAfter0 .GT. 0
 
 ii = 0
 
 ! Start iteration
-DO
+cgLoop: DO
   !@blas
   rr1 = DOT_PRODUCT(w(1:tsize, 1), w(1:tsize, 1))
 
@@ -146,21 +150,17 @@ DO
   ! @blas
   sol(1:tsize) = sol(1:tsize) + alpha * w(1:tsize, 2)
 
-  IF (recomputeRes) THEN
+  ! update residual: recursive update, or rhs - mat * sol on a restart
+  isok = recomputeRes
+  IF (isok) isok = MOD(ii, restartAfter0) .EQ. 0
 
-    isok = MOD(ii, restartAfter) .EQ. 0
-
-    IF (isok) THEN
-      ! temp storage of Ax @blas
-      w(1:tsize, 3) = MATMUL(mat(1:tsize, 1:tsize), sol(1:tsize))
-      w(1:tsize, 1) = rhs(1:tsize) - w(1:tsize, 3)
-    END IF
-
+  IF (isok) THEN
+    ! temp storage of Ax @blas
+    w(1:tsize, 3) = MATMUL(mat(1:tsize, 1:tsize), sol(1:tsize))
+    w(1:tsize, 1) = rhs(1:tsize) - w(1:tsize, 3)
   ELSE
-
     !@blas
     w(1:tsize, 1) = w(1:tsize, 1) - alpha * w(1:tsize, 3)
-
   END IF
 
   !@blas
@@ -170,11 +170,11 @@ DO
   isok = convIn .EQ. convOpt%res
   IF (isok) THEN
     error = SQRT(rr2)
-    IF ((error .LE. tol) .OR. (ii .GT. maxiter0)) EXIT
+    IF ((error .LE. tol) .OR. (ii .GE. maxiter0)) EXIT cgLoop
   ELSE
     error = alpha * NORM2(w(1:tsize, 2))
     ! BLAS
-    IF ((error .LE. tol) .OR. (ii .GT. maxiter0)) EXIT
+    IF ((error .LE. tol) .OR. (ii .GE. maxiter0)) EXIT cgLoop
   END IF
 
   ! beta
@@ -183,7 +183,7 @@ DO
   ! update p
   ! @blas
   w(1:tsize, 2) = w(1:tsize, 1) + beta * w(1:tsize, 2)
-END DO
+END DO cgLoop
 
 END PROCEDURE obj_LinearSolver_CG2
 
