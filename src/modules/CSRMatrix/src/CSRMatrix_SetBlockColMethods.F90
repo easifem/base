@@ -75,7 +75,9 @@ END INTERFACE setBlockColumn
 ! changes only the rows of the variable `ivar`.
 !
 ! The entry in row `ii` gets `VALUE(ii)`. The index `ii` is the global
-! row number, not the position inside the block.
+! row number, not the position inside the block. So `SIZE(VALUE)`
+! must be at least the number of rows of the matrix. In debug mode a
+! shorter `VALUE` gives an error.
 !
 ! Entries outside the sparsity pattern are not created.
 !
@@ -87,6 +89,8 @@ END INTERFACE setBlockColumn
 !
 ! - [test 1](|base|CSRMatrix/examples/SetBlockColumn_test_1.F90)
 !   with a vector value
+! - [test 4](|base|CSRMatrix/examples/SetBlockColumn_test_4.F90)
+!   on a matrix with more columns than rows
 !
 ! See also: [[csrMat_setBlockColumn1]], [[csrMat_setBlockColumn4]]
 
@@ -100,7 +104,7 @@ INTERFACE
     !! global column number
     REAL(DFP), INTENT(IN) :: VALUE(:)
     !! values indexed by global row number, size at least the number
-    !! of columns of the matrix
+    !! of rows of the matrix
   END SUBROUTINE csrMat_setBlockColumn2
 END INTERFACE
 
@@ -161,7 +165,8 @@ END INTERFACE setBlockColumn
 ! `VALUE` in the rows of variable `ivar`.
 !
 ! The entry in row `ii` gets `VALUE(ii)`. The index `ii` is the global
-! row number.
+! row number. `SIZE(VALUE)` must be at least the number of rows of the
+! matrix.
 !
 ! Examples
 !
@@ -249,7 +254,8 @@ END INTERFACE setBlockColumn
 ! `ivar`.
 !
 ! The entry in row `ii` gets `VALUE(ii)`. The index `ii` is the global
-! row number.
+! row number. `SIZE(VALUE)` must be at least the number of rows of the
+! matrix.
 !
 ! Examples
 !

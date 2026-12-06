@@ -105,9 +105,9 @@ CLASS(DOF_), POINTER :: idofobj
   !!
   !! check
   !!
-IF (SIZE(value) .LT. obj%csr%ncol) THEN
+IF (SIZE(value) .LT. obj%csr%nrow) THEN
   CALL ErrorMSG(  &
-    & Msg="SIZE of row vector should be less than the number of col &
+    & Msg="SIZE of value should not be less than the number of rows &
     & in sparse matrix", &
     & File="CSRMatrix_Method@SetBlockColMethods.F90", &
     & Routine="csrMat_setBlockColumn2",  &
