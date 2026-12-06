@@ -44,6 +44,13 @@ PUBLIC :: GetPointer
 ! The pointer is valid only while `obj` exists and is not reallocated.
 ! @endnote
 !
+! @warning
+! The actual argument `obj` must have the `TARGET` attribute.
+! Without it, the pointer is undefined after the call.
+! The compiler does not warn about this.
+! `obj` is `INTENT(IN)`, but writes through the pointer change it.
+! @endwarning
+!
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/GetPointer_test_1.F90)
@@ -72,10 +79,18 @@ END INTERFACE GetPointer
 ! The pointer is a strided slice of `obj%val`, whose range and stride
 ! come from `dofobj`.
 ! It shares memory with `obj` and makes no copy.
+! Writing through the pointer changes `obj`.
 !
 ! @note
 ! The pointer is valid only while `obj` exists and is not reallocated.
 ! @endnote
+!
+! @warning
+! The actual argument `obj` must have the `TARGET` attribute.
+! Without it, the pointer is undefined after the call.
+! The compiler does not warn about this.
+! `obj` is `INTENT(IN)`, but writes through the pointer change it.
+! @endwarning
 !
 ! Examples
 !
