@@ -19,8 +19,14 @@ SUBMODULE(RealVector_SetMethods) Methods
 USE DOF_Method, ONLY: DOF_Set => Set, &
                       OPERATOR(.tdof.), &
                       GetNodeLoc
+#ifdef DEBUG_VER
+USE ErrorHandling, ONLY: ErrorMsg
+#endif
 USE F77_Blas, ONLY: F77_Copy
 USE F95_Blas, ONLY: F95_Copy => Copy
+#ifdef DEBUG_VER
+USE GlobalData, ONLY: stderr
+#endif
 IMPLICIT NONE
 CONTAINS
 
@@ -88,9 +94,19 @@ END PROCEDURE obj_Set6
 MODULE PROCEDURE obj_Set7
 INTEGER(I4B) :: N
 
-N = SIZE(VALUE)
-IF (N .EQ. 0) RETURN
-obj%val(istart:istart + (N - 1) * stride:stride) = VALUE
+N = (iend - istart + stride) / stride
+IF (N .LE. 0) RETURN
+
+#ifdef DEBUG_VER
+IF (SIZE(VALUE) .LT. N) THEN
+  CALL ErrorMsg(msg="SIZE(VALUE) is less than the length of the range", &
+                file=__FILE__, line=__LINE__, routine="obj_Set7()", &
+                unitno=stderr)
+  STOP
+END IF
+#endif
+
+obj%val(istart:iend:stride) = VALUE(1:N)
 END PROCEDURE obj_Set7
 
 !----------------------------------------------------------------------------

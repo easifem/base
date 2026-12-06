@@ -222,13 +222,15 @@ END INTERFACE Set
 ! date: 2021-06-26
 ! summary: Set a strided range of a real vector to an array of values
 !
-! Copies `VALUE` into the entries `istart`, `istart + stride`, ... of
-! `obj`, so that `obj(istart:iend:stride) = VALUE`.
+! Copies the first entries of `VALUE` into the range
+! `istart:iend:stride` of `obj`, so that
+! `obj(istart:iend:stride) = VALUE(1:N)`.
+! Here `N = (iend - istart + stride) / stride` is the length of the
+! range. Only entries inside the range change.
 !
-! @note
-! The number of entries copied is `SIZE(VALUE)`. The routine does not
-! use `iend`, so `SIZE(VALUE)` must match the length of the range.
-! @endnote
+! `VALUE` needs at least `N` entries. Extra entries are not used.
+! In a debug build the program stops with an error message when
+! `SIZE(VALUE)` is less than `N`. An empty range does nothing.
 !
 ! A negative `stride` is allowed. Then the entries go backwards from
 ! `istart`.
@@ -242,6 +244,8 @@ END INTERFACE Set
 ! - [test 2](|base|RealVector/examples/Set_test_2.F90)
 ! - [test 8](|base|RealVector/examples/Set_test_8.F90)
 !   uses negative strides
+! - [test 9](|base|RealVector/examples/Set_test_9.F90)
+!   uses a `VALUE` longer than the range
 !
 ! See also: [[RealVector_SetMethods:obj_Set6]]
 
@@ -252,7 +256,7 @@ INTERFACE Set
     INTEGER(I4B), INTENT(IN) :: istart, iend, stride
     !! first index, last index and step of the range
     REAL(DFP), INTENT(IN) :: VALUE(:)
-    !! new values, one for each entry of the range
+    !! new values; the first `N` entries go into the range
   END SUBROUTINE obj_Set7
 END INTERFACE Set
 
@@ -972,9 +976,15 @@ END INTERFACE Set
 ! freedom `idof`. Row `i` of that column goes to the `i`-th node.
 ! The layout of `obj` comes from `dofobj`.
 !
+! Rows past the number of nodes of a degree of freedom are not used.
+! In a debug build the program stops with an error message when
+! `VALUE` has fewer rows than that number of nodes.
+!
 ! Examples
 !
 ! - [test 6](|base|RealVector/examples/Set_test_6.F90)
+! - [test 9](|base|RealVector/examples/Set_test_9.F90)
+!   uses more rows than nodes
 !
 ! See also: [[RealVector_SetMethods:obj_Set28]]
 
@@ -986,9 +996,9 @@ INTERFACE Set
     !! degree of freedom object that describes the layout of `obj`
     REAL(DFP), INTENT(IN) :: VALUE(:, :)
     !! new values, one row per node and one column per degree of freedom.
-    !! It needs at least as many columns as `obj` has degrees of freedom.
-    !! The number of rows must equal the number of nodes.
-    !! The routine writes extra rows past the end of the degree of freedom.
+    !! It needs at least as many columns as `obj` has degrees of freedom,
+    !! and at least as many rows as each degree of freedom has nodes.
+    !! Extra rows are not used.
   END SUBROUTINE obj_Set27
 END INTERFACE Set
 
@@ -1004,9 +1014,15 @@ END INTERFACE Set
 ! `VALUE`. The `i`-th entry of `VALUE` goes to the `i`-th node.
 ! The layout of `obj` comes from `dofobj`.
 !
+! Entries of `VALUE` past the number of nodes are not used.
+! In a debug build the program stops with an error message when
+! `VALUE` has fewer entries than nodes.
+!
 ! Examples
 !
 ! - [test 6](|base|RealVector/examples/Set_test_6.F90)
+! - [test 9](|base|RealVector/examples/Set_test_9.F90)
+!   uses more values than nodes
 !
 ! See also: [[RealVector_SetMethods:obj_Set27]]
 
@@ -1017,7 +1033,7 @@ INTERFACE Set
     TYPE(DOF_), INTENT(IN) :: dofobj
     !! degree of freedom object that describes the layout of `obj`
     REAL(DFP), INTENT(IN) :: VALUE(:)
-    !! new values, one per node
+    !! new values, one per node; extra entries are not used
     INTEGER(I4B), INTENT(IN) :: idof
     !! global degree of freedom number in `dofobj`
   END SUBROUTINE obj_Set28
