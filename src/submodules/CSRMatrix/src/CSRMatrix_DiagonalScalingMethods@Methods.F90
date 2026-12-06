@@ -17,7 +17,10 @@
 
 SUBMODULE(CSRMatrix_DiagonalScalingMethods) Methods
 USE CSRMatrix_Method, ONLY: GetDiagonal
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
 USE GlobalData, ONLY: zero
+USE StringUtility, ONLY: UpperCase
 IMPLICIT NONE
 CONTAINS
 
@@ -38,20 +41,32 @@ END PROCEDURE csrmat_DiagonalScaling_1
 
 MODULE PROCEDURE csrmat_DiagonalScaling_2
 INTEGER(I4B) :: ii, jj
-CHARACTER(:), ALLOCATABLE :: op
+CHARACTER(:), ALLOCATABLE :: op, side0
 REAL(DFP) :: avar
 
+! side and OPERATOR are matched without regard to case
 IF (PRESENT(OPERATOR)) THEN
-  op = OPERATOR
+  op = UpperCase(TRIM(ADJUSTL(OPERATOR)))
 ELSE
   op = 'SQRT'
 END IF
+side0 = UpperCase(TRIM(ADJUSTL(side)))
 
-SELECT CASE (TRIM(side))
+IF (op .NE. 'SQRT' .AND. op .NE. 'NONE') THEN
+#ifdef DEBUG_VER
+  CALL ErrorMsg(msg="unknown OPERATOR = '"//op// &
+                "'; it must be SQRT or NONE; obj is not changed", &
+                file=__FILE__, routine="csrmat_DiagonalScaling_2()", &
+                line=__LINE__, unitno=stderr)
+#endif
+  RETURN
+END IF
 
-CASE ('LEFT', 'Left', 'left')
+SELECT CASE (side0)
 
-  SELECT CASE (TRIM(op))
+CASE ('LEFT')
+
+  SELECT CASE (op)
 
   CASE ('SQRT')
 
@@ -76,13 +91,13 @@ CASE ('LEFT', 'Left', 'left')
     END DO
 
   CASE DEFAULT
-    ! unknown OPERATOR: obj is not changed
+    ! not reached: op is checked above
 
   END SELECT
 
-CASE ('RIGHT', 'Right', 'right')
+CASE ('RIGHT')
 
-  SELECT CASE (TRIM(op))
+  SELECT CASE (op)
 
   CASE ('SQRT')
 
@@ -107,13 +122,13 @@ CASE ('RIGHT', 'Right', 'right')
     END DO
 
   CASE DEFAULT
-    ! unknown OPERATOR: obj is not changed
+    ! not reached: op is checked above
 
   END SELECT
 
-CASE ('BOTH', 'Both', 'both')
+CASE ('BOTH')
 
-  SELECT CASE (TRIM(op))
+  SELECT CASE (op)
 
   CASE ('SQRT')
 
@@ -138,12 +153,17 @@ CASE ('BOTH', 'Both', 'both')
     END DO
 
   CASE DEFAULT
-    ! unknown OPERATOR: obj is not changed
+    ! not reached: op is checked above
 
   END SELECT
 
 CASE DEFAULT
-  ! unknown side: obj is not changed
+#ifdef DEBUG_VER
+  CALL ErrorMsg(msg="unknown side = '"//side0// &
+                "'; it must be LEFT, RIGHT or BOTH; obj is not changed", &
+                file=__FILE__, routine="csrmat_DiagonalScaling_2()", &
+                line=__LINE__, unitno=stderr)
+#endif
 
 END SELECT
 

@@ -40,8 +40,9 @@ PUBLIC :: DiagonalScaling
 ! scaling therefore uses the original diagonal.
 !
 ! The values of `side` are `"LEFT"`, `"RIGHT"` and `"BOTH"`. The
-! lower-case and capitalized forms also work. With `OPERATOR="SQRT"`,
-! the routine divides entry `A(i,j)` by:
+! values of `OPERATOR` are `"SQRT"` and `"NONE"`. Both arguments are
+! matched without regard to case. With `OPERATOR="SQRT"`, the routine
+! divides entry `A(i,j)` by:
 !
 ! - `SQRT(ABS(D(i)))` for `"LEFT"`;
 ! - `SQRT(ABS(D(j)))` for `"RIGHT"`;
@@ -57,8 +58,8 @@ PUBLIC :: DiagonalScaling
 ! `"SQRT"` gives a matrix with unit diagonal.
 !
 ! @note
-! An unknown `side` or `OPERATOR` leaves `obj` unchanged. The routine
-! raises no error.
+! An unknown `side` or `OPERATOR` leaves `obj` unchanged. In a Debug
+! build the routine prints an error message.
 ! @endnote
 !
 ! @note
@@ -105,8 +106,9 @@ END INTERFACE DiagonalScaling
 ! in place.
 !
 ! The values of `side` are `"LEFT"`, `"RIGHT"` and `"BOTH"`. The
-! lower-case and capitalized forms also work. With `OPERATOR="SQRT"`,
-! the routine divides entry `A(i,j)` by:
+! values of `OPERATOR` are `"SQRT"` and `"NONE"`. Both arguments are
+! matched without regard to case. With `OPERATOR="SQRT"`, the routine
+! divides entry `A(i,j)` by:
 !
 ! - `SQRT(ABS(diag(i)))` for `"LEFT"`;
 ! - `SQRT(ABS(diag(j)))` for `"RIGHT"`;
@@ -119,8 +121,8 @@ END INTERFACE DiagonalScaling
 ! - `diag(i) * diag(j)` for `"BOTH"`.
 !
 ! @note
-! An unknown `side` or `OPERATOR` leaves `obj` unchanged. The routine
-! raises no error.
+! An unknown `side` or `OPERATOR` leaves `obj` unchanged. In a Debug
+! build the routine prints an error message.
 ! @endnote
 !
 ! @note
@@ -132,6 +134,8 @@ END INTERFACE DiagonalScaling
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/DiagonalScaling_test_1.F90)
+! - [test 4](|base|CSRMatrix/examples/DiagonalScaling_test_4.F90)
+!   `side` and `OPERATOR` in lower and mixed case
 !
 ! See also: [[csrmat_DiagonalScaling_1]]
 
