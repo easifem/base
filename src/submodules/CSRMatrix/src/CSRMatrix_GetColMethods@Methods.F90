@@ -112,7 +112,7 @@ ELSE
     DO k = 1, size(iColumn)
       DO j = obj%csr%IA(i), obj%csr%IA(i + 1) - 1
         IF (obj%csr%JA(j) .EQ. iColumn(k)) THEN
-          value(i) = obj%A(j)
+          value(i) = value(i) + obj%A(j)
           EXIT
         END IF
       END DO

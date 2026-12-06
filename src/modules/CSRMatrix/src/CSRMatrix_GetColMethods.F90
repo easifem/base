@@ -78,20 +78,14 @@ END INTERFACE GetColumn
 ! date: 2021-07-24
 ! summary: Gets several columns of a sparse matrix into one vector
 !
-! Gets the columns listed in `iColumn` and stores them in `VALUE`.
-! Entry `i` of `VALUE` comes from row `i` of `obj`.
+! Gets the sum of the columns listed in `iColumn` and stores it in
+! `VALUE`. Entry `i` of `VALUE` comes from row `i` of `obj`.
 !
-! If `addContribution` is present, the routine adds `scale * column` to
-! `VALUE` for each listed column. The default of `scale` is 1.
+! If `addContribution` is present, the routine adds `scale` times the
+! sum of the columns to `VALUE`. The default of `scale` is 1.
 !
-! If `addContribution` is absent, the routine overwrites `VALUE`.
-! In that case `scale` is not used.
-!
-! @note
-! Without `addContribution`, the columns do not add up. In each row, the
-! last listed column with a stored entry sets the value. Use
-! `addContribution` to sum the columns.
-! @endnote
+! If `addContribution` is absent, the routine overwrites `VALUE` with
+! the sum of the columns. In that case `scale` is not used.
 !
 ! @note
 ! Allocate `VALUE` before the call. Its size must be at least the number
@@ -102,6 +96,8 @@ END INTERFACE GetColumn
 !
 ! - [test 1](|base|CSRMatrix/examples/GetColumn_test_1.F90)
 !   with an array of column indices
+! - [test 4](|base|CSRMatrix/examples/GetColumn_test_4.F90)
+!   sum of several columns
 !
 ! See also: [[csrMat_GetColumn1]]
 
@@ -295,11 +291,7 @@ END INTERFACE GetColumn
 ! If `addContribution` is absent, the routine overwrites `VALUE`.
 ! In that case `scale` is not used.
 !
-! @note
-! Without `addContribution`, the columns do not add up. In each row, the
-! last column with a stored entry sets the value. Use `addContribution`
-! to sum the columns.
-! @endnote
+! In both cases `VALUE` gets the sum of the columns.
 !
 ! @note
 ! The column indices depend on the storage format of the matrix. The
@@ -354,11 +346,7 @@ END INTERFACE GetColumn
 ! If `addContribution` is absent, the routine overwrites `VALUE`.
 ! In that case `scale` is not used.
 !
-! @note
-! Without `addContribution`, the columns do not add up. In each row, the
-! last column with a stored entry sets the value. Use `addContribution`
-! to sum the columns.
-! @endnote
+! In both cases `VALUE` gets the sum of the columns.
 !
 ! @note
 ! The column indices depend on the storage format of the matrix. The
@@ -413,11 +401,7 @@ END INTERFACE GetColumn
 ! If `addContribution` is absent, the routine overwrites `VALUE`.
 ! In that case `scale` is not used.
 !
-! @note
-! Without `addContribution`, the columns do not add up. In each row, the
-! last column with a stored entry sets the value. Use `addContribution`
-! to sum the columns.
-! @endnote
+! In both cases `VALUE` gets the sum of the columns.
 !
 ! @note
 ! The column indices depend on the storage format of the matrix. The
@@ -472,11 +456,7 @@ END INTERFACE GetColumn
 ! If `addContribution` is absent, the routine overwrites `VALUE`.
 ! In that case `scale` is not used.
 !
-! @note
-! Without `addContribution`, the columns do not add up. In each row, the
-! last column with a stored entry sets the value. Use `addContribution`
-! to sum the columns.
-! @endnote
+! In both cases `VALUE` gets the sum of the columns.
 !
 ! @note
 ! The column indices depend on the storage format of the matrix. The
