@@ -131,6 +131,9 @@ END INTERFACE Size
 !
 ! - [test 1](|base|RealMatrix/examples/TotalDimension_test_1.F90)
 ! - [test 2](|base|RealMatrix/examples/TotalDimension_test_2.F90)
+!   after `Set`, `RANDOM_NUMBER` and `Convert`
+! - [test 3](|base|RealMatrix/examples/TotalDimension_test_3.F90)
+!   after `Sym`, `SkewSym` and `MakeDiagonalCopies`
 !
 ! See also: [[RealMatrix_Method:obj_SetTotalDimension]]
 

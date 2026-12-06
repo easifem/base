@@ -28,6 +28,7 @@ CONTAINS
 
 MODULE PROCEDURE obj_Set1
 obj%val = val
+CALL SetTotalDimension(obj, 2_I4B)
 END PROCEDURE obj_Set1
 
 !----------------------------------------------------------------------------

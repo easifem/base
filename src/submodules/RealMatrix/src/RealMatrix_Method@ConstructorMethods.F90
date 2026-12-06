@@ -177,6 +177,7 @@ END PROCEDURE obj_Eye1
 MODULE PROCEDURE obj_Convert1
 CALL UtilConvert(from=from%val, to=to%val, conversion=conversion, nns=nns, &
                  tdof=tdof)
+CALL SetTotalDimension(to, 2_I4B)
 END PROCEDURE obj_Convert1
 
 !----------------------------------------------------------------------------
@@ -185,6 +186,7 @@ END PROCEDURE obj_Convert1
 
 MODULE PROCEDURE obj_Sym1
 ans%val = 0.5_DFP * (obj%val + TRANSPOSE(obj%val))
+CALL SetTotalDimension(ans, 2_I4B)
 END PROCEDURE obj_Sym1
 
 !----------------------------------------------------------------------------
@@ -201,6 +203,7 @@ END PROCEDURE obj_Sym2
 
 MODULE PROCEDURE obj_SkewSym1
 ans%val = 0.5_DFP * (obj%val - TRANSPOSE(obj%val))
+CALL SetTotalDimension(ans, 2_I4B)
 END PROCEDURE obj_SkewSym1
 
 !----------------------------------------------------------------------------
@@ -296,6 +299,7 @@ END PROCEDURE obj_MakeDiagonalCopies3
 MODULE PROCEDURE obj_MakeDiagonalCopies4
 CALL MakeDiagonalCopies(from=from%val, to=to%val, &
                         nCopy=nCopy)
+CALL SetTotalDimension(to, 2_I4B)
 END PROCEDURE obj_MakeDiagonalCopies4
 
 !----------------------------------------------------------------------------
@@ -304,6 +308,8 @@ END PROCEDURE obj_MakeDiagonalCopies4
 
 MODULE PROCEDURE obj_Random_Number1
 LOGICAL(LGT) :: isok
+
+CALL SetTotalDimension(obj, 2_I4B)
 
 isok = PRESENT(m) .AND. PRESENT(n)
 IF (isok) THEN
