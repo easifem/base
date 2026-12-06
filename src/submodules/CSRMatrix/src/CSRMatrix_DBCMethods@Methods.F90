@@ -33,14 +33,27 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE csrMat_ApplyDBC
-INTEGER(I4B) :: i, ii, jj, nrow, tdbcptrs
+INTEGER(I4B) :: i, ii, jj, nrow, ncol, tdbcptrs
 LOGICAL(LGT), ALLOCATABLE :: mask(:)
 REAL(DFP), ALLOCATABLE :: diag_entries(:)
 
 ASSOCIATE (IA => obj%csr%IA, JA => obj%csr%JA, A => obj%A)
 
   nrow = SIZE(obj, 1)
-  ALLOCATE (mask(nrow))
+  ncol = SIZE(obj, 2)
+
+#ifdef DEBUG_VER
+  IF (nrow .NE. ncol) THEN
+    CALL ErrorMsg(msg="matrix is not square: nrow = "//ToString(nrow)// &
+                  ", ncol = "//ToString(ncol)// &
+                  "; rows and columns in dbcptrs are zeroed", &
+                  file=__FILE__, routine="csrMat_ApplyDBC()", &
+                  line=__LINE__, unitno=stderr)
+  END IF
+#endif
+
+  ! mask is indexed with row numbers (dbcPtrs) and column numbers (JA)
+  ALLOCATE (mask(MAX(nrow, ncol)))
   mask = .FALSE.
   mask(dbcPtrs) = .TRUE.
 
