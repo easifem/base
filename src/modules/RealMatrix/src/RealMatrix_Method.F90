@@ -1903,11 +1903,7 @@ END INTERFACE Set
 !
 ! Sets every entry of `obj` to the scalar `val`.
 ! It is also the assignment `obj = val`.
-!
-! @warning
-! The current implementation ignores `val` and sets every entry to
-! `1.0`.
-! @endwarning
+! The shape of `obj` does not change.
 !
 ! Examples
 !

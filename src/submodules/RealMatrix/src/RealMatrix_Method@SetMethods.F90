@@ -128,7 +128,7 @@ END PROCEDURE obj_Set5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Set6
-obj%val = 1.0_DFP
+obj%val = val
 END PROCEDURE obj_Set6
 
 END SUBMODULE SetMethods
