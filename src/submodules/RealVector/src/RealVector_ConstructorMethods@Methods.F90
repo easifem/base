@@ -53,6 +53,12 @@ END PROCEDURE obj_Shape
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Size
+#ifdef DEBUG_VER
+IF (PRESENT(Dims)) THEN
+  IF (Dims .NE. 1_I4B) ERROR STOP "obj_size: Dims must be 1 for RealVector_"
+END IF
+#endif
+
 ans = SafeSize(obj%val)
 END PROCEDURE obj_Size
 
