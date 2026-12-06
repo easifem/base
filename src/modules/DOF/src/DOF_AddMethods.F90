@@ -63,6 +63,11 @@ PUBLIC :: Add
 ! The routine ignores `conversion` when `m` equals `n` or 1.
 ! @endnote
 !
+! @note
+! `nodenum` must not have repeated entries. A repeated node does not
+! add its value twice, and the result is undefined.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/Add_test_1.F90)
@@ -77,7 +82,7 @@ INTERFACE Add
     TYPE(DOF_), INTENT(IN) :: obj
     !! degree of freedom object, it holds the storage pattern of `vec`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node numbers
+    !! node numbers, without repeated entries
     REAL(DFP), INTENT(IN) :: VALUE(:)
     !! values to add, `SIZE(VALUE)` is `SIZE(nodenum)`, 1, or the
     !! number of degrees of freedom times `SIZE(nodenum)`
@@ -102,6 +107,11 @@ END INTERFACE Add
 ! The storage format of `obj` decides where each entry sits inside
 ! `vec`. It can be `NODES_FMT` or `DOF_FMT`.
 !
+! @note
+! `nodenum` must not have repeated entries. A repeated node does not
+! add its value twice, and the result is undefined.
+! @endnote
+!
 ! Examples
 !
 ! - [test 2](|base|DOF/examples/Add_test_2.F90)
@@ -115,7 +125,7 @@ INTERFACE Add
     TYPE(DOF_), INTENT(IN) :: obj
     !! degree of freedom object, it holds the storage pattern of `vec`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node numbers
+    !! node numbers, without repeated entries
     REAL(DFP), INTENT(IN) :: VALUE
     !! scalar value to add
     REAL(DFP), INTENT(IN) :: scale
@@ -140,6 +150,11 @@ END INTERFACE Add
 ! The storage format of `obj` decides where each entry sits inside
 ! `vec`. It can be `NODES_FMT` or `DOF_FMT`.
 !
+! @note
+! `nodenum` must not have repeated entries. A repeated node does not
+! add its value twice, and the result is undefined.
+! @endnote
+!
 ! Examples
 !
 ! - [test 3](|base|DOF/examples/Add_test_3.F90)
@@ -153,7 +168,7 @@ INTERFACE Add
     TYPE(DOF_), INTENT(IN) :: obj
     !! degree of freedom object, it holds the storage pattern of `vec`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node numbers
+    !! node numbers, without repeated entries
     REAL(DFP), INTENT(IN) :: VALUE(:)
     !! values to add, one entry or `SIZE(nodenum)` entries
     REAL(DFP), INTENT(IN) :: scale
@@ -190,7 +205,7 @@ INTERFACE Add
     TYPE(DOF_), INTENT(IN) :: obj
     !! degree of freedom object, it holds the storage pattern of `vec`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node numbers
+    !! node numbers, without repeated entries
     REAL(DFP), INTENT(IN) :: VALUE(:)
     !! values to add, one entry or `SIZE(nodenum)` entries
     REAL(DFP), INTENT(IN) :: scale
@@ -231,7 +246,7 @@ INTERFACE Add
     TYPE(DOF_), INTENT(IN) :: obj
     !! degree of freedom object, it holds the storage pattern of `vec`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node numbers
+    !! node numbers, without repeated entries
     REAL(DFP), INTENT(IN) :: VALUE(:)
     !! values to add, one entry or `SIZE(nodenum)` entries
     REAL(DFP), INTENT(IN) :: scale
@@ -262,6 +277,11 @@ END INTERFACE Add
 ! `VALUE` has one entry for each node and time component. The entries
 ! go node by node: all time components of `nodenum(1)` come first.
 !
+! @note
+! `nodenum` and `timecompo` must not have repeated entries. A repeated
+! entry does not add its value twice, and the result is undefined.
+! @endnote
+!
 ! Examples
 !
 ! - [test 4](|base|DOF/examples/Add_test_4.F90)
@@ -276,7 +296,7 @@ INTERFACE Add
     TYPE(DOF_), INTENT(IN) :: obj
     !! degree of freedom object, it holds the storage pattern of `vec`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node numbers
+    !! node numbers, without repeated entries
     REAL(DFP), INTENT(IN) :: VALUE(:)
     !! values to add, one entry or one per node and time component
     REAL(DFP), INTENT(IN) :: scale
@@ -306,6 +326,11 @@ END INTERFACE Add
 ! `VALUE` has one entry for each node and space component. The entries
 ! go node by node: all space components of `nodenum(1)` come first.
 !
+! @note
+! `nodenum` and `spacecompo` must not have repeated entries. A repeated
+! entry does not add its value twice, and the result is undefined.
+! @endnote
+!
 ! Examples
 !
 ! - [test 4](|base|DOF/examples/Add_test_4.F90)
@@ -320,7 +345,7 @@ INTERFACE Add
     TYPE(DOF_), INTENT(IN) :: obj
     !! degree of freedom object, it holds the storage pattern of `vec`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node numbers
+    !! node numbers, without repeated entries
     REAL(DFP), INTENT(IN) :: VALUE(:)
     !! values to add, one entry or one per node and space component
     REAL(DFP), INTENT(IN) :: scale
@@ -487,6 +512,11 @@ END INTERFACE Add
 ! variable `ivar` given by the space component `spacecompo` and each
 ! time component in `timecompo`. The value goes to the node `nodenum`.
 !
+! @note
+! `timecompo` must not have repeated entries. A repeated entry does not
+! add its value twice, and the result is undefined.
+! @endnote
+!
 ! Examples
 !
 ! - [test 4](|base|DOF/examples/Add_test_4.F90)
@@ -527,6 +557,11 @@ END INTERFACE Add
 ! Adds `scale * VALUE` to the degrees of freedom of the physical
 ! variable `ivar` given by each space component in `spacecompo` and the
 ! time component `timecompo`. The value goes to the node `nodenum`.
+!
+! @note
+! `spacecompo` must not have repeated entries. A repeated entry does
+! not add its value twice, and the result is undefined.
+! @endnote
 !
 ! Examples
 !
