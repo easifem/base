@@ -572,19 +572,15 @@ END INTERFACE CSRMatrixAPLSB
 ! The column indices in each row of `C` are then also in increasing
 ! order.
 !
-! If `C` needs `nzmax` entries or more, the routine stops.
+! If `C` needs more than `nzmax` entries, the routine stops.
 ! It then sets `ierr` to the row where this happened.
 ! Otherwise `ierr` is 0.
-!
-! @note
-! The routine reports an error when `C` has exactly `nzmax` entries.
-! Pass an `nzmax` that is at least one larger than the number of
-! entries of `C`.
-! @endnote
+! The routine never writes past entry `nzmax` of `c` and `jc`.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/CSRMatrixAPLSBSorted_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/CSRMatrixAPLSBSorted_test_2.F90)
 !
 ! See also: [[CSRMatrix_ConstructorMethods:obj_aplsb]]
 

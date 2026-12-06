@@ -352,6 +352,12 @@ DO i = 1, nrow
       jj2 = ncol + 1
     END IF
 
+    ! kc is the next free slot; stop before writing past nzmax
+    IF (kc .GT. nzmax) THEN
+      ierr = i
+      RETURN
+    END IF
+
     IF (j1 .EQ. jj2) THEN
       c(kc) = a(ka) + s * b(kb)
       jc(kc) = j1
@@ -368,11 +374,6 @@ DO i = 1, nrow
       c(kc) = s * b(kb)
       kb = kb + 1
       kc = kc + 1
-    END IF
-
-    IF (kc .GT. nzmax) THEN
-      ierr = i
-      RETURN
     END IF
   END DO
 END DO
