@@ -57,14 +57,17 @@ END INTERFACE Set
 ! summary: Copy a real array into all values of a real vector
 !
 ! Copies `VALUE` into `obj`, so that `obj = VALUE`.
-!
-! @note
-! `VALUE` and `obj` must have the same length.
-! @endnote
+! The routine does not allocate or resize `obj`.
+! It copies `MIN(SIZE(VALUE), SIZE(obj))` entries.
+! If `VALUE` is shorter, only the leading entries of `obj` change.
+! If `VALUE` is longer, its extra entries are not used.
+! If `obj` is not allocated, it does not change.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Set_test_1.F90)
+! - [test 10](|base|RealVector/examples/Set_test_10.F90)
+!   uses arrays of different sizes
 !
 ! See also: [[RealVector_SetMethods:obj_Set1]]
 
@@ -73,7 +76,7 @@ INTERFACE Set
     TYPE(RealVector_), INTENT(INOUT) :: obj
     !! the vector to change
     REAL(DFP), INTENT(IN) :: VALUE(:)
-    !! new values, its length must equal the length of `obj`
+    !! new values; the first `SIZE(obj)` entries are used
   END SUBROUTINE obj_Set2
 END INTERFACE Set
 
@@ -188,10 +191,18 @@ END INTERFACE Set
 !
 ! Sets the entries `istart`, `istart + stride`, ... up to `iend` to
 ! `VALUE`, so that `obj(istart:iend:stride) = VALUE`.
+! A negative `stride` is allowed, with `istart` larger than `iend`.
+! An empty range changes nothing.
+!
+! @note
+! `stride` must not be zero.
+! @endnote
 !
 ! Examples
 !
 ! - [test 2](|base|RealVector/examples/Set_test_2.F90)
+! - [test 8](|base|RealVector/examples/Set_test_8.F90)
+!   uses negative strides
 !
 ! See also: [[RealVector_SetMethods:obj_Set7]]
 
@@ -214,17 +225,30 @@ END INTERFACE Set
 ! date: 2021-06-26
 ! summary: Set a strided range of a real vector to an array of values
 !
-! Copies `VALUE` into the entries `istart`, `istart + stride`, ... of
-! `obj`, so that `obj(istart:iend:stride) = VALUE`.
+! Copies the first entries of `VALUE` into the range
+! `istart:iend:stride` of `obj`, so that
+! `obj(istart:iend:stride) = VALUE(1:N)`.
+! Here `N = (iend - istart + stride) / stride` is the length of the
+! range. Only entries inside the range change.
+!
+! `VALUE` needs at least `N` entries. Extra entries are not used.
+! In a debug build the program stops with an error message when
+! `SIZE(VALUE)` is less than `N`. An empty range does nothing.
+!
+! A negative `stride` is allowed. Then the entries go backwards from
+! `istart`.
 !
 ! @note
-! The number of entries copied is `SIZE(VALUE)`. The routine does not
-! use `iend`, so `SIZE(VALUE)` must match the length of the range.
+! `stride` must not be zero.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 2](|base|RealVector/examples/Set_test_2.F90)
+! - [test 8](|base|RealVector/examples/Set_test_8.F90)
+!   uses negative strides
+! - [test 9](|base|RealVector/examples/Set_test_9.F90)
+!   uses a `VALUE` longer than the range
 !
 ! See also: [[RealVector_SetMethods:obj_Set6]]
 
@@ -235,7 +259,7 @@ INTERFACE Set
     INTEGER(I4B), INTENT(IN) :: istart, iend, stride
     !! first index, last index and step of the range
     REAL(DFP), INTENT(IN) :: VALUE(:)
-    !! new values, one for each entry of the range
+    !! new values; the first `N` entries go into the range
   END SUBROUTINE obj_Set7
 END INTERFACE Set
 
@@ -923,13 +947,17 @@ END INTERFACE Set
 ! summary: Copy the values of one real vector into another
 !
 ! Copies the values of `VALUE` into `obj`.
-! The routine does not allocate `obj`.
-! The size of `VALUE` must not exceed the size of `obj`.
+! The routine does not allocate or resize `obj`.
+! It copies `MIN(SIZE(VALUE), SIZE(obj))` entries.
 ! If `VALUE` is shorter, only the leading entries of `obj` change.
+! If `VALUE` is longer, its extra entries are not used.
+! If `obj` or `VALUE` is not allocated, `obj` does not change.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Set_test_1.F90)
+! - [test 10](|base|RealVector/examples/Set_test_10.F90)
+!   uses vectors of different sizes
 !
 ! See also: [[RealVector_SetMethods:obj_Set2]]
 
@@ -955,9 +983,15 @@ END INTERFACE Set
 ! freedom `idof`. Row `i` of that column goes to the `i`-th node.
 ! The layout of `obj` comes from `dofobj`.
 !
+! Rows past the number of nodes of a degree of freedom are not used.
+! In a debug build the program stops with an error message when
+! `VALUE` has fewer rows than that number of nodes.
+!
 ! Examples
 !
 ! - [test 6](|base|RealVector/examples/Set_test_6.F90)
+! - [test 9](|base|RealVector/examples/Set_test_9.F90)
+!   uses more rows than nodes
 !
 ! See also: [[RealVector_SetMethods:obj_Set28]]
 
@@ -969,9 +1003,9 @@ INTERFACE Set
     !! degree of freedom object that describes the layout of `obj`
     REAL(DFP), INTENT(IN) :: VALUE(:, :)
     !! new values, one row per node and one column per degree of freedom.
-    !! It needs at least as many columns as `obj` has degrees of freedom.
-    !! The number of rows must equal the number of nodes.
-    !! The routine writes extra rows past the end of the degree of freedom.
+    !! It needs at least as many columns as `obj` has degrees of freedom,
+    !! and at least as many rows as each degree of freedom has nodes.
+    !! Extra rows are not used.
   END SUBROUTINE obj_Set27
 END INTERFACE Set
 
@@ -987,9 +1021,15 @@ END INTERFACE Set
 ! `VALUE`. The `i`-th entry of `VALUE` goes to the `i`-th node.
 ! The layout of `obj` comes from `dofobj`.
 !
+! Entries of `VALUE` past the number of nodes are not used.
+! In a debug build the program stops with an error message when
+! `VALUE` has fewer entries than nodes.
+!
 ! Examples
 !
 ! - [test 6](|base|RealVector/examples/Set_test_6.F90)
+! - [test 9](|base|RealVector/examples/Set_test_9.F90)
+!   uses more values than nodes
 !
 ! See also: [[RealVector_SetMethods:obj_Set27]]
 
@@ -1000,7 +1040,7 @@ INTERFACE Set
     TYPE(DOF_), INTENT(IN) :: dofobj
     !! degree of freedom object that describes the layout of `obj`
     REAL(DFP), INTENT(IN) :: VALUE(:)
-    !! new values, one per node
+    !! new values, one per node; extra entries are not used
     INTEGER(I4B), INTENT(IN) :: idof
     !! global degree of freedom number in `dofobj`
   END SUBROUTINE obj_Set28
@@ -1138,14 +1178,23 @@ END INTERFACE Set
 !
 ! The number of entries copied is `(iend - istart + stride) / stride`.
 ! The code takes this count from the range of `obj` only.
+! Negative `stride` and `stride_value` are allowed.
+! An empty range changes nothing.
+!
+! `iend_value` is used only for a check in a debug build.
+! There the program stops with an error message when the `VALUE`
+! range and the `obj` range have different lengths.
+! An empty `obj` range skips the check.
 !
 ! @note
-! `iend_value` is not used. `VALUE` needs enough entries for the copy.
+! `stride` and `stride_value` must not be zero.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 4](|base|RealVector/examples/Set_test_2.F90)
+! - [test 8](|base|RealVector/examples/Set_test_8.F90)
+!   uses negative strides
 !
 ! See also: [[RealVector_SetMethods:obj_Set7]]
 
@@ -1160,7 +1209,7 @@ INTERFACE Set
     !! the array to copy from
     INTEGER(I4B), INTENT(IN) :: istart_value, iend_value, stride_value
     !! first position, last position and step in `VALUE`;
-    !! `iend_value` is not used
+    !! `iend_value` is checked in a debug build only
   END SUBROUTINE obj_Set32
 END INTERFACE Set
 

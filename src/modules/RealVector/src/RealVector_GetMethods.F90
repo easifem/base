@@ -44,6 +44,13 @@ PUBLIC :: GetPointer
 ! The pointer is valid only while `obj` exists and is not reallocated.
 ! @endnote
 !
+! @warning
+! The actual argument `obj` must have the `TARGET` attribute.
+! Without it, the pointer is undefined after the call.
+! The compiler does not warn about this.
+! `obj` is `INTENT(IN)`, but writes through the pointer change it.
+! @endwarning
+!
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/GetPointer_test_1.F90)
@@ -72,10 +79,18 @@ END INTERFACE GetPointer
 ! The pointer is a strided slice of `obj%val`, whose range and stride
 ! come from `dofobj`.
 ! It shares memory with `obj` and makes no copy.
+! Writing through the pointer changes `obj`.
 !
 ! @note
 ! The pointer is valid only while `obj` exists and is not reallocated.
 ! @endnote
+!
+! @warning
+! The actual argument `obj` must have the `TARGET` attribute.
+! Without it, the pointer is undefined after the call.
+! The compiler does not warn about this.
+! `obj` is `INTENT(IN)`, but writes through the pointer change it.
+! @endwarning
 !
 ! Examples
 !
@@ -102,20 +117,24 @@ END INTERFACE GetPointer
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-28
-! summary: Returns the index of the entry nearest to a value
+! summary: Returns the index of a value in [[RealVector_]]
 !
-! Returns the position in `obj` of the entry closest to `VALUE`.
-! If several entries are equally close, it returns the first one.
-! If `obj` is empty, it returns 0.
+! Finds `VALUE` in `obj`.
+! An entry of `obj` matches when it differs from `VALUE` by at most
+! `tol`.
+! The result is the first matching position, or 0 if no entry matches.
+! If `obj` is empty or not allocated, the result is 0.
 !
-! @note
-! The argument `tol` is not used. The result is always the nearest
-! entry, even when it is far from `VALUE`.
-! @endnote
+! If `tol` is absent, it is `1.0E-10`.
+!
+! Changes:
+!   - 2026-12-06: Use `tol` and return 0 when no entry matches, like
+!     [[obj_GetIndex2]]. Before, the result was the nearest entry.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/GetIndex_test_1.F90)
+! - [test 2](|base|RealVector/examples/GetIndex_test_2.F90)
 !
 ! See also: [[obj_GetIndex2]], [[obj_IsPresent1]]
 
@@ -126,9 +145,9 @@ INTERFACE GetIndex
     REAL(DFP), INTENT(IN) :: VALUE
     !! value to look for
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
-    !! not used
+    !! tolerance of the match, default `1.0E-10`
     INTEGER(I4B) :: Ans
-    !! index of the nearest entry
+    !! position in `obj`, 0 if not found
   END FUNCTION obj_GetIndex1
 END INTERFACE GetIndex
 
@@ -146,6 +165,7 @@ END INTERFACE GetIndex
 ! The result has the same size as `VALUE`.
 ! `Ans(j)` is the first matching position for `VALUE(j)`, or 0 if no
 ! entry matches.
+! If `obj%val` is not allocated, every `Ans(j)` is 0.
 !
 ! If `tol` is absent, it is `1.0E-10`.
 !
@@ -179,6 +199,7 @@ END INTERFACE GetIndex
 ! Returns `.TRUE.` if some entry of `obj` differs from `VALUE` by at
 ! most `tol`.
 ! Otherwise it returns `.FALSE.`.
+! If `obj%val` is not allocated, it returns `.FALSE.`.
 !
 ! If `tol` is absent, it is `1.0E-10`.
 !
@@ -213,6 +234,7 @@ END INTERFACE IsPresent
 ! `Ans(j)` is `.TRUE.` if some entry of `obj` differs from `VALUE(j)`
 ! by at most `tol`.
 ! Otherwise `Ans(j)` is `.FALSE.`.
+! If `obj%val` is not allocated, every `Ans(j)` is `.FALSE.`.
 !
 ! If `tol` is absent, it is `1.0E-10`.
 !
@@ -333,7 +355,8 @@ INTERFACE Get
     INTEGER(I4B), INTENT(IN) :: dataType
     !! selects the integer result, its value is not used
     INTEGER(I4B), ALLOCATABLE :: ans(:)
-    !! selected entries, `SIZE(ans) = 1 + (iend - istart) / stride`
+    !! selected entries,
+    !! `SIZE(ans) = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get3
 END INTERFACE Get
 
@@ -456,7 +479,8 @@ INTERFACE Get
     REAL(DFP), INTENT(IN) :: dataType
     !! selects the `DFP` result, its value is not used
     REAL(DFP), ALLOCATABLE :: ans(:)
-    !! selected entries, `SIZE(ans) = 1 + (iend - istart) / stride`
+    !! selected entries,
+    !! `SIZE(ans) = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get6
 END INTERFACE Get
 
@@ -471,6 +495,7 @@ END INTERFACE Get
 ! Joins the entries of all elements of `obj`, in order, into one integer
 ! vector.
 ! The function cuts each entry toward zero.
+! An element whose `val` is not allocated adds no entries.
 !
 ! Examples
 !
@@ -567,7 +592,8 @@ INTERFACE Get
     !! selects the integer result, its value is not used
     INTEGER(I4B), ALLOCATABLE :: val(:)
     !! joined entries
-    !! `SIZE(val) = SIZE(obj) * (1 + (iend - istart) / stride)`
+    !! `SIZE(val) = SIZE(obj) * M`, with
+    !! `M = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get9
 END INTERFACE Get
 
@@ -583,6 +609,7 @@ END INTERFACE Get
 ! vector.
 ! The kind of `dataType` selects the kind of the result.
 ! `obj_Get10a` returns `REAL32` and `obj_Get10b` returns `REAL64`.
+! An element whose `val` is not allocated adds no entries.
 !
 ! Examples
 !
@@ -695,7 +722,8 @@ INTERFACE Get
     !! selects the `REAL32` result, its value is not used
     REAL(REAL32), ALLOCATABLE :: val(:)
     !! joined entries
-    !! `SIZE(val) = SIZE(obj) * (1 + (iend - istart) / stride)`
+    !! `SIZE(val) = SIZE(obj) * M`, with
+    !! `M = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get12a
 
   MODULE PURE FUNCTION obj_Get12b(obj, istart, iend, stride, &
@@ -708,7 +736,8 @@ INTERFACE Get
     !! selects the `REAL64` result, its value is not used
     REAL(REAL64), ALLOCATABLE :: val(:)
     !! joined entries
-    !! `SIZE(val) = SIZE(obj) * (1 + (iend - istart) / stride)`
+    !! `SIZE(val) = SIZE(obj) * M`, with
+    !! `M = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get12b
 END INTERFACE Get
 
@@ -812,7 +841,8 @@ INTERFACE Get
     !! selects the [[RealVector_]] result, its value is not used
     TYPE(RealVector_) :: val
     !! joined entries
-    !! `SIZE(val) = SIZE(obj) * (1 + (iend - istart) / stride)`
+    !! `SIZE(val) = SIZE(obj) * M`, with
+    !! `M = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get15
 END INTERFACE Get
 
@@ -885,7 +915,8 @@ INTERFACE Get
     TYPE(RealVector_), INTENT(IN) :: dataType
     !! selects the [[RealVector_]] result, its value is not used
     TYPE(RealVector_) :: val
-    !! selected entries, `SIZE(val) = 1 + (iend - istart) / stride`
+    !! selected entries,
+    !! `SIZE(val) = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get17
 END INTERFACE Get
 
@@ -1027,7 +1058,8 @@ INTERFACE Get
     INTEGER(I4B), INTENT(IN) :: istart, iend, stride
     !! first position, last position and step of the range
     REAL(DFP), ALLOCATABLE :: ans(:)
-    !! selected entries, `SIZE(ans) = 1 + (iend - istart) / stride`
+    !! selected entries,
+    !! `SIZE(ans) = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get21
 END INTERFACE Get
 
@@ -1042,10 +1074,7 @@ END INTERFACE Get
 !
 ! Joins the values `obj(i)%val` of all elements of `obj`, in order, into
 ! one array.
-!
-! @note
-! Allocate every `obj(i)%val` before the call.
-! @endnote
+! An element whose `val` is not allocated adds no entries.
 !
 ! Examples
 !
@@ -1130,7 +1159,8 @@ INTERFACE Get
     !! first position, last position and step of the range
     REAL(DFP), ALLOCATABLE :: val(:)
     !! joined entries
-    !! `SIZE(val) = SIZE(obj) * (1 + (iend - istart) / stride)`
+    !! `SIZE(val) = SIZE(obj) * M`, with
+    !! `M = MAX(0, (iend - istart + stride) / stride)`
   END FUNCTION obj_Get24
 END INTERFACE Get
 

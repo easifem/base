@@ -97,6 +97,7 @@ END INTERFACE ASUM
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/ASUM_test_1.F90)
+! - [test 2](|base|RealVector/examples/ASUM_test_2.F90)
 !
 ! See also: [[ASUMScalar]]
 
@@ -226,11 +227,13 @@ END INTERFACE AXPY
 !
 ! This subroutine copies `X` into `Y`.
 ! `Y` takes the size of `X`, so it needs no allocation before the call.
+! `Y` also takes the total dimension of `X`.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/COPY_test_1.F90)
 ! - [test 2](|base|RealVector/examples/COPY_test_2.F90)
+! - [test 3](|base|RealVector/examples/COPY_test_3.F90)
 !
 ! See also: [[scalarCOPYintrinsic_1a]], [[intrinsicCOPYscalar_1a]]
 
@@ -358,10 +361,12 @@ END INTERFACE
 !
 ! This subroutine copies each entry `X(i)` into `Y(i)`.
 ! `Y` takes the size of `X`, and each `Y(i)` takes the size of `X(i)`.
+! Each `Y(i)` also takes the total dimension of `X(i)`.
 !
 ! Examples
 !
 ! - [test 2](|base|RealVector/examples/COPY_test_2.F90)
+! - [test 3](|base|RealVector/examples/COPY_test_3.F90)
 !
 ! See also: [[scalarCOPYvector]], [[scalarCOPYscalar]]
 
@@ -410,12 +415,15 @@ END INTERFACE COPY
 ! summary: Shrinks a real array to its first `row` entries
 !
 ! This subroutine keeps the first `row` entries of `Val`.
-! The array shrinks to size `row`.
+! The array shrinks to size `row`, with lower bound 1.
 ! If `SIZE(Val)` is not larger than `row`, `Val` does not change.
+! If `Val` is not allocated, it does not change.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Compact_test_1.F90)
+! - [test 2](|base|RealVector/examples/Compact_test_2.F90)
+!   uses an unallocated array and a lower bound of 0
 !
 ! See also: [[Compact_int_1]]
 
@@ -437,12 +445,15 @@ END INTERFACE Compact
 ! summary: Shrinks an integer array to its first `row` entries
 !
 ! This subroutine keeps the first `row` entries of `Val`.
-! The array shrinks to size `row`.
+! The array shrinks to size `row`, with lower bound 1.
 ! If `SIZE(Val)` is not larger than `row`, `Val` does not change.
+! If `Val` is not allocated, it does not change.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Compact_test_1.F90)
+! - [test 2](|base|RealVector/examples/Compact_test_2.F90)
+!   uses an unallocated array
 !
 ! See also: [[Compact_real_1]]
 
@@ -892,9 +903,13 @@ END INTERFACE SCAL
 ! This routine stores the entrywise product of `obj1` and `obj2` in
 ! `obj`.
 !
+! The size of `obj` is taken from `obj1`.
+! If `obj` is not allocated, or its size differs, the routine
+! allocates it again.
+!
 ! @note
-! Allocate `obj` before the call. `obj`, `obj1` and `obj2` must have
-! the same size.
+! `obj1` and `obj2` must have the same size.
+! In debug mode, the routine stops with an error if they do not.
 ! @endnote
 !
 ! Formula:
@@ -903,6 +918,7 @@ END INTERFACE SCAL
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/PMUL_test_1.F90)
+! - [test 2](|base|RealVector/examples/PMUL_test_2.F90)
 !
 ! See also: [[PDIV]]
 
@@ -933,9 +949,14 @@ END INTERFACE PMUL
 ! By default, `check_divide_by_zero` is false and the routine does not
 ! check.
 !
+! The size of `obj` is taken from `obj1`.
+! If `obj` is not allocated, or its size differs, the routine
+! allocates it again and sets it to zero.
+! Then the skipped entries are zero.
+!
 ! @note
-! Allocate `obj` before the call. `obj`, `obj1` and `obj2` must have
-! the same size.
+! `obj1` and `obj2` must have the same size.
+! In debug mode, the routine stops with an error if they do not.
 ! @endnote
 !
 ! Formula:
@@ -944,6 +965,7 @@ END INTERFACE PMUL
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/PDIV_test_1.F90)
+! - [test 2](|base|RealVector/examples/PDIV_test_2.F90)
 !
 ! See also: [[PMUL]], [[Reciprocal]]
 
@@ -977,10 +999,10 @@ END INTERFACE PDIV
 ! By default, `check_divide_by_zero` is false and the routine does not
 ! check.
 !
-! @note
-! Allocate `obj1` before the call. `obj1` and `obj2` must have the same
-! size.
-! @endnote
+! The size of `obj1` is taken from `obj2`.
+! If `obj1` is not allocated, or its size differs, the routine
+! allocates it again and sets it to zero.
+! Then the skipped entries are zero.
 !
 ! Formula:
 !   $$ obj1_i = 1 / obj2_i $$
@@ -988,6 +1010,7 @@ END INTERFACE PDIV
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Reciprocal_test_1.F90)
+! - [test 2](|base|RealVector/examples/Reciprocal_test_2.F90)
 !
 ! See also: [[PDIV]]
 

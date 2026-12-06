@@ -3,7 +3,8 @@
 ! summary: Testing COPY between RealVector_ and Fortran arrays
 !
 ! COPY(Y, X) makes Y a copy of X. Y is reallocated to the size of X.
-! When Y is a RealVector_, its total dimension is set to 1.
+! When Y and X are RealVector_, Y takes the total dimension of X.
+! When X is a Fortran array, the total dimension of Y is set to 1.
 
 PROGRAM main
 USE BaseType, ONLY: RealVector_

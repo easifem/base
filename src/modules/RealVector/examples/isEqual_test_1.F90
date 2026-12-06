@@ -43,10 +43,10 @@ BLOCK
   CALL OK(.NOT. (obj .EQ. empty), ".EQ.: obj2 not allocated")
 END BLOCK
 
-! Test 6: both vectors not allocated give .FALSE.
+! Test 6: both vectors not allocated give .TRUE.
 BLOCK
   TYPE(RealVector_) :: empty2
-  CALL OK(.NOT. (empty .EQ. empty2), ".EQ.: both not allocated")
+  CALL OK(empty .EQ. empty2, ".EQ.: both not allocated")
 END BLOCK
 
 ! Test 7: both vectors allocated with size zero give .TRUE.
@@ -57,14 +57,14 @@ BLOCK
   DEALLOCATE (zero1%val, zero2%val)
 END BLOCK
 
-! Test 8: difference below the absolute tolerance counts as equal
+! Test 8: near zero the tolerance is absolute, so 1.0E-20 equals 0
 BLOCK
   obj%val = [0.0_DFP, 1.0_DFP]
   obj2%val = [1.0E-20_DFP, 1.0_DFP]
   CALL OK(obj .EQ. obj2, ".EQ.: difference 1.0E-20 is equal")
 END BLOCK
 
-! Test 9: the tolerance is absolute, not relative to the entries
+! Test 9: a relative difference of 1.0E-12 is above the tolerance
 BLOCK
   obj%val = [1.0E+6_DFP]
   obj2%val = [1.0E+6_DFP + 1.0E-6_DFP]

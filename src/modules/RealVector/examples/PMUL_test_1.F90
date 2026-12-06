@@ -2,8 +2,7 @@
 ! date: 2026-11-28
 ! summary: Testing PMUL, obj = obj1 * obj2 entry by entry
 !
-! PMUL does not allocate obj. Allocate obj with the size of obj1 and
-! obj2 before the call.
+! Here obj is already allocated with the size of obj1 and obj2.
 
 PROGRAM main
 USE BaseType, ONLY: RealVector_

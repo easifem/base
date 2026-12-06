@@ -16,8 +16,8 @@
 !
 
 MODULE RealVector_IOMethods
-USE GlobalData, ONLY: I4B
 USE BaseType, ONLY: RealVector_
+USE GlobalData, ONLY: I4B
 
 IMPLICIT NONE
 
@@ -66,7 +66,7 @@ END INTERFACE Display
 ! date: 2026-11-28
 ! summary: Display a vector of `RealVector_`
 !
-! Writes the message `msg` and the line `size : n`, where `n` is the
+! Writes the message `msg` and the line `size: n`, where `n` is the
 ! number of items in `obj`.
 ! Then it displays each item `obj(j)` with the message `(j): `.
 ! It shows each item as [[RealVector_IOMethods:obj_display1]] does.

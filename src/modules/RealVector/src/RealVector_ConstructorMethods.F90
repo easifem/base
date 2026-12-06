@@ -111,10 +111,15 @@ END INTERFACE Shape
 !
 ! The result is zero if the vector is not allocated.
 !
-! @note
-! `Dims` is not used. A vector has one dimension, so the result is the
-! same with or without it.
-! @endnote
+! A vector has one dimension, so `Dims` can only be 1.
+! The result is the same with or without it.
+! In debug mode, the routine stops with an error if `Dims` is not 1.
+!
+! `obj` can be of any type that extends `RealVector_`.
+!
+! Changes:
+!   - 2026-12-06: `obj` is `CLASS(RealVector_)` instead of
+!     `TYPE(RealVector_)`. A debug check of `Dims` is added.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of values in `obj`
@@ -122,15 +127,16 @@ END INTERFACE Shape
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Size_test_1.F90)
+! - [test 2](|base|RealVector/examples/Size_test_2.F90)
 !
 ! See also: [[RealVector_Method:obj_shape]]
 
 INTERFACE Size
   MODULE PURE FUNCTION obj_size(obj, Dims) RESULT(Ans)
-    TYPE(RealVector_), INTENT(IN) :: obj
+    CLASS(RealVector_), INTENT(IN) :: obj
     !! the vector
     INTEGER(I4B), INTENT(IN), OPTIONAL :: Dims
-    !! dimension number, ignored
+    !! dimension number, must be 1 (checked in debug mode)
     INTEGER(I4B) :: Ans
     !! the number of values in `obj`
   END FUNCTION obj_size
@@ -199,16 +205,18 @@ END INTERFACE SetTotalDimension
 ! date: 2021-02-27
 ! summary: Allocates memory for a `RealVector_`
 !
-! This subroutine allocates `obj%val` with `Dims` values.
+! This subroutine allocates `obj%val(1:Dims)`.
 ! It sets all values to zero.
 ! It also sets the total dimension of `obj` to 1.
 !
-! If `obj%val` already has `Dims` values, it sets them to zero.
-! If the size differs, it allocates the array again.
+! If `obj%val` already has bounds `1:Dims`, it sets the values to zero.
+! If the size differs or the lower bound is not 1, it allocates the
+! array again.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Allocate_test_1.F90)
+! - [test 2](|base|RealVector/examples/Allocate_test_2.F90)
 !
 ! See also: [[RealVector_Method:obj_Initiate1]],
 ! [[RealVector_Method:obj_Deallocate]]

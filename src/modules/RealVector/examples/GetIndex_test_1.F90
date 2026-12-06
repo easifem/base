@@ -15,10 +15,10 @@ TYPE(RealVector_) :: obj
 
 obj = [1.5_DFP, 2.5_DFP, 1.5_DFP, 4.0_DFP]
 
-! Test 1: scalar value, the entry nearest to value is returned
+! Test 1: scalar value, first match within tol, 0 if not found
 CALL OK(GetIndex(obj, 2.5_DFP) .EQ. 2, "GetIndex: scalar value")
 CALL OK(GetIndex(obj, 1.5_DFP) .EQ. 1, "GetIndex: repeated value")
-CALL OK(GetIndex(obj, 3.9_DFP) .EQ. 4, "GetIndex: nearest entry")
+CALL OK(GetIndex(obj, 3.9_DFP) .EQ. 0, "GetIndex: no entry within tol")
 
 ! Test 2: vector of values, first match within tol, 0 if not found
 CALL OK(ALL(GetIndex(obj, [4.0_DFP, 9.0_DFP, 1.5_DFP]) .EQ. &

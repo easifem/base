@@ -60,7 +60,8 @@ END PROCEDURE obj_ShallowCopy1d
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_ShallowCopy2
-CALL ShallowCopy(Y=Y%Val, X=X%Val)
+! Size(X) is zero when X%val is not allocated
+CALL Reallocate(Y%val, Size(X))
 END PROCEDURE obj_ShallowCopy2
 
 !----------------------------------------------------------------------------
@@ -78,7 +79,7 @@ ELSE
   ALLOCATE (Y(SIZE(X)))
 END IF
 DO i = 1, SIZE(Y)
-  CALL ShallowCopy(Y=Y(i)%Val, X=X(i)%Val)
+  CALL Reallocate(Y(i)%val, Size(X(i)))
 END DO
 END PROCEDURE obj_ShallowCopy3
 
@@ -90,7 +91,7 @@ MODULE PROCEDURE obj_ShallowCopy4
 INTEGER(I4B) :: i, tNodes
 tNodes = 0
 DO i = 1, SIZE(X)
-  tNodes = tNodes + SIZE(X(i)%Val)
+  tNodes = tNodes + Size(X(i))
 END DO
 CALL Reallocate(Y%Val, tNodes)
 END PROCEDURE obj_ShallowCopy4
@@ -116,7 +117,7 @@ END PROCEDURE obj_ShallowCopy5b
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_ShallowCopy6a
-CALL ShallowCopy(Y=Y, X=X%Val)
+CALL Reallocate(Y, Size(X))
 END PROCEDURE obj_ShallowCopy6a
 
 !----------------------------------------------------------------------------
@@ -124,7 +125,7 @@ END PROCEDURE obj_ShallowCopy6a
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_ShallowCopy6b
-CALL ShallowCopy(Y=Y, X=X%Val)
+CALL Reallocate(Y, Size(X))
 END PROCEDURE obj_ShallowCopy6b
 
 !----------------------------------------------------------------------------

@@ -37,6 +37,7 @@ INTEGER(I4B) :: tsize
 CALL Util_Display(msg=msg, unitno=unitno)
 tsize = SIZE(obj)
 CALL Util_Display(msg="size: "//tostring(tsize), unitno=unitno)
+IF (.NOT. ALLOCATED(obj%val)) RETURN
 CALL Util_Display(val=obj%val, msg='', unitno=unitno, orient='col', &
                   full=.TRUE.)
 END PROCEDURE obj_display1
@@ -50,7 +51,7 @@ INTEGER(I4B) :: j, tsize
 
 tsize = SIZE(obj)
 CALL Util_Display(msg=msg, unitno=unitno)
-CALL Util_Display(msg="size : "//tostring(tsize), unitno=unitno)
+CALL Util_Display(msg="size: "//tostring(tsize), unitno=unitno)
 
 DO j = 1, tsize
   CALL Display(obj(j), msg="("//tostring(j)//"): ", unitno=unitno)

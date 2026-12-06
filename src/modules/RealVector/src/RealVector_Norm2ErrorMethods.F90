@@ -16,8 +16,10 @@
 !
 
 MODULE RealVector_Norm2ErrorMethods
-USE GlobalData, ONLY: I4B, DFP
-USE BaseType, ONLY: RealVector_, DOF_
+USE BaseType, ONLY: DOF_
+USE BaseType, ONLY: RealVector_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 
 IMPLICIT NONE
 PRIVATE
@@ -38,6 +40,7 @@ PUBLIC :: Norm2Error
 !
 ! Each vector has its own `DOF_` map, variable and degree of freedom.
 ! Both selections must have the same number of nodes.
+! In a debug build the program stops with ERROR STOP when they differ.
 !
 ! Formula:
 !
@@ -87,6 +90,9 @@ END INTERFACE Norm2Error
 !
 ! The `k`-th entry of `idofobj` pairs with the `k`-th entry of
 ! `idofobj2`. Both lists must have the same size.
+! Each pair must have the same number of nodes.
+! In a debug build the program stops with ERROR STOP when the list
+! sizes or the node counts differ.
 ! The result is one norm over all pairs, not a sum of norms.
 !
 ! Formula:
@@ -137,6 +143,7 @@ END INTERFACE Norm2Error
 ! `idofobj` is the global number of the degree of freedom.
 !
 ! Both selections must have the same number of nodes.
+! In a debug build the program stops with ERROR STOP when they differ.
 !
 ! Formula:
 !
@@ -182,6 +189,9 @@ END INTERFACE Norm2Error
 !
 ! The `k`-th entry of `idofobj` pairs with the `k`-th entry of
 ! `idofobj2`. Both lists must have the same size.
+! Each pair must have the same number of nodes.
+! In a debug build the program stops with ERROR STOP when the list
+! sizes or the node counts differ.
 ! The result is one norm over all pairs, not a sum of norms.
 !
 ! Formula:
@@ -229,6 +239,7 @@ END INTERFACE Norm2Error
 !
 ! Each vector has its own `DOF_` map, variable and components.
 ! Both selections must have the same number of nodes.
+! In a debug build the program stops with ERROR STOP when they differ.
 !
 ! Formula:
 !
@@ -284,6 +295,9 @@ END INTERFACE Norm2Error
 !
 ! The `k`-th entry of `timeCompoObj` pairs with the `k`-th entry of
 ! `timeCompoobj2`. Both lists must have the same size.
+! Each pair must have the same number of nodes.
+! In a debug build the program stops with ERROR STOP when the list
+! sizes or the node counts differ.
 ! The result is one norm over all pairs, not a sum of norms.
 !
 ! Formula:
@@ -340,6 +354,9 @@ END INTERFACE Norm2Error
 !
 ! The `k`-th entry of `spaceCompoObj` pairs with the `k`-th entry of
 ! `spaceCompoobj2`. Both lists must have the same size.
+! Each pair must have the same number of nodes.
+! In a debug build the program stops with ERROR STOP when the list
+! sizes or the node counts differ.
 ! The result is one norm over all pairs, not a sum of norms.
 !
 ! Formula:

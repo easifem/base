@@ -182,14 +182,12 @@ END INTERFACE Add
 ! summary: Adds a scaled scalar to a strided range of a real vector
 !
 ! Adds `scale * VALUE` to the entries `obj%val(istart:iend:stride)`.
-!
-! @note
-! `stride` must be positive.
-! @endnote
+! A negative `stride` walks the range backwards.
 !
 ! Examples
 !
 ! - [test 3](|base|RealVector/examples/Add_test_3.F90)
+! - [test 10](|base|RealVector/examples/Add_test_10.F90)
 !
 ! See also: [[obj_Add7]]
 
@@ -216,15 +214,22 @@ END INTERFACE Add
 !
 ! Adds `scale * VALUE(i)` to the i-th entry of the range
 ! `obj%val(istart:iend:stride)`.
+! A negative `stride` walks the range backwards, so `VALUE(1)` goes
+! to `obj%val(istart)`.
+! Only the entries of the range change. The number of entries is
+! `(iend - istart + stride) / stride`. An empty range changes nothing.
 !
 ! @note
-! `SIZE(VALUE)` must equal the number of entries in the range.
-! `stride` must be positive.
+! `SIZE(VALUE)` must be at least the number of entries in the range.
+! Extra entries of `VALUE` are not used. In a DEBUG build a shorter
+! `VALUE` stops the program with an error.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 3](|base|RealVector/examples/Add_test_3.F90)
+! - [test 10](|base|RealVector/examples/Add_test_10.F90)
+! - [test 11](|base|RealVector/examples/Add_test_11.F90)
 !
 ! See also: [[obj_Add6]]
 
@@ -969,10 +974,14 @@ END INTERFACE Add
 !
 ! Adds `scale * VALUE` to `obj`. Column `j` of `VALUE` holds the values
 ! of the global degree of freedom `j` at all nodes. Row `i` is node `i`.
+! For each dof, only the rows of its nodes are used. The number of
+! rows must be at least the largest node count of the dofs. The dofs
+! may have different node counts.
 !
 ! Examples
 !
 ! - [test 8](|base|RealVector/examples/Add_test_8.F90)
+! - [test 11](|base|RealVector/examples/Add_test_11.F90)
 !
 ! See also: [[obj_Add28]]
 
@@ -999,6 +1008,8 @@ END INTERFACE Add
 !
 ! Adds `scale * VALUE` to the global degree of freedom `idof` of `obj`.
 ! `VALUE(i)` goes to the node `i`.
+! `SIZE(VALUE)` must be at least the node count of `idof`. Extra
+! entries are not used.
 !
 ! Examples
 !
@@ -1152,15 +1163,19 @@ END INTERFACE Add
 ! Adds `scale * VALUE(istart_value:iend_value:stride_value)` to the
 ! entries `istart:iend:stride` of `obj`.
 ! The number of entries is `(iend - istart + stride) / stride`.
+! Either stride may be negative. The k-th entry of the `VALUE` range
+! goes to the k-th entry of the `obj` range.
 !
-! @note
-! `iend_value` is not used. The count of entries comes from `istart`,
-! `iend` and `stride`.
-! @endnote
+! The count of entries comes from `istart`, `iend` and `stride`.
+! `iend_value` is used only for a check in a debug build.
+! There the program stops with an error message when the `VALUE`
+! range and the `obj` range have different lengths.
+! An empty `obj` range does nothing and skips the check.
 !
 ! Examples
 !
 ! - [test 3](|base|RealVector/examples/Add_test_3.F90)
+! - [test 10](|base|RealVector/examples/Add_test_10.F90)
 !
 ! See also: [[obj_Add31]]
 

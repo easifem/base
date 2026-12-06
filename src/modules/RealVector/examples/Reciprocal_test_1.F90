@@ -2,8 +2,9 @@
 ! date: 2026-11-28
 ! summary: Testing Reciprocal, obj1 = 1 / obj2 entry by entry
 !
-! Reciprocal does not allocate obj1. With check_divide_by_zero =
-! .TRUE., the entries of obj1 where obj2 is zero are left unchanged.
+! Here obj1 is already allocated with the right size. With
+! check_divide_by_zero = .TRUE., the entries of obj1 where obj2 is zero
+! are left unchanged.
 
 PROGRAM main
 USE BaseType, ONLY: RealVector_

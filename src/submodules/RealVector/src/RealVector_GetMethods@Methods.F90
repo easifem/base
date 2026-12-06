@@ -61,7 +61,20 @@ END PROCEDURE obj_GetPointer2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetIndex1
-Ans = MINLOC(ABS(obj%val - VALUE), 1)
+INTEGER(I4B) :: ii
+REAL(DFP) :: tol0
+
+Ans = 0
+IF (.NOT. ALLOCATED(obj%val)) RETURN
+
+tol0 = INPUT(default=1.0E-10_DFP, option=tol)
+
+DO ii = 1, SIZE(obj%val)
+  IF (ABS(obj%val(ii) - VALUE) .LE. tol0) THEN
+    Ans = ii
+    RETURN
+  END IF
+END DO
 END PROCEDURE obj_GetIndex1
 
 !----------------------------------------------------------------------------
@@ -74,12 +87,12 @@ INTEGER(I4B) :: i, j, m
 LOGICAL(LGT), ALLOCATABLE :: Search(:)
 REAL(DFP) :: tol0
 
-tol0 = INPUT(default=REAL(1.0E-10, DFP), option=tol)
+tol0 = INPUT(default=1.0E-10_DFP, option=tol)
 m = SIZE(VALUE)
 ALLOCATE (Search(m), Ans(m))
 Search = .TRUE.
 Ans = 0
-DO i = 1, SIZE(obj%val)
+DO i = 1, SafeSize(obj%val)
   DO j = 1, m
     IF (Search(j)) THEN
       IF (ABS(VALUE(j) - obj%val(i)) .LE. tol0) THEN
@@ -99,11 +112,11 @@ MODULE PROCEDURE obj_isPresent1
 INTEGER(I4B) :: i
 REAL(DFP) :: tol0
 Ans = .FALSE.
-tol0 = INPUT(default=REAL(1.0E-10, DFP), option=tol)
-DO i = 1, SIZE(obj%val)
+tol0 = INPUT(default=1.0E-10_DFP, option=tol)
+DO i = 1, SafeSize(obj%val)
   IF (ABS(obj%val(i) - VALUE) .LE. tol0) THEN
     Ans = .TRUE.
-    EXIT
+    RETURN
   END IF
 END DO
 END PROCEDURE obj_isPresent1
@@ -117,12 +130,12 @@ INTEGER(I4B) :: i, m, j
 REAL(DFP) :: tol0
 LOGICAL(LGT), ALLOCATABLE :: Search(:)
 
-tol0 = INPUT(default=REAL(1.0E-10, DFP), option=tol)
+tol0 = INPUT(default=1.0E-10_DFP, option=tol)
 m = SIZE(VALUE)
 ALLOCATE (Ans(m), Search(m))
 Search = .TRUE.
 Ans = .FALSE.
-DO i = 1, SIZE(obj%val)
+DO i = 1, SafeSize(obj%val)
   DO j = 1, m
     IF (Search(j)) THEN
       IF (ABS(VALUE(j) - obj%val(i)) .LE. tol0) THEN
@@ -168,17 +181,7 @@ END PROCEDURE obj_Get2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get3
-INTEGER(I4B) :: tsize, ii, jj
-
-tsize = 1_I4B + (iend - istart) / stride
-ALLOCATE (ans(tsize))
-
-jj = 0
-
-DO ii = istart, iend, stride
-  jj = jj + 1
-  ans(jj) = INT(obj%val(ii), kind=I4B)
-END DO
+ans = INT(obj%val(istart:iend:stride), kind=I4B)
 END PROCEDURE obj_Get3
 
 !----------------------------------------------------------------------------
@@ -246,18 +249,7 @@ END PROCEDURE obj_Get5b
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get6
-INTEGER(I4B) :: tsize, ii, jj
-
-tsize = 1_I4B + (iend - istart) / stride
-ALLOCATE (ans(tsize))
-
-jj = 0
-
-DO ii = istart, iend, stride
-  jj = jj + 1
-  ans(jj) = obj%val(ii)
-END DO
-
+ans = obj%val(istart:iend:stride)
 END PROCEDURE obj_Get6
 
 !----------------------------------------------------------------------------
@@ -279,9 +271,11 @@ r1 = 0
 r2 = 0
 
 DO i = 1, N
-  r1 = r2 + 1
-  r2 = r2 + RealVector_SIZE(obj(i))
-  val(r1:r2) = obj(i)%val
+  IF (RealVector_SIZE(obj(i)) .GT. 0) THEN
+    r1 = r2 + 1
+    r2 = r2 + RealVector_SIZE(obj(i))
+    val(r1:r2) = obj(i)%val
+  END IF
 END DO
 
 END PROCEDURE obj_Get7
@@ -307,7 +301,7 @@ END PROCEDURE obj_Get8
 MODULE PROCEDURE obj_Get9
 INTEGER(I4B) :: N, i, M
 N = SIZE(obj)
-M = 1 + (iend - istart) / stride
+M = MAX(0_I4B, (iend - istart + stride) / stride)
 ALLOCATE (val(M * N))
 DO i = 1, N
   val((i - 1) * M + 1:i * M) = obj(i)%val(istart:iend:stride)
@@ -323,13 +317,17 @@ INTEGER(I4B) :: N, i, tNodes, r1, r2
 N = SIZE(obj)
 tNodes = 0
 DO i = 1, N
-  tNodes = tNodes + SIZE(obj(i)%val)
+  tNodes = tNodes + SafeSize(obj(i)%val)
 END DO
 ALLOCATE (val(tNodes))
-tNodes = 0; r1 = 0; r2 = 0
+r2 = 0
 DO i = 1, N
-  r1 = r2 + 1; r2 = r2 + SIZE(obj(i)%val)
-  val(r1:r2) = obj(i)%val
+  tNodes = SafeSize(obj(i)%val)
+  IF (tNodes .GT. 0) THEN
+    r1 = r2 + 1
+    r2 = r2 + tNodes
+    val(r1:r2) = obj(i)%val
+  END IF
 END DO
 END PROCEDURE obj_Get10a
 
@@ -342,13 +340,17 @@ INTEGER(I4B) :: N, i, tNodes, r1, r2
 N = SIZE(obj)
 tNodes = 0
 DO i = 1, N
-  tNodes = tNodes + SIZE(obj(i)%val)
+  tNodes = tNodes + SafeSize(obj(i)%val)
 END DO
 ALLOCATE (val(tNodes))
-tNodes = 0; r1 = 0; r2 = 0
+r2 = 0
 DO i = 1, N
-  r1 = r2 + 1; r2 = r2 + SIZE(obj(i)%val)
-  val(r1:r2) = obj(i)%val
+  tNodes = SafeSize(obj(i)%val)
+  IF (tNodes .GT. 0) THEN
+    r1 = r2 + 1
+    r2 = r2 + tNodes
+    val(r1:r2) = obj(i)%val
+  END IF
 END DO
 END PROCEDURE obj_Get10b
 
@@ -387,7 +389,7 @@ END PROCEDURE obj_Get11b
 MODULE PROCEDURE obj_Get12a
 INTEGER(I4B) :: N, i, M
 N = SIZE(obj)
-M = 1 + (iend - istart) / stride
+M = MAX(0_I4B, (iend - istart + stride) / stride)
 ALLOCATE (val(M * N))
 DO i = 1, N
   val((i - 1) * M + 1:i * M) = obj(i)%val(istart:iend:stride)
@@ -401,7 +403,7 @@ END PROCEDURE obj_Get12a
 MODULE PROCEDURE obj_Get12b
 INTEGER(I4B) :: N, i, M
 N = SIZE(obj)
-M = 1 + (iend - istart) / stride
+M = MAX(0_I4B, (iend - istart + stride) / stride)
 ALLOCATE (val(M * N))
 DO i = 1, N
   val((i - 1) * M + 1:i * M) = obj(i)%val(istart:iend:stride)
@@ -508,13 +510,17 @@ INTEGER(I4B) :: N, i, tNodes, r1, r2
 N = SIZE(obj)
 tNodes = 0
 DO i = 1, N
-  tNodes = tNodes + SIZE(obj(i)%val)
+  tNodes = tNodes + SafeSize(obj(i)%val)
 END DO
 ALLOCATE (val(tNodes))
-tNodes = 0; r1 = 0; r2 = 0
+r2 = 0
 DO i = 1, N
-  r1 = r2 + 1; r2 = r2 + SIZE(obj(i)%val)
-  val(r1:r2) = obj(i)%val
+  tNodes = SafeSize(obj(i)%val)
+  IF (tNodes .GT. 0) THEN
+    r1 = r2 + 1
+    r2 = r2 + tNodes
+    val(r1:r2) = obj(i)%val
+  END IF
 END DO
 END PROCEDURE obj_Get22
 
@@ -539,7 +545,7 @@ END PROCEDURE obj_Get23
 MODULE PROCEDURE obj_Get24
 INTEGER(I4B) :: N, i, M
 N = SIZE(obj)
-M = 1 + (iend - istart) / stride
+M = MAX(0_I4B, (iend - istart + stride) / stride)
 ALLOCATE (val(M * N))
 DO i = 1, N
   val((i - 1) * M + 1:i * M) = obj(i)%val(istart:iend:stride)
