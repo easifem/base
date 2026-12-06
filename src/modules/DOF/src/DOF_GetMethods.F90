@@ -39,6 +39,7 @@ PUBLIC :: GetNodeLoc
 PUBLIC :: GetNodeLoc_
 PUBLIC :: GetIndex
 PUBLIC :: GetIndex_
+PUBLIC :: NameToIndex
 
 !----------------------------------------------------------------------------
 !                                                  DOFStartIndex@GetMethods
@@ -454,7 +455,7 @@ END INTERFACE OPERATOR(.Names.)
 !
 ! - [test 1](|base|DOF/examples/Names_test_1.F90)
 !
-! See also: [[obj_names1]], [[NameToIndex]]
+! See also: [[obj_names1]], [[obj_NameToIndex]]
 
 INTERFACE OPERATOR(.Names.)
   MODULE PURE FUNCTION obj_names2(obj, ii) RESULT(ans)
@@ -477,20 +478,25 @@ END INTERFACE OPERATOR(.Names.)
 !
 ! This function returns the index of the physical variable called
 ! `Name`.
-! It returns 0 if no variable has this name.
+! It returns 0 if no variable has this name, or if `obj` is not
+! initiated.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/NameToIndex_test_1.F90)
 !
 ! See also: [[obj_names2]]
 
-INTERFACE
-  MODULE PURE FUNCTION NameToIndex(obj, Name) RESULT(ans)
+INTERFACE NameToIndex
+  MODULE PURE FUNCTION obj_NameToIndex(obj, Name) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
     !! degree of freedom object
     CHARACTER(1), INTENT(IN) :: Name
     !! one-character name of the physical variable
     INTEGER(I4B) :: ans
     !! index of the variable, or 0 if not found
-  END FUNCTION NameToIndex
-END INTERFACE
+  END FUNCTION obj_NameToIndex
+END INTERFACE NameToIndex
 
 !----------------------------------------------------------------------------
 !                                                tspacecomponents@GetMethod

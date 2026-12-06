@@ -16,16 +16,13 @@
 !
 
 SUBMODULE(DOF_GetValueMethods) Methods
-USE GlobalData, ONLY: DOF_FMT, NODES_FMT
-
+USE DOF_GetMethods, ONLY: GetIDOF
+USE DOF_GetMethods, ONLY: GetNodeLoc
+USE DOF_GetMethods, ONLY: OPERATOR(.tdof.)
+USE DOF_GetMethods, ONLY: OPERATOR(.tNodes.)
+USE GlobalData, ONLY: DOF_FMT
+USE GlobalData, ONLY: NODES_FMT
 USE ReallocateUtility, ONLY: Reallocate
-
-USE DOF_GetMethods, ONLY: OPERATOR(.tdof.), &
-                          GetNodeLoc, &
-                          GetIndex_, &
-                          GetIDOF, &
-                          OPERATOR(.tNodes.), &
-                          GetNodeLoc
 
 IMPLICIT NONE
 
@@ -47,10 +44,10 @@ END PROCEDURE obj_GetValue1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetValue2
-INTEGER(I4B) :: m, n, i, k
+INTEGER(I4B) :: m, i, k
 LOGICAL(LGT) :: abool
 
-k = obj%valmap(idof(1) + 1) - obj%valmap(idof(1))
+k = 0
 m = SIZE(idof)
 
 DO i = 1, m
@@ -168,7 +165,7 @@ MODULE PROCEDURE obj_GetValue_2
 INTEGER(I4B) :: m, n, i, k, tdof
 LOGICAL(LGT) :: abool
 
-k = obj%valmap(idof(1) + 1) - obj%valmap(idof(1))
+k = 0
 m = SIZE(idof)
 
 DO i = 1, m
@@ -320,19 +317,30 @@ END PROCEDURE obj_GetValue_5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetValue_6
-INTEGER(I4B) :: ii, jj, kk
-INTEGER(I4B), ALLOCATABLE :: indx(:)
+INTEGER(I4B) :: ii, jj, tdof, nn
 
-tsize = .tdof.obj
-tsize = tsize * SIZE(nodenum)
-ALLOCATE (indx(tsize))
-CALL GetIndex_(obj=obj, nodenum=nodenum, ans=indx, tsize=tsize)
+tdof = .tdof.obj
+nn = SIZE(nodenum)
+tsize = tdof * nn
 
-DO CONCURRENT(ii=1:tsize)
-  v(ii) = val(indx(ii))
+IF (obj%storageFMT .EQ. NODES_FMT) THEN
+  ! node by node
+  DO ii = 1, nn
+    DO jj = 1, tdof
+      v((ii - 1) * tdof + jj) = &
+        val(GetNodeLoc(obj=obj, nodenum=nodenum(ii), idof=jj))
+    END DO
+  END DO
+  RETURN
+END IF
+
+! degree of freedom by degree of freedom
+DO jj = 1, tdof
+  DO ii = 1, nn
+    v((jj - 1) * nn + ii) = &
+      val(GetNodeLoc(obj=obj, nodenum=nodenum(ii), idof=jj))
+  END DO
 END DO
-
-DEALLOCATE (indx)
 
 END PROCEDURE obj_GetValue_6
 
@@ -357,14 +365,14 @@ END PROCEDURE obj_GetValue_7
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetValue_8
-INTEGER(I4B) :: ii, jj, s(3)
+INTEGER(I4B) :: jj, s(3)
 
 tsize = obj.tNodes.idof
 s = GetNodeLoc(obj=obj, idof=idof)
 
+! the position in v follows from jj, so no shared index is needed
 DO CONCURRENT(jj=s(1):s(2):s(3))
-  ii = INT((jj - s(1) + s(3)) / s(3))
-  v(ii) = val(jj)
+  v((jj - s(1)) / s(3) + 1) = val(jj)
 END DO
 
 END PROCEDURE obj_GetValue_8

@@ -182,21 +182,22 @@ ans = ACHAR(obj%map(ii, 1))
 END PROCEDURE obj_names2
 
 !----------------------------------------------------------------------------
-!                                                                 IndexOF
+!                                                               NameToIndex
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE NameToIndex
+MODULE PROCEDURE obj_NameToIndex
 INTEGER(I4B) :: n, i, ic
+ans = 0
+IF (.NOT. ALLOCATED(obj%map)) RETURN
 n = SIZE(obj%map, 1) - 1
 ic = ICHAR(Name)
-ans = 0
-DO i = 1, n
+nameLoop: DO i = 1, n
   IF (obj%map(i, 1) .EQ. ic) THEN
     ans = i
-    EXIT
+    EXIT nameLoop
   END IF
-END DO
-END PROCEDURE NameToIndex
+END DO nameLoop
+END PROCEDURE obj_NameToIndex
 
 !----------------------------------------------------------------------------
 !                                                            tspacecomponents
@@ -216,7 +217,7 @@ END PROCEDURE obj_tspacecomponents
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_spacecomponents1
-INTEGER(I4B) :: n, i
+INTEGER(I4B) :: i
 CALL Reallocate(ans, SIZE(obj%map, 1) - 1)
 DO i = 1, SIZE(ans)
   ans(i) = obj%map(i, 2)
@@ -249,7 +250,7 @@ END PROCEDURE obj_ttimecomponents
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_timecomponents1
-INTEGER(I4B) :: n, i
+INTEGER(I4B) :: i
 CALL Reallocate(ans, SIZE(obj%map, 1) - 1)
 DO i = 1, SIZE(ans)
   ans(i) = obj%map(i, 3)
@@ -653,7 +654,6 @@ INTEGER(I4B) :: ii, tempsize, tnode, tspacecompo
 
 tempsize = SIZE(timecompo)
 tnode = SIZE(nodenum)
-tsize = tempsize * tnode
 tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 
 idofs = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
@@ -690,7 +690,6 @@ INTEGER(I4B) :: ii, tempsize, tnode, tspacecompo
 
 tempsize = SIZE(spacecompo)
 tnode = SIZE(nodenum)
-tsize = tempsize * tnode
 tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 
 idofs = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &

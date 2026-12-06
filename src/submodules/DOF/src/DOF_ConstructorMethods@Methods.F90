@@ -16,8 +16,9 @@
 !
 
 SUBMODULE(DOF_ConstructorMethods) Methods
-USE ReallocateUtility, ONLY: Reallocate
 USE DOF_GetMethods, ONLY: OPERATOR(.tNodes.)
+USE GlobalData, ONLY: FMT_NODES
+USE ReallocateUtility, ONLY: Reallocate
 
 IMPLICIT NONE
 CONTAINS
@@ -137,12 +138,12 @@ END PROCEDURE obj_Constructor1
 !                                                                DOF_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE obj_Constructor_1
+MODULE PROCEDURE obj_Constructor2
 ALLOCATE (obj)
 CALL Initiate(obj=obj, names=names, tNodes=tNodes, &
               spacecompo=spacecompo, timecompo=timecompo, &
               storageFMT=storageFMT)
-END PROCEDURE obj_Constructor_1
+END PROCEDURE obj_Constructor2
 
 !----------------------------------------------------------------------------
 !                                                             Deallocate
@@ -151,6 +152,7 @@ END PROCEDURE obj_Constructor_1
 MODULE PROCEDURE obj_Deallocate
 IF (ALLOCATED(obj%map)) DEALLOCATE (obj%map)
 IF (ALLOCATED(obj%valMap)) DEALLOCATE (obj%valMap)
+obj%storageFMT = FMT_NODES
 obj%mapRow = 0
 obj%valMapSize = 0
 END PROCEDURE obj_Deallocate

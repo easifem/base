@@ -116,7 +116,8 @@ END INTERFACE Display
 ! degree of freedom, using the layout stored in `obj`.
 !
 ! It passes `msg` to [[dof_Display2]], which writes it first.
-! If `Vec` holds no values, it writes nothing, not even `msg`.
+! If `Vec%val` is not allocated, it writes `msg` and
+! `vec%val allocated: F`, then returns.
 !
 ! Examples
 !

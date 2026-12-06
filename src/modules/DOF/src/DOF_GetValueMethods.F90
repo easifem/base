@@ -91,10 +91,13 @@ END INTERFACE GetValue
 ! It allocates `v`. The number of rows is `SIZE(idof)`.
 ! If `force3D` is `.TRUE.` and `SIZE(idof)` is less than 3, `v` has
 ! 3 rows. The extra rows are zero.
+! If `idof` is empty and `force3D` is not `.TRUE.`, `v` has shape
+! `(0, 0)`.
 !
 ! Examples
 !
 ! - [test 2](|base|DOF/examples/GetValue_test_2.F90)
+! - [test 4](|base|DOF/examples/GetValue_test_4.F90)
 !
 ! See also: [[obj_GetValue_2]]
 
@@ -287,6 +290,7 @@ END INTERFACE GetValue_
 ! in `ncol`. `nrow` is `SIZE(idof)`.
 ! If `force3D` is `.TRUE.` and `SIZE(idof)` is less than 3, `nrow` is 3.
 ! The routine sets the extra rows `v(SIZE(idof)+1:3, 1:ncol)` to zero.
+! If `idof` is empty, `ncol` is 0.
 !
 ! @note
 ! `v` must have at least `nrow` rows and `ncol` columns.
@@ -295,6 +299,7 @@ END INTERFACE GetValue_
 ! Examples
 !
 ! - [test 2](|base|DOF/examples/GetValue__test_2.F90)
+! - [test 4](|base|DOF/examples/GetValue_test_4.F90)
 !
 ! See also: [[obj_GetValue2]]
 

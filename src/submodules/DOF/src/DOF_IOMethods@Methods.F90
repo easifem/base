@@ -99,9 +99,16 @@ END PROCEDURE dof_Display2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE dof_Display3
-IF (ALLOCATED(vec%val)) THEN
-  CALL Display(vec=vec%val, obj=obj, msg=msg, unitNo=unitNo)
+LOGICAL(LGT) :: isok
+
+isok = ALLOCATED(vec%val)
+IF (.NOT. isok) THEN
+  CALL MyDisplay(msg, unitNo=unitNo)
+  CALL MyDisplay(isok, "vec%val allocated: ", unitNo=unitNo)
+  RETURN
 END IF
+
+CALL Display(vec=vec%val, obj=obj, msg=msg, unitNo=unitNo)
 END PROCEDURE dof_Display3
 
 END SUBMODULE Methods
