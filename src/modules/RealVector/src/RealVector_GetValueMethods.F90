@@ -1673,6 +1673,11 @@ END INTERFACE GetValue_
 ! The first entry goes to `VALUE(istart_value)`.
 ! The next entries follow with step `stride_value`.
 ! `tsize` is `(iend - istart + stride) / stride`.
+! A negative `stride` reads the range backwards, with `istart` larger
+! than `iend`.
+! A negative `stride_value` writes `VALUE` backwards from
+! `istart_value`.
+! An empty range gives `tsize = 0`.
 !
 ! @note
 ! `VALUE` needs room for `tsize` entries from `istart_value` with step
@@ -1686,6 +1691,8 @@ END INTERFACE GetValue_
 ! Examples
 !
 ! - [test 6](|base|RealVector/examples/GetValue__test_6.F90)
+! - [test 7](|base|RealVector/examples/GetValue__test_7.F90)
+!   uses negative strides
 !
 ! See also: [[obj_GetValue_27]]
 

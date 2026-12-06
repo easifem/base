@@ -561,9 +561,20 @@ END PROCEDURE obj_GetValue_27
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetValue_28
+INTEGER(I4B) :: ix, iy
 tsize = (iend - istart + stride) / stride
-CALL F77_Copy(N=tsize, X=obj%val(istart:), INCX=stride, &
-              Y=VALUE(istart_value:), INCY=stride_value)
+IF (tsize .LE. 0) THEN
+  tsize = 0
+  RETURN
+END IF
+! For a negative stride BLAS walks the array from its end, so pass the
+! lowest index of the range.
+ix = istart
+IF (stride .LT. 0) ix = istart + (tsize - 1) * stride
+iy = istart_value
+IF (stride_value .LT. 0) iy = istart_value + (tsize - 1) * stride_value
+CALL F77_Copy(N=tsize, X=obj%val(ix:), INCX=stride, &
+              Y=VALUE(iy:), INCY=stride_value)
 END PROCEDURE obj_GetValue_28
 
 !----------------------------------------------------------------------------
