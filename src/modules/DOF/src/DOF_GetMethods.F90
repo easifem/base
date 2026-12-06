@@ -316,8 +316,10 @@ END INTERFACE
 ! It is available as the operator `.tDOF.`.
 !
 ! @note
-! `ivar` must be between 1 and the number of names. Without
-! `DEBUG_VER`, the function does not check this.
+! Call `Initiate` first. `ivar` must be between 1 and the number of
+! names. With `DEBUG_VER`, the function stops with `ERROR STOP` when
+! `map` is not allocated or `ivar` is out of range. Without
+! `DEBUG_VER`, it does not check this.
 ! @endnote
 !
 ! Examples

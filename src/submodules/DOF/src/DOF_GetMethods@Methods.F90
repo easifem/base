@@ -120,17 +120,20 @@ END PROCEDURE obj_tdof2
 
 MODULE PROCEDURE obj_tdof3
 #ifdef DEBUG_VER
-INTEGER(I4B) :: i
 LOGICAL(LGT) :: isok
-ans = 0
 
-i = SIZE(obj%map, 1) - 1
-isok = ALLOCATED(obj%map) .AND. (ivar .LE. i)
-IF (isok) ans = obj%map(ivar, 4)
+isok = ALLOCATED(obj%map)
+IF (.NOT. isok) THEN
+  ERROR STOP "DOF_GetMethods@Methods.F90:obj_tdof3: map is not allocated"
+END IF
 
-#else
-ans = obj%map(ivar, 4)
+isok = (ivar .GE. 1) .AND. (ivar .LE. SIZE(obj%map, 1) - 1)
+IF (.NOT. isok) THEN
+  ERROR STOP "DOF_GetMethods@Methods.F90:obj_tdof3: ivar is out of range"
+END IF
 #endif
+
+ans = obj%map(ivar, 4)
 
 END PROCEDURE obj_tdof3
 
