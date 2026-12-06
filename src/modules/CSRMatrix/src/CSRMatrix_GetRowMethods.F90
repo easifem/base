@@ -34,20 +34,16 @@ PUBLIC :: GetRow
 ! This routine copies the row `irow` of `obj` into the dense vector
 ! `VALUE`. It does not depend on the storage pattern of the matrix.
 !
-! If `addContribution` is absent, the routine does the following.
+! If `addContribution` is absent or `.FALSE.`, the routine does the
+! following.
 !
 ! 1. It sets all entries of `VALUE` to zero.
 ! 2. It copies the nonzero entries of the row into `VALUE`.
 !
 ! In this case `scale` is not used.
 !
-! If `addContribution` is present, the routine adds `scale * row` to
+! If `addContribution` is `.TRUE.`, the routine adds `scale * row` to
 ! `VALUE` and keeps the other entries. The default of `scale` is 1.
-!
-! @warning
-! Only the presence of `addContribution` is tested, not its value.
-! Passing `.FALSE.` also adds the row.
-! @endwarning
 !
 ! @note
 ! `SIZE(VALUE)` must be at least the number of columns of `obj`.
@@ -58,6 +54,7 @@ PUBLIC :: GetRow
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetRow_test_1.F90)
+! - [test 6](|base|CSRMatrix/examples/GetRow_test_6.F90)
 !
 ! See also: [[CSRMatrix_GetRowMethods:obj_GetRow1b]]
 
@@ -72,9 +69,9 @@ INTERFACE GetRow
     !! columns of obj
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor of the row, default 1; used only if `addContribution`
-    !! is present
+    !! is `.TRUE.`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, the scaled row is added to VALUE
+    !! if `.TRUE.`, the scaled row is added to VALUE; default `.FALSE.`
   END SUBROUTINE obj_GetRow1
 END INTERFACE GetRow
 
@@ -90,20 +87,16 @@ END INTERFACE GetRow
 ! vector `VALUE`. It does not depend on the storage pattern of the
 ! matrix.
 !
-! If `addContribution` is absent, the routine does the following.
+! If `addContribution` is absent or `.FALSE.`, the routine does the
+! following.
 !
 ! 1. It sets all entries of `VALUE` to zero.
 ! 2. It adds each row to `VALUE`.
 !
 ! In this case `scale` is not used.
 !
-! If `addContribution` is present, the routine adds `scale` times each
+! If `addContribution` is `.TRUE.`, the routine adds `scale` times each
 ! row to `VALUE`. The default of `scale` is 1.
-!
-! @warning
-! Only the presence of `addContribution` is tested, not its value.
-! Passing `.FALSE.` also adds the rows.
-! @endwarning
 !
 ! @note
 ! `SIZE(VALUE)` must be at least the number of columns of `obj`.
@@ -115,6 +108,7 @@ END INTERFACE GetRow
 !
 ! - [test 2](|base|CSRMatrix/examples/GetRow_test_2.F90)
 ! - [test 5](|base|CSRMatrix/examples/GetRow_test_5.F90)
+! - [test 6](|base|CSRMatrix/examples/GetRow_test_6.F90)
 !
 ! See also: [[CSRMatrix_GetRowMethods:obj_GetRow1]]
 
@@ -129,9 +123,9 @@ INTERFACE GetRow
     !! columns of obj
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor of each row, default 1; used only if
-    !! `addContribution` is present
+    !! `addContribution` is `.TRUE.`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, the scaled rows are added to VALUE
+    !! if `.TRUE.`, the scaled rows are added to VALUE; default `.FALSE.`
   END SUBROUTINE obj_GetRow1b
 END INTERFACE GetRow
 
@@ -147,18 +141,14 @@ END INTERFACE GetRow
 ! gets that row into `VALUE`, as the version with `irow` does.
 ! The row index depends on the storage format of the matrix.
 !
-! If `addContribution` is absent, `VALUE` is set to the row. If it is
-! present, `scale * row` is added to `VALUE`. The default of `scale`
-! is 1.
+! If `addContribution` is absent or `.FALSE.`, `VALUE` is set to the
+! row. If it is `.TRUE.`, `scale * row` is added to `VALUE`. The
+! default of `scale` is 1.
 !
 ! @note
 ! The degrees of freedom are numbered continuously over all physical
 ! variables. The `idof` of the second variable does not start from 1.
 ! @endnote
-!
-! @warning
-! Only the presence of `addContribution` is tested, not its value.
-! @endwarning
 !
 ! Examples
 !
@@ -180,9 +170,9 @@ INTERFACE GetRow
     !! columns of obj
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor of the row, default 1; used only if `addContribution`
-    !! is present
+    !! is `.TRUE.`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, the scaled row is added to VALUE
+    !! if `.TRUE.`, the scaled row is added to VALUE; default `.FALSE.`
   END SUBROUTINE obj_GetRow2
 END INTERFACE GetRow
 
@@ -198,17 +188,13 @@ END INTERFACE GetRow
 ! Then it gets that row into `VALUE`, as the version with `irow` does.
 ! The row index depends on the storage format of the matrix.
 !
-! If `addContribution` is absent, `VALUE` is set to the row. If it is
-! present, `scale * row` is added to `VALUE`. The default of `scale`
-! is 1.
+! If `addContribution` is absent or `.FALSE.`, `VALUE` is set to the
+! row. If it is `.TRUE.`, `scale * row` is added to `VALUE`. The
+! default of `scale` is 1.
 !
 ! @note
 ! Here `idof` counts only the degrees of freedom of the variable `ivar`.
 ! @endnote
-!
-! @warning
-! Only the presence of `addContribution` is tested, not its value.
-! @endwarning
 !
 ! Examples
 !
@@ -232,9 +218,9 @@ INTERFACE GetRow
     !! columns of obj
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor of the row, default 1; used only if `addContribution`
-    !! is present
+    !! is `.TRUE.`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, the scaled row is added to VALUE
+    !! if `.TRUE.`, the scaled row is added to VALUE; default `.FALSE.`
   END SUBROUTINE obj_GetRow3
 END INTERFACE GetRow
 
@@ -251,13 +237,9 @@ END INTERFACE GetRow
 ! with `irow` does. The row index depends on the storage format of the
 ! matrix.
 !
-! If `addContribution` is absent, `VALUE` is set to the row. If it is
-! present, `scale * row` is added to `VALUE`. The default of `scale`
-! is 1.
-!
-! @warning
-! Only the presence of `addContribution` is tested, not its value.
-! @endwarning
+! If `addContribution` is absent or `.FALSE.`, `VALUE` is set to the
+! row. If it is `.TRUE.`, `scale * row` is added to `VALUE`. The
+! default of `scale` is 1.
 !
 ! Examples
 !
@@ -283,9 +265,9 @@ INTERFACE GetRow
     !! columns of obj
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor of the row, default 1; used only if `addContribution`
-    !! is present
+    !! is `.TRUE.`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, the scaled row is added to VALUE
+    !! if `.TRUE.`, the scaled row is added to VALUE; default `.FALSE.`
   END SUBROUTINE obj_GetRow4
 END INTERFACE GetRow
 
@@ -302,14 +284,9 @@ END INTERFACE GetRow
 ! `irow` does. The row index depends on the storage format of the
 ! matrix.
 !
-! If `addContribution` is absent, `VALUE` is set to the sum of the
-! rows. If it is
-! present, `scale` times each row is added to `VALUE`. The default of
-! `scale` is 1.
-!
-! @warning
-! Only the presence of `addContribution` is tested, not its value.
-! @endwarning
+! If `addContribution` is absent or `.FALSE.`, `VALUE` is set to the
+! sum of the rows. If it is `.TRUE.`, `scale` times each row is added
+! to `VALUE`. The default of `scale` is 1.
 !
 ! Examples
 !
@@ -336,9 +313,9 @@ INTERFACE GetRow
     !! columns of obj
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor of each row, default 1; used only if
-    !! `addContribution` is present
+    !! `addContribution` is `.TRUE.`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, the scaled rows are added to VALUE
+    !! if `.TRUE.`, the scaled rows are added to VALUE; default `.FALSE.`
   END SUBROUTINE obj_GetRow5
 END INTERFACE GetRow
 
@@ -355,14 +332,9 @@ END INTERFACE GetRow
 ! `irow` does. The row index depends on the storage format of the
 ! matrix.
 !
-! If `addContribution` is absent, `VALUE` is set to the sum of the
-! rows. If it is
-! present, `scale` times each row is added to `VALUE`. The default of
-! `scale` is 1.
-!
-! @warning
-! Only the presence of `addContribution` is tested, not its value.
-! @endwarning
+! If `addContribution` is absent or `.FALSE.`, `VALUE` is set to the
+! sum of the rows. If it is `.TRUE.`, `scale` times each row is added
+! to `VALUE`. The default of `scale` is 1.
 !
 ! Examples
 !
@@ -389,9 +361,9 @@ INTERFACE GetRow
     !! columns of obj
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor of each row, default 1; used only if
-    !! `addContribution` is present
+    !! `addContribution` is `.TRUE.`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, the scaled rows are added to VALUE
+    !! if `.TRUE.`, the scaled rows are added to VALUE; default `.FALSE.`
   END SUBROUTINE obj_GetRow6
 END INTERFACE GetRow
 
@@ -408,14 +380,9 @@ END INTERFACE GetRow
 ! as the version with a vector `irow` does. The row index depends on
 ! the storage format of the matrix.
 !
-! If `addContribution` is absent, `VALUE` is set to the sum of the
-! rows. If it is
-! present, `scale` times each row is added to `VALUE`. The default of
-! `scale` is 1.
-!
-! @warning
-! Only the presence of `addContribution` is tested, not its value.
-! @endwarning
+! If `addContribution` is absent or `.FALSE.`, `VALUE` is set to the
+! sum of the rows. If it is `.TRUE.`, `scale` times each row is added
+! to `VALUE`. The default of `scale` is 1.
 !
 ! Examples
 !
@@ -442,9 +409,9 @@ INTERFACE GetRow
     !! columns of obj
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor of each row, default 1; used only if
-    !! `addContribution` is present
+    !! `addContribution` is `.TRUE.`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, the scaled rows are added to VALUE
+    !! if `.TRUE.`, the scaled rows are added to VALUE; default `.FALSE.`
   END SUBROUTINE obj_GetRow7
 END INTERFACE GetRow
 
@@ -461,14 +428,9 @@ END INTERFACE GetRow
 ! as the version with a vector `irow` does. The row index depends on
 ! the storage format of the matrix.
 !
-! If `addContribution` is absent, `VALUE` is set to the sum of the
-! rows. If it is
-! present, `scale` times each row is added to `VALUE`. The default of
-! `scale` is 1.
-!
-! @warning
-! Only the presence of `addContribution` is tested, not its value.
-! @endwarning
+! If `addContribution` is absent or `.FALSE.`, `VALUE` is set to the
+! sum of the rows. If it is `.TRUE.`, `scale` times each row is added
+! to `VALUE`. The default of `scale` is 1.
 !
 ! Examples
 !
@@ -495,9 +457,9 @@ INTERFACE GetRow
     !! columns of obj
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
     !! scale factor of each row, default 1; used only if
-    !! `addContribution` is present
+    !! `addContribution` is `.TRUE.`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, the scaled rows are added to VALUE
+    !! if `.TRUE.`, the scaled rows are added to VALUE; default `.FALSE.`
   END SUBROUTINE obj_GetRow8
 END INTERFACE GetRow
 

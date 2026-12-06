@@ -31,6 +31,7 @@ CONTAINS
 MODULE PROCEDURE csrMat_getBlockRow1
 INTEGER(I4B) :: jj, kk, c(3), col_start, col_end
 REAL(DFP) :: alpha
+LOGICAL(LGT) :: isAdd
   !!
 #ifdef DEBUG_VER
   !!
@@ -87,9 +88,9 @@ col_start = c(1) ! start
 c = getNodeLoc(obj%csr%jdof, (obj%csr%jdof.DOFEndIndex.jvar))
 col_end = c(2) ! end
   !!
+isAdd = INPUT(default=.FALSE., option=addContribution)
   !!
-  !!
-IF (PRESENT(addContribution)) THEN
+IF (isAdd) THEN
     !!
   alpha = INPUT(Default=1.0_DFP, Option=scale)
     !!
@@ -124,6 +125,7 @@ END PROCEDURE csrMat_getBlockRow1
 MODULE PROCEDURE csrMat_getBlockRow1b
 INTEGER(I4B) :: ii, jj, kk, c(3), col_start, col_end
 REAL(DFP) :: alpha
+LOGICAL(LGT) :: isAdd
   !!
   !! start, end, stride of idof
   !!
@@ -132,9 +134,9 @@ col_start = c(1) ! start
 c = getNodeLoc(obj%csr%jdof, (obj%csr%jdof.DOFEndIndex.jvar))
 col_end = c(2) ! end
   !!
+isAdd = INPUT(default=.FALSE., option=addContribution)
   !!
-  !!
-IF (PRESENT(addContribution)) THEN
+IF (isAdd) THEN
     !!
   alpha = INPUT(Default=1.0_DFP, Option=scale)
     !!

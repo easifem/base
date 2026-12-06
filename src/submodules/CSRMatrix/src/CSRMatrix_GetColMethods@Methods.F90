@@ -31,6 +31,7 @@ CONTAINS
 MODULE PROCEDURE csrMat_getColumn1
 INTEGER(I4B) :: i, j
 REAL(DFP) :: alpha
+LOGICAL(LGT) :: isAdd
   !!
 #ifdef DEBUG_VER
   !!
@@ -44,7 +45,9 @@ IF (SIZE(value) .LT. obj%csr%nrow .OR. iColumn .GT. SIZE(obj, 2)) THEN
 END IF
 #endif
   !!
-IF (PRESENT(addContribution)) THEN
+isAdd = INPUT(default=.FALSE., option=addContribution)
+  !!
+IF (isAdd) THEN
     !!
   alpha = INPUT(default=1.0_DFP, option=scale)
     !!
@@ -87,10 +90,11 @@ END PROCEDURE csrMat_getColumn1
 MODULE PROCEDURE csrMat_getColumn1b
 INTEGER(I4B) :: i, j, k
 REAL(DFP) :: alpha
+LOGICAL(LGT) :: isAdd
   !!
+isAdd = INPUT(default=.FALSE., option=addContribution)
   !!
-  !!
-IF (PRESENT(addContribution)) THEN
+IF (isAdd) THEN
     !!
   alpha = INPUT(default=1.0_DFP, option=scale)
     !!
