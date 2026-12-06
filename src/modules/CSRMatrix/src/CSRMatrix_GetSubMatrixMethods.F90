@@ -99,10 +99,20 @@ END INTERFACE GetSubMatrixNNZ
 ! On return, `tsize` is the number of entries of `submat`. This is the
 ! number of entries written to `subIndices`.
 !
+! `submat` is a finished matrix. Its sparsity pattern is locked, and
+! `isSorted` is copied from `obj`. The diagonal positions are not
+! stored, so they are found on demand.
+!
+! `submat` gets the `matrixProp` of `obj` when all columns are
+! selected. Otherwise it is `"UNSYM"`, because dropping columns breaks
+! the symmetry.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetSubMatrix__test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/GetSubMatrix__test_2.F90)
+! - [test 3](|base|CSRMatrix/examples/GetSubMatrix_test_3.F90)
+!   checks the flags and `matrixProp` of `submat`
 !
 ! See also: [[obj_GetSubMatrix1]], [[obj_GetSubMatrixNNZ]]
 
@@ -151,11 +161,17 @@ END INTERFACE GetSubMatrix_
 !
 ! The routine allocates `subIndices` and its own work arrays.
 !
+! `submat` is a finished matrix. Its sparsity pattern is locked, and
+! `isSorted` is copied from `obj`. It gets the `matrixProp` of `obj`
+! when all columns are selected, and `"UNSYM"` otherwise.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetSubMatrix_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/GetSubMatrix_test_2.F90)
 !   refreshes the values of `submat` afterwards
+! - [test 3](|base|CSRMatrix/examples/GetSubMatrix_test_3.F90)
+!   checks the flags and `matrixProp` of `submat`
 !
 ! See also: [[obj_GetSubMatrix2]], [[obj_GetSubMatrix_1]]
 

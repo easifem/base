@@ -118,7 +118,15 @@ ncol = CSRMatrix_Size(obj, 2)
 CALL GetSubMatrixNNZ(obj=obj, cols=cols, selectCol=selectCol, ans=submat_nnz)
 
 ! CALL Reallocate(subIndices, submat_nnz)
-CALL CSRMatrix_Initiate(obj=submat, ncol=ncol, nrow=nrow, nnz=submat_nnz)
+! The submatrix keeps the matrix property of obj only if every column
+! is selected; dropping some columns breaks any symmetry.
+IF (ALL(selectCol(1:ncol))) THEN
+  CALL CSRMatrix_Initiate(obj=submat, ncol=ncol, nrow=nrow, &
+                          nnz=submat_nnz, matrixProp=obj%matrixProp)
+ELSE
+  CALL CSRMatrix_Initiate(obj=submat, ncol=ncol, nrow=nrow, &
+                          nnz=submat_nnz, matrixProp="UNSYM")
+END IF
 
 submat_nnz = 1
 CALL CSRMatrix_SetIA(obj=submat, irow=1, VALUE=submat_nnz)
@@ -150,6 +158,12 @@ DO irow = 1, nrow
 END DO
 
 tsize = submat_nnz - 1
+
+! The pattern is complete: lock it. Rows keep the order of obj.
+! idiag is not filled, so the diagonal is searched on demand.
+submat%csr%isSparsityLock = .TRUE.
+submat%csr%isSorted = obj%csr%isSorted
+submat%csr%isDiagStored = .FALSE.
 END PROCEDURE obj_GetSubMatrix_1
 
 !----------------------------------------------------------------------------
