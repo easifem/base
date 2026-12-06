@@ -1256,11 +1256,12 @@ END INTERFACE Add_
 ! index. If `isSorted` is true, it uses a faster algorithm that needs
 ! sorted column indices in each row.
 !
-!@note
-! The routine writes the result into the storage of `obj` and does not
-! make it larger. The pattern of `VALUE` must be part of the pattern of
-! `obj`.
-!@endnote
+! Without `isSameStructure`, the pattern of `VALUE` may have entries
+! that `obj` does not have. The result then has the union of both
+! patterns, and the routine updates the pattern and `nnz` of `obj`.
+! The unsorted algorithm puts the new entries at the end of each row,
+! so `obj` is then marked as unsorted. The stored positions of the
+! diagonal entries are cleared when the pattern changes.
 !
 ! `Add_` is the same routine under another generic name.
 !
@@ -1270,6 +1271,8 @@ END INTERFACE Add_
 !   with the same pattern, called through `Add` and `Add_`
 ! - [test 2](|base|CSRMatrix/examples/Add_test_5.F90)
 !   with different patterns, sorted and unsorted algorithms
+! - [test 3](|base|CSRMatrix/examples/Add_test_6.F90)
+!   `VALUE` has an entry outside the pattern of `obj`
 
 INTERFACE Add
   MODULE SUBROUTINE obj_Add15(obj, VALUE, scale, isSameStructure, &

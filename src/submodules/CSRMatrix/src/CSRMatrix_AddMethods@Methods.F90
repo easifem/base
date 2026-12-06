@@ -20,13 +20,14 @@
 ! summary: It contains method for setting values in [[CSRMatrix_]]
 
 SUBMODULE(CSRMatrix_AddMethods) Methods
-USE GlobalData, ONLY: FMT_NODES, FMT_DOF, NodesToDOF, DofToNodes
+USE ConvertUtility, ONLY: Convert, Convert_
+USE CSRSparsity_Method, ONLY: CSR_GetNNZ => GetNNZ
+USE CSRSparsity_Method, ONLY: CSR_SetIA => SetIA, CSR_SetJA => SetJA
 USE DOF_Method, ONLY: GetIndex, GetNodeLoc, OPERATOR(.tdof.), &
                       GetIndex_, GetNodeLoc_
-USE ConvertUtility, ONLY: Convert, Convert_
-USE CSRSparsity_Method, ONLY: CSR_SetIA => SetIA, CSR_SetJA => SetJA
-USE InputUtility, ONLY: Input
 USE F95_BLAS, ONLY: Scal, Copy
+USE GlobalData, ONLY: FMT_NODES, FMT_DOF, NodesToDOF, DofToNodes
+USE InputUtility, ONLY: Input
 USE ReallocateUtility, ONLY: Reallocate
 
 USE CSRMatrix_Method, ONLY: OPERATOR(.StorageFMT.), &
@@ -516,6 +517,8 @@ LOGICAL(LGT) :: isok
 
 LOGICAL(LGT) :: sameStructure0, isSorted0
 INTEGER(I4B) :: nrow, ncol, nzmax, ierr
+REAL(DFP), ALLOCATABLE :: tA(:)
+INTEGER(I4B), ALLOCATABLE :: tIA(:), tJA(:)
 
 sameStructure0 = Input(default=.FALSE., option=isSameStructure)
 
@@ -528,20 +531,33 @@ isSorted0 = Input(default=.FALSE., option=isSorted)
 
 nrow = CSRMatrix_SIZE(obj, 1)
 ncol = CSRMatrix_SIZE(obj, 2)
-nzmax = CSRMatrix_GetNNZ(obj)
+
+#ifdef DEBUG_VER
+isok = (CSRMatrix_SIZE(VALUE, 1) .EQ. nrow) .AND. &
+       (CSRMatrix_SIZE(VALUE, 2) .EQ. ncol)
+CALL AssertError1(isok, myName, modName, __LINE__, &
+                  "obj and VALUE do not have the same shape.")
+#endif
+
+! number of entries in the union of the two patterns
+nzmax = CSR_GetNNZ(obj1=obj%csr, obj2=VALUE%csr, op="+", &
+                   isSorted=isSorted0)
+
+! The result goes to new arrays: the input and output arrays of
+! CSRMatrixAPLSB must not be the same.
+ALLOCATE (tA(nzmax), tJA(nzmax), tIA(nrow + 1))
 
 IF (isSorted0) THEN
   CALL CSRMatrixAPLSBSorted( &
     nrow=nrow, ncol=ncol, a=obj%A, ja=obj%csr%ja, ia=obj%csr%ia, &
-    s=scale, b=VALUE%a, jb=VALUE%csr%ja, ib=VALUE%csr%ia, c=obj%A, &
-    jc=obj%csr%ja, ic=obj%csr%ia, nzmax=nzmax, ierr=ierr)
+    s=scale, b=VALUE%a, jb=VALUE%csr%ja, ib=VALUE%csr%ia, c=tA, &
+    jc=tJA, ic=tIA, nzmax=nzmax, ierr=ierr)
 
 ELSE
   CALL CSRMatrixAPLSB( &
     nrow=nrow, ncol=ncol, a=obj%A, ja=obj%csr%ja, ia=obj%csr%ia, &
     s=scale, b=VALUE%a, jb=VALUE%csr%ja, ib=VALUE%csr%ia, &
-    c=obj%A, jc=obj%csr%ja, ic=obj%csr%ia, nzmax=nzmax, &
-    ierr=ierr)
+    c=tA, jc=tJA, ic=tIA, nzmax=nzmax, ierr=ierr)
 END IF
 
 #ifdef DEBUG_VER
@@ -549,6 +565,20 @@ isok = ierr .EQ. 0
 CALL AssertError1(isok, myName, modName, __LINE__, &
                   "Some error occured while calling CSRMatrixAPLSB.")
 #endif
+
+! If VALUE adds new entries, the positions of the entries change.
+! The stored diagonal positions are then out of date. The unsorted
+! algorithm puts the new entries at the end of each row.
+IF (nzmax .NE. obj%csr%nnz) THEN
+  obj%csr%nnz = nzmax
+  obj%csr%isSorted = isSorted0
+  obj%csr%isDiagStored = .FALSE.
+  IF (ALLOCATED(obj%csr%idiag)) DEALLOCATE (obj%csr%idiag)
+END IF
+
+CALL MOVE_ALLOC(from=tA, to=obj%A)
+CALL MOVE_ALLOC(from=tJA, to=obj%csr%JA)
+CALL MOVE_ALLOC(from=tIA, to=obj%csr%IA)
 END PROCEDURE obj_Add15
 
 !----------------------------------------------------------------------------
