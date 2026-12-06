@@ -183,8 +183,14 @@ CALL SUBMAT(job, i1, i2, j1, j2, obj2%A, obj2%csr%JA, obj2%csr%IA,&
   & nrow, ncol, A, JA, IA)
 !!
 nnz = IA(nrow + 1) - 1
-CALL Initiate(obj=obj, A=A(1:nnz), IA=IA, JA=JA(1:nnz))
-obj%csr%ncol = ncol
+! A diagonal block keeps the property of obj2; others are unsymmetric
+IF (i1 .EQ. j1 .AND. i2 .EQ. j2) THEN
+  CALL Initiate(obj=obj, A=A(1:nnz), IA=IA, JA=JA(1:nnz), &
+                matrixProp=obj2%matrixProp, ncol=ncol)
+ELSE
+  CALL Initiate(obj=obj, A=A(1:nnz), IA=IA, JA=JA(1:nnz), &
+                matrixProp="UNSYM", ncol=ncol)
+END IF
 DEALLOCATE (IA, JA, A)
 END PROCEDURE obj_Initiate5
 

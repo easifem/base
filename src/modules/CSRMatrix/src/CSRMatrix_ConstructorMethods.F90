@@ -400,10 +400,17 @@ END INTERFACE ASSIGNMENT(=)
 ! of `obj2`.
 ! The block has `i2 - i1 + 1` rows and `j2 - j1 + 1` columns.
 ! Column indices of `obj` start at 1.
+! The row DOF of `obj` has one node per row, and the column DOF has
+! one node per column.
+!
+! A diagonal block (`i1 == j1` and `i2 == j2`) gets the matrix property
+! of `obj2`. Any other block gets `"UNSYM"`.
 !
 ! Examples
 !
 ! - [test 5](|base|CSRMatrix/examples/Initiate_test_5.F90)
+! - [test 8](|base|CSRMatrix/examples/Initiate_test_8.F90)
+!   checks the column DOF and the matrix property
 !
 ! See also: [[CSRMatrix_ConstructorMethods:obj_Initiate4]]
 
