@@ -37,7 +37,6 @@ PUBLIC :: Initiate
 PUBLIC :: RealMatrix
 PUBLIC :: Eye
 PUBLIC :: Convert
-PUBLIC :: RealMatrix_Pointer
 PUBLIC :: SYM
 PUBLIC :: SkewSym
 PUBLIC :: MakeDiagonalCopies
@@ -465,32 +464,6 @@ INTERFACE Convert
     !! total number of degrees of freedom per node
   END SUBROUTINE obj_Convert1
 END INTERFACE Convert
-
-!----------------------------------------------------------------------------
-!                                         Matrix_Pointer@ConstructorMethods
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2021-03-06
-! summary: Returns a pointer to a new `RealMatrix_` from its shape
-!
-! Declares a function that returns a pointer to a `RealMatrix_` with
-! `Dims(1)` rows and `Dims(2)` columns.
-!
-! @warning
-! No submodule implements this function. Do not call it.
-! @endwarning
-!
-! See also: [[RealMatrix_Method:Constructor1]]
-
-INTERFACE RealMatrix_Pointer
-  MODULE PURE FUNCTION Constructor_1(Dims) RESULT(obj)
-    CLASS(RealMatrix_), POINTER :: obj
-    !! the new matrix
-    INTEGER(I4B), INTENT(IN) :: Dims(2)
-    !! number of rows and columns
-  END FUNCTION Constructor_1
-END INTERFACE RealMatrix_Pointer
 
 !----------------------------------------------------------------------------
 !                                                    Sym@ConstructorMethods
