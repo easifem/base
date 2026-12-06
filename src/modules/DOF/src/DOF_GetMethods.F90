@@ -39,6 +39,7 @@ PUBLIC :: GetNodeLoc
 PUBLIC :: GetNodeLoc_
 PUBLIC :: GetIndex
 PUBLIC :: GetIndex_
+PUBLIC :: NameToIndex
 
 !----------------------------------------------------------------------------
 !                                                  DOFStartIndex@GetMethods
@@ -184,10 +185,12 @@ END INTERFACE
 ! named `varname`.
 ! It is available as `SIZE(obj, varname)` and as the operator
 ! `.tNodes.`.
+! If `obj` has no variable named `varname`, the function returns 0.
 !
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/tNodes_test_1.F90)
+! - [test 2](|base|DOF/examples/tNodes_test_2.F90)
 !
 ! See also: [[obj_tNodes2]]
 
@@ -314,8 +317,10 @@ END INTERFACE
 ! It is available as the operator `.tDOF.`.
 !
 ! @note
-! `ivar` must be between 1 and the number of names. Without
-! `DEBUG_VER`, the function does not check this.
+! Call `Initiate` first. `ivar` must be between 1 and the number of
+! names. With `DEBUG_VER`, the function stops with `ERROR STOP` when
+! `map` is not allocated or `ivar` is out of range. Without
+! `DEBUG_VER`, it does not check this.
 ! @endnote
 !
 ! Examples
@@ -347,15 +352,15 @@ END INTERFACE
 ! physical variables listed in `ivar`.
 ! It is available as the operator `.tDOF.`.
 !
-! @warning
-! The current code adds the rows `1` to `SIZE(ivar)` of the map. It
-! does not use the values of `ivar`. The result is correct only when
-! `ivar` is `[1, 2, ..., n]`.
-! @endwarning
+! @note
+! Each entry of `ivar` must be between 1 and the number of names.
+! Without `DEBUG_VER`, the function does not check this.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/tDOF_test_1.F90)
+! - [test 2](|base|DOF/examples/tDOF_test_2.F90)
 !
 ! See also: [[obj_tdof3]]
 
@@ -450,7 +455,7 @@ END INTERFACE OPERATOR(.Names.)
 !
 ! - [test 1](|base|DOF/examples/Names_test_1.F90)
 !
-! See also: [[obj_names1]], [[NameToIndex]]
+! See also: [[obj_names1]], [[obj_NameToIndex]]
 
 INTERFACE OPERATOR(.Names.)
   MODULE PURE FUNCTION obj_names2(obj, ii) RESULT(ans)
@@ -473,20 +478,25 @@ END INTERFACE OPERATOR(.Names.)
 !
 ! This function returns the index of the physical variable called
 ! `Name`.
-! It returns 0 if no variable has this name.
+! It returns 0 if no variable has this name, or if `obj` is not
+! initiated.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/NameToIndex_test_1.F90)
 !
 ! See also: [[obj_names2]]
 
-INTERFACE
-  MODULE PURE FUNCTION NameToIndex(obj, Name) RESULT(ans)
+INTERFACE NameToIndex
+  MODULE PURE FUNCTION obj_NameToIndex(obj, Name) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
     !! degree of freedom object
     CHARACTER(1), INTENT(IN) :: Name
     !! one-character name of the physical variable
     INTEGER(I4B) :: ans
     !! index of the variable, or 0 if not found
-  END FUNCTION NameToIndex
-END INTERFACE
+  END FUNCTION obj_NameToIndex
+END INTERFACE NameToIndex
 
 !----------------------------------------------------------------------------
 !                                                tspacecomponents@GetMethod
@@ -683,14 +693,14 @@ END INTERFACE OPERATOR(.timecomponents.)
 ! the same `map` and the same `valmap`.
 ! The first column of `map`, which holds the names, is not compared.
 !
-! @note
-! Call `Initiate` on both objects first. They must have the same sizes.
-! The function does not check this.
-! @endnote
+! It returns `.FALSE.` when `map` or `valmap` is allocated in one object
+! only, or when their shapes differ.
+! Two objects that are not initiated are equal.
 !
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/EQ_test_1.F90)
+! - [test 2](|base|DOF/examples/EQ_test_2.F90)
 !
 ! See also: [[obj_isNE]]
 
@@ -719,6 +729,7 @@ END INTERFACE OPERATOR(.EQ.)
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/EQ_test_1.F90)
+! - [test 2](|base|DOF/examples/EQ_test_2.F90)
 !
 ! See also: [[obj_isEqual]]
 

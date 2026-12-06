@@ -16,8 +16,9 @@
 !
 
 SUBMODULE(DOF_ConstructorMethods) Methods
-USE ReallocateUtility, ONLY: Reallocate
 USE DOF_GetMethods, ONLY: OPERATOR(.tNodes.)
+USE GlobalData, ONLY: FMT_NODES
+USE ReallocateUtility, ONLY: Reallocate
 
 IMPLICIT NONE
 CONTAINS
@@ -29,9 +30,22 @@ CONTAINS
 MODULE PROCEDURE obj_Initiate1
 INTEGER(I4B) :: n, i, k, j
 
-!> main&
-obj%storageFMT = storageFMT
 n = SIZE(names)
+
+#ifdef DEBUG_VER
+IF (SIZE(tNodes) .NE. n) THEN
+  ERROR STOP 'DOF obj_Initiate1: SIZE(tNodes) is not SIZE(names)'
+END IF
+IF (SIZE(spacecompo) .NE. n) THEN
+  ERROR STOP 'DOF obj_Initiate1: SIZE(spacecompo) is not SIZE(names)'
+END IF
+IF (SIZE(timecompo) .NE. n) THEN
+  ERROR STOP 'DOF obj_Initiate1: SIZE(timecompo) is not SIZE(names)'
+END IF
+#endif
+
+obj%storageFMT = storageFMT
+obj%mapRow = n + 1
 CALL Reallocate(obj%map, n + 1, 6)
 ASSOCIATE (map => obj%map)
 
@@ -68,7 +82,8 @@ ASSOCIATE (map => obj%map)
   map(n + 1, 6) = SUM(map(1:n, 6) * map(1:n, 4))
 
   !<- valMap( tDOF + 1, 2 )
-  CALL Reallocate(obj%valMap, map(n + 1, 4) + 1)
+  obj%valMapSize = map(n + 1, 4) + 1
+  CALL Reallocate(obj%valMap, obj%valMapSize)
   obj%valMap(1) = 1
   k = 1
   DO i = 1, n
@@ -101,7 +116,10 @@ END PROCEDURE obj_Initiate3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Initiate4
+CALL obj_Deallocate(obj1)
 obj1%storageFMT = obj2%storageFMT
+obj1%mapRow = obj2%mapRow
+obj1%valMapSize = obj2%valMapSize
 IF (ALLOCATED(obj2%valMap)) obj1%valMap = obj2%valMap
 IF (ALLOCATED(obj2%map)) obj1%map = obj2%map
 END PROCEDURE obj_Initiate4
@@ -120,12 +138,12 @@ END PROCEDURE obj_Constructor1
 !                                                                DOF_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE obj_Constructor_1
+MODULE PROCEDURE obj_Constructor2
 ALLOCATE (obj)
 CALL Initiate(obj=obj, names=names, tNodes=tNodes, &
               spacecompo=spacecompo, timecompo=timecompo, &
               storageFMT=storageFMT)
-END PROCEDURE obj_Constructor_1
+END PROCEDURE obj_Constructor2
 
 !----------------------------------------------------------------------------
 !                                                             Deallocate
@@ -134,6 +152,9 @@ END PROCEDURE obj_Constructor_1
 MODULE PROCEDURE obj_Deallocate
 IF (ALLOCATED(obj%map)) DEALLOCATE (obj%map)
 IF (ALLOCATED(obj%valMap)) DEALLOCATE (obj%valMap)
+obj%storageFMT = FMT_NODES
+obj%mapRow = 0
+obj%valMapSize = 0
 END PROCEDURE obj_Deallocate
 
 END SUBMODULE Methods

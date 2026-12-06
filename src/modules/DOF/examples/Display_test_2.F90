@@ -60,8 +60,7 @@ BLOCK
   CALL DEALLOCATE (obj)
 END BLOCK
 
-! Test 3: the message passed by the caller is shown
-! dof_Display2 now writes 'DOF data : ' instead of msg (known bug)
+! Test 3: the message passed by the caller is shown (#933)
 BLOCK
   TYPE(DOF_) :: obj
   REAL(DFP), ALLOCATABLE :: vec(:)

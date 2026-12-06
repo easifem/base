@@ -1,6 +1,6 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-27
-! summary: Testing DOF_Pointer (obj_Constructor_1)
+! summary: Testing DOF_Pointer (obj_Constructor2)
 
 PROGRAM main
 USE BaseType, ONLY: DOF_

@@ -16,10 +16,9 @@
 !
 
 MODULE DOF_ConstructorMethods
-USE GlobalData, ONLY: DFP, I4B, LGT, FMT_DOF, FMT_NODES, DOF_FMT, &
-                      NODES_FMT
-
 USE BaseType, ONLY: DOF_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 
 IMPLICIT NONE
 
@@ -51,17 +50,24 @@ PUBLIC :: DOF
 ! A vector variable is one physical variable.
 ! Each of its components is a separate DOF.
 !
+! The routine also sets `mapRow` to the number of variables plus one,
+! and `valMapSize` to the total number of DOFs plus one. These are the
+! sizes of `map` along its rows and of `valMap`.
+!
 ! @note
 ! `tNodes`, `names`, `spacecompo` and `timecompo` must have the same
 ! size, one entry per physical variable. Give `tNodes` for every
 ! variable, even when all variables have the same number of nodes.
+! In a debug build the routine stops with an error if the sizes
+! differ.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/Initiate_test_1.F90)
+! - [test 6](|base|DOF/examples/Initiate_test_6.F90)
 !
-! See also: [[obj_Constructor1]], [[obj_Constructor_1]]
+! See also: [[obj_Constructor1]], [[obj_Constructor2]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate1(obj, tNodes, names, spacecompo, &
@@ -141,16 +147,18 @@ END INTERFACE Initiate
 ! date: 2021-07-25
 ! summary: Copies one `DOF_` object into another.
 !
-! Copies the storage format and the layout of `obj2` into `obj1`.
-! The assignment `obj1 = obj2` calls this routine too.
+! Copies all fields of `obj2` into `obj1`: the storage format, the
+! sizes `mapRow` and `valMapSize`, and the layout arrays
+! `map` and `valMap`. The assignment `obj1 = obj2` calls this routine
+! too.
 !
-! @note
-! If `obj2` has no layout yet, `obj1` keeps its old layout.
-! @endnote
+! The routine first frees the old layout of `obj1`. So if `obj2` has
+! no layout, `map` and `valMap` of `obj1` are not allocated afterwards.
 !
 ! Examples
 !
 ! - [test 4](|base|DOF/examples/Initiate_test_4.F90)
+! - [test 5](|base|DOF/examples/Initiate_test_5.F90)
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate4(obj1, obj2)
@@ -180,21 +188,23 @@ END INTERFACE ASSIGNMENT(=)
 !
 ! - [test 1](|base|DOF/examples/DOF_test_1.F90)
 !
-! See also: [[obj_Initiate1]], [[obj_Constructor_1]]
+! See also: [[obj_Initiate1]], [[obj_Constructor2]]
 
 INTERFACE DOF
- MODULE PURE FUNCTION obj_Constructor1(tNodes, names, spacecompo, timecompo, &
-                                    & storagefmt) RESULT(obj)
+  MODULE PURE FUNCTION obj_Constructor1(tNodes, names, spacecompo, &
+                                        timecompo, storagefmt) RESULT(obj)
     TYPE(DOF_) :: obj
     !! new degree of freedom object
-    INTEGER(I4B), INTENT(IN) :: tNodes(:), spacecompo(:), &
-      & timecompo(:), storagefmt
-    !! `tNodes`: number of nodes of each physical variable.
-    !! `spacecompo`: space components, -1 for a scalar.
-    !! `timecompo`: time components, 1 if time independent.
-    !! `storagefmt`: storage format, `FMT_DOF` or `FMT_NODES`.
+    INTEGER(I4B), INTENT(IN) :: tNodes(:)
+    !! number of nodes of each physical variable
     CHARACTER(1), INTENT(IN) :: names(:)
     !! name of each physical variable
+    INTEGER(I4B), INTENT(IN) :: spacecompo(:)
+    !! space components of each physical variable, -1 for a scalar
+    INTEGER(I4B), INTENT(IN) :: timecompo(:)
+    !! time components of each physical variable, 1 if time independent
+    INTEGER(I4B), INTENT(IN) :: storagefmt
+    !! storage format, `FMT_DOF` or `FMT_NODES`
   END FUNCTION obj_Constructor1
 END INTERFACE DOF
 
@@ -217,8 +227,8 @@ END INTERFACE DOF
 ! See also: [[obj_Initiate1]], [[obj_Constructor1]]
 
 INTERFACE DOF_Pointer
-  MODULE FUNCTION obj_Constructor_1(tNodes, names, spacecompo, timecompo, &
-    & storagefmt) RESULT(obj)
+  MODULE FUNCTION obj_Constructor2(tNodes, names, spacecompo, timecompo, &
+                                   storagefmt) RESULT(obj)
     CLASS(DOF_), POINTER :: obj
     !! pointer to the new degree of freedom object
     INTEGER(I4B), INTENT(IN) :: tNodes(:)
@@ -231,7 +241,7 @@ INTERFACE DOF_Pointer
     !! time components of each physical variable, 1 if time independent
     INTEGER(I4B), INTENT(IN) :: storagefmt
     !! storage format, `FMT_DOF` or `FMT_NODES`
-  END FUNCTION obj_Constructor_1
+  END FUNCTION obj_Constructor2
 END INTERFACE DOF_Pointer
 
 !----------------------------------------------------------------------------
@@ -244,10 +254,13 @@ END INTERFACE DOF_Pointer
 !
 ! Frees the arrays `map` and `valMap` of `obj`.
 ! Nothing happens if they are not allocated.
+! It also resets the other fields to their default values:
+! `storageFMT` to `FMT_NODES`, `mapRow` and `valMapSize` to 0.
 !
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/Deallocate_test_1.F90)
+! - [test 2](|base|DOF/examples/Deallocate_test_2.F90)
 
 INTERFACE DEALLOCATE
   MODULE PURE SUBROUTINE obj_Deallocate(obj)

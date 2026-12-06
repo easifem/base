@@ -35,6 +35,13 @@ tdof = .tdof.obj
 n = SIZE(nodenum)
 m = SIZE(VALUE)
 
+#ifdef DEBUG_VER
+IF ((m .NE. 1) .AND. (m .NE. n) .AND. (m .NE. tdof * n)) THEN
+  ERROR STOP "DOF_SetMethods@Methods.F90:obj_set1: SIZE(VALUE) is not "// &
+    "1, SIZE(nodenum) or tdof * SIZE(nodenum)"
+END IF
+#endif
+
 ASSOCIATE (vm => obj%valmap)
   SELECT CASE (obj%StorageFMT)
   CASE (DOF_FMT)
@@ -189,7 +196,7 @@ END PROCEDURE obj_set5
 
 MODULE PROCEDURE obj_set6
 
-IF (SIZE(nodenum) .EQ. SIZE(VALUE) * SIZE(timecompo)) THEN
+IF (SIZE(VALUE) .EQ. SIZE(nodenum) * SIZE(timecompo)) THEN
   Vec( &
     & GetNodeLoc( &
     & obj=obj, &
@@ -218,7 +225,7 @@ END PROCEDURE obj_set6
 
 MODULE PROCEDURE obj_set7
 
-IF (SIZE(nodenum) .EQ. SIZE(VALUE) * SIZE(spacecompo)) THEN
+IF (SIZE(VALUE) .EQ. SIZE(nodenum) * SIZE(spacecompo)) THEN
   Vec(GetNodeLoc( &
     & obj=obj, &
     & nodenum=nodenum, &

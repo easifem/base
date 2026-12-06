@@ -77,13 +77,9 @@ END INTERFACE Display
 ! Displays the values of `Vec` for each physical variable and each
 ! degree of freedom, using the layout stored in `obj`.
 !
-! It first displays the content of `obj` with the title `DOF data : `.
-! Then, for each physical variable, it writes the variable name and the
-! values of each degree of freedom.
-!
-! @note
-! The argument `msg` is not used. The title is always `DOF data : `.
-! @endnote
+! It first writes `msg`. Then it displays the content of `obj` with the
+! title `DOF data : `. Last, for each physical variable, it writes the
+! variable name and the values of each degree of freedom.
 !
 ! Examples
 !
@@ -98,7 +94,7 @@ INTERFACE
     CLASS(DOF_), INTENT(IN) :: obj
     !! degree of freedom object describing the layout of `Vec`
     CHARACTER(*), INTENT(IN) :: msg
-    !! message; currently ignored
+    !! message to display first
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
     !! unit number to write to
   END SUBROUTINE dof_Display2
@@ -119,8 +115,9 @@ END INTERFACE Display
 ! Displays the values of `Vec` for each physical variable and each
 ! degree of freedom, using the layout stored in `obj`.
 !
-! It passes `msg` to [[dof_Display2]], which ignores it.
-! If `Vec` holds no values, it writes nothing, not even `msg`.
+! It passes `msg` to [[dof_Display2]], which writes it first.
+! If `Vec%val` is not allocated, it writes `msg` and
+! `vec%val allocated: F`, then returns.
 !
 ! Examples
 !
@@ -135,7 +132,7 @@ INTERFACE
     CLASS(DOF_), INTENT(IN) :: obj
     !! degree of freedom object describing the layout of `Vec`
     CHARACTER(*), INTENT(IN) :: msg
-    !! message; currently ignored
+    !! message to display first
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
     !! unit number to write to
   END SUBROUTINE dof_Display3

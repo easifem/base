@@ -7,8 +7,6 @@
 !   with 3 nodes. Degrees of freedom: 1 = Vx, 2 = Vy, 3 = P.
 !   Each entry of val is 10 * node + idof.
 !   Extracts dofs [1, 3] at all nodes into a buffer v.
-!   Test 4 (DOF_FMT object, DOF_FMT result) is last because it fails
-!   with the current code.
 
 PROGRAM main
 USE BaseType, ONLY: DOF_

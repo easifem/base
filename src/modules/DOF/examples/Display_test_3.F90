@@ -30,6 +30,7 @@ BLOCK
   vec%val = [444.0_DFP, 555.0_DFP, 666.0_DFP]
   OPEN (newunit=unitNo, status="scratch", action="readwrite")
   CALL Display(vec, obj, "my vec", unitNo=unitNo)
+  CALL OK(HasText(unitNo, "my vec"), "Display3: shows msg")
   CALL OK(HasText(unitNo, "DOF-1"), "Display3: shows DOF-1")
   CALL OK(HasText(unitNo, "444"), "Display3: shows 444")
   CALL OK(HasText(unitNo, "666"), "Display3: shows 666")
@@ -37,13 +38,15 @@ BLOCK
 END BLOCK
 
 ! Test 2: an unallocated RealVector_ still shows the message
-! dof_Display3 now writes nothing in this case (known bug)
+! and the allocation status
 BLOCK
   TYPE(RealVector_) :: vec
   INTEGER(I4B) :: unitNo
   OPEN (newunit=unitNo, status="scratch", action="readwrite")
   CALL Display(vec, obj, "empty vec", unitNo=unitNo)
   CALL OK(HasText(unitNo, "empty vec"), "Display3: empty, shows msg")
+  CALL OK(HasText(unitNo, "vec%val allocated"), &
+          "Display3: empty, shows allocation status")
   CALL OK(.NOT. HasText(unitNo, "DOF-1"), "Display3: empty, no values")
   CLOSE (unitNo)
 END BLOCK
