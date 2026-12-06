@@ -122,6 +122,9 @@ IF (isok) THEN
   IF (maxiter .LT. 0) maxiter0 = maxI4B
 END IF
 
+! maxIter = 0 means no iteration
+IF (maxiter0 .EQ. 0) RETURN
+
 ! recomputeRes, restartAfter <= 0 is the same as absent
 restartAfter0 = INPUT(option=restartAfter, default=0_I4B)
 recomputeRes = restartAfter0 .GT. 0
@@ -129,7 +132,7 @@ recomputeRes = restartAfter0 .GT. 0
 ii = 0
 
 ! Start iteration
-DO
+cgLoop: DO
   !@blas
   rr1 = DOT_PRODUCT(w(1:tsize, 1), w(1:tsize, 1))
 
@@ -167,11 +170,11 @@ DO
   isok = convIn .EQ. convOpt%res
   IF (isok) THEN
     error = SQRT(rr2)
-    IF ((error .LE. tol) .OR. (ii .GT. maxiter0)) EXIT
+    IF ((error .LE. tol) .OR. (ii .GE. maxiter0)) EXIT cgLoop
   ELSE
     error = alpha * NORM2(w(1:tsize, 2))
     ! BLAS
-    IF ((error .LE. tol) .OR. (ii .GT. maxiter0)) EXIT
+    IF ((error .LE. tol) .OR. (ii .GE. maxiter0)) EXIT cgLoop
   END IF
 
   ! beta
@@ -180,7 +183,7 @@ DO
   ! update p
   ! @blas
   w(1:tsize, 2) = w(1:tsize, 1) + beta * w(1:tsize, 2)
-END DO
+END DO cgLoop
 
 END PROCEDURE obj_LinearSolver_CG2
 

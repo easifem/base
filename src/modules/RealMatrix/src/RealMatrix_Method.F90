@@ -1523,6 +1523,8 @@ END INTERFACE Display
 !   with `restartAfter` equal to 0 and 1
 ! - [test 5](|base|RealMatrix/examples/LinearSolver_CG_test_5.F90)
 !   with `relativeToRHS` and an exact initial guess
+! - [test 6](|base|RealMatrix/examples/LinearSolver_CG_test_6.F90)
+!   with `maxIter` equal to 0 and 1
 !
 ! See also: [[obj_LinearSolver_CG2]]
 
@@ -1539,7 +1541,7 @@ INTERFACE LinearSolver_CG
     !! initial guess on input, solution on output, size at least `tsize`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
     !! maximum number of iterations.
-    !! A negative value means no limit.
+    !! 0 means no iteration, a negative value means no limit.
     !! The default is `MIN(tsize, 10)`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: rtol
     !! relative tolerance, default is `1.0E-6`
@@ -1574,7 +1576,8 @@ END INTERFACE LinearSolver_CG
 ! The iteration stops when the error is at most `rtol * e0 + atol`.
 ! Here `e0` is the starting error, or the norm of `rhs` if
 ! `relativeToRHS` is true.
-! It also stops after `maxIter + 1` iterations.
+! It also stops after `maxIter` iterations.
+! With `maxIter = 0`, the routine leaves `sol` unchanged.
 ! The routine returns at once if the initial guess already meets the
 ! tolerance with `convergenceIn = convOpt%res`.
 ! This check uses the starting residual norm, also when `relativeToRHS`
@@ -1602,6 +1605,8 @@ END INTERFACE LinearSolver_CG
 !   with `restartAfter` equal to 0 and 1
 ! - [test 5](|base|RealMatrix/examples/LinearSolver_CG_test_5.F90)
 !   with `relativeToRHS` and an exact initial guess
+! - [test 6](|base|RealMatrix/examples/LinearSolver_CG_test_6.F90)
+!   with `maxIter` equal to 0 and 1
 !
 ! See also: [[obj_LinearSolver_CG1]]
 
@@ -1620,7 +1625,7 @@ INTERFACE LinearSolver_CG
     !! work array with at least `tsize` rows and 3 columns
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
     !! maximum number of iterations.
-    !! A negative value means no limit.
+    !! 0 means no iteration, a negative value means no limit.
     !! The default is `MIN(tsize, 10)`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: rtol
     !! relative tolerance, default is `1.0E-6`
