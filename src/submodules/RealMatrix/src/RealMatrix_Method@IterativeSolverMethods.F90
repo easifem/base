@@ -45,7 +45,7 @@ INTEGER(I4B), PARAMETER :: default_maxiter = 10
 
 REAL(DFP) :: alpha, beta, tol, pap, error0, error, rr1, rr2, &
              rtol0, atol0
-INTEGER(I4B) :: maxiter0, ii, convIn, tsize
+INTEGER(I4B) :: maxiter0, ii, convIn, tsize, restartAfter0
 LOGICAL(LGT) :: isok, relativeToRHS0, recomputeRes
 
 tsize = SIZE(rhs)
@@ -120,10 +120,9 @@ IF (isok) THEN
   IF (maxiter .LT. 0) maxiter0 = maxI4B
 END IF
 
-! recomputeRes
-isok = PRESENT(restartAfter)
-recomputeRes = math%no
-IF (isok) recomputeRes = math%yes
+! recomputeRes, restartAfter <= 0 is the same as absent
+restartAfter0 = INPUT(option=restartAfter, default=0_I4B)
+recomputeRes = restartAfter0 .GT. 0
 
 ii = 0
 
@@ -146,21 +145,17 @@ DO
   ! @blas
   sol(1:tsize) = sol(1:tsize) + alpha * w(1:tsize, 2)
 
-  IF (recomputeRes) THEN
+  ! update residual: recursive update, or rhs - mat * sol on a restart
+  isok = recomputeRes
+  IF (isok) isok = MOD(ii, restartAfter0) .EQ. 0
 
-    isok = MOD(ii, restartAfter) .EQ. 0
-
-    IF (isok) THEN
-      ! temp storage of Ax @blas
-      w(1:tsize, 3) = MATMUL(mat(1:tsize, 1:tsize), sol(1:tsize))
-      w(1:tsize, 1) = rhs(1:tsize) - w(1:tsize, 3)
-    END IF
-
+  IF (isok) THEN
+    ! temp storage of Ax @blas
+    w(1:tsize, 3) = MATMUL(mat(1:tsize, 1:tsize), sol(1:tsize))
+    w(1:tsize, 1) = rhs(1:tsize) - w(1:tsize, 3)
   ELSE
-
     !@blas
     w(1:tsize, 1) = w(1:tsize, 1) - alpha * w(1:tsize, 3)
-
   END IF
 
   !@blas

@@ -1519,6 +1519,8 @@ END INTERFACE Display
 !   with `relativeToRHS`
 ! - [test 3](|base|RealMatrix/examples/LinearSolver_CG_test_3.F90)
 !   with `restartAfter`
+! - [test 4](|base|RealMatrix/examples/LinearSolver_CG_test_4.F90)
+!   with `restartAfter` equal to 0 and 1
 !
 ! See also: [[obj_LinearSolver_CG2]]
 
@@ -1550,7 +1552,7 @@ INTERFACE LinearSolver_CG
     !! If false, it is relative to the starting error.
     !! The default is false.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: restartAfter
-    !! if present, the solver recomputes the residual as
+    !! if positive, the solver recomputes the residual as
     !! `rhs - mat * sol` every `restartAfter` iterations
   END SUBROUTINE obj_LinearSolver_CG1
 END INTERFACE LinearSolver_CG
@@ -1574,6 +1576,12 @@ END INTERFACE LinearSolver_CG
 ! The routine returns at once if the initial guess already meets the
 ! tolerance with `convergenceIn = convOpt%res`.
 !
+! The routine updates the residual by the usual CG recursion.
+! If `restartAfter` is positive, every `restartAfter`-th iteration
+! replaces it with the true residual `rhs - mat * sol`.
+! This limits the drift from round-off.
+! A `restartAfter` of 0 or less is the same as leaving it out.
+!
 ! @note
 ! `mat` must be symmetric and positive definite.
 ! The routine does not check this.
@@ -1586,6 +1594,8 @@ END INTERFACE LinearSolver_CG
 !   with `relativeToRHS`
 ! - [test 3](|base|RealMatrix/examples/LinearSolver_CG_test_3.F90)
 !   with `restartAfter`
+! - [test 4](|base|RealMatrix/examples/LinearSolver_CG_test_4.F90)
+!   with `restartAfter` equal to 0 and 1
 !
 ! See also: [[obj_LinearSolver_CG1]]
 
@@ -1619,7 +1629,7 @@ INTERFACE LinearSolver_CG
     !! If false, it is relative to the starting error.
     !! The default is false.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: restartAfter
-    !! if present, the solver recomputes the residual as
+    !! if positive, the solver recomputes the residual as
     !! `rhs - mat * sol` every `restartAfter` iterations
   END SUBROUTINE obj_LinearSolver_CG2
 END INTERFACE LinearSolver_CG
