@@ -38,35 +38,32 @@ END INTERFACE GetValue_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-01-19
-! summary: Copies `obj` into a strided range of another `RealVector_`
+! summary: Copies a strided range of `obj` into another `RealVector_`
 !
-! This routine writes the values of `obj` into `VALUE`.
-! The first value goes to position `istart` of `VALUE`.
-! Each next value goes `stride` positions further.
+! This routine copies `obj%val(istart:iend:stride)` into
+! `VALUE%val(1:n)`, where `n = (iend - istart + stride) / stride`.
+! A negative `stride` reads the range backwards, with `istart` larger
+! than `iend`.
 !
-! The routine copies all `SIZE(obj)` values of `obj`.
-! It does not read `iend`.
-!
-! @warning
-! Allocate `VALUE` before the call.
-! Make it large enough to hold the strided range.
-! The routine does not extract a subset of `obj`.
-! The test below expects a subset, so please confirm the intended
-! behaviour.
-! @endwarning
+! If `VALUE%val` has at least `n` entries, the routine keeps its size
+! and leaves `VALUE%val(n+1:)` unchanged.
+! Otherwise it allocates `VALUE%val` with `n` entries.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/GetValue_test_1.F90)
+! - [test 11](|base|RealVector/examples/GetValue_test_11.F90)
+!
+! See also: [[obj_GetValue_27]]
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue1(obj, VALUE, istart, iend, stride)
     TYPE(RealVector_), INTENT(IN) :: obj
     !! source vector
     INTEGER(I4B), INTENT(IN) :: istart, iend, stride
-    !! first position, last position and step in `VALUE`
+    !! first index, last index and step of the range in `obj`
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
-    !! destination vector, allocate it first
+    !! destination vector, gets the range in `VALUE%val(1:n)`
   END SUBROUTINE obj_GetValue1
 END INTERFACE GetValue
 
@@ -76,21 +73,18 @@ END INTERFACE GetValue
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-01-19
-! summary: Copies `obj` into the range of one degree of freedom of `VALUE`
+! summary: Copies the values of one degree of freedom of `obj`
 !
-! This routine writes the values of `obj` into `VALUE`.
-! The target positions are the nodal range of `idof` taken from `dofobj`.
-! It first reads the first position, last position and stride of `idof`.
-! Then it behaves like the `istart`, `iend`, `stride` form of `GetValue`.
-!
-! @warning
-! This routine copies all of `obj`, not only the values of `idof`.
-! Please confirm the intended behaviour.
-! @endwarning
+! This routine copies the nodal values of the degree of freedom `idof`
+! of `obj` into `VALUE%val(1:n)`. `n` is the number of nodes of `idof`.
+! It reads the first index, last index and stride of `idof` from
+! `dofobj`, the map of `obj`.
+! Then it works like [[obj_GetValue1]].
 !
 ! Examples
 !
 ! - [test 2](|base|RealVector/examples/GetValue_test_2.F90)
+! - [test 11](|base|RealVector/examples/GetValue_test_11.F90)
 !
 ! See also: [[obj_GetValue1]]
 
@@ -99,9 +93,9 @@ INTERFACE GetValue
     TYPE(RealVector_), INTENT(IN) :: obj
     !! source vector
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! degree of freedom map used to locate `idof`
+    !! degree of freedom map of `obj`
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
-    !! destination vector, allocate it first
+    !! destination vector, gets the values in `VALUE%val(1:n)`
     INTEGER(I4B), INTENT(IN) :: idof
     !! degree of freedom number
   END SUBROUTINE obj_GetValue2
@@ -113,20 +107,16 @@ END INTERFACE GetValue
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-01-19
-! summary: Copies `obj` into the range of one degree of freedom of `VALUE`
+! summary: Copies the values of one degree of freedom of `obj`
 !
 ! This routine works like [[obj_GetValue2]].
 ! You choose the degree of freedom with `idof`, a local number of the
 ! physical variable `ivar`.
 !
-! @warning
-! This routine copies all of `obj`, not only the values of `idof`.
-! Please confirm the intended behaviour.
-! @endwarning
-!
 ! Examples
 !
 ! - [test 2](|base|RealVector/examples/GetValue_test_2.F90)
+! - [test 11](|base|RealVector/examples/GetValue_test_11.F90)
 !
 ! See also: [[obj_GetValue1]], [[obj_GetValue2]]
 
@@ -135,9 +125,9 @@ INTERFACE GetValue
     TYPE(RealVector_), INTENT(IN) :: obj
     !! source vector
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! degree of freedom map used to locate the range
+    !! degree of freedom map of `obj`
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
-    !! destination vector, allocate it first
+    !! destination vector, gets the values in `VALUE%val(1:n)`
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable
     INTEGER(I4B), INTENT(IN) :: idof
@@ -151,21 +141,16 @@ END INTERFACE GetValue
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-01-19
-! summary: Copies `obj` into the range of one degree of freedom of `VALUE`
+! summary: Copies the values of one degree of freedom of `obj`
 !
 ! This routine works like [[obj_GetValue2]].
 ! You choose the degree of freedom with the space and time components
 ! of the physical variable `ivar`.
 !
-! @warning
-! This routine copies all of `obj`, not only the values of the
-! selected degree of freedom.
-! Please confirm the intended behaviour.
-! @endwarning
-!
 ! Examples
 !
 ! - [test 2](|base|RealVector/examples/GetValue_test_2.F90)
+! - [test 11](|base|RealVector/examples/GetValue_test_11.F90)
 !
 ! See also: [[obj_GetValue1]], [[obj_GetValue2]]
 
@@ -175,9 +160,9 @@ INTERFACE GetValue
     TYPE(RealVector_), INTENT(IN) :: obj
     !! source vector
     TYPE(DOF_), INTENT(IN) :: dofobj
-    !! degree of freedom map used to locate the range
+    !! degree of freedom map of `obj`
     TYPE(RealVector_), INTENT(INOUT) :: VALUE
-    !! destination vector, allocate it first
+    !! destination vector, gets the values in `VALUE%val(1:n)`
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable
     INTEGER(I4B), INTENT(IN) :: spaceCompo
@@ -1641,6 +1626,7 @@ END INTERFACE GetValue_
 ! `tsize` is `(iend - istart + stride) / stride`.
 ! A negative `stride` reads the range backwards, with `istart` larger
 ! than `iend`.
+! An empty range gives `tsize = 0`.
 !
 ! @note
 ! `VALUE` needs at least `tsize` entries.

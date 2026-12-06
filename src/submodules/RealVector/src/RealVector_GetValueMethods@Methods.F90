@@ -42,7 +42,19 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetValue1
-CALL Set(obj=VALUE, VALUE=obj%val, istart=istart, iend=iend, stride=stride)
+INTEGER(I4B) :: tsize
+LOGICAL(LGT) :: isok
+
+tsize = MAX((iend - istart + stride) / stride, 0_I4B)
+
+isok = ALLOCATED(VALUE%val)
+IF (isok) isok = SIZE(VALUE%val) .GE. tsize
+IF (.NOT. isok) CALL Reallocate(VALUE%val, tsize)
+
+IF (tsize .EQ. 0) RETURN
+
+CALL obj_GetValue_27(obj=obj, istart=istart, iend=iend, stride=stride, &
+                     VALUE=VALUE%val, tsize=tsize)
 END PROCEDURE obj_GetValue1
 
 !----------------------------------------------------------------------------
@@ -52,7 +64,8 @@ END PROCEDURE obj_GetValue1
 MODULE PROCEDURE obj_GetValue2
 INTEGER(I4B) :: s(3)
 s = GetNodeLoc(obj=dofobj, idof=idof)
-CALL Set(obj=VALUE, VALUE=obj%val, istart=s(1), iend=s(2), stride=s(3))
+CALL obj_GetValue1(obj=obj, VALUE=VALUE, istart=s(1), iend=s(2), &
+                   stride=s(3))
 END PROCEDURE obj_GetValue2
 
 !----------------------------------------------------------------------------
@@ -63,7 +76,8 @@ MODULE PROCEDURE obj_GetValue3
 INTEGER(I4B) :: s(3)
 s = GetNodeLoc(obj=dofobj, &
                idof=GetIDOF(obj=dofobj, ivar=ivar, idof=idof))
-CALL Set(obj=VALUE, VALUE=obj%val, istart=s(1), iend=s(2), stride=s(3))
+CALL obj_GetValue1(obj=obj, VALUE=VALUE, istart=s(1), iend=s(2), &
+                   stride=s(3))
 END PROCEDURE obj_GetValue3
 
 !----------------------------------------------------------------------------
@@ -78,7 +92,8 @@ s = GetNodeLoc(obj=dofobj, idof=GetIDOF(obj=dofobj, &
                                         spaceCompo=spaceCompo, &
                                         timeCompo=timeCompo))
 
-CALL Set(obj=VALUE, VALUE=obj%val, istart=s(1), iend=s(2), stride=s(3))
+CALL obj_GetValue1(obj=obj, VALUE=VALUE, istart=s(1), iend=s(2), &
+                   stride=s(3))
 END PROCEDURE obj_GetValue4
 
 !----------------------------------------------------------------------------
@@ -504,8 +519,17 @@ END PROCEDURE obj_GetValue_26
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetValue_27
+INTEGER(I4B) :: ix
 tsize = (iend - istart + stride) / stride
-CALL F77_Copy(N=tsize, X=obj%val(istart:), INCX=stride, &
+IF (tsize .LE. 0) THEN
+  tsize = 0
+  RETURN
+END IF
+! For a negative stride BLAS walks X from its end, so pass the lowest
+! index of the range.
+ix = istart
+IF (stride .LT. 0) ix = istart + (tsize - 1) * stride
+CALL F77_Copy(N=tsize, X=obj%val(ix:), INCX=stride, &
               Y=VALUE, INCY=1_I4B)
 END PROCEDURE obj_GetValue_27
 
