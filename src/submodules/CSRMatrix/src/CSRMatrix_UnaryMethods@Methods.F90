@@ -190,29 +190,59 @@ END PROCEDURE obj_DropEntry
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Transpose
-INTEGER(I4B), ALLOCATABLE :: iwk(:)
-INTEGER(I4B) :: ierr
+INTEGER(I4B), ALLOCATABLE :: iwk(:), IA(:), idiag0(:)
+REAL(DFP), ALLOCATABLE :: diag(:)
+INTEGER(I4B) :: ierr, nrow, ncol, jcol, nnz
 TYPE(DOF_) :: dofobj
 
-CALL Reallocate(iwk, obj%csr%nnz)
-CALL TRANSP(obj%csr%nrow,obj%csr%ncol,obj%A,obj%csr%JA,obj%csr%IA,iwk,ierr)
+nrow = obj%csr%nrow
+ncol = obj%csr%ncol
+nnz = obj%csr%IA(nrow + 1) - 1
+
+! TRANSP writes ncol + 1 row pointers, so IA needs MAX(nrow, ncol) + 1
+ALLOCATE (IA(MAX(nrow, ncol) + 1))
+IA(1:nrow + 1) = obj%csr%IA(1:nrow + 1)
+
+! TRANSP overwrites its second argument with the largest column index
+jcol = ncol
+CALL Reallocate(iwk, MAX(nnz, 1))
+CALL TRANSP(nrow, jcol, obj%A, obj%csr%JA, IA, iwk, ierr)
 
 IF (ierr .NE. 0) THEN
   CALL ErrorMSG( &
     msg="Error occured during transposing!", &
-    file="CSRMatrix_Method@UnaryMethods.F90", &
+    file=__FILE__, &
     routine="obj_Transpose()", &
     line=__LINE__, &
     unitno=stderr)
   STOP
 END IF
 
+! Trailing columns with no entry become empty rows of the transpose
+IA(jcol + 2:ncol + 1) = nnz + 1
+
+obj%csr%IA = IA(1:ncol + 1)
+obj%csr%nrow = ncol
+obj%csr%ncol = nrow
+
 CALL ColumnSORT(obj)
-dofobj = obj%csr%idof
+
+dofobj = obj%csr%jdof
 obj%csr%jdof = obj%csr%idof
 obj%csr%idof = dofobj
 CALL DOFDeallocate(dofobj)
-DEALLOCATE (iwk)
+
+! The entries moved, so the positions of the diagonal entries change
+IF (obj%csr%isDiagStored) THEN
+  CALL CSRSparsityGetDiagonal(obj=obj%csr, A=obj%A, diag=diag, &
+                              idiag=idiag0)
+  CALL MOVE_ALLOC(from=idiag0, to=obj%csr%idiag)
+  DEALLOCATE (diag)
+ELSE IF (ALLOCATED(obj%csr%idiag)) THEN
+  CALL Reallocate(obj%csr%idiag, obj%csr%nrow)
+END IF
+
+DEALLOCATE (iwk, IA)
 END PROCEDURE obj_Transpose
 
 !----------------------------------------------------------------------------

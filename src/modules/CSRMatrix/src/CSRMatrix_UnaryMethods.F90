@@ -405,8 +405,15 @@ END INTERFACE DropEntry
 ! summary: Transposes the sparse matrix in place
 !
 ! Replaces `obj` by its transpose.
+! `obj` can be rectangular.
+! The routine swaps `nrow` and `ncol`.
+! `IA` gets the size `ncol + 1` of the old matrix.
 ! The routine then sorts the column indices of each row.
-! It also swaps the row and column degree-of-freedom data of `obj`.
+! It also swaps the row and column degree-of-freedom data,
+! `idof` and `jdof`.
+!
+! If `isDiagStored` is true, the routine finds the new positions of
+! the diagonal entries and stores them in `idiag`.
 !
 ! @note
 ! If the transposition fails, the routine prints an error message and
@@ -416,6 +423,7 @@ END INTERFACE DropEntry
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetTRANSPOSE_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/GetTRANSPOSE_test_2.F90)
 
 INTERFACE GetTRANSPOSE
   MODULE SUBROUTINE obj_Transpose(obj)
