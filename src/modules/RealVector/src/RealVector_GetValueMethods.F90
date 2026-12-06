@@ -1685,7 +1685,11 @@ END INTERFACE GetValue_
 ! @endnote
 !
 ! @note
-! The routine does not use `iend_value`.
+! The range `istart_value:iend_value:stride_value` must have `tsize`
+! entries.
+! The routine uses `iend_value` only for this check.
+! In a debug build it stops with an error when the lengths differ.
+! A release build does not check, and writes `tsize` entries.
 ! @endnote
 !
 ! Examples
@@ -1709,7 +1713,7 @@ INTERFACE GetValue_
     !! number of entries written to `VALUE`
     INTEGER(I4B), INTENT(IN) :: istart_value, iend_value, stride_value
     !! first index, last index and step of the range written in `VALUE`;
-    !! `iend_value` is not used
+    !! `iend_value` is used only for a debug check
   END SUBROUTINE obj_GetValue_28
 END INTERFACE GetValue_
 

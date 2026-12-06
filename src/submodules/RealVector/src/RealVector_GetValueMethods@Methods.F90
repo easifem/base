@@ -18,6 +18,11 @@
 SUBMODULE(RealVector_GetValueMethods) Methods
 USE GlobalData, ONLY: DOF_FMT, NODES_FMT
 
+#ifdef DEBUG_VER
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
+#endif
+
 USE DOF_Method, ONLY: GetIDOF, &
                       GetNodeLoc, &
                       GetIndex, &
@@ -562,11 +567,27 @@ END PROCEDURE obj_GetValue_27
 
 MODULE PROCEDURE obj_GetValue_28
 INTEGER(I4B) :: ix, iy
+#ifdef DEBUG_VER
+CHARACTER(*), PARAMETER :: myName = "obj_GetValue_28()"
+INTEGER(I4B) :: nvalue
+#endif
+
 tsize = (iend - istart + stride) / stride
 IF (tsize .LE. 0) THEN
   tsize = 0
   RETURN
 END IF
+
+#ifdef DEBUG_VER
+nvalue = MAX(0_I4B, (iend_value - istart_value + stride_value) / stride_value)
+IF (nvalue .NE. tsize) THEN
+  CALL ErrorMsg(msg="The ranges of obj and VALUE have different lengths", &
+                file=__FILE__, line=__LINE__, routine=myName, &
+                unitno=stderr)
+  STOP
+END IF
+#endif
+
 ! For a negative stride BLAS walks the array from its end, so pass the
 ! lowest index of the range.
 ix = istart
