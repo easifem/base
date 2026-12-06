@@ -50,6 +50,8 @@ PUBLIC :: GetBlockRow
 !
 ! - [test 1](|base|CSRMatrix/examples/GetBlockRow_test_1.F90)
 !   with a global row number
+! - [test 4](|base|CSRMatrix/examples/GetBlockRow_test_4.F90)
+!   with a sparse matrix
 !
 ! See also: [[csrMat_getBlockRow1b]], [[csrMat_getBlockRow2]]
 
@@ -107,6 +109,8 @@ END INTERFACE getBlockRow
 !
 ! - [test 1](|base|CSRMatrix/examples/GetBlockRow_test_1.F90)
 !   with a list of rows
+! - [test 4](|base|CSRMatrix/examples/GetBlockRow_test_4.F90)
+!   with a sparse matrix
 !
 ! See also: [[csrMat_getBlockRow1]]
 

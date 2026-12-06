@@ -29,7 +29,7 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE csrMat_getBlockRow1
-INTEGER(I4B) :: jj, c(3), col_start, col_end
+INTEGER(I4B) :: jj, kk, c(3), col_start, col_end
 REAL(DFP) :: alpha
   !!
 #ifdef DEBUG_VER
@@ -94,8 +94,10 @@ IF (PRESENT(addContribution)) THEN
   alpha = INPUT(Default=1.0_DFP, Option=scale)
     !!
   DO jj = obj%csr%IA(irow), obj%csr%IA(irow + 1) - 1
-    IF ((jj .GE. col_start) .AND. (jj .LE. col_end)) &
-      & value(obj%csr%JA(jj)) = value(obj%csr%JA(jj)) + alpha * obj%A(jj)
+    kk = obj%csr%JA(jj)
+    IF ((kk .GE. col_start) .AND. (kk .LE. col_end)) THEN
+      value(kk) = value(kk) + alpha * obj%A(jj)
+    END IF
   END DO
   !!
   !!
@@ -105,8 +107,10 @@ ELSE
   value = 0.0_DFP
     !!
   DO jj = obj%csr%IA(irow), obj%csr%IA(irow + 1) - 1
-    IF ((jj .GE. col_start) .AND. jj .LE. col_end) &
-      & value(obj%csr%JA(jj)) = obj%A(jj)
+    kk = obj%csr%JA(jj)
+    IF ((kk .GE. col_start) .AND. (kk .LE. col_end)) THEN
+      value(kk) = obj%A(jj)
+    END IF
   END DO
     !!
 END IF
@@ -118,7 +122,7 @@ END PROCEDURE csrMat_getBlockRow1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE csrMat_getBlockRow1b
-INTEGER(I4B) :: ii, jj, c(3), col_start, col_end
+INTEGER(I4B) :: ii, jj, kk, c(3), col_start, col_end
 REAL(DFP) :: alpha
   !!
   !! start, end, stride of idof
@@ -136,8 +140,10 @@ IF (PRESENT(addContribution)) THEN
     !!
   DO ii = 1, size(irow)
     DO jj = obj%csr%IA(irow(ii)), obj%csr%IA(irow(ii) + 1) - 1
-      IF ((jj .GE. col_start) .AND. (jj .LE. col_end)) &
-        & value(obj%csr%JA(jj)) = value(obj%csr%JA(jj)) + alpha * obj%A(jj)
+      kk = obj%csr%JA(jj)
+      IF ((kk .GE. col_start) .AND. (kk .LE. col_end)) THEN
+        value(kk) = value(kk) + alpha * obj%A(jj)
+      END IF
     END DO
   END DO
   !!
@@ -149,8 +155,10 @@ ELSE
     !!
   DO ii = 1, size(irow)
     DO jj = obj%csr%IA(irow(ii)), obj%csr%IA(irow(ii) + 1) - 1
-      IF ((jj .GE. col_start) .AND. jj .LE. col_end) &
-        & value(obj%csr%JA(jj)) = obj%A(jj)
+      kk = obj%csr%JA(jj)
+      IF ((kk .GE. col_start) .AND. (kk .LE. col_end)) THEN
+        value(kk) = obj%A(jj)
+      END IF
     END DO
   END DO
     !!
