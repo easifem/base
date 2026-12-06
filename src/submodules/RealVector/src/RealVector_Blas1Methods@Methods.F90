@@ -108,8 +108,8 @@ END PROCEDURE scalarCOPYintrinsic_1a
 MODULE PROCEDURE scalarCOPYintrinsic_1b
 CALL SHALLOWCOPY(Y=Y%Val, X=X)
 CALL SetTotalDimension(Y, 1_I4B)
-CALL BLAS_COPY(Y=Y%Val, X=X)
-! Y%Val = X
+! assignment, not BLAS_COPY: X is REAL64 and Y%Val is REAL(DFP)
+Y%Val = X
 END PROCEDURE scalarCOPYintrinsic_1b
 
 !----------------------------------------------------------------------------
@@ -128,8 +128,8 @@ END PROCEDURE intrinsicCOPYscalar_1a
 
 MODULE PROCEDURE intrinsicCOPYscalar_1b
 CALL SHALLOWCOPY(Y=Y, X=X%Val)
-! Y = X%Val
-CALL BLAS_COPY(Y=Y, X=X%Val)
+! assignment, not BLAS_COPY: Y is REAL64 and X%Val is REAL(DFP)
+Y = X%Val
 END PROCEDURE intrinsicCOPYscalar_1b
 
 !----------------------------------------------------------------------------
