@@ -26,13 +26,14 @@
 !   - 2026-11-03: Searches use val(1:tsize) instead of the whole val
 
 MODULE IntVector_EnquireMethod
-USE Basetype, ONLY: IntVector_
+USE BaseType, ONLY: IntVector_
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: INT16
 USE GlobalData, ONLY: INT32
 USE GlobalData, ONLY: INT64
 USE GlobalData, ONLY: INT8
 USE GlobalData, ONLY: LGT
+IMPLICIT NONE
 PRIVATE
 
 PUBLIC :: OPERATOR(.IN.)
