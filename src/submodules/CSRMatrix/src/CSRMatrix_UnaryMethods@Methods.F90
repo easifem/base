@@ -109,11 +109,17 @@ END PROCEDURE obj_ColumnSORT
 
 MODULE PROCEDURE obj_RemoveDuplicates
 INTEGER(I4B), ALLOCATABLE :: iwk(:), UT(:)
+LOGICAL(LGT) :: isValues0
+
+isValues0 = Input(option=isValues, default=math%yes)
 
 CALL Reallocate(UT, obj%csr%nrow, iwk, obj%csr%nrow + 1)
-CALL CLNCSR(1, 1, obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, UT, iwk)
+CALL CLNCSR(1, MERGE(1, 0, isValues0), obj%csr%nrow, obj%A, &
+            obj%csr%JA, obj%csr%IA, UT, iwk)
 !> Some entries are removed so fix nnz, the array sizes and sparsity
 CALL ShrinkToIA(obj)
+! The values did not follow the compacted pattern, so they are stale
+IF (.NOT. isValues0) obj%A = 0.0_DFP
 obj%csr%isSparsityLock = math%no
 CALL CSRMatrixSetSparsity(obj)
 CALL UpdateIdiag(obj)
@@ -139,6 +145,8 @@ CALL CLNCSR(extraOption0, value2, obj%csr%nrow, &
             obj%A, obj%csr%JA, obj%csr%IA, UT, iwk)
 !> Some entries are removed so fix nnz, the array sizes and sparsity
 CALL ShrinkToIA(obj)
+! The values did not follow the changed pattern, so they are stale
+IF (.NOT. isValues0 .AND. extraOption0 .NE. 0) obj%A = 0.0_DFP
 obj%csr%isSparsityLock = math%no
 CALL CSRMatrixSetSparsity(obj)
 CALL UpdateIdiag(obj)
@@ -311,6 +319,8 @@ END IF
 CALL CSRMatrixInitiate(ans, obj, math%yes)
 CALL RPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, ans%csr%JA, &
            ans%csr%IA, PERM, job)
+! Without values, ans%A still holds the unpermuted copy of obj%A
+IF (job .EQ. 0) ans%A = 0.0_DFP
 ! Rows keep their column order, but the diagonal entries move
 CALL UpdateIdiag(ans)
 END PROCEDURE obj_PermuteRow
@@ -332,6 +342,8 @@ END IF
 CALL CSRMatrixInitiate(ans, obj, math%yes)
 CALL CPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, ans%csr%JA, &
            ans%csr%IA, PERM, job)
+! Without values, ans%A still holds the unpermuted copy of obj%A
+IF (job .EQ. 0) ans%A = 0.0_DFP
 ! CPERM leaves the rows unsorted; ColumnSORT also updates idiag
 CALL ColumnSORT(obj=ans, isValues=job .EQ. 1)
 END PROCEDURE obj_PermuteColumn
@@ -359,6 +371,8 @@ IF (isok) THEN
   END IF
   CALL DPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
              ans%csr%JA, ans%csr%IA, rowPERM, colPERM, job)
+  ! Without values, ans%A still holds the unpermuted copy of obj%A
+  IF (job .EQ. 4) ans%A = 0.0_DFP
   ! DPERM leaves the rows unsorted; ColumnSORT also updates idiag
   CALL ColumnSORT(obj=ans, isValues=job .EQ. 3)
   RETURN
@@ -373,12 +387,12 @@ IF (isok) THEN
     END IF
     CALL DPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
                ans%csr%JA, ans%csr%IA, rowPERM, rowPERM, job)
+    IF (job .EQ. 2) ans%A = 0.0_DFP
     CALL ColumnSORT(obj=ans, isValues=job .EQ. 1)
     RETURN
-  ELSE
-    ans = PermuteRow(obj=obj, PERM=rowPERM, isValues=isValues)
-    RETURN
   END IF
+  ans = PermuteRow(obj=obj, PERM=rowPERM, isValues=isValues)
+  RETURN
 END IF
 
 isok = PRESENT(colPERM)
@@ -390,12 +404,17 @@ IF (isok) THEN
     END IF
     CALL DPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
                ans%csr%JA, ans%csr%IA, colPERM, colPERM, job)
+    IF (job .EQ. 2) ans%A = 0.0_DFP
     CALL ColumnSORT(obj=ans, isValues=job .EQ. 1)
     RETURN
-  ELSE
-    ans = PermuteColumn(obj=obj, PERM=colPERM, isValues=isValues)
-    RETURN
   END IF
+  ans = PermuteColumn(obj=obj, PERM=colPERM, isValues=isValues)
+  RETURN
+END IF
+
+! No permutation: ans is a copy of obj
+IF (PRESENT(isValues)) THEN
+  IF (.NOT. isValues) ans%A = 0.0_DFP
 END IF
 END PROCEDURE obj_Permute
 

@@ -252,7 +252,8 @@ END INTERFACE ColumnSORT
 ! summary: Removes duplicate entries from the sparse matrix
 !
 ! Removes repeated entries of the same row and column from `obj`.
-! The values of the repeated entries are added.
+! If `isValues` is `.TRUE.`, the routine adds the values of the repeated
+! entries.
 ! The routine then updates the sparsity of `obj`.
 ! `nnz` becomes `IA(nrow + 1) - 1`.
 ! `JA` and `A` shrink to `nnz` entries.
@@ -260,9 +261,13 @@ END INTERFACE ColumnSORT
 ! diagonal entries.
 !
 ! @note
-! The argument `isValues` is not used.
-! The values are always processed.
+! If `isValues` is `.FALSE.`, only the pattern changes.
+! The old values no longer match the pattern, so all values become 0.
 ! @endnote
+!
+! Changes:
+!
+! - 2026-12-06: `isValues` is now used. Before, the routine ignored it.
 !
 ! Examples
 !
@@ -276,7 +281,8 @@ INTERFACE RemoveDuplicates
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
     !! matrix to clean
     LOGICAL(LGT), INTENT(IN), OPTIONAL :: isValues
-    !! not used
+    !! if `.TRUE.`, duplicate values are added; if `.FALSE.`, all values
+    !! become 0; default `.TRUE.`
   END SUBROUTINE obj_RemoveDuplicates
 END INTERFACE RemoveDuplicates
 
@@ -296,6 +302,17 @@ END INTERFACE RemoveDuplicates
 ! If `isDiagStored` is true, `idiag` gets the new positions of the
 ! diagonal entries.
 !
+! @note
+! If `isValues` is `.FALSE.` and `ExtraOption` is not 0, only the
+! pattern changes.
+! The old values no longer match the pattern, so all values become 0.
+! @endnote
+!
+! Changes:
+!
+! - 2026-12-06: With `isValues` `.FALSE.`, the values become 0. Before,
+!   the routine left stale values.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Clean_test_1.F90)
@@ -308,8 +325,8 @@ INTERFACE Clean
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
     !! matrix to clean
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isValues
-    !! if `.TRUE.`, the routine also handles the values; otherwise it
-    !! leaves them alone; default `.TRUE.`
+    !! if `.TRUE.`, the values follow the pattern; otherwise all values
+    !! become 0 (unless `ExtraOption` is 0); default `.TRUE.`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: ExtraOption
     !! task to perform; default 1.
     !! 0: do nothing.
@@ -575,10 +592,16 @@ END INTERFACE GetUpperTriangle
 ! The matrix `obj` does not change.
 !
 ! If `isValues` is `.FALSE.`, the result holds only the sparsity pattern.
+! All its values are 0.
 !
 ! The rows keep their column order.
 ! If `isDiagStored` is true, `idiag` of the result points to its
 ! diagonal entries.
+!
+! Changes:
+!
+! - 2026-12-06: With `isValues` `.FALSE.`, the values are 0. Before,
+!   they were the old values in the wrong places.
 !
 ! Examples
 !
@@ -595,7 +618,7 @@ INTERFACE PermuteRow
     INTEGER(I4B), INTENT(IN) :: PERM(:)
     !! new row index of each row, `SIZE(PERM)` is the number of rows
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isValues
-    !! if `.FALSE.`, the values are not copied; default `.TRUE.`
+    !! if `.FALSE.`, all values of the result are 0; default `.TRUE.`
     TYPE(CSRMatrix_) :: ans
     !! matrix with permuted rows
   END FUNCTION obj_permuteRow
@@ -614,10 +637,16 @@ END INTERFACE PermuteRow
 ! The matrix `obj` does not change.
 !
 ! If `isValues` is `.FALSE.`, the result holds only the sparsity pattern.
+! All its values are 0.
 !
 ! The routine sorts the column indices of each row of the result.
 ! If `isDiagStored` is true, `idiag` of the result points to its
 ! diagonal entries.
+!
+! Changes:
+!
+! - 2026-12-06: With `isValues` `.FALSE.`, the values are 0. Before,
+!   they were the old values in the wrong places.
 !
 ! Examples
 !
@@ -634,7 +663,7 @@ INTERFACE PermuteColumn
     INTEGER(I4B), INTENT(IN) :: PERM(:)
     !! new index of each column
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isValues
-    !! if `.FALSE.`, the values are not copied; default `.TRUE.`
+    !! if `.FALSE.`, all values of the result are 0; default `.TRUE.`
     TYPE(CSRMatrix_) :: ans
     !! matrix with permuted columns
   END FUNCTION obj_permuteColumn
@@ -663,11 +692,17 @@ END INTERFACE PermuteColumn
 ! The argument `symPERM` has no effect in case 1.
 !
 ! If `isValues` is `.FALSE.`, the result holds only the sparsity pattern.
+! All its values are 0.
 !
 ! When the columns move, the routine sorts the column indices of each
 ! row of the result.
 ! If `isDiagStored` is true, `idiag` of the result points to its
 ! diagonal entries.
+!
+! Changes:
+!
+! - 2026-12-06: With `isValues` `.FALSE.`, the values are 0. Before,
+!   they were the old values in the wrong places.
 !
 ! Examples
 !
@@ -686,7 +721,7 @@ INTERFACE Permute
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: colPERM(:)
     !! new index of each column
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isValues
-    !! if `.FALSE.`, the values are not copied; default `.TRUE.`
+    !! if `.FALSE.`, all values of the result are 0; default `.TRUE.`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: symPERM
     !! if `.TRUE.`, one permutation acts on rows and columns; default
     !! `.FALSE.`
