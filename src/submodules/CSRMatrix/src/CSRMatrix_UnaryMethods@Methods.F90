@@ -110,9 +110,11 @@ INTEGER(I4B), ALLOCATABLE :: iwk(:), UT(:)
 
 CALL Reallocate(UT, obj%csr%nrow, iwk, obj%csr%nrow + 1)
 CALL CLNCSR(1, 1, obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, UT, iwk)
-!> Some entries are removed so fix sparsity
+!> Some entries are removed so fix nnz, the array sizes and sparsity
+CALL ShrinkToIA(obj)
 obj%csr%isSparsityLock = math%no
 CALL CSRMatrixSetSparsity(obj)
+CALL UpdateIdiag(obj)
 DEALLOCATE (iwk, UT)
 END PROCEDURE obj_RemoveDuplicates
 
@@ -133,9 +135,11 @@ IF (isValues0) value2 = 1
 CALL Reallocate(UT, obj%csr%nrow, iwk, obj%csr%nrow + 1)
 CALL CLNCSR(extraOption0, value2, obj%csr%nrow, &
             obj%A, obj%csr%JA, obj%csr%IA, UT, iwk)
-!> Some entries are removed so fix sparsity
+!> Some entries are removed so fix nnz, the array sizes and sparsity
+CALL ShrinkToIA(obj)
 obj%csr%isSparsityLock = math%no
 CALL CSRMatrixSetSparsity(obj)
+CALL UpdateIdiag(obj)
 DEALLOCATE (iwk, UT)
 END PROCEDURE obj_Clean
 
@@ -190,8 +194,7 @@ END PROCEDURE obj_DropEntry
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Transpose
-INTEGER(I4B), ALLOCATABLE :: iwk(:), IA(:), idiag0(:)
-REAL(DFP), ALLOCATABLE :: diag(:)
+INTEGER(I4B), ALLOCATABLE :: iwk(:), IA(:)
 INTEGER(I4B) :: ierr, nrow, ncol, jcol, nnz
 TYPE(DOF_) :: dofobj
 
@@ -233,14 +236,7 @@ obj%csr%idof = dofobj
 CALL DOFDeallocate(dofobj)
 
 ! The entries moved, so the positions of the diagonal entries change
-IF (obj%csr%isDiagStored) THEN
-  CALL CSRSparsityGetDiagonal(obj=obj%csr, A=obj%A, diag=diag, &
-                              idiag=idiag0)
-  CALL MOVE_ALLOC(from=idiag0, to=obj%csr%idiag)
-  DEALLOCATE (diag)
-ELSE IF (ALLOCATED(obj%csr%idiag)) THEN
-  CALL Reallocate(obj%csr%idiag, obj%csr%nrow)
-END IF
+CALL UpdateIdiag(obj)
 
 DEALLOCATE (iwk, IA)
 END PROCEDURE obj_Transpose
@@ -874,6 +870,56 @@ IF (ALLOCATED(obj%A)) THEN
 END IF
 
 END PROCEDURE obj_GetSym2
+
+!----------------------------------------------------------------------------
+!                                                                 ShrinkToIA
+!----------------------------------------------------------------------------
+
+! Sets nnz from IA(nrow + 1) - 1 and shrinks JA and A to nnz.
+! Use it after a SPARSKIT routine that compacts IA, JA and A in place.
+SUBROUTINE ShrinkToIA(obj)
+  TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+  !! matrix whose IA is up to date
+
+  INTEGER(I4B) :: nnz
+  INTEGER(I4B), ALLOCATABLE :: JA(:)
+  REAL(DFP), ALLOCATABLE :: A(:)
+
+  nnz = obj%csr%IA(obj%csr%nrow + 1) - 1
+  obj%csr%nnz = nnz
+
+  IF (SIZE(obj%csr%JA) .NE. nnz) THEN
+    JA = obj%csr%JA(1:nnz)
+    CALL MOVE_ALLOC(from=JA, to=obj%csr%JA)
+  END IF
+
+  IF (SIZE(obj%A) .NE. nnz) THEN
+    A = obj%A(1:nnz)
+    CALL MOVE_ALLOC(from=A, to=obj%A)
+  END IF
+END SUBROUTINE ShrinkToIA
+
+!----------------------------------------------------------------------------
+!                                                                UpdateIdiag
+!----------------------------------------------------------------------------
+
+! Recomputes idiag after the entries of obj have moved.
+! If isDiagStored is false, idiag is only resized to nrow.
+SUBROUTINE UpdateIdiag(obj)
+  TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+  !! matrix whose entries have moved
+
+  INTEGER(I4B), ALLOCATABLE :: idiag0(:)
+  REAL(DFP), ALLOCATABLE :: diag(:)
+
+  IF (obj%csr%isDiagStored) THEN
+    CALL CSRSparsityGetDiagonal(obj=obj%csr, A=obj%A, diag=diag, &
+                                idiag=idiag0)
+    CALL MOVE_ALLOC(from=idiag0, to=obj%csr%idiag)
+  ELSE IF (ALLOCATED(obj%csr%idiag)) THEN
+    CALL Reallocate(obj%csr%idiag, obj%csr%nrow)
+  END IF
+END SUBROUTINE UpdateIdiag
 
 !----------------------------------------------------------------------------
 !

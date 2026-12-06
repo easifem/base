@@ -248,7 +248,12 @@ END INTERFACE ColumnSORT
 ! summary: Removes duplicate entries from the sparse matrix
 !
 ! Removes repeated entries of the same row and column from `obj`.
+! The values of the repeated entries are added.
 ! The routine then updates the sparsity of `obj`.
+! `nnz` becomes `IA(nrow + 1) - 1`.
+! `JA` and `A` shrink to `nnz` entries.
+! If `isDiagStored` is true, `idiag` gets the new positions of the
+! diagonal entries.
 !
 ! @note
 ! The argument `isValues` is not used.
@@ -258,6 +263,7 @@ END INTERFACE ColumnSORT
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/RemoveDuplicates_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/RemoveDuplicates_test_2.F90)
 !
 ! See also: [[obj_Clean]]
 
@@ -281,10 +287,15 @@ END INTERFACE RemoveDuplicates
 ! Removes unwanted entries from `obj` and can reorder the rest.
 ! The task depends on `ExtraOption`.
 ! The routine then updates the sparsity of `obj`.
+! `nnz` becomes `IA(nrow + 1) - 1`.
+! `JA` and `A` shrink to `nnz` entries.
+! If `isDiagStored` is true, `idiag` gets the new positions of the
+! diagonal entries.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Clean_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/Clean_test_2.F90)
 !
 ! See also: [[obj_RemoveDuplicates]], [[obj_ColumnSORT]]
 
