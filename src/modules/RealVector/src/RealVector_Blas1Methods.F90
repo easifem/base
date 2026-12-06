@@ -97,6 +97,7 @@ END INTERFACE ASUM
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/ASUM_test_1.F90)
+! - [test 2](|base|RealVector/examples/ASUM_test_2.F90)
 !
 ! See also: [[ASUMScalar]]
 

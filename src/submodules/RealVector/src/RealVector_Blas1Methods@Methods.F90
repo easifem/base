@@ -48,6 +48,7 @@ END PROCEDURE ASUMscalar
 
 MODULE PROCEDURE ASUMvector
 INTEGER(I4B) :: i
+ans = 0.0_DFP
 DO i = 1, SIZE(obj)
   ans = ans + BLAS_ASUM(obj(i)%Val)
 END DO
