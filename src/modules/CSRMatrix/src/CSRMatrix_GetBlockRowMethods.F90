@@ -86,12 +86,10 @@ END INTERFACE getBlockRow
 ! date: 2021-07-24
 ! summary: Gets several rows of a block of a block matrix into one vector
 !
-! The routine copies the entries of the rows listed in `irow` that lie
-! in block column `jvar` into `VALUE`. It sets all other entries of
-! `VALUE` to zero.
-!
-! The routine reads the rows in order. A later row overwrites an earlier
-! row at the same column.
+! The routine sums the entries of the rows listed in `irow` that lie
+! in block column `jvar` and stores the sum in `VALUE`. It sets all
+! other entries of `VALUE` to zero. The order of `irow` does not
+! matter.
 !
 ! If `addContribution` is present, the routine adds `scale * entries` of
 ! every listed row to `VALUE` instead. The default of `scale` is 1. The
@@ -111,6 +109,8 @@ END INTERFACE getBlockRow
 !   with a list of rows
 ! - [test 4](|base|CSRMatrix/examples/GetBlockRow_test_4.F90)
 !   with a sparse matrix
+! - [test 5](|base|CSRMatrix/examples/GetBlockRow_test_5.F90)
+!   sum of rows without `addContribution`
 !
 ! See also: [[csrMat_getBlockRow1]]
 
@@ -333,11 +333,9 @@ END INTERFACE getBlockRow
 !
 ! The routine finds the row of node `nodenum` for each entry of
 ! `timecompo`, with space component `spacecompo` of variable `ivar`.
-! It copies the entries of these rows that lie in block column `jvar`
-! into `VALUE`. It sets all other entries of `VALUE` to zero.
-!
-! The routine reads the rows in the order of `timecompo`. A later row
-! overwrites an earlier row at the same column.
+! It sums the entries of these rows that lie in block column `jvar`
+! and stores the sum in `VALUE`. It sets all other entries of `VALUE`
+! to zero.
 !
 ! If `addContribution` is present, the routine adds `scale * entries` of
 ! every row to `VALUE` instead. The default of `scale` is 1. The
@@ -398,11 +396,9 @@ END INTERFACE getBlockRow
 !
 ! The routine finds the row of node `nodenum` for each entry of
 ! `spacecompo`, with time component `timecompo` of variable `ivar`.
-! It copies the entries of these rows that lie in block column `jvar`
-! into `VALUE`. It sets all other entries of `VALUE` to zero.
-!
-! The routine reads the rows in the order of `spacecompo`. A later row
-! overwrites an earlier row at the same column.
+! It sums the entries of these rows that lie in block column `jvar`
+! and stores the sum in `VALUE`. It sets all other entries of `VALUE`
+! to zero.
 !
 ! If `addContribution` is present, the routine adds `scale * entries` of
 ! every row to `VALUE` instead. The default of `scale` is 1. The
@@ -463,10 +459,9 @@ END INTERFACE getBlockRow
 !
 ! The routine finds the row of each node in `nodenum` for each entry of
 ! `timecompo`, with space component `spacecompo` of variable `ivar`.
-! It copies the entries of these rows that lie in block column `jvar`
-! into `VALUE`. It sets all other entries of `VALUE` to zero.
-!
-! A later row overwrites an earlier row at the same column.
+! It sums the entries of these rows that lie in block column `jvar`
+! and stores the sum in `VALUE`. It sets all other entries of `VALUE`
+! to zero.
 !
 ! If `addContribution` is present, the routine adds `scale * entries` of
 ! every row to `VALUE` instead. The default of `scale` is 1. The
@@ -527,10 +522,9 @@ END INTERFACE getBlockRow
 !
 ! The routine finds the row of each node in `nodenum` for each entry of
 ! `spacecompo`, with time component `timecompo` of variable `ivar`.
-! It copies the entries of these rows that lie in block column `jvar`
-! into `VALUE`. It sets all other entries of `VALUE` to zero.
-!
-! A later row overwrites an earlier row at the same column.
+! It sums the entries of these rows that lie in block column `jvar`
+! and stores the sum in `VALUE`. It sets all other entries of `VALUE`
+! to zero.
 !
 ! If `addContribution` is present, the routine adds `scale * entries` of
 ! every row to `VALUE` instead. The default of `scale` is 1. The

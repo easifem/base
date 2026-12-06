@@ -76,7 +76,7 @@ ELSE
   DO ii = 1, SIZE(irow)
     a = obj%csr%IA(irow(ii))
     b = obj%csr%IA(irow(ii) + 1) - 1
-    VALUE(obj%csr%JA(a:b)) = obj%A(a:b)
+    VALUE(obj%csr%JA(a:b)) = VALUE(obj%csr%JA(a:b)) + obj%A(a:b)
   END DO
 END IF
 END PROCEDURE obj_GetRow1b

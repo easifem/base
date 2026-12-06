@@ -109,8 +109,8 @@ END INTERFACE getBlockColumn
 ! The old content of `VALUE` is kept.
 !
 ! Without `addContribution`, the routine ignores `scale`. For each row
-! of `ivar`, it sets the entry of `VALUE` to zero. It then keeps only
-! the entry of the last column that has a stored entry.
+! of `ivar`, it sets the entry of `VALUE` to the sum of the entries of
+! all columns. So both modes give the sum of the columns.
 !
 ! Entries of `VALUE` outside the rows of `ivar` do not change.
 !
@@ -127,6 +127,7 @@ END INTERFACE getBlockColumn
 ! Examples
 !
 ! - [test 2](|base|CSRMatrix/examples/GetBlockColumn_test_2.F90)
+! - [test 9](|base|CSRMatrix/examples/GetBlockColumn_test_9.F90)
 !
 ! See also: [[csrMat_getBlockColumn1]]
 
@@ -317,9 +318,8 @@ END INTERFACE getBlockColumn
 ! `jvar`, `nodenum`, `spacecompo` and `timecompo`, using the DOF object
 ! of the columns. The result goes into `VALUE`.
 !
-! With several columns, use `addContribution` to add their sum to
-! `VALUE`. Without it, `VALUE` holds only the entry of the last column
-! with a stored entry.
+! With several columns, `VALUE` gets the sum of the columns. With
+! `addContribution`, the routine adds `scale` times this sum to `VALUE`.
 !
 ! Rows, `VALUE`, `scale` and `addContribution` work as in
 ! [[csrMat_getBlockColumn1b]].
@@ -372,9 +372,8 @@ END INTERFACE getBlockColumn
 ! from `jvar`, `nodenum`, `spacecompo` and `timecompo`, using the DOF
 ! object of the columns. The result goes into `VALUE`.
 !
-! With several columns, use `addContribution` to add their sum to
-! `VALUE`. Without it, `VALUE` holds only the entry of the last column
-! with a stored entry.
+! With several columns, `VALUE` gets the sum of the columns. With
+! `addContribution`, the routine adds `scale` times this sum to `VALUE`.
 !
 ! Rows, `VALUE`, `scale` and `addContribution` work as in
 ! [[csrMat_getBlockColumn1b]].
@@ -428,9 +427,8 @@ END INTERFACE getBlockColumn
 ! `timecompo`, using the DOF object of the columns.
 ! The result goes into `VALUE`.
 !
-! With several columns, use `addContribution` to add their sum to
-! `VALUE`. Without it, `VALUE` holds only the entry of the last column
-! with a stored entry.
+! With several columns, `VALUE` gets the sum of the columns. With
+! `addContribution`, the routine adds `scale` times this sum to `VALUE`.
 !
 ! Rows, `VALUE`, `scale` and `addContribution` work as in
 ! [[csrMat_getBlockColumn1b]].
@@ -484,9 +482,8 @@ END INTERFACE getBlockColumn
 ! `timecompo`, using the DOF object of the columns.
 ! The result goes into `VALUE`.
 !
-! With several columns, use `addContribution` to add their sum to
-! `VALUE`. Without it, `VALUE` holds only the entry of the last column
-! with a stored entry.
+! With several columns, `VALUE` gets the sum of the columns. With
+! `addContribution`, the routine adds `scale` times this sum to `VALUE`.
 !
 ! Rows, `VALUE`, `scale` and `addContribution` work as in
 ! [[csrMat_getBlockColumn1b]].

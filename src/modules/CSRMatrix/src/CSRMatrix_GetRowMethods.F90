@@ -86,16 +86,16 @@ END INTERFACE GetRow
 ! date: 2021-07-24
 ! summary: Gets several rows of a sparse matrix into one dense vector
 !
-! This routine copies the rows `irow` of `obj` into the dense vector
-! `VALUE`. It does not depend on the storage pattern of the matrix.
+! This routine stores the sum of the rows `irow` of `obj` in the dense
+! vector `VALUE`. It does not depend on the storage pattern of the
+! matrix.
 !
 ! If `addContribution` is absent, the routine does the following.
 !
 ! 1. It sets all entries of `VALUE` to zero.
-! 2. It copies the rows into `VALUE`, one after the other.
+! 2. It adds each row to `VALUE`.
 !
-! A later row overwrites the entries of an earlier row in the same
-! column. In this case `scale` is not used.
+! In this case `scale` is not used.
 !
 ! If `addContribution` is present, the routine adds `scale` times each
 ! row to `VALUE`. The default of `scale` is 1.
@@ -114,6 +114,7 @@ END INTERFACE GetRow
 ! Examples
 !
 ! - [test 2](|base|CSRMatrix/examples/GetRow_test_2.F90)
+! - [test 5](|base|CSRMatrix/examples/GetRow_test_5.F90)
 !
 ! See also: [[CSRMatrix_GetRowMethods:obj_GetRow1]]
 
@@ -301,7 +302,8 @@ END INTERFACE GetRow
 ! `irow` does. The row index depends on the storage format of the
 ! matrix.
 !
-! If `addContribution` is absent, `VALUE` is set to the rows. If it is
+! If `addContribution` is absent, `VALUE` is set to the sum of the
+! rows. If it is
 ! present, `scale` times each row is added to `VALUE`. The default of
 ! `scale` is 1.
 !
@@ -353,7 +355,8 @@ END INTERFACE GetRow
 ! `irow` does. The row index depends on the storage format of the
 ! matrix.
 !
-! If `addContribution` is absent, `VALUE` is set to the rows. If it is
+! If `addContribution` is absent, `VALUE` is set to the sum of the
+! rows. If it is
 ! present, `scale` times each row is added to `VALUE`. The default of
 ! `scale` is 1.
 !
@@ -405,7 +408,8 @@ END INTERFACE GetRow
 ! as the version with a vector `irow` does. The row index depends on
 ! the storage format of the matrix.
 !
-! If `addContribution` is absent, `VALUE` is set to the rows. If it is
+! If `addContribution` is absent, `VALUE` is set to the sum of the
+! rows. If it is
 ! present, `scale` times each row is added to `VALUE`. The default of
 ! `scale` is 1.
 !
@@ -457,7 +461,8 @@ END INTERFACE GetRow
 ! as the version with a vector `irow` does. The row index depends on
 ! the storage format of the matrix.
 !
-! If `addContribution` is absent, `VALUE` is set to the rows. If it is
+! If `addContribution` is absent, `VALUE` is set to the sum of the
+! rows. If it is
 ! present, `scale` times each row is added to `VALUE`. The default of
 ! `scale` is 1.
 !

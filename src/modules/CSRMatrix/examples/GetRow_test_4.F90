@@ -16,9 +16,8 @@
 !   - (idof - 1) * 3 + a for DOF_FMT
 !
 !   GetRow4 gives one row. GetRow5 to GetRow8 take vectors of nodes or
-!   components, so they give several rows. Use them with
-!   addContribution: then scale times the sum of these rows is added to
-!   value.
+!   components, so they give the sum of several rows. With
+!   addContribution, scale times this sum is added to value.
 
 PROGRAM main
 USE BaseType, ONLY: CSRMatrix_

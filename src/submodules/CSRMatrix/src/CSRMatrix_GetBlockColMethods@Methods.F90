@@ -158,7 +158,7 @@ ELSE
     DO kk = 1, SIZE(icolumn)
       DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
         IF (obj%csr%JA(jj) .EQ. icolumn(kk)) THEN
-          VALUE(ii) = obj%A(jj)
+          VALUE(ii) = VALUE(ii) + obj%A(jj)
           EXIT
         END IF
       END DO

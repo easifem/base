@@ -6,8 +6,7 @@
 !   A 4x4 sparse matrix is built from A, IA and JA. GetRow with a vector
 !   of row indices writes all these rows into one dense vector. With
 !   addContribution, scale times the sum of the rows is added to the
-!   vector. Without it, the rows are copied one after another, so use
-!   rows whose columns do not overlap.
+!   vector. Without it, the vector gets the sum of the rows.
 !
 !   The matrix is
 !

@@ -157,7 +157,7 @@ ELSE
     DO jj = obj%csr%IA(irow(ii)), obj%csr%IA(irow(ii) + 1) - 1
       kk = obj%csr%JA(jj)
       IF ((kk .GE. col_start) .AND. (kk .LE. col_end)) THEN
-        value(kk) = obj%A(jj)
+        value(kk) = value(kk) + obj%A(jj)
       END IF
     END DO
   END DO
