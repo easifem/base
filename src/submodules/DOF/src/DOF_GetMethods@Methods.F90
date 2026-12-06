@@ -295,7 +295,7 @@ END PROCEDURE obj_GetIDOF1
 MODULE PROCEDURE obj_GetIDOF2
 ans = (obj.DOFStartIndex.ivar) &
       + spacecompo - 1 &
-      + (timecompo - 1) * (obj.spacecomponents.ivar)
+      + (timecompo - 1) * MAX(obj.spacecomponents.ivar, 1)
 END PROCEDURE obj_GetIDOF2
 
 !----------------------------------------------------------------------------
@@ -305,7 +305,7 @@ END PROCEDURE obj_GetIDOF2
 MODULE PROCEDURE obj_GetIDOF3
 ans = (obj.DOFStartIndex.ivar) &
       + spacecompo - 1 &
-      + (timecompo - 1) * (obj.spacecomponents.ivar)
+      + (timecompo - 1) * MAX(obj.spacecomponents.ivar, 1)
 END PROCEDURE obj_GetIDOF3
 
 !----------------------------------------------------------------------------
@@ -315,7 +315,7 @@ END PROCEDURE obj_GetIDOF3
 MODULE PROCEDURE obj_GetIDOF4
 ans = (obj.DOFStartIndex.ivar) &
       + spacecompo - 1 &
-      + (timecompo - 1) * (obj.spacecomponents.ivar)
+      + (timecompo - 1) * MAX(obj.spacecomponents.ivar, 1)
 END PROCEDURE obj_GetIDOF4
 
 !----------------------------------------------------------------------------
@@ -472,7 +472,7 @@ END PROCEDURE obj_GetNodeLoc_6
 MODULE PROCEDURE obj_GetNodeLoc7
 INTEGER(I4B) :: idof, tspacecompo
 
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 
@@ -488,7 +488,7 @@ END PROCEDURE obj_GetNodeLoc7
 MODULE PROCEDURE obj_GetNodeLoc8
 INTEGER(I4B) :: tsize, idof, tspacecompo
 
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 CALL GetNodeLoc_(obj=obj, nodenum=nodenum, ivar=ivar, ans=ans, tsize=tsize, &
@@ -502,7 +502,7 @@ END PROCEDURE obj_GetNodeLoc8
 MODULE PROCEDURE obj_GetNodeLoc_8
 INTEGER(I4B) :: idof, tspacecompo
 
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 
@@ -558,7 +558,7 @@ MODULE PROCEDURE obj_GetNodeLoc10
 INTEGER(I4B) :: tsize
 INTEGER(I4B) :: idof(SIZE(timecompo)), tspacecompo
 
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 
@@ -572,7 +572,7 @@ END PROCEDURE obj_GetNodeLoc10
 
 MODULE PROCEDURE obj_GetNodeLoc_10
 INTEGER(I4B) :: idof(SIZE(timecompo)), tspacecompo
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 CALL GetNodeLoc_(obj=obj, nodenum=nodenum, ivar=ivar, ans=ans, tsize=tsize, &
@@ -587,7 +587,7 @@ MODULE PROCEDURE obj_GetNodeLoc11
 INTEGER(I4B) :: tsize
 INTEGER(I4B) :: idof(SIZE(spacecompo)), tspacecompo
 
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 CALL GetNodeLoc_(obj=obj, nodenum=nodenum, ivar=ivar, ans=ans, tsize=tsize, &
@@ -601,7 +601,7 @@ END PROCEDURE obj_GetNodeLoc11
 MODULE PROCEDURE obj_GetNodeLoc_11
 INTEGER(I4B) :: idof(SIZE(spacecompo)), tspacecompo
 
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 CALL GetNodeLoc_(obj=obj, nodenum=nodenum, ivar=ivar, ans=ans, tsize=tsize, &
@@ -630,7 +630,7 @@ INTEGER(I4B) :: ii, tempsize, tnode, tspacecompo
 tempsize = SIZE(timecompo)
 tnode = SIZE(nodenum)
 tsize = tempsize * tnode
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 
 idofs = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                 tspacecompo=tspacecompo)
@@ -667,7 +667,7 @@ INTEGER(I4B) :: ii, tempsize, tnode, tspacecompo
 tempsize = SIZE(spacecompo)
 tnode = SIZE(nodenum)
 tsize = tempsize * tnode
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 
 idofs = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                 tspacecompo=tspacecompo)
