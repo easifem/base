@@ -43,10 +43,10 @@ BLOCK
   CALL OK(.NOT. (obj .EQ. empty), ".EQ.: obj2 not allocated")
 END BLOCK
 
-! Test 6: both vectors not allocated give .FALSE.
+! Test 6: both vectors not allocated give .TRUE.
 BLOCK
   TYPE(RealVector_) :: empty2
-  CALL OK(.NOT. (empty .EQ. empty2), ".EQ.: both not allocated")
+  CALL OK(empty .EQ. empty2, ".EQ.: both not allocated")
 END BLOCK
 
 ! Test 7: both vectors allocated with size zero give .TRUE.

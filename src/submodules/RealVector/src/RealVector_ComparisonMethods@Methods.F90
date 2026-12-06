@@ -27,13 +27,14 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_isEqual
-IF (.NOT. ALLOCATED(obj%val)) THEN
-  ans = .FALSE.
-  RETURN
-END IF
+LOGICAL(LGT) :: isok1, isok2
 
-IF (.NOT. ALLOCATED(obj2%val)) THEN
-  ans = .FALSE.
+isok1 = ALLOCATED(obj%val)
+isok2 = ALLOCATED(obj2%val)
+
+! Both unallocated: equal. Only one unallocated: not equal.
+IF (.NOT. (isok1 .AND. isok2)) THEN
+  ans = .NOT. (isok1 .OR. isok2)
   RETURN
 END IF
 

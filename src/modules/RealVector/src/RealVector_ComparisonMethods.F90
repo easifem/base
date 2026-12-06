@@ -39,8 +39,11 @@ PUBLIC :: OPERATOR(.EQ.)
 ! Its tolerance is absolute: `math%zero`, about `3.3E-16` for `REAL64`.
 ! It does not scale with the size of the values.
 !
-! The result is `.FALSE.` if either vector has no values allocated.
+! The result is `.TRUE.` if neither vector has values allocated.
+! So `obj .EQ. obj` is `.TRUE.` for an unallocated `obj`.
+! The result is `.FALSE.` if only one vector has values allocated.
 ! It is also `.FALSE.` if the sizes differ.
+! Two vectors allocated with size zero are equal.
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` if the vectors are equal
@@ -48,6 +51,7 @@ PUBLIC :: OPERATOR(.EQ.)
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/isEqual_test_1.F90)
+! - [test 2](|base|RealVector/examples/isEqual_test_2.F90)
 
 INTERFACE OPERATOR(.EQ.)
   MODULE PURE FUNCTION obj_isEqual(obj, obj2) RESULT(Ans)
