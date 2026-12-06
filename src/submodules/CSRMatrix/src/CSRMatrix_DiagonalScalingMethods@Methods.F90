@@ -16,7 +16,8 @@
 !
 
 SUBMODULE(CSRMatrix_DiagonalScalingMethods) Methods
-USE BaseMethod
+USE CSRMatrix_Method, ONLY: GetDiagonal
+USE GlobalData, ONLY: zero
 IMPLICIT NONE
 CONTAINS
 
@@ -26,7 +27,7 @@ CONTAINS
 
 MODULE PROCEDURE csrmat_DiagonalScaling_1
 REAL(DFP), ALLOCATABLE :: diag_(:)
-CALL getDiagonal(obj=obj, diag=diag_)
+CALL GetDiagonal(obj=obj, diag=diag_)
 CALL DiagonalScaling(obj=obj, diag=diag_, OPERATOR=OPERATOR, side=side)
 IF (ALLOCATED(diag_)) DEALLOCATE (diag_)
 END PROCEDURE csrmat_DiagonalScaling_1
@@ -65,98 +66,87 @@ CASE ('LEFT', 'Left', 'left')
     END DO
 
   CASE ('NONE')
-    !
-    DO ii = 1, obj%csr%nrow
-      !
-      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
-        !
-        obj%A(jj) = obj%A(jj) / diag(ii)
-        !
-      END DO
-    END DO
-    !
-  END SELECT
-  !
-  !
-  !
-CASE ('RIGHT', 'Right', 'right')
-  !
-  !
-  SELECT CASE (TRIM(op))
-    !
-    !
-    !
-  CASE ('SQRT')
-    !
-    DO ii = 1, obj%csr%nrow
-      !
-      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
-        !
-        obj%A(jj) = obj%A(jj) / SQRT(ABS(diag(obj%csr%JA(jj))))
-        !
-      END DO
-    END DO
-    !
-    !
-    !
-  CASE ('NONE')
-    !
-    DO ii = 1, obj%csr%nrow
-      !
-      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
-        !
-        obj%A(jj) = obj%A(jj) / diag(obj%csr%JA(jj))
-        !
-      END DO
-    END DO
-    !
-  END SELECT
-  !
-  !
-  !
-CASE ('BOTH', 'Both', 'both')
-  !
-  !
-  SELECT CASE (TRIM(op))
-    !
-    !
-    !
-  CASE ('SQRT')
-    !
-    DO ii = 1, obj%csr%nrow
-      !
-      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
-        !
-        avar = ABS(diag(ii) * diag(obj%csr%JA(jj)))
 
+    DO ii = 1, obj%csr%nrow
+      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
+        IF (ABS(diag(ii)) .GT. zero) THEN
+          obj%A(jj) = obj%A(jj) / diag(ii)
+        END IF
+      END DO
+    END DO
+
+  CASE DEFAULT
+    ! unknown OPERATOR: obj is not changed
+
+  END SELECT
+
+CASE ('RIGHT', 'Right', 'right')
+
+  SELECT CASE (TRIM(op))
+
+  CASE ('SQRT')
+
+    DO ii = 1, obj%csr%nrow
+      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
+        avar = diag(obj%csr%JA(jj))
+        IF (ABS(avar) .GT. zero) THEN
+          obj%A(jj) = obj%A(jj) / SQRT(ABS(avar))
+        END IF
+      END DO
+    END DO
+
+  CASE ('NONE')
+
+    DO ii = 1, obj%csr%nrow
+      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
+        avar = diag(obj%csr%JA(jj))
+        IF (ABS(avar) .GT. zero) THEN
+          obj%A(jj) = obj%A(jj) / avar
+        END IF
+      END DO
+    END DO
+
+  CASE DEFAULT
+    ! unknown OPERATOR: obj is not changed
+
+  END SELECT
+
+CASE ('BOTH', 'Both', 'both')
+
+  SELECT CASE (TRIM(op))
+
+  CASE ('SQRT')
+
+    DO ii = 1, obj%csr%nrow
+      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
+        avar = ABS(diag(ii) * diag(obj%csr%JA(jj)))
         IF (avar .GT. zero) THEN
           obj%A(jj) = obj%A(jj) / SQRT(avar)
         END IF
-        !
       END DO
     END DO
-    !
-    !
-    !
+
   CASE ('NONE')
-    !
+
     DO ii = 1, obj%csr%nrow
-      !
       DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
-        !
-        obj%A(jj) = obj%A(jj) / diag(ii) / diag(obj%csr%JA(jj))
-        !
+        avar = diag(ii) * diag(obj%csr%JA(jj))
+        IF (ABS(avar) .GT. zero) THEN
+          obj%A(jj) = obj%A(jj) / avar
+        END IF
       END DO
     END DO
-    !
+
+  CASE DEFAULT
+    ! unknown OPERATOR: obj is not changed
+
   END SELECT
-  !
-  !
-  !
+
+CASE DEFAULT
+  ! unknown side: obj is not changed
+
 END SELECT
-!
-!
-!
+
 END PROCEDURE csrmat_DiagonalScaling_2
 
 !----------------------------------------------------------------------------

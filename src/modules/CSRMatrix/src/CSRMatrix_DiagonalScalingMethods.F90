@@ -61,15 +61,17 @@ PUBLIC :: DiagonalScaling
 ! raises no error.
 ! @endnote
 !
-! @warning
-! A zero diagonal entry gives a division by zero for `"RIGHT"` with
-! `"SQRT"` and for every `"NONE"` case. For `"LEFT"` and `"BOTH"` with
-! `"SQRT"`, the routine skips entries whose scale factor is zero.
-! @endwarning
+! @note
+! If the scale factor of an entry is zero, the routine leaves the entry
+! unchanged. This rule holds for every `side` and `OPERATOR`. A row
+! without a stored diagonal entry has `D(i) = 0`, so its factor is zero.
+! @endnote
 !
 ! Examples
 !
 ! - [test 2](|base|CSRMatrix/examples/DiagonalScaling_test_2.F90)
+! - [test 3](|base|CSRMatrix/examples/DiagonalScaling_test_3.F90)
+!   a row without a stored diagonal entry
 !
 ! See also: [[csrmat_DiagonalScaling_2]]
 
@@ -121,11 +123,11 @@ END INTERFACE DiagonalScaling
 ! raises no error.
 ! @endnote
 !
-! @warning
-! A zero entry in `diag` gives a division by zero for `"RIGHT"` with
-! `"SQRT"` and for every `"NONE"` case. For `"LEFT"` and `"BOTH"` with
-! `"SQRT"`, the routine skips entries whose scale factor is zero.
-! @endwarning
+! @note
+! If the scale factor of an entry is zero, the routine leaves the entry
+! unchanged. This rule holds for every `side` and `OPERATOR`, so a zero
+! entry in `diag` never gives a division by zero.
+! @endnote
 !
 ! Examples
 !
