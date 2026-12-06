@@ -2,8 +2,9 @@
 ! date: 2026-11-20
 ! summary: Testing how Append grows the capacity of IntVector_
 !
-! A full `obj%val` grows by a fixed chunk of 10 entries. This test
-! checks the capacity after each growth step.
+! A full `obj%val` grows by `MAX(capacity, 10)` entries, so the
+! capacity goes 10, 20, 40, ... This test checks the capacity after
+! each growth step.
 
 PROGRAM main
 USE BaseType, ONLY: IntVector_
@@ -32,7 +33,7 @@ BLOCK
   CALL OK(Capacity(obj) .EQ. 20, "Append: 11 entries, capacity 20")
 END BLOCK
 
-! Test 3: the 21st append grows the capacity from 20 to 30
+! Test 3: the 21st append grows the capacity from 20 to 40
 BLOCK
   TYPE(IntVector_) :: obj
   INTEGER(I4B) :: ii
@@ -40,10 +41,11 @@ BLOCK
     CALL Append(obj, ii)
   END DO
   CALL OK(Size(obj) .EQ. 21, "Append: 21 entries, Size")
-  CALL OK(Capacity(obj) .EQ. 30, "Append: 21 entries, capacity 30")
+  CALL OK(Capacity(obj) .EQ. 40, "Append: 21 entries, capacity 40")
 END BLOCK
 
-! Test 4: an array append on a full obj grows by SIZE(VALUE)
+! Test 4: an array append on a full obj grows by
+! MAX(capacity, SIZE(VALUE)) = MAX(2, 3)
 BLOCK
   TYPE(IntVector_) :: obj
   obj = [1_I4B, 2_I4B]

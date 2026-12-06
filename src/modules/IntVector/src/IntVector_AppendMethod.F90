@@ -46,8 +46,10 @@ PUBLIC :: H_CONCAT
 ! This increases `obj%tsize` by one.
 ! A new object, which has no storage yet, is allowed.
 !
-! If `obj%val` is full, it grows by 10 entries.
+! If `obj%val` is full, it grows by `MAX(obj%capacity, 10)` entries.
 ! A new object gets 10 entries on the first call.
+! So the capacity goes 10, 20, 40, 80, ... and appending n values one
+! at a time costs O(n) copies in total.
 ! After the call, `obj%capacity` equals `SIZE(obj%val)`.
 ! It can be larger than `obj%tsize`.
 ! To read the active entries, use `obj%val(1:obj%tsize)`.
@@ -55,11 +57,13 @@ PUBLIC :: H_CONCAT
 ! Changes:
 !   - 2026-11-05: Grow `val` in chunks and keep `tsize` and `capacity`
 !     updated
+!   - 2026-12-06: Doubles a full `val` instead of adding 10 entries
 !
 ! Examples
 !
-! - [test 1](|base|IntVector/examples/Append_test_1.F90) scalar, array and `IntVector_`
-! - [test 3](|base|IntVector/examples/Append_test_3.F90) growth of the capacity
+! - [test 1](|base|IntVector/examples/Append_test_1.F90) all kinds
+! - [test 3](|base|IntVector/examples/Append_test_3.F90) growth
+! - [test 4](|base|IntVector/examples/Append_test_4.F90) doubling
 !
 ! See also: [[obj_Append2]], [[obj_Append3]]
 
@@ -84,7 +88,9 @@ END INTERFACE Append
 ! order. This increases `obj%tsize` by `SIZE(VALUE)`.
 ! A new object, which has no storage yet, is allowed.
 !
-! If `obj%val` is full, it grows by `SIZE(VALUE)` entries each time.
+! If `obj%val` becomes full, it grows once by
+! `MAX(obj%capacity, SIZE(VALUE))` entries. This makes room for all of
+! `VALUE` and at least doubles the storage.
 ! A new object gets `SIZE(VALUE)` entries.
 ! After the call, `obj%capacity` equals `SIZE(obj%val)`.
 ! If `VALUE` is empty, `obj` does not change.
@@ -97,12 +103,14 @@ END INTERFACE Append
 ! Changes:
 !   - 2026-11-05: Grow `val` in chunks and keep `tsize` and `capacity`
 !     updated
+!   - 2026-12-06: Grows a full `val` by MAX(capacity, SIZE(VALUE))
 !
 ! Examples
 !
-! - [test 1](|base|IntVector/examples/Append_test_1.F90) array on an object with values and on a new object
+! - [test 1](|base|IntVector/examples/Append_test_1.F90) arrays
 ! - [test 2](|base|IntVector/examples/Append_test_2.F90) empty array
-! - [test 3](|base|IntVector/examples/Append_test_3.F90) growth of the capacity
+! - [test 3](|base|IntVector/examples/Append_test_3.F90) growth
+! - [test 4](|base|IntVector/examples/Append_test_4.F90) doubling
 !
 ! See also: [[obj_Append1]], [[obj_Append3]]
 
@@ -140,7 +148,7 @@ END INTERFACE Append
 !
 ! Examples
 !
-! - [test 1](|base|IntVector/examples/Append_test_1.F90) with spare capacity in `anotherObj`
+! - [test 1](|base|IntVector/examples/Append_test_1.F90) spare capacity
 ! - [test 2](|base|IntVector/examples/Append_test_2.F90) empty `anotherObj`
 !
 ! See also: [[obj_Append1]], [[obj_Append2]]
