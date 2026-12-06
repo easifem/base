@@ -171,7 +171,8 @@ c2 = 0
 
 DO j = 1, s(2)
   c1 = 1 + c2
-  c2 = c1 + rc(2, j) - 1
+  ! width of block column j, taken from block (1, j)
+  c2 = c1 + rc(2, 1 + (j - 1) * s(1)) - 1
   r1 = 0; r2 = 0
   DO i = 1, s(1)
     r1 = 1 + r2
