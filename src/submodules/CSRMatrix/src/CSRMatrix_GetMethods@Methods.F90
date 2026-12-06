@@ -241,7 +241,7 @@ END PROCEDURE obj_Get1
 MODULE PROCEDURE obj_Get2
 INTEGER(I4B) :: j
 
-! VALUE = 0.0_DFP
+VALUE = 0.0_DFP
 DO j = obj%csr%IA(irow), obj%csr%IA(irow + 1) - 1
   IF (obj%csr%JA(j) .EQ. icolumn) THEN
     VALUE = obj%A(j)
@@ -460,7 +460,6 @@ END PROCEDURE obj_Get9
 MODULE PROCEDURE obj_Get10
 INTEGER(I4B) :: ii, jj
 
-! VALUE = 0.0_DFP
 nrow = SIZE(irow)
 ncol = SIZE(icolumn)
 DO jj = 1, ncol

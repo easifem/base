@@ -575,7 +575,7 @@ END INTERFACE GetValue
 ! The indices are global row and column numbers of the matrix.
 ! They are not node numbers.
 !
-! If the entry is not stored, `VALUE` keeps its old value.
+! If the entry is not stored, `VALUE` is zero.
 !
 ! @warning
 ! General users should avoid this routine.
@@ -587,6 +587,7 @@ END INTERFACE GetValue
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetValue_test_1.F90)
+! - [test 5](|base|CSRMatrix/examples/GetValue_test_5.F90)
 !
 ! See also: [[obj_Get3]], [[obj_Get5]]
 
@@ -599,7 +600,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: icolumn
     !! column index
     REAL(DFP), INTENT(INOUT) :: VALUE
-    !! the entry; unchanged if it is not stored
+    !! the entry; zero if it is not stored
   END SUBROUTINE obj_Get2
 END INTERFACE
 
@@ -617,7 +618,7 @@ END INTERFACE GetValue
 !
 ! Returns the entry at row (`iNodeNum`, `iDOF`) and column
 ! (`jNodeNum`, `jDOF`).
-! If the entry is not stored, `VALUE` keeps its old value.
+! If the entry is not stored, `VALUE` is zero.
 !
 ! @note
 ! General users should prefer this routine over [[obj_Get2]].
@@ -648,7 +649,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: jDOF
     !! column degree of freedom
     REAL(DFP), INTENT(INOUT) :: VALUE
-    !! the entry; unchanged if it is not stored
+    !! the entry; zero if it is not stored
   END SUBROUTINE obj_Get3
 END INTERFACE
 
@@ -675,7 +676,8 @@ END INTERFACE GetValue
 !
 ! @note
 ! `VALUE` must be at least `nrow` by `ncol`.
-! This routine does not set the rest of `VALUE` to zero.
+! This routine does not change `VALUE` outside this range.
+! An entry that is not stored gives zero in `VALUE`.
 ! @endnote
 !
 ! Examples
@@ -718,7 +720,7 @@ END INTERFACE GetValue
 !
 ! Returns the entry at row (`iNodeNum`, `ivar`, `iDOF`) and column
 ! (`jNodeNum`, `jvar`, `jDOF`).
-! If the entry is not stored, `VALUE` keeps its old value.
+! If the entry is not stored, `VALUE` is zero.
 !
 ! @note
 ! General users should prefer this routine over [[obj_Get2]].
@@ -753,7 +755,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: jDOF
     !! column degree of freedom
     REAL(DFP), INTENT(INOUT) :: VALUE
-    !! the entry; unchanged if it is not stored
+    !! the entry; zero if it is not stored
   END SUBROUTINE obj_Get5
 END INTERFACE
 
@@ -776,7 +778,8 @@ END INTERFACE GetValue
 !
 ! @note
 ! `VALUE` must be at least `nrow` by `ncol`.
-! This routine does not set the rest of `VALUE` to zero.
+! This routine does not change `VALUE` outside this range.
+! An entry that is not stored gives zero in `VALUE`.
 ! @endnote
 !
 ! Examples
@@ -824,7 +827,7 @@ END INTERFACE GetValue
 ! Returns the entry at the row that `iNodeNum`, `ivar`, `ispacecompo`
 ! and `itimecompo` select.
 ! `jNodeNum`, `jvar`, `jspacecompo` and `jtimecompo` select the column.
-! If the entry is not stored, `VALUE` keeps its old value.
+! If the entry is not stored, `VALUE` is zero.
 !
 ! @note
 ! General users should prefer this routine over [[obj_Get2]].
@@ -859,7 +862,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: jtimecompo
     !! time component of the column
     REAL(DFP), INTENT(INOUT) :: VALUE
-    !! the entry; unchanged if it is not stored
+    !! the entry; zero if it is not stored
   END SUBROUTINE obj_Get7
 END INTERFACE
 
@@ -948,7 +951,8 @@ END INTERFACE GetValue
 !
 ! @note
 ! `VALUE` must be at least `nrow` by `ncol`.
-! This routine does not set the rest of `VALUE` to zero.
+! This routine does not change `VALUE` outside this range.
+! An entry that is not stored gives zero in `VALUE`.
 ! @endnote
 !
 ! Examples
@@ -1005,16 +1009,17 @@ END INTERFACE GetValue
 !
 ! @note
 ! `VALUE` must be at least `nrow` by `ncol`.
-! This routine does not set the rest of `VALUE` to zero.
+! This routine does not change `VALUE` outside this range.
 ! @endnote
 !
 ! @note
-! An entry that is not stored leaves its place in `VALUE` unchanged.
+! An entry that is not stored gives zero in `VALUE`.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetValue_test_1.F90)
+! - [test 5](|base|CSRMatrix/examples/GetValue_test_5.F90)
 !
 ! See also: [[obj_Get2]]
 
