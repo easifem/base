@@ -172,8 +172,10 @@ END INTERFACE Capacity
 ! summary: Returns the total dimension (rank) of [[IntVector_]]
 !
 ! Returns the rank of the vector, stored in `obj%tDimension`.
-! An initiated vector has rank 1.
-! After `DEALLOCATE`, the rank is 0.
+! It is always 1: for a new, an initiated and a deallocated vector.
+!
+! Changes:
+!   - 2026-12-06: A deallocated vector has rank 1, not 0
 !
 ! Returns:
 !   ans : INTEGER(I4B) - total dimension, `obj%tDimension`
@@ -265,14 +267,17 @@ END INTERFACE Reallocate
 ! summary: Deallocates the memory of [[IntVector_]]
 !
 ! Frees `obj%val` if it is allocated.
-! The size, the capacity and the total dimension are set to 0.
+! The size and the capacity are set to 0. The total dimension is set
+! to 1, the default of a new [[IntVector_]].
 !
 ! Changes:
 !   - 2026-11-03: Also resets tsize and capacity
+!   - 2026-12-06: Sets tDimension to 1 instead of 0
 !
 ! Examples
 !
 ! - [IntVector test 5](|base|IntVector/examples/IntVector_test_5.F90)
+! - [Deallocate test 1](|base|IntVector/examples/Deallocate_test_1.F90)
 !
 ! See also: [[obj_AllocateData]]
 

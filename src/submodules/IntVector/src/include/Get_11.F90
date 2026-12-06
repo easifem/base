@@ -1,21 +1,18 @@
 ! make sure _KIND_ is defined
-#ifdef DEBUG_VER
 LOGICAL(LGT) :: isok
-#endif
 INTEGER(I4B) :: ii, jj, kk
 tsize = SIZE(obj) * SIZE(indx)
 
-! ans can hold old values, skipped entries must be zero as in Get11
-ans(1:tsize) = 0
-
+! A position outside 1:obj(ii)%tsize gives 0, as in Get11
 kk = 0
-loop1: DO ii = 1, SIZE(obj)
-  loop2: DO jj = 1, SIZE(indx)
+DO ii = 1, SIZE(obj)
+  DO jj = 1, SIZE(indx)
     kk = kk + 1
-#ifdef DEBUG_VER
-    isok = indx(jj) .LE. obj(ii)%tsize
-    IF (.NOT. isok) CYCLE loop2
-#endif
-    ans(kk) = INT(obj(ii)%val(indx(jj)), _KIND_)
-  END DO loop2
-END DO loop1
+    isok = (indx(jj) .GE. 1) .AND. (indx(jj) .LE. obj(ii)%tsize)
+    IF (isok) THEN
+      ans(kk) = INT(obj(ii)%val(indx(jj)), _KIND_)
+    ELSE
+      ans(kk) = 0
+    END IF
+  END DO
+END DO

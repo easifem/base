@@ -64,23 +64,21 @@ END PROCEDURE obj_Get_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get2
-#ifdef DEBUG_VER
 LOGICAL(LGT) :: isok
-#endif
 INTEGER(I4B) :: tsize, ii
 
 tsize = SIZE(indx)
 CALL IntVectorInitiate(obj=val, tsize=tsize)
 
-IF (ALLOCATED(obj%val)) THEN
-  loop1: DO ii = 1, tsize
-#ifdef DEBUG_VER
-    isok = indx(ii) .LE. obj%tsize
-    IF (.NOT. isok) CYCLE loop1
-#endif
+! A position outside 1:obj%tsize gives 0
+DO ii = 1, tsize
+  isok = (indx(ii) .GE. 1) .AND. (indx(ii) .LE. obj%tsize)
+  IF (isok) THEN
     val%val(ii) = obj%val(indx(ii))
-  END DO loop1
-END IF
+  ELSE
+    val%val(ii) = 0
+  END IF
+END DO
 END PROCEDURE obj_Get2
 
 !----------------------------------------------------------------------------
@@ -88,9 +86,7 @@ END PROCEDURE obj_Get2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get_2
-#ifdef DEBUG_VER
 LOGICAL(LGT) :: isok
-#endif
 INTEGER(I4B) :: tsize, ii
 
 tsize = SIZE(indx)
@@ -108,18 +104,15 @@ END IF
 
 ans%tsize = tsize
 
-! ans can hold old values, skipped entries must be zero as in obj_Get2
-ans%val(1:tsize) = 0
-
-IF (ALLOCATED(obj%val)) THEN
-  loop1: DO ii = 1, tsize
-#ifdef DEBUG_VER
-    isok = indx(ii) .LE. obj%tsize
-    IF (.NOT. isok) CYCLE loop1
-#endif
+! A position outside 1:obj%tsize gives 0, as in obj_Get2
+DO ii = 1, tsize
+  isok = (indx(ii) .GE. 1) .AND. (indx(ii) .LE. obj%tsize)
+  IF (isok) THEN
     ans%val(ii) = obj%val(indx(ii))
-  END DO loop1
-END IF
+  ELSE
+    ans%val(ii) = 0
+  END IF
+END DO
 END PROCEDURE obj_Get_2
 
 !----------------------------------------------------------------------------
@@ -127,9 +120,7 @@ END PROCEDURE obj_Get_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get3
-#ifdef DEBUG_VER
 LOGICAL(LGT) :: isok
-#endif
 INTEGER(I4B) :: i1, i2, i3, tsize, ii, jj
 
 i1 = istart
@@ -139,17 +130,17 @@ tsize = MAX((i2 - i1 + i3) / i3, 0)
 
 CALL IntVectorInitiate(obj=val, tsize=tsize)
 
-IF (ALLOCATED(obj%val)) THEN
-  jj = 0
-  loop1: DO ii = i1, i2, i3
-    jj = jj + 1
-#ifdef DEBUG_VER
-    isok = ii .LE. obj%tsize
-    IF (.NOT. isok) CYCLE loop1
-#endif
+! A position outside 1:obj%tsize gives 0
+jj = 0
+DO ii = i1, i2, i3
+  jj = jj + 1
+  isok = (ii .GE. 1) .AND. (ii .LE. obj%tsize)
+  IF (isok) THEN
     val%val(jj) = obj%val(ii)
-  END DO loop1
-END IF
+  ELSE
+    val%val(jj) = 0
+  END IF
+END DO
 END PROCEDURE obj_Get3
 
 !----------------------------------------------------------------------------
@@ -157,9 +148,7 @@ END PROCEDURE obj_Get3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get_3
-#ifdef DEBUG_VER
 LOGICAL(LGT) :: isok
-#endif
 INTEGER(I4B) :: i1, i2, i3, tsize, ii, jj
 
 i1 = istart
@@ -180,20 +169,17 @@ END IF
 
 ans%tsize = tsize
 
-! ans can hold old values, skipped entries must be zero as in obj_Get3
-ans%val(1:tsize) = 0
-
-IF (ALLOCATED(obj%val)) THEN
-  jj = 0
-  loop1: DO ii = i1, i2, i3
-    jj = jj + 1
-#ifdef DEBUG_VER
-    isok = ii .LE. obj%tsize
-    IF (.NOT. isok) CYCLE loop1
-#endif
+! A position outside 1:obj%tsize gives 0, as in obj_Get3
+jj = 0
+DO ii = i1, i2, i3
+  jj = jj + 1
+  isok = (ii .GE. 1) .AND. (ii .LE. obj%tsize)
+  IF (isok) THEN
     ans%val(jj) = obj%val(ii)
-  END DO loop1
-END IF
+  ELSE
+    ans%val(jj) = 0
+  END IF
+END DO
 END PROCEDURE obj_Get_3
 
 !----------------------------------------------------------------------------
@@ -256,27 +242,25 @@ END PROCEDURE obj_Get_4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get5
-#ifdef DEBUG_VER
 LOGICAL(LGT) :: isok
-#endif
 INTEGER(I4B) :: tsize, ii, jj
 
 tsize = SIZE(indx) * SIZE(obj)
 CALL IntVectorInitiate(val, tsize)
 
+! A position outside 1:obj(ii)%tsize gives 0
 tsize = 0
-loop1: DO ii = 1, SIZE(obj)
-  loop2: DO jj = 1, SIZE(indx)
+DO ii = 1, SIZE(obj)
+  DO jj = 1, SIZE(indx)
     tsize = tsize + 1
-
-#ifdef DEBUG_VER
-    isok = indx(jj) .LE. obj(ii)%tsize
-    IF (.NOT. isok) CYCLE loop2
-#endif
-
-    val%val(tsize) = obj(ii)%val(indx(jj))
-  END DO loop2
-END DO loop1
+    isok = (indx(jj) .GE. 1) .AND. (indx(jj) .LE. obj(ii)%tsize)
+    IF (isok) THEN
+      val%val(tsize) = obj(ii)%val(indx(jj))
+    ELSE
+      val%val(tsize) = 0
+    END IF
+  END DO
+END DO
 END PROCEDURE obj_Get5
 
 !----------------------------------------------------------------------------
@@ -284,9 +268,7 @@ END PROCEDURE obj_Get5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get_5
-#ifdef DEBUG_VER
 LOGICAL(LGT) :: isok
-#endif
 INTEGER(I4B) :: tsize, ii, jj
 
 tsize = SIZE(indx) * SIZE(obj)
@@ -304,22 +286,19 @@ END IF
 
 ans%tsize = tsize
 
-! ans can hold old values, skipped entries must be zero as in obj_Get5
-ans%val(1:tsize) = 0
-
+! A position outside 1:obj(ii)%tsize gives 0, as in obj_Get5
 tsize = 0
-loop1: DO ii = 1, SIZE(obj)
-  loop2: DO jj = 1, SIZE(indx)
+DO ii = 1, SIZE(obj)
+  DO jj = 1, SIZE(indx)
     tsize = tsize + 1
-
-#ifdef DEBUG_VER
-    isok = indx(jj) .LE. obj(ii)%tsize
-    IF (.NOT. isok) CYCLE loop2
-#endif
-
-    ans%val(tsize) = obj(ii)%val(indx(jj))
-  END DO loop2
-END DO loop1
+    isok = (indx(jj) .GE. 1) .AND. (indx(jj) .LE. obj(ii)%tsize)
+    IF (isok) THEN
+      ans%val(tsize) = obj(ii)%val(indx(jj))
+    ELSE
+      ans%val(tsize) = 0
+    END IF
+  END DO
+END DO
 END PROCEDURE obj_Get_5
 
 !----------------------------------------------------------------------------
@@ -327,28 +306,26 @@ END PROCEDURE obj_Get_5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get6
-#ifdef DEBUG_VER
 LOGICAL(LGT) :: isok
-#endif
 INTEGER(I4B) :: tsize, ii, jj
 
 tsize = MAX((iend - istart + stride) / stride, 0)
 tsize = tsize * SIZE(obj)
 CALL IntVectorInitiate(val, tsize)
 
+! A position outside 1:obj(ii)%tsize gives 0
 tsize = 0
-loop1: DO ii = 1, SIZE(obj)
-  loop2: DO jj = istart, iend, stride
+DO ii = 1, SIZE(obj)
+  DO jj = istart, iend, stride
     tsize = tsize + 1
-
-#ifdef DEBUG_VER
-    isok = jj .LE. obj(ii)%tsize
-    IF (.NOT. isok) CYCLE loop2
-#endif
-
-    val%val(tsize) = obj(ii)%val(jj)
-  END DO loop2
-END DO loop1
+    isok = (jj .GE. 1) .AND. (jj .LE. obj(ii)%tsize)
+    IF (isok) THEN
+      val%val(tsize) = obj(ii)%val(jj)
+    ELSE
+      val%val(tsize) = 0
+    END IF
+  END DO
+END DO
 END PROCEDURE obj_Get6
 
 !----------------------------------------------------------------------------
@@ -356,9 +333,7 @@ END PROCEDURE obj_Get6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get_6
-#ifdef DEBUG_VER
 LOGICAL(LGT) :: isok
-#endif
 INTEGER(I4B) :: tsize, ii, jj
 
 tsize = MAX((iend - istart + stride) / stride, 0)
@@ -377,22 +352,19 @@ END IF
 
 ans%tsize = tsize
 
-! ans can hold old values, skipped entries must be zero as in obj_Get6
-ans%val(1:tsize) = 0
-
+! A position outside 1:obj(ii)%tsize gives 0, as in obj_Get6
 tsize = 0
-loop1: DO ii = 1, SIZE(obj)
-  loop2: DO jj = istart, iend, stride
+DO ii = 1, SIZE(obj)
+  DO jj = istart, iend, stride
     tsize = tsize + 1
-
-#ifdef DEBUG_VER
-    isok = jj .LE. obj(ii)%tsize
-    IF (.NOT. isok) CYCLE loop2
-#endif
-
-    ans%val(tsize) = obj(ii)%val(jj)
-  END DO loop2
-END DO loop1
+    isok = (jj .GE. 1) .AND. (jj .LE. obj(ii)%tsize)
+    IF (isok) THEN
+      ans%val(tsize) = obj(ii)%val(jj)
+    ELSE
+      ans%val(tsize) = 0
+    END IF
+  END DO
+END DO
 END PROCEDURE obj_Get_6
 
 !----------------------------------------------------------------------------
@@ -880,7 +852,7 @@ END PROCEDURE obj_Get_12d
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get13a
-IF (indx .LE. obj%tsize) THEN
+IF ((indx .GE. 1) .AND. (indx .LE. obj%tsize)) THEN
   val = INT(obj%val(indx), kind=INT8)
 ELSE
   val = 0
@@ -891,7 +863,7 @@ END PROCEDURE obj_Get13a
 !                                                                        Get
 !----------------------------------------------------------------------------
 MODULE PROCEDURE obj_Get13b
-IF (indx .LE. obj%tsize) THEN
+IF ((indx .GE. 1) .AND. (indx .LE. obj%tsize)) THEN
   val = INT(obj%val(indx), kind=INT16)
 ELSE
   val = 0
@@ -902,7 +874,7 @@ END PROCEDURE obj_Get13b
 !                                                                        Get
 !----------------------------------------------------------------------------
 MODULE PROCEDURE obj_Get13c
-IF (indx .LE. obj%tsize) THEN
+IF ((indx .GE. 1) .AND. (indx .LE. obj%tsize)) THEN
   val = INT(obj%val(indx), kind=INT32)
 ELSE
   val = 0
@@ -914,7 +886,7 @@ END PROCEDURE obj_Get13c
 !----------------------------------------------------------------------------
 !
 MODULE PROCEDURE obj_Get13d
-IF (indx .LE. obj%tsize) THEN
+IF ((indx .GE. 1) .AND. (indx .LE. obj%tsize)) THEN
   val = INT(obj%val(indx), kind=INT64)
 ELSE
   val = 0
@@ -926,6 +898,9 @@ END PROCEDURE obj_Get13d
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetIndex1
+! Do not take a section of an unallocated val
+ans = 0
+IF (obj%tsize .EQ. 0) RETURN
 ans = Util_GetIndex(obj%val(1:obj%tsize), val)
 END PROCEDURE obj_GetIndex1
 

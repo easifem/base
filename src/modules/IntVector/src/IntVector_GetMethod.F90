@@ -126,8 +126,8 @@ END INTERFACE Get_
 ! summary: Returns obj(indx) as an [[IntVector_]]
 !
 ! Returns the entries of `obj` at the positions `indx`, in the order of
-! `indx`. A position can be repeated. Every position must satisfy
-! `1 <= indx(i) <= Size(obj)`.
+! `indx`. A position can be repeated. A position outside
+! `1:Size(obj)` gives 0, in debug and release builds.
 !
 ! If `obj%val` is not allocated, the result has `SIZE(indx)` zeros.
 ! The type of the result is selected by `datatype`. Its value is not
@@ -136,6 +136,7 @@ END INTERFACE Get_
 ! Changes:
 !   - 2026-11-03: Renamed from intVec_get_2; only the active entries
 !     val(1:tsize) are read
+!   - 2026-12-06: A position outside 1:Size(obj) gives 0 in all builds
 !
 ! Returns:
 !   val : TYPE(IntVector_) - Size(val) = SIZE(indx)
@@ -153,7 +154,7 @@ INTERFACE Get
     TYPE(IntVector_), INTENT(IN) :: datatype
     !! selects an IntVector_ result, value is not used
     INTEGER(I4B), INTENT(IN) :: indx(:)
-    !! positions to read, 1 <= indx(i) <= Size(obj)
+    !! positions to read, a position outside 1:Size(obj) gives 0
     TYPE(IntVector_) :: val
     !! returned entries
   END FUNCTION obj_Get2
@@ -168,8 +169,8 @@ END INTERFACE Get
 ! summary: Get the values from IntVector in the form of IntVector using indx
 !
 ! Copies the entries of `obj` at the positions `indx` into `ans`, in the
-! order of `indx`. Every position must satisfy
-! `1 <= indx(i) <= Size(obj)`.
+! order of `indx`. A position outside `1:Size(obj)` gives 0, in debug
+! and release builds.
 !
 ! 1. If `ans%val` is not allocated, the routine allocates it.
 ! 2. If `capacity` of `ans` is smaller than `SIZE(indx)`, the routine
@@ -177,8 +178,10 @@ END INTERFACE Get
 ! 3. Otherwise `capacity` of `ans` does not change.
 ! 4. The routine sets `tsize` of `ans` to `SIZE(indx)`.
 !
-! Old values in `ans%val(1:tsize)` are cleared first. If `obj%val` is not
-! allocated, `ans` holds `SIZE(indx)` zeros.
+! If `obj%val` is not allocated, `ans` holds `SIZE(indx)` zeros.
+!
+! Changes:
+!   - 2026-12-06: A position outside 1:Size(obj) gives 0 in all builds
 !
 ! Examples
 !
@@ -191,7 +194,7 @@ INTERFACE Get_
     TYPE(IntVector_), INTENT(IN) :: obj
     !! integer vector, only `obj%val(1:obj%tsize)` is read
     INTEGER(I4B), INTENT(IN) :: indx(:)
-    !! positions to read, 1 <= indx(i) <= Size(obj)
+    !! positions to read, a position outside 1:Size(obj) gives 0
     TYPE(IntVector_), INTENT(INOUT) :: ans
     !! returned entries
   END SUBROUTINE obj_Get_2
@@ -212,11 +215,14 @@ END INTERFACE Get_
 ! Pass `datatype` by keyword when `iend` or `stride` is left out.
 !
 ! A triplet that selects no entries, such as 3:2:2, gives an empty result.
+! A selected position outside `1:Size(obj)` gives 0, in debug and
+! release builds.
 !
 ! Changes:
 !   - 2026-11-03: Renamed from intVec_get_3; only the active entries
 !     val(1:tsize) are read
 !   - 2026-11-05: A triplet that selects no entries gives an empty result
+!   - 2026-12-06: A position outside 1:Size(obj) gives 0 in all builds
 !
 ! Returns:
 !   val : TYPE(IntVector_) - new vector with Size(val) = Capacity(val)
@@ -265,8 +271,11 @@ END INTERFACE Get
 ! 3. Otherwise `capacity` of `ans` does not change.
 ! 4. The routine sets `tsize` of `ans` to the number of selected entries.
 !
-! Old values in `ans%val(1:tsize)` are cleared first, so a skipped entry is 0.
-! A triplet that selects no entries gives `tsize = 0`.
+! A selected position outside `1:Size(obj)` gives 0, in debug and
+! release builds. A triplet that selects no entries gives `tsize = 0`.
+!
+! Changes:
+!   - 2026-12-06: A position outside 1:Size(obj) gives 0 in all builds
 !
 ! Examples
 !
@@ -369,13 +378,14 @@ END INTERFACE Get_
 ! summary: Reads the same positions from each item of a vector
 !
 ! Returns `obj(1)%val(indx)`, `obj(2)%val(indx)`, ... one after the
-! other as an [[IntVector_]]. Every position must satisfy
-! `1 <= indx(j) <= Size(obj(i))` for each item. For an integer array
+! other as an [[IntVector_]]. A position outside `1:Size(obj(i))` gives
+! 0 for that item, in debug and release builds. For an integer array
 ! result see [[obj_Get11a]].
 !
 ! Changes:
 !   - 2026-11-03: Renamed from intVec_get_5; only the active entries
 !     val(1:tsize) are read
+!   - 2026-12-06: A position outside 1:Size(obj(i)) gives 0 in all builds
 !
 ! Returns:
 !   val : TYPE(IntVector_) - Size(val) = SIZE(obj) * SIZE(indx)
@@ -412,8 +422,8 @@ END INTERFACE Get
 ! summary: Reads the same positions from each item into an [[IntVector_]]
 !
 ! Copies `obj(1)%val(indx)`, `obj(2)%val(indx)`, ... one after the other
-! into `ans`. Every position must satisfy
-! `1 <= indx(j) <= Size(obj(i))` for each item.
+! into `ans`. A position outside `1:Size(obj(i))` gives 0 for that
+! item, in debug and release builds.
 !
 ! 1. If `ans%val` is not allocated, the routine allocates it.
 ! 2. If `capacity` of `ans` is smaller than `SIZE(obj) * SIZE(indx)`,
@@ -421,7 +431,8 @@ END INTERFACE Get
 ! 3. Otherwise `capacity` of `ans` does not change.
 ! 4. The routine sets `tsize` of `ans` to `SIZE(obj) * SIZE(indx)`.
 !
-! Old values in `ans%val(1:tsize)` are cleared first.
+! Changes:
+!   - 2026-12-06: A position outside 1:Size(obj(i)) gives 0 in all builds
 !
 ! Examples
 !
@@ -454,9 +465,12 @@ END INTERFACE Get_
 ! required. The stride can be negative.
 !
 ! A triplet that selects no entries, such as 3:2:2, gives an empty result.
+! A position outside `1:Size(obj(i))` gives 0 for that item, in debug
+! and release builds.
 !
 ! Changes:
 !   - 2026-11-05: A triplet that selects no entries gives an empty result
+!   - 2026-12-06: A position outside 1:Size(obj(i)) gives 0 in all builds
 !
 ! Returns:
 !   val : TYPE(IntVector_) - Size(val) = SIZE(obj) * count
@@ -505,8 +519,12 @@ END INTERFACE Get
 ! 3. Otherwise `capacity` of `ans` does not change.
 ! 4. The routine sets `tsize` of `ans` to the number of copied entries.
 !
-! Old values in `ans%val(1:tsize)` are cleared first. A triplet that
-! selects no entries gives `tsize = 0`.
+! A position outside `1:Size(obj(i))` gives 0 for that item, in debug
+! and release builds. A triplet that selects no entries gives
+! `tsize = 0`.
+!
+! Changes:
+!   - 2026-12-06: A position outside 1:Size(obj(i)) gives 0 in all builds
 !
 ! Examples
 !
@@ -653,11 +671,14 @@ END INTERFACE Get_
 ! summary: Returns obj(indx) as an integer array
 !
 ! Returns the entries of `obj` at the positions `indx`, in the order of
-! `indx`, converted to the kind of `datatype`. Every position must
-! satisfy `1 <= indx(i) <= Size(obj)`.
+! `indx`, converted to the kind of `datatype`. A position outside
+! `1:Size(obj)` gives 0, in debug and release builds.
 !
 ! Each kind has its own specific procedure: `INT8` (`obj_Get8a`),
 ! `INT16` (`obj_Get8b`), `INT32` (`obj_Get8c`) and `INT64` (`obj_Get8d`).
+!
+! Changes:
+!   - 2026-12-06: A position outside 1:Size(obj) gives 0 in all builds
 !
 ! Returns:
 !   val : INTEGER, ALLOCATABLE, val(:) - kind of datatype
@@ -673,7 +694,7 @@ INTERFACE Get
     TYPE(IntVector_), INTENT(IN) :: obj
     !! integer vector, only `obj%val(1:obj%tsize)` is read
     INTEGER(I4B), INTENT(IN) :: indx(:)
-    !! positions to read, 1 <= indx(i) <= Size(obj)
+    !! positions to read, a position outside 1:Size(obj) gives 0
     INTEGER(INT8), INTENT(IN) :: datatype
     !! selects the kind of the result, value is not used
     INTEGER(INT8), ALLOCATABLE :: val(:)
@@ -683,7 +704,7 @@ INTERFACE Get
     TYPE(IntVector_), INTENT(IN) :: obj
     !! integer vector, only `obj%val(1:obj%tsize)` is read
     INTEGER(I4B), INTENT(IN) :: indx(:)
-    !! positions to read, 1 <= indx(i) <= Size(obj)
+    !! positions to read, a position outside 1:Size(obj) gives 0
     INTEGER(INT16), INTENT(IN) :: datatype
     !! selects the kind of the result, value is not used
     INTEGER(INT16), ALLOCATABLE :: val(:)
@@ -693,7 +714,7 @@ INTERFACE Get
     TYPE(IntVector_), INTENT(IN) :: obj
     !! integer vector, only `obj%val(1:obj%tsize)` is read
     INTEGER(I4B), INTENT(IN) :: indx(:)
-    !! positions to read, 1 <= indx(i) <= Size(obj)
+    !! positions to read, a position outside 1:Size(obj) gives 0
     INTEGER(INT32), INTENT(IN) :: datatype
     !! selects the kind of the result, value is not used
     INTEGER(INT32), ALLOCATABLE :: val(:)
@@ -703,7 +724,7 @@ INTERFACE Get
     TYPE(IntVector_), INTENT(IN) :: obj
     !! integer vector, only `obj%val(1:obj%tsize)` is read
     INTEGER(I4B), INTENT(IN) :: indx(:)
-    !! positions to read, 1 <= indx(i) <= Size(obj)
+    !! positions to read, a position outside 1:Size(obj) gives 0
     INTEGER(INT64), INTENT(IN) :: datatype
     !! selects the kind of the result, value is not used
     INTEGER(INT64), ALLOCATABLE :: val(:)
@@ -720,17 +741,19 @@ END INTERFACE Get
 ! summary: Writes the entries at given positions into an integer array
 !
 ! Writes the entries of `obj` at the positions `indx` into `ans(1:tsize)`,
-! in the order of `indx`, converted to the kind of `ans`. Every position
-! must satisfy `1 <= indx(i) <= Size(obj)`. The routine never allocates
-! `ans`.
+! in the order of `indx`, converted to the kind of `ans`. A position
+! outside `1:Size(obj)` gives 0, in debug and release builds. The
+! routine never allocates `ans`.
 !
 ! `SIZE(ans)` must be at least `SIZE(indx)`. The routine sets `tsize` to
-! `SIZE(indx)`. It clears `ans(1:tsize)` first. Entries of `ans` beyond
-! `tsize` do not change.
+! `SIZE(indx)`. Entries of `ans` beyond `tsize` do not change.
 !
 ! Each kind has its own specific procedure: `INT8` (`obj_Get_8a`),
 ! `INT16` (`obj_Get_8b`), `INT32` (`obj_Get_8c`) and `INT64`
 ! (`obj_Get_8d`).
+!
+! Changes:
+!   - 2026-12-06: A position outside 1:Size(obj) gives 0 in all builds
 !
 ! Examples
 !
@@ -743,7 +766,7 @@ INTERFACE Get_
     TYPE(IntVector_), INTENT(IN) :: obj
     !! integer vector, only `obj%val(1:obj%tsize)` is read
     INTEGER(I4B), INTENT(IN) :: indx(:)
-    !! positions to read, 1 <= indx(i) <= Size(obj)
+    !! positions to read, a position outside 1:Size(obj) gives 0
     INTEGER(INT8), INTENT(INOUT) :: ans(:)
     !! returned entries
     INTEGER(I4B), INTENT(OUT) :: tsize
@@ -753,7 +776,7 @@ INTERFACE Get_
     TYPE(IntVector_), INTENT(IN) :: obj
     !! integer vector, only `obj%val(1:obj%tsize)` is read
     INTEGER(I4B), INTENT(IN) :: indx(:)
-    !! positions to read, 1 <= indx(i) <= Size(obj)
+    !! positions to read, a position outside 1:Size(obj) gives 0
     INTEGER(INT16), INTENT(INOUT) :: ans(:)
     !! returned entries
     INTEGER(I4B), INTENT(OUT) :: tsize
@@ -763,7 +786,7 @@ INTERFACE Get_
     TYPE(IntVector_), INTENT(IN) :: obj
     !! integer vector, only `obj%val(1:obj%tsize)` is read
     INTEGER(I4B), INTENT(IN) :: indx(:)
-    !! positions to read, 1 <= indx(i) <= Size(obj)
+    !! positions to read, a position outside 1:Size(obj) gives 0
     INTEGER(INT32), INTENT(INOUT) :: ans(:)
     !! returned entries
     INTEGER(I4B), INTENT(OUT) :: tsize
@@ -773,7 +796,7 @@ INTERFACE Get_
     TYPE(IntVector_), INTENT(IN) :: obj
     !! integer vector, only `obj%val(1:obj%tsize)` is read
     INTEGER(I4B), INTENT(IN) :: indx(:)
-    !! positions to read, 1 <= indx(i) <= Size(obj)
+    !! positions to read, a position outside 1:Size(obj) gives 0
     INTEGER(INT64), INTENT(INOUT) :: ans(:)
     !! returned entries
     INTEGER(I4B), INTENT(OUT) :: tsize
@@ -793,9 +816,12 @@ END INTERFACE Get_
 ! to the kind of `datatype`. The stride can be negative.
 !
 ! A triplet that selects no entries, such as 3:2:2, gives an empty result.
+! A selected position outside `1:Size(obj)` gives 0, in debug and
+! release builds.
 !
 ! Changes:
 !   - 2026-11-05: A triplet that selects no entries gives an empty result
+!   - 2026-12-06: A position outside 1:Size(obj) gives 0 in all builds
 !
 ! Returns:
 !   val : INTEGER, ALLOCATABLE, val(:) - kind of datatype
@@ -872,15 +898,19 @@ END INTERFACE Get
 ! negative. The routine never allocates `ans`.
 !
 ! `SIZE(ans)` must be at least the number of selected entries. The routine
-! sets `tsize` to that number. It clears `ans(1:tsize)` first. Entries of
-! `ans` beyond `tsize` do not change. A triplet that selects no entries,
-! such as 3:2:2, gives `tsize = 0`.
+! sets `tsize` to that number. Entries of `ans` beyond `tsize` do not
+! change. A triplet that selects no entries, such as 3:2:2, gives
+! `tsize = 0`.
 !
-! Each selected index must satisfy `1 <= index <= Size(obj)`.
+! A selected position outside `1:Size(obj)` gives 0, in debug and
+! release builds.
 !
 ! Each kind has its own specific procedure: `INT8` (`obj_Get_9a`),
 ! `INT16` (`obj_Get_9b`), `INT32` (`obj_Get_9c`) and `INT64`
 ! (`obj_Get_9d`).
+!
+! Changes:
+!   - 2026-12-06: A position outside 1:Size(obj) gives 0 in all builds
 !
 ! Formula:
 !   $$ \text{tsize} = \max\left(
@@ -1064,11 +1094,12 @@ END INTERFACE Get_
 ! summary: Reads the same positions from each item, as an array
 !
 ! Returns `obj(1)%val(indx)`, `obj(2)%val(indx)`, ... one after the
-! other, converted to the kind of `datatype`. Every position must
-! satisfy `1 <= indx(j) <= Size(obj(i))` for each item.
+! other, converted to the kind of `datatype`. A position outside
+! `1:Size(obj(i))` gives 0 for that item, in debug and release builds.
 !
 ! Changes:
 !   - 2026-11-05: Fixed the crash from an uninitialised counter
+!   - 2026-12-06: A position outside 1:Size(obj(i)) gives 0 in all builds
 !
 ! Each kind has its own specific procedure: `INT8` (`obj_Get11a`),
 ! `INT16` (`obj_Get11b`), `INT32` (`obj_Get11c`) and `INT64`
@@ -1143,15 +1174,17 @@ END INTERFACE Get
 ! allocates `ans`.
 !
 ! `SIZE(ans)` must be at least `SIZE(obj) * SIZE(indx)`. The routine sets
-! `tsize` to that product. It clears `ans(1:tsize)` first. Entries of
-! `ans` beyond `tsize` do not change.
+! `tsize` to that product. Entries of `ans` beyond `tsize` do not change.
 !
-! Every position must satisfy `1 <= indx(j) <= Size(obj(i))` for each
-! item.
+! A position outside `1:Size(obj(i))` gives 0 for that item, in debug
+! and release builds.
 !
 ! Each kind has its own specific procedure: `INT8` (`obj_Get_11a`),
 ! `INT16` (`obj_Get_11b`), `INT32` (`obj_Get_11c`) and `INT64`
 ! (`obj_Get_11d`).
+!
+! Changes:
+!   - 2026-12-06: A position outside 1:Size(obj(i)) gives 0 in all builds
 !
 ! Examples
 !
@@ -1215,9 +1248,12 @@ END INTERFACE Get_
 ! to the kind of `datatype`. The stride can be negative.
 !
 ! A triplet that selects no entries, such as 3:2:2, gives an empty result.
+! A position outside `1:Size(obj(i))` gives 0 for that item, in debug
+! and release builds.
 !
 ! Changes:
 !   - 2026-11-05: A triplet that selects no entries gives an empty result
+!   - 2026-12-06: A position outside 1:Size(obj(i)) gives 0 in all builds
 !
 ! Returns:
 !   val : INTEGER, ALLOCATABLE, val(:) - kind of datatype
@@ -1299,16 +1335,19 @@ END INTERFACE Get
 ! negative. The routine never allocates `ans`.
 !
 ! `SIZE(ans)` must be at least `SIZE(obj)` times the number of entries
-! selected by the triplet. The routine sets `tsize` to that product. It
-! clears `ans(1:tsize)` first. Entries of `ans` beyond `tsize` do not
-! change. A triplet that selects no entries gives `tsize = 0`.
+! selected by the triplet. The routine sets `tsize` to that product.
+! Entries of `ans` beyond `tsize` do not change. A triplet that selects
+! no entries gives `tsize = 0`.
 !
-! Each selected index must satisfy `1 <= index <= Size(obj(i))` for each
-! item.
+! A position outside `1:Size(obj(i))` gives 0 for that item, in debug
+! and release builds.
 !
 ! Each kind has its own specific procedure: `INT8` (`obj_Get_12a`),
 ! `INT16` (`obj_Get_12b`), `INT32` (`obj_Get_12c`) and `INT64`
 ! (`obj_Get_12d`).
+!
+! Changes:
+!   - 2026-12-06: A position outside 1:Size(obj(i)) gives 0 in all builds
 !
 ! Formula:
 !   $$ \text{tsize} = \text{SIZE}(obj) \max\left(
@@ -1373,12 +1412,14 @@ END INTERFACE Get_
 ! summary: Returns one entry of [[IntVector_]]
 !
 ! Returns `obj%val(indx)` converted to the kind of `datatype`. If
-! `indx > Size(obj)`, the result is zero. The routine does not check
-! `indx >= 1`, so the caller must make sure of it.
+! `indx` is outside `1:Size(obj)`, the result is zero.
 !
 ! Each kind has its own specific procedure: `INT8` (`obj_Get13a`),
 ! `INT16` (`obj_Get13b`), `INT32` (`obj_Get13c`) and `INT64`
 ! (`obj_Get13d`).
+!
+! Changes:
+!   - 2026-12-06: An indx below 1 gives zero
 !
 ! Returns:
 !   val : INTEGER - kind of datatype
@@ -1394,7 +1435,7 @@ INTERFACE Get
     TYPE(IntVector_), INTENT(IN) :: obj
     !! integer vector, only `obj%val(1:obj%tsize)` is read
     INTEGER(I4B), INTENT(IN) :: indx
-    !! position to read, indx >= 1
+    !! position to read, outside 1:Size(obj) gives 0
     INTEGER(INT8), INTENT(IN) :: datatype
     !! selects the kind of the result, value is not used
     INTEGER(INT8) :: val
@@ -1404,7 +1445,7 @@ INTERFACE Get
     TYPE(IntVector_), INTENT(IN) :: obj
     !! integer vector, only `obj%val(1:obj%tsize)` is read
     INTEGER(I4B), INTENT(IN) :: indx
-    !! position to read, indx >= 1
+    !! position to read, outside 1:Size(obj) gives 0
     INTEGER(INT16), INTENT(IN) :: datatype
     !! selects the kind of the result, value is not used
     INTEGER(INT16) :: val
@@ -1414,7 +1455,7 @@ INTERFACE Get
     TYPE(IntVector_), INTENT(IN) :: obj
     !! integer vector, only `obj%val(1:obj%tsize)` is read
     INTEGER(I4B), INTENT(IN) :: indx
-    !! position to read, indx >= 1
+    !! position to read, outside 1:Size(obj) gives 0
     INTEGER(INT32), INTENT(IN) :: datatype
     !! selects the kind of the result, value is not used
     INTEGER(INT32) :: val
@@ -1424,7 +1465,7 @@ INTERFACE Get
     TYPE(IntVector_), INTENT(IN) :: obj
     !! integer vector, only `obj%val(1:obj%tsize)` is read
     INTEGER(I4B), INTENT(IN) :: indx
-    !! position to read, indx >= 1
+    !! position to read, outside 1:Size(obj) gives 0
     INTEGER(INT64), INTENT(IN) :: datatype
     !! selects the kind of the result, value is not used
     INTEGER(INT64) :: val
@@ -1446,14 +1487,16 @@ END INTERFACE Get
 !
 ! Changes:
 !   - 2026-11-05: An absent value gives zero, not the nearest one
+!   - 2026-12-06: Does not read val of an empty vector
 !
 ! Returns:
 !   ans : INTEGER(I4B) - position in 1:Size(obj), 0 if val is absent
 !
 ! Examples
 !
-! - [test 1](|base|IntVector/examples/GetIndex_test_1.F90) with repeated values
+! - [test 1](|base|IntVector/examples/GetIndex_test_1.F90) with repeats
 ! - [test 2](|base|IntVector/examples/GetIndex_test_2.F90) with absent values
+! - [test 3](|base|IntVector/examples/In_test_3.F90) with an empty vector
 !
 ! See also: [[obj_GetIndex2]]
 

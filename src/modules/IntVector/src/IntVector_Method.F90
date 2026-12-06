@@ -33,12 +33,67 @@
 ! - [[IntVector_SetMethod]]: `Set`, `SetTotalDimension` and
 !   `RemoveDuplicates`
 ! - [[IntVector_IOMethod]]: `Display`
+!
+! Each name is imported with `USE ..., ONLY` and made `PUBLIC` here.
+! When one of these modules gets a new public name, add it here too.
 
 MODULE IntVector_Method
-USE IntVector_AppendMethod
-USE IntVector_ConstructorMethod
-USE IntVector_EnquireMethod
-USE IntVector_GetMethod
-USE IntVector_IOMethod
-USE IntVector_SetMethod
+USE IntVector_AppendMethod, ONLY: Append
+USE IntVector_AppendMethod, ONLY: H_CONCAT
+USE IntVector_ConstructorMethod, ONLY: Shape
+USE IntVector_ConstructorMethod, ONLY: SIZE
+USE IntVector_ConstructorMethod, ONLY: Capacity
+USE IntVector_ConstructorMethod, ONLY: GetTotalDimension
+USE IntVector_ConstructorMethod, ONLY: ALLOCATE
+USE IntVector_ConstructorMethod, ONLY: DEALLOCATE
+USE IntVector_ConstructorMethod, ONLY: Reallocate
+USE IntVector_ConstructorMethod, ONLY: Initiate
+USE IntVector_ConstructorMethod, ONLY: ASSIGNMENT(=)
+USE IntVector_ConstructorMethod, ONLY: IntVector
+USE IntVector_ConstructorMethod, ONLY: IntVector_Pointer
+USE IntVector_ConstructorMethod, ONLY: Convert
+USE IntVector_ConstructorMethod, ONLY: Copy
+USE IntVector_ConstructorMethod, ONLY: Copy_
+USE IntVector_EnquireMethod, ONLY: OPERATOR(.IN.)
+USE IntVector_EnquireMethod, ONLY: IsPresent
+USE IntVector_EnquireMethod, ONLY: IsAllocated
+USE IntVector_EnquireMethod, ONLY: IsInitiated
+USE IntVector_GetMethod, ONLY: Get
+USE IntVector_GetMethod, ONLY: Get_
+USE IntVector_GetMethod, ONLY: GetIndex
+USE IntVector_IOMethod, ONLY: Display
+USE IntVector_SetMethod, ONLY: SetTotalDimension
+USE IntVector_SetMethod, ONLY: Set
+USE IntVector_SetMethod, ONLY: RemoveDuplicates
+IMPLICIT NONE
+PRIVATE
+
+PUBLIC :: Append
+PUBLIC :: H_CONCAT
+PUBLIC :: Shape
+PUBLIC :: SIZE
+PUBLIC :: Capacity
+PUBLIC :: GetTotalDimension
+PUBLIC :: ALLOCATE
+PUBLIC :: DEALLOCATE
+PUBLIC :: Reallocate
+PUBLIC :: Initiate
+PUBLIC :: ASSIGNMENT(=)
+PUBLIC :: IntVector
+PUBLIC :: IntVector_Pointer
+PUBLIC :: Convert
+PUBLIC :: Copy
+PUBLIC :: Copy_
+PUBLIC :: OPERATOR(.IN.)
+PUBLIC :: IsPresent
+PUBLIC :: IsAllocated
+PUBLIC :: IsInitiated
+PUBLIC :: Get
+PUBLIC :: Get_
+PUBLIC :: GetIndex
+PUBLIC :: Display
+PUBLIC :: SetTotalDimension
+PUBLIC :: Set
+PUBLIC :: RemoveDuplicates
+
 END MODULE IntVector_Method

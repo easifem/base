@@ -37,6 +37,18 @@ END PROCEDURE obj_IsAllocated
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_In1
+! An empty obj1 is a subset of any obj2.
+! Do not take a section of an unallocated val.
+IF (obj1%tsize .EQ. 0) THEN
+  ans = .TRUE.
+  RETURN
+END IF
+
+IF (obj2%tsize .EQ. 0) THEN
+  ans = .FALSE.
+  RETURN
+END IF
+
 ans = obj1%val(1:obj1%tsize) .IN. obj2%val(1:obj2%tsize)
 END PROCEDURE obj_In1
 
@@ -45,6 +57,8 @@ END PROCEDURE obj_In1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_In2a
+ans = .FALSE.
+IF (obj%tsize .EQ. 0) RETURN
 ans = ANY(a .EQ. obj%val(1:obj%tsize))
 END PROCEDURE obj_In2a
 
@@ -53,6 +67,8 @@ END PROCEDURE obj_In2a
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_In2b
+ans = .FALSE.
+IF (obj%tsize .EQ. 0) RETURN
 ans = ANY(a .EQ. obj%val(1:obj%tsize))
 END PROCEDURE obj_In2b
 
@@ -61,6 +77,8 @@ END PROCEDURE obj_In2b
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_In2c
+ans = .FALSE.
+IF (obj%tsize .EQ. 0) RETURN
 ans = ANY(a .EQ. obj%val(1:obj%tsize))
 END PROCEDURE obj_In2c
 
@@ -69,6 +87,8 @@ END PROCEDURE obj_In2c
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_In2d
+ans = .FALSE.
+IF (obj%tsize .EQ. 0) RETURN
 ans = ANY(a .EQ. obj%val(1:obj%tsize))
 END PROCEDURE obj_In2d
 

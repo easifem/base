@@ -28,7 +28,8 @@ USE BaseType, ONLY: math => TypeMathOpt
 USE IntVector_ConstructorMethod, ONLY: IntVectorInitiate => Initiate
 IMPLICIT NONE
 
-! Number of entries added when [[obj_Append1]] finds `obj%val` full
+! Smallest number of entries added when [[obj_Append1]] finds
+! `obj%val` full
 #define _CHUNK_SIZE_ 10_I4B
 
 CONTAINS
@@ -38,7 +39,13 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Append1
-CALL Expand(vec=obj%val, n=obj%tsize, chunk_size=_CHUNK_SIZE_, &
+INTEGER(I4B) :: chunk
+
+! Doubling the storage gives amortised O(1) cost per append
+chunk = _CHUNK_SIZE_
+IF (ALLOCATED(obj%val)) chunk = MAX(SIZE(obj%val), chunk)
+
+CALL Expand(vec=obj%val, n=obj%tsize, chunk_size=chunk, &
             val=VALUE, finished=math%no)
 obj%capacity = SIZE(obj%val)
 END PROCEDURE obj_Append1
@@ -48,13 +55,18 @@ END PROCEDURE obj_Append1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Append2
-INTEGER(I4B) :: ii, value_size
+INTEGER(I4B) :: ii, value_size, chunk
 
 value_size = SIZE(VALUE)
 
-! A chunk of value_size makes room for all entries in one reallocation
+! A chunk of at least value_size makes room for all entries in one
+! reallocation. At least doubling the storage gives amortised O(1)
+! cost per appended entry.
+chunk = value_size
+IF (ALLOCATED(obj%val)) chunk = MAX(SIZE(obj%val), chunk)
+
 DO ii = 1, value_size
-  CALL Expand(vec=obj%val, n=obj%tsize, chunk_size=value_size, &
+  CALL Expand(vec=obj%val, n=obj%tsize, chunk_size=chunk, &
               val=VALUE(ii), finished=math%no)
 END DO
 

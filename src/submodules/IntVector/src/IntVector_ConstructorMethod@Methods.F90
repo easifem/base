@@ -102,7 +102,8 @@ END PROCEDURE obj_Reallocate
 
 MODULE PROCEDURE obj_Deallocate
 LOGICAL(LGT) :: isok
-obj%tDimension = 0_I4B
+! Same as the default of a new IntVector_
+obj%tDimension = 1_I4B
 obj%tsize = 0_I4B
 obj%capacity = 0_I4B
 isok = ALLOCATED(obj%val)

@@ -25,6 +25,7 @@ USE BaseType, ONLY: IntVector_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT
+IMPLICIT NONE
 PRIVATE
 PUBLIC :: Display
 
@@ -38,14 +39,19 @@ PUBLIC :: Display
 !
 ! Writes `msg` and the size of `obj`.
 ! Then it displays each vector of `obj`, labelled with its position,
-! for example `(2)`.
+! for example `(2)`. Each vector shows only its active entries
+! `val(1:tsize)`, as in [[obj_Display2]].
 !
 ! The output goes to `UnitNo`. If `UnitNo` is absent, the routine
 ! writes to the standard output.
 !
+! Changes:
+!   - 2026-12-06: Writes only val(1:tsize) of each vector
+!
 ! Examples
 !
 ! - [test 1](|base|IntVector/examples/Display_test_1.F90) with an array
+! - [test 2](|base|IntVector/examples/Display_test_2.F90) with spare entries
 !
 ! See also: [[obj_Display2]]
 
@@ -72,19 +78,19 @@ END INTERFACE Display
 !
 ! Writes `msg`, then whether `obj%val` is allocated.
 ! If it is allocated, the routine also writes `tsize`, `capacity` and
-! `tDimension`, followed by the array `obj%val`.
+! `tDimension`, followed by the active entries `obj%val(1:tsize)`.
+! Spare entries beyond `tsize` are not written.
 !
 ! The output goes to `unitno`. If `unitno` is absent, the routine
 ! writes to the standard output.
 !
-! @note
-! The routine writes the whole array `obj%val`. This includes spare
-! entries beyond `tsize`.
-! @endnote
+! Changes:
+!   - 2026-12-06: Writes only val(1:tsize), not the whole val
 !
 ! Examples
 !
 ! - [test 1](|base|IntVector/examples/Display_test_1.F90)
+! - [test 2](|base|IntVector/examples/Display_test_2.F90) with spare entries
 !
 ! See also: [[obj_Display1]]
 
@@ -97,7 +103,7 @@ INTERFACE Display
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
     !! unit to write to; default is the standard output
     CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
-    !! layout of the entries of `obj%val`
+    !! layout of the entries of `obj%val(1:tsize)`
   END SUBROUTINE obj_Display2
 END INTERFACE Display
 
