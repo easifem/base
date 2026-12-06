@@ -188,10 +188,18 @@ END INTERFACE Set
 !
 ! Sets the entries `istart`, `istart + stride`, ... up to `iend` to
 ! `VALUE`, so that `obj(istart:iend:stride) = VALUE`.
+! A negative `stride` is allowed, with `istart` larger than `iend`.
+! An empty range changes nothing.
+!
+! @note
+! `stride` must not be zero.
+! @endnote
 !
 ! Examples
 !
 ! - [test 2](|base|RealVector/examples/Set_test_2.F90)
+! - [test 8](|base|RealVector/examples/Set_test_8.F90)
+!   uses negative strides
 !
 ! See also: [[RealVector_SetMethods:obj_Set7]]
 
@@ -222,9 +230,18 @@ END INTERFACE Set
 ! use `iend`, so `SIZE(VALUE)` must match the length of the range.
 ! @endnote
 !
+! A negative `stride` is allowed. Then the entries go backwards from
+! `istart`.
+!
+! @note
+! `stride` must not be zero.
+! @endnote
+!
 ! Examples
 !
 ! - [test 2](|base|RealVector/examples/Set_test_2.F90)
+! - [test 8](|base|RealVector/examples/Set_test_8.F90)
+!   uses negative strides
 !
 ! See also: [[RealVector_SetMethods:obj_Set6]]
 
@@ -1138,14 +1155,19 @@ END INTERFACE Set
 !
 ! The number of entries copied is `(iend - istart + stride) / stride`.
 ! The code takes this count from the range of `obj` only.
+! Negative `stride` and `stride_value` are allowed.
+! An empty range changes nothing.
 !
 ! @note
 ! `iend_value` is not used. `VALUE` needs enough entries for the copy.
+! `stride` and `stride_value` must not be zero.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 4](|base|RealVector/examples/Set_test_2.F90)
+! - [test 8](|base|RealVector/examples/Set_test_8.F90)
+!   uses negative strides
 !
 ! See also: [[RealVector_SetMethods:obj_Set7]]
 

@@ -78,12 +78,7 @@ END PROCEDURE obj_Set5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Set6
-REAL(DFP) :: aval(1)
-INTEGER(I4B) :: N
-aval(1) = VALUE
-N = INT((iend - istart + stride) / stride)
-CALL F77_Copy(N=N, X=aval, INCX=0_I4B, Y=obj%val(istart:), &
-              INCY=stride)
+obj%val(istart:iend:stride) = VALUE
 END PROCEDURE obj_Set6
 
 !----------------------------------------------------------------------------
@@ -94,8 +89,8 @@ MODULE PROCEDURE obj_Set7
 INTEGER(I4B) :: N
 
 N = SIZE(VALUE)
-CALL F77_Copy(N=N, X=VALUE, INCX=1_I4B, Y=obj%val(istart:), &
-              INCY=stride)
+IF (N .EQ. 0) RETURN
+obj%val(istart:istart + (N - 1) * stride:stride) = VALUE
 END PROCEDURE obj_Set7
 
 !----------------------------------------------------------------------------
@@ -344,15 +339,13 @@ END PROCEDURE obj_Set31
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Set32
-INTEGER(I4B) :: tsize
+INTEGER(I4B) :: tsize, iend_obj, iend_val
 tsize = (iend - istart + stride) / stride
-CALL F77_Copy(N=tsize, X=VALUE(istart_value:), INCX=stride_value, &
-              Y=obj%val(istart:), INCY=stride)
-! !$OMP PARALLEL DO PRIVATE(ii)
-! DO ii = 1, tsize
-!   obj%val(istart+(stride-1)*ii) = value(istart_value+(stride_value-1)*ii)
-! END DO
-! !$OMP END PARALLEL DO
+IF (tsize .LE. 0) RETURN
+iend_obj = istart + (tsize - 1) * stride
+iend_val = istart_value + (tsize - 1) * stride_value
+obj%val(istart:iend_obj:stride) = &
+  VALUE(istart_value:iend_val:stride_value)
 END PROCEDURE obj_Set32
 
 !----------------------------------------------------------------------------
