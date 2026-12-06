@@ -166,10 +166,6 @@ END INTERFACE GetValue
 !
 ! The argument `storageFMT` sets the order of the values in `ans`.
 !
-! @note
-! The routine ignores `force3D`.
-! @endnote
-!
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/Get_test_1.F90)
@@ -177,8 +173,8 @@ END INTERFACE GetValue
 ! See also: [[obj_GetValue1]]
 
 INTERFACE Get
-  MODULE PURE FUNCTION obj_get1(val, obj, idof, StorageFMT, nodenum, &
-                                Force3D) RESULT(ans)
+  MODULE PURE FUNCTION obj_get1(val, obj, idof, StorageFMT, nodenum) &
+    RESULT(ans)
     REAL(DFP), INTENT(IN) :: val(:)
     !! values to extract from
     TYPE(DOF_), INTENT(IN) :: obj
@@ -189,8 +185,6 @@ INTERFACE Get
     !! storage format of `ans`, `NODES_FMT` or `DOF_FMT`
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
     !! node numbers to extract
-    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: force3D
-    !! not used
     REAL(DFP), ALLOCATABLE :: ans(:)
     !! extracted values, size `SIZE(idof) * SIZE(nodenum)`
   END FUNCTION obj_get1
@@ -210,10 +204,6 @@ END INTERFACE Get
 !
 ! The argument `storageFMT` sets the order of the values in `ans`.
 !
-! @note
-! The routine ignores `force3D`.
-! @endnote
-!
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/Get_test_1.F90)
@@ -221,8 +211,7 @@ END INTERFACE Get
 ! See also: [[obj_GetValue3]]
 
 INTERFACE Get
-  MODULE PURE FUNCTION obj_get2(val, obj, idof, StorageFMT, &
-                                Force3D) RESULT(ans)
+  MODULE PURE FUNCTION obj_get2(val, obj, idof, StorageFMT) RESULT(ans)
     REAL(DFP), INTENT(IN) :: val(:)
     !! values to extract from
     TYPE(DOF_), INTENT(IN) :: obj
@@ -231,8 +220,6 @@ INTERFACE Get
     !! degrees of freedom to extract
     INTEGER(I4B), INTENT(IN) :: StorageFMT
     !! storage format of `ans`, `NODES_FMT` or `DOF_FMT`
-    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: force3D
-    !! not used
     REAL(DFP), ALLOCATABLE :: ans(:)
     !! extracted values
   END FUNCTION obj_get2
