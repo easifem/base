@@ -37,7 +37,9 @@ PUBLIC :: SetRow
 ! The routine ignores columns that are not stored in the row.
 !
 ! @note
-! `VALUE` must have at least `obj%csr%ncol` entries.
+! `VALUE` must have at least `obj%csr%ncol` entries, and `irow` must be
+! in `1:obj%csr%nrow`. In debug mode the routine checks both rules. If
+! one fails, it prints an error message and returns without a change.
 ! @endnote
 !
 ! Examples
@@ -69,7 +71,10 @@ END INTERFACE SetRow
 ! The routine ignores columns that are not stored in a row.
 !
 ! @note
-! `VALUE` must have at least `obj%csr%ncol` entries.
+! `VALUE` must have at least `obj%csr%ncol` entries, and every entry of
+! `irow` must be in `1:obj%csr%nrow`. In debug mode the routine checks
+! both rules. If one fails, it prints an error message and returns
+! without a change.
 ! @endnote
 !
 ! Examples
@@ -133,6 +138,12 @@ END INTERFACE SetRow
 ! Sets all stored entries of row `irow` to `VALUE`.
 ! The sparsity pattern does not change.
 !
+! @note
+! `irow` must be in `1:obj%csr%nrow`. In debug mode the routine checks
+! it. If the check fails, it prints an error message and returns
+! without a change.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SetRow_test_1.F90)
@@ -158,6 +169,12 @@ END INTERFACE SetRow
 !
 ! Sets all stored entries of each row listed in `irow` to `VALUE`.
 ! The sparsity pattern does not change.
+!
+! @note
+! Every entry of `irow` must be in `1:obj%csr%nrow`. In debug mode the
+! routine checks this. If the check fails, it prints an error message
+! and returns without a change.
+! @endnote
 !
 ! Examples
 !
