@@ -160,6 +160,11 @@ END INTERFACE Add_
 !
 ! If `storageFMT` differs from the storage format of `obj`, the routine
 ! converts `VALUE` first.
+! The rows follow `idof`: its storage format and its number of dofs per
+! node.
+! The columns follow `jdof` in the same way.
+! So `VALUE` has `(.tdof. idof) * SIZE(nodenum)` rows and
+! `(.tdof. jdof) * SIZE(nodenum)` columns.
 !
 ! The routine skips positions outside the sparsity pattern.
 !
@@ -172,6 +177,7 @@ END INTERFACE Add_
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Add_test_2.F90)
+! - [test 2](|base|CSRMatrix/examples/Add_test_7.F90)
 !
 ! See also: [[CSRMatrix_AddMethods:obj_Add_1]]
 
@@ -200,12 +206,15 @@ END INTERFACE Add
 ! Adds `scale * VALUE` to the rows and columns of the nodes in
 ! `nodenum`. `VALUE` can be in `FMT_NODES` or `FMT_DOF` format.
 !
-! If `storageFMT` equals the storage format of `obj`, the routine reads
-! `VALUE` directly and leaves `m2` alone. Then `m2_nrow` and `m2_ncol`
-! are 0.
+! If `storageFMT` equals the storage format of `idof` and `jdof`, the
+! routine reads `VALUE` directly and leaves `m2` alone. Then `m2_nrow`
+! and `m2_ncol` are 0.
 !
 ! Otherwise the routine converts `VALUE` into `m2`. Then `m2_nrow` and
 ! `m2_ncol` give the size of the converted block.
+! The rows follow `idof`: its storage format and its number of dofs per
+! node.
+! The columns follow `jdof` in the same way.
 !
 ! The caller supplies the work arrays `m2`, `row` and `col`.
 !
@@ -219,6 +228,7 @@ END INTERFACE Add
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Add__test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/Add__test_3.F90)
 !
 ! See also: [[CSRMatrix_AddMethods:obj_Add1]]
 
