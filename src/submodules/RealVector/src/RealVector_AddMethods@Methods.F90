@@ -87,10 +87,12 @@ END PROCEDURE obj_Add5
 MODULE PROCEDURE obj_Add6
 ! obj%val(istart:iend:stride) = obj%val(istart:iend:stride) + scale * VALUE
 REAL(DFP) :: aval(1)
-INTEGER(I4B) :: N
+INTEGER(I4B) :: N, iy
 aval(1) = VALUE
 N = INT((iend - istart + stride) / stride)
-CALL F77_AXPY(N=N, A=scale, X=aval, INCX=0_I4B, Y=obj%val(istart:), &
+IF (N .LE. 0) RETURN
+iy = BlasStart(istart=istart, n=N, stride=stride)
+CALL F77_AXPY(N=N, A=scale, X=aval, INCX=0_I4B, Y=obj%val(iy:), &
               INCY=stride)
 END PROCEDURE obj_Add6
 
@@ -100,10 +102,12 @@ END PROCEDURE obj_Add6
 
 MODULE PROCEDURE obj_Add7
 ! obj%val(istart:iend:stride) = obj%val(istart:iend:stride) + scale * VALUE
-INTEGER(I4B) :: N
+INTEGER(I4B) :: N, iy
 
 N = SIZE(VALUE)
-CALL F77_AXPY(N=N, A=scale, X=VALUE, INCX=1_I4B, Y=obj%val(istart:), &
+IF (N .LE. 0) RETURN
+iy = BlasStart(istart=istart, n=N, stride=stride)
+CALL F77_AXPY(N=N, A=scale, X=VALUE, INCX=1_I4B, Y=obj%val(iy:), &
               INCY=stride)
 END PROCEDURE obj_Add7
 
@@ -312,15 +316,19 @@ END PROCEDURE obj_Add28
 
 MODULE PROCEDURE obj_Add29
 INTEGER(I4B) :: s1(3), s2(3)
-INTEGER(I4B) :: N
+INTEGER(I4B) :: N, ix, iy
 
 s1 = GetNodeLoc(obj=dofobj1, idof=idof1)
 s2 = GetNodeLoc(obj=dofobj2, idof=idof2)
 
 N = (s1(2) - s1(1) + s1(3)) / s1(3)
+IF (N .LE. 0) RETURN
 
-CALL F77_AXPY(N=N, A=scale, X=obj2%val(s2(1):), INCX=s2(3), &
-              Y=obj1%val(s1(1):), INCY=s1(3))
+ix = BlasStart(istart=s2(1), n=N, stride=s2(3))
+iy = BlasStart(istart=s1(1), n=N, stride=s1(3))
+
+CALL F77_AXPY(N=N, A=scale, X=obj2%val(ix:), INCX=s2(3), &
+              Y=obj1%val(iy:), INCY=s1(3))
 END PROCEDURE obj_Add29
 
 !----------------------------------------------------------------------------
@@ -352,19 +360,36 @@ END PROCEDURE obj_Add31
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Add32
-INTEGER(I4B) :: tsize
+INTEGER(I4B) :: tsize, ix, iy
 tsize = (iend - istart + stride) / stride
-CALL F77_AXPY(N=tsize, A=scale, X=VALUE(istart_value:), INCX=stride_value, &
-              Y=obj%val(istart:), INCY=stride)
-! !$OMP PARALLEL DO PRIVATE(ii)
-! DO ii = 1, tsize
-!   obj%val(istart+(stride-1)*ii) = value(istart_value+(stride_value-1)*ii)
-! END DO
-! !$OMP END PARALLEL DO
+IF (tsize .LE. 0) RETURN
+ix = BlasStart(istart=istart_value, n=tsize, stride=stride_value)
+iy = BlasStart(istart=istart, n=tsize, stride=stride)
+CALL F77_AXPY(N=tsize, A=scale, X=VALUE(ix:), INCX=stride_value, &
+              Y=obj%val(iy:), INCY=stride)
 END PROCEDURE obj_Add32
 
 !----------------------------------------------------------------------------
-!
+!                                                                 BlasStart
 !----------------------------------------------------------------------------
+
+! Returns the index of the array element to pass to a BLAS routine for
+! the strided range `istart, istart + stride, ...` with `n` entries.
+! For a negative `stride`, BLAS walks the passed array from its end
+! back to its first element, so the lowest index of the range is passed.
+
+PURE FUNCTION BlasStart(istart, n, stride) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: istart
+  !! first index of the range
+  INTEGER(I4B), INTENT(IN) :: n
+  !! number of entries in the range, at least 1
+  INTEGER(I4B), INTENT(IN) :: stride
+  !! step of the range
+  INTEGER(I4B) :: ans
+  !! index to pass to BLAS
+
+  ans = istart
+  IF (stride .LT. 0) ans = istart + (n - 1) * stride
+END FUNCTION BlasStart
 
 END SUBMODULE Methods

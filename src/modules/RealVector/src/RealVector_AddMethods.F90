@@ -182,14 +182,12 @@ END INTERFACE Add
 ! summary: Adds a scaled scalar to a strided range of a real vector
 !
 ! Adds `scale * VALUE` to the entries `obj%val(istart:iend:stride)`.
-!
-! @note
-! `stride` must be positive.
-! @endnote
+! A negative `stride` walks the range backwards.
 !
 ! Examples
 !
 ! - [test 3](|base|RealVector/examples/Add_test_3.F90)
+! - [test 10](|base|RealVector/examples/Add_test_10.F90)
 !
 ! See also: [[obj_Add7]]
 
@@ -216,15 +214,17 @@ END INTERFACE Add
 !
 ! Adds `scale * VALUE(i)` to the i-th entry of the range
 ! `obj%val(istart:iend:stride)`.
+! A negative `stride` walks the range backwards, so `VALUE(1)` goes
+! to `obj%val(istart)`.
 !
 ! @note
 ! `SIZE(VALUE)` must equal the number of entries in the range.
-! `stride` must be positive.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 3](|base|RealVector/examples/Add_test_3.F90)
+! - [test 10](|base|RealVector/examples/Add_test_10.F90)
 !
 ! See also: [[obj_Add6]]
 
@@ -1152,6 +1152,8 @@ END INTERFACE Add
 ! Adds `scale * VALUE(istart_value:iend_value:stride_value)` to the
 ! entries `istart:iend:stride` of `obj`.
 ! The number of entries is `(iend - istart + stride) / stride`.
+! Either stride may be negative. The k-th entry of the `VALUE` range
+! goes to the k-th entry of the `obj` range.
 !
 ! @note
 ! `iend_value` is not used. The count of entries comes from `istart`,
@@ -1161,6 +1163,7 @@ END INTERFACE Add
 ! Examples
 !
 ! - [test 3](|base|RealVector/examples/Add_test_3.F90)
+! - [test 10](|base|RealVector/examples/Add_test_10.F90)
 !
 ! See also: [[obj_Add31]]
 
