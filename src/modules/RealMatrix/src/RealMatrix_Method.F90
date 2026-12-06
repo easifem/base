@@ -793,13 +793,13 @@ END INTERFACE MakeDiagonalCopies
 ! 3. If only `n` is present, `obj` becomes an `n` by `n` matrix.
 ! 4. If neither is present, the routine keeps the current shape.
 !
-! @note
-! In case 4, `obj` must already hold values.
-! @endnote
+! In case 4, if `obj` holds no values, the routine does nothing.
 !
 ! Examples
 !
 ! - [test 1](|base|RealMatrix/examples/Random_Number_test_1.F90)
+! - [test 2](|base|RealMatrix/examples/Random_Number_test_2.F90)
+!   on an empty matrix without `m` and `n`
 
 INTERFACE Random_Number
   MODULE SUBROUTINE obj_Random_Number1(obj, m, n)

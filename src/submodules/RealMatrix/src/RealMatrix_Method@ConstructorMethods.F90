@@ -309,6 +309,10 @@ END PROCEDURE obj_MakeDiagonalCopies4
 MODULE PROCEDURE obj_Random_Number1
 LOGICAL(LGT) :: isok
 
+! nothing to fill: no shape given and no data in obj
+isok = PRESENT(m) .OR. PRESENT(n) .OR. ALLOCATED(obj%val)
+IF (.NOT. isok) RETURN
+
 CALL SetTotalDimension(obj, 2_I4B)
 
 isok = PRESENT(m) .AND. PRESENT(n)
