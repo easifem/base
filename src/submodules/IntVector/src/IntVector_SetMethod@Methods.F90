@@ -17,7 +17,6 @@
 
 SUBMODULE(IntVector_SetMethod) Methods
 USE BaseType, ONLY: math => TypeMathOpt
-USE IntegerUtility, ONLY: IntRepeat => Repeat
 USE IntegerUtility, ONLY: IntRemoveDuplicates_ => RemoveDuplicates_
 IMPLICIT NONE
 CONTAINS
