@@ -51,15 +51,22 @@ PUBLIC :: DOF
 ! A vector variable is one physical variable.
 ! Each of its components is a separate DOF.
 !
+! The routine also sets `mapRow` to the number of variables plus one,
+! and `valMapSize` to the total number of DOFs plus one. These are the
+! sizes of `map` along its rows and of `valMap`.
+!
 ! @note
 ! `tNodes`, `names`, `spacecompo` and `timecompo` must have the same
 ! size, one entry per physical variable. Give `tNodes` for every
 ! variable, even when all variables have the same number of nodes.
+! In a debug build the routine stops with an error if the sizes
+! differ.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/Initiate_test_1.F90)
+! - [test 6](|base|DOF/examples/Initiate_test_6.F90)
 !
 ! See also: [[obj_Constructor1]], [[obj_Constructor_1]]
 
@@ -142,7 +149,7 @@ END INTERFACE Initiate
 ! summary: Copies one `DOF_` object into another.
 !
 ! Copies all fields of `obj2` into `obj1`: the storage format, the
-! reserved fields `mapRow` and `valMapSize`, and the layout arrays
+! sizes `mapRow` and `valMapSize`, and the layout arrays
 ! `map` and `valMap`. The assignment `obj1 = obj2` calls this routine
 ! too.
 !
@@ -246,6 +253,7 @@ END INTERFACE DOF_Pointer
 !
 ! Frees the arrays `map` and `valMap` of `obj`.
 ! Nothing happens if they are not allocated.
+! It also sets `mapRow` and `valMapSize` to 0.
 !
 ! Examples
 !
