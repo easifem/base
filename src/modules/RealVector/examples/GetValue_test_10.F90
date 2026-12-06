@@ -2,7 +2,7 @@
 ! date: 2026-11-28
 ! summary: Testing GetValue that copies one RealVector_ into another
 !
-! VALUE%val must be allocated with the size of obj%val before the call.
+! VALUE%val already has the size of obj%val, so it is kept.
 
 PROGRAM main
 USE BaseType, ONLY: RealVector_

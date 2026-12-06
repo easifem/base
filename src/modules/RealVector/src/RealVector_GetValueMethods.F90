@@ -946,15 +946,22 @@ END INTERFACE GetValue
 ! summary: Copies one `RealVector_` into another
 !
 ! This routine copies all entries of `obj` into `VALUE`.
+! After the call, `VALUE%val` has the size of `obj%val` and lower bound 1.
 !
 ! @note
-! Allocate `VALUE%val` with the size of `obj%val` before the call.
-! The routine does not resize it.
+! `VALUE%val` can be unallocated, smaller or larger than `obj%val`.
+! The routine keeps `VALUE%val` only when its size is right
+! and its lower bound is 1.
+! Otherwise it allocates `VALUE%val` again.
+! If `obj%val` is not allocated, `VALUE%val` becomes unallocated.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 10](|base|RealVector/examples/GetValue_test_10.F90)
+!   copies into a vector of the same size
+! - [test 12](|base|RealVector/examples/GetValue_test_12.F90)
+!   copies into an unallocated, smaller or larger vector
 
 INTERFACE GetValue
   MODULE SUBROUTINE obj_GetValue24(obj, VALUE)

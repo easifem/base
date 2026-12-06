@@ -474,6 +474,29 @@ END PROCEDURE obj_GetValue_24
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetValue24
+INTEGER(I4B) :: tsize
+LOGICAL(LGT) :: isok
+
+isok = ALLOCATED(obj%val)
+IF (.NOT. isok) THEN
+  IF (ALLOCATED(VALUE%val)) DEALLOCATE (VALUE%val)
+  RETURN
+END IF
+
+tsize = SIZE(obj%val)
+
+! keep VALUE%val only when it has the same size and lower bound 1
+isok = ALLOCATED(VALUE%val)
+IF (isok) isok = (SIZE(VALUE%val) .EQ. tsize) &
+                 .AND. (LBOUND(VALUE%val, 1) .EQ. 1)
+
+IF (.NOT. isok) THEN
+  IF (ALLOCATED(VALUE%val)) DEALLOCATE (VALUE%val)
+  ALLOCATE (VALUE%val(tsize))
+END IF
+
+IF (tsize .EQ. 0) RETURN
+
 CALL COPY(Y=VALUE%val, X=obj%val)
 END PROCEDURE obj_GetValue24
 
