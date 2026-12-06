@@ -245,7 +245,7 @@ CASE (DOF_FMT)
     m = n + 1
     n = n + obj%valmap(idof(i) + 1) - obj%valmap(idof(i))
     v(m:n) = &
-      val(obj%valmap(idof(i)):obj%valmap(idof(i + 1) - 1))
+      val(obj%valmap(idof(i)):obj%valmap(idof(i) + 1) - 1)
   END DO
 
 CASE (Nodes_FMT)

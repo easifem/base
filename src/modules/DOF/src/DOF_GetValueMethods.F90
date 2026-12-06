@@ -360,6 +360,7 @@ END INTERFACE GetValue_
 ! Examples
 !
 ! - [test 3](|base|DOF/examples/GetValue__test_3.F90)
+! - [test 6](|base|DOF/examples/GetValue__test_6.F90)
 !
 ! See also: [[obj_GetValue3]]
 
