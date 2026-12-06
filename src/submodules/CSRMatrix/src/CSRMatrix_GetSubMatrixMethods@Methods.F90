@@ -55,6 +55,13 @@ ncol = CSRMatrix_Size(obj, 2)
 
 ! CALL Reallocate(selectCol, ncol)
 
+#ifdef DEBUG_VER
+isok = SIZE(selectCol) .GE. ncol
+CALL AssertError1( &
+  isok, myName, modName, __LINE__, "SIZE(selectCol) = "// &
+  ToString(SIZE(selectCol))//" is less than ncol = "//ToString(ncol))
+#endif
+
 selectCol(1:ncol) = math%no
 
 nn = SIZE(cols)
@@ -66,6 +73,11 @@ DO ii = 1, nn
   CALL AssertError1( &
     isok, myName, modName, __LINE__, "Error cols( "//ToString(ii)// &
     ") is greater than ncol = "//ToString(ncol))
+
+  isok = jj .GE. 1
+  CALL AssertError1( &
+    isok, myName, modName, __LINE__, "Error cols( "//ToString(ii)// &
+    ") = "//ToString(jj)//" is less than 1")
 #endif
 
   selectCol(jj) = math%yes
@@ -117,8 +129,24 @@ ncol = CSRMatrix_Size(obj, 2)
 ! CALL Reallocate(selectCol, ncol)
 CALL GetSubMatrixNNZ(obj=obj, cols=cols, selectCol=selectCol, ans=submat_nnz)
 
+#ifdef DEBUG_VER
+CALL AssertError1( &
+  SIZE(subIndices) .GE. submat_nnz, myName, modName, __LINE__, &
+  "SIZE(subIndices) = "//ToString(SIZE(subIndices))// &
+  " is less than the number of entries of submat = "// &
+  ToString(submat_nnz))
+#endif
+
 ! CALL Reallocate(subIndices, submat_nnz)
-CALL CSRMatrix_Initiate(obj=submat, ncol=ncol, nrow=nrow, nnz=submat_nnz)
+! The submatrix keeps the matrix property of obj only if every column
+! is selected; dropping some columns breaks any symmetry.
+IF (ALL(selectCol(1:ncol))) THEN
+  CALL CSRMatrix_Initiate(obj=submat, ncol=ncol, nrow=nrow, &
+                          nnz=submat_nnz, matrixProp=obj%matrixProp)
+ELSE
+  CALL CSRMatrix_Initiate(obj=submat, ncol=ncol, nrow=nrow, &
+                          nnz=submat_nnz, matrixProp="UNSYM")
+END IF
 
 submat_nnz = 1
 CALL CSRMatrix_SetIA(obj=submat, irow=1, VALUE=submat_nnz)
@@ -148,6 +176,14 @@ DO irow = 1, nrow
   CALL CSRMatrix_SetIA(obj=submat, irow=irow + 1, VALUE=submat_nnz)
 
 END DO
+
+tsize = submat_nnz - 1
+
+! The pattern is complete: lock it. Rows keep the order of obj.
+! idiag is not filled, so the diagonal is searched on demand.
+submat%csr%isSparsityLock = .TRUE.
+submat%csr%isSorted = obj%csr%isSorted
+submat%csr%isDiagStored = .FALSE.
 END PROCEDURE obj_GetSubMatrix_1
 
 !----------------------------------------------------------------------------

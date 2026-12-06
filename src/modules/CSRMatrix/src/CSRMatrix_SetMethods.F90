@@ -118,17 +118,23 @@ END INTERFACE Set
 ! An element matrix usually uses `FMT_DOF`.
 !
 ! @note
-! `storageFMT` must be `FMT_NODES` or `FMT_DOF`.
+! `storageFMT` must be `FMT_NODES` or `FMT_DOF`. For any other value
+! the routine sets nothing and returns. In debug mode it also prints an
+! error message.
 ! @endnote
+!
+! The routine is not `PURE`, because it can print the error message.
 !
 ! Examples
 !
 ! - [test 2](|base|CSRMatrix/examples/Set_test_2.F90)
+! - [test 6](|base|CSRMatrix/examples/Set_test_6.F90)
+!   passes an invalid `storageFMT`
 !
 ! See also: [[CSRMatrix_SetMethods:obj_Set0]]
 
 INTERFACE Set
-  MODULE PURE SUBROUTINE obj_Set1(obj, nodenum, VALUE, storageFMT)
+  MODULE SUBROUTINE obj_Set1(obj, nodenum, VALUE, storageFMT)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
     !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
@@ -712,12 +718,20 @@ END INTERFACE Set
 ! The routine copies only the values, not the pattern.
 ! @endnote
 !
+! @note
+! `obj` must be initiated before the call. In debug mode the routine
+! checks that `obj%A` and `VALUE%A` are allocated and have the same
+! size. If not, it prints an error and returns without changing `obj`.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Set_test_1.F90)
+! - [test 5](|base|CSRMatrix/examples/Set_test_5.F90)
+!   rejects a matrix with a different number of entries
 
 INTERFACE Set
-  MODULE PURE SUBROUTINE obj_Set15(obj, VALUE, scale)
+  MODULE SUBROUTINE obj_Set15(obj, VALUE, scale)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
     !! sparse matrix
     TYPE(CSRMatrix_), INTENT(IN) :: VALUE
@@ -802,17 +816,27 @@ END INTERFACE SetJA
 !
 ! @note
 ! `obj` must use the storage format `FMT_DOF`.
-! Every block of `obj` must have exactly the sparsity pattern of
-! `VALUE`.
-! The routine finds the place of each entry from this rule.
-! It does not check the column numbers.
+! Entry `(i, j)` of `VALUE` goes to row
+! `(itimecompo - 1) * SIZE(VALUE, 1) + i` and column
+! `(jtimecompo - 1) * SIZE(VALUE, 2) + j` of `obj`.
 ! @endnote
+!
+! The routine is fastest when each block of `obj` has the sparsity
+! pattern of `VALUE`, in the same order. Then it finds each entry from
+! the row lengths. Otherwise it searches the column in the row of `obj`.
+! So `obj` can have extra entries, for example from coupling to other
+! variables.
+!
+! An entry of `VALUE` that is not in the pattern of `obj` is skipped.
+! Rows beyond the last row of `obj` are skipped too.
 !
 ! If `scale` is absent, the routine uses 1.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SetToSTMatrix_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/SetToSTMatrix_test_2.F90)
+!   `obj` has an extra entry in its first row
 
 INTERFACE SetToSTMatrix
   MODULE PURE SUBROUTINE obj_SetToSTMatrix1( &

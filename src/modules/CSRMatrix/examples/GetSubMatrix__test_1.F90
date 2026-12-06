@@ -14,8 +14,6 @@
 !   copies the entries in columns 2 and 4 into submat. The caller
 !   allocates subIndices and selectCol; they are larger than needed
 !   here. tsize is the number of entries written to subIndices.
-!
-!   The tsize check fails until obj_GetSubMatrix_1 sets tsize.
 
 PROGRAM main
 USE BaseType, ONLY: CSRMatrix_

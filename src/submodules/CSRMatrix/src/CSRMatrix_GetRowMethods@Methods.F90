@@ -31,6 +31,7 @@ CONTAINS
 MODULE PROCEDURE obj_GetRow1
 INTEGER(I4B) :: a, b
 REAL(DFP) :: alpha
+LOGICAL(LGT) :: isAdd
 
 #ifdef DEBUG_VER
 IF (SIZE(VALUE) .LT. obj%csr%ncol .OR. irow .GT. SIZE(obj, 1)) THEN
@@ -45,8 +46,9 @@ END IF
 
 a = obj%csr%IA(irow)
 b = obj%csr%IA(irow + 1) - 1
+isAdd = INPUT(default=.FALSE., option=addContribution)
 
-IF (PRESENT(addContribution)) THEN
+IF (isAdd) THEN
   alpha = INPUT(Default=1.0_DFP, Option=scale)
   VALUE(obj%csr%JA(a:b)) = VALUE(obj%csr%JA(a:b)) + alpha * obj%A(a:b)
 ELSE
@@ -63,8 +65,11 @@ END PROCEDURE obj_GetRow1
 MODULE PROCEDURE obj_GetRow1b
 INTEGER(I4B) :: a, b, ii
 REAL(DFP) :: alpha
+LOGICAL(LGT) :: isAdd
 
-IF (PRESENT(addContribution)) THEN
+isAdd = INPUT(default=.FALSE., option=addContribution)
+
+IF (isAdd) THEN
   alpha = INPUT(Default=1.0_DFP, Option=scale)
   DO ii = 1, SIZE(irow)
     a = obj%csr%IA(irow(ii))
@@ -76,7 +81,7 @@ ELSE
   DO ii = 1, SIZE(irow)
     a = obj%csr%IA(irow(ii))
     b = obj%csr%IA(irow(ii) + 1) - 1
-    VALUE(obj%csr%JA(a:b)) = obj%A(a:b)
+    VALUE(obj%csr%JA(a:b)) = VALUE(obj%csr%JA(a:b)) + obj%A(a:b)
   END DO
 END IF
 END PROCEDURE obj_GetRow1b

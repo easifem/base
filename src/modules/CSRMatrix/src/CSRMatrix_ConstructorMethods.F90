@@ -331,9 +331,19 @@ END INTERFACE Initiate
 ! It then sorts the column indices of each row, and moves the values
 ! with them.
 !
+! The routine first deallocates `obj`. So the old matrix property and
+! the old SuperLU data are removed.
+!
+! @note
+! Do not pass arrays of `obj` itself (for example `obj%A`) as `A`,
+! `IA` or `JA`, because `obj` is deallocated first.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Initiate_test_3.F90)
+! - [test 9](|base|CSRMatrix/examples/Initiate_test_9.F90)
+!   reuses a matrix that had the property `"SYM"`
 !
 ! See also: [[CSRMatrix_ConstructorMethods:obj_Initiate1]]
 
@@ -348,7 +358,7 @@ INTERFACE Initiate
     INTEGER(I4B), INTENT(IN) :: JA(:)
     !! column index of each value
     CHARACTER(*), OPTIONAL, INTENT(IN) :: matrixProp
-    !! matrix property, `"SYM"` or `"UNSYM"`; default keeps the current value
+    !! matrix property, `"SYM"` or `"UNSYM"`; default `"UNSYM"`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: ncol
     !! number of columns in `obj`; default is the number of rows
   END SUBROUTINE obj_Initiate3
@@ -400,10 +410,17 @@ END INTERFACE ASSIGNMENT(=)
 ! of `obj2`.
 ! The block has `i2 - i1 + 1` rows and `j2 - j1 + 1` columns.
 ! Column indices of `obj` start at 1.
+! The row DOF of `obj` has one node per row, and the column DOF has
+! one node per column.
+!
+! A diagonal block (`i1 == j1` and `i2 == j2`) gets the matrix property
+! of `obj2`. Any other block gets `"UNSYM"`.
 !
 ! Examples
 !
 ! - [test 5](|base|CSRMatrix/examples/Initiate_test_5.F90)
+! - [test 8](|base|CSRMatrix/examples/Initiate_test_8.F90)
+!   checks the column DOF and the matrix property
 !
 ! See also: [[CSRMatrix_ConstructorMethods:obj_Initiate4]]
 
@@ -572,19 +589,15 @@ END INTERFACE CSRMatrixAPLSB
 ! The column indices in each row of `C` are then also in increasing
 ! order.
 !
-! If `C` needs `nzmax` entries or more, the routine stops.
+! If `C` needs more than `nzmax` entries, the routine stops.
 ! It then sets `ierr` to the row where this happened.
 ! Otherwise `ierr` is 0.
-!
-! @note
-! The routine reports an error when `C` has exactly `nzmax` entries.
-! Pass an `nzmax` that is at least one larger than the number of
-! entries of `C`.
-! @endnote
+! The routine never writes past entry `nzmax` of `c` and `jc`.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/CSRMatrixAPLSBSorted_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/CSRMatrixAPLSBSorted_test_2.F90)
 !
 ! See also: [[CSRMatrix_ConstructorMethods:obj_aplsb]]
 

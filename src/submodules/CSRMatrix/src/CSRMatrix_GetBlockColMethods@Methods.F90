@@ -31,6 +31,7 @@ CONTAINS
 MODULE PROCEDURE csrMat_getBlockColumn1
 INTEGER(I4B) :: jj, ii, c(3), row_start, row_end
 REAL(DFP) :: alpha
+LOGICAL(LGT) :: isAdd
   !!
 #ifdef DEBUG_VER
   !!
@@ -88,14 +89,15 @@ row_start = c(1) ! start
 c = getNodeLoc(obj=obj%csr%idof, idof=(obj%csr%idof.DOFEndIndex.ivar))
 row_end = c(2) ! end
   !!
-IF (PRESENT(addContribution)) THEN
+isAdd = INPUT(default=.FALSE., option=addContribution)
+  !!
+IF (isAdd) THEN
     !!
     !!
     !!
   alpha = INPUT(Default=1.0_DFP, Option=scale)
     !!
   DO ii = row_start, row_end
-    VALUE(ii) = 0.0_DFP
     DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
       IF (obj%csr%JA(jj) .EQ. icolumn) THEN
         VALUE(ii) = VALUE(ii) + alpha * obj%A(jj)
@@ -129,6 +131,7 @@ END PROCEDURE csrMat_getBlockColumn1
 MODULE PROCEDURE csrMat_getBlockColumn1b
 INTEGER(I4B) :: ii, jj, kk, c(3), row_start, row_end
 REAL(DFP) :: alpha
+LOGICAL(LGT) :: isAdd
   !!
   !! start, end, stride
   !!
@@ -137,12 +140,13 @@ row_start = c(1) ! start
 c = getNodeLoc(obj=obj%csr%idof, idof=(obj%csr%idof.DOFEndIndex.ivar))
 row_end = c(2) ! end
   !!
-IF (PRESENT(addContribution)) THEN
+isAdd = INPUT(default=.FALSE., option=addContribution)
+  !!
+IF (isAdd) THEN
     !!
   alpha = INPUT(Default=1.0_DFP, Option=scale)
     !!
   DO ii = row_start, row_end
-    VALUE(ii) = 0.0_DFP
     DO kk = 1, SIZE(icolumn)
       DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
         IF (obj%csr%JA(jj) .EQ. icolumn(kk)) THEN
@@ -160,7 +164,7 @@ ELSE
     DO kk = 1, SIZE(icolumn)
       DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
         IF (obj%csr%JA(jj) .EQ. icolumn(kk)) THEN
-          VALUE(ii) = obj%A(jj)
+          VALUE(ii) = VALUE(ii) + obj%A(jj)
           EXIT
         END IF
       END DO

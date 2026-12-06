@@ -41,6 +41,8 @@ PUBLIC :: SetBlockRow
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SetBlockRow_test_1.F90)
+! - [test 4](|base|CSRMatrix/examples/SetBlockRow_test_4.F90)
+!   with a row that does not store all columns
 !
 ! See also: [[csrMat_setBlockRow2]], [[csrMat_setBlockRow3]]
 
@@ -79,6 +81,8 @@ END INTERFACE setBlockRow
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SetBlockRow_test_1.F90)
+! - [test 4](|base|CSRMatrix/examples/SetBlockRow_test_4.F90)
+!   with a row that does not store all columns
 !
 ! See also: [[csrMat_setBlockRow1]], [[csrMat_setBlockRow4]]
 

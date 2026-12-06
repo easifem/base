@@ -37,11 +37,11 @@ PUBLIC :: GetColumn
 ! Entry `i` of `VALUE` is the matrix value at row `i` and column `iColumn`.
 ! Rows with no stored entry in that column get zero.
 !
-! If `addContribution` is present, the routine adds `scale * column` to
+! If `addContribution` is `.TRUE.`, the routine adds `scale * column` to
 ! `VALUE`. The default of `scale` is 1.
 !
-! If `addContribution` is absent, the routine overwrites `VALUE` with the
-! column. In that case `scale` is not used.
+! If `addContribution` is absent or `.FALSE.`, the routine overwrites
+! `VALUE` with the column. In that case `scale` is not used.
 !
 ! @note
 ! Allocate `VALUE` before the call. Its size must be at least the number
@@ -51,6 +51,7 @@ PUBLIC :: GetColumn
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetColumn_test_1.F90)
+! - [test 5](|base|CSRMatrix/examples/GetColumn_test_5.F90)
 !
 ! See also: [[csrMat_GetColumn1b]]
 
@@ -64,9 +65,9 @@ INTERFACE GetColumn
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
     !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-    !! scale factor, used only if `addContribution` is present; default 1
+    !! scale factor, used only if `addContribution` is true; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, adds to `VALUE` instead of overwriting it
+    !! if `.TRUE.`, add to `VALUE`; default `.FALSE.` (overwrite)
   END SUBROUTINE csrMat_GetColumn1
 END INTERFACE GetColumn
 
@@ -78,20 +79,14 @@ END INTERFACE GetColumn
 ! date: 2021-07-24
 ! summary: Gets several columns of a sparse matrix into one vector
 !
-! Gets the columns listed in `iColumn` and stores them in `VALUE`.
-! Entry `i` of `VALUE` comes from row `i` of `obj`.
+! Gets the sum of the columns listed in `iColumn` and stores it in
+! `VALUE`. Entry `i` of `VALUE` comes from row `i` of `obj`.
 !
-! If `addContribution` is present, the routine adds `scale * column` to
-! `VALUE` for each listed column. The default of `scale` is 1.
+! If `addContribution` is `.TRUE.`, the routine adds `scale` times the
+! sum of the columns to `VALUE`. The default of `scale` is 1.
 !
-! If `addContribution` is absent, the routine overwrites `VALUE`.
-! In that case `scale` is not used.
-!
-! @note
-! Without `addContribution`, the columns do not add up. In each row, the
-! last listed column with a stored entry sets the value. Use
-! `addContribution` to sum the columns.
-! @endnote
+! If `addContribution` is absent or `.FALSE.`, the routine overwrites
+! `VALUE` with the sum of the columns. In that case `scale` is not used.
 !
 ! @note
 ! Allocate `VALUE` before the call. Its size must be at least the number
@@ -102,6 +97,10 @@ END INTERFACE GetColumn
 !
 ! - [test 1](|base|CSRMatrix/examples/GetColumn_test_1.F90)
 !   with an array of column indices
+! - [test 4](|base|CSRMatrix/examples/GetColumn_test_4.F90)
+!   sum of several columns
+! - [test 5](|base|CSRMatrix/examples/GetColumn_test_5.F90)
+!   with `addContribution = .FALSE.`
 !
 ! See also: [[csrMat_GetColumn1]]
 
@@ -115,9 +114,9 @@ INTERFACE GetColumn
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
     !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-    !! scale factor, used only if `addContribution` is present; default 1
+    !! scale factor, used only if `addContribution` is true; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, adds to `VALUE` instead of overwriting it
+    !! if `.TRUE.`, add to `VALUE`; default `.FALSE.` (overwrite)
   END SUBROUTINE csrMat_GetColumn1b
 END INTERFACE GetColumn
 
@@ -134,11 +133,11 @@ END INTERFACE GetColumn
 ! freedom `idof`. Then the routine gets that column as
 ! [[csrMat_GetColumn1]] does.
 !
-! If `addContribution` is present, the routine adds `scale * column` to
+! If `addContribution` is `.TRUE.`, the routine adds `scale * column` to
 ! `VALUE`. The default of `scale` is 1.
 !
-! If `addContribution` is absent, the routine overwrites `VALUE` with the
-! column. In that case `scale` is not used.
+! If `addContribution` is absent or `.FALSE.`, the routine overwrites
+! `VALUE` with the column. In that case `scale` is not used.
 !
 ! @note
 ! `idof` counts over all physical variables. For the second or a later
@@ -168,9 +167,9 @@ INTERFACE GetColumn
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
     !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-    !! scale factor, used only if `addContribution` is present; default 1
+    !! scale factor, used only if `addContribution` is true; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, adds to `VALUE` instead of overwriting it
+    !! if `.TRUE.`, add to `VALUE`; default `.FALSE.` (overwrite)
   END SUBROUTINE csrMat_GetColumn2
 END INTERFACE GetColumn
 
@@ -186,11 +185,11 @@ END INTERFACE GetColumn
 ! The column index comes from `nodenum`, `ivar` and `idof`. Here `idof`
 ! counts the degrees of freedom of the variable `ivar` only.
 !
-! If `addContribution` is present, the routine adds `scale * column` to
+! If `addContribution` is `.TRUE.`, the routine adds `scale * column` to
 ! `VALUE`. The default of `scale` is 1.
 !
-! If `addContribution` is absent, the routine overwrites `VALUE` with the
-! column. In that case `scale` is not used.
+! If `addContribution` is absent or `.FALSE.`, the routine overwrites
+! `VALUE` with the column. In that case `scale` is not used.
 !
 ! @note
 ! The column index depends on the storage format of the matrix. The
@@ -218,9 +217,9 @@ INTERFACE GetColumn
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
     !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-    !! scale factor, used only if `addContribution` is present; default 1
+    !! scale factor, used only if `addContribution` is true; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, adds to `VALUE` instead of overwriting it
+    !! if `.TRUE.`, add to `VALUE`; default `.FALSE.` (overwrite)
   END SUBROUTINE csrMat_GetColumn3
 END INTERFACE GetColumn
 
@@ -236,11 +235,11 @@ END INTERFACE GetColumn
 ! The column index comes from `nodenum`, `ivar`, `spacecompo` and
 ! `timecompo`.
 !
-! If `addContribution` is present, the routine adds `scale * column` to
+! If `addContribution` is `.TRUE.`, the routine adds `scale * column` to
 ! `VALUE`. The default of `scale` is 1.
 !
-! If `addContribution` is absent, the routine overwrites `VALUE` with the
-! column. In that case `scale` is not used.
+! If `addContribution` is absent or `.FALSE.`, the routine overwrites
+! `VALUE` with the column. In that case `scale` is not used.
 !
 ! @note
 ! The column index depends on the storage format of the matrix. The
@@ -269,9 +268,9 @@ INTERFACE GetColumn
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
     !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-    !! scale factor, used only if `addContribution` is present; default 1
+    !! scale factor, used only if `addContribution` is true; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, adds to `VALUE` instead of overwriting it
+    !! if `.TRUE.`, add to `VALUE`; default `.FALSE.` (overwrite)
   END SUBROUTINE csrMat_GetColumn4
 END INTERFACE GetColumn
 
@@ -289,17 +288,14 @@ END INTERFACE GetColumn
 ! `timecompo`. The routine then treats them as [[csrMat_GetColumn1b]]
 ! does.
 !
-! If `addContribution` is present, the routine adds `scale * column` to
+! If `addContribution` is `.TRUE.`, the routine adds `scale * column` to
 ! `VALUE` for each column. The default of `scale` is 1.
 !
-! If `addContribution` is absent, the routine overwrites `VALUE`.
+! If `addContribution` is absent or `.FALSE.`, the routine overwrites
+! `VALUE`.
 ! In that case `scale` is not used.
 !
-! @note
-! Without `addContribution`, the columns do not add up. In each row, the
-! last column with a stored entry sets the value. Use `addContribution`
-! to sum the columns.
-! @endnote
+! In both cases `VALUE` gets the sum of the columns.
 !
 ! @note
 ! The column indices depend on the storage format of the matrix. The
@@ -328,9 +324,9 @@ INTERFACE GetColumn
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
     !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-    !! scale factor, used only if `addContribution` is present; default 1
+    !! scale factor, used only if `addContribution` is true; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, adds to `VALUE` instead of overwriting it
+    !! if `.TRUE.`, add to `VALUE`; default `.FALSE.` (overwrite)
   END SUBROUTINE csrMat_GetColumn5
 END INTERFACE GetColumn
 
@@ -348,17 +344,14 @@ END INTERFACE GetColumn
 ! `timecompo`. The routine then treats them as [[csrMat_GetColumn1b]]
 ! does.
 !
-! If `addContribution` is present, the routine adds `scale * column` to
+! If `addContribution` is `.TRUE.`, the routine adds `scale * column` to
 ! `VALUE` for each column. The default of `scale` is 1.
 !
-! If `addContribution` is absent, the routine overwrites `VALUE`.
+! If `addContribution` is absent or `.FALSE.`, the routine overwrites
+! `VALUE`.
 ! In that case `scale` is not used.
 !
-! @note
-! Without `addContribution`, the columns do not add up. In each row, the
-! last column with a stored entry sets the value. Use `addContribution`
-! to sum the columns.
-! @endnote
+! In both cases `VALUE` gets the sum of the columns.
 !
 ! @note
 ! The column indices depend on the storage format of the matrix. The
@@ -387,9 +380,9 @@ INTERFACE GetColumn
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
     !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-    !! scale factor, used only if `addContribution` is present; default 1
+    !! scale factor, used only if `addContribution` is true; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, adds to `VALUE` instead of overwriting it
+    !! if `.TRUE.`, add to `VALUE`; default `.FALSE.` (overwrite)
   END SUBROUTINE csrMat_GetColumn6
 END INTERFACE GetColumn
 
@@ -407,17 +400,14 @@ END INTERFACE GetColumn
 ! `timecompo`. The routine then treats them as [[csrMat_GetColumn1b]]
 ! does.
 !
-! If `addContribution` is present, the routine adds `scale * column` to
+! If `addContribution` is `.TRUE.`, the routine adds `scale * column` to
 ! `VALUE` for each column. The default of `scale` is 1.
 !
-! If `addContribution` is absent, the routine overwrites `VALUE`.
+! If `addContribution` is absent or `.FALSE.`, the routine overwrites
+! `VALUE`.
 ! In that case `scale` is not used.
 !
-! @note
-! Without `addContribution`, the columns do not add up. In each row, the
-! last column with a stored entry sets the value. Use `addContribution`
-! to sum the columns.
-! @endnote
+! In both cases `VALUE` gets the sum of the columns.
 !
 ! @note
 ! The column indices depend on the storage format of the matrix. The
@@ -446,9 +436,9 @@ INTERFACE GetColumn
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
     !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-    !! scale factor, used only if `addContribution` is present; default 1
+    !! scale factor, used only if `addContribution` is true; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, adds to `VALUE` instead of overwriting it
+    !! if `.TRUE.`, add to `VALUE`; default `.FALSE.` (overwrite)
   END SUBROUTINE csrMat_GetColumn7
 END INTERFACE GetColumn
 
@@ -466,17 +456,14 @@ END INTERFACE GetColumn
 ! `timecompo`. The routine then treats them as [[csrMat_GetColumn1b]]
 ! does.
 !
-! If `addContribution` is present, the routine adds `scale * column` to
+! If `addContribution` is `.TRUE.`, the routine adds `scale * column` to
 ! `VALUE` for each column. The default of `scale` is 1.
 !
-! If `addContribution` is absent, the routine overwrites `VALUE`.
+! If `addContribution` is absent or `.FALSE.`, the routine overwrites
+! `VALUE`.
 ! In that case `scale` is not used.
 !
-! @note
-! Without `addContribution`, the columns do not add up. In each row, the
-! last column with a stored entry sets the value. Use `addContribution`
-! to sum the columns.
-! @endnote
+! In both cases `VALUE` gets the sum of the columns.
 !
 ! @note
 ! The column indices depend on the storage format of the matrix. The
@@ -505,9 +492,9 @@ INTERFACE GetColumn
     REAL(DFP), INTENT(INOUT) :: VALUE(:)
     !! column values, one entry per row, size at least `obj%csr%nrow`
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-    !! scale factor, used only if `addContribution` is present; default 1
+    !! scale factor, used only if `addContribution` is true; default 1
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
-    !! if present, adds to `VALUE` instead of overwriting it
+    !! if `.TRUE.`, add to `VALUE`; default `.FALSE.` (overwrite)
   END SUBROUTINE csrMat_GetColumn8
 END INTERFACE GetColumn
 
