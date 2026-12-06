@@ -89,9 +89,13 @@ END INTERFACE ShallowCopy
 ! If `Y%val` is already allocated, it is reallocated. Its old values
 ! are lost.
 !
+! If `X%val` is not allocated, `Y%val` is allocated with size 0.
+!
 ! Examples
 !
 ! - [test 2](|base|RealVector/examples/ShallowCopy_test_2.F90)
+! - [test 8](|base|RealVector/examples/ShallowCopy_test_8.F90)
+!   uses an unallocated `X%val`
 
 INTERFACE ShallowCopy
   MODULE PURE SUBROUTINE obj_ShallowCopy2(Y, X)
@@ -116,10 +120,13 @@ END INTERFACE ShallowCopy
 !
 ! If `Y` is allocated with another size, it is reallocated.
 ! If `Y` is allocated with the same size, it is kept.
+! If `X(i)%val` is not allocated, `Y(i)%val` is allocated with size 0.
 !
 ! Examples
 !
 ! - [test 3](|base|RealVector/examples/ShallowCopy_test_3.F90)
+! - [test 8](|base|RealVector/examples/ShallowCopy_test_8.F90)
+!   uses an unallocated `X(i)%val`
 
 INTERFACE ShallowCopy
   MODULE PURE SUBROUTINE obj_ShallowCopy3(Y, X)
@@ -144,9 +151,13 @@ END INTERFACE ShallowCopy
 ! If `Y%val` is already allocated, it is reallocated. Its old values
 ! are lost.
 !
+! An `X(i)` with unallocated `val` counts as size 0.
+!
 ! Examples
 !
 ! - [test 4](|base|RealVector/examples/ShallowCopy_test_4.F90)
+! - [test 8](|base|RealVector/examples/ShallowCopy_test_8.F90)
+!   uses an unallocated `X(i)%val`
 
 INTERFACE ShallowCopy
   MODULE PURE SUBROUTINE obj_ShallowCopy4(Y, X)
@@ -208,9 +219,13 @@ END INTERFACE ShallowCopy
 ! If `Y` is already allocated, it is reallocated. Its old values are
 ! lost.
 !
+! If `X%val` is not allocated, `Y` is allocated with size 0.
+!
 ! Examples
 !
 ! - [test 6](|base|RealVector/examples/ShallowCopy_test_6.F90)
+! - [test 8](|base|RealVector/examples/ShallowCopy_test_8.F90)
+!   uses an unallocated `X%val`
 
 INTERFACE ShallowCopy
   MODULE PURE SUBROUTINE obj_ShallowCopy6a(Y, X)
