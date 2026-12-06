@@ -166,7 +166,7 @@ CASE (43)
 CASE (45)
 
   SELECT CASE (ExtraOption)
-  CASE (0)
+  CASE (MATRIX_DIAGONAL)
 
     ! diagonal
     isok = indx .LT. 0
@@ -185,7 +185,7 @@ CASE (45)
 
     END IF
 
-  CASE (1)
+  CASE (MATRIX_ROW)
 
     ! row
     isok = indx .LE. SIZE(obj%val, 1)
@@ -195,7 +195,7 @@ CASE (45)
                                - scale * val
     END IF
 
-  CASE (2)
+  CASE (MATRIX_COLUMN)
 
     isok = indx .LE. SIZE(obj%val, 2)
     tsize = SIZE(val)

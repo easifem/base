@@ -347,10 +347,12 @@ MODULE PROCEDURE TestMatrix
 SELECT CASE (matNo)
 CASE (1)
   ALLOCATE (ans(4, 4))
-  ans(:, 1) = [3.0, -3.0, 6.0, -9.0]
-  ans(:, 2) = [-7.0, 5.0, -4.0, 5.0]
-  ans(:, 3) = [-2.0, 1.0, 0.0, -5.0]
-  ans(:, 4) = [2.0, 0.0, -5.0, 12.0]
+  ans(:, 1) = [3.0_DFP, -3.0_DFP, 6.0_DFP, -9.0_DFP]
+  ans(:, 2) = [-7.0_DFP, 5.0_DFP, -4.0_DFP, 5.0_DFP]
+  ans(:, 3) = [-2.0_DFP, 1.0_DFP, 0.0_DFP, -5.0_DFP]
+  ans(:, 4) = [2.0_DFP, 0.0_DFP, -5.0_DFP, 12.0_DFP]
+CASE DEFAULT
+  ALLOCATE (ans(0, 0))
 END SELECT
 END PROCEDURE TestMatrix
 

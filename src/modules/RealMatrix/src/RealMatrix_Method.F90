@@ -20,10 +20,11 @@
 ! summary: This module contains methods for RealMatrix_ data type
 
 MODULE RealMatrix_Method
-USE GlobalData, ONLY: DFP, I4B, LGT
 USE BaseType, ONLY: RealMatrix_
-USE BaseType, ONLY: RealMatrixPointer_
 USE BaseType, ONLY: RealVector_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 
 PRIVATE
@@ -822,12 +823,13 @@ END INTERFACE Random_Number
 ! Only matrix 1 exists. It is a 4 by 4 matrix.
 !
 ! @note
-! For any other `matNo`, the result `Ans` is not allocated.
+! For any other `matNo`, the result `Ans` is a 0 by 0 matrix.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|RealMatrix/examples/TestMatrix_test_1.F90)
+! - [test 2](|base|RealMatrix/examples/TestMatrix_test_2.F90)
 
 INTERFACE
   MODULE FUNCTION TestMatrix(matNo) RESULT(Ans)
