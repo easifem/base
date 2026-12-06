@@ -66,11 +66,14 @@ END INTERFACE ASSIGNMENT(=)
 !
 ! Copies the values of all entries of `rhs` into `lhs`, in order.
 ! The size of `lhs` is the sum of the sizes of the entries.
+! An entry whose `val` is not allocated counts as size 0 and adds
+! nothing.
 ! It sets the total dimension of `lhs` to 1.
 !
 ! Examples
 !
 ! - [test 2](|base|RealVector/examples/Assign_test_2.F90)
+! - [test 8](|base|RealVector/examples/Assign_test_8.F90)
 !
 ! See also: [[obj_assign1]]
 

@@ -47,7 +47,8 @@ m = 0
 DO ii = 1, SIZE(rhs)
   aa = m + 1
   m = m + SIZE(rhs(ii))
-  CALL COPY(Y=lhs%val(aa:m), X=rhs(ii)%val)
+  ! empty or unallocated entry: nothing to copy
+  IF (m .GE. aa) CALL COPY(Y=lhs%val(aa:m), X=rhs(ii)%val)
 END DO
 END PROCEDURE obj_assign2
 
