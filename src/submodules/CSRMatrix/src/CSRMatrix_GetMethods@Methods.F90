@@ -20,15 +20,15 @@
 ! summary: This submodule contains the methods for sparse matrix
 
 SUBMODULE(CSRMatrix_GetMethods) Methods
-USE CSRSparsity_Method
-USE ConvertUtility
-USE InputUtility
 USE BaseType, ONLY: DOF_
-USE DOF_GetMethods
 USE CSRMatrix_GetMethods
 USE CSRMatrix_SetMethods
+USE CSRSparsity_Method
+USE DOF_GetMethods
 USE ErrorHandling
-USE GlobalData, ONLY: DofToNodes, NodesToDOF, FMT_NODES, FMT_DOF, stderr
+USE GlobalData, ONLY: FMT_NODES
+USE GlobalData, ONLY: stderr
+USE InputUtility
 IMPLICIT NONE
 
 #ifdef DEBUG_VER
@@ -203,34 +203,55 @@ END PROCEDURE obj_Get0
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get1
-REAL(DFP) :: m2(SIZE(VALUE, 1), SIZE(VALUE, 2))
-INTEGER(I4B) :: tdof, nns, myfmt
+! Internal variables
+INTEGER(I4B), ALLOCATABLE :: row(:), col(:)
+INTEGER(I4B) :: nns, tdofRow, tdofCol, aa, kk, ii, jj
 
-CALL GetValue(obj=obj, nodenum=nodenum, VALUE=m2, nrow=nrow, ncol=ncol)
-
-myfmt = GetStorageFMT(obj, 1)
-
-IF (myfmt .EQ. storageFMT) THEN
-  VALUE(1:nrow, 1:ncol) = m2(1:nrow, 1:ncol)
-  RETURN
-END IF
-
-tdof = .tdof. (obj%csr%idof)
 nns = SIZE(nodenum)
+tdofRow = .tdof. (obj%csr%idof)
+tdofCol = .tdof. (obj%csr%jdof)
+nrow = tdofRow * nns
+ncol = tdofCol * nns
 
-SELECT CASE (storageFMT)
+ALLOCATE (row(nrow), col(ncol))
 
-CASE (FMT_NODES)
+! The position of (node aa, dof kk) in VALUE follows storageFMT.
+! The global row (column) number follows the row (column) DOF of obj.
+DO kk = 1, tdofRow
+  DO aa = 1, nns
+    ii = LocalIndex(aa, kk, tdofRow)
+    row(ii) = GetNodeLoc(obj=obj%csr%idof, nodenum=nodenum(aa), idof=kk)
+  END DO
+END DO
 
-  CALL ConvertSafe(From=m2(1:nrow, 1:ncol), To=VALUE(1:nrow, 1:ncol), &
-                   Conversion=DOFToNodes, nns=nns, tDOF=tdof)
+DO kk = 1, tdofCol
+  DO aa = 1, nns
+    jj = LocalIndex(aa, kk, tdofCol)
+    col(jj) = GetNodeLoc(obj=obj%csr%jdof, nodenum=nodenum(aa), idof=kk)
+  END DO
+END DO
 
-CASE (FMT_DOF)
+CALL GetValue(obj=obj, irow=row, icolumn=col, VALUE=VALUE, nrow=ii, &
+              ncol=jj)
 
-  CALL ConvertSafe(From=m2(1:nrow, 1:ncol), To=VALUE(1:nrow, 1:ncol), &
-                   Conversion=NodesToDOF, nns=nns, tDOF=tdof)
+DEALLOCATE (row, col)
 
-END SELECT
+CONTAINS
+
+! Position of (node inode, dof idof) in a list of nns nodes with tdof
+! dofs per node
+PURE FUNCTION LocalIndex(inode, idof, tdof) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: inode
+  INTEGER(I4B), INTENT(IN) :: idof
+  INTEGER(I4B), INTENT(IN) :: tdof
+  INTEGER(I4B) :: ans
+
+  IF (storageFMT .EQ. FMT_NODES) THEN
+    ans = (inode - 1) * tdof + idof
+  ELSE
+    ans = (idof - 1) * nns + inode
+  END IF
+END FUNCTION LocalIndex
 
 END PROCEDURE obj_Get1
 

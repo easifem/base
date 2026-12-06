@@ -530,17 +530,28 @@ END INTERFACE GetValue
 ! Usually `VALUE` is an element matrix.
 !
 ! The argument `storageFMT` sets the storage format of `VALUE`.
-! It is `FMT_NODES` or `FMT_DOF`.
-! The routine converts the entries if `obj` uses the other format.
+! It is `FMT_NODES` or `FMT_DOF`; any other value acts as `FMT_DOF`.
+! With `FMT_NODES`, the rows (and columns) of `VALUE` go node by node.
+! With `FMT_DOF`, they go degree of freedom by degree of freedom.
+! The storage format of `obj` does not matter.
+!
+! The rows use the row DOF object of `obj`. The columns use the column
+! DOF object. The two can have different numbers of degrees of freedom
+! and different storage formats.
+!
+! Entries that are not stored in the sparse matrix are zero.
 !
 ! @note
-! `VALUE` must be at least `nrow` by `ncol`, where both equal
-! `SIZE(nodenum)` times the total number of degrees of freedom.
+! `nrow` is `SIZE(nodenum)` times the total number of degrees of
+! freedom of the rows. `ncol` is `SIZE(nodenum)` times that of the
+! columns. `VALUE` must be at least `nrow` by `ncol`.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 2](|base|CSRMatrix/examples/GetValue_test_2.F90)
+! - [test 6](|base|CSRMatrix/examples/GetValue_test_6.F90)
+!   rows and columns with different numbers of degrees of freedom
 !
 ! See also: [[obj_Get0]]
 
