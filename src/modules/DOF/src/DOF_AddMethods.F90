@@ -348,6 +348,7 @@ END INTERFACE Add
 ! Examples
 !
 ! - [test 2](|base|DOF/examples/Add_test_2.F90)
+! - [test 6](|base|DOF/examples/Add_test_6.F90)
 
 INTERFACE Add
   MODULE SUBROUTINE obj_Add8(vec, obj, nodenum, VALUE, scale)
@@ -489,6 +490,7 @@ END INTERFACE Add
 ! Examples
 !
 ! - [test 4](|base|DOF/examples/Add_test_4.F90)
+! - [test 6](|base|DOF/examples/Add_test_6.F90)
 !
 ! See also: [[obj_Add11]], [[obj_Add13]]
 
@@ -529,6 +531,7 @@ END INTERFACE Add
 ! Examples
 !
 ! - [test 4](|base|DOF/examples/Add_test_4.F90)
+! - [test 6](|base|DOF/examples/Add_test_6.F90)
 !
 ! See also: [[obj_Add11]], [[obj_Add12]]
 
