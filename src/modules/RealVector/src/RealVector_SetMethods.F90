@@ -57,14 +57,17 @@ END INTERFACE Set
 ! summary: Copy a real array into all values of a real vector
 !
 ! Copies `VALUE` into `obj`, so that `obj = VALUE`.
-!
-! @note
-! `VALUE` and `obj` must have the same length.
-! @endnote
+! The routine does not allocate or resize `obj`.
+! It copies `MIN(SIZE(VALUE), SIZE(obj))` entries.
+! If `VALUE` is shorter, only the leading entries of `obj` change.
+! If `VALUE` is longer, its extra entries are not used.
+! If `obj` is not allocated, it does not change.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Set_test_1.F90)
+! - [test 10](|base|RealVector/examples/Set_test_10.F90)
+!   uses arrays of different sizes
 !
 ! See also: [[RealVector_SetMethods:obj_Set1]]
 
@@ -73,7 +76,7 @@ INTERFACE Set
     TYPE(RealVector_), INTENT(INOUT) :: obj
     !! the vector to change
     REAL(DFP), INTENT(IN) :: VALUE(:)
-    !! new values, its length must equal the length of `obj`
+    !! new values; the first `SIZE(obj)` entries are used
   END SUBROUTINE obj_Set2
 END INTERFACE Set
 
@@ -944,13 +947,17 @@ END INTERFACE Set
 ! summary: Copy the values of one real vector into another
 !
 ! Copies the values of `VALUE` into `obj`.
-! The routine does not allocate `obj`.
-! The size of `VALUE` must not exceed the size of `obj`.
+! The routine does not allocate or resize `obj`.
+! It copies `MIN(SIZE(VALUE), SIZE(obj))` entries.
 ! If `VALUE` is shorter, only the leading entries of `obj` change.
+! If `VALUE` is longer, its extra entries are not used.
+! If `obj` or `VALUE` is not allocated, `obj` does not change.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Set_test_1.F90)
+! - [test 10](|base|RealVector/examples/Set_test_10.F90)
+!   uses vectors of different sizes
 !
 ! See also: [[RealVector_SetMethods:obj_Set2]]
 

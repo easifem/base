@@ -23,7 +23,6 @@ USE DOF_Method, ONLY: DOF_Set => Set, &
 USE ErrorHandling, ONLY: ErrorMsg
 #endif
 USE F77_Blas, ONLY: F77_Copy
-USE F95_Blas, ONLY: F95_Copy => Copy
 #ifdef DEBUG_VER
 USE GlobalData, ONLY: stderr
 #endif
@@ -47,7 +46,12 @@ END PROCEDURE obj_Set1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Set2
-CALL F95_Copy(X=VALUE, Y=obj%val)
+INTEGER(I4B) :: n
+
+IF (.NOT. ALLOCATED(obj%val)) RETURN
+n = MIN(SIZE(VALUE), SIZE(obj%val))
+IF (n .EQ. 0) RETURN
+obj%val(1:n) = VALUE(1:n)
 END PROCEDURE obj_Set2
 
 !----------------------------------------------------------------------------
@@ -274,8 +278,13 @@ END PROCEDURE obj_Set25
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Set26
-! obj%val = VALUE%val
-CALL F95_Copy(X=VALUE%val, Y=obj%val)
+INTEGER(I4B) :: n
+
+IF (.NOT. ALLOCATED(obj%val)) RETURN
+IF (.NOT. ALLOCATED(VALUE%val)) RETURN
+n = MIN(SIZE(VALUE%val), SIZE(obj%val))
+IF (n .EQ. 0) RETURN
+obj%val(1:n) = VALUE%val(1:n)
 END PROCEDURE obj_Set26
 
 !----------------------------------------------------------------------------
