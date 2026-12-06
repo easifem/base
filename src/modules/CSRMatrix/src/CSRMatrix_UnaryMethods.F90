@@ -119,23 +119,38 @@ END INTERFACE Scal
 !
 ! Converts a matrix given by the CSR arrays `A`, `IA` and `JA` into a
 ! dense matrix `mat`.
-! The routine reallocates `mat` with size `n` by `n`, where `n` is
-! `SIZE(IA) - 1`, and sets it to zero first.
+! The routine reallocates `mat` with size `nrow` by `ncol` and sets it
+! to zero first.
+! `nrow` is `SIZE(IA) - 1`.
+! If `ncol` is absent, the number of columns is the larger of `nrow`
+! and the largest column index in `JA`.
+! A square matrix gives a square `mat`, and a wide matrix fits.
 ! Use it for debugging.
 !
 ! @note
-! The dense matrix is always square, so the matrix must have as many
-! columns as rows.
+! Give `ncol` for a matrix whose last columns have no entries.
 ! @endnote
+!
+! @warning
+! `ncol` must not be smaller than the largest column index in `JA`.
+! In a Debug build the routine stops with `ERROR STOP`.
+! In a Release build it skips the entries beyond column `ncol`.
+! @endwarning
+!
+! Changes:
+!
+! - 2026-12-06: Added `ncol`. The number of columns no longer equals
+!   `nrow` when `JA` has a larger column index.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Convert_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/Convert_test_2.F90)
 !
 ! See also: [[obj_Convert2]], [[obj_Convert3]]
 
 INTERFACE Convert
-  MODULE PURE SUBROUTINE obj_Convert1(A, IA, JA, mat)
+  MODULE PURE SUBROUTINE obj_Convert1(A, IA, JA, mat, ncol)
     REAL(DFP), INTENT(IN) :: A(:)
     !! stored values, in CSR format
     INTEGER(I4B), INTENT(IN) :: IA(:)
@@ -143,7 +158,10 @@ INTERFACE Convert
     INTEGER(I4B), INTENT(IN) :: JA(:)
     !! column indices, in CSR format
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
-    !! dense matrix, reallocated to `n` by `n`
+    !! dense matrix, reallocated to `nrow` by `ncol`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: ncol
+    !! number of columns of `mat`; default is
+    !! `MAX(nrow, MAXVAL(JA))`
   END SUBROUTINE obj_Convert1
 END INTERFACE Convert
 

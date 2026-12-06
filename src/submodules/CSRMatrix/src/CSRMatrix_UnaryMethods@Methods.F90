@@ -50,12 +50,25 @@ END PROCEDURE obj_Scal
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Convert1
-INTEGER(I4B) :: i, j, nrow
+INTEGER(I4B) :: i, j, nrow, ncol0
+
 nrow = SIZE(IA) - 1
-CALL Reallocate(mat, nrow, nrow)
+! MAX keeps the old square shape when every column index is <= nrow
+! (MAXVAL of an empty JA is a large negative number)
+ncol0 = MAX(nrow, MAXVAL(JA(1:IA(nrow + 1) - 1)))
+IF (PRESENT(ncol)) ncol0 = ncol
+
+#ifdef DEBUG_VER
+IF (ANY(JA(1:IA(nrow + 1) - 1) .GT. ncol0)) THEN
+  ERROR STOP "obj_Convert1: a column index in JA is larger than ncol"
+END IF
+#endif
+
+CALL Reallocate(mat, nrow, ncol0)
 DO i = 1, nrow
   DO j = IA(i), IA(i + 1) - 1
-    mat(i, JA(j)) = A(j)
+    ! An entry outside the requested columns has no place in mat
+    IF (JA(j) .LE. ncol0) mat(i, JA(j)) = A(j)
   END DO
 END DO
 END PROCEDURE obj_Convert1
