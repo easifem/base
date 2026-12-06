@@ -77,6 +77,11 @@ END PROCEDURE RealVec_setTotalDimension
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Allocate
+! Util_Reallocate keeps an array of the right size and zeros
+! mat(1:Dims), so an array with lower bound /= 1 is freed first.
+IF (ALLOCATED(obj%val)) THEN
+  IF (LBOUND(obj%val, 1) .NE. 1) DEALLOCATE (obj%val)
+END IF
 CALL Util_Reallocate(obj%val, Dims)
 CALL SetTotalDimension(obj, 1_I4B)
 END PROCEDURE obj_Allocate

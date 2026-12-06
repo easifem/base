@@ -199,16 +199,18 @@ END INTERFACE SetTotalDimension
 ! date: 2021-02-27
 ! summary: Allocates memory for a `RealVector_`
 !
-! This subroutine allocates `obj%val` with `Dims` values.
+! This subroutine allocates `obj%val(1:Dims)`.
 ! It sets all values to zero.
 ! It also sets the total dimension of `obj` to 1.
 !
-! If `obj%val` already has `Dims` values, it sets them to zero.
-! If the size differs, it allocates the array again.
+! If `obj%val` already has bounds `1:Dims`, it sets the values to zero.
+! If the size differs or the lower bound is not 1, it allocates the
+! array again.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/Allocate_test_1.F90)
+! - [test 2](|base|RealVector/examples/Allocate_test_2.F90)
 !
 ! See also: [[RealVector_Method:obj_Initiate1]],
 ! [[RealVector_Method:obj_Deallocate]]
