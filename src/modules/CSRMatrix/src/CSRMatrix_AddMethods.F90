@@ -163,6 +163,12 @@ END INTERFACE Add_
 !
 ! The routine skips positions outside the sparsity pattern.
 !
+! @note
+! `storageFMT` must be `FMT_NODES` or `FMT_DOF`.
+! For any other value, a Debug build stops with an error.
+! A Release build leaves `obj` unchanged.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Add_test_2.F90)
@@ -202,6 +208,13 @@ END INTERFACE Add
 ! `m2_ncol` give the size of the converted block.
 !
 ! The caller supplies the work arrays `m2`, `row` and `col`.
+!
+! @note
+! `storageFMT` must be `FMT_NODES` or `FMT_DOF`.
+! For any other value, a Debug build stops with an error.
+! A Release build leaves `obj` unchanged and sets `m2_nrow`,
+! `m2_ncol`, `nrow` and `ncol` to 0.
+! @endnote
 !
 ! Examples
 !

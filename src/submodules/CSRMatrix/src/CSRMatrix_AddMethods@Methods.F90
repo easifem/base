@@ -150,6 +150,12 @@ CASE (FMT_DOF)
   END IF
 
 CASE DEFAULT
+  ! Unknown storage format: obj does not change
+#ifdef DEBUG_VER
+  ERROR STOP "CSRMatrix_AddMethods@Methods.F90:obj_Add1: "// &
+    "storageFMT should be FMT_NODES or FMT_DOF"
+#endif
+  RETURN
 
 END SELECT
 
@@ -165,6 +171,19 @@ END PROCEDURE obj_Add1
 MODULE PROCEDURE obj_Add_1
 INTEGER(I4B) :: tdof, nns, conversion, objStorageFMT
 LOGICAL(LGT) :: m2formed, isnode2dof
+
+! Unknown storage format: obj does not change
+IF (storageFMT .NE. FMT_NODES .AND. storageFMT .NE. FMT_DOF) THEN
+#ifdef DEBUG_VER
+  ERROR STOP "CSRMatrix_AddMethods@Methods.F90:obj_Add_1: "// &
+    "storageFMT should be FMT_NODES or FMT_DOF"
+#endif
+  m2_nrow = 0
+  m2_ncol = 0
+  nrow = 0
+  ncol = 0
+  RETURN
+END IF
 
 objStorageFMT = (obj.StorageFMT.1)
 m2formed = storageFMT .EQ. objStorageFMT
