@@ -16,7 +16,12 @@
 !
 
 SUBMODULE(CSRMatrix_SymMatmulMethods) Methods
-USE Display_Method
+USE CSRMatrix_ConstructorMethods, ONLY: Initiate
+#ifdef DEBUG_VER
+USE Display_Method, ONLY: ToString
+USE ErrorHandling, ONLY: Errormsg
+USE GlobalData, ONLY: stderr
+#endif
 IMPLICIT NONE
 CONTAINS
 
@@ -24,34 +29,80 @@ CONTAINS
 !                                                           SymMatSquare
 !----------------------------------------------------------------------------
 
+! Row ii of A*A is the sum of A(ii, kk) times row kk of A over the
+! stored entries of row ii (Gustavson's method). The first pass counts
+! the entries of each row of the product, the second pass computes them.
+! marker(jj) .EQ. ii means column jj is already in row ii of the product.
+
 MODULE PROCEDURE obj_SymMatSquare
-CALL Display("obj_SymMatSquare in "//__FILE__//" is under development.")
-STOP
+INTEGER(I4B) :: n, ii, jj, kk, pp, qq, mm, cnt, nnz
+INTEGER(I4B), ALLOCATABLE :: marker(:), pos(:), IA(:), JA(:)
+REAL(DFP), ALLOCATABLE :: val(:)
+REAL(DFP) :: aik
 
-! INTEGER(I4B) :: ii, jj, nrow, ncol, c1, c2, c, nnz_irow
-! REAL(DFP) :: irow(A%max_nnz_row, A%max_nnz_col)
-!
-! ASSOCIATE (csr2 => obj%csr, csr1 => A%csr, A2 => obj%A, A1 => A%A)
-!   DO ii = 1, nrow
-!     c1 = csr1.startColumn.ii
-!     c2 = csr1.endColumn.ii
-!
-!     ! nnz_row = c2 - c1
-!     ! DO jj = 1, nnz_row
-!     !   tempRow(jj) = A1(c1 + jj - 1)
-!     ! END DO
-!     CALL GetCompactRow(obj=obj, VALUE=irow, irow=ii, n=nnz_irow)
-!
-!     DO c = c1, c2
-!       jj = csr2%JA(c)
-!       CALL GetCompactRow(obj=obj, VALUE=jrow, irow=jj, n=nnz_jrow)
-!
-!       A(c) = DOT_PRODUCT()
-!
-!     END DO
-!   END DO
-! END ASSOCIATE
+n = A%csr%nrow
 
+#ifdef DEBUG_VER
+IF (A%csr%ncol .NE. n) THEN
+  CALL Errormsg( &
+    msg="A is not square: nrow = "//ToString(n)// &
+    ", ncol = "//ToString(A%csr%ncol)//"; obj is not changed.", &
+    file=__FILE__, routine="obj_SymMatSquare()", line=__LINE__, &
+    unitno=stderr)
+  RETURN
+END IF
+#endif
+
+ALLOCATE (marker(n), pos(n), IA(n + 1))
+marker = 0
+
+! symbolic pass: number of entries in each row of A*A
+IA(1) = 1
+DO ii = 1, n
+  cnt = 0
+  DO pp = A%csr%IA(ii), A%csr%IA(ii + 1) - 1
+    kk = A%csr%JA(pp)
+    DO qq = A%csr%IA(kk), A%csr%IA(kk + 1) - 1
+      jj = A%csr%JA(qq)
+      IF (marker(jj) .NE. ii) THEN
+        marker(jj) = ii
+        cnt = cnt + 1
+      END IF
+    END DO
+  END DO
+  IA(ii + 1) = IA(ii) + cnt
+END DO
+
+nnz = IA(n + 1) - 1
+ALLOCATE (JA(nnz), val(nnz))
+marker = 0
+
+! numeric pass: column indices and values of A*A
+DO ii = 1, n
+  mm = IA(ii)
+  DO pp = A%csr%IA(ii), A%csr%IA(ii + 1) - 1
+    kk = A%csr%JA(pp)
+    aik = A%A(pp)
+    DO qq = A%csr%IA(kk), A%csr%IA(kk + 1) - 1
+      jj = A%csr%JA(qq)
+      IF (marker(jj) .NE. ii) THEN
+        marker(jj) = ii
+        pos(jj) = mm
+        JA(mm) = jj
+        val(mm) = aik * A%A(qq)
+        mm = mm + 1
+      ELSE
+        val(pos(jj)) = val(pos(jj)) + aik * A%A(qq)
+      END IF
+    END DO
+  END DO
+END DO
+
+! Initiate sorts the column indices of each row
+CALL Initiate(obj=obj, A=val, IA=IA, JA=JA, &
+              matrixProp=TRIM(A%matrixProp), ncol=n)
+
+DEALLOCATE (marker, pos, IA, JA, val)
 END PROCEDURE obj_SymMatSquare
 
 END SUBMODULE Methods
