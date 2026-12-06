@@ -131,11 +131,19 @@ END INTERFACE DiagonalScaling
 ! entry in `diag` never gives a division by zero.
 ! @endnote
 !
+! @note
+! `diag` needs at least `nrow` entries for `"LEFT"`, `ncol` entries for
+! `"RIGHT"` and `MAX(nrow, ncol)` entries for `"BOTH"`. In a Debug build
+! a shorter `diag` gives an error message and leaves `obj` unchanged.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/DiagonalScaling_test_1.F90)
 ! - [test 4](|base|CSRMatrix/examples/DiagonalScaling_test_4.F90)
 !   `side` and `OPERATOR` in lower and mixed case
+! - [test 5](|base|CSRMatrix/examples/DiagonalScaling_test_5.F90)
+!   `diag` shorter than needed (Debug build)
 !
 ! See also: [[csrmat_DiagonalScaling_1]]
 

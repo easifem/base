@@ -17,6 +17,7 @@
 
 SUBMODULE(CSRMatrix_DiagonalScalingMethods) Methods
 USE CSRMatrix_Method, ONLY: GetDiagonal
+USE Display_Method, ONLY: ToString
 USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: stderr
 USE GlobalData, ONLY: zero
@@ -61,6 +62,27 @@ IF (op .NE. 'SQRT' .AND. op .NE. 'NONE') THEN
 #endif
   RETURN
 END IF
+
+#ifdef DEBUG_VER
+! LEFT reads diag(1:nrow), RIGHT reads diag(1:ncol), BOTH reads both
+SELECT CASE (side0)
+CASE ('LEFT')
+  ii = obj%csr%nrow
+CASE ('RIGHT')
+  ii = obj%csr%ncol
+CASE DEFAULT
+  ii = MAX(obj%csr%nrow, obj%csr%ncol)
+END SELECT
+
+IF (SIZE(diag) .LT. ii) THEN
+  CALL ErrorMsg(msg="SIZE(diag) = "//ToString(SIZE(diag))// &
+                " is less than "//ToString(ii)//" needed for side = "// &
+                side0//"; obj is not changed", &
+                file=__FILE__, routine="csrmat_DiagonalScaling_2()", &
+                line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+#endif
 
 SELECT CASE (side0)
 
