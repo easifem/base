@@ -102,20 +102,24 @@ END INTERFACE GetPointer
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-28
-! summary: Returns the index of the entry nearest to a value
+! summary: Returns the index of a value in [[RealVector_]]
 !
-! Returns the position in `obj` of the entry closest to `VALUE`.
-! If several entries are equally close, it returns the first one.
-! If `obj` is empty, it returns 0.
+! Finds `VALUE` in `obj`.
+! An entry of `obj` matches when it differs from `VALUE` by at most
+! `tol`.
+! The result is the first matching position, or 0 if no entry matches.
+! If `obj` is empty or not allocated, the result is 0.
 !
-! @note
-! The argument `tol` is not used. The result is always the nearest
-! entry, even when it is far from `VALUE`.
-! @endnote
+! If `tol` is absent, it is `1.0E-10`.
+!
+! Changes:
+!   - 2026-12-06: Use `tol` and return 0 when no entry matches, like
+!     [[obj_GetIndex2]]. Before, the result was the nearest entry.
 !
 ! Examples
 !
 ! - [test 1](|base|RealVector/examples/GetIndex_test_1.F90)
+! - [test 2](|base|RealVector/examples/GetIndex_test_2.F90)
 !
 ! See also: [[obj_GetIndex2]], [[obj_IsPresent1]]
 
@@ -126,9 +130,9 @@ INTERFACE GetIndex
     REAL(DFP), INTENT(IN) :: VALUE
     !! value to look for
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
-    !! not used
+    !! tolerance of the match, default `1.0E-10`
     INTEGER(I4B) :: Ans
-    !! index of the nearest entry
+    !! position in `obj`, 0 if not found
   END FUNCTION obj_GetIndex1
 END INTERFACE GetIndex
 

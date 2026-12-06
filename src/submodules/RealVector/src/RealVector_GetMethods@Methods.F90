@@ -61,7 +61,20 @@ END PROCEDURE obj_GetPointer2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetIndex1
-Ans = MINLOC(ABS(obj%val - VALUE), 1)
+INTEGER(I4B) :: ii
+REAL(DFP) :: tol0
+
+Ans = 0
+IF (.NOT. ALLOCATED(obj%val)) RETURN
+
+tol0 = INPUT(default=1.0E-10_DFP, option=tol)
+
+DO ii = 1, SIZE(obj%val)
+  IF (ABS(obj%val(ii) - VALUE) .LE. tol0) THEN
+    Ans = ii
+    RETURN
+  END IF
+END DO
 END PROCEDURE obj_GetIndex1
 
 !----------------------------------------------------------------------------
