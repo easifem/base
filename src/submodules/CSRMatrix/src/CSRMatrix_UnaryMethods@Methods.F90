@@ -99,6 +99,8 @@ isValues0 = Input(option=isValues, default=math%yes)
 CALL CSORT(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, &
            isValues0)
 obj%csr%isSorted = math%yes
+! The entries moved, so the positions of the diagonal entries change
+CALL UpdateIdiag(obj)
 END PROCEDURE obj_ColumnSORT
 
 !----------------------------------------------------------------------------
@@ -228,15 +230,13 @@ obj%csr%IA = IA(1:ncol + 1)
 obj%csr%nrow = ncol
 obj%csr%ncol = nrow
 
+! ColumnSORT also updates idiag, as the entries moved
 CALL ColumnSORT(obj)
 
 dofobj = obj%csr%jdof
 obj%csr%jdof = obj%csr%idof
 obj%csr%idof = dofobj
 CALL DOFDeallocate(dofobj)
-
-! The entries moved, so the positions of the diagonal entries change
-CALL UpdateIdiag(obj)
 
 DEALLOCATE (iwk, IA)
 END PROCEDURE obj_Transpose
@@ -311,6 +311,8 @@ END IF
 CALL CSRMatrixInitiate(ans, obj, math%yes)
 CALL RPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, ans%csr%JA, &
            ans%csr%IA, PERM, job)
+! Rows keep their column order, but the diagonal entries move
+CALL UpdateIdiag(ans)
 END PROCEDURE obj_PermuteRow
 
 !----------------------------------------------------------------------------
@@ -330,6 +332,8 @@ END IF
 CALL CSRMatrixInitiate(ans, obj, math%yes)
 CALL CPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, ans%csr%JA, &
            ans%csr%IA, PERM, job)
+! CPERM leaves the rows unsorted; ColumnSORT also updates idiag
+CALL ColumnSORT(obj=ans, isValues=job .EQ. 1)
 END PROCEDURE obj_PermuteColumn
 
 !----------------------------------------------------------------------------
@@ -355,6 +359,8 @@ IF (isok) THEN
   END IF
   CALL DPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
              ans%csr%JA, ans%csr%IA, rowPERM, colPERM, job)
+  ! DPERM leaves the rows unsorted; ColumnSORT also updates idiag
+  CALL ColumnSORT(obj=ans, isValues=job .EQ. 3)
   RETURN
 END IF
 
@@ -367,6 +373,7 @@ IF (isok) THEN
     END IF
     CALL DPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
                ans%csr%JA, ans%csr%IA, rowPERM, rowPERM, job)
+    CALL ColumnSORT(obj=ans, isValues=job .EQ. 1)
     RETURN
   ELSE
     ans = PermuteRow(obj=obj, PERM=rowPERM, isValues=isValues)
@@ -383,6 +390,7 @@ IF (isok) THEN
     END IF
     CALL DPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
                ans%csr%JA, ans%csr%IA, colPERM, colPERM, job)
+    CALL ColumnSORT(obj=ans, isValues=job .EQ. 1)
     RETURN
   ELSE
     ans = PermuteColumn(obj=obj, PERM=colPERM, isValues=isValues)

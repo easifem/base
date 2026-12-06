@@ -226,9 +226,13 @@ END INTERFACE ASSIGNMENT(=)
 ! column indices.
 ! If it is `.FALSE.`, the values are not touched.
 !
+! If `isDiagStored` is true, `idiag` gets the new positions of the
+! diagonal entries.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/ColumnSORT_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/ColumnSORT_test_2.F90)
 
 INTERFACE ColumnSORT
   MODULE SUBROUTINE obj_ColumnSORT(obj, isValues)
@@ -572,9 +576,14 @@ END INTERFACE GetUpperTriangle
 !
 ! If `isValues` is `.FALSE.`, the result holds only the sparsity pattern.
 !
+! The rows keep their column order.
+! If `isDiagStored` is true, `idiag` of the result points to its
+! diagonal entries.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/PermuteRow_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/PermuteRow_test_2.F90)
 !
 ! See also: [[obj_permuteColumn]], [[obj_permute]]
 
@@ -606,9 +615,14 @@ END INTERFACE PermuteRow
 !
 ! If `isValues` is `.FALSE.`, the result holds only the sparsity pattern.
 !
+! The routine sorts the column indices of each row of the result.
+! If `isDiagStored` is true, `idiag` of the result points to its
+! diagonal entries.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/PermuteColumn_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/PermuteColumn_test_2.F90)
 !
 ! See also: [[obj_permuteRow]], [[obj_permute]]
 
@@ -650,9 +664,15 @@ END INTERFACE PermuteColumn
 !
 ! If `isValues` is `.FALSE.`, the result holds only the sparsity pattern.
 !
+! When the columns move, the routine sorts the column indices of each
+! row of the result.
+! If `isDiagStored` is true, `idiag` of the result points to its
+! diagonal entries.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Permute_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/Permute_test_2.F90)
 !
 ! See also: [[obj_permuteRow]], [[obj_permuteColumn]]
 
