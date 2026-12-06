@@ -101,7 +101,10 @@ END PROCEDURE obj_Initiate3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Initiate4
+CALL obj_Deallocate(obj1)
 obj1%storageFMT = obj2%storageFMT
+obj1%mapRow = obj2%mapRow
+obj1%valMapSize = obj2%valMapSize
 IF (ALLOCATED(obj2%valMap)) obj1%valMap = obj2%valMap
 IF (ALLOCATED(obj2%map)) obj1%map = obj2%map
 END PROCEDURE obj_Initiate4

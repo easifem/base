@@ -141,16 +141,18 @@ END INTERFACE Initiate
 ! date: 2021-07-25
 ! summary: Copies one `DOF_` object into another.
 !
-! Copies the storage format and the layout of `obj2` into `obj1`.
-! The assignment `obj1 = obj2` calls this routine too.
+! Copies all fields of `obj2` into `obj1`: the storage format, the
+! reserved fields `mapRow` and `valMapSize`, and the layout arrays
+! `map` and `valMap`. The assignment `obj1 = obj2` calls this routine
+! too.
 !
-! @note
-! If `obj2` has no layout yet, `obj1` keeps its old layout.
-! @endnote
+! The routine first frees the old layout of `obj1`. So if `obj2` has
+! no layout, `map` and `valMap` of `obj1` are not allocated afterwards.
 !
 ! Examples
 !
 ! - [test 4](|base|DOF/examples/Initiate_test_4.F90)
+! - [test 5](|base|DOF/examples/Initiate_test_5.F90)
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate4(obj1, obj2)
