@@ -108,7 +108,7 @@ isok = ALLOCATED(obj%val)
 nrow = 0
 ncol = 0
 IF (isok) THEN
-  nrow = (iend - istart) / stride
+  nrow = MAX(0_I4B, (iend - istart) / stride + 1_I4B)
   ncol = nrow
   ans(1:nrow, 1:ncol) = obj%val(istart:iend:stride, istart:iend:stride)
 END IF

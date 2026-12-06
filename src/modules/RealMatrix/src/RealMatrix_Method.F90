@@ -1078,6 +1078,8 @@ END INTERFACE Get
 ! The routine does not allocate `ans`.
 ! It returns the size of the copied block in `nrow` and `ncol`.
 ! The block is square, so `nrow` equals `ncol`.
+! Both equal `(iEnd - iStart) / stride + 1`, or 0 if the section is
+! empty.
 ! If `obj` has no values, it sets `nrow` and `ncol` to 0 and leaves `ans`
 ! unchanged.
 !
