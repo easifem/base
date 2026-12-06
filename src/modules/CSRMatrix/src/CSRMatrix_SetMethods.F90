@@ -118,17 +118,23 @@ END INTERFACE Set
 ! An element matrix usually uses `FMT_DOF`.
 !
 ! @note
-! `storageFMT` must be `FMT_NODES` or `FMT_DOF`.
+! `storageFMT` must be `FMT_NODES` or `FMT_DOF`. For any other value
+! the routine sets nothing and returns. In debug mode it also prints an
+! error message.
 ! @endnote
+!
+! The routine is not `PURE`, because it can print the error message.
 !
 ! Examples
 !
 ! - [test 2](|base|CSRMatrix/examples/Set_test_2.F90)
+! - [test 6](|base|CSRMatrix/examples/Set_test_6.F90)
+!   passes an invalid `storageFMT`
 !
 ! See also: [[CSRMatrix_SetMethods:obj_Set0]]
 
 INTERFACE Set
-  MODULE PURE SUBROUTINE obj_Set1(obj, nodenum, VALUE, storageFMT)
+  MODULE SUBROUTINE obj_Set1(obj, nodenum, VALUE, storageFMT)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
     !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum(:)

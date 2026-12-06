@@ -94,6 +94,16 @@ CASE (FMT_DOF)
     CALL Convert(From=VALUE, To=m2, Conversion=DofToNodes, &
                  nns=SIZE(nodenum), tDOF=tdof)
   END IF
+CASE DEFAULT
+#ifdef DEBUG_VER
+  CALL ErrorMsg(msg="storageFMT must be FMT_NODES or FMT_DOF; "// &
+                "nothing is set", &
+                file=__FILE__, &
+                routine="obj_Set1()", &
+                line=__LINE__, &
+                unitno=stderr)
+#endif
+  RETURN
 END SELECT
 CALL Set(obj=obj, nodenum=nodenum, VALUE=m2)
 IF (ALLOCATED(m2)) DEALLOCATE (m2)
