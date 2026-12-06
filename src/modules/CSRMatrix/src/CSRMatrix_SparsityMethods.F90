@@ -193,8 +193,8 @@ END INTERFACE SetSparsity
 !
 ! Sometimes the size of `obj%A` equals the number of stored entries.
 ! Then each value moves with its column when the routine sorts a row.
-! Otherwise the routine resizes `obj%A` and keeps the old values by
-! position, not by column.
+! Otherwise the routine resizes `obj%A` and sets all values to zero.
+! The old values belong to the old pattern, so they are not kept.
 !
 ! @note
 ! Do not add rows after this call.
@@ -205,6 +205,8 @@ END INTERFACE SetSparsity
 ! - [test 1](|base|CSRMatrix/examples/SetSparsity_test_1.F90)
 ! - [test 4](|base|CSRMatrix/examples/SetSparsity_test_4.F90)
 !   values stay with their columns
+! - [test 5](|base|CSRMatrix/examples/SetSparsity_test_5.F90)
+!   values are set to zero when the number of entries changes
 !
 ! See also: [[CSRMatrix_SparsityMethods:obj_SetSparsity1]]
 

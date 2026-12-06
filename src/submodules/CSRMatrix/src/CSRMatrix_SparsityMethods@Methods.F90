@@ -58,28 +58,17 @@ END PROCEDURE obj_SetSparsity4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_SetSparsity5
-REAL(DFP), ALLOCATABLE :: tempA(:)
-INTEGER(I4B) :: m
+LOGICAL(LGT) :: isSameSize
 
 IF (.NOT. obj%csr%isSparsityLock) CALL CSRSetSparsity(obj%csr)
 
-IF (ALLOCATED(obj%A)) THEN
-  m = SIZE(obj%A)
-  IF (m .EQ. 0) THEN
-    CALL Reallocate(obj%A, obj%csr%nnz)
-  ELSE IF (m .NE. obj%csr%nnz) THEN
-    tempA = obj%A
-    CALL Reallocate(obj%A, obj%csr%nnz)
-    IF (SIZE(obj%A) .GE. SIZE(tempA)) THEN
-      obj%A(1:SIZE(tempA)) = tempA(:)
-    ELSE
-      obj%A(1:obj%csr%nnz) = tempA(1:obj%csr%nnz)
-    END IF
-    DEALLOCATE (tempA)
-  END IF
-ELSE
-  CALL Reallocate(obj%A, obj%csr%nnz)
-END IF
+isSameSize = .FALSE.
+IF (ALLOCATED(obj%A)) isSameSize = SIZE(obj%A) .EQ. obj%csr%nnz
+
+! Old values belong to the old pattern. If the size changes, they
+! cannot be matched to the new entries, so all values are set to zero.
+! Reallocate sets the values to zero.
+IF (.NOT. isSameSize) CALL Reallocate(obj%A, obj%csr%nnz)
 !> Sort entries according to their column index
 ! Following method belongs to Sparsekit
 CALL CSORT(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, .TRUE.)
