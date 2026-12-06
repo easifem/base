@@ -17,10 +17,13 @@
 
 SUBMODULE(RealVector_AddMethods) Methods
 USE GlobalData, ONLY: DOF_FMT, NODES_FMT
+USE GlobalData, ONLY: stderr
 
 USE DOF_Method, ONLY: DOF_Add => Add, &
                       OPERATOR(.tdof.), &
                       GetNodeLoc
+
+USE ErrorHandling, ONLY: ErrorMsg
 
 USE F77_BLAS, ONLY: F77_AXPY
 
@@ -104,10 +107,20 @@ MODULE PROCEDURE obj_Add7
 ! obj%val(istart:iend:stride) = obj%val(istart:iend:stride) + scale * VALUE
 INTEGER(I4B) :: N, iy
 
-N = SIZE(VALUE)
+N = INT((iend - istart + stride) / stride)
 IF (N .LE. 0) RETURN
+
+#ifdef DEBUG_VER
+IF (SIZE(VALUE) .LT. N) THEN
+  CALL ErrorMsg(msg="SIZE(VALUE) is less than the length of the range", &
+                file=__FILE__, line=__LINE__, routine="obj_Add7()", &
+                unitno=stderr)
+  STOP
+END IF
+#endif
+
 iy = BlasStart(istart=istart, n=N, stride=stride)
-CALL F77_AXPY(N=N, A=scale, X=VALUE, INCX=1_I4B, Y=obj%val(iy:), &
+CALL F77_AXPY(N=N, A=scale, X=VALUE(1:N), INCX=1_I4B, Y=obj%val(iy:), &
               INCY=stride)
 END PROCEDURE obj_Add7
 

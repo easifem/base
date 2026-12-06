@@ -216,15 +216,20 @@ END INTERFACE Add
 ! `obj%val(istart:iend:stride)`.
 ! A negative `stride` walks the range backwards, so `VALUE(1)` goes
 ! to `obj%val(istart)`.
+! Only the entries of the range change. The number of entries is
+! `(iend - istart + stride) / stride`. An empty range changes nothing.
 !
 ! @note
-! `SIZE(VALUE)` must equal the number of entries in the range.
+! `SIZE(VALUE)` must be at least the number of entries in the range.
+! Extra entries of `VALUE` are not used. In a DEBUG build a shorter
+! `VALUE` stops the program with an error.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 3](|base|RealVector/examples/Add_test_3.F90)
 ! - [test 10](|base|RealVector/examples/Add_test_10.F90)
+! - [test 11](|base|RealVector/examples/Add_test_11.F90)
 !
 ! See also: [[obj_Add6]]
 
@@ -969,10 +974,14 @@ END INTERFACE Add
 !
 ! Adds `scale * VALUE` to `obj`. Column `j` of `VALUE` holds the values
 ! of the global degree of freedom `j` at all nodes. Row `i` is node `i`.
+! For each dof, only the rows of its nodes are used. The number of
+! rows must be at least the largest node count of the dofs. The dofs
+! may have different node counts.
 !
 ! Examples
 !
 ! - [test 8](|base|RealVector/examples/Add_test_8.F90)
+! - [test 11](|base|RealVector/examples/Add_test_11.F90)
 !
 ! See also: [[obj_Add28]]
 
@@ -999,6 +1008,8 @@ END INTERFACE Add
 !
 ! Adds `scale * VALUE` to the global degree of freedom `idof` of `obj`.
 ! `VALUE(i)` goes to the node `i`.
+! `SIZE(VALUE)` must be at least the node count of `idof`. Extra
+! entries are not used.
 !
 ! Examples
 !
