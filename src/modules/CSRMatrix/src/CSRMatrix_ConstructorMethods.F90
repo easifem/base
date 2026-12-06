@@ -331,9 +331,19 @@ END INTERFACE Initiate
 ! It then sorts the column indices of each row, and moves the values
 ! with them.
 !
+! The routine first deallocates `obj`. So the old matrix property and
+! the old SuperLU data are removed.
+!
+! @note
+! Do not pass arrays of `obj` itself (for example `obj%A`) as `A`,
+! `IA` or `JA`, because `obj` is deallocated first.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Initiate_test_3.F90)
+! - [test 9](|base|CSRMatrix/examples/Initiate_test_9.F90)
+!   reuses a matrix that had the property `"SYM"`
 !
 ! See also: [[CSRMatrix_ConstructorMethods:obj_Initiate1]]
 
@@ -348,7 +358,7 @@ INTERFACE Initiate
     INTEGER(I4B), INTENT(IN) :: JA(:)
     !! column index of each value
     CHARACTER(*), OPTIONAL, INTENT(IN) :: matrixProp
-    !! matrix property, `"SYM"` or `"UNSYM"`; default keeps the current value
+    !! matrix property, `"SYM"` or `"UNSYM"`; default `"UNSYM"`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: ncol
     !! number of columns in `obj`; default is the number of rows
   END SUBROUTINE obj_Initiate3

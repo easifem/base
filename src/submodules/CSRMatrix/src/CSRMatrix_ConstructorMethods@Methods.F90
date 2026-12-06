@@ -137,6 +137,7 @@ END PROCEDURE obj_Initiate2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Initiate3
+CALL DEALLOCATE (obj)
 CALL Initiate(obj=obj%csr, IA=IA, JA=JA, ncol=ncol)
 obj%csrOwnership = .TRUE.
 IF (PRESENT(matrixProp)) obj%matrixProp = TRIM(matrixProp)
