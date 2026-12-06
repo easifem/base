@@ -347,15 +347,15 @@ END INTERFACE
 ! physical variables listed in `ivar`.
 ! It is available as the operator `.tDOF.`.
 !
-! @warning
-! The current code adds the rows `1` to `SIZE(ivar)` of the map. It
-! does not use the values of `ivar`. The result is correct only when
-! `ivar` is `[1, 2, ..., n]`.
-! @endwarning
+! @note
+! Each entry of `ivar` must be between 1 and the number of names.
+! Without `DEBUG_VER`, the function does not check this.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/tDOF_test_1.F90)
+! - [test 2](|base|DOF/examples/tDOF_test_2.F90)
 !
 ! See also: [[obj_tdof3]]
 

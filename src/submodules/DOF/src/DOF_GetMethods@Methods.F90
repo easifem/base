@@ -138,7 +138,7 @@ MODULE PROCEDURE obj_tdof4
 INTEGER(I4B) :: ii
 ans = 0
 DO ii = 1, SIZE(ivar)
-  ans = ans + obj%map(ii, 4)
+  ans = ans + obj%map(ivar(ii), 4)
 END DO
 END PROCEDURE obj_tdof4
 
