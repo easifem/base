@@ -83,8 +83,10 @@ c = getNodeLoc(obj=jdofobj, idof=(jdofobj.DOFEndIndex.jvar))
 col_end = c(2) ! end
 !!
 DO jj = obj%csr%IA(irow), obj%csr%IA(irow + 1) - 1
-  IF ((jj .GE. col_start) .AND. jj .LE. col_end) &
-    & obj%A(jj) = value
+  IF ((obj%csr%JA(jj) .GE. col_start) .AND. &
+      (obj%csr%JA(jj) .LE. col_end)) THEN
+    obj%A(jj) = value
+  END IF
 END DO
   !!
 jdofobj => NULL()
@@ -162,8 +164,10 @@ c = getNodeLoc(obj=jdofobj, idof=(jdofobj.DOFEndIndex.jvar))
 col_end = c(2) ! end
   !!
 DO jj = obj%csr%IA(irow), obj%csr%IA(irow + 1) - 1
-  IF ((jj .GE. col_start) .AND. jj .LE. col_end) &
-    & obj%A(jj) = value(obj%csr%JA(jj))
+  IF ((obj%csr%JA(jj) .GE. col_start) .AND. &
+      (obj%csr%JA(jj) .LE. col_end)) THEN
+    obj%A(jj) = value(obj%csr%JA(jj))
+  END IF
 END DO
 !!
 jdofobj => NULL()
