@@ -255,13 +255,15 @@ END INTERFACE Set
 ! `vec`. The physical variable `ivar`, the space component
 ! `spacecompo` and the time components `timecompo` select the dofs.
 !
-! 1. If `SIZE(nodenum) == SIZE(VALUE) * SIZE(timecompo)`, the selected
-!    entries of `vec` take the array `VALUE`.
+! 1. If `SIZE(VALUE) == SIZE(nodenum) * SIZE(timecompo)`, the selected
+!    entries of `vec` take the array `VALUE`. `VALUE` is ordered node
+!    by node. Inside a node it follows the order of `timecompo`.
 ! 2. Otherwise, every selected entry gets `VALUE(1)`.
 !
 ! Examples
 !
 ! - [test 6](|base|DOF/examples/Set_test_6.F90)
+! - [test 8](|base|DOF/examples/Set_test_8.F90)
 !
 ! See also: [[obj_Set12]]
 
@@ -299,13 +301,15 @@ END INTERFACE Set
 ! `vec`. The physical variable `ivar`, the space components
 ! `spacecompo` and the time component `timecompo` select the dofs.
 !
-! 1. If `SIZE(nodenum) == SIZE(VALUE) * SIZE(spacecompo)`, the selected
-!    entries of `vec` take the array `VALUE`.
+! 1. If `SIZE(VALUE) == SIZE(nodenum) * SIZE(spacecompo)`, the selected
+!    entries of `vec` take the array `VALUE`. `VALUE` is ordered node
+!    by node. Inside a node it follows the order of `spacecompo`.
 ! 2. Otherwise, every selected entry gets `VALUE(1)`.
 !
 ! Examples
 !
 ! - [test 7](|base|DOF/examples/Set_test_7.F90)
+! - [test 8](|base|DOF/examples/Set_test_8.F90)
 !
 ! See also: [[obj_Set13]]
 

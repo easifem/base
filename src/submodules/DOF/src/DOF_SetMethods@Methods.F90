@@ -189,7 +189,7 @@ END PROCEDURE obj_set5
 
 MODULE PROCEDURE obj_set6
 
-IF (SIZE(nodenum) .EQ. SIZE(VALUE) * SIZE(timecompo)) THEN
+IF (SIZE(VALUE) .EQ. SIZE(nodenum) * SIZE(timecompo)) THEN
   Vec( &
     & GetNodeLoc( &
     & obj=obj, &
@@ -218,7 +218,7 @@ END PROCEDURE obj_set6
 
 MODULE PROCEDURE obj_set7
 
-IF (SIZE(nodenum) .EQ. SIZE(VALUE) * SIZE(spacecompo)) THEN
+IF (SIZE(VALUE) .EQ. SIZE(nodenum) * SIZE(spacecompo)) THEN
   Vec(GetNodeLoc( &
     & obj=obj, &
     & nodenum=nodenum, &
