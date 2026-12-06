@@ -184,10 +184,12 @@ END INTERFACE
 ! named `varname`.
 ! It is available as `SIZE(obj, varname)` and as the operator
 ! `.tNodes.`.
+! If `obj` has no variable named `varname`, the function returns 0.
 !
 ! Examples
 !
 ! - [test 1](|base|DOF/examples/tNodes_test_1.F90)
+! - [test 2](|base|DOF/examples/tNodes_test_2.F90)
 !
 ! See also: [[obj_tNodes2]]
 

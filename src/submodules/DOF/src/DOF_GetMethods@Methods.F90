@@ -62,7 +62,11 @@ END PROCEDURE obj_tNodes2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_tNodes3
-ans = obj.tNodes. (NameToIndex(obj, varName))
+INTEGER(I4B) :: ivar
+ans = 0
+ivar = NameToIndex(obj, varName)
+! column 6 of map holds the number of nodes of each variable
+IF (ivar .GT. 0) ans = obj%map(ivar, 6)
 END PROCEDURE obj_tNodes3
 
 !----------------------------------------------------------------------------
