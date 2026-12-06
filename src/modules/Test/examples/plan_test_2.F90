@@ -78,7 +78,9 @@ SUBROUTINE RunMode(amode)
   INTEGER :: iunit, ios
 
   CALL GET_COMMAND_ARGUMENT(0, exe)
-  CALL EXECUTE_COMMAND_LINE('"'//TRIM(exe)//'" '//amode, EXITSTAT=ios)
+  ! bail_out ends with ERROR STOP, which writes to stderr; hide it
+  CALL EXECUTE_COMMAND_LINE('"'//TRIM(exe)//'" '//amode//' 2>/dev/null', &
+                            EXITSTAT=ios)
 
   lines = ""
   nlines = 0

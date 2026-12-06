@@ -6,7 +6,8 @@
 ! summary: Tests two reals with an absolute tolerance
 !
 ! Compares `got` with `expected` and writes one test line.
-! The test passes if `ABS(got - expected) < eps`.
+! The test passes if `ABS(got - expected) <= eps`.
+! Equal values always pass, also if `eps` is zero.
 ! If it fails, it also writes the test name, `got` and `expected`
 ! as diagnostic lines.
 !
@@ -16,6 +17,7 @@
 ! Examples
 !
 ! - [test 1](|base|Test/examples/isabs_test_1.F90)
+! - [test 2](|base|Test/examples/isabs_test_2.F90)
 !
 ! See also: [[isrel]], [[isnear]], [[is]]
 
@@ -49,9 +51,8 @@ SUBROUTINE isabs(got, expected, eps, msg)
   ELSE
     tolerance = EPSILON(got)
   END IF
-  ! eps = 0.5e-10_wp
-  ! Absolute accuracy within the 10 least significant digits
-  good = ABS(got - expected) < tolerance
+  ! Use <= so that equal values pass even if the tolerance is zero
+  good = ABS(got - expected) <= tolerance
   CALL testline(good, testmsg, idmsg, gotmsg, expectedmsg)
 END
 
@@ -65,17 +66,15 @@ END
 !
 ! Compares `got` with `expected` and writes one test line.
 ! The test passes if
-! `ABS(got - expected) < eps * (ABS(got) + ABS(expected))`.
+! `ABS(got - expected) <= eps * (ABS(got) + ABS(expected))`.
+! Equal values always pass, also if both are zero.
 ! If it fails, it also writes the test name, `got` and `expected`
 ! as diagnostic lines.
-!
-! @note
-! The test fails if both values are zero. Use [[isabs]] in this case.
-! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|Test/examples/isrel_test_1.F90)
+! - [test 2](|base|Test/examples/isrel_test_2.F90)
 !
 ! See also: [[isabs]], [[isnear]]
 
@@ -109,17 +108,16 @@ END
 ! summary: Tests that the ratio of two reals is close to one
 !
 ! Compares `got` with `expected` and writes one test line.
-! The test passes if `ABS(got / expected - 1) <= eps`.
+! The test passes if `ABS(got - expected) <= eps * ABS(expected)`.
+! For a nonzero `expected` this is `ABS(got / expected - 1) <= eps`.
+! If `expected` is zero, the test passes only if `got` is zero.
 ! If it fails, it also writes the test name, `got` and `expected`
 ! as diagnostic lines.
-!
-! @note
-! `expected` must not be zero.
-! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|Test/examples/isnear_test_1.F90)
+! - [test 2](|base|Test/examples/isnear_test_2.F90)
 !
 ! See also: [[isabs]], [[isrel]]
 
@@ -153,8 +151,8 @@ SUBROUTINE isnear(got, expected, eps, msg)
   ELSE
     tolerance = EPSILON(got) ! minimun eps for which 1 + eps /= 1
   END IF
-  ! Relative accuracy around 1.0_wp
-  ! Semantics of isnear means using <=, and not <, c.f. epsilon(got)
-  good = ABS(got / expected - 1.0_WP) <= tolerance
+  ! Same as ABS(got / expected - 1) <= tolerance, without the division,
+  ! so expected = 0 does not divide by zero
+  good = ABS(got - expected) <= tolerance * ABS(expected)
   CALL testline(good, testmsg, idmsg, gotmsg, expectedmsg)
 END

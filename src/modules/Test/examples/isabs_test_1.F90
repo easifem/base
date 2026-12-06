@@ -38,8 +38,8 @@ CALL StopCapture()
 
 CALL OK(lines(1) .EQ. "ok 1 - inside", "inside the tolerance")
 CALL OK(lines(2) .EQ. "ok 2 - negative", "negative values")
-CALL OK(lines(3) .EQ. "not ok 3 - limit", &
-        "a difference equal to eps is not ok")
+CALL OK(lines(3) .EQ. "ok 3 - limit", &
+        "a difference equal to eps is ok")
 
 ! Test 3: outside of a given tolerance
 CALL StartCapture()

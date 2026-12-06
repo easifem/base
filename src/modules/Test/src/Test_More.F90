@@ -44,6 +44,7 @@ PUBLIC :: is, skip
 !
 ! Each skipped test adds one to the test counter `tests`.
 ! The line is `ok N # SKIP: msg`, or `ok N # SKIP` if `msg` is empty.
+! The reason can have any length; it is written in full.
 !
 ! @note
 ! If `howmany` is zero or negative, it calls [[bail_out]].
@@ -52,6 +53,8 @@ PUBLIC :: is, skip
 ! Examples
 !
 ! - [test 1](|base|Test/examples/skip_test_1.F90)
+! - [test 2](|base|Test/examples/skip_test_2.F90)
+!   a long reason
 !
 ! See also: [[skip_all]]
 
@@ -71,10 +74,12 @@ END INTERFACE
 ! If the test fails, it also writes the test name, `got` and `expected`
 ! as diagnostic lines.
 ! For strings, the comparison ignores trailing blanks.
+! Strings of any length are accepted.
 !
 ! Examples
 !
 ! - [test 1](|base|Test/examples/is_test_1.F90)
+! - [test 2](|base|Test/examples/is_test_2.F90)
 !
 ! See also: [[isabs]], [[isrel]], [[isnear]]
 
@@ -93,8 +98,8 @@ SUBROUTINE skip_s_i(msg, howmany)
   !! reason for skipping, can be empty
   INTEGER, INTENT(in) :: howmany
   !! number of tests to skip, must be positive
-  CHARACTER(120) skipmsg
-  INTEGER i
+  CHARACTER(:), ALLOCATABLE :: skipmsg
+  INTEGER :: i
 
   IF (howmany <= 0) THEN
     CALL bail_out("Skipped non-positive number of tests")
@@ -156,7 +161,7 @@ SUBROUTINE is_s(got, expected, msg)
   CHARACTER(*), INTENT(in), OPTIONAL :: msg
   !! test name; default is no name
   CHARACTER(:), ALLOCATABLE :: testmsg, idmsg
-  CHARACTER(120) gotmsg, expectedmsg
+  CHARACTER(:), ALLOCATABLE :: gotmsg, expectedmsg
   LOGICAL good
 
   IF (PRESENT(msg)) THEN
@@ -168,8 +173,9 @@ SUBROUTINE is_s(got, expected, msg)
     WRITE (unit=idmsg, fmt='(A,I0)') 'Failed test no. ', tests + 1
     testmsg = ""
   END IF
-  WRITE (unit=gotmsg, fmt='(A,A,A)') '     got: "', got, '"'
-  WRITE (unit=expectedmsg, fmt='(A,A,A)') 'expected: "', expected, '"'
+  ! Assignment sizes the messages, so long strings fit
+  gotmsg = '     got: "'//got//'"'
+  expectedmsg = 'expected: "'//expected//'"'
 
   good = got == expected
   CALL testline(good, testmsg, idmsg, gotmsg, expectedmsg)
