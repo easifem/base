@@ -435,7 +435,7 @@ SUBROUTINE obj_GetSymU1(obj, symobj, A, symA)
 
   DO ii = 1, symobj%nrow
     ar = IA_csr(ii + 1) - IA_csr(ii)
-    al = IA_csc(ii + 1) - IA_csr(ii)
+    al = IA_csc(ii + 1) - IA_csc(ii)
     IF (idiag(ii) .NE. 0) THEN
       ad = 1
     ELSE
@@ -534,7 +534,7 @@ SUBROUTINE obj_GetSymU2(obj, A)
 
   DO ii = 1, obj%nrow
     ar = IA_csr(ii + 1) - IA_csr(ii)
-    al = IA_csc(ii + 1) - IA_csr(ii)
+    al = IA_csc(ii + 1) - IA_csc(ii)
     IF (idiag(ii) .NE. 0) THEN
       ad = 1
     ELSE
