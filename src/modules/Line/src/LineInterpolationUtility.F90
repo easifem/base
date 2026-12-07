@@ -1824,10 +1824,10 @@ END INTERFACE LagrangeEvalAll_Line_
 ! The routine reads only the first row of `x`.
 ! @endnote
 !
-! @warning
-! If `coeff` is absent, do not set `firstCall` to `.FALSE.`.
-! The routine then has no coefficients to read.
-! @endwarning
+! @note
+! If `coeff` is absent, the routine always computes the coefficients.
+! It ignores `firstCall` then.
+! @endnote
 !
 ! Returns:
 !   ans : REAL(DFP) - values of the polynomials, size
@@ -1839,6 +1839,8 @@ END INTERFACE LagrangeEvalAll_Line_
 ! Examples
 !
 ! - [test 1](|base|Line/examples/LagrangeEvalAll_Line_test_1.F90)
+! - [test 3](|base|Line/examples/LagrangeEvalAll_Line_test_3.F90):
+!   `firstCall` false without `coeff`
 !
 ! See also: [[LagrangeEvalAll_Line1]], [[LagrangeEvalAll_Line2_]]
 
@@ -1908,10 +1910,10 @@ END INTERFACE LagrangeEvalAll_Line
 ! The routine reads only the first row of `x`.
 ! @endnote
 !
-! @warning
-! If `coeff` is absent, do not set `firstCall` to `.FALSE.`.
-! The routine then has no coefficients to read.
-! @endwarning
+! @note
+! If `coeff` is absent, the routine always computes the coefficients.
+! It ignores `firstCall` then.
+! @endnote
 !
 ! Formula:
 !   $$ \ell_j(x_i) = \delta_{ij}, \quad \sum_j \ell_j(x) = 1 $$
@@ -2076,10 +2078,10 @@ END INTERFACE LagrangeEvalAll_Line_
 ! The routine reads only the first row of `x`.
 ! @endnote
 !
-! @warning
-! If `coeff` is absent, do not set `firstCall` to `.FALSE.`.
-! The routine then has no coefficients to read.
-! @endwarning
+! @note
+! If `coeff` is absent, the routine always computes the coefficients.
+! It ignores `firstCall` then.
+! @endnote
 !
 ! Returns:
 !   ans : REAL(DFP) - gradients, size `(SIZE(x, 2), SIZE(xij, 2), 1)`
@@ -2091,6 +2093,8 @@ END INTERFACE LagrangeEvalAll_Line_
 !
 ! - [test 1](|base|Line/examples/LagrangeGradientEvalAll_Line_test_1.F90)
 ! - [test 2](|base|Line/examples/LagrangeGradientEvalAll_Line_test_2.F90)
+! - [test 3](|base|Line/examples/LagrangeEvalAll_Line_test_3.F90):
+!   `firstCall` false without `coeff`
 !
 ! See also: [[LagrangeGradientEvalAll_Line1_]]
 
@@ -2162,10 +2166,10 @@ END INTERFACE LagrangeGradientEvalAll_Line
 ! The routine reads only the first row of `x`.
 ! @endnote
 !
-! @warning
-! If `coeff` is absent, do not set `firstCall` to `.FALSE.`.
-! The routine then has no coefficients to read.
-! @endwarning
+! @note
+! If `coeff` is absent, the routine always computes the coefficients.
+! It ignores `firstCall` then.
+! @endnote
 !
 ! Formula:
 !   $$ \sum_j \nabla \ell_j(x) = 0 $$
@@ -2332,10 +2336,10 @@ END INTERFACE LagrangeGradientEvalAll_Line_
 ! The tests cover only `poly%Monomial`.
 ! @endnote
 !
-! @warning
-! If `coeff` is absent, do not set `firstCall` to `.FALSE.`.
-! The routine then has no coefficients to read.
-! @endwarning
+! @note
+! If `coeff` is absent, the routine always computes the coefficients.
+! It ignores `firstCall` then.
+! @endnote
 !
 ! Returns:
 !   ans : REAL(DFP) - second derivatives, size
@@ -2347,6 +2351,8 @@ END INTERFACE LagrangeGradientEvalAll_Line_
 ! Examples
 !
 ! - [test 1](|base|Line/examples/LagrangeLaplacianEvalAll_Line_test_1.F90)
+! - [test 3](|base|Line/examples/LagrangeEvalAll_Line_test_3.F90):
+!   `firstCall` false without `coeff`
 !
 ! See also: [[LagrangeLaplacianEvalAll_Line1_]]
 
@@ -2421,10 +2427,10 @@ END INTERFACE LagrangeLaplacianEvalAll_Line
 ! The other families call empty routines and leave `ans` undefined.
 ! @endwarning
 !
-! @warning
-! If `coeff` is absent, do not set `firstCall` to `.FALSE.`.
-! The routine then has no coefficients to read.
-! @endwarning
+! @note
+! If `coeff` is absent, the routine always computes the coefficients.
+! It ignores `firstCall` then.
+! @endnote
 !
 ! Formula:
 !   $$ \ell_j''(x) = \sum_k C_{kj} \phi_k''(x) $$
