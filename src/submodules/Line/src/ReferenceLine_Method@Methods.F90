@@ -211,6 +211,8 @@ INTEGER(I4B) :: nptrs(1)
 
 DO ii = 1, 2
   nptrs = refelem%topology(ii)%nptrs
+  ! clear the old content, so the routine can be called again
+  CALL DEALLOCATE (ans(ii))
   CALL Reallocate(ans(ii)%xij, 3_I4B, 1)
   ans(ii)%xij(1:3, 1) = DEFAULT_REF_LINE_COORD(1:3, ii)
   ans(ii)%entityCounts = [1, 0, 0, 0]
@@ -234,6 +236,8 @@ INTEGER(I4B), PARAMETER :: nptrs(2) = [1, 2]
 INTEGER(I4B) :: ii
 
 DO ii = 1, 2
+  ! clear the old content, so the routine can be called again
+  CALL DEALLOCATE (ans(ii))
   ans(ii)%xij = RESHAPE(DEFAULT_REF_LINE_COORD(1:3, ii), [3, 1])
   ans(ii)%entityCounts = [1, 0, 0, 0]
   ans(ii)%xiDimension = 0
@@ -346,6 +350,9 @@ END PROCEDURE Reference_Line_Pointer_1
 
 MODULE PROCEDURE HighorderElement_Line
 INTEGER(I4B) :: nns, i
+
+! clear the old content, so the routine can be called again
+CALL DEALLOCATE (obj)
 
 obj%xij = InterpolationPoint_Line( &
           xij=refelem%xij, &

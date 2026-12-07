@@ -326,6 +326,9 @@ END INTERFACE
 ! 2. `nsd` and `interpolationPointType` copied from `refelem`,
 ! 3. the node number of the matching vertex from `refelem%topology`.
 !
+! The routine first deallocates the old content of `ans(1:2)`.
+! Hence you can call it again on the same facets.
+!
 ! @note
 ! The facet coordinates come from the default reference line. They do not
 ! follow `refelem%xij`.
@@ -334,6 +337,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Line/examples/FacetElements_Line_test_1.F90)
+! - [test 3](|base|Line/examples/FacetElements_Line_test_3.F90):
+!   a second call on the same facets
 !
 ! See also: [[FacetElements_Line2]]
 
@@ -365,6 +370,9 @@ END INTERFACE FacetElements_Line
 ! 3. `Equidistance` as interpolation point type,
 ! 4. the vertex number 1 for `ans(1)` and 2 for `ans(2)`.
 !
+! The routine first deallocates the old content of `ans(1:2)`.
+! Hence you can call it again on the same facets.
+!
 ! @note
 ! `elemType` is not used. The result is the same for every line type.
 ! @endnote
@@ -372,6 +380,8 @@ END INTERFACE FacetElements_Line
 ! Examples
 !
 ! - [test 2](|base|Line/examples/FacetElements_Line_test_2.F90)
+! - [test 3](|base|Line/examples/FacetElements_Line_test_3.F90):
+!   a second call on the same facets
 !
 ! See also: [[FacetElements_Line1]]
 
@@ -561,14 +571,15 @@ END INTERFACE ReferenceLine_Pointer
 ! The element has `order + 1` nodes and one edge.
 ! It inherits the domain name and the spatial dimension from `refelem`.
 !
-! @note
-! `obj` must be a fresh element. The routine allocates its topology,
-! so a second call on the same `obj` fails.
-! @endnote
+! The routine first deallocates the old content of `obj`.
+! Hence you can call it again on the same `obj`.
+! Then `obj%highOrderElement` is null.
 !
 ! Examples
 !
 ! - [test 1](|base|Line/examples/HighOrderElement_Line_test_1.F90)
+! - [test 2](|base|Line/examples/HighOrderElement_Line_test_2.F90):
+!   a second call on the same element
 !
 ! See also: [[ReferenceLine]]
 
