@@ -16,7 +16,7 @@
 !
 
 SUBMODULE(Line_Method) Methods
-USE BaseMethod
+USE SwapUtility, ONLY: Swap
 IMPLICIT NONE
 CONTAINS
 
@@ -57,7 +57,7 @@ IF (0.0_DFP < norm) THEN
   c = c / norm
 END IF
 
-IF (a < 0.0D+00) THEN
+IF (a < 0.0_DFP) THEN
   a = -a
   b = -b
   c = -c
@@ -70,7 +70,7 @@ END PROCEDURE line_exp2imp_2d
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE line_imp_is_degenerate_2d
-ans = (a * a + b * b == 0.0D+00)
+ans = (a * a + b * b == 0.0_DFP)
 END PROCEDURE line_imp_is_degenerate_2d
 
 !----------------------------------------------------------------------------
@@ -78,11 +78,11 @@ END PROCEDURE line_imp_is_degenerate_2d
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE lines_imp_int_2d
-INTEGER(kind=4), PARAMETER :: dim_num = 2
-REAL(kind=8) a(dim_num, dim_num + 1)
-INTEGER(kind=4) info
+INTEGER(I4B), PARAMETER :: dim_num = 2
+REAL(DFP) :: a(dim_num, dim_num + 1)
+INTEGER(I4B) :: info
 !
-p(1:dim_num) = 0.0D+00
+p(1:dim_num) = 0.0_DFP
 !
 !  Refuse to handle degenerate lines.
 !
@@ -120,7 +120,7 @@ IF (info == 0) THEN
 !
 ELSE
   ival = 0
-  IF (a1 == 0.0D+00) THEN
+  IF (a1 == 0.0_DFP) THEN
     IF (b2 * c1 == c2 * b1) THEN
       ival = 2
     END IF
@@ -131,21 +131,21 @@ ELSE
   END IF
 END IF
 !
-END PROCEDURE
+END PROCEDURE lines_imp_int_2d
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE line_exp_perp_2d
-INTEGER(kind=4), PARAMETER :: dim_num = 2
-REAL(kind=8) bot
-REAL(kind=8) t
+INTEGER(I4B), PARAMETER :: dim_num = 2
+REAL(DFP) :: bot
+REAL(DFP) :: t
 !
 flag = .FALSE.
 IF (line_exp_is_degenerate_nd(dim_num, p1, p2)) THEN
   flag = .TRUE.
-  p4(1:2) = r8_huge()
+  p4(1:2) = 1.0E+30_DFP
   RETURN
 END IF
 !
@@ -161,25 +161,25 @@ t = SUM((p1(1:dim_num) - p3(1:dim_num)) &
 !
 p4(1:dim_num) = p1(1:dim_num) + t * (p2(1:dim_num) - p1(1:dim_num))
 !
-END PROCEDURE
+END PROCEDURE line_exp_perp_2d
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE lines_exp_int_2d
-INTEGER(kind=4), PARAMETER :: dim_num = 2
-REAL(kind=8) a1
-REAL(kind=8) a2
-REAL(kind=8) b1
-REAL(kind=8) b2
-REAL(kind=8) c1
-REAL(kind=8) c2
-LOGICAL(kind=4) point_1
-LOGICAL(kind=4) point_2
+INTEGER(I4B), PARAMETER :: dim_num = 2
+REAL(DFP) :: a1
+REAL(DFP) :: a2
+REAL(DFP) :: b1
+REAL(DFP) :: b2
+REAL(DFP) :: c1
+REAL(DFP) :: c2
+LOGICAL(LGT) :: point_1
+LOGICAL(LGT) :: point_2
 !
 ival = 0
-p(1:dim_num) = 0.0D+00
+p(1:dim_num) = 0.0_DFP
 !
 !  Check whether either line is a point.
 !
@@ -230,19 +230,19 @@ END IF
 CONTAINS
 
 PURE FUNCTION is_on_line(a, b, c, x) RESULT(ans)
-  REAL(kind=8), INTENT(IN) :: a
+  REAL(DFP), INTENT(IN) :: a
   !! coefficient of x
-  REAL(kind=8), INTENT(IN) :: b
+  REAL(DFP), INTENT(IN) :: b
   !! coefficient of y
-  REAL(kind=8), INTENT(IN) :: c
+  REAL(DFP), INTENT(IN) :: c
   !! constant term
-  REAL(kind=8), INTENT(IN) :: x(2)
+  REAL(DFP), INTENT(IN) :: x(2)
   !! point to test
   LOGICAL(LGT) :: ans
   !! true if a*x(1) + b*x(2) + c is zero up to rounding
 
-  REAL(kind=8), PARAMETER :: tol = 100.0D+00 * EPSILON(1.0D+00)
-  REAL(kind=8) :: scale
+  REAL(DFP), PARAMETER :: tol = 100.0_DFP * EPSILON(1.0_DFP)
+  REAL(DFP) :: scale
 
   ! the residual is compared with the size of its terms
   scale = ABS(a * x(1)) + ABS(b * x(2)) + ABS(c)
@@ -256,62 +256,62 @@ END PROCEDURE lines_exp_int_2d
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE segment_point_dist_2d
-INTEGER(kind=4), PARAMETER :: dim_num = 2
-REAL(kind=8) bot
-REAL(kind=8) pn(dim_num)
-REAL(kind=8) t
+INTEGER(I4B), PARAMETER :: dim_num = 2
+REAL(DFP) :: bot
+REAL(DFP) :: pn(dim_num)
+REAL(DFP) :: t
 !
 !  If the line segment is actually a point, then the answer is easy.
 !
 IF (ALL(p1(1:dim_num) == p2(1:dim_num))) THEN
-  t = 0.0D+00
+  t = 0.0_DFP
 ELSE
   bot = SUM((p2(1:dim_num) - p1(1:dim_num))**2)
   t = SUM((p(1:dim_num) - p1(1:dim_num)) &
           * (p2(1:dim_num) - p1(1:dim_num))) / bot
-  t = MAX(t, 0.0D+00)
-  t = MIN(t, 1.0D+00)
+  t = MAX(t, 0.0_DFP)
+  t = MIN(t, 1.0_DFP)
 END IF
 !
 pn(1:dim_num) = p1(1:dim_num) + t * (p2(1:dim_num) - p1(1:dim_num))
 dist = SQRT(SUM((p(1:dim_num) - pn(1:dim_num))**2))
-END PROCEDURE
+END PROCEDURE segment_point_dist_2d
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE segment_point_dist_3d
-INTEGER(i4b), PARAMETER :: dim_num = 3
-REAL(dfp) bot
-REAL(dfp) pn(dim_num)
-REAL(dfp) t
+INTEGER(I4B), PARAMETER :: dim_num = 3
+REAL(DFP) :: bot
+REAL(DFP) :: pn(dim_num)
+REAL(DFP) :: t
 !
 !  If the line segment is actually a point, then the answer is easy.
 !
 IF (ALL(p1(1:dim_num) == p2(1:dim_num))) THEN
-  t = 0.0D+00
+  t = 0.0_DFP
 ELSE
   bot = SUM((p2(1:dim_num) - p1(1:dim_num))**2)
   t = SUM((p(1:dim_num) - p1(1:dim_num)) &
           * (p2(1:dim_num) - p1(1:dim_num))) / bot
-  t = MAX(t, 0.0D+00)
-  t = MIN(t, 1.0D+00)
+  t = MAX(t, 0.0_DFP)
+  t = MIN(t, 1.0_DFP)
 END IF
 
 pn(1:dim_num) = p1(1:dim_num) + t * (p2(1:dim_num) - p1(1:dim_num))
 dist = SQRT(SUM((p(1:dim_num) - pn(1:dim_num))**2))
-END PROCEDURE
+END PROCEDURE segment_point_dist_3d
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE line_exp_point_dist_signed_2d
-INTEGER(kind=4), PARAMETER :: dim_num = 2
-REAL(kind=8) a
-REAL(kind=8) b
-REAL(kind=8) c
+INTEGER(I4B), PARAMETER :: dim_num = 2
+REAL(DFP) :: a
+REAL(DFP) :: b
+REAL(DFP) :: c
 !
 !  If the explicit line degenerates to a point, the computation is easy.
 !
@@ -327,31 +327,31 @@ ELSE
   c = p2(1) * p1(2) - p1(1) * p2(2)
   dist_signed = (a * p(1) + b * p(2) + c) / SQRT(a * a + b * b)
 END IF
-END PROCEDURE
+END PROCEDURE line_exp_point_dist_signed_2d
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE segment_point_near_2d
-INTEGER(kind=4), PARAMETER :: dim_num = 2
-REAL(kind=8) bot
+INTEGER(I4B), PARAMETER :: dim_num = 2
+REAL(DFP) :: bot
 !
 !  If the line segment is actually a point, then the answer is easy.
 !
 IF (ALL(p1(1:dim_num) == p2(1:dim_num))) THEN
-  t = 0.0D+00
+  t = 0.0_DFP
 ELSE
   bot = SUM((p2(1:dim_num) - p1(1:dim_num))**2)
   t = SUM((p(1:dim_num) - p1(1:dim_num)) &
           * (p2(1:dim_num) - p1(1:dim_num))) / bot
-  t = MAX(t, 0.0D+00)
-  t = MIN(t, 1.0D+00)
+  t = MAX(t, 0.0_DFP)
+  t = MIN(t, 1.0_DFP)
 END IF
 !
 pn(1:dim_num) = p1(1:dim_num) + t * (p2(1:dim_num) - p1(1:dim_num))
 dist = SQRT(SUM((p(1:dim_num) - pn(1:dim_num))**2))
-END PROCEDURE
+END PROCEDURE segment_point_near_2d
 
 !----------------------------------------------------------------------------
 !
@@ -363,18 +363,18 @@ END PROCEDURE
 !
 !# Introduction
 !
-!    Input, integer ( kind = 4 ) N, the order of the matrix.
+!    Input, INTEGER(I4B) N, the order of the matrix.
 !
-!    Input, integer ( kind = 4 ) RHS_NUM, the number of right hand sides.
+!    Input, INTEGER(I4B) RHS_NUM, the number of right hand sides.
 !    RHS_NUM must be at least 0.
 !
-!    Input/output, real ( kind = 8 ) A(N,N+rhs_num), contains in rows and
+!    Input/output, REAL(DFP) A(N,N+rhs_num), contains in rows and
 !    columns 1 to N the coefficient matrix, and in columns N+1 through
 !    N+rhs_num, the right hand sides.  On output, the coefficient matrix
 !    area has been destroyed, while the right hand sides have
 !    been overwritten with the corresponding solutions.
 !
-!    Output, integer ( kind = 4 ) INFO, singularity flag.
+!    Output, INTEGER(I4B) INFO, singularity flag.
 !    0, the matrix was not singular, the solutions were computed;
 !    J, factorization failed on step J, and the solutions could not
 !    be computed.
@@ -407,7 +407,7 @@ PURE SUBROUTINE r8mat_solve(n, rhs_num, a, info)
       END IF
     END DO
     !
-    IF (apivot == 0.0D+00) THEN
+    IF (apivot == 0.0_DFP) THEN
       info = j
       RETURN
     END IF
@@ -415,12 +415,12 @@ PURE SUBROUTINE r8mat_solve(n, rhs_num, a, info)
     !  Interchange.
     !
     DO i = 1, n + rhs_num
-      CALL swap(a(ipivot, i), a(j, i))
+      CALL Swap(a(ipivot, i), a(j, i))
     END DO
     !
     !  A(J,J) becomes 1.
     !
-    a(j, j) = 1.0D+00
+    a(j, j) = 1.0_DFP
     a(j, j + 1:n + rhs_num) = a(j, j + 1:n + rhs_num) / apivot
     !
     !  A(I,J) becomes 0.
@@ -428,153 +428,12 @@ PURE SUBROUTINE r8mat_solve(n, rhs_num, a, info)
     DO i = 1, n
       IF (i /= j) THEN
         factor = a(i, j)
-        a(i, j) = 0.0D+00
+        a(i, j) = 0.0_DFP
         a(i,j+1:n+rhs_num) = a(i,j+1:n+rhs_num) - factor * a(j,j+1:n+rhs_num)
       END IF
     END DO
   END DO
 END SUBROUTINE r8mat_solve
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-PURE FUNCTION r8vec_normsq_affine(n, v0, v1) RESULT(ans)
-  INTEGER(i4b), INTENT(in) :: n
-  REAL(dfp), INTENT(in) :: v0(n)
-  REAL(dfp), INTENT(in) :: v1(n)
-  REAL(dfp) :: ans
-  ans = SUM((v0(1:n) - v1(1:n))**2)
-END FUNCTION r8vec_normsq_affine
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-PURE FUNCTION i4_wrap(ival, ilo, ihi) RESULT(ans)
-  INTEGER(i4b), INTENT(in) :: ival
-  INTEGER(i4b), INTENT(in) :: ilo
-  INTEGER(i4b), INTENT(in) :: ihi
-  INTEGER(i4b) :: ans
-  !!
-  INTEGER(i4b) :: jhi
-  INTEGER(i4b) :: jlo
-  INTEGER(i4b) :: wide
-  !!
-  jlo = MIN(ilo, ihi)
-  jhi = MAX(ilo, ihi)
-  !!
-  wide = jhi - jlo + 1
-  !!
-  IF (wide == 1) THEN
-    ans = jlo
-  ELSE
-    ans = jlo + i4_modp(ival - jlo, wide)
-  END IF
-  !!
-END FUNCTION
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-PURE FUNCTION i4_modp(i, j) RESULT(ans)
-  INTEGER(i4b), INTENT(IN) :: i
-  INTEGER(i4b), INTENT(IN) :: j
-  INTEGER(i4b) :: ans
-  IF (j == 0) THEN
-    RETURN
-  END IF
-  ans = MOD(i, j)
-  IF (ans < 0) THEN
-    ans = ans + ABS(j)
-  END IF
-END FUNCTION
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-PURE FUNCTION i4vec_lcm(n, v)
-  INTEGER(i4b), INTENT(in) :: n
-  INTEGER(i4b), INTENT(in) :: v(n)
-  INTEGER(i4b) :: i4vec_lcm
-  INTEGER(i4b) :: i
-  INTEGER(i4b) :: lcm
-  !
-  lcm = 1
-  DO i = 1, n
-    IF (v(i) == 0) THEN
-      lcm = 0
-      i4vec_lcm = lcm
-      RETURN
-    END IF
-    lcm = i4_lcm(lcm, v(i))
-  END DO
-  i4vec_lcm = lcm
-END FUNCTION
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-PURE FUNCTION i4_lcm(i, j)
-  INTEGER(i4b), INTENT(in) :: i, j
-  INTEGER(I4B) :: i4_lcm
-  i4_lcm = ABS(i * (j / i4_gcd(i, j)))
-END FUNCTION
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-PURE FUNCTION i4_gcd(i, j)
-  INTEGER(I4B), INTENT(IN) :: i, j
-  INTEGER(I4B) :: i4_gcd
-  !!
-  INTEGER(kind=4) p
-  INTEGER(kind=4) q
-  INTEGER(kind=4) r
-  !
-  i4_gcd = 1
-  !
-  !  Return immediately if either I or J is zero.
-  !
-  IF (i == 0) THEN
-    i4_gcd = MAX(1, ABS(j))
-    RETURN
-  ELSE IF (j == 0) THEN
-    i4_gcd = MAX(1, ABS(i))
-    RETURN
-  END IF
-  !
-  !  Set P to the larger of I and J, Q to the smaller.
-  !  This way, we can alter P and Q as we go.
-  !
-  p = MAX(ABS(i), ABS(j))
-  q = MIN(ABS(i), ABS(j))
-  !
-  !  Carry out the Euclidean algorithm.
-  !
-  DO
-    r = MOD(p, q)
-    IF (r == 0) THEN
-      EXIT
-    END IF
-    p = q
-    q = r
-  END DO
-  i4_gcd = q
-END FUNCTION
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-PURE FUNCTION r8_huge()
-  REAL(dfp) :: r8_huge
-  r8_huge = 1.0D+30
-END FUNCTION
 
 !----------------------------------------------------------------------------
 !

@@ -58,7 +58,9 @@
 !```
 
 MODULE Line_Method
-USE GlobalData
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 
@@ -107,7 +109,7 @@ INTERFACE
     !! second point of the line
     LOGICAL(lgt) :: ans
     !! `.TRUE.` if the line is degenerate
-  END FUNCTION
+  END FUNCTION line_exp_is_degenerate_nd
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -146,11 +148,11 @@ END INTERFACE
 
 INTERFACE
   MODULE PURE SUBROUTINE line_exp2imp_2d(p1, p2, a, b, c)
-    REAL(kind=8), INTENT(out) :: a, b, c
+    REAL(DFP), INTENT(out) :: a, b, c
     !! coefficients of the implicit line equation
-    REAL(kind=8), INTENT(in) :: p1(:)
+    REAL(DFP), INTENT(in) :: p1(:)
     !! first point of the line, the first two entries are used
-    REAL(kind=8), INTENT(in) :: p2(:)
+    REAL(DFP), INTENT(in) :: p2(:)
     !! second point of the line, the first two entries are used
   END SUBROUTINE line_exp2imp_2d
 END INTERFACE
@@ -186,7 +188,7 @@ INTERFACE
     !! coefficients of the implicit line equation
     LOGICAL(lgt) :: ans
     !! `.TRUE.` if the line is degenerate
-  END FUNCTION
+  END FUNCTION line_imp_is_degenerate_2d
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -232,7 +234,7 @@ INTERFACE
     !! intersection point, valid only when `ival` is 1
     INTEGER(i4b), INTENT(out) :: ival
     !! status code: -1, -2, 0, 1 or 2, see the description
-  END SUBROUTINE
+  END SUBROUTINE lines_imp_int_2d
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -274,7 +276,7 @@ INTERFACE
     !! foot of the perpendicular from `p3`
     LOGICAL(lgt), INTENT(out) :: flag
     !! `.TRUE.` if the line is degenerate
-  END SUBROUTINE
+  END SUBROUTINE line_exp_perp_2d
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -325,19 +327,19 @@ END INTERFACE
 
 INTERFACE
   MODULE PURE SUBROUTINE lines_exp_int_2d(p1, p2, q1, q2, ival, p)
-    REAL(kind=8), INTENT(in) :: p1(2)
+    REAL(DFP), INTENT(in) :: p1(2)
     !! first point of the first line
-    REAL(kind=8), INTENT(in) :: p2(2)
+    REAL(DFP), INTENT(in) :: p2(2)
     !! second point of the first line
-    REAL(kind=8), INTENT(in) :: q1(2)
+    REAL(DFP), INTENT(in) :: q1(2)
     !! first point of the second line
-    REAL(kind=8), INTENT(in) :: q2(2)
+    REAL(DFP), INTENT(in) :: q2(2)
     !! second point of the second line
-    REAL(kind=8), INTENT(out) :: p(2)
+    REAL(DFP), INTENT(out) :: p(2)
     !! intersection point, valid only when `ival` is 1
     INTEGER(i4b), INTENT(out) :: ival
     !! status code: 0, 1 or 2, see the description
-  END SUBROUTINE
+  END SUBROUTINE lines_exp_int_2d
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -376,7 +378,7 @@ INTERFACE
     !! query point
     REAL(dfp) :: dist
     !! distance from `p` to the segment
-  END FUNCTION
+  END FUNCTION segment_point_dist_2d
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -415,7 +417,7 @@ INTERFACE
     !! query point
     REAL(dfp) :: dist
     !! distance from `p` to the segment
-  END FUNCTION
+  END FUNCTION segment_point_dist_3d
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -460,7 +462,7 @@ INTERFACE
     !! second point of the line
     REAL(dfp) :: dist_signed
     !! signed distance from `p` to the line
-  END FUNCTION
+  END FUNCTION line_exp_point_dist_signed_2d
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -504,7 +506,7 @@ INTERFACE
     !! distance from `p` to `pn`
     REAL(dfp), INTENT(out) :: t
     !! position of `pn` on the segment, between 0 and 1
-  END SUBROUTINE
+  END SUBROUTINE segment_point_near_2d
 END INTERFACE
 
 END MODULE Line_Method
