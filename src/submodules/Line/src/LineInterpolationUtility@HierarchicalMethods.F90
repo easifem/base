@@ -159,7 +159,7 @@ CASE DEFAULT
 END SELECT
 
 DO CONCURRENT(k=2:order, ii=1:dim1)
-  ans(ii, k + 1, 1) = (o1**(k - 1)) * ans(ii, k + 1, 1)
+  ans(ii, k + 1, 1) = (o1**k) * ans(ii, k + 1, 1)
 END DO
 
 END PROCEDURE HeirarchicalGradientBasis_Line2_
@@ -233,7 +233,7 @@ CASE DEFAULT
 END SELECT
 
 DO CONCURRENT(k=2:order, ii=1:nrow)
-  ans(ii, k + 1) = (o1**(k - 1)) * ans(ii, k + 1)
+  ans(ii, k + 1) = (o1**k) * ans(ii, k + 1)
 END DO
 END PROCEDURE HeirarchicalLaplacianBasis_Line2_
 

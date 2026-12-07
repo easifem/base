@@ -3568,7 +3568,8 @@ END INTERFACE HeirarchicalBasisGradient_Line_
 !
 ! `orient` sets the orientation of the line.
 ! The routine multiplies the derivative of the function of degree `k`,
-! with `k >= 2`, by `orient**(k - 1)`.
+! with `k >= 2`, by `orient**k`, as `HeirarchicalBasis_Line` does with
+! the values.
 ! The end-point functions do not change.
 !
 ! @note
@@ -3628,7 +3629,8 @@ END INTERFACE HeirarchicalBasisGradient_Line
 !
 ! `orient` sets the orientation of the line.
 ! The routine multiplies the derivative of the function of degree `k`,
-! with `k >= 2`, by `orient**(k - 1)`.
+! with `k >= 2`, by `orient**k`, as `HeirarchicalBasis_Line_` does with
+! the values.
 ! The end-point functions do not change.
 !
 ! If `refLine` is not recognised, the routine sets `dim1`, `dim2` and
@@ -3644,6 +3646,8 @@ END INTERFACE HeirarchicalBasisGradient_Line
 ! Examples
 !
 ! - [test 2](|base|Line/examples/HeirarchicalBasisGradient_Line_test_2.F90)
+! - [test 3](|base|Line/examples/HeirarchicalBasisGradient_Line__test_2.F90):
+!   `orient = -1` on both intervals
 !
 ! See also: [[HeirarchicalBasisGradient_Line_]]
 
@@ -4376,7 +4380,7 @@ END INTERFACE HeirarchicalBasisLaplacian_Line_
 !    the result by 4.
 ! 3. For any other letter, the result is not filled.
 !
-! Then it multiplies column `k + 1` by `orient**(k - 1)` for each degree
+! Then it multiplies column `k + 1` by `orient**k` for each degree
 ! `k >= 2`. The two vertex columns stay unchanged.
 !
 ! @warning
@@ -4434,7 +4438,7 @@ END INTERFACE HeirarchicalBasisLaplacian_Line
 !    the result by 4.
 ! 3. For any other letter, it sets `nrow` and `ncol` to 0.
 !
-! Then it multiplies column `k + 1` by `orient**(k - 1)` for each degree
+! Then it multiplies column `k + 1` by `orient**k` for each degree
 ! `k >= 2`. The two vertex columns stay unchanged.
 !
 ! @warning
