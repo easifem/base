@@ -289,6 +289,8 @@ END INTERFACE
 !
 ! A line whose two points are equal is treated as a single point.
 ! Such a point intersects the other line only if it lies on it.
+! The test is $|ax+by+c| \le 100\,\epsilon\,(|ax|+|by|+|c|)$,
+! with $ax+by+c=0$ the implicit form of the other line.
 !
 ! The values of `ival` are:
 !
@@ -312,6 +314,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Line/examples/lines_exp_int_2d_test_1.F90)
 ! - [test 2](|base|Line/examples/lines_exp_int_2d_test_2.F90)
+! - [test 3](|base|Line/examples/lines_exp_int_2d_test_3.F90):
+!   points off the line and a slanted line
 !
 ! See also: [[lines_imp_int_2d]], [[line_exp2imp_2d]]
 

@@ -210,19 +210,43 @@ IF (point_1 .AND. point_2) THEN
     p(1:dim_num) = p1(1:dim_num)
   END IF
 ELSE IF (point_1) THEN
-  IF (a2 * p1(1) + b2 * p1(2) == c2) THEN
+  ! the implicit form is a*x + b*y + c = 0
+  IF (is_on_line(a2, b2, c2, p1)) THEN
     ival = 1
     p(1:dim_num) = p1(1:dim_num)
   END IF
 ELSE IF (point_2) THEN
-  IF (a1 * q1(1) + b1 * q1(2) == c1) THEN
+  IF (is_on_line(a1, b1, c1, q1)) THEN
     ival = 1
     p(1:dim_num) = q1(1:dim_num)
   END IF
 ELSE
   CALL lines_imp_int_2d(a1, b1, c1, a2, b2, c2, ival, p)
 END IF
-END PROCEDURE
+
+CONTAINS
+
+PURE FUNCTION is_on_line(a, b, c, x) RESULT(ans)
+  REAL(kind=8), INTENT(IN) :: a
+  !! coefficient of x
+  REAL(kind=8), INTENT(IN) :: b
+  !! coefficient of y
+  REAL(kind=8), INTENT(IN) :: c
+  !! constant term
+  REAL(kind=8), INTENT(IN) :: x(2)
+  !! point to test
+  LOGICAL(LGT) :: ans
+  !! true if a*x(1) + b*x(2) + c is zero up to rounding
+
+  REAL(kind=8), PARAMETER :: tol = 100.0D+00 * EPSILON(1.0D+00)
+  REAL(kind=8) :: scale
+
+  ! the residual is compared with the size of its terms
+  scale = ABS(a * x(1)) + ABS(b * x(2)) + ABS(c)
+  ans = ABS(a * x(1) + b * x(2) + c) .LE. tol * scale
+END FUNCTION is_on_line
+
+END PROCEDURE lines_exp_int_2d
 
 !----------------------------------------------------------------------------
 !
