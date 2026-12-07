@@ -22,8 +22,9 @@
 ! Points are columns of coordinate arrays; basis values have point rows and
 ! basis columns. Gradient element wrappers add a final coordinate axis. The
 ! public spelling Heirarchical is retained. Named polynomial Laplacians are
-! unimplemented in the Polynomial backends; monomial Laplacians work on
-! BIUNIT.
+! unimplemented in the Polynomial backends; monomial Laplacians work.
+! The hierarchical Laplacian computes the Lobatto second derivatives in
+! this module, so it works too.
 !
 ! Arguments:
 !   None at module scope; see individual public interfaces.
@@ -4276,20 +4277,25 @@ END INTERFACE QuadraturePoint_Line_
 ! summary: Returns the second derivatives of the hierarchical basis of a
 !   line.
 !
-! Intended to return the second derivatives of the first `order + 1`
+! Returns the second derivatives of the first `order + 1`
 ! hierarchical basis polynomials at the points `xij`.
 ! Row `i` of the result belongs to point `xij(1, i)`.
 ! Column `j` belongs to the polynomial of degree `j - 1`.
 ! The routine uses the orientation `+1`.
 !
-! @warning
-! Do not call this function yet.
-! The Lobatto Laplacian routine behind it has an empty body.
-! It leaves the result unset.
-! @endwarning
+! The two vertex functions are linear, so their columns are zero.
+! For degree `k >= 2` the routine uses
+! `L_k'' = SQRT((2k - 1) / 2) * P_{k-1}'`, where `P` is the Legendre
+! polynomial.
+! For `"UNIT"` it multiplies the result by 4.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_{j-1}''(x_i), \quad j = 1, \ldots, order + 1 $$
+!
+! Examples
+!
+! - [test 1](|base|Line/examples/HeirarchicalBasisLaplacian_Line_test_1.F90)
+! - [test 2](|base|Line/examples/HeirarchicalBasisLaplacian_Line_test_2.F90)
 !
 ! See also: [[HeirarchicalLaplacianBasis_Line1_]]
 
@@ -4318,21 +4324,26 @@ END INTERFACE HeirarchicalBasisLaplacian_Line
 ! summary: Computes the second derivatives of the hierarchical basis of a
 !   line, into a buffer.
 !
-! Intended to write the second derivatives of the first `order + 1`
+! Writes the second derivatives of the first `order + 1`
 ! hierarchical basis polynomials at the points `xij` into `ans`.
 ! Row `i` of `ans` belongs to point `xij(1, i)`.
 ! Column `j` belongs to the polynomial of degree `j - 1`.
 ! The routine uses the orientation `+1`.
 ! It sets `nrow` and `ncol` to the active size of `ans`.
 !
-! @warning
-! Do not call this routine yet.
-! The Lobatto Laplacian routine behind it has an empty body.
-! It leaves `ans`, `nrow` and `ncol` unset.
-! @endwarning
+! The two vertex functions are linear, so their columns are zero.
+! For degree `k >= 2` the routine uses
+! `L_k'' = SQRT((2k - 1) / 2) * P_{k-1}'`, where `P` is the Legendre
+! polynomial.
+! For `"UNIT"` it multiplies the result by 4.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_{j-1}''(x_i), \quad j = 1, \ldots, order + 1 $$
+!
+! Examples
+!
+! - [test 1](|base|Line/examples/HeirarchicalBasisLaplacian_Line__test_1.F90)
+! - [test 2](|base|Line/examples/HeirarchicalBasisLaplacian_Line__test_2.F90)
 !
 ! See also: [[HeirarchicalLaplacianBasis_Line1]]
 
@@ -4365,7 +4376,7 @@ END INTERFACE HeirarchicalBasisLaplacian_Line_
 ! summary: Returns the second derivatives of the hierarchical basis of a
 !   line with an orientation.
 !
-! Intended to return the second derivatives of the first `order + 1`
+! Returns the second derivatives of the first `order + 1`
 ! hierarchical basis polynomials at the points `xij`.
 ! Row `i` of the result belongs to the point `xij(1, i)`.
 ! Column `j` belongs to the polynomial of degree `j - 1`.
@@ -4380,17 +4391,19 @@ END INTERFACE HeirarchicalBasisLaplacian_Line_
 !    the result by 4.
 ! 3. For any other letter, the result is not filled.
 !
+! The two vertex functions are linear, so their columns are zero.
+! For degree `k >= 2` the routine uses
+! `L_k'' = SQRT((2k - 1) / 2) * P_{k-1}'`, where `P` is the Legendre
+! polynomial.
 ! Then it multiplies column `k + 1` by `orient**k` for each degree
-! `k >= 2`. The two vertex columns stay unchanged.
-!
-! @warning
-! Do not call this function yet.
-! The Lobatto Laplacian routine behind it has an empty body.
-! It leaves the result unset.
-! @endwarning
+! `k >= 2`.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_{j-1}''(x_i), \quad j = 1, \ldots, order + 1 $$
+!
+! Examples
+!
+! - [test 2](|base|Line/examples/HeirarchicalBasisLaplacian_Line_test_2.F90)
 !
 ! See also: [[HeirarchicalLaplacianBasis_Line1]],
 !   [[HeirarchicalLaplacianBasis_Line2_]]
@@ -4423,7 +4436,7 @@ END INTERFACE HeirarchicalBasisLaplacian_Line
 ! summary: Computes the second derivatives of the hierarchical basis of a
 !   line with an orientation, into a buffer.
 !
-! Intended to write the second derivatives of the first `order + 1`
+! Writes the second derivatives of the first `order + 1`
 ! hierarchical basis polynomials at the points `xij` into `ans`.
 ! Row `i` of `ans` belongs to the point `xij(1, i)`.
 ! Column `j` belongs to the polynomial of degree `j - 1`.
@@ -4438,17 +4451,21 @@ END INTERFACE HeirarchicalBasisLaplacian_Line
 !    the result by 4.
 ! 3. For any other letter, it sets `nrow` and `ncol` to 0.
 !
+! The two vertex functions are linear, so their columns are zero.
+! For degree `k >= 2` the routine uses
+! `L_k'' = SQRT((2k - 1) / 2) * P_{k-1}'`, where `P` is the Legendre
+! polynomial.
 ! Then it multiplies column `k + 1` by `orient**k` for each degree
-! `k >= 2`. The two vertex columns stay unchanged.
-!
-! @warning
-! Do not call this routine yet.
-! The Lobatto Laplacian routine behind it has an empty body.
-! It leaves `ans`, `nrow` and `ncol` unset.
-! @endwarning
+! `k >= 2`.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_{j-1}''(x_i), \quad j = 1, \ldots, order + 1 $$
+!
+! Examples
+!
+! - [test 2](|base|Line/examples/HeirarchicalBasisLaplacian_Line_test_2.F90)
+! - [test 3](|base|Line/examples/HeirarchicalBasisLaplacian_Line__test_2.F90):
+!   unit line with `orient = -1` and low orders
 !
 ! See also: [[HeirarchicalLaplacianBasis_Line1_]],
 !   [[HeirarchicalLaplacianBasis_Line2]]

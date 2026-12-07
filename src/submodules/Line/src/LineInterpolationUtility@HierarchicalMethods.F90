@@ -17,11 +17,11 @@
 
 SUBMODULE(LineInterpolationUtility) HierarchicalMethods
 USE BaseType, ONLY: polyopt => TypePolynomialOpt
-USE StringUtility, ONLY: UpperCase
+USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalAll_
 USE MappingUtility, ONLY: FromUnitLine2BiUnitLine_
-USE OrthogonalPolynomialUtility, ONLY: GradientEvalAllOrthopol_
-USE OrthogonalPolynomialUtility, ONLY: LaplacianEvalAllOrthopol_
 USE OrthogonalPolynomialUtility, ONLY: EvalAllOrthopol_
+USE OrthogonalPolynomialUtility, ONLY: GradientEvalAllOrthopol_
+USE StringUtility, ONLY: UpperCase
 IMPLICIT NONE
 
 #ifdef DEBUG_VER
@@ -205,35 +205,47 @@ END PROCEDURE HeirarchicalLaplacianBasis_Line2
 
 MODULE PROCEDURE HeirarchicalLaplacianBasis_Line2_
 CHARACTER(1) :: astr
-REAL(DFP) :: temp(SIZE(xij, 2)), o1
-INTEGER(I4B) :: ii, jj, k
+REAL(DFP) :: temp(SIZE(xij, 2)), dp(SIZE(xij, 2), MAX(order, 1))
+REAL(DFP) :: o1, fac, avar
+INTEGER(I4B) :: ii, k, nr, nc
 
 o1 = REAL(orient, kind=DFP)
 astr = UpperCase(refLine(1:1))
+nrow = SIZE(xij, 2)
+ncol = order + 1
 
 SELECT CASE (astr)
-
 CASE ("U")
-  CALL FromUnitLine2BiUnitLine_(xin=xij(1, :), ans=temp, tsize=nrow)
-  CALL LaplacianEvalAllOrthopol_(n=order, x=temp, orthopol=polyopt%Lobatto, &
-                                 ans=ans, nrow=nrow, ncol=ncol)
-
-  DO CONCURRENT(ii=1:nrow, jj=1:ncol)
-    ans(ii, jj) = ans(ii, jj) * 4.0_DFP
-  END DO
+  CALL FromUnitLine2BiUnitLine_(xin=xij(1, :), ans=temp, tsize=nr)
+  fac = 4.0_DFP
+  !! chain rule of x = 2u - 1 for the second derivative
 
 CASE ("B")
-  CALL LaplacianEvalAllOrthopol_(n=order, x=xij(1, :), &
-                                 orthopol=polyopt%Lobatto, ans=ans, &
-                                 nrow=nrow, ncol=ncol)
+  temp(1:nrow) = xij(1, 1:nrow)
+  fac = 1.0_DFP
 
 CASE DEFAULT
   nrow = 0
   ncol = 0
+  RETURN
 END SELECT
 
-DO CONCURRENT(k=2:order, ii=1:nrow)
-  ans(ii, k + 1) = (o1**k) * ans(ii, k + 1)
+ans(1:nrow, 1:ncol) = 0.0_DFP
+!! the vertex modes are linear, so their second derivative is zero
+
+IF (order .LT. 2) RETURN
+
+! The Lobatto function of degree k >= 2 has
+! L_k'' = SQRT((2k - 1) / 2) * P_{k-1}'.
+! Column k of dp holds P_{k-1}'.
+CALL LegendreGradientEvalAll_(n=order - 1_I4B, x=temp(1:nrow), ans=dp, &
+                              nrow=nr, ncol=nc)
+
+DO k = 2, order
+  avar = fac * (o1**k) * SQRT((2.0_DFP * k - 1.0_DFP) / 2.0_DFP)
+  DO ii = 1, nrow
+    ans(ii, k + 1) = avar * dp(ii, k)
+  END DO
 END DO
 END PROCEDURE HeirarchicalLaplacianBasis_Line2_
 
