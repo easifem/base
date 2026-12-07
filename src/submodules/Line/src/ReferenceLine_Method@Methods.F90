@@ -306,9 +306,10 @@ IF (PRESENT(xij)) THEN
 ELSE
   IF (PRESENT(domainName)) THEN
     obj%domainName = UpperCase(domainName)
-    IF (obj%domainName .EQ. "UNIT" .OR. obj%domainName .EQ. "BIUNIT") THEN
-      obj%xij = RefCoord_Line(obj%domainName)
-    END IF
+    ! without xij only UNIT and BIUNIT have coordinates;
+    ! any other name falls back to BIUNIT
+    IF (obj%domainName .NE. "UNIT") obj%domainName = "BIUNIT"
+    obj%xij = RefCoord_Line(obj%domainName)
   ELSE
     obj%domainName = "BIUNIT"
     obj%xij = RefCoord_Line(obj%domainName)
@@ -407,11 +408,13 @@ END PROCEDURE Line_quality
 MODULE PROCEDURE RefLineCoord
 CHARACTER(1) :: astr
 
-astr = refline(1:1)
+! first letter, a blank for an empty name
+astr = refLine
 SELECT CASE (astr)
 CASE ("U", "u")
   ans(1, 1:2) = [0.0_DFP, 1.0_DFP]
-CASE ("B", "b")
+CASE DEFAULT
+  ! BIUNIT, also the fallback for an unknown name
   ans(1, 1:2) = [-1.0_DFP, 1.0_DFP]
 END SELECT
 END PROCEDURE RefLineCoord

@@ -451,13 +451,16 @@ END INTERFACE LineName
 !    `[-1, 1]`.
 !
 ! @note
-! With any other `domainName` and no `xij`, the routine keeps the name
-! but does not set `obj%xij`.
+! Without `xij`, any other `domainName`, such as `"GENERAL"`, falls back
+! to `"BIUNIT"` with the coordinates `[-1, 1]`.
+! To get a general line, pass `xij`.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|Line/examples/Initiate_test_1.F90)
+! - [test 2](|base|Line/examples/Initiate_test_2.F90):
+!   an unknown domain name without `xij`
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE Initiate_Ref_Line(obj, nsd, xij, domainName)
@@ -494,8 +497,8 @@ END INTERFACE Initiate
 !    `[0, 1]` and `"BIUNIT"` gives `[-1, 1]`. The default is `"BIUNIT"`.
 !
 ! @note
-! With `domainName="GENERAL"` and no `xij`, the routine leaves the
-! coordinates unset.
+! Without `xij`, any other `domainName`, such as `"GENERAL"`, falls back
+! to `"BIUNIT"` with the coordinates `[-1, 1]`.
 ! @endnote
 !
 ! Examples
@@ -673,11 +676,8 @@ END INTERFACE Quality_Line
 ! `"UNIT"` gives `[0, 1]`. `"BIUNIT"` gives `[-1, 1]`.
 !
 ! The routine reads only the first letter of `refLine`, in upper or
-! lower case.
-!
-! @warning
-! For any other first letter the routine leaves `ans` undefined.
-! @endwarning
+! lower case. A first letter `U` gives the unit line.
+! Any other name gives the biunit line `[-1, 1]`.
 !
 ! Formula:
 !   $$ \text{UNIT}: [0, 1], \quad \text{BIUNIT}: [-1, 1] $$
@@ -685,6 +685,8 @@ END INTERFACE Quality_Line
 ! Examples
 !
 ! - [test 1](|base|Line/examples/RefLineCoord_test_1.F90)
+! - [test 2](|base|Line/examples/RefLineCoord_test_2.F90):
+!   unknown names give the biunit line
 !
 ! See also: [[ReferenceLine]]
 
@@ -692,7 +694,7 @@ INTERFACE RefCoord_Line
   MODULE PURE FUNCTION RefLineCoord(refLine) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: refLine
     !! name of the reference line, `"UNIT"` or `"BIUNIT"`
-    !! lower case names are also accepted
+    !! lower case names are also accepted, other names give `"BIUNIT"`
     REAL(DFP) :: ans(1, 2)
     !! end point coordinates, `ans(1, 1)` is the first end point
   END FUNCTION RefLineCoord
