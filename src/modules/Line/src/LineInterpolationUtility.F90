@@ -2588,7 +2588,9 @@ END INTERFACE LagrangeLaplacianEvalAll_Line_
 !
 ! @note
 ! `xij` has one row, and the routine reads only that row.
-! The routine accepts `alpha`, `beta` and `lambda` but does not use them.
+! `poly%Jacobi` requires `alpha` and `beta`.
+! `poly%Ultraspherical` requires `lambda`.
+! Only a debug build checks that they are present.
 ! @endnote
 !
 ! @warning
@@ -2629,11 +2631,11 @@ INTERFACE OrthogonalBasisLaplacian_Line
     !! polynomial family, for example `poly%Monomial`
     !! there is no default
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical parameter, not used
+    !! ultraspherical parameter, needed by `poly%Ultraspherical`
     REAL(DFP) :: ans(SIZE(xij, 2), order + 1)
     !! second derivatives of the `order + 1` polynomials
     !! `ans(:, j)` is the `j`th polynomial at all points
@@ -2665,7 +2667,9 @@ END INTERFACE OrthogonalBasisLaplacian_Line
 ! @note
 ! `ans` must hold at least `SIZE(xij, 2)` rows and `order + 1` columns.
 ! `xij` has one row, and the routine reads only that row.
-! The routine accepts `alpha`, `beta` and `lambda` but does not use them.
+! `poly%Jacobi` requires `alpha` and `beta`.
+! `poly%Ultraspherical` requires `lambda`.
+! Only a debug build checks that they are present.
 ! @endnote
 !
 ! @warning
@@ -2702,11 +2706,11 @@ INTERFACE OrthogonalBasisLaplacian_Line_
     !! polynomial family, for example `poly%Monomial`
     !! there is no default
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical parameter, not used
+    !! ultraspherical parameter, needed by `poly%Ultraspherical`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! second derivatives of the `order + 1` polynomials.
     !! The routine writes `ans(1:nrow, 1:ncol)`.
@@ -3139,10 +3143,11 @@ END INTERFACE OrthogonalBasis_Line_
 ! If `refLine` is not recognised, `ans` is not set.
 ! A debug build stops with an error in this case.
 !
-! @note
-! The routine does not pass `alpha`, `beta` and `lambda` on, so they have
-! no effect.
-! @endnote
+! @warning
+! `poly%Jacobi` requires `alpha` and `beta`.
+! `poly%Ultraspherical` requires `lambda`.
+! Only a debug build checks that they are present.
+! @endwarning
 !
 ! Formula:
 !   $$ ans_{i,j,1} = \phi_j'(x_i) $$
@@ -3169,11 +3174,11 @@ INTERFACE OrthogonalBasisGradient_Line
     !! polynomial family, for example `poly%Monomial` or `poly%Legendre`.
     !! It has no default.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical parameter, not used
+    !! ultraspherical parameter, needed by `poly%Ultraspherical`
     REAL(DFP) :: ans(SIZE(xij, 2), order + 1, 1)
     !! derivatives of the `order + 1` polynomials.
     !! `ans(:, j, 1)` is the `j`th polynomial at all points.
@@ -3208,10 +3213,11 @@ END INTERFACE OrthogonalBasisGradient_Line
 ! If `refLine` is not recognised, `ans` stays untouched.
 ! A debug build stops with an error in this case.
 !
-! @note
-! The routine does not pass `alpha`, `beta` and `lambda` on, so they have
-! no effect.
-! @endnote
+! @warning
+! `poly%Jacobi` requires `alpha` and `beta`.
+! `poly%Ultraspherical` requires `lambda`.
+! Only a debug build checks that they are present.
+! @endwarning
 !
 ! Formula:
 !   $$ ans_{i,j,1} = \phi_j'(x_i) $$
@@ -3219,6 +3225,8 @@ END INTERFACE OrthogonalBasisGradient_Line
 ! Examples
 !
 ! - [test 1](|base|Line/examples/OrthogonalBasisGradient_Line__test_1.F90)
+! - [test 2](|base|Line/examples/OrthogonalBasisGradient_Line__test_2.F90):
+!   Jacobi and ultraspherical families
 !
 ! See also: [[OrthogonalBasisGradient_Line1]]
 
@@ -3237,11 +3245,11 @@ INTERFACE OrthogonalBasisGradient_Line_
     !! polynomial family, for example `poly%Monomial` or `poly%Legendre`.
     !! It has no default.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical parameter, not used
+    !! ultraspherical parameter, needed by `poly%Ultraspherical`
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
     !! derivatives of the `order + 1` polynomials.
     !! The routine writes `ans(1:dim1, 1:dim2, 1)`.
