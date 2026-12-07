@@ -1026,7 +1026,8 @@ END INTERFACE InterpolationPoint_Line_
 ! The Lobatto families include the end points. The Gauss families do not.
 !
 ! The layout is `"VEFC"` or `"INCREASING"`.
-! The routine reads only the first two letters.
+! The routine reads only the first letter, `"V"` or `"I"`.
+! The matrix form [[InterpolationPoint_Line1]] reads it in the same way.
 !
 ! - `"VEFC"` puts the two end points first, then the interior points in
 !   increasing order. It applies to `Equidistance` and the Lobatto families.
@@ -1038,10 +1039,6 @@ END INTERFACE InterpolationPoint_Line_
 ! In that case `ipType` and `layout` have no effect.
 !
 ! @note
-! `layout` must have at least two characters.
-! @endnote
-!
-! @note
 ! `GaussJacobi` and `GaussJacobiLobatto` need `alpha` and `beta`.
 ! The ultraspherical families need `lambda`.
 ! Debug builds check this. Release builds do not.
@@ -1050,6 +1047,8 @@ END INTERFACE InterpolationPoint_Line_
 ! Examples
 !
 ! - [test 2](|base|Line/examples/InterpolationPoint_Line_test_2.F90)
+! - [test 4](|base|Line/examples/InterpolationPoint_Line_test_4.F90):
+!   one-letter and mixed-case `layout`
 !
 ! See also: [[LineInterpolationUtility:InterpolationPoint_Line2_]]
 
@@ -1095,11 +1094,11 @@ END INTERFACE InterpolationPoint_Line
 ! 3. It maps the points to the segment.
 !
 ! `layout` sets the order of the points.
-! The routine reads only its first two letters.
+! The routine reads only its first letter, `"V"` or `"I"`.
 !
-! - With `Equidistance`, `"INCREASING"` sorts the points in ascending
+! - With `Equidistance`, `"I"` sorts the points in ascending
 !   order. Any other layout puts the two end points first.
-! - With a Lobatto family, `"VEFC"` puts the two end points first.
+! - With a Lobatto family, `"V"` puts the two end points first.
 !   Any other layout puts the end points first and last.
 ! - With the other Gauss families, `layout` has no effect.
 !
@@ -1120,6 +1119,8 @@ END INTERFACE InterpolationPoint_Line
 ! - [test 2](|base|Line/examples/InterpolationPoint_Line_test_2.F90)
 ! - [test 3](|base|Line/examples/InterpolationPoint_Line_test_3.F90):
 !   buffer larger than `order + 1`
+! - [test 4](|base|Line/examples/InterpolationPoint_Line_test_4.F90):
+!   one-letter and mixed-case `layout`
 !
 ! See also: [[InterpolationPoint_Line2]]
 
@@ -1137,7 +1138,7 @@ INTERFACE InterpolationPoint_Line_
     REAL(DFP), INTENT(IN) :: xij(2)
     !! coordinates of the first and the second end point
     CHARACTER(*), INTENT(IN) :: layout
-    !! point order: `"VEFC"`, `"INCREASING"` or `"DECREASING"`
+    !! order of the points, `"VEFC"` or `"INCREASING"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter, needed for the Jacobi families
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta

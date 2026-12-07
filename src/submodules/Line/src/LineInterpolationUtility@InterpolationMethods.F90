@@ -451,7 +451,7 @@ SELECT CASE (ipType)
 CASE (ipopt%Equidistance)
   CALL EquidistancePoint_Line_(xij=xij, order=order, tsize=tsize, ans=ans)
 
-  IF (layout(1:2) .EQ. "IN") CALL HeapSort(ans(1:tsize))
+  IF (layout(1:1) .EQ. "I") CALL HeapSort(ans(1:tsize))
 
 CASE (ipopt%GaussLegendre)
   CALL LegendreQuadrature(n=tsize, pt=ans, quadType=ipopt%Gauss)
@@ -505,7 +505,7 @@ CONTAINS
 SUBROUTINE handle_vefc
   REAL(DFP) :: t1
 
-  IF (layout(1:2) .EQ. "VE") THEN
+  IF (layout(1:1) .EQ. "V") THEN
     t1 = ans(order + 1)
     IF (order .GE. 2) THEN
       ans(3:tsize) = ans(2:tsize - 1)
