@@ -1105,6 +1105,7 @@ END INTERFACE InterpolationPoint_Line
 ! @note
 ! `ans` must hold at least `order + 1` entries.
 ! The routine does not allocate it.
+! It writes only `ans(1:tsize)` and leaves the other entries as they are.
 ! @endnote
 !
 ! @warning
@@ -1116,6 +1117,8 @@ END INTERFACE InterpolationPoint_Line
 ! Examples
 !
 ! - [test 2](|base|Line/examples/InterpolationPoint_Line_test_2.F90)
+! - [test 3](|base|Line/examples/InterpolationPoint_Line_test_3.F90):
+!   buffer larger than `order + 1`
 !
 ! See also: [[InterpolationPoint_Line2]]
 

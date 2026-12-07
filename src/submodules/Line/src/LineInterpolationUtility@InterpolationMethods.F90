@@ -508,7 +508,7 @@ SUBROUTINE handle_vefc
   IF (layout(1:2) .EQ. "VE") THEN
     t1 = ans(order + 1)
     IF (order .GE. 2) THEN
-      ans(3:) = ans(2:order)
+      ans(3:tsize) = ans(2:tsize - 1)
     END IF
     ans(2) = t1
   END IF
@@ -516,7 +516,11 @@ SUBROUTINE handle_vefc
 END SUBROUTINE handle_vefc
 
 SUBROUTINE handle_non_equidistance
-  CALL FromBiunitLine2Segment_(xin=ans, x1=xij(1), x2=xij(2), &
+  REAL(DFP) :: xin(tsize)
+  !! copy of the biunit points, avoids aliasing xin and ans
+
+  xin(1:tsize) = ans(1:tsize)
+  CALL FromBiunitLine2Segment_(xin=xin, x1=xij(1), x2=xij(2), &
                                ans=ans, tsize=tsize)
 END SUBROUTINE handle_non_equidistance
 
