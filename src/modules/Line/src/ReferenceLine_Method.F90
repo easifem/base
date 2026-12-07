@@ -21,8 +21,8 @@
 !
 ! ReferenceLine_ stores one intrinsic coordinate row even when nsd is larger.
 ! Constructors default to BIUNIT; specify domainName explicitly. Line_Quality
-! is a placeholder returning zero. Metadata identifiers distinguish element
-! order from node count.
+! returns 1 for a segment of positive length and 0 for a degenerate one.
+! Metadata identifiers distinguish element order from node count.
 !
 ! Arguments:
 !   None at module scope; see individual public interfaces.
@@ -636,18 +636,20 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Placeholder for the quality of a line element.
+! summary: Returns the quality of a line element.
 !
-! Always returns zero. It does not compute a quality measure yet.
-! It ignores all arguments.
+! A line has no shape distortion, so every measure gives the same value.
+! The result is 1 when the segment has a positive length.
+! The result is 0 for a degenerate segment, whose end points coincide.
+! The length comes from the first two columns of `xij`.
 !
-! @note
-! Do not use the result to judge a line element.
-! @endnote
+! Formula:
+!   $$ q = 1 \text{ if } \| x_2 - x_1 \| > 0, \quad q = 0 \text{ otherwise} $$
 !
 ! Examples
 !
 ! - [test 1](|base|Line/examples/Line_Quality_test_1.F90)
+! - [test 2](|base|Line/examples/Line_Quality_test_2.F90)
 !
 ! See also: [[Measure_Simplex_Line]]
 
@@ -656,11 +658,12 @@ INTERFACE Quality_Line
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference line element, not used
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! end point coordinates, not used
+    !! end point coordinates, one point per column
+    !! the size is (nsd, 2)
     INTEGER(I4B), INTENT(IN) :: measure
-    !! quality measure, not used
+    !! quality measure, not used: all measures agree for a line
     REAL(DFP) :: Ans
-    !! always zero
+    !! 1 for a segment of positive length, 0 for a degenerate one
   END FUNCTION Line_Quality
 END INTERFACE Quality_Line
 

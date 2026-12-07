@@ -21,7 +21,7 @@
 
 SUBMODULE(ReferenceLine_Method) Methods
 
-USE GlobalData, ONLY: Line, Line1, Line2, Line3, Line4, Line5, &
+USE GlobalData, ONLY: Line1, Line2, Line3, Line4, Line5, &
                       Line6, Point1, Equidistance
 
 USE BaseType, ONLY: TypeLineNameOpt
@@ -40,8 +40,6 @@ USE String_Class, ONLY: String
 USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
 
 USE Display_Method, ONLY: ToString
-
-USE InputUtility, ONLY: Input
 
 IMPLICIT NONE
 
@@ -394,11 +392,16 @@ END SELECT
 END PROCEDURE Measure_Simplex_Line
 
 !----------------------------------------------------------------------------
-!
+!                                                               Line_Quality
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Line_quality
-ans = 0.0_DFP
+! every segment of positive length is a perfect line element
+IF (Measure_Simplex_Line(refelem, xij) .GT. 0.0_DFP) THEN
+  ans = 1.0_DFP
+ELSE
+  ans = 0.0_DFP
+END IF
 END PROCEDURE Line_quality
 
 !----------------------------------------------------------------------------
@@ -435,8 +438,6 @@ END PROCEDURE GetEdgeConnectivity_Line
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Line1
-INTEGER(I4B) :: elemType0
-elemType0 = Input(default=Line, option=elemType)
 IF (PRESENT(faceElemType)) faceElemType(1:2) = Point1
 IF (PRESENT(tFaceNodes)) tFaceNodes(1:2) = 1_I4B
 END PROCEDURE GetFaceElemType_Line1
