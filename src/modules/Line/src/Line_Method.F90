@@ -122,23 +122,27 @@ END INTERFACE
 ! The routine returns `a`, `b` and `c` of the implicit equation
 ! `a*x + b*y + c = 0`.
 !
-! The routine divides the coefficients by `a**2 + b**2 + c**2`.
-! If that gives `a < 0`, it flips all three signs.
+! The routine divides the coefficients by `SQRT(a**2 + b**2)`.
+! Hence `(a, b)` is a unit normal of the line.
+! Then `a*x + b*y + c` is the signed distance of `(x, y)` from the line.
+! If `a < 0`, the routine flips all three signs.
 ! Hence `a` is never negative.
 !
-! @warning
-! If `p1` equals `p2`, the routine returns without setting `a`, `b`
-! and `c`. Check the line with [[line_exp_is_degenerate_nd]] first.
-! @endwarning
+! If `p1` equals `p2`, the line is degenerate.
+! Then `a`, `b` and `c` are all zero.
+! [[line_imp_is_degenerate_2d]] reports such a line as degenerate.
 !
 ! Formula:
-!   $$ax+by+c=0$$
+!   $$ax+by+c=0,\quad a^2+b^2=1$$
 !
 ! Examples
 !
 ! - [test 1](|base|Line/examples/line_exp2imp_2d_test_1.F90)
+! - [test 2](|base|Line/examples/line_exp2imp_2d_test_2.F90):
+!   unit normal form and a degenerate line
 !
-! See also: [[line_exp_is_degenerate_nd]], [[lines_exp_int_2d]]
+! See also: [[line_exp_is_degenerate_nd]], [[line_imp_is_degenerate_2d]],
+! [[lines_exp_int_2d]]
 
 INTERFACE
   MODULE PURE SUBROUTINE line_exp2imp_2d(p1, p2, a, b, c)
@@ -148,7 +152,7 @@ INTERFACE
     !! first point of the line, the first two entries are used
     REAL(kind=8), INTENT(in) :: p2(:)
     !! second point of the line, the first two entries are used
-  END SUBROUTINE
+  END SUBROUTINE line_exp2imp_2d
 END INTERFACE
 
 !----------------------------------------------------------------------------

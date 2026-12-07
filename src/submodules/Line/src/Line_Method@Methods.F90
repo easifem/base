@@ -34,11 +34,13 @@ END PROCEDURE line_exp_is_degenerate_nd
 
 MODULE PROCEDURE line_exp2imp_2d
 INTEGER(i4b), PARAMETER :: dim_num = 2
-REAL(dfp) norm
-!
-!  Take care of degenerate cases.
-!
+REAL(dfp) :: norm
+
+! a degenerate line gets a = b = c = 0
 IF (line_exp_is_degenerate_nd(dim_num, p1, p2)) THEN
+  a = 0.0_DFP
+  b = 0.0_DFP
+  c = 0.0_DFP
   RETURN
 END IF
 
@@ -46,9 +48,10 @@ a = p2(2) - p1(2)
 b = p1(1) - p2(1)
 c = p2(1) * p1(2) - p1(1) * p2(2)
 
-norm = a * a + b * b + c * c
+! unit normal form: (a, b) has length one
+norm = HYPOT(a, b)
 
-IF (0.0D+00 < norm) THEN
+IF (0.0_DFP < norm) THEN
   a = a / norm
   b = b / norm
   c = c / norm
