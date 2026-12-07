@@ -2821,6 +2821,8 @@ END INTERFACE BasisEvalAll_Line
 ! Examples
 !
 ! - [test 2](|base|Line/examples/BasisEvalAll_Line_test_2.F90)
+! - [test 3](|base|Line/examples/BasisEvalAll_Line_test_3.F90):
+!   `refLine` in upper and lower case
 !
 ! See also: [[BasisEvalAll_Line1]], [[BasisEvalAll_Line2_]]
 

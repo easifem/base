@@ -62,6 +62,7 @@ REAL(DFP) :: temp(1, 100), x1(1)
 tsize = order + 1
 
 #ifdef DEBUG_VER
+astr = UpperCase(refLine(1:1))
 isok = astr .EQ. "B"
 CALL AssertError1(isok, myName, modName, __LINE__, &
                   "refLine should be BIUNIT")
