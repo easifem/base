@@ -517,8 +517,10 @@ SUBROUTINE handle_vefc
 END SUBROUTINE handle_vefc
 
 SUBROUTINE handle_non_equidistance
-  REAL(DFP) :: xin(tsize)
+  REAL(DFP) :: xin(order + 1)
   !! copy of the biunit points, avoids aliasing xin and ans
+  !! the size is order + 1 (= tsize), since the INTENT(OUT) tsize
+  !! cannot appear in a specification expression
 
   xin(1:tsize) = ans(1:tsize)
   CALL FromBiunitLine2Segment_(xin=xin, x1=xij(1), x2=xij(2), &
