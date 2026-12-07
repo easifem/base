@@ -876,15 +876,13 @@ END INTERFACE EquidistancePoint_Line_
 ! Debug builds check this. Release builds do not.
 ! @endnote
 !
-! @warning
-! The Gauss and Lobatto families support at most 64 points.
-! @endwarning
-!
 ! Examples
 !
 ! - [test 1](|base|Line/examples/InterpolationPoint_Line_test_1.F90)
 ! - [test 2](|base|Line/examples/InterpolationPoint_Line_test_2.F90) with
 !   a two-row `xij`
+! - [test 5](|base|Line/examples/InterpolationPoint_Line_test_5.F90):
+!   order 70
 !
 ! See also: [[LineInterpolationUtility:InterpolationPoint_Line1_]]
 
@@ -964,13 +962,11 @@ END INTERFACE InterpolationPoint_Line
 ! Debug builds check this. Release builds do not.
 ! @endnote
 !
-! @warning
-! The Gauss and Lobatto families support at most 64 points.
-! @endwarning
-!
 ! Examples
 !
 ! - [test 1](|base|Line/examples/InterpolationPoint_Line__test_1.F90)
+! - [test 5](|base|Line/examples/InterpolationPoint_Line_test_5.F90):
+!   order 70
 !
 ! See also: [[LineInterpolationUtility:InterpolationPoint_Line1]]
 
@@ -2746,11 +2742,6 @@ END INTERFACE OrthogonalBasisLaplacian_Line_
 ! A release build does not check `refLine` and ignores it.
 ! @endnote
 !
-! @warning
-! For a family other than `poly%Monomial`, `order` must be at most 99.
-! The routine keeps the values in a work array of 100 entries.
-! @endwarning
-!
 ! Returns:
 !   ans : REAL(DFP) - basis values, size `order + 1`
 !
@@ -2760,6 +2751,8 @@ END INTERFACE OrthogonalBasisLaplacian_Line_
 ! Examples
 !
 ! - [test 2](|base|Line/examples/BasisEvalAll_Line_test_2.F90)
+! - [test 4](|base|Line/examples/BasisEvalAll_Line_test_4.F90):
+!   Legendre basis of order 120
 !
 ! See also: [[BasisEvalAll_Line1_]], [[BasisEvalAll_Line2]]
 
@@ -2811,11 +2804,6 @@ END INTERFACE BasisEvalAll_Line
 ! A release build does not check `refLine` and ignores it.
 ! @endnote
 !
-! @warning
-! For a family other than `poly%Monomial`, `order` must be at most 99.
-! The routine keeps the values in a work array of 100 entries.
-! @endwarning
-!
 ! Formula:
 !   $$ ans_j = \phi_{j-1}(x) $$
 !
@@ -2824,6 +2812,8 @@ END INTERFACE BasisEvalAll_Line
 ! - [test 2](|base|Line/examples/BasisEvalAll_Line_test_2.F90)
 ! - [test 3](|base|Line/examples/BasisEvalAll_Line_test_3.F90):
 !   `refLine` in upper and lower case
+! - [test 4](|base|Line/examples/BasisEvalAll_Line_test_4.F90):
+!   Legendre basis of order 120
 !
 ! See also: [[BasisEvalAll_Line1]], [[BasisEvalAll_Line2_]]
 

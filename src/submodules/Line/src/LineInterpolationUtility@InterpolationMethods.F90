@@ -301,7 +301,8 @@ MODULE PROCEDURE InterpolationPoint_Line1_
 CHARACTER(*), PARAMETER :: myName = "InterpolationPoint_Line1_()"
 #endif
 
-REAL(DFP) :: temp(64)
+REAL(DFP) :: temp(order + 1)
+!! points on the biunit line, one per degree of freedom
 
 IF (order .EQ. math%zero_i) THEN
   CALL EquidistancePoint_Line_(xij=xij, order=order, ans=ans, nrow=nrow, &
