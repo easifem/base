@@ -180,10 +180,11 @@ END INTERFACE
 ! The result is the smallest point count that integrates a polynomial of
 ! degree `order` exactly. The count depends on `quadType`.
 !
-! 1. For the Gauss rules (Legendre, Chebyshev, Jacobi and
+! 1. For the Gauss rules (`Gauss`, Legendre, Chebyshev, Jacobi and
 !    Ultraspherical), the result is `1 + order / 2`.
-! 2. For the Gauss-Radau rules, left or right, the result is
-!    `2 + (order - 1) / 2`.
+! 2. For the Gauss-Radau rules, left, right or without a side, the
+!    result is `2 + (order - 1) / 2`. This includes `GaussRadau`,
+!    `GaussRadauLeft` and `GaussRadauRight`.
 ! 3. For any other `quadType`, such as a Lobatto rule, the result is
 !    `2 + order / 2`.
 !
@@ -197,6 +198,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Line/examples/QuadratureNumber_Line_test_1.F90)
+! - [test 2](|base|Line/examples/QuadratureNumber_Line_test_2.F90):
+!   generic names and Radau rules without a side
 !
 ! See also: [[LineInterpolationUtility:QuadraturePoint_Line]]
 
@@ -3966,6 +3969,8 @@ END INTERFACE BasisGradientEvalAll_Line_
 !
 ! - [test 1](|base|Line/examples/QuadraturePoint_Line_test_1.F90) with
 !   a Lobatto rule on the biunit interval
+! - [test 2](|base|Line/examples/QuadraturePoint_Line_test_2.F90):
+!   the generic types give the Legendre rules
 !
 ! See also: [[QuadraturePoint_Line2]], [[QuadratureNumber_Line]]
 
@@ -4214,15 +4219,21 @@ END INTERFACE QuadraturePoint_Line
 ! The Legendre, Chebyshev, Jacobi and ultraspherical families are
 ! available.
 ! Each family has a Gauss, a left Radau, a right Radau and a Lobatto rule.
+! A Radau type without a side, such as `GaussLegendreRadau`, gives the
+! left Radau rule.
+!
+! The generic types `Gauss`, `GaussRadau`, `GaussRadauLeft`,
+! `GaussRadauRight` and `GaussLobatto` give the Legendre rules.
+! For example, `GaussLobatto` gives the same points as
+! `GaussLegendreLobatto`.
 !
 ! The Jacobi rules need `alpha` and `beta`.
 ! The ultraspherical rules need `lambda`.
 ! A debug build checks this.
 !
 ! @note
-! The routine does not check `quadType` in a release build.
-! For an unknown type, the routine does not fill `ans`.
-! A debug build stops with an error.
+! For an unknown `quadType`, such as `-1` or `Equidistance`, the routine
+! stops with an error in every build.
 ! @endnote
 !
 ! Formula:
@@ -4231,6 +4242,8 @@ END INTERFACE QuadraturePoint_Line
 ! Examples
 !
 ! - [test 1](|base|Line/examples/QuadraturePoint_Line__test_1.F90)
+! - [test 2](|base|Line/examples/QuadraturePoint_Line_test_2.F90):
+!   the generic types give the Legendre rules
 !
 ! See also: [[QuadraturePoint_Line3]], [[QuadratureNumber_Line]]
 

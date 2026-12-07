@@ -39,12 +39,17 @@ CONTAINS
 
 MODULE PROCEDURE QuadratureNumber_Line
 SELECT CASE (quadType)
-CASE (qpopt%GaussLegendre, qpopt%GaussChebyshev, &
+CASE (qpopt%Gauss, qpopt%GaussLegendre, qpopt%GaussChebyshev, &
       qpopt%GaussJacobi, qpopt%GaussUltraspherical)
   ans = 1_I4B + INT(order / 2, kind=I4B)
-CASE (qpopt%GaussLegendreRadauRight, qpopt%GaussLegendreRadauLeft, &
+CASE (qpopt%GaussRadau, qpopt%GaussRadauLeft, qpopt%GaussRadauRight, &
+      qpopt%GaussLegendreRadau, &
+      qpopt%GaussLegendreRadauRight, qpopt%GaussLegendreRadauLeft, &
+      qpopt%GaussChebyshevRadau, &
       qpopt%GaussChebyshevRadauLeft, qpopt%GaussChebyshevRadauRight, &
+      qpopt%GaussJacobiRadau, &
       qpopt%GaussJacobiRadauLeft, qpopt%GaussJacobiRadauRight, &
+      qpopt%GaussUltraSphericalRadau, &
       qpopt%GaussUltraSphericalRadauLeft, qpopt%GaussUltraSphericalRadauRight)
   ans = 2_I4B + INT((order - 1) / 2, kind=I4B)
 CASE DEFAULT
@@ -157,7 +162,7 @@ ncol = 0
 
 #ifdef DEBUG_VER
 SELECT CASE (quadType)
-CASE (ipopt%GaussJacobi, ipopt%GaussJacobiLobatto, &
+CASE (ipopt%GaussJacobi, ipopt%GaussJacobiLobatto, ipopt%GaussJacobiRadau, &
       ipopt%GaussJacobiRadauLeft, ipopt%GaussJacobiRadauRight)
 
   isok = PRESENT(alpha) .AND. PRESENT(beta)
@@ -165,11 +170,15 @@ CASE (ipopt%GaussJacobi, ipopt%GaussJacobiLobatto, &
             "alpha and beta should be present for quadType=ipopt%GaussJacobi")
 
 CASE (ipopt%GaussUltraSpherical, ipopt%GaussUltraSphericalLobatto, &
+      ipopt%GaussUltraSphericalRadau, &
       ipopt%GaussUltraSphericalRadauLeft, ipopt%GaussUltraSphericalRadauRight)
 
   isok = PRESENT(lambda)
   CALL AssertError1(isok, myName, modName, __LINE__, &
             "lambda should be present for quadType=ipopt%GaussUltraspherical")
+
+CASE DEFAULT
+  ! the other rules need no parameter
 END SELECT
 #endif
 
@@ -187,19 +196,22 @@ IF (isok) changeLayout = .TRUE.
 
 SELECT CASE (quadType)
 
-CASE (ipopt%GaussLegendre)
+! the generic names Gauss, GaussRadau, ... mean the Legendre family;
+! a Radau rule without a side means the left one
+CASE (ipopt%Gauss, ipopt%GaussLegendre)
   CALL LegendreQuadrature(n=np, pt=ans(1, 1:ncol), wt=ans(nrow, 1:ncol), &
                           quadType=ipopt%Gauss)
 
-CASE (ipopt%GaussLegendreRadauLeft)
+CASE (ipopt%GaussRadau, ipopt%GaussRadauLeft, ipopt%GaussLegendreRadau, &
+      ipopt%GaussLegendreRadauLeft)
   CALL LegendreQuadrature(n=np, pt=ans(1, 1:ncol), wt=ans(nrow, 1:ncol), &
                           quadType=ipopt%GaussRadauLeft)
 
-CASE (ipopt%GaussLegendreRadauRight)
+CASE (ipopt%GaussRadauRight, ipopt%GaussLegendreRadauRight)
   CALL LegendreQuadrature(n=np, pt=ans(1, 1:ncol), wt=ans(nrow, 1:ncol), &
                           quadType=ipopt%GaussRadauRight)
 
-CASE (ipopt%GaussLegendreLobatto)
+CASE (ipopt%GaussLobatto, ipopt%GaussLegendreLobatto)
   CALL LegendreQuadrature(n=np, pt=ans(1, 1:ncol), wt=ans(nrow, 1:ncol), &
                           quadType=ipopt%GaussLobatto)
 
@@ -207,7 +219,7 @@ CASE (ipopt%GaussChebyshev)
   CALL Chebyshev1Quadrature(n=np, pt=ans(1, 1:ncol), wt=ans(nrow, 1:ncol), &
                             quadType=ipopt%Gauss)
 
-CASE (ipopt%GaussChebyshevRadauLeft)
+CASE (ipopt%GaussChebyshevRadau, ipopt%GaussChebyshevRadauLeft)
   CALL Chebyshev1Quadrature(n=np, pt=ans(1, 1:ncol), wt=ans(nrow, 1:ncol), &
                             quadType=ipopt%GaussRadauLeft)
 
@@ -223,7 +235,7 @@ CASE (ipopt%GaussJacobi)
   CALL JacobiQuadrature(n=np, pt=ans(1, 1:ncol), wt=ans(nrow, 1:ncol), &
                         quadType=ipopt%Gauss, alpha=alpha, beta=beta)
 
-CASE (ipopt%GaussJacobiRadauLeft)
+CASE (ipopt%GaussJacobiRadau, ipopt%GaussJacobiRadauLeft)
   CALL JacobiQuadrature(n=np, pt=ans(1, 1:ncol), wt=ans(nrow, 1:ncol), &
                         quadType=ipopt%GaussRadauLeft, alpha=alpha, beta=beta)
 
@@ -239,7 +251,7 @@ CASE (ipopt%GaussUltraspherical)
 CALL UltrasphericalQuadrature(n=np, pt=ans(1, 1:ncol), wt=ans(nrow, 1:ncol), &
                                 quadType=ipopt%Gauss, lambda=lambda)
 
-CASE (ipopt%GaussUltrasphericalRadauLeft)
+CASE (ipopt%GaussUltrasphericalRadau, ipopt%GaussUltrasphericalRadauLeft)
 CALL UltrasphericalQuadrature(n=np, pt=ans(1, 1:ncol), wt=ans(nrow, 1:ncol), &
                                 quadType=ipopt%GaussRadauLeft, lambda=lambda)
 
@@ -251,11 +263,10 @@ CASE (ipopt%GaussUltrasphericalLobatto)
 CALL UltrasphericalQuadrature(n=np, pt=ans(1, 1:ncol), wt=ans(nrow, 1:ncol), &
                                 quadType=ipopt%GaussLobatto, lambda=lambda)
 
-#ifdef DEBUG_VER
 CASE DEFAULT
-  CALL AssertError1(.FALSE., myName, modName, __LINE__, &
-                    "Unknown iptype")
-#endif
+  ! stop in every build: ans would stay unset
+  ERROR STOP "LineInterpolationUtility@QuadratureMethods.F90:"// &
+    "QuadraturePoint_Line1_: unknown quadType"
 END SELECT
 
 IF (changeLayout) THEN
