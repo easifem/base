@@ -2584,7 +2584,8 @@ END INTERFACE LagrangeLaplacianEvalAll_Line_
 ! 1. `"BIUNIT"` means the interval [-1, 1].
 !    The routine returns the plain second derivatives.
 ! 2. `"UNIT"` means the interval [0, 1].
-!    The routine returns the second derivatives scaled by 2.
+!    The routine maps the points to [-1, 1].
+!    It then multiplies the second derivatives by 4.
 !
 ! @note
 ! `xij` has one row, and the routine reads only that row.
@@ -2596,11 +2597,6 @@ END INTERFACE LagrangeLaplacianEvalAll_Line_
 ! @warning
 ! Only `poly%Monomial` works.
 ! The other families call empty routines and leave `ans` undefined.
-! @endwarning
-!
-! @warning
-! The chain rule for `"UNIT"` needs a factor 4, not 2.
-! The result for `"UNIT"` is wrong by a factor 2.
 ! @endwarning
 !
 ! Returns:
@@ -2662,7 +2658,8 @@ END INTERFACE OrthogonalBasisLaplacian_Line
 ! 1. `"BIUNIT"` means the interval [-1, 1].
 !    The routine writes the plain second derivatives.
 ! 2. `"UNIT"` means the interval [0, 1].
-!    The routine writes the second derivatives scaled by 2.
+!    The routine maps the points to [-1, 1].
+!    It then multiplies the second derivatives by 4.
 !
 ! @note
 ! `ans` must hold at least `SIZE(xij, 2)` rows and `order + 1` columns.
@@ -2677,17 +2674,14 @@ END INTERFACE OrthogonalBasisLaplacian_Line
 ! The other families call empty routines and leave `ans` undefined.
 ! @endwarning
 !
-! @warning
-! The chain rule for `"UNIT"` needs a factor 4, not 2.
-! The result for `"UNIT"` is wrong by a factor 2.
-! @endwarning
-!
 ! Formula:
 !   $$ L_{ij} = \phi_{j-1}''(x_i) $$
 !
 ! Examples
 !
 ! - [test 1](|base|Line/examples/OrthogonalBasisLaplacian_Line__test_1.F90)
+! - [test 2](|base|Line/examples/OrthogonalBasisLaplacian_Line__test_2.F90):
+!   unit line
 !
 ! See also: [[OrthogonalBasisLaplacian_Line1]]
 
@@ -4379,7 +4373,7 @@ END INTERFACE HeirarchicalBasisLaplacian_Line_
 ! 1. For `"B"`, `xij` lies on the biunit interval `[-1, 1]`.
 ! 2. For `"U"`, `xij` lies on the unit interval `[0, 1]`.
 !    The routine maps the points to the biunit interval and multiplies
-!    the result by 2.
+!    the result by 4.
 ! 3. For any other letter, the result is not filled.
 !
 ! Then it multiplies column `k + 1` by `orient**(k - 1)` for each degree
@@ -4437,7 +4431,7 @@ END INTERFACE HeirarchicalBasisLaplacian_Line
 ! 1. For `"B"`, `xij` lies on the biunit interval `[-1, 1]`.
 ! 2. For `"U"`, `xij` lies on the unit interval `[0, 1]`.
 !    The routine maps the points to the biunit interval and multiplies
-!    the result by 2.
+!    the result by 4.
 ! 3. For any other letter, it sets `nrow` and `ncol` to 0.
 !
 ! Then it multiplies column `k + 1` by `orient**(k - 1)` for each degree

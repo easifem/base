@@ -221,7 +221,7 @@ CASE ("U")
                                  alpha=alpha, beta=beta, lambda=lambda)
 
   DO CONCURRENT(ii=1:nrow, jj=1:ncol)
-    ans(ii, jj) = ans(ii, jj) * 2.0_DFP
+    ans(ii, jj) = ans(ii, jj) * 4.0_DFP
   END DO
 
 CASE ("B")
