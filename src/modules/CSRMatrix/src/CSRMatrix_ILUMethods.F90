@@ -179,8 +179,10 @@ END INTERFACE getILUT
 ! holds the new number of each unknown.
 !
 ! The factors come back in Modified Sparse Row (MSR) format, in `ALU` and
-! `JLU`. The routine allocates both arrays and makes them larger until
-! the factors fit. `ALU(1:n)` holds the inverse of the diagonal of `U`,
+! `JLU`. The routine allocates both arrays with size `nnz + n + 1`,
+! where `nnz` is the number of nonzeros of `obj`. If the factors do not
+! fit, the routine doubles the size and tries again, at most 30 times.
+! `ALU(1:n)` holds the inverse of the diagonal of `U`,
 ! where `n` is the number of rows. Row `i` holds the strictly lower part
 ! of row `i` of `L` first, then the upper part of row `i` of `U`. The
 ! unit diagonal of `L` is not stored. `JU(i)` gives the position in `ALU`
@@ -201,12 +203,18 @@ END INTERFACE getILUT
 !
 ! @note
 ! On any error the routine prints a message and stops the program. Errors
-! are a zero row, an invalid `lfil` and a wrong input matrix.
+! are a zero row, an invalid `lfil` and a wrong input matrix. Too small
+! an array after 30 tries is also an error.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-08: The first size of `ALU` and `JLU` is `nnz + n + 1`,
+!     and the size doubles on each retry. Small matrices no longer hang.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUTP_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/getILUTP_test_2.F90)
 !
 ! See also: [[csrMat_getILUTP2]], [[csrMat_getILUT1]]
 
@@ -275,6 +283,7 @@ END INTERFACE getILUTP
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUTP_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/getILUTP_test_2.F90)
 !
 ! See also: [[csrMat_getILUTP1]]
 
@@ -324,8 +333,10 @@ END INTERFACE getILUTP
 ! threshold. With `alpha = 1` it is MILU with threshold.
 !
 ! The factors come back in Modified Sparse Row (MSR) format, in `ALU` and
-! `JLU`. The routine allocates both arrays and makes them larger until
-! the factors fit. It tries at most five times. `ALU(1:n)` holds the
+! `JLU`. The routine allocates both arrays with size `nnz + n + 1`,
+! where `nnz` is the number of nonzeros of `obj`. If the factors do not
+! fit, the routine doubles the size and tries again, at most 30 times.
+! `ALU(1:n)` holds the
 ! inverse of the diagonal of `U`, where `n` is the number of rows. Row
 ! `i` holds the strictly lower part of row `i` of `L` first, then the
 ! upper part of row `i` of `U`. The unit diagonal of `L` is not stored.
@@ -338,13 +349,19 @@ END INTERFACE getILUTP
 !
 ! @note
 ! On any error the routine prints a message and stops the program. Errors
-! are a zero row and a wrong input matrix. Too small an array after five
+! are a zero row and a wrong input matrix. Too small an array after 30
 ! tries is also an error.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-08: The first size of `ALU` and `JLU` is `nnz + n + 1`,
+!     and the size doubles on each retry, at most 30 times. Small
+!     matrices no longer fail.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUD_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/getILUD_test_2.F90)
 !
 ! See also: [[csrMat_getILUD2]], [[csrMat_getILUDP1]]
 
@@ -389,13 +406,14 @@ END INTERFACE getILUD
 !
 ! @note
 ! On any error the routine prints a message and stops the program. Errors
-! are a zero row and a wrong input matrix. Too small an array after five
+! are a zero row and a wrong input matrix. Too small an array after 30
 ! tries is also an error.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUD_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/getILUD_test_2.F90)
 !
 ! See also: [[csrMat_getILUD1]]
 
@@ -449,8 +467,10 @@ END INTERFACE getILUD
 ! holds the new number of each unknown.
 !
 ! The factors come back in Modified Sparse Row (MSR) format, in `ALU` and
-! `JLU`. The routine allocates both arrays and makes them larger until
-! the factors fit. `ALU(1:n)` holds the inverse of the diagonal of `U`,
+! `JLU`. The routine allocates both arrays with size `nnz + n + 1`,
+! where `nnz` is the number of nonzeros of `obj`. If the factors do not
+! fit, the routine doubles the size and tries again, at most 30 times.
+! `ALU(1:n)` holds the inverse of the diagonal of `U`,
 ! where `n` is the number of rows. Row `i` holds the strictly lower part
 ! of row `i` of `L` first, then the upper part of row `i` of `U`. The
 ! unit diagonal of `L` is not stored. `JU(i)` gives the position in `ALU`
@@ -471,12 +491,19 @@ END INTERFACE getILUD
 !
 ! @note
 ! On any error the routine prints a message and stops the program. Errors
-! are a zero row and a wrong input matrix.
+! are a zero row and a wrong input matrix. Too small an array after 30
+! tries is also an error.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-08: The first size of `ALU` and `JLU` is `nnz + n + 1`,
+!     and the size doubles on each retry. Small matrices no longer
+!     hang. A zero row stops the routine instead of a retry.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUDP_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/getILUDP_test_2.F90)
 !
 ! See also: [[csrMat_getILUDP2]], [[csrMat_getILUD1]]
 
@@ -545,6 +572,7 @@ END INTERFACE getILUDP
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUDP_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/getILUDP_test_2.F90)
 !
 ! See also: [[csrMat_getILUDP1]]
 
@@ -588,8 +616,10 @@ END INTERFACE getILUDP
 ! level 0.
 !
 ! The factors come back in Modified Sparse Row (MSR) format, in `ALU` and
-! `JLU`. The routine allocates both arrays and makes them larger until
-! the factors fit. `ALU(1:n)` holds the inverse of the diagonal of `U`,
+! `JLU`. The routine allocates both arrays with size `nnz + n + 1`,
+! where `nnz` is the number of nonzeros of `obj`. If the factors do not
+! fit, the routine doubles the size and tries again, at most 30 times.
+! `ALU(1:n)` holds the inverse of the diagonal of `U`,
 ! where `n` is the number of rows. Row `i` holds the strictly lower part
 ! of row `i` of `L` first, then the upper part of row `i` of `U`. The
 ! unit diagonal of `L` is not stored. `JU(i)` gives the position in `ALU`
@@ -606,12 +636,19 @@ END INTERFACE getILUDP
 !
 ! @note
 ! On any error the routine prints a message and stops the program. Errors
-! are a zero row, an invalid `lfil` and a wrong input matrix.
+! are a zero row, an invalid `lfil` and a wrong input matrix. Too small
+! an array after 30 tries is also an error.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-08: The first size of `ALU` and `JLU` is `nnz + n + 1`,
+!     and the size doubles on each retry. Small matrices no longer hang
+!     or write past the end of `JLU`.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUK_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/getILUK_test_2.F90)
 !
 ! See also: [[csrMat_getILUK2]]
 
@@ -670,6 +707,7 @@ END INTERFACE getILUK
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUK_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/getILUK_test_2.F90)
 !
 ! See also: [[csrMat_getILUK1]]
 
