@@ -27,6 +27,6 @@ CALL OK(SIZE(high%xij, 2) == 3, "Quadratic line has three nodes")
 CALL OK(ABS(Measure_Simplex_Line(ref, x)-2.0_DFP) < 1.0E-12_DFP, &
   "Segment length")
 q = Line_Quality(ref, x, measure=1_I4B)
-CALL OK(q == 0.0_DFP .AND. Quality_Line(ref, x, 1_I4B) == q, &
-  "Quality routine currently returns its placeholder value")
+CALL OK(q == 1.0_DFP .AND. Quality_Line(ref, x, 1_I4B) == q, &
+  "Quality of a segment of positive length is one")
 END PROGRAM main

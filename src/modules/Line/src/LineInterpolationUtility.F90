@@ -22,8 +22,9 @@
 ! Points are columns of coordinate arrays; basis values have point rows and
 ! basis columns. Gradient element wrappers add a final coordinate axis. The
 ! public spelling Heirarchical is retained. Named polynomial Laplacians are
-! unimplemented in the Polynomial backends; monomial Laplacians work on
-! BIUNIT.
+! unimplemented in the Polynomial backends; monomial Laplacians work.
+! The hierarchical Laplacian computes the Lobatto second derivatives in
+! this module, so it works too.
 !
 ! Arguments:
 !   None at module scope; see individual public interfaces.
@@ -179,10 +180,11 @@ END INTERFACE
 ! The result is the smallest point count that integrates a polynomial of
 ! degree `order` exactly. The count depends on `quadType`.
 !
-! 1. For the Gauss rules (Legendre, Chebyshev, Jacobi and
+! 1. For the Gauss rules (`Gauss`, Legendre, Chebyshev, Jacobi and
 !    Ultraspherical), the result is `1 + order / 2`.
-! 2. For the Gauss-Radau rules, left or right, the result is
-!    `2 + (order - 1) / 2`.
+! 2. For the Gauss-Radau rules, left, right or without a side, the
+!    result is `2 + (order - 1) / 2`. This includes `GaussRadau`,
+!    `GaussRadauLeft` and `GaussRadauRight`.
 ! 3. For any other `quadType`, such as a Lobatto rule, the result is
 !    `2 + order / 2`.
 !
@@ -196,6 +198,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Line/examples/QuadratureNumber_Line_test_1.F90)
+! - [test 2](|base|Line/examples/QuadratureNumber_Line_test_2.F90):
+!   generic names and Radau rules without a side
 !
 ! See also: [[LineInterpolationUtility:QuadraturePoint_Line]]
 
@@ -875,15 +879,13 @@ END INTERFACE EquidistancePoint_Line_
 ! Debug builds check this. Release builds do not.
 ! @endnote
 !
-! @warning
-! The Gauss and Lobatto families support at most 64 points.
-! @endwarning
-!
 ! Examples
 !
 ! - [test 1](|base|Line/examples/InterpolationPoint_Line_test_1.F90)
 ! - [test 2](|base|Line/examples/InterpolationPoint_Line_test_2.F90) with
 !   a two-row `xij`
+! - [test 5](|base|Line/examples/InterpolationPoint_Line_test_5.F90):
+!   order 70
 !
 ! See also: [[LineInterpolationUtility:InterpolationPoint_Line1_]]
 
@@ -963,13 +965,11 @@ END INTERFACE InterpolationPoint_Line
 ! Debug builds check this. Release builds do not.
 ! @endnote
 !
-! @warning
-! The Gauss and Lobatto families support at most 64 points.
-! @endwarning
-!
 ! Examples
 !
 ! - [test 1](|base|Line/examples/InterpolationPoint_Line__test_1.F90)
+! - [test 5](|base|Line/examples/InterpolationPoint_Line_test_5.F90):
+!   order 70
 !
 ! See also: [[LineInterpolationUtility:InterpolationPoint_Line1]]
 
@@ -1025,7 +1025,8 @@ END INTERFACE InterpolationPoint_Line_
 ! The Lobatto families include the end points. The Gauss families do not.
 !
 ! The layout is `"VEFC"` or `"INCREASING"`.
-! The routine reads only the first two letters.
+! The routine reads only the first letter, `"V"` or `"I"`.
+! The matrix form [[InterpolationPoint_Line1]] reads it in the same way.
 !
 ! - `"VEFC"` puts the two end points first, then the interior points in
 !   increasing order. It applies to `Equidistance` and the Lobatto families.
@@ -1037,10 +1038,6 @@ END INTERFACE InterpolationPoint_Line_
 ! In that case `ipType` and `layout` have no effect.
 !
 ! @note
-! `layout` must have at least two characters.
-! @endnote
-!
-! @note
 ! `GaussJacobi` and `GaussJacobiLobatto` need `alpha` and `beta`.
 ! The ultraspherical families need `lambda`.
 ! Debug builds check this. Release builds do not.
@@ -1049,6 +1046,8 @@ END INTERFACE InterpolationPoint_Line_
 ! Examples
 !
 ! - [test 2](|base|Line/examples/InterpolationPoint_Line_test_2.F90)
+! - [test 4](|base|Line/examples/InterpolationPoint_Line_test_4.F90):
+!   one-letter and mixed-case `layout`
 !
 ! See also: [[LineInterpolationUtility:InterpolationPoint_Line2_]]
 
@@ -1094,17 +1093,18 @@ END INTERFACE InterpolationPoint_Line
 ! 3. It maps the points to the segment.
 !
 ! `layout` sets the order of the points.
-! The routine reads only its first two letters.
+! The routine reads only its first letter, `"V"` or `"I"`.
 !
-! - With `Equidistance`, `"INCREASING"` sorts the points in ascending
+! - With `Equidistance`, `"I"` sorts the points in ascending
 !   order. Any other layout puts the two end points first.
-! - With a Lobatto family, `"VEFC"` puts the two end points first.
+! - With a Lobatto family, `"V"` puts the two end points first.
 !   Any other layout puts the end points first and last.
 ! - With the other Gauss families, `layout` has no effect.
 !
 ! @note
 ! `ans` must hold at least `order + 1` entries.
 ! The routine does not allocate it.
+! It writes only `ans(1:tsize)` and leaves the other entries as they are.
 ! @endnote
 !
 ! @warning
@@ -1116,6 +1116,10 @@ END INTERFACE InterpolationPoint_Line
 ! Examples
 !
 ! - [test 2](|base|Line/examples/InterpolationPoint_Line_test_2.F90)
+! - [test 3](|base|Line/examples/InterpolationPoint_Line_test_3.F90):
+!   buffer larger than `order + 1`
+! - [test 4](|base|Line/examples/InterpolationPoint_Line_test_4.F90):
+!   one-letter and mixed-case `layout`
 !
 ! See also: [[InterpolationPoint_Line2]]
 
@@ -1133,7 +1137,7 @@ INTERFACE InterpolationPoint_Line_
     REAL(DFP), INTENT(IN) :: xij(2)
     !! coordinates of the first and the second end point
     CHARACTER(*), INTENT(IN) :: layout
-    !! point order: `"VEFC"`, `"INCREASING"` or `"DECREASING"`
+    !! order of the points, `"VEFC"` or `"INCREASING"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter, needed for the Jacobi families
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -1820,10 +1824,10 @@ END INTERFACE LagrangeEvalAll_Line_
 ! The routine reads only the first row of `x`.
 ! @endnote
 !
-! @warning
-! If `coeff` is absent, do not set `firstCall` to `.FALSE.`.
-! The routine then has no coefficients to read.
-! @endwarning
+! @note
+! If `coeff` is absent, the routine always computes the coefficients.
+! It ignores `firstCall` then.
+! @endnote
 !
 ! Returns:
 !   ans : REAL(DFP) - values of the polynomials, size
@@ -1835,6 +1839,8 @@ END INTERFACE LagrangeEvalAll_Line_
 ! Examples
 !
 ! - [test 1](|base|Line/examples/LagrangeEvalAll_Line_test_1.F90)
+! - [test 3](|base|Line/examples/LagrangeEvalAll_Line_test_3.F90):
+!   `firstCall` false without `coeff`
 !
 ! See also: [[LagrangeEvalAll_Line1]], [[LagrangeEvalAll_Line2_]]
 
@@ -1904,10 +1910,10 @@ END INTERFACE LagrangeEvalAll_Line
 ! The routine reads only the first row of `x`.
 ! @endnote
 !
-! @warning
-! If `coeff` is absent, do not set `firstCall` to `.FALSE.`.
-! The routine then has no coefficients to read.
-! @endwarning
+! @note
+! If `coeff` is absent, the routine always computes the coefficients.
+! It ignores `firstCall` then.
+! @endnote
 !
 ! Formula:
 !   $$ \ell_j(x_i) = \delta_{ij}, \quad \sum_j \ell_j(x) = 1 $$
@@ -2072,10 +2078,10 @@ END INTERFACE LagrangeEvalAll_Line_
 ! The routine reads only the first row of `x`.
 ! @endnote
 !
-! @warning
-! If `coeff` is absent, do not set `firstCall` to `.FALSE.`.
-! The routine then has no coefficients to read.
-! @endwarning
+! @note
+! If `coeff` is absent, the routine always computes the coefficients.
+! It ignores `firstCall` then.
+! @endnote
 !
 ! Returns:
 !   ans : REAL(DFP) - gradients, size `(SIZE(x, 2), SIZE(xij, 2), 1)`
@@ -2087,6 +2093,8 @@ END INTERFACE LagrangeEvalAll_Line_
 !
 ! - [test 1](|base|Line/examples/LagrangeGradientEvalAll_Line_test_1.F90)
 ! - [test 2](|base|Line/examples/LagrangeGradientEvalAll_Line_test_2.F90)
+! - [test 3](|base|Line/examples/LagrangeEvalAll_Line_test_3.F90):
+!   `firstCall` false without `coeff`
 !
 ! See also: [[LagrangeGradientEvalAll_Line1_]]
 
@@ -2158,10 +2166,10 @@ END INTERFACE LagrangeGradientEvalAll_Line
 ! The routine reads only the first row of `x`.
 ! @endnote
 !
-! @warning
-! If `coeff` is absent, do not set `firstCall` to `.FALSE.`.
-! The routine then has no coefficients to read.
-! @endwarning
+! @note
+! If `coeff` is absent, the routine always computes the coefficients.
+! It ignores `firstCall` then.
+! @endnote
 !
 ! Formula:
 !   $$ \sum_j \nabla \ell_j(x) = 0 $$
@@ -2328,10 +2336,10 @@ END INTERFACE LagrangeGradientEvalAll_Line_
 ! The tests cover only `poly%Monomial`.
 ! @endnote
 !
-! @warning
-! If `coeff` is absent, do not set `firstCall` to `.FALSE.`.
-! The routine then has no coefficients to read.
-! @endwarning
+! @note
+! If `coeff` is absent, the routine always computes the coefficients.
+! It ignores `firstCall` then.
+! @endnote
 !
 ! Returns:
 !   ans : REAL(DFP) - second derivatives, size
@@ -2343,6 +2351,8 @@ END INTERFACE LagrangeGradientEvalAll_Line_
 ! Examples
 !
 ! - [test 1](|base|Line/examples/LagrangeLaplacianEvalAll_Line_test_1.F90)
+! - [test 3](|base|Line/examples/LagrangeEvalAll_Line_test_3.F90):
+!   `firstCall` false without `coeff`
 !
 ! See also: [[LagrangeLaplacianEvalAll_Line1_]]
 
@@ -2417,10 +2427,10 @@ END INTERFACE LagrangeLaplacianEvalAll_Line
 ! The other families call empty routines and leave `ans` undefined.
 ! @endwarning
 !
-! @warning
-! If `coeff` is absent, do not set `firstCall` to `.FALSE.`.
-! The routine then has no coefficients to read.
-! @endwarning
+! @note
+! If `coeff` is absent, the routine always computes the coefficients.
+! It ignores `firstCall` then.
+! @endnote
 !
 ! Formula:
 !   $$ \ell_j''(x) = \sum_k C_{kj} \phi_k''(x) $$
@@ -2581,21 +2591,19 @@ END INTERFACE LagrangeLaplacianEvalAll_Line_
 ! 1. `"BIUNIT"` means the interval [-1, 1].
 !    The routine returns the plain second derivatives.
 ! 2. `"UNIT"` means the interval [0, 1].
-!    The routine returns the second derivatives scaled by 2.
+!    The routine maps the points to [-1, 1].
+!    It then multiplies the second derivatives by 4.
 !
 ! @note
 ! `xij` has one row, and the routine reads only that row.
-! The routine accepts `alpha`, `beta` and `lambda` but does not use them.
+! `poly%Jacobi` requires `alpha` and `beta`.
+! `poly%Ultraspherical` requires `lambda`.
+! Only a debug build checks that they are present.
 ! @endnote
 !
 ! @warning
 ! Only `poly%Monomial` works.
 ! The other families call empty routines and leave `ans` undefined.
-! @endwarning
-!
-! @warning
-! The chain rule for `"UNIT"` needs a factor 4, not 2.
-! The result for `"UNIT"` is wrong by a factor 2.
 ! @endwarning
 !
 ! Returns:
@@ -2626,11 +2634,11 @@ INTERFACE OrthogonalBasisLaplacian_Line
     !! polynomial family, for example `poly%Monomial`
     !! there is no default
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical parameter, not used
+    !! ultraspherical parameter, needed by `poly%Ultraspherical`
     REAL(DFP) :: ans(SIZE(xij, 2), order + 1)
     !! second derivatives of the `order + 1` polynomials
     !! `ans(:, j)` is the `j`th polynomial at all points
@@ -2657,22 +2665,20 @@ END INTERFACE OrthogonalBasisLaplacian_Line
 ! 1. `"BIUNIT"` means the interval [-1, 1].
 !    The routine writes the plain second derivatives.
 ! 2. `"UNIT"` means the interval [0, 1].
-!    The routine writes the second derivatives scaled by 2.
+!    The routine maps the points to [-1, 1].
+!    It then multiplies the second derivatives by 4.
 !
 ! @note
 ! `ans` must hold at least `SIZE(xij, 2)` rows and `order + 1` columns.
 ! `xij` has one row, and the routine reads only that row.
-! The routine accepts `alpha`, `beta` and `lambda` but does not use them.
+! `poly%Jacobi` requires `alpha` and `beta`.
+! `poly%Ultraspherical` requires `lambda`.
+! Only a debug build checks that they are present.
 ! @endnote
 !
 ! @warning
 ! Only `poly%Monomial` works.
 ! The other families call empty routines and leave `ans` undefined.
-! @endwarning
-!
-! @warning
-! The chain rule for `"UNIT"` needs a factor 4, not 2.
-! The result for `"UNIT"` is wrong by a factor 2.
 ! @endwarning
 !
 ! Formula:
@@ -2681,6 +2687,8 @@ END INTERFACE OrthogonalBasisLaplacian_Line
 ! Examples
 !
 ! - [test 1](|base|Line/examples/OrthogonalBasisLaplacian_Line__test_1.F90)
+! - [test 2](|base|Line/examples/OrthogonalBasisLaplacian_Line__test_2.F90):
+!   unit line
 !
 ! See also: [[OrthogonalBasisLaplacian_Line1]]
 
@@ -2699,11 +2707,11 @@ INTERFACE OrthogonalBasisLaplacian_Line_
     !! polynomial family, for example `poly%Monomial`
     !! there is no default
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical parameter, not used
+    !! ultraspherical parameter, needed by `poly%Ultraspherical`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! second derivatives of the `order + 1` polynomials.
     !! The routine writes `ans(1:nrow, 1:ncol)`.
@@ -2737,11 +2745,6 @@ END INTERFACE OrthogonalBasisLaplacian_Line_
 ! A release build does not check `refLine` and ignores it.
 ! @endnote
 !
-! @warning
-! For a family other than `poly%Monomial`, `order` must be at most 99.
-! The routine keeps the values in a work array of 100 entries.
-! @endwarning
-!
 ! Returns:
 !   ans : REAL(DFP) - basis values, size `order + 1`
 !
@@ -2751,6 +2754,8 @@ END INTERFACE OrthogonalBasisLaplacian_Line_
 ! Examples
 !
 ! - [test 2](|base|Line/examples/BasisEvalAll_Line_test_2.F90)
+! - [test 4](|base|Line/examples/BasisEvalAll_Line_test_4.F90):
+!   Legendre basis of order 120
 !
 ! See also: [[BasisEvalAll_Line1_]], [[BasisEvalAll_Line2]]
 
@@ -2802,17 +2807,16 @@ END INTERFACE BasisEvalAll_Line
 ! A release build does not check `refLine` and ignores it.
 ! @endnote
 !
-! @warning
-! For a family other than `poly%Monomial`, `order` must be at most 99.
-! The routine keeps the values in a work array of 100 entries.
-! @endwarning
-!
 ! Formula:
 !   $$ ans_j = \phi_{j-1}(x) $$
 !
 ! Examples
 !
 ! - [test 2](|base|Line/examples/BasisEvalAll_Line_test_2.F90)
+! - [test 3](|base|Line/examples/BasisEvalAll_Line_test_3.F90):
+!   `refLine` in upper and lower case
+! - [test 4](|base|Line/examples/BasisEvalAll_Line_test_4.F90):
+!   Legendre basis of order 120
 !
 ! See also: [[BasisEvalAll_Line1]], [[BasisEvalAll_Line2_]]
 
@@ -3136,10 +3140,11 @@ END INTERFACE OrthogonalBasis_Line_
 ! If `refLine` is not recognised, `ans` is not set.
 ! A debug build stops with an error in this case.
 !
-! @note
-! The routine does not pass `alpha`, `beta` and `lambda` on, so they have
-! no effect.
-! @endnote
+! @warning
+! `poly%Jacobi` requires `alpha` and `beta`.
+! `poly%Ultraspherical` requires `lambda`.
+! Only a debug build checks that they are present.
+! @endwarning
 !
 ! Formula:
 !   $$ ans_{i,j,1} = \phi_j'(x_i) $$
@@ -3166,11 +3171,11 @@ INTERFACE OrthogonalBasisGradient_Line
     !! polynomial family, for example `poly%Monomial` or `poly%Legendre`.
     !! It has no default.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical parameter, not used
+    !! ultraspherical parameter, needed by `poly%Ultraspherical`
     REAL(DFP) :: ans(SIZE(xij, 2), order + 1, 1)
     !! derivatives of the `order + 1` polynomials.
     !! `ans(:, j, 1)` is the `j`th polynomial at all points.
@@ -3205,10 +3210,11 @@ END INTERFACE OrthogonalBasisGradient_Line
 ! If `refLine` is not recognised, `ans` stays untouched.
 ! A debug build stops with an error in this case.
 !
-! @note
-! The routine does not pass `alpha`, `beta` and `lambda` on, so they have
-! no effect.
-! @endnote
+! @warning
+! `poly%Jacobi` requires `alpha` and `beta`.
+! `poly%Ultraspherical` requires `lambda`.
+! Only a debug build checks that they are present.
+! @endwarning
 !
 ! Formula:
 !   $$ ans_{i,j,1} = \phi_j'(x_i) $$
@@ -3216,6 +3222,8 @@ END INTERFACE OrthogonalBasisGradient_Line
 ! Examples
 !
 ! - [test 1](|base|Line/examples/OrthogonalBasisGradient_Line__test_1.F90)
+! - [test 2](|base|Line/examples/OrthogonalBasisGradient_Line__test_2.F90):
+!   Jacobi and ultraspherical families
 !
 ! See also: [[OrthogonalBasisGradient_Line1]]
 
@@ -3234,11 +3242,11 @@ INTERFACE OrthogonalBasisGradient_Line_
     !! polynomial family, for example `poly%Monomial` or `poly%Legendre`.
     !! It has no default.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter, not used
+    !! Jacobi parameter, needed by `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical parameter, not used
+    !! ultraspherical parameter, needed by `poly%Ultraspherical`
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
     !! derivatives of the `order + 1` polynomials.
     !! The routine writes `ans(1:dim1, 1:dim2, 1)`.
@@ -3563,7 +3571,8 @@ END INTERFACE HeirarchicalBasisGradient_Line_
 !
 ! `orient` sets the orientation of the line.
 ! The routine multiplies the derivative of the function of degree `k`,
-! with `k >= 2`, by `orient**(k - 1)`.
+! with `k >= 2`, by `orient**k`, as `HeirarchicalBasis_Line` does with
+! the values.
 ! The end-point functions do not change.
 !
 ! @note
@@ -3623,7 +3632,8 @@ END INTERFACE HeirarchicalBasisGradient_Line
 !
 ! `orient` sets the orientation of the line.
 ! The routine multiplies the derivative of the function of degree `k`,
-! with `k >= 2`, by `orient**(k - 1)`.
+! with `k >= 2`, by `orient**k`, as `HeirarchicalBasis_Line_` does with
+! the values.
 ! The end-point functions do not change.
 !
 ! If `refLine` is not recognised, the routine sets `dim1`, `dim2` and
@@ -3639,6 +3649,8 @@ END INTERFACE HeirarchicalBasisGradient_Line
 ! Examples
 !
 ! - [test 2](|base|Line/examples/HeirarchicalBasisGradient_Line_test_2.F90)
+! - [test 3](|base|Line/examples/HeirarchicalBasisGradient_Line__test_2.F90):
+!   `orient = -1` on both intervals
 !
 ! See also: [[HeirarchicalBasisGradient_Line_]]
 
@@ -3957,6 +3969,8 @@ END INTERFACE BasisGradientEvalAll_Line_
 !
 ! - [test 1](|base|Line/examples/QuadraturePoint_Line_test_1.F90) with
 !   a Lobatto rule on the biunit interval
+! - [test 2](|base|Line/examples/QuadraturePoint_Line_test_2.F90):
+!   the generic types give the Legendre rules
 !
 ! See also: [[QuadraturePoint_Line2]], [[QuadratureNumber_Line]]
 
@@ -4205,15 +4219,21 @@ END INTERFACE QuadraturePoint_Line
 ! The Legendre, Chebyshev, Jacobi and ultraspherical families are
 ! available.
 ! Each family has a Gauss, a left Radau, a right Radau and a Lobatto rule.
+! A Radau type without a side, such as `GaussLegendreRadau`, gives the
+! left Radau rule.
+!
+! The generic types `Gauss`, `GaussRadau`, `GaussRadauLeft`,
+! `GaussRadauRight` and `GaussLobatto` give the Legendre rules.
+! For example, `GaussLobatto` gives the same points as
+! `GaussLegendreLobatto`.
 !
 ! The Jacobi rules need `alpha` and `beta`.
 ! The ultraspherical rules need `lambda`.
 ! A debug build checks this.
 !
 ! @note
-! The routine does not check `quadType` in a release build.
-! For an unknown type, the routine does not fill `ans`.
-! A debug build stops with an error.
+! For an unknown `quadType`, such as `-1` or `Equidistance`, the routine
+! stops with an error in every build.
 ! @endnote
 !
 ! Formula:
@@ -4222,6 +4242,8 @@ END INTERFACE QuadraturePoint_Line
 ! Examples
 !
 ! - [test 1](|base|Line/examples/QuadraturePoint_Line__test_1.F90)
+! - [test 2](|base|Line/examples/QuadraturePoint_Line_test_2.F90):
+!   the generic types give the Legendre rules
 !
 ! See also: [[QuadraturePoint_Line3]], [[QuadratureNumber_Line]]
 
@@ -4267,20 +4289,25 @@ END INTERFACE QuadraturePoint_Line_
 ! summary: Returns the second derivatives of the hierarchical basis of a
 !   line.
 !
-! Intended to return the second derivatives of the first `order + 1`
+! Returns the second derivatives of the first `order + 1`
 ! hierarchical basis polynomials at the points `xij`.
 ! Row `i` of the result belongs to point `xij(1, i)`.
 ! Column `j` belongs to the polynomial of degree `j - 1`.
 ! The routine uses the orientation `+1`.
 !
-! @warning
-! Do not call this function yet.
-! The Lobatto Laplacian routine behind it has an empty body.
-! It leaves the result unset.
-! @endwarning
+! The two vertex functions are linear, so their columns are zero.
+! For degree `k >= 2` the routine uses
+! `L_k'' = SQRT((2k - 1) / 2) * P_{k-1}'`, where `P` is the Legendre
+! polynomial.
+! For `"UNIT"` it multiplies the result by 4.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_{j-1}''(x_i), \quad j = 1, \ldots, order + 1 $$
+!
+! Examples
+!
+! - [test 1](|base|Line/examples/HeirarchicalBasisLaplacian_Line_test_1.F90)
+! - [test 2](|base|Line/examples/HeirarchicalBasisLaplacian_Line_test_2.F90)
 !
 ! See also: [[HeirarchicalLaplacianBasis_Line1_]]
 
@@ -4309,21 +4336,26 @@ END INTERFACE HeirarchicalBasisLaplacian_Line
 ! summary: Computes the second derivatives of the hierarchical basis of a
 !   line, into a buffer.
 !
-! Intended to write the second derivatives of the first `order + 1`
+! Writes the second derivatives of the first `order + 1`
 ! hierarchical basis polynomials at the points `xij` into `ans`.
 ! Row `i` of `ans` belongs to point `xij(1, i)`.
 ! Column `j` belongs to the polynomial of degree `j - 1`.
 ! The routine uses the orientation `+1`.
 ! It sets `nrow` and `ncol` to the active size of `ans`.
 !
-! @warning
-! Do not call this routine yet.
-! The Lobatto Laplacian routine behind it has an empty body.
-! It leaves `ans`, `nrow` and `ncol` unset.
-! @endwarning
+! The two vertex functions are linear, so their columns are zero.
+! For degree `k >= 2` the routine uses
+! `L_k'' = SQRT((2k - 1) / 2) * P_{k-1}'`, where `P` is the Legendre
+! polynomial.
+! For `"UNIT"` it multiplies the result by 4.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_{j-1}''(x_i), \quad j = 1, \ldots, order + 1 $$
+!
+! Examples
+!
+! - [test 1](|base|Line/examples/HeirarchicalBasisLaplacian_Line__test_1.F90)
+! - [test 2](|base|Line/examples/HeirarchicalBasisLaplacian_Line__test_2.F90)
 !
 ! See also: [[HeirarchicalLaplacianBasis_Line1]]
 
@@ -4356,7 +4388,7 @@ END INTERFACE HeirarchicalBasisLaplacian_Line_
 ! summary: Returns the second derivatives of the hierarchical basis of a
 !   line with an orientation.
 !
-! Intended to return the second derivatives of the first `order + 1`
+! Returns the second derivatives of the first `order + 1`
 ! hierarchical basis polynomials at the points `xij`.
 ! Row `i` of the result belongs to the point `xij(1, i)`.
 ! Column `j` belongs to the polynomial of degree `j - 1`.
@@ -4368,20 +4400,22 @@ END INTERFACE HeirarchicalBasisLaplacian_Line_
 ! 1. For `"B"`, `xij` lies on the biunit interval `[-1, 1]`.
 ! 2. For `"U"`, `xij` lies on the unit interval `[0, 1]`.
 !    The routine maps the points to the biunit interval and multiplies
-!    the result by 2.
+!    the result by 4.
 ! 3. For any other letter, the result is not filled.
 !
-! Then it multiplies column `k + 1` by `orient**(k - 1)` for each degree
-! `k >= 2`. The two vertex columns stay unchanged.
-!
-! @warning
-! Do not call this function yet.
-! The Lobatto Laplacian routine behind it has an empty body.
-! It leaves the result unset.
-! @endwarning
+! The two vertex functions are linear, so their columns are zero.
+! For degree `k >= 2` the routine uses
+! `L_k'' = SQRT((2k - 1) / 2) * P_{k-1}'`, where `P` is the Legendre
+! polynomial.
+! Then it multiplies column `k + 1` by `orient**k` for each degree
+! `k >= 2`.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_{j-1}''(x_i), \quad j = 1, \ldots, order + 1 $$
+!
+! Examples
+!
+! - [test 2](|base|Line/examples/HeirarchicalBasisLaplacian_Line_test_2.F90)
 !
 ! See also: [[HeirarchicalLaplacianBasis_Line1]],
 !   [[HeirarchicalLaplacianBasis_Line2_]]
@@ -4414,7 +4448,7 @@ END INTERFACE HeirarchicalBasisLaplacian_Line
 ! summary: Computes the second derivatives of the hierarchical basis of a
 !   line with an orientation, into a buffer.
 !
-! Intended to write the second derivatives of the first `order + 1`
+! Writes the second derivatives of the first `order + 1`
 ! hierarchical basis polynomials at the points `xij` into `ans`.
 ! Row `i` of `ans` belongs to the point `xij(1, i)`.
 ! Column `j` belongs to the polynomial of degree `j - 1`.
@@ -4426,20 +4460,24 @@ END INTERFACE HeirarchicalBasisLaplacian_Line
 ! 1. For `"B"`, `xij` lies on the biunit interval `[-1, 1]`.
 ! 2. For `"U"`, `xij` lies on the unit interval `[0, 1]`.
 !    The routine maps the points to the biunit interval and multiplies
-!    the result by 2.
+!    the result by 4.
 ! 3. For any other letter, it sets `nrow` and `ncol` to 0.
 !
-! Then it multiplies column `k + 1` by `orient**(k - 1)` for each degree
-! `k >= 2`. The two vertex columns stay unchanged.
-!
-! @warning
-! Do not call this routine yet.
-! The Lobatto Laplacian routine behind it has an empty body.
-! It leaves `ans`, `nrow` and `ncol` unset.
-! @endwarning
+! The two vertex functions are linear, so their columns are zero.
+! For degree `k >= 2` the routine uses
+! `L_k'' = SQRT((2k - 1) / 2) * P_{k-1}'`, where `P` is the Legendre
+! polynomial.
+! Then it multiplies column `k + 1` by `orient**k` for each degree
+! `k >= 2`.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_{j-1}''(x_i), \quad j = 1, \ldots, order + 1 $$
+!
+! Examples
+!
+! - [test 2](|base|Line/examples/HeirarchicalBasisLaplacian_Line_test_2.F90)
+! - [test 3](|base|Line/examples/HeirarchicalBasisLaplacian_Line__test_2.F90):
+!   unit line with `orient = -1` and low orders
 !
 ! See also: [[HeirarchicalLaplacianBasis_Line1_]],
 !   [[HeirarchicalLaplacianBasis_Line2]]

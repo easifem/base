@@ -330,9 +330,10 @@ IF (isok) THEN
 
 ELSE
 
+  ! coeff0 is local, so always compute it
   CALL LagrangeEvalAll_Line_( &
     order=order, x=x, xij=xij, ans=ans, nrow=nrow, ncol=ncol, coeff=coeff0, &
-    xx=xx, firstCall=firstCall0, basisType=basisType, alpha=alpha, &
+    xx=xx, firstCall=.TRUE., basisType=basisType, alpha=alpha, &
     beta=beta, lambda=lambda)
 
 END IF
@@ -410,9 +411,10 @@ IF (iscoeff) THEN
 
 ELSE
 
+  ! coeff0 is local, so always compute it
   CALL LagrangeGradientEvalAll_Line_( &
     order=order, x=x, xij=xij, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3, &
-    coeff=coeff0, xx=xx, firstCall=firstCall0, basisType=basisType0, &
+    coeff=coeff0, xx=xx, firstCall=.TRUE., basisType=basisType0, &
     alpha=alpha, beta=beta, lambda=lambda)
 
 END IF
@@ -486,9 +488,10 @@ IF (iscoeff) THEN
     alpha=alpha, beta=beta, lambda=lambda)
 
 ELSE
+  ! coeff0 is local, so always compute it
   CALL LagrangeLaplacianEvalAll_Line_( &
     order=order, x=x, xij=xij, ans=ans, nrow=nrow, ncol=ncol, &
-    coeff=coeff0, xx=xx, firstCall=firstCall0, basisType=basisType0, &
+    coeff=coeff0, xx=xx, firstCall=.TRUE., basisType=basisType0, &
     alpha=alpha, beta=beta, lambda=lambda)
 END IF
 END PROCEDURE LagrangeLaplacianEvalAll_Line1_

@@ -301,7 +301,8 @@ MODULE PROCEDURE InterpolationPoint_Line1_
 CHARACTER(*), PARAMETER :: myName = "InterpolationPoint_Line1_()"
 #endif
 
-REAL(DFP) :: temp(64)
+REAL(DFP) :: temp(order + 1)
+!! points on the biunit line, one per degree of freedom
 
 IF (order .EQ. math%zero_i) THEN
   CALL EquidistancePoint_Line_(xij=xij, order=order, ans=ans, nrow=nrow, &
@@ -451,7 +452,7 @@ SELECT CASE (ipType)
 CASE (ipopt%Equidistance)
   CALL EquidistancePoint_Line_(xij=xij, order=order, tsize=tsize, ans=ans)
 
-  IF (layout(1:2) .EQ. "IN") CALL HeapSort(ans(1:tsize))
+  IF (layout(1:1) .EQ. "I") CALL HeapSort(ans(1:tsize))
 
 CASE (ipopt%GaussLegendre)
   CALL LegendreQuadrature(n=tsize, pt=ans, quadType=ipopt%Gauss)
@@ -505,10 +506,10 @@ CONTAINS
 SUBROUTINE handle_vefc
   REAL(DFP) :: t1
 
-  IF (layout(1:2) .EQ. "VE") THEN
+  IF (layout(1:1) .EQ. "V") THEN
     t1 = ans(order + 1)
     IF (order .GE. 2) THEN
-      ans(3:) = ans(2:order)
+      ans(3:tsize) = ans(2:tsize - 1)
     END IF
     ans(2) = t1
   END IF
@@ -516,7 +517,13 @@ SUBROUTINE handle_vefc
 END SUBROUTINE handle_vefc
 
 SUBROUTINE handle_non_equidistance
-  CALL FromBiunitLine2Segment_(xin=ans, x1=xij(1), x2=xij(2), &
+  REAL(DFP) :: xin(order + 1)
+  !! copy of the biunit points, avoids aliasing xin and ans
+  !! the size is order + 1 (= tsize), since the INTENT(OUT) tsize
+  !! cannot appear in a specification expression
+
+  xin(1:tsize) = ans(1:tsize)
+  CALL FromBiunitLine2Segment_(xin=xin, x1=xij(1), x2=xij(2), &
                                ans=ans, tsize=tsize)
 END SUBROUTINE handle_non_equidistance
 

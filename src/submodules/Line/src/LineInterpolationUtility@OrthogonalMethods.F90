@@ -116,6 +116,7 @@ END PROCEDURE OrthogonalBasisGradient_Line1
 MODULE PROCEDURE OrthogonalBasisGradient_Line1_
 #ifdef DEBUG_VER
 CHARACTER(*), PARAMETER :: myName = "OrthogonalBasisGradient_Line1_()"
+LOGICAL(LGT) :: isok, abool
 #endif
 
 CHARACTER(1) :: astr
@@ -127,11 +128,28 @@ dim1 = SIZE(xij, 2)
 dim2 = order + 1
 dim3 = 1
 
+#ifdef DEBUG_VER
+abool = basisType .EQ. polyopt%Jacobi
+IF (abool) THEN
+  isok = PRESENT(alpha) .AND. PRESENT(beta)
+  CALL AssertError1(isok, myName, modName, __LINE__, &
+                    "alpha and beta should be present for basisType=Jacobi")
+END IF
+
+abool = basisType .EQ. polyopt%Ultraspherical
+IF (abool) THEN
+  isok = PRESENT(lambda)
+  CALL AssertError1(isok, myName, modName, __LINE__, &
+                    "lambda should be present for basisType=Ultraspherical")
+END IF
+#endif
+
 SELECT CASE (astr)
 CASE ("U")
   CALL FromUnitLine2BiUnitLine_(xin=xij(1, :), ans=x, tsize=dim1)
   CALL GradientEvalAllOrthopol_(n=order, x=x, orthopol=basisType, &
-                                ans=ans(:, :, 1), nrow=dim1, ncol=dim2)
+                                ans=ans(:, :, 1), nrow=dim1, ncol=dim2, &
+                                alpha=alpha, beta=beta, lambda=lambda)
 
   DO CONCURRENT(ii=1:dim1, jj=1:dim2)
     ans(ii, jj, 1) = ans(ii, jj, 1) * 2.0_DFP
@@ -139,7 +157,8 @@ CASE ("U")
 
 CASE ("B")
   CALL GradientEvalAllOrthopol_(n=order, x=xij(1, :), orthopol=basisType, &
-                                ans=ans(:, :, 1), nrow=dim1, ncol=dim2)
+                                ans=ans(:, :, 1), nrow=dim1, ncol=dim2, &
+                                alpha=alpha, beta=beta, lambda=lambda)
 
 CASE DEFAULT
 #ifdef DEBUG_VER
@@ -167,6 +186,7 @@ END PROCEDURE OrthogonalBasisLaplacian_Line1
 MODULE PROCEDURE OrthogonalBasisLaplacian_Line1_
 #ifdef DEBUG_VER
 CHARACTER(*), PARAMETER :: myName = "OrthogonalBasisLaplacian_Line1_()"
+LOGICAL(LGT) :: isok, abool
 #endif
 
 CHARACTER(1) :: astr
@@ -177,19 +197,37 @@ astr = UpperCase(refline(1:1))
 nrow = SIZE(xij, 2)
 ncol = order + 1
 
+#ifdef DEBUG_VER
+abool = basisType .EQ. polyopt%Jacobi
+IF (abool) THEN
+  isok = PRESENT(alpha) .AND. PRESENT(beta)
+  CALL AssertError1(isok, myName, modName, __LINE__, &
+                    "alpha and beta should be present for basisType=Jacobi")
+END IF
+
+abool = basisType .EQ. polyopt%Ultraspherical
+IF (abool) THEN
+  isok = PRESENT(lambda)
+  CALL AssertError1(isok, myName, modName, __LINE__, &
+                    "lambda should be present for basisType=Ultraspherical")
+END IF
+#endif
+
 SELECT CASE (astr)
 CASE ("U")
   CALL FromUnitLine2BiUnitLine_(xin=xij(1, :), ans=x, tsize=nrow)
   CALL LaplacianEvalAllOrthopol_(n=order, x=x, orthopol=basisType, &
-                                 ans=ans, nrow=nrow, ncol=ncol)
+                                 ans=ans, nrow=nrow, ncol=ncol, &
+                                 alpha=alpha, beta=beta, lambda=lambda)
 
   DO CONCURRENT(ii=1:nrow, jj=1:ncol)
-    ans(ii, jj) = ans(ii, jj) * 2.0_DFP
+    ans(ii, jj) = ans(ii, jj) * 4.0_DFP
   END DO
 
 CASE ("B")
   CALL LaplacianEvalAllOrthopol_(n=order, x=xij(1, :), orthopol=basisType, &
-                                 ans=ans, nrow=nrow, ncol=ncol)
+                                 ans=ans, nrow=nrow, ncol=ncol, &
+                                 alpha=alpha, beta=beta, lambda=lambda)
 
 CASE DEFAULT
 #ifdef DEBUG_VER

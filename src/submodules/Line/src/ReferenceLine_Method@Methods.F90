@@ -21,7 +21,7 @@
 
 SUBMODULE(ReferenceLine_Method) Methods
 
-USE GlobalData, ONLY: Line, Line1, Line2, Line3, Line4, Line5, &
+USE GlobalData, ONLY: Line1, Line2, Line3, Line4, Line5, &
                       Line6, Point1, Equidistance
 
 USE BaseType, ONLY: TypeLineNameOpt
@@ -40,8 +40,6 @@ USE String_Class, ONLY: String
 USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
 
 USE Display_Method, ONLY: ToString
-
-USE InputUtility, ONLY: Input
 
 IMPLICIT NONE
 
@@ -211,6 +209,8 @@ INTEGER(I4B) :: nptrs(1)
 
 DO ii = 1, 2
   nptrs = refelem%topology(ii)%nptrs
+  ! clear the old content, so the routine can be called again
+  CALL DEALLOCATE (ans(ii))
   CALL Reallocate(ans(ii)%xij, 3_I4B, 1)
   ans(ii)%xij(1:3, 1) = DEFAULT_REF_LINE_COORD(1:3, ii)
   ans(ii)%entityCounts = [1, 0, 0, 0]
@@ -234,6 +234,8 @@ INTEGER(I4B), PARAMETER :: nptrs(2) = [1, 2]
 INTEGER(I4B) :: ii
 
 DO ii = 1, 2
+  ! clear the old content, so the routine can be called again
+  CALL DEALLOCATE (ans(ii))
   ans(ii)%xij = RESHAPE(DEFAULT_REF_LINE_COORD(1:3, ii), [3, 1])
   ans(ii)%entityCounts = [1, 0, 0, 0]
   ans(ii)%xiDimension = 0
@@ -302,9 +304,10 @@ IF (PRESENT(xij)) THEN
 ELSE
   IF (PRESENT(domainName)) THEN
     obj%domainName = UpperCase(domainName)
-    IF (obj%domainName .EQ. "UNIT" .OR. obj%domainName .EQ. "BIUNIT") THEN
-      obj%xij = RefCoord_Line(obj%domainName)
-    END IF
+    ! without xij only UNIT and BIUNIT have coordinates;
+    ! any other name falls back to BIUNIT
+    IF (obj%domainName .NE. "UNIT") obj%domainName = "BIUNIT"
+    obj%xij = RefCoord_Line(obj%domainName)
   ELSE
     obj%domainName = "BIUNIT"
     obj%xij = RefCoord_Line(obj%domainName)
@@ -347,6 +350,9 @@ END PROCEDURE Reference_Line_Pointer_1
 MODULE PROCEDURE HighorderElement_Line
 INTEGER(I4B) :: nns, i
 
+! clear the old content, so the routine can be called again
+CALL DEALLOCATE (obj)
+
 obj%xij = InterpolationPoint_Line( &
           xij=refelem%xij, &
           order=order, &
@@ -386,11 +392,16 @@ END SELECT
 END PROCEDURE Measure_Simplex_Line
 
 !----------------------------------------------------------------------------
-!
+!                                                               Line_Quality
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Line_quality
-ans = 0.0_DFP
+! every segment of positive length is a perfect line element
+IF (Measure_Simplex_Line(refelem, xij) .GT. 0.0_DFP) THEN
+  ans = 1.0_DFP
+ELSE
+  ans = 0.0_DFP
+END IF
 END PROCEDURE Line_quality
 
 !----------------------------------------------------------------------------
@@ -400,11 +411,13 @@ END PROCEDURE Line_quality
 MODULE PROCEDURE RefLineCoord
 CHARACTER(1) :: astr
 
-astr = refline(1:1)
+! first letter, a blank for an empty name
+astr = refLine
 SELECT CASE (astr)
 CASE ("U", "u")
   ans(1, 1:2) = [0.0_DFP, 1.0_DFP]
-CASE ("B", "b")
+CASE DEFAULT
+  ! BIUNIT, also the fallback for an unknown name
   ans(1, 1:2) = [-1.0_DFP, 1.0_DFP]
 END SELECT
 END PROCEDURE RefLineCoord
@@ -425,8 +438,6 @@ END PROCEDURE GetEdgeConnectivity_Line
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Line1
-INTEGER(I4B) :: elemType0
-elemType0 = Input(default=Line, option=elemType)
 IF (PRESENT(faceElemType)) faceElemType(1:2) = Point1
 IF (PRESENT(tFaceNodes)) tFaceNodes(1:2) = 1_I4B
 END PROCEDURE GetFaceElemType_Line1

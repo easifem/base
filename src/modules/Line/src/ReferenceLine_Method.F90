@@ -21,8 +21,8 @@
 !
 ! ReferenceLine_ stores one intrinsic coordinate row even when nsd is larger.
 ! Constructors default to BIUNIT; specify domainName explicitly. Line_Quality
-! is a placeholder returning zero. Metadata identifiers distinguish element
-! order from node count.
+! returns 1 for a segment of positive length and 0 for a degenerate one.
+! Metadata identifiers distinguish element order from node count.
 !
 ! Arguments:
 !   None at module scope; see individual public interfaces.
@@ -326,6 +326,9 @@ END INTERFACE
 ! 2. `nsd` and `interpolationPointType` copied from `refelem`,
 ! 3. the node number of the matching vertex from `refelem%topology`.
 !
+! The routine first deallocates the old content of `ans(1:2)`.
+! Hence you can call it again on the same facets.
+!
 ! @note
 ! The facet coordinates come from the default reference line. They do not
 ! follow `refelem%xij`.
@@ -334,6 +337,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Line/examples/FacetElements_Line_test_1.F90)
+! - [test 3](|base|Line/examples/FacetElements_Line_test_3.F90):
+!   a second call on the same facets
 !
 ! See also: [[FacetElements_Line2]]
 
@@ -365,6 +370,9 @@ END INTERFACE FacetElements_Line
 ! 3. `Equidistance` as interpolation point type,
 ! 4. the vertex number 1 for `ans(1)` and 2 for `ans(2)`.
 !
+! The routine first deallocates the old content of `ans(1:2)`.
+! Hence you can call it again on the same facets.
+!
 ! @note
 ! `elemType` is not used. The result is the same for every line type.
 ! @endnote
@@ -372,6 +380,8 @@ END INTERFACE FacetElements_Line
 ! Examples
 !
 ! - [test 2](|base|Line/examples/FacetElements_Line_test_2.F90)
+! - [test 3](|base|Line/examples/FacetElements_Line_test_3.F90):
+!   a second call on the same facets
 !
 ! See also: [[FacetElements_Line1]]
 
@@ -441,13 +451,16 @@ END INTERFACE LineName
 !    `[-1, 1]`.
 !
 ! @note
-! With any other `domainName` and no `xij`, the routine keeps the name
-! but does not set `obj%xij`.
+! Without `xij`, any other `domainName`, such as `"GENERAL"`, falls back
+! to `"BIUNIT"` with the coordinates `[-1, 1]`.
+! To get a general line, pass `xij`.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|Line/examples/Initiate_test_1.F90)
+! - [test 2](|base|Line/examples/Initiate_test_2.F90):
+!   an unknown domain name without `xij`
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE Initiate_Ref_Line(obj, nsd, xij, domainName)
@@ -484,8 +497,8 @@ END INTERFACE Initiate
 !    `[0, 1]` and `"BIUNIT"` gives `[-1, 1]`. The default is `"BIUNIT"`.
 !
 ! @note
-! With `domainName="GENERAL"` and no `xij`, the routine leaves the
-! coordinates unset.
+! Without `xij`, any other `domainName`, such as `"GENERAL"`, falls back
+! to `"BIUNIT"` with the coordinates `[-1, 1]`.
 ! @endnote
 !
 ! Examples
@@ -561,14 +574,15 @@ END INTERFACE ReferenceLine_Pointer
 ! The element has `order + 1` nodes and one edge.
 ! It inherits the domain name and the spatial dimension from `refelem`.
 !
-! @note
-! `obj` must be a fresh element. The routine allocates its topology,
-! so a second call on the same `obj` fails.
-! @endnote
+! The routine first deallocates the old content of `obj`.
+! Hence you can call it again on the same `obj`.
+! Then `obj%highOrderElement` is null.
 !
 ! Examples
 !
 ! - [test 1](|base|Line/examples/HighOrderElement_Line_test_1.F90)
+! - [test 2](|base|Line/examples/HighOrderElement_Line_test_2.F90):
+!   a second call on the same element
 !
 ! See also: [[ReferenceLine]]
 
@@ -622,18 +636,20 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Placeholder for the quality of a line element.
+! summary: Returns the quality of a line element.
 !
-! Always returns zero. It does not compute a quality measure yet.
-! It ignores all arguments.
+! A line has no shape distortion, so every measure gives the same value.
+! The result is 1 when the segment has a positive length.
+! The result is 0 for a degenerate segment, whose end points coincide.
+! The length comes from the first two columns of `xij`.
 !
-! @note
-! Do not use the result to judge a line element.
-! @endnote
+! Formula:
+!   $$ q = 1 \text{ if } \| x_2 - x_1 \| > 0, \quad q = 0 \text{ otherwise} $$
 !
 ! Examples
 !
 ! - [test 1](|base|Line/examples/Line_Quality_test_1.F90)
+! - [test 2](|base|Line/examples/Line_Quality_test_2.F90)
 !
 ! See also: [[Measure_Simplex_Line]]
 
@@ -642,11 +658,12 @@ INTERFACE Quality_Line
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference line element, not used
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! end point coordinates, not used
+    !! end point coordinates, one point per column
+    !! the size is (nsd, 2)
     INTEGER(I4B), INTENT(IN) :: measure
-    !! quality measure, not used
+    !! quality measure, not used: all measures agree for a line
     REAL(DFP) :: Ans
-    !! always zero
+    !! 1 for a segment of positive length, 0 for a degenerate one
   END FUNCTION Line_Quality
 END INTERFACE Quality_Line
 
@@ -662,11 +679,8 @@ END INTERFACE Quality_Line
 ! `"UNIT"` gives `[0, 1]`. `"BIUNIT"` gives `[-1, 1]`.
 !
 ! The routine reads only the first letter of `refLine`, in upper or
-! lower case.
-!
-! @warning
-! For any other first letter the routine leaves `ans` undefined.
-! @endwarning
+! lower case. A first letter `U` gives the unit line.
+! Any other name gives the biunit line `[-1, 1]`.
 !
 ! Formula:
 !   $$ \text{UNIT}: [0, 1], \quad \text{BIUNIT}: [-1, 1] $$
@@ -674,6 +688,8 @@ END INTERFACE Quality_Line
 ! Examples
 !
 ! - [test 1](|base|Line/examples/RefLineCoord_test_1.F90)
+! - [test 2](|base|Line/examples/RefLineCoord_test_2.F90):
+!   unknown names give the biunit line
 !
 ! See also: [[ReferenceLine]]
 
@@ -681,7 +697,7 @@ INTERFACE RefCoord_Line
   MODULE PURE FUNCTION RefLineCoord(refLine) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: refLine
     !! name of the reference line, `"UNIT"` or `"BIUNIT"`
-    !! lower case names are also accepted
+    !! lower case names are also accepted, other names give `"BIUNIT"`
     REAL(DFP) :: ans(1, 2)
     !! end point coordinates, `ans(1, 1)` is the first end point
   END FUNCTION RefLineCoord

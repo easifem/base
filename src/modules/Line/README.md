@@ -71,7 +71,8 @@ Jacobian. Keep coordinate and weight columns paired when changing layouts.
 
 ## Current implementation limits
 
-- `Line_Quality` and `Quality_Line` return a placeholder zero for every measure.
+- `Line_Quality` and `Quality_Line` ignore `measure`: they return 1 for a
+  segment of positive length and 0 for a degenerate one.
 - Hierarchical Laplacians reach empty Lobatto Laplacian implementations. Their
   examples deliberately use finite differences of the working gradient API.
 - Monomial Laplacians work; selecting a named polynomial family can reach an

@@ -57,11 +57,12 @@ CHARACTER(1) :: astr
 #endif
 
 INTEGER(I4B) :: ii, basisType0, nrow, ncol
-REAL(DFP) :: temp(1, 100), x1(1)
+REAL(DFP) :: temp(1, order + 1), x1(1)
 
 tsize = order + 1
 
 #ifdef DEBUG_VER
+astr = UpperCase(refLine(1:1))
 isok = astr .EQ. "B"
 CALL AssertError1(isok, myName, modName, __LINE__, &
                   "refLine should be BIUNIT")
@@ -91,10 +92,6 @@ CASE DEFAULT
     CALL AssertError1(isok, myName, modName, __LINE__, &
                   msg="lambda should be present for basisType=Ultraspherical")
   END IF
-
-  isok = order + 1 .LE. SIZE(temp, 2)
-  CALL AssertError1(isok, myName, modName, __LINE__, &
-                    "order+1 is greater than number of col in temp")
 #endif
 
   x1(1) = x
