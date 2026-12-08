@@ -981,6 +981,18 @@ INTEGER(I4B) :: i, j
 IF (n .LT. 0) RETURN
 IF (alpha .LE. -1.0_DFP) RETURN
 IF (beta .LE. -1.0_DFP) RETURN
+
+! The recurrence below divides by 0 for k = 0 when alpha + beta is
+! 0 or -1, so k = 0 uses JacobiEvalSum. A negative k gives 0.
+IF (k .LT. 0) THEN
+  ans = 0.0_DFP
+  RETURN
+END IF
+
+IF (k .EQ. 0) THEN
+  ans = JacobiEvalSum(n=n, alpha=alpha, beta=beta, x=x, coeff=coeff)
+  RETURN
+END IF
 !!
 b1 = 0
 b2 = 0
@@ -998,17 +1010,17 @@ DO i = n - k, 0, -1
     s = s * (alpha + beta + i + k + j)
   END DO
   !!
-  a10=(2*i+1+2*k+alpha+beta)/((2*i+2)*(i+1+2*k+alpha+beta)); 
-  a11 = (2 * i + 2 + 2 * k + alpha + beta) * x; 
-  a12=((alpha-beta)*(alpha+beta+2*k))/(alpha+beta+2*i+2*k); 
-  A1 = a10 * (a11 + a12); 
-  a20=-(i+1+k+alpha)*(i+1+k+beta)/((i+2)*(alpha+beta+i+2+2*k)); 
+  a10=(2*i+1+2*k+alpha+beta)/((2*i+2)*(i+1+2*k+alpha+beta));
+  a11 = (2 * i + 2 + 2 * k + alpha + beta) * x;
+  a12=((alpha-beta)*(alpha+beta+2*k))/(alpha+beta+2*i+2*k);
+  A1 = a10 * (a11 + a12);
+  a20=-(i+1+k+alpha)*(i+1+k+beta)/((i+2)*(alpha+beta+i+2+2*k));
   a21 = (alpha + beta + 2 * i + 4 + 2 * k) &
-      & / (alpha + beta + 2 * i + 2 + 2 * k); 
-  A2 = a20 * a21; 
-  t = A1 * b1 + A2 * b2 + s * coeff(i + k); 
-  b2 = b1; 
-  b1 = t; 
+      & / (alpha + beta + 2 * i + 2 + 2 * k);
+  A2 = a20 * a21;
+  t = A1 * b1 + A2 * b2 + s * coeff(i + k);
+  b2 = b1;
+  b1 = t;
 END DO
 
 ans = c * b1
@@ -1027,6 +1039,18 @@ INTEGER(I4B) :: i, j
 IF (n .LT. 0) RETURN
 IF (alpha .LE. -1.0_DFP) RETURN
 IF (beta .LE. -1.0_DFP) RETURN
+
+! The recurrence below divides by 0 for k = 0 when alpha + beta is
+! 0 or -1, so k = 0 uses JacobiEvalSum. A negative k gives 0.
+IF (k .LT. 0) THEN
+  ans = 0.0_DFP
+  RETURN
+END IF
+
+IF (k .EQ. 0) THEN
+  ans = JacobiEvalSum(n=n, alpha=alpha, beta=beta, x=x, coeff=coeff)
+  RETURN
+END IF
 !!
 b1 = 0
 b2 = 0
@@ -1044,17 +1068,17 @@ DO i = n - k, 0, -1
     s = s * (alpha + beta + i + k + j)
   END DO
   !!
-  a10=(2*i+1+2*k+alpha+beta)/((2*i+2)*(i+1+2*k+alpha+beta)); 
-  a11 = (2 * i + 2 + 2 * k + alpha + beta) * x; 
-  a12=((alpha-beta)*(alpha+beta+2*k))/(alpha+beta+2*i+2*k); 
-  A1 = a10 * (a11 + a12); 
-  a20=-(i+1+k+alpha)*(i+1+k+beta)/((i+2)*(alpha+beta+i+2+2*k)); 
+  a10=(2*i+1+2*k+alpha+beta)/((2*i+2)*(i+1+2*k+alpha+beta));
+  a11 = (2 * i + 2 + 2 * k + alpha + beta) * x;
+  a12=((alpha-beta)*(alpha+beta+2*k))/(alpha+beta+2*i+2*k);
+  A1 = a10 * (a11 + a12);
+  a20=-(i+1+k+alpha)*(i+1+k+beta)/((i+2)*(alpha+beta+i+2+2*k));
   a21 = (alpha + beta + 2 * i + 4 + 2 * k) &
-      & / (alpha + beta + 2 * i + 2 + 2 * k); 
-  A2 = a20 * a21; 
-  t = A1 * b1 + A2 * b2 + s * coeff(i + k); 
-  b2 = b1; 
-  b1 = t; 
+      & / (alpha + beta + 2 * i + 2 + 2 * k);
+  A2 = a20 * a21;
+  t = A1 * b1 + A2 * b2 + s * coeff(i + k);
+  b2 = b1;
+  b1 = t;
 END DO
 
 ans = c * b1

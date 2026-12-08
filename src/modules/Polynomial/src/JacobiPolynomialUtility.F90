@@ -1683,7 +1683,8 @@ END INTERFACE JacobiGradientEvalSum
 ! expansion is the sum of the Jacobi polynomials of degree 0 to `n`, each
 ! multiplied by its coefficient in `coeff`.
 !
-! If `k > n`, the result is zero.
+! If `k > n` or `k < 0`, the result is zero. If `k = 0`, the result is
+! the value of the expansion, from [[JacobiEvalSum]].
 !
 ! @warning
 ! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
@@ -1700,6 +1701,8 @@ END INTERFACE JacobiGradientEvalSum
 !
 ! - [test 2](|base|Polynomial/examples/JacobiGradientEvalSum_test_2.F90)
 !   with one point, `k = 1`, `k = 2` and `k > n`
+! - [test 3](|base|Polynomial/examples/JacobiGradientEvalSum_test_3.F90)
+!   with `k = 0` and `k < 0`
 !
 ! See also: [[JacobiGradientEvalSum1]], [[JacobiGradientEvalSum4]]
 
@@ -1717,7 +1720,7 @@ INTERFACE JacobiGradientEvalSum
     REAL(DFP), INTENT(IN) :: coeff(0:n)
     !! coefficients `c_j`, indexed from 0 to `n`
     INTEGER(I4B), INTENT(IN) :: k
-    !! order of the derivative, `k >= 1`
+    !! order of the derivative; `k = 0` gives the sum itself
     REAL(DFP) :: ans
     !! value of the `k`th derivative of the expansion at `x`
   END FUNCTION JacobiGradientEvalSum3
@@ -1735,7 +1738,8 @@ END INTERFACE JacobiGradientEvalSum
 ! `x`. The expansion is the sum of the Jacobi polynomials of degree 0 to
 ! `n`, each multiplied by its coefficient in `coeff`.
 !
-! If `k > n`, every result is zero.
+! If `k > n` or `k < 0`, every result is zero. If `k = 0`, the result
+! is the value of the expansion, from [[JacobiEvalSum]].
 !
 ! @warning
 ! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
@@ -1752,6 +1756,8 @@ END INTERFACE JacobiGradientEvalSum
 !
 ! - [test 2](|base|Polynomial/examples/JacobiGradientEvalSum_test_2.F90)
 !   with `k = 1`, `k = 2` and `k > n`
+! - [test 3](|base|Polynomial/examples/JacobiGradientEvalSum_test_3.F90)
+!   with `k = 0` and `k < 0`
 !
 ! See also: [[JacobiGradientEvalSum2]], [[JacobiGradientEvalSum3]]
 
@@ -1769,7 +1775,7 @@ INTERFACE JacobiGradientEvalSum
     REAL(DFP), INTENT(IN) :: coeff(0:n)
     !! coefficients `c_j`, indexed from 0 to `n`
     INTEGER(I4B), INTENT(IN) :: k
-    !! order of the derivative, `k >= 1`
+    !! order of the derivative; `k = 0` gives the sum itself
     REAL(DFP) :: ans(SIZE(x))
     !! derivative values, `ans(i)` is the value at `x(i)`
   END FUNCTION JacobiGradientEvalSum4
