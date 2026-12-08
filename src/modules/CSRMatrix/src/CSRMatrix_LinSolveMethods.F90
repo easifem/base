@@ -127,15 +127,26 @@ END INTERFACE
 ! Keep the default `preconditionOption`.
 ! @endnote
 !
+! @warning
+! The routine knows the workspace size of these solvers only: `cg`,
+! `cgnr`, `bicg`, `dbicg`, `bicgstab`, `tfqmr`, `orthomin`, `gmres`,
+! `fgmres` and `dqgmres`. For any other `solverName` it prints an error
+! and sets `ipar(4)` to 0. A solver call then returns
+! `ipar(1) = -2`, which means too little workspace.
+! @endwarning
+!
 ! Changes:
 !   - 2026-12-08: `ipar(4)` is always set, and `W` grows when it is
 !     too small. Before, the routine set both only when `W` was not
 !     allocated.
+!   - 2026-12-08: An unknown `solverName` gives an error and a zero
+!     workspace size. Before, the routine left the size undefined.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_2.F90)
+! - [test 3](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_3.F90)
 !
 ! See also: [[CSRMatrix_CG]], [[CSRMatrix_GMRES]], [[CSRMatrix_BiCGStab]]
 

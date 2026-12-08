@@ -33,6 +33,7 @@ USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrixInitiate => Initiate
 USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrixSize => Size
 USE ReallocateUtility, ONLY: Reallocate
 USE ErrorHandling, ONLY: Errormsg
+USE GlobalData, ONLY: stderr
 IMPLICIT NONE
 CONTAINS
 
@@ -446,6 +447,17 @@ SUBROUTINE AllocateWorkSpace(W, IPAR, solverName, n)
     m = Input(default=15, option=IPAR(5)) + 1
     i = n + m * (2 * n + 4)
   CASE DEFAULT
+    ! no SPARSKIT workspace size is known for this solver: report it
+    ! and give a zero size, so that a solver call returns ipar(1) = -2
+    i = 0
+    CALL Errormsg( &
+      msg="No workspace size for solverName = "// &
+      TRIM(GetLinSolverNameFromCode(solverName))// &
+      ". Use cg, cgnr, bicg, dbicg, bicgstab, tfqmr, orthomin, "// &
+      "gmres, fgmres or dqgmres.", &
+      file=__FILE__, &
+      routine="AllocateWorkSpace()", &
+      line=__LINE__, unitno=stderr)
   END SELECT
   IPAR(4) = i
   ! Keep a W that is already large enough, so that W is not
