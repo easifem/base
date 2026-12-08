@@ -33,6 +33,9 @@
 !     matrix size is CSRMatrixSize (Size of CSRMatrix_ConstructorMethods)
 !   - 2026-12-08: InitiateSuperluA and InitiateSuperluRHS allocate
 !     obj%slu when it is null (easifem/base#704)
+!   - 2026-12-08: LinSolve checks the shapes of b and x and returns
+!     info = -1 without solving on a mismatch; InitiateSuperluRHS
+!     stops if rhs does not match the matrix (easifem/base#705)
 
 SUBMODULE(CSRMatrix_Superlu) Methods
 USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrixSize => Size
@@ -208,6 +211,45 @@ END SUBROUTINE CheckSuperluFactors
 #endif
 
 !----------------------------------------------------------------------------
+!                                                          CheckLinSolveSize
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-08
+! summary: Check the shapes of b and x in LinSolve
+!
+! The number of rows of `b` and `x` must equal the number of rows of
+! the matrix, and `x` must have as many columns as `b`. Otherwise the
+! routine writes an error message and returns `isOK = .FALSE.`; LinSolve
+! then returns without solving (easifem/base#705).
+
+SUBROUTINE CheckLinSolveSize(obj, shapeB, shapeX, routine, isOK)
+  TYPE(CSRMatrix_), INTENT(IN) :: obj
+  !! matrix
+  INTEGER(I4B), INTENT(IN) :: shapeB(2)
+  !! number of rows and columns of b
+  INTEGER(I4B), INTENT(IN) :: shapeX(2)
+  !! number of rows and columns of x
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+  LOGICAL(LGT), INTENT(OUT) :: isOK
+  !! true if the shapes match
+
+  INTEGER(I4B) :: nrow
+
+  nrow = CSRMatrixSize(obj, 1)
+  isOK = (shapeB(1) .EQ. nrow) .AND. (shapeX(1) .EQ. nrow) .AND. &
+         (shapeX(2) .EQ. shapeB(2))
+  IF (isOK) RETURN
+
+  CALL ErrorMsg(msg="The number of rows of b and x must equal the "// &
+                "number of rows of the matrix, and x must have as "// &
+                "many columns as b; nothing is solved", &
+                file=__FILE__, routine=routine, line=__LINE__, &
+                unitno=stderr)
+END SUBROUTINE CheckLinSolveSize
+
+!----------------------------------------------------------------------------
 !                                                            InitiateSuperluA
 !----------------------------------------------------------------------------
 
@@ -345,6 +387,12 @@ CALL CheckErrorCSRMatrix(obj=obj, lineNo=__LINE__, &
 nrhs = 1
 m = SIZE(rhs, 1)
 
+IF (m .NE. CSRMatrixSize(obj, 1)) THEN
+  CALL SuperluError(msg="SIZE(rhs) must equal the number of rows of "// &
+                    "the matrix", routine="obj_InitiateSuperluRHS1()", &
+                    line=__LINE__)
+END IF
+
 CALL Reallocate(obj%slu%rhs, m, nrhs)
 CALL Reallocate(obj%slu%sol, m, nrhs)
 
@@ -395,6 +443,12 @@ CALL CheckErrorCSRMatrix(obj=obj, lineNo=__LINE__, &
 
 nrhs = SIZE(rhs, 2)
 m = SIZE(rhs, 1)
+
+IF (m .NE. CSRMatrixSize(obj, 1)) THEN
+  CALL SuperluError(msg="SIZE(rhs, 1) must equal the number of rows "// &
+                    "of the matrix", routine="obj_InitiateSuperluRHS2()", &
+                    line=__LINE__)
+END IF
 
 CALL Reallocate(obj%slu%rhs, m, nrhs)
 CALL Reallocate(obj%slu%sol, m, nrhs)
@@ -875,8 +929,16 @@ INTEGER(I4B) :: ConditionNumber0
 INTEGER(I4B) :: Equil0
 INTEGER(I4B) :: SymmetricMode0
 INTEGER(I4B) :: PrintStat0
+LOGICAL(LGT) :: isSizeOK
 
 CALL CheckErrorCSRMatrix(obj=a, lineNo=__LINE__, routine="obj_LinSolve1()")
+
+CALL CheckLinSolveSize(obj=a, shapeB=[SIZE(b), 1], shapeX=[SIZE(x), 1], &
+                       routine="obj_LinSolve1()", isOK=isSizeOK)
+IF (.NOT. isSizeOK) THEN
+  IF (PRESENT(info)) info = -1
+  RETURN
+END IF
 
 isTranspose0 = input(option=isTranspose, default=.FALSE.)
 
@@ -979,8 +1041,17 @@ INTEGER(I4B) :: Equil0
 INTEGER(I4B) :: SymmetricMode0
 INTEGER(I4B) :: PrintStat0
 INTEGER(I4B) :: ii, nrhs
+LOGICAL(LGT) :: isSizeOK
 
 CALL CheckErrorCSRMatrix(obj=a, lineNo=__LINE__, routine="obj_LinSolve2()")
+
+CALL CheckLinSolveSize(obj=a, shapeB=SHAPE(b, kind=I4B), &
+                       shapeX=SHAPE(x, kind=I4B), &
+                       routine="obj_LinSolve2()", isOK=isSizeOK)
+IF (.NOT. isSizeOK) THEN
+  IF (PRESENT(info)) info = -1
+  RETURN
+END IF
 
 isTranspose0 = input(option=isTranspose, default=.FALSE.)
 
@@ -1037,7 +1108,7 @@ ELSE
 END IF
 
 CALL SuperluDGSSVX(obj=a)
-nrhs = SIZE(x, 2)
+nrhs = SIZE(b, 2)
 DO ii = 1, nrhs
   CALL Copy(x=a%slu%sol(:, ii), y=x(:, ii))
 END DO
@@ -1072,8 +1143,16 @@ INTEGER(I4B) :: ConditionNumber0
 INTEGER(I4B) :: Equil0
 INTEGER(I4B) :: SymmetricMode0
 INTEGER(I4B) :: PrintStat0
+LOGICAL(LGT) :: isSizeOK
 
 CALL CheckErrorCSRMatrix(obj=a, lineNo=__LINE__, routine="obj_LinSolve3()")
+
+CALL CheckLinSolveSize(obj=a, shapeB=[SIZE(b), 1], shapeX=[SIZE(b), 1], &
+                       routine="obj_LinSolve3()", isOK=isSizeOK)
+IF (.NOT. isSizeOK) THEN
+  IF (PRESENT(info)) info = -1
+  RETURN
+END IF
 
 isTranspose0 = input(option=isTranspose, default=.FALSE.)
 
@@ -1161,8 +1240,17 @@ INTEGER(I4B) :: Equil0
 INTEGER(I4B) :: SymmetricMode0
 INTEGER(I4B) :: PrintStat0
 INTEGER(I4B) :: ii, nrhs
+LOGICAL(LGT) :: isSizeOK
 
 CALL CheckErrorCSRMatrix(obj=a, lineNo=__LINE__, routine="obj_LinSolve4()")
+
+CALL CheckLinSolveSize(obj=a, shapeB=SHAPE(b, kind=I4B), &
+                       shapeX=SHAPE(b, kind=I4B), &
+                       routine="obj_LinSolve4()", isOK=isSizeOK)
+IF (.NOT. isSizeOK) THEN
+  IF (PRESENT(info)) info = -1
+  RETURN
+END IF
 
 isTranspose0 = input(option=isTranspose, default=.FALSE.)
 

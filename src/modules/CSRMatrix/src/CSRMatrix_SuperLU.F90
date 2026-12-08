@@ -136,8 +136,9 @@ END INTERFACE SetSuperluA
 !
 ! @note
 ! Initiate `obj` first. If `obj%slu` does not exist, the routine
-! allocates it. The `B` and `X` of `obj%slu` must still be empty.
-! Otherwise the routine stops with an error.
+! allocates it. The `B` and `X` of `obj%slu` must still be empty, and
+! `SIZE(rhs)` must equal the number of rows of `obj`. Otherwise the
+! routine stops with an error.
 ! @endnote
 !
 ! [[LinSolve]] calls this routine on its first call.
@@ -172,8 +173,9 @@ END INTERFACE InitiateSuperluRHS
 !
 ! @note
 ! Initiate `obj` first. If `obj%slu` does not exist, the routine
-! allocates it. The `B` and `X` of `obj%slu` must still be empty.
-! Otherwise the routine stops with an error.
+! allocates it. The `B` and `X` of `obj%slu` must still be empty, and
+! `SIZE(rhs, 1)` must equal the number of rows of `obj`. Otherwise the
+! routine stops with an error.
 ! @endnote
 !
 ! [[LinSolve]] calls this routine on its first call.
@@ -555,6 +557,12 @@ END INTERFACE SuperluDeallocate
 ! The solver options `colPerm` to `printStat` take effect at every call.
 !
 ! @note
+! `SIZE(b)` and `SIZE(x)` must equal the number of rows of `a`.
+! Otherwise the routine writes an error message, sets `info = -1` and
+! returns without solving.
+! @endnote
+!
+! @note
 ! Build with `USE_SuperLU`. Otherwise the routine stops with an error.
 ! @endnote
 !
@@ -564,6 +572,8 @@ END INTERFACE SuperluDeallocate
 !     `isFreeFactors`, easifem/base#358
 !   - 2026-11-18: new `camelCase` names for `x`, `a`, `b` and the
 !     options
+!   - 2026-12-08: the sizes of `b` and `x` are checked,
+!     easifem/base#705
 !
 ! Examples
 !
@@ -571,6 +581,8 @@ END INTERFACE SuperluDeallocate
 !   reuse of the factors, one right-hand side
 ! - [test 2](|base|CSRMatrix/examples/LinSolve_test_2.F90)
 !   transpose solve and options
+! - [test 3](|base|CSRMatrix/examples/LinSolve_test_3.F90)
+!   `b` or `x` of a wrong size
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -616,7 +628,7 @@ INTERFACE LinSolve
     !! print the statistics, `yes_no_t%YES` or `yes_no_t%NO`,
     !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! info of dgssvx, zero on success
+    !! info of dgssvx, zero on success, -1 if the sizes do not match
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFreeFactors
     !! free the L and U factors after the solve, default false
   END SUBROUTINE obj_LinSolve1
@@ -656,6 +668,13 @@ END INTERFACE LinSolve
 ! @endnote
 !
 ! @note
+! `SIZE(b, 1)` and `SIZE(x, 1)` must equal the number of rows of `a`,
+! and `x` must have as many columns as `b`. Otherwise the routine
+! writes an error message, sets `info = -1` and returns without
+! solving.
+! @endnote
+!
+! @note
 ! Build with `USE_SuperLU`. Otherwise the routine stops with an error.
 ! @endnote
 !
@@ -665,11 +684,15 @@ END INTERFACE LinSolve
 !     `isFreeFactors`, easifem/base#358
 !   - 2026-11-18: new `camelCase` names for `x`, `a`, `b` and the
 !     options
+!   - 2026-12-08: the shapes of `b` and `x` are checked,
+!     easifem/base#705
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/LinSolve_test_1.F90)
 !   reuse of the factors, two right-hand sides
+! - [test 3](|base|CSRMatrix/examples/LinSolve_test_3.F90)
+!   `b` or `x` of a wrong size
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -715,7 +738,7 @@ INTERFACE LinSolve
     !! print the statistics, `yes_no_t%YES` or `yes_no_t%NO`,
     !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! info of dgssvx, zero on success
+    !! info of dgssvx, zero on success, -1 if the sizes do not match
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFreeFactors
     !! free the L and U factors after the solve, default false
   END SUBROUTINE obj_LinSolve2
@@ -753,6 +776,12 @@ END INTERFACE LinSolve
 ! @endnote
 !
 ! @note
+! `SIZE(b)` must equal the number of rows of `a`. Otherwise the routine
+! writes an error message, sets `info = -1` and returns without
+! solving.
+! @endnote
+!
+! @note
 ! Build with `USE_SuperLU`. Otherwise the routine stops with an error.
 ! @endnote
 !
@@ -762,11 +791,14 @@ END INTERFACE LinSolve
 !     `isFreeFactors`, easifem/base#358
 !   - 2026-11-18: new `camelCase` names for `a`, `b` and the
 !     options
+!   - 2026-12-08: the size of `b` is checked, easifem/base#705
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/LinSolve_test_1.F90)
 !   reuse of the factors, solution returned in `b`
+! - [test 3](|base|CSRMatrix/examples/LinSolve_test_3.F90)
+!   `b` or `x` of a wrong size
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -810,7 +842,7 @@ INTERFACE LinSolve
     !! print the statistics, `yes_no_t%YES` or `yes_no_t%NO`,
     !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! info of dgssvx, zero on success
+    !! info of dgssvx, zero on success, -1 if the sizes do not match
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFreeFactors
     !! free the L and U factors after the solve, default false
   END SUBROUTINE obj_LinSolve3
@@ -849,6 +881,12 @@ END INTERFACE LinSolve
 ! @endnote
 !
 ! @note
+! `SIZE(b, 1)` must equal the number of rows of `a`. Otherwise the
+! routine writes an error message, sets `info = -1` and returns without
+! solving.
+! @endnote
+!
+! @note
 ! Build with `USE_SuperLU`. Otherwise the routine stops with an error.
 ! @endnote
 !
@@ -858,11 +896,14 @@ END INTERFACE LinSolve
 !     `isFreeFactors`, easifem/base#358
 !   - 2026-11-18: new `camelCase` names for `a`, `b` and the
 !     options
+!   - 2026-12-08: the size of `b` is checked, easifem/base#705
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/LinSolve_test_1.F90)
 !   reuse of the factors, two right-hand sides returned in `b`
+! - [test 3](|base|CSRMatrix/examples/LinSolve_test_3.F90)
+!   `b` or `x` of a wrong size
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -906,7 +947,7 @@ INTERFACE LinSolve
     !! print the statistics, `yes_no_t%YES` or `yes_no_t%NO`,
     !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! info of dgssvx, zero on success
+    !! info of dgssvx, zero on success, -1 if the sizes do not match
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFreeFactors
     !! free the L and U factors after the solve, default false
   END SUBROUTINE obj_LinSolve4
