@@ -93,16 +93,18 @@ END INTERFACE
 ! the file.
 !
 ! For `rep = "coordinate"`, the size line has the rows, the columns and
-! the number of entries. For `rep = "array"`, it has the rows and the
-! columns. Then `nnz` is `rows * cols`.
+! the number of entries. Each entry line has the form `i j value`.
 !
-! @warning
-! For `rep = "array"`, the routine only parses the size line. It then
-! reads each entry as a line of the form `i j value`, as in the
-! `coordinate` format. It does not read the standard `array` layout,
-! which has one value per line in column-major order. Use `coordinate`
-! files with this routine.
-! @endwarning
+! For `rep = "array"`, the size line has the rows and the columns.
+! Each data line has one value, in column-major order, without
+! indices. The routine fills `indx` and `jndx` itself. The stored part
+! depends on `symm`:
+!
+! - `general`: all entries, so `nnz` is `rows * cols`;
+! - `symmetric` and `hermitian`: the lower triangle with the diagonal;
+! - `skew-symmetric`: the lower triangle without the diagonal.
+!
+! The `pattern` field is not allowed with `array`; it is an error.
 !
 ! The value array depends on `field`.
 ! Pass `rval` for a `real` field and `ival` for an `integer` field.
@@ -129,6 +131,8 @@ END INTERFACE
 !   pattern matrix
 ! - [test 4](|base|CSRMatrix/examples/MMRead_test_4.F90)
 !   error flag `ierr`
+! - [test 5](|base|CSRMatrix/examples/MMRead_test_5.F90)
+!   array format, general and symmetric
 !
 ! See also: [[ParseHeader]]
 

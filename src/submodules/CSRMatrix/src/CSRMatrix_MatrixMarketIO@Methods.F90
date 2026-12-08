@@ -107,8 +107,9 @@ END PROCEDURE ParseHeader
 
 MODULE PROCEDURE MMRead
 CHARACTER(1024) :: aline, errmsg, iomsg
-INTEGER(I4B) :: perr, iostat, ii
+INTEGER(I4B) :: perr, iostat, ii, jj, kk, jfac, ioff
 INTEGER(I4B), ALLOCATABLE :: aint_vec(:)
+LOGICAL(LGT) :: isArray
 CHARACTER(15) :: h1
 CHARACTER(6) :: h2
 CHARACTER(10) :: h3
@@ -117,6 +118,7 @@ CHARACTER(19) :: h5
 
 ! Each early return below is a failure; ierr is set to 0 at the end.
 IF (PRESENT(ierr)) ierr = -1
+isArray = .FALSE.
 
 READ (unitno, "(A)", iostat=iostat, iomsg=iomsg) aline
 
@@ -262,10 +264,52 @@ ELSEIF (h3 .EQ. "ARRAY") THEN
   END IF
   rows = aint_vec(1)
   cols = aint_vec(2)
-  nnz = rows * cols
+  isArray = .TRUE.
+
+  IF (h4 .EQ. "PATTERN") THEN
+    CALL ErrorMsg( &
+      msg="The pattern field is not allowed with the array format", &
+      file=__FILE__, routine="MMRead()", &
+      line=__LINE__, unitno=stdout)
+    RETURN
+  END IF
+
+  ! Column jj of the stored part starts at row
+  ! 1 + jfac * (jj - 1) + ioff:
+  ! general: all rows; symmetric and hermitian: lower triangle with
+  ! diagonal; skew-symmetric: lower triangle without diagonal.
+  SELECT CASE (TRIM(h5))
+  CASE ("SYMMETRIC", "HERMITIAN")
+    jfac = 1
+    ioff = 0
+  CASE ("SKEW-SYMMETRIC")
+    jfac = 1
+    ioff = 1
+  CASE DEFAULT
+    jfac = 0
+    ioff = 0
+  END SELECT
+
+  nnz = 0
+  DO jj = 1, cols
+    nnz = nnz + MAX(0, rows - jfac * (jj - 1) - ioff)
+  END DO
 END IF
 
 CALL Reallocate(indx, nnz, jndx, nnz)
+
+! In the array format the entries are stored column by column, with
+! one value per line and no indices.
+IF (isArray) THEN
+  kk = 0
+  DO jj = 1, cols
+    DO ii = 1 + jfac * (jj - 1) + ioff, rows
+      kk = kk + 1
+      indx(kk) = ii
+      jndx(kk) = jj
+    END DO
+  END DO
+END IF
 
 IF (h4 .EQ. "REAL") THEN
   IF (.NOT. PRESENT(rval)) THEN
@@ -278,7 +322,12 @@ IF (h4 .EQ. "REAL") THEN
   CALL Reallocate(rval, nnz)
   !
   DO ii = 1, nnz
-    READ (unitno, *, iostat=iostat, iomsg=iomsg) indx(ii), jndx(ii), rval(ii)
+    IF (isArray) THEN
+      READ (unitno, *, iostat=iostat, iomsg=iomsg) rval(ii)
+    ELSE
+      READ (unitno, *, iostat=iostat, iomsg=iomsg) indx(ii), jndx(ii), &
+        rval(ii)
+    END IF
     IF (IS_IOSTAT_END(iostat)) THEN
       EXIT
     ELSE IF (iostat .NE. 0) THEN
@@ -301,7 +350,12 @@ ELSEIF (h4 .EQ. "INTEGER") THEN
   CALL Reallocate(ival, nnz)
   !
   DO ii = 1, nnz
-    READ (unitno, *, iostat=iostat, iomsg=iomsg) indx(ii), jndx(ii), ival(ii)
+    IF (isArray) THEN
+      READ (unitno, *, iostat=iostat, iomsg=iomsg) ival(ii)
+    ELSE
+      READ (unitno, *, iostat=iostat, iomsg=iomsg) indx(ii), jndx(ii), &
+        ival(ii)
+    END IF
     IF (IS_IOSTAT_END(iostat)) THEN
       EXIT
     ELSE IF (iostat .NE. 0) THEN
