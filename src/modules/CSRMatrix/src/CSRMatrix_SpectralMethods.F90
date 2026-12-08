@@ -16,8 +16,9 @@
 !
 
 MODULE CSRMatrix_SpectralMethods
-USE GlobalData, ONLY: I4B, DFP, LGT
 USE BaseType, ONLY: CSRMatrix_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 

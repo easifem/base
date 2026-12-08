@@ -170,10 +170,6 @@ INTERFACE Get
   MODULE PROCEDURE obj_GetSeveralValue
 END INTERFACE Get
 
-INTERFACE GetSeveralValue
-  MODULE PROCEDURE obj_GetSeveralValue
-END INTERFACE GetSeveralValue
-
 !----------------------------------------------------------------------------
 !                                                  GetStorageFMT
 !----------------------------------------------------------------------------
@@ -228,7 +224,7 @@ END INTERFACE OPERATOR(.StorageFMT.)
 
 INTERFACE
   MODULE PURE FUNCTION obj_GetMatrixProp(obj) RESULT(ans)
-    TYPE(CSRMatrix_), TARGET, INTENT(IN) :: obj
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
     !! CSR matrix
     CHARACTER(20) :: ans
     !! value of `obj%matrixProp`
@@ -906,11 +902,19 @@ END INTERFACE GetValue
 ! Every option that is absent defaults to 1.
 !
 ! The row block of `obj1` and `obj2` must have the same number of nodes.
-! The same holds for the column block.
+! The same holds for the column block. Otherwise the routine sets
+! `ierr = 1` and returns without changing `obj2`. A debug build also
+! writes an error message.
+!
+! Changes:
+!   - 2026-12-08: a size mismatch gives `ierr = 1`. Before, `ierr` was
+!     always 0 and the copy read outside the block, easifem/base#1019
 !
 ! Examples
 !
 ! - [test 4](|base|CSRMatrix/examples/GetValue_test_4.F90)
+! - [test 7](|base|CSRMatrix/examples/GetValue_test_7.F90)
+!   blocks of a different size give `ierr = 1`
 !
 ! See also: [[CSR2CSR_Get_Master]]
 
@@ -948,7 +952,7 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: jtimecompo2
     !! col time component obj2
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: ierr
-    !! set to 0 on entry
+    !! 0 on success, 1 if the blocks have a different size
   END SUBROUTINE obj_Get8
 END INTERFACE
 

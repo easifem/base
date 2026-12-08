@@ -217,8 +217,12 @@ END INTERFACE ALLOCATE
 ! summary: Releases the data of the sparse matrix
 !
 ! Frees the sparsity pattern and the values of `obj`.
-! It then resets `obj` to its default state: rank 2 and matrix
-! property `"UNSYM"`.
+! It then resets `obj` to its default state: rank 2, matrix
+! property `"UNSYM"` and `csrOwnership = .TRUE.`.
+!
+! Changes:
+!   - 2026-12-08: `csrOwnership` is reset to `.TRUE.`, the default of
+!     the type. Before, it was set to `.FALSE.`, easifem/base#1019
 !
 ! Examples
 !
@@ -481,23 +485,33 @@ END INTERFACE Initiate
 ! Creates `obj` with the value `obj1 + scale * obj2`.
 ! The number of rows is that of `obj1`.
 ! The number of columns is that of `obj2`.
-! The routine takes the degree of freedom layout from `obj1`.
+! The rows take the degree of freedom layout of `obj1`. The columns
+! take the layout of `obj2`.
 !
 ! If `isSorted` is true, the routine assumes that the column indices
-! in each row of `obj1` and `obj2` are in increasing order.
-! The column indices in each row of `obj` are then also in increasing
-! order.
-! By default `isSorted` is false.
+! in each row of `obj1` and `obj2` are in increasing order. This
+! selects a faster algorithm. By default `isSorted` is false.
+!
+! In both cases the routine then sorts the column indices in each row
+! of `obj` and locks the sparsity pattern, as the routine that takes
+! `IA`, `JA` and `A` does.
 !
 ! If an error occurs, the routine prints a message and returns.
 !
 ! @note
-! `obj1` and `obj2` must have the same shape.
+! `obj1` and `obj2` must have the same shape. A debug build checks it.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-08: the pattern of `obj` is sorted and locked. The
+!     columns take the layout of `obj2`. Before, the pattern was not
+!     locked and the column layout came from `obj1`, easifem/base#1019
 !
 ! Examples
 !
 ! - [test 7](|base|CSRMatrix/examples/Initiate_test_7.F90)
+! - [test 10](|base|CSRMatrix/examples/Initiate_test_10.F90)
+!   the pattern of the sum is sorted and locked
 !
 ! See also: [[CSRMatrix_ConstructorMethods:obj_aplsb]],
 ! [[CSRMatrix_ConstructorMethods:obj_aplsb_sorted]]

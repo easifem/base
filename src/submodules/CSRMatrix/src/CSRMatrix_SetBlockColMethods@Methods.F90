@@ -20,9 +20,67 @@
 ! summary: This submodule contains the methods for sparse matrix
 
 SUBMODULE(CSRMatrix_SetBlockColMethods) Methods
-USE BaseMethod
+USE CSRMatrix_GetMethods, ONLY: OPERATOR(.StorageFMT.)
+USE DOF_Method, ONLY: GetIndex
+USE DOF_Method, ONLY: GetNodeLoc
+USE DOF_Method, ONLY: OPERATOR(.DOFEndIndex.)
+USE DOF_Method, ONLY: OPERATOR(.DOFStartIndex.)
+USE DOF_Method, ONLY: OPERATOR(.tNames.)
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: FMT_DOF
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: stderr
 IMPLICIT NONE
 CONTAINS
+
+!----------------------------------------------------------------------------
+!                                                          IsSetBlockColOK
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-08
+! summary: Debug checks of setBlockColumn
+!
+! Checks the size of VALUE, both bounds of icolumn and ivar, and the
+! storage format of the row DOF. Writes an error message on stderr and
+! returns .FALSE. on the first failed check (easifem/base#1020).
+
+#ifdef DEBUG_VER
+FUNCTION IsSetBlockColOK(obj, ivar, icolumn, tsize, routine) RESULT(isok)
+  TYPE(CSRMatrix_), INTENT(IN) :: obj
+  !! sparse matrix
+  INTEGER(I4B), INTENT(IN) :: ivar
+  !! physical variable of the row DOF
+  INTEGER(I4B), INTENT(IN) :: icolumn
+  !! column index
+  INTEGER(I4B), INTENT(IN) :: tsize
+  !! size of VALUE; pass nrow for a scalar VALUE
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+  LOGICAL(LGT) :: isok
+  !! true if all checks pass
+
+  CHARACTER(:), ALLOCATABLE :: msg
+
+  isok = .FALSE.
+  IF (tsize .LT. obj%csr%nrow) THEN
+    msg = "SIZE of VALUE should be at least the number of rows of the "// &
+          "matrix"
+  ELSE IF (icolumn .LT. 1 .OR. icolumn .GT. obj%csr%ncol) THEN
+    msg = "icolumn is out of bound"
+  ELSE IF (ivar .LT. 1 .OR. ivar .GT. (.tNames.obj%csr%idof)) THEN
+    msg = "ivar is out of bound"
+  ELSE IF ((obj.StorageFMT.1) .NE. FMT_DOF) THEN
+    msg = "storage format of the row DOF should be FMT_DOF"
+  ELSE
+    isok = .TRUE.
+    RETURN
+  END IF
+
+  CALL ErrorMsg(msg=msg, file=__FILE__, routine=routine, line=__LINE__, &
+                unitno=stderr)
+END FUNCTION IsSetBlockColOK
+#endif
 
 !----------------------------------------------------------------------------
 !                                                              setBlockColumn
@@ -30,49 +88,14 @@ CONTAINS
 
 MODULE PROCEDURE csrMat_setBlockColumn1
 INTEGER(I4B) :: ii, jj, c(3), row_start, row_end
-  !!
+
 #ifdef DEBUG_VER
-  !!
-  !! check
-  !!
-IF (icolumn .GT. SIZE(obj, 2)) THEN
-  CALL ErrorMSG(  &
-    & Msg="icolumn is out of Bound", &
-    & File="CSRMatrix_Method@SetBlockColMethods.F90", &
-    & Routine="csrMat_setBlockColumn1", &
-    & Line=__LINE__, UnitNo=stdout)
-  RETURN
-END IF
-  !!
+IF (.NOT. IsSetBlockColOK(obj=obj, ivar=ivar, icolumn=icolumn, &
+                          tsize=obj%csr%nrow, &
+                          routine="csrMat_setBlockColumn1()")) RETURN
 #endif
-  !!
+
 ASSOCIATE (idofobj => obj%csr%idof)
-  !!
-#ifdef DEBUG_VER
-  !!
-  !! check
-  !!
-IF (ivar .GT. (.tNames.idofobj)) THEN
-  CALL ErrorMSG(  &
-    & Msg="ivar is out of Bound", &
-    & File="CSRMatrix_Method@SetBlockColMethods.F90", &
-    & Routine="csrMat_setBlockColumn1", &
-    & Line=__LINE__, UnitNo=stdout)
-  RETURN
-END IF
-  !!
-  !! check
-  !!
-IF ((obj.StorageFMT.1) .NE. FMT_DOF) THEN
-  CALL ErrorMSG(  &
-    & Msg="For this rotuine storage format should FMT_DOF", &
-    & File="CSRMatrix_Method@SetBlockColMethods.F90", &
-    & Routine="csrMat_setBlockColumn1", &
-    & Line=__LINE__, UnitNo=stdout)
-  RETURN
-END IF
-  !!
-#endif
   !!
   !! start, end, stride of idof
   !!
@@ -98,61 +121,14 @@ END PROCEDURE csrMat_setBlockColumn1
 
 MODULE PROCEDURE csrMat_setBlockColumn2
 INTEGER(I4B) :: ii, c(3), row_start, row_end, jj
-  !!
+
 #ifdef DEBUG_VER
-  !!
-  !! check
-  !!
-IF (SIZE(value) .LT. obj%csr%nrow) THEN
-  CALL ErrorMSG(  &
-    & Msg="SIZE of value should not be less than the number of rows &
-    & in sparse matrix", &
-    & File="CSRMatrix_Method@SetBlockColMethods.F90", &
-    & Routine="csrMat_setBlockColumn2",  &
-    & Line=__LINE__, UnitNo=stdout)
-  RETURN
-END IF
-  !!
-  !! check
-  !!
-IF (icolumn .GT. SIZE(obj, 2)) THEN
-  CALL ErrorMSG(  &
-    & Msg="icolumn is out of Bound", &
-    & File="CSRMatrix_Method@SetBlockColMethods.F90", &
-    & Routine="csrMat_setBlockColumn2", &
-    & Line=__LINE__, UnitNo=stdout)
-  RETURN
-END IF
-  !!
+IF (.NOT. IsSetBlockColOK(obj=obj, ivar=ivar, icolumn=icolumn, &
+                          tsize=SIZE(VALUE), &
+                          routine="csrMat_setBlockColumn2()")) RETURN
 #endif
-  !!
+
 ASSOCIATE (idofobj => obj%csr%idof)
-  !!
-#ifdef DEBUG_VER
-  !!
-  !! check
-  !!
-IF (ivar .GT. (.tNames.idofobj)) THEN
-  CALL ErrorMSG(  &
-    & Msg="jVar is out of Bound", &
-    & File="CSRMatrix_Method@SetBlockColMethods.F90", &
-    & Routine="csrMat_setBlockColumn2", &
-    & Line=__LINE__, UnitNo=stdout)
-  RETURN
-END IF
-  !!
-  !! check
-  !!
-IF ((obj.StorageFMT.1) .NE. FMT_DOF) THEN
-  CALL ErrorMSG(  &
-    & Msg="For this rotuine storage format should FMT_DOF", &
-    & File="CSRMatrix_Method@SetBlockColMethods.F90", &
-    & Routine="csrMat_setBlockColumn2", &
-    & Line=__LINE__, UnitNo=stdout)
-  RETURN
-END IF
-  !!
-#endif
   !!
   !! start, end, stride
   !!

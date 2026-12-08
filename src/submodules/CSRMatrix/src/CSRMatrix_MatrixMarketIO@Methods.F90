@@ -16,8 +16,13 @@
 !
 
 SUBMODULE(CSRMatrix_MatrixMarketIO) Methods
+USE Display_Method, ONLY: ToString
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: stderr
+USE ReallocateUtility, ONLY: Reallocate
 USE String_Class, ONLY: String
-USE BaseMethod, ONLY: Tostring, ErrorMsg, ToUpperCase, Display, Reallocate
+USE StringUtility, ONLY: ToUpperCase
 IMPLICIT NONE
 CONTAINS
 
@@ -61,45 +66,70 @@ END SUBROUTINE parse_first_dataline
 !                                                               ParseHeader
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE ParseHeader
-TYPE(String) :: astr
-TYPE(String), ALLOCATABLE :: tokens(:)
-INTEGER(I4B) :: n, ii
+!> author: Vikas Sharma, Ph. D.
+! date: 2023-01-19
+! summary: Split the first line of a Matrix Market file into five words.
+!
+! Blanks separate the words. A valid header has exactly five words, for
+! example `%%MatrixMarket matrix coordinate real general`. The routine
+! copies them into `h1` to `h5`, in order, without changing their case
+! or checking their values. MMRead checks them.
+!
+! If the line does not have five words, `ierr` is the number of words
+! (or -10 if the line has no words), `errmsg` is a message and `h1` to
+! `h5` are not set.
+!
+! This routine is private to the submodule; it had a module interface
+! before easifem/base#1020.
 
-astr = aline
-CALL astr%split(tokens=tokens)
+SUBROUTINE ParseHeader(aline, h1, h2, h3, h4, h5, ierr, errmsg)
+  CHARACTER(*), INTENT(IN) :: aline
+  !! header line of the file
+  CHARACTER(*), INTENT(OUT) :: h1
+  !! first word, the banner `%%MatrixMarket`
+  CHARACTER(*), INTENT(OUT) :: h2
+  !! second word, the object, for example `matrix`
+  CHARACTER(*), INTENT(OUT) :: h3
+  !! third word, the format: `coordinate` or `array`
+  CHARACTER(*), INTENT(OUT) :: h4
+  !! fourth word, the field: `real`, `integer`, `complex` or `pattern`
+  CHARACTER(*), INTENT(OUT) :: h5
+  !! fifth word, the symmetry, for example `general` or `symmetric`
+  INTEGER(I4B), INTENT(OUT) :: ierr
+  !! error code, 0 on success
+  CHARACTER(*), INTENT(OUT) :: errmsg
+  !! error message, empty on success
 
-IF (ALLOCATED(tokens)) THEN
+  TYPE(String) :: astr
+  TYPE(String), ALLOCATABLE :: tokens(:)
+  INTEGER(I4B) :: n
+
+  astr = aline
+  CALL astr%split(tokens=tokens)
+
+  IF (.NOT. ALLOCATED(tokens)) THEN
+    ierr = -10
+    errmsg = "Cannot create tokens from header"
+    RETURN
+  END IF
+
   n = SIZE(tokens)
-ELSE
-  ierr = -10
-  errmsg = "Cannot create tokens from header"
-  RETURN
-END IF
 
-IF (n .EQ. 5) THEN
-  h1 = tokens(1)%chars()
-  h2 = tokens(2)%chars()
-  h3 = tokens(3)%chars()
-  h4 = tokens(4)%chars()
-  h5 = tokens(5)%chars()
-  ierr = 0
-  errmsg = ""
-  DEALLOCATE (tokens)
-  RETURN
-ELSE IF (n .GT. 5) THEN
-  ierr = n
-  errmsg = "Number of tokens are greater than 5"
-  DEALLOCATE (tokens)
-  RETURN
-ELSE IF (n .LT. 5) THEN
-  ierr = n
-  errmsg = "Number of tokens are "//Tostring(n)//" , which is less than 5; "
-  DEALLOCATE (tokens)
-  RETURN
-END IF
+  IF (n .EQ. 5) THEN
+    h1 = tokens(1)%chars()
+    h2 = tokens(2)%chars()
+    h3 = tokens(3)%chars()
+    h4 = tokens(4)%chars()
+    h5 = tokens(5)%chars()
+    ierr = 0
+    errmsg = ""
+  ELSE
+    ierr = n
+    errmsg = "The header has "//ToString(n)//" words; it should have 5"
+  END IF
 
-END PROCEDURE ParseHeader
+  DEALLOCATE (tokens)
+END SUBROUTINE ParseHeader
 
 !----------------------------------------------------------------------------
 !                                                                 MMRead
@@ -110,11 +140,9 @@ CHARACTER(1024) :: aline, errmsg, iomsg
 INTEGER(I4B) :: perr, iostat, ii, jj, kk, jfac, ioff
 INTEGER(I4B), ALLOCATABLE :: aint_vec(:)
 LOGICAL(LGT) :: isArray
-CHARACTER(15) :: h1
-CHARACTER(6) :: h2
-CHARACTER(10) :: h3
-CHARACTER(7) :: h4
-CHARACTER(19) :: h5
+! The header words are as long as the line, so a long word is not cut
+! to a valid one before the check (easifem/base#1020)
+CHARACTER(1024) :: h1, h2, h3, h4, h5
 
 ! Each early return below is a failure; ierr is set to 0 at the end.
 IF (PRESENT(ierr)) ierr = -1
@@ -124,10 +152,9 @@ READ (unitno, "(A)", iostat=iostat, iomsg=iomsg) aline
 
 IF (iostat .NE. 0) THEN
   CALL ErrorMsg( &
-    & msg="Error while reading the header of given file", &
-    & file=__FILE__, line=__LINE__, &
-    & routine="MMRead()", &
-    & unitno=stderr)
+    msg="Error while reading the header of the file; msg = "// &
+    TRIM(iomsg), &
+    file=__FILE__, line=__LINE__, routine="MMRead()", unitno=stderr)
   RETURN
 END IF
 
@@ -135,10 +162,18 @@ CALL ParseHeader(aline, h1, h2, h3, h4, h5, perr, errmsg)
 
 IF (perr .NE. 0) THEN
   CALL ErrorMsg( &
-    & msg="Error while parsing the header: msg = "//TRIM(errmsg), &
-    & file=__FILE__, line=__LINE__, &
-    & routine="MMRead()", &
-    & unitno=stderr)
+    msg="Error while parsing the header; msg = "//TRIM(errmsg), &
+    file=__FILE__, line=__LINE__, routine="MMRead()", unitno=stderr)
+  RETURN
+END IF
+
+CALL ToUpperCase(h1)
+
+IF (h1 .NE. "%%MATRIXMARKET") THEN
+  CALL ErrorMsg( &
+    msg="The first word of the header is "//TRIM(h1)// &
+    "; it should be %%MatrixMarket", &
+    file=__FILE__, line=__LINE__, routine="MMRead()", unitno=stderr)
   RETURN
 END IF
 
@@ -146,23 +181,21 @@ CALL ToUpperCase(h2)
 
 IF (h2 .NE. "MATRIX") THEN
   CALL ErrorMsg( &
-  & msg="The second arg of header is "//TRIM(h2)//" it should be matrix.", &
-    & file=__FILE__, line=__LINE__, &
-    & routine="MMRead()", &
-    & unitno=stderr)
+    msg="The second word of the header is "//TRIM(h2)// &
+    "; it should be matrix", &
+    file=__FILE__, line=__LINE__, routine="MMRead()", unitno=stderr)
   RETURN
 END IF
 
 field = TRIM(h4)
 CALL ToUpperCase(h4)
-IF (h4 .NE. "REAL" .AND. h4 .NE. "INTEGER"  &
-  & .AND. h4 .NE. "COMPLEX" .AND. h4 .NE. "PATTERN") THEN
+
+IF (h4 .NE. "REAL" .AND. h4 .NE. "INTEGER" &
+    .AND. h4 .NE. "COMPLEX" .AND. h4 .NE. "PATTERN") THEN
   CALL ErrorMsg( &
-    & msg="The fourth arg of header is "//TRIM(h4)//", it should real or &
-    & INTEGER.", &
-    & file=__FILE__, line=__LINE__, &
-    & routine="MMRead() ", &
-    & unitno=stderr)
+    msg="The fourth word of the header is "//TRIM(h4)// &
+    "; it should be real, integer, complex or pattern", &
+    file=__FILE__, line=__LINE__, routine="MMRead()", unitno=stderr)
   RETURN
 END IF
 
@@ -171,27 +204,21 @@ CALL ToUpperCase(h3)
 
 IF (h3 .NE. "COORDINATE" .AND. h3 .NE. "ARRAY") THEN
   CALL ErrorMsg( &
-    & msg="The third arg of header is "//TRIM(h3)// &
-    & ", it should coordinate or array.", &
-    & file=__FILE__, line=__LINE__, &
-    & routine="MMRead()", &
-    & unitno=stderr)
+    msg="The third word of the header is "//TRIM(h3)// &
+    "; it should be coordinate or array", &
+    file=__FILE__, line=__LINE__, routine="MMRead()", unitno=stderr)
   RETURN
 END IF
 
 symm = TRIM(h5)
 CALL ToUpperCase(h5)
 
-IF (h5 .NE. 'GENERAL' .AND. h5 .NE. 'SYMMETRIC' &
-  & .AND. h5 .NE. 'HERMITIAN' &
-  & .AND. h5 .NE. 'SKEW-SYMMETRIC') THEN
+IF (h5 .NE. "GENERAL" .AND. h5 .NE. "SYMMETRIC" &
+    .AND. h5 .NE. "HERMITIAN" .AND. h5 .NE. "SKEW-SYMMETRIC") THEN
   CALL ErrorMsg( &
-    & msg="The 5th arg of header is "//TRIM(h5)//", &
-      & it should be ['geneal', 'symmetric', &
-      & 'skew-symmetric'].", &
-      & file=__FILE__, line=__LINE__, &
-      & routine="MMRead()", &
-      & unitno=stderr)
+    msg="The fifth word of the header is "//TRIM(h5)// &
+    "; it should be general, symmetric, skew-symmetric or hermitian", &
+    file=__FILE__, line=__LINE__, routine="MMRead()", unitno=stderr)
   RETURN
 END IF
 !

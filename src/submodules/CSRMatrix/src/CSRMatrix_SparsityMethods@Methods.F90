@@ -73,9 +73,9 @@ IF (.NOT. isSameSize) CALL Reallocate(obj%A, obj%csr%nnz)
 ! Following method belongs to Sparsekit
 CALL CSORT(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, .TRUE.)
 
+! The pattern stays locked: the first CSRSetSparsity call (or an
+! earlier one) locked it, and CSORT keeps the pattern (easifem/base#1020)
 obj%csr%isSorted = .TRUE.
-obj%csr%isSparsityLock = .FALSE.
-CALL CSRSetSparsity(obj%csr)
 END PROCEDURE obj_SetSparsity5
 
 !----------------------------------------------------------------------------

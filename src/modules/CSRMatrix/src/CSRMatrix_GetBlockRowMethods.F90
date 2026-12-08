@@ -16,8 +16,10 @@
 !
 
 MODULE CSRMatrix_GetBlockRowMethods
-USE GlobalData, ONLY: I4B, DFP, LGT
 USE BaseType, ONLY: CSRMatrix_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 
@@ -41,6 +43,10 @@ PUBLIC :: GetBlockRow
 ! @note
 ! The matrix must use `FMT_DOF` storage. Only debug builds check this.
 ! @endnote
+!
+! A debug build checks `irow`, `jvar`, the storage format of the column
+! DOF and the size of `VALUE`. On an error it writes a message and
+! returns without changing `VALUE`.
 !
 ! Examples
 !
@@ -96,6 +102,10 @@ END INTERFACE getBlockRow
 ! @note
 ! The matrix must use `FMT_DOF` storage.
 ! @endnote
+!
+! A debug build checks each entry of `irow`, `jvar`, the storage format
+! of the column DOF and the size of `VALUE`. On an error it writes a
+! message and returns without changing `VALUE`.
 !
 ! Examples
 !

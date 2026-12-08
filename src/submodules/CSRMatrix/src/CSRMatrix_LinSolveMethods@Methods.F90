@@ -33,6 +33,7 @@ USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrixInitiate => Initiate
 USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrixSize => Size
 USE ReallocateUtility, ONLY: Reallocate
 USE ErrorHandling, ONLY: Errormsg
+USE GlobalData, ONLY: stderr
 IMPLICIT NONE
 CONTAINS
 
@@ -40,77 +41,8 @@ CONTAINS
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetLinSolverCodeFromName
-SELECT CASE (TRIM(name))
-CASE ("SUPERLU")
-  ans = TypeSolverNameOpt%superlu
-CASE ("CG")
-  ans = TypeSolverNameOpt%cg
-CASE ("BICG")
-  ans = TypeSolverNameOpt%bicg
-CASE ("CGS")
-  ans = TypeSolverNameOpt%cgs
-CASE ("BICGSTAB")
-  ans = TypeSolverNameOpt%bicgstab
-CASE ("BICGSTABL")
-  ans = TypeSolverNameOpt%bicgstabl
-CASE ("GPBICG")
-  ans = TypeSolverNameOpt%gpbicg
-CASE ("TFQMR")
-  ans = TypeSolverNameOpt%tfqmr
-CASE ("OMN", "FOM", "ORTHOMIN")
-  ans = TypeSolverNameOpt%omn
-CASE ("GMRES", "GMR")
-  ans = TypeSolverNameOpt%gmres
-CASE ("JACOBI")
-  ans = TypeSolverNameOpt%jacobi
-CASE ("GS")
-  ans = TypeSolverNameOpt%gs
-CASE ("SOR")
-  ans = TypeSolverNameOpt%sor
-CASE ("BICGSAFE")
-  ans = TypeSolverNameOpt%bicgsafe
-CASE ("CR")
-  ans = TypeSolverNameOpt%cr
-CASE ("BICR")
-  ans = TypeSolverNameOpt%bicr
-CASE ("CRS")
-  ans = TypeSolverNameOpt%crs
-CASE ("BICRSTAB")
-  ans = TypeSolverNameOpt%bicrstab
-CASE ("GPBICR")
-  ans = TypeSolverNameOpt%gpbicr
-CASE ("BICRSAFE")
-  ans = TypeSolverNameOpt%bicrsafe
-CASE ("FGMRES")
-  ans = TypeSolverNameOpt%fgmres
-CASE ("IDRS")
-  ans = TypeSolverNameOpt%idrs
-CASE ("IDR1")
-  ans = TypeSolverNameOpt%idr1
-CASE ("MINRES")
-  ans = TypeSolverNameOpt%minres
-CASE ("COCG")
-  ans = TypeSolverNameOpt%cocg
-CASE ("COCR")
-  ans = TypeSolverNameOpt%cocr
-CASE ("CGNR", "CGN")
-  ans = TypeSolverNameOpt%cgnr
-CASE ("DBICG")
-  ans = TypeSolverNameOpt%dbicg
-CASE ("DQGMRES")
-  ans = TypeSolverNameOpt%dqgmres
-CASE DEFAULT
-  ans = 0
-END SELECT
-END PROCEDURE GetLinSolverCodeFromName
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
 MODULE PROCEDURE GetLinSolverNameFromCode
-SELECT CASE (name)
+SELECT CASE (code)
 CASE (TypeSolverNameOpt%superlu)
   ans = "SUPERLU"
 CASE (TypeSolverNameOpt%cg)
@@ -202,15 +134,6 @@ SUBROUTINE SetPreconditionOption(IPAR, PRECOND_TYPE)
   END SELECT
 END SUBROUTINE SetPreconditionOption
 
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-SUBROUTINE SetKrylovSubspaceSize(IPAR, m)
-  INTEGER(I4B), INTENT(INOUT) :: IPAR(:)
-  INTEGER(I4B), OPTIONAL, INTENT(IN) :: m
-  IPAR(5) = Input(default=15_I4B, option=m)
-END SUBROUTINE SetKrylovSubspaceSize
 
 !----------------------------------------------------------------------------
 !
@@ -297,31 +220,14 @@ SUBROUTINE PERFORM_TASK(Amat, y, x, ierr)
 #ifdef DEBUG_VER
     ! CALL Display("Calling Matvec (tranposed TRUE)...")
 #endif
-    CALL Matvec(obj=Amat, y=y, x=x, isTranspose=math%no)
+    CALL Matvec(obj=Amat, y=y, x=x, isTranspose=math%yes)
 
-  CASE (3, 5)
-    ! LEFT/RIGHT PRECONDITIONER SOLVER
-    ! The preconditioners are inside the Amat
-    ! CALL Amat%ILUSOLVE(sol=y, rhs=x, isTranspose=.FALSE.)
-#ifdef DEBUG_VER
-    CALL Errormsg( &
-      msg="Precondition is not supported", &
-      file=__FILE__, &
-      routine="PERFORM_TASK()", &
-      line=__LINE__)
-#endif
-
-  CASE (4, 6)
-    ! LEFT/RIGHT PRECONDITIONER SOLVER
-    ! The preconditioners are inside the Amat
-    ! CALL Amat%ILUSOLVE(sol=y, rhs=x, isTranspose=.TRUE.)
-#ifdef DEBUG_VER
-    CALL Errormsg( &
-      msg="Precondition is not supported", &
-      file=__FILE__, &
-      routine="PERFORM_TASK()", &
-      line=__LINE__)
-#endif
+  CASE (3, 4, 5, 6)
+    ! LEFT/RIGHT PRECONDITIONER SOLVE (3, 5) and its transpose (4, 6)
+    ! No ILU solve is implemented yet. Use the identity preconditioner,
+    ! y = x, so that the solver stays correct if ipar(2) is not 0.
+    ! TODO: CALL Amat%ILUSOLVE(sol=y, rhs=x, isTranspose=...)
+    y = x
 
   CASE DEFAULT
 
@@ -435,19 +341,36 @@ SUBROUTINE AllocateWorkSpace(W, IPAR, solverName, n)
     i = 11 * n
     ! CASE (LIS_ORTHOMIN, LIS_GMRES)
   CASE (TypeSolverNameOpt%orthomin, TypeSolverNameOpt%gmres)
-    m = Input(default=15, option=IPAR(5))
+    ! IPAR(5) is the Krylov subspace size, set by the caller
+    m = IPAR(5)
     i = (n + 3) * (m + 2) + (m + 1) * m / 2
     ! CASE (LIS_FGMRES)
   CASE (TypeSolverNameOpt%fgmres)
-    m = Input(default=15, option=IPAR(5))
+    m = IPAR(5)
     i = 2 * n * (m + 1) + (m + 1) * m / 2 + 3 * m + 2
     ! CASE (LIS_DQGMRES)
   CASE (TypeSolverNameOpt%dqgmres)
-    m = Input(default=15, option=IPAR(5)) + 1
+    m = IPAR(5) + 1
     i = n + m * (2 * n + 4)
   CASE DEFAULT
+    ! no SPARSKIT workspace size is known for this solver: report it
+    ! and give a zero size, so that a solver call returns ipar(1) = -2
+    i = 0
+    CALL Errormsg( &
+      msg="No workspace size for solverName = "// &
+      TRIM(GetLinSolverNameFromCode(solverName))// &
+      ". Use cg, cgnr, bicg, dbicg, bicgstab, tfqmr, orthomin, "// &
+      "gmres, fgmres or dqgmres.", &
+      file=__FILE__, &
+      routine="AllocateWorkSpace()", &
+      line=__LINE__, unitno=stderr)
   END SELECT
   IPAR(4) = i
+  ! Keep a W that is already large enough, so that W is not
+  ! reallocated when Initiate is called in a loop
+  IF (ALLOCATED(W)) THEN
+    IF (SIZE(W) .GE. i) RETURN
+  END IF
   CALL Reallocate(W, i)
 END SUBROUTINE AllocateWorkSpace
 
@@ -462,16 +385,49 @@ INTEGER(I4B) :: preConditionOption0, convergenceIn0, convergenceType0, &
                 maxIter0, solvername0
 LOGICAL(LGT) :: relativeToRHS0
 
-IF (.NOT. ALLOCATED(ipar)) ALLOCATE (ipar(13))
-IF (.NOT. ALLOCATED(fpar)) ALLOCATE (fpar(13))
+! SPARSKIT declares ipar(16) and fpar(16); reallocate shorter arrays
+IF (ALLOCATED(ipar)) THEN
+  IF (SIZE(ipar) .LT. IPAR_LENGTH) DEALLOCATE (ipar)
+END IF
+IF (.NOT. ALLOCATED(ipar)) ALLOCATE (ipar(IPAR_LENGTH))
+
+IF (ALLOCATED(fpar)) THEN
+  IF (SIZE(fpar) .LT. FPAR_LENGTH) DEALLOCATE (fpar)
+END IF
+IF (.NOT. ALLOCATED(fpar)) ALLOCATE (fpar(FPAR_LENGTH))
+
+! Clear the state of an earlier solve, e.g. ipar(13)
+ipar = 0
 
 preConditionOption0 = Input(option=preconditionOption, &
                             default=TypePrecondOpt%NONE)
+! The solvers of this module have no preconditioner solve yet
+IF (preConditionOption0 .NE. TypePrecondOpt%NONE) THEN
+  CALL Errormsg( &
+    msg="Preconditioning is not supported; "// &
+    "preconditionOption is set to TypePrecondOpt%none", &
+    file=__FILE__, &
+    routine="CSRMatrix_LinSolve_Initiate()", &
+    line=__LINE__, unitno=stderr)
+  preConditionOption0 = TypePrecondOpt%NONE
+END IF
 CALL SetPreconditionOption(ipar=ipar, PRECOND_TYPE=preConditionOption0)
 
 convergenceIn0 = Input(option=convergenceIn, default=cnvgopt%res)
 convergenceType0 = Input(option=convergenceType, default=cnvgopt%relative)
 relativeToRHS0 = Input(option=relativeToRHS, default=math%yes)
+
+! SPARSKIT tests either the residual or the solution, not both
+IF (convergenceIn0 .NE. cnvgopt%res .AND. &
+    convergenceIn0 .NE. cnvgopt%sol) THEN
+  CALL Errormsg( &
+    msg="convergenceIn must be TypeConvergenceOpt%res or %sol; "// &
+    "convergenceIn is set to TypeConvergenceOpt%res", &
+    file=__FILE__, &
+    routine="CSRMatrix_LinSolve_Initiate()", &
+    line=__LINE__, unitno=stderr)
+  convergenceIn0 = cnvgopt%res
+END IF
 
 CALL SetConvergenceType(ipar=ipar, convergenceIn=convergenceIn0, &
                         convergenceType=convergenceType0, &
@@ -486,11 +442,13 @@ fpar = 0.0_DFP
 
 fpar(1) = Input(option=rtol, default=default_rtol)
 fpar(2) = Input(option=atol, default=default_atol)
+! SPARSKIT tests norm <= rtol * norm0 + atol; rtol = 0 makes the
+! test absolute: norm <= atol
+IF (convergenceType0 .EQ. cnvgopt%absolute) fpar(1) = 0.0_DFP
 solvername0 = Input(default=TypeSolverNameOpt%cg, option=solverName)
 
-IF (.NOT. ALLOCATED(W)) THEN
-  CALL AllocateWorkSpace(W, ipar, solvername0, n)
-END IF
+! Always set ipar(4); W grows only when it is too small
+CALL AllocateWorkSpace(W, ipar, solvername0, n)
 END PROCEDURE CSRMatrix_LinSolve_Initiate
 
 !----------------------------------------------------------------------------

@@ -16,58 +16,11 @@
 !
 
 MODULE CSRMatrix_MatrixMarketIO
-USE GlobalData, ONLY: DFPC, I4B, DFP, LGT, stdout, stderr, stdin
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: DFPC
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
-
-!----------------------------------------------------------------------------
-!                                                               ParseHeader
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2023-01-19
-! summary: Split the first line of a Matrix Market file into five words.
-!
-! This routine splits the header line of a Matrix Market file into
-! words. Blanks separate the words.
-!
-! A valid header has exactly five words, for example
-! `%%MatrixMarket matrix coordinate real general`.
-! The routine copies them into `h1` to `h5`, in order.
-! It does not change the case of the words.
-! It does not check their values.
-!
-! If the line does not have five words, the routine sets `ierr` to a
-! nonzero value and `errmsg` to a message. The `h1` to `h5` are then
-! not set.
-!
-! @note
-! If the line has fewer or more than five words, `ierr` equals the
-! number of words in the line. If the line has no words, `ierr` is -10.
-! @endnote
-!
-! See also: [[MMRead]]
-
-INTERFACE
-  MODULE SUBROUTINE ParseHeader(aline, h1, h2, h3, h4, h5, ierr, errmsg)
-    CHARACTER(*), INTENT(IN) :: aline
-    !! header line of the file
-    CHARACTER(*), INTENT(OUT) :: h1
-    !! first word, the banner `%%MatrixMarket`
-    CHARACTER(*), INTENT(OUT) :: h2
-    !! second word, the object, for example `matrix`
-    CHARACTER(*), INTENT(OUT) :: h3
-    !! third word, the format: `coordinate` or `array`
-    CHARACTER(*), INTENT(OUT) :: h4
-    !! fourth word, the field: `real`, `integer`, `complex` or `pattern`
-    CHARACTER(*), INTENT(OUT) :: h5
-    !! fifth word, the symmetry, for example `general` or `symmetric`
-    INTEGER(I4B), INTENT(OUT) :: ierr
-    !! error code, 0 on success
-    CHARACTER(*), INTENT(OUT) :: errmsg
-    !! error message, empty on success
-  END SUBROUTINE ParseHeader
-END INTERFACE
 
 !----------------------------------------------------------------------------
 !                                                                 MMRead
@@ -83,7 +36,10 @@ END INTERFACE
 !
 ! The routine does the following.
 !
-! 1. Reads the header line and checks its words.
+! 1. Reads the header line and checks its five words: the banner
+!    `%%MatrixMarket`, the object `matrix`, the format, the field and
+!    the symmetry. Any other word, or a header without five words, is
+!    an error.
 ! 2. Skips the comment lines, which start with `%`.
 ! 3. Reads the size line.
 ! 4. Reads the entries into `indx`, `jndx` and a value array.
@@ -136,8 +92,13 @@ END INTERFACE
 !   array format, general and symmetric
 ! - [test 6](|base|CSRMatrix/examples/MMRead_test_6.F90)
 !   file that ends in the comments
+! - [test 7](|base|CSRMatrix/examples/MMRead_test_7.F90)
+!   wrong banner, long header words and mixed case
 !
-! See also: [[ParseHeader]]
+! Changes:
+!
+! - The banner is checked and long header words are not cut before the
+!   check, so `matrixes` is not read as `matrix` (easifem/base#1020).
 
 INTERFACE
   MODULE SUBROUTINE MMRead(unitno, rep, field, symm, rows, cols, nnz, &

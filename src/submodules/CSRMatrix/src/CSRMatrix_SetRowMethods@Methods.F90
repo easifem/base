@@ -20,7 +20,10 @@
 ! summary: It contains method for setting values in [[CSRMatrix_]]
 
 SUBMODULE(CSRMatrix_SetRowMethods) Methods
-USE BaseMethod
+USE Display_Method, ONLY: ToString
+USE DOF_Method, ONLY: GetNodeLoc
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
 IMPLICIT NONE
 CONTAINS
 

@@ -15,8 +15,10 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 MODULE CSRMatrix_AddMethods
-USE GlobalData, ONLY: I4B, DFP, LGT
 USE BaseType, ONLY: CSRMatrix_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 

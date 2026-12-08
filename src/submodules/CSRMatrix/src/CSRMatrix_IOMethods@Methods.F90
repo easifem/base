@@ -256,13 +256,12 @@ END SUBROUTINE obj_SPY_gnuplot
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_IMPORT
-INTEGER(I4B) :: iostat, unitno, rows, cols, nnz, ii, kk, nmirror, ntot
-INTEGER(I4B) :: ierr
+INTEGER(I4B) :: iostat, unitno, rows, cols, nnz, kk, nmirror, ntot
+INTEGER(I4B) :: ierr, ii
 INTEGER(I4B), ALLOCATABLE :: indx(:), jndx(:), IA(:), JA(:), ival(:)
 INTEGER(I4B), ALLOCATABLE :: row(:), col(:)
 REAL(DFP), ALLOCATABLE :: A(:), rval(:), val(:)
 REAL(DFP) :: sgn
-TYPE(String) :: aline
 CHARACTER(1024) :: iomsg
 CHARACTER(50) :: rep, field, symm
 
@@ -363,84 +362,6 @@ CALL Initiate(obj=obj, A=A, IA=IA, JA=JA, MatrixProp=symm, ncol=cols)
 
 DEALLOCATE (indx, jndx, rval, IA, JA, A, row, col, val)
 END PROCEDURE obj_IMPORT
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE deprecated_obj_IMPORT
-INTEGER(I4B) :: iostat, unitNo, nrow, ncol, nnz, ii
-INTEGER(I4B), ALLOCATABLE :: ROW(:), COL(:), IA(:), JA(:)
-REAL(DFP), ALLOCATABLE :: A(:), X(:)
-TYPE(String) :: aline
-CHARACTER(1024) :: iomsg
-!
-OPEN (FILE=filename, NEWUNIT=unitNo, STATUS="OLD", ACTION="READ", &
-  & IOSTAT=iostat, iomsg=iomsg)
-!
-IF (iostat .NE. 0) THEN
-  CALL ErrorMSG(&
-    & msg="Error in opening file, following msg = "//TRIM(iomsg), &
-    & file=__FILE__, &
-    & routine="obj_IMPORT()", &
-    & line=__LINE__, &
-    & unitno=stderr)
-END IF
-!
-CALL aline%read_line(unit=unitNo, iostat=iostat, iomsg=iomsg)
-!
-IF (iostat .NE. 0) THEN
-  CALL ErrorMSG(&
-    & msg="Error while calling read_line method from String Class, &
-    & following msg is returned "//TRIM(iomsg), &
-    & file=__FILE__, &
-    & routine="obj_IMPORT()", &
-    & line=__LINE__, &
-    & unitno=stderr)
-END IF
-!
-iostat = 0
-READ (unitNo, *, iostat=iostat, iomsg=iomsg) nrow, ncol, nnz
-!
-IF (iostat .NE. 0) THEN
-  CALL ErrorMSG(&
-    & msg="Error while reading nrow, ncol, nnz from the given file, &
-    & following msg is returned "//TRIM(iomsg), &
-    & file=__FILE__, &
-    & routine="obj_IMPORT()", &
-    & line=__LINE__, &
-    & unitno=stderr)
-END IF
-!
-ALLOCATE (ROW(nnz), COL(nnz), X(nnz))
-!
-iostat = 0
-DO ii = 1, nnz
-  READ (unitNo, *, iostat=iostat, iomsg=iomsg) ROW(ii), COL(ii), X(ii)
-  IF (iostat .NE. 0) EXIT
-END DO
-!
-IF (iostat .NE. 0) THEN
-  CALL ErrorMSG(&
-    & msg="Error while reading row(ii), col(ii), x(ii) from the given file, &
-    & following msg is returned "//TRIM(iomsg), &
-    & file=__FILE__, &
-    & routine="obj_IMPORT()", &
-    & line=__LINE__, &
-    & unitno=stderr)
-END IF
-!
-ALLOCATE (IA(nrow + 1), JA(nnz), A(nnz))
-!
-! Call COOCSR from sparsekit
-!
-CALL COOCSR(nrow, nnz, X, ROW, COL, A, JA, IA)
-!
-CALL Initiate(obj=obj, A=A, IA=IA, JA=JA, ncol=ncol)
-!
-DEALLOCATE (ROW, COL, X, IA, JA, A)
-CLOSE (unitNo)
-END PROCEDURE deprecated_obj_IMPORT
 
 !----------------------------------------------------------------------------
 !

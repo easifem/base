@@ -48,6 +48,10 @@ PUBLIC :: GetColumn
 ! of rows of `obj`.
 ! @endnote
 !
+! A debug build checks the size of `VALUE` and that each column index
+! is between 1 and the number of columns. On an error it writes a
+! message and returns without changing `VALUE`.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetColumn_test_1.F90)
@@ -92,6 +96,10 @@ END INTERFACE GetColumn
 ! Allocate `VALUE` before the call. Its size must be at least the number
 ! of rows of `obj`.
 ! @endnote
+!
+! A debug build checks the size of `VALUE` and that each column index
+! is between 1 and the number of columns. On an error it writes a
+! message and returns without changing `VALUE`.
 !
 ! Examples
 !

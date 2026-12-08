@@ -20,9 +20,57 @@
 ! summary: This submodule contains the methods for sparse matrix
 
 SUBMODULE(CSRMatrix_GetColMethods) Methods
-USE BaseMethod
+USE DOF_Method, ONLY: GetNodeLoc
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
+USE InputUtility, ONLY: Input
 IMPLICIT NONE
 CONTAINS
+
+!----------------------------------------------------------------------------
+!                                                               CheckColumn
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-08
+! summary: Debug checks of getColumn
+!
+! Checks that VALUE has at least as many entries as the matrix has
+! rows, and that each column index is in 1 .. ncol. Writes an error
+! message on stderr and returns isok = .FALSE. on the first failed
+! check (easifem/base#1019).
+
+#ifdef DEBUG_VER
+SUBROUTINE CheckColumn(obj, iColumn, tsize, routine, isok)
+  TYPE(CSRMatrix_), INTENT(IN) :: obj
+  !! sparse matrix
+  INTEGER(I4B), INTENT(IN) :: iColumn(:)
+  !! column indices
+  INTEGER(I4B), INTENT(IN) :: tsize
+  !! size of VALUE
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+  LOGICAL(LGT), INTENT(OUT) :: isok
+  !! true if all checks pass
+
+  isok = tsize .GE. obj%csr%nrow
+  IF (.NOT. isok) THEN
+    CALL ErrorMsg(msg="SIZE of VALUE should be at least the number of "// &
+                  "rows of the matrix", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+    RETURN
+  END IF
+
+  isok = ALL(iColumn .GE. 1) .AND. ALL(iColumn .LE. obj%csr%ncol)
+  IF (.NOT. isok) THEN
+    CALL ErrorMsg(msg="iColumn should be between 1 and the number of "// &
+                  "columns of the matrix", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+  END IF
+END SUBROUTINE CheckColumn
+#endif
 
 !----------------------------------------------------------------------------
 !                                                                 getColumn
@@ -32,17 +80,14 @@ MODULE PROCEDURE csrMat_getColumn1
 INTEGER(I4B) :: i, j
 REAL(DFP) :: alpha
 LOGICAL(LGT) :: isAdd
-  !!
 #ifdef DEBUG_VER
-  !!
-IF (SIZE(value) .LT. obj%csr%nrow .OR. iColumn .GT. SIZE(obj, 2)) THEN
-  CALL ErrorMSG( &
-  & Msg="SIZE of column vector should be same as number of &
-  & rows in sparse matrix", &
-  & File="CSRMatrix_Method@getMethod.F90", &
-  & Routine="csrMat_getColumn1", Line=__LINE__, UnitNo=stdout)
-  RETURN
-END IF
+LOGICAL(LGT) :: isok
+#endif
+
+#ifdef DEBUG_VER
+CALL CheckColumn(obj=obj, iColumn=[iColumn], tsize=SIZE(VALUE), &
+                 routine="csrMat_getColumn1()", isok=isok)
+IF (.NOT. isok) RETURN
 #endif
   !!
 isAdd = INPUT(default=.FALSE., option=addContribution)
@@ -91,6 +136,15 @@ MODULE PROCEDURE csrMat_getColumn1b
 INTEGER(I4B) :: i, j, k
 REAL(DFP) :: alpha
 LOGICAL(LGT) :: isAdd
+#ifdef DEBUG_VER
+LOGICAL(LGT) :: isok
+#endif
+
+#ifdef DEBUG_VER
+CALL CheckColumn(obj=obj, iColumn=iColumn, tsize=SIZE(VALUE), &
+                 routine="csrMat_getColumn1b()", isok=isok)
+IF (.NOT. isok) RETURN
+#endif
   !!
 isAdd = INPUT(default=.FALSE., option=addContribution)
   !!

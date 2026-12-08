@@ -203,35 +203,39 @@ MODULE PROCEDURE csrMat_AtMatvec
 REAL(DFP) :: y0(SIZE(y))
 LOGICAL(LGT) :: add0
 REAL(DFP) :: scale0
-INTEGER(I4B) :: ty, tx, nrow, ncol
-LOGICAL(LGT) :: squareCase, problem, rectCase
+INTEGER(I4B) :: nrow, ncol
+LOGICAL(LGT) :: squareCase, rectCase
+#ifdef DEBUG_VER
+LOGICAL(LGT) :: problem
+#endif
 
 add0 = INPUT(default=.FALSE., option=addContribution)
 scale0 = Input(default=1.0_DFP, option=scale)
-ty = SIZE(y)
-tx = SIZE(x)
 squareCase = IsSquare(obj)
 rectCase = IsRectangle(obj)
 
-ncol = CSRMatrix_Size(obj, 2) !ncol
-nrow = CSRMatrix_Size(obj, 1) !nrow
+ncol = CSRMatrix_Size(obj, 2)
+nrow = CSRMatrix_Size(obj, 1)
 
-problem = tx .NE. nrow .OR. ty .NE. ncol
-
-IF (add0 .AND. squareCase) THEN
-  CALL ATMUX(nrow, x, y0, obj%A, obj%csr%JA, obj%csr%IA)
-  CALL AXPY(X=y0, Y=y, A=scale0)
-  RETURN
-END IF
-
-IF (add0 .AND. rectCase .AND. problem) THEN
+! y = A^T x: x has nrow entries and y has ncol entries. One check for
+! every branch, in debug builds only (easifem/base#1019)
+#ifdef DEBUG_VER
+problem = SIZE(x) .NE. nrow .OR. SIZE(y) .NE. ncol
+IF (problem) THEN
   CALL Errormsg(msg="Mismatch in shapes... nrow = "//ToString(nrow)// &
-                " ncol = "//ToString(ncol)//" size(x) = "//ToString(tx)// &
-                " size(y) = "//ToString(ty), &
+                " ncol = "//ToString(ncol)//" size(x) = "// &
+                ToString(SIZE(x))//" size(y) = "//ToString(SIZE(y)), &
                 file=__FILE__, &
                 routine="csrMat_AtMatvec()", &
                 line=__LINE__, &
                 unitno=stderr)
+  RETURN
+END IF
+#endif
+
+IF (add0 .AND. squareCase) THEN
+  CALL ATMUX(nrow, x, y0, obj%A, obj%csr%JA, obj%csr%IA)
+  CALL AXPY(X=y0, Y=y, A=scale0)
   RETURN
 END IF
 

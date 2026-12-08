@@ -5,7 +5,8 @@
 ! Description:
 !   A matrix built from IA, JA and A is deallocated. The values and
 !   the sparsity pattern are freed, the sizes are 0, matrixProp is
-!   UNSYM and the total dimension is 2. Deallocating twice is safe.
+!   UNSYM, the total dimension is 2 and csrOwnership is true, the
+!   defaults of the type. Deallocating twice is safe.
 
 PROGRAM main
 USE BaseType, ONLY: CSRMatrix_
@@ -33,7 +34,7 @@ CALL OK(.NOT. ALLOCATED(mat%csr%JA), "Deallocate: JA is freed")
 CALL OK(ALL(Shape(mat) .EQ. [0, 0]), "Deallocate: shape is [0, 0]")
 CALL OK(GetNNZ(mat) .EQ. 0, "Deallocate: nnz is 0")
 CALL OK(.NOT. mat%csr%isInitiated, "Deallocate: csr is not initiated")
-CALL OK(.NOT. mat%csrOwnership, "Deallocate: csrOwnership is false")
+CALL OK(mat%csrOwnership, "Deallocate: csrOwnership is true (default)")
 CALL OK(TRIM(mat%matrixProp) .EQ. "UNSYM", "Deallocate: matrixProp UNSYM")
 CALL OK(TotalDimension(mat) .EQ. 2, "Deallocate: total dimension is 2")
 

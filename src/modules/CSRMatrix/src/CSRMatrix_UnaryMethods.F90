@@ -429,6 +429,14 @@ END INTERFACE Get
 ! 3. The routine drops an entry if its absolute value is less than
 !    `droptol` times the largest absolute value in its row.
 !
+! Debug builds check the error code of the SPARSKIT routine FILTER. On
+! an error they write a message to `stderr` and leave `objOut`
+! unchanged.
+!
+! Changes:
+!
+! - Debug check of the error code of FILTER (easifem/base#1020).
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/DropEntry_test_1.F90)

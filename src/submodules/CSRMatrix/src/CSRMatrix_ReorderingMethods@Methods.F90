@@ -26,11 +26,27 @@ CONTAINS
 
 MODULE PROCEDURE csrMat_NestedDissect
 #ifdef USE_METIS
-INTEGER(I4B) :: nrow, ncol, nnz, ii, jj, kk, nbr, ll
+INTEGER(I4B) :: nrow, nnz, ii, jj, kk, nbr, ll
 INTEGER(I4B), ALLOCATABLE :: XADJ(:), ADJNCY(:)
-!
+#ifdef DEBUG_VER
+INTEGER(I4B) :: ncol
+#endif
+
 nrow = SIZE(csrMat, 1)
+
+! Metis needs the graph of a square matrix (easifem/base#1020)
+#ifdef DEBUG_VER
 ncol = SIZE(csrMat, 2)
+IF (nrow .NE. ncol) THEN
+  CALL ErrorMsg( &
+    msg="The matrix should be square, but nrow = "//ToString(nrow)// &
+    " and ncol = "//ToString(ncol), &
+    file=__FILE__, routine="csrMat_NestedDissect()", line=__LINE__, &
+    unitno=stderr)
+  RETURN
+END IF
+#endif
+
 nnz = getNNZ(csrMat)
 CALL REALLOCATE(XADJ, nrow + 1, ADJNCY, nnz)
 CALL REALLOCATE(reorder%PERM, nrow, reorder%IPERM, nrow)
@@ -55,12 +71,10 @@ CALL MetisNodeND(XADJ=XADJ, ADJNCY=ADJNCY(1:ll), PERM=reorder%PERM, &
 IF (ALLOCATED(XADJ)) DEALLOCATE (XADJ)
 IF (ALLOCATED(ADJNCY)) DEALLOCATE (ADJNCY)
 #else
-CALL ErrorMSG( &
-  & Msg="Metis library not installed!", &
-  & File="CSRMatrix_ReorderingMethods@Methods.F90", &
-  & Routine="csrMat_NestedDissect()", &
-  & Line=__LINE__, &
-  & UnitNo=stdout)
+CALL ErrorMsg( &
+  msg="easifemBase is built without Metis (USE_METIS)", &
+  file=__FILE__, routine="csrMat_NestedDissect()", line=__LINE__, &
+  unitno=stderr)
 STOP
 #endif
 END PROCEDURE csrMat_NestedDissect

@@ -25,40 +25,9 @@ PUBLIC :: CSRMatrix_GMRES
 PUBLIC :: CSRMatrix_CG
 PUBLIC :: CSRMatrix_BiCGStab
 
-INTEGER(I4B), PARAMETER :: IPAR_LENGTH = 14
-INTEGER(I4B), PARAMETER :: FPAR_LENGTH = 14
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date:  2023-03-14
-! summary: Return integer code of linear solver from character name
-!
-! Returns the integer code of the linear solver called `name`.
-! The code is the matching component of `TypeSolverNameOpt`.
-!
-! The name must be in upper case, for example `"GMRES"`.
-! Trailing blanks are ignored.
-! Some solvers have more than one name.
-! For example, `"GMRES"` and `"GMR"` give the same code.
-!
-! If the name is not known, the function returns 0.
-!
-! Returns:
-!   ans : INTEGER(I4B) - solver code, or 0 for an unknown name
-!
-! See also: [[GetLinSolverNameFromCode]]
-
-INTERFACE
-  MODULE PURE FUNCTION GetLinSolverCodeFromName(name) RESULT(Ans)
-    CHARACTER(*), INTENT(IN) :: name
-    !! name of the solver in upper case, for example `"CG"`
-    INTEGER(I4B) :: ans
-    !! solver code, 0 if `name` is not known
-  END FUNCTION GetLinSolverCodeFromName
-END INTERFACE
+! SPARSKIT ITSOL declares ipar(16) and fpar(16)
+INTEGER(I4B), PARAMETER :: IPAR_LENGTH = 16
+INTEGER(I4B), PARAMETER :: FPAR_LENGTH = 16
 
 !----------------------------------------------------------------------------
 !
@@ -72,18 +41,17 @@ END INTERFACE
 ! The code is a component of `TypeSolverNameOpt`.
 !
 ! If the code is not known, the function returns `"NONE"`.
+! The module uses it in error messages.
 !
 ! Returns:
 !   ans : CHARACTER(15) - solver name, or `"NONE"` for an unknown code
-!
-! See also: [[GetLinSolverCodeFromName]]
 
 INTERFACE
-  MODULE PURE FUNCTION GetLinSolverNameFromCode(name) RESULT(Ans)
-    INTEGER(I4B), INTENT(IN) :: name
+  MODULE PURE FUNCTION GetLinSolverNameFromCode(code) RESULT(Ans)
+    INTEGER(I4B), INTENT(IN) :: code
     !! solver code, a component of `TypeSolverNameOpt`
     CHARACTER(15) :: ans
-    !! solver name, `"NONE"` if `name` is not a known code
+    !! solver name, `"NONE"` if `code` is not a known code
   END FUNCTION GetLinSolverNameFromCode
 END INTERFACE
 
@@ -99,10 +67,14 @@ END INTERFACE
 ! Pass them to [[CSRMatrix_CG]], [[CSRMatrix_GMRES]] or
 ! [[CSRMatrix_BiCGStab]] to solve a linear system.
 !
-! 1. Allocate `ipar` and `fpar` with size 13 if they are not allocated.
-! 2. Set the preconditioner, the convergence test, the Krylov subspace
+! 1. Allocate `ipar` and `fpar` with size 16 if they are not allocated
+!    or have fewer than 16 entries. Longer arrays keep their size.
+! 2. Set `ipar` and `fpar` to zero.
+! 3. Set the preconditioner, the convergence test, the Krylov subspace
 !    size, the maximum number of iterations and the tolerances.
-! 3. Allocate `W` for the solver `solverName` if `W` is not allocated.
+! 4. Set `ipar(4)` to the workspace size that the solver `solverName`
+!    needs for `n` rows.
+! 5. Allocate `W` with this size if `W` is not allocated or is smaller.
 !
 ! The defaults are as follows.
 !
@@ -115,19 +87,63 @@ END INTERFACE
 ! - `KrylovSubspaceSize`: 5
 ! - `rtol` and `atol`: `1.0D-10`
 !
+! The solver stops when the tested norm meets this condition.
+!
+! - A relative test: `norm <= rtol * norm0 + atol`. Here `norm0` is
+!   the norm of `rhs` if `relativeToRHS` is true. Otherwise, it is the
+!   first norm of the residual or of the change in the solution.
+! - An absolute test: `norm <= atol`. The routine sets `fpar(1)` to 0
+!   and ignores `rtol`.
+!
 ! @note
-! `W` is sized only when it is not allocated.
-! To change the solver, deallocate `W` before the call.
+! The solvers test either the residual or the solution. A
+! `convergenceIn` other than `TypeConvergenceOpt%res` or
+! `TypeConvergenceOpt%sol` prints an error, and the routine tests
+! the residual.
 ! @endnote
 !
 ! @note
-! Preconditioning is not supported yet by the solver routines.
-! Keep the default `preconditionOption`.
+! A `W` that is already large enough keeps its size and is not
+! reallocated. You can call this routine in a loop with the same `W`.
 ! @endnote
+!
+! @note
+! The solver routines do not support preconditioning yet. A
+! `preconditionOption` other than `TypePrecondOpt%none` prints an
+! error, and the routine uses `TypePrecondOpt%none` instead.
+! @endnote
+!
+! @warning
+! The routine knows the workspace size of these solvers only: `cg`,
+! `cgnr`, `bicg`, `dbicg`, `bicgstab`, `tfqmr`, `orthomin`, `gmres`,
+! `fgmres` and `dqgmres`. For any other `solverName` it prints an error
+! and sets `ipar(4)` to 0. A solver call then returns
+! `ipar(1) = -2`, which means too little workspace.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-08: `ipar(4)` is always set, and `W` grows when it is
+!     too small. Before, the routine set both only when `W` was not
+!     allocated.
+!   - 2026-12-08: An unknown `solverName` gives an error and a zero
+!     workspace size. Before, the routine left the size undefined.
+!   - 2026-12-08: A preconditioner option gives an error, and
+!     `ipar(2)` is 0. Before, the solvers gave wrong results.
+!   - 2026-12-08: `ipar` and `fpar` have at least 16 entries, as
+!     SPARSKIT declares. Before, the routine allocated 13 entries and
+!     kept shorter arrays. `ipar` is now set to zero first.
+!   - 2026-12-08: An absolute test sets `rtol` to 0, so the test is
+!     `norm <= atol`. Before, the test kept `rtol` and was relative.
+!     `convergenceIn = TypeConvergenceOpt%both` now gives an error.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_2.F90)
+! - [test 3](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_3.F90)
+! - [test 4](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_4.F90)
+! - [test 5](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_5.F90)
+! - [test 6](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_6.F90)
 !
 ! See also: [[CSRMatrix_CG]], [[CSRMatrix_GMRES]], [[CSRMatrix_BiCGStab]]
 
@@ -137,12 +153,12 @@ INTERFACE CSRMatrixLinSolveInitiate
     convergenceType, maxIter, KrylovSubspaceSize, rtol, atol, &
     relativeToRHS)
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: ipar(:)
-    !! integer parameters of the solver, allocated with size 13 if needed
+    !! integer parameters of the solver, at least 16 entries on return
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: fpar(:)
-    !! real parameters of the solver, allocated with size 13 if needed
+    !! real parameters of the solver, at least 16 entries on return
     !! `fpar(1)` is `rtol` and `fpar(2)` is `atol`
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: W(:)
-    !! workspace of the solver, allocated if not yet allocated
+    !! workspace of the solver, allocated if not allocated or too small
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows of the matrix
     INTEGER(I4B), OPTIONAL, INTENT(in) :: solverName
@@ -166,6 +182,7 @@ INTERFACE CSRMatrixLinSolveInitiate
     !! size of the Krylov subspace, default 5
     REAL(DFP), OPTIONAL, INTENT(in) :: rtol
     !! relative tolerance, default `1.0D-10`
+    !! ignored (set to 0) for an absolute test
     REAL(DFP), OPTIONAL, INTENT(in) :: atol
     !! absolute tolerance, default `1.0D-10`
     LOGICAL(LGT), OPTIONAL, INTENT(in) :: relativeToRHS

@@ -75,16 +75,26 @@ PUBLIC :: SuperluDeallocate
 ! opposite transpose flag.
 !
 ! @note
-! `obj` must be an initiated matrix with allocated values, and `obj%slu`
-! must exist. The routine stops with an error if `obj%slu%A` is already
-! initiated.
+! `obj` must be an initiated matrix with allocated values. If `obj%slu`
+! does not exist, the routine allocates it. The routine stops with an
+! error if `obj%slu%A` is already initiated.
 ! @endnote
 !
+! `obj` must be square. The transpose trick above holds only for a
+! square matrix, and SuperLU solves only square systems. For a matrix
+! with `nrow /= ncol` the routine writes an error message and stops.
+!
 ! [[LinSolve]] calls this routine on its first call.
+!
+! Changes:
+!
+! - A non-square matrix is an error (easifem/base#1020). Before, the
+!   routine built a SuperLU matrix with the wrong shape.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/InitiateSuperluA_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/InitiateSuperluA_test_2.F90)
 !
 ! See also: [[SetSuperluA]], [[LinSolve]]
 
@@ -134,8 +144,10 @@ END INTERFACE SetSuperluA
 ! solution. It then creates the SuperLU dense matrices `B` and `X`.
 !
 ! @note
-! Initiate `obj` first. `obj%slu` must already exist, and its `B` and
-! `X` must still be empty. Otherwise the routine stops with an error.
+! Initiate `obj` first. If `obj%slu` does not exist, the routine
+! allocates it. The `B` and `X` of `obj%slu` must still be empty, and
+! `SIZE(rhs)` must equal the number of rows of `obj`. Otherwise the
+! routine stops with an error.
 ! @endnote
 !
 ! [[LinSolve]] calls this routine on its first call.
@@ -143,6 +155,7 @@ END INTERFACE SetSuperluA
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/InitiateSuperluRHS_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/InitiateSuperluRHS_test_2.F90)
 !
 ! See also: [[SetSuperluRHS]], [[LinSolve]]
 
@@ -168,8 +181,10 @@ END INTERFACE InitiateSuperluRHS
 ! dense matrices `B` and `X`.
 !
 ! @note
-! Initiate `obj` first. `obj%slu` must already exist, and its `B` and
-! `X` must still be empty. Otherwise the routine stops with an error.
+! Initiate `obj` first. If `obj%slu` does not exist, the routine
+! allocates it. The `B` and `X` of `obj%slu` must still be empty, and
+! `SIZE(rhs, 1)` must equal the number of rows of `obj`. Otherwise the
+! routine stops with an error.
 ! @endnote
 !
 ! [[LinSolve]] calls this routine on its first call.
@@ -177,6 +192,7 @@ END INTERFACE InitiateSuperluRHS
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/InitiateSuperluRHS_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/InitiateSuperluRHS_test_2.F90)
 !
 ! See also: [[SetSuperluRHS]], [[LinSolve]]
 
@@ -201,11 +217,18 @@ END INTERFACE InitiateSuperluRHS
 ! Copies one new right-hand side into `obj%slu`. The solver uses it in
 ! the next solve.
 !
+! If the stored data has another number of right-hand sides, the
+! routine resizes it to one. It keeps the factors L and U, so a solve
+! with the stored factors still works.
+!
 ! @note
-! Call [[InitiateSuperluRHS]] first. `rhs` must have the size used
-! there, with one right-hand side. Otherwise the routine stops with an
-! error.
+! Call [[InitiateSuperluRHS]] first. `SIZE(rhs)` must equal the number
+! of rows of the matrix. Otherwise the routine stops with an error.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-08: a new number of right-hand sides resizes the stored
+!     data. Before, the routine stopped, easifem/base#998
 !
 ! See also: [[InitiateSuperluRHS]], [[LinSolve]]
 
@@ -229,10 +252,19 @@ END INTERFACE SetSuperluRHS
 ! Copies several new right-hand sides into `obj%slu`, one per column of
 ! `rhs`. The solver uses them in the next solve.
 !
+! If the stored data has another number of right-hand sides, the
+! routine resizes it to `SIZE(rhs, 2)`. It keeps the factors L and U,
+! so a solve with the stored factors still works.
+!
 ! @note
-! Call [[InitiateSuperluRHS]] first. `rhs` must have the shape used
-! there. Otherwise the routine stops with an error.
+! Call [[InitiateSuperluRHS]] first. `SIZE(rhs, 1)` must equal the
+! number of rows of the matrix. Otherwise the routine stops with an
+! error.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-08: a new number of right-hand sides resizes the stored
+!     data. Before, the routine stopped, easifem/base#998
 !
 ! See also: [[InitiateSuperluRHS]], [[LinSolve]]
 
@@ -416,12 +448,27 @@ END INTERFACE SetSuperluOptions
 ! `obj%slu`. It writes the solutions to `obj%slu`.
 !
 ! The routine keeps the L and U factors in `obj%slu`. The status code
-! of `dgssvx` is in `obj%slu%info`.
+! of `dgssvx` is in `obj%slu%info`. Let `n` be the number of columns.
+!
+! - `info = 0`: success.
+! - `info < 0`: an argument has an illegal value. Nothing is computed.
+! - `1 <= info <= n`: `U(info, info)` is exactly zero. L and U exist,
+!   but the solution is not computed.
+! - `info = n + 1`: the matrix is singular to working precision. The
+!   solution is computed.
+! - `info > n + 1`: the memory allocation failed.
+!
+! The flags `isLInitiated`, `isUInitiated` and `isGluInitiated` are set
+! only when L and U exist after the call.
 !
 ! @note
 ! Call [[InitiateSuperluDGSSVXParam]] first. The routine stops with an
 ! error if a work array is not allocated.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-08: the flags of L and U are set only when `dgssvx`
+!     created them. Before, they were always set, easifem/base#1000
 !
 ! See also: [[InitiateSuperluDGSSVXParam]], [[SuperluDisplayStat]],
 ! [[LinSolve]]
@@ -547,7 +594,24 @@ END INTERFACE SuperluDeallocate
 ! `.TRUE.` to free them and save memory. The next call must then use
 ! `isFactored = .FALSE.`. Otherwise it stops with an error.
 !
+! A later call may use another number of right-hand sides than the
+! first call. The stored factors still work.
+!
 ! The solver options `colPerm` to `printStat` take effect at every call.
+! An option that is not present takes its default value.
+!
+! `info` returns the code of `dgssvx`, see [[SuperluDGSSVX]]. If `info`
+! is not present and the code is not zero, the routine writes an error
+! message. It does not stop.
+!
+! If the factorization failed, a later call must use
+! `isFactored = .FALSE.`. That call orders and factors `a` again.
+!
+! @note
+! `SIZE(b)` and `SIZE(x)` must equal the number of rows of `a`.
+! Otherwise the routine writes an error message, sets `info = -1` and
+! returns without solving.
+! @endnote
 !
 ! @note
 ! Build with `USE_SuperLU`. Otherwise the routine stops with an error.
@@ -559,6 +623,13 @@ END INTERFACE SuperluDeallocate
 !     `isFreeFactors`, easifem/base#358
 !   - 2026-11-18: new `camelCase` names for `x`, `a`, `b` and the
 !     options
+!   - 2026-12-08: the sizes of `b` and `x` are checked,
+!     easifem/base#705
+!   - 2026-12-08: a later call may change the number of right-hand
+!     sides. Before, it stopped with an error, easifem/base#998
+!   - 2026-12-08: a nonzero code of `dgssvx` gives an error message
+!     when `info` is absent. After a failed factorization the next
+!     call factors again, easifem/base#1000
 !
 ! Examples
 !
@@ -566,6 +637,12 @@ END INTERFACE SuperluDeallocate
 !   reuse of the factors, one right-hand side
 ! - [test 2](|base|CSRMatrix/examples/LinSolve_test_2.F90)
 !   transpose solve and options
+! - [test 3](|base|CSRMatrix/examples/LinSolve_test_3.F90)
+!   `b` or `x` of a wrong size
+! - [test 4](|base|CSRMatrix/examples/LinSolve_test_4.F90)
+!   a new number of right-hand sides
+! - [test 6](|base|CSRMatrix/examples/LinSolve_test_6.F90)
+!   factoring again after `isFreeFactors`, and a singular matrix
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -611,7 +688,7 @@ INTERFACE LinSolve
     !! print the statistics, `yes_no_t%YES` or `yes_no_t%NO`,
     !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! info of dgssvx, zero on success
+    !! info of dgssvx, zero on success, -1 if the sizes do not match
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFreeFactors
     !! free the L and U factors after the solve, default false
   END SUBROUTINE obj_LinSolve1
@@ -644,10 +721,17 @@ END INTERFACE LinSolve
 ! `.TRUE.` to free them and save memory. The next call must then use
 ! `isFactored = .FALSE.`. Otherwise it stops with an error.
 !
+! A later call may use another number of right-hand sides than the
+! first call. The stored factors still work.
+!
+! The solver options `colPerm` to `printStat` take effect at every call.
+! An option that is not present takes its default value.
+!
 ! @note
-! The solver options `colPerm` to `printStat` take effect on the first
-! call only. A later call uses only `isTranspose`, `isFactored`,
-! `isFreeFactors` and `info`.
+! `SIZE(b, 1)` and `SIZE(x, 1)` must equal the number of rows of `a`,
+! and `x` must have as many columns as `b`. Otherwise the routine
+! writes an error message, sets `info = -1` and returns without
+! solving.
 ! @endnote
 !
 ! @note
@@ -660,11 +744,27 @@ END INTERFACE LinSolve
 !     `isFreeFactors`, easifem/base#358
 !   - 2026-11-18: new `camelCase` names for `x`, `a`, `b` and the
 !     options
+!   - 2026-12-08: the shapes of `b` and `x` are checked,
+!     easifem/base#705
+!   - 2026-12-08: a later call may change the number of right-hand
+!     sides. Before, it stopped with an error, easifem/base#998
+!   - 2026-12-08: the solver options take effect at every call, as in
+!     the version with one right-hand side. Before, a later call
+!     ignored them, easifem/base#999
+!   - 2026-12-08: a nonzero code of `dgssvx` gives an error message
+!     when `info` is absent. After a failed factorization the next
+!     call factors again, easifem/base#1000
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/LinSolve_test_1.F90)
 !   reuse of the factors, two right-hand sides
+! - [test 3](|base|CSRMatrix/examples/LinSolve_test_3.F90)
+!   `b` or `x` of a wrong size
+! - [test 4](|base|CSRMatrix/examples/LinSolve_test_4.F90)
+!   a new number of right-hand sides
+! - [test 5](|base|CSRMatrix/examples/LinSolve_test_5.F90)
+!   new options on a later call
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -710,7 +810,7 @@ INTERFACE LinSolve
     !! print the statistics, `yes_no_t%YES` or `yes_no_t%NO`,
     !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! info of dgssvx, zero on success
+    !! info of dgssvx, zero on success, -1 if the sizes do not match
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFreeFactors
     !! free the L and U factors after the solve, default false
   END SUBROUTINE obj_LinSolve2
@@ -741,10 +841,16 @@ END INTERFACE LinSolve
 ! `.TRUE.` to free them and save memory. The next call must then use
 ! `isFactored = .FALSE.`. Otherwise it stops with an error.
 !
+! A later call may use another number of right-hand sides than the
+! first call. The stored factors still work.
+!
+! The solver options `colPerm` to `printStat` take effect at every call.
+! An option that is not present takes its default value.
+!
 ! @note
-! The solver options `colPerm` to `printStat` take effect on the first
-! call only. A later call uses only `isTranspose`, `isFactored`,
-! `isFreeFactors` and `info`.
+! `SIZE(b)` must equal the number of rows of `a`. Otherwise the routine
+! writes an error message, sets `info = -1` and returns without
+! solving.
 ! @endnote
 !
 ! @note
@@ -757,11 +863,26 @@ END INTERFACE LinSolve
 !     `isFreeFactors`, easifem/base#358
 !   - 2026-11-18: new `camelCase` names for `a`, `b` and the
 !     options
+!   - 2026-12-08: the size of `b` is checked, easifem/base#705
+!   - 2026-12-08: a later call may change the number of right-hand
+!     sides. Before, it stopped with an error, easifem/base#998
+!   - 2026-12-08: the solver options take effect at every call, as in
+!     the version with one right-hand side. Before, a later call
+!     ignored them, easifem/base#999
+!   - 2026-12-08: a nonzero code of `dgssvx` gives an error message
+!     when `info` is absent. After a failed factorization the next
+!     call factors again, easifem/base#1000
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/LinSolve_test_1.F90)
 !   reuse of the factors, solution returned in `b`
+! - [test 3](|base|CSRMatrix/examples/LinSolve_test_3.F90)
+!   `b` or `x` of a wrong size
+! - [test 4](|base|CSRMatrix/examples/LinSolve_test_4.F90)
+!   a new number of right-hand sides
+! - [test 5](|base|CSRMatrix/examples/LinSolve_test_5.F90)
+!   new options on a later call
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -805,7 +926,7 @@ INTERFACE LinSolve
     !! print the statistics, `yes_no_t%YES` or `yes_no_t%NO`,
     !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! info of dgssvx, zero on success
+    !! info of dgssvx, zero on success, -1 if the sizes do not match
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFreeFactors
     !! free the L and U factors after the solve, default false
   END SUBROUTINE obj_LinSolve3
@@ -837,10 +958,16 @@ END INTERFACE LinSolve
 ! `.TRUE.` to free them and save memory. The next call must then use
 ! `isFactored = .FALSE.`. Otherwise it stops with an error.
 !
+! A later call may use another number of right-hand sides than the
+! first call. The stored factors still work.
+!
+! The solver options `colPerm` to `printStat` take effect at every call.
+! An option that is not present takes its default value.
+!
 ! @note
-! The solver options `colPerm` to `printStat` take effect on the first
-! call only. A later call uses only `isTranspose`, `isFactored`,
-! `isFreeFactors` and `info`.
+! `SIZE(b, 1)` must equal the number of rows of `a`. Otherwise the
+! routine writes an error message, sets `info = -1` and returns without
+! solving.
 ! @endnote
 !
 ! @note
@@ -853,11 +980,26 @@ END INTERFACE LinSolve
 !     `isFreeFactors`, easifem/base#358
 !   - 2026-11-18: new `camelCase` names for `a`, `b` and the
 !     options
+!   - 2026-12-08: the size of `b` is checked, easifem/base#705
+!   - 2026-12-08: a later call may change the number of right-hand
+!     sides. Before, it stopped with an error, easifem/base#998
+!   - 2026-12-08: the solver options take effect at every call, as in
+!     the version with one right-hand side. Before, a later call
+!     ignored them, easifem/base#999
+!   - 2026-12-08: a nonzero code of `dgssvx` gives an error message
+!     when `info` is absent. After a failed factorization the next
+!     call factors again, easifem/base#1000
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/LinSolve_test_1.F90)
 !   reuse of the factors, two right-hand sides returned in `b`
+! - [test 3](|base|CSRMatrix/examples/LinSolve_test_3.F90)
+!   `b` or `x` of a wrong size
+! - [test 4](|base|CSRMatrix/examples/LinSolve_test_4.F90)
+!   a new number of right-hand sides
+! - [test 5](|base|CSRMatrix/examples/LinSolve_test_5.F90)
+!   new options on a later call
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -901,7 +1043,7 @@ INTERFACE LinSolve
     !! print the statistics, `yes_no_t%YES` or `yes_no_t%NO`,
     !! default `yes_no_t%NO`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! info of dgssvx, zero on success
+    !! info of dgssvx, zero on success, -1 if the sizes do not match
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isFreeFactors
     !! free the L and U factors after the solve, default false
   END SUBROUTINE obj_LinSolve4

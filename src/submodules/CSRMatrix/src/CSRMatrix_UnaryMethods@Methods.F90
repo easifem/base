@@ -33,6 +33,9 @@ USE ErrorHandling, ONLY: ErrorMSG
 USE CSRSparsity_Method, ONLY: CSRSparsityGetDiagonal => GetDiagonal
 USE CSRSparsity_Method, ONLY: CSRSparsityGetNNZ => GetNNZ
 USE DOF_Method, ONLY: DOFDeallocate => DEALLOCATE
+#ifdef DEBUG_VER
+USE Display_Method, ONLY: ToString
+#endif
 
 IMPLICIT NONE
 CONTAINS
@@ -180,10 +183,15 @@ END PROCEDURE obj_Copy
 
 MODULE PROCEDURE obj_Get1
 INTERFACE
-  FUNCTION GETELM(I, J, A, JA, IA, IADD, SORTED)
-    INTEGER :: I, J, IA(*), JA(*), IADD
-    LOGICAL :: SORTED
-    DOUBLE PRECISION :: GETELM, A(*)
+  ! SPARSKIT routine; the value has the real kind of easifem
+  ! (easifem/base#1020)
+  FUNCTION GETELM(I, J, A, JA, IA, IADD, SORTED) RESULT(ans)
+    IMPORT :: DFP
+    INTEGER, INTENT(IN) :: I, J, IA(*), JA(*)
+    REAL(DFP), INTENT(IN) :: A(*)
+    INTEGER, INTENT(OUT) :: IADD
+    LOGICAL, INTENT(IN) :: SORTED
+    REAL(DFP) :: ans
   END FUNCTION GETELM
 END INTERFACE
 INTEGER(I4B) :: iadd0
@@ -207,6 +215,20 @@ option0 = INPUT(option=option, default=math%one_i)
 CALL FILTER(objIn%csr%nrow, option0, &
             droptol, objIn%A, objIn%csr%JA, objIn%csr%IA, A, JA, IA, &
             objIn%csr%nnz, ierr)
+
+! FILTER sets ierr = k > 0 if row k does not fit in A and JA. Their
+! length is the nnz of objIn, so this does not happen (easifem/base#1020)
+#ifdef DEBUG_VER
+IF (ierr .NE. 0) THEN
+  CALL ErrorMSG(msg="FILTER ran out of space in row "//ToString(ierr)// &
+                "; objOut is not changed", &
+                file=__FILE__, routine="obj_DropEntry()", &
+                line=__LINE__, unitno=stderr)
+  DEALLOCATE (IA, JA, A)
+  RETURN
+END IF
+#endif
+
 nnz = IA(objIn%csr%nrow + 1) - 1
 CALL CSRMatrixInitiate(obj=objOut, A=A(1:nnz), IA=IA, JA=JA(1:nnz))
 DEALLOCATE (IA, JA, A)
@@ -456,7 +478,6 @@ SUBROUTINE obj_GetSymU1(obj, symobj, A, symA)
 
   CALL Reallocate(JA_csr, nnzU, IA_csr, nrow + 1)
   CALL Reallocate(idiag, nrow)
-  CALL Reallocate(A_csc, nnzU)
   CALL Reallocate(A_csr, nnzU)
 
   indx = 0
@@ -559,7 +580,6 @@ SUBROUTINE obj_GetSymU2(obj, A)
 
   CALL Reallocate(JA_csr, nnzU, IA_csr, nrow + 1)
   CALL Reallocate(idiag, nrow)
-  CALL Reallocate(A_csc, nnzU)
   CALL Reallocate(A_csr, nnzU)
   CALL Reallocate(A_diag, nrow)
 
@@ -801,15 +821,10 @@ SUBROUTINE obj_GetSymL2(obj, A)
 
   CALL csrcsc(nrow, 1, 1, A_csr, JA_csr, IA_csr, A_csc, JA_csc, IA_csc)
 
+  ! nrow, ncol, the flags and the DOF data of obj do not change
+  ! (easifem/base#1020)
   obj%nnz = nnzL * 2 + nnzD
-  obj%ncol = ncol
-  obj%nrow = nrow
-  obj%isSorted = obj%isSorted
-  obj%isInitiated = obj%isInitiated
-  obj%isSparsityLock = obj%isSparsityLock
   obj%isDiagStored = math%yes
-  obj%idof = obj%idof
-  obj%jdof = obj%jdof
 
   CALL Reallocate(obj%IA, nrow + 1, obj%idiag, nrow)
   CALL Reallocate(obj%JA, obj%nnz)

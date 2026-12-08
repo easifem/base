@@ -20,24 +20,28 @@
 ! summary: It contains method for setting values in [[CSRMatrix_]]
 
 SUBMODULE(CSRMatrix_AddMethods) Methods
+USE CSRMatrix_Method, ONLY: CSRMatrix_GetColIndex => GetColIndex
+USE CSRMatrix_Method, ONLY: CSRMatrix_GetNNZ => GetNNZ
+USE CSRMatrix_Method, ONLY: CSRMatrix_Size => Size
+USE CSRMatrix_Method, ONLY: CSRMatrixAPLSB
+USE CSRMatrix_Method, ONLY: CSRMatrixAPLSBSorted
+USE CSRMatrix_Method, ONLY: OPERATOR(.StorageFMT.)
 USE CSRSparsity_Method, ONLY: CSR_GetNNZ => GetNNZ
-USE CSRSparsity_Method, ONLY: CSR_SetIA => SetIA, CSR_SetJA => SetJA
-USE DOF_Method, ONLY: GetIndex, GetNodeLoc, OPERATOR(.tdof.), &
-                      GetIndex_, GetNodeLoc_
+USE CSRSparsity_Method, ONLY: CSR_SetIA => SetIA
+USE CSRSparsity_Method, ONLY: CSR_SetJA => SetJA
+USE DOF_Method, ONLY: GetIndex
+USE DOF_Method, ONLY: GetIndex_
+USE DOF_Method, ONLY: GetNodeLoc
+USE DOF_Method, ONLY: GetNodeLoc_
+USE DOF_Method, ONLY: OPERATOR(.tdof.)
 USE ErrorHandling, ONLY: ErrorMsg
-USE F95_BLAS, ONLY: Scal, Copy
-USE GlobalData, ONLY: FMT_NODES, FMT_DOF
+USE F95_BLAS, ONLY: Copy
+USE F95_BLAS, ONLY: Scal
+USE GlobalData, ONLY: FMT_DOF
+USE GlobalData, ONLY: FMT_NODES
 USE GlobalData, ONLY: stderr
 USE InputUtility, ONLY: Input
 USE ReallocateUtility, ONLY: Reallocate
-
-USE CSRMatrix_Method, ONLY: OPERATOR(.StorageFMT.), &
-                            CSRMatrix_GetColIndex => GetColIndex, &
-                            CSRMatrix_Size => Size, &
-                            CSRMatrix_GetNNZ => GetNNZ, &
-                            CSRMatrixAPLSB, &
-                            CSRMatrixAPLSBSorted
-
 IMPLICIT NONE
 
 #ifdef DEBUG_VER
@@ -318,18 +322,15 @@ END PROCEDURE obj_Add4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Add5
-REAL(DFP), ALLOCATABLE :: m2(:, :)
-INTEGER(I4B) :: tdof1, tdof2
+! Internal variables
+INTEGER(I4B), ALLOCATABLE :: row(:), col(:)
 
-tdof1 = .tdof.obj%csr%idof
-tdof2 = .tdof.obj%csr%jdof
+! the scalar goes to AddMaster2, no dense matrix is needed
+row = GetIndex(obj=obj%csr%idof, nodeNum=nodenum)
+col = GetIndex(obj=obj%csr%jdof, nodeNum=nodenum)
+CALL AddMaster(obj=obj, row=row, col=col, VALUE=VALUE, scale=scale)
 
-ALLOCATE (m2(tdof1 * SIZE(nodenum), tdof2 * SIZE(nodenum)))
-
-m2 = VALUE
-
-CALL Add(obj=obj, nodenum=nodenum, VALUE=m2, scale=scale)
-DEALLOCATE (m2)
+DEALLOCATE (row, col)
 END PROCEDURE obj_Add5
 
 !----------------------------------------------------------------------------

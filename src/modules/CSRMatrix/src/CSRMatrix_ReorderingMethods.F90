@@ -40,10 +40,21 @@ PUBLIC :: Permute
 ! entries. It sets `reorder%name` to `"NodeND"`. It allocates
 ! `reorder%PERM` and `reorder%IPERM` with one entry per row.
 !
+! `csrMat` must be square, and its sparsity pattern must be symmetric:
+! if `(i, j)` is stored, `(j, i)` must be stored too. Metis reads the
+! pattern as an undirected graph. The routine does not check the
+! symmetry. Debug builds check that the matrix is square; they write an
+! error message to `stderr` and return without an ordering otherwise.
+!
 ! @note
 ! The routine needs `easifemBase` built with `USE_METIS`. Otherwise it
-! writes an error message and stops the program.
+! writes an error message to `stderr` and stops the program.
 ! @endnote
+!
+! Changes:
+!
+! - Debug check of a square matrix; messages go to `stderr`
+!   (easifem/base#1020).
 !
 ! Examples
 !

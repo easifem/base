@@ -16,8 +16,9 @@
 !
 
 MODULE CSRMatrix_SetBlockColMethods
-USE GlobalData, ONLY: I4B, DFP, LGT
 USE BaseType, ONLY: CSRMatrix_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 
@@ -39,6 +40,15 @@ PUBLIC :: SetBlockColumn
 ! @note
 ! The matrix must use the `FMT_DOF` storage format.
 ! @endnote
+!
+! Debug builds check that `icolumn` and `ivar` are in range and the
+! storage format. On a failed check they write an error message to
+! `stderr` and return without a change.
+!
+! Changes:
+!
+! - The debug checks test both bounds and write to `stderr`
+!   (easifem/base#1020).
 !
 ! Examples
 !
@@ -84,6 +94,15 @@ END INTERFACE setBlockColumn
 ! @note
 ! The matrix must use the `FMT_DOF` storage format.
 ! @endnote
+!
+! Debug builds also check that `icolumn` and `ivar` are in range and
+! the storage format. On a failed check they write an error message to
+! `stderr` and return without a change.
+!
+! Changes:
+!
+! - The debug checks test both bounds and write to `stderr`
+!   (easifem/base#1020).
 !
 ! Examples
 !
