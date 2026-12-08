@@ -300,29 +300,12 @@ SUBROUTINE PERFORM_TASK(Amat, y, x, ierr)
 #endif
     CALL Matvec(obj=Amat, y=y, x=x, isTranspose=math%no)
 
-  CASE (3, 5)
-    ! LEFT/RIGHT PRECONDITIONER SOLVER
-    ! The preconditioners are inside the Amat
-    ! CALL Amat%ILUSOLVE(sol=y, rhs=x, isTranspose=.FALSE.)
-#ifdef DEBUG_VER
-    CALL Errormsg( &
-      msg="Precondition is not supported", &
-      file=__FILE__, &
-      routine="PERFORM_TASK()", &
-      line=__LINE__)
-#endif
-
-  CASE (4, 6)
-    ! LEFT/RIGHT PRECONDITIONER SOLVER
-    ! The preconditioners are inside the Amat
-    ! CALL Amat%ILUSOLVE(sol=y, rhs=x, isTranspose=.TRUE.)
-#ifdef DEBUG_VER
-    CALL Errormsg( &
-      msg="Precondition is not supported", &
-      file=__FILE__, &
-      routine="PERFORM_TASK()", &
-      line=__LINE__)
-#endif
+  CASE (3, 4, 5, 6)
+    ! LEFT/RIGHT PRECONDITIONER SOLVE (3, 5) and its transpose (4, 6)
+    ! No ILU solve is implemented yet. Use the identity preconditioner,
+    ! y = x, so that the solver stays correct if ipar(2) is not 0.
+    ! TODO: CALL Amat%ILUSOLVE(sol=y, rhs=x, isTranspose=...)
+    y = x
 
   CASE DEFAULT
 
@@ -484,6 +467,16 @@ IF (.NOT. ALLOCATED(fpar)) ALLOCATE (fpar(13))
 
 preConditionOption0 = Input(option=preconditionOption, &
                             default=TypePrecondOpt%NONE)
+! The solvers of this module have no preconditioner solve yet
+IF (preConditionOption0 .NE. TypePrecondOpt%NONE) THEN
+  CALL Errormsg( &
+    msg="Preconditioning is not supported; "// &
+    "preconditionOption is set to TypePrecondOpt%none", &
+    file=__FILE__, &
+    routine="CSRMatrix_LinSolve_Initiate()", &
+    line=__LINE__, unitno=stderr)
+  preConditionOption0 = TypePrecondOpt%NONE
+END IF
 CALL SetPreconditionOption(ipar=ipar, PRECOND_TYPE=preConditionOption0)
 
 convergenceIn0 = Input(option=convergenceIn, default=cnvgopt%res)

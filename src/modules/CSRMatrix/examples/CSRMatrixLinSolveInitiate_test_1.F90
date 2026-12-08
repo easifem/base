@@ -97,24 +97,16 @@ BLOCK
 END BLOCK
 
 ! Test 5: code of the preconditioner
+! Preconditioning is not supported: every option gives ipar(2) = 0
+! and prints an error (see CSRMatrixLinSolveInitiate_test_4.F90)
 BLOCK
   INTEGER(I4B), ALLOCATABLE :: ipar(:)
   REAL(DFP), ALLOCATABLE :: fpar(:), W(:)
 
   CALL CSRMatrixLinSolveInitiate( &
     ipar=ipar, fpar=fpar, W=W, n=n, &
-    preconditionOption=TypePrecondOpt%left)
-  CALL OK(ipar(2) .EQ. 1, "left preconditioner")
-
-  CALL CSRMatrixLinSolveInitiate( &
-    ipar=ipar, fpar=fpar, W=W, n=n, &
-    preconditionOption=TypePrecondOpt%right)
-  CALL OK(ipar(2) .EQ. 2, "right preconditioner")
-
-  CALL CSRMatrixLinSolveInitiate( &
-    ipar=ipar, fpar=fpar, W=W, n=n, &
-    preconditionOption=TypePrecondOpt%both)
-  CALL OK(ipar(2) .EQ. 3, "left and right preconditioner")
+    preconditionOption=TypePrecondOpt%NONE)
+  CALL OK(ipar(2) .EQ. 0, "no preconditioner")
 END BLOCK
 
 END PROGRAM main

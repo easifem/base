@@ -123,8 +123,9 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! Preconditioning is not supported yet by the solver routines.
-! Keep the default `preconditionOption`.
+! The solver routines do not support preconditioning yet. A
+! `preconditionOption` other than `TypePrecondOpt%none` prints an
+! error, and the routine uses `TypePrecondOpt%none` instead.
 ! @endnote
 !
 ! @warning
@@ -141,12 +142,15 @@ END INTERFACE
 !     allocated.
 !   - 2026-12-08: An unknown `solverName` gives an error and a zero
 !     workspace size. Before, the routine left the size undefined.
+!   - 2026-12-08: A preconditioner option gives an error, and
+!     `ipar(2)` is 0. Before, the solvers gave wrong results.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_2.F90)
 ! - [test 3](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_3.F90)
+! - [test 4](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_4.F90)
 !
 ! See also: [[CSRMatrix_CG]], [[CSRMatrix_GMRES]], [[CSRMatrix_BiCGStab]]
 
