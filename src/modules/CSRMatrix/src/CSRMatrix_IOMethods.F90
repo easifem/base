@@ -128,9 +128,13 @@ END INTERFACE SPY
 ! read as a Matrix Market file.
 ! @endnote
 !
+! The number of rows and columns comes from the size line of the
+! file. A matrix can have more columns than rows.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Import_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/Import_test_2.F90)
 !
 ! See also: [[CSRMatrix_IOMethods:Display]]
 

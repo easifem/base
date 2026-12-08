@@ -269,7 +269,7 @@ ALLOCATE (IA(rows + 1), JA(nnz), A(nnz))
 
 ! Call COOCSR from sparsekit
 CALL COOCSR(rows, nnz, rval, indx, jndx, A, JA, IA)
-CALL Initiate(obj=obj, A=A, IA=IA, JA=JA, MatrixProp=symm)
+CALL Initiate(obj=obj, A=A, IA=IA, JA=JA, MatrixProp=symm, ncol=cols)
 
 CLOSE (unitNo)
 DEALLOCATE (indx, jndx, rval, IA, JA, A)
@@ -347,7 +347,7 @@ ALLOCATE (IA(nrow + 1), JA(nnz), A(nnz))
 !
 CALL COOCSR(nrow, nnz, X, ROW, COL, A, JA, IA)
 !
-CALL Initiate(obj=obj, A=A, IA=IA, JA=JA)
+CALL Initiate(obj=obj, A=A, IA=IA, JA=JA, ncol=ncol)
 !
 DEALLOCATE (ROW, COL, X, IA, JA, A)
 CLOSE (unitNo)
