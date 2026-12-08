@@ -127,13 +127,14 @@ MODULE PROCEDURE SymSchurLargestEigenVal1
 CHARACTER(*), PARAMETER :: myName = "SymSchurLargestEigenVal1"
 INTEGER(I4B), PARAMETER :: nev = 1
 INTEGER(I4B) :: ido, lworkl, ldv, info, iparam(11), ipntr(11), maxIter0, n, &
-  & ncv0
+  & ncv0, nconv
 CHARACTER(1), PARAMETER :: bmat = "I"
 CHARACTER(2) :: which0
 REAL(DFP) :: tol0, d(nev), sigma
 REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:)
 TYPE(String) :: err_msg
 LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
+LOGICAL(LGT) :: isSaupdError
 !
 ! int scalar
 !
@@ -145,6 +146,7 @@ ALLOCATE (resid(n), v(n, ncv0), workd(3 * n), workl(lworkl), SELECT(ncv0))
 ldv = SIZE(v, 1)
 ido = 0
 info = 0
+isSaupdError = .FALSE.
 maxIter0 = INPUT(option=maxIter, default=10 * n)
 tol0 = INPUT(option=tol, default=zero)
 !
@@ -161,18 +163,26 @@ iparam(8) = 0 !! np, na
 iparam(9:11) = 0 !! OUT
 ipntr = 0
 !
-DO
+saupdLoop: DO
   CALL F77_SAUPD( &
     & ido=ido, bmat=bmat, n=n, which=which0, nev=nev, &
     & tol=tol0, resid=resid, ncv=ncv0, v=v, ldv=ldv, &
     & iparam=iparam, ipntr=ipntr, workd=workd, workl=workl,  &
     & lworkl=lworkl, info=info)
   !
+  ! info = 1: maximum number of iterations reached, iparam(5) holds
+  ! the number of converged Ritz values, they are still usable
+  IF (info .EQ. 1) THEN
+    err_msg = SAUPD_ErrorMsg(info)
+    CALL Display(err_msg, msg="WARNING: ", unitno=stderr)
+    EXIT saupdLoop
+  END IF
+  !
   IF (info .NE. 0) THEN
     err_msg = SAUPD_ErrorMsg(info)
-    CALL Display(err_msg, msg="", unitno=stdout)
-    ans = 0.0_DFP
-    EXIT
+    CALL Display(err_msg, msg="", unitno=stderr)
+    isSaupdError = .TRUE.
+    EXIT saupdLoop
   END IF
   !
   IF (ido .EQ. -1 .OR. ido .EQ. 1) THEN
@@ -191,13 +201,22 @@ DO
       & isASym=.TRUE.)
     !
   ELSE
-    EXIT
+    EXIT saupdLoop
   END IF
-END DO
-!
+END DO saupdLoop
+
+ans = 0.0_DFP
+
+! dsaupd failed, its state is not valid for dseupd
+IF (isSaupdError) THEN
+  DEALLOCATE (resid, v, workd, workl, SELECT)
+  RETURN
+END IF
+
+nconv = iparam(5)
+
 ! we are not getting rvec, therefore ldz=1,
 ! othereise ldz = N
-!
 CALL F77_SEUPD( &
   & rvec=.FALSE., howmny='All', SELECT=SELECT, &
   & d=d, z=v, ldz=1, sigma=sigma, &
@@ -205,17 +224,16 @@ CALL F77_SEUPD( &
   & resid=resid, ncv=ncv0, v=v, ldv=ldv, &
   & iparam=iparam, ipntr=ipntr, workd=workd, &
   & workl=workl, lworkl=lworkl, info=info)
-!
+
 IF (info .NE. 0) THEN
   err_msg = SEUPD_ErrorMsg(INFO)
-  CALL Display(err_msg, msg="", unitno=stdout)
-  ans = 0.0_DFP
-ELSE
+  CALL Display(err_msg, msg="", unitno=stderr)
+ELSE IF (nconv .GE. nev) THEN
   ans = d(1)
 END IF
-!
+
 DEALLOCATE (resid, v, workd, workl, SELECT)
-!
+
 END PROCEDURE SymSchurLargestEigenVal1
 
 !----------------------------------------------------------------------------
@@ -225,13 +243,14 @@ END PROCEDURE SymSchurLargestEigenVal1
 MODULE PROCEDURE SymSchurLargestEigenVal2
 CHARACTER(*), PARAMETER :: myName = "SymSchurLargestEigenVal2"
 INTEGER(I4B) :: ido, lworkl, ldv, info, iparam(11), ipntr(11), maxIter0, n, &
-  & ncv0
+  & ncv0, nconv
 CHARACTER(1), PARAMETER :: bmat = "I"
 CHARACTER(2) :: which0
-REAL(DFP) :: tol0, sigma
+REAL(DFP) :: tol0, sigma, d(nev)
 REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:)
 TYPE(String) :: err_msg
 LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
+LOGICAL(LGT) :: isSaupdError
 !
 ! int scalar
 !
@@ -244,6 +263,7 @@ ALLOCATE (resid(n), v(n, ncv0), workd(3 * n), workl(lworkl), SELECT(ncv0))
 ldv = SIZE(v, 1)
 ido = 0
 info = 0
+isSaupdError = .FALSE.
 maxIter0 = INPUT(option=maxIter, default=10 * n)
 tol0 = INPUT(option=tol, default=zero)
 !
@@ -260,18 +280,26 @@ iparam(8) = 0 !! np, na
 iparam(9:11) = 0 !! OUT
 ipntr = 0
 !
-DO
+saupdLoop: DO
   CALL F77_SAUPD( &
     & ido=ido, bmat=bmat, n=n, which=which0, nev=nev, &
     & tol=tol0, resid=resid, ncv=ncv0, v=v, ldv=ldv, &
     & iparam=iparam, ipntr=ipntr, workd=workd, workl=workl,  &
     & lworkl=lworkl, info=info)
   !
+  ! info = 1: maximum number of iterations reached, iparam(5) holds
+  ! the number of converged Ritz values, they are still usable
+  IF (info .EQ. 1) THEN
+    err_msg = SAUPD_ErrorMsg(info)
+    CALL Display(err_msg, msg="WARNING: ", unitno=stderr)
+    EXIT saupdLoop
+  END IF
+  !
   IF (info .NE. 0) THEN
     err_msg = SAUPD_ErrorMsg(info)
-    CALL Display(err_msg, msg="", unitno=stdout)
-    ans = 0.0_DFP
-    EXIT
+    CALL Display(err_msg, msg="", unitno=stderr)
+    isSaupdError = .TRUE.
+    EXIT saupdLoop
   END IF
   !
   IF (ido .EQ. -1 .OR. ido .EQ. 1) THEN
@@ -290,29 +318,41 @@ DO
       & isASym=.TRUE.)
     !
   ELSE
-    EXIT
+    EXIT saupdLoop
   END IF
-END DO
-!
+END DO saupdLoop
+
+ans = 0.0_DFP
+
+! dsaupd failed, its state is not valid for dseupd
+IF (isSaupdError) THEN
+  DEALLOCATE (resid, v, workd, workl, SELECT)
+  RETURN
+END IF
+
+nconv = MIN(iparam(5), nev)
+
 ! we are not getting rvec, therefore ldz=1,
 ! othereise ldz = N
-!
+d = 0.0_DFP
 CALL F77_SEUPD( &
   & rvec=.FALSE., howmny='All', SELECT=SELECT, &
-  & d=ans, z=v, ldz=1, sigma=sigma, &
+  & d=d, z=v, ldz=1, sigma=sigma, &
   & bmat=bmat, n=n, which=which0, nev=nev, tol=tol0, &
   & resid=resid, ncv=ncv0, v=v, ldv=ldv, &
   & iparam=iparam, ipntr=ipntr, workd=workd, &
   & workl=workl, lworkl=lworkl, info=info)
-!!
+
+! only the first nconv values are converged, the others stay 0
 IF (info .NE. 0) THEN
   err_msg = SEUPD_ErrorMsg(INFO)
-  CALL Display(err_msg, msg="", unitno=stdout)
-  ans = 0.0_DFP
+  CALL Display(err_msg, msg="", unitno=stderr)
+ELSE
+  ans(1:nconv) = d(1:nconv)
 END IF
-!
+
 DEALLOCATE (resid, v, workd, workl, SELECT)
-!
+
 END PROCEDURE SymSchurLargestEigenVal2
 
 !----------------------------------------------------------------------------

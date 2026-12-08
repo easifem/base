@@ -170,8 +170,10 @@ END INTERFACE SchurMatVec
 !
 ! Let `n` be the number of columns of `B`. The eigenproblem has size `n`.
 !
-! If the Lanczos method fails, the routine prints a message and returns
-! 0.
+! If the Lanczos method fails, the routine prints a message to `stderr`
+! and returns 0.
+! If it stops after `maxIter` iterations, the routine prints a warning.
+! It returns the eigenvalue if it has converged, and 0 otherwise.
 !
 ! @warning
 ! Factor `A` before the call, for example with a first call to
@@ -181,9 +183,16 @@ END INTERFACE SchurMatVec
 ! Formula:
 !   $$ S = B^{T} A^{-1} B $$
 !
+! Changes:
+!
+! - 2026-12-08: After a failure of `dsaupd`, the routine returns 0 and
+!   skips `dseupd`. Before, it called `dseupd` and could return an
+!   unconverged value. Reaching `maxIter` is now a warning.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SymSchurLargestEigenVal_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/SymSchurLargestEigenVal_test_2.F90)
 !
 ! See also: [[SymSchurLargestEigenVal2]], [[csrMat_SchurMatVec]]
 
@@ -229,8 +238,10 @@ END INTERFACE SymSchurLargestEigenVal
 ! Let `n` be the number of columns of `B`. The eigenproblem has size `n`.
 ! The `which` argument selects the end of the spectrum.
 !
-! If the Lanczos method fails, the routine prints a message and sets
-! all returned values to 0.
+! If the Lanczos method fails, the routine prints a message to `stderr`
+! and sets all returned values to 0.
+! If it stops after `maxIter` iterations, the routine prints a warning.
+! It returns the converged eigenvalues first and sets the others to 0.
 !
 ! @warning
 ! Factor `A` before the call, for example with a first call to
@@ -240,9 +251,17 @@ END INTERFACE SymSchurLargestEigenVal
 ! Formula:
 !   $$ S = B^{T} A^{-1} B $$
 !
+! Changes:
+!
+! - 2026-12-08: After a failure of `dsaupd`, the routine returns zeros
+!   and skips `dseupd`. Before, `dseupd` overwrote the zeros. Reaching
+!   `maxIter` is now a warning.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SymSchurLargestEigenVal_test_1.F90)
+!   with `nev = 2`
+! - [test 2](|base|CSRMatrix/examples/SymSchurLargestEigenVal_test_2.F90)
 !   with `nev = 2`
 !
 ! See also: [[SymSchurLargestEigenVal1]]
@@ -269,7 +288,7 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! relative tolerance, default is 0.0, which means machine precision
     REAL(DFP) :: ans(nev)
-    !! the selected eigenvalues, or zeros if the method failed
+    !! the selected eigenvalues; 0 for each value that did not converge
   END FUNCTION SymSchurLargestEigenVal2
 END INTERFACE
 
