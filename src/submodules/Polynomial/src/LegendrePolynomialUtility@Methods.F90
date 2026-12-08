@@ -202,7 +202,13 @@ END PROCEDURE LegendreGaussQuadrature
 MODULE PROCEDURE LegendreJacobiRadauMatrix
 REAL(DFP) :: r1, r2
 
-IF (n .LT. 1) RETURN
+IF (n .LT. 0) RETURN
+
+! One point rule: the only point is the end point a.
+IF (n .EQ. 0) THEN
+  D(1) = a
+  RETURN
+END IF
 
 CALL LegendreJacobiMatrix(n=n, D=D, E=E, &
   & alphaCoeff=alphaCoeff, betaCoeff=betaCoeff)
@@ -284,6 +290,18 @@ MODULE PROCEDURE LegendreGaussLobattoQuadrature
 #ifdef USE_LAPACK95
 REAL(DFP) :: pn(n + 2), fixvar
 INTEGER(I4B) :: ii
+
+! A Gauss-Lobatto rule needs at least two points.
+IF (n .LT. 0) THEN
+  pt = 0.0_DFP
+  IF (PRESENT(wt)) wt = 0.0_DFP
+  CALL ErrorMsg(msg="n must be >= 0 (at least two points)", &
+                file=__FILE__, &
+                routine="LegendreGaussLobattoQuadrature", &
+                line=__LINE__, &
+                unitno=stderr)
+  RETURN
+END IF
 
 CALL LegendreJacobiLobattoMatrix(n=n, D=pt, E=pn)
 
@@ -984,7 +1002,9 @@ DO jj = 0, n
   ans(jj) = areal / nrmsqr
 END DO
 
-abool = (quadType .EQ. qp%GaussLobatto) .AND. (nips .EQ. n + 1)
+! The Lobatto norm correction 2/n needs n >= 1.
+abool = (quadType .EQ. qp%GaussLobatto) .AND. (nips .EQ. n + 1) &
+        .AND. (n .GE. 1)
 
 IF (abool) THEN
   areal = 0.0_DFP

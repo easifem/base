@@ -495,11 +495,20 @@ END INTERFACE
 ! recurrence coefficients of the monic Legendre polynomials.
 ! These arrays start at index zero.
 !
-! If `n < 1`, the routine returns without writing anything.
+! If `n = 0`, the matrix has one row and `D(1) = a`.
+! This gives the one point rule at the end point `a`.
+! The routine then writes nothing else.
+!
+! If `n < 0`, the routine returns without writing anything.
+!
+! Changes:
+!   2026-12-08: `n = 0` gives `D(1) = a`; before, `D` was not set.
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LegendreJacobiRadauMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreJacobiRadauMatrix_test_2.F90)
+!   with `n = 0`
 !
 ! See also: [[LegendreGaussRadauQuadrature]], [[LegendreJacobiMatrix]]
 
@@ -509,7 +518,7 @@ INTERFACE
     REAL(DFP), INTENT(IN) :: a
     !! end point of the interval that the rule includes, -1 or +1
     INTEGER(I4B), INTENT(IN) :: n
-    !! one less than the number of rows, `n >= 1`
+    !! one less than the number of rows, `n >= 0`
     REAL(DFP), INTENT(OUT) :: D(:)
     !! diagonal of the matrix, size `n + 1`
     REAL(DFP), INTENT(OUT) :: E(:)
@@ -537,6 +546,8 @@ END INTERFACE
 !
 ! The rule integrates polynomials up to degree `2n` exactly on
 ! the interval from -1 to 1.
+!
+! If `n = 0`, the rule has one point, the end point `a`, with weight 2.
 !
 ! @note
 ! The routine needs the LAPACK95 package.
@@ -633,6 +644,11 @@ END INTERFACE
 ! Without it, the routine only prints an error message.
 ! @endnote
 !
+! @warning
+! A Lobatto rule needs at least two points, so `n >= 0`.
+! If `n < 0`, the routine prints an error and sets `pt` and `wt` to 0.
+! @endwarning
+!
 ! Formula:
 !   $$\int_{-1}^{1} f(x)\,dx\simeq\sum_{i=1}^{n+2} w_i f(x_i)$$
 !
@@ -726,6 +742,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/LegendreQuadrature_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LegendreQuadrature_test_2.F90)
 !   all rules and `onlyInside`
+! - [test 3](|base|Polynomial/examples/LegendreQuadrature_test_3.F90)
+!   one point Radau rules, and `n = 1` for Lobatto (an error)
 !
 ! See also: [[LegendreGaussQuadrature]], [[LegendreGaussRadauQuadrature]],
 ! [[LegendreGaussLobattoQuadrature]]
@@ -1718,6 +1736,7 @@ END INTERFACE LegendreTransform_
 ! Take the case where `quadType` is `qp%GaussLobatto` and there are
 ! `n + 1` points. Then the routine divides the degree `n` sum by `2 / n`.
 ! It does not use the usual squared norm of `p_n`.
+! For `n = 0`, it uses the usual squared norm.
 ! @endnote
 !
 ! Formula:
@@ -1726,6 +1745,8 @@ END INTERFACE LegendreTransform_
 ! Examples
 !
 ! - [test 2](|base|Polynomial/examples/LegendreTransform__test_2.F90)
+! - [test 3](|base|Polynomial/examples/LegendreTransform__test_3.F90)
+!   with `n = 0`
 !
 ! See also: [[LegendreTransform]], [[LegendreEvalAll]]
 
@@ -1820,6 +1841,8 @@ END INTERFACE LegendreTransform
 ! Examples
 !
 ! - [test 2](|base|Polynomial/examples/LegendreTransform__test_2.F90)
+! - [test 3](|base|Polynomial/examples/LegendreTransform__test_3.F90)
+!   with `n = 0` and the one point Radau rule
 !
 ! See also: [[LegendreTransform]]
 
