@@ -995,11 +995,6 @@ END INTERFACE UltrasphericalEvalAll
 ! `ans` must have at least `SIZE(x)` rows and `n+1` columns.
 ! @endnote
 !
-! @note
-! Pass both `nrow` and `ncol`. The implementation sets them without
-! checking that they are present.
-! @endnote
-!
 ! Formula:
 !   $$ ans_{i,j+1} = p_j(x_i), \quad 0 \le j \le n $$
 !
@@ -1020,7 +1015,7 @@ INTERFACE UltrasphericalEvalAll_
     !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! polynomial values in `ans(1:SIZE(x), 1:n+1)`
-    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow, ncol
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! number of rows written, `SIZE(x)`, and columns written, `n+1`
   END SUBROUTINE UltrasphericalEvalAll2_
 END INTERFACE UltrasphericalEvalAll_
