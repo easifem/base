@@ -127,7 +127,7 @@ IF (iostat .NE. 0) THEN
     & msg="Error while reading the header of given file", &
     & file=__FILE__, line=__LINE__, &
     & routine="MMRead()", &
-    & unitno=stdout)
+    & unitno=stderr)
   RETURN
 END IF
 
@@ -138,7 +138,7 @@ IF (perr .NE. 0) THEN
     & msg="Error while parsing the header: msg = "//TRIM(errmsg), &
     & file=__FILE__, line=__LINE__, &
     & routine="MMRead()", &
-    & unitno=stdout)
+    & unitno=stderr)
   RETURN
 END IF
 
@@ -149,7 +149,7 @@ IF (h2 .NE. "MATRIX") THEN
   & msg="The second arg of header is "//TRIM(h2)//" it should be matrix.", &
     & file=__FILE__, line=__LINE__, &
     & routine="MMRead()", &
-    & unitno=stdout)
+    & unitno=stderr)
   RETURN
 END IF
 
@@ -162,7 +162,7 @@ IF (h4 .NE. "REAL" .AND. h4 .NE. "INTEGER"  &
     & INTEGER.", &
     & file=__FILE__, line=__LINE__, &
     & routine="MMRead() ", &
-    & unitno=stdout)
+    & unitno=stderr)
   RETURN
 END IF
 
@@ -175,7 +175,7 @@ IF (h3 .NE. "COORDINATE" .AND. h3 .NE. "ARRAY") THEN
     & ", it should coordinate or array.", &
     & file=__FILE__, line=__LINE__, &
     & routine="MMRead()", &
-    & unitno=stdout)
+    & unitno=stderr)
   RETURN
 END IF
 
@@ -191,30 +191,36 @@ IF (h5 .NE. 'GENERAL' .AND. h5 .NE. 'SYMMETRIC' &
       & 'skew-symmetric'].", &
       & file=__FILE__, line=__LINE__, &
       & routine="MMRead()", &
-      & unitno=stdout)
+      & unitno=stderr)
   RETURN
 END IF
 !
 ! Read comments
 !
-DO
+! iostat is checked before aline, because aline is undefined after a
+! failed read (easifem/base#985)
+commentLoop: DO
   READ (unitno, "(A)", iostat=iostat, iomsg=iomsg) aline
 
-  IF (aline(1:1) .NE. "%") THEN
-    EXIT
-  END IF
-
   IF (IS_IOSTAT_END(iostat)) THEN
-    EXIT
-  ELSE IF (iostat .NE. 0) THEN
-    CALL ErrorMsg(&
-      & msg="Error while reading comments in file; msg = "//TRIM(iomsg), &
-      & file=__FILE__, routine="MMRead()", &
-      & line=__LINE__, unitno=stdout)
+    CALL ErrorMsg( &
+      msg="The file ends before the size line (after the comments)", &
+      file=__FILE__, routine="MMRead()", &
+      line=__LINE__, unitno=stderr)
     RETURN
   END IF
 
-END DO
+  IF (iostat .NE. 0) THEN
+    CALL ErrorMsg(&
+      & msg="Error while reading comments in file; msg = "//TRIM(iomsg), &
+      & file=__FILE__, routine="MMRead()", &
+      & line=__LINE__, unitno=stderr)
+    RETURN
+  END IF
+
+  IF (aline(1:1) .NE. "%") EXIT commentLoop
+
+END DO commentLoop
 !
 ! Read the main data
 !
@@ -226,7 +232,7 @@ IF (iostat .NE. 0) THEN
     & msg="Error while reading first line of data (after comments); msg = "&
     & //TRIM(iomsg), &
     & file=__FILE__, routine="MMRead()", &
-    & line=__LINE__, unitno=stdout)
+    & line=__LINE__, unitno=stderr)
   RETURN
 END IF
 
@@ -237,7 +243,7 @@ IF (perr .NE. 0) THEN
     & msg="Error while reading first line of data (after comments); msg = " &
     & //TRIM(errmsg), &
     & file=__FILE__, routine="MMRead()", &
-    & line=__LINE__, unitno=stdout)
+    & line=__LINE__, unitno=stderr)
   RETURN
 END IF
 
@@ -247,7 +253,7 @@ IF (h3 .EQ. "COORDINATE") THEN
       & msg="For sparse matrix three args should be defined &
       & in first row of data (below comments)", &
       & file=__FILE__, routine="MMRead()", &
-      & line=__LINE__, unitno=stdout)
+      & line=__LINE__, unitno=stderr)
     RETURN
   END IF
   rows = aint_vec(1)
@@ -259,7 +265,7 @@ ELSEIF (h3 .EQ. "ARRAY") THEN
       & msg="For dense matrix two args should be defined &
       & in first row of data (below comments)", &
       & file=__FILE__, routine="MMRead()", &
-      & line=__LINE__, unitno=stdout)
+      & line=__LINE__, unitno=stderr)
     RETURN
   END IF
   rows = aint_vec(1)
@@ -270,7 +276,7 @@ ELSEIF (h3 .EQ. "ARRAY") THEN
     CALL ErrorMsg( &
       msg="The pattern field is not allowed with the array format", &
       file=__FILE__, routine="MMRead()", &
-      line=__LINE__, unitno=stdout)
+      line=__LINE__, unitno=stderr)
     RETURN
   END IF
 
@@ -316,7 +322,7 @@ IF (h4 .EQ. "REAL") THEN
     CALL ErrorMsg(&
           & msg="rval should be present for real field", &
           & file=__FILE__, routine="MMRead()", &
-          & line=__LINE__, unitno=stdout)
+          & line=__LINE__, unitno=stderr)
     RETURN
   END IF
   CALL Reallocate(rval, nnz)
@@ -335,7 +341,7 @@ IF (h4 .EQ. "REAL") THEN
         & msg="Error while reading "//Tostring(ii)// &
         & "th nonzero entry from the file; msg = "//TRIM(iomsg), &
         & file=__FILE__, routine="MMRead()", &
-        & line=__LINE__, unitno=stdout)
+        & line=__LINE__, unitno=stderr)
       RETURN
     END IF
   END DO
@@ -344,7 +350,7 @@ ELSEIF (h4 .EQ. "INTEGER") THEN
     CALL ErrorMsg(&
           & msg="ival should be present for integer field", &
           & file=__FILE__, routine="MMRead()", &
-          & line=__LINE__, unitno=stdout)
+          & line=__LINE__, unitno=stderr)
     RETURN
   END IF
   CALL Reallocate(ival, nnz)
@@ -363,7 +369,7 @@ ELSEIF (h4 .EQ. "INTEGER") THEN
         & msg="Error while reading "//Tostring(ii)// &
         & "th nonzero entry from the file; msg = "//TRIM(iomsg), &
         & file=__FILE__, routine="MMRead()", &
-        & line=__LINE__, unitno=stdout)
+        & line=__LINE__, unitno=stderr)
       RETURN
     END IF
   END DO
@@ -371,7 +377,7 @@ ELSEIF (h4 .EQ. "COMPLEX") THEN
   CALL ErrorMsg(&
     & msg="Currently complex field is not supported", &
     & file=__FILE__, routine="MMRead()", &
-    & line=__LINE__, unitno=stdout)
+    & line=__LINE__, unitno=stderr)
   RETURN
   !
 ELSEIF (h4 .EQ. "PATTERN") THEN
@@ -384,7 +390,7 @@ ELSEIF (h4 .EQ. "PATTERN") THEN
         & msg="Error while reading "//Tostring(ii)// &
         & "th nonzero entry from the file; msg = "//TRIM(iomsg), &
         & file=__FILE__, routine="MMRead()", &
-        & line=__LINE__, unitno=stdout)
+        & line=__LINE__, unitno=stderr)
       RETURN
     END IF
   END DO
@@ -399,7 +405,7 @@ IF (ii .LE. nnz) THEN
     msg="The file ends after "//Tostring(ii - 1)//" entries; "// &
     "the size line gives "//Tostring(nnz)//" entries", &
     file=__FILE__, routine="MMRead()", &
-    line=__LINE__, unitno=stdout)
+    line=__LINE__, unitno=stderr)
   RETURN
 END IF
 

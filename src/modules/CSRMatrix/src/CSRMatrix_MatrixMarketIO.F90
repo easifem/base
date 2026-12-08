@@ -116,10 +116,11 @@ END INTERFACE
 !
 ! For a `pattern` field, the routine reads only `indx` and `jndx`.
 !
-! On an error the routine prints a message to `stdout` and returns
+! On an error the routine prints a message to `stderr` and returns
 ! early. The outputs are then not reliable. If `ierr` is present, it is
-! 0 on success and nonzero on an error. A file with fewer entries than
-! the size line gives is an error.
+! 0 on success and nonzero on an error. A file that ends before the
+! size line, or that has fewer entries than the size line gives, is an
+! error.
 !
 ! Examples
 !
@@ -133,6 +134,8 @@ END INTERFACE
 !   error flag `ierr`
 ! - [test 5](|base|CSRMatrix/examples/MMRead_test_5.F90)
 !   array format, general and symmetric
+! - [test 6](|base|CSRMatrix/examples/MMRead_test_6.F90)
+!   file that ends in the comments
 !
 ! See also: [[ParseHeader]]
 
