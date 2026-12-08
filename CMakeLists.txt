@@ -24,8 +24,8 @@ project(${PROJECT_NAME})
 enable_language(C Fortran CXX)
 
 set(VERSION_MAJOR "26")
-set(VERSION_MINOR "4")
-set(VERSION_BugFix "0")
+set(VERSION_MINOR "12")
+set(VERSION_BugFix "8")
 
 set(PROJECT_VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_BugFix})
 
