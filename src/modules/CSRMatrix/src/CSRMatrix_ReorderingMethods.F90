@@ -22,6 +22,8 @@ IMPLICIT NONE
 PRIVATE
 
 PUBLIC :: NestedDissect
+PUBLIC :: Display
+PUBLIC :: Permute
 
 !----------------------------------------------------------------------------
 !                                             NestedDissect@ReoderingMethod
@@ -76,6 +78,17 @@ END INTERFACE NestedDissect
 ! The name is always written to the standard output. Only `PERM` and
 ! `IPERM` go to `unitNo`. The argument `msg` is not used.
 ! @endnote
+!
+! Changes:
+!
+! - 2026-12-08: The generic `Display` of this module is now public.
+!   Before, user code could not call this routine.
+!
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/Display_test_3.F90)
+!
+! See also: [[csrMat_NestedDissect]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_reorderDisplay(obj, msg, unitNo)
@@ -105,7 +118,16 @@ END INTERFACE Display
 ! Column `j` of `obj` becomes column `colPERM%IPERM(j)` of the result.
 ! Thus row `i` of the result is row `rowPERM%PERM(i)` of `obj`.
 !
-! See also: [[csrMat_NestedDissect]]
+! Changes:
+!
+! - 2026-12-08: The generic `Permute` of this module is now public.
+!   Before, user code could not call this routine.
+!
+! Examples
+!
+! - [test 4](|base|CSRMatrix/examples/Permute_test_4.F90)
+!
+! See also: [[csrMat_NestedDissect]], [[obj_permute]]
 
 INTERFACE
   MODULE FUNCTION csrMat_Permute2(obj, rowPERM, colPERM) RESULT(Ans)
