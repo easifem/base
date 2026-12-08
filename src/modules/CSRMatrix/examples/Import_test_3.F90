@@ -35,7 +35,7 @@ BLOCK
   TYPE(CSRMatrix_) :: mat
   CHARACTER(*), PARAMETER :: fname = "Import_test_3_a.mtx"
 
-  CALL WriteFile(fname, [CHARACTER(50) :: &
+  CALL WriteFile(fname, [CHARACTER(64) :: &
     "%%MatrixMarket matrix coordinate real symmetric", &
     "2 2 3", &
     "1 1 2.0", &
@@ -60,7 +60,7 @@ BLOCK
   TYPE(CSRMatrix_) :: mat
   CHARACTER(*), PARAMETER :: fname = "Import_test_3_b.mtx"
 
-  CALL WriteFile(fname, [CHARACTER(50) :: &
+  CALL WriteFile(fname, [CHARACTER(64) :: &
     "%%MatrixMarket matrix coordinate real skew-symmetric", &
     "3 3 2", &
     "2 1 1.0", &
