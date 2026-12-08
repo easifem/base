@@ -79,17 +79,24 @@ END INTERFACE Display
 !   PLplot support.
 ! - `"gp"` writes the data file `filename.txt` and the gnuplot script
 !   `filename.gp`. Running the script creates `filename.eps`.
+!   The data file has one line "column row value" per entry. If the
+!   values of `obj` are not allocated, each value is 1.
 !
-! You can write each extension with or without the leading dot.
+! You can write each extension with or without the leading dot, in
+! upper or lower case.
 !
 ! @note
-! If `ext` is not in the list above, the routine does nothing and
-! gives no message.
+! The routine prints an error and writes no file in these cases:
+! `ext` is not in the list above; `ext` needs PLplot but the library
+! is built without it; a file cannot be opened. The program does not
+! stop.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SPY_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/SPY_test_2.F90)
+!   matrix without values, mixed case `ext` and error cases
 !
 ! See also: [[CSRMatrix_IOMethods:Display]]
 
