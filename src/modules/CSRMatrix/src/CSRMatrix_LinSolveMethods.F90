@@ -25,8 +25,9 @@ PUBLIC :: CSRMatrix_GMRES
 PUBLIC :: CSRMatrix_CG
 PUBLIC :: CSRMatrix_BiCGStab
 
-INTEGER(I4B), PARAMETER :: IPAR_LENGTH = 14
-INTEGER(I4B), PARAMETER :: FPAR_LENGTH = 14
+! SPARSKIT ITSOL declares ipar(16) and fpar(16)
+INTEGER(I4B), PARAMETER :: IPAR_LENGTH = 16
+INTEGER(I4B), PARAMETER :: FPAR_LENGTH = 16
 
 !----------------------------------------------------------------------------
 !
@@ -99,12 +100,14 @@ END INTERFACE
 ! Pass them to [[CSRMatrix_CG]], [[CSRMatrix_GMRES]] or
 ! [[CSRMatrix_BiCGStab]] to solve a linear system.
 !
-! 1. Allocate `ipar` and `fpar` with size 13 if they are not allocated.
-! 2. Set the preconditioner, the convergence test, the Krylov subspace
+! 1. Allocate `ipar` and `fpar` with size 16 if they are not allocated
+!    or have fewer than 16 entries. Longer arrays keep their size.
+! 2. Set `ipar` and `fpar` to zero.
+! 3. Set the preconditioner, the convergence test, the Krylov subspace
 !    size, the maximum number of iterations and the tolerances.
-! 3. Set `ipar(4)` to the workspace size that the solver `solverName`
+! 4. Set `ipar(4)` to the workspace size that the solver `solverName`
 !    needs for `n` rows.
-! 4. Allocate `W` with this size if `W` is not allocated or is smaller.
+! 5. Allocate `W` with this size if `W` is not allocated or is smaller.
 !
 ! The defaults are as follows.
 !
@@ -144,6 +147,9 @@ END INTERFACE
 !     workspace size. Before, the routine left the size undefined.
 !   - 2026-12-08: A preconditioner option gives an error, and
 !     `ipar(2)` is 0. Before, the solvers gave wrong results.
+!   - 2026-12-08: `ipar` and `fpar` have at least 16 entries, as
+!     SPARSKIT declares. Before, the routine allocated 13 entries and
+!     kept shorter arrays. `ipar` is now set to zero first.
 !
 ! Examples
 !
@@ -151,6 +157,7 @@ END INTERFACE
 ! - [test 2](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_2.F90)
 ! - [test 3](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_3.F90)
 ! - [test 4](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_4.F90)
+! - [test 5](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_5.F90)
 !
 ! See also: [[CSRMatrix_CG]], [[CSRMatrix_GMRES]], [[CSRMatrix_BiCGStab]]
 
@@ -160,9 +167,9 @@ INTERFACE CSRMatrixLinSolveInitiate
     convergenceType, maxIter, KrylovSubspaceSize, rtol, atol, &
     relativeToRHS)
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: ipar(:)
-    !! integer parameters of the solver, allocated with size 13 if needed
+    !! integer parameters of the solver, at least 16 entries on return
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: fpar(:)
-    !! real parameters of the solver, allocated with size 13 if needed
+    !! real parameters of the solver, at least 16 entries on return
     !! `fpar(1)` is `rtol` and `fpar(2)` is `atol`
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: W(:)
     !! workspace of the solver, allocated if not allocated or too small

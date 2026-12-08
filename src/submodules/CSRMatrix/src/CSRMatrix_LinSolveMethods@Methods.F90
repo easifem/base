@@ -462,8 +462,19 @@ INTEGER(I4B) :: preConditionOption0, convergenceIn0, convergenceType0, &
                 maxIter0, solvername0
 LOGICAL(LGT) :: relativeToRHS0
 
-IF (.NOT. ALLOCATED(ipar)) ALLOCATE (ipar(13))
-IF (.NOT. ALLOCATED(fpar)) ALLOCATE (fpar(13))
+! SPARSKIT declares ipar(16) and fpar(16); reallocate shorter arrays
+IF (ALLOCATED(ipar)) THEN
+  IF (SIZE(ipar) .LT. IPAR_LENGTH) DEALLOCATE (ipar)
+END IF
+IF (.NOT. ALLOCATED(ipar)) ALLOCATE (ipar(IPAR_LENGTH))
+
+IF (ALLOCATED(fpar)) THEN
+  IF (SIZE(fpar) .LT. FPAR_LENGTH) DEALLOCATE (fpar)
+END IF
+IF (.NOT. ALLOCATED(fpar)) ALLOCATE (fpar(FPAR_LENGTH))
+
+! Clear the state of an earlier solve, e.g. ipar(13)
+ipar = 0
 
 preConditionOption0 = Input(option=preconditionOption, &
                             default=TypePrecondOpt%NONE)
