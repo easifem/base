@@ -31,6 +31,8 @@
 !     instead of repeated ErrorMsg blocks, USE with ONLY
 !   - 2026-11-18: USE the defining modules instead of BaseMethod; the
 !     matrix size is CSRMatrixSize (Size of CSRMatrix_ConstructorMethods)
+!   - 2026-12-08: InitiateSuperluA and InitiateSuperluRHS allocate
+!     obj%slu when it is null (easifem/base#704)
 
 SUBMODULE(CSRMatrix_Superlu) Methods
 USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrixSize => Size
@@ -218,6 +220,10 @@ INTEGER(I4B) :: nnz, m, n, ii
 ! check if A is allocated
 CALL CheckErrorCSRMatrix(obj=obj, lineNo=__LINE__, &
                          routine="obj_InitiateSuperluA()")
+
+! obj%slu is null on a fresh matrix (easifem/base#704)
+IF (.NOT. ASSOCIATED(obj%slu)) ALLOCATE (obj%slu)
+
 IF (ALLOCATED(obj%slu%nzval) &
     .OR. ALLOCATED(obj%slu%ia) &
     .OR. ALLOCATED(obj%slu%ja)) THEN
@@ -315,6 +321,9 @@ MODULE PROCEDURE obj_InitiateSuperluRHS1
 #ifdef USE_SuperLU
 INTEGER(I4B) :: nrhs, m, ii
 
+! obj%slu is null on a fresh matrix (easifem/base#704)
+IF (.NOT. ASSOCIATED(obj%slu)) ALLOCATE (obj%slu)
+
 IF (obj%slu%isBInitiated .OR. obj%slu%isXInitiated) THEN
   CALL SuperluError(msg="Superlu_::obj%slu%B or obj%slu%x is already "// &
                     "Initiated", routine="obj_InitiateSuperluRHS1()", &
@@ -363,6 +372,9 @@ END PROCEDURE obj_InitiateSuperluRHS1
 MODULE PROCEDURE obj_InitiateSuperluRHS2
 #ifdef USE_SuperLU
 INTEGER(I4B) :: nrhs, m, ii, jj
+
+! obj%slu is null on a fresh matrix (easifem/base#704)
+IF (.NOT. ASSOCIATED(obj%slu)) ALLOCATE (obj%slu)
 
 IF (obj%slu%isBInitiated .OR. obj%slu%isXInitiated) THEN
   CALL SuperluError(msg="Superlu_::obj%slu%B is already Initiated", &

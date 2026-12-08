@@ -5,9 +5,9 @@
 ! Description:
 !   One right-hand side (vector) and two right-hand sides (matrix) are
 !   copied to `mat%slu%rhs`. The values, the shape of the solution
-!   array `mat%slu%sol` and the flags of B and X are checked. `mat%slu`
-!   must be allocated before the call; LinSolve does this on its first
-!   call.
+!   array `mat%slu%sol` and the flags of B and X are checked. Here
+!   `mat%slu` is allocated before the call; test 2 covers a null
+!   `mat%slu`.
 
 PROGRAM main
 USE BaseType, ONLY: CSRMatrix_

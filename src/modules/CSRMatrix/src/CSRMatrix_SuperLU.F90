@@ -75,9 +75,9 @@ PUBLIC :: SuperluDeallocate
 ! opposite transpose flag.
 !
 ! @note
-! `obj` must be an initiated matrix with allocated values, and `obj%slu`
-! must exist. The routine stops with an error if `obj%slu%A` is already
-! initiated.
+! `obj` must be an initiated matrix with allocated values. If `obj%slu`
+! does not exist, the routine allocates it. The routine stops with an
+! error if `obj%slu%A` is already initiated.
 ! @endnote
 !
 ! [[LinSolve]] calls this routine on its first call.
@@ -85,6 +85,7 @@ PUBLIC :: SuperluDeallocate
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/InitiateSuperluA_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/InitiateSuperluA_test_2.F90)
 !
 ! See also: [[SetSuperluA]], [[LinSolve]]
 
@@ -134,8 +135,9 @@ END INTERFACE SetSuperluA
 ! solution. It then creates the SuperLU dense matrices `B` and `X`.
 !
 ! @note
-! Initiate `obj` first. `obj%slu` must already exist, and its `B` and
-! `X` must still be empty. Otherwise the routine stops with an error.
+! Initiate `obj` first. If `obj%slu` does not exist, the routine
+! allocates it. The `B` and `X` of `obj%slu` must still be empty.
+! Otherwise the routine stops with an error.
 ! @endnote
 !
 ! [[LinSolve]] calls this routine on its first call.
@@ -143,6 +145,7 @@ END INTERFACE SetSuperluA
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/InitiateSuperluRHS_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/InitiateSuperluRHS_test_2.F90)
 !
 ! See also: [[SetSuperluRHS]], [[LinSolve]]
 
@@ -168,8 +171,9 @@ END INTERFACE InitiateSuperluRHS
 ! dense matrices `B` and `X`.
 !
 ! @note
-! Initiate `obj` first. `obj%slu` must already exist, and its `B` and
-! `X` must still be empty. Otherwise the routine stops with an error.
+! Initiate `obj` first. If `obj%slu` does not exist, the routine
+! allocates it. The `B` and `X` of `obj%slu` must still be empty.
+! Otherwise the routine stops with an error.
 ! @endnote
 !
 ! [[LinSolve]] calls this routine on its first call.
@@ -177,6 +181,7 @@ END INTERFACE InitiateSuperluRHS
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/InitiateSuperluRHS_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/InitiateSuperluRHS_test_2.F90)
 !
 ! See also: [[SetSuperluRHS]], [[LinSolve]]
 

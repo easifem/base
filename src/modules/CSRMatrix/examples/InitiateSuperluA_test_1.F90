@@ -5,8 +5,8 @@
 ! Description:
 !   A small CSR matrix is copied to the SuperLU data `mat%slu`. The
 !   values, the zero-based row pointers and the zero-based column
-!   indices are checked. `mat%slu` must be allocated before the call;
-!   LinSolve does this on its first call.
+!   indices are checked. Here `mat%slu` is allocated before the call;
+!   test 2 covers a null `mat%slu`.
 
 PROGRAM main
 USE BaseType, ONLY: CSRMatrix_
