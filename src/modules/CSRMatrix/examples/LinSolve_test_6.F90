@@ -3,14 +3,16 @@
 ! summary: LinSolve with SuperLU, flags of L and U after a failed dgssvx
 !
 ! Description:
-!   Regression test of issue 1000. Before the fix, SuperluDGSSVX marked
-!   L and U as initiated after every call of dgssvx, also when dgssvx
-!   stopped at an illegal argument and created no factors. Deallocate
-!   then freed L and U that did not exist. Now the flags are set only
-!   when dgssvx created L and U. The test passes the illegal value
-!   equil = 99, so dgssvx returns info < 0. It checks the flags, then
-!   solves again with valid options. A singular matrix gives
-!   0 < info <= n, and then L and U exist.
+!   Regression test of issue 1000. The flags of L and U must match the
+!   factors that exist. Test 1 frees the factors with isFreeFactors,
+!   then factors again with isFactored = .FALSE.: without stored
+!   factors LinSolve must use DOFACT, set the flags again and solve.
+!   Test 2: a singular matrix gives 0 < info <= n, and then L and U
+!   exist.
+!
+!   An illegal argument (info < 0) cannot be reached through LinSolve:
+!   dgssvx rejects Fact, Trans and Equil only when all three are
+!   illegal, and LinSolve builds A, B and X itself.
 
 PROGRAM main
 USE BaseType, ONLY: CSRMatrix_
@@ -34,7 +36,7 @@ REAL(DFP), PARAMETER :: Ad(3, 3) = RESHAPE([ &
                         1.0_DFP, 0.0_DFP, 6.0_DFP], [3, 3])
 !! dense copy of the CSR matrix, given column by column
 
-! Test 1: illegal argument on the first call, then a valid solve
+! Test 1: free the factors, then factor again
 BLOCK
   TYPE(CSRMatrix_) :: mat
   REAL(DFP) :: x(3), b(3)
@@ -44,21 +46,21 @@ BLOCK
   b = [1.0_DFP, 2.0_DFP, 3.0_DFP]
   x = 0.0_DFP
 
-  CALL LinSolve(x=x, a=mat, b=b, equil=99_I4B, info=info)
-  CALL OK(info .LT. 0, "illegal equil: info < 0")
-  CALL OK(.NOT. mat%slu%isLInitiated, "illegal equil: L is not initiated")
-  CALL OK(.NOT. mat%slu%isUInitiated, "illegal equil: U is not initiated")
+  CALL LinSolve(x=x, a=mat, b=b, isFreeFactors=.TRUE._LGT, info=info)
+  CALL OK(info .EQ. 0, "freed factors: info")
+  CALL OK(.NOT. mat%slu%isLInitiated, "freed factors: L is not initiated")
+  CALL OK(.NOT. mat%slu%isUInitiated, "freed factors: U is not initiated")
 
   x = 0.0_DFP
   CALL LinSolve(x=x, a=mat, b=b, isFactored=.FALSE._LGT, info=info)
-  CALL OK(info .EQ. 0, "valid solve after the failure: info")
+  CALL OK(info .EQ. 0, "factor again: info")
   CALL OK(mat%slu%isLInitiated .AND. mat%slu%isUInitiated, &
-          "valid solve after the failure: L and U are initiated")
+          "factor again: L and U are initiated")
   CALL OK(MAXVAL(ABS(MATMUL(Ad, x) - b)) .LT. tol, &
-          "valid solve after the failure: A x = b")
+          "factor again: A x = b")
 
   CALL DEALLOCATE(mat)
-  CALL OK(.NOT. ASSOCIATED(mat%slu), "illegal equil: Deallocate")
+  CALL OK(.NOT. ASSOCIATED(mat%slu), "freed factors: Deallocate")
 END BLOCK
 
 ! Test 2: singular matrix, L and U exist

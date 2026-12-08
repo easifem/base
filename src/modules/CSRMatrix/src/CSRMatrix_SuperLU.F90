@@ -642,7 +642,7 @@ END INTERFACE SuperluDeallocate
 ! - [test 4](|base|CSRMatrix/examples/LinSolve_test_4.F90)
 !   a new number of right-hand sides
 ! - [test 6](|base|CSRMatrix/examples/LinSolve_test_6.F90)
-!   a failed `dgssvx` and a singular matrix
+!   factoring again after `isFreeFactors`, and a singular matrix
 !
 ! See also: [[SuperluDeallocate]]
 
