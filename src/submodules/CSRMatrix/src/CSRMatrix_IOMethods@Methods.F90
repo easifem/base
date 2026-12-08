@@ -232,9 +232,11 @@ END SUBROUTINE obj_SPY_gnuplot
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_IMPORT
-INTEGER(I4B) :: iostat, unitno, rows, cols, nnz, ii
+INTEGER(I4B) :: iostat, unitno, rows, cols, nnz, ii, kk, nmirror, ntot
 INTEGER(I4B), ALLOCATABLE :: indx(:), jndx(:), IA(:), JA(:)
-REAL(DFP), ALLOCATABLE :: A(:), rval(:)
+INTEGER(I4B), ALLOCATABLE :: row(:), col(:)
+REAL(DFP), ALLOCATABLE :: A(:), rval(:), val(:)
+REAL(DFP) :: sgn
 TYPE(String) :: aline
 CHARACTER(1024) :: iomsg
 CHARACTER(50) :: rep, field, symm
@@ -265,14 +267,40 @@ ELSE
   symm = "UNSYM"
 END IF
 
-ALLOCATE (IA(rows + 1), JA(nnz), A(nnz))
+! A symmetric or skew-symmetric file stores one triangle only.
+! Add the mirror of each off-diagonal entry, so that the CSR
+! matrix holds both triangles (full storage).
+nmirror = 0
+IF (symm .NE. "UNSYM") nmirror = COUNT(indx(1:nnz) .NE. jndx(1:nnz))
+ntot = nnz + nmirror
+sgn = 1.0_DFP
+IF (symm .EQ. "SKEWSYM") sgn = -1.0_DFP
+
+ALLOCATE (row(ntot), col(ntot), val(ntot))
+row(1:nnz) = indx(1:nnz)
+col(1:nnz) = jndx(1:nnz)
+val(1:nnz) = rval(1:nnz)
+
+IF (nmirror .GT. 0) THEN
+  kk = nnz
+  DO ii = 1, nnz
+    IF (indx(ii) .NE. jndx(ii)) THEN
+      kk = kk + 1
+      row(kk) = jndx(ii)
+      col(kk) = indx(ii)
+      val(kk) = sgn * rval(ii)
+    END IF
+  END DO
+END IF
+
+ALLOCATE (IA(rows + 1), JA(ntot), A(ntot))
 
 ! Call COOCSR from sparsekit
-CALL COOCSR(rows, nnz, rval, indx, jndx, A, JA, IA)
+CALL COOCSR(rows, ntot, val, row, col, A, JA, IA)
 CALL Initiate(obj=obj, A=A, IA=IA, JA=JA, MatrixProp=symm, ncol=cols)
 
 CLOSE (unitNo)
-DEALLOCATE (indx, jndx, rval, IA, JA, A)
+DEALLOCATE (indx, jndx, rval, IA, JA, A, row, col, val)
 END PROCEDURE obj_IMPORT
 
 !----------------------------------------------------------------------------

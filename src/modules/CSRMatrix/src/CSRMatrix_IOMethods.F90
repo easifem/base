@@ -120,6 +120,11 @@ END INTERFACE SPY
 ! - `skew-symmetric` gives `"SKEWSYM"`;
 ! - any other entry gives `"UNSYM"`.
 !
+! A symmetric or skew-symmetric file stores one triangle only. The
+! routine adds the mirror of each off-diagonal entry, so `obj` holds
+! both triangles. For a skew-symmetric file the mirrored value has the
+! opposite sign.
+!
 ! If the routine cannot open the file, it writes an error message to
 ! `stderr` and returns. It leaves `obj` unchanged.
 !
@@ -135,6 +140,7 @@ END INTERFACE SPY
 !
 ! - [test 1](|base|CSRMatrix/examples/Import_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/Import_test_2.F90)
+! - [test 3](|base|CSRMatrix/examples/Import_test_3.F90)
 !
 ! See also: [[CSRMatrix_IOMethods:Display]]
 
