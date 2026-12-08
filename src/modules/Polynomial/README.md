@@ -133,8 +133,6 @@ website examples. This documentation change does not repair numerical routines.
   and Quadrangle. DOF helpers cover more topologies. The function wrappers
   require all three orientation arguments, even when some are unused. In 2D,
   `faceOrder` describes boundary edges; in 3D, `edgeOrder` describes edges.
-- The even `n` branch of `*DMatEvenOdd` does not assign every output entry.
-  Examples use odd `n`, where the blocks are fully assigned.
 - The two Lobatto `LeadingCoeff` implementations return the opposite endpoint
   signs for `n=0,1` from the signs in the evaluators. Examples use `n=2`.
 - `Chebyshev1NormSQRRatio` returns one for every degree, whereas the mathematical

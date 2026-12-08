@@ -2035,13 +2035,15 @@ END INTERFACE Chebyshev1DMatrix
 ! The sum gives the even block `e`.
 ! The difference gives the odd block `o`.
 !
-! Both blocks have `n/2 + 1` rows and columns, using integer division.
-! The routine fills them completely only when `n` is odd.
+! For odd `n`, let `m = (n-1)/2`. Both blocks have the shape
+! `(0:m, 0:m)`.
 !
-! @warning
-! When `n` is even, the routine leaves some entries of `e` and `o`
-! unset. Use it with odd `n` only.
-! @endwarning
+! For even `n`, let `m = n/2`. The middle node `m` has no mirror pair.
+! The even block has the shape `e(0:m-1, 0:m)`; its last column is
+! `e(i,m) = D(i,m)`. The odd block has the shape `o(0:m, 0:m-1)`; its
+! last row is `o(m,j) = D(m,j) - D(m,n-j)`.
+!
+! See [[UltrasphericalDMatEvenOdd]] for how to apply the blocks.
 !
 ! Formula:
 !   $$E_{ij}=D_{ij}+D_{i,n-j},\quad O_{ij}=D_{ij}-D_{i,n-j}$$
@@ -2059,9 +2061,9 @@ INTERFACE Chebyshev1DMatEvenOdd
     REAL(DFP), INTENT(IN) :: D(0:n, 0:n)
       !! nodal derivative matrix, `n + 1` rows and columns
     REAL(DFP), INTENT(OUT) :: e(0:, 0:)
-      !! even block, needs at least `n/2 + 1` rows and columns
+      !! even block, see the Description for its shape
     REAL(DFP), INTENT(OUT) :: o(0:, 0:)
-      !! odd block, needs at least `n/2 + 1` rows and columns
+      !! odd block, see the Description for its shape
   END SUBROUTINE Chebyshev1DMatEvenOdd1
 END INTERFACE Chebyshev1DMatEvenOdd
 

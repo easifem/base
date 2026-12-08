@@ -2045,18 +2045,20 @@ END INTERFACE UltrasphericalDMatrix
 ! The entries are
 ! `e(i,j) = D(i,j) + D(i,n-j)` and `o(i,j) = D(i,j) - D(i,n-j)`.
 !
-! For odd `n`, the blocks have `(n+1)/2` rows and columns. Both are fully
-! assigned.
+! For odd `n`, let `m = (n-1)/2`. Both blocks have the shape
+! `(0:m, 0:m)`.
 !
-! For even `n`, the code fills only part of each block. Let `m = n/2`.
-! It sets the leading `m` by `m` entries of `e` and `o`.
-! It also sets `e(1:m-1, m)` from `D`, and sets `o(m, 1:m-1)` to zero.
-! All other entries of `e` and `o` are not assigned.
+! For even `n`, let `m = n/2`. The middle node `m` has no mirror pair.
+! The even block has the shape `e(0:m-1, 0:m)`; its last column is
+! `e(i,m) = D(i,m)`. The odd block has the shape `o(0:m, 0:m-1)`; its
+! last row is `o(m,j) = D(m,j) - D(m,n-j)`.
 !
-! @warning
-! For even `n`, set `e` and `o` to a known value before the call. Check
-! the result before you use it.
-! @endwarning
+! Apply `e` to the nodal values `f(0:m)` of an even function. The
+! result is the derivative at the nodes `0` to `m-1`.
+! Apply `o` to the nodal values `f(0:m-1)` of an odd function. The
+! result is the derivative at the nodes `0` to `m`.
+!
+! The routine does not set entries outside these shapes.
 !
 ! Formula:
 !   $$E_{ij}=D_{ij}+D_{i,n-j},\quad O_{ij}=D_{ij}-D_{i,n-j}$$
@@ -2067,6 +2069,8 @@ END INTERFACE UltrasphericalDMatrix
 !   odd `n`
 ! - [test 2](|base|Polynomial/examples/UltrasphericalDMatEvenOdd_test_2.F90)
 !   even `n`
+! - [test 3](|base|Polynomial/examples/UltrasphericalDMatEvenOdd_test_3.F90)
+!   even `n` at Gauss Lobatto points
 !
 ! See also: [[UltrasphericalDMatrix]]
 

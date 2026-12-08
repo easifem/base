@@ -1247,8 +1247,10 @@ IF (MOD(N, 2) .EQ. 0) THEN
   END DO
   !!
   n2 = n1 + 1
-  e(1:n1, n2) = D(1:n1, n2)
-  o(n2, 1:n1) = D(n2, 1:n1) - D(n2, 1:n1)
+  e(0:n1, n2) = D(0:n1, n2)
+  DO jj = 0, n1
+    o(n2, jj) = D(n2, jj) - D(n2, n - jj)
+  END DO
   !!
 ELSE
   !! odd

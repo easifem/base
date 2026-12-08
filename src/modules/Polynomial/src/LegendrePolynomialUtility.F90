@@ -2019,15 +2019,15 @@ END INTERFACE LegendreDMatrix
 ! The sum goes to the even block `e`.
 ! The difference goes to the odd block `o`.
 !
-! For odd `n`, both blocks have `(n + 1) / 2` rows and columns. The
-! routine fills every entry.
+! For odd `n`, let `m = (n-1)/2`. Both blocks have the shape
+! `(0:m, 0:m)`.
 !
-! @warning
-! For even `n`, both blocks need `n / 2 + 1` rows and columns.
-! The routine does not assign every entry of `e` and `o` in this case.
-! Initialize both arrays before the call, and check the result before
-! you use it.
-! @endwarning
+! For even `n`, let `m = n/2`. The middle node `m` has no mirror pair.
+! The even block has the shape `e(0:m-1, 0:m)`; its last column is
+! `e(i,m) = D(i,m)`. The odd block has the shape `o(0:m, 0:m-1)`; its
+! last row is `o(m,j) = D(m,j) - D(m,n-j)`.
+!
+! See [[UltrasphericalDMatEvenOdd]] for how to apply the blocks.
 !
 ! Formula:
 !   $$E_{ij}=D_{ij}+D_{i,n-j},\quad O_{ij}=D_{ij}-D_{i,n-j}$$
@@ -2046,9 +2046,9 @@ INTERFACE LegendreDMatEvenOdd
     REAL(DFP), INTENT(IN) :: D(0:n, 0:n)
       !! nodal derivative matrix, size `n + 1` by `n + 1`
     REAL(DFP), INTENT(OUT) :: e(0:, 0:)
-      !! even block, `n / 2 + 1` rows and columns
+      !! even block, see the Description for its shape
     REAL(DFP), INTENT(OUT) :: o(0:, 0:)
-      !! odd block, `n / 2 + 1` rows and columns
+      !! odd block, see the Description for its shape
   END SUBROUTINE LegendreDMatEvenOdd1
 END INTERFACE LegendreDMatEvenOdd
 
