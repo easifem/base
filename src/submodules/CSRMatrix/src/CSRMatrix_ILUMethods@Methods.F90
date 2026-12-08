@@ -154,8 +154,7 @@ END PROCEDURE csrMat_getILUT2
 
 MODULE PROCEDURE csrMat_getILUTP1
 INTEGER(I4B) :: nnz, s(2), ierr, IWK, iter
-! INTEGER( I4B ):: k
-INTEGER(I4B), ALLOCATABLE :: JW(:)
+INTEGER(I4B), ALLOCATABLE :: JW(:), JA(:)
 REAL(DFP), ALLOCATABLE :: W(:)
 
 s = SHAPE(obj)
@@ -165,9 +164,12 @@ CALL Reallocate(JU, s(1), IPERM, 2 * s(1))
 ! MSR needs n + 1 slots plus the off-diagonal entries
 IWK = nnz + s(1) + 1
 
+! ILUTP renumbers the column indices it gets, so it works on a copy of
+! obj%csr%JA and obj does not change (easifem/base#976)
 tryLoop: DO iter = 1, maxIWKIter
   CALL Reallocate(ALU, IWK, JLU, IWK)
-  CALL ILUTP(s(1), obj%A, obj%csr%JA, obj%csr%IA, lfil, droptol, &
+  JA = obj%csr%JA
+  CALL ILUTP(s(1), obj%A, JA, obj%csr%IA, lfil, droptol, &
     & permtol, mbloc, ALU, JLU, JU, IWK, W, JW, IPERM, ierr)
   IF (ierr .NE. -2 .AND. ierr .NE. -3) EXIT tryLoop
   IF (.NOT. GrowIWK(IWK, s(1))) EXIT tryLoop
@@ -211,12 +213,8 @@ CASE (-5)
     & __LINE__, stderr)
   STOP
 END SELECT
-!
-! DO k=obj%csr%IA(1), obj%csr%IA(s(1)+1)-1
-!   obj%csr%JA(k) = IPERM(obj%csr%JA(k))
-! END DO
-!
-DEALLOCATE (JW, W)
+
+DEALLOCATE (JW, W, JA)
 END PROCEDURE csrMat_getILUTP1
 
 !----------------------------------------------------------------------------
@@ -335,8 +333,8 @@ END PROCEDURE csrMat_getILUD2
 !> subroutine ilud(n,a,ja,ia,alph,tol,alu,jlu,ju,iwk,w,jw,ierr)
 
 MODULE PROCEDURE csrMat_getILUDP1
-INTEGER(I4B) :: nnz, s(2), ierr, IWK, k, iter
-INTEGER(I4B), ALLOCATABLE :: JW(:)
+INTEGER(I4B) :: nnz, s(2), ierr, IWK, iter
+INTEGER(I4B), ALLOCATABLE :: JW(:), JA(:)
 REAL(DFP), ALLOCATABLE :: W(:)
 !
 s = SHAPE(obj)
@@ -346,10 +344,13 @@ CALL Reallocate(JU, s(1), IPERM, 2 * s(1))
 ! MSR needs n + 1 slots plus the off-diagonal entries
 IWK = nnz + s(1) + 1
 
-! In ILUDP only ierr = -2 is an overflow; ierr = -3 is a zero row
+! In ILUDP only ierr = -2 is an overflow; ierr = -3 is a zero row.
+! ILUDP renumbers the column indices it gets, so it works on a copy of
+! obj%csr%JA and obj does not change (easifem/base#976)
 tryLoop: DO iter = 1, maxIWKIter
   CALL Reallocate(ALU, IWK, JLU, IWK)
-  CALL ILUDP(s(1), obj%A, obj%csr%JA, obj%csr%IA, alpha, droptol, permtol,&
+  JA = obj%csr%JA
+  CALL ILUDP(s(1), obj%A, JA, obj%csr%IA, alpha, droptol, permtol, &
     & mbloc, ALU, JLU, JU, IWK, W, JW, IPERM, ierr)
   IF (ierr .NE. -2) EXIT tryLoop
   IF (.NOT. GrowIWK(IWK, s(1))) EXIT tryLoop
@@ -379,7 +380,7 @@ CASE (-3)
     & __LINE__, stderr)
   STOP
 END SELECT
-DEALLOCATE (JW, W)
+DEALLOCATE (JW, W, JA)
 END PROCEDURE csrMat_getILUDP1
 
 !----------------------------------------------------------------------------

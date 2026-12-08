@@ -195,11 +195,8 @@ END INTERFACE getILUT
 ! `x(IPERM(j)) = y(j)` solves `A x = b`.
 ! @endnote
 !
-! @warning
-! The routine changes `obj`. On return, `obj%csr%JA` holds the new
-! column numbers. To get the original numbers back, set
-! `obj%csr%JA(k) = IPERM(obj%csr%JA(k))` for every `k`.
-! @endwarning
+! The routine does not change `obj`. The column swaps act on a copy of
+! its column indices.
 !
 ! @note
 ! On any error the routine prints a message and stops the program. Errors
@@ -210,19 +207,22 @@ END INTERFACE getILUT
 ! Changes:
 !   - 2026-12-08: The first size of `ALU` and `JLU` is `nnz + n + 1`,
 !     and the size doubles on each retry. Small matrices no longer hang.
+!   - 2026-12-08: `obj` is `INTENT(IN)`. Before, the column indices of
+!     `obj` came back in the new numbering (easifem/base#976).
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUTP_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/getILUTP_test_2.F90)
+! - [test 3](|base|CSRMatrix/examples/getILUTP_test_3.F90)
 !
 ! See also: [[csrMat_getILUTP2]], [[csrMat_getILUT1]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUTP1(obj, ALU, JLU, JU, lfil, droptol, &
     & permtol, mbloc, IPERM)
-    TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! square matrix in CSR format
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square matrix in CSR format, not changed
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ALU(:)
     !! values of the `L` and `U` factors in MSR format
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: JLU(:)
@@ -269,29 +269,30 @@ END INTERFACE getILUTP
 ! as in [[csrMat_getILUTP1]].
 ! @endnote
 !
-! @warning
-! The routine changes `obj`. On return, `obj%csr%JA` holds the new
-! column numbers. To get the original numbers back, set
-! `obj%csr%JA(k) = IPERM(obj%csr%JA(k))` for every `k`.
-! @endwarning
+! The routine does not change `obj`.
 !
 ! @note
 ! On any error the routine prints a message and stops the program. Errors
 ! are a zero row, an invalid `lfil` and a wrong input matrix.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-08: `obj` is `INTENT(IN)`. Before, the column indices of
+!     `obj` came back in the new numbering (easifem/base#976).
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUTP_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/getILUTP_test_2.F90)
+! - [test 3](|base|CSRMatrix/examples/getILUTP_test_3.F90)
 !
 ! See also: [[csrMat_getILUTP1]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUTP2(obj, Pmat, lfil, droptol, permtol, &
     & mbloc, IPERM)
-    TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! square matrix in CSR format
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square matrix in CSR format, not changed
     TYPE(CSRMatrix_), INTENT(INOUT) :: Pmat
     !! the `L` and `U` factors
     INTEGER(I4B), INTENT(IN) :: lfil
@@ -483,11 +484,8 @@ END INTERFACE getILUD
 ! `x(IPERM(j)) = y(j)` solves `A x = b`.
 ! @endnote
 !
-! @warning
-! The routine changes `obj`. On return, `obj%csr%JA` holds the new
-! column numbers. To get the original numbers back, set
-! `obj%csr%JA(k) = IPERM(obj%csr%JA(k))` for every `k`.
-! @endwarning
+! The routine does not change `obj`. The column swaps act on a copy of
+! its column indices.
 !
 ! @note
 ! On any error the routine prints a message and stops the program. Errors
@@ -499,19 +497,22 @@ END INTERFACE getILUD
 !   - 2026-12-08: The first size of `ALU` and `JLU` is `nnz + n + 1`,
 !     and the size doubles on each retry. Small matrices no longer
 !     hang. A zero row stops the routine instead of a retry.
+!   - 2026-12-08: `obj` is `INTENT(IN)`. Before, the column indices of
+!     `obj` came back in the new numbering (easifem/base#976).
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUDP_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/getILUDP_test_2.F90)
+! - [test 3](|base|CSRMatrix/examples/getILUDP_test_3.F90)
 !
 ! See also: [[csrMat_getILUDP2]], [[csrMat_getILUD1]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUDP1(obj, ALU, JLU, JU, alpha, droptol, &
     & permtol, mbloc, IPERM)
-    TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! square matrix in CSR format
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square matrix in CSR format, not changed
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ALU(:)
     !! values of the `L` and `U` factors in MSR format
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: JLU(:)
@@ -558,29 +559,30 @@ END INTERFACE getILUDP
 ! as in [[csrMat_getILUDP1]].
 ! @endnote
 !
-! @warning
-! The routine changes `obj`. On return, `obj%csr%JA` holds the new
-! column numbers. To get the original numbers back, set
-! `obj%csr%JA(k) = IPERM(obj%csr%JA(k))` for every `k`.
-! @endwarning
+! The routine does not change `obj`.
 !
 ! @note
 ! On any error the routine prints a message and stops the program. Errors
 ! are a zero row and a wrong input matrix.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-08: `obj` is `INTENT(IN)`. Before, the column indices of
+!     `obj` came back in the new numbering (easifem/base#976).
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUDP_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/getILUDP_test_2.F90)
+! - [test 3](|base|CSRMatrix/examples/getILUDP_test_3.F90)
 !
 ! See also: [[csrMat_getILUDP1]]
 
 INTERFACE
   MODULE SUBROUTINE csrMat_getILUDP2(obj, Pmat, alpha, droptol, &
     & permtol, mbloc, IPERM)
-    TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! square matrix in CSR format
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square matrix in CSR format, not changed
     TYPE(CSRMatrix_), INTENT(INOUT) :: Pmat
     !! the `L` and `U` factors
     REAL(DFP), INTENT(IN) :: alpha

@@ -9,8 +9,8 @@
 !   With d = 0.1 and permtol = 0.5, the columns are permuted.
 !   With droptol = 0 nothing is dropped, so L U is equal to A with
 !   its columns permuted by IPERM(1:n).
-!   getILUDP renumbers the column indices of obj%csr%JA; the loop
-!   JA(k) = IPERM(JA(k)) gives back the original indices.
+!   getILUDP does not change obj%csr%JA, also when it permutes the
+!   columns (easifem/base#976).
 
 PROGRAM main
 USE BaseType, ONLY: CSRMatrix_
@@ -56,7 +56,7 @@ BLOCK
   REAL(DFP), ALLOCATABLE :: ALU(:)
   INTEGER(I4B), ALLOCATABLE :: JLU(:), JU(:), IPERM(:)
   INTEGER(I4B), ALLOCATABLE :: JA0(:)
-  INTEGER(I4B) :: ii, kk
+  INTEGER(I4B) :: ii
 
   CALL TriDiag(mat, Ad, 0.1_DFP)
   JA0 = mat%csr%JA
@@ -70,11 +70,8 @@ BLOCK
   CALL MSRToLU(ALU, JLU, JU, L, U)
   CALL OK(MAXVAL(ABS(MATMUL(L, U) - Ap)) .LT. tol, &
           "getILUDP, MSR, permtol = 0.5: L U = A P")
-  DO kk = 1, SIZE(mat%csr%JA)
-    mat%csr%JA(kk) = IPERM(mat%csr%JA(kk))
-  END DO
   CALL OK(ALL(mat%csr%JA .EQ. JA0), &
-          "getILUDP, MSR, permtol = 0.5: JA is restored with IPERM")
+          "getILUDP, MSR, permtol = 0.5: JA is not changed")
   CALL DEALLOCATE(mat)
 END BLOCK
 
