@@ -17,10 +17,21 @@
 
 SUBMODULE(CSRMatrix_SpectralMethods) Methods
 USE BaseMethod
+#ifdef USE_ARPACK
+USE ARPACK_SAUPD, ONLY: SAUPD_ErrorMsg
+USE ARPACK_SAUPD, ONLY: SEUPD_ErrorMsg
+USE EASIFEM_F77_ARPACK, ONLY: F77_SAUPD
+USE EASIFEM_F77_ARPACK, ONLY: F77_SEUPD
+#endif
 IMPLICIT NONE
 
 ! info returned when a linear solve of the shift-invert mode fails
 INTEGER(I4B), PARAMETER :: LINSOLVE_ERROR = -100
+! info returned when base is built without ARPACK (easifem/base#997)
+INTEGER(I4B), PARAMETER :: ARPACK_NOT_LINKED = -200
+! info returned by the shift-invert mode when base is built without
+! SuperLU (easifem/base#997)
+INTEGER(I4B), PARAMETER :: SUPERLU_NOT_LINKED = -201
 
 CONTAINS
 
@@ -149,7 +160,9 @@ END PROCEDURE SymSmallestEigenVal2
 ! info is 0 on success, > 0 the number of values that did not converge
 ! in maxIter iterations (they are 0 in ans), < 0 an error (ans = 0):
 ! -1, -2, -3 for n, nev, ncv (CheckArpackSizes), LINSOLVE_ERROR for a
-! failed linear solve, else the code of dsaupd or dseupd.
+! failed linear solve, ARPACK_NOT_LINKED or SUPERLU_NOT_LINKED if base
+! is built without the library (CheckLibraries), else the code of
+! dsaupd or dseupd.
 
 SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
                              isInvert, routine, ans, info)
@@ -185,9 +198,15 @@ SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
   ans = 0.0_DFP
   n = SIZE(mat, 1)
 
+  ! without ARPACK (or SuperLU for isInvert) info is not 0 here, so
+  ! the ARPACK part below is never reached (easifem/base#997)
+  CALL CheckLibraries(isInvert=isInvert, routine=routine, ierr=info)
+  IF (info .NE. 0) RETURN
+
   CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv, routine=routine, ierr=info)
   IF (info .NE. 0) RETURN
 
+#ifdef USE_ARPACK
   lworkl = ncv * (ncv + 8)
   ALLOCATE (resid(n), v(n, ncv), workd(3 * n), workl(lworkl), SELECT(ncv))
   ldv = SIZE(v, 1)
@@ -276,7 +295,47 @@ SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
   END IF
 
   DEALLOCATE (resid, v, workd, workl, SELECT)
+#endif
 END SUBROUTINE SymEigenValArpack
+
+!----------------------------------------------------------------------------
+!                                                             CheckLibraries
+!----------------------------------------------------------------------------
+
+! Checks that base is built with the libraries the eigensolver needs:
+! ARPACK always, SuperLU for the shift-invert mode (isInvert).
+! ierr is 0 if they are there, else ARPACK_NOT_LINKED or
+! SUPERLU_NOT_LINKED. An error message goes to stderr.
+
+SUBROUTINE CheckLibraries(isInvert, routine, ierr)
+  LOGICAL(LGT), INTENT(IN) :: isInvert
+  !! true for shift-invert mode, which needs SuperLU
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine, for the message
+  INTEGER(I4B), INTENT(OUT) :: ierr
+  !! 0, ARPACK_NOT_LINKED or SUPERLU_NOT_LINKED
+
+  ierr = 0
+
+#ifndef USE_ARPACK
+  ierr = ARPACK_NOT_LINKED
+  CALL ErrorMsg(msg="easifemBase is built without ARPACK, "// &
+                "build it with USE_ARPACK", &
+                file=__FILE__, routine=routine, line=__LINE__, &
+                unitno=stderr)
+  RETURN
+#endif
+
+#ifndef USE_SuperLU
+  IF (isInvert) THEN
+    ierr = SUPERLU_NOT_LINKED
+    CALL ErrorMsg(msg="easifemBase is built without SuperLU, "// &
+                  "build it with USE_SuperLU", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+  END IF
+#endif
+END SUBROUTINE CheckLibraries
 
 !----------------------------------------------------------------------------
 !                                                             ApplyOperator
@@ -314,8 +373,10 @@ SUBROUTINE ApplyOperator(mat, isInvert, isFactored, x, y, routine, ierr)
     RETURN
   END IF
 
+  ! printStat is not passed, its default is no; yes_no_t exists only
+  ! with USE_SuperLU (easifem/base#997)
   CALL LinSolve(A=mat, X=y, B=x, isTranspose=.FALSE., &
-                isFactored=isFactored, PrintStat=yes_no_t%NO, info=info1)
+                isFactored=isFactored, info=info1)
   isFactored = .TRUE.
 
   IF (info1 .NE. 0) THEN

@@ -54,8 +54,16 @@ PUBLIC :: SymSmallestEigenval
 ! The matrix must be symmetric. This is not checked.
 ! @endnote
 !
+! @note
+! This function needs ARPACK (build option `USE_ARPACK`). Without it,
+! the function prints an error to `stderr`, returns zero and sets
+! `info = -200`.
+! @endnote
+!
 ! Changes:
 !
+! - 2026-12-08: base builds without ARPACK. Then the function returns
+!   zero with `info = -200`. Before, the build failed.
 ! - 2026-12-08: The function checks the sizes before it calls ARPACK.
 ! - 2026-12-08: New optional argument `info`. Messages go to `stderr`.
 !   After an error in `dsaupd`, the function skips `dseupd`. Reaching
@@ -90,8 +98,9 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
     !! 0 on success, 1 if the eigenvalue did not converge in `maxIter`
     !! iterations. A negative value is an error. It is -1 if `n < 1`,
-    !! -2 if `n < 2` and -3 if `NCV` is not valid. Other negative values
-    !! are error codes of ARPACK `dsaupd` or `dseupd`.
+    !! -2 if `n < 2`, -3 if `NCV` is not valid and -200 if base is built
+    !! without ARPACK. Other negative values are error codes of ARPACK
+    !! `dsaupd` or `dseupd`.
     REAL(DFP) :: ans
     !! the eigenvalue selected by `which`, or 0 if `info` is not 0
   END FUNCTION SymLargestEigenVal1
@@ -135,8 +144,16 @@ END INTERFACE SymLargestEigenVal
 ! one given by ARPACK. Do not rely on it.
 ! @endnote
 !
+! @note
+! This function needs ARPACK (build option `USE_ARPACK`). Without it,
+! the function prints an error to `stderr`, returns zeros and sets
+! `info = -200`.
+! @endnote
+!
 ! Changes:
 !
+! - 2026-12-08: base builds without ARPACK. Then the function returns
+!   zeros with `info = -200`. Before, the build failed.
 ! - 2026-12-08: The function checks the sizes before it calls ARPACK.
 ! - 2026-12-08: New optional argument `info`. Messages go to `stderr`.
 !   After an error in `dsaupd`, the function skips `dseupd`. Reaching
@@ -174,9 +191,10 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
     !! 0 on success. A positive value is the number of eigenvalues that
     !! did not converge in `maxIter` iterations. A negative value is an
-    !! error. It is -1 if `n < 1`, -2 if `nev` is not in `1, ..., n-1`
-    !! and -3 if `NCV` is not valid. Other negative values are error
-    !! codes of ARPACK `dsaupd` or `dseupd`.
+    !! error. It is -1 if `n < 1`, -2 if `nev` is not in `1, ..., n-1`,
+    !! -3 if `NCV` is not valid and -200 if base is built without
+    !! ARPACK. Other negative values are error codes of ARPACK `dsaupd`
+    !! or `dseupd`.
     REAL(DFP) :: ans(nev)
     !! the `nev` eigenvalues selected by `which`; 0 for each value that
     !! did not converge
@@ -231,9 +249,12 @@ END INTERFACE SymLargestEigenVal
 ! @endwarning
 !
 ! @note
-! This function needs SuperLU. The SuperLU factors stay stored in
-! `mat` after the call. Factors from an earlier LinSolve are not used,
-! because the values of `mat` may have changed since then.
+! This function needs ARPACK and SuperLU (build options `USE_ARPACK`
+! and `USE_SuperLU`). Without ARPACK, the function prints an error to
+! `stderr` and sets `info = -200`. Without SuperLU, it does the same
+! with `info = -201`. The SuperLU factors stay stored in `mat` after
+! the call. Factors from an earlier LinSolve are not used, because the
+! values of `mat` may have changed since then.
 ! @endnote
 !
 ! Examples
@@ -248,6 +269,8 @@ END INTERFACE SymLargestEigenVal
 !
 ! Changes:
 !
+! - 2026-12-08: base builds without ARPACK. Then the function returns
+!   zero with `info = -200`. Before, the build failed.
 ! - 2026-12-08: The function checks the sizes before it calls ARPACK.
 !   It accepts only `which = "SA"` or `"SM"`. Before, any `which` was
 !   used, and `"LA"` gave the same result as `"SA"`.
@@ -280,8 +303,9 @@ INTERFACE
     !! 0 on success, 1 if the eigenvalue did not converge in `maxIter`
     !! iterations. A negative value is an error. It is -1 if `n < 1`,
     !! -2 if `n < 2`, -3 if `NCV` is not valid, -5 if `which` is not
-    !! valid and -100 if a linear solve fails. Other negative values
-    !! are error codes of ARPACK `dsaupd` or `dseupd`.
+    !! valid, -100 if a linear solve fails, -200 if base is built
+    !! without ARPACK and -201 if it is built without SuperLU. Other
+    !! negative values are error codes of ARPACK `dsaupd` or `dseupd`.
     REAL(DFP) :: ans
     !! the eigenvalue selected by `which`, or 0 if `info` is not 0
   END FUNCTION SymSmallestEigenVal1
@@ -332,13 +356,18 @@ END INTERFACE SymSmallestEigenVal
 ! @endwarning
 !
 ! @note
-! This function needs SuperLU. The SuperLU factors stay stored in
-! `mat` after the call. Factors from an earlier LinSolve are not used,
-! because the values of `mat` may have changed since then.
+! This function needs ARPACK and SuperLU (build options `USE_ARPACK`
+! and `USE_SuperLU`). Without ARPACK, the function prints an error to
+! `stderr` and sets `info = -200`. Without SuperLU, it does the same
+! with `info = -201`. The SuperLU factors stay stored in `mat` after
+! the call. Factors from an earlier LinSolve are not used, because the
+! values of `mat` may have changed since then.
 ! @endnote
 !
 ! Changes:
 !
+! - 2026-12-08: base builds without ARPACK. Then the function returns
+!   zeros with `info = -200`. Before, the build failed.
 ! - 2026-12-08: The default `NCV` is `MIN(n, MAX(2 * nev + 1, 20))`.
 !   Before, it was `MIN(n, 20)`, and `nev >= 20` stopped the program.
 !   The function checks the sizes before it calls ARPACK.
@@ -388,9 +417,10 @@ INTERFACE
     !! 0 on success. A positive value is the number of eigenvalues that
     !! did not converge in `maxIter` iterations. A negative value is an
     !! error. It is -1 if `n < 1`, -2 if `nev` is not in `1, ..., n-1`,
-    !! -3 if `NCV` is not valid, -5 if `which` is not valid and -100 if
-    !! a linear solve fails. Other negative values are error codes of
-    !! ARPACK `dsaupd` or `dseupd`.
+    !! -3 if `NCV` is not valid, -5 if `which` is not valid, -100 if a
+    !! linear solve fails, -200 if base is built without ARPACK and -201
+    !! if it is built without SuperLU. Other negative values are error
+    !! codes of ARPACK `dsaupd` or `dseupd`.
     REAL(DFP) :: ans(nev)
     !! the `nev` eigenvalues selected by `which`; 0 for each value that
     !! did not converge
