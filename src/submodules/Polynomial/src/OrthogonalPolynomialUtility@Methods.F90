@@ -167,6 +167,9 @@ MODULE PROCEDURE EvalAllOrthopol
 INTEGER(I4B) :: nrow, ncol
 CALL EvalAllOrthopol_(n=n, x=x, orthopol=orthopol, alpha=alpha, beta=beta, &
                       lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
+
+! Unknown family or missing parameter: return zeros, not undefined values
+IF (ncol .EQ. 0) ans = 0.0_DFP
 END PROCEDURE EvalAllOrthopol
 
 !----------------------------------------------------------------------------
@@ -176,11 +179,17 @@ END PROCEDURE EvalAllOrthopol
 MODULE PROCEDURE EvalAllOrthopol_
 INTEGER(I4B) :: ii
 
+! Sizes for an unknown family or a missing parameter
+nrow = 0
+ncol = 0
+
 SELECT CASE (orthopol)
 CASE (poly%Jacobi)
+  IF (.NOT. PRESENT(alpha) .OR. .NOT. PRESENT(beta)) RETURN
   CALL JacobiEvalAll_(n=n, alpha=alpha, beta=beta, x=x, ans=ans, nrow=nrow, &
                       ncol=ncol)
 CASE (poly%Ultraspherical)
+  IF (.NOT. PRESENT(lambda)) RETURN
   CALL UltraSphericalEvalAll_(n=n, lambda=lambda, x=x, ans=ans, nrow=nrow, &
                               ncol=ncol)
 CASE (poly%Legendre)
@@ -220,26 +229,31 @@ INTEGER(I4B) :: nrow, ncol
 CALL GradientEvalAllOrthopol_(n=n, x=x, orthopol=orthopol, ans=ans, &
                               nrow=nrow, ncol=ncol, alpha=alpha, &
                               beta=beta, lambda=lambda)
+
+! Unknown family or missing parameter: return zeros, not undefined values
+IF (ncol .EQ. 0) ans = 0.0_DFP
 END PROCEDURE GradientEvalAllOrthopol
 
 !----------------------------------------------------------------------------
-!
+!                                                   GradientEvalAllOrthopol_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GradientEvalAllOrthopol_
 INTEGER(I4B) :: indx, ii, jj
 REAL(DFP) :: areal
 
+! Sizes for an unknown family or a missing parameter
+nrow = 0
+ncol = 0
+
 SELECT CASE (orthopol)
 CASE (poly%Jacobi)
-  ! ans(1:nrow, 1:ncol) = JacobiGradientEvalAll(n=n, &
-  ! alpha=alpha, beta=beta, x=x)
+  IF (.NOT. PRESENT(alpha) .OR. .NOT. PRESENT(beta)) RETURN
   CALL JacobiGradientEvalAll_(n=n, alpha=alpha, beta=beta, x=x, ans=ans, &
                               nrow=nrow, ncol=ncol)
 
 CASE (poly%Ultraspherical)
-  ! ans(1:nrow, 1:ncol) = UltraSphericalGradientEvalAll(n=n, &
-  ! lambda=lambda, x=x)
+  IF (.NOT. PRESENT(lambda)) RETURN
   CALL UltraSphericalGradientEvalAll_(n=n, lambda=lambda, x=x, ans=ans, &
                                       nrow=nrow, ncol=ncol)
 
@@ -464,21 +478,30 @@ INTEGER(I4B) :: nrow, ncol
 CALL LaplacianEvalAllOrthopol_(n=n, x=x, orthopol=orthopol, ans=ans, &
                                nrow=nrow, ncol=ncol, alpha=alpha, beta=beta, &
                                lambda=lambda)
+
+! Unknown family or missing parameter: return zeros, not undefined values
+IF (ncol .EQ. 0) ans = 0.0_DFP
 END PROCEDURE LaplacianEvalAllOrthopol
 
 !----------------------------------------------------------------------------
-!
+!                                                  LaplacianEvalAllOrthopol_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LaplacianEvalAllOrthopol_
 INTEGER(I4B) :: ii, jj
 
+! Sizes for an unknown family or a missing parameter
+nrow = 0
+ncol = 0
+
 SELECT CASE (orthopol)
 CASE (poly%Jacobi)
+  IF (.NOT. PRESENT(alpha) .OR. .NOT. PRESENT(beta)) RETURN
   CALL JacobiLaplacianEvalAll_(n=n, alpha=alpha, beta=beta, x=x, ans=ans, &
                                nrow=nrow, ncol=ncol)
 
 CASE (poly%Ultraspherical)
+  IF (.NOT. PRESENT(lambda)) RETURN
   CALL UltraSphericalLaplacianEvalAll_(n=n, lambda=lambda, x=x, ans=ans, &
                                        nrow=nrow, ncol=ncol)
 

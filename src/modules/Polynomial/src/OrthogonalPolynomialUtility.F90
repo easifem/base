@@ -339,9 +339,14 @@ END INTERFACE JacobiMatrix
 ! @endnote
 !
 ! @warning
-! For any other value of `orthopol`, the function does nothing and `ans`
-! is undefined.
+! For any other value of `orthopol`, the function returns zeros. It also
+! returns zeros for `Jacobi` without `alpha` or `beta`, and for
+! `Ultraspherical` without `lambda`. It prints no message.
 ! @endwarning
+!
+! Changes:
+!   2026-12-08: An unknown family or a missing parameter gives zeros.
+!   Before, it gave undefined values or a crash.
 !
 ! Returns:
 !   ans : REAL(DFP) - values, size `SIZE(x)` by `n + 1`
@@ -356,6 +361,8 @@ END INTERFACE JacobiMatrix
 !   all families except `Jacobi`
 ! - [test 3](|base|Polynomial/examples/EvalAllOrthopol_test_3.F90)
 !   `Jacobi`
+! - [test 4](|base|Polynomial/examples/EvalAllOrthopol_test_4.F90)
+!   unknown family and missing parameters
 !
 ! See also: [[EvalAllOrthopol_]], [[GradientEvalAllOrthopol]]
 
@@ -407,9 +414,15 @@ END INTERFACE
 !
 ! @warning
 ! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
-! For any other value of `orthopol`, the routine does nothing. Then
-! `nrow` and `ncol` are undefined.
+! For any other value of `orthopol`, the routine sets `nrow` and `ncol`
+! to 0 and does not change `ans`. It does the same for `Jacobi` without
+! `alpha` or `beta`, and for `Ultraspherical` without `lambda`. It
+! prints no message.
 ! @endwarning
+!
+! Changes:
+!   2026-12-08: An unknown family or a missing parameter sets `nrow` and
+!   `ncol` to 0. Before, they were undefined or the routine crashed.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_{j-1}(x_i) $$
@@ -419,6 +432,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/EvalAllOrthopol__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/EvalAllOrthopol_test_2.F90)
 !   checks `nrow`, `ncol` and the unused part of a larger `ans`
+! - [test 4](|base|Polynomial/examples/EvalAllOrthopol_test_4.F90)
+!   unknown family and missing parameters give `nrow = ncol = 0`
 !
 ! See also: [[EvalAllOrthopol]]
 
@@ -469,9 +484,14 @@ END INTERFACE
 ! @endnote
 !
 ! @warning
-! For any other value of `orthopol`, the function does nothing and `ans`
-! is undefined.
+! For any other value of `orthopol`, the function returns zeros. It also
+! returns zeros for `Jacobi` without `alpha` or `beta`, and for
+! `Ultraspherical` without `lambda`. It prints no message.
 ! @endwarning
+!
+! Changes:
+!   2026-12-08: An unknown family or a missing parameter gives zeros.
+!   Before, it gave undefined values or a crash.
 !
 ! Returns:
 !   ans : REAL(DFP) - derivatives, size `SIZE(x)` by `n + 1`
@@ -483,6 +503,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/GradientEvalAllOrthopol_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/GradientEvalAllOrthopol_test_2.F90)
+! - [test 3](|base|Polynomial/examples/GradientEvalAllOrthopol_test_3.F90)
+!   unknown family and missing parameters
 !
 ! See also: [[EvalAllOrthopol]]
 
@@ -534,9 +556,15 @@ END INTERFACE
 ! @endnote
 !
 ! @warning
-! For any other value of `orthopol`, the routine does nothing. Then `ans`,
-! `nrow` and `ncol` are undefined.
+! For any other value of `orthopol`, the routine sets `nrow` and `ncol`
+! to 0 and does not change `ans`. It does the same for `Jacobi` without
+! `alpha` or `beta`, and for `Ultraspherical` without `lambda`. It
+! prints no message.
 ! @endwarning
+!
+! Changes:
+!   2026-12-08: An unknown family or a missing parameter sets `nrow` and
+!   `ncol` to 0. Before, they were undefined or the routine crashed.
 !
 ! Formula:
 !   $$ ans_{ij} = \frac{d \phi_{j-1}}{dx}(x_i) $$
@@ -546,6 +574,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/GradientEvalAllOrthopol__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/GradientEvalAllOrthopol_test_2.F90)
 !   checks `nrow`, `ncol` and the unused part of a larger `ans`
+! - [test 3](|base|Polynomial/examples/GradientEvalAllOrthopol_test_3.F90)
+!   unknown family and missing parameters give `nrow = ncol = 0`
 !
 ! See also: [[GradientEvalAllOrthopol]]
 
@@ -930,6 +960,14 @@ END INTERFACE
 ! `orthopol`, the function does not set `ans`.
 ! @endwarning
 !
+! For an unknown family, the function returns zeros. It also returns
+! zeros for `Jacobi` without `alpha` or `beta`, and for `Ultraspherical`
+! without `lambda`. It prints no message.
+!
+! Changes:
+!   2026-12-08: An unknown family or a missing parameter gives zeros.
+!   Before, it gave undefined values or a crash.
+!
 ! Returns:
 !   ans : REAL(DFP) - second derivatives, size `SIZE(x)` by `n + 1`
 !
@@ -940,6 +978,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_2.F90)
+! - [test 3](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_3.F90)
+!   unknown family and missing parameters
 !
 ! See also: [[LaplacianEvalAllOrthopol_]]
 
@@ -991,9 +1031,18 @@ END INTERFACE
 ! @endnote
 !
 ! @warning
-! Only `Monomial` has a working Laplacian. For all other values of
-! `orthopol`, the routine does not set `ans`, `nrow` and `ncol`.
+! Only `Monomial` has a working Laplacian. For the other families, the
+! routine does not set `ans`.
 ! @endwarning
+!
+! For an unknown family, the routine sets `nrow` and `ncol` to 0 and does
+! not change `ans`. It does the same for `Jacobi` without `alpha` or
+! `beta`, and for `Ultraspherical` without `lambda`. It prints no
+! message.
+!
+! Changes:
+!   2026-12-08: An unknown family or a missing parameter sets `nrow` and
+!   `ncol` to 0. Before, they were undefined or the routine crashed.
 !
 ! Formula:
 !   $$ ans_{ij} = \frac{d^2 \phi_{j-1}}{dx^2}(x_i) $$
@@ -1003,6 +1052,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/LaplacianEvalAllOrthopol__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_2.F90)
 !   checks `nrow`, `ncol` and the unused part of a larger `ans`
+! - [test 3](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_3.F90)
+!   unknown family and missing parameters give `nrow = ncol = 0`
 !
 ! See also: [[LaplacianEvalAllOrthopol]]
 
