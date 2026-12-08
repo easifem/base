@@ -80,6 +80,11 @@ ym10 = Input(default=0.0_DFP, option=ym1)
 !! The size of c, alpha, beta should be same n+1: 0 to n
 !! The size of u is n+2, 0 to n+1
 n = SIZE(c) - 1
+
+! Empty series: the sum is 0
+ans = 0.0_DFP
+IF (n .LT. 0) RETURN
+
 u(n) = c(n)
 u(n + 1) = 0.0_DFP
 DO ii = n - 1, 0, -1
@@ -101,6 +106,11 @@ ym10 = Input(default=0.0_DFP, option=ym1)
 !! The size of c, alpha, beta should be same n+1: 0 to n
 !! The size of u is n+2, 0 to n+1
 n = SIZE(c) - 1
+
+! Empty series: the sum is 0
+ans = 0.0_DFP
+IF (n .LT. 0) RETURN
+
 u(:, n) = c(n)
 u(:, n + 1) = 0.0_DFP
 DO ii = n - 1, 0, -1
@@ -120,6 +130,11 @@ INTEGER(I4B) :: ii, n
 !! The size of c is n+1: 0 to n
 !! The size of u is n+3, 0 to n+2
 n = SIZE(c) - 1
+
+! Empty series: the sum is 0
+ans = 0.0_DFP
+IF (n .LT. 0) RETURN
+
 u(n) = c(n)
 u(n + 1) = 0.0_DFP
 u(n + 2) = 0.0_DFP
@@ -139,6 +154,11 @@ INTEGER(I4B) :: ii, n
 !! The size of c is n+1: 0 to n
 !! The size of u is n+3, 0 to n+2
 n = SIZE(c) - 1
+
+! Empty series: the sum is 0
+ans = 0.0_DFP
+IF (n .LT. 0) RETURN
+
 u(:, n) = c(n)
 u(:, n + 1) = 0.0_DFP
 u(:, n + 2) = 0.0_DFP
@@ -205,6 +225,9 @@ CASE (poly%UnscaledLobatto)
   CALL UnscaledLobattoEvalAll_(n=n, x=x, ans=ans, nrow=nrow, ncol=ncol)
 
 CASE (poly%Monomial)
+
+  ! No basis functions for n < 0: keep nrow = ncol = 0
+  IF (n .LT. 0) RETURN
 
   nrow = SIZE(x)
   !! Number of points of evaluation
@@ -275,6 +298,9 @@ CASE (poly%UnscaledLobatto)
                                        nrow=nrow, ncol=ncol)
 
 CASE (poly%Monomial)
+  ! No basis functions for n < 0: keep nrow = ncol = 0
+  IF (n .LT. 0) RETURN
+
   nrow = SIZE(x)
   !! Number of points of evaluation
   ncol = n + 1
@@ -519,6 +545,9 @@ CASE (poly%UnscaledLobatto)
                                         nrow=nrow, ncol=ncol)
 
 CASE (poly%Monomial)
+  ! No basis functions for n < 0: keep nrow = ncol = 0
+  IF (n .LT. 0) RETURN
+
   nrow = SIZE(x)
   !! Number of points of evaluation
   ncol = n + 1

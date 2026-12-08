@@ -84,6 +84,11 @@ PUBLIC :: OrthogonalLaplacianEvalAll
 ! size, `n + 1`, where `n` is the highest degree in the series.
 ! @endnote
 !
+! If `c` is empty, the series is empty and the function returns 0.
+!
+! Changes:
+!   2026-12-08: An empty `c` gives 0. Before, it read out of bounds.
+!
 ! Returns:
 !   ans : REAL(DFP) - series value at `x`
 !
@@ -94,6 +99,8 @@ PUBLIC :: OrthogonalLaplacianEvalAll
 !
 ! - [test 2](|base|Polynomial/examples/Clenshaw_test_2.F90)
 !   includes the scalar and array versions
+! - [test 3](|base|Polynomial/examples/Clenshaw_test_3.F90)
+!   empty series
 !
 ! See also: [[ChebClenshaw]]
 
@@ -137,6 +144,11 @@ END INTERFACE Clenshaw
 ! size, `n + 1`, where `n` is the highest degree in the series.
 ! @endnote
 !
+! If `c` is empty, the series is empty and the function returns zeros.
+!
+! Changes:
+!   2026-12-08: An empty `c` gives zeros. Before, it read out of bounds.
+!
 ! Returns:
 !   ans : REAL(DFP) - series value at each point, size `SIZE(x)`
 !
@@ -147,6 +159,8 @@ END INTERFACE Clenshaw
 !
 ! - [test 1](|base|Polynomial/examples/Clenshaw_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/Clenshaw_test_2.F90)
+! - [test 3](|base|Polynomial/examples/Clenshaw_test_3.F90)
+!   empty series
 !
 ! See also: [[ChebClenshaw]]
 
@@ -186,6 +200,11 @@ END INTERFACE Clenshaw
 !
 ! This is the scalar version of `Clenshaw` with two arguments.
 !
+! If `c` is empty, the series is empty and the function returns 0.
+!
+! Changes:
+!   2026-12-08: An empty `c` gives 0. Before, it read out of bounds.
+!
 ! Returns:
 !   ans : REAL(DFP) - series value at `x`
 !
@@ -196,6 +215,8 @@ END INTERFACE Clenshaw
 !
 ! - [test 2](|base|Polynomial/examples/Clenshaw_test_2.F90)
 !   includes the scalar and array versions
+! - [test 3](|base|Polynomial/examples/Clenshaw_test_3.F90)
+!   empty series
 !
 ! See also: [[ChebClenshaw]]
 
@@ -228,6 +249,11 @@ END INTERFACE Clenshaw
 ! This is the array version of `Clenshaw` with two arguments.
 ! The generic name `ChebClenshaw` selects the same procedure.
 !
+! If `c` is empty, the series is empty and the function returns zeros.
+!
+! Changes:
+!   2026-12-08: An empty `c` gives zeros. Before, it read out of bounds.
+!
 ! Returns:
 !   ans : REAL(DFP) - series value at each point, size `SIZE(x)`
 !
@@ -239,6 +265,8 @@ END INTERFACE Clenshaw
 ! - [test 1](|base|Polynomial/examples/ChebClenshaw_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/Clenshaw_test_2.F90)
 !   includes the scalar and array versions
+! - [test 3](|base|Polynomial/examples/Clenshaw_test_3.F90)
+!   empty series
 !
 ! See also: [[ChebClenshaw]]
 
@@ -344,9 +372,13 @@ END INTERFACE JacobiMatrix
 ! `Ultraspherical` without `lambda`. It prints no message.
 ! @endwarning
 !
+! For `n < 0`, the result has no columns.
+!
 ! Changes:
 !   2026-12-08: An unknown family or a missing parameter gives zeros.
 !   Before, it gave undefined values or a crash.
+!   2026-12-08: `Monomial` with `n < 0` gives an empty result. Before,
+!   it wrote out of bounds.
 !
 ! Returns:
 !   ans : REAL(DFP) - values, size `SIZE(x)` by `n + 1`
@@ -363,6 +395,8 @@ END INTERFACE JacobiMatrix
 !   `Jacobi`
 ! - [test 4](|base|Polynomial/examples/EvalAllOrthopol_test_4.F90)
 !   unknown family and missing parameters
+! - [test 5](|base|Polynomial/examples/EvalAllOrthopol_test_5.F90)
+!   `Monomial` with `n < 0`
 !
 ! See also: [[EvalAllOrthopol_]], [[GradientEvalAllOrthopol]]
 
@@ -420,9 +454,14 @@ END INTERFACE
 ! prints no message.
 ! @endwarning
 !
+! For `n < 0`, every family sets `nrow` and `ncol` to 0 and does not
+! change `ans`.
+!
 ! Changes:
 !   2026-12-08: An unknown family or a missing parameter sets `nrow` and
 !   `ncol` to 0. Before, they were undefined or the routine crashed.
+!   2026-12-08: `Monomial` with `n < 0` sets `nrow` and `ncol` to 0.
+!   Before, it wrote out of bounds.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_{j-1}(x_i) $$
@@ -434,6 +473,8 @@ END INTERFACE
 !   checks `nrow`, `ncol` and the unused part of a larger `ans`
 ! - [test 4](|base|Polynomial/examples/EvalAllOrthopol_test_4.F90)
 !   unknown family and missing parameters give `nrow = ncol = 0`
+! - [test 5](|base|Polynomial/examples/EvalAllOrthopol_test_5.F90)
+!   `Monomial` with `n < 0` gives `nrow = ncol = 0`
 !
 ! See also: [[EvalAllOrthopol]]
 
@@ -565,6 +606,8 @@ END INTERFACE
 ! Changes:
 !   2026-12-08: An unknown family or a missing parameter sets `nrow` and
 !   `ncol` to 0. Before, they were undefined or the routine crashed.
+!   2026-12-08: `Monomial` with `n < 0` sets `nrow` and `ncol` to 0,
+!   as the other families do.
 !
 ! Formula:
 !   $$ ans_{ij} = \frac{d \phi_{j-1}}{dx}(x_i) $$
@@ -1043,6 +1086,8 @@ END INTERFACE
 ! Changes:
 !   2026-12-08: An unknown family or a missing parameter sets `nrow` and
 !   `ncol` to 0. Before, they were undefined or the routine crashed.
+!   2026-12-08: `Monomial` with `n < 0` sets `nrow` and `ncol` to 0,
+!   as the other families do.
 !
 ! Formula:
 !   $$ ans_{ij} = \frac{d^2 \phi_{j-1}}{dx^2}(x_i) $$
