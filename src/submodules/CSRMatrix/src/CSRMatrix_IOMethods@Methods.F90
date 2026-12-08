@@ -233,7 +233,8 @@ END SUBROUTINE obj_SPY_gnuplot
 
 MODULE PROCEDURE obj_IMPORT
 INTEGER(I4B) :: iostat, unitno, rows, cols, nnz, ii, kk, nmirror, ntot
-INTEGER(I4B), ALLOCATABLE :: indx(:), jndx(:), IA(:), JA(:)
+INTEGER(I4B) :: ierr
+INTEGER(I4B), ALLOCATABLE :: indx(:), jndx(:), IA(:), JA(:), ival(:)
 INTEGER(I4B), ALLOCATABLE :: row(:), col(:)
 REAL(DFP), ALLOCATABLE :: A(:), rval(:), val(:)
 REAL(DFP) :: sgn
@@ -256,7 +257,32 @@ IF (iostat .NE. 0) THEN
 END IF
 
 CALL MMRead(unitno=unitno, rep=rep, field=field, symm=symm, rows=rows, &
-  & cols=cols, nnz=nnz, indx=indx, jndx=jndx, rval=rval)
+            cols=cols, nnz=nnz, indx=indx, jndx=jndx, rval=rval, &
+            ival=ival, ierr=ierr)
+CLOSE (unitNo)
+
+IF (ierr .NE. 0) THEN
+  CALL ErrorMSG( &
+    msg="Cannot read the Matrix Market file "//TRIM(filename)// &
+    "; obj is not changed", &
+    file=__FILE__, &
+    routine="obj_IMPORT()", &
+    line=__LINE__, &
+    unitno=stderr)
+  RETURN
+END IF
+
+! Values of the entries as real numbers
+CALL toUpperCase(field)
+SELECT CASE (TRIM(field))
+CASE ("INTEGER")
+  rval = REAL(ival, DFP)
+CASE ("PATTERN")
+  CALL Reallocate(rval, nnz)
+  rval = 1.0_DFP
+CASE DEFAULT
+  ! REAL: rval holds the values of the file
+END SELECT
 
 CALL toUpperCase(symm)
 IF (symm .EQ. "SYMMETRIC") THEN
@@ -299,7 +325,6 @@ ALLOCATE (IA(rows + 1), JA(ntot), A(ntot))
 CALL COOCSR(rows, ntot, val, row, col, A, JA, IA)
 CALL Initiate(obj=obj, A=A, IA=IA, JA=JA, MatrixProp=symm, ncol=cols)
 
-CLOSE (unitNo)
 DEALLOCATE (indx, jndx, rval, IA, JA, A, row, col, val)
 END PROCEDURE obj_IMPORT
 

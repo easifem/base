@@ -107,13 +107,16 @@ END PROCEDURE ParseHeader
 
 MODULE PROCEDURE MMRead
 CHARACTER(1024) :: aline, errmsg, iomsg
-INTEGER(I4B) :: ierr, iostat, ii
+INTEGER(I4B) :: perr, iostat, ii
 INTEGER(I4B), ALLOCATABLE :: aint_vec(:)
 CHARACTER(15) :: h1
 CHARACTER(6) :: h2
 CHARACTER(10) :: h3
 CHARACTER(7) :: h4
 CHARACTER(19) :: h5
+
+! Each early return below is a failure; ierr is set to 0 at the end.
+IF (PRESENT(ierr)) ierr = -1
 
 READ (unitno, "(A)", iostat=iostat, iomsg=iomsg) aline
 
@@ -126,9 +129,9 @@ IF (iostat .NE. 0) THEN
   RETURN
 END IF
 
-CALL ParseHeader(aline, h1, h2, h3, h4, h5, ierr, errmsg)
+CALL ParseHeader(aline, h1, h2, h3, h4, h5, perr, errmsg)
 
-IF (ierr .NE. 0) THEN
+IF (perr .NE. 0) THEN
   CALL ErrorMsg( &
     & msg="Error while parsing the header: msg = "//TRIM(errmsg), &
     & file=__FILE__, line=__LINE__, &
@@ -225,9 +228,9 @@ IF (iostat .NE. 0) THEN
   RETURN
 END IF
 
-CALL parse_first_dataline(aline, aint_vec, ierr, errmsg)
+CALL parse_first_dataline(aline, aint_vec, perr, errmsg)
 
-IF (ierr .NE. 0) THEN
+IF (perr .NE. 0) THEN
   CALL ErrorMsg(&
     & msg="Error while reading first line of data (after comments); msg = " &
     & //TRIM(errmsg), &
@@ -317,7 +320,7 @@ ELSEIF (h4 .EQ. "COMPLEX") THEN
     & line=__LINE__, unitno=stdout)
   RETURN
   !
-ELSEIF (h4 .EQ. "pattern") THEN
+ELSEIF (h4 .EQ. "PATTERN") THEN
   DO ii = 1, nnz
     READ (unitno, *, iostat=iostat, iomsg=iomsg) indx(ii), jndx(ii)
     IF (IS_IOSTAT_END(iostat)) THEN
@@ -334,6 +337,19 @@ ELSEIF (h4 .EQ. "pattern") THEN
 END IF
 
 IF (ALLOCATED(aint_vec)) DEALLOCATE (aint_vec)
+
+! The loops above stop at the end of the file. Then fewer than nnz
+! entries were read.
+IF (ii .LE. nnz) THEN
+  CALL ErrorMsg( &
+    msg="The file ends after "//Tostring(ii - 1)//" entries; "// &
+    "the size line gives "//Tostring(nnz)//" entries", &
+    file=__FILE__, routine="MMRead()", &
+    line=__LINE__, unitno=stdout)
+  RETURN
+END IF
+
+IF (PRESENT(ierr)) ierr = 0
 
 END PROCEDURE MMRead
 

@@ -125,8 +125,18 @@ END INTERFACE SPY
 ! both triangles. For a skew-symmetric file the mirrored value has the
 ! opposite sign.
 !
-! If the routine cannot open the file, it writes an error message to
-! `stderr` and returns. It leaves `obj` unchanged.
+! The values of the entries depend on the field word of the header:
+!
+! - `real`: the values in the file;
+! - `integer`: the values in the file, converted to real;
+! - `pattern`: each entry gets the value 1.
+!
+! The `complex` field is not supported.
+!
+! If the routine cannot open or read the file, it writes an error
+! message to `stderr` and returns. It leaves `obj` unchanged. This
+! happens for a bad header, a `complex` field, a bad entry line, or a
+! file with fewer entries than the size line gives.
 !
 ! @note
 ! The argument `matFormat` is not used at present. The file is always
@@ -141,6 +151,7 @@ END INTERFACE SPY
 ! - [test 1](|base|CSRMatrix/examples/Import_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/Import_test_2.F90)
 ! - [test 3](|base|CSRMatrix/examples/Import_test_3.F90)
+! - [test 4](|base|CSRMatrix/examples/Import_test_4.F90)
 !
 ! See also: [[CSRMatrix_IOMethods:Display]]
 

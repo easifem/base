@@ -112,16 +112,12 @@ END INTERFACE
 ! The `complex` field is not supported yet.
 ! @endnote
 !
-! @warning
-! For a `pattern` field, the routine allocates `indx` and `jndx` but
-! does not read the entries. Their values are undefined.
-! @endwarning
+! For a `pattern` field, the routine reads only `indx` and `jndx`.
 !
-! @warning
-! The routine does not return an error code. On an error it prints a
-! message to `stdout` and returns early. The outputs are then not
-! reliable.
-! @endwarning
+! On an error the routine prints a message to `stdout` and returns
+! early. The outputs are then not reliable. If `ierr` is present, it is
+! 0 on success and nonzero on an error. A file with fewer entries than
+! the size line gives is an error.
 !
 ! Examples
 !
@@ -131,12 +127,14 @@ END INTERFACE
 !   integer, symmetric matrix
 ! - [test 3](|base|CSRMatrix/examples/MMRead_test_3.F90)
 !   pattern matrix
+! - [test 4](|base|CSRMatrix/examples/MMRead_test_4.F90)
+!   error flag `ierr`
 !
 ! See also: [[ParseHeader]]
 
 INTERFACE
   MODULE SUBROUTINE MMRead(unitno, rep, field, symm, rows, cols, nnz, &
-      & indx, jndx, rval, ival, cval)
+      & indx, jndx, rval, ival, cval, ierr)
     INTEGER(I4B), INTENT(IN) :: unitno
     !! unit number of the open file, positioned at its first line
     CHARACTER(*), INTENT(OUT) :: rep
@@ -167,6 +165,8 @@ INTERFACE
     !! values of the entries, size `nnz`; needed when `field` is `integer`
     COMPLEX(DFPC), OPTIONAL, ALLOCATABLE, INTENT(OUT) :: cval(:)
     !! reserved for the `complex` field, which is not supported yet
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ierr
+    !! 0 if the file was read without error, nonzero otherwise
   END SUBROUTINE MMRead
 END INTERFACE
 
