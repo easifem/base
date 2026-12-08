@@ -296,6 +296,8 @@ END PROCEDURE OrthogonalEvalAll
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE OrthogonalEvalAll_
+REAL(DFP), ALLOCATABLE :: xbi(:, :)
+
 SELECT CASE (elemType)
 
 CASE (elem%Line)
@@ -311,7 +313,10 @@ CASE (elem%Triangle)
 
 CASE (elem%Quadrangle)
 
-  CALL OrthogonalBasis_Quadrangle_(p=order, q=order, xij=xij, &
+  ! The backend works on the biunit square; map unit points to it
+  CALL ToBiunit(xij=xij, domainName=domainName, xbi=xbi)
+
+  CALL OrthogonalBasis_Quadrangle_(p=order, q=order, xij=xbi, &
                         ans=ans, nrow=nrow, ncol=ncol, basisType1=basisType, &
              basisType2=basisType, alpha1=alpha, beta1=beta, lambda1=lambda, &
                                    alpha2=alpha, beta2=beta, lambda2=lambda)
@@ -323,7 +328,10 @@ CASE (elem%Tetrahedron)
 
 CASE (elem%Hexahedron)
 
-  CALL OrthogonalBasis_Hexahedron_(p=order, q=order, r=order, xij=xij, &
+  ! The backend works on the biunit cube; map unit points to it
+  CALL ToBiunit(xij=xij, domainName=domainName, xbi=xbi)
+
+  CALL OrthogonalBasis_Hexahedron_(p=order, q=order, r=order, xij=xbi, &
                                    ans=ans, nrow=nrow, ncol=ncol, &
              basisType1=basisType, alpha1=alpha, beta1=beta, lambda1=lambda, &
              basisType2=basisType, alpha2=alpha, beta2=beta, lambda2=lambda, &
@@ -363,6 +371,7 @@ END PROCEDURE OrthogonalGradientEvalAll
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE OrthogonalGradientEvalAll_
+REAL(DFP), ALLOCATABLE :: xbi(:, :)
 
 SELECT CASE (elemType)
 
@@ -379,10 +388,18 @@ CASE (elem%Triangle)
 
 CASE (elem%Quadrangle)
 
-  CALL OrthogonalBasisGradient_Quadrangle_(p=order, q=order, xij=xij, &
+  ! The backend works on the biunit square; map unit points to it
+  CALL ToBiunit(xij=xij, domainName=domainName, xbi=xbi)
+
+  CALL OrthogonalBasisGradient_Quadrangle_(p=order, q=order, xij=xbi, &
              ans=ans, dim1=dim1, dim2=dim2, dim3=dim3, basisType1=basisType, &
              basisType2=basisType, alpha1=alpha, beta1=beta, lambda1=lambda, &
                                      alpha2=alpha, beta2=beta, lambda2=lambda)
+
+  ! chain rule: d/dx = 2 d/dxbi on the unit domain
+  IF (IsUnitDomain(domainName)) THEN
+    ans(1:dim1, 1:dim2, 1:dim3) = 2.0_DFP * ans(1:dim1, 1:dim2, 1:dim3)
+  END IF
 
 CASE (elem%Tetrahedron)
 
@@ -391,11 +408,19 @@ CASE (elem%Tetrahedron)
 
 CASE (elem%Hexahedron)
 
+  ! The backend works on the biunit cube; map unit points to it
+  CALL ToBiunit(xij=xij, domainName=domainName, xbi=xbi)
+
   CALL OrthogonalBasisGradient_Hexahedron_(p=order, q=order, r=order, &
-                          xij=xij, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3, &
+                          xij=xbi, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3, &
              basisType1=basisType, alpha1=alpha, beta1=beta, lambda1=lambda, &
              basisType2=basisType, alpha2=alpha, beta2=beta, lambda2=lambda, &
                basisType3=basisType, alpha3=alpha, beta3=beta, lambda3=lambda)
+
+  ! chain rule: d/dx = 2 d/dxbi on the unit domain
+  IF (IsUnitDomain(domainName)) THEN
+    ans(1:dim1, 1:dim2, 1:dim3) = 2.0_DFP * ans(1:dim1, 1:dim2, 1:dim3)
+  END IF
 
 CASE DEFAULT
 
@@ -507,6 +532,46 @@ CASE DEFAULT
 #endif
 END SELECT
 END PROCEDURE OrthogonalLaplacianEvalAll_
+
+!----------------------------------------------------------------------------
+!                                                               IsUnitDomain
+!----------------------------------------------------------------------------
+
+! Returns true if `domainName` names the unit domain [0, 1].
+! Like the line routines, it checks only the first letter, in any case.
+
+PURE FUNCTION IsUnitDomain(domainName) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: domainName
+  !! reference domain, `"UNIT"` or `"BIUNIT"`
+  LOGICAL(LGT) :: ans
+  !! true if the first letter is `U` or `u`
+
+  ans = .FALSE.
+  IF (LEN(domainName) .EQ. 0) RETURN
+  ans = (domainName(1:1) .EQ. "U") .OR. (domainName(1:1) .EQ. "u")
+END FUNCTION IsUnitDomain
+
+!----------------------------------------------------------------------------
+!                                                                   ToBiunit
+!----------------------------------------------------------------------------
+
+! Copies `xij` into `xbi`. If `domainName` names the unit domain, it
+! maps each coordinate from [0, 1] to [-1, 1].
+
+PURE SUBROUTINE ToBiunit(xij, domainName, xbi)
+  REAL(DFP), INTENT(IN) :: xij(:, :)
+  !! points, one point per column
+  CHARACTER(*), INTENT(IN) :: domainName
+  !! reference domain, `"UNIT"` or `"BIUNIT"`
+  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: xbi(:, :)
+  !! points in the biunit domain
+
+  IF (IsUnitDomain(domainName)) THEN
+    xbi = 2.0_DFP * xij - 1.0_DFP
+  ELSE
+    xbi = xij
+  END IF
+END SUBROUTINE ToBiunit
 
 !----------------------------------------------------------------------------
 !

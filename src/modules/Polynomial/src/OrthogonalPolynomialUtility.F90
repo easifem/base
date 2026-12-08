@@ -593,10 +593,14 @@ END INTERFACE
 ! and `Tetrahedron`.
 ! @endnote
 !
-! @warning
-! The function ignores `domainName` for `Quadrangle` and `Hexahedron`.
-! For these elements, `xij` must lie in the biunit domain.
-! @endwarning
+! For `Quadrangle` and `Hexahedron`, the function checks only the first
+! letter of `domainName`, in any case. `"UNIT"` means the domain
+! [0, 1] in each axis. The function maps the points to [-1, 1] first.
+! Any other name means the biunit domain [-1, 1].
+!
+! Changes:
+!   2026-12-08: `Quadrangle` and `Hexahedron` use `domainName`.
+!   Before, they took every point as biunit.
 !
 ! Returns:
 !   ans : REAL(DFP) - basis values, size `SIZE(xij, 2)` by number of
@@ -610,6 +614,7 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/OrthogonalEvalAll_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/OrthogonalEvalAll_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/OrthogonalEvalAll_test_3.F90)
+!   on the unit quadrangle and unit hexahedron
 ! - [test 4](|base|Polynomial/examples/OrthogonalEvalAll_test_4.F90)
 !
 ! See also: [[OrthogonalEvalAll_]]
@@ -665,10 +670,14 @@ END INTERFACE
 ! and `Tetrahedron`.
 ! @endnote
 !
-! @warning
-! The routine ignores `domainName` for `Quadrangle` and `Hexahedron`.
-! For these elements, `xij` must lie in the biunit domain.
-! @endwarning
+! For `Quadrangle` and `Hexahedron`, the routine checks only the first
+! letter of `domainName`, in any case. `"UNIT"` means the domain
+! [0, 1] in each axis. The routine maps the points to [-1, 1] first.
+! Any other name means the biunit domain [-1, 1].
+!
+! Changes:
+!   2026-12-08: `Quadrangle` and `Hexahedron` use `domainName`.
+!   Before, they took every point as biunit.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_j(x_i) $$
@@ -678,6 +687,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/OrthogonalEvalAll__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/OrthogonalEvalAll_test_2.F90)
 !   checks `nrow`, `ncol` and the unused part of a larger `ans`
+! - [test 5](|base|Polynomial/examples/OrthogonalEvalAll_test_5.F90)
+!   unit quadrangle with `domainName="unit"`
 !
 ! See also: [[OrthogonalEvalAll]]
 
@@ -731,15 +742,20 @@ END INTERFACE
 ! and `Tetrahedron`.
 ! @endnote
 !
-! @warning
-! The function ignores `domainName` for `Quadrangle` and `Hexahedron`.
-! For these elements, `xij` must lie in the biunit domain.
-! @endwarning
+! For `Quadrangle` and `Hexahedron`, the function checks only the first
+! letter of `domainName`, in any case. `"UNIT"` means the domain
+! [0, 1] in each axis. The function maps the points to [-1, 1] first.
+! Then it multiplies the gradients by 2. Any other name means the
+! biunit domain [-1, 1].
 !
 ! @warning
 ! The function ignores `alpha`, `beta` and `lambda` for `Line`.
 ! Do not use the Jacobi and ultraspherical families there.
 ! @endwarning
+!
+! Changes:
+!   2026-12-08: `Quadrangle` and `Hexahedron` use `domainName`.
+!   Before, they took every point as biunit.
 !
 ! Returns:
 !   ans : REAL(DFP) - gradients, size `SIZE(xij, 2)` by number of basis
@@ -752,6 +768,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_2.F90)
+! - [test 3](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_3.F90)
+!   on the unit quadrangle and unit hexahedron
 !
 ! See also: [[OrthogonalGradientEvalAll_]]
 
@@ -809,10 +827,15 @@ END INTERFACE
 ! and `Tetrahedron`.
 ! @endnote
 !
-! @warning
-! The routine ignores `domainName` for `Quadrangle` and `Hexahedron`.
-! For these elements, `xij` must lie in the biunit domain.
-! @endwarning
+! For `Quadrangle` and `Hexahedron`, the routine checks only the first
+! letter of `domainName`, in any case. `"UNIT"` means the domain
+! [0, 1] in each axis. The routine maps the points to [-1, 1] first.
+! Then it multiplies the gradients by 2. Any other name means the
+! biunit domain [-1, 1].
+!
+! Changes:
+!   2026-12-08: `Quadrangle` and `Hexahedron` use `domainName`.
+!   Before, they took every point as biunit.
 !
 ! @warning
 ! The routine ignores `alpha`, `beta` and `lambda` for `Line`.
@@ -827,6 +850,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/OrthogonalGradientEvalAll__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_2.F90)
 !   checks the dimensions and the unused part of a larger `ans`
+! - [test 3](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_3.F90)
+!   on the unit quadrangle and unit hexahedron
 !
 ! See also: [[OrthogonalGradientEvalAll]]
 
