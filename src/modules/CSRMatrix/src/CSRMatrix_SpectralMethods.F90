@@ -179,9 +179,18 @@ END INTERFACE SymLargestEigenVal
 ! Otherwise the function prints an error to `stderr` and returns zero.
 ! It does not call ARPACK.
 !
+! `which` must be `"SA"` or `"SM"`, in upper or lower case. Otherwise
+! the function prints an error to `stderr` and returns zero.
+!
 ! @note
 ! The matrix must be symmetric and nonsingular. This is not checked.
 ! @endnote
+!
+! @warning
+! `"SA"` does not have the ARPACK meaning. If `mat` is indefinite,
+! `"SA"` gives the smallest positive eigenvalue, not the algebraically
+! smallest (negative) one. `"SM"` gives the eigenvalue closest to zero.
+! @endwarning
 !
 ! @note
 ! This function needs SuperLU. The SuperLU factors stay stored in
@@ -194,10 +203,14 @@ END INTERFACE SymLargestEigenVal
 ! - [test 1](|base|CSRMatrix/examples/SymSmallestEigenVal_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/SymSmallestEigenVal_test_2.F90)
 !   changes the values of `mat` after LinSolve
+! - [test 4](|base|CSRMatrix/examples/SymSmallestEigenVal_test_4.F90)
+!   with valid and invalid `which` and an indefinite `mat`
 !
 ! Changes:
 !
 ! - 2026-12-08: The function checks the sizes before it calls ARPACK.
+!   It accepts only `which = "SA"` or `"SM"`. Before, any `which` was
+!   used, and `"LA"` gave the same result as `"SA"`.
 !
 ! See also: [[SymSmallestEigenVal2]], [[SymLargestEigenVal1]]
 
@@ -210,7 +223,7 @@ INTERFACE
     !! `which = "SM"` finds the eigenvalue closest to zero.
     !! `which = "SA"` finds the smallest positive eigenvalue.
     !! Default is `"SA"`. Both are the smallest one if `mat` is
-    !! positive definite.
+    !! positive definite. Other values are not valid.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
     !! Number of Lanczos vectors generated.
     !! It must be greater than 1 and at most `SIZE(mat, 1)`.
@@ -254,9 +267,19 @@ END INTERFACE SymSmallestEigenVal
 ! `nev < NCV <= SIZE(mat, 1)`. Otherwise the function prints an error
 ! to `stderr` and returns zeros. It does not call ARPACK.
 !
+! `which` must be `"SA"` or `"SM"`, in upper or lower case. Otherwise
+! the function prints an error to `stderr` and returns zeros.
+!
 ! @note
 ! The matrix must be symmetric and nonsingular. This is not checked.
 ! @endnote
+!
+! @warning
+! `"SA"` does not have the ARPACK meaning. If `mat` is indefinite,
+! `"SA"` gives the smallest positive eigenvalues, not the
+! algebraically smallest (negative) ones. `"SM"` gives the eigenvalues
+! closest to zero.
+! @endwarning
 !
 ! @note
 ! This function needs SuperLU. The SuperLU factors stay stored in
@@ -269,6 +292,8 @@ END INTERFACE SymSmallestEigenVal
 ! - 2026-12-08: The default `NCV` is `MIN(n, MAX(2 * nev + 1, 20))`.
 !   Before, it was `MIN(n, 20)`, and `nev >= 20` stopped the program.
 !   The function checks the sizes before it calls ARPACK.
+!   It accepts only `which = "SA"` or `"SM"`. Before, any `which` was
+!   used, and `"LA"` gave the same result as `"SA"`.
 !
 ! Examples
 !
@@ -278,6 +303,8 @@ END INTERFACE SymSmallestEigenVal
 !   changes the values of `mat` after LinSolve
 ! - [test 3](|base|CSRMatrix/examples/SymSmallestEigenVal_test_3.F90)
 !   with `nev = 25` and the default `NCV`
+! - [test 4](|base|CSRMatrix/examples/SymSmallestEigenVal_test_4.F90)
+!   with valid and invalid `which` and an indefinite `mat`
 !
 ! See also: [[SymSmallestEigenVal1]], [[SymLargestEigenVal2]]
 
@@ -292,7 +319,7 @@ INTERFACE
     !! `which = "SM"` finds the eigenvalues closest to zero.
     !! `which = "SA"` finds the smallest positive eigenvalues.
     !! Default is `"SA"`. Both are the smallest ones if `mat` is
-    !! positive definite.
+    !! positive definite. Other values are not valid.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
     !! Number of Lanczos vectors generated.
     !! It must be greater than `nev` and at most `SIZE(mat, 1)`.

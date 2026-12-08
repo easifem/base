@@ -249,11 +249,13 @@ isFactored0 = .FALSE.
 !
 ! note to get smallest value, we transform the problem to
 ! find largest value.
+! only SA and SM are valid (easifem/base#995)
 !
-IF (PRESENT(which)) THEN
-  which0 = "L"//which(2:2)
-ELSE
-  which0 = "LA"
+CALL GetSmallestWhich(which=which, routine=myName, which0=which0, &
+                      ierr=info)
+IF (info .NE. 0) THEN
+  ans = 0.0_DFP
+  RETURN
 END IF
 !
 n = SIZE(mat, 1)
@@ -383,11 +385,13 @@ isFactored0 = .FALSE.
 !
 ! note to get smallest value, we transform the problem to
 ! find largest value.
+! only SA and SM are valid (easifem/base#995)
 !
-IF (PRESENT(which)) THEN
-  which0 = "L"//which(2:2)
-ELSE
-  which0 = "LA"
+CALL GetSmallestWhich(which=which, routine=myName, which0=which0, &
+                      ierr=info)
+IF (info .NE. 0) THEN
+  ans = 0.0_DFP
+  RETURN
 END IF
 !
 n = SIZE(mat, 1)
@@ -537,5 +541,44 @@ SUBROUTINE CheckArpackSizes(n, nev, ncv, routine, ierr)
                   unitno=stderr)
   END IF
 END SUBROUTINE CheckArpackSizes
+
+!----------------------------------------------------------------------------
+!                                                           GetSmallestWhich
+!----------------------------------------------------------------------------
+
+! Maps which of SymSmallestEigenVal to the which of dsaupd.
+! The shift-invert mode works on inv(mat), so "SA" becomes "LA" and
+! "SM" becomes "LM". The default is "SA". Case does not matter.
+! Any other value gives ierr = -5 (the dsaupd code for a bad which)
+! and an error message on stderr.
+
+SUBROUTINE GetSmallestWhich(which, routine, which0, ierr)
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: which
+  !! which of SymSmallestEigenVal, "SA" or "SM"
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine, for the message
+  CHARACTER(2), INTENT(OUT) :: which0
+  !! which for dsaupd on inv(mat), "LA" or "LM"
+  INTEGER(I4B), INTENT(OUT) :: ierr
+  !! 0 if which is valid, else -5
+
+  ierr = 0
+  which0 = "LA"
+
+  IF (.NOT. PRESENT(which)) RETURN
+
+  SELECT CASE (UpperCase(TRIM(ADJUSTL(which))))
+  CASE ("SA")
+    which0 = "LA"
+  CASE ("SM")
+    which0 = "LM"
+  CASE DEFAULT
+    ierr = -5
+    CALL ErrorMsg(msg="which must be 'SA' or 'SM', found '"// &
+                  TRIM(which)//"'", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+  END SELECT
+END SUBROUTINE GetSmallestWhich
 
 END SUBMODULE Methods
