@@ -266,6 +266,18 @@ TYPE(String) :: aline
 CHARACTER(1024) :: iomsg
 CHARACTER(50) :: rep, field, symm
 
+! only the Matrix Market (coordinate) format is read (easifem/base#979)
+IF (matFormat .NE. SPARSE_FMT_COO) THEN
+  CALL ErrorMSG( &
+    msg="matFormat = "//tostring(matFormat)//" is not supported; "// &
+    "use SPARSE_FMT_COO; obj is not changed", &
+    file=__FILE__, &
+    routine="obj_IMPORT()", &
+    line=__LINE__, &
+    unitno=stderr)
+  RETURN
+END IF
+
 ! Open file
 OPEN (FILE=filename, NEWUNIT=unitno, STATUS="OLD", ACTION="READ", &
   & IOSTAT=iostat, iomsg=iomsg)

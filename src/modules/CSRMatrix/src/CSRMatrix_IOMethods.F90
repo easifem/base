@@ -24,6 +24,11 @@ PUBLIC :: Display
 PUBLIC :: SPY
 PUBLIC :: IMPORT
 
+INTEGER(I4B), PARAMETER, PUBLIC :: SPARSE_FMT_CSR = 0
+!! file format code: compressed sparse row
+INTEGER(I4B), PARAMETER, PUBLIC :: SPARSE_FMT_COO = 1
+!! file format code: coordinate (Matrix Market), used by `IMPORT`
+
 !----------------------------------------------------------------------------
 !                                                        Display@IOMethods
 !----------------------------------------------------------------------------
@@ -149,8 +154,9 @@ END INTERFACE SPY
 ! file with fewer entries than the size line gives.
 !
 ! @note
-! The argument `matFormat` is not used at present. The file is always
-! read as a Matrix Market file.
+! Only `matFormat = SPARSE_FMT_COO` (Matrix Market) is supported. For
+! any other value the routine writes an error message to `stderr`,
+! does not read the file and leaves `obj` unchanged.
 ! @endnote
 !
 ! The number of rows and columns comes from the size line of the
@@ -162,6 +168,8 @@ END INTERFACE SPY
 ! - [test 2](|base|CSRMatrix/examples/Import_test_2.F90)
 ! - [test 3](|base|CSRMatrix/examples/Import_test_3.F90)
 ! - [test 4](|base|CSRMatrix/examples/Import_test_4.F90)
+! - [test 5](|base|CSRMatrix/examples/Import_test_5.F90)
+!   unsupported `matFormat`
 !
 ! See also: [[CSRMatrix_IOMethods:Display]]
 
@@ -172,7 +180,7 @@ INTERFACE IMPORT
     CHARACTER(*), INTENT(IN) :: fileName
     !! name of the file to read; the routine opens and closes it
     INTEGER(I4B), INTENT(IN) :: matFormat
-    !! format of the data in the file; use `SPARSE_FMT_COO`
+    !! format of the data in the file; must be `SPARSE_FMT_COO`
   END SUBROUTINE obj_Import
 END INTERFACE IMPORT
 
