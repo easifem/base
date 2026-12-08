@@ -377,9 +377,19 @@ avar = r1 / r2 / r3
 D(n + 2) = avar
   !!
 ab = alpha + beta
-r1 = 4.0_DFP * (n + alpha + 1.0) * (n + beta + 1.0) * (n + ab + 1.0)
-r2 = 2.0 * n + ab + 1.0
-r3 = (r2 + 1.0)**2
+
+! For n = 0, the factor n + ab + 1 cancels with r2 = 2n + ab + 1.
+! Without this branch, E(1) is 0/0 when alpha + beta = -1.
+IF (n .EQ. 0) THEN
+  E(1) = SQRT(4.0_DFP * (1.0_DFP + alpha) * (1.0_DFP + beta)) &
+         / (ab + 2.0_DFP)
+  RETURN
+END IF
+
+r1 = 4.0_DFP * (n + alpha + 1.0_DFP) * (n + beta + 1.0_DFP) &
+     * (n + ab + 1.0_DFP)
+r2 = 2.0_DFP * n + ab + 1.0_DFP
+r3 = (r2 + 1.0_DFP)**2
   !!
 E(n + 1) = SQRT(r1 / r2 / r3)
   !!

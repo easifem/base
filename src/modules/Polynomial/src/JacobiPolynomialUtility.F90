@@ -673,6 +673,10 @@ END INTERFACE
 !
 ! If `n < 0`, the routine returns without setting the outputs.
 !
+! For `n = 0`, the last off diagonal entry is
+! `E(1) = sqrt(4 (1+alpha) (1+beta)) / (alpha+beta+2)`.
+! This form is also valid for `alpha + beta = -1` (Chebyshev weight).
+!
 ! Formula:
 !   $$J_{i,i}=\alpha_{i-1},\quad J_{i,i+1}=\sqrt{\beta_i}$$
 !
@@ -681,6 +685,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/JacobiJacobiLobattoMatrix_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiJacobiLobattoMatrix_test_2.F90)
 !   with `alpha /= beta` and `n = 0`
+! - [test 3](|base|Polynomial/examples/JacobiJacobiLobattoMatrix_test_3.F90)
+!   with `n = 0` and `alpha + beta = -1`
 !
 ! See also: [[JacobiJacobiMatrix]], [[JacobiGaussLobattoQuadrature]]
 
