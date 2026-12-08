@@ -24,6 +24,11 @@ PUBLIC :: Display
 PUBLIC :: SPY
 PUBLIC :: IMPORT
 
+INTEGER(I4B), PARAMETER, PUBLIC :: SPARSE_FMT_CSR = 0
+!! file format code: compressed sparse row
+INTEGER(I4B), PARAMETER, PUBLIC :: SPARSE_FMT_COO = 1
+!! file format code: coordinate (Matrix Market), used by `IMPORT`
+
 !----------------------------------------------------------------------------
 !                                                        Display@IOMethods
 !----------------------------------------------------------------------------
@@ -40,11 +45,14 @@ PUBLIC :: IMPORT
 ! 3. the matrix entries, row by row.
 !
 ! If the values of `obj` are not allocated, the routine writes only
-! the pattern, without entries.
+! the pattern, without entries. If the pattern (`IA` or `JA`) is not
+! allocated, the routine writes only parts 1 and 2.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Display_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/Display_test_2.F90)
+!   matrix without values and empty matrix
 !
 ! See also: [[CSRMatrix_IOMethods:SPY]]
 
@@ -76,17 +84,24 @@ END INTERFACE Display
 !   PLplot support.
 ! - `"gp"` writes the data file `filename.txt` and the gnuplot script
 !   `filename.gp`. Running the script creates `filename.eps`.
+!   The data file has one line "column row value" per entry. If the
+!   values of `obj` are not allocated, each value is 1.
 !
-! You can write each extension with or without the leading dot.
+! You can write each extension with or without the leading dot, in
+! upper or lower case.
 !
 ! @note
-! If `ext` is not in the list above, the routine does nothing and
-! gives no message.
+! The routine prints an error and writes no file in these cases:
+! `ext` is not in the list above; `ext` needs PLplot but the library
+! is built without it; a file cannot be opened. The program does not
+! stop.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SPY_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/SPY_test_2.F90)
+!   matrix without values, mixed case `ext` and error cases
 !
 ! See also: [[CSRMatrix_IOMethods:Display]]
 
@@ -120,17 +135,41 @@ END INTERFACE SPY
 ! - `skew-symmetric` gives `"SKEWSYM"`;
 ! - any other entry gives `"UNSYM"`.
 !
-! If the routine cannot open the file, it writes an error message to
-! `stderr` and returns. It leaves `obj` unchanged.
+! A symmetric or skew-symmetric file stores one triangle only. The
+! routine adds the mirror of each off-diagonal entry, so `obj` holds
+! both triangles. For a skew-symmetric file the mirrored value has the
+! opposite sign.
+!
+! The values of the entries depend on the field word of the header:
+!
+! - `real`: the values in the file;
+! - `integer`: the values in the file, converted to real;
+! - `pattern`: each entry gets the value 1.
+!
+! The `complex` field is not supported.
+!
+! If the routine cannot open or read the file, it writes an error
+! message to `stderr` and returns. It leaves `obj` unchanged. This
+! happens for a bad header, a `complex` field, a bad entry line, or a
+! file with fewer entries than the size line gives.
 !
 ! @note
-! The argument `matFormat` is not used at present. The file is always
-! read as a Matrix Market file.
+! Only `matFormat = SPARSE_FMT_COO` (Matrix Market) is supported. For
+! any other value the routine writes an error message to `stderr`,
+! does not read the file and leaves `obj` unchanged.
 ! @endnote
+!
+! The number of rows and columns comes from the size line of the
+! file. A matrix can have more columns than rows.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Import_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/Import_test_2.F90)
+! - [test 3](|base|CSRMatrix/examples/Import_test_3.F90)
+! - [test 4](|base|CSRMatrix/examples/Import_test_4.F90)
+! - [test 5](|base|CSRMatrix/examples/Import_test_5.F90)
+!   unsupported `matFormat`
 !
 ! See also: [[CSRMatrix_IOMethods:Display]]
 
@@ -141,7 +180,7 @@ INTERFACE IMPORT
     CHARACTER(*), INTENT(IN) :: fileName
     !! name of the file to read; the routine opens and closes it
     INTEGER(I4B), INTENT(IN) :: matFormat
-    !! format of the data in the file; use `SPARSE_FMT_COO`
+    !! format of the data in the file; must be `SPARSE_FMT_COO`
   END SUBROUTINE obj_Import
 END INTERFACE IMPORT
 

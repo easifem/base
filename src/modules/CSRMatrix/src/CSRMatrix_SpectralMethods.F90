@@ -37,22 +37,49 @@ PUBLIC :: SymSmallestEigenval
 !
 ! The matrix is only multiplied with vectors. It is not changed.
 !
-! If ARPACK reports an error, the function prints the error message
-! and returns zero.
+! ARPACK needs `SIZE(mat, 1) >= 2` and `1 < NCV <= SIZE(mat, 1)`.
+! Otherwise the function prints an error to `stderr` and returns zero.
+! It does not call ARPACK.
+!
+! If ARPACK reports an error, the function prints the message to
+! `stderr` and returns zero. If ARPACK stops after `maxIter`
+! iterations, the function prints a warning. It returns the eigenvalue
+! if it has converged, and zero otherwise. The function never stops
+! the program.
+!
+! The result zero can also be a true eigenvalue. Pass `info` to tell
+! the two cases apart.
 !
 ! @note
 ! The matrix must be symmetric. This is not checked.
 ! @endnote
 !
+! @note
+! This function needs ARPACK (build option `USE_ARPACK`). Without it,
+! the function prints an error to `stderr`, returns zero and sets
+! `info = -200`.
+! @endnote
+!
+! Changes:
+!
+! - 2026-12-08: base builds without ARPACK. Then the function returns
+!   zero with `info = -200`. Before, the build failed.
+! - 2026-12-08: The function checks the sizes before it calls ARPACK.
+! - 2026-12-08: New optional argument `info`. Messages go to `stderr`.
+!   After an error in `dsaupd`, the function skips `dseupd`. Reaching
+!   `maxIter` is a warning.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SymLargestEigenVal_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/SymLargestEigenVal_test_2.F90)
+!   checks `info`
 !
 ! See also: [[SymLargestEigenVal2]], [[SymSmallestEigenVal1]]
 
 INTERFACE
-  MODULE FUNCTION SymLargestEigenVal1(mat, which, NCV, maxIter, tol) &
-    & RESULT(ans)
+  MODULE FUNCTION SymLargestEigenVal1(mat, which, NCV, maxIter, tol, &
+                                      info) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(INOUT) :: mat
     !! real symmetric sparse matrix of size n by n
     CHARACTER(*), OPTIONAL, INTENT(IN) :: which
@@ -68,8 +95,14 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! Relative accuracy of the eigenvalue.
     !! Default is 0.0, which lets ARPACK use the machine precision.
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success, 1 if the eigenvalue did not converge in `maxIter`
+    !! iterations. A negative value is an error. It is -1 if `n < 1`,
+    !! -2 if `n < 2`, -3 if `NCV` is not valid and -200 if base is built
+    !! without ARPACK. Other negative values are error codes of ARPACK
+    !! `dsaupd` or `dseupd`.
     REAL(DFP) :: ans
-    !! the eigenvalue selected by `which`
+    !! the eigenvalue selected by `which`, or 0 if `info` is not 0
   END FUNCTION SymLargestEigenVal1
 END INTERFACE
 
@@ -91,28 +124,53 @@ END INTERFACE SymLargestEigenVal
 !
 ! The matrix is only multiplied with vectors. It is not changed.
 !
-! If ARPACK reports an error, the function prints the error message
-! and returns zeros.
+! If ARPACK reports an error, the function prints the message to
+! `stderr` and returns zeros. If ARPACK stops after `maxIter`
+! iterations, the function prints a warning. It returns the converged
+! eigenvalues first and sets the others to zero. The function never
+! stops the program.
+!
+! The value zero can also be a true eigenvalue. Pass `info` to tell
+! the two cases apart.
 !
 ! @note
 ! The matrix must be symmetric. This is not checked.
 ! @endnote
 !
 ! @note
-! ARPACK needs `nev` smaller than `SIZE(mat, 1)`. The order of the
-! returned values is the one given by ARPACK. Do not rely on it.
+! ARPACK needs `0 < nev < SIZE(mat, 1)` and
+! `nev < NCV <= SIZE(mat, 1)`. Otherwise the function prints an error
+! to `stderr` and returns zeros. The order of the returned values is the
+! one given by ARPACK. Do not rely on it.
 ! @endnote
+!
+! @note
+! This function needs ARPACK (build option `USE_ARPACK`). Without it,
+! the function prints an error to `stderr`, returns zeros and sets
+! `info = -200`.
+! @endnote
+!
+! Changes:
+!
+! - 2026-12-08: base builds without ARPACK. Then the function returns
+!   zeros with `info = -200`. Before, the build failed.
+! - 2026-12-08: The function checks the sizes before it calls ARPACK.
+! - 2026-12-08: New optional argument `info`. Messages go to `stderr`.
+!   After an error in `dsaupd`, the function skips `dseupd`. Reaching
+!   `maxIter` is a warning.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SymLargestEigenVal_test_1.F90)
 !   includes `nev = 3` and user given `NCV`, `maxIter` and `tol`
+! - [test 2](|base|CSRMatrix/examples/SymLargestEigenVal_test_2.F90)
+!   checks `info`
 !
 ! See also: [[SymLargestEigenVal1]], [[SymSmallestEigenVal2]]
 
 INTERFACE
-  MODULE FUNCTION SymLargestEigenVal2(mat, nev, which, NCV, maxIter, tol) &
-    & RESULT(ans)
+  MODULE FUNCTION SymLargestEigenVal2(mat, nev, which, NCV, maxIter, tol, &
+                                      info) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(INOUT) :: mat
     !! real symmetric sparse matrix of size n by n
     INTEGER(I4B), INTENT(IN) :: nev
@@ -130,8 +188,16 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! Relative accuracy of the eigenvalues.
     !! Default is 0.0, which lets ARPACK use the machine precision.
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success. A positive value is the number of eigenvalues that
+    !! did not converge in `maxIter` iterations. A negative value is an
+    !! error. It is -1 if `n < 1`, -2 if `nev` is not in `1, ..., n-1`,
+    !! -3 if `NCV` is not valid and -200 if base is built without
+    !! ARPACK. Other negative values are error codes of ARPACK `dsaupd`
+    !! or `dseupd`.
     REAL(DFP) :: ans(nev)
-    !! the `nev` eigenvalues selected by `which`
+    !! the `nev` eigenvalues selected by `which`; 0 for each value that
+    !! did not converge
   END FUNCTION SymLargestEigenVal2
 END INTERFACE
 
@@ -153,39 +219,77 @@ END INTERFACE SymLargestEigenVal
 ! inverse of `mat`.
 !
 ! Each Lanczos step solves a linear system with `mat`. The first solve
-! factors `mat` with SuperLU. The next solves reuse the factors.
+! factors the current values of `mat` with SuperLU. The next solves
+! reuse these factors.
 !
-! If ARPACK reports an error in the first stage, the function prints the
-! error message and returns zero. If it reports an error when it extracts
-! the eigenvalue, the function prints the message and stops the program.
-! The program also stops if a linear solve fails.
+! ARPACK needs `SIZE(mat, 1) >= 2` and `1 < NCV <= SIZE(mat, 1)`.
+! Otherwise the function prints an error to `stderr` and returns zero.
+! It does not call ARPACK.
+!
+! `which` must be `"SA"` or `"SM"`, in upper or lower case. Otherwise
+! the function prints an error to `stderr` and returns zero.
+!
+! If ARPACK or a linear solve reports an error, the function prints the
+! message to `stderr` and returns zero. If ARPACK stops after `maxIter`
+! iterations, the function prints a warning. It returns the eigenvalue
+! if it has converged, and zero otherwise. The function never stops
+! the program.
+!
+! The result zero is not an eigenvalue of a nonsingular `mat`. Pass
+! `info` to get the reason of a failure.
 !
 ! @note
 ! The matrix must be symmetric and nonsingular. This is not checked.
 ! @endnote
 !
+! @warning
+! `"SA"` does not have the ARPACK meaning. If `mat` is indefinite,
+! `"SA"` gives the smallest positive eigenvalue, not the algebraically
+! smallest (negative) one. `"SM"` gives the eigenvalue closest to zero.
+! @endwarning
+!
 ! @note
-! This function needs SuperLU. The SuperLU factors stay stored in
-! `mat` after the call. If `mat` already holds factors from an earlier
-! LinSolve, the function uses them and does not factor `mat` again.
+! This function needs ARPACK and SuperLU (build options `USE_ARPACK`
+! and `USE_SuperLU`). Without ARPACK, the function prints an error to
+! `stderr` and sets `info = -200`. Without SuperLU, it does the same
+! with `info = -201`. The SuperLU factors stay stored in `mat` after
+! the call. Factors from an earlier LinSolve are not used, because the
+! values of `mat` may have changed since then.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SymSmallestEigenVal_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/SymSmallestEigenVal_test_2.F90)
+!   changes the values of `mat` after LinSolve
+! - [test 4](|base|CSRMatrix/examples/SymSmallestEigenVal_test_4.F90)
+!   with valid and invalid `which` and an indefinite `mat`
+! - [test 5](|base|CSRMatrix/examples/SymSmallestEigenVal_test_5.F90)
+!   checks `info`
+!
+! Changes:
+!
+! - 2026-12-08: base builds without ARPACK. Then the function returns
+!   zero with `info = -200`. Before, the build failed.
+! - 2026-12-08: The function checks the sizes before it calls ARPACK.
+!   It accepts only `which = "SA"` or `"SM"`. Before, any `which` was
+!   used, and `"LA"` gave the same result as `"SA"`.
+! - 2026-12-08: New optional argument `info`. Messages go to `stderr`.
+!   An error in `dseupd` or in a linear solve no longer stops the
+!   program. Reaching `maxIter` is a warning.
 !
 ! See also: [[SymSmallestEigenVal2]], [[SymLargestEigenVal1]]
 
 INTERFACE
-  MODULE FUNCTION SymSmallestEigenVal1(mat, which, NCV, maxIter, tol) &
-    & RESULT(ans)
+  MODULE FUNCTION SymSmallestEigenVal1(mat, which, NCV, maxIter, tol, &
+                                       info) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(INOUT) :: mat
     !! real symmetric sparse matrix of size n by n
     CHARACTER(*), OPTIONAL, INTENT(IN) :: which
     !! `which = "SM"` finds the eigenvalue closest to zero.
     !! `which = "SA"` finds the smallest positive eigenvalue.
     !! Default is `"SA"`. Both are the smallest one if `mat` is
-    !! positive definite.
+    !! positive definite. Other values are not valid.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
     !! Number of Lanczos vectors generated.
     !! It must be greater than 1 and at most `SIZE(mat, 1)`.
@@ -195,8 +299,15 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! Relative accuracy of the eigenvalue.
     !! Default is 0.0, which lets ARPACK use the machine precision.
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success, 1 if the eigenvalue did not converge in `maxIter`
+    !! iterations. A negative value is an error. It is -1 if `n < 1`,
+    !! -2 if `n < 2`, -3 if `NCV` is not valid, -5 if `which` is not
+    !! valid, -100 if a linear solve fails, -200 if base is built
+    !! without ARPACK and -201 if it is built without SuperLU. Other
+    !! negative values are error codes of ARPACK `dsaupd` or `dseupd`.
     REAL(DFP) :: ans
-    !! the eigenvalue selected by `which`
+    !! the eigenvalue selected by `which`, or 0 if `info` is not 0
   END FUNCTION SymSmallestEigenVal1
 END INTERFACE
 
@@ -217,33 +328,73 @@ END INTERFACE SymSmallestEigenVal
 ! It uses the ARPACK Lanczos method with the shift-invert mode.
 !
 ! Each Lanczos step solves a linear system with `mat`. The first solve
-! factors `mat` with SuperLU. The next solves reuse the factors.
+! factors the current values of `mat` with SuperLU. The next solves
+! reuse these factors.
 !
-! If ARPACK reports an error in the first stage, the function prints the
-! error message and stops the program. If it reports an error when it
-! extracts the eigenvalues, the function prints the message and returns
-! zeros. The program also stops if a linear solve fails.
+! ARPACK needs `0 < nev < SIZE(mat, 1)` and
+! `nev < NCV <= SIZE(mat, 1)`. Otherwise the function prints an error
+! to `stderr` and returns zeros. It does not call ARPACK.
+!
+! `which` must be `"SA"` or `"SM"`, in upper or lower case. Otherwise
+! the function prints an error to `stderr` and returns zeros.
+!
+! If ARPACK or a linear solve reports an error, the function prints the
+! message to `stderr` and returns zeros. If ARPACK stops after
+! `maxIter` iterations, the function prints a warning. It returns the
+! converged eigenvalues first and sets the others to zero. The function
+! never stops the program. Pass `info` to get the reason of a failure.
 !
 ! @note
 ! The matrix must be symmetric and nonsingular. This is not checked.
 ! @endnote
 !
+! @warning
+! `"SA"` does not have the ARPACK meaning. If `mat` is indefinite,
+! `"SA"` gives the smallest positive eigenvalues, not the
+! algebraically smallest (negative) ones. `"SM"` gives the eigenvalues
+! closest to zero.
+! @endwarning
+!
 ! @note
-! This function needs SuperLU. The SuperLU factors stay stored in
-! `mat` after the call. If `mat` already holds factors from an earlier
-! LinSolve, the function uses them and does not factor `mat` again.
+! This function needs ARPACK and SuperLU (build options `USE_ARPACK`
+! and `USE_SuperLU`). Without ARPACK, the function prints an error to
+! `stderr` and sets `info = -200`. Without SuperLU, it does the same
+! with `info = -201`. The SuperLU factors stay stored in `mat` after
+! the call. Factors from an earlier LinSolve are not used, because the
+! values of `mat` may have changed since then.
 ! @endnote
+!
+! Changes:
+!
+! - 2026-12-08: base builds without ARPACK. Then the function returns
+!   zeros with `info = -200`. Before, the build failed.
+! - 2026-12-08: The default `NCV` is `MIN(n, MAX(2 * nev + 1, 20))`.
+!   Before, it was `MIN(n, 20)`, and `nev >= 20` stopped the program.
+!   The function checks the sizes before it calls ARPACK.
+!   It accepts only `which = "SA"` or `"SM"`. Before, any `which` was
+!   used, and `"LA"` gave the same result as `"SA"`.
+! - 2026-12-08: New optional argument `info`. Messages go to `stderr`.
+!   An error in `dsaupd` or in a linear solve no longer stops the
+!   program. Reaching `maxIter` is a warning.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SymSmallestEigenVal_test_1.F90)
 !   includes `nev = 3` and user given `NCV`, `maxIter` and `tol`
+! - [test 2](|base|CSRMatrix/examples/SymSmallestEigenVal_test_2.F90)
+!   changes the values of `mat` after LinSolve
+! - [test 3](|base|CSRMatrix/examples/SymSmallestEigenVal_test_3.F90)
+!   with `nev = 25` and the default `NCV`
+! - [test 4](|base|CSRMatrix/examples/SymSmallestEigenVal_test_4.F90)
+!   with valid and invalid `which` and an indefinite `mat`
+! - [test 5](|base|CSRMatrix/examples/SymSmallestEigenVal_test_5.F90)
+!   checks `info`
 !
 ! See also: [[SymSmallestEigenVal1]], [[SymLargestEigenVal2]]
 
 INTERFACE
   MODULE FUNCTION SymSmallestEigenVal2(mat, nev, which, &
-    & NCV, maxIter, tol) RESULT(ans)
+    & NCV, maxIter, tol, info) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(INOUT) :: mat
     !! real symmetric sparse matrix of size n by n
     INTEGER(I4B), INTENT(IN) :: nev
@@ -252,18 +403,27 @@ INTERFACE
     !! `which = "SM"` finds the eigenvalues closest to zero.
     !! `which = "SA"` finds the smallest positive eigenvalues.
     !! Default is `"SA"`. Both are the smallest ones if `mat` is
-    !! positive definite.
+    !! positive definite. Other values are not valid.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
     !! Number of Lanczos vectors generated.
     !! It must be greater than `nev` and at most `SIZE(mat, 1)`.
-    !! Default is `MIN(n, 20)`.
+    !! Default is `MIN(n, MAX(2 * nev + 1, 20))`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
     !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! Relative accuracy of the eigenvalues.
     !! Default is 0.0, which lets ARPACK use the machine precision.
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success. A positive value is the number of eigenvalues that
+    !! did not converge in `maxIter` iterations. A negative value is an
+    !! error. It is -1 if `n < 1`, -2 if `nev` is not in `1, ..., n-1`,
+    !! -3 if `NCV` is not valid, -5 if `which` is not valid, -100 if a
+    !! linear solve fails, -200 if base is built without ARPACK and -201
+    !! if it is built without SuperLU. Other negative values are error
+    !! codes of ARPACK `dsaupd` or `dseupd`.
     REAL(DFP) :: ans(nev)
-    !! the `nev` eigenvalues selected by `which`
+    !! the `nev` eigenvalues selected by `which`; 0 for each value that
+    !! did not converge
   END FUNCTION SymSmallestEigenVal2
 END INTERFACE
 

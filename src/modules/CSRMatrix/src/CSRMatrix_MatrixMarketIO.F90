@@ -93,16 +93,18 @@ END INTERFACE
 ! the file.
 !
 ! For `rep = "coordinate"`, the size line has the rows, the columns and
-! the number of entries. For `rep = "array"`, it has the rows and the
-! columns. Then `nnz` is `rows * cols`.
+! the number of entries. Each entry line has the form `i j value`.
 !
-! @warning
-! For `rep = "array"`, the routine only parses the size line. It then
-! reads each entry as a line of the form `i j value`, as in the
-! `coordinate` format. It does not read the standard `array` layout,
-! which has one value per line in column-major order. Use `coordinate`
-! files with this routine.
-! @endwarning
+! For `rep = "array"`, the size line has the rows and the columns.
+! Each data line has one value, in column-major order, without
+! indices. The routine fills `indx` and `jndx` itself. The stored part
+! depends on `symm`:
+!
+! - `general`: all entries, so `nnz` is `rows * cols`;
+! - `symmetric` and `hermitian`: the lower triangle with the diagonal;
+! - `skew-symmetric`: the lower triangle without the diagonal.
+!
+! The `pattern` field is not allowed with `array`; it is an error.
 !
 ! The value array depends on `field`.
 ! Pass `rval` for a `real` field and `ival` for an `integer` field.
@@ -112,16 +114,13 @@ END INTERFACE
 ! The `complex` field is not supported yet.
 ! @endnote
 !
-! @warning
-! For a `pattern` field, the routine allocates `indx` and `jndx` but
-! does not read the entries. Their values are undefined.
-! @endwarning
+! For a `pattern` field, the routine reads only `indx` and `jndx`.
 !
-! @warning
-! The routine does not return an error code. On an error it prints a
-! message to `stdout` and returns early. The outputs are then not
-! reliable.
-! @endwarning
+! On an error the routine prints a message to `stderr` and returns
+! early. The outputs are then not reliable. If `ierr` is present, it is
+! 0 on success and nonzero on an error. A file that ends before the
+! size line, or that has fewer entries than the size line gives, is an
+! error.
 !
 ! Examples
 !
@@ -131,12 +130,18 @@ END INTERFACE
 !   integer, symmetric matrix
 ! - [test 3](|base|CSRMatrix/examples/MMRead_test_3.F90)
 !   pattern matrix
+! - [test 4](|base|CSRMatrix/examples/MMRead_test_4.F90)
+!   error flag `ierr`
+! - [test 5](|base|CSRMatrix/examples/MMRead_test_5.F90)
+!   array format, general and symmetric
+! - [test 6](|base|CSRMatrix/examples/MMRead_test_6.F90)
+!   file that ends in the comments
 !
 ! See also: [[ParseHeader]]
 
 INTERFACE
   MODULE SUBROUTINE MMRead(unitno, rep, field, symm, rows, cols, nnz, &
-      & indx, jndx, rval, ival, cval)
+      & indx, jndx, rval, ival, cval, ierr)
     INTEGER(I4B), INTENT(IN) :: unitno
     !! unit number of the open file, positioned at its first line
     CHARACTER(*), INTENT(OUT) :: rep
@@ -167,6 +172,8 @@ INTERFACE
     !! values of the entries, size `nnz`; needed when `field` is `integer`
     COMPLEX(DFPC), OPTIONAL, ALLOCATABLE, INTENT(OUT) :: cval(:)
     !! reserved for the `complex` field, which is not supported yet
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ierr
+    !! 0 if the file was read without error, nonzero otherwise
   END SUBROUTINE MMRead
 END INTERFACE
 

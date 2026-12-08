@@ -44,7 +44,5 @@ USE CSRMatrix_SpectralMethods
 USE CSRMatrix_Superlu
 USE CSRMatrix_SymMatmulMethods
 USE CSRMatrix_UnaryMethods
-USE GlobalData, ONLY: I4B
-INTEGER(I4B), PARAMETER, PUBLIC :: SPARSE_FMT_CSR = 0
-INTEGER(I4B), PARAMETER, PUBLIC :: SPARSE_FMT_COO = 1
+! SPARSE_FMT_CSR and SPARSE_FMT_COO come from CSRMatrix_IOMethods
 END MODULE CSRMatrix_Method

@@ -72,7 +72,8 @@ END PROCEDURE csrMat_NestedDissect
 MODULE PROCEDURE csrMat_reorderDisplay
 INTEGER(I4B) :: I
 I = INPUT(Default=stdout, Option=unitNo)
-CALL Display(obj%name, "# NAME : ")
+CALL Display(msg, unitNo=I)
+CALL Display(obj%name, "# NAME : ", unitNo=I)
 CALL DISP(x=obj%PERM, title="PERM=", advance="NO", unit=I, &
   & style='left')
 CALL DISP(x=obj%IPERM, title="IPERM=", advance="DOUBLE", &
