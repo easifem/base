@@ -494,6 +494,18 @@ convergenceIn0 = Input(option=convergenceIn, default=cnvgopt%res)
 convergenceType0 = Input(option=convergenceType, default=cnvgopt%relative)
 relativeToRHS0 = Input(option=relativeToRHS, default=math%yes)
 
+! SPARSKIT tests either the residual or the solution, not both
+IF (convergenceIn0 .NE. cnvgopt%res .AND. &
+    convergenceIn0 .NE. cnvgopt%sol) THEN
+  CALL Errormsg( &
+    msg="convergenceIn must be TypeConvergenceOpt%res or %sol; "// &
+    "convergenceIn is set to TypeConvergenceOpt%res", &
+    file=__FILE__, &
+    routine="CSRMatrix_LinSolve_Initiate()", &
+    line=__LINE__, unitno=stderr)
+  convergenceIn0 = cnvgopt%res
+END IF
+
 CALL SetConvergenceType(ipar=ipar, convergenceIn=convergenceIn0, &
                         convergenceType=convergenceType0, &
                         relativeToRHS=relativeToRHS0)
@@ -507,6 +519,9 @@ fpar = 0.0_DFP
 
 fpar(1) = Input(option=rtol, default=default_rtol)
 fpar(2) = Input(option=atol, default=default_atol)
+! SPARSKIT tests norm <= rtol * norm0 + atol; rtol = 0 makes the
+! test absolute: norm <= atol
+IF (convergenceType0 .EQ. cnvgopt%absolute) fpar(1) = 0.0_DFP
 solvername0 = Input(default=TypeSolverNameOpt%cg, option=solverName)
 
 ! Always set ipar(4); W grows only when it is too small

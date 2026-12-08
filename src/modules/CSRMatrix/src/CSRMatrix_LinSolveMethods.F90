@@ -120,6 +120,21 @@ END INTERFACE
 ! - `KrylovSubspaceSize`: 5
 ! - `rtol` and `atol`: `1.0D-10`
 !
+! The solver stops when the tested norm meets this condition.
+!
+! - A relative test: `norm <= rtol * norm0 + atol`. Here `norm0` is
+!   the norm of `rhs` if `relativeToRHS` is true. Otherwise, it is the
+!   first norm of the residual or of the change in the solution.
+! - An absolute test: `norm <= atol`. The routine sets `fpar(1)` to 0
+!   and ignores `rtol`.
+!
+! @note
+! The solvers test either the residual or the solution. A
+! `convergenceIn` other than `TypeConvergenceOpt%res` or
+! `TypeConvergenceOpt%sol` prints an error, and the routine tests
+! the residual.
+! @endnote
+!
 ! @note
 ! A `W` that is already large enough keeps its size and is not
 ! reallocated. You can call this routine in a loop with the same `W`.
@@ -150,6 +165,9 @@ END INTERFACE
 !   - 2026-12-08: `ipar` and `fpar` have at least 16 entries, as
 !     SPARSKIT declares. Before, the routine allocated 13 entries and
 !     kept shorter arrays. `ipar` is now set to zero first.
+!   - 2026-12-08: An absolute test sets `rtol` to 0, so the test is
+!     `norm <= atol`. Before, the test kept `rtol` and was relative.
+!     `convergenceIn = TypeConvergenceOpt%both` now gives an error.
 !
 ! Examples
 !
@@ -158,6 +176,7 @@ END INTERFACE
 ! - [test 3](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_3.F90)
 ! - [test 4](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_4.F90)
 ! - [test 5](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_5.F90)
+! - [test 6](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_6.F90)
 !
 ! See also: [[CSRMatrix_CG]], [[CSRMatrix_GMRES]], [[CSRMatrix_BiCGStab]]
 
@@ -196,6 +215,7 @@ INTERFACE CSRMatrixLinSolveInitiate
     !! size of the Krylov subspace, default 5
     REAL(DFP), OPTIONAL, INTENT(in) :: rtol
     !! relative tolerance, default `1.0D-10`
+    !! ignored (set to 0) for an absolute test
     REAL(DFP), OPTIONAL, INTENT(in) :: atol
     !! absolute tolerance, default `1.0D-10`
     LOGICAL(LGT), OPTIONAL, INTENT(in) :: relativeToRHS
