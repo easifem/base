@@ -389,11 +389,21 @@ IF (obj%slu%isAInitiated) THEN
                     routine="obj_InitiateSuperluA()", line=__LINE__)
 END IF
 
+m = CSRMatrixSize(obj, 1)
+n = CSRMatrixSize(obj, 2)
+
+! The CSR arrays are passed as the compressed columns of the transpose
+! (SLU_NC with m and n), which is only right for a square matrix;
+! dgssvx needs a square matrix anyway (easifem/base#1020)
+IF (m .NE. n) THEN
+  CALL SuperluError(msg="The matrix must be square, but nrow = "// &
+                    ToString(m)//" and ncol = "//ToString(n), &
+                    routine="obj_InitiateSuperluA()", line=__LINE__)
+END IF
+
 obj%slu%isAInitiated = .TRUE.
 
 nnz = SIZE(obj%A)
-m = CSRMatrixSize(obj, 1)
-n = CSRMatrixSize(obj, 2)
 
 CALL Reallocate(obj%slu%nzval, nnz)
 CALL Reallocate(obj%slu%ia, m + 1)
@@ -995,7 +1005,6 @@ END PROCEDURE obj_SuperluDisplayStat
 
 MODULE PROCEDURE obj_SuperluDeallocate
 #ifdef USE_SuperLU
-CHARACTER(LEN=*), PARAMETER :: myName = "SuperluDeallocate()"
 IF (ASSOCIATED(obj%slu)) THEN
   IF (ALLOCATED(obj%slu%rhs)) DEALLOCATE (obj%slu%rhs)
   IF (ALLOCATED(obj%slu%sol)) DEALLOCATE (obj%slu%sol)

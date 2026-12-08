@@ -21,18 +21,25 @@
 
 SUBMODULE(CSRMatrix_SetMethods) Methods
 USE ConvertUtility, ONLY: Convert
-USE CSRSparsity_Method, ONLY: CSR_SetIA => SetIA, CSR_SetJA => SetJA
-USE DOF_Method, ONLY: GetIndex, GetNodeLoc, OPERATOR(.tdof.)
+USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrix_Size => Size
+USE CSRMatrix_GetMethods, ONLY: CSRMatrix_GetColIndex => GetColIndex
+USE CSRMatrix_GetMethods, ONLY: OPERATOR(.StorageFMT.)
+USE CSRSparsity_Method, ONLY: CSR_SetIA => SetIA
+USE CSRSparsity_Method, ONLY: CSR_SetJA => SetJA
+USE DOF_Method, ONLY: GetIndex
+USE DOF_Method, ONLY: GetNodeLoc
+USE DOF_Method, ONLY: OPERATOR(.tdof.)
 USE ErrorHandling, ONLY: ErrorMsg
-USE F95_BLAS, ONLY: Scal, Copy
-USE GlobalData, ONLY: FMT_NODES, FMT_DOF, NodesToDOF, DofToNodes
+USE F95_BLAS, ONLY: Copy
+USE F95_BLAS, ONLY: Scal
+USE GlobalData, ONLY: DofToNodes
+USE GlobalData, ONLY: FMT_DOF
+USE GlobalData, ONLY: FMT_NODES
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: NodesToDOF
 USE GlobalData, ONLY: stderr
 USE InputUtility, ONLY: Input
 USE ReallocateUtility, ONLY: Reallocate
-
-USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrix_Size => Size
-USE CSRMatrix_GetMethods, ONLY: OPERATOR(.StorageFMT.), &
-                                CSRMatrix_GetColIndex => GetColIndex
 
 IMPLICIT NONE
 CONTAINS
@@ -122,12 +129,15 @@ END PROCEDURE obj_set2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_set3
-INTEGER(I4B) :: i, j
-!
-DO j = obj%csr%IA(irow), obj%csr%IA(irow + 1) - 1
-  IF (obj%csr%JA(j) .EQ. icolumn) obj%A(j) = VALUE
-END DO
-!
+INTEGER(I4B) :: j
+
+! a row stores a column at most once: stop at the first match
+rowLoop: DO j = obj%csr%IA(irow), obj%csr%IA(irow + 1) - 1
+  IF (obj%csr%JA(j) .EQ. icolumn) THEN
+    obj%A(j) = VALUE
+    EXIT rowLoop
+  END IF
+END DO rowLoop
 END PROCEDURE obj_set3
 
 !----------------------------------------------------------------------------

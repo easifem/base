@@ -80,7 +80,16 @@ PUBLIC :: SuperluDeallocate
 ! error if `obj%slu%A` is already initiated.
 ! @endnote
 !
+! `obj` must be square. The transpose trick above holds only for a
+! square matrix, and SuperLU solves only square systems. For a matrix
+! with `nrow /= ncol` the routine writes an error message and stops.
+!
 ! [[LinSolve]] calls this routine on its first call.
+!
+! Changes:
+!
+! - A non-square matrix is an error (easifem/base#1020). Before, the
+!   routine built a SuperLU matrix with the wrong shape.
 !
 ! Examples
 !

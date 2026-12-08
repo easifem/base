@@ -15,8 +15,9 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 MODULE CSRMatrix_SetColMethods
-USE GlobalData, ONLY: I4B, DFP, LGT
 USE BaseType, ONLY: CSRMatrix_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 
 PRIVATE
@@ -35,6 +36,15 @@ PUBLIC :: SetColumn
 !
 ! Only stored entries change. A row that does not store the column
 ! stays unchanged. The routine adds no new entry.
+!
+! Debug builds check `SIZE(VALUE)` and both bounds of `icolumn`, one
+! at a time. On a failed check they write an error message to `stderr`
+! and return without a change.
+!
+! Changes:
+!
+! - Separate debug checks with their own messages, on `stderr`
+!   (easifem/base#1020).
 !
 ! Examples
 !
@@ -66,6 +76,14 @@ END INTERFACE SetColumn
 !
 ! Only stored entries change. A row that does not store a column
 ! stays unchanged. The routine adds no new entry.
+!
+! Debug builds check `SIZE(VALUE)` and both bounds of each entry of
+! `icolumn`. On a failed check they write an error message to `stderr`
+! and return without a change.
+!
+! Changes:
+!
+! - New debug checks (easifem/base#1020).
 !
 ! Examples
 !
@@ -131,6 +149,14 @@ END INTERFACE SetColumn
 ! A row that does not store the column stays unchanged. The routine
 ! adds no new entry.
 !
+! Debug builds check both bounds of `icolumn`. On a failed check they
+! write an error message to `stderr` and return without a change.
+!
+! Changes:
+!
+! - New debug check; the search in a row stops at the first match
+!   (easifem/base#1020).
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SetColumn_test_1.F90)
@@ -160,6 +186,14 @@ END INTERFACE SetColumn
 !
 ! A row that does not store a column stays unchanged. The routine
 ! adds no new entry.
+!
+! Debug builds check both bounds of each entry of `icolumn`. On a
+! failed check they write an error message to `stderr` and return
+! without a change.
+!
+! Changes:
+!
+! - New debug checks (easifem/base#1020).
 !
 ! Examples
 !

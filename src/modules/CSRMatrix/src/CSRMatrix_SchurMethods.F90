@@ -24,7 +24,7 @@ PUBLIC :: SchurMatVec
 PUBLIC :: SymSchurLargestEigenVal
 
 !----------------------------------------------------------------------------
-!                                                    AMatVec1@MatvecMethods
+!                                                     AMatVec@SchurMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -63,7 +63,7 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                     AtMatvec@MatvecMethods
+!                                                    AtMatVec@SchurMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -107,7 +107,7 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                             Matvec@MatVec
+!                                                 SchurMatVec@SchurMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -157,7 +157,7 @@ INTERFACE SchurMatVec
 END INTERFACE SchurMatVec
 
 !----------------------------------------------------------------------------
-!                                                   SymSchurLargestEigenval
+!                                                   SymSchurLargestEigenVal1
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -196,6 +196,10 @@ END INTERFACE SchurMatVec
 !   unconverged value. Reaching `maxIter` is now a warning.
 ! - 2026-12-08: New optional argument `info`. The routine checks `n`
 !   and `NCV` before it calls ARPACK.
+! - The routine calls [[SymSchurLargestEigenVal2]] with `nev = 1`
+!   instead of a copy of its code. The results, defaults and `info` do
+!   not change; error messages name `SymSchurLargestEigenVal2`
+!   (easifem/base#1020).
 !
 ! Examples
 !

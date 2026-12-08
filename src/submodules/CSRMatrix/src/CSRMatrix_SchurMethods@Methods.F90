@@ -25,7 +25,7 @@ IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                                   AMatvec
+!                                                                   AMatVec
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE csrMat_AMatvec
@@ -106,7 +106,7 @@ DEALLOCATE (dummyVec)
 END PROCEDURE csrMat_AtMatVec
 
 !----------------------------------------------------------------------------
-!                                                                     MatVec
+!                                                                SchurMatVec
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE csrMat_SchurMatVec
@@ -120,132 +120,22 @@ END IF
 END PROCEDURE csrMat_SchurMatVec
 
 !----------------------------------------------------------------------------
-!
+!                                                   SymSchurLargestEigenVal1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SymSchurLargestEigenVal1
-CHARACTER(*), PARAMETER :: myName = "SymSchurLargestEigenVal1"
-INTEGER(I4B), PARAMETER :: nev = 1
-INTEGER(I4B) :: ido, lworkl, ldv, iinfo, iparam(11), ipntr(11), maxIter0, &
-  & n, ncv0, nconv
-CHARACTER(1), PARAMETER :: bmat = "I"
-CHARACTER(2) :: which0
-REAL(DFP) :: tol0, d(nev), sigma
-REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:)
-TYPE(String) :: err_msg
-LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
-LOGICAL(LGT) :: isSaupdError
-!
-! int scalar
-!
-ans = 0.0_DFP
-which0 = INPUT(default="LA", option=which)
-n = SIZE(B, 2)
-ncv0 = input(default=MIN(20_I4B, n), option=ncv)
+! The case nev = 1 of SymSchurLargestEigenVal2; the default NCV and
+! info are the same (easifem/base#1020)
+REAL(DFP) :: ans2(1)
 
-CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv0, routine=myName, &
-                      ierr=iinfo)
-IF (PRESENT(info)) info = iinfo
-IF (iinfo .NE. 0) RETURN
-
-lworkl = ncv0 * (ncv0 + 8)
-ALLOCATE (resid(n), v(n, ncv0), workd(3 * n), workl(lworkl), SELECT(ncv0))
-ldv = SIZE(v, 1)
-ido = 0
-iinfo = 0
-isSaupdError = .FALSE.
-maxIter0 = INPUT(option=maxIter, default=10 * n)
-tol0 = INPUT(option=tol, default=zero)
-!
-! iparam
-!
-iparam(1) = 1 !! ishift
-iparam(3) = maxIter0 !! maxiter
-iparam(4) = 1 !! nb
-iparam(7) = 1 !! mode
-iparam(2) = 0 !! deprecated
-iparam(5) = 0 !! out
-iparam(6) = 0 !! iupd, deprecated
-iparam(8) = 0 !! np, na
-iparam(9:11) = 0 !! OUT
-ipntr = 0
-!
-saupdLoop: DO
-  CALL F77_SAUPD( &
-    & ido=ido, bmat=bmat, n=n, which=which0, nev=nev, &
-    & tol=tol0, resid=resid, ncv=ncv0, v=v, ldv=ldv, &
-    & iparam=iparam, ipntr=ipntr, workd=workd, workl=workl,  &
-    & lworkl=lworkl, info=iinfo)
-  !
-  ! iinfo = 1: maximum number of iterations reached, iparam(5) holds
-  ! the number of converged Ritz values, they are still usable
-  IF (iinfo .EQ. 1) THEN
-    err_msg = SAUPD_ErrorMsg(iinfo)
-    CALL Display(err_msg, msg="WARNING: ", unitno=stderr)
-    EXIT saupdLoop
-  END IF
-  !
-  IF (iinfo .NE. 0) THEN
-    err_msg = SAUPD_ErrorMsg(iinfo)
-    CALL Display(err_msg, msg="", unitno=stderr)
-    isSaupdError = .TRUE.
-    EXIT saupdLoop
-  END IF
-  !
-  IF (ido .EQ. -1 .OR. ido .EQ. 1) THEN
-    !
-    ! Perform MatVec Mult
-    ! y = MATMUL(mat, X)
-    ! x => WORKD(ipntr(1):ipntr(1)+N-1)
-    ! y => WORKD(ipntr(2):ipntr(2)+N-1)
-    !
-    CALL SchurMatVec( &
-      & A=A, &
-      & B=B, &
-      & x=workd(ipntr(1):ipntr(1) + n - 1), &
-      & y=workd(ipntr(2):ipntr(2) + n - 1), &
-      & isTranspose=.FALSE., &
-      & isASym=.TRUE.)
-    !
-  ELSE
-    EXIT saupdLoop
-  END IF
-END DO saupdLoop
-
-! dsaupd failed, its state is not valid for dseupd
-IF (isSaupdError) THEN
-  IF (PRESENT(info)) info = iinfo
-  DEALLOCATE (resid, v, workd, workl, SELECT)
-  RETURN
-END IF
-
-nconv = MIN(MAX(iparam(5), 0), nev)
-
-! we are not getting rvec, therefore ldz=1,
-! othereise ldz = N
-CALL F77_SEUPD( &
-  & rvec=.FALSE., howmny='All', SELECT=SELECT, &
-  & d=d, z=v, ldz=1, sigma=sigma, &
-  & bmat=bmat, n=n, which=which0, nev=nev, tol=tol0, &
-  & resid=resid, ncv=ncv0, v=v, ldv=ldv, &
-  & iparam=iparam, ipntr=ipntr, workd=workd, &
-  & workl=workl, lworkl=lworkl, info=iinfo)
-
-IF (iinfo .NE. 0) THEN
-  err_msg = SEUPD_ErrorMsg(iinfo)
-  CALL Display(err_msg, msg="", unitno=stderr)
-  IF (PRESENT(info)) info = iinfo
-ELSE
-  IF (nconv .GE. nev) ans = d(1)
-  IF (PRESENT(info)) info = nev - nconv
-END IF
-
-DEALLOCATE (resid, v, workd, workl, SELECT)
-
+ans2 = SymSchurLargestEigenVal2(A=A, B=B, nev=1_I4B, which=which, &
+                                NCV=NCV, maxIter=maxIter, tol=tol, &
+                                info=info)
+ans = ans2(1)
 END PROCEDURE SymSchurLargestEigenVal1
 
 !----------------------------------------------------------------------------
-!
+!                                                   SymSchurLargestEigenVal2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SymSchurLargestEigenVal2
@@ -329,8 +219,7 @@ saupdLoop: DO
       & B=B, &
       & x=workd(ipntr(1):ipntr(1) + n - 1), &
       & y=workd(ipntr(2):ipntr(2) + n - 1), &
-      & isTranspose=.FALSE., &
-      & isASym=.TRUE.)
+      & isTranspose=.FALSE.)
     !
   ELSE
     EXIT saupdLoop
