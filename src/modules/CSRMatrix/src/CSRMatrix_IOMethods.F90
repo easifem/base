@@ -184,38 +184,4 @@ INTERFACE IMPORT
   END SUBROUTINE obj_Import
 END INTERFACE IMPORT
 
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2023-01-19
-! summary: Deprecated version of `obj_Import`
-!
-! Reads a matrix from a plain text file and converts it to CSR format.
-! The file holds these lines:
-!
-! 1. a header line to skip;
-! 2. a line with the number of rows, columns and nonzero entries;
-! 3. one line per nonzero entry, with row, column and value.
-!
-! The matrix property is not set. Use [[CSRMatrix_IOMethods:IMPORT]]
-! instead.
-!
-! @warning
-! After a read error the routine writes a message to `stderr` but
-! goes on. The resulting matrix may be wrong.
-! @endwarning
-
-INTERFACE
-  MODULE SUBROUTINE deprecated_obj_Import(obj, fileName, matFormat)
-    TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! the sparse matrix to fill
-    CHARACTER(*), INTENT(IN) :: fileName
-    !! name of the file to read; the routine opens and closes it
-    INTEGER(I4B), INTENT(IN) :: matFormat
-    !! format of the data in the file; it is not used at present
-  END SUBROUTINE deprecated_obj_Import
-END INTERFACE
-
 END MODULE CSRMatrix_IOMethods

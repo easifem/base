@@ -341,8 +341,17 @@ END INTERFACE AMatvec
 ! The result overwrites `y`.
 !
 ! If `addContribution` is true, it adds the product to `y` instead.
-! In that case, for a rectangular matrix, the routine checks the sizes
-! of `x` and `y`. On a mismatch, it writes an error and returns.
+!
+! @note
+! `SIZE(x)` must equal the number of rows and `SIZE(y)` the number of
+! columns of `obj`. A debug build checks this in every case. On a
+! mismatch it writes an error and returns.
+! @endnote
+!
+! Changes:
+!   - 2026-12-08: the size check runs in every case, in debug builds
+!     only. Before, it ran only with `addContribution` and a
+!     rectangular matrix, also in release builds, easifem/base#1019
 !
 ! Examples
 !

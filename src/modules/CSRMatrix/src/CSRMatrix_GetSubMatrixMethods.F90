@@ -26,7 +26,7 @@ PUBLIC :: GetSubMatrix_
 PUBLIC :: GetSubMatrixNNZ
 
 !----------------------------------------------------------------------------
-!                                                       GetColumn@Methods
+!                                                 GetSubMatrixNNZ@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -72,7 +72,7 @@ INTERFACE GetSubMatrixNNZ
 END INTERFACE GetSubMatrixNNZ
 
 !----------------------------------------------------------------------------
-!                                                       GetColumn@Methods
+!                                                    GetSubMatrix@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -144,7 +144,7 @@ INTERFACE GetSubMatrix_
 END INTERFACE GetSubMatrix_
 
 !----------------------------------------------------------------------------
-!                                                       GetColumn@Methods
+!                                                    GetSubMatrix@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -197,7 +197,7 @@ INTERFACE GetSubMatrix
 END INTERFACE GetSubMatrix
 
 !----------------------------------------------------------------------------
-!                                                       GetColumn@Methods
+!                                                    GetSubMatrix@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.

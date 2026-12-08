@@ -15,8 +15,9 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 MODULE CSRMatrix_LUSolveMethods
-USE GlobalData, ONLY: I4B, DFP, LGT
-USE BaseType, ONLY: CSRMatrix_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 
 PRIVATE
@@ -34,10 +35,17 @@ PUBLIC :: LUTSOLVE
 ! Solves `LU x = y` for `x`.
 ! The arrays `alu`, `jlu` and `ju` hold the factors `L` and `U`
 ! in modified sparse row (MSR) format.
-! The ILUT factorization routines create these arrays.
+! The routines `getILUT` and `getILUTP` create these arrays.
 !
 ! If `isTranspose` is present and true, it solves `(LU)^T x = y` instead.
 ! The result is the same as calling [[LUTSOLVE]].
+!
+! @note
+! `getILUTP` permutes the columns of the matrix and returns the
+! permutation in `IPERM`. With its factors, `sol` holds the unknowns in
+! the permuted numbering. Set `x(IPERM(j)) = sol(j)` to get the
+! solution `x` of the original system, see [[getILUTP]].
+! @endnote
 !
 ! @note
 ! The size of `rhs` sets the number of unknowns `n`.
@@ -90,7 +98,15 @@ END INTERFACE LUSOLVE
 ! Solves `(LU)^T x = y` for `x`.
 ! The arrays `alu`, `jlu` and `ju` hold the factors `L` and `U`
 ! in modified sparse row (MSR) format.
-! The ILUT factorization routines create these arrays.
+! The routines `getILUT` and `getILUTP` create these arrays.
+!
+! @note
+! `getILUTP` permutes the columns of the matrix and returns the
+! permutation in `IPERM`. With its factors, the rows of the transposed
+! system are permuted. Pass `rhs(j) = b(IPERM(j))`, where `b` is the
+! original right-hand side. Then `sol` is the solution in the original
+! numbering, see [[getILUTP]].
+! @endnote
 !
 ! @note
 ! The size of `rhs` sets the number of unknowns `n`.
@@ -130,62 +146,4 @@ INTERFACE LUTSOLVE
   MODULE PROCEDURE csrMat_LUTSOLVE
 END INTERFACE LUTSOLVE
 
-! !----------------------------------------------------------------------------
-! !                                                          LSolve@LinAlg
-! !----------------------------------------------------------------------------
-
-! !> author: Vikas Sharma, Ph. D.
-! ! date: 14 July 2021
-! ! summary: Solve Lx = y by forward elimination technique will be used
-! !
-! !# Introduction
-! ! This subroutine Solve Lx = y by forward elimination technique will be used
-! ! Here L is lower triangular matrix with unit diag in CSR format
-!
-! INTERFACE
-! MODULE SUBROUTINE csrMat_LSolve( obj, x, y )
-!   TYPE( CSRMatrix_ ), INTENT( IN ) :: obj
-!     !! Sparse matrix
-!   REAL( DFP ), INTENT( IN ) :: y( : )
-!     !! This contains RHS
-!   REAL( DFP ), ALLOCATABLE, INTENT( INOUT ) :: x( : )
-!     !! This contains solution
-! END SUBROUTINE csrMat_LSolve
-! END INTERFACE
-!
-! INTERFACE LSolve
-!   MODULE PROCEDURE csrMat_LSolve
-! END INTERFACE LSolve
-!
-! PUBLIC :: LSolve
-
-!----------------------------------------------------------------------------
-! !                                                           USolve@LinAlg
-! !----------------------------------------------------------------------------
-
-! !> author: Vikas Sharma, Ph. D.
-! ! date: 14 July 2021
-! ! summary: Solve Ux = y by backward elimination technique will be used
-! !
-! !# Introduction
-! !- This subroutine solve Ux = y by backward elimination technique will be
-! ! used
-! ! - Here U is upper triangular matrix with unit diag in CSR format
-
-! INTERFACE
-! MODULE SUBROUTINE csrMat_USolve( obj, x, y )
-!   TYPE( CSRMatrix_ ), INTENT( IN ) :: obj
-!     !! Sparse matrix in upper triangle form
-!   REAL( DFP ), INTENT( IN ) :: y( : )
-!     !! RHS
-!   REAL( DFP ), ALLOCATABLE, INTENT( INOUT ) :: x( : )
-!     !! Solution
-! END SUBROUTINE csrMat_USolve
-! END INTERFACE
-
-! INTERFACE USolve
-!   MODULE PROCEDURE csrMat_USolve
-! END INTERFACE USolve
-
-! PUBLIC :: USolve
 END MODULE CSRMatrix_LUSolveMethods

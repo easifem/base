@@ -61,12 +61,13 @@ ASSOCIATE (IA => obj%csr%IA, JA => obj%csr%JA, A => obj%A)
 
   tdbcptrs = SIZE(dbcPtrs)
 
-  DO CONCURRENT(i=1:tdbcptrs)
+  ! plain DO loops: ii is a shared scalar (easifem/base#1019)
+  DO i = 1, tdbcptrs
     ii = dbcPtrs(i)
     A(IA(ii):IA(ii + 1) - 1) = 0.0_DFP
   END DO
 
-  DO CONCURRENT(i=1:nrow)
+  DO i = 1, nrow
     DO ii = IA(i), IA(i + 1) - 1
       IF (mask(JA(ii))) THEN
         A(ii) = 0.0_DFP

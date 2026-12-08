@@ -363,7 +363,9 @@ END PROCEDURE obj_Get7
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get8
+#ifdef DEBUG_VER
 CHARACTER(*), PARAMETER :: myName = "obj_Get8()"
+#endif
 INTEGER(I4B) :: myindx(6, 2), idof1, jdof1, idof2, jdof2, &
                 row1, row2, col1, col2
 LOGICAL(LGT) :: isok
@@ -408,11 +410,19 @@ jdof2 = GetIDOF(obj=obj2%csr%jdof, ivar=myindx(4, 2), &
                 spacecompo=myindx(5, 2), timecompo=myindx(6, 2))
 col2 = obj2%csr%jdof.tNodes.jdof2
 
-#ifdef DEBUG_VER
+! a size mismatch would read or write outside the block; report it in
+! ierr and return without copying (easifem/base#1019)
 isok = (row1 .EQ. row2) .AND. (col1 .EQ. col2)
-CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "Some error occured in sizes.")
+IF (.NOT. isok) THEN
+  IF (PRESENT(ierr)) ierr = 1
+#ifdef DEBUG_VER
+  CALL ErrorMsg(msg="the blocks of obj1 and obj2 do not have the same "// &
+                "number of nodes; obj2 is not changed", &
+                file=modName, routine=myName, line=__LINE__, &
+                unitno=stderr)
 #endif
+  RETURN
+END IF
 
 CALL CSR2CSR_Get_Master(obj1=obj1, obj2=obj2, idof1=idof1, idof2=idof2, &
                         jdof1=jdof1, jdof2=jdof2, tNodes1=row1, tNodes2=col1)

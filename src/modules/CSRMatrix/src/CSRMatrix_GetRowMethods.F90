@@ -16,8 +16,10 @@
 !
 
 MODULE CSRMatrix_GetRowMethods
-USE GlobalData, ONLY: I4B, DFP, LGT
 USE BaseType, ONLY: CSRMatrix_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 
 PRIVATE
@@ -48,7 +50,8 @@ PUBLIC :: GetRow
 ! @note
 ! `SIZE(VALUE)` must be at least the number of columns of `obj`.
 ! `irow` must be in the range 1 to the number of rows of `obj`.
-! These conditions are checked only in a debug build.
+! These conditions are checked only in a debug build. On an error it
+! writes a message and returns without changing `VALUE`.
 ! @endnote
 !
 ! Examples
@@ -101,7 +104,8 @@ END INTERFACE GetRow
 ! @note
 ! `SIZE(VALUE)` must be at least the number of columns of `obj`.
 ! Every entry of `irow` must be a valid row index.
-! This routine does not check these conditions.
+! These conditions are checked only in a debug build. On an error it
+! writes a message and returns without changing `VALUE`.
 ! @endnote
 !
 ! Examples

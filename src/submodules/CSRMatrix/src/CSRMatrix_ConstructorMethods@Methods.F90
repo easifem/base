@@ -86,7 +86,8 @@ END PROCEDURE obj_Allocate
 
 MODULE PROCEDURE obj_Deallocate
 CALL DEALLOCATE (obj%csr)
-obj%csrOwnership = .FALSE.
+! default of TypeCSRMatrix
+obj%csrOwnership = .TRUE.
 obj%tDimension = 2
 obj%MatrixProp = 'UNSYM'
 IF (ALLOCATED(obj%A)) DEALLOCATE (obj%A)
@@ -210,16 +211,29 @@ END PROCEDURE obj_Initiate6
 MODULE PROCEDURE obj_Initiate7
 INTEGER(I4B) :: nzmax, nrow, ncol, ierr
 LOGICAL(LGT) :: isSorted0
-
-nzmax = GetNNZ(obj1=obj1%csr, obj2=obj2%csr, isSorted=isSorted, op="+")
+#ifdef DEBUG_VER
+LOGICAL(LGT) :: isok
+#endif
 
 nrow = SIZE(obj1, 1)
 ncol = SIZE(obj2, 2)
 
-CALL Initiate(obj=obj, ncol=ncol, nrow=nrow, idof=obj1%csr%idof, &
-              jdof=obj1%csr%jdof, nnz=nzmax)
+#ifdef DEBUG_VER
+isok = ALL(Shape(obj1) .EQ. Shape(obj2))
+IF (.NOT. isok) THEN
+  CALL ErrorMsg(msg="obj1 and obj2 do not have the same shape", &
+                file=__FILE__, routine="obj_Initiate7()", &
+                line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+#endif
 
 isSorted0 = Input(default=.FALSE., option=isSorted)
+nzmax = GetNNZ(obj1=obj1%csr, obj2=obj2%csr, isSorted=isSorted0, op="+")
+
+! rows follow the DOF of obj1, columns the DOF of obj2
+CALL Initiate(obj=obj, ncol=ncol, nrow=nrow, idof=obj1%csr%idof, &
+              jdof=obj2%csr%jdof, nnz=nzmax)
 
 IF (isSorted0) THEN
   CALL obj_aplsb_sorted(nrow=nrow, ncol=ncol,  &
@@ -243,6 +257,9 @@ IF (ierr .NE. 0) THEN
   RETURN
 END IF
 
+! lock the pattern and sort the rows, as Initiate3 does
+CALL SetSparsity(obj)
+
 END PROCEDURE obj_Initiate7
 
 !----------------------------------------------------------------------------
@@ -251,7 +268,7 @@ END PROCEDURE obj_Initiate7
 
 MODULE PROCEDURE obj_aplsb
 ! internal variables
-INTEGER(I4B) :: tsize, j, ii, ka, jcol, kb, jpos, iw(ncol), k
+INTEGER(I4B) :: tsize, ii, ka, jcol, kb, jpos, iw(ncol), k
 
 ierr = 0
 tsize = 0
@@ -302,8 +319,7 @@ END PROCEDURE obj_aplsb
 
 MODULE PROCEDURE obj_aplsb_sorted
 ! internal variables
-INTEGER(I4B) :: len, i, ka, kb, kc, &
-  & kamax, kbmax, j1, jj2
+INTEGER(I4B) :: i, ka, kb, kc, kamax, kbmax, j1, jj2
 LOGICAL(LGT) :: isok
 
 ierr = 0

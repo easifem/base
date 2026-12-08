@@ -20,9 +20,57 @@
 ! summary: This submodule contains the methods for sparse matrix
 
 SUBMODULE(CSRMatrix_GetRowMethods) Methods
-USE BaseMethod
+USE DOF_Method, ONLY: GetNodeLoc
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
+USE InputUtility, ONLY: Input
 IMPLICIT NONE
 CONTAINS
+
+!----------------------------------------------------------------------------
+!                                                                  CheckRow
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-08
+! summary: Debug checks of GetRow
+!
+! Checks that VALUE has at least as many entries as the matrix has
+! columns, and that each row index is in 1 .. nrow. Writes an error
+! message on stderr and returns isok = .FALSE. on the first failed
+! check (easifem/base#1019).
+
+#ifdef DEBUG_VER
+SUBROUTINE CheckRow(obj, irow, tsize, routine, isok)
+  TYPE(CSRMatrix_), INTENT(IN) :: obj
+  !! sparse matrix
+  INTEGER(I4B), INTENT(IN) :: irow(:)
+  !! row indices
+  INTEGER(I4B), INTENT(IN) :: tsize
+  !! size of VALUE
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+  LOGICAL(LGT), INTENT(OUT) :: isok
+  !! true if all checks pass
+
+  isok = tsize .GE. obj%csr%ncol
+  IF (.NOT. isok) THEN
+    CALL ErrorMsg(msg="SIZE of VALUE should be at least the number of "// &
+                  "columns of the matrix", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+    RETURN
+  END IF
+
+  isok = ALL(irow .GE. 1) .AND. ALL(irow .LE. obj%csr%nrow)
+  IF (.NOT. isok) THEN
+    CALL ErrorMsg(msg="irow should be between 1 and the number of "// &
+                  "rows of the matrix", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+  END IF
+END SUBROUTINE CheckRow
+#endif
 
 !----------------------------------------------------------------------------
 !                                                                   GetRow
@@ -32,16 +80,14 @@ MODULE PROCEDURE obj_GetRow1
 INTEGER(I4B) :: a, b
 REAL(DFP) :: alpha
 LOGICAL(LGT) :: isAdd
+#ifdef DEBUG_VER
+LOGICAL(LGT) :: isok
+#endif
 
 #ifdef DEBUG_VER
-IF (SIZE(VALUE) .LT. obj%csr%ncol .OR. irow .GT. SIZE(obj, 1)) THEN
-  CALL ErrorMSG(  &
-  & Msg="SIZE of row vector should be same as number of col &
-  & in sparse matrix or irow is out of bound", &
-  & File="CSRMatrix_Method@GetMethod.F90", &
-  & Routine="obj_GetRow1", Line=__LINE__, UnitNo=stdout)
-  RETURN
-END IF
+CALL CheckRow(obj=obj, irow=[irow], tsize=SIZE(VALUE), &
+              routine="obj_GetRow1()", isok=isok)
+IF (.NOT. isok) RETURN
 #endif
 
 a = obj%csr%IA(irow)
@@ -66,6 +112,15 @@ MODULE PROCEDURE obj_GetRow1b
 INTEGER(I4B) :: a, b, ii
 REAL(DFP) :: alpha
 LOGICAL(LGT) :: isAdd
+#ifdef DEBUG_VER
+LOGICAL(LGT) :: isok
+#endif
+
+#ifdef DEBUG_VER
+CALL CheckRow(obj=obj, irow=irow, tsize=SIZE(VALUE), &
+              routine="obj_GetRow1b()", isok=isok)
+IF (.NOT. isok) RETURN
+#endif
 
 isAdd = INPUT(default=.FALSE., option=addContribution)
 

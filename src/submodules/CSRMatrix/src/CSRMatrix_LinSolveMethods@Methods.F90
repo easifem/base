@@ -41,77 +41,8 @@ CONTAINS
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetLinSolverCodeFromName
-SELECT CASE (TRIM(name))
-CASE ("SUPERLU")
-  ans = TypeSolverNameOpt%superlu
-CASE ("CG")
-  ans = TypeSolverNameOpt%cg
-CASE ("BICG")
-  ans = TypeSolverNameOpt%bicg
-CASE ("CGS")
-  ans = TypeSolverNameOpt%cgs
-CASE ("BICGSTAB")
-  ans = TypeSolverNameOpt%bicgstab
-CASE ("BICGSTABL")
-  ans = TypeSolverNameOpt%bicgstabl
-CASE ("GPBICG")
-  ans = TypeSolverNameOpt%gpbicg
-CASE ("TFQMR")
-  ans = TypeSolverNameOpt%tfqmr
-CASE ("OMN", "FOM", "ORTHOMIN")
-  ans = TypeSolverNameOpt%omn
-CASE ("GMRES", "GMR")
-  ans = TypeSolverNameOpt%gmres
-CASE ("JACOBI")
-  ans = TypeSolverNameOpt%jacobi
-CASE ("GS")
-  ans = TypeSolverNameOpt%gs
-CASE ("SOR")
-  ans = TypeSolverNameOpt%sor
-CASE ("BICGSAFE")
-  ans = TypeSolverNameOpt%bicgsafe
-CASE ("CR")
-  ans = TypeSolverNameOpt%cr
-CASE ("BICR")
-  ans = TypeSolverNameOpt%bicr
-CASE ("CRS")
-  ans = TypeSolverNameOpt%crs
-CASE ("BICRSTAB")
-  ans = TypeSolverNameOpt%bicrstab
-CASE ("GPBICR")
-  ans = TypeSolverNameOpt%gpbicr
-CASE ("BICRSAFE")
-  ans = TypeSolverNameOpt%bicrsafe
-CASE ("FGMRES")
-  ans = TypeSolverNameOpt%fgmres
-CASE ("IDRS")
-  ans = TypeSolverNameOpt%idrs
-CASE ("IDR1")
-  ans = TypeSolverNameOpt%idr1
-CASE ("MINRES")
-  ans = TypeSolverNameOpt%minres
-CASE ("COCG")
-  ans = TypeSolverNameOpt%cocg
-CASE ("COCR")
-  ans = TypeSolverNameOpt%cocr
-CASE ("CGNR", "CGN")
-  ans = TypeSolverNameOpt%cgnr
-CASE ("DBICG")
-  ans = TypeSolverNameOpt%dbicg
-CASE ("DQGMRES")
-  ans = TypeSolverNameOpt%dqgmres
-CASE DEFAULT
-  ans = 0
-END SELECT
-END PROCEDURE GetLinSolverCodeFromName
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
 MODULE PROCEDURE GetLinSolverNameFromCode
-SELECT CASE (name)
+SELECT CASE (code)
 CASE (TypeSolverNameOpt%superlu)
   ans = "SUPERLU"
 CASE (TypeSolverNameOpt%cg)
@@ -203,15 +134,6 @@ SUBROUTINE SetPreconditionOption(IPAR, PRECOND_TYPE)
   END SELECT
 END SUBROUTINE SetPreconditionOption
 
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-SUBROUTINE SetKrylovSubspaceSize(IPAR, m)
-  INTEGER(I4B), INTENT(INOUT) :: IPAR(:)
-  INTEGER(I4B), OPTIONAL, INTENT(IN) :: m
-  IPAR(5) = Input(default=15_I4B, option=m)
-END SUBROUTINE SetKrylovSubspaceSize
 
 !----------------------------------------------------------------------------
 !
@@ -419,15 +341,16 @@ SUBROUTINE AllocateWorkSpace(W, IPAR, solverName, n)
     i = 11 * n
     ! CASE (LIS_ORTHOMIN, LIS_GMRES)
   CASE (TypeSolverNameOpt%orthomin, TypeSolverNameOpt%gmres)
-    m = Input(default=15, option=IPAR(5))
+    ! IPAR(5) is the Krylov subspace size, set by the caller
+    m = IPAR(5)
     i = (n + 3) * (m + 2) + (m + 1) * m / 2
     ! CASE (LIS_FGMRES)
   CASE (TypeSolverNameOpt%fgmres)
-    m = Input(default=15, option=IPAR(5))
+    m = IPAR(5)
     i = 2 * n * (m + 1) + (m + 1) * m / 2 + 3 * m + 2
     ! CASE (LIS_DQGMRES)
   CASE (TypeSolverNameOpt%dqgmres)
-    m = Input(default=15, option=IPAR(5)) + 1
+    m = IPAR(5) + 1
     i = n + m * (2 * n + 4)
   CASE DEFAULT
     ! no SPARSKIT workspace size is known for this solver: report it

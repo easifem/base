@@ -57,12 +57,11 @@ END FUNCTION GrowIWK
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE csrMat_getILUT1
-INTEGER(I4B) :: nnz, s(2), ierr, IWK
+INTEGER(I4B) :: s(2), ierr, IWK
 INTEGER(I4B), ALLOCATABLE :: JW(:)
 REAL(DFP), ALLOCATABLE :: W(:)
 
 s = SHAPE(obj)
-nnz = getNNZ(obj)
 ALLOCATE (JW(2 * s(1)), W(s(1) + 1))
 CALL Reallocate(JU, s(1))
 IWK = 2 * (lfil + 1) * s(1)
@@ -72,50 +71,46 @@ CALL Reallocate(ALU, IWK, JLU, IWK)
 CALL ILUT(s(1), obj%A, obj%csr%JA, obj%csr%IA, lfil, droptol, &
   & ALU, JLU, JU, IWK, W, JW, ierr)
 !
+! ILUT replaces a zero pivot by a small value, so ierr > 0 does not occur
 SELECT CASE (ierr)
-CASE (1:)
-  CALL ErrorMSG( &
-    & "zero pivot encountered at step number = "//tostring(ierr), &
-    & "CSRMatrix_Method@ILUMethods.F90", &
-    & "csrMat_getILUT1()", &
-    & __LINE__, stderr)
-  STOP
 CASE (-1)
   CALL ErrorMSG( &
     & "Input matrix may be wrong. (The elimination process has generated a &
       & row in L or U whose length is .gt.  n.)", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUT1()", &
     & __LINE__, stderr)
   STOP
 CASE (-2)
   CALL ErrorMSG( &
     & "The matrix L overflows the array ALU", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUT1()", &
     & __LINE__, stderr)
   STOP
 CASE (-3)
   CALL ErrorMSG( &
     & "The matrix U overflows the array ALU", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUT1()", &
     & __LINE__, stderr)
   STOP
 CASE (-4)
   CALL ErrorMSG( &
     & "Illegal value for lfil.", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUT1()", &
     & __LINE__, stderr)
   STOP
 CASE (-5)
   CALL ErrorMSG( &
     & "zero row encountered", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUT1()", &
     & __LINE__, stderr)
   STOP
+CASE DEFAULT
+  ! ierr = 0: success
 END SELECT
 DEALLOCATE (JW, W)
 END PROCEDURE csrMat_getILUT1
@@ -159,7 +154,8 @@ REAL(DFP), ALLOCATABLE :: W(:)
 
 s = SHAPE(obj)
 nnz = getNNZ(obj)
-ALLOCATE (JW(2 * s(1)), W(s(1)))
+! SPARSKIT ilutp declares w(n + 1)
+ALLOCATE (JW(2 * s(1)), W(s(1) + 1))
 CALL Reallocate(JU, s(1), IPERM, 2 * s(1))
 ! MSR needs n + 1 slots plus the off-diagonal entries
 IWK = nnz + s(1) + 1
@@ -180,38 +176,40 @@ CASE (-1)
   CALL ErrorMSG( &
     & "Input matrix may be wrong. (The elimination process has generated a &
     & row in L or U whose length is .gt.  n.)", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUTP1()", &
     & __LINE__, stderr)
   STOP
 CASE (-2)
   CALL ErrorMSG( &
     & "The matrix L overflows the array AL", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUTP1()", &
     & __LINE__, stderr)
   STOP
 CASE (-3)
   CALL ErrorMSG( &
     & "The matrix U overflows the array ALU", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUTP1()", &
     & __LINE__, stderr)
   STOP
 CASE (-4)
   CALL ErrorMSG( &
     & "Illegal value for lfil.", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUTP1()", &
     & __LINE__, stderr)
   STOP
 CASE (-5)
   CALL ErrorMSG( &
     & "zero row encountered", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUTP1()", &
     & __LINE__, stderr)
   STOP
+CASE DEFAULT
+  ! ierr = 0: success
 END SELECT
 
 DEALLOCATE (JW, W, JA)
@@ -249,7 +247,7 @@ END PROCEDURE csrMat_getILUTP2
 !> subroutine ilud(n,a,ja,ia,alph,tol,alu,jlu,ju,iwk,w,jw,ierr)
 
 MODULE PROCEDURE csrMat_getILUD1
-INTEGER(I4B) :: nnz, s(2), ierr, IWK, k, iter
+INTEGER(I4B) :: nnz, s(2), ierr, IWK, iter
 INTEGER(I4B), ALLOCATABLE :: JW(:)
 REAL(DFP), ALLOCATABLE :: W(:)
 !
@@ -268,36 +266,32 @@ tryLoop: DO iter = 1, maxIWKIter
   IF (.NOT. GrowIWK(IWK, s(1))) EXIT tryLoop
 END DO tryLoop
 !
+! ILUD replaces a zero pivot by a small value, so ierr > 0 does not occur
 SELECT CASE (ierr)
-CASE (1:)
-  CALL ErrorMSG( &
-    & "zero pivot encountered at step number = "//tostring(ierr), &
-    & "CSRMatrix_Method@ILUMethods.F90", &
-    & "csrMat_getILUD1()", &
-    & __LINE__, stderr)
-  STOP
 CASE (-1)
   CALL ErrorMSG( &
     & "Input matrix may be wrong. (The elimination process has generated a &
     & row in L or U whose length is .gt.  n.)", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUD1()", &
     & __LINE__, stderr)
   STOP
 CASE (-2)
   CALL ErrorMSG( &
     & "The matrix L overflows the array AL", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUD1()", &
     & __LINE__, stderr)
   STOP
 CASE (-3)
   CALL ErrorMSG( &
     & "zero row encountered", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUD1()", &
     & __LINE__, stderr)
   STOP
+CASE DEFAULT
+  ! ierr = 0: success
 END SELECT
 DEALLOCATE (JW, W)
 END PROCEDURE csrMat_getILUD1
@@ -361,24 +355,26 @@ CASE (-1)
   CALL ErrorMSG( &
     & "Input matrix may be wrong. (The elimination process has generated a &
     & row in L or U whose length is .gt.  n.)", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUDP1()", &
     & __LINE__, stderr)
   STOP
 CASE (-2)
   CALL ErrorMSG( &
     & "The L/U matrix overflows the arrays ALU,JLU", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUDP1()", &
     & __LINE__, stderr)
   STOP
 CASE (-3)
   CALL ErrorMSG( &
     & "zero row encountered", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUDP1()", &
     & __LINE__, stderr)
   STOP
+CASE DEFAULT
+  ! ierr = 0: success
 END SELECT
 DEALLOCATE (JW, W, JA)
 END PROCEDURE csrMat_getILUDP1
@@ -416,7 +412,7 @@ END PROCEDURE csrMat_getILUDP2
 ! iluk(n,a,ja,ia,lfil,alu,jlu,ju,levs,iwk,w,jw,ierr)
 
 MODULE PROCEDURE csrMat_getILUK1
-INTEGER(I4B) :: nnz, s(2), ierr, IWK, k, iter
+INTEGER(I4B) :: nnz, s(2), ierr, IWK, iter
 INTEGER(I4B), ALLOCATABLE :: JW(:)
 REAL(DFP), ALLOCATABLE :: W(:)
 !
@@ -441,38 +437,40 @@ CASE (-1)
   CALL ErrorMSG( &
     & "Input matrix may be wrong. (The elimination process has generated a &
     & row in L or U whose length is .gt.  n.)", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUK1()", &
     & __LINE__, stderr)
   STOP
 CASE (-2)
   CALL ErrorMSG( &
     & "The matrix L overflows the array AL ", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUK1()", &
     & __LINE__, stderr)
   STOP
 CASE (-3)
   CALL ErrorMSG( &
     & "The matrix U overflows the array ALU", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUK1()", &
     & __LINE__, stderr)
   STOP
 CASE (-4)
   CALL ErrorMSG( &
     & "Illegal value for lfil.", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUK1()", &
     & __LINE__, stderr)
   STOP
 CASE (-5)
   CALL ErrorMSG( &
     & "zero row encountered", &
-    & "CSRMatrix_Method@ILUMethods.F90", &
+    & "CSRMatrix_ILUMethods@Methods.F90", &
     & "csrMat_getILUK1()", &
     & __LINE__, stderr)
   STOP
+CASE DEFAULT
+  ! ierr = 0: success
 END SELECT
 DEALLOCATE (JW, W)
 END PROCEDURE csrMat_getILUK1

@@ -35,56 +35,23 @@ INTEGER(I4B), PARAMETER :: FPAR_LENGTH = 16
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-03-14
-! summary: Return integer code of linear solver from character name
-!
-! Returns the integer code of the linear solver called `name`.
-! The code is the matching component of `TypeSolverNameOpt`.
-!
-! The name must be in upper case, for example `"GMRES"`.
-! Trailing blanks are ignored.
-! Some solvers have more than one name.
-! For example, `"GMRES"` and `"GMR"` give the same code.
-!
-! If the name is not known, the function returns 0.
-!
-! Returns:
-!   ans : INTEGER(I4B) - solver code, or 0 for an unknown name
-!
-! See also: [[GetLinSolverNameFromCode]]
-
-INTERFACE
-  MODULE PURE FUNCTION GetLinSolverCodeFromName(name) RESULT(Ans)
-    CHARACTER(*), INTENT(IN) :: name
-    !! name of the solver in upper case, for example `"CG"`
-    INTEGER(I4B) :: ans
-    !! solver code, 0 if `name` is not known
-  END FUNCTION GetLinSolverCodeFromName
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date:  2023-03-14
 ! summary: Return character name of linear solver from integer code
 !
 ! Returns the upper case name of the linear solver with the given code.
 ! The code is a component of `TypeSolverNameOpt`.
 !
 ! If the code is not known, the function returns `"NONE"`.
+! The module uses it in error messages.
 !
 ! Returns:
 !   ans : CHARACTER(15) - solver name, or `"NONE"` for an unknown code
-!
-! See also: [[GetLinSolverCodeFromName]]
 
 INTERFACE
-  MODULE PURE FUNCTION GetLinSolverNameFromCode(name) RESULT(Ans)
-    INTEGER(I4B), INTENT(IN) :: name
+  MODULE PURE FUNCTION GetLinSolverNameFromCode(code) RESULT(Ans)
+    INTEGER(I4B), INTENT(IN) :: code
     !! solver code, a component of `TypeSolverNameOpt`
     CHARACTER(15) :: ans
-    !! solver name, `"NONE"` if `name` is not a known code
+    !! solver name, `"NONE"` if `code` is not a known code
   END FUNCTION GetLinSolverNameFromCode
 END INTERFACE
 

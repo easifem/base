@@ -56,6 +56,10 @@ PUBLIC :: GetBlockColumn
 ! the last row of `ivar`.
 ! @endnote
 !
+! A debug build checks `iColumn`, `ivar`, the storage format of the row
+! DOF and the size of `VALUE`. On an error it writes a message and
+! returns without changing `VALUE`.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetBlockColumn_test_1.F90)
@@ -116,6 +120,10 @@ END INTERFACE getBlockColumn
 ! `VALUE` uses the row numbers of the whole matrix. Its size must reach
 ! the last row of `ivar`.
 ! @endnote
+!
+! A debug build checks each entry of `iColumn`, `ivar`, the storage
+! format of the row DOF and the size of `VALUE`. On an error it writes
+! a message and returns without changing `VALUE`.
 !
 ! Examples
 !
