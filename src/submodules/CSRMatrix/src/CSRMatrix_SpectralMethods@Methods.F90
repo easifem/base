@@ -225,10 +225,13 @@ REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:)
 TYPE(String) :: err_msg
 LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
 INTEGER(I4B) :: info1
+LOGICAL(LGT) :: isFactored0
 !
 ! int scalar
 !
 sigma0 = 0.0_DFP
+! the first LinSolve factors the current values of mat (easifem/base#703)
+isFactored0 = .FALSE.
 !
 ! note to get smallest value, we transform the problem to
 ! find largest value.
@@ -289,9 +292,10 @@ DO
       & X=WORKD(ipntr(2):ipntr(2) + N - 1), &
       & B=WORKD(ipntr(1):ipntr(1) + N - 1), &
       & isTranspose=.FALSE., &
-      & isFactored=.TRUE., &
+      & isFactored=isFactored0, &
       & PrintStat=yes_no_t%NO, &
       & info=info1)
+    isFactored0 = .TRUE.
     !
     IF (info1 .NE. 0) THEN
       CALL ErrorMsg( &
@@ -347,11 +351,14 @@ REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:)
 TYPE(String) :: err_msg
 LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
 INTEGER(I4B) :: info1
+LOGICAL(LGT) :: isFactored0
 !
 ! int scalar
 !
 sigma0 = 0.0_DFP
 ! sigma0 = INPUT(default=0.0_DFP, option=sigma)
+! the first LinSolve factors the current values of mat (easifem/base#703)
+isFactored0 = .FALSE.
 !
 ! note to get smallest value, we transform the problem to
 ! find largest value.
@@ -412,9 +419,10 @@ DO
       & X=WORKD(ipntr(2):ipntr(2) + N - 1), &
       & B=WORKD(ipntr(1):ipntr(1) + N - 1), &
       & isTranspose=.FALSE., &
-      & isFactored=.TRUE., &
+      & isFactored=isFactored0, &
       & PrintStat=yes_no_t%NO, &
       & info=info1)
+    isFactored0 = .TRUE.
     !
     IF (info1 .NE. 0) THEN
       CALL ErrorMsg( &

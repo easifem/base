@@ -153,7 +153,8 @@ END INTERFACE SymLargestEigenVal
 ! inverse of `mat`.
 !
 ! Each Lanczos step solves a linear system with `mat`. The first solve
-! factors `mat` with SuperLU. The next solves reuse the factors.
+! factors the current values of `mat` with SuperLU. The next solves
+! reuse these factors.
 !
 ! If ARPACK reports an error in the first stage, the function prints the
 ! error message and returns zero. If it reports an error when it extracts
@@ -166,13 +167,15 @@ END INTERFACE SymLargestEigenVal
 !
 ! @note
 ! This function needs SuperLU. The SuperLU factors stay stored in
-! `mat` after the call. If `mat` already holds factors from an earlier
-! LinSolve, the function uses them and does not factor `mat` again.
+! `mat` after the call. Factors from an earlier LinSolve are not used,
+! because the values of `mat` may have changed since then.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SymSmallestEigenVal_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/SymSmallestEigenVal_test_2.F90)
+!   changes the values of `mat` after LinSolve
 !
 ! See also: [[SymSmallestEigenVal2]], [[SymLargestEigenVal1]]
 
@@ -217,7 +220,8 @@ END INTERFACE SymSmallestEigenVal
 ! It uses the ARPACK Lanczos method with the shift-invert mode.
 !
 ! Each Lanczos step solves a linear system with `mat`. The first solve
-! factors `mat` with SuperLU. The next solves reuse the factors.
+! factors the current values of `mat` with SuperLU. The next solves
+! reuse these factors.
 !
 ! If ARPACK reports an error in the first stage, the function prints the
 ! error message and stops the program. If it reports an error when it
@@ -230,14 +234,16 @@ END INTERFACE SymSmallestEigenVal
 !
 ! @note
 ! This function needs SuperLU. The SuperLU factors stay stored in
-! `mat` after the call. If `mat` already holds factors from an earlier
-! LinSolve, the function uses them and does not factor `mat` again.
+! `mat` after the call. Factors from an earlier LinSolve are not used,
+! because the values of `mat` may have changed since then.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SymSmallestEigenVal_test_1.F90)
 !   includes `nev = 3` and user given `NCV`, `maxIter` and `tol`
+! - [test 2](|base|CSRMatrix/examples/SymSmallestEigenVal_test_2.F90)
+!   changes the values of `mat` after LinSolve
 !
 ! See also: [[SymSmallestEigenVal1]], [[SymLargestEigenVal2]]
 
