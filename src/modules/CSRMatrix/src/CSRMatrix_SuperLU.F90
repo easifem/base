@@ -439,12 +439,27 @@ END INTERFACE SetSuperluOptions
 ! `obj%slu`. It writes the solutions to `obj%slu`.
 !
 ! The routine keeps the L and U factors in `obj%slu`. The status code
-! of `dgssvx` is in `obj%slu%info`.
+! of `dgssvx` is in `obj%slu%info`. Let `n` be the number of columns.
+!
+! - `info = 0`: success.
+! - `info < 0`: an argument has an illegal value. Nothing is computed.
+! - `1 <= info <= n`: `U(info, info)` is exactly zero. L and U exist,
+!   but the solution is not computed.
+! - `info = n + 1`: the matrix is singular to working precision. The
+!   solution is computed.
+! - `info > n + 1`: the memory allocation failed.
+!
+! The flags `isLInitiated`, `isUInitiated` and `isGluInitiated` are set
+! only when L and U exist after the call.
 !
 ! @note
 ! Call [[InitiateSuperluDGSSVXParam]] first. The routine stops with an
 ! error if a work array is not allocated.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-08: the flags of L and U are set only when `dgssvx`
+!     created them. Before, they were always set, easifem/base#1000
 !
 ! See also: [[InitiateSuperluDGSSVXParam]], [[SuperluDisplayStat]],
 ! [[LinSolve]]
@@ -576,6 +591,13 @@ END INTERFACE SuperluDeallocate
 ! The solver options `colPerm` to `printStat` take effect at every call.
 ! An option that is not present takes its default value.
 !
+! `info` returns the code of `dgssvx`, see [[SuperluDGSSVX]]. If `info`
+! is not present and the code is not zero, the routine writes an error
+! message. It does not stop.
+!
+! If the factorization failed, a later call must use
+! `isFactored = .FALSE.`. That call orders and factors `a` again.
+!
 ! @note
 ! `SIZE(b)` and `SIZE(x)` must equal the number of rows of `a`.
 ! Otherwise the routine writes an error message, sets `info = -1` and
@@ -596,6 +618,9 @@ END INTERFACE SuperluDeallocate
 !     easifem/base#705
 !   - 2026-12-08: a later call may change the number of right-hand
 !     sides. Before, it stopped with an error, easifem/base#998
+!   - 2026-12-08: a nonzero code of `dgssvx` gives an error message
+!     when `info` is absent. After a failed factorization the next
+!     call factors again, easifem/base#1000
 !
 ! Examples
 !
@@ -607,6 +632,8 @@ END INTERFACE SuperluDeallocate
 !   `b` or `x` of a wrong size
 ! - [test 4](|base|CSRMatrix/examples/LinSolve_test_4.F90)
 !   a new number of right-hand sides
+! - [test 6](|base|CSRMatrix/examples/LinSolve_test_6.F90)
+!   a failed `dgssvx` and a singular matrix
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -715,6 +742,9 @@ END INTERFACE LinSolve
 !   - 2026-12-08: the solver options take effect at every call, as in
 !     the version with one right-hand side. Before, a later call
 !     ignored them, easifem/base#999
+!   - 2026-12-08: a nonzero code of `dgssvx` gives an error message
+!     when `info` is absent. After a failed factorization the next
+!     call factors again, easifem/base#1000
 !
 ! Examples
 !
@@ -830,6 +860,9 @@ END INTERFACE LinSolve
 !   - 2026-12-08: the solver options take effect at every call, as in
 !     the version with one right-hand side. Before, a later call
 !     ignored them, easifem/base#999
+!   - 2026-12-08: a nonzero code of `dgssvx` gives an error message
+!     when `info` is absent. After a failed factorization the next
+!     call factors again, easifem/base#1000
 !
 ! Examples
 !
@@ -944,6 +977,9 @@ END INTERFACE LinSolve
 !   - 2026-12-08: the solver options take effect at every call, as in
 !     the version with one right-hand side. Before, a later call
 !     ignored them, easifem/base#999
+!   - 2026-12-08: a nonzero code of `dgssvx` gives an error message
+!     when `info` is absent. After a failed factorization the next
+!     call factors again, easifem/base#1000
 !
 ! Examples
 !

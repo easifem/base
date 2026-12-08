@@ -40,11 +40,15 @@
 !     sides; it recreates B and X and keeps L and U (easifem/base#998)
 !   - 2026-12-08: LinSolve2 to LinSolve4 apply all solver options at
 !     every call, as LinSolve1 does (easifem/base#999)
+!   - 2026-12-08: SuperluDGSSVX marks L and U as initiated only when
+!     dgssvx created them; LinSolve writes an error message for a
+!     nonzero info of dgssvx when info is absent (easifem/base#1000)
 
 SUBMODULE(CSRMatrix_Superlu) Methods
 USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrixSize => Size
 USE CSRMatrix_ConstructorMethods, ONLY: GetNNZ
 USE Display_Method, ONLY: Display
+USE Display_Method, ONLY: ToString
 USE ErrorHandling, ONLY: ErrorMsg
 USE F95_BLAS, ONLY: Copy
 USE GlobalData, ONLY: stderr
@@ -208,7 +212,8 @@ SUBROUTINE CheckSuperluFactors(obj, routine)
   IF (obj%slu%isLInitiated .AND. obj%slu%isUInitiated) RETURN
 
   CALL SuperluError(msg="isFactored = .TRUE. but the L and U factors are "// &
-                    "not available (freed by isFreeFactors = .TRUE.); "// &
+                    "not available (freed by isFreeFactors = .TRUE. "// &
+                    "or not created by a failed factorization); "// &
                     "call LinSolve with isFactored = .FALSE.", &
                     routine=routine, line=__LINE__)
 END SUBROUTINE CheckSuperluFactors
@@ -300,6 +305,59 @@ SUBROUTINE CheckLinSolveSize(obj, shapeB, shapeX, routine, isOK)
                 file=__FILE__, routine=routine, line=__LINE__, &
                 unitno=stderr)
 END SUBROUTINE CheckLinSolveSize
+
+!----------------------------------------------------------------------------
+!                                                          ReportSuperluInfo
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-08
+! summary: Write an error message if dgssvx failed
+!
+! LinSolve calls this routine when its argument `info` is not present.
+! If `obj%slu%info` is not zero, it writes an error message that
+! explains the code of `dgssvx`. It does not stop, as in
+! CheckLinSolveSize (easifem/base#1000).
+
+#ifdef USE_SuperLU
+SUBROUTINE ReportSuperluInfo(obj, routine)
+  TYPE(CSRMatrix_), INTENT(IN) :: obj
+  !! matrix with SuperLU data, obj%slu is associated
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+
+  INTEGER(I4B) :: n, info
+
+  info = obj%slu%info
+  IF (info .EQ. 0) RETURN
+
+  n = CSRMatrixSize(obj, 2)
+
+  IF (info .LT. 0) THEN
+    CALL ErrorMsg(msg="dgssvx: argument "//ToString(-info)// &
+                  " has an illegal value; x is not computed", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+  ELSE IF (info .LE. n) THEN
+    CALL ErrorMsg(msg="dgssvx: U("//ToString(info)//", "// &
+                  ToString(info)//") is exactly zero, the matrix is "// &
+                  "singular; x is not computed", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+  ELSE IF (info .EQ. n + 1) THEN
+    CALL ErrorMsg(msg="dgssvx: the matrix is singular to working "// &
+                  "precision (rcond < machine epsilon); x may be "// &
+                  "inaccurate", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+  ELSE
+    CALL ErrorMsg(msg="dgssvx: memory allocation failed after "// &
+                  ToString(info - n)//" bytes; x is not computed", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+  END IF
+END SUBROUTINE ReportSuperluInfo
+#endif
 
 !----------------------------------------------------------------------------
 !                                                            InitiateSuperluA
@@ -791,6 +849,7 @@ END PROCEDURE obj_SetSuperluOptions
 
 MODULE PROCEDURE obj_SuperluDGSSVX
 #ifdef USE_SuperLU
+INTEGER(I4B) :: n, info
 
 IF (.NOT. ALLOCATED(obj%slu%perm_c)) THEN
   CALL SuperluError(msg="Superlu_::obj%slu%perm_c is not allocated", &
@@ -836,9 +895,24 @@ CALL dgssvx(options=obj%slu%options, A=obj%slu%A, perm_c=obj%slu%perm_c, &
             Glu=obj%slu%Glu, mem_usage=obj%slu%mem_usage, STAT=obj%slu%STAT, &
             lwork=obj%slu%lwork, info=obj%slu%info)
 
-obj%slu%isLInitiated = .TRUE.
-obj%slu%isUInitiated = .TRUE.
-obj%slu%isGluInitiated = .TRUE.
+! L and U exist after a factorization (info = 0), a zero pivot
+! (1 <= info <= n) or a small rcond (info = n + 1). For info < 0 dgssvx
+! returns before it touches L and U, so the flags stay as they are.
+! For info > n + 1 the memory allocation failed; L and U are not
+! created unless the stored factors were used (easifem/base#1000).
+n = CSRMatrixSize(obj, 2)
+info = obj%slu%info
+
+IF (info .GE. 0 .AND. info .LE. n + 1) THEN
+  obj%slu%isLInitiated = .TRUE.
+  obj%slu%isUInitiated = .TRUE.
+  obj%slu%isGluInitiated = .TRUE.
+ELSE IF (info .GT. n + 1 .AND. &
+         obj%slu%options%Fact .NE. Fact_t%FACTORED) THEN
+  obj%slu%isLInitiated = .FALSE.
+  obj%slu%isUInitiated = .FALSE.
+  obj%slu%isGluInitiated = .FALSE.
+END IF
 
 #else
 
@@ -982,7 +1056,7 @@ END PROCEDURE obj_SuperluDeallocate
 MODULE PROCEDURE obj_LinSolve1
 #ifdef USE_SuperLU
 LOGICAL(LGT) :: isFactored0, isTranspose0, isFreeFactors0
-INTEGER(I4B) :: Trans0
+INTEGER(I4B) :: Trans0, Fact0
 REAL(DFP) :: DiagPivotThresh0
 INTEGER(I4B) :: ColPerm0
 INTEGER(I4B) :: IterRefine0
@@ -1055,11 +1129,18 @@ ELSE
   ELSE
     ! factor again (Fact = SamePattern); the sparsity is the same, so the
     ! work arrays of InitiateSuperluDGSSVXParam are kept
+    ! without factors (freed, or a failed factorization) perm_c may be
+    ! invalid, so dgssvx orders again with DOFACT (easifem/base#1000)
+    IF (a%slu%isLInitiated .AND. a%slu%isUInitiated) THEN
+      Fact0 = Fact_t%SamePattern
+    ELSE
+      Fact0 = Fact_t%DOFACT
+    END IF
     CALL DestroySuperluLU(obj=a)
     CALL SetSuperluA(obj=a)
     CALL SetSuperluRHS(obj=a, rhs=b)
     CALL SetSuperluOptions(obj=a, equil=Equil0, trans=Trans0, &
-                           colPerm=ColPerm0, fact=Fact_t%SamePattern, &
+                           colPerm=ColPerm0, fact=Fact0, &
                            iterRefine=IterRefine0, pivotGrowth=PivotGrowth0, &
                            diagPivotThresh=DiagPivotThresh0, &
                            symmetricMode=SymmetricMode0, &
@@ -1071,7 +1152,12 @@ END IF
 
 CALL SuperluDGSSVX(obj=a)
 CALL Copy(x=a%slu%sol(:, 1), y=x)
-IF (PRESENT(info)) info = a%slu%info
+! a failed solve is reported when info is absent (easifem/base#1000)
+IF (PRESENT(info)) THEN
+  info = a%slu%info
+ELSE
+  CALL ReportSuperluInfo(obj=a, routine="obj_LinSolve1()")
+END IF
 CALL SuperluDisplayStat(obj=a)
 
 isFreeFactors0 = input(option=isFreeFactors, default=.FALSE.)
@@ -1093,7 +1179,7 @@ END PROCEDURE obj_LinSolve1
 MODULE PROCEDURE obj_LinSolve2
 #ifdef USE_SuperLU
 LOGICAL(LGT) :: isFactored0, isTranspose0, isFreeFactors0
-INTEGER(I4B) :: Trans0
+INTEGER(I4B) :: Trans0, Fact0
 REAL(DFP) :: DiagPivotThresh0
 INTEGER(I4B) :: ColPerm0
 INTEGER(I4B) :: IterRefine0
@@ -1168,12 +1254,19 @@ ELSE
   ELSE
     ! factor again (Fact = SamePattern); the sparsity is the same, so the
     ! work arrays of InitiateSuperluDGSSVXParam are kept
+    ! without factors (freed, or a failed factorization) perm_c may be
+    ! invalid, so dgssvx orders again with DOFACT (easifem/base#1000)
+    IF (a%slu%isLInitiated .AND. a%slu%isUInitiated) THEN
+      Fact0 = Fact_t%SamePattern
+    ELSE
+      Fact0 = Fact_t%DOFACT
+    END IF
     CALL DestroySuperluLU(obj=a)
     CALL SetSuperluA(obj=a)
     CALL SetSuperluRHS(obj=a, rhs=b)
     ! all options at every call, as in LinSolve1 (easifem/base#999)
     CALL SetSuperluOptions(obj=a, equil=Equil0, trans=Trans0, &
-                           colPerm=ColPerm0, fact=Fact_t%SamePattern, &
+                           colPerm=ColPerm0, fact=Fact0, &
                            iterRefine=IterRefine0, pivotGrowth=PivotGrowth0, &
                            diagPivotThresh=DiagPivotThresh0, &
                            symmetricMode=SymmetricMode0, &
@@ -1188,7 +1281,12 @@ nrhs = SIZE(b, 2)
 DO ii = 1, nrhs
   CALL Copy(x=a%slu%sol(:, ii), y=x(:, ii))
 END DO
-IF (PRESENT(info)) info = a%slu%info
+! a failed solve is reported when info is absent (easifem/base#1000)
+IF (PRESENT(info)) THEN
+  info = a%slu%info
+ELSE
+  CALL ReportSuperluInfo(obj=a, routine="obj_LinSolve2()")
+END IF
 CALL SuperluDisplayStat(obj=a)
 
 isFreeFactors0 = input(option=isFreeFactors, default=.FALSE.)
@@ -1210,7 +1308,7 @@ END PROCEDURE obj_LinSolve2
 MODULE PROCEDURE obj_LinSolve3
 #ifdef USE_SuperLU
 LOGICAL(LGT) :: isFactored0, isTranspose0, isFreeFactors0
-INTEGER(I4B) :: Trans0
+INTEGER(I4B) :: Trans0, Fact0
 REAL(DFP) :: DiagPivotThresh0
 INTEGER(I4B) :: ColPerm0
 INTEGER(I4B) :: IterRefine0
@@ -1283,12 +1381,19 @@ ELSE
   ELSE
     ! factor again (Fact = SamePattern); the sparsity is the same, so the
     ! work arrays of InitiateSuperluDGSSVXParam are kept
+    ! without factors (freed, or a failed factorization) perm_c may be
+    ! invalid, so dgssvx orders again with DOFACT (easifem/base#1000)
+    IF (a%slu%isLInitiated .AND. a%slu%isUInitiated) THEN
+      Fact0 = Fact_t%SamePattern
+    ELSE
+      Fact0 = Fact_t%DOFACT
+    END IF
     CALL DestroySuperluLU(obj=a)
     CALL SetSuperluA(obj=a)
     CALL SetSuperluRHS(obj=a, rhs=b)
     ! all options at every call, as in LinSolve1 (easifem/base#999)
     CALL SetSuperluOptions(obj=a, equil=Equil0, trans=Trans0, &
-                           colPerm=ColPerm0, fact=Fact_t%SamePattern, &
+                           colPerm=ColPerm0, fact=Fact0, &
                            iterRefine=IterRefine0, pivotGrowth=PivotGrowth0, &
                            diagPivotThresh=DiagPivotThresh0, &
                            symmetricMode=SymmetricMode0, &
@@ -1300,7 +1405,12 @@ END IF
 
 CALL SuperluDGSSVX(obj=a)
 CALL Copy(x=a%slu%sol(:, 1), y=b)
-IF (PRESENT(info)) info = a%slu%info
+! a failed solve is reported when info is absent (easifem/base#1000)
+IF (PRESENT(info)) THEN
+  info = a%slu%info
+ELSE
+  CALL ReportSuperluInfo(obj=a, routine="obj_LinSolve3()")
+END IF
 CALL SuperluDisplayStat(obj=a)
 
 isFreeFactors0 = input(option=isFreeFactors, default=.FALSE.)
@@ -1320,7 +1430,7 @@ END PROCEDURE obj_LinSolve3
 MODULE PROCEDURE obj_LinSolve4
 #ifdef USE_SuperLU
 LOGICAL(LGT) :: isFactored0, isTranspose0, isFreeFactors0
-INTEGER(I4B) :: Trans0
+INTEGER(I4B) :: Trans0, Fact0
 REAL(DFP) :: DiagPivotThresh0
 INTEGER(I4B) :: ColPerm0
 INTEGER(I4B) :: IterRefine0
@@ -1396,12 +1506,19 @@ ELSE
   ELSE
     ! factor again (Fact = SamePattern); the sparsity is the same, so the
     ! work arrays of InitiateSuperluDGSSVXParam are kept
+    ! without factors (freed, or a failed factorization) perm_c may be
+    ! invalid, so dgssvx orders again with DOFACT (easifem/base#1000)
+    IF (a%slu%isLInitiated .AND. a%slu%isUInitiated) THEN
+      Fact0 = Fact_t%SamePattern
+    ELSE
+      Fact0 = Fact_t%DOFACT
+    END IF
     CALL DestroySuperluLU(obj=a)
     CALL SetSuperluA(obj=a)
     CALL SetSuperluRHS(obj=a, rhs=b)
     ! all options at every call, as in LinSolve1 (easifem/base#999)
     CALL SetSuperluOptions(obj=a, equil=Equil0, trans=Trans0, &
-                           colPerm=ColPerm0, fact=Fact_t%SamePattern, &
+                           colPerm=ColPerm0, fact=Fact0, &
                            iterRefine=IterRefine0, pivotGrowth=PivotGrowth0, &
                            diagPivotThresh=DiagPivotThresh0, &
                            symmetricMode=SymmetricMode0, &
@@ -1416,7 +1533,12 @@ nrhs = SIZE(b, 2)
 DO ii = 1, nrhs
   CALL Copy(x=a%slu%sol(:, ii), y=b(:, ii))
 END DO
-IF (PRESENT(info)) info = a%slu%info
+! a failed solve is reported when info is absent (easifem/base#1000)
+IF (PRESENT(info)) THEN
+  info = a%slu%info
+ELSE
+  CALL ReportSuperluInfo(obj=a, routine="obj_LinSolve4()")
+END IF
 CALL SuperluDisplayStat(obj=a)
 
 isFreeFactors0 = input(option=isFreeFactors, default=.FALSE.)
