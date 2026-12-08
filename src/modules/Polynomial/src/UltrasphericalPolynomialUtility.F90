@@ -987,13 +987,17 @@ END INTERFACE UltrasphericalEvalAll
 ! degree 0 to `n`.
 ! Each row belongs to one point of `x`.
 ! Column `j+1` holds the polynomial of degree `j`.
-! The routine first sets the whole of `ans` to zero.
-! Then it writes the leading `nrow` rows and `ncol` columns.
+! The routine writes only the leading `nrow` rows and `ncol` columns.
+! Other entries of `ans` keep their values.
 ! If `n < 0`, it sets `nrow` and `ncol` to zero and writes nothing else.
 !
 ! @note
 ! `ans` must have at least `SIZE(x)` rows and `n+1` columns.
 ! @endnote
+!
+! Changes:
+!   2026-12-08: Entries outside the leading block keep their values.
+!   Before, the routine set the whole of `ans` to zero.
 !
 ! Formula:
 !   $$ ans_{i,j+1} = p_j(x_i), \quad 0 \le j \le n $$
@@ -1002,6 +1006,7 @@ END INTERFACE UltrasphericalEvalAll
 !
 ! - [test 1](|base|Polynomial/examples/UltrasphericalEvalAll__test_1.F90)
 ! - [test 3](|base|Polynomial/examples/UltrasphericalEvalAll__test_3.F90)
+!   checks that entries outside the leading block keep their values
 !
 ! See also: [[UltrasphericalEvalAll2]], [[UltrasphericalEvalAll1_]]
 

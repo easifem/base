@@ -433,8 +433,7 @@ END INTERFACE
 ! for point `x(i)`. Column `j` is for the function of degree `j - 1`.
 !
 ! This routine does not allocate. The caller sets the size of `ans`.
-! Other entries of `ans` stay unchanged, except for `Ultraspherical`.
-! That family first sets all of `ans` to zero.
+! Other entries of `ans` stay unchanged.
 !
 ! `orthopol` selects the family. It is a component of `poly`, which is
 ! `TypePolynomialOpt` from `BaseType`. The families are `Monomial`,

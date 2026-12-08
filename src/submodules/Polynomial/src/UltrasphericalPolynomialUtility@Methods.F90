@@ -459,9 +459,6 @@ nrow = 0
 ncol = 0
 IF (n < 0) RETURN
 
-! FIXME: What is this?
-ans = 0.0_DFP
-
 nrow = SIZE(x)
 ncol = n + 1
 ans(1:nrow, 1) = 1.0_DFP
