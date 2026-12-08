@@ -495,6 +495,7 @@ END PROCEDURE JacobiQuadrature
 
 MODULE PROCEDURE JacobiEvalAll1
 INTEGER(I4B) :: tsize
+ans = 0.0_DFP
 CALL JacobiEvalAll1_(n=n, x=x, alpha=alpha, beta=beta, ans=ans, tsize=tsize)
 END PROCEDURE JacobiEvalAll1
 
@@ -557,6 +558,7 @@ END PROCEDURE JacobiEvalAll1_
 
 MODULE PROCEDURE JacobiEvalAll2
 INTEGER(I4B) :: nrow, ncol
+ans = 0.0_DFP
 CALL JacobiEvalAll2_(n=n, alpha=alpha, beta=beta, x=x, ans=ans, nrow=nrow, &
                      ncol=ncol)
 END PROCEDURE JacobiEvalAll2
@@ -737,6 +739,7 @@ REAL(DFP) :: t, b1, b2
 INTEGER(I4B) :: j
 REAL(DFP), DIMENSION(0:n + 1) :: A, B, C
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 IF (alpha .LE. -1.0_DFP) RETURN
 IF (beta .LE. -1.0_DFP) RETURN
@@ -765,6 +768,7 @@ REAL(DFP), DIMENSION(SIZE(x)) :: t, b1, b2
 INTEGER(I4B) :: j
 REAL(DFP), DIMENSION(0:n + 1) :: A, B, C
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 IF (alpha .LE. -1.0_DFP) RETURN
 IF (beta .LE. -1.0_DFP) RETURN
@@ -791,6 +795,8 @@ END PROCEDURE JacobiEvalSum2
 MODULE PROCEDURE JacobiGradientEval1
 ! d/dx P_n^(a,b) = (n+a+b+1)/2 * P_{n-1}^(a+1,b+1)
 ans = 0.0_DFP
+IF (alpha <= -1.0_DFP) RETURN
+IF (beta <= -1.0_DFP) RETURN
 IF (n < 1) RETURN
 ans = 0.5_DFP * (REAL(n, kind=DFP) + alpha + beta + 1.0_DFP) &
       * JacobiEval(n=n - 1, alpha=alpha + 1.0_DFP, beta=beta + 1.0_DFP, &
@@ -804,6 +810,8 @@ END PROCEDURE JacobiGradientEval1
 MODULE PROCEDURE JacobiGradientEval2
 ! d/dx P_n^(a,b) = (n+a+b+1)/2 * P_{n-1}^(a+1,b+1)
 ans = 0.0_DFP
+IF (alpha <= -1.0_DFP) RETURN
+IF (beta <= -1.0_DFP) RETURN
 IF (n < 1) RETURN
 ans = 0.5_DFP * (REAL(n, kind=DFP) + alpha + beta + 1.0_DFP) &
       * JacobiEval(n=n - 1, alpha=alpha + 1.0_DFP, beta=beta + 1.0_DFP, &
@@ -901,6 +909,7 @@ REAL(DFP) :: t, b1, b2, Ac, A1, A2, a10, a11, a12, a20, a21, j
 REAL(DFP), PARAMETER :: c = 0.5_DFP
 INTEGER(I4B) :: i
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 IF (alpha .LE. -1.0_DFP) RETURN
 IF (beta .LE. -1.0_DFP) RETURN
@@ -913,18 +922,18 @@ DO i = n - 1, 0, -1
   !!
   !! Recurrence coeff
   !!
-  Ac = j + 2 + alpha + beta; 
-  a10 = (2 * j + 3 + alpha + beta) / ((2 * j + 2) * (j + 3 + alpha + beta)); 
-  a11 = (2 * j + 4 + alpha + beta) * x; 
-  a12 = ((alpha - beta) * (alpha + beta + 2)) / (alpha + beta + 2 * j + 2); 
-  A1 = a10 * (a11 + a12); 
+  Ac = j + 2 + alpha + beta;
+  a10 = (2 * j + 3 + alpha + beta) / ((2 * j + 2) * (j + 3 + alpha + beta));
+  a11 = (2 * j + 4 + alpha + beta) * x;
+  a12 = ((alpha - beta) * (alpha + beta + 2)) / (alpha + beta + 2 * j + 2);
+  A1 = a10 * (a11 + a12);
   a20 = -(j + 2 + alpha) * (j + 2 + beta) &
-      & / ((j + 2) * (alpha + beta + j + 4)); 
-  a21 = (alpha + beta + 2 * j + 6) / (alpha + beta + 2 * j + 4); 
-  A2 = a20 * a21; 
-  t = A1 * b1 + A2 * b2 + Ac * coeff(i + 1); 
-  b2 = b1; 
-  b1 = t; 
+      & / ((j + 2) * (alpha + beta + j + 4));
+  a21 = (alpha + beta + 2 * j + 6) / (alpha + beta + 2 * j + 4);
+  A2 = a20 * a21;
+  t = A1 * b1 + A2 * b2 + Ac * coeff(i + 1);
+  b2 = b1;
+  b1 = t;
 END DO
 
 ans = c * b1
@@ -941,6 +950,7 @@ REAL(DFP), DIMENSION(SIZE(x)) :: a11, A1, t, b1, b2
 REAL(DFP), PARAMETER :: c = 0.5_DFP
 INTEGER(I4B) :: i
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 IF (alpha .LE. -1.0_DFP) RETURN
 IF (beta .LE. -1.0_DFP) RETURN
@@ -978,16 +988,14 @@ MODULE PROCEDURE JacobiGradientEvalSum3
 REAL(DFP) :: t, b1, b2, Ac, A1, A2, a10, a11, a12, a20, a21, c, s
 INTEGER(I4B) :: i, j
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 IF (alpha .LE. -1.0_DFP) RETURN
 IF (beta .LE. -1.0_DFP) RETURN
 
 ! The recurrence below divides by 0 for k = 0 when alpha + beta is
 ! 0 or -1, so k = 0 uses JacobiEvalSum. A negative k gives 0.
-IF (k .LT. 0) THEN
-  ans = 0.0_DFP
-  RETURN
-END IF
+IF (k .LT. 0) RETURN
 
 IF (k .EQ. 0) THEN
   ans = JacobiEvalSum(n=n, alpha=alpha, beta=beta, x=x, coeff=coeff)
@@ -1036,16 +1044,14 @@ REAL(DFP) :: Ac, A2, a10, a12, a20, a21, c, s
 REAL(DFP), DIMENSION(SIZE(x)) :: a11, A1, t, b1, b2
 INTEGER(I4B) :: i, j
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 IF (alpha .LE. -1.0_DFP) RETURN
 IF (beta .LE. -1.0_DFP) RETURN
 
 ! The recurrence below divides by 0 for k = 0 when alpha + beta is
 ! 0 or -1, so k = 0 uses JacobiEvalSum. A negative k gives 0.
-IF (k .LT. 0) THEN
-  ans = 0.0_DFP
-  RETURN
-END IF
+IF (k .LT. 0) RETURN
 
 IF (k .EQ. 0) THEN
   ans = JacobiEvalSum(n=n, alpha=alpha, beta=beta, x=x, coeff=coeff)

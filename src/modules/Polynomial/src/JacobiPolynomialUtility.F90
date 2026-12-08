@@ -878,8 +878,7 @@ END INTERFACE
 ! `(1-x)^alpha (1+x)^beta`.
 !
 ! @warning
-! If `alpha <= -1` or `beta <= -1`, the function returns without setting
-! the result. The result then has no meaning.
+! If `alpha <= -1` or `beta <= -1`, every entry of the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -970,8 +969,7 @@ END INTERFACE JacobiEvalAll_
 ! `(1-x)^alpha (1+x)^beta`.
 !
 ! @warning
-! If `alpha <= -1` or `beta <= -1`, the function returns without setting
-! the result. The result then has no meaning.
+! If `alpha <= -1` or `beta <= -1`, every entry of the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -1146,8 +1144,7 @@ END INTERFACE JacobiEval
 ! Each polynomial has its own coefficient in `coeff`.
 !
 ! @warning
-! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
-! without setting the result. The result then has no meaning.
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -1160,6 +1157,8 @@ END INTERFACE JacobiEval
 !
 ! - [test 2](|base|Polynomial/examples/JacobiEvalSum_test_2.F90)
 !   with one point, `alpha /= beta` and `n = 0`
+! - [test 3](|base|Polynomial/examples/JacobiEvalSum_test_3.F90)
+!   with invalid input, the result is 0
 !
 ! See also: [[JacobiEvalSum2]]
 
@@ -1192,8 +1191,7 @@ END INTERFACE JacobiEvalSum
 ! point of `x`. Each polynomial has its own coefficient in `coeff`.
 !
 ! @warning
-! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
-! without setting the result. The result then has no meaning.
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -1207,6 +1205,8 @@ END INTERFACE JacobiEvalSum
 ! - [test 1](|base|Polynomial/examples/JacobiEvalSum_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiEvalSum_test_2.F90)
 !   with `alpha /= beta` and `n = 0`
+! - [test 3](|base|Polynomial/examples/JacobiEvalSum_test_3.F90)
+!   with invalid input, the result is 0
 !
 ! See also: [[JacobiEvalSum1]]
 
@@ -1244,13 +1244,13 @@ END INTERFACE JacobiEvalSum
 ! `alpha + beta = -1`.
 !
 ! @warning
-! The function does not check `alpha` and `beta`. If `alpha <= -1` or
-! `beta <= -1`, the result has no meaning.
+! If `alpha <= -1` or `beta <= -1`, the result is 0.
 ! @endwarning
 !
 ! Changes:
 !   2026-12-08: use the derivative identity; this fixes NaN for
 !   `alpha + beta = -1`. The result is zero for `n < 0`.
+!   2026-12-08: the result is zero for `alpha <= -1` or `beta <= -1`.
 !
 ! Returns:
 !   ans : REAL(DFP) - derivative value
@@ -1301,13 +1301,13 @@ END INTERFACE JacobiGradientEval
 ! `alpha + beta = -1`.
 !
 ! @warning
-! The function does not check `alpha` and `beta`. If `alpha <= -1` or
-! `beta <= -1`, the result has no meaning.
+! If `alpha <= -1` or `beta <= -1`, every result is 0.
 ! @endwarning
 !
 ! Changes:
 !   2026-12-08: use the derivative identity; this fixes NaN for
 !   `alpha + beta = -1`. The result is zero for `n < 0`.
+!   2026-12-08: the result is zero for `alpha <= -1` or `beta <= -1`.
 !
 ! Returns:
 !   ans : REAL(DFP) - vector of size `SIZE(x)`
@@ -1587,8 +1587,7 @@ END INTERFACE JacobiGradientEvalAll_
 ! multiplied by its coefficient in `coeff`.
 !
 ! @warning
-! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
-! without setting the result. The result then has no meaning.
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -1635,8 +1634,7 @@ END INTERFACE JacobiGradientEvalSum
 ! `n`, each multiplied by its coefficient in `coeff`.
 !
 ! @warning
-! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
-! without setting the result. The result then has no meaning.
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -1687,8 +1685,7 @@ END INTERFACE JacobiGradientEvalSum
 ! the value of the expansion, from [[JacobiEvalSum]].
 !
 ! @warning
-! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
-! without setting the result. The result then has no meaning.
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -1742,8 +1739,7 @@ END INTERFACE JacobiGradientEvalSum
 ! is the value of the expansion, from [[JacobiEvalSum]].
 !
 ! @warning
-! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
-! without setting the result. The result then has no meaning.
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the result is 0.
 ! @endwarning
 !
 ! Returns:
