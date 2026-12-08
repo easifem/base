@@ -53,9 +53,10 @@ REAL(DFP) :: avar, bvar
 !!
 SELECT CASE (n)
 CASE (0_I4B)
-  avar = pi * GAMMA(2.0_DFP * lambda)
-  bvar = (GAMMA(lambda))**2 * lambda * 2.0_DFP**(2.0_DFP * lambda - 1.0_DFP)
-  ans = avar / bvar
+  ! Integral of the weight, sqrt(pi) Gamma(lambda+1/2) / Gamma(lambda+1).
+  ! Regular for lambda > -1/2 (also lambda = 0); LOG_GAMMA avoids overflow.
+  ans = SQRT(pi) * EXP(LOG_GAMMA(lambda + 0.5_DFP) &
+                       - LOG_GAMMA(lambda + 1.0_DFP))
 CASE (1_I4B)
   ans = 0.5_DFP / (1.0_DFP + lambda)
 CASE DEFAULT
@@ -77,9 +78,10 @@ IF (n .LE. 0) RETURN
 !!
 alphaCoeff = 0.0_DFP
 !!
-avar = pi * GAMMA(2.0_DFP * lambda)
-bvar = (GAMMA(lambda))**2 * lambda * 2.0_DFP**(2.0_DFP * lambda - 1.0_DFP)
-betaCoeff(0) = avar / bvar
+! Integral of the weight, sqrt(pi) Gamma(lambda+1/2) / Gamma(lambda+1).
+! Regular for lambda > -1/2 (also lambda = 0); LOG_GAMMA avoids overflow.
+betaCoeff(0) = SQRT(pi) * EXP(LOG_GAMMA(lambda + 0.5_DFP) &
+                              - LOG_GAMMA(lambda + 1.0_DFP))
 !!
 IF (n .EQ. 1) RETURN
 !!

@@ -125,12 +125,19 @@ END INTERFACE
 ! For `n = 0`, it returns the integral of the weight.
 ! For `n >= 1`, it returns the ratio of the monic squared norms of
 ! degree `n` and `n-1`.
+! The function works for every `lambda > -0.5`, also for `lambda = 0`.
+! For `lambda = 0`, `beta_0` is `pi`.
+!
+! Changes:
+!   2026-12-08: `beta_0` uses a form that is regular at `lambda = 0` and
+!   does not overflow for large `lambda`. Before, it was not finite there.
 !
 ! Returns:
 !   ans : REAL(DFP) - coefficient `beta_n`
 !
 ! Formula:
-!   $$ \beta_0 = \int_{-1}^{1} w(x)\,dx, \quad
+!   $$ \beta_0 = \int_{-1}^{1} w(x)\,dx
+!   = \frac{\sqrt{\pi}\,\Gamma(\lambda+1/2)}{\Gamma(\lambda+1)}, \quad
 !   \beta_1 = \frac{1}{2(1+\lambda)} $$
 !   $$ \beta_n = \frac{n(2\lambda+n-1)}{4(n+\lambda)(n+\lambda-1)},
 !   \quad n \ge 2 $$
@@ -139,6 +146,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/UltrasphericalBeta_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/UltrasphericalBeta_test_2.F90)
+! - [test 3](|base|Polynomial/examples/UltrasphericalBeta_test_3.F90)
+!   `beta_0` at `lambda = 0` and at large `lambda`
 !
 ! See also: [[UltrasphericalAlpha]], [[GetUltrasphericalRecurrenceCoeff]]
 
@@ -147,7 +156,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: n
     !! index of the coefficient, `n >= 0`
     REAL(DFP), INTENT(IN) :: lambda
-    !! lambda should be greater than -0.5 and not zero
+    !! lambda should be greater than -0.5
     REAL(DFP) :: ans
     !! value of `beta_n`
   END FUNCTION UltrasphericalBeta
@@ -165,9 +174,15 @@ END INTERFACE
 ! recurrence of the ultraspherical polynomials.
 ! Every entry of `alphaCoeff` is zero.
 ! The entry `betaCoeff(0)` holds the integral of the weight.
+! The routine works for every `lambda > -0.5`, also for `lambda = 0`.
 !
 ! The arrays start at index zero and hold `n` values.
 ! If `n <= 0`, the routine returns without writing anything.
+!
+! Changes:
+!   2026-12-08: `betaCoeff(0)` uses a form that is regular at
+!   `lambda = 0` and does not overflow for large `lambda`. Before, it was
+!   not finite there.
 !
 ! Formula:
 !   $$ \pi_{j+1} = (x-\alpha_j)\,\pi_j - \beta_j\,\pi_{j-1} $$
@@ -175,6 +190,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/GetUltrasphericalRecurrenceCoeff_test_1.F90)
+! - [test 2](|base|Polynomial/examples/GetUltrasphericalRecurrenceCoeff_test_2.F90)
+!   `lambda = 0`
 !
 ! See also: [[UltrasphericalAlpha]], [[UltrasphericalBeta]]
 
@@ -184,7 +201,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: n
     !! number of coefficients, `n >= 1`
     REAL(DFP), INTENT(IN) :: lambda
-    !! lambda should be greater than -0.5 and not zero
+    !! lambda should be greater than -0.5
     REAL(DFP), INTENT(OUT) :: alphaCoeff(0:n - 1)
     !! diagonal coefficients, all zero
     REAL(DFP), INTENT(OUT) :: betaCoeff(0:n - 1)
