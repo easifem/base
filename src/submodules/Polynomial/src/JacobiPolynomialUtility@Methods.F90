@@ -1182,7 +1182,12 @@ DO ii = n - 1, 1, -1
   jj = REAL(ii, KIND=DFP)
   tnab = 2.0 * jj + ab
   nab = jj + ab
-  c = 2.0 * (jj + ab) / (tnab - 1.0) / tnab
+  IF (ii .EQ. 1) THEN
+    ! simplified form; avoids 0/0 when alpha + beta = -1
+    c = 2.0_DFP / (ab + 2.0_DFP)
+  ELSE
+    c = 2.0_DFP * (jj + ab) / (tnab - 1.0_DFP) / tnab
+  END IF
   b = 2.0 * amb / tnab / (tnab + 2.0)
   a = -2.0 * (jj+alpha+1.0)*(jj+beta+1.0) / (nab+1.0) / (tnab+2.0)/(tnab+3.0)
   ans(ii - 1) = (coeff(ii) - b * ans(ii) - a * ans(ii + 1)) / c

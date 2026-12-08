@@ -2202,6 +2202,11 @@ END INTERFACE JacobiInvTransform
 ! The derivative has degree `n - 1`, so the last entry `ans(n)` is
 ! always zero.
 ! If `n` is 0, the result is zero.
+! The function also works for `alpha + beta = -1`.
+!
+! Changes:
+!   2026-12-08: use the simplified coefficient for degree 0; this fixes
+!   NaN for `alpha + beta = -1`.
 !
 ! Returns:
 !   ans : REAL(DFP) - derivative coefficients, indexed from 0 to `n`
@@ -2213,6 +2218,8 @@ END INTERFACE JacobiInvTransform
 !
 ! - [test 1](|base|Polynomial/examples/JacobiGradientCoeff_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiGradientCoeff_test_2.F90)
+! - [test 3](|base|Polynomial/examples/JacobiGradientCoeff_test_3.F90)
+!   with `alpha + beta = -1` and `n = 3`
 !
 ! See also: [[JacobiTransform]], [[JacobiInvTransform]]
 
