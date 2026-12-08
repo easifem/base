@@ -102,7 +102,9 @@ END INTERFACE
 ! 1. Allocate `ipar` and `fpar` with size 13 if they are not allocated.
 ! 2. Set the preconditioner, the convergence test, the Krylov subspace
 !    size, the maximum number of iterations and the tolerances.
-! 3. Allocate `W` for the solver `solverName` if `W` is not allocated.
+! 3. Set `ipar(4)` to the workspace size that the solver `solverName`
+!    needs for `n` rows.
+! 4. Allocate `W` with this size if `W` is not allocated or is smaller.
 !
 ! The defaults are as follows.
 !
@@ -116,8 +118,8 @@ END INTERFACE
 ! - `rtol` and `atol`: `1.0D-10`
 !
 ! @note
-! `W` is sized only when it is not allocated.
-! To change the solver, deallocate `W` before the call.
+! A `W` that is already large enough keeps its size and is not
+! reallocated. You can call this routine in a loop with the same `W`.
 ! @endnote
 !
 ! @note
@@ -125,9 +127,15 @@ END INTERFACE
 ! Keep the default `preconditionOption`.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-08: `ipar(4)` is always set, and `W` grows when it is
+!     too small. Before, the routine set both only when `W` was not
+!     allocated.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_2.F90)
 !
 ! See also: [[CSRMatrix_CG]], [[CSRMatrix_GMRES]], [[CSRMatrix_BiCGStab]]
 
@@ -142,7 +150,7 @@ INTERFACE CSRMatrixLinSolveInitiate
     !! real parameters of the solver, allocated with size 13 if needed
     !! `fpar(1)` is `rtol` and `fpar(2)` is `atol`
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: W(:)
-    !! workspace of the solver, allocated if not yet allocated
+    !! workspace of the solver, allocated if not allocated or too small
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows of the matrix
     INTEGER(I4B), OPTIONAL, INTENT(in) :: solverName

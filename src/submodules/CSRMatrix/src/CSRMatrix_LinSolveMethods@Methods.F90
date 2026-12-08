@@ -448,6 +448,11 @@ SUBROUTINE AllocateWorkSpace(W, IPAR, solverName, n)
   CASE DEFAULT
   END SELECT
   IPAR(4) = i
+  ! Keep a W that is already large enough, so that W is not
+  ! reallocated when Initiate is called in a loop
+  IF (ALLOCATED(W)) THEN
+    IF (SIZE(W) .GE. i) RETURN
+  END IF
   CALL Reallocate(W, i)
 END SUBROUTINE AllocateWorkSpace
 
@@ -488,9 +493,8 @@ fpar(1) = Input(option=rtol, default=default_rtol)
 fpar(2) = Input(option=atol, default=default_atol)
 solvername0 = Input(default=TypeSolverNameOpt%cg, option=solverName)
 
-IF (.NOT. ALLOCATED(W)) THEN
-  CALL AllocateWorkSpace(W, ipar, solvername0, n)
-END IF
+! Always set ipar(4); W grows only when it is too small
+CALL AllocateWorkSpace(W, ipar, solvername0, n)
 END PROCEDURE CSRMatrix_LinSolve_Initiate
 
 !----------------------------------------------------------------------------
