@@ -8,8 +8,7 @@
 !   compile.
 !
 !   The ordering is set by hand, so the test does not need Metis.
-!   Display writes PERM and IPERM to the given unit. The name of the
-!   ordering goes to the standard output.
+!   Display writes PERM and IPERM to the given unit.
 
 PROGRAM main
 USE BaseType, ONLY: SparseMatrixReOrdering_

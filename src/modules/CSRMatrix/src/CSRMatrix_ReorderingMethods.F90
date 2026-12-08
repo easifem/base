@@ -72,21 +72,21 @@ END INTERFACE NestedDissect
 ! date: 2021-07-28
 ! summary: Displays the content of a `SparseMatrixReOrdering_`
 !
-! Prints the name of the ordering, then `PERM`, then `IPERM`.
-!
-! @note
-! The name is always written to the standard output. Only `PERM` and
-! `IPERM` go to `unitNo`. The argument `msg` is not used.
-! @endnote
+! Prints `msg`, then the name of the ordering, then `PERM` and `IPERM`.
+! All lines go to `unitNo`.
 !
 ! Changes:
 !
 ! - 2026-12-08: The generic `Display` of this module is now public.
 !   Before, user code could not call this routine.
+! - 2026-12-08: The routine prints `msg` and writes the name to
+!   `unitNo`. Before, it ignored `msg` and wrote the name to the
+!   standard output.
 !
 ! Examples
 !
 ! - [test 3](|base|CSRMatrix/examples/Display_test_3.F90)
+! - [test 4](|base|CSRMatrix/examples/Display_test_4.F90)
 !
 ! See also: [[csrMat_NestedDissect]]
 
@@ -95,7 +95,7 @@ INTERFACE
     TYPE(SparseMatrixReOrdering_), INTENT(IN) :: obj
     !! the ordering to display
     CHARACTER(*), INTENT(IN) :: msg
-    !! title message, currently not printed
+    !! title message, printed first
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitNo
     !! output unit, default is the standard output
   END SUBROUTINE csrMat_reorderDisplay
