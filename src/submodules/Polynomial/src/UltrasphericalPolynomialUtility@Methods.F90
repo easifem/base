@@ -1066,6 +1066,11 @@ PURE SUBROUTINE UltrasphericalDMatrixGL(n, lambda, x, D)
     END DO
   END DO
   !!
+  !! the nodal polynomial derivative at x(0) and x(n) is J / (lambda + 0.5)
+  !!
+  D(0, 1:n) = D(0, 1:n) / (lambda + 0.5_DFP)
+  D(n, 0:n - 1) = D(n, 0:n - 1) / (lambda + 0.5_DFP)
+  !!
 END SUBROUTINE UltrasphericalDMatrixGL
 
 !----------------------------------------------------------------------------
@@ -1117,6 +1122,10 @@ PURE SUBROUTINE UltrasphericalDMatrixGL2(n, lambda, x, D)
       END IF
     END DO
   END DO
+  !!
+  !! the nodal polynomial derivative at x(0) is J(0) / (lambda + 0.5)
+  !!
+  D(0, 1:n) = D(0, 1:n) / (lambda + 0.5_DFP)
   !!
   !! correct diagonal entries
   !!

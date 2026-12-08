@@ -1998,6 +1998,8 @@ END INTERFACE UltrasphericalGradientCoeff
 !
 ! - [test 1](|base|Polynomial/examples/UltrasphericalDMatrix_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/UltrasphericalDMatrix_test_2.F90)
+! - [test 3](|base|Polynomial/examples/UltrasphericalDMatrix_test_3.F90)
+!   Gauss Lobatto points for several `lambda`
 
 INTERFACE
   MODULE PURE FUNCTION UltrasphericalDMatrix1(n, lambda, x, quadType) &
