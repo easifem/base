@@ -763,60 +763,12 @@ END PROCEDURE JacobiEvalSum2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiGradientEval1
-!!
-INTEGER(I4B) :: ii
-REAL(DFP) :: j
-REAL(DFP) :: p, p_1, p_2
-REAL(DFP) :: ans_1, ans_2
-REAL(DFP) :: ab, amb, a1, a2, a3, b1, b2, b3
-!!
-IF (n < 0) THEN
-  RETURN
-END IF
-!!
-p = 1.0_DFP
+! d/dx P_n^(a,b) = (n+a+b+1)/2 * P_{n-1}^(a+1,b+1)
 ans = 0.0_DFP
-p_2 = p
-ans_2 = ans
-!!
-IF (n < 1) THEN
-  RETURN
-END IF
-!!
-!!
-ab = alpha + beta
-amb = alpha - beta
-p = 0.5 * (ab + 2.0) * x + 0.5 * amb
-ans = 0.5 * (ab + 2.0)
-!!
-DO ii = 2, n
-  !!
-  j = REAL(ii, KIND=DFP)
-  !!
-  p_1 = p
-  !!
-  a1 = (2*j+alpha+beta-1)*(2*j+alpha+beta)/(2*j*(j+alpha+beta)); 
-  a2 = (alpha * alpha - beta * beta) * (2 * j + alpha + beta - 1) &
-    & / (2 * j * (j + alpha + beta) * (2 * j + alpha + beta - 2)); 
-  a3 = (j - 1 + alpha) * (j - 1 + beta) * (2 * j + alpha + beta) &
-    & / (j * (j + alpha + beta) * (2 * j + alpha + beta - 2)); 
-  !!
-  p = (a1 * x + a2) * p - a3 * p_2
-  !!
-  p_2 = p_1
-  !!
-  ans_1 = ans
-  !!
-  j = j - 1.0
-  b1 = -2.0*(j+alpha)*(j+beta)/(j+ab)/(2.0*j+ab)/(2.0*j+ab+1.0)
-  b2 = 2.0 * amb / (2.0 * j + ab) / (2.0 * j + ab + 2.0)
-  b3 = 2.0 * (j + ab + 1.0) / (2.0 * j + ab + 1.0) / (2.0 * j + ab + 2.0)
-  !!
-  ans = (p_1 - b1 * ans_2 - b2 * ans_1) / b3
-  ans_2 = ans_1
-  !!
-END DO
-!!
+IF (n < 1) RETURN
+ans = 0.5_DFP * (REAL(n, kind=DFP) + alpha + beta + 1.0_DFP) &
+      * JacobiEval(n=n - 1, alpha=alpha + 1.0_DFP, beta=beta + 1.0_DFP, &
+                   x=x)
 END PROCEDURE JacobiGradientEval1
 
 !----------------------------------------------------------------------------
@@ -824,59 +776,12 @@ END PROCEDURE JacobiGradientEval1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiGradientEval2
-!!
-INTEGER(I4B) :: ii
-REAL(DFP) :: j
-REAL(DFP), DIMENSION(SIZE(x)) :: p, p_1, p_2, ans_1, ans_2
-REAL(DFP) :: ab, amb, a1, a2, a3, b1, b2, b3
-!!
-IF (n < 0) THEN
-  RETURN
-END IF
-!!
-p = 1.0_DFP
+! d/dx P_n^(a,b) = (n+a+b+1)/2 * P_{n-1}^(a+1,b+1)
 ans = 0.0_DFP
-p_2 = p
-ans_2 = ans
-!!
-IF (n < 1) THEN
-  RETURN
-END IF
-!!
-!!
-ab = alpha + beta
-amb = alpha - beta
-p = 0.5 * (ab + 2.0) * x + 0.5 * amb
-ans = 0.5 * (ab + 2.0)
-!!
-DO ii = 2, n
-  !!
-  j = REAL(ii, KIND=DFP)
-  !!
-  p_1 = p
-  !!
-  a1 = (2*j+alpha+beta-1)*(2*j+alpha+beta)/(2*j*(j+alpha+beta)); 
-  a2 = (alpha * alpha - beta * beta) * (2 * j + alpha + beta - 1) &
-    & / (2 * j * (j + alpha + beta) * (2 * j + alpha + beta - 2)); 
-  a3 = (j - 1 + alpha) * (j - 1 + beta) * (2 * j + alpha + beta) &
-    & / (j * (j + alpha + beta) * (2 * j + alpha + beta - 2)); 
-  !!
-  p = (a1 * x + a2) * p - a3 * p_2
-  !!
-  p_2 = p_1
-  !!
-  ans_1 = ans
-  !!
-  j = j - 1.0
-  b1 = -2.0*(j+alpha)*(j+beta)/(j+ab)/(2.0*j+ab)/(2.0*j+ab+1.0)
-  b2 = 2.0 * amb / (2.0 * j + ab) / (2.0 * j + ab + 2.0)
-  b3 = 2.0 * (j + ab + 1.0) / (2.0 * j + ab + 1.0) / (2.0 * j + ab + 2.0)
-  !!
-  ans = (p_1 - b1 * ans_2 - b2 * ans_1) / b3
-  ans_2 = ans_1
-  !!
-END DO
-!!
+IF (n < 1) RETURN
+ans = 0.5_DFP * (REAL(n, kind=DFP) + alpha + beta + 1.0_DFP) &
+      * JacobiEval(n=n - 1, alpha=alpha + 1.0_DFP, beta=beta + 1.0_DFP, &
+                   x=x)
 END PROCEDURE JacobiGradientEval2
 
 !----------------------------------------------------------------------------
@@ -894,45 +799,26 @@ END PROCEDURE JacobiGradientEvalAll1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiGradientEvalAll1_
-INTEGER(I4B) :: ii
-REAL(DFP) :: j
-REAL(DFP), DIMENSION(n + 1) :: p
-REAL(DFP) :: ab, amb, a1, a2, a3, b1, b2, b3
+! d/dx P_j^(a,b) = (j+a+b+1)/2 * P_{j-1}^(a+1,b+1)
+INTEGER(I4B) :: ii, tsize0
+REAL(DFP) :: ab
 
 tsize = 0
 
 IF (n < 0) RETURN
 
 tsize = n + 1
-
-p(1) = 1.0_DFP
-ans(1) = 0.0_DFP
+ans(1:tsize) = 0.0_DFP
 
 IF (n < 1) RETURN
 
 ab = alpha + beta
-amb = alpha - beta
-p(2) = 0.5 * (ab + 2.0) * x + 0.5 * amb
-ans(2) = 0.5 * (ab + 2.0)
 
-DO ii = 2, n
+CALL JacobiEvalAll_(n=n - 1, alpha=alpha + 1.0_DFP, beta=beta + 1.0_DFP, &
+                    x=x, ans=ans(2:), tsize=tsize0)
 
-  j = REAL(ii, KIND=DFP)
-
-  a1 = (2*j+alpha+beta-1)*(2*j+alpha+beta)/(2*j*(j+alpha+beta)); 
-  a2 = (alpha * alpha - beta * beta) * (2 * j + alpha + beta - 1) &
-       / (2 * j * (j + alpha + beta) * (2 * j + alpha + beta - 2)); 
-  a3 = (j - 1 + alpha) * (j - 1 + beta) * (2 * j + alpha + beta) &
-       / (j * (j + alpha + beta) * (2 * j + alpha + beta - 2)); 
-  p(ii + 1) = (a1 * x + a2) * p(ii) - a3 * p(ii - 1)
-
-  j = j - 1.0
-  b1 = -2.0*(j+alpha)*(j+beta)/(j+ab)/(2.0*j+ab)/(2.0*j+ab+1.0)
-  b2 = 2.0 * amb / (2.0 * j + ab) / (2.0 * j + ab + 2.0)
-  b3 = 2.0 * (j + ab + 1.0) / (2.0 * j + ab + 1.0) / (2.0 * j + ab + 2.0)
-
-  ans(ii + 1) = (p(ii) - b1 * ans(ii - 1) - b2 * ans(ii)) / b3
-
+DO ii = 1, n
+  ans(ii + 1) = 0.5_DFP * (REAL(ii, kind=DFP) + ab + 1.0_DFP) * ans(ii + 1)
 END DO
 
 END PROCEDURE JacobiGradientEvalAll1_
@@ -942,49 +828,9 @@ END PROCEDURE JacobiGradientEvalAll1_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiGradientEvalAll2
-!!
-INTEGER(I4B) :: ii
-REAL(DFP) :: j
-REAL(DFP), DIMENSION(SIZE(x), n + 1) :: p
-REAL(DFP) :: ab, amb, a1, a2, a3, b1, b2, b3
-!!
-IF (n < 0) THEN
-  RETURN
-END IF
-!!
-p(:, 1) = 1.0_DFP
-ans(:, 1) = 0.0_DFP
-!!
-IF (n < 1) THEN
-  RETURN
-END IF
-!!
-ab = alpha + beta
-amb = alpha - beta
-p(:, 2) = 0.5 * (ab + 2.0) * x + 0.5 * amb
-ans(:, 2) = 0.5 * (ab + 2.0)
-!!
-DO ii = 2, n
-  !!
-  j = REAL(ii, KIND=DFP)
-  !!
-  a1 = (2*j+alpha+beta-1)*(2*j+alpha+beta)/(2*j*(j+alpha+beta)); 
-  a2 = (alpha * alpha - beta * beta) * (2 * j + alpha + beta - 1) &
-    & / (2 * j * (j + alpha + beta) * (2 * j + alpha + beta - 2)); 
-  a3 = (j - 1 + alpha) * (j - 1 + beta) * (2 * j + alpha + beta) &
-    & / (j * (j + alpha + beta) * (2 * j + alpha + beta - 2)); 
-  !!
-  p(:, ii + 1) = (a1 * x + a2) * p(:, ii) - a3 * p(:, ii - 1)
-  !!
-  j = j - 1.0
-  b1 = -2.0*(j+alpha)*(j+beta)/(j+ab)/(2.0*j+ab)/(2.0*j+ab+1.0)
-  b2 = 2.0 * amb / (2.0 * j + ab) / (2.0 * j + ab + 2.0)
-  b3 = 2.0 * (j + ab + 1.0) / (2.0 * j + ab + 1.0) / (2.0 * j + ab + 2.0)
-  !!
-  ans(:, ii + 1) = (p(:, ii) - b1 * ans(:, ii - 1) - b2 * ans(:, ii)) / b3
-  !!
-END DO
-!!
+INTEGER(I4B) :: nrow, ncol
+CALL JacobiGradientEvalAll2_(n=n, alpha=alpha, beta=beta, x=x, ans=ans, &
+                             nrow=nrow, ncol=ncol)
 END PROCEDURE JacobiGradientEvalAll2
 
 !----------------------------------------------------------------------------
@@ -992,10 +838,9 @@ END PROCEDURE JacobiGradientEvalAll2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiGradientEvalAll2_
-INTEGER(I4B) :: ii
-REAL(DFP) :: j
-REAL(DFP), DIMENSION(SIZE(x), n + 1) :: p
-REAL(DFP) :: ab, amb, a1, a2, a3, b1, b2, b3
+! d/dx P_j^(a,b) = (j+a+b+1)/2 * P_{j-1}^(a+1,b+1)
+INTEGER(I4B) :: ii, nrow0, ncol0
+REAL(DFP) :: ab
 
 nrow = 0
 ncol = 0
@@ -1005,39 +850,18 @@ IF (n < 0) RETURN
 nrow = SIZE(x)
 ncol = 1 + n
 
-p(1:nrow, 1) = 1.0_DFP
-ans(1:nrow, 1) = 0.0_DFP
+ans(1:nrow, 1:ncol) = 0.0_DFP
 
 IF (n < 1) RETURN
 
 ab = alpha + beta
-amb = alpha - beta
-p(:, 2) = 0.5 * (ab + 2.0) * x + 0.5 * amb
-ans(:, 2) = 0.5 * (ab + 2.0)
 
-DO ii = 2, n
-  j = REAL(ii, KIND=DFP)
+CALL JacobiEvalAll_(n=n - 1, alpha=alpha + 1.0_DFP, beta=beta + 1.0_DFP, &
+                    x=x, ans=ans(:, 2:), nrow=nrow0, ncol=ncol0)
 
-  a1 = (2*j+alpha+beta-1)*(2*j+alpha+beta)/(2*j*(j+alpha+beta))
-
-  a2 = (alpha * alpha - beta * beta) * (2 * j + alpha + beta - 1) &
-       / (2 * j * (j + alpha + beta) * (2 * j + alpha + beta - 2))
-
-  a3 = (j - 1 + alpha) * (j - 1 + beta) * (2 * j + alpha + beta) &
-       / (j * (j + alpha + beta) * (2 * j + alpha + beta - 2))
-
-  p(1:nrow, ii + 1) = (a1 * x + a2) * p(1:nrow, ii) - a3 * p(1:nrow, ii - 1)
-
-  j = j - 1.0
-  b1 = -2.0*(j+alpha)*(j+beta)/(j+ab)/(2.0*j+ab)/(2.0*j+ab+1.0)
-  b2 = 2.0 * amb / (2.0 * j + ab) / (2.0 * j + ab + 2.0)
-  b3 = 2.0 * (j + ab + 1.0) / (2.0 * j + ab + 1.0) / (2.0 * j + ab + 2.0)
-
-  ans(1:nrow, ii + 1) = p(1:nrow, ii) - b1 * ans(1:nrow, ii - 1) &
-                        - b2 * ans(1:nrow, ii)
-
-  ans(1:nrow, ii + 1) = ans(1:nrow, ii + 1) / b3
-
+DO ii = 1, n
+  ans(1:nrow, ii + 1) = 0.5_DFP * (REAL(ii, kind=DFP) + ab + 1.0_DFP) &
+                        * ans(1:nrow, ii + 1)
 END DO
 
 END PROCEDURE JacobiGradientEvalAll2_
