@@ -20,19 +20,68 @@
 MODULE Test_More
 USE test_base, ONLY: testline, tests, test_unit
 USE test_planning, ONLY: bail_out ! for negative skips
-USE is_i, ONLY: is, is_i8, is_i16, is_i32, is_i64
-USE is_r, ONLY: isabs, isrel, isnear, &
-                  & isabs_r32, isrel_r32, isnear_r32, &
-                  & isabs_r64, isrel_r64, isnear_r64, &
-                  & isabs_r128, isrel_r128, isnear_r128
-
-! Complex numbers cannot be compared, hence no is_c module
-
+USE is_i, ONLY: is
+USE is_r, ONLY: isabs, isrel, isnear
 IMPLICIT NONE
+
+PRIVATE
+PUBLIC :: is, skip
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Writes skipped tests as passed
+!
+! Writes one or more test lines that count as passed and carry the
+! directive `# SKIP`.
+! Use it for tests that cannot run on the current system.
+!
+! The generic has four forms.
+!
+! - `skip()` skips one test.
+! - `skip(msg)` skips one test and gives the reason `msg`.
+! - `skip(howmany)` skips `howmany` tests.
+! - `skip(msg, howmany)` skips `howmany` tests with reason `msg`.
+!
+! Each skipped test adds one to the test counter `tests`.
+! The line is `ok N # SKIP: msg`, or `ok N # SKIP` if `msg` is empty.
+! The reason can have any length; it is written in full.
+!
+! @note
+! If `howmany` is zero or negative, it calls [[bail_out]].
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/skip_test_1.F90)
+! - [test 2](|base|Test/examples/skip_test_2.F90)
+!   a long reason
+!
+! See also: [[skip_all]]
 
 INTERFACE skip
   MODULE PROCEDURE skip_i, skip_s, skip_s_i, skip
 END INTERFACE
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-25
+! summary: Tests that two values are equal
+!
+! Compares `got` with `expected` and writes one test line.
+! The test passes if the two values are equal.
+! The generic accepts character strings, logical values and integers
+! of kind 8, 16, 32 and 64 bits.
+!
+! If the test fails, it also writes the test name, `got` and `expected`
+! as diagnostic lines.
+! For strings, the comparison ignores trailing blanks.
+! Strings of any length are accepted.
+!
+! Examples
+!
+! - [test 1](|base|Test/examples/is_test_1.F90)
+! - [test 2](|base|Test/examples/is_test_2.F90)
+!
+! See also: [[isabs]], [[isrel]], [[isnear]]
 
 INTERFACE is
   MODULE PROCEDURE is_s, is_l
@@ -41,14 +90,16 @@ END INTERFACE
 CONTAINS
 
 !----------------------------------------------------------------------------
-!
+!                                                                       Skip
 !----------------------------------------------------------------------------
 
 SUBROUTINE skip_s_i(msg, howmany)
   CHARACTER(*), INTENT(in) :: msg
+  !! reason for skipping, can be empty
   INTEGER, INTENT(in) :: howmany
-  CHARACTER(120) skipmsg
-  INTEGER i
+  !! number of tests to skip, must be positive
+  CHARACTER(:), ALLOCATABLE :: skipmsg
+  INTEGER :: i
 
   IF (howmany <= 0) THEN
     CALL bail_out("Skipped non-positive number of tests")
@@ -67,7 +118,7 @@ SUBROUTINE skip_s_i(msg, howmany)
 END SUBROUTINE skip_s_i
 
 !----------------------------------------------------------------------------
-!
+!                                                                       Skip
 !----------------------------------------------------------------------------
 
 SUBROUTINE skip
@@ -75,25 +126,27 @@ SUBROUTINE skip
 END SUBROUTINE skip
 
 !----------------------------------------------------------------------------
-!
+!                                                                       Skip
 !----------------------------------------------------------------------------
 
 SUBROUTINE skip_s(msg)
   CHARACTER(*), INTENT(in) :: msg
+  !! reason for skipping
   CALL skip_s_i(msg, 1)
 END SUBROUTINE skip_s
 
 !----------------------------------------------------------------------------
-!
+!                                                                       Skip
 !----------------------------------------------------------------------------
 
 SUBROUTINE skip_i(howmany)
   INTEGER, INTENT(in) :: howmany
+  !! number of tests to skip, must be positive
   CALL skip_s_i("", howmany)
 END SUBROUTINE skip_i
 
 !----------------------------------------------------------------------------
-!
+!                                                                         Is
 !----------------------------------------------------------------------------
 
 ! Duplicates of is_i routines in file is_i.inc and ditto is_r
@@ -102,10 +155,13 @@ END SUBROUTINE skip_i
 
 SUBROUTINE is_s(got, expected, msg)
   CHARACTER(*), INTENT(in) :: got
+  !! value produced by the code under test
   CHARACTER(*), INTENT(in) :: expected
+  !! value the test expects
   CHARACTER(*), INTENT(in), OPTIONAL :: msg
+  !! test name; default is no name
   CHARACTER(:), ALLOCATABLE :: testmsg, idmsg
-  CHARACTER(120) gotmsg, expectedmsg
+  CHARACTER(:), ALLOCATABLE :: gotmsg, expectedmsg
   LOGICAL good
 
   IF (PRESENT(msg)) THEN
@@ -117,20 +173,24 @@ SUBROUTINE is_s(got, expected, msg)
     WRITE (unit=idmsg, fmt='(A,I0)') 'Failed test no. ', tests + 1
     testmsg = ""
   END IF
-  WRITE (unit=gotmsg, fmt='(A,A,A)') '     got: "', got, '"'
-  WRITE (unit=expectedmsg, fmt='(A,A,A)') 'expected: "', expected, '"'
+  ! Assignment sizes the messages, so long strings fit
+  gotmsg = '     got: "'//got//'"'
+  expectedmsg = 'expected: "'//expected//'"'
 
   good = got == expected
   CALL testline(good, testmsg, idmsg, gotmsg, expectedmsg)
 END SUBROUTINE is_s
 
 !----------------------------------------------------------------------------
-!
+!                                                                         Is
 !----------------------------------------------------------------------------
 
 SUBROUTINE is_l(got, expected, msg)
   LOGICAL, INTENT(in) :: got, expected
+  !! `got` is the value produced by the code under test.
+  !! `expected` is the value the test expects.
   CHARACTER(*), INTENT(in), OPTIONAL :: msg
+  !! test name; default is no name
   CHARACTER(:), ALLOCATABLE :: testmsg, idmsg
   CHARACTER(120) gotmsg, expectedmsg
   LOGICAL good
@@ -150,5 +210,9 @@ SUBROUTINE is_l(got, expected, msg)
   good = got .EQV. expected
   CALL testline(good, testmsg, idmsg, gotmsg, expectedmsg)
 END SUBROUTINE is_l
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
 
 END MODULE Test_More

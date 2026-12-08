@@ -8,6 +8,7 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <sys/times.h>
 #include <sys/types.h>
 #include <sys/utsname.h>
 #include <unistd.h>
@@ -18,23 +19,17 @@
 
 #include <limits.h>
 
-#ifndef HZ
-#define HZ 60
-#endif
-
 #define MIN(x, y) ((x) < (y) ? (x) : (y))
 
 extern char **environ;
 
-#ifdef Linux_SYSTEM
-// extern int HOST_NAME_MAX;
-int FHOST_NAME_MAX = HOST_NAME_MAX;
-#endif
-
-#ifdef Darwin_SYSTEM
+// The CMake target of this file does not get the <OS>_SYSTEM macros,
+// so do not test them here. Use the system value when limits.h has
+// one (Linux), else the POSIX upper bound 255 (Darwin, others).
+#ifndef HOST_NAME_MAX
 #define HOST_NAME_MAX 255
-int FHOST_NAME_MAX = HOST_NAME_MAX;
 #endif
+int FHOST_NAME_MAX = HOST_NAME_MAX;
 
 extern mode_t FS_IRGRP;
 extern mode_t FS_IROTH;
@@ -125,7 +120,7 @@ int my_utime(const char *file, int times[2]) {
 /*
    wrapper around chown(3c) for a call from Fortran
 */
-int my_chown(char *filename, long long int uid, long long int gid) {
+int my_chown(char *filename, int uid, int gid) {
   return chown(filename, (uid_t)uid, (gid_t)gid);
 }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
@@ -140,12 +135,18 @@ void my_readdir(DIR *dirp, char *filename, int *ierr) {
   *ierr = 0;
   length = 0;
 
+  errno = 0;
   if ((dp = readdir(dirp)) != NULL) {
     length = (int)strlen(dp->d_name) + 1;
     memcpy(filename, dp->d_name, length);
+  } else if (errno == 0) {
+    /* end of the directory: readdir returns NULL and keeps errno */
+    filename[0] = '\0';
+    *ierr = -1;
   } else {
-    *ierr = -1; /*When the end of the directory is encountered, a null pointer
-                   is returned and errno is not changed.*/
+    /* a real error: return the positive error number */
+    filename[0] = '\0';
+    *ierr = errno;
   }
 }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
@@ -194,6 +195,9 @@ void my_readenv(char *variable) {
   size_t length_in;
   size_t length_out;
   size_t length_copy;
+  if (ep == NULL) {
+    my_initenv(); /* first call without my_initenv: start of table */
+  }
   if (*ep == NULL) {
     strncpy(variable, "", 1);
     /*
@@ -210,32 +214,52 @@ void my_readenv(char *variable) {
   }
 }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
-int my_getgrgid(long long int id, char *groupname) {
-  struct group *grp;
+/*
+  Copy src into dest, which holds buflen bytes. Copy at most buflen-1
+  characters and always end dest with a null character.
+*/
+static void my_copy_name(char *dest, const char *src, size_t buflen) {
+  size_t n;
 
-  errno = 0;
-
-  if ((grp = getgrgid((gid_t)id)) != NULL) {
-    strcpy(groupname, grp->gr_name);
-  } else {
-    strncpy(groupname, "", 1);
-    perror("getgrgid");
-  }
-  return errno;
+  if (buflen == 0) return;
+  n = strlen(src);
+  if (n > buflen - 1) n = buflen - 1;
+  memcpy(dest, src, n);
+  dest[n] = '\0';
 }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
-int my_getpwuid(long long int id, char *username) {
+/*
+  Return 0 if the group exists, 1 otherwise. errno is not used, because
+  a successful lookup may still set it. The name is truncated to
+  buflen-1 characters.
+*/
+int my_getgrgid(long long int id, char *groupname, size_t buflen) {
+  struct group *grp;
+
+  grp = getgrgid((gid_t)id);
+  if (grp != NULL && grp->gr_name != NULL) {
+    my_copy_name(groupname, grp->gr_name, buflen);
+    return 0;
+  }
+  my_copy_name(groupname, "", buflen);
+  return 1;
+}
+/*--------------------------------------------------------------------------------------------------------------------------------*/
+/*
+  Return 0 if the user exists, 1 otherwise. errno is not used, because
+  a successful lookup may still set it. The name is truncated to
+  buflen-1 characters.
+*/
+int my_getpwuid(long long int id, char *username, size_t buflen) {
   struct passwd *pwd;
 
-  errno = 0;
-
-  if ((pwd = getpwuid((uid_t)id)) != NULL) {
-    strcpy(username, pwd->pw_name);
-  } else {
-    strncpy(username, "", 1);
-    perror("getpwuid");
+  pwd = getpwuid((uid_t)id);
+  if (pwd != NULL && pwd->pw_name != NULL) {
+    my_copy_name(username, pwd->pw_name, buflen);
+    return 0;
   }
-  return errno;
+  my_copy_name(username, "", buflen);
+  return 1;
 }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
 /*
@@ -244,51 +268,34 @@ int my_getpwuid(long long int id, char *username) {
 */
 int my_errno() { return (errno); }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
-void system_unbuffer() {
-  /*
-     This routine turns off buffering of standard input so that Kevin
-     Serafini can control both input and output so that he can control
-     USH from the xush(1) X11 windows GUI program using forked pipes
-  */
-  char ident[] = "@(#)system_unbuffer(3c): FORTRAN-callable call to turn off "
-                 "buffering of stdin";
-
-  if (setvbuf(stdin, NULL, _IOLBF, 0) != 0) {
-    perror("setvbuf");
-    exit(5);
-  }
-  if (setvbuf(stdout, NULL, _IOLBF, 0) != 0) {
-    perror("setvbuf");
-    exit(5);
-  }
-  fprintf(stderr, "IN THE BUFF!\n");
-}
-/*--------------------------------------------------------------------------------------------------------------------------------*/
 /*
    my_uname -- return system information from uname(3c) to Fortran subroutine
 */
 void my_uname(char *which, char *string, int *stringlen) {
   struct utsname name;
-  int j;
+  const char *text;
+  size_t n;
+  size_t len;
+  len = (*stringlen > 0) ? (size_t)*stringlen : 0;
   if (uname(&name) == -1) {
     fprintf(stderr, "*my_uname* cannot get system name\n");
-    strncpy(string, "UNKNOWN", *stringlen);
+    text = "UNKNOWN";
   } else {
     switch (*which) {
     case 's':
-      strncpy(string, name.sysname, *stringlen);
+      text = name.sysname;
       break;
     case 'n':
-      strncpy(string, name.nodename, *stringlen);
+      text = name.nodename;
       break;
     case 'r':
-      strncpy(string, name.release, *stringlen);
+      text = name.release;
       break;
     case 'v':
-      strncpy(string, name.version, *stringlen);
+      text = name.version;
       break;
     case 'm':
-      strncpy(string, name.machine, *stringlen);
+      text = name.machine;
       break;
     case 'T':
       fprintf(stderr, "*my_uname* sysname:  %s\n", name.sysname);
@@ -296,20 +303,23 @@ void my_uname(char *which, char *string, int *stringlen) {
       fprintf(stderr, "*my_uname* release:  %s\n", name.release);
       fprintf(stderr, "*my_uname* version:  %s\n", name.version);
       fprintf(stderr, "*my_uname* machine:  %s\n", name.machine);
-      strncpy(string, "", *stringlen);
+      text = "";
       break;
     default:
+      /* string is a Fortran variable without a null character, so do
+         not print it */
       fprintf(stderr, "*my_uname* error: unknown switch %c \n", *which);
-      fprintf(stderr, "*my_uname* my_uname:%s:%c:%d\n", string, *which,
-              *stringlen);
-      strncpy(string, "UNKNOWN", *stringlen);
+      text = "UNKNOWN";
     }
   }
   /*
-     remove null string terminator and fill string with blanks for Fortran
+     copy at most len characters and fill the rest with blanks; the
+     Fortran string gets no null character
      */
-  for (j = strlen(string); j < *stringlen; j++) {
-    string[j] = ' ';
+  n = MIN(strlen(text), len);
+  memcpy(string, text, n);
+  if (n < len) {
+    memset(string + n, ' ', len - n);
   }
 }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
@@ -319,15 +329,17 @@ void my_uname(char *which, char *string, int *stringlen) {
 */
 
 void my_cpu_time(float *c, float *u, float *s) {
-#include <sys/param.h>
-#include <sys/times.h>
-  clock_t t;
   struct tms mytime;
+  long ticks;
 
-  t = times(&mytime); /* call "times" */
-  *u = ((float)mytime.tms_utime) /
-       ((float)HZ); /* user time in 1/HZ seconds is in tms_utime */
-  *s = ((float)mytime.tms_stime) / ((float)HZ); /* HZ is in sys/param.h */
+  /* times(3c) counts in clock ticks; sysconf gives ticks per second */
+  ticks = sysconf(_SC_CLK_TCK);
+  if (ticks <= 0) {
+    ticks = 100;
+  }
+  times(&mytime);
+  *u = ((float)mytime.tms_utime) / ((float)ticks);
+  *s = ((float)mytime.tms_stime) / ((float)ticks);
   *c = *u + *s;
   return;
 }
@@ -386,15 +398,6 @@ int my_islnk(const char *fname) {
   }
 }
 /* ===============================================================================================================================*/
-/*
- * Checks whether a given file exists.
- * return 1 if file exists, 0 otherwise.
- */
-int my_file_exists(const char *fname) {
-  struct stat statbuf;
-  return !stat(fname, &statbuf);
-}
-/* ===============================================================================================================================*/
 #include <grp.h>
 #include <langinfo.h>
 #include <locale.h>
@@ -402,8 +405,8 @@ int my_file_exists(const char *fname) {
 #include <time.h>
 
 void my_stat(char *file, long int *values, int *ierr, int debug) {
-  struct stat *buf =
-      malloc(sizeof(struct stat)); /* allocates memory for stat structure. */
+  struct stat sbuf; /* stat structure on the stack, nothing to free */
+  struct stat *buf = &sbuf;
   struct passwd *pwd;
   struct group *grp;
   struct tm *tm;
@@ -439,7 +442,7 @@ void my_stat(char *file, long int *values, int *ierr, int debug) {
   values[12] = buf->st_blocks;  /*           Number of blocks allocated (-1 if
                                    not available) */
 
-  if (debug == 0) {
+  if (debug != 0) { /* print the report only on request */
     printf("Information for %s ", file);
     printf("(The file %s a symbolic link)\n",
            (S_ISLNK(buf->st_mode)) ? "is" : "is not");
@@ -447,9 +450,9 @@ void my_stat(char *file, long int *values, int *ierr, int debug) {
     printf("File Size ........................ %jd bytes\n",
            (intmax_t)buf->st_size); /* st_size      file size in bytes */
     printf("Number of Links .................. %ld\n",
-           buf->st_nlink); /* st_nlink     number of links to this file. */
+           (long)buf->st_nlink); /* st_nlink  number of links to this file. */
     printf("File inode ....................... %ld\n",
-           buf->st_ino); /* st_ino       The inode for the file */
+           (long)buf->st_ino); /* st_ino       The inode for the file */
 
     i = 0;
     /*
@@ -601,6 +604,8 @@ const char *my_get_perm(long int imode) {
     ftype = 'c';
   if (S_ISFIFO(mode))
     ftype = 'p';
+  if (S_ISSOCK(mode))
+    ftype = 's';
 #ifdef S_ISDOOR
   if (S_ISDOOR(mode))
     ftype = 'D'; /* Solaris 2.6, etc. */
@@ -620,22 +625,5 @@ const char *my_get_perm(long int imode) {
           mode & S_ISVTX ? 'S' : '-');
 
   return perms_buff;
-}
-/* ===============================================================================================================================*/
-/*
-   To get stream I/O out of stdin and stdout, make a getc and putc callable from
-   Fortran
-*/
-char getkeyC(void) {
-  /* @(#) Driver for reading a character from stdin */
-  char c;
-  read(0, &c, 1);
-  return (c);
-}
-
-int putkeyC(char c) {
-  /* @(#) Driver for writing a character to stdout */
-  write(1, &c, 1);
-  return (c);
 }
 /* ===============================================================================================================================*/

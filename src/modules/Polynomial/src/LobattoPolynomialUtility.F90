@@ -1,5 +1,5 @@
 ! This program is a part of EASIFEM library
-! Copyright (C) 2020-2021  Vikas Sharma, Ph.D
+! Copyright (C) 2020-2021 Vikas Sharma, Ph.D
 !
 ! This program is free software: you can redistribute it and/or modify
 ! it under the terms of the GNU General Public License as published by
@@ -12,22 +12,35 @@
 ! GNU General Public License for more details.
 !
 ! You should have received a copy of the GNU General Public License
-! along with this program.  If not, see <https: //www.gnu.org/licenses/>
-!
+! along with this program.  If not, see <https://www.gnu.org/licenses/>
 
-!> author: Vikas Sharma, Ph. D.
-! date: 3 Aug 2022
-! summary: Utility related to Lobatto Polynomials is defined.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Scaled integrated Legendre basis and Lobatto kernel utilities.
 !
-!{!pages/LobattoPolynomialUtility.md!}
+! This module evaluates a basis of polynomials on the interval `[-1, 1]`.
+! The basis is built from integrated Legendre polynomials.
+!
+! The first two functions are the endpoint functions. The other functions
+! are the interior functions. Each interior function vanishes at both
+! endpoints and has unit derivative norm.
+!
+! The basis is not orthogonal in the mass (L2) sense. Projection onto the
+! basis therefore solves a mass matrix system.
+!
+! In the formulas, $P_n$ is the Legendre polynomial of degree $n$. The
+! symbol $\phi_n$ is the Lobatto polynomial of degree $n$.
+!
+! Formula:
+!   $$\phi_0=(1-x)/2,\quad\phi_1=(1+x)/2$$
+!   $$\phi_n=(P_n-P_{n-2})/\sqrt{2(2n-1)},\quad n\ge2$$
 
 MODULE LobattoPolynomialUtility
-USE GlobalData, ONLY: I4B, DFP, LGT
-
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: LGT
 USE BaseType, ONLY: iface_1DFunction
-
 IMPLICIT NONE
-
 PRIVATE
 
 PUBLIC :: LobattoLeadingCoeff
@@ -44,8 +57,12 @@ PUBLIC :: LobattoMonomialExpansion
 
 PUBLIC :: LobattoGradientEvalAll
 PUBLIC :: LobattoGradientEvalAll_
-
 PUBLIC :: LobattoGradientEval
+
+PUBLIC :: LobattoLaplacianEvalAll
+PUBLIC :: LobattoLaplacianEvalAll_
+PUBLIC :: LobattoLaplacianEval
+
 PUBLIC :: LobattoMassMatrix
 PUBLIC :: LobattoStiffnessMatrix
 
@@ -59,34 +76,60 @@ PUBLIC :: Lobatto6, Lobatto7, Lobatto8, Lobatto9, Lobatto10
 !                                                         LobattoTransform_
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Project sampled values onto the Lobatto basis, using stored
+!   basis values.
+!
+! This routine computes the modal coefficients of a sampled function.
+! The coefficients belong to the Lobatto polynomials of degree 0 to `n`.
+!
+! On input, `coeff` holds the function values at the quadrature points.
+! These are not modal coefficients.
+!
+! The caller supplies the basis values in `PP`. Row `ii` of `PP` holds the
+! values of all polynomials at point `ii`. Column `jj` holds polynomial
+! `jj` at all points. `PP` needs at least `n + 1` columns.
+!
+! The routine writes the `n + 1` coefficients to `ans(0:n)` and sets
+! `tsize` to `n + 1`.
+!
+! @note
+! The routine does not use `quadType`. Pass the type that matches the
+! points and weights.
+! @endnote
+!
+! Formula:
+!   $$M c=b,\quad M_{ij}=\int \phi_i \phi_j\,dx,
+!   \quad b_j=\sum_k w_k f_k \phi_j(x_k)$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LobattoTransform__test_2.F90)
+!
+! See also: [[LobattoMassMatrix]]
+
 INTERFACE LobattoTransform_
   MODULE SUBROUTINE LobattoTransform1_(n, coeff, PP, w, quadType, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Order of Legendre polynomials
-    !! n+1  coefficient (modal values)
+    !! Highest polynomial degree. The result has `n + 1` coefficients.
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! Value of function at quadrature points
-    !! size of coeff is number of quadrature points
+    !! Function values at the quadrature points.
+    !! Its size is the number of quadrature points.
     REAL(DFP), INTENT(IN) :: PP(0:, 0:)
-    !! Value of lobatto polynomials
-    !! PP(:, jj) value of Pjj at quadrature points
-    !! PP(ii, :) value of all lobatto polynomials at point ii
-    !! number of rows in PP is number of quadrature points
-    !! number of columns in PP is n+1
+    !! Values of the Lobatto polynomials at the quadrature points.
+    !! `PP(ii, jj)` is polynomial `jj` at point `ii`.
+    !! It has one row per point and at least `n + 1` columns.
     REAL(DFP), INTENT(IN) :: w(0:)
-    !! Weights for each quadrature points
-    !! size of w is number of quadrature points
+    !! Quadrature weights, one for each point.
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type
-    !! Gauss, GaussLobatto, GaussRadau, GaussRadauLeft GaussRadauRight
+    !! Quadrature type: `Gauss`, `GaussLobatto`, `GaussRadau`,
+    !! `GaussRadauLeft` or `GaussRadauRight`. The routine does not use it.
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients of Legendre polynomial
-    !! ans(0) is coefficient of P0
-    !! ans(1) is coefficient of P1
-    !! and so on
-    ! REAL(DFP) :: ans(0:n)
+    !! Modal coefficients. `ans(jj)` is the coefficient of polynomial
+    !! `jj`. The routine fills `ans(0:n)`.
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size of ans
+    !! Number of coefficients written, `n + 1`.
   END SUBROUTINE LobattoTransform1_
 END INTERFACE LobattoTransform_
 
@@ -94,34 +137,59 @@ END INTERFACE LobattoTransform_
 !                                                          LobattoTransform_
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2024-08-20
-! summary:  LobattoTransform
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Project sampled values onto the Lobatto basis, using quadrature
+!   points.
+!
+! This routine computes the modal coefficients of a sampled function.
+! The coefficients belong to the Lobatto polynomials of degree 0 to `n`.
+!
+! On input, `coeff` holds the function values at the quadrature points
+! `x`. These are not modal coefficients.
+!
+! The routine evaluates the basis at `x`, then projects onto it.
+! It writes the `n + 1` coefficients to `ans(0:n)` and sets `tsize` to
+! `n + 1`.
+!
+! `x`, `w` and `coeff` must have the same size.
+!
+! @note
+! The routine does not use `quadType`. Pass the type that matches the
+! points and weights.
+! @endnote
+!
+! Formula:
+!   $$M c=b,\quad M_{ij}=\int \phi_i \phi_j\,dx,
+!   \quad b_j=\sum_k w_k f_k \phi_j(x_k)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoTransform__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoTransform__test_2.F90)
+!
+! See also: [[LobattoTransform1_]]
 
 INTERFACE LobattoTransform_
   MODULE SUBROUTINE LobattoTransform2_(n, coeff, x, w, quadType, ans, &
                                        tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Order of Lobatto polynomials
-    !! n+1  coefficient (modal values)
+    !! Highest polynomial degree. The result has `n + 1` coefficients.
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! Value of function at quadrature points
+    !! Function values at the quadrature points `x`.
     REAL(DFP), INTENT(IN) :: x(0:)
-    !! Quadrature points
-    !! These quadrature points are used in LobattoEvalAll method
+    !! Quadrature points in `[-1, 1]`.
+    !! The routine evaluates the basis at these points.
     REAL(DFP), INTENT(IN) :: w(0:)
-    !! Weights
+    !! Quadrature weights, one for each point.
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! Quadrature type: `Gauss`, `GaussLobatto`, `GaussRadau`,
+    !! `GaussRadauLeft` or `GaussRadauRight`. The routine does not use it.
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients of Lobatto polynomial
-    !! ans(0) is coefficient of P0
-    !! ans(1) is coefficient of P1
-    !! and so on
-    ! REAL(DFP) :: ans(0:n)
+    !! Modal coefficients. `ans(jj)` is the coefficient of polynomial
+    !! `jj`. The routine fills `ans(0:n)`.
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size of ans
+    !! Number of coefficients written, `n + 1`.
   END SUBROUTINE LobattoTransform2_
 END INTERFACE LobattoTransform_
 
@@ -129,27 +197,62 @@ END INTERFACE LobattoTransform_
 !                                                       LobattoTransform_
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2024-08-20
-! summary:  LobattoTransform of function
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Project a function onto the Lobatto basis.
+!
+! This routine computes the modal coefficients of the function `f`.
+! The coefficients belong to the Lobatto polynomials of degree 0 to `n`.
+!
+! The routine does the following.
+!
+! 1. It takes `n + 2` Legendre quadrature points of type `quadType` on
+!    `[-1, 1]`.
+! 2. It maps the points to the interval `[x1, x2]`.
+! 3. It evaluates `f` at the mapped points.
+! 4. It projects the values onto the basis.
+!
+! The coefficients are written to `ans(0:n)`. The value `tsize` is set to
+! `n + 1`.
+!
+! @note
+! The pointer `f` must be associated before the call.
+! @endnote
+!
+! @warning
+! For `n = 0`, use a type other than `GaussLobatto`. Two such points do not
+! integrate the linear basis function times a linear `f` exactly.
+! @endwarning
+!
+! Formula:
+!   $$M c=b,\quad M_{ij}=\int \phi_i \phi_j\,dx,
+!   \quad b_j=\sum_k w_k f_k \phi_j(x_k)$$
+!
+! Examples
+!
+! - [test 3](|base|Polynomial/examples/LobattoTransform__test_3.F90)
+! - [test 4](|base|Polynomial/examples/LobattoTransform__test_4.F90)
+!   with `GaussLobatto` points
+!
+! See also: [[LobattoTransform2_]]
 
 INTERFACE LobattoTransform_
   MODULE SUBROUTINE LobattoTransform3_(n, f, quadType, x1, x2, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial
+    !! Highest polynomial degree. The result has `n + 1` coefficients.
     PROCEDURE(iface_1DFunction), POINTER, INTENT(IN) :: f
-    !! 1D space function
+    !! Function of one variable to project.
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type
-    !! Gauss, GaussLobatto, GaussRadau, GaussRadauLeft GaussRadauRight
-    !! We will use Legendre quadrature points
+    !! Quadrature type: `Gauss`, `GaussLobatto`, `GaussRadau`,
+    !! `GaussRadauLeft` or `GaussRadauRight`.
+    !! The routine uses Legendre quadrature points of this type.
     REAL(DFP), INTENT(IN) :: x1, x2
-    !! domain of function f
+    !! Left and right ends of the interval on which `f` is sampled.
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients
-    !! ans(0:n)
+    !! Modal coefficients. `ans(jj)` is the coefficient of polynomial
+    !! `jj`. The routine fills `ans(0:n)`.
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! n+1
+    !! Number of coefficients written, `n + 1`.
   END SUBROUTINE LobattoTransform3_
 END INTERFACE LobattoTransform_
 
@@ -157,16 +260,45 @@ END INTERFACE LobattoTransform_
 !                                                         LobattoLeadingCoeff
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Leading coefficient of Lobatto polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the coefficient of the highest power of a Lobatto
+!   polynomial.
+!
+! This function returns the coefficient of $x^n$ in the Lobatto polynomial
+! of degree `n`.
+!
+! @warning
+! For `n = 0` the function returns `0.5`. For `n = 1` it returns `-0.5`.
+! The endpoint functions have the opposite coefficients, `-0.5` and
+! `0.5`. Use the result only for `n >= 2`.
+! @endwarning
+!
+! @warning
+! With 32-bit integers the result is wrong for `n >= 7`.
+! The factorials overflow.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - coefficient of the highest power
+!
+! Formula:
+!   $$\phi_n(x)=k_n x^n+\cdots,\quad
+!   k_n=\frac{\text{LegendreLeadingCoeff}(n)}{\sqrt{2(2n-1)}},\quad n\ge2$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoLeadingCoeff_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoLeadingCoeff_test_2.F90)
+!
+! See also: [[LobattoEval]]
 
 INTERFACE
   MODULE PURE FUNCTION LobattoLeadingCoeff(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Lobatto polynomial
+    !! Degree of the Lobatto polynomial.
     REAL(DFP) :: ans
-    !! answer
+    !! Coefficient of the highest power.
   END FUNCTION LobattoLeadingCoeff
 END INTERFACE
 
@@ -175,14 +307,28 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Square norm of Lobatto polynomial
+! date: 2022-09-08
+! summary: Square of the L2 norm of a Lobatto polynomial.
 !
+! This function returns the integral of $\phi_n^2$ over `[-1, 1]`.
+! Both endpoint functions, `n = 0` and `n = 1`, give `2/3`.
+!
+! @note
+! This function is not public. Only code inside the module can call it.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - square of the norm
+!
+! Formula:
+!   $$\int_{-1}^{1}\phi_n^2\,dx=\frac{2}{(2n-3)(2n+1)},\quad n\ge2$$
 
 INTERFACE
   MODULE PURE FUNCTION LobattoNormSQR(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Degree of the Lobatto polynomial.
     REAL(DFP) :: ans
+    !! Square of the norm.
   END FUNCTION LobattoNormSQR
 END INTERFACE
 
@@ -190,16 +336,40 @@ END INTERFACE
 !                                                              LobattoZeros
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary:         Returns zeros of Lobatto polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the zeros of a Lobatto polynomial.
+!
+! This function returns the `n` zeros of the Lobatto polynomial of degree
+! `n`, in increasing order. They are also the `n` Gauss-Lobatto points.
+!
+! - For `n = 2` the zeros are `-1` and `1`.
+! - For `n >= 3` the zeros are `-1`, `1` and `n - 2` interior points.
+!   The interior points are the roots of the Jacobi polynomial of degree
+!   `n - 2` with `alpha = 1` and `beta = 1`.
+!
+! @warning
+! For `n = 1` the function returns `1`. The zero of the polynomial
+! $(1+x)/2$ is `-1`. Use the function only for `n >= 2`.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP)(n) - the zeros
+!
+! Formula:
+!   $$z_1=-1,\quad z_n=1,\quad P_{n-2}^{(1,1)}(z_i)=0,\quad 1<i<n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoZeros_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoZeros_test_2.F90)
 
 INTERFACE
   MODULE FUNCTION LobattoZeros(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Lobatto polynomial, should be greater than equal to 2
+    !! Degree of the Lobatto polynomial, `n >= 2`.
     REAL(DFP) :: ans(n)
-    !!
+    !! The zeros, in increasing order.
   END FUNCTION LobattoZeros
 END INTERFACE
 
@@ -207,27 +377,37 @@ END INTERFACE
 !                                                             LobattoEval
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Lobatto polynomials from order = 0 to n at several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate one Lobatto polynomial at a point.
 !
-!# Introduction
+! This function evaluates the Lobatto polynomial of degree `n` at the
+! point `x`.
 !
-! Evaluate Lobatto polynomials from order = 0 to n at several points
+! - For `n = 0` the polynomial is $(1-x)/2$.
+! - For `n = 1` the polynomial is $(1+x)/2$.
+! - For `n >= 2` the polynomial is $(P_n-P_{n-2})/\sqrt{2(2n-1)}$.
 !
-!- N, the highest order polynomial to compute. Note that polynomials 0
-! through N will be computed.
-!- alpha, beta are parameters
-!- x: the point at which the polynomials are to be evaluated.
-!- ans(M,1:N+1), the values of the first N+1 Lobatto polynomials at the point
-! X.
+! Returns:
+!   ans : REAL(DFP) - value of the polynomial at `x`
+!
+! Formula:
+!   $$y=\phi_n(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoEval_test_1.F90)
+!
+! See also: [[LobattoEvalAll]]
 
 INTERFACE LobattoEval
   MODULE PURE FUNCTION LobattoEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Degree of the Lobatto polynomial, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
-    !! Evaluate Lobatto polynomial of order n at point x
+    !! Value of the polynomial at `x`.
   END FUNCTION LobattoEval1
 END INTERFACE LobattoEval
 
@@ -235,27 +415,37 @@ END INTERFACE LobattoEval
 !                                                          LobattoEval
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Lobatto polynomials from order = 0 to n at several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate one Lobatto polynomial at many points.
 !
-!# Introduction
+! This function evaluates the Lobatto polynomial of degree `n` at every
+! entry of the vector `x`.
 !
-! Evaluate Lobatto polynomials from order = 0 to n at several points
+! - For `n = 0` the polynomial is $(1-x)/2$.
+! - For `n = 1` the polynomial is $(1+x)/2$.
+! - For `n >= 2` the polynomial is $(P_n-P_{n-2})/\sqrt{2(2n-1)}$.
 !
-!- N, the highest order polynomial to compute. Note that polynomials 0
-! through N will be computed.
-!- alpha, beta are parameters
-!- x: the point at which the polynomials are to be evaluated.
-!- ans(M,1:N+1), the values of the first N+1 Lobatto polynomials at the point
-! X.
+! Returns:
+!   ans : REAL(DFP)(SIZE(x)) - values of the polynomial at the points
+!
+! Formula:
+!   $$y_i=\phi_n(x_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoEval_test_1.F90)
+!
+! See also: [[LobattoEvalAll]]
 
 INTERFACE LobattoEval
   MODULE PURE FUNCTION LobattoEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Degree of the Lobatto polynomial, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Lobatto polynomial of order n at point x
+    !! Values of the polynomial at the points `x`.
   END FUNCTION LobattoEval2
 END INTERFACE LobattoEval
 
@@ -263,28 +453,36 @@ END INTERFACE LobattoEval
 !                                                             LobattoEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Lobatto polynomials from order = 0 to n at several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate all Lobatto polynomials up to degree n at a point.
 !
-!# Introduction
+! This function evaluates the Lobatto polynomials of degree 0 to `n` at
+! the point `x`. It returns `n + 1` values.
 !
-! Evaluate Lobatto polynomials from order = 0 to n at several points
+! The entry `ans(j + 1)` is the polynomial of degree `j`. Hence `ans(1)`
+! and `ans(2)` are the two endpoint functions.
 !
-!- N, the highest order polynomial to compute. Note that polynomials 0
-! through N will be computed.
-!- alpha, beta are parameters
-!- x: the point at which the polynomials are to be evaluated.
-!- ans(M,1:N+1), the values of the first N+1 Lobatto polynomials at the point
-! X.
+! Returns:
+!   ans : REAL(DFP)(n + 1) - values of the polynomials at `x`
+!
+! Formula:
+!   $$ans_{j+1}=\phi_j(x),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LobattoEvalAll_test_2.F90)
+!
+! See also: [[LobattoEvalAll_]]
 
 INTERFACE LobattoEvalAll
   MODULE PURE FUNCTION LobattoEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(n + 1)
-    !! Evaluate Lobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! Values of the polynomials of degree 0 to `n` at `x`.
   END FUNCTION LobattoEvalAll1
 END INTERFACE LobattoEvalAll
 
@@ -292,15 +490,41 @@ END INTERFACE LobattoEvalAll
 !                                                            LobattoEvalAll_
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate Lobatto polynomials 0 to n at a point, into storage.
+!
+! This routine evaluates the Lobatto polynomials of degree 0 to `n` at
+! the point `x`. It writes them into `ans` and does not allocate.
+!
+! The entry `ans(j + 1)` is the polynomial of degree `j`. The routine
+! sets `tsize = n + 1` and writes only `ans(1:tsize)`.
+!
+! @note
+! `ans` must have at least `n + 1` entries. The routine does not check
+! this.
+! @endnote
+!
+! Formula:
+!   $$ans_{j+1}=\phi_j(x),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LobattoEvalAll__test_2.F90)
+!
+! See also: [[LobattoEvalAll]]
+
 INTERFACE LobattoEvalAll_
   MODULE PURE SUBROUTINE LobattoEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(n + 1)
-    !! Evaluate Lobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! Polynomial values, `ans(j + 1)` is the polynomial of degree `j`.
+    !! Active part is `ans(1:n + 1)`.
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! Number of active entries, `n + 1`.
   END SUBROUTINE LobattoEvalAll1_
 END INTERFACE LobattoEvalAll_
 
@@ -308,28 +532,40 @@ END INTERFACE LobattoEvalAll_
 !                                                           LobattoEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Lobatto polynomials from order = 0 to n at several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate Lobatto polynomials of degree 0 to n at many points.
 !
-!# Introduction
+! This function evaluates the Lobatto polynomials of degree 0 to `n` at
+! each point of `x`. It returns a matrix with `SIZE(x)` rows and `n + 1`
+! columns.
 !
-! Evaluate Lobatto polynomials from order = 0 to n at several points
+! Row `i` belongs to the point `x(i)`. Column `j + 1` holds the
+! polynomial of degree `j`. Hence the first two columns are the endpoint
+! functions.
 !
-!- N, the highest order polynomial to compute. Note that polynomials 0
-! through N will be computed.
-!- alpha, beta are parameters
-!- x: the point at which the polynomials are to be evaluated.
-!- ans(M,1:N+1), the values of the first N+1 Lobatto polynomials at the point
-! X.
+! Returns:
+!   ans : REAL(DFP)(SIZE(x), n + 1) - values of the polynomials
+!
+! Formula:
+!   $$ans_{i,j+1}=\phi_j(x_i),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoEvalAll_test_2.F90)
+!
+! See also: [[LobattoEvalAll_]]
 
 INTERFACE LobattoEvalAll
   MODULE PURE FUNCTION LobattoEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(SIZE(x), n + 1)
-    !! Evaluate Lobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! Polynomial values, `ans(i, j + 1)` is the polynomial of degree `j`
+    !! at `x(i)`.
   END FUNCTION LobattoEvalAll2
 END INTERFACE LobattoEvalAll
 
@@ -337,15 +573,44 @@ END INTERFACE LobattoEvalAll
 !                                                            LobattoEvalAll_
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate Lobatto polynomials of degree 0 to n, into storage.
+!
+! This routine evaluates the Lobatto polynomials of degree 0 to `n` at
+! each point of `x`. It writes them into `ans` and does not allocate.
+!
+! Row `i` of `ans` belongs to the point `x(i)`. Column `j + 1` holds the
+! polynomial of degree `j`. The routine sets `nrow = SIZE(x)` and
+! `ncol = n + 1`. It writes only `ans(1:nrow, 1:ncol)`.
+!
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns. The
+! routine does not check this.
+! @endnote
+!
+! Formula:
+!   $$ans_{i,j+1}=\phi_j(x_i),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoEvalAll__test_2.F90)
+!   also with storage that is too large
+!
+! See also: [[LobattoEvalAll]]
+
 INTERFACE LobattoEvalAll_
   MODULE PURE SUBROUTINE LobattoEvalAll2_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    ! ans(SIZE(x), n + 1)
-    !! Evaluate Lobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! Polynomial values, `ans(i, j + 1)` is the polynomial of degree `j`
+    !! at `x(i)`. Active part is `ans(1:SIZE(x), 1:n + 1)`.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of active rows, `SIZE(x)`, and columns, `n + 1`.
   END SUBROUTINE LobattoEvalAll2_
 END INTERFACE LobattoEvalAll_
 
@@ -353,25 +618,46 @@ END INTERFACE LobattoEvalAll_
 !                                                      LobattoKernelEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Lobatto bubble functions order = 0 to n at several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate Lobatto kernel functions.
 !
-!# Introduction
+! This function evaluates the Lobatto kernel functions of degree 0 to
+! `n` at each point of `x`. It returns a matrix with `SIZE(x)` rows and
+! `n + 1` columns.
 !
-! Evaluate Lobatto bubble polynomials from order = 0 to n at several points
+! Column `j` holds the kernel function `K_j`. Column numbering starts at
+! 0. Row `i` belongs to the point `x(i)`.
 !
-!- N, the highest order polynomial to compute.
-!- x: the point at which the polynomials are to be evaluated.
+! Kernel function `K_j` times `(1 - x**2) / 4` is the Lobatto polynomial
+! of degree `j + 2`.
+!
+! Here `C_j^{3/2}` is the ultraspherical polynomial of degree `j` with
+! parameter 3/2.
+!
+! Returns:
+!   ans : REAL(DFP)(SIZE(x), 0:n) - values of the kernel functions
+!
+! Formula:
+!   $$ans_{i,j}=K_j(x_i),\quad 0\le j\le n$$
+!
+!   $$K_j(x)=-\frac{\sqrt{8(2j+3)}}{(j+1)(j+2)}C_j^{3/2}(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoKernelEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoKernelEvalAll_test_2.F90)
+!
+! See also: [[LobattoKernelEvalAll_]]
 
 INTERFACE LobattoKernelEvalAll
   MODULE PURE FUNCTION LobattoKernelEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n
+    !! Highest kernel degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(1:SIZE(x), 0:n)
-    !! Evaluate Lobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! Kernel function values, `ans(i, j)` is `K_j` at `x(i)`.
   END FUNCTION LobattoKernelEvalAll1
 END INTERFACE LobattoKernelEvalAll
 
@@ -379,27 +665,54 @@ END INTERFACE LobattoKernelEvalAll
 !                                                      LobattoKernelEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Lobatto bubble functions order = 0 to n at several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate Lobatto kernel functions, into existing storage.
 !
-!# Introduction
+! This routine evaluates the Lobatto kernel functions of degree 0 to `n`
+! at each point of `x`. It writes them into `ans` and does not allocate.
 !
-! Evaluate Lobatto bubble polynomials from order = 0 to n at several points
+! Column `j` of `ans` holds the kernel function `K_j`. Column numbering
+! starts at 0. The routine sets `nrow = SIZE(x)` and `ncol = n + 1`. The
+! values are in `ans(1:nrow, 0:n)`.
 !
-!- N, the highest order polynomial to compute.
-!- x: the point at which the polynomials are to be evaluated.
+! @note
+! The routine sets all other entries of `ans` to zero.
+! @endnote
+!
+! Kernel function `K_j` times `(1 - x**2) / 4` is the Lobatto polynomial
+! of degree `j + 2`.
+!
+! Here `C_j^{3/2}` is the ultraspherical polynomial of degree `j` with
+! parameter 3/2.
+!
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns. The
+! routine does not check this.
+! @endnote
+!
+! Formula:
+!   $$ans_{i,j}=K_j(x_i),\quad 0\le j\le n$$
+!
+!   $$K_j(x)=-\frac{\sqrt{8(2j+3)}}{(j+1)(j+2)}C_j^{3/2}(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoKernelEvalAll__test_1.F90)
+!
+! See also: [[LobattoKernelEvalAll]]
 
 INTERFACE LobattoKernelEvalAll_
   MODULE PURE SUBROUTINE LobattoKernelEvalAll1_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n
+    !! Highest kernel degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(1:, 0:)
-    !! ans(1:SIZE(x), 0:n)
-    !! Evaluate Lobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! Kernel function values, `ans(i, j)` is `K_j` at `x(i)`.
+    !! Active part is `ans(1:SIZE(x), 0:n)`.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of active rows, `SIZE(x)`, and columns, `n + 1`.
   END SUBROUTINE LobattoKernelEvalAll1_
 END INTERFACE LobattoKernelEvalAll_
 
@@ -407,17 +720,44 @@ END INTERFACE LobattoKernelEvalAll_
 !                                               LobattoKernelGradientEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Gradient of Lobatto bubbles of order = 0 to n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate derivatives of Lobatto kernel functions.
+!
+! This function evaluates the first derivatives of the Lobatto kernel
+! functions of degree 0 to `n` at each point of `x`. It returns a matrix
+! with `SIZE(x)` rows and `n + 1` columns.
+!
+! Column `j` holds the derivative of the kernel function `K_j`. Column
+! numbering starts at 0. Row `i` belongs to the point `x(i)`.
+!
+! Here `C_j^{3/2}` is the ultraspherical polynomial of degree `j` with
+! parameter 3/2.
+!
+! Returns:
+!   ans : REAL(DFP)(SIZE(x), 0:n) - derivatives of the kernel functions
+!
+! Formula:
+!   $$ans_{i,j}=K_j'(x_i),\quad 0\le j\le n$$
+!
+!   $$K_j(x)=-\frac{\sqrt{8(2j+3)}}{(j+1)(j+2)}C_j^{3/2}(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoKernelGradientEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoKernelGradientEvalAll_test_2.F90)
+!
+! See also: [[LobattoKernelGradientEvalAll_]]
 
 INTERFACE LobattoKernelGradientEvalAll
   MODULE PURE FUNCTION LobattoKernelGradientEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n
+    !! Highest kernel degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(1:SIZE(x), 0:n)
-    !! Gradient of Lobatto bubbles of order 0 to n
+    !! Derivatives of the kernel functions, `ans(i, j)` is the derivative
+    !! of `K_j` at `x(i)`.
   END FUNCTION LobattoKernelGradientEvalAll1
 END INTERFACE LobattoKernelGradientEvalAll
 
@@ -425,20 +765,50 @@ END INTERFACE LobattoKernelGradientEvalAll
 !                                               LobattoKernelGradientEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Gradient of Lobatto bubbles of order = 0 to n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate derivatives of Lobatto kernel functions, into storage.
+!
+! This routine evaluates the first derivatives of the Lobatto kernel
+! functions of degree 0 to `n` at each point of `x`. It writes them
+! into `ans` and does not allocate.
+!
+! Column `j` of `ans` holds the derivative of the kernel function `K_j`.
+! Column numbering starts at 0. The routine sets `nrow = SIZE(x)` and
+! `ncol = n + 1`. It writes only `ans(1:nrow, 0:n)`.
+!
+! Here `C_j^{3/2}` is the ultraspherical polynomial of degree `j` with
+! parameter 3/2.
+!
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns. The
+! routine does not check this.
+! @endnote
+!
+! Formula:
+!   $$ans_{i,j}=K_j'(x_i),\quad 0\le j\le n$$
+!
+!   $$K_j(x)=-\frac{\sqrt{8(2j+3)}}{(j+1)(j+2)}C_j^{3/2}(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoKernelGradientEvalAll__test_1.F90)
+!
+! See also: [[LobattoKernelGradientEvalAll]]
 
 INTERFACE LobattoKernelGradientEvalAll_
   MODULE PURE SUBROUTINE LobattoKernelGradientEvalAll1_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n
+    !! Highest kernel degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(1:, 0:)
-    ! ans(1:SIZE(x), 0:n)
-    !! Gradient of Lobatto bubbles of order 0 to n
+    !! Derivatives of the kernel functions, `ans(i, j)` is the derivative
+    !! of `K_j` at `x(i)`. Active part is `ans(1:SIZE(x), 0:n)`.
     INTEGER(I4B), INTENT(OUT) :: nrow
+    !! Number of active rows, `SIZE(x)`.
     INTEGER(I4B), INTENT(OUT) :: ncol
+    !! Number of active columns, `n + 1`.
   END SUBROUTINE LobattoKernelGradientEvalAll1_
 END INTERFACE LobattoKernelGradientEvalAll_
 
@@ -446,32 +816,42 @@ END INTERFACE LobattoKernelGradientEvalAll_
 !                                             LobattoMonomialExpansionAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary:         Returns the monomial expansion of all Lobatto polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Expand Lobatto polynomials of degree 0 to n in monomials.
 !
-!# Introduction
+! This function returns the monomial coefficients of the Lobatto
+! polynomials of degree 0 to `n`. It returns an `(n + 1)` by `(n + 1)`
+! matrix.
 !
-! Returns all the monomial expansion of all Lobatto polynomials
+! Column `j + 1` holds polynomial `j`. Row `k + 1` holds the coefficient
+! of `x**k`. Polynomials 0 and 1 are both linear. Entries for powers above
+! the degree are zero.
 !
-!- n : is the order of the polynomial
-!- ans(:,i) contains the coefficient of monomials for polynomial order=i-1
+! @warning
+! For `n = 0` the matrix has one entry, `1/2`. The `x` term of the
+! polynomial `(1 - x) / 2` is not stored.
+! @endwarning
 !
-! for example, n=5, we have following structure of ans
+! Returns:
+!   ans : REAL(DFP)(n + 1, n + 1) - coefficients, one column per polynomial
 !
-! | P0 | P1 | P2   | P3   | P4    | P5    |
-! |----|----|------|------|-------|-------|
-! | 1  | 0  | -0.5 | -0   | 0.375 | 0     |
-! | 0  | 1  | 0    | -1.5 | -0    | 1.875 |
-! | 0  | 0  | 1.5  | 0    | -3.75 | -0    |
-! | 0  | 0  | 0    | 2.5  | 0     | -8.75 |
-! | 0  | 0  | 0    | 0    | 4.375 | 0     |
-! | 0  | 0  | 0    | 0    | 0     | 7.875 |
+! Formula:
+!   $$\phi_j(x)=\sum_{k=0}^{n} ans_{k+1,j+1}x^k$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoMonomialExpansionAll_test_1.F90)
+!
+! See also: [[LobattoMonomialExpansion]]
 
 INTERFACE
   MODULE PURE FUNCTION LobattoMonomialExpansionAll(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP) :: ans(1:n + 1, 1:n + 1)
+    !! Monomial coefficients, `ans(k + 1, j + 1)` multiplies `x**k` in
+    !! the polynomial of degree `j`.
   END FUNCTION LobattoMonomialExpansionAll
 END INTERFACE
 
@@ -479,22 +859,37 @@ END INTERFACE
 !                                             LobattoMonomialExpansion
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Returns the monomial expansion of a Lobatto polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Expand one Lobatto polynomial in monomials.
 !
-!# Introduction
+! This function returns the monomial coefficients of the Lobatto
+! polynomial of degree `n`. The coefficients are in increasing order of
+! the power of `x`.
 !
-! Returns all the monomial expansion of a Lobatto polynomials
+! @warning
+! For `n = 0` the result has one entry, `1/2`. The `x` term of the
+! polynomial `(1 - x) / 2` is not stored.
+! @endwarning
 !
-!- n : is the order of the polynomial
-!- ans(:) contains the coefficient of monomials for polynomial order=n
+! Returns:
+!   ans : REAL(DFP)(n + 1) - coefficients, `ans(k + 1)` multiplies `x**k`
 !
+! Formula:
+!   $$\phi_n(x)=\sum_{k=0}^{n} ans_{k+1}x^k$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoMonomialExpansion_test_1.F90)
+!
+! See also: [[LobattoMonomialExpansionAll]]
 
 INTERFACE
   MODULE PURE FUNCTION LobattoMonomialExpansion(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Degree of the polynomial, `n >= 0`.
     REAL(DFP) :: ans(1:n + 1)
+    !! Monomial coefficients, `ans(k + 1)` is the coefficient of `x**k`.
   END FUNCTION LobattoMonomialExpansion
 END INTERFACE
 
@@ -502,19 +897,37 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary:         Evaluate gradient of Lobatto polynomial of order upto n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives of Lobatto polynomials at a point.
 !
-!# Introduction
+! This function evaluates the first derivatives of the Lobatto
+! polynomials of degree 0 to `n` at the point `x`. It returns `n + 1`
+! values.
 !
-! Evaluate gradient of Lobatto polynomial of order upto n.
+! The entry `ans(j + 1)` is the derivative of the polynomial of degree
+! `j`. Hence `ans(1)` and `ans(2)` are `-1/2` and `1/2`.
+!
+! Returns:
+!   ans : REAL(DFP)(n + 1) - derivatives of the polynomials at `x`
+!
+! Formula:
+!   $$ans_{j+1}=\phi_j'(x),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LobattoGradientEvalAll_test_2.F90)
+!
+! See also: [[LobattoGradientEvalAll_]]
 
 INTERFACE LobattoGradientEvalAll
   MODULE PURE FUNCTION LobattoGradientEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(1:n + 1)
+    !! First derivatives of the polynomials of degree 0 to `n` at `x`.
   END FUNCTION LobattoGradientEvalAll1
 END INTERFACE LobattoGradientEvalAll
 
@@ -522,13 +935,43 @@ END INTERFACE LobattoGradientEvalAll
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives of Lobatto polynomials at a
+!   point, into storage.
+!
+! Evaluates the first derivatives of the Lobatto polynomials of degree
+! 0 to `n` at the point `x`.
+! It writes them into `ans` and does not allocate.
+!
+! The entry `ans(j + 1)` is the derivative of the degree `j` polynomial.
+! The routine sets `tsize = n + 1` and writes only `ans(1:tsize)`.
+!
+! @note
+! `ans` must have at least `n + 1` entries. The routine does not check
+! this.
+! @endnote
+!
+! Formula:
+!   $$ans_{j+1}=\phi_j'(x),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LobattoGradientEvalAll__test_2.F90)
+!
+! See also: [[LobattoGradientEvalAll]]
+
 INTERFACE LobattoGradientEvalAll_
   MODULE PURE SUBROUTINE LobattoGradientEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(1:n + 1)
+    !! Derivatives, `ans(j + 1)` belongs to degree `j`.
+    !! Active part is `ans(1:n + 1)`.
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! Number of active entries, `n + 1`.
   END SUBROUTINE LobattoGradientEvalAll1_
 END INTERFACE LobattoGradientEvalAll_
 
@@ -536,19 +979,39 @@ END INTERFACE LobattoGradientEvalAll_
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary:         Evaluate gradient of Lobatto polynomial of order upto n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives of Lobatto polynomials at many
+!   points.
 !
-!# Introduction
+! Evaluates the first derivatives of the Lobatto polynomials of degree
+! 0 to `n` at all points of `x`.
+! It returns a matrix with `SIZE(x)` rows and `n + 1` columns.
 !
-! Evaluate gradient of Lobatto polynomial of order upto n.
+! The entry `ans(i, j + 1)` is the derivative of the degree `j`
+! polynomial at `x(i)`.
+!
+! Returns:
+!   ans : REAL(DFP)(SIZE(x), n + 1) - derivatives at the points
+!
+! Formula:
+!   $$ans_{i,j+1}=\phi_j'(x_i),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoGradientEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoGradientEvalAll_test_2.F90)
+!
+! See also: [[LobattoGradientEvalAll_]]
 
 INTERFACE LobattoGradientEvalAll
   MODULE PURE FUNCTION LobattoGradientEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
+    !! Derivatives, `ans(i, j + 1)` belongs to `x(i)` and degree `j`.
   END FUNCTION LobattoGradientEvalAll2
 END INTERFACE LobattoGradientEvalAll
 
@@ -556,13 +1019,46 @@ END INTERFACE LobattoGradientEvalAll
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives of Lobatto polynomials, into a
+!   matrix.
+!
+! Evaluates the first derivatives of the Lobatto polynomials of degree
+! 0 to `n` at all points of `x`.
+! It writes them into `ans` and does not allocate.
+!
+! The entry `ans(i, j + 1)` is the derivative of the degree `j`
+! polynomial at `x(i)`.
+! The routine sets `nrow = SIZE(x)` and `ncol = n + 1`.
+! It writes only `ans(1:nrow, 1:ncol)`.
+!
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
+! The routine does not check this.
+! @endnote
+!
+! Formula:
+!   $$ans_{i,j+1}=\phi_j'(x_i),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoGradientEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoGradientEvalAll__test_2.F90)
+!
+! See also: [[LobattoGradientEvalAll]]
+
 INTERFACE LobattoGradientEvalAll_
   MODULE PURE SUBROUTINE LobattoGradientEvalAll2_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Derivatives, `ans(i, j + 1)` belongs to `x(i)` and degree `j`.
+    !! Active part is `ans(1:SIZE(x), 1:n + 1)`.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    ! ans(1:SIZE(x), 1:n + 1)
+    !! Number of active rows `SIZE(x)` and columns `n + 1`.
   END SUBROUTINE LobattoGradientEvalAll2_
 END INTERFACE LobattoGradientEvalAll_
 
@@ -570,40 +1066,71 @@ END INTERFACE LobattoGradientEvalAll_
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary:         Evaluate gradient of Lobatto polynomial of order upto n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the first derivative of one Lobatto polynomial at a
+!   point.
 !
-!# Introduction
+! Returns the first derivative of the Lobatto polynomial of degree `n`
+! at the point `x`.
+! The derivative of degree 0 is `-1/2`, and that of degree 1 is `1/2`.
 !
-! Evaluate gradient of Lobatto polynomial of order upto n.
+! Returns:
+!   ans : REAL(DFP) - derivative at `x`
+!
+! Formula:
+!   $$ans=\phi_n'(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoGradientEval_test_1.F90)
+!
+! See also: [[LobattoGradientEvalAll]]
 
 INTERFACE LobattoGradientEval
   MODULE PURE FUNCTION LobattoGradientEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Derivative of the degree `n` polynomial at `x`.
   END FUNCTION LobattoGradientEval1
 END INTERFACE LobattoGradientEval
-!!
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary:         Evaluate gradient of Lobatto polynomial of order upto n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the first derivative of one Lobatto polynomial at
+!   many points.
 !
-!# Introduction
+! Returns the first derivative of the Lobatto polynomial of degree `n`
+! at each point of `x`.
+! The derivative of degree 0 is `-1/2`, and that of degree 1 is `1/2`.
 !
-! Evaluate gradient of Lobatto polynomial of order upto n.
+! Returns:
+!   ans : REAL(DFP)(SIZE(x)) - derivative at each point
+!
+! Formula:
+!   $$ans_i=\phi_n'(x_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoGradientEval_test_1.F90)
+!
+! See also: [[LobattoGradientEvalAll]]
 
 INTERFACE LobattoGradientEval
   MODULE PURE FUNCTION LobattoGradientEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Polynomial degree, `n >= 0`.
     REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans(1:SIZE(x))
+    !! Derivative at each point, `ans(i)` belongs to `x(i)`.
   END FUNCTION LobattoGradientEval2
 END INTERFACE LobattoGradientEval
 
@@ -611,14 +1138,36 @@ END INTERFACE LobattoGradientEval
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Lobatto mass matrix
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the mass matrix on the biunit interval.
+!
+! Returns the mass matrix of the Lobatto polynomials of degree 0 to
+! `n` on the interval `[-1, 1]`.
+! Row and column `j + 1` belong to the polynomial of degree `j`.
+!
+! The matrix is symmetric. Only the diagonal and a few off-diagonals
+! are nonzero.
+!
+! Returns:
+!   ans : REAL(DFP)(n + 1, n + 1) - the matrix
+!
+! Formula:
+!   $$M_{ij}=\int_{-1}^{1}\phi_i(x)\phi_j(x)\,dx$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoMassMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoMassMatrix_test_2.F90)
+!
+! See also: [[LobattoStiffnessMatrix]]
 
 INTERFACE
   MODULE PURE FUNCTION LobattoMassMatrix(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP) :: ans(n + 1, n + 1)
+    !! Mass matrix, `ans(i + 1, j + 1)` pairs degrees `i` and `j`.
   END FUNCTION LobattoMassMatrix
 END INTERFACE
 
@@ -626,14 +1175,37 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Lobatto mass matrix
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the stiffness matrix on the biunit interval.
+!
+! Returns the stiffness matrix of the Lobatto polynomials of degree 0
+! to `n` on the interval `[-1, 1]`.
+! Row and column `j + 1` belong to the polynomial of degree `j`.
+!
+! The matrix is symmetric. It equals the identity matrix, except for
+! the upper left block, which is `[1/2, -1/2; -1/2, 1/2]`.
+! For `n = 0` the matrix is the single value `1/2`.
+!
+! Returns:
+!   ans : REAL(DFP)(n + 1, n + 1) - the matrix
+!
+! Formula:
+!   $$K_{ij}=\int_{-1}^{1}\phi_i'(x)\phi_j'(x)\,dx$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoStiffnessMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoStiffnessMatrix_test_2.F90)
+!
+! See also: [[LobattoMassMatrix]]
 
 INTERFACE
   MODULE PURE FUNCTION LobattoStiffnessMatrix(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
     REAL(DFP) :: ans(n + 1, n + 1)
+    !! Stiffness matrix, `ans(i + 1, j + 1)` pairs degrees `i` and `j`.
   END FUNCTION LobattoStiffnessMatrix
 END INTERFACE
 
@@ -641,10 +1213,31 @@ END INTERFACE
 !                                                                 Lobatto0
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the fixed degree 0 Lobatto polynomial.
+!
+! Returns the degree 0 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=0, x=x)`, written in closed form.
+!
+! Returns:
+!   ans : REAL(DFP) - value of the polynomial at `x`
+!
+! Formula:
+!   $$\phi_0(x)=\frac{1-x}{2}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/Lobatto0_test_1.F90)
+!
+! See also: [[LobattoEval]]
+
 INTERFACE
   MODULE PURE FUNCTION Lobatto0(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 0 polynomial at `x`.
   END FUNCTION Lobatto0
 END INTERFACE
 
@@ -652,10 +1245,31 @@ END INTERFACE
 !                                                               Lobatto1
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the fixed degree 1 Lobatto polynomial.
+!
+! Returns the degree 1 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=1, x=x)`, written in closed form.
+!
+! Returns:
+!   ans : REAL(DFP) - value of the polynomial at `x`
+!
+! Formula:
+!   $$\phi_1(x)=\frac{1+x}{2}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/Lobatto1_test_1.F90)
+!
+! See also: [[LobattoEval]]
+
 INTERFACE
   MODULE PURE FUNCTION Lobatto1(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 1 polynomial at `x`.
   END FUNCTION Lobatto1
 END INTERFACE
 
@@ -663,10 +1277,31 @@ END INTERFACE
 !                                                               Lobatto2
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the fixed degree 2 Lobatto polynomial.
+!
+! Returns the degree 2 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=2, x=x)`, written in closed form.
+!
+! Returns:
+!   ans : REAL(DFP) - value of the polynomial at `x`
+!
+! Formula:
+!   $$\phi_2(x)=\frac{\sqrt{6}}{4}(x^2-1)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/Lobatto2_test_1.F90)
+!
+! See also: [[LobattoEval]]
+
 INTERFACE
   MODULE PURE FUNCTION Lobatto2(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 2 polynomial at `x`.
   END FUNCTION Lobatto2
 END INTERFACE
 
@@ -674,10 +1309,31 @@ END INTERFACE
 !                                                               Lobatto3
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the fixed degree 3 Lobatto polynomial.
+!
+! Returns the degree 3 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=3, x=x)`, written in closed form.
+!
+! Returns:
+!   ans : REAL(DFP) - value of the polynomial at `x`
+!
+! Formula:
+!   $$\phi_3(x)=\frac{\sqrt{10}}{4}x(x^2-1)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/Lobatto3_test_1.F90)
+!
+! See also: [[LobattoEval]]
+
 INTERFACE
   MODULE PURE FUNCTION Lobatto3(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 3 polynomial at `x`.
   END FUNCTION Lobatto3
 END INTERFACE
 
@@ -685,10 +1341,31 @@ END INTERFACE
 !                                                               Lobatto4
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the fixed degree 4 Lobatto polynomial.
+!
+! Returns the degree 4 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=4, x=x)`, written in closed form.
+!
+! Returns:
+!   ans : REAL(DFP) - value of the polynomial at `x`
+!
+! Formula:
+!   $$\phi_4(x)=\frac{\sqrt{14}}{16}(x^2-1)(5x^2-1)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/Lobatto4_test_1.F90)
+!
+! See also: [[LobattoEval]]
+
 INTERFACE
   MODULE PURE FUNCTION Lobatto4(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 4 polynomial at `x`.
   END FUNCTION Lobatto4
 END INTERFACE
 
@@ -696,10 +1373,31 @@ END INTERFACE
 !                                                               Lobatto5
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the fixed degree 5 Lobatto polynomial.
+!
+! Returns the degree 5 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=5, x=x)`, written in closed form.
+!
+! Returns:
+!   ans : REAL(DFP) - value of the polynomial at `x`
+!
+! Formula:
+!   $$\phi_5(x)=\frac{3\sqrt{2}}{16}x(x^2-1)(7x^2-3)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/Lobatto5_test_1.F90)
+!
+! See also: [[LobattoEval]]
+
 INTERFACE
   MODULE PURE FUNCTION Lobatto5(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 5 polynomial at `x`.
   END FUNCTION Lobatto5
 END INTERFACE
 
@@ -707,10 +1405,31 @@ END INTERFACE
 !                                                               Lobatto6
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the fixed degree 6 Lobatto polynomial.
+!
+! Returns the degree 6 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=6, x=x)`, written in closed form.
+!
+! Returns:
+!   ans : REAL(DFP) - value of the polynomial at `x`
+!
+! Formula:
+!   $$\phi_6(x)=\frac{\sqrt{22}}{32}(x^2-1)(21x^4-14x^2+1)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/Lobatto6_test_1.F90)
+!
+! See also: [[LobattoEval]]
+
 INTERFACE
   MODULE PURE FUNCTION Lobatto6(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 6 polynomial at `x`.
   END FUNCTION Lobatto6
 END INTERFACE
 
@@ -718,10 +1437,31 @@ END INTERFACE
 !                                                               Lobatto7
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the fixed degree 7 Lobatto polynomial.
+!
+! Returns the degree 7 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=7, x=x)`, written in closed form.
+!
+! Returns:
+!   ans : REAL(DFP) - value of the polynomial at `x`
+!
+! Formula:
+!   $$\phi_7(x)=\frac{\sqrt{26}}{32}x(x^2-1)(33x^4-30x^2+5)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/Lobatto7_test_1.F90)
+!
+! See also: [[LobattoEval]]
+
 INTERFACE
   MODULE PURE FUNCTION Lobatto7(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 7 polynomial at `x`.
   END FUNCTION Lobatto7
 END INTERFACE
 
@@ -729,10 +1469,32 @@ END INTERFACE
 !                                                               Lobatto8
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the fixed degree 8 Lobatto polynomial.
+!
+! Returns the degree 8 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=8, x=x)`, written in closed form.
+!
+! Returns:
+!   ans : REAL(DFP) - value of the polynomial at `x`
+!
+! Formula:
+!   $$\phi_8(x)=\frac{\sqrt{30}}{256}(x^2-1)
+!   (429x^6-495x^4+135x^2-5)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/Lobatto8_test_1.F90)
+!
+! See also: [[LobattoEval]]
+
 INTERFACE
   MODULE PURE FUNCTION Lobatto8(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 8 polynomial at `x`.
   END FUNCTION Lobatto8
 END INTERFACE
 
@@ -740,10 +1502,32 @@ END INTERFACE
 !                                                               Lobatto9
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the fixed degree 9 Lobatto polynomial.
+!
+! Returns the degree 9 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=9, x=x)`, written in closed form.
+!
+! Returns:
+!   ans : REAL(DFP) - value of the polynomial at `x`
+!
+! Formula:
+!   $$\phi_9(x)=\frac{\sqrt{34}}{256}x(x^2-1)
+!   (715x^6-1001x^4+385x^2-35)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/Lobatto9_test_1.F90)
+!
+! See also: [[LobattoEval]]
+
 INTERFACE
   MODULE PURE FUNCTION Lobatto9(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 9 polynomial at `x`.
   END FUNCTION Lobatto9
 END INTERFACE
 
@@ -751,12 +1535,290 @@ END INTERFACE
 !                                                               Lobatto10
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the fixed degree 10 Lobatto polynomial.
+!
+! Returns the degree 10 Lobatto polynomial at `x`.
+! It equals `LobattoEval(n=10, x=x)`, written in closed form.
+!
+! Returns:
+!   ans : REAL(DFP) - value of the polynomial at `x`
+!
+! Formula:
+!   $$\phi_{10}(x)=\frac{\sqrt{38}}{512}(x^2-1)
+!   (2431x^8-4004x^6+2002x^4-308x^2+7)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/Lobatto10_test_1.F90)
+!
+! See also: [[LobattoEval]]
+
 INTERFACE
   MODULE PURE FUNCTION Lobatto10(x) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
     REAL(DFP) :: ans
+    !! Value of the degree 10 polynomial at `x`.
   END FUNCTION Lobatto10
 END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                    LobattoLaplacianEvalAll
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Second derivatives of the Lobatto polynomials of degree 0 to n
+!
+! Returns the second derivatives of the Lobatto polynomials of degree 0
+! to `n` at the point `x`.
+! Entry `k + 1` of `ans` belongs to the polynomial of degree `k`.
+! The second derivative is zero for degrees 0 and 1.
+!
+! @warning
+! The implementation body is currently empty. The routine returns no
+! defined values until it is written.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP)(n + 1) - second derivatives at `x`
+!
+! Formula:
+!   $$ ans_{k+1} = \phi_k''(x), \quad k = 0, 1, \ldots, n $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoLaplacianEvalAll_test_1.F90)
+!
+! See also: [[LobattoLaplacianEvalAll_]]
+
+INTERFACE LobattoLaplacianEvalAll
+  MODULE PURE FUNCTION LobattoLaplacianEvalAll1(n, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
+    REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
+    REAL(DFP) :: ans(1:n + 1)
+    !! Second derivatives of the degrees 0 to `n` at `x`.
+  END FUNCTION LobattoLaplacianEvalAll1
+END INTERFACE LobattoLaplacianEvalAll
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Second derivatives of the Lobatto polynomials at one point,
+!   without allocation
+!
+! Fills `ans` with the second derivatives of the Lobatto polynomials of
+! degree 0 to `n` at the point `x`.
+! Entry `k + 1` of `ans` belongs to the polynomial of degree `k`.
+! The routine sets `tsize` to `n + 1`.
+! It does not change the entries of `ans` after `tsize`.
+! The second derivative is zero for degrees 0 and 1.
+!
+! @warning
+! The implementation body is currently empty. The routine returns no
+! defined values until it is written.
+! @endwarning
+!
+! Formula:
+!   $$ ans_{k+1} = \phi_k''(x), \quad k = 0, 1, \ldots, n $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoLaplacianEvalAll__test_1.F90)
+!
+! See also: [[LobattoLaplacianEvalAll]]
+
+INTERFACE LobattoLaplacianEvalAll_
+  MODULE PURE SUBROUTINE LobattoLaplacianEvalAll1_(n, x, ans, tsize)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
+    REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! Second derivatives of the degrees 0 to `n` at `x`.
+    !! The size must be at least `n + 1`. Entries `1:tsize` are set.
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! Number of entries set in `ans`, equal to `n + 1`.
+  END SUBROUTINE LobattoLaplacianEvalAll1_
+END INTERFACE LobattoLaplacianEvalAll_
+
+!----------------------------------------------------------------------------
+!                                                    LobattoLaplacianEvalAll
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Second derivatives of the Lobatto polynomials at many points
+!
+! Returns the second derivatives of the Lobatto polynomials of degree 0
+! to `n` at each point of `x`.
+! Row `i` belongs to the point `x(i)`.
+! Column `k + 1` belongs to the polynomial of degree `k`.
+! The second derivative is zero for degrees 0 and 1.
+!
+! @warning
+! The implementation body is currently empty. The routine returns no
+! defined values until it is written.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP)(SIZE(x), n + 1) - second derivatives at the points
+!
+! Formula:
+!   $$ ans_{i,k+1} = \phi_k''(x_i), \quad k = 0, 1, \ldots, n $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoLaplacianEvalAll_test_1.F90)
+!
+! See also: [[LobattoLaplacianEvalAll_]]
+
+INTERFACE LobattoLaplacianEvalAll
+  MODULE PURE FUNCTION LobattoLaplacianEvalAll2(n, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
+    REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
+    !! Second derivatives, one row per point, one column per degree.
+  END FUNCTION LobattoLaplacianEvalAll2
+END INTERFACE LobattoLaplacianEvalAll
+
+!----------------------------------------------------------------------------
+!                                                    LobattoLaplacianEvalAll_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Second derivatives of the Lobatto polynomials at many points,
+!   without allocation
+!
+! Fills `ans` with the second derivatives of the Lobatto polynomials of
+! degree 0 to `n` at each point of `x`.
+! Row `i` belongs to the point `x(i)`.
+! Column `k + 1` belongs to the polynomial of degree `k`.
+! The routine sets `nrow` to `SIZE(x)` and `ncol` to `n + 1`.
+! It does not change the entries of `ans` outside these ranges.
+! The second derivative is zero for degrees 0 and 1.
+!
+! @warning
+! The implementation body is currently empty. The routine returns no
+! defined values until it is written.
+! @endwarning
+!
+! Formula:
+!   $$ ans_{i,k+1} = \phi_k''(x_i), \quad k = 0, 1, \ldots, n $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoLaplacianEvalAll__test_1.F90)
+!
+! See also: [[LobattoLaplacianEvalAll]]
+
+INTERFACE LobattoLaplacianEvalAll_
+  MODULE PURE SUBROUTINE LobattoLaplacianEvalAll2_(n, x, ans, nrow, ncol)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! Highest polynomial degree, `n >= 0`.
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Second derivatives. The shape must be at least `SIZE(x)` by
+    !! `n + 1`. Entries `1:nrow, 1:ncol` are set.
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of rows and columns set in `ans`.
+    !! They equal `SIZE(x)` and `n + 1`.
+  END SUBROUTINE LobattoLaplacianEvalAll2_
+END INTERFACE LobattoLaplacianEvalAll_
+
+!----------------------------------------------------------------------------
+!                                                       LobattoLaplacianEval
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Second derivative of the Lobatto polynomial of degree n
+!
+! Returns the second derivative of the Lobatto polynomial of degree `n`
+! at the point `x`.
+! The result is zero for `n` equal to 0 or 1.
+!
+! @warning
+! The implementation body is currently empty. The routine returns no
+! defined value until it is written.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - second derivative at `x`
+!
+! Formula:
+!   $$ ans = \phi_n''(x) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoLaplacianEval_test_1.F90)
+!
+! See also: [[LobattoLaplacianEvalAll]]
+
+INTERFACE LobattoLaplacianEval
+  MODULE PURE FUNCTION LobattoLaplacianEval1(n, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! Polynomial degree, `n >= 0`.
+    REAL(DFP), INTENT(IN) :: x
+    !! Point at which to evaluate, normally in `[-1, 1]`.
+    REAL(DFP) :: ans
+    !! Second derivative of the degree `n` polynomial at `x`.
+  END FUNCTION LobattoLaplacianEval1
+END INTERFACE LobattoLaplacianEval
+!!
+
+!----------------------------------------------------------------------------
+!                                                       LobattoLaplacianEval
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Second derivative of the Lobatto polynomial of degree n at
+!   many points
+!
+! Returns the second derivative of the Lobatto polynomial of degree `n`
+! at each point of `x`.
+! Entry `i` of the result belongs to the point `x(i)`.
+! The result is zero for `n` equal to 0 or 1.
+!
+! @warning
+! The implementation body is currently empty. The routine returns no
+! defined values until it is written.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP)(SIZE(x)) - second derivative at each point
+!
+! Formula:
+!   $$ ans_i = \phi_n''(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoLaplacianEval_test_1.F90)
+!
+! See also: [[LobattoLaplacianEvalAll]]
+
+INTERFACE LobattoLaplacianEval
+  MODULE PURE FUNCTION LobattoLaplacianEval2(n, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! Polynomial degree, `n >= 0`.
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! Points at which to evaluate, normally in `[-1, 1]`.
+    REAL(DFP) :: ans(1:SIZE(x))
+    !! Second derivative of the degree `n` polynomial at each point.
+  END FUNCTION LobattoLaplacianEval2
+END INTERFACE LobattoLaplacianEval
 
 !----------------------------------------------------------------------------
 !

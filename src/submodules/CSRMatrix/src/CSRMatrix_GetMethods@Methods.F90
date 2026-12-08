@@ -20,15 +20,14 @@
 ! summary: This submodule contains the methods for sparse matrix
 
 SUBMODULE(CSRMatrix_GetMethods) Methods
-USE CSRSparsity_Method
-USE ConvertUtility
-USE InputUtility
-USE BaseType, ONLY: DOF_
-USE DOF_GetMethods
 USE CSRMatrix_GetMethods
 USE CSRMatrix_SetMethods
+USE CSRSparsity_Method
+USE DOF_GetMethods
 USE ErrorHandling
-USE GlobalData, ONLY: DofToNodes, NodesToDOF, FMT_NODES, FMT_DOF, stderr
+USE GlobalData, ONLY: FMT_NODES
+USE GlobalData, ONLY: stderr
+USE InputUtility
 IMPLICIT NONE
 
 #ifdef DEBUG_VER
@@ -203,34 +202,55 @@ END PROCEDURE obj_Get0
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get1
-REAL(DFP) :: m2(SIZE(VALUE, 1), SIZE(VALUE, 2))
-INTEGER(I4B) :: tdof, nns, myfmt
+! Internal variables
+INTEGER(I4B), ALLOCATABLE :: row(:), col(:)
+INTEGER(I4B) :: nns, tdofRow, tdofCol, aa, kk, ii, jj
 
-CALL GetValue(obj=obj, nodenum=nodenum, VALUE=m2, nrow=nrow, ncol=ncol)
-
-myfmt = GetStorageFMT(obj, 1)
-
-IF (myfmt .EQ. storageFMT) THEN
-  VALUE(1:nrow, 1:ncol) = m2(1:nrow, 1:ncol)
-  RETURN
-END IF
-
-tdof = .tdof. (obj%csr%idof)
 nns = SIZE(nodenum)
+tdofRow = .tdof. (obj%csr%idof)
+tdofCol = .tdof. (obj%csr%jdof)
+nrow = tdofRow * nns
+ncol = tdofCol * nns
 
-SELECT CASE (storageFMT)
+ALLOCATE (row(nrow), col(ncol))
 
-CASE (FMT_NODES)
+! The position of (node aa, dof kk) in VALUE follows storageFMT.
+! The global row (column) number follows the row (column) DOF of obj.
+DO kk = 1, tdofRow
+  DO aa = 1, nns
+    ii = LocalIndex(aa, kk, tdofRow)
+    row(ii) = GetNodeLoc(obj=obj%csr%idof, nodenum=nodenum(aa), idof=kk)
+  END DO
+END DO
 
-  CALL ConvertSafe(From=m2(1:nrow, 1:ncol), To=VALUE(1:nrow, 1:ncol), &
-                   Conversion=DOFToNodes, nns=nns, tDOF=tdof)
+DO kk = 1, tdofCol
+  DO aa = 1, nns
+    jj = LocalIndex(aa, kk, tdofCol)
+    col(jj) = GetNodeLoc(obj=obj%csr%jdof, nodenum=nodenum(aa), idof=kk)
+  END DO
+END DO
 
-CASE (FMT_DOF)
+CALL GetValue(obj=obj, irow=row, icolumn=col, VALUE=VALUE, nrow=ii, &
+              ncol=jj)
 
-  CALL ConvertSafe(From=m2(1:nrow, 1:ncol), To=VALUE(1:nrow, 1:ncol), &
-                   Conversion=NodesToDOF, nns=nns, tDOF=tdof)
+DEALLOCATE (row, col)
 
-END SELECT
+CONTAINS
+
+! Position of (node inode, dof idof) in a list of nns nodes with tdof
+! dofs per node
+PURE FUNCTION LocalIndex(inode, idof, tdof) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: inode
+  INTEGER(I4B), INTENT(IN) :: idof
+  INTEGER(I4B), INTENT(IN) :: tdof
+  INTEGER(I4B) :: ans
+
+  IF (storageFMT .EQ. FMT_NODES) THEN
+    ans = (inode - 1) * tdof + idof
+  ELSE
+    ans = (idof - 1) * nns + inode
+  END IF
+END FUNCTION LocalIndex
 
 END PROCEDURE obj_Get1
 
@@ -241,7 +261,7 @@ END PROCEDURE obj_Get1
 MODULE PROCEDURE obj_Get2
 INTEGER(I4B) :: j
 
-! VALUE = 0.0_DFP
+VALUE = 0.0_DFP
 DO j = obj%csr%IA(irow), obj%csr%IA(irow + 1) - 1
   IF (obj%csr%JA(j) .EQ. icolumn) THEN
     VALUE = obj%A(j)
@@ -343,10 +363,11 @@ END PROCEDURE obj_Get7
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get8
+#ifdef DEBUG_VER
 CHARACTER(*), PARAMETER :: myName = "obj_Get8()"
+#endif
 INTEGER(I4B) :: myindx(6, 2), idof1, jdof1, idof2, jdof2, &
                 row1, row2, col1, col2
-CLASS(DOF_), POINTER :: dof_obj
 LOGICAL(LGT) :: isok
 
 ! 1 ivar
@@ -373,64 +394,35 @@ myindx(4, 2) = Input(default=1, option=jvar2)
 myindx(5, 2) = Input(default=1, option=jspacecompo2)
 myindx(6, 2) = Input(default=1, option=jtimecompo2)
 
-NULLIFY (dof_obj)
+idof1 = GetIDOF(obj=obj1%csr%idof, ivar=myindx(1, 1), &
+                spacecompo=myindx(2, 1), timecompo=myindx(3, 1))
+row1 = obj1%csr%idof.tNodes.idof1
 
-dof_obj => GetDOFPointer(obj1, 1)
+jdof1 = GetIDOF(obj=obj1%csr%jdof, ivar=myindx(4, 1), &
+                spacecompo=myindx(5, 1), timecompo=myindx(6, 1))
+col1 = obj1%csr%jdof.tNodes.jdof1
 
-#ifdef DEBUG_VER
-isok = ASSOCIATED(dof_obj)
-CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "dof_obj is not associated.")
-#endif
+idof2 = GetIDOF(obj=obj2%csr%idof, ivar=myindx(1, 2), &
+                spacecompo=myindx(2, 2), timecompo=myindx(3, 2))
+row2 = obj2%csr%idof.tNodes.idof2
 
-idof1 = GetIDOF(obj=dof_obj, ivar=myindx(1, 1), spacecompo=myindx(2, 1), &
-                timecompo=myindx(3, 1))
-row1 = dof_obj.tNodes.idof1
+jdof2 = GetIDOF(obj=obj2%csr%jdof, ivar=myindx(4, 2), &
+                spacecompo=myindx(5, 2), timecompo=myindx(6, 2))
+col2 = obj2%csr%jdof.tNodes.jdof2
 
-dof_obj => GetDOFPointer(obj1, 2)
-
-#ifdef DEBUG_VER
-isok = ASSOCIATED(dof_obj)
-CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "dof_obj is not associated.")
-#endif
-
-jdof1 = GetIDOF(obj=dof_obj, ivar=myindx(4, 1), spacecompo=myindx(5, 1), &
-                timecompo=myindx(6, 1))
-col1 = dof_obj.tNodes.jdof1
-
-dof_obj => GetDOFPointer(obj2, 1)
-
-#ifdef DEBUG_VER
-isok = ASSOCIATED(dof_obj)
-CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "dof_obj is not associated.")
-#endif
-
-idof2 = GetIDOF(obj=dof_obj, ivar=myindx(1, 2), spacecompo=myindx(2, 2), &
-                timecompo=myindx(3, 2))
-row2 = dof_obj.tNodes.idof2
-
-dof_obj => GetDOFPointer(obj2, 2)
-
-#ifdef DEBUG_VER
-isok = ASSOCIATED(dof_obj)
-CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "dof_obj is not associated.")
-#endif
-
-jdof2 = GetIDOF(obj=dof_obj, ivar=myindx(4, 2), spacecompo=myindx(5, 2), &
-                timecompo=myindx(6, 2))
-
-col2 = dof_obj.tNodes.jdof2
-
-NULLIFY (dof_obj)
-
-#ifdef DEBUG_VER
+! a size mismatch would read or write outside the block; report it in
+! ierr and return without copying (easifem/base#1019)
 isok = (row1 .EQ. row2) .AND. (col1 .EQ. col2)
-CALL AssertError1(isok, myName, modName, __LINE__, &
-                  "Some error occured in sizes.")
+IF (.NOT. isok) THEN
+  IF (PRESENT(ierr)) ierr = 1
+#ifdef DEBUG_VER
+  CALL ErrorMsg(msg="the blocks of obj1 and obj2 do not have the same "// &
+                "number of nodes; obj2 is not changed", &
+                file=modName, routine=myName, line=__LINE__, &
+                unitno=stderr)
 #endif
+  RETURN
+END IF
 
 CALL CSR2CSR_Get_Master(obj1=obj1, obj2=obj2, idof1=idof1, idof2=idof2, &
                         jdof1=jdof1, jdof2=jdof2, tNodes1=row1, tNodes2=col1)
@@ -460,7 +452,6 @@ END PROCEDURE obj_Get9
 MODULE PROCEDURE obj_Get10
 INTEGER(I4B) :: ii, jj
 
-! VALUE = 0.0_DFP
 nrow = SIZE(irow)
 ncol = SIZE(icolumn)
 DO jj = 1, ncol

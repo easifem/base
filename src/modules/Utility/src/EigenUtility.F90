@@ -15,10 +15,37 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
-MODULE EigenUtility
-USE GlobalData
-IMPLICIT NONE
+!> author: Vikas Sharma, Ph. D.
+! date: 2023-06-06
+! summary: Eigenvalues and eigenvectors of symmetric matrices.
+!
+! This module computes the eigenvalues and eigenvectors of real symmetric
+! matrices.
+!
+! - [[SymEigenValues2by2]] and [[SymEigenValues3by3]] return the
+!   eigenvalues of 2 by 2 and 3 by 3 matrices in closed form.
+! - [[SymEigenValuesUpto3]] handles matrices of size 1, 2 and 3.
+! - [[SymEigenValues]] is a function for a matrix of any size.
+! - [[GetSymEigenValues]] and [[GetSymEigenValues_]] are the subroutine
+!   forms of `SymEigenValues`. The second one may overwrite the matrix.
+! - [[GetSymEigenJacobi]] returns eigenvalues and eigenvectors by the
+!   Jacobi method.
+!
+! The closed form routines and `GetSymEigenJacobi` read only the diagonal
+! and the upper triangle of the matrix. No routine checks the symmetry.
+!
+! For a matrix of size 4 or more, `SymEigenValues`, `GetSymEigenValues`
+! and `GetSymEigenValues_` call `SYEV` of Lapack95. This needs a build
+! with `USE_LAPACK95`. Without it, they print an error message and do
+! not compute the eigenvalues.
+!
+! The routines without eigenvectors return the eigenvalues in increasing
+! order. `GetSymEigenJacobi` returns them in decreasing order.
 
+MODULE EigenUtility
+USE GlobalData, ONLY: DFP, I4B, LGT
+IMPLICIT NONE
+PRIVATE
 PUBLIC :: SymEigenValues2by2
 PUBLIC :: SymEigenValues3by3
 PUBLIC :: SymEigenValuesUpto3
@@ -32,13 +59,34 @@ PUBLIC :: GetSymEigenJacobi
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:  2023-06-26
-! summary: Eigenvalue of 2 by 2 symmetric matrix
+! date: 2023-06-26
+! summary: Eigenvalues of a 2 by 2 symmetric matrix.
+!
+! Returns the two eigenvalues of a symmetric 2 by 2 matrix in increasing
+! order. It uses a closed form.
+!
+! The routine reads only `mat(1, 1)`, `mat(1, 2)` and `mat(2, 2)`.
+!
+! Returns:
+!   ans : REAL(DFP), shape (2) - eigenvalues in increasing order
+!
+! Formula:
+!   $$\lambda_{1,2} = \frac{a_{11} + a_{22}}{2}
+!   \mp \frac{1}{2}\sqrt{(a_{11} - a_{22})^2 + 4\,a_{12}^2}$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/SymEigenValues2by2_test_1.F90)
+! - [test 2](|base|Utility/examples/SymEigenValues2by2_test_2.F90)
+!
+! See also: [[SymEigenValues3by3]], [[SymEigenValuesUpto3]]
 
 INTERFACE
   MODULE PURE FUNCTION SymEigenValues2by2(mat) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(2, 2)
+    !! symmetric matrix, only the upper triangle is read
     REAL(DFP) :: ans(2)
+    !! eigenvalues in increasing order
   END FUNCTION SymEigenValues2by2
 END INTERFACE
 
@@ -47,13 +95,49 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:  2023-06-26
-! summary: Eigenvalue of 3 by 3 symmetric matrix
+! date: 2023-06-26
+! summary: Eigenvalues of a 3 by 3 symmetric matrix.
+!
+! Returns the three eigenvalues of a symmetric 3 by 3 matrix in increasing
+! order. It uses a closed form, the trigonometric method.
+!
+! The routine reads only the diagonal and the upper triangle of `mat`.
+!
+! @warning
+! If `mat` is a multiple of the identity matrix, then $p = 0$ (see
+! Formula) and the result is NaN. All eigenvalues are then `mat(1, 1)`.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP), shape (3) - eigenvalues in increasing order
+!
+! Formula:
+!   Let $q = \mathrm{tr}(A)/3$ and
+!
+!   $$p = \sqrt{\frac{1}{6}\left(\sum_{i=1}^{3}(a_{ii} - q)^2
+!   + 2\sum_{i<j} a_{ij}^2\right)}$$
+!
+!   Let $B = (A - qI)/p$, $r = \det(B)/2$ and
+!   $\phi = \arccos(r)/3$, where $r$ is clipped to $[-1, 1]$. Then
+!
+!   $$\lambda_3 = q + 2p\cos\phi, \qquad
+!   \lambda_1 = q + 2p\cos\left(\phi + \frac{2\pi}{3}\right), \qquad
+!   \lambda_2 = 3q - \lambda_1 - \lambda_3$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/SymEigenValues3by3_test_1.F90)
+! - [test 2](|base|Utility/examples/SymEigenValues3by3_test_2.F90)
+! - [test 3](|base|Utility/examples/SymEigenValues3by3_test_3.F90)
+!
+! See also: [[SymEigenValues2by2]], [[SymEigenValuesUpto3]]
 
 INTERFACE
   MODULE PURE FUNCTION SymEigenValues3by3(mat) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(3, 3)
+    !! symmetric matrix, only the upper triangle is read
     REAL(DFP) :: ans(3)
+    !! eigenvalues in increasing order
   END FUNCTION SymEigenValues3by3
 END INTERFACE
 
@@ -62,14 +146,37 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:  2023-06-26
-! summary: Eigenvalue of 3 by 3 or 2 by 2 symmetric matrix
+! date: 2023-06-26
+! summary: Eigenvalues of a symmetric matrix of size 1, 2 or 3.
+!
+! Returns the eigenvalues of a symmetric matrix of size `n`, with `n` equal
+! to 1, 2 or 3.
+!
+! - If `n = 1`, the eigenvalue is `mat(1, 1)`.
+! - If `n = 2`, it uses `SymEigenValues2by2`.
+! - If `n = 3`, it uses `SymEigenValues3by3`.
+!
+! @note
+! For any other size, `ans` is not set. Use [[SymEigenValues]] when the
+! size is not known in advance.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP), shape (n) - eigenvalues in increasing order
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/SymEigenValuesUpto3_test_1.F90)
+!
+! See also: [[SymEigenValues]], [[SymEigenValues2by2]],
+! [[SymEigenValues3by3]]
 
 INTERFACE
   MODULE PURE FUNCTION SymEigenValuesUpto3(mat) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(:, :)
-    !! size(mat, 1) = [1,2,3]
+    !! symmetric matrix of shape (n, n), with n = 1, 2 or 3
     REAL(DFP) :: ans(SIZE(mat, 1))
+    !! eigenvalues in increasing order
   END FUNCTION SymEigenValuesUpto3
 END INTERFACE
 
@@ -78,24 +185,40 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 Nov 2022
-! summary:         Compute eigenvalues of matrix
+! date: 2022-11-14
+! summary: Eigenvalues of a symmetric matrix of any size.
 !
-!# Introduction
+! Returns the eigenvalues of a symmetric `n` by `n` matrix in increasing
+! order. The routine does not change `mat`.
 !
-! Calculate eigenvalues of symetric matrix.
+! - If `n = 1`, the eigenvalue is `mat(1, 1)`.
+! - If `n = 2`, it uses `SymEigenValues2by2`.
+! - If `n = 3`, it uses `SymEigenValues3by3`.
+! - If `n >= 4`, it calls `SYEV` of Lapack95 on a copy of `mat`.
 !
-!- If `n=2` call SymEigenValues2by2
-!- If `n=3` call SymEigenValues3by3
-!- If `n>=4` call SYEV from Lapack, It needs Lapack95 interface
+! @note
+! The case `n >= 4` needs a build with `USE_LAPACK95`. Without it, the
+! routine prints an error message and `ans` is not set.
+! @endnote
+!
+! This function is not `PURE`, because it can print an error message.
+!
+! Returns:
+!   ans : REAL(DFP), shape (n) - eigenvalues in increasing order
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/SymEigenValues_test_1.F90)
+! - [test 2](|base|Utility/examples/SymEigenValues_test_2.F90)
+!
+! See also: [[GetSymEigenValues]], [[SymEigenValuesUpto3]]
 
 INTERFACE
   MODULE FUNCTION SymEigenValues(mat) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(:, :)
-    !! for n=2, we call SymEigenValues2by2
-    !! for n=3, we call SymEigenValues3by3
-    !! for n>=4, we call Lapack
+    !! symmetric matrix of shape (n, n)
     REAL(DFP) :: ans(SIZE(mat, 1))
+    !! eigenvalues in increasing order
   END FUNCTION SymEigenValues
 END INTERFACE
 
@@ -104,21 +227,39 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 Nov 2022
-! summary: Compute eigenvalues of matrix
+! date: 2022-11-14
+! summary: Eigenvalues of a symmetric matrix, in a subroutine.
 !
-!# Introduction
+! Computes the eigenvalues of a symmetric `n` by `n` matrix and stores
+! them in `eigenValues` in increasing order. It is the subroutine form of
+! [[SymEigenValues]].
 !
-! Calculate eigenvalues of symetric matrix.
+! The routine copies `mat` first, so `mat` does not change. Use
+! [[GetSymEigenValues_]] to avoid the copy.
 !
-!- If `n=2` call SymEigenValues2by2
-!- If `n=3` call SymEigenValues3by3
-!- If `n>=4` call SYEV from Lapack, It needs Lapack95 interface
+! - If `n = 1`, the eigenvalue is `mat(1, 1)`.
+! - If `n = 2`, it uses `SymEigenValues2by2`.
+! - If `n = 3`, it uses `SymEigenValues3by3`.
+! - If `n >= 4`, it calls `SYEV` of Lapack95.
+!
+! @note
+! The case `n >= 4` needs a build with `USE_LAPACK95`. Without it, the
+! routine prints an error message and `eigenValues` is not set.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/GetSymEigenValues_test_1.F90)
+! - [test 2](|base|Utility/examples/GetSymEigenValues_test_2.F90)
+!
+! See also: [[GetSymEigenValues_]], [[SymEigenValues]]
 
 INTERFACE
   MODULE SUBROUTINE GetSymEigenValues(mat, eigenValues)
     REAL(DFP), INTENT(IN) :: mat(:, :)
+    !! symmetric matrix of shape (n, n), not changed
     REAL(DFP), INTENT(OUT) :: eigenValues(:)
+    !! eigenvalues in increasing order, size n
   END SUBROUTINE GetSymEigenValues
 END INTERFACE
 
@@ -127,56 +268,111 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 Nov 2022
-! summary: Compute eigenvalues of matrix
+! date: 2022-11-14
+! summary: Eigenvalues of a symmetric matrix, `mat` may be overwritten.
 !
-!# Introduction
+! Computes the eigenvalues of a symmetric `n` by `n` matrix and stores
+! them in `eigenValues` in increasing order. It works like
+! [[GetSymEigenValues]], but it does not copy `mat`.
 !
-! Calculate eigenvalues of symetric matrix.
+! - If `n = 1`, the eigenvalue is `mat(1, 1)`.
+! - If `n = 2`, it uses `SymEigenValues2by2`.
+! - If `n = 3`, it uses `SymEigenValues3by3`.
+! - If `n >= 4`, it calls `SYEV` of Lapack95.
 !
-!- If `n=2` call SymEigenValues2by2
-!- If `n=3` call SymEigenValues3by3
-!- If `n>=4` call SYEV from Lapack, It needs Lapack95 interface
+! @warning
+! For `n >= 4`, `SYEV` destroys the content of `mat`. Do not use `mat`
+! after the call. Call `GetSymEigenValues` if you need it later.
+! @endwarning
 !
-!- mat will be destroyed.
+! @note
+! The case `n >= 4` needs a build with `USE_LAPACK95`. Without it, the
+! routine prints an error message and `eigenValues` is not set.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/GetSymEigenValues__test_1.F90)
+! - [test 2](|base|Utility/examples/GetSymEigenValues__test_2.F90)
+!
+! See also: [[GetSymEigenValues]], [[SymEigenValues]]
 
 INTERFACE
   MODULE SUBROUTINE GetSymEigenValues_(mat, eigenValues)
     REAL(DFP), INTENT(INOUT) :: mat(:, :)
+    !! symmetric matrix of shape (n, n), may be overwritten
     REAL(DFP), INTENT(OUT) :: eigenValues(:)
+    !! eigenvalues in increasing order, size n
   END SUBROUTINE GetSymEigenValues_
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                  GetSymEigenJacobi@LAPACK
+!                                                 GetSymEigenJacobi@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 6 March 2021
-! summary: Returns all the eigenvalues of symmetric matrix
+! date: 2021-03-06
+! summary: Eigenvalues and eigenvectors by the Jacobi method.
 !
-!# Introduction
+! Computes all eigenvalues and eigenvectors of a real symmetric `n` by `n`
+! matrix `mat`. It uses the Jacobi method of plane rotations, as in
+! Numerical Recipes in Fortran, page 1225.
 !
-! This subroutine computes all eigenvalues and eigenvectors of a real
-! symmetric N × N matrix `Mat`.
-! -  On output, elements of `Mat` above the diagonal are destroyed.
-! -  `eigenvalues` is a vector of length N that returns the eigenvalues of
-! `Mat`.
-! -  `EigenVectors` is an `N × N` matrix whose columns contain on output,
-! the normalized eigenvectors (directions) of `Mat`.
-! - `maxIter` returns the number of Jacobi rotations that were required.
+! - The routine does not change `mat`. It reads only the diagonal and the
+!   upper triangle.
+! - `eigenValues` holds the eigenvalues in decreasing order.
+! - Column `j` of `eigenVectors` is the unit eigenvector of
+!   `eigenValues(j)`. The columns are orthonormal.
 !
-! ### Reference:: Numerical Reciepe in Fortran, Page 1225
+! The method works in sweeps. A sweep visits every entry above the diagonal
+! once and skips the entries that are already small.
 !
-! TODO: Remove this subroutine, instead call Lapack.
+! The routine checks convergence before each sweep. It stops when the sum
+! of the absolute values above the diagonal is at most `1.0E-10`.
+!
+! @note
+! The routine does not check convergence after sweep `maxIter`. It then
+! returns the current result without sorting the eigenvalues. Most
+! matrices need fewer than 10 sweeps, so `maxIter = 50` is safe.
+! @endnote
+!
+! @warning
+! The tolerance `1.0E-10` is absolute. If the entries of `mat` are of this
+! size or smaller, the result can be wrong. Scale such a matrix first.
+! @endwarning
+!
+! Formula:
+!   Let $\Lambda = \mathrm{diag}(\lambda_1, \ldots, \lambda_n)$ with
+!   $\lambda_1 \ge \lambda_2 \ge \cdots \ge \lambda_n$, and let $V$ be
+!   the matrix of the eigenvectors. Then
+!
+!   $$A\,V = V\,\Lambda, \qquad V^{\top} V = I$$
+!
+!   Each rotation $J_{pq}$ zeros the entry $a_{pq}$. The algorithm
+!   computes
+!
+!   $$V = J_{1}\,J_{2}\cdots J_{k}, \qquad
+!   \Lambda = V^{\top} A\,V$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/GetSymEigenJacobi_test_1.F90)
+! - [test 2](|base|Utility/examples/GetSymEigenJacobi_test_2.F90)
+! - [test 3](|base|Utility/examples/GetSymEigenJacobi_test_3.F90)
+!
+! See also: [[SymEigenValues]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetSymEigenJacobi(mat, eigenValues, eigenVectors, &
-    & maxIter)
+                                           maxIter)
     REAL(DFP), INTENT(IN) :: mat(:, :)
+    !! symmetric matrix of shape (n, n), not changed
     REAL(DFP), INTENT(INOUT) :: eigenValues(:)
+    !! eigenvalues in decreasing order, size n
     REAL(DFP), INTENT(INOUT) :: eigenVectors(:, :)
+    !! eigenvectors stored in columns, shape (n, n)
     INTEGER(I4B), INTENT(IN) :: maxIter
+    !! maximum number of sweeps
   END SUBROUTINE GetSymEigenJacobi
 END INTERFACE
 

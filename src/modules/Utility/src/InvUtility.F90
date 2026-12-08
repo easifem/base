@@ -15,8 +15,26 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-04-03
+! summary: Determinant and inverse of small square matrices.
+!
+! This module contains the generic function `DET` and the generic
+! subroutine `INV`. Use them for small matrices, such as Jacobians
+! in finite element computations.
+!
+! - `DET` uses closed-form formulas for sizes 1 to 5. It uses
+!   Gaussian elimination with partial pivoting for larger sizes.
+! - `INV` uses the adjugate for sizes 1 to 4. It uses Gauss-Jordan
+!   elimination with partial pivoting for larger sizes.
+! - Both accept a single matrix `A(:, :)`. They also accept a batch
+!   `A(:, :, :)`, where the last index is the batch index.
+!
+! For large matrices, an LU decomposition from the LAPACK interface
+! of easifem is faster.
+
 MODULE InvUtility
-USE GlobalData
+USE GlobalData, ONLY: DFP
 IMPLICIT NONE
 PRIVATE
 
@@ -27,68 +45,196 @@ PUBLIC :: INV
 !                                                         Det@InverseMethods
 !----------------------------------------------------------------------------
 
-INTERFACE
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-04-03
+! summary: Returns the determinant of a small square matrix.
+!
+! Returns the determinant of the square matrix `A`.
+!
+! The routine picks its method from `SIZE(A, 1)`.
+!
+! 1. Sizes 1 to 4 use closed-form formulas.
+! 2. Size 5 expands along the first row.
+! 3. Other sizes use Gaussian elimination with partial pivoting.
+!
+! @note
+! `A` must be square. The routine does not check this.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - determinant of `A`
+!
+! Formula:
+!   $$\mathrm{ans} = \det(A) = \sum_{k=1}^{n} (-1)^{1+k}\,
+!     A_{1k}\, M_{1k}$$
+!   where $M_{1k}$ is the determinant of `A` without row 1 and
+!   column `k`.
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Det_test_1.F90)
+!   sizes 1 to 4
+! - [test 2](|base|Utility/examples/Det_test_2.F90)
+!   properties, singular and 5 x 5 matrices
+! - [test 5](|base|Utility/examples/Det_test_5.F90)
+!   sizes above 5
+!
+! See also: [[InvUtility:Inv_2D]]
+
+INTERFACE DET
   MODULE PURE FUNCTION det_2D(A) RESULT(Ans)
     REAL(DFP), INTENT(IN) :: A(:, :)
+    !! square matrix, `SIZE(A, 1) = SIZE(A, 2)`
     REAL(DFP) :: Ans
+    !! determinant of `A`
   END FUNCTION det_2D
-END INTERFACE
-
-INTERFACE Det
-  MODULE PROCEDURE det_2D
-END INTERFACE Det
+END INTERFACE DET
 
 !----------------------------------------------------------------------------
 !                                                        Det@InverseMethods
 !----------------------------------------------------------------------------
 
-INTERFACE
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-04-03
+! summary: Returns the determinants of a batch of small matrices.
+!
+! Returns the determinant of each matrix `A(:, :, k)`.
+! The last index `k` is the batch index.
+!
+! The routine allocates the result with size `SIZE(A, 3)`.
+! Each matrix follows the same size rules as a single matrix passed
+! to `DET`.
+!
+! @note
+! Each matrix `A(:, :, k)` must be square. The routine does not check
+! this.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP), ALLOCATABLE, rank(1) - determinants,
+!     `SIZE(ans) = SIZE(A, 3)`
+!
+! Formula:
+!   $$\mathrm{ans}_k = \det\left(A_{:,:,k}\right),
+!     \quad k = 1, \ldots, \mathrm{SIZE}(A, 3)$$
+!
+! Examples
+!
+! - [test 3](|base|Utility/examples/Det_test_3.F90)
+!   batch of 2 x 2 matrices
+! - [test 4](|base|Utility/examples/Det_test_4.F90)
+!   batches of 3 x 3 and 4 x 4 matrices
+!
+! See also: [[InvUtility:det_2D]]
+
+INTERFACE DET
   MODULE PURE FUNCTION det_3D(A) RESULT(Ans)
     REAL(DFP), INTENT(IN) :: A(:, :, :)
+    !! batch of square matrices, `SIZE(A, 1) = SIZE(A, 2)`
+    !! the last index is the batch index
     REAL(DFP), ALLOCATABLE :: Ans(:)
+    !! determinants, `SIZE(Ans) = SIZE(A, 3)`
   END FUNCTION det_3D
-END INTERFACE
-
-INTERFACE Det
-  MODULE PROCEDURE det_3D
-END INTERFACE Det
+END INTERFACE DET
 
 !----------------------------------------------------------------------------
 !                                                        INV@InverseMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 Oct 2022
-! summary: Inverse of small matrix upto size 4
+! date: 2022-10-18
+! summary: Computes the inverse of a small square matrix.
+!
+! Computes the inverse of the square matrix `A` and stores it in
+! `invA`.
+!
+! The routine picks its method from `SIZE(A, 1)`.
+!
+! 1. Sizes 1 to 4 divide the adjugate of `A` by its determinant.
+!    The adjugate is the transpose of the cofactor matrix.
+! 2. Other sizes use Gauss-Jordan elimination with partial pivoting.
+!
+! The routine treats `A` as singular when `ABS(DET(A)) < Zero`.
+! `Zero` comes from `GlobalData` and is about the machine epsilon.
+! In that case the routine sets `invA` to zero and raises no error.
+!
+! @warning
+! The test ignores the scale of `A`. A regular matrix with small
+! entries can fail it, and then `invA` is zero.
+! @endwarning
+!
+! @note
+! `A` must be square. The routine does not check this.
+! @endnote
+!
+! @note
+! Allocate `invA` with the same shape as `A` before the call.
+! @endnote
+!
+! Formula:
+!   $$A^{-1} = \frac{1}{\det(A)}\, C^{T}, \quad
+!     C_{ij} = (-1)^{i+j} M_{ij}$$
+!   where $M_{ij}$ is the determinant of `A` without row `i` and
+!   column `j`.
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Inv_test_1.F90)
+!   sizes 1 to 3
+! - [test 2](|base|Utility/examples/Inv_test_2.F90)
+!   4 x 4 and singular matrices
+! - [test 4](|base|Utility/examples/Inv_test_4.F90)
+!   sizes above 4
+!
+! See also: [[InvUtility:det_2D]]
 
-INTERFACE
+INTERFACE INV
   MODULE PURE SUBROUTINE Inv_2D(invA, A)
     REAL(DFP), INTENT(INOUT) :: invA(:, :)
+    !! inverse of `A`, `SHAPE(invA) = SHAPE(A)`
     REAL(DFP), INTENT(IN) :: A(:, :)
-  END SUBROUTINE
-END INTERFACE
-
-INTERFACE Inv
-  MODULE PROCEDURE Inv_2D
-END INTERFACE Inv
+    !! square matrix, `SIZE(A, 1) = SIZE(A, 2)`
+  END SUBROUTINE Inv_2D
+END INTERFACE INV
 
 !----------------------------------------------------------------------------
 !                                                         INV@InverseMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 Oct 2022
-! summary: Inverse of small matrix upto size 4
+! date: 2022-10-18
+! summary: Computes the inverses of a batch of small matrices.
+!
+! Computes the inverse of each matrix `A(:, :, k)` and stores it in
+! `invA(:, :, k)`. The last index `k` is the batch index.
+!
+! The routine inverts each slice as if you passed it alone to `INV`,
+! so the same rules apply. A singular matrix gives a zero slice.
+!
+! @note
+! Each matrix `A(:, :, k)` must be square. Allocate `invA` with the
+! same shape as `A` before the call.
+! @endnote
+!
+! Formula:
+!   $$\mathrm{invA}_{:,:,k} = \left(A_{:,:,k}\right)^{-1},
+!     \quad k = 1, \ldots, \mathrm{SIZE}(A, 3)$$
+!
+! Examples
+!
+! - [test 3](|base|Utility/examples/Inv_test_3.F90)
+!   batch of 3 x 3 matrices
+!
+! See also: [[InvUtility:Inv_2D]]
 
-INTERFACE
+INTERFACE INV
   MODULE PURE SUBROUTINE Inv_3D(invA, A)
     REAL(DFP), INTENT(INOUT) :: invA(:, :, :)
+    !! inverses, `SHAPE(invA) = SHAPE(A)`
     REAL(DFP), INTENT(IN) :: A(:, :, :)
-  END SUBROUTINE
-END INTERFACE
-
-INTERFACE Inv
-  MODULE PROCEDURE Inv_3D
-END INTERFACE Inv
+    !! batch of square matrices, `SIZE(A, 1) = SIZE(A, 2)`
+    !! the last index is the batch index
+  END SUBROUTINE Inv_3D
+END INTERFACE INV
 
 END MODULE InvUtility

@@ -154,6 +154,8 @@ CASE (NODES_FMT)
 
   ! END IF
 
+CASE DEFAULT
+
 END SELECT
 
 END PROCEDURE obj_Add1
@@ -295,7 +297,8 @@ END PROCEDURE obj_Add5
 MODULE PROCEDURE obj_Add6
 INTEGER(I4B) :: tsize
 
-tsize = SIZE(nodenum)
+! GetNodeLoc_ writes one entry per node and time component
+tsize = SIZE(nodenum) * SIZE(timecompo)
 
 IF (tsize .GT. PARAM_TEMP_INTVEC_SIZE) THEN
 
@@ -328,7 +331,8 @@ END PROCEDURE obj_Add6
 MODULE PROCEDURE obj_Add7
 INTEGER(I4B) :: tsize
 
-tsize = SIZE(nodenum)
+! GetNodeLoc_ writes one entry per node and space component
+tsize = SIZE(nodenum) * SIZE(spacecompo)
 
 IF (tsize .GT. PARAM_TEMP_INTVEC_SIZE) THEN
 
@@ -360,6 +364,24 @@ END PROCEDURE obj_Add7
 
 MODULE PROCEDURE obj_Add8
 INTEGER(I4B) :: tsize
+
+! GetIndex_ writes one entry per degree of freedom of the node
+tsize = .tdof.obj
+
+IF (tsize .GT. PARAM_TEMP_INTVEC_SIZE) THEN
+
+  IF (tsize .GT. SafeSize(tempAllocIntVec)) THEN
+    CALL Reallocate(tempAllocIntVec, tsize * PARAM_EXPAND_FACTOR_TEMP_INTVEC)
+  END IF
+
+  CALL GetIndex_(obj=obj, nodenum=nodenum, ans=tempAllocIntVec, &
+                 tsize=tsize)
+  CALL obj_add_help_1(vec=vec, scale=scale, VALUE=VALUE, tsize=tsize, &
+                      indx=tempAllocIntVec)
+
+  RETURN
+END IF
+
 CALL GetIndex_(obj=obj, nodenum=nodenum, ans=tempIntVec, tsize=tsize)
 CALL obj_add_help_1(vec=vec, scale=scale, VALUE=VALUE, tsize=tsize, &
                     indx=tempIntVec)
@@ -403,6 +425,24 @@ END PROCEDURE obj_Add11
 MODULE PROCEDURE obj_Add12
 INTEGER(I4B) :: tsize
 
+! GetNodeLoc_ writes one entry per time component
+tsize = SIZE(timecompo)
+
+IF (tsize .GT. PARAM_TEMP_INTVEC_SIZE) THEN
+
+  IF (tsize .GT. SafeSize(tempAllocIntVec)) THEN
+    CALL Reallocate(tempAllocIntVec, tsize * PARAM_EXPAND_FACTOR_TEMP_INTVEC)
+  END IF
+
+  CALL GetNodeLoc_(obj=obj, nodenum=nodenum, ivar=ivar, &
+                   spacecompo=spacecompo, timecompo=timecompo, &
+                   ans=tempAllocIntVec, tsize=tsize)
+  CALL obj_add_help_1(vec=vec, scale=scale, VALUE=VALUE, tsize=tsize, &
+                      indx=tempAllocIntVec)
+
+  RETURN
+END IF
+
 CALL GetNodeLoc_(obj=obj, nodenum=nodenum, ivar=ivar, &
       spacecompo=spacecompo, timecompo=timecompo, ans=tempIntVec, tsize=tsize)
 
@@ -417,6 +457,24 @@ END PROCEDURE obj_Add12
 
 MODULE PROCEDURE obj_Add13
 INTEGER(I4B) :: tsize
+
+! GetNodeLoc_ writes one entry per space component
+tsize = SIZE(spacecompo)
+
+IF (tsize .GT. PARAM_TEMP_INTVEC_SIZE) THEN
+
+  IF (tsize .GT. SafeSize(tempAllocIntVec)) THEN
+    CALL Reallocate(tempAllocIntVec, tsize * PARAM_EXPAND_FACTOR_TEMP_INTVEC)
+  END IF
+
+  CALL GetNodeLoc_(obj=obj, nodenum=nodenum, ivar=ivar, &
+                   spacecompo=spacecompo, timecompo=timecompo, &
+                   ans=tempAllocIntVec, tsize=tsize)
+  CALL obj_add_help_1(vec=vec, scale=scale, VALUE=VALUE, tsize=tsize, &
+                      indx=tempAllocIntVec)
+
+  RETURN
+END IF
 
 CALL GetNodeLoc_(obj=obj, nodenum=nodenum, ivar=ivar, &
       spacecompo=spacecompo, timecompo=timecompo, ans=tempIntVec, tsize=tsize)

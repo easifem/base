@@ -40,23 +40,38 @@ PUBLIC :: ViscousBoundaryMassMatrix
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 6 March 2021
-! summary: This subroutine makes mass matrix in space domain (see below)
-
-INTERFACE
-  MODULE PURE FUNCTION MassMatrix_1(test, trial, opt) RESULT(ans)
-    CLASS(ElemshapeData_), INTENT(IN) :: test
-    !! Shapedata for test function
-    CLASS(ElemshapeData_), INTENT(IN) :: trial
-    !! Shapedata for trial function
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! ncopy
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-  END FUNCTION MassMatrix_1
-END INTERFACE
+! date: 2021-03-06
+! summary: Returns the mass matrix with unit density.
+!
+! Returns the mass matrix in the space domain.
+! The mass density is one.
+! The result has `nns * opt` rows and columns.
+! Here `nns` is the number of nodes of the element.
+!
+! If `opt` is larger than 1, `opt` copies of the matrix go along
+! the diagonal. This is useful for vector-valued fields.
+! The default of `opt` is 1.
+!
+! Formula:
+!   $$ M(I,J) = \int_{\Omega} N^{I} N^{J} d\Omega $$
+!
+! Examples
+!
+! - [test 1](|base|MassMatrix/examples/MassMatrix_test_1.F90)
+!
+! See also: [[MassMatrix_]]
 
 INTERFACE MassMatrix
-  MODULE PROCEDURE MassMatrix_1
+  MODULE PURE FUNCTION MassMatrix_1(test, trial, opt) RESULT(ans)
+    CLASS(ElemshapeData_), INTENT(IN) :: test
+    !! Shape data for the test function
+    CLASS(ElemshapeData_), INTENT(IN) :: trial
+    !! Shape data for the trial function
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+    !! Number of diagonal copies of the matrix, default 1
+    REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! Mass matrix, size `nns * opt` by `nns * opt`
+  END FUNCTION MassMatrix_1
 END INTERFACE MassMatrix
 
 !----------------------------------------------------------------------------
@@ -65,32 +80,39 @@ END INTERFACE MassMatrix
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-11-27
-! summary: This subroutine makes mass matrix in space domain
+! summary: Mass matrix with unit density, without allocation
 !
-!# Introduction
+! Writes the mass matrix into `ans`. The mass density is one.
+! The caller must size `ans` for `nns * opt` rows and columns.
+! Here `nns` is the number of nodes of the element.
 !
-! This subroutine makes space matrix in space domain, Here mass density
-! is constant and one.
+! If `opt` is larger than 1, `opt` copies of the matrix go along
+! the diagonal.
+! The default of `opt` is 1.
+! On return, `nrow` and `ncol` hold the size of the result.
 !
-! $$\int_{\Omega } N^{I} N^{J}d\Omega$$
-
-INTERFACE
-  MODULE PURE SUBROUTINE MassMatrix1_(test, trial, ans, nrow, ncol, opt)
-    CLASS(ElemshapeData_), INTENT(IN) :: test
-    !! Shape function data for test function
-    CLASS(ElemshapeData_), INTENT(IN) :: trial
-    !! trial function data
-    REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! mass matrix
-    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! size of mass matrix
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! option for ncopy
-  END SUBROUTINE MassMatrix1_
-END INTERFACE
+! Formula:
+!   $$ M(I,J) = \int_{\Omega} N^{I} N^{J} d\Omega $$
+!
+! Examples
+!
+! - [test 1](|base|MassMatrix/examples/MassMatrix__test_1.F90)
+!
+! See also: [[MassMatrix:MassMatrix_1]]
 
 INTERFACE MassMatrix_
-  MODULE PROCEDURE MassMatrix1_
+  MODULE PURE SUBROUTINE MassMatrix1_(test, trial, ans, nrow, ncol, opt)
+    CLASS(ElemshapeData_), INTENT(IN) :: test
+    !! Shape data for the test function
+    CLASS(ElemshapeData_), INTENT(IN) :: trial
+    !! Shape data for the trial function
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Mass matrix, at least `nns * opt` by `nns * opt`
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of rows and columns written in `ans`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+    !! Number of diagonal copies of the matrix, default 1
+  END SUBROUTINE MassMatrix1_
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -98,27 +120,43 @@ END INTERFACE MassMatrix_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 6 March 2021
-! summary: This subroutine makes mass matrix in space domain (see below)
+! date: 2021-03-06
+! summary: Returns the mass matrix with a scalar density.
+!
+! Returns the mass matrix in the space domain.
+! The density `rho` is a scalar `FEVariable_`.
+! The result has `nns * opt` rows and columns.
+! Here `nns` is the number of nodes of the element.
+!
+! If `opt` is larger than 1, `opt` copies of the matrix go along
+! the diagonal. This is useful for vector-valued fields.
+! The default of `opt` is 1.
+!
+! Formula:
+!   $$ M(I,J) = \int_{\Omega} N^{I} \rho N^{J} d\Omega $$
+!
+! Examples
+!
+! - [test 1](|base|MassMatrix/examples/MassMatrix_test_1.F90)
+!
+! See also: [[MassMatrix_]]
 
-INTERFACE
+INTERFACE MassMatrix
   MODULE PURE FUNCTION MassMatrix_2(test, trial, rho, rhorank, opt) &
     RESULT(ans)
     CLASS(ElemshapeData_), INTENT(IN) :: test
-    !! Shapedata for test function
+    !! Shape data for the test function
     CLASS(ElemshapeData_), INTENT(IN) :: trial
-    !! Shapedata for trial function
+    !! Shape data for the trial function
     CLASS(FEVariable_), INTENT(IN) :: rho
+    !! Scalar density
     TYPE(FEVariableScalar_), INTENT(IN) :: rhorank
-    !! Scalar
+    !! Rank tag: `rho` is a scalar variable
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! ncopy
+    !! Number of diagonal copies of the matrix, default 1
     REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! Mass matrix, size `nns * opt` by `nns * opt`
   END FUNCTION MassMatrix_2
-END INTERFACE
-
-INTERFACE MassMatrix
-  MODULE PROCEDURE MassMatrix_2
 END INTERFACE MassMatrix
 
 !----------------------------------------------------------------------------
@@ -127,30 +165,44 @@ END INTERFACE MassMatrix
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-11-27
-! summary: This subroutine makes mass matrix in space domain (see below)
+! summary: Mass matrix with a scalar density, without allocation
 !
-!# Introduction
+! Writes the mass matrix into `ans` for a scalar `FEVariable_` density.
+! The caller must size `ans` for `nns * opt` rows and columns.
+! Here `nns` is the number of nodes of the element.
 !
-! This subroutine makes space matrix in space domain, Here mass density
-! is a FEVariable of scalar type.
+! If `opt` is larger than 1, `opt` copies of the matrix go along
+! the diagonal.
+! The default of `opt` is 1.
+! On return, `nrow` and `ncol` hold the size of the result.
 !
-! ans(I,J)=\int N^{I}\rho N^{J}d\Omega
+! Formula:
+!   $$ M(I,J) = \int_{\Omega} N^{I} \rho N^{J} d\Omega $$
+!
+! Examples
+!
+! - [test 1](|base|MassMatrix/examples/MassMatrix__test_1.F90)
+!
+! See also: [[MassMatrix:MassMatrix_2]]
 
-INTERFACE
+INTERFACE MassMatrix_
   MODULE PURE SUBROUTINE MassMatrix2_(test, trial, rho, rhorank, &
                                       ans, nrow, ncol, opt)
     CLASS(ElemshapeData_), INTENT(IN) :: test
+    !! Shape data for the test function
     CLASS(ElemshapeData_), INTENT(IN) :: trial
+    !! Shape data for the trial function
     CLASS(FEVariable_), INTENT(IN) :: rho
+    !! Scalar density
     TYPE(FEVariableScalar_), INTENT(IN) :: rhorank
+    !! Rank tag: `rho` is a scalar variable
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Mass matrix, at least `nns * opt` by `nns * opt`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of rows and columns written in `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+    !! Number of diagonal copies of the matrix, default 1
   END SUBROUTINE MassMatrix2_
-END INTERFACE
-
-INTERFACE MassMatrix_
-  MODULE PROCEDURE MassMatrix2_
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -158,28 +210,41 @@ END INTERFACE MassMatrix_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 6 March 2021
-! summary: This subroutine makes mass matrix in space domain (see below)
+! date: 2021-03-06
+! summary: Mass matrix with a vector-valued density (not implemented)
+!
+! This function should return the mass matrix for a vector
+! `FEVariable_` density `rho`, with components `v_i`.
+! The argument `opt` selects the layout of the matrix.
+!
+! @warning
+! The body is empty. The function returns an unallocated `ans`.
+! @endwarning
+!
+! Formula:
+!   $$ opt = 1: M_{i1}(I,J) = \int_{\Omega} N^{I} v_i N^{J} d\Omega $$
+!   $$ opt = 2: M_{1i}(I,J) = \int_{\Omega} N^{I} v_i N^{J} d\Omega $$
+!   $$ opt = 3: M_{ii}(I,J) = \int_{\Omega} N^{I} v_i N^{J} d\Omega $$
+!   $$ opt = 4: M_{ij}(I,J) = \int_{\Omega} N^{I} v_i v_j N^{J} d\Omega $$
+!
+! See also: [[MassMatrix_]]
 
-INTERFACE
+INTERFACE MassMatrix
   MODULE PURE FUNCTION MassMatrix_3(test, trial, rho, rhorank, opt) &
     RESULT(ans)
     CLASS(ElemshapeData_), INTENT(IN) :: test
-    !! Shapedata for test function
+    !! Shape data for the test function
     CLASS(ElemshapeData_), INTENT(IN) :: trial
-    !! Shapedata for trial function
+    !! Shape data for the trial function
     CLASS(FEVariable_), INTENT(IN) :: rho
-    !! rho
+    !! Vector-valued density
     TYPE(FEVariableVector_), INTENT(IN) :: rhorank
-    !! Vector
+    !! Rank tag: `rho` is a vector variable
     INTEGER(I4B), INTENT(IN) :: opt
-    !! ncopy
+    !! Layout of the matrix, from 1 to 4
     REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! Mass matrix
   END FUNCTION MassMatrix_3
-END INTERFACE
-
-INTERFACE MassMatrix
-  MODULE PROCEDURE MassMatrix_3
 END INTERFACE MassMatrix
 
 !----------------------------------------------------------------------------
@@ -188,34 +253,37 @@ END INTERFACE MassMatrix
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-11-27
-! summary: This subroutine makes mass matrix in space domain
+! summary: Mass matrix with a vector-valued density, no allocation
 !
-!# Introduction
+! This routine should write the mass matrix into `ans` for a vector
+! `FEVariable_` density `rho`, with components `v_i`.
+! The argument `opt` selects the layout of the matrix.
+! See [[MassMatrix:MassMatrix_3]] for the four layouts.
 !
-! This subroutine makes space matrix in space domain, Here mass density
-! is a FEVariable of vector type.
-! Based on opt value following tasks can be perfoemd:
+! @warning
+! The body is empty. The routine does not touch `ans`, `nrow` or `ncol`.
+! @endwarning
 !
-! opt=1: M_{i1}(I,J)=\int N^{I}v_{i}N^{J}d\Omega
-! opt=2: M_{1i}(I,J)=\int N^{I}v_{i}N^{J}d\Omega
-! opt=3: M_{ii}(I,J)=\int N^{I}v_{i}N^{J}d\Omega
-! opt=4: M_{ij}(I,J)=\int N^{I}v_{i}v_{j}N^{J}d\Omega
+! See also: [[MassMatrix:MassMatrix_3]]
 
-INTERFACE
+INTERFACE MassMatrix_
   MODULE PURE SUBROUTINE MassMatrix3_(test, trial, rho, rhorank, opt, &
                                       nrow, ncol, ans)
     CLASS(ElemshapeData_), INTENT(IN) :: test
+    !! Shape data for the test function
     CLASS(ElemshapeData_), INTENT(IN) :: trial
+    !! Shape data for the trial function
     CLASS(FEVariable_), INTENT(IN) :: rho
+    !! Vector-valued density
     TYPE(FEVariableVector_), INTENT(IN) :: rhorank
+    !! Rank tag: `rho` is a vector variable
     INTEGER(I4B), INTENT(IN) :: opt
+    !! Layout of the matrix, from 1 to 4
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of rows and columns written in `ans`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Mass matrix
   END SUBROUTINE MassMatrix3_
-END INTERFACE
-
-INTERFACE MassMatrix_
-  MODULE PROCEDURE MassMatrix3_
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -223,26 +291,39 @@ END INTERFACE MassMatrix_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 6 March 2021
-! summary: This subroutine makes mass matrix in space domain
+! date: 2021-03-06
+! summary: Returns the mass matrix with a matrix-valued density.
+!
+! Returns the mass matrix in the space domain.
+! The density `rho` is a matrix `FEVariable_`, with `nr` rows and `nc`
+! columns.
+! The result has `nns * nr` rows and `nns * nc` columns.
+! Here `nns` is the number of nodes of the element.
+!
+! Formula:
+!   $$ M_{ij}(I,J) = \int_{\Omega} N^{I} \rho_{ij} N^{J} d\Omega $$
+!
+! Examples
+!
+! - [test 1](|base|MassMatrix/examples/MassMatrix_test_1.F90)
+!   includes a matrix density
+!
+! See also: [[MassMatrix_]]
 
-INTERFACE
+INTERFACE MassMatrix
   MODULE PURE FUNCTION MassMatrix_4(test, trial, rho, rhorank) &
     RESULT(ans)
     CLASS(ElemshapeData_), INTENT(IN) :: test
-    !! Shapedata for test function
+    !! Shape data for the test function
     CLASS(ElemshapeData_), INTENT(IN) :: trial
-    !! Shapedata for trial function
+    !! Shape data for the trial function
     CLASS(FEVariable_), INTENT(IN) :: rho
-    !! coefficient
+    !! Matrix-valued density
     TYPE(FEVariableMatrix_), INTENT(IN) :: rhorank
-    !! coefficient is a matrix
+    !! Rank tag: `rho` is a matrix variable
     REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! Mass matrix, size `nns * nr` by `nns * nc`
   END FUNCTION MassMatrix_4
-END INTERFACE
-
-INTERFACE MassMatrix
-  MODULE PROCEDURE MassMatrix_4
 END INTERFACE MassMatrix
 
 !----------------------------------------------------------------------------
@@ -251,30 +332,42 @@ END INTERFACE MassMatrix
 
 !> author: Shion Shimizu
 ! date:   2025-03-02
-! summary:  mass matrix in space
-! notice: not implemented yet
+! summary: Mass matrix with a matrix-valued density, without allocation
+!
+! Writes the mass matrix into `ans` for a matrix `FEVariable_` density.
+! The density `rho` has `nr` rows and `nc` columns.
+! The routine first fills the work array `m4`.
+! It then converts `m4` into the matrix `ans`.
+! The caller must supply `m4` with the right size.
+!
+! Formula:
+!   $$ M_{ij}(I,J) = \int_{\Omega} N^{I} \rho_{ij} N^{J} d\Omega $$
+!
+! Examples
+!
+! - [test 1](|base|MassMatrix/examples/MassMatrix__test_1.F90)
+!   includes a matrix density
+!
+! See also: [[MassMatrix]]
 
-INTERFACE
+INTERFACE MassMatrix_
   MODULE PURE SUBROUTINE MassMatrix4_( &
     test, trial, rho, rhorank, m4, ans, nrow, ncol)
     CLASS(ElemshapeData_), INTENT(IN) :: test
+    !! Shape data for the test function
     CLASS(ElemshapeData_), INTENT(IN) :: trial
+    !! Shape data for the trial function
     CLASS(FEVariable_), INTENT(IN) :: rho
-    !! FEVariable
+    !! Matrix-valued density
     TYPE(FEVariableMatrix_), INTENT(IN) :: rhorank
-    !! Matrix FEVariable
+    !! Rank tag: `rho` is a matrix variable
     REAL(DFP), INTENT(INOUT) :: m4(:, :, :, :)
-    !! These matrix is needed internally,
-    !! size of m4: nns, nns, size(rho,1), size(rho,2)
+    !! Work array, size at least `nns`, `nns`, `nr`, `nc`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! result
+    !! Mass matrix
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! Data written in ans
+    !! Number of rows and columns written in `ans`
   END SUBROUTINE MassMatrix4_
-END INTERFACE
-
-INTERFACE MassMatrix_
-  MODULE PROCEDURE MassMatrix4_
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -283,29 +376,49 @@ END INTERFACE MassMatrix_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-01-15
-! summary: This subroutine makes mass matrix used for viscous boundary
+! summary: Returns the mass matrix of a viscous (absorbing) boundary.
+!
+! Returns the mass matrix used on a viscous boundary.
+! The Lame parameters `lambda` and `mu` and the density `rho` are
+! scalar `FEVariable_` values.
+! The matrix has `nsd * nns` rows and columns.
+! Here `nsd` is the number of space dimensions and `nns` is the number
+! of nodes of the element.
+!
+! The function uses the normal vector of the shape data.
+! It gives the same result as `ViscousBoundaryMassMatrix`.
+!
+! Formula:
+!   $$ b = \sqrt{\rho \mu}, \quad
+!      a = \sqrt{\rho (\lambda + 2 \mu)} - b $$
+!   $$ M_{ij}(I,J) = \int_{\Gamma} N^{I} N^{J}
+!      (a n_i n_j + b \delta_{ij}) d\Gamma $$
+!
+! Examples
+!
+! - [test 2](|base|MassMatrix/examples/MassMatrix_test_2.F90)
+!
+! See also: [[MassMatrix_]]
 
-INTERFACE
+INTERFACE MassMatrix
   MODULE PURE FUNCTION MassMatrix_5(test, trial, lambda, mu, rho, &
                                     lambdaRank, muRank, rhoRank) &
     RESULT(ans)
     CLASS(ElemshapeData_), INTENT(IN) :: test
-    !! Shapedata for test function
+    !! Shape data for the test function
     CLASS(ElemshapeData_), INTENT(IN) :: trial
-    !! Shapedata for trial function
+    !! Shape data for the trial function
     CLASS(FEVariable_), INTENT(IN) :: lambda
-      !! Lame parameter
+    !! First Lame parameter
     CLASS(FEVariable_), INTENT(IN) :: mu
-      !! Lame parameter
+    !! Second Lame parameter
     CLASS(FEVariable_), INTENT(IN) :: rho
-      !! Mass Density
+    !! Mass density
     TYPE(FEVariableScalar_), INTENT(IN) :: lambdaRank, muRank, rhoRank
+    !! Rank tags: `lambda`, `mu` and `rho` are scalar variables
     REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! Mass matrix, size `nsd * nns` by `nsd * nns`
   END FUNCTION MassMatrix_5
-END INTERFACE
-
-INTERFACE MassMatrix
-  MODULE PROCEDURE MassMatrix_5
 END INTERFACE MassMatrix
 
 INTERFACE ViscousBoundaryMassMatrix
@@ -318,30 +431,39 @@ END INTERFACE ViscousBoundaryMassMatrix
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-01-15
-! summary: This subroutine makes mass matrix used for viscous boundary
+! summary: Viscous boundary mass matrix without allocation (not implemented)
+!
+! This routine should write the viscous boundary mass matrix into
+! `ans`, like [[MassMatrix:MassMatrix_5]].
+!
+! @warning
+! The body is empty. The routine does not touch `ans`, `nrow` or `ncol`.
+! Use `MassMatrix` (or `ViscousBoundaryMassMatrix`) instead.
+! @endwarning
+!
+! See also: [[MassMatrix:MassMatrix_5]]
 
-INTERFACE
+INTERFACE MassMatrix_
   MODULE PURE SUBROUTINE MassMatrix5_( &
     test, trial, lambda, mu, rho, lambdaRank, muRank, rhoRank, ans, &
     nrow, ncol)
     CLASS(ElemshapeData_), INTENT(IN) :: test
-    !! Shapedata for test function
+    !! Shape data for the test function
     CLASS(ElemshapeData_), INTENT(IN) :: trial
-    !! Shapedata for trial function
+    !! Shape data for the trial function
     CLASS(FEVariable_), INTENT(IN) :: lambda
-      !! Lame parameter
+    !! First Lame parameter
     CLASS(FEVariable_), INTENT(IN) :: mu
-      !! Lame parameter
+    !! Second Lame parameter
     CLASS(FEVariable_), INTENT(IN) :: rho
-      !! Mass Density
+    !! Mass density
     TYPE(FEVariableScalar_), INTENT(IN) :: lambdaRank, muRank, rhoRank
+    !! Rank tags: `lambda`, `mu` and `rho` are scalar variables
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Mass matrix
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of rows and columns written in `ans`
   END SUBROUTINE MassMatrix5_
-END INTERFACE
-
-INTERFACE MassMatrix_
-  MODULE PROCEDURE MassMatrix5_
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -350,32 +472,46 @@ END INTERFACE MassMatrix_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-01-15
-! summary: This subroutine makes mass matrix mass routine
+! summary: Mass matrix from shape function arrays, no allocation
+!
+! Writes the mass matrix into `ans` from arrays of shape function values.
+! It first sets the block `ans(1:nns1, 1:nns2)` to zero.
+! It then adds the integral over the integration points.
+! The routine does not touch the rest of `ans`.
+!
+! On return, `nrow` is `nns1` and `ncol` is `nns2`.
+!
+! Formula:
+!   $$ M(I,J) = \sum_{k=1}^{nips} N(I,k) M(J,k) js_k ws_k thickness_k $$
+!
+! Examples
+!
+! - [test 2](|base|MassMatrix/examples/MassMatrix__test_2.F90)
+!
+! See also: [[MassMatrix:MassMatrix7_]], [[MassMatrix:MassMatrix10_]]
 
-INTERFACE
+INTERFACE MassMatrix_
   MODULE PURE SUBROUTINE MassMatrix6_( &
     N, M, js, ws, thickness, nips, nns1, nns2, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: N(:, :)
-    !! test function data
+    !! Test function values, `N(I, k)` at integration point `k`
     REAL(DFP), INTENT(IN) :: M(:, :)
-    !! trial function data
+    !! Trial function values, `M(J, k)` at integration point `k`
     REAL(DFP), INTENT(IN) :: js(:)
-    !! Jacobian determinant at integration points
+    !! Jacobian determinant at the integration points
     REAL(DFP), INTENT(IN) :: ws(:)
-    !! Weights at integration points
+    !! Weights at the integration points
     REAL(DFP), INTENT(IN) :: thickness(:)
-    !! thickness at integration points
+    !! Thickness at the integration points
     INTEGER(I4B), INTENT(IN) :: nips, nns1, nns2
-    !! number of integration points
-    !! number of shape functions for test function
-    !! number of shape functions for trial function
+    !! Number of integration points
+    !! Number of shape functions of the test function
+    !! Number of shape functions of the trial function
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Mass matrix, at least `nns1` by `nns2`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of rows and columns written in `ans`
   END SUBROUTINE MassMatrix6_
-END INTERFACE
-
-INTERFACE MassMatrix_
-  MODULE PROCEDURE MassMatrix6_
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -384,38 +520,54 @@ END INTERFACE MassMatrix_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-01-15
-! summary: This subroutine makes mass matrix mass routine
+! summary: Mass matrix from shape function arrays, can skip vertices
+!
+! Writes the mass matrix into `ans` from arrays of shape function values.
+! It works like [[MassMatrix:MassMatrix6_]].
+!
+! If `skipVertices` is false, it computes the full matrix.
+! The result has `nns1` rows and `nns2` columns.
+!
+! If `skipVertices` is true, it drops the first `tVertices` shape
+! functions of the test and trial functions.
+! The result has `nns1 - tVertices` rows and `nns2 - tVertices` columns.
+! If `nns1` or `nns2` is not larger than `tVertices`, it sets `nrow` and
+! `ncol` to 0 and leaves `ans` unchanged.
+!
+! Examples
+!
+! - [test 2](|base|MassMatrix/examples/MassMatrix__test_2.F90)
+!
+! See also: [[MassMatrix:MassMatrix6_]]
 
-INTERFACE
+INTERFACE MassMatrix_
   MODULE PURE SUBROUTINE MassMatrix7_( &
     N, M, js, ws, thickness, nips, nns1, nns2, skipVertices, tVertices, &
     ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: N(:, :)
-    !! test function data
+    !! Test function values, `N(I, k)` at integration point `k`
     REAL(DFP), INTENT(IN) :: M(:, :)
-    !! trial function data
+    !! Trial function values, `M(J, k)` at integration point `k`
     REAL(DFP), INTENT(IN) :: js(:)
-    !! Jacobian determinant at integration points
+    !! Jacobian determinant at the integration points
     REAL(DFP), INTENT(IN) :: ws(:)
-    !! Weights at integration points
+    !! Weights at the integration points
     REAL(DFP), INTENT(IN) :: thickness(:)
-    !! thickness at integration points
+    !! Thickness at the integration points
     INTEGER(I4B), INTENT(IN) :: nips, nns1, nns2
-    !! number of integration points
-    !! number of shape functions for test function
-    !! number of shape functions for trial function
+    !! Number of integration points
+    !! Number of shape functions of the test function
+    !! Number of shape functions of the trial function
     LOGICAL(LGT), INTENT(IN) :: skipVertices
-    !! If true then we skip 1:tVertices rows and columns
+    !! If true, skips the first `tVertices` rows and columns
     INTEGER(I4B), INTENT(IN) :: tVertices
-    !! total number of vertex shape functions to be skipped
-    !! Used when skipVertices is true
+    !! Number of vertex shape functions to skip.
+    !! Used only if `skipVertices` is true
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Mass matrix
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of rows and columns written in `ans`
   END SUBROUTINE MassMatrix7_
-END INTERFACE
-
-INTERFACE MassMatrix_
-  MODULE PROCEDURE MassMatrix7_
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -424,33 +576,61 @@ END INTERFACE MassMatrix_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-01-15
-! summary: This subroutine makes space time mass matrix in DOF format
+! summary: Space-time mass matrix from shape function arrays
+!
+! Writes the space-time mass matrix into `ans`, without allocation.
+! The caller gives the shape function values in space and in time.
+! The result has `nnt1 * nns1` rows and `nnt2 * nns2` columns.
+!
+! The routine first sets this block of `ans` to zero.
+! It then adds the product of the time and space integrals.
+! The routine does not touch the rest of `ans`.
+!
+! On return, `nrow` is `nnt1 * nns1` and `ncol` is `nnt2 * nns2`.
+!
+! Formula:
+!   $$ w_{kl} = js_k ws_k \, spaceThickness_k \,
+!      jt_l wt_l \, timeThickness_l $$
+!   $$ M = \sum_{l=1}^{nipt} \sum_{k=1}^{nips} w_{kl}
+!      (t^{N}_l t^{M \, T}_l) \otimes (s^{N}_k s^{M \, T}_k) $$
+!
+! Here `s^N_k` and `s^M_k` are the columns of `spaceN` and `spaceM`.
+! The vectors `t^N_l` and `t^M_l` are the columns of `timeN` and `timeM`.
+!
+! Examples
+!
+! - [test 3](|base|MassMatrix/examples/MassMatrix__test_3.F90)
+!
+! See also: [[MassMatrix:MassMatrix9_]]
 
-INTERFACE
+INTERFACE MassMatrix_
   MODULE PURE SUBROUTINE MassMatrix8_( &
     spaceN, spaceM, timeN, timeM, js, ws, jt, wt, spaceThickness, &
     timeThickness, nips, nns1, nns2, nipt, nnt1, nnt2, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: spaceN(:, :), spaceM(:, :)
-    !! test and trial function data in space
+    !! Test and trial function values in space, indexed by shape
+    !! function and space integration point
     REAL(DFP), INTENT(IN) :: timeN(:, :), timeM(:, :)
-    !! test and trial function data in time
+    !! Test and trial function values in time, indexed by shape
+    !! function and time integration point
     REAL(DFP), INTENT(IN) :: js(:), jt(:)
-    !! Jacobian determinant at integration points
+    !! Jacobian determinant at the space and time integration points
     REAL(DFP), INTENT(IN) :: ws(:), wt(:)
-    !! Weights at integration points
+    !! Weights at the space and time integration points
     REAL(DFP), INTENT(IN) :: spaceThickness(:), timeThickness(:)
-    !! thickness at integration points
+    !! Thickness at the space and time integration points
     INTEGER(I4B), INTENT(IN) :: nips, nns1, nns2, nipt, nnt1, nnt2
-    !! number of integration points
-    !! number of shape functions for test function
-    !! number of shape functions for trial function
+    !! Number of integration points in space.
+    !! Number of space shape functions of the test function.
+    !! Number of space shape functions of the trial function.
+    !! Number of integration points in time.
+    !! Number of time shape functions of the test function.
+    !! Number of time shape functions of the trial function.
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Mass matrix, at least `nnt1 * nns1` by `nnt2 * nns2`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of rows and columns written in `ans`
   END SUBROUTINE MassMatrix8_
-END INTERFACE
-
-INTERFACE MassMatrix_
-  MODULE PROCEDURE MassMatrix8_
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -459,38 +639,110 @@ END INTERFACE MassMatrix_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-01-15
-! summary: This subroutine makes space time mass matrix in DOF format
+! summary: Space-time mass matrix, can skip vertices
+!
+! Writes the space-time mass matrix into `ans`, without allocation.
+! It works like [[MassMatrix:MassMatrix8_]].
+!
+! If `skipVertices` is false, it computes the full matrix.
+!
+! If `skipVertices` is true, it drops the first `tSpaceVertices` shape
+! functions in space and the first `tTimeVertices` shape functions in
+! time. This applies to both the test and the trial functions.
+! If any of `nns1`, `nns2`, `nnt1` or `nnt2` is not larger than its
+! skip count, it sets `nrow` and `ncol` to 0 and leaves `ans` unchanged.
+!
+! Examples
+!
+! - [test 3](|base|MassMatrix/examples/MassMatrix__test_3.F90)
+!
+! See also: [[MassMatrix:MassMatrix8_]]
 
-INTERFACE
+INTERFACE MassMatrix_
   MODULE PURE SUBROUTINE MassMatrix9_( &
     spaceN, spaceM, timeN, timeM, js, ws, jt, wt, spaceThickness, &
     timeThickness, nips, nns1, nns2, nipt, nnt1, nnt2, &
     skipVertices, tSpaceVertices, tTimeVertices, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: spaceN(:, :), spaceM(:, :)
-    !! test and trial function data in space
+    !! Test and trial function values in space, indexed by shape
+    !! function and space integration point
     REAL(DFP), INTENT(IN) :: timeN(:, :), timeM(:, :)
-    !! test and trial function data in time
+    !! Test and trial function values in time, indexed by shape
+    !! function and time integration point
     REAL(DFP), INTENT(IN) :: js(:), jt(:)
-    !! Jacobian determinant at integration points
+    !! Jacobian determinant at the space and time integration points
     REAL(DFP), INTENT(IN) :: ws(:), wt(:)
-    !! Weights at integration points
+    !! Weights at the space and time integration points
     REAL(DFP), INTENT(IN) :: spaceThickness(:), timeThickness(:)
-    !! thickness at integration points
+    !! Thickness at the space and time integration points
     INTEGER(I4B), INTENT(IN) :: nips, nns1, nns2, nipt, nnt1, nnt2
-    !! number of integration points
-    !! number of shape functions for test function
-    !! number of shape functions for trial function
+    !! Number of integration points in space.
+    !! Number of space shape functions of the test function.
+    !! Number of space shape functions of the trial function.
+    !! Number of integration points in time.
+    !! Number of time shape functions of the test function.
+    !! Number of time shape functions of the trial function.
     LOGICAL(LGT), INTENT(IN) :: skipVertices
-    !! If true then we skip 1:tSpaceVertices rows and columns
+    !! If true, skips the first vertex shape functions
     INTEGER(I4B), INTENT(IN) :: tSpaceVertices, tTimeVertices
-    !! total number of vertex shape functions to be skipped
+    !! Number of vertex shape functions to skip in space and in time.
+    !! Used only if `skipVertices` is true
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Mass matrix
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of rows and columns written in `ans`
   END SUBROUTINE MassMatrix9_
-END INTERFACE
+END INTERFACE MassMatrix_
+
+!----------------------------------------------------------------------------
+!                                              MassMatrix@MassMatrixMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2024-01-15
+! summary: Mass matrix from shape function arrays, updates `ans`
+!
+! Updates the mass matrix in `ans` from arrays of shape function values.
+! The new value is `ansCoeff * ans + scale * M`.
+! Here `M` is the mass matrix of [[MassMatrix:MassMatrix6_]].
+!
+! Unlike `MassMatrix6_`, this routine does not zero `ans` first.
+! The block `ans(1:nns1, 1:nns2)` must hold valid values on entry.
+!
+! On return, `nrow` is `nns1` and `ncol` is `nns2`.
+!
+! Examples
+!
+! - [test 2](|base|MassMatrix/examples/MassMatrix__test_2.F90)
+!
+! See also: [[MassMatrix:MassMatrix6_]]
 
 INTERFACE MassMatrix_
-  MODULE PROCEDURE MassMatrix9_
+  MODULE PURE SUBROUTINE MassMatrix10_( &
+    N, M, js, ws, thickness, nips, nns1, nns2, ans, nrow, ncol, &
+    ansCoeff, scale)
+    REAL(DFP), INTENT(IN) :: N(:, :)
+    !! Test function values, `N(I, k)` at integration point `k`
+    REAL(DFP), INTENT(IN) :: M(:, :)
+    !! Trial function values, `M(J, k)` at integration point `k`
+    REAL(DFP), INTENT(IN) :: js(:)
+    !! Jacobian determinant at the integration points
+    REAL(DFP), INTENT(IN) :: ws(:)
+    !! Weights at the integration points
+    REAL(DFP), INTENT(IN) :: thickness(:)
+    !! Thickness at the integration points
+    INTEGER(I4B), INTENT(IN) :: nips, nns1, nns2
+    !! Number of integration points
+    !! Number of shape functions of the test function
+    !! Number of shape functions of the trial function
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Mass matrix, at least `nns1` by `nns2`
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! Number of rows and columns written in `ans`
+    REAL(DFP), INTENT(IN) :: ansCoeff, scale
+    !! `ansCoeff` multiplies the old values of `ans`.
+    !! `scale` multiplies the new contribution
+  END SUBROUTINE MassMatrix10_
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------

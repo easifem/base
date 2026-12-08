@@ -15,8 +15,9 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 MODULE CSRMatrix_SetMethods
-USE GlobalData, ONLY: I4B, DFP, LGT
-USE BaSetype, ONLY: CSRMatrix_
+USE BaseType, ONLY: CSRMatrix_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 
 PRIVATE
@@ -32,13 +33,28 @@ PUBLIC :: SetToSTMatrix
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-12-14
-! summary: This subroutine sets the single value
+! summary: Sets one stored value of the matrix by its position in `obj%A`
+!
+! Sets `obj%A(indx)` to `VALUE`.
+! The position `indx` counts the stored entries, not the matrix columns.
+!
+! @note
+! The routine does not check `indx`.
+! It must lie between 1 and `SIZE(obj%A)`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SetSingleValue_test_1.F90)
 
 INTERFACE SetSingleValue
   MODULE PURE SUBROUTINE obj_SetSingleValue(obj, indx, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: indx
+    !! position in `obj%A`, from 1 to `SIZE(obj%A)`
     REAL(DFP), INTENT(IN) :: VALUE
+    !! new value
   END SUBROUTINE obj_SetSingleValue
 END INTERFACE SetSingleValue
 
@@ -47,21 +63,39 @@ END INTERFACE SetSingleValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary: This subroutine Set the value in sparse matrix
+! date: 2021-03-22
+! summary: Sets the block of the matrix at the given nodes from a matrix
 !
-!# Introduction
+! Sets the entries of the rows and columns of the nodes in `nodenum`.
+! The rows and columns cover all degrees of freedom (dofs) at these nodes.
+! Usually `VALUE` is an element matrix.
+! In index form, this is `obj(nodenum, nodenum) = VALUE`.
 !
-! - This subroutine Sets the value in [[CSRMatrix_]]
-! - Shape( value ) = [SIZE(nodenum)*tdof, SIZE(nodenum)*tdof]
-! - Usually `value` denotes the element matrix
-! - Symbolic we are performing following task `obj(nodenum, nodenum)=value`
+! The rows and columns of `VALUE` follow the storage format of the dofs
+! of `obj`.
+! Use [[CSRMatrix_SetMethods:obj_Set1]] when the format of `VALUE`
+! can differ.
+!
+! @note
+! The routine changes only entries that are in the sparsity pattern.
+! It skips the others without an error.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Set_test_1.F90)
+!
+! See also: [[CSRMatrix_SetMethods:obj_Set1]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set0(obj, nodenum, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
+    !! node numbers
     REAL(DFP), INTENT(IN) :: VALUE(:, :)
+    !! values, shape `[SIZE(nodenum)*tdof, SIZE(nodenum)*tdof]`,
+    !! where `tdof` is the total number of dofs per node
   END SUBROUTINE obj_Set0
 END INTERFACE Set
 
@@ -70,32 +104,47 @@ END INTERFACE Set
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary: This subroutine Set the value in sparse matrix
+! date: 2021-03-22
+! summary: Sets the block of the matrix at the given nodes from a matrix
+!   with a given storage format
 !
-!# Introduction
+! Sets the entries of the rows and columns of the nodes in `nodenum`.
+! The rows and columns cover all degrees of freedom (dofs) at these nodes.
+! Usually `VALUE` is an element matrix.
+! In index form, this is `obj(nodenum, nodenum) = VALUE`.
 !
-! This subroutine Sets the values in sparse matrix.
+! `storageFMT` tells the dof order in `VALUE`.
+! The routine converts `VALUE` to the storage format of `obj` when the
+! two differ.
+! An element matrix usually uses `FMT_DOF`.
 !
-!$$
-! obj(Nptrs,Nptrs)=value(:,:)
-!$$
+! @note
+! `storageFMT` must be `FMT_NODES` or `FMT_DOF`. For any other value
+! the routine sets nothing and returns. In debug mode it also prints an
+! error message.
+! @endnote
 !
-! - Usually `value(:,:)` represents the element finite element matrix
-! - The shape of `value` should be the tdof*size(nodenum), tdof*size(nodenum)
-! - `tdof` is the total degree of freedom in obj%csr%dof
+! The routine is not `PURE`, because it can print the error message.
 !
-! - `StorageFMT` denotes the storage format of `value`
-! It can be `Nodes_FMT` or `DOF_FMT`
+! Examples
 !
-! - Usually, element matrix is stored with `DOF_FMT`
+! - [test 2](|base|CSRMatrix/examples/Set_test_2.F90)
+! - [test 6](|base|CSRMatrix/examples/Set_test_6.F90)
+!   passes an invalid `storageFMT`
+!
+! See also: [[CSRMatrix_SetMethods:obj_Set0]]
 
 INTERFACE Set
-  MODULE PURE SUBROUTINE obj_Set1(obj, nodenum, VALUE, storageFMT)
+  MODULE SUBROUTINE obj_Set1(obj, nodenum, VALUE, storageFMT)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
+    !! node numbers
     REAL(DFP), INTENT(IN) :: VALUE(:, :)
+    !! values, shape `[SIZE(nodenum)*tdof, SIZE(nodenum)*tdof]`,
+    !! where `tdof` is the total number of dofs per node
     INTEGER(I4B), INTENT(IN) :: storageFMT
+    !! storage format of `VALUE`, `FMT_NODES` or `FMT_DOF`
   END SUBROUTINE obj_Set1
 END INTERFACE Set
 
@@ -104,18 +153,23 @@ END INTERFACE Set
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary:         Sets all values of sparse matrix to given scalar value
+! date: 2021-03-22
+! summary: Sets every stored value of the matrix to a scalar
 !
-!# Introduction
-! This routine Sets all values of sparse matrix to given value.
-! This routine is used to define an assignment operator. Therefore, we can
-! call this routine by `obj=value`.
+! Sets all stored entries of `obj` to `VALUE`.
+! The sparsity pattern does not change.
+! This routine also defines the assignment `obj = VALUE`.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Set_test_1.F90)
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set2(obj, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     REAL(DFP), INTENT(IN) :: VALUE
+    !! new value of every stored entry
   END SUBROUTINE obj_Set2
 END INTERFACE Set
 
@@ -128,20 +182,27 @@ END INTERFACE ASSIGNMENT(=)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary: Sets a single entry of sparse matrix
+! date: 2021-03-22
+! summary: Sets the entry in row `irow` and column `icolumn`
 !
-!# Introduction
+! Sets the entry `(irow, icolumn)` of the matrix to `VALUE`.
+! `irow` and `icolumn` are row and column numbers of the matrix.
+! If the entry is not in the sparsity pattern, nothing changes.
 !
-! - This subroutine Sets a single entry of sparse matrix.
-! - Before using this routine the user should be aware of the storage
-! pattern of degree of freedom.
-! - However, if total number of degrees of freedom is one then there is not
-! need to worry.
+! With more than one degree of freedom (dof) per node, you must know
+! the dof numbering of the matrix.
+! With one dof per node, the row and column numbers equal the node numbers.
 !
-!@warning
-! This routine should be avoided by general user.
-!@endwarning
+! @warning
+! Most users should call [[CSRMatrix_SetMethods:obj_Set4]] instead.
+! It finds the row and column from node numbers and dofs.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Set_test_1.F90)
+!
+! See also: [[CSRMatrix_SetMethods:obj_Set4]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set3(obj, irow, icolumn, VALUE)
@@ -161,27 +222,26 @@ END INTERFACE Set
 
 !> author: Vikas Sharma, Ph. D.
 ! date:         22 March 2021
-! summary:         Sets the specific row and column entry to a given value
+! summary: Sets the entry given by two nodes and two dofs
 !
-!# Introduction
+! Sets one entry of the matrix to `VALUE`.
+! The row is dof `iDOF` at node `iNodeNum`.
+! The column is dof `jDOF` at node `jNodeNum`.
+! If the entry is not in the sparsity pattern, nothing changes.
 !
-! - This routine Sets the specific row and column entry to a given value.
-! - The irow and icolumn index in [[CSRMatrix_]] are calculated by using
-! (iNodeNum, iDOF) and (jNodeNum, jDOF), respectively.
-! - To do the above task, the routine employs [[DOF_Method:getNodeLoc]] method
-! - After computing the irow and icolumn (internally) this routine calls,
-! `obj_Set3`.
+! @note
+! `iDOF` and `jDOF` count over all dofs of the matrix.
+! With two or more physical variables, the dofs of the later variables
+! do not start from 1.
+! Use [[CSRMatrix_SetMethods:obj_Set7]] to number them per variable.
+! @endnote
 !
-!@note
-! General user should prefer this routine over
-! [[CSRMatrix_Method:obj_Set3]]
-!@endnote
+! Examples
 !
-!@note
-! rowdof, coldof are continuously numbered, so if there are two
-! or more physical variables, then rowdof and coldof of the second
-! or later physical variables will not start from 1.
-!@endnote
+! - [test 1](|base|CSRMatrix/examples/Set_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/Set_test_2.F90)
+!
+! See also: [[CSRMatrix_SetMethods:obj_Set3]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set4(obj, iNodeNum, jNodeNum, iDOF, &
@@ -196,7 +256,7 @@ INTERFACE Set
     INTEGER(I4B), INTENT(IN) :: jDOF
     !! col degree of freedom
     REAL(DFP), INTENT(IN) :: VALUE
-    !! scalar value to be Set
+    !! new value of the entry
   END SUBROUTINE obj_Set4
 END INTERFACE Set
 
@@ -206,20 +266,28 @@ END INTERFACE Set
 
 !> author: Vikas Sharma, Ph. D.
 ! date:         22 March 2021
-! summary: This subroutine Sets selected values in sparse matrix
+! summary: Sets the block of the matrix at the given nodes to a scalar
 !
-!# Introduction
+! Sets every entry in the rows and columns of the nodes in `nodenum`
+! to `VALUE`.
+! The rows and columns cover all degrees of freedom at these nodes.
+! In index form, this is `obj(nodenum, nodenum) = VALUE`.
+! The routine skips entries outside the sparsity pattern.
 !
-! This subroutine Sets selected values of the sparse matrix to the scalar
-! value `value`
+! Examples
 !
-! This routine corresponds to `obj(nodenum) = value`
+! - [test 1](|base|CSRMatrix/examples/Set_test_1.F90)
+!
+! See also: [[CSRMatrix_SetMethods:obj_Set0]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set5(obj, nodenum, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
+    !! node numbers
     REAL(DFP), INTENT(IN) :: VALUE
+    !! new value of the selected entries
   END SUBROUTINE obj_Set5
 END INTERFACE Set
 
@@ -229,28 +297,40 @@ END INTERFACE Set
 
 !> author: Vikas Sharma, Ph. D.
 ! date:         22 March 2021
-! summary: This subroutine Set the value in sparse matrix
+! summary: Sets a block of the matrix for two physical variables from a
+!   matrix
 !
-!# Introduction
+! Sets the entries whose rows belong to variable `ivar` at the nodes
+! `iNodeNum`, and whose columns belong to variable `jvar` at the nodes
+! `jNodeNum`.
+! The rows and columns cover all dofs of these variables at these nodes.
+! Usually `VALUE` is an element matrix.
 !
-! - This subroutine Sets the values in block sparse matrix.
-! - The storage pattern of both sparse matrix and value
-! (the element matrix) should be in `FMT_DOF`.
+! The rows and columns of `VALUE` follow the storage format of the dofs
+! of `obj`.
+! The routine changes only entries in the sparsity pattern.
 !
-!$$
-! obj(Nptrs,Nptrs)=value(:,:)
-!$$
+! Examples
 !
+! - [test 3](|base|CSRMatrix/examples/Set_test_3.F90)
+!
+! See also: [[CSRMatrix_SetMethods:obj_Set0]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set6(obj, iNodeNum, jNodeNum, &
     & ivar, jvar, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum(:)
+    !! row node numbers
     INTEGER(I4B), INTENT(IN) :: jNodeNum(:)
+    !! column node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable of the rows
     INTEGER(I4B), INTENT(IN) :: jvar
+    !! physical variable of the columns
     REAL(DFP), INTENT(IN) :: VALUE(:, :)
+    !! values, one row per row dof and one column per column dof
   END SUBROUTINE obj_Set6
 END INTERFACE Set
 
@@ -260,46 +340,40 @@ END INTERFACE Set
 
 !> author: Vikas Sharma, Ph. D.
 ! date:         22 March 2021
-! summary:         Sets the specific row and column entry to a given value
+! summary: Sets the entry given by two nodes, two variables and two dofs
 !
-!# Introduction
+! Sets one entry of the matrix to `VALUE`.
+! The row is dof `iDOF` of variable `ivar` at node `iNodeNum`.
+! The column is dof `jDOF` of variable `jvar` at node `jNodeNum`.
+! If the entry is not in the sparsity pattern, nothing changes.
 !
-! - This routine Sets the specific row and column entry to a given value.
-! - The irow and icolumn index in [[CSRMatrix_]] are calculated by using
-! (iNodeNum, iDOF) and (jNodeNum, jDOF), respectively.
-! - To do the above task, the routine employs [[DOF_Method:getNodeLoc]] method
-! - After computing the irow and icolumn (internally) this routine calls,
-! `obj_Set3`.
+! `iDOF` and `jDOF` count within their own variable, starting from 1.
 !
-!@note
-! General user should prefer this routine over
-! [[CSRMatrix_Method:obj_Set3]]
-!@endnote
+! Examples
 !
-!@note
-! rowdof, coldof are continuously numbered, so if there are two
-! or more physical variables, then rowdof and coldof of the second
-! or later physical variables will not start from 1.
-!@endnote
+! - [test 3](|base|CSRMatrix/examples/Set_test_3.F90)
+!
+! See also: [[CSRMatrix_SetMethods:obj_Set4]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set7(obj, iNodeNum, jNodeNum, ivar,  &
     & jvar, iDOF, jDOF, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum
     !! row node number
     INTEGER(I4B), INTENT(IN) :: jNodeNum
     !! column node number
     INTEGER(I4B), INTENT(IN) :: ivar
-    !!
+    !! physical variable of the row
     INTEGER(I4B), INTENT(IN) :: jvar
-    !!
+    !! physical variable of the column
     INTEGER(I4B), INTENT(IN) :: iDOF
-    !! row degree of freedom
+    !! row degree of freedom, within variable `ivar`
     INTEGER(I4B), INTENT(IN) :: jDOF
-    !! col degree of freedom
+    !! column degree of freedom, within variable `jvar`
     REAL(DFP), INTENT(IN) :: VALUE
-    !! scalar value to be Set
+    !! new value of the entry
   END SUBROUTINE obj_Set7
 END INTERFACE Set
 
@@ -309,26 +383,41 @@ END INTERFACE Set
 
 !> author: Vikas Sharma, Ph. D.
 ! date:         22 March 2021
-! summary:         Sets the specific row and column entry to a given value
+! summary: Sets a block of the matrix for one dof of each of two variables
+!
+! Sets the entries whose rows are dof `iDOF` of variable `ivar` at the
+! nodes `iNodeNum`.
+! The columns are dof `jDOF` of variable `jvar` at the nodes `jNodeNum`.
+! Entry `(ii, kk)` of the block gets `VALUE(ii, kk)`.
+! The routine skips entries outside the sparsity pattern.
+!
+! `iDOF` and `jDOF` count within their own variable, starting from 1.
+!
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/Set_test_3.F90)
+!
+! See also: [[CSRMatrix_SetMethods:obj_Set7]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set8(obj, iNodeNum, jNodeNum, ivar,  &
     & jvar, iDOF, jDOF, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum(:)
-    !! row node number
+    !! row node numbers
     INTEGER(I4B), INTENT(IN) :: jNodeNum(:)
-    !! column node number
+    !! column node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
-    !!
+    !! physical variable of the rows
     INTEGER(I4B), INTENT(IN) :: jvar
-    !!
+    !! physical variable of the columns
     INTEGER(I4B), INTENT(IN) :: iDOF
-    !! row degree of freedom
+    !! row degree of freedom, within variable `ivar`
     INTEGER(I4B), INTENT(IN) :: jDOF
-    !! col degree of freedom
+    !! column degree of freedom, within variable `jvar`
     REAL(DFP), INTENT(IN) :: VALUE(:, :)
-    !! scalar value to be Set
+    !! values, shape `[SIZE(iNodeNum), SIZE(jNodeNum)]`
   END SUBROUTINE obj_Set8
 END INTERFACE Set
 
@@ -337,48 +426,46 @@ END INTERFACE Set
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary:         Sets the specific row and column entry to a given value
+! date: 2021-03-22
+! summary: Sets one entry given by two nodes, two variables and the space
+!   and time components
 !
-!# Introduction
+! Sets one entry of the matrix to `VALUE`.
+! The row is the dof of variable `ivar` at node `iNodeNum` with space
+! component `ispacecompo` and time component `itimecompo`.
+! The column is the dof of variable `jvar` at node `jNodeNum` with space
+! component `jspacecompo` and time component `jtimecompo`.
+! If the entry is not in the sparsity pattern, nothing changes.
 !
-! - This routine Sets the specific row and column entry to a given value.
-! - The irow and icolumn index in [[CSRMatrix_]] are calculated by using
-! (iNodeNum, iDOF) and (jNodeNum, jDOF), respectively.
-! - To do the above task, the routine employs [[DOF_Method:getNodeLoc]] method
-! - After computing the irow and icolumn (internally) this routine calls,
-! `obj_Set3`.
+! Examples
 !
-!@note
-! General user should prefer this routine over
-! [[CSRMatrix_Method:obj_Set3]]
-!@endnote
+! - [test 1](|base|CSRMatrix/examples/Set_test_4.F90)
 !
-!@note
-! rowdof, coldof are continuously numbered, so if there are two
-! or more physical variables, then rowdof and coldof of the second
-! or later physical variables will not start from 1.
-!@endnote
+! See also: [[CSRMatrix_SetMethods:obj_Set3]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set9(obj, iNodeNum, jNodeNum, ivar,  &
     & jvar, ispacecompo, itimecompo, jspacecompo, jtimecompo, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum
     !! row node number
     INTEGER(I4B), INTENT(IN) :: jNodeNum
     !! column node number
     INTEGER(I4B), INTENT(IN) :: ivar
-    !!
+    !! physical variable of the row
     INTEGER(I4B), INTENT(IN) :: jvar
-    !!
+    !! physical variable of the column
     INTEGER(I4B), INTENT(IN) :: ispacecompo
+    !! space component of the row
     INTEGER(I4B), INTENT(IN) :: itimecompo
+    !! time component of the row
     INTEGER(I4B), INTENT(IN) :: jspacecompo
+    !! space component of the column
     INTEGER(I4B), INTENT(IN) :: jtimecompo
-    !! col degree of freedom
+    !! time component of the column
     REAL(DFP), INTENT(IN) :: VALUE
-    !! scalar value to be Set
+    !! new value of the entry
   END SUBROUTINE obj_Set9
 END INTERFACE Set
 
@@ -387,29 +474,35 @@ END INTERFACE Set
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary: This subroutine Set the value in sparse matrix
+! date: 2021-03-22
+! summary: Sets a block of the matrix for two variables to a scalar
 !
-!# Introduction
+! Sets every entry of a block of the matrix to `VALUE`.
+! The rows cover all dofs of variable `ivar` at the nodes `iNodeNum`.
+! The columns cover all dofs of variable `jvar` at the nodes `jNodeNum`.
+! The routine skips entries outside the sparsity pattern.
 !
-! - This subroutine Sets the values in block sparse matrix.
-! - The storage pattern of both sparse matrix and value
-! (the element matrix) should be in `FMT_DOF`.
+! Examples
 !
-!$$
-! obj(Nptrs,Nptrs)=value(:,:)
-!$$
+! - [test 3](|base|CSRMatrix/examples/Set_test_3.F90)
 !
+! See also: [[CSRMatrix_SetMethods:obj_Set6]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set10(obj, iNodeNum, jNodeNum, &
     & ivar, jvar, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum(:)
+    !! row node numbers
     INTEGER(I4B), INTENT(IN) :: jNodeNum(:)
+    !! column node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! physical variable of the rows
     INTEGER(I4B), INTENT(IN) :: jvar
+    !! physical variable of the columns
     REAL(DFP), INTENT(IN) :: VALUE
+    !! new value of the selected entries
   END SUBROUTINE obj_Set10
 END INTERFACE Set
 
@@ -418,27 +511,42 @@ END INTERFACE Set
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary:         Sets the specific row and column entry to a given value
+! date: 2021-03-22
+! summary: Sets a block of the matrix to a scalar for one dof of each of
+!   two variables
+!
+! Sets every entry of a block of the matrix to `VALUE`.
+! The rows are dof `iDOF` of variable `ivar` at the nodes `iNodeNum`.
+! The columns are dof `jDOF` of variable `jvar` at the nodes `jNodeNum`.
+! The routine skips entries outside the sparsity pattern.
+!
+! `iDOF` and `jDOF` count within their own variable, starting from 1.
+!
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/Set_test_3.F90)
+!
+! See also: [[CSRMatrix_SetMethods:obj_Set8]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set11(obj, iNodeNum, jNodeNum, ivar,  &
     & jvar, iDOF, jDOF, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum(:)
-    !! row node number
+    !! row node numbers
     INTEGER(I4B), INTENT(IN) :: jNodeNum(:)
-    !! column node number
+    !! column node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
-    !!
+    !! physical variable of the rows
     INTEGER(I4B), INTENT(IN) :: jvar
-    !!
+    !! physical variable of the columns
     INTEGER(I4B), INTENT(IN) :: iDOF
-    !! row degree of freedom
+    !! row degree of freedom, within variable `ivar`
     INTEGER(I4B), INTENT(IN) :: jDOF
-    !! col degree of freedom
+    !! column degree of freedom, within variable `jvar`
     REAL(DFP), INTENT(IN) :: VALUE
-    !! scalar value to be Set
+    !! new value of the selected entries
   END SUBROUTINE obj_Set11
 END INTERFACE Set
 
@@ -447,27 +555,49 @@ END INTERFACE Set
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary:         Sets the specific row and column entry to a given value
+! date: 2021-03-22
+! summary: Sets a block to a scalar by nodes, space and time components
+!
+! Sets every entry of a block of the matrix to `VALUE`.
+! The rows are the dofs of variable `ivar` at the nodes `iNodeNum`.
+! They have the space component `ispacecompo` and the time component
+! `itimecompo`.
+! The columns are the dofs of variable `jvar` at the nodes `jNodeNum`.
+! They have the space component `jspacecompo` and the time component
+! `jtimecompo`.
+! The routine skips entries outside the sparsity pattern.
+!
+! This version takes several nodes but one space and one time component.
+!
+! Examples
+!
+! - [test 2](|base|CSRMatrix/examples/Set_test_4.F90)
+!
+! See also: [[CSRMatrix_SetMethods:obj_Set9]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set12(obj, iNodeNum, jNodeNum, ivar,  &
     & jvar, ispacecompo, itimecompo, jspacecompo, jtimecompo, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum(:)
-    !! row node number
+    !! row node numbers
     INTEGER(I4B), INTENT(IN) :: jNodeNum(:)
-    !! column node number
+    !! column node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
-    !!
+    !! physical variable of the rows
     INTEGER(I4B), INTENT(IN) :: jvar
-    !!
+    !! physical variable of the columns
     INTEGER(I4B), INTENT(IN) :: ispacecompo
+    !! space component of the rows
     INTEGER(I4B), INTENT(IN) :: itimecompo
+    !! time component of the rows
     INTEGER(I4B), INTENT(IN) :: jspacecompo
+    !! space component of the columns
     INTEGER(I4B), INTENT(IN) :: jtimecompo
+    !! time component of the columns
     REAL(DFP), INTENT(IN) :: VALUE
-    !! scalar value to be Set
+    !! new value of the selected entries
   END SUBROUTINE obj_Set12
 END INTERFACE Set
 
@@ -476,27 +606,49 @@ END INTERFACE Set
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary:         Sets the specific row and column entry to a given value
+! date: 2021-03-22
+! summary: Sets a block to a scalar by nodes, space and time components
+!
+! Sets every entry of a block of the matrix to `VALUE`.
+! The rows are the dofs of variable `ivar` at the nodes `iNodeNum`.
+! They have the space component `ispacecompo` and the time components
+! `itimecompo`.
+! The columns are the dofs of variable `jvar` at the nodes `jNodeNum`.
+! They have the space component `jspacecompo` and the time components
+! `jtimecompo`.
+! The routine skips entries outside the sparsity pattern.
+!
+! This version takes one space component and several time components.
+!
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/Set_test_4.F90)
+!
+! See also: [[CSRMatrix_SetMethods:obj_Set9]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set13(obj, iNodeNum, jNodeNum, ivar,  &
     & jvar, ispacecompo, itimecompo, jspacecompo, jtimecompo, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum(:)
-    !! row node number
+    !! row node numbers
     INTEGER(I4B), INTENT(IN) :: jNodeNum(:)
-    !! column node number
+    !! column node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
-    !!
+    !! physical variable of the rows
     INTEGER(I4B), INTENT(IN) :: jvar
-    !!
+    !! physical variable of the columns
     INTEGER(I4B), INTENT(IN) :: ispacecompo
+    !! space component of the rows
     INTEGER(I4B), INTENT(IN) :: itimecompo(:)
+    !! time components of the rows
     INTEGER(I4B), INTENT(IN) :: jspacecompo
+    !! space component of the columns
     INTEGER(I4B), INTENT(IN) :: jtimecompo(:)
+    !! time components of the columns
     REAL(DFP), INTENT(IN) :: VALUE
-    !! scalar value to be Set
+    !! new value of the selected entries
   END SUBROUTINE obj_Set13
 END INTERFACE Set
 
@@ -506,26 +658,48 @@ END INTERFACE Set
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-25
-! summary: Sets the specific row and column entry to a given value
+! summary: Sets a block to a scalar by nodes, space and time components
+!
+! Sets every entry of a block of the matrix to `VALUE`.
+! The rows are the dofs of variable `ivar` at the nodes `iNodeNum`.
+! They have the space components `ispacecompo` and the time component
+! `itimecompo`.
+! The columns are the dofs of variable `jvar` at the nodes `jNodeNum`.
+! They have the space components `jspacecompo` and the time component
+! `jtimecompo`.
+! The routine skips entries outside the sparsity pattern.
+!
+! This version takes several space components and one time component.
+!
+! Examples
+!
+! - [test 4](|base|CSRMatrix/examples/Set_test_4.F90)
+!
+! See also: [[CSRMatrix_SetMethods:obj_Set9]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set14(obj, iNodeNum, jNodeNum, ivar,  &
     & jvar, ispacecompo, itimecompo, jspacecompo, jtimecompo, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum(:)
-    !! row node number
+    !! row node numbers
     INTEGER(I4B), INTENT(IN) :: jNodeNum(:)
-    !! column node number
+    !! column node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
-    !!
+    !! physical variable of the rows
     INTEGER(I4B), INTENT(IN) :: jvar
-    !!
+    !! physical variable of the columns
     INTEGER(I4B), INTENT(IN) :: ispacecompo(:)
+    !! space components of the rows
     INTEGER(I4B), INTENT(IN) :: itimecompo
+    !! time component of the rows
     INTEGER(I4B), INTENT(IN) :: jspacecompo(:)
+    !! space components of the columns
     INTEGER(I4B), INTENT(IN) :: jtimecompo
+    !! time component of the columns
     REAL(DFP), INTENT(IN) :: VALUE
-    !! scalar value to be Set
+    !! new value of the selected entries
   END SUBROUTINE obj_Set14
 END INTERFACE Set
 
@@ -535,14 +709,36 @@ END INTERFACE Set
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-17
-! summary: Scale the sparse matrix , obj = scale*Value
+! summary: Copies the values of another matrix, with an optional scale
+!
+! Sets the stored values of `obj` to `scale * VALUE`.
+! If `scale` is absent, it copies the values of `VALUE` unchanged.
+!
+! @note
+! `obj` and `VALUE` must have the same sparsity pattern.
+! The routine copies only the values, not the pattern.
+! @endnote
+!
+! @note
+! `obj` must be initiated before the call. In debug mode the routine
+! checks that `obj%A` and `VALUE%A` are allocated and have the same
+! size. If not, it prints an error and returns without changing `obj`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/Set_test_1.F90)
+! - [test 5](|base|CSRMatrix/examples/Set_test_5.F90)
+!   rejects a matrix with a different number of entries
 
 INTERFACE Set
-  MODULE PURE SUBROUTINE obj_Set15(obj, VALUE, scale)
+  MODULE SUBROUTINE obj_Set15(obj, VALUE, scale)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     TYPE(CSRMatrix_), INTENT(IN) :: VALUE
+    !! matrix to copy from
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-    !! scale
+    !! scale factor, default 1
   END SUBROUTINE obj_Set15
 END INTERFACE Set
 
@@ -552,13 +748,26 @@ END INTERFACE Set
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-14
-! summary:  Set entry in IA
+! summary: Sets one entry of the row pointer array `IA`
+!
+! Sets entry `irow` of the array `IA` of the sparsity pattern to `VALUE`.
+! `IA(irow)` is the position in `JA` where row `irow` starts.
+! Use this routine only while you build the sparsity pattern by hand.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SetIA_test_1.F90)
+!
+! See also: [[CSRMatrix_SetMethods:obj_SetJA]]
 
 INTERFACE SetIA
   MODULE PURE SUBROUTINE obj_SetIA(obj, irow, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: irow
+    !! position in `IA`
     INTEGER(I4B), INTENT(IN) :: VALUE
+    !! new value of `IA(irow)`
   END SUBROUTINE obj_SetIA
 END INTERFACE SetIA
 
@@ -568,13 +777,26 @@ END INTERFACE SetIA
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-14
-! summary:  Set entry in JA
+! summary: Sets one entry of the column index array `JA`
+!
+! Sets entry `indx` of the array `JA` of the sparsity pattern to `VALUE`.
+! `JA` holds the column number of each stored entry.
+! Use this routine only while you build the sparsity pattern by hand.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SetJA_test_1.F90)
+!
+! See also: [[CSRMatrix_SetMethods:obj_SetIA]]
 
 INTERFACE SetJA
   MODULE PURE SUBROUTINE obj_SetJA(obj, indx, VALUE)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: indx
+    !! position in `JA`
     INTEGER(I4B), INTENT(IN) :: VALUE
+    !! new column number
   END SUBROUTINE obj_SetJA
 END INTERFACE SetJA
 
@@ -584,31 +806,52 @@ END INTERFACE SetJA
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-17
-! summary: (Obj)ab = Value
+! summary: Sets one time block of a space-time matrix from a space matrix
 !
-!# Introduction
+! Copies `scale * VALUE` into one block of the space-time matrix `obj`.
+! The block lies in time row `itimecompo` and time column `jtimecompo`.
+! This is useful in time discontinuous finite element methods.
+! There the tangent matrix has one block for each pair of time components.
+! You assemble a space matrix, such as a mass or stiffness matrix.
+! Then you place it in the blocks that need it.
 !
-! In time discontinuous fem, tangent matrix is block matrix
-! First we assemble mass and stiffness matrix separately
-! they can be represented by Value.
-! Now we want to make one of the blocks of space-time matrix
-! which is represented by Obj.
-! This routine performs this task.
-! Note that the storage format of Obj should be FMT_DOF
-! Note that the storage format of Value and one of the blocks should be
-! identical.
+! @note
+! `obj` must use the storage format `FMT_DOF`.
+! Entry `(i, j)` of `VALUE` goes to row
+! `(itimecompo - 1) * SIZE(VALUE, 1) + i` and column
+! `(jtimecompo - 1) * SIZE(VALUE, 2) + j` of `obj`.
+! @endnote
+!
+! The routine is fastest when each block of `obj` has the sparsity
+! pattern of `VALUE`, in the same order. Then it finds each entry from
+! the row lengths. Otherwise it searches the column in the row of `obj`.
+! So `obj` can have extra entries, for example from coupling to other
+! variables.
+!
+! An entry of `VALUE` that is not in the pattern of `obj` is skipped.
+! Rows beyond the last row of `obj` are skipped too.
+!
+! If `scale` is absent, the routine uses 1.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SetToSTMatrix_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/SetToSTMatrix_test_2.F90)
+!   `obj` has an extra entry in its first row
 
 INTERFACE SetToSTMatrix
   MODULE PURE SUBROUTINE obj_SetToSTMatrix1( &
     obj, VALUE, itimecompo, jtimecompo, scale)
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj
-    !! space-time matrix, format should be FMT_DOF
+    !! space-time matrix, storage format `FMT_DOF`
     TYPE(CSRMatrix_), INTENT(IN) :: VALUE
     !! space matrix
-    INTEGER(I4B), INTENT(IN) :: itimecompo, jtimecompo
-    !! time components
+    INTEGER(I4B), INTENT(IN) :: itimecompo
+    !! time component of the block rows
+    INTEGER(I4B), INTENT(IN) :: jtimecompo
+    !! time component of the block columns
     REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-    !! scale
+    !! scale factor, default 1
   END SUBROUTINE obj_SetToSTMatrix1
 END INTERFACE SetToSTMatrix
 

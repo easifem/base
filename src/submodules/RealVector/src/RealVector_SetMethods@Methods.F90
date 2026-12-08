@@ -19,8 +19,13 @@ SUBMODULE(RealVector_SetMethods) Methods
 USE DOF_Method, ONLY: DOF_Set => Set, &
                       OPERATOR(.tdof.), &
                       GetNodeLoc
+#ifdef DEBUG_VER
+USE ErrorHandling, ONLY: ErrorMsg
+#endif
 USE F77_Blas, ONLY: F77_Copy
-USE F95_Blas, ONLY: F95_Copy => Copy
+#ifdef DEBUG_VER
+USE GlobalData, ONLY: stderr
+#endif
 IMPLICIT NONE
 CONTAINS
 
@@ -41,7 +46,12 @@ END PROCEDURE obj_Set1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Set2
-CALL F95_Copy(X=VALUE, Y=obj%val)
+INTEGER(I4B) :: n
+
+IF (.NOT. ALLOCATED(obj%val)) RETURN
+n = MIN(SIZE(VALUE), SIZE(obj%val))
+IF (n .EQ. 0) RETURN
+obj%val(1:n) = VALUE(1:n)
 END PROCEDURE obj_Set2
 
 !----------------------------------------------------------------------------
@@ -78,12 +88,7 @@ END PROCEDURE obj_Set5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Set6
-REAL(DFP) :: aval(1)
-INTEGER(I4B) :: N
-aval(1) = VALUE
-N = INT((iend - istart + stride) / stride)
-CALL F77_Copy(N=N, X=aval, INCX=0_I4B, Y=obj%val(istart:), &
-              INCY=stride)
+obj%val(istart:iend:stride) = VALUE
 END PROCEDURE obj_Set6
 
 !----------------------------------------------------------------------------
@@ -93,9 +98,19 @@ END PROCEDURE obj_Set6
 MODULE PROCEDURE obj_Set7
 INTEGER(I4B) :: N
 
-N = SIZE(VALUE)
-CALL F77_Copy(N=N, X=VALUE, INCX=1_I4B, Y=obj%val(istart:), &
-              INCY=stride)
+N = (iend - istart + stride) / stride
+IF (N .LE. 0) RETURN
+
+#ifdef DEBUG_VER
+IF (SIZE(VALUE) .LT. N) THEN
+  CALL ErrorMsg(msg="SIZE(VALUE) is less than the length of the range", &
+                file=__FILE__, line=__LINE__, routine="obj_Set7()", &
+                unitno=stderr)
+  STOP
+END IF
+#endif
+
+obj%val(istart:iend:stride) = VALUE(1:N)
 END PROCEDURE obj_Set7
 
 !----------------------------------------------------------------------------
@@ -263,8 +278,13 @@ END PROCEDURE obj_Set25
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Set26
-! obj%val = VALUE%val
-CALL F95_Copy(X=VALUE%val, Y=obj%val)
+INTEGER(I4B) :: n
+
+IF (.NOT. ALLOCATED(obj%val)) RETURN
+IF (.NOT. ALLOCATED(VALUE%val)) RETURN
+n = MIN(SIZE(VALUE%val), SIZE(obj%val))
+IF (n .EQ. 0) RETURN
+obj%val(1:n) = VALUE%val(1:n)
 END PROCEDURE obj_Set26
 
 !----------------------------------------------------------------------------
@@ -344,15 +364,28 @@ END PROCEDURE obj_Set31
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Set32
-INTEGER(I4B) :: tsize
+INTEGER(I4B) :: tsize, iend_obj, iend_val
+#ifdef DEBUG_VER
+INTEGER(I4B) :: nvalue
+#endif
+
 tsize = (iend - istart + stride) / stride
-CALL F77_Copy(N=tsize, X=VALUE(istart_value:), INCX=stride_value, &
-              Y=obj%val(istart:), INCY=stride)
-! !$OMP PARALLEL DO PRIVATE(ii)
-! DO ii = 1, tsize
-!   obj%val(istart+(stride-1)*ii) = value(istart_value+(stride_value-1)*ii)
-! END DO
-! !$OMP END PARALLEL DO
+IF (tsize .LE. 0) RETURN
+
+#ifdef DEBUG_VER
+nvalue = MAX(0_I4B, (iend_value - istart_value + stride_value) / stride_value)
+IF (nvalue .NE. tsize) THEN
+  CALL ErrorMsg(msg="The ranges of obj and VALUE have different lengths", &
+                file=__FILE__, line=__LINE__, routine="obj_Set32()", &
+                unitno=stderr)
+  STOP
+END IF
+#endif
+
+iend_obj = istart + (tsize - 1) * stride
+iend_val = istart_value + (tsize - 1) * stride_value
+obj%val(istart:iend_obj:stride) = &
+  VALUE(istart_value:iend_val:stride_value)
 END PROCEDURE obj_Set32
 
 !----------------------------------------------------------------------------

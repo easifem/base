@@ -15,79 +15,68 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
-!> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary: It contains method for setting values in [[CSRMatrix_]]
-
 SUBMODULE(CSRMatrix_SparsityMethods) Methods
-USE BaseMethod
+USE CSRSparsity_Method, ONLY: CSRSetSparsity => SetSparsity
+USE ReallocateUtility, ONLY: Reallocate
 IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                                setSparsity
+!                                                                SetSparsity
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE obj_setSparsity1
-CALL setSparsity(obj=obj%csr, row=row, col=col)
-END PROCEDURE obj_setSparsity1
+MODULE PROCEDURE obj_SetSparsity1
+CALL CSRSetSparsity(obj=obj%csr, row=row, col=col)
+END PROCEDURE obj_SetSparsity1
 
 !----------------------------------------------------------------------------
-!                                                                setSparsity
+!                                                                SetSparsity
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE obj_setSparsity2
-CALL setSparsity(obj=obj%csr, row=row, col=col)
-END PROCEDURE obj_setSparsity2
+MODULE PROCEDURE obj_SetSparsity2
+CALL CSRSetSparsity(obj=obj%csr, row=row, col=col)
+END PROCEDURE obj_SetSparsity2
 
 !----------------------------------------------------------------------------
-!                                                                setSparsity
+!                                                                SetSparsity
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE obj_setSparsity3
-CALL setSparsity(obj=obj%csr, row=row, col=col, ivar=ivar, jvar=jvar)
-END PROCEDURE obj_setSparsity3
+MODULE PROCEDURE obj_SetSparsity3
+CALL CSRSetSparsity(obj=obj%csr, row=row, col=col, ivar=ivar, jvar=jvar)
+END PROCEDURE obj_SetSparsity3
 
 !----------------------------------------------------------------------------
-!                                                                setSparsity
+!                                                                SetSparsity
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE obj_setSparsity4
-CALL setSparsity(obj=obj%csr, row=row, col=col, ivar=ivar, jvar=jvar)
-END PROCEDURE obj_setSparsity4
+MODULE PROCEDURE obj_SetSparsity4
+CALL CSRSetSparsity(obj=obj%csr, row=row, col=col, ivar=ivar, jvar=jvar)
+END PROCEDURE obj_SetSparsity4
 
 !----------------------------------------------------------------------------
-!                                                                setSparsity
+!                                                                SetSparsity
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE obj_setSparsity_final
-REAL(DFP), ALLOCATABLE :: tempA(:)
-INTEGER(I4B) :: m
-!
-IF (.NOT. obj%csr%isSparsityLock) CALL setSparsity(obj%csr)
-IF (ALLOCATED(obj%A)) THEN
-  m = SIZE(obj%A)
-  IF (m .EQ. 0) THEN
-    CALL Reallocate(obj%A, obj%csr%nnz)
-  ELSE IF (m .NE. obj%csr%nnz) THEN
-    tempA = obj%A
-    CALL Reallocate(obj%A, obj%csr%nnz)
-    IF (SIZE(obj%A) .GE. SIZE(tempA)) THEN
-      obj%A(1:SIZE(tempA)) = tempA(:)
-    ELSE
-      obj%A(1:obj%csr%nnz) = tempA(1:obj%csr%nnz)
-    END IF
-    DEALLOCATE (tempA)
-  END IF
-ELSE
-  CALL Reallocate(obj%A, obj%csr%nnz)
-END IF
+MODULE PROCEDURE obj_SetSparsity5
+LOGICAL(LGT) :: isSameSize
+
+IF (.NOT. obj%csr%isSparsityLock) CALL CSRSetSparsity(obj%csr)
+
+isSameSize = .FALSE.
+IF (ALLOCATED(obj%A)) isSameSize = SIZE(obj%A) .EQ. obj%csr%nnz
+
+! Old values belong to the old pattern. If the size changes, they
+! cannot be matched to the new entries, so all values are set to zero.
+! Reallocate sets the values to zero.
+IF (.NOT. isSameSize) CALL Reallocate(obj%A, obj%csr%nnz)
 !> Sort entries according to their column index
+! Following method belongs to Sparsekit
 CALL CSORT(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, .TRUE.)
+
+! The pattern stays locked: the first CSRSetSparsity call (or an
+! earlier one) locked it, and CSORT keeps the pattern (easifem/base#1020)
 obj%csr%isSorted = .TRUE.
-obj%csr%isSparsityLock = .FALSE.
-CALL setSparsity(obj%csr)
-END PROCEDURE obj_setSparsity_final
+END PROCEDURE obj_SetSparsity5
 
 !----------------------------------------------------------------------------
 !

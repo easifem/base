@@ -18,6 +18,11 @@
 SUBMODULE(RealVector_GetValueMethods) Methods
 USE GlobalData, ONLY: DOF_FMT, NODES_FMT
 
+#ifdef DEBUG_VER
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
+#endif
+
 USE DOF_Method, ONLY: GetIDOF, &
                       GetNodeLoc, &
                       GetIndex, &
@@ -42,7 +47,19 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetValue1
-CALL Set(obj=VALUE, VALUE=obj%val, istart=istart, iend=iend, stride=stride)
+INTEGER(I4B) :: tsize
+LOGICAL(LGT) :: isok
+
+tsize = MAX((iend - istart + stride) / stride, 0_I4B)
+
+isok = ALLOCATED(VALUE%val)
+IF (isok) isok = SIZE(VALUE%val) .GE. tsize
+IF (.NOT. isok) CALL Reallocate(VALUE%val, tsize)
+
+IF (tsize .EQ. 0) RETURN
+
+CALL obj_GetValue_27(obj=obj, istart=istart, iend=iend, stride=stride, &
+                     VALUE=VALUE%val, tsize=tsize)
 END PROCEDURE obj_GetValue1
 
 !----------------------------------------------------------------------------
@@ -52,7 +69,8 @@ END PROCEDURE obj_GetValue1
 MODULE PROCEDURE obj_GetValue2
 INTEGER(I4B) :: s(3)
 s = GetNodeLoc(obj=dofobj, idof=idof)
-CALL Set(obj=VALUE, VALUE=obj%val, istart=s(1), iend=s(2), stride=s(3))
+CALL obj_GetValue1(obj=obj, VALUE=VALUE, istart=s(1), iend=s(2), &
+                   stride=s(3))
 END PROCEDURE obj_GetValue2
 
 !----------------------------------------------------------------------------
@@ -63,7 +81,8 @@ MODULE PROCEDURE obj_GetValue3
 INTEGER(I4B) :: s(3)
 s = GetNodeLoc(obj=dofobj, &
                idof=GetIDOF(obj=dofobj, ivar=ivar, idof=idof))
-CALL Set(obj=VALUE, VALUE=obj%val, istart=s(1), iend=s(2), stride=s(3))
+CALL obj_GetValue1(obj=obj, VALUE=VALUE, istart=s(1), iend=s(2), &
+                   stride=s(3))
 END PROCEDURE obj_GetValue3
 
 !----------------------------------------------------------------------------
@@ -78,7 +97,8 @@ s = GetNodeLoc(obj=dofobj, idof=GetIDOF(obj=dofobj, &
                                         spaceCompo=spaceCompo, &
                                         timeCompo=timeCompo))
 
-CALL Set(obj=VALUE, VALUE=obj%val, istart=s(1), iend=s(2), stride=s(3))
+CALL obj_GetValue1(obj=obj, VALUE=VALUE, istart=s(1), iend=s(2), &
+                   stride=s(3))
 END PROCEDURE obj_GetValue4
 
 !----------------------------------------------------------------------------
@@ -320,7 +340,7 @@ END PROCEDURE obj_GetValue_18
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetValue19
-INTEGER(I4B) :: s(3), tsize
+INTEGER(I4B) :: tsize
 
 tsize = dofobj.tNodes.idof
 CALL Reallocate(VALUE, tsize)
@@ -431,6 +451,12 @@ END PROCEDURE obj_GetValue_23
 
 MODULE PROCEDURE obj_GetValue_24
 INTEGER(I4B) :: jj
+#ifdef DEBUG_VER
+CHARACTER(*), PARAMETER :: myName = "obj_GetValue_24()"
+#endif
+
+nrow = 0
+ncol = 0
 
 SELECT CASE (storageFMT)
 
@@ -450,6 +476,13 @@ CASE (NODES_FMT)
                  VALUE=VALUE(:, jj), tsize=nrow, storageFMT=dofobj%storageFMT)
   END DO
 
+CASE DEFAULT
+#ifdef DEBUG_VER
+  CALL ErrorMsg(msg="storageFMT is neither DOF_FMT nor NODES_FMT", &
+                file=__FILE__, line=__LINE__, routine=myName, &
+                unitno=stderr)
+#endif
+
 END SELECT
 
 END PROCEDURE obj_GetValue_24
@@ -459,6 +492,29 @@ END PROCEDURE obj_GetValue_24
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetValue24
+INTEGER(I4B) :: tsize
+LOGICAL(LGT) :: isok
+
+isok = ALLOCATED(obj%val)
+IF (.NOT. isok) THEN
+  IF (ALLOCATED(VALUE%val)) DEALLOCATE (VALUE%val)
+  RETURN
+END IF
+
+tsize = SIZE(obj%val)
+
+! keep VALUE%val only when it has the same size and lower bound 1
+isok = ALLOCATED(VALUE%val)
+IF (isok) isok = (SIZE(VALUE%val) .EQ. tsize) &
+                 .AND. (LBOUND(VALUE%val, 1) .EQ. 1)
+
+IF (.NOT. isok) THEN
+  IF (ALLOCATED(VALUE%val)) DEALLOCATE (VALUE%val)
+  ALLOCATE (VALUE%val(tsize))
+END IF
+
+IF (tsize .EQ. 0) RETURN
+
 CALL COPY(Y=VALUE%val, X=obj%val)
 END PROCEDURE obj_GetValue24
 
@@ -468,6 +524,12 @@ END PROCEDURE obj_GetValue24
 
 MODULE PROCEDURE obj_GetValue_25
 INTEGER(I4B) :: jj
+#ifdef DEBUG_VER
+CHARACTER(*), PARAMETER :: myName = "obj_GetValue_25()"
+#endif
+
+nrow = 0
+ncol = 0
 
 SELECT CASE (storageFMT)
 
@@ -482,6 +544,13 @@ CASE (DOF_FMT)
 CASE (NODES_FMT)
   CALL GetValue_(obj=obj, dofobj=dofobj, idof=idof, VALUE=VALUE, &
                  nrow=nrow, ncol=ncol)
+
+CASE DEFAULT
+#ifdef DEBUG_VER
+  CALL ErrorMsg(msg="storageFMT is neither DOF_FMT nor NODES_FMT", &
+                file=__FILE__, line=__LINE__, routine=myName, &
+                unitno=stderr)
+#endif
 
 END SELECT
 
@@ -504,8 +573,17 @@ END PROCEDURE obj_GetValue_26
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetValue_27
+INTEGER(I4B) :: ix
 tsize = (iend - istart + stride) / stride
-CALL F77_Copy(N=tsize, X=obj%val(istart:), INCX=stride, &
+IF (tsize .LE. 0) THEN
+  tsize = 0
+  RETURN
+END IF
+! For a negative stride BLAS walks X from its end, so pass the lowest
+! index of the range.
+ix = istart
+IF (stride .LT. 0) ix = istart + (tsize - 1) * stride
+CALL F77_Copy(N=tsize, X=obj%val(ix:), INCX=stride, &
               Y=VALUE, INCY=1_I4B)
 END PROCEDURE obj_GetValue_27
 
@@ -514,9 +592,36 @@ END PROCEDURE obj_GetValue_27
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetValue_28
+INTEGER(I4B) :: ix, iy
+#ifdef DEBUG_VER
+CHARACTER(*), PARAMETER :: myName = "obj_GetValue_28()"
+INTEGER(I4B) :: nvalue
+#endif
+
 tsize = (iend - istart + stride) / stride
-CALL F77_Copy(N=tsize, X=obj%val(istart:), INCX=stride, &
-              Y=VALUE(istart_value:), INCY=stride_value)
+IF (tsize .LE. 0) THEN
+  tsize = 0
+  RETURN
+END IF
+
+#ifdef DEBUG_VER
+nvalue = MAX(0_I4B, (iend_value - istart_value + stride_value) / stride_value)
+IF (nvalue .NE. tsize) THEN
+  CALL ErrorMsg(msg="The ranges of obj and VALUE have different lengths", &
+                file=__FILE__, line=__LINE__, routine=myName, &
+                unitno=stderr)
+  STOP
+END IF
+#endif
+
+! For a negative stride BLAS walks the array from its end, so pass the
+! lowest index of the range.
+ix = istart
+IF (stride .LT. 0) ix = istart + (tsize - 1) * stride
+iy = istart_value
+IF (stride_value .LT. 0) iy = istart_value + (tsize - 1) * stride_value
+CALL F77_Copy(N=tsize, X=obj%val(ix:), INCX=stride, &
+              Y=VALUE(iy:), INCY=stride_value)
 END PROCEDURE obj_GetValue_28
 
 !----------------------------------------------------------------------------

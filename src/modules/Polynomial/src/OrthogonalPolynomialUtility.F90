@@ -1,5 +1,5 @@
 ! This program is a part of EASIFEM library
-! Copyright (C) 2020-2021  Vikas Sharma, Ph.D
+! Copyright (C) 2020-2021 Vikas Sharma, Ph.D
 !
 ! This program is free software: you can redistribute it and/or modify
 ! it under the terms of the GNU General Public License as published by
@@ -12,47 +12,107 @@
 ! GNU General Public License for more details.
 !
 ! You should have received a copy of the GNU General Public License
-! along with this program.  If not, see <https: //www.gnu.org/licenses/>
+! along with this program.  If not, see <https://www.gnu.org/licenses/>
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Series sums and basis evaluation for orthogonal polynomials.
 !
+! This module sums series with Clenshaw's recurrence. It also evaluates
+! the basis functions of a polynomial family, with their gradients and
+! Laplacians. The families are monomials, orthogonal polynomials and
+! Lobatto functions.
+!
+! An integer argument selects the family. Its values are the components
+! of `TypePolynomialOpt` from `BaseType`. The documentation calls that
+! constant `poly`. The `Orthogonal` routines evaluate the basis on a
+! reference element. For the Laplacian on a reference element, only
+! `Line` works.
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/EvalAllOrthopol_test_1.F90)
+!   for `EvalAllOrthopol`
+! - [test 1](|base|Polynomial/examples/Clenshaw_test_1.F90)
+!   for `Clenshaw`
+!
+! See also: [[EvalAllOrthopol]], [[Clenshaw]]
 
 MODULE OrthogonalPolynomialUtility
-USE GlobalData, ONLY: DFP, I4B, LGT
-
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 
 PRIVATE
-
 PUBLIC :: Clenshaw
 PUBLIC :: ChebClenshaw
 PUBLIC :: JacobiMatrix
-
 PUBLIC :: EvalAllOrthopol
 PUBLIC :: EvalAllOrthopol_
-
 PUBLIC :: GradientEvalAllOrthopol
 PUBLIC :: GradientEvalAllOrthopol_
 
 PUBLIC :: OrthogonalEvalAll_
 PUBLIC :: OrthogonalEvalAll
-
 PUBLIC :: OrthogonalGradientEvalAll_
 PUBLIC :: OrthogonalGradientEvalAll
+
+PUBLIC :: LaplacianEvalAllOrthopol
+PUBLIC :: LaplacianEvalAllOrthopol_
+PUBLIC :: OrthogonalLaplacianEvalAll_
+PUBLIC :: OrthogonalLaplacianEvalAll
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Sums a series of recurrence polynomials at one point.
+!
+! Evaluates the series of `c(j) * p_j(x)` at the point `x`.
+! The polynomials `p_j` follow a three-term recurrence. Clenshaw's
+! backward recurrence gives the sum without computing each `p_j`.
+!
+! The recurrence is
+! `p_{k+1}(x) = (x - alpha(k)) p_k(x) - beta(k) p_{k-1}(x)`,
+! with `p_0 = y0` and `p_{-1} = ym1`.
+!
+! @note
+! `alpha`, `beta` and `c` are indexed from 0. They must have the same
+! size, `n + 1`, where `n` is the highest degree in the series.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - series value at `x`
+!
+! Formula:
+!   $$ s(x) = \sum_{j=0}^{n} c_j p_j(x) $$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/Clenshaw_test_2.F90)
+!   includes the scalar and array versions
+!
+! See also: [[ChebClenshaw]]
+
 INTERFACE Clenshaw
   MODULE PURE FUNCTION Clenshaw_1(x, alpha, beta, y0, ym1, c) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! point of evaluation
     REAL(DFP), INTENT(IN) :: alpha(0:)
+    !! recurrence coefficients `alpha`, indexed from 0
     REAL(DFP), INTENT(IN) :: beta(0:)
+    !! recurrence coefficients `beta`, indexed from 0
     REAL(DFP), OPTIONAL, INTENT(IN) :: y0
-    !! if y0 is absent then y0 = 1.0
+    !! value of `p_0`, default 1
     REAL(DFP), OPTIONAL, INTENT(IN) :: ym1
-    !! if ym1 is absent then ym1 = 0.0
+    !! value of `p_{-1}`, default 0
     REAL(DFP), INTENT(IN) :: c(0:)
+    !! series coefficients, indexed from degree 0
     REAL(DFP) :: ans
+    !! series value at `x`
   END FUNCTION Clenshaw_1
 END INTERFACE Clenshaw
 
@@ -60,17 +120,52 @@ END INTERFACE Clenshaw
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Sums a series of recurrence polynomials at several points.
+!
+! Evaluates the series of `c(j) * p_j(x)` at each point of `x`.
+! The polynomials `p_j` follow a three-term recurrence. Clenshaw's
+! backward recurrence gives the sum without computing each `p_j`.
+!
+! The recurrence is
+! `p_{k+1}(x) = (x - alpha(k)) p_k(x) - beta(k) p_{k-1}(x)`,
+! with `p_0 = y0` and `p_{-1} = ym1`.
+!
+! @note
+! `alpha`, `beta` and `c` are indexed from 0. They must have the same
+! size, `n + 1`, where `n` is the highest degree in the series.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - series value at each point, size `SIZE(x)`
+!
+! Formula:
+!   $$ s(x) = \sum_{j=0}^{n} c_j p_j(x) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/Clenshaw_test_1.F90)
+! - [test 2](|base|Polynomial/examples/Clenshaw_test_2.F90)
+!
+! See also: [[ChebClenshaw]]
+
 INTERFACE Clenshaw
   MODULE PURE FUNCTION Clenshaw_2(x, alpha, beta, y0, ym1, c) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x(:)
+    !! points of evaluation
     REAL(DFP), INTENT(IN) :: alpha(0:)
+    !! recurrence coefficients `alpha`, indexed from 0
     REAL(DFP), INTENT(IN) :: beta(0:)
+    !! recurrence coefficients `beta`, indexed from 0
     REAL(DFP), OPTIONAL, INTENT(IN) :: y0
-    !! if y0 is absent then y0 = 1.0
+    !! value of `p_0`, default 1
     REAL(DFP), OPTIONAL, INTENT(IN) :: ym1
-    !! if ym1 is absent then ym1 = 0.0
+    !! value of `p_{-1}`, default 0
     REAL(DFP), INTENT(IN) :: c(0:)
+    !! series coefficients, indexed from degree 0
     REAL(DFP) :: ans(SIZE(x))
+    !! series value at each point
   END FUNCTION Clenshaw_2
 END INTERFACE Clenshaw
 
@@ -78,23 +173,40 @@ END INTERFACE Clenshaw
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2 Aug 2021
-! summary: CleanShaw for Chebyshev
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Sums a Chebyshev series at one point.
 !
-!# Introduction
+! Evaluates a series of Chebyshev polynomials of the first kind at the
+! point `x`. The coefficients `c` start at degree 0.
 !
-! ClenShaw for Chebyshev polynomial expansion. It returns :
+! @note
+! The constant term is `c(0) / 2`, not `c(0)`.
+! @endnote
 !
-!$$
-! s(t) = 0.5 c_{0} + \sum_{i=1}^{n} c_{i} T_{j}(x)
-!$$
+! This is the scalar version of `Clenshaw` with two arguments.
+!
+! Returns:
+!   ans : REAL(DFP) - series value at `x`
+!
+! Formula:
+!   $$ s(x) = \frac{c_0}{2} + \sum_{j=1}^{n} c_j T_j(x) $$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/Clenshaw_test_2.F90)
+!   includes the scalar and array versions
+!
+! See also: [[ChebClenshaw]]
 
 INTERFACE Clenshaw
   MODULE PURE FUNCTION ChebClenshaw_1(x, c) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x
+    !! point of evaluation
     REAL(DFP), INTENT(IN) :: c(0:)
+    !! series coefficients, indexed from degree 0
     REAL(DFP) :: ans
+    !! series value at `x`
   END FUNCTION ChebClenshaw_1
 END INTERFACE Clenshaw
 
@@ -102,25 +214,67 @@ END INTERFACE Clenshaw
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2 Aug 2021
-! summary: CleanShaw for Chebyshev
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Sums a Chebyshev series at several points.
 !
-!# Introduction
+! Evaluates a series of Chebyshev polynomials of the first kind at each
+! point of `x`. The coefficients `c` start at degree 0.
 !
-! ClenShaw for Chebyshev polynomial expansion. It returns :
+! @note
+! The constant term is `c(0) / 2`, not `c(0)`.
+! @endnote
 !
-!$$
-! s(t) = 0.5 c_{0} + \sum_{i=1}^{n} c_{i} T_{j}(x)
-!$$
+! This is the array version of `Clenshaw` with two arguments.
+! The generic name `ChebClenshaw` selects the same procedure.
+!
+! Returns:
+!   ans : REAL(DFP) - series value at each point, size `SIZE(x)`
+!
+! Formula:
+!   $$ s(x) = \frac{c_0}{2} + \sum_{j=1}^{n} c_j T_j(x) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/ChebClenshaw_test_1.F90)
+! - [test 2](|base|Polynomial/examples/Clenshaw_test_2.F90)
+!   includes the scalar and array versions
+!
+! See also: [[ChebClenshaw]]
 
 INTERFACE Clenshaw
   MODULE PURE FUNCTION ChebClenshaw_2(x, c) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x(:)
+    !! points of evaluation
     REAL(DFP), INTENT(IN) :: c(0:)
+    !! series coefficients, indexed from degree 0
     REAL(DFP) :: ans(SIZE(x))
+    !! series value at each point
   END FUNCTION ChebClenshaw_2
 END INTERFACE Clenshaw
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Sums a Chebyshev series at several points.
+!
+! Evaluates a series of Chebyshev polynomials of the first kind at each
+! point of `x`. The coefficients `c` start at degree 0.
+!
+! @note
+! The constant term is `c(0) / 2`, not `c(0)`.
+! @endnote
+!
+! The generic name `ChebClenshaw` has only the array version. The
+! generic name `Clenshaw` also accepts a scalar `x`.
+!
+! Formula:
+!   $$ s(x) = \frac{c_0}{2} + \sum_{j=1}^{n} c_j T_j(x) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/ChebClenshaw_test_1.F90)
+!
+! See also: [[Clenshaw]]
 
 INTERFACE ChebClenshaw
   MODULE PROCEDURE ChebClenshaw_2
@@ -130,16 +284,35 @@ END INTERFACE ChebClenshaw
 !                                                             JacobiMatrix
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Builds the symmetric Jacobi matrix of a three-term recurrence.
+!
+! Computes the diagonal `D` and the off diagonal `E` of the Jacobi matrix
+! from the monic recurrence coefficients `alphaCoeff` and `betaCoeff`.
+! The matrix is `n` by `n`, where `n` is `SIZE(alphaCoeff)`.
+!
+! The diagonal is a copy of `alphaCoeff`. The off diagonal holds the square
+! roots of `betaCoeff(1:n-1)`. The value `betaCoeff(0)` is not used.
+!
+! Formula:
+!   $$ D_i = \alpha_{i-1}, \quad E_i = \sqrt{\beta_i} $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiMatrix_test_2.F90)
+
 INTERFACE JacobiMatrix
   MODULE PURE SUBROUTINE JacobiMatrix_1(alphaCoeff, betaCoeff, D, E)
     REAL(DFP), INTENT(IN) :: alphaCoeff(0:)
-  !! size n, from 0 to n-1
+    !! diagonal coefficients, `n` entries from index 0 to `n - 1`
     REAL(DFP), INTENT(IN) :: betaCoeff(0:)
-  !! size n, from 0 to n-1
+    !! off diagonal coefficients, `n` entries from index 0 to `n - 1`
     REAL(DFP), INTENT(OUT) :: D(:)
-  !! entry from 1 to n are filled
+    !! diagonal, size at least `n`, entries 1 to `n` are set
     REAL(DFP), INTENT(OUT) :: E(:)
-  !! entry from 1 to n-1 are filled
+    !! off diagonal, size at least `n - 1`, entries 1 to `n - 1` are set
   END SUBROUTINE JacobiMatrix_1
 END INTERFACE JacobiMatrix
 
@@ -147,195 +320,392 @@ END INTERFACE JacobiMatrix
 !                                                           EvalAllOrthopol
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the values of all basis functions of a family.
+!
+! Evaluates the basis functions of degree 0 to `n` at the points `x`.
+! Row `i` is for point `x(i)`. Column `j` is for the function of degree
+! `j - 1`.
+!
+! `orthopol` selects the family. It is a component of `poly`, which is
+! `TypePolynomialOpt` from `BaseType`. The families are `Monomial`,
+! `Legendre`, `Chebyshev`, `Jacobi`, `Ultraspherical`, `Lobatto` and
+! `UnscaledLobatto`.
+!
+! @note
+! `Jacobi` needs `alpha` and `beta`. `Ultraspherical` needs `lambda`.
+! For the Lobatto families, columns 1 and 2 hold two linear functions.
+! @endnote
+!
+! @warning
+! For any other value of `orthopol`, the function does nothing and `ans`
+! is undefined.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - values, size `SIZE(x)` by `n + 1`
+!
+! Formula:
+!   $$ ans_{ij} = \phi_{j-1}(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/EvalAllOrthopol_test_1.F90)
+! - [test 2](|base|Polynomial/examples/EvalAllOrthopol_test_2.F90)
+!   all families except `Jacobi`
+! - [test 3](|base|Polynomial/examples/EvalAllOrthopol_test_3.F90)
+!   `Jacobi`
+!
+! See also: [[EvalAllOrthopol_]], [[GradientEvalAllOrthopol]]
+
 INTERFACE
   MODULE PURE FUNCTION EvalAllOrthopol(n, x, orthopol, alpha, beta, &
                                        lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
     !! points of evaluation
     INTEGER(I4B), INTENT(IN) :: orthopol
-    !! orthogonal polynomial family
-    !! Legendre, Jacobi, Lobatto, Chebyshev, Ultraspherical
+    !! polynomial family, a value of `poly` from `BaseType`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! alpha1 needed when orthopol1 is "Jacobi"
+    !! first Jacobi parameter, needed for `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! beta1 is needed when orthopol1 is "Jacobi"
+    !! second Jacobi parameter, needed for `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! lambda1 is needed when orthopol1 is "Ultraspherical"
+    !! parameter needed for `poly%Ultraspherical`
     REAL(DFP) :: ans(SIZE(x), n + 1)
-    !! The number of rows in ans is equal to the number of points.
-    !! The number of columns are equal to the orthogonal
-    !! polynomials from order  = 0 to n
-    !! Therefore, jth column is denotes the value of jth polynomial
-    !! at all the points.
+    !! values, one row per point, one column per degree 0 to n
   END FUNCTION EvalAllOrthopol
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                           EvalAllOrthopol
+!                                                           EvalAllOrthopol_
 !----------------------------------------------------------------------------
 
-INTERFACE
-  MODULE PURE FUNCTION GradientEvalAllOrthopol(n, x, orthopol, alpha, &
-                                               beta, lambda) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
-    REAL(DFP), INTENT(IN) :: x(:)
-    !! points of evaluation
-    INTEGER(I4B), INTENT(IN) :: orthopol
-    !! Orthogonal polynomial family
-    !! Legendre Jacobi Lobatto Chebyshev Ultraspherical
-    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! alpha1 needed when orthopol1 is "Jacobi"
-    REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! beta1 is needed when orthopol1 is "Jacobi"
-    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! lambda1 is needed when orthopol1 is "Ultraspherical"
-    REAL(DFP) :: ans(SIZE(x), n + 1)
-    !! The number of rows in ans is equal to the number of points.
-    !! The number of columns are equal to the orthogonal
-    !! polynomials from order  = 0 to n
-    !! Therefore, jth column is denotes the value of jth polynomial
-    !! at all the points.
-  END FUNCTION GradientEvalAllOrthopol
-END INTERFACE
-
-!----------------------------------------------------------------------------
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes all basis functions of a family in a given array.
 !
-!----------------------------------------------------------------------------
-
-INTERFACE
-  MODULE PURE SUBROUTINE GradientEvalAllOrthopol_(n, x, orthopol, ans, &
-                                              nrow, ncol, alpha, beta, lambda)
-    INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
-    REAL(DFP), INTENT(IN) :: x(:)
-    !! points of evaluation
-    INTEGER(I4B), INTENT(IN) :: orthopol
-    !! Orthogonal polynomial family
-    !! Legendre Jacobi Lobatto Chebyshev Ultraspherical
-    REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! ans(SIZE(x), n + 1)
-    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! The number of rows in ans is equal to the number of points.
-    !! The number of columns are equal to the orthogonal
-    !! polynomials from order  = 0 to n
-    !! Therefore, jth column is denotes the value of jth polynomial
-    !! at all the points.
-    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! alpha1 needed when orthopol1 is "Jacobi"
-    REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! beta1 is needed when orthopol1 is "Jacobi"
-    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! lambda1 is needed when orthopol1 is "Ultraspherical"
-  END SUBROUTINE GradientEvalAllOrthopol_
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                                     EvalAllOrthopol_
-!----------------------------------------------------------------------------
+! Evaluates the basis functions of degree 0 to `n` at the points `x`.
+! The values go into the leading block `ans(1:nrow, 1:ncol)`. Row `i` is
+! for point `x(i)`. Column `j` is for the function of degree `j - 1`.
+!
+! This routine does not allocate. The caller sets the size of `ans`.
+! Other entries of `ans` stay unchanged, except for `Ultraspherical`.
+! That family first sets all of `ans` to zero.
+!
+! `orthopol` selects the family. It is a component of `poly`, which is
+! `TypePolynomialOpt` from `BaseType`. The families are `Monomial`,
+! `Legendre`, `Chebyshev`, `Jacobi`, `Ultraspherical`, `Lobatto` and
+! `UnscaledLobatto`.
+!
+! @note
+! `Jacobi` needs `alpha` and `beta`. `Ultraspherical` needs `lambda`.
+! For the Lobatto families, columns 1 and 2 hold two linear functions.
+! @endnote
+!
+! @warning
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
+! For any other value of `orthopol`, the routine does nothing. Then
+! `nrow` and `ncol` are undefined.
+! @endwarning
+!
+! Formula:
+!   $$ ans_{ij} = \phi_{j-1}(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/EvalAllOrthopol__test_1.F90)
+! - [test 2](|base|Polynomial/examples/EvalAllOrthopol_test_2.F90)
+!   checks `nrow`, `ncol` and the unused part of a larger `ans`
+!
+! See also: [[EvalAllOrthopol]]
 
 INTERFACE
   MODULE PURE SUBROUTINE EvalAllOrthopol_(n, x, orthopol, alpha, beta, &
                                           lambda, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
     !! points of evaluation
     INTEGER(I4B), INTENT(IN) :: orthopol
-    !! orthogonal polynomial family
-    !! Legendre Jacobi ! Lobatto ! Chebyshev ! Ultraspherical
+    !! polynomial family, a value of `poly` from `BaseType`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! alpha1 needed when orthopol1 is "Jacobi"
+    !! first Jacobi parameter, needed for `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! beta1 is needed when orthopol1 is "Jacobi"
+    !! second Jacobi parameter, needed for `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! lambda1 is needed when orthopol1 is "Ultraspherical"
+    !! parameter needed for `poly%Ultraspherical`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    ! ans(SIZE(x), n + 1)
-    !! The number of rows in ans is equal to the number of points.
-    !! The number of columns are equal to the orthogonal
-    !! polynomials from order  = 0 to n
-    !! Therefore, jth column is denotes the value of jth polynomial
-    !! at all the points.
+    !! values, size at least `SIZE(x)` by `n + 1`
+    !! only `ans(1:nrow, 1:ncol)` is set
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! `nrow` is the number of rows set, equal to `SIZE(x)`
+    !! `ncol` is the number of columns set, equal to `n + 1`
   END SUBROUTINE EvalAllOrthopol_
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                    GradientEvalAllOrthopol
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the derivatives of all basis functions of a family.
+!
+! Evaluates the first derivative of the basis functions of degree 0 to `n`
+! at the points `x`. Row `i` is for point `x(i)`. Column `j` is for the
+! function of degree `j - 1`.
+!
+! `orthopol` selects the family. It is a component of `poly`, which is
+! `TypePolynomialOpt` from `BaseType`. The families are `Monomial`,
+! `Legendre`, `Chebyshev`, `Jacobi`, `Ultraspherical`, `Lobatto` and
+! `UnscaledLobatto`.
+!
+! @note
+! `Jacobi` needs `alpha` and `beta`. `Ultraspherical` needs `lambda`.
+! For the Lobatto families, columns 1 and 2 hold two linear functions.
+! @endnote
+!
+! @warning
+! For any other value of `orthopol`, the function does nothing and `ans`
+! is undefined.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - derivatives, size `SIZE(x)` by `n + 1`
+!
+! Formula:
+!   $$ ans_{ij} = \frac{d \phi_{j-1}}{dx}(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/GradientEvalAllOrthopol_test_1.F90)
+! - [test 2](|base|Polynomial/examples/GradientEvalAllOrthopol_test_2.F90)
+!
+! See also: [[EvalAllOrthopol]]
+
+INTERFACE
+  MODULE PURE FUNCTION GradientEvalAllOrthopol(n, x, orthopol, alpha, &
+                                               beta, lambda) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! points of evaluation
+    INTEGER(I4B), INTENT(IN) :: orthopol
+    !! polynomial family, a value of `poly` from `BaseType`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
+    !! first Jacobi parameter, needed for `poly%Jacobi`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: beta
+    !! second Jacobi parameter, needed for `poly%Jacobi`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
+    !! parameter needed for `poly%Ultraspherical`
+    REAL(DFP) :: ans(SIZE(x), n + 1)
+    !! derivatives, one row per point, one column per degree 0 to n
+  END FUNCTION GradientEvalAllOrthopol
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                   GradientEvalAllOrthopol_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the derivatives of all basis functions of a family in an
+!   array.
+!
+! Computes the first derivative of the basis functions of degree 0 to `n`
+! at the points `x`. It writes the result into `ans`. Row `i` is for point
+! `x(i)`. Column `j` is for the function of degree `j - 1`.
+!
+! The routine sets `nrow` and `ncol` to the size of the block it wrote.
+! The rest of `ans` is not changed.
+!
+! `orthopol` selects the family. It is a component of `poly`, which is
+! `TypePolynomialOpt` from `BaseType`. The families are `Monomial`,
+! `Legendre`, `Chebyshev`, `Jacobi`, `Ultraspherical`, `Lobatto` and
+! `UnscaledLobatto`.
+!
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
+! `Jacobi` needs `alpha` and `beta`. `Ultraspherical` needs `lambda`.
+! For the Lobatto families, columns 1 and 2 hold two linear functions.
+! @endnote
+!
+! @warning
+! For any other value of `orthopol`, the routine does nothing. Then `ans`,
+! `nrow` and `ncol` are undefined.
+! @endwarning
+!
+! Formula:
+!   $$ ans_{ij} = \frac{d \phi_{j-1}}{dx}(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/GradientEvalAllOrthopol__test_1.F90)
+! - [test 2](|base|Polynomial/examples/GradientEvalAllOrthopol_test_2.F90)
+!   checks `nrow`, `ncol` and the unused part of a larger `ans`
+!
+! See also: [[GradientEvalAllOrthopol]]
+
+INTERFACE
+  MODULE PURE SUBROUTINE GradientEvalAllOrthopol_(n, x, orthopol, ans, &
+                                              nrow, ncol, alpha, beta, lambda)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! points of evaluation
+    INTEGER(I4B), INTENT(IN) :: orthopol
+    !! polynomial family, a value of `poly` from `BaseType`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! derivatives, `ans(1:nrow, 1:ncol)` is set
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written to `ans`
+    !! `nrow` is `SIZE(x)`, `ncol` is `n + 1`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
+    !! first Jacobi parameter, needed for `poly%Jacobi`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: beta
+    !! second Jacobi parameter, needed for `poly%Jacobi`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
+    !! parameter needed for `poly%Ultraspherical`
+  END SUBROUTINE GradientEvalAllOrthopol_
 END INTERFACE
 
 !----------------------------------------------------------------------------
 !                                                          OrthogonalEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date:  2024-09-10
-! summary:  Evaluate orthogonal polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the values of all basis functions on an element.
+!
+! Evaluates the orthogonal basis functions of order `order` at the points
+! `xij`. Row `i` is for point `i`. Column `j` is for basis function `j`.
+!
+! The element can be `Line`, `Triangle`, `Quadrangle`, `Tetrahedron` or
+! `Hexahedron`. For any other `elemType`, the function reports an error
+! and does not set the values of `ans`. This includes names of higher
+! order elements, such as `Line3`.
+!
+! @note
+! `basisType`, `alpha`, `beta` and `lambda` are not used for `Triangle`
+! and `Tetrahedron`.
+! @endnote
+!
+! @warning
+! The function ignores `domainName` for `Quadrangle` and `Hexahedron`.
+! For these elements, `xij` must lie in the biunit domain.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - basis values, size `SIZE(xij, 2)` by number of
+!   basis functions of the element
+!
+! Formula:
+!   $$ ans_{ij} = \phi_j(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/OrthogonalEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/OrthogonalEvalAll_test_2.F90)
+! - [test 3](|base|Polynomial/examples/OrthogonalEvalAll_test_3.F90)
+! - [test 4](|base|Polynomial/examples/OrthogonalEvalAll_test_4.F90)
+!
+! See also: [[OrthogonalEvalAll_]]
 
 INTERFACE
   MODULE FUNCTION OrthogonalEvalAll(order, elemType, xij, domainName, &
                                    basisType, alpha, beta, lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! polynomial order, `order >= 0`
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! element type, for example `Line` or `Triangle`
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! coordinates of the points, one point per column
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain of reference element
-    !! UNIT ! BIUNIT
+    !! reference domain, `"UNIT"` or `"BIUNIT"`
     INTEGER(I4B), INTENT(IN) :: basisType
-    !! basis type
-    !! used for line, quadrangle, and hexahedron element
+    !! polynomial family, a value of `poly` from `BaseType`
+    !! used for `Line`, `Quadrangle` and `Hexahedron`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! alpha needed when orthopol1 is "Jacobi"
+    !! first Jacobi parameter, needed for `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! beta is needed when orthopol1 is "Jacobi"
+    !! second Jacobi parameter, needed for `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! lambda is needed when orthopol1 is "Ultraspherical"
+    !! parameter needed for `poly%Ultraspherical`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Value of n+1 Orthogonal polynomials at point x
+    !! basis values, one row per point, one column per basis function
   END FUNCTION OrthogonalEvalAll
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                 OrthogonalGradientEvalAll
+!                                                          OrthogonalEvalAll_
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date:  2024-09-10
-! summary:  Evaluate orthogonal polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes basis values on a reference element in an array.
+!
+! Computes the orthogonal basis functions of order `order` at the points
+! `xij`. It writes the result into `ans`. Row `i` is for point `i`.
+! Column `j` is for basis function `j`.
+!
+! The element can be `Line`, `Triangle`, `Quadrangle`, `Tetrahedron` or
+! `Hexahedron`. For any other `elemType`, the routine reports an error.
+! Then it does not set `ans`, `nrow` and `ncol`. This includes names of
+! higher order elements, such as `Line3`.
+!
+! The routine sets `nrow` and `ncol` to the size of the block it wrote.
+!
+! @note
+! `ans` must be large enough for `nrow` rows and `ncol` columns. These are
+! the number of points and the number of basis functions of the element.
+! `basisType`, `alpha`, `beta` and `lambda` are not used for `Triangle`
+! and `Tetrahedron`.
+! @endnote
+!
+! @warning
+! The routine ignores `domainName` for `Quadrangle` and `Hexahedron`.
+! For these elements, `xij` must lie in the biunit domain.
+! @endwarning
+!
+! Formula:
+!   $$ ans_{ij} = \phi_j(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/OrthogonalEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/OrthogonalEvalAll_test_2.F90)
+!   checks `nrow`, `ncol` and the unused part of a larger `ans`
+!
+! See also: [[OrthogonalEvalAll]]
 
 INTERFACE
   MODULE SUBROUTINE OrthogonalEvalAll_(order, elemType, xij, domainName, &
                               basisType, ans, nrow, ncol, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! polynomial order, `order >= 0`
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! element type, for example `Line` or `Triangle`
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! coordinates of the points, one point per column
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain of reference element
-    !! UNIT ! BIUNIT
+    !! reference domain, `"UNIT"` or `"BIUNIT"`
     INTEGER(I4B), INTENT(IN) :: basisType
-    !! basis type
-    !! used for line, quadrangle, and hexahedron element
+    !! polynomial family, a value of `poly` from `BaseType`
+    !! used for `Line`, `Quadrangle` and `Hexahedron`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! alpha needed when orthopol1 is "Jacobi"
+    !! first Jacobi parameter, needed for `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! beta is needed when orthopol1 is "Jacobi"
+    !! second Jacobi parameter, needed for `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! lambda is needed when orthopol1 is "Ultraspherical"
+    !! parameter needed for `poly%Ultraspherical`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! Value of n+1 Orthogonal polynomials at point x
+    !! basis values, `ans(1:nrow, 1:ncol)` is set
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and cols in ans
+    !! size of the block written to `ans`
+    !! `nrow` is the number of points, `ncol` is the number of basis functions
   END SUBROUTINE OrthogonalEvalAll_
 END INTERFACE
 
@@ -343,76 +713,406 @@ END INTERFACE
 !                                                   OrthogonalGradientEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date:  2024-09-10
-! summary:  Evaluate orthogonal polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the gradients of all basis functions on an element.
+!
+! Evaluates the gradient of the orthogonal basis functions of order
+! `order` at the points `xij`. `ans(i, j, k)` is the derivative of basis
+! function `j` along axis `k` at point `i`.
+!
+! The element can be `Line`, `Triangle`, `Quadrangle`, `Tetrahedron` or
+! `Hexahedron`. For any other `elemType`, the function reports an error
+! and does not set the values of `ans`. This includes names of higher
+! order elements, such as `Line3`.
+!
+! @note
+! `basisType`, `alpha`, `beta` and `lambda` are not used for `Triangle`
+! and `Tetrahedron`.
+! @endnote
+!
+! @warning
+! The function ignores `domainName` for `Quadrangle` and `Hexahedron`.
+! For these elements, `xij` must lie in the biunit domain.
+! @endwarning
+!
+! @warning
+! The function ignores `alpha`, `beta` and `lambda` for `Line`.
+! Do not use the Jacobi and ultraspherical families there.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - gradients, size `SIZE(xij, 2)` by number of basis
+!   functions by number of coordinate axes
+!
+! Formula:
+!   $$ ans_{ijk} = \frac{\partial \phi_j}{\partial x_k}(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_2.F90)
+!
+! See also: [[OrthogonalGradientEvalAll_]]
 
 INTERFACE
  MODULE FUNCTION OrthogonalGradientEvalAll(order, elemType, xij, domainName, &
                                    basisType, alpha, beta, lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! polynomial order, `order >= 0`
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! element type, for example `Line` or `Triangle`
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! coordinates of the points, one point per column
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain of reference element
-    !! UNIT ! BIUNIT
+    !! reference domain, `"UNIT"` or `"BIUNIT"`
     INTEGER(I4B), INTENT(IN) :: basisType
-    !! basis type
-    !! used for line, quadrangle, and hexahedron element
+    !! polynomial family, a value of `poly` from `BaseType`
+    !! used for `Line`, `Quadrangle` and `Hexahedron`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! alpha needed when orthopol1 is "Jacobi"
+    !! first Jacobi parameter, needed for `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! beta is needed when orthopol1 is "Jacobi"
+    !! second Jacobi parameter, needed for `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! lambda is needed when orthopol1 is "Ultraspherical"
+    !! parameter needed for `poly%Ultraspherical`
     REAL(DFP), ALLOCATABLE :: ans(:, :, :)
-    !! Value of n+1 Orthogonal polynomials at point x
+    !! gradients, indexed by point, basis function and coordinate axis
   END FUNCTION OrthogonalGradientEvalAll
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                 OrthogonalGradientEvalAll
+!                                                OrthogonalGradientEvalAll_
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date:  2024-09-10
-! summary:  Evaluate orthogonal polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes basis gradients on a reference element in an array.
+!
+! Computes the gradient of the orthogonal basis functions of order
+! `order` at the points `xij`. It writes the result into `ans`.
+! `ans(i, j, k)` is the derivative of basis function `j` along axis `k`
+! at point `i`.
+!
+! The element can be `Line`, `Triangle`, `Quadrangle`, `Tetrahedron` or
+! `Hexahedron`. For any other `elemType`, the routine reports an error.
+! Then it does not set `ans`, `dim1`, `dim2` and `dim3`. This includes
+! names of higher order elements, such as `Line3`.
+!
+! The routine sets `dim1`, `dim2` and `dim3` to the size of the block it
+! wrote.
+!
+! @note
+! `ans` must be large enough for `dim1`, `dim2` and `dim3`. These are the
+! number of points, the number of basis functions and the number of
+! coordinate axes of the element.
+! `basisType`, `alpha`, `beta` and `lambda` are not used for `Triangle`
+! and `Tetrahedron`.
+! @endnote
+!
+! @warning
+! The routine ignores `domainName` for `Quadrangle` and `Hexahedron`.
+! For these elements, `xij` must lie in the biunit domain.
+! @endwarning
+!
+! @warning
+! The routine ignores `alpha`, `beta` and `lambda` for `Line`.
+! Do not use the Jacobi and ultraspherical families there.
+! @endwarning
+!
+! Formula:
+!   $$ ans_{ijk} = \frac{\partial \phi_j}{\partial x_k}(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/OrthogonalGradientEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_2.F90)
+!   checks the dimensions and the unused part of a larger `ans`
+!
+! See also: [[OrthogonalGradientEvalAll]]
 
 INTERFACE
   MODULE SUBROUTINE OrthogonalGradientEvalAll_(order, elemType, xij, &
             domainName, basisType, ans, dim1, dim2, dim3, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! polynomial order, `order >= 0`
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! element type, for example `Line` or `Triangle`
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! coordinates of the points, one point per column
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain of reference element
-    !! UNIT ! BIUNIT
+    !! reference domain, `"UNIT"` or `"BIUNIT"`
     INTEGER(I4B), INTENT(IN) :: basisType
-    !! basis type
-    !! used for line, quadrangle, and hexahedron element
+    !! polynomial family, a value of `poly` from `BaseType`
+    !! used for `Line`, `Quadrangle` and `Hexahedron`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! alpha needed when orthopol1 is "Jacobi"
+    !! first Jacobi parameter, needed for `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! beta is needed when orthopol1 is "Jacobi"
+    !! second Jacobi parameter, needed for `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! lambda is needed when orthopol1 is "Ultraspherical"
+    !! parameter needed for `poly%Ultraspherical`
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
-    !! Value of n+1 Orthogonal polynomials at point x
+    !! gradients, `ans(1:dim1, 1:dim2, 1:dim3)` is set
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
-    !! number of rows and cols in ans
+    !! size of the block written to `ans`
+    !! points, basis functions and coordinate axes
   END SUBROUTINE OrthogonalGradientEvalAll_
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                    LaplacianEvalAllOrthopol
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the second derivatives of all basis functions of a family.
+!
+! Evaluates the second derivative of the basis functions of degree 0 to `n`
+! at the points `x`. Row `i` is for point `x(i)`. Column `j` is for the
+! function of degree `j - 1`.
+!
+! `orthopol` selects the family. It is a component of `poly`, which is
+! `TypePolynomialOpt` from `BaseType`. The families are `Monomial`,
+! `Legendre`, `Chebyshev`, `Jacobi`, `Ultraspherical`, `Lobatto` and
+! `UnscaledLobatto`.
+!
+! @note
+! `Jacobi` needs `alpha` and `beta`. `Ultraspherical` needs `lambda`.
+! For the Lobatto families, columns 1 and 2 hold two linear functions.
+! @endnote
+!
+! @warning
+! Only `Monomial` has a working Laplacian. For all other values of
+! `orthopol`, the function does not set `ans`.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - second derivatives, size `SIZE(x)` by `n + 1`
+!
+! Formula:
+!   $$ ans_{ij} = \frac{d^2 \phi_{j-1}}{dx^2}(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_2.F90)
+!
+! See also: [[LaplacianEvalAllOrthopol_]]
+
+INTERFACE
+  MODULE PURE FUNCTION LaplacianEvalAllOrthopol(n, x, orthopol, alpha, &
+                                                beta, lambda) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! points of evaluation
+    INTEGER(I4B), INTENT(IN) :: orthopol
+    !! polynomial family, a value of `poly` from `BaseType`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
+    !! first Jacobi parameter, needed for `poly%Jacobi`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: beta
+    !! second Jacobi parameter, needed for `poly%Jacobi`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
+    !! parameter needed for `poly%Ultraspherical`
+    REAL(DFP) :: ans(SIZE(x), n + 1)
+    !! second derivatives, one row per point, one column per degree 0 to n
+  END FUNCTION LaplacianEvalAllOrthopol
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                   LaplacianEvalAllOrthopol_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the Laplacians of all basis functions of a family in an
+!   array.
+!
+! Computes the second derivative of the basis functions of degree 0 to `n`
+! at the points `x`. It writes the result into `ans`. Row `i` is for point
+! `x(i)`. Column `j` is for the function of degree `j - 1`.
+!
+! The routine sets `nrow` and `ncol` to the size of the block it wrote.
+! The rest of `ans` is not changed.
+!
+! `orthopol` selects the family. It is a component of `poly`, which is
+! `TypePolynomialOpt` from `BaseType`. The families are `Monomial`,
+! `Legendre`, `Chebyshev`, `Jacobi`, `Ultraspherical`, `Lobatto` and
+! `UnscaledLobatto`.
+!
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
+! `Jacobi` needs `alpha` and `beta`. `Ultraspherical` needs `lambda`.
+! For the Lobatto families, columns 1 and 2 hold two linear functions.
+! @endnote
+!
+! @warning
+! Only `Monomial` has a working Laplacian. For all other values of
+! `orthopol`, the routine does not set `ans`, `nrow` and `ncol`.
+! @endwarning
+!
+! Formula:
+!   $$ ans_{ij} = \frac{d^2 \phi_{j-1}}{dx^2}(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LaplacianEvalAllOrthopol__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_2.F90)
+!   checks `nrow`, `ncol` and the unused part of a larger `ans`
+!
+! See also: [[LaplacianEvalAllOrthopol]]
+
+INTERFACE
+  MODULE PURE SUBROUTINE LaplacianEvalAllOrthopol_( &
+    n, x, orthopol, ans, nrow, ncol, alpha, beta, lambda)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! points of evaluation
+    INTEGER(I4B), INTENT(IN) :: orthopol
+    !! polynomial family, a value of `poly` from `BaseType`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Laplacians, `ans(1:nrow, 1:ncol)` is set
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written to `ans`
+    !! `nrow` is `SIZE(x)`, `ncol` is `n + 1`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
+    !! first Jacobi parameter, needed for `poly%Jacobi`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: beta
+    !! second Jacobi parameter, needed for `poly%Jacobi`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
+    !! parameter needed for `poly%Ultraspherical`
+  END SUBROUTINE LaplacianEvalAllOrthopol_
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                 OrthogonalLaplacianEvalAll
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the Laplacians of all basis functions on an element.
+!
+! Evaluates the Laplacian of the orthogonal basis functions of order
+! `order` at the points `xij`. Row `i` is for point `i`. Column `j` is
+! for basis function `j`.
+!
+! The function works only for the `Line` element. For any other
+! `elemType`, it does not set the values of `ans`. A debug build reports
+! an error and stops.
+!
+! @warning
+! Only `poly%Monomial` has a working Laplacian. For the other families,
+! the function does not set the values of `ans`.
+! @endwarning
+!
+! @warning
+! For `"UNIT"`, the second derivatives are too small by a factor 2.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - Laplacians, size `SIZE(xij, 2)` by `order + 1`
+!
+! Formula:
+!   $$ ans_{ij} = \frac{d^2 \phi_j}{dx^2}(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/OrthogonalLaplacianEvalAll_test_1.F90)
+!
+! See also: [[OrthogonalLaplacianEvalAll_]]
+
+INTERFACE
+  MODULE FUNCTION OrthogonalLaplacianEvalAll( &
+    order, elemType, xij, domainName, basisType, alpha, beta, lambda) &
+    RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: order
+    !! polynomial order, `order >= 0`
+    INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, only `Line` is supported
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! coordinates of the points, one point per column
+    CHARACTER(*), INTENT(IN) :: domainName
+    !! reference domain, `"UNIT"` or `"BIUNIT"`
+    INTEGER(I4B), INTENT(IN) :: basisType
+    !! polynomial family, a value of `poly` from `BaseType`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
+    !! first Jacobi parameter, needed for `poly%Jacobi`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: beta
+    !! second Jacobi parameter, needed for `poly%Jacobi`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
+    !! parameter needed for `poly%Ultraspherical`
+    REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! Laplacians, one row per point, one column per basis function
+  END FUNCTION OrthogonalLaplacianEvalAll
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                OrthogonalLaplacianEvalAll_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes basis Laplacians on a reference element in an array.
+!
+! Computes the Laplacian of the orthogonal basis functions of order
+! `order` at the points `xij`. It writes the result into `ans`.
+! Row `i` is for point `i`. Column `j` is for basis function `j`.
+!
+! The routine sets `nrow` and `ncol` to the size of the block it wrote.
+! The rest of `ans` is not changed.
+!
+! The routine works only for the `Line` element. For any other
+! `elemType`, it does not set `ans`, `nrow` and `ncol`. A debug build
+! reports an error and stops.
+!
+! @note
+! `ans` must have at least `SIZE(xij, 2)` rows and `order + 1` columns.
+! @endnote
+!
+! @warning
+! Only `poly%Monomial` has a working Laplacian. For the other families,
+! the routine does not set the values of `ans`.
+! @endwarning
+!
+! @warning
+! For `"UNIT"`, the second derivatives are too small by a factor 2.
+! @endwarning
+!
+! Formula:
+!   $$ L_{ij} = \frac{d^2 \phi_j}{dx^2}(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/OrthogonalLaplacianEvalAll__test_1.F90)
+!
+! See also: [[OrthogonalLaplacianEvalAll]]
+
+INTERFACE
+  MODULE SUBROUTINE OrthogonalLaplacianEvalAll_( &
+    order, elemType, xij, domainName, basisType, ans, nrow, ncol, &
+    alpha, beta, lambda)
+    INTEGER(I4B), INTENT(IN) :: order
+    !! polynomial order, `order >= 0`
+    INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, only `Line` is supported
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! coordinates of the points, one point per column
+    CHARACTER(*), INTENT(IN) :: domainName
+    !! reference domain, `"UNIT"` or `"BIUNIT"`
+    INTEGER(I4B), INTENT(IN) :: basisType
+    !! polynomial family, a value of `poly` from `BaseType`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
+    !! first Jacobi parameter, needed for `poly%Jacobi`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: beta
+    !! second Jacobi parameter, needed for `poly%Jacobi`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
+    !! parameter needed for `poly%Ultraspherical`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! Laplacians, `ans(1:nrow, 1:ncol)` is set
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written to `ans`
+    !! `nrow` is the number of points, `ncol` is `order + 1`
+  END SUBROUTINE OrthogonalLaplacianEvalAll_
 END INTERFACE
 
 END MODULE OrthogonalPolynomialUtility

@@ -76,6 +76,7 @@ END PROCEDURE dof_Display1
 MODULE PROCEDURE dof_Display2
 INTEGER(I4B) :: jj, tnames, idof, a(3)
 !> main
+CALL MyDisplay(msg, unitNo=unitNo)
 CALL Display(obj, 'DOF data : ', unitNo=unitNo)
 
 tnames = .tNames.obj
@@ -98,9 +99,16 @@ END PROCEDURE dof_Display2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE dof_Display3
-IF (ALLOCATED(vec%val)) THEN
-  CALL Display(vec=vec%val, obj=obj, msg=msg, unitNo=unitNo)
+LOGICAL(LGT) :: isok
+
+isok = ALLOCATED(vec%val)
+IF (.NOT. isok) THEN
+  CALL MyDisplay(msg, unitNo=unitNo)
+  CALL MyDisplay(isok, "vec%val allocated: ", unitNo=unitNo)
+  RETURN
 END IF
+
+CALL Display(vec=vec%val, obj=obj, msg=msg, unitNo=unitNo)
 END PROCEDURE dof_Display3
 
 END SUBMODULE Methods

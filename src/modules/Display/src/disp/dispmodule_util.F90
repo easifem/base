@@ -35,7 +35,8 @@ TYPE disp_settings
   CHARACTER(9) :: matsep = '   '
   CHARACTER(3) :: orient = 'COL'
   CHARACTER(9) :: sep = '  '
-  CHARACTER(9) :: style = 'LEFT'
+  CHARACTER(22) :: style = 'LEFT'
+  ! 22 characters hold combined styles such as 'xUNDERLINE & NUMBER'
   CHARACTER(4) :: trim = 'AUTO'
   CHARACTER(9) :: zeroas = ''
   INTEGER :: digmax = 6
@@ -95,6 +96,8 @@ TYPE boxlist
 END TYPE boxlist
 !
 TYPE(boxlist), POINTER :: firstboxlist => NULL()
+!$OMP THREADPRIVATE(firstboxlist)
+! Each thread has its own box lists, so threads do not share them
 ! ************************ END OF BOX-PACKAGE DECLARATIONS ******************************
 
 CONTAINS
@@ -105,7 +108,9 @@ SUBROUTINE check_settings()
   CHARACTER(9) :: tsty
   CHARACTER tch
   LOGICAL number, ok, dmxerr, orierr, styerr, adverr
+  LOGICAL :: trmerr
   CHARACTER(6), PARAMETER :: ADVOK(3) = (/'NO    ', 'YES   ', 'DOUBLE'/)
+  CHARACTER(4), PARAMETER :: TRMOK(3) = ['YES ', 'NO  ', 'AUTO']
   TYPE(disp_settings) ds
   ds = DEFSET
   CALL getstyles(ds%style, tsty, tch, number, ok)
@@ -113,10 +118,15 @@ SUBROUTINE check_settings()
   dmxerr = ds%digmax < 1 .OR. ds%digmax > 89
   orierr = ALL(ds%orient /= (/'ROW', 'COL'/))
   adverr = ALL(ds%advance /= ADVOK)
+  trmerr = ALL(upper(ds%trim) /= TRMOK)
   IF (dmxerr) DEFSET%digmax = 6
   IF (orierr) DEFSET%orient = 'COL'
   IF (styerr) DEFSET%style = 'LEFT'
   IF (adverr) DEFSET%advance = 'YES'
+  IF (trmerr) DEFSET%trim = 'AUTO'
+  IF (.NOT. trmerr) DEFSET%trim = upper(ds%trim)
+  IF (trmerr) CALL disp_errmsg('DISP_SET: error, illegal trim: ' &
+                               //TRIM(ds%trim)//', set to "AUTO"')
   !
     if (dmxerr) call disp_errmsg('DISP_SET: error, illegal digmax (must be 1-89), set to 6')
     if (orierr) call disp_errmsg('DISP_SET: error, illegal orient: ' // trim(ds%orient) // ', set to "COL"')
@@ -474,7 +484,8 @@ trm = DEFSET%trim == 'YES' .OR. DEFSET%trim == 'AUTO' .AND. .NOT. PRESENT(FMT)
   END IF
   IF (PRESENT(seperator)) THEN
     sep = seperator
-    lsep = LEN(seperator)
+    ! sep has 9 characters; a longer separator is cut, as in DISP_SET
+    lsep = MIN(9, LEN(seperator))
   ELSE
     sep = DEFSET%sep
     lsep = DEFSET%seplen
@@ -489,7 +500,8 @@ trm = DEFSET%trim == 'YES' .OR. DEFSET%trim == 'AUTO' .AND. .NOT. PRESENT(FMT)
   IF (is_scalar) number = .FALSE.
   IF (PRESENT(zeroas)) THEN
     zas = zeroas
-    lzas = LEN(zeroas)
+    ! zas has 9 characters; a longer zeroas is cut, as in DISP_SET
+    lzas = MIN(9, LEN(zeroas))
   ELSE
     zas = DEFSET%zeroas
     lzas = DEFSET%zaslen
@@ -819,12 +831,14 @@ SUBROUTINE clearboxlist(unit)
   ! Deallocate all boxes associated with unit
   INTEGER, INTENT(in) :: unit
   TYPE(boxnode), POINTER :: p, q
-  TYPE(boxlist), POINTER :: blp
+  TYPE(boxlist), POINTER :: blp, prev
+  NULLIFY (prev)
   blp => firstboxlist
-  DO WHILE (ASSOCIATED(blp))
-    IF (blp%unit == unit) EXIT
+  searchLoop: DO WHILE (ASSOCIATED(blp))
+    IF (blp%unit == unit) EXIT searchLoop
+    prev => blp
     blp => blp%nextboxlist
-  END DO
+  END DO searchLoop
   IF (.NOT. ASSOCIATED(blp)) RETURN
   p => blp%firstbox
   DO WHILE (ASSOCIATED(p))
@@ -833,7 +847,10 @@ SUBROUTINE clearboxlist(unit)
     DEALLOCATE (q%box)
     DEALLOCATE (q)
   END DO
-  IF (ASSOCIATED(firstboxlist, blp)) THEN
+  ! Unlink blp from the list before freeing it
+  IF (ASSOCIATED(prev)) THEN
+    prev%nextboxlist => blp%nextboxlist
+  ELSE
     firstboxlist => blp%nextboxlist
   END IF
   DEALLOCATE (blp)

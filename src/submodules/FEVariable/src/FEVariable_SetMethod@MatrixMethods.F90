@@ -16,6 +16,7 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 SUBMODULE(FEVariable_SetMethod) MatrixMethods
+USE BaseType, ONLY: fevaropt => TypeFEVariableOpt
 IMPLICIT NONE
 CONTAINS
 
@@ -46,6 +47,8 @@ ELSE
     END DO
   END DO
 END IF
+obj%varType = fevaropt%constant
+obj%tshape = 2
 END PROCEDURE obj_Set7
 
 !----------------------------------------------------------------------------
@@ -78,6 +81,8 @@ ELSE
     END DO
   END DO
 END IF
+obj%varType = fevaropt%space
+obj%tshape = 3
 END PROCEDURE obj_Set8
 
 !----------------------------------------------------------------------------
@@ -114,6 +119,8 @@ ELSE
     END DO
   END DO
 END IF
+obj%varType = fevaropt%SpaceTime
+obj%tshape = 4
 END PROCEDURE obj_Set9
 
 !----------------------------------------------------------------------------
@@ -146,6 +153,9 @@ ELSE
     END DO
   END DO
 END IF
+
+obj%varType = fevaropt%time
+obj%tshape = 3
 END PROCEDURE obj_Set12
 
 !----------------------------------------------------------------------------

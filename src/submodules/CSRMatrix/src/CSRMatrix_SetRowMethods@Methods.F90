@@ -20,7 +20,10 @@
 ! summary: It contains method for setting values in [[CSRMatrix_]]
 
 SUBMODULE(CSRMatrix_SetRowMethods) Methods
-USE BaseMethod
+USE Display_Method, ONLY: ToString
+USE DOF_Method, ONLY: GetNodeLoc
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
 IMPLICIT NONE
 CONTAINS
 
@@ -32,12 +35,19 @@ MODULE PROCEDURE csrMat_setRow1
   !!
 #ifdef DEBUG_VER
   !!
-IF (SIZE(value) .LT. obj%csr%ncol .OR. irow .GT. SIZE(obj, 1)) THEN
-  CALL ErrorMSG( &
-    & Msg="SIZE of value vector should be same as number of col &
-    & in sparse matrix or irow is out of bound", &
-    & File="CSRMatrix_Method@setMethod.F90", &
-    & Routine="csrMat_setRow1", Line=__LINE__, UnitNo=stdout)
+IF (SIZE(value) .LT. obj%csr%ncol) THEN
+  CALL ErrorMsg(msg="SIZE(VALUE) = "//ToString(SIZE(value))// &
+                " is less than ncol = "//ToString(obj%csr%ncol), &
+                file=__FILE__, routine="csrMat_setRow1()", &
+                line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+
+IF (irow .LT. 1 .OR. irow .GT. obj%csr%nrow) THEN
+  CALL ErrorMsg(msg="irow = "//ToString(irow)//" is not in 1:"// &
+                ToString(obj%csr%nrow), &
+                file=__FILE__, routine="csrMat_setRow1()", &
+                line=__LINE__, unitno=stderr)
   RETURN
 END IF
 #endif
@@ -53,6 +63,24 @@ END PROCEDURE csrMat_setRow1
 
 MODULE PROCEDURE csrMat_setRow1b
 INTEGER(I4B) :: ii
+  !!
+#ifdef DEBUG_VER
+IF (SIZE(value) .LT. obj%csr%ncol) THEN
+  CALL ErrorMsg(msg="SIZE(VALUE) = "//ToString(SIZE(value))// &
+                " is less than ncol = "//ToString(obj%csr%ncol), &
+                file=__FILE__, routine="csrMat_setRow1b()", &
+                line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+
+IF (ANY(irow .LT. 1) .OR. ANY(irow .GT. obj%csr%nrow)) THEN
+  CALL ErrorMsg(msg="some entries of irow are not in 1:"// &
+                ToString(obj%csr%nrow), &
+                file=__FILE__, routine="csrMat_setRow1b()", &
+                line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+#endif
   !!
 DO ii = 1, size(irow)
     !!
@@ -83,6 +111,16 @@ END PROCEDURE csrMat_setRow2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE csrMat_setRow3
+#ifdef DEBUG_VER
+IF (irow .LT. 1 .OR. irow .GT. obj%csr%nrow) THEN
+  CALL ErrorMsg(msg="irow = "//ToString(irow)//" is not in 1:"// &
+                ToString(obj%csr%nrow), &
+                file=__FILE__, routine="csrMat_setRow3()", &
+                line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+#endif
+
 obj%A(obj%csr%IA(irow):obj%csr%IA(irow + 1) - 1) = value
 END PROCEDURE csrMat_setRow3
 
@@ -92,6 +130,16 @@ END PROCEDURE csrMat_setRow3
 
 MODULE PROCEDURE csrMat_setRow3b
 INTEGER(I4B) :: ii
+  !!
+#ifdef DEBUG_VER
+IF (ANY(irow .LT. 1) .OR. ANY(irow .GT. obj%csr%nrow)) THEN
+  CALL ErrorMsg(msg="some entries of irow are not in 1:"// &
+                ToString(obj%csr%nrow), &
+                file=__FILE__, routine="csrMat_setRow3b()", &
+                line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+#endif
   !!
 DO ii = 1, size(irow)
   obj%A(obj%csr%IA(irow(ii)):obj%csr%IA(irow(ii) + 1) - 1) = value

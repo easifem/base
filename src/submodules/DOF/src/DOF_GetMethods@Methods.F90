@@ -62,7 +62,11 @@ END PROCEDURE obj_tNodes2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_tNodes3
-ans = obj.tNodes. (NameToIndex(obj, varName))
+INTEGER(I4B) :: ivar
+ans = 0
+ivar = NameToIndex(obj, varName)
+! column 6 of map holds the number of nodes of each variable
+IF (ivar .GT. 0) ans = obj%map(ivar, 6)
 END PROCEDURE obj_tNodes3
 
 !----------------------------------------------------------------------------
@@ -116,17 +120,20 @@ END PROCEDURE obj_tdof2
 
 MODULE PROCEDURE obj_tdof3
 #ifdef DEBUG_VER
-INTEGER(I4B) :: i
 LOGICAL(LGT) :: isok
-ans = 0
 
-i = SIZE(obj%map, 1) - 1
-isok = ALLOCATED(obj%map) .AND. (ivar .LE. i)
-IF (isok) ans = obj%map(ivar, 4)
+isok = ALLOCATED(obj%map)
+IF (.NOT. isok) THEN
+  ERROR STOP "DOF_GetMethods@Methods.F90:obj_tdof3: map is not allocated"
+END IF
 
-#else
-ans = obj%map(ivar, 4)
+isok = (ivar .GE. 1) .AND. (ivar .LE. SIZE(obj%map, 1) - 1)
+IF (.NOT. isok) THEN
+  ERROR STOP "DOF_GetMethods@Methods.F90:obj_tdof3: ivar is out of range"
+END IF
 #endif
+
+ans = obj%map(ivar, 4)
 
 END PROCEDURE obj_tdof3
 
@@ -138,7 +145,7 @@ MODULE PROCEDURE obj_tdof4
 INTEGER(I4B) :: ii
 ans = 0
 DO ii = 1, SIZE(ivar)
-  ans = ans + obj%map(ii, 4)
+  ans = ans + obj%map(ivar(ii), 4)
 END DO
 END PROCEDURE obj_tdof4
 
@@ -175,21 +182,22 @@ ans = ACHAR(obj%map(ii, 1))
 END PROCEDURE obj_names2
 
 !----------------------------------------------------------------------------
-!                                                                 IndexOF
+!                                                               NameToIndex
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE NameToIndex
+MODULE PROCEDURE obj_NameToIndex
 INTEGER(I4B) :: n, i, ic
+ans = 0
+IF (.NOT. ALLOCATED(obj%map)) RETURN
 n = SIZE(obj%map, 1) - 1
 ic = ICHAR(Name)
-ans = 0
-DO i = 1, n
+nameLoop: DO i = 1, n
   IF (obj%map(i, 1) .EQ. ic) THEN
     ans = i
-    EXIT
+    EXIT nameLoop
   END IF
-END DO
-END PROCEDURE NameToIndex
+END DO nameLoop
+END PROCEDURE obj_NameToIndex
 
 !----------------------------------------------------------------------------
 !                                                            tspacecomponents
@@ -209,7 +217,7 @@ END PROCEDURE obj_tspacecomponents
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_spacecomponents1
-INTEGER(I4B) :: n, i
+INTEGER(I4B) :: i
 CALL Reallocate(ans, SIZE(obj%map, 1) - 1)
 DO i = 1, SIZE(ans)
   ans(i) = obj%map(i, 2)
@@ -242,7 +250,7 @@ END PROCEDURE obj_ttimecomponents
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_timecomponents1
-INTEGER(I4B) :: n, i
+INTEGER(I4B) :: i
 CALL Reallocate(ans, SIZE(obj%map, 1) - 1)
 DO i = 1, SIZE(ans)
   ans(i) = obj%map(i, 3)
@@ -262,10 +270,31 @@ END PROCEDURE obj_timecomponents2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_isEqual
+LOGICAL(LGT) :: isok
+
+ans = .FALSE.
+
+IF (obj1%storageFMT .NE. obj2%storageFMT) RETURN
+
+isok = ALLOCATED(obj1%map) .EQV. ALLOCATED(obj2%map)
+IF (.NOT. isok) RETURN
+
+IF (ALLOCATED(obj1%map)) THEN
+  isok = ALL(SHAPE(obj1%map) .EQ. SHAPE(obj2%map))
+  IF (.NOT. isok) RETURN
+  IF (ANY(obj1%map(:, 2:) .NE. obj2%map(:, 2:))) RETURN
+END IF
+
+isok = ALLOCATED(obj1%valmap) .EQV. ALLOCATED(obj2%valmap)
+IF (.NOT. isok) RETURN
+
+IF (ALLOCATED(obj1%valmap)) THEN
+  isok = SIZE(obj1%valmap) .EQ. SIZE(obj2%valmap)
+  IF (.NOT. isok) RETURN
+  IF (ANY(obj1%valmap .NE. obj2%valmap)) RETURN
+END IF
+
 ans = .TRUE.
-IF (obj1%storageFMT .NE. obj2%storageFMT) ans = .FALSE.
-IF (ANY(obj1%map(:, 2:) .NE. obj2%map(:, 2:))) ans = .FALSE.
-IF (ANY(obj1%valmap .NE. obj2%valmap)) ans = .FALSE.
 END PROCEDURE obj_isEqual
 
 !----------------------------------------------------------------------------
@@ -291,7 +320,7 @@ END PROCEDURE obj_GetIDOF1
 MODULE PROCEDURE obj_GetIDOF2
 ans = (obj.DOFStartIndex.ivar) &
       + spacecompo - 1 &
-      + (timecompo - 1) * (obj.spacecomponents.ivar)
+      + (timecompo - 1) * MAX(obj.spacecomponents.ivar, 1)
 END PROCEDURE obj_GetIDOF2
 
 !----------------------------------------------------------------------------
@@ -301,7 +330,7 @@ END PROCEDURE obj_GetIDOF2
 MODULE PROCEDURE obj_GetIDOF3
 ans = (obj.DOFStartIndex.ivar) &
       + spacecompo - 1 &
-      + (timecompo - 1) * (obj.spacecomponents.ivar)
+      + (timecompo - 1) * MAX(obj.spacecomponents.ivar, 1)
 END PROCEDURE obj_GetIDOF3
 
 !----------------------------------------------------------------------------
@@ -311,7 +340,7 @@ END PROCEDURE obj_GetIDOF3
 MODULE PROCEDURE obj_GetIDOF4
 ans = (obj.DOFStartIndex.ivar) &
       + spacecompo - 1 &
-      + (timecompo - 1) * (obj.spacecomponents.ivar)
+      + (timecompo - 1) * MAX(obj.spacecomponents.ivar, 1)
 END PROCEDURE obj_GetIDOF4
 
 !----------------------------------------------------------------------------
@@ -468,7 +497,7 @@ END PROCEDURE obj_GetNodeLoc_6
 MODULE PROCEDURE obj_GetNodeLoc7
 INTEGER(I4B) :: idof, tspacecompo
 
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 
@@ -484,7 +513,7 @@ END PROCEDURE obj_GetNodeLoc7
 MODULE PROCEDURE obj_GetNodeLoc8
 INTEGER(I4B) :: tsize, idof, tspacecompo
 
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 CALL GetNodeLoc_(obj=obj, nodenum=nodenum, ivar=ivar, ans=ans, tsize=tsize, &
@@ -498,7 +527,7 @@ END PROCEDURE obj_GetNodeLoc8
 MODULE PROCEDURE obj_GetNodeLoc_8
 INTEGER(I4B) :: idof, tspacecompo
 
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 
@@ -554,7 +583,7 @@ MODULE PROCEDURE obj_GetNodeLoc10
 INTEGER(I4B) :: tsize
 INTEGER(I4B) :: idof(SIZE(timecompo)), tspacecompo
 
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 
@@ -568,7 +597,7 @@ END PROCEDURE obj_GetNodeLoc10
 
 MODULE PROCEDURE obj_GetNodeLoc_10
 INTEGER(I4B) :: idof(SIZE(timecompo)), tspacecompo
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 CALL GetNodeLoc_(obj=obj, nodenum=nodenum, ivar=ivar, ans=ans, tsize=tsize, &
@@ -583,7 +612,7 @@ MODULE PROCEDURE obj_GetNodeLoc11
 INTEGER(I4B) :: tsize
 INTEGER(I4B) :: idof(SIZE(spacecompo)), tspacecompo
 
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 CALL GetNodeLoc_(obj=obj, nodenum=nodenum, ivar=ivar, ans=ans, tsize=tsize, &
@@ -597,7 +626,7 @@ END PROCEDURE obj_GetNodeLoc11
 MODULE PROCEDURE obj_GetNodeLoc_11
 INTEGER(I4B) :: idof(SIZE(spacecompo)), tspacecompo
 
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 idof = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                tspacecompo=tspacecompo)
 CALL GetNodeLoc_(obj=obj, nodenum=nodenum, ivar=ivar, ans=ans, tsize=tsize, &
@@ -625,8 +654,7 @@ INTEGER(I4B) :: ii, tempsize, tnode, tspacecompo
 
 tempsize = SIZE(timecompo)
 tnode = SIZE(nodenum)
-tsize = tempsize * tnode
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 
 idofs = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                 tspacecompo=tspacecompo)
@@ -662,8 +690,7 @@ INTEGER(I4B) :: ii, tempsize, tnode, tspacecompo
 
 tempsize = SIZE(spacecompo)
 tnode = SIZE(nodenum)
-tsize = tempsize * tnode
-tspacecompo = obj.spacecomponents.ivar
+tspacecompo = MAX(obj.spacecomponents.ivar, 1)
 
 idofs = GetIDOF(spacecompo=spacecompo, timecompo=timecompo, &
                 tspacecompo=tspacecompo)

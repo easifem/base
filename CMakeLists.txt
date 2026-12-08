@@ -23,9 +23,9 @@ project(${PROJECT_NAME})
 
 enable_language(C Fortran CXX)
 
-set(VERSION_MAJOR "24")
-set(VERSION_MINOR "10")
-set(VERSION_BugFix "3")
+set(VERSION_MAJOR "26")
+set(VERSION_MINOR "4")
+set(VERSION_BugFix "0")
 
 set(PROJECT_VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_BugFix})
 
@@ -134,7 +134,6 @@ endif()
 
 if(${CMAKE_Fortran_COMPILER_ID} STREQUAL "GNU" OR Fortran_COMPILER_NAME MATCHES
                                                   "gfortran*")
-
   list(
     APPEND
     FORTRAN_FLAGS
@@ -158,7 +157,6 @@ if(${CMAKE_Fortran_COMPILER_ID} STREQUAL "GNU" OR Fortran_COMPILER_NAME MATCHES
       # "-fprofile-arcs"
       "-ftest-coverage"
       "-Wimplicit-interface")
-
   else()
     list(
       APPEND
@@ -172,7 +170,6 @@ if(${CMAKE_Fortran_COMPILER_ID} STREQUAL "GNU" OR Fortran_COMPILER_NAME MATCHES
       "-ftest-coverage"
       "-Wimplicit-interface")
   endif()
-
 elseif(${CMAKE_Fortran_COMPILER_ID} STREQUAL "Intel" OR Fortran_COMPILER_NAME
                                                         MATCHES "ifort*")
   list(APPEND FORTRAN_FLAGS "-r8" "-W1")
@@ -188,14 +185,11 @@ elseif(${CMAKE_Fortran_COMPILER_ID} STREQUAL "Intel" OR Fortran_COMPILER_NAME
     "-ftrapuv"
     "-warn"
     "nointerfaces")
-
 elseif(${CMAKE_Fortran_COMPILER_ID} STREQUAL "XL" OR Fortran_COMPILER_NAME
                                                      MATCHES "xlf*")
-
   list(APPEND FORTRAN_FLAGS "-q64" "-qrealsize=8" "-qsuffix=f=f90:cpp=f90")
   list(APPEND FORTRAN_FLAGS_RELEASE "-O3" "-qstrict")
   list(APPEND FORTRAN_FLAGS_DEBUG "-O0" "-g" "-qfullpath" "-qkeepparm")
-
 else()
   message(ERROR "[ERROR] :: No optimized Fortran compiler flags are known")
 endif()
@@ -211,10 +205,9 @@ target_compile_options(
           "$<$<CONFIG:Release>:${FORTRAN_FLAGS_RELEASE}>")
 
 target_include_directories(
-  ${PROJECT_NAME}
-  PUBLIC $<BUILD_INTERFACE:${CMAKE_Fortran_MODULE_DIRECTORY}>
-         $<INSTALL_INTERFACE:${INSTALL_INCLUDEDIR}>
-         # "${EASIFEM_EXTPKGS}/include"
+  ${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_Fortran_MODULE_DIRECTORY}>
+                         $<INSTALL_INTERFACE:${INSTALL_INCLUDEDIR}>
+  # "${EASIFEM_EXTPKGS}/include"
 )
 
 # target properties
@@ -262,6 +255,141 @@ option(USE_COLORDISP ON)
 if(USE_COLORDISP)
   list(APPEND TARGET_COMPILE_DEF "-DCOLOR_DISP")
 endif()
+
+# MAX_PHYSICAL_VARS are used in DOF and TypeDOFOpt in BaseType.F90 Generally we
+# do not work with a lot of physical variables So I have kept it 16. We can set
+# it to lower value like 8, 16, 32, 64 too
+set(MAX_PHYSICAL_VARS
+    16
+    CACHE STRING "Maximum number of physical variables allowed")
+list(APPEND TARGET_COMPILE_DEF "MAX_PHYSICAL_VARS=${MAX_PHYSICAL_VARS}")
+
+# MAX_SPACE_COMPO are used in DOF and TypeDOFOpt in BaseType.F90. This variable
+# denotes the maximum number of space components in the simulation I have kept
+# it to 3. You can set it to any valye you want.
+set(MAX_SPACE_COMPO
+    3
+    CACHE STRING "Maximum number of space components in a variables")
+list(APPEND TARGET_COMPILE_DEF "MAX_SPACE_COMPO=${MAX_SPACE_COMPO}")
+
+# MAX_TIME_COMPO are used in DOF and TypeDOFOpt in BaseType.F90. This variable
+# denotes the maximum number of TIME components in the simulation I have kept it
+# to 20. You can set it to any valye you want.
+set(MAX_TIME_COMPO
+    20
+    CACHE STRING "Maximum number of TIME components in a variables")
+list(APPEND TARGET_COMPILE_DEF "MAX_TIME_COMPO=${MAX_TIME_COMPO}")
+
+# REFELEM_MAX_FACES are used in TypeRefelemOpt in BaseType.F90. This variable
+# denotes the maximum number of FACES the reference element. It is equal to 6
+# for Hexahedral element. You do not need to chagne it. But in case you want to
+# change it, specify the value here.
+set(REFELEM_MAX_FACES
+    6
+    CACHE STRING "Maximum number of FACES in a reference element")
+list(APPEND TARGET_COMPILE_DEF "REFELEM_MAX_FACES=${REFELEM_MAX_FACES}")
+
+# REFELEM_MAX_EDGES are used in TypeRefelemOpt in BaseType.F90. This variable
+# denotes the maximum number of EDGES the reference element. It is equal to 12
+# for Hexahedral element. You do not need to chagne it. But in case you want to
+# change it, specify the value here.
+set(REFELEM_MAX_EDGES
+    12
+    CACHE STRING "Maximum number of EDGES in a reference element")
+list(APPEND TARGET_COMPILE_DEF "REFELEM_MAX_EDGES=${REFELEM_MAX_EDGES}")
+
+# REFELEM_MAX_POINTS are used in TypeRefelemOpt in BaseType.F90. This variable
+# denotes the maximum number of POINTS in the reference element. It is equal to
+# 8 for Hexahedral element. You do not need to chagne it. But in case you want
+# to change it, specify the value here.
+set(REFELEM_MAX_POINTS
+    8
+    CACHE STRING "Maximum number of POINTS in a reference element")
+list(APPEND TARGET_COMPILE_DEF "REFELEM_MAX_POINTS=${REFELEM_MAX_POINTS}")
+
+# REFELEM_MAX_LINE_ORDER are used in TypeRefelemOpt in BaseType.F90. This
+# variable denotes the maximum number of orders for line element used in the
+# mesh. This value depends on the Mesh generator used. I have kept it to 2.
+# Please note that it has nothing to do with the order of interpolation . You
+# can still use any order of interpolation even if the mesh is linear.
+
+set(REFELEM_MAX_LINE_ORDER
+    2
+    CACHE STRING "Maximum order of LINE element in mesh")
+list(APPEND TARGET_COMPILE_DEF
+     "REFELEM_MAX_LINE_ORDER=${REFELEM_MAX_LINE_ORDER}")
+
+# REFELEM_MAX_TRIANGLE_ORDER are used in TypeRefelemOpt in BaseType.F90. This
+# variable denotes the maximum number of orders for TRIANGLE element used in the
+# mesh. This value depends on the Mesh generator used. I have kept it to 2.
+# Please note that it has nothing to do with the order of interpolation . You
+# can still use any order of interpolation even if the mesh is TRIANGLEar.
+
+set(REFELEM_MAX_TRIANGLE_ORDER
+    2
+    CACHE STRING "Maximum order of TRIANGLE element in mesh")
+list(APPEND TARGET_COMPILE_DEF
+     "REFELEM_MAX_TRIANGLE_ORDER=${REFELEM_MAX_TRIANGLE_ORDER}")
+
+# REFELEM_MAX_QUADRANGLE_ORDER are used in TypeRefelemOpt in BaseType.F90. This
+# variable denotes the maximum number of orders for QUADRANGLE element used in
+# the mesh. This value depends on the Mesh generator used. I have kept it to 2.
+# Please note that it has nothing to do with the order of interpolation . You
+# can still use any order of interpolation even if the mesh is QUADRANGLEar.
+
+set(REFELEM_MAX_QUADRANGLE_ORDER
+    2
+    CACHE STRING "Maximum order of QUADRANGLE element in mesh")
+list(APPEND TARGET_COMPILE_DEF
+     "REFELEM_MAX_QUADRANGLE_ORDER=${REFELEM_MAX_QUADRANGLE_ORDER}")
+
+# REFELEM_MAX_TETRAHEDRON_ORDER are used in TypeRefelemOpt in BaseType.F90. This
+# variable denotes the maximum number of orders for TETRAHEDRON element used in
+# the mesh. This value depends on the Mesh generator used. I have kept it to 2.
+# Please note that it has nothing to do with the order of interpolation . You
+# can still use any order of interpolation even if the mesh is TETRAHEDRONar.
+
+set(REFELEM_MAX_TETRAHEDRON_ORDER
+    2
+    CACHE STRING "Maximum order of TETRAHEDRON element in mesh")
+list(APPEND TARGET_COMPILE_DEF
+     "REFELEM_MAX_TETRAHEDRON_ORDER=${REFELEM_MAX_TETRAHEDRON_ORDER}")
+
+# REFELEM_MAX_HEXAHEDRON_ORDER are used in TypeRefelemOpt in BaseType.F90. This
+# variable denotes the maximum number of orders for HEXAHEDRON element used in
+# the mesh. This value depends on the Mesh generator used. I have kept it to 2.
+# Please note that it has nothing to do with the order of interpolation . You
+# can still use any order of interpolation even if the mesh is HEXAHEDRONar.
+
+set(REFELEM_MAX_HEXAHEDRON_ORDER
+    2
+    CACHE STRING "Maximum order of HEXAHEDRON element in mesh")
+list(APPEND TARGET_COMPILE_DEF
+     "REFELEM_MAX_HEXAHEDRON_ORDER=${REFELEM_MAX_HEXAHEDRON_ORDER}")
+
+# REFELEM_MAX_PRISM_ORDER are used in TypeRefelemOpt in BaseType.F90. This
+# variable denotes the maximum number of orders for PRISM element used in the
+# mesh. This value depends on the Mesh generator used. I have kept it to 2.
+# Please note that it has nothing to do with the order of interpolation . You
+# can still use any order of interpolation even if the mesh is PRISMar.
+
+set(REFELEM_MAX_PRISM_ORDER
+    2
+    CACHE STRING "Maximum order of PRISM element in mesh")
+list(APPEND TARGET_COMPILE_DEF
+     "REFELEM_MAX_PRISM_ORDER=${REFELEM_MAX_PRISM_ORDER}")
+
+# REFELEM_MAX_PYRAMID_ORDER are used in TypeRefelemOpt in BaseType.F90. This
+# variable denotes the maximum number of orders for PYRAMID element used in the
+# mesh. This value depends on the Mesh generator used. I have kept it to 2.
+# Please note that it has nothing to do with the order of interpolation . You
+# can still use any order of interpolation even if the mesh is PYRAMIDar.
+
+set(REFELEM_MAX_PYRAMID_ORDER
+    2
+    CACHE STRING "Maximum order of PYRAMID element in mesh")
+list(APPEND TARGET_COMPILE_DEF
+     "REFELEM_MAX_PYRAMID_ORDER=${REFELEM_MAX_PYRAMID_ORDER}")
 
 # include(${PROJECT_SOURCE_DIR}/cmake/install.cmake) Installation
 install(

@@ -20,11 +20,6 @@ PUBLIC TOSTRING
 
 PRIVATE
 
-INTERFACE Display
-    module procedure disp_s_quad, disp_ts_quad, disp_v_quad, disp_tv_quad, disp_m_quad, disp_tm_quad
-    module procedure disp_s_cplq, disp_ts_cplq, disp_v_cplq, disp_tv_cplq, disp_m_cplq, disp_tm_cplq
-END INTERFACE
-
 INTERFACE disp
     module procedure disp_s_quad, disp_ts_quad, disp_v_quad, disp_tv_quad, disp_m_quad, disp_tm_quad
     module procedure disp_s_cplq, disp_ts_cplq, disp_v_cplq, disp_tv_cplq, disp_m_cplq, disp_tm_cplq
@@ -178,10 +173,13 @@ SUBROUTINE find_editdesc_quad(x, SE, wid, nbl)
   INTEGER, INTENT(out) :: nbl(SIZE(x, 2)) ! Blanks to trim from left of individual columns
   INTEGER :: expmax, expmin, ww, dd, dmx
   REAL(quad) xmaxv(SIZE(x, 2)), xminv(SIZE(x, 2)), xp, xm, h
-  CHARACTER(14) :: f1 = '(SS,ESxx.xxE4)' ! could be ES99.89E4; default is ES14.05E4
+  CHARACTER(14) :: f1
+  ! could be ES99.89E4; default is ES14.05E4
   CHARACTER(99) s
     logical xzero(size(x,2)), xallz(size(x,2)), xfinite(size(x,1),size(x,2)), xnonn(size(x,2)), xalln(size(x,2))
   !
+  ! Set f1 here; an initial value would make it SAVE (shared by threads)
+  f1 = '(SS,ESxx.xxE4)'
   dmx = SE%dmx
   h = HUGE(h)
   xfinite = x == x .AND. x >= -h .AND. x <= h ! neither NaN, Inf nor -Inf
@@ -498,8 +496,10 @@ FUNCTION tostring_f_cplq(x, fmt) RESULT(st)
   COMPLEX(quad), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_cplq(x, fmt)) :: st
-  CHARACTER(widthmax_quad(REAL(x), fmt)) :: sar(SIZE(x))
-  CHARACTER(widthmax_quad(ABS(x - REAL(x)), fmt)) :: sai(SIZE(x)) ! x-real(x) instead of aimag(x) to enable the fnction
+  ! sar and sai share one length because fmt1 uses one width for both.
+  ! x-real(x) instead of aimag(x) to enable the function
+  CHARACTER(MAX(widthmax_quad(REAL(x), fmt), &
+    & widthmax_quad(ABS(x - REAL(x)), fmt))) :: sar(SIZE(x)), sai(SIZE(x))
   CHARACTER(1) :: sgn(SIZE(x)) ! to pass -stand:f95 switch of the ifort compiler.
   INTEGER :: w, d, wr, wi, i
   LOGICAL :: gedit
@@ -514,7 +514,7 @@ FUNCTION tostring_f_cplq(x, fmt) RESULT(st)
     RETURN
   ELSEIF (w == 0) THEN
     wr = maxw_quad(xre, d)
-    wi = maxw_quad(xim, d)
+    wi = maxw_quad(ABS(xim), d)
     CALL replace_w(fmt1, MAX(wr, wi))
   END IF
   WRITE (sar, fmt1) REAL(x)

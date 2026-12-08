@@ -95,12 +95,10 @@ USE Utility
 USE PolynomialUtility
 USE BaseType
 USE MultiIndices_Method
-USE Random_Method
 USE BoundingBox_Method
 USE IntVector_Method
 USE IndexValue_Method
 USE KeyValue_Method
-USE IterationData_Method
 USE Vector3D_Method
 USE RealVector_Method
 USE DOF_Method
@@ -113,6 +111,7 @@ USE FEMatrix_Method
 USE FEVector_Method
 USE Rank2Tensor_Method
 USE VoigtRank2Tensor_Method
+USE MaterialJacobian_Method
 USE CSRSparsity_Method
 USE CSRMatrix_Method
 USE LuaInterface

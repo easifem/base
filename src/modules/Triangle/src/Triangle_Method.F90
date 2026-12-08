@@ -1,5 +1,5 @@
 ! This program is a part of EASIFEM library
-! Copyright (C) 2020-2021  Vikas Sharma, Ph.D
+! Copyright (C) 2020-2021 Vikas Sharma, Ph.D
 !
 ! This program is free software: you can redistribute it and/or modify
 ! it under the terms of the GNU General Public License as published by
@@ -12,24 +12,55 @@
 ! GNU General Public License for more details.
 !
 ! You should have received a copy of the GNU General Public License
-! along with this program.  If not, see <https: //www.gnu.org/licenses/>
+! along with this program.  If not, see <https://www.gnu.org/licenses/>
 !
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: Triangle geometry MODULE
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Geometry routines for a triangle given by its vertices.
 !
-!# Introduction
+! This module holds geometry routines for a triangle given by its
+! vertices.
+! John Burkardt wrote the original kernels.
+! Vikas Sharma adapted them.
+! The source file is `assets/geometry_burkardt_triangle.inc`.
 !
-! This MODULE is just a carbon copy of the MODULE written by
-! professor John Burkardt. The original code is kept in the directory
-! named "./assets/geometry_burkardt_triangle.inc".
+! The routines cover these groups.
 !
-! I have just restructured the code according to the code style of
-! easifem.
+! 1. Area: `triangle_area_2d`, `triangle_area_3d`, `triangle_area_heron`
+!    and `triangle_area_vector_3d`.
+! 2. Angles, edges and quality: `triangle_angles_2d`,
+!    `triangle_edge_length_2d` and `triangle_quality_2d`.
+! 3. Centers and circles: centroid, circumcenter, incenter, orthocenter,
+!    circumcircle and incircle.
+! 4. Point tests: containment, distance and nearest point.
+! 5. Sampling and barycentric coordinates: `triangle_sample` and
+!    `triangle_barycentric_2d`.
+!
+! Each vertex is one column of the input array `t`.
+! The planar area has a sign.
+! The spatial area is never negative.
+! The distance routines measure the distance to the edges, not to the
+! filled face.
+!
+! @warning
+! `triangle_diameter_2d` gives a wrong result for most triangles.
+! `triangle_area_vector_3d` returns a vector, not a scalar area.
+! Its length is twice the area.
+! Read the notes of each routine before you use it.
+! @endwarning
+!
+! Formula:
+!   $$ A = \tfrac{1}{2} \| (v_2 - v_1) \times (v_3 - v_1) \| $$
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_area_2d_test_1.F90)
 
 MODULE Triangle_Method
-USE GlobalData, ONLY: I4B, LGT, DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: DFP
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: triangle_angles_2d
@@ -71,26 +102,33 @@ PUBLIC :: triangle_sample
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: Computes the angles of a triangle in 2D.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the interior angles of a triangle in 2D.
 !
-!# Introduction
+! Returns the three angles of the triangle in radians.
+! The angle `angle(i)` is the angle at vertex `i`.
+! The three angles add up to $\pi$.
 !
-!    The law of cosines is used:
+! The routine handles degenerate triangles as follows.
 !
-!$$
-! C^2 = A^2 + B^2 - 2 * A * B * COS ( GAMMA )
-!$$
+! 1. If all three vertices coincide, every angle is $2\pi/3$.
+! 2. If a vertex coincides with another one, the angle at that vertex
+!    is $\pi$.
 !
-!    where GAMMA is the angle opposite side C.
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_angles_2d_test_1.F90)
+!
+! See also: [[triangle_angles_3d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_angles_2d(t) RESULT(angle)
     REAL(DFP), INTENT(IN) :: t(:, :)
-    !! vertex in xij format
+    !! Vertex coordinates, one vertex per column.
+    !! The routine reads `t(1:2, 1:3)`.
     REAL(DFP) :: angle(3)
-    !! The angles opposite sides P1-P2, P2-P3 and P3-P1, in radians.
+    !! Angles at vertex 1, 2 and 3, in radians.
   END FUNCTION
 END INTERFACE
 
@@ -98,26 +136,33 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: Computes the angles of a triangle in 3D.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the interior angles of a triangle in 3D.
 !
-!# Introduction
+! Returns the three angles of the triangle in radians.
+! The angle `angle(i)` is the angle at vertex `i`.
+! The three angles add up to $\pi$.
 !
-!    The law of cosines is used:
+! The routine handles degenerate triangles as follows.
 !
-!$$
-!  C * C = A * A + B * B - 2 * A * B * COS ( GAMMA )
-!$$
+! 1. If all three vertices coincide, every angle is $2\pi/3$.
+! 2. If a vertex coincides with another one, the angle at that vertex
+!    is $\pi$.
 !
-!    where GAMMA is the angle opposite side C.
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_angles_3d_test_1.F90)
+!
+! See also: [[triangle_angles_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_angles_3d(t) RESULT(angle)
     REAL(DFP), INTENT(IN) :: t(:, :)
-    !! vertices in xij format
+    !! Vertex coordinates, one vertex per column.
+    !! The routine reads `t(1:3, 1:3)`.
     REAL(DFP) :: angle(3)
-    !! angle
+    !! Angles at vertex 1, 2 and 3, in radians.
   END FUNCTION
 END INTERFACE
 
@@ -125,28 +170,31 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: compute area of the triangle
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the signed area of a triangle in 2D.
 !
-!# Introduction
+! The area is positive when the vertices run counterclockwise.
+! It is negative when they run clockwise.
+! Reversing the vertex order changes the sign.
 !
-!    If the triangle's vertices are given in counter clockwise order,
-!    the area will be positive.  If the triangle's vertices are given
-!    in clockwise order, the area will be negative!
+! Formula:
+!   $$ A = \frac{1}{2}\left[x_1(y_2-y_3) + x_2(y_3-y_1)
+!   + x_3(y_1-y_2)\right] $$
 !
-!    An earlier version of this routine always returned the absolute
-!    value of the computed area.  I am convinced now that that is
-!    a less useful RESULT!  For instance, by returning the signed
-!    area of a triangle, it is possible to easily compute the area
-!    of a nonconvex polygon as the sum of the (possibly negative)
-!    areas of triangles formed by node 1 and successive pairs of vertices.
+! Examples
 !
+! - [test 1](|base|Triangle/examples/triangle_area_2d_test_1.F90)
+!
+! See also: [[triangle_area_3d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_area_2d(t) RESULT(area)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! Vertex coordinates, one vertex per column.
+    !! The routine reads `t(1:2, 1:3)`.
     REAL(DFP) :: area
+    !! Signed area of the triangle.
   END FUNCTION
 END INTERFACE
 
@@ -154,21 +202,30 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         compute area of triangle in 3D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the area of a triangle in 3D.
 !
-!# Introduction
+! The area is half the length of the cross product of two edges.
+! It is never negative.
 !
-!    This routine uses the fact that the norm of the cross product
-!    of two vectors is the area of the parallelogram they form.
+! Formula:
+!   $$ A = \frac{1}{2}\|(v_2-v_1)\times(v_3-v_1)\| $$
 !
-!    Therefore, the area of the triangle is half of that value.
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_area_3d_test_1.F90)
+!
+! See also: [[triangle_area_3d_2]], [[triangle_area_3d_3]],
+! [[triangle_area_vector_3d]], [[triangle_area_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_area_3d(t) RESULT(area)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! Vertex coordinates, one vertex per column.
+    !! The routine reads `t(1:3, 1:3)`.
     REAL(DFP) :: area
+    !! Area of the triangle.
   END FUNCTION
 END INTERFACE
 
@@ -176,18 +233,31 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: area of triangle in 3D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the area of a triangle in 3D from base and height.
 !
-!# Introduction
+! The routine takes the edge from vertex 1 to vertex 2 as the base.
+! It computes the height of vertex 3 above the base line.
+! The area is half the base times the height.
+! If vertices 1 and 2 coincide, the area is zero.
 !
-!    This routine computes the area "the hard way".
+! Formula:
+!   $$ A = \frac{1}{2}\, b\, h $$
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_area_3d_2_test_1.F90)
+!
+! See also: [[triangle_area_3d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_area_3d_2(t) RESULT(area)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! Vertex coordinates, one vertex per column.
+    !! The routine reads `t(1:3, 1:3)`.
     REAL(DFP) :: area
+    !! Area of the triangle.
   END FUNCTION
 END INTERFACE
 
@@ -195,14 +265,31 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: area of triangle using Heron's formula
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the area of a triangle in 3D with Heron's formula.
+!
+! The routine first computes the three side lengths.
+! It then applies Heron's formula.
+! If the side lengths cannot form a triangle, the routine returns `-1`.
+!
+! Formula:
+!   $$ A = \frac{1}{4}\sqrt{(s_1+s_2+s_3)(-s_1+s_2+s_3)
+!   (s_1-s_2+s_3)(s_1+s_2-s_3)} $$
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_area_3d_3_test_1.F90)
+!
+! See also: [[triangle_area_heron]], [[triangle_area_3d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_area_3d_3(t) RESULT(area)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! Vertex coordinates, one vertex per column.
+    !! The routine reads `t(1:3, 1:3)`.
     REAL(DFP) :: area
+    !! Area of the triangle, or `-1` for invalid side lengths.
   END FUNCTION
 END INTERFACE
 
@@ -210,19 +297,29 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: Area of triangle using Herons formula
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the area of a triangle from its side lengths.
 !
-!# Introduction
+! The routine uses Heron's formula.
+! If the side lengths cannot form a triangle, the routine returns `-1`.
 !
-!    The formula is valid for any spatial dimension, depENDing only
-!    on the lengths of the sides, and not the coordinates of the vertices.
+! Formula:
+!   $$ A = \frac{1}{4}\sqrt{(s_1+s_2+s_3)(-s_1+s_2+s_3)
+!   (s_1-s_2+s_3)(s_1+s_2-s_3)} $$
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_area_heron_test_1.F90)
+!
+! See also: [[triangle_area_3d_3]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_area_heron(s) RESULT(area)
     REAL(DFP), INTENT(IN) :: s(3)
+    !! Lengths of the three sides.
     REAL(DFP) :: area
+    !! Area of the triangle, or `-1` for invalid side lengths.
   END FUNCTION
 END INTERFACE
 
@@ -230,62 +327,71 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:  compute the area vector of a tri in 3D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the area vector of a triangle in 3D.
 !
-!# Introduction
+! The area vector is the cross product of two edges of the triangle.
+! It is normal to the triangle plane.
+! Its direction follows the vertex order by the right-hand rule.
 !
-!    The "area vector" of a triangle is simply a cross product of,
-!    for instance, the vectors (V2-V1) and (V3-V1), where V1, V2
-!    and V3 are the vertices of the triangle.
+! @note
+! The length of the area vector is twice the area of the triangle.
+! @endnote
 !
-!    The norm of the cross product vector of two vectors is the area
-!    of the parallelogram they form.
+! Formula:
+!   $$ \mathbf{a} = (v_2-v_1)\times(v_3-v_1) $$
 !
-!    Therefore, the area of the triangle is half of the norm of the
-!    area vector:
+! Examples
 !
-!      area = 0.5 * sqrt ( sum ( area_vector(1:3)^2 ) )
+! - [test 1](|base|Triangle/examples/triangle_area_vector_3d_test_1.F90)
 !
-!    The reason for looking at the area vector rather than the area
-!    is that this makes it possible to compute the area of a flat
-!    polygon in 3D by summing the areas of the triangles that form
-!    a decomposition of the polygon, while allowing for both positive
-!    and negative areas.  (Sum the vectors, THEN take the norm and
-!    multiply by 1/2).
+! See also: [[triangle_area_3d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_area_vector_3d(t) RESULT(area_vector)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! Vertex coordinates, one vertex per column.
+    !! The routine reads `t(1:3, 1:3)`.
     REAL(DFP) :: area_vector(3)
+    !! Cross product of the edges `v2 - v1` and `v3 - v1`.
   END FUNCTION
 END INTERFACE
 
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         Find the barycentric coordinates of a point in 2D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the barycentric coordinates of a point in 2D.
 !
-!# Introduction
+! Returns the weights of the three vertices that give the point `p`.
+! The weights add up to 1.
+! All weights are in the range 0 to 1 when `p` lies inside the triangle.
+! Otherwise, at least one weight is negative.
 !
-!    The barycentric coordinate of point P related to vertex A can be
-!    interpreted as the ratio of the area of the triangle with
-!    vertex A replaced by vertex P to the area of the original
-!    triangle.
+! @warning
+! The triangle must not be degenerate. For a degenerate triangle the
+! result is not valid, and the routine reports no error.
+! @endwarning
 !
-!    This routine assumes that the triangle vertices are given in
-!    counter clockwise order.
+! Formula:
+!   $$ p = \sum_{i=1}^{3} \xi_i v_i, \quad \sum_{i=1}^{3} \xi_i = 1 $$
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_barycentric_2d_test_1.F90)
+!
+! See also: [[triangle_area_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_barycentric_2d(t, p) RESULT(xsi)
     REAL(DFP), INTENT(IN) :: t(:, :)
-    !! vertex
+    !! Vertex coordinates, one vertex per column.
+    !! The routine reads `t(1:2, 1:3)`.
     REAL(DFP), INTENT(IN) :: p(2)
-    !! point
+    !! Coordinates of the point.
     REAL(DFP) :: xsi(3)
-    !! barycentric points
+    !! Barycentric coordinates `xi_1`, `xi_2` and `xi_3` of `p`.
   END FUNCTION
 END INTERFACE
 
@@ -293,396 +399,408 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         compute the centroid of a triangle in 2D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the centroid of a triangle in 2D.
 !
-!# Introduction
+! The centroid is the mean of the three vertices.
+! The vertices are the columns of `t`.
 !
-!    The centroid of a triangle can also be considered the
-!    center of gravity, or center of mass, assuming that the triangle
-!    is made of a thin uniform sheet of massy material.
+! Formula:
+!   $$c = (v_1 + v_2 + v_3) / 3$$
 !
-!    The centroid of a triangle is the intersection of the medians.
+! Examples
 !
-!    A median of a triangle is a line connecting a vertex to the
-!    midpoint of the opposite side.
+! - [test 1](|base|Triangle/examples/triangle_centroid_2d_test_1.F90)
 !
-!    In barycentric coordinates, in which the vertices of the triangle
-!    have the coordinates (1,0,0), (0,1,0) and (0,0,1), the centroid
-!    has coordinates (1/3,1/3,1/3).
-!
-!    In geometry, the centroid of a triangle is often symbolized by "G".
+! See also: [[triangle_centroid_3d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_centroid_2d(t) RESULT(centroid)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 1) >= 2` and `SIZE(t, 2) >= 3`
     REAL(DFP) :: centroid(2)
-  END FUNCTION
+    !! centroid of the triangle
+  END FUNCTION triangle_centroid_2d
 END INTERFACE
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: computes the centroid of a triangle in 3D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the centroid of a triangle in 3D.
 !
-!# Introduction
+! The centroid is the mean of the three vertices.
+! The vertices are the columns of `t`.
 !
-!    The centroid of a triangle can also be considered the
-!    center of gravity or center of mass, assuming that the triangle
-!    is made of a thin uniform sheet of massy material.
+! Formula:
+!   $$c = (v_1 + v_2 + v_3) / 3$$
 !
-!    The centroid of a triangle is the intersection of the medians.
-!    A median of a triangle is a line connecting any vertex to the
-!    midpoint of the opposite side.
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_centroid_3d_test_1.F90)
+!
+! See also: [[triangle_centroid_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_centroid_3d(t) RESULT(centroid)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 1) >= 3` and `SIZE(t, 2) >= 3`
     REAL(DFP) :: centroid(3)
-  END FUNCTION
+    !! centroid of the triangle
+  END FUNCTION triangle_centroid_3d
 END INTERFACE
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         cirumcenter of a triangle in 2D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the circumcenter of a triangle in 2D.
 !
-!# Introduction
+! The circumcenter is the point at equal distance from the three
+! vertices. It is the center of the circle through them.
+! The vertices are the columns of `t`.
 !
-!    The circumcenter of a triangle is the center of the circumcircle, the
-!    circle that passes through the three vertices of the triangle.
+! @warning
+! The triangle must not be degenerate. For collinear vertices, the
+! function divides by zero and returns invalid values.
+! @endwarning
 !
-!    The circumcircle contains the triangle, but it is not necessarily the
-!    smallest triangle to do so.
+! Formula:
+!   $$\|c - v_1\| = \|c - v_2\| = \|c - v_3\|$$
 !
-!    If all angles of the triangle are no greater than 90 degrees, then
-!    the center of the circumscribed circle will lie inside the triangle.
-!    Otherwise, the center will lie outside the triangle.
+! Examples
 !
-!    The circumcenter is the intersection of the perpENDicular bisectors
-!    of the sides of the triangle.
+! - [test 1](|base|Triangle/examples/triangle_circumcenter_2d_test_1.F90)
 !
-!    In geometry, the circumcenter of a triangle is often symbolized by "O".
+! See also: [[triangle_circumcenter_2d_2]], [[triangle_circumcenter]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_circumcenter_2d(t) RESULT(pc)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 1) >= 2` and `SIZE(t, 2) >= 3`
     REAL(DFP) :: pc(2)
-  END FUNCTION
+    !! circumcenter of the triangle
+  END FUNCTION triangle_circumcenter_2d
 END INTERFACE
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: circum center in 2d
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the circumcenter of a triangle in 2D by a linear solve.
 !
-!# Introduction
+! The circumcenter is the point at equal distance from the three
+! vertices. It is the center of the circle through them.
+! The vertices are the columns of `t`.
 !
-!    The circumcenter of a triangle is the center of the circumcircle, the
-!    circle that passes through the three vertices of the triangle.
+! If the vertices are collinear, the function returns the origin.
 !
-!    The circumcircle contains the triangle, but it is not necessarily the
-!    smallest triangle to do so.
+! Formula:
+!   $$\|c - v_1\| = \|c - v_2\| = \|c - v_3\|$$
 !
-!    If all angles of the triangle are no greater than 90 degrees, then
-!    the center of the circumscribed circle will lie inside the triangle.
-!    Otherwise, the center will lie outside the triangle.
+! Examples
 !
-!    The circumcenter is the intersection of the perpENDicular bisectors
-!    of the sides of the triangle.
+! - [test 1](|base|Triangle/examples/triangle_circumcenter_2d_2_test_1.F90)
 !
-!    Surprisingly, the diameter of the circle can be found by solving
-!    a 2 by 2 linear system.  If we label the vertices of the triangle
-!    P1, P2 and P3, then the vectors P2 - P1 and P3 - P1 are secants of
-!    the circle, and each forms a right triangle with the diameter
-!    vector through P1.
-!
-!    Hence, the dot product of P2 - P1 with the diameter vector is equal
-!    to the square of the length of P2 - P1, and similarly for P3 - P1.
-!    This determines the diameter vector originating at P1.
-!
-!    In geometry, the circumcenter of a triangle is often symbolized by "O".
-!
+! See also: [[triangle_circumcenter_2d]], [[triangle_circumcenter]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_circumcenter_2d_2(t) RESULT(pc)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 1) >= 2` and `SIZE(t, 2) >= 3`
     REAL(DFP) :: pc(2)
-  END FUNCTION
+    !! circumcenter of the triangle
+  END FUNCTION triangle_circumcenter_2d_2
 END INTERFACE
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: computes the circumcenter of a triangle in ND.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the circumcenter of a triangle in `n` dimensions.
 !
-!# Introduction
+! The circumcenter is the point at equal distance from the three
+! vertices. It is the center of the circle through them.
+! The vertices are the columns of `t`.
 !
-!    Three ND points A, B and C lie on a circle.
+! @warning
+! The triangle must not be degenerate. For collinear vertices, the
+! function divides by zero and returns invalid values.
+! @endwarning
 !
-!    The circumcenter P has the formula
+! Formula:
+!   $$\|c - v_1\| = \|c - v_2\| = \|c - v_3\|$$
 !
-!      P = ( Area ( PBC ) * A + Area ( APC) * B + Area ( ABP ) * C )
-!        / ( Area ( PBC )     + Area ( APC )    + Area ( ABP ) )
+! Examples
 !
-!    The details of the formula rely on information supplied
-!    by Oscar Lanzi III.
+! - [test 1](|base|Triangle/examples/triangle_circumcenter_test_1.F90)
+!
+! See also: [[triangle_circumcenter_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_circumcenter(n, t) RESULT(p)
     INTEGER(I4B), INTENT(IN) :: n
+    !! spatial dimension of the vertices
     REAL(DFP), INTENT(IN) :: t(:, :)
-    !! shape (n,3)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 1) >= n` and `SIZE(t, 2) >= 3`
     REAL(DFP) :: p(n)
-  END FUNCTION
+    !! circumcenter of the triangle
+  END FUNCTION triangle_circumcenter
 END INTERFACE
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28  Aug 2022
-! summary: computes the circumcircle of a triangle in 2D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the circumcenter and circumradius of a triangle in 2D.
 !
-!# Introduction
+! The circumcircle is the circle through the three vertices.
+! The vertices are the columns of `t`.
 !
-!    The circumcenter of a triangle is the center of the circumcircle, the
-!    circle that passes through the three vertices of the triangle.
+! If the vertices are collinear, `r` is -1 and `pc` is the origin.
 !
-!    The circumcircle contains the triangle, but it is not necessarily the
-!    smallest triangle to do so.
+! Formula:
+!   $$R = abc / (4A)$$
 !
-!    If all angles of the triangle are no greater than 90 degrees, then
-!    the center of the circumscribed circle will lie inside the triangle.
-!    Otherwise, the center will lie outside the triangle.
+! Here `a`, `b` and `c` are the side lengths. `A` is the area.
 !
-!    The circumcenter is the intersection of the perpENDicular bisectors
-!    of the sides of the triangle.
+! Examples
 !
-!    In geometry, the circumcenter of a triangle is often symbolized by "O".
+! - [test 1](|base|Triangle/examples/triangle_circumcircle_2d_test_1.F90)
+!
+! See also: [[triangle_circumcircle_2d_2]], [[triangle_circumradius_2d]]
 
 INTERFACE
   MODULE PURE SUBROUTINE triangle_circumcircle_2d(t, r, pc)
     REAL(DFP), INTENT(IN) :: t(:, :)
-    REAL(DFP), INTENT(OUT) :: pc(2)
-    !! circum center
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 1) >= 2` and `SIZE(t, 2) >= 3`
     REAL(DFP), INTENT(OUT) :: r
-    !! circum radius
-  END SUBROUTINE
+    !! circumradius, or -1 for a degenerate triangle
+    REAL(DFP), INTENT(OUT) :: pc(2)
+    !! circumcenter
+  END SUBROUTINE triangle_circumcircle_2d
 END INTERFACE
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         circumcircle
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the circumcenter and circumradius of a triangle in 2D
+!   by a linear solve.
 !
-!# Introduction
+! The circumcircle is the circle through the three vertices.
+! The vertices are the columns of `t`.
 !
-!    The circumscribed circle of a triangle is the circle that passes through
-!    the three vertices of the triangle.  The circumscribed circle contains
-!    the triangle, but it is not necessarily the smallest triangle to do so.
+! @warning
+! The triangle must not be degenerate. For collinear vertices, the
+! routine sets `r` to -1 and `pc` to the origin. It then overwrites
+! both with values from the failed solve, so they are not valid.
+! @endwarning
 !
-!    Surprisingly, the diameter of the circle can be found by solving
-!    a 2 by 2 linear system.  This is because the vectors P2 - P1
-!    and P3 - P1 are secants of the circle, and each forms a right
-!    triangle with the diameter.  Hence, the dot product of
-!    P2 - P1 with the diameter is equal to the square of the length
-!    of P2 - P1, and similarly for P3 - P1.  This determines the
-!    diameter vector originating at P1.
+! Formula:
+!   $$R = abc / (4A)$$
 !
-!    If all angles of the triangle are no greater than 90 degrees, then
-!    the center of the circumscribed circle will lie inside the triangle.
-!    Otherwise, the center will lie outside the triangle.
+! Here `a`, `b` and `c` are the side lengths. `A` is the area.
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_circumcircle_2d_2_test_1.F90)
+! - [test 2](|base|Triangle/examples/triangle_circumcircle_2d_2_test_2.F90)
+!
+! See also: [[triangle_circumcircle_2d]], [[triangle_circumradius_2d]]
 
 INTERFACE
   MODULE PURE SUBROUTINE triangle_circumcircle_2d_2(t, r, pc)
     REAL(DFP), INTENT(IN) :: t(:, :)
-    REAL(DFP), INTENT(OUT) :: pc(2)
-    !! circum center
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 1) >= 2` and `SIZE(t, 2) >= 3`
     REAL(DFP), INTENT(OUT) :: r
-    !! circum radius
-  END SUBROUTINE
+    !! circumradius
+    REAL(DFP), INTENT(OUT) :: pc(2)
+    !! circumcenter
+  END SUBROUTINE triangle_circumcircle_2d_2
 END INTERFACE
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: triangle circumradius in 2d
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns the circumradius of a triangle in 2D.
 !
-!# Introduction
+! The circumradius is the radius of the circle through the three
+! vertices. The vertices are the columns of `t`.
 !
-!    The circumscribed circle of a triangle is the circle that passes through
-!    the three vertices of the triangle.  The circumscribed circle contains
-!    the triangle, but it is not necessarily the smallest triangle to do so.
+! If the vertices are collinear, the function returns -1.
 !
-!    The circumradius of a triangle is the radius of the circumscribed
-!    circle.
+! Formula:
+!   $$R = abc / (4A)$$
+!
+! Here `a`, `b` and `c` are the side lengths. `A` is the area.
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_circumradius_2d_test_1.F90)
+!
+! See also: [[triangle_circumcircle_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_circumradius_2d(t) RESULT(r)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 1) >= 2` and `SIZE(t, 2) >= 3`
     REAL(DFP) :: r
-  END FUNCTION
+    !! circumradius, or -1 for a degenerate triangle
+  END FUNCTION triangle_circumradius_2d
 END INTERFACE
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         is a line inside the triangle in 3D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Finds where a line through two points meets a triangle in 3D.
 !
-!# Introduction
+! The line passes through `p1` and `p2`.
+! The routine finds where it crosses the plane of the triangle.
+! It sets `inside` to `.TRUE.` if that point lies in the triangle.
 !
-!    A line will "intersect" the plane of a triangle in 3D if
-!    * the line does not lie in the plane of the triangle
-!      (there would be infinitely many intersections), AND
-!    * the line does not lie parallel to the plane of the triangle
-!      (there are no intersections at all).
+! If the line is parallel to the plane, `inside` is `.FALSE.`.
+! Then every component of `pint` is `HUGE(1.0_DFP)`.
 !
-!    Therefore, if a line intersects the plane of a triangle, it does so
-!    at a single point.  We say the line is "inside" the triangle if,
-!    regarded as 2D objects, the intersection point of the line and the plane
-!    is inside the triangle.
+! If the line lies in the plane, `inside` is `.FALSE.` and `pint` is `p1`.
 !
-!    A triangle in 3D is determined by three points:
+! @warning
+! If `p1` equals `p2`, or the triangle is degenerate, the routine
+! returns at once. Then `inside` and `pint` are not set.
+! @endwarning
 !
-!      T(1:3,1), T(1:3,2) and T(1:3,3).
+! Examples
 !
-!    The explicit form of a line in 3D is:
+! - [test 1](|base|Triangle/examples/triangle_contains_line_exp_3d_test_1.F90)
 !
-!      the line through the points P1(1:3), P2(1:3).
-!
-!  Parameters:
-!
-!    Input, REAL ( kind = 8 ) T(3,3), the triangle vertices.
-!
-!    Input, REAL ( kind = 8 ) P1(3), P2(3), two points on the line.
-!
-!    Output, logical ( kind = 4 ) INSIDE, is TRUE if
-! (the intersection point of)
-!    the line is inside the triangle.
-!
-!    Output, REAL ( kind = 8 ) PINT(3), the point where the line
-!    intersects the plane of the triangle.
+! See also: [[triangle_contains_line_par_3d]]
 
 INTERFACE
   MODULE PURE SUBROUTINE triangle_contains_line_exp_3d(t, p1, p2, &
     & inside, pint)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 1) >= 3` and `SIZE(t, 2) >= 3`
     REAL(DFP), INTENT(IN) :: p1(3)
+    !! first point on the line
     REAL(DFP), INTENT(IN) :: p2(3)
+    !! second point on the line
     LOGICAL(LGT), INTENT(OUT) :: inside
+    !! `.TRUE.` if the intersection point lies in the triangle
     REAL(DFP), INTENT(OUT) :: pint(3)
-  END SUBROUTINE
+    !! intersection of the line and the plane of the triangle
+  END SUBROUTINE triangle_contains_line_exp_3d
 END INTERFACE
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         finds if a line is inside a triangle in 3D.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Finds where a line with a point and direction meets a triangle
+!   in 3D.
 !
-!# Introduction
+! The line is `p0 + s * pd` for a real number `s`.
+! The routine finds where it crosses the plane of the triangle.
+! It sets `inside` to `.TRUE.` if that point lies in the triangle.
 !
-!    A line will "intersect" the plane of a triangle in 3D if
-!    * the line does not lie in the plane of the triangle
-!      (there would be infinitely many intersections), AND
-!    * the line does not lie parallel to the plane of the triangle
-!      (there are no intersections at all).
+! If the line is parallel to the plane, `inside` is `.FALSE.`.
+! Then `p` is `p0` if the line lies in the plane, and zero otherwise.
+! The routine treats the line as parallel when the angle is very small.
 !
-!    Therefore, if a line intersects the plane of a triangle, it does so
-!    at a single point.  We say the line is "inside" the triangle if,
-!    regarded as 2D objects, the intersection point of the line and the plane
-!    is inside the triangle.
+! If the triangle is degenerate or `pd` is zero, `inside` is `.FALSE.`
+! and `p` is zero.
 !
-!    A triangle in 3D is determined by three points:
+! Formula:
+!   $$p = p_0 + s\, p_d, \quad p \in \mathrm{triangle}$$
 !
-!      T(1:3,1), T(1:3,2) and T(1:3,3).
+! Examples
 !
-!    The parametric form of a line in 3D is:
+! - [test 1](|base|Triangle/examples/triangle_contains_line_par_3d_test_1.F90)
 !
-!      P(1:3) = P0(1:3) + PD(1:3) * T
-!
-!    We can normalize by requiring PD to have euclidean norm 1,
-!    and the first nonzero entry positive.
-!
-!  Parameters:
-!
-!    Input, REAL ( kind = 8 ) T(3,3), the three points that define
-!    the triangle.
-!
-!    Input, REAL ( kind = 8 ) P0(3), PD(3), parameters that define the
-!    parametric line.
-!
-!    Output, logical ( kind = 4 ) INSIDE, is TRUE if
-!     (the intersection point of)
-!    the line is inside the triangle.
-!
-!    Output, REAL ( kind = 8 ) P(3), is the point of intersection of the line
-!    and the plane of the triangle, unless they are parallel.
+! See also: [[triangle_contains_line_exp_3d]]
 
 INTERFACE
   MODULE PURE SUBROUTINE triangle_contains_line_par_3d(t, p0, pd, inside, p)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 1) >= 3` and `SIZE(t, 2) >= 3`
     REAL(DFP), INTENT(IN) :: p0(3)
+    !! point on the line
     REAL(DFP), INTENT(IN) :: pd(3)
+    !! direction of the line
     REAL(DFP), INTENT(OUT) :: p(3)
+    !! intersection of the line and the plane of the triangle
     LOGICAL(LGT), INTENT(OUT) :: inside
-  END SUBROUTINE
+    !! `.TRUE.` if the intersection point lies in the triangle
+  END SUBROUTINE triangle_contains_line_par_3d
 END INTERFACE
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         finds if a point is inside the triangle in 2D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Tests if a point lies in a triangle in 2D.
 !
-!# Introduction
+! Returns `.TRUE.` if the point `p` is inside the triangle `t` or on its
+! boundary.
 !
-!    It is conventional to list the triangle vertices in counter clockwise
-!    order.  However, this routine does not require a particular order
-!    for the vertices.
+! The routine computes the barycentric coordinates of `p`.
+! The point is inside if none of them is negative.
+! The triangle must not be degenerate.
 !
-!  Parameters:
+! Returns:
+!   inside : `.TRUE.` if the point lies in the triangle
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
+! Formula:
+!   $$ p \in T \iff \lambda_i(p) \ge 0, \quad i = 1, 2, 3 $$
 !
-!    Input, REAL ( kind = 8 ) P(2), the point to be checked.
+! Examples
 !
-!    Output, logical ( kind = 4 ) INSIDE, is TRUE if the point is inside
-!    the triangle.
+! - [test 1](|base|Triangle/examples/triangle_contains_point_2d_1_test_1.F90)
+!
+! See also: [[triangle_contains_point_2d_2]],
+! [[triangle_contains_point_2d_3]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_contains_point_2d_1(t, p) RESULT(inside)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP), INTENT(IN) :: p(2)
+    !! coordinates of the query point
     LOGICAL(LGT) :: inside
+    !! `.TRUE.` if `p` is inside the triangle or on its boundary
   END FUNCTION
 END INTERFACE
 
@@ -690,37 +808,39 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         finds if a poiint is inside a triangle in 2D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Tests if a point lies in a triangle in 2D, counterclockwise.
 !
-!# Introduction
+! Returns `.TRUE.` if the point `p` is inside the triangle `t` or on its
+! boundary.
 !
-!    The routine assumes that the vertices are given in counter clockwise
-!    order.  If the triangle vertices are actually given in clockwise
-!    order, this routine will behave as though the triangle contains
-!    no points whatsoever!
+! The routine checks that `p` is not on the right of any directed edge.
 !
-!    The routine determines if a point P is "to the right of" each of the
-! lines
-!    that bound the triangle.  It does this by computing the cross product
-!    of vectors from a vertex to its next vertex, and to P.
+! @note
+! List the vertices of `t` counterclockwise. For other orders, use
+! [[triangle_contains_point_2d_3]].
+! @endnote
 !
-!# Parameters:
+! Returns:
+!   inside : `.TRUE.` if the point lies in the triangle
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
-!    The vertices should be given in counter clockwise order.
+! Examples
 !
-!    Input, REAL ( kind = 8 ) P(2), the point to be checked.
+! - [test 1](|base|Triangle/examples/triangle_contains_point_2d_2_test_1.F90)
 !
-!    Output, logical ( kind = 4 ) INSIDE, is TRUE if the point is
-!    inside the triangle.
+! See also: [[triangle_contains_point_2d_1]],
+! [[triangle_contains_point_2d_3]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_contains_point_2d_2(t, p) RESULT(inside)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP), INTENT(IN) :: p(2)
+    !! coordinates of the query point
     LOGICAL(LGT) :: inside
+    !! `.TRUE.` if `p` is inside the triangle or on its boundary
   END FUNCTION
 END INTERFACE
 
@@ -728,41 +848,35 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         returns true if the point is contained inside the triangle
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Tests if a point lies in a triangle in 2D, any vertex order.
 !
-!# Introduction
+! Returns `.TRUE.` if the point `p` is inside the triangle `t` or on its
+! boundary.
 !
-!    This routine is the same as TRIANGLE_CONTAINS_POINT_2D_2, except
-!    that it does not assume an ordering of the points.  It should
-!    work correctly whether the vertices of the triangle are listed
-!    in clockwise or counter clockwise order.
+! The routine checks that `p` lies on the same side of all three edges.
+! It works for clockwise and counterclockwise vertex order.
 !
-!    The routine determines if a point P is "to the right of" each of the
-! lines
-!    that bound the triangle.  It does this by computing the cross product
-!    of vectors from a vertex to its next vertex, and to P.
+! Returns:
+!   inside : `.TRUE.` if the point lies in the triangle
 !
-!    The point is inside the triangle if it is to the right of all
-!    the lines, or to the left of all the lines.
+! Examples
 !
-!    This version was suggested by Paulo Ernesto of Maptek Brasil.
+! - [test 1](|base|Triangle/examples/triangle_contains_point_2d_3_test_1.F90)
 !
-!  Parameters:
-!
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
-!
-!    Input, REAL ( kind = 8 ) P(2), the point to be checked.
-!
-!    Output, logical ( kind = 4 ) INSIDE, is TRUE if the point is
-!    inside the triangle.
+! See also: [[triangle_contains_point_2d_1]],
+! [[triangle_contains_point_2d_2]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_contains_point_2d_3(t, p) RESULT(inside)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP), INTENT(IN) :: p(2)
+    !! coordinates of the query point
     LOGICAL(LGT) :: inside
+    !! `.TRUE.` if `p` is inside the triangle or on its boundary
   END FUNCTION
 END INTERFACE
 
@@ -770,27 +884,38 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         returns the triangle diameter in 2d
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the diameter of a triangle in 2D.
 !
-!# Introduction
+! Returns the diameter of the smallest circle that encloses the
+! triangle `t`.
+! For an acute triangle, this is the circle through the three vertices.
+! For an obtuse triangle, it is the longest edge.
 !
-!    The diameter of a triangle is the diameter of the smallest circle
-!    that can be drawn around the triangle.  At least two of the vertices
-!    of the triangle will intersect the circle, but not necessarily
-!    all three!
+! @warning
+! The code sums the coordinate differences of an edge and then squares
+! the sum. It should square each difference first. The result is wrong
+! for most triangles.
+! @endwarning
 !
-!# Parameters:
+! Returns:
+!   diameter : diameter of the enclosing circle
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
+! Examples
 !
-!    Output, REAL ( kind = 8 ) DIAMETER, the diameter of the triangle.
+! - [test 1](|base|Triangle/examples/triangle_diameter_2d_test_1.F90)
+! - [test 2](|base|Triangle/examples/triangle_diameter_2d_test_2.F90)
+!
+! See also: [[triangle_edge_length_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_diameter_2d(t) RESULT(diameter)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP) :: diameter
+    !! diameter of the enclosing circle
   END FUNCTION
 END INTERFACE
 
@@ -798,22 +923,31 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         returns edge lengths of a triangle in 2D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the edge lengths of a triangle in 2D.
 !
-!# Introduction
+! Returns the length of each edge of the triangle `t`.
+! Edge `i` joins vertex `i` to vertex `i+1`.
+! Edge 3 joins vertex 3 to vertex 1.
 !
-!  Parameters:
+! Returns:
+!   `edge_length` : the three edge lengths
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
+! Formula:
+!   $$ \ell_i = \| v_{i+1} - v_i \| $$
 !
-!    Output, REAL ( kind = 8 ) EDGE_LENGTH(3), the length of the edges.
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_edge_length_2d_test_1.F90)
 
 INTERFACE
   MODULE PURE FUNCTION triangle_edge_length_2d(t) RESULT(edge_length)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP) :: edge_length(3)
+    !! length of edge `i`, from vertex `i` to vertex `i+1`
   END FUNCTION
 END INTERFACE
 
@@ -822,49 +956,39 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         Returns grid points within a triangle in 2D
+! date: 2022-08-28
+! summary: Returns grid points within a triangle in 2D.
 !
-!# Introduction
+! Fills `g` with points that subdivide the triangle `t`.
+! The routine splits each edge of `t` into `sub_num` equal parts.
 !
-!    The gridpoints are computed by repeated halving of the triangle.
-!    The 0-th set of grid points is the vertices themselves.
-!    The first set of grid points is the midpoints of the sides.
-!    These points can be used to draw 4 triangles that make up the original
-!    triangle.  The second set of grid points is the side midpoints and
-!     centers
-!    of these four triangles.
+! 1. If `sub_num` is 0, the only point is the centroid.
+! 2. Otherwise the points are `(i*v1 + j*v2 + k*v3) / sub_num`.
+!    Here `i`, `j`, `k` are non-negative integers with
+!    `i + j + k = sub_num`.
 !
-!     SUB_NUM                     GRID_NUM
-!    -----                        -----
-!        0      1                  =  1  (centroid)
-!        1      1 + 2              =  3  (vertices)
-!        2      1 + 2 + 3          =  6
-!        3      1 + 2 + 3 + 4      = 10
-!        4      1 + 2 + 3 + 4 + 5  = 15
+! The full set has `(sub_num+1)*(sub_num+2)/2` points.
+! The routine stores at most `grid_max` of them.
+! Then `grid_num` is the number of points stored.
 !
-!    GRID_NUM is the sum of the integers from 1 to SUB_NUM+1 or
-!
-!      GRID_NUM = (SUB_NUM+1) * (SUB_NUM+2) / 2
-!
-!# Parameters:
-!
-!- Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
-!- Input, integer ( kind = 4 ) SUB_NUM, the number of subdivisions.
-!- Input, integer ( kind = 4 ) GRID_MAX, the maximum number of grid points.
-!- Output, integer ( kind = 4 ) GRID_NUM, the number of grid points
-! returned.
-!- Output, REAL ( kind = 8 ) G(2,GRID_MAX), the grid points.
-!
+! @note
+! Columns of `g` after `grid_num` keep undefined values.
+! @endnote
 
 INTERFACE
   MODULE PURE SUBROUTINE triangle_gridpoints_2d(t, sub_num, grid_max, &
       & grid_num, g)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     INTEGER(I4B), INTENT(IN) :: sub_num
+    !! number of subdivisions of each edge, `sub_num >= 0`
     INTEGER(I4B), INTENT(IN) :: grid_max
+    !! maximum number of points to store, second size of `g`
     INTEGER(I4B), INTENT(OUT) :: grid_num
+    !! number of points stored in `g`
     REAL(DFP), INTENT(OUT) :: g(2, grid_max)
+    !! grid points, one per column; columns `1:grid_num` hold points
   END SUBROUTINE
 END INTERFACE
 
@@ -872,34 +996,32 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: computes the incenter of a triangle in 2D.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the incenter of a triangle in 2D.
 !
-!# Introduction
+! Returns the incenter of the triangle `t`.
+! The incenter is the center of the inscribed circle.
+! It is the average of the vertices, weighted by the length of the
+! opposite edges.
+! If all vertices coincide, it returns the first vertex.
 !
-!    The incenter of a triangle is the center of the inscribed circle.
+! Returns:
+!   pc : coordinates of the incenter
 !
-!    The inscribed circle of a triangle is the largest circle that can
-!    be drawn inside the triangle.
+! Examples
 !
-!    The inscribed circle is tangent to all three sides of the triangle.
+! - [test 1](|base|Triangle/examples/triangle_incenter_2d_test_1.F90)
 !
-!    The angle bisectors of the triangle intersect at the center of the
-!    inscribed circle.
-!
-!    In geometry, the incenter is often represented by "I".
-!
-!  Parameters:
-!
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
-!
-!    Output, REAL ( kind = 8 ) PC(2), the incenter.
+! See also: [[triangle_incircle_2d]], [[triangle_inradius_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_incenter_2d(t) RESULT(pc)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP) :: pc(2)
+    !! coordinates of the incenter
   END FUNCTION
 END INTERFACE
 
@@ -907,29 +1029,30 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         computes the inscribed circle of a triangle in 2D.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the inscribed circle of a triangle in 2D.
 !
-!# Introduction
+! Returns the center `pc` and the radius `r` of the circle inscribed in
+! the triangle `t`.
+! If all vertices coincide, the center is the first vertex and the
+! radius is 0.
 !
-!    The inscribed circle of a triangle is the largest circle that can
-!    be drawn inside the triangle.  It is tangent to all three sides,
-!    and the lines from its center to the vertices bisect the angles
-!    made by each vertex.
+! Examples
 !
-!# Parameters:
+! - [test 1](|base|Triangle/examples/triangle_incircle_2d_test_1.F90)
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
-!
-!    Output, REAL ( kind = 8 ) R, PC(2), the radius and center of the
-!    inscribed circle.
+! See also: [[triangle_incenter_2d]], [[triangle_inradius_2d]]
 
 INTERFACE
   MODULE PURE SUBROUTINE triangle_incircle_2d(t, r, pc)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP), INTENT(OUT) :: pc(2)
+    !! coordinates of the center
     REAL(DFP), INTENT(OUT) :: r
+    !! radius of the inscribed circle
   END SUBROUTINE
 END INTERFACE
 
@@ -937,26 +1060,29 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: Radius of the inscribed circle of a triangle in 2D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the radius of the inscribed circle of a triangle in 2D.
 !
-!# Introduction
+! Returns the radius of the circle inscribed in the triangle `t`.
+! If all vertices coincide, it returns 0.
 !
-!    The inscribed circle of a triangle is the largest circle that can
-!    be drawn inside the triangle.  It is tangent to all three sides,
-!    and the lines from its center to the vertices bisect the angles
-!    made by each vertex.
+! Returns:
+!   r : radius of the inscribed circle
 !
-!  Parameters:
+! Examples
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
-!    Output, REAL ( kind = 8 ) R, the radius of the inscribed circle.
+! - [test 1](|base|Triangle/examples/triangle_inradius_2d_test_1.F90)
+!
+! See also: [[triangle_incircle_2d]], [[triangle_incenter_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_inradius_2d(t) RESULT(r)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP) :: r
+    !! radius of the inscribed circle
   END FUNCTION
 END INTERFACE
 
@@ -965,26 +1091,27 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         finds if a triangle is degenerate in ND.
+! date: 2022-08-28
+! summary: Tests if a triangle in N dimensions is degenerate.
 !
-!# Introduction
+! Returns `.TRUE.` if two vertices of the triangle `t` are equal.
+! The test compares coordinates exactly.
 !
-!    A triangle in ND is described by the coordinates of its 3 vertices.
-!    A triangle in ND is degenerate if any two vertices are equal.
+! @note
+! Three distinct points on a line are not reported as degenerate.
+! @endnote
 !
-!# Parameters:
-!
-!    Input, integer ( kind = 4 ) DIM_NUM, the spatial dimension.
-!    Input, REAL ( kind = 8 ) T(DIM_NUM,3), the triangle vertices.
-!    Output, logical ( kind = 4 ) TRIANGLE_IS_DEGENERATE_ND, is TRUE if the
-!    triangle is degenerate.
+! Returns:
+!   ans : `.TRUE.` if the triangle is degenerate
 
 INTERFACE
   MODULE PURE FUNCTION triangle_is_degenerate_nd(dim_num, t) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: dim_num
+    !! spatial dimension
     REAL(DFP), INTENT(IN) :: t(dim_num, 3)
+    !! vertex coordinates, one vertex per column
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if two vertices coincide
   END FUNCTION
 END INTERFACE
 
@@ -994,49 +1121,39 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 28 Aug 2022
-! summary: next triangle lattice layer point.
+! summary: Returns the next point of a triangle lattice layer.
 !
-!# Introduction
+! Returns the points of one triangle lattice layer, one at a time.
+! Layer `L` holds the points `(x, y)` with `x >= 0`, `y >= 0` and
+! `L - 1 < x/c(1) + y/c(2) <= L`.
+! The layer index is `L = c(3)`.
+! Layer 0 holds only the point `(0,0)`.
 !
-!    The triangle lattice layer L is bounded by the lines
+! 1. On the first call for a layer, set `more` to `.FALSE.`.
+!    The value of `v` on input does not matter.
+! 2. On each later call, pass the `v` and `more` of the previous call.
+! 3. Stop when a call returns `more = .FALSE.`.
+!    Then `v` is 0 and the layer has no more points.
 !
-!      0 <= X,
-!      0 <= Y,
-!      L - 1 < X / C(1) + Y / C(2) <= L.
+! For example, take `c = [2, 3, L]`. The layers are:
 !
-!    In particular, layer L = 0 always contains the single point (0,0).
+! - `L = 0`: `(0,0)`
+! - `L = 1`: `(1,0), (2,0), (0,1), (1,1), (0,2), (0,3)`
+! - `L = 2`: `(3,0), (4,0), (2,1), (3,1), (1,2), (2,2), (1,3), (2,3),
+!   (0,4), (1,4), (0,5), (0,6)`
 !
-!    This FUNCTION returns, one at a time, the points that lie within
-!    a given triangle lattice layer.
-!
-!    Thus, if we set C(1) = 2, C(2) = 3, then we get the following layers:
-!
-!    L = 0: (0,0)
-!    L = 1: (1,0), (2,0), (0,1), (1,1), (0,2), (0,3)
-!    L = 2: (3,0), (4,0), (2,1), (3,1), (1,2), (2,2), (1,3), (2,3),
-!           (0,4), (1,4), (0,5), (0,6).
-!
-!# Parameters:
-!
-!- Input, integer ( kind = 4 ) C(3), coefficients defining the
-! lattice layer.  Entry C(3) contains the layer index. C(1) and C(2) should
-! be positive, and C(3) must be nonnegative.
-!- Input/output, integer ( kind = 4 ) V(2).  On first call for a given layer,
-!    the input value of V is not important.  On a repeated call for the same
-!    layer, the input value of V should be the output value from the previous
-!    call.  On output, V contains the next lattice layer point.
-!- Input/output, logical ( kind = 4 ) MORE.  On input, set MORE to FALSE to
-!    indicate that this is the first call for a given layer.  Thereafter, the
-!    input value should be the output value from the previous call.
-! On output, MORE is TRUE if the returned value V is a new point.
-!    If the output value is FALSE, then no more points were found,
-!    and V was reset to 0, and the lattice layer has been exhausted.
+! See also: [[triangle_lattice_point_next]]
 
 INTERFACE
   MODULE PURE SUBROUTINE triangle_lattice_layer_point_next(c, v, more)
     INTEGER(I4B), INTENT(IN) :: c(3)
+    !! `c(1)` and `c(2)` shape the layer and must be positive.
+    !! `c(3)` is the layer index and must not be negative.
     INTEGER(I4B), INTENT(INOUT) :: v(2)
+    !! on output, the next point of the layer
     LOGICAL(LGT), INTENT(INOUT) :: more
+    !! `.FALSE.` on the first call, then the value from the last call.
+    !! On output it is `.TRUE.` if `v` holds a new point.
   END SUBROUTINE
 END INTERFACE
 
@@ -1046,46 +1163,35 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 28 Aug 2022
-! summary:         returns the next triangle lattice point
+! summary: Returns the next lattice point of a triangle.
 !
-!# Introduction
+! Returns the lattice points of a triangle one at a time.
+! The lattice triangle has the vertices `(0,0)`, `(c(3)/c(1), 0)` and
+! `(0, c(3)/c(2))`.
+! A point `(x, y)` belongs to it if `x >= 0`, `y >= 0` and
+! `x/c(1) + y/c(2) <= c(3)`.
 !
-!    The lattice triangle is defined by the vertices:
+! The routine starts at the origin and lists `x` first.
 !
-!      (0,0), (C(3)/C(1), 0) and (0,C(3)/C(2))
+! 1. On the first call, set `more` to `.FALSE.`.
+!    The value of `v` on input does not matter.
+! 2. On each later call, pass the `v` and `more` of the previous call.
+! 3. Stop when a call returns `more = .FALSE.`.
+!    Then `v` is 0 and there are no more points.
 !
-!    The lattice triangle is bounded by the lines
+! Do not call the routine again after that.
 !
-!      0 <= X,
-!      0 <= Y
-!      X / C(1) + Y / C(2) <= C(3)
-!
-!    Lattice points are listed one at a time, starting at the origin,
-!    with X increasing first.
-!
-!# Parameters:
-!
-!    Input, integer ( kind = 4 ) C(3), coefficients defining the
-!    lattice triangle.  These should be positive.
-!
-!    Input/output, integer ( kind = 4 ) V(2).  On first call, the input
-!    value is not important.  On a repeated call, the input value should
-!    be the output value from the previous call.  On output, V contains
-!    the next lattice point.
-!
-!    Input/output, logical ( kind = 4 ) MORE.  On input, set MORE to FALSE to
-!    indicate that this is the first call for a given triangle.  Thereafter,
-!    the input value should be the output value from the previous call.  On
-!    output, MORE is TRUE if the returned value V is a new lattice point.
-!    If the output value is FALSE, then no more lattice points were found,
-!    and V was reset to 0, and the routine should not be called further
-!    for this triangle.
+! See also: [[triangle_lattice_layer_point_next]]
 
 INTERFACE
   MODULE PURE SUBROUTINE triangle_lattice_point_next(c, v, more)
     INTEGER(I4B), INTENT(IN) :: c(3)
+    !! coefficients of the lattice triangle, all positive
     INTEGER(I4B), INTENT(INOUT) :: v(2)
+    !! on output, the next lattice point
     LOGICAL(LGT), INTENT(INOUT) :: more
+    !! `.FALSE.` on the first call, then the value from the last call.
+    !! On output it is `.TRUE.` if `v` holds a new point.
   END SUBROUTINE
 END INTERFACE
 
@@ -1095,35 +1201,33 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 28 Aug 2022
-! summary:         implicit line intersects a triangle in 2D.
+! summary: Finds where an implicit line meets a triangle in 2D.
 !
-!# Introduction
+! Finds the points where the line `a*x + b*y + c = 0` crosses the
+! edges of the triangle `t`.
+! At least one of `a` and `b` must be nonzero.
 !
-!    An implicit line is the set of points ( X, Y ) satisfying
+! The routine stores the points in the first `int_num` columns of
+! `pint`.
+! A line through a vertex can report that vertex once for each edge.
+! A line along an edge reports no point for that edge.
 !
-!      A * X + B * Y + C = 0
-!
-!    where at least one of A and B is not zero.
-!
-!# Parameters:
-!
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
-!
-!    Input, REAL ( kind = 8 ) A, B, C, determine the equation of the line:
-!    A*X + B*Y + C = 0.
-!
-!    Output, integer ( kind = 4 ) INT_NUM, the number of points of
-! intersection
-!    of the line with the triangle.  INT_NUM may be 0, 1, 2 or 3.
-!
-!    Output, REAL ( kind = 8 ) PINT(2,3), contains the intersection points.
+! @bug
+! `pint` has type `INTEGER(I4B)`, but it holds real coordinates.
+! The routine truncates them.
+! @endbug
 
 INTERFACE
   MODULE PURE SUBROUTINE triangle_line_imp_int_2d(t, a, b, c, int_num, pint)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP), INTENT(IN) :: a, b, c
+    !! coefficients of the line `a*x + b*y + c = 0`
     INTEGER(I4B), INTENT(OUT) :: int_num
+    !! number of intersection points, 0 to 3
     INTEGER(I4B), INTENT(OUT) :: pint(2, 3)
+    !! intersection points, one per column; columns `1:int_num` are valid
   END SUBROUTINE
 END INTERFACE
 
@@ -1133,33 +1237,32 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 28 Aug 2022
-! summary:         determines the orientation of a triangle in 2D.
+! summary: Determines the orientation of a triangle in 2D.
 !
-!# Introduction
+! Returns an integer code for the vertex order of the triangle `t`.
+! Three distinct points that are not on a line lie on one circle.
+! Visiting them as vertex 1, 2, 3 turns clockwise or counterclockwise
+! along that circle.
 !
-!    Three distinct non-colinear points in the plane define a circle.
-!    If the points are visited in the order P1, P2, and then
-!    P3, this motion defines a clockwise or counter clockwise
-!    rotation along the circle.
+! The codes are:
 !
-!# Parameters:
+! - 0: the points are not on a line and turn counterclockwise.
+! - 1: the points are not on a line and turn clockwise.
+! - 2: the points are distinct and on a line.
+! - 3: at least two points coincide.
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
+! The test compares values exactly, with no tolerance.
 !
-!    Output, integer ( kind = 4 ) TRIANGLE_ORIENTATION_2D, reports if the
-!    three points lie clockwise on the circle that passes through them.
-!    The possible return values are:
-!    0, the points are distinct, noncolinear, and lie counter clockwise
-!    on their circle.
-!    1, the points are distinct, noncolinear, and lie clockwise
-!    on their circle.
-!    2, the points are distinct and colinear.
-!    3, at least two of the points are identical.
+! Returns:
+!   `ans` : orientation code, 0 to 3
 
 INTERFACE
   MODULE PURE FUNCTION triangle_orientation_2d(t) RESULT(ans)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     INTEGER(I4B) :: ans
+    !! orientation code, 0 to 3
   END FUNCTION
 END INTERFACE
 
@@ -1167,33 +1270,33 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         computes the orthocenter of a triangle in 2D.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the orthocenter of a triangle in 2D.
 !
-!# Introduction
+! Returns the orthocenter of the triangle `t`.
+! The orthocenter is the point where the three altitudes meet.
 !
-!    The orthocenter is defined as the intersection of the three altitudes
-!    of a triangle.
+! If the routine cannot find the point, every entry of the result is
+! `HUGE(1.0_DFP)`.
+! This happens for a degenerate triangle.
 !
-!    An altitude of a triangle is the line through a vertex of the triangle
-!    and perpENDicular to the opposite side.
+! Returns:
+!   `pc` : coordinates of the orthocenter
 !
-!    In geometry, the orthocenter of a triangle is often symbolized by "H".
+! Examples
 !
-!# Parameters:
+! - [test 1](|base|Triangle/examples/triangle_orthocenter_2d_test_1.F90)
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
-!
-!    Output, REAL ( kind = 8 ) PC(2), the orthocenter of the triangle.
-!
-!    Output, logical ( kind = 4 ) FLAG, is TRUE if the value could not
-!    be computed.
+! See also: [[triangle_circumcenter_2d]], [[triangle_centroid_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_orthocenter_2d(t) RESULT(pc)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP) :: pc(2)
+    !! coordinates of the orthocenter
   END FUNCTION
 END INTERFACE
 
@@ -1201,26 +1304,33 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         distance ( triangle, point ) in 2D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the distance from a point to a triangle in 2D.
 !
-!# Introduction
+! Returns the shortest distance from the point `p` to the three edges
+! of the triangle `t`.
+! A point inside the triangle gets its distance to the nearest edge.
+! The result is never negative.
 !
-!  Parameters:
+! Formula:
+!   $$ d = \min_{q \in \partial T} \| p - q \| $$
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
+! Examples
 !
-!    Input, REAL ( kind = 8 ) P(2), the point to be checked.
+! - [test 1](|base|Triangle/examples/triangle_point_dist_2d_test_1.F90)
 !
-!    Output, REAL ( kind = 8 ) DIST, the distance from the point to the
-!    triangle.
+! See also: [[triangle_point_dist_signed_2d]], [[triangle_point_near_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_point_dist_2d(t, p) RESULT(dist)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP), INTENT(IN) :: p(:)
+    !! coordinates of the query point, `SIZE(p) = 2`
     REAL(DFP) :: dist
+    !! distance from `p` to the nearest edge
   END FUNCTION
 END INTERFACE
 
@@ -1228,26 +1338,33 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         distance ( triangle, point ) in 3D.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the distance from a point to a triangle in 3D.
 !
-!# Introduction
+! Returns the shortest distance from the point `p` to the three edges
+! of the triangle `t`.
+! The routine does not treat the triangle as a filled surface.
+! A point above the interior gets its distance to the nearest edge.
 !
-!  Parameters:
+! Formula:
+!   $$ d = \min_{q \in \partial T} \| p - q \| $$
 !
-!    Input, REAL ( kind = 8 ) T(3,3), the triangle vertices.
+! Examples
 !
-!    Input, REAL ( kind = 8 ) P(3), the point which is to be checked.
+! - [test 1](|base|Triangle/examples/triangle_point_dist_3d_test_1.F90)
 !
-!    Output, REAL ( kind = 8 ) DIST, the distance from the point to the
-!    triangle.  DIST is zero if the point lies exactly on the triangle.
+! See also: [[triangle_point_dist_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_point_dist_3d(t, p) RESULT(dist)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 1) = 3` and `SIZE(t, 2) = 3`
     REAL(DFP), INTENT(IN) :: p(:)
+    !! coordinates of the query point, `SIZE(p) = 3`
     REAL(DFP) :: dist
+    !! distance from `p` to the nearest edge
   END FUNCTION
 END INTERFACE
 
@@ -1255,32 +1372,38 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         signed distance in 2D
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the signed distance from a point to a triangle in 2D.
 !
-!# Introduction
+! Returns the distance from the point `p` to the triangle `t`.
+! The distance is positive if `p` is outside the triangle.
+! It is negative if `p` is inside.
+! Its magnitude is the distance from `p` to the nearest edge.
 !
-!    If the signed distance is:
-!    0, the point is on the boundary of the triangle;
-!    negative, the point is in the triangle;
-!    positive, the point is outside the triangle.
+! @note
+! The sign is correct only if the vertices of `t` are in
+! counterclockwise order.
+! @endnote
 !
-!# Parameters:
+! Formula:
+!   $$ d = \pm \min_{q \in \partial T} \| p - q \| $$
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
-!    These should be given in counter clockwise order.
+! Examples
 !
-!    Input, REAL ( kind = 8 ) P(2), the point which is to be checked.
+! - [test 1](|base|Triangle/examples/triangle_point_dist_signed_2d_test_1.F90)
 !
-!    Output, REAL ( kind = 8 ) DIST_SIGNED, the signed distance from the
-!    point to the triangle.
+! See also: [[triangle_point_dist_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_point_dist_signed_2d(t, p) RESULT(dist_signed)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP), INTENT(IN) :: p(2)
+    !! coordinates of the query point
     REAL(DFP) :: dist_signed
+    !! signed distance, negative inside the triangle
   END FUNCTION
 END INTERFACE
 
@@ -1288,30 +1411,36 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         computes the nearest point on a triangle in 2D.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the nearest point on a triangle in 2D.
 !
-!# Introduction
+! Finds the point `pn` on the boundary of the triangle `t` that is
+! closest to the point `p`.
+! It also returns the distance `dist` from `p` to `pn`.
 !
-!  Parameters:
+! If `p` is inside the triangle, `pn` is still on an edge.
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
+! Formula:
+!   $$ pn = \arg\min_{q \in \partial T} \| p - q \| $$
 !
-!    Input, REAL ( kind = 8 ) P(2), the point whose nearest triangle point
-!    is to be determined.
+! Examples
 !
-!    Output, REAL ( kind = 8 ) PN(2), the nearest point to P.
+! - [test 1](|base|Triangle/examples/triangle_point_near_2d_test_1.F90)
 !
-!    Output, REAL ( kind = 8 ) DIST, the distance from the point to the
-!    triangle.
+! See also: [[triangle_point_dist_2d]]
 
 INTERFACE
   MODULE PURE SUBROUTINE triangle_point_near_2d(t, p, pn, dist)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP), INTENT(IN) :: p(2)
+    !! coordinates of the query point
     REAL(DFP), INTENT(OUT) :: pn(2)
+    !! coordinates of the nearest point on the boundary
     REAL(DFP), INTENT(OUT) :: dist
+    !! distance from `p` to `pn`
   END SUBROUTINE
 END INTERFACE
 
@@ -1319,25 +1448,36 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         "quality" of a triangle in 2D.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Computes the quality of a triangle in 2D.
 !
-!# Introduction
+! Returns a shape quality measure of the triangle `t`.
+! The value is 1 for an equilateral triangle.
+! It gets smaller as the triangle becomes thin.
+! It is 0 if two vertices coincide.
 !
-!    The quality of a triangle is 2.0 times the ratio of the radius of
-!    the inscribed circle divided by that of the circumscribed circle.
-!    An equilateral triangle achieves the maximum possible quality of 1.
+! Returns:
+!   `quality` : quality of the triangle, between 0 and 1
 !
-!  Parameters:
+! Formula:
+!   $$ Q = \frac{2r}{R} $$
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
-!    Output, REAL ( kind = 8 ) QUALITY, the quality of the triangle.
+!   Here `r` is the inradius and `R` is the circumradius.
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_quality_2d_test_1.F90)
+!
+! See also: [[triangle_inradius_2d]], [[triangle_circumradius_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_quality_2d(t) RESULT(quality)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP) :: quality
+    !! quality of the triangle
   END FUNCTION
 END INTERFACE
 
@@ -1346,33 +1486,29 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: count lattice points.
+! date: 2022-08-28
+! summary: Counts the lattice points of a right triangle.
 !
-!# Introduction
+! Returns the number of integer lattice points in the right triangle
+! with vertices `(0,0)`, `(a,0)` and `(0,b)`.
+! Points on the edges and at the vertices count.
 !
-!    The triangle is assumed to be a right triangle which, without loss
-!    of generality, has the coordinates:
+! Returns:
+!   `n` : number of lattice points
 !
-!    ( (0,0), (a,0), (0,b) )
+! Formula:
+!   $$ n = \frac{(a+1)(b+1) + \gcd(a,b) + 1}{2} $$
 !
-!    The routine returns the number of integer lattice points that appear
-!    inside the triangle or on its edges or vertices.
-!
-!    The formula for this FUNCTION occurred to me (JVB) after some thought,
-!    on 06 July 2009.
-!
-!  Parameters:
-!
-!    Input, integer ( kind = 4 ) A, B, define the vertices.
-!
-!    Output, integer ( kind = 4 ) N, the number of lattice points.
+! See also: [[triangle01_lattice_point_num_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_right_lattice_point_num_2d(a, b) RESULT(n)
     INTEGER(I4B), INTENT(IN) :: a
+    !! length of the side along the x axis, `a >= 0`
     INTEGER(I4B), INTENT(IN) :: b
+    !! length of the side along the y axis, `b >= 0`
     INTEGER(I4B) :: n
+    !! number of lattice points
   END FUNCTION
 END INTERFACE
 
@@ -1380,29 +1516,36 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         returns random points in a triangle.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Returns random points in a triangle in 2D.
 !
-!# Introduction
+! Returns `n` points drawn uniformly at random from the triangle `t`.
+! The same `seed` always gives the same points.
+! The routine does not return an updated seed.
 !
-!  Parameters:
+! Returns:
+!   `p` : sample points, one point per column
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
+! Examples
 !
-!    Input, integer ( kind = 4 ) N, the number of points to generate.
+! - [test 1](|base|Triangle/examples/triangle_sample_test_1.F90)
+! - [test 2](|base|Triangle/examples/triangle_sample_test_2.F90)
+!   checks that the samples are uniform
 !
-!    Input/output, integer ( kind = 4 ) SEED, a seed for the random
-!    number generator.
-!
-!    Output, REAL ( kind = 8 ) P(2,N), random points in the triangle.
+! See also: [[triangle_xsi_to_xy_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_sample(t, n, seed) RESULT(p)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     INTEGER(I4B), INTENT(IN) :: n
+    !! number of points, `n >= 0`
     INTEGER(I4B), INTENT(IN) :: seed
+    !! seed of the random number generator
     REAL(DFP) :: p(2, n)
+    !! XY coordinates of the sample points
   END FUNCTION
 END INTERFACE
 
@@ -1411,37 +1554,28 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:          count lattice points.
+! date: 2022-08-28
+! summary: Counts the lattice points of a scaled unit triangle.
 !
-!# Introduction
+! Returns the number of integer lattice points in the triangle with
+! vertices `(0,0)`, `(s,0)` and `(0,s)`.
+! Points on the edges and at the vertices count.
+! For `s = 1` this is the unit triangle.
 !
-!    The triangle is assumed to be the unit triangle:
+! Returns:
+!   `n` : number of lattice points
 !
-!$$
-!    ( (0,0), (1,0), (0,1) )
-!$$
+! Formula:
+!   $$ n = \frac{(s+1)(s+2)}{2} $$
 !
-!    or a copy of this triangle scaled by an integer S:
-!
-!$$
-!    ( (0,0), (S,0), (0,S) ).
-!$$
-!
-!    The routine returns the number of integer lattice points that appear
-!    inside the triangle or on its edges or vertices.
-!
-!  Parameters:
-!
-!    Input, integer ( kind = 4 ) S, the scale factor.
-!
-!    Output, integer ( kind = 4 ) N, the number of lattice points.
-!
+! See also: [[triangle_right_lattice_point_num_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle01_lattice_point_num_2d(s) RESULT(n)
     INTEGER(I4B), INTENT(IN) :: s
+    !! integer scale factor, `s >= 0`
     INTEGER(I4B) :: n
+    !! number of lattice points
   END FUNCTION
 END INTERFACE
 
@@ -1450,26 +1584,34 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:         converts from barycentric to XY coordinates in 2D.
+! date: 2022-08-28
+! summary: Converts barycentric coordinates to XY coordinates in 2D.
 !
-!# Introduction
+! Returns the XY coordinates of the point with barycentric coordinates
+! `xsi` in the triangle `t`.
+! The result is the sum of `xsi(i)` times vertex `i`.
 !
-!  Parameters:
+! @note
+! The routine does not check that the entries of `xsi` sum to 1.
+! @endnote
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
+! Returns:
+!   `p` : XY coordinates of the point
 !
-!    Input, REAL ( kind = 8 ) XSI(3), the barycentric coordinates of a point.
-!    XSI(1) + XSI(2) + XSI(3) should equal 1, but this is not checked.
+! Formula:
+!   $$ p = \sum_{i=1}^{3} \xi_i t_i $$
 !
-!    Output, REAL ( kind = 8 ) P(2), the XY coordinates of the point.
-!
+! See also: [[triangle_xy_to_xsi_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_xsi_to_xy_2d(t, xsi) RESULT(p)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP), INTENT(IN) :: xsi(3)
+    !! barycentric coordinates of the point
     REAL(DFP) :: p(2)
+    !! XY coordinates of the point
   END FUNCTION
 END INTERFACE
 
@@ -1478,27 +1620,33 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary:          converts from XY to barycentric in 2D.
+! date: 2022-08-28
+! summary: Converts XY coordinates to barycentric coordinates in 2D.
 !
-!# Introduction
+! Returns the barycentric coordinates of the point `p` in the triangle
+! `t`.
+! The coordinates sum to 1.
+! A point inside the triangle has three nonnegative coordinates.
 !
-!# Parameters:
+! @note
+! The triangle must not be degenerate.
+! The routine does not check this and divides by the signed area.
+! @endnote
 !
-!    Input, REAL ( kind = 8 ) T(2,3), the triangle vertices.
+! Returns:
+!   `xsi` : barycentric coordinates of `p`
 !
-!    Input, REAL ( kind = 8 ) P(2), the XY coordinates of a point.
-!
-!    Output, REAL ( kind = 8 ) XSI(3), the barycentric coordinates of the
-! point.
-!    XSI1 + XSI2 + XSI3 should equal 1.
-!
+! See also: [[triangle_xsi_to_xy_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_xy_to_xsi_2d(t, p) RESULT(xsi)
     REAL(DFP), INTENT(IN) :: t(:, :)
+    !! vertex coordinates, one vertex per column,
+    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
     REAL(DFP), INTENT(IN) :: p(2)
+    !! XY coordinates of the point
     REAL(DFP) :: xsi(3)
+    !! barycentric coordinates of `p`
   END FUNCTION
 END INTERFACE
 

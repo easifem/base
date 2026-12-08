@@ -16,7 +16,12 @@
 !
 
 SUBMODULE(CSRMatrix_DiagonalScalingMethods) Methods
-USE BaseMethod
+USE CSRMatrix_Method, ONLY: GetDiagonal
+USE Display_Method, ONLY: ToString
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
+USE GlobalData, ONLY: zero
+USE StringUtility, ONLY: UpperCase
 IMPLICIT NONE
 CONTAINS
 
@@ -26,7 +31,7 @@ CONTAINS
 
 MODULE PROCEDURE csrmat_DiagonalScaling_1
 REAL(DFP), ALLOCATABLE :: diag_(:)
-CALL getDiagonal(obj=obj, diag=diag_)
+CALL GetDiagonal(obj=obj, diag=diag_)
 CALL DiagonalScaling(obj=obj, diag=diag_, OPERATOR=OPERATOR, side=side)
 IF (ALLOCATED(diag_)) DEALLOCATE (diag_)
 END PROCEDURE csrmat_DiagonalScaling_1
@@ -37,20 +42,53 @@ END PROCEDURE csrmat_DiagonalScaling_1
 
 MODULE PROCEDURE csrmat_DiagonalScaling_2
 INTEGER(I4B) :: ii, jj
-CHARACTER(:), ALLOCATABLE :: op
+CHARACTER(:), ALLOCATABLE :: op, side0
 REAL(DFP) :: avar
 
+! side and OPERATOR are matched without regard to case
 IF (PRESENT(OPERATOR)) THEN
-  op = OPERATOR
+  op = UpperCase(TRIM(ADJUSTL(OPERATOR)))
 ELSE
   op = 'SQRT'
 END IF
+side0 = UpperCase(TRIM(ADJUSTL(side)))
 
-SELECT CASE (TRIM(side))
+IF (op .NE. 'SQRT' .AND. op .NE. 'NONE') THEN
+#ifdef DEBUG_VER
+  CALL ErrorMsg(msg="unknown OPERATOR = '"//op// &
+                "'; it must be SQRT or NONE; obj is not changed", &
+                file=__FILE__, routine="csrmat_DiagonalScaling_2()", &
+                line=__LINE__, unitno=stderr)
+#endif
+  RETURN
+END IF
 
-CASE ('LEFT', 'Left', 'left')
+#ifdef DEBUG_VER
+! LEFT reads diag(1:nrow), RIGHT reads diag(1:ncol), BOTH reads both
+SELECT CASE (side0)
+CASE ('LEFT')
+  ii = obj%csr%nrow
+CASE ('RIGHT')
+  ii = obj%csr%ncol
+CASE DEFAULT
+  ii = MAX(obj%csr%nrow, obj%csr%ncol)
+END SELECT
 
-  SELECT CASE (TRIM(op))
+IF (SIZE(diag) .LT. ii) THEN
+  CALL ErrorMsg(msg="SIZE(diag) = "//ToString(SIZE(diag))// &
+                " is less than "//ToString(ii)//" needed for side = "// &
+                side0//"; obj is not changed", &
+                file=__FILE__, routine="csrmat_DiagonalScaling_2()", &
+                line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+#endif
+
+SELECT CASE (side0)
+
+CASE ('LEFT')
+
+  SELECT CASE (op)
 
   CASE ('SQRT')
 
@@ -65,98 +103,92 @@ CASE ('LEFT', 'Left', 'left')
     END DO
 
   CASE ('NONE')
-    !
-    DO ii = 1, obj%csr%nrow
-      !
-      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
-        !
-        obj%A(jj) = obj%A(jj) / diag(ii)
-        !
-      END DO
-    END DO
-    !
-  END SELECT
-  !
-  !
-  !
-CASE ('RIGHT', 'Right', 'right')
-  !
-  !
-  SELECT CASE (TRIM(op))
-    !
-    !
-    !
-  CASE ('SQRT')
-    !
-    DO ii = 1, obj%csr%nrow
-      !
-      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
-        !
-        obj%A(jj) = obj%A(jj) / SQRT(ABS(diag(obj%csr%JA(jj))))
-        !
-      END DO
-    END DO
-    !
-    !
-    !
-  CASE ('NONE')
-    !
-    DO ii = 1, obj%csr%nrow
-      !
-      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
-        !
-        obj%A(jj) = obj%A(jj) / diag(obj%csr%JA(jj))
-        !
-      END DO
-    END DO
-    !
-  END SELECT
-  !
-  !
-  !
-CASE ('BOTH', 'Both', 'both')
-  !
-  !
-  SELECT CASE (TRIM(op))
-    !
-    !
-    !
-  CASE ('SQRT')
-    !
-    DO ii = 1, obj%csr%nrow
-      !
-      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
-        !
-        avar = ABS(diag(ii) * diag(obj%csr%JA(jj)))
 
+    DO ii = 1, obj%csr%nrow
+      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
+        IF (ABS(diag(ii)) .GT. zero) THEN
+          obj%A(jj) = obj%A(jj) / diag(ii)
+        END IF
+      END DO
+    END DO
+
+  CASE DEFAULT
+    ! not reached: op is checked above
+
+  END SELECT
+
+CASE ('RIGHT')
+
+  SELECT CASE (op)
+
+  CASE ('SQRT')
+
+    DO ii = 1, obj%csr%nrow
+      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
+        avar = diag(obj%csr%JA(jj))
+        IF (ABS(avar) .GT. zero) THEN
+          obj%A(jj) = obj%A(jj) / SQRT(ABS(avar))
+        END IF
+      END DO
+    END DO
+
+  CASE ('NONE')
+
+    DO ii = 1, obj%csr%nrow
+      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
+        avar = diag(obj%csr%JA(jj))
+        IF (ABS(avar) .GT. zero) THEN
+          obj%A(jj) = obj%A(jj) / avar
+        END IF
+      END DO
+    END DO
+
+  CASE DEFAULT
+    ! not reached: op is checked above
+
+  END SELECT
+
+CASE ('BOTH')
+
+  SELECT CASE (op)
+
+  CASE ('SQRT')
+
+    DO ii = 1, obj%csr%nrow
+      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
+        avar = ABS(diag(ii) * diag(obj%csr%JA(jj)))
         IF (avar .GT. zero) THEN
           obj%A(jj) = obj%A(jj) / SQRT(avar)
         END IF
-        !
       END DO
     END DO
-    !
-    !
-    !
+
   CASE ('NONE')
-    !
+
     DO ii = 1, obj%csr%nrow
-      !
       DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
-        !
-        obj%A(jj) = obj%A(jj) / diag(ii) / diag(obj%csr%JA(jj))
-        !
+        avar = diag(ii) * diag(obj%csr%JA(jj))
+        IF (ABS(avar) .GT. zero) THEN
+          obj%A(jj) = obj%A(jj) / avar
+        END IF
       END DO
     END DO
-    !
+
+  CASE DEFAULT
+    ! not reached: op is checked above
+
   END SELECT
-  !
-  !
-  !
+
+CASE DEFAULT
+#ifdef DEBUG_VER
+  CALL ErrorMsg(msg="unknown side = '"//side0// &
+                "'; it must be LEFT, RIGHT or BOTH; obj is not changed", &
+                file=__FILE__, routine="csrmat_DiagonalScaling_2()", &
+                line=__LINE__, unitno=stderr)
+#endif
+
 END SELECT
-!
-!
-!
+
 END PROCEDURE csrmat_DiagonalScaling_2
 
 !----------------------------------------------------------------------------

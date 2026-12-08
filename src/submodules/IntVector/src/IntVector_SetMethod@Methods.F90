@@ -15,12 +15,9 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
-!> author: Vikas Sharma, Ph. D.
-! date:         25 Feb 2021
-! summary:         This submodule implements set methods of [[IntVector_]]
-
 SUBMODULE(IntVector_SetMethod) Methods
-USE BaseMethod
+USE BaseType, ONLY: math => TypeMathOpt
+USE IntegerUtility, ONLY: IntRemoveDuplicates_ => RemoveDuplicates_
 IMPLICIT NONE
 CONTAINS
 
@@ -28,72 +25,107 @@ CONTAINS
 !                                                        setTotalDimension
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE IntVec_setTotalDimension
+MODULE PROCEDURE obj_SetTotalDimension
 obj%tDimension = tDimension
-END PROCEDURE IntVec_setTotalDimension
+END PROCEDURE obj_SetTotalDimension
 
 !----------------------------------------------------------------------------
 !                                                                 setMethod
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE intVec_set1
-IF (ALLOCATED(obj%val)) THEN
-  IF (SIZE(VALUE) .EQ. 1) THEN
-    obj%val(Indx) = VALUE(1)
-  ELSE
-    obj%val(Indx) = VALUE
-  END IF
+MODULE PROCEDURE obj_Set1
+#ifdef DEBUG_VER
+LOGICAL(LGT) :: isok
+#endif
+
+#ifdef DEBUG_VER
+isok = ALLOCATED(obj%val) .AND. ALL(indx .LE. obj%tsize)
+IF (.NOT. isok) RETURN
+#endif
+
+! check the size of indx and value in debug mode
+
+IF (SIZE(VALUE) .EQ. 1) THEN
+  obj%val(indx) = VALUE(1)
+ELSE
+#ifdef DEBUG_VER
+  isok = SIZE(indx) .EQ. SIZE(VALUE)
+  IF (.NOT. isok) RETURN
+#endif
+  obj%val(indx) = VALUE
 END IF
-END PROCEDURE intVec_set1
+
+END PROCEDURE obj_Set1
 
 !----------------------------------------------------------------------------
 !                                                                 setMethod
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE intVec_set2
-IF (ALLOCATED(obj%val)) THEN
-  obj%val(Indx) = VALUE
+MODULE PROCEDURE obj_Set2
+#ifdef DEBUG_VER
+LOGICAL(LGT) :: isok
+#endif
+
+#ifdef DEBUG_VER
+isok = ALLOCATED(obj%val) .AND. (indx .LE. obj%tsize)
+IF (.NOT. isok) RETURN
+#endif
+
+obj%val(indx) = VALUE
+END PROCEDURE obj_Set2
+
+!----------------------------------------------------------------------------
+!                                                                 setMethod
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_Set3
+#ifdef DEBUG_VER
+LOGICAL(LGT) :: isok
+#endif
+
+#ifdef DEBUG_VER
+isok = ALLOCATED(obj%val)
+IF (.NOT. isok) RETURN
+#endif
+
+IF (obj%tsize .GT. 0) THEN
+  obj%val(1:obj%tsize) = VALUE
 END IF
-END PROCEDURE intVec_set2
+END PROCEDURE obj_Set3
+
+!----------------------------------------------------------------------------
+!                                                                 setMethod
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_Set4
+#ifdef DEBUG_VER
+LOGICAL(LGT) :: isok
+#endif
+INTEGER(I4B) :: ii, tsize
+
+#ifdef DEBUG_VER
+isok = ALLOCATED(obj%val)
+IF (.NOT. isok) RETURN
+#endif
+
+tsize = MIN(SIZE(VALUE), obj%tsize)
+DO ii = 1, tsize
+  obj%val(ii) = VALUE(ii)
+END DO
+END PROCEDURE obj_Set4
 
 !----------------------------------------------------------------------------
 !                                                             RemoveDuplicate
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE IntVec_RemoveDuplicates_1
-! Define internal variables
-INTEGER(I4B) :: i, k, j, N
-INTEGER(I4B), ALLOCATABLE :: Res(:)
-LOGICAL(LGT) :: isok
-
-isok = ALLOCATED(obj%val)
-IF (.NOT. isok) RETURN
-
-N = SIZE(obj%val)
-isok = N .GT. 0
-IF (.NOT. isok) RETURN
-
-ALLOCATE (Res(N))
-Res = 0
-Res(1) = obj%val(1)
-k = 1
-DO i = 2, N
-  IF (.NOT. ANY(Res .EQ. obj%val(i))) THEN
-    k = k + 1
-    Res(k) = obj%val(i)
-  END IF
-END DO
-obj%val = Res(1:k)
-DEALLOCATE (Res)
-END PROCEDURE IntVec_RemoveDuplicates_1
-
-!----------------------------------------------------------------------------
-!                                                                     Repeat
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE IntVec_Repeat_1
-Ans = REPEAT(obj%val, rtimes)
-END PROCEDURE IntVec_Repeat_1
+MODULE PROCEDURE obj_RemoveDuplicates1
+INTEGER(I4B) :: tsize
+IF (ALLOCATED(obj%val)) THEN
+  CALL IntRemoveDuplicates_(obj%val(1:obj%tsize), tsize=tsize, &
+                            isSorted=math%no)
+  obj%tsize = tsize
+END IF
+END PROCEDURE obj_RemoveDuplicates1
 
 !----------------------------------------------------------------------------
 !

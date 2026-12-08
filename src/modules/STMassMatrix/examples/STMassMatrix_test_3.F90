@@ -1,0 +1,178 @@
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-02
+! summary: Space-time mass matrix with a vector coefficient rho
+!
+! The element is the same as in STMassMatrix_test_1. The coefficient is
+! the constant vector v = [1, 2]. The argument opt selects the block
+! K(k, l) that multiplies the scalar mass matrix:
+!
+! - opt = 1: K = v as a column, shape (2, 1)
+! - opt = 2: K = v as a row, shape (1, 2)
+! - opt = 3: K = diag(v)
+! - opt = 4: K = v v^T
+!
+! The result is ans((k-1)*nns+I, (l-1)*nns+J, a, b).
+
+PROGRAM main
+USE BaseType, ONLY: Constant => TypeFEVariableConstant
+USE BaseType, ONLY: DEL_NONE
+USE BaseType, ONLY: DEL_t
+USE BaseType, ONLY: FEVariable_
+USE BaseType, ONLY: STElemShapeData_
+USE BaseType, ONLY: Vector => TypeFEVariableVector
+USE FEVariable_Method, ONLY: ASSIGNMENT(=)
+USE FEVariable_Method, ONLY: NodalVariable
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
+USE STMassMatrix_Method, ONLY: STMassMatrix
+USE Test_Method, ONLY: OK
+IMPLICIT NONE
+
+REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
+REAL(DFP), PARAMETER :: v(2) = [1.0_DFP, 2.0_DFP]
+INTEGER(I4B), PARAMETER :: t1(4) = [DEL_NONE, DEL_t, DEL_NONE, DEL_t]
+INTEGER(I4B), PARAMETER :: t2(4) = [DEL_NONE, DEL_NONE, DEL_t, DEL_t]
+CHARACTER(10), PARAMETER :: names(4) = [CHARACTER(10) :: "none, none", &
+                                        "t, none", "none, t", "t, t"]
+TYPE(STElemShapeData_) :: st(2)
+TYPE(FEVariable_) :: rho
+
+CALL MakeST(st)
+rho = NodalVariable(v, Vector, Constant)
+
+! Test 1: opt = 1 to 4 for all combinations of term1 and term2
+BLOCK
+  REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
+  INTEGER(I4B) :: icase, iopt
+  CHARACTER(1) :: copt
+
+  DO iopt = 1, 4
+    WRITE (copt, "(I1)") iopt
+    DO icase = 1, 4
+      ans = STMassMatrix(test=st, trial=st, term1=t1(icase), &
+                         term2=t2(icase), rho=rho, rhorank=Vector, &
+                         opt=iopt)
+      CALL CheckAns(ans, CoefBlock(iopt), 1.0_DFP, &
+                    TimeMat(t1(icase), t2(icase)), &
+                    "opt="//copt//", "//TRIM(names(icase)))
+    END DO
+  END DO
+END BLOCK
+
+CONTAINS
+
+!> Coefficient block K(k, l) for opt
+FUNCTION CoefBlock(opt) RESULT(kk)
+  INTEGER(I4B), INTENT(IN) :: opt
+  !! 1, 2, 3 or 4
+  REAL(DFP), ALLOCATABLE :: kk(:, :)
+
+  SELECT CASE (opt)
+  CASE (1)
+    kk = RESHAPE(v, [2, 1])
+  CASE (2)
+    kk = RESHAPE(v, [1, 2])
+  CASE (3)
+    kk = RESHAPE([v(1), 0.0_DFP, 0.0_DFP, v(2)], [2, 2])
+  CASE DEFAULT
+    kk = SPREAD(v, 2, 2) * SPREAD(v, 1, 2)
+  END SELECT
+END FUNCTION CoefBlock
+
+!> Linear space-time element on [-1, 1] x [0, 1] with 2 x 2 Gauss
+! points. obj(ipt) is the shape data at time point ipt.
+SUBROUTINE MakeST(obj)
+  TYPE(STElemShapeData_), INTENT(INOUT) :: obj(:)
+  !! space-time shape data, two time points
+  REAL(DFP) :: xi(2), nmat(2, 2)
+  INTEGER(I4B) :: ipt, ips
+
+  xi = [-1.0_DFP, 1.0_DFP] / SQRT(3.0_DFP)
+  nmat(1, :) = 0.5_DFP * (1.0_DFP - xi)
+  nmat(2, :) = 0.5_DFP * (1.0_DFP + xi)
+  DO ipt = 1, 2
+    obj(ipt)%nsd = 1
+    obj(ipt)%xidim = 1
+    obj(ipt)%nns = 2
+    obj(ipt)%nips = 2
+    obj(ipt)%nnt = 2
+    obj(ipt)%N = nmat
+    obj(ipt)%ws = [1.0_DFP, 1.0_DFP]
+    obj(ipt)%js = [1.0_DFP, 1.0_DFP]
+    obj(ipt)%thickness = [1.0_DFP, 1.0_DFP]
+    obj(ipt)%T = nmat(:, ipt)
+    obj(ipt)%dTdTheta = [-0.5_DFP, 0.5_DFP]
+    obj(ipt)%wt = 1.0_DFP
+    obj(ipt)%jt = 0.5_DFP
+    ALLOCATE (obj(ipt)%dNTdt(2, 2, 2))
+    DO ips = 1, 2
+      obj(ipt)%dNTdt(:, :, ips) = &
+        RESHAPE([nmat(:, ips) * obj(ipt)%dTdTheta(1), &
+                 nmat(:, ips) * obj(ipt)%dTdTheta(2)], [2, 2]) &
+        / obj(ipt)%jt
+    END DO
+  END DO
+END SUBROUTINE MakeST
+
+!> Exact time matrix Tm(a, b) for the element of MakeST
+FUNCTION TimeMat(term1, term2) RESULT(tm)
+  INTEGER(I4B), INTENT(IN) :: term1
+  !! DEL_NONE or DEL_t on the test function
+  INTEGER(I4B), INTENT(IN) :: term2
+  !! DEL_NONE or DEL_t on the trial function
+  REAL(DFP) :: tm(2, 2)
+  REAL(DFP) :: dt(2)
+
+  dt = [-0.5_DFP, 0.5_DFP]
+  IF (term1 .EQ. DEL_NONE .AND. term2 .EQ. DEL_NONE) THEN
+    tm = RESHAPE([2.0_DFP, 1.0_DFP, 1.0_DFP, 2.0_DFP], [2, 2]) / 6.0_DFP
+  ELSE IF (term1 .EQ. DEL_t .AND. term2 .EQ. DEL_NONE) THEN
+    tm = SPREAD(dt, 2, 2)
+  ELSE IF (term1 .EQ. DEL_NONE .AND. term2 .EQ. DEL_t) THEN
+    tm = SPREAD(dt, 1, 2)
+  ELSE
+    tm = 4.0_DFP * SPREAD(dt, 2, 2) * SPREAD(dt, 1, 2)
+  END IF
+END FUNCTION TimeMat
+
+!> Checks ans((k-1)*2+I, (l-1)*2+J, a, b) = c Ms(I,J) kmat(k,l) tm(a,b)
+SUBROUTINE CheckAns(ans, kmat, c, tm, label)
+  REAL(DFP), INTENT(IN) :: ans(:, :, :, :)
+  !! result of STMassMatrix
+  REAL(DFP), INTENT(IN) :: kmat(:, :)
+  !! coefficient block, 1 x 1 for a scalar coefficient
+  REAL(DFP), INTENT(IN) :: c
+  !! scalar factor
+  REAL(DFP), INTENT(IN) :: tm(2, 2)
+  !! time matrix
+  CHARACTER(*), INTENT(IN) :: label
+  !! label of the check
+  REAL(DFP) :: ms(2, 2), ref
+  INTEGER(I4B) :: ii, jj, k, l, a, b
+  LOGICAL(LGT) :: isok
+
+  ms = RESHAPE([2.0_DFP, 1.0_DFP, 1.0_DFP, 2.0_DFP], [2, 2]) / 3.0_DFP
+  isok = ALL(SHAPE(ans) .EQ. [2 * SIZE(kmat, 1), 2 * SIZE(kmat, 2), 2, 2])
+  CALL OK(isok, label//": shape")
+  IF (.NOT. isok) RETURN
+  DO b = 1, 2
+    DO a = 1, 2
+      DO l = 1, SIZE(kmat, 2)
+        DO k = 1, SIZE(kmat, 1)
+          DO jj = 1, 2
+            DO ii = 1, 2
+              ref = c * ms(ii, jj) * kmat(k, l) * tm(a, b)
+              isok = isok .AND. ABS(ans((k - 1) * 2 + ii, &
+                                        (l - 1) * 2 + jj, a, b) - ref) &
+                     .LT. tol
+            END DO
+          END DO
+        END DO
+      END DO
+    END DO
+  END DO
+  CALL OK(isok, label//": values")
+END SUBROUTINE CheckAns
+
+END PROGRAM main

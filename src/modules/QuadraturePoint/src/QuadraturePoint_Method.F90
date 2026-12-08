@@ -16,10 +16,11 @@
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 1 March 2021
-! summary: This module contains the methods for data type [[QuadraturePoint_]]
+! summary: This module contains the methods for QuadraturePoint
 
 MODULE QuadraturePoint_Method
-USE BaseType, ONLY: QuadraturePoint_, ReferenceElement_
+USE BaseType, ONLY: QuadraturePoint_
+USE BaseType, ONLY: ReferenceElement_
 USE GlobalData, ONLY: DFP, I4B, LGT
 USE String_Class, ONLY: String
 
@@ -58,11 +59,33 @@ PUBLIC :: MdEncode
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-08-06
 ! summary:  Quadrature point name to quadrature point id
+!
+! Returns the integer id of a quadrature type, given its name.
+! The name is not case sensitive. For example, `"GaussLegendre"` and
+! `"GAUSSLEGENDRE"` give the same id.
+!
+! This function is also available under the generic name
+! `QuadraturePoint_ToInteger`.
+!
+! @note
+! An unknown name gives the id `-1`.
+! @endnote
+!
+! Returns:
+!   ans : INTEGER(I4B) - id of the quadrature type
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/QuadraturePointNameToId_test_1.F90)
+!
+! See also: [[QuadraturePointIdToName]], [[QuadraturePoint_ToChar]]
 
 INTERFACE QuadraturePoint_ToInteger
   MODULE FUNCTION QuadraturePointNameToId(name) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: name
+    !! name of the quadrature type, for example `"GaussLegendre"`
     INTEGER(I4B) :: ans
+    !! id of the quadrature type, `-1` if the name is unknown
   END FUNCTION QuadraturePointNameToId
 END INTERFACE QuadraturePoint_ToInteger
 
@@ -73,12 +96,31 @@ END INTERFACE QuadraturePoint_ToInteger
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-08-06
 ! summary: Convert Quadrature point from int id to string name
+!
+! Returns the name of a quadrature type as a `String`, given its id.
+!
+! @note
+! The routine ignores the argument `isUpper`. The name always has the
+! same letter case.
+! @endnote
+!
+! Returns:
+!   ans : TYPE(String) - name of the quadrature type
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/QuadraturePoint_ToChar_test_1.F90)
+!
+! See also: [[QuadraturePointNameToId]], [[QuadraturePoint_ToChar]]
 
 INTERFACE
   MODULE FUNCTION QuadraturePointIdToName(name, isUpper) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: name
+    !! id of the quadrature type
     TYPE(String) :: ans
+    !! name of the quadrature type
     LOGICAL, INTENT(IN), OPTIONAL :: isUpper
+    !! not used
   END FUNCTION QuadraturePointIdToName
 END INTERFACE
 
@@ -88,13 +130,33 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-06-18
-! summary:  Convert Quadrature poitn from int id to char name
+! summary:  Convert Quadrature point from int id to char name
+!
+! Returns the name of a quadrature type as a character string, given
+! its id.
+!
+! @note
+! The routine ignores the argument `isUpper`. The name always has the
+! same letter case.
+! @endnote
+!
+! Returns:
+!   ans : CHARACTER(:), ALLOCATABLE - name of the quadrature type
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/QuadraturePoint_ToChar_test_1.F90)
+!
+! See also: [[QuadraturePointNameToId]], [[QuadraturePointIdToName]]
 
 INTERFACE
   MODULE FUNCTION QuadraturePoint_ToChar(name, isUpper) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: name
+    !! id of the quadrature type
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+    !! not used
     CHARACTER(:), ALLOCATABLE :: ans
+    !! name of the quadrature type
   END FUNCTION QuadraturePoint_ToChar
 END INTERFACE
 
@@ -102,22 +164,39 @@ END INTERFACE
 !                                         QuadratureNumber@ConstructorMethods
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-03-01
+! summary: Number of quadrature points needed to integrate a given order
+!
+! Returns the number of quadrature points needed to integrate a
+! polynomial of the given `order` exactly on a reference element.
+!
+! For a quadrangle, the result is the number of points along one
+! direction. The total number of points is then `ans * ans`.
+!
+! @note
+! Supported topologies are line, triangle, quadrangle and tetrahedron.
+! For other topologies `ans` is not set. A build with `DEBUG_VER` stops
+! with an error message.
+! @endnote
+!
+! Returns:
+!   ans : INTEGER(I4B) - number of quadrature points
+!
+! See also: [[obj_Initiate5]]
+
 INTERFACE QuadratureNumber
   MODULE FUNCTION obj_QuadratureNumber1(topo, order, quadratureType) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: topo
-    !! Reference-element
+    !! topology of the reference element, for example `Line`
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of integrand
+    !! order of the integrand
     INTEGER(I4B), INTENT(IN) :: quadratureType
-    !! Type of quadrature points ! GaussLegendre ! GaussLegendreLobatto
-    !! GaussLegendreRadau ! GaussLegendreRadauLeft ! GaussLegendreRadauRight
-    !! GaussChebyshev ! GaussChebyshevLobatto ! GaussChebyshevRadau
-    !! GaussChebyshevRadauLeft ! GaussChebyshevRadauRight
+    !! id of the quadrature type, for example `GaussLegendre`,
+    !! `GaussLegendreLobatto` or `GaussChebyshev`
     INTEGER(I4B) :: ans
-    !! quadrature number
-    !! for quadrangle element ans is number of  quadrature points in x and y
-    !! so total number of quadrature points are ans*ans
+    !! number of quadrature points, along one direction for a quadrangle
   END FUNCTION obj_QuadratureNumber1
 END INTERFACE QuadratureNumber
 
@@ -126,13 +205,29 @@ END INTERFACE QuadratureNumber
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine Initiates the quadrature points
+! date: 2021-07-23
+! summary: Copies a quadrature point object into another one
+!
+! Copies `obj2` into `obj`. The copy includes `tXi` and the array
+! `points`.
+!
+! If `obj2%points` is not allocated, `obj%points` keeps its old value.
+!
+! This routine is available as `Initiate`, `Copy` and as the assignment
+! `obj = obj2`.
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/Copy_test_1.F90)
+!
+! See also: [[obj_Initiate1]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Copy(obj, obj2)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
+    !! the copy
     TYPE(QuadraturePoint_), INTENT(IN) :: obj2
+    !! the object to copy
   END SUBROUTINE obj_Copy
 END INTERFACE Initiate
 
@@ -149,17 +244,28 @@ END INTERFACE ASSIGNMENT(=)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine Initiates the quadrature points
+! date: 2021-07-23
+! summary: Initiates the quadrature points from an array of points
+!
+! Stores the given points and weights in `obj`.
+! The routine reallocates `obj%points` to the shape of `points`.
+! It sets `obj%tXi` to `SIZE(points, 1) - 1`.
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/Initiate_test_1.F90)
+!
+! See also: [[obj_Initiate2]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate1(obj, points)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
+    !! quadrature point object
     REAL(DFP), INTENT(IN) :: points(:, :)
-    !! points contains the quadrature points and weights
-    !! points( :, ipoint ) contains quadrature points and weights of ipoint
-    !! quadrature point. The last row contains the weight. The rest of the
-    !! rows contains the coordinates of quadrature.
+    !! quadrature points and weights.
+    !! `points(:, ipoint)` holds the data of point `ipoint`.
+    !! The last row is the weight.
+    !! The other rows are the coordinates.
   END SUBROUTINE obj_Initiate1
 END INTERFACE Initiate
 
@@ -168,19 +274,27 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine Initiates the quadrature points
+! date: 2021-07-23
+! summary: Allocates space for a given number of quadrature points
+!
+! Sets `obj%tXi` and allocates `obj%points` with `tXi + 1` rows and
+! `tpoints` columns. This routine does not fill in the values.
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/Initiate_test_1.F90)
+!
+! See also: [[obj_Initiate1]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate2(obj, tXi, tpoints)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
+    !! quadrature point object
     INTEGER(I4B), INTENT(IN) :: tXi
-    !! Total number of xidimension
-    !! For line tXi=1
-    !! For 2D element tXi=2
-    !! For 3D element tXi=3
+    !! dimension of the reference element: 1 for a line, 2 for a 2D
+    !! element and 3 for a 3D element
     INTEGER(I4B), INTENT(IN) :: tpoints
-    !! Total number quadrature points
+    !! total number of quadrature points
   END SUBROUTINE obj_Initiate2
 END INTERFACE Initiate
 
@@ -189,35 +303,40 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine Initiates the quadrature points
+! date: 2021-07-23
+! summary: Initiates the quadrature points of a reference element,
+!   with the quadrature type given by name
 !
-!# Introduction
+! Computes the quadrature points of `refElem` that integrate a
+! polynomial of the given `order` exactly.
+! You give the quadrature type by its name.
+! The routine converts the name to an id and calls [[obj_Initiate5]].
 !
-! We call obj_Initiate5 in this routine
+! Examples
+!
+! - [test 4](|base|QuadraturePoint/examples/Initiate_test_4.F90)
+!
+! See also: [[obj_Initiate5]], [[QuadraturePointNameToId]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE obj_Initiate3(obj, refElem, order, quadratureType, &
                                   alpha, beta, lambda)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Total number of xidimension
+    !! quadrature point object
     CLASS(ReferenceElement_), INTENT(IN) :: refElem
-    !! Reference element
+    !! reference element
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of integrand
+    !! order of the integrand
     CHARACTER(*), INTENT(IN) :: quadratureType
-    !! Type of quadrature points
-    !! "GaussLegendre" ! "GaussLegendreLobatto"
-    !! "GaussLegendreRadau", "GaussLegendreRadauLeft"
-    !! "GaussLegendreRadauRight" ! "GaussChebyshev"
-    !! "GaussChebyshevLobatto" ! "GaussChebyshevRadau",
-    !! "GaussChebyshevRadauLeft" ! "GaussChebyshevRadauRight"
+    !! name of the quadrature type, for example `"GaussLegendre"`,
+    !! `"GaussLegendreLobatto"`, `"GaussLegendreRadauLeft"`,
+    !! `"GaussChebyshev"` or `"GaussChebyshevRadauRight"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! ultraspherical parameter
   END SUBROUTINE obj_Initiate3
 END INTERFACE Initiate
 
@@ -226,32 +345,38 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine Initiates the quadrature points from number of IP
+! date: 2021-07-23
+! summary: Initiates the quadrature points of a reference element
+!   from the number of points, with the quadrature type given by name
 !
-!# Introduction
+! Computes the quadrature points of `refElem` from the number of points
+! `nips`. You give the quadrature type by its name.
+! The routine converts the name to an id. Then it calls the `Initiate`
+! routine that takes `nips` and an integer quadrature type.
 !
-! This routine is used to initiate the quadrature points from number of
-! integration points.
-! We call obj_Initiate6 in this routine
+! Examples
+!
+! - [test 4](|base|QuadraturePoint/examples/Initiate_test_4.F90)
+!
+! See also: [[obj_Initiate3]], [[QuadraturePointNameToId]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE obj_Initiate4(obj, refElem, nips, quadratureType, &
                                   alpha, beta, lambda)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Total number of xidimension
+    !! quadrature point object
     CLASS(ReferenceElement_), INTENT(IN) :: refElem
-    !! Reference element
+    !! reference element
     INTEGER(I4B), INTENT(IN) :: nips(1)
-    !! number of quadrature points
+    !! number of quadrature points in each direction
     CHARACTER(*), INTENT(IN) :: quadratureType
-    !! Total number quadrature points
+    !! name of the quadrature type, for example `"GaussLegendre"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! ultraspherical parameter
   END SUBROUTINE obj_Initiate4
 END INTERFACE Initiate
 
@@ -260,29 +385,41 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine constructs the quadrature points
+! date: 2021-07-23
+! summary: Constructs the quadrature points of a reference element
+!
+! Computes the quadrature points of `refElem` that integrate a
+! polynomial of the given `order` exactly.
+! The same `order` and the same quadrature type apply to every
+! direction.
+!
+! The domain and the nodal coordinates come from `refElem`.
+!
+! Examples
+!
+! - [test 4](|base|QuadraturePoint/examples/Initiate_test_4.F90)
+!
+! See also: [[obj_Initiate3]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE obj_Initiate5(obj, refElem, order, quadratureType, &
                                   alpha, beta, lambda)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Total number of xidimension
+    !! quadrature point object
     CLASS(ReferenceElement_), INTENT(IN) :: refElem
-    !! Reference-element
+    !! reference element
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of integrand
+    !! order of the integrand
     INTEGER(I4B), INTENT(IN) :: quadratureType
-    !! Type of quadrature points ! GaussLegendre ! GaussLegendreLobatto
-    !! GaussLegendreRadau ! GaussLegendreRadauLeft ! GaussLegendreRadauRight
-    !! GaussChebyshev ! GaussChebyshevLobatto ! GaussChebyshevRadau
-    !! GaussChebyshevRadauLeft ! GaussChebyshevRadauRight
+    !! id of the quadrature type, for example `GaussLegendre`,
+    !! `GaussLegendreLobatto`, `GaussLegendreRadauLeft` or
+    !! `GaussChebyshev`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! ultraspherical parameter
   END SUBROUTINE obj_Initiate5
 END INTERFACE Initiate
 
@@ -291,30 +428,44 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine Initiates the quadrature points
+! date: 2021-07-23
+! summary: Initiates the quadrature points of a reference element
+!   from the number of points
+!
+! Computes the quadrature points of `refElem` from the number of points
+! `nips`.
+! The same `nips`, the same quadrature type and the same parameters
+! apply to every direction.
+!
+! The element type, the domain and the nodal coordinates come from
+! `refElem`. The routine then calls [[obj_Initiate10]].
+!
+! Examples
+!
+! - [test 4](|base|QuadraturePoint/examples/Initiate_test_4.F90)
+!   quadrangle with `nips`
+!
+! See also: [[obj_Initiate10]], [[obj_Initiate5]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE obj_Initiate6(obj, refElem, nips, quadratureType, &
                                   alpha, beta, lambda)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Total number of xidimension
+    !! quadrature point object
     CLASS(ReferenceElement_), INTENT(IN) :: refElem
-    !! Reference element
+    !! reference element
     INTEGER(I4B), INTENT(IN) :: nips(1)
-    !! number of integration points
+    !! number of integration points in each direction
     INTEGER(I4B), INTENT(IN) :: quadratureType
-    !! Type of quadrature points
-    !! GaussLegendre ! GaussLegendreLobatto ! GaussLegendreRadau
-    !! GaussLegendreRadauLeft ! GaussLegendreRadauRight ! GaussChebyshev
-    !! GaussChebyshevLobatto ! GaussChebyshevRadau ! GaussChebyshevRadauLeft
-    !! GaussChebyshevRadauRight
+    !! id of the quadrature type, for example `GaussLegendre`,
+    !! `GaussLegendreLobatto`, `GaussLegendreRadauLeft` or
+    !! `GaussChebyshev`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! ultraspherical parameter
   END SUBROUTINE obj_Initiate6
 END INTERFACE Initiate
 
@@ -323,8 +474,22 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine Initiates the quadrature points
+! date: 2021-07-23
+! summary: Initiates the quadrature points of a reference element
+!   from the order of the integrand in each direction
+!
+! Computes the quadrature points of `refElem` for the orders `p`, `q`
+! and `r` in the x, y and z directions.
+! Each direction has its own quadrature type and its own Jacobi and
+! ultraspherical parameters.
+!
+! @warning
+! The submodules have no implementation of this routine. A call fails at
+! link time. Use [[obj_Initiate11]] with `refElem%name`,
+! `refElem%domainName` and `refElem%xij` instead.
+! @endwarning
+!
+! See also: [[obj_Initiate11]], [[obj_Initiate8]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE obj_Initiate7(obj, refElem, p, q, r, quadratureType1, &
@@ -333,30 +498,29 @@ INTERFACE Initiate
                                   alpha2, beta2, lambda2, &
                                   alpha3, beta3, lambda3)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Total number of xidimension
+    !! quadrature point object
     CLASS(ReferenceElement_), INTENT(IN) :: refElem
-    !! Reference-element
+    !! reference element
     INTEGER(I4B), INTENT(IN) :: p
-    !! order of integrand in x
+    !! order of the integrand in the x direction
     INTEGER(I4B), INTENT(IN) :: q
-    !! order of integrand in y
+    !! order of the integrand in the y direction
     INTEGER(I4B), INTENT(IN) :: r
-    !! order of integrand in z direction
+    !! order of the integrand in the z direction
     INTEGER(I4B), INTENT(IN) :: quadratureType1
-    !! Type of quadrature points ! GaussLegendre ! GaussLegendreLobatto
-    !! GaussLegendreRadau ! GaussLegendreRadauLeft ! GaussLegendreRadauRight
-    !! GaussChebyshev ! GaussChebyshevLobatto ! GaussChebyshevRadau
-    !! GaussChebyshevRadauLeft ! GaussChebyshevRadauRight
+    !! id of the quadrature type in the x direction, for example
+    !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussLegendreRadauLeft`
+    !! or `GaussChebyshev`
     INTEGER(I4B), INTENT(IN) :: quadratureType2
-    !! Type of quadrature points
+    !! id of the quadrature type in the y direction
     INTEGER(I4B), INTENT(IN) :: quadratureType3
-    !! Type of quadrature points
+    !! id of the quadrature type in the z direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1, beta1, lambda1
-    !! Jacobi parameter and Ultraspherical parameters
+    !! Jacobi and ultraspherical parameters in the x direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2, beta2, lambda2
-    !! Jacobi parameter and Ultraspherical parameters
+    !! Jacobi and ultraspherical parameters in the y direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha3, beta3, lambda3
-    !! Jacobi parameter and Ultraspherical parameters
+    !! Jacobi and ultraspherical parameters in the z direction
   END SUBROUTINE obj_Initiate7
 END INTERFACE Initiate
 
@@ -365,8 +529,24 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine Initiates the quadrature points
+! date: 2021-07-23
+! summary: Initiates the quadrature points of a reference element
+!   from the number of points in each direction
+!
+! Computes the quadrature points of `refElem` with `nipsx`, `nipsy`
+! and `nipsz` points in the x, y and z directions.
+! Each direction has its own quadrature type and its own Jacobi and
+! ultraspherical parameters.
+!
+! The element type, the domain and the nodal coordinates come from
+! `refElem`. The routine then calls [[obj_Initiate12]].
+!
+! Examples
+!
+! - [test 4](|base|QuadraturePoint/examples/Initiate_test_4.F90)
+!   quadrangle with 2 points in x and 3 points in y
+!
+! See also: [[obj_Initiate12]], [[obj_Initiate6]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE obj_Initiate8(obj, refElem, nipsx, nipsy, nipsz, &
@@ -375,31 +555,29 @@ INTERFACE Initiate
                                   alpha2, beta2, lambda2, &
                                   alpha3, beta3, lambda3)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Total number of xidimension
+    !! quadrature point object
     CLASS(ReferenceElement_), INTENT(IN) :: refElem
-    !! Reference element
+    !! reference element
     INTEGER(I4B), INTENT(IN) :: nipsx(1)
-    !! number of integration points in x direction
+    !! number of integration points in the x direction
     INTEGER(I4B), INTENT(IN) :: nipsy(1)
-    !! number of integration points in y direction
+    !! number of integration points in the y direction
     INTEGER(I4B), INTENT(IN) :: nipsz(1)
-    !! number of integration points in z direction
+    !! number of integration points in the z direction
     INTEGER(I4B), INTENT(IN) :: quadratureType1
-    !! Type of quadrature points
-    !! GaussLegendre ! GaussLegendreLobatto ! GaussLegendreRadau
-    !! GaussLegendreRadauLeft ! GaussLegendreRadauRight ! GaussChebyshev
-    !! GaussChebyshevLobatto ! GaussChebyshevRadau ! GaussChebyshevRadauLeft
-    !! GaussChebyshevRadauRight
+    !! id of the quadrature type in the x direction, for example
+    !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussLegendreRadauLeft`
+    !! or `GaussChebyshev`
     INTEGER(I4B), INTENT(IN) :: quadratureType2
-    !! Type of quadrature points
+    !! id of the quadrature type in the y direction
     INTEGER(I4B), INTENT(IN) :: quadratureType3
-    !! Type of quadrature points
+    !! id of the quadrature type in the z direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1, beta1, lambda1
-    !! Jacobi parameter and Ultraspherical parameter
+    !! Jacobi and ultraspherical parameters in the x direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2, beta2, lambda2
-    !! Jacobi parameter and Ultraspherical parameter
+    !! Jacobi and ultraspherical parameters in the y direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha3, beta3, lambda3
-    !! Jacobi parameter and Ultraspherical parameter
+    !! Jacobi and ultraspherical parameters in the z direction
   END SUBROUTINE obj_Initiate8
 END INTERFACE Initiate
 
@@ -409,39 +587,48 @@ END INTERFACE Initiate
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-05-21
-! summary:  This routine Initiates the quadrature points
+! summary: Initiates the quadrature points from an element type and the
+!   order of the integrand
 !
-!# Introduction
+! Computes the quadrature points of an element from its type
+! `elemType` and its domain `domainName`.
+! You do not need a reference element object.
 !
-! This routine is used to initiate the quadrature points from order of
-! of integrand.
-! This subroutine does not require formation of reference element.
-! This routine calls obj_Initiate11 method.
+! The same `order`, the same quadrature type and the same parameters
+! apply to every direction.
+!
+! This routine calls [[obj_Initiate11]].
+!
+! Examples
+!
+! - [test 2](|base|QuadraturePoint/examples/Initiate_test_2.F90)
+!   line, triangle, quadrangle and hexahedron
+!
+! See also: [[obj_Initiate5]], [[obj_Initiate10]], [[obj_Initiate11]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE obj_Initiate9(obj, elemType, domainName, order, &
                                   quadratureType, alpha, beta, lambda, xij)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Total number of xidimension
+    !! quadrature point object
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element name
+    !! element type, for example `Quadrangle4`
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain name for reference element
-    !! unit or biunit
+    !! domain of the reference element, `"UNIT"` or `"BIUNIT"`
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of integrand
+    !! order of the integrand
     INTEGER(I4B), INTENT(IN) :: quadratureType
-    !! Type of quadrature points ! GaussLegendre ! GaussLegendreLobatto
-    !! GaussLegendreRadau ! GaussLegendreRadauLeft ! GaussLegendreRadauRight
-    !! GaussChebyshev ! GaussChebyshevLobatto ! GaussChebyshevRadau
-    !! GaussChebyshevRadauLeft ! GaussChebyshevRadauRight
+    !! id of the quadrature type, for example `GaussLegendre`,
+    !! `GaussLegendreLobatto`, `GaussLegendreRadauLeft` or
+    !! `GaussChebyshev`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! ultraspherical parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+    !! nodal coordinates of the element, `xij(:, inode)` is node `inode`
   END SUBROUTINE obj_Initiate9
 END INTERFACE Initiate
 
@@ -451,48 +638,94 @@ END INTERFACE Initiate
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-05-21
-! summary:  This routine Initiates the quadrature points
+! summary: Initiates the quadrature points from an element type and the
+!   number of points
 !
-!# Introduction
+! Computes the quadrature points of an element from its type
+! `elemType` and its domain `domainName`.
+! You do not need a reference element object.
 !
-! This routine is used to initiate the quadrature points from number of
-! integration points.
-! This subroutine does not require formation of reference element.
-! This routine calls obj_Initiate12 method.
+! The same `nips`, the same quadrature type and the same parameters
+! apply to every direction.
+! For a quadrangle, `nips(1)` is the number of points along each
+! direction. The total number of points is then `nips(1) * nips(1)`.
+!
+! This routine calls [[obj_Initiate12]].
+!
+! Examples
+!
+! - [test 2](|base|QuadraturePoint/examples/Initiate_test_2.F90)
+!   quadrangle with `nips`
+!
+! See also: [[obj_Initiate9]], [[obj_Initiate12]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE obj_Initiate10(obj, elemType, domainName, nips, &
                                    quadratureType, alpha, beta, lambda, xij)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Total number of xidimension
+    !! quadrature point object
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element name
+    !! element type, for example `Quadrangle4`
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain name, reference element
-    !! unit or biunit
+    !! domain of the reference element, `"UNIT"` or `"BIUNIT"`
     INTEGER(I4B), INTENT(IN) :: nips(1)
-    !! Number of integration points
-    !! in the case of  quadrangle element nips(1) denotes the
-    !! number of quadrature points in the x and y direction
-    !! so the total number of quadrature points are nips(1)*nips(1)
+    !! number of integration points in each direction
     INTEGER(I4B), INTENT(IN) :: quadratureType
-    !! Type of quadrature points ! GaussLegendre ! GaussLegendreLobatto
-    !! GaussLegendreRadau ! GaussLegendreRadauLeft ! GaussLegendreRadauRight
-    !! GaussChebyshev ! GaussChebyshevLobatto ! GaussChebyshevRadau
-    !! GaussChebyshevRadauLeft ! GaussChebyshevRadauRight
+    !! id of the quadrature type, for example `GaussLegendre`,
+    !! `GaussLegendreLobatto`, `GaussLegendreRadauLeft` or
+    !! `GaussChebyshev`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! ultraspherical parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+    !! nodal coordinates of the element, `xij(:, inode)` is node `inode`
   END SUBROUTINE obj_Initiate10
 END INTERFACE Initiate
 
 !----------------------------------------------------------------------------
 !                                                Initiate@ConstructorMethods
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2025-05-21
+! summary: Initiates the quadrature points from an element type and the
+!   order of the integrand in each direction
+!
+! Computes the quadrature points of an element from its type
+! `elemType` and its domain `domainName`.
+! You do not need a reference element object.
+!
+! The orders of the integrand in the three directions are `p`, `q`
+! and `r`. Each direction has its own quadrature type and its own
+! Jacobi and ultraspherical parameters. For each direction, the routine
+! finds the number of points that integrate the given order exactly.
+!
+! The routine uses the direction data that the element topology needs.
+!
+! 1. Line, triangle and tetrahedron use `p` and `quadratureType1`.
+! 2. Quadrangle uses `p`, `q` and the types 1 and 2.
+! 3. Hexahedron uses all three directions.
+!
+! The array `obj%points` gets `MAX(SIZE(xij, 1), nsd) + 1` rows, where
+! `nsd` is the dimension of the element. If `xij` is absent, it gets
+! `nsd + 1` rows. The number of columns is the total number of points.
+! The value of `obj%tXi` is `SIZE(obj%points, 1) - 1`.
+!
+! @note
+! Supported topologies are line, triangle, quadrangle, tetrahedron and
+! hexahedron. For other topologies a build with `DEBUG_VER` stops with an
+! error message.
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|QuadraturePoint/examples/Initiate_test_3.F90)
+!   quadrangle and hexahedron with different orders per direction
+!
+! See also: [[obj_Initiate7]], [[obj_Initiate9]], [[obj_Initiate12]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE obj_Initiate11(obj, elemType, domainName, p, q, r, &
@@ -501,39 +734,76 @@ INTERFACE Initiate
                                    alpha2, beta2, lambda2, &
                                    alpha3, beta3, lambda3, xij)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Total number of xidimension
+    !! quadrature point object
     INTEGER(I4B), INTENT(IN) :: elemtype
-    !! Reference-element
+    !! element type, for example `Quadrangle4`
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain name
+    !! domain of the reference element, `"UNIT"` or `"BIUNIT"`
     INTEGER(I4B), INTENT(IN) :: p
-    !! order of integrand in x
+    !! order of the integrand in the x direction
     INTEGER(I4B), INTENT(IN) :: q
-    !! order of integrand in y
+    !! order of the integrand in the y direction
     INTEGER(I4B), INTENT(IN) :: r
-    !! order of integrand in z direction
+    !! order of the integrand in the z direction
     INTEGER(I4B), INTENT(IN) :: quadratureType1
-    !! Type of quadrature points ! GaussLegendre ! GaussLegendreLobatto
-    !! GaussLegendreRadau ! GaussLegendreRadauLeft ! GaussLegendreRadauRight
-    !! GaussChebyshev ! GaussChebyshevLobatto ! GaussChebyshevRadau
-    !! GaussChebyshevRadauLeft ! GaussChebyshevRadauRight
+    !! id of the quadrature type in the x direction, for example
+    !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussLegendreRadauLeft`
+    !! or `GaussChebyshev`
     INTEGER(I4B), INTENT(IN) :: quadratureType2
-    !! Type of quadrature points
+    !! id of the quadrature type in the y direction
     INTEGER(I4B), INTENT(IN) :: quadratureType3
-    !! Type of quadrature points
+    !! id of the quadrature type in the z direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1, beta1, lambda1
-    !! Jacobi parameter and Ultraspherical parameters
+    !! Jacobi and ultraspherical parameters in the x direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2, beta2, lambda2
-    !! Jacobi parameter and Ultraspherical parameters
+    !! Jacobi and ultraspherical parameters in the y direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha3, beta3, lambda3
-    !! Jacobi parameter and Ultraspherical parameters
+    !! Jacobi and ultraspherical parameters in the z direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+    !! nodal coordinates of the element, `xij(:, inode)` is node `inode`
   END SUBROUTINE obj_Initiate11
 END INTERFACE Initiate
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2025-05-21
+! summary: Initiates the quadrature points from an element type and the
+!   number of points in each direction
+!
+! Computes the quadrature points of an element from its type
+! `elemType` and its domain `domainName`.
+! You do not need a reference element object.
+!
+! The numbers of points in the three directions are `nipsx`, `nipsy`
+! and `nipsz`. Each direction has its own quadrature type and its own
+! Jacobi and ultraspherical parameters.
+!
+! The routine uses the direction data that the element topology needs.
+!
+! 1. Line, triangle and tetrahedron use `nipsx` and `quadratureType1`.
+! 2. Quadrangle uses `nipsx`, `nipsy` and the types 1 and 2.
+! 3. Hexahedron uses all three directions.
+!
+! The array `obj%points` gets `MAX(SIZE(xij, 1), nsd) + 1` rows, where
+! `nsd` is the dimension of the element. If `xij` is absent, it gets
+! `nsd + 1` rows. The number of columns is the total number of points.
+! The value of `obj%tXi` is `SIZE(obj%points, 1) - 1`.
+!
+! @note
+! Supported topologies are line, triangle, quadrangle, tetrahedron and
+! hexahedron. For other topologies a build with `DEBUG_VER` stops with an
+! error message.
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|QuadraturePoint/examples/Initiate_test_3.F90)
+!   quadrangle and hexahedron with different `nips` per direction
+!
+! See also: [[obj_Initiate8]], [[obj_Initiate10]], [[obj_Initiate11]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE obj_Initiate12(obj, elemType, domainName, nipsx, nipsy, &
@@ -542,35 +812,33 @@ INTERFACE Initiate
                                    alpha2, beta2, lambda2, &
                                    alpha3, beta3, lambda3, xij)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Total number of xidimension
+    !! quadrature point object
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! element type, for example `Quadrangle4`
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain name
+    !! domain of the reference element, `"UNIT"` or `"BIUNIT"`
     INTEGER(I4B), INTENT(IN) :: nipsx(1)
-    !! number of integration points in x direction
+    !! number of integration points in the x direction
     INTEGER(I4B), INTENT(IN) :: nipsy(1)
-    !! number of integration points in y direction
+    !! number of integration points in the y direction
     INTEGER(I4B), INTENT(IN) :: nipsz(1)
-    !! number of integration points in z direction
+    !! number of integration points in the z direction
     INTEGER(I4B), INTENT(IN) :: quadratureType1
-    !! Type of quadrature points
-    !! GaussLegendre ! GaussLegendreLobatto ! GaussLegendreRadau
-    !! GaussLegendreRadauLeft ! GaussLegendreRadauRight ! GaussChebyshev
-    !! GaussChebyshevLobatto ! GaussChebyshevRadau ! GaussChebyshevRadauLeft
-    !! GaussChebyshevRadauRight
+    !! id of the quadrature type in the x direction, for example
+    !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussLegendreRadauLeft`
+    !! or `GaussChebyshev`
     INTEGER(I4B), INTENT(IN) :: quadratureType2
-    !! Type of quadrature points
+    !! id of the quadrature type in the y direction
     INTEGER(I4B), INTENT(IN) :: quadratureType3
-    !! Type of quadrature points
+    !! id of the quadrature type in the z direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1, beta1, lambda1
-    !! Jacobi parameter and Ultraspherical parameter
+    !! Jacobi and ultraspherical parameters in the x direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2, beta2, lambda2
-    !! Jacobi parameter and Ultraspherical parameter
+    !! Jacobi and ultraspherical parameters in the y direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha3, beta3, lambda3
-    !! Jacobi parameter and Ultraspherical parameter
+    !! Jacobi and ultraspherical parameters in the z direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! coordinates of reference element
+    !! nodal coordinates of the element, `xij(:, inode)` is node `inode`
   END SUBROUTINE obj_Initiate12
 END INTERFACE Initiate
 
@@ -579,13 +847,30 @@ END INTERFACE Initiate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine Initiate an instance of quadrature points
+! date: 2021-07-23
+! summary: Returns a new quadrature point object built from an array
+!
+! Returns a `QuadraturePoint_` object that holds a copy of `points`.
+! Its `tXi` is `SIZE(points, 1) - 1`.
+!
+! Returns:
+!   obj : `TYPE(QuadraturePoint_)` - the new object
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/QuadraturePoint_test_1.F90)
+!
+! See also: [[quad_Constructor_1]], [[obj_Initiate1]]
 
 INTERFACE QuadraturePoint
   MODULE PURE FUNCTION quad_Constructor1(points) RESULT(obj)
     TYPE(QuadraturePoint_) :: obj
+    !! the new quadrature point object
     REAL(DFP), INTENT(IN) :: points(:, :)
+    !! quadrature points and weights.
+    !! `points(:, ipoint)` holds the data of point `ipoint`.
+    !! The last row is the weight.
+    !! The other rows are the coordinates.
   END FUNCTION quad_Constructor1
 END INTERFACE QuadraturePoint
 
@@ -594,13 +879,35 @@ END INTERFACE QuadraturePoint
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
+! date: 2021-07-23
 ! summary: Returns a pointer to a newly created instance of quadrature points
+!
+! Allocates a new `QuadraturePoint_` object and returns a pointer to it.
+! The object holds a copy of `points`.
+! Its `tXi` is `SIZE(points, 1) - 1`.
+!
+! @note
+! The caller owns the pointer. Deallocate it when it is no longer needed.
+! @endnote
+!
+! Returns:
+!   obj : `TYPE(QuadraturePoint_), POINTER` - the new object
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/QuadraturePoint_test_1.F90)
+!
+! See also: [[quad_Constructor1]]
 
 INTERFACE QuadraturePoint_Pointer
   MODULE PURE FUNCTION quad_Constructor_1(points) RESULT(obj)
     TYPE(QuadraturePoint_), POINTER :: obj
+    !! pointer to the new quadrature point object
     REAL(DFP), INTENT(IN) :: points(:, :)
+    !! quadrature points and weights.
+    !! `points(:, ipoint)` holds the data of point `ipoint`.
+    !! The last row is the weight.
+    !! The other rows are the coordinates.
   END FUNCTION quad_Constructor_1
 END INTERFACE QuadraturePoint_Pointer
 
@@ -609,12 +916,23 @@ END INTERFACE QuadraturePoint_Pointer
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
+! date: 2021-07-23
 ! summary: Deallocates the data stored inside the quadrature point
+!
+! Deallocates `obj%points` when it holds data.
+! Then it sets `obj%tXi` to `-1`.
+! It is safe to call this routine on an empty object.
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/Deallocate_test_1.F90)
+!
+! See also: [[obj_Initiate1]]
 
 INTERFACE DEALLOCATE
   MODULE PURE SUBROUTINE quad_Deallocate(obj)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
+    !! quadrature point object
   END SUBROUTINE quad_Deallocate
 END INTERFACE DEALLOCATE
 
@@ -623,14 +941,34 @@ END INTERFACE DEALLOCATE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine returns the size of obj%points,
+! date: 2021-07-23
+! summary: Returns the size of `obj%points` along one dimension
+!
+! Returns the extent of `obj%points` along dimension `dims`.
+! Dimension 1 is the number of rows, which is `obj%tXi + 1`.
+! Dimension 2 is the number of quadrature points.
+!
+! @note
+! `obj%points` must already exist. Call [[obj_Initiate1]] first.
+! @endnote
+!
+! Returns:
+!   ans : `INTEGER(I4B)` - extent of `obj%points` along `dims`
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/Size_test_1.F90)
+!
+! See also: [[obj_GetTotalQuadraturePoints1]]
 
 INTERFACE SIZE
   MODULE PURE FUNCTION obj_Size(obj, dims) RESULT(ans)
     TYPE(QuadraturePoint_), INTENT(IN) :: obj
+    !! quadrature point object
     INTEGER(I4B), INTENT(IN) :: dims
+    !! dimension of `obj%points`: 1 for rows, 2 for columns
     INTEGER(I4B) :: ans
+    !! extent of `obj%points` along `dims`
   END FUNCTION obj_Size
 END INTERFACE SIZE
 
@@ -639,19 +977,63 @@ END INTERFACE SIZE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine returns total number of quadrature points
+! date: 2021-07-23
+! summary: Returns the number of quadrature points stored in an object
+!
+! Returns the number of columns of `obj%points`.
+! Each column holds one quadrature point.
+!
+! Returns:
+!   ans : `INTEGER(I4B)` - number of quadrature points
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/GetTotalQuadraturePoints_test_1.F90)
+!
+! See also: [[obj_GetTotalQuadraturePoints2]], [[obj_Size]]
 
 INTERFACE GetTotalQuadraturepoints
   MODULE PURE FUNCTION obj_GetTotalQuadraturePoints1(obj) RESULT(ans)
     TYPE(QuadraturePoint_), INTENT(IN) :: obj
+    !! quadrature point object
     INTEGER(I4B) :: ans
+    !! number of quadrature points
   END FUNCTION obj_GetTotalQuadraturePoints1
 END INTERFACE GetTotalQuadraturepoints
 
 !----------------------------------------------------------------------------
-!
+!                                       GetTotalQuadraturePoints@GetMethods
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-07-23
+! summary: Returns the number of quadrature points of an element
+!
+! Returns how many quadrature points a rule of the given orders and
+! types has on the element `elemType`.
+! The routine does not need an object.
+!
+! The element shape decides which arguments the routine reads.
+!
+! - Line, triangle and tetrahedron use `p` and `quadratureType1`.
+! - Quadrangle uses `p`, `q`, `quadratureType1` and `quadratureType2`.
+!   The result is the product of the point counts in the two directions.
+! - Hexahedron uses `p`, `q`, `r` and all three quadrature types.
+!   The result is the product of the point counts in the three
+!   directions.
+!
+! @note
+! Prism and pyramid are not supported. For them `ans` is not set.
+! @endnote
+!
+! Returns:
+!   ans : `INTEGER(I4B)` - number of quadrature points
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/GetTotalQuadraturePoints_test_1.F90)
+!
+! See also: [[obj_GetTotalQuadraturePoints1]]
 
 INTERFACE GetTotalQuadraturePoints
   MODULE FUNCTION obj_GetTotalQuadraturePoints2(elemType, p, q, r, &
@@ -659,23 +1041,23 @@ INTERFACE GetTotalQuadraturePoints
                                                 quadratureType2, &
                                                 quadratureType3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemtype
-    !! Reference-element
+    !! element type, for example `Line2` or `Quadrangle4`
     INTEGER(I4B), INTENT(IN) :: p
-    !! order of integrand in x
+    !! order of the integrand in the x direction
     INTEGER(I4B), INTENT(IN) :: q
-    !! order of integrand in y
+    !! order of the integrand in the y direction
     INTEGER(I4B), INTENT(IN) :: r
-    !! order of integrand in z direction
+    !! order of the integrand in the z direction
     INTEGER(I4B), INTENT(IN) :: quadratureType1
-    !! Type of quadrature points: GaussLegendre, GaussLegendreLobatto
-    !! GaussLegendreRadau, GaussLegendreRadauLeft, GaussLegendreRadauRight
-    !! GaussChebyshev, GaussChebyshevLobatto, GaussChebyshevRadau
-    !! GaussChebyshevRadauLeft, GaussChebyshevRadauRight
+    !! quadrature type in the x direction, for example `GaussLegendre`,
+    !! `GaussLegendreLobatto`, `GaussLegendreRadauLeft`,
+    !! `GaussLegendreRadauRight` or a `GaussChebyshev` type
     INTEGER(I4B), INTENT(IN) :: quadratureType2
-    !! Type of quadrature points
+    !! quadrature type in the y direction
     INTEGER(I4B), INTENT(IN) :: quadratureType3
-    !! Type of quadrature points
+    !! quadrature type in the z direction
     INTEGER(I4B) :: ans
+    !! number of quadrature points
   END FUNCTION obj_GetTotalQuadraturePoints2
 END INTERFACE GetTotalQuadraturePoints
 
@@ -684,18 +1066,29 @@ END INTERFACE GetTotalQuadraturePoints
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine returns quadrature points
+! date: 2021-07-23
+! summary: Returns the coordinates and weight of one quadrature point
+!
+! Returns the coordinates and the weight of quadrature point `num`.
+! The routine first sets `points` to zero.
+! Then it writes the first `obj%tXi` coordinates.
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/GetQuadraturePoints_test_1.F90)
+!
+! See also: [[obj_GetQuadraturePoints2]], [[obj_GetQuadraturePoints1_]]
 
 INTERFACE GetQuadraturePoints
   MODULE PURE SUBROUTINE obj_GetQuadraturePoints1(obj, points, weights, num)
     TYPE(QuadraturePoint_), INTENT(IN) :: obj
+    !! quadrature point object
     REAL(DFP), INTENT(INOUT) :: points(3)
-    !! [xi, eta, zeta]
+    !! coordinates `[xi, eta, zeta]` of the point
     REAL(DFP), INTENT(INOUT) :: weights
-    !! weights
+    !! weight of the point
     INTEGER(I4B), INTENT(IN) :: num
-    !! quadrature number
+    !! index of the quadrature point, from 1 to the number of points
   END SUBROUTINE obj_GetQuadraturePoints1
 END INTERFACE GetQuadraturePoints
 
@@ -704,16 +1097,29 @@ END INTERFACE GetQuadraturePoints
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary: This routine returns total number of quadrature points
+! date: 2021-07-23
+! summary: Returns the coordinates and weights of all quadrature points
+!
+! Returns the coordinates and the weights of all quadrature points.
+! The routine allocates `points` with shape `(3, n)`.
+! Here `n` is the number of quadrature points.
+! It allocates `weights` with size `n`.
+! Only the first `obj%tXi` rows of `points` hold coordinates.
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/GetQuadraturePoints_test_1.F90)
+!
+! See also: [[obj_GetQuadraturePoints1]], [[obj_GetQuadraturePoints1_]]
 
 INTERFACE GetQuadraturePoints
   MODULE PURE SUBROUTINE obj_GetQuadraturePoints2(obj, points, weights)
     TYPE(QuadraturePoint_), INTENT(IN) :: obj
+    !! quadrature point object
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: points(:, :)
-    !! Point( :, j ) = [xi, eta, zeta] of jth quadrature point
+    !! `points(:, j)` is `[xi, eta, zeta]` of the jth quadrature point
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: weights(:)
-    !! Weight(j) weight of jth quadrature point
+    !! `weights(j)` is the weight of the jth quadrature point
   END SUBROUTINE obj_GetQuadraturePoints2
 END INTERFACE GetQuadraturePoints
 
@@ -723,19 +1129,41 @@ END INTERFACE GetQuadraturePoints
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-07-07
-! summary: This routine returns total number of quadrature points
+! summary: Writes all quadrature points and weights into given arrays
+!
+! Writes the coordinates and the weights of all quadrature points into
+! `points` and `weights`.
+! It does not allocate them.
+! It returns the number of rows and columns written in `nrow` and `ncol`.
+!
+! @note
+! `points` must have at least 3 rows and `ncol` columns.
+! `weights` must have at least `ncol` entries.
+! @endnote
+!
+! The routine writes only the first `obj%tXi` rows of `points`.
+! It sets `nrow` to 3.
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/GetQuadraturePoints__test_1.F90)
+!
+! See also: [[obj_GetQuadraturePoints2]], [[obj_GetQuadratureWeights1_]]
 
 INTERFACE GetQuadraturePoints_
   MODULE PURE SUBROUTINE obj_GetQuadraturePoints1_(obj, points, weights, &
                                                    nrow, ncol)
     TYPE(QuadraturePoint_), INTENT(IN) :: obj
+    !! quadrature point object
     REAL(DFP), INTENT(INOUT) :: points(:, :)
-    !! Point( :, j ) = [xi, eta, zeta] of jth quadrature point
+    !! `points(:, j)` is `[xi, eta, zeta]` of the jth quadrature point
     REAL(DFP), INTENT(INOUT) :: weights(:)
-    !! Weight(j) weight of jth quadrature point
+    !! `weights(j)` is the weight of the jth quadrature point
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns
-    !! ncol is number of columns in points and weights
+    !! number of rows and columns written in `points`.
+    !! `nrow` is always 3.
+    !! `ncol` is the number of quadrature points.
+    !! It is also the number of entries written in `weights`.
   END SUBROUTINE obj_GetQuadraturePoints1_
 END INTERFACE GetQuadraturePoints_
 
@@ -745,15 +1173,31 @@ END INTERFACE GetQuadraturePoints_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-07-07
-! summary: This routine returns the quadrature weights
+! summary: Writes the quadrature weights into a given array
+!
+! Writes the weights of all quadrature points into `weights`.
+! It does not allocate `weights`.
+! It returns the number of weights written in `tsize`.
+!
+! @note
+! `weights` must have at least as many entries as there are quadrature
+! points.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/GetQuadratureWeights__test_1.F90)
+!
+! See also: [[obj_GetQuadraturePoints1_]]
 
 INTERFACE GetQuadratureWeights_
   MODULE PURE SUBROUTINE obj_GetQuadratureWeights1_(obj, weights, tsize)
     TYPE(QuadraturePoint_), INTENT(IN) :: obj
+    !! quadrature point object
     REAL(DFP), INTENT(INOUT) :: weights(:)
-    !! Weight(j) weight of jth quadrature point
+    !! `weights(j)` is the weight of the jth quadrature point
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! The number of data written in weights
+    !! number of entries written in `weights`
   END SUBROUTINE obj_GetQuadratureWeights1_
 END INTERFACE GetQuadratureWeights_
 
@@ -762,8 +1206,34 @@ END INTERFACE GetQuadratureWeights_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 1 Nov 2022
-! summary:         Performs outerproduct of quadrature points
+! date: 2022-11-01
+! summary: Builds 2D quadrature points from two sets of 1D points
+!
+! Returns the tensor product of two 1D quadrature rules.
+! It pairs each point of `obj1` with each point of `obj2`.
+! The result has `n1 * n2` points, where `n1` and `n2` are the numbers
+! of points of `obj1` and `obj2`.
+!
+! For the point pair `(i, j)`:
+!
+! 1. The first coordinate is the coordinate of point `i` of `obj1`.
+! 2. The second coordinate is the coordinate of point `j` of `obj2`.
+! 3. The weight is the product of the two weights.
+!
+! The points of `obj1` vary slowest in the result.
+!
+! @note
+! `obj1` and `obj2` must be 1D rules, so `obj%points` has 2 rows.
+! @endnote
+!
+! Returns:
+!   ans : `TYPE(QuadraturePoint_)` - 2D quadrature points
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/Outerprod_test_1.F90)
+!
+! See also: [[obj_Initiate1]]
 
 INTERFACE Outerprod
   MODULE PURE FUNCTION obj_Outerprod(obj1, obj2) RESULT(ans)
@@ -772,7 +1242,7 @@ INTERFACE Outerprod
     CLASS(QuadraturePoint_), INTENT(IN) :: obj2
     !! quadrature points in 1D
     TYPE(QuadraturePoint_) :: ans
-    !! quadrature points in 2D
+    !! quadrature points in 2D, `ans%tXi` is 2
   END FUNCTION obj_Outerprod
 END INTERFACE Outerprod
 
@@ -781,14 +1251,28 @@ END INTERFACE Outerprod
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary:  Display the content of quadrature point
+! date: 2021-07-23
+! summary: Displays the content of a quadrature point object
+!
+! Prints the message `msg`.
+! Then it prints `obj%points` and `obj%tXi`.
+! If `obj%points` is not allocated, it prints only the message.
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/Display_test_1.F90)
+!
+! See also: [[obj_MdEncode]]
 
 INTERFACE Display
   MODULE SUBROUTINE obj_Display(obj, msg, unitno)
     CLASS(QuadraturePoint_), INTENT(IN) :: obj
+    !! quadrature point object
     CHARACTER(*), INTENT(IN) :: msg
+    !! message printed before the content
     INTEGER(I4B), INTENT(IN), OPTIONAL :: unitno
+    !! unit number of the output file.
+    !! The default is the unit the display routine of `obj%points` uses.
   END SUBROUTINE obj_Display
 END INTERFACE Display
 
@@ -797,13 +1281,33 @@ END INTERFACE Display
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 23 July 2021
-! summary:  Display the content of quadrature point
+! date: 2021-07-23
+! summary: Encodes the quadrature points as a markdown table
+!
+! Returns a markdown table of `obj%points`.
+! Each column is one quadrature point with the header `p1`, `p2`, and so
+! on.
+! The coordinate rows have the labels `x1`, `x2`, and so on.
+! The last row has the label `w` and holds the weights.
+!
+! If `obj%points` is not allocated, the result is an empty string.
+!
+! Returns:
+!   ans : `TYPE(String)` - markdown table
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/Display_test_1.F90)
+!   shows the table and the empty case
+!
+! See also: [[obj_Display]]
 
 INTERFACE MdEncode
   MODULE FUNCTION obj_MdEncode(obj) RESULT(ans)
     CLASS(QuadraturePoint_), INTENT(IN) :: obj
+    !! quadrature point object
     TYPE(String) :: ans
+    !! markdown table
   END FUNCTION obj_MdEncode
 END INTERFACE MdEncode
 
@@ -1045,14 +1549,32 @@ END INTERFACE MdEncode
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-05-21
-! summary:  This routine Initiates the quadrature points
+! summary: Builds the quadrature points on one face of a cell from the
+! order of the integrand
 !
-!# Introduction
+! Builds a quadrature rule on the face `localFaceNumber` of a cell.
+! It returns the rule twice.
 !
-! This routine is used to initiate the quadrature points from order of
-! of integrand.
-! This subroutine does not require formation of reference element.
-! This routine calls obj_Initiate11 method.
+! 1. `facetQuad` holds the 1D rule on the face, on the interval [-1, 1].
+! 2. `obj` holds the same points mapped to the face of the cell.
+!
+! The same `order` and `quadratureType` apply in every direction.
+! The routine needs only the vertex coordinates `xij`, not a reference
+! element object.
+!
+! The routine handles triangle and quadrangle cells.
+! For other element shapes it leaves `obj` and `facetQuad` unchanged.
+! Debug builds stop with an error instead.
+!
+! @note
+! `domainName` is not used.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/InitiateFacetQuadrature_test_1.F90)
+!
+! See also: [[obj_InitiateFacetQuadrature3]]
 
 INTERFACE InitiateFacetQuadrature
   MODULE SUBROUTINE obj_InitiateFacetQuadrature1(obj, facetQuad, &
@@ -1061,23 +1583,24 @@ INTERFACE InitiateFacetQuadrature
                                                  quadratureType, &
                                                  alpha, beta, lambda, xij)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Quadrature point in the cell
+    !! quadrature points on the face, in the coordinates of the cell.
+    !! `obj%points` has `nsd + 1` rows, the last row holds the weights.
     TYPE(QuadraturePoint_), INTENT(INOUT) :: facetQuad
-    !! Quadrature point on the local face
+    !! quadrature points of the 1D face rule on [-1, 1].
+    !! `facetQuad%points` has 2 rows, the last row holds the weights.
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
-    !! local face number
+    !! local face number in the cell, starting from 1
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element name
+    !! element type of the cell, for example `Triangle3` or `Quadrangle4`
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain name for reference element
-    !! unit or biunit
+    !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
+    !! The routine does not use it.
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of integrand
+    !! order of the integrand
     INTEGER(I4B), INTENT(IN) :: quadratureType
-    !! Type of quadrature points ! GaussLegendre ! GaussLegendreLobatto
-    !! GaussLegendreRadau ! GaussLegendreRadauLeft ! GaussLegendreRadauRight
-    !! GaussChebyshev ! GaussChebyshevLobatto ! GaussChebyshevRadau
-    !! GaussChebyshevRadauLeft ! GaussChebyshevRadauRight
+    !! quadrature type, for example `GaussLegendre`,
+    !! `GaussLegendreLobatto`, `GaussLegendreRadauLeft`,
+    !! `GaussLegendreRadauRight` or a `GaussChebyshev` type
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -1085,6 +1608,8 @@ INTERFACE InitiateFacetQuadrature
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
     !! Ultraspherical parameter
     REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates of the cell, one vertex per column.
+    !! The shape is `nsd` by the number of vertices.
   END SUBROUTINE obj_InitiateFacetQuadrature1
 END INTERFACE InitiateFacetQuadrature
 
@@ -1094,7 +1619,21 @@ END INTERFACE InitiateFacetQuadrature
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-05-21
-! summary: This routine Initiates the quadrature points
+! summary: Builds the quadrature points on one face of a cell from the
+! number of points
+!
+! Builds a quadrature rule on the face `localFaceNumber` of a cell.
+! The caller gives the number of points `nips` instead of the order.
+! The same `nips` and `quadratureType` apply in every direction.
+!
+! The routine forwards the call to [[obj_InitiateFacetQuadrature4]].
+!
+! @warning
+! [[obj_InitiateFacetQuadrature4]] has no implementation yet.
+! The routine currently leaves `obj` and `facetQuad` unchanged.
+! @endwarning
+!
+! See also: [[obj_InitiateFacetQuadrature1]]
 
 INTERFACE InitiateFacetQuadrature
   MODULE SUBROUTINE obj_InitiateFacetQuadrature2(obj, facetQuad, &
@@ -1103,26 +1642,21 @@ INTERFACE InitiateFacetQuadrature
                                                  quadratureType, alpha, &
                                                  beta, lambda, xij)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Quadrature point in the cell
+    !! quadrature points on the face, in the coordinates of the cell
     TYPE(QuadraturePoint_), INTENT(INOUT) :: facetQuad
-    !! Quadrature point on the local facet
+    !! quadrature points of the 1D face rule on [-1, 1]
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
-    !! local face number
+    !! local face number in the cell, starting from 1
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element name
+    !! element type of the cell, for example `Triangle3` or `Quadrangle4`
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain name, reference element
-    !! unit or biunit
+    !! domain of the reference element, `"UNIT"` or `"BIUNIT"`
     INTEGER(I4B), INTENT(IN) :: nips(1)
-    !! Number of integration points
-    !! in the case of  quadrangle element nips(1) denotes the
-    !! number of quadrature points in the x and y direction
-    !! so the total number of quadrature points are nips(1)*nips(1)
+    !! number of integration points in each direction
     INTEGER(I4B), INTENT(IN) :: quadratureType
-    !! Type of quadrature points ! GaussLegendre ! GaussLegendreLobatto
-    !! GaussLegendreRadau ! GaussLegendreRadauLeft ! GaussLegendreRadauRight
-    !! GaussChebyshev ! GaussChebyshevLobatto ! GaussChebyshevRadau
-    !! GaussChebyshevRadauLeft ! GaussChebyshevRadauRight
+    !! quadrature type, for example `GaussLegendre`,
+    !! `GaussLegendreLobatto`, `GaussLegendreRadauLeft`,
+    !! `GaussLegendreRadauRight` or a `GaussChebyshev` type
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -1130,12 +1664,45 @@ INTERFACE InitiateFacetQuadrature
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
     !! Ultraspherical parameter
     REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates of the cell, one vertex per column.
+    !! The shape is `nsd` by the number of vertices.
   END SUBROUTINE obj_InitiateFacetQuadrature2
 END INTERFACE InitiateFacetQuadrature
 
 !----------------------------------------------------------------------------
 !                              InitiateFacetQuadrature@FacetQuadratureMethods
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2025-05-21
+! summary: Builds the quadrature points on one face of a cell, with an
+! order and a quadrature type for each direction
+!
+! Builds a quadrature rule on the face `localFaceNumber` of a cell.
+! It returns the rule twice.
+!
+! 1. `facetQuad` holds the 1D rule on the face, on the interval [-1, 1].
+! 2. `obj` holds the same points mapped to the face of the cell.
+!
+! The routine handles triangle and quadrangle cells.
+! A face of these cells is a line.
+! The routine reads only `p`, `quadratureType1`, `alpha1`, `beta1`
+! and `lambda1`.
+! It ignores the arguments for the second and third direction.
+!
+! For other element shapes it leaves `obj` and `facetQuad` unchanged.
+! Debug builds stop with an error instead.
+!
+! @note
+! `domainName` is not used.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/InitiateFacetQuadrature_test_1.F90)
+!   calls this routine through [[obj_InitiateFacetQuadrature1]]
+!
+! See also: [[obj_InitiateFacetQuadrature1]]
 
 INTERFACE InitiateFacetQuadrature
   MODULE SUBROUTINE obj_InitiateFacetQuadrature3(obj, facetQuad, &
@@ -1149,43 +1716,63 @@ INTERFACE InitiateFacetQuadrature
                                                  alpha3, beta3, lambda3, &
                                                  xij)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Quadrature point in the cell
+    !! quadrature points on the face, in the coordinates of the cell.
+    !! `obj%points` has `nsd + 1` rows, the last row holds the weights.
     TYPE(QuadraturePoint_), INTENT(INOUT) :: facetQuad
-    !! Quadrature point on the local face element
+    !! quadrature points of the 1D face rule on [-1, 1].
+    !! `facetQuad%points` has 2 rows, the last row holds the weights.
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
-    !! local facet number
+    !! local face number in the cell, starting from 1
     INTEGER(I4B), INTENT(IN) :: elemtype
-    !! Reference-element
+    !! element type of the cell, for example `Triangle3` or `Quadrangle4`
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain name
+    !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
+    !! The routine does not use it.
     INTEGER(I4B), INTENT(IN) :: p
-    !! order of integrand in x
+    !! order of the integrand in the x direction
     INTEGER(I4B), INTENT(IN) :: q
-    !! order of integrand in y
+    !! order of the integrand in the y direction, not used
     INTEGER(I4B), INTENT(IN) :: r
-    !! order of integrand in z direction
+    !! order of the integrand in the z direction, not used
     INTEGER(I4B), INTENT(IN) :: quadratureType1
-    !! Type of quadrature points ! GaussLegendre ! GaussLegendreLobatto
-    !! GaussLegendreRadau ! GaussLegendreRadauLeft ! GaussLegendreRadauRight
-    !! GaussChebyshev ! GaussChebyshevLobatto ! GaussChebyshevRadau
-    !! GaussChebyshevRadauLeft ! GaussChebyshevRadauRight
+    !! quadrature type of the face rule, for example `GaussLegendre`,
+    !! `GaussLegendreLobatto`, `GaussLegendreRadauLeft`,
+    !! `GaussLegendreRadauRight` or a `GaussChebyshev` type
     INTEGER(I4B), INTENT(IN) :: quadratureType2
-    !! Type of quadrature points
+    !! quadrature type in the y direction, not used
     INTEGER(I4B), INTENT(IN) :: quadratureType3
-    !! Type of quadrature points
+    !! quadrature type in the z direction, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1, beta1, lambda1
-    !! Jacobi parameter and Ultraspherical parameters
+    !! Jacobi and ultraspherical parameters of the face rule
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2, beta2, lambda2
-    !! Jacobi parameter and Ultraspherical parameters
+    !! Jacobi and ultraspherical parameters in the y direction, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha3, beta3, lambda3
-    !! Jacobi parameter and Ultraspherical parameters
+    !! Jacobi and ultraspherical parameters in the z direction, not used
     REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates of the cell, one vertex per column.
+    !! The shape is `nsd` by the number of vertices.
   END SUBROUTINE obj_InitiateFacetQuadrature3
 END INTERFACE InitiateFacetQuadrature
 
 !----------------------------------------------------------------------------
 !                              InitiateFacetQuadrature@FacetQuadratureMethods
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2025-05-21
+! summary: Builds the quadrature points on one face of a cell, with a
+! number of points for each direction
+!
+! Builds a quadrature rule on the face `localFaceNumber` of a cell.
+! The caller gives the number of points `nipsx`, `nipsy` and `nipsz`
+! for each direction.
+!
+! @warning
+! This routine has no implementation yet.
+! It leaves `obj` and `facetQuad` unchanged.
+! @endwarning
+!
+! See also: [[obj_InitiateFacetQuadrature3]]
 
 INTERFACE InitiateFacetQuadrature
   MODULE SUBROUTINE obj_InitiateFacetQuadrature4(obj, facetQuad, &
@@ -1200,39 +1787,38 @@ INTERFACE InitiateFacetQuadrature
                                                  alpha2, beta2, lambda2, &
                                                  alpha3, beta3, lambda3, xij)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
-    !! Total number of xidimension
+    !! quadrature points on the face, in the coordinates of the cell
     TYPE(QuadraturePoint_), INTENT(INOUT) :: facetQuad
-    !! Quadrature point on the local face element
+    !! quadrature points of the face rule
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
-    !! local facet number
+    !! local face number in the cell, starting from 1
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
+    !! element type of the cell, for example `Triangle3` or `Quadrangle4`
     CHARACTER(*), INTENT(IN) :: domainName
-    !! domain name
+    !! domain of the reference element, `"UNIT"` or `"BIUNIT"`
     INTEGER(I4B), INTENT(IN) :: nipsx(1)
-    !! number of integration points in x direction
+    !! number of integration points in the x direction
     INTEGER(I4B), INTENT(IN) :: nipsy(1)
-    !! number of integration points in y direction
+    !! number of integration points in the y direction
     INTEGER(I4B), INTENT(IN) :: nipsz(1)
-    !! number of integration points in z direction
+    !! number of integration points in the z direction
     INTEGER(I4B), INTENT(IN) :: quadratureType1
-    !! Type of quadrature points
-    !! GaussLegendre ! GaussLegendreLobatto ! GaussLegendreRadau
-    !! GaussLegendreRadauLeft ! GaussLegendreRadauRight ! GaussChebyshev
-    !! GaussChebyshevLobatto ! GaussChebyshevRadau ! GaussChebyshevRadauLeft
-    !! GaussChebyshevRadauRight
+    !! quadrature type in the x direction, for example `GaussLegendre`,
+    !! `GaussLegendreLobatto`, `GaussLegendreRadauLeft`,
+    !! `GaussLegendreRadauRight` or a `GaussChebyshev` type
     INTEGER(I4B), INTENT(IN) :: quadratureType2
-    !! Type of quadrature points
+    !! quadrature type in the y direction
     INTEGER(I4B), INTENT(IN) :: quadratureType3
-    !! Type of quadrature points
+    !! quadrature type in the z direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1, beta1, lambda1
-    !! Jacobi parameter and Ultraspherical parameter
+    !! Jacobi and ultraspherical parameters in the x direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2, beta2, lambda2
-    !! Jacobi parameter and Ultraspherical parameter
+    !! Jacobi and ultraspherical parameters in the y direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha3, beta3, lambda3
-    !! Jacobi parameter and Ultraspherical parameter
+    !! Jacobi and ultraspherical parameters in the z direction
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! coordinates of reference element
+    !! vertex coordinates of the cell, one vertex per column.
+    !! The shape is `nsd` by the number of vertices.
   END SUBROUTINE obj_InitiateFacetQuadrature4
 END INTERFACE InitiateFacetQuadrature
 
@@ -1242,17 +1828,29 @@ END INTERFACE InitiateFacetQuadrature
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2025-10-29
-! summary: This routine sets the quadrature points
-!          We do not allocate anything here
+! summary: Sets the quadrature points and weights from an array
+!
+! Copies `points` into `obj%points`.
+! It sets `obj%tXi` to the number of rows of `points` minus 1.
+!
+! The routine resizes `obj%points` to the shape of `points`.
+! `obj` need not have the same shape as `points`.
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/Set_test_1.F90)
+!
+! See also: [[obj_Initiate1]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set1(obj, points)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
+    !! quadrature point object
     REAL(DFP), INTENT(IN) :: points(:, :)
-    !! points contains the quadrature points and weights
-    !! points( :, ipoint ) contains quadrature points and weights of ipoint
-    !! quadrature point. The last row contains the weight. The rest of the
-    !! rows contains the coordinates of quadrature.
+    !! quadrature points and weights.
+    !! `points(:, i)` holds point `i`.
+    !! The last row holds the weight.
+    !! The other rows hold the coordinates.
   END SUBROUTINE obj_Set1
 END INTERFACE Set
 

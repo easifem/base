@@ -16,11 +16,11 @@
 !
 
 SUBMODULE(ElemshapeData_SetMethods) Methods
-USE ProductUtility, ONLY: VectorProduct, OuterProd
+USE BaseType, ONLY: math => TypeMathOpt
 USE InvUtility, ONLY: Det, Inv
+USE MatmulUtility, ONLY: MyMatmul => Matmul
+USE ProductUtility, ONLY: OuterProd, VectorProduct
 USE ReallocateUtility, ONLY: Reallocate
-USE MatmulUtility
-
 IMPLICIT NONE
 
 CONTAINS
@@ -48,7 +48,7 @@ END PROCEDURE stsd_SetThickness
 MODULE PROCEDURE elemsd_SetBarycentricCoord
 INTEGER(I4B) :: valNNS
 
-valNNS = SIZE(val, 2)
+valNNS = MIN(SIZE(val, 2), SIZE(N, 1))
 obj%coord(1:obj%nsd, 1:obj%nips) = MATMUL(val(1:obj%nsd, 1:valNNS), &
                                           N(1:valNNS, 1:obj%nips))
 END PROCEDURE elemsd_SetBarycentricCoord
@@ -60,7 +60,7 @@ END PROCEDURE elemsd_SetBarycentricCoord
 MODULE PROCEDURE stsd_SetBarycentricCoord
 ! TODO: Improve this function by removing the temporary variable
 ! It is better to store a temporary variable in obj itself
-CALL SetBarycentricCoord(obj=obj, val=MATMUL(val, T), N=N)
+CALL SetBarycentricCoord(obj=obj, val=MyMatmul(val, T), N=N)
 END PROCEDURE stsd_SetBarycentricCoord
 
 !----------------------------------------------------------------------------
@@ -68,71 +68,88 @@ END PROCEDURE stsd_SetBarycentricCoord
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE elemsd_SetJs
+CALL SetJs(js=obj%js, jacobian=obj%jacobian, nsd=obj%nsd, xidim=obj%xidim, &
+           nips=obj%nips)
+END PROCEDURE elemsd_SetJs
+
+!----------------------------------------------------------------------------
+!                                                             elemsd_SetJs2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE elemsd_SetJs2
 ! Define internal variable
 INTEGER(I4B) :: ips, caseid
 
 REAL(DFP) :: aa, bb, ab
 
-caseid = obj%xidim
+caseid = xidim
 
-IF (obj%nsd .EQ. obj%xidim) THEN
+IF (nsd .EQ. xidim) THEN
   caseid = 3
 END IF
 
 SELECT CASE (caseid)
 
 CASE (1)
-  DO ips = 1, obj%nips
-    obj%js(ips) = NORM2(obj%jacobian(1:obj%nsd, 1, ips))
+  DO ips = 1, nips
+    js(ips) = NORM2(jacobian(1:nsd, 1, ips))
   END DO
 
 CASE (2)
 
-  DO ips = 1, obj%nips
-    aa = DOT_PRODUCT(obj%jacobian(1:obj%nsd, 1, ips), &
-                     obj%jacobian(1:obj%nsd, 1, ips))
-    bb = DOT_PRODUCT(obj%jacobian(1:obj%nsd, 2, ips), &
-                     obj%jacobian(1:obj%nsd, 2, ips))
-    ab = DOT_PRODUCT(obj%jacobian(1:obj%nsd, 1, ips), &
-                     obj%jacobian(1:obj%nsd, 2, ips))
-    obj%js(ips) = SQRT(aa * bb - ab * ab)
+  DO ips = 1, nips
+    aa = DOT_PRODUCT(jacobian(1:nsd, 1, ips), &
+                     jacobian(1:nsd, 1, ips))
+    bb = DOT_PRODUCT(jacobian(1:nsd, 2, ips), &
+                     jacobian(1:nsd, 2, ips))
+    ab = DOT_PRODUCT(jacobian(1:nsd, 1, ips), &
+                     jacobian(1:nsd, 2, ips))
+    js(ips) = SQRT(aa * bb - ab * ab)
   END DO
 
 CASE (3)
 
-  DO ips = 1, obj%nips
-    obj%js(ips) = Det(obj%jacobian(1:obj%nsd, 1:obj%xidim, ips))
+  DO ips = 1, nips
+    js(ips) = Det(jacobian(1:nsd, 1:xidim, ips))
   END DO
 
-END SELECT
+CASE DEFAULT
 
-END PROCEDURE elemsd_SetJs
+END SELECT
+END PROCEDURE elemsd_SetJs2
 
 !----------------------------------------------------------------------------
 !                                                                  SetdNdXt
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE elemsd_SetdNdXt
-! Define internal variables
+CALL SetdNdXt(obj%dNdXt, obj%dNdXi, obj%jacobian, obj%xidim, obj%nsd, &
+              obj%nips, obj%nns)
+END PROCEDURE elemsd_SetdNdXt
+
+!----------------------------------------------------------------------------
+!                                                                  SetdNdXt2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE elemsd_SetdNdXt2
 INTEGER(I4B) :: ips
 REAL(DFP) :: invJacobian(3, 3)
 LOGICAL(LGT) :: abool
 
-abool = obj%nsd .NE. obj%xidim
+abool = nsd .NE. xidim
 
 IF (abool) THEN
-  obj%dNdXt(1:obj%nns, 1:obj%nsd, 1:obj%nips) = 0.0_DFP
+  dNdXt(1:nns, 1:nsd, 1:nips) = math%zero
   RETURN
 END IF
 
-DO ips = 1, obj%nips
-  CALL Inv(InvA=invJacobian, A=obj%jacobian(1:obj%nsd, 1:obj%nsd, ips))
+DO ips = 1, nips
+  CALL Inv(InvA=invJacobian, A=jacobian(1:nsd, 1:nsd, ips))
 
-  obj%dNdXt(1:obj%nns, 1:obj%nsd, ips) = &
-    MATMUL(obj%dNdXi(1:obj%nns, 1:obj%nsd, ips), &
-           invJacobian(1:obj%nsd, 1:obj%nsd))
+  dNdXt(1:nns, 1:nsd, ips) = MATMUL(dNdXi(1:nns, 1:nsd, ips), &
+                                    invJacobian(1:nsd, 1:nsd))
 END DO
-END PROCEDURE elemsd_SetdNdXt
+END PROCEDURE elemsd_SetdNdXt2
 
 !----------------------------------------------------------------------------
 !                                                               SetJacobian
@@ -147,7 +164,8 @@ minNNS = MIN(valNNS, obj%nns)
 DO ips = 1, obj%nips
   obj%jacobian(1:obj%nsd, 1:obj%xidim, ips) = MATMUL( &
                                               val(1:obj%nsd, 1:minNNS), &
-                                            dNdXi(1:minNNS, 1:obj%xidim, ips))
+                                              dNdXi(1:minNNS, &
+                                                    1:obj%xidim, ips))
 END DO
 END PROCEDURE elemsd_SetJacobian
 
@@ -157,8 +175,8 @@ END PROCEDURE elemsd_SetJacobian
 
 MODULE PROCEDURE stsd_SetJacobian
 obj%jacobian(1:obj%nsd, 1:obj%xidim, 1:obj%nips) = &
-  MATMUL(MATMUL(val(1:obj%nsd, :, :), T), &
-         dNdXi(:, 1:obj%xidim, 1:obj%nips))
+  MyMatmul(MyMatmul(val(1:obj%nsd, :, :), T), &
+           dNdXi(:, 1:obj%xidim, 1:obj%nips))
 END PROCEDURE stsd_SetJacobian
 
 !----------------------------------------------------------------------------
@@ -179,17 +197,21 @@ areal = 1.0_DFP / obj%jt
 tsize = MAX(obj%nns, obj%nips)
 ALLOCATE (v(3, tsize), mat2(obj%nns, obj%nnt))
 
-v(1:obj%nsd, 1:obj%nns) = MATMUL(val, obj%dTdTheta)
+v(1:obj%nsd, 1:obj%nns) = MyMatmul(val, obj%dTdTheta)
 v(1:obj%nsd, 1:obj%nns) = v(1:obj%nsd, 1:obj%nns) * areal
 v(1:obj%nsd, 1:obj%nips) = MATMUL(v(1:obj%nsd, 1:obj%nns), &
                                   obj%N(1:obj%nns, 1:obj%nips))
 
 DO ip = 1, obj%nips
-  mat2(1:obj%nns, 1:obj%nnt) = OUTERPROD(obj%N(1:obj%nns, ip), obj%dTdTheta(1:obj%nnt))
+  mat2(1:obj%nns, 1:obj%nnt) = OUTERPROD(obj%N(1:obj%nns, ip), &
+                                         obj%dTdTheta(1:obj%nnt))
   mat2 = mat2 * areal
 
   obj%dNTdt(1:obj%nns, 1:obj%nnt, ip) = mat2 - &
-     MATMUL(obj%dNTdXt(1:obj%nns, 1:obj%nnt, 1:obj%nsd, ip), v(1:obj%nsd, ip))
+                                        MyMatmul(obj%dNTdXt(1:obj%nns, &
+                                                            1:obj%nnt, &
+                                                            1:obj%nsd, ip), &
+                                                 v(1:obj%nsd, ip))
 
 END DO
 
@@ -244,7 +266,7 @@ END PROCEDURE elemsd_Set1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE elemsd_Set2
-call elemsd_Set1(obj=cellobj, val=cellval, N=cellN, dNdXi=celldNdXi)
+CALL elemsd_Set1(obj=cellobj, val=cellval, N=cellN, dNdXi=celldNdXi)
 
 CALL SetJacobian(obj=facetobj, val=facetval, dNdXi=facetdNdXi)
 CALL SetJs(obj=facetobj)

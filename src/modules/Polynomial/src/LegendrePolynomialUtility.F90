@@ -1,5 +1,5 @@
 ! This program is a part of EASIFEM library
-! Copyright (C) 2020-2021  Vikas Sharma, Ph.D
+! Copyright (C) 2020-2021 Vikas Sharma, Ph.D
 !
 ! This program is free software: you can redistribute it and/or modify
 ! it under the terms of the GNU General Public License as published by
@@ -12,22 +12,29 @@
 ! GNU General Public License for more details.
 !
 ! You should have received a copy of the GNU General Public License
-! along with this program.  If not, see <https: //www.gnu.org/licenses/>
-!
+! along with this program.  If not, see <https://www.gnu.org/licenses/>
 
-!> author: Vikas Sharma, Ph. D.
-! date: 3 Aug 2022
-! summary: Utility related to Legendre Polynomials is defined.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Legendre evaluation, recurrence, quadrature and transforms.
 !
-!{!pages/LegendrePolynomialUtility.md!}
+! This module collects the tools for Legendre polynomials on the interval
+! `[-1, 1]` with weight `1`. It covers the recurrence coefficients, norms,
+! evaluation, gradients, quadrature rules and transforms.
+!
+! The standard Legendre polynomial `P_n` satisfies `P_n(1) = 1`.
+! The degree `n` of a polynomial is not the same as the number of
+! quadrature points. Check the argument description of each routine.
+!
+! The docs write `qp` for `TypeQuadratureOpt` of `BaseType`. For example,
+! `qp%Gauss` selects the Gauss rule.
 
 MODULE LegendrePolynomialUtility
-USE GlobalData, ONLY: DFP, I4B, LGT
-
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 USE BaseType, ONLY: iface_1DFunction
-
 IMPLICIT NONE
-
 PRIVATE
 
 PUBLIC :: LegendreAlpha
@@ -55,6 +62,9 @@ PUBLIC :: LegendreMonomialExpansion
 PUBLIC :: LegendreGradientEvalAll
 PUBLIC :: LegendreGradientEvalAll_
 PUBLIC :: LegendreGradientEval
+PUBLIC :: LegendreLaplacianEvalAll
+PUBLIC :: LegendreLaplacianEvalAll_
+PUBLIC :: LegendreLaplacianEval
 PUBLIC :: LegendreEvalSum
 PUBLIC :: LegendreGradientEvalSum
 PUBLIC :: LegendreTransform
@@ -68,16 +78,33 @@ PUBLIC :: LegendreDMatEvenOdd
 !                                                             LegendreAlpha
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Recurrence coefficient, alpha, of Legendre polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the coefficient alpha of the monic Legendre recurrence.
+!
+! Returns $\alpha_n$ in the recurrence of the monic Legendre polynomials
+! $\pi_j$. A monic polynomial has leading coefficient one.
+!
+! $$ \pi_{n+1} = (x - \alpha_n) \pi_n - \beta_n \pi_{n-1} $$
+!
+! The result is always zero, because the Legendre polynomials are
+! symmetric about `x = 0`.
+!
+! Returns:
+!   ans : REAL(DFP) - the coefficient $\alpha_n$, which is `0`
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreAlpha_test_1.F90)
+!
+! See also: [[LegendreBeta]], [[GetLegendreRecurrenceCoeff]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreAlpha(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial
+    !! index of the coefficient, use `n >= 0`
     REAL(DFP) :: ans
-    !! answer
+    !! the coefficient $\alpha_n$, always zero
   END FUNCTION LegendreAlpha
 END INTERFACE
 
@@ -85,16 +112,36 @@ END INTERFACE
 !                                                              LegendreBeta
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Recurrence coefficient, beta, of Legendre polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the coefficient beta of the monic Legendre recurrence.
+!
+! Returns $\beta_n$ in the recurrence of the monic Legendre polynomials
+! $\pi_j$. A monic polynomial has leading coefficient one.
+!
+! $$ \pi_{n+1} = (x - \alpha_n) \pi_n - \beta_n \pi_{n-1} $$
+!
+! For `n = 0`, the value is the integral of the weight over `[-1, 1]`,
+! which is `2`.
+!
+! Returns:
+!   ans : REAL(DFP) - the coefficient $\beta_n$
+!
+! Formula:
+!   $$ \beta_0 = 2, \quad \beta_n = \frac{n^2}{4n^2-1} \;\; (n \ge 1) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreBeta_test_1.F90)
+!
+! See also: [[LegendreAlpha]], [[GetLegendreRecurrenceCoeff]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreBeta(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial
+    !! index of the coefficient, use `n >= 0`
     REAL(DFP) :: ans
-    !! answer
+    !! the coefficient $\beta_n$
   END FUNCTION LegendreBeta
 END INTERFACE
 
@@ -102,36 +149,40 @@ END INTERFACE
 !                                                  GetLegendreRecurrenceCoeff
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Return the recurrence coefficient for monic Legendre polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the coefficients of the monic Legendre recurrence.
 !
-!# Introduction
+! Computes `n` coefficients of the three term recurrence of the monic
+! Legendre polynomials $\pi_j$. A monic polynomial has leading
+! coefficient one. The recurrence is
 !
-! These recurrence coefficients are for monic Legendre polynomials.
+! $$ \pi_{j+1} = (x - \alpha_j) \pi_j - \beta_j \pi_{j-1} $$
 !
-!$$
-! \pi_{n+1}=\left(x-\alpha_{n}\right)\pi_{n}-\beta_{n}\pi_{n-1},\quad n=0,1,2
-!$$
+! The arrays start at index `0`. The value `betaCoeff(0)` is the integral
+! of the weight over `[-1, 1]`, which is `2`.
 !
-!$$
-! \alpha_{n}=0,n\ge0
-!$$
+! If `n < 1`, the routine returns and leaves the arrays unchanged.
 !
-!$$
-! \beta_{0}=2
-!$$
+! Formula:
+!   $$ \alpha_j = 0, \quad \beta_0 = 2, \quad
+!   \beta_j = \frac{j^2}{4j^2-1} \;\; (j \ge 1) $$
 !
-!$$
-! \beta_{n\ge1}=\frac{n^{2}}{4n^{2}-1}
-!$$
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/GetLegendreRecurrenceCoeff_test_1.F90)
+!
+! See also: [[GetLegendreRecurrenceCoeff2]], [[LegendreAlpha]],
+! [[LegendreBeta]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetLegendreRecurrenceCoeff(n, alphaCoeff, betaCoeff)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial, it should be greater than 1
+    !! number of coefficients, use `n >= 1`
     REAL(DFP), INTENT(OUT) :: alphaCoeff(0:n - 1)
+    !! coefficients $\alpha_j$, size is `n`, all zero
     REAL(DFP), INTENT(OUT) :: betaCoeff(0:n - 1)
+    !! coefficients $\beta_j$, size is `n`
   END SUBROUTINE GetLegendreRecurrenceCoeff
 END INTERFACE
 
@@ -139,20 +190,39 @@ END INTERFACE
 !                                              GetLegendreRecurrenceCoeff2
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Return the recurrence coefficient for Legendre polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the coefficients of the standard Legendre recurrence.
+!
+! Computes `n` coefficients of the three term recurrence of the standard
+! Legendre polynomials $P_j$. The recurrence is
+!
+! $$ P_{j+1} = (A_j x + B_j) P_j - C_j P_{j-1} $$
+!
+! The arrays start at index `0`. The caller must set `P_0 = 1` and
+! `P_1 = x` before using the recurrence.
+!
+! If `n < 1`, the routine returns and leaves the arrays unchanged.
+!
+! Formula:
+!   $$ A_j = \frac{2j+1}{j+1}, \quad B_j = 0, \quad C_j = \frac{j}{j+1} $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/GetLegendreRecurrenceCoeff2_test_1.F90)
+!
+! See also: [[GetLegendreRecurrenceCoeff]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetLegendreRecurrenceCoeff2(n, A, B, C)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial, it should be greater than 1
+    !! number of coefficients, use `n >= 1`
     REAL(DFP), INTENT(OUT) :: A(0:n - 1)
-    !! size is n
+    !! multiplier of `x`, size is `n`
     REAL(DFP), INTENT(OUT) :: B(0:n - 1)
-    !! this coefficient is zero
+    !! constant term, size is `n`, always zero
     REAL(DFP), INTENT(OUT) :: C(0:n - 1)
-    !! size is n
+    !! multiplier of the previous polynomial, size is `n`
   END SUBROUTINE GetLegendreRecurrenceCoeff2
 END INTERFACE
 
@@ -160,25 +230,31 @@ END INTERFACE
 !                                                         LegendreLeadingCoeff
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Leading coefficient of Legendre polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the leading coefficient of a Legendre polynomial.
 !
-!# Introduction
+! Returns the coefficient of $x^n$ in the standard Legendre polynomial
+! of degree `n`.
 !
-! Leading coefficient of legendre polynomial
+! Returns:
+!   ans : REAL(DFP) - the leading coefficient $k_n$
 !
-!$$
-! k_{n}=\frac{\left(2n\right)!}{2^{n}\left(n!\right)^{2}}
-!$$
+! Formula:
+!   $$ k_n = \frac{(2n)!}{2^n (n!)^2} $$
 !
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreLeadingCoeff_test_1.F90)
+!
+! See also: [[LegendreLeadingCoeffRatio]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreLeadingCoeff(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial
+    !! polynomial degree, use `n >= 0`
     REAL(DFP) :: ans
-    !! answer
+    !! coefficient of $x^n$ in the degree `n` polynomial
   END FUNCTION LegendreLeadingCoeff
 END INTERFACE
 
@@ -186,16 +262,31 @@ END INTERFACE
 !                                                 LegendreLeadingCoeffRatio
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Ration of Leading coefficient of Legendre polynomial n+1/n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the ratio of two consecutive leading coefficients.
+!
+! Returns the leading coefficient of the standard Legendre polynomial of
+! degree `n+1` divided by the one of degree `n`.
+!
+! Returns:
+!   ans : REAL(DFP) - the ratio $k_{n+1}/k_n$
+!
+! Formula:
+!   $$ \frac{k_{n+1}}{k_n} = \frac{2n+1}{n+1} $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreLeadingCoeffRatio_test_1.F90)
+!
+! See also: [[LegendreLeadingCoeff]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreLeadingCoeffRatio(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial
+    !! polynomial degree, use `n >= 0`
     REAL(DFP) :: ans
-    !! answer
+    !! ratio of the leading coefficients of degree `n+1` and `n`
   END FUNCTION LegendreLeadingCoeffRatio
 END INTERFACE
 
@@ -203,22 +294,31 @@ END INTERFACE
 !                                                            LegendreNormSQR
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Square norm of Legendre polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the squared norm of the Legendre polynomial of degree n.
 !
-!# Introduction
+! Returns the integral of the square of the standard Legendre polynomial
+! of degree `n` over `[-1, 1]`. The weight is `1`.
 !
-! This function returns the square norm of legendre polynomial
+! Returns:
+!   ans : REAL(DFP) - the squared norm $h_n$
 !
-!$$
-! \Vert P_{n}\Vert^{2}=:h_{n}=\frac{2}{2n+1}
-!$$
+! Formula:
+!   $$ h_n = \int_{-1}^{1} P_n(x)^2 \, dx = \frac{2}{2n+1} $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreNormSQR_test_1.F90)
+!
+! See also: [[LegendreNormSQR2]], [[LegendreNormSQRRatio]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreNormSQR(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, use `n >= 0`
     REAL(DFP) :: ans
+    !! squared norm of the degree `n` polynomial
   END FUNCTION LegendreNormSQR
 END INTERFACE
 
@@ -226,22 +326,32 @@ END INTERFACE
 !                                                            LegendreNormSQR2
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Square norm of Legendre polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the squared norms of degrees zero through n.
 !
-!# Introduction
+! Returns an array with the squared norm of every standard Legendre
+! polynomial from degree `0` to degree `n`. The weight is `1` on the
+! interval `[-1, 1]`.
 !
-! This function returns the square norm of legendre polynomial
+! Returns:
+!   ans : REAL(DFP) - array indexed from `0` to `n`
 !
-!$$
-! \Vert P_{n}\Vert^{2}=:h_{n}=\frac{2}{2n+1}
-!$$
+! Formula:
+!   $$ h_j = \frac{2}{2j+1}, \quad 0 \le j \le n $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreNormSQR2_test_1.F90)
+!
+! See also: [[LegendreNormSQR]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreNormSQR2(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, use `n >= 0`
     REAL(DFP) :: ans(0:n)
+    !! squared norms, `ans(j)` is the value for degree `j`
   END FUNCTION LegendreNormSQR2
 END INTERFACE
 
@@ -249,14 +359,32 @@ END INTERFACE
 !                                                      LegendreNormSQRRatio
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Ratio of Square norm of Legendre polynomial n+1/n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the ratio of two consecutive squared norms.
+!
+! Returns the ratio of the squared norm of degree `n+1` to the squared
+! norm of degree `n`. The norm is the standard Legendre norm, with
+! weight `1` on the interval `[-1, 1]`.
+!
+! Returns:
+!   ans : REAL(DFP) - the ratio $h_{n+1}/h_n$
+!
+! Formula:
+!   $$ \frac{h_{n+1}}{h_n} = \frac{2n+1}{2n+3} $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreNormSqrRatio_test_1.F90)
+!
+! See also: [[LegendreNormSQR]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreNormSQRRatio(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, use `n >= 0`
     REAL(DFP) :: ans
+    !! ratio of the squared norms of degree `n+1` and `n`
   END FUNCTION LegendreNormSQRRatio
 END INTERFACE
 
@@ -264,22 +392,44 @@ END INTERFACE
 !                                                      LegendreJacobiMatrix
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary:         Return the Jacobi matrix for Legendre polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Build the symmetric tridiagonal Jacobi matrix of the Legendre
+! polynomials.
+!
+! Returns the diagonal `D` and the off diagonal `E` of the matrix.
+! The matrix has `n` rows.
+! Its eigenvalues are the zeros of the Legendre polynomial of degree `n`.
+!
+! If `alphaCoeff` or `betaCoeff` is present, the routine also returns the
+! recurrence coefficients of the monic Legendre polynomials.
+! These arrays start at index zero.
+!
+! If `n < 1`, the routine returns without writing anything.
+!
+! Formula:
+!   $$J_{i,i}=\alpha_{i-1},\quad J_{i,i+1}=\sqrt{\beta_i}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreJacobiMatrix_test_1.F90)
+!
+! See also: [[LegendreJacobiRadauMatrix]], [[LegendreJacobiLobattoMatrix]]
 
 INTERFACE
   MODULE PURE SUBROUTINE LegendreJacobiMatrix(n, D, E, alphaCoeff, betaCoeff)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n should be greater than or equal to 1
+    !! number of rows of the matrix, `n >= 1`
     REAL(DFP), INTENT(OUT) :: D(:)
-    !! the size should be 1:n
+    !! diagonal of the matrix, size `n`
     REAL(DFP), INTENT(OUT) :: E(:)
-    !! the size should be 1:n-1
+    !! off diagonal of the matrix, size `n - 1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: alphaCoeff(0:)
-    !! recurrence coefficient of monic legendre polynomial, from 0 to n-1
+    !! recurrence coefficient `alpha` of the monic Legendre polynomials,
+    !! indices 0 to `n - 1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: betaCoeff(0:)
-    !! recurrence coefficient of monic legendre polynomial, from 0 to n-1
+    !! recurrence coefficient `beta` of the monic Legendre polynomials,
+    !! indices 0 to `n - 1`
   END SUBROUTINE LegendreJacobiMatrix
 END INTERFACE
 
@@ -287,26 +437,39 @@ END INTERFACE
 !                                                     LegendreGaussQuadrature
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 3 Aug 2022
-! summary: Returns the Gauss quadrature points for Legendre Polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute the `n` Gauss-Legendre points and weights.
 !
-!# Introduction
+! Returns `n` points in `pt`, in increasing order.
+! They are the zeros of the Legendre polynomial of degree `n`.
+! If `wt` is present, it returns the matching weights.
 !
-! This routine computes the n Gauss-Quadrature points. Which,
-! are n zeros of a Legendre polynomial defined with respect to the
-! weight $(1-x)^{\alpha} (1+x)^{\beta}$.
+! The rule integrates polynomials up to degree `2n - 1` exactly on
+! the interval from -1 to 1.
 !
-! All Gauss-Quadrature points are inside $(-1, 1)$
+! @note
+! The routine needs the LAPACK95 package.
+! Without it, the routine only prints an error message.
+! @endnote
+!
+! Formula:
+!   $$\int_{-1}^{1} f(x)\,dx\simeq\sum_{i=1}^{n} w_i f(x_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreGaussQuadrature_test_1.F90)
+!
+! See also: [[LegendreQuadrature]], [[LegendreJacobiMatrix]]
 
 INTERFACE
   MODULE SUBROUTINE LegendreGaussQuadrature(n, pt, wt)
     INTEGER(I4B), INTENT(IN) :: n
-    !! It represents the order of Legendre polynomial
+    !! number of points, which is also the degree of the polynomial
     REAL(DFP), INTENT(OUT) :: pt(:)
-    !! the size is 1 to n
+    !! quadrature points, size `n`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: wt(:)
-    !! the size is 1 to n
+    !! quadrature weights, size `n`
   END SUBROUTINE LegendreGaussQuadrature
 END INTERFACE
 
@@ -314,19 +477,49 @@ END INTERFACE
 !                                               LegendreJacobiRadauMatrix
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Build the symmetric tridiagonal Jacobi matrix of the
+! Gauss-Radau rule.
+!
+! Returns the diagonal `D` and the off diagonal `E` of the matrix.
+! The matrix has `n + 1` rows.
+! Its eigenvalues are the points of the Gauss-Radau rule.
+! The rule includes the end point `a`.
+!
+! The first `n` rows come from [[LegendreJacobiMatrix]].
+! The routine then replaces the last diagonal and off diagonal entries.
+! This adds the end point `a` to the rule.
+!
+! If `alphaCoeff` or `betaCoeff` is present, the routine also returns the
+! recurrence coefficients of the monic Legendre polynomials.
+! These arrays start at index zero.
+!
+! If `n < 1`, the routine returns without writing anything.
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreJacobiRadauMatrix_test_1.F90)
+!
+! See also: [[LegendreGaussRadauQuadrature]], [[LegendreJacobiMatrix]]
+
 INTERFACE
   MODULE PURE SUBROUTINE LegendreJacobiRadauMatrix(a, n, D, E, alphaCoeff, &
     & betaCoeff)
     REAL(DFP), INTENT(IN) :: a
-    !! one of the end of the domain
+    !! end point of the interval that the rule includes, -1 or +1
     INTEGER(I4B), INTENT(IN) :: n
-    !! n should be greater than or equal to 1
+    !! one less than the number of rows, `n >= 1`
     REAL(DFP), INTENT(OUT) :: D(:)
-    !! the size should be 1:n+1
+    !! diagonal of the matrix, size `n + 1`
     REAL(DFP), INTENT(OUT) :: E(:)
-    !! the size should be 1:n
+    !! off diagonal of the matrix, size `n`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: alphaCoeff(0:)
+    !! recurrence coefficient `alpha` of the monic Legendre polynomials,
+    !! indices 0 to `n - 1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: betaCoeff(0:)
+    !! recurrence coefficient `beta` of the monic Legendre polynomials,
+    !! indices 0 to `n - 1`
   END SUBROUTINE LegendreJacobiRadauMatrix
 END INTERFACE
 
@@ -334,56 +527,89 @@ END INTERFACE
 !                                                LegendreGaussRadauQuadrature
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 3 Aug 2022
-! summary: Returns the Gauss-Radau quadrature points for Legendre Polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute the `n + 1` Gauss-Radau-Legendre points and weights.
 !
-!# Introduction
+! Returns `n + 1` points in `pt`, in increasing order.
+! One of the points is the end point `a`.
+! If `wt` is present, it returns the matching weights.
 !
-! This routine returns the $n+1$ Quadrature points and weights.
+! The rule integrates polynomials up to degree `2n` exactly on
+! the interval from -1 to 1.
 !
-! The Gauss-Radau quadrature points consists one of the end points denoted
-! by $a$. So $a$ can be $\pm 1$. The remaining $n$ points are internal to
-! to $(-1, +1)$, and they are n-zeros of Legendre  polynomial of order n with
-! respect to the following weight.
+! @note
+! The routine needs the LAPACK95 package.
+! Without it, the routine only prints an error message.
+! @endnote
 !
-!- $(1-x)^{\alpha} (1+x)^{\beta} (x+1)$ if $a=-1$.
-!- $(1-x)^{\alpha} (1+x)^{\beta} (1-x)$ if $a=+1$.
+! Formula:
+!   $$\int_{-1}^{1} f(x)\,dx\simeq\sum_{i=1}^{n+1} w_i f(x_i)$$
 !
-! Here n is the order of Legendre polynomial.
+! Examples
 !
-! If $a=1$ then n+1 quadrature point will be +1
-! If $a=-1$ then 1st quadrature point will be -1
+! - [test 1](|base|Polynomial/examples/LegendreGaussRadauQuadrature_test_1.F90)
+!
+! See also: [[LegendreQuadrature]], [[LegendreJacobiRadauMatrix]]
 
 INTERFACE
   MODULE SUBROUTINE LegendreGaussRadauQuadrature(a, n, pt, wt)
     REAL(DFP), INTENT(IN) :: a
-    !! the value of one of the end points
-    !! it should be either -1 or +1
+    !! end point of the interval that the rule includes, -1 or +1
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial
+    !! degree of the Legendre polynomial, one less than the number of points
     REAL(DFP), INTENT(OUT) :: pt(:)
-    !! n+1 quadrature points from 1 to n+1
+    !! quadrature points, size `n + 1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: wt(:)
-    !! n+1 weights from 1 to n+1
+    !! quadrature weights, size `n + 1`
   END SUBROUTINE LegendreGaussRadauQuadrature
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                             LegendreLegendreLobattoMatrix
+!                                               LegendreJacobiLobattoMatrix
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Build the symmetric tridiagonal Jacobi matrix of the
+! Gauss-Lobatto rule.
+!
+! Returns the diagonal `D` and the off diagonal `E` of the matrix.
+! The matrix has `n + 2` rows.
+! Its eigenvalues are the points of the Gauss-Lobatto rule.
+! The rule includes both end points, -1 and +1.
+!
+! The first `n + 1` rows come from [[LegendreJacobiMatrix]].
+! The routine then replaces the last diagonal and off diagonal entries.
+! This adds the end points to the rule.
+!
+! If `alphaCoeff` or `betaCoeff` is present, the routine also returns the
+! recurrence coefficients of the monic Legendre polynomials.
+! These arrays start at index zero.
+!
+! If `n < 0`, the routine returns without writing anything.
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreJacobiLobattoMatrix_test_1.F90)
+!
+! See also: [[LegendreGaussLobattoQuadrature]], [[LegendreJacobiMatrix]]
 
 INTERFACE
   MODULE PURE SUBROUTINE LegendreJacobiLobattoMatrix(n, D, E, alphaCoeff, &
     & betaCoeff)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n should be greater than or equal to 1
+    !! two less than the number of rows, `n >= 0`
     REAL(DFP), INTENT(OUT) :: D(:)
-    !! the size should be 1:n+2
+    !! diagonal of the matrix, size `n + 2`
     REAL(DFP), INTENT(OUT) :: E(:)
-    !! the size should be 1:n+1
+    !! off diagonal of the matrix, size `n + 1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: alphaCoeff(0:)
+    !! recurrence coefficient `alpha` of the monic Legendre polynomials,
+    !! indices 0 to `n`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: betaCoeff(0:)
+    !! recurrence coefficient `beta` of the monic Legendre polynomials,
+    !! indices 0 to `n`
   END SUBROUTINE LegendreJacobiLobattoMatrix
 END INTERFACE
 
@@ -391,36 +617,39 @@ END INTERFACE
 !                                              LegendreGaussLobattoQuadrature
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 3 Aug 2022
-! summary: Returns the Gauss-Lobatto quadrature points for Legendre Polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute the `n + 2` Gauss-Lobatto-Legendre points and weights.
 !
-!# Introduction
+! Returns `n + 2` points in `pt`, in increasing order.
+! The first point is -1 and the last point is +1.
+! If `wt` is present, it returns the matching weights.
 !
-! This routine returns the $n+2$ Quadrature points and weights.
+! The rule integrates polynomials up to degree `2n + 1` exactly on
+! the interval from -1 to 1.
 !
-! The Gauss-Lobatto quadrature points consists both $\pm 1$ as
-! quadrature points.
+! @note
+! The routine needs the LAPACK95 package.
+! Without it, the routine only prints an error message.
+! @endnote
 !
-!- The first quadrature point is $-1$
-!- The second quadrature point is $+1$
+! Formula:
+!   $$\int_{-1}^{1} f(x)\,dx\simeq\sum_{i=1}^{n+2} w_i f(x_i)$$
 !
-! The remaining $n$ points are internal to
-! to $(-1, +1)$, and they are n-zeros of Legendre  polynomial of order n with
-! respect to the following weight.
+! Examples
 !
-!$$(1-x)^{\alpha} (1+x)^{\beta} (x+1)(1-x)$$
+! - [test 1](|base|Polynomial/examples/LegendreGaussLobattoQuadrature_test_1.F90)
 !
-! Here n is the order of Legendre polynomial.
+! See also: [[LegendreQuadrature]], [[LegendreJacobiLobattoMatrix]]
 
 INTERFACE
   MODULE SUBROUTINE LegendreGaussLobattoQuadrature(n, pt, wt)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomials
+    !! degree of the Legendre polynomial, two less than the number of points
     REAL(DFP), INTENT(OUT) :: pt(:)
-    !! n+2 quad points indexed from 1 to n+2
+    !! quadrature points, size `n + 2`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: wt(:)
-    !! n+2 weights, index from 1 to n+2
+    !! quadrature weights, size `n + 2`
   END SUBROUTINE LegendreGaussLobattoQuadrature
 END INTERFACE
 
@@ -428,15 +657,31 @@ END INTERFACE
 !                                                              LegendreZeros
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary:         Returns zeros of Legendre polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the zeros of the Legendre polynomial of degree `n`.
+!
+! The polynomial has `n` zeros, all inside the interval from -1 to 1.
+! Do not rely on the order of the zeros.
+!
+! Returns:
+!   ans : REAL(DFP) - the `n` zeros
+!
+! Formula:
+!   $$P_n(z_i)=0,\quad 1\le i\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreZeros_test_1.F90)
+!
+! See also: [[LegendreGaussQuadrature]]
 
 INTERFACE
   MODULE FUNCTION LegendreZeros(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomial
+    !! degree of the Legendre polynomial, `n >= 1`
     REAL(DFP) :: ans(n)
+    !! zeros of the polynomial
   END FUNCTION LegendreZeros
 END INTERFACE
 
@@ -444,44 +689,62 @@ END INTERFACE
 !                                                          LegendreQuadrature
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: This routine can return Legendre-Gauss, Legendre-Radau,
-! Legendre-Lobatto
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute `n` Legendre quadrature points and weights of a chosen
+! rule.
 !
-!# Introduction
+! Returns `n` points in `pt`.
+! If `wt` is present, it returns the matching weights.
+! The argument `quadType` selects the rule.
 !
-! This routine returns the Quadrature point of Legendre polynomial
+! - `Gauss`: the Gauss-Legendre rule.
+! - `GaussRadau` or `GaussRadauLeft`: the Gauss-Radau rule that includes
+!   the end point -1.
+! - `GaussRadauRight`: the Gauss-Radau rule that includes the end point +1.
+! - `GaussLobatto`: the Gauss-Lobatto rule, which includes both end points.
 !
-!@note
-! Here n is the number of quadrature points. Please note it is not
-! the order of Legendre polynomial. The order is decided internally
-! depending upon the quadType
-!@endnote
+! The constants are components of `TypeQuadratureOpt` in `BaseType`.
+! If `quadType` matches none of them, the routine writes nothing.
 !
-!@note
-! pt and wt should be allocated outside, and length should be n.
-!@endnote
+! If `onlyInside` is true, the routine drops the end points of the
+! Radau and Lobatto rules.
+! It builds a rule with one more point for Radau, or two more for Lobatto.
+! Then it removes the end points and keeps `n` interior points.
+! The `Gauss` rule has no end points, so `onlyInside` has no effect on it.
+! The default is false.
 !
+! @note
+! The routine needs the LAPACK95 package.
+! @endnote
+!
+! Formula:
+!   $$\int_{-1}^{1} f(x)\,dx\simeq\sum_{i=1}^{n} w_i f(x_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreQuadrature_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreQuadrature_test_2.F90)
+!   all rules and `onlyInside`
+!
+! See also: [[LegendreGaussQuadrature]], [[LegendreGaussRadauQuadrature]],
+! [[LegendreGaussLobattoQuadrature]]
 
 INTERFACE
   MODULE SUBROUTINE LegendreQuadrature(n, pt, wt, quadType, onlyInside)
     INTEGER(I4B), INTENT(IN) :: n
-    !! number of quadrature points, the order will be computed as follows
-    !! for quadType = Gauss, n is same as order of Legendre polynomial
-    !! for quadType = GaussRadauLeft or GaussRadauRight n is order+1
-    !! for quadType = GaussLobatto, n = order+2
+    !! number of points to return, `n >= 1`
+    !! the polynomial degree is `n` for `Gauss`, `n - 1` for the Radau
+    !! rules and `n - 2` for `GaussLobatto`
     REAL(DFP), INTENT(OUT) :: pt(n)
-    !! n+1 quadrature points from 1 to n+1
+    !! quadrature points
     REAL(DFP), OPTIONAL, INTENT(OUT) :: wt(n)
-    !! n+1 weights from 1 to n+1
+    !! quadrature weights
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Gauss
-    !! GaussRadauLeft
-    !! GaussRadauRight
-    !! GaussLobatto
+    !! rule to use: `Gauss`, `GaussRadau`, `GaussRadauLeft`,
+    !! `GaussRadauRight` or `GaussLobatto`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: onlyInside
-    !! only inside
+    !! if true, the points exclude the end points; default false
   END SUBROUTINE LegendreQuadrature
 END INTERFACE
 
@@ -489,24 +752,50 @@ END INTERFACE
 !                                                             LegendreEval
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Legendre polynomial of order n at single points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the Legendre polynomial of degree `n` at one point.
 !
-!# Introduction
+! Returns the value of the polynomial at the point `x`.
+! If `n < 0`, it returns 0.
+! The routine does not check that `x` lies in the interval from -1 to 1.
 !
-! Evaluate Legendre polynomial of order n at single points
+! Returns:
+!   ans : REAL(DFP) - value of the polynomial at `x`
+!
+! Formula:
+!   $$ans=P_n(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreEval_test_1.F90)
+!
+! See also: [[LegendreEvalAll]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
-    !! point of evaluation, it should be between -1 and 1
+    !! point of evaluation, usually between -1 and 1
     REAL(DFP) :: ans
-    !! Evaluate Legendre polynomial of order n at point x
+    !! value of the polynomial of degree `n` at `x`
   END FUNCTION LegendreEval1
 END INTERFACE
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the Legendre polynomial of degree `n`.
+!
+! This generic name joins the specific routines that evaluate one
+! polynomial.
+! This block lists the version for a single point, [[LegendreEval1]].
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreEval_test_1.F90)
+!
+! See also: [[LegendreEval1]]
 
 INTERFACE LegendreEval
   MODULE PROCEDURE LegendreEval1
@@ -516,24 +805,50 @@ END INTERFACE LegendreEval
 !                                                          LegendreEval
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Legendre polynomials of order n at several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the Legendre polynomial of degree `n` at many points.
 !
-!# Introduction
+! Returns the value of the polynomial at each entry of `x`.
+! If `n < 0`, it returns zeros.
+! The routine does not check that `x` lies in the interval from -1 to 1.
 !
-! Evaluate Legendre polynomials of order n at several points
+! Returns:
+!   ans : REAL(DFP) - values at the points, size `SIZE(x)`
+!
+! Formula:
+!   $$ans_i=P_n(x_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreEval_test_1.F90)
+!
+! See also: [[LegendreEval1]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! several points of evaluation
+    !! points of evaluation, usually between -1 and 1
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Legendre polynomial of order n at points x
+    !! values of the polynomial of degree `n` at the points `x`
   END FUNCTION LegendreEval2
 END INTERFACE
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the Legendre polynomial of degree `n`.
+!
+! This generic name joins the specific routines that evaluate one
+! polynomial.
+! This block lists the version for many points, [[LegendreEval2]].
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreEval_test_1.F90)
+!
+! See also: [[LegendreEval2]]
 
 INTERFACE LegendreEval
   MODULE PROCEDURE LegendreEval2
@@ -543,26 +858,36 @@ END INTERFACE LegendreEval
 !                                                            LegendreEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Legendre polynomials from order = 0 to n at single point
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate polynomials through degree n.
 !
-!# Introduction
+! Returns the Legendre polynomials of degree 0 to `n` at one point `x`.
+! Entry `ans(j + 1)` holds the polynomial of degree `j`.
 !
-! Evaluate Legendre polynomials from order = 0 to n at single points
+! If `n < 0`, the result is empty.
 !
-!- x: the point at which the polynomials are to be evaluated.
+! Returns:
+!   ans : REAL(DFP) - values of degrees 0 to `n`, size `n + 1`
+!
+! Formula:
+!   $$ans_{j+1}=P_j(x), \quad 0 \le j \le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LegendreEvalAll_test_2.F90)
+!
+! See also: [[LegendreEvalAll1_]], [[LegendreEvalAll2]]
 
 INTERFACE LegendreEvalAll
   MODULE PURE FUNCTION LegendreEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Highest order of polynomial.
-    !! Polynomials from 0 to n will be computed.
+    !! highest degree of the polynomials, `n >= 0`
+    !! the routine computes the degrees 0 to `n`
     REAL(DFP), INTENT(IN) :: x
-    !! Point of evaluation, $x \in [-1, 1]$
+    !! point of evaluation, usually between -1 and 1
     REAL(DFP) :: ans(n + 1)
-    !! Evaluate Legendre polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! values of the polynomials of degree 0 to `n` at `x`
   END FUNCTION LegendreEvalAll1
 END INTERFACE LegendreEvalAll
 
@@ -570,18 +895,44 @@ END INTERFACE LegendreEvalAll
 !                                                         LegendreEvalAll_
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate polynomials through degree n.
+!
+! Writes the Legendre polynomials of degree 0 to `n` at one point `x`
+! into `ans`.
+! Entry `ans(j + 1)` holds the polynomial of degree `j`.
+! The routine never allocates.
+!
+! If `n < 0`, it sets `tsize` to 0 and leaves `ans` unchanged.
+!
+! @note
+! `ans` must hold at least `n + 1` entries.
+! The routine does not check this.
+! Entries after `tsize` are not changed.
+! @endnote
+!
+! Formula:
+!   $$ans_{j+1}=P_j(x), \quad 0 \le j \le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LegendreEvalAll__test_2.F90)
+!
+! See also: [[LegendreEvalAll1]], [[LegendreEvalAll2_]]
+
 INTERFACE LegendreEvalAll_
   MODULE PURE SUBROUTINE LegendreEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Highest order of polynomial.
-    !! Polynomials from 0 to n will be computed.
+    !! highest degree of the polynomials, `n >= 0`
+    !! the routine computes the degrees 0 to `n`
     REAL(DFP), INTENT(IN) :: x
-    !! Point of evaluation, $x \in [-1, 1]$
+    !! point of evaluation, usually between -1 and 1
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(n + 1)
-    !! Evaluate Legendre polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! values of the polynomials of degree 0 to `n` at `x`
+    !! active entries are `ans(1:n + 1)`, so `SIZE(ans) >= n + 1`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of active entries in `ans`, equal to `n + 1`
   END SUBROUTINE LegendreEvalAll1_
 END INTERFACE LegendreEvalAll_
 
@@ -589,35 +940,38 @@ END INTERFACE LegendreEvalAll_
 !                                                           LegendreEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Legendre polynomials from order = 0 to n at several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate polynomials through degree n.
 !
-!# Introduction
+! Returns the Legendre polynomials of degree 0 to `n` at many points.
+! Row `i` belongs to the point `x(i)`.
+! Column `j + 1` belongs to the polynomial of degree `j`.
 !
-! Evaluate Legendre polynomials from order = 0 to n at several points
+! If `n < 0`, the result is empty.
 !
-!- N, the highest order polynomial to compute. Note that polynomials 0
-! through N will be computed.
-!- alpha, beta are parameters
-!- x: the point at which the polynomials are to be evaluated.
-!- ans(M,1:N+1), the values of the first N+1 Legendre polynomials at the point
-! X.
+! Returns:
+!   ans : REAL(DFP) - values, shape `(SIZE(x), n + 1)`
 !
-!- the ith row of ans denotes the values of all polynomials at
-! ith point. In this case shape of ans is (M,1:N+1), where M is number of
-! points, N+1 number of polynomials. So ans(j, :) denotes value of all
-! polynomials at jth point, and ans(:, n) denotes value of Pn at all nodes
+! Formula:
+!   $$ans_{i,j+1}=P_j(x_i), \quad 0 \le j \le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreEvalAll_test_2.F90)
+!
+! See also: [[LegendreEvalAll2_]], [[LegendreEvalAll1]]
 
 INTERFACE LegendreEvalAll
   MODULE PURE FUNCTION LegendreEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Highest order of polynomial.
-    !! Polynomials from 0 to n will be computed.
+    !! highest degree of the polynomials, `n >= 0`
+    !! the routine computes the degrees 0 to `n`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! number of points, SIZE(x)=M
+    !! points of evaluation, usually between -1 and 1
     REAL(DFP) :: ans(SIZE(x), n + 1)
-    !! shape (M,N+1)
+    !! `ans(i, j + 1)` is the polynomial of degree `j` at `x(i)`
   END FUNCTION LegendreEvalAll2
 END INTERFACE LegendreEvalAll
 
@@ -625,23 +979,47 @@ END INTERFACE LegendreEvalAll
 !                                                          LegendreEvalAll_
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date:  2024-08-19
-! summary: Evaluate Legendre polynomials from 0 to n at several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate polynomials through degree n.
+!
+! Writes the Legendre polynomials of degree 0 to `n` at many points
+! into `ans`.
+! Row `i` belongs to the point `x(i)`.
+! Column `j + 1` belongs to the polynomial of degree `j`.
+! The routine never allocates.
+!
+! If `n < 0`, it sets `nrow` and `ncol` to 0 and leaves `ans` unchanged.
+!
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
+! The routine does not check this.
+! Entries outside the active block are not changed.
+! @endnote
+!
+! Formula:
+!   $$ans_{i,j+1}=P_j(x_i), \quad 0 \le j \le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreEvalAll__test_2.F90)
+!
+! See also: [[LegendreEvalAll2]], [[LegendreEvalAll1_]]
 
 INTERFACE LegendreEvalAll_
   MODULE PURE SUBROUTINE LegendreEvalAll2_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Highest order of polynomial.
-    !! Polynomials from 0 to n will be computed.
+    !! highest degree of the polynomials, `n >= 0`
+    !! the routine computes the degrees 0 to `n`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! number of points, SIZE(x)=M
+    !! points of evaluation, usually between -1 and 1
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! ans(SIZE(x), n + 1)
-    !! shape (M,N+1)
-    !! ans(:, jj) denotes value of Pjj at x
-    !! ans(ii, :) denotes value of all polynomials at x(ii)
+    !! `ans(i, j + 1)` is the polynomial of degree `j` at `x(i)`
+    !! active block is `ans(1:SIZE(x), 1:n + 1)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! `nrow` is the number of active rows in `ans`, equal to `SIZE(x)`
+    !! `ncol` is the number of active columns, equal to `n + 1`
   END SUBROUTINE LegendreEvalAll2_
 END INTERFACE LegendreEvalAll_
 
@@ -649,32 +1027,36 @@ END INTERFACE LegendreEvalAll_
 !                                             LegendreMonomialExpansionAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary:         Returns the monomial expansion of all legendre polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Expand all polynomials through degree n in monomials.
 !
-!# Introduction
+! Returns the monomial coefficients of the Legendre polynomials of
+! degree 0 to `n`.
+! Column `j + 1` holds the coefficients of the polynomial of degree `j`.
+! Row `k + 1` holds the coefficient of `x**k`.
+! Entries above the degree of a polynomial are zero.
 !
-! Returns all the monomial expansion of all legendre polynomials
+! If `n < 0`, the result is empty.
 !
-!- n : is the order of the polynomial
-!- ans(:,i) contains the coefficient of monomials for polynomial order=i-1
+! Returns:
+!   ans : REAL(DFP) - coefficients, shape `(n + 1, n + 1)`
 !
-! for example, n=5, we have following structure of ans
+! Formula:
+!   $$P_j(x)=\sum_{k=0}^{j} ans_{k+1,j+1} x^k$$
 !
-! | P0 | P1 | P2   | P3   | P4    | P5    |
-! |----|----|------|------|-------|-------|
-! | 1  | 0  | -0.5 | -0   | 0.375 | 0     |
-! | 0  | 1  | 0    | -1.5 | -0    | 1.875 |
-! | 0  | 0  | 1.5  | 0    | -3.75 | -0    |
-! | 0  | 0  | 0    | 2.5  | 0     | -8.75 |
-! | 0  | 0  | 0    | 0    | 4.375 | 0     |
-! | 0  | 0  | 0    | 0    | 0     | 7.875 |
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreMonomialExpansionAll_test_1.F90)
+!
+! See also: [[LegendreMonomialExpansion]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreMonomialExpansionAll(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree of the polynomials, `n >= 0`
     REAL(DFP) :: ans(1:n + 1, 1:n + 1)
+    !! `ans(k + 1, j + 1)` is the coefficient of `x**k` in `P_j`
   END FUNCTION LegendreMonomialExpansionAll
 END INTERFACE
 
@@ -682,22 +1064,32 @@ END INTERFACE
 !                                             LegendreMonomialExpansion
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Returns the monomial expansion of a legendre polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Expand one polynomial in monomials.
 !
-!# Introduction
+! Returns the monomial coefficients of the Legendre polynomial of
+! degree `n`.
+! Entry `k + 1` holds the coefficient of `x**k`.
 !
-! Returns all the monomial expansion of a legendre polynomials
+! Returns:
+!   ans : REAL(DFP) - coefficients, size `n + 1`
 !
-!- n : is the order of the polynomial
-!- ans(:) contains the coefficient of monomials for polynomial order=n
+! Formula:
+!   $$P_n(x)=\sum_{k=0}^{n} ans_{k+1} x^k$$
 !
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreMonomialExpansion_test_1.F90)
+!
+! See also: [[LegendreMonomialExpansionAll]]
 
 INTERFACE
   MODULE PURE FUNCTION LegendreMonomialExpansion(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP) :: ans(1:n + 1)
+    !! `ans(k + 1)` is the coefficient of `x**k`
   END FUNCTION LegendreMonomialExpansion
 END INTERFACE
 
@@ -705,15 +1097,37 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary:         Evaluate gradient of legendre polynomial of order upto n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives through degree n.
+!
+! Returns the first derivatives of the Legendre polynomials of degree
+! 0 to `n` at one point `x`.
+! Entry `ans(j + 1)` holds the derivative of the polynomial of degree `j`.
+!
+! If `n < 0`, the result is empty.
+!
+! Returns:
+!   ans : REAL(DFP) - derivatives of degrees 0 to `n`, size `n + 1`
+!
+! Formula:
+!   $$ans_{j+1}=P_j'(x), \quad 0 \le j \le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalAll_test_2.F90)
+!
+! See also: [[LegendreGradientEvalAll1_]], [[LegendreGradientEvalAll2]]
 
 INTERFACE LegendreGradientEvalAll
   MODULE PURE FUNCTION LegendreGradientEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree of the polynomials, `n >= 0`
+    !! the routine computes the degrees 0 to `n`
     REAL(DFP), INTENT(IN) :: x
+    !! point of evaluation, usually between -1 and 1
     REAL(DFP) :: ans(1:n + 1)
+    !! first derivatives of the polynomials of degree 0 to `n` at `x`
   END FUNCTION LegendreGradientEvalAll1
 END INTERFACE LegendreGradientEvalAll
 
@@ -721,18 +1135,44 @@ END INTERFACE LegendreGradientEvalAll
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary:         Evaluate gradient of legendre polynomial of order upto n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives through degree n.
+!
+! Writes the first derivatives of the Legendre polynomials of degree
+! 0 to `n` at one point `x` into `ans`.
+! Entry `ans(j + 1)` holds the derivative of the polynomial of degree `j`.
+! The routine never allocates.
+!
+! If `n < 0`, it sets `tsize` to 0 and leaves `ans` unchanged.
+!
+! @note
+! `ans` must hold at least `n + 1` entries.
+! The routine does not check this.
+! Entries after `tsize` are not changed.
+! @endnote
+!
+! Formula:
+!   $$ans_{j+1}=P_j'(x), \quad 0 \le j \le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalAll__test_2.F90)
+!
+! See also: [[LegendreGradientEvalAll1]]
 
 INTERFACE LegendreGradientEvalAll_
   MODULE PURE SUBROUTINE LegendreGradientEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree of the polynomials, `n >= 0`
+    !! the routine computes the degrees 0 to `n`
     REAL(DFP), INTENT(IN) :: x
+    !! point of evaluation, usually between -1 and 1
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(1:n + 1)
+    !! first derivatives of the polynomials of degree 0 to `n` at `x`
+    !! active entries are `ans(1:n + 1)`, so `SIZE(ans) >= n + 1`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size
+    !! number of active entries in `ans`, equal to `n + 1`
   END SUBROUTINE LegendreGradientEvalAll1_
 END INTERFACE LegendreGradientEvalAll_
 
@@ -740,15 +1180,40 @@ END INTERFACE LegendreGradientEvalAll_
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Evaluate gradient of legendre polynomial of order upto n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives through degree n.
+!
+! Returns the first derivatives of the Legendre polynomials of degree
+! 0 to `n` at every point in `x`.
+! Row `i` belongs to the point `x(i)`.
+! Column `j + 1` belongs to the polynomial of degree `j`.
+!
+! If `n < 0`, the result is empty.
+!
+! Returns:
+!   ans : REAL(DFP) - matrix of size `SIZE(x)` by `n + 1`
+!
+! Formula:
+!   $$ ans_{i,j+1} = p_j'(x_i), \quad 0 \le j \le n $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreGradientEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalAll_test_2.F90)
+!   compares rows with single-point calls
+!
+! See also: [[LegendreGradientEvalAll2_]]
 
 INTERFACE LegendreGradientEvalAll
   MODULE PURE FUNCTION LegendreGradientEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
+    !! first derivatives, `ans(i, j + 1)` is the derivative of degree
+    !! `j` at `x(i)`
   END FUNCTION LegendreGradientEvalAll2
 END INTERFACE LegendreGradientEvalAll
 
@@ -756,15 +1221,45 @@ END INTERFACE LegendreGradientEvalAll
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives through degree n.
+!
+! Writes the first derivatives of the Legendre polynomials of degree
+! 0 to `n` at every point in `x` into `ans`.
+! Row `i` belongs to the point `x(i)`.
+! Column `j + 1` belongs to the polynomial of degree `j`.
+!
+! `ans` may be larger than needed.
+! The routine fills only the first `nrow` rows and `ncol` columns.
+! It does not touch the other entries.
+!
+! If `n` is negative, it sets `nrow` and `ncol` to 0 and leaves `ans`
+! unchanged.
+!
+! Formula:
+!   $$ ans_{i,j+1} = p_j'(x_i), \quad 0 \le j \le n $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreGradientEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalAll__test_2.F90)
+!   with larger buffers
+!
+! See also: [[LegendreGradientEvalAll2]]
+
 INTERFACE LegendreGradientEvalAll_
   MODULE PURE SUBROUTINE LegendreGradientEvalAll2_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! ans(1:SIZE(x), 1:n + 1)
+    !! first derivatives, needs at least `SIZE(x)` rows and `n + 1`
+    !! columns; `ans(i, j + 1)` is the derivative of degree `j` at `x(i)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! nrow = SIZE(x)
-    !! ncol = n + 1
+    !! `nrow` is the number of rows written, `SIZE(x)`
+    !! `ncol` is the number of columns written, `n + 1`
   END SUBROUTINE LegendreGradientEvalAll2_
 END INTERFACE LegendreGradientEvalAll_
 
@@ -772,19 +1267,35 @@ END INTERFACE LegendreGradientEvalAll_
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary:         Evaluate gradient of legendre polynomial of order upto n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the first derivative.
 !
-!# Introduction
+! Returns the first derivative of the Legendre polynomial of degree `n`
+! at the point `x`.
 !
-! Evaluate gradient of legendre polynomial of order upto n.
+! If `n` is negative, `ans` is not set.
+!
+! Returns:
+!   ans : REAL(DFP) - derivative of the degree `n` polynomial at `x`
+!
+! Formula:
+!   $$ ans = p_n'(x) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreGradientEval_test_1.F90)
+!
+! See also: [[LegendreGradientEval2]]
 
 INTERFACE LegendreGradientEval
   MODULE PURE FUNCTION LegendreGradientEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans
+    !! derivative of the degree `n` polynomial at `x`
   END FUNCTION LegendreGradientEval1
 END INTERFACE LegendreGradientEval
 
@@ -792,19 +1303,35 @@ END INTERFACE LegendreGradientEval
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary:         Evaluate gradient of legendre polynomial of order upto n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the first derivative.
 !
-!# Introduction
+! Returns the first derivative of the Legendre polynomial of degree `n`
+! at every point in `x`.
 !
-! Evaluate gradient of legendre polynomial of order upto n.
+! If `n` is negative, `ans` is not set.
+!
+! Returns:
+!   ans : REAL(DFP) - vector of size `SIZE(x)`
+!
+! Formula:
+!   $$ ans_i = p_n'(x_i) $$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreGradientEval_test_1.F90)
+!
+! See also: [[LegendreGradientEval1]]
 
 INTERFACE LegendreGradientEval
   MODULE PURE FUNCTION LegendreGradientEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x))
+    !! derivative of the degree `n` polynomial at each `x(i)`
   END FUNCTION LegendreGradientEval2
 END INTERFACE LegendreGradientEval
 
@@ -812,21 +1339,44 @@ END INTERFACE LegendreGradientEval
 !                                                     LegendreEvalSum
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate finite sum of Legendre polynomials at point x
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate a polynomial expansion.
+!
+! Returns the value of a Legendre series at the point `x`.
+! The series is the sum of the Legendre polynomials of degree 0 to `n`,
+! each multiplied by its coefficient in `coeff`.
+!
+! If `n` is negative, `ans` is not set.
+!
+! Returns:
+!   ans : REAL(DFP) - value of the series at `x`
+!
+! Formula:
+!   $$ ans = \sum_{j=0}^{n} c_j p_j(x) $$
+!
+! where `c_j` is `coeff(j)`.
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreEvalSum_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreEvalSum_test_2.F90)
+!   at one point
+!
+! See also: [[LegendreEvalSum2]]
 
 INTERFACE LegendreEvalSum
   MODULE PURE FUNCTION LegendreEvalSum1(n, x, coeff) &
     & RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
-    !! point
+    !! evaluation point
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! series coefficients, `coeff(j)` multiplies the degree `j`
+    !! polynomial
     REAL(DFP) :: ans
-    !! Evaluate Legendre polynomial of order n at point x
+    !! value of the series at `x`
   END FUNCTION LegendreEvalSum1
 END INTERFACE LegendreEvalSum
 
@@ -834,20 +1384,43 @@ END INTERFACE LegendreEvalSum
 !                                                          LegendreEvalSum
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate finite sum of Legendre polynomials at several x
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate a polynomial expansion.
+!
+! Returns the value of a Legendre series at every point in `x`.
+! The series is the sum of the Legendre polynomials of degree 0 to `n`,
+! each multiplied by its coefficient in `coeff`.
+!
+! If `n` is negative, `ans` is not set.
+!
+! Returns:
+!   ans : REAL(DFP) - vector of size `SIZE(x)`
+!
+! Formula:
+!   $$ ans_i = \sum_{j=0}^{n} c_j p_j(x_i) $$
+!
+! where `c_j` is `coeff(j)`.
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreEvalSum_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreEvalSum_test_2.F90)
+!   with several points
+!
+! See also: [[LegendreEvalSum1]]
 
 INTERFACE LegendreEvalSum
   MODULE PURE FUNCTION LegendreEvalSum2(n, x, coeff) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! point
+    !! evaluation points
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! series coefficients, `coeff(j)` multiplies the degree `j`
+    !! polynomial
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Legendre polynomial of order n at point x
+    !! value of the series at each `x(i)`
   END FUNCTION LegendreEvalSum2
 END INTERFACE LegendreEvalSum
 
@@ -855,21 +1428,42 @@ END INTERFACE LegendreEvalSum
 !                                             LegendreGradientEvalSum
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate the gradient of finite sum of Legendre polynomials
-! at point x
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the derivative of a polynomial expansion.
+!
+! Returns the first derivative of a Legendre series at the point `x`.
+! The series is the sum of the Legendre polynomials of degree 0 to `n`,
+! each multiplied by its coefficient in `coeff`.
+!
+! If `n` is negative, `ans` is not set.
+!
+! Returns:
+!   ans : REAL(DFP) - derivative of the series at `x`
+!
+! Formula:
+!   $$ ans = \sum_{j=0}^{n} c_j p_j'(x) $$
+!
+! where `c_j` is `coeff(j)`.
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalSum_test_2.F90)
+!   at one point
+!
+! See also: [[LegendreGradientEvalSum2]], [[LegendreGradientEvalSum3]]
 
 INTERFACE LegendreGradientEvalSum
   MODULE PURE FUNCTION LegendreGradientEvalSum1(n, x, coeff) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
-    !! point
+    !! evaluation point
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! series coefficients, `coeff(j)` multiplies the degree `j`
+    !! polynomial
     REAL(DFP) :: ans
-    !! Evaluate Legendre polynomial of order n at point x
+    !! derivative of the series at `x`
   END FUNCTION LegendreGradientEvalSum1
 END INTERFACE LegendreGradientEvalSum
 
@@ -877,21 +1471,42 @@ END INTERFACE LegendreGradientEvalSum
 !                                              LegendreGradientEvalSum
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate the gradient of finite sum of Legendre polynomials
-! at several x
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the derivative of a polynomial expansion.
+!
+! Returns the first derivative of a Legendre series at every point in `x`.
+! The series is the sum of the Legendre polynomials of degree 0 to `n`,
+! each multiplied by its coefficient in `coeff`.
+!
+! If `n` is negative, `ans` is not set.
+!
+! Returns:
+!   ans : REAL(DFP) - vector of size `SIZE(x)`
+!
+! Formula:
+!   $$ ans_i = \sum_{j=0}^{n} c_j p_j'(x_i) $$
+!
+! where `c_j` is `coeff(j)`.
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreGradientEvalSum_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalSum_test_2.F90)
+!
+! See also: [[LegendreGradientEvalSum1]], [[LegendreGradientEvalSum4]]
 
 INTERFACE LegendreGradientEvalSum
   MODULE PURE FUNCTION LegendreGradientEvalSum2(n, x, coeff) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! point
+    !! evaluation points
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! series coefficients, `coeff(j)` multiplies the degree `j`
+    !! polynomial
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Legendre polynomial of order n at point x
+    !! derivative of the series at each `x(i)`
   END FUNCTION LegendreGradientEvalSum2
 END INTERFACE LegendreGradientEvalSum
 
@@ -899,23 +1514,45 @@ END INTERFACE LegendreGradientEvalSum
 !                                              LegendreGradientEvalSum
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate the kth derivative of finite sum of Legendre
-! polynomials at point x
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the derivative of a polynomial expansion.
+!
+! Returns the `k`th derivative of a Legendre series at the point `x`.
+! The series is the sum of the Legendre polynomials of degree 0 to `n`,
+! each multiplied by its coefficient in `coeff`.
+!
+! With `k = 0` it returns the series itself.
+! If `k` is larger than `n`, it returns 0.
+! If `n` is negative, `ans` is not set.
+!
+! Returns:
+!   ans : REAL(DFP) - `k`th derivative of the series at `x`
+!
+! Formula:
+!   $$ ans = \sum_{j=0}^{n} c_j p_j^{(k)}(x) $$
+!
+! where `c_j` is `coeff(j)`.
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalSum_test_2.F90)
+!
+! See also: [[LegendreGradientEvalSum1]], [[LegendreGradientEvalSum4]]
 
 INTERFACE LegendreGradientEvalSum
   MODULE PURE FUNCTION LegendreGradientEvalSum3(n, x, coeff, k) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
-    !! point
+    !! evaluation point
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! series coefficients, `coeff(j)` multiplies the degree `j`
+    !! polynomial
     INTEGER(I4B), INTENT(IN) :: k
-    !! order of derivative
+    !! derivative order, `k >= 0`
     REAL(DFP) :: ans
-    !! Evaluate Legendre polynomial of order n at point x
+    !! `k`th derivative of the series at `x`
   END FUNCTION LegendreGradientEvalSum3
 END INTERFACE LegendreGradientEvalSum
 
@@ -923,23 +1560,45 @@ END INTERFACE LegendreGradientEvalSum
 !                                             LegendreGradientEvalSum
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate the kth gradient of finite sum of Legendre
-!  polynomials at several x
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the derivative of a polynomial expansion.
+!
+! Returns the `k`th derivative of a Legendre series at every point in `x`.
+! The series is the sum of the Legendre polynomials of degree 0 to `n`,
+! each multiplied by its coefficient in `coeff`.
+!
+! With `k = 0` it returns the series itself.
+! If `k` is larger than `n`, it returns zeros.
+! If `n` is negative, `ans` is not set.
+!
+! Returns:
+!   ans : REAL(DFP) - vector of size `SIZE(x)`
+!
+! Formula:
+!   $$ ans_i = \sum_{j=0}^{n} c_j p_j^{(k)}(x_i) $$
+!
+! where `c_j` is `coeff(j)`.
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LegendreGradientEvalSum_test_2.F90)
+!
+! See also: [[LegendreGradientEvalSum2]], [[LegendreGradientEvalSum3]]
 
 INTERFACE LegendreGradientEvalSum
   MODULE PURE FUNCTION LegendreGradientEvalSum4(n, x, coeff, k) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! point
+    !! evaluation points
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! series coefficients, `coeff(j)` multiplies the degree `j`
+    !! polynomial
     INTEGER(I4B), INTENT(IN) :: k
-    !! kth order derivative
+    !! derivative order, `k >= 0`
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Legendre polynomial of order n at point x
+    !! `k`th derivative of the series at each `x(i)`
   END FUNCTION LegendreGradientEvalSum4
 END INTERFACE LegendreGradientEvalSum
 
@@ -947,35 +1606,47 @@ END INTERFACE LegendreGradientEvalSum
 !                                                         LegendreTransform
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 13 Oct 2022
-! summary: Discrete Legendre Transform
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute Legendre coefficients from function values at
+!   quadrature points.
+!
+! Computes the Legendre coefficients of degree 0 to `n` from the values
+! of a function at the quadrature points `x`. The input `coeff` holds
+! function values, not coefficients.
+!
+! Returns:
+!   ans : REAL(DFP)(0:n) - modal coefficients, `ans(j)` belongs to
+!     degree `j`
+!
+! Formula:
+!   $$c_j=\frac{\sum_k w_k f_k p_j(x_k)}{\|p_j\|^2}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreTransform_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreTransform_test_2.F90)
+!   with several quadrature types
+!
+! See also: [[LegendreTransform_]], [[LegendreInvTransform]]
 
 INTERFACE LegendreTransform
   MODULE PURE FUNCTION LegendreTransform1(n, coeff, x, w, &
                                           quadType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Legendre polynomials
-    !! n+1  coefficient (modal values)
+    !! highest polynomial degree, the result has `n + 1` coefficients
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! value of function at quadrature points
-    !! size if number of quadrature points
-    !! number of quadrature points should be at least n+1
+    !! function values at the quadrature points
+    !! the size is the number of quadrature points, at least `n + 1`
     REAL(DFP), INTENT(IN) :: x(0:)
-    !! quadrature points
-    !! These quadrature points are used in LegendreEvalAll method
-    !! size is number of quadrature points
+    !! quadrature points, same size as `coeff`
     REAL(DFP), INTENT(IN) :: w(0:)
-    !! weights
-    !! size is number of quadrature points
+    !! quadrature weights, same size as `coeff`
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! quadrature type: `qp%Gauss`, `qp%GaussLobatto`, `qp%GaussRadau`,
+    !! `qp%GaussRadauLeft` or `qp%GaussRadauRight`
     REAL(DFP) :: ans(0:n)
-    !! modal values  or coefficients of Legendre polynomial
-    !! ans(0) is coefficient of P0
-    !! ans(1) is coefficient of P1
-    !! and so on
+    !! modal coefficients
   END FUNCTION LegendreTransform1
 END INTERFACE LegendreTransform
 
@@ -983,30 +1654,47 @@ END INTERFACE LegendreTransform
 !                                                 LegendreTransform@Methods
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute Legendre coefficients from function values at
+!   quadrature points, into a preallocated array.
+!
+! Computes the Legendre coefficients of degree 0 to `n` from the values
+! of a function at the quadrature points `x`. The routine evaluates the
+! Legendre polynomials at `x` itself.
+!
+! The routine writes the coefficients to `ans(0:n)` and sets
+! `tsize = n + 1`. It does not allocate `ans`.
+!
+! Formula:
+!   $$c_j=\frac{\sum_k w_k f_k p_j(x_k)}{\|p_j\|^2}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreTransform__test_1.F90)
+!
+! See also: [[LegendreTransform]]
+
 INTERFACE LegendreTransform_
   MODULE PURE SUBROUTINE LegendreTransform1_(n, coeff, x, w, quadType, ans, &
                                              tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Order of Legendre polynomials
-    !! n+1  coefficient (modal values)
+    !! highest polynomial degree, the result has `n + 1` coefficients
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! Value of function at quadrature points
+    !! function values at the quadrature points
+    !! the size is the number of quadrature points, at least `n + 1`
     REAL(DFP), INTENT(IN) :: x(0:)
-    !! Quadrature points
-    !! These quadrature points are used in LegendreEvalAll method
+    !! quadrature points, same size as `coeff`
     REAL(DFP), INTENT(IN) :: w(0:)
-    !! Weights
+    !! quadrature weights, same size as `coeff`
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! quadrature type: `qp%Gauss`, `qp%GaussLobatto`, `qp%GaussRadau`,
+    !! `qp%GaussRadauLeft` or `qp%GaussRadauRight`
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients of Legendre polynomial
-    !! ans(0) is coefficient of P0
-    !! ans(1) is coefficient of P1
-    !! and so on
-    ! REAL(DFP) :: ans(0:n)
+    !! modal coefficients, `ans(j)` belongs to degree `j`
+    !! `SIZE(ans)` must be at least `n + 1`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size of ans
+    !! number of coefficients written, `n + 1`
   END SUBROUTINE LegendreTransform1_
 END INTERFACE LegendreTransform_
 
@@ -1014,33 +1702,56 @@ END INTERFACE LegendreTransform_
 !                                                          LegendreTransform
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute Legendre coefficients from function values and
+!   precomputed polynomial values.
+!
+! Computes the Legendre coefficients of degree 0 to `n` from the values
+! of a function at quadrature points. The caller passes the values of the
+! Legendre polynomials at the same points in `PP`.
+!
+! The routine writes the coefficients to `ans(0:n)` and sets
+! `tsize = n + 1`. It does not allocate `ans`.
+!
+! @note
+! Take the case where `quadType` is `qp%GaussLobatto` and there are
+! `n + 1` points. Then the routine divides the degree `n` sum by `2 / n`.
+! It does not use the usual squared norm of `p_n`.
+! @endnote
+!
+! Formula:
+!   $$c_j=\frac{\sum_k w_k f_k p_j(x_k)}{\|p_j\|^2}$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LegendreTransform__test_2.F90)
+!
+! See also: [[LegendreTransform]], [[LegendreEvalAll]]
+
 INTERFACE LegendreTransform_
   MODULE PURE SUBROUTINE LegendreTransform4_(n, coeff, PP, w, quadType, ans, &
                                              tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Order of Legendre polynomials
-    !! n+1  coefficient (modal values)
+    !! highest polynomial degree, the result has `n + 1` coefficients
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! Value of function at quadrature points
-    !! size is number of quadrature points
+    !! function values at the quadrature points
+    !! the size is the number of quadrature points
     REAL(DFP), INTENT(IN) :: PP(0:, 0:)
-    !! Quadrature points
-    !! These quadrature points are used in LegendreEvalAll method
-    !! number of rows in PP is number of quadrature points
-    !! number of columns in PP is n+1
+    !! Legendre polynomial values at the quadrature points.
+    !! `PP(k, j)` is the polynomial of degree `j` at point `k`.
+    !! Rows match quadrature points.
+    !! It has at least `n + 1` columns.
     REAL(DFP), INTENT(IN) :: w(0:)
-    !! Weights
-    !! soze of w is number of quadrature points
+    !! quadrature weights, one per quadrature point
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
+    !! quadrature type: `qp%Gauss`, `qp%GaussLobatto`, `qp%GaussRadau`,
+    !! `qp%GaussRadauLeft` or `qp%GaussRadauRight`
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients of Legendre polynomial
-    !! ans(0) is coefficient of P0
-    !! ans(1) is coefficient of P1
-    !! and so on
-    ! REAL(DFP) :: ans(0:n)
+    !! modal coefficients, `ans(j)` belongs to degree `j`
+    !! `SIZE(ans)` must be at least `n + 1`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size of ans
+    !! number of coefficients written, `n + 1`
   END SUBROUTINE LegendreTransform4_
 END INTERFACE LegendreTransform_
 
@@ -1048,43 +1759,41 @@ END INTERFACE LegendreTransform_
 !                                                          LegendreTransform
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 13 Oct 2022
-! summary: Legendre Transform of a function on [-1,1]
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute Legendre coefficients of a function.
 !
-!# Introduction
+! Expands the function `f`, defined on the interval `[x1, x2]`, in
+! Legendre polynomials of degree 0 to `n`.
 !
-! This function performs the Legendre transformation of f defined
-! on -1 to 1. The interface of the function is give below:
+! 1. It builds the `n + 1` quadrature points of type `quadType` on
+!    `[-1, 1]`.
+! 2. It maps the points to `[x1, x2]` and evaluates `f` there.
+! 3. It projects the values onto the Legendre basis.
 !
-!```fortran
-! ABSTRACT INTERFACE
-!   ELEMENTAL FUNCTION iface_1DFunction(x) RESULT(ans)
-!     IMPORT :: DFP
-!     REAL(DFP), INTENT(IN) :: x
-!     REAL(DFP) :: ans
-!   END FUNCTION iface_1DFunction
-! END INTERFACE
-!```
+! Returns:
+!   ans : REAL(DFP)(0:n) - modal coefficients, `ans(j)` belongs to
+!     degree `j`
 !
-!@note
-! This routine is not pure, because this subroutine calls
-!  `LegendreQuadrature` which is not pure due to Lapack call.
-!@endnote
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LegendreTransform_test_2.F90)
+!
+! See also: [[LegendreTransform_]], [[LegendreInvTransform]]
 
 INTERFACE LegendreTransform
   MODULE FUNCTION LegendreTransform3(n, f, quadType, x1, x2) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial
+    !! highest polynomial degree
     PROCEDURE(iface_1DFunction), POINTER, INTENT(IN) :: f
-    !! 1D space function
+    !! function of one variable, defined on `[x1, x2]`
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! quadrature type: `qp%Gauss`, `qp%GaussLobatto`, `qp%GaussRadau`,
+    !! `qp%GaussRadauLeft` or `qp%GaussRadauRight`
     REAL(DFP), INTENT(IN) :: x1, x2
-    !! domain of function f
+    !! left and right end of the interval of `f`
     REAL(DFP) :: ans(0:n)
-    !! modal values  or coefficients
+    !! modal coefficients
   END FUNCTION LegendreTransform3
 END INTERFACE LegendreTransform
 
@@ -1092,22 +1801,44 @@ END INTERFACE LegendreTransform
 !                                                 LegendreTransform@Methods
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute Legendre coefficients of a function into a
+!   preallocated array.
+!
+! Expands the function `f`, defined on the interval `[x1, x2]`, in
+! Legendre polynomials of degree 0 to `n`.
+!
+! 1. It builds the `n + 1` quadrature points of type `quadType` on
+!    `[-1, 1]`.
+! 2. It maps the points to `[x1, x2]` and evaluates `f` there.
+! 3. It projects the values onto the Legendre basis.
+!
+! The routine writes the coefficients to `ans(0:n)` and sets
+! `tsize = n + 1`. It does not allocate `ans`.
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/LegendreTransform__test_2.F90)
+!
+! See also: [[LegendreTransform]]
+
 INTERFACE LegendreTransform_
   MODULE SUBROUTINE LegendreTransform3_(n, f, quadType, x1, x2, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial
+    !! highest polynomial degree
     PROCEDURE(iface_1DFunction), POINTER, INTENT(IN) :: f
-    !! 1D space function
+    !! function of one variable, defined on `[x1, x2]`
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! quadrature type: `qp%Gauss`, `qp%GaussLobatto`, `qp%GaussRadau`,
+    !! `qp%GaussRadauLeft` or `qp%GaussRadauRight`
     REAL(DFP), INTENT(IN) :: x1, x2
-    !! domain of function f
+    !! left and right end of the interval of `f`
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients
-    !! ans(0:n)
+    !! modal coefficients, `ans(j)` belongs to degree `j`
+    !! `SIZE(ans)` must be at least `n + 1`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! n+1
+    !! number of coefficients written, `n + 1`
   END SUBROUTINE LegendreTransform3_
 END INTERFACE LegendreTransform_
 
@@ -1115,21 +1846,38 @@ END INTERFACE LegendreTransform_
 !                                                       LegendreInvTransform
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 13 Oct 2022
-! summary: Inverse Legendre Transform
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate a Legendre expansion at one point.
+!
+! Computes the value of the expansion with modal coefficients `coeff` at
+! the point `x`. This is the inverse of [[LegendreTransform]].
+!
+! Returns:
+!   ans : REAL(DFP) - value of the expansion at `x`
+!
+! Formula:
+!   $$y(x)=\sum_{j=0}^{n}c_j p_j(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreInvTransform_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreInvTransform_test_2.F90)
+!   with a round trip through `LegendreTransform`
+!
+! See also: [[LegendreTransform]]
 
 INTERFACE LegendreInvTransform
   MODULE PURE FUNCTION LegendreInvTransform1(n, coeff, x) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomial
+    !! order of the Legendre polynomial
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! n+1  coefficient (modal values)
+    !! modal coefficients, `n + 1` values, `coeff(j)` belongs to degree `j`
     REAL(DFP), INTENT(IN) :: x
-    !! x point in physical space
+    !! evaluation point
     REAL(DFP) :: ans
-    !! value in physical space
+    !! value of the expansion at `x`
   END FUNCTION LegendreInvTransform1
 END INTERFACE LegendreInvTransform
 
@@ -1137,21 +1885,38 @@ END INTERFACE LegendreInvTransform
 !                                                      LegendreInvTransform
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 13 Oct 2022
-! summary: Inverse Legendre Transform
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate a Legendre expansion at many points.
+!
+! Computes the value of the expansion with modal coefficients `coeff` at
+! every point of `x`. This is the inverse of [[LegendreTransform]].
+!
+! Returns:
+!   ans : REAL(DFP) - value of the expansion at each `x(i)`
+!
+! Formula:
+!   $$y(x)=\sum_{j=0}^{n}c_j p_j(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreInvTransform_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreInvTransform_test_2.F90)
+!   with a round trip through `LegendreTransform`
+!
+! See also: [[LegendreTransform]]
 
 INTERFACE LegendreInvTransform
   MODULE PURE FUNCTION LegendreInvTransform2(n, coeff, x) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomial
+    !! order of the Legendre polynomial
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! n+1  coefficient (modal values)
+    !! modal coefficients, `n + 1` values, `coeff(j)` belongs to degree `j`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! x point in physical space
+    !! evaluation points
     REAL(DFP) :: ans(SIZE(x))
-    !! value in physical space
+    !! value of the expansion at each point of `x`
   END FUNCTION LegendreInvTransform2
 END INTERFACE LegendreInvTransform
 
@@ -1159,25 +1924,39 @@ END INTERFACE LegendreInvTransform
 !                                                     LegendreGradientCoeff
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 13 Oct 2022
-! summary: Returns coefficients for gradient of Legendre expansion
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Convert Legendre coefficients of a function to those of its
+!   first derivative.
 !
-!# Introduction
+! Takes the coefficients of a function in the Legendre basis. Returns the
+! coefficients of its first derivative in the same basis.
 !
-!- This routine returns the coefficients of gradient of Jacobi expansion.
-!- Input is coefficient of Legendre expansion (modal values)
-!- Output is coefficient of derivative of legendre expansion (modal values)
+! The result has `n + 1` entries. The last entry, `ans(n)`, is always
+! zero, because the derivative has degree `n - 1`.
+!
+! Returns:
+!   ans : REAL(DFP) - coefficients of the derivative, indices 0 to `n`
+!
+! Formula:
+!   $$\sum_{j=0}^{n}d_j p_j(x)=\sum_{j=0}^{n}c_j p_j'(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreGradientCoeff_test_1.F90)
+!
+! See also: [[LegendreTransform]]
 
 INTERFACE LegendreGradientCoeff
   MODULE PURE FUNCTION LegendreGradientCoeff1(n, coeff) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-      !! order of Jacobi polynomial
+      !! order of the Legendre polynomial
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-      !! coefficients $\tilde{u}_{n}$ obtained from LegendreTransform
+      !! coefficients `c_j` of the function, for example from
+      !! `LegendreTransform`
     REAL(DFP) :: ans(0:n)
-      !! coefficient of gradient
+      !! coefficients `d_j` of the derivative
   END FUNCTION LegendreGradientCoeff1
 END INTERFACE LegendreGradientCoeff
 
@@ -1185,21 +1964,46 @@ END INTERFACE LegendreGradientCoeff
 !                                                           LegendreDMatrix
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 15 Oct 2022
-! summary: Returns differentiation matrix for Legendre expansion
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Build the nodal first derivative matrix.
+!
+! Returns the matrix `D` that differentiates a function known at the
+! quadrature points `x`. Multiplying `D` by the nodal values gives the
+! nodal values of the first derivative.
+!
+! Pass the `n + 1` points of the quadrature rule in the order the rule
+! returned them. The points must match `quadType`.
+!
+! @note
+! The routine supports only `qp%Gauss` and `qp%GaussLobatto`. For any
+! other `quadType`, it leaves `ans` unassigned.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP)(0:n, 0:n) - the derivative matrix
+!
+! Formula:
+!   $$f'(x_i)=\sum_{j=0}^{n}D_{ij} f(x_j)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreDMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreDMatrix_test_2.F90)
+!
+! See also: [[LegendreDMatEvenOdd]]
 
 INTERFACE LegendreDMatrix
   MODULE PURE FUNCTION LegendreDMatrix1(n, x, quadType) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-      !! order of Legendre polynomial
+      !! interpolation degree, `x` holds `n + 1` points
     REAL(DFP), INTENT(IN) :: x(0:n)
       !! quadrature points
     INTEGER(I4B), INTENT(IN) :: quadType
-      !! Gauss and GaussLobatto
+      !! quadrature type, `qp%Gauss` or `qp%GaussLobatto`
     REAL(DFP) :: ans(0:n, 0:n)
-      !! D matrix
+      !! derivative matrix
   END FUNCTION LegendreDMatrix1
 END INTERFACE LegendreDMatrix
 
@@ -1207,22 +2011,279 @@ END INTERFACE LegendreDMatrix
 !                                                       LegendreDMatEvenOdd
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 15 Oct 2022
-! summary: Performs even and odd decomposition of Differential matrix
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Split a nodal derivative matrix into even and odd blocks.
+!
+! Combines each column `j` of `D` with its mirror column `n - j`.
+! The sum goes to the even block `e`.
+! The difference goes to the odd block `o`.
+!
+! For odd `n`, both blocks have `(n + 1) / 2` rows and columns. The
+! routine fills every entry.
+!
+! @warning
+! For even `n`, both blocks need `n / 2 + 1` rows and columns.
+! The routine does not assign every entry of `e` and `o` in this case.
+! Initialize both arrays before the call, and check the result before
+! you use it.
+! @endwarning
+!
+! Formula:
+!   $$E_{ij}=D_{ij}+D_{i,n-j},\quad O_{ij}=D_{ij}-D_{i,n-j}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreDMatEvenOdd_test_1.F90)
+!   with `n = 3`
+!
+! See also: [[LegendreDMatrix]]
 
 INTERFACE LegendreDMatEvenOdd
   MODULE PURE SUBROUTINE LegendreDMatEvenOdd1(n, D, e, o)
     INTEGER(I4B), INTENT(IN) :: n
-      !! order of Legendre polynomial
+      !! order of the Legendre polynomial
     REAL(DFP), INTENT(IN) :: D(0:n, 0:n)
-      !! n+1 by n+1
+      !! nodal derivative matrix, size `n + 1` by `n + 1`
     REAL(DFP), INTENT(OUT) :: e(0:, 0:)
-      !! even Decomposition, 0:n/2, 0:n/2
+      !! even block, `n / 2 + 1` rows and columns
     REAL(DFP), INTENT(OUT) :: o(0:, 0:)
-      !! odd decomposition, 0:n/2, 0:n/2
+      !! odd block, `n / 2 + 1` rows and columns
   END SUBROUTINE LegendreDMatEvenOdd1
 END INTERFACE LegendreDMatEvenOdd
+
+!----------------------------------------------------------------------------
+!                                                    LegendreLaplacianEvalAll
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Second derivatives of Legendre polynomials of degree 0 to `n`
+!   at one point. Not implemented yet.
+!
+! This routine will return the second derivatives of the Legendre
+! polynomials of degree 0 to `n` at the point `x`.
+! Entry `j` belongs to degree `j - 1`.
+! The routine body is empty.
+!
+! @warning
+! The result `ans` is undefined. Do not use this routine.
+! To approximate the second derivative, take a finite difference of
+! [[LegendreGradientEvalAll]].
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreLaplacianEvalAll_test_1.F90)
+!   shows the finite difference, it does not call this routine
+!
+! See also: [[LegendreLaplacianEvalAll1_]]
+
+INTERFACE LegendreLaplacianEvalAll
+  MODULE PURE FUNCTION LegendreLaplacianEvalAll1(n, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
+    REAL(DFP) :: ans(1:n + 1)
+    !! one value per degree; undefined
+  END FUNCTION LegendreLaplacianEvalAll1
+END INTERFACE LegendreLaplacianEvalAll
+
+!----------------------------------------------------------------------------
+!                                                   LegendreLaplacianEvalAll_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Second derivatives of Legendre polynomials of degree 0 to `n`
+!   at one point, into a given vector. Not implemented yet.
+!
+! This routine will write the second derivatives of the Legendre
+! polynomials of degree 0 to `n` at the point `x` into `ans`.
+! Entry `j` belongs to degree `j - 1`.
+! The routine body is empty.
+!
+! @warning
+! `ans` and `tsize` are not set. Do not use this routine.
+! To approximate the second derivative, take a finite difference of
+! [[LegendreGradientEvalAll_]].
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreLaplacianEvalAll__test_1.F90)
+!   shows the finite difference, it does not call this routine
+!
+! See also: [[LegendreGradientEvalAll_]]
+
+INTERFACE LegendreLaplacianEvalAll_
+  MODULE PURE SUBROUTINE LegendreLaplacianEvalAll1_(n, x, ans, tsize)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! intended result, size at least `n + 1`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! intended number of entries written, `n + 1`
+  END SUBROUTINE LegendreLaplacianEvalAll1_
+END INTERFACE LegendreLaplacianEvalAll_
+
+!----------------------------------------------------------------------------
+!                                                    LegendreLaplacianEvalAll
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Second derivatives of Legendre polynomials of degree 0 to `n`
+!   at many points. Not implemented yet.
+!
+! This routine will return the second derivatives of the Legendre
+! polynomials of degree 0 to `n` at each point of `x`.
+! Row `i` belongs to the point `x(i)`.
+! Column `j` belongs to degree `j - 1`.
+! The routine body is empty.
+!
+! @warning
+! The result `ans` is undefined. Do not use this routine.
+! To approximate the second derivative, take a finite difference of
+! [[LegendreGradientEvalAll]].
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreLaplacianEvalAll_test_1.F90)
+!   shows the finite difference, it does not call this routine
+!
+! See also: [[LegendreLaplacianEvalAll2_]]
+
+INTERFACE LegendreLaplacianEvalAll
+  MODULE PURE FUNCTION LegendreLaplacianEvalAll2(n, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
+    REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
+    !! one row per point, one column per degree; undefined
+  END FUNCTION LegendreLaplacianEvalAll2
+END INTERFACE LegendreLaplacianEvalAll
+
+!----------------------------------------------------------------------------
+!                                                   LegendreLaplacianEvalAll_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Second derivatives of Legendre polynomials of degree 0 to `n`
+!   at many points, into a given matrix. Not implemented yet.
+!
+! This routine will write the second derivatives of the Legendre
+! polynomials of degree 0 to `n` into `ans`.
+! Row `i` belongs to the point `x(i)`.
+! Column `j` belongs to degree `j - 1`.
+! The routine body is empty.
+!
+! @warning
+! `ans`, `nrow` and `ncol` are not set. Do not use this routine.
+! To approximate the second derivative, take a finite difference of
+! [[LegendreGradientEvalAll_]].
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreLaplacianEvalAll__test_1.F90)
+!   shows the finite difference, it does not call this routine
+!
+! See also: [[LegendreGradientEvalAll_]]
+
+INTERFACE LegendreLaplacianEvalAll_
+  MODULE PURE SUBROUTINE LegendreLaplacianEvalAll2_(n, x, ans, nrow, ncol)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! highest polynomial degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! intended result, size at least `SIZE(x)` by `n + 1`
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! `nrow` is the intended number of rows, `SIZE(x)`
+    !! `ncol` is the intended number of columns, `n + 1`
+  END SUBROUTINE LegendreLaplacianEvalAll2_
+END INTERFACE LegendreLaplacianEvalAll_
+
+!----------------------------------------------------------------------------
+!                                                      LegendreLaplacianEval
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Second derivative of the degree `n` Legendre polynomial at
+!   one point. Not implemented yet.
+!
+! This routine will return the second derivative of the Legendre
+! polynomial of degree `n` at the point `x`.
+! The routine body is empty.
+!
+! @warning
+! The result `ans` is undefined. Do not use this routine.
+! To approximate the second derivative, take a finite difference of
+! [[LegendreGradientEval]].
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreLaplacianEval_test_1.F90)
+!   shows the finite difference, it does not call this routine
+!
+! See also: [[LegendreGradientEval]]
+
+INTERFACE LegendreLaplacianEval
+  MODULE PURE FUNCTION LegendreLaplacianEval1(n, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
+    REAL(DFP) :: ans
+    !! undefined, the routine is not implemented
+  END FUNCTION LegendreLaplacianEval1
+END INTERFACE LegendreLaplacianEval
+
+!----------------------------------------------------------------------------
+!                                                      LegendreLaplacianEval
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Second derivative of the degree `n` Legendre polynomial at
+!   many points. Not implemented yet.
+!
+! This routine will return the second derivative of the Legendre
+! polynomial of degree `n` at each point of `x`.
+! The routine body is empty.
+!
+! @warning
+! The result `ans` is undefined. Do not use this routine.
+! To approximate the second derivative, take a finite difference of
+! [[LegendreGradientEval]].
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LegendreLaplacianEval_test_1.F90)
+!   shows the finite difference, it does not call this routine
+!
+! See also: [[LegendreGradientEval]]
+
+INTERFACE LegendreLaplacianEval
+  MODULE PURE FUNCTION LegendreLaplacianEval2(n, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
+    REAL(DFP) :: ans(1:SIZE(x))
+    !! one value per point; undefined, the routine is not implemented
+  END FUNCTION LegendreLaplacianEval2
+END INTERFACE LegendreLaplacianEval
 
 !----------------------------------------------------------------------------
 !

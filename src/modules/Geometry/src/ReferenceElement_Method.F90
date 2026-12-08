@@ -20,10 +20,11 @@
 ! summary: This submodule contains method for [[ReferenceElement_]]
 
 MODULE ReferenceElement_Method
-USE BaseType
+USE BaseType, ONLY: ReferenceElement_
+USE BaseType, ONLY: ReferenceTopology_
+USE GlobalData, ONLY: DFP, I4B, LGT
+USE GlobalData, ONLY: INT8
 USE String_Class, ONLY: String
-USE GlobalData
-
 IMPLICIT NONE
 
 PRIVATE
@@ -67,13 +68,13 @@ PUBLIC :: TotalEntities
 PUBLIC :: GetFacetTopology
 PUBLIC :: GetVTKElementType
 PUBLIC :: GetVTKElementType_
+PUBLIC :: GetVTKElementTypeFromTopology_
 PUBLIC :: GetEdgeConnectivity
 PUBLIC :: GetFaceConnectivity
 PUBLIC :: GetTotalNodes
 PUBLIC :: GetTotalEdges
 PUBLIC :: GetTotalFaces
 PUBLIC :: GetTotalCells
-PUBLIC :: ReferenceElementInfo
 PUBLIC :: RefElemGetGeoParam
 PUBLIC :: GetFaceElemType
 PUBLIC :: GetElementIndex
@@ -82,87 +83,39 @@ PUBLIC :: RefTopoReallocate
 PUBLIC :: RefCoord
 PUBLIC :: RefCoord_
 
-INTEGER(I4B), PARAMETER, PUBLIC :: PARAM_REFELEM_MAX_FACES = 6
-INTEGER(I4B), PARAMETER, PUBLIC :: PARAM_REFELEM_MAX_EDGES = 12
-INTEGER(I4B), PARAMETER, PUBLIC :: PARAM_REFELEM_MAX_POINTS = 8
-
-!----------------------------------------------------------------------------
-!                                                      ReferenceElementInfo_
-!----------------------------------------------------------------------------
-
-TYPE :: ReferenceElementInfo_
-  INTEGER(I4B) :: point = 1
-  INTEGER(I4B) :: line = 2
-  INTEGER(I4B) :: triangle = 3
-  INTEGER(I4B) :: quadrangle = 4
-  INTEGER(I4B) :: tetrahedron = 5
-  INTEGER(I4B) :: hexahedron = 6
-  INTEGER(I4B) :: prism = 7
-  INTEGER(I4B) :: pyramid = 8
-  INTEGER(I4B) :: tElemTopologyType_0D = 1
-  INTEGER(I4B) :: tElemTopologyType_1D = 1
-  INTEGER(I4B) :: tElemTopologyType_2D = 2
-  INTEGER(I4B) :: tElemTopologyType_3D = 4
-  INTEGER(I4B) :: tElemTopologyType = 8
-  INTEGER(I4B) :: elemTopologyname(8) = &
-  [Point, Line, Triangle, Quadrangle, Tetrahedron, Hexahedron, Prism, Pyramid]
-  INTEGER(I4B) :: maxFaces = PARAM_REFELEM_MAX_FACES
-  INTEGER(I4B) :: maxEdges = PARAM_REFELEM_MAX_EDGES
-  INTEGER(I4B) :: maxPoints = PARAM_REFELEM_MAX_POINTS
-  INTEGER(I4B) :: tCells(8) = [1, 1, 1, 1, 1, 1, 1, 1]
-  !! Here cell is a topology for which xidim = 3
-  INTEGER(I4B) :: tFaces(8) = [0, 2, 3, 4, 4, 6, 5, 5]
-  !! Here facet is topology entity for which xidim = 2
-  INTEGER(I4B) :: tEdges(8) = [0, 0, 0, 0, 6, 12, 9, 8]
-  !! Here edge is topology entity for which xidim = 1
-  INTEGER(I4B) :: tPoints(8) = [1, 2, 3, 4, 4, 8, 6, 5]
-  !! A point is topology entity for which xidim = 0
-  !!
-  INTEGER(I4B) :: faceElemTypeLine(2) = Point
-  !! element types of face of Line
-  INTEGER(I4B) :: faceElemTypeTriangle(3) = Line
-  !! element types of faces of triangle
-
-  INTEGER(I4B) :: faceElemTypeQuadrangle(4) = Line
-  !! element types of faces of triangle
-
-  INTEGER(I4B) :: faceElemTypeTetrahedron(4) = Triangle
-  !! element types of faces of triangle
-
-  INTEGER(I4B) :: faceElemTypeHexahedron(6) = Quadrangle
-  !! element types of faces of triangle
-
-  INTEGER(I4B) :: faceElemTypePrism(5) = 0
-  INTEGER(I4B) :: faceElemTypePyramid(5) = 0
-  !! TODO: add faceElemTypePrism and faceElemTypePyramid
-  !! element types of faces of triangle
-
-#ifdef MAX_QUADRANGLE_ORDER
-  INTEGER(I4B) :: maxOrder_Quadrangle = MAX_QUADRANGLE_ORDER
-#else
-  INTEGER(I4B) :: maxOrder_Quadrangle = 2_I4B
-#endif
-END TYPE ReferenceElementInfo_
-
-TYPE(ReferenceElementInfo_), PARAMETER :: ReferenceElementInfo = &
-                                          ReferenceElementInfo_()
-
 !----------------------------------------------------------------------------
 !                                                                 RefCoord
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-03
-! summary:  Returns the coordinate of reference element
+! summary:  Returns the coordinates of the reference element
+!
+! Returns the vertex coordinates of the reference element of type
+! `elemType`. Each column holds the coordinates of one vertex.
+!
+! A point gives a 3 by 1 array of zeros. Other topologies give one row
+! per spatial dimension.
+!
+! If `elemType` is not a valid element type, `ans` stays unallocated.
+!
+! Returns:
+!   ans : REAL(DFP) - vertex coordinates, one vertex per column
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/RefCoord_test_1.F90)
+!
+! See also: [[RefCoord_]]
 
 INTERFACE
   MODULE PURE FUNCTION RefCoord(elemType, refElem) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! Element type
+    !! element type
     CHARACTER(*), INTENT(IN) :: refElem
-    !! "UNIT"
-    !! "BIUNIT"
+    !! type of the reference element, `"UNIT"` or `"BIUNIT"`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! vertex coordinates, one vertex per column
   END FUNCTION RefCoord
 END INTERFACE
 
@@ -170,15 +123,41 @@ END INTERFACE
 !                                                   RefCoord_@GeometryMethods
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date:  2023-07-03
+! summary:  Returns the coordinates of the reference element
+!
+! Writes the vertex coordinates of the reference element of type
+! `elemType` into `ans`. Each column holds the coordinates of one vertex.
+! The routine does not allocate `ans`.
+!
+! It writes only the block `ans(1:nrow, 1:ncol)`.
+! If `elemType` is not a valid element type, it sets `nrow` and `ncol`
+! to 0.
+!
+! @note
+! `ans` must be at least `nrow` by `ncol`. The largest case is 3 by 8
+! for a hexahedron.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/RefCoord_test_1.F90)
+!
+! See also: [[RefCoord]]
+
 INTERFACE
   MODULE PURE SUBROUTINE RefCoord_(elemType, refElem, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! Element type
+    !! element type
     CHARACTER(*), INTENT(IN) :: refElem
-    !! "UNIT" ! "BIUNIT"
+    !! type of the reference element, `"UNIT"` or `"BIUNIT"`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! xij coordinate
-    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! vertex coordinates, one vertex per column
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to `ans`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to `ans`
   END SUBROUTINE RefCoord_
 END INTERFACE
 
@@ -188,23 +167,36 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-19
-! summary:  Returns the index of an element based on its topology
+! summary:  Returns the index of the topology of an element type
 !
-!# Introduction
+! Returns a number between 1 and 8 that identifies the topology of
+! `elemType`. For example, `Triangle6` and `Triangle3` both give 3.
+! It returns 0 for an invalid element type.
 !
-! Point 1
-! Line 2
-! Triangle 3
-! Quadrangle 4
-! Tetrahedron 5
-! Hexahedron 6
-! Prism 7
-! Pyramid 8
+! The index of each topology is
+!
+! - Point: 1
+! - Line: 2
+! - Triangle: 3
+! - Quadrangle: 4
+! - Tetrahedron: 5
+! - Hexahedron: 6
+! - Prism: 7
+! - Pyramid: 8
+!
+! Returns:
+!   ans : INTEGER(I4B) - topology index, 0 if `elemType` is invalid
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetElementIndex_test_1.F90)
 
 INTERFACE
   MODULE PURE FUNCTION GetElementIndex(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type
     INTEGER(I4B) :: ans
+    !! topology index
   END FUNCTION GetElementIndex
 END INTERFACE
 
@@ -214,25 +206,63 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-09
-! summary:  Returns the geometry parameters
+! summary:  Returns the geometry parameters of an element type
+!
+! Returns the counts and connectivity of an element type.
+! Every output is optional. Ask only for the ones you need.
+!
+! The counts are the number of nodes, edges, faces and cells.
+! The connectivity covers the edges and the faces.
+! The routine can also return the element type and node count of each face.
+!
+! The number of cells is always 1.
+! For a point or a line, the number of edges is 0 and the number of faces
+! is 2.
+!
+! If `elemType` is not a valid element type, the routine sets the
+! other outputs to 0.
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/RefElemGetGeoParam_test_1.F90)
+!
+! See also: [[GetTotalNodes1]], [[GetTotalEdges1]],
+! [[GetEdgeConnectivity1]], [[GetFaceConnectivity1]],
+! [[GetFaceElemType1]]
 
 INTERFACE RefElemGetGeoParam
-  MODULE PURE SUBROUTINE RefElemGetGeoParam1(elemType, tNodes, tEdges,  &
-    & tFaces, tCells, edgeCon, faceCon, edgeOpt, faceOpt, faceElemType,  &
-    & tFaceNodes, order)
+  MODULE PURE SUBROUTINE RefElemGetGeoParam1(elemType, tNodes, tEdges, &
+                                             tFaces, tCells, edgeCon, &
+                                             faceCon, edgeOpt, faceOpt, &
+                                             faceElemType, tFaceNodes, order)
     INTEGER(I4B), INTENT(IN) :: elemType
-    INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tNodes
-    INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tEdges
-    INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaces
-    INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tCells
-    INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: edgeCon(:, :)
-    INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceCon(:, :)
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOpt
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOpt
-    INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
-    INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! Order of element
+    !! element type
+    INTEGER(I4B), INTENT(INOUT), OPTIONAL :: tNodes
+    !! total number of nodes
+    INTEGER(I4B), INTENT(INOUT), OPTIONAL :: tEdges
+    !! total number of edges
+    INTEGER(I4B), INTENT(INOUT), OPTIONAL :: tFaces
+    !! total number of faces
+    INTEGER(I4B), INTENT(INOUT), OPTIONAL :: tCells
+    !! total number of cells, always 1
+    INTEGER(I4B), INTENT(INOUT), OPTIONAL :: edgeCon(:, :)
+    !! edge connectivity, column `j` holds the nodes of edge `j`.
+    !! The caller must allocate it.
+    INTEGER(I4B), INTENT(INOUT), OPTIONAL :: faceCon(:, :)
+    !! face connectivity, column `j` holds the nodes of face `j`.
+    !! The caller must allocate it.
+    INTEGER(I4B), INTENT(IN), OPTIONAL :: edgeOpt
+    !! node layout of the edges, same meaning as `opt` in
+    !! [[GetEdgeConnectivity1]]
+    INTEGER(I4B), INTENT(IN), OPTIONAL :: faceOpt
+    !! node layout of the faces, same meaning as `opt` in
+    !! [[GetFaceConnectivity1]]
+    INTEGER(I4B), INTENT(INOUT), OPTIONAL :: faceElemType(:)
+    !! element type of each face
+    INTEGER(I4B), INTENT(INOUT), OPTIONAL :: tFaceNodes(:)
+    !! total number of nodes in each face
+    INTEGER(I4B), INTENT(IN), OPTIONAL :: order
+    !! order of the element
   END SUBROUTINE RefElemGetGeoParam1
 END INTERFACE RefElemGetGeoParam
 
@@ -242,12 +272,27 @@ END INTERFACE RefElemGetGeoParam
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-08-14
-! summary:  Returns number of edges in the element
+! summary:  Returns the number of edges in the element
+!
+! Returns the number of edges of the element type `elemType`.
+! A point or a line has no edges, so it returns 0.
+! It also returns 0 for an invalid element type.
+!
+! Returns:
+!   ans : INTEGER(I4B) - total number of edges
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetTotalEdges_test_1.F90)
+!
+! See also: [[RefElemGetGeoParam1]]
 
 INTERFACE GetTotalEdges
   MODULE PURE FUNCTION GetTotalEdges1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type
     INTEGER(I4B) :: ans
+    !! total number of edges
   END FUNCTION GetTotalEdges1
 END INTERFACE GetTotalEdges
 
@@ -257,28 +302,44 @@ END INTERFACE GetTotalEdges
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-07
-! summary:  Returns number of edges in the element
+! summary:  Returns the edge connectivity of the element
+!
+! Fills `con` with the local node numbers of each edge of the element
+! `elemType`. Column `j` of `con` holds the nodes of edge `j`.
+!
+! If `elemType` is not a valid element type, it sets `nrow` and `ncol`
+! to 0 and leaves `con` unchanged.
+!
+! @note
+! The caller must allocate `con` large enough for all edges.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetEdgeConnectivity_test_1.F90)
+!
+! See also: [[GetFaceConnectivity1]], [[GetTotalEdges1]]
 
 INTERFACE GetEdgeConnectivity
   MODULE PURE SUBROUTINE GetEdgeConnectivity1(elemType, con, opt, order, &
                                               nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! name of element
+    !! element type
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
-    !! Connectivity
-    !! The columns represents the edge number
-    !! The row represents the connectivity of edge
-    !! con should be allocated by the user
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then edge connectivity for hierarchial approximation
-    !! If opt =2, then edge connectivity for Lagrangian approximation
-    !! opt=1 is default
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! Order of element
-    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! Number of rows written to con
-    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
-    !! number of columns written to con
+    !! edge connectivity.
+    !! Column `j` holds the local node numbers of edge `j`.
+    !! The caller must allocate it.
+    INTEGER(I4B), INTENT(IN), OPTIONAL :: opt
+    !! node layout of the edges.
+    !! If `opt = 1`, the edges follow the hierarchical approximation.
+    !! If `opt = 2`, the edges follow the Lagrange approximation.
+    !! The default is 1.
+    INTEGER(I4B), INTENT(IN), OPTIONAL :: order
+    !! order of the element
+    INTEGER(I4B), INTENT(OUT), OPTIONAL :: nrow
+    !! number of rows written to `con`
+    INTEGER(I4B), INTENT(OUT), OPTIONAL :: ncol
+    !! number of columns written to `con`
   END SUBROUTINE GetEdgeConnectivity1
 END INTERFACE GetEdgeConnectivity
 
@@ -288,28 +349,44 @@ END INTERFACE GetEdgeConnectivity
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-07
-! summary:  Returns number of edges in the element
+! summary:  Returns the face connectivity of the element
+!
+! Fills `con` with the local node numbers of each face of the element
+! `elemType`. Column `j` of `con` holds the nodes of face `j`.
+!
+! If `elemType` is not a valid element type, it sets `nrow` and `ncol`
+! to 0 and leaves `con` unchanged.
+!
+! @note
+! The caller must allocate `con` large enough for all faces.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetFaceConnectivity_test_1.F90)
+!
+! See also: [[GetEdgeConnectivity1]], [[GetFaceElemType1]]
 
 INTERFACE GetFaceConnectivity
   MODULE PURE SUBROUTINE GetFaceConnectivity1(elemType, con, opt, order, &
                                               nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! name of element
+    !! element type
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
-    !! Connectivity
-    !! The columns represents the face number
-    !! The row represents a face
-    !! con should be allocated by the user
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then edge connectivity for hierarchial approximation
-    !! If opt = 2, then edge connectivity for Lagrangian approximation
-    !! opt = 1 is default
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! order  of element
-    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! Number of rows written to con
-    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
-    !! number of columns written to con
+    !! face connectivity.
+    !! Column `j` holds the local node numbers of face `j`.
+    !! The caller must allocate it.
+    INTEGER(I4B), INTENT(IN), OPTIONAL :: opt
+    !! node layout of the faces.
+    !! If `opt = 1`, the faces follow the hierarchical approximation.
+    !! If `opt = 2`, the faces follow the Lagrange approximation.
+    !! The default is 1.
+    INTEGER(I4B), INTENT(IN), OPTIONAL :: order
+    !! order of the element
+    INTEGER(I4B), INTENT(OUT), OPTIONAL :: nrow
+    !! number of rows written to `con`
+    INTEGER(I4B), INTENT(OUT), OPTIONAL :: ncol
+    !! number of columns written to `con`
   END SUBROUTINE GetFaceConnectivity1
 END INTERFACE GetFaceConnectivity
 
@@ -320,20 +397,37 @@ END INTERFACE GetFaceConnectivity
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-11
 ! summary:  Returns the element type of each face
+!
+! Fills `faceElemType` with the element type of every face of the
+! element `elemType`. It can also return the number of nodes of each face.
+!
+! If `elemType` is not a valid element type, the arrays stay unchanged.
+!
+! @note
+! The caller must allocate `faceElemType` and `tFaceNodes` with at least
+! one entry per face.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetFaceElemType_test_1.F90)
+!
+! See also: [[GetFaceElemType2]], [[GetTotalFaces]]
 
 INTERFACE GetFaceElemType
   MODULE PURE SUBROUTINE GetFaceElemType1(elemType, faceElemType, opt, &
                                           tFaceNodes)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! name of element
+    !! element type
     INTEGER(I4B), INTENT(INOUT) :: faceElemType(:)
-    !! Element names of faces
-    INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
-    !! Total number of nodes in each face
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then edge connectivity for hierarchial approximation
-    !! If opt = 2, then edge connectivity for Lagrangian approximation
-    !! opt = 1 is default
+    !! element type of each face
+    INTEGER(I4B), INTENT(INOUT), OPTIONAL :: tFaceNodes(:)
+    !! total number of nodes in each face
+    INTEGER(I4B), INTENT(IN), OPTIONAL :: opt
+    !! node layout of the faces.
+    !! If `opt = 1`, the faces follow the hierarchical approximation.
+    !! If `opt = 2`, the faces follow the Lagrange approximation.
+    !! The default is 1.
   END SUBROUTINE GetFaceElemType1
 END INTERFACE GetFaceElemType
 
@@ -343,23 +437,35 @@ END INTERFACE GetFaceElemType
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-11
-! summary:  Returns the element type of each face
+! summary:  Returns the element type of one face
+!
+! Returns the element type and the number of nodes of the face
+! `localFaceNumber` of the element `elemType`.
+!
+! If `elemType` is not a valid element type, both outputs are 0.
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetFaceElemType_test_1.F90)
+!
+! See also: [[GetFaceElemType1]]
 
 INTERFACE GetFaceElemType
   MODULE PURE SUBROUTINE GetFaceElemType2(elemType, localFaceNumber, &
                                           faceElemType, opt, tFaceNodes)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! name of element
+    !! element type
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
     !! local face number
     INTEGER(I4B), INTENT(OUT) :: faceElemType
-    !! Element names of faces
+    !! element type of the face
     INTEGER(I4B), INTENT(OUT) :: tFaceNodes
-    !! Total number of nodes in each face
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! If opt = 1, then edge connectivity for hierarchial approximation
-    !! If opt = 2, then edge connectivity for Lagrangian approximation
-    !! opt = 1 is default
+    !! total number of nodes in the face
+    INTEGER(I4B), INTENT(IN), OPTIONAL :: opt
+    !! node layout of the face.
+    !! If `opt = 1`, the face follows the hierarchical approximation.
+    !! If `opt = 2`, the face follows the Lagrange approximation.
+    !! The default is 1.
   END SUBROUTINE GetFaceElemType2
 END INTERFACE GetFaceElemType
 
@@ -369,13 +475,70 @@ END INTERFACE GetFaceElemType
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-08-14
-! summary:  Returns number of nodes (vertices) in the element
+! summary:  Returns the number of nodes in the element
+!
+! Returns the total number of nodes of the element type `elemType`.
+! If `elemType` is not a valid element type, it returns 0.
+!
+! Returns:
+!   ans : INTEGER(I4B) - total number of nodes
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetTotalNodes_test_1.F90)
+!
+! See also: [[RefElemGetGeoParam1]]
 
 INTERFACE GetTotalNodes
   MODULE PURE FUNCTION GetTotalNodes1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type
     INTEGER(I4B) :: ans
+    !! total number of nodes
   END FUNCTION GetTotalNodes1
+END INTERFACE GetTotalNodes
+
+!----------------------------------------------------------------------------
+!                                             GetTotalNodes@GeometryMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-10-27
+! summary: Returns number of nodes from topology name and order
+!
+! Returns the number of nodes of a Lagrange element.
+! The inputs are the topology `topoName` and the `order` of the element.
+!
+! The topology is one of the values in `TypeElemNameOpt`. These are
+! `point`, `line`, `triangle`, `quadrangle`, `tetrahedron`,
+! `hexahedron`, `prism` and `pyramid`.
+!
+! A point always has 1 node. An unknown topology gives 0.
+!
+! Returns:
+!   ans : INTEGER(I4B) - total number of nodes
+!
+! Formula:
+!   With $p$ the order:
+!   $$N_{line} = p+1, \quad N_{tri} = \frac{(p+1)(p+2)}{2},
+!   \quad N_{quad} = (p+1)^2$$
+!   $$N_{tet} = \frac{(p+1)(p+2)(p+3)}{6}, \quad N_{hex} = (p+1)^3$$
+!   $$N_{prism} = \frac{(p+1)^2(p+2)}{2}, \quad
+!   N_{pyr} = \frac{(p+1)(p+2)(2p+3)}{6}$$
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetTotalNodes_test_1.F90)
+
+INTERFACE GetTotalNodes
+  MODULE PURE FUNCTION GetTotalNodes2(topoName, order) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: topoName
+    !! topology, for example `TypeElemNameOpt%triangle`
+    INTEGER(I4B), INTENT(IN) :: order
+    !! order of the element
+    INTEGER(I4B) :: ans
+    !! total number of nodes, 0 for an unknown topology
+  END FUNCTION GetTotalNodes2
 END INTERFACE GetTotalNodes
 
 !----------------------------------------------------------------------------
@@ -385,11 +548,26 @@ END INTERFACE GetTotalNodes
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-08-14
 ! summary:  Returns number of faces in the element
+!
+! Returns the number of faces of the element type `elemType`.
+! A face of a volume element is a surface. A face of a surface element
+! is an edge. A point or a line has 2 faces.
+!
+! Returns:
+!   ans : INTEGER(I4B) - total number of faces
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetTotalFaces_test_1.F90)
+!
+! See also: [[RefElemGetGeoParam1]]
 
 INTERFACE GetTotalFaces
   MODULE PURE FUNCTION GetTotalFaces1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type
     INTEGER(I4B) :: ans
+    !! total number of faces
   END FUNCTION GetTotalFaces1
 END INTERFACE GetTotalFaces
 
@@ -399,12 +577,26 @@ END INTERFACE GetTotalFaces
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-08-14
-! summary:  Returns number of faces in the element
+! summary:  Returns number of cells in the element
+!
+! Returns the number of cells of the element type `elemType`.
+! A reference element is a single cell, so the result is 1.
+!
+! Returns:
+!   ans : INTEGER(I4B) - total number of cells
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetTotalCells_test_1.F90)
+!
+! See also: [[RefElemGetGeoParam1]]
 
 INTERFACE GetTotalCells
   MODULE PURE FUNCTION GetTotalCells1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type
     INTEGER(I4B) :: ans
+    !! total number of cells, always 1
   END FUNCTION GetTotalCells1
 END INTERFACE GetTotalCells
 
@@ -413,14 +605,27 @@ END INTERFACE GetTotalCells
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 20 May 2022
+! date: 2022-05-20
 ! summary: Display the ReferenceElement
+!
+! Prints the message `msg`, then the contents of `obj`.
+! These are the domain name, element type, dimensions, order, entity
+! counts, node coordinates and the topology of each entity.
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/Display_test_1.F90)
+!
+! See also: [[refelem_MdEncode]]
 
 INTERFACE Display
   MODULE SUBROUTINE refelem_Display(obj, msg, unitno)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element to print
     CHARACTER(*), INTENT(IN) :: msg
+    !! message printed before the element
     INTEGER(I4B), INTENT(IN), OPTIONAL :: unitno
+    !! unit number to write to, `Display` picks its default if absent
   END SUBROUTINE refelem_Display
 END INTERFACE Display
 
@@ -429,13 +634,30 @@ END INTERFACE Display
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 20 May 2022
+! date: 2022-05-20
 ! summary: Markdown encoding of reference element
+!
+! Returns the reference element as Markdown text.
+! The text starts with a table of the element type, dimensions and
+! entity counts. A table of the nodal coordinates follows.
+! The text ends with the topology of each point, line, surface and
+! volume.
+!
+! Returns:
+!   ans : TYPE(String) - Markdown text
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/MdEncode_test_1.F90)
+!
+! See also: [[refelem_ReactEncode]]
 
 INTERFACE MdEncode
   MODULE FUNCTION refelem_MdEncode(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element to encode
     TYPE(String) :: ans
+    !! Markdown text
   END FUNCTION refelem_MdEncode
 END INTERFACE MdEncode
 
@@ -444,13 +666,28 @@ END INTERFACE MdEncode
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 20 May 2022
+! date: 2022-05-20
 ! summary: Returns react element for reference element
+!
+! Returns the reference element as text for a React page.
+! The content is the same as [[refelem_MdEncode]].
+! React tabs hold each group of entities.
+!
+! Returns:
+!   ans : TYPE(String) - React text
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ReactEncode_test_1.F90)
+!
+! See also: [[refelem_MdEncode]]
 
 INTERFACE ReactEncode
   MODULE FUNCTION refelem_ReactEncode(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element to encode
     TYPE(String) :: ans
+    !! React text
   END FUNCTION refelem_ReactEncode
 END INTERFACE ReactEncode
 
@@ -459,14 +696,26 @@ END INTERFACE ReactEncode
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 20 May 2022
+! date: 2022-05-20
 ! summary: Display reference topology
+!
+! Prints the message `msg`, then the element type, the dimension
+! and the node numbers `nptrs` of `obj`.
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/Display_test_1.F90)
+!
+! See also: [[reftopo_MdEncode]]
 
 INTERFACE Display
   MODULE SUBROUTINE reftopo_Display(obj, msg, unitno)
     CLASS(ReferenceTopology_), INTENT(IN) :: obj
+    !! reference topology to print
     CHARACTER(*), INTENT(IN) :: msg
+    !! message printed before the topology
     INTEGER(I4B), INTENT(IN), OPTIONAL :: unitno
+    !! unit number to write to, `Display` picks its default if absent
   END SUBROUTINE reftopo_Display
 END INTERFACE Display
 
@@ -475,13 +724,28 @@ END INTERFACE Display
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 20 May 2022
-! summary: Display reference topology
+! date: 2022-05-20
+! summary: Markdown encoding of reference topology
+!
+! Returns the reference topology as a Markdown table.
+! The table lists the element type, the dimension and the node
+! numbers `nptrs`.
+!
+! Returns:
+!   ans : TYPE(String) - Markdown text
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/MdEncode_test_1.F90)
+!
+! See also: [[reftopo_Display]]
 
 INTERFACE MdEncode
   MODULE FUNCTION reftopo_MdEncode(obj) RESULT(ans)
     CLASS(ReferenceTopology_), INTENT(IN) :: obj
+    !! reference topology to encode
     TYPE(String) :: ans
+    !! Markdown text
   END FUNCTION reftopo_MdEncode
 END INTERFACE MdEncode
 
@@ -490,14 +754,14 @@ END INTERFACE MdEncode
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 1 March 2021
+! date: 2021-03-01
 ! summary: This function returns the instance of [[ReferenceTopology_]]
 !
-!# Introduction
+! Returns a [[ReferenceTopology_]] built from the node numbers `nptrs`
+! and the element type `name`. The function derives `xiDimension` from
+! `name`.
 !
-! This function returns the instance of [[ReferenceTopology_]].
-!
-! The possible valaues of name can be
+! The possible values of `name` are
 !
 ! - `Line, Line2, Line3, Line4, Line5, Line6`
 ! - `Triangle, Triangle3, Triangle6, Triangle9, Triangle10, Triangle12,
@@ -511,19 +775,21 @@ END INTERFACE MdEncode
 ! - `Pyramid, Pyramid5, Pyramid14, Pyramid13`
 ! - `Point, Point1`
 !
-!### Usage
+! Returns:
+!   obj : `ReferenceTopology_` - the new topology
 !
-!```fortran
-! type( ReferenceTopology_ ) :: obj
-! obj = ReferenceTopology( nptrs = [1,2,3], name=Triangle3 )
-! call display( obj, "obj=")
-!```
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ReferenceTopology_test_1.F90)
 
 INTERFACE ReferenceTopology
   MODULE PURE FUNCTION refelem_ReferenceTopology(nptrs, name) RESULT(obj)
     TYPE(ReferenceTopology_) :: obj
+    !! the new topology
     INTEGER(I4B), INTENT(IN) :: nptrs(:)
+    !! node numbers, copied to `obj%nptrs`
     INTEGER(I4B), INTENT(IN) :: name
+    !! element type, for example `Triangle3`
   END FUNCTION refelem_ReferenceTopology
 END INTERFACE ReferenceTopology
 
@@ -532,21 +798,21 @@ END INTERFACE ReferenceTopology
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 1 March 2021
-! summary: This subroutine reset the instance of [[ReferenceTopology_]]
+! date: 2021-03-01
+! summary: This subroutine resets the instance of [[ReferenceTopology_]]
 !
-!### Usage
+! Frees `obj%nptrs` and sets `obj%name` and `obj%xiDimension` to 0.
 !
-!```fortran
-! type( ReferenceTopology_ ) :: obj
-! obj = ReferenceTopology( nptrs = [1,2,3], name=Triangle3 )
-! call display( obj, "obj=")
-! call Deallocate( obj )
-!```
+! Examples
+!
+! - [test 1](|base|Geometry/examples/Deallocate_test_1.F90)
+!
+! See also: [[refelem_ReferenceTopology]]
 
 INTERFACE DEALLOCATE
   MODULE PURE SUBROUTINE refelem_Deallocate1(obj)
     CLASS(ReferenceTopology_), INTENT(INOUT) :: obj
+    !! topology to reset
   END SUBROUTINE refelem_Deallocate1
 END INTERFACE DEALLOCATE
 
@@ -556,11 +822,21 @@ END INTERFACE DEALLOCATE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-24
-! summary: Deallocate topology vector
+! summary: Deallocates a vector of reference topologies
+!
+! Resets each entry of `obj`, then deallocates `obj`.
+! If `obj` is not allocated, the routine does nothing.
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/Deallocate_test_1.F90)
+!
+! See also: [[RefTopoReallocate]]
 
 INTERFACE DEALLOCATE
   MODULE PURE SUBROUTINE RefTopoDeallocate(obj)
     TYPE(ReferenceTopology_), ALLOCATABLE, INTENT(INOUT) :: obj(:)
+    !! vector of topologies to free
   END SUBROUTINE RefTopoDeallocate
 END INTERFACE DEALLOCATE
 
@@ -570,12 +846,25 @@ END INTERFACE DEALLOCATE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-24
-! summary: Reallocate topology vector
+! summary: Reallocates a vector of reference topologies
+!
+! Gives `obj` the size `n`.
+! If `obj` is not allocated, the routine allocates it.
+! Otherwise it resets each existing entry.
+! It then reallocates `obj` only when its size differs from `n`.
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/Reallocate_test_1.F90)
+!
+! See also: [[RefTopoDeallocate]]
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE RefTopoReallocate(obj, n)
     TYPE(ReferenceTopology_), ALLOCATABLE, INTENT(INOUT) :: obj(:)
+    !! vector of topologies
     INTEGER(I4B), INTENT(IN) :: n
+    !! new size of `obj`
   END SUBROUTINE RefTopoReallocate
 END INTERFACE Reallocate
 
@@ -584,12 +873,27 @@ END INTERFACE Reallocate
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 1 March 2021
-! summary: Deallocates the data stored inside the [[ReferenceElement_]]
+! date: 2021-03-01
+! summary: Resets a [[ReferenceElement_]]
+!
+! Frees the data stored in `obj`.
+! The domain name becomes `"GENERAL"`. The interpolation point type
+! becomes `Equidistance`. The entity counts, dimensions, order and
+! element type become 0.
+!
+! The routine deallocates `obj%topology` and `obj%xiJ`.
+! It also nullifies `obj%highOrderElement` and does not free its target.
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/Deallocate_test_1.F90)
+!
+! See also: [[refelem_Deallocate1]]
 
 INTERFACE DEALLOCATE
   MODULE PURE SUBROUTINE refelem_Deallocate2(obj)
     CLASS(ReferenceElement_), INTENT(INOUT) :: obj
+    !! reference element to reset
   END SUBROUTINE refelem_Deallocate2
 END INTERFACE DEALLOCATE
 
@@ -598,22 +902,28 @@ END INTERFACE DEALLOCATE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 1 March 2021
-! summary: This function returns the totat nodes inside the referenc topology
+! date: 2021-03-01
+! summary: Returns the total number of nodes in the reference topology
 !
-!### Usage
+! Returns the size of `obj%nptrs`.
+! If `obj%nptrs` is not allocated, the result is 0.
+! The generic name `TotalNodesInElement` calls the same function.
 !
-!```fortran
-! type( ReferenceTopology_ ) :: obj
-! obj = ReferenceTopology( nptrs = [1,2,3], name=Triangle3 )
-! call display( obj, "obj=")
-! call display( .NNE. obj, "nne =")
-!```
+! Returns:
+!   ans : INTEGER(I4B) - total number of nodes
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/TotalNodesInElement_test_1.F90)
+!
+! See also: [[refelem_NNE2]]
 
 INTERFACE OPERATOR(.NNE.)
   MODULE PURE FUNCTION refelem_NNE1(obj) RESULT(ans)
     CLASS(ReferenceTopology_), INTENT(IN) :: obj
+    !! reference topology
     INTEGER(I4B) :: ans
+    !! total number of nodes
   END FUNCTION refelem_NNE1
 END INTERFACE OPERATOR(.NNE.)
 
@@ -626,14 +936,28 @@ END INTERFACE TotalNodesInElement
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 1 March 2021
+! date: 2021-03-01
 ! summary: Returns the total number of nodes in the reference element
 !
+! Returns the number of node coordinates stored in `obj%xiJ`.
+! If `obj%xiJ` is not allocated, the result is 0.
+! The generic name `TotalNodesInElement` calls the same function.
+!
+! Returns:
+!   ans : INTEGER(I4B) - total number of nodes
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/TotalNodesInElement_test_1.F90)
+!
+! See also: [[refelem_NNE1]]
 
 INTERFACE OPERATOR(.NNE.)
   MODULE PURE FUNCTION refelem_NNE2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     INTEGER(I4B) :: ans
+    !! total number of nodes
   END FUNCTION refelem_NNE2
 END INTERFACE OPERATOR(.NNE.)
 
@@ -646,19 +970,31 @@ END INTERFACE TotalNodesInElement
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 2 March 2021
-! summary: This subroutine copies one reference element into other
+! date: 2021-03-02
+! summary: Copies one reference element into another
 !
-!# Introduction
+! Copies the contents of `anotherobj` into `obj`.
+! The copy covers the domain name, entity counts, dimensions, order,
+! element type, interpolation point type, node coordinates and
+! topology.
 !
-! This subroutine copies one reference element into other
-! This subroutine also defines an assignment operator for `obj1=obj2`
-! type opertions
+! The same routine defines the assignment `obj = anotherobj`.
+!
+! @note
+! The component `highOrderElement` is a pointer. The copy points to
+! the same target as `anotherobj`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/Initiate_test_1.F90)
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE refelem_Initiate1(obj, anotherobj)
     CLASS(ReferenceElement_), INTENT(INOUT) :: obj
+    !! copy of the reference element
     CLASS(ReferenceElement_), INTENT(IN) :: anotherobj
+    !! reference element to copy
   END SUBROUTINE refelem_Initiate1
 END INTERFACE Initiate
 
@@ -671,22 +1007,47 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns a pointer to an instance of ReferenceElement
+! date: 2022-05-21
+! summary: Returns a pointer to a new reference element
+!
+! Builds a reference element from its dimension `xidim` and its
+! element type `elemType`. The family of the element follows from
+! `xidim` and `elemType`: point, line, triangle, quadrangle,
+! tetrahedron, hexahedron, prism or pyramid.
+!
+! The order of the element comes from `elemType`. For an order above
+! 1, the function builds the high order element with the
+! interpolation point type `ipType`. The function stores `ipType` in
+! the result.
+!
+! @warning
+! If `xidim` is not 0, 1, 2 or 3, or `elemType` does not match
+! `xidim`, `ans` stays unassociated and the function fails.
+! @endwarning
+!
+! @note
+! The caller owns the returned pointer and must free it.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ReferenceElement_Pointer_test_1.F90)
+!
+! See also: [[refelem_Constructor_2]]
 
 INTERFACE ReferenceElement_Pointer
   MODULE FUNCTION refelem_Constructor_1(xidim, nsd, elemType, &
-    & ipType) RESULT(ans)
+                                        ipType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: xidim
-      !! xidimension
+    !! dimension of the element, from 0 to 3
     INTEGER(I4B), INTENT(IN) :: nsd
-      !! spatial dimenstion
+    !! spatial dimension
     INTEGER(I4B), INTENT(IN) :: elemType
-      !! element type
+    !! element type
     INTEGER(I4B), INTENT(IN) :: ipType
-      !! interpolationType
+    !! interpolation point type
     CLASS(ReferenceElement_), POINTER :: ans
-      !! reference element
+    !! pointer to the new reference element
   END FUNCTION refelem_Constructor_1
 END INTERFACE ReferenceElement_Pointer
 
@@ -695,13 +1056,30 @@ END INTERFACE ReferenceElement_Pointer
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns a pointer to an instance of ReferenceElement
+! date: 2022-05-21
+! summary: Returns a pointer to a copy of a reference element
+!
+! Allocates a new reference element of the same type as `refelem`.
+! Then it copies the contents of `refelem` into it.
+! If the type of `refelem` is not one of the specific reference
+! elements, the function uses `refelem%name` to choose the type.
+!
+! @note
+! The caller owns the returned pointer and must free it.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ReferenceElement_Pointer_test_1.F90)
+!
+! See also: [[refelem_Constructor_1]]
 
 INTERFACE ReferenceElement_Pointer
   MODULE FUNCTION refelem_Constructor_2(refelem) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference element to copy
     CLASS(ReferenceElement_), POINTER :: ans
+    !! pointer to the new copy
   END FUNCTION refelem_Constructor_2
 END INTERFACE ReferenceElement_Pointer
 
@@ -711,12 +1089,30 @@ END INTERFACE ReferenceElement_Pointer
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 16 June 2021
-! summary: Returns the node numbers of reference element
+! summary: Returns the node numbers of the reference element
+!
+! Returns the node numbers of the cell topology of `obj`.
+! The cell topology is the entry of `obj%topology` at position
+! `SUM(obj%entityCounts)`.
+!
+! @note
+! In debug builds, the function returns an empty vector when this
+! topology is missing. Release builds do not check it.
+! @endnote
+!
+! Returns:
+!   ans : INTEGER(I4B) - node numbers of the element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetConnectivity_test_1.F90)
 
 INTERFACE GetConnectivity
   MODULE PURE FUNCTION refelem_Getnptrs(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     INTEGER(I4B), ALLOCATABLE :: ans(:)
+    !! node numbers of the element
   END FUNCTION refelem_Getnptrs
 END INTERFACE GetConnectivity
 
@@ -726,12 +1122,30 @@ END INTERFACE GetConnectivity
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 21 May 2022
-! summary: Returns element name in integer from element name
+! summary: Returns the element type number from the element name
+!
+! Converts an element name, such as `"Triangle3"`, to its integer
+! element type.
+! The first two letters of the name choose the element family.
+! The full name then chooses the member of that family.
+!
+! If the name is not known, the function returns 0.
+!
+! Returns:
+!   ans : INTEGER(I4B) - element type, 0 for an unknown name
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ElementType_test_1.F90)
+!
+! See also: [[Element_Name]]
 
 INTERFACE ElementType
   MODULE PURE FUNCTION Element_Type(Elemname) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: Elemname
+    !! element name, for example `"Triangle3"`
     INTEGER(I4B) :: ans
+    !! element type, 0 for an unknown name
   END FUNCTION Element_Type
 END INTERFACE ElementType
 
@@ -741,12 +1155,26 @@ END INTERFACE ElementType
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-11-22
-! summary: Return name of element
+! summary: Returns the element type of a reference element
+!
+! Returns the integer element type stored in `obj`, for example
+! `Triangle3`.
+!
+! Returns:
+!   ans : INTEGER(I4B) - element type of `obj`
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ElementType_test_1.F90)
+!
+! See also: [[ElementName]]
 
 INTERFACE ElementType
   MODULE PURE FUNCTION Element_Type_obj(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     INTEGER(I4B) :: ans
+    !! element type of `obj`
   END FUNCTION Element_Type_obj
 END INTERFACE ElementType
 
@@ -755,13 +1183,27 @@ END INTERFACE ElementType
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns element name in character from element number/type
+! date: 2022-05-21
+! summary: Returns the element name from the element type
+!
+! Returns the name of an element as a string, for example `"Triangle3"`.
+! It returns `"NONE"` if `elemType` is not a known element type.
+!
+! Returns:
+!   ans : CHARACTER(:), ALLOCATABLE - element name
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ElementName_test_1.F90)
+!
+! See also: [[ElementType]]
 
 INTERFACE ElementName
   MODULE PURE FUNCTION Element_name(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Triangle3`
     CHARACTER(:), ALLOCATABLE :: ans
+    !! element name
   END FUNCTION Element_name
 END INTERFACE ElementName
 
@@ -770,13 +1212,28 @@ END INTERFACE ElementName
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns element name in character from ReferenceElement
+! date: 2022-05-21
+! summary: Returns the element name of a reference element
+!
+! Returns the name of the element stored in `obj`, for example
+! `"Triangle3"`.
+! It returns `"NONE"` if the element type of `obj` is not known.
+!
+! Returns:
+!   ans : CHARACTER(:), ALLOCATABLE - element name
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ElementName_test_1.F90)
+!
+! See also: [[Element_name]]
 
 INTERFACE ElementName
   MODULE PURE FUNCTION Element_name_obj(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     CHARACTER(:), ALLOCATABLE :: ans
+    !! element name
   END FUNCTION Element_name_obj
 END INTERFACE ElementName
 
@@ -785,13 +1242,25 @@ END INTERFACE ElementName
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns total numbers of nodes present in a given element
+! date: 2022-05-21
+! summary: Returns the total number of nodes in an element
+!
+! Returns the number of nodes of the element type `elemType`.
+! It returns 0 if `elemType` is not a known element type.
+!
+! Returns:
+!   ans : INTEGER(I4B) - number of nodes
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/TotalNodesInElement_test_1.F90)
 
 INTERFACE TotalNodesInElement
   MODULE PURE FUNCTION Total_Nodes_In_Element(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Triangle3`
     INTEGER(I4B) :: ans
+    !! number of nodes, 0 for an unknown type
   END FUNCTION Total_Nodes_In_Element
 END INTERFACE TotalNodesInElement
 
@@ -800,13 +1269,27 @@ END INTERFACE TotalNodesInElement
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns the order of an element
+! date: 2022-05-21
+! summary: Returns the order of an element from its element type
+!
+! Returns the polynomial order of the element type `elemType`.
+! It returns 0 for a point and for an unknown element type.
+!
+! Returns:
+!   ans : INTEGER(I4B) - element order
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ElementOrder_test_1.F90)
+!
+! See also: [[Element_Order_refelem]]
 
 INTERFACE ElementOrder
   MODULE PURE FUNCTION Element_Order(elemType) RESULT(ans)
     INTEGER(I4B) :: ans
+    !! element order, 0 for a point or an unknown type
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Triangle6`
   END FUNCTION Element_Order
 END INTERFACE ElementOrder
 
@@ -815,13 +1298,26 @@ END INTERFACE ElementOrder
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns the order of an element
+! date: 2022-05-21
+! summary: Returns the order of a reference element
+!
+! Returns the element order stored in `refelem`.
+!
+! Returns:
+!   ans : INTEGER(I4B) - element order
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ElementOrder_test_1.F90)
+!
+! See also: [[Element_Order]]
 
 INTERFACE ElementOrder
   MODULE PURE FUNCTION Element_Order_refelem(refelem) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference element
     INTEGER(I4B) :: ans
+    !! element order of `refelem`
   END FUNCTION Element_Order_refelem
 END INTERFACE ElementOrder
 
@@ -835,15 +1331,30 @@ END INTERFACE OPERATOR(.order.)
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-11-13
-! update: 2021-11-13
-! summary: Returns the xidimension of an element
+! summary: Returns the xi dimension of an element from its element type
+!
+! The xi dimension is the dimension of the reference element.
+! It is 1 for a line and 2 for a triangle or quadrangle.
+! It is 3 for a tetrahedron, hexahedron, prism or pyramid.
+! It is 0 for a point and for an unknown element type.
+!
+! Returns:
+!   ans : INTEGER(I4B) - xi dimension
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/XiDimension_test_1.F90)
+!
+! See also: [[Elem_Xidimension2]]
 
 INTERFACE XiDimension
   MODULE PURE FUNCTION Elem_XiDimension1(elemType) RESULT(ans)
     INTEGER(I4B) :: ans
+    !! xi dimension, 0 for a point or an unknown type
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Triangle3`
   END FUNCTION Elem_XiDimension1
-END INTERFACE Xidimension
+END INTERFACE XiDimension
 
 !----------------------------------------------------------------------------
 !                                             Xidimension@ElementNameMethods
@@ -851,28 +1362,55 @@ END INTERFACE Xidimension
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-11-13
-! update: 2021-11-13
-! summary: Returns xidimension of the reference element
+! summary: Returns the xi dimension of a reference element
+!
+! Returns the xi dimension stored in `obj`.
+! The xi dimension is the dimension of the reference element.
+!
+! Returns:
+!   ans : INTEGER(I4B) - xi dimension
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/XiDimension_test_1.F90)
+!
+! See also: [[Elem_XiDimension1]]
 
 INTERFACE Xidimension
   MODULE PURE FUNCTION Elem_Xidimension2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     INTEGER(I4B) :: ans
+    !! xi dimension of `obj`
   END FUNCTION Elem_Xidimension2
-END INTERFACE XiDimension
+END INTERFACE Xidimension
 
 !----------------------------------------------------------------------------
 !                                                   isVolume@EnquireMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a volume element
+! date: 2022-05-21
+! summary: Returns true if the element type is a volume element
+!
+! Volume elements are tetrahedra, hexahedra, prisms and pyramids of any
+! order.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a volume element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsVolume_test_1.F90)
+!
+! See also: [[isVolume2]]
 
 INTERFACE isVolume
   MODULE PURE FUNCTION isVolume1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Tetrahedron4`
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `elemType` is a volume element
   END FUNCTION isVolume1
 END INTERFACE isVolume
 
@@ -881,13 +1419,25 @@ END INTERFACE isVolume
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a volume element
+! date: 2022-05-21
+! summary: Returns true if a reference element is a volume element
+!
+! Checks the element type stored in `obj`.
+! See [[isVolume1]] for the list of volume elements.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a volume element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsVolume_test_1.F90)
 
 INTERFACE isVolume
   MODULE PURE FUNCTION isVolume2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `obj` is a volume element
   END FUNCTION isVolume2
 END INTERFACE isVolume
 
@@ -896,13 +1446,29 @@ END INTERFACE isVolume
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Surface element
+! date: 2022-05-21
+! summary: Returns true if the element type is a surface element
+!
+! The surface elements are `Triangle3`, `Triangle6`, `Triangle9`,
+! `Triangle10`, `Triangle12`, `Triangle15a`, `Triangle15b`,
+! `Triangle21`, `Quadrangle4`, `Quadrangle8`, `Quadrangle9` and
+! `Quadrangle16`. Other triangle and quadrangle types give `.FALSE.`.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a surface element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsSurface_test_1.F90)
+!
+! See also: [[isSurface2]]
 
 INTERFACE isSurface
   MODULE PURE FUNCTION isSurface1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Triangle3`
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `elemType` is a surface element
   END FUNCTION isSurface1
 END INTERFACE isSurface
 
@@ -911,13 +1477,25 @@ END INTERFACE isSurface
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Surface element
+! date: 2022-05-21
+! summary: Returns true if a reference element is a surface element
+!
+! Checks the element type stored in `obj`.
+! See [[isSurface1]] for the list of surface elements.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a surface element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsSurface_test_1.F90)
 
 INTERFACE isSurface
   MODULE PURE FUNCTION isSurface2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `obj` is a surface element
   END FUNCTION isSurface2
 END INTERFACE isSurface
 
@@ -926,13 +1504,26 @@ END INTERFACE isSurface
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Line element
+! date: 2022-05-21
+! summary: Returns true if the element type is a line element
+!
+! Line elements are `Line2`, `Line3`, `Line4`, `Line5` and `Line6`.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a line element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsLine_test_1.F90)
+!
+! See also: [[isLine2]]
 
 INTERFACE isLine
   MODULE PURE FUNCTION isLine1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Line2`
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `elemType` is a line element
   END FUNCTION isLine1
 END INTERFACE isLine
 
@@ -941,13 +1532,25 @@ END INTERFACE isLine
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Line element
+! date: 2022-05-21
+! summary: Returns true if a reference element is a line element
+!
+! Checks the element type stored in `obj`.
+! See [[isLine1]] for the list of line elements.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a line element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsLine_test_1.F90)
 
 INTERFACE isLine
   MODULE PURE FUNCTION isLine2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `obj` is a line element
   END FUNCTION isLine2
 END INTERFACE isLine
 
@@ -956,13 +1559,26 @@ END INTERFACE isLine
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Point element
+! date: 2022-05-21
+! summary: Returns true if the element type is a point element
+!
+! The only point element is `Point1`.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a point element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsPoint_test_1.F90)
+!
+! See also: [[isPoint2]]
 
 INTERFACE isPoint
   MODULE PURE FUNCTION isPoint1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Point1`
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `elemType` is `Point1`
   END FUNCTION isPoint1
 END INTERFACE isPoint
 
@@ -971,13 +1587,25 @@ END INTERFACE isPoint
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Point element
+! date: 2022-05-21
+! summary: Returns true if a reference element is a point element
+!
+! Checks the element type stored in `obj`.
+! The only point element is `Point1`.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a point element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsPoint_test_1.F90)
 
 INTERFACE isPoint
   MODULE PURE FUNCTION isPoint2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `obj` is a point element
   END FUNCTION isPoint2
 END INTERFACE isPoint
 
@@ -986,13 +1614,28 @@ END INTERFACE isPoint
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Triangle element
+! date: 2022-05-21
+! summary: Returns true if the element type is a triangle element
+!
+! Triangle elements are `Triangle3`, `Triangle6`, `Triangle9`,
+! `Triangle10`, `Triangle12`, `Triangle15a`, `Triangle15b` and
+! `Triangle21`.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a triangle element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsTriangle_test_1.F90)
+!
+! See also: [[isTriangle2]]
 
 INTERFACE isTriangle
   MODULE PURE FUNCTION isTriangle1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Triangle3`
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `elemType` is a triangle element
   END FUNCTION isTriangle1
 END INTERFACE isTriangle
 
@@ -1001,13 +1644,25 @@ END INTERFACE isTriangle
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Triangle element
+! date: 2022-05-21
+! summary: Returns true if a reference element is a triangle element
+!
+! Checks the element type stored in `obj`.
+! See [[isTriangle1]] for the list of triangle elements.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a triangle element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsTriangle_test_1.F90)
 
 INTERFACE isTriangle
   MODULE PURE FUNCTION isTriangle2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `obj` is a triangle element
   END FUNCTION isTriangle2
 END INTERFACE isTriangle
 
@@ -1016,13 +1671,27 @@ END INTERFACE isTriangle
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Quadrangle element
+! date: 2022-05-21
+! summary: Returns true if the element type is a quadrangle element
+!
+! Quadrangle elements are `Quadrangle4`, `Quadrangle8`, `Quadrangle9`
+! and `Quadrangle16`.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a quadrangle element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsQuadrangle_test_1.F90)
+!
+! See also: [[isQuadrangle2]]
 
 INTERFACE isQuadrangle
   MODULE PURE FUNCTION isQuadrangle1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Quadrangle4`
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `elemType` is a quadrangle element
   END FUNCTION isQuadrangle1
 END INTERFACE isQuadrangle
 
@@ -1031,13 +1700,25 @@ END INTERFACE isQuadrangle
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Quadrangle element
+! date: 2022-05-21
+! summary: Returns true if a reference element is a quadrangle element
+!
+! Checks the element type stored in `obj`.
+! See [[isQuadrangle1]] for the list of quadrangle elements.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a quadrangle element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsQuadrangle_test_1.F90)
 
 INTERFACE isQuadrangle
   MODULE PURE FUNCTION isQuadrangle2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `obj` is a quadrangle element
   END FUNCTION isQuadrangle2
 END INTERFACE isQuadrangle
 
@@ -1046,13 +1727,26 @@ END INTERFACE isQuadrangle
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Tetrahedron element
+! date: 2022-05-21
+! summary: Returns true if an element type is a tetrahedron element
+!
+! Checks the element type `elemType`.
+! The tetrahedron elements are `Tetrahedron4`, `Tetrahedron10`,
+! `Tetrahedron20`, `Tetrahedron35` and `Tetrahedron56`.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a tetrahedron element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsTetrahedron_test_1.F90)
 
 INTERFACE isTetrahedron
   MODULE PURE FUNCTION isTetrahedron1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Tetrahedron4`
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `elemType` is a tetrahedron element
   END FUNCTION isTetrahedron1
 END INTERFACE isTetrahedron
 
@@ -1061,13 +1755,25 @@ END INTERFACE isTetrahedron
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Tetrahedron element
+! date: 2022-05-21
+! summary: Returns true if a reference element is a tetrahedron element
+!
+! Checks the element type stored in `obj`.
+! See [[isTetrahedron1]] for the list of tetrahedron elements.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a tetrahedron element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsTetrahedron_test_1.F90)
 
 INTERFACE isTetrahedron
   MODULE PURE FUNCTION isTetrahedron2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `obj` is a tetrahedron element
   END FUNCTION isTetrahedron2
 END INTERFACE isTetrahedron
 
@@ -1076,13 +1782,26 @@ END INTERFACE isTetrahedron
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Hexahedron element
+! date: 2022-05-21
+! summary: Returns true if an element type is a hexahedron element
+!
+! Checks the element type `elemType`.
+! The hexahedron elements are `Hexahedron8`, `Hexahedron20`,
+! `Hexahedron27`, `Hexahedron64` and `Hexahedron125`.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a hexahedron element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsHexahedron_test_1.F90)
 
 INTERFACE isHexahedron
   MODULE PURE FUNCTION isHexahedron1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Hexahedron8`
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `elemType` is a hexahedron element
   END FUNCTION isHexahedron1
 END INTERFACE isHexahedron
 
@@ -1091,13 +1810,25 @@ END INTERFACE isHexahedron
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Hexahedron element
+! date: 2022-05-21
+! summary: Returns true if a reference element is a hexahedron element
+!
+! Checks the element type stored in `obj`.
+! See [[isHexahedron1]] for the list of hexahedron elements.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a hexahedron element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsHexahedron_test_1.F90)
 
 INTERFACE isHexahedron
   MODULE PURE FUNCTION isHexahedron2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `obj` is a hexahedron element
   END FUNCTION isHexahedron2
 END INTERFACE isHexahedron
 
@@ -1106,13 +1837,25 @@ END INTERFACE isHexahedron
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Prism element
+! date: 2022-05-21
+! summary: Returns true if an element type is a prism element
+!
+! Checks the element type `elemType`.
+! The prism elements are `Prism6`, `Prism15` and `Prism18`.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a prism element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsPrism_test_1.F90)
 
 INTERFACE isPrism
   MODULE PURE FUNCTION isPrism1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Prism6`
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `elemType` is a prism element
   END FUNCTION isPrism1
 END INTERFACE isPrism
 
@@ -1121,13 +1864,25 @@ END INTERFACE isPrism
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Prism element
+! date: 2022-05-21
+! summary: Returns true if a reference element is a prism element
+!
+! Checks the element type stored in `obj`.
+! See [[isPrism1]] for the list of prism elements.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a prism element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsPrism_test_1.F90)
 
 INTERFACE isPrism
   MODULE PURE FUNCTION isPrism2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `obj` is a prism element
   END FUNCTION isPrism2
 END INTERFACE isPrism
 
@@ -1136,13 +1891,25 @@ END INTERFACE isPrism
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Pyramid element
+! date: 2022-05-21
+! summary: Returns true if an element type is a pyramid element
+!
+! Checks the element type `elemType`.
+! The pyramid elements are `Pyramid5`, `Pyramid13` and `Pyramid14`.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a pyramid element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsPyramid_test_1.F90)
 
 INTERFACE isPyramid
   MODULE PURE FUNCTION isPyramid1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Pyramid5`
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `elemType` is a pyramid element
   END FUNCTION isPyramid1
 END INTERFACE isPyramid
 
@@ -1151,13 +1918,25 @@ END INTERFACE isPyramid
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a Pyramid element
+! date: 2022-05-21
+! summary: Returns true if a reference element is a pyramid element
+!
+! Checks the element type stored in `obj`.
+! See [[isPyramid1]] for the list of pyramid elements.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a pyramid element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsPyramid_test_1.F90)
 
 INTERFACE isPyramid
   MODULE PURE FUNCTION isPyramid2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `obj` is a pyramid element
   END FUNCTION isPyramid2
 END INTERFACE isPyramid
 
@@ -1166,13 +1945,26 @@ END INTERFACE isPyramid
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a SerendipityElement element
+! date: 2022-05-21
+! summary: Returns true if an element type is a serendipity element
+!
+! Checks the element type `elemType`.
+! The serendipity elements are `Triangle9`, `Triangle12`,
+! `Triangle15b` and `Quadrangle8`.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a serendipity element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsSerendipityElement_test_1.F90)
 
 INTERFACE isSerendipityElement
   MODULE PURE FUNCTION isSerendipityElement1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Quadrangle8`
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `elemType` is a serendipity element
   END FUNCTION isSerendipityElement1
 END INTERFACE isSerendipityElement
 
@@ -1181,13 +1973,25 @@ END INTERFACE isSerendipityElement
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 21 May 2022
-! summary: Returns true if element is a SerendipityElement element
+! date: 2022-05-21
+! summary: Returns true if a reference element is a serendipity element
+!
+! Checks the element type stored in `obj`.
+! See [[isSerendipityElement1]] for the list of serendipity elements.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` for a serendipity element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/IsSerendipityElement_test_1.F90)
 
 INTERFACE isSerendipityElement
   MODULE PURE FUNCTION isSerendipityElement2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if `obj` is a serendipity element
   END FUNCTION isSerendipityElement2
 END INTERFACE isSerendipityElement
 
@@ -1197,21 +2001,32 @@ END INTERFACE isSerendipityElement
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-11-10
-! update: 2021-11-10
-! summary: Return the element topology
+! summary: Returns the topology of an element type
 !
-!# Introduction
+! This function returns the basic shape of the element type `elemType`.
+! For example, `Triangle6` gives the triangle topology.
 !
-! This routine returns the topology of the reference element
-!  - Line
-!  - Triangle
-!  - Quadrangle
-!  - Tetrahedron
+! The result is a member of `TypeElemNameOpt`: point, line, triangle,
+! quadrangle, tetrahedron, hexahedron, prism or pyramid.
+! It returns 0 if `elemType` is not known.
+!
+! The operator `.topology.` does the same.
+!
+! Returns:
+!   ans : INTEGER(I4B) - element topology
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ElementTopology_test_1.F90)
+!
+! See also: [[refelem_ElementTopology2]]
 
 INTERFACE ElementTopology
   MODULE PURE FUNCTION refelem_ElementTopology1(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type
     INTEGER(I4B) :: ans
+    !! element topology
   END FUNCTION refelem_ElementTopology1
 END INTERFACE ElementTopology
 
@@ -1223,10 +2038,32 @@ END INTERFACE OPERATOR(.topology.)
 !                                       ElementTopology@ElementNameMethods
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-11-10
+! summary: Returns the topology of a reference element
+!
+! This function returns the basic shape of the reference element `obj`.
+! It uses the element type `obj%name`.
+!
+! It returns 0 if the element type is not known.
+!
+! The operator `.topology.` does the same.
+!
+! Returns:
+!   ans : INTEGER(I4B) - element topology
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ElementTopology_test_1.F90)
+!
+! See also: [[refelem_ElementTopology1]]
+
 INTERFACE ElementTopology
   MODULE PURE FUNCTION refelem_ElementTopology2(obj) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: obj
+    !! reference element
     INTEGER(I4B) :: ans
+    !! element topology
   END FUNCTION refelem_ElementTopology2
 END INTERFACE ElementTopology
 
@@ -1239,24 +2076,33 @@ END INTERFACE OPERATOR(.topology.)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 11 April 2022
-! summary: Returns the facet matrix
+! date: 2022-04-11
+! summary: Returns the facet matrix of a reference element
 !
-!# Introduction
+! This function returns one row per facet of `refelem`.
+! The columns of each row are:
 !
-! Returns the facet matrix of a reference element.
+! 1. element type of the facet
+! 2. xi dimension of the facet
+! 3. number of nodes `nns` of the facet
+! 4. local node numbers of the facet, in columns 4 to `nns + 3`
 !
-! - Number of rows are equal to the number of facet in an element
-! - Number of columns = MAX( NNS )
-! - First column => ElementTopology
-! - Second Column => XiDimension
-! - Third column => NNS
-! - 4 to NNS + 3 => Local nptrs
+! The matrix has `3 + MAX(nns)` columns.
+! Unused entries are 0.
+!
+! Returns:
+!   FM : INTEGER(I4B) - facet matrix, one row per facet
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/FacetMatrix_test_1.F90)
 
 INTERFACE FacetMatrix
   MODULE PURE FUNCTION Facet_Matrix_refelem(refelem) RESULT(FM)
     INTEGER(I4B), ALLOCATABLE :: FM(:, :)
+    !! facet matrix, one row per facet
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference element
   END FUNCTION Facet_Matrix_refelem
 END INTERFACE FacetMatrix
 
@@ -1266,12 +2112,26 @@ END INTERFACE FacetMatrix
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-25
-! summary: This routine returns the facet elements
+! summary: Returns the facet elements of a reference element
+!
+! This routine fills `ans` with one reference element per facet of
+! `refelem`.
+!
+! `SIZE(ans)` must equal the number of facets.
+! If the topology of `refelem` is not supported, `ans` is not changed.
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetFacetElements_test_1.F90)
+!
+! See also: [[refelem_GetFacetElements2]]
 
 INTERFACE GetFacetElements
   MODULE SUBROUTINE refelem_GetFacetElements1(refelem, ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference element
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
+    !! facet elements, `SIZE(ans)` is the number of facets
   END SUBROUTINE refelem_GetFacetElements1
 END INTERFACE GetFacetElements
 
@@ -1281,13 +2141,28 @@ END INTERFACE GetFacetElements
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-25
-! summary: This routine returns the facet elements
+! summary: Returns the facet elements of an element type
+!
+! This routine fills `ans` with one reference element per facet.
+! The element has the type `elemType` and the spatial dimension `nsd`.
+!
+! `SIZE(ans)` must equal the number of facets.
+! If `elemType` is not a supported element, `ans` is not changed.
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetFacetElements_test_1.F90)
+!
+! See also: [[refelem_GetFacetElements1]]
 
 INTERFACE GetFacetElements
   MODULE SUBROUTINE refelem_GetFacetElements2(elemType, nsd, ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type
     INTEGER(I4B), INTENT(IN) :: nsd
+    !! spatial dimension
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
+    !! facet elements, `SIZE(ans)` is the number of facets
   END SUBROUTINE refelem_GetFacetElements2
 END INTERFACE GetFacetElements
 
@@ -1296,14 +2171,28 @@ END INTERFACE GetFacetElements
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 16 June 2021
+! date: 2021-06-16
 ! summary: Returns the facet topology of the given element type
+!
+! This routine fills `ans` with the topology of each facet of an
+! element of type `elemType`.
+! Each facet gets the node numbers of its own nodes, taken from `nptrs`.
+!
+! `SIZE(ans)` must equal the number of facets of the element.
+! If `elemType` is not a supported element, `ans` is not changed.
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetFacetTopology_test_1.F90)
 
 INTERFACE GetFacetTopology
   MODULE PURE SUBROUTINE refelem_GetFacetTopology(elemType, nptrs, ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type
     INTEGER(I4B), INTENT(IN) :: nptrs(:)
+    !! node numbers of the element
     TYPE(ReferenceTopology_), INTENT(INOUT) :: ans(:)
+    !! topology of each facet, `SIZE(ans)` is the number of facets
   END SUBROUTINE refelem_GetFacetTopology
 END INTERFACE GetFacetTopology
 
@@ -1312,19 +2201,21 @@ END INTERFACE GetFacetTopology
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 11 April 2022
-! summary: Deprecated
+! date: 2022-04-11
+! summary: Deprecated routine for the local node coordinates
 !
-!# Introduction
+! This routine will go away in the near future.
+! It is not part of the generic `LocalNodeCoord`.
+! Use [[LocalNodeCoord]] instead.
 !
-! This routine will be removed in near future
-! This routine is not included in generic LocalNodeCoord routine
+! See also: [[LocalNodeCoord]]
 
 INTERFACE
   MODULE PURE SUBROUTINE Local_NodeCoord(NodeCoord, elemType)
-    ! Define intent of dummy variables
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: NodeCoord(:, :)
+    !! node coordinates of the element
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type
   END SUBROUTINE Local_NodeCoord
 END INTERFACE
 
@@ -1333,13 +2224,26 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 11 April 2022
-! summary: Returns the local NodeCoord of an element
+! date: 2022-04-11
+! summary: Returns the local node coordinates of a reference element
+!
+! This function returns a copy of `refelem%xij`, one node per column.
+!
+! If `refelem%xij` is not allocated, the result has shape `(0, 0)`.
+!
+! Returns:
+!   nodecoord : REAL(DFP) - node coordinates, one node per column
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/LocalNodeCoord_test_1.F90)
 
 INTERFACE LocalNodeCoord
   MODULE PURE FUNCTION Local_NodeCoord_refelem(refelem) RESULT(nodecoord)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference element
     REAL(DFP), ALLOCATABLE :: nodecoord(:, :)
+    !! node coordinates, one node per column
   END FUNCTION Local_NodeCoord_refelem
 END INTERFACE LocalNodeCoord
 
@@ -1348,14 +2252,35 @@ END INTERFACE LocalNodeCoord
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 11 April 2022
-! summary: Returns measures for simplex
+! date: 2022-04-11
+! summary: Returns the length, area or volume of an element
+!
+! This function returns the measure of the element with vertex
+! coordinates `XiJ`.
+! The measure is a length for a line.
+! It is an area for a 2D element.
+! It is a volume for a 3D element.
+! The type of `refelem` selects the formula.
+!
+! It returns 0 if `refelem` is not one of the supported element shapes.
+!
+! Returns:
+!   ans : REAL(DFP) - length, area or volume
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/MeasureSimplex_test_1.F90)
+!
+! See also: [[ElementQuality]]
 
 INTERFACE MeasureSimplex
   MODULE PURE FUNCTION Measure_Simplex(refelem, XiJ) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference element, its type selects the formula
     REAL(DFP), INTENT(IN) :: XiJ(:, :)
+    !! vertex coordinates, one vertex per column
     REAL(DFP) :: ans
+    !! length, area or volume
   END FUNCTION Measure_Simplex
 END INTERFACE MeasureSimplex
 
@@ -1364,15 +2289,40 @@ END INTERFACE MeasureSimplex
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 11 April 2022
-! summary: Measure the quality of the element
+! date: 2022-04-11
+! summary: Returns a quality measure of an element
+!
+! This function returns the quality measure `measure` of the element
+! with vertex coordinates `xij`.
+! The type of `refelem` selects the formula.
+!
+! Use a member of `QualityMeasure`, for example `area`, `edgeRatio`
+! or `radiusRatio`.
+!
+! @note
+! If `refelem` is not one of the supported element shapes, `ans` is
+! not set.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - value of the quality measure
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ElementQuality_test_1.F90)
+!
+! See also: [[MeasureSimplex]]
 
 INTERFACE ElementQuality
   MODULE FUNCTION Element_Quality(refelem, xij, measure) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference element, its type selects the formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates, one vertex per column
     INTEGER(I4B), INTENT(IN) :: measure
+    !! quality measure, a member of `QualityMeasure`
     REAL(DFP) :: ans
+    !! value of the quality measure
   END FUNCTION Element_Quality
 END INTERFACE ElementQuality
 
@@ -1381,15 +2331,34 @@ END INTERFACE ElementQuality
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 11 April 2022
+! date: 2022-04-11
 ! summary: Returns true if the given point is inside the element
+!
+! Returns `.TRUE.` if the point `x` lies in the element `refelem`.
+! `xij` holds the vertex coordinates of the element.
+!
+! @warning
+! The routine handles only `ReferenceTriangle_`. For any other element
+! type, it prints an error message and stops the program.
+! @endwarning
+!
+! Returns:
+!   ans : LOGICAL(LGT) - `.TRUE.` if `x` is inside the element
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/ContainsPoint_test_1.F90)
 
 INTERFACE ContainsPoint
   MODULE FUNCTION contains_point(refelem, xij, x) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference element, must be a `ReferenceTriangle_`
     REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates, one vertex per column
     REAL(DFP), INTENT(IN) :: x(:)
+    !! coordinates of the query point
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if the point is inside the element
   END FUNCTION contains_point
 END INTERFACE ContainsPoint
 
@@ -1398,13 +2367,27 @@ END INTERFACE ContainsPoint
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 16 June 2021
+! date: 2021-06-16
 ! summary: Total entities present in an element
+!
+! Returns the number of nodes, edges, faces and cells of an element.
+! The result is an array of size 4, in this order.
+! For a 2D element, the number of faces is 1 and the number of cells is 0.
+! If `elemType` is not a known element type, all four values are 0.
+!
+! Returns:
+!   ans : INTEGER(I4B) - `[nodes, edges, faces, cells]`
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/TotalEntities_test_1.F90)
 
 INTERFACE TotalEntities
   MODULE PURE FUNCTION refelem_TotalEntities(elemType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Triangle6`
     INTEGER(I4B) :: ans(4)
+    !! number of nodes, edges, faces and cells
   END FUNCTION refelem_TotalEntities
 END INTERFACE TotalEntities
 
@@ -1412,11 +2395,34 @@ END INTERFACE TotalEntities
 !                                              getVTKelementType@VTKMethods
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-27
+! summary: Returns the VTK cell type and node order of an element
+!
+! Returns the VTK cell type of the element `elemType`.
+! It also returns `nptrs`, the node order that maps the element nodes to
+! the VTK nodes.
+!
+! If `nptrs` is not allocated, the routine allocates it with the number
+! of nodes of the element.
+! If `nptrs` is already allocated, it must be large enough.
+!
+! If `elemType` is not supported, `vtk_type` is -1.
+!
+! Examples
+!
+! - [test 2](|base|Geometry/examples/GetVTKElementType_test_2.F90)
+!
+! See also: [[GetVTKElementType1_]]
+
 INTERFACE GetVTKElementType
   MODULE PURE SUBROUTINE GetVTKElementType1(elemType, vtk_type, nptrs)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Quadrangle4`
     INTEGER(INT8), INTENT(OUT) :: vtk_type
+    !! VTK cell type, -1 if `elemType` is not supported
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: nptrs(:)
+    !! node order, `nptrs(i)` is the element node at VTK node `i`
   END SUBROUTINE GetVTKElementType1
 END INTERFACE GetVTKElementType
 
@@ -1424,13 +2430,84 @@ END INTERFACE GetVTKElementType
 !                                               GetVTKElementType@VTKMethods
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-27
+! summary: Returns the VTK cell type and node order without allocation
+!
+! Returns the VTK cell type of the element `elemType`.
+! It also writes the node order into `nptrs` and returns its used size
+! in `tsize`.
+!
+! This routine does not allocate. `nptrs` must be large enough for the
+! element.
+!
+! If `elemType` is not supported, `vtk_type` is -1 and `tsize` is 0.
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetVTKElementType_test_1.F90)
+! - [test 2](|base|Geometry/examples/GetVTKElementType_test_2.F90)
+!
+! See also: [[GetVTKElementType1]]
+
 INTERFACE GetVTKElementType_
   MODULE PURE SUBROUTINE GetVTKElementType1_(elemType, vtk_type, nptrs, tsize)
     INTEGER(I4B), INTENT(IN) :: elemType
+    !! element type, for example `Quadrangle4`
     INTEGER(INT8), INTENT(OUT) :: vtk_type
+    !! VTK cell type, -1 if `elemType` is not supported
     INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
+    !! node order, `nptrs(i)` is the element node at VTK node `i`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written in `nptrs`
   END SUBROUTINE GetVTKElementType1_
 END INTERFACE GetVTKElementType_
+
+!----------------------------------------------------------------------------
+!                                               GetVTKElementType@VTKMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-11-27
+! summary: Returns the VTK cell type and node order from a topology
+!
+! Returns the VTK cell type for a topology and an order.
+! It also writes the node order into `nptrs` and returns its used size
+! in `tsize`.
+!
+! This routine does not allocate. `nptrs` must be large enough for the
+! element.
+!
+! If the topology or the order is not supported, `vtk_type` is -1 and
+! `tsize` is 0.
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/GetVTKElementType_test_1.F90)
+! - [test 3](|base|Geometry/examples/GetVTKElementType_test_3.F90)
+!
+! See also: [[GetVTKElementType1_]]
+
+INTERFACE
+  MODULE PURE SUBROUTINE GetVTKElementTypeFromTopology_(topoType, order, &
+                                                        vtk_type, nptrs, &
+                                                        tsize)
+    INTEGER(I4B), INTENT(IN) :: topoType
+    !! topology, a member of `TypeElemNameOpt`, for example
+    !! `TypeElemNameOpt%triangle`
+    INTEGER(I4B), INTENT(IN) :: order
+    !! order of the element
+    INTEGER(INT8), INTENT(OUT) :: vtk_type
+    !! VTK cell type, -1 if not supported
+    INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
+    !! node order, `nptrs(i)` is the element node at VTK node `i`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written in `nptrs`
+  END SUBROUTINE GetVTKElementTypeFromTopology_
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
 
 END MODULE ReferenceElement_Method

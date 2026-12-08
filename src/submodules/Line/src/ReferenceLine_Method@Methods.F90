@@ -21,8 +21,10 @@
 
 SUBMODULE(ReferenceLine_Method) Methods
 
-USE GlobalData, ONLY: Line, Line1, Line2, Line3, Line4, Line5, &
+USE GlobalData, ONLY: Line1, Line2, Line3, Line4, Line5, &
                       Line6, Point1, Equidistance
+
+USE BaseType, ONLY: TypeLineNameOpt
 
 USE ReallocateUtility, ONLY: Reallocate
 
@@ -39,8 +41,6 @@ USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
 
 USE Display_Method, ONLY: ToString
 
-USE InputUtility, ONLY: Input
-
 IMPLICIT NONE
 
 CONTAINS
@@ -53,16 +53,26 @@ MODULE PROCEDURE ElementName_Line
 SELECT CASE (elemType)
 CASE (Point1)
   ans = "Point1"
-CASE (Line2)
+CASE (TypeLineNameOpt%Line2)
   ans = "Line2"
-CASE (Line3)
+CASE (TypeLineNameOpt%Line3)
   ans = "Line3"
-CASE (Line4)
+CASE (TypeLineNameOpt%Line4)
   ans = "Line4"
-CASE (Line5)
+CASE (TypeLineNameOpt%Line5)
   ans = "Line5"
-CASE (Line6)
+CASE (TypeLineNameOpt%Line6)
   ans = "Line6"
+CASE (TypeLineNameOpt%Line7)
+  ans = "Line7"
+CASE (TypeLineNameOpt%Line8)
+  ans = "Line8"
+CASE (TypeLineNameOpt%Line9)
+  ans = "Line9"
+CASE (TypeLineNameOpt%Line10)
+  ans = "Line10"
+CASE (TypeLineNameOpt%Line11)
+  ans = "Line11"
 CASE DEFAULT
   ans = "NONE"
 END SELECT
@@ -98,18 +108,28 @@ END PROCEDURE TotalEntities_Line
 
 MODULE PROCEDURE TotalNodesInElement_Line
 SELECT CASE (elemType)
-CASE (Line1)
+CASE (Point1)
   ans = 1
-CASE (Line2)
+CASE (TypeLineNameOpt%Line2)
   ans = 2
-CASE (Line3)
+CASE (TypeLineNameOpt%Line3)
   ans = 3
-CASE (Line4)
+CASE (TypeLineNameOpt%Line4)
   ans = 4
-CASE (Line5)
+CASE (TypeLineNameOpt%Line5)
   ans = 5
-CASE (Line6)
+CASE (TypeLineNameOpt%Line6)
   ans = 6
+CASE (TypeLineNameOpt%Line7)
+  ans = 7
+CASE (TypeLineNameOpt%Line8)
+  ans = 8
+CASE (TypeLineNameOpt%Line9)
+  ans = 9
+CASE (TypeLineNameOpt%Line10)
+  ans = 10
+CASE (TypeLineNameOpt%Line11)
+  ans = 11
 CASE DEFAULT
   ans = 0
 END SELECT
@@ -121,16 +141,26 @@ END PROCEDURE TotalNodesInElement_Line
 
 MODULE PROCEDURE ElementOrder_Line
 SELECT CASE (elemType)
-CASE (Line2)
+CASE (TypeLineNameOpt%Line2)
   ans = 1
-CASE (Line3)
+CASE (TypeLineNameOpt%Line3)
   ans = 2
-CASE (Line4)
+CASE (TypeLineNameOpt%Line4)
   ans = 3
-CASE (Line5)
+CASE (TypeLineNameOpt%Line5)
   ans = 4
-CASE (Line6)
+CASE (TypeLineNameOpt%Line6)
   ans = 5
+CASE (TypeLineNameOpt%Line7)
+  ans = 6
+CASE (TypeLineNameOpt%Line8)
+  ans = 7
+CASE (TypeLineNameOpt%Line9)
+  ans = 8
+CASE (TypeLineNameOpt%Line10)
+  ans = 9
+CASE (TypeLineNameOpt%Line11)
+  ans = 10
 CASE DEFAULT
   ans = 0
 END SELECT
@@ -145,15 +175,25 @@ SELECT CASE (elemName)
 CASE ("Line1", "Point", "Point1")
   ans = Point1
 CASE ("Line2", "Line")
-  ans = Line2
+  ans = TypeLineNameOpt%Line2
 CASE ("Line3")
-  ans = Line3
+  ans = TypeLineNameOpt%Line3
 CASE ("Line4")
-  ans = Line4
+  ans = TypeLineNameOpt%Line4
 CASE ("Line5")
-  ans = Line5
+  ans = TypeLineNameOpt%Line5
 CASE ("Line6")
-  ans = Line6
+  ans = TypeLineNameOpt%Line6
+CASE ("Line7")
+  ans = TypeLineNameOpt%Line7
+CASE ("Line8")
+  ans = TypeLineNameOpt%Line8
+CASE ("Line9")
+  ans = TypeLineNameOpt%Line9
+CASE ("Line10")
+  ans = TypeLineNameOpt%Line10
+CASE ("Line11")
+  ans = TypeLineNameOpt%Line11
 CASE DEFAULT
   ans = 0
 END SELECT
@@ -169,6 +209,8 @@ INTEGER(I4B) :: nptrs(1)
 
 DO ii = 1, 2
   nptrs = refelem%topology(ii)%nptrs
+  ! clear the old content, so the routine can be called again
+  CALL DEALLOCATE (ans(ii))
   CALL Reallocate(ans(ii)%xij, 3_I4B, 1)
   ans(ii)%xij(1:3, 1) = DEFAULT_REF_LINE_COORD(1:3, ii)
   ans(ii)%entityCounts = [1, 0, 0, 0]
@@ -192,6 +234,8 @@ INTEGER(I4B), PARAMETER :: nptrs(2) = [1, 2]
 INTEGER(I4B) :: ii
 
 DO ii = 1, 2
+  ! clear the old content, so the routine can be called again
+  CALL DEALLOCATE (ans(ii))
   ans(ii)%xij = RESHAPE(DEFAULT_REF_LINE_COORD(1:3, ii), [3, 1])
   ans(ii)%entityCounts = [1, 0, 0, 0]
   ans(ii)%xiDimension = 0
@@ -212,17 +256,27 @@ END PROCEDURE FacetElements_Line2
 MODULE PROCEDURE LineName1
 SELECT CASE (order)
 CASE (1)
-  ans = Line2
+  ans = TypeLineNameOpt%Line2
 CASE (2)
-  ans = Line3
+  ans = TypeLineNameOpt%Line3
 CASE (3)
-  ans = Line4
+  ans = TypeLineNameOpt%Line4
 CASE (4)
-  ans = Line5
+  ans = TypeLineNameOpt%Line5
 CASE (5)
-  ans = Line6
-CASE (6:)
-  ans = Line6 * 100 + order - 5
+  ans = TypeLineNameOpt%Line6
+CASE (6)
+  ans = TypeLineNameOpt%Line7
+CASE (7)
+  ans = TypeLineNameOpt%Line8
+CASE (8)
+  ans = TypeLineNameOpt%Line9
+CASE (9)
+  ans = TypeLineNameOpt%Line10
+CASE (10)
+  ans = TypeLineNameOpt%Line11
+CASE default
+  ans = 0
 END SELECT
 END PROCEDURE LineName1
 
@@ -250,9 +304,10 @@ IF (PRESENT(xij)) THEN
 ELSE
   IF (PRESENT(domainName)) THEN
     obj%domainName = UpperCase(domainName)
-    IF (obj%domainName .EQ. "UNIT" .OR. obj%domainName .EQ. "BIUNIT") THEN
-      obj%xij = RefCoord_Line(obj%domainName)
-    END IF
+    ! without xij only UNIT and BIUNIT have coordinates;
+    ! any other name falls back to BIUNIT
+    IF (obj%domainName .NE. "UNIT") obj%domainName = "BIUNIT"
+    obj%xij = RefCoord_Line(obj%domainName)
   ELSE
     obj%domainName = "BIUNIT"
     obj%xij = RefCoord_Line(obj%domainName)
@@ -295,6 +350,9 @@ END PROCEDURE Reference_Line_Pointer_1
 MODULE PROCEDURE HighorderElement_Line
 INTEGER(I4B) :: nns, i
 
+! clear the old content, so the routine can be called again
+CALL DEALLOCATE (obj)
+
 obj%xij = InterpolationPoint_Line( &
           xij=refelem%xij, &
           order=order, &
@@ -334,11 +392,16 @@ END SELECT
 END PROCEDURE Measure_Simplex_Line
 
 !----------------------------------------------------------------------------
-!
+!                                                               Line_Quality
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Line_quality
-ans = 0.0_DFP
+! every segment of positive length is a perfect line element
+IF (Measure_Simplex_Line(refelem, xij) .GT. 0.0_DFP) THEN
+  ans = 1.0_DFP
+ELSE
+  ans = 0.0_DFP
+END IF
 END PROCEDURE Line_quality
 
 !----------------------------------------------------------------------------
@@ -348,11 +411,13 @@ END PROCEDURE Line_quality
 MODULE PROCEDURE RefLineCoord
 CHARACTER(1) :: astr
 
-astr = refline(1:1)
+! first letter, a blank for an empty name
+astr = refLine
 SELECT CASE (astr)
 CASE ("U", "u")
   ans(1, 1:2) = [0.0_DFP, 1.0_DFP]
-CASE ("B", "b")
+CASE DEFAULT
+  ! BIUNIT, also the fallback for an unknown name
   ans(1, 1:2) = [-1.0_DFP, 1.0_DFP]
 END SELECT
 END PROCEDURE RefLineCoord
@@ -373,8 +438,6 @@ END PROCEDURE GetEdgeConnectivity_Line
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Line1
-INTEGER(I4B) :: elemType0
-elemType0 = Input(default=Line, option=elemType)
 IF (PRESENT(faceElemType)) faceElemType(1:2) = Point1
 IF (PRESENT(tFaceNodes)) tFaceNodes(1:2) = 1_I4B
 END PROCEDURE GetFaceElemType_Line1

@@ -17,22 +17,83 @@
 !
 
 !> author: Vikas Sharma, Ph. D.
-! date:         24 Feb 2021
-! summary:         This module contains methods of [[IntVector_]] data type.
+! date: 2021-02-24
+! summary: All methods of the [[IntVector_]] data type
 !
-!###Introduction
+! This module gathers the methods of [[IntVector_]]. `USE` it to get
+! all of them at once. It holds no code of its own. Each module below
+! declares the interfaces of one group of methods.
 !
-! This module contains methods of [[IntVector_]] data type.
-! This module only contains the definition of the interfaces of these
-! methods. The actual implementation is given inside the submodules. This
-! modules has following submodules:
+! - [[IntVector_ConstructorMethod]]: allocate, initiate, copy, size and
+!   capacity
+! - [[IntVector_AppendMethod]]: `Append` and `H_CONCAT`
+! - [[IntVector_EnquireMethod]]: `IsAllocated`, `IsInitiated`,
+!   `IsPresent` and `.IN.`
+! - [[IntVector_GetMethod]]: `Get`, `Get_` and `GetIndex`
+! - [[IntVector_SetMethod]]: `Set`, `SetTotalDimension` and
+!   `RemoveDuplicates`
+! - [[IntVector_IOMethod]]: `Display`
 !
+! Each name is imported with `USE ..., ONLY` and made `PUBLIC` here.
+! When one of these modules gets a new public name, add it here too.
 
 MODULE IntVector_Method
-USE IntVector_ConstructorMethod
-USE IntVector_IOMethod
-USE IntVector_EnquireMethod
-USE IntVector_GetMethod
-USE IntVector_SetMethod
-USE IntVector_AppendMethod
+USE IntVector_AppendMethod, ONLY: Append
+USE IntVector_AppendMethod, ONLY: H_CONCAT
+USE IntVector_ConstructorMethod, ONLY: Shape
+USE IntVector_ConstructorMethod, ONLY: SIZE
+USE IntVector_ConstructorMethod, ONLY: Capacity
+USE IntVector_ConstructorMethod, ONLY: GetTotalDimension
+USE IntVector_ConstructorMethod, ONLY: ALLOCATE
+USE IntVector_ConstructorMethod, ONLY: DEALLOCATE
+USE IntVector_ConstructorMethod, ONLY: Reallocate
+USE IntVector_ConstructorMethod, ONLY: Initiate
+USE IntVector_ConstructorMethod, ONLY: ASSIGNMENT(=)
+USE IntVector_ConstructorMethod, ONLY: IntVector
+USE IntVector_ConstructorMethod, ONLY: IntVector_Pointer
+USE IntVector_ConstructorMethod, ONLY: Convert
+USE IntVector_ConstructorMethod, ONLY: Copy
+USE IntVector_ConstructorMethod, ONLY: Copy_
+USE IntVector_EnquireMethod, ONLY: OPERATOR(.IN.)
+USE IntVector_EnquireMethod, ONLY: IsPresent
+USE IntVector_EnquireMethod, ONLY: IsAllocated
+USE IntVector_EnquireMethod, ONLY: IsInitiated
+USE IntVector_GetMethod, ONLY: Get
+USE IntVector_GetMethod, ONLY: Get_
+USE IntVector_GetMethod, ONLY: GetIndex
+USE IntVector_IOMethod, ONLY: Display
+USE IntVector_SetMethod, ONLY: SetTotalDimension
+USE IntVector_SetMethod, ONLY: Set
+USE IntVector_SetMethod, ONLY: RemoveDuplicates
+IMPLICIT NONE
+PRIVATE
+
+PUBLIC :: Append
+PUBLIC :: H_CONCAT
+PUBLIC :: Shape
+PUBLIC :: SIZE
+PUBLIC :: Capacity
+PUBLIC :: GetTotalDimension
+PUBLIC :: ALLOCATE
+PUBLIC :: DEALLOCATE
+PUBLIC :: Reallocate
+PUBLIC :: Initiate
+PUBLIC :: ASSIGNMENT(=)
+PUBLIC :: IntVector
+PUBLIC :: IntVector_Pointer
+PUBLIC :: Convert
+PUBLIC :: Copy
+PUBLIC :: Copy_
+PUBLIC :: OPERATOR(.IN.)
+PUBLIC :: IsPresent
+PUBLIC :: IsAllocated
+PUBLIC :: IsInitiated
+PUBLIC :: Get
+PUBLIC :: Get_
+PUBLIC :: GetIndex
+PUBLIC :: Display
+PUBLIC :: SetTotalDimension
+PUBLIC :: Set
+PUBLIC :: RemoveDuplicates
+
 END MODULE IntVector_Method

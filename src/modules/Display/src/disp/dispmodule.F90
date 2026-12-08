@@ -141,7 +141,7 @@ END SUBROUTINE avoid_compiler_warnings
 
 SUBROUTINE tostring_set(sep, rfmt, ifmt, trimb, trimz)
   CHARACTER(*), OPTIONAL, INTENT(in) :: sep, rfmt, ifmt, trimb, trimz
-  IF (PRESENT(sep)) tosset0%sep = upper(sep)
+  IF (PRESENT(sep)) tosset0%sep = sep
   IF (PRESENT(sep)) tosset0%seplen = MIN(9, LEN(sep))
   IF (PRESENT(rfmt)) tosset0%rfmt = upper(rfmt)
   IF (PRESENT(ifmt)) tosset0%ifmt = upper(ifmt)

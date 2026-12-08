@@ -45,12 +45,24 @@ PUBLIC :: GetValue
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-14
 ! summary:  Get entry in IA
+!
+! Returns the `irow`-th entry of the `IA` array of the sparsity pattern.
+! `IA` holds the start position of each row in `JA` and in the values.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetIA_test_1.F90)
+!
+! See also: [[obj_GetJA]]
 
 INTERFACE
   MODULE PURE FUNCTION obj_GetIA(obj, irow) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! CSR matrix
     INTEGER(I4B), INTENT(IN) :: irow
+    !! position in `IA`, from 1 to the number of rows plus 1
     INTEGER(I4B) :: ans
+    !! entry `IA(irow)`
   END FUNCTION obj_GetIA
 END INTERFACE
 
@@ -65,12 +77,24 @@ END INTERFACE GetIA
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-14
 ! summary:  Get entry in JA
+!
+! Returns the `indx`-th entry of the `JA` array of the sparsity pattern.
+! `JA` holds the column number of each stored value.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetIA_test_1.F90)
+!
+! See also: [[obj_GetIA]], [[obj_GetColNumber]]
 
 INTERFACE
   MODULE PURE FUNCTION obj_GetJA(obj, indx) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! CSR matrix
     INTEGER(I4B), INTENT(IN) :: indx
+    !! position in `JA`
     INTEGER(I4B) :: ans
+    !! entry `JA(indx)`
   END FUNCTION obj_GetJA
 END INTERFACE
 
@@ -85,12 +109,24 @@ END INTERFACE GetJA
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-12-14
 ! summary:  Get single value
+!
+! Returns the stored value at position `indx` in the value array of
+! the matrix. The position is not a row or column number.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetSingleValue_test_1.F90)
+!
+! See also: [[obj_GetSeveralValue]]
 
 INTERFACE
   MODULE PURE FUNCTION obj_GetSingleValue(obj, indx) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! CSR matrix
     INTEGER(I4B), INTENT(IN) :: indx
+    !! position in the value array
     REAL(DFP) :: ans
+    !! stored value at `indx`
   END FUNCTION obj_GetSingleValue
 END INTERFACE
 
@@ -108,13 +144,25 @@ END INTERFACE GetSingleValue
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-12-14
-! summary:  Get single value
+! summary:  Get several values
+!
+! Returns the stored values at the positions listed in `indx`.
+! The positions refer to the value array of the matrix.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetSingleValue_test_1.F90)
+!
+! See also: [[obj_GetSingleValue]]
 
 INTERFACE
   MODULE PURE FUNCTION obj_GetSeveralValue(obj, indx) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! CSR matrix
     INTEGER(I4B), INTENT(IN) :: indx(:)
+    !! positions in the value array
     REAL(DFP) :: ans(SIZE(indx))
+    !! stored values, `ans(ii)` is the value at `indx(ii)`
   END FUNCTION obj_GetSeveralValue
 END INTERFACE
 
@@ -122,19 +170,32 @@ INTERFACE Get
   MODULE PROCEDURE obj_GetSeveralValue
 END INTERFACE Get
 
-INTERFACE GetSeveralValue
-  MODULE PROCEDURE obj_GetSeveralValue
-END INTERFACE GetSeveralValue
-
 !----------------------------------------------------------------------------
 !                                                  GetStorageFMT
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2023-12-14
+! summary:  Get the storage format of the row or column DOF
+!
+! Returns the storage format of the row degrees of freedom if `i` is 1.
+! For any other `i`, it returns the format of the column degrees of
+! freedom.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetStorageFMT_test_1.F90)
+!
+! See also: [[obj_GetDOFPointer]]
+
 INTERFACE
   MODULE PURE FUNCTION obj_GetStorageFMT(obj, i) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! CSR matrix
     INTEGER(I4B), INTENT(IN) :: i
+    !! 1 for the row DOF, any other value for the column DOF
     INTEGER(I4B) :: ans
+    !! storage format
   END FUNCTION obj_GetStorageFMT
 END INTERFACE
 
@@ -150,10 +211,23 @@ END INTERFACE OPERATOR(.StorageFMT.)
 !                                                   GetMatrixProp
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2023-12-14
+! summary:  Get the matrix property
+!
+! Returns the property string `obj%matrixProp` of the matrix.
+! The result is a string of length 20.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetStorageFMT_test_1.F90)
+
 INTERFACE
   MODULE PURE FUNCTION obj_GetMatrixProp(obj) RESULT(ans)
-    TYPE(CSRMatrix_), TARGET, INTENT(IN) :: obj
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! CSR matrix
     CHARACTER(20) :: ans
+    !! value of `obj%matrixProp`
   END FUNCTION obj_GetMatrixProp
 END INTERFACE
 
@@ -169,11 +243,42 @@ END INTERFACE OPERATOR(.MatrixProp.)
 !                                                  GetDOFPointer
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2023-12-14
+! summary:  Get a pointer to the row or column DOF
+!
+! Returns a pointer to the row degrees of freedom if `i` is 1.
+! For any other `i`, it points to the column degrees of freedom.
+!
+! @note
+! The pointer refers to data inside `obj`. Do not deallocate it.
+! @endnote
+!
+! @warning
+! The actual argument `obj` must have the `TARGET` (or `POINTER`)
+! attribute. Otherwise the pointer is undefined after the call. A dummy
+! argument without `TARGET` is not enough, so do not call this function
+! from a routine that receives `obj` as a plain dummy argument; use
+! `obj%csr%idof` or `obj%csr%jdof` there.
+!
+! `obj` is `INTENT(IN)`. Use the pointer only to read the DOF object.
+! Do not change the DOF object through it.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetStorageFMT_test_1.F90)
+!
+! See also: [[obj_GetStorageFMT]]
+
 INTERFACE
   MODULE FUNCTION obj_GetDOFPointer(obj, i) RESULT(ans)
     TYPE(CSRMatrix_), TARGET, INTENT(IN) :: obj
+    !! CSR matrix
     INTEGER(I4B), INTENT(IN) :: i
+    !! 1 for the row DOF, any other value for the column DOF
     CLASS(DOF_), POINTER :: ans
+    !! pointer to the selected DOF object
   END FUNCTION obj_GetDOFPointer
 END INTERFACE
 
@@ -185,10 +290,24 @@ END INTERFACE GetDOFPointer
 !                                                          isSquare
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2023-12-14
+! summary:  Check if the matrix is square
+!
+! Returns `.TRUE.` if the number of rows equals the number of columns.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/IsSquare_test_1.F90)
+!
+! See also: [[obj_IsRectangle]]
+
 INTERFACE
   MODULE PURE FUNCTION obj_IsSquare(obj) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! CSR matrix
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if the matrix is square
   END FUNCTION obj_IsSquare
 END INTERFACE
 
@@ -200,10 +319,25 @@ END INTERFACE IsSquare
 !                                                                isRectangle
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2023-12-14
+! summary:  Check if the matrix is rectangular
+!
+! Returns `.TRUE.` if the number of rows differs from the number of
+! columns.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/IsSquare_test_1.F90)
+!
+! See also: [[obj_IsSquare]]
+
 INTERFACE
   MODULE PURE FUNCTION obj_IsRectangle(obj) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! CSR matrix
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if the matrix is not square
   END FUNCTION obj_IsRectangle
 END INTERFACE
 
@@ -218,12 +352,23 @@ END INTERFACE isRectangle
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-14
 ! summary:  Get the column number from JA.
+!
+! Returns the column number stored at position `indx` of `JA`.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetIA_test_1.F90)
+!
+! See also: [[obj_GetJA]]
 
 INTERFACE
   MODULE PURE FUNCTION obj_GetColNumber(obj, indx) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! CSR matrix
     INTEGER(I4B), INTENT(IN) :: indx
+    !! position in `JA`
     INTEGER(I4B) :: ans
+    !! column number of the entry
   END FUNCTION obj_GetColNumber
 END INTERFACE
 
@@ -237,13 +382,28 @@ END INTERFACE GetColNumber
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-14
-! summary:  Get the starting  and ending column index of irow
+! summary:  Get the starting and ending column index of a row
+!
+! Returns the positions of the first and last stored entry of row `irow`.
+! The positions index the arrays `obj%csr%JA` and `obj%A`.
+!
+! Returns:
+!   ans : INTEGER(I4B) - `ans(1)` is the start, `ans(2)` is the end
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetIA_test_1.F90)
+!
+! See also: [[obj_StartColumn]], [[obj_EndColumn]]
 
 INTERFACE
   MODULE PURE FUNCTION obj_GetColIndex(obj, irow) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: irow
+    !! row number
     INTEGER(I4B) :: ans(2)
+    !! start and end position of the entries of row `irow`
   END FUNCTION obj_GetColIndex
 END INTERFACE
 
@@ -257,13 +417,28 @@ END INTERFACE GetColIndex
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-14
-! summary:  Get the starting column index of irow
+! summary:  Get the starting column index of a row
+!
+! Returns the position of the first stored entry of row `irow`.
+! It is available as the operator `.StartColumn.`.
+!
+! Returns:
+!   ans : INTEGER(I4B) - start position in `obj%csr%JA` and `obj%A`
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetIA_test_1.F90)
+!
+! See also: [[obj_GetColIndex]], [[obj_EndColumn]]
 
 INTERFACE
   MODULE PURE FUNCTION obj_StartColumn(obj, irow) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: irow
+    !! row number
     INTEGER(I4B) :: ans
+    !! start position of the entries of row `irow`
   END FUNCTION obj_StartColumn
 END INTERFACE
 
@@ -277,13 +452,28 @@ END INTERFACE OPERATOR(.StartColumn.)
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-14
-! summary:  Get the ending column index of irow
+! summary:  Get the ending column index of a row
+!
+! Returns the position of the last stored entry of row `irow`.
+! It is available as the operator `.EndColumn.`.
+!
+! Returns:
+!   ans : INTEGER(I4B) - end position in `obj%csr%JA` and `obj%A`
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetIA_test_1.F90)
+!
+! See also: [[obj_GetColIndex]], [[obj_StartColumn]]
 
 INTERFACE
   MODULE PURE FUNCTION obj_EndColumn(obj, irow) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: irow
+    !! row number
     INTEGER(I4B) :: ans
+    !! end position of the entries of row `irow`
   END FUNCTION obj_EndColumn
 END INTERFACE
 
@@ -297,21 +487,36 @@ END INTERFACE OPERATOR(.EndColumn.)
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-12-23
-! summary: This subroutine Get the value in sparse matrix
+! summary: Get the submatrix of a list of nodes, as an element matrix
 !
-!# Introduction
+! Copies the entries of the rows and columns of `nodenum` into `VALUE`.
+! In symbols, `VALUE = obj(nodenum, nodenum)`.
+! Usually `VALUE` is an element matrix.
 !
-! - This subroutine Gets the value in [[CSRMatrix_]]
-! - Shape( value ) = [SIZE(nodenum)*tdof, SIZE(nodenum)*tdof]
-! - Usually `value` denotes the element matrix
-! - Symbolic we are performing following task `obj(nodenum, nodenum)=value`
+! The routine first sets `VALUE(1:nrow, 1:ncol)` to zero.
+! Entries that are not stored in the sparse matrix stay zero.
+!
+! @note
+! `VALUE` must be at least `nrow` by `ncol`, where both equal
+! `SIZE(nodenum)` times the total number of degrees of freedom.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|CSRMatrix/examples/GetValue_test_2.F90)
+!
+! See also: [[obj_Get1]]
 
 INTERFACE
   MODULE PURE SUBROUTINE obj_Get0(obj, nodenum, VALUE, nrow, ncol)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
+    !! node numbers, used for both rows and columns
     REAL(DFP), INTENT(INOUT) :: VALUE(:, :)
+    !! the submatrix in `VALUE(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `VALUE`
   END SUBROUTINE obj_Get0
 END INTERFACE
 
@@ -324,34 +529,51 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         22 March 2021
-! summary: This subroutine Get the value in sparse matrix
+! date: 2021-03-22
+! summary: Get the submatrix of a list of nodes in a chosen storage format
 !
-!# Introduction
+! Copies the entries of the rows and columns of `nodenum` into `VALUE`.
+! In symbols, `VALUE = obj(nodenum, nodenum)`.
+! Usually `VALUE` is an element matrix.
 !
-! This subroutine Gets the values in sparse matrix.
+! The argument `storageFMT` sets the storage format of `VALUE`.
+! It is `FMT_NODES` or `FMT_DOF`; any other value acts as `FMT_DOF`.
+! With `FMT_NODES`, the rows (and columns) of `VALUE` go node by node.
+! With `FMT_DOF`, they go degree of freedom by degree of freedom.
+! The storage format of `obj` does not matter.
 !
-!$$
-! obj(Nptrs,Nptrs)=value(:,:)
-!$$
+! The rows use the row DOF object of `obj`. The columns use the column
+! DOF object. The two can have different numbers of degrees of freedom
+! and different storage formats.
 !
-! - Usually `value(:,:)` represents the element finite element matrix
-! - The shape of `value` should be the tdof*size(nodenum), tdof*size(nodenum)
-! - `tdof` is the total degree of freedom in obj%csr%dof
+! Entries that are not stored in the sparse matrix are zero.
 !
-! - `StorageFMT` denotes the storage format of `value`
-! It can be `Nodes_FMT` or `DOF_FMT`
+! @note
+! `nrow` is `SIZE(nodenum)` times the total number of degrees of
+! freedom of the rows. `ncol` is `SIZE(nodenum)` times that of the
+! columns. `VALUE` must be at least `nrow` by `ncol`.
+! @endnote
 !
-! - Usually, element matrix is stored with `DOF_FMT`
+! Examples
+!
+! - [test 2](|base|CSRMatrix/examples/GetValue_test_2.F90)
+! - [test 6](|base|CSRMatrix/examples/GetValue_test_6.F90)
+!   rows and columns with different numbers of degrees of freedom
+!
+! See also: [[obj_Get0]]
 
 INTERFACE
   MODULE PURE SUBROUTINE obj_Get1(obj, nodenum, storageFMT, VALUE, nrow, ncol)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
+    !! node numbers, used for both rows and columns
     INTEGER(I4B), INTENT(IN) :: storageFMT
-    !! storage format of value (desired format of value)
+    !! storage format of `VALUE`: `FMT_NODES` or `FMT_DOF`
     REAL(DFP), INTENT(INOUT) :: VALUE(:, :)
+    !! the submatrix in `VALUE(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `VALUE`
   END SUBROUTINE obj_Get1
 END INTERFACE
 
@@ -364,30 +586,39 @@ END INTERFACE GetValue
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 22 March 2021
-! summary: Gets a single entry of sparse matrix
+! date: 2021-03-22
+! summary: Get a single entry of the sparse matrix by row and column
 !
-!# Introduction
+! Returns the entry at row `irow` and column `icolumn`.
+! The indices are global row and column numbers of the matrix.
+! They are not node numbers.
 !
-! - This subroutine Gets a single entry of sparse matrix.
-! - Before using this routine the user should be aware of the storage
-! pattern of degree of freedom.
-! - However, if total number of degrees of freedom is one then there is not
-! need to worry.
+! If the entry is not stored, `VALUE` is zero.
 !
-!@warning
-! This routine should be avoided by general user.
-!@endwarning
+! @warning
+! General users should avoid this routine.
+! You must know the order of the degrees of freedom.
+! With one degree of freedom, the indices equal the node numbers.
+! Otherwise, prefer [[obj_Get3]] or [[obj_Get5]].
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetValue_test_1.F90)
+! - [test 5](|base|CSRMatrix/examples/GetValue_test_5.F90)
+!
+! See also: [[obj_Get3]], [[obj_Get5]]
 
 INTERFACE
   MODULE PURE SUBROUTINE obj_Get2(obj, irow, icolumn, VALUE)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: irow
     !! row index
     INTEGER(I4B), INTENT(IN) :: icolumn
     !! column index
     REAL(DFP), INTENT(INOUT) :: VALUE
-    !! value
+    !! the entry; zero if it is not stored
   END SUBROUTINE obj_Get2
 END INTERFACE
 
@@ -401,33 +632,32 @@ END INTERFACE GetValue
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-12-23
-! summary:  Gets the specific row and column entry to a given value
+! summary:  Get a single entry by node numbers and degrees of freedom
 !
-!# Introduction
+! Returns the entry at row (`iNodeNum`, `iDOF`) and column
+! (`jNodeNum`, `jDOF`).
+! If the entry is not stored, `VALUE` is zero.
 !
-! - This routine Gets the specific row and column entry to a given value.
-! - The irow and icolumn index in [[CSRMatrix_]] are calculated by using
-! (iNodeNum, iDOF) and (jNodeNum, jDOF), respectively.
-! - To do the above task, the routine employs [[DOF_Method:getNodeLoc]]
-! method
-! - After computing the irow and icolumn (internally) this routine calls,
-! `obj_Get3`.
+! @note
+! General users should prefer this routine over [[obj_Get2]].
+! @endnote
 !
-!@note
-! General user should prefer this routine over
-! [[CSRMatrix_Method:obj_Get2]]
-!@endnote
+! @note
+! `iDOF` and `jDOF` count continuously over all physical variables.
+! For the second and later variables, they do not start from 1.
+! @endnote
 !
-!@note
-! idof, jdof are continuously numbered, so if there are two
-! or more physical variables, then idof and jdof of the second
-! or later physical variables will not start from 1.
-!@endnote
+! Examples
+!
+! - [test 2](|base|CSRMatrix/examples/GetValue_test_2.F90)
+!
+! See also: [[obj_Get2]], [[obj_Get5]]
 
 INTERFACE
   MODULE PURE SUBROUTINE obj_Get3( &
     obj, iNodeNum, jNodeNum, iDOF, jDOF, VALUE)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum
     !! row node number
     INTEGER(I4B), INTENT(IN) :: jNodeNum
@@ -435,9 +665,9 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: iDOF
     !! row degree of freedom
     INTEGER(I4B), INTENT(IN) :: jDOF
-    !! col degree of freedom
+    !! column degree of freedom
     REAL(DFP), INTENT(INOUT) :: VALUE
-    !! scalar value to be Get
+    !! the entry; zero if it is not stored
   END SUBROUTINE obj_Get3
 END INTERFACE
 
@@ -451,34 +681,46 @@ END INTERFACE GetValue
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-23
-! summary: This subroutine get the value from the sparse matrix
+! summary: Get a block of a block sparse matrix by physical variables
 !
-!# Introduction
+! Copies the entries of the rows of `iNodeNum` in variable `ivar` and the
+! columns of `jNodeNum` in variable `jvar` into `VALUE`.
+! It uses all degrees of freedom of both variables.
 !
-! - This subroutine Gets the values from block sparse matrix.
-! - The storage pattern of both sparse matrix and value
-! (the element matrix) should be in `FMT_DOF`.
+! @note
+! The rows and columns of `VALUE` follow the storage format of the
+! row and column DOF objects of `obj` (`FMT_NODES` or `FMT_DOF`).
+! @endnote
 !
-!$$
-! obj(Nptrs,Nptrs)=value(:,:)
-!$$
+! @note
+! `VALUE` must be at least `nrow` by `ncol`.
+! This routine does not change `VALUE` outside this range.
+! An entry that is not stored gives zero in `VALUE`.
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/GetValue_test_3.F90)
+!
+! See also: [[obj_Get6]]
 
 INTERFACE
   MODULE PURE SUBROUTINE obj_Get4( &
     obj, iNodeNum, jNodeNum, ivar, jvar, VALUE, nrow, ncol)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
-    !! Block csr matrix
+    !! block sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum(:)
     !! row node numbers
     INTEGER(I4B), INTENT(IN) :: jNodeNum(:)
     !! column node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! row physical variables
+    !! physical variable of the rows
     INTEGER(I4B), INTENT(IN) :: jvar
-    !! column physical variables
+    !! physical variable of the columns
     REAL(DFP), INTENT(INOUT) :: VALUE(:, :)
-    !! value
+    !! the block in `VALUE(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `VALUE`
   END SUBROUTINE obj_Get4
 END INTERFACE
 
@@ -492,46 +734,46 @@ END INTERFACE GetValue
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-23
-! summary:  Gets the specific row and column entry to a given value
+! summary:  Get a single entry of a block matrix by variable and dof
 !
-!# Introduction
+! Returns the entry at row (`iNodeNum`, `ivar`, `iDOF`) and column
+! (`jNodeNum`, `jvar`, `jDOF`).
+! If the entry is not stored, `VALUE` is zero.
 !
-! - This routine Gets the specific row and column entry to a given value.
-! - The irow and icolumn index in [[CSRMatrix_]] are calculated by using
-! (iNodeNum, iDOF) and (jNodeNum, jDOF), respectively.
-! - To do the above task, routine employs [[DOF_Method:getNodeLoc]] method
-! - After computing the irow and icolumn (internally) this routine calls,
-! `obj_Get3`.
+! @note
+! General users should prefer this routine over [[obj_Get2]].
+! @endnote
 !
-!@note
-! General user should prefer this routine over
-! [[CSRMatrix_Method:obj_Get3]]
-!@endnote
+! @note
+! `iDOF` and `jDOF` count the degrees of freedom of the physical
+! variable `ivar` and `jvar`, not of the whole matrix.
+! @endnote
 !
-!@note
-! rowdof, coldof are continuously numbered, so if there are two
-! or more physical variables, then rowdof and coldof of the second
-! or later physical variables will not start from 1.
-!@endnote
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/GetValue_test_3.F90)
+!
+! See also: [[obj_Get2]], [[obj_Get3]]
 
 INTERFACE
   MODULE PURE SUBROUTINE obj_Get5( &
     obj, iNodeNum, jNodeNum, ivar, jvar, iDOF, jDOF, VALUE)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! block sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum
     !! row node number
     INTEGER(I4B), INTENT(IN) :: jNodeNum
     !! column node number
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! physical variable for row
+    !! physical variable of the row
     INTEGER(I4B), INTENT(IN) :: jvar
-    !! physical variable for column
+    !! physical variable of the column
     INTEGER(I4B), INTENT(IN) :: iDOF
     !! row degree of freedom
     INTEGER(I4B), INTENT(IN) :: jDOF
-    !! col degree of freedom
+    !! column degree of freedom
     REAL(DFP), INTENT(INOUT) :: VALUE
-    !! scalar value to be Get
+    !! the entry; zero if it is not stored
   END SUBROUTINE obj_Get5
 END INTERFACE
 
@@ -545,28 +787,46 @@ END INTERFACE GetValue
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-23
-! summary:  Gets the specific row and column entry from a given value
+! summary:  Get a block of a block matrix for one dof of each variable
+!
+! Copies the entries of the rows of `iNodeNum` for degree of freedom
+! `iDOF` of variable `ivar` into `VALUE`.
+! The columns are those of `jNodeNum` for degree of freedom `jDOF` of
+! variable `jvar`.
+!
+! @note
+! `VALUE` must be at least `nrow` by `ncol`.
+! This routine does not change `VALUE` outside this range.
+! An entry that is not stored gives zero in `VALUE`.
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/GetValue_test_3.F90)
+!
+! See also: [[obj_Get4]]
 
 INTERFACE
   MODULE PURE SUBROUTINE obj_Get6( &
     obj, iNodeNum, jNodeNum, ivar, jvar, iDOF, jDOF, VALUE, nrow, ncol)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
-    !! block matrix field
+    !! block sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum(:)
-    !! row node number
+    !! row node numbers
     INTEGER(I4B), INTENT(IN) :: jNodeNum(:)
-    !! column node number
+    !! column node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! row physical variables
+    !! physical variable of the rows
     INTEGER(I4B), INTENT(IN) :: jvar
-    !! column physical variable
+    !! physical variable of the columns
     INTEGER(I4B), INTENT(IN) :: iDOF
     !! row degree of freedom
     INTEGER(I4B), INTENT(IN) :: jDOF
-    !! col degree of freedom
+    !! column degree of freedom
     REAL(DFP), INTENT(INOUT) :: VALUE(:, :)
-    !! Matrix value
+    !! the block in `VALUE(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `VALUE`
   END SUBROUTINE obj_Get6
 END INTERFACE
 
@@ -580,51 +840,47 @@ END INTERFACE GetValue
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-23
-! summary: Gets the specific row and column entry from the matrix
+! summary: Get a single entry by variable, space and time component
 !
-!# Introduction
+! Returns the entry at the row that `iNodeNum`, `ivar`, `ispacecompo`
+! and `itimecompo` select.
+! `jNodeNum`, `jvar`, `jspacecompo` and `jtimecompo` select the column.
+! If the entry is not stored, `VALUE` is zero.
 !
-! - This routine Gets the specific row and column entry from the matrix.
-! - The irow and icolumn index in `CSRMatrix_` are calculated by using
-! (iNodeNum, iDOF) and (jNodeNum, jDOF), respectively.
-! - To do above task, the routine employs [[DOF_Method:getNodeLoc]] method
-! - After computing the irow and icolumn (internally) this routine calls,
-! `obj_Get3`.
+! @note
+! General users should prefer this routine over [[obj_Get2]].
+! @endnote
 !
-!@note
-! General user should prefer this routine over
-! [[CSRMatrix_Method:obj_Get3]]
-!@endnote
+! Examples
 !
-!@note
-! rowdof, coldof are continuously numbered, so if there are two
-! or more physical variables, then rowdof and coldof of the second
-! or later physical variables will not start from 1.
-!@endnote
+! - [test 3](|base|CSRMatrix/examples/GetValue_test_3.F90)
+!
+! See also: [[obj_Get5]], [[obj_Get9]]
 
 INTERFACE
   MODULE PURE SUBROUTINE obj_Get7( &
     obj, iNodeNum, jNodeNum, ivar, jvar, ispacecompo, itimecompo, &
     jspacecompo, jtimecompo, VALUE)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! block sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum
     !! row node number
     INTEGER(I4B), INTENT(IN) :: jNodeNum
     !! column node number
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! row physical variable
+    !! physical variable of the row
     INTEGER(I4B), INTENT(IN) :: jvar
-    !! col physical variable
+    !! physical variable of the column
     INTEGER(I4B), INTENT(IN) :: ispacecompo
-    !! row space component
+    !! space component of the row
     INTEGER(I4B), INTENT(IN) :: itimecompo
-    !! row time component
+    !! time component of the row
     INTEGER(I4B), INTENT(IN) :: jspacecompo
-    !! col space component
+    !! space component of the column
     INTEGER(I4B), INTENT(IN) :: jtimecompo
-    !! col time component
+    !! time component of the column
     REAL(DFP), INTENT(INOUT) :: VALUE
-    !! scalar value to be Get
+    !! the entry; zero if it is not stored
   END SUBROUTINE obj_Get7
 END INTERFACE
 
@@ -638,11 +894,29 @@ END INTERFACE GetValue
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-23
-! summary: Gets the specific row and column entry from the matrix
+! summary: Copy one block of a CSR matrix into another CSR matrix
 !
-!# Introduction
+! Copies one block of `obj1` into one block of `obj2`.
+! The arguments that end in `1` select the block of `obj1`.
+! The arguments that end in `2` select the block of `obj2`.
+! Every option that is absent defaults to 1.
 !
-! - The number of nodes in obj1 and obj2 should be same
+! The row block of `obj1` and `obj2` must have the same number of nodes.
+! The same holds for the column block. Otherwise the routine sets
+! `ierr = 1` and returns without changing `obj2`. A debug build also
+! writes an error message.
+!
+! Changes:
+!   - 2026-12-08: a size mismatch gives `ierr = 1`. Before, `ierr` was
+!     always 0 and the copy read outside the block, easifem/base#1019
+!
+! Examples
+!
+! - [test 4](|base|CSRMatrix/examples/GetValue_test_4.F90)
+! - [test 7](|base|CSRMatrix/examples/GetValue_test_7.F90)
+!   blocks of a different size give `ierr = 1`
+!
+! See also: [[CSR2CSR_Get_Master]]
 
 INTERFACE
   MODULE SUBROUTINE obj_Get8( &
@@ -678,7 +952,7 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: jtimecompo2
     !! col time component obj2
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: ierr
-    !! Error code, if 0 no error, else error
+    !! 0 on success, 1 if the blocks have a different size
   END SUBROUTINE obj_Get8
 END INTERFACE
 
@@ -690,30 +964,55 @@ END INTERFACE GetValue
 !                                                                   GetValue
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2023-12-23
+! summary: Get a block by variable, space component and time component
+!
+! Copies the entries of the rows of `iNodeNum` and the columns of
+! `jNodeNum` into `VALUE`.
+! The rows belong to variable `ivar`, space component `ispacecompo` and
+! time component `itimecompo`.
+! The columns belong to variable `jvar`, space component `jspacecompo`
+! and time component `jtimecompo`.
+!
+! @note
+! `VALUE` must be at least `nrow` by `ncol`.
+! This routine does not change `VALUE` outside this range.
+! An entry that is not stored gives zero in `VALUE`.
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|CSRMatrix/examples/GetValue_test_3.F90)
+!
+! See also: [[obj_Get4]], [[obj_Get7]]
+
 INTERFACE
   MODULE PURE SUBROUTINE obj_Get9( &
     obj, iNodeNum, jNodeNum, ivar, jvar, ispacecompo, itimecompo, &
     jspacecompo, jtimecompo, VALUE, nrow, ncol)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! block sparse matrix
     INTEGER(I4B), INTENT(IN) :: iNodeNum(:)
-    !! row node number
+    !! row node numbers
     INTEGER(I4B), INTENT(IN) :: jNodeNum(:)
-    !! column node number
+    !! column node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! row physical variable
+    !! physical variable of the rows
     INTEGER(I4B), INTENT(IN) :: jvar
-    !! col physical variable
+    !! physical variable of the columns
     INTEGER(I4B), INTENT(IN) :: ispacecompo
-    !! row space component
+    !! space component of the rows
     INTEGER(I4B), INTENT(IN) :: itimecompo
-    !! row time component
+    !! time component of the rows
     INTEGER(I4B), INTENT(IN) :: jspacecompo
-    !! col space component
+    !! space component of the columns
     INTEGER(I4B), INTENT(IN) :: jtimecompo
-    !! col time component
+    !! time component of the columns
     REAL(DFP), INTENT(INOUT) :: VALUE(:, :)
-    !! scalar value to be Get
+    !! the block in `VALUE(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `VALUE`
   END SUBROUTINE obj_Get9
 END INTERFACE
 
@@ -725,16 +1024,43 @@ END INTERFACE GetValue
 !                                                                   GetValue
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2023-12-23
+! summary: Get a block of entries by lists of row and column numbers
+!
+! Copies the entries at the rows `irow` and the columns `icolumn` into
+! `VALUE`.
+! The entry (`irow(ii)`, `icolumn(jj)`) goes to `VALUE(ii, jj)`.
+! The row and column numbers are global indices of the matrix.
+!
+! @note
+! `VALUE` must be at least `nrow` by `ncol`.
+! This routine does not change `VALUE` outside this range.
+! @endnote
+!
+! @note
+! An entry that is not stored gives zero in `VALUE`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetValue_test_1.F90)
+! - [test 5](|base|CSRMatrix/examples/GetValue_test_5.F90)
+!
+! See also: [[obj_Get2]]
+
 INTERFACE
   MODULE PURE SUBROUTINE obj_Get10(obj, irow, icolumn, VALUE, nrow, ncol)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: irow(:)
-    !! row index
+    !! row numbers
     INTEGER(I4B), INTENT(IN) :: icolumn(:)
-    !! column index
+    !! column numbers
     REAL(DFP), INTENT(INOUT) :: VALUE(:, :)
-    !! value
+    !! the block in `VALUE(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `VALUE`
   END SUBROUTINE obj_Get10
 END INTERFACE
 
@@ -748,29 +1074,41 @@ END INTERFACE GetValue
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-12-23
-! summary: Gets the specific row and column entry from the matrix
+! summary: Copy one block of a CSR matrix into another CSR matrix
 !
-!# Introduction
+! Copies a block of `obj1` into `obj2`.
+! The block of `obj1` has row degree of freedom `idof1` and column degree
+! of freedom `jdof1`.
+! It goes to row degree of freedom `idof2` and column degree of freedom
+! `jdof2` of `obj2`.
+! The block covers the nodes `1:tNodes1` in rows and `1:tNodes2` in
+! columns.
 !
-! - The number of nodes in obj1 and obj2 should be same
+! Examples
+!
+! - [test 4](|base|CSRMatrix/examples/GetValue_test_4.F90)
+!
+! See also: [[obj_Get8]]
 
 INTERFACE
   MODULE SUBROUTINE CSR2CSR_Get_Master( &
     obj1, obj2, idof1, jdof1, idof2, jdof2, tNodes1, tNodes2)
     TYPE(CSRMatrix_), INTENT(IN) :: obj1
-    !! master object
+    !! source matrix
     TYPE(CSRMatrix_), INTENT(INOUT) :: obj2
-    !! slave object
+    !! target matrix
     INTEGER(I4B), INTENT(IN) :: idof1
-    !! row space component obj1
+    !! row degree of freedom of the block in `obj1`
     INTEGER(I4B), INTENT(IN) :: jdof1
-    !! row time component obj1
+    !! column degree of freedom of the block in `obj1`
     INTEGER(I4B), INTENT(IN) :: idof2
-    !! col space component obj1
+    !! row degree of freedom of the block in `obj2`
     INTEGER(I4B), INTENT(IN) :: jdof2
-    !! col time component obj1
+    !! column degree of freedom of the block in `obj2`
     INTEGER(I4B), INTENT(IN) :: tNodes1
+    !! number of nodes in the rows of the block
     INTEGER(I4B), INTENT(IN) :: tNodes2
+    !! number of nodes in the columns of the block
   END SUBROUTINE CSR2CSR_Get_Master
 END INTERFACE
 
@@ -780,13 +1118,26 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-12-14
-! summary:  Get single value
+! summary:  Get one stored value by its position in the value array
+!
+! Copies the stored value at position `indx` into `ans`.
+! The position is an index into the array of stored values of `obj`.
+! It is not a row or column number.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetSingleValue_test_1.F90)
+!
+! See also: [[obj_Get12]]
 
 INTERFACE
   MODULE PURE SUBROUTINE obj_Get11(obj, indx, ans)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: indx
+    !! position in the array of stored values
     REAL(DFP), INTENT(INOUT) :: ans
+    !! the value at position `indx`
   END SUBROUTINE obj_Get11
 END INTERFACE
 
@@ -800,14 +1151,33 @@ END INTERFACE GetValue
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-12-14
-! summary:  Get single value
+! summary:  Get several stored values by their position in the value array
+!
+! Copies the stored values at the positions `indx` into `ans`.
+! A position is an index into the array of stored values of `obj`.
+! It is not a row or column number.
+!
+! @note
+! `ans` must be at least as long as `indx`.
+! This routine does not change `ans(tsize+1:)`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetSingleValue_test_1.F90)
+!
+! See also: [[obj_Get11]]
 
 INTERFACE
   MODULE PURE SUBROUTINE obj_Get12(obj, indx, ans, tsize)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
     INTEGER(I4B), INTENT(IN) :: indx(:)
+    !! positions in the array of stored values
     REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! the values in `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values copied, equal to `SIZE(indx)`
   END SUBROUTINE obj_Get12
 END INTERFACE
 

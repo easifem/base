@@ -1,5 +1,5 @@
 ! This program is a part of EASIFEM library
-! Copyright (C) 2020-2021  Vikas Sharma, Ph.D
+! Copyright (C) 2020-2021 Vikas Sharma, Ph.D
 !
 ! This program is free software: you can redistribute it and/or modify
 ! it under the terms of the GNU General Public License as published by
@@ -12,18 +12,44 @@
 ! GNU General Public License for more details.
 !
 ! You should have received a copy of the GNU General Public License
-! along with this program.  If not, see <https: //www.gnu.org/licenses/>
-!
+! along with this program.  If not, see <https://www.gnu.org/licenses/>
 
-!> author: Vikas Sharma, Ph. D.
-! date: 3 Aug 2022
-! summary: Utility related to Jacobi Polynomials is defined.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Jacobi polynomial evaluation, quadrature and transforms.
 !
-!{!pages/JacobiPolynomialUtility.md!}
+! This module collects procedures for the Jacobi polynomials
+! $P_n^{(\alpha,\beta)}$ on the interval $[-1, 1]$.
+! It covers the following tasks.
+!
+! 1. Recurrence coefficients, leading coefficients and norms.
+! 2. Jacobi matrices and Gauss, Gauss-Radau and Gauss-Lobatto quadrature.
+! 3. Values, gradients and Laplacians of the polynomials.
+! 4. Forward and inverse Jacobi transforms.
+!
+! The polynomials use the standard Jacobi normalization. They do not
+! have unit norm and they are not monic. The arguments `alpha` and
+! `beta` are the parameters of the family. The arrays `alphaCoeff` and
+! `betaCoeff` hold the coefficients of the monic three term recurrence.
+!
+! Procedures whose name ends in `_` fill an array that the caller
+! provides.
+!
+! Formula:
+!   The weight function is
+!   $$w(x)=(1-x)^\alpha(1+x)^\beta,\quad \alpha,\beta>-1$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiEval_test_1.F90)
+!   with one polynomial
+! - [test 1](|base|Polynomial/examples/JacobiEvalAll_test_1.F90)
+!   with all polynomials up to a degree
 
 MODULE JacobiPolynomialUtility
-USE GlobalData, ONLY: DFP, I4B, LGT
-
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 USE BaseType, ONLY: iface_1DFunction
 
 IMPLICIT NONE
@@ -55,6 +81,9 @@ PUBLIC :: JacobiGradientEval
 PUBLIC :: JacobiGradientEvalAll
 PUBLIC :: JacobiGradientEvalAll_
 PUBLIC :: JacobiGradientEvalSum
+PUBLIC :: JacobiLaplacianEval
+PUBLIC :: JacobiLaplacianEvalAll
+PUBLIC :: JacobiLaplacianEvalAll_
 PUBLIC :: JacobiTransform
 PUBLIC :: JacobiTransform_
 PUBLIC :: JacobiInvTransform
@@ -65,23 +94,43 @@ PUBLIC :: JacobiDMatrix
 !                                                  GetJacobiRecurrenceCoeff
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2 Aug 2022
-! summary: Return the recurrence coefficient for nth order monic polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return monic three term recurrence coefficients.
 !
-!# Introduction
+! Computes the first `n` coefficients of the monic three term
+! recurrence of the Jacobi polynomials. The weight is
+! `(1-x)^alpha (1+x)^beta`.
 !
-! These recurrence coefficients are for monic jacobi polynomials.
+! Both outputs start at index 0. `betaCoeff(0)` holds the integral
+! of the weight over `[-1, 1]`. It is not a recurrence coefficient.
+!
+! If `n` is less than 1, the routine returns without setting the
+! outputs.
+!
+! Formula:
+!   $$\pi_{j+1}=(x-\alpha_j)\pi_j-\beta_j\pi_{j-1}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/GetJacobiRecurrenceCoeff_test_1.F90)
+!
+! See also: [[GetJacobiRecurrenceCoeff2]], [[JacobiAlpha]], [[JacobiBeta]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetJacobiRecurrenceCoeff(n, alpha, beta, &
                                                   alphaCoeff, betaCoeff)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial, it should be greater than 1
+    !! number of coefficients, `n >= 1`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight
     REAL(DFP), INTENT(OUT) :: alphaCoeff(0:n - 1)
+    !! diagonal coefficients `alpha_j`, indexed from zero
     REAL(DFP), INTENT(OUT) :: betaCoeff(0:n - 1)
+    !! coefficients `beta_j`, indexed from zero; `betaCoeff(0)` is the
+    !! weight integral
   END SUBROUTINE GetJacobiRecurrenceCoeff
 END INTERFACE
 
@@ -89,29 +138,50 @@ END INTERFACE
 !                                                GetJacobiRecurrenceCoeff2
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2 Aug 2022
-! summary: Return the recurrence coefficient for nth order polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return standard three term recurrence coefficients.
 !
-!# Introduction
+! Computes the first `n` coefficients of the standard three term
+! recurrence of the Jacobi polynomials. The polynomial of degree zero
+! is 1. The weight is `(1-x)^alpha (1+x)^beta`.
 !
-! These recurrence coefficients are for non-monic jacobi polynomials.
+! All outputs start at index 0. The recurrence for `A(j)`, `B(j)`
+! and `C(j)` gives the polynomial of degree `j+1` from degrees `j`
+! and `j-1`.
 !
-!$$
-! P_{n+1}^{(\alpha,\beta)}=\left(a_{n}x+b_{n}\right)P_{n}^{(\alpha,\beta)}
-! -c_{n}P_{n-1}^{(\alpha,\beta)},\quad n=1,2,\cdots
-!$$
+! If `n` is less than 1, the routine returns without setting the
+! outputs.
+!
+! @note
+! `C(0)` multiplies a polynomial of degree -1, so the recurrence never
+! uses it.
+! @endnote
+!
+! Formula:
+!   $$p_{j+1}=(A_j x+B_j)p_j-C_j p_{j-1}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/GetJacobiRecurrenceCoeff2_test_1.F90)
+!
+! See also: [[GetJacobiRecurrenceCoeff]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetJacobiRecurrenceCoeff2(n, alpha, beta, &
                                                    A, B, C)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial, it should be greater than 1
+    !! number of coefficients, `n >= 1`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight
     REAL(DFP), INTENT(OUT) :: A(0:n - 1)
+    !! multiplier of `x`, indexed from zero
     REAL(DFP), INTENT(OUT) :: B(0:n - 1)
+    !! constant term, indexed from zero
     REAL(DFP), INTENT(OUT) :: C(0:n - 1)
+    !! multiplier of the previous polynomial, indexed from zero
   END SUBROUTINE GetJacobiRecurrenceCoeff2
 END INTERFACE
 
@@ -119,20 +189,37 @@ END INTERFACE
 !                                                               JacobiAlpha
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2 Aug 2022
-! summary: Returns reccurence coeff alpha
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return a monic recurrence diagonal coefficient.
+!
+! Returns the coefficient `alpha_n` of the monic three term recurrence
+! of the Jacobi polynomials. The weight is `(1-x)^alpha (1+x)^beta`.
+!
+! The function is elemental, so `n`, `alpha` and `beta` can be arrays.
+!
+! Returns:
+!   ans : REAL(DFP) - the coefficient `alpha_n`
+!
+! Formula:
+!   $$\pi_{n+1}=(x-\alpha_n)\pi_n-\beta_n\pi_{n-1}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiAlpha_test_1.F90)
+!
+! See also: [[JacobiBeta]], [[GetJacobiRecurrenceCoeff]]
 
 INTERFACE
   MODULE ELEMENTAL PURE FUNCTION JacobiAlpha(n, alpha, beta) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomial
+    !! index of the coefficient, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha in Jacobi poly
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
-    !! beta in Jacobi poly
+    !! exponent of `(1+x)` in the weight
     REAL(DFP) :: ans
-    !! answer
+    !! the coefficient `alpha_n`
   END FUNCTION JacobiAlpha
 END INTERFACE
 
@@ -140,20 +227,42 @@ END INTERFACE
 !                                                                JacobiBeta
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2 Aug 2022
-! summary: Returns reccurence coeff beta
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return a monic recurrence beta coefficient.
+!
+! Returns the coefficient `beta_n` of the monic three term recurrence
+! of the Jacobi polynomials. The weight is `(1-x)^alpha (1+x)^beta`.
+!
+! For `n = 0`, the result is the integral of the weight over `[-1, 1]`.
+! For `n >= 1`, it is the ratio of the squared norms of the monic
+! polynomials of degree `n` and `n-1`.
+!
+! The function is elemental, so `n`, `alpha` and `beta` can be arrays.
+!
+! Returns:
+!   ans : REAL(DFP) - the coefficient `beta_n`
+!
+! Formula:
+!   $$\beta_0=\int_{-1}^{1}w(x)\,dx,\quad
+!   \beta_n=\widehat h_n/\widehat h_{n-1}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiBeta_test_1.F90)
+!
+! See also: [[JacobiAlpha]], [[GetJacobiRecurrenceCoeff]]
 
 INTERFACE
   MODULE ELEMENTAL PURE FUNCTION JacobiBeta(n, alpha, beta) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomial
+    !! index of the coefficient, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha in Jacobi poly
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
-    !! beta in Jacobi poly
+    !! exponent of `(1+x)` in the weight
     REAL(DFP) :: ans
-    !! answer
+    !! the coefficient `beta_n`
   END FUNCTION JacobiBeta
 END INTERFACE
 
@@ -161,20 +270,37 @@ END INTERFACE
 !                                                         JacobiLeadingCoeff
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2 Aug 2022
-! summary: Leading coefficient of Jacobi polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the coefficient of the highest power.
+!
+! Returns the coefficient of `x^n` in the Jacobi polynomial of degree
+! `n`. The weight is `(1-x)^alpha (1+x)^beta`.
+!
+! Returns:
+!   ans : REAL(DFP) - the leading coefficient `k_n`
+!
+! Formula:
+!   $$p_n(x)=k_n x^n+\cdots$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiLeadingCoeff_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiLeadingCoeff_test_2.F90)
+!   with `alpha /= beta`, `alpha = beta = -0.5` and a high degree
+!
+! See also: [[JacobiLeadingCoeffRatio]]
 
 INTERFACE
   MODULE PURE FUNCTION JacobiLeadingCoeff(n, alpha, beta) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomial
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha in Jacobi poly
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
-    !! beta in Jacobi poly
+    !! exponent of `(1+x)` in the weight
     REAL(DFP) :: ans
-    !! answer
+    !! the leading coefficient `k_n`
   END FUNCTION JacobiLeadingCoeff
 END INTERFACE
 
@@ -182,20 +308,38 @@ END INTERFACE
 !                                                    JacobiLeadingCoeffRatio
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2 Aug 2022
-! summary: Leading coefficient ratio of Jacobi polynomial, n+1/n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the ratio of consecutive leading coefficients.
+!
+! Returns the ratio of the leading coefficients of the Jacobi
+! polynomials of degree `n+1` and `n`. The weight is
+! `(1-x)^alpha (1+x)^beta`.
+!
+! Use it to avoid computing two large leading coefficients separately.
+!
+! Returns:
+!   ans : REAL(DFP) - the ratio `k_{n+1} / k_n`
+!
+! Formula:
+!   $$r_n=k_{n+1}/k_n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiLeadingCoeffRatio_test_1.F90)
+!
+! See also: [[JacobiLeadingCoeff]]
 
 INTERFACE
   MODULE PURE FUNCTION JacobiLeadingCoeffRatio(n, alpha, beta) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomial
+    !! lower degree of the pair, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha in Jacobi poly
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
-    !! beta in Jacobi poly
+    !! exponent of `(1+x)` in the weight
     REAL(DFP) :: ans
-    !! answer
+    !! the ratio `k_{n+1} / k_n`
   END FUNCTION JacobiLeadingCoeffRatio
 END INTERFACE
 
@@ -203,25 +347,37 @@ END INTERFACE
 !                                                             JacobiNormSQR
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2 Aug 2022
-! summary: Square norm of Jacobi polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the weighted squared norm.
 !
-!# Introduction
+! Returns the squared norm of the Jacobi polynomial of degree `n`.
+! The norm uses the weight `(1-x)^alpha (1+x)^beta` on `[-1, 1]`.
 !
-! This function returns the following
+! Returns:
+!   ans : REAL(DFP) - the squared norm `h_n`
 !
-!$$
-!\Vert P_{n}^{\alpha,\beta}\Vert_{d\lambda}^{2}=\int_{-1}^{+1}P_{n}^
-!{\alpha,\beta}P_{n}^{\alpha,\beta}(1-x)^{\alpha}(1+x)^{\beta}dx
-!$$
+! Formula:
+!   $$h_n=\int_{-1}^{1}p_n(x)^2w(x)\,dx$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiNormSQR_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiNormSQR_test_2.F90)
+!   with `alpha /= beta`, `alpha = beta = -0.5` and high degrees
+!
+! See also: [[JacobiNormSQR2]], [[JacobiNormSQRRatio]]
 
 INTERFACE
   MODULE PURE FUNCTION JacobiNormSQR(n, alpha, beta) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight
     REAL(DFP) :: ans
+    !! the squared norm `h_n`
   END FUNCTION JacobiNormSQR
 END INTERFACE
 
@@ -229,25 +385,40 @@ END INTERFACE
 !                                                            JacobiNormSQR2
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2 Aug 2022
-! summary: Square norm of Jacobi polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return weighted squared norms from degree zero through n.
 !
-!# Introduction
+! Returns the squared norms of the Jacobi polynomials of degree 0
+! to `n`. The weight is `(1-x)^alpha (1+x)^beta` on `[-1, 1]`.
 !
-! This function returns the following
+! The result starts at index 0. Entry `j` is the squared norm of the
+! polynomial of degree `j`.
 !
-!$$
-!\Vert P_{n}^{\alpha,\beta}\Vert_{d\lambda}^{2}=\int_{-1}^{+1}P_{n}^
-!{\alpha,\beta}P_{n}^{\alpha,\beta}(1-x)^{\alpha}(1+x)^{\beta}dx
-!$$
+! Returns:
+!   ans : REAL(DFP)(0:n) - the squared norms `h_0, ..., h_n`
+!
+! Formula:
+!   $$h_j=\int_{-1}^{1}p_j(x)^2w(x)\,dx,\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiNormSQR2_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiNormSQR2_test_2.F90)
+!   with `alpha /= beta`, `alpha = beta = -0.5` and high degrees
+!
+! See also: [[JacobiNormSQR]], [[JacobiNormSQRRatio]]
 
 INTERFACE
   MODULE PURE FUNCTION JacobiNormSQR2(n, alpha, beta) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight
     REAL(DFP) :: ans(0:n)
+    !! squared norms of the degrees 0 to `n`
   END FUNCTION JacobiNormSQR2
 END INTERFACE
 
@@ -255,16 +426,35 @@ END INTERFACE
 !                                                         JacobiNormSQRRatio
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2 Aug 2022
-! summary: Ratio of Square norm of Jacobi polynomial n+1/n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the ratio of consecutive squared norms.
+!
+! Returns the ratio of the squared norms of the Jacobi polynomials of
+! degree `n+1` and `n`. The weight is `(1-x)^alpha (1+x)^beta`.
+!
+! Returns:
+!   ans : REAL(DFP) - the ratio `h_{n+1} / h_n`
+!
+! Formula:
+!   $$r_n=h_{n+1}/h_n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiNormSQRRatio_test_1.F90)
+!
+! See also: [[JacobiNormSQR]], [[JacobiNormSQR2]]
 
 INTERFACE
   MODULE PURE FUNCTION JacobiNormSQRRatio(n, alpha, beta) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! lower degree of the pair, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight
     REAL(DFP) :: ans
+    !! the ratio `h_{n+1} / h_n`
   END FUNCTION JacobiNormSQRRatio
 END INTERFACE
 
@@ -272,21 +462,49 @@ END INTERFACE
 !                                                      JacobiJacobiMatrix
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Build the symmetric tridiagonal Gauss Jacobi matrix.
+!
+! Builds the symmetric tridiagonal matrix of the Jacobi polynomials.
+! The matrix comes from the monic recurrence coefficients. Its
+! eigenvalues are the Gauss Jacobi nodes. The weight is
+! `(1-x)^alpha (1+x)^beta`.
+!
+! The routine returns the diagonal in `D` and the off diagonal in `E`.
+! It can also return the recurrence coefficients.
+!
+! If `n` is less than 1, the routine returns without setting the
+! outputs.
+!
+! Formula:
+!   $$J_{i,i}=\alpha_{i-1},\quad J_{i,i+1}=\sqrt{\beta_i}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiJacobiMatrix_test_1.F90)
+!
+! See also: [[GetJacobiRecurrenceCoeff]], [[JacobiGaussQuadrature]]
+
 INTERFACE
   MODULE PURE SUBROUTINE JacobiJacobiMatrix(n, alpha, beta, D, E, &
                                             alphaCoeff, betaCoeff)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n should be greater than or equal to 1
+    !! size of the matrix, `n >= 1`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of jacobu poly
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of jacobi poly
+    !! exponent of `(1+x)` in the weight
     REAL(DFP), INTENT(OUT) :: D(:)
-    !! the size should be 1:n
+    !! diagonal of the matrix, size `n`
     REAL(DFP), INTENT(OUT) :: E(:)
-    !! the size should be 1:n-1
+    !! off diagonal of the matrix, size `n-1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: alphaCoeff(0:)
+    !! monic recurrence coefficients `alpha_j`, indexed from zero;
+    !! the active range is `0:n-1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: betaCoeff(0:)
+    !! monic recurrence coefficients `beta_j`, indexed from zero;
+    !! the active range is `0:n-1`; `betaCoeff(0)` is the weight integral
   END SUBROUTINE JacobiJacobiMatrix
 END INTERFACE
 
@@ -294,28 +512,44 @@ END INTERFACE
 !                                                     JacobiGaussQuadrature
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 3 Aug 2022
-! summary:         Returns the Gauss quadrature points for Jacobi Polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute Gauss quadrature nodes and weights.
 !
-!# Introduction
+! Returns the `n` Gauss Jacobi nodes and, optionally, their weights.
+! No end point is a node.
 !
-! This routine computes the n Gauss-Quadrature points. Which,
-! are n zeros of a jacobi polynomial defined with respect to the
-! weight $(1-x)^{\alpha} (1+x)^{\beta}$.
+! The rule integrates against the weight `(1-x)^alpha (1+x)^beta`.
+! The weights include this factor. Nodes are in increasing order, and
+! `wt(i)` belongs to `pt(i)`.
 !
-! All Gauss-Quadrature points are inside $(-1, 1)$
+! @note
+! The routine needs the LAPACK95 package. Without it, it prints an error
+! message and returns no result.
+! @endnote
+!
+! Formula:
+!   $$\int_{-1}^{1} f(x)(1-x)^{\alpha}(1+x)^{\beta}\,dx
+!     \approx\sum_{i=1}^{n} wt_i f(pt_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiGaussQuadrature_test_1.F90)
+!
+! See also: [[JacobiQuadrature]], [[JacobiJacobiMatrix]]
 
 INTERFACE
   MODULE SUBROUTINE JacobiGaussQuadrature(n, alpha, beta, pt, wt)
     INTEGER(I4B), INTENT(IN) :: n
-    !! It represents the order of Jacobi polynomial
+    !! number of nodes, `n >= 1`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight
     REAL(DFP), INTENT(OUT) :: pt(:)
-    !! the size is 1 to n
+    !! quadrature points, size `n`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: wt(:)
-    !! the size is 1 to n
+    !! quadrature weights, size `n`
   END SUBROUTINE JacobiGaussQuadrature
 END INTERFACE
 
@@ -323,23 +557,49 @@ END INTERFACE
 !                                                   JacobiJacobiRadauMatrix
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Build the symmetric tridiagonal Radau Jacobi matrix.
+!
+! Builds the symmetric tridiagonal matrix of the Gauss Radau rule.
+! Its eigenvalues are the `n+1` Gauss Radau nodes, including the end
+! point `a`. The weight is `(1-x)^alpha (1+x)^beta`.
+!
+! The routine starts from the Gauss Jacobi matrix of size `n`. It then
+! adds one row and column for the end point `a`.
+!
+! If `n < 1`, the routine returns without setting the outputs.
+!
+! Formula:
+!   $$J_{i,i}=\alpha_{i-1},\quad J_{i,i+1}=\sqrt{\beta_i}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiJacobiRadauMatrix_test_1.F90)
+!
+! See also: [[JacobiJacobiMatrix]], [[JacobiGaussRadauQuadrature]]
+
 INTERFACE
   MODULE PURE SUBROUTINE JacobiJacobiRadauMatrix(a, n, alpha, beta, D, &
                                                  E, alphaCoeff, betaCoeff)
     REAL(DFP), INTENT(IN) :: a
-    !! one of the end of the domain
+    !! the end point that is a node, either `-1` or `+1`
     INTEGER(I4B), INTENT(IN) :: n
-    !! n should be greater than or equal to 1
+    !! number of interior nodes, `n >= 1`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of jacobu poly
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of jacobi poly
+    !! exponent of `(1+x)` in the weight
     REAL(DFP), INTENT(OUT) :: D(:)
-    !! the size should be 1:n+1
+    !! diagonal of the matrix, size `n+1`
     REAL(DFP), INTENT(OUT) :: E(:)
-    !! the size should be 1:n
+    !! off diagonal of the matrix, size `n`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: alphaCoeff(0:)
+    !! monic recurrence coefficients `alpha_j`, indexed from zero;
+    !! the active range is `0:n-1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: betaCoeff(0:)
+    !! monic recurrence coefficients `beta_j`, indexed from zero;
+    !! the active range is `0:n-1`; `betaCoeff(0)` is the weight integral
   END SUBROUTINE JacobiJacobiRadauMatrix
 END INTERFACE
 
@@ -347,42 +607,47 @@ END INTERFACE
 !                                                JacobiGaussRadauQuadrature
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 3 Aug 2022
-! summary: Returns the Gauss-Radau quadrature points for Jacobi Polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute Gauss Radau quadrature nodes and weights.
 !
-!# Introduction
+! Returns the `n+1` Gauss Radau nodes and, optionally, their weights.
+! The end point `a` is a node. The other `n` nodes are inside the
+! interval.
 !
-! This routine returns the $n+1$ Quadrature points and weights.
+! The rule integrates against the weight `(1-x)^alpha (1+x)^beta`.
+! The weights include this factor. Nodes are in increasing order, and
+! `wt(i)` belongs to `pt(i)`.
 !
-! The Gauss-Radau quadrature points consists one of the end points denoted
-! by $a$. So $a$ can be $\pm 1$. The remaining $n$ points are internal to
-! to $(-1, +1)$, and they are n-zeros of Jacobi  polynomial of order n with
-! respect to the following weight.
+! @note
+! The routine needs the LAPACK95 package. Without it, it prints an error
+! message and returns no result.
+! @endnote
 !
-!- $(1-x)^{\alpha} (1+x)^{\beta} (x+1)$ if $a=-1$.
-!- $(1-x)^{\alpha} (1+x)^{\beta} (1-x)$ if $a=+1$.
+! Formula:
+!   $$\int_{-1}^{1} f(x)(1-x)^{\alpha}(1+x)^{\beta}\,dx
+!     \approx\sum_{i=1}^{n+1} wt_i f(pt_i)$$
 !
-! Here n is the order of Jacobi polynomial.
+! Examples
 !
-! If $a=1$ then n+1 quadrature point will be +1
-! If $a=-1$ then 1st quadrature point will be -1
+! - [test 1](|base|Polynomial/examples/JacobiGaussRadauQuadrature_test_1.F90)
+!
+! See also: [[JacobiQuadrature]], [[JacobiJacobiRadauMatrix]]
 
 INTERFACE
   MODULE SUBROUTINE JacobiGaussRadauQuadrature(a, n, alpha, beta, pt, wt)
     REAL(DFP), INTENT(IN) :: a
-    !! the value of one of the end points
-    !! it should be either -1 or +1
+    !! the end point that is a node, either `-1` or `+1`
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial
+    !! number of interior nodes, `n >= 1`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi polynomial
+    !! exponent of `(1+x)` in the weight
     REAL(DFP), INTENT(OUT) :: pt(:)
-    !! n+1 quadrature points from 1 to n+1
+    !! quadrature points, size `n+1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: wt(:)
-    !! n+1 weights from 1 to n+1
+    !! quadrature weights, size `n+1`
   END SUBROUTINE JacobiGaussRadauQuadrature
 END INTERFACE
 
@@ -390,21 +655,50 @@ END INTERFACE
 !                                                 JacobiJacobiLobattoMatrix
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Build the symmetric tridiagonal Lobatto Jacobi matrix.
+!
+! Builds the symmetric tridiagonal matrix of the Gauss Lobatto rule.
+! Its eigenvalues are the `n+2` Gauss Lobatto nodes, including `-1` and
+! `+1`. The weight is `(1-x)^alpha (1+x)^beta`.
+!
+! The routine starts from the Gauss Jacobi matrix of size `n+1`. It then
+! changes the last diagonal and off diagonal entries. This adds the two
+! end points.
+!
+! If `n < 0`, the routine returns without setting the outputs.
+!
+! Formula:
+!   $$J_{i,i}=\alpha_{i-1},\quad J_{i,i+1}=\sqrt{\beta_i}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiJacobiLobattoMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiJacobiLobattoMatrix_test_2.F90)
+!   with `alpha /= beta` and `n = 0`
+!
+! See also: [[JacobiJacobiMatrix]], [[JacobiGaussLobattoQuadrature]]
+
 INTERFACE
   MODULE PURE SUBROUTINE JacobiJacobiLobattoMatrix(n, alpha, beta, D, &
                                                    E, alphaCoeff, betaCoeff)
     INTEGER(I4B), INTENT(IN) :: n
-    !! n should be greater than or equal to 1
+    !! number of interior nodes, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of jacobu poly
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of jacobi poly
+    !! exponent of `(1+x)` in the weight
     REAL(DFP), INTENT(OUT) :: D(:)
-    !! the size should be 1:n+2
+    !! diagonal of the matrix, size `n+2`
     REAL(DFP), INTENT(OUT) :: E(:)
-    !! the size should be 1:n+1
+    !! off diagonal of the matrix, size `n+1`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: alphaCoeff(0:)
+    !! monic recurrence coefficients `alpha_j`, indexed from zero;
+    !! the active range is `0:n`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: betaCoeff(0:)
+    !! monic recurrence coefficients `beta_j`, indexed from zero;
+    !! the active range is `0:n`; `betaCoeff(0)` is the weight integral
   END SUBROUTINE JacobiJacobiLobattoMatrix
 END INTERFACE
 
@@ -412,38 +706,45 @@ END INTERFACE
 !                                              JacobiGaussLobattoQuadrature
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 3 Aug 2022
-! summary: Returns the Gauss-Lobatto quadrature points for Jacobi Polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute Gauss Lobatto quadrature nodes and weights.
 !
-!# Introduction
+! Returns the `n+2` Gauss Lobatto nodes and, optionally, their weights.
+! The two end points `-1` and `+1` are nodes. The other `n` nodes are
+! inside the interval.
 !
-! This routine returns the $n+2$ Quadrature points and weights.
+! The rule integrates against the weight `(1-x)^alpha (1+x)^beta`.
+! The weights include this factor. Nodes are in increasing order, and
+! `wt(i)` belongs to `pt(i)`.
 !
-! The Gauss-Lobatto quadrature points consists both $\pm 1$ as
-! quadrature points.
+! @note
+! The routine needs the LAPACK95 package. Without it, it prints an error
+! message and returns no result.
+! @endnote
 !
-!- The first quadrature point is $-1$
-!- The second quadrature point is $+1$
+! Formula:
+!   $$\int_{-1}^{1} f(x)(1-x)^{\alpha}(1+x)^{\beta}\,dx
+!     \approx\sum_{i=1}^{n+2} wt_i f(pt_i)$$
 !
-! The remaining $n$ points are internal to
-! to $(-1, +1)$, and they are n-zeros of Jacobi  polynomial of order n with
-! respect to the following weight.
+! Examples
 !
-!$$(1-x)^{\alpha} (1+x)^{\beta} (x+1)(1-x)$$
+! - [test 1](|base|Polynomial/examples/JacobiGaussLobattoQuadrature_test_1.F90)
 !
-! Here n is the order of Jacobi polynomial.
+! See also: [[JacobiQuadrature]], [[JacobiJacobiLobattoMatrix]]
 
 INTERFACE
   MODULE SUBROUTINE JacobiGaussLobattoQuadrature(n, alpha, beta, pt, wt)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomials
+    !! number of interior nodes, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight
     REAL(DFP), INTENT(OUT) :: pt(:)
-    !! n+2 quad points indexed from 1 to n+2
+    !! quadrature points, size `n+2`
     REAL(DFP), OPTIONAL, INTENT(OUT) :: wt(:)
-    !! n+2 weights, index from 1 to n+2
+    !! quadrature weights, size `n+2`
   END SUBROUTINE JacobiGaussLobattoQuadrature
 END INTERFACE
 
@@ -451,17 +752,40 @@ END INTERFACE
 !                                                              JacobiZeros
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary:         Returns zeros of Jacobi polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the zeros of the Jacobi polynomial of degree n.
+!
+! Returns the `n` roots of the Jacobi polynomial of degree `n`, in
+! increasing order. They are the Gauss Jacobi nodes.
+!
+! @note
+! The routine needs the LAPACK95 package. Without it, it prints an error
+! message and returns no result.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - the `n` zeros
+!
+! Formula:
+!   $$P_n^{(\alpha,\beta)}(ans_i)=0,\quad 1\le i\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiZeros_test_1.F90)
+!
+! See also: [[JacobiGaussQuadrature]]
 
 INTERFACE
   MODULE FUNCTION JacobiZeros(n, alpha, beta) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial
+    !! degree of the polynomial, `n >= 1`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight
     REAL(DFP) :: ans(n)
+    !! zeros of the polynomial
   END FUNCTION JacobiZeros
 END INTERFACE
 
@@ -469,45 +793,64 @@ END INTERFACE
 !                                                          JacobiQuadrature
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: This routine can return Jacobi-Gauss, Jacobi-Radau, Jacobi-Lobatto
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute Gauss, Gauss Radau or Gauss Lobatto nodes and weights.
 !
-!# Introduction
+! Returns `n` quadrature points and, optionally, their weights. The rule
+! integrates against the weight `(1-x)^alpha (1+x)^beta` on `[-1, 1]`.
+! The weights include this factor.
 !
-! This routine returns the Quadrature point of Jacobi polynomial
+! `quadType` selects the rule. Use one of these constants from
+! `GlobalData`:
 !
-!@note
-! Here n is the number of quadrature points. Please note it is not
-! the order of jacobi polynomial. The order is decided internally
-! depending upon the quadType
-!@endnote
+! - `Gauss`: no end point is a node.
+! - `GaussRadau` or `GaussRadauLeft`: `-1` is a node.
+! - `GaussRadauRight`: `+1` is a node.
+! - `GaussLobatto`: both `-1` and `+1` are nodes.
 !
-!@note
-! pt and wt should be allocated outside, and length should be n.
-!@endnote
+! Nodes are in increasing order. `wt(i)` belongs to `pt(i)`.
 !
+! @note
+! For any other `quadType`, the routine does not set `pt` and `wt`.
+! @endnote
+!
+! @note
+! The routine needs the LAPACK95 package. Without it, it prints an error
+! message and returns no result.
+! @endnote
+!
+! Formula:
+!   $$\int_{-1}^{1} f(x)(1-x)^{\alpha}(1+x)^{\beta}\,dx
+!     \approx\sum_{i=1}^{n} wt_i f(pt_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiQuadrature_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiQuadrature_test_2.F90)
+!   all four rules
+!
+! See also: [[JacobiGaussQuadrature]], [[JacobiGaussRadauQuadrature]],
+! [[JacobiGaussLobattoQuadrature]]
 
 INTERFACE
   MODULE SUBROUTINE JacobiQuadrature(n, alpha, beta, pt, wt, quadType)
     INTEGER(I4B), INTENT(IN) :: n
-    !! number of quadrature points, the order will be computed as follows
-    !! for quadType = Gauss, n is same as order of Jacobi polynomial
-    !! for quadType = GaussRadauLeft or GaussRadauRight n is order+1
-    !! for quadType = GaussLobatto, n = order+2
+    !! number of quadrature points
+    !! Gauss: `n >= 1`, the polynomial degree is `n`
+    !! GaussRadau, GaussRadauLeft and GaussRadauRight: `n >= 2`
+    !! GaussLobatto: `n >= 2`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial
+    !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi polynomial
+    !! exponent of `(1+x)` in the weight
     REAL(DFP), INTENT(OUT) :: pt(n)
-    !! n+1 quadrature points from 1 to n+1
+    !! quadrature points
     REAL(DFP), OPTIONAL, INTENT(OUT) :: wt(n)
-    !! n+1 weights from 1 to n+1
+    !! quadrature weights
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Gauss
-    !! GaussRadauLeft
-    !! GaussRadauRight
-    !! GaussLobatto
+    !! `Gauss`, `GaussRadau`, `GaussRadauLeft`, `GaussRadauRight` or
+    !! `GaussLobatto`
   END SUBROUTINE JacobiQuadrature
 END INTERFACE
 
@@ -515,150 +858,269 @@ END INTERFACE
 !                                                             JacobiEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Jacobi polynomials from order = 0 to n at single points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate Jacobi polynomials of degree 0 to n at one point.
 !
-!# Introduction
+! Returns a vector. Entry `j+1` holds the polynomial of degree `j`.
 !
-! Evaluate Jacobi polynomials from order = 0 to n at single points
+! The polynomials are the standard Jacobi polynomials with weight
+! `(1-x)^alpha (1+x)^beta`.
 !
-!- N, the highest order polynomial to compute. Note that polynomials 0
-! through N will be computed.
-!- alpha, beta are parameters
-!- x: the point at which the polynomials are to be evaluated.
-!- ans(1:N+1), the values of the first N+1 Jacobi polynomials at x
+! @warning
+! If `alpha <= -1` or `beta <= -1`, the function returns without setting
+! the result. The result then has no meaning.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - vector of size `n+1`
+!
+! Formula:
+!   $$ans_{j+1}=P_j^{(\alpha,\beta)}(x),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/JacobiEvalAll_test_2.F90)
+!   with one point and `n = 0`
+!
+! See also: [[JacobiEvalAll1_]], [[JacobiEvalAll2]]
 
 INTERFACE JacobiEvalAll
   MODULE PURE FUNCTION JacobiEvalAll1(n, alpha, beta, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans(n + 1)
-    !! Evaluate Jacobi polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! polynomial values, `ans(j+1)` is degree `j`
   END FUNCTION JacobiEvalAll1
 END INTERFACE JacobiEvalAll
 
 !----------------------------------------------------------------------------
-!                                                       JacobiEvalAll
+!                                                            JacobiEvalAll1_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate Jacobi polynomials of degree 0 to n at one point.
+!
+! Fills a preallocated vector with the values of the polynomials at `x`.
+! Entry `j+1` of `ans` holds the polynomial of degree `j`.
+!
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the routine sets
+! `tsize` to 0 and leaves `ans` unchanged.
+!
+! @note
+! `ans` must have at least `n+1` entries. The routine does not check this.
+! @endnote
+!
+! Formula:
+!   $$ans_{j+1}=P_j^{(\alpha,\beta)}(x),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/JacobiEvalAll__test_2.F90)
+!   with one point, larger storage and `n = -1`
+!
+! See also: [[JacobiEvalAll1]]
 
 INTERFACE JacobiEvalAll_
   MODULE PURE SUBROUTINE JacobiEvalAll1_(n, alpha, beta, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(n + 1)
-    !! Evaluate Jacobi polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! polynomial values; the active range is `1:n+1`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values written, `n+1`, or 0 for invalid input
   END SUBROUTINE JacobiEvalAll1_
 END INTERFACE JacobiEvalAll_
 
 !----------------------------------------------------------------------------
-!                                                             JacobiEvalUpto
+!                                                             JacobiEvalAll2
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Jacobi polynomial of order = 0 to n at several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate Jacobi polynomials of degree 0 to n at many points.
 !
-!# Introduction
+! Returns a matrix with one row per point and one column per degree.
+! Column `j+1` holds the polynomial of degree `j`.
 !
-! Evaluate Jacobi polynomials from order = 0 to n at several points
+! The polynomials are the standard Jacobi polynomials with weight
+! `(1-x)^alpha (1+x)^beta`.
 !
-!- N, the highest order polynomial to compute. Note that polynomials 0
-! through N will be computed.
-!- alpha, beta are parameters
-!- x: the point at which the polynomials are to be evaluated.
-!- ans(M,1:N+1), the values of the first N+1 Jacobi polynomials at the point
-! X.
+! @warning
+! If `alpha <= -1` or `beta <= -1`, the function returns without setting
+! the result. The result then has no meaning.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - matrix of size `SIZE(x)` by `n+1`
+!
+! Formula:
+!   $$ans_{i,j+1}=P_j^{(\alpha,\beta)}(x_i),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiEvalAll_test_2.F90)
+!   with `alpha /= beta`
+!
+! See also: [[JacobiEvalAll1]], [[JacobiEvalAll2_]]
 
 INTERFACE JacobiEvalAll
   MODULE PURE FUNCTION JacobiEvalAll2(n, alpha, beta, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(SIZE(x), n + 1)
-    !! Evaluate Jacobi polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! polynomial values, `ans(i, j+1)` is degree `j` at `x(i)`
   END FUNCTION JacobiEvalAll2
 END INTERFACE JacobiEvalAll
 
 !----------------------------------------------------------------------------
-!                                                              JacobiEvalAll
+!                                                            JacobiEvalAll2_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate Jacobi polynomials of degree 0 to n at many points.
+!
+! Fills a preallocated matrix with the values of the polynomials at the
+! points `x`. Row `i` belongs to `x(i)`. Column `j+1` holds the
+! polynomial of degree `j`.
+!
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the routine sets `nrow` and
+! `ncol` to 0 and leaves `ans` unchanged.
+!
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n+1` columns. The routine
+! does not check this.
+! @endnote
+!
+! Formula:
+!   $$ans_{i,j+1}=P_j^{(\alpha,\beta)}(x_i),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiEvalAll__test_2.F90)
+!   with larger storage
+!
+! See also: [[JacobiEvalAll2]]
 
 INTERFACE JacobiEvalAll_
   MODULE PURE SUBROUTINE JacobiEvalAll2_(n, alpha, beta, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! ans(SIZE(x), n + 1)
-    !! Evaluate Jacobi polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! polynomial values; the active range is `1:SIZE(x)` by `1:n+1`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of active rows, `SIZE(x)`, and columns, `n+1`;
+    !! both are 0 for invalid input
   END SUBROUTINE JacobiEvalAll2_
 END INTERFACE JacobiEvalAll_
 
 !----------------------------------------------------------------------------
-!                                                             JacobiEval
+!                                                                 JacobiEval1
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Jacobi polynomials of order n at single points.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate one Jacobi polynomial at one point.
 !
-!# Introduction
+! Returns the standard Jacobi polynomial of degree `n` at `x`. The weight
+! is `(1-x)^alpha (1+x)^beta`.
 !
-! Evaluate Jacobi polynomials of order n at single points.
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the result is zero.
+! The function does not report an error.
 !
-!- N, the order of polynomial to compute.
-!- alpha, beta are parameters
-!- x: the point at which the polynomials are to be evaluated.
+! Returns:
+!   ans : REAL(DFP) - polynomial value
+!
+! Formula:
+!   $$ans=P_n^{(\alpha,\beta)}(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiEval_test_1.F90)
+!
+! See also: [[JacobiEval2]]
 
 INTERFACE JacobiEval
   MODULE PURE FUNCTION JacobiEval1(n, alpha, beta, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans
-    !! Evaluate Jacobi polynomial of order n at point x
+    !! polynomial value
   END FUNCTION JacobiEval1
 END INTERFACE JacobiEval
 
 !----------------------------------------------------------------------------
-!                                                             JacobiEvalUpto
+!                                                                 JacobiEval2
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate Jacobi polynomials of order n at several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate one Jacobi polynomial at many points.
 !
-!# Introduction
+! Returns the standard Jacobi polynomial of degree `n` at each point of
+! `x`. The weight is `(1-x)^alpha (1+x)^beta`.
 !
-! Evaluate Jacobi polynomials of order n at several points
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, every entry of the result
+! is zero. The function does not report an error.
 !
-!- N, the order of polynomial to compute.
-!- alpha, beta are parameters
-!- x: the point at which the polynomials are to be evaluated.
+! Returns:
+!   ans : REAL(DFP) - vector of size `SIZE(x)`
+!
+! Formula:
+!   $$ans_i=P_n^{(\alpha,\beta)}(x_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiEval_test_1.F90)
+!
+! See also: [[JacobiEval1]]
 
 INTERFACE JacobiEval
   MODULE PURE FUNCTION JacobiEval2(n, alpha, beta, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Jacobi polynomial of order n at point x
+    !! polynomial values, `ans(i)` is the value at `x(i)`
   END FUNCTION JacobiEval2
 END INTERFACE JacobiEval
 
@@ -666,24 +1128,45 @@ END INTERFACE JacobiEval
 !                                                             JacobiEvalSum
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate finite sum of Jacobi polynomials at point x
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate a Jacobi polynomial expansion at one point.
+!
+! Evaluates the sum of the Jacobi polynomials of degree 0 to `n` at `x`.
+! Each polynomial has its own coefficient in `coeff`.
+!
+! @warning
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
+! without setting the result. The result then has no meaning.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - expansion value
+!
+! Formula:
+!   $$ans=\sum_{j=0}^{n}c_j P_j^{(\alpha,\beta)}(x)$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/JacobiEvalSum_test_2.F90)
+!   with one point, `alpha /= beta` and `n = 0`
+!
+! See also: [[JacobiEvalSum2]]
 
 INTERFACE JacobiEvalSum
   MODULE PURE FUNCTION JacobiEvalSum1(n, alpha, beta, x, coeff) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi Polynomial
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x
-    !! point
+    !! evaluation point
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! coefficients `c_j`, indexed from 0 to `n`
     REAL(DFP) :: ans
-    !! Evaluate Jacobi polynomial of order n at point x
+    !! expansion value
   END FUNCTION JacobiEvalSum1
 END INTERFACE JacobiEvalSum
 
@@ -691,24 +1174,46 @@ END INTERFACE JacobiEvalSum
 !                                                             JacobiEvalSum
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate finite sum of Jacobi polynomials at several x
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate a Jacobi polynomial expansion at many points.
+!
+! Evaluates the sum of the Jacobi polynomials of degree 0 to `n` at every
+! point of `x`. Each polynomial has its own coefficient in `coeff`.
+!
+! @warning
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
+! without setting the result. The result then has no meaning.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - vector of size `SIZE(x)`
+!
+! Formula:
+!   $$ans_i=\sum_{j=0}^{n}c_j P_j^{(\alpha,\beta)}(x_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiEvalSum_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiEvalSum_test_2.F90)
+!   with `alpha /= beta` and `n = 0`
+!
+! See also: [[JacobiEvalSum1]]
 
 INTERFACE JacobiEvalSum
   MODULE PURE FUNCTION JacobiEvalSum2(n, alpha, beta, x, coeff) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi Polynomial
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! point
+    !! evaluation points
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! coefficients `c_j`, indexed from 0 to `n`
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Jacobi polynomial of order n at point x
+    !! expansion values, `ans(i)` is the value at `x(i)`
   END FUNCTION JacobiEvalSum2
 END INTERFACE JacobiEvalSum
 
@@ -716,22 +1221,46 @@ END INTERFACE JacobiEvalSum
 !                                                         JacobiGradientEval
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 14 Oct 2022
-! summary: Evaluate Gradient of Jacobi polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the first derivative of one Jacobi polynomial at
+!   one point.
+!
+! Returns the first derivative of the Jacobi polynomial of degree `n` at
+! `x`. The result for degree 0 is zero.
+!
+! @warning
+! The function does not check `alpha` and `beta`. If `alpha <= -1` or
+! `beta <= -1`, the result has no meaning. If `n < 0`, the function
+! does not set the result.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - derivative value
+!
+! Formula:
+!   $$ans=\frac{d}{dx}P_n^{(\alpha,\beta)}(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiGradientEval_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiGradientEval_test_2.F90)
+!   with `alpha /= beta`, `n = 0` and `n = 1`
+!
+! See also: [[JacobiGradientEval2]]
 
 INTERFACE JacobiGradientEval
   MODULE PURE FUNCTION JacobiGradientEval1(n, alpha, beta, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomial
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha > -1.0
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta > -1.0
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x
-    !! point
+    !! evaluation point
     REAL(DFP) :: ans
-    !! Derivative of Jacobi polynomial of order n at point x
+    !! derivative value
   END FUNCTION JacobiGradientEval1
 END INTERFACE JacobiGradientEval
 
@@ -739,18 +1268,46 @@ END INTERFACE JacobiGradientEval
 !                                                        JacobiGradientEval
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 14 Oct 2022
-! summary: Evaluate Gradient of Jacobi polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the first derivative of one Jacobi polynomial at
+!   many points.
+!
+! Returns the first derivative of the Jacobi polynomial of degree `n` at
+! each point of `x`. The result for degree 0 is zero.
+!
+! @warning
+! The function does not check `alpha` and `beta`. If `alpha <= -1` or
+! `beta <= -1`, the result has no meaning. If `n < 0`, the function
+! does not set the result.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - vector of size `SIZE(x)`
+!
+! Formula:
+!   $$ans_i=\frac{d}{dx}P_n^{(\alpha,\beta)}(x_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiGradientEval_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiGradientEval_test_2.F90)
+!   with `alpha /= beta`, `n = 0` and `n = 1`
+!
+! See also: [[JacobiGradientEval1]]
 
 INTERFACE JacobiGradientEval
   MODULE PURE FUNCTION JacobiGradientEval2(n, alpha, beta, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(SIZE(x))
-    !! Derivative of Jacobi polynomial of order n at x
+    !! derivative values, `ans(i)` is the value at `x(i)`
   END FUNCTION JacobiGradientEval2
 END INTERFACE JacobiGradientEval
 
@@ -758,44 +1315,96 @@ END INTERFACE JacobiGradientEval
 !                                                      JacobiGradientEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 14 Oct 2022
-! summary: Evaluate Gradient of Jacobi polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives through degree n.
+!
+! Returns a vector. Entry `j+1` holds the first derivative of the
+! polynomial of degree `j`. Entry 1 is zero.
+!
+! @warning
+! The function does not check `alpha` and `beta`. If `alpha <= -1` or
+! `beta <= -1`, the result has no meaning.
+! @endwarning
+!
+! If `n < 0`, the result is empty.
+!
+! Returns:
+!   ans : REAL(DFP) - vector of size `n+1`
+!
+! Formula:
+!   $$ans_{j+1}=\frac{d}{dx}P_j^{(\alpha,\beta)}(x),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/JacobiGradientEvalAll_test_2.F90)
+!   with one point
+!
+! See also: [[JacobiGradientEvalAll1_]], [[JacobiGradientEvalAll2]]
 
 INTERFACE JacobiGradientEvalAll
   MODULE PURE FUNCTION JacobiGradientEvalAll1(n, alpha, beta, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha > -1.0
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta > -1.0
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x
-    !! point
+    !! evaluation point
     REAL(DFP) :: ans(n + 1)
-    !! Derivative of Jacobi polynomial of order n at point x
+    !! derivative values, `ans(j+1)` is degree `j`
   END FUNCTION JacobiGradientEvalAll1
 END INTERFACE JacobiGradientEvalAll
 
 !----------------------------------------------------------------------------
-!
+!                                                     JacobiGradientEvalAll1_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives through degree n at one point.
+!
+! Fills a preallocated vector with the first derivatives of the Jacobi
+! polynomials of degree 0 to `n` at `x`. Entry `j+1` of `ans` holds the
+! derivative of the polynomial of degree `j`. Entry 1 is zero.
+!
+! If `n < 0`, the routine sets `tsize` to 0 and leaves `ans` unchanged.
+!
+! @warning
+! The routine does not check `alpha` and `beta`. If `alpha <= -1` or
+! `beta <= -1`, the result has no meaning.
+! @endwarning
+!
+! @note
+! `ans` must have at least `n+1` entries. The routine does not check this.
+! @endnote
+!
+! Formula:
+!   $$ans_{j+1}=\frac{d}{dx}P_j^{(\alpha,\beta)}(x),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/JacobiGradientEvalAll__test_2.F90)
+!   with one point, larger storage and `n = -1`
+!
+! See also: [[JacobiGradientEvalAll1]]
 
 INTERFACE JacobiGradientEvalAll_
   MODULE PURE SUBROUTINE JacobiGradientEvalAll1_(n, alpha, beta, x, &
                                                  ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha > -1.0
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta > -1.0
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x
-    !! point
+    !! evaluation point
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(n + 1)
-    !! Derivative of Jacobi polynomial of order n at point x
+    !! derivative values; the active range is `1:n+1`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values written, `n+1`, or 0 if `n < 0`
   END SUBROUTINE JacobiGradientEvalAll1_
 END INTERFACE JacobiGradientEvalAll_
 
@@ -803,36 +1412,103 @@ END INTERFACE JacobiGradientEvalAll_
 !                                                     JacobiGradientEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 14 Oct 2022
-! summary: Evaluate Gradient of Jacobi polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives through degree n.
+!
+! Returns a matrix with one row per point and one column per degree.
+! Column `j+1` holds the first derivative of the polynomial of degree
+! `j`. The column for degree 0 is zero.
+!
+! @warning
+! The function does not check `alpha` and `beta`. If `alpha <= -1` or
+! `beta <= -1`, the result has no meaning.
+! @endwarning
+!
+! If `n < 0`, the result has no columns.
+!
+! Returns:
+!   ans : REAL(DFP) - matrix of size `SIZE(x)` by `n+1`
+!
+! Formula:
+!   $$ans_{i,j+1}=\frac{d}{dx}P_j^{(\alpha,\beta)}(x_i),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiGradientEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiGradientEvalAll_test_2.F90)
+!   with `alpha /= beta` and `alpha = beta = -0.5`
+!
+! See also: [[JacobiGradientEvalAll1]], [[JacobiGradientEvalAll1_]]
 
 INTERFACE JacobiGradientEvalAll
   MODULE PURE FUNCTION JacobiGradientEvalAll2(n, alpha, beta, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(SIZE(x), n + 1)
-    !! Derivative of Jacobi polynomial of order n at x
+    !! derivative values, `ans(i, j+1)` is degree `j` at `x(i)`
   END FUNCTION JacobiGradientEvalAll2
 END INTERFACE JacobiGradientEvalAll
 
 !----------------------------------------------------------------------------
-!
+!                                                     JacobiGradientEvalAll_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives through degree n at many points.
+!
+! Fills a preallocated matrix with the first derivatives of the Jacobi
+! polynomials of degree 0 to `n` at every point of `x`. Row `i` belongs to
+! `x(i)`. Column `j+1` belongs to degree `j`. Column 1 is zero.
+!
+! If `n < 0`, the routine sets `nrow` and `ncol` to 0 and leaves `ans`
+! unchanged.
+!
+! @warning
+! The routine does not check `alpha` and `beta`. If `alpha <= -1` or
+! `beta <= -1`, the result has no meaning.
+! @endwarning
+!
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n+1` columns. The routine
+! does not check this.
+! @endnote
+!
+! Formula:
+!   $$ans_{i,j+1}=\frac{d}{dx}P_j^{(\alpha,\beta)}(x_i),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiGradientEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiGradientEvalAll__test_2.F90)
+!   with larger storage and `alpha /= beta`
+!
+! See also: [[JacobiGradientEvalAll2]], [[JacobiGradientEvalAll1_]]
 
 INTERFACE JacobiGradientEvalAll_
   MODULE PURE SUBROUTINE JacobiGradientEvalAll2_(n, alpha, beta, x, &
                                                  ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! ans(SIZE(x), n + 1)
-    !! Derivative of Jacobi polynomial of order n at x
+    !! derivative values; the active range is `1:nrow, 1:ncol`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! `nrow` is the number of rows written, `SIZE(x)`.
+    !! `ncol` is the number of columns written, `n+1`.
+    !! Both are 0 if `n < 0`.
   END SUBROUTINE JacobiGradientEvalAll2_
 END INTERFACE JacobiGradientEvalAll_
 
@@ -840,26 +1516,47 @@ END INTERFACE JacobiGradientEvalAll_
 !                                                      JacobiGradientEvalSum
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate the gradient of finite sum of Jacobi polynomials at
-! point x
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the first derivative of a Jacobi expansion at one point.
+!
+! Evaluates the first derivative of a Jacobi expansion at `x`. The
+! expansion is the sum of the Jacobi polynomials of degree 0 to `n`, each
+! multiplied by its coefficient in `coeff`.
+!
+! @warning
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
+! without setting the result. The result then has no meaning.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - derivative value
+!
+! Formula:
+!   $$ans=\sum_{j=0}^{n}c_j\frac{d}{dx}P_j^{(\alpha,\beta)}(x)$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/JacobiGradientEvalSum_test_2.F90)
+!   with one point, `alpha /= beta` and `n = 2`
+!
+! See also: [[JacobiGradientEvalSum2]], [[JacobiGradientEvalSum3]]
 
 INTERFACE JacobiGradientEvalSum
   MODULE PURE FUNCTION JacobiGradientEvalSum1(n, alpha, beta, x, coeff) &
     & RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi Polynomial
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x
-    !! point
+    !! evaluation point
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! coefficients `c_j`, indexed from 0 to `n`
     REAL(DFP) :: ans
-    !! Evaluate Jacobi polynomial of order n at point x
+    !! value of the first derivative of the expansion at `x`
   END FUNCTION JacobiGradientEvalSum1
 END INTERFACE JacobiGradientEvalSum
 
@@ -867,26 +1564,48 @@ END INTERFACE JacobiGradientEvalSum
 !                                                     JacobiGradientEvalSum
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate the gradient of finite sum of Jacobi polynomials at
-! several x
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the first derivative of a Jacobi expansion at many points.
+!
+! Evaluates the first derivative of a Jacobi expansion at every point of
+! `x`. The expansion is the sum of the Jacobi polynomials of degree 0 to
+! `n`, each multiplied by its coefficient in `coeff`.
+!
+! @warning
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
+! without setting the result. The result then has no meaning.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - vector of size `SIZE(x)`
+!
+! Formula:
+!   $$ans_i=\sum_{j=0}^{n}c_j\frac{d}{dx}P_j^{(\alpha,\beta)}(x_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiGradientEvalSum_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiGradientEvalSum_test_2.F90)
+!   with `alpha /= beta` and `n = 2`
+!
+! See also: [[JacobiGradientEvalSum1]], [[JacobiGradientEvalSum4]]
 
 INTERFACE JacobiGradientEvalSum
   MODULE PURE FUNCTION JacobiGradientEvalSum2(n, alpha, beta, x, coeff) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi Polynomial
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! point
+    !! evaluation points
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! coefficients `c_j`, indexed from 0 to `n`
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Jacobi polynomial of order n at point x
+    !! derivative values, `ans(i)` is the value at `x(i)`
   END FUNCTION JacobiGradientEvalSum2
 END INTERFACE JacobiGradientEvalSum
 
@@ -894,28 +1613,51 @@ END INTERFACE JacobiGradientEvalSum
 !                                                      JacobiGradientEvalSum
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate the kth derivative of finite sum of Jacobi polynomials at
-! point x
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the kth derivative of a Jacobi expansion at one point.
+!
+! Evaluates the `k`th derivative of a Jacobi expansion at `x`. The
+! expansion is the sum of the Jacobi polynomials of degree 0 to `n`, each
+! multiplied by its coefficient in `coeff`.
+!
+! If `k > n`, the result is zero.
+!
+! @warning
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
+! without setting the result. The result then has no meaning.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - derivative value
+!
+! Formula:
+!   $$ans=\sum_{j=0}^{n}c_j\frac{d^k}{dx^k}P_j^{(\alpha,\beta)}(x)$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/JacobiGradientEvalSum_test_2.F90)
+!   with one point, `k = 1`, `k = 2` and `k > n`
+!
+! See also: [[JacobiGradientEvalSum1]], [[JacobiGradientEvalSum4]]
 
 INTERFACE JacobiGradientEvalSum
   MODULE PURE FUNCTION JacobiGradientEvalSum3(n, alpha, beta, x, coeff, k) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi Polynomial
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x
-    !! point
+    !! evaluation point
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! coefficients `c_j`, indexed from 0 to `n`
     INTEGER(I4B), INTENT(IN) :: k
-    !! order of derivative
+    !! order of the derivative, `k >= 1`
     REAL(DFP) :: ans
-    !! Evaluate Jacobi polynomial of order n at point x
+    !! value of the `k`th derivative of the expansion at `x`
   END FUNCTION JacobiGradientEvalSum3
 END INTERFACE JacobiGradientEvalSum
 
@@ -923,28 +1665,51 @@ END INTERFACE JacobiGradientEvalSum
 !                                                     JacobiGradientEvalSum
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate the kth gradient of finite sum of Jacobi polynomials at
-! several x
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the kth derivative of a Jacobi expansion at many points.
+!
+! Evaluates the `k`th derivative of a Jacobi expansion at every point of
+! `x`. The expansion is the sum of the Jacobi polynomials of degree 0 to
+! `n`, each multiplied by its coefficient in `coeff`.
+!
+! If `k > n`, every result is zero.
+!
+! @warning
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
+! without setting the result. The result then has no meaning.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - vector of size `SIZE(x)`
+!
+! Formula:
+!   $$ans_i=\sum_{j=0}^{n}c_j\frac{d^k}{dx^k}P_j^{(\alpha,\beta)}(x_i)$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/JacobiGradientEvalSum_test_2.F90)
+!   with `k = 1`, `k = 2` and `k > n`
+!
+! See also: [[JacobiGradientEvalSum2]], [[JacobiGradientEvalSum3]]
 
 INTERFACE JacobiGradientEvalSum
   MODULE PURE FUNCTION JacobiGradientEvalSum4(n, alpha, beta, x, coeff, k) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi Polynomial
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! point
+    !! evaluation points
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! Coefficient of finite sum, size = n+1
+    !! coefficients `c_j`, indexed from 0 to `n`
     INTEGER(I4B), INTENT(IN) :: k
-    !! kth order derivative
+    !! order of the derivative, `k >= 1`
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate Jacobi polynomial of order n at point x
+    !! derivative values, `ans(i)` is the value at `x(i)`
   END FUNCTION JacobiGradientEvalSum4
 END INTERFACE JacobiGradientEvalSum
 
@@ -952,30 +1717,65 @@ END INTERFACE JacobiGradientEvalSum
 !                                                           JacobiTransform
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 13 Oct 2022
-! summary:         Discrete Jacobi Transform
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute modal coefficients from values at quadrature points.
+!
+! Returns the modal coefficients of a function. The array `coeff` holds
+! the function values at the `n+1` quadrature points `x`. The array `w`
+! holds the weights of the points.
+!
+! Coefficient `j` is a weighted sum of `coeff` times the Jacobi polynomial
+! of degree `j`. The function then divides the sum by the weighted squared
+! norm of that polynomial.
+!
+! @note
+! `x`, `w` and `quadType` must describe the same quadrature rule, built
+! for the same `alpha` and `beta`. The function does not check this.
+! @endnote
+!
+! @note
+! If `quadType` is `GaussLobatto`, the coefficient of degree `n` uses a
+! corrected norm.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - modal coefficients, indexed from 0 to `n`
+!
+! Formula:
+!   $$c_j=\frac{1}{\gamma_j}\sum_{k=0}^{n}w_k f_k P_j^{(\alpha,\beta)}(x_k)$$
+!   Here $f_k$ is `coeff(k)` and $\gamma_j$ is the weighted squared norm of
+!   $P_j^{(\alpha,\beta)}$.
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiTransform_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiTransform_test_2.F90)
+!   with `alpha = 1` and `beta = 0`
+!
+! See also: [[JacobiTransform1_]], [[JacobiTransform4_]],
+! [[JacobiNormSQR]]
 
 INTERFACE JacobiTransform
   MODULE PURE FUNCTION JacobiTransform1(n, alpha, beta, coeff, x, w, &
                                         quadType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial > -1.0_DFP
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi polynomial > -1.0_DFP
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! nodal value (at quad points)
+    !! values of the function at the quadrature points `x`
     REAL(DFP), INTENT(IN) :: x(0:n)
     !! quadrature points
     REAL(DFP), INTENT(IN) :: w(0:n)
-    !! weights
+    !! quadrature weights
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! quadrature type: `Gauss`, `GaussLobatto`, `GaussRadau`,
+    !! `GaussRadauLeft` or `GaussRadauRight`
     REAL(DFP) :: ans(0:n)
-    !! modal values  or coefficients
+    !! modal coefficients, `ans(j)` belongs to degree `j`
   END FUNCTION JacobiTransform1
 END INTERFACE JacobiTransform
 
@@ -983,31 +1783,71 @@ END INTERFACE JacobiTransform
 !                                                         JacobiTransform_
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute modal coefficients from values at quadrature points.
+!
+! Fills a preallocated vector with the modal coefficients of a function.
+! The array `coeff` holds the function values at the quadrature points
+! `x`. The array `w` holds the weights of the points. The number of points
+! can be larger than `n+1`.
+!
+! Coefficient `j` is a weighted sum of `coeff` times the Jacobi polynomial
+! of degree `j`. The routine then divides the sum by the weighted squared
+! norm of that polynomial.
+!
+! The routine sets `tsize` to `n+1`. It leaves the entries of `ans` after
+! `tsize` unchanged.
+!
+! @note
+! `x`, `w` and `quadType` must describe the same quadrature rule, built
+! for the same `alpha` and `beta`. The routine does not check this.
+! @endnote
+!
+! @note
+! `ans` must have at least `n+1` entries. The routine does not check this.
+! @endnote
+!
+! @note
+! If `quadType` is `GaussLobatto` and there are `n+1` points, the
+! coefficient of degree `n` uses a corrected norm.
+! @endnote
+!
+! Formula:
+!   $$c_j=\frac{1}{\gamma_j}\sum_{k=0}^{m-1}w_k f_k P_j(x_k)$$
+!   Here $m$ is the number of points, $f_k$ is `coeff(k)` and $\gamma_j$ is
+!   the weighted squared norm of $P_j^{(\alpha,\beta)}$.
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiTransform__test_1.F90)
+!
+! See also: [[JacobiTransform1]], [[JacobiTransform4_]],
+! [[JacobiNormSQR]]
+
 INTERFACE JacobiTransform_
   MODULE PURE SUBROUTINE JacobiTransform1_(n, alpha, beta, coeff, x, w, &
                                            quadType, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial > -1.0_DFP
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi polynomial > -1.0_DFP
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! nodal value (at quad points)
-    !! size is number of quadrature points
+    !! values of the function at the quadrature points `x`,
+    !! one entry per point
     REAL(DFP), INTENT(IN) :: x(0:)
-    !! quadrature points
-    !! size is quadrature points
+    !! quadrature points, same size as `coeff`
     REAL(DFP), INTENT(IN) :: w(0:)
-    !! weights
-    !! size is quadrature points
+    !! quadrature weights, same size as `coeff`
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! quadrature type: `Gauss`, `GaussLobatto`, `GaussRadau`,
+    !! `GaussRadauLeft` or `GaussRadauRight`
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients
+    !! modal coefficients; the active range is `0:n`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! n+1
+    !! number of coefficients written, `n+1`
   END SUBROUTINE JacobiTransform1_
 END INTERFACE JacobiTransform_
 
@@ -1015,32 +1855,73 @@ END INTERFACE JacobiTransform_
 !                                                           JacobiTransform
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute modal coefficients from precomputed polynomial values.
+!
+! Fills a preallocated vector with the modal coefficients of a function.
+! The array `coeff` holds the function values at the quadrature points.
+! The matrix `PP` holds the Jacobi polynomials of degree 0 to `n` at those
+! points. The array `w` holds the weights of the points.
+!
+! Coefficient `j` is a weighted sum of `coeff` times column `j` of `PP`.
+! The routine then divides the sum by the weighted squared norm of the
+! polynomial of degree `j`.
+!
+! The routine sets `tsize` to `n+1`. It leaves the entries of `ans` after
+! `tsize` unchanged.
+!
+! @note
+! `PP`, `w` and `quadType` must describe the same quadrature rule, built
+! for the same `alpha` and `beta`. The routine does not check this.
+! @endnote
+!
+! @note
+! `ans` must have at least `n+1` entries. The routine does not check this.
+! @endnote
+!
+! @note
+! If `quadType` is `GaussLobatto` and there are `n+1` points, the
+! coefficient of degree `n` uses a corrected norm.
+! @endnote
+!
+! Formula:
+!   $$c_j=\frac{1}{\gamma_j}\sum_{k=0}^{m-1}w_k f_k PP_{k,j}$$
+!   Here $m$ is the number of points, $f_k$ is `coeff(k)` and $\gamma_j$ is
+!   the weighted squared norm of $P_j^{(\alpha,\beta)}$.
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/JacobiTransform__test_2.F90)
+!   with `PP`, `Gauss` and `GaussLobatto` points
+!
+! See also: [[JacobiTransform1_]], [[JacobiNormSQR]]
+
 INTERFACE JacobiTransform_
   MODULE PURE SUBROUTINE JacobiTransform4_(n, alpha, beta, coeff, PP, w, &
                                            quadType, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial > -1.0_DFP
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi polynomial > -1.0_DFP
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! nodal value (at quad points)
-    !! size is number of quadrature points
+    !! values of the function at the quadrature points,
+    !! one entry per point
     REAL(DFP), INTENT(IN) :: PP(0:, 0:)
-    !! quadrature points
-    !! number of rows in number of quadrature points
-    !! number of columns is n+1
+    !! Jacobi polynomials at the quadrature points.
+    !! Row `k` is point `k`. Column `j` is degree `j`.
+    !! It has one row per point and at least `n+1` columns.
     REAL(DFP), INTENT(IN) :: w(0:)
-    !! weights
-    !! size is quadrature points
+    !! quadrature weights, same size as `coeff`
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! quadrature type: `Gauss`, `GaussLobatto`, `GaussRadau`,
+    !! `GaussRadauLeft` or `GaussRadauRight`
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! modal values  or coefficients
+    !! modal coefficients; the active range is `0:n`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! n+1
+    !! number of coefficients written, `n+1`
   END SUBROUTINE JacobiTransform4_
 END INTERFACE JacobiTransform_
 
@@ -1048,48 +1929,55 @@ END INTERFACE JacobiTransform_
 !                                                           JacobiTransform
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 13 Oct 2022
-! summary: Discrete Jacobi Transform of a function on [-1,1]
-
-!# Introduction
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute modal coefficients of a function on an interval.
 !
-! This function performs the jacobi transformation of a function defined
-! on -1 to 1. The interface of the function is give below:
+! Returns the modal coefficients of the function `f` on the interval
+! `[x1, x2]`.
 !
-!```fortran
-! ABSTRACT INTERFACE
-!   ELEMENTAL FUNCTION iface_1DFunction(x) RESULT(ans)
-!     IMPORT :: DFP
-!     REAL(DFP), INTENT(IN) :: x
-!     REAL(DFP) :: ans
-!   END FUNCTION iface_1DFunction
-! END INTERFACE
-!```
+! The function does the following steps.
 !
-!@note
-! This routine is not pure, because this subroutine calls `JacobiQuadrature`
-! which is not pure due to Lapack call.
-!@endnote
+! 1. It builds `n+1` quadrature points of type `quadType` on `[-1, 1]`.
+! 2. It maps the points linearly to `[x1, x2]` and calls `f` there.
+! 3. It computes the coefficients from these values, as
+!    [[JacobiTransform1]] does.
+!
+! The polynomials live on `[-1, 1]`. The coefficients therefore describe
+! `f` after the map of `[x1, x2]` onto `[-1, 1]`.
+!
+! @note
+! `f` must point to a function before the call.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - modal coefficients, indexed from 0 to `n`
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/JacobiTransform_test_2.F90)
+!   with `f` on `[0, 2]`, `Gauss` and `GaussLobatto` points
+!
+! See also: [[JacobiTransform3_]], [[JacobiTransform1]]
 
 INTERFACE JacobiTransform
   MODULE FUNCTION JacobiTransform3(n, alpha, beta, f, quadType, x1, x2) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial > -1.0_DFP
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi polynomial > -1.0_DFP
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     PROCEDURE(iface_1DFunction), POINTER, INTENT(IN) :: f
-    !! 1D space function
+    !! function of one real variable, defined on `[x1, x2]`
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! quadrature type: `Gauss`, `GaussLobatto`, `GaussRadau`,
+    !! `GaussRadauLeft` or `GaussRadauRight`
     REAL(DFP), INTENT(IN) :: x1, x2
-    !! domain of function f
+    !! left end `x1` and right end `x2` of the interval of `f`
     REAL(DFP) :: ans(0:n)
-    !! modal values  or coefficients
+    !! modal coefficients, `ans(j)` belongs to degree `j`
   END FUNCTION JacobiTransform3
 END INTERFACE JacobiTransform
 
@@ -1097,31 +1985,61 @@ END INTERFACE JacobiTransform
 !                                                         JacobiTransform_
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date:  2024-08-19
-! summary:  Jacobi transform
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Compute modal coefficients of a function on an interval.
+!
+! Fills a preallocated vector with the modal coefficients of the function
+! `f` on the interval `[x1, x2]`.
+!
+! The routine does the following steps.
+!
+! 1. It builds `n+1` quadrature points of type `quadType` on `[-1, 1]`.
+! 2. It maps the points linearly to `[x1, x2]` and calls `f` there.
+! 3. It computes the coefficients from these values, as
+!    [[JacobiTransform1_]] does.
+!
+! The polynomials live on `[-1, 1]`. The coefficients therefore describe
+! `f` after the map of `[x1, x2]` onto `[-1, 1]`.
+!
+! The routine sets `tsize` to `n+1`. It leaves the entries of `ans` after
+! `tsize` unchanged.
+!
+! @note
+! `f` must point to a function before the call.
+! @endnote
+!
+! @note
+! `ans` must have at least `n+1` entries. The routine does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/JacobiTransform__test_2.F90)
+!   with `f` on `[0, 2]`
+!
+! See also: [[JacobiTransform3]], [[JacobiTransform1_]]
 
 INTERFACE JacobiTransform_
   MODULE SUBROUTINE JacobiTransform3_(n, alpha, beta, f, quadType, x1, x2, &
                                       ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of jacobi polynomial
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial > -1.0_DFP
+    !! exponent of `(1-x)` in the weight, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi polynomial > -1.0_DFP
+    !! exponent of `(1+x)` in the weight, `beta > -1`
     PROCEDURE(iface_1DFunction), POINTER, INTENT(IN) :: f
-    !! 1D space function
+    !! function of one real variable, defined on `[x1, x2]`
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! Quadrature type, Gauss, GaussLobatto, GaussRadau, GaussRadauLeft
-    !! GaussRadauRight
+    !! quadrature type: `Gauss`, `GaussLobatto`, `GaussRadau`,
+    !! `GaussRadauLeft` or `GaussRadauRight`
     REAL(DFP), INTENT(IN) :: x1, x2
-    !! domain of function f
+    !! left end `x1` and right end `x2` of the interval of `f`
     REAL(DFP), INTENT(INOUT) :: ans(0:)
-    !! ans(0:n)
-    !! modal values  or coefficients
+    !! modal coefficients; the active range is `0:n`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! n+1
+    !! number of coefficients written, `n+1`
   END SUBROUTINE JacobiTransform3_
 END INTERFACE JacobiTransform_
 
@@ -1129,25 +2047,45 @@ END INTERFACE JacobiTransform_
 !                                                        JacobiInvTransform
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 13 Oct 2022
-! summary:         Discrete Jacobi Transform
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate a polynomial expansion.
+!
+! Evaluates the Jacobi expansion with modal coefficients `coeff` at the
+! point `x`.
+! The coefficient `coeff(j)` multiplies the Jacobi polynomial of
+! degree `j`.
+!
+! If `alpha` or `beta` is not greater than -1, `ans` is not set.
+!
+! Returns:
+!   ans : REAL(DFP) - value of the expansion at `x`
+!
+! Formula:
+!   $$y(x)=\sum_{j=0}^{n}c_j p_j(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiInvTransform_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiInvTransform_test_2.F90)
+!
+! See also: [[JacobiTransform]], [[JacobiEvalSum]]
 
 INTERFACE JacobiInvTransform
   MODULE PURE FUNCTION JacobiInvTransform1(n, alpha, beta, coeff, x) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomial
+    !! highest degree of the expansion, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial > -1.0_DFP
+    !! first Jacobi parameter, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi polynomial > -1.0_DFP
+    !! second Jacobi parameter, `beta > -1`
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! n+1  coefficient (modal values)
+    !! modal coefficients, indexed from 0 to `n`
     REAL(DFP), INTENT(IN) :: x
-    !! x point in physical space
+    !! evaluation point
     REAL(DFP) :: ans
-    !! value in physical space
+    !! value of the expansion at `x`
   END FUNCTION JacobiInvTransform1
 END INTERFACE JacobiInvTransform
 
@@ -1155,25 +2093,45 @@ END INTERFACE JacobiInvTransform
 !                                                        JacobiInvTransform
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 13 Oct 2022
-! summary:         Discrete Jacobi Transform
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate a polynomial expansion.
+!
+! Evaluates the Jacobi expansion with modal coefficients `coeff` at
+! every point of `x`.
+! The coefficient `coeff(j)` multiplies the Jacobi polynomial of
+! degree `j`.
+!
+! If `alpha` or `beta` is not greater than -1, `ans` is not set.
+!
+! Returns:
+!   ans : REAL(DFP) - values of the expansion, `SIZE(ans) = SIZE(x)`
+!
+! Formula:
+!   $$y(x_i)=\sum_{j=0}^{n}c_j p_j(x_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiInvTransform_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiInvTransform_test_2.F90)
+!
+! See also: [[JacobiTransform]], [[JacobiEvalSum]]
 
 INTERFACE JacobiInvTransform
   MODULE PURE FUNCTION JacobiInvTransform2(n, alpha, beta, coeff, x) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of Jacobi polynomial
+    !! highest degree of the expansion, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-    !! alpha of Jacobi polynomial > -1.0_DFP
+    !! first Jacobi parameter, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-    !! beta of Jacobi polynomial > -1.0_DFP
+    !! second Jacobi parameter, `beta > -1`
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-    !! n+1  coefficient (modal values)
+    !! modal coefficients, indexed from 0 to `n`
     REAL(DFP), INTENT(IN) :: x(:)
-    !! x point in physical space
+    !! evaluation points
     REAL(DFP) :: ans(SIZE(x))
-    !! value in physical space
+    !! values of the expansion at the points `x`
   END FUNCTION JacobiInvTransform2
 END INTERFACE JacobiInvTransform
 
@@ -1181,28 +2139,43 @@ END INTERFACE JacobiInvTransform
 !                                                      JacobiGradientCoeff
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 13 Oct 2022
-! summary:         Returns coefficient for gradient of Jacobi expansion
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Differentiate modal coefficients in the same family.
 !
-!# Introduction
+! Takes the modal coefficients of a Jacobi expansion and returns the
+! modal coefficients of its first derivative.
+! Both expansions use the same Jacobi polynomials up to degree `n`.
 !
-! This routine returns the coefficients of gradient of Jacobi expansion.
-! Input is cofficients of Jacobipolynomials (modal values).
+! The derivative has degree `n - 1`, so the last entry `ans(n)` is
+! always zero.
+! If `n` is 0, the result is zero.
 !
+! Returns:
+!   ans : REAL(DFP) - derivative coefficients, indexed from 0 to `n`
+!
+! Formula:
+!   $$\sum_{j=0}^{n}d_j p_j(x)=\sum_{j=0}^{n}c_j p_j'(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiGradientCoeff_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiGradientCoeff_test_2.F90)
+!
+! See also: [[JacobiTransform]], [[JacobiInvTransform]]
 
 INTERFACE JacobiGradientCoeff
   MODULE PURE FUNCTION JacobiGradientCoeff1(n, alpha, beta, coeff) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-      !! order of Jacobi polynomial
+      !! highest degree of the expansion, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
-      !! alpha > -1.0
+      !! first Jacobi parameter, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-      !! beta > -1.0
+      !! second Jacobi parameter, `beta > -1`
     REAL(DFP), INTENT(IN) :: coeff(0:n)
-      !! coefficients $\tilde{u}_{n}$ obtained from JacobiTransform
+      !! modal coefficients `c_j`, for example from `JacobiTransform`
     REAL(DFP) :: ans(0:n)
-      !! coefficient of gradient
+      !! modal coefficients `d_j` of the derivative, with `ans(n) = 0`
   END FUNCTION JacobiGradientCoeff1
 END INTERFACE JacobiGradientCoeff
 
@@ -1210,31 +2183,346 @@ END INTERFACE JacobiGradientCoeff
 !                                                              JacobiDMatrix
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 13 Oct 2022
-! summary:         Returns coefficient for gradient of Jacobi expansion
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Build the nodal first derivative matrix.
 !
-!# Introduction
+! Returns the matrix that differentiates a nodal polynomial.
+! The matrix acts on the values of a polynomial at the `n + 1` nodes `x`.
+! The product gives the first derivative at the same nodes.
 !
-! This routine returns the coefficients of gradient of Jacobi expansion.
-! Input is cofficients of Jacobipolynomials (modal values).
+! The nodes must be the points of a Jacobi quadrature rule, in the order
+! that [[JacobiQuadrature]] returns them.
+! The rule is `Gauss` or `GaussLobatto`, and `quadType` must name it.
 !
+! @warning
+! For any other `quadType`, `ans` is not set.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - differentiation matrix `D`, indexed from 0 to `n`
+!   in both directions
+!
+! Formula:
+!   $$f'(x_i)=\sum_{j=0}^{n}D_{ij} f(x_j)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiDMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiDMatrix_test_2.F90)
+!   with `GaussLobatto` and `Gauss` nodes, and `alpha` not equal to `beta`
+!
+! See also: [[JacobiQuadrature]]
 
 INTERFACE JacobiDMatrix
   MODULE PURE FUNCTION JacobiDMatrix1(n, alpha, beta, x, quadType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-      !! order of Jacobi polynomial
+      !! interpolation degree, `n >= 0`; there are `n + 1` nodes
     REAL(DFP), INTENT(IN) :: alpha
-      !! alpha > -1.0
+      !! first Jacobi parameter, `alpha > -1`
     REAL(DFP), INTENT(IN) :: beta
-      !! beta > -1.0
+      !! second Jacobi parameter, `beta > -1`
     REAL(DFP), INTENT(IN) :: x(0:n)
-      !! quadrature points
+      !! quadrature nodes
     INTEGER(I4B), INTENT(IN) :: quadType
-      !! Gauss and GaussLobatto
+      !! quadrature type, `Gauss` or `GaussLobatto` from `GlobalData`
     REAL(DFP) :: ans(0:n, 0:n)
-      !! D matrix
+      !! differentiation matrix
   END FUNCTION JacobiDMatrix1
 END INTERFACE JacobiDMatrix
+
+!----------------------------------------------------------------------------
+!                                                         JacobiLaplacianEval
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Reserved second derivative interface; currently unimplemented.
+!
+! This routine should return the second derivative of the Jacobi
+! polynomial of degree `n` at the point `x`.
+!
+! @warning
+! The body of this routine is empty, so `ans` is never set.
+! Do not use it yet.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - second derivative at `x`; currently undefined
+!
+! Formula:
+!   $$p_n''(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiLaplacianEval_test_1.F90)
+!   estimates the second derivative with `JacobiGradientEval`
+! - [test 2](|base|Polynomial/examples/JacobiLaplacianEval_test_2.F90)
+!   calls this routine and expects the exact second derivative
+!
+! See also: [[JacobiGradientEval]]
+
+INTERFACE JacobiLaplacianEval
+  MODULE PURE FUNCTION JacobiLaplacianEval1(n, alpha, beta, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the Jacobi polynomial, `n >= 0`
+    REAL(DFP), INTENT(IN) :: alpha
+    !! first Jacobi parameter, `alpha > -1`
+    REAL(DFP), INTENT(IN) :: beta
+    !! second Jacobi parameter, `beta > -1`
+    REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
+    REAL(DFP) :: ans
+    !! second derivative of the polynomial of degree `n` at `x`
+  END FUNCTION JacobiLaplacianEval1
+END INTERFACE JacobiLaplacianEval
+
+!----------------------------------------------------------------------------
+!                                                        JacobiLaplacianEval
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Reserved second derivative interface; currently unimplemented.
+!
+! This routine should return the second derivative of the Jacobi
+! polynomial of degree `n` at every point of `x`.
+!
+! @warning
+! The body of this routine is empty, so `ans` is never set.
+! Do not use it yet.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - second derivatives, `SIZE(ans) = SIZE(x)`;
+!   currently undefined
+!
+! Formula:
+!   $$p_n''(x_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiLaplacianEval_test_1.F90)
+!   estimates the second derivative with `JacobiGradientEval`
+! - [test 2](|base|Polynomial/examples/JacobiLaplacianEval_test_2.F90)
+!   calls this routine and expects the exact second derivative
+!
+! See also: [[JacobiGradientEval]]
+
+INTERFACE JacobiLaplacianEval
+  MODULE PURE FUNCTION JacobiLaplacianEval2(n, alpha, beta, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the Jacobi polynomial, `n >= 0`
+    REAL(DFP), INTENT(IN) :: alpha
+    !! first Jacobi parameter, `alpha > -1`
+    REAL(DFP), INTENT(IN) :: beta
+    !! second Jacobi parameter, `beta > -1`
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
+    REAL(DFP) :: ans(SIZE(x))
+    !! second derivatives of the polynomial of degree `n` at `x`
+  END FUNCTION JacobiLaplacianEval2
+END INTERFACE JacobiLaplacianEval
+
+!----------------------------------------------------------------------------
+!                                                      JacobiLaplacianEvalAll
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Reserved second derivative interface; currently unimplemented.
+!
+! This routine should return the second derivatives of all Jacobi
+! polynomials of degree 0 to `n` at the point `x`.
+! Entry `ans(j + 1)` belongs to the polynomial of degree `j`.
+!
+! @warning
+! The body of this routine is empty, so `ans` is never set.
+! Do not use it yet.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - second derivatives, `SIZE(ans) = n + 1`;
+!   currently undefined
+!
+! Formula:
+!   $$ans_{j+1}=p_j''(x), \quad j=0,\ldots,n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiLaplacianEvalAll_test_1.F90)
+!   estimates the second derivative with `JacobiGradientEval`
+! - [test 2](|base|Polynomial/examples/JacobiLaplacianEvalAll_test_2.F90)
+!   calls this routine and expects the exact second derivatives
+!
+! See also: [[JacobiLaplacianEval]], [[JacobiLaplacianEvalAll_]]
+
+INTERFACE JacobiLaplacianEvalAll
+  MODULE PURE FUNCTION JacobiLaplacianEvalAll1(n, alpha, beta, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: alpha
+    !! first Jacobi parameter, `alpha > -1`
+    REAL(DFP), INTENT(IN) :: beta
+    !! second Jacobi parameter, `beta > -1`
+    REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
+    REAL(DFP) :: ans(n + 1)
+    !! second derivatives of the polynomials of degree 0 to `n` at `x`
+  END FUNCTION JacobiLaplacianEvalAll1
+END INTERFACE JacobiLaplacianEvalAll
+
+!----------------------------------------------------------------------------
+!                                                    JacobiLaplacianEvalAll_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Reserved second derivative interface; currently unimplemented.
+!
+! This routine should fill the preallocated vector `ans`.
+! It writes the second derivatives of all Jacobi polynomials of degree
+! 0 to `n` at the point `x`.
+! Entry `ans(j + 1)` belongs to the polynomial of degree `j`.
+! It never allocates `ans`.
+!
+! @warning
+! The body of this routine is empty. It writes neither `ans` nor
+! `tsize`.
+! Do not use it yet.
+! @endwarning
+!
+! Formula:
+!   $$ans_{j+1}=p_j''(x), \quad j=0,\ldots,n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiLaplacianEvalAll__test_1.F90)
+!   estimates the second derivative with `JacobiGradientEval`
+! - [test 2](|base|Polynomial/examples/JacobiLaplacianEvalAll__test_2.F90)
+!   calls this routine and expects the exact second derivatives
+!
+! See also: [[JacobiLaplacianEvalAll]]
+
+INTERFACE JacobiLaplacianEvalAll_
+  MODULE PURE SUBROUTINE JacobiLaplacianEvalAll1_(n, alpha, beta, x, &
+                                                  ans, tsize)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: alpha
+    !! first Jacobi parameter, `alpha > -1`
+    REAL(DFP), INTENT(IN) :: beta
+    !! second Jacobi parameter, `beta > -1`
+    REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! second derivatives of the polynomials of degree 0 to `n` at `x`.
+    !! `SIZE(ans)` must be at least `n + 1`.
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `ans`, intended to be `n + 1`
+  END SUBROUTINE JacobiLaplacianEvalAll1_
+END INTERFACE JacobiLaplacianEvalAll_
+
+!----------------------------------------------------------------------------
+!                                                     JacobiLaplacianEvalAll
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Reserved second derivative interface; currently unimplemented.
+!
+! This routine should return the second derivatives of all Jacobi
+! polynomials of degree 0 to `n` at every point of `x`.
+! Entry `ans(i, j + 1)` belongs to the point `x(i)` and the polynomial of
+! degree `j`.
+!
+! @warning
+! The body of this routine is empty, so `ans` is never set.
+! Do not use it yet.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - second derivatives, shape `(SIZE(x), n + 1)`;
+!   currently undefined
+!
+! Formula:
+!   $$ans_{i,j+1}=p_j''(x_i), \quad j=0,\ldots,n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiLaplacianEvalAll_test_1.F90)
+!   estimates the second derivative with `JacobiGradientEval`
+! - [test 2](|base|Polynomial/examples/JacobiLaplacianEvalAll_test_2.F90)
+!   calls this routine and expects the exact second derivatives
+!
+! See also: [[JacobiLaplacianEval]], [[JacobiLaplacianEvalAll_]]
+
+INTERFACE JacobiLaplacianEvalAll
+  MODULE PURE FUNCTION JacobiLaplacianEvalAll2(n, alpha, beta, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: alpha
+    !! first Jacobi parameter, `alpha > -1`
+    REAL(DFP), INTENT(IN) :: beta
+    !! second Jacobi parameter, `beta > -1`
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
+    REAL(DFP) :: ans(SIZE(x), n + 1)
+    !! second derivatives, one row per point and one column per degree
+  END FUNCTION JacobiLaplacianEvalAll2
+END INTERFACE JacobiLaplacianEvalAll
+
+!----------------------------------------------------------------------------
+!                                                    JacobiLaplacianEvalAll_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Reserved second derivative interface; currently unimplemented.
+!
+! This routine should fill the preallocated matrix `ans`.
+! It writes the second derivatives of all Jacobi polynomials of degree
+! 0 to `n` at every point of `x`.
+! Entry `ans(i, j + 1)` belongs to the point `x(i)` and the polynomial of
+! degree `j`.
+! It never allocates `ans`.
+!
+! @warning
+! The body of this routine is empty. It writes none of `ans`, `nrow`
+! and `ncol`.
+! Do not use it yet.
+! @endwarning
+!
+! Formula:
+!   $$ans_{i,j+1}=p_j''(x_i), \quad j=0,\ldots,n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/JacobiLaplacianEvalAll__test_1.F90)
+!   estimates the second derivative with `JacobiGradientEval`
+! - [test 2](|base|Polynomial/examples/JacobiLaplacianEvalAll__test_2.F90)
+!   calls this routine and expects the exact second derivatives
+!
+! See also: [[JacobiLaplacianEvalAll]]
+
+INTERFACE JacobiLaplacianEvalAll_
+  MODULE PURE SUBROUTINE JacobiLaplacianEvalAll2_(n, alpha, beta, x, &
+                                                  ans, nrow, ncol)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: alpha
+    !! first Jacobi parameter, `alpha > -1`
+    REAL(DFP), INTENT(IN) :: beta
+    !! second Jacobi parameter, `beta > -1`
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! second derivatives, one row per point and one column per degree.
+    !! `ans` needs at least `SIZE(x)` rows and `n + 1` columns.
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written to `ans`, intended to be
+    !! `SIZE(x)` and `n + 1`
+  END SUBROUTINE JacobiLaplacianEvalAll2_
+END INTERFACE JacobiLaplacianEvalAll_
 
 END MODULE JacobiPolynomialUtility

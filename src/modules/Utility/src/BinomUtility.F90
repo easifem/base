@@ -15,8 +15,25 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-01-01
+! summary: Binomial coefficients through the generic function `Binom`
+!
+! This module provides the generic function `Binom`.
+! It computes the binomial coefficient, the number of ways to choose
+! `k` items from `n` items.
+!
+! $$
+! C_{k}^{n}
+! $$
+!
+! The function accepts `INT8`, `INT16`, `INT32` and `INT64` integers.
+! It returns a `REAL32` or `REAL64` number.
+
 MODULE BinomUtility
-USE GlobalData
+USE GlobalData, ONLY: DFP, LGT, I4B
+USE GlobalData, ONLY: INT8, INT16, INT32, INT64
+USE GlobalData, ONLY: REAL32, REAL64
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: Binom
@@ -26,107 +43,135 @@ PUBLIC :: Binom
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         2 Aug 2022
-! summary:         Compute the Binomial coefficient
+! date: 2022-01-01
+! summary: Computes the binomial coefficient $C_{k}^{n}$ as a real number
 !
-!# Introduction
+! Returns the binomial coefficient $C_{k}^{n}$ of `n` and `k`.
+! The result is a real number, not an integer.
+! It can differ from the exact integer by a rounding error.
 !
-! This routine calculates the bionomial coefficient $C_{k}^{n}$
+! The argument `kind` selects the real kind of the result.
+! Only its kind matters, its value is not used.
+! Pass `1.0_REAL32` for a `REAL32` result.
+! Pass `1.0_REAL64` for a `REAL64` result.
 !
-! Usages is given below
+! The integer kind of `n` and `k` must be the same.
+! Each pair of integer kind and real kind has its own procedure.
 !
+! @note
+! `k` must not be negative.
+! A negative `k` never reaches the end of the recursion.
+! @endnote
 !
-!## Usage
+! @note
+! If `k` is greater than `n`, and `n` is not negative, the result is 0.
+! @endnote
 !
-!```fortran
-! ans = Binom( n=10, k=2 )
-!```
+! Returns:
+!   ans : REAL32 or REAL64 - the binomial coefficient
+!
+! Formula:
+!   $$ C_{k}^{n} = \prod_{i=1}^{k} \frac{n-i+1}{i} $$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Binom_test_1.F90)
+!   shows $C_{m}^{4}$ for $m=0,1,2,3,4$
+! - [test 2](|base|Utility/examples/Binom_test_2.F90)
+!   checks known values and identities
 
-INTERFACE
+INTERFACE Binom
   MODULE RECURSIVE PURE FUNCTION Real32_Binom_Int8(n, k, kind) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: n
-    !! n is integer, should be a positive number and greater or equal to k
+    !! total number of items
     INTEGER(INT8), INTENT(IN) :: k
+    !! number of chosen items, `k >= 0`
     REAL(REAL32), INTENT(IN) :: kind
+    !! selects the real kind of the result, its value is not used
     REAL(REAL32) :: ans
+    !! binomial coefficient
   END FUNCTION Real32_Binom_Int8
-END INTERFACE
 
-!----------------------------------------------------------------------------
-!                                                                Binom
-!----------------------------------------------------------------------------
-
-INTERFACE
   MODULE RECURSIVE PURE FUNCTION Real32_Binom_Int16(n, k, kind) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: n
+    !! total number of items
     INTEGER(INT16), INTENT(IN) :: k
+    !! number of chosen items, `k >= 0`
     REAL(REAL32), INTENT(IN) :: kind
+    !! selects the real kind of the result, its value is not used
     REAL(REAL32) :: ans
+    !! binomial coefficient
   END FUNCTION Real32_Binom_Int16
-END INTERFACE
 
-!----------------------------------------------------------------------------
-!                                                                 Binom
-!----------------------------------------------------------------------------
-
-INTERFACE
   MODULE RECURSIVE PURE FUNCTION Real32_Binom_Int32(n, k, kind) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: n
+    !! total number of items
     INTEGER(INT32), INTENT(IN) :: k
+    !! number of chosen items, `k >= 0`
     REAL(REAL32), INTENT(IN) :: kind
+    !! selects the real kind of the result, its value is not used
     REAL(REAL32) :: ans
+    !! binomial coefficient
   END FUNCTION Real32_Binom_Int32
-  !!
+
   MODULE RECURSIVE PURE FUNCTION Real32_Binom_Int64(n, k, kind) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: n
+    !! total number of items
     INTEGER(INT64), INTENT(IN) :: k
+    !! number of chosen items, `k >= 0`
     REAL(REAL32), INTENT(IN) :: kind
+    !! selects the real kind of the result, its value is not used
     REAL(REAL32) :: ans
+    !! binomial coefficient
   END FUNCTION Real32_Binom_Int64
-END INTERFACE
 
-INTERFACE Binom
-  MODULE PROCEDURE Real32_Binom_Int8, Real32_Binom_Int16, &
-    & Real32_Binom_Int32, Real32_Binom_Int64
-END INTERFACE Binom
-
-!----------------------------------------------------------------------------
-!                                                                Binom
-!----------------------------------------------------------------------------
-
-INTERFACE
   MODULE RECURSIVE PURE FUNCTION Real64_Binom_Int8(n, k, kind) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: n
+    !! total number of items
     INTEGER(INT8), INTENT(IN) :: k
+    !! number of chosen items, `k >= 0`
     REAL(REAL64), INTENT(IN) :: kind
+    !! selects the real kind of the result, its value is not used
     REAL(REAL64) :: ans
+    !! binomial coefficient
   END FUNCTION Real64_Binom_Int8
-  !!
+
   MODULE RECURSIVE PURE FUNCTION Real64_Binom_Int16(n, k, kind) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: n
+    !! total number of items
     INTEGER(INT16), INTENT(IN) :: k
+    !! number of chosen items, `k >= 0`
     REAL(REAL64), INTENT(IN) :: kind
+    !! selects the real kind of the result, its value is not used
     REAL(REAL64) :: ans
+    !! binomial coefficient
   END FUNCTION Real64_Binom_Int16
-  !!
+
   MODULE RECURSIVE PURE FUNCTION Real64_Binom_Int32(n, k, kind) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: n
+    !! total number of items
     INTEGER(INT32), INTENT(IN) :: k
+    !! number of chosen items, `k >= 0`
     REAL(REAL64), INTENT(IN) :: kind
+    !! selects the real kind of the result, its value is not used
     REAL(REAL64) :: ans
+    !! binomial coefficient
   END FUNCTION Real64_Binom_Int32
-  !!
+
   MODULE RECURSIVE PURE FUNCTION Real64_Binom_Int64(n, k, kind) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: n
+    !! total number of items
     INTEGER(INT64), INTENT(IN) :: k
+    !! number of chosen items, `k >= 0`
     REAL(REAL64), INTENT(IN) :: kind
+    !! selects the real kind of the result, its value is not used
     REAL(REAL64) :: ans
+    !! binomial coefficient
   END FUNCTION Real64_Binom_Int64
-END INTERFACE
-
-INTERFACE Binom
-  MODULE PROCEDURE Real64_Binom_Int8, Real64_Binom_Int16, &
-    & Real64_Binom_Int32, Real64_Binom_Int64
 END INTERFACE Binom
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
 
 END MODULE BinomUtility

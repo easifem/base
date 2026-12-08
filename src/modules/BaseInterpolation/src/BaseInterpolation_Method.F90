@@ -17,22 +17,22 @@
 !
 
 MODULE BaseInterpolation_Method
+USE BaseType, ONLY: BaseInterpolation_
+USE BaseType, ONLY: HermitInterpolation_
+USE BaseType, ONLY: HierarchyInterpolation_
+USE BaseType, ONLY: ip => TypeQuadratureOpt
+USE BaseType, ONLY: LagrangeInterpolation_
+USE BaseType, ONLY: OrthogonalInterpolation_
+USE BaseType, ONLY: poly => TypePolynomialOpt
+USE BaseType, ONLY: SerendipityInterpolation_
+USE Display_Method, ONLY: Tostring
 USE ErrorHandling, ONLY: Errormsg
-USE GlobalData, ONLY: DFP, I4B, LGT, stdout, stderr
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: stderr
 USE String_Class, ONLY: String
 USE StringUtility, ONLY: UpperCase
-USE Display_Method, ONLY: Tostring
-USE BaseType, ONLY: poly => TypePolynomialOpt, &
-                    ip => TypeQuadratureOpt, &
-                    BaseInterpolation_, &
-                    LagrangeInterpolation_, &
-                    SerendipityInterpolation_, &
-                    HermitInterpolation_, &
-                    HierarchyInterpolation_, &
-                    OrthogonalInterpolation_
-
 IMPLICIT NONE
-
 PRIVATE
 
 PUBLIC :: ASSIGNMENT(=)
@@ -62,15 +62,51 @@ CONTAINS
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-08-18
-! summary: This routine returns a pointer to a child of BaseInterpolation_
+! summary: Returns a pointer to a new interpolation object chosen by name
+!
+! Allocates a child of `BaseInterpolation_` and returns a pointer to it.
+! The first four characters of `name` select the child type.
+! The match ignores case.
+!
+! | First four characters | Type allocated |
+! |---|---|
+! | `LAGR` | `LagrangeInterpolation_` |
+! | `SERE` | `SerendipityInterpolation_` |
+! | `HERM` | `HermitInterpolation_` |
+! | `HIER` or `HEIR` | `HierarchyInterpolation_` |
+! | `ORTH` | `OrthogonalInterpolation_` |
+!
+! @note
+! The routine ignores leading blanks in `name`.
+! A name with fewer than four characters matches no case.
+! @endnote
+!
+! @warning
+! For any other name, the routine prints an error message and stops
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
+! @endwarning
+!
+! The caller owns the returned pointer and must deallocate it.
+!
+! Examples
+!
+! - [test 1](|base|BaseInterpolation/examples/BaseInterpolationPointer_FromString_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/BaseInterpolationPointer_FromString_test_2.F90)
+!
+! See also: [[BaseInterpolation_FromString]]
 
 FUNCTION BaseInterpolationPointer_FromString(name) RESULT(Ans)
   CHARACTER(*), INTENT(IN) :: name
+  !! name of the interpolation type, for example `"Lagrange"`
   CLASS(BaseInterpolation_), POINTER :: ans
+  !! pointer to the new interpolation object
 
   CHARACTER(LEN=4) :: astr
 
-  astr = UpperCase(name(1:4))
+  ! the assignment pads a short name with blanks
+  astr = ADJUSTL(name)
+  astr = UpperCase(astr)
 
   SELECT CASE (astr)
 
@@ -92,8 +128,8 @@ FUNCTION BaseInterpolationPointer_FromString(name) RESULT(Ans)
   CASE DEFAULT
     CALL ErrorMsg(msg="NO CASE FOUND for type of name="//astr, &
                   routine="BaseInterpolationPointer_FromString()", &
-                  unitno=stdout, line=__LINE__, file=__FILE__)
-    STOP
+                  unitno=stderr, line=__LINE__, file=__FILE__)
+    ERROR STOP
   END SELECT
 
 END FUNCTION BaseInterpolationPointer_FromString
@@ -104,17 +140,32 @@ END FUNCTION BaseInterpolationPointer_FromString
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-08-09
-! summary:  Copy BaseInterpolation
+! summary:  Copies one interpolation object into another
+!
+! Defines `obj1 = obj2` for `BaseInterpolation_` objects.
+! The routine first copies `obj2` into a local object.
+! Then it moves the copy into `obj1`.
+! The old value of `obj1`, if any, is deallocated.
+! On return, `obj1` has the dynamic type and the values of `obj2`.
+! The self-assignment `obj = obj` keeps the dynamic type of `obj`.
+!
+! Examples
+!
+! - [test 1](|base|BaseInterpolation/examples/Assignment_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/Assignment_test_2.F90)
 
 SUBROUTINE BaseInterpolation_Copy(obj1, obj2)
   CLASS(BaseInterpolation_), ALLOCATABLE, INTENT(INOUT) :: obj1
+  !! destination, allocated on return
   CLASS(BaseInterpolation_), INTENT(IN) :: obj2
+  !! source object
 
-  IF (ALLOCATED(obj1)) THEN
-    DEALLOCATE (obj1)
-  END IF
+  ! internal variables
+  CLASS(BaseInterpolation_), ALLOCATABLE :: temp
 
-  ALLOCATE (obj1, source=obj2)
+  ! Copy into temp first, so that obj1 = obj1 keeps its dynamic type
+  ALLOCATE (temp, source=obj2)
+  CALL MOVE_ALLOC(from=temp, to=obj1)
 
 END SUBROUTINE BaseInterpolation_Copy
 
@@ -124,11 +175,32 @@ END SUBROUTINE BaseInterpolation_Copy
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-08-09
-! summary:  Returns a string name of base interpolation type
+! summary:  Returns the integer code of an interpolation object
+!
+! Returns the code of the dynamic type of `obj`.
+! The codes are the components of `TypePolynomialOpt`: `lagrange`,
+! `serendipity`, `hermit`, `hierarchical` and `orthogonal`.
+!
+! @warning
+! For any other type, the routine prints an error message and stops
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
+! @endwarning
+!
+! Returns:
+!   ans : INTEGER(I4B) - integer code of the interpolation type
+!
+! Examples
+!
+! - [test 1](|base|BaseInterpolation/examples/BaseInterpolation_ToInteger_test_1.F90)
+!
+! See also: [[BaseInterpolation_FromInteger]]
 
 FUNCTION BaseInterpolation_ToInteger(obj) RESULT(ans)
   CLASS(BaseInterpolation_), INTENT(IN) :: obj
+  !! interpolation object
   INTEGER(I4B) :: ans
+  !! integer code of the interpolation type
 
   SELECT TYPE (obj)
   CLASS IS (LagrangeInterpolation_)
@@ -147,26 +219,74 @@ FUNCTION BaseInterpolation_ToInteger(obj) RESULT(ans)
     ans = poly%orthogonal
 
   CLASS DEFAULT
-    CALL ErrorMsg(msg="NO CASE FOUND for type of obj2", &
+    CALL ErrorMsg(msg="No case found for the dynamic type of obj", &
                   routine="BaseInterpolation_ToInteger()", &
-                  line=__LINE__, unitno=stdout, file=__FILE__)
+                  line=__LINE__, unitno=stderr, file=__FILE__)
 
-    STOP
+    ERROR STOP
 
   END SELECT
 END FUNCTION BaseInterpolation_ToInteger
 
 !----------------------------------------------------------------------------
-!
+!                                                         BaseType_ToInteger
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2024-08-19
+! summary:  Returns the integer code of a polynomial type name
+!
+! Converts a name into a component of `TypePolynomialOpt`.
+! The routine reads the first four characters of `name` and ignores case.
+!
+! | First four characters | Code |
+! |---|---|
+! | `MONO` | `monomial` |
+! | `LAGR` | `lagrange` |
+! | `SERE` | `serendipity` |
+! | `HERM` | `hermit` |
+! | `HIER` or `HEIR` | `hierarchical` |
+! | `ORTH` | `orthogonal` |
+! | `LEGE` | `legendre` |
+! | `JACO` | `jacobi` |
+! | `ULTR` | `ultraspherical` |
+! | `CHEB` | `chebyshev` |
+! | `LOBA` | `lobatto` |
+! | `UNSC` | `unscaledLobatto` |
+!
+! @note
+! The routine ignores leading blanks in `name`.
+! A name with fewer than four characters matches no case.
+! @endnote
+!
+! @warning
+! For any other name, the routine prints an error message and stops
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
+! @endwarning
+!
+! Returns:
+!   ans : INTEGER(I4B) - integer code of the polynomial type
+!
+! Examples
+!
+! - [test 1](|base|BaseInterpolation/examples/BaseType_ToInteger_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/BaseType_ToInteger_test_2.F90)
+! - [test 3](|base|BaseInterpolation/examples/BaseType_ToInteger_test_3.F90)
+!
+! See also: [[BaseType_ToChar]]
 
 FUNCTION BaseType_ToInteger(name) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: name
+  !! name of the polynomial type, for example `"Legendre"`
   INTEGER(I4B) :: ans
+  !! integer code of the polynomial type
 
   CHARACTER(4) :: astr
 
-  astr = UpperCase(name(1:4))
+  ! the assignment pads a short name with blanks
+  astr = ADJUSTL(name)
+  astr = UpperCase(astr)
 
   SELECT CASE (astr)
   CASE ("MONO")
@@ -199,26 +319,68 @@ FUNCTION BaseType_ToInteger(name) RESULT(ans)
   CASE ("CHEB")
     ans = poly%chebyshev
 
+  CASE ("LOBA")
+    ans = poly%lobatto
+
+  CASE ("UNSC")
+    ans = poly%unscaledLobatto
+
   CASE DEFAULT
     CALL ErrorMsg(msg="NO CASE FOUND for name: "//astr, &
                   routine="BaseType_ToInteger()", &
-                  line=__LINE__, unitno=stdout, file=__FILE__)
-    STOP
+                  line=__LINE__, unitno=stderr, file=__FILE__)
+    ERROR STOP
 
   END SELECT
 END FUNCTION BaseType_ToInteger
 
 !----------------------------------------------------------------------------
-!                                                BaseInterpolation_toInteger
+!                                             InterpolationPoint_ToInteger
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-08-09
-! summary:  Returns a string name of base interpolation type
+! summary:  Returns the integer code of an interpolation point name
+!
+! Converts a point name into a component of `TypeQuadratureOpt`.
+! The match uses the whole name and ignores case.
+!
+! The valid names are `Center` and `Equidistance`.
+! The other valid names combine a family with a variant.
+! The families are `Gauss`, `GaussLegendre`, `GaussChebyshev`,
+! `GaussJacobi` and `GaussUltraspherical`.
+! The variants are none, `Lobatto`, `Radau`, `RadauLeft` and
+! `RadauRight`.
+! Examples are `GaussLobatto` and `GaussLegendreRadauLeft`.
+!
+! The names of the triangle points are also valid: `ChenBabuska`,
+! `Hesthaven`, `Fekete`, `BlythPozLegendre`, `BlythPozChebyshev`,
+! `IsaacLegendre` and `IsaacChebyshev`.
+! The old spelling `Feket` gives the same code as `Fekete`.
+!
+! @note
+! An unknown name does not stop the program.
+! The routine prints an error message to `stderr` and returns `-1`.
+! The caller must check the result.
+! @endnote
+!
+! Returns:
+!   ans : INTEGER(I4B) - integer code of the point type, or -1
+!
+! Examples
+!
+! - [test 1](|base|BaseInterpolation/examples/InterpolationPoint_ToInteger_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/InterpolationPoint_ToInteger_test_2.F90)
+! - [test 3](|base|BaseInterpolation/examples/InterpolationPoint_ToInteger_test_3.F90)
+! - [test 4](|base|BaseInterpolation/examples/InterpolationPoint_ToInteger_test_4.F90)
+!
+! See also: [[InterpolationPoint_ToChar]]
 
 FUNCTION InterpolationPoint_ToInteger(name) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: name
+  !! name of the interpolation point type, for example `"GaussLegendre"`
   INTEGER(I4B) :: ans
+  !! integer code of the point type, `-1` if the name is unknown
 
   CHARACTER(:), ALLOCATABLE :: astr
 
@@ -226,8 +388,26 @@ FUNCTION InterpolationPoint_ToInteger(name) RESULT(ans)
 
   SELECT CASE (astr)
 
+  CASE ("CENTER")
+    ans = ip%Center
+
   CASE ("EQUIDISTANCE")
-    ans = ip%equidistance
+    ans = ip%Equidistance
+
+  CASE ("GAUSS")
+    ans = ip%Gauss
+
+  CASE ("GAUSSLOBATTO")
+    ans = ip%GaussLobatto
+
+  CASE ("GAUSSRADAU")
+    ans = ip%GaussRadau
+
+  CASE ("GAUSSRADAULEFT")
+    ans = ip%GaussRadauLeft
+
+  CASE ("GAUSSRADAURIGHT")
+    ans = ip%GaussRadauRight
 
   CASE ("GAUSSLEGENDRE")
     ans = ip%GaussLegendre
@@ -289,16 +469,36 @@ FUNCTION InterpolationPoint_ToInteger(name) RESULT(ans)
   CASE ("GAUSSULTRASPHERICALRADAURIGHT")
     ans = ip%GaussUltrasphericalRadauRight
 
+  CASE ("CHENBABUSKA")
+    ans = ip%ChenBabuska
+
+  CASE ("HESTHAVEN")
+    ans = ip%Hesthaven
+
+  CASE ("FEKETE", "FEKET")
+    ans = ip%Feket
+
+  CASE ("BLYTHPOZLEGENDRE")
+    ans = ip%BlythPozLegendre
+
+  CASE ("BLYTHPOZCHEBYSHEV")
+    ans = ip%BlythPozChebyshev
+
+  CASE ("ISAACLEGENDRE")
+    ans = ip%IsaacLegendre
+
+  CASE ("ISAACCHEBYSHEV")
+    ans = ip%IsaacChebyshev
+
   CASE DEFAULT
 
     ans = -1_I4B
-    ! CALL Errormsg(msg="No case found for baseInterpolation ="//name, &
-    !               routine="BaseInterpolation_ToInteger2()", &
-    !               file=__FILE__, line=__LINE__, unitno=stderr)
-    ! STOP
+    CALL Errormsg(msg="No case found for interpolation point name = " &
+                  //name, &
+                  routine="InterpolationPoint_ToInteger()", &
+                  file=__FILE__, line=__LINE__, unitno=stderr)
   END SELECT
 
-  astr = ""
 END FUNCTION InterpolationPoint_ToInteger
 
 !----------------------------------------------------------------------------
@@ -307,11 +507,30 @@ END FUNCTION InterpolationPoint_ToInteger
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-08-09
-! summary:  Returns a string name of base interpolation type
+! summary:  Allocates an interpolation object from an integer code
+!
+! Allocates `obj` with the type that matches the code `name`.
+! The valid codes are the components `lagrange`, `serendipity`,
+! `hermit`, `orthogonal` and `hierarchical` of `TypePolynomialOpt`.
+! The routine deallocates `obj` on entry.
+!
+! @warning
+! For any other code, the routine prints an error message and stops
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|BaseInterpolation/examples/BaseInterpolation_FromInteger_test_1.F90)
+!
+! See also: [[BaseInterpolation_ToInteger]]
 
 SUBROUTINE BaseInterpolation_FromInteger(obj, name)
   CLASS(BaseInterpolation_), ALLOCATABLE, INTENT(OUT) :: obj
+  !! interpolation object, allocated on return
   INTEGER(I4B), INTENT(IN) :: name
+  !! integer code of the interpolation type
 
   SELECT CASE (name)
   CASE (poly%lagrange)
@@ -331,28 +550,63 @@ SUBROUTINE BaseInterpolation_FromInteger(obj, name)
 
   CASE DEFAULT
     CALL ErrorMsg(msg="NO CASE FOUND for given name="//tostring(name), &
-                  routine="BaseInterpolation_fromInteger()", &
-                  line=__LINE__, unitno=stdout, file=__FILE__)
-    STOP
+                  routine="BaseInterpolation_FromInteger()", &
+                  line=__LINE__, unitno=stderr, file=__FILE__)
+    ERROR STOP
   END SELECT
 
 END SUBROUTINE BaseInterpolation_FromInteger
 
 !----------------------------------------------------------------------------
-!                                               BaseInterpolation_fromString
+!                                               BaseInterpolation_FromString
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-08-09
-! summary:  Returns a string name of base interpolation type
+! summary:  Allocates an interpolation object from a type name
+!
+! Allocates `obj` as a child of `BaseInterpolation_`.
+! If `obj` is already allocated, the routine deallocates it first.
+! The first four characters of `name` select the child type.
+! The match ignores case.
+!
+! | First four characters | Type allocated |
+! |---|---|
+! | `LAGR` | `LagrangeInterpolation_` |
+! | `SERE` | `SerendipityInterpolation_` |
+! | `HERM` | `HermitInterpolation_` |
+! | `HIER` or `HEIR` | `HierarchyInterpolation_` |
+! | `ORTH` | `OrthogonalInterpolation_` |
+!
+! @note
+! The routine ignores leading blanks in `name`.
+! A name with fewer than four characters matches no case.
+! @endnote
+!
+! @warning
+! For any other name, the routine prints an error message and stops
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|BaseInterpolation/examples/BaseInterpolation_FromString_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/BaseInterpolation_FromString_test_2.F90)
+!
+! See also: [[BaseInterpolationPointer_FromString]]
 
 SUBROUTINE BaseInterpolation_FromString(obj, name)
   CLASS(BaseInterpolation_), ALLOCATABLE, INTENT(INOUT) :: obj
+  !! interpolation object to allocate
   CHARACTER(*), INTENT(IN) :: name
+  !! name of the interpolation type, for example `"Lagrange"`
 
   CHARACTER(4) :: ans
 
-  ans = UpperCase(name(1:4))
+  ! the assignment pads a short name with blanks
+  ans = ADJUSTL(name)
+  ans = UpperCase(ans)
 
   IF (ALLOCATED(obj)) DEALLOCATE (obj)
 
@@ -375,25 +629,47 @@ SUBROUTINE BaseInterpolation_FromString(obj, name)
 
   CASE DEFAULT
     CALL ErrorMsg(msg="NO CASE FOUND for type of name="//name, &
-                  routine="BaseInterpolation_fromString()", &
+                  routine="BaseInterpolation_FromString()", &
                   line=__LINE__, unitno=stderr, file=__FILE__)
-    STOP
+    ERROR STOP
   END SELECT
 
 END SUBROUTINE BaseInterpolation_FromString
 
 !----------------------------------------------------------------------------
-!                                                 BaseInterpolation_toString
+!                                                 BaseInterpolation_ToString
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-08-09
-! summary:  Returns a string name of base interpolation type
+! summary:  Returns the type name of an interpolation object as a string
+!
+! Returns the name of the dynamic type of `obj` as a `String` object.
+! The name is in mixed case, such as `"LagrangeInterpolation"`.
+! If `isUpper` is true, the name is in upper case.
+!
+! @warning
+! For an unknown type, the routine prints an error message and stops
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
+! @endwarning
+!
+! Returns:
+!   ans : TYPE(String) - type name of `obj`
+!
+! Examples
+!
+! - [test 1](|base|BaseInterpolation/examples/BaseInterpolation_ToString_test_1.F90)
+!
+! See also: [[BaseInterpolation_ToChar]]
 
 FUNCTION BaseInterpolation_ToString(obj, isUpper) RESULT(ans)
   CLASS(BaseInterpolation_), INTENT(IN) :: obj
+  !! interpolation object
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+  !! if true, the name is in upper case; default is `.FALSE.`
   TYPE(String) :: ans
+  !! type name of `obj`
   ans = BaseInterpolation_ToChar(obj=obj, isUpper=isUpper)
 END FUNCTION BaseInterpolation_ToString
 
@@ -401,10 +677,42 @@ END FUNCTION BaseInterpolation_ToString
 !                                                   BaseInterpolation_ToChar
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date:  2024-08-19
+! summary:  Returns the type name of an interpolation object as characters
+!
+! Returns the name of the dynamic type of `obj`.
+! The name is in mixed case, such as `"LagrangeInterpolation"`.
+! If `isUpper` is true, the name is in upper case.
+!
+! The known types are `LagrangeInterpolation_`,
+! `SerendipityInterpolation_`, `HermitInterpolation_`,
+! `HierarchyInterpolation_` and `OrthogonalInterpolation_`.
+! The name has no trailing underscore.
+!
+! @warning
+! For any other type, the routine prints an error message and stops
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
+! @endwarning
+!
+! Returns:
+!   ans : CHARACTER(:), ALLOCATABLE - type name of `obj`
+!
+! Examples
+!
+! - [test 1](|base|BaseInterpolation/examples/BaseInterpolation_ToChar_test_1.F90)
+!
+! See also: [[BaseInterpolation_ToString]],
+! [[BaseInterpolation_ToInteger]]
+
 FUNCTION BaseInterpolation_ToChar(obj, isUpper) RESULT(ans)
   CLASS(BaseInterpolation_), INTENT(IN) :: obj
+  !! interpolation object
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+  !! if true, the name is in upper case; default is `.FALSE.`
   CHARACTER(:), ALLOCATABLE :: ans
+  !! type name of `obj`
 
   ! internal variables
   LOGICAL(LGT) :: isUpper0
@@ -450,10 +758,10 @@ FUNCTION BaseInterpolation_ToChar(obj, isUpper) RESULT(ans)
 
   CLASS DEFAULT
     ans = ""
-    CALL ErrorMsg(msg="No Case Found For Type of obj2", &
-                  routine="BaseInterpolation_ToString()", &
-                  line=__LINE__, unitno=stdout, file=__FILE__)
-    STOP
+    CALL ErrorMsg(msg="No case found for the dynamic type of obj", &
+                  routine="BaseInterpolation_ToChar()", &
+                  line=__LINE__, unitno=stderr, file=__FILE__)
+    ERROR STOP
   END SELECT
 
 END FUNCTION BaseInterpolation_ToChar
@@ -462,10 +770,52 @@ END FUNCTION BaseInterpolation_ToChar
 !                                                           BaseType_ToChar
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date:  2024-08-19
+! summary:  Returns the name of a polynomial type as characters
+!
+! Converts an integer code of `TypePolynomialOpt` into its name.
+! The name is in mixed case, such as `"LagrangeInterpolation"`.
+! If `isUpper` is true, the name is in upper case.
+!
+! | Code | Name |
+! |---|---|
+! | `poly%monomial` | `Monomial` |
+! | `poly%lagrange` | `LagrangeInterpolation` |
+! | `poly%serendipity` | `SerendipityInterpolation` |
+! | `poly%hermit` | `HermitInterpolation` |
+! | `poly%hierarchical` | `HierarchyInterpolation` |
+! | `poly%orthogonal` | `OrthogonalInterpolation` |
+! | `poly%legendre` | `LegendreInterpolation` |
+! | `poly%jacobi` | `JacobiInterpolation` |
+! | `poly%ultraspherical` | `UltrasphericalInterpolation` |
+! | `poly%chebyshev` | `ChebyshevInterpolation` |
+! | `poly%lobatto` | `LobattoInterpolation` |
+! | `poly%unscaledLobatto` | `UnscaledLobattoInterpolation` |
+!
+! @warning
+! For an unknown code, the routine prints an error message and stops
+! the program with `ERROR STOP`.
+! The message goes to `stderr`, and the exit status is not zero.
+! @endwarning
+!
+! Returns:
+!   ans : CHARACTER(:), ALLOCATABLE - name of the polynomial type
+!
+! Examples
+!
+! - [test 1](|base|BaseInterpolation/examples/BaseType_ToChar_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/BaseType_ToChar_test_2.F90)
+!
+! See also: [[BaseType_ToInteger]]
+
 FUNCTION BaseType_ToChar(name, isUpper) RESULT(ans)
   INTEGER(I4B), INTENT(IN) :: name
+  !! integer code of the polynomial type, for example `poly%lagrange`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+  !! if true, the name is in upper case; default is `.FALSE.`
   CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the polynomial type
 
   ! internal variable
   LOGICAL(LGT) :: isUpper0
@@ -544,34 +894,115 @@ FUNCTION BaseType_ToChar(name, isUpper) RESULT(ans)
       ans = "ChebyshevInterpolation"
     END IF
 
+  CASE (poly%lobatto)
+    IF (isUpper0) THEN
+      ans = "LOBATTOINTERPOLATION"
+    ELSE
+      ans = "LobattoInterpolation"
+    END IF
+
+  CASE (poly%unscaledLobatto)
+    IF (isUpper0) THEN
+      ans = "UNSCALEDLOBATTOINTERPOLATION"
+    ELSE
+      ans = "UnscaledLobattoInterpolation"
+    END IF
+
   CASE DEFAULT
     CALL ErrorMsg(msg="No Case Found For name "//tostring(name), &
                   routine="BaseType_ToChar()", &
-                  line=__LINE__, unitno=stdout, file=__FILE__)
-    STOP
+                  line=__LINE__, unitno=stderr, file=__FILE__)
+    ERROR STOP
   END SELECT
 
 END FUNCTION BaseType_ToChar
 
 !----------------------------------------------------------------------------
-!                                                   QuadraturePointIDToName
+!                                                 InterpolationPoint_ToString
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2025-07-24
+! summary:  Returns the name of an interpolation point type as a string
+!
+! Converts an integer code of `TypeInterpolationOpt` into its name.
+! The result is a `String` object.
+! The name is in mixed case, such as `"GaussLegendre"`.
+! If `isUpper` is true, the name is in upper case.
+!
+! @note
+! For an unknown code, the routine prints an error message and returns
+! an empty string.
+! @endnote
+!
+! Returns:
+!   ans : TYPE(String) - name of the interpolation point type
+!
+! Examples
+!
+! - [test 1](|base|BaseInterpolation/examples/InterpolationPoint_ToString_test_1.F90)
+!
+! See also: [[InterpolationPoint_ToChar]],
+! [[InterpolationPoint_ToInteger]]
 
 FUNCTION InterpolationPoint_ToString(name, isUpper) RESULT(ans)
   INTEGER(I4B), INTENT(IN) :: name
+  !! integer code of the interpolation point type, for example
+  !! `ip%GaussLegendre`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+  !! if true, the name is in upper case; default is `.FALSE.`
   TYPE(String) :: ans
+  !! name of the interpolation point type
   ans = InterpolationPoint_ToChar(name=name, isUpper=isUpper)
 END FUNCTION InterpolationPoint_ToString
 
 !----------------------------------------------------------------------------
-!                                                   BaseInterpolation_ToChar
+!                                                   InterpolationPoint_ToChar
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2025-07-24
+! summary:  Returns the name of an interpolation point type as characters
+!
+! Converts an integer code of `TypeInterpolationOpt` into its name.
+! The name is in mixed case, such as `"GaussLegendreRadauLeft"`.
+! If `isUpper` is true, the name is in upper case.
+!
+! The routine knows `Center`, `Equidistance` and the Gauss families
+! `Gauss`, `GaussLegendre`, `GaussChebyshev`, `GaussJacobi` and
+! `GaussUltraspherical`. Each family has the variants plain, `Lobatto`,
+! `Radau`, `RadauLeft` and `RadauRight`. `Center` and `Equidistance`
+! have no variants.
+!
+! The routine also knows the triangle points `ChenBabuska`,
+! `Hesthaven`, `Fekete`, `BlythPozLegendre`, `BlythPozChebyshev`,
+! `IsaacLegendre` and `IsaacChebyshev`.
+!
+! @note
+! For an unknown code, the routine prints an error message and returns
+! an empty string. It does not stop the program.
+! @endnote
+!
+! Returns:
+!   ans : CHARACTER(:), ALLOCATABLE - name of the interpolation point type
+!
+! Examples
+!
+! - [test 1](|base|BaseInterpolation/examples/InterpolationPoint_ToChar_test_1.F90)
+! - [test 2](|base|BaseInterpolation/examples/InterpolationPoint_ToChar_test_2.F90)
+! - [test 3](|base|BaseInterpolation/examples/InterpolationPoint_ToChar_test_3.F90)
+!
+! See also: [[InterpolationPoint_ToString]],
+! [[InterpolationPoint_ToInteger]]
 
 FUNCTION InterpolationPoint_ToChar(name, isUpper) RESULT(ans)
   INTEGER(I4B), INTENT(IN) :: name
+  !! integer code of the interpolation point type, for example
+  !! `ip%GaussLegendre`
   LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+  !! if true, the name is in upper case; default is `.FALSE.`
   CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the interpolation point type
 
   ! internal varibles
   LOGICAL(LGT) :: isUpper0
@@ -580,11 +1011,53 @@ FUNCTION InterpolationPoint_ToChar(name, isUpper) RESULT(ans)
   IF (PRESENT(isUpper)) isUpper0 = isUpper
 
   SELECT CASE (name)
+  CASE (ip%Center)
+    IF (isUpper0) THEN
+      ans = "CENTER"
+    ELSE
+      ans = "Center"
+    END IF
+
   CASE (ip%equidistance)
     IF (isUpper0) THEN
       ans = "EQUIDISTANCE"
     ELSE
       ans = "Equidistance"
+    END IF
+
+  CASE (ip%Gauss)
+    IF (isUpper0) THEN
+      ans = "GAUSS"
+    ELSE
+      ans = "Gauss"
+    END IF
+
+  CASE (ip%GaussLobatto)
+    IF (isUpper0) THEN
+      ans = "GAUSSLOBATTO"
+    ELSE
+      ans = "GaussLobatto"
+    END IF
+
+  CASE (ip%GaussRadau)
+    IF (isUpper0) THEN
+      ans = "GAUSSRADAU"
+    ELSE
+      ans = "GaussRadau"
+    END IF
+
+  CASE (ip%GaussRadauLeft)
+    IF (isUpper0) THEN
+      ans = "GAUSSRADAULEFT"
+    ELSE
+      ans = "GaussRadauLeft"
+    END IF
+
+  CASE (ip%GaussRadauRight)
+    IF (isUpper0) THEN
+      ans = "GAUSSRADAURIGHT"
+    ELSE
+      ans = "GaussRadauRight"
     END IF
 
   CASE (ip%GaussLegendre)
@@ -727,12 +1200,61 @@ FUNCTION InterpolationPoint_ToChar(name, isUpper) RESULT(ans)
       ans = "GaussUltrasphericalRadauRight"
     END IF
 
+  CASE (ip%ChenBabuska)
+    IF (isUpper0) THEN
+      ans = "CHENBABUSKA"
+    ELSE
+      ans = "ChenBabuska"
+    END IF
+
+  CASE (ip%Hesthaven)
+    IF (isUpper0) THEN
+      ans = "HESTHAVEN"
+    ELSE
+      ans = "Hesthaven"
+    END IF
+
+  CASE (ip%Feket)
+    IF (isUpper0) THEN
+      ans = "FEKETE"
+    ELSE
+      ans = "Fekete"
+    END IF
+
+  CASE (ip%BlythPozLegendre)
+    IF (isUpper0) THEN
+      ans = "BLYTHPOZLEGENDRE"
+    ELSE
+      ans = "BlythPozLegendre"
+    END IF
+
+  CASE (ip%BlythPozChebyshev)
+    IF (isUpper0) THEN
+      ans = "BLYTHPOZCHEBYSHEV"
+    ELSE
+      ans = "BlythPozChebyshev"
+    END IF
+
+  CASE (ip%IsaacLegendre)
+    IF (isUpper0) THEN
+      ans = "ISAACLEGENDRE"
+    ELSE
+      ans = "IsaacLegendre"
+    END IF
+
+  CASE (ip%IsaacChebyshev)
+    IF (isUpper0) THEN
+      ans = "ISAACCHEBYSHEV"
+    ELSE
+      ans = "IsaacChebyshev"
+    END IF
+
   CASE DEFAULT
-    CALL Errormsg(msg="No case found for given quadratureType name", &
-                  routine="BaseInterpolation_ToChar()", &
+    CALL Errormsg(msg="No case found for interpolation point code = " &
+                  //Tostring(name), &
+                  routine="InterpolationPoint_ToChar()", &
                   file=__FILE__, line=__LINE__, unitno=stderr)
     ans = ""
-    STOP
   END SELECT
 
 END FUNCTION InterpolationPoint_ToChar

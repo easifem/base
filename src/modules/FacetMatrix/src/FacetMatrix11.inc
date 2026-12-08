@@ -22,24 +22,52 @@ PUBLIC :: FacetMatrix11
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Returns the jump matrix of the normal derivative across a facet.
 !
-!# Introduction
+! Builds the element matrix for the jump of the normal derivative of the
+! shape functions across the facet between two elements.
+! This term is used in VMS-FEM for CFD.
 !
-! $$
-! \int_{\Gamma_{e}}[[{\bf d}\left(\delta\bar{{\bf v}}\right)
-! \cdot{\bf n}]]\cdot[[{\bf d}\left(\bar{{\bf v}}\right)\cdot{\bf n}]]dS
-! $$
+! The result is a square matrix.
+! Its rows and columns hold the nodes of the master element first, then
+! the nodes of the slave element.
+! If `nCopy` is present, the matrix is repeated `nCopy` times along the
+! diagonal. Use it for vector-valued problems.
+!
+! @note
+! `quadMap(i)` is the index of the slave quadrature point that
+! coincides with master quadrature point `i`.
+! @endnote
+!
+! Formula:
+!   $$
+!   \int_{\Gamma_{e}}[[\frac{\partial N^{I}}{\partial n}]]
+!   [[\frac{\partial N^{J}}{\partial n}]]dS
+!   $$
+!
+! Here $[[a]] = a^{+} + a^{-}$ adds the master and slave values.
+! Each side uses its own outward normal.
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix11_test_1.F90)
+!
+! See also: [[FacetMatrix11_2]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix11_1( masterElemSD, slaveElemSD, quadMap, &
   & nCopy ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: masterElemSD
+  !! shape data of the master element on the facet
   CLASS( ElemshapeData_ ), INTENT( IN ) :: slaveElemSD
+  !! shape data of the slave element on the facet
   INTEGER( I4B ), INTENT( IN ) :: quadMap( : )
+  !! slave quadrature point for each master quadrature point
   INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: nCopy
+  !! number of diagonal copies of the matrix
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! facet matrix, size (nns1 + nns2, nns1 + nns2) without `nCopy`
 END FUNCTION FacetMatrix11_1
 END INTERFACE
 
@@ -52,26 +80,55 @@ END INTERFACE FacetMatrix11
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Returns the jump matrix of mu times the normal derivative
+!   across a facet, with constant viscosities.
 !
-!# Introduction
+! Builds the element matrix for the jump of `mu * dN/dn` across
+! the facet between two elements.
+! The viscosity is constant on each element.
+! This term is used in VMS-FEM for CFD.
 !
-! $$
-! \int_{\Gamma_{e}}[[2\mu{\bf d}\left(\delta\bar{{\bf v}}\right)
-! \cdot{\bf n}]]\cdot[[2\mu{\bf d}\left(\bar{{\bf v}}\right)\cdot{\bf n}]]dS
-! $$
+! The result is a square matrix.
+! Its rows and columns hold the nodes of the master element first, then
+! the nodes of the slave element.
+! If `nCopy` is present, the matrix is repeated `nCopy` times along the
+! diagonal. Use it for vector-valued problems.
+!
+! @note
+! `quadMap(i)` is the index of the slave quadrature point that
+! coincides with master quadrature point `i`.
+! @endnote
+!
+! Formula:
+!   $$
+!   \int_{\Gamma_{e}}[[\mu\frac{\partial N^{I}}{\partial n}]]
+!   [[\mu\frac{\partial N^{J}}{\partial n}]]dS
+!   $$
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix11_test_1.F90)
+!
+! See also: [[FacetMatrix11_1]], [[FacetMatrix11_3]], [[FacetMatrix11_4]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix11_2( masterElemSD, slaveElemSD, &
   & muMaster, muSlave, quadMap, nCopy ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: masterElemSD
+  !! shape data of the master element on the facet
   CLASS( ElemshapeData_ ), INTENT( IN ) :: slaveElemSD
+  !! shape data of the slave element on the facet
   REAL( DFP ), INTENT( IN ) :: muMaster
+  !! viscosity of the master element
   REAL( DFP ), INTENT( IN ) :: muSlave
+  !! viscosity of the slave element
   INTEGER( I4B ), INTENT( IN ) :: quadMap( : )
+  !! slave quadrature point for each master quadrature point
   INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: nCopy
+  !! number of diagonal copies of the matrix
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! facet matrix, size (nns1 + nns2, nns1 + nns2) without `nCopy`
 END FUNCTION FacetMatrix11_2
 END INTERFACE
 
@@ -84,27 +141,60 @@ END INTERFACE FacetMatrix11
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Returns the weighted jump matrix of mu times the normal
+!   derivative across a facet, with constant viscosities.
 !
-!# Introduction
+! Builds the element matrix for the jump of `mu * dN/dn` across
+! the facet between two elements, weighted by the stabilization
+! parameter `tau`.
+! The viscosity is constant on each element.
+! The parameter `tau` is a `FEVariable_` interpolated at the master
+! quadrature points.
+! This term is used in VMS-FEM for CFD.
 !
-! $$
-! \int_{\Gamma_{e}}\tau_{E1}[[2\mu{\bf d}\left(\delta\bar{{\bf v}}\right)
-! \cdot{\bf n}]]\cdot[[2\mu{\bf d}\left(\bar{{\bf v}}\right)\cdot{\bf n}]]dS
-! $$
+! The result is a square matrix.
+! Its rows and columns hold the nodes of the master element first, then
+! the nodes of the slave element.
+! If `nCopy` is present, the matrix is repeated `nCopy` times along the
+! diagonal. Use it for vector-valued problems.
+!
+! @note
+! `quadMap(i)` is the index of the slave quadrature point that
+! coincides with master quadrature point `i`.
+! @endnote
+!
+! Formula:
+!   $$
+!   \int_{\Gamma_{e}}\tau[[\mu\frac{\partial N^{I}}{\partial n}]]
+!   [[\mu\frac{\partial N^{J}}{\partial n}]]dS
+!   $$
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix11_test_1.F90)
+!
+! See also: [[FacetMatrix11_2]], [[FacetMatrix11_5]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix11_3( masterElemSD, slaveElemSD, &
   & muMaster, muSlave, tauvar, quadMap, nCopy ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: masterElemSD
+  !! shape data of the master element on the facet
   CLASS( ElemshapeData_ ), INTENT( IN ) :: slaveElemSD
+  !! shape data of the slave element on the facet
   REAL( DFP ), INTENT( IN ) :: muMaster
+  !! viscosity of the master element
   REAL( DFP ), INTENT( IN ) :: muSlave
+  !! viscosity of the slave element
   TYPE( FEVariable_ ), INTENT( IN ) :: tauvar
+  !! stabilization parameter `tau`
   INTEGER( I4B ), INTENT( IN ) :: quadMap( : )
+  !! slave quadrature point for each master quadrature point
   INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: nCopy
+  !! number of diagonal copies of the matrix
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! facet matrix, size (nns1 + nns2, nns1 + nns2) without `nCopy`
 END FUNCTION FacetMatrix11_3
 END INTERFACE
 
@@ -117,26 +207,56 @@ END INTERFACE FacetMatrix11
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Returns the jump matrix of mu times the normal derivative
+!   across a facet, with variable viscosities.
 !
-!# Introduction
+! Builds the element matrix for the jump of `mu * dN/dn` across
+! the facet between two elements.
+! The viscosity of each element is a `FEVariable_`.
+! It is interpolated at the quadrature points of that element.
+! This term is used in VMS-FEM for CFD.
 !
-! $$
-! \int_{\Gamma_{e}}[[2\mu{\bf d}\left(\delta\bar{{\bf v}}\right)
-! \cdot{\bf n}]]\cdot[[2\mu{\bf d}\left(\bar{{\bf v}}\right)\cdot{\bf n}]]dS
-! $$
+! The result is a square matrix.
+! Its rows and columns hold the nodes of the master element first, then
+! the nodes of the slave element.
+! If `nCopy` is present, the matrix is repeated `nCopy` times along the
+! diagonal. Use it for vector-valued problems.
+!
+! @note
+! `quadMap(i)` is the index of the slave quadrature point that
+! coincides with master quadrature point `i`.
+! @endnote
+!
+! Formula:
+!   $$
+!   \int_{\Gamma_{e}}[[\mu\frac{\partial N^{I}}{\partial n}]]
+!   [[\mu\frac{\partial N^{J}}{\partial n}]]dS
+!   $$
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix11_test_1.F90)
+!
+! See also: [[FacetMatrix11_2]], [[FacetMatrix11_5]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix11_4( masterElemSD, slaveElemSD, &
   & muMaster, muSlave, quadMap, nCopy ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: masterElemSD
+  !! shape data of the master element on the facet
   CLASS( ElemshapeData_ ), INTENT( IN ) :: slaveElemSD
+  !! shape data of the slave element on the facet
   TYPE( FEVariable_ ), INTENT( IN ) :: muMaster
+  !! viscosity of the master element
   TYPE( FEVariable_ ), INTENT( IN ) :: muSlave
+  !! viscosity of the slave element
   INTEGER( I4B ), INTENT( IN ) :: quadMap( : )
+  !! slave quadrature point for each master quadrature point
   INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: nCopy
+  !! number of diagonal copies of the matrix
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! facet matrix, size (nns1 + nns2, nns1 + nns2) without `nCopy`
 END FUNCTION FacetMatrix11_4
 END INTERFACE
 
@@ -149,27 +269,59 @@ END INTERFACE FacetMatrix11
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 May 2022
-! summary: FacetMatrix  for VMS-FEM for CFD
+! date: 2022-05-24
+! summary: Returns the weighted jump matrix of mu times the normal
+!   derivative across a facet, with variable viscosities.
 !
-!# Introduction
+! Builds the element matrix for the jump of `mu * dN/dn` across
+! the facet between two elements, weighted by the stabilization
+! parameter `tau`.
+! The viscosity of each element and `tau` are `FEVariable_` objects.
+! Each is interpolated at the quadrature points of its element.
+! This term is used in VMS-FEM for CFD.
 !
-! $$
-! \int_{\Gamma_{e}}\tau_{E1}[[2\mu{\bf d}\left(\delta\bar{{\bf v}}\right)
-! \cdot{\bf n}]]\cdot[[2\mu{\bf d}\left(\bar{{\bf v}}\right)\cdot{\bf n}]]dS
-! $$
+! The result is a square matrix.
+! Its rows and columns hold the nodes of the master element first, then
+! the nodes of the slave element.
+! If `nCopy` is present, the matrix is repeated `nCopy` times along the
+! diagonal. Use it for vector-valued problems.
+!
+! @note
+! `quadMap(i)` is the index of the slave quadrature point that
+! coincides with master quadrature point `i`.
+! @endnote
+!
+! Formula:
+!   $$
+!   \int_{\Gamma_{e}}\tau[[\mu\frac{\partial N^{I}}{\partial n}]]
+!   [[\mu\frac{\partial N^{J}}{\partial n}]]dS
+!   $$
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix11_test_1.F90)
+!
+! See also: [[FacetMatrix11_3]], [[FacetMatrix11_4]]
 
 INTERFACE
 MODULE PURE FUNCTION FacetMatrix11_5( masterElemSD, slaveElemSD, &
   & muMaster, muSlave, tauvar, quadMap, nCopy ) RESULT( ans )
   CLASS( ElemshapeData_ ), INTENT( IN ) :: masterElemSD
+  !! shape data of the master element on the facet
   CLASS( ElemshapeData_ ), INTENT( IN ) :: slaveElemSD
+  !! shape data of the slave element on the facet
   TYPE( FEVariable_ ), INTENT( IN ) :: muMaster
+  !! viscosity of the master element
   TYPE( FEVariable_ ), INTENT( IN ) :: muSlave
+  !! viscosity of the slave element
   TYPE( FEVariable_ ), INTENT( IN ) :: tauvar
+  !! stabilization parameter `tau`
   INTEGER( I4B ), INTENT( IN ) :: quadMap( : )
+  !! slave quadrature point for each master quadrature point
   INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: nCopy
+  !! number of diagonal copies of the matrix
   REAL( DFP ), ALLOCATABLE :: ans( :, : )
+  !! facet matrix, size (nns1 + nns2, nns1 + nns2) without `nCopy`
 END FUNCTION FacetMatrix11_5
 END INTERFACE
 

@@ -86,7 +86,8 @@ END PROCEDURE obj_Allocate
 
 MODULE PROCEDURE obj_Deallocate
 CALL DEALLOCATE (obj%csr)
-obj%csrOwnership = .FALSE.
+! default of TypeCSRMatrix
+obj%csrOwnership = .TRUE.
 obj%tDimension = 2
 obj%MatrixProp = 'UNSYM'
 IF (ALLOCATED(obj%A)) DEALLOCATE (obj%A)
@@ -137,6 +138,7 @@ END PROCEDURE obj_Initiate2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Initiate3
+CALL DEALLOCATE (obj)
 CALL Initiate(obj=obj%csr, IA=IA, JA=JA, ncol=ncol)
 obj%csrOwnership = .TRUE.
 IF (PRESENT(matrixProp)) obj%matrixProp = TRIM(matrixProp)
@@ -183,8 +185,14 @@ CALL SUBMAT(job, i1, i2, j1, j2, obj2%A, obj2%csr%JA, obj2%csr%IA,&
   & nrow, ncol, A, JA, IA)
 !!
 nnz = IA(nrow + 1) - 1
-CALL Initiate(obj=obj, A=A(1:nnz), IA=IA, JA=JA(1:nnz))
-obj%csr%ncol = ncol
+! A diagonal block keeps the property of obj2; others are unsymmetric
+IF (i1 .EQ. j1 .AND. i2 .EQ. j2) THEN
+  CALL Initiate(obj=obj, A=A(1:nnz), IA=IA, JA=JA(1:nnz), &
+                matrixProp=obj2%matrixProp, ncol=ncol)
+ELSE
+  CALL Initiate(obj=obj, A=A(1:nnz), IA=IA, JA=JA(1:nnz), &
+                matrixProp="UNSYM", ncol=ncol)
+END IF
 DEALLOCATE (IA, JA, A)
 END PROCEDURE obj_Initiate5
 
@@ -202,39 +210,30 @@ END PROCEDURE obj_Initiate6
 
 MODULE PROCEDURE obj_Initiate7
 INTEGER(I4B) :: nzmax, nrow, ncol, ierr
-TYPE(DOF_), POINTER :: idof, jdof
-LOGICAL(LGT) :: case1, case2, isSorted0
-
-nzmax = GetNNZ(obj1=obj1%csr, obj2=obj2%csr, isSorted=isSorted, op="+")
+LOGICAL(LGT) :: isSorted0
+#ifdef DEBUG_VER
+LOGICAL(LGT) :: isok
+#endif
 
 nrow = SIZE(obj1, 1)
 ncol = SIZE(obj2, 2)
 
-NULLIFY (idof, jdof)
-idof => GetDOFPointer(obj1, 1)
-jdof => GetDOFPointer(obj1, 2)
-
-case1 = ASSOCIATED(idof)
-case2 = ASSOCIATED(jdof)
-
-IF (case1 .AND. case2) THEN
-  CALL Initiate(obj=obj, ncol=ncol, nrow=nrow, idof=idof,  &
-    & jdof=jdof, nnz=nzmax)
-ELSEIF (case1 .AND. .NOT. case2) THEN
-  CALL Initiate(obj=obj, ncol=ncol, nrow=nrow, idof=idof, nnz=nzmax)
-ELSEIF (.NOT. case1 .AND. case2) THEN
-  CALL Initiate(obj=obj, ncol=ncol, nrow=nrow, jdof=jdof, nnz=nzmax)
-ELSE
-  CALL Errormsg( &
-    & "Some error occured while getting idof and jdof",  &
-    & __FILE__,  &
-    & "obj_Initiate7()",  &
-    & __LINE__,  &
-    & unitno=stderr)
+#ifdef DEBUG_VER
+isok = ALL(Shape(obj1) .EQ. Shape(obj2))
+IF (.NOT. isok) THEN
+  CALL ErrorMsg(msg="obj1 and obj2 do not have the same shape", &
+                file=__FILE__, routine="obj_Initiate7()", &
+                line=__LINE__, unitno=stderr)
   RETURN
 END IF
+#endif
 
 isSorted0 = Input(default=.FALSE., option=isSorted)
+nzmax = GetNNZ(obj1=obj1%csr, obj2=obj2%csr, isSorted=isSorted0, op="+")
+
+! rows follow the DOF of obj1, columns the DOF of obj2
+CALL Initiate(obj=obj, ncol=ncol, nrow=nrow, idof=obj1%csr%idof, &
+              jdof=obj2%csr%jdof, nnz=nzmax)
 
 IF (isSorted0) THEN
   CALL obj_aplsb_sorted(nrow=nrow, ncol=ncol,  &
@@ -258,6 +257,9 @@ IF (ierr .NE. 0) THEN
   RETURN
 END IF
 
+! lock the pattern and sort the rows, as Initiate3 does
+CALL SetSparsity(obj)
+
 END PROCEDURE obj_Initiate7
 
 !----------------------------------------------------------------------------
@@ -266,7 +268,7 @@ END PROCEDURE obj_Initiate7
 
 MODULE PROCEDURE obj_aplsb
 ! internal variables
-INTEGER(I4B) :: tsize, j, ii, ka, jcol, kb, jpos, iw(ncol), k
+INTEGER(I4B) :: tsize, ii, ka, jcol, kb, jpos, iw(ncol), k
 
 ierr = 0
 tsize = 0
@@ -317,8 +319,7 @@ END PROCEDURE obj_aplsb
 
 MODULE PROCEDURE obj_aplsb_sorted
 ! internal variables
-INTEGER(I4B) :: len, i, ka, kb, kc, &
-  & kamax, kbmax, j1, jj2
+INTEGER(I4B) :: i, ka, kb, kc, kamax, kbmax, j1, jj2
 LOGICAL(LGT) :: isok
 
 ierr = 0
@@ -352,6 +353,12 @@ DO i = 1, nrow
       jj2 = ncol + 1
     END IF
 
+    ! kc is the next free slot; stop before writing past nzmax
+    IF (kc .GT. nzmax) THEN
+      ierr = i
+      RETURN
+    END IF
+
     IF (j1 .EQ. jj2) THEN
       c(kc) = a(ka) + s * b(kb)
       jc(kc) = j1
@@ -368,11 +375,6 @@ DO i = 1, nrow
       c(kc) = s * b(kb)
       kb = kb + 1
       kc = kc + 1
-    END IF
-
-    IF (kc .GT. nzmax) THEN
-      ierr = i
-      RETURN
     END IF
   END DO
 END DO

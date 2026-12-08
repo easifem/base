@@ -60,42 +60,78 @@ INTEGER(I4B), PARAMETER :: CONST_MIN_NODES_FACE = 3
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 Aug 2022
-! summary: Returns the total number of degree of freedom for a
-! lagrange polynomial on Prism
+! date: 2022-08-14
+! summary: Returns the number of degrees of freedom (DOF) of a Lagrange
+! polynomial on a prism.
+!
+! This function returns the total number of DOF of the element.
+! This includes the DOF on vertices, edges, faces and in the cell.
+!
+! @note
+! `baseContinuity` and `baseInterpolation` are not used.
+! The result depends on `order` only.
+! @endnote
+!
+! Formula:
+!   $$ ans = \frac{(order+1)^2 (order+2)}{2} $$
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/GetTotalDOF_Prism_test_1.F90)
+!
+! See also: [[LagrangeDOF_Prism]], [[GetTotalInDOF_Prism]]
 
 INTERFACE
   MODULE PURE FUNCTION GetTotalDOF_Prism(order, baseContinuity, &
                                          baseInterpolation) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
+    !! order of the polynomial
     CHARACTER(*), INTENT(IN) :: baseContinuity
+    !! continuity of the basis functions, not used
     CHARACTER(*), INTENT(IN) :: baseInterpolation
+    !! basis function family, not used
     INTEGER(I4B) :: ans
+    !! total number of DOF
   END FUNCTION GetTotalDOF_Prism
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                       LagrangeInDOF_Prism
+!                                                       GetTotalInDOF_Prism
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 Aug 2022
-! summary:         Returns the total number of degree of freedom for a
-! lagrange polynomial on an edge of a Prism
+! date: 2022-08-14
+! summary: Returns the number of DOF of a Lagrange polynomial that lie
+! strictly inside a prism.
 !
-!# Introduction
+! These DOF belong to the cell.
+! They do not lie on a vertex, an edge or a face.
 !
-!- Returns the total number of degree of freedom for a
-! lagrange polynomial on an edge of a Prism
-!- These dof are strictly inside the Prism
+! @note
+! `baseContinuity` and `baseInterpolation` are not used.
+! The result depends on `order` only.
+! @endnote
+!
+! Formula:
+!   $$ ans = \frac{(order-1)^2 (order-2)}{2} $$
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/GetTotalInDOF_Prism_test_1.F90)
+!
+! See also: [[LagrangeInDOF_Prism]], [[GetTotalDOF_Prism]]
 
 INTERFACE
   MODULE PURE FUNCTION GetTotalInDOF_Prism(order, baseContinuity, &
                                            baseInterpolation) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
+    !! order of the polynomial
     CHARACTER(*), INTENT(IN) :: baseContinuity
+    !! continuity of the basis functions, not used
     CHARACTER(*), INTENT(IN) :: baseInterpolation
+    !! basis function family, not used
     INTEGER(I4B) :: ans
+    !! number of DOF inside the cell
   END FUNCTION GetTotalInDOF_Prism
 END INTERFACE
 
@@ -105,15 +141,31 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-07
-! summary:  This function returns the edge connectivity of Prism
+! summary: Returns the vertex numbers of the 9 edges of a prism.
+!
+! Column `j` of the result holds the two local vertex numbers of edge `j`.
+!
+! @note
+! `baseInterpol` and `baseContinuity` are not used.
+! The result is the same for every basis family.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/EdgeConnectivity_Prism_test_1.F90)
+!
+! See also: [[GetEdgeConnectivity_Prism]]
 
 INTERFACE
   MODULE PURE FUNCTION EdgeConnectivity_Prism( &
     & baseInterpol,  &
     & baseContinuity) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: baseInterpol
+    !! basis function family, not used
     CHARACTER(*), INTENT(IN) :: baseContinuity
+    !! continuity of the basis functions, not used
     INTEGER(I4B) :: ans(2, CONST_tEDGES)
+    !! edge connectivity, `ans(:, j)` holds the vertices of edge `j`
   END FUNCTION EdgeConnectivity_Prism
 END INTERFACE
 
@@ -123,18 +175,36 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2023-08-10
-! summary:  This function returns the facet-connectivity of Prism
+! summary: Returns the facet connectivity of the 5 faces of a prism.
+!
+! Column `j` of the result describes face `j`.
+! Faces 1 and 5 are triangles.
+! Faces 2, 3 and 4 are quadrangles.
+! For a triangle, the unused last entry of the column is 0.
+!
+! @note
+! `baseInterpol` and `baseContinuity` are not used.
+! The result is the same for every basis family.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/FacetConnectivity_Prism_test_1.F90)
+!
+! See also: [[GetFaceConnectivity_Prism]]
 
 INTERFACE
   MODULE PURE FUNCTION FacetConnectivity_Prism( &
     & baseInterpol, &
     & baseContinuity) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: baseInterpol
+    !! basis function family, not used
     CHARACTER(*), INTENT(IN) :: baseContinuity
+    !! continuity of the basis functions, not used
     INTEGER(I4B) :: ans(2 + CONST_MAX_NODES_FACE, CONST_tFACES)
-    !! ans(1, iface) contains the total nodes in facet (iface)
-    !! ans(2, iface) contains the integer name of facet element
-    !! ans(3:2+ans(1,iface), iface ) contains the node numbers
+    !! `ans(1, iface)` is the number of nodes of facet `iface`.
+    !! `ans(2, iface)` is the integer name of the facet element.
+    !! `ans(3:2+ans(1, iface), iface)` are the node numbers.
   END FUNCTION FacetConnectivity_Prism
 END INTERFACE
 
@@ -144,18 +214,25 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-03
-! summary:  Returns the coordinate of reference element
+! summary: Returns the reference element domain of a prism as a string.
+!
+! @warning
+! This function is not implemented yet.
+! It prints a "work in progress" message to `stderr`.
+! It returns an undefined string.
+! @endwarning
 
 INTERFACE
   MODULE FUNCTION RefElemDomain_Prism(baseContinuity, baseInterpol) &
     & RESULT(ans)
     CHARACTER(*), INTENT(IN) :: baseContinuity
-    !! Cointinuity (conformity) of basis functions
+    !! Continuity (conformity) of basis functions
     !! "H1", "HDiv", "HCurl", "DG"
     CHARACTER(*), INTENT(IN) :: baseInterpol
     !! Basis function family for Interpolation
     !! Lagrange, Hierarchy, Serendipity, Hermit, Orthogonal
     TYPE(String) :: ans
+    !! reference element domain; not set yet
   END FUNCTION RefElemDomain_Prism
 END INTERFACE
 
@@ -164,13 +241,21 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 Aug 2022
-! summary:         Returns the degree of monomials for Lagrange polynomials
+! date: 2022-08-18
+! summary: Returns the degrees of the monomials of a Lagrange polynomial
+! on a prism.
+!
+! @warning
+! This function is not implemented yet (issue 164).
+! It leaves `ans` unallocated.
+! @endwarning
 
 INTERFACE
   MODULE PURE FUNCTION LagrangeDegree_Prism(order) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
+    !! order of the polynomial
     INTEGER(I4B), ALLOCATABLE :: ans(:, :)
+    !! monomial degrees
   END FUNCTION LagrangeDegree_Prism
 END INTERFACE
 
@@ -179,14 +264,27 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 Aug 2022
-! summary:         Returns the total number of degree of freedom for a
-! lagrange polynomial on Prism
+! date: 2022-08-14
+! summary: Returns the number of DOF of a Lagrange polynomial on a prism.
+!
+! This function returns the total number of DOF of the element.
+! This includes the DOF on vertices, edges, faces and in the cell.
+!
+! Formula:
+!   $$ ans = \frac{(order+1)^2 (order+2)}{2} $$
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeDOF_Prism_test_1.F90)
+!
+! See also: [[GetTotalDOF_Prism]], [[LagrangeInDOF_Prism]]
 
 INTERFACE
   MODULE PURE FUNCTION LagrangeDOF_Prism(order) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
+    !! order of the polynomial
     INTEGER(I4B) :: ans
+    !! total number of DOF
   END FUNCTION LagrangeDOF_Prism
 END INTERFACE
 
@@ -195,20 +293,28 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 Aug 2022
-! summary:         Returns the total number of degree of freedom for a
-! lagrange polynomial in cell of Prism
+! date: 2022-08-14
+! summary: Returns the number of DOF of a Lagrange polynomial that lie
+! strictly inside a prism.
 !
-!# Introduction
+! These DOF belong to the cell.
+! They do not lie on a vertex, an edge or a face.
 !
-!- Returns the total number of degree of freedom for a
-! lagrange polynomial in cell of Prism
-!- These dof are strictly inside the Prism
+! Formula:
+!   $$ ans = \frac{(order-1)^2 (order-2)}{2} $$
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeInDOF_Prism_test_1.F90)
+!
+! See also: [[GetTotalInDOF_Prism]], [[LagrangeDOF_Prism]]
 
 INTERFACE
   MODULE PURE FUNCTION LagrangeInDOF_Prism(order) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
+    !! order of the polynomial
     INTEGER(I4B) :: ans
+    !! number of DOF inside the cell
   END FUNCTION LagrangeInDOF_Prism
 END INTERFACE
 
@@ -217,13 +323,14 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 14 Aug 2022
-! summary:         Returns equidistance points in Prism
+! date: 2022-08-14
+! summary: Returns the equidistant points that lie strictly inside a
+! prism.
 !
-!# Introduction
-!
-!- This function returns the equidistance points in Prism
-!- All points are inside the Prism
+! @warning
+! This function is not implemented yet.
+! It leaves `ans` unallocated.
+! @endwarning
 
 INTERFACE
   MODULE PURE FUNCTION EquidistanceInPoint_Prism(order, xij) &
@@ -244,17 +351,19 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 12 Aug 2022
-! summary:         Returns the nodal coordinates of higher order Prism element
+! date: 2022-08-12
+! summary: Returns the equidistant nodal coordinates of a higher order
+! prism element.
 !
-!# Introduction
+! Use the coordinates to build Lagrange polynomials.
+! The result has $x_{iJ}$ format, one column per point.
+! The node numbering follows the Gmsh convention.
 !
-!- This function returns the nodal coordinates of higher order
-! Prism element
-!- The coordinates are distributed uniformly
-!- These coordinates can be used to construct lagrange polynomials
-!- The returned coordinates are in $x_{iJ}$ format.
-!- The node numbering is according to Gmsh convention.
+! @warning
+! This function is not fully implemented yet (issue 160).
+! It allocates `ans` with 3 rows and `LagrangeDOF_Prism(order)` columns.
+! It does not fill in the coordinates.
+! @endwarning
 
 INTERFACE
   MODULE PURE FUNCTION EquidistancePoint_Prism(order, xij) RESULT(ans)
@@ -270,22 +379,36 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!
+!                                              EquidistancePoint_Prism_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-12
+! summary: Fills a preallocated array with equidistant nodal coordinates
+! of a higher order prism element.
+!
+! The routine sets `nrow` to 3 and `ncol` to `LagrangeDOF_Prism(order)`.
+! The routine does not allocate memory.
+!
+! @warning
+! This routine is not fully implemented yet (issue 160).
+! It sets `nrow` and `ncol` only.
+! It does not write the coordinates into `ans`.
+! @endwarning
+!
+! See also: [[EquidistancePoint_Prism]]
 
 INTERFACE
   MODULE PURE SUBROUTINE EquidistancePoint_Prism_(order, ans, nrow, ncol, &
                                                   xij)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order
+    !! order of the element
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! equidistance points in xij format
+    !! equidistant points in $x_{iJ}$ format
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns in ans
+    !! number of rows and columns of `ans` that hold points
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! coordinates of point 1 and point 2 in $x_{iJ}$ format
-    !! number of rows = nsd
-    !! number of cols = 3
+    !! coordinates of the vertices in $x_{iJ}$ format, not used
   END SUBROUTINE EquidistancePoint_Prism_
 END INTERFACE
 
@@ -294,22 +417,35 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 Aug 2022
-! summary: Interpolation point on Prism
+! date: 2022-08-18
+! summary: Returns the interpolation points on a prism.
+!
+! The function supports only `ipType = Equidistance`.
+! In that case it returns the result of
+! [[EquidistancePoint_Prism]].
+! For the Gauss-Legendre and Gauss-Chebyshev types, including the Lobatto
+! variants, the function does nothing.
+!
+! @warning
+! For every type other than `Equidistance`, `nodecoord` stays unallocated.
+! The equidistant points are not filled in yet (issue 160).
+! @endwarning
+!
+! See also: [[InterpolationPoint_Prism_]]
 
 INTERFACE
   MODULE FUNCTION InterpolationPoint_Prism(order, ipType, layout, &
                                    xij, alpha, beta, lambda) RESULT(nodecoord)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order
+    !! order of the polynomial
     INTEGER(I4B), INTENT(IN) :: ipType
     !! interpolation point type
     CHARACTER(*), INTENT(IN) :: layout
-    !!
+    !! layout of the points, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! coords of vertices in $x_{iJ}$ format
+    !! coordinates of the vertices in $x_{iJ}$ format
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
-    !! Jacobi and Ultraspherical parameters
+    !! Jacobi and Ultraspherical parameters, not used
     REAL(DFP), ALLOCATABLE :: nodecoord(:, :)
     !! interpolation points in $x_{iJ}$ format
   END FUNCTION InterpolationPoint_Prism
@@ -320,23 +456,32 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 18 Aug 2022
-! summary: Interpolation point on Prism
+! date: 2022-08-18
+! summary: Fills a preallocated array with interpolation points on a prism.
+!
+! @warning
+! This routine is not implemented yet.
+! It prints an error message to `stderr`.
+! It does not change `ans`, `nrow` or `ncol`.
+! @endwarning
+!
+! See also: [[InterpolationPoint_Prism]]
 
 INTERFACE
   MODULE SUBROUTINE InterpolationPoint_Prism_(order, ipType, ans, &
                                  nrow, ncol, layout, xij, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order
+    !! order of the polynomial
     INTEGER(I4B), INTENT(IN) :: ipType
-    !! Interpolation point type
+    !! interpolation point type
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! Interpolation points in $x_{iJ}$ format
+    !! interpolation points in $x_{iJ}$ format
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`
     CHARACTER(*), INTENT(IN) :: layout
-    !!
+    !! layout of the points, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! coords of vertices in $x_{iJ}$ format
+    !! coordinates of the vertices in $x_{iJ}$ format
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
     !! Jacobi and Ultraspherical parameters
   END SUBROUTINE InterpolationPoint_Prism_
@@ -346,14 +491,25 @@ END INTERFACE
 !                                                  LagrangeCoeff_Prism
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Returns the coefficients of the `i`th Lagrange polynomial from
+! the interpolation points.
+!
+! The function builds the Vandermonde matrix `V` at the points `xij`.
+! It then solves `V c = e_i` for the coefficients `c`.
+! Here `e_i` is the `i`th unit vector.
+!
+! See also: [[LagrangeCoeff_Prism1_]], [[LagrangeCoeff_Prism2]]
+
 INTERFACE LagrangeCoeff_Prism
   MODULE FUNCTION LagrangeCoeff_Prism1(order, i, xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! order of the polynomial
     INTEGER(I4B), INTENT(IN) :: i
-    !! ith coefficients for lagrange polynomial
+    !! index of the Lagrange polynomial, 1 to `SIZE(xij, 2)`
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! points in xij format, size(xij,2)
+    !! interpolation points in $x_{iJ}$ format, one column per point
     REAL(DFP) :: ans(SIZE(xij, 2))
     !! coefficients
   END FUNCTION LagrangeCoeff_Prism1
@@ -363,17 +519,37 @@ END INTERFACE LagrangeCoeff_Prism
 !                                                   LagrangeCoeff_Prism
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Returns the coefficients of the `i`th Lagrange polynomial from
+! the Vandermonde matrix.
+!
+! The coefficients `c` solve `V c = e_i`.
+! Here `V` is the Vandermonde matrix and `e_i` is the `i`th unit vector.
+! The routine factorizes a copy of `v`, so `v` stays unchanged.
+!
+! @note
+! `isVandermonde` only selects this specific procedure.
+! The routine ignores its value.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeCoeff_Prism_test_1.F90)
+!
+! See also: [[LagrangeCoeff_Prism2_]], [[LagrangeCoeff_Prism3]]
+
 INTERFACE LagrangeCoeff_Prism
   MODULE FUNCTION LagrangeCoeff_Prism2(order, i, v, isVandermonde) &
     & RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial, it should be SIZE(v,2)-1
+    !! order of the polynomial, `SIZE(v, 1)` is the number of DOF
     INTEGER(I4B), INTENT(IN) :: i
-    !! coefficient for ith lagrange polynomial
+    !! index of the Lagrange polynomial, 1 to `SIZE(v, 1)`
     REAL(DFP), INTENT(IN) :: v(:, :)
-    !! vandermonde matrix size should be (order+1,order+1)
+    !! Vandermonde matrix, square
     LOGICAL(LGT), INTENT(IN) :: isVandermonde
-    !! This is just to resolve interface issue
+    !! only used to select this procedure, not read
     REAL(DFP) :: ans(SIZE(v, 1))
     !! coefficients
   END FUNCTION LagrangeCoeff_Prism2
@@ -383,16 +559,32 @@ END INTERFACE LagrangeCoeff_Prism
 !                                                  LagrangeCoeff_Prism
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Returns the coefficients of the `i`th Lagrange polynomial from
+! the LU factors of the Vandermonde matrix.
+!
+! The coefficients `c` solve `V c = e_i`.
+! Here `V` is the Vandermonde matrix and `e_i` is the `i`th unit vector.
+! Pass the LU factors of `V` in `v` and the pivot array in `ipiv`.
+! Both come from `GetLU`.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeCoeff_Prism_test_1.F90)
+!
+! See also: [[LagrangeCoeff_Prism3_]], [[LagrangeCoeff_Prism2]]
+
 INTERFACE LagrangeCoeff_Prism
   MODULE FUNCTION LagrangeCoeff_Prism3(order, i, v, ipiv) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial, it should be SIZE(x,2)-1
+    !! order of the polynomial, `SIZE(v, 1)` is the number of DOF
     INTEGER(I4B), INTENT(IN) :: i
-    !! ith coefficients for lagrange polynomial
+    !! index of the Lagrange polynomial, 1 to `SIZE(v, 1)`
     REAL(DFP), INTENT(INOUT) :: v(:, :)
-    !! LU decomposition of vandermonde matrix
+    !! LU factors of the Vandermonde matrix, square
     INTEGER(I4B), INTENT(IN) :: ipiv(:)
-    !! inverse pivoting mapping, compes from LU decomposition
+    !! pivot array from the LU factorization
     REAL(DFP) :: ans(SIZE(v, 1))
     !! coefficients
   END FUNCTION LagrangeCoeff_Prism3
@@ -402,20 +594,31 @@ END INTERFACE LagrangeCoeff_Prism
 !                                                  LagrangeCoeff_Prism
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Returns the coefficients of all Lagrange polynomials on a prism.
+!
+! The result is the inverse of the Vandermonde matrix at the points `xij`.
+! Column `j` holds the coefficients of the `j`th Lagrange polynomial.
+!
+! @note
+! The routine ignores `basisType`, `refPrism`, `alpha`, `beta` and
+! `lambda`.
+! @endnote
+!
+! See also: [[LagrangeCoeff_Prism1]], [[LagrangeCoeff_Prism4_]]
+
 INTERFACE LagrangeCoeff_Prism
   MODULE FUNCTION LagrangeCoeff_Prism4(order, xij, basisType, &
                                     refPrism, alpha, beta, lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! order of the polynomial
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! points in xij format, size(xij,2)
+    !! interpolation points in $x_{iJ}$ format, one column per point
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials
-    !! Jacobi (Dubiner)
-    !! Heirarchical
+    !! basis type: monomials, Jacobi (Dubiner) or hierarchical
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPrism
-    !! UNIT * default
-    !! BIUNIT
+    !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -423,90 +626,162 @@ INTERFACE LagrangeCoeff_Prism
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
     !! Ultraspherical polynomial parameter
     REAL(DFP) :: ans(SIZE(xij, 2), SIZE(xij, 2))
-    !! coefficients
+    !! coefficients, one column per Lagrange polynomial
   END FUNCTION LagrangeCoeff_Prism4
 END INTERFACE LagrangeCoeff_Prism
 
 !----------------------------------------------------------------------------
-!
+!                                                  LagrangeCoeff_Prism1_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Computes the coefficients of the `i`th Lagrange polynomial from
+! the interpolation points.
+!
+! The routine builds the Vandermonde matrix `V` at the points `xij`.
+! It then solves `V c = e_i` for the coefficients `c`.
+! Here `e_i` is the `i`th unit vector.
+! The routine writes `c` into the first `tsize` entries of `ans`.
+! It does not touch the other entries of `ans`.
+!
+! The routine does not allocate memory.
+!
+! See also: [[LagrangeCoeff_Prism1]], [[LagrangeCoeff_Prism2_]]
 
 INTERFACE LagrangeCoeff_Prism_
   MODULE SUBROUTINE LagrangeCoeff_Prism1_(order, i, xij, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! order of the polynomial
     INTEGER(I4B), INTENT(IN) :: i
-    !! ith coefficients for lagrange polynomial
+    !! index of the Lagrange polynomial, 1 to `SIZE(xij, 2)`
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! points in xij format, size(xij,2)
+    !! interpolation points in $x_{iJ}$ format, one column per point
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(SIZE(xij, 2))
-    !! coefficients
+    !! coefficients, at least `SIZE(xij, 2)` entries
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of coefficients written, `SIZE(xij, 2)`
   END SUBROUTINE LagrangeCoeff_Prism1_
 END INTERFACE LagrangeCoeff_Prism_
 
 !----------------------------------------------------------------------------
-!
+!                                                  LagrangeCoeff_Prism2_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Computes the coefficients of the `i`th Lagrange polynomial from
+! the Vandermonde matrix.
+!
+! The coefficients `c` solve `V c = e_i`.
+! Here `V` is the Vandermonde matrix and `e_i` is the `i`th unit vector.
+! The routine writes `c` into the first `tsize` entries of `ans`.
+! It does not touch the other entries of `ans`.
+!
+! The routine factorizes a copy of `v`, so `v` stays unchanged.
+! The routine does not allocate memory.
+!
+! @note
+! `isVandermonde` only selects this specific procedure.
+! The routine ignores its value.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeCoeff_Prism__test_1.F90)
+!
+! See also: [[LagrangeCoeff_Prism2]], [[LagrangeCoeff_Prism3_]]
 
 INTERFACE LagrangeCoeff_Prism_
   MODULE SUBROUTINE LagrangeCoeff_Prism2_(order, i, v, isVandermonde, &
                                           ans, tsize)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial, it should be SIZE(v,2)-1
+    !! order of the polynomial, `SIZE(v, 1)` is the number of DOF
     INTEGER(I4B), INTENT(IN) :: i
-    !! coefficient for ith lagrange polynomial
+    !! index of the Lagrange polynomial, 1 to `SIZE(v, 1)`
     REAL(DFP), INTENT(IN) :: v(:, :)
-    !! vandermonde matrix size should be (order+1,order+1)
+    !! Vandermonde matrix, square
     LOGICAL(LGT), INTENT(IN) :: isVandermonde
-    !! This is just to resolve interface issue
+    !! only used to select this procedure, not read
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    ! ans(SIZE(v, 1))
-    !! coefficients
+    !! coefficients, at least `SIZE(v, 1)` entries
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of coefficients written, `SIZE(v, 1)`
   END SUBROUTINE LagrangeCoeff_Prism2_
 END INTERFACE LagrangeCoeff_Prism_
 
 !----------------------------------------------------------------------------
-!
+!                                                  LagrangeCoeff_Prism3_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Computes the coefficients of the `i`th Lagrange polynomial from
+! the LU factors of the Vandermonde matrix.
+!
+! The coefficients `c` solve `V c = e_i`.
+! Here `V` is the Vandermonde matrix and `e_i` is the `i`th unit vector.
+! The routine writes `c` into the first `tsize` entries of `ans`.
+! It does not touch the other entries of `ans`.
+!
+! Pass the LU factors of `V` in `v` and the pivot array in `ipiv`.
+! Both come from `GetLU`.
+! The routine does not allocate memory.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeCoeff_Prism__test_1.F90)
+!
+! See also: [[LagrangeCoeff_Prism3]], [[LagrangeCoeff_Prism2_]]
 
 INTERFACE LagrangeCoeff_Prism_
   MODULE SUBROUTINE LagrangeCoeff_Prism3_(order, i, v, ipiv, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial, it should be SIZE(x,2)-1
+    !! order of the polynomial, `SIZE(v, 1)` is the number of DOF
     INTEGER(I4B), INTENT(IN) :: i
-    !! ith coefficients for lagrange polynomial
+    !! index of the Lagrange polynomial, 1 to `SIZE(v, 1)`
     REAL(DFP), INTENT(INOUT) :: v(:, :)
-    !! LU decomposition of vandermonde matrix
+    !! LU factors of the Vandermonde matrix, square
     INTEGER(I4B), INTENT(IN) :: ipiv(:)
-    !! inverse pivoting mapping, compes from LU decomposition
+    !! pivot array from the LU factorization
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(SIZE(v, 1))
-    !! coefficients
+    !! coefficients, at least `SIZE(v, 1)` entries
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of coefficients written, `SIZE(v, 1)`
   END SUBROUTINE LagrangeCoeff_Prism3_
 END INTERFACE LagrangeCoeff_Prism_
 
 !----------------------------------------------------------------------------
-!
+!                                                    LagrangeCoeff_Prism_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-18
+! summary: Fills a preallocated matrix with the coefficients of all
+! Lagrange polynomials on a prism.
+!
+! The result is the inverse of the Vandermonde matrix at the points `xij`.
+! Column `j` holds the coefficients of the `j`th Lagrange polynomial.
+! The routine writes the matrix into `ans(1:nrow, 1:ncol)`.
+!
+! @note
+! The routine ignores `basisType`, `refPrism`, `alpha`, `beta` and
+! `lambda`.
+! @endnote
+!
+! See also: [[LagrangeCoeff_Prism4]]
 
 INTERFACE LagrangeCoeff_Prism_
   MODULE SUBROUTINE LagrangeCoeff_Prism4_(order, xij, basisType, &
                                refPrism, alpha, beta, lambda, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of polynomial
+    !! order of the polynomial
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! points in xij format, size(xij,2)
+    !! interpolation points in $x_{iJ}$ format, one column per point
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials
-    !! Jacobi (Dubiner)
-    !! Heirarchical
+    !! basis type: monomials, Jacobi (Dubiner) or hierarchical
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPrism
-    !! UNIT * default
-    !! BIUNIT
+    !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -514,9 +789,10 @@ INTERFACE LagrangeCoeff_Prism_
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
     !! Ultraspherical polynomial parameter
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! ans(SIZE(xij, 2), SIZE(xij, 2))
-    !! coefficients
+    !! coefficients, one column per Lagrange polynomial.
+    !! The size should be at least `SIZE(xij, 2)` by `SIZE(xij, 2)`.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`
   END SUBROUTINE LagrangeCoeff_Prism4_
 END INTERFACE LagrangeCoeff_Prism_
 
@@ -526,7 +802,17 @@ END INTERFACE LagrangeCoeff_Prism_
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-20
-! summary:  quadrature points on Prism
+! summary: Returns quadrature points on a prism from the order of the
+! integrand.
+!
+! The points should integrate a polynomial of degree `order` exactly.
+!
+! @note
+! This function is not implemented yet. It only reports the message
+! "Work in progress". The result is not allocated.
+! @endnote
+!
+! See also: [[QuadraturePoint_Prism2]]
 
 INTERFACE QuadraturePoint_Prism
   MODULE FUNCTION QuadraturePoint_Prism1(&
@@ -535,20 +821,16 @@ INTERFACE QuadraturePoint_Prism
     & refPrism, &
     & xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of integrand
+    !! order of the integrand
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type
-    !! currently this variable is not used
+    !! quadrature point type, currently not used
     CHARACTER(*), INTENT(IN) :: refPrism
-    !! Reference triangle
-    !! BIUNIT
-    !! UNIT
+    !! reference prism, `"UNIT"` or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of triangle.
-    !! The number of rows in xij should be  3.
-    !! The number of columns in xij should be 4
+    !! nodal coordinates of the prism.
+    !! It has 3 rows and 6 columns, one column per vertex.
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Quadrature points
+    !! quadrature points
   END FUNCTION QuadraturePoint_Prism1
 END INTERFACE QuadraturePoint_Prism
 
@@ -558,7 +840,18 @@ END INTERFACE QuadraturePoint_Prism
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-20
-! summary:  quadrature points on Prism
+! summary: Returns quadrature points on a prism from the number of
+! points.
+!
+! The argument `nips` gives the number of quadrature points.
+! The intended design uses economical rules for up to 79 points.
+!
+! @note
+! This function is not implemented yet. It only reports the message
+! "Work in progress". The result is not allocated.
+! @endnote
+!
+! See also: [[QuadraturePoint_Prism1]]
 
 INTERFACE QuadraturePoint_Prism
   MODULE FUNCTION QuadraturePoint_Prism2(&
@@ -567,23 +860,17 @@ INTERFACE QuadraturePoint_Prism
     & refPrism, &
     & xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: nips(1)
-    !! nips(1) .LE. 79, then we call
-    !! economical quadrature rules.
-    !! Otherwise, this routine will retport
-    !! error
+    !! number of quadrature points in `nips(1)`.
+    !! The intended limit is 79 points.
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type,
-    !! currently this variable is not used
+    !! quadrature point type, currently not used
     CHARACTER(*), INTENT(IN) :: refPrism
-    !! Reference triangle
-    !! BIUNIT
-    !! UNIT
+    !! reference prism, `"UNIT"` or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of triangle.
-    !! The number of rows in xij should be 3
-    !! The number of columns in xij should be 4
+    !! nodal coordinates of the prism.
+    !! It has 3 rows and 6 columns, one column per vertex.
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Quadrature points
+    !! quadrature points
   END FUNCTION QuadraturePoint_Prism2
 END INTERFACE QuadraturePoint_Prism
 
@@ -593,26 +880,32 @@ END INTERFACE QuadraturePoint_Prism
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-20
-! summary: Tensor based quadrature points on Prism
+! summary: Returns tensor-product quadrature points on a prism from the
+! order of the integrand.
+!
+! The rule is a tensor product of one-dimensional rules.
+!
+! @note
+! This function is not implemented yet. It only reports the message
+! "Work in progress". The result is not allocated.
+! @endnote
+!
+! See also: [[TensorQuadraturePoint_Prism2]]
 
 INTERFACE TensorQuadraturePoint_Prism
   MODULE FUNCTION TensorQuadraturePoint_Prism1(order, quadType, &
     & refPrism, xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of integrand
+    !! order of the integrand
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type
-    !! currently this variable is not used
+    !! quadrature point type, currently not used
     CHARACTER(*), INTENT(IN) :: refPrism
-    !! Reference triangle
-    !! BIUNIT
-    !! UNIT
+    !! reference prism, `"UNIT"` or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of triangle.
-    !! The number of rows in xij can be 4.
-    !! The number of columns in xij should be 4
+    !! nodal coordinates of the prism.
+    !! It has 3 rows and 6 columns, one column per vertex.
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Quadrature points
+    !! quadrature points
   END FUNCTION TensorQuadraturePoint_Prism1
 END INTERFACE TensorQuadraturePoint_Prism
 
@@ -622,7 +915,18 @@ END INTERFACE TensorQuadraturePoint_Prism
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-20
-! summary: Tensor based quadrature points
+! summary: Returns tensor-product quadrature points on a prism from the
+! number of points in each direction.
+!
+! The number of points in the x, y and z directions are `nipsx`, `nipsy`
+! and `nipsz`.
+!
+! @note
+! This function is not implemented yet. It only reports the message
+! "Work in progress". The result is not allocated.
+! @endnote
+!
+! See also: [[TensorQuadraturePoint_Prism1]]
 
 INTERFACE TensorQuadraturePoint_Prism
   MODULE FUNCTION TensorQuadraturePoint_Prism2( &
@@ -633,24 +937,20 @@ INTERFACE TensorQuadraturePoint_Prism
     & refPrism, &
     & xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: nipsx(1)
-    !! number of integration points in x direction
+    !! number of integration points in the x direction
     INTEGER(I4B), INTENT(IN) :: nipsy(1)
-    !! number of integration points in y direction
+    !! number of integration points in the y direction
     INTEGER(I4B), INTENT(IN) :: nipsz(1)
-    !! number of integration points in z direction
+    !! number of integration points in the z direction
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type
-    !! currently this variable is not used
+    !! quadrature point type, currently not used
     CHARACTER(*), INTENT(IN) :: refPrism
-    !! Reference triangle
-    !! BIUNIT
-    !! UNIT
+    !! reference prism, `"UNIT"` or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of triangle.
-    !! The number of rows in xij should be 3
-    !! The number of columns in xij should be 4
+    !! nodal coordinates of the prism.
+    !! It has 3 rows and 6 columns, one column per vertex.
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Quadrature points
+    !! quadrature points
   END FUNCTION TensorQuadraturePoint_Prism2
 END INTERFACE TensorQuadraturePoint_Prism
 
@@ -660,7 +960,17 @@ END INTERFACE TensorQuadraturePoint_Prism
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-23
-! summary:  Evaluate all Lagrange polynomials at several points
+! summary: Returns all Lagrange polynomials evaluated at one point.
+!
+! The result is a vector with one value per Lagrange polynomial.
+!
+! @note
+! The computation is not implemented yet. The function calls
+! `LagrangeEvalAll_Prism1_`, which only reports the message
+! "Work in progress". The result is not set.
+! @endnote
+!
+! See also: [[LagrangeEvalAll_Prism1_]], [[LagrangeEvalAll_Prism2]]
 
 INTERFACE LagrangeEvalAll_Prism
   MODULE FUNCTION LagrangeEvalAll_Prism1( &
@@ -675,37 +985,26 @@ INTERFACE LagrangeEvalAll_Prism
     & beta, &
     & lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of Lagrange polynomials
+    !! order of the Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(3)
-    !! point of evaluation
-    !! x(1) is x coord
-    !! x(2) is y coord
-    !! x(3) is z coord
+    !! evaluation point.
+    !! `x(1)` is the x coordinate.
+    !! `x(2)` is the y coordinate.
+    !! `x(3)` is the z coordinate.
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
-    !! Interpolation points
-    !! The number of rows in xij is 3
-    !! The number of columns in xij should be equal to total
-    !! degree of freedom
+    !! interpolation points, one column per point.
+    !! It has 3 rows.
+    !! The number of columns equals the number of degrees of freedom.
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPrism
-    !! UNIT *default
-    !! BIUNIT
+    !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! coefficient of Lagrange polynomials
+    !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be computed and returned
-    !! by this routine.
-    !! If firstCall is False, then coeff should be given, which will be
-    !! used.
-    !! Default value of firstCall is True
+    !! If true, the function computes `coeff`.
+    !! If false, the function uses the given `coeff`.
+    !! Default is true.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
-    !! Legendre
-    !! Lobatto
-    !! Chebyshev
-    !! Jacobi
-    !! Ultraspherical
-    !! Heirarchical
-    !! Orthogonal
+    !! basis type, default is monomials
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -713,7 +1012,7 @@ INTERFACE LagrangeEvalAll_Prism
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
     !! Ultraspherical parameter
     REAL(DFP) :: ans(SIZE(xij, 2))
-    !! Value of n+1 Lagrange polynomials at point x
+    !! values of the Lagrange polynomials at `x`
   END FUNCTION LagrangeEvalAll_Prism1
 END INTERFACE LagrangeEvalAll_Prism
 
@@ -721,45 +1020,50 @@ END INTERFACE LagrangeEvalAll_Prism
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date:  2023-07-23
+! summary: Fills a preallocated vector with all Lagrange polynomials
+! evaluated at one point.
+!
+! This routine does the same as [[LagrangeEvalAll_Prism1]], but it
+! writes into `ans` and returns the used size in `tsize`.
+!
+! @note
+! The computation is not implemented yet. The routine only reports the
+! message "Work in progress". It does not set `ans` or `tsize`.
+! @endnote
+!
+! See also: [[LagrangeEvalAll_Prism1]]
+
 INTERFACE LagrangeEvalAll_Prism_
   MODULE SUBROUTINE LagrangeEvalAll_Prism1_(order, x, xij, ans, tsize, &
                    refPrism, coeff, firstCall, basisType, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of Lagrange polynomials
+    !! order of the Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(3)
-    !! point of evaluation
-    !! x(1) is x coord
-    !! x(2) is y coord
-    !! x(3) is z coord
+    !! evaluation point.
+    !! `x(1)` is the x coordinate.
+    !! `x(2)` is the y coordinate.
+    !! `x(3)` is the z coordinate.
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
-    !! Interpolation points
-    !! The number of rows in xij is 3
-    !! The number of columns in xij should be equal to total
-    !! degree of freedom
+    !! interpolation points, one column per point.
+    !! It has 3 rows.
+    !! The number of columns equals the number of degrees of freedom.
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! Value of n+1 Lagrange polynomials at point x
+    !! values of the Lagrange polynomials at `x`.
+    !! The size should be at least `SIZE(xij, 2)`.
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! ans(SIZE(xij, 2))
+    !! number of entries written in `ans`, equal to `SIZE(xij, 2)`
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPrism
-    !! UNIT *default
-    !! BIUNIT
+    !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! coefficient of Lagrange polynomials
+    !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be computed and returned
-    !! by this routine.
-    !! If firstCall is False, then coeff should be given, which will be
-    !! used.
-    !! Default value of firstCall is True
+    !! If true, the routine computes `coeff`.
+    !! If false, the routine uses the given `coeff`.
+    !! Default is true.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
-    !! Legendre
-    !! Lobatto
-    !! Chebyshev
-    !! Jacobi
-    !! Ultraspherical
-    !! Heirarchical
-    !! Orthogonal
+    !! basis type, default is monomials
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -775,7 +1079,18 @@ END INTERFACE LagrangeEvalAll_Prism_
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-23
-! summary:  Evaluate all Lagrange polynomials at several points
+! summary: Returns all Lagrange polynomials evaluated at several points.
+!
+! The result is a matrix. Each row belongs to one evaluation point in `x`.
+! Each column belongs to one Lagrange polynomial.
+!
+! @note
+! The computation is not implemented yet. The function calls
+! `LagrangeEvalAll_Prism2_`, which only reports the message
+! "Work in progress". The result is not set.
+! @endnote
+!
+! See also: [[LagrangeEvalAll_Prism2_]], [[LagrangeEvalAll_Prism1]]
 
 INTERFACE LagrangeEvalAll_Prism
   MODULE FUNCTION LagrangeEvalAll_Prism2( &
@@ -803,20 +1118,13 @@ INTERFACE LagrangeEvalAll_Prism
     !! UNIT *default
     !! BIUNIT
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! Coefficient of Lagrange polynomials
+    !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be made
-    !! If firstCall is False, then coeff will be used
-    !! Default value of firstCall is True
+    !! If true, the function computes `coeff`.
+    !! If false, the function uses the given `coeff`.
+    !! Default is true.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
-    !! Legendre
-    !! Lobatto
-    !! Chebyshev
-    !! Jacobi
-    !! Ultraspherical
-    !! Heirarchical
-    !! Orthogonal
+    !! basis type, default is monomials
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -824,7 +1132,9 @@ INTERFACE LagrangeEvalAll_Prism
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
     !! Ultraspherical parameter
     REAL(DFP) :: ans(SIZE(x, 2), SIZE(xij, 2))
-    !! Value of n+1 Lagrange polynomials at point x
+    !! values of the Lagrange polynomials.
+    !! Row `i` is the evaluation point `i`.
+    !! Column `j` is the Lagrange polynomial `j`.
   END FUNCTION LagrangeEvalAll_Prism2
 END INTERFACE LagrangeEvalAll_Prism
 
@@ -832,34 +1142,50 @@ END INTERFACE LagrangeEvalAll_Prism
 !
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date:  2023-07-23
+! summary: Fills a preallocated matrix with all Lagrange polynomials
+! evaluated at several points.
+!
+! This routine does the same as [[LagrangeEvalAll_Prism2]], but it
+! writes into `ans` and returns the used size in `nrow` and `ncol`.
+!
+! @note
+! The computation is not implemented yet. The routine only reports the
+! message "Work in progress". It does not set `ans`, `nrow` or `ncol`.
+! @endnote
+!
+! See also: [[LagrangeEvalAll_Prism2]]
+
 INTERFACE LagrangeEvalAll_Prism_
   MODULE SUBROUTINE LagrangeEvalAll_Prism2_(order, x, xij, ans, nrow, ncol, &
                    refPrism, coeff, firstCall, basisType, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! Order of Lagrange polynomials
+    !! order of the Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(:, :)
-    !! Point of evaluation
-    !! x(1, :) is x coord
-    !! x(2, :) is y coord
-    !! x(3, :) is z coord
+    !! evaluation points, one column per point.
+    !! `x(1, :)` holds the x coordinates.
+    !! `x(2, :)` holds the y coordinates.
+    !! `x(3, :)` holds the z coordinates.
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
-    !! Interpolation points
+    !! interpolation points, one column per point
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! Value of n+1 Lagrange polynomials at point x
-    !! ans(SIZE(x, 2), SIZE(xij, 2))
+    !! values of the Lagrange polynomials.
+    !! Row `i` is the evaluation point `i`.
+    !! Column `j` is the Lagrange polynomial `j`.
+    !! The size should be at least `SIZE(x, 2)` by `SIZE(xij, 2)`.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns in ans
+    !! number of rows and columns written in `ans`
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPrism
-    !! UNIT *default
-    !! BIUNIT
+    !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! Coefficient of Lagrange polynomials
+    !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be made
-    !! If firstCall is False, then coeff will be used
-    !! Default value of firstCall is True
+    !! If true, the routine computes `coeff`.
+    !! If false, the routine uses the given `coeff`.
+    !! Default is true.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
+    !! basis type, default is monomials
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -875,7 +1201,19 @@ END INTERFACE LagrangeEvalAll_Prism_
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-23
-! summary:  GradientEvaluate all Lagrange polynomials at several points
+! summary: Returns the gradients of all Lagrange polynomials at several
+! points.
+!
+! This function returns the gradient of every Lagrange polynomial at
+! every point in `x`.
+!
+! @note
+! The computation is not implemented yet. It calls
+! `LagrangeGradientEvalAll_Prism1_`, which only reports the message
+! "Work in progress". The result is not set.
+! @endnote
+!
+! See also: [[LagrangeEvalAll_Prism1]]
 
 INTERFACE LagrangeGradientEvalAll_Prism
   MODULE FUNCTION LagrangeGradientEvalAll_Prism1( &
@@ -903,20 +1241,13 @@ INTERFACE LagrangeGradientEvalAll_Prism
     !! UNIT *default
     !! BIUNIT
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !!!! Coefficient of Lagrange polynomials
+    !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be made
-    !! If firstCall is False, then coeff will be used
-    !! Default value of firstCall is True
+    !! If true, the routine computes `coeff`.
+    !! If false, the routine uses the given `coeff`.
+    !! Default is true.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default
-    !! Legendre
-    !! Lobatto
-    !! Chebyshev
-    !! Jacobi
-    !! Ultraspherical
-    !! Heirarchical
-    !! Orthogonal
+    !! basis type, default is monomials
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -924,17 +1255,33 @@ INTERFACE LagrangeGradientEvalAll_Prism
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
     !! Ultraspherical parameter
     REAL(DFP) :: ans(SIZE(x, 2), SIZE(xij, 2), 3)
-    !! Value of gradient of nth order Lagrange polynomials at point x
-    !! The first index denotes point of evaluation
-    !! the second index denotes Lagrange polynomial number
-    !! The third index denotes the spatial dimension in which gradient is
-    !! computed
+    !! gradients of the Lagrange polynomials.
+    !! The first index is the evaluation point.
+    !! The second index is the Lagrange polynomial number.
+    !! The third index is the spatial direction.
   END FUNCTION LagrangeGradientEvalAll_Prism1
 END INTERFACE LagrangeGradientEvalAll_Prism
 
 !----------------------------------------------------------------------------
-!
+!                                      LagrangeGradientEvalAll_Prism_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2023-07-23
+! summary: Gets the gradients of all Lagrange polynomials at several
+! points, without allocating.
+!
+! This routine should write the gradient of every Lagrange
+! polynomial at every point of `x` into the preallocated array `ans`.
+! It should also return the extents used in `dim1`, `dim2` and `dim3`.
+!
+! @note
+! The computation is not implemented yet. The routine only prints the
+! message "Work in progress". It does not set `ans`, `dim1`, `dim2` or
+! `dim3`.
+! @endnote
+!
+! See also: [[LagrangeGradientEvalAll_Prism1]]
 
 INTERFACE LagrangeGradientEvalAll_Prism_
   MODULE SUBROUTINE LagrangeGradientEvalAll_Prism1_(order, x, xij, ans, &
@@ -950,25 +1297,22 @@ INTERFACE LagrangeGradientEvalAll_Prism_
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
     !! Interpolation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
-    !! Value of gradient of nth order Lagrange polynomials at point x
-    !! The first index denotes point of evaluation
-    !! the second index denotes Lagrange polynomial number
-    !! The third index denotes the spatial dimension in which gradient is
-    !! computed
+    !! gradients of the Lagrange polynomials.
+    !! The first index is the evaluation point.
+    !! The second index is the Lagrange polynomial number.
+    !! The third index is the spatial direction.
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
-    !! SIZE(x, 2), SIZE(xij, 2), 3
+    !! `SIZE(x, 2)`, `SIZE(xij, 2)` and 3
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPrism
-    !! UNIT *default
-    !! BIUNIT
+    !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
-    !! Coefficient of Lagrange polynomials
+    !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL :: firstCall
-    !! If firstCall is true, then coeff will be made
-    !! If firstCall is False, then coeff will be used
-    !! Default value of firstCall is True
+    !! If true, the routine computes `coeff`.
+    !! If false, the routine uses the given `coeff`.
+    !! Default is true.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomials *Default ! Legendre ! Lobatto ! Chebyshev ! Jacobi
-    !! Ultraspherical ! Heirarchical ! Orthogonal
+    !! basis type, default is monomials
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta

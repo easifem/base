@@ -22,7 +22,8 @@ USE ProductUtility, ONLY: OTimesTilda_
 USE FEVariable_Method, ONLY: FEVariableSize => Size
 USE FEVariable_Method, ONLY: FEVariableGetInterpolation_ => GetInterpolation_
 USE BaseType, ONLY: math => TypeMathOpt
-
+USE BaseType, ONLY: fevaropt => TypeFEVariableOpt
+USE InputUtility, ONLY: Input
 #ifdef DEBUG_VER
 USE Display_Method, ONLY: Display
 #endif
@@ -45,15 +46,20 @@ END PROCEDURE ForceVector1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE ForceVector_1
-! Define internal variable
 REAL(DFP) :: realval
 INTEGER(I4B) :: ips
+LOGICAL(LGT) :: isadd0
+REAL(DFP) :: scale0
 
 tsize = test%nns
-ans(1:tsize) = 0.0_DFP
+
+isadd0 = Input(option=addContribution, default=math%no)
+scale0 = Input(option=scale, default=math%one)
+IF (.NOT. isadd0) &
+  ans(1:tsize) = math%zero
 
 DO ips = 1, test%nips
-  realval = test%js(ips) * test%ws(ips) * test%thickness(ips)
+  realval = test%js(ips) * test%ws(ips) * test%thickness(ips) * scale0
   ans(1:tsize) = ans(1:tsize) + realval * test%N(1:tsize, ips)
 END DO
 
@@ -77,10 +83,14 @@ END PROCEDURE ForceVector2
 MODULE PROCEDURE ForceVector_2
 REAL(DFP) :: realval, T(0), cbar
 INTEGER(I4B) :: ips
+LOGICAL(LGT) :: isadd0
+REAL(DFP) :: scale0
 
 tsize = test%nns
 
-ans(1:tsize) = math%zero
+isadd0 = Input(option=addContribution, default=math%no)
+scale0 = Input(option=scale, default=math%one)
+IF (.NOT. isadd0) ans(1:tsize) = math%zero
 
 DO ips = 1, test%nips
   CALL FEVariableGetInterpolation_( &
@@ -88,7 +98,8 @@ DO ips = 1, test%nips
     timeIndx=math%one_i, T=T, nnt=math%zero_i, scale=math%one, &
     addContribution=math%no, ans=cbar)
 
-  realval = test%js(ips) * test%ws(ips) * test%thickness(ips) * cbar
+  realval = test%js(ips) * test%ws(ips) * test%thickness(ips) &
+    * cbar * scale0
 
   ans(1:tsize) = ans(1:tsize) + realval * test%N(1:tsize, ips)
 END DO
@@ -113,15 +124,21 @@ END PROCEDURE ForceVector3
 
 MODULE PROCEDURE ForceVector_3
 ! Define internal variable
-REAL(DFP) :: realval, cbar(3), T(0)
+REAL(DFP) :: realval, cbar(fevaropt%defaultVectorSize), T(0)
 INTEGER(I4B) :: ips, i1, i2
+LOGICAL(LGT) :: isadd0
+REAL(DFP) :: scale0
 
 nrow = FEVariableSize(c, 1)
 ncol = test%nns
-ans(1:nrow, 1:ncol) = 0.0_DFP
+
+isadd0 = Input(option=addContribution, default=math%no)
+scale0 = Input(option=scale, default=math%one)
+IF (.NOT. isadd0) &
+  ans(1:nrow, 1:ncol) = math%zero
 
 DO ips = 1, test%nips
-  realval = test%js(ips) * test%ws(ips) * test%thickness(ips)
+  realval = scale0 * test%js(ips) * test%ws(ips) * test%thickness(ips)
 
   CALL FEVariableGetInterpolation_( &
     obj=c, rank=crank, N=test%N, nns=test%nns, spaceIndx=ips, &
@@ -155,15 +172,20 @@ END PROCEDURE ForceVector4
 MODULE PROCEDURE ForceVector_4
 REAL(DFP) :: cbar(3, 3), realval, T(0)
 INTEGER(I4B) :: ips, i1, i2, i3
+LOGICAL(LGT) :: isadd0
+REAL(DFP) :: scale0
 
 dim1 = FEVariableSize(c, 1)
 dim2 = FEVariableSize(c, 2)
 dim3 = test%nns
 
-ans(1:dim1, 1:dim2, 1:dim3) = 0.0_DFP
+isadd0 = Input(option=addContribution, default=math%no)
+scale0 = Input(option=scale, default=math%one)
+IF (.NOT. isadd0) &
+  ans(1:dim1, 1:dim2, 1:dim3) = math%zero
 
 DO ips = 1, test%nips
-  realval = test%js(ips) * test%ws(ips) * test%thickness(ips)
+  realval = scale0 * test%js(ips) * test%ws(ips) * test%thickness(ips)
 
   CALL FEVariableGetInterpolation_( &
     obj=c, rank=crank, N=test%N, nns=test%nns, spaceIndx=ips, &
@@ -195,9 +217,15 @@ END PROCEDURE ForceVector5
 MODULE PROCEDURE ForceVector_5
 REAL(DFP) :: c1bar, c2bar, realval, T(0)
 INTEGER(I4B) :: ips
+LOGICAL(LGT) :: isadd0
+REAL(DFP) :: scale0
 
 tsize = test%nns
-ans(1:tsize) = 0.0_DFP
+
+isadd0 = Input(option=addContribution, default=math%no)
+scale0 = Input(option=scale, default=math%one)
+IF (.NOT. isadd0) &
+  ans(1:tsize) = math%zero
 
 DO ips = 1, test%nips
 
@@ -212,7 +240,7 @@ DO ips = 1, test%nips
     addContribution=math%no, ans=c2bar)
 
   realval = test%js(ips) * test%ws(ips) * test%thickness(ips) &
-    * c1bar * c2bar
+    * c1bar * c2bar * scale0
 
   ans(1:tsize) = ans(1:tsize) + realval * test%N(1:tsize, ips)
 END DO
@@ -239,10 +267,16 @@ MODULE PROCEDURE ForceVector_6
 ! Define internal variable
 REAL(DFP) :: realval, c1bar, c2bar(3), T(0)
 INTEGER(I4B) :: ips, i1, i2
+LOGICAL(LGT) :: isadd0
+REAL(DFP) :: scale0
 
 nrow = FEVariableSize(c2, 1)
 ncol = test%nns
-ans(1:nrow, 1:ncol) = 0.0_DFP
+
+isadd0 = Input(option=addContribution, default=math%no)
+scale0 = Input(option=scale, default=math%one)
+IF (.NOT. isadd0) &
+  ans(1:nrow, 1:ncol) = math%zero
 
 DO ips = 1, test%nips
 
@@ -256,7 +290,8 @@ DO ips = 1, test%nips
     timeIndx=math%one_i, T=T, nnt=math%zero_i, scale=math%one, &
     addContribution=math%no, ans=c2bar, tsize=i1)
 
-  realval = c1bar * test%js(ips) * test%ws(ips) * test%thickness(ips)
+  realval = c1bar * test%js(ips) * test%ws(ips) * test%thickness(ips) &
+    * scale0
 
   CALL OuterProd_(a=c2bar(1:nrow), b=test%N(1:ncol, ips), &
                   anscoeff=math%one, scale=realval, &
@@ -288,12 +323,18 @@ MODULE PROCEDURE ForceVector_7
 ! Define internal variable
 REAL(DFP) :: c2bar(3, 3), realval, c1bar, T(0)
 INTEGER(I4B) :: ips, i1, i2, i3
+LOGICAL(LGT) :: isadd0
+REAL(DFP) :: scale0
 
 ! main
 dim1 = FEVariableSize(c2, 1)
 dim2 = FEVariableSize(c2, 2)
 dim3 = test%nns
-ans(1:dim1, 1:dim2, 1:dim3) = math%zero
+
+isadd0 = Input(option=addContribution, default=math%no)
+scale0 = Input(option=scale, default=math%one)
+IF (.NOT. isadd0) &
+  ans(1:dim1, 1:dim2, 1:dim3) = math%zero
 
 DO ips = 1, test%nips
 
@@ -307,7 +348,8 @@ DO ips = 1, test%nips
     timeIndx=math%one_i, T=T, nnt=math%zero_i, scale=math%one, &
     addContribution=math%no, ans=c2bar, nrow=i1, ncol=i2)
 
-  realval = c1bar * test%js(ips) * test%ws(ips) * test%thickness(ips)
+  realval = c1bar * test%js(ips) * test%ws(ips) * test%thickness(ips) &
+    * scale0
 
   CALL OuterProd_(a=c2bar(1:dim1, 1:dim2), b=test%N(1:dim3, ips), &
                   anscoeff=math%one, scale=realval, &
@@ -334,12 +376,18 @@ MODULE PROCEDURE ForceVector_8
 ! Define internal variable
 INTEGER(I4B) :: ips
 REAL(DFP) :: realval
+LOGICAL(LGT) :: isadd0
+REAL(DFP) :: scale0
 
 tsize = test%nns
-ans(1:tsize) = 0.0_DFP
+
+isadd0 = Input(option=addContribution, default=math%no)
+scale0 = Input(option=scale, default=math%one)
+IF (.NOT. isadd0) ans(1:tsize) = math%zero
 
 DO ips = 1, test%nips
-  realval = test%js(ips) * test%ws(ips) * test%thickness(ips) * c(ips)
+  realval = test%js(ips) * test%ws(ips) * test%thickness(ips) * c(ips) * &
+    scale0
   ans(1:tsize) = ans(1:tsize) + realval * test%N(1:tsize, ips)
 END DO
 END PROCEDURE ForceVector_8
@@ -388,8 +436,8 @@ b = nns
 mynns = nns - tVertices
 
 CALL ForceVector_( &
-  N=N(a:b, :), js=js, ws=ws, thickness=thickness, nns=mynns, nips=nips, c=c, &
-  ans=ans, tsize=tsize)
+  N=N(a:b, :), js=js, ws=ws, thickness=thickness, nns=mynns, &
+  nips=nips, c=c, ans=ans, tsize=tsize)
 END PROCEDURE ForceVector_10
 
 !----------------------------------------------------------------------------
@@ -463,7 +511,7 @@ tsize = nns
 ans(1:tsize) = 0.0_DFP
 
 DO ips = 1, nips
-  realval = js(ips) * ws(ips) * thickness(ips) 
+  realval = js(ips) * ws(ips) * thickness(ips)
   ans(1:tsize) = ans(1:tsize) + realval * N(1:tsize, ips)
 END DO
 END PROCEDURE ForceVector_13
@@ -557,7 +605,85 @@ CALL ForceVector_( &
 END PROCEDURE ForceVector_16
 
 !----------------------------------------------------------------------------
-!
+!                                                        GravityForceVector_
 !----------------------------------------------------------------------------
+
+MODULE PROCEDURE GravityForceVector_1
+REAL(DFP) :: cbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize), &
+             realval, T(0), myvec(fevaropt%defaultMatrixSize)
+INTEGER(I4B) :: ips, cbar_i, cbar_j, nsd
+LOGICAL(LGT) :: isadd0
+REAL(DFP) :: scale0
+
+tsize = test%nns
+nsd = test%nsd
+isadd0 = Input(option=addContribution, default=math%no)
+scale0 = Input(option=scale, default=math%one)
+
+IF (.NOT. isadd0) ans(1:tsize) = math%zero
+
+DO ips = 1, test%nips
+
+  CALL FEVariableGetInterpolation_( &
+    obj=c, rank=crank, N=test%N, nns=test%nns, spaceIndx=ips, &
+    timeIndx=math%one_i, T=T, nnt=math%zero_i, scale=math%one, &
+    addContribution=math%no, ans=cbar, nrow=cbar_i, ncol=cbar_j)
+
+  myvec(1:cbar_i) = MATMUL(cbar(1:cbar_i, 1:cbar_j), gravity(1:cbar_j))
+
+  realval = test%js(ips) * test%ws(ips) * test%thickness(ips) &
+    * scale0
+
+  ans(1:tsize) = ans(1:tsize) &
+                 + realval * MATMUL( &
+                 test%dNdXt(1:tsize, 1:nsd, ips), &
+                 myvec(1:nsd))
+END DO
+
+END PROCEDURE GravityForceVector_1
+
+!----------------------------------------------------------------------------
+!                                                       InternalForceVector_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE InternalForceVector_1
+INTEGER(I4B) :: ips, ii, jj, nsd, nns
+INTEGER(I4B) :: indx(3, 3)
+REAL(DFP) :: realval, scale0
+LOGICAL(LGT) :: isAdd
+
+nsd = test%nsd
+nns = test%nns
+nrow = nns
+ncol = nsd
+
+isAdd = .FALSE.
+IF (PRESENT(addContribution)) isAdd = addContribution
+scale0 = 1.0_DFP
+IF (PRESENT(scale)) scale0 = scale
+
+IF (.NOT. isAdd) ans(1:nrow, 1:ncol) = 0.0_DFP
+
+SELECT CASE (nsd)
+CASE (1)
+  indx(1, 1) = 1
+CASE (2)
+  indx(1:2, 1:2) = RESHAPE([1, 3, 3, 2], [2, 2])
+CASE (3)
+  indx(1:3, 1:3) = RESHAPE([1, 4, 6, 4, 2, 5, 6, 5, 3], [3, 3])
+CASE DEFAULT
+END SELECT
+
+DO ips = 1, test%nips
+  realval = scale0 * test%ws(ips) * test%js(ips) * test%thickness(ips)
+  DO ii = 1, nsd
+    DO jj = 1, nsd
+      ans(1:nns, ii) = ans(1:nns, ii) + realval * &
+                       stress(indx(ii, jj), ips) * test%dNdXt(1:nns, jj, ips)
+    END DO
+  END DO
+END DO
+
+END PROCEDURE InternalForceVector_1
 
 END SUBMODULE Methods

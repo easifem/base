@@ -33,7 +33,7 @@
 !
 
 !> author: Vikas Sharma, Ph. D.
-! date: 13 Jul 2021
+! date: 2021-07-13
 ! summary: Input output related methods
 
 SUBMODULE(CSRSparsity_Method) GetMethods
@@ -94,6 +94,10 @@ CASE ("+", "-")
     ans = GetNNZ_Add_Subtract(nrow=nrow, ncol=ncol, ja=obj1%JA,  &
       & ia=obj1%IA, jb=obj2%JA, ib=obj2%IA)
   END IF
+CASE DEFAULT
+  ! Unsupported operation. The function is PURE, so it cannot print an
+  ! error message; it returns zero.
+  ans = 0
 END SELECT
 END PROCEDURE obj_GetNNZ_from_operation
 
@@ -266,17 +270,41 @@ END PROCEDURE obj_GetDiagonal1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetDiagonal2
-INTEGER(I4B) :: ii
+INTEGER(I4B) :: ii, offSet0
+INTEGER(I4B), ALLOCATABLE :: idiag0(:)
 
-IF (obj%isDiagStored) THEN
+offSet0 = INPUT(option=offSet, default=0)
+
+! obj%idiag holds the main diagonal only
+IF (offSet0 .NE. 0) THEN
+  CALL Reallocate(diag, obj%nrow, idiag0, obj%nrow)
+  CALL GetDIA( &
+    & obj%nrow,&
+    & obj%ncol,&
+    & 0,&
+    & A,&
+    & obj%JA,&
+    & obj%IA,&
+    & ii,&
+    & diag,&
+    & idiag0,&
+    & offSet0)
+  DEALLOCATE (idiag0)
+
+ELSE IF (obj%isDiagStored) THEN
 
   CALL Reallocate(diag, obj%nrow)
   DO ii = 1, SIZE(diag)
-    diag(ii) = A(obj%idiag(ii))
+    IF (obj%idiag(ii) .NE. 0) THEN
+      diag(ii) = A(obj%idiag(ii))
+    ELSE
+      diag(ii) = 0.0_DFP
+    END IF
   END DO
 
 ELSE
-  CALL Reallocate(diag, obj%nrow)
+  ! obj%idiag is not allocated if obj was not made by Initiate
+  CALL Reallocate(diag, obj%nrow, obj%idiag, obj%nrow)
   CALL GetDIA( &
     & obj%nrow,&
     & obj%ncol,&
@@ -287,7 +315,7 @@ ELSE
     & ii,&
     & diag,&
     & obj%idiag,&
-    & INPUT(option=offSet, default=0))
+    & offSet0)
   obj%isDiagStored = .TRUE.
 END IF
 

@@ -15,16 +15,33 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-05
+! summary: Miscellaneous helper routines.
+!
+! This module collects small helper routines that do not belong to
+! another utility module. They fall into these groups.
+!
+! - angle conversion: [[Radian]], [[Degrees]]
+! - nearest point search: [[Loc_NearestPoint]], [[SearchNearestCoord]]
+! - system helpers: [[ExecuteCommand]], [[GetUnitNo]]
+! - integer helpers: [[Factorial]], [[ARTH]]
+! - conversion to string: [[Int2Str]], [[Real2Str]]
+! - array helpers: [[OuterDiff]], [[IMAXLOC]], [[IMINLOC]]
+! - complex numbers: [[IMG]]
+! - safe inverse trigonometric functions: `Safe_ACOS`, `Safe_ASIN`
+
 MODULE MiscUtility
-USE GlobalData
+USE GlobalData, ONLY: DFP, I4B, LGT
+USE GlobalData, ONLY: REAL32, REAL64
 IMPLICIT NONE
 PRIVATE
 
-PUBLIC :: radian
+PUBLIC :: Radian
 PUBLIC :: Degrees
 PUBLIC :: SearchNearestCoord
 PUBLIC :: ExecuteCommand
-PUBLIC :: getUnitNo
+PUBLIC :: GetUnitNo
 PUBLIC :: Factorial
 PUBLIC :: Int2Str
 PUBLIC :: Real2Str
@@ -34,348 +51,656 @@ PUBLIC :: IMAXLOC
 PUBLIC :: IMINLOC
 PUBLIC :: IMG
 PUBLIC :: LOC_NearestPoint
-PUBLIC :: safe_ACOS
-PUBLIC :: safe_ASIN
+PUBLIC :: Safe_ACOS
+PUBLIC :: Safe_ASIN
 
 !----------------------------------------------------------------------------
-!                                                               Radian@MISC
-!----------------------------------------------------------------------------
-
-!> author: Dr. Vikas Sharma
-!
-! Convert degrees into radian
-
-INTERFACE
-  MODULE PURE FUNCTION radian_dfp(deg) RESULT(Ans)
-    REAL(DFP), INTENT(IN) :: deg
-    REAL(DFP) :: Ans
-  END FUNCTION
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                                               Radian@MISC
-!----------------------------------------------------------------------------
-
-!> author: Dr. Vikas Sharma
-!
-! Converts degrees into radian
-
-INTERFACE
-  MODULE PURE FUNCTION radian_int(deg) RESULT(Ans)
-    INTEGER(I4B), INTENT(IN) :: deg
-    REAL(DFP) :: Ans
-  END FUNCTION
-END INTERFACE
-
-INTERFACE radian
-  MODULE PROCEDURE radian_dfp, radian_int
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                                              Degrees@MISC
-!----------------------------------------------------------------------------
-
-!> author: Dr. Vikas Sharma
-!
-! This function converts radian into degrees
-! Belongs to `Degrees`
-
-INTERFACE
-  MODULE PURE FUNCTION degrees_dfp(rad) RESULT(Ans)
-    REAL(DFP), INTENT(IN) :: rad
-    REAL(DFP) :: Ans
-  END FUNCTION
-END INTERFACE
-
-INTERFACE Degrees
-  MODULE PROCEDURE degrees_dfp
-END INTERFACE Degrees
-
-!----------------------------------------------------------------------------
-!                                                                 @MISC
+!                                                                     Radian
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 3 April 2021
-! summary: Search the loc of nearest point to x in the array
+! date: 2022-08-05
+! summary: Converts an angle from degrees to radians.
 !
-!# Introduction
+! Returns the angle `deg` in radians.
 !
-! This subroutine search the location of nearest point to x in the
-! array of coordinates; Array
+! The argument can be a `REAL(DFP)` or an `INTEGER(I4B)` value.
+! The result is always `REAL(DFP)`.
 !
-! ## Usage
-! ```fortran
-! real( dfp ) :: xij( 2, 20 ), x( 2 )
-! integer( i4b ) :: id
+! Returns:
+!   Ans : REAL(DFP) - angle in radians
 !
-! call random_number( xij )
-! x = [11.0, 100.0]
-! xij( 1:2, 15 ) = x
-! id = searchNearestCoord(Array=xij, x=x)
-! call display( id==15, "test4:: " )
-!```
+! Formula:
+!   $$\mathrm{Ans} = \frac{\mathrm{deg}}{180}\,\pi$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Radian_test_1.F90)
+!
+! See also: [[Degrees]]
 
-INTERFACE
+INTERFACE Radian
+  MODULE PURE FUNCTION radian_dfp(deg) RESULT(Ans)
+    REAL(DFP), INTENT(IN) :: deg
+    !! angle in degrees
+    REAL(DFP) :: Ans
+    !! angle in radians
+  END FUNCTION radian_dfp
+
+  MODULE PURE FUNCTION radian_int(deg) RESULT(Ans)
+    INTEGER(I4B), INTENT(IN) :: deg
+    !! angle in degrees
+    REAL(DFP) :: Ans
+    !! angle in radians
+  END FUNCTION radian_int
+END INTERFACE Radian
+
+!----------------------------------------------------------------------------
+!                                                                    Degrees
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-05
+! summary: Converts an angle from radians to degrees.
+!
+! Returns the angle `rad` in degrees.
+!
+! It uses the same value of pi as [[Radian]]. Hence `Degrees(Radian(x))`
+! gives back `x`, up to rounding.
+!
+! Returns:
+!   Ans : REAL(DFP) - angle in degrees
+!
+! Formula:
+!   $$\mathrm{Ans} = \frac{\mathrm{rad}}{\pi}\,180$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Degrees_test_1.F90)
+!
+! See also: [[Radian]]
+
+INTERFACE Degrees
+  MODULE PURE FUNCTION degrees_dfp(rad) RESULT(Ans)
+    REAL(DFP), INTENT(IN) :: rad
+    !! angle in radians
+    REAL(DFP) :: Ans
+    !! angle in degrees
+  END FUNCTION degrees_dfp
+END INTERFACE Degrees
+
+!----------------------------------------------------------------------------
+!                                                           Loc_NearestPoint
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-04-03
+! summary: Returns the column of an array of points nearest to a point.
+!
+! Returns the index of the point in `Array` that is nearest to `x`.
+!
+! `Array` holds the points in xij format. Column `i` is the point
+! `Array(:, i)`. The function returns the column with the smallest
+! Euclidean distance to `x`. Points can have any number of coordinates.
+!
+! If several columns have the same distance, it returns the first one.
+!
+! @note
+! `SIZE(Array, 1)` must equal `SIZE(x)`. Otherwise the routine prints
+! an error message and stops the program.
+! @endnote
+!
+! Returns:
+!   id : INTEGER(I4B) - index of the nearest column
+!
+! Formula:
+!   $$\mathrm{id} = \arg\min_{i} \left\| \mathrm{Array}(:, i) - x
+!     \right\|_2$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Loc_NearestPoint_test_1.F90)
+! - [test 2](|base|Utility/examples/Loc_NearestPoint_test_2.F90)
+!
+! See also: [[SearchNearestCoord]]
+
+INTERFACE Loc_NearestPoint
   MODULE FUNCTION Loc_Nearest_Point(Array, x) RESULT(id)
     REAL(DFP), INTENT(IN) :: Array(:, :)
-  !! Nodal coordinates in XiJ format
+    !! points in xij format, one point per column,
+    !! `SIZE(Array, 1) = SIZE(x)`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! the point to search for
     INTEGER(I4B) :: id
-  END FUNCTION
-END INTERFACE
+    !! column of `Array` nearest to `x`
+  END FUNCTION Loc_Nearest_Point
+END INTERFACE Loc_NearestPoint
 
-INTERFACE LOC_NearestPoint
-  MODULE PROCEDURE Loc_Nearest_Point
-END INTERFACE LOC_NearestPoint
+!----------------------------------------------------------------------------
+!                                                         SearchNearestCoord
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-04-03
+! summary: Another name for Loc_NearestPoint.
+!
+! `SearchNearestCoord(Array, x)` is another name for
+! `Loc_NearestPoint(Array, x)`. It returns the index of the column of
+! `Array` nearest to `x`. The arguments are the same as in
+! [[Loc_NearestPoint]].
+!
+! Returns:
+!   id : INTEGER(I4B) - index of the nearest column
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/SearchNearestCoord_test_1.F90)
+!
+! See also: [[Loc_NearestPoint]]
 
 INTERFACE SearchNearestCoord
   MODULE PROCEDURE Loc_Nearest_Point
 END INTERFACE SearchNearestCoord
 
 !----------------------------------------------------------------------------
-!                                                        ExecuteCommand@MISC
+!                                                             ExecuteCommand
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         3 April 2021
-! summary:         This subroutine run a system commoand on terminal
-
-INTERFACE
-  MODULE SUBROUTINE exe_cmd(CMD, Str)
-    CHARACTER(LEN=*), INTENT(IN) :: CMD, Str
-  END SUBROUTINE
-END INTERFACE
+! date: 2021-04-03
+! summary: Runs a system command and waits for it to finish.
+!
+! Runs the system command `CMD` and waits for it to finish.
+!
+! If the system cannot run the command, the routine prints an error
+! message and stops the program.
+!
+! If `exitStat` is present, it returns the exit status of the command.
+! A failing command does not stop the program in this case.
+!
+! If `exitStat` is absent, a failing command is an error. The routine
+! then prints an error message and stops the program. A command fails
+! when its exit status is not 0.
+!
+! @note
+! The error messages contain `Str`. Use it to name the calling
+! routine. Pass an empty string if you do not need it.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/ExecuteCommand_test_1.F90)
 
 INTERFACE ExecuteCommand
-  MODULE PROCEDURE exe_cmd
+  MODULE SUBROUTINE exe_cmd(CMD, Str, exitStat)
+    CHARACTER(LEN=*), INTENT(IN) :: CMD
+    !! the command to run
+    CHARACTER(LEN=*), INTENT(IN) :: Str
+    !! extra text for the error messages
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: exitStat
+    !! exit status of the command
+  END SUBROUTINE exe_cmd
 END INTERFACE ExecuteCommand
 
 !----------------------------------------------------------------------------
-!                                                             getUnitNo@MISC
+!                                                                  GetUnitNo
 !----------------------------------------------------------------------------
 
-INTERFACE
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-05
+! summary: Returns a unit number that is not connected to a file.
+!
+! Returns a unit number that is not connected to a file.
+!
+! The function searches the unit numbers 10 to 1000. It returns the
+! first one that exists and is not connected. If it finds none, it
+! prints an error message and stops the program.
+!
+! @note
+! The function only finds a free unit. It does not open it. Open the
+! unit before you call `GetUnitNo` again. Otherwise you get the same
+! number.
+! @endnote
+!
+! Returns:
+!   ans : INTEGER(I4B) - a free unit number, `10 <= ans <= 1000`
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/GetUnitNo_test_1.F90)
+
+INTERFACE GetUnitNo
   MODULE FUNCTION getUnitNo_1() RESULT(ans)
     INTEGER(I4B) :: ans
+    !! a free unit number
   END FUNCTION getUnitNo_1
-END INTERFACE
-
-INTERFACE getUnitNo
-  MODULE PROCEDURE getUnitNo_1
-END INTERFACE getUnitNo
+END INTERFACE GetUnitNo
 
 !----------------------------------------------------------------------------
-!                                                             Factorial@MISC
+!                                                                  Factorial
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         3 April 2021
-! summary: This FUNCTION computes the factorial of an INTEGER
+! date: 2021-04-03
+! summary: Returns the factorial of an integer.
+!
+! Returns the factorial `N!` of an integer.
+!
+! The value `0!` is 1. For a negative `N` the function returns 0.
+!
+! @warning
+! The result is an `INTEGER(I4B)`. It overflows for `N > 12`.
+! Use `GAMMA(REAL(N + 1, DFP))` for larger `N`.
+! @endwarning
+!
+! Returns:
+!   Ans : INTEGER(I4B) - the factorial `N!`
+!
+! Formula:
+!   $$\mathrm{Ans} = N! = \prod_{k=1}^{N} k, \qquad 0! = 1$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Factorial_test_1.F90)
+! - [test 2](|base|Utility/examples/Factorial_test_2.F90)
 
 INTERFACE
-  MODULE PURE RECURSIVE FUNCTION Factorial(N) RESULT(Ans)
+  MODULE PURE FUNCTION Factorial(N) RESULT(Ans)
     INTEGER(I4B), INTENT(IN) :: N
+    !! the integer, `N <= 12`
     INTEGER(I4B) :: Ans
-  END FUNCTION
+    !! the factorial `N!`
+  END FUNCTION Factorial
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                               Int2STR@MISC
+!                                                                    Int2Str
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:         3 April 2021
-! summary:         Convert INTEGER  to  string
+! date: 2021-04-03
+! summary: Converts an integer to a string.
+!
+! Returns the integer `I` as a string.
+!
+! The digits start at the left. The result has length 15 and trailing
+! blanks. Use `TRIM(Int2Str(I))` to remove them.
+!
+! Returns:
+!   ans : CHARACTER(LEN=15) - the digits of `I`, left adjusted
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Int2Str_test_1.F90)
+!
+! See also: [[Real2Str]]
 
 INTERFACE
-  MODULE PURE FUNCTION Int2Str(I)
+  MODULE PURE FUNCTION Int2Str(I) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: I
-    CHARACTER(LEN=15) :: Int2Str
-  END FUNCTION
+    !! the integer
+    CHARACTER(LEN=15) :: ans
+    !! the digits of `I`, left adjusted
+  END FUNCTION Int2Str
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                              Real2Str@MISC
+!                                                                   Real2Str
 !----------------------------------------------------------------------------
 
-INTERFACE
-  MODULE FUNCTION SP2Str(I)
-    REAL(SP), INTENT(IN) :: I
-    CHARACTER(LEN=20) :: SP2Str
-  END FUNCTION
-END INTERFACE
-
-INTERFACE
-  MODULE FUNCTION DP2Str(I)
-    REAL(DP), INTENT(IN) :: I
-    CHARACTER(LEN=20) :: DP2Str
-  END FUNCTION
-END INTERFACE
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-05
+! summary: Converts a real number to a string.
+!
+! Returns the real number `I` as a string.
+!
+! The argument can be a single or a double precision real.
+! The function writes it with the format `G17.7`, starting at the left.
+! This gives 7 significant digits, for example `1.5` gives `"1.500000"`.
+!
+! Very large or very small values have an exponent.
+!
+! The result has length 20 and trailing blanks. Use `TRIM(Real2Str(I))`
+! to remove them.
+!
+! Returns:
+!   ans : CHARACTER(LEN=20) - `I` written as text, left adjusted
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Real2Str_test_1.F90)
+!
+! See also: [[Int2Str]]
 
 INTERFACE Real2Str
-  MODULE PROCEDURE SP2Str, DP2Str
+  MODULE PURE FUNCTION SP2Str(I) RESULT(ans)
+    REAL(REAL32), INTENT(IN) :: I
+    !! the real number, single precision
+    CHARACTER(LEN=20) :: ans
+    !! `I` written as text, left adjusted
+  END FUNCTION SP2Str
+
+  MODULE PURE FUNCTION DP2Str(I) RESULT(ans)
+    REAL(REAL64), INTENT(IN) :: I
+    !! the real number, double precision
+    CHARACTER(LEN=20) :: ans
+    !! `I` written as text, left adjusted
+  END FUNCTION DP2Str
 END INTERFACE Real2Str
 
 !----------------------------------------------------------------------------
 !                                                                       ARTH
 !----------------------------------------------------------------------------
 
-INTERFACE
-  MODULE PURE FUNCTION arth_r(first, increment, n)
-    REAL(SP), INTENT(IN) :: first, increment
-    INTEGER(I4B), INTENT(IN) :: n
-    REAL(SP) :: arth_r(n)
-  END FUNCTION
-END INTERFACE
-
-INTERFACE
-  MODULE PURE FUNCTION arth_d(first, increment, n)
-    REAL(DP), INTENT(IN) :: first, increment
-    INTEGER(I4B), INTENT(IN) :: n
-    REAL(DP) :: arth_d(n)
-  END FUNCTION
-END INTERFACE
-
-INTERFACE
-  MODULE PURE FUNCTION arth_i(first, increment, n)
-    INTEGER(I4B), INTENT(IN) :: first, increment, n
-    INTEGER(I4B) :: arth_i(n)
-  END FUNCTION
-END INTERFACE
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-05
+! summary: Returns an arithmetic progression.
+!
+! Returns the `n` terms `first, first + increment, ...` of an
+! arithmetic progression.
+!
+! The function works for `REAL(Real32)`, `REAL(Real64)` and
+! `INTEGER(I4B)`. If `n <= 0`, the result is empty.
+!
+! @note
+! For `n > 16`, the function builds the terms in doubling blocks. For
+! reals, the last digits can then differ slightly from
+! `first + (k - 1) * increment`.
+! @endnote
+!
+! Returns:
+!   ans : rank 1, same type as `first` - the progression, `SIZE = n`
+!
+! Formula:
+!   $$\mathrm{ans}_k = \mathrm{first} + (k - 1)\,\mathrm{increment},
+!     \qquad k = 1, \ldots, n$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/ARTH_test_1.F90)
+! - [test 2](|base|Utility/examples/ARTH_test_2.F90)
 
 INTERFACE ARTH
-  MODULE PROCEDURE arth_d, arth_i, arth_r
+  MODULE PURE FUNCTION arth_r(first, increment, n) RESULT(ans)
+    REAL(REAL32), INTENT(IN) :: first, increment
+    !! first term and step between two terms
+    INTEGER(I4B), INTENT(IN) :: n
+    !! number of terms
+    REAL(REAL32) :: ans(n)
+    !! the progression
+  END FUNCTION arth_r
+
+  MODULE PURE FUNCTION arth_d(first, increment, n) RESULT(ans)
+    REAL(REAL64), INTENT(IN) :: first, increment
+    !! first term and step between two terms
+    INTEGER(I4B), INTENT(IN) :: n
+    !! number of terms
+    REAL(REAL64) :: ans(n)
+    !! the progression
+  END FUNCTION arth_d
+
+  MODULE PURE FUNCTION arth_i(first, increment, n) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: first, increment, n
+    !! first term, step between two terms, and number of terms
+    INTEGER(I4B) :: ans(n)
+    !! the progression
+  END FUNCTION arth_i
 END INTERFACE ARTH
 
 !----------------------------------------------------------------------------
-!                                                             outerdiff@MISC
+!                                                                  OuterDiff
 !----------------------------------------------------------------------------
 
-INTERFACE
-  MODULE PURE FUNCTION outerdiff_r(a, b)
-    REAL(SP), DIMENSION(:), INTENT(IN) :: a, b
-    REAL(SP), DIMENSION(SIZE(a), SIZE(b)) :: outerdiff_r
-  END FUNCTION
-END INTERFACE
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-05
+! summary: Returns the outer difference of two vectors.
+!
+! Returns the matrix of all differences `a(i) - b(j)`.
+!
+! The function works for `REAL(Real32)`, `REAL(Real64)` and
+! `INTEGER(I4B)` vectors. The vectors `a` and `b` must have the same
+! type.
+!
+! Returns:
+!   ans : rank 2, same type as `a` - `SHAPE(ans) = [SIZE(a), SIZE(b)]`
+!
+! Formula:
+!   $$\mathrm{ans}_{ij} = a_i - b_j$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/OuterDiff_test_1.F90)
 
-INTERFACE
-  MODULE PURE FUNCTION outerdiff_d(a, b)
-    REAL(DP), DIMENSION(:), INTENT(IN) :: a, b
-    REAL(DP), DIMENSION(SIZE(a), SIZE(b)) :: outerdiff_d
-  END FUNCTION
-END INTERFACE
+INTERFACE OuterDiff
+  MODULE PURE FUNCTION OUTERDIFF_R(a, b) RESULT(ans)
+    REAL(REAL32), DIMENSION(:), INTENT(IN) :: a, b
+    !! the two vectors
+    REAL(REAL32), DIMENSION(SIZE(a), SIZE(b)) :: ans
+    !! the differences, `ans(i, j) = a(i) - b(j)`
+  END FUNCTION OUTERDIFF_R
 
-INTERFACE
-  MODULE PURE FUNCTION outerdiff_i(a, b)
+  MODULE PURE FUNCTION OUTERDIFF_D(a, b) RESULT(ans)
+    REAL(REAL64), DIMENSION(:), INTENT(IN) :: a, b
+    !! the two vectors
+    REAL(REAL64), DIMENSION(SIZE(a), SIZE(b)) :: ans
+    !! the differences, `ans(i, j) = a(i) - b(j)`
+  END FUNCTION OUTERDIFF_D
+
+  MODULE PURE FUNCTION OUTERDIFF_I(a, b) RESULT(ans)
     INTEGER(I4B), DIMENSION(:), INTENT(IN) :: a, b
-    INTEGER(I4B), DIMENSION(SIZE(a), SIZE(b)) :: outerdiff_i
-  END FUNCTION
-END INTERFACE
-
-INTERFACE outerdiff
-  MODULE PROCEDURE outerdiff_r, outerdiff_i, outerdiff_d
-END INTERFACE
+    !! the two vectors
+    INTEGER(I4B), DIMENSION(SIZE(a), SIZE(b)) :: ans
+    !! the differences, `ans(i, j) = a(i) - b(j)`
+  END FUNCTION OUTERDIFF_I
+END INTERFACE OuterDiff
 
 !----------------------------------------------------------------------------
-!                                                              IMAXLOC@MISC
+!                                                                    IMAXLOC
 !----------------------------------------------------------------------------
 
-INTERFACE
-  MODULE PURE FUNCTION imaxloc_r(arr)
-    REAL(DFP), INTENT(IN) :: arr(:)
-    INTEGER(I4B) :: imaxloc_r
-  END FUNCTION
-END INTERFACE
-
-INTERFACE
-  MODULE PURE FUNCTION imaxloc_i(iarr)
-    INTEGER(I4B), INTENT(IN) :: iarr(:)
-    INTEGER(I4B) :: imaxloc_i
-  END FUNCTION
-END INTERFACE
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-05
+! summary: Returns the index of the largest entry of a vector.
+!
+! Returns the index of the largest entry of a vector as a scalar.
+! This is the intrinsic `MAXLOC` for a rank 1 array, without the array
+! result.
+!
+! The function works for `REAL(DFP)` and `INTEGER(I4B)` vectors.
+!
+! If the largest value occurs more than once, the function returns the
+! first index. For an empty vector, it returns 0.
+!
+! Returns:
+!   ans : INTEGER(I4B) - index of the largest entry
+!
+! Formula:
+!   $$\mathrm{ans} = \min \{\, i : \mathrm{arr}_i = \max_j
+!     \mathrm{arr}_j \,\}$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/IMAXLOC_test_1.F90)
+!
+! See also: [[IMINLOC]]
 
 INTERFACE IMAXLOC
-  MODULE PROCEDURE imaxloc_r, imaxloc_i
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                                                 IMIN@MISC
-!----------------------------------------------------------------------------
-
-INTERFACE
-  MODULE FUNCTION iminloc_r(arr)
+  MODULE PURE FUNCTION IMAXLOC_R(arr) RESULT(ans)
     REAL(DFP), INTENT(IN) :: arr(:)
-    INTEGER(I4B) :: iminloc_r
-  END FUNCTION
-END INTERFACE
+    !! the vector
+    INTEGER(I4B) :: ans
+    !! index of the largest entry
+  END FUNCTION IMAXLOC_R
+
+  MODULE PURE FUNCTION IMAXLOC_I(iarr) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: iarr(:)
+    !! the vector
+    INTEGER(I4B) :: ans
+    !! index of the largest entry
+  END FUNCTION IMAXLOC_I
+END INTERFACE IMAXLOC
+
+!----------------------------------------------------------------------------
+!                                                                    IMINLOC
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-05
+! summary: Returns the index of the smallest entry of a vector.
+!
+! Returns the index of the smallest entry of a vector as a scalar.
+! This is the intrinsic `MINLOC` for a rank 1 array, without the array
+! result.
+!
+! The function works for `REAL(DFP)` and `INTEGER(I4B)` vectors.
+!
+! If the smallest value occurs more than once, the function returns the
+! first index. For an empty vector, it returns 0.
+!
+! Returns:
+!   ans : INTEGER(I4B) - index of the smallest entry
+!
+! Formula:
+!   $$\mathrm{ans} = \min \{\, i : \mathrm{arr}_i = \min_j
+!     \mathrm{arr}_j \,\}$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/IMINLOC_test_1.F90)
+! - [test 2](|base|Utility/examples/IMINLOC_test_2.F90)
+!
+! See also: [[IMAXLOC]]
 
 INTERFACE IMINLOC
-  MODULE PROCEDURE iminloc_r
+  MODULE PURE FUNCTION IMINLOC_R(arr) RESULT(ans)
+    REAL(DFP), INTENT(IN) :: arr(:)
+    !! the vector
+    INTEGER(I4B) :: ans
+    !! index of the smallest entry
+  END FUNCTION IMINLOC_R
+
+  MODULE PURE FUNCTION IMINLOC_I(iarr) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: iarr(:)
+    !! the vector
+    INTEGER(I4B) :: ans
+    !! index of the smallest entry
+  END FUNCTION IMINLOC_I
 END INTERFACE IMINLOC
 
 !----------------------------------------------------------------------------
-!                                                                      IMG
+!                                                                        IMG
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 5 March 2022
-! summary: Return imaginary part of complex value
+! date: 2022-03-05
+! summary: Returns the imaginary part of a complex number.
+!
+! Returns the imaginary part of `x`. It gives the same value as the
+! intrinsic `AIMAG(x)`.
+!
+! The function is elemental. It works for `COMPLEX(REAL32)` and
+! `COMPLEX(REAL64)`.
+!
+! Returns:
+!   ans : REAL, same kind as `x` - imaginary part of `x`
+!
+! Formula:
+!   $$x = a + b\,i \quad\Rightarrow\quad \mathrm{ans} = b$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/IMG_test_1.F90)
 
-INTERFACE
+INTERFACE IMG
   MODULE ELEMENTAL FUNCTION IMG_1(x) RESULT(ans)
     COMPLEX(REAL32), INTENT(IN) :: x
+    !! complex number
     REAL(REAL32) :: ans
+    !! imaginary part of `x`
   END FUNCTION IMG_1
-END INTERFACE
 
-INTERFACE IMG
-  MODULE PROCEDURE IMG_1
+  MODULE ELEMENTAL FUNCTION IMG_2(x) RESULT(ans)
+    COMPLEX(REAL64), INTENT(IN) :: x
+    !! complex number
+    REAL(REAL64) :: ans
+    !! imaginary part of `x`
+  END FUNCTION IMG_2
 END INTERFACE IMG
 
 !----------------------------------------------------------------------------
-!                                                                      IMG
+!                                                                  Safe_ACOS
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 5 March 2022
-! summary: Return imaginary part of complex value
+! date: 2022-08-05
+! summary: ACOS that clamps its argument to [-1, 1].
+!
+! Returns `ACOS(c)` after clamping `c` to the interval `[-1, 1]`.
+!
+! Round-off can push a cosine slightly above 1 or below -1. The
+! intrinsic `ACOS` then returns NaN. Clamping avoids this.
+!
+! The function is elemental.
+!
+! Returns:
+!   ans : REAL(DFP) - angle in `[0, pi]`
+!
+! Formula:
+!   $$\mathrm{ans} = \arccos\left(\min(\max(c, -1), 1)\right)$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Safe_ACOS_test_1.F90)
+!
+! See also: [[Safe_ASIN]]
 
 INTERFACE
-  MODULE ELEMENTAL FUNCTION IMG_2(x) RESULT(ans)
-    COMPLEX(REAL64), INTENT(IN) :: x
-    REAL(REAL64) :: ans
-  END FUNCTION IMG_2
-END INTERFACE
-
-INTERFACE IMG
-  MODULE PROCEDURE IMG_2
-END INTERFACE IMG
-
-!----------------------------------------------------------------------------
-!                                                                 safe_ACOS
-!----------------------------------------------------------------------------
-
-INTERFACE
-  MODULE ELEMENTAL FUNCTION safe_ACOS(c) RESULT(ans)
+  MODULE ELEMENTAL FUNCTION SAFE_ACOS(c) RESULT(ans)
     REAL(DFP), INTENT(IN) :: c
+    !! the cosine
     REAL(DFP) :: ans
-  END FUNCTION safe_ACOS
+    !! angle in `[0, pi]`
+  END FUNCTION SAFE_ACOS
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                                 safe_ASIN
+!                                                                  Safe_ASIN
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2022-08-05
+! summary: ASIN that clamps its argument to [-1, 1].
+!
+! Returns `ASIN(s)` after clamping `s` to the interval `[-1, 1]`.
+!
+! Round-off can push a sine slightly above 1 or below -1. The
+! intrinsic `ASIN` then returns NaN. Clamping avoids this.
+!
+! The function is elemental.
+!
+! Returns:
+!   ans : REAL(DFP) - angle in `[-pi/2, pi/2]`
+!
+! Formula:
+!   $$\mathrm{ans} = \arcsin\left(\min(\max(s, -1), 1)\right)$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/Safe_ASIN_test_1.F90)
+!
+! See also: [[Safe_ACOS]]
 
 INTERFACE
-  MODULE ELEMENTAL FUNCTION safe_ASIN(s) RESULT(ans)
+  MODULE ELEMENTAL FUNCTION SAFE_ASIN(s) RESULT(ans)
     REAL(DFP), INTENT(IN) :: s
+    !! the sine
     REAL(DFP) :: ans
-  END FUNCTION safe_ASIN
+    !! angle in `[-pi/2, pi/2]`
+  END FUNCTION SAFE_ASIN
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                            Factorial@MISC
+!
 !----------------------------------------------------------------------------
 
 END MODULE MiscUtility

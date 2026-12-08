@@ -1,5 +1,5 @@
 ! This program is a part of EASIFEM library
-! Copyright (C) 2020-2021  Vikas Sharma, Ph.D
+! Copyright (C) 2020-2021 Vikas Sharma, Ph.D
 !
 ! This program is free software: you can redistribute it and/or modify
 ! it under the terms of the GNU General Public License as published by
@@ -12,17 +12,30 @@
 ! GNU General Public License for more details.
 !
 ! You should have received a copy of the GNU General Public License
-! along with this program.  If not, see <https: //www.gnu.org/licenses/>
-!
+! along with this program.  If not, see <https://www.gnu.org/licenses/>
 
-!> author: Vikas Sharma, Ph. D.
-! date: 3 Aug 2022
-! summary: Utility related to UnscaledLobatto Polynomials is defined.
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Unscaled integrated Legendre basis utilities.
 !
-!{!pages/UnscaledLobattoPolynomialUtility.md!}
+! This module provides the unscaled Lobatto basis on the interval
+! `[-1, 1]`. It evaluates the basis and builds its zeros, monomial
+! expansions, gradients, mass matrix and stiffness matrix.
+!
+! The first two modes are the endpoint functions. The other modes vanish
+! at both endpoints. Their derivatives are Legendre polynomials.
+!
+! Unlike the scaled Lobatto interior modes, the derivative norms of these
+! modes are not one.
+!
+! Formula:
+! $$\psi_0=(1-x)/2,\quad\psi_1=(1+x)/2$$
+! $$\psi_n=(P_n-P_{n-2})/(2n-1),\quad n\ge2$$
 
 MODULE UnscaledLobattoPolynomialUtility
-USE GlobalData
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: UnscaledLobattoLeadingCoeff
@@ -35,6 +48,9 @@ PUBLIC :: UnscaledLobattoMonomialExpansion
 PUBLIC :: UnscaledLobattoGradientEvalAll
 PUBLIC :: UnscaledLobattoGradientEvalAll_
 PUBLIC :: UnscaledLobattoGradientEval
+PUBLIC :: UnscaledLobattoLaplacianEvalAll
+PUBLIC :: UnscaledLobattoLaplacianEvalAll_
+PUBLIC :: UnscaledLobattoLaplacianEval
 PUBLIC :: UnscaledLobattoMassMatrix
 PUBLIC :: UnscaledLobattoStiffnessMatrix
 
@@ -42,16 +58,42 @@ PUBLIC :: UnscaledLobattoStiffnessMatrix
 !                                               UnscaledLobattoLeadingCoeff
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Leading coefficient of UnscaledLobatto polynomial
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the coefficient of the highest power.
+!
+! Returns the leading coefficient of the polynomial of degree `n`.
+! For `n >= 2`, it is the Legendre leading coefficient divided by
+! `2n - 1`.
+!
+! @note
+! For `n=0` the function returns `0.5`, and for `n=1` it returns `-0.5`.
+! These signs do not match the endpoint functions. Use `n >= 2` for the
+! interior modes.
+! @endnote
+!
+! @warning
+! With 32-bit integers the result is wrong for `n >= 7`. The factorial of
+! `2n` does not fit in the integer kind.
+! @endwarning
+!
+! Returns:
+!   ans : REAL(DFP) - coefficient of `x^n`
+!
+! Formula:
+! $$p_n(x)=k_n x^n+\cdots$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLeadingCoeff_test_1.F90)
+!   with `n=2`
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoLeadingCoeff(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of UnscaledLobatto polynomial
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP) :: ans
-    !! answer
+    !! coefficient of the highest power
   END FUNCTION UnscaledLobattoLeadingCoeff
 END INTERFACE
 
@@ -60,14 +102,21 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
+! date: 2022-09-08
 ! summary: Square norm of UnscaledLobatto polynomial
 !
+! Returns the integral of the square of the polynomial of degree `n`
+! over `[-1, 1]`.
+!
+! For `n=0` and `n=1`, the value is `2/3`.
+! For `n >= 2`, the value is `4 / ((2n-3)(2n-1)(2n+1))`.
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoNormSQR(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP) :: ans
+    !! square of the norm
   END FUNCTION UnscaledLobattoNormSQR
 END INTERFACE
 
@@ -75,16 +124,40 @@ END INTERFACE
 !                                                       UnscaledLobattoZeros
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Returns zeros of UnscaledLobatto polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return Lobatto interpolation nodes.
+!
+! Returns `n` nodes on `[-1, 1]`, in increasing order.
+!
+! For `n >= 2`, the nodes are the `n` zeros of the polynomial of degree
+! `n`. The first node is `-1` and the last node is `1`.
+! The interior nodes are the roots of the Jacobi polynomial with
+! `alpha=1` and `beta=1` of degree `n-2`.
+!
+! @note
+! For `n=1`, the only node is `1`. The zero of the polynomial of degree
+! one is `-1`.
+! @endnote
+!
+! Returns:
+!   ans : REAL(DFP) - nodes, size `n`
+!
+! Formula:
+! $$z_1=-1,\quad z_n=1,\quad P_{n-2}^{(1,1)}(z_i)=0$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoZeros_test_1.F90)
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoZeros_test_2.F90)
+!   with several values of `n`
 
 INTERFACE
   MODULE FUNCTION UnscaledLobattoZeros(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! order of UnscaledLobatto polynomial, should be greater than equal to 2
+    !! number of nodes, `n >= 1`
     REAL(DFP) :: ans(n)
-    !!
+    !! nodes in increasing order
   END FUNCTION UnscaledLobattoZeros
 END INTERFACE
 
@@ -92,27 +165,30 @@ END INTERFACE
 !                                                        UnscaledLobattoEval
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate UnscaledLobatto polynomials from order = 0 to n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate one polynomial.
 !
-!# Introduction
+! Returns the value of the polynomial of degree `n` at the point `x`.
 !
-! Evaluate UnscaledLobatto polynomials from order = 0 to n at several points
+! Formula:
+! $$y=p_n(x)$$
 !
-!- N, the highest order polynomial to compute. Note that polynomials 0
-! through N will be computed.
-!- alpha, beta are parameters
-!- x: the point at which the polynomials are to be evaluated.
-!- ans(M,1:N+1), the values of the first N+1 UnscaledLobatto
-! polynomials at the point X.
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoEval_test_1.F90)
+!   compares scalar and vector calls
+!
+! See also: [[UnscaledLobattoEval2]]
 
 INTERFACE UnscaledLobattoEval
   MODULE PURE FUNCTION UnscaledLobattoEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans
-    !! Evaluate UnscaledLobatto polynomial of order n at point x
+    !! value of the polynomial at `x`
   END FUNCTION UnscaledLobattoEval1
 END INTERFACE UnscaledLobattoEval
 
@@ -120,28 +196,31 @@ END INTERFACE UnscaledLobattoEval
 !                                                          UnscaledLobattoEval
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate UnscaledLobatto polynomials from order = 0 to n at
-! several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate one polynomial.
 !
-!# Introduction
+! Returns the values of the polynomial of degree `n` at all points
+! in `x`.
 !
-! Evaluate UnscaledLobatto polynomials from order = 0 to n at several points
+! Formula:
+! $$y_i=p_n(x_i)$$
 !
-!- N, the highest order polynomial to compute. Note that polynomials 0
-! through N will be computed.
-!- alpha, beta are parameters
-!- x: the point at which the polynomials are to be evaluated.
-!- ans(M,1:N+1), the values of the first N+1 UnscaledLobatto polynomials at
-! the point X.
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoEval_test_1.F90)
+!   compares scalar and vector calls
+!
+! See also: [[UnscaledLobattoEval1]]
 
 INTERFACE UnscaledLobattoEval
   MODULE PURE FUNCTION UnscaledLobattoEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(SIZE(x))
-    !! Evaluate UnscaledLobatto polynomial of order n at point x
+    !! value of the polynomial at each point of `x`
   END FUNCTION UnscaledLobattoEval2
 END INTERFACE UnscaledLobattoEval
 
@@ -149,29 +228,30 @@ END INTERFACE UnscaledLobattoEval
 !                                                    UnscaledLobattoEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate UnscaledLobatto polynomials from order = 0 to n at
-! several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate polynomials through degree n.
 !
-!# Introduction
+! Evaluates the polynomials of degree 0 to `n` at the point `x`.
+! Entry `j+1` of the result holds the polynomial of degree `j`.
 !
-! Evaluate UnscaledLobatto polynomials from order = 0 to n at several points
+! Formula:
+! $$y_{j+1}=p_j(x),\quad 0\le j\le n$$
 !
-!- N, the highest order polynomial to compute. Note that polynomials 0
-! through N will be computed.
-!- alpha, beta are parameters
-!- x: the point at which the polynomials are to be evaluated.
-!- ans(M,1:N+1), the values of the first N+1 UnscaledLobatto polynomials at
-! the point X.
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoEvalAll_test_2.F90)
+!
+! See also: [[UnscaledLobattoEvalAll1_]]
 
 INTERFACE UnscaledLobattoEvalAll
   MODULE PURE FUNCTION UnscaledLobattoEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans(n + 1)
-    !! Evaluate UnscaledLobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! values of the polynomials of degree 0 to `n` at `x`
   END FUNCTION UnscaledLobattoEvalAll1
 END INTERFACE UnscaledLobattoEvalAll
 
@@ -179,15 +259,40 @@ END INTERFACE UnscaledLobattoEvalAll
 !                                                   UnscaledLobattoEvalAll_
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate polynomials through degree n.
+!
+! Evaluates the polynomials of degree 0 to `n` at the point `x`.
+! It writes the values into the preallocated array `ans`.
+!
+! The routine sets `tsize` to `n + 1`. Only `ans(1:tsize)` holds the
+! result. Entry `j+1` holds the polynomial of degree `j`.
+!
+! @note
+! `ans` must have at least `n + 1` entries.
+! @endnote
+!
+! Formula:
+! $$y_{j+1}=p_j(x),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_2.F90)
+!
+! See also: [[UnscaledLobattoEvalAll1]]
+
 INTERFACE UnscaledLobattoEvalAll_
   MODULE PURE SUBROUTINE UnscaledLobattoEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! ans(n + 1)
-    !! Evaluate UnscaledLobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! values of the polynomials of degree 0 to `n` at `x`,
+    !! size at least `n + 1`; active part is `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `ans`, equal to `n + 1`
   END SUBROUTINE UnscaledLobattoEvalAll1_
 END INTERFACE UnscaledLobattoEvalAll_
 
@@ -195,30 +300,33 @@ END INTERFACE UnscaledLobattoEvalAll_
 !                                                     UnscaledLobattoEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 6 Sept 2022
-! summary: Evaluate UnscaledLobatto polynomials from order = 0 to n at
-! several points
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate polynomials through degree n.
 !
-!# Introduction
+! Evaluates the polynomials of degree 0 to `n` at all points in `x`.
+! Each row of the result belongs to one point.
+! Column `j+1` holds the polynomial of degree `j`.
 !
-! Evaluate UnscaledLobatto polynomials from order = 0 to n at several points
+! Formula:
+! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
 !
-!- N, the highest order polynomial to compute. Note that polynomials 0
-! through N will be computed.
-!- alpha, beta are parameters
-!- x: the point at which the polynomials are to be evaluated.
-!- ans(M,1:N+1), the values of the first N+1 UnscaledLobatto polynomials at
-! the point X.
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoEvalAll_test_1.F90)
+!
+! See also: [[UnscaledLobattoEvalAll2_]]
 
 INTERFACE UnscaledLobattoEvalAll
 
   MODULE PURE FUNCTION UnscaledLobattoEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(SIZE(x), n + 1)
-    !! Evaluate UnscaledLobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! values of the polynomials; row `i` is point `x(i)`, column `j+1`
+    !! is the polynomial of degree `j`
   END FUNCTION UnscaledLobattoEvalAll2
 END INTERFACE UnscaledLobattoEvalAll
 
@@ -226,16 +334,45 @@ END INTERFACE UnscaledLobattoEvalAll
 !                                                 UnscaledLobattoEvalAll_
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate polynomials through degree n.
+!
+! Evaluates the polynomials of degree 0 to `n` at all points in `x`.
+! It writes the values into the preallocated array `ans`.
+!
+! The routine sets `nrow` to `SIZE(x)` and `ncol` to `n + 1`.
+! Only `ans(1:nrow, 1:ncol)` holds the result.
+! Row `i` belongs to the point `x(i)`.
+! Column `j+1` holds the polynomial of degree `j`.
+!
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
+! @endnote
+!
+! Formula:
+! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_2.F90)
+!
+! See also: [[UnscaledLobattoEvalAll2]]
+
 INTERFACE UnscaledLobattoEvalAll_
 
   MODULE PURE SUBROUTINE UnscaledLobattoEvalAll2_(n, x, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! ans(SIZE(x), n + 1)
-    !! Evaluate UnscaledLobatto polynomial of order = 0 to n (total n+1)
-    !! at point x
+    !! values of the polynomials, size at least `SIZE(x)` by `n + 1`;
+    !! active part is `ans(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! `nrow` is the number of rows written, equal to `SIZE(x)`
+    !! `ncol` is the number of columns written, equal to `n + 1`
   END SUBROUTINE UnscaledLobattoEvalAll2_
 END INTERFACE UnscaledLobattoEvalAll_
 
@@ -243,32 +380,37 @@ END INTERFACE UnscaledLobattoEvalAll_
 !                                       UnscaledLobattoMonomialExpansionAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary:Returns the monomial expansion of all UnscaledLobatto polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Expand all polynomials through degree n in monomials.
 !
-!# Introduction
+! Returns the monomial coefficients of the polynomials of degree 0 to `n`.
+! Row `k+1` holds the coefficient of `x**k`.
+! Column `j+1` belongs to the polynomial of degree `j`.
+! The first two columns hold the two endpoint functions.
 !
-! Returns all the monomial expansion of all UnscaledLobatto polynomials
+! @note
+! Use `n >= 1`. For `n = 0` the result has one row. It holds only the
+! constant term of the first endpoint function.
+! @endnote
 !
-!- n : is the order of the polynomial
-!- ans(:,i) contains the coefficient of monomials for polynomial order=i-1
+! Formula:
+! $$p_j(x)=\sum_{k=0}^{n} C_{k+1,j+1}x^k$$
 !
-! for example, n=5, we have following structure of ans
+! Examples
 !
-! | P0 | P1 | P2   | P3   | P4    | P5    |
-! |----|----|------|------|-------|-------|
-! | 1  | 0  | -0.5 | -0   | 0.375 | 0     |
-! | 0  | 1  | 0    | -1.5 | -0    | 1.875 |
-! | 0  | 0  | 1.5  | 0    | -3.75 | -0    |
-! | 0  | 0  | 0    | 2.5  | 0     | -8.75 |
-! | 0  | 0  | 0    | 0    | 4.375 | 0     |
-! | 0  | 0  | 0    | 0    | 0     | 7.875 |
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoMonomialExpansionAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoMonomialExpansionAll_test_2.F90)
+!
+! See also: [[UnscaledLobattoMonomialExpansion]]
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoMonomialExpansionAll(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP) :: ans(1:n + 1, 1:n + 1)
+    !! coefficients; row `k+1` is the power `k`, column `j+1` is
+    !! the polynomial of degree `j`
   END FUNCTION UnscaledLobattoMonomialExpansionAll
 END INTERFACE
 
@@ -276,133 +418,256 @@ END INTERFACE
 !                                           UnscaledLobattoMonomialExpansion
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Returns the monomial expansion of a UnscaledLobatto polynomials
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Expand one polynomial in monomials.
 !
-!# Introduction
+! Returns the monomial coefficients of the polynomial of degree `n`.
+! Entry `k+1` of the result is the coefficient of `x**k`.
 !
-! Returns all the monomial expansion of a UnscaledLobatto polynomials
+! @note
+! Use `n >= 1`. For `n = 0` the result has one entry. It holds only the
+! constant term of the first endpoint function.
+! @endnote
 !
-!- n : is the order of the polynomial
-!- ans(:) contains the coefficient of monomials for polynomial order=n
+! Formula:
+! $$p_n(x)=\sum_{k=0}^{n} c_{k+1}x^k$$
 !
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoMonomialExpansion_test_1.F90)
+!
+! See also: [[UnscaledLobattoMonomialExpansionAll]]
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoMonomialExpansion(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP) :: ans(1:n + 1)
+    !! coefficients in increasing power of `x`
   END FUNCTION UnscaledLobattoMonomialExpansion
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!
+!                                           UnscaledLobattoGradientEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Evaluate gradient of UnscaledLobatto polynomial of order upto n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives through degree n.
 !
-!# Introduction
+! Evaluates the first derivatives of the polynomials of degree 0 to `n`
+! at the point `x`.
+! Entry `j+1` of the result is the derivative of the polynomial of
+! degree `j`.
 !
-! Evaluate gradient of UnscaledLobatto polynomial of order upto n.
+! Formula:
+! $$y_{j+1}=p_j'(x),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoGradientEvalAll_test_2.F90)
+!
+! See also: [[UnscaledLobattoGradientEvalAll1_]]
 
 INTERFACE UnscaledLobattoGradientEvalAll
   MODULE PURE FUNCTION UnscaledLobattoGradientEvalAll1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans(1:n + 1)
+    !! derivative values, entry `j+1` is the degree `j`
   END FUNCTION UnscaledLobattoGradientEvalAll1
 END INTERFACE UnscaledLobattoGradientEvalAll
 
 !----------------------------------------------------------------------------
-!
+!                                          UnscaledLobattoGradientEvalAll_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives through degree n.
+!
+! Evaluates the first derivatives of the polynomials of degree 0 to `n`
+! at the point `x`.
+! It writes the values into the preallocated array `ans`.
+!
+! The routine sets `tsize` to `n + 1`. Only `ans(1:tsize)` holds the
+! result. Entry `j+1` holds the derivative of the polynomial of degree `j`.
+!
+! @note
+! `ans` must have at least `n + 1` entries.
+! @endnote
+!
+! Formula:
+! $$y_{j+1}=p_j'(x),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoGradientEvalAll__test_2.F90)
+!
+! See also: [[UnscaledLobattoGradientEvalAll1]]
 
 INTERFACE UnscaledLobattoGradientEvalAll_
   MODULE PURE SUBROUTINE UnscaledLobattoGradientEvalAll1_(n, x, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! derivative values at `x`, size at least `n + 1`;
+    !! active part is `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! ans(1:n + 1)
+    !! number of entries written to `ans`, equal to `n + 1`
   END SUBROUTINE UnscaledLobattoGradientEvalAll1_
 END INTERFACE UnscaledLobattoGradientEvalAll_
 
 !----------------------------------------------------------------------------
-!
+!                                           UnscaledLobattoGradientEvalAll
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Evaluate gradient of UnscaledLobatto polynomial of order upto n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives through degree n.
 !
-!# Introduction
+! Evaluates the first derivatives of the polynomials of degree 0 to `n`
+! at all points in `x`.
+! Each row of the result belongs to one point.
+! Column `j+1` holds the derivative of the polynomial of degree `j`.
 !
-! Evaluate gradient of UnscaledLobatto polynomial of order upto n.
+! Formula:
+! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoGradientEvalAll_test_1.F90)
+!
+! See also: [[UnscaledLobattoGradientEvalAll2_]]
 
 INTERFACE UnscaledLobattoGradientEvalAll
   MODULE PURE FUNCTION UnscaledLobattoGradientEvalAll2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
+    !! derivative values; row `i` is point `x(i)`, column `j+1`
+    !! is the derivative of the polynomial of degree `j`
   END FUNCTION UnscaledLobattoGradientEvalAll2
 END INTERFACE UnscaledLobattoGradientEvalAll
 
 !----------------------------------------------------------------------------
-!
+!                                          UnscaledLobattoGradientEvalAll_
 !----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate first derivatives through degree n.
+!
+! Evaluates the first derivatives of the polynomials of degree 0 to `n`
+! at all points in `x`.
+! It writes the values into the preallocated array `ans`.
+!
+! The routine sets `nrow` to `SIZE(x)` and `ncol` to `n + 1`.
+! Only `ans(1:nrow, 1:ncol)` holds the result.
+! Row `i` belongs to the point `x(i)`.
+! Column `j+1` holds the derivative of the polynomial of degree `j`.
+!
+! @note
+! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
+! @endnote
+!
+! Formula:
+! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoGradientEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoGradientEvalAll__test_2.F90)
+!
+! See also: [[UnscaledLobattoGradientEvalAll2]]
 
 INTERFACE UnscaledLobattoGradientEvalAll_
   MODULE PURE SUBROUTINE UnscaledLobattoGradientEvalAll2_(n, x, ans, &
                                                           nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! derivative values, size at least `SIZE(x)` by `n + 1`;
+    !! active part is `ans(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! nrow = SIZE(x)
-    !! ncol = n + 1
+    !! `nrow` is the number of rows written, equal to `SIZE(x)`
+    !! `ncol` is the number of columns written, equal to `n + 1`
   END SUBROUTINE UnscaledLobattoGradientEvalAll2_
 END INTERFACE UnscaledLobattoGradientEvalAll_
 
 !----------------------------------------------------------------------------
-!
+!                                                  UnscaledLobattoGradientEval
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Evaluate gradient of UnscaledLobatto polynomial of order upto n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the first derivative.
 !
-!# Introduction
+! Evaluates the first derivative of the polynomial of degree `n`
+! at the point `x`.
+! For `n = 0` the derivative is `-0.5`, and for `n = 1` it is `0.5`.
+! For `n >= 2` it is the Legendre polynomial of degree `n - 1`.
 !
-! Evaluate gradient of UnscaledLobatto polynomial of order upto n.
+! Formula:
+! $$y=p_n'(x)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoGradientEval_test_1.F90)
+!
+! See also: [[UnscaledLobattoGradientEval2]]
 
 INTERFACE UnscaledLobattoGradientEval
   MODULE PURE FUNCTION UnscaledLobattoGradientEval1(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
     REAL(DFP) :: ans
+    !! derivative value at `x`
   END FUNCTION UnscaledLobattoGradientEval1
 END INTERFACE UnscaledLobattoGradientEval
-!!
 
 !----------------------------------------------------------------------------
-!
+!                                                  UnscaledLobattoGradientEval
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: Evaluate gradient of UnscaledLobatto polynomial of order upto n
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Evaluate the first derivative.
 !
-!# Introduction
+! Evaluates the first derivative of the polynomial of degree `n`
+! at all points in `x`.
+! Entry `i` of the result belongs to the point `x(i)`.
+! For `n = 0` the derivative is `-0.5`, and for `n = 1` it is `0.5`.
+! For `n >= 2` it is the Legendre polynomial of degree `n - 1`.
 !
-! Evaluate gradient of UnscaledLobatto polynomial of order upto n.
+! Formula:
+! $$y_i=p_n'(x_i)$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoGradientEval_test_1.F90)
+!
+! See also: [[UnscaledLobattoGradientEval1]]
 
 INTERFACE UnscaledLobattoGradientEval
   MODULE PURE FUNCTION UnscaledLobattoGradientEval2(n, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! degree of the polynomial, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x))
+    !! derivative values, `ans(i)` is the value at `x(i)`
   END FUNCTION UnscaledLobattoGradientEval2
 END INTERFACE UnscaledLobattoGradientEval
 
@@ -410,14 +675,31 @@ END INTERFACE UnscaledLobattoGradientEval
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: UnscaledLobatto mass matrix
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the mass matrix on the biunit interval.
+!
+! Returns the mass matrix of the unscaled Lobatto polynomials
+! of degree 0 to `n`.
+! Row and column `j+1` belong to the polynomial of degree `j`.
+! The matrix is symmetric.
+!
+! Formula:
+! $$M_{ij}=\int_{-1}^{1}p_i(x)p_j(x)\,dx$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoMassMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoMassMatrix_test_2.F90)
+!
+! See also: [[UnscaledLobattoStiffnessMatrix]]
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoMassMatrix(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP) :: ans(n + 1, n + 1)
+    !! mass matrix, row and column `j+1` is the degree `j`
   END FUNCTION UnscaledLobattoMassMatrix
 END INTERFACE
 
@@ -425,16 +707,289 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 8 Sept 2022
-! summary: UnscaledLobatto mass matrix
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Return the stiffness matrix on the biunit interval.
+!
+! Returns the stiffness matrix of the unscaled Lobatto polynomials
+! of degree 0 to `n`.
+! Row and column `j+1` belong to the polynomial of degree `j`.
+! The matrix is symmetric.
+!
+! Formula:
+! $$K_{ij}=\int_{-1}^{1}p_i'(x)p_j'(x)\,dx$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoStiffnessMatrix_test_1.F90)
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoStiffnessMatrix_test_2.F90)
+!
+! See also: [[UnscaledLobattoMassMatrix]]
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoStiffnessMatrix(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
+    !! highest degree, `n >= 0`
     REAL(DFP) :: ans(n + 1, n + 1)
+    !! stiffness matrix, row and column `j+1` is the degree `j`
   END FUNCTION UnscaledLobattoStiffnessMatrix
 END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                            UnscaledLobattoLaplacianEvalAll
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Reserved second derivative interface; currently unimplemented.
+!
+! Placeholder for the second derivatives of the polynomials of degree 0
+! to `n` at the point `x`. The body is empty, so it computes nothing.
+!
+! @warning
+! Do not call this function. It never sets `ans`, so the result is
+! undefined.
+! @endwarning
+!
+! To get second derivatives today, difference the output of
+! `UnscaledLobattoGradientEval`. The linked test does this.
+!
+! Returns:
+!   ans : REAL(DFP) - undefined, `n + 1` values
+!
+! Formula:
+! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll_test_1.F90)
+!   gradient workaround; it does not call this function
+!
+! See also: [[UnscaledLobattoLaplacianEvalAll1_]]
+
+INTERFACE UnscaledLobattoLaplacianEvalAll
+  MODULE PURE FUNCTION UnscaledLobattoLaplacianEvalAll1(n, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
+    REAL(DFP) :: ans(1:n + 1)
+    !! undefined, one entry per degree 0 to `n`
+  END FUNCTION UnscaledLobattoLaplacianEvalAll1
+END INTERFACE UnscaledLobattoLaplacianEvalAll
+
+!----------------------------------------------------------------------------
+!                                          UnscaledLobattoLaplacianEvalAll_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Reserved second derivative interface; currently unimplemented.
+!
+! Placeholder for the second derivatives of the polynomials of degree 0
+! to `n` at the point `x`. The body is empty, so it computes nothing.
+!
+! @warning
+! Do not call this subroutine. It never sets `ans` or `tsize`, so both
+! are undefined on return.
+! @endwarning
+!
+! To get second derivatives today, difference the output of
+! `UnscaledLobattoGradientEval`. The linked test does this.
+!
+! Formula:
+! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll__test_1.F90)
+!   gradient workaround; it does not call this subroutine
+!
+! See also: [[UnscaledLobattoLaplacianEvalAll1]]
+
+INTERFACE UnscaledLobattoLaplacianEvalAll_
+  MODULE PURE SUBROUTINE UnscaledLobattoLaplacianEvalAll1_(n, x, ans, tsize)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! intended result, at least `n + 1` entries; never set
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! intended number of entries (`n + 1`); never set
+  END SUBROUTINE UnscaledLobattoLaplacianEvalAll1_
+END INTERFACE UnscaledLobattoLaplacianEvalAll_
+
+!----------------------------------------------------------------------------
+!                                            UnscaledLobattoLaplacianEvalAll
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Reserved second derivative interface; currently unimplemented.
+!
+! Placeholder for the second derivatives of the polynomials of degree 0
+! to `n` at each point of `x`. The body is empty, so it computes nothing.
+!
+! @warning
+! Do not call this function. It never sets `ans`, so the result is
+! undefined.
+! @endwarning
+!
+! To get second derivatives today, difference the output of
+! `UnscaledLobattoGradientEval`. The linked test does this.
+!
+! Returns:
+!   ans : REAL(DFP) - undefined, shape `SIZE(x)` by `n + 1`
+!
+! Formula:
+! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll_test_1.F90)
+!   gradient workaround; it does not call this function
+!
+! See also: [[UnscaledLobattoLaplacianEvalAll2_]]
+
+INTERFACE UnscaledLobattoLaplacianEvalAll
+  MODULE PURE FUNCTION UnscaledLobattoLaplacianEvalAll2(n, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
+    REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
+    !! undefined, one row per point and one column per degree
+  END FUNCTION UnscaledLobattoLaplacianEvalAll2
+END INTERFACE UnscaledLobattoLaplacianEvalAll
+
+!----------------------------------------------------------------------------
+!                                           UnscaledLobattoLaplacianEvalAll_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Reserved second derivative interface; currently unimplemented.
+!
+! Placeholder for the second derivatives of the polynomials of degree 0
+! to `n` at each point of `x`. The body is empty, so it computes nothing.
+!
+! @warning
+! Do not call this subroutine. It never sets `ans`, `nrow` or `ncol`,
+! so all three are undefined on return.
+! @endwarning
+!
+! To get second derivatives today, difference the output of
+! `UnscaledLobattoGradientEval`. The linked test does this.
+!
+! Formula:
+! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll__test_1.F90)
+!   gradient workaround; it does not call this subroutine
+!
+! See also: [[UnscaledLobattoLaplacianEvalAll2]]
+
+INTERFACE UnscaledLobattoLaplacianEvalAll_
+  MODULE PURE SUBROUTINE UnscaledLobattoLaplacianEvalAll2_(n, x, ans, &
+                                                           nrow, ncol)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! intended result, at least `SIZE(x)` rows and `n + 1` columns;
+    !! never set
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! intended number of rows (`SIZE(x)`) and columns (`n + 1`);
+    !! never set
+  END SUBROUTINE UnscaledLobattoLaplacianEvalAll2_
+END INTERFACE UnscaledLobattoLaplacianEvalAll_
+
+!----------------------------------------------------------------------------
+!                                               UnscaledLobattoLaplacianEval
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Reserved second derivative interface; currently unimplemented.
+!
+! Placeholder for the second derivative of the degree `n` polynomial at
+! the point `x`. The body is empty, so it computes nothing.
+!
+! @warning
+! Do not call this function. It never sets `ans`, so the result is
+! undefined.
+! @endwarning
+!
+! To get second derivatives today, difference the output of
+! `UnscaledLobattoGradientEval`. The linked test does this.
+!
+! Returns:
+!   ans : REAL(DFP) - undefined
+!
+! Formula:
+! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEval_test_1.F90)
+!   gradient workaround; it does not call this function
+
+INTERFACE UnscaledLobattoLaplacianEval
+  MODULE PURE FUNCTION UnscaledLobattoLaplacianEval1(n, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x
+    !! evaluation point
+    REAL(DFP) :: ans
+    !! undefined
+  END FUNCTION UnscaledLobattoLaplacianEval1
+END INTERFACE UnscaledLobattoLaplacianEval
+!!
+
+!----------------------------------------------------------------------------
+!                                               UnscaledLobattoLaplacianEval
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-10-30
+! summary: Reserved second derivative interface; currently unimplemented.
+!
+! Placeholder for the second derivative of the degree `n` polynomial at
+! each point of `x`. The body is empty, so it computes nothing.
+!
+! @warning
+! Do not call this function. It never sets `ans`, so the result is
+! undefined.
+! @endwarning
+!
+! To get second derivatives today, difference the output of
+! `UnscaledLobattoGradientEval`. The linked test does this.
+!
+! Returns:
+!   ans : REAL(DFP) - undefined, `SIZE(x)` values
+!
+! Formula:
+! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEval_test_1.F90)
+!   gradient workaround; it does not call this function
+
+INTERFACE UnscaledLobattoLaplacianEval
+  MODULE PURE FUNCTION UnscaledLobattoLaplacianEval2(n, x) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! polynomial degree, `n >= 0`
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! evaluation points
+    REAL(DFP) :: ans(1:SIZE(x))
+    !! undefined, one entry per point of `x`
+  END FUNCTION UnscaledLobattoLaplacianEval2
+END INTERFACE UnscaledLobattoLaplacianEval
 
 !----------------------------------------------------------------------------
 !

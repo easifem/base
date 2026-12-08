@@ -17,7 +17,7 @@
 
 !> author: Vikas Sharma, Ph. D.
 ! date:         25 Feb 2021
-! summary:         This submodule contains set methods of [[RealVector_]]
+! summary:         This submodule contains append methods of [[RealVector_]]
 
 SUBMODULE(RealVector_AppendMethods) Methods
 USE AppendUtility, ONLY: Util_Append => Append
@@ -45,6 +45,7 @@ END PROCEDURE obj_Append2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Append3
+IF (.NOT. ALLOCATED(anotherobj%val)) RETURN
 CALL Util_Append(obj%val, Anotherobj%val)
 END PROCEDURE obj_Append3
 

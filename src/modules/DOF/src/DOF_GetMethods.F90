@@ -16,8 +16,8 @@
 !
 
 MODULE DOF_GetMethods
-USE GlobalData, ONLY: DFP, I4B, LGT
 USE BaseType, ONLY: DOF_
+USE GlobalData, ONLY: DFP, I4B, LGT
 IMPLICIT NONE
 PRIVATE
 
@@ -39,20 +39,34 @@ PUBLIC :: GetNodeLoc
 PUBLIC :: GetNodeLoc_
 PUBLIC :: GetIndex
 PUBLIC :: GetIndex_
+PUBLIC :: NameToIndex
 
 !----------------------------------------------------------------------------
 !                                                  DOFStartIndex@GetMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 16 Oct 2021
-! summary: returns obj%map( ivar, 5 )
+! date: 2021-10-16
+! summary: Returns the index of the first degree of freedom of a variable
+!
+! This function returns the position where the degrees of freedom of
+! the physical variable `ivar` start.
+! It is available as the operator `.DOFStartIndex.`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/DOFStartIndex_test_1.F90)
+!
+! See also: [[obj_DOFEndIndex]]
 
 INTERFACE
   MODULE PURE FUNCTION obj_DOFStartIndex(obj, ivar) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! index of the physical variable, from 1 to the number of names
     INTEGER(I4B) :: ans
+    !! index of the first degree of freedom of `ivar`
   END FUNCTION obj_DOFStartIndex
 END INTERFACE
 
@@ -65,14 +79,27 @@ END INTERFACE OPERATOR(.DOFStartIndex.)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 16 Oct 2021
-! summary: returns obj%map( ivar+1, 5 ) - 1
+! date: 2021-10-16
+! summary: Returns the index of the last degree of freedom of a variable
+!
+! This function returns the position where the degrees of freedom of
+! the physical variable `ivar` end.
+! It is available as the operator `.DOFEndIndex.`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/DOFStartIndex_test_1.F90)
+!
+! See also: [[obj_DOFStartIndex]]
 
 INTERFACE OPERATOR(.DOFEndIndex.)
   MODULE PURE FUNCTION obj_DOFEndIndex(obj, ivar) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! index of the physical variable, from 1 to the number of names
     INTEGER(I4B) :: ans
+    !! index of the last degree of freedom of `ivar`
   END FUNCTION obj_DOFEndIndex
 END INTERFACE
 
@@ -81,13 +108,26 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
+! date: 2021-06-26
 ! summary: Returns the total length of the vector
+!
+! This function returns the length of the vector that stores all the
+! degrees of freedom of `obj`.
+! It returns 0 if `obj` is empty.
+! It is available as `SIZE(obj)` and as the operator `.tNodes.`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/tNodes_test_1.F90)
+!
+! See also: [[obj_tNodes2]], [[obj_tNodes3]], [[obj_tNodes4]]
 
 INTERFACE Size
   MODULE PURE FUNCTION obj_tNodes1(obj) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B) :: ans
+    !! total length of the vector
   END FUNCTION obj_tNodes1
 END INTERFACE Size
 
@@ -100,20 +140,32 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: This function returns the total number of nodes
+! date: 2021-06-26
+! summary: Returns the number of nodes of one degree of freedom
 !
-!# Introduction
+! This function returns the number of nodes that carry the degree of
+! freedom `idof`.
+! It returns 0 if `obj` is empty.
+! It is available as `SIZE(obj, idof)` and as the operator `.tNodes.`.
 !
-! This function returns the total number of nodes for a given degree of
-! freedom number
-! idof should be lesser than the total degree of freedom
+! @note
+! `idof` must not exceed the total number of degrees of freedom.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/tNodes_test_1.F90)
+!
+! See also: [[obj_tNodes1]]
 
 INTERFACE Size
   MODULE PURE FUNCTION obj_tNodes2(obj, idof) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: idof
+    !! index of the degree of freedom
     INTEGER(I4B) :: ans
+    !! number of nodes of `idof`
   END FUNCTION obj_tNodes2
 END INTERFACE Size
 
@@ -126,20 +178,30 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: This function returns the total number of nodes
+! date: 2021-06-26
+! summary: Returns the number of nodes of a physical variable
 !
-!# Introduction
+! This function returns the number of nodes of the physical variable
+! named `varname`.
+! It is available as `SIZE(obj, varname)` and as the operator
+! `.tNodes.`.
+! If `obj` has no variable named `varname`, the function returns 0.
 !
-! This function returns the total number of nodes for a given degree of
-! freedom number
-! idof should be lesser than the total degree of freedom
+! Examples
+!
+! - [test 1](|base|DOF/examples/tNodes_test_1.F90)
+! - [test 2](|base|DOF/examples/tNodes_test_2.F90)
+!
+! See also: [[obj_tNodes2]]
 
 INTERFACE Size
   MODULE PURE FUNCTION obj_tNodes3(obj, varname) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     CHARACTER(*), INTENT(IN) :: varname
+    !! name of the physical variable
     INTEGER(I4B) :: ans
+    !! number of nodes of the variable
   END FUNCTION obj_tNodes3
 END INTERFACE Size
 
@@ -152,20 +214,27 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: This function returns the total number of nodes
+! date: 2021-06-26
+! summary: Returns the total number of nodes of several degrees of freedom
 !
-!# Introduction
+! This function adds up the number of nodes of each degree of freedom
+! listed in `idof`.
+! It is available as `SIZE(obj, idof)` and as the operator `.tNodes.`.
 !
-! This function returns the total number of nodes for a given degree of
-! freedom number
-! idof should be lesser than the total degree of freedom
+! Examples
+!
+! - [test 1](|base|DOF/examples/tNodes_test_1.F90)
+!
+! See also: [[obj_tNodes2]]
 
 INTERFACE Size
   MODULE PURE FUNCTION obj_tNodes4(obj, idof) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: idof(:)
+    !! indices of the degrees of freedom
     INTEGER(I4B) :: ans
+    !! sum of the numbers of nodes of all `idof`
   END FUNCTION obj_tNodes4
 END INTERFACE Size
 
@@ -178,13 +247,30 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: This function returns the total number of degree of freedom
+! date: 2021-06-26
+! summary: Returns the total number of degrees of freedom
+!
+! This function returns the number of degrees of freedom of all
+! physical variables in `obj`.
+! It is available as the operator `.tDOF.`.
+!
+! @note
+! Call `Initiate` on `obj` first. Without `DEBUG_VER`, the function does
+! not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/tDOF_test_1.F90)
+!
+! See also: [[obj_tdof2]], [[obj_tdof3]], [[obj_tdof4]]
 
 INTERFACE OPERATOR(.tDOF.)
   MODULE PURE FUNCTION obj_tdof1(obj) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B) :: ans
+    !! total number of degrees of freedom
   END FUNCTION obj_tdof1
 END INTERFACE
 
@@ -193,19 +279,28 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: This subroutine returns the total number of degrees of freedom
+! date: 2021-06-26
+! summary: Returns the number of degrees of freedom of a variable by name
 !
-!# Introduction
-! This function returns the total number of degrees of freedom in a
-! physical variable.
-! The physical variable is specified by using its name.
+! This function returns the number of degrees of freedom of the
+! physical variable called `Name`.
+! It returns 0 if `obj` is empty or has no variable with this name.
+! It is available as the operator `.tDOF.`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/tDOF_test_1.F90)
+!
+! See also: [[obj_tdof1]], [[obj_tdof3]]
 
 INTERFACE OPERATOR(.tDOF.)
   MODULE PURE FUNCTION obj_tdof2(obj, Name) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     CHARACTER(1), INTENT(IN) :: Name
+    !! one-character name of the physical variable
     INTEGER(I4B) :: ans
+    !! number of degrees of freedom of the variable
   END FUNCTION obj_tdof2
 END INTERFACE
 
@@ -214,19 +309,34 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: This subroutine returns the total number of degrees of freedom
+! date: 2021-06-26
+! summary: Returns the number of degrees of freedom of a variable by index
 !
-!# Introduction
-! This function returns the total number of degrees of freedom in a
-! physical variable.
-! The physical variable is specified by using its name.
+! This function returns the number of degrees of freedom of the
+! physical variable `ivar`.
+! It is available as the operator `.tDOF.`.
+!
+! @note
+! Call `Initiate` first. `ivar` must be between 1 and the number of
+! names. With `DEBUG_VER`, the function stops with `ERROR STOP` when
+! `map` is not allocated or `ivar` is out of range. Without
+! `DEBUG_VER`, it does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/tDOF_test_1.F90)
+!
+! See also: [[obj_tdof2]], [[obj_tdof4]]
 
 INTERFACE OPERATOR(.tDOF.)
   MODULE PURE FUNCTION obj_tdof3(obj, ivar) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! index of the physical variable
     INTEGER(I4B) :: ans
+    !! number of degrees of freedom of the variable
   END FUNCTION obj_tdof3
 END INTERFACE
 
@@ -236,18 +346,32 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: This subroutine returns the total number of degrees of freedom
+! summary: Returns the total number of degrees of freedom of several variables
 !
-!# Introduction
-! This function returns the total number of degrees of freedom in a
-! physical variable.
-! The physical variable is specified by using its name.
+! This function adds up the number of degrees of freedom of the
+! physical variables listed in `ivar`.
+! It is available as the operator `.tDOF.`.
+!
+! @note
+! Each entry of `ivar` must be between 1 and the number of names.
+! Without `DEBUG_VER`, the function does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/tDOF_test_1.F90)
+! - [test 2](|base|DOF/examples/tDOF_test_2.F90)
+!
+! See also: [[obj_tdof3]]
 
 INTERFACE OPERATOR(.tDOF.)
   MODULE PURE FUNCTION obj_tdof4(obj, ivar) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: ivar(:)
+    !! indices of the physical variables
     INTEGER(I4B) :: ans
+    !! sum of the numbers of degrees of freedom
   END FUNCTION obj_tdof4
 END INTERFACE
 
@@ -256,13 +380,25 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the total number of names in dof object
+! date: 2021-06-26
+! summary: Returns the number of physical variables of a DOF object
+!
+! This function returns the number of physical variables in `obj`.
+! It returns 0 if `obj` is empty.
+! It is available as the operator `.tNames.`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/Names_test_1.F90)
+!
+! See also: [[obj_names1]], [[obj_names2]]
 
 INTERFACE OPERATOR(.tNames.)
   MODULE PURE FUNCTION obj_tNames(obj) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B) :: ans
+    !! number of physical variables
   END FUNCTION obj_tNames
 END INTERFACE
 
@@ -271,13 +407,30 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the name of all physical variables stored in obj
+! date: 2021-06-26
+! summary: Returns the names of all physical variables
+!
+! This function returns the one-character names of all physical
+! variables in `obj`.
+! It allocates `ans` with one entry per variable.
+! It is available as the operator `.Names.`.
+!
+! @note
+! `obj` must hold data. The function does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/Names_test_1.F90)
+!
+! See also: [[obj_names2]], [[obj_tNames]]
 
 INTERFACE OPERATOR(.Names.)
   MODULE PURE FUNCTION obj_names1(obj) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     CHARACTER(1), ALLOCATABLE :: ans(:)
+    !! names of the physical variables, size is `.tNames. obj`
   END FUNCTION obj_names1
 END INTERFACE OPERATOR(.Names.)
 
@@ -286,20 +439,32 @@ END INTERFACE OPERATOR(.Names.)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: This function returns the name of a physical variable
+! date: 2021-06-26
+! summary: Returns the name of one physical variable
 !
-!# Introduction
+! This function returns the one-character name of the `ii`-th
+! physical variable.
+! It is available as the operator `.Names.`.
 !
-! This function returns the name of a physical variable
-! The physical variable is given by its number ii, i.e., the first, second,
-! third, and so on, physical variable.
+! @note
+! `ii` must be between 1 and `.tNames. obj`. The function does not
+! check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/Names_test_1.F90)
+!
+! See also: [[obj_names1]], [[obj_NameToIndex]]
 
 INTERFACE OPERATOR(.Names.)
   MODULE PURE FUNCTION obj_names2(obj, ii) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: ii
+    !! index of the physical variable
     CHARACTER(1) :: ans
+    !! name of the physical variable
   END FUNCTION obj_names2
 END INTERFACE OPERATOR(.Names.)
 
@@ -308,29 +473,57 @@ END INTERFACE OPERATOR(.Names.)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Return the index of a physical variable
+! date: 2021-06-26
+! summary: Returns the index of a physical variable from its name
+!
+! This function returns the index of the physical variable called
+! `Name`.
+! It returns 0 if no variable has this name, or if `obj` is not
+! initiated.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/NameToIndex_test_1.F90)
+!
+! See also: [[obj_names2]]
 
-INTERFACE
-  MODULE PURE FUNCTION NameToIndex(obj, Name) RESULT(ans)
+INTERFACE NameToIndex
+  MODULE PURE FUNCTION obj_NameToIndex(obj, Name) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     CHARACTER(1), INTENT(IN) :: Name
+    !! one-character name of the physical variable
     INTEGER(I4B) :: ans
-  END FUNCTION NameToIndex
-END INTERFACE
+    !! index of the variable, or 0 if not found
+  END FUNCTION obj_NameToIndex
+END INTERFACE NameToIndex
 
 !----------------------------------------------------------------------------
 !                                                tspacecomponents@GetMethod
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 16 Oct 2021
-! summary: Returns the total physical variable which have space-compo
+! date: 2021-10-16
+! summary: Returns the number of variables that have space components
+!
+! This function counts the physical variables that have space
+! components.
+! A variable has space components when its number of space components
+! is greater than 0.
+! It is available as the operator `.tspacecomponents.`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/spacecomponents_test_1.F90)
+!
+! See also: [[obj_spacecomponents1]], [[obj_spacecomponents2]]
 
 INTERFACE OPERATOR(.tspacecomponents.)
   MODULE PURE FUNCTION obj_tspacecomponents(obj) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B) :: ans
+    !! number of variables with space components
   END FUNCTION obj_tspacecomponents
 END INTERFACE OPERATOR(.tspacecomponents.)
 
@@ -339,13 +532,26 @@ END INTERFACE OPERATOR(.tspacecomponents.)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 16 Oct 2021
-! summary: Returns the space components of each physical vars
+! date: 2021-10-16
+! summary: Returns the number of space components of every variable
+!
+! This function returns the number of space components of every
+! physical variable.
+! It allocates `ans` with one entry per variable.
+! It is available as the operator `.spacecomponents.`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/spacecomponents_test_1.F90)
+!
+! See also: [[obj_spacecomponents2]], [[obj_tspacecomponents]]
 
 INTERFACE OPERATOR(.spacecomponents.)
   MODULE PURE FUNCTION obj_spacecomponents1(obj) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), ALLOCATABLE :: ans(:)
+    !! space components, size is `.tNames. obj`
   END FUNCTION obj_spacecomponents1
 END INTERFACE OPERATOR(.spacecomponents.)
 
@@ -354,14 +560,32 @@ END INTERFACE OPERATOR(.spacecomponents.)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 16 Oct 2021
-! summary: Returns the space component of a given physical vars
+! date: 2021-10-16
+! summary: Returns the number of space components of one variable
+!
+! This function returns the number of space components of the
+! physical variable `ivar`.
+! It is available as the operator `.spacecomponents.`.
+!
+! @note
+! `ivar` must be between 1 and `.tNames. obj`. The function does not
+! check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/spacecomponents_test_1.F90)
+!
+! See also: [[obj_spacecomponents1]]
 
 INTERFACE OPERATOR(.spacecomponents.)
   MODULE PURE FUNCTION obj_spacecomponents2(obj, ivar) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! index of the physical variable
     INTEGER(I4B) :: ans
+    !! number of space components of the variable
   END FUNCTION obj_spacecomponents2
 END INTERFACE OPERATOR(.spacecomponents.)
 
@@ -370,13 +594,27 @@ END INTERFACE OPERATOR(.spacecomponents.)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 16 Oct 2021
-! summary: Returns the total physical var which has time compo
+! date: 2021-10-16
+! summary: Returns the number of variables that have time components
+!
+! This function counts the physical variables that have time
+! components.
+! A variable has time components when its number of time components
+! is greater than 1.
+! It is available as the operator `.ttimecomponents.`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/timecomponents_test_1.F90)
+!
+! See also: [[obj_timecomponents1]], [[obj_timecomponents2]]
 
 INTERFACE OPERATOR(.ttimecomponents.)
   MODULE PURE FUNCTION obj_ttimecomponents(obj) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B) :: ans
+    !! number of variables with time components
   END FUNCTION obj_ttimecomponents
 END INTERFACE OPERATOR(.ttimecomponents.)
 
@@ -385,13 +623,26 @@ END INTERFACE OPERATOR(.ttimecomponents.)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 16 Oct 2021
-! summary: Returns the timecompo
+! date: 2021-10-16
+! summary: Returns the number of time components of every variable
+!
+! This function returns the number of time components of every
+! physical variable.
+! It allocates `ans` with one entry per variable.
+! It is available as the operator `.timecomponents.`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/timecomponents_test_1.F90)
+!
+! See also: [[obj_timecomponents2]], [[obj_ttimecomponents]]
 
 INTERFACE OPERATOR(.timecomponents.)
   MODULE PURE FUNCTION obj_timecomponents1(obj) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), ALLOCATABLE :: ans(:)
+    !! time components, size is `.tNames. obj`
   END FUNCTION obj_timecomponents1
 END INTERFACE OPERATOR(.timecomponents.)
 
@@ -400,14 +651,32 @@ END INTERFACE OPERATOR(.timecomponents.)
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 16 Oct 2021
-! summary: Returns the timecompo
+! date: 2021-10-16
+! summary: Returns the number of time components of one variable
+!
+! This function returns the number of time components of the
+! physical variable `ivar`.
+! It is available as the operator `.timecomponents.`.
+!
+! @note
+! `ivar` must be between 1 and `.tNames. obj`. The function does not
+! check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/timecomponents_test_1.F90)
+!
+! See also: [[obj_timecomponents1]]
 
 INTERFACE OPERATOR(.timecomponents.)
   MODULE PURE FUNCTION obj_timecomponents2(obj, ivar) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: ivar
+    !! index of the physical variable
     INTEGER(I4B) :: ans
+    !! number of time components of the variable
   END FUNCTION obj_timecomponents2
 END INTERFACE OPERATOR(.timecomponents.)
 
@@ -415,11 +684,34 @@ END INTERFACE OPERATOR(.timecomponents.)
 !                                                               EQ@GetMethod
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-06-26
+! summary: Returns true if two DOF objects are equal
+!
+! This function is the operator `.EQ.` for `DOF_`.
+! It returns `.TRUE.` when both objects have the same storage format,
+! the same `map` and the same `valmap`.
+! The first column of `map`, which holds the names, is not compared.
+!
+! It returns `.FALSE.` when `map` or `valmap` is allocated in one object
+! only, or when their shapes differ.
+! Two objects that are not initiated are equal.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/EQ_test_1.F90)
+! - [test 2](|base|DOF/examples/EQ_test_2.F90)
+!
+! See also: [[obj_isNE]]
+
 INTERFACE OPERATOR(.EQ.)
   MODULE PURE FUNCTION obj_isEqual(obj1, obj2) RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj1
+    !! first degree of freedom object
     TYPE(DOF_), INTENT(IN) :: obj2
+    !! second degree of freedom object
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if the objects are equal
   END FUNCTION obj_isEqual
 END INTERFACE OPERATOR(.EQ.)
 
@@ -427,11 +719,28 @@ END INTERFACE OPERATOR(.EQ.)
 !                                                               NE@GetMethod
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2021-06-26
+! summary: Returns true if two DOF objects are not equal
+!
+! This function is the operator `.NE.` for `DOF_`.
+! It returns the opposite of `obj1 .EQ. obj2`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/EQ_test_1.F90)
+! - [test 2](|base|DOF/examples/EQ_test_2.F90)
+!
+! See also: [[obj_isEqual]]
+
 INTERFACE OPERATOR(.NE.)
   MODULE PURE FUNCTION obj_isNE(obj1, obj2) RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj1
+    !! first degree of freedom object
     TYPE(DOF_), INTENT(IN) :: obj2
+    !! second degree of freedom object
     LOGICAL(LGT) :: ans
+    !! `.TRUE.` if the objects differ
   END FUNCTION obj_isNE
 END INTERFACE OPERATOR(.NE.)
 
@@ -441,7 +750,22 @@ END INTERFACE OPERATOR(.NE.)
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Get the idof from spacecompo, timecompo, tsapcecompo
+! summary: Returns the idof of a space and time component
+!
+! This function returns the idof of one space component and one time
+! component. It does not use a DOF object.
+! The idof is `spacecompo + (timecompo - 1) * tspacecompo`.
+!
+! @note
+! This is an expert level routine. It returns the idof within one
+! variable, not the global idof of `obj`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIDOF_test_1.F90)
+!
+! See also: [[obj_GetIDOF5]], [[obj_GetIDOF6]], [[obj_GetIDOF2]]
 
 INTERFACE GetIDOF
   MODULE PURE FUNCTION obj_GetIDOF1(spacecompo, timecompo, tspacecompo) &
@@ -451,8 +775,9 @@ INTERFACE GetIDOF
     INTEGER(I4B), INTENT(IN) :: timecompo
     !! time component
     INTEGER(I4B), INTENT(IN) :: tspacecompo
-    !! total space component
+    !! total number of space components
     INTEGER(I4B) :: ans
+    !! idof
   END FUNCTION obj_GetIDOF1
 END INTERFACE GetIDOF
 
@@ -462,19 +787,35 @@ END INTERFACE GetIDOF
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Get idof of a physical variable from space-time components
+! summary: Returns the global idof of a space and time component
+!
+! This function returns the global idof of one space component and one
+! time component of the physical variable `ivar`.
+!
+! @note
+! `ivar` must be between 1 and `.tNames. obj`. The components must lie
+! in the range of `ivar`. The function does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIDOF_test_1.F90)
+!
+! See also: [[obj_GetIDOF3]], [[obj_GetIDOF4]], [[obj_GetIDOF7]]
 
 INTERFACE GetIDOF
   MODULE PURE FUNCTION obj_GetIDOF2(obj, ivar, spacecompo, timecompo) &
     RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! physical variable number
+    !! index of the physical variable
     INTEGER(I4B), INTENT(IN) :: spacecompo
-    !! space component of physical variable
+    !! space component of the variable
     INTEGER(I4B), INTENT(IN) :: timecompo
-    !! time component of physical variable
+    !! time component of the variable
     INTEGER(I4B) :: ans
+    !! global idof
   END FUNCTION obj_GetIDOF2
 END INTERFACE GetIDOF
 
@@ -484,18 +825,33 @@ END INTERFACE GetIDOF
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Get idof of physical variable from space and time components
+! summary: Returns the global idofs of several time components
+!
+! This function returns the global idof of each time component in
+! `timecompo` of the physical variable `ivar`, for one space component.
+!
+! @note
+! `ivar` must be between 1 and `.tNames. obj`. The components must lie
+! in the range of `ivar`. The function does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIDOF_test_1.F90)
+!
+! See also: [[obj_GetIDOF2]], [[obj_GetIDOF4]], [[obj_GetIDOF5]]
 
 INTERFACE GetIDOF
   MODULE PURE FUNCTION obj_GetIDOF3(obj, ivar, spacecompo, timecompo) &
     RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! physical variable number
+    !! index of the physical variable
     INTEGER(I4B), INTENT(IN) :: spacecompo
-    !! space component of physical variable
+    !! space component of the variable
     INTEGER(I4B), INTENT(IN) :: timecompo(:)
-    !! time components of physical variable
+    !! time components of the variable
     INTEGER(I4B) :: ans(SIZE(timecompo))
     !! idof of each time component
   END FUNCTION obj_GetIDOF3
@@ -507,18 +863,33 @@ END INTERFACE GetIDOF
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Get idof of physical variable from space and time components
+! summary: Returns the global idofs of several space components
+!
+! This function returns the global idof of each space component in
+! `spacecompo` of the physical variable `ivar`, for one time component.
+!
+! @note
+! `ivar` must be between 1 and `.tNames. obj`. The components must lie
+! in the range of `ivar`. The function does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIDOF_test_1.F90)
+!
+! See also: [[obj_GetIDOF2]], [[obj_GetIDOF3]], [[obj_GetIDOF6]]
 
 INTERFACE GetIDOF
   MODULE PURE FUNCTION obj_GetIDOF4(obj, ivar, spacecompo, timecompo) &
     RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! physical variable number
+    !! index of the physical variable
     INTEGER(I4B), INTENT(IN) :: spacecompo(:)
-    !! several space components of physical variable
+    !! space components of the variable
     INTEGER(I4B), INTENT(IN) :: timecompo
-    !! a time component of a physical variable
+    !! time component of the variable
     INTEGER(I4B) :: ans(SIZE(spacecompo))
     !! idof of each space component
   END FUNCTION obj_GetIDOF4
@@ -530,13 +901,23 @@ END INTERFACE GetIDOF
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Get idof of from space and time components
+! summary: Returns the idofs of several time components
 !
-!# Introduction
+! This function returns the idof of one space component, for each time
+! component in `timecompo`.
+! It does not use a DOF object.
+! The idof is `spacecompo + (timecompo - 1) * tspacecompo`.
 !
-!@note
-!   This is an expert level routine and should be used with care.
-!@endnote
+! @note
+! This is an expert level routine. It returns the idof within one
+! variable, not the global idof of `obj`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIDOF_test_1.F90)
+!
+! See also: [[obj_GetIDOF1]], [[obj_GetIDOF6]], [[obj_GetIDOF3]]
 
 INTERFACE GetIDOF
   MODULE PURE FUNCTION obj_GetIDOF5(spacecompo, timecompo, tspacecompo) &
@@ -544,9 +925,9 @@ INTERFACE GetIDOF
     INTEGER(I4B), INTENT(IN) :: spacecompo
     !! space component
     INTEGER(I4B), INTENT(IN) :: timecompo(:)
-    !! several time components
+    !! time components
     INTEGER(I4B), INTENT(IN) :: tspacecompo
-    !! total time component
+    !! total number of space components
     INTEGER(I4B) :: ans(SIZE(timecompo))
     !! idof of each time component
   END FUNCTION obj_GetIDOF5
@@ -558,23 +939,33 @@ END INTERFACE GetIDOF
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Get idof from space-time components
+! summary: Returns the idofs of several space components
 !
-!# Introduction
+! This function returns the idof of each space component in
+! `spacecompo`, for one time component.
+! It does not use a DOF object.
+! The idof is `spacecompo + (timecompo - 1) * tspacecompo`.
 !
-!@note
-!   This is an expert level routine and should be used with care.
-!@endnote
+! @note
+! This is an expert level routine. It returns the idof within one
+! variable, not the global idof of `obj`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIDOF_test_1.F90)
+!
+! See also: [[obj_GetIDOF1]], [[obj_GetIDOF5]], [[obj_GetIDOF4]]
 
 INTERFACE GetIDOF
   MODULE PURE FUNCTION obj_GetIDOF6(spacecompo, timecompo, tspacecompo) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: spacecompo(:)
-    !! several space components
+    !! space components
     INTEGER(I4B), INTENT(IN) :: timecompo
-    !! a time component
+    !! time component
     INTEGER(I4B), INTENT(IN) :: tspacecompo
-    !! total space components
+    !! total number of space components
     INTEGER(I4B) :: ans(SIZE(spacecompo))
     !! idof of each space component
   END FUNCTION obj_GetIDOF6
@@ -586,29 +977,40 @@ END INTERFACE GetIDOF
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Get idof of physical variable from its local idof
+! summary: Returns the global idof from the local idof of a variable
 !
-!# Introduction
+! This function converts a local idof of the physical variable `ivar`
+! into a global idof of `obj`.
+! The local idof counts the degrees of freedom of `ivar` from 1.
+! The global idof counts the degrees of freedom of all variables.
 !
-! What is local idof and global idof?
-! In this context, idof is local idof of a physical variable.
-! ans is global idof of a physical variable's local idof.
+! For example, take a velocity with 2 space components and 1 time
+! component. Its two local idofs are 1 and 2. Suppose it is the second
+! variable and the first variable has 3 degrees of freedom. Then the
+! global idofs are 4 and 5.
 !
-! For example, consider velocity with 2 space-components and 1 time component.
-! then Vx has local idof 1, Vy has local idof 2.
-! But it may happen that Vx and Vy have different idof when they are stored in
-! DOF object.
+! @note
+! `ivar` must be between 1 and `.tNames. obj`. The function does not
+! check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIDOF_test_1.F90)
+!
+! See also: [[obj_GetIDOF8]], [[obj_GetIDOF2]]
 
 INTERFACE GetIDOF
   MODULE PURE FUNCTION obj_GetIDOF7(obj, ivar, idof) &
     RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! physical variable number
+    !! index of the physical variable
     INTEGER(I4B), INTENT(IN) :: idof
-    !! local idof of a physical variable
+    !! local idof of the variable, from 1 to `obj.tDOF.ivar`
     INTEGER(I4B) :: ans
-    !! global idof of a physical variable
+    !! global idof
   END FUNCTION obj_GetIDOF7
 END INTERFACE GetIDOF
 
@@ -618,15 +1020,31 @@ END INTERFACE GetIDOF
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Get all idof of a physical variable
+! summary: Returns all global idofs of a physical variable
+!
+! This function returns the global idof of every degree of freedom of
+! the physical variable `ivar`.
+! The idofs are consecutive, starting at the first idof of `ivar`.
+!
+! @note
+! `ivar` must be between 1 and `.tNames. obj`. The function does not
+! check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIDOF_test_1.F90)
+!
+! See also: [[obj_GetIDOF7]]
 
 INTERFACE GetIDOF
   MODULE PURE FUNCTION obj_GetIDOF8(obj, ivar) RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! degree of freedom object
     INTEGER(I4B), INTENT(IN) :: ivar
-    !! physical variable number
+    !! index of the physical variable
     INTEGER(I4B), ALLOCATABLE :: ans(:)
-    !! global idofs of all the dofs of a physical variable
+    !! global idofs of the variable, size is `obj.tDOF.ivar`
   END FUNCTION obj_GetIDOF8
 END INTERFACE GetIDOF
 
@@ -635,32 +1053,37 @@ END INTERFACE GetIDOF
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the location of node
+! date: 2021-07-24
+! summary: Returns the location of a global idof at one node
 !
-!# Introduction
+! This function returns the location in the vector of the global degree
+! of freedom `idof` at the node `nodenum`.
+! It is like `GetIndex`, but it returns a single location.
 !
-! - This routine is like [[DOF_Method:GetIndex]].
-! - It returns the location of degree of freedom number `idof`
-! at node number `nodenum`.
+! @note
+! The idofs count continuously over all variables. The idofs of the
+! second variable do not start from 1.
+! @endnote
 !
-!@note
-! `nodenum` should be lesser than the total number of nodes
-! defined for dof number `idof`.
-!@endnote
+! Examples
 !
-!@note
-! idofs are continuously numbered, so if there are two
-! or more physical variables, then idof of the second or later physical
-! variables will not start from 1.
-!@endnote
+! - [test 1](|base|DOF/examples/GetNodeLoc_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetNodeLoc_test_2.F90)
+!   with `FMT_DOF` storage
+!
+! See also: [[obj_GetNodeLoc2]], [[obj_GetNodeLoc3]], [[obj_GetNodeLoc5]]
 
 INTERFACE GetNodeLoc
   MODULE PURE FUNCTION obj_GetNodeLoc1(obj, nodenum, idof) RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum
+    !! node number
     INTEGER(I4B), INTENT(IN) :: idof
+    !! global degree of freedom number
     INTEGER(I4B) :: ans
+    !! location of the degree of freedom in the vector
   END FUNCTION obj_GetNodeLoc1
 END INTERFACE GetNodeLoc
 
@@ -669,35 +1092,36 @@ END INTERFACE GetNodeLoc
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the location of node
+! date: 2021-07-24
+! summary: Returns the locations of one global idof at several nodes
 !
-!# Introduction
+! This function returns the locations in the vector of the global
+! degree of freedom `idof` at each node of `nodenum`.
 !
-! - This routine is like [[DOF_Method:GetIndex]].
-! - It returns the location of degree of freedom number `idof`
-! at node number `nodenum`.
+! @note
+! The idofs count continuously over all variables. The idofs of the
+! second variable do not start from 1.
+! @endnote
 !
-!@note
-! `nodenum` should be lesser than the total number of nodes
-! defined for dof number `idof`.
-!@endnote
+! Examples
 !
-!@note
-! idofs are continuously numbered, so if there are two
-! or more physical variables, then idof of the second or later physical
-! variables will not start from 1.
-!@endnote
+! - [test 1](|base|DOF/examples/GetNodeLoc_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetNodeLoc_test_2.F90)
+!   with `FMT_DOF` storage
+!
+! See also: [[obj_GetNodeLoc_2]], [[obj_GetNodeLoc1]]
 
 INTERFACE GetNodeLoc
   MODULE PURE FUNCTION obj_GetNodeLoc2(obj, nodenum, idof) RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node number
+    !! node numbers
     INTEGER(I4B), INTENT(IN) :: idof
     !! global degree of freedom number
     INTEGER(I4B) :: ans(SIZE(nodenum))
-    !! location of nodenum
+    !! locations of `nodenum`
   END FUNCTION obj_GetNodeLoc2
 END INTERFACE GetNodeLoc
 
@@ -707,19 +1131,35 @@ END INTERFACE GetNodeLoc
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Get node location wihtout memory allocation
+! summary: Returns node locations of one idof without allocation
+!
+! This subroutine returns the locations of one global degree of freedom
+! at several nodes.
+! It writes the locations into `ans(1:tsize)`.
+!
+! @note
+! `ans` must have at least `SIZE(nodenum)` entries.
+! The routine does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc__test_1.F90)
+!
+! See also: [[obj_GetNodeLoc2]]
 
 INTERFACE GetNodeLoc_
   MODULE PURE SUBROUTINE obj_GetNodeLoc_2(obj, nodenum, idof, ans, tsize)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node number
+    !! node numbers
     INTEGER(I4B), INTENT(IN) :: idof
     !! global degree of freedom number
     INTEGER(I4B), INTENT(INOUT) :: ans(:)
-    !! location of nodenum
+    !! locations of `nodenum`, the routine sets only `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size written in ans
+    !! number of values written in `ans`, equal to `SIZE(nodenum)`
   END SUBROUTINE obj_GetNodeLoc_2
 END INTERFACE GetNodeLoc_
 
@@ -728,32 +1168,36 @@ END INTERFACE GetNodeLoc_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the location of node
+! date: 2021-07-24
+! summary: Returns the locations of several global idofs at one node
 !
-!# Introduction
+! This function returns the locations in the vector of several global
+! degrees of freedom at the node `nodenum`.
 !
-! - This routine is like [[DOF_Method:GetIndex]].
-! - It returns the location of degree of freedom number `idof`
-! at node number `nodenum`.
+! @note
+! The idofs count continuously over all variables. The idofs of the
+! second variable do not start from 1.
+! @endnote
 !
-!@note
-! `nodenum` should be lesser than the total number of nodes
-! defined for dof number `idof`.
-!@endnote
+! Examples
 !
-!@note
-! idofs are continuously numbered, so if there are two
-! or more physical variables, then idof of the second or later physical
-! variables will not start from 1.
-!@endnote
+! - [test 1](|base|DOF/examples/GetNodeLoc_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetNodeLoc_test_2.F90)
+!   with `FMT_DOF` storage
+!
+! See also: [[obj_GetNodeLoc_3]], [[obj_GetNodeLoc1]]
 
 INTERFACE GetNodeLoc
   MODULE PURE FUNCTION obj_GetNodeLoc3(obj, nodenum, idof) RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum
+    !! node number
     INTEGER(I4B), INTENT(IN) :: idof(:)
+    !! global degree of freedom numbers
     INTEGER(I4B) :: ans(SIZE(idof))
+    !! locations of `idof`
   END FUNCTION obj_GetNodeLoc3
 END INTERFACE GetNodeLoc
 
@@ -763,19 +1207,35 @@ END INTERFACE GetNodeLoc
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Get node location wihtout memory allocation
+! summary: Returns node locations of several idofs without allocation
+!
+! This subroutine returns the locations of several global degrees of
+! freedom at the node `nodenum`.
+! It writes the locations into `ans(1:tsize)`.
+!
+! @note
+! `ans` must have at least `SIZE(idof)` entries.
+! The routine does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc__test_1.F90)
+!
+! See also: [[obj_GetNodeLoc3]]
 
 INTERFACE GetNodeLoc_
   MODULE PURE SUBROUTINE obj_GetNodeLoc_3(obj, nodenum, idof, ans, tsize)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum
     !! node number
     INTEGER(I4B), INTENT(IN) :: idof(:)
-    !! global degree of freedom number
+    !! global degree of freedom numbers
     INTEGER(I4B), INTENT(INOUT) :: ans(:)
-    !! location of nodenum
+    !! locations of `idof`, the routine sets only `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size written in ans
+    !! number of values written in `ans`, equal to `SIZE(idof)`
   END SUBROUTINE obj_GetNodeLoc_3
 END INTERFACE GetNodeLoc_
 
@@ -784,37 +1244,41 @@ END INTERFACE GetNodeLoc_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the location of idof
+! date: 2021-07-24
+! summary: Returns the start, end and stride of a global idof
 !
-!# Introduction
+! This function returns where the global degree of freedom `idof`
+! lives in the vector.
+! It takes no node number.
+! The result holds the start, the end and the stride.
+! The values of `idof` are then found in `vec(istart:iend:stride)`.
 !
-! This routine returns the location of degree of freedom number `idof`
+! With `FMT_NODES` storage, the start is `idof`. The end is the length
+! of the whole vector. The stride is the total number of idofs.
+! With `FMT_DOF` storage, the stride is 1.
 !
-! Note that in this routine we do not pass node number.
+! @note
+! The idofs count continuously over all variables. The idofs of the
+! second variable do not start from 1.
+! @endnote
 !
-! ans(1) : istart
-! ans(2) : iend
-! ans(3) : stride
+! Examples
 !
-! In this way a given degree of freedom `idof` will be located in
-! vec(istart:iend:stride).
+! - [test 1](|base|DOF/examples/GetNodeLoc_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetNodeLoc_test_2.F90)
+!   with `FMT_DOF` storage
 !
-!@note
-! In DOF_ object, idofs are continuously numbered, so if there are two
-! or more physical variables, then idof of the second or later physical
-! variables will not start from 1.
-!@endnote
+! See also: [[obj_GetNodeLoc1]]
 
 INTERFACE GetNodeLoc
   MODULE PURE FUNCTION obj_GetNodeLoc4(obj, idof) RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: idof
-    !! global degree of freedom in obj
+    !! global degree of freedom number
     INTEGER(I4B) :: ans(3)
-    !! ans(1) : istart
-    !! ans(2) : iend
-    !! ans(3) : stride
+    !! `ans(1)` is the start, `ans(2)` the end, `ans(3)` the stride
   END FUNCTION obj_GetNodeLoc4
 END INTERFACE GetNodeLoc
 
@@ -823,30 +1287,36 @@ END INTERFACE GetNodeLoc
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the location of node
+! date: 2021-07-24
+! summary: Returns the location of a local idof at one node
 !
-!# Introduction
+! This function returns the location of one degree of freedom at the
+! node `nodenum`.
+! The degree of freedom `idof` is local to the variable `ivar`.
+! It counts the idofs of `ivar` from 1.
 !
-! In this routine we pass the physical variable number and
-! the local degree of freedom number `idof`
+! Examples
 !
-! The `idof` will be converted to global degree of freedom number
-! and then the location of the global degree of freedom number
-! is returned
+! - [test 1](|base|DOF/examples/GetNodeLoc_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetNodeLoc_test_2.F90)
+!   with `FMT_DOF` storage
+!
+! See also: [[obj_GetNodeLoc6]], [[obj_GetNodeLoc1]]
 
 INTERFACE GetNodeLoc
   MODULE PURE FUNCTION obj_GetNodeLoc5(obj, nodenum, ivar, idof) &
     RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum
     !! node number
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: idof
-    !! local degree of freedom number of physical variable
+    !! local degree of freedom number of the variable
     INTEGER(I4B) :: ans
-    !! location of nodenum
+    !! location of the degree of freedom in the vector
   END FUNCTION obj_GetNodeLoc5
 END INTERFACE GetNodeLoc
 
@@ -855,21 +1325,36 @@ END INTERFACE GetNodeLoc
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the location of node
+! date: 2021-07-24
+! summary: Returns the locations of a local idof at several nodes
+!
+! This function returns the locations of one degree of freedom at
+! several nodes.
+! The degree of freedom `idof` is local to the variable `ivar`.
+! It counts the idofs of `ivar` from 1.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetNodeLoc_test_2.F90)
+!   with `FMT_DOF` storage
+!
+! See also: [[obj_GetNodeLoc_6]], [[obj_GetNodeLoc5]]
 
 INTERFACE GetNodeLoc
   MODULE PURE FUNCTION obj_GetNodeLoc6(obj, nodenum, ivar, idof) &
     RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node number
+    !! node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: idof
-    !! local degree of freedom number of physical variable
+    !! local degree of freedom number of the variable
     INTEGER(I4B) :: ans(SIZE(nodenum))
-    !! returned location of nodenum
+    !! locations of `nodenum`
   END FUNCTION obj_GetNodeLoc6
 END INTERFACE GetNodeLoc
 
@@ -879,21 +1364,39 @@ END INTERFACE GetNodeLoc
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: This routine returns the location of node
+! summary: Returns node locations of a local idof without allocation
+!
+! This subroutine returns the locations of one degree of freedom at
+! several nodes.
+! The degree of freedom `idof` is local to the variable `ivar`.
+! It writes the locations into `ans(1:tsize)`.
+!
+! @note
+! `ans` must have at least `SIZE(nodenum)` entries.
+! The routine does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc__test_1.F90)
+!
+! See also: [[obj_GetNodeLoc6]]
 
 INTERFACE GetNodeLoc_
- MODULE PURE SUBROUTINE obj_GetNodeLoc_6(obj, nodenum, ivar, idof, ans, tsize)
+  MODULE PURE SUBROUTINE obj_GetNodeLoc_6(obj, nodenum, ivar, idof, &
+                                          ans, tsize)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node number
+    !! node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: idof
-    !! local degree of freedom number of physical variable
+    !! local degree of freedom number of the variable
     INTEGER(I4B), INTENT(INOUT) :: ans(:)
-    !! returned location of nodenum
+    !! locations of `nodenum`, the routine sets only `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! number of data written in ans
+    !! number of values written in `ans`, equal to `SIZE(nodenum)`
   END SUBROUTINE obj_GetNodeLoc_6
 END INTERFACE GetNodeLoc_
 
@@ -902,23 +1405,38 @@ END INTERFACE GetNodeLoc_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the location of node
+! date: 2021-07-24
+! summary: Returns the location of a node from space and time components
+!
+! This function returns the location of one degree of freedom at the
+! node `nodenum`.
+! The variable `ivar`, a space component and a time component select
+! the degree of freedom.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetNodeLoc_test_2.F90)
+!   with `FMT_DOF` storage
+!
+! See also: [[obj_GetNodeLoc5]]
 
 INTERFACE GetNodeLoc
   MODULE PURE FUNCTION obj_GetNodeLoc7(obj, nodenum, ivar, spacecompo, &
                                        timecompo) RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum
     !! node number
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo
-    !! space component of physical variable
+    !! space component of the variable
     INTEGER(I4B), INTENT(IN) :: timecompo
-    !! time component of physical variable
+    !! time component of the variable
     INTEGER(I4B) :: ans
-    !! location of nodenum
+    !! location of the degree of freedom in the vector
   END FUNCTION obj_GetNodeLoc7
 END INTERFACE GetNodeLoc
 
@@ -927,23 +1445,36 @@ END INTERFACE GetNodeLoc
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the location of node
+! date: 2021-07-24
+! summary: Returns the locations of a space and time component at nodes
+!
+! This function returns the locations in the vector of one degree of
+! freedom at each node of `nodenum`.
+! The variable `ivar`, a space component and a time component select
+! the degree of freedom.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc_test_1.F90)
+!   with `FMT_NODES` storage
+!
+! See also: [[obj_GetNodeLoc_8]], [[obj_GetNodeLoc7]]
 
 INTERFACE GetNodeLoc
   MODULE PURE FUNCTION obj_GetNodeLoc8(obj, nodenum, ivar, spacecompo, &
                                        timecompo) RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node number
+    !! node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo
-    !! space component of physical variable
+    !! space component of the variable
     INTEGER(I4B), INTENT(IN) :: timecompo
-    !! time component of physical variable
+    !! time component of the variable
     INTEGER(I4B) :: ans(SIZE(nodenum))
-    !! location of nodenum
+    !! locations of `nodenum`
   END FUNCTION obj_GetNodeLoc8
 END INTERFACE GetNodeLoc
 
@@ -953,23 +1484,43 @@ END INTERFACE GetNodeLoc
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: This routine returns the location of node
+! summary: Returns node locations of a space and time component
+!   without allocation
+!
+! This subroutine returns the locations of one degree of freedom at
+! several nodes.
+! The variable `ivar`, a space component and a time component select
+! the degree of freedom.
+! It writes the locations into `ans(1:tsize)`.
+!
+! @note
+! `ans` must have at least `SIZE(nodenum)` entries.
+! The routine does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc__test_1.F90)
+!
+! See also: [[obj_GetNodeLoc8]]
 
 INTERFACE GetNodeLoc_
   MODULE PURE SUBROUTINE obj_GetNodeLoc_8(obj, nodenum, ivar, spacecompo, &
                                           timecompo, ans, tsize)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
-    !! node number
+    !! node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo
-    !! space component of physical variable
+    !! space component of the variable
     INTEGER(I4B), INTENT(IN) :: timecompo
-    !! time component of physical variable
+    !! time component of the variable
     INTEGER(I4B), INTENT(INOUT) :: ans(:)
-    !! location of nodenum
+    !! locations of `nodenum`, the routine sets only `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values written in `ans`, equal to `SIZE(nodenum)`
   END SUBROUTINE obj_GetNodeLoc_8
 END INTERFACE GetNodeLoc_
 
@@ -978,21 +1529,36 @@ END INTERFACE GetNodeLoc_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the location of node
+! date: 2021-07-24
+! summary: Returns the locations of several local idofs at one node
+!
+! This function returns the locations of several degrees of freedom at
+! the node `nodenum`.
+! Each degree of freedom in `idof` is local to the variable `ivar`.
+! It counts the idofs of `ivar` from 1.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetNodeLoc_test_2.F90)
+!   with `FMT_DOF` storage
+!
+! See also: [[obj_GetNodeLoc_9]], [[obj_GetNodeLoc5]]
 
 INTERFACE GetNodeLoc
   MODULE PURE FUNCTION obj_GetNodeLoc9(obj, nodenum, ivar, idof) &
     RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum
     !! node number
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: idof(:)
-    !! local degree of freedom number of physical variable
+    !! local degree of freedom numbers of the variable
     INTEGER(I4B) :: ans(SIZE(idof))
-    !! location of nodenum
+    !! locations of `idof`
   END FUNCTION obj_GetNodeLoc9
 END INTERFACE GetNodeLoc
 
@@ -1002,21 +1568,40 @@ END INTERFACE GetNodeLoc
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: This routine returns the location of node
+! summary: Returns node locations of several local idofs without
+!   allocation
+!
+! This subroutine returns the locations of several degrees of freedom at
+! the node `nodenum`.
+! Each degree of freedom in `idof` is local to the variable `ivar`.
+! It writes the locations into `ans(1:tsize)`.
+!
+! @note
+! `ans` must have at least `SIZE(idof)` entries.
+! The routine does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc__test_1.F90)
+!
+! See also: [[obj_GetNodeLoc9]]
 
 INTERFACE GetNodeLoc_
- MODULE PURE SUBROUTINE obj_GetNodeLoc_9(obj, nodenum, ivar, idof, ans, tsize)
+  MODULE PURE SUBROUTINE obj_GetNodeLoc_9(obj, nodenum, ivar, idof, &
+                                          ans, tsize)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum
     !! node number
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: idof(:)
-    !! local degree of freedom number of physical variable
+    !! local degree of freedom numbers of the variable
     INTEGER(I4B), INTENT(INOUT) :: ans(:)
-    !! location of nodenum
+    !! locations of `idof`, the routine sets only `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size written in ans
+    !! number of values written in `ans`, equal to `SIZE(idof)`
   END SUBROUTINE obj_GetNodeLoc_9
 END INTERFACE GetNodeLoc_
 
@@ -1025,23 +1610,36 @@ END INTERFACE GetNodeLoc_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the location of node
+! date: 2021-07-24
+! summary: Returns the locations of several time components at one node
+!
+! This function returns the locations of several time components of one
+! space component at the node `nodenum`.
+! The variable `ivar` and `spacecompo` select the space component.
+! The result follows the order of `timecompo`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc_test_1.F90)
+!   with `FMT_NODES` storage
+!
+! See also: [[obj_GetNodeLoc_10]], [[obj_GetNodeLoc7]]
 
 INTERFACE GetNodeLoc
   MODULE PURE FUNCTION obj_GetNodeLoc10(obj, nodenum, ivar, spacecompo, &
                                         timecompo) RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum
     !! node number
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo
-    !! space component of physical variable
+    !! space component of the variable
     INTEGER(I4B), INTENT(IN) :: timecompo(:)
-    !! time components of physical variable
+    !! time components of the variable
     INTEGER(I4B) :: ans(SIZE(timecompo))
-    !! location of nodenum
+    !! locations of `timecompo`
   END FUNCTION obj_GetNodeLoc10
 END INTERFACE GetNodeLoc
 
@@ -1051,24 +1649,42 @@ END INTERFACE GetNodeLoc
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: This routine returns the location of node
+! summary: Returns node locations of several time components without
+!   allocation
+!
+! This subroutine returns the locations of several time components of
+! one space component at the node `nodenum`.
+! The variable `ivar` and `spacecompo` select the space component.
+! It writes the locations into `ans(1:tsize)`.
+!
+! @note
+! `ans` must have at least `SIZE(timecompo)` entries.
+! The routine does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc__test_1.F90)
+!
+! See also: [[obj_GetNodeLoc10]]
 
 INTERFACE GetNodeLoc_
   MODULE PURE SUBROUTINE obj_GetNodeLoc_10(obj, nodenum, ivar, spacecompo, &
                                            timecompo, ans, tsize)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum
     !! node number
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo
-    !! space component of physical variable
+    !! space component of the variable
     INTEGER(I4B), INTENT(IN) :: timecompo(:)
-    !! time components of physical variable
+    !! time components of the variable
     INTEGER(I4B), INTENT(INOUT) :: ans(:)
-    !! location of nodenum
+    !! locations of `timecompo`, the routine sets only `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total data written in ans
+    !! number of values written in `ans`, equal to `SIZE(timecompo)`
   END SUBROUTINE obj_GetNodeLoc_10
 END INTERFACE GetNodeLoc_
 
@@ -1077,23 +1693,36 @@ END INTERFACE GetNodeLoc_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the location of node
+! date: 2021-07-24
+! summary: Returns the locations of several space components at one node
+!
+! This function returns the locations of several space components of
+! one time component at the node `nodenum`.
+! The variable `ivar` and `timecompo` select the time component.
+! The result follows the order of `spacecompo`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc_test_1.F90)
+!   with `FMT_NODES` storage
+!
+! See also: [[obj_GetNodeLoc_11]], [[obj_GetNodeLoc7]]
 
 INTERFACE GetNodeLoc
   MODULE PURE FUNCTION obj_GetNodeLoc11(obj, nodenum, ivar, spacecompo, &
                                         timecompo) RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum
     !! node number
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo(:)
-    !! several space components of physical variable
+    !! space components of the variable
     INTEGER(I4B), INTENT(IN) :: timecompo
-    !! a time component of a physical variable
+    !! time component of the variable
     INTEGER(I4B) :: ans(SIZE(spacecompo))
-    !! returned location of nodenum
+    !! locations of `spacecompo`
   END FUNCTION obj_GetNodeLoc11
 END INTERFACE GetNodeLoc
 
@@ -1103,24 +1732,42 @@ END INTERFACE GetNodeLoc
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: This routine returns the location of node
+! summary: Returns node locations of several space components without
+!   allocation
+!
+! This subroutine returns the locations of several space components of
+! one time component at the node `nodenum`.
+! The variable `ivar` and `timecompo` select the time component.
+! It writes the locations into `ans(1:tsize)`.
+!
+! @note
+! `ans` must have at least `SIZE(spacecompo)` entries.
+! The routine does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc__test_1.F90)
+!
+! See also: [[obj_GetNodeLoc11]]
 
 INTERFACE GetNodeLoc_
   MODULE PURE SUBROUTINE obj_GetNodeLoc_11(obj, nodenum, ivar, spacecompo, &
                                            timecompo, ans, tsize)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum
     !! node number
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo(:)
-    !! several space components of physical variable
+    !! space components of the variable
     INTEGER(I4B), INTENT(IN) :: timecompo
-    !! a time component of a physical variable
+    !! time component of the variable
     INTEGER(I4B), INTENT(INOUT) :: ans(:)
-    !! returned location of nodenum
+    !! locations of `spacecompo`, the routine sets only `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total data written in ans
+    !! number of values written in `ans`, equal to `SIZE(spacecompo)`
   END SUBROUTINE obj_GetNodeLoc_11
 END INTERFACE GetNodeLoc_
 
@@ -1129,23 +1776,36 @@ END INTERFACE GetNodeLoc_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the location of node
+! date: 2021-07-24
+! summary: Returns the locations of several time components at nodes
+!
+! This function returns the locations of several time components of
+! one space component at each node of `nodenum`.
+! The result lists all time components of the first node.
+! Then it lists those of the second node, and so on.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc_test_1.F90)
+!   with `FMT_NODES` storage
+!
+! See also: [[obj_GetNodeLoc_12]], [[obj_GetNodeLoc10]]
 
 INTERFACE GetNodeLoc
   MODULE PURE FUNCTION obj_GetNodeLoc12(obj, nodenum, ivar, spacecompo, &
                                         timecompo) RESULT(ans)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
     !! node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo
-    !! a space component of a physical variable
+    !! space component of the variable
     INTEGER(I4B), INTENT(IN) :: timecompo(:)
-    !! several time components of a physical variable
+    !! time components of the variable
     INTEGER(I4B) :: ans(SIZE(timecompo) * SIZE(nodenum))
-    !! returned location of nodenum
+    !! locations, grouped by node
   END FUNCTION obj_GetNodeLoc12
 END INTERFACE GetNodeLoc
 
@@ -1155,24 +1815,43 @@ END INTERFACE GetNodeLoc
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: This routine returns the location of node
+! summary: Returns node locations of several time components at nodes
+!   without allocation
+!
+! This subroutine returns the locations of several time components of
+! one space component at each node of `nodenum`.
+! It writes the locations into `ans(1:tsize)`.
+! It lists all time components of the first node.
+! Then it lists those of the second node, and so on.
+!
+! @note
+! `ans` must have at least `SIZE(timecompo) * SIZE(nodenum)` entries.
+! The routine does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc__test_1.F90)
+!
+! See also: [[obj_GetNodeLoc12]]
 
 INTERFACE GetNodeLoc_
   MODULE PURE SUBROUTINE obj_GetNodeLoc_12(obj, nodenum, ivar, spacecompo, &
                                            timecompo, ans, tsize)
     TYPE(DOF_), INTENT(IN) :: obj
+    !! DOF object
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
     !! node numbers
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(IN) :: spacecompo
-    !! a space component of a physical variable
+    !! space component of the variable
     INTEGER(I4B), INTENT(IN) :: timecompo(:)
-    !! several time components of a physical variable
+    !! time components of the variable
     INTEGER(I4B), INTENT(INOUT) :: ans(:)
-    !! returned location of nodenum
+    !! locations, grouped by node, the routine sets only `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total data written in ans
+    !! number of values written in `ans`
   END SUBROUTINE obj_GetNodeLoc_12
 END INTERFACE GetNodeLoc_
 
@@ -1181,8 +1860,26 @@ END INTERFACE GetNodeLoc_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 24 July 2021
-! summary: This routine returns the location of node
+! date: 2021-07-24
+! summary: Returns the locations of several space components at several
+!   nodes
+!
+! This function returns the locations of the space components
+! `spacecompo` of the variable `ivar` at the time component `timecompo`.
+! It does this for every node in `nodenum`.
+!
+! The size of `ans` is `SIZE(spacecompo) * SIZE(nodenum)`.
+! The locations go node by node.
+! Within a node, they follow the order of `spacecompo`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetNodeLoc_test_2.F90)
+!   with `FMT_DOF` storage
+!
+! See also: [[obj_GetNodeLoc_13]]
 
 INTERFACE GetNodeLoc
   MODULE PURE FUNCTION obj_GetNodeLoc13(obj, nodenum, ivar, spacecompo, &
@@ -1197,7 +1894,7 @@ INTERFACE GetNodeLoc
     INTEGER(I4B), INTENT(IN) :: timecompo
     !! a time component of a physical variable
     INTEGER(I4B) :: ans(SIZE(spacecompo) * SIZE(nodenum))
-    !! returned location of nodenum
+    !! locations of the components at `nodenum`
   END FUNCTION obj_GetNodeLoc13
 END INTERFACE GetNodeLoc
 
@@ -1207,7 +1904,22 @@ END INTERFACE GetNodeLoc
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: This routine returns the location of node
+! summary: Gets the locations of several space components at several
+!   nodes, no allocation
+!
+! This routine works like [[obj_GetNodeLoc13]].
+! It writes the result into `ans` and does not allocate memory.
+! The caller must size `ans` to hold at least
+! `SIZE(spacecompo) * SIZE(nodenum)` values.
+!
+! The locations go node by node.
+! Within a node, they follow the order of `spacecompo`.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc__test_1.F90)
+!
+! See also: [[obj_GetNodeLoc13]]
 
 INTERFACE GetNodeLoc_
   MODULE PURE SUBROUTINE obj_GetNodeLoc_13(obj, nodenum, ivar, spacecompo, &
@@ -1222,9 +1934,9 @@ INTERFACE GetNodeLoc_
     INTEGER(I4B), INTENT(IN) :: timecompo
     !! a time component of a physical variable
     INTEGER(I4B), INTENT(INOUT) :: ans(:)
-    !! returned location of nodenum
+    !! locations, the routine sets only `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total data written in ans
+    !! number of values written in `ans`
   END SUBROUTINE obj_GetNodeLoc_13
 END INTERFACE GetNodeLoc_
 
@@ -1234,7 +1946,24 @@ END INTERFACE GetNodeLoc_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-06-01
-! summary: This routine returns the location of node
+! summary: Gets the locations of several DOFs at several nodes in a matrix
+!
+! This routine writes the locations of the DOFs `idof` at the nodes
+! `nodenum` into the matrix `ans`.
+! It does not allocate memory.
+!
+! The argument `storageFMT` sets the layout of `ans`.
+! With `NODES_FMT`, each column holds one node and each row one DOF.
+! With `DOF_FMT`, each column holds one DOF and each row one node.
+!
+! @note
+! `storageFMT` only sets the layout of `ans`.
+! It does not need to match the storage format of `obj`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetNodeLoc__test_1.F90)
 
 INTERFACE GetNodeLoc_
   MODULE PURE SUBROUTINE obj_GetNodeLoc_14(obj, nodenum, idof, ans, nrow, &
@@ -1243,18 +1972,16 @@ INTERFACE GetNodeLoc_
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
     !! node numbers
     INTEGER(I4B), INTENT(IN) :: idof(:)
-    !! physical variable number
+    !! DOF numbers
     INTEGER(I4B), INTENT(INOUT) :: ans(:, :)
-    !! returned location of nodenum
+    !! locations, the routine sets only `ans(1:nrow, 1:ncol)`
     INTEGER(I4B), INTENT(OUT) :: nrow
-    !! number of rows written in ans
+    !! number of rows written in `ans`
     INTEGER(I4B), INTENT(OUT) :: ncol
-    !! number of cols written in ans
+    !! number of columns written in `ans`
     INTEGER(I4B), INTENT(IN) :: storageFMT
-    !! if storageFMT is NODES_FMT, then
-    !! nrow is size(idofs) and ncol is size(nodenum)
-    !! if storageFMT is DOF_FMT, then
-    !! nrow is size(nodenum) and ncol is size(idofs)
+    !! `NODES_FMT` gives `nrow = SIZE(idof)` and `ncol = SIZE(nodenum)`.
+    !! `DOF_FMT` gives `nrow = SIZE(nodenum)` and `ncol = SIZE(idof)`.
   END SUBROUTINE obj_GetNodeLoc_14
 END INTERFACE GetNodeLoc_
 
@@ -1263,30 +1990,30 @@ END INTERFACE GetNodeLoc_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the indices for node number `nodenum`
+! date: 2021-06-26
+! summary: Returns the indices of all DOFs at a node
 !
-!# Introduction
+! This function returns the locations of all degrees of freedom at the
+! node `nodenum`.
+! The size of `ans` is the total number of DOFs in `obj`.
+! The value `ans(ii)` is the location of the `ii`-th DOF at `nodenum`.
 !
-! - This function returns indices, representing the location of all degrees
-! of freedom define on a given node number.
-! - The size of these indices is equal to the total number of DOF in obj
-! - In this way, ans(ii) represents the location of ii dof at node number
-! nodenum
-! - It is user's responsibility to ensure that for every physical variable
-! the `nodenumber` is lesser than the total number of
-! nodes defined for that physical variable.
-! - The returned indiced can be used to extract values from an instance of
-! [[RealVector_]] or fortran vector of real numbers.
+! Use the indices to read values from a [[RealVector_]] or from a plain
+! vector of real numbers.
 !
-!@note
-! The size of returned vector `ans` will be the total number of
-! degrees of freedom in the [[DOF_]] object
-!@endnote
+! @note
+! `nodenum` must not exceed the number of nodes of any physical variable.
+! The routine does not check this.
+! @endnote
 !
-!@note
-! This routine calls GetNodeLoc
-!@endnote
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIndex_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetIndex_test_2.F90)
+!   with `FMT_DOF` storage
+!
+! See also: [[obj_GetIndex_1]]
 
 INTERFACE GetIndex
   MODULE PURE FUNCTION obj_GetIndex1(obj, nodenum) RESULT(ans)
@@ -1294,7 +2021,7 @@ INTERFACE GetIndex
     INTEGER(I4B), INTENT(IN) :: nodenum
     !! node number
     INTEGER(I4B), ALLOCATABLE :: ans(:)
-    !! location of nodenum
+    !! locations of all DOFs at `nodenum`
   END FUNCTION obj_GetIndex1
 END INTERFACE GetIndex
 
@@ -1304,7 +2031,17 @@ END INTERFACE GetIndex
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Get index without memory allocation
+! summary: Gets the indices of all DOFs at a node, no allocation
+!
+! This routine works like [[obj_GetIndex1]].
+! It writes the result into `ans` and does not allocate memory.
+! The caller must size `ans` to hold at least the total number of DOFs.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIndex__test_1.F90)
+!
+! See also: [[obj_GetIndex1]]
 
 INTERFACE GetIndex_
   MODULE PURE SUBROUTINE obj_GetIndex_1(obj, nodenum, ans, tsize)
@@ -1312,9 +2049,9 @@ INTERFACE GetIndex_
     INTEGER(I4B), INTENT(IN) :: nodenum
     !! node number
     INTEGER(I4B), INTENT(INOUT) :: ans(:)
-    !! location of nodenum
+    !! locations, the routine sets only `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total size written in ans
+    !! number of values written in `ans`
   END SUBROUTINE obj_GetIndex_1
 END INTERFACE GetIndex_
 
@@ -1323,24 +2060,26 @@ END INTERFACE GetIndex_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the indices for node number `nodenum`
+! date: 2021-06-26
+! summary: Returns the indices of all DOFs of a variable at a node
 !
-!# Introduction
+! This function returns the locations of all degrees of freedom of the
+! physical variable `ivar` at the node `nodenum`.
+! The size of `ans` is the number of DOFs of `ivar`.
 !
-! - This function returns indices, representing the locations of all the
-! degrees of freedom of a given physical variable `ivar` at a given
-! node number `nodenum`
-! - The physical variable is defined by an `ivar`
-! - The size of these indices is equal to the total number of DOF
-! defined for the `ivar` physical variable.
-! - It is user's responsibility to ensure that for the selected physical var
-! the `nodenum` is lesser than the total number of
-! nodes defined for that physical variable.
+! @note
+! `nodenum` must not exceed the number of nodes of the variable `ivar`.
+! The routine does not check this.
+! @endnote
 !
-!@note
-!   This routine calls GetNodeLoc
-!@endnote
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIndex_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetIndex_test_2.F90)
+!   with `FMT_DOF` storage
+!
+! See also: [[obj_GetIndex_2]], [[obj_GetIndex3]]
 
 INTERFACE GetIndex
   MODULE PURE FUNCTION obj_GetIndex2(obj, nodenum, ivar) RESULT(ans)
@@ -1350,7 +2089,7 @@ INTERFACE GetIndex
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), ALLOCATABLE :: ans(:)
-    !! location of nodenum
+    !! locations of the DOFs of `ivar` at `nodenum`
   END FUNCTION obj_GetIndex2
 END INTERFACE GetIndex
 
@@ -1360,12 +2099,18 @@ END INTERFACE GetIndex
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Returns the indices for node number `nodenum`
+! summary: Gets the indices of all DOFs of a variable at a node, no
+!   allocation
 !
-!# Introduction
+! This routine works like [[obj_GetIndex2]].
+! It writes the result into `ans` and does not allocate memory.
+! The caller must size `ans` to hold all DOFs of the variable `ivar`.
 !
-! This method is same as obj_GetIndex2,
-! but it does not allocate memory for ans.
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIndex__test_1.F90)
+!
+! See also: [[obj_GetIndex2]]
 
 INTERFACE GetIndex_
   MODULE PURE SUBROUTINE obj_GetIndex_2(obj, nodenum, ivar, ans, tsize)
@@ -1375,8 +2120,9 @@ INTERFACE GetIndex_
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(INOUT) :: ans(:)
-    !! location of nodenum
+    !! locations, the routine sets only `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values written in `ans`
   END SUBROUTINE obj_GetIndex_2
 END INTERFACE GetIndex_
 
@@ -1385,20 +2131,27 @@ END INTERFACE GetIndex_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the indices for node number `nodenum`
+! date: 2021-06-26
+! summary: Returns the indices of all DOFs of a named variable at a node
 !
-!# Introduction
+! This function works like [[obj_GetIndex2]].
+! It selects the physical variable by its name `varname`.
 !
-! Same as obj_GetIndex2, but physical variable is selected by
-! it name.
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIndex_test_1.F90)
+!
+! See also: [[obj_GetIndex2]]
 
 INTERFACE GetIndex
   MODULE PURE FUNCTION obj_GetIndex3(obj, nodenum, varname) RESULT(ans)
     CLASS(DOF_), INTENT(IN) :: obj
     INTEGER(I4B), INTENT(IN) :: nodenum
+    !! node number
     CHARACTER(1), INTENT(IN) :: varname
+    !! name of the physical variable
     INTEGER(I4B), ALLOCATABLE :: ans(:)
+    !! locations of the DOFs of the variable at `nodenum`
   END FUNCTION obj_GetIndex3
 END INTERFACE GetIndex
 
@@ -1407,19 +2160,27 @@ END INTERFACE GetIndex
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the indices for node number `nodenum`
+! date: 2021-06-26
+! summary: Returns the indices of all DOFs at several nodes
 !
-!# Introduction
+! This function returns the locations of all degrees of freedom at the
+! nodes in `nodenum`.
+! The size of `ans` is the total number of DOFs times `SIZE(nodenum)`.
 !
-! - This function returns indices, representing the location of all the
-! degrees of freedom defined at node numbers specified by nodenum.
-! - The size of these indices is equal to the total number of DOF in obj
-! times the size of nodenum(:)
+! @note
+! The indices follow the storage format of `obj`.
+! With `FMT_NODES`, they go node by node.
+! With `FMT_DOF`, they go DOF by DOF.
+! @endnote
 !
-!@note
-!   The returned indices has same storage pattern as the DOF object
-!@endnote
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIndex_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetIndex_test_2.F90)
+!   with `FMT_DOF` storage
+!
+! See also: [[obj_GetIndex_4]]
 
 INTERFACE GetIndex
   MODULE PURE FUNCTION obj_GetIndex4(obj, nodenum) RESULT(ans)
@@ -1427,7 +2188,7 @@ INTERFACE GetIndex
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
     !! node numbers
     INTEGER(I4B), ALLOCATABLE :: ans(:)
-    !! location of nodenum
+    !! locations of all DOFs at `nodenum`
   END FUNCTION obj_GetIndex4
 END INTERFACE GetIndex
 
@@ -1437,7 +2198,23 @@ END INTERFACE GetIndex
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Returns the indices for node number `nodenum`
+! summary: Gets the indices of all DOFs at several nodes, no allocation
+!
+! This routine writes the locations of all degrees of freedom at the
+! nodes in `nodenum` into `ans`.
+! It does not allocate memory.
+! The caller must size `ans` to hold at least the total number of DOFs
+! times `SIZE(nodenum)`.
+!
+! The order of the indices follows the storage format of `obj`.
+! With `FMT_NODES`, the indices go node by node.
+! With `FMT_DOF`, the indices go DOF by DOF.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIndex__test_1.F90)
+!
+! See also: [[obj_GetIndex4]]
 
 INTERFACE GetIndex_
   MODULE PURE SUBROUTINE obj_GetIndex_4(obj, nodenum, ans, tsize)
@@ -1445,9 +2222,9 @@ INTERFACE GetIndex_
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
     !! node numbers
     INTEGER(I4B), INTENT(INOUT) :: ans(:)
-    !! location of nodenum
+    !! locations, the routine sets only `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total data written in ans
+    !! number of values written in `ans`
   END SUBROUTINE obj_GetIndex_4
 END INTERFACE GetIndex_
 
@@ -1456,17 +2233,26 @@ END INTERFACE GetIndex_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the indices for node number `nodenum`
+! date: 2021-06-26
+! summary: Returns the indices of all DOFs of a variable at several nodes
 !
-!# Introduction
+! This function returns the locations of all degrees of freedom of the
+! physical variable `ivar` at the nodes in `nodenum`.
+! The size of `ans` is the number of DOFs of the variable times
+! `SIZE(nodenum)`.
 !
-! - This function returns indices, representing the location of all the
-! degrees of freedom of physical variable given by ivar, at nodes given in
-! nodenum.
-! - The physical variable is defined by an `ivar`
-! - The size of these indices is equal to the total number of DOF
-! defined for the `ivar` physical variable times the size of nodenum.
+! The indices follow the storage format of `obj`.
+! With `FMT_NODES`, they go node by node.
+! With `FMT_DOF`, they go DOF by DOF.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIndex_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetIndex_test_2.F90)
+!   with `FMT_DOF` storage
+!
+! See also: [[obj_GetIndex_5]]
 
 INTERFACE GetIndex
   MODULE PURE FUNCTION obj_GetIndex5(obj, nodenum, ivar) RESULT(ans)
@@ -1476,7 +2262,7 @@ INTERFACE GetIndex
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), ALLOCATABLE :: ans(:)
-    !! location of nodenum
+    !! locations of the DOFs of the variable at `nodenum`
   END FUNCTION obj_GetIndex5
 END INTERFACE GetIndex
 
@@ -1486,12 +2272,23 @@ END INTERFACE GetIndex
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-05-26
-! summary: Returns the indices for node number `nodenum`
+! summary: Gets the indices of all DOFs of a variable at several nodes,
+!   no allocation
 !
-!# Introduction
+! This routine works like [[obj_GetIndex5]].
+! It writes the result into `ans` and does not allocate memory.
+! The caller must size `ans` to hold at least the number of DOFs of the
+! variable times `SIZE(nodenum)`.
 !
-! This method is same as obj_GetIndex5, but it does not allocate memory
-! for ans.
+! The indices follow the storage format of `obj`.
+! With `FMT_NODES`, they go node by node.
+! With `FMT_DOF`, they go DOF by DOF.
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIndex__test_1.F90)
+!
+! See also: [[obj_GetIndex5]]
 
 INTERFACE GetIndex_
   MODULE PURE SUBROUTINE obj_GetIndex_5(obj, nodenum, ivar, ans, tsize)
@@ -1501,9 +2298,9 @@ INTERFACE GetIndex_
     INTEGER(I4B), INTENT(IN) :: ivar
     !! physical variable number
     INTEGER(I4B), INTENT(INOUT) :: ans(:)
-    !! location of nodenum
+    !! locations, the routine sets only `ans(1:tsize)`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! total data written in ans
+    !! number of values written in `ans`
   END SUBROUTINE obj_GetIndex_5
 END INTERFACE GetIndex_
 
@@ -1512,25 +2309,34 @@ END INTERFACE GetIndex_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 26 June 2021
-! summary: Returns the indices for node number `nodenum`
+! date: 2021-06-26
+! summary: Returns the indices of all DOFs of a named variable at
+!   several nodes
 !
-!# Introduction
+! This function returns the locations of all degrees of freedom of the
+! physical variable `varname` at the nodes in `nodenum`.
+! The size of `ans` is the number of DOFs of the variable times
+! `SIZE(nodenum)`.
 !
-! - This function returns a vector of integers (indices) for a
-! a given node number and a given physical Variable.
-! - The physical variable is defined by an `varname`
-! - The size of these indices is equal to the total number of DOF
-! defined for the `varname` physical variable.
-! - The returned indices represents the degrees of freedom of
-! physical variable `varname` defined on each node.
-! - It is user's responsibility to ensure that for the selected physical var
-! the `nodenumber` is lesser than the total number of
-! nodes defined for that physical variable.
-! - The returned indices can be used for Getting the dof (all dof)
-! defined on the nodenum for the given physical variable.
-! - The returned indices can be used to extract values from an instance of
-! [[RealVector_]] or fortran vector of real numbers.
+! The indices follow the storage format of `obj`.
+! With `FMT_NODES`, they go node by node.
+! With `FMT_DOF`, they go DOF by DOF.
+! You can use them to read values from a `RealVector_` or a Fortran
+! vector of real numbers.
+!
+! @note
+! The variable must exist at every node in `nodenum`.
+! The routine does not check this.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|DOF/examples/GetIndex_test_1.F90)
+!   with `FMT_NODES` storage
+! - [test 2](|base|DOF/examples/GetIndex_test_2.F90)
+!   with `FMT_DOF` storage
+!
+! See also: [[obj_GetIndex5]]
 
 INTERFACE GetIndex
   MODULE PURE FUNCTION obj_GetIndex6(obj, nodenum, varname) RESULT(ans)
@@ -1538,9 +2344,9 @@ INTERFACE GetIndex
     INTEGER(I4B), INTENT(IN) :: nodenum(:)
     !! node numbers
     CHARACTER(1), INTENT(IN) :: varname
-    !! variable name
+    !! name of the physical variable
     INTEGER(I4B), ALLOCATABLE :: ans(:)
-    !! location of nodenum
+    !! locations of the DOFs of the variable at `nodenum`
   END FUNCTION obj_GetIndex6
 END INTERFACE GetIndex
 
