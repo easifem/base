@@ -1500,7 +1500,7 @@ PURE SUBROUTINE JacobiDMatrixG(n, alpha, beta, x, quadType, D)
   !! zeroth column
   !!
   ab = alpha + beta
-  ab = alpha - beta
+  amb = alpha - beta
   !!
   DO jj = 0, n
     DO ii = 0, n
