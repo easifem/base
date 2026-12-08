@@ -30,6 +30,8 @@ CONTAINS
 
 MODULE PROCEDURE obj_Display
 INTEGER(I4B) :: i
+REAL(DFP) :: noValues(1)
+!! placeholder for the values when only the pattern is written
 
 IF (PRESENT(unitNo)) THEN
   i = unitNo
@@ -42,10 +44,17 @@ CALL Display(obj%csrOwnership, "CSR OWNERSHIP : ", unitNo=unitNo)
 CALL Display(obj%tDimension, "TOTAL DIMENSION : ", unitNo=unitNo)
 CALL Display(obj%MatrixProp, "MATRIX PROPERTY : ", unitNo=unitNo)
 CALL Display(obj=obj%csr, msg="CSR SPARSITY : ", unitNo=unitNo)
+
+! no pattern to write (easifem/base#977)
+IF (.NOT. ALLOCATED(obj%csr%IA)) RETURN
+IF (.NOT. ALLOCATED(obj%csr%JA)) RETURN
+
 IF (ALLOCATED(obj%A)) THEN
   CALL DUMP(1, obj%csr%nrow, .TRUE., obj%A, obj%csr%JA, obj%csr%IA, i)
 ELSE
-  CALL DUMP(1, obj%csr%nrow, .FALSE., obj%A, obj%csr%JA, obj%csr%IA, i)
+  ! DUMP does not read the values when values = .FALSE.
+  noValues = 0.0_DFP
+  CALL DUMP(1, obj%csr%nrow, .FALSE., noValues, obj%csr%JA, obj%csr%IA, i)
 END IF
 END PROCEDURE obj_Display
 

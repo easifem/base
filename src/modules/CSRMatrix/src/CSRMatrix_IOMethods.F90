@@ -40,11 +40,14 @@ PUBLIC :: IMPORT
 ! 3. the matrix entries, row by row.
 !
 ! If the values of `obj` are not allocated, the routine writes only
-! the pattern, without entries.
+! the pattern, without entries. If the pattern (`IA` or `JA`) is not
+! allocated, the routine writes only parts 1 and 2.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/Display_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/Display_test_2.F90)
+!   matrix without values and empty matrix
 !
 ! See also: [[CSRMatrix_IOMethods:SPY]]
 
