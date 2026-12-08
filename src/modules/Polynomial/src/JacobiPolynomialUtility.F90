@@ -288,6 +288,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/JacobiLeadingCoeff_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiLeadingCoeff_test_2.F90)
 !   with `alpha /= beta`, `alpha = beta = -0.5` and a high degree
+! - [test 3](|base|Polynomial/examples/JacobiLeadingCoeff_test_3.F90)
+!   with `alpha + beta = -1` and degrees up to 150
 !
 ! See also: [[JacobiLeadingCoeffRatio]]
 
@@ -365,6 +367,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/JacobiNormSQR_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiNormSQR_test_2.F90)
 !   with `alpha /= beta`, `alpha = beta = -0.5` and high degrees
+! - [test 3](|base|Polynomial/examples/JacobiNormSQR_test_3.F90)
+!   with `alpha + beta = -1` and degree 200
 !
 ! See also: [[JacobiNormSQR2]], [[JacobiNormSQRRatio]]
 

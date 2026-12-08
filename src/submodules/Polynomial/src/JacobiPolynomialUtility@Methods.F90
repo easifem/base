@@ -22,7 +22,6 @@ USE OrthogonalPolynomialUtility, ONLY: JacobiMatrix
 USE F95_Lapack, ONLY: STEV
 #endif
 USE ErrorHandling, ONLY: ErrorMsg
-USE MiscUtility, ONLY: Factorial
 USE BaseType, ONLY: qp => TypeQuadratureOpt
 
 IMPLICIT NONE
@@ -142,8 +141,18 @@ END PROCEDURE GetJacobiRecurrenceCoeff2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLeadingCoeff
-ans = GAMMA(2.0_DFP * n + alpha + beta + 1.0_DFP) / GAMMA(n + 1.0_DFP) / &
-  & GAMMA(n + alpha + beta + 1.0_DFP) / 2.0_DFP**n
+REAL(DFP) :: rn, ab1
+
+IF (n .EQ. 0) THEN
+  ans = 1.0_DFP
+  RETURN
+END IF
+
+! For n >= 1 every Gamma argument is positive, LOG_GAMMA avoids overflow
+rn = REAL(n, KIND=DFP)
+ab1 = alpha + beta + 1.0_DFP
+ans = EXP(LOG_GAMMA(2.0_DFP * rn + ab1) - LOG_GAMMA(rn + 1.0_DFP) &
+          - LOG_GAMMA(rn + ab1) - rn * LOG(2.0_DFP))
 END PROCEDURE JacobiLeadingCoeff
 
 !----------------------------------------------------------------------------
@@ -166,14 +175,21 @@ END PROCEDURE JacobiLeadingCoeffRatio
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiNormSqr
-REAL(DFP) :: a1, a2, a3, b1, b2, b3
-a1 = 2.0**(alpha + beta + 1.0_DFP)
-a2 = GAMMA(n + alpha + 1.0_DFP)
-a3 = GAMMA(n + beta + 1.0_DFP)
-b1 = 2.0_DFP * n + alpha + beta + 1.0_DFP
-b2 = Factorial(n)
-b3 = GAMMA(n + alpha + beta + 1.0_DFP)
-ans = a1 * a2 * a3 / b1 / b2 / b3
+REAL(DFP) :: rn, ab1, areal
+
+! n = 0: the formula below has 0/0 for alpha + beta = -1
+IF (n .EQ. 0) THEN
+  ans = JacobiBeta(n=0_I4B, alpha=alpha, beta=beta)
+  RETURN
+END IF
+
+! For n >= 1 every Gamma argument is positive, LOG_GAMMA avoids overflow
+rn = REAL(n, KIND=DFP)
+ab1 = alpha + beta + 1.0_DFP
+areal = ab1 * LOG(2.0_DFP) + LOG_GAMMA(rn + alpha + 1.0_DFP) &
+        + LOG_GAMMA(rn + beta + 1.0_DFP) - LOG_GAMMA(rn + 1.0_DFP) &
+        - LOG_GAMMA(rn + ab1)
+ans = EXP(areal) / (2.0_DFP * rn + ab1)
 END PROCEDURE JacobiNormSqr
 
 !----------------------------------------------------------------------------
