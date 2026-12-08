@@ -40,13 +40,21 @@ PUBLIC :: LUTSOLVE
 ! The result is the same as calling [[LUTSOLVE]].
 !
 ! @note
-! The size of `rhs` sets the number of unknowns.
-! `sol` must have at least this size.
+! The size of `rhs` sets the number of unknowns `n`.
+! `sol` must have at least `n` entries, and the factors must belong to
+! a matrix with `n` rows. Otherwise the routine writes an error message
+! and returns without changing `sol`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-08: the sizes of `sol` and of the factors are checked,
+!     easifem/base#980
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/LUSolve_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/LUSolve_test_2.F90)
+!   `sol` or factors of a wrong size
 !
 ! See also: [[LUTSOLVE]]
 
@@ -85,13 +93,21 @@ END INTERFACE LUSOLVE
 ! The ILUT factorization routines create these arrays.
 !
 ! @note
-! The size of `rhs` sets the number of unknowns.
-! `sol` must have at least this size.
+! The size of `rhs` sets the number of unknowns `n`.
+! `sol` must have at least `n` entries, and the factors must belong to
+! a matrix with `n` rows. Otherwise the routine writes an error message
+! and returns without changing `sol`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-08: the sizes of `sol` and of the factors are checked,
+!     easifem/base#980
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/LUTSolve_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/LUTSolve_test_2.F90)
+!   `sol` or factors of a wrong size
 !
 ! See also: [[LUSOLVE]]
 
