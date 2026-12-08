@@ -36,6 +36,8 @@
 !   - 2026-12-08: LinSolve checks the shapes of b and x and returns
 !     info = -1 without solving on a mismatch; InitiateSuperluRHS
 !     stops if rhs does not match the matrix (easifem/base#705)
+!   - 2026-12-08: SetSuperluRHS accepts a new number of right-hand
+!     sides; it recreates B and X and keeps L and U (easifem/base#998)
 
 SUBMODULE(CSRMatrix_Superlu) Methods
 USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrixSize => Size
@@ -208,6 +210,54 @@ SUBROUTINE CheckSuperluFactors(obj, routine)
                     "call LinSolve with isFactored = .FALSE.", &
                     routine=routine, line=__LINE__)
 END SUBROUTINE CheckSuperluFactors
+#endif
+
+!----------------------------------------------------------------------------
+!                                                           ResizeSuperluRHS
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-08
+! summary: Change the number of right-hand sides of the SuperLU data
+!
+! Destroys the dense matrices B and X, and reallocates `rhs` and `sol`
+! with `nrhs` columns, and `ferr` and `berr` with `nrhs` entries. Then
+! it creates B and X again. The factors L and U and the other arrays
+! are kept, so a solve with `Fact = FACTORED` still works.
+! SetSuperluRHS calls it when the number of columns of `rhs` changes
+! (easifem/base#998).
+
+#ifdef USE_SuperLU
+SUBROUTINE ResizeSuperluRHS(obj, nrhs)
+  TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+  !! matrix with SuperLU data, obj%slu%B and obj%slu%X are initiated
+  INTEGER(I4B), INTENT(IN) :: nrhs
+  !! new number of right-hand sides
+
+  INTEGER(I4B) :: m
+
+  m = CSRMatrixSize(obj, 1)
+
+  ! B and X point to the old rhs and sol; free only their Store
+  IF (obj%slu%isBInitiated) CALL Destroy_SuperMatrix_Store(obj%slu%B)
+  IF (obj%slu%isXInitiated) CALL Destroy_SuperMatrix_Store(obj%slu%X)
+
+  CALL Reallocate(obj%slu%rhs, m, nrhs)
+  CALL Reallocate(obj%slu%sol, m, nrhs)
+  CALL Reallocate(obj%slu%ferr, nrhs)
+  CALL Reallocate(obj%slu%berr, nrhs)
+
+  CALL dCreate_Dense_Matrix(A=obj%slu%B, m=m, n=nrhs, x=obj%slu%rhs, &
+                            ldx=m, stype=stype_t%SLU_DN, &
+                            dtype=dtype_t%SLU_D, mtype=mtype_t%SLU_GE)
+
+  CALL dCreate_Dense_Matrix(A=obj%slu%X, m=m, n=nrhs, x=obj%slu%sol, &
+                            ldx=m, stype=stype_t%SLU_DN, &
+                            dtype=dtype_t%SLU_D, mtype=mtype_t%SLU_GE)
+
+  obj%slu%isBInitiated = .TRUE.
+  obj%slu%isXInitiated = .TRUE.
+END SUBROUTINE ResizeSuperluRHS
 #endif
 
 !----------------------------------------------------------------------------
@@ -495,10 +545,15 @@ CALL CheckErrorCSRMatrix(obj=obj, lineNo=__LINE__, &
 nrhs = 1
 m = SIZE(rhs, 1)
 
-IF (SIZE(obj%slu%rhs, 1) .NE. m .OR. SIZE(obj%slu%rhs, 2) .NE. nrhs) THEN
-  CALL SuperluError(msg="Superlu_::obj%slu%rhs Allocated but shape does "// &
-                    "not match", routine="obj_SetSuperluRHS1()", &
+IF (m .NE. CSRMatrixSize(obj, 1)) THEN
+  CALL SuperluError(msg="SIZE(rhs) must equal the number of rows of "// &
+                    "the matrix", routine="obj_SetSuperluRHS1()", &
                     line=__LINE__)
+END IF
+
+! A new number of right-hand sides keeps L and U (easifem/base#998)
+IF (SIZE(obj%slu%rhs, 1) .NE. m .OR. SIZE(obj%slu%rhs, 2) .NE. nrhs) THEN
+  CALL ResizeSuperluRHS(obj=obj, nrhs=nrhs)
 END IF
 
 DO CONCURRENT(ii=1:m)
@@ -534,10 +589,15 @@ CALL CheckErrorCSRMatrix(obj=obj, lineNo=__LINE__, &
 nrhs = SIZE(rhs, 2)
 m = SIZE(rhs, 1)
 
-IF (SIZE(obj%slu%rhs, 1) .NE. m .OR. SIZE(obj%slu%rhs, 2) .NE. nrhs) THEN
-  CALL SuperluError(msg="Superlu_::obj%slu%rhs Allocated but shape does "// &
-                    "not match", routine="obj_SetSuperluRHS2()", &
+IF (m .NE. CSRMatrixSize(obj, 1)) THEN
+  CALL SuperluError(msg="SIZE(rhs, 1) must equal the number of rows "// &
+                    "of the matrix", routine="obj_SetSuperluRHS2()", &
                     line=__LINE__)
+END IF
+
+! A new number of right-hand sides keeps L and U (easifem/base#998)
+IF (SIZE(obj%slu%rhs, 1) .NE. m .OR. SIZE(obj%slu%rhs, 2) .NE. nrhs) THEN
+  CALL ResizeSuperluRHS(obj=obj, nrhs=nrhs)
 END IF
 
 DO CONCURRENT(ii=1:m, jj=1:nrhs)

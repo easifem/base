@@ -208,11 +208,18 @@ END INTERFACE InitiateSuperluRHS
 ! Copies one new right-hand side into `obj%slu`. The solver uses it in
 ! the next solve.
 !
+! If the stored data has another number of right-hand sides, the
+! routine resizes it to one. It keeps the factors L and U, so a solve
+! with the stored factors still works.
+!
 ! @note
-! Call [[InitiateSuperluRHS]] first. `rhs` must have the size used
-! there, with one right-hand side. Otherwise the routine stops with an
-! error.
+! Call [[InitiateSuperluRHS]] first. `SIZE(rhs)` must equal the number
+! of rows of the matrix. Otherwise the routine stops with an error.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-08: a new number of right-hand sides resizes the stored
+!     data. Before, the routine stopped, easifem/base#998
 !
 ! See also: [[InitiateSuperluRHS]], [[LinSolve]]
 
@@ -236,10 +243,19 @@ END INTERFACE SetSuperluRHS
 ! Copies several new right-hand sides into `obj%slu`, one per column of
 ! `rhs`. The solver uses them in the next solve.
 !
+! If the stored data has another number of right-hand sides, the
+! routine resizes it to `SIZE(rhs, 2)`. It keeps the factors L and U,
+! so a solve with the stored factors still works.
+!
 ! @note
-! Call [[InitiateSuperluRHS]] first. `rhs` must have the shape used
-! there. Otherwise the routine stops with an error.
+! Call [[InitiateSuperluRHS]] first. `SIZE(rhs, 1)` must equal the
+! number of rows of the matrix. Otherwise the routine stops with an
+! error.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-08: a new number of right-hand sides resizes the stored
+!     data. Before, the routine stopped, easifem/base#998
 !
 ! See also: [[InitiateSuperluRHS]], [[LinSolve]]
 
@@ -554,6 +570,9 @@ END INTERFACE SuperluDeallocate
 ! `.TRUE.` to free them and save memory. The next call must then use
 ! `isFactored = .FALSE.`. Otherwise it stops with an error.
 !
+! A later call may use another number of right-hand sides than the
+! first call. The stored factors still work.
+!
 ! The solver options `colPerm` to `printStat` take effect at every call.
 !
 ! @note
@@ -574,6 +593,8 @@ END INTERFACE SuperluDeallocate
 !     options
 !   - 2026-12-08: the sizes of `b` and `x` are checked,
 !     easifem/base#705
+!   - 2026-12-08: a later call may change the number of right-hand
+!     sides. Before, it stopped with an error, easifem/base#998
 !
 ! Examples
 !
@@ -583,6 +604,8 @@ END INTERFACE SuperluDeallocate
 !   transpose solve and options
 ! - [test 3](|base|CSRMatrix/examples/LinSolve_test_3.F90)
 !   `b` or `x` of a wrong size
+! - [test 4](|base|CSRMatrix/examples/LinSolve_test_4.F90)
+!   a new number of right-hand sides
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -661,6 +684,9 @@ END INTERFACE LinSolve
 ! `.TRUE.` to free them and save memory. The next call must then use
 ! `isFactored = .FALSE.`. Otherwise it stops with an error.
 !
+! A later call may use another number of right-hand sides than the
+! first call. The stored factors still work.
+!
 ! @note
 ! The solver options `colPerm` to `printStat` take effect on the first
 ! call only. A later call uses only `isTranspose`, `isFactored`,
@@ -686,6 +712,8 @@ END INTERFACE LinSolve
 !     options
 !   - 2026-12-08: the shapes of `b` and `x` are checked,
 !     easifem/base#705
+!   - 2026-12-08: a later call may change the number of right-hand
+!     sides. Before, it stopped with an error, easifem/base#998
 !
 ! Examples
 !
@@ -693,6 +721,8 @@ END INTERFACE LinSolve
 !   reuse of the factors, two right-hand sides
 ! - [test 3](|base|CSRMatrix/examples/LinSolve_test_3.F90)
 !   `b` or `x` of a wrong size
+! - [test 4](|base|CSRMatrix/examples/LinSolve_test_4.F90)
+!   a new number of right-hand sides
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -769,6 +799,9 @@ END INTERFACE LinSolve
 ! `.TRUE.` to free them and save memory. The next call must then use
 ! `isFactored = .FALSE.`. Otherwise it stops with an error.
 !
+! A later call may use another number of right-hand sides than the
+! first call. The stored factors still work.
+!
 ! @note
 ! The solver options `colPerm` to `printStat` take effect on the first
 ! call only. A later call uses only `isTranspose`, `isFactored`,
@@ -792,6 +825,8 @@ END INTERFACE LinSolve
 !   - 2026-11-18: new `camelCase` names for `a`, `b` and the
 !     options
 !   - 2026-12-08: the size of `b` is checked, easifem/base#705
+!   - 2026-12-08: a later call may change the number of right-hand
+!     sides. Before, it stopped with an error, easifem/base#998
 !
 ! Examples
 !
@@ -799,6 +834,8 @@ END INTERFACE LinSolve
 !   reuse of the factors, solution returned in `b`
 ! - [test 3](|base|CSRMatrix/examples/LinSolve_test_3.F90)
 !   `b` or `x` of a wrong size
+! - [test 4](|base|CSRMatrix/examples/LinSolve_test_4.F90)
+!   a new number of right-hand sides
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -874,6 +911,9 @@ END INTERFACE LinSolve
 ! `.TRUE.` to free them and save memory. The next call must then use
 ! `isFactored = .FALSE.`. Otherwise it stops with an error.
 !
+! A later call may use another number of right-hand sides than the
+! first call. The stored factors still work.
+!
 ! @note
 ! The solver options `colPerm` to `printStat` take effect on the first
 ! call only. A later call uses only `isTranspose`, `isFactored`,
@@ -897,6 +937,8 @@ END INTERFACE LinSolve
 !   - 2026-11-18: new `camelCase` names for `a`, `b` and the
 !     options
 !   - 2026-12-08: the size of `b` is checked, easifem/base#705
+!   - 2026-12-08: a later call may change the number of right-hand
+!     sides. Before, it stopped with an error, easifem/base#998
 !
 ! Examples
 !
@@ -904,6 +946,8 @@ END INTERFACE LinSolve
 !   reuse of the factors, two right-hand sides returned in `b`
 ! - [test 3](|base|CSRMatrix/examples/LinSolve_test_3.F90)
 !   `b` or `x` of a wrong size
+! - [test 4](|base|CSRMatrix/examples/LinSolve_test_4.F90)
+!   a new number of right-hand sides
 !
 ! See also: [[SuperluDeallocate]]
 
