@@ -1592,11 +1592,15 @@ END INTERFACE UltrasphericalTransform
 ! `n`. The nodal values are the function values at the quadrature nodes
 ! `x`. The routine evaluates the polynomials at `x` itself.
 !
-! The routine uses the first `n+1` entries of `coeff`, `x` and `w`.
+! The number of nodes is the size of `coeff`. It can be larger than
+! `n+1`. The arrays `x` and `w` must have the same size as `coeff`.
 !
-! If `quadType` is `GaussLobatto`, the routine corrects the squared norm
-! of the highest degree. The coefficient `ans(n)` then uses this
-! corrected norm.
+! For a Gauss Lobatto rule with exactly `n+1` nodes, the routine corrects
+! the squared norm of the highest degree. The coefficient `ans(n)` then
+! uses this corrected norm.
+!
+! The routine evaluates the polynomials at `x` and then calls
+! [[UltrasphericalTransform_]] with the stored values.
 !
 ! The routine writes `ans(0:n)` and sets `tsize` to `n+1`.
 !
@@ -1609,6 +1613,8 @@ END INTERFACE UltrasphericalTransform
 ! - [test 1](|base|Polynomial/examples/UltrasphericalTransform__test_1.F90)
 ! - [test 3](|base|Polynomial/examples/UltrasphericalTransform__test_3.F90)
 !   with nodal values at Gauss nodes
+! - [test 4](|base|Polynomial/examples/UltrasphericalTransform__test_4.F90)
+!   with nodal values at Gauss Lobatto nodes
 !
 ! See also: [[UltrasphericalTransform]], [[UltrasphericalQuadrature]]
 

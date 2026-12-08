@@ -872,45 +872,14 @@ END PROCEDURE UltrasphericalTransform1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UltrasphericalTransform1_
-REAL(DFP) :: nrmsqr, areal, rn
 REAL(DFP), ALLOCATABLE :: PP(:, :)
 INTEGER(I4B) :: ii, jj, nips
 nips = SIZE(coeff)
 ALLOCATE (PP(nips, n + 1))
-
-tsize = n + 1
-
-CALL UltrasphericalEvalAll_(n=n, lambda=lambda, x=x, ans=PP, nrow=ii, ncol=jj)
-
-DO jj = 0, n
-  areal = 0.0_DFP
-
-  DO ii = 0, n
-    areal = areal + PP(ii, jj) * w(ii) * coeff(ii)
-  END DO
-
-  nrmsqr = UltrasphericalNormSQR(n=jj, lambda=lambda)
-  ans(jj) = areal / nrmsqr
-
-END DO
-
-IF (quadType .EQ. qp%GaussLobatto) THEN
-
-  areal = 0.0_DFP
-  jj = n
-  DO ii = 0, n
-    areal = areal + PP(ii, jj) * w(ii) * coeff(ii)
-  END DO
-
-  rn = REAL(n, KIND=DFP)
-  nrmsqr = 2.0_DFP * (rn + lambda) / rn * nrmsqr
-
-  ans(jj) = areal / nrmsqr
-
-END IF
-
+CALL UltrasphericalEvalAll_(n=n, lambda=lambda, x=x, ans=PP, nrow=ii, &
+                            ncol=jj)
+CALL UltrasphericalTransform4_(n, lambda, coeff, PP, w, quadType, ans, tsize)
 DEALLOCATE (PP)
-
 END PROCEDURE UltrasphericalTransform1_
 
 !----------------------------------------------------------------------------
