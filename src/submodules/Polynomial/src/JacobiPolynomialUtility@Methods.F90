@@ -562,6 +562,7 @@ apb_minus_2 = apb - 2.0_DFP
 apb_minus_1 = apb - 1.0_DFP
 alpha_minus_1 = alpha - 1.0_DFP
 beta_minus_1 = beta - 1.0_DFP
+amb = alpha - beta
 
 ans(1:nrow, 2) = (1.0_DFP + 0.5_DFP * apb) * x + 0.5_DFP * amb
 
