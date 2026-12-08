@@ -298,7 +298,7 @@ SUBROUTINE PERFORM_TASK(Amat, y, x, ierr)
 #ifdef DEBUG_VER
     ! CALL Display("Calling Matvec (tranposed TRUE)...")
 #endif
-    CALL Matvec(obj=Amat, y=y, x=x, isTranspose=math%no)
+    CALL Matvec(obj=Amat, y=y, x=x, isTranspose=math%yes)
 
   CASE (3, 4, 5, 6)
     ! LEFT/RIGHT PRECONDITIONER SOLVE (3, 5) and its transpose (4, 6)
