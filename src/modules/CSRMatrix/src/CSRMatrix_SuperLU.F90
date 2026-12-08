@@ -574,6 +574,7 @@ END INTERFACE SuperluDeallocate
 ! first call. The stored factors still work.
 !
 ! The solver options `colPerm` to `printStat` take effect at every call.
+! An option that is not present takes its default value.
 !
 ! @note
 ! `SIZE(b)` and `SIZE(x)` must equal the number of rows of `a`.
@@ -687,11 +688,8 @@ END INTERFACE LinSolve
 ! A later call may use another number of right-hand sides than the
 ! first call. The stored factors still work.
 !
-! @note
-! The solver options `colPerm` to `printStat` take effect on the first
-! call only. A later call uses only `isTranspose`, `isFactored`,
-! `isFreeFactors` and `info`.
-! @endnote
+! The solver options `colPerm` to `printStat` take effect at every call.
+! An option that is not present takes its default value.
 !
 ! @note
 ! `SIZE(b, 1)` and `SIZE(x, 1)` must equal the number of rows of `a`,
@@ -714,6 +712,9 @@ END INTERFACE LinSolve
 !     easifem/base#705
 !   - 2026-12-08: a later call may change the number of right-hand
 !     sides. Before, it stopped with an error, easifem/base#998
+!   - 2026-12-08: the solver options take effect at every call, as in
+!     the version with one right-hand side. Before, a later call
+!     ignored them, easifem/base#999
 !
 ! Examples
 !
@@ -723,6 +724,8 @@ END INTERFACE LinSolve
 !   `b` or `x` of a wrong size
 ! - [test 4](|base|CSRMatrix/examples/LinSolve_test_4.F90)
 !   a new number of right-hand sides
+! - [test 5](|base|CSRMatrix/examples/LinSolve_test_5.F90)
+!   new options on a later call
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -802,11 +805,8 @@ END INTERFACE LinSolve
 ! A later call may use another number of right-hand sides than the
 ! first call. The stored factors still work.
 !
-! @note
-! The solver options `colPerm` to `printStat` take effect on the first
-! call only. A later call uses only `isTranspose`, `isFactored`,
-! `isFreeFactors` and `info`.
-! @endnote
+! The solver options `colPerm` to `printStat` take effect at every call.
+! An option that is not present takes its default value.
 !
 ! @note
 ! `SIZE(b)` must equal the number of rows of `a`. Otherwise the routine
@@ -827,6 +827,9 @@ END INTERFACE LinSolve
 !   - 2026-12-08: the size of `b` is checked, easifem/base#705
 !   - 2026-12-08: a later call may change the number of right-hand
 !     sides. Before, it stopped with an error, easifem/base#998
+!   - 2026-12-08: the solver options take effect at every call, as in
+!     the version with one right-hand side. Before, a later call
+!     ignored them, easifem/base#999
 !
 ! Examples
 !
@@ -836,6 +839,8 @@ END INTERFACE LinSolve
 !   `b` or `x` of a wrong size
 ! - [test 4](|base|CSRMatrix/examples/LinSolve_test_4.F90)
 !   a new number of right-hand sides
+! - [test 5](|base|CSRMatrix/examples/LinSolve_test_5.F90)
+!   new options on a later call
 !
 ! See also: [[SuperluDeallocate]]
 
@@ -914,11 +919,8 @@ END INTERFACE LinSolve
 ! A later call may use another number of right-hand sides than the
 ! first call. The stored factors still work.
 !
-! @note
-! The solver options `colPerm` to `printStat` take effect on the first
-! call only. A later call uses only `isTranspose`, `isFactored`,
-! `isFreeFactors` and `info`.
-! @endnote
+! The solver options `colPerm` to `printStat` take effect at every call.
+! An option that is not present takes its default value.
 !
 ! @note
 ! `SIZE(b, 1)` must equal the number of rows of `a`. Otherwise the
@@ -939,6 +941,9 @@ END INTERFACE LinSolve
 !   - 2026-12-08: the size of `b` is checked, easifem/base#705
 !   - 2026-12-08: a later call may change the number of right-hand
 !     sides. Before, it stopped with an error, easifem/base#998
+!   - 2026-12-08: the solver options take effect at every call, as in
+!     the version with one right-hand side. Before, a later call
+!     ignored them, easifem/base#999
 !
 ! Examples
 !
@@ -948,6 +953,8 @@ END INTERFACE LinSolve
 !   `b` or `x` of a wrong size
 ! - [test 4](|base|CSRMatrix/examples/LinSolve_test_4.F90)
 !   a new number of right-hand sides
+! - [test 5](|base|CSRMatrix/examples/LinSolve_test_5.F90)
+!   new options on a later call
 !
 ! See also: [[SuperluDeallocate]]
 

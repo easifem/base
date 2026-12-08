@@ -38,6 +38,8 @@
 !     stops if rhs does not match the matrix (easifem/base#705)
 !   - 2026-12-08: SetSuperluRHS accepts a new number of right-hand
 !     sides; it recreates B and X and keeps L and U (easifem/base#998)
+!   - 2026-12-08: LinSolve2 to LinSolve4 apply all solver options at
+!     every call, as LinSolve1 does (easifem/base#999)
 
 SUBMODULE(CSRMatrix_Superlu) Methods
 USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrixSize => Size
@@ -1155,14 +1157,28 @@ ELSE
     ! use the stored factors (Fact = FACTORED)
     CALL CheckSuperluFactors(obj=a, routine="obj_LinSolve2()")
     CALL SetSuperluRHS(obj=a, rhs=b)
-    CALL SetSuperluOptions(obj=a, fact=Fact_t%FACTORED, trans=Trans0)
+    ! all options at every call, as in LinSolve1 (easifem/base#999)
+    CALL SetSuperluOptions(obj=a, equil=Equil0, trans=Trans0, &
+                           colPerm=ColPerm0, fact=Fact_t%FACTORED, &
+                           iterRefine=IterRefine0, pivotGrowth=PivotGrowth0, &
+                           diagPivotThresh=DiagPivotThresh0, &
+                           symmetricMode=SymmetricMode0, &
+                           printStat=PrintStat0, &
+                           conditionNumber=ConditionNumber0)
   ELSE
     ! factor again (Fact = SamePattern); the sparsity is the same, so the
     ! work arrays of InitiateSuperluDGSSVXParam are kept
     CALL DestroySuperluLU(obj=a)
     CALL SetSuperluA(obj=a)
     CALL SetSuperluRHS(obj=a, rhs=b)
-    CALL SetSuperluOptions(obj=a, fact=Fact_t%SamePattern, trans=Trans0)
+    ! all options at every call, as in LinSolve1 (easifem/base#999)
+    CALL SetSuperluOptions(obj=a, equil=Equil0, trans=Trans0, &
+                           colPerm=ColPerm0, fact=Fact_t%SamePattern, &
+                           iterRefine=IterRefine0, pivotGrowth=PivotGrowth0, &
+                           diagPivotThresh=DiagPivotThresh0, &
+                           symmetricMode=SymmetricMode0, &
+                           printStat=PrintStat0, &
+                           conditionNumber=ConditionNumber0)
   END IF
 
 END IF
@@ -1256,14 +1272,28 @@ ELSE
     ! use the stored factors (Fact = FACTORED)
     CALL CheckSuperluFactors(obj=a, routine="obj_LinSolve3()")
     CALL SetSuperluRHS(obj=a, rhs=b)
-    CALL SetSuperluOptions(obj=a, fact=Fact_t%FACTORED, trans=Trans0)
+    ! all options at every call, as in LinSolve1 (easifem/base#999)
+    CALL SetSuperluOptions(obj=a, equil=Equil0, trans=Trans0, &
+                           colPerm=ColPerm0, fact=Fact_t%FACTORED, &
+                           iterRefine=IterRefine0, pivotGrowth=PivotGrowth0, &
+                           diagPivotThresh=DiagPivotThresh0, &
+                           symmetricMode=SymmetricMode0, &
+                           printStat=PrintStat0, &
+                           conditionNumber=ConditionNumber0)
   ELSE
     ! factor again (Fact = SamePattern); the sparsity is the same, so the
     ! work arrays of InitiateSuperluDGSSVXParam are kept
     CALL DestroySuperluLU(obj=a)
     CALL SetSuperluA(obj=a)
     CALL SetSuperluRHS(obj=a, rhs=b)
-    CALL SetSuperluOptions(obj=a, fact=Fact_t%SamePattern, trans=Trans0)
+    ! all options at every call, as in LinSolve1 (easifem/base#999)
+    CALL SetSuperluOptions(obj=a, equil=Equil0, trans=Trans0, &
+                           colPerm=ColPerm0, fact=Fact_t%SamePattern, &
+                           iterRefine=IterRefine0, pivotGrowth=PivotGrowth0, &
+                           diagPivotThresh=DiagPivotThresh0, &
+                           symmetricMode=SymmetricMode0, &
+                           printStat=PrintStat0, &
+                           conditionNumber=ConditionNumber0)
   END IF
 
 END IF
@@ -1355,14 +1385,28 @@ ELSE
     ! use the stored factors (Fact = FACTORED)
     CALL CheckSuperluFactors(obj=a, routine="obj_LinSolve4()")
     CALL SetSuperluRHS(obj=a, rhs=b)
-    CALL SetSuperluOptions(obj=a, fact=Fact_t%FACTORED, trans=Trans0)
+    ! all options at every call, as in LinSolve1 (easifem/base#999)
+    CALL SetSuperluOptions(obj=a, equil=Equil0, trans=Trans0, &
+                           colPerm=ColPerm0, fact=Fact_t%FACTORED, &
+                           iterRefine=IterRefine0, pivotGrowth=PivotGrowth0, &
+                           diagPivotThresh=DiagPivotThresh0, &
+                           symmetricMode=SymmetricMode0, &
+                           printStat=PrintStat0, &
+                           conditionNumber=ConditionNumber0)
   ELSE
     ! factor again (Fact = SamePattern); the sparsity is the same, so the
     ! work arrays of InitiateSuperluDGSSVXParam are kept
     CALL DestroySuperluLU(obj=a)
     CALL SetSuperluA(obj=a)
     CALL SetSuperluRHS(obj=a, rhs=b)
-    CALL SetSuperluOptions(obj=a, fact=Fact_t%SamePattern, trans=Trans0)
+    ! all options at every call, as in LinSolve1 (easifem/base#999)
+    CALL SetSuperluOptions(obj=a, equil=Equil0, trans=Trans0, &
+                           colPerm=ColPerm0, fact=Fact_t%SamePattern, &
+                           iterRefine=IterRefine0, pivotGrowth=PivotGrowth0, &
+                           diagPivotThresh=DiagPivotThresh0, &
+                           symmetricMode=SymmetricMode0, &
+                           printStat=PrintStat0, &
+                           conditionNumber=ConditionNumber0)
   END IF
 
 END IF
