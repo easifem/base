@@ -16,44 +16,45 @@
 !
 
 SUBMODULE(OrthogonalPolynomialUtility) Methods
-USE GlobalData, ONLY: stderr
-USE ReferenceElement_Method, ONLY: XiDimension
-USE InputUtility, ONLY: Input
-USE ErrorHandling, ONLY: ErrorMsg
-USE BaseType, ONLY: poly => TypePolynomialOpt
 USE BaseType, ONLY: elem => TypeElemNameOpt
 USE BaseType, ONLY: math => TypeMathOpt
-USE LagrangePolynomialUtility, ONLY: LagrangeDOF
-USE JacobiPolynomialUtility, ONLY: JacobiEvalAll_
-USE JacobiPolynomialUtility, ONLY: JacobiGradientEvalAll_
-USE JacobiPolynomialUtility, ONLY: JacobiLaplacianEvalAll_
-USE UltrasphericalPolynomialUtility, ONLY: UltraSphericalEvalAll_
-USE UltrasphericalPolynomialUtility, ONLY: UltraSphericalGradientEvalAll_
-USE UltrasphericalPolynomialUtility, ONLY: UltraSphericalLaplacianEvalAll_
+USE BaseType, ONLY: poly => TypePolynomialOpt
 USE Chebyshev1PolynomialUtility, ONLY: Chebyshev1EvalAll_
 USE Chebyshev1PolynomialUtility, ONLY: Chebyshev1GradientEvalAll_
 USE Chebyshev1PolynomialUtility, ONLY: Chebyshev1LaplacianEvalAll_
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
+USE HexahedronInterpolationUtility, ONLY: OrthogonalBasis_Hexahedron_
+USE HexahedronInterpolationUtility, ONLY: OrthogonalBasisGradient_Hexahedron_
+USE InputUtility, ONLY: Input
+USE JacobiPolynomialUtility, ONLY: JacobiEvalAll_
+USE JacobiPolynomialUtility, ONLY: JacobiGradientEvalAll_
+USE JacobiPolynomialUtility, ONLY: JacobiLaplacianEvalAll_
+USE LagrangePolynomialUtility, ONLY: LagrangeDOF
 USE LegendrePolynomialUtility, ONLY: LegendreEvalAll_
 USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalAll_
 USE LegendrePolynomialUtility, ONLY: LegendreLaplacianEvalAll_
-USE LobattoPolynomialUtility, ONLY: LobattoEvalAll_
-USE LobattoPolynomialUtility, ONLY: LobattoGradientEvalAll_
-USE LobattoPolynomialUtility, ONLY: LobattoLaplacianEvalAll_
-USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoEvalAll_
-USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEvalAll_
-USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoLaplacianEvalAll_
 USE LineInterpolationUtility, ONLY: OrthogonalBasis_Line_
 USE LineInterpolationUtility, ONLY: OrthogonalBasisGradient_Line_
 USE LineInterpolationUtility, ONLY: OrthogonalBasisLaplacian_Line_
-USE TriangleInterpolationUtility, ONLY: OrthogonalBasis_Triangle_
-USE TriangleInterpolationUtility, ONLY: OrthogonalBasisGradient_Triangle_
+USE LobattoPolynomialUtility, ONLY: LobattoEvalAll_
+USE LobattoPolynomialUtility, ONLY: LobattoGradientEvalAll_
+USE LobattoPolynomialUtility, ONLY: LobattoLaplacianEvalAll_
 USE QuadrangleInterpolationUtility, ONLY: OrthogonalBasis_Quadrangle_
 USE QuadrangleInterpolationUtility, ONLY: OrthogonalBasisGradient_Quadrangle_
+USE ReferenceElement_Method, ONLY: ElementTopology
+USE ReferenceElement_Method, ONLY: XiDimension
 USE TetrahedronInterpolationUtility, ONLY: OrthogonalBasis_Tetrahedron_
 USE TetrahedronInterpolationUtility, ONLY: &
   OrthogonalBasisGradient_Tetrahedron_
-USE HexahedronInterpolationUtility, ONLY: OrthogonalBasis_Hexahedron_
-USE HexahedronInterpolationUtility, ONLY: OrthogonalBasisGradient_Hexahedron_
+USE TriangleInterpolationUtility, ONLY: OrthogonalBasis_Triangle_
+USE TriangleInterpolationUtility, ONLY: OrthogonalBasisGradient_Triangle_
+USE UltrasphericalPolynomialUtility, ONLY: UltraSphericalEvalAll_
+USE UltrasphericalPolynomialUtility, ONLY: UltraSphericalGradientEvalAll_
+USE UltrasphericalPolynomialUtility, ONLY: UltraSphericalLaplacianEvalAll_
+USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoEvalAll_
+USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEvalAll_
+USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoLaplacianEvalAll_
 ! USE PrismInterpolationUtility, ONLY: OrthogonalBasis_Prism_
 ! USE PyramidInterpolationUtility, ONLY: OrthogonalBasis_Pyramid_
 IMPLICIT NONE
@@ -289,6 +290,12 @@ ALLOCATE (ans(nrow, ncol))
 CALL OrthogonalEvalAll_(order=order, elemType=elemType, xij=xij, &
              domainName=domainName, basisType=basisType, ans=ans, nrow=nrow, &
                         ncol=ncol, alpha=alpha, beta=beta, lambda=lambda)
+
+! Unsupported element: return an empty array, not undefined values
+IF (ncol .EQ. 0) THEN
+  DEALLOCATE (ans)
+  ALLOCATE (ans(0, 0))
+END IF
 END PROCEDURE OrthogonalEvalAll
 
 !----------------------------------------------------------------------------
@@ -298,7 +305,8 @@ END PROCEDURE OrthogonalEvalAll
 MODULE PROCEDURE OrthogonalEvalAll_
 REAL(DFP), ALLOCATABLE :: xbi(:, :)
 
-SELECT CASE (elemType)
+! Select on the topology, so that Line3, Triangle6, ... also work
+SELECT CASE (ElementTopology(elemType))
 
 CASE (elem%Line)
 
@@ -339,6 +347,9 @@ CASE (elem%Hexahedron)
 
 CASE DEFAULT
 
+  nrow = 0
+  ncol = 0
+
   CALL ErrorMsg(msg="No case found for topology", &
                 routine='OrthogonalEvalAll_()', &
                 file=__FILE__, line=__LINE__, unitno=stderr)
@@ -364,6 +375,12 @@ ALLOCATE (ans(dim1, dim2, dim3))
 CALL OrthogonalGradientEvalAll_(order, elemType, xij, domainName, basisType, &
                                 ans, dim1, dim2, dim3, alpha, beta, lambda)
 
+! Unsupported element: return an empty array, not undefined values
+IF (dim2 .EQ. 0) THEN
+  DEALLOCATE (ans)
+  ALLOCATE (ans(0, 0, 0))
+END IF
+
 END PROCEDURE OrthogonalGradientEvalAll
 
 !----------------------------------------------------------------------------
@@ -373,7 +390,8 @@ END PROCEDURE OrthogonalGradientEvalAll
 MODULE PROCEDURE OrthogonalGradientEvalAll_
 REAL(DFP), ALLOCATABLE :: xbi(:, :)
 
-SELECT CASE (elemType)
+! Select on the topology, so that Line3, Triangle6, ... also work
+SELECT CASE (ElementTopology(elemType))
 
 CASE (elem%Line)
 
@@ -423,6 +441,10 @@ CASE (elem%Hexahedron)
   END IF
 
 CASE DEFAULT
+
+  dim1 = 0
+  dim2 = 0
+  dim3 = 0
 
   CALL ErrorMsg(msg="No case found for topology", &
                 routine='OrthogonalGradientEvalAll_()', &
@@ -506,6 +528,12 @@ CALL OrthogonalLaplacianEvalAll_(order=order, elemType=elemType, xij=xij, &
                                  domainName=domainName, basisType=basisType, &
                                  ans=ans, nrow=nrow, ncol=ncol, alpha=alpha, &
                                  beta=beta, lambda=lambda)
+
+! Unsupported element: return an empty array, not undefined values
+IF (ncol .EQ. 0) THEN
+  DEALLOCATE (ans)
+  ALLOCATE (ans(0, 0))
+END IF
 END PROCEDURE OrthogonalLaplacianEvalAll
 
 !----------------------------------------------------------------------------
@@ -513,11 +541,9 @@ END PROCEDURE OrthogonalLaplacianEvalAll
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE OrthogonalLaplacianEvalAll_
-#ifdef DEBUG_VER
-CHARACTER(*), PARAMETER :: myName = "OrthogonalLaplacianEvalAll_()"
-#endif
 
-SELECT CASE (elemType)
+! Select on the topology, so that Line2, Line3, ... also work
+SELECT CASE (ElementTopology(elemType))
 CASE (elem%Line)
 
   CALL OrthogonalBasisLaplacian_Line_( &
@@ -526,10 +552,14 @@ CASE (elem%Line)
     nrow=nrow, ncol=ncol)
 
 CASE DEFAULT
-#ifdef DEBUG_VER
-  CALL AssertError1(math%no, myName, modName, __LINE__, &
-                    "no case found for elemType")
-#endif
+
+  nrow = 0
+  ncol = 0
+
+  CALL ErrorMsg(msg="No case found for topology", &
+                routine='OrthogonalLaplacianEvalAll_()', &
+                file=__FILE__, line=__LINE__, unitno=stderr)
+
 END SELECT
 END PROCEDURE OrthogonalLaplacianEvalAll_
 

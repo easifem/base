@@ -584,9 +584,10 @@ END INTERFACE
 ! `xij`. Row `i` is for point `i`. Column `j` is for basis function `j`.
 !
 ! The element can be `Line`, `Triangle`, `Quadrangle`, `Tetrahedron` or
-! `Hexahedron`. For any other `elemType`, the function reports an error
-! and does not set the values of `ans`. This includes names of higher
-! order elements, such as `Line3`.
+! `Hexahedron`. The function uses the topology of `elemType`, so names
+! of higher order elements, such as `Line3` or `Triangle6`, also work.
+! For any other topology, the function reports an error and returns an
+! array of size 0 by 0.
 !
 ! @note
 ! `basisType`, `alpha`, `beta` and `lambda` are not used for `Triangle`
@@ -601,6 +602,8 @@ END INTERFACE
 ! Changes:
 !   2026-12-08: `Quadrangle` and `Hexahedron` use `domainName`.
 !   Before, they took every point as biunit.
+!   2026-12-08: Names of higher order elements work. An unsupported
+!   element gives an empty array. Before, both gave undefined values.
 !
 ! Returns:
 !   ans : REAL(DFP) - basis values, size `SIZE(xij, 2)` by number of
@@ -616,6 +619,8 @@ END INTERFACE
 ! - [test 3](|base|Polynomial/examples/OrthogonalEvalAll_test_3.F90)
 !   on the unit quadrangle and unit hexahedron
 ! - [test 4](|base|Polynomial/examples/OrthogonalEvalAll_test_4.F90)
+! - [test 6](|base|Polynomial/examples/OrthogonalEvalAll_test_6.F90)
+!   higher order element names and an unsupported element
 !
 ! See also: [[OrthogonalEvalAll_]]
 
@@ -657,9 +662,10 @@ END INTERFACE
 ! Column `j` is for basis function `j`.
 !
 ! The element can be `Line`, `Triangle`, `Quadrangle`, `Tetrahedron` or
-! `Hexahedron`. For any other `elemType`, the routine reports an error.
-! Then it does not set `ans`, `nrow` and `ncol`. This includes names of
-! higher order elements, such as `Line3`.
+! `Hexahedron`. The routine uses the topology of `elemType`, so names of
+! higher order elements, such as `Line3` or `Triangle6`, also work.
+! For any other topology, the routine reports an error. Then it sets
+! `nrow` and `ncol` to 0 and does not change `ans`.
 !
 ! The routine sets `nrow` and `ncol` to the size of the block it wrote.
 !
@@ -678,6 +684,8 @@ END INTERFACE
 ! Changes:
 !   2026-12-08: `Quadrangle` and `Hexahedron` use `domainName`.
 !   Before, they took every point as biunit.
+!   2026-12-08: Names of higher order elements work. An unsupported
+!   element sets `nrow` and `ncol` to 0. Before, they were undefined.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_j(x_i) $$
@@ -689,6 +697,8 @@ END INTERFACE
 !   checks `nrow`, `ncol` and the unused part of a larger `ans`
 ! - [test 5](|base|Polynomial/examples/OrthogonalEvalAll_test_5.F90)
 !   unit quadrangle with `domainName="unit"`
+! - [test 6](|base|Polynomial/examples/OrthogonalEvalAll_test_6.F90)
+!   `Quadrangle9` and an unsupported element
 !
 ! See also: [[OrthogonalEvalAll]]
 
@@ -733,9 +743,10 @@ END INTERFACE
 ! function `j` along axis `k` at point `i`.
 !
 ! The element can be `Line`, `Triangle`, `Quadrangle`, `Tetrahedron` or
-! `Hexahedron`. For any other `elemType`, the function reports an error
-! and does not set the values of `ans`. This includes names of higher
-! order elements, such as `Line3`.
+! `Hexahedron`. The function uses the topology of `elemType`, so names
+! of higher order elements, such as `Line3` or `Triangle6`, also work.
+! For any other topology, the function reports an error and returns an
+! array of size 0 by 0 by 0.
 !
 ! @note
 ! `basisType`, `alpha`, `beta` and `lambda` are not used for `Triangle`
@@ -756,6 +767,8 @@ END INTERFACE
 ! Changes:
 !   2026-12-08: `Quadrangle` and `Hexahedron` use `domainName`.
 !   Before, they took every point as biunit.
+!   2026-12-08: Names of higher order elements work. An unsupported
+!   element gives an empty array. Before, both gave undefined values.
 !
 ! Returns:
 !   ans : REAL(DFP) - gradients, size `SIZE(xij, 2)` by number of basis
@@ -770,6 +783,8 @@ END INTERFACE
 ! - [test 2](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_3.F90)
 !   on the unit quadrangle and unit hexahedron
+! - [test 4](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_4.F90)
+!   higher order element names and an unsupported element
 !
 ! See also: [[OrthogonalGradientEvalAll_]]
 
@@ -812,9 +827,10 @@ END INTERFACE
 ! at point `i`.
 !
 ! The element can be `Line`, `Triangle`, `Quadrangle`, `Tetrahedron` or
-! `Hexahedron`. For any other `elemType`, the routine reports an error.
-! Then it does not set `ans`, `dim1`, `dim2` and `dim3`. This includes
-! names of higher order elements, such as `Line3`.
+! `Hexahedron`. The routine uses the topology of `elemType`, so names of
+! higher order elements, such as `Line3` or `Triangle6`, also work.
+! For any other topology, the routine reports an error. Then it sets
+! `dim1`, `dim2` and `dim3` to 0 and does not change `ans`.
 !
 ! The routine sets `dim1`, `dim2` and `dim3` to the size of the block it
 ! wrote.
@@ -836,6 +852,8 @@ END INTERFACE
 ! Changes:
 !   2026-12-08: `Quadrangle` and `Hexahedron` use `domainName`.
 !   Before, they took every point as biunit.
+!   2026-12-08: Names of higher order elements work. An unsupported
+!   element sets the dimensions to 0. Before, they were undefined.
 !
 ! @warning
 ! The routine ignores `alpha`, `beta` and `lambda` for `Line`.
@@ -852,6 +870,8 @@ END INTERFACE
 !   checks the dimensions and the unused part of a larger `ans`
 ! - [test 3](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_3.F90)
 !   on the unit quadrangle and unit hexahedron
+! - [test 4](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_4.F90)
+!   an unsupported element sets the dimensions to 0
 !
 ! See also: [[OrthogonalGradientEvalAll]]
 
@@ -1021,9 +1041,13 @@ END INTERFACE
 ! `order` at the points `xij`. Row `i` is for point `i`. Column `j` is
 ! for basis function `j`.
 !
-! The function works only for the `Line` element. For any other
-! `elemType`, it does not set the values of `ans`. A debug build reports
-! an error and stops.
+! The function works only for the `Line` topology, so `Line3` and other
+! line names also work. For any other topology, it reports an error and
+! returns an array of size 0 by 0.
+!
+! Changes:
+!   2026-12-08: Names of higher order lines work. Another topology gives
+!   an empty array. Before, both gave undefined values.
 !
 ! @warning
 ! Only `poly%Monomial` has a working Laplacian. For the other families,
@@ -1043,6 +1067,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/OrthogonalLaplacianEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/OrthogonalLaplacianEvalAll_test_2.F90)
+!   `Line3` and an unsupported element
 !
 ! See also: [[OrthogonalLaplacianEvalAll_]]
 
@@ -1086,9 +1112,13 @@ END INTERFACE
 ! The routine sets `nrow` and `ncol` to the size of the block it wrote.
 ! The rest of `ans` is not changed.
 !
-! The routine works only for the `Line` element. For any other
-! `elemType`, it does not set `ans`, `nrow` and `ncol`. A debug build
-! reports an error and stops.
+! The routine works only for the `Line` topology, so `Line3` and other
+! line names also work. For any other topology, it reports an error.
+! Then it sets `nrow` and `ncol` to 0 and does not change `ans`.
+!
+! Changes:
+!   2026-12-08: Names of higher order lines work. Another topology sets
+!   `nrow` and `ncol` to 0. Before, they were undefined.
 !
 ! @note
 ! `ans` must have at least `SIZE(xij, 2)` rows and `order + 1` columns.
@@ -1109,6 +1139,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/OrthogonalLaplacianEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/OrthogonalLaplacianEvalAll_test_2.F90)
+!   an unsupported element sets `nrow` and `ncol` to 0
 !
 ! See also: [[OrthogonalLaplacianEvalAll]]
 
