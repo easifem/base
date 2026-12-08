@@ -169,11 +169,17 @@ END INTERFACE SchurMatVec
 ! from ARPACK, which needs only products of `S` with a vector.
 !
 ! Let `n` be the number of columns of `B`. The eigenproblem has size `n`.
+! ARPACK needs `n >= 2` and `1 < NCV <= n`.
 !
+! If the sizes are not valid, the routine prints a message to `stderr`
+! and returns 0. It does not call ARPACK.
 ! If the Lanczos method fails, the routine prints a message to `stderr`
 ! and returns 0.
 ! If it stops after `maxIter` iterations, the routine prints a warning.
 ! It returns the eigenvalue if it has converged, and 0 otherwise.
+!
+! The result 0 can also be a true eigenvalue. Pass `info` to tell the
+! two cases apart.
 !
 ! @warning
 ! Factor `A` before the call, for example with a first call to
@@ -188,17 +194,20 @@ END INTERFACE SchurMatVec
 ! - 2026-12-08: After a failure of `dsaupd`, the routine returns 0 and
 !   skips `dseupd`. Before, it called `dseupd` and could return an
 !   unconverged value. Reaching `maxIter` is now a warning.
+! - 2026-12-08: New optional argument `info`. The routine checks `n`
+!   and `NCV` before it calls ARPACK.
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SymSchurLargestEigenVal_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/SymSchurLargestEigenVal_test_2.F90)
+! - [test 3](|base|CSRMatrix/examples/SymSchurLargestEigenVal_test_3.F90)
 !
 ! See also: [[SymSchurLargestEigenVal2]], [[csrMat_SchurMatVec]]
 
 INTERFACE
-  MODULE FUNCTION SymSchurLargestEigenVal1(A, B, which, NCV, maxIter, tol) &
-    & RESULT(ans)
+  MODULE FUNCTION SymSchurLargestEigenVal1(A, B, which, NCV, maxIter, &
+    & tol, info) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(INOUT) :: A
     !! symmetric square matrix, already factored
     TYPE(CSRMatrix_), INTENT(INOUT) :: B
@@ -214,8 +223,13 @@ INTERFACE
     !! maximum number of iterations, default is `10 * n`
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! relative tolerance, default is 0.0, which means machine precision
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success, 1 if the eigenvalue did not converge in `maxIter`
+    !! iterations. A negative value is an error. It is -1 if `n < 1`,
+    !! -2 if `n < 2` and -3 if `NCV` is not valid. Other negative values
+    !! are error codes of ARPACK `dsaupd` or `dseupd`.
     REAL(DFP) :: ans
-    !! the selected eigenvalue, or 0 if the method failed
+    !! the selected eigenvalue, or 0 if `info` is not 0
   END FUNCTION SymSchurLargestEigenVal1
 END INTERFACE
 
@@ -237,11 +251,17 @@ END INTERFACE SymSchurLargestEigenVal
 !
 ! Let `n` be the number of columns of `B`. The eigenproblem has size `n`.
 ! The `which` argument selects the end of the spectrum.
+! ARPACK needs `0 < nev < n` and `nev < NCV <= n`.
 !
+! If the sizes are not valid, the routine prints a message to `stderr`
+! and returns zeros. It does not call ARPACK.
 ! If the Lanczos method fails, the routine prints a message to `stderr`
 ! and sets all returned values to 0.
 ! If it stops after `maxIter` iterations, the routine prints a warning.
 ! It returns the converged eigenvalues first and sets the others to 0.
+!
+! The value 0 can also be a true eigenvalue. Pass `info` to tell the
+! two cases apart.
 !
 ! @warning
 ! Factor `A` before the call, for example with a first call to
@@ -256,6 +276,8 @@ END INTERFACE SymSchurLargestEigenVal
 ! - 2026-12-08: After a failure of `dsaupd`, the routine returns zeros
 !   and skips `dseupd`. Before, `dseupd` overwrote the zeros. Reaching
 !   `maxIter` is now a warning.
+! - 2026-12-08: New optional argument `info`. The routine checks `n`,
+!   `nev` and `NCV` before it calls ARPACK.
 !
 ! Examples
 !
@@ -263,12 +285,14 @@ END INTERFACE SymSchurLargestEigenVal
 !   with `nev = 2`
 ! - [test 2](|base|CSRMatrix/examples/SymSchurLargestEigenVal_test_2.F90)
 !   with `nev = 2`
+! - [test 3](|base|CSRMatrix/examples/SymSchurLargestEigenVal_test_3.F90)
+!   with `nev = 5`
 !
 ! See also: [[SymSchurLargestEigenVal1]]
 
 INTERFACE
   MODULE FUNCTION SymSchurLargestEigenVal2(A, B, nev, which, NCV, &
-      & maxIter, tol) RESULT(ans)
+      & maxIter, tol, info) RESULT(ans)
     TYPE(CSRMatrix_), INTENT(INOUT) :: A
     !! symmetric square matrix, already factored
     TYPE(CSRMatrix_), INTENT(INOUT) :: B
@@ -287,6 +311,12 @@ INTERFACE
     !! maximum number of iterations, default is `10 * n`
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! relative tolerance, default is 0.0, which means machine precision
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success. A positive value is the number of eigenvalues that
+    !! did not converge in `maxIter` iterations. A negative value is an
+    !! error. It is -1 if `n < 1`, -2 if `nev` is not in `1, ..., n-1`
+    !! and -3 if `NCV` is not valid. Other negative values are error
+    !! codes of ARPACK `dsaupd` or `dseupd`.
     REAL(DFP) :: ans(nev)
     !! the selected eigenvalues; 0 for each value that did not converge
   END FUNCTION SymSchurLargestEigenVal2
