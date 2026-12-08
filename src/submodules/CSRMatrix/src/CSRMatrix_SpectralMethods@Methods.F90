@@ -41,6 +41,13 @@ LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
 which0 = INPUT(default="LA", option=which)
 n = SIZE(mat, 1)
 ncv0 = input(default=MIN(20_I4B, n), option=ncv)
+
+CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv0, routine=myName, ierr=info)
+IF (info .NE. 0) THEN
+  ans = 0.0_DFP
+  RETURN
+END IF
+
 lworkl = ncv0 * (ncv0 + 8)
 ALLOCATE (resid(n), v(n, ncv0), workd(3 * n), workl(lworkl), SELECT(ncv0))
 ldv = SIZE(v, 1)
@@ -136,6 +143,13 @@ LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
 which0 = INPUT(default="LA", option=which)
 n = SIZE(mat, 1)
 ncv0 = input(default=MIN(MAX(20_I4B, 2 * nev + 1), n), option=ncv)
+
+CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv0, routine=myName, ierr=info)
+IF (info .NE. 0) THEN
+  ans = 0.0_DFP
+  RETURN
+END IF
+
 lworkl = ncv0 * (ncv0 + 8)
 ALLOCATE (resid(n), v(n, ncv0), workd(3 * n), workl(lworkl), SELECT(ncv0))
 ldv = SIZE(v, 1)
@@ -244,6 +258,13 @@ END IF
 !
 n = SIZE(mat, 1)
 ncv0 = input(default=MIN(20_I4B, n), option=ncv)
+
+CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv0, routine=myName, ierr=info)
+IF (info .NE. 0) THEN
+  ans = 0.0_DFP
+  RETURN
+END IF
+
 lworkl = ncv0 * (ncv0 + 8)
 ALLOCATE (resid(n), v(n, ncv0), workd(3 * n), workl(lworkl), SELECT(ncv0))
 ldv = SIZE(v, 1)
@@ -370,7 +391,14 @@ ELSE
 END IF
 !
 n = SIZE(mat, 1)
-ncv0 = input(default=MIN(20_I4B, n), option=ncv)
+ncv0 = input(default=MIN(MAX(20_I4B, 2 * nev + 1), n), option=ncv)
+
+CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv0, routine=myName, ierr=info)
+IF (info .NE. 0) THEN
+  ans = 0.0_DFP
+  RETURN
+END IF
+
 lworkl = ncv0 * (ncv0 + 8)
 ALLOCATE (resid(n), v(n, ncv0), workd(3 * n), workl(lworkl), SELECT(ncv0))
 ldv = SIZE(v, 1)
@@ -462,5 +490,52 @@ END IF
 DEALLOCATE (resid, v, workd, workl, SELECT)
 !
 END PROCEDURE SymSmallestEigenVal2
+
+!----------------------------------------------------------------------------
+!                                                           CheckArpackSizes
+!----------------------------------------------------------------------------
+
+! Checks the sizes against the limits of dsaupd.
+! ierr is 0 if the sizes are valid. Otherwise it is the code that
+! dsaupd returns: -1 for n, -2 for nev, -3 for ncv.
+! An error message goes to stderr.
+
+SUBROUTINE CheckArpackSizes(n, nev, ncv, routine, ierr)
+  INTEGER(I4B), INTENT(IN) :: n
+  !! size of the eigenproblem, number of rows of mat
+  INTEGER(I4B), INTENT(IN) :: nev
+  !! number of eigenvalues requested
+  INTEGER(I4B), INTENT(IN) :: ncv
+  !! number of Lanczos vectors
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine, for the message
+  INTEGER(I4B), INTENT(OUT) :: ierr
+  !! 0 if the sizes are valid, else -1, -2 or -3
+
+  ierr = 0
+
+  IF (n .LE. 0) THEN
+    ierr = -1
+    CALL ErrorMsg(msg="mat is empty, n = SIZE(mat, 1) must be positive", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+    RETURN
+  END IF
+
+  IF (nev .LE. 0 .OR. nev .GE. n) THEN
+    ierr = -2
+    CALL ErrorMsg(msg="nev must satisfy 0 < nev < n = SIZE(mat, 1)", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+    RETURN
+  END IF
+
+  IF (ncv .LE. nev .OR. ncv .GT. n) THEN
+    ierr = -3
+    CALL ErrorMsg(msg="NCV must satisfy nev < NCV <= n = SIZE(mat, 1)", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+  END IF
+END SUBROUTINE CheckArpackSizes
 
 END SUBMODULE Methods

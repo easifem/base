@@ -40,9 +40,17 @@ PUBLIC :: SymSmallestEigenval
 ! If ARPACK reports an error, the function prints the error message
 ! and returns zero.
 !
+! ARPACK needs `SIZE(mat, 1) >= 2` and `1 < NCV <= SIZE(mat, 1)`.
+! Otherwise the function prints an error to `stderr` and returns zero.
+! It does not call ARPACK.
+!
 ! @note
 ! The matrix must be symmetric. This is not checked.
 ! @endnote
+!
+! Changes:
+!
+! - 2026-12-08: The function checks the sizes before it calls ARPACK.
 !
 ! Examples
 !
@@ -99,9 +107,15 @@ END INTERFACE SymLargestEigenVal
 ! @endnote
 !
 ! @note
-! ARPACK needs `nev` smaller than `SIZE(mat, 1)`. The order of the
-! returned values is the one given by ARPACK. Do not rely on it.
+! ARPACK needs `0 < nev < SIZE(mat, 1)` and
+! `nev < NCV <= SIZE(mat, 1)`. Otherwise the function prints an error
+! to `stderr` and returns zeros. The order of the returned values is the
+! one given by ARPACK. Do not rely on it.
 ! @endnote
+!
+! Changes:
+!
+! - 2026-12-08: The function checks the sizes before it calls ARPACK.
 !
 ! Examples
 !
@@ -161,6 +175,10 @@ END INTERFACE SymLargestEigenVal
 ! the eigenvalue, the function prints the message and stops the program.
 ! The program also stops if a linear solve fails.
 !
+! ARPACK needs `SIZE(mat, 1) >= 2` and `1 < NCV <= SIZE(mat, 1)`.
+! Otherwise the function prints an error to `stderr` and returns zero.
+! It does not call ARPACK.
+!
 ! @note
 ! The matrix must be symmetric and nonsingular. This is not checked.
 ! @endnote
@@ -176,6 +194,10 @@ END INTERFACE SymLargestEigenVal
 ! - [test 1](|base|CSRMatrix/examples/SymSmallestEigenVal_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/SymSmallestEigenVal_test_2.F90)
 !   changes the values of `mat` after LinSolve
+!
+! Changes:
+!
+! - 2026-12-08: The function checks the sizes before it calls ARPACK.
 !
 ! See also: [[SymSmallestEigenVal2]], [[SymLargestEigenVal1]]
 
@@ -228,6 +250,10 @@ END INTERFACE SymSmallestEigenVal
 ! extracts the eigenvalues, the function prints the message and returns
 ! zeros. The program also stops if a linear solve fails.
 !
+! ARPACK needs `0 < nev < SIZE(mat, 1)` and
+! `nev < NCV <= SIZE(mat, 1)`. Otherwise the function prints an error
+! to `stderr` and returns zeros. It does not call ARPACK.
+!
 ! @note
 ! The matrix must be symmetric and nonsingular. This is not checked.
 ! @endnote
@@ -238,12 +264,20 @@ END INTERFACE SymSmallestEigenVal
 ! because the values of `mat` may have changed since then.
 ! @endnote
 !
+! Changes:
+!
+! - 2026-12-08: The default `NCV` is `MIN(n, MAX(2 * nev + 1, 20))`.
+!   Before, it was `MIN(n, 20)`, and `nev >= 20` stopped the program.
+!   The function checks the sizes before it calls ARPACK.
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SymSmallestEigenVal_test_1.F90)
 !   includes `nev = 3` and user given `NCV`, `maxIter` and `tol`
 ! - [test 2](|base|CSRMatrix/examples/SymSmallestEigenVal_test_2.F90)
 !   changes the values of `mat` after LinSolve
+! - [test 3](|base|CSRMatrix/examples/SymSmallestEigenVal_test_3.F90)
+!   with `nev = 25` and the default `NCV`
 !
 ! See also: [[SymSmallestEigenVal1]], [[SymLargestEigenVal2]]
 
@@ -262,7 +296,7 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
     !! Number of Lanczos vectors generated.
     !! It must be greater than `nev` and at most `SIZE(mat, 1)`.
-    !! Default is `MIN(n, 20)`.
+    !! Default is `MIN(n, MAX(2 * nev + 1, 20))`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
     !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
