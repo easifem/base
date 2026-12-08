@@ -18,209 +18,56 @@
 SUBMODULE(CSRMatrix_SpectralMethods) Methods
 USE BaseMethod
 IMPLICIT NONE
+
+! info returned when a linear solve of the shift-invert mode fails
+INTEGER(I4B), PARAMETER :: LINSOLVE_ERROR = -100
+
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                      SymSmallestEigenVal
+!                                                       SymLargestEigenVal
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SymLargestEigenVal1
 CHARACTER(*), PARAMETER :: myName = "SymLargestEigenVal1"
 INTEGER(I4B), PARAMETER :: nev = 1
-INTEGER(I4B) :: ido, lworkl, ldv, info, iparam(11), ipntr(11), maxIter0, n, &
-  & ncv0
-CHARACTER(1), PARAMETER :: bmat = "I"
+INTEGER(I4B) :: n, ncv0, iinfo
 CHARACTER(2) :: which0
-REAL(DFP) :: tol0, d(nev), sigma
-REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:)
-TYPE(String) :: err_msg
-LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
-!
-! int scalar
-!
+REAL(DFP) :: d(nev)
+
 which0 = INPUT(default="LA", option=which)
 n = SIZE(mat, 1)
-ncv0 = input(default=MIN(20_I4B, n), option=ncv)
+ncv0 = INPUT(default=MIN(20_I4B, n), option=ncv)
 
-CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv0, routine=myName, ierr=info)
-IF (info .NE. 0) THEN
-  ans = 0.0_DFP
-  RETURN
-END IF
+CALL SymEigenValArpack(mat=mat, nev=nev, which0=which0, ncv=ncv0, &
+                       maxIter=INPUT(option=maxIter, default=10 * n), &
+                       tol=INPUT(option=tol, default=zero), &
+                       isInvert=.FALSE., routine=myName, ans=d, info=iinfo)
+ans = d(1)
+IF (PRESENT(info)) info = iinfo
 
-lworkl = ncv0 * (ncv0 + 8)
-ALLOCATE (resid(n), v(n, ncv0), workd(3 * n), workl(lworkl), SELECT(ncv0))
-ldv = SIZE(v, 1)
-ido = 0
-info = 0
-maxIter0 = INPUT(option=maxIter, default=10 * n)
-tol0 = INPUT(option=tol, default=zero)
-!
-! iparam
-!
-iparam(1) = 1 !! ishift
-iparam(3) = maxIter0 !! maxiter
-iparam(4) = 1 !! nb
-iparam(7) = 1 !! mode
-iparam(2) = 0 !! deprecated
-iparam(5) = 0 !! out
-iparam(6) = 0 !! iupd, deprecated
-iparam(8) = 0 !! np, na
-iparam(9:11) = 0 !! OUT
-ipntr = 0
-!
-DO
-  CALL F77_SAUPD( &
-    & ido=ido, bmat=bmat, n=n, which=which0, nev=nev, &
-    & tol=tol0, resid=resid, ncv=ncv0, v=v, ldv=ldv, &
-    & iparam=iparam, ipntr=ipntr, workd=workd, workl=workl,  &
-    & lworkl=lworkl, info=info)
-  !
-  IF (info .NE. 0) THEN
-    err_msg = SAUPD_ErrorMsg(info)
-    CALL Display(err_msg, msg="", unitno=stdout)
-    ans = 0.0_DFP
-    EXIT
-  END IF
-  !
-  IF (ido .EQ. -1 .OR. ido .EQ. 1) THEN
-    !
-    ! Perform MatVec Mult
-    ! y = MATMUL(mat, X)
-    ! x => WORKD(ipntr(1):ipntr(1)+N-1)
-    ! y => WORKD(ipntr(2):ipntr(2)+N-1)
-    !
-    CALL MatVec( &
-     & obj=mat, &
-     & x=workd(ipntr(1):ipntr(1) + n - 1), &
-     & y=workd(ipntr(2):ipntr(2) + n - 1))
-    !
-  ELSE
-    EXIT
-  END IF
-END DO
-!
-! we are not getting rvec, therefore ldz=1,
-! othereise ldz = N
-!
-CALL F77_SEUPD( &
-  & rvec=.FALSE., howmny='All', SELECT=SELECT, &
-  & d=d, z=v, ldz=1, sigma=sigma, &
-  & bmat=bmat, n=n, which=which0, nev=nev, tol=tol0, &
-  & resid=resid, ncv=ncv0, v=v, ldv=ldv, &
-  & iparam=iparam, ipntr=ipntr, workd=workd, &
-  & workl=workl, lworkl=lworkl, info=info)
-!
-IF (info .NE. 0) THEN
-  err_msg = SEUPD_ErrorMsg(INFO)
-  CALL Display(err_msg, msg="", unitno=stdout)
-  ans = 0.0_DFP
-ELSE
-  ans = d(1)
-END IF
-!
-DEALLOCATE (resid, v, workd, workl, SELECT)
-!
 END PROCEDURE SymLargestEigenVal1
 
 !----------------------------------------------------------------------------
-!                                                     SymLargestEigenVal
+!                                                       SymLargestEigenVal
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SymLargestEigenVal2
 CHARACTER(*), PARAMETER :: myName = "SymLargestEigenVal2"
-INTEGER(I4B) :: ido, lworkl, ldv, info, iparam(11), ipntr(11), maxIter0, n, &
-  & ncv0
-CHARACTER(1), PARAMETER :: bmat = "I"
+INTEGER(I4B) :: n, ncv0, iinfo
 CHARACTER(2) :: which0
-REAL(DFP) :: tol0, sigma
-REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:)
-TYPE(String) :: err_msg
-LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
-!
-! int scalar
-!
+
 which0 = INPUT(default="LA", option=which)
 n = SIZE(mat, 1)
-ncv0 = input(default=MIN(MAX(20_I4B, 2 * nev + 1), n), option=ncv)
+ncv0 = INPUT(default=MIN(MAX(20_I4B, 2 * nev + 1), n), option=ncv)
 
-CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv0, routine=myName, ierr=info)
-IF (info .NE. 0) THEN
-  ans = 0.0_DFP
-  RETURN
-END IF
+CALL SymEigenValArpack(mat=mat, nev=nev, which0=which0, ncv=ncv0, &
+                       maxIter=INPUT(option=maxIter, default=10 * n), &
+                       tol=INPUT(option=tol, default=zero), &
+                       isInvert=.FALSE., routine=myName, ans=ans, &
+                       info=iinfo)
+IF (PRESENT(info)) info = iinfo
 
-lworkl = ncv0 * (ncv0 + 8)
-ALLOCATE (resid(n), v(n, ncv0), workd(3 * n), workl(lworkl), SELECT(ncv0))
-ldv = SIZE(v, 1)
-ido = 0
-info = 0
-maxIter0 = INPUT(option=maxIter, default=10 * n)
-tol0 = INPUT(option=tol, default=zero)
-!
-! iparam
-!
-iparam(1) = 1 !! ishift
-iparam(3) = maxIter0 !! maxiter
-iparam(4) = 1 !! nb
-iparam(7) = 1 !! mode
-iparam(2) = 0 !! deprecated
-iparam(5) = 0 !! out
-iparam(6) = 0 !! iupd, deprecated
-iparam(8) = 0 !! np, na
-iparam(9:11) = 0 !! OUT
-ipntr = 0
-!
-DO
-  CALL F77_SAUPD( &
-    & ido=ido, bmat=bmat, n=n, which=which0, nev=nev, &
-    & tol=tol0, resid=resid, ncv=ncv0, v=v, ldv=ldv, &
-    & iparam=iparam, ipntr=ipntr, workd=workd, workl=workl,  &
-    & lworkl=lworkl, info=info)
-  !
-  IF (info .NE. 0) THEN
-    err_msg = SAUPD_ErrorMsg(info)
-    CALL Display(err_msg, msg="", unitno=stdout)
-    ans = 0.0_DFP
-    EXIT
-  END IF
-  !
-  IF (ido .EQ. -1 .OR. ido .EQ. 1) THEN
-    !
-    ! Perform MatVec Mult
-    ! y = MATMUL(mat, X)
-    ! x => WORKD(ipntr(1):ipntr(1)+N-1)
-    ! y => WORKD(ipntr(2):ipntr(2)+N-1)
-    !
-    CALL MatVec( &
-     & obj=mat, &
-     & x=workd(ipntr(1):ipntr(1) + n - 1), &
-     & y=workd(ipntr(2):ipntr(2) + n - 1))
-    !
-  ELSE
-    EXIT
-  END IF
-END DO
-!
-! we are not getting rvec, therefore ldz=1,
-! othereise ldz = N
-!
-CALL F77_SEUPD( &
-  & rvec=.FALSE., howmny='All', SELECT=SELECT, &
-  & d=ans, z=v, ldz=1, sigma=sigma, &
-  & bmat=bmat, n=n, which=which0, nev=nev, tol=tol0, &
-  & resid=resid, ncv=ncv0, v=v, ldv=ldv, &
-  & iparam=iparam, ipntr=ipntr, workd=workd, &
-  & workl=workl, lworkl=lworkl, info=info)
-!!
-IF (info .NE. 0) THEN
-  err_msg = SEUPD_ErrorMsg(INFO)
-  CALL Display(err_msg, msg="", unitno=stdout)
-  ans = 0.0_DFP
-END IF
-!
-DEALLOCATE (resid, v, workd, workl, SELECT)
-!
 END PROCEDURE SymLargestEigenVal2
 
 !----------------------------------------------------------------------------
@@ -230,133 +77,29 @@ END PROCEDURE SymLargestEigenVal2
 MODULE PROCEDURE SymSmallestEigenVal1
 CHARACTER(*), PARAMETER :: myName = "SymSmallestEigenVal1"
 INTEGER(I4B), PARAMETER :: nev = 1
-INTEGER(I4B) :: ido, lworkl, ldv, info, iparam(11), ipntr(11), maxIter0, n, &
-  & ncv0, ii
-CHARACTER(1), PARAMETER :: bmat = "I", uplo = "U"
+INTEGER(I4B) :: n, ncv0, iinfo
 CHARACTER(2) :: which0
-REAL(DFP) :: tol0, d(nev), sigma0
-REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:)
-TYPE(String) :: err_msg
-LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
-INTEGER(I4B) :: info1
-LOGICAL(LGT) :: isFactored0
-!
-! int scalar
-!
-sigma0 = 0.0_DFP
-! the first LinSolve factors the current values of mat (easifem/base#703)
-isFactored0 = .FALSE.
-!
-! note to get smallest value, we transform the problem to
-! find largest value.
+REAL(DFP) :: d(nev)
+
+ans = 0.0_DFP
+
+! to get the smallest value, we find the largest value of inv(mat)
 ! only SA and SM are valid (easifem/base#995)
-!
 CALL GetSmallestWhich(which=which, routine=myName, which0=which0, &
-                      ierr=info)
-IF (info .NE. 0) THEN
-  ans = 0.0_DFP
-  RETURN
-END IF
-!
+                      ierr=iinfo)
+IF (PRESENT(info)) info = iinfo
+IF (iinfo .NE. 0) RETURN
+
 n = SIZE(mat, 1)
-ncv0 = input(default=MIN(20_I4B, n), option=ncv)
+ncv0 = INPUT(default=MIN(20_I4B, n), option=ncv)
 
-CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv0, routine=myName, ierr=info)
-IF (info .NE. 0) THEN
-  ans = 0.0_DFP
-  RETURN
-END IF
+CALL SymEigenValArpack(mat=mat, nev=nev, which0=which0, ncv=ncv0, &
+                       maxIter=INPUT(option=maxIter, default=10 * n), &
+                       tol=INPUT(option=tol, default=zero), &
+                       isInvert=.TRUE., routine=myName, ans=d, info=iinfo)
+ans = d(1)
+IF (PRESENT(info)) info = iinfo
 
-lworkl = ncv0 * (ncv0 + 8)
-ALLOCATE (resid(n), v(n, ncv0), workd(3 * n), workl(lworkl), SELECT(ncv0))
-ldv = SIZE(v, 1)
-ido = 0
-info = 0
-maxIter0 = INPUT(option=maxIter, default=10 * n)
-tol0 = INPUT(option=tol, default=zero)
-!
-! iparam
-!
-iparam(1) = 1 !! ishift
-iparam(3) = maxIter0 !! maxiter
-iparam(4) = 1 !! nb
-iparam(7) = 3 !! mode
-iparam(2) = 0 !! deprecated
-iparam(5) = 0 !! out
-iparam(6) = 0 !! iupd, deprecated
-iparam(8) = 0 !! np, na
-iparam(9:11) = 0 !! OUT
-ipntr = 0
-!
-DO
-  !
-  CALL F77_SAUPD( &
-    & ido=ido, bmat=bmat, n=n, which=which0, nev=nev, &
-    & tol=tol0, resid=resid, ncv=ncv0, v=v, ldv=ldv, &
-    & iparam=iparam, ipntr=ipntr, workd=workd, workl=workl,  &
-    & lworkl=lworkl, info=info)
-  !
-  IF (info .NE. 0) THEN
-    err_msg = SAUPD_ErrorMsg(info)
-    CALL Display(err_msg, msg="", unitno=stdout)
-    ans = 0.0_DFP
-    EXIT
-  END IF
-  !
-  IF (ido .EQ. -1 .OR. ido .EQ. 1) THEN
-    !
-    ! LU Solve
-    ! mat0 * y = x
-    ! x => WORKD(ipntr(1):ipntr(1)+N-1)
-    ! y => WORKD(ipntr(2):ipntr(2)+N-1)
-    !
-    CALL LinSolve( &
-      & A=mat, &
-      & X=WORKD(ipntr(2):ipntr(2) + N - 1), &
-      & B=WORKD(ipntr(1):ipntr(1) + N - 1), &
-      & isTranspose=.FALSE., &
-      & isFactored=isFactored0, &
-      & PrintStat=yes_no_t%NO, &
-      & info=info1)
-    isFactored0 = .TRUE.
-    !
-    IF (info1 .NE. 0) THEN
-      CALL ErrorMsg( &
-        & msg="Error occured in LinSolve() errorCode="//tostring(info1), &
-        & file=__FILE__, &
-        & line=__LINE__, &
-        & routine="SymSmallestEigenVal1()")
-      STOP
-    END IF
-    !!
-  ELSE
-    EXIT
-  END IF
-END DO
-!
-! we are not getting rvec, therefore ldz=1,
-! othereise ldz = N
-!
-IF (info .EQ. 0) THEN
-  CALL F77_SEUPD( &
-    & rvec=.FALSE., howmny='All', SELECT=SELECT, &
-    & d=d, z=v, ldz=1, sigma=sigma0, &
-    & bmat=bmat, n=n, which=which0, nev=nev, tol=tol0, &
-    & resid=resid, ncv=ncv0, v=v, ldv=ldv, &
-    & iparam=iparam, ipntr=ipntr, workd=workd, &
-    & workl=workl, lworkl=lworkl, info=info)
-  !
-  IF (info .NE. 0) THEN
-    err_msg = SEUPD_ErrorMsg(info)
-    CALL Display(err_msg, msg="", unitno=stdout)
-    STOP
-  ELSE
-    ans = d(1)
-  END IF
-END IF
-!
-DEALLOCATE (resid, v, workd, workl, SELECT)
-!
 END PROCEDURE SymSmallestEigenVal1
 
 !----------------------------------------------------------------------------
@@ -365,135 +108,223 @@ END PROCEDURE SymSmallestEigenVal1
 
 MODULE PROCEDURE SymSmallestEigenVal2
 CHARACTER(*), PARAMETER :: myName = "SymSmallestEigenVal2"
-INTEGER(I4B) :: ido, lworkl, ldv, info, iparam(11), &
-  & ipntr(11), maxIter0, n, ncv0, ii
-CHARACTER(1), PARAMETER :: bmat = "I"
+INTEGER(I4B) :: n, ncv0, iinfo
 CHARACTER(2) :: which0
-REAL(DFP) :: tol0, sigma0
-REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:)
-TYPE(String) :: err_msg
-LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
-INTEGER(I4B) :: info1
-LOGICAL(LGT) :: isFactored0
-!
-! int scalar
-!
-sigma0 = 0.0_DFP
-! sigma0 = INPUT(default=0.0_DFP, option=sigma)
-! the first LinSolve factors the current values of mat (easifem/base#703)
-isFactored0 = .FALSE.
-!
-! note to get smallest value, we transform the problem to
-! find largest value.
+
+ans = 0.0_DFP
+
+! to get the smallest values, we find the largest values of inv(mat)
 ! only SA and SM are valid (easifem/base#995)
-!
 CALL GetSmallestWhich(which=which, routine=myName, which0=which0, &
-                      ierr=info)
-IF (info .NE. 0) THEN
-  ans = 0.0_DFP
-  RETURN
-END IF
-!
+                      ierr=iinfo)
+IF (PRESENT(info)) info = iinfo
+IF (iinfo .NE. 0) RETURN
+
 n = SIZE(mat, 1)
-ncv0 = input(default=MIN(MAX(20_I4B, 2 * nev + 1), n), option=ncv)
+ncv0 = INPUT(default=MIN(MAX(20_I4B, 2 * nev + 1), n), option=ncv)
 
-CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv0, routine=myName, ierr=info)
-IF (info .NE. 0) THEN
+CALL SymEigenValArpack(mat=mat, nev=nev, which0=which0, ncv=ncv0, &
+                       maxIter=INPUT(option=maxIter, default=10 * n), &
+                       tol=INPUT(option=tol, default=zero), &
+                       isInvert=.TRUE., routine=myName, ans=ans, &
+                       info=iinfo)
+IF (PRESENT(info)) info = iinfo
+
+END PROCEDURE SymSmallestEigenVal2
+
+!----------------------------------------------------------------------------
+!                                                         SymEigenValArpack
+!----------------------------------------------------------------------------
+
+! Finds nev eigenvalues of the symmetric matrix mat with ARPACK
+! dsaupd and dseupd. All four Sym*EigenVal routines use it, so they
+! handle errors in the same way (easifem/base#996).
+!
+! - isInvert = .FALSE.: mode 1, ARPACK works on mat (MatVec).
+! - isInvert = .TRUE.: mode 3 with sigma = 0, ARPACK works on inv(mat).
+!   The first LinSolve factors the current values of mat
+!   (easifem/base#703), the next ones reuse the factors.
+!
+! Errors are reported with ErrorMsg on stderr; the routine never stops.
+! info is 0 on success, > 0 the number of values that did not converge
+! in maxIter iterations (they are 0 in ans), < 0 an error (ans = 0):
+! -1, -2, -3 for n, nev, ncv (CheckArpackSizes), LINSOLVE_ERROR for a
+! failed linear solve, else the code of dsaupd or dseupd.
+
+SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
+                             isInvert, routine, ans, info)
+  TYPE(CSRMatrix_), INTENT(INOUT) :: mat
+  !! real symmetric sparse matrix
+  INTEGER(I4B), INTENT(IN) :: nev
+  !! number of eigenvalues requested
+  CHARACTER(2), INTENT(IN) :: which0
+  !! which of dsaupd
+  INTEGER(I4B), INTENT(IN) :: ncv
+  !! number of Lanczos vectors
+  INTEGER(I4B), INTENT(IN) :: maxIter
+  !! maximum number of iterations
+  REAL(DFP), INTENT(IN) :: tol
+  !! relative accuracy, 0 means machine precision
+  LOGICAL(LGT), INTENT(IN) :: isInvert
+  !! true for shift-invert mode with sigma = 0
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine, for the messages
+  REAL(DFP), INTENT(OUT) :: ans(nev)
+  !! eigenvalues, 0 for values that did not converge
+  INTEGER(I4B), INTENT(OUT) :: info
+  !! status, see above
+
+  CHARACTER(1), PARAMETER :: bmat = "I"
+  INTEGER(I4B) :: ido, lworkl, ldv, iparam(11), ipntr(11), n, nconv
+  REAL(DFP) :: sigma, d(nev)
+  REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:)
+  LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
+  LOGICAL(LGT) :: isError, isFactored0
+  TYPE(String) :: err_msg
+
   ans = 0.0_DFP
-  RETURN
-END IF
+  n = SIZE(mat, 1)
 
-lworkl = ncv0 * (ncv0 + 8)
-ALLOCATE (resid(n), v(n, ncv0), workd(3 * n), workl(lworkl), SELECT(ncv0))
-ldv = SIZE(v, 1)
-ido = 0
-info = 0
-maxIter0 = INPUT(option=maxIter, default=10 * n)
-tol0 = INPUT(option=tol, default=zero)
-!
-! iparam
-!
-iparam(1) = 1 !! ishift
-iparam(3) = maxIter0 !! maxiter
-iparam(4) = 1 !! nb
-iparam(7) = 3 !! mode
-iparam(2) = 0 !! deprecated
-iparam(5) = 0 !! out
-iparam(6) = 0 !! iupd, deprecated
-iparam(8) = 0 !! np, na
-iparam(9:11) = 0 !! OUT
-ipntr = 0
-!
-DO
-  !
-  CALL F77_SAUPD( &
-    & ido=ido, bmat=bmat, n=n, which=which0, nev=nev, &
-    & tol=tol0, resid=resid, ncv=ncv0, v=v, ldv=ldv, &
-    & iparam=iparam, ipntr=ipntr, workd=workd, workl=workl,  &
-    & lworkl=lworkl, info=info)
-  !
-  IF (info .NE. 0) THEN
-    err_msg = SAUPD_ErrorMsg(info)
-    CALL Display(err_msg, msg="", unitno=stdout)
-    ans = 0.0_DFP
-    STOP
-  END IF
-  !
-  IF (ido .EQ. -1 .OR. ido .EQ. 1) THEN
-    !
-    ! LU Solve
-    ! mat0 * y = x
-    ! x => WORKD(ipntr(1):ipntr(1)+N-1)
-    ! y => WORKD(ipntr(2):ipntr(2)+N-1)
-    !
-    CALL LinSolve( &
-      & A=mat, &
-      & X=WORKD(ipntr(2):ipntr(2) + N - 1), &
-      & B=WORKD(ipntr(1):ipntr(1) + N - 1), &
-      & isTranspose=.FALSE., &
-      & isFactored=isFactored0, &
-      & PrintStat=yes_no_t%NO, &
-      & info=info1)
-    isFactored0 = .TRUE.
-    !
-    IF (info1 .NE. 0) THEN
-      CALL ErrorMsg( &
-        & msg="Error occured in LinSolve() errorCode="//tostring(info1), &
-        & file=__FILE__, &
-        & line=__LINE__, &
-        & routine="SymSmallestEigenVal2()")
-      STOP
-    END IF
-    !!
+  CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv, routine=routine, ierr=info)
+  IF (info .NE. 0) RETURN
+
+  lworkl = ncv * (ncv + 8)
+  ALLOCATE (resid(n), v(n, ncv), workd(3 * n), workl(lworkl), SELECT(ncv))
+  ldv = SIZE(v, 1)
+  ido = 0
+  info = 0
+  sigma = 0.0_DFP
+  isError = .FALSE.
+  isFactored0 = .FALSE.
+
+  iparam = 0
+  iparam(1) = 1  !! ishift
+  iparam(3) = maxIter  !! maxiter
+  iparam(4) = 1  !! nb
+  IF (isInvert) THEN
+    iparam(7) = 3  !! mode, shift-invert
   ELSE
-    EXIT
+    iparam(7) = 1  !! mode, regular
   END IF
-END DO
-!
-! we are not getting rvec, therefore ldz=1,
-! othereise ldz = N
-!
-IF (info .EQ. 0) THEN
+  ipntr = 0
+
+  saupdLoop: DO
+    CALL F77_SAUPD( &
+      & ido=ido, bmat=bmat, n=n, which=which0, nev=nev, &
+      & tol=tol, resid=resid, ncv=ncv, v=v, ldv=ldv, &
+      & iparam=iparam, ipntr=ipntr, workd=workd, workl=workl, &
+      & lworkl=lworkl, info=info)
+
+    ! info = 1: maximum number of iterations reached, iparam(5) holds
+    ! the number of converged Ritz values, they are still usable
+    IF (info .EQ. 1) THEN
+      err_msg = SAUPD_ErrorMsg(info)
+      CALL WarningMsg(msg=err_msg%chars(), file=__FILE__, &
+                      routine=routine, line=__LINE__, unitno=stderr)
+      EXIT saupdLoop
+    END IF
+
+    IF (info .NE. 0) THEN
+      err_msg = SAUPD_ErrorMsg(info)
+      CALL ErrorMsg(msg=err_msg%chars(), file=__FILE__, &
+                    routine=routine, line=__LINE__, unitno=stderr)
+      isError = .TRUE.
+      EXIT saupdLoop
+    END IF
+
+    IF (ido .NE. -1 .AND. ido .NE. 1) EXIT saupdLoop
+
+    ! x => workd(ipntr(1):ipntr(1)+n-1)
+    ! y => workd(ipntr(2):ipntr(2)+n-1)
+    CALL ApplyOperator(mat=mat, isInvert=isInvert, &
+                       isFactored=isFactored0, &
+                       x=workd(ipntr(1):ipntr(1) + n - 1), &
+                       y=workd(ipntr(2):ipntr(2) + n - 1), &
+                       routine=routine, ierr=info)
+    IF (info .NE. 0) THEN
+      isError = .TRUE.
+      EXIT saupdLoop
+    END IF
+  END DO saupdLoop
+
+  ! dsaupd failed, its state is not valid for dseupd
+  IF (isError) THEN
+    DEALLOCATE (resid, v, workd, workl, SELECT)
+    RETURN
+  END IF
+
+  nconv = MIN(MAX(iparam(5), 0), nev)
+
+  ! we are not getting rvec, therefore ldz=1, otherwise ldz = n
+  d = 0.0_DFP
   CALL F77_SEUPD( &
     & rvec=.FALSE., howmny='All', SELECT=SELECT, &
-    & d=ans, z=v, ldz=1, sigma=sigma0, &
-    & bmat=bmat, n=n, which=which0, nev=nev, tol=tol0, &
-    & resid=resid, ncv=ncv0, v=v, ldv=ldv, &
+    & d=d, z=v, ldz=1, sigma=sigma, &
+    & bmat=bmat, n=n, which=which0, nev=nev, tol=tol, &
+    & resid=resid, ncv=ncv, v=v, ldv=ldv, &
     & iparam=iparam, ipntr=ipntr, workd=workd, &
     & workl=workl, lworkl=lworkl, info=info)
-  !
+
+  ! only the first nconv values are converged, the others stay 0
   IF (info .NE. 0) THEN
     err_msg = SEUPD_ErrorMsg(info)
-    CALL Display(err_msg, msg="", unitno=stdout)
-    ans = 0.0
+    CALL ErrorMsg(msg=err_msg%chars(), file=__FILE__, &
+                  routine=routine, line=__LINE__, unitno=stderr)
+  ELSE
+    ans(1:nconv) = d(1:nconv)
+    info = nev - nconv
   END IF
-END IF
-!
-! Cleanup
-!
-DEALLOCATE (resid, v, workd, workl, SELECT)
-!
-END PROCEDURE SymSmallestEigenVal2
+
+  DEALLOCATE (resid, v, workd, workl, SELECT)
+END SUBROUTINE SymEigenValArpack
+
+!----------------------------------------------------------------------------
+!                                                             ApplyOperator
+!----------------------------------------------------------------------------
+
+! Applies the operator of the ARPACK mode to x.
+! isInvert = .FALSE.: y = mat * x.
+! isInvert = .TRUE.: solve mat * y = x. The solve factors mat if
+! isFactored is .FALSE., then isFactored becomes .TRUE.
+! ierr is 0 on success and LINSOLVE_ERROR if the solve fails; the
+! message goes to stderr.
+
+SUBROUTINE ApplyOperator(mat, isInvert, isFactored, x, y, routine, ierr)
+  TYPE(CSRMatrix_), INTENT(INOUT) :: mat
+  !! real symmetric sparse matrix
+  LOGICAL(LGT), INTENT(IN) :: isInvert
+  !! true for shift-invert mode
+  LOGICAL(LGT), INTENT(INOUT) :: isFactored
+  !! true if mat holds the factors of its current values
+  REAL(DFP), INTENT(IN) :: x(:)
+  !! input vector
+  REAL(DFP), INTENT(INOUT) :: y(:)
+  !! output vector
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine, for the message
+  INTEGER(I4B), INTENT(OUT) :: ierr
+  !! 0 on success, else LINSOLVE_ERROR
+
+  INTEGER(I4B) :: info1
+
+  ierr = 0
+
+  IF (.NOT. isInvert) THEN
+    CALL MatVec(obj=mat, x=x, y=y)
+    RETURN
+  END IF
+
+  CALL LinSolve(A=mat, X=y, B=x, isTranspose=.FALSE., &
+                isFactored=isFactored, PrintStat=yes_no_t%NO, info=info1)
+  isFactored = .TRUE.
+
+  IF (info1 .NE. 0) THEN
+    CALL ErrorMsg(msg="LinSolve failed, errorCode = "//tostring(info1), &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+    ierr = LINSOLVE_ERROR
+  END IF
+END SUBROUTINE ApplyOperator
 
 !----------------------------------------------------------------------------
 !                                                           CheckArpackSizes
