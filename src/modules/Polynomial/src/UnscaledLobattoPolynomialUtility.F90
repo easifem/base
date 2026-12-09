@@ -393,22 +393,32 @@ END INTERFACE UnscaledLobattoEvalAll_
 ! summary: Expand all polynomials through degree n in monomials.
 !
 ! Returns the monomial coefficients of the polynomials of degree 0 to `n`.
+! The result has `MAX(n, 1) + 1` rows and `n + 1` columns.
 ! Row `k+1` holds the coefficient of `x**k`.
 ! Column `j+1` belongs to the polynomial of degree `j`.
 ! The first two columns hold the two endpoint functions.
+! Both endpoint functions are linear.
 !
-! @note
-! Use `n >= 1`. For `n = 0` the result has one row. It holds only the
-! constant term of the first endpoint function.
-! @endnote
+! For `n >= 1` the matrix is square. For `n = 0` it has two rows, so it
+! holds both terms of the polynomial $(1-x)/2$.
+!
+! Changes:
+! - 2026-12-09: for `n = 0` the result has two rows, `1/2` and `-1/2`.
+!   Before, it had one row and lost the `x` term.
+!
+! Returns:
+!   ans : REAL(DFP)(MAX(n, 1) + 1, n + 1) - coefficients, one column per
+!   polynomial
 !
 ! Formula:
-! $$p_j(x)=\sum_{k=0}^{n} C_{k+1,j+1}x^k$$
+! $$p_j(x)=\sum_{k=0}^{\max(n,1)} C_{k+1,j+1}x^k$$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoMonomialExpansionAll_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/UnscaledLobattoMonomialExpansionAll_test_2.F90)
+! - [test 3](|base|Polynomial/examples/UnscaledLobattoMonomialExpansionAll_test_3.F90)
+!   `n = 0` and agreement with [[UnscaledLobattoEvalAll]]
 !
 ! See also: [[UnscaledLobattoMonomialExpansion]]
 
@@ -416,7 +426,7 @@ INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoMonomialExpansionAll(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
     !! highest degree, `n >= 0`
-    REAL(DFP) :: ans(1:n + 1, 1:n + 1)
+    REAL(DFP) :: ans(1:MAX(n, 1) + 1, 1:n + 1)
     !! coefficients; row `k+1` is the power `k`, column `j+1` is
     !! the polynomial of degree `j`
   END FUNCTION UnscaledLobattoMonomialExpansionAll
@@ -432,18 +442,27 @@ END INTERFACE
 !
 ! Returns the monomial coefficients of the polynomial of degree `n`.
 ! Entry `k+1` of the result is the coefficient of `x**k`.
+! The result has `MAX(n, 1) + 1` entries.
 !
-! @note
-! Use `n >= 1`. For `n = 0` the result has one entry. It holds only the
-! constant term of the first endpoint function.
-! @endnote
+! For `n = 0` the polynomial $(1-x)/2$ is linear, so the result is
+! `[1/2, -1/2]`.
+!
+! Changes:
+! - 2026-12-09: for `n = 0` the result has two entries. Before, it had
+!   one entry and lost the `x` term.
+!
+! Returns:
+!   ans : REAL(DFP)(MAX(n, 1) + 1) - coefficients, `ans(k+1)` multiplies
+!   `x**k`
 !
 ! Formula:
-! $$p_n(x)=\sum_{k=0}^{n} c_{k+1}x^k$$
+! $$p_n(x)=\sum_{k=0}^{\max(n,1)} c_{k+1}x^k$$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoMonomialExpansion_test_1.F90)
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoMonomialExpansion_test_2.F90)
+!   `n = 0` and agreement with [[UnscaledLobattoEval]]
 !
 ! See also: [[UnscaledLobattoMonomialExpansionAll]]
 
@@ -451,7 +470,7 @@ INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoMonomialExpansion(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
     !! degree of the polynomial, `n >= 0`
-    REAL(DFP) :: ans(1:n + 1)
+    REAL(DFP) :: ans(1:MAX(n, 1) + 1)
     !! coefficients in increasing power of `x`
   END FUNCTION UnscaledLobattoMonomialExpansion
 END INTERFACE

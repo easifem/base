@@ -224,7 +224,9 @@ ans = 0.0_DFP
 !!
 SELECT CASE (n)
 CASE (0)
+  ! (1 - x) / 2 is linear, the result has two rows
   ans(1, 1) = 0.5_DFP
+  ans(2, 1) = -0.5_DFP
 CASE (1)
   ans(1, 1) = 0.5_DFP
   ans(2, 1) = -0.5_DFP
@@ -252,7 +254,7 @@ END PROCEDURE UnscaledLobattoMonomialExpansionAll
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UnscaledLobattoMonomialExpansion
-REAL(DFP) :: coeff(n + 1, n + 1)
+REAL(DFP) :: coeff(MAX(n, 1) + 1, n + 1)
 coeff = UnscaledLobattoMonomialExpansionAll(n)
 ans = coeff(:, n + 1)
 END PROCEDURE UnscaledLobattoMonomialExpansion
