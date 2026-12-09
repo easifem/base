@@ -194,21 +194,26 @@ END INTERFACE
 ! recurrence `T_{j+1} = (A_j x + B_j) T_j - C_j T_{j-1}`.
 ! The arrays start at index zero.
 !
-! The routine sets `A` to 2, `B` to 0 and `C` to 1 at every index.
-! If `n` is not positive, it does nothing.
+! The values are:
 !
-! @note
-! `T_1 = x T_0`, so the value `A(0) = 2` does not give `T_1`.
-! Start the recurrence at `j = 1`, after setting `T_0` and `T_1`.
-! @endnote
+! - `A(0)` is 1, since `T_1 = x T_0`.
+! - `A(1:)` is 2.
+! - `B` is 0 and `C` is 1 at every index.
+!
+! With `T_{-1} = 0`, the recurrence gives `T_1` from index 0.
+! If `n` is not positive, the routine does nothing.
 !
 ! Formula:
 !   $$T_{j+1}=(A_j x+B_j)T_j-C_jT_{j-1}$$
+!
+! Changes:
+!   2026-12-09 - `A(0)` is 1; it was 2 before
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/GetChebyshev1RecurrenceCoeff2_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/GetChebyshev1RecurrenceCoeff2_test_2.F90)
+! - [test 3](|base|Polynomial/examples/GetChebyshev1RecurrenceCoeff2_test_3.F90)
 !
 ! See also: [[GetChebyshev1RecurrenceCoeff]]
 
@@ -217,7 +222,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: n
     !! number of coefficients, use `n >= 1`
     REAL(DFP), INTENT(OUT) :: A(0:n - 1)
-    !! multiplier of `x`, size `n`; every entry is 2
+    !! multiplier of `x`, size `n`; `A(0)` is 1, the rest is 2
     REAL(DFP), INTENT(OUT) :: B(0:n - 1)
     !! constant term, size `n`; every entry is 0
     REAL(DFP), INTENT(OUT) :: C(0:n - 1)

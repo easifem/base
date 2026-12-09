@@ -78,6 +78,7 @@ END PROCEDURE GetChebyshev1RecurrenceCoeff
 MODULE PROCEDURE GetChebyshev1RecurrenceCoeff2
 IF (n .LE. 0) RETURN
 A = 2.0_DFP
+A(0) = 1.0_DFP
 B = 0.0_DFP
 C = 1.0_DFP
 END PROCEDURE GetChebyshev1RecurrenceCoeff2
