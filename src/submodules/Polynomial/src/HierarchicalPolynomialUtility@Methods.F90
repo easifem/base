@@ -379,6 +379,10 @@ CHARACTER(*), PARAMETER :: routine = "HierarchicalGradientEvalAll_()"
 INTEGER(I4B) :: topo
 REAL(DFP), ALLOCATABLE :: xbi(:, :)
 
+dim1 = 0
+dim2 = 0
+dim3 = 0
+
 topo = ElementTopology(elemType)
 
 SELECT CASE (topo)
@@ -479,7 +483,7 @@ CASE (elemopt%Quadrangle)
 
 CASE DEFAULT
   CALL ErrorMsg(msg="No case found for topology", &
-                routine='HierarchicalEvalAll_()', &
+                routine='HierarchicalGradientEvalAll_()', &
                 file=__FILE__, line=__LINE__, unitno=stderr)
 
   RETURN

@@ -577,7 +577,7 @@ END INTERFACE
 !
 ! Supported elements are Line, Triangle and Quadrangle.
 ! For any other element, the routine prints an error. It does not set the
-! values of `ans`.
+! values of `ans`, and `dim1`, `dim2` and `dim3` are 0.
 !
 ! The element type decides which orders and orientations the routine reads.
 !
@@ -622,6 +622,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalGradientEvalAll__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/HierarchicalGradientEvalAll__test_2.F90)
+! - [test 3](|base|Polynomial/examples/HierarchicalGradientEvalAll__test_3.F90)
 !
 ! See also: [[HierarchicalGradientEvalAll]], [[HierarchicalEvalAll_]]
 
