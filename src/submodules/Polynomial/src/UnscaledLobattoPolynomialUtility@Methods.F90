@@ -35,9 +35,11 @@ REAL(DFP) :: avar, m
   !!
 SELECT CASE (n)
 CASE (0)
-  ans = 0.5_DFP
-CASE (1)
+  ! (1 - x) / 2
   ans = -0.5_DFP
+CASE (1)
+  ! (1 + x) / 2
+  ans = 0.5_DFP
 CASE DEFAULT
   m = REAL(n, KIND=DFP) - 2.0_DFP
   avar = 1.0_DFP / (2.0_DFP * m + 3.0_DFP)

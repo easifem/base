@@ -67,15 +67,18 @@ PUBLIC :: UnscaledLobattoStiffnessMatrix
 ! `2n - 1`.
 !
 ! @note
-! For `n=0` the function returns `0.5`, and for `n=1` it returns `-0.5`.
-! These signs do not match the endpoint functions. Use `n >= 2` for the
-! interior modes.
+! The endpoint functions are $(1-x)/2$ for `n = 0` and $(1+x)/2$ for
+! `n = 1`. The function returns `-0.5` for `n = 0` and `0.5` for `n = 1`.
 ! @endnote
 !
 ! @warning
 ! With 32-bit integers the result is wrong for `n >= 7`. The factorial of
 ! `2n` does not fit in the integer kind.
 ! @endwarning
+!
+! Changes:
+! - 2026-12-09: the signs for `n = 0` and `n = 1` are swapped. Before,
+!   `n = 0` gave `0.5` and `n = 1` gave `-0.5`.
 !
 ! Returns:
 !   ans : REAL(DFP) - coefficient of `x^n`
@@ -87,6 +90,8 @@ PUBLIC :: UnscaledLobattoStiffnessMatrix
 !
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoLeadingCoeff_test_1.F90)
 !   with `n=2`
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoLeadingCoeff_test_2.F90)
+!   endpoint functions, `n = 0` and `n = 1`
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoLeadingCoeff(n) RESULT(ans)
