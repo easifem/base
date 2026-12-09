@@ -24,7 +24,6 @@ USE F95_Lapack, ONLY: STEV
 #endif
 USE JacobiPolynomialUtility, ONLY: JacobiZeros
 USE ErrorHandling, ONLY: ErrorMsg
-USE MiscUtility, ONLY: Factorial
 USE BaseType, ONLY: qp => TypeQuadratureOpt
 USE GlobalData, ONLY: stderr
 IMPLICIT NONE
@@ -100,11 +99,13 @@ END PROCEDURE GetLegendreRecurrenceCoeff2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LegendreLeadingCoeff
-REAL(DFP) :: a1, a2, a3
-a1 = REAL(Factorial(2 * n), KIND=DFP)
-a2 = REAL(Factorial(n)**2, KIND=DFP)
-a3 = REAL(2**n, KIND=DFP)
-ans = a1 / a2 / a3
+INTEGER(I4B) :: kk
+! (2n)! / (2**n (n!)**2) = prod_{k=1}^{n} (2k - 1) / k, in real
+! arithmetic so that it does not overflow for n >= 7
+ans = 1.0_DFP
+DO kk = 1, n
+  ans = ans * REAL(2 * kk - 1, KIND=DFP) / REAL(kk, KIND=DFP)
+END DO
 END PROCEDURE LegendreLeadingCoeff
 
 !----------------------------------------------------------------------------

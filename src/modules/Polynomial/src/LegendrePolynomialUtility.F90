@@ -236,12 +236,18 @@ END INTERFACE
 !
 ! Returns the coefficient of $x^n$ in the standard Legendre polynomial
 ! of degree `n`.
+! The routine computes it as a product of real numbers, so it does not
+! overflow for large `n`.
+!
+! Changes:
+! - 2026-12-09: computed as $\prod_{k=1}^{n}(2k-1)/k$. Before, the
+!   integer factorials overflowed and the result was wrong for `n >= 7`.
 !
 ! Returns:
 !   ans : REAL(DFP) - the leading coefficient $k_n$
 !
 ! Formula:
-!   $$ k_n = \frac{(2n)!}{2^n (n!)^2} $$
+!   $$ k_n = \frac{(2n)!}{2^n (n!)^2} = \prod_{k=1}^{n}\frac{2k-1}{k} $$
 !
 ! Examples
 !
