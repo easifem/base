@@ -274,8 +274,8 @@ END INTERFACE
 ! [[HierarchicalDOF]] gives the number of columns.
 !
 ! Supported elements are Line, Triangle and Quadrangle.
-! For any other element, the routine prints an error. It does not set the
-! values of `ans`.
+! For any other element, the routine prints an error.
+! It still allocates `ans` with the size above, and all its values are 0.
 !
 ! The element type decides which orders and orientations the routine reads.
 !
@@ -323,6 +323,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalEvalAll_test_2.F90)
 !
 ! See also: [[HierarchicalEvalAll_]], [[HierarchicalGradientEvalAll]]
 
@@ -474,8 +475,8 @@ END INTERFACE
 ! The number of directions is the dimension of the element.
 !
 ! Supported elements are Line, Triangle and Quadrangle.
-! For any other element, the routine prints an error. It does not set the
-! values of `ans`.
+! For any other element, the routine prints an error.
+! It still allocates `ans` with the size above, and all its values are 0.
 !
 ! The element type decides which orders and orientations the routine reads.
 !
@@ -523,6 +524,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalGradientEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalGradientEvalAll_test_2.F90)
 !
 ! See also: [[HierarchicalGradientEvalAll_]], [[HierarchicalEvalAll]]
 

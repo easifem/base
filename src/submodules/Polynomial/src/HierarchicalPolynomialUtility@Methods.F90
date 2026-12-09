@@ -225,6 +225,8 @@ ncol = HierarchicalDOF(elemType=elemType, cellOrder=cellOrder, &
                        faceOrder=faceOrder, edgeOrder=edgeOrder)
 
 ALLOCATE (ans(nrow, ncol))
+! zero values if the subroutine returns early
+ans = 0.0_DFP
 
 CALL HierarchicalEvalAll_(elemType=elemType, xij=xij, ans=ans, &
            nrow=nrow, ncol=ncol, domainName=domainName, cellOrder=cellOrder, &
@@ -359,6 +361,8 @@ dim2 = HierarchicalDOF(elemType=elemType, cellOrder=cellOrder, &
 dim3 = XiDimension(elemType)
 
 ALLOCATE (ans(dim1, dim2, dim3))
+! zero values if the subroutine returns early
+ans = 0.0_DFP
 
 CALL HierarchicalGradientEvalAll_(elemType=elemType, xij=xij, &
             ans=ans, dim1=dim1, dim2=dim2, dim3=dim3, domainName=domainName, &
