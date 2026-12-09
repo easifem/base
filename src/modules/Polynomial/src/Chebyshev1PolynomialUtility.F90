@@ -685,11 +685,17 @@ END INTERFACE
 ! - `GaussLobatto`: `n` nodes. The first is -1 and the last is +1.
 !
 ! The constant `GaussRadau` selects the same rule as `GaussRadauLeft`.
+! For any other `quadType`, the routine prints an error with `ErrorMsg`
+! and sets `pt` and `wt` to zero.
 !
 ! If `onlyInside` is true, the routine leaves out the endpoints of the
 ! Radau and Lobatto rules. It still returns `n` nodes, all inside the
 ! interval. This option has no effect on `Gauss`.
 ! The argument `wt` is optional for every rule.
+!
+! Changes:
+! - 2026-12-09: an unsupported `quadType` gives an error and zero
+!   output. Before, `pt` and `wt` were left undefined.
 !
 ! Formula:
 ! $$\int_{-1}^{1} f(x)w(x)\,dx\simeq\sum_i w_i f(x_i)$$
@@ -700,6 +706,8 @@ END INTERFACE
 ! - [test 2](|base|Polynomial/examples/Chebyshev1Quadrature_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/Chebyshev1Quadrature_test_3.F90)
 !   `onlyInside` without `wt`
+! - [test 4](|base|Polynomial/examples/Chebyshev1Quadrature_test_4.F90)
+!   unsupported `quadType`
 !
 ! See also: [[Chebyshev1GaussQuadrature]],
 ! [[Chebyshev1GaussRadauQuadrature]], [[Chebyshev1GaussLobattoQuadrature]]
@@ -2004,10 +2012,12 @@ END INTERFACE Chebyshev1GradientCoeff
 !
 ! Pass the points in the order the quadrature routine returns them.
 ! The routine accepts only `Gauss` and `GaussLobatto`.
+! For any other `quadType`, it returns a zero matrix. The function is
+! `PURE`, so it prints no error.
 !
-! @warning
-! For any other `quadType`, the routine does not set `ans`.
-! @endwarning
+! Changes:
+! - 2026-12-09: an unsupported `quadType` gives a zero matrix. Before,
+!   `ans` was left undefined.
 !
 ! Returns:
 !   ans : REAL(DFP) - derivative matrix, `n + 1` rows and columns
@@ -2020,6 +2030,8 @@ END INTERFACE Chebyshev1GradientCoeff
 ! - [test 1](|base|Polynomial/examples/Chebyshev1DMatrix_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/Chebyshev1DMatrix_test_2.F90)
 !   with Gauss and Gauss Lobatto points
+! - [test 3](|base|Polynomial/examples/Chebyshev1DMatrix_test_3.F90)
+!   unsupported `quadType`
 !
 ! See also: [[Chebyshev1DMatEvenOdd1]]
 

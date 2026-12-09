@@ -745,7 +745,8 @@ END INTERFACE
 ! It is one of `Gauss`, `GaussRadauLeft`, `GaussRadauRight`,
 ! `GaussRadau` or `GaussLobatto`, all from `GlobalData`.
 ! `GaussRadau` is the same as `GaussRadauLeft`.
-! For any other value, the routine does not set `pt` and `wt`.
+! For any other value, the routine prints an error with `ErrorMsg` and
+! sets `pt` and `wt` to zero.
 !
 ! The nodes are in increasing order.
 ! Each weight in `wt` belongs to the node with the same index in `pt`.
@@ -753,13 +754,21 @@ END INTERFACE
 !
 ! If `onlyInside` is false, the rule has exactly `n` nodes.
 ! This includes the fixed end points of the Radau and Lobatto rules.
-! Use `n >= 2` for the Radau and Lobatto rules.
+! A Radau rule with `n = 1` has the end point as its only node, with
+! the integral of `w(x)` as its weight.
+! The Lobatto rule needs `n >= 2`. With `n < 2`, the routine prints an
+! error and sets `pt` and `wt` to zero.
 !
 ! If `onlyInside` is true, the routine returns `n` interior nodes.
 ! For the Radau rule, it computes `n+1` nodes and drops the end point.
 ! For the Lobatto rule, it computes `n+2` nodes and drops both end points.
 ! This option has no effect on the `Gauss` rule.
 ! The argument `wt` is optional for every rule.
+!
+! Changes:
+! - 2026-12-09: an unsupported `quadType` and the Lobatto rule with
+!   `n < 2` give an error and zero output. A Radau rule with `n = 1`
+!   gives the one point rule. Before, the results were undefined.
 !
 ! Formula:
 !   $$ \int_{-1}^{1} f(x)\,w(x)\,dx \approx \sum_i w_i f(x_i) $$
@@ -771,6 +780,9 @@ END INTERFACE
 ! - [test 2](|base|Polynomial/examples/UltrasphericalQuadrature_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/UltrasphericalQuadrature_test_3.F90)
 !   `onlyInside` without `wt`
+! - [test 4](|base|Polynomial/examples/UltrasphericalQuadrature_test_4.F90)
+!   one point Radau rule, Lobatto with `n = 1` and an unsupported
+!   `quadType`
 !
 ! See also: [[UltrasphericalGaussQuadrature]],
 ! [[UltrasphericalGaussRadauQuadrature]],
@@ -1999,10 +2011,12 @@ END INTERFACE UltrasphericalGradientCoeff
 ! The nodes `x` must be the `n+1` points of the rule selected by
 ! `quadType`. Keep them in the order the quadrature routine returns them.
 !
-! @warning
 ! Use only `Gauss` or `GaussLobatto`. For any other `quadType`, the
-! function does not set `ans`.
-! @endwarning
+! function returns a zero matrix. It is `PURE`, so it prints no error.
+!
+! Changes:
+! - 2026-12-09: an unsupported `quadType` gives a zero matrix. Before,
+!   `ans` was left undefined.
 !
 ! Returns:
 !   ans : REAL(DFP)(0:n, 0:n) - nodal derivative matrix
@@ -2016,6 +2030,8 @@ END INTERFACE UltrasphericalGradientCoeff
 ! - [test 2](|base|Polynomial/examples/UltrasphericalDMatrix_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/UltrasphericalDMatrix_test_3.F90)
 !   Gauss Lobatto points for several `lambda`
+! - [test 4](|base|Polynomial/examples/UltrasphericalDMatrix_test_4.F90)
+!   unsupported `quadType`
 
 INTERFACE
   MODULE PURE FUNCTION UltrasphericalDMatrix1(n, lambda, x, quadType) &

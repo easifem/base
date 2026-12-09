@@ -721,7 +721,11 @@ END INTERFACE
 ! - `GaussLobatto`: the Gauss-Lobatto rule, which includes both end points.
 !
 ! The constants are components of `TypeQuadratureOpt` in `BaseType`.
-! If `quadType` matches none of them, the routine writes nothing.
+! The `GaussLegendre` names select the same rules: `GaussLegendre`,
+! `GaussLegendreRadau`, `GaussLegendreRadauLeft`,
+! `GaussLegendreRadauRight` and `GaussLegendreLobatto`.
+! For any other `quadType`, the routine prints an error with `ErrorMsg`
+! and sets `pt` and `wt` to zero.
 !
 ! If `onlyInside` is true, the routine drops the end points of the
 ! Radau and Lobatto rules.
@@ -733,6 +737,11 @@ END INTERFACE
 ! @note
 ! The routine needs the LAPACK95 package.
 ! @endnote
+!
+! Changes:
+! - 2026-12-09: accepts the `GaussLegendre` names. An unsupported
+!   `quadType` gives an error and zero output. Before, `pt` and `wt`
+!   were left undefined.
 !
 ! Formula:
 !   $$\int_{-1}^{1} f(x)\,dx\simeq\sum_{i=1}^{n} w_i f(x_i)$$
@@ -746,6 +755,8 @@ END INTERFACE
 !   one point Radau rules, and `n = 1` for Lobatto (an error)
 ! - [test 5](|base|Polynomial/examples/LegendreQuadrature_test_5.F90)
 !   `onlyInside` without `wt`
+! - [test 4](|base|Polynomial/examples/LegendreQuadrature_test_4.F90)
+!   `GaussLegendre` names and an unsupported `quadType`
 !
 ! See also: [[LegendreGaussQuadrature]], [[LegendreGaussRadauQuadrature]],
 ! [[LegendreGaussLobattoQuadrature]]
@@ -762,7 +773,7 @@ INTERFACE
     !! quadrature weights
     INTEGER(I4B), INTENT(IN) :: quadType
     !! rule to use: `Gauss`, `GaussRadau`, `GaussRadauLeft`,
-    !! `GaussRadauRight` or `GaussLobatto`
+    !! `GaussRadauRight` or `GaussLobatto`, or their `GaussLegendre` names
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: onlyInside
     !! if true, the points exclude the end points; default false
   END SUBROUTINE LegendreQuadrature
@@ -2000,10 +2011,13 @@ END INTERFACE LegendreGradientCoeff
 ! Pass the `n + 1` points of the quadrature rule in the order the rule
 ! returned them. The points must match `quadType`.
 !
-! @note
 ! The routine supports only `qp%Gauss` and `qp%GaussLobatto`. For any
-! other `quadType`, it leaves `ans` unassigned.
-! @endnote
+! other `quadType`, it returns a zero matrix. The function is `PURE`, so
+! it prints no error.
+!
+! Changes:
+! - 2026-12-09: an unsupported `quadType` gives a zero matrix. Before,
+!   `ans` was left unassigned.
 !
 ! Returns:
 !   ans : REAL(DFP)(0:n, 0:n) - the derivative matrix
@@ -2015,6 +2029,8 @@ END INTERFACE LegendreGradientCoeff
 !
 ! - [test 1](|base|Polynomial/examples/LegendreDMatrix_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LegendreDMatrix_test_2.F90)
+! - [test 3](|base|Polynomial/examples/LegendreDMatrix_test_3.F90)
+!   unsupported `quadType`
 !
 ! See also: [[LegendreDMatEvenOdd]]
 

@@ -24,6 +24,7 @@ USE ErrorHandling, ONLY: ErrorMsg
 USE MiscUtility, ONLY: Factorial
 USE BaseType, ONLY: qp => TypeQuadratureOpt
 USE GlobalData, ONLY: pi
+USE GlobalData, ONLY: stderr
 USE UltrasphericalPolynomialUtility, ONLY: UltrasphericalDMatEvenOdd
 USE JacobiPolynomialUtility, ONLY: JacobiJacobiMatrix, &
                                    JacobiJacobiRadauMatrix, &
@@ -307,6 +308,11 @@ CASE (qp%GaussLobatto)
   END IF
 
 CASE DEFAULT
+  pt = 0.0_DFP
+  IF (PRESENT(wt)) wt = 0.0_DFP
+  CALL ErrorMsg(msg="unsupported quadType", &
+                routine="Chebyshev1Quadrature()", &
+                file=__FILE__, line=__LINE__, unitno=stderr)
 END SELECT
   !!
 END PROCEDURE Chebyshev1Quadrature
@@ -1072,6 +1078,9 @@ CASE (qp%GaussLobatto)
   CALL Chebyshev1DMatrixGL2(n=n, x=x, D=ans)
 CASE (qp%Gauss)
   CALL Chebyshev1DMatrixG2(n=n, x=x, D=ans)
+CASE DEFAULT
+  ! the function is PURE, so it cannot report an error
+  ans = 0.0_DFP
 END SELECT
 END PROCEDURE Chebyshev1DMatrix1
 

@@ -19,6 +19,7 @@ SUBMODULE(UltrasphericalPolynomialUtility) Methods
 USE BaseType, ONLY: qp => TypeQuadratureOpt
 USE BaseType, ONLY: math => TypeMathOpt
 USE GlobalData, ONLY: pi
+USE GlobalData, ONLY: stderr
 USE OrthogonalPolynomialUtility, ONLY: JacobiMatrix
 #ifdef USE_LAPACK95
 USE F95_Lapack, ONLY: STEV
@@ -324,6 +325,11 @@ CASE (qp%GaussLobatto)
   END IF
 
 CASE DEFAULT
+  pt = 0.0_DFP
+  IF (PRESENT(wt)) wt = 0.0_DFP
+  CALL ErrorMsg(msg="unsupported quadType", &
+                routine="UltrasphericalQuadrature()", &
+                file=__FILE__, line=__LINE__, unitno=stderr)
 END SELECT
 END PROCEDURE UltrasphericalQuadrature
 
@@ -1010,6 +1016,8 @@ CASE (qp%GaussLobatto)
 CASE (qp%Gauss)
   CALL UltrasphericalDMatrixG2(n=n, lambda=lambda, x=x, D=ans)
 CASE DEFAULT
+  ! the function is PURE, so it cannot report an error
+  ans = 0.0_DFP
 END SELECT
 END PROCEDURE UltrasphericalDMatrix1
 

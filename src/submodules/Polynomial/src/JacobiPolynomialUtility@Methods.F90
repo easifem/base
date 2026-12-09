@@ -16,6 +16,7 @@
 !
 
 SUBMODULE(JacobiPolynomialUtility) Methods
+USE GlobalData, ONLY: stderr
 USE GlobalData, ONLY: stdout
 USE OrthogonalPolynomialUtility, ONLY: JacobiMatrix
 #ifdef USE_LAPACK95
@@ -292,7 +293,18 @@ END PROCEDURE JacobiGaussQuadrature
 MODULE PROCEDURE JacobiJacobiRadauMatrix
 REAL(DFP) :: avar, r1, r2, r3, ab, ab2
   !!
-IF (n .LT. 1) RETURN
+IF (n .LT. 0) RETURN
+
+! one point rule: the end point is the only node
+IF (n .EQ. 0) THEN
+  D(1) = a
+  IF (PRESENT(betaCoeff)) THEN
+    IF (SIZE(betaCoeff) .GT. 0) THEN
+      betaCoeff(0) = JacobiBeta(n=0_I4B, alpha=alpha, beta=beta)
+    END IF
+  END IF
+  RETURN
+END IF
   !!
 CALL JacobiJacobiMatrix(n=n, alpha=alpha, beta=beta, &
   & D=D, E=E, alphaCoeff=alphaCoeff, betaCoeff=betaCoeff)
@@ -324,6 +336,14 @@ MODULE PROCEDURE JacobiGaussRadauQuadrature
   !!
 REAL(DFP) :: beta0, Z(n + 1, n + 1), betaCoeff(0:n), pn(n + 1)
 INTEGER(I4B) :: ii
+  !!
+! one point rule: the node is the end point, the weight is the
+! integral of the weight function
+IF (n .EQ. 0) THEN
+  pt(1) = a
+  IF (PRESENT(wt)) wt(1) = JacobiBeta(n=0_I4B, alpha=alpha, beta=beta)
+  RETURN
+END IF
   !!
 CALL JacobiJacobiRadauMatrix(a=a, n=n, alpha=alpha, beta=beta, D=pt, &
   & E=pn, betaCoeff=betaCoeff)
@@ -403,6 +423,16 @@ MODULE PROCEDURE JacobiGaussLobattoQuadrature
   !!
 REAL(DFP) :: beta0, Z(n + 2, n + 2), betaCoeff(0:n + 1), pn(n + 2)
 INTEGER(I4B) :: ii
+  !!
+! a Lobatto rule has at least the two end points
+IF (n .LT. 0) THEN
+  pt = 0.0_DFP
+  IF (PRESENT(wt)) wt = 0.0_DFP
+  CALL ErrorMsg(msg="Gauss Lobatto rule needs n >= 0 (2 points)", &
+                routine="JacobiGaussLobattoQuadrature()", &
+                file=__FILE__, line=__LINE__, unitno=stderr)
+  RETURN
+END IF
   !!
 CALL JacobiJacobiLobattoMatrix(n=n, alpha=alpha, beta=beta, D=pt, &
   & E=pn, betaCoeff=betaCoeff)
@@ -486,6 +516,11 @@ CASE (qp%GaussLobatto)
   order = n - 2
   CALL JacobiGaussLobattoQuadrature(n=order, alpha=alpha, beta=beta, &
     & pt=pt, wt=wt)
+CASE DEFAULT
+  pt = 0.0_DFP
+  IF (PRESENT(wt)) wt = 0.0_DFP
+  CALL ErrorMsg(msg="unsupported quadType", routine="JacobiQuadrature()", &
+                file=__FILE__, line=__LINE__, unitno=stderr)
 END SELECT
 END PROCEDURE JacobiQuadrature
 
@@ -1263,6 +1298,9 @@ CASE (qp%GaussLobatto)
 CASE (qp%Gauss)
   CALL JacobiDMatrixG(n=n, alpha=alpha, beta=beta, x=x, quadType=quadType, &
     &  D=ans)
+CASE DEFAULT
+  ! the function is PURE, so it cannot report an error
+  ans = 0.0_DFP
 END SELECT
 END PROCEDURE JacobiDMatrix1
 

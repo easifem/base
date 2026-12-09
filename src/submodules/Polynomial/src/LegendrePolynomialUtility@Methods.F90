@@ -353,12 +353,13 @@ ELSE
 END IF
 
 SELECT CASE (QuadType)
-CASE (qp%Gauss)
+CASE (qp%Gauss, qp%GaussLegendre)
 
   order = n
   CALL LegendreGaussQuadrature(n=order, pt=pt, wt=wt)
 
-CASE (qp%GaussRadau, qp%GaussRadauLeft)
+CASE (qp%GaussRadau, qp%GaussRadauLeft, qp%GaussLegendreRadau, &
+      qp%GaussLegendreRadauLeft)
 
   IF (inside) THEN
     order = n
@@ -372,7 +373,7 @@ CASE (qp%GaussRadau, qp%GaussRadauLeft)
     CALL LegendreGaussRadauQuadrature(a=left, n=order, pt=pt, wt=wt)
   END IF
 
-CASE (qp%GaussRadauRight)
+CASE (qp%GaussRadauRight, qp%GaussLegendreRadauRight)
 
   IF (inside) THEN
     order = n
@@ -385,7 +386,7 @@ CASE (qp%GaussRadauRight)
     CALL LegendreGaussRadauQuadrature(a=right, n=order, pt=pt, wt=wt)
   END IF
 
-CASE (qp%GaussLobatto)
+CASE (qp%GaussLobatto, qp%GaussLegendreLobatto)
 
   IF (inside) THEN
     order = n
@@ -399,6 +400,11 @@ CASE (qp%GaussLobatto)
   END IF
 
 CASE DEFAULT
+  pt = 0.0_DFP
+  IF (PRESENT(wt)) wt = 0.0_DFP
+  CALL ErrorMsg(msg="unsupported quadType", &
+                routine="LegendreQuadrature()", &
+                file=__FILE__, line=__LINE__, unitno=stderr)
 END SELECT
 END PROCEDURE LegendreQuadrature
 
@@ -1085,6 +1091,8 @@ CASE (qp%GaussLobatto)
 CASE (qp%Gauss)
   CALL LegendreDMatrixG2(n=n, x=x, D=ans)
 CASE DEFAULT
+  ! the function is PURE, so it cannot report an error
+  ans = 0.0_DFP
 END SELECT
 END PROCEDURE LegendreDMatrix1
 

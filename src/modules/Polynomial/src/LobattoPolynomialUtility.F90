@@ -215,6 +215,10 @@ END INTERFACE LobattoTransform_
 ! The coefficients are written to `ans(0:n)`. The value `tsize` is set to
 ! `n + 1`.
 !
+! [[LegendreQuadrature]] also accepts the `GaussLegendre` names of the
+! rules. For any other `quadType`, it prints an error, and `ans(0:n)` is
+! zero.
+!
 ! @note
 ! The pointer `f` must be associated before the call.
 ! @endnote
@@ -223,6 +227,11 @@ END INTERFACE LobattoTransform_
 ! For `n = 0`, use a type other than `GaussLobatto`. Two such points do not
 ! integrate the linear basis function times a linear `f` exactly.
 ! @endwarning
+!
+! Changes:
+! - 2026-12-09: the `GaussLegendre` names work, and an unsupported
+!   `quadType` gives an error and zero coefficients. Before, the result
+!   was undefined.
 !
 ! Formula:
 !   $$M c=b,\quad M_{ij}=\int \phi_i \phi_j\,dx,
@@ -233,6 +242,8 @@ END INTERFACE LobattoTransform_
 ! - [test 3](|base|Polynomial/examples/LobattoTransform__test_3.F90)
 ! - [test 4](|base|Polynomial/examples/LobattoTransform__test_4.F90)
 !   with `GaussLobatto` points
+! - [test 5](|base|Polynomial/examples/LobattoTransform__test_5.F90)
+!   `GaussLegendre` names and an unsupported `quadType`
 !
 ! See also: [[LobattoTransform2_]]
 
@@ -244,8 +255,8 @@ INTERFACE LobattoTransform_
     !! Function of one variable to project.
     INTEGER(I4B), INTENT(IN) :: quadType
     !! Quadrature type: `Gauss`, `GaussLobatto`, `GaussRadau`,
-    !! `GaussRadauLeft` or `GaussRadauRight`.
-    !! The routine uses Legendre quadrature points of this type.
+    !! `GaussRadauLeft` or `GaussRadauRight`, or their `GaussLegendre`
+    !! names. The routine uses Legendre quadrature points of this type.
     REAL(DFP), INTENT(IN) :: x1, x2
     !! Left and right ends of the interval on which `f` is sampled.
     REAL(DFP), INTENT(INOUT) :: ans(0:)
