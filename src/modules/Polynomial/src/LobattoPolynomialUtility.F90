@@ -206,8 +206,8 @@ END INTERFACE LobattoTransform_
 !
 ! The routine does the following.
 !
-! 1. It takes `n + 2` Legendre quadrature points of type `quadType` on
-!    `[-1, 1]`.
+! 1. It takes `MAX(n, 1) + 2` Legendre quadrature points of type
+!    `quadType` on `[-1, 1]`.
 ! 2. It maps the points to the interval `[x1, x2]`.
 ! 3. It evaluates `f` at the mapped points.
 ! 4. It projects the values onto the basis.
@@ -223,15 +223,16 @@ END INTERFACE LobattoTransform_
 ! The pointer `f` must be associated before the call.
 ! @endnote
 !
-! @warning
-! For `n = 0`, use a type other than `GaussLobatto`. Two such points do not
-! integrate the linear basis function times a linear `f` exactly.
-! @endwarning
+! The rule is exact when `f` is a polynomial of degree at most
+! `MAX(n, 1)`, for every `quadType`. For `n = 0` the basis function
+! $(1-x)/2$ is linear, so the routine uses at least three points.
 !
 ! Changes:
 ! - 2026-12-09: the `GaussLegendre` names work, and an unsupported
 !   `quadType` gives an error and zero coefficients. Before, the result
 !   was undefined.
+! - 2026-12-09: for `n = 0` the routine uses three points, not two.
+!   Before, `GaussLobatto` gave a wrong coefficient.
 !
 ! Formula:
 !   $$M c=b,\quad M_{ij}=\int \phi_i \phi_j\,dx,
@@ -244,6 +245,8 @@ END INTERFACE LobattoTransform_
 !   with `GaussLobatto` points
 ! - [test 5](|base|Polynomial/examples/LobattoTransform__test_5.F90)
 !   `GaussLegendre` names and an unsupported `quadType`
+! - [test 6](|base|Polynomial/examples/LobattoTransform__test_6.F90)
+!   `n = 0` with `GaussLobatto` points on other intervals
 !
 ! See also: [[LobattoTransform2_]]
 
