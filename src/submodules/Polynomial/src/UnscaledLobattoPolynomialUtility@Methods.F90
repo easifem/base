@@ -142,6 +142,9 @@ REAL(DFP) :: avar, m
 REAL(DFP) :: p(n + 1)
 INTEGER(I4B) :: ii
 
+tsize = 0
+IF (n .LT. 0) RETURN
+
 tsize = n + 1
 
 SELECT CASE (n)
@@ -185,6 +188,10 @@ REAL(DFP) :: avar, m
 REAL(DFP) :: p(SIZE(x), n + 1)
 INTEGER(I4B) :: ii, aint, bint
 
+nrow = 0
+ncol = 0
+IF (n .LT. 0) RETURN
+
 nrow = SIZE(x)
 ncol = n + 1
 
@@ -221,6 +228,7 @@ REAL(DFP) :: p(n + 1, n + 1)
 INTEGER(I4B) :: ii
 !!
 ans = 0.0_DFP
+IF (n .LT. 0) RETURN
 !!
 SELECT CASE (n)
 CASE (0)
@@ -255,6 +263,8 @@ END PROCEDURE UnscaledLobattoMonomialExpansionAll
 
 MODULE PROCEDURE UnscaledLobattoMonomialExpansion
 REAL(DFP) :: coeff(MAX(n, 1) + 1, n + 1)
+ans = 0.0_DFP
+IF (n .LT. 0) RETURN
 coeff = UnscaledLobattoMonomialExpansionAll(n)
 ans = coeff(:, n + 1)
 END PROCEDURE UnscaledLobattoMonomialExpansion
@@ -273,8 +283,11 @@ END PROCEDURE UnscaledLobattoGradientEvalAll1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UnscaledLobattoGradientEvalAll1_
-REAL(DFP) :: p(n)
+REAL(DFP) :: p(MAX(n, 0))
 INTEGER(I4B) :: ii
+
+tsize = 0
+IF (n .LT. 0) RETURN
 
 tsize = n + 1
 
@@ -318,8 +331,12 @@ END PROCEDURE UnscaledLobattoGradientEvalAll2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UnscaledLobattoGradientEvalAll2_
-REAL(DFP) :: p(SIZE(x), n)
+REAL(DFP) :: p(SIZE(x), MAX(n, 0))
 INTEGER(I4B) :: ii
+
+nrow = 0
+ncol = 0
+IF (n .LT. 0) RETURN
 
 nrow = SIZE(x)
 ncol = n + 1
@@ -387,6 +404,7 @@ INTEGER(I4B) :: ii
 REAL(DFP) :: m
 !!
 ans = 0.0_DFP
+IF (n .LT. 0) RETURN
 !!
 DO ii = 1, n + 1
   ans(ii, ii) = UnscaledLobattoNormSQR(n=ii - 1_I4B)
@@ -437,6 +455,7 @@ INTEGER(I4B) :: ii
 REAL(DFP) :: m
 !!
 ans = 0.0_DFP
+IF (n .LT. 0) RETURN
 !!
 ans(1, 1) = 0.5_DFP
 !!

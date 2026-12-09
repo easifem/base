@@ -276,10 +276,15 @@ END INTERFACE UnscaledLobattoEvalAll
 !
 ! The routine sets `tsize` to `n + 1`. Only `ans(1:tsize)` holds the
 ! result. Entry `j+1` holds the polynomial of degree `j`.
+! If `n < 0`, `tsize` is 0 and `ans` is not changed.
 !
 ! @note
 ! `ans` must have at least `n + 1` entries.
 ! @endnote
+!
+! Changes:
+! - 2026-12-09: `n < 0` returns `tsize = 0`. Before, it wrote outside the
+!   active part of `ans`.
 !
 ! Formula:
 ! $$y_{j+1}=p_j(x),\quad 0\le j\le n$$
@@ -287,6 +292,8 @@ END INTERFACE UnscaledLobattoEvalAll
 ! Examples
 !
 ! - [test 2](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_2.F90)
+! - [test 3](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_3.F90)
+!   `n < 0`
 !
 ! See also: [[UnscaledLobattoEvalAll1]]
 
@@ -353,10 +360,15 @@ END INTERFACE UnscaledLobattoEvalAll
 ! Only `ans(1:nrow, 1:ncol)` holds the result.
 ! Row `i` belongs to the point `x(i)`.
 ! Column `j+1` holds the polynomial of degree `j`.
+! If `n < 0`, `nrow` and `ncol` are 0 and `ans` is not changed.
 !
 ! @note
 ! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
 ! @endnote
+!
+! Changes:
+! - 2026-12-09: `n < 0` returns `nrow = ncol = 0`. Before, it wrote
+!   outside the active part of `ans`.
 !
 ! Formula:
 ! $$Y_{i,j+1}=p_j(x_i),\quad 0\le j\le n$$
@@ -365,6 +377,8 @@ END INTERFACE UnscaledLobattoEvalAll
 !
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_2.F90)
+! - [test 3](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_3.F90)
+!   `n < 0`
 !
 ! See also: [[UnscaledLobattoEvalAll2]]
 
@@ -400,11 +414,14 @@ END INTERFACE UnscaledLobattoEvalAll_
 ! Both endpoint functions are linear.
 !
 ! For `n >= 1` the matrix is square. For `n = 0` it has two rows, so it
-! holds both terms of the polynomial $(1-x)/2$.
+! holds both terms of the polynomial $(1-x)/2$. For `n < 0` it has no
+! columns.
 !
 ! Changes:
 ! - 2026-12-09: for `n = 0` the result has two rows, `1/2` and `-1/2`.
 !   Before, it had one row and lost the `x` term.
+! - 2026-12-09: `n < 0` returns the empty result. Before, it wrote into
+!   a result with no columns.
 !
 ! Returns:
 !   ans : REAL(DFP)(MAX(n, 1) + 1, n + 1) - coefficients, one column per
@@ -445,11 +462,13 @@ END INTERFACE
 ! The result has `MAX(n, 1) + 1` entries.
 !
 ! For `n = 0` the polynomial $(1-x)/2$ is linear, so the result is
-! `[1/2, -1/2]`.
+! `[1/2, -1/2]`. For `n < 0` the result is `[0, 0]`.
 !
 ! Changes:
 ! - 2026-12-09: for `n = 0` the result has two entries. Before, it had
 !   one entry and lost the `x` term.
+! - 2026-12-09: `n < 0` returns zeros. Before, it read a column outside
+!   the expansion matrix.
 !
 ! Returns:
 !   ans : REAL(DFP)(MAX(n, 1) + 1) - coefficients, `ans(k+1)` multiplies
@@ -522,10 +541,15 @@ END INTERFACE UnscaledLobattoGradientEvalAll
 !
 ! The routine sets `tsize` to `n + 1`. Only `ans(1:tsize)` holds the
 ! result. Entry `j+1` holds the derivative of the polynomial of degree `j`.
+! If `n < 0`, `tsize` is 0 and `ans` is not changed.
 !
 ! @note
 ! `ans` must have at least `n + 1` entries.
 ! @endnote
+!
+! Changes:
+! - 2026-12-09: `n < 0` returns `tsize = 0`. Before, it wrote outside the
+!   active part of `ans`.
 !
 ! Formula:
 ! $$y_{j+1}=p_j'(x),\quad 0\le j\le n$$
@@ -533,6 +557,8 @@ END INTERFACE UnscaledLobattoGradientEvalAll
 ! Examples
 !
 ! - [test 2](|base|Polynomial/examples/UnscaledLobattoGradientEvalAll__test_2.F90)
+! - [test 3](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_3.F90)
+!   `n < 0`
 !
 ! See also: [[UnscaledLobattoGradientEvalAll1]]
 
@@ -600,10 +626,15 @@ END INTERFACE UnscaledLobattoGradientEvalAll
 ! Only `ans(1:nrow, 1:ncol)` holds the result.
 ! Row `i` belongs to the point `x(i)`.
 ! Column `j+1` holds the derivative of the polynomial of degree `j`.
+! If `n < 0`, `nrow` and `ncol` are 0 and `ans` is not changed.
 !
 ! @note
 ! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
 ! @endnote
+!
+! Changes:
+! - 2026-12-09: `n < 0` returns `nrow = ncol = 0`. Before, it wrote
+!   outside the active part of `ans`.
 !
 ! Formula:
 ! $$Y_{i,j+1}=p_j'(x_i),\quad 0\le j\le n$$
@@ -612,6 +643,8 @@ END INTERFACE UnscaledLobattoGradientEvalAll
 !
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoGradientEvalAll__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/UnscaledLobattoGradientEvalAll__test_2.F90)
+! - [test 3](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_3.F90)
+!   `n < 0`
 !
 ! See also: [[UnscaledLobattoGradientEvalAll2]]
 
@@ -710,6 +743,11 @@ END INTERFACE UnscaledLobattoGradientEval
 ! of degree 0 to `n`.
 ! Row and column `j+1` belong to the polynomial of degree `j`.
 ! The matrix is symmetric.
+! For `n < 0` the result is an empty matrix.
+!
+! Changes:
+! - 2026-12-09: `n < 0` returns the empty matrix. Before, it wrote into
+!   the empty result.
 !
 ! Formula:
 ! $$M_{ij}=\int_{-1}^{1}p_i(x)p_j(x)\,dx$$
@@ -718,6 +756,8 @@ END INTERFACE UnscaledLobattoGradientEval
 !
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoMassMatrix_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/UnscaledLobattoMassMatrix_test_2.F90)
+! - [test 3](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_3.F90)
+!   `n < 0`
 !
 ! See also: [[UnscaledLobattoStiffnessMatrix]]
 
@@ -742,6 +782,11 @@ END INTERFACE
 ! of degree 0 to `n`.
 ! Row and column `j+1` belong to the polynomial of degree `j`.
 ! The matrix is symmetric.
+! For `n < 0` the result is an empty matrix.
+!
+! Changes:
+! - 2026-12-09: `n < 0` returns the empty matrix. Before, it wrote into
+!   the empty result.
 !
 ! Formula:
 ! $$K_{ij}=\int_{-1}^{1}p_i'(x)p_j'(x)\,dx$$
@@ -750,6 +795,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoStiffnessMatrix_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/UnscaledLobattoStiffnessMatrix_test_2.F90)
+! - [test 3](|base|Polynomial/examples/UnscaledLobattoEvalAll__test_3.F90)
+!   `n < 0`
 !
 ! See also: [[UnscaledLobattoMassMatrix]]
 
