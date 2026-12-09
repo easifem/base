@@ -897,7 +897,8 @@ INTEGER(I4B) :: ii, jj, nips
 nips = SIZE(coeff)
 ALLOCATE (PP(nips, n + 1))
 
-CALL Chebyshev1EvalAll_(n=n, x=x, ans=PP, nrow=ii, ncol=jj)
+! use only the first nips points, PP has nips rows
+CALL Chebyshev1EvalAll_(n=n, x=x(0:nips - 1), ans=PP, nrow=ii, ncol=jj)
 CALL Chebyshev1Transform4_(n, coeff, PP, w, quadType, ans, tsize)
 
 DEALLOCATE (PP)

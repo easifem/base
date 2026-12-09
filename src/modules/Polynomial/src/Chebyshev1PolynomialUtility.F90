@@ -1610,8 +1610,15 @@ END INTERFACE Chebyshev1Transform
 ! If `quadType` is Gauss Lobatto and there are `n + 1` points, the
 ! last coefficient uses the norm `pi` instead.
 !
+! The number of points is `SIZE(coeff)`. The routine uses only the
+! first `SIZE(coeff)` entries of `x` and `w`, so they can be longer.
+!
 ! The routine writes only the first `tsize` entries of `ans`.
 ! The rest of `ans` stays unchanged.
+!
+! Changes:
+! - 2026-12-09: an `x` longer than `coeff` is allowed. Before, it
+!   wrote past the end of the work array.
 !
 ! Formula:
 !   $$ans_j=\frac{1}{\|T_j\|^2}\sum_k w_k f_k T_j(x_k)$$
@@ -1619,6 +1626,8 @@ END INTERFACE Chebyshev1Transform
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/Chebyshev1Transform__test_1.F90)
+! - [test 6](|base|Polynomial/examples/Chebyshev1Transform__test_6.F90)
+!   `x` and `w` longer than `coeff`
 !
 ! See also: [[Chebyshev1Transform1]]
 
@@ -1630,7 +1639,7 @@ INTERFACE Chebyshev1Transform_
     REAL(DFP), INTENT(IN) :: coeff(0:)
     !! function values at the quadrature points
     REAL(DFP), INTENT(IN) :: x(0:)
-    !! quadrature points, exactly `SIZE(coeff)` entries
+    !! quadrature points, at least `SIZE(coeff)` entries
     REAL(DFP), INTENT(IN) :: w(0:)
     !! quadrature weights, at least `SIZE(coeff)` entries
     INTEGER(I4B), INTENT(IN) :: quadType
