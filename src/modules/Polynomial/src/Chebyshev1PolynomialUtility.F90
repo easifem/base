@@ -524,6 +524,13 @@ END INTERFACE
 !
 ! The weights include the weight function of the family.
 ! The weight `wt(i)` belongs to the node `pt(i)`.
+! The fixed endpoint has the weight `pi/(2n+1)`.
+! All other nodes have the weight `2*pi/(2n+1)`.
+! The weights sum to `pi`.
+!
+! Changes:
+! - 2026-12-09: fixed the weights; they were half the correct value,
+!   and the halved weight was always `wt(1)`.
 !
 ! Formula:
 ! $$\int_{-1}^{1} f(x)w(x)\,dx\simeq\sum_i w_i f(x_i)$$
@@ -534,6 +541,8 @@ END INTERFACE
 !   with `a = -1`
 ! - [test 2](|base|Polynomial/examples/Chebyshev1GaussRadauQuadrature_test_2.F90)
 !   with `a = 1`
+! - [test 3](|base|Polynomial/examples/Chebyshev1GaussRadauQuadrature_test_3.F90)
+!   exact weights with `a = -1`
 !
 ! See also: [[Chebyshev1Quadrature]], [[Chebyshev1JacobiRadauMatrix]]
 

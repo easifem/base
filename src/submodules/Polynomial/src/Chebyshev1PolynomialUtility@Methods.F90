@@ -178,15 +178,20 @@ END IF
 !!
 avar = pi / (2.0_DFP * n + 1.0_DFP)
 !!
-avar2 = pi / (2.0_DFP * n + 1.0_DFP)
+avar2 = 2.0_DFP * pi / (2.0_DFP * n + 1.0_DFP)
 !!
 IF (PRESENT(wt)) THEN
   DO ii = 0, n
     pt(ii + 1) = -COS(avar * (2 * ii + c))
     wt(ii + 1) = avar2
   END DO
-!!
-  wt(1) = wt(1) / 2.0_DFP
+
+  ! the fixed endpoint gets half the weight of the other nodes
+  IF (c .EQ. 0_I4B) THEN
+    wt(1) = wt(1) / 2.0_DFP
+  ELSE
+    wt(n + 1) = wt(n + 1) / 2.0_DFP
+  END IF
 ELSE
   DO ii = 0, n
     pt(ii + 1) = -COS(avar * (2 * ii + c))
