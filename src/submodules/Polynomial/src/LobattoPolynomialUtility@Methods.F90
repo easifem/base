@@ -139,9 +139,11 @@ END PROCEDURE LobattoNormSqr
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LobattoZeros
+IF (n .LT. 1) RETURN
+
 SELECT CASE (n)
 CASE (1)
-  ans(1) = 1.0_DFP
+  ans(1) = -1.0_DFP
 CASE (2)
   ans(1) = -1.0_DFP
   ans(2) = 1.0_DFP

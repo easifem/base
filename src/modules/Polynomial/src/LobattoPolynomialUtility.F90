@@ -352,15 +352,12 @@ END INTERFACE
 ! This function returns the `n` zeros of the Lobatto polynomial of degree
 ! `n`, in increasing order. They are also the `n` Gauss-Lobatto points.
 !
+! - For `n < 1` the result is an empty array.
+! - For `n = 1` the zero is `-1`. The polynomial is $(1+x)/2$.
 ! - For `n = 2` the zeros are `-1` and `1`.
 ! - For `n >= 3` the zeros are `-1`, `1` and `n - 2` interior points.
 !   The interior points are the roots of the Jacobi polynomial of degree
 !   `n - 2` with `alpha = 1` and `beta = 1`.
-!
-! @warning
-! For `n = 1` the function returns `1`. The zero of the polynomial
-! $(1+x)/2$ is `-1`. Use the function only for `n >= 2`.
-! @endwarning
 !
 ! Returns:
 !   ans : REAL(DFP)(n) - the zeros
@@ -372,11 +369,12 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/LobattoZeros_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LobattoZeros_test_2.F90)
+! - [test 3](|base|Polynomial/examples/LobattoZeros_test_3.F90)
 
 INTERFACE
   MODULE FUNCTION LobattoZeros(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! Degree of the Lobatto polynomial, `n >= 2`.
+    !! Degree of the Lobatto polynomial.
     REAL(DFP) :: ans(n)
     !! The zeros, in increasing order.
   END FUNCTION LobattoZeros
