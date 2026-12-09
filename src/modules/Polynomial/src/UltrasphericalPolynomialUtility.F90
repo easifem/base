@@ -1276,8 +1276,10 @@ END INTERFACE UltrasphericalGradientEval
 ! Returns the derivative of the ultraspherical polynomial of degree `n`
 ! at each point of `x`.
 ! The result has one entry per point.
-! Use `n >= 0`.
-! The result is zero for `n = 0`.
+! The result is zero for `n = 0` and for `n < 0`.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zeros. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - derivative values, `ans(i)` at `x(i)`
@@ -1288,6 +1290,8 @@ END INTERFACE UltrasphericalGradientEval
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/UltrasphericalGradientEval_test_1.F90)
+! - [test 2](|base|Polynomial/examples/UltrasphericalGradientEval_test_2.F90)
+!   negative `n`
 !
 ! See also: [[UltrasphericalGradientEval1]],
 ! [[UltrasphericalGradientEvalAll2]]

@@ -1305,7 +1305,10 @@ END INTERFACE LegendreGradientEvalAll_
 ! Returns the first derivative of the Legendre polynomial of degree `n`
 ! at the point `x`.
 !
-! If `n` is negative, `ans` is not set.
+! If `n` is negative, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - derivative of the degree `n` polynomial at `x`
@@ -1316,6 +1319,8 @@ END INTERFACE LegendreGradientEvalAll_
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LegendreGradientEval_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreGradientEval_test_2.F90)
+!   negative `n`
 !
 ! See also: [[LegendreGradientEval2]]
 
@@ -1341,7 +1346,10 @@ END INTERFACE LegendreGradientEval
 ! Returns the first derivative of the Legendre polynomial of degree `n`
 ! at every point in `x`.
 !
-! If `n` is negative, `ans` is not set.
+! If `n` is negative, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - vector of size `SIZE(x)`
@@ -1352,6 +1360,8 @@ END INTERFACE LegendreGradientEval
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LegendreGradientEval_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LegendreGradientEval_test_2.F90)
+!   negative `n`
 !
 ! See also: [[LegendreGradientEval1]]
 
@@ -1378,7 +1388,10 @@ END INTERFACE LegendreGradientEval
 ! The series is the sum of the Legendre polynomials of degree 0 to `n`,
 ! each multiplied by its coefficient in `coeff`.
 !
-! If `n` is negative, `ans` is not set.
+! If `n` is negative, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - value of the series at `x`
@@ -1423,7 +1436,10 @@ END INTERFACE LegendreEvalSum
 ! The series is the sum of the Legendre polynomials of degree 0 to `n`,
 ! each multiplied by its coefficient in `coeff`.
 !
-! If `n` is negative, `ans` is not set.
+! If `n` is negative, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - vector of size `SIZE(x)`
@@ -1467,7 +1483,10 @@ END INTERFACE LegendreEvalSum
 ! The series is the sum of the Legendre polynomials of degree 0 to `n`,
 ! each multiplied by its coefficient in `coeff`.
 !
-! If `n` is negative, `ans` is not set.
+! If `n` is negative, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - derivative of the series at `x`
@@ -1510,7 +1529,10 @@ END INTERFACE LegendreGradientEvalSum
 ! The series is the sum of the Legendre polynomials of degree 0 to `n`,
 ! each multiplied by its coefficient in `coeff`.
 !
-! If `n` is negative, `ans` is not set.
+! If `n` is negative, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - vector of size `SIZE(x)`
@@ -1555,7 +1577,10 @@ END INTERFACE LegendreGradientEvalSum
 !
 ! With `k = 0` it returns the series itself.
 ! If `k` is larger than `n`, it returns 0.
-! If `n` is negative, `ans` is not set.
+! If `n` is negative, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - `k`th derivative of the series at `x`
@@ -1601,7 +1626,10 @@ END INTERFACE LegendreGradientEvalSum
 !
 ! With `k = 0` it returns the series itself.
 ! If `k` is larger than `n`, it returns zeros.
-! If `n` is negative, `ans` is not set.
+! If `n` is negative, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - vector of size `SIZE(x)`

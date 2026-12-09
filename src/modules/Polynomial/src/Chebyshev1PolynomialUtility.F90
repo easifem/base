@@ -1178,9 +1178,10 @@ END INTERFACE Chebyshev1GradientEvalAll_
 ! Returns the first derivative of the Chebyshev polynomial `T_n` at
 ! the point `x`. The result is zero for `n = 0`.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - first derivative of `T_n` at `x`
@@ -1191,6 +1192,8 @@ END INTERFACE Chebyshev1GradientEvalAll_
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/Chebyshev1GradientEval_test_1.F90)
+! - [test 2](|base|Polynomial/examples/Chebyshev1GradientEval_test_2.F90)
+!   negative `n`
 !
 ! See also: [[Chebyshev1GradientEval2]]
 
@@ -1216,9 +1219,10 @@ END INTERFACE Chebyshev1GradientEval
 ! Returns the first derivative of the Chebyshev polynomial `T_n` at
 ! every point of `x`. Entry `i` of `ans` belongs to `x(i)`.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - first derivatives, `SIZE(x)` entries
@@ -1229,6 +1233,8 @@ END INTERFACE Chebyshev1GradientEval
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/Chebyshev1GradientEval_test_1.F90)
+! - [test 2](|base|Polynomial/examples/Chebyshev1GradientEval_test_2.F90)
+!   negative `n`
 !
 ! See also: [[Chebyshev1GradientEval1]]
 
@@ -1254,9 +1260,10 @@ END INTERFACE Chebyshev1GradientEval
 ! Returns the sum of `coeff(j) * T_j(x)` for `j = 0` to `n`.
 ! The coefficient `coeff(j)` multiplies `T_j`.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - value of the expansion at `x`
@@ -1297,9 +1304,10 @@ END INTERFACE Chebyshev1EvalSum
 ! The coefficient `coeff(j)` multiplies `T_j`.
 ! Entry `i` of `ans` belongs to `x(i)`.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - values of the expansion, `SIZE(x)` entries
@@ -1338,9 +1346,10 @@ END INTERFACE Chebyshev1EvalSum
 ! Returns the first derivative of the sum of `coeff(j) * T_j` at the
 ! point `x`. The coefficient `coeff(j)` multiplies `T_j`.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - first derivative of the expansion at `x`
@@ -1380,9 +1389,10 @@ END INTERFACE Chebyshev1GradientEvalSum
 ! every point of `x`. The coefficient `coeff(j)` multiplies `T_j`.
 ! Entry `i` of `ans` belongs to `x(i)`.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - first derivatives, `SIZE(x)` entries
@@ -1425,9 +1435,10 @@ END INTERFACE Chebyshev1GradientEvalSum
 ! If `k = 0`, the result is the expansion itself.
 ! If `k > n`, the result is zero.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! @note
 ! Use `k >= 0`. The routine does not check `k`.
@@ -1475,9 +1486,10 @@ END INTERFACE Chebyshev1GradientEvalSum
 ! If `k = 0`, the result is the expansion itself.
 ! If `k > n`, the result is zero.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! @note
 ! Use `k >= 0`. The routine does not check `k`.

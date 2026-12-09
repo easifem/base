@@ -645,12 +645,12 @@ REAL(DFP) :: r_ii
 REAL(DFP), DIMENSION(SIZE(x)) :: p, p_1, p_2
 REAL(DFP), DIMENSION(SIZE(x)) :: ans_1, ans_2
 !!
+ans = 0.0_DFP
 IF (n < 0) THEN
   RETURN
 END IF
 !!
 p = 1.0_DFP
-ans = 0.0_DFP
 p_2 = p
 ans_2 = ans
 !!

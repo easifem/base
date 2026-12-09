@@ -719,12 +719,12 @@ REAL(DFP) :: r_ii
 REAL(DFP) :: p, p_1, p_2
 REAL(DFP) :: ans_1, ans_2
 
+ans = 0.0_DFP
 IF (n < 0) THEN
   RETURN
 END IF
 
 p = 1.0_DFP
-ans = 0.0_DFP
 p_2 = p
 ans_2 = ans
 
@@ -766,12 +766,12 @@ REAL(DFP) :: r_ii
 REAL(DFP), DIMENSION(SIZE(x)) :: p, p_1, p_2
 REAL(DFP), DIMENSION(SIZE(x)) :: ans_1, ans_2
 
+ans = 0.0_DFP
 IF (n < 0) THEN
   RETURN
 END IF
 
 p = 1.0_DFP
-ans = 0.0_DFP
 p_2 = p
 ans_2 = ans
 
@@ -811,6 +811,7 @@ REAL(DFP) :: t, b1, b2
 INTEGER(I4B) :: j
 REAL(DFP) :: i
 
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 
 b1 = 0.0_DFP
@@ -836,6 +837,7 @@ REAL(DFP), DIMENSION(SIZE(x)) :: t, b1, b2
 INTEGER(I4B) :: j
 REAL(DFP) :: i
 
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 
 b1 = 0.0_DFP
@@ -861,6 +863,7 @@ REAL(DFP) :: t, b1, b2
 INTEGER(I4B) :: j
 REAL(DFP) :: i
 
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 
 b1 = 0
@@ -884,6 +887,7 @@ REAL(DFP), DIMENSION(SIZE(x)) :: t, b1, b2
 INTEGER(I4B) :: j
 REAL(DFP) :: i
 
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 
 b1 = 0
@@ -908,6 +912,7 @@ REAL(DFP) :: s, A1, A2
 INTEGER(I4B) :: j
 REAL(DFP) :: i
 
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 
 b1 = 0
@@ -939,6 +944,7 @@ REAL(DFP) :: s, A2
 INTEGER(I4B) :: j
 REAL(DFP) :: i
 
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 
 b1 = 0

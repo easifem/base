@@ -603,6 +603,7 @@ MODULE PROCEDURE Chebyshev1GradientEval1
 INTEGER(I4B) :: ii
 REAL(DFP) :: r_ii, p, p_1, p_2, ans_1, ans_2
 !!
+ans = 0.0_DFP
 IF (n < 0) THEN
   RETURN
 END IF
@@ -654,6 +655,7 @@ INTEGER(I4B) :: ii
 REAL(DFP) :: r_ii
 REAL(DFP), DIMENSION(SIZE(x)) :: p, p_1, p_2, ans_1, ans_2
 !!
+ans = 0.0_DFP
 IF (n < 0) THEN
   RETURN
 END IF
@@ -703,6 +705,7 @@ MODULE PROCEDURE Chebyshev1EvalSum1
 REAL(DFP) :: xx, t, b1, b2
 INTEGER(I4B) :: i
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 b1 = 0.0_DFP
 b2 = 0.0_DFP
@@ -724,6 +727,7 @@ MODULE PROCEDURE Chebyshev1EvalSum2
 REAL(DFP), DIMENSION(SIZE(x)) :: xx, t, b1, b2
 INTEGER(I4B) :: i
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 b1 = 0.0_DFP
 b2 = 0.0_DFP
@@ -744,6 +748,7 @@ END PROCEDURE Chebyshev1EvalSum2
 MODULE PROCEDURE Chebyshev1GradientEvalSum1
 REAL(DFP) :: xx, t, b1, b2
 INTEGER(I4B) :: i
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 b1 = 0.0_DFP
 b2 = 0.0_DFP
@@ -765,6 +770,7 @@ END PROCEDURE Chebyshev1GradientEvalSum1
 MODULE PROCEDURE Chebyshev1GradientEvalSum2
 REAL(DFP), DIMENSION(SIZE(x)) :: xx, t, b1, b2
 INTEGER(I4B) :: i
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 b1 = 0.0_DFP
 b2 = 0.0_DFP
@@ -788,6 +794,7 @@ REAL(DFP) :: s, t, b1, b2
 INTEGER(I4B) :: i
 REAL(DFP) :: j
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 !!
 IF (k .EQ. 0) THEN
@@ -826,6 +833,7 @@ REAL(DFP), DIMENSION(SIZE(x)) :: t, b1, b2
 INTEGER(I4B) :: i
 REAL(DFP) :: j
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 !!
 IF (k .EQ. 0) THEN
