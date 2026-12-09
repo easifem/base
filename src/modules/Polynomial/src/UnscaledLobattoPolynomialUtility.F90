@@ -131,19 +131,20 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Return Lobatto interpolation nodes.
+! summary: Return the zeros of an unscaled Lobatto polynomial.
 !
-! Returns `n` nodes on `[-1, 1]`, in increasing order.
+! Returns the `n` zeros of the polynomial of degree `n`, in increasing
+! order. They are also the `n` Gauss-Lobatto points on `[-1, 1]`.
 !
-! For `n >= 2`, the nodes are the `n` zeros of the polynomial of degree
-! `n`. The first node is `-1` and the last node is `1`.
-! The interior nodes are the roots of the Jacobi polynomial with
-! `alpha=1` and `beta=1` of degree `n-2`.
+! - For `n < 1` the result is an empty array.
+! - For `n = 1` the zero is `-1`. The polynomial is $(1+x)/2$.
+! - For `n >= 2` the first zero is `-1` and the last zero is `1`.
+!   The interior zeros are the roots of the Jacobi polynomial with
+!   `alpha=1` and `beta=1` of degree `n-2`.
 !
-! @note
-! For `n=1`, the only node is `1`. The zero of the polynomial of degree
-! one is `-1`.
-! @endnote
+! Changes:
+! - 2026-12-09: for `n = 1` the result is `-1`. Before, it was `1`, which
+!   is not a zero of $(1+x)/2$.
 !
 ! Returns:
 !   ans : REAL(DFP) - nodes, size `n`
@@ -156,13 +157,15 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoZeros_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/UnscaledLobattoZeros_test_2.F90)
 !   with several values of `n`
+! - [test 3](|base|Polynomial/examples/UnscaledLobattoZeros_test_3.F90)
+!   with `n = 1` and `n = 0`
 
 INTERFACE
   MODULE FUNCTION UnscaledLobattoZeros(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! number of nodes, `n >= 1`
+    !! degree of the polynomial, also the number of zeros
     REAL(DFP) :: ans(n)
-    !! nodes in increasing order
+    !! zeros in increasing order
   END FUNCTION UnscaledLobattoZeros
 END INTERFACE
 
