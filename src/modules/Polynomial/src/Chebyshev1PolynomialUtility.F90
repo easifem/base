@@ -617,6 +617,13 @@ END INTERFACE
 ! The weights include the weight function of the family.
 ! The weight `wt(i)` belongs to the node `pt(i)`.
 !
+! For `n < 0`, the routine prints an error with `ErrorMsg` and sets
+! `pt` and `wt` to zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives an error and zero output. Before, it
+!   divided by zero and gave NaN and infinity.
+!
 ! Formula:
 ! $$\int_{-1}^{1} f(x)w(x)\,dx\simeq\sum_i w_i f(x_i)$$
 !
@@ -697,9 +704,15 @@ END INTERFACE
 ! interval. This option has no effect on `Gauss`.
 ! The argument `wt` is optional for every rule.
 !
+! `GaussLobatto` needs `n >= 2`, unless `onlyInside` is true.
+! For `n < 2`, the routine prints an error and sets `pt` and `wt` to
+! zero.
+!
 ! Changes:
 ! - 2026-12-09: an unsupported `quadType` gives an error and zero
 !   output. Before, `pt` and `wt` were left undefined.
+! - 2026-12-09: `GaussLobatto` with `n < 2` gives an error and zero
+!   output. Before, `n = 1` gave NaN and infinity.
 !
 ! Formula:
 ! $$\int_{-1}^{1} f(x)w(x)\,dx\simeq\sum_i w_i f(x_i)$$
@@ -712,6 +725,8 @@ END INTERFACE
 !   `onlyInside` without `wt`
 ! - [test 4](|base|Polynomial/examples/Chebyshev1Quadrature_test_4.F90)
 !   unsupported `quadType`
+! - [test 5](|base|Polynomial/examples/Chebyshev1Quadrature_test_5.F90)
+!   `GaussLobatto` with one point
 !
 ! See also: [[Chebyshev1GaussQuadrature]],
 ! [[Chebyshev1GaussRadauQuadrature]], [[Chebyshev1GaussLobattoQuadrature]]
@@ -2041,9 +2056,13 @@ END INTERFACE Chebyshev1GradientCoeff
 ! For any other `quadType`, it returns a zero matrix. The function is
 ! `PURE`, so it prints no error.
 !
+! For `n = 0` there is one point, so the result is the zero matrix.
+!
 ! Changes:
 ! - 2026-12-09: an unsupported `quadType` gives a zero matrix. Before,
 !   `ans` was left undefined.
+! - 2026-12-09: `GaussLobatto` with `n = 0` gives zero. Before, it
+!   divided by zero.
 !
 ! Returns:
 !   ans : REAL(DFP) - derivative matrix, `n + 1` rows and columns
@@ -2058,6 +2077,8 @@ END INTERFACE Chebyshev1GradientCoeff
 !   with Gauss and Gauss Lobatto points
 ! - [test 3](|base|Polynomial/examples/Chebyshev1DMatrix_test_3.F90)
 !   unsupported `quadType`
+! - [test 4](|base|Polynomial/examples/Chebyshev1DMatrix_test_4.F90)
+!   `GaussLobatto` with one point
 !
 ! See also: [[Chebyshev1DMatEvenOdd1]]
 
@@ -2065,7 +2086,7 @@ INTERFACE Chebyshev1DMatrix
   MODULE PURE FUNCTION Chebyshev1DMatrix1(n, x, quadType) &
     & RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-      !! interpolation degree, `n >= 1`
+      !! interpolation degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(0:n)
       !! quadrature points, `n + 1` entries
     INTEGER(I4B), INTENT(IN) :: quadType

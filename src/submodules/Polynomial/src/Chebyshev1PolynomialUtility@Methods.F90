@@ -223,6 +223,16 @@ MODULE PROCEDURE Chebyshev1GaussLobattoQuadrature
 INTEGER(I4B) :: ii
 REAL(DFP) :: avar
 !!
+! a Lobatto rule has at least the two end points
+IF (n .LT. 0) THEN
+  pt = 0.0_DFP
+  IF (PRESENT(wt)) wt = 0.0_DFP
+  CALL ErrorMsg(msg="Gauss Lobatto rule needs n >= 0 (2 points)", &
+                routine="Chebyshev1GaussLobattoQuadrature()", &
+                file=__FILE__, line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+!!
 avar = pi / (n + 1.0_DFP)
 !!
 IF (PRESENT(wt)) THEN
@@ -1122,10 +1132,13 @@ PURE SUBROUTINE Chebyshev1DMatrixGL2(n, x, D)
   REAL(DFP) :: rn, j1, j2
   INTEGER(I4B) :: ii, jj, nb2
   !!
+  D = 0.0_DFP
+  !!
+  ! one point: the derivative of a constant is zero
+  IF (n .LT. 1) RETURN
+  !!
   nb2 = INT(n / 2)
   rn = REAL(n, KIND=DFP)
-  !!
-  D = 0.0_DFP
   !!
   DO jj = 0, n
     DO ii = 0, nb2
