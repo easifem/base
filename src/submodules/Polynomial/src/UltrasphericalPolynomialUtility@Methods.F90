@@ -285,7 +285,7 @@ CASE (qp%GaussRadau, qp%GaussRadauLeft)
     CALL UltrasphericalGaussRadauQuadrature(a=left, lambda=lambda, &
       & n=order, pt=p, wt=w)
     pt = p(2:)
-    wt = w(2:)
+    IF (PRESENT(wt)) wt = w(2:)
     DEALLOCATE (p, w)
   ELSE
     order = n - 1
@@ -301,7 +301,7 @@ CASE (qp%GaussRadauRight)
     CALL UltrasphericalGaussRadauQuadrature(a=right, lambda=lambda, &
       & n=order, pt=p, wt=w)
     pt = p(1:n)
-    wt = w(1:n)
+    IF (PRESENT(wt)) wt = w(1:n)
   ELSE
     order = n - 1
     CALL UltrasphericalGaussRadauQuadrature(a=right, lambda=lambda, &
@@ -316,7 +316,7 @@ CASE (qp%GaussLobatto)
     CALL UltrasphericalGaussLobattoQuadrature(n=order, lambda=lambda, &
       & pt=p, wt=w)
     pt = p(2:n + 1)
-    wt = w(2:n + 1)
+    IF (PRESENT(wt)) wt = w(2:n + 1)
   ELSE
     order = n - 2
     CALL UltrasphericalGaussLobattoQuadrature(n=order, lambda=lambda, &

@@ -759,10 +759,7 @@ END INTERFACE
 ! For the Radau rule, it computes `n+1` nodes and drops the end point.
 ! For the Lobatto rule, it computes `n+2` nodes and drops both end points.
 ! This option has no effect on the `Gauss` rule.
-!
-! @note
-! If `onlyInside` is true, pass `wt` for the Radau and Lobatto rules.
-! @endnote
+! The argument `wt` is optional for every rule.
 !
 ! Formula:
 !   $$ \int_{-1}^{1} f(x)\,w(x)\,dx \approx \sum_i w_i f(x_i) $$
@@ -772,6 +769,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/UltrasphericalQuadrature_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/UltrasphericalQuadrature_test_2.F90)
+! - [test 3](|base|Polynomial/examples/UltrasphericalQuadrature_test_3.F90)
+!   `onlyInside` without `wt`
 !
 ! See also: [[UltrasphericalGaussQuadrature]],
 ! [[UltrasphericalGaussRadauQuadrature]],

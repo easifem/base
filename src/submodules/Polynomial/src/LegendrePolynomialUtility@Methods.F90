@@ -365,7 +365,7 @@ CASE (qp%GaussRadau, qp%GaussRadauLeft)
     ALLOCATE (p(n + 1), w(n + 1))
     CALL LegendreGaussRadauQuadrature(a=left, n=order, pt=p, wt=w)
     pt = p(2:)
-    wt = w(2:)
+    IF (PRESENT(wt)) wt = w(2:)
     DEALLOCATE (p, w)
   ELSE
     order = n - 1
@@ -379,7 +379,7 @@ CASE (qp%GaussRadauRight)
     ALLOCATE (p(n + 1), w(n + 1))
     CALL LegendreGaussRadauQuadrature(a=right, n=order, pt=p, wt=w)
     pt = p(1:n)
-    wt = w(1:n)
+    IF (PRESENT(wt)) wt = w(1:n)
   ELSE
     order = n - 1
     CALL LegendreGaussRadauQuadrature(a=right, n=order, pt=pt, wt=wt)
@@ -392,7 +392,7 @@ CASE (qp%GaussLobatto)
     ALLOCATE (p(n + 2), w(n + 2))
     CALL LegendreGaussLobattoQuadrature(n=order, pt=p, wt=w)
     pt = p(2:n + 1)
-    wt = w(2:n + 1)
+    IF (PRESENT(wt)) wt = w(2:n + 1)
   ELSE
     order = n - 2
     CALL LegendreGaussLobattoQuadrature(n=order, pt=pt, wt=wt)

@@ -744,6 +744,8 @@ END INTERFACE
 !   all rules and `onlyInside`
 ! - [test 3](|base|Polynomial/examples/LegendreQuadrature_test_3.F90)
 !   one point Radau rules, and `n = 1` for Lobatto (an error)
+! - [test 5](|base|Polynomial/examples/LegendreQuadrature_test_5.F90)
+!   `onlyInside` without `wt`
 !
 ! See also: [[LegendreGaussQuadrature]], [[LegendreGaussRadauQuadrature]],
 ! [[LegendreGaussLobattoQuadrature]]

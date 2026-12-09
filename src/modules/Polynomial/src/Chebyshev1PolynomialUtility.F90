@@ -680,6 +680,7 @@ END INTERFACE
 ! If `onlyInside` is true, the routine leaves out the endpoints of the
 ! Radau and Lobatto rules. It still returns `n` nodes, all inside the
 ! interval. This option has no effect on `Gauss`.
+! The argument `wt` is optional for every rule.
 !
 ! Formula:
 ! $$\int_{-1}^{1} f(x)w(x)\,dx\simeq\sum_i w_i f(x_i)$$
@@ -688,6 +689,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/Chebyshev1Quadrature_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/Chebyshev1Quadrature_test_2.F90)
+! - [test 3](|base|Polynomial/examples/Chebyshev1Quadrature_test_3.F90)
+!   `onlyInside` without `wt`
 !
 ! See also: [[Chebyshev1GaussQuadrature]],
 ! [[Chebyshev1GaussRadauQuadrature]], [[Chebyshev1GaussLobattoQuadrature]]
