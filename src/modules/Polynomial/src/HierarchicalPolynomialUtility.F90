@@ -304,10 +304,10 @@ END INTERFACE
 ! for Triangle and Quadrangle. With fewer rows the routine prints an error.
 ! @endnote
 !
-! @warning
-! Use `"BIUNIT"` for a Quadrangle. The routine ignores `domainName` for
-! this element, and `xij` must lie in $[-1, 1]^2$.
-! @endwarning
+! @note
+! For a Quadrangle with `domainName="UNIT"`, the routine maps `xij` to
+! $[-1, 1]^2$ before it evaluates the basis.
+! @endnote
 !
 ! @note
 ! This function needs all three orientation arguments, even for a Line.
@@ -339,7 +339,6 @@ INTERFACE
     !! xij(3, :) is z coord.
     CHARACTER(*), INTENT(IN) :: domainName
     !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
-    !! A Quadrangle ignores it and uses `"BIUNIT"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
     !! cell order, always needed
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)
@@ -403,10 +402,10 @@ END INTERFACE
 ! for Triangle and Quadrangle. With fewer rows the routine prints an error.
 ! @endnote
 !
-! @warning
-! Use `"BIUNIT"` for a Quadrangle. The routine ignores `domainName` for
-! this element, and `xij` must lie in $[-1, 1]^2$.
-! @endwarning
+! @note
+! For a Quadrangle with `domainName="UNIT"`, the routine maps `xij` to
+! $[-1, 1]^2$ before it evaluates the basis.
+! @endnote
 !
 ! @note
 ! The order and orientation arrays that the element uses must be present.
@@ -418,6 +417,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalEvalAll__test_2.F90)
 !
 ! See also: [[HierarchicalEvalAll]], [[HierarchicalGradientEvalAll_]]
 
@@ -442,7 +442,6 @@ INTERFACE
     !! Both are zero if the element is not supported.
     CHARACTER(*), INTENT(IN) :: domainName
     !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
-    !! A Quadrangle ignores it and uses `"BIUNIT"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
     !! cell order, always needed
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)
@@ -505,10 +504,10 @@ END INTERFACE
 ! for Triangle and Quadrangle. With fewer rows the routine prints an error.
 ! @endnote
 !
-! @warning
-! Use `"BIUNIT"` for a Quadrangle. The routine ignores `domainName` for
-! this element, and `xij` must lie in $[-1, 1]^2$.
-! @endwarning
+! @note
+! For a Quadrangle with `domainName="UNIT"`, the routine maps `xij` to
+! $[-1, 1]^2$ and scales the gradients by 2.
+! @endnote
 !
 ! @note
 ! This function needs all three orientation arguments, even for a Line.
@@ -540,7 +539,6 @@ INTERFACE
     !! xij(3, :) is z coord.
     CHARACTER(*), INTENT(IN) :: domainName
     !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
-    !! A Quadrangle ignores it and uses `"BIUNIT"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
     !! cell order, always needed
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)
@@ -608,10 +606,10 @@ END INTERFACE
 ! for Triangle and Quadrangle. With fewer rows the routine prints an error.
 ! @endnote
 !
-! @warning
-! Use `"BIUNIT"` for a Quadrangle. The routine ignores `domainName` for
-! this element, and `xij` must lie in $[-1, 1]^2$.
-! @endwarning
+! @note
+! For a Quadrangle with `domainName="UNIT"`, the routine maps `xij` to
+! $[-1, 1]^2$ and scales the gradients by 2.
+! @endnote
 !
 ! @note
 ! The order and orientation arrays that the element uses must be present.
@@ -623,6 +621,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalGradientEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalGradientEvalAll__test_2.F90)
 !
 ! See also: [[HierarchicalGradientEvalAll]], [[HierarchicalEvalAll_]]
 
@@ -649,7 +648,6 @@ INTERFACE
     !! They are not set if the element is not supported.
     CHARACTER(*), INTENT(IN) :: domainName
     !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
-    !! A Quadrangle ignores it and uses `"BIUNIT"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
     !! cell order, always needed
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)

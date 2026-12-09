@@ -244,6 +244,7 @@ CHARACTER(*), PARAMETER :: routine = "HierarchicalEvalAll_()"
 #endif
 
 INTEGER(I4B) :: topo
+REAL(DFP), ALLOCATABLE :: xbi(:, :)
 
 nrow = 0; ncol = 0
 
@@ -293,13 +294,16 @@ CASE (elemopt%Quadrangle)
   IF (ierr .LT. 0) RETURN
 #endif
 
+  ! The quadrangle basis works on BIUNIT only, so map UNIT points
+  xbi = ToBiunitQuadrangle(xij=xij, domainName=domainName)
+
   CALL HeirarchicalBasis_Quadrangle_(pb=cellOrder(1), &
                                      qb=cellOrder(2), &
                                      pe3=faceOrder(1, 1), &
                                      pe4=faceOrder(1, 3), &
                                      qe1=faceOrder(1, 4), &
                                      qe2=faceOrder(1, 2), &
-                                     xij=xij, &
+                                     xij=xbi, &
                                      ans=ans, nrow=nrow, ncol=ncol, &
                                      pe3Orient=faceOrient(1, 1), &
                                      pe4Orient=faceOrient(1, 3), &
@@ -373,6 +377,7 @@ CHARACTER(*), PARAMETER :: routine = "HierarchicalGradientEvalAll_()"
 #endif
 
 INTEGER(I4B) :: topo
+REAL(DFP), ALLOCATABLE :: xbi(:, :)
 
 topo = ElementTopology(elemType)
 
@@ -421,13 +426,16 @@ CASE (elemopt%Quadrangle)
   IF (ierr .LT. 0) RETURN
 #endif
 
+  ! The quadrangle basis works on BIUNIT only, so map UNIT points
+  xbi = ToBiunitQuadrangle(xij=xij, domainName=domainName)
+
   CALL HeirarchicalBasisGradient_Quadrangle_(pb=cellOrder(1), &
                                              qb=cellOrder(2), &
                                              pe3=faceOrder(1, 1), &
                                              qe2=faceOrder(1, 2), &
                                              pe4=faceOrder(1, 3), &
                                              qe1=faceOrder(1, 4), &
-                                             xij=xij, &
+                                             xij=xbi, &
                                              ans=ans, dim1=dim1, &
                                              dim2=dim2, dim3=dim3, &
                                              pe3Orient=faceOrient(1, 1), &
@@ -435,6 +443,14 @@ CASE (elemopt%Quadrangle)
                                              pe4Orient=faceOrient(1, 3), &
                                              qe1Orient=faceOrient(1, 4), &
                                              faceOrient=cellOrient)
+
+  ! Chain rule: d/dx_unit = 2 d/dx_biunit
+  SELECT CASE (domainName(1:1))
+  CASE ("U", "u")
+    ans(1:dim1, 1:dim2, 1:dim3) = 2.0_DFP * ans(1:dim1, 1:dim2, 1:dim3)
+  CASE DEFAULT
+    ! BIUNIT: the gradients need no scaling
+  END SELECT
 
 ! CASE (elemopt%Tetrahedron)
 
@@ -470,6 +486,30 @@ CASE DEFAULT
 END SELECT
 
 END PROCEDURE HierarchicalGradientEvalAll_
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
+
+! Returns the points of `xij` in the BIUNIT quadrangle.
+! If `domainName` starts with "U", it maps x to 2x - 1.
+! Otherwise it returns a copy of `xij`.
+
+PURE FUNCTION ToBiunitQuadrangle(xij, domainName) RESULT(ans)
+  REAL(DFP), INTENT(IN) :: xij(:, :)
+  !! points, one per column
+  CHARACTER(*), INTENT(IN) :: domainName
+  !! domain of `xij`, "UNIT" or "BIUNIT"
+  REAL(DFP) :: ans(SIZE(xij, 1), SIZE(xij, 2))
+  !! points in the BIUNIT quadrangle
+
+  SELECT CASE (domainName(1:1))
+  CASE ("U", "u")
+    ans = 2.0_DFP * xij - 1.0_DFP
+  CASE DEFAULT
+    ans = xij
+  END SELECT
+END FUNCTION ToBiunitQuadrangle
 
 !----------------------------------------------------------------------------
 !
