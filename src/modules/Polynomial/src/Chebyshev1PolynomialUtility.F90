@@ -1787,14 +1787,18 @@ END INTERFACE Chebyshev1Transform_
 ! The points are those of [[Chebyshev1Quadrature]]. They increase from
 ! -1 to +1.
 !
-! The routine accepts only `Gauss` and `GaussLobatto`. The `Gauss`
-! formula needs `n + 1` points. The `GaussLobatto` formula applies when
-! there are exactly `n + 1` points. Otherwise the routine uses the
-! `Gauss` formula.
+! The routine accepts only `Gauss` and `GaussLobatto`. The number of
+! points is `SIZE(coeff)`, and it must be at least `n + 1`.
+! `GaussLobatto` needs at least two points.
+! For any other `quadType`, the result is zero. The function is `PURE`,
+! so it prints no error.
 !
 ! `coeff` holds function values at the points, not modal coefficients.
 !
 ! Changes:
+! - 2026-12-09: both formulas use `SIZE(coeff)` points. Before, they
+!   assumed `n + 1` points. Other values of `quadType` now give zero.
+!   Before, they used the `Gauss` formula.
 ! - 2026-12-09: `ans(0)` is now set to zero before the `Gauss` sums.
 ! - 2026-12-09: the `GaussLobatto` sum no longer counts the last point
 !   twice.
@@ -1817,9 +1821,9 @@ END INTERFACE Chebyshev1Transform_
 INTERFACE Chebyshev1Transform
   MODULE PURE FUNCTION Chebyshev1Transform2(n, coeff, quadType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! highest polynomial degree, `n >= 1`
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! function values at the quadrature points
+    !! function values at the quadrature points, at least `n + 1`
     INTEGER(I4B), INTENT(IN) :: quadType
     !! quadrature type, `Gauss` or `GaussLobatto`
     REAL(DFP) :: ans(0:n)
@@ -1843,10 +1847,11 @@ END INTERFACE Chebyshev1Transform
 ! The points are those of [[Chebyshev1Quadrature]]. They increase from
 ! -1 to +1.
 !
-! The routine accepts only `Gauss` and `GaussLobatto`. The `Gauss`
-! formula needs `n + 1` points. The `GaussLobatto` formula applies when
-! there are exactly `n + 1` points. Otherwise the routine uses the
-! `Gauss` formula.
+! The routine accepts only `Gauss` and `GaussLobatto`. The number of
+! points is `SIZE(coeff)`, and it must be at least `n + 1`.
+! `GaussLobatto` needs at least two points.
+! For any other `quadType`, `ans(0:n)` is zero. The routine is `PURE`,
+! so it prints no error.
 !
 ! `coeff` holds function values at the points, not modal coefficients.
 !
@@ -1854,6 +1859,9 @@ END INTERFACE Chebyshev1Transform
 ! `tsize`. It does not change the rest of `ans`.
 !
 ! Changes:
+! - 2026-12-09: both formulas use `SIZE(coeff)` points. Before, they
+!   assumed `n + 1` points. Other values of `quadType` now give zero.
+!   Before, they used the `Gauss` formula.
 ! - 2026-12-09: clears `ans(0:n)` before the sums. Before, it cleared
 !   `ans(1:n+1)`, so `ans(0)` kept its old value and `ans(n+1)` was
 !   written.
@@ -1870,15 +1878,17 @@ END INTERFACE Chebyshev1Transform
 !
 ! - [test 3](|base|Polynomial/examples/Chebyshev1Transform__test_3.F90)
 ! - [test 4](|base|Polynomial/examples/Chebyshev1Transform__test_4.F90)
+! - [test 5](|base|Polynomial/examples/Chebyshev1Transform__test_5.F90)
+!   more points than `n + 1`, `n = 0` and a Radau type
 !
 ! See also: [[Chebyshev1Transform2]]
 
 INTERFACE Chebyshev1Transform_
   MODULE PURE SUBROUTINE Chebyshev1Transform2_(n, coeff, quadType, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! highest polynomial degree, `n >= 1`
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! function values at the quadrature points
+    !! function values at the quadrature points, at least `n + 1`
     INTEGER(I4B), INTENT(IN) :: quadType
     !! quadrature type, `Gauss` or `GaussLobatto`
     REAL(DFP), INTENT(INOUT) :: ans(0:)

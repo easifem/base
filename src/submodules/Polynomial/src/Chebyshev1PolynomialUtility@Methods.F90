@@ -974,46 +974,53 @@ END PROCEDURE Chebyshev1Transform2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1Transform2_
-INTEGER(I4B) :: ii, jj, nips
+INTEGER(I4B) :: ii, jj, nips, m
 REAL(DFP) :: avar, asign, pi_by_n, one_by_n
 REAL(DFP), PARAMETER :: half = 0.5_DFP, minusOne = -1.0_DFP
-LOGICAL(LGT) :: abool
 
 tsize = n + 1
 ans(0:n) = 0.0_DFP
 
 nips = SIZE(coeff)
 
-one_by_n = 1.0_DFP / REAL(n, KIND=DFP)
-pi_by_n = pi * one_by_n
+! the points increase, x_i = -cos(theta_i), so
+! T_j(x_i) = (-1)**j cos(j theta_i)
 
-abool = (quadType .EQ. qp%GaussLobatto) .AND. (nips .EQ. n + 1)
+SELECT CASE (quadType)
 
-IF (abool) THEN
+CASE (qp%GaussLobatto)
+
+  ! nips points, theta_i = pi * i / m with m = nips - 1
+  m = nips - 1
+  IF (m .LT. 1) RETURN
+
+  one_by_n = 1.0_DFP / REAL(m, KIND=DFP)
+  pi_by_n = pi * one_by_n
 
   DO jj = 0, n
 
     asign = minusOne**jj
 
-    ans(jj) = coeff(0) * half + coeff(n) * half * asign
+    ans(jj) = coeff(0) * half + coeff(m) * half * asign
 
     ! interior points only; the end points are added above with 1/2
-    DO ii = 1, n - 1
+    DO ii = 1, m - 1
       ans(jj) = ans(jj) + coeff(ii) * COS(jj * pi_by_n * ii)
     END DO
 
-    ! the points increase, x_i = -cos(theta_i), so
-    ! T_j(x_i) = (-1)**j cos(j theta_i)
     ans(jj) = ans(jj) * 2.0_DFP * one_by_n * asign
+
+    ! T_0 and T_m have the discrete norm pi, the others pi / 2
+    IF (jj .EQ. 0 .OR. jj .EQ. m) ans(jj) = ans(jj) * half
 
   END DO
 
-  ans(0) = ans(0) * half
-  ans(n) = ans(n) * half
+CASE (qp%Gauss)
 
-ELSE
+  ! nips points, theta_i = (2 i + 1) pi / (2 nips)
+  IF (nips .LT. 1) RETURN
 
-  one_by_n = 1.0_DFP / REAL(n + 1, KIND=DFP)
+  one_by_n = 1.0_DFP / REAL(nips, KIND=DFP)
   pi_by_n = pi * half * one_by_n
 
   DO jj = 0, n
@@ -1022,18 +1029,19 @@ ELSE
     asign = minusOne**jj
 
     DO ii = 0, nips - 1
-      ans(jj) = ans(jj) + coeff(ii) * COS((2.0 * ii + 1.0) * avar)
+      ans(jj) = ans(jj) + coeff(ii) * COS((2.0_DFP * ii + 1.0_DFP) * avar)
     END DO
 
-    ! the points increase, x_i = -cos(theta_i), so
-    ! T_j(x_i) = (-1)**j cos(j theta_i)
     ans(jj) = ans(jj) * 2.0_DFP * one_by_n * asign
 
   END DO
 
   ans(0) = ans(0) * half
 
-END IF
+CASE DEFAULT
+  ! the routine is PURE, so it cannot report an error; ans stays zero
+
+END SELECT
 
 END PROCEDURE Chebyshev1Transform2_
 
