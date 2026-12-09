@@ -563,23 +563,44 @@ SUBROUTINE check_error_1d(ierr, routine, cellOrder, cellOrient)
   CHARACTER(:), ALLOCATABLE :: errmsg
 
   ierr = 0
+
   isok = PRESENT(cellOrder)
   IF (.NOT. isok) THEN
     ierr = -1
     errmsg = "cellOrder is not present"
+    CALL print_error
+    RETURN
+  END IF
+
+  isok = SIZE(cellOrder) .GE. 1
+  IF (.NOT. isok) THEN
+    ierr = -2
+    errmsg = "size of cellOrder should be at least 1"
+    CALL print_error
+    RETURN
   END IF
 
   isok = PRESENT(cellOrient)
   IF (.NOT. isok) THEN
-    ierr = -2
+    ierr = -3
     errmsg = "cellOrient is not present"
-  END IF
-
-  IF (.NOT. isok) THEN
-    CALL ErrorMsg(msg=errmsg, routine=routine, file=__FILE__, &
-                  line=__LINE__, unitno=stderr)
+    CALL print_error
     RETURN
   END IF
+
+  isok = SIZE(cellOrient) .GE. 1
+  IF (.NOT. isok) THEN
+    ierr = -4
+    errmsg = "size of cellOrient should be at least 1"
+    CALL print_error
+    RETURN
+  END IF
+
+CONTAINS
+  SUBROUTINE print_error
+    CALL ErrorMsg(msg=errmsg, routine=routine, file=__FILE__, &
+                  line=__LINE__, unitno=stderr)
+  END SUBROUTINE print_error
 
 END SUBROUTINE check_error_1d
 
