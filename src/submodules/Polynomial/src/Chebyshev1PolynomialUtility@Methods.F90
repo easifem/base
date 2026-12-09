@@ -133,7 +133,11 @@ END PROCEDURE Chebyshev1NormSQR2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1NormSQRRatio
-ans = 1.0_DFP
+IF (n .EQ. 0_I4B) THEN
+  ans = 0.5_DFP
+ELSE
+  ans = 1.0_DFP
+END IF
 END PROCEDURE Chebyshev1NormSQRRatio
 
 !----------------------------------------------------------------------------

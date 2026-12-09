@@ -361,17 +361,15 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Return the ratio of consecutive squared norms.
 !
-! The routine returns 1 for every `n`.
-! This is the exact ratio `h_{n+1} / h_n` for `n >= 1`.
-! For `n = 0` the exact ratio is `1/2`.
-!
-! @warning
-! For `n = 0` the result 1 differs from the exact ratio `1/2`. Use
-! [[Chebyshev1NormSQR]] or [[Chebyshev1NormSQR2]] when this matters.
-! @endwarning
+! The routine returns `h_{n+1} / h_n`.
+! The result is `1/2` for `n = 0`, since `h_0 = pi` and `h_1 = pi/2`.
+! The result is 1 for `n >= 1`.
 !
 ! Returns:
-!   ans : REAL(DFP) - the value 1
+!   ans : REAL(DFP) - the ratio, `1/2` for `n = 0` and 1 otherwise
+!
+! Changes:
+!   2026-12-09 - returns `1/2` for `n = 0`; it returned 1 before
 !
 ! Formula:
 !   $$r_n=h_{n+1}/h_n$$
@@ -380,6 +378,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/Chebyshev1NormSQRRatio_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/Chebyshev1NormSQRRatio_test_2.F90)
+! - [test 3](|base|Polynomial/examples/Chebyshev1NormSQRRatio_test_3.F90)
 !
 ! See also: [[Chebyshev1NormSQR]]
 
@@ -388,7 +387,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: n
     !! polynomial degree, use `n >= 0`
     REAL(DFP) :: ans
-    !! ratio of squared norms, always 1
+    !! ratio of squared norms `h_{n+1} / h_n`
   END FUNCTION Chebyshev1NormSQRRatio
 END INTERFACE
 
