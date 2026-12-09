@@ -1778,11 +1778,8 @@ END INTERFACE Chebyshev1Transform_
 !
 ! `coeff` holds function values at the points, not modal coefficients.
 !
-! @warning
-! For the `Gauss` formula, the routine sums into `ans(0)` without
-! setting it first. The result can be wrong. Use [[Chebyshev1Transform1]]
-! when you need a safe result.
-! @endwarning
+! Changes:
+! - 2026-12-09: `ans(0)` is now set to zero before the `Gauss` sums.
 !
 ! Returns:
 !   ans : REAL(DFP) - modal coefficients, `ans(j)` multiplies `T_j`
@@ -1836,16 +1833,13 @@ END INTERFACE Chebyshev1Transform
 !
 ! `coeff` holds function values at the points, not modal coefficients.
 !
-! The routine writes `n + 1` entries of `ans` and returns the count in
-! `tsize`.
+! The routine writes `ans(0:n)` and returns the count `n + 1` in
+! `tsize`. It does not change the rest of `ans`.
 !
-! @warning
-! For the `Gauss` formula, the routine adds to the old value of `ans(0)`.
-! Set `ans(0)` to zero before the call.
-!
-! The routine also sets `ans(n + 1)` to zero, so `ans` needs `n + 2`
-! entries.
-! @endwarning
+! Changes:
+! - 2026-12-09: clears `ans(0:n)` before the sums. Before, it cleared
+!   `ans(1:n+1)`, so `ans(0)` kept its old value and `ans(n+1)` was
+!   written.
 !
 ! Formula:
 !   $$ans_j=\frac{1}{\|T_j\|^2}\sum_k w_k f_k T_j(x_k)$$

@@ -966,7 +966,7 @@ REAL(DFP), PARAMETER :: half = 0.5_DFP, minusOne = -1.0_DFP
 LOGICAL(LGT) :: abool
 
 tsize = n + 1
-ans(1:tsize) = 0.0_DFP
+ans(0:n) = 0.0_DFP
 
 nips = SIZE(coeff)
 
