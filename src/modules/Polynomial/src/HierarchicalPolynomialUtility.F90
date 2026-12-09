@@ -112,13 +112,11 @@ END INTERFACE
 ! summary: Count hierarchical vertex degrees of freedom.
 !
 ! Returns the number of vertex DOF of an element.
-! It equals the total number of nodes of `elemType`.
-!
-! @warning
-! Pass the lowest order element of a shape, such as `Line2` or `Triangle3`.
-! The result also counts the extra nodes of higher order elements. For
-! example, `Line3` gives 3.
-! @endwarning
+! It equals the number of vertices of `elemType`.
+! Each vertex has one DOF.
+! The routine uses the topology of `elemType`, so the order of the
+! element does not matter. For example, `Line2` and `Line3` both
+! give 2.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of vertex DOF
@@ -126,6 +124,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalVertexDOF_test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalVertexDOF_test_2.F90)
 !
 ! See also: [[HierarchicalDOF]]
 

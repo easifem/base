@@ -94,7 +94,7 @@ END PROCEDURE HierarchicalDOF
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HierarchicalVertexDOF
-ans = GetTotalNodes(elemType)
+ans = GetTotalNodes(ElementTopology(elemType))
 END PROCEDURE HierarchicalVertexDOF
 
 !----------------------------------------------------------------------------
