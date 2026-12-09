@@ -318,8 +318,8 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! This function needs all three orientation arguments, even for a Line.
-! Pass dummy arrays for the ones the element does not use.
+! The order and orientation arrays that the element uses must be present.
+! The others can be left out.
 ! @endnote
 !
 ! Returns:
@@ -332,6 +332,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalEvalAll_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/HierarchicalEvalAll_test_2.F90)
+! - [test 3](|base|Polynomial/examples/HierarchicalEvalAll_test_3.F90)
 !
 ! See also: [[HierarchicalEvalAll_]], [[HierarchicalGradientEvalAll]]
 
@@ -356,12 +357,12 @@ INTERFACE
     !! edge order, needed for 3D elements only
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! basis values at the points, ans(point, basis function)
-    INTEGER(I4B), INTENT(IN) :: edgeOrient(:)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
     !! edge orientation
-    INTEGER(I4B), INTENT(IN) :: faceOrient(:, :)
-    !! face orientation
-    INTEGER(I4B), INTENT(IN) :: cellOrient(:)
-    !! cell orientation
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! face orientation, needed for 2D elements
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrient(:)
+    !! cell orientation, always needed
   END FUNCTION HierarchicalEvalAll
 END INTERFACE
 
@@ -522,8 +523,8 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! This function needs all three orientation arguments, even for a Line.
-! Pass dummy arrays for the ones the element does not use.
+! The order and orientation arrays that the element uses must be present.
+! The others can be left out.
 ! @endnote
 !
 ! Returns:
@@ -536,6 +537,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalGradientEvalAll_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/HierarchicalGradientEvalAll_test_2.F90)
+! - [test 3](|base|Polynomial/examples/HierarchicalGradientEvalAll_test_3.F90)
 !
 ! See also: [[HierarchicalGradientEvalAll_]], [[HierarchicalEvalAll]]
 
@@ -561,12 +563,12 @@ INTERFACE
     REAL(DFP), ALLOCATABLE :: ans(:, :, :)
     !! gradients at the points.
     !! The indices are point, basis function and direction.
-    INTEGER(I4B), INTENT(IN) :: edgeOrient(:)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
     !! edge orientation
-    INTEGER(I4B), INTENT(IN) :: faceOrient(:, :)
-    !! face orientation
-    INTEGER(I4B), INTENT(IN) :: cellOrient(:)
-    !! cell orientation
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! face orientation, needed for 2D elements
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrient(:)
+    !! cell orientation, always needed
   END FUNCTION HierarchicalGradientEvalAll
 END INTERFACE
 
