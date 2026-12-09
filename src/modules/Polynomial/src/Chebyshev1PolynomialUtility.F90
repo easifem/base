@@ -1764,12 +1764,8 @@ END INTERFACE Chebyshev1Transform_
 ! of `T_j`.
 !
 ! The caller passes no points or weights. The routine uses cosine sums.
-! It assumes that the points decrease from +1 to -1.
-!
-! @note
-! [[Chebyshev1Quadrature]] returns the points in the opposite order.
-! With that order, the odd coefficients have the wrong sign.
-! @endnote
+! The points are those of [[Chebyshev1Quadrature]]. They increase from
+! -1 to +1.
 !
 ! The routine accepts only `Gauss` and `GaussLobatto`. The `Gauss`
 ! formula needs `n + 1` points. The `GaussLobatto` formula applies when
@@ -1782,6 +1778,9 @@ END INTERFACE Chebyshev1Transform_
 ! - 2026-12-09: `ans(0)` is now set to zero before the `Gauss` sums.
 ! - 2026-12-09: the `GaussLobatto` sum no longer counts the last point
 !   twice.
+! - 2026-12-09: the odd coefficients have the right sign for the points
+!   of [[Chebyshev1Quadrature]]. Before, the routine assumed decreasing
+!   points and negated them.
 !
 ! Returns:
 !   ans : REAL(DFP) - modal coefficients, `ans(j)` multiplies `T_j`
@@ -1821,12 +1820,8 @@ END INTERFACE Chebyshev1Transform
 ! of `T_j`.
 !
 ! The caller passes no points or weights. The routine uses cosine sums.
-! It assumes that the points decrease from +1 to -1.
-!
-! @note
-! [[Chebyshev1Quadrature]] returns the points in the opposite order.
-! With that order, the odd coefficients have the wrong sign.
-! @endnote
+! The points are those of [[Chebyshev1Quadrature]]. They increase from
+! -1 to +1.
 !
 ! The routine accepts only `Gauss` and `GaussLobatto`. The `Gauss`
 ! formula needs `n + 1` points. The `GaussLobatto` formula applies when
@@ -1844,6 +1839,9 @@ END INTERFACE Chebyshev1Transform
 !   written.
 ! - 2026-12-09: the `GaussLobatto` sum no longer counts the last point
 !   twice.
+! - 2026-12-09: the odd coefficients have the right sign for the points
+!   of [[Chebyshev1Quadrature]]. Before, the routine assumed decreasing
+!   points and negated them.
 !
 ! Formula:
 !   $$ans_j=\frac{1}{\|T_j\|^2}\sum_k w_k f_k T_j(x_k)$$
@@ -1851,6 +1849,7 @@ END INTERFACE Chebyshev1Transform
 ! Examples
 !
 ! - [test 3](|base|Polynomial/examples/Chebyshev1Transform__test_3.F90)
+! - [test 4](|base|Polynomial/examples/Chebyshev1Transform__test_4.F90)
 !
 ! See also: [[Chebyshev1Transform2]]
 

@@ -988,7 +988,9 @@ IF (abool) THEN
       ans(jj) = ans(jj) + coeff(ii) * COS(jj * pi_by_n * ii)
     END DO
 
-    ans(jj) = ans(jj) * 2.0_DFP * one_by_n
+    ! the points increase, x_i = -cos(theta_i), so
+    ! T_j(x_i) = (-1)**j cos(j theta_i)
+    ans(jj) = ans(jj) * 2.0_DFP * one_by_n * asign
 
   END DO
 
@@ -1003,12 +1005,15 @@ ELSE
   DO jj = 0, n
 
     avar = jj * pi_by_n
+    asign = minusOne**jj
 
     DO ii = 0, nips - 1
       ans(jj) = ans(jj) + coeff(ii) * COS((2.0 * ii + 1.0) * avar)
     END DO
 
-    ans(jj) = ans(jj) * 2.0_DFP * one_by_n
+    ! the points increase, x_i = -cos(theta_i), so
+    ! T_j(x_i) = (-1)**j cos(j theta_i)
+    ans(jj) = ans(jj) * 2.0_DFP * one_by_n * asign
 
   END DO
 
