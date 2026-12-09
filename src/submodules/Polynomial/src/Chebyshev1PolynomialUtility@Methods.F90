@@ -1044,20 +1044,14 @@ END PROCEDURE Chebyshev1InvTransform2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1GradientCoeff1
-REAL(DFP) :: c
 INTEGER(I4B) :: ii
 REAL(DFP) :: jj
 
 ans(n) = 0.0_DFP
 IF (n .EQ. 0) RETURN
 
-IF (n .EQ. 1) THEN
-  c = 2.0_DFP
-ELSE
-  c = 1.0_DFP
-END IF
-
-ans(n - 1) = 2.0_DFP * n * coeff(n) / c
+! the final halving of ans(0) also covers n = 1
+ans(n - 1) = 2.0_DFP * n * coeff(n)
 
 DO ii = n - 1, 1, -1
   jj = REAL(ii, KIND=DFP)

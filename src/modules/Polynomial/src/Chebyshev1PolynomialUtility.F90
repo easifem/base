@@ -1958,6 +1958,10 @@ END INTERFACE Chebyshev1InvTransform
 ! The last entry of the result is zero, because the derivative has
 ! degree `n - 1`.
 !
+! Changes:
+! - 2026-12-09: for `n = 1` the result is the full derivative. Before,
+!   `ans(0)` was halved twice.
+!
 ! Returns:
 !   ans : REAL(DFP) - derivative coefficients, `ans(j)` multiplies `T_j`
 !
@@ -1969,6 +1973,8 @@ END INTERFACE Chebyshev1InvTransform
 ! - [test 1](|base|Polynomial/examples/Chebyshev1GradientCoeff_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/Chebyshev1GradientCoeff_test_2.F90)
 !   with `n = 0`, `n = 1` and `n = 5`
+! - [test 3](|base|Polynomial/examples/Chebyshev1GradientCoeff_test_3.F90)
+!   with `n = 1` and `n = 2`
 !
 ! See also: [[Chebyshev1Transform1]]
 
