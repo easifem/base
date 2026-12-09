@@ -983,7 +983,8 @@ IF (abool) THEN
 
     ans(jj) = coeff(0) * half + coeff(n) * half * asign
 
-    DO ii = 1, nips - 1
+    ! interior points only; the end points are added above with 1/2
+    DO ii = 1, n - 1
       ans(jj) = ans(jj) + coeff(ii) * COS(jj * pi_by_n * ii)
     END DO
 

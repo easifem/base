@@ -1780,6 +1780,8 @@ END INTERFACE Chebyshev1Transform_
 !
 ! Changes:
 ! - 2026-12-09: `ans(0)` is now set to zero before the `Gauss` sums.
+! - 2026-12-09: the `GaussLobatto` sum no longer counts the last point
+!   twice.
 !
 ! Returns:
 !   ans : REAL(DFP) - modal coefficients, `ans(j)` multiplies `T_j`
@@ -1840,6 +1842,8 @@ END INTERFACE Chebyshev1Transform
 ! - 2026-12-09: clears `ans(0:n)` before the sums. Before, it cleared
 !   `ans(1:n+1)`, so `ans(0)` kept its old value and `ans(n+1)` was
 !   written.
+! - 2026-12-09: the `GaussLobatto` sum no longer counts the last point
+!   twice.
 !
 ! Formula:
 !   $$ans_j=\frac{1}{\|T_j\|^2}\sum_k w_k f_k T_j(x_k)$$
