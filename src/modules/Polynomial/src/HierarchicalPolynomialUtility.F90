@@ -186,14 +186,19 @@ END INTERFACE
 ! For a 2D element, the faces are its edges. For a 3D element, the faces
 ! are triangles or quadrangles.
 !
-! The result is zero for Point and Line, and for Prism and Pyramid.
+! The result is zero for Point and Line.
 !
 ! @note
 ! `order` has one column per face. Its rows depend on the element.
 !
 ! 1. Triangle, Quadrangle and Tetrahedron use row 1 only.
 ! 2. Hexahedron uses rows 1 and 2, the orders along the two directions.
+! 3. Prism and Pyramid use row 1 for a triangle face. They use rows 1
+!    and 2 for a quadrangle face.
 ! @endnote
+!
+! The faces of a Prism are: 1 and 5 triangles, 2 to 4 quadrangles.
+! The faces of a Pyramid are: 1 quadrangle, 2 to 5 triangles.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of face interior DOF
@@ -201,6 +206,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalFaceDOF_test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalFaceDOF_test_2.F90)
 !
 ! See also: [[HierarchicalDOF]]
 
@@ -209,7 +215,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: order(:, :)
     !! face orders, one column per face
     !! columns needed: 3 Triangle, 4 Quadrangle, 4 Tetrahedron,
-    !! 6 Hexahedron
+    !! 6 Hexahedron, 5 Prism, 5 Pyramid
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
     INTEGER(I4B) :: ans

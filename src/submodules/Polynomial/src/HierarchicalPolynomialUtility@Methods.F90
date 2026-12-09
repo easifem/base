@@ -168,8 +168,37 @@ CASE (elemopt%Hexahedron)
     ans = ans + jj
   END DO
 
-! CASE (elemopt%Prism)
-! CASE (elemopt%Pyramid)
+CASE (elemopt%Prism)
+  ! faces 1 and 5 are triangles, faces 2 to 4 are quadrangles
+  DO ii = 1, 5
+    IF (ii .EQ. 1 .OR. ii .EQ. 5) THEN
+      jj = GetTotalInDOF_Triangle(order=order(1, ii), baseContinuity="H1", &
+                                  baseInterpolation="HEIRARCHICAL")
+    ELSE
+      jj = GetTotalInDOF_Quadrangle(p=order(1, ii), q=order(2, ii), &
+                                    baseContinuity="H1", &
+                                    baseInterpolation="HEIRARCHICAL")
+    END IF
+    ans = ans + jj
+  END DO
+
+CASE (elemopt%Pyramid)
+  ! face 1 is a quadrangle, faces 2 to 5 are triangles
+  DO ii = 1, 5
+    IF (ii .EQ. 1) THEN
+      jj = GetTotalInDOF_Quadrangle(p=order(1, ii), q=order(2, ii), &
+                                    baseContinuity="H1", &
+                                    baseInterpolation="HEIRARCHICAL")
+    ELSE
+      jj = GetTotalInDOF_Triangle(order=order(1, ii), baseContinuity="H1", &
+                                  baseInterpolation="HEIRARCHICAL")
+    END IF
+    ans = ans + jj
+  END DO
+
+CASE DEFAULT
+  ! unknown topology: no face DOF
+  ans = 0
 END SELECT
 END PROCEDURE HierarchicalFaceDOF
 
