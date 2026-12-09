@@ -187,6 +187,7 @@ END INTERFACE
 ! are triangles or quadrangles.
 !
 ! The result is zero for Point and Line.
+! A face with an order below 1 has no interior DOF.
 !
 ! @note
 ! `order` has one column per face. Its rows depend on the element.
@@ -207,6 +208,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalFaceDOF_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/HierarchicalFaceDOF_test_2.F90)
+! - [test 3](|base|Polynomial/examples/HierarchicalFaceDOF_test_3.F90)
 !
 ! See also: [[HierarchicalDOF]]
 
@@ -240,9 +242,7 @@ END INTERFACE
 ! 2. Quadrangle: two orders, one per direction.
 ! 3. Hexahedron: three orders, one per direction.
 !
-! @warning
-! Each order must be at least 1. For order 0, only a Line gives zero.
-! @endwarning
+! If any order the element uses is below 1, the result is zero.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of cell interior DOF
@@ -250,6 +250,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalCellDOF_test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalCellDOF_test_2.F90)
 !
 ! See also: [[HierarchicalDOF]]
 

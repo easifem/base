@@ -155,16 +155,13 @@ CASE (elemopt%Quadrangle)
 
 CASE (elemopt%Tetrahedron)
   DO ii = 1, 4
-    jj = GetTotalInDOF_Triangle(order=order(1, ii), baseContinuity="H1", &
-                                baseInterpolation="HEIRARCHICAL")
+    jj = TriangleInDOF(order=order(1, ii))
     ans = ans + jj
   END DO
 
 CASE (elemopt%Hexahedron)
   DO ii = 1, 6
-    jj = GetTotalInDOF_Quadrangle(p=order(1, ii), q=order(2, ii), &
-                                  baseContinuity="H1", &
-                                  baseInterpolation="HEIRARCHICAL")
+    jj = QuadrangleInDOF(p=order(1, ii), q=order(2, ii))
     ans = ans + jj
   END DO
 
@@ -172,12 +169,9 @@ CASE (elemopt%Prism)
   ! faces 1 and 5 are triangles, faces 2 to 4 are quadrangles
   DO ii = 1, 5
     IF (ii .EQ. 1 .OR. ii .EQ. 5) THEN
-      jj = GetTotalInDOF_Triangle(order=order(1, ii), baseContinuity="H1", &
-                                  baseInterpolation="HEIRARCHICAL")
+      jj = TriangleInDOF(order=order(1, ii))
     ELSE
-      jj = GetTotalInDOF_Quadrangle(p=order(1, ii), q=order(2, ii), &
-                                    baseContinuity="H1", &
-                                    baseInterpolation="HEIRARCHICAL")
+      jj = QuadrangleInDOF(p=order(1, ii), q=order(2, ii))
     END IF
     ans = ans + jj
   END DO
@@ -186,12 +180,9 @@ CASE (elemopt%Pyramid)
   ! face 1 is a quadrangle, faces 2 to 5 are triangles
   DO ii = 1, 5
     IF (ii .EQ. 1) THEN
-      jj = GetTotalInDOF_Quadrangle(p=order(1, ii), q=order(2, ii), &
-                                    baseContinuity="H1", &
-                                    baseInterpolation="HEIRARCHICAL")
+      jj = QuadrangleInDOF(p=order(1, ii), q=order(2, ii))
     ELSE
-      jj = GetTotalInDOF_Triangle(order=order(1, ii), baseContinuity="H1", &
-                                  baseInterpolation="HEIRARCHICAL")
+      jj = TriangleInDOF(order=order(1, ii))
     END IF
     ans = ans + jj
   END DO
@@ -211,36 +202,87 @@ INTEGER(I4B) :: topo
 
 ans = 0
 topo = ElementTopology(elemType)
+
+! The interior counts below are products of (order - k) terms.
+! For an order below 1 they give wrong values, so return 0.
 SELECT CASE (topo)
-CASE (elemopt%Point)
-  ans = 0
+CASE (elemopt%Quadrangle)
+  IF (MINVAL(order(1:2)) .LT. 1) RETURN
+CASE (elemopt%Hexahedron)
+  IF (MINVAL(order(1:3)) .LT. 1) RETURN
+CASE (elemopt%Line, elemopt%Triangle, elemopt%Tetrahedron, &
+      elemopt%Prism, elemopt%Pyramid)
+  IF (order(1) .LT. 1) RETURN
+CASE DEFAULT
+  ! Point or unknown topology: no cell DOF
+  RETURN
+END SELECT
+
+SELECT CASE (topo)
 CASE (elemopt%Line)
   ans = GetTotalInDOF_Line(order=order(1), baseContinuity="H1", &
                            baseInterpolation="HEIRARCHICAL")
 CASE (elemopt%Triangle)
-  ans = GetTotalInDOF_Triangle(order=order(1), baseContinuity="H1", &
-                               baseInterpolation="HEIRARCHICAL")
+  ans = TriangleInDOF(order=order(1))
 CASE (elemopt%Quadrangle)
- ans = GetTotalInDOF_Quadrangle(p=order(1), q=order(2), baseContinuity="H1", &
-                                 baseInterpolation="HEIRARCHICAL")
+  ans = QuadrangleInDOF(p=order(1), q=order(2))
 CASE (elemopt%Tetrahedron)
   ans = GetTotalInDOF_Tetrahedron(order=order(1), baseContinuity="H1", &
                                   baseInterpolation="HEIRARCHICAL")
-
 CASE (elemopt%Hexahedron)
   ans = GetTotalInDOF_Hexahedron(p=order(1), q=order(2), r=order(3), &
                                  baseContinuity="H1", &
                                  baseInterpolation="HEIRARCHICAL")
-
 CASE (elemopt%Prism)
   ans = GetTotalInDOF_Prism(order=order(1), baseContinuity="H1", &
                             baseInterpolation="HEIRARCHICAL")
 CASE (elemopt%Pyramid)
-
   ans = GetTotalInDOF_Pyramid(order=order(1), baseContinuity="H1", &
                               baseInterpolation="HEIRARCHICAL")
+CASE DEFAULT
+  ans = 0
 END SELECT
 END PROCEDURE HierarchicalCellDOF
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
+
+! Returns the number of interior DOF of a hierarchical triangle.
+! Returns 0 if `order` is below 1.
+
+PURE FUNCTION TriangleInDOF(order) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: order
+  !! order of the triangle
+  INTEGER(I4B) :: ans
+  !! number of interior DOF
+
+  ans = 0
+  IF (order .LT. 1) RETURN
+  ans = GetTotalInDOF_Triangle(order=order, baseContinuity="H1", &
+                               baseInterpolation="HEIRARCHICAL")
+END FUNCTION TriangleInDOF
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
+
+! Returns the number of interior DOF of a hierarchical quadrangle.
+! Returns 0 if `p` or `q` is below 1.
+
+PURE FUNCTION QuadrangleInDOF(p, q) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: p
+  !! order in the first direction
+  INTEGER(I4B), INTENT(IN) :: q
+  !! order in the second direction
+  INTEGER(I4B) :: ans
+  !! number of interior DOF
+
+  ans = 0
+  IF (MIN(p, q) .LT. 1) RETURN
+  ans = GetTotalInDOF_Quadrangle(p=p, q=q, baseContinuity="H1", &
+                                 baseInterpolation="HEIRARCHICAL")
+END FUNCTION QuadrangleInDOF
 
 !----------------------------------------------------------------------------
 !
