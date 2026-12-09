@@ -831,27 +831,32 @@ END INTERFACE LobattoKernelGradientEvalAll_
 ! summary: Expand Lobatto polynomials of degree 0 to n in monomials.
 !
 ! This function returns the monomial coefficients of the Lobatto
-! polynomials of degree 0 to `n`. It returns an `(n + 1)` by `(n + 1)`
-! matrix.
+! polynomials of degree 0 to `n`. It returns a matrix with
+! `MAX(n, 1) + 1` rows and `n + 1` columns.
 !
 ! Column `j + 1` holds polynomial `j`. Row `k + 1` holds the coefficient
 ! of `x**k`. Polynomials 0 and 1 are both linear. Entries for powers above
 ! the degree are zero.
 !
-! @warning
-! For `n = 0` the matrix has one entry, `1/2`. The `x` term of the
-! polynomial `(1 - x) / 2` is not stored.
-! @endwarning
+! For `n >= 1` the matrix is square. For `n = 0` it has two rows, so it
+! holds both terms of the polynomial $(1-x)/2$.
+!
+! Changes:
+! - 2026-12-09: for `n = 0` the result has two rows, `1/2` and `-1/2`.
+!   Before, it had one row and lost the `x` term.
 !
 ! Returns:
-!   ans : REAL(DFP)(n + 1, n + 1) - coefficients, one column per polynomial
+!   ans : REAL(DFP)(MAX(n, 1) + 1, n + 1) - coefficients, one column per
+!   polynomial
 !
 ! Formula:
-!   $$\phi_j(x)=\sum_{k=0}^{n} ans_{k+1,j+1}x^k$$
+!   $$\phi_j(x)=\sum_{k=0}^{\max(n,1)} ans_{k+1,j+1}x^k$$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LobattoMonomialExpansionAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoMonomialExpansionAll_test_2.F90)
+!   `n = 0` and agreement with [[LobattoEval]]
 !
 ! See also: [[LobattoMonomialExpansion]]
 
@@ -859,7 +864,7 @@ INTERFACE
   MODULE PURE FUNCTION LobattoMonomialExpansionAll(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
     !! Highest polynomial degree, `n >= 0`.
-    REAL(DFP) :: ans(1:n + 1, 1:n + 1)
+    REAL(DFP) :: ans(1:MAX(n, 1) + 1, 1:n + 1)
     !! Monomial coefficients, `ans(k + 1, j + 1)` multiplies `x**k` in
     !! the polynomial of degree `j`.
   END FUNCTION LobattoMonomialExpansionAll
@@ -875,22 +880,27 @@ END INTERFACE
 !
 ! This function returns the monomial coefficients of the Lobatto
 ! polynomial of degree `n`. The coefficients are in increasing order of
-! the power of `x`.
+! the power of `x`. The result has `MAX(n, 1) + 1` entries.
 !
-! @warning
-! For `n = 0` the result has one entry, `1/2`. The `x` term of the
-! polynomial `(1 - x) / 2` is not stored.
-! @endwarning
+! For `n = 0` the polynomial $(1-x)/2$ is linear, so the result is
+! `[1/2, -1/2]`.
+!
+! Changes:
+! - 2026-12-09: for `n = 0` the result has two entries. Before, it had
+!   one entry and lost the `x` term.
 !
 ! Returns:
-!   ans : REAL(DFP)(n + 1) - coefficients, `ans(k + 1)` multiplies `x**k`
+!   ans : REAL(DFP)(MAX(n, 1) + 1) - coefficients, `ans(k + 1)` multiplies
+!   `x**k`
 !
 ! Formula:
-!   $$\phi_n(x)=\sum_{k=0}^{n} ans_{k+1}x^k$$
+!   $$\phi_n(x)=\sum_{k=0}^{\max(n,1)} ans_{k+1}x^k$$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LobattoMonomialExpansion_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoMonomialExpansion_test_2.F90)
+!   `n = 0` and agreement with [[LobattoEval]]
 !
 ! See also: [[LobattoMonomialExpansionAll]]
 
@@ -898,7 +908,7 @@ INTERFACE
   MODULE PURE FUNCTION LobattoMonomialExpansion(n) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
     !! Degree of the polynomial, `n >= 0`.
-    REAL(DFP) :: ans(1:n + 1)
+    REAL(DFP) :: ans(1:MAX(n, 1) + 1)
     !! Monomial coefficients, `ans(k + 1)` is the coefficient of `x**k`.
   END FUNCTION LobattoMonomialExpansion
 END INTERFACE
