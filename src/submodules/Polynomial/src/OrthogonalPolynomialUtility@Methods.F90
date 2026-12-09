@@ -16,44 +16,45 @@
 !
 
 SUBMODULE(OrthogonalPolynomialUtility) Methods
-USE GlobalData, ONLY: stderr
-USE ReferenceElement_Method, ONLY: XiDimension
-USE InputUtility, ONLY: Input
-USE ErrorHandling, ONLY: ErrorMsg
-USE BaseType, ONLY: poly => TypePolynomialOpt
 USE BaseType, ONLY: elem => TypeElemNameOpt
 USE BaseType, ONLY: math => TypeMathOpt
-USE LagrangePolynomialUtility, ONLY: LagrangeDOF
-USE JacobiPolynomialUtility, ONLY: JacobiEvalAll_
-USE JacobiPolynomialUtility, ONLY: JacobiGradientEvalAll_
-USE JacobiPolynomialUtility, ONLY: JacobiLaplacianEvalAll_
-USE UltrasphericalPolynomialUtility, ONLY: UltraSphericalEvalAll_
-USE UltrasphericalPolynomialUtility, ONLY: UltraSphericalGradientEvalAll_
-USE UltrasphericalPolynomialUtility, ONLY: UltraSphericalLaplacianEvalAll_
+USE BaseType, ONLY: poly => TypePolynomialOpt
 USE Chebyshev1PolynomialUtility, ONLY: Chebyshev1EvalAll_
 USE Chebyshev1PolynomialUtility, ONLY: Chebyshev1GradientEvalAll_
 USE Chebyshev1PolynomialUtility, ONLY: Chebyshev1LaplacianEvalAll_
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
+USE HexahedronInterpolationUtility, ONLY: OrthogonalBasis_Hexahedron_
+USE HexahedronInterpolationUtility, ONLY: OrthogonalBasisGradient_Hexahedron_
+USE InputUtility, ONLY: Input
+USE JacobiPolynomialUtility, ONLY: JacobiEvalAll_
+USE JacobiPolynomialUtility, ONLY: JacobiGradientEvalAll_
+USE JacobiPolynomialUtility, ONLY: JacobiLaplacianEvalAll_
+USE LagrangePolynomialUtility, ONLY: LagrangeDOF
 USE LegendrePolynomialUtility, ONLY: LegendreEvalAll_
 USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalAll_
 USE LegendrePolynomialUtility, ONLY: LegendreLaplacianEvalAll_
-USE LobattoPolynomialUtility, ONLY: LobattoEvalAll_
-USE LobattoPolynomialUtility, ONLY: LobattoGradientEvalAll_
-USE LobattoPolynomialUtility, ONLY: LobattoLaplacianEvalAll_
-USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoEvalAll_
-USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEvalAll_
-USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoLaplacianEvalAll_
 USE LineInterpolationUtility, ONLY: OrthogonalBasis_Line_
 USE LineInterpolationUtility, ONLY: OrthogonalBasisGradient_Line_
 USE LineInterpolationUtility, ONLY: OrthogonalBasisLaplacian_Line_
-USE TriangleInterpolationUtility, ONLY: OrthogonalBasis_Triangle_
-USE TriangleInterpolationUtility, ONLY: OrthogonalBasisGradient_Triangle_
+USE LobattoPolynomialUtility, ONLY: LobattoEvalAll_
+USE LobattoPolynomialUtility, ONLY: LobattoGradientEvalAll_
+USE LobattoPolynomialUtility, ONLY: LobattoLaplacianEvalAll_
 USE QuadrangleInterpolationUtility, ONLY: OrthogonalBasis_Quadrangle_
 USE QuadrangleInterpolationUtility, ONLY: OrthogonalBasisGradient_Quadrangle_
+USE ReferenceElement_Method, ONLY: ElementTopology
+USE ReferenceElement_Method, ONLY: XiDimension
 USE TetrahedronInterpolationUtility, ONLY: OrthogonalBasis_Tetrahedron_
 USE TetrahedronInterpolationUtility, ONLY: &
   OrthogonalBasisGradient_Tetrahedron_
-USE HexahedronInterpolationUtility, ONLY: OrthogonalBasis_Hexahedron_
-USE HexahedronInterpolationUtility, ONLY: OrthogonalBasisGradient_Hexahedron_
+USE TriangleInterpolationUtility, ONLY: OrthogonalBasis_Triangle_
+USE TriangleInterpolationUtility, ONLY: OrthogonalBasisGradient_Triangle_
+USE UltrasphericalPolynomialUtility, ONLY: UltraSphericalEvalAll_
+USE UltrasphericalPolynomialUtility, ONLY: UltraSphericalGradientEvalAll_
+USE UltrasphericalPolynomialUtility, ONLY: UltraSphericalLaplacianEvalAll_
+USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoEvalAll_
+USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEvalAll_
+USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoLaplacianEvalAll_
 ! USE PrismInterpolationUtility, ONLY: OrthogonalBasis_Prism_
 ! USE PyramidInterpolationUtility, ONLY: OrthogonalBasis_Pyramid_
 IMPLICIT NONE
@@ -79,6 +80,11 @@ ym10 = Input(default=0.0_DFP, option=ym1)
 !! The size of c, alpha, beta should be same n+1: 0 to n
 !! The size of u is n+2, 0 to n+1
 n = SIZE(c) - 1
+
+! Empty series: the sum is 0
+ans = 0.0_DFP
+IF (n .LT. 0) RETURN
+
 u(n) = c(n)
 u(n + 1) = 0.0_DFP
 DO ii = n - 1, 0, -1
@@ -100,6 +106,11 @@ ym10 = Input(default=0.0_DFP, option=ym1)
 !! The size of c, alpha, beta should be same n+1: 0 to n
 !! The size of u is n+2, 0 to n+1
 n = SIZE(c) - 1
+
+! Empty series: the sum is 0
+ans = 0.0_DFP
+IF (n .LT. 0) RETURN
+
 u(:, n) = c(n)
 u(:, n + 1) = 0.0_DFP
 DO ii = n - 1, 0, -1
@@ -119,6 +130,11 @@ INTEGER(I4B) :: ii, n
 !! The size of c is n+1: 0 to n
 !! The size of u is n+3, 0 to n+2
 n = SIZE(c) - 1
+
+! Empty series: the sum is 0
+ans = 0.0_DFP
+IF (n .LT. 0) RETURN
+
 u(n) = c(n)
 u(n + 1) = 0.0_DFP
 u(n + 2) = 0.0_DFP
@@ -138,6 +154,11 @@ INTEGER(I4B) :: ii, n
 !! The size of c is n+1: 0 to n
 !! The size of u is n+3, 0 to n+2
 n = SIZE(c) - 1
+
+! Empty series: the sum is 0
+ans = 0.0_DFP
+IF (n .LT. 0) RETURN
+
 u(:, n) = c(n)
 u(:, n + 1) = 0.0_DFP
 u(:, n + 2) = 0.0_DFP
@@ -166,6 +187,9 @@ MODULE PROCEDURE EvalAllOrthopol
 INTEGER(I4B) :: nrow, ncol
 CALL EvalAllOrthopol_(n=n, x=x, orthopol=orthopol, alpha=alpha, beta=beta, &
                       lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
+
+! Unknown family or missing parameter: return zeros, not undefined values
+IF (ncol .EQ. 0) ans = 0.0_DFP
 END PROCEDURE EvalAllOrthopol
 
 !----------------------------------------------------------------------------
@@ -175,11 +199,17 @@ END PROCEDURE EvalAllOrthopol
 MODULE PROCEDURE EvalAllOrthopol_
 INTEGER(I4B) :: ii
 
+! Sizes for an unknown family or a missing parameter
+nrow = 0
+ncol = 0
+
 SELECT CASE (orthopol)
 CASE (poly%Jacobi)
+  IF (.NOT. PRESENT(alpha) .OR. .NOT. PRESENT(beta)) RETURN
   CALL JacobiEvalAll_(n=n, alpha=alpha, beta=beta, x=x, ans=ans, nrow=nrow, &
                       ncol=ncol)
 CASE (poly%Ultraspherical)
+  IF (.NOT. PRESENT(lambda)) RETURN
   CALL UltraSphericalEvalAll_(n=n, lambda=lambda, x=x, ans=ans, nrow=nrow, &
                               ncol=ncol)
 CASE (poly%Legendre)
@@ -195,6 +225,9 @@ CASE (poly%UnscaledLobatto)
   CALL UnscaledLobattoEvalAll_(n=n, x=x, ans=ans, nrow=nrow, ncol=ncol)
 
 CASE (poly%Monomial)
+
+  ! No basis functions for n < 0: keep nrow = ncol = 0
+  IF (n .LT. 0) RETURN
 
   nrow = SIZE(x)
   !! Number of points of evaluation
@@ -219,26 +252,31 @@ INTEGER(I4B) :: nrow, ncol
 CALL GradientEvalAllOrthopol_(n=n, x=x, orthopol=orthopol, ans=ans, &
                               nrow=nrow, ncol=ncol, alpha=alpha, &
                               beta=beta, lambda=lambda)
+
+! Unknown family or missing parameter: return zeros, not undefined values
+IF (ncol .EQ. 0) ans = 0.0_DFP
 END PROCEDURE GradientEvalAllOrthopol
 
 !----------------------------------------------------------------------------
-!
+!                                                   GradientEvalAllOrthopol_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GradientEvalAllOrthopol_
 INTEGER(I4B) :: indx, ii, jj
 REAL(DFP) :: areal
 
+! Sizes for an unknown family or a missing parameter
+nrow = 0
+ncol = 0
+
 SELECT CASE (orthopol)
 CASE (poly%Jacobi)
-  ! ans(1:nrow, 1:ncol) = JacobiGradientEvalAll(n=n, &
-  ! alpha=alpha, beta=beta, x=x)
+  IF (.NOT. PRESENT(alpha) .OR. .NOT. PRESENT(beta)) RETURN
   CALL JacobiGradientEvalAll_(n=n, alpha=alpha, beta=beta, x=x, ans=ans, &
                               nrow=nrow, ncol=ncol)
 
 CASE (poly%Ultraspherical)
-  ! ans(1:nrow, 1:ncol) = UltraSphericalGradientEvalAll(n=n, &
-  ! lambda=lambda, x=x)
+  IF (.NOT. PRESENT(lambda)) RETURN
   CALL UltraSphericalGradientEvalAll_(n=n, lambda=lambda, x=x, ans=ans, &
                                       nrow=nrow, ncol=ncol)
 
@@ -260,6 +298,9 @@ CASE (poly%UnscaledLobatto)
                                        nrow=nrow, ncol=ncol)
 
 CASE (poly%Monomial)
+  ! No basis functions for n < 0: keep nrow = ncol = 0
+  IF (n .LT. 0) RETURN
+
   nrow = SIZE(x)
   !! Number of points of evaluation
   ncol = n + 1
@@ -289,6 +330,12 @@ ALLOCATE (ans(nrow, ncol))
 CALL OrthogonalEvalAll_(order=order, elemType=elemType, xij=xij, &
              domainName=domainName, basisType=basisType, ans=ans, nrow=nrow, &
                         ncol=ncol, alpha=alpha, beta=beta, lambda=lambda)
+
+! Unsupported element: return an empty array, not undefined values
+IF (ncol .EQ. 0) THEN
+  DEALLOCATE (ans)
+  ALLOCATE (ans(0, 0))
+END IF
 END PROCEDURE OrthogonalEvalAll
 
 !----------------------------------------------------------------------------
@@ -296,7 +343,10 @@ END PROCEDURE OrthogonalEvalAll
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE OrthogonalEvalAll_
-SELECT CASE (elemType)
+REAL(DFP), ALLOCATABLE :: xbi(:, :)
+
+! Select on the topology, so that Line3, Triangle6, ... also work
+SELECT CASE (ElementTopology(elemType))
 
 CASE (elem%Line)
 
@@ -311,7 +361,10 @@ CASE (elem%Triangle)
 
 CASE (elem%Quadrangle)
 
-  CALL OrthogonalBasis_Quadrangle_(p=order, q=order, xij=xij, &
+  ! The backend works on the biunit square; map unit points to it
+  CALL ToBiunit(xij=xij, domainName=domainName, xbi=xbi)
+
+  CALL OrthogonalBasis_Quadrangle_(p=order, q=order, xij=xbi, &
                         ans=ans, nrow=nrow, ncol=ncol, basisType1=basisType, &
              basisType2=basisType, alpha1=alpha, beta1=beta, lambda1=lambda, &
                                    alpha2=alpha, beta2=beta, lambda2=lambda)
@@ -323,13 +376,19 @@ CASE (elem%Tetrahedron)
 
 CASE (elem%Hexahedron)
 
-  CALL OrthogonalBasis_Hexahedron_(p=order, q=order, r=order, xij=xij, &
+  ! The backend works on the biunit cube; map unit points to it
+  CALL ToBiunit(xij=xij, domainName=domainName, xbi=xbi)
+
+  CALL OrthogonalBasis_Hexahedron_(p=order, q=order, r=order, xij=xbi, &
                                    ans=ans, nrow=nrow, ncol=ncol, &
              basisType1=basisType, alpha1=alpha, beta1=beta, lambda1=lambda, &
              basisType2=basisType, alpha2=alpha, beta2=beta, lambda2=lambda, &
                basisType3=basisType, alpha3=alpha, beta3=beta, lambda3=lambda)
 
 CASE DEFAULT
+
+  nrow = 0
+  ncol = 0
 
   CALL ErrorMsg(msg="No case found for topology", &
                 routine='OrthogonalEvalAll_()', &
@@ -356,6 +415,12 @@ ALLOCATE (ans(dim1, dim2, dim3))
 CALL OrthogonalGradientEvalAll_(order, elemType, xij, domainName, basisType, &
                                 ans, dim1, dim2, dim3, alpha, beta, lambda)
 
+! Unsupported element: return an empty array, not undefined values
+IF (dim2 .EQ. 0) THEN
+  DEALLOCATE (ans)
+  ALLOCATE (ans(0, 0, 0))
+END IF
+
 END PROCEDURE OrthogonalGradientEvalAll
 
 !----------------------------------------------------------------------------
@@ -363,8 +428,10 @@ END PROCEDURE OrthogonalGradientEvalAll
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE OrthogonalGradientEvalAll_
+REAL(DFP), ALLOCATABLE :: xbi(:, :)
 
-SELECT CASE (elemType)
+! Select on the topology, so that Line3, Triangle6, ... also work
+SELECT CASE (ElementTopology(elemType))
 
 CASE (elem%Line)
 
@@ -379,10 +446,18 @@ CASE (elem%Triangle)
 
 CASE (elem%Quadrangle)
 
-  CALL OrthogonalBasisGradient_Quadrangle_(p=order, q=order, xij=xij, &
+  ! The backend works on the biunit square; map unit points to it
+  CALL ToBiunit(xij=xij, domainName=domainName, xbi=xbi)
+
+  CALL OrthogonalBasisGradient_Quadrangle_(p=order, q=order, xij=xbi, &
              ans=ans, dim1=dim1, dim2=dim2, dim3=dim3, basisType1=basisType, &
              basisType2=basisType, alpha1=alpha, beta1=beta, lambda1=lambda, &
                                      alpha2=alpha, beta2=beta, lambda2=lambda)
+
+  ! chain rule: d/dx = 2 d/dxbi on the unit domain
+  IF (IsUnitDomain(domainName)) THEN
+    ans(1:dim1, 1:dim2, 1:dim3) = 2.0_DFP * ans(1:dim1, 1:dim2, 1:dim3)
+  END IF
 
 CASE (elem%Tetrahedron)
 
@@ -391,13 +466,25 @@ CASE (elem%Tetrahedron)
 
 CASE (elem%Hexahedron)
 
+  ! The backend works on the biunit cube; map unit points to it
+  CALL ToBiunit(xij=xij, domainName=domainName, xbi=xbi)
+
   CALL OrthogonalBasisGradient_Hexahedron_(p=order, q=order, r=order, &
-                          xij=xij, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3, &
+                          xij=xbi, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3, &
              basisType1=basisType, alpha1=alpha, beta1=beta, lambda1=lambda, &
              basisType2=basisType, alpha2=alpha, beta2=beta, lambda2=lambda, &
                basisType3=basisType, alpha3=alpha, beta3=beta, lambda3=lambda)
 
+  ! chain rule: d/dx = 2 d/dxbi on the unit domain
+  IF (IsUnitDomain(domainName)) THEN
+    ans(1:dim1, 1:dim2, 1:dim3) = 2.0_DFP * ans(1:dim1, 1:dim2, 1:dim3)
+  END IF
+
 CASE DEFAULT
+
+  dim1 = 0
+  dim2 = 0
+  dim3 = 0
 
   CALL ErrorMsg(msg="No case found for topology", &
                 routine='OrthogonalGradientEvalAll_()', &
@@ -417,21 +504,30 @@ INTEGER(I4B) :: nrow, ncol
 CALL LaplacianEvalAllOrthopol_(n=n, x=x, orthopol=orthopol, ans=ans, &
                                nrow=nrow, ncol=ncol, alpha=alpha, beta=beta, &
                                lambda=lambda)
+
+! Unknown family or missing parameter: return zeros, not undefined values
+IF (ncol .EQ. 0) ans = 0.0_DFP
 END PROCEDURE LaplacianEvalAllOrthopol
 
 !----------------------------------------------------------------------------
-!
+!                                                  LaplacianEvalAllOrthopol_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LaplacianEvalAllOrthopol_
 INTEGER(I4B) :: ii, jj
 
+! Sizes for an unknown family or a missing parameter
+nrow = 0
+ncol = 0
+
 SELECT CASE (orthopol)
 CASE (poly%Jacobi)
+  IF (.NOT. PRESENT(alpha) .OR. .NOT. PRESENT(beta)) RETURN
   CALL JacobiLaplacianEvalAll_(n=n, alpha=alpha, beta=beta, x=x, ans=ans, &
                                nrow=nrow, ncol=ncol)
 
 CASE (poly%Ultraspherical)
+  IF (.NOT. PRESENT(lambda)) RETURN
   CALL UltraSphericalLaplacianEvalAll_(n=n, lambda=lambda, x=x, ans=ans, &
                                        nrow=nrow, ncol=ncol)
 
@@ -449,6 +545,9 @@ CASE (poly%UnscaledLobatto)
                                         nrow=nrow, ncol=ncol)
 
 CASE (poly%Monomial)
+  ! No basis functions for n < 0: keep nrow = ncol = 0
+  IF (n .LT. 0) RETURN
+
   nrow = SIZE(x)
   !! Number of points of evaluation
   ncol = n + 1
@@ -481,6 +580,12 @@ CALL OrthogonalLaplacianEvalAll_(order=order, elemType=elemType, xij=xij, &
                                  domainName=domainName, basisType=basisType, &
                                  ans=ans, nrow=nrow, ncol=ncol, alpha=alpha, &
                                  beta=beta, lambda=lambda)
+
+! Unsupported element: return an empty array, not undefined values
+IF (ncol .EQ. 0) THEN
+  DEALLOCATE (ans)
+  ALLOCATE (ans(0, 0))
+END IF
 END PROCEDURE OrthogonalLaplacianEvalAll
 
 !----------------------------------------------------------------------------
@@ -488,11 +593,9 @@ END PROCEDURE OrthogonalLaplacianEvalAll
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE OrthogonalLaplacianEvalAll_
-#ifdef DEBUG_VER
-CHARACTER(*), PARAMETER :: myName = "OrthogonalLaplacianEvalAll_()"
-#endif
 
-SELECT CASE (elemType)
+! Select on the topology, so that Line2, Line3, ... also work
+SELECT CASE (ElementTopology(elemType))
 CASE (elem%Line)
 
   CALL OrthogonalBasisLaplacian_Line_( &
@@ -501,12 +604,56 @@ CASE (elem%Line)
     nrow=nrow, ncol=ncol)
 
 CASE DEFAULT
-#ifdef DEBUG_VER
-  CALL AssertError1(math%no, myName, modName, __LINE__, &
-                    "no case found for elemType")
-#endif
+
+  nrow = 0
+  ncol = 0
+
+  CALL ErrorMsg(msg="No case found for topology", &
+                routine='OrthogonalLaplacianEvalAll_()', &
+                file=__FILE__, line=__LINE__, unitno=stderr)
+
 END SELECT
 END PROCEDURE OrthogonalLaplacianEvalAll_
+
+!----------------------------------------------------------------------------
+!                                                               IsUnitDomain
+!----------------------------------------------------------------------------
+
+! Returns true if `domainName` names the unit domain [0, 1].
+! Like the line routines, it checks only the first letter, in any case.
+
+PURE FUNCTION IsUnitDomain(domainName) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: domainName
+  !! reference domain, `"UNIT"` or `"BIUNIT"`
+  LOGICAL(LGT) :: ans
+  !! true if the first letter is `U` or `u`
+
+  ans = .FALSE.
+  IF (LEN(domainName) .EQ. 0) RETURN
+  ans = (domainName(1:1) .EQ. "U") .OR. (domainName(1:1) .EQ. "u")
+END FUNCTION IsUnitDomain
+
+!----------------------------------------------------------------------------
+!                                                                   ToBiunit
+!----------------------------------------------------------------------------
+
+! Copies `xij` into `xbi`. If `domainName` names the unit domain, it
+! maps each coordinate from [0, 1] to [-1, 1].
+
+PURE SUBROUTINE ToBiunit(xij, domainName, xbi)
+  REAL(DFP), INTENT(IN) :: xij(:, :)
+  !! points, one point per column
+  CHARACTER(*), INTENT(IN) :: domainName
+  !! reference domain, `"UNIT"` or `"BIUNIT"`
+  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: xbi(:, :)
+  !! points in the biunit domain
+
+  IF (IsUnitDomain(domainName)) THEN
+    xbi = 2.0_DFP * xij - 1.0_DFP
+  ELSE
+    xbi = xij
+  END IF
+END SUBROUTINE ToBiunit
 
 !----------------------------------------------------------------------------
 !

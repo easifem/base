@@ -53,9 +53,10 @@ REAL(DFP) :: avar, bvar
 !!
 SELECT CASE (n)
 CASE (0_I4B)
-  avar = pi * GAMMA(2.0_DFP * lambda)
-  bvar = (GAMMA(lambda))**2 * lambda * 2.0_DFP**(2.0_DFP * lambda - 1.0_DFP)
-  ans = avar / bvar
+  ! Integral of the weight, sqrt(pi) Gamma(lambda+1/2) / Gamma(lambda+1).
+  ! Regular for lambda > -1/2 (also lambda = 0); LOG_GAMMA avoids overflow.
+  ans = SQRT(pi) * EXP(LOG_GAMMA(lambda + 0.5_DFP) &
+                       - LOG_GAMMA(lambda + 1.0_DFP))
 CASE (1_I4B)
   ans = 0.5_DFP / (1.0_DFP + lambda)
 CASE DEFAULT
@@ -77,9 +78,10 @@ IF (n .LE. 0) RETURN
 !!
 alphaCoeff = 0.0_DFP
 !!
-avar = pi * GAMMA(2.0_DFP * lambda)
-bvar = (GAMMA(lambda))**2 * lambda * 2.0_DFP**(2.0_DFP * lambda - 1.0_DFP)
-betaCoeff(0) = avar / bvar
+! Integral of the weight, sqrt(pi) Gamma(lambda+1/2) / Gamma(lambda+1).
+! Regular for lambda > -1/2 (also lambda = 0); LOG_GAMMA avoids overflow.
+betaCoeff(0) = SQRT(pi) * EXP(LOG_GAMMA(lambda + 0.5_DFP) &
+                              - LOG_GAMMA(lambda + 1.0_DFP))
 !!
 IF (n .EQ. 1) RETURN
 !!
@@ -458,9 +460,6 @@ REAL(DFP) :: c1, c2, c3, r_ii
 nrow = 0
 ncol = 0
 IF (n < 0) RETURN
-
-! FIXME: What is this?
-ans = 0.0_DFP
 
 nrow = SIZE(x)
 ncol = n + 1
@@ -872,45 +871,14 @@ END PROCEDURE UltrasphericalTransform1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UltrasphericalTransform1_
-REAL(DFP) :: nrmsqr, areal, rn
 REAL(DFP), ALLOCATABLE :: PP(:, :)
 INTEGER(I4B) :: ii, jj, nips
 nips = SIZE(coeff)
 ALLOCATE (PP(nips, n + 1))
-
-tsize = n + 1
-
-CALL UltrasphericalEvalAll_(n=n, lambda=lambda, x=x, ans=PP, nrow=ii, ncol=jj)
-
-DO jj = 0, n
-  areal = 0.0_DFP
-
-  DO ii = 0, n
-    areal = areal + PP(ii, jj) * w(ii) * coeff(ii)
-  END DO
-
-  nrmsqr = UltrasphericalNormSQR(n=jj, lambda=lambda)
-  ans(jj) = areal / nrmsqr
-
-END DO
-
-IF (quadType .EQ. qp%GaussLobatto) THEN
-
-  areal = 0.0_DFP
-  jj = n
-  DO ii = 0, n
-    areal = areal + PP(ii, jj) * w(ii) * coeff(ii)
-  END DO
-
-  rn = REAL(n, KIND=DFP)
-  nrmsqr = 2.0_DFP * (rn + lambda) / rn * nrmsqr
-
-  ans(jj) = areal / nrmsqr
-
-END IF
-
+CALL UltrasphericalEvalAll_(n=n, lambda=lambda, x=x, ans=PP, nrow=ii, &
+                            ncol=jj)
+CALL UltrasphericalTransform4_(n, lambda, coeff, PP, w, quadType, ans, tsize)
 DEALLOCATE (PP)
-
 END PROCEDURE UltrasphericalTransform1_
 
 !----------------------------------------------------------------------------
@@ -1097,6 +1065,11 @@ PURE SUBROUTINE UltrasphericalDMatrixGL(n, lambda, x, D)
     END DO
   END DO
   !!
+  !! the nodal polynomial derivative at x(0) and x(n) is J / (lambda + 0.5)
+  !!
+  D(0, 1:n) = D(0, 1:n) / (lambda + 0.5_DFP)
+  D(n, 0:n - 1) = D(n, 0:n - 1) / (lambda + 0.5_DFP)
+  !!
 END SUBROUTINE UltrasphericalDMatrixGL
 
 !----------------------------------------------------------------------------
@@ -1148,6 +1121,10 @@ PURE SUBROUTINE UltrasphericalDMatrixGL2(n, lambda, x, D)
       END IF
     END DO
   END DO
+  !!
+  !! the nodal polynomial derivative at x(0) is J(0) / (lambda + 0.5)
+  !!
+  D(0, 1:n) = D(0, 1:n) / (lambda + 0.5_DFP)
   !!
   !! correct diagonal entries
   !!
@@ -1269,8 +1246,10 @@ IF (MOD(N, 2) .EQ. 0) THEN
   END DO
   !!
   n2 = n1 + 1
-  e(1:n1, n2) = D(1:n1, n2)
-  o(n2, 1:n1) = D(n2, 1:n1) - D(n2, 1:n1)
+  e(0:n1, n2) = D(0:n1, n2)
+  DO jj = 0, n1
+    o(n2, jj) = D(n2, jj) - D(n2, n - jj)
+  END DO
   !!
 ELSE
   !! odd

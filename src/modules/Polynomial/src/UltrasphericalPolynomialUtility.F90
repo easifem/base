@@ -125,12 +125,19 @@ END INTERFACE
 ! For `n = 0`, it returns the integral of the weight.
 ! For `n >= 1`, it returns the ratio of the monic squared norms of
 ! degree `n` and `n-1`.
+! The function works for every `lambda > -0.5`, also for `lambda = 0`.
+! For `lambda = 0`, `beta_0` is `pi`.
+!
+! Changes:
+!   2026-12-08: `beta_0` uses a form that is regular at `lambda = 0` and
+!   does not overflow for large `lambda`. Before, it was not finite there.
 !
 ! Returns:
 !   ans : REAL(DFP) - coefficient `beta_n`
 !
 ! Formula:
-!   $$ \beta_0 = \int_{-1}^{1} w(x)\,dx, \quad
+!   $$ \beta_0 = \int_{-1}^{1} w(x)\,dx
+!   = \frac{\sqrt{\pi}\,\Gamma(\lambda+1/2)}{\Gamma(\lambda+1)}, \quad
 !   \beta_1 = \frac{1}{2(1+\lambda)} $$
 !   $$ \beta_n = \frac{n(2\lambda+n-1)}{4(n+\lambda)(n+\lambda-1)},
 !   \quad n \ge 2 $$
@@ -139,6 +146,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/UltrasphericalBeta_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/UltrasphericalBeta_test_2.F90)
+! - [test 3](|base|Polynomial/examples/UltrasphericalBeta_test_3.F90)
+!   `beta_0` at `lambda = 0` and at large `lambda`
 !
 ! See also: [[UltrasphericalAlpha]], [[GetUltrasphericalRecurrenceCoeff]]
 
@@ -147,7 +156,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: n
     !! index of the coefficient, `n >= 0`
     REAL(DFP), INTENT(IN) :: lambda
-    !! lambda should be greater than -0.5 and not zero
+    !! lambda should be greater than -0.5
     REAL(DFP) :: ans
     !! value of `beta_n`
   END FUNCTION UltrasphericalBeta
@@ -165,9 +174,15 @@ END INTERFACE
 ! recurrence of the ultraspherical polynomials.
 ! Every entry of `alphaCoeff` is zero.
 ! The entry `betaCoeff(0)` holds the integral of the weight.
+! The routine works for every `lambda > -0.5`, also for `lambda = 0`.
 !
 ! The arrays start at index zero and hold `n` values.
 ! If `n <= 0`, the routine returns without writing anything.
+!
+! Changes:
+!   2026-12-08: `betaCoeff(0)` uses a form that is regular at
+!   `lambda = 0` and does not overflow for large `lambda`. Before, it was
+!   not finite there.
 !
 ! Formula:
 !   $$ \pi_{j+1} = (x-\alpha_j)\,\pi_j - \beta_j\,\pi_{j-1} $$
@@ -175,6 +190,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/GetUltrasphericalRecurrenceCoeff_test_1.F90)
+! - [test 2](|base|Polynomial/examples/GetUltrasphericalRecurrenceCoeff_test_2.F90)
+!   `lambda = 0`
 !
 ! See also: [[UltrasphericalAlpha]], [[UltrasphericalBeta]]
 
@@ -184,7 +201,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: n
     !! number of coefficients, `n >= 1`
     REAL(DFP), INTENT(IN) :: lambda
-    !! lambda should be greater than -0.5 and not zero
+    !! lambda should be greater than -0.5
     REAL(DFP), INTENT(OUT) :: alphaCoeff(0:n - 1)
     !! diagonal coefficients, all zero
     REAL(DFP), INTENT(OUT) :: betaCoeff(0:n - 1)
@@ -987,18 +1004,17 @@ END INTERFACE UltrasphericalEvalAll
 ! degree 0 to `n`.
 ! Each row belongs to one point of `x`.
 ! Column `j+1` holds the polynomial of degree `j`.
-! The routine first sets the whole of `ans` to zero.
-! Then it writes the leading `nrow` rows and `ncol` columns.
+! The routine writes only the leading `nrow` rows and `ncol` columns.
+! Other entries of `ans` keep their values.
 ! If `n < 0`, it sets `nrow` and `ncol` to zero and writes nothing else.
 !
 ! @note
 ! `ans` must have at least `SIZE(x)` rows and `n+1` columns.
 ! @endnote
 !
-! @note
-! Pass both `nrow` and `ncol`. The implementation sets them without
-! checking that they are present.
-! @endnote
+! Changes:
+!   2026-12-08: Entries outside the leading block keep their values.
+!   Before, the routine set the whole of `ans` to zero.
 !
 ! Formula:
 !   $$ ans_{i,j+1} = p_j(x_i), \quad 0 \le j \le n $$
@@ -1007,6 +1023,7 @@ END INTERFACE UltrasphericalEvalAll
 !
 ! - [test 1](|base|Polynomial/examples/UltrasphericalEvalAll__test_1.F90)
 ! - [test 3](|base|Polynomial/examples/UltrasphericalEvalAll__test_3.F90)
+!   checks that entries outside the leading block keep their values
 !
 ! See also: [[UltrasphericalEvalAll2]], [[UltrasphericalEvalAll1_]]
 
@@ -1020,7 +1037,7 @@ INTERFACE UltrasphericalEvalAll_
     !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! polynomial values in `ans(1:SIZE(x), 1:n+1)`
-    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow, ncol
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! number of rows written, `SIZE(x)`, and columns written, `n+1`
   END SUBROUTINE UltrasphericalEvalAll2_
 END INTERFACE UltrasphericalEvalAll_
@@ -1592,11 +1609,15 @@ END INTERFACE UltrasphericalTransform
 ! `n`. The nodal values are the function values at the quadrature nodes
 ! `x`. The routine evaluates the polynomials at `x` itself.
 !
-! The routine uses the first `n+1` entries of `coeff`, `x` and `w`.
+! The number of nodes is the size of `coeff`. It can be larger than
+! `n+1`. The arrays `x` and `w` must have the same size as `coeff`.
 !
-! If `quadType` is `GaussLobatto`, the routine corrects the squared norm
-! of the highest degree. The coefficient `ans(n)` then uses this
-! corrected norm.
+! For a Gauss Lobatto rule with exactly `n+1` nodes, the routine corrects
+! the squared norm of the highest degree. The coefficient `ans(n)` then
+! uses this corrected norm.
+!
+! The routine evaluates the polynomials at `x` and then calls
+! [[UltrasphericalTransform_]] with the stored values.
 !
 ! The routine writes `ans(0:n)` and sets `tsize` to `n+1`.
 !
@@ -1609,6 +1630,8 @@ END INTERFACE UltrasphericalTransform
 ! - [test 1](|base|Polynomial/examples/UltrasphericalTransform__test_1.F90)
 ! - [test 3](|base|Polynomial/examples/UltrasphericalTransform__test_3.F90)
 !   with nodal values at Gauss nodes
+! - [test 4](|base|Polynomial/examples/UltrasphericalTransform__test_4.F90)
+!   with nodal values at Gauss Lobatto nodes
 !
 ! See also: [[UltrasphericalTransform]], [[UltrasphericalQuadrature]]
 
@@ -1992,6 +2015,8 @@ END INTERFACE UltrasphericalGradientCoeff
 !
 ! - [test 1](|base|Polynomial/examples/UltrasphericalDMatrix_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/UltrasphericalDMatrix_test_2.F90)
+! - [test 3](|base|Polynomial/examples/UltrasphericalDMatrix_test_3.F90)
+!   Gauss Lobatto points for several `lambda`
 
 INTERFACE
   MODULE PURE FUNCTION UltrasphericalDMatrix1(n, lambda, x, quadType) &
@@ -2037,18 +2062,20 @@ END INTERFACE UltrasphericalDMatrix
 ! The entries are
 ! `e(i,j) = D(i,j) + D(i,n-j)` and `o(i,j) = D(i,j) - D(i,n-j)`.
 !
-! For odd `n`, the blocks have `(n+1)/2` rows and columns. Both are fully
-! assigned.
+! For odd `n`, let `m = (n-1)/2`. Both blocks have the shape
+! `(0:m, 0:m)`.
 !
-! For even `n`, the code fills only part of each block. Let `m = n/2`.
-! It sets the leading `m` by `m` entries of `e` and `o`.
-! It also sets `e(1:m-1, m)` from `D`, and sets `o(m, 1:m-1)` to zero.
-! All other entries of `e` and `o` are not assigned.
+! For even `n`, let `m = n/2`. The middle node `m` has no mirror pair.
+! The even block has the shape `e(0:m-1, 0:m)`; its last column is
+! `e(i,m) = D(i,m)`. The odd block has the shape `o(0:m, 0:m-1)`; its
+! last row is `o(m,j) = D(m,j) - D(m,n-j)`.
 !
-! @warning
-! For even `n`, set `e` and `o` to a known value before the call. Check
-! the result before you use it.
-! @endwarning
+! Apply `e` to the nodal values `f(0:m)` of an even function. The
+! result is the derivative at the nodes `0` to `m-1`.
+! Apply `o` to the nodal values `f(0:m-1)` of an odd function. The
+! result is the derivative at the nodes `0` to `m`.
+!
+! The routine does not set entries outside these shapes.
 !
 ! Formula:
 !   $$E_{ij}=D_{ij}+D_{i,n-j},\quad O_{ij}=D_{ij}-D_{i,n-j}$$
@@ -2059,6 +2086,8 @@ END INTERFACE UltrasphericalDMatrix
 !   odd `n`
 ! - [test 2](|base|Polynomial/examples/UltrasphericalDMatEvenOdd_test_2.F90)
 !   even `n`
+! - [test 3](|base|Polynomial/examples/UltrasphericalDMatEvenOdd_test_3.F90)
+!   even `n` at Gauss Lobatto points
 !
 ! See also: [[UltrasphericalDMatrix]]
 

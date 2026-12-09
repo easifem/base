@@ -288,6 +288,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/JacobiLeadingCoeff_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiLeadingCoeff_test_2.F90)
 !   with `alpha /= beta`, `alpha = beta = -0.5` and a high degree
+! - [test 3](|base|Polynomial/examples/JacobiLeadingCoeff_test_3.F90)
+!   with `alpha + beta = -1` and degrees up to 150
 !
 ! See also: [[JacobiLeadingCoeffRatio]]
 
@@ -365,6 +367,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/JacobiNormSQR_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiNormSQR_test_2.F90)
 !   with `alpha /= beta`, `alpha = beta = -0.5` and high degrees
+! - [test 3](|base|Polynomial/examples/JacobiNormSQR_test_3.F90)
+!   with `alpha + beta = -1` and degree 200
 !
 ! See also: [[JacobiNormSQR2]], [[JacobiNormSQRRatio]]
 
@@ -669,6 +673,10 @@ END INTERFACE
 !
 ! If `n < 0`, the routine returns without setting the outputs.
 !
+! For `n = 0`, the last off diagonal entry is
+! `E(1) = sqrt(4 (1+alpha) (1+beta)) / (alpha+beta+2)`.
+! This form is also valid for `alpha + beta = -1` (Chebyshev weight).
+!
 ! Formula:
 !   $$J_{i,i}=\alpha_{i-1},\quad J_{i,i+1}=\sqrt{\beta_i}$$
 !
@@ -677,6 +685,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/JacobiJacobiLobattoMatrix_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiJacobiLobattoMatrix_test_2.F90)
 !   with `alpha /= beta` and `n = 0`
+! - [test 3](|base|Polynomial/examples/JacobiJacobiLobattoMatrix_test_3.F90)
+!   with `n = 0` and `alpha + beta = -1`
 !
 ! See also: [[JacobiJacobiMatrix]], [[JacobiGaussLobattoQuadrature]]
 
@@ -868,8 +878,7 @@ END INTERFACE
 ! `(1-x)^alpha (1+x)^beta`.
 !
 ! @warning
-! If `alpha <= -1` or `beta <= -1`, the function returns without setting
-! the result. The result then has no meaning.
+! If `alpha <= -1` or `beta <= -1`, every entry of the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -960,8 +969,7 @@ END INTERFACE JacobiEvalAll_
 ! `(1-x)^alpha (1+x)^beta`.
 !
 ! @warning
-! If `alpha <= -1` or `beta <= -1`, the function returns without setting
-! the result. The result then has no meaning.
+! If `alpha <= -1` or `beta <= -1`, every entry of the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -1136,8 +1144,7 @@ END INTERFACE JacobiEval
 ! Each polynomial has its own coefficient in `coeff`.
 !
 ! @warning
-! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
-! without setting the result. The result then has no meaning.
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -1150,6 +1157,8 @@ END INTERFACE JacobiEval
 !
 ! - [test 2](|base|Polynomial/examples/JacobiEvalSum_test_2.F90)
 !   with one point, `alpha /= beta` and `n = 0`
+! - [test 3](|base|Polynomial/examples/JacobiEvalSum_test_3.F90)
+!   with invalid input, the result is 0
 !
 ! See also: [[JacobiEvalSum2]]
 
@@ -1182,8 +1191,7 @@ END INTERFACE JacobiEvalSum
 ! point of `x`. Each polynomial has its own coefficient in `coeff`.
 !
 ! @warning
-! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
-! without setting the result. The result then has no meaning.
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -1197,6 +1205,8 @@ END INTERFACE JacobiEvalSum
 ! - [test 1](|base|Polynomial/examples/JacobiEvalSum_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiEvalSum_test_2.F90)
 !   with `alpha /= beta` and `n = 0`
+! - [test 3](|base|Polynomial/examples/JacobiEvalSum_test_3.F90)
+!   with invalid input, the result is 0
 !
 ! See also: [[JacobiEvalSum1]]
 
@@ -1227,25 +1237,35 @@ END INTERFACE JacobiEvalSum
 !   one point.
 !
 ! Returns the first derivative of the Jacobi polynomial of degree `n` at
-! `x`. The result for degree 0 is zero.
+! `x`. If `n < 1`, the result is zero.
+!
+! The function uses the derivative identity in the formula below. It
+! works for every `alpha > -1` and `beta > -1`, also for
+! `alpha + beta = -1`.
 !
 ! @warning
-! The function does not check `alpha` and `beta`. If `alpha <= -1` or
-! `beta <= -1`, the result has no meaning. If `n < 0`, the function
-! does not set the result.
+! If `alpha <= -1` or `beta <= -1`, the result is 0.
 ! @endwarning
+!
+! Changes:
+!   2026-12-08: use the derivative identity; this fixes NaN for
+!   `alpha + beta = -1`. The result is zero for `n < 0`.
+!   2026-12-08: the result is zero for `alpha <= -1` or `beta <= -1`.
 !
 ! Returns:
 !   ans : REAL(DFP) - derivative value
 !
 ! Formula:
-!   $$ans=\frac{d}{dx}P_n^{(\alpha,\beta)}(x)$$
+!   $$ans=\frac{d}{dx}P_n^{(\alpha,\beta)}(x)
+!   =\frac{n+\alpha+\beta+1}{2}P_{n-1}^{(\alpha+1,\beta+1)}(x)$$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/JacobiGradientEval_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiGradientEval_test_2.F90)
 !   with `alpha /= beta`, `n = 0` and `n = 1`
+! - [test 3](|base|Polynomial/examples/JacobiGradientEval_test_3.F90)
+!   with `alpha + beta = -1`
 !
 ! See also: [[JacobiGradientEval2]]
 
@@ -1274,25 +1294,35 @@ END INTERFACE JacobiGradientEval
 !   many points.
 !
 ! Returns the first derivative of the Jacobi polynomial of degree `n` at
-! each point of `x`. The result for degree 0 is zero.
+! each point of `x`. If `n < 1`, the result is zero.
+!
+! The function uses the derivative identity in the formula below. It
+! works for every `alpha > -1` and `beta > -1`, also for
+! `alpha + beta = -1`.
 !
 ! @warning
-! The function does not check `alpha` and `beta`. If `alpha <= -1` or
-! `beta <= -1`, the result has no meaning. If `n < 0`, the function
-! does not set the result.
+! If `alpha <= -1` or `beta <= -1`, every result is 0.
 ! @endwarning
+!
+! Changes:
+!   2026-12-08: use the derivative identity; this fixes NaN for
+!   `alpha + beta = -1`. The result is zero for `n < 0`.
+!   2026-12-08: the result is zero for `alpha <= -1` or `beta <= -1`.
 !
 ! Returns:
 !   ans : REAL(DFP) - vector of size `SIZE(x)`
 !
 ! Formula:
-!   $$ans_i=\frac{d}{dx}P_n^{(\alpha,\beta)}(x_i)$$
+!   $$ans_i=\frac{d}{dx}P_n^{(\alpha,\beta)}(x_i)
+!   =\frac{n+\alpha+\beta+1}{2}P_{n-1}^{(\alpha+1,\beta+1)}(x_i)$$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/JacobiGradientEval_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiGradientEval_test_2.F90)
 !   with `alpha /= beta`, `n = 0` and `n = 1`
+! - [test 3](|base|Polynomial/examples/JacobiGradientEval_test_3.F90)
+!   with `alpha + beta = -1`
 !
 ! See also: [[JacobiGradientEval1]]
 
@@ -1329,16 +1359,24 @@ END INTERFACE JacobiGradientEval
 !
 ! If `n < 0`, the result is empty.
 !
+! Changes:
+!   2026-12-08: use the derivative identity; this fixes NaN for
+!   `alpha + beta = -1`.
+!
 ! Returns:
 !   ans : REAL(DFP) - vector of size `n+1`
 !
 ! Formula:
-!   $$ans_{j+1}=\frac{d}{dx}P_j^{(\alpha,\beta)}(x),\quad 0\le j\le n$$
+!   $$ans_{j+1}=\frac{d}{dx}P_j^{(\alpha,\beta)}(x)
+!   =\frac{j+\alpha+\beta+1}{2}P_{j-1}^{(\alpha+1,\beta+1)}(x),
+!   \quad 0\le j\le n$$
 !
 ! Examples
 !
 ! - [test 2](|base|Polynomial/examples/JacobiGradientEvalAll_test_2.F90)
 !   with one point
+! - [test 3](|base|Polynomial/examples/JacobiGradientEvalAll_test_3.F90)
+!   with `alpha + beta = -1`
 !
 ! See also: [[JacobiGradientEvalAll1_]], [[JacobiGradientEvalAll2]]
 
@@ -1380,13 +1418,21 @@ END INTERFACE JacobiGradientEvalAll
 ! `ans` must have at least `n+1` entries. The routine does not check this.
 ! @endnote
 !
+! Changes:
+!   2026-12-08: use the derivative identity; this fixes NaN for
+!   `alpha + beta = -1`.
+!
 ! Formula:
-!   $$ans_{j+1}=\frac{d}{dx}P_j^{(\alpha,\beta)}(x),\quad 0\le j\le n$$
+!   $$ans_{j+1}=\frac{d}{dx}P_j^{(\alpha,\beta)}(x)
+!   =\frac{j+\alpha+\beta+1}{2}P_{j-1}^{(\alpha+1,\beta+1)}(x),
+!   \quad 0\le j\le n$$
 !
 ! Examples
 !
 ! - [test 2](|base|Polynomial/examples/JacobiGradientEvalAll__test_2.F90)
 !   with one point, larger storage and `n = -1`
+! - [test 3](|base|Polynomial/examples/JacobiGradientEvalAll__test_3.F90)
+!   with `alpha + beta = -1`
 !
 ! See also: [[JacobiGradientEvalAll1]]
 
@@ -1427,17 +1473,25 @@ END INTERFACE JacobiGradientEvalAll_
 !
 ! If `n < 0`, the result has no columns.
 !
+! Changes:
+!   2026-12-08: use the derivative identity; this fixes NaN for
+!   `alpha + beta = -1`.
+!
 ! Returns:
 !   ans : REAL(DFP) - matrix of size `SIZE(x)` by `n+1`
 !
 ! Formula:
-!   $$ans_{i,j+1}=\frac{d}{dx}P_j^{(\alpha,\beta)}(x_i),\quad 0\le j\le n$$
+!   $$ans_{i,j+1}=\frac{d}{dx}P_j^{(\alpha,\beta)}(x_i)
+!   =\frac{j+\alpha+\beta+1}{2}P_{j-1}^{(\alpha+1,\beta+1)}(x_i),
+!   \quad 0\le j\le n$$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/JacobiGradientEvalAll_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiGradientEvalAll_test_2.F90)
 !   with `alpha /= beta` and `alpha = beta = -0.5`
+! - [test 3](|base|Polynomial/examples/JacobiGradientEvalAll_test_3.F90)
+!   with `alpha + beta = -1`
 !
 ! See also: [[JacobiGradientEvalAll1]], [[JacobiGradientEvalAll1_]]
 
@@ -1481,14 +1535,22 @@ END INTERFACE JacobiGradientEvalAll
 ! does not check this.
 ! @endnote
 !
+! Changes:
+!   2026-12-08: use the derivative identity; this fixes NaN for
+!   `alpha + beta = -1`.
+!
 ! Formula:
-!   $$ans_{i,j+1}=\frac{d}{dx}P_j^{(\alpha,\beta)}(x_i),\quad 0\le j\le n$$
+!   $$ans_{i,j+1}=\frac{d}{dx}P_j^{(\alpha,\beta)}(x_i)
+!   =\frac{j+\alpha+\beta+1}{2}P_{j-1}^{(\alpha+1,\beta+1)}(x_i),
+!   \quad 0\le j\le n$$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/JacobiGradientEvalAll__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiGradientEvalAll__test_2.F90)
 !   with larger storage and `alpha /= beta`
+! - [test 3](|base|Polynomial/examples/JacobiGradientEvalAll__test_3.F90)
+!   with `alpha + beta = -1`
 !
 ! See also: [[JacobiGradientEvalAll2]], [[JacobiGradientEvalAll1_]]
 
@@ -1525,8 +1587,7 @@ END INTERFACE JacobiGradientEvalAll_
 ! multiplied by its coefficient in `coeff`.
 !
 ! @warning
-! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
-! without setting the result. The result then has no meaning.
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -1573,8 +1634,7 @@ END INTERFACE JacobiGradientEvalSum
 ! `n`, each multiplied by its coefficient in `coeff`.
 !
 ! @warning
-! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
-! without setting the result. The result then has no meaning.
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -1621,11 +1681,11 @@ END INTERFACE JacobiGradientEvalSum
 ! expansion is the sum of the Jacobi polynomials of degree 0 to `n`, each
 ! multiplied by its coefficient in `coeff`.
 !
-! If `k > n`, the result is zero.
+! If `k > n` or `k < 0`, the result is zero. If `k = 0`, the result is
+! the value of the expansion, from [[JacobiEvalSum]].
 !
 ! @warning
-! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
-! without setting the result. The result then has no meaning.
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -1638,6 +1698,8 @@ END INTERFACE JacobiGradientEvalSum
 !
 ! - [test 2](|base|Polynomial/examples/JacobiGradientEvalSum_test_2.F90)
 !   with one point, `k = 1`, `k = 2` and `k > n`
+! - [test 3](|base|Polynomial/examples/JacobiGradientEvalSum_test_3.F90)
+!   with `k = 0` and `k < 0`
 !
 ! See also: [[JacobiGradientEvalSum1]], [[JacobiGradientEvalSum4]]
 
@@ -1655,7 +1717,7 @@ INTERFACE JacobiGradientEvalSum
     REAL(DFP), INTENT(IN) :: coeff(0:n)
     !! coefficients `c_j`, indexed from 0 to `n`
     INTEGER(I4B), INTENT(IN) :: k
-    !! order of the derivative, `k >= 1`
+    !! order of the derivative; `k = 0` gives the sum itself
     REAL(DFP) :: ans
     !! value of the `k`th derivative of the expansion at `x`
   END FUNCTION JacobiGradientEvalSum3
@@ -1673,11 +1735,11 @@ END INTERFACE JacobiGradientEvalSum
 ! `x`. The expansion is the sum of the Jacobi polynomials of degree 0 to
 ! `n`, each multiplied by its coefficient in `coeff`.
 !
-! If `k > n`, every result is zero.
+! If `k > n` or `k < 0`, every result is zero. If `k = 0`, the result
+! is the value of the expansion, from [[JacobiEvalSum]].
 !
 ! @warning
-! If `alpha <= -1`, `beta <= -1` or `n < 0`, the function returns
-! without setting the result. The result then has no meaning.
+! If `alpha <= -1`, `beta <= -1` or `n < 0`, the result is 0.
 ! @endwarning
 !
 ! Returns:
@@ -1690,6 +1752,8 @@ END INTERFACE JacobiGradientEvalSum
 !
 ! - [test 2](|base|Polynomial/examples/JacobiGradientEvalSum_test_2.F90)
 !   with `k = 1`, `k = 2` and `k > n`
+! - [test 3](|base|Polynomial/examples/JacobiGradientEvalSum_test_3.F90)
+!   with `k = 0` and `k < 0`
 !
 ! See also: [[JacobiGradientEvalSum2]], [[JacobiGradientEvalSum3]]
 
@@ -1707,7 +1771,7 @@ INTERFACE JacobiGradientEvalSum
     REAL(DFP), INTENT(IN) :: coeff(0:n)
     !! coefficients `c_j`, indexed from 0 to `n`
     INTEGER(I4B), INTENT(IN) :: k
-    !! order of the derivative, `k >= 1`
+    !! order of the derivative; `k = 0` gives the sum itself
     REAL(DFP) :: ans(SIZE(x))
     !! derivative values, `ans(i)` is the value at `x(i)`
   END FUNCTION JacobiGradientEvalSum4
@@ -2150,6 +2214,11 @@ END INTERFACE JacobiInvTransform
 ! The derivative has degree `n - 1`, so the last entry `ans(n)` is
 ! always zero.
 ! If `n` is 0, the result is zero.
+! The function also works for `alpha + beta = -1`.
+!
+! Changes:
+!   2026-12-08: use the simplified coefficient for degree 0; this fixes
+!   NaN for `alpha + beta = -1`.
 !
 ! Returns:
 !   ans : REAL(DFP) - derivative coefficients, indexed from 0 to `n`
@@ -2161,6 +2230,8 @@ END INTERFACE JacobiInvTransform
 !
 ! - [test 1](|base|Polynomial/examples/JacobiGradientCoeff_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiGradientCoeff_test_2.F90)
+! - [test 3](|base|Polynomial/examples/JacobiGradientCoeff_test_3.F90)
+!   with `alpha + beta = -1` and `n = 3`
 !
 ! See also: [[JacobiTransform]], [[JacobiInvTransform]]
 

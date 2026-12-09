@@ -84,6 +84,11 @@ PUBLIC :: OrthogonalLaplacianEvalAll
 ! size, `n + 1`, where `n` is the highest degree in the series.
 ! @endnote
 !
+! If `c` is empty, the series is empty and the function returns 0.
+!
+! Changes:
+!   2026-12-08: An empty `c` gives 0. Before, it read out of bounds.
+!
 ! Returns:
 !   ans : REAL(DFP) - series value at `x`
 !
@@ -94,6 +99,8 @@ PUBLIC :: OrthogonalLaplacianEvalAll
 !
 ! - [test 2](|base|Polynomial/examples/Clenshaw_test_2.F90)
 !   includes the scalar and array versions
+! - [test 3](|base|Polynomial/examples/Clenshaw_test_3.F90)
+!   empty series
 !
 ! See also: [[ChebClenshaw]]
 
@@ -137,6 +144,11 @@ END INTERFACE Clenshaw
 ! size, `n + 1`, where `n` is the highest degree in the series.
 ! @endnote
 !
+! If `c` is empty, the series is empty and the function returns zeros.
+!
+! Changes:
+!   2026-12-08: An empty `c` gives zeros. Before, it read out of bounds.
+!
 ! Returns:
 !   ans : REAL(DFP) - series value at each point, size `SIZE(x)`
 !
@@ -147,6 +159,8 @@ END INTERFACE Clenshaw
 !
 ! - [test 1](|base|Polynomial/examples/Clenshaw_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/Clenshaw_test_2.F90)
+! - [test 3](|base|Polynomial/examples/Clenshaw_test_3.F90)
+!   empty series
 !
 ! See also: [[ChebClenshaw]]
 
@@ -186,6 +200,11 @@ END INTERFACE Clenshaw
 !
 ! This is the scalar version of `Clenshaw` with two arguments.
 !
+! If `c` is empty, the series is empty and the function returns 0.
+!
+! Changes:
+!   2026-12-08: An empty `c` gives 0. Before, it read out of bounds.
+!
 ! Returns:
 !   ans : REAL(DFP) - series value at `x`
 !
@@ -196,6 +215,8 @@ END INTERFACE Clenshaw
 !
 ! - [test 2](|base|Polynomial/examples/Clenshaw_test_2.F90)
 !   includes the scalar and array versions
+! - [test 3](|base|Polynomial/examples/Clenshaw_test_3.F90)
+!   empty series
 !
 ! See also: [[ChebClenshaw]]
 
@@ -228,6 +249,11 @@ END INTERFACE Clenshaw
 ! This is the array version of `Clenshaw` with two arguments.
 ! The generic name `ChebClenshaw` selects the same procedure.
 !
+! If `c` is empty, the series is empty and the function returns zeros.
+!
+! Changes:
+!   2026-12-08: An empty `c` gives zeros. Before, it read out of bounds.
+!
 ! Returns:
 !   ans : REAL(DFP) - series value at each point, size `SIZE(x)`
 !
@@ -239,6 +265,8 @@ END INTERFACE Clenshaw
 ! - [test 1](|base|Polynomial/examples/ChebClenshaw_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/Clenshaw_test_2.F90)
 !   includes the scalar and array versions
+! - [test 3](|base|Polynomial/examples/Clenshaw_test_3.F90)
+!   empty series
 !
 ! See also: [[ChebClenshaw]]
 
@@ -339,9 +367,18 @@ END INTERFACE JacobiMatrix
 ! @endnote
 !
 ! @warning
-! For any other value of `orthopol`, the function does nothing and `ans`
-! is undefined.
+! For any other value of `orthopol`, the function returns zeros. It also
+! returns zeros for `Jacobi` without `alpha` or `beta`, and for
+! `Ultraspherical` without `lambda`. It prints no message.
 ! @endwarning
+!
+! For `n < 0`, the result has no columns.
+!
+! Changes:
+!   2026-12-08: An unknown family or a missing parameter gives zeros.
+!   Before, it gave undefined values or a crash.
+!   2026-12-08: `Monomial` with `n < 0` gives an empty result. Before,
+!   it wrote out of bounds.
 !
 ! Returns:
 !   ans : REAL(DFP) - values, size `SIZE(x)` by `n + 1`
@@ -356,6 +393,10 @@ END INTERFACE JacobiMatrix
 !   all families except `Jacobi`
 ! - [test 3](|base|Polynomial/examples/EvalAllOrthopol_test_3.F90)
 !   `Jacobi`
+! - [test 4](|base|Polynomial/examples/EvalAllOrthopol_test_4.F90)
+!   unknown family and missing parameters
+! - [test 5](|base|Polynomial/examples/EvalAllOrthopol_test_5.F90)
+!   `Monomial` with `n < 0`
 !
 ! See also: [[EvalAllOrthopol_]], [[GradientEvalAllOrthopol]]
 
@@ -392,8 +433,7 @@ END INTERFACE
 ! for point `x(i)`. Column `j` is for the function of degree `j - 1`.
 !
 ! This routine does not allocate. The caller sets the size of `ans`.
-! Other entries of `ans` stay unchanged, except for `Ultraspherical`.
-! That family first sets all of `ans` to zero.
+! Other entries of `ans` stay unchanged.
 !
 ! `orthopol` selects the family. It is a component of `poly`, which is
 ! `TypePolynomialOpt` from `BaseType`. The families are `Monomial`,
@@ -407,9 +447,20 @@ END INTERFACE
 !
 ! @warning
 ! `ans` must have at least `SIZE(x)` rows and `n + 1` columns.
-! For any other value of `orthopol`, the routine does nothing. Then
-! `nrow` and `ncol` are undefined.
+! For any other value of `orthopol`, the routine sets `nrow` and `ncol`
+! to 0 and does not change `ans`. It does the same for `Jacobi` without
+! `alpha` or `beta`, and for `Ultraspherical` without `lambda`. It
+! prints no message.
 ! @endwarning
+!
+! For `n < 0`, every family sets `nrow` and `ncol` to 0 and does not
+! change `ans`.
+!
+! Changes:
+!   2026-12-08: An unknown family or a missing parameter sets `nrow` and
+!   `ncol` to 0. Before, they were undefined or the routine crashed.
+!   2026-12-08: `Monomial` with `n < 0` sets `nrow` and `ncol` to 0.
+!   Before, it wrote out of bounds.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_{j-1}(x_i) $$
@@ -419,6 +470,10 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/EvalAllOrthopol__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/EvalAllOrthopol_test_2.F90)
 !   checks `nrow`, `ncol` and the unused part of a larger `ans`
+! - [test 4](|base|Polynomial/examples/EvalAllOrthopol_test_4.F90)
+!   unknown family and missing parameters give `nrow = ncol = 0`
+! - [test 5](|base|Polynomial/examples/EvalAllOrthopol_test_5.F90)
+!   `Monomial` with `n < 0` gives `nrow = ncol = 0`
 !
 ! See also: [[EvalAllOrthopol]]
 
@@ -469,9 +524,14 @@ END INTERFACE
 ! @endnote
 !
 ! @warning
-! For any other value of `orthopol`, the function does nothing and `ans`
-! is undefined.
+! For any other value of `orthopol`, the function returns zeros. It also
+! returns zeros for `Jacobi` without `alpha` or `beta`, and for
+! `Ultraspherical` without `lambda`. It prints no message.
 ! @endwarning
+!
+! Changes:
+!   2026-12-08: An unknown family or a missing parameter gives zeros.
+!   Before, it gave undefined values or a crash.
 !
 ! Returns:
 !   ans : REAL(DFP) - derivatives, size `SIZE(x)` by `n + 1`
@@ -483,6 +543,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/GradientEvalAllOrthopol_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/GradientEvalAllOrthopol_test_2.F90)
+! - [test 3](|base|Polynomial/examples/GradientEvalAllOrthopol_test_3.F90)
+!   unknown family and missing parameters
 !
 ! See also: [[EvalAllOrthopol]]
 
@@ -534,9 +596,17 @@ END INTERFACE
 ! @endnote
 !
 ! @warning
-! For any other value of `orthopol`, the routine does nothing. Then `ans`,
-! `nrow` and `ncol` are undefined.
+! For any other value of `orthopol`, the routine sets `nrow` and `ncol`
+! to 0 and does not change `ans`. It does the same for `Jacobi` without
+! `alpha` or `beta`, and for `Ultraspherical` without `lambda`. It
+! prints no message.
 ! @endwarning
+!
+! Changes:
+!   2026-12-08: An unknown family or a missing parameter sets `nrow` and
+!   `ncol` to 0. Before, they were undefined or the routine crashed.
+!   2026-12-08: `Monomial` with `n < 0` sets `nrow` and `ncol` to 0,
+!   as the other families do.
 !
 ! Formula:
 !   $$ ans_{ij} = \frac{d \phi_{j-1}}{dx}(x_i) $$
@@ -546,6 +616,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/GradientEvalAllOrthopol__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/GradientEvalAllOrthopol_test_2.F90)
 !   checks `nrow`, `ncol` and the unused part of a larger `ans`
+! - [test 3](|base|Polynomial/examples/GradientEvalAllOrthopol_test_3.F90)
+!   unknown family and missing parameters give `nrow = ncol = 0`
 !
 ! See also: [[GradientEvalAllOrthopol]]
 
@@ -584,19 +656,26 @@ END INTERFACE
 ! `xij`. Row `i` is for point `i`. Column `j` is for basis function `j`.
 !
 ! The element can be `Line`, `Triangle`, `Quadrangle`, `Tetrahedron` or
-! `Hexahedron`. For any other `elemType`, the function reports an error
-! and does not set the values of `ans`. This includes names of higher
-! order elements, such as `Line3`.
+! `Hexahedron`. The function uses the topology of `elemType`, so names
+! of higher order elements, such as `Line3` or `Triangle6`, also work.
+! For any other topology, the function reports an error and returns an
+! array of size 0 by 0.
 !
 ! @note
 ! `basisType`, `alpha`, `beta` and `lambda` are not used for `Triangle`
 ! and `Tetrahedron`.
 ! @endnote
 !
-! @warning
-! The function ignores `domainName` for `Quadrangle` and `Hexahedron`.
-! For these elements, `xij` must lie in the biunit domain.
-! @endwarning
+! For `Quadrangle` and `Hexahedron`, the function checks only the first
+! letter of `domainName`, in any case. `"UNIT"` means the domain
+! [0, 1] in each axis. The function maps the points to [-1, 1] first.
+! Any other name means the biunit domain [-1, 1].
+!
+! Changes:
+!   2026-12-08: `Quadrangle` and `Hexahedron` use `domainName`.
+!   Before, they took every point as biunit.
+!   2026-12-08: Names of higher order elements work. An unsupported
+!   element gives an empty array. Before, both gave undefined values.
 !
 ! Returns:
 !   ans : REAL(DFP) - basis values, size `SIZE(xij, 2)` by number of
@@ -610,7 +689,10 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/OrthogonalEvalAll_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/OrthogonalEvalAll_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/OrthogonalEvalAll_test_3.F90)
+!   on the unit quadrangle and unit hexahedron
 ! - [test 4](|base|Polynomial/examples/OrthogonalEvalAll_test_4.F90)
+! - [test 6](|base|Polynomial/examples/OrthogonalEvalAll_test_6.F90)
+!   higher order element names and an unsupported element
 !
 ! See also: [[OrthogonalEvalAll_]]
 
@@ -652,9 +734,10 @@ END INTERFACE
 ! Column `j` is for basis function `j`.
 !
 ! The element can be `Line`, `Triangle`, `Quadrangle`, `Tetrahedron` or
-! `Hexahedron`. For any other `elemType`, the routine reports an error.
-! Then it does not set `ans`, `nrow` and `ncol`. This includes names of
-! higher order elements, such as `Line3`.
+! `Hexahedron`. The routine uses the topology of `elemType`, so names of
+! higher order elements, such as `Line3` or `Triangle6`, also work.
+! For any other topology, the routine reports an error. Then it sets
+! `nrow` and `ncol` to 0 and does not change `ans`.
 !
 ! The routine sets `nrow` and `ncol` to the size of the block it wrote.
 !
@@ -665,10 +748,16 @@ END INTERFACE
 ! and `Tetrahedron`.
 ! @endnote
 !
-! @warning
-! The routine ignores `domainName` for `Quadrangle` and `Hexahedron`.
-! For these elements, `xij` must lie in the biunit domain.
-! @endwarning
+! For `Quadrangle` and `Hexahedron`, the routine checks only the first
+! letter of `domainName`, in any case. `"UNIT"` means the domain
+! [0, 1] in each axis. The routine maps the points to [-1, 1] first.
+! Any other name means the biunit domain [-1, 1].
+!
+! Changes:
+!   2026-12-08: `Quadrangle` and `Hexahedron` use `domainName`.
+!   Before, they took every point as biunit.
+!   2026-12-08: Names of higher order elements work. An unsupported
+!   element sets `nrow` and `ncol` to 0. Before, they were undefined.
 !
 ! Formula:
 !   $$ ans_{ij} = \phi_j(x_i) $$
@@ -678,6 +767,10 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/OrthogonalEvalAll__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/OrthogonalEvalAll_test_2.F90)
 !   checks `nrow`, `ncol` and the unused part of a larger `ans`
+! - [test 5](|base|Polynomial/examples/OrthogonalEvalAll_test_5.F90)
+!   unit quadrangle with `domainName="unit"`
+! - [test 6](|base|Polynomial/examples/OrthogonalEvalAll_test_6.F90)
+!   `Quadrangle9` and an unsupported element
 !
 ! See also: [[OrthogonalEvalAll]]
 
@@ -722,24 +815,32 @@ END INTERFACE
 ! function `j` along axis `k` at point `i`.
 !
 ! The element can be `Line`, `Triangle`, `Quadrangle`, `Tetrahedron` or
-! `Hexahedron`. For any other `elemType`, the function reports an error
-! and does not set the values of `ans`. This includes names of higher
-! order elements, such as `Line3`.
+! `Hexahedron`. The function uses the topology of `elemType`, so names
+! of higher order elements, such as `Line3` or `Triangle6`, also work.
+! For any other topology, the function reports an error and returns an
+! array of size 0 by 0 by 0.
 !
 ! @note
 ! `basisType`, `alpha`, `beta` and `lambda` are not used for `Triangle`
 ! and `Tetrahedron`.
 ! @endnote
 !
-! @warning
-! The function ignores `domainName` for `Quadrangle` and `Hexahedron`.
-! For these elements, `xij` must lie in the biunit domain.
-! @endwarning
+! For `Quadrangle` and `Hexahedron`, the function checks only the first
+! letter of `domainName`, in any case. `"UNIT"` means the domain
+! [0, 1] in each axis. The function maps the points to [-1, 1] first.
+! Then it multiplies the gradients by 2. Any other name means the
+! biunit domain [-1, 1].
 !
 ! @warning
 ! The function ignores `alpha`, `beta` and `lambda` for `Line`.
 ! Do not use the Jacobi and ultraspherical families there.
 ! @endwarning
+!
+! Changes:
+!   2026-12-08: `Quadrangle` and `Hexahedron` use `domainName`.
+!   Before, they took every point as biunit.
+!   2026-12-08: Names of higher order elements work. An unsupported
+!   element gives an empty array. Before, both gave undefined values.
 !
 ! Returns:
 !   ans : REAL(DFP) - gradients, size `SIZE(xij, 2)` by number of basis
@@ -752,6 +853,10 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_2.F90)
+! - [test 3](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_3.F90)
+!   on the unit quadrangle and unit hexahedron
+! - [test 4](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_4.F90)
+!   higher order element names and an unsupported element
 !
 ! See also: [[OrthogonalGradientEvalAll_]]
 
@@ -794,9 +899,10 @@ END INTERFACE
 ! at point `i`.
 !
 ! The element can be `Line`, `Triangle`, `Quadrangle`, `Tetrahedron` or
-! `Hexahedron`. For any other `elemType`, the routine reports an error.
-! Then it does not set `ans`, `dim1`, `dim2` and `dim3`. This includes
-! names of higher order elements, such as `Line3`.
+! `Hexahedron`. The routine uses the topology of `elemType`, so names of
+! higher order elements, such as `Line3` or `Triangle6`, also work.
+! For any other topology, the routine reports an error. Then it sets
+! `dim1`, `dim2` and `dim3` to 0 and does not change `ans`.
 !
 ! The routine sets `dim1`, `dim2` and `dim3` to the size of the block it
 ! wrote.
@@ -809,10 +915,17 @@ END INTERFACE
 ! and `Tetrahedron`.
 ! @endnote
 !
-! @warning
-! The routine ignores `domainName` for `Quadrangle` and `Hexahedron`.
-! For these elements, `xij` must lie in the biunit domain.
-! @endwarning
+! For `Quadrangle` and `Hexahedron`, the routine checks only the first
+! letter of `domainName`, in any case. `"UNIT"` means the domain
+! [0, 1] in each axis. The routine maps the points to [-1, 1] first.
+! Then it multiplies the gradients by 2. Any other name means the
+! biunit domain [-1, 1].
+!
+! Changes:
+!   2026-12-08: `Quadrangle` and `Hexahedron` use `domainName`.
+!   Before, they took every point as biunit.
+!   2026-12-08: Names of higher order elements work. An unsupported
+!   element sets the dimensions to 0. Before, they were undefined.
 !
 ! @warning
 ! The routine ignores `alpha`, `beta` and `lambda` for `Line`.
@@ -827,6 +940,10 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/OrthogonalGradientEvalAll__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_2.F90)
 !   checks the dimensions and the unused part of a larger `ans`
+! - [test 3](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_3.F90)
+!   on the unit quadrangle and unit hexahedron
+! - [test 4](|base|Polynomial/examples/OrthogonalGradientEvalAll_test_4.F90)
+!   an unsupported element sets the dimensions to 0
 !
 ! See also: [[OrthogonalGradientEvalAll]]
 
@@ -885,6 +1002,14 @@ END INTERFACE
 ! `orthopol`, the function does not set `ans`.
 ! @endwarning
 !
+! For an unknown family, the function returns zeros. It also returns
+! zeros for `Jacobi` without `alpha` or `beta`, and for `Ultraspherical`
+! without `lambda`. It prints no message.
+!
+! Changes:
+!   2026-12-08: An unknown family or a missing parameter gives zeros.
+!   Before, it gave undefined values or a crash.
+!
 ! Returns:
 !   ans : REAL(DFP) - second derivatives, size `SIZE(x)` by `n + 1`
 !
@@ -895,6 +1020,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_2.F90)
+! - [test 3](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_3.F90)
+!   unknown family and missing parameters
 !
 ! See also: [[LaplacianEvalAllOrthopol_]]
 
@@ -946,9 +1073,20 @@ END INTERFACE
 ! @endnote
 !
 ! @warning
-! Only `Monomial` has a working Laplacian. For all other values of
-! `orthopol`, the routine does not set `ans`, `nrow` and `ncol`.
+! Only `Monomial` has a working Laplacian. For the other families, the
+! routine does not set `ans`.
 ! @endwarning
+!
+! For an unknown family, the routine sets `nrow` and `ncol` to 0 and does
+! not change `ans`. It does the same for `Jacobi` without `alpha` or
+! `beta`, and for `Ultraspherical` without `lambda`. It prints no
+! message.
+!
+! Changes:
+!   2026-12-08: An unknown family or a missing parameter sets `nrow` and
+!   `ncol` to 0. Before, they were undefined or the routine crashed.
+!   2026-12-08: `Monomial` with `n < 0` sets `nrow` and `ncol` to 0,
+!   as the other families do.
 !
 ! Formula:
 !   $$ ans_{ij} = \frac{d^2 \phi_{j-1}}{dx^2}(x_i) $$
@@ -958,6 +1096,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/LaplacianEvalAllOrthopol__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_2.F90)
 !   checks `nrow`, `ncol` and the unused part of a larger `ans`
+! - [test 3](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_3.F90)
+!   unknown family and missing parameters give `nrow = ncol = 0`
 !
 ! See also: [[LaplacianEvalAllOrthopol]]
 
@@ -996,9 +1136,13 @@ END INTERFACE
 ! `order` at the points `xij`. Row `i` is for point `i`. Column `j` is
 ! for basis function `j`.
 !
-! The function works only for the `Line` element. For any other
-! `elemType`, it does not set the values of `ans`. A debug build reports
-! an error and stops.
+! The function works only for the `Line` topology, so `Line3` and other
+! line names also work. For any other topology, it reports an error and
+! returns an array of size 0 by 0.
+!
+! Changes:
+!   2026-12-08: Names of higher order lines work. Another topology gives
+!   an empty array. Before, both gave undefined values.
 !
 ! @warning
 ! Only `poly%Monomial` has a working Laplacian. For the other families,
@@ -1018,6 +1162,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/OrthogonalLaplacianEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/OrthogonalLaplacianEvalAll_test_2.F90)
+!   `Line3` and an unsupported element
 !
 ! See also: [[OrthogonalLaplacianEvalAll_]]
 
@@ -1061,9 +1207,13 @@ END INTERFACE
 ! The routine sets `nrow` and `ncol` to the size of the block it wrote.
 ! The rest of `ans` is not changed.
 !
-! The routine works only for the `Line` element. For any other
-! `elemType`, it does not set `ans`, `nrow` and `ncol`. A debug build
-! reports an error and stops.
+! The routine works only for the `Line` topology, so `Line3` and other
+! line names also work. For any other topology, it reports an error.
+! Then it sets `nrow` and `ncol` to 0 and does not change `ans`.
+!
+! Changes:
+!   2026-12-08: Names of higher order lines work. Another topology sets
+!   `nrow` and `ncol` to 0. Before, they were undefined.
 !
 ! @note
 ! `ans` must have at least `SIZE(xij, 2)` rows and `order + 1` columns.
@@ -1084,6 +1234,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/OrthogonalLaplacianEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/OrthogonalLaplacianEvalAll_test_2.F90)
+!   an unsupported element sets `nrow` and `ncol` to 0
 !
 ! See also: [[OrthogonalLaplacianEvalAll]]
 
