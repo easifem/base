@@ -306,8 +306,9 @@ END INTERFACE
 !    `[1, 1, 1]`.
 !
 ! @note
-! In debug builds, `faceOrder` and `faceOrient` need at least three rows
-! for Triangle and Quadrangle. With fewer rows the routine prints an error.
+! In debug builds, the routine checks the sizes in the list above.
+! `faceOrder` and `faceOrient` need one row. If an array is missing or
+! too short, the routine prints an error and returns.
 ! @endnote
 !
 ! @note
@@ -405,8 +406,9 @@ END INTERFACE
 !    `[1, 1, 1]`.
 !
 ! @note
-! In debug builds, `faceOrder` and `faceOrient` need at least three rows
-! for Triangle and Quadrangle. With fewer rows the routine prints an error.
+! In debug builds, the routine checks the sizes in the list above.
+! `faceOrder` and `faceOrient` need one row. If an array is missing or
+! too short, the routine prints an error and returns.
 ! @endnote
 !
 ! @note
@@ -425,6 +427,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalEvalAll__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/HierarchicalEvalAll__test_2.F90)
+! - [test 3](|base|Polynomial/examples/HierarchicalEvalAll__test_3.F90)
 !
 ! See also: [[HierarchicalEvalAll]], [[HierarchicalGradientEvalAll_]]
 
@@ -507,8 +510,9 @@ END INTERFACE
 !    `[1, 1, 1]`.
 !
 ! @note
-! In debug builds, `faceOrder` and `faceOrient` need at least three rows
-! for Triangle and Quadrangle. With fewer rows the routine prints an error.
+! In debug builds, the routine checks the sizes in the list above.
+! `faceOrder` and `faceOrient` need one row. If an array is missing or
+! too short, the routine prints an error and returns.
 ! @endnote
 !
 ! @note
@@ -610,8 +614,9 @@ END INTERFACE
 !    `[1, 1, 1]`.
 !
 ! @note
-! In debug builds, `faceOrder` and `faceOrient` need at least three rows
-! for Triangle and Quadrangle. With fewer rows the routine prints an error.
+! In debug builds, the routine checks the sizes in the list above.
+! `faceOrder` and `faceOrient` need one row. If an array is missing or
+! too short, the routine prints an error and returns.
 ! @endnote
 !
 ! @note
@@ -654,7 +659,7 @@ INTERFACE
     !! `dim1` is the number of points, `SIZE(xij, 2)`.
     !! `dim2` is the number of basis functions.
     !! `dim3` is the number of coordinate directions.
-    !! They are not set if the element is not supported.
+    !! All three are zero if the element is not supported.
     CHARACTER(*), INTENT(IN) :: domainName
     !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)

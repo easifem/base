@@ -622,8 +622,14 @@ SUBROUTINE check_error_2d(ierr, tface, routine, cellOrder, &
 
   LOGICAL(LGT) :: isok
   CHARACTER(:), ALLOCATABLE :: errmsg
+  INTEGER(I4B) :: ncellOrder, ncellOrient
 
   ierr = 0
+
+  ! Triangle (tface = 3) reads cellOrder(1) and cellOrient(1:2).
+  ! Quadrangle (tface = 4) reads cellOrder(1:2) and cellOrient(1:3).
+  ncellOrder = tface - 2
+  ncellOrient = tface - 1
 
   isok = PRESENT(cellOrder)
   IF (.NOT. isok) THEN
@@ -633,10 +639,26 @@ SUBROUTINE check_error_2d(ierr, tface, routine, cellOrder, &
     RETURN
   END IF
 
+  isok = SIZE(cellOrder) .GE. ncellOrder
+  IF (.NOT. isok) THEN
+    ierr = ierr - 1
+    errmsg = "size of cellOrder is too small for the element"
+    CALL print_error
+    RETURN
+  END IF
+
   isok = PRESENT(cellOrient)
   IF (.NOT. isok) THEN
     ierr = ierr - 1
     errmsg = "cellOrient is not present"
+    CALL print_error
+    RETURN
+  END IF
+
+  isok = SIZE(cellOrient) .GE. ncellOrient
+  IF (.NOT. isok) THEN
+    ierr = ierr - 1
+    errmsg = "size of cellOrient is too small for the element"
     CALL print_error
     RETURN
   END IF
@@ -657,10 +679,10 @@ SUBROUTINE check_error_2d(ierr, tface, routine, cellOrder, &
     RETURN
   END IF
 
-  isok = SIZE(faceOrder, 1) .GE. 3_I4B
+  isok = SIZE(faceOrder, 1) .GE. 1_I4B
   IF (.NOT. isok) THEN
     ierr = ierr - 1
-    errmsg = "rowsize of faceOrder should be at least 3"
+    errmsg = "rowsize of faceOrder should be at least 1"
     CALL print_error
     RETURN
   END IF
@@ -673,10 +695,10 @@ SUBROUTINE check_error_2d(ierr, tface, routine, cellOrder, &
     RETURN
   END IF
 
-  isok = SIZE(faceOrient, 1) .GE. 3
+  isok = SIZE(faceOrient, 1) .GE. 1
   IF (.NOT. isok) THEN
     ierr = ierr - 1
-    errmsg = "rowsize of faceOrient should be at least 3"
+    errmsg = "rowsize of faceOrient should be at least 1"
     CALL print_error
     RETURN
   END IF
