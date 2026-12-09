@@ -1577,10 +1577,11 @@ END INTERFACE
 ! Entry `k + 1` of `ans` belongs to the polynomial of degree `k`.
 ! The second derivative is zero for degrees 0 and 1.
 !
-! @warning
-! The implementation body is currently empty. The routine returns no
-! defined values until it is written.
-! @endwarning
+! For `k >= 2`, the second derivative is a scaled Legendre derivative:
+! $$ \phi_k'' = \sqrt{(2k - 1) / 2} \, P_{k-1}' $$
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP)(n + 1) - second derivatives at `x`
@@ -1621,10 +1622,11 @@ END INTERFACE LobattoLaplacianEvalAll
 ! It does not change the entries of `ans` after `tsize`.
 ! The second derivative is zero for degrees 0 and 1.
 !
-! @warning
-! The implementation body is currently empty. The routine returns no
-! defined values until it is written.
-! @endwarning
+! For `k >= 2`, the second derivative is a scaled Legendre derivative:
+! $$ \phi_k'' = \sqrt{(2k - 1) / 2} \, P_{k-1}' $$
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
 !   $$ ans_{k+1} = \phi_k''(x), \quad k = 0, 1, \ldots, n $$
@@ -1663,10 +1665,11 @@ END INTERFACE LobattoLaplacianEvalAll_
 ! Column `k + 1` belongs to the polynomial of degree `k`.
 ! The second derivative is zero for degrees 0 and 1.
 !
-! @warning
-! The implementation body is currently empty. The routine returns no
-! defined values until it is written.
-! @endwarning
+! For `k >= 2`, the second derivative is a scaled Legendre derivative:
+! $$ \phi_k'' = \sqrt{(2k - 1) / 2} \, P_{k-1}' $$
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP)(SIZE(x), n + 1) - second derivatives at the points
@@ -1708,10 +1711,11 @@ END INTERFACE LobattoLaplacianEvalAll
 ! It does not change the entries of `ans` outside these ranges.
 ! The second derivative is zero for degrees 0 and 1.
 !
-! @warning
-! The implementation body is currently empty. The routine returns no
-! defined values until it is written.
-! @endwarning
+! For `k >= 2`, the second derivative is a scaled Legendre derivative:
+! $$ \phi_k'' = \sqrt{(2k - 1) / 2} \, P_{k-1}' $$
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
 !   $$ ans_{i,k+1} = \phi_k''(x_i), \quad k = 0, 1, \ldots, n $$
@@ -1749,10 +1753,11 @@ END INTERFACE LobattoLaplacianEvalAll_
 ! at the point `x`.
 ! The result is zero for `n` equal to 0 or 1.
 !
-! @warning
-! The implementation body is currently empty. The routine returns no
-! defined value until it is written.
-! @endwarning
+! For `n >= 2`, the second derivative is a scaled Legendre derivative:
+! $$ \phi_n'' = \sqrt{(2n - 1) / 2} \, P_{n-1}' $$
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP) - second derivative at `x`
@@ -1792,10 +1797,11 @@ END INTERFACE LobattoLaplacianEval
 ! Entry `i` of the result belongs to the point `x(i)`.
 ! The result is zero for `n` equal to 0 or 1.
 !
-! @warning
-! The implementation body is currently empty. The routine returns no
-! defined values until it is written.
-! @endwarning
+! For `k >= 2`, the second derivative is a scaled Legendre derivative:
+! $$ \phi_k'' = \sqrt{(2k - 1) / 2} \, P_{k-1}' $$
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP)(SIZE(x)) - second derivative at each point

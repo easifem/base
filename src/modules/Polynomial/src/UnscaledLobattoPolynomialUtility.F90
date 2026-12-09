@@ -741,29 +741,27 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of unscaled Lobatto polynomials.
 !
-! Placeholder for the second derivatives of the polynomials of degree 0
-! to `n` at the point `x`. The body is empty, so it computes nothing.
+! Computes the second derivatives of the polynomials of degree 0 to `n`
+! at the point `x`. Entry `k + 1` belongs to degree `k`.
 !
-! @warning
-! Do not call this function. It never sets `ans`, so the result is
-! undefined.
-! @endwarning
+! The second derivative of degree 0 and 1 is zero.
 !
-! To get second derivatives today, difference the output of
-! `UnscaledLobattoGradientEval`. The linked test does this.
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
-!   ans : REAL(DFP) - undefined, `n + 1` values
+!   ans : REAL(DFP) - second derivatives, `n + 1` values
 !
 ! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!   $$ \phi_k'' = P_{k-1}', \quad k \ge 2 $$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll_test_1.F90)
-!   gradient workaround; it does not call this function
+!   a finite difference of the gradient
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll_test_2.F90)
 !
 ! See also: [[UnscaledLobattoLaplacianEvalAll1_]]
 
@@ -774,7 +772,7 @@ INTERFACE UnscaledLobattoLaplacianEvalAll
     REAL(DFP), INTENT(IN) :: x
     !! evaluation point
     REAL(DFP) :: ans(1:n + 1)
-    !! undefined, one entry per degree 0 to `n`
+    !! second derivatives, one entry per degree 0 to `n`
   END FUNCTION UnscaledLobattoLaplacianEvalAll1
 END INTERFACE UnscaledLobattoLaplacianEvalAll
 
@@ -784,26 +782,26 @@ END INTERFACE UnscaledLobattoLaplacianEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of unscaled Lobatto polynomials.
 !
-! Placeholder for the second derivatives of the polynomials of degree 0
-! to `n` at the point `x`. The body is empty, so it computes nothing.
+! Computes the second derivatives of the polynomials of degree 0 to `n`
+! at the point `x`. Entry `k + 1` belongs to degree `k`.
 !
-! @warning
-! Do not call this subroutine. It never sets `ans` or `tsize`, so both
-! are undefined on return.
-! @endwarning
+! It writes `ans(1:tsize)` and does not change the rest of `ans`.
+! The second derivative of degree 0 and 1 is zero.
+! If `n < 0`, `tsize` is 0.
 !
-! To get second derivatives today, difference the output of
-! `UnscaledLobattoGradientEval`. The linked test does this.
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!   $$ \phi_k'' = P_{k-1}', \quad k \ge 2 $$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll__test_1.F90)
-!   gradient workaround; it does not call this subroutine
+!   a finite difference of the gradient
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll__test_2.F90)
 !
 ! See also: [[UnscaledLobattoLaplacianEvalAll1]]
 
@@ -814,9 +812,9 @@ INTERFACE UnscaledLobattoLaplacianEvalAll_
     REAL(DFP), INTENT(IN) :: x
     !! evaluation point
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! intended result, at least `n + 1` entries; never set
+    !! second derivatives, at least `n + 1` entries
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! intended number of entries (`n + 1`); never set
+    !! number of entries written, `n + 1`
   END SUBROUTINE UnscaledLobattoLaplacianEvalAll1_
 END INTERFACE UnscaledLobattoLaplacianEvalAll_
 
@@ -826,29 +824,28 @@ END INTERFACE UnscaledLobattoLaplacianEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of unscaled Lobatto polynomials.
 !
-! Placeholder for the second derivatives of the polynomials of degree 0
-! to `n` at each point of `x`. The body is empty, so it computes nothing.
+! Computes the second derivatives of the polynomials of degree 0 to `n`
+! at each point of `x`. Row `i` belongs to `x(i)`.
+! Column `k + 1` belongs to degree `k`.
 !
-! @warning
-! Do not call this function. It never sets `ans`, so the result is
-! undefined.
-! @endwarning
+! The second derivative of degree 0 and 1 is zero.
 !
-! To get second derivatives today, difference the output of
-! `UnscaledLobattoGradientEval`. The linked test does this.
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
-!   ans : REAL(DFP) - undefined, shape `SIZE(x)` by `n + 1`
+!   ans : REAL(DFP) - second derivatives, shape `SIZE(x)` by `n + 1`
 !
 ! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!   $$ \phi_k'' = P_{k-1}', \quad k \ge 2 $$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll_test_1.F90)
-!   gradient workaround; it does not call this function
+!   a finite difference of the gradient
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll_test_2.F90)
 !
 ! See also: [[UnscaledLobattoLaplacianEvalAll2_]]
 
@@ -859,7 +856,7 @@ INTERFACE UnscaledLobattoLaplacianEvalAll
     REAL(DFP), INTENT(IN) :: x(:)
     !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
-    !! undefined, one row per point and one column per degree
+    !! second derivatives, one row per point, one column per degree
   END FUNCTION UnscaledLobattoLaplacianEvalAll2
 END INTERFACE UnscaledLobattoLaplacianEvalAll
 
@@ -869,26 +866,27 @@ END INTERFACE UnscaledLobattoLaplacianEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of unscaled Lobatto polynomials.
 !
-! Placeholder for the second derivatives of the polynomials of degree 0
-! to `n` at each point of `x`. The body is empty, so it computes nothing.
+! Computes the second derivatives of the polynomials of degree 0 to `n`
+! at each point of `x`. Row `i` belongs to `x(i)`.
+! Column `k + 1` belongs to degree `k`.
 !
-! @warning
-! Do not call this subroutine. It never sets `ans`, `nrow` or `ncol`,
-! so all three are undefined on return.
-! @endwarning
+! It writes `ans(1:nrow, 1:ncol)` and does not change the rest of `ans`.
+! The second derivative of degree 0 and 1 is zero.
+! If `n < 0`, `nrow` and `ncol` are 0.
 !
-! To get second derivatives today, difference the output of
-! `UnscaledLobattoGradientEval`. The linked test does this.
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!   $$ \phi_k'' = P_{k-1}', \quad k \ge 2 $$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll__test_1.F90)
-!   gradient workaround; it does not call this subroutine
+!   a finite difference of the gradient
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoLaplacianEvalAll__test_2.F90)
 !
 ! See also: [[UnscaledLobattoLaplacianEvalAll2]]
 
@@ -900,11 +898,9 @@ INTERFACE UnscaledLobattoLaplacianEvalAll_
     REAL(DFP), INTENT(IN) :: x(:)
     !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! intended result, at least `SIZE(x)` rows and `n + 1` columns;
-    !! never set
+    !! second derivatives, at least `SIZE(x)` rows and `n + 1` columns
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! intended number of rows (`SIZE(x)`) and columns (`n + 1`);
-    !! never set
+    !! number of rows, `SIZE(x)`, and columns, `n + 1`, written
   END SUBROUTINE UnscaledLobattoLaplacianEvalAll2_
 END INTERFACE UnscaledLobattoLaplacianEvalAll_
 
@@ -914,29 +910,27 @@ END INTERFACE UnscaledLobattoLaplacianEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of unscaled Lobatto polynomials.
 !
-! Placeholder for the second derivative of the degree `n` polynomial at
-! the point `x`. The body is empty, so it computes nothing.
+! Computes the second derivative of the degree `n` polynomial at the
+! point `x`.
 !
-! @warning
-! Do not call this function. It never sets `ans`, so the result is
-! undefined.
-! @endwarning
+! The second derivative of degree 0 and 1 is zero.
 !
-! To get second derivatives today, difference the output of
-! `UnscaledLobattoGradientEval`. The linked test does this.
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
-!   ans : REAL(DFP) - undefined
+!   ans : REAL(DFP) - second derivative at `x`
 !
 ! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!   $$ \phi_k'' = P_{k-1}', \quad k \ge 2 $$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEval_test_1.F90)
-!   gradient workaround; it does not call this function
+!   a finite difference of the gradient
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoLaplacianEval_test_2.F90)
 
 INTERFACE UnscaledLobattoLaplacianEval
   MODULE PURE FUNCTION UnscaledLobattoLaplacianEval1(n, x) RESULT(ans)
@@ -945,7 +939,7 @@ INTERFACE UnscaledLobattoLaplacianEval
     REAL(DFP), INTENT(IN) :: x
     !! evaluation point
     REAL(DFP) :: ans
-    !! undefined
+    !! second derivative at `x`
   END FUNCTION UnscaledLobattoLaplacianEval1
 END INTERFACE UnscaledLobattoLaplacianEval
 !!
@@ -956,29 +950,27 @@ END INTERFACE UnscaledLobattoLaplacianEval
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of unscaled Lobatto polynomials.
 !
-! Placeholder for the second derivative of the degree `n` polynomial at
-! each point of `x`. The body is empty, so it computes nothing.
+! Computes the second derivative of the degree `n` polynomial at each
+! point of `x`.
 !
-! @warning
-! Do not call this function. It never sets `ans`, so the result is
-! undefined.
-! @endwarning
+! The second derivative of degree 0 and 1 is zero.
 !
-! To get second derivatives today, difference the output of
-! `UnscaledLobattoGradientEval`. The linked test does this.
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
-!   ans : REAL(DFP) - undefined, `SIZE(x)` values
+!   ans : REAL(DFP) - second derivatives, `SIZE(x)` values
 !
 ! Formula:
-! $$p_n''(x)\simeq\frac{p_n'(x+h)-p_n'(x-h)}{2h}$$
+!   $$ \phi_k'' = P_{k-1}', \quad k \ge 2 $$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/UnscaledLobattoLaplacianEval_test_1.F90)
-!   gradient workaround; it does not call this function
+!   a finite difference of the gradient
+! - [test 2](|base|Polynomial/examples/UnscaledLobattoLaplacianEval_test_2.F90)
 
 INTERFACE UnscaledLobattoLaplacianEval
   MODULE PURE FUNCTION UnscaledLobattoLaplacianEval2(n, x) RESULT(ans)
@@ -987,7 +979,7 @@ INTERFACE UnscaledLobattoLaplacianEval
     REAL(DFP), INTENT(IN) :: x(:)
     !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x))
-    !! undefined, one entry per point of `x`
+    !! second derivatives, one entry per point of `x`
   END FUNCTION UnscaledLobattoLaplacianEval2
 END INTERFACE UnscaledLobattoLaplacianEval
 

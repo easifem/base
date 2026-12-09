@@ -2084,25 +2084,26 @@ END INTERFACE LegendreDMatEvenOdd
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Second derivatives of Legendre polynomials of degree 0 to `n`
-!   at one point. Not implemented yet.
+!   at one point.
 !
-! This routine will return the second derivatives of the Legendre
-! polynomials of degree 0 to `n` at the point `x`.
+! Returns the second derivatives of the Legendre polynomials of degree
+! 0 to `n` at the point `x`.
 ! Entry `j` belongs to degree `j - 1`.
-! The routine body is empty.
+! The entries of degree 0 and 1 are zero.
 !
-! @warning
-! The result `ans` is undefined. Do not use this routine.
-! To approximate the second derivative, take a finite difference of
-! [[LegendreGradientEvalAll]].
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
+!
+! Formula:
+!   $$ P_k'' = (2k - 1) P_{k-1}' + P_{k-2}'' $$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LegendreLaplacianEvalAll_test_1.F90)
-!   shows the finite difference, it does not call this routine
+!   a finite difference of the gradient
+! - [test 2](|base|Polynomial/examples/LegendreLaplacianEvalAll_test_2.F90)
 !
-! See also: [[LegendreLaplacianEvalAll1_]]
+! See also: [[LegendreLaplacianEvalAll1_]], [[LegendreGradientEvalAll]]
 
 INTERFACE LegendreLaplacianEvalAll
   MODULE PURE FUNCTION LegendreLaplacianEvalAll1(n, x) RESULT(ans)
@@ -2111,7 +2112,7 @@ INTERFACE LegendreLaplacianEvalAll
     REAL(DFP), INTENT(IN) :: x
     !! evaluation point
     REAL(DFP) :: ans(1:n + 1)
-    !! one value per degree; undefined
+    !! second derivatives, one value per degree
   END FUNCTION LegendreLaplacianEvalAll1
 END INTERFACE LegendreLaplacianEvalAll
 
@@ -2122,23 +2123,26 @@ END INTERFACE LegendreLaplacianEvalAll
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Second derivatives of Legendre polynomials of degree 0 to `n`
-!   at one point, into a given vector. Not implemented yet.
+!   at one point, into a given vector.
 !
-! This routine will write the second derivatives of the Legendre
-! polynomials of degree 0 to `n` at the point `x` into `ans`.
+! Writes the second derivatives of the Legendre polynomials of degree
+! 0 to `n` at the point `x` into `ans(1:tsize)`.
 ! Entry `j` belongs to degree `j - 1`.
-! The routine body is empty.
+! The entries of degree 0 and 1 are zero.
+! The rest of `ans` is not changed.
+! If `n < 0`, `tsize` is 0.
 !
-! @warning
-! `ans` and `tsize` are not set. Do not use this routine.
-! To approximate the second derivative, take a finite difference of
-! [[LegendreGradientEvalAll_]].
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
+!
+! Formula:
+!   $$ P_k'' = (2k - 1) P_{k-1}' + P_{k-2}'' $$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LegendreLaplacianEvalAll__test_1.F90)
-!   shows the finite difference, it does not call this routine
+!   a finite difference of the gradient
+! - [test 2](|base|Polynomial/examples/LegendreLaplacianEvalAll__test_2.F90)
 !
 ! See also: [[LegendreGradientEvalAll_]]
 
@@ -2149,9 +2153,9 @@ INTERFACE LegendreLaplacianEvalAll_
     REAL(DFP), INTENT(IN) :: x
     !! evaluation point
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! intended result, size at least `n + 1`
+    !! second derivatives, size at least `n + 1`
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! intended number of entries written, `n + 1`
+    !! number of entries written, `n + 1`
   END SUBROUTINE LegendreLaplacianEvalAll1_
 END INTERFACE LegendreLaplacianEvalAll_
 
@@ -2162,24 +2166,25 @@ END INTERFACE LegendreLaplacianEvalAll_
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Second derivatives of Legendre polynomials of degree 0 to `n`
-!   at many points. Not implemented yet.
+!   at many points.
 !
-! This routine will return the second derivatives of the Legendre
-! polynomials of degree 0 to `n` at each point of `x`.
+! Returns the second derivatives of the Legendre polynomials of degree
+! 0 to `n` at each point of `x`.
 ! Row `i` belongs to the point `x(i)`.
 ! Column `j` belongs to degree `j - 1`.
-! The routine body is empty.
+! The columns of degree 0 and 1 are zero.
 !
-! @warning
-! The result `ans` is undefined. Do not use this routine.
-! To approximate the second derivative, take a finite difference of
-! [[LegendreGradientEvalAll]].
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
+!
+! Formula:
+!   $$ P_k'' = (2k - 1) P_{k-1}' + P_{k-2}'' $$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LegendreLaplacianEvalAll_test_1.F90)
-!   shows the finite difference, it does not call this routine
+!   a finite difference of the gradient
+! - [test 2](|base|Polynomial/examples/LegendreLaplacianEvalAll_test_2.F90)
 !
 ! See also: [[LegendreLaplacianEvalAll2_]]
 
@@ -2190,7 +2195,7 @@ INTERFACE LegendreLaplacianEvalAll
     REAL(DFP), INTENT(IN) :: x(:)
     !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x), 1:n + 1)
-    !! one row per point, one column per degree; undefined
+    !! second derivatives, one row per point, one column per degree
   END FUNCTION LegendreLaplacianEvalAll2
 END INTERFACE LegendreLaplacianEvalAll
 
@@ -2201,24 +2206,27 @@ END INTERFACE LegendreLaplacianEvalAll
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Second derivatives of Legendre polynomials of degree 0 to `n`
-!   at many points, into a given matrix. Not implemented yet.
+!   at many points, into a given matrix.
 !
-! This routine will write the second derivatives of the Legendre
-! polynomials of degree 0 to `n` into `ans`.
+! Writes the second derivatives of the Legendre polynomials of degree
+! 0 to `n` into `ans(1:nrow, 1:ncol)`.
 ! Row `i` belongs to the point `x(i)`.
 ! Column `j` belongs to degree `j - 1`.
-! The routine body is empty.
+! The columns of degree 0 and 1 are zero.
+! The rest of `ans` is not changed.
+! If `n < 0`, `nrow` and `ncol` are 0.
 !
-! @warning
-! `ans`, `nrow` and `ncol` are not set. Do not use this routine.
-! To approximate the second derivative, take a finite difference of
-! [[LegendreGradientEvalAll_]].
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
+!
+! Formula:
+!   $$ P_k'' = (2k - 1) P_{k-1}' + P_{k-2}'' $$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LegendreLaplacianEvalAll__test_1.F90)
-!   shows the finite difference, it does not call this routine
+!   a finite difference of the gradient
+! - [test 2](|base|Polynomial/examples/LegendreLaplacianEvalAll__test_2.F90)
 !
 ! See also: [[LegendreGradientEvalAll_]]
 
@@ -2229,10 +2237,10 @@ INTERFACE LegendreLaplacianEvalAll_
     REAL(DFP), INTENT(IN) :: x(:)
     !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! intended result, size at least `SIZE(x)` by `n + 1`
+    !! second derivatives, size at least `SIZE(x)` by `n + 1`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! `nrow` is the intended number of rows, `SIZE(x)`
-    !! `ncol` is the intended number of columns, `n + 1`
+    !! `nrow` is the number of rows written, `SIZE(x)`
+    !! `ncol` is the number of columns written, `n + 1`
   END SUBROUTINE LegendreLaplacianEvalAll2_
 END INTERFACE LegendreLaplacianEvalAll_
 
@@ -2243,22 +2251,23 @@ END INTERFACE LegendreLaplacianEvalAll_
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Second derivative of the degree `n` Legendre polynomial at
-!   one point. Not implemented yet.
+!   one point.
 !
-! This routine will return the second derivative of the Legendre
-! polynomial of degree `n` at the point `x`.
-! The routine body is empty.
+! Returns the second derivative of the Legendre polynomial of degree
+! `n` at the point `x`.
+! For `n < 2`, the result is zero.
 !
-! @warning
-! The result `ans` is undefined. Do not use this routine.
-! To approximate the second derivative, take a finite difference of
-! [[LegendreGradientEval]].
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
+!
+! Formula:
+!   $$ P_k'' = (2k - 1) P_{k-1}' + P_{k-2}'' $$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LegendreLaplacianEval_test_1.F90)
-!   shows the finite difference, it does not call this routine
+!   a finite difference of the gradient
+! - [test 2](|base|Polynomial/examples/LegendreLaplacianEval_test_2.F90)
 !
 ! See also: [[LegendreGradientEval]]
 
@@ -2269,7 +2278,7 @@ INTERFACE LegendreLaplacianEval
     REAL(DFP), INTENT(IN) :: x
     !! evaluation point
     REAL(DFP) :: ans
-    !! undefined, the routine is not implemented
+    !! second derivative at `x`
   END FUNCTION LegendreLaplacianEval1
 END INTERFACE LegendreLaplacianEval
 
@@ -2280,22 +2289,23 @@ END INTERFACE LegendreLaplacianEval
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Second derivative of the degree `n` Legendre polynomial at
-!   many points. Not implemented yet.
+!   many points.
 !
-! This routine will return the second derivative of the Legendre
-! polynomial of degree `n` at each point of `x`.
-! The routine body is empty.
+! Returns the second derivative of the Legendre polynomial of degree
+! `n` at each point of `x`.
+! For `n < 2`, the result is zero.
 !
-! @warning
-! The result `ans` is undefined. Do not use this routine.
-! To approximate the second derivative, take a finite difference of
-! [[LegendreGradientEval]].
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
+!
+! Formula:
+!   $$ P_k'' = (2k - 1) P_{k-1}' + P_{k-2}'' $$
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LegendreLaplacianEval_test_1.F90)
-!   shows the finite difference, it does not call this routine
+!   a finite difference of the gradient
+! - [test 2](|base|Polynomial/examples/LegendreLaplacianEval_test_2.F90)
 !
 ! See also: [[LegendreGradientEval]]
 
@@ -2306,7 +2316,7 @@ INTERFACE LegendreLaplacianEval
     REAL(DFP), INTENT(IN) :: x(:)
     !! evaluation points
     REAL(DFP) :: ans(1:SIZE(x))
-    !! one value per point; undefined, the routine is not implemented
+    !! second derivatives, one value per point
   END FUNCTION LegendreLaplacianEval2
 END INTERFACE LegendreLaplacianEval
 

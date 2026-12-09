@@ -21,6 +21,8 @@ USE LegendrePolynomialUtility, ONLY: LegendreLeadingCoeff, &
                                      LegendreNormSqr, &
                                      LegendreEval, &
                                      LegendreEvalAll_, &
+                                     LegendreGradientEval, &
+                                     LegendreGradientEvalAll_, &
                                      LegendreMonomialExpansionAll, &
                                      LegendreQuadrature
 USE JacobiPolynomialUtility, ONLY: JacobiZeros
@@ -699,34 +701,23 @@ END PROCEDURE LobattoLaplacianEvalAll1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LobattoLaplacianEvalAll1_
-! REAL(DFP) :: p(n), avar, m
-! INTEGER(I4B) :: ii
+REAL(DFP) :: dp(1:MAX(n, 1)), avar
+INTEGER(I4B) :: ii, jj
 
-! tsize = n + 1
+! L''(k) = SQRT((2k - 1) / 2) P'(k-1) for k >= 2; entry j is degree j-1
+tsize = 0
+IF (n < 0) RETURN
 
-! SELECT CASE (n)
+tsize = n + 1
+ans(1:MIN(2, tsize)) = 0.0_DFP
+IF (n < 2) RETURN
 
-! CASE (0)
-!   ans(1) = -0.5_DFP
+CALL LegendreGradientEvalAll_(n=n - 1_I4B, x=x, ans=dp, tsize=jj)
 
-! CASE (1)
-!   ans(1) = -0.5_DFP
-!   ans(2) = 0.5_DFP
-
-! CASE DEFAULT
-!   ans(1) = -0.5_DFP
-!   ans(2) = 0.5_DFP
-
-!   CALL LegendreEvalAll_(n=n - 1_I4B, x=x, ans=p, tsize=ii)
-
-!   DO ii = 1, n - 1
-!     m = REAL(ii - 1, DFP)
-!     avar = SQRT((2.0_DFP * m + 3.0) / 2.0)
-!     ans(ii + 2) = avar * p(ii + 1)
-
-!   END DO
-
-! END SELECT
+DO ii = 2, n
+  avar = SQRT(REAL(2 * ii - 1, KIND=DFP) / 2.0_DFP)
+  ans(ii + 1) = avar * dp(ii)
+END DO
 END PROCEDURE LobattoLaplacianEvalAll1_
 
 !----------------------------------------------------------------------------
@@ -743,35 +734,25 @@ END PROCEDURE LobattoLaplacianEvalAll2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LobattoLaplacianEvalAll2_
-! REAL(DFP) :: p(SIZE(x), n), avar, m
-! INTEGER(I4B) :: ii
+REAL(DFP) :: dp(1:SIZE(x), 1:MAX(n, 1)), avar
+INTEGER(I4B) :: ii, jj, kk
 
-! nrow = SIZE(x)
-! ncol = n + 1
+! L''(k) = SQRT((2k - 1) / 2) P'(k-1) for k >= 2; column j is degree j-1
+nrow = 0
+ncol = 0
+IF (n < 0) RETURN
 
-! SELECT CASE (n)
-! CASE (0)
-!   ans(1:nrow, 1) = -0.5_DFP
+nrow = SIZE(x)
+ncol = n + 1
+ans(1:nrow, 1:MIN(2, ncol)) = 0.0_DFP
+IF (n < 2) RETURN
 
-! CASE (1)
-!   ans(1:nrow, 1) = -0.5_DFP
-!   ans(1:nrow, 2) = 0.5_DFP
+CALL LegendreGradientEvalAll_(n=n - 1_I4B, x=x, ans=dp, nrow=jj, ncol=kk)
 
-! CASE DEFAULT
-!   ans(1:nrow, 1) = -0.5_DFP
-!   ans(1:nrow, 2) = 0.5_DFP
-
-!   CALL LegendreEvalAll_(n=n - 1_I4B, x=x, ans=p, nrow=nrow, ncol=ii)
-
-!   DO ii = 1, n - 1
-!     m = REAL(ii - 1, DFP)
-!     avar = SQRT((2.0_DFP * m + 3.0) / 2.0)
-!     ans(1:nrow, ii + 2) = avar * p(1:nrow, ii + 1)
-!     ! ans(3:) = p(2:)
-!   END DO
-
-! END SELECT
-
+DO ii = 2, n
+  avar = SQRT(REAL(2 * ii - 1, KIND=DFP) / 2.0_DFP)
+  ans(1:nrow, ii + 1) = avar * dp(1:nrow, ii)
+END DO
 END PROCEDURE LobattoLaplacianEvalAll2_
 
 !----------------------------------------------------------------------------
@@ -779,20 +760,13 @@ END PROCEDURE LobattoLaplacianEvalAll2_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LobattoLaplacianEval1
-! REAL(DFP) :: p, avar, m
-!   !!
-! SELECT CASE (n)
-! CASE (0)
-!   ans = -0.5_DFP
-! CASE (1)
-!   ans = 0.5_DFP
-! CASE DEFAULT
-!   !!
-!   p = LegendreEval(n=n - 1_I4B, x=x)
-!   m = REAL(n - 2, DFP)
-!   avar = SQRT((2.0_DFP * m + 3.0) / 2.0)
-!   ans = avar * p
-! END SELECT
+REAL(DFP) :: avar
+
+ans = 0.0_DFP
+IF (n < 2) RETURN
+
+avar = SQRT(REAL(2 * n - 1, KIND=DFP) / 2.0_DFP)
+ans = avar * LegendreGradientEval(n=n - 1_I4B, x=x)
 END PROCEDURE LobattoLaplacianEval1
 
 !----------------------------------------------------------------------------
@@ -800,20 +774,13 @@ END PROCEDURE LobattoLaplacianEval1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LobattoLaplacianEval2
-! REAL(DFP) :: p(SIZE(x)), avar, m
-!   !!
-! SELECT CASE (n)
-! CASE (0)
-!   ans = -0.5_DFP
-! CASE (1)
-!   ans = 0.5_DFP
-! CASE DEFAULT
-!   !!
-!   p = LegendreEval(n=n - 1_I4B, x=x)
-!   m = REAL(n - 2, DFP)
-!   avar = SQRT((2.0_DFP * m + 3.0) / 2.0)
-!   ans = avar * p
-! END SELECT
+REAL(DFP) :: avar
+
+ans = 0.0_DFP
+IF (n < 2) RETURN
+
+avar = SQRT(REAL(2 * n - 1, KIND=DFP) / 2.0_DFP)
+ans = avar * LegendreGradientEval(n=n - 1_I4B, x=x)
 END PROCEDURE LobattoLaplacianEval2
 
 END SUBMODULE Methods

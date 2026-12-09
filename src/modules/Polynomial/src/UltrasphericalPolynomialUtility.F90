@@ -2122,17 +2122,20 @@ END INTERFACE UltrasphericalDMatEvenOdd
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of degrees 0 to `n` at one point.
 !
-! Should return the second derivatives of the polynomials of degrees
-! 0 to `n` at the point `x`. It is not implemented yet.
+! Returns the second derivatives of the ultraspherical polynomials of
+! degrees 0 to `n` at the point `x`.
+! The entries of degree 0 and 1 are zero.
 !
-! @warning
-! Do not call this function. Its body is empty, so `ans` is undefined.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP)(1:n+1) - entry `k+1` holds degree `k`
+!
+! Formula:
+!   $$ C_k'' = 2 (k - 1 + \lambda) C_{k-1}' + C_{k-2}'' $$
 !
 ! Examples
 !
@@ -2163,15 +2166,20 @@ END INTERFACE UltrasphericalLaplacianEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of degrees 0 to `n` at one point, into a
+!   given vector.
 !
-! Should fill a preallocated vector with second derivatives at the point
-! `x`. It covers the degrees 0 to `n`. It has no implementation yet.
+! Writes the second derivatives of the ultraspherical polynomials of
+! degrees 0 to `n` at the point `x` into `ans(1:tsize)`.
+! The entries of degree 0 and 1 are zero.
+! The rest of `ans` is not changed.
+! If `n < 0`, `tsize` is 0.
 !
-! @warning
-! Do not call this subroutine. Its body is empty, so `ans` and `tsize`
-! are undefined.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
+!
+! Formula:
+!   $$ C_k'' = 2 (k - 1 + \lambda) C_{k-1}' + C_{k-2}'' $$
 !
 ! Examples
 !
@@ -2192,9 +2200,9 @@ INTERFACE UltrasphericalLaplacianEvalAll_
     REAL(DFP), INTENT(IN) :: x
     !! evaluation point
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! result, should have at least `n+1` entries
+    !! second derivatives, at least `n+1` entries
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! number of entries to write,`n+1`
+    !! number of entries written, `n+1`
   END SUBROUTINE UltrasphericalLaplacianEvalAll1_
 END INTERFACE UltrasphericalLaplacianEvalAll_
 
@@ -2204,18 +2212,21 @@ END INTERFACE UltrasphericalLaplacianEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of degrees 0 to `n` at many points.
 !
-! Should return the second derivatives of the polynomials of degrees
-! 0 to `n` at each point of `x`. It is not implemented yet.
+! Returns the second derivatives of the ultraspherical polynomials of
+! degrees 0 to `n` at each point of `x`.
+! The columns of degree 0 and 1 are zero.
 !
-! @warning
-! Do not call this function. Its body is empty, so `ans` is undefined.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP)(1:SIZE(x), 1:n+1) - row `i` holds the values at
 !   `x(i)`, column `k+1` holds degree `k`
+!
+! Formula:
+!   $$ C_k'' = 2 (k - 1 + \lambda) C_{k-1}' + C_{k-2}'' $$
 !
 ! Examples
 !
@@ -2246,15 +2257,21 @@ END INTERFACE UltrasphericalLaplacianEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of degrees 0 to `n` at many points, into
+!   a given matrix.
 !
-! Should fill a preallocated matrix with second derivatives at each point
-! of `x`. It covers the degrees 0 to `n`. It has no implementation yet.
+! Writes the second derivatives of the ultraspherical polynomials of
+! degrees 0 to `n` at each point of `x` into `ans(1:nrow, 1:ncol)`.
+! Row `i` belongs to `x(i)`. Column `k+1` belongs to degree `k`.
+! The columns of degree 0 and 1 are zero.
+! The rest of `ans` is not changed.
+! If `n < 0`, `nrow` and `ncol` are 0.
 !
-! @warning
-! Do not call this subroutine. Its body is empty, so `ans`, `nrow` and
-! `ncol` are undefined.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
+!
+! Formula:
+!   $$ C_k'' = 2 (k - 1 + \lambda) C_{k-1}' + C_{k-2}'' $$
 !
 ! Examples
 !
@@ -2275,11 +2292,11 @@ INTERFACE UltrasphericalLaplacianEvalAll_
     REAL(DFP), INTENT(IN) :: x(:)
     !! evaluation points
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! result, should have at least `SIZE(x)` rows and `n+1` columns
+    !! second derivatives, at least `SIZE(x)` rows and `n+1` columns
     INTEGER(I4B), INTENT(OUT) :: nrow
-    !! number of rows to write,`SIZE(x)`
+    !! number of rows written, `SIZE(x)`
     INTEGER(I4B), INTENT(OUT) :: ncol
-    !! number of columns to write,`n+1`
+    !! number of columns written, `n+1`
   END SUBROUTINE UltrasphericalLaplacianEvalAll2_
 END INTERFACE UltrasphericalLaplacianEvalAll_
 
@@ -2289,14 +2306,14 @@ END INTERFACE UltrasphericalLaplacianEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivative of the degree `n` polynomial at one point.
 !
-! Should return the second derivative of the degree `n` polynomial
-! at the point `x`. It is not implemented yet.
+! Returns the second derivative of the ultraspherical polynomial of
+! degree `n` at the point `x`.
+! For `n < 2`, the result is zero.
 !
-! @warning
-! Do not call this function. Its body is empty, so `ans` is undefined.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP) - second derivative at `x`
@@ -2329,14 +2346,14 @@ END INTERFACE UltrasphericalLaplacianEval
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivative of the degree `n` polynomial at many points.
 !
-! Should return the second derivative of the degree `n` polynomial
-! at each point of `x`. It is not implemented yet.
+! Returns the second derivative of the ultraspherical polynomial of
+! degree `n` at each point of `x`.
+! For `n < 2`, the result is zero.
 !
-! @warning
-! Do not call this function. Its body is empty, so `ans` is undefined.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP)(1:SIZE(x)) - second derivative at each point

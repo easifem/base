@@ -1244,35 +1244,20 @@ END PROCEDURE Chebyshev1LaplacianEvalAll1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1LaplacianEvalAll1_
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: p(1:n + 1), r_ii
+INTEGER(I4B) :: ii
+REAL(DFP) :: d1(1:n + 1)
 
-! tsize = 0
-! IF (n < 0) RETURN
+! T''(k+1) = 4 T'(k) + 2 x T''(k) - T''(k-1); column j is degree j-1
+tsize = 0
+IF (n < 0) RETURN
 
-! tsize = n + 1
-! p(1) = 1.0_DFP
-! ans(1) = 0.0_DFP
+CALL Chebyshev1GradientEvalAll1_(n=n, x=x, ans=d1, tsize=tsize)
 
-! IF (n < 1) RETURN
+ans(1:MIN(2, tsize)) = 0.0_DFP
 
-! p(2) = x
-! ans(2) = 1.0_DFP
-
-! IF (n .EQ. 1_I4B) RETURN
-
-! p(3) = 2.0_DFP * x**2 - 1.0_DFP
-! ans(3) = 4.0_DFP * x
-
-! DO ii = 3, n
-
-!   r_ii = REAL(ii, KIND=DFP)
-!   p(ii + 1) = (2.0_DFP * x) * p(ii) - p(ii - 1)
-
-!   ans(ii + 1) = 2.0_DFP * r_ii * p(ii) &
-!                 + r_ii * ans(ii - 1) / (r_ii - 2.0_DFP)
-
-! END DO
+DO ii = 2, n
+  ans(ii + 1) = 4.0_DFP * d1(ii) + 2.0_DFP * x * ans(ii) - ans(ii - 1)
+END DO
 END PROCEDURE Chebyshev1LaplacianEvalAll1_
 
 !----------------------------------------------------------------------------
@@ -1289,40 +1274,23 @@ END PROCEDURE Chebyshev1LaplacianEvalAll2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1LaplacianEvalAll2_
-! !!
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: p(1:SIZE(x), 1:n + 1), r_ii
+INTEGER(I4B) :: ii
+REAL(DFP) :: d1(1:SIZE(x), 1:n + 1)
 
-! nrow = 0
-! ncol = 0
+! T''(k+1) = 4 T'(k) + 2 x T''(k) - T''(k-1); column j is degree j-1
+nrow = 0
+ncol = 0
+IF (n < 0) RETURN
 
-! IF (n < 0) RETURN
+CALL Chebyshev1GradientEvalAll2_(n=n, x=x, ans=d1, nrow=nrow, ncol=ncol)
 
-! nrow = SIZE(x)
-! ncol = n + 1
+ans(1:nrow, 1:MIN(2, ncol)) = 0.0_DFP
 
-! p(1:nrow, 1) = 1.0_DFP
-! ans(1:nrow, 1) = 0.0_DFP
-
-! IF (n < 1) RETURN
-
-! p(1:nrow, 2) = x
-! ans(1:nrow, 2) = 1.0_DFP
-
-! IF (n .EQ. 1_I4B) RETURN
-
-! p(1:nrow, 3) = 2.0_DFP * x**2 - 1.0_DFP
-! ans(1:nrow, 3) = 4.0_DFP * x
-
-! DO ii = 3, n
-
-!   r_ii = REAL(ii, KIND=DFP)
-!   p(1:nrow, ii + 1) = (2.0_DFP * x) * p(1:nrow, ii) - p(1:nrow, ii - 1)
-
-!   ans(1:nrow, ii + 1) = 2.0_DFP * r_ii * p(1:nrow, ii) &
-!                         + r_ii * ans(1:nrow, ii - 1) / (r_ii - 2.0_DFP)
-
-! END DO
+DO ii = 2, n
+  ans(1:nrow, ii + 1) = 4.0_DFP * d1(1:nrow, ii) &
+                        + 2.0_DFP * x * ans(1:nrow, ii) &
+                        - ans(1:nrow, ii - 1)
+END DO
 END PROCEDURE Chebyshev1LaplacianEvalAll2_
 
 !----------------------------------------------------------------------------
@@ -1330,49 +1298,14 @@ END PROCEDURE Chebyshev1LaplacianEvalAll2_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1LaplacianEval1
-! !
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: r_ii, p, p_1, p_2, ans_1, ans_2
-! !!
-! IF (n < 0) THEN
-!   RETURN
-! END IF
-! !!
-! p = 1.0_DFP
-! ans = 0.0_DFP
-! p_2 = p
-! ans_2 = ans
-! !!
-! IF (n < 1) THEN
-!   RETURN
-! END IF
-! !!
-! IF (n .EQ. 0_I4B) RETURN
-! !!
-! p = x
-! ans = 1.0_DFP
-! p_2 = p
-! ans_2 = ans
-! !!
-! IF (n .EQ. 1_I4B) RETURN
-! !!
-! p = 2.0_DFP * x**2 - 1.0_DFP
-! ans = 4.0_DFP * x
-! !!
-! DO ii = 3, n
-!   !!
-!   r_ii = REAL(ii, KIND=DFP)
-!   p_1 = p
-!   p = (2.0_DFP * x) * p - p_2
-!   p_2 = p_1
-!   !!
-!   ans_1 = ans
-!   ans = 2.0_DFP * r_ii * p_1 &
-!       & + r_ii * ans_2 / (r_ii - 2.0_DFP)
-!   ans_2 = ans_1
-!   !!
-! END DO
-! !!
+INTEGER(I4B) :: tsize
+REAL(DFP) :: temp(1:MAX(n, 0) + 1)
+
+ans = 0.0_DFP
+IF (n < 2) RETURN
+
+CALL Chebyshev1LaplacianEvalAll1_(n=n, x=x, ans=temp, tsize=tsize)
+ans = temp(n + 1)
 END PROCEDURE Chebyshev1LaplacianEval1
 
 !----------------------------------------------------------------------------
@@ -1380,50 +1313,15 @@ END PROCEDURE Chebyshev1LaplacianEval1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1LaplacianEval2
-! !!
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: r_ii
-! REAL(DFP), DIMENSION(SIZE(x)) :: p, p_1, p_2, ans_1, ans_2
-! !!
-! IF (n < 0) THEN
-!   RETURN
-! END IF
-! !!
-! p = 1.0_DFP
-! ans = 0.0_DFP
-! p_2 = p
-! ans_2 = ans
-! !!
-! IF (n < 1) THEN
-!   RETURN
-! END IF
-! !!
-! IF (n .EQ. 0_I4B) RETURN
-! !!
-! p = x
-! ans = 1.0_DFP
-! p_2 = p
-! ans_2 = ans
-! !!
-! IF (n .EQ. 1_I4B) RETURN
-! !!
-! p = 2.0_DFP * x**2 - 1.0_DFP
-! ans = 4.0_DFP * x
-! !!
-! DO ii = 3, n
-!   !!
-!   r_ii = REAL(ii, KIND=DFP)
-!   p_1 = p
-!   p = (2.0_DFP * x) * p - p_2
-!   p_2 = p_1
-!   !!
-!   ans_1 = ans
-!   ans = 2.0_DFP * r_ii * p_1 &
-!       & + r_ii * ans_2 / (r_ii - 2.0_DFP)
-!   ans_2 = ans_1
-!   !!
-! END DO
-! !!
+INTEGER(I4B) :: nrow, ncol
+REAL(DFP) :: temp(1:SIZE(x), 1:MAX(n, 0) + 1)
+
+ans = 0.0_DFP
+IF (n < 2) RETURN
+
+CALL Chebyshev1LaplacianEvalAll2_(n=n, x=x, ans=temp, nrow=nrow, &
+                                  ncol=ncol)
+ans = temp(:, n + 1)
 END PROCEDURE Chebyshev1LaplacianEval2
 
 !----------------------------------------------------------------------------

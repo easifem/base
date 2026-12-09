@@ -1404,6 +1404,16 @@ END SUBROUTINE JacobiDMatrixG
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLaplacianEval1
+REAL(DFP) :: ab
+
+! P''(n; a, b) = (n + a + b + 1)(n + a + b + 2) / 4 P(n-2; a+2, b+2)
+ans = 0.0_DFP
+IF (n < 2) RETURN
+
+ab = REAL(n, KIND=DFP) + alpha + beta
+ans = 0.25_DFP * (ab + 1.0_DFP) * (ab + 2.0_DFP) &
+      * JacobiEval(n=n - 2_I4B, alpha=alpha + 2.0_DFP, &
+                   beta=beta + 2.0_DFP, x=x)
 END PROCEDURE JacobiLaplacianEval1
 
 !----------------------------------------------------------------------------
@@ -1411,6 +1421,16 @@ END PROCEDURE JacobiLaplacianEval1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLaplacianEval2
+REAL(DFP) :: ab
+
+! P''(n; a, b) = (n + a + b + 1)(n + a + b + 2) / 4 P(n-2; a+2, b+2)
+ans = 0.0_DFP
+IF (n < 2) RETURN
+
+ab = REAL(n, KIND=DFP) + alpha + beta
+ans = 0.25_DFP * (ab + 1.0_DFP) * (ab + 2.0_DFP) &
+      * JacobiEval(n=n - 2_I4B, alpha=alpha + 2.0_DFP, &
+                   beta=beta + 2.0_DFP, x=x)
 END PROCEDURE JacobiLaplacianEval2
 
 !----------------------------------------------------------------------------
@@ -1418,6 +1438,9 @@ END PROCEDURE JacobiLaplacianEval2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLaplacianEvalAll1
+INTEGER(I4B) :: tsize
+CALL JacobiLaplacianEvalAll1_(n=n, alpha=alpha, beta=beta, x=x, ans=ans, &
+                              tsize=tsize)
 END PROCEDURE JacobiLaplacianEvalAll1
 
 !----------------------------------------------------------------------------
@@ -1425,6 +1448,9 @@ END PROCEDURE JacobiLaplacianEvalAll1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLaplacianEvalAll2
+INTEGER(I4B) :: nrow, ncol
+CALL JacobiLaplacianEvalAll2_(n=n, alpha=alpha, beta=beta, x=x, ans=ans, &
+                              nrow=nrow, ncol=ncol)
 END PROCEDURE JacobiLaplacianEvalAll2
 
 !----------------------------------------------------------------------------
@@ -1432,6 +1458,26 @@ END PROCEDURE JacobiLaplacianEvalAll2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLaplacianEvalAll1_
+INTEGER(I4B) :: ii, jj
+REAL(DFP) :: ab
+REAL(DFP) :: p(1:MAX(n - 1, 1))
+
+! P''(k; a, b) = (k + a + b + 1)(k + a + b + 2) / 4 P(k-2; a+2, b+2)
+! entry j is degree j-1
+tsize = 0
+IF (n < 0) RETURN
+
+tsize = n + 1
+ans(1:MIN(2, tsize)) = 0.0_DFP
+IF (n < 2) RETURN
+
+CALL JacobiEvalAll_(n=n - 2_I4B, alpha=alpha + 2.0_DFP, &
+                    beta=beta + 2.0_DFP, x=x, ans=p, tsize=jj)
+
+DO ii = 2, n
+  ab = REAL(ii, KIND=DFP) + alpha + beta
+  ans(ii + 1) = 0.25_DFP * (ab + 1.0_DFP) * (ab + 2.0_DFP) * p(ii - 1)
+END DO
 END PROCEDURE JacobiLaplacianEvalAll1_
 
 !----------------------------------------------------------------------------
@@ -1439,6 +1485,29 @@ END PROCEDURE JacobiLaplacianEvalAll1_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLaplacianEvalAll2_
+INTEGER(I4B) :: ii, jj, kk
+REAL(DFP) :: ab
+REAL(DFP) :: p(1:SIZE(x), 1:MAX(n - 1, 1))
+
+! P''(k; a, b) = (k + a + b + 1)(k + a + b + 2) / 4 P(k-2; a+2, b+2)
+! column j is degree j-1
+nrow = 0
+ncol = 0
+IF (n < 0) RETURN
+
+nrow = SIZE(x)
+ncol = n + 1
+ans(1:nrow, 1:MIN(2, ncol)) = 0.0_DFP
+IF (n < 2) RETURN
+
+CALL JacobiEvalAll_(n=n - 2_I4B, alpha=alpha + 2.0_DFP, &
+                    beta=beta + 2.0_DFP, x=x, ans=p, nrow=jj, ncol=kk)
+
+DO ii = 2, n
+  ab = REAL(ii, KIND=DFP) + alpha + beta
+  ans(1:nrow, ii + 1) = 0.25_DFP * (ab + 1.0_DFP) * (ab + 2.0_DFP) &
+                        * p(1:nrow, ii - 1)
+END DO
 END PROCEDURE JacobiLaplacianEvalAll2_
 
 END SUBMODULE Methods

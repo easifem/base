@@ -2308,21 +2308,23 @@ END INTERFACE JacobiDMatrix
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivative of the degree `n` Jacobi polynomial at one
+!   point.
 !
-! This routine should return the second derivative of the Jacobi
-! polynomial of degree `n` at the point `x`.
+! Returns the second derivative of the Jacobi polynomial of degree `n`
+! at the point `x`.
+! For `n < 2`, the result is zero.
 !
-! @warning
-! The body of this routine is empty, so `ans` is never set.
-! Do not use it yet.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
-!   ans : REAL(DFP) - second derivative at `x`; currently undefined
+!   ans : REAL(DFP) - second derivative at `x`
 !
 ! Formula:
-!   $$p_n''(x)$$
+!   $$ \frac{d^2}{dx^2} P_n^{(\alpha,\beta)} =
+!   \frac{(n+\alpha+\beta+1)(n+\alpha+\beta+2)}{4}
+!   P_{n-2}^{(\alpha+2,\beta+2)} $$
 !
 ! Examples
 !
@@ -2354,22 +2356,23 @@ END INTERFACE JacobiLaplacianEval
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivative of the degree `n` Jacobi polynomial at many
+!   points.
 !
-! This routine should return the second derivative of the Jacobi
-! polynomial of degree `n` at every point of `x`.
+! Returns the second derivative of the Jacobi polynomial of degree `n`
+! at every point of `x`.
+! For `n < 2`, the result is zero.
 !
-! @warning
-! The body of this routine is empty, so `ans` is never set.
-! Do not use it yet.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
-!   ans : REAL(DFP) - second derivatives, `SIZE(ans) = SIZE(x)`;
-!   currently undefined
+!   ans : REAL(DFP) - second derivatives, `SIZE(ans) = SIZE(x)`
 !
 ! Formula:
-!   $$p_n''(x_i)$$
+!   $$ \frac{d^2}{dx^2} P_n^{(\alpha,\beta)} =
+!   \frac{(n+\alpha+\beta+1)(n+\alpha+\beta+2)}{4}
+!   P_{n-2}^{(\alpha+2,\beta+2)} $$
 !
 ! Examples
 !
@@ -2401,23 +2404,24 @@ END INTERFACE JacobiLaplacianEval
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of Jacobi polynomials of degree 0 to `n` at
+!   one point.
 !
-! This routine should return the second derivatives of all Jacobi
-! polynomials of degree 0 to `n` at the point `x`.
+! Returns the second derivatives of all Jacobi polynomials of degree
+! 0 to `n` at the point `x`.
 ! Entry `ans(j + 1)` belongs to the polynomial of degree `j`.
+! The entries of degree 0 and 1 are zero.
 !
-! @warning
-! The body of this routine is empty, so `ans` is never set.
-! Do not use it yet.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
-!   ans : REAL(DFP) - second derivatives, `SIZE(ans) = n + 1`;
-!   currently undefined
+!   ans : REAL(DFP) - second derivatives, `SIZE(ans) = n + 1`
 !
 ! Formula:
 !   $$ans_{j+1}=p_j''(x), \quad j=0,\ldots,n$$
+!   $$ p_j'' = \frac{(j+\alpha+\beta+1)(j+\alpha+\beta+2)}{4}
+!   P_{j-2}^{(\alpha+2,\beta+2)} $$
 !
 ! Examples
 !
@@ -2449,22 +2453,24 @@ END INTERFACE JacobiLaplacianEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of Jacobi polynomials of degree 0 to `n` at
+!   one point, into a given vector.
 !
-! This routine should fill the preallocated vector `ans`.
+! Fills the preallocated vector `ans`.
 ! It writes the second derivatives of all Jacobi polynomials of degree
 ! 0 to `n` at the point `x`.
 ! Entry `ans(j + 1)` belongs to the polynomial of degree `j`.
-! It never allocates `ans`.
+! The entries of degree 0 and 1 are zero.
+! The rest of `ans` is not changed.
+! If `n < 0`, `tsize` is 0.
 !
-! @warning
-! The body of this routine is empty. It writes neither `ans` nor
-! `tsize`.
-! Do not use it yet.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
 !   $$ans_{j+1}=p_j''(x), \quad j=0,\ldots,n$$
+!   $$ p_j'' = \frac{(j+\alpha+\beta+1)(j+\alpha+\beta+2)}{4}
+!   P_{j-2}^{(\alpha+2,\beta+2)} $$
 !
 ! Examples
 !
@@ -2490,7 +2496,7 @@ INTERFACE JacobiLaplacianEvalAll_
     !! second derivatives of the polynomials of degree 0 to `n` at `x`.
     !! `SIZE(ans)` must be at least `n + 1`.
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! number of entries written to `ans`, intended to be `n + 1`
+    !! number of entries written to `ans`, `n + 1`
   END SUBROUTINE JacobiLaplacianEvalAll1_
 END INTERFACE JacobiLaplacianEvalAll_
 
@@ -2500,24 +2506,25 @@ END INTERFACE JacobiLaplacianEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of Jacobi polynomials of degree 0 to `n` at
+!   many points.
 !
-! This routine should return the second derivatives of all Jacobi
-! polynomials of degree 0 to `n` at every point of `x`.
+! Returns the second derivatives of all Jacobi polynomials of degree
+! 0 to `n` at every point of `x`.
 ! Entry `ans(i, j + 1)` belongs to the point `x(i)` and the polynomial of
 ! degree `j`.
+! The columns of degree 0 and 1 are zero.
 !
-! @warning
-! The body of this routine is empty, so `ans` is never set.
-! Do not use it yet.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
-!   ans : REAL(DFP) - second derivatives, shape `(SIZE(x), n + 1)`;
-!   currently undefined
+!   ans : REAL(DFP) - second derivatives, shape `(SIZE(x), n + 1)`
 !
 ! Formula:
 !   $$ans_{i,j+1}=p_j''(x_i), \quad j=0,\ldots,n$$
+!   $$ p_j'' = \frac{(j+\alpha+\beta+1)(j+\alpha+\beta+2)}{4}
+!   P_{j-2}^{(\alpha+2,\beta+2)} $$
 !
 ! Examples
 !
@@ -2549,23 +2556,25 @@ END INTERFACE JacobiLaplacianEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of Jacobi polynomials of degree 0 to `n` at
+!   many points, into a given matrix.
 !
-! This routine should fill the preallocated matrix `ans`.
+! Fills the preallocated matrix `ans`.
 ! It writes the second derivatives of all Jacobi polynomials of degree
 ! 0 to `n` at every point of `x`.
 ! Entry `ans(i, j + 1)` belongs to the point `x(i)` and the polynomial of
 ! degree `j`.
-! It never allocates `ans`.
+! The columns of degree 0 and 1 are zero.
+! The rest of `ans` is not changed.
+! If `n < 0`, `nrow` and `ncol` are 0.
 !
-! @warning
-! The body of this routine is empty. It writes none of `ans`, `nrow`
-! and `ncol`.
-! Do not use it yet.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
 !   $$ans_{i,j+1}=p_j''(x_i), \quad j=0,\ldots,n$$
+!   $$ p_j'' = \frac{(j+\alpha+\beta+1)(j+\alpha+\beta+2)}{4}
+!   P_{j-2}^{(\alpha+2,\beta+2)} $$
 !
 ! Examples
 !
@@ -2591,7 +2600,7 @@ INTERFACE JacobiLaplacianEvalAll_
     !! second derivatives, one row per point and one column per degree.
     !! `ans` needs at least `SIZE(x)` rows and `n + 1` columns.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns written to `ans`, intended to be
+    !! number of rows and columns written to `ans`,
     !! `SIZE(x)` and `n + 1`
   END SUBROUTINE JacobiLaplacianEvalAll2_
 END INTERFACE JacobiLaplacianEvalAll_

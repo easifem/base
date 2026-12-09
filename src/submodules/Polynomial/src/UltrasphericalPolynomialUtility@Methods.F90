@@ -1291,34 +1291,24 @@ END PROCEDURE UltrasphericalLaplacianEvalAll2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UltrasphericalLaplacianEvalAll1_
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: r_ii
-! REAL(DFP) :: p(1:n + 1)
+INTEGER(I4B) :: ii
+REAL(DFP) :: r_ii
+REAL(DFP) :: d1(1:n + 1)
 
-! tsize = 0
-! IF (n < 0) RETURN
+! C''(k) = 2 (k - 1 + lambda) C'(k-1) + C''(k-2); entry j is degree j-1
+tsize = 0
+IF (n < 0) RETURN
 
-! tsize = n + 1
-! p(1) = 1.0_DFP
-! ans(1) = 0.0_DFP
+CALL UltrasphericalGradientEvalAll1_(n=n, lambda=lambda, x=x, ans=d1, &
+                                     tsize=tsize)
 
-! IF (n < 1) RETURN
+ans(1:MIN(2, tsize)) = 0.0_DFP
 
-! p(2) = 2.0_DFP * lambda * x
-! ans(2) = 2.0_DFP * lambda
-
-! DO ii = 2, n
-
-!   r_ii = REAL(ii, KIND=DFP)
-
-!   p(ii + 1) = ((r_ii + lambda - 1.0_DFP) * 2.0_DFP * x * p(ii) &
-!               & - (2.0_DFP * lambda + r_ii - 2.0_DFP) * p(ii - 1)) &
-!               & / r_ii
-
-!   ans(ii + 1) = 2.0_DFP * (r_ii + lambda - 1.0_DFP) * p(ii) + ans(ii - 1)
-
-! END DO
-
+DO ii = 2, n
+  r_ii = REAL(ii, KIND=DFP)
+  ans(ii + 1) = 2.0_DFP * (r_ii - 1.0_DFP + lambda) * d1(ii) &
+                + ans(ii - 1)
+END DO
 END PROCEDURE UltrasphericalLaplacianEvalAll1_
 
 !----------------------------------------------------------------------------
@@ -1326,37 +1316,25 @@ END PROCEDURE UltrasphericalLaplacianEvalAll1_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UltrasphericalLaplacianEvalAll2_
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: r_ii
-! REAL(DFP) :: p(1:SIZE(x), 1:n + 1)
+INTEGER(I4B) :: ii
+REAL(DFP) :: r_ii
+REAL(DFP) :: d1(1:SIZE(x), 1:n + 1)
 
-! nrow = 0; ncol = 0
-! IF (n < 0) RETURN
+! C''(k) = 2 (k - 1 + lambda) C'(k-1) + C''(k-2); column j is degree j-1
+nrow = 0
+ncol = 0
+IF (n < 0) RETURN
 
-! nrow = SIZE(x)
-! ncol = n + 1
+CALL UltrasphericalGradientEvalAll2_(n=n, lambda=lambda, x=x, ans=d1, &
+                                     nrow=nrow, ncol=ncol)
 
-! p(1:nrow, 1) = 1.0_DFP
-! ans(1:nrow, 1) = 0.0_DFP
+ans(1:nrow, 1:MIN(2, ncol)) = 0.0_DFP
 
-! IF (n < 1) RETURN
-
-! p(1:nrow, 2) = 2.0_DFP * lambda * x
-! ans(1:nrow, 2) = 2.0_DFP * lambda
-
-! DO ii = 2, n
-
-!   r_ii = REAL(ii, KIND=DFP)
-
-! p(1:nrow, ii + 1) = ((r_ii + lambda - 1.0_DFP) * 2.0_DFP * x * p(1:nrow, ii) &
-!                 & - (2.0_DFP * lambda + r_ii - 2.0_DFP) * p(1:nrow, ii - 1)) &
-!                                                                       & / r_ii
-
-!   ans(1:nrow, ii + 1) = 2.0_DFP * (r_ii + lambda - 1.0_DFP) * p(1:nrow, ii) &
-!                   & + ans(1:nrow, ii - 1)
-
-! END DO
-
+DO ii = 2, n
+  r_ii = REAL(ii, KIND=DFP)
+  ans(1:nrow, ii + 1) = 2.0_DFP * (r_ii - 1.0_DFP + lambda) &
+                        * d1(1:nrow, ii) + ans(1:nrow, ii - 1)
+END DO
 END PROCEDURE UltrasphericalLaplacianEvalAll2_
 
 !----------------------------------------------------------------------------
@@ -1364,46 +1342,15 @@ END PROCEDURE UltrasphericalLaplacianEvalAll2_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UltrasphericalLaplacianEval1
+INTEGER(I4B) :: tsize
+REAL(DFP) :: temp(1:MAX(n, 0) + 1)
 
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: r_ii
-! REAL(DFP) :: p, p_1, p_2
-! REAL(DFP) :: ans_1, ans_2
+ans = 0.0_DFP
+IF (n < 2) RETURN
 
-! ans = 0.0_DFP
-
-! IF (n < 0) THEN
-!   RETURN
-! END IF
-
-! p = 1.0_DFP
-! p_2 = p
-! ans_2 = ans
-
-! IF (n < 1) THEN
-!   RETURN
-! END IF
-
-! p = 2.0_DFP * lambda * x
-! ans = 2.0_DFP * lambda
-
-! DO ii = 2, n
-
-!   r_ii = REAL(ii, KIND=DFP)
-
-!   p_1 = p
-
-!   p = ((r_ii + lambda - 1.0_DFP) * 2.0_DFP * x * p &
-!               & - (2.0_DFP * lambda + r_ii - 2.0_DFP) * p_2) &
-!               & / r_ii
-
-!   p_2 = p_1
-
-!   ans_1 = ans
-!   ans = 2.0_DFP * (r_ii + lambda - 1.0_DFP) * p_1 + ans_2
-!   ans_2 = ans_1
-
-! END DO
+CALL UltrasphericalLaplacianEvalAll1_(n=n, lambda=lambda, x=x, &
+                                      ans=temp, tsize=tsize)
+ans = temp(n + 1)
 END PROCEDURE UltrasphericalLaplacianEval1
 
 !----------------------------------------------------------------------------
@@ -1411,46 +1358,15 @@ END PROCEDURE UltrasphericalLaplacianEval1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UltrasphericalLaplacianEval2
-! !!
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: r_ii
-! REAL(DFP), DIMENSION(SIZE(x)) :: p, p_1, p_2
-! REAL(DFP), DIMENSION(SIZE(x)) :: ans_1, ans_2
-! !!
-! IF (n < 0) THEN
-!   RETURN
-! END IF
-! !!
-! p = 1.0_DFP
-! ans = 0.0_DFP
-! p_2 = p
-! ans_2 = ans
-! !!
-! IF (n < 1) THEN
-!   RETURN
-! END IF
-! !!
-! p = 2.0_DFP * lambda * x
-! ans = 2.0_DFP * lambda
-! !!
-! DO ii = 2, n
-!   !!
-!   r_ii = REAL(ii, KIND=DFP)
-!   !!
-!   p_1 = p
-!   !!
-!   p = ((r_ii + lambda - 1.0_DFP) * 2.0_DFP * x * p &
-!               & - (2.0_DFP * lambda + r_ii - 2.0_DFP) * p_2) &
-!               & / r_ii
-!   !!
-!   p_2 = p_1
-!   !!
-!   ans_1 = ans
-!   ans = 2.0_DFP * (r_ii + lambda - 1.0_DFP) * p_1 + ans_2
-!   ans_2 = ans_1
-!   !!
-! END DO
-! !!
+INTEGER(I4B) :: nrow, ncol
+REAL(DFP) :: temp(1:SIZE(x), 1:MAX(n, 0) + 1)
+
+ans = 0.0_DFP
+IF (n < 2) RETURN
+
+CALL UltrasphericalLaplacianEvalAll2_(n=n, lambda=lambda, x=x, &
+                                      ans=temp, nrow=nrow, ncol=ncol)
+ans = temp(:, n + 1)
 END PROCEDURE UltrasphericalLaplacianEval2
 
 !----------------------------------------------------------------------------

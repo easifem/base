@@ -18,6 +18,8 @@
 SUBMODULE(UnscaledLobattoPolynomialUtility) Methods
 USE LegendrePolynomialUtility, ONLY: LegendreEval
 USE LegendrePolynomialUtility, ONLY: LegendreEvalAll_
+USE LegendrePolynomialUtility, ONLY: LegendreGradientEval
+USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalAll_
 USE LegendrePolynomialUtility, ONLY: LegendreMonomialExpansionAll
 USE LegendrePolynomialUtility, ONLY: LegendreLeadingCoeff
 USE JacobiPolynomialUtility, ONLY: JacobiZeros
@@ -457,33 +459,19 @@ END PROCEDURE UnscaledLobattoLaplacianEvalAll1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UnscaledLobattoLaplacianEvalAll1_
-! REAL(DFP) :: p(n)
-! INTEGER(I4B) :: ii
+REAL(DFP) :: dp(1:MAX(n, 1))
+INTEGER(I4B) :: jj
 
-! tsize = n + 1
+! L''(k) = P'(k-1) for k >= 2; entry j is degree j-1
+tsize = 0
+IF (n < 0) RETURN
 
-! SELECT CASE (n)
-! CASE (0)
-!   ans(1) = -0.5_DFP
+tsize = n + 1
+ans(1:MIN(2, tsize)) = 0.0_DFP
+IF (n < 2) RETURN
 
-! CASE (1)
-!   ans(1) = -0.5_DFP
-!   ans(2) = 0.5_DFP
-
-! CASE DEFAULT
-!   ans(1) = -0.5_DFP
-!   ans(2) = 0.5_DFP
-
-!   ! p = LegendreEvalAll(n=n - 1_I4B, x=x)
-!   CALL LegendreEvalAll_(n=n - 1_I4B, x=x, ans=p, tsize=ii)
-
-!   DO ii = 1, n - 1
-!     ans(ii + 2) = p(ii + 1)
-!     ! ans(3:) = p(2:)
-!   END DO
-
-! END SELECT
-
+CALL LegendreGradientEvalAll_(n=n - 1_I4B, x=x, ans=dp, tsize=jj)
+ans(3:n + 1) = dp(2:n)
 END PROCEDURE UnscaledLobattoLaplacianEvalAll1_
 
 !----------------------------------------------------------------------------
@@ -502,33 +490,21 @@ END PROCEDURE UnscaledLobattoLaplacianEvalAll2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UnscaledLobattoLaplacianEvalAll2_
-! REAL(DFP) :: p(SIZE(x), n)
-! INTEGER(I4B) :: ii
+REAL(DFP) :: dp(1:SIZE(x), 1:MAX(n, 1))
+INTEGER(I4B) :: jj, kk
 
-! nrow = SIZE(x)
-! ncol = n + 1
+! L''(k) = P'(k-1) for k >= 2; column j is degree j-1
+nrow = 0
+ncol = 0
+IF (n < 0) RETURN
 
-! SELECT CASE (n)
-! CASE (0)
-!   ans(1:nrow, 1) = -0.5_DFP
+nrow = SIZE(x)
+ncol = n + 1
+ans(1:nrow, 1:MIN(2, ncol)) = 0.0_DFP
+IF (n < 2) RETURN
 
-! CASE (1)
-!   ans(1:nrow, 1) = -0.5_DFP
-!   ans(1:nrow, 2) = 0.5_DFP
-
-! CASE DEFAULT
-!   ans(1:nrow, 1) = -0.5_DFP
-!   ans(1:nrow, 2) = 0.5_DFP
-
-!   ! p = LegendreEvalAll(n=n - 1_I4B, x=x)
-!   CALL LegendreEvalAll_(n=n - 1_I4B, x=x, ans=p, nrow=nrow, ncol=ii)
-
-!   DO ii = 1, n - 1
-!     ans(1:nrow, ii + 2) = p(1:nrow, ii + 1)
-!     ! ans(3:) = p(2:)
-!   END DO
-!   !!
-! END SELECT
+CALL LegendreGradientEvalAll_(n=n - 1_I4B, x=x, ans=dp, nrow=jj, ncol=kk)
+ans(1:nrow, 3:n + 1) = dp(1:nrow, 2:n)
 END PROCEDURE UnscaledLobattoLaplacianEvalAll2_
 
 !----------------------------------------------------------------------------
@@ -536,15 +512,9 @@ END PROCEDURE UnscaledLobattoLaplacianEvalAll2_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UnscaledLobattoLaplacianEval1
-!   !!
-! SELECT CASE (n)
-! CASE (0)
-!   ans = -0.5_DFP
-! CASE (1)
-!   ans = 0.5_DFP
-! CASE DEFAULT
-!   ans = LegendreEval(n=n - 1_I4B, x=x)
-! END SELECT
+ans = 0.0_DFP
+IF (n < 2) RETURN
+ans = LegendreGradientEval(n=n - 1_I4B, x=x)
 END PROCEDURE UnscaledLobattoLaplacianEval1
 
 !----------------------------------------------------------------------------
@@ -552,14 +522,9 @@ END PROCEDURE UnscaledLobattoLaplacianEval1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UnscaledLobattoLaplacianEval2
-! SELECT CASE (n)
-! CASE (0)
-!   ans = -0.5_DFP
-! CASE (1)
-!   ans = 0.5_DFP
-! CASE DEFAULT
-!   ans = LegendreEval(n=n - 1_I4B, x=x)
-! END SELECT
+ans = 0.0_DFP
+IF (n < 2) RETURN
+ans = LegendreGradientEval(n=n - 1_I4B, x=x)
 END PROCEDURE UnscaledLobattoLaplacianEval2
 
 !----------------------------------------------------------------------------

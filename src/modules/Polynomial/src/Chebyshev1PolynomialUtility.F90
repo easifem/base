@@ -2081,9 +2081,11 @@ END INTERFACE Chebyshev1DMatEvenOdd
 ! Returns the second derivatives of `T_0` to `T_n` at the point `x`.
 ! Entry `j + 1` of the result is the second derivative of `T_j`.
 !
-! @warning
-! The routine has no implementation yet. It leaves the result undefined.
-! @endwarning
+! The routine differentiates the three-term recurrence twice.
+! The second derivatives of `T_0` and `T_1` are zero.
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP) - second derivatives, `n + 1` entries
@@ -2124,10 +2126,12 @@ END INTERFACE Chebyshev1LaplacianEvalAll
 ! The routine writes `n + 1` entries and returns the count in `tsize`.
 ! It does not touch the other entries of `ans`.
 !
-! @warning
-! The routine has no implementation yet. It sets neither `ans` nor
-! `tsize`.
-! @endwarning
+! The routine differentiates the three-term recurrence twice.
+! The second derivatives of `T_0` and `T_1` are zero.
+! If `n < 0`, `tsize` is 0.
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
 !   $$ans_{j+1}=T_j''(x), \quad j=0,\ldots,n$$
@@ -2166,9 +2170,11 @@ END INTERFACE Chebyshev1LaplacianEvalAll_
 ! Row `i` belongs to the point `x(i)`.
 ! Column `j + 1` belongs to the polynomial `T_j`.
 !
-! @warning
-! The routine has no implementation yet. It leaves the result undefined.
-! @endwarning
+! The routine differentiates the three-term recurrence twice.
+! The second derivatives of `T_0` and `T_1` are zero.
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP) - second derivatives, size `SIZE(x)` by `n + 1`
@@ -2210,10 +2216,12 @@ END INTERFACE Chebyshev1LaplacianEvalAll
 ! The routine returns the size of the block it wrote in `nrow` and
 ! `ncol`. It does not touch the other entries of `ans`.
 !
-! @warning
-! The routine has no implementation yet. It does not set `ans`, `nrow`
-! or `ncol`.
-! @endwarning
+! The routine differentiates the three-term recurrence twice.
+! The second derivatives of `T_0` and `T_1` are zero.
+! If `n < 0`, `nrow` and `ncol` are 0.
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
 !   $$ans_{i,j+1}=T_j''(x_i), \quad j=0,\ldots,n$$
@@ -2253,9 +2261,11 @@ END INTERFACE Chebyshev1LaplacianEvalAll_
 ! Returns the second derivative of the Chebyshev polynomial `T_n` at
 ! the point `x`.
 !
-! @warning
-! The routine has no implementation yet. It leaves the result undefined.
-! @endwarning
+! The routine differentiates the three-term recurrence twice.
+! The second derivatives of `T_0` and `T_1` are zero.
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP) - second derivative of `T_n` at `x`
@@ -2294,9 +2304,11 @@ END INTERFACE Chebyshev1LaplacianEval
 ! Returns the second derivative of the Chebyshev polynomial `T_n` at
 ! every point of `x`. Entry `i` of the result belongs to `x(i)`.
 !
-! @warning
-! The routine has no implementation yet. It leaves the result undefined.
-! @endwarning
+! The routine differentiates the three-term recurrence twice.
+! The second derivatives of `T_0` and `T_1` are zero.
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP) - second derivatives, `SIZE(x)` entries
