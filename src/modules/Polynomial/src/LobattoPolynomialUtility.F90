@@ -279,11 +279,9 @@ END INTERFACE LobattoTransform_
 ! This function returns the coefficient of $x^n$ in the Lobatto polynomial
 ! of degree `n`.
 !
-! @warning
-! For `n = 0` the function returns `0.5`. For `n = 1` it returns `-0.5`.
-! The endpoint functions have the opposite coefficients, `-0.5` and
-! `0.5`. Use the result only for `n >= 2`.
-! @endwarning
+! The endpoint functions are linear. For `n = 0` the function returns
+! `-0.5`, the coefficient of $x$ in $(1-x)/2$. For `n = 1` it returns
+! `0.5`, the coefficient of $x$ in $(1+x)/2$.
 !
 ! @warning
 ! With 32-bit integers the result is wrong for `n >= 7`.
