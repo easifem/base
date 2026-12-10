@@ -85,7 +85,7 @@ topo = ElementTopology(elemType)
 
 SELECT CASE (topo)
 CASE (Point)
-  ans = 0
+  ans = 1
 CASE (Line)
   ans = GetTotalDOF_Line(order=order, baseContinuity=baseContinuity, &
                          baseInterpolation=baseInterpolation)

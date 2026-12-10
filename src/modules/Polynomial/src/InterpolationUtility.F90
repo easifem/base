@@ -110,7 +110,7 @@ END INTERFACE VandermondeMatrix
 ! `baseContinuity` and `baseInterpolation` do not change the result.
 ! @endnote
 !
-! For a `Point` element the result is 0.
+! For a `Point` element the result is 1, as in `LagrangeDOF`.
 ! For an unsupported topology the result is -1.
 !
 ! Returns:
@@ -120,6 +120,7 @@ END INTERFACE VandermondeMatrix
 !
 ! - [test 1](|base|Polynomial/examples/GetTotalDOF_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/GetTotalDOF_test_2.F90)
+! - [test 3](|base|Polynomial/examples/GetTotalDOF_test_3.F90)
 !
 ! See also: [[GetTotalInDOF]]
 
