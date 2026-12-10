@@ -655,44 +655,6 @@ END INTERFACE
 !                                           EquidistanceInPoint_Tetrahedron
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-08-14
-! summary: Older version of the interior equidistant points of a tetrahedron.
-!
-! Returns equidistant points that lie strictly inside the tetrahedron.
-! The points have no vertex, edge or facet nodes.
-!
-! The routine returns an empty array for `order` below 4. For `order`
-! equal to 4 it returns one point, the centroid.
-!
-! @note
-! This is the older version. Use [[EquidistanceInPoint_Tetrahedron]]
-! instead.
-! @endnote
-!
-! Returns:
-!   ans : REAL(DFP)(:, :) - interior points, one column per point
-!
-! See also: [[EquidistanceInPoint_Tetrahedron]]
-
-INTERFACE
-  MODULE FUNCTION EquidistanceInPoint_Tetrahedron_old(order, xij) &
-    & RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: order
-    !! polynomial order
-    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! vertex coordinates, one column per vertex
-    !! The shape is `(nsd, 4)`.
-    !! The default is the unit tetrahedron.
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! interior points, one column per point
-  END FUNCTION EquidistanceInPoint_Tetrahedron_old
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                           EquidistanceInPoint_Tetrahedron
-!----------------------------------------------------------------------------
-
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Equidistant points strictly inside a tetrahedron.
@@ -821,50 +783,6 @@ INTERFACE
     !! number of rows of `ans` written, always 3
     !! number of columns of `ans` written, one per node
   END SUBROUTINE EquidistancePoint_Tetrahedron_
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                              EquidistancePoint_Tetrahedron
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-08-12
-! summary: Older version of the equidistant nodes of a tetrahedron.
-!
-! Returns the equidistant nodes of a Lagrange tetrahedron of order
-! `order`. The nodes lie on a uniform grid. They can build Lagrange
-! polynomials. The result has `LagrangeDOF_Tetrahedron(order)` columns.
-!
-! The order of the nodes is: vertex nodes, edge nodes, facet nodes, cell
-! nodes. Edge nodes exist for `order` above 1. Facet nodes exist for
-! `order` above 2. Cell nodes exist for `order` above 3.
-!
-! By default the tetrahedron is the unit tetrahedron. Pass `xij` to map
-! the nodes to another tetrahedron.
-!
-! @note
-! This is the older version. Use [[EquidistancePoint_Tetrahedron]]
-! instead.
-! @endnote
-!
-! Returns:
-!   ans : REAL(DFP)(nsd, :) - nodal coordinates, one column per node
-!
-! See also: [[EquidistancePoint_Tetrahedron]]
-
-INTERFACE
-  MODULE RECURSIVE FUNCTION EquidistancePoint_Tetrahedron_old( &
-    & order, &
-    & xij) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: order
-    !! polynomial order
-    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! vertex coordinates, one column per vertex
-    !! The shape is `(nsd, 4)`.
-    !! The default is the unit tetrahedron.
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! nodal coordinates, one column per node
-  END FUNCTION EquidistancePoint_Tetrahedron_old
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -1458,51 +1376,6 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
     !! Ultraspherical polynomial parameter
   END SUBROUTINE Isaac_Tetrahedron
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                                BlythPozrikidis_Tetrahedron
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-10-27
-! summary: Blyth and Pozrikidis nodes of a tetrahedron, not implemented.
-!
-! Will return the Lobatto interpolation nodes of Blyth and Pozrikidis
-! for a tetrahedron.
-!
-! @warning
-! This function is under development. It writes an error message and
-! returns without allocating `ans`. Use [[Isaac_Tetrahedron]] instead.
-! @endwarning
-!
-! The method comes from M. G. Blyth and C. Pozrikidis. A lobatto
-! interpolation grid over the Tetrahedron. IMA Journal of Applied
-! Mathematics, Feb 2006.
-!
-! See also: [[Isaac_Tetrahedron]]
-
-INTERFACE
-  MODULE FUNCTION BlythPozrikidis_Tetrahedron(order, ipType, layout, xij,  &
-    & alpha, beta, lambda) &
-    & RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: order
-    !! polynomial order
-    INTEGER(I4B), INTENT(IN) :: ipType
-    !! node family, as in [[Isaac_Tetrahedron]]
-    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! vertex coordinates, one column per vertex
-    CHARACTER(*), INTENT(IN) :: layout
-    !! node order
-    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
-    REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
-    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical polynomial parameter
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! nodal coordinates, not allocated at present
-  END FUNCTION BlythPozrikidis_Tetrahedron
 END INTERFACE
 
 !----------------------------------------------------------------------------
