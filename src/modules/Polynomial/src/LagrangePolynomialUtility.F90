@@ -520,7 +520,7 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! Hexahedra, prisms and pyramids do not work yet. For them, the routine
+! Prisms and pyramids do not work yet. For them, the routine
 ! prints an error message and leaves the output undefined.
 ! @endnote
 !
@@ -530,6 +530,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/InterpolationPoint_test_1.F90)
+! - [test 2](|base|Polynomial/examples/InterpolationPoint_test_2.F90)
 !
 ! See also: [[InterpolationPoint_]], [[EquidistancePoint]]
 
@@ -597,13 +598,14 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! Hexahedra, prisms and pyramids do not work yet. For them, the routine
+! Prisms and pyramids do not work yet. For them, the routine
 ! prints an error message and leaves the output undefined.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/InterpolationPoint__test_1.F90)
+! - [test 2](|base|Polynomial/examples/InterpolationPoint__test_2.F90)
 !
 ! See also: [[InterpolationPoint]], [[EquidistancePoint_]]
 

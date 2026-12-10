@@ -77,7 +77,6 @@ USE HexahedronInterpolationUtility, ONLY: LagrangeDOF_Hexahedron, &
                                           EquidistancePoint_Hexahedron, &
                                           EquidistancePoint_Hexahedron_, &
                                           InterpolationPoint_Hexahedron, &
-                                          InterpolationPoint_Hexahedron_, &
                                           LagrangeCoeff_Hexahedron, &
                                           LagrangeCoeff_Hexahedron_, &
                                           LagrangeEvalAll_Hexahedron_, &
@@ -451,9 +450,18 @@ CASE (Tetrahedron)
                                        beta=beta, lambda=lambda)
 
 CASE (Hexahedron)
-  CALL InterpolationPoint_Hexahedron_(order=order, ipType=ipType, xij=xij, &
-                               ans=ans, nrow=nrow, ncol=ncol, layout=layout, &
-                                      alpha=alpha, beta=beta, lambda=lambda)
+  ! InterpolationPoint_Hexahedron_ is not implemented, so call the
+  ! allocating function and copy its result into ans.
+  BLOCK
+    REAL(DFP), ALLOCATABLE :: temp(:, :)
+    temp = InterpolationPoint_Hexahedron(order=order, ipType=ipType, &
+                                         layout=layout, xij=xij, &
+                                         alpha=alpha, beta=beta, &
+                                         lambda=lambda)
+    nrow = SIZE(temp, 1)
+    ncol = SIZE(temp, 2)
+    ans(1:nrow, 1:ncol) = temp(1:nrow, 1:ncol)
+  END BLOCK
 
 CASE (Prism)
   CALL InterpolationPoint_Prism_(order=order, ipType=ipType, xij=xij, &
