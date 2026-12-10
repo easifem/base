@@ -16,7 +16,9 @@
 !
 
 MODULE PrismInterpolationUtility
-USE GlobalData
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 USE String_Class, ONLY: String
 
 IMPLICIT NONE
@@ -1098,7 +1100,7 @@ INTERFACE LagrangeEvalAll_Prism
     !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the function computes `coeff`.
     !! If false, the function uses the given `coeff`.
     !! Default is true.
@@ -1162,7 +1164,7 @@ INTERFACE LagrangeEvalAll_Prism_
     !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine computes `coeff`.
     !! If false, the routine uses the given `coeff`.
     !! Default is true.
@@ -1226,7 +1228,7 @@ INTERFACE LagrangeEvalAll_Prism
     !! BIUNIT
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the function computes `coeff`.
     !! If false, the function uses the given `coeff`.
     !! Default is true.
@@ -1292,7 +1294,7 @@ INTERFACE LagrangeEvalAll_Prism_
     !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine computes `coeff`.
     !! If false, the routine uses the given `coeff`.
     !! Default is true.
@@ -1357,7 +1359,7 @@ INTERFACE LagrangeGradientEvalAll_Prism
     !! BIUNIT
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine computes `coeff`.
     !! If false, the routine uses the given `coeff`.
     !! Default is true.
@@ -1426,7 +1428,7 @@ INTERFACE LagrangeGradientEvalAll_Prism_
     !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine computes `coeff`.
     !! If false, the routine uses the given `coeff`.
     !! Default is true.

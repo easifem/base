@@ -20,18 +20,35 @@
 ! summary: This submodule defines methods for [[ReferencePrism_]]
 
 SUBMODULE(ReferencePrism_Method) Methods
-USE ApproxUtility
-USE ArangeUtility
+USE ApproxUtility, ONLY: OPERATOR(.approxeq.)
+USE ArangeUtility, ONLY: arange
 USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: Equidistance
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: Line2
+USE GlobalData, ONLY: Point
+USE GlobalData, ONLY: Prism
+USE GlobalData, ONLY: Prism15
+USE GlobalData, ONLY: Prism18
+USE GlobalData, ONLY: Prism6
+USE GlobalData, ONLY: Quadrangle4
+USE GlobalData, ONLY: Quadrangle8
+USE GlobalData, ONLY: Quadrangle9
+USE GlobalData, ONLY: stderr
+USE GlobalData, ONLY: Triangle3
+USE GlobalData, ONLY: Triangle6
 USE QuadrangleInterpolationUtility, ONLY: InterpolationPoint_Quadrangle
-USE ReferenceElement_Method
+USE ReferenceElement_Method, ONLY: DEALLOCATE
+USE ReferenceElement_Method, ONLY: FacetMatrix
+USE ReferenceElement_Method, ONLY: ReferenceTopology
+USE ReferenceElement_Method, ONLY: RefTopoReallocate
 USE ReferenceQuadrangle_Method, ONLY: ElementOrder_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: FacetTopology_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: TotalEntities_Quadrangle
 USE ReferenceTriangle_Method, ONLY: ElementOrder_Triangle
 USE ReferenceTriangle_Method, ONLY: FacetTopology_Triangle
 USE ReferenceTriangle_Method, ONLY: TotalEntities_Triangle
-USE StringUtility
+USE StringUtility, ONLY: UpperCase
 USE TriangleInterpolationUtility, ONLY: InterpolationPoint_Triangle
 
 IMPLICIT NONE

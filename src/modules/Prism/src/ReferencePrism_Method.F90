@@ -20,8 +20,11 @@
 ! summary: This module contains methods for [[ReferencePrism_]]
 
 MODULE ReferencePrism_Method
-USE GlobalData
-USE BaseType
+USE BaseType, ONLY: ReferenceElement_
+USE BaseType, ONLY: ReferencePrism_
+USE BaseType, ONLY: ReferenceTopology_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 

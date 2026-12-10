@@ -16,7 +16,16 @@
 !
 
 SUBMODULE(PrismInterpolationUtility) Methods
-USE BaseMethod
+USE ErrorHandling, ONLY: ErrorMsg
+USE GE_CompRoutineMethods, ONLY: GetInvMat
+USE GE_LUMethods, ONLY: GetLU
+USE GE_LUMethods, ONLY: LUSolve
+USE GlobalData, ONLY: Equidistance
+USE GlobalData, ONLY: Quadrangle4
+USE GlobalData, ONLY: stderr
+USE GlobalData, ONLY: Triangle3
+USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde_
+USE ReferencePrism_Method, ONLY: GetEdgeConnectivity_Prism
 IMPLICIT NONE
 CONTAINS
 
