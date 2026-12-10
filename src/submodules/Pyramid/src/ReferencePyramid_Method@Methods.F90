@@ -22,6 +22,20 @@
 SUBMODULE(ReferencePyramid_Method) Methods
 USE ArangeUtility
 USE ApproxUtility
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: Line2
+USE GlobalData, ONLY: Point
+USE GlobalData, ONLY: Pyramid
+USE GlobalData, ONLY: Pyramid13
+USE GlobalData, ONLY: Pyramid14
+USE GlobalData, ONLY: Pyramid5
+USE GlobalData, ONLY: Quadrangle4
+USE GlobalData, ONLY: Quadrangle8
+USE GlobalData, ONLY: Quadrangle9
+USE GlobalData, ONLY: stderr
+USE GlobalData, ONLY: Triangle3
+USE GlobalData, ONLY: Triangle6
+USE PyramidInterpolationUtility, ONLY: FacetConnectivity_Pyramid
 USE StringUtility
 USE ReferenceElement_Method
 USE ReferencePrism_Method, ONLY: PolyhedronVolume3D
@@ -54,39 +68,25 @@ END PROCEDURE ElementName_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetTopology_Pyramid
-! TODO:
-! ALLOCATE (ans(5))
-! ans(1)%nptrs = nptrs([1, 2, 5])
-! ans(2)%nptrs = nptrs([2, 3, 5])
-! ans(3)%nptrs = nptrs([3, 4, 5])
-! ans(4)%nptrs = nptrs([1, 5, 4])
-! ans(5)%nptrs = nptrs([4, 3, 2, 1])
-! ans(:)%xiDimension = 2
-! ans(1:4)%name = Triangle3
-! ans(5)%name = Quadrangle4
-! Order=2 elements
+INTEGER(I4B) :: ii, con(9, 5), faceElemType(5), tFaceNodes(5)
 
-! CASE (Pyramid13)
-!   ! ALLOCATE (ans(5))
-!   ans(1)%nptrs = nptrs([1, 2, 5, 6, 10, 8])
-!   ans(2)%nptrs = nptrs([2, 3, 5, 9, 12, 10])
-!   ans(3)%nptrs = nptrs([3, 4, 5, 11, 13, 12])
-!   ans(4)%nptrs = nptrs([1, 5, 4, 8, 13, 7])
-!   ans(5)%nptrs = nptrs([4, 3, 2, 1, 11, 9, 6, 7])
-!   ans(:)%xiDimension = 2
-!   ans(1:4)%name = Triangle6
-!   ans(5)%name = Quadrangle8
-!
-! CASE (Pyramid14)
-!   ! ALLOCATE (ans(5))
-!   ans(1)%nptrs = nptrs([1, 2, 5, 6, 10, 8])
-!   ans(2)%nptrs = nptrs([2, 3, 5, 9, 12, 10])
-!   ans(3)%nptrs = nptrs([3, 4, 5, 11, 13, 12])
-!   ans(4)%nptrs = nptrs([1, 5, 4, 8, 13, 7])
-!   ans(5)%nptrs = nptrs([4, 3, 2, 1, 11, 9, 6, 7, 13])
-!   ans(:)%xiDimension = 2
-!   ans(1:4)%name = Triangle6
-!   ans(5)%name = Quadrangle9
+CALL GetFaceElemType_Pyramid1(elemType=elemType, faceElemType=faceElemType, &
+                              tFaceNodes=tFaceNodes)
+
+! Faces in the order of GetFaceConnectivity_Pyramid. The nodes of a Pyramid5
+! or Pyramid13 face are the first ones of the Pyramid14 face.
+con = 0
+con(1:9, 1) = [1, 4, 3, 2, 7, 11, 9, 6, 14]
+con(1:6, 2) = [2, 3, 5, 9, 12, 10]
+con(1:6, 3) = [3, 4, 5, 11, 13, 12]
+con(1:6, 4) = [1, 5, 4, 8, 13, 7]
+con(1:6, 5) = [1, 2, 5, 6, 10, 8]
+
+DO ii = 1, 5
+  ans(ii)%nptrs = nptrs(con(1:tFaceNodes(ii), ii))
+  ans(ii)%xiDimension = 2
+  ans(ii)%name = faceElemType(ii)
+END DO
 END PROCEDURE FacetTopology_Pyramid
 
 !----------------------------------------------------------------------------
@@ -94,7 +94,7 @@ END PROCEDURE FacetTopology_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE TotalEntities_Pyramid
-ans(2:4) = [9, 5, 1]
+ans(2:4) = [8, 5, 1]
 ans(1) = TotalNodesInElement_Pyramid(elemType)
 END PROCEDURE TotalEntities_Pyramid
 
@@ -160,7 +160,8 @@ END PROCEDURE ElementOrder_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetElements_Pyramid1
-! TODO:
+! TODO: Implement FacetElements_Pyramid1
+CALL NotImplementedMsg(routine="FacetElements_Pyramid1()")
 END PROCEDURE FacetElements_Pyramid1
 
 !----------------------------------------------------------------------------
@@ -168,7 +169,8 @@ END PROCEDURE FacetElements_Pyramid1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetElements_Pyramid2
-! TODO:
+! TODO: Implement FacetElements_Pyramid2
+CALL NotImplementedMsg(routine="FacetElements_Pyramid2()")
 END PROCEDURE FacetElements_Pyramid2
 
 !----------------------------------------------------------------------------
@@ -186,7 +188,10 @@ REAL(DFP) :: unit_xij(xidim, tNodes), biunit_xij(xidim, tNodes)
 CALL DEALLOCATE (obj)
 
 CALL GetEdgeConnectivity_Pyramid(con=p1p2, opt=1_I4B, order=1_I4B)
-CALL GetFaceConnectivity_Pyramid(con=lloop, opt=1_I4B, order=1_I4B)
+
+! row 1: number of nodes, row 2: element type, rows 3 to 6: nodes
+lloop = FacetConnectivity_Pyramid(baseInterpol="LAGRANGE", &
+                                  baseContinuity="H1")
 
 vol(:, 1) = arange(1_I4B, tNodes)
 
@@ -269,8 +274,8 @@ END PROCEDURE Reference_Pyramid_Pointer
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HighOrderElement_Pyramid
-! FIX:
-!TODO:
+! TODO: Implement HighOrderElement_Pyramid
+CALL NotImplementedMsg(routine="HighOrderElement_Pyramid()")
 END PROCEDURE HighOrderElement_Pyramid
 
 !-----------------------------------------------------------------------------
@@ -301,9 +306,9 @@ END PROCEDURE Measure_Simplex_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Pyramid_Quality
+! TODO: Implement Pyramid_Quality
+CALL NotImplementedMsg(routine="Pyramid_Quality()")
 ans = 0.0_DFP
-!FIX: Implement Pyramid_Quality
-!TODO:
 END PROCEDURE Pyramid_Quality
 
 !----------------------------------------------------------------------------
@@ -311,9 +316,25 @@ END PROCEDURE Pyramid_Quality
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE RefCoord_Pyramid
-!FIX: Implement RefCoord
-ans = 0.0_DFP
-!TODO:
+CHARACTER(1) :: layout
+
+layout = refPyramid  ! first letter, or a blank for an empty string
+
+SELECT CASE (layout)
+CASE ("U", "u")
+  ans(1:3, 1) = [0.0_DFP, 0.0_DFP, 0.0_DFP]
+  ans(1:3, 2) = [1.0_DFP, 0.0_DFP, 0.0_DFP]
+  ans(1:3, 3) = [1.0_DFP, 1.0_DFP, 0.0_DFP]
+  ans(1:3, 4) = [0.0_DFP, 1.0_DFP, 0.0_DFP]
+  ans(1:3, 5) = [0.5_DFP, 0.5_DFP, 1.0_DFP]
+
+CASE DEFAULT
+  ans(1:3, 1) = [-1.0_DFP, -1.0_DFP, 0.0_DFP]
+  ans(1:3, 2) = [1.0_DFP, -1.0_DFP, 0.0_DFP]
+  ans(1:3, 3) = [1.0_DFP, 1.0_DFP, 0.0_DFP]
+  ans(1:3, 4) = [-1.0_DFP, 1.0_DFP, 0.0_DFP]
+  ans(1:3, 5) = [0.0_DFP, 0.0_DFP, 1.0_DFP]
+END SELECT
 END PROCEDURE RefCoord_Pyramid
 
 !----------------------------------------------------------------------------
@@ -353,11 +374,44 @@ END PROCEDURE GetFaceConnectivity_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Pyramid1
-IF (PRESENT(faceElemType)) &
-  faceElemType(1:5) = [Quadrangle4, Triangle3, Triangle3, Triangle3, &
-                       Triangle3]
+INTEGER(I4B) :: elemType0, triType, quadType, triNodes, quadNodes
 
-IF (PRESENT(tFaceNodes)) tFaceNodes(1:5) = [4, 3, 3, 3, 3]
+elemType0 = Pyramid5
+IF (PRESENT(elemType)) elemType0 = elemType
+
+SELECT CASE (elemType0)
+CASE (Pyramid5)
+  quadType = Quadrangle4
+  triType = Triangle3
+  quadNodes = 4
+  triNodes = 3
+
+CASE (Pyramid13)
+  quadType = Quadrangle8
+  triType = Triangle6
+  quadNodes = 8
+  triNodes = 6
+
+CASE (Pyramid14)
+  quadType = Quadrangle9
+  triType = Triangle6
+  quadNodes = 9
+  triNodes = 6
+
+CASE DEFAULT
+  quadType = 0
+  triType = 0
+  quadNodes = 0
+  triNodes = 0
+END SELECT
+
+IF (PRESENT(faceElemType)) THEN
+  faceElemType(1:5) = [quadType, triType, triType, triType, triType]
+END IF
+
+IF (PRESENT(tFaceNodes)) THEN
+  tFaceNodes(1:5) = [quadNodes, triNodes, triNodes, triNodes, triNodes]
+END IF
 END PROCEDURE GetFaceElemType_Pyramid1
 
 !----------------------------------------------------------------------------
@@ -365,16 +419,33 @@ END PROCEDURE GetFaceElemType_Pyramid1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Pyramid2
+INTEGER(I4B) :: allTypes(5), allNodes(5)
 
 SELECT CASE (localFaceNumber)
-CASE (1)
-  faceElemType = Quadrangle4
-  tFaceNodes = 4
+CASE (1:5)
+  CALL GetFaceElemType_Pyramid1(elemType=elemType, faceElemType=allTypes, &
+                                tFaceNodes=allNodes)
+  faceElemType = allTypes(localFaceNumber)
+  tFaceNodes = allNodes(localFaceNumber)
 CASE DEFAULT
-  faceElemType = Triangle3
-  tFaceNodes = 3
+  faceElemType = 0
+  tFaceNodes = 0
 END SELECT
 END PROCEDURE GetFaceElemType_Pyramid2
+
+!----------------------------------------------------------------------------
+!                                                          NotImplementedMsg
+!----------------------------------------------------------------------------
+
+!> Prints an error to `stderr`: the routine is not implemented yet.
+
+SUBROUTINE NotImplementedMsg(routine)
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+  CALL ErrorMsg(msg="This routine is not implemented for pyramid elements", &
+                routine=routine, unitno=stderr, line=__LINE__, &
+                file=__FILE__)
+END SUBROUTINE NotImplementedMsg
 
 !----------------------------------------------------------------------------
 !

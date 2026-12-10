@@ -20,8 +20,11 @@
 ! summary: This module contains methods for [[ReferencePyramid_]]
 
 MODULE ReferencePyramid_Method
-USE GlobalData
-USE BaseType
+USE BaseType, ONLY: ReferenceElement_
+USE BaseType, ONLY: ReferencePyramid_
+USE BaseType, ONLY: ReferenceTopology_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: Initiate
@@ -87,18 +90,32 @@ END INTERFACE
 ! date:  2024-03-23
 ! summary:  Returns the topology of the facets of a pyramid element
 !
-! @note
-! This routine is not implemented yet. It does not change `ans`.
-! @endnote
+! Fills the node numbers, the element type and the dimension of all 5 faces.
+! Face 1 is the quadrangle base and faces 2 to 5 are triangles.
+! [[GetFaceElemType_Pyramid1]] lists the face types of each pyramid.
+!
+! The corner nodes of a face come first, then its edge nodes.
+! The base of `Pyramid14` also has a centre node, which comes last.
+!
+! For an unknown `elemType`, each face has the name 0 and no nodes.
+!
+! Changes:
+!   - 2026-12-10: Implemented. It did not change `ans` before.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/FacetTopology_Pyramid_test_1.F90)
+!
+! See also: [[GetFaceConnectivity_Pyramid]]
 
 INTERFACE
   MODULE PURE SUBROUTINE FacetTopology_Pyramid(elemType, nptrs, ans)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type, for example `Pyramid5`
+    !! `Pyramid5`, `Pyramid13` or `Pyramid14`
     INTEGER(I4B), INTENT(IN) :: nptrs(:)
-    !! node numbers of the element
+    !! node numbers of the element, one for each of its nodes
     TYPE(ReferenceTopology_), INTENT(INOUT) :: ans(:)
-    !! topology of each facet
+    !! topology of each face, size at least 5
   END SUBROUTINE FacetTopology_Pyramid
 END INTERFACE
 
@@ -111,10 +128,12 @@ END INTERFACE
 ! summary:  Returns the number of entities in a pyramid element
 !
 ! Returns the number of nodes, edges, faces and volumes.
-! It returns 9 edges, 5 faces and 1 volume.
-! A pyramid has 8 edges, so the edge count is wrong.
+! A pyramid has 8 edges, 5 faces and 1 volume.
 ! The number of nodes depends on `elemType`.
 ! For an unknown `elemType` the number of nodes is 0.
+!
+! Changes:
+!   - 2026-12-10: Returns 8 edges instead of 9
 !
 ! Returns:
 !   ans : INTEGER(I4B)(4) - nodes, edges, faces, volumes
@@ -122,6 +141,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/TotalEntities_Pyramid_test_1.F90)
+! - [test 2](|base|Pyramid/examples/TotalEntities_Pyramid_test_2.F90)
 !
 ! See also: [[TotalNodesInElement_Pyramid]]
 
@@ -220,9 +240,17 @@ END INTERFACE
 ! date:  2024-03-21
 ! summary:  Returns the facet elements of a pyramid reference element
 !
-! @note
-! This routine is not implemented yet. It does not change `ans`.
-! @endnote
+! @warning
+! This routine is not implemented yet.
+! It prints an error to `stderr` and does not change `ans`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Prints an error instead of doing nothing
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/HighOrderElement_Pyramid_test_1.F90)
 !
 ! See also: [[FacetElements_Pyramid2]]
 
@@ -243,9 +271,17 @@ END INTERFACE FacetElements_Pyramid
 ! date:  2024-03-21
 ! summary:  Returns the facet elements of a pyramid from its element type
 !
-! @note
-! This routine is not implemented yet. It does not change `ans`.
-! @endnote
+! @warning
+! This routine is not implemented yet.
+! It prints an error to `stderr` and does not change `ans`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Prints an error instead of doing nothing
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/HighOrderElement_Pyramid_test_1.F90)
 !
 ! See also: [[FacetElements_Pyramid1]]
 
@@ -269,6 +305,8 @@ END INTERFACE FacetElements_Pyramid
 ! summary: Initiates a [[ReferencePyramid_]] object
 !
 ! Sets up a linear pyramid with 5 nodes, 8 edges and 5 faces.
+! Face 1 is the quadrangle base and faces 2 to 5 are triangles.
+! The face nodes come from [[FacetConnectivity_Pyramid]].
 ! It first deletes any earlier content of `obj`.
 !
 ! The node coordinates follow these rules.
@@ -281,9 +319,13 @@ END INTERFACE FacetElements_Pyramid
 !    Only `"UNIT"` and `"BIUNIT"` also give coordinates.
 ! 3. Otherwise the domain name is `"UNIT"`.
 !
+! Changes:
+!   - 2026-12-10: Corrected the names and nodes of the faces
+!
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/ReferencePyramid_test_1.F90)
+! - [test 2](|base|Pyramid/examples/ReferencePyramid_test_2.F90)
 !
 ! See also: [[Reference_Pyramid]]
 
@@ -376,11 +418,19 @@ END INTERFACE ReferencePyramid_Pointer
 !
 ! @warning
 ! This routine is not implemented yet.
-! It does nothing and leaves `obj` unchanged.
+! It prints an error to `stderr` and leaves `obj` unchanged.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Prints an error instead of doing nothing.
+!     It is no longer pure.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/HighOrderElement_Pyramid_test_1.F90)
 
 INTERFACE
-  MODULE PURE SUBROUTINE HighOrderElement_Pyramid(RefElem, Order, obj, ipType)
+  MODULE SUBROUTINE HighOrderElement_Pyramid(RefElem, Order, obj, ipType)
     CLASS(ReferenceElement_), INTENT(IN) :: RefElem
     !! linear reference element
     INTEGER(I4B), INTENT(IN) :: Order
@@ -433,8 +483,15 @@ END INTERFACE
 !
 ! @warning
 ! This function is not implemented yet.
-! It always returns 0.
+! It prints an error to `stderr` and returns 0.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Prints an error instead of only returning 0
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/HighOrderElement_Pyramid_test_1.F90)
 
 INTERFACE Quality_Pyramid
   MODULE FUNCTION Pyramid_Quality(refelem, xij, measure) RESULT(Ans)
@@ -541,14 +598,25 @@ END INTERFACE
 ! Returns the coordinates of the 5 nodes of the reference pyramid
 ! `refPyramid`, one node per column.
 !
-! @warning
-! This routine is not implemented yet.
-! It always returns zeros.
-! @endwarning
+! - `"UNIT"`: the base is the square `[0, 1]` by `[0, 1]` at `z = 0`.
+!   The apex is `(0.5, 0.5, 1)`.
+! - `"BIUNIT"`: the base is the square `[-1, 1]` by `[-1, 1]` at `z = 0`.
+!   The apex is `(0, 0, 1)`.
+!
+! Node 5 is the apex.
+!
+! @note
+! Only the first letter of `refPyramid` counts, in either case.
+! Any letter other than `U` gives the `"BIUNIT"` pyramid.
+! @endnote
+!
+! Changes:
+!   - 2026-12-10: Returns the node coordinates instead of zeros
 !
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/RefCoord_Pyramid_test_1.F90)
+! - [test 2](|base|Pyramid/examples/RefCoord_Pyramid_test_2.F90)
 !
 ! See also: [[Initiate_Ref_Pyramid]]
 
@@ -570,18 +638,31 @@ END INTERFACE
 ! summary:  Returns the element type of each face of a pyramid
 !
 ! Fills the element type and the number of nodes of all 5 faces.
-! Face 1 is a `Quadrangle4` with 4 nodes.
-! Faces 2 to 5 are `Triangle3` with 3 nodes.
+! Face 1 is a quadrangle and faces 2 to 5 are triangles.
 ! It writes only the outputs that are present.
 !
+! - `Pyramid5` has the faces `Quadrangle4` and `Triangle3`.
+! - `Pyramid13` has the faces `Quadrangle8` and `Triangle6`.
+! - `Pyramid14` has the faces `Quadrangle9` and `Triangle6`.
+!
+! If `elemType` is absent, the routine uses `Pyramid5`.
+! For any other `elemType`, the outputs are 0.
+!
 ! @note
-! The arguments `elemType` and `opt` are not used.
-! The result is always for the linear pyramid.
+! The argument `opt` is not used.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Uses `elemType`. It always returned the faces of
+!     `Pyramid5` before.
 !
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_1.F90)
+! - [test 2](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_2.F90)
+!   with quadratic pyramids
+! - [test 3](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_3.F90)
+!   with every face and with unknown types
 !
 ! See also: [[GetFaceElemType_Pyramid2]]
 
@@ -589,7 +670,7 @@ INTERFACE GetFaceElemType_Pyramid
   MODULE PURE SUBROUTINE GetFaceElemType_Pyramid1(elemType, faceElemType, &
                                                   tFaceNodes, opt)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
-    !! pyramid element type; not used
+    !! `Pyramid5`, `Pyramid13` or `Pyramid14`; default `Pyramid5`
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
     !! element type of each face, size at least 5
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
@@ -609,17 +690,26 @@ END INTERFACE GetFaceElemType_Pyramid
 !
 ! Returns the element type and the number of nodes of the face
 ! `localFaceNumber`.
-! Face 1 is a `Quadrangle4` with 4 nodes.
-! Faces 2 to 5 are `Triangle3` with 3 nodes.
+! Face 1 is a quadrangle and faces 2 to 5 are triangles.
+! [[GetFaceElemType_Pyramid1]] lists the face types of each pyramid.
+!
+! For an unknown `elemType` or face number, the outputs are 0.
 !
 ! @note
-! The arguments `elemType` and `opt` are not used.
-! The result is always for the linear pyramid.
+! The argument `opt` is not used.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Uses `elemType`. It always returned the faces of
+!     `Pyramid5` before.
 !
 ! Examples
 !
+! - [test 1](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_1.F90)
 ! - [test 2](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_2.F90)
+!   with quadratic pyramids
+! - [test 3](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_3.F90)
+!   with every face and with unknown types
 !
 ! See also: [[GetFaceElemType_Pyramid1]]
 
@@ -627,7 +717,7 @@ INTERFACE GetFaceElemType_Pyramid
   MODULE PURE SUBROUTINE GetFaceElemType_Pyramid2( &
     elemType, localFaceNumber, faceElemType, tFaceNodes, opt)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! pyramid element type; not used
+    !! `Pyramid5`, `Pyramid13` or `Pyramid14`
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
     !! local face number, from 1 to 5
     INTEGER(I4B), INTENT(OUT) :: faceElemType
