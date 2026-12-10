@@ -492,6 +492,9 @@ topo = ElementTopology(elemType)
 SELECT CASE (topo)
 
 CASE (Point)
+  ! A point has one basis function, the constant 1.
+  tsize = 1
+  ans(1) = 1.0_DFP
 
 CASE (Line)
   CALL LagrangeCoeff_Line_(order=order, xij=xij, i=i, &
@@ -539,6 +542,10 @@ topo = ElementTopology(elemType)
 
 SELECT CASE (topo)
 CASE (Point)
+  ! A point has one basis function, the constant 1.
+  nrow = 1
+  ncol = 1
+  ans(1, 1) = 1.0_DFP
 
 CASE (Line)
   CALL LagrangeCoeff_Line_(order=order, xij=xij, ans=ans, &
@@ -584,6 +591,9 @@ topo = ElementTopology(elemType)
 
 SELECT CASE (topo)
 CASE (Point)
+  ! A point has one basis function, the constant 1.
+  tsize = 1
+  ans(1) = 1.0_DFP
 
 CASE (Line)
   CALL LagrangeCoeff_Line_(order=order, i=i, v=v, isVandermonde=.TRUE., &
@@ -633,6 +643,9 @@ topo = ElementTopology(elemType)
 
 SELECT CASE (topo)
 CASE (Point)
+  ! A point has one basis function, the constant 1.
+  tsize = 1
+  ans(1) = 1.0_DFP
 
 CASE (Line)
   CALL LagrangeCoeff_Line_(order=order, i=i, v=v, ipiv=ipiv, &
@@ -743,6 +756,11 @@ topo = ElementTopology(elemType)
 
 SELECT CASE (topo)
 CASE (Point)
+  ! A point has one basis function, the constant 1.
+  nrow = SIZE(x, 2)
+  ncol = 1
+  ans(1:nrow, 1) = 1.0_DFP
+  CALL PointCoeff(coeff=coeff, firstCall=firstCall)
 
 CASE (Line)
   ! ans = LagrangeEvalAll_Line( &
@@ -822,6 +840,10 @@ topo = ElementTopology(elemType)
 
 SELECT CASE (topo)
 CASE (Point)
+  ! A point has one basis function, the constant 1. Its gradient is 0.
+  dim2 = 1
+  ans(1:dim1, 1, 1:dim3) = 0.0_DFP
+  CALL PointCoeff(coeff=coeff, firstCall=firstCall)
 
 CASE (Line)
 
@@ -950,6 +972,27 @@ SUBROUTINE NotImplementedMsg(elemType, routine)
                 routine=routine, unitno=stderr, &
                 line=__LINE__, file=__FILE__)
 END SUBROUTINE NotImplementedMsg
+
+!----------------------------------------------------------------------------
+!                                                                 PointCoeff
+!----------------------------------------------------------------------------
+
+!> Sets the coefficient of the one basis function of a point to 1.
+! It writes `coeff(1, 1)` only when `coeff` is present and `firstCall`
+! is true or absent.
+
+SUBROUTINE PointCoeff(coeff, firstCall)
+  REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
+  !! coefficients of the Lagrange polynomials
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
+  !! if true or absent, build `coeff`
+  LOGICAL(LGT) :: isFirst
+
+  IF (.NOT. PRESENT(coeff)) RETURN
+  isFirst = .TRUE.
+  IF (PRESENT(firstCall)) isFirst = firstCall
+  IF (isFirst) coeff(1, 1) = 1.0_DFP
+END SUBROUTINE PointCoeff
 
 !----------------------------------------------------------------------------
 !

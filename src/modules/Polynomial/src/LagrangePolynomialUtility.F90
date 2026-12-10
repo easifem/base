@@ -690,6 +690,11 @@ END INTERFACE
 ! error message and returns zeros.
 ! @endnote
 !
+! @note
+! A `Point` element has one basis function, the constant 1.
+! For it `ans(1)` is 1.
+! @endnote
+!
 ! Returns:
 !   ans : REAL(DFP)(SIZE(xij, 2)) - coefficients
 !
@@ -698,6 +703,8 @@ END INTERFACE
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
 !   prism and pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff1_]], [[LagrangeCoeff2]],
 ! [[LagrangeVandermonde]]
@@ -747,11 +754,18 @@ END INTERFACE LagrangeCoeff
 ! error message and sets `tsize` to 0.
 ! @endnote
 !
+! @note
+! A `Point` element has one basis function, the constant 1.
+! For it `tsize` is 1 and `ans(1)` is 1.
+! @endnote
+!
 ! Examples
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
 ! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
 !   prism and pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff1]], [[LagrangeCoeff2_]],
 ! [[LagrangeVandermonde]]
@@ -801,6 +815,11 @@ END INTERFACE LagrangeCoeff_
 ! error message and returns zeros.
 ! @endnote
 !
+! @note
+! A `Point` element has one basis function, the constant 1.
+! For it `ans(1, 1)` is 1.
+! @endnote
+!
 ! Returns:
 !   ans : REAL(DFP)(SIZE(xij, 2), SIZE(xij, 2)) - coefficients
 !
@@ -811,6 +830,8 @@ END INTERFACE LagrangeCoeff_
 !   for several element types
 ! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
 !   prism and pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff2_]], [[LagrangeCoeff1]],
 ! [[LagrangeVandermonde]]
@@ -861,6 +882,11 @@ END INTERFACE LagrangeCoeff
 ! error message and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
+! @note
+! A `Point` element has one basis function, the constant 1.
+! For it `nrow` and `ncol` are 1 and `ans(1, 1)` is 1.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeCoeff__test_1.F90)
@@ -868,6 +894,8 @@ END INTERFACE LagrangeCoeff
 !   uses `LagrangeCoeff2_` on a triangle
 ! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
 !   prism and pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff2]], [[LagrangeCoeff1_]],
 ! [[LagrangeVandermonde_]]
@@ -919,7 +947,8 @@ END INTERFACE LagrangeCoeff_
 ! @endnote
 !
 ! @note
-! For a `Point` element the routine does nothing, so `ans` is not set.
+! A `Point` element has one basis function, the constant 1.
+! For it the routine sets `ans(1)` to 1 and ignores `v`.
 ! @endnote
 !
 ! Returns:
@@ -932,6 +961,8 @@ END INTERFACE LagrangeCoeff_
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
 !   for several element types
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff3_]], [[LagrangeCoeff4]], [[LagrangeCoeff1]],
 ! [[LagrangeVandermonde]]
@@ -992,8 +1023,9 @@ END INTERFACE LagrangeCoeff
 ! @endnote
 !
 ! @note
-! For a `Point` element the routine does nothing.
-! It does not set `ans` or `tsize`.
+! A `Point` element has one basis function, the constant 1.
+! For it the routine sets `tsize` to 1 and `ans(1)` to 1.
+! It ignores `v`.
 ! @endnote
 !
 ! Formula:
@@ -1003,6 +1035,8 @@ END INTERFACE LagrangeCoeff
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
 !   uses `LagrangeCoeff3_` on a triangle
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff3]], [[LagrangeCoeff4_]], [[LagrangeCoeff1_]],
 ! [[LagrangeVandermonde]]
@@ -1058,7 +1092,8 @@ END INTERFACE LagrangeCoeff_
 ! `LagrangeCoeff`.
 !
 ! @note
-! For a `Point` element the routine does nothing, so `ans` is not set.
+! A `Point` element has one basis function, the constant 1.
+! For it the routine sets `ans(1)` to 1 and ignores `v` and `ipiv`.
 ! @endnote
 !
 ! Returns:
@@ -1071,6 +1106,8 @@ END INTERFACE LagrangeCoeff_
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
 !   for several element types
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff4_]], [[LagrangeCoeff3]], [[LagrangeCoeff1]],
 ! [[LagrangeVandermonde]]
@@ -1126,8 +1163,9 @@ END INTERFACE LagrangeCoeff
 ! `LagrangeCoeff_`.
 !
 ! @note
-! For a `Point` element the routine does nothing.
-! It does not set `ans` or `tsize`.
+! A `Point` element has one basis function, the constant 1.
+! For it the routine sets `tsize` to 1 and `ans(1)` to 1.
+! It ignores `v` and `ipiv`.
 ! @endnote
 !
 ! Formula:
@@ -1137,6 +1175,8 @@ END INTERFACE LagrangeCoeff
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
 !   uses `LagrangeCoeff4_` on a quadrangle
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff4]], [[LagrangeCoeff3_]], [[LagrangeCoeff1_]],
 ! [[LagrangeVandermonde]]
@@ -1198,7 +1238,8 @@ END INTERFACE LagrangeCoeff_
 ! @endnote
 !
 ! @note
-! For a `Point` element the routine does nothing, so `ans` is not set.
+! A `Point` element has one basis function, the constant 1.
+! For it every value in `ans` is 1.
 ! @endnote
 !
 ! Returns:
@@ -1214,6 +1255,8 @@ END INTERFACE LagrangeCoeff_
 !   several element types, reuse of `coeff`, and `basisType`
 ! - [test 3](|base|Polynomial/examples/LagrangeEvalAll_test_3.F90)
 !   prism and pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/LagrangeEvalAll_test_4.F90)
+!   point
 !
 ! See also: [[LagrangeEvalAll1_]], [[LagrangeGradientEvalAll1]],
 ! [[LagrangeCoeff]]
@@ -1299,8 +1342,9 @@ END INTERFACE LagrangeEvalAll
 ! @endnote
 !
 ! @note
-! For a `Point` element the routine does nothing.
-! It does not set `ans`, `nrow` or `ncol`.
+! A `Point` element has one basis function, the constant 1.
+! For it `nrow` is `SIZE(x, 2)`, `ncol` is 1, and `ans(1:nrow, 1)` is 1.
+! If `coeff` is present and the routine builds it, `coeff(1, 1)` is 1.
 ! @endnote
 !
 ! Formula:
@@ -1309,6 +1353,8 @@ END INTERFACE LagrangeEvalAll
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeEvalAll__test_1.F90)
+! - [test 4](|base|Polynomial/examples/LagrangeEvalAll_test_4.F90)
+!   point
 !
 ! See also: [[LagrangeEvalAll1]], [[LagrangeGradientEvalAll1_]],
 ! [[LagrangeCoeff_]]
@@ -1395,7 +1441,8 @@ END INTERFACE LagrangeEvalAll_
 ! @endnote
 !
 ! @note
-! For a `Point` element the routine does nothing, so `ans` is not set.
+! A `Point` element has one basis function, the constant 1.
+! For it every gradient in `ans` is 0.
 ! @endnote
 !
 ! Returns:
@@ -1413,6 +1460,8 @@ END INTERFACE LagrangeEvalAll_
 !   several element types, reuse of `coeff`, and `basisType`
 ! - [test 3](|base|Polynomial/examples/LagrangeGradientEvalAll_test_3.F90)
 !   prism and pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/LagrangeGradientEvalAll_test_4.F90)
+!   point
 !
 ! See also: [[LagrangeGradientEvalAll1_]], [[LagrangeEvalAll1]],
 ! [[LagrangeCoeff]]
@@ -1502,8 +1551,9 @@ END INTERFACE LagrangeGradientEvalAll
 ! @endnote
 !
 ! @note
-! For a `Point` element the routine sets `dim1`, `dim2` and `dim3`.
-! It does not change `ans`.
+! A `Point` element has one basis function, the constant 1.
+! For it `dim2` is 1 and `ans(1:dim1, 1, 1:dim3)` is 0.
+! If `coeff` is present and the routine builds it, `coeff(1, 1)` is 1.
 ! @endnote
 !
 ! Formula:
@@ -1514,6 +1564,8 @@ END INTERFACE LagrangeGradientEvalAll
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeGradientEvalAll__test_1.F90)
+! - [test 4](|base|Polynomial/examples/LagrangeGradientEvalAll_test_4.F90)
+!   point
 !
 ! See also: [[LagrangeGradientEvalAll1]], [[LagrangeEvalAll1_]],
 ! [[LagrangeCoeff_]]
