@@ -245,17 +245,32 @@ END INTERFACE
 ! summary: Returns the degrees of the monomials of a Lagrange polynomial
 ! on a prism.
 !
-! @warning
-! This function is not implemented yet (issue 164).
-! It leaves `ans` unallocated.
-! @endwarning
+! Returns the exponents of the monomials $x^a y^b z^c$.
+! They satisfy $a + b \le$ `order` and $c \le$ `order`.
+! Row `m` of `ans` holds `a`, `b` and `c` of monomial `m`.
+! The exponent `a` changes fastest, then `b`, then `c`.
+!
+! Changes:
+!   - 2026-12-10: Implemented. It left `ans` unallocated before.
+!
+! Returns:
+!   ans : INTEGER(I4B)(:, :) - exponents, one row per monomial
+!
+! Formula:
+!   $$ SIZE(ans, 1) = \frac{(order+1)^2 (order+2)}{2} $$
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeDegree_Prism_test_1.F90)
+!
+! See also: [[LagrangeDOF_Prism]]
 
 INTERFACE
   MODULE PURE FUNCTION LagrangeDegree_Prism(order) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of the polynomial
     INTEGER(I4B), ALLOCATABLE :: ans(:, :)
-    !! monomial degrees
+    !! exponents, `LagrangeDOF_Prism(order)` rows and 3 columns
   END FUNCTION LagrangeDegree_Prism
 END INTERFACE
 
@@ -499,6 +514,15 @@ END INTERFACE
 ! The function builds the Vandermonde matrix `V` at the points `xij`.
 ! It then solves `V c = e_i` for the coefficients `c`.
 ! Here `e_i` is the `i`th unit vector.
+! [[LagrangeDegree_Prism]] gives the monomial of each coefficient.
+!
+! @note
+! `xij` must have `LagrangeDOF_Prism(order)` columns.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|Prism/examples/LagrangeCoeff_Prism_test_2.F90)
 !
 ! See also: [[LagrangeCoeff_Prism1_]], [[LagrangeCoeff_Prism2]]
 
@@ -606,6 +630,14 @@ END INTERFACE LagrangeCoeff_Prism
 ! `lambda`.
 ! @endnote
 !
+! @note
+! `xij` must have `LagrangeDOF_Prism(order)` columns.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|Prism/examples/LagrangeCoeff_Prism_test_2.F90)
+!
 ! See also: [[LagrangeCoeff_Prism1]], [[LagrangeCoeff_Prism4_]]
 
 INTERFACE LagrangeCoeff_Prism
@@ -645,7 +677,13 @@ END INTERFACE LagrangeCoeff_Prism
 ! The routine writes `c` into the first `tsize` entries of `ans`.
 ! It does not touch the other entries of `ans`.
 !
-! The routine does not allocate memory.
+! @note
+! `xij` must have `LagrangeDOF_Prism(order)` columns.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|Prism/examples/LagrangeCoeff_Prism__test_2.F90)
 !
 ! See also: [[LagrangeCoeff_Prism1]], [[LagrangeCoeff_Prism2_]]
 
@@ -768,6 +806,14 @@ END INTERFACE LagrangeCoeff_Prism_
 ! The routine ignores `basisType`, `refPrism`, `alpha`, `beta` and
 ! `lambda`.
 ! @endnote
+!
+! @note
+! `xij` must have `LagrangeDOF_Prism(order)` columns.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|Prism/examples/LagrangeCoeff_Prism__test_2.F90)
 !
 ! See also: [[LagrangeCoeff_Prism4]]
 

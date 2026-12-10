@@ -60,8 +60,21 @@ END PROCEDURE RefElemDomain_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeDegree_Prism
+INTEGER(I4B) :: ii, jj, kk, ll
 
-!ISSUE: #164 Implement LagrangeDegree_Prism
+ALLOCATE (ans(LagrangeDOF_Prism(order=order), 3))
+
+ll = 0
+DO kk = 0, order
+  DO jj = 0, order
+    DO ii = 0, order - jj
+      ll = ll + 1
+      ans(ll, 1) = ii
+      ans(ll, 2) = jj
+      ans(ll, 3) = kk
+    END DO
+  END DO
+END DO
 
 END PROCEDURE LagrangeDegree_Prism
 
@@ -212,14 +225,16 @@ END PROCEDURE LagrangeCoeff_Prism4
 MODULE PROCEDURE LagrangeCoeff_Prism1_
 REAL(DFP), DIMENSION(SIZE(xij, 2), SIZE(xij, 2)) :: V
 INTEGER(I4B), DIMENSION(SIZE(xij, 2)) :: ipiv
+INTEGER(I4B), ALLOCATABLE :: degree(:, :)
 INTEGER(I4B) :: info, nrow, ncol
 
 tsize = SIZE(xij, 2)
 
 ipiv = 0_I4B; ans(1:tsize) = 0.0_DFP; ans(i) = 1.0_DFP
 
-CALL LagrangeVandermonde_(order=order, xij=xij, elemType=Prism, &
-                          ans=V, nrow=nrow, ncol=ncol)
+degree = LagrangeDegree_Prism(order=order)
+CALL LagrangeVandermonde_(xij=xij, degree=degree, ans=V, nrow=nrow, &
+                          ncol=ncol)
 
 CALL GetLU(A=V, IPIV=ipiv, info=info)
 
@@ -260,8 +275,11 @@ END PROCEDURE LagrangeCoeff_Prism3_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeCoeff_Prism4_
-CALL LagrangeVandermonde_(order=order, xij=xij, ans=ans, nrow=nrow, &
-                          ncol=ncol, elemType=Prism)
+INTEGER(I4B), ALLOCATABLE :: degree(:, :)
+
+degree = LagrangeDegree_Prism(order=order)
+CALL LagrangeVandermonde_(xij=xij, degree=degree, ans=ans, nrow=nrow, &
+                          ncol=ncol)
 CALL GetInvMat(ans(1:nrow, 1:ncol))
 END PROCEDURE LagrangeCoeff_Prism4_
 
