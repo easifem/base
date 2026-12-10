@@ -121,7 +121,8 @@ END INTERFACE LagrangeDOF
 ! 2. `Quadrangle` uses `p` and `q`.
 ! 3. `Hexahedron` uses `p`, `q` and `r`.
 !
-! A `Point` element always has one degree of freedom.
+! A `Point` element always has one degree of freedom. If the element type
+! is not supported, the result is 0.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - total number of degrees of freedom
@@ -129,6 +130,7 @@ END INTERFACE LagrangeDOF
 ! Examples
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeDOF_test_2.F90)
+! - [test 3](|base|Polynomial/examples/LagrangeDOF_test_3.F90)
 !
 ! See also: [[LagrangeInDOF]]
 
@@ -314,6 +316,7 @@ END INTERFACE
 !
 ! @note
 ! Prisms and pyramids are not supported yet. For them `ncol` is 0.
+! For an unknown element type `ncol` is 0 too.
 ! @endnote
 !
 ! Formula:
@@ -365,7 +368,8 @@ END INTERFACE LagrangeVandermonde_
 ! The routine writes only the leading `nrow` by `ncol` block of `ans`.
 !
 ! The number of coordinates is `SIZE(degree, 2)`. It must be 1, 2 or 3.
-! For any other value the routine leaves `ans` unchanged.
+! For any other value `ncol` is 0 and `ans` is unchanged.
+! This happens for the empty table of an unknown element type.
 !
 ! @note
 ! `ans` must be at least `SIZE(xij, 2)` by `SIZE(degree, 1)`. The routine

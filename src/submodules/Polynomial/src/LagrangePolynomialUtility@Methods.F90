@@ -160,6 +160,8 @@ CASE (Prism)
   ans = LagrangeDOF_Prism(order=p)
 CASE (Pyramid)
   ans = LagrangeDOF_Pyramid(order=p)
+CASE DEFAULT
+  ans = 0
 END SELECT
 END PROCEDURE LagrangeDOF2
 
@@ -298,6 +300,10 @@ CASE (3)
     ans(ii, jj) = (xij(1, ii)**degree(jj, 1)) * (xij(2, ii)**degree(jj, 2))  &
                  & * (xij(3, ii)**degree(jj, 3))
   END DO
+
+CASE DEFAULT
+  ! Unsupported number of coordinates: no monomial is filled
+  ncol = 0
 
 END SELECT
 
