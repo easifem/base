@@ -76,6 +76,9 @@ INTEGER(I4B) :: order, ii, lineType
 INTEGER(I4B), ALLOCATABLE :: con(:, :)
 
 order = ElementOrder_Triangle(elemType)
+! not a triangle: there are no edges to build
+IF (order .EQ. 0_I4B) RETURN
+
 CALL Reallocate(con, order + 1, 3)
 CALL GetFaceConnectivity_Triangle(con=con,  &
   & opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, order=order)
@@ -149,6 +152,18 @@ CASE (Triangle15b)
   ans = 5
 CASE (Triangle21)
   ans = 5
+CASE (Triangle18, Triangle28)
+  ans = 6
+CASE (Triangle21b, Triangle36)
+  ans = 7
+CASE (Triangle24, Triangle45)
+  ans = 8
+CASE (Triangle27, Triangle55)
+  ans = 9
+CASE (Triangle30, Triangle66)
+  ans = 10
+CASE DEFAULT
+  ans = 0
 END SELECT
 END PROCEDURE ElementOrder_Triangle
 
@@ -168,7 +183,7 @@ CASE ("Triangle10")
   ans = Triangle10
 CASE ("Triangle12")
   ans = Triangle12
-CASE ("Triangle15a")
+CASE ("Triangle15a", "Triangle15")
   ans = Triangle15a
 CASE ("Triangle15b")
   ans = Triangle15b
@@ -233,6 +248,9 @@ INTEGER(I4B) :: ii, jj, order
 INTEGER(I4B), ALLOCATABLE :: facecon(:, :)
 
 order = ElementOrder_Triangle(elemType)
+! not a triangle: there are no facets to build
+IF (order .EQ. 0_I4B) RETURN
+
 CALL Reallocate(facecon, order + 1, 3)
 CALL GetFaceConnectivity_Triangle(con=facecon,  &
   & opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, order=order)
@@ -259,8 +277,8 @@ DO ii = 1, 3
       & name=Point)
   END DO
 
-  ans(ii)%topology(order + 2) = Referencetopology(nptrs=facecon(1:2, ii),  &
-    & name=ans(ii)%name)
+  ans(ii)%topology(order + 2) = Referencetopology(nptrs=facecon(:, ii), &
+                                                  name=ans(ii)%name)
 
 END DO
 
@@ -297,6 +315,9 @@ ELSE
     obj%domainName = UpperCase(domainName)
     IF (obj%domainName .EQ. "UNIT" .OR. obj%domainName .EQ. "BIUNIT") THEN
       obj%xij = RefCoord_Triangle(obj%domainName)
+    ELSE
+      ! the name is unknown, so the vertices default to the UNIT triangle
+      obj%xij = unit_xij
     END IF
   ELSE
     obj%domainName = "UNIT"
@@ -386,7 +407,6 @@ ii = obj%entityCounts(1)
 obj%topology(ii + 1) = ReferenceTopology(facecon(:, 1), linetype)
 obj%topology(ii + 2) = ReferenceTopology(facecon(:, 2), linetype)
 obj%topology(ii + 3) = ReferenceTopology(facecon(:, 3), linetype)
-obj%topology(ii + 4) = ReferenceTopology(facecon(:, 4), linetype)
 
 ii = ii + obj%entityCounts(2)
 obj%topology(ii + 1) = ReferenceTopology(arange(1_I4B, nns), obj%name)
@@ -592,8 +612,11 @@ END PROCEDURE triangle_get_nearest_point
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE triangle_random_point
+INTEGER(I4B) :: seed0
+
+seed0 = Input(default=1_I4B, option=seed)
 Ans = 0.0_DFP
-ans(1:2, 1:n) = triangle_sample(xij(1:2, 1:3), n, seed)
+ans(1:2, 1:n) = triangle_sample(xij(1:2, 1:3), n, seed0)
 END PROCEDURE triangle_random_point
 
 !----------------------------------------------------------------------------
@@ -683,20 +706,20 @@ CASE (1_I4B)
 
   iface = 1
   DO ii = 1, order0 - 1
-    con(2 + ii, iface) = jj + ii
     jj = jj + 1
+    con(2 + ii, iface) = jj
   END DO
 
   iface = 3
   DO ii = 1, order0 - 1
-    con(2 + ii, iface) = jj + ii
     jj = jj + 1
+    con(2 + ii, iface) = jj
   END DO
 
   iface = 2
   DO ii = 1, order0 - 1
-    con(2 + ii, iface) = jj + ii
     jj = jj + 1
+    con(2 + ii, iface) = jj
   END DO
 
 CASE (2_I4B)
@@ -707,20 +730,20 @@ CASE (2_I4B)
 
   iface = 1
   DO ii = 1, order0 - 1
-    con(2 + ii, iface) = jj + ii
     jj = jj + 1
+    con(2 + ii, iface) = jj
   END DO
 
   iface = 2
   DO ii = 1, order0 - 1
-    con(2 + ii, iface) = jj + ii
     jj = jj + 1
+    con(2 + ii, iface) = jj
   END DO
 
   iface = 3
   DO ii = 1, order0 - 1
-    con(2 + ii, iface) = jj + ii
     jj = jj + 1
+    con(2 + ii, iface) = jj
   END DO
 END SELECT
 
@@ -809,38 +832,17 @@ END PROCEDURE FaceShapeMetaData_Triangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Triangle1
-INTEGER(I4B) :: elemType0
+INTEGER(I4B) :: faceElemType0, tFaceNodes0
 
-elemType0 = Input(default=Triangle, option=elemType)
+! All three faces have the same type.
+CALL GetFaceElemType_Triangle2(elemType=elemType, localFaceNumber=1_I4B, &
+                               faceElemType=faceElemType0, &
+                               tFaceNodes=tFaceNodes0)
 
-SELECT CASE (elemType0)
+IF (tFaceNodes0 .EQ. 0_I4B) RETURN
 
-CASE (Triangle3)
-
-  IF (PRESENT(faceElemType)) faceElemType(1:3) = Line2
-  IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = 2_I4B
-
-CASE (Triangle6)
-  IF (PRESENT(faceElemType)) faceElemType(1:3) = Line3
-  IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = 3_I4B
-
-CASE (Triangle9, Triangle10)
-  IF (PRESENT(faceElemType)) faceElemType(1:3) = Line4
-  IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = 4_I4B
-
-CASE (Triangle15)
-  IF (PRESENT(faceElemType)) faceElemType(1:3) = Line5
-  IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = 5_I4B
-
-CASE (Triangle21a, Triangle21b)
-  IF (PRESENT(faceElemType)) faceElemType(1:3) = Line6
-  IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = 6_I4B
-
-CASE (Triangle18)
-  IF (PRESENT(faceElemType)) faceElemType(1:3) = Line7
-  IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = 7_I4B
-
-END SELECT
+IF (PRESENT(faceElemType)) faceElemType(1:3) = faceElemType0
+IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = tFaceNodes0
 
 END PROCEDURE GetFaceElemType_Triangle1
 
@@ -849,7 +851,11 @@ END PROCEDURE GetFaceElemType_Triangle1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Triangle2
-SELECT CASE (elemType)
+INTEGER(I4B) :: elemType0
+
+elemType0 = Input(default=Triangle, option=elemType)
+
+SELECT CASE (elemType0)
 
 CASE (Triangle3)
   faceElemType = Line2
@@ -863,17 +869,37 @@ CASE (Triangle9, Triangle10)
   faceElemType = Line4
   tFaceNodes = 4_I4B
 
-CASE (Triangle15)
+CASE (Triangle12, Triangle15a)
   faceElemType = Line5
   tFaceNodes = 5_I4B
 
-CASE (Triangle21a, Triangle21b)
+CASE (Triangle15b, Triangle21a)
   faceElemType = Line6
   tFaceNodes = 6_I4B
 
-CASE (Triangle18)
+CASE (Triangle18, Triangle28)
   faceElemType = Line7
   tFaceNodes = 7_I4B
+
+CASE (Triangle21b, Triangle36)
+  faceElemType = Line8
+  tFaceNodes = 8_I4B
+
+CASE (Triangle24, Triangle45)
+  faceElemType = Line9
+  tFaceNodes = 9_I4B
+
+CASE (Triangle27, Triangle55)
+  faceElemType = Line10
+  tFaceNodes = 10_I4B
+
+CASE (Triangle30, Triangle66)
+  faceElemType = Line11
+  tFaceNodes = 11_I4B
+
+CASE DEFAULT
+  faceElemType = 0_I4B
+  tFaceNodes = 0_I4B
 
 END SELECT
 END PROCEDURE GetFaceElemType_Triangle2

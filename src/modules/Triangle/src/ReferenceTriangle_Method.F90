@@ -34,12 +34,6 @@
 ! 5. Reference coordinates: `RefTriangleCoord` and `RefCoord_Triangle`.
 !
 ! Some geometry functions use only the planar coordinates of the vertices.
-!
-! @warning
-! `HighorderElement_Triangle` reads a fourth column of the face
-! connectivity, which has only three columns.
-! Do not rely on it until someone fixes this.
-! @endwarning
 
 MODULE ReferenceTriangle_Method
 USE GlobalData
@@ -150,8 +144,9 @@ END INTERFACE
 ! `ans(ii)%xiDimension` is 1.
 !
 ! The caller allocates `ans` with size 3.
+! If `elemType` is not a triangle type, `ans` does not change.
 !
-! See also: [[FacetElements_Triangle]], [[GetFaceConnectivity_Triangle]]
+! See also: [[FacetElements_Triangle]],[[GetFaceConnectivity_Triangle]]
 
 INTERFACE
   MODULE PURE SUBROUTINE FacetTopology_Triangle(elemType, nptrs, ans)
@@ -230,7 +225,11 @@ END INTERFACE
 !
 ! The name is case sensitive. For example, `"Triangle6"` gives
 ! `Triangle6`. The name `"Triangle"` is an alias for `Triangle3`.
+! The name `"Triangle15"` is an alias for `Triangle15a`.
 ! If the name is not a triangle name, the result is 0.
+!
+! Changes:
+!   - 2026-12-10: Added the name `"Triangle15"`
 !
 ! Returns:
 !   ans : INTEGER(I4B) - element type, or 0 if the name is unknown
@@ -261,14 +260,20 @@ END INTERFACE
 ! For example, `Triangle3` has order 1 and `Triangle6` has order 2.
 ! `Triangle15a` has order 4 and `Triangle15b` has order 5.
 !
-! @warning
-! The result is not set when `elemType` is not a triangle type.
-! @endwarning
+! The function knows all triangle types up to order 10.
+! If `elemType` is not a triangle type, the result is 0.
+!
+! Changes:
+!   - 2026-12-10: Added the types of order 6 to 10, and 0 for other types
 !
 ! Returns:
-!   ans : INTEGER(I4B) - polynomial order
+!   ans : INTEGER(I4B) - polynomial order, or 0 for an unknown type
 !
-! See also: [[ElementType_Triangle]], [[TotalNodesInElement_Triangle]]
+! Examples
+!
+! - [test 1](|base|Triangle/examples/ElementOrder_Triangle_test_1.F90)
+!
+! See also: [[ElementType_Triangle]],[[TotalNodesInElement_Triangle]]
 
 INTERFACE
   MODULE PURE FUNCTION ElementOrder_Triangle(elemType) RESULT(ans)
@@ -323,7 +328,16 @@ END INTERFACE FacetElements_Triangle
 !
 ! The caller allocates `ans` with size 3. Each facet gets its order,
 ! name, points, `nsd` and topology. The topology lists the facet nodes
-! as points, then the line itself.
+! as points, then the line itself. The line lists all its nodes.
+!
+! If `elemType` is not a triangle type, `ans` does not change.
+!
+! Changes:
+!   - 2026-12-10: The line topology lists all nodes, not only the ends
+!
+! Examples
+!
+! - [test 2](|base|Triangle/examples/FacetElements_Triangle_test_2.F90)
 !
 ! See also: [[FacetElements_Triangle1]]
 
@@ -355,13 +369,20 @@ END INTERFACE FacetElements_Triangle
 ! reference triangles.
 !
 ! If `xij` is absent, `domainName` selects the vertices. It is not case
-! sensitive. The default is `"UNIT"`. The vertices are only set for
-! `"UNIT"` and `"BIUNIT"`.
+! sensitive. The default is `"UNIT"`. For any other name, the method
+! stores the name and uses the vertices of the `"UNIT"` triangle.
 !
 ! @note
 ! `nsd` only records the spatial dimension. It does not change the number
 ! of rows of `obj%xij`, which is 2.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Set the vertices for an unknown domain name
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/Initiate_test_1.F90)
 !
 ! See also: [[Reference_Triangle]], [[Reference_Triangle_Pointer]]
 
@@ -399,8 +420,8 @@ END INTERFACE Initiate
 ! reference triangles.
 !
 ! If `xij` is absent, `domainName` selects the vertices. It is not case
-! sensitive. The default is `"UNIT"`. The vertices are only set for
-! `"UNIT"` and `"BIUNIT"`.
+! sensitive. The default is `"UNIT"`. For any other name, the method
+! stores the name and uses the vertices of the `"UNIT"` triangle.
 !
 ! Returns:
 !   obj : `ReferenceTriangle_` - the reference triangle
@@ -443,7 +464,7 @@ END INTERFACE ReferenceTriangle
 ! 2. If `domainName` is `"UNIT"` or `"BIUNIT"` in any case, the
 !    coordinates are those of that reference triangle.
 ! 3. If `domainName` has another value, the routine stores the name
-!    and leaves the coordinates unset.
+!    and uses the coordinates of the `"UNIT"` triangle.
 ! 4. If neither argument is present, the domain is `"UNIT"`.
 !
 ! @note
@@ -491,11 +512,8 @@ END INTERFACE ReferenceTriangle_Pointer
 !
 ! The number of nodes is `(order + 1) * (order + 2) / 2`.
 !
-! @warning
-! The code reads a fourth edge column of the connectivity. A triangle
-! has only three edges, so this read is out of bounds. Do not rely on
-! this routine until someone fixes the code.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Fixed an out of bounds read of the edge connectivity
 !
 ! Examples
 !
@@ -970,14 +988,6 @@ END INTERFACE Contains_Point_Triangle
 ! 1. For an acute triangle, this is the circumcircle diameter.
 ! 2. For an obtuse triangle, this is the longest edge.
 !
-! @warning
-! The backend sums the coordinate differences before it squares them.
-! It does not square each difference first. The edge lengths it uses
-! can be wrong, and the result can be wrong too.
-! For the triangle with vertices (0,0), (2,0) and (0,1), the routine
-! returns 2, not `SQRT(5)`.
-! @endwarning
-!
 ! Returns:
 !   ans : REAL(DFP) - diameter of the smallest circle around the triangle
 !
@@ -1298,14 +1308,14 @@ END INTERFACE NearestPoint
 ! The routine works in 2D. It reads `xij(1:2, 1:3)`.
 ! Each column of the result is one point. The third row is zero.
 !
-! @warning
-! Always pass `seed`. The sampler needs it, and the routine gives no
-! default.
-! @endwarning
+! The same `seed` always gives the same points.
 !
 ! @note
 ! The routine does not use `refelem`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: `seed` is now truly optional, with default 1
 !
 ! Returns:
 !   ans : REAL(DFP)(3, n) - the points, one per column
@@ -1317,6 +1327,7 @@ END INTERFACE NearestPoint
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/RandomPoint_test_1.F90)
+! - [test 2](|base|Triangle/examples/RandomPoint_test_2.F90)
 
 INTERFACE RandomPoint
   MODULE PURE FUNCTION triangle_random_point(refelem, xij, n, seed) &
@@ -1329,7 +1340,7 @@ INTERFACE RandomPoint
     INTEGER(I4B), INTENT(IN) :: n
     !! Number of points.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: seed
-    !! Seed of the random generator. Always pass it.
+    !! Seed of the random generator. Default 1.
     REAL(DFP) :: ans(3, n)
     !! Points in columns. The third row is zero.
   END FUNCTION triangle_random_point
@@ -1472,6 +1483,9 @@ END INTERFACE
 ! The caller allocates `con` with at least `order + 1` rows and 3
 ! columns.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Fixed the numbers of the edge nodes for order 3 and above
 !
 ! Examples
 !
@@ -1629,15 +1643,26 @@ END INTERFACE
 ! 1. `Triangle3` has `Line2` faces with 2 nodes.
 ! 2. `Triangle6` has `Line3` faces with 3 nodes.
 ! 3. `Triangle9` and `Triangle10` have `Line4` faces with 4 nodes.
-! 4. `Triangle15` has `Line5` faces with 5 nodes.
-! 5. `Triangle21a` and `Triangle21b` have `Line6` faces with 6 nodes.
-! 6. `Triangle18` has `Line7` faces with 7 nodes.
+! 4. `Triangle12` and `Triangle15a` have `Line5` faces with 5 nodes.
+! 5. `Triangle15b` and `Triangle21a` have `Line6` faces with 6 nodes.
+! 6. `Triangle18` and `Triangle28` have `Line7` faces with 7 nodes.
+! 7. `Triangle21b` and `Triangle36` have `Line8` faces with 8 nodes.
+! 8. `Triangle24` and `Triangle45` have `Line9` faces with 9 nodes.
+! 9. `Triangle27` and `Triangle55` have `Line10` faces with 10 nodes.
+! 10. `Triangle30` and `Triangle66` have `Line11` faces with 11 nodes.
 !
+! `Triangle15` is the same as `Triangle15a`, and `Triangle21` is the
+! same as `Triangle21a`.
 ! For any other `elemType`, the routine changes nothing.
+!
+! Changes:
+!   - 2026-12-10: Added the missing element types, and fixed the faces
+!     of `Triangle21b`
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/GetFaceElemType_Triangle_test_1.F90)
+! - [test 2](|base|Triangle/examples/GetFaceElemType_Triangle_test_2.F90)
 
 INTERFACE GetFaceElemType_Triangle
 MODULE PURE SUBROUTINE GetFaceElemType_Triangle1(elemType, faceElemType, &
@@ -1671,20 +1696,30 @@ END INTERFACE GetFaceElemType_Triangle
 ! 1. `Triangle3` has a `Line2` face with 2 nodes.
 ! 2. `Triangle6` has a `Line3` face with 3 nodes.
 ! 3. `Triangle9` and `Triangle10` have a `Line4` face with 4 nodes.
-! 4. `Triangle15` has a `Line5` face with 5 nodes.
-! 5. `Triangle21a` and `Triangle21b` have a `Line6` face with 6 nodes.
-! 6. `Triangle18` has a `Line7` face with 7 nodes.
+! 4. `Triangle12` and `Triangle15a` have a `Line5` face with 5 nodes.
+! 5. `Triangle15b` and `Triangle21a` have a `Line6` face with 6 nodes.
+! 6. `Triangle18` and `Triangle28` have a `Line7` face with 7 nodes.
+! 7. `Triangle21b` and `Triangle36` have a `Line8` face with 8 nodes.
+! 8. `Triangle24` and `Triangle45` have a `Line9` face with 9 nodes.
+! 9. `Triangle27` and `Triangle55` have a `Line10` face with 10 nodes.
+! 10. `Triangle30` and `Triangle66` have a `Line11` face with 11 nodes.
 !
-! For any other `elemType`, the routine leaves `faceElemType` and
-! `tFaceNodes` unchanged. Their values are then undefined.
+! `Triangle15` is the same as `Triangle15a`, and `Triangle21` is the
+! same as `Triangle21a`.
+! For any other `elemType`, `faceElemType` and `tFaceNodes` are 0.
 !
 ! @note
 ! The routine does not use `localFaceNumber` and `opt`.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: Added the missing element types, fixed the faces of
+!     `Triangle21b`, and made `elemType` truly optional
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/GetFaceElemType_Triangle_test_1.F90)
+! - [test 2](|base|Triangle/examples/GetFaceElemType_Triangle_test_2.F90)
 !
 ! See also: [[GetFaceElemType_Triangle1]]
 
@@ -1692,7 +1727,7 @@ INTERFACE GetFaceElemType_Triangle
  MODULE PURE SUBROUTINE GetFaceElemType_Triangle2(elemType, localFaceNumber, &
                                                 faceElemType, opt, tFaceNodes)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
-    !! Element type of the triangle. Always pass it.
+    !! Element type of the triangle. Default `Triangle`.
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
     !! Local face number. Not used.
     INTEGER(I4B), INTENT(OUT) :: faceElemType

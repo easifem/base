@@ -62,9 +62,16 @@ USE String_Class, ONLY: String
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: LagrangeDegree_Triangle
+PUBLIC :: LagrangeDegree_Triangle_
 PUBLIC :: LagrangeDOF_Triangle
 PUBLIC :: LagrangeInDOF_Triangle
 PUBLIC :: EquidistanceInPoint_Triangle
+PUBLIC :: EquidistanceInPoint_Triangle_
+
+PUBLIC :: BlythPozrikidis_Triangle
+PUBLIC :: BlythPozrikidis_Triangle_
+PUBLIC :: Isaac_Triangle
+PUBLIC :: Isaac_Triangle_
 
 PUBLIC :: EquidistancePoint_Triangle
 PUBLIC :: EquidistancePoint_Triangle_
@@ -102,6 +109,8 @@ PUBLIC :: LagrangeGradientEvalAll_Triangle_
 PUBLIC :: QuadratureNumber_Triangle
 PUBLIC :: QuadraturePoint_Triangle
 PUBLIC :: QuadraturePoint_Triangle_
+PUBLIC :: TensorQuadraturePoint_Triangle
+PUBLIC :: TensorQuadraturePoint_Triangle_
 
 PUBLIC :: IJ2VEFC_Triangle
 PUBLIC :: FacetConnectivity_Triangle
@@ -263,10 +272,14 @@ END INTERFACE
 ! It ignores case.
 !
 ! @note
-! The routine supports only `"H1"` continuity.
-! For any other value, the result is empty.
+! The continuity does not change the result.
+! For an unknown continuity or basis family, the result is empty.
 ! In debug builds the routine also reports an error.
 ! @endnote
+!
+! Changes:
+!
+! - 2026-12-10: Support `"HDiv"`, `"HCurl"` and `"DG"` continuity.
 !
 ! Returns:
 !   `ans` : `"UNIT"` or `"BIUNIT"`
@@ -276,12 +289,15 @@ END INTERFACE
 ! - [test 1](|base|Triangle/examples/RefElemDomain_Triangle_test_1.F90)
 ! - [test 2](|base|Triangle/examples/TriangleInterpolationMetadata_test_1.F90)
 !   with Lagrange basis
+! - [test 3](|base|Triangle/examples/RefElemDomain_Triangle_test_2.F90)
+!   with `"HDiv"`, `"HCurl"` and `"DG"` continuity
 
 INTERFACE
   MODULE FUNCTION RefElemDomain_Triangle(baseContinuity, baseInterpol) &
     RESULT(ans)
     CHARACTER(*), INTENT(IN) :: baseContinuity
-    !! continuity of the basis functions, must be `"H1"`
+    !! continuity of the basis functions, one of `"H1"`, `"HDiv"`,
+    !! `"HCurl"` or `"DG"`
     CHARACTER(*), INTENT(IN) :: baseInterpol
     !! basis family, one of `"Lagrange"`, `"Serendipity"`,
     !! `"Hierarchy"` or `"Orthogonal"`
@@ -350,11 +366,16 @@ END INTERFACE
 ! Then it gives the points on edge 1-2, edge 2-3 and edge 3-1.
 ! If `order - 1` leaves remainder 2 on division by 3, one interior point
 ! ends the list.
+! If `order` is 0, the routine copies only the point `(1, 1)`.
 !
 ! @note
 ! `N` must equal the number of nodes, `(order+1)(order+2)/2`.
 ! In debug builds, the routine reports an error otherwise.
 ! @endnote
+!
+! Changes:
+!
+! - 2026-12-10: Write one point for `order` 0.
 !
 ! Formula:
 !   $$ N=(p+1)(p+2)/2 $$
@@ -362,6 +383,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/IJ2VEFC_Triangle_test_1.F90)
+! - [test 2](|base|Triangle/examples/IJ2VEFC_Triangle_test_2.F90)
+!   with `order` 0
 
 INTERFACE
   MODULE SUBROUTINE IJ2VEFC_Triangle(xi, eta, temp, order, N)
@@ -434,6 +457,10 @@ END INTERFACE
 ! @note
 ! `ans` must have at least `(order+1)(order+2)/2` rows and 2 columns.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/LagrangeDegree_Triangle__test_1.F90)
 !
 ! See also: [[LagrangeDegree_Triangle]]
 
@@ -528,6 +555,10 @@ END INTERFACE
 ! If `xij` is absent, the triangle has the vertices (0,0), (1,0) and
 ! (0,1).
 !
+! Changes:
+!   - 2026-12-10: Fixed the memory error for order 3 and above, and the
+!     missing use of `xij`
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/EquidistanceInPoint_Triangle_test_1.F90)
@@ -575,6 +606,10 @@ END INTERFACE
 ! columns.
 ! @endnote
 !
+! Examples
+!
+! - [test 1](|base|Triangle/examples/EquidistanceInPoint_Triangle__test_1.F90)
+!
 ! See also: [[EquidistanceInPoint_Triangle]],
 ! [[EquidistancePoint_Triangle_]]
 
@@ -616,12 +651,16 @@ END INTERFACE
 ! If `xij` is absent, the triangle has the vertices (0,0), (1,0) and
 ! (0,1).
 !
-! Formula:
+! For order 0, the only point is the centroid.
+!
+! Formula, for $p \ge 1$:
 !   $$ x_{ij}=(i/p,j/p),\quad i,j\ge0,\quad i+j\le p $$
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/EquidistancePoint_Triangle_test_1.F90)
+! - [test 2](|base|Triangle/examples/EquidistancePoint_Triangle_test_2.F90)
+!   with order 0
 !
 ! See also: [[EquidistancePoint_Triangle_]],
 ! [[EquidistanceInPoint_Triangle]]
@@ -630,7 +669,7 @@ INTERFACE
   MODULE RECURSIVE PURE FUNCTION EquidistancePoint_Triangle(order, &
     xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the interpolation, at least 1
+    !! order of the interpolation, at least 0
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
     !! vertices of the triangle, one vertex per column
     !! number of rows = nsd, number of cols = 3
@@ -663,17 +702,21 @@ END INTERFACE
 ! If `xij` is absent, the triangle has the vertices (0,0), (1,0) and
 ! (0,1).
 !
+! For order 0, the only point is the centroid.
+!
 ! @note
 ! `ans` must have at least `nrow` rows and `(order+1)(order+2)/2`
 ! columns.
 ! @endnote
 !
-! Formula:
+! Formula, for $p \ge 1$:
 !   $$ x_{ij}=(i/p,j/p),\quad i,j\ge0,\quad i+j\le p $$
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/EquidistancePoint_Triangle__test_1.F90)
+! - [test 2](|base|Triangle/examples/EquidistancePoint_Triangle_test_2.F90)
+!   with order 0
 !
 ! See also: [[EquidistancePoint_Triangle]]
 
@@ -681,7 +724,7 @@ INTERFACE
   MODULE RECURSIVE PURE SUBROUTINE EquidistancePoint_Triangle_(order, ans, &
                                                               nrow, ncol, xij)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the interpolation, at least 1
+    !! order of the interpolation, at least 0
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! points, one point per column, in $x_{iJ}$ format
     !! the routine fills only `ans(1:nrow, 1:ncol)`
@@ -726,6 +769,10 @@ END INTERFACE
 !
 ! Returns:
 !   `ans` : nodes, one node per column
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/BlythPozrikidis_Triangle_test_1.F90)
 !
 ! See also: [[BlythPozrikidis_Triangle_]], [[EquidistancePoint_Triangle]]
 
@@ -857,6 +904,10 @@ END INTERFACE
 ! Returns:
 !   `ans` : nodes, one node per column
 !
+! Examples
+!
+! - [test 1](|base|Triangle/examples/Isaac_Triangle_test_1.F90)
+!
 ! See also: [[Isaac_Triangle_]], [[BlythPozrikidis_Triangle]]
 
 INTERFACE
@@ -977,9 +1028,14 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! Use only the values of `ipType` that the subroutine lists.
-! For other values, the function does not set the size of `ans`.
+! `ipopt%Feket`, `ipopt%Hesthaven` and `ipopt%ChenBabuska` are not
+! available. For these values, `ans` has no columns.
+! In debug builds they raise an error.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Fixed the size of `ans` for values of `ipType` such as
+!     `ipopt%GaussLegendre`
 !
 ! Examples
 !
@@ -1041,7 +1097,7 @@ END INTERFACE
 ! - Any other value goes to [[Isaac_Triangle_]], except `ipopt%Feket`,
 !   `ipopt%Hesthaven` and `ipopt%ChenBabuska`.
 !   These three are not available. In debug builds they raise an error.
-!   Otherwise, `ans`, `nrow` and `ncol` are not set.
+!   In release builds, `ncol` is 0 and `ans` is unchanged.
 !
 ! The points follow the order vertices, edge points, interior points.
 ! If `xij` is absent, the triangle has the vertices (0,0), (1,0) and
@@ -1051,6 +1107,10 @@ END INTERFACE
 ! `layout` must be `"VEFC"` for the Blyth-Pozrikidis and Isaac points.
 ! The other families ignore `layout`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: `nrow` and `ncol` are now set for the points that are
+!     not available
 !
 ! Examples
 !
@@ -2063,6 +2123,9 @@ END INTERFACE
 ! For a smaller `order`, `ans` has no columns.
 ! This function uses the default orientation of the cell.
 !
+! Changes:
+!   - 2026-12-10: Fixed the wrong values and a write past the end of `ans`
+!
 ! Returns:
 !   ans : REAL(DFP) - cell modes, `ans(i, j)` is mode `j` at point `i`
 !
@@ -2513,7 +2576,7 @@ INTERFACE LagrangeEvalAll_Triangle
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
     !! `SIZE(coeff, 1)` and `SIZE(coeff, 2)` are `SIZE(xij, 2)`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if `.TRUE.`, the routine computes `coeff`
     !! if `.FALSE.`, the routine reads `coeff`
     !! default is `.TRUE.`
@@ -2602,7 +2665,7 @@ INTERFACE LagrangeEvalAll_Triangle_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! coefficients of the Lagrange polynomials
     !! the routine uses `coeff(SIZE(xij, 2), SIZE(xij, 2))`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if `.TRUE.`, the routine computes `coeff`
     !! if `.FALSE.`, the routine reads `coeff`
     !! default is `.TRUE.`
@@ -2684,7 +2747,7 @@ INTERFACE LagrangeEvalAll_Triangle
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
     !! `SIZE(coeff, 1)` and `SIZE(coeff, 2)` are `SIZE(xij, 2)`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if `.TRUE.`, the routine computes `coeff`
     !! if `.FALSE.`, the routine reads `coeff`
     !! default is `.TRUE.`
@@ -2780,7 +2843,7 @@ INTERFACE LagrangeEvalAll_Triangle_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! coefficients of the Lagrange polynomials
     !! the routine uses `coeff(SIZE(xij, 2), SIZE(xij, 2))`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if `.TRUE.`, the routine computes `coeff`
     !! if `.FALSE.`, the routine reads `coeff`
     !! default is `.TRUE.`
@@ -2838,6 +2901,12 @@ END INTERFACE LagrangeEvalAll_Triangle_
 ! Always pass them.
 ! @endnote
 !
+! The workspace arrays can be larger than needed.
+!
+! Changes:
+!
+! - 2026-12-10: Accept workspace arrays that are larger than needed.
+!
 ! Formula:
 !   $$ \ell_j(x_i) = \delta_{ij}, \quad \sum_j \ell_j = 1 $$
 !
@@ -2845,6 +2914,8 @@ END INTERFACE LagrangeEvalAll_Triangle_
 !
 ! - [test 2](|base|Triangle/examples/LagrangeEvalAll_Triangle__test_2.F90)
 !   with user workspace and reuse of `coeff`
+! - [test 3](|base|Triangle/examples/LagrangeEvalAll_Triangle__test_3.F90)
+!   with workspace arrays that are larger than needed
 !
 ! See also: [[LagrangeEvalAll_Triangle2_]]
 
@@ -2873,15 +2944,15 @@ INTERFACE LagrangeEvalAll_Triangle_
     REAL(DFP), INTENT(INOUT) :: coeff(:, :)
     !! coefficients of the Lagrange polynomials
     !! the routine uses `coeff(SIZE(xij, 2), SIZE(xij, 2))`
-    LOGICAL(LGT) :: firstCall
+    LOGICAL(LGT), INTENT(IN) :: firstCall
     !! if `.TRUE.`, the routine computes `coeff`
     !! if `.FALSE.`, the routine reads `coeff`
     INTEGER(I4B), INTENT(IN) :: basisType
     !! basis that builds the polynomials, see the description
     REAL(DFP), INTENT(INOUT) :: xx(:, :)
-    !! workspace, `xx(SIZE(x, 2), SIZE(xij, 2))`
-    INTEGER(I4B) :: degree(:, :)
-    !! workspace, `degree(SIZE(xij, 2), 2)`
+    !! workspace, at least `xx(SIZE(x, 2), SIZE(xij, 2))`
+    INTEGER(I4B), INTENT(INOUT) :: degree(:, :)
+    !! workspace, at least `degree(SIZE(xij, 2), 2)`
     !! the routine uses it only for the monomial basis
   END SUBROUTINE LagrangeEvalAll_Triangle3_
 END INTERFACE LagrangeEvalAll_Triangle_
@@ -2967,6 +3038,8 @@ END INTERFACE
 !   with orders 2 and 22
 ! - [test 3](|base|Triangle/examples/QuadraturePoint_Triangle_test_3.F90)
 !   with orders 25 and 0
+! - [test 4](|base|Triangle/examples/QuadraturePoint_Triangle_test_4.F90)
+!   with general triangles in 2D and 3D
 !
 ! See also: [[QuadraturePoint_Triangle1_]], [[QuadraturePoint_Triangle2]]
 
@@ -3038,6 +3111,8 @@ END INTERFACE QuadraturePoint_Triangle
 !
 ! - [test 3](|base|Triangle/examples/QuadraturePoint_Triangle_test_3.F90)
 !   with order 25
+! - [test 4](|base|Triangle/examples/QuadraturePoint_Triangle_test_4.F90)
+!   with general triangles in 2D and 3D
 !
 ! See also: [[QuadraturePoint_Triangle1]], [[QuadraturePoint_Triangle2_]]
 
@@ -3235,6 +3310,10 @@ END INTERFACE QuadraturePoint_Triangle_
 ! If `xij` is absent, the points lie in the reference triangle.
 ! `refTriangle` selects it: `"BIUNIT"` or `"UNIT"`.
 ! Any name that does not start with `B` or `b` selects `"UNIT"`.
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/TensorQuadraturePoint_Triangle_test_1.F90)
 !
 ! See also: [[TensorQuadraturePoint_Triangle2]]
 
@@ -3509,7 +3588,7 @@ INTERFACE LagrangeGradientEvalAll_Triangle
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
     !! the routine computes them or reads them, see `firstCall`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if true, the routine computes `coeff`
     !! if false, the routine reads `coeff`
     !! default is true
@@ -3611,7 +3690,7 @@ INTERFACE LagrangeGradientEvalAll_Triangle_
     !! coefficients of the Lagrange polynomials.
     !! The routine computes or reads them, see `firstCall`.
     !! The leading block must have `SIZE(xij, 2)` rows and columns.
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if true, the routine computes `coeff`.
     !! if false, the routine reads `coeff`.
     !! default is true.
@@ -3824,6 +3903,10 @@ END INTERFACE HeirarchicalBasisGradient_Triangle_
 ! The collapsed coordinates are singular at the apex of the triangle.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: The cell gradients match the cell functions and follow
+!     `faceOrient`
+!
 ! Formula:
 !   $$ ans(i, j, k) = \frac{\partial \phi_j}{\partial x_k}(x_i) $$
 !
@@ -3831,6 +3914,8 @@ END INTERFACE HeirarchicalBasisGradient_Triangle_
 !
 ! - [test 2](|base|Triangle/examples/HeirarchicalBasisGradient_Triangle__test_2.F90)
 !   with explicit edge and face orientations
+! - [test 3](|base|Triangle/examples/HeirarchicalBasisGradient_Triangle__test_3.F90)
+!   with all face orientations
 !
 ! See also: [[HeirarchicalBasisGradient_Triangle1_]]
 
@@ -3895,16 +3980,13 @@ END INTERFACE HeirarchicalBasisGradient_Triangle_
 ! The orthogonal basis is the Dubiner basis.
 !
 ! @note
-! The routine applies the chain-rule factors of the `"UNIT"` triangle,
-! also when `refTriangle` is `"BIUNIT"`.
-! The gradients for `"BIUNIT"` therefore need review before you rely on
-! them.
+! The collapsed coordinates are singular at the top vertex of the
+! triangle. There, the gradient comes from a very close point, so its error
+! is about `SQRT(EPSILON(1.0_DFP))`.
 ! @endnote
 !
-! @note
-! Use points in the interior of the triangle.
-! The collapsed coordinates are singular at the apex of the triangle.
-! @endnote
+! Changes:
+!   - 2026-12-10: Fixed the gradients for `"BIUNIT"` and at the top vertex
 !
 ! Formula:
 !   $$ ans(i, j, k) = \frac{\partial \phi_j}{\partial x_k}(x_i) $$
@@ -3913,6 +3995,7 @@ END INTERFACE HeirarchicalBasisGradient_Triangle_
 !
 ! - [test 1](|base|Triangle/examples/OrthogonalBasisGradient_Triangle_test_1.F90)
 ! - [test 2](|base|Triangle/examples/OrthogonalBasisGradient_Triangle_test_2.F90)
+! - [test 3](|base|Triangle/examples/OrthogonalBasisGradient_Triangle_test_3.F90)
 !
 ! See also: [[OrthogonalBasisGradient_Triangle1_]]
 
@@ -3959,16 +4042,13 @@ END INTERFACE OrthogonalBasisGradient_Triangle
 ! @endnote
 !
 ! @note
-! The routine applies the chain-rule factors of the `"UNIT"` triangle,
-! also when `refTriangle` is `"BIUNIT"`.
-! The gradients for `"BIUNIT"` therefore need review before you rely on
-! them.
+! The collapsed coordinates are singular at the top vertex of the
+! triangle. There, the gradient comes from a very close point, so its error
+! is about `SQRT(EPSILON(1.0_DFP))`.
 ! @endnote
 !
-! @note
-! Use points in the interior of the triangle.
-! The collapsed coordinates are singular at the apex of the triangle.
-! @endnote
+! Changes:
+!   - 2026-12-10: Fixed the gradients for `"BIUNIT"` and at the top vertex
 !
 ! Formula:
 !   $$ ans(i, j, k) = \frac{\partial \phi_j}{\partial x_k}(x_i) $$

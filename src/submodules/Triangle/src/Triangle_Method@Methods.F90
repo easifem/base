@@ -271,8 +271,8 @@ INTEGER(i4b) :: info
 !
 !  Set up the linear system
 !
-!    ( X2-X1  X3-X1 ) XSI(1)  = X-X1
-!    ( Y2-Y1  Y3-Y1 ) XSI(2)    Y-Y1
+!    ( X2-X1  X3-X1 ) XSI(2)  = X-X1
+!    ( Y2-Y1  Y3-Y1 ) XSI(3)    Y-Y1
 !
 !  which is satisfied by the barycentric coordinates of P.
 !
@@ -288,9 +288,9 @@ a(2, 3) = p(2) - t(2, 1)
 !
 CALL r8mat_solve(n=dim_num, rhs_num=rhs_num, a=a, info=info)
 !
-xsi(1) = a(1, 3)
-xsi(2) = a(2, 3)
-xsi(3) = 1.0D+00 - xsi(1) - xsi(2)
+xsi(2) = a(1, 3)
+xsi(3) = a(2, 3)
+xsi(1) = 1.0_DFP - xsi(2) - xsi(3)
 END PROCEDURE triangle_barycentric_2d
 
 !----------------------------------------------------------------------------
@@ -468,6 +468,7 @@ CALL r8mat_solve(dim_num, rhs_num, a, info)
 IF (info /= 0) THEN
   r = -1.0D+00
   pc(1:dim_num) = 0.0D+00
+  RETURN
 END IF
 
 r = 0.5D+00 * SQRT(a(1, dim_num + 1) * a(1, dim_num + 1) &
@@ -513,6 +514,11 @@ REAL(dfp) :: temp
 REAL(dfp) :: v1(dim_num)
 REAL(dfp) :: v2(dim_num)
 !
+!  Result for a degenerate line or triangle.
+!
+inside = .FALSE.
+pint(1:dim_num) = 0.0D+00
+!
 !  Make sure the line is not degenerate.
 !
 IF (line_exp_is_degenerate_nd(dim_num, p1, p2)) RETURN
@@ -532,6 +538,10 @@ normal(2) = v1(3) * v2(1) - v1(1) * v2(3)
 normal(3) = v1(1) * v2(2) - v1(2) * v2(1)
 !
 temp = SQRT(SUM(normal(1:dim_num)**2))
+!
+!  Collinear vertices have no normal.
+!
+IF (temp == 0.0D+00) RETURN
 normal(1:dim_num) = normal(1:dim_num) / temp
 !
 !  Find the intersection of the plane and the line.
@@ -816,9 +826,9 @@ REAL(dfp) :: csq
 !
 !  Compute the squared length of each side.
 !
-asq = SUM(t(1:dim_num, 1) - t(1:dim_num, 2))**2
-bsq = SUM(t(1:dim_num, 2) - t(1:dim_num, 3))**2
-csq = SUM(t(1:dim_num, 3) - t(1:dim_num, 1))**2
+asq = SUM((t(1:dim_num, 1) - t(1:dim_num, 2))**2)
+bsq = SUM((t(1:dim_num, 2) - t(1:dim_num, 3))**2)
+csq = SUM((t(1:dim_num, 3) - t(1:dim_num, 1))**2)
 !
 !  Take care of a zero side.
 !
@@ -868,47 +878,6 @@ DO j1 = 1, 3
   edge_length(j1) = NORM2(t(1:dim_num, j2) - t(1:dim_num, j1))
 END DO
 END PROCEDURE triangle_edge_length_2d
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE triangle_gridpoints_2d
-INTEGER(i4b), PARAMETER :: dim_num = 2
-INTEGER(i4b) :: i
-INTEGER(i4b) :: j
-!
-grid_num = 0
-!
-!  Special case, SUB_NUM = 0.
-!
-IF (sub_num == 0) THEN
-  IF (1 <= grid_max) THEN
-    grid_num = 1
-    g(1, 1) = (t(1, 1) + t(1, 2) + t(1, 3)) / 3.0D+00
-    g(2, 1) = (t(2, 1) + t(2, 2) + t(2, 3)) / 3.0D+00
-  END IF
-  RETURN
-END IF
-!
-DO i = 0, sub_num
-  DO j = 0, sub_num - i
-    IF (grid_num < grid_max) THEN
-      grid_num = grid_num + 1
-      g(1, grid_num) = (REAL(i, kind=8) * t(1, 1) &
-                      & + REAL(j, kind=8) * t(1, 2) &
-                      & + REAL(sub_num - i - j, kind=8) * t(1, 3)) &
-                      & / REAL(sub_num, kind=8)
-      !
-      g(2, grid_num) = (REAL(i, kind=8) * t(2, 1) &
-                      & + REAL(j, kind=8) * t(2, 2) &
-                      & + REAL(sub_num - i - j, kind=8) * t(2, 3)) &
-                      & / REAL(sub_num, kind=8)
-    END IF
-  END DO
-END DO
-!
-END PROCEDURE triangle_gridpoints_2d
 
 !----------------------------------------------------------------------------
 !
@@ -1014,90 +983,6 @@ ans = &
   & ALL(t(1:dim_num, 2) == t(1:dim_num, 3)) .OR. &
   & ALL(t(1:dim_num, 3) == t(1:dim_num, 1)))
 END PROCEDURE triangle_is_degenerate_nd
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE triangle_lattice_layer_point_next
-INTEGER(i4b) :: c1n
-INTEGER(i4b), PARAMETER :: n = 2
-INTEGER(i4b) :: rhs1
-INTEGER(i4b) :: rhs2
-!
-!  Treat layer C(N+1) = 0 specially.
-!
-IF (c(n + 1) == 0) THEN
-  IF (.NOT. more) THEN
-    v(1:n) = 0
-    more = .TRUE.
-  ELSE
-    more = .FALSE.
-  END IF
-  RETURN
-END IF
-!
-!  Compute first point.
-!
-IF (.NOT. more) THEN
-  v(1) = (c(n + 1) - 1) * c(1) + 1
-  v(2) = 0
-  more = .TRUE.
-ELSE
-  c1n = i4vec_lcm(n, c)
-  rhs1 = c1n * (c(n + 1) - 1)
-  rhs2 = c1n * c(n + 1)
-  IF (c(2) * (v(1) + 1) + c(1) * v(2) <= rhs2) THEN
-    v(1) = v(1) + 1
-  ELSE
-    v(1) = (rhs1 - c(1) * (v(2) + 1)) / c(2)
-    v(1) = MAX(v(1), 0)
-    v(2) = v(2) + 1
-    IF (c(2) * v(1) + c(1) * v(2) <= rhs1) THEN
-      v(1) = v(1) + 1
-    END IF
-    IF (c(2) * v(1) + c(1) * v(2) <= rhs2) THEN
-    ELSE
-      v(1:n) = 0
-      more = .FALSE.
-    END IF
-  END IF
-END IF
-END PROCEDURE triangle_lattice_layer_point_next
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE triangle_lattice_point_next
-INTEGER(i4b) c1n
-INTEGER(i4b), PARAMETER :: n = 2
-INTEGER(i4b) rhs
-
-IF (.NOT. more) THEN
-
-  v(1:n) = 0
-  more = .TRUE.
-
-ELSE
-
-  c1n = i4vec_lcm(n, c)
-
-  rhs = c1n * c(n + 1)
-
-  IF (c(2) * (v(1) + 1) + c(1) * v(2) <= rhs) THEN
-    v(1) = v(1) + 1
-  ELSE
-    v(1) = 0
-    IF (c(2) * v(1) + c(1) * (v(2) + 1) <= rhs) THEN
-      v(2) = v(2) + 1
-    ELSE
-      v(2) = 0
-      more = .FALSE.
-    END IF
-  END IF
-END IF
-END PROCEDURE triangle_lattice_point_next
 
 !----------------------------------------------------------------------------
 !
@@ -1351,22 +1236,17 @@ END PROCEDURE triangle_quality_2d
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_right_lattice_point_num_2d
-n = ((a + 1) * (b + 1) + i4_gcd(a, b) + 1) / 2
-END PROCEDURE triangle_right_lattice_point_num_2d
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
 MODULE PROCEDURE triangle_sample
 INTEGER(i4b), PARAMETER :: dim_num = 2
-REAL(dfp) alpha(n)
+REAL(DFP) :: rvals(2 * n), alpha(n)
 INTEGER(i4b) dim
 REAL(dfp) p12(dim_num, n)
 REAL(dfp) p13(dim_num, n)
 !
-alpha = rvec_uniform_01(n, seed)
+!  The generator does not update the seed, so draw all values at once.
+!
+rvals = rvec_uniform_01(2 * n, seed)
+alpha(1:n) = rvals(1:n)
 !
 !  Interpret R as a percentage of the triangle's area.
 !
@@ -1391,7 +1271,7 @@ END DO
 !
 !  Now choose, uniformly at random, a point on the line L.
 !
-alpha = rvec_uniform_01(n, seed)
+alpha(1:n) = rvals(n + 1:2 * n)
 
 DO dim = 1, dim_num
   p(dim, 1:n) = (1.0D+00 - alpha(1:n)) * p12(dim, 1:n) &
@@ -1404,36 +1284,10 @@ END PROCEDURE triangle_sample
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle01_lattice_point_num_2d
-n = ((s + 2) * (s + 1)) / 2
-END PROCEDURE triangle01_lattice_point_num_2d
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
 MODULE PROCEDURE triangle_xsi_to_xy_2d
 INTEGER(kind=4), PARAMETER :: dim_num = 2
 p(1:dim_num) = MATMUL(t(1:dim_num, 1:3), xsi(1:dim_num + 1))
 END PROCEDURE triangle_xsi_to_xy_2d
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE triangle_xy_to_xsi_2d
-INTEGER(kind=4), PARAMETER :: dim_num = 2
-REAL(kind=8) avar
-avar = (t(1, 1) - t(1, 3)) * (t(2, 2) - t(2, 3)) &
-       - (t(1, 2) - t(1, 3)) * (t(2, 1) - t(2, 3))
-xsi(1) = ((t(2, 2) - t(2, 3)) * (p(1) - t(1, 3)) &
-          - (t(1, 2) - t(1, 3)) * (p(2) - t(2, 3))) / avar
-
-xsi(2) = (-(t(2, 1) - t(2, 3)) * (p(1) - t(1, 3)) &
-          + (t(1, 1) - t(1, 3)) * (p(2) - t(2, 3))) / avar
-
-xsi(3) = 1.0D+00 - xsi(1) - xsi(2)
-END PROCEDURE triangle_xy_to_xsi_2d
 
 !----------------------------------------------------------------------------
 !
@@ -1571,82 +1425,6 @@ PURE FUNCTION i4_modp(i, j) RESULT(ans)
   IF (ans < 0) THEN
     ans = ans + ABS(j)
   END IF
-END FUNCTION
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-PURE FUNCTION i4vec_lcm(n, v)
-  INTEGER(i4b), INTENT(in) :: n
-  INTEGER(i4b), INTENT(in) :: v(n)
-  INTEGER(i4b) :: i4vec_lcm
-  INTEGER(i4b) :: i
-  INTEGER(i4b) :: lcm
-  !
-  lcm = 1
-  DO i = 1, n
-    IF (v(i) == 0) THEN
-      lcm = 0
-      i4vec_lcm = lcm
-      RETURN
-    END IF
-    lcm = i4_lcm(lcm, v(i))
-  END DO
-  i4vec_lcm = lcm
-END FUNCTION
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-PURE FUNCTION i4_lcm(i, j)
-  INTEGER(i4b), INTENT(in) :: i, j
-  INTEGER(I4B) :: i4_lcm
-  i4_lcm = ABS(i * (j / i4_gcd(i, j)))
-END FUNCTION
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-PURE FUNCTION i4_gcd(i, j)
-  INTEGER(I4B), INTENT(IN) :: i, j
-  INTEGER(I4B) :: i4_gcd
-  !!
-  INTEGER(kind=4) p
-  INTEGER(kind=4) q
-  INTEGER(kind=4) r
-  !
-  i4_gcd = 1
-  !
-  !  Return immediately if either I or J is zero.
-  !
-  IF (i == 0) THEN
-    i4_gcd = MAX(1, ABS(j))
-    RETURN
-  ELSE IF (j == 0) THEN
-    i4_gcd = MAX(1, ABS(i))
-    RETURN
-  END IF
-  !
-  !  Set P to the larger of I and J, Q to the smaller.
-  !  This way, we can alter P and Q as we go.
-  !
-  p = MAX(ABS(i), ABS(j))
-  q = MIN(ABS(i), ABS(j))
-  !
-  !  Carry out the Euclidean algorithm.
-  !
-  DO
-    r = MOD(p, q)
-    IF (r == 0) THEN
-      EXIT
-    END IF
-    p = q
-    q = r
-  END DO
-  i4_gcd = q
 END FUNCTION
 
 !----------------------------------------------------------------------------

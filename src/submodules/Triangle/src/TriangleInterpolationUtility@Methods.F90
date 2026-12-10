@@ -59,12 +59,16 @@ CHARACTER(*), PARAMETER :: myName = "RefElemDomain_Triangle()"
 CHARACTER(2) :: bc
 CHARACTER(1) :: bi
 
-bc = UpperCase(baseContinuity(1:2))
-bi = UpperCase(baseInterpol(1:1))
+! Assignment pads or truncates, so short names are not read past their end
+bc = UpperCase(baseContinuity)
+bi = UpperCase(baseInterpol)
+
+ans = ""
 
 SELECT CASE (bc)
 
-CASE ("H1")
+! H1, HDiv, HCurl, DG: the domain depends only on the basis family
+CASE ("H1", "HD", "HC", "DG")
 
   SELECT CASE (bi)
 
@@ -159,6 +163,13 @@ END IF
 
 ncol = LagrangeDOF_Triangle(order=order)
 
+!! order 0 has one point, the centroid
+isok = order .EQ. 0_I4B
+IF (isok) THEN
+  ans(1:nrow, 1) = (x(1:nrow, 1) + x(1:nrow, 2) + x(1:nrow, 3)) / 3.0_DFP
+  RETURN
+END IF
+
 !! points on vertex
 ans(1:nrow, 1:3) = x(1:nrow, 1:3)
 
@@ -248,8 +259,10 @@ nrow = 2_I4B
 IF (isok) nrow = SIZE(xij, 1)
 ncol = LagrangeInDOF_Triangle(order=order)
 
+ALLOCATE (ans(nrow, ncol))
+
 CALL EquidistanceInPoint_Triangle_(order=order, ans=ans, nrow=nrow, &
-                                   ncol=ncol)
+                                   ncol=ncol, xij=xij)
 END PROCEDURE EquidistanceInPoint_Triangle
 
 !----------------------------------------------------------------------------
@@ -404,7 +417,7 @@ CASE ("VEFC")
 CASE DEFAULT
 
 #ifdef DEBUG_VER
-  CALL AssertError1(math%yes, myName, modName, &
+  CALL AssertError1(math%no, myName, modName, &
                     __LINE__, &
                     "layout=VEFC is allowed, found layout is "//TRIM(layout))
 #endif
@@ -502,9 +515,17 @@ CHARACTER(*), PARAMETER :: myName = "IJ2VEFC_Triangle()"
 LOGICAL(LGT) :: isok
 INTEGER(I4B) :: cnt, m, ii, jj, ll, llt, llr
 
+!! order 0 has one point
+isok = order .EQ. 0_I4B
+IF (isok) THEN
+  temp(1, 1) = xi(1, 1)
+  temp(2, 1) = eta(1, 1)
+  RETURN
+END IF
+
 cnt = 0
 m = order
-llt = INT((m - 1) / 3)
+llt =INT((m - 1) / 3)
 llr = MOD(m - 1, 3)
 DO ll = 0, llt
   !! v1
@@ -583,17 +604,15 @@ ELSE
 END IF
 
 SELECT CASE (ipType)
-CASE (ipopt%Equidistance, ipopt%BlythPozChebyshev, ipopt%BlythPozLegendre)
-  ncol = LagrangeDOF_Triangle(order=order)
-
-CASE (ipopt%IsaacLegendre, ipopt%IsaacChebyshev, &
-      ipopt%GaussLegendreLobatto, ipopt%GaussChebyshevLobatto)
-  ncol = NumberOfTuples(n=order, d=2)
-
 CASE (ipopt%Center)
-  ncol = 1_DFP
+  ncol = 1
+
+CASE (ipopt%Feket, ipopt%Hesthaven, ipopt%ChenBabuska)
+  ! These points are not available.
+  ncol = 0
 
 CASE DEFAULT
+  ncol = LagrangeDOF_Triangle(order=order)
 
 END SELECT
 
@@ -658,6 +677,9 @@ CASE (ipopt%IsaacChebyshev, ipopt%GaussChebyshevLobatto)
     ans=ans, nrow=nrow, ncol=ncol)
 
 CASE (ipopt%Feket, ipopt%Hesthaven, ipopt%ChenBabuska)
+  nrow = 2
+  IF (PRESENT(xij)) nrow = SIZE(xij, 1)
+  ncol = 0
 
 #ifdef DEBUG_VER
   CALL AssertError1(math%no, myName, modName, __LINE__, &

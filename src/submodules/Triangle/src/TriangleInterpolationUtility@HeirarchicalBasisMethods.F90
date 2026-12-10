@@ -291,7 +291,7 @@ PURE SUBROUTINE BarycentricCellBasis_Triangle(order, lambda, ans, nrow, ncol)
     d_lambda(ii + 2 * nrow) = lambda(1, ii) - lambda(3, ii)
   END DO
 
-  CALL LobattoKernelEvalAll_(n=maxP, x=d_lambda, ans=ans, nrow=nrow, &
+  CALL LobattoKernelEvalAll_(n=maxP, x=d_lambda, ans=phi, nrow=nrow, &
                              ncol=ncol)
 
   CALL BarycentricCellBasis_Triangle2(order=order, lambda=lambda, phi=phi, &
@@ -896,12 +896,29 @@ PURE SUBROUTINE BarycentricCellBasisGradient_Triangle2(order, lambda, phi, &
   !! face orientation
 
   ! internal variables
-  INTEGER(I4B) :: k1, k2, cnt, ii
-  REAL(DFP) :: rr(10)
+  INTEGER(I4B) :: k1, k2, cnt, ii, id, indx(2, 2), aint, bint, &
+                  ap, am, bp, bm
+  REAL(DFP) :: rr(6), o1, breal
 
   dim1 = SIZE(lambda, 2)
   dim2 = INT((order - 1) * (order - 2) / 2)
   dim3 = 3
+
+  CALL MakeFaceCase_Triangle(faceOrient=faceOrient, nrow=dim1, id=id, &
+                             indx=indx)
+
+  ! offsets of the rows of phi, same as in BarycentricCellBasis_Triangle2
+  aint = indx(1, 1) - 1
+  bint = indx(1, 2) - 1
+
+  ! The kernel argument in block m (m=1,2,3) of phi is
+  ! lambda(p) - lambda(m), where p = MOD(m, 3) + 1
+  am = aint / MAX(dim1, 1_I4B) + 1
+  ap = MOD(am, 3_I4B) + 1
+  bm = bint / MAX(dim1, 1_I4B) + 1
+  bp = MOD(bm, 3_I4B) + 1
+
+  o1 = REAL(faceOrient(2), kind=DFP)
 
   cnt = 0
 
@@ -909,31 +926,29 @@ PURE SUBROUTINE BarycentricCellBasisGradient_Triangle2(order, lambda, phi, &
     DO k2 = 1, order - 1 - k1
 
       cnt = cnt + 1
+      breal = o1**(k1 + 1) * o1**(k2 + 1)
 
       DO ii = 1, dim1
 
-        rr(1) = lambda(1, ii) * lambda(2, ii) * lambda(3, ii)
-        rr(2) = lambda(2, ii) * lambda(3, ii)
-        rr(3) = lambda(1, ii) * lambda(3, ii)
-        rr(4) = lambda(1, ii) * lambda(2, ii)
+        rr(1) = breal * lambda(1, ii) * lambda(2, ii) * lambda(3, ii)
+        rr(2) = phi(aint + ii, k1 - 1)
+        rr(3) = phi(bint + ii, k2 - 1)
 
-        rr(5) = rr(2) * phi(ii, k1 - 1) * phi(ii + 2 * dim1, k2 - 1)
-        rr(6) = phi(ii + 2 * dim1, k2 - 1) * gradientPhi(ii, k1 - 1)
-        rr(7) = phi(ii, k1 - 1) * gradientPhi(ii + 2 * dim1, k2 - 1)
-        rr(8) = rr(6) - rr(7)
-        ans(ii, cnt, 1) = rr(5) - rr(1) * rr(8)
+        ! derivative of the bubble
+        rr(4) = breal * rr(2) * rr(3)
+        ans(ii, cnt, 1) = rr(4) * lambda(2, ii) * lambda(3, ii)
+        ans(ii, cnt, 2) = rr(4) * lambda(1, ii) * lambda(3, ii)
+        ans(ii, cnt, 3) = rr(4) * lambda(1, ii) * lambda(2, ii)
 
-        rr(5) = rr(3) * phi(ii, k1 - 1)
-        rr(6) = rr(1) * gradientPhi(ii, k1 - 1)
-        rr(7) = rr(5) + rr(6)
-        rr(8) = phi(ii + 2 * dim1, k2 - 1)
-        ans(ii, cnt, 2) = rr(7) * rr(8)
+        ! derivative of the first kernel
+        rr(5) = rr(1) * gradientPhi(aint + ii, k1 - 1) * rr(3)
+        ans(ii, cnt, ap) = ans(ii, cnt, ap) + rr(5)
+        ans(ii, cnt, am) = ans(ii, cnt, am) - rr(5)
 
-        rr(5) = rr(4) * phi(ii + 2 * dim1, k2 - 1)
-        rr(6) = rr(1) * gradientPhi(ii + 2 * dim1, k2 - 1)
-        rr(7) = rr(5) - rr(6)
-        rr(8) = phi(ii, k1 - 1)
-        ans(ii, cnt, 3) = rr(7) * rr(8)
+        ! derivative of the second kernel
+        rr(6) = rr(1) * rr(2) * gradientPhi(bint + ii, k2 - 1)
+        ans(ii, cnt, bp) = ans(ii, cnt, bp) + rr(6)
+        ans(ii, cnt, bm) = ans(ii, cnt, bm) - rr(6)
 
       END DO
 

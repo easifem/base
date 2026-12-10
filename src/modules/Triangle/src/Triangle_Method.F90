@@ -44,7 +44,6 @@
 ! filled face.
 !
 ! @warning
-! `triangle_diameter_2d` gives a wrong result for most triangles.
 ! `triangle_area_vector_3d` returns a vector, not a scalar area.
 ! Its length is twice the area.
 ! Read the notes of each routine before you use it.
@@ -90,6 +89,9 @@ PUBLIC :: triangle_edge_length_2d
 PUBLIC :: triangle_incenter_2d
 PUBLIC :: triangle_incircle_2d
 PUBLIC :: triangle_inradius_2d
+PUBLIC :: triangle_is_degenerate_nd
+PUBLIC :: triangle_line_imp_int_2d
+PUBLIC :: triangle_orientation_2d
 PUBLIC :: triangle_orthocenter_2d
 PUBLIC :: triangle_point_dist_2d
 PUBLIC :: triangle_point_dist_3d
@@ -97,6 +99,7 @@ PUBLIC :: triangle_point_dist_signed_2d
 PUBLIC :: triangle_point_near_2d
 PUBLIC :: triangle_quality_2d
 PUBLIC :: triangle_sample
+PUBLIC :: triangle_xsi_to_xy_2d
 
 !----------------------------------------------------------------------------
 !
@@ -374,14 +377,18 @@ END INTERFACE
 ! result is not valid, and the routine reports no error.
 ! @endwarning
 !
+! Changes:
+!
+! - 2026-12-10: Weight `i` belongs to vertex `i`. The order was 2, 3, 1.
+!
 ! Formula:
-!   $$ p = \sum_{i=1}^{3} \xi_i v_i, \quad \sum_{i=1}^{3} \xi_i = 1 $$
+!   $$ p = \sum_{i=1}^{3} \xi_i v_i,\quad \sum_{i=1}^{3} \xi_i = 1 $$
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/triangle_barycentric_2d_test_1.F90)
 !
-! See also: [[triangle_area_2d]]
+! See also: [[triangle_xsi_to_xy_2d]], [[triangle_area_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_barycentric_2d(t, p) RESULT(xsi)
@@ -610,11 +617,11 @@ END INTERFACE
 ! The circumcircle is the circle through the three vertices.
 ! The vertices are the columns of `t`.
 !
-! @warning
-! The triangle must not be degenerate. For collinear vertices, the
-! routine sets `r` to -1 and `pc` to the origin. It then overwrites
-! both with values from the failed solve, so they are not valid.
-! @endwarning
+! If the vertices are collinear, `r` is -1 and `pc` is zero.
+!
+! Changes:
+!
+! - 2026-12-10: Return -1 and zero for collinear vertices.
 !
 ! Formula:
 !   $$R = abc / (4A)$$
@@ -634,9 +641,9 @@ INTERFACE
     !! vertex coordinates, one vertex per column,
     !! `SIZE(t, 1) >= 2` and `SIZE(t, 2) >= 3`
     REAL(DFP), INTENT(OUT) :: r
-    !! circumradius
+    !! circumradius, or -1 for a degenerate triangle
     REAL(DFP), INTENT(OUT) :: pc(2)
-    !! circumcenter
+    !! circumcenter, or zero for a degenerate triangle
   END SUBROUTINE triangle_circumcircle_2d_2
 END INTERFACE
 
@@ -691,14 +698,18 @@ END INTERFACE
 !
 ! If the line lies in the plane, `inside` is `.FALSE.` and `pint` is `p1`.
 !
-! @warning
-! If `p1` equals `p2`, or the triangle is degenerate, the routine
-! returns at once. Then `inside` and `pint` are not set.
-! @endwarning
+! If `p1` equals `p2`, or the triangle is degenerate, `inside` is
+! `.FALSE.` and `pint` is zero.
+!
+! Changes:
+!
+! - 2026-12-10: Set `inside` and `pint` for degenerate input.
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/triangle_contains_line_exp_3d_test_1.F90)
+! - [test 2](|base|Triangle/examples/triangle_contains_line_exp_3d_test_2.F90)
+!   with a degenerate line or triangle
 !
 ! See also: [[triangle_contains_line_par_3d]]
 
@@ -893,12 +904,6 @@ END INTERFACE
 ! For an acute triangle, this is the circle through the three vertices.
 ! For an obtuse triangle, it is the longest edge.
 !
-! @warning
-! The code sums the coordinate differences of an edge and then squares
-! the sum. It should square each difference first. The result is wrong
-! for most triangles.
-! @endwarning
-!
 ! Returns:
 !   diameter : diameter of the enclosing circle
 !
@@ -949,47 +954,6 @@ INTERFACE
     REAL(DFP) :: edge_length(3)
     !! length of edge `i`, from vertex `i` to vertex `i+1`
   END FUNCTION
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-08-28
-! summary: Returns grid points within a triangle in 2D.
-!
-! Fills `g` with points that subdivide the triangle `t`.
-! The routine splits each edge of `t` into `sub_num` equal parts.
-!
-! 1. If `sub_num` is 0, the only point is the centroid.
-! 2. Otherwise the points are `(i*v1 + j*v2 + k*v3) / sub_num`.
-!    Here `i`, `j`, `k` are non-negative integers with
-!    `i + j + k = sub_num`.
-!
-! The full set has `(sub_num+1)*(sub_num+2)/2` points.
-! The routine stores at most `grid_max` of them.
-! Then `grid_num` is the number of points stored.
-!
-! @note
-! Columns of `g` after `grid_num` keep undefined values.
-! @endnote
-
-INTERFACE
-  MODULE PURE SUBROUTINE triangle_gridpoints_2d(t, sub_num, grid_max, &
-      & grid_num, g)
-    REAL(DFP), INTENT(IN) :: t(:, :)
-    !! vertex coordinates, one vertex per column,
-    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
-    INTEGER(I4B), INTENT(IN) :: sub_num
-    !! number of subdivisions of each edge, `sub_num >= 0`
-    INTEGER(I4B), INTENT(IN) :: grid_max
-    !! maximum number of points to store, second size of `g`
-    INTEGER(I4B), INTENT(OUT) :: grid_num
-    !! number of points stored in `g`
-    REAL(DFP), INTENT(OUT) :: g(2, grid_max)
-    !! grid points, one per column; columns `1:grid_num` hold points
-  END SUBROUTINE
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -1103,6 +1067,12 @@ END INTERFACE
 !
 ! Returns:
 !   ans : `.TRUE.` if the triangle is degenerate
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_is_degenerate_nd_test_1.F90)
+!
+! See also: [[triangle_orientation_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_is_degenerate_nd(dim_num, t) RESULT(ans)
@@ -1119,88 +1089,8 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: Returns the next point of a triangle lattice layer.
-!
-! Returns the points of one triangle lattice layer, one at a time.
-! Layer `L` holds the points `(x, y)` with `x >= 0`, `y >= 0` and
-! `L - 1 < x/c(1) + y/c(2) <= L`.
-! The layer index is `L = c(3)`.
-! Layer 0 holds only the point `(0,0)`.
-!
-! 1. On the first call for a layer, set `more` to `.FALSE.`.
-!    The value of `v` on input does not matter.
-! 2. On each later call, pass the `v` and `more` of the previous call.
-! 3. Stop when a call returns `more = .FALSE.`.
-!    Then `v` is 0 and the layer has no more points.
-!
-! For example, take `c = [2, 3, L]`. The layers are:
-!
-! - `L = 0`: `(0,0)`
-! - `L = 1`: `(1,0), (2,0), (0,1), (1,1), (0,2), (0,3)`
-! - `L = 2`: `(3,0), (4,0), (2,1), (3,1), (1,2), (2,2), (1,3), (2,3),
-!   (0,4), (1,4), (0,5), (0,6)`
-!
-! See also: [[triangle_lattice_point_next]]
-
-INTERFACE
-  MODULE PURE SUBROUTINE triangle_lattice_layer_point_next(c, v, more)
-    INTEGER(I4B), INTENT(IN) :: c(3)
-    !! `c(1)` and `c(2)` shape the layer and must be positive.
-    !! `c(3)` is the layer index and must not be negative.
-    INTEGER(I4B), INTENT(INOUT) :: v(2)
-    !! on output, the next point of the layer
-    LOGICAL(LGT), INTENT(INOUT) :: more
-    !! `.FALSE.` on the first call, then the value from the last call.
-    !! On output it is `.TRUE.` if `v` holds a new point.
-  END SUBROUTINE
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
-! summary: Returns the next lattice point of a triangle.
-!
-! Returns the lattice points of a triangle one at a time.
-! The lattice triangle has the vertices `(0,0)`, `(c(3)/c(1), 0)` and
-! `(0, c(3)/c(2))`.
-! A point `(x, y)` belongs to it if `x >= 0`, `y >= 0` and
-! `x/c(1) + y/c(2) <= c(3)`.
-!
-! The routine starts at the origin and lists `x` first.
-!
-! 1. On the first call, set `more` to `.FALSE.`.
-!    The value of `v` on input does not matter.
-! 2. On each later call, pass the `v` and `more` of the previous call.
-! 3. Stop when a call returns `more = .FALSE.`.
-!    Then `v` is 0 and there are no more points.
-!
-! Do not call the routine again after that.
-!
-! See also: [[triangle_lattice_layer_point_next]]
-
-INTERFACE
-  MODULE PURE SUBROUTINE triangle_lattice_point_next(c, v, more)
-    INTEGER(I4B), INTENT(IN) :: c(3)
-    !! coefficients of the lattice triangle, all positive
-    INTEGER(I4B), INTENT(INOUT) :: v(2)
-    !! on output, the next lattice point
-    LOGICAL(LGT), INTENT(INOUT) :: more
-    !! `.FALSE.` on the first call, then the value from the last call.
-    !! On output it is `.TRUE.` if `v` holds a new point.
-  END SUBROUTINE
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 28 Aug 2022
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-12-10
 ! summary: Finds where an implicit line meets a triangle in 2D.
 !
 ! Finds the points where the line `a*x + b*y + c = 0` crosses the
@@ -1212,10 +1102,15 @@ END INTERFACE
 ! A line through a vertex can report that vertex once for each edge.
 ! A line along an edge reports no point for that edge.
 !
-! @bug
-! `pint` has type `INTEGER(I4B)`, but it holds real coordinates.
-! The routine truncates them.
-! @endbug
+! Changes:
+!
+! - 2026-12-10: The routine is public and `pint` is real.
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_line_imp_int_2d_test_1.F90)
+!
+! See also: [[triangle_contains_line_exp_3d]]
 
 INTERFACE
   MODULE PURE SUBROUTINE triangle_line_imp_int_2d(t, a, b, c, int_num, pint)
@@ -1226,7 +1121,7 @@ INTERFACE
     !! coefficients of the line `a*x + b*y + c = 0`
     INTEGER(I4B), INTENT(OUT) :: int_num
     !! number of intersection points, 0 to 3
-    INTEGER(I4B), INTENT(OUT) :: pint(2, 3)
+    REAL(DFP), INTENT(OUT) :: pint(2, 3)
     !! intersection points, one per column; columns `1:int_num` are valid
   END SUBROUTINE
 END INTERFACE
@@ -1255,6 +1150,12 @@ END INTERFACE
 !
 ! Returns:
 !   `ans` : orientation code, 0 to 3
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_orientation_2d_test_1.F90)
+!
+! See also: [[triangle_area_2d]], [[triangle_is_degenerate_nd]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_orientation_2d(t) RESULT(ans)
@@ -1485,37 +1386,6 @@ END INTERFACE
 !
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-08-28
-! summary: Counts the lattice points of a right triangle.
-!
-! Returns the number of integer lattice points in the right triangle
-! with vertices `(0,0)`, `(a,0)` and `(0,b)`.
-! Points on the edges and at the vertices count.
-!
-! Returns:
-!   `n` : number of lattice points
-!
-! Formula:
-!   $$ n = \frac{(a+1)(b+1) + \gcd(a,b) + 1}{2} $$
-!
-! See also: [[triangle01_lattice_point_num_2d]]
-
-INTERFACE
-  MODULE PURE FUNCTION triangle_right_lattice_point_num_2d(a, b) RESULT(n)
-    INTEGER(I4B), INTENT(IN) :: a
-    !! length of the side along the x axis, `a >= 0`
-    INTEGER(I4B), INTENT(IN) :: b
-    !! length of the side along the y axis, `b >= 0`
-    INTEGER(I4B) :: n
-    !! number of lattice points
-  END FUNCTION
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Returns random points in a triangle in 2D.
@@ -1555,36 +1425,6 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-08-28
-! summary: Counts the lattice points of a scaled unit triangle.
-!
-! Returns the number of integer lattice points in the triangle with
-! vertices `(0,0)`, `(s,0)` and `(0,s)`.
-! Points on the edges and at the vertices count.
-! For `s = 1` this is the unit triangle.
-!
-! Returns:
-!   `n` : number of lattice points
-!
-! Formula:
-!   $$ n = \frac{(s+1)(s+2)}{2} $$
-!
-! See also: [[triangle_right_lattice_point_num_2d]]
-
-INTERFACE
-  MODULE PURE FUNCTION triangle01_lattice_point_num_2d(s) RESULT(n)
-    INTEGER(I4B), INTENT(IN) :: s
-    !! integer scale factor, `s >= 0`
-    INTEGER(I4B) :: n
-    !! number of lattice points
-  END FUNCTION
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-08-28
 ! summary: Converts barycentric coordinates to XY coordinates in 2D.
 !
 ! Returns the XY coordinates of the point with barycentric coordinates
@@ -1601,7 +1441,11 @@ END INTERFACE
 ! Formula:
 !   $$ p = \sum_{i=1}^{3} \xi_i t_i $$
 !
-! See also: [[triangle_xy_to_xsi_2d]]
+! Examples
+!
+! - [test 1](|base|Triangle/examples/triangle_xsi_to_xy_2d_test_1.F90)
+!
+! See also: [[triangle_barycentric_2d]]
 
 INTERFACE
   MODULE PURE FUNCTION triangle_xsi_to_xy_2d(t, xsi) RESULT(p)
@@ -1612,41 +1456,6 @@ INTERFACE
     !! barycentric coordinates of the point
     REAL(DFP) :: p(2)
     !! XY coordinates of the point
-  END FUNCTION
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-08-28
-! summary: Converts XY coordinates to barycentric coordinates in 2D.
-!
-! Returns the barycentric coordinates of the point `p` in the triangle
-! `t`.
-! The coordinates sum to 1.
-! A point inside the triangle has three nonnegative coordinates.
-!
-! @note
-! The triangle must not be degenerate.
-! The routine does not check this and divides by the signed area.
-! @endnote
-!
-! Returns:
-!   `xsi` : barycentric coordinates of `p`
-!
-! See also: [[triangle_xsi_to_xy_2d]]
-
-INTERFACE
-  MODULE PURE FUNCTION triangle_xy_to_xsi_2d(t, p) RESULT(xsi)
-    REAL(DFP), INTENT(IN) :: t(:, :)
-    !! vertex coordinates, one vertex per column,
-    !! `SIZE(t, 2) = 3`; the routine reads only rows 1 and 2
-    REAL(DFP), INTENT(IN) :: p(2)
-    !! XY coordinates of the point
-    REAL(DFP) :: xsi(3)
-    !! barycentric coordinates of `p`
   END FUNCTION
 END INTERFACE
 

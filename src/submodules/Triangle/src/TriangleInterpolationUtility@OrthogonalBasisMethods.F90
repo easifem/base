@@ -15,11 +15,13 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 SUBMODULE(TriangleInterpolationUtility) OrthogonalBasisMethods
+USE JacobiPolynomialUtility, ONLY: JacobiGradientEvalAll_
 USE MappingUtility, ONLY: FromTriangle2Square_, &
                           FromLine2Line_
 
 USE QuadrangleInterpolationUtility, ONLY: Dubiner_Quadrangle_, &
                                           DubinerGradient_Quadrangle_
+USE StringUtility, ONLY: UpperCase
 IMPLICIT NONE
 CONTAINS
 
@@ -88,21 +90,40 @@ END PROCEDURE OrthogonalBasisGradient_Triangle1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE OrthogonalBasisGradient_Triangle1_
-INTEGER(I4B) :: ii, s(2), jj
+REAL(DFP), PARAMETER :: ymax = 1.0_DFP - SQRT(EPSILON(1.0_DFP))
+!! largest y coordinate on the square, the chain rule divides by 1 - y
+INTEGER(I4B) :: ii, s(2), jj, nrow, ncol
+REAL(DFP) :: dP(SIZE(xij, 2), order + 1)
+REAL(DFP) :: scale
+!! derivative of the BIUNIT coordinates with respect to xij
 REAL(DFP), ALLOCATABLE :: x(:, :)
 
 s = SHAPE(xij)
 ALLOCATE (x(s(1), s(2)))
 
+scale = 2.0_DFP
+IF (UpperCase(refTriangle(1:1)) .EQ. "B") scale = 1.0_DFP
+
 CALL FromTriangle2Square_(xin=xij, ans=x, from=reftriangle, to="B")
+
+! The gradient is a polynomial, so at the top vertex we use the value at a
+! very close point.
+x(2, :) = MIN(x(2, :), ymax)
+
 CALL DubinerGradient_Quadrangle_(order=order, xij=x, ans=ans, tsize1=tsize1, &
                                  tsize2=tsize2, tsize3=tsize3)
 
+! The first order + 1 functions depend only on y. The routine above scales
+! their y derivative by (1 - y) / 2, so we compute it here.
+CALL JacobiGradientEvalAll_(n=order, x=x(2, :), alpha=1.0_DFP, &
+                            beta=0.0_DFP, ans=dP, nrow=nrow, ncol=ncol)
+ans(1:nrow, 1:ncol, 2) = dP(1:nrow, 1:ncol)
+
 DO CONCURRENT(ii=1:tsize2, jj=1:tsize1)
 
-  ans(jj, ii, 1) = ans(jj, ii, 1) * 4.0_DFP / (1.0_DFP - x(2, jj))
+  ans(jj, ii, 1) = ans(jj, ii, 1) * 2.0_DFP * scale / (1.0_DFP - x(2, jj))
   ans(jj, ii, 2) = ans(jj, ii, 1) * (1.0_DFP + x(1, jj)) * 0.5_DFP &
-                   + 2.0_DFP * ans(jj, ii, 2)
+                   + scale * ans(jj, ii, 2)
 END DO
 
 DEALLOCATE (x)
