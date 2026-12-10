@@ -238,214 +238,6 @@ ans = (order - 1) * (order - 2) * (order - 3) / 6_I4B
 END PROCEDURE LagrangeInDOF_Tetrahedron
 
 !----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE EquidistancePoint_Tetrahedron_old
-INTEGER(I4B), PARAMETER :: nv = 4_I4B
-INTEGER(I4B) :: nsd, n, ne, nf, nc, i1, i2, ii
-REAL(DFP) :: x(3, nv), xin(3, nv), e1(3), e2(3), e3(3), lam, &
-  & avar, mu, delta
-INTEGER(I4B), PARAMETER :: edges(6, 2) = RESHAPE( &
-  & [1, 1, 1, 2, 2, 3, 2, 3, 4, 3, 4, 4], [6, 2])
-INTEGER(I4B), PARAMETER :: faces(4, 3) = RESHAPE( &
-  & [1, 1, 1, 2, 3, 2, 4, 3, 2, 4, 3, 4], [4, 3])
-
-x = 0.0_DFP; xin = 0.0_DFP; e1 = 0.0_DFP; e2 = 0.0_DFP
-IF (PRESENT(xij)) THEN
-  nsd = SIZE(xij, 1)
-  x(1:nsd, 1:nv) = xij(1:nsd, 1:nv)
-ELSE
-  nsd = 3_I4B
-  x(1:nsd, 1) = [0.0, 0.0, 0.0]
-  x(1:nsd, 2) = [1.0, 0.0, 0.0]
-  x(1:nsd, 3) = [0.0, 1.0, 0.0]
-  x(1:nsd, 4) = [0.0, 0.0, 1.0]
-END IF
-
-n = LagrangeDOF_Tetrahedron(order=order)
-ALLOCATE (ans(nsd, n))
-ans = 0.0_DFP
-
-! points on vertex
-ans(1:nsd, 1:nv) = x(1:nsd, 1:nv)
-
-! points on edge
-ne = LagrangeInDOF_Line(order=order)
-nf = LagrangeInDOF_Triangle(order=order)
-nc = LagrangeInDOF_Tetrahedron(order=order)
-
-i2 = nv
-IF (order .GT. 1_I4B) THEN
-  DO ii = 1, SIZE(edges, 1)
-    i1 = i2 + 1; i2 = i2 + ne
-    ans(1:nsd, i1:i2) = EquidistanceInPoint_Line( &
-      & order=order, &
-      & xij=x(1:nsd, edges(ii, 1:2)))
-  END DO
-END IF
-
-! points on face
-IF (order .GT. 2_I4B) THEN
-  DO ii = 1, SIZE(faces, 1)
-    i1 = i2 + 1; i2 = i2 + nf
-    ans(1:nsd, i1:i2) = EquidistanceInPoint_Triangle( &
-      & order=order, &
-      & xij=x(1:nsd, faces(ii, 1:3)))
-  END DO
-END IF
-
-! points on cell
-IF (order .GT. 3_I4B) THEN
-  IF (order .EQ. 4_I4B) THEN
-    ans(1:nsd, i2 + 1) = SUM(x(1:nsd, :), dim=2_I4B) / nv
-  ELSE
-    e1 = x(:, 2) - x(:, 1); avar = NORM2(e1); e1 = e1 / avar
-    lam = avar / order
-    e2 = x(:, 3) - x(:, 1); avar = NORM2(e2); e2 = e2 / avar
-    mu = avar / order
-    e3 = x(:, 4) - x(:, 1); avar = NORM2(e3); e3 = e3 / avar
-    delta = avar / order
-    xin(1:nsd, 1) = x(1:nsd, 1) &
-      & + lam * e1(1:nsd) &
-      & + mu * e2(1:nsd) &
-      & + delta * e3(1:nsd)
-
-    e1 = x(:, 1) - x(:, 2); avar = NORM2(e1); e1 = e1 / avar
-    lam = avar / order
-    e2 = x(:, 3) - x(:, 2); avar = NORM2(e2); e2 = e2 / avar
-    mu = avar / order
-    e3 = x(:, 4) - x(:, 2); avar = NORM2(e3); e3 = e3 / avar
-    delta = avar / order
-    xin(1:nsd, 2) = x(1:nsd, 2) &
-      & + lam * e1(1:nsd) &
-      & + mu * e2(1:nsd) &
-      & + delta * e3(1:nsd)
-
-    e1 = x(:, 1) - x(:, 3); avar = NORM2(e1); e1 = e1 / avar
-    lam = avar / order
-    e2 = x(:, 2) - x(:, 3); avar = NORM2(e2); e2 = e2 / avar
-    mu = avar / order
-    e3 = x(:, 4) - x(:, 3); avar = NORM2(e3); e3 = e3 / avar
-    delta = avar / order
-    xin(1:nsd, 3) = x(1:nsd, 3) &
-      & + lam * e1(1:nsd) &
-      & + mu * e2(1:nsd) &
-      & + delta * e3(1:nsd)
-
-    e1 = x(:, 1) - x(:, 4); avar = NORM2(e1); e1 = e1 / avar
-    lam = avar / order
-    e2 = x(:, 2) - x(:, 4); avar = NORM2(e2); e2 = e2 / avar
-    mu = avar / order
-    e3 = x(:, 3) - x(:, 4); avar = NORM2(e3); e3 = e3 / avar
-    delta = avar / order
-    xin(1:nsd, 4) = x(1:nsd, 4) &
-      & + lam * e1(1:nsd) &
-      & + mu * e2(1:nsd) &
-      & + delta * e3(1:nsd)
-
-    i1 = i2 + 1
-    ans(1:nsd, i1:) = EquidistancePoint_Tetrahedron( &
-      & order=order - 4, &
-      & xij=xin(1:nsd, 1:4))
-  END IF
-END IF
-END PROCEDURE EquidistancePoint_Tetrahedron_old
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE EquidistanceInPoint_Tetrahedron_old
-INTEGER(I4B), PARAMETER :: nv = 4_I4B
-INTEGER(I4B) :: nsd, n, ne, nf, nc, i1, i2, ii
-REAL(DFP) :: x(3, nv), xin(3, nv), e1(3), e2(3), e3(3), lam, &
-  & avar, mu, delta
-INTEGER(I4B), PARAMETER :: edges(6, 2) = RESHAPE( &
-  & [1, 1, 1, 2, 2, 3, 2, 3, 4, 3, 4, 4], [6, 2])
-INTEGER(I4B), PARAMETER :: faces(4, 3) = RESHAPE( &
-  & [1, 1, 1, 2, 3, 2, 4, 3, 2, 4, 3, 4], [4, 3])
-
-x = 0.0_DFP; xin = 0.0_DFP; e1 = 0.0_DFP; e2 = 0.0_DFP
-
-IF (PRESENT(xij)) THEN
-  nsd = SIZE(xij, 1)
-  x(1:nsd, 1:nv) = xij(1:nsd, 1:nv)
-ELSE
-  nsd = 3_I4B
-  x(1:nsd, 1) = [0.0, 0.0, 0.0]
-  x(1:nsd, 2) = [1.0, 0.0, 0.0]
-  x(1:nsd, 3) = [0.0, 1.0, 0.0]
-  x(1:nsd, 4) = [0.0, 0.0, 1.0]
-END IF
-!
-n = LagrangeInDOF_Tetrahedron(order=order)
-!
-! points on cell
-!
-IF (order .GT. 3_I4B) THEN
-  ALLOCATE (ans(nsd, n))
-  ans = 0.0_DFP
-  IF (order .EQ. 4_I4B) THEN
-    ans(1:nsd, i2 + 1) = SUM(x(1:nsd, :), dim=2_I4B) / nv
-  ELSE
-    !
-    e1 = x(:, 2) - x(:, 1); avar = NORM2(e1); e1 = e1 / avar
-    lam = avar / order
-    e2 = x(:, 3) - x(:, 1); avar = NORM2(e2); e2 = e2 / avar
-    mu = avar / order
-    e3 = x(:, 4) - x(:, 1); avar = NORM2(e3); e3 = e3 / avar
-    delta = avar / order
-    xin(1:nsd, 1) = x(1:nsd, 1) &
-      & + lam * e1(1:nsd) &
-      & + mu * e2(1:nsd) &
-      & + delta * e3(1:nsd)
-    !
-    e1 = x(:, 1) - x(:, 2); avar = NORM2(e1); e1 = e1 / avar
-    lam = avar / order
-    e2 = x(:, 3) - x(:, 2); avar = NORM2(e2); e2 = e2 / avar
-    mu = avar / order
-    e3 = x(:, 4) - x(:, 2); avar = NORM2(e3); e3 = e3 / avar
-    delta = avar / order
-    xin(1:nsd, 2) = x(1:nsd, 2) &
-      & + lam * e1(1:nsd) &
-      & + mu * e2(1:nsd) &
-      & + delta * e3(1:nsd)
-    !
-    e1 = x(:, 1) - x(:, 3); avar = NORM2(e1); e1 = e1 / avar
-    lam = avar / order
-    e2 = x(:, 2) - x(:, 3); avar = NORM2(e2); e2 = e2 / avar
-    mu = avar / order
-    e3 = x(:, 4) - x(:, 3); avar = NORM2(e3); e3 = e3 / avar
-    delta = avar / order
-    xin(1:nsd, 3) = x(1:nsd, 3) &
-      & + lam * e1(1:nsd) &
-      & + mu * e2(1:nsd) &
-      & + delta * e3(1:nsd)
-    !
-    e1 = x(:, 1) - x(:, 4); avar = NORM2(e1); e1 = e1 / avar
-    lam = avar / order
-    e2 = x(:, 2) - x(:, 4); avar = NORM2(e2); e2 = e2 / avar
-    mu = avar / order
-    e3 = x(:, 3) - x(:, 4); avar = NORM2(e3); e3 = e3 / avar
-    delta = avar / order
-    xin(1:nsd, 4) = x(1:nsd, 4) &
-      & + lam * e1(1:nsd) &
-      & + mu * e2(1:nsd) &
-      & + delta * e3(1:nsd)
-    !
-    i1 = i2 + 1
-    ans(1:nsd, i1:) = EquidistancePoint_Tetrahedron( &
-      & order=order - 4, &
-      & xij=xin(1:nsd, 1:4))
-    !
-  END IF
-ELSE
-  ALLOCATE (ans(0, 0))
-END IF
-END PROCEDURE EquidistanceInPoint_Tetrahedron_old
-
-!----------------------------------------------------------------------------
 !                                              EquidistancePoint_Tetrahedron
 !----------------------------------------------------------------------------
 
@@ -622,8 +414,8 @@ CASE (Heirarchical)
 CASE DEFAULT
   aname = Input(default="UNIT", option=refTetrahedron)
 
-  ans(1:nrow, 1:ncol) = OrthogonalBasis_Tetrahedron(order=order, &
-                                       xij=xij, refTetrahedron=refTetrahedron)
+  ans(1:nrow, 1:ncol) = OrthogonalBasis_Tetrahedron(order=order, xij=xij, &
+                                                    refTetrahedron=aname)
 
 END SELECT
 
@@ -639,6 +431,7 @@ MODULE PROCEDURE Isaac_Tetrahedron
 ! CHARACTER(*), PARAMETER :: myName = "Isaac_Tetrahedron"
 
 REAL(DFP), DIMENSION(order + 1, order + 1, order + 1) :: xi, eta, zeta
+REAL(DFP), ALLOCATABLE :: xin(:, :)
 
 INTEGER(I4B) :: cnt, ii, jj, kk
 
@@ -676,27 +469,14 @@ IF (layout .EQ. "VEFC") THEN
 END IF
 
 IF (PRESENT(xij)) THEN
-  ! convert temp to ans using xij
-  CALL FromUnitTetrahedron2Tetrahedron_(xin=ans(1:nrow, 1:ncol), &
+  ! map the unit points to xij; xin is a copy, so that it does not alias ans
+  xin = ans(1:3, 1:ncol)
+  CALL FromUnitTetrahedron2Tetrahedron_(xin=xin, &
             x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), ans=ans, &
                                         nrow=nrow, ncol=ncol)
 END IF
 
 END PROCEDURE Isaac_Tetrahedron
-
-!----------------------------------------------------------------------------
-!                                                 BlythPozrikidis_Tetrahedron
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE BlythPozrikidis_Tetrahedron
-CALL ErrorMsg( &
-  & msg="This method is under development, please use Isaac_Tetrahedron()", &
-  & file=__FILE__, &
-  & routine="BlythPozrikidis_Tetrahedron()", &
-  & line=__LINE__, &
-  & unitno=stderr)
-RETURN
-END PROCEDURE BlythPozrikidis_Tetrahedron
 
 !----------------------------------------------------------------------------
 !                                                      IJK2VEFC_Tetrahedron
@@ -1200,9 +980,9 @@ CHARACTER(20) :: layout
 REAL(DFP) :: x0(SIZE(x)), y0(SIZE(y)), z0(SIZE(z))
 REAL(DFP) :: xij(3, SIZE(x) * SIZE(y) * SIZE(z))
 INTEGER(I4B) :: ii, jj, cnt, kk
-REAL(DFP) :: P1(1:3, 0:order)
-REAL(DFP) :: Q1(1:3, 0:order)
-REAL(DFP) :: R1(1:3, 0:order)
+REAL(DFP) :: P1(SIZE(xij, 2), 0:order)
+REAL(DFP) :: Q1(SIZE(xij, 2), 0:order)
+REAL(DFP) :: R1(SIZE(xij, 2), 0:order)
 REAL(DFP) :: x2(SIZE(xij, 2), 0:order)
 REAL(DFP) :: x3(SIZE(xij, 2), 0:order)
 INTEGER(I4B) :: p, q, r
@@ -1534,7 +1314,8 @@ MODULE PROCEDURE BarycentricFacetBasis_Tetrahedron2_
 REAL(DFP) :: temp(SIZE(lambda, 2))
 INTEGER(I4B) :: i1, i2
 INTEGER(I4B) :: i21(2), i31(2), i41(2), i32(2), i42(2), i43(2)
-INTEGER(I4B) :: facetConn(3, 4), fid, n1, n2, cnt, indx1(2, 4), indx2(2, 4)
+INTEGER(I4B) :: facetConn(3, 4), fid, n1, n2, cnt, indx1(2, 4), &
+                indx2(2, 4), ps(4)
 
 nrow = SIZE(lambda, 2)
 ncol = (ps1 - 1) * (ps1 - 2) / 2 + (ps2 - 1) * (ps2 - 2) / 2 &
@@ -1564,14 +1345,15 @@ indx2(1:2, 4) = i42
 i2 = 0
 cnt = 0
 
-!! Face1
+ps(1:4) = [ps1, ps2, ps3, ps4]
+
 DO fid = 1, SIZE(facetConn, 2)
   temp(1:nrow) = lambda(facetConn(1, fid), 1:nrow) &
                  * lambda(facetConn(2, fid), 1:nrow) &
                  * lambda(facetConn(3, fid), 1:nrow)
 
-  DO n1 = 1, ps1 - 1
-    DO n2 = 1, ps1 - 1 - n1
+  DO n1 = 1, ps(fid) - 1
+    DO n2 = 1, ps(fid) - 1 - n1
       cnt = cnt + 1
       ans(1:nrow, cnt) = temp &
                          * phi(indx1(1, fid):indx1(2, fid), n1 - 1) &
@@ -1588,9 +1370,10 @@ END PROCEDURE BarycentricFacetBasis_Tetrahedron2_
 
 MODULE PROCEDURE BarycentricFacetBasisGradient_Tetrahedron2
 REAL(DFP) :: temp(SIZE(lambda, 2), 8)
-INTEGER(I4B) :: tPoints, i1, i2, ii, a, v1, v2, v3
-INTEGER(I4B) :: i21(2), i31(2), i41(2), i32(2), i42(2), i43(2)
-INTEGER(I4B) :: facetConn(3, 4), fid, n1, n2, cnt, indx1(2, 4), indx2(2, 4)
+INTEGER(I4B) :: tPoints, i1, i2, j1, j2, v1, v2, v3
+INTEGER(I4B) :: i21(2), i31(2), i41(2), i32(2), i42(2)
+INTEGER(I4B) :: facetConn(3, 4), fid, n1, n2, cnt, indx1(2, 4), &
+                indx2(2, 4), ps(4)
 
 tPoints = SIZE(lambda, 2)
 i21 = [1, tPoints]
@@ -1598,12 +1381,23 @@ i31 = i21 + tPoints
 i41 = i31 + tPoints
 i32 = i41 + tPoints
 i42 = i32 + tPoints
-i43 = i42 + tPoints
 facetConn = FacetConnectivity_Tetrahedron( &
   & baseInterpol="HIERARCHY", &
   & baseContinuity="H1")
-indx1 = ((i21.rowconcat.i21) .rowconcat.i31) .rowconcat.i32
-indx2 = ((i31.rowconcat.i41) .rowconcat.i41) .rowconcat.i42
+
+! rows of phi that hold lambda(v2) - lambda(v1) of each facet
+indx1(1:2, 1) = i21
+indx1(1:2, 2) = i21
+indx1(1:2, 3) = i31
+indx1(1:2, 4) = i32
+
+! rows of phi that hold lambda(v3) - lambda(v1) of each facet
+indx2(1:2, 1) = i31
+indx2(1:2, 2) = i41
+indx2(1:2, 3) = i41
+indx2(1:2, 4) = i42
+
+ps(1:4) = [ps1, ps2, ps3, ps4]
 
 ans = 0.0_DFP
 cnt = 0
@@ -1617,15 +1411,17 @@ DO fid = 1, SIZE(facetConn, 2)
   v2 = facetConn(2, fid)
   v3 = facetConn(3, fid)
   i1 = indx1(1, fid)
-  i2 = indx1(1, fid)
+  i2 = indx1(2, fid)
+  j1 = indx2(1, fid)
+  j2 = indx2(2, fid)
   temp(:, 5) = temp(:, v1) * temp(:, v2) * temp(:, v3)
 
-  DO n1 = 1, ps1 - 1
-    DO n2 = 1, ps1 - 1 - n1
+  DO n1 = 1, ps(fid) - 1
+    DO n2 = 1, ps(fid) - 1 - n1
       cnt = cnt + 1
-      temp(:, 6) = phi(i1:i2, n1 - 1) * phi(i1:i2, n2 - 1)
-      temp(:, 7) = temp(:, 5) * dphi(i1:i2, n1 - 1) * phi(i1:i2, n2 - 1)
-      temp(:, 8) = temp(:, 5) * phi(i1:i2, n1 - 1) * dphi(i1:i2, n2 - 1)
+      temp(:, 6) = phi(i1:i2, n1 - 1) * phi(j1:j2, n2 - 1)
+      temp(:, 7) = temp(:, 5) * dphi(i1:i2, n1 - 1) * phi(j1:j2, n2 - 1)
+      temp(:, 8) = temp(:, 5) * phi(i1:i2, n1 - 1) * dphi(j1:j2, n2 - 1)
 
       ans(:, cnt, v1) = temp(:, v2) * temp(:, v3) * temp(:, 6) &
                     & - temp(:, 7) - temp(:, 8)
@@ -2452,6 +2248,7 @@ INTEGER(I4B), PARAMETER :: nsd = 3
 CHARACTER(1) :: astr
 INTEGER(I4B) :: ii, jj
 REAL(DFP) :: areal
+REAL(DFP), ALLOCATABLE :: xin(:, :)
 LOGICAL(LGT) :: abool
 
 abool = order .GT. MAX_ORDER_TETRAHEDRON_SOLIN
@@ -2466,9 +2263,12 @@ CALL QuadraturePointTetrahedronSolin(order=order, ans=ans, nrow=nrow, &
 
 ! CALL Reallocate(ans, 4_I4B, SIZE(temp_t, 2, kind=I4B))
 
+! xin is a copy of the points, so that it does not alias ans below
+
 IF (PRESENT(xij)) THEN
   ! ans(1:3, :) = FromUnitTetrahedron2Tetrahedron(  &
-  CALL FromUnitTetrahedron2Tetrahedron_(xin=ans(1:nsd, 1:ncol), &
+  xin = ans(1:nsd, 1:ncol)
+  CALL FromUnitTetrahedron2Tetrahedron_(xin=xin, &
             x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), ans=ans, &
                                         nrow=ii, ncol=jj)
 
@@ -2486,8 +2286,9 @@ astr = UpperCase(reftetrahedron(1:1))
 
 IF (astr .EQ. "B") THEN
 
-  CALL FromUnitTetrahedron2BiUnitTetrahedron_(xin=ans(1:nsd, 1:ncol), &
-                                              nrow=ii, ncol=jj, ans=ans)
+  xin = ans(1:nsd, 1:ncol)
+  CALL FromUnitTetrahedron2BiUnitTetrahedron_(xin=xin, ans=ans, nrow=ii, &
+                                              ncol=jj)
 
   areal = JacobianTetrahedron(from="UNIT", to="BIUNIT")
 
@@ -2598,9 +2399,10 @@ END PROCEDURE TensorQuadraturePoint_Tetrahedron2
 
 MODULE PROCEDURE TensorQuadraturePoint_Tetrahedron2_
 INTEGER(I4B), PARAMETER :: nsd = 3
-REAL(DFP), PARAMETER :: one_by_8 = 1.0_DFP / 8.0_DFP
+REAL(DFP), PARAMETER :: one_by_64 = 1.0_DFP / 64.0_DFP
 
 REAL(DFP) :: areal
+REAL(DFP), ALLOCATABLE :: xin(:, :)
 
 INTEGER(I4B) :: ii, jj
 CHARACTER(1) :: astr
@@ -2608,24 +2410,34 @@ CHARACTER(1) :: astr
 nrow = 4
 ncol = nipsx(1) * nipsy(1) * nipsz(1)
 
+! The jacobian of the map from the biunit hexahedron (a, b, c) to the unit
+! tetrahedron is (1 - b) * (1 - c)**2 / 64. The Jacobi rules in b and c
+! include the factors (1 - b) and (1 - c)**2. With n points, the Gauss
+! rules in a and c are exact to degree 2n - 1, the Radau rule in b is exact
+! to degree 2n - 2.
+
 ! temp_q = QuadraturePoint_Hexahedron(&
 CALL QuadraturePoint_Hexahedron_(nipsx=nipsx, nipsy=nipsy, nipsz=nipsz, &
-             quadType1=GaussLegendreLobatto, quadType2=GaussJacobiRadauLeft, &
-     quadType3=GaussJacobiRadauLeft, refHexahedron="BIUNIT", alpha2=1.0_DFP, &
+             quadType1=GaussLegendre, quadType2=GaussJacobiRadauLeft, &
+     quadType3=GaussJacobi, refHexahedron="BIUNIT", alpha2=1.0_DFP, &
       beta2=0.0_DFP, alpha3=2.0_DFP, beta3=0.0_DFP, ans=ans, nrow=ii, ncol=jj)
 
+! xin is a copy of the points, so that it does not alias ans
+
 ! ans(1:nsd, :) = FromBiUnitHexahedron2UnitTetrahedron(xin=temp_q(1:3, :))
-CALL FromBiUnitHexahedron2UnitTetrahedron_(xin=ans(1:nsd, 1:ncol), ans=ans, &
-                                           nrow=ii, ncol=jj)
+xin = ans(1:nsd, 1:ncol)
+CALL FromBiUnitHexahedron2UnitTetrahedron_(xin=xin, ans=ans, nrow=ii, &
+                                           ncol=jj)
 
 DO CONCURRENT(ii=1:ncol)
-  ans(nrow, ii) = ans(nrow, ii) * one_by_8
+  ans(nrow, ii) = ans(nrow, ii) * one_by_64
 END DO
 
 IF (PRESENT(xij)) THEN
 
   ! ans(1:3, :) = FromUnitTetrahedron2Tetrahedron(  &
-  CALL FromUnitTetrahedron2Tetrahedron_(xin=ans(1:nsd, 1:ncol), &
+  xin = ans(1:nsd, 1:ncol)
+  CALL FromUnitTetrahedron2Tetrahedron_(xin=xin, &
             x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), ans=ans, &
                                         nrow=ii, ncol=jj)
 
@@ -2641,8 +2453,9 @@ END IF
 astr = UpperCase(reftetrahedron(1:1))
 
 IF (astr .EQ. "B") THEN
-  CALL FromUnitTetrahedron2BiUnitTetrahedron_(xin=ans(1:nsd, 1:ncol), &
-                                              ans=ans, nrow=ii, ncol=jj)
+  xin = ans(1:nsd, 1:ncol)
+  CALL FromUnitTetrahedron2BiUnitTetrahedron_(xin=xin, ans=ans, nrow=ii, &
+                                              ncol=jj)
 
   areal = JacobianTetrahedron(from="UNIT", to="BIUNIT")
 
@@ -2735,7 +2548,7 @@ CASE (Monomial)
     DO jj = 1, dim1
       areal = (ar * x(1, jj)**ai) * x(2, jj)**indx(2) * x(3, jj)**indx(3)
       breal = x(1, jj)**indx(1) * (br * x(2, jj)**bi) * x(3, jj)**indx(3)
-      creal = x(1, jj)**indx(1) * x(2, jj)**indx(2) * (cr * x(2, jj)**ci)
+      creal = x(1, jj)**indx(1) * x(2, jj)**indx(2) * (cr * x(3, jj)**ci)
 
       xx(jj, ii, 1) = areal
       xx(jj, ii, 2) = breal
@@ -2769,133 +2582,10 @@ END PROCEDURE LagrangeGradientEvalAll_Tetrahedron1_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE OrthogonalBasisGradient_Tetrahedron1
-CHARACTER(20) :: layout
-REAL(DFP) :: x(1:3, 1:SIZE(xij, 2))
-REAL(DFP) :: P1(SIZE(xij, 2), 0:order)
-REAL(DFP) :: Q1(SIZE(xij, 2), 0:order)
-REAL(DFP) :: R1(SIZE(xij, 2), 0:order)
-REAL(DFP) :: dP1(SIZE(xij, 2), 0:order)
-REAL(DFP) :: dQ1(SIZE(xij, 2), 0:order)
-REAL(DFP) :: dR1(SIZE(xij, 2), 0:order)
-REAL(DFP) :: temp(SIZE(xij, 2), 10), areal, breal
-INTEGER(I4B) :: cnt
-INTEGER(I4B) :: p, q, r
-LOGICAL(LGT) :: isBiunit
-REAL(DFP) :: ans0(SIZE(ans, 1), SIZE(ans, 2), SIZE(ans, 3))
-
-ans0 = 0.0_DFP
-layout = TRIM(UpperCase(refTetrahedron))
-SELECT CASE (TRIM(layout))
-CASE ("BIUNIT")
-  x = FromBiUnitTetrahedron2BiUnitHexahedron(xin=xij)
-  isBiunit = .TRUE.
-CASE ("UNIT")
-  x = FromUnitTetrahedron2BiUnitHexahedron(xin=xij)
-  isBiunit = .FALSE.
-END SELECT
-
-temp(:, 1) = 0.5_DFP * (1.0_DFP - x(2, :))
-temp(:, 2) = 0.5_DFP * (1.0_DFP - x(3, :))
-
-P1 = LegendreEvalAll(n=order, x=x(1, :))
-dP1 = LegendreGradientEvalAll(n=order, x=x(1, :))
-cnt = 0
-
-DO p = 0, order
-  areal = -0.5_DFP * REAL(p, DFP)
-
-  Q1 = JacobiEvalAll( &
-    & n=order, &
-    & x=x(2, :), &
-    & alpha=REAL(2 * p + 1, DFP), &
-    & beta=0.0_DFP  &
-    & )
-
-  dQ1 = JacobiGradientEvalAll( &
-    & n=order, &
-    & x=x(2, :), &
-    & alpha=REAL(2 * p + 1, DFP), &
-    & beta=0.0_DFP  &
-    & )
-
-  temp(:, 3) = temp(:, 1)**MAX(p - 1_I4B, 0_I4B)
-  temp(:, 4) = temp(:, 3) * temp(:, 1)
-
-  DO q = 0, order - p
-
-    breal = -0.5_DFP * REAL(p + q, DFP)
-
-    R1 = JacobiEvalAll( &
-      & n=order, &
-      & x=x(3, :), &
-      & alpha=REAL(2 * p + 2 * q + 2, DFP), &
-      & beta=0.0_DFP  &
-      & )
-
-    dR1 = JacobiGradientEvalAll( &
-      & n=order, &
-      & x=x(3, :), &
-      & alpha=REAL(2 * p + 2 * q + 2, DFP), &
-      & beta=0.0_DFP  &
-      & )
-
-    temp(:, 5) = P1(:, p) * Q1(:, q)
-    temp(:, 6) = P1(:, p) * dQ1(:, q)
-    temp(:, 7) = dP1(:, p) * Q1(:, q)
-    temp(:, 9) = temp(:, 2)**MAX(p + q - 1_I4B, 0_I4B)
-    temp(:, 10) = temp(:, 9) * temp(:, 2)
-
-    DO r = 0, order - p - q
-      temp(:, 8) = temp(:, 5) * R1(:, r)
-      cnt = cnt + 1
-      ans0(:, cnt, 1) = temp(:, 7) * R1(:, r) * temp(:, 4) * temp(:, 10)
-      ans0(:, cnt, 2) = temp(:, 8) * areal * temp(:, 3) * temp(:, 10)  &
-        & + temp(:, 6) * R1(:, r) * temp(:, 4) * temp(:, 10)
-      ans0(:, cnt, 2) = temp(:, 8) * breal * temp(:, 4) * temp(:, 9)  &
-        & + temp(:, 5) * dR1(:, r) * temp(:, 4) * temp(:, 10)
-    END DO
-  END DO
-END DO
-
-IF (isBiunit) THEN
-  temp(:, 1) = x(1, :)
-  temp(:, 2) = x(2, :)
-  temp(:, 3) = x(3, :)
-
-  temp(:, 4) = 2.0_DFP / (temp(:, 2) + temp(:, 3))
-  temp(:, 5) = (1.0_DFP + temp(:, 1)) * temp(:, 4) / (temp(:, 2) + temp(:, 3))
-  temp(:, 6) = 2.0_DFP / (1.0_DFP - temp(:, 3))
-  temp(:, 7) = 1.0_DFP / (1.0_DFP - temp(:, 3))**2
-
-  DO CONCURRENT(p=1:SIZE(ans, 2))
-    ans(:, p, 1) = -temp(:, 4) * ans0(:, p, 1)
-    ans(:, p, 2) = temp(:, 5) * ans0(:, p, 1) + temp(:, 6) * ans0(:, p, 2)
-    ans(:, p, 3) = temp(:, 5) * ans0(:, p, 1)  &
-                & + temp(:, 7) * ans0(:, p, 2)  &
-                & + ans0(:, p, 3)
-  END DO
-
-ELSE
-
-  temp(:, 1:3) = FromUnitTetrahedron2BiUnitTetrahedron(x)
-
-  temp(:, 4) = 2.0_DFP / (temp(:, 2) + temp(:, 3))
-  temp(:, 5) = (1.0_DFP + temp(:, 1)) * temp(:, 4) / (temp(:, 2) + temp(:, 3))
-  temp(:, 6) = 2.0_DFP / (1.0_DFP - temp(:, 3))
-  temp(:, 7) = 1.0_DFP / (1.0_DFP - temp(:, 3))**2
-
-  DO CONCURRENT(p=1:SIZE(ans, 2))
-    ans(:, p, 1) = -temp(:, 4) * ans0(:, p, 1)
-    ans(:, p, 2) = temp(:, 5) * ans0(:, p, 1) + temp(:, 6) * ans0(:, p, 2)
-    ans(:, p, 3) = temp(:, 5) * ans0(:, p, 1)  &
-                & + temp(:, 7) * ans0(:, p, 2)  &
-                & + ans0(:, p, 3)
-  END DO
-
-  ans = 2.0_DFP * ans
-
-END IF
-
+INTEGER(I4B) :: dim1, dim2, dim3
+CALL OrthogonalBasisGradient_Tetrahedron1_( &
+  order=order, xij=xij, refTetrahedron=refTetrahedron, ans=ans, dim1=dim1, &
+  dim2=dim2, dim3=dim3)
 END PROCEDURE OrthogonalBasisGradient_Tetrahedron1
 
 !----------------------------------------------------------------------------
@@ -2911,30 +2601,46 @@ REAL(DFP) :: R1(SIZE(xij, 2), 0:order)
 REAL(DFP) :: dP1(SIZE(xij, 2), 0:order)
 REAL(DFP) :: dQ1(SIZE(xij, 2), 0:order)
 REAL(DFP) :: dR1(SIZE(xij, 2), 0:order)
-REAL(DFP) :: temp(SIZE(xij, 2), 10), areal, breal
+REAL(DFP), DIMENSION(SIZE(xij, 2)) :: hb, hc, hbp, hbp1, hcq, hcq1, &
+                                      a2, b2, ga, gb, gc
+REAL(DFP) :: areal, breal, scale
 INTEGER(I4B) :: cnt
 INTEGER(I4B) :: p, q, r
 LOGICAL(LGT) :: isBiunit
-REAL(DFP) :: ans0(SIZE(ans, 1), SIZE(ans, 2), SIZE(ans, 3))
 
 dim1 = SIZE(xij, 2)
 dim2 = (order + 1) * (order + 2) * (order + 3) / 6
 dim3 = 3
 
-ans0 = 0.0_DFP
 layout = UpperCase(refTetrahedron(1:1))
+isBiunit = layout .EQ. "B"
 
-SELECT CASE (layout)
-CASE ("B")
+! scale is the derivative of the biunit coordinates
+IF (isBiunit) THEN
   x = FromBiUnitTetrahedron2BiUnitHexahedron(xin=xij)
-  isBiunit = .TRUE.
-CASE ("U")
+  scale = 1.0_DFP
+ELSE
   x = FromUnitTetrahedron2BiUnitHexahedron(xin=xij)
-  isBiunit = .FALSE.
-END SELECT
+  scale = 2.0_DFP
+END IF
 
-temp(:, 1) = 0.5_DFP * (1.0_DFP - x(2, :))
-temp(:, 2) = 0.5_DFP * (1.0_DFP - x(3, :))
+! Let (a, b, c) be the collapsed coordinates of the biunit point (x, y, z),
+! hb = (1 - b) / 2 and hc = (1 - c) / 2. Then y + z = -2 * hb * hc, and
+!
+! da/dx = 1 / (hb * hc)
+! da/dy = da/dz = (1 + a) / (2 * hb * hc)
+! db/dy = 1 / hc
+! db/dz = (1 + b) / (2 * hc)
+! dc/dz = 1
+!
+! The factors 1 / hb and 1 / hc cancel with the powers of hb and hc in the
+! basis. So ga holds (d/da) / (hb * hc) and gb holds (d/db) / hc, which are
+! finite also at the points where hb or hc is zero.
+
+hb = 0.5_DFP * (1.0_DFP - x(2, :))
+hc = 0.5_DFP * (1.0_DFP - x(3, :))
+a2 = 0.5_DFP * (1.0_DFP + x(1, :))
+b2 = 0.5_DFP * (1.0_DFP + x(2, :))
 
 P1 = LegendreEvalAll(n=order, x=x(1, :))
 dP1 = LegendreGradientEvalAll(n=order, x=x(1, :))
@@ -2957,8 +2663,8 @@ DO p = 0, order
     & beta=0.0_DFP  &
     & )
 
-  temp(:, 3) = temp(:, 1)**MAX(p - 1_I4B, 0_I4B)
-  temp(:, 4) = temp(:, 3) * temp(:, 1)
+  hbp = hb**p
+  hbp1 = hb**MAX(p - 1_I4B, 0_I4B)
 
   DO q = 0, order - p
 
@@ -2978,62 +2684,26 @@ DO p = 0, order
       & beta=0.0_DFP  &
       & )
 
-    temp(:, 5) = P1(:, p) * Q1(:, q)
-    temp(:, 6) = P1(:, p) * dQ1(:, q)
-    temp(:, 7) = dP1(:, p) * Q1(:, q)
-    temp(:, 9) = temp(:, 2)**MAX(p + q - 1_I4B, 0_I4B)
-    temp(:, 10) = temp(:, 9) * temp(:, 2)
+    hcq = hc**(p + q)
+    hcq1 = hc**MAX(p + q - 1_I4B, 0_I4B)
 
     DO r = 0, order - p - q
-      temp(:, 8) = temp(:, 5) * R1(:, r)
       cnt = cnt + 1
-      ans0(:, cnt, 1) = temp(:, 7) * R1(:, r) * temp(:, 4) * temp(:, 10)
-      ans0(:, cnt, 2) = temp(:, 8) * areal * temp(:, 3) * temp(:, 10) &
-                        + temp(:, 6) * R1(:, r) * temp(:, 4) * temp(:, 10)
-      ans0(:, cnt, 2) = temp(:, 8) * breal * temp(:, 4) * temp(:, 9) &
-                        + temp(:, 5) * dR1(:, r) * temp(:, 4) * temp(:, 10)
+
+      ga = dP1(:, p) * Q1(:, q) * R1(:, r) * hbp1 * hcq1
+
+      gb = P1(:, p) * R1(:, r) * hcq1 &
+           * (areal * hbp1 * Q1(:, q) + hbp * dQ1(:, q))
+
+      gc = P1(:, p) * Q1(:, q) * hbp &
+           * (breal * hcq1 * R1(:, r) + hcq * dR1(:, r))
+
+      ans(1:dim1, cnt, 1) = scale * ga
+      ans(1:dim1, cnt, 2) = scale * (a2 * ga + gb)
+      ans(1:dim1, cnt, 3) = scale * (a2 * ga + b2 * gb + gc)
     END DO
   END DO
 END DO
-
-IF (isBiunit) THEN
-  temp(:, 1) = x(1, :)
-  temp(:, 2) = x(2, :)
-  temp(:, 3) = x(3, :)
-
-  temp(:, 4) = 2.0_DFP / (temp(:, 2) + temp(:, 3))
-  temp(:, 5) = (1.0_DFP + temp(:, 1)) * temp(:, 4) / (temp(:, 2) + temp(:, 3))
-  temp(:, 6) = 2.0_DFP / (1.0_DFP - temp(:, 3))
-  temp(:, 7) = 1.0_DFP / (1.0_DFP - temp(:, 3))**2
-
-  DO CONCURRENT(p=1:dim2)
-    ans(1:dim1, p, 1) = -temp(:, 4) * ans0(:, p, 1)
-   ans(1:dim1, p, 2) = temp(:, 5) * ans0(:, p, 1) + temp(:, 6) * ans0(:, p, 2)
-    ans(1:dim1, p, 3) = temp(:, 5) * ans0(:, p, 1) &
-                        + temp(:, 7) * ans0(:, p, 2) &
-                        + ans0(:, p, 3)
-  END DO
-
-ELSE
-
-  temp(:, 1:3) = FromUnitTetrahedron2BiUnitTetrahedron(x)
-
-  temp(:, 4) = 2.0_DFP / (temp(:, 2) + temp(:, 3))
-  temp(:, 5) = (1.0_DFP + temp(:, 1)) * temp(:, 4) / (temp(:, 2) + temp(:, 3))
-  temp(:, 6) = 2.0_DFP / (1.0_DFP - temp(:, 3))
-  temp(:, 7) = 1.0_DFP / (1.0_DFP - temp(:, 3))**2
-
-  DO CONCURRENT(p=1:dim2)
-    ans(1:dim1, p, 1) = -temp(:, 4) * ans0(:, p, 1)
-   ans(1:dim1, p, 2) = temp(:, 5) * ans0(:, p, 1) + temp(:, 6) * ans0(:, p, 2)
-    ans(1:dim1, p, 3) = temp(:, 5) * ans0(:, p, 1)  &
-                & + temp(:, 7) * ans0(:, p, 2)  &
-                & + ans0(:, p, 3)
-  END DO
-
-  ans(1:dim1, 1:dim2, 1:dim3) = 2.0_DFP * ans(1:dim1, 1:dim2, 1:dim3)
-
-END IF
 
 END PROCEDURE OrthogonalBasisGradient_Tetrahedron1_
 
@@ -3095,21 +2765,22 @@ END PROCEDURE HeirarchicalBasisGradient_Tetrahedron1_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HeirarchicalBasisGradient_Tetrahedron2
-ans = HeirarchicalBasisGradient_Tetrahedron1( &
-  & order=order, &
-  & pe1=order, &
-  & pe2=order, &
-  & pe3=order, &
-  & pe4=order, &
-  & pe5=order, &
-  & pe6=order, &
-  & ps1=order, &
-  & ps2=order, &
-  & ps3=order, &
-  & ps4=order, &
-  & xij=xij, &
-  & refTetrahedron=refTetrahedron)
+INTEGER(I4B) :: dim1, dim2, dim3
+CALL HeirarchicalBasisGradient_Tetrahedron2_(order=order, xij=xij, &
+      refTetrahedron=refTetrahedron, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
 END PROCEDURE HeirarchicalBasisGradient_Tetrahedron2
+
+!----------------------------------------------------------------------------
+!                                    HeirarchicalBasisGradient_Tetrahedron_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE HeirarchicalBasisGradient_Tetrahedron2_
+CALL HeirarchicalBasisGradient_Tetrahedron1_(order=order, pe1=order, &
+         pe2=order, pe3=order, pe4=order, pe5=order, pe6=order, ps1=order, &
+         ps2=order, ps3=order, ps4=order, xij=xij, &
+         refTetrahedron=refTetrahedron, ans=ans, dim1=dim1, dim2=dim2, &
+                                             dim3=dim3)
+END PROCEDURE HeirarchicalBasisGradient_Tetrahedron2_
 
 !----------------------------------------------------------------------------
 !

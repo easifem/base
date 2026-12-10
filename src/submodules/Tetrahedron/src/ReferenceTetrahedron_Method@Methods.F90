@@ -299,7 +299,7 @@ END PROCEDURE FacetElements_Tetrahedron2
 MODULE PROCEDURE Initiate_Ref_Tetrahedron
 INTEGER(I4B), PARAMETER :: tNodes = 4, tFaces = 4, tEdges = 6
 INTEGER(I4B) :: ii, jj, p1p2(2, tEdges), lloop(3, tFaces)
-REAL(DFP) :: unit_xij(nsd, tNodes), biunit_xij(nsd, tNodes)
+REAL(DFP) :: unit_xij(3, tNodes), biunit_xij(3, tNodes)
 
 CALL DEALLOCATE (obj)
 
@@ -335,7 +335,7 @@ CALL GetEdgeConnectivity_Tetrahedron(con=p1p2, order=1)
 CALL GetFaceConnectivity_Tetrahedron(con=lloop, order=1)
 
 obj%entityCounts = [tNodes, tEdges, tFaces, 1_I4B]
-obj%xidimension = nsd
+obj%xidimension = 3
 obj%name = Tetrahedron4
 obj%order = 1_I4B
 obj%nsd = nsd
@@ -542,27 +542,75 @@ END PROCEDURE GetEdgeConnectivity_Tetrahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceConnectivity_Tetrahedron
-INTEGER(I4B) :: order0, jj
-con(1:3, 1) = [1, 3, 2]
-con(1:3, 2) = [1, 2, 4]
-con(1:3, 3) = [1, 4, 3]
-con(1:3, 4) = [2, 3, 4]
+INTEGER(I4B), PARAMETER :: faceVert(3, 4) = RESHAPE( &
+                           [1, 3, 2, 1, 2, 4, 1, 4, 3, 2, 3, 4], [3, 4])
+!! vertices of each face
+INTEGER(I4B), PARAMETER :: edgeId(4, 4) = RESHAPE( &
+           [0, 1, 2, 3, 1, 0, 4, 5, 2, 4, 0, 6, 3, 5, 6, 0], [4, 4])
+!! edge number from its two vertices
+INTEGER(I4B), PARAMETER :: inPerm(3, 4) = RESHAPE( &
+                           [1, 3, 2, 1, 2, 3, 1, 3, 2, 2, 3, 1], [3, 4])
+!! IJK2VEFC_Tetrahedron numbers the interior nodes of the faces as
+!! triangles with vertices (1,2,3), (1,2,4), (1,3,4) and (4,2,3).
+!! inPerm gives the position of the vertices of faceVert in them
+
+INTEGER(I4B) :: order0, ii, jj, kk, iface, cnt, istart, p, v1, v2, tedge
+LOGICAL(LGT) :: isforward
 
 order0 = Input(default=1_I4B, option=order)
+tedge = MAX(order0 - 1_I4B, 0_I4B)
+
+DO iface = 1, 4
+
+  ! vertices
+  con(1:3, iface) = faceVert(1:3, iface)
+  cnt = 3
+
+  ! nodes on the edges; an edge runs from its lower to its higher vertex
+  DO jj = 1, 3
+    v1 = faceVert(jj, iface)
+    v2 = faceVert(MOD(jj, 3) + 1, iface)
+    isforward = v1 .LT. v2
+    istart = 4 + (edgeId(v1, v2) - 1) * tedge
+    DO ii = 1, tedge
+      con(cnt + ii, iface) = istart + MERGE(ii, tedge + 1 - ii, isforward)
+    END DO
+    cnt = cnt + tedge
+  END DO
+
+  ! nodes inside the face: nested triangles of order p
+  istart = 4 + 6 * tedge + (iface - 1) * (tedge * (tedge - 1) / 2)
+  p = order0 - 3
+  DO WHILE (p .GT. 0)
+    con(cnt + 1:cnt + 3, iface) = istart + inPerm(1:3, iface)
+    cnt = cnt + 3
+    istart = istart + 3
+
+    DO jj = 1, 3
+      v1 = inPerm(jj, iface)
+      v2 = inPerm(MOD(jj, 3) + 1, iface)
+      isforward = v2 .EQ. MOD(v1, 3) + 1
+      kk = istart + (MERGE(v1, v2, isforward) - 1) * (p - 1)
+      DO ii = 1, p - 1
+        con(cnt + ii, iface) = kk + MERGE(ii, p - ii, isforward)
+      END DO
+      cnt = cnt + p - 1
+    END DO
+
+    istart = istart + 3 * (p - 1)
+    p = p - 3
+  END DO
+
+  ! node at the center of the face
+  IF (p .EQ. 0) THEN
+    cnt = cnt + 1
+    con(cnt, iface) = istart + 1
+  END IF
+
+END DO
+
+IF (PRESENT(nrow)) nrow = cnt
 IF (PRESENT(ncol)) ncol = 4
-
-jj = 4_I4B
-
-SELECT CASE (order0)
-CASE (2_I4B)
-  con(jj:6, 1) = [6, 8, 5]
-  con(jj:6, 2) = [5, 9, 7]
-  con(jj:6, 3) = [7, 10, 6]
-  con(jj:6, 4) = [8, 10, 9]
-  jj = 7
-END SELECT
-
-IF (PRESENT(nrow)) nrow = jj - 1
 
 END PROCEDURE GetFaceConnectivity_Tetrahedron
 

@@ -16,8 +16,8 @@ REAL(DFP) :: x(3,2),xp(3,2),xm(3,2),vp(2,4),vm(2,4),g(2,4,3)
 REAL(DFP), PARAMETER :: h = 1.0E-5_DFP
 INTEGER(I4B) :: k
 
-! Current analytic gradient assembly overwrites derivative component two
-! and never fills component three. Differentiate working values instead.
+! Central differences of the basis give the gradient without calling
+! OrthogonalBasisGradient_Tetrahedron.
 x(:,1) = [0.1_DFP,0.2_DFP,0.1_DFP]
 x(:,2) = [0.2_DFP,0.1_DFP,0.2_DFP]
 DO k = 1,3

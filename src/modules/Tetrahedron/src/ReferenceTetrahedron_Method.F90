@@ -345,7 +345,7 @@ END INTERFACE FacetElements_Tetrahedron
 ! summary: Initiate a reference tetrahedron with four vertices.
 !
 ! Resets `obj` and builds a linear reference tetrahedron. The result has
-! order 1, element type `Tetrahedron4` and `xidimension` equal to `nsd`.
+! order 1, element type `Tetrahedron4` and `xidimension` 3.
 ! It stores the topology of 4 points, 6 edges, 4 faces and 1 cell.
 !
 ! If `xij` is present, it gives the vertices. The `domainName` of `obj` is
@@ -355,13 +355,21 @@ END INTERFACE FacetElements_Tetrahedron
 ! `"UNIT"`. The name is not case sensitive.
 !
 ! @note
-! `nsd` must be 3. The vertex array has three rows.
+! `nsd` should be 3. The routine stores it in `obj%nsd`. The vertex array
+! always has three rows.
 ! @endnote
 !
 ! @note
 ! If `domainName` is neither `"UNIT"` nor `"BIUNIT"`, and `xij` is
 ! absent, the vertex coordinates `obj%xij` stay unset.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: `xidimension` is always 3
+!
+! Examples
+!
+! - [test 1](|base|Tetrahedron/examples/Initiate_test_1.F90)
 !
 ! See also: [[reference_Tetrahedron]]
 
@@ -370,7 +378,7 @@ INTERFACE Initiate
     CLASS(ReferenceTetrahedron_), INTENT(INOUT) :: obj
     !! the reference tetrahedron to initiate
     INTEGER(I4B), INTENT(IN) :: nsd
-    !! spatial dimension, must be 3
+    !! spatial dimension, normally 3
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
     !! vertex coordinates, one vertex per column; the routine reads only
     !! `xij(1:3, 1:4)`. It takes precedence over `domainName`
@@ -397,7 +405,8 @@ END INTERFACE Initiate
 ! `"UNIT"`. The name is not case sensitive.
 !
 ! @note
-! `nsd` must be 3. The vertex array has three rows.
+! `nsd` should be 3. The function stores it in `obj%nsd`. The vertex array
+! always has three rows.
 ! @endnote
 !
 ! @note
@@ -418,7 +427,7 @@ INTERFACE ReferenceTetrahedron
   MODULE PURE FUNCTION reference_Tetrahedron(nsd, xij, domainName)  &
     & RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: nsd
-    !! spatial dimension, must be 3
+    !! spatial dimension, normally 3
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
     !! vertex coordinates, one vertex per column; the function reads only
     !! `xij(1:3, 1:4)`. It takes precedence over `domainName`
@@ -458,7 +467,7 @@ INTERFACE ReferenceTetrahedron_Pointer
   MODULE FUNCTION reference_Tetrahedron_Pointer(nsd, xij, domainName)  &
     & RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: nsd
-    !! spatial dimension, must be 3
+    !! spatial dimension, normally 3
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
     !! vertex coordinates, one vertex per column; it takes precedence
     !! over `domainName`
@@ -490,17 +499,16 @@ END INTERFACE ReferenceTetrahedron_Pointer
 ! The domain name, the spatial dimension and the `highOrderElement`
 ! pointer come from `refelem`.
 !
-! @warning
-! The face topology is complete only for orders 1 and 2. See
-! [[GetFaceConnectivity_Tetrahedron]].
-! @endwarning
+! Changes:
+!   - 2026-12-10: The face topology is complete for orders 3 and above
 !
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/HighOrderElement_Tetrahedron_test_1.F90)
 ! - [test 2](|base|Tetrahedron/examples/HighOrderElement_Tetrahedron_test_2.F90)
 !
-! See also: [[GetEdgeConnectivity_Tetrahedron]]
+! See also: [[GetEdgeConnectivity_Tetrahedron]],
+! [[GetFaceConnectivity_Tetrahedron]]
 
 INTERFACE
   MODULE SUBROUTINE HighOrderElement_Tetrahedron(refelem, order, obj, ipType)
@@ -671,25 +679,34 @@ END INTERFACE
 ! summary: Get the node numbers of the four faces of a tetrahedron.
 !
 ! Fills `con` with the local node numbers of the four faces. Each column
-! is one face. The rows hold the three vertices of the face. For order 2,
-! they also hold the three edge nodes.
+! is one face. The vertices of the faces are `(1,3,2)`, `(1,2,4)`,
+! `(1,4,3)` and `(2,3,4)`, in this order.
 !
-! The routine sets `nrow` to 3 for order 1 and to 6 for order 2. It sets
-! `ncol` to 4. The default `order` is 1.
+! Each column lists the nodes in the `"VEFC"` order of a Lagrange triangle.
+!
+! 1. The three vertices of the face.
+! 2. The nodes on its three edges.
+! 3. The nodes inside the face.
+!
+! The node numbers match the `"VEFC"` layout of
+! [[InterpolationPoint_Tetrahedron]].
+!
+! The routine sets `nrow` to the number of nodes of a face. It sets `ncol`
+! to 4. The default `order` is 1.
 !
 ! @note
-! The caller allocates `con` with 3 rows for order 1, or 6 rows for
-! order 2, and 4 columns. The argument `opt` is not used.
+! The caller allocates `con` with `(order + 1) * (order + 2) / 2` rows and
+! 4 columns. The argument `opt` is not used.
 ! @endnote
 !
-! @warning
-! The routine handles only orders 1 and 2. For a higher `order`, it
-! writes only the three vertex rows and sets `nrow` to 3.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Orders 3 and above get all the face nodes
 !
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/GetFaceConnectivity_Tetrahedron_test_1.F90)
+! - [test 2](|base|Tetrahedron/examples/GetFaceConnectivity_Tetrahedron_test_2.F90)
+!   for orders 1 to 7
 !
 ! See also: [[GetEdgeConnectivity_Tetrahedron]]
 
@@ -702,7 +719,7 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! polynomial order, 1 or 2; default 1
+    !! polynomial order of the element; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
     !! number of rows written in `con`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol

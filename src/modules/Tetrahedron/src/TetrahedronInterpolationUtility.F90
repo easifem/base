@@ -82,6 +82,8 @@ PUBLIC :: LagrangeEvalAll_Tetrahedron_
 PUBLIC :: QuadraturePoint_Tetrahedron
 PUBLIC :: QuadraturePoint_Tetrahedron_
 PUBLIC :: QuadratureNumber_Tetrahedron
+PUBLIC :: TensorQuadraturePoint_Tetrahedron
+PUBLIC :: TensorQuadraturePoint_Tetrahedron_
 
 PUBLIC :: RefElemDomain_Tetrahedron
 PUBLIC :: LagrangeGradientEvalAll_Tetrahedron
@@ -653,44 +655,6 @@ END INTERFACE
 !                                           EquidistanceInPoint_Tetrahedron
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-08-14
-! summary: Older version of the interior equidistant points of a tetrahedron.
-!
-! Returns equidistant points that lie strictly inside the tetrahedron.
-! The points have no vertex, edge or facet nodes.
-!
-! The routine returns an empty array for `order` below 4. For `order`
-! equal to 4 it returns one point, the centroid.
-!
-! @note
-! This is the older version. Use [[EquidistanceInPoint_Tetrahedron]]
-! instead.
-! @endnote
-!
-! Returns:
-!   ans : REAL(DFP)(:, :) - interior points, one column per point
-!
-! See also: [[EquidistanceInPoint_Tetrahedron]]
-
-INTERFACE
-  MODULE FUNCTION EquidistanceInPoint_Tetrahedron_old(order, xij) &
-    & RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: order
-    !! polynomial order
-    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! vertex coordinates, one column per vertex
-    !! The shape is `(nsd, 4)`.
-    !! The default is the unit tetrahedron.
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! interior points, one column per point
-  END FUNCTION EquidistanceInPoint_Tetrahedron_old
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                           EquidistanceInPoint_Tetrahedron
-!----------------------------------------------------------------------------
-
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
 ! summary: Equidistant points strictly inside a tetrahedron.
@@ -819,50 +783,6 @@ INTERFACE
     !! number of rows of `ans` written, always 3
     !! number of columns of `ans` written, one per node
   END SUBROUTINE EquidistancePoint_Tetrahedron_
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                              EquidistancePoint_Tetrahedron
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-08-12
-! summary: Older version of the equidistant nodes of a tetrahedron.
-!
-! Returns the equidistant nodes of a Lagrange tetrahedron of order
-! `order`. The nodes lie on a uniform grid. They can build Lagrange
-! polynomials. The result has `LagrangeDOF_Tetrahedron(order)` columns.
-!
-! The order of the nodes is: vertex nodes, edge nodes, facet nodes, cell
-! nodes. Edge nodes exist for `order` above 1. Facet nodes exist for
-! `order` above 2. Cell nodes exist for `order` above 3.
-!
-! By default the tetrahedron is the unit tetrahedron. Pass `xij` to map
-! the nodes to another tetrahedron.
-!
-! @note
-! This is the older version. Use [[EquidistancePoint_Tetrahedron]]
-! instead.
-! @endnote
-!
-! Returns:
-!   ans : REAL(DFP)(nsd, :) - nodal coordinates, one column per node
-!
-! See also: [[EquidistancePoint_Tetrahedron]]
-
-INTERFACE
-  MODULE RECURSIVE FUNCTION EquidistancePoint_Tetrahedron_old( &
-    & order, &
-    & xij) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: order
-    !! polynomial order
-    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! vertex coordinates, one column per vertex
-    !! The shape is `(nsd, 4)`.
-    !! The default is the unit tetrahedron.
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! nodal coordinates, one column per node
-  END FUNCTION EquidistancePoint_Tetrahedron_old
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -1354,13 +1274,11 @@ END INTERFACE LagrangeCoeff_Tetrahedron_
 ! degree `order`. That is `LagrangeDOF_Tetrahedron(order)`.
 !
 ! @note
-! For the orthogonal basis, always pass `refTetrahedron`. The default
-! `"UNIT"` does not apply to this case.
-! @endnote
-!
-! @note
 ! `alpha`, `beta` and `lambda` are not used.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: The default `"UNIT"` also applies to the orthogonal basis
 !
 ! Formula:
 !   $$ V C = I, \quad \ell_j(x) = \sum_k C_{kj} m_k(x) $$
@@ -1368,6 +1286,7 @@ END INTERFACE LagrangeCoeff_Tetrahedron_
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/LagrangeCoeff_Tetrahedron__test_1.F90) with monomials
+! - [test 2](|base|Tetrahedron/examples/LagrangeCoeff_Tetrahedron__test_2.F90) with the orthogonal basis
 !
 ! See also: [[LagrangeCoeff_Tetrahedron4]]
 
@@ -1457,51 +1376,6 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
     !! Ultraspherical polynomial parameter
   END SUBROUTINE Isaac_Tetrahedron
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                                BlythPozrikidis_Tetrahedron
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-10-27
-! summary: Blyth and Pozrikidis nodes of a tetrahedron, not implemented.
-!
-! Will return the Lobatto interpolation nodes of Blyth and Pozrikidis
-! for a tetrahedron.
-!
-! @warning
-! This function is under development. It writes an error message and
-! returns without allocating `ans`. Use [[Isaac_Tetrahedron]] instead.
-! @endwarning
-!
-! The method comes from M. G. Blyth and C. Pozrikidis. A lobatto
-! interpolation grid over the Tetrahedron. IMA Journal of Applied
-! Mathematics, Feb 2006.
-!
-! See also: [[Isaac_Tetrahedron]]
-
-INTERFACE
-  MODULE FUNCTION BlythPozrikidis_Tetrahedron(order, ipType, layout, xij,  &
-    & alpha, beta, lambda) &
-    & RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: order
-    !! polynomial order
-    INTEGER(I4B), INTENT(IN) :: ipType
-    !! node family, as in [[Isaac_Tetrahedron]]
-    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! vertex coordinates, one column per vertex
-    CHARACTER(*), INTENT(IN) :: layout
-    !! node order
-    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
-    REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
-    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical polynomial parameter
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! nodal coordinates, not allocated at present
-  END FUNCTION BlythPozrikidis_Tetrahedron
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -1711,6 +1585,8 @@ END INTERFACE OrthogonalBasis_Tetrahedron_
 ! Examples
 !
 ! - [test 2](|base|Tetrahedron/examples/OrthogonalBasis_Tetrahedron_test_2.F90)
+! - [test 3](|base|Tetrahedron/examples/OrthogonalBasis_Tetrahedron_test_3.F90)
+!   with grids of other sizes
 !
 ! See also: [[OrthogonalBasis_Tetrahedron2_]],
 ! [[OrthogonalBasis_Tetrahedron1]]
@@ -2220,16 +2096,15 @@ END INTERFACE
 ! to one. The routine does not check this.
 ! @endnote
 !
-! @warning
-! The loops over the functions use `ps1` as the order of every facet.
-! `ps2`, `ps3` and `ps4` only change the number of columns of `ans`.
-! Pass the same order in all four arguments.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Each facet uses its own order
 !
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/BarycentricFacetBasis_Tetrahedron_test_1.F90)
 ! - [test 2](|base|Tetrahedron/examples/BarycentricFacetBasis_Tetrahedron_test_2.F90)
+! - [test 3](|base|Tetrahedron/examples/BarycentricFacetBasis_Tetrahedron_test_3.F90)
+!   with a different order on each facet
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron_]],
 ! [[BarycentricFacetBasis_Tetrahedron2]]
@@ -2282,11 +2157,8 @@ END INTERFACE
 ! `SIZE(lambda, 2)` rows and `ncol` columns.
 ! @endnote
 !
-! @warning
-! The loops over the functions use `ps1` as the order of every facet.
-! `ps2`, `ps3` and `ps4` only change `ncol`.
-! Pass the same order in all four arguments.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Each facet uses its own order
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron]]
 
@@ -2329,11 +2201,8 @@ END INTERFACE
 ! The result has one row per point and one column per facet function.
 ! Each facet of order `ps` has `(ps - 1) * (ps - 2) / 2` functions.
 !
-! @warning
-! The loops over the functions use `ps1` as the order of every facet.
-! `ps2`, `ps3` and `ps4` only change the number of columns of `ans`.
-! Pass the same order in all four arguments.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Each facet uses its own order
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron]]
 
@@ -2362,7 +2231,8 @@ INTERFACE
     !! The rows form six blocks of one row per point. The blocks hold
     !! `lambda2-lambda1`, `lambda3-lambda1`, `lambda4-lambda1`,
     !! `lambda3-lambda2`, `lambda4-lambda2` and `lambda4-lambda3`.
-    !! The second index must run at least from 0 to `ps1 - 2`.
+    !! The second index must run at least from 0 to the largest facet
+    !! order minus 2.
     REAL(DFP) :: ans( &
       & SIZE(lambda, 2), &
       &   (ps1 - 1) * (ps1 - 2) / 2  &
@@ -2392,11 +2262,8 @@ END INTERFACE
 ! The routine does not check this.
 ! @endwarning
 !
-! @warning
-! The loops over the functions use `ps1` as the order of every facet.
-! `ps2`, `ps3` and `ps4` only change `ncol`.
-! Pass the same order in all four arguments.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Each facet uses its own order
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron2]]
 
@@ -2419,7 +2286,8 @@ INTERFACE
     !! The rows form six blocks of one row per point. The blocks hold
     !! `lambda2-lambda1`, `lambda3-lambda1`, `lambda4-lambda1`,
     !! `lambda3-lambda2`, `lambda4-lambda2` and `lambda4-lambda3`.
-    !! The second index must run at least from 0 to `ps1 - 2`.
+    !! The second index must run at least from 0 to the largest facet
+    !! order minus 2.
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! facet basis values, one row per point and one column per function
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
@@ -2447,16 +2315,9 @@ END INTERFACE
 ! respect to `lambda(i, :)`.
 ! Each facet of order `ps` has `(ps - 1) * (ps - 2) / 2` functions.
 !
-! @warning
-! The loops over the functions use `ps1` as the order of every facet.
-! `ps2`, `ps3` and `ps4` only change the number of columns of `ans`.
-! Pass the same order in all four arguments.
-! @endwarning
-!
-! @warning
-! The routine reads one row of `phi` and `dphi` per block, not one row
-! per point. The result is right only for a single point.
-! @endwarning
+! Changes:
+!   - 2026-12-10: The gradient is right for any number of points, and each
+!     facet uses its own order
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron2]]
 
@@ -2486,7 +2347,8 @@ INTERFACE
     !! The rows form six blocks of one row per point. The blocks hold
     !! `lambda2-lambda1`, `lambda3-lambda1`, `lambda4-lambda1`,
     !! `lambda3-lambda2`, `lambda4-lambda2` and `lambda4-lambda3`.
-    !! The second index must run at least from 0 to `ps1 - 2`.
+    !! The second index must run at least from 0 to the largest facet
+    !! order minus 2.
     REAL(DFP), INTENT(IN) :: dphi(1:, 0:)
     !! derivatives of the Lobatto kernel values
     !! It has the same layout as `phi`.
@@ -2753,11 +2615,6 @@ END INTERFACE
 !
 ! The routine spells `Heirarchical` as shown. Use that spelling in calls.
 !
-! @warning
-! The facet modes use `ps1` as the order of every facet.
-! Pass the same order in `ps1`, `ps2`, `ps3` and `ps4`.
-! @endwarning
-!
 ! Returns:
 !   ans : REAL(DFP) - basis values, one row per point and one column per
 !   mode. The number of columns follows the formula below.
@@ -2836,11 +2693,6 @@ END INTERFACE BarycentricHeirarchicalBasis_Tetrahedron
 ! @warning
 ! `ans` must have at least `nrow` rows and `ncol` columns.
 ! The routine does not check this.
-! @endwarning
-!
-! @warning
-! The facet modes use `ps1` as the order of every facet.
-! Pass the same order in `ps1`, `ps2`, `ps3` and `ps4`.
 ! @endwarning
 !
 ! Formula:
@@ -3543,11 +3395,6 @@ END INTERFACE
 !
 ! The routine spells `Heirarchical` as shown. Use that spelling in calls.
 !
-! @warning
-! The facet modes use `ps1` as the order of every facet.
-! Pass the same order in `ps1`, `ps2`, `ps3` and `ps4`.
-! @endwarning
-!
 ! Returns:
 !   ans : REAL(DFP) - basis values, one row per point and one column per
 !   mode. The number of columns follows the formula below.
@@ -3629,11 +3476,6 @@ END INTERFACE HeirarchicalBasis_Tetrahedron
 ! 3. Cell modes exist only if `order` is 4 or more.
 !
 ! The routine spells `Heirarchical` as shown. Use that spelling in calls.
-!
-! @warning
-! The facet modes use `ps1` as the order of every facet.
-! Pass the same order in `ps1`, `ps2`, `ps3` and `ps4`.
-! @endwarning
 !
 ! @warning
 ! `ans` must have at least `nrow` rows and `ncol` columns.
@@ -4197,6 +4039,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Tetrahedron/examples/QuadraturePoint_Tetrahedron_test_1.F90) with `order` and `xij`
 ! - [test 2](|base|Tetrahedron/examples/QuadraturePoint_Tetrahedron_test_2.F90) with `order` above 21
+! - [test 3](|base|Tetrahedron/examples/QuadraturePoint_Tetrahedron_test_3.F90) with `xij` and `"BIUNIT"`
 !
 ! See also: [[QuadraturePoint_Tetrahedron_]],
 ! [[TensorQuadraturePoint_Tetrahedron]]
@@ -4429,6 +4272,15 @@ END INTERFACE QuadraturePoint_Tetrahedron_
 ! `"BIUNIT"` gives weights that sum to 4/3.
 ! Any name that does not start with `B` selects `"UNIT"`.
 !
+! Changes:
+!   - 2026-12-10: Public, with correct weights and exact for degree `order`
+!
+! Examples
+!
+! - [test 1](|base|Tetrahedron/examples/TensorQuadraturePoint_Tetrahedron_test_1.F90)
+! - [test 3](|base|Tetrahedron/examples/TensorQuadraturePoint_Tetrahedron_test_3.F90)
+!   checks the degree of exactness
+!
 ! See also: [[TensorQuadraturePoint_Tetrahedron_]],
 ! [[QuadraturePoint_Tetrahedron]]
 
@@ -4477,6 +4329,14 @@ END INTERFACE TensorQuadraturePoint_Tetrahedron
 ! `"UNIT"` gives weights that sum to 1/6.
 ! `"BIUNIT"` gives weights that sum to 4/3.
 ! Any name that does not start with `B` selects `"UNIT"`.
+!
+! Changes:
+!   - 2026-12-10: Public, with correct weights and exact for degree `order`
+!
+! Examples
+!
+! - [test 2](|base|Tetrahedron/examples/TensorQuadraturePoint_Tetrahedron_test_2.F90)
+!   also calls this form
 !
 ! See also: [[TensorQuadraturePoint_Tetrahedron]]
 
@@ -4527,6 +4387,13 @@ END INTERFACE TensorQuadraturePoint_Tetrahedron_
 ! `"UNIT"` gives weights that sum to 1/6.
 ! `"BIUNIT"` gives weights that sum to 4/3.
 ! Any name that does not start with `B` selects `"UNIT"`.
+!
+! Changes:
+!   - 2026-12-10: Public, with correct weights
+!
+! Examples
+!
+! - [test 2](|base|Tetrahedron/examples/TensorQuadraturePoint_Tetrahedron_test_2.F90)
 !
 ! See also: [[TensorQuadraturePoint_Tetrahedron_]],
 ! [[QuadraturePoint_Tetrahedron]]
@@ -4583,6 +4450,14 @@ END INTERFACE TensorQuadraturePoint_Tetrahedron
 ! `"UNIT"` gives weights that sum to 1/6.
 ! `"BIUNIT"` gives weights that sum to 4/3.
 ! Any name that does not start with `B` selects `"UNIT"`.
+!
+! Changes:
+!   - 2026-12-10: Public, with correct weights
+!
+! Examples
+!
+! - [test 2](|base|Tetrahedron/examples/TensorQuadraturePoint_Tetrahedron_test_2.F90)
+!   also calls this form
 !
 ! See also: [[TensorQuadraturePoint_Tetrahedron]]
 
@@ -4739,6 +4614,7 @@ END INTERFACE LagrangeGradientEvalAll_Tetrahedron
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/LagrangeGradientEvalAll_Tetrahedron__test_1.F90) with order 1
+! - [test 2](|base|Tetrahedron/examples/LagrangeGradientEvalAll_Tetrahedron__test_2.F90) with order 3
 !
 ! See also: [[LagrangeGradientEvalAll_Tetrahedron]]
 
@@ -4802,11 +4678,11 @@ END INTERFACE LagrangeGradientEvalAll_Tetrahedron_
 ! `ans(i, j, k)` is the derivative of basis function `j` with respect to
 ! coordinate `k` at point `i`.
 !
-! @warning
-! The current implementation does not fill the derivative terms
-! correctly. It overwrites the second term and never sets the third.
-! Do not rely on the values.
-! @endwarning
+! The gradient is also valid at the vertices and edges of the
+! tetrahedron.
+!
+! Changes:
+!   - 2026-12-10: Fixed the values of the gradient
 !
 ! Returns:
 !   ans : REAL(DFP) - gradient, with shape (npoints, nbasis, 3)
@@ -4814,6 +4690,8 @@ END INTERFACE LagrangeGradientEvalAll_Tetrahedron_
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/OrthogonalBasisGradient_Tetrahedron_test_1.F90)
+! - [test 2](|base|Tetrahedron/examples/OrthogonalBasisGradient_Tetrahedron_test_2.F90)
+!   with exact values at the vertices
 !
 ! See also: [[OrthogonalBasisGradient_Tetrahedron1_]],
 ! [[OrthogonalBasis_Tetrahedron]]
@@ -4862,15 +4740,17 @@ END INTERFACE OrthogonalBasisGradient_Tetrahedron
 ! entries before the call.
 ! @endnote
 !
-! @warning
-! The current implementation does not fill the derivative terms
-! correctly. It overwrites the second term and never sets the third.
-! Do not rely on the values.
-! @endwarning
+! The gradient is also valid at the vertices and edges of the
+! tetrahedron.
+!
+! Changes:
+!   - 2026-12-10: Fixed the values of the gradient
 !
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/OrthogonalBasisGradient_Tetrahedron_test_1.F90)
+! - [test 2](|base|Tetrahedron/examples/OrthogonalBasisGradient_Tetrahedron_test_2.F90)
+!   with exact values at the vertices
 !
 ! See also: [[OrthogonalBasisGradient_Tetrahedron1]],
 ! [[OrthogonalBasis_Tetrahedron_]]
@@ -4934,6 +4814,8 @@ END INTERFACE OrthogonalBasisGradient_Tetrahedron_
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/HeirarchicalBasisGradient_Tetrahedron_test_1.F90)
+! - [test 3](|base|Tetrahedron/examples/HeirarchicalBasisGradient_Tetrahedron_test_3.F90)
+!   for mixed facet orders
 !
 ! See also: [[HeirarchicalBasisGradient_Tetrahedron1_]],
 ! [[HeirarchicalBasisGradient_Tetrahedron2]]
@@ -5087,20 +4969,32 @@ END INTERFACE HeirarchicalBasisGradient_Tetrahedron_
 ! date: 2026-10-30
 ! summary: Gradient of the hierarchical basis of one order, into `ans`.
 !
-! Would compute the gradient of the hierarchical basis of a tetrahedron.
-! All edges, facets and the cell would share the same `order`.
+! Computes the gradient of the hierarchical basis of a tetrahedron at a
+! set of points.
+! It writes the result into the caller's array `ans`.
+! All edges, all facets and the cell use the same polynomial `order`.
+! The derivatives are with respect to the Cartesian coordinates.
 !
-! @warning
-! This specific procedure has no implementation in the current source
-! tree. A call fails at link time. Use the function
-! `HeirarchicalBasisGradient_Tetrahedron` with `order`, or pass every edge
-! and facet order to [[HeirarchicalBasisGradient_Tetrahedron1_]].
-! @endwarning
+! The basis has `(order + 1) * (order + 2) * (order + 3) / 6` functions.
+! `ans(i, j, k)` is the derivative of basis function `j` with respect to
+! coordinate `k` at point `i`.
+! The routine fills `ans(1:dim1, 1:dim2, 1:3)`.
 !
-! The planned result is `ans(i, j, k)`, the derivative of basis function
-! `j` with respect to coordinate `k` at point `i`.
-! The basis would have `(order + 1) * (order + 2) * (order + 3) / 6`
-! functions.
+! Each column of `xij` is one point.
+! `refTetrahedron` is `"UNIT"` or `"BIUNIT"`.
+! For `"BIUNIT"`, the routine scales the derivatives by one half.
+!
+! @note
+! The caller must allocate `ans` with at least `dim1` by `dim2` by 3
+! entries before the call.
+! @endnote
+!
+! Changes:
+!   - 2026-12-10: Added the missing implementation
+!
+! Examples
+!
+! - [test 2](|base|Tetrahedron/examples/HeirarchicalBasisGradient_Tetrahedron__test_2.F90)
 !
 ! See also: [[HeirarchicalBasisGradient_Tetrahedron1_]],
 ! [[HeirarchicalBasisGradient_Tetrahedron2]]
