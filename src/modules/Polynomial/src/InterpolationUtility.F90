@@ -59,12 +59,11 @@ PUBLIC :: RefElemDomain
 ! The function exists for `REAL32` and `REAL64` coordinates.
 ! The result has the same kind as `x`.
 !
-! @note
-! `order` must not be negative.
-! @endnote
+! A negative `order` gives a matrix without columns.
 !
 ! Returns:
-!   ans : REAL(REAL32) or REAL(REAL64), shape `(SIZE(x), order + 1)`
+!   ans : REAL(REAL32) or REAL(REAL64), shape
+!   `(SIZE(x), MAX(order + 1, 0))`
 !
 ! Formula:
 !   $$V_{i,j+1}=x_i^j,\quad 0\le j\le\mathrm{order}$$
@@ -73,11 +72,12 @@ PUBLIC :: RefElemDomain
 !
 ! - [test 1](|base|Polynomial/examples/VandermondeMatrix_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/VandermondeMatrix_test_2.F90)
+! - [test 3](|base|Polynomial/examples/VandermondeMatrix_test_3.F90)
 
 INTERFACE VandermondeMatrix
   MODULE PURE FUNCTION VandermondeMatrix_Real32(order, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! highest power of `x`, not negative
+    !! highest power of `x`; negative gives no columns
     REAL(REAL32), INTENT(IN) :: x(:)
     !! coordinates of the points
     REAL(REAL32) :: ans(SIZE(x), order + 1)
@@ -86,7 +86,7 @@ INTERFACE VandermondeMatrix
 
   MODULE PURE FUNCTION VandermondeMatrix_Real64(order, x) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! highest power of `x`, not negative
+    !! highest power of `x`; negative gives no columns
     REAL(REAL64), INTENT(IN) :: x(:)
     !! coordinates of the points
     REAL(REAL64) :: ans(SIZE(x), order + 1)

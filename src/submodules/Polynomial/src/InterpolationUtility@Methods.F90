@@ -55,6 +55,8 @@ CONTAINS
 
 MODULE PROCEDURE VandermondeMatrix_Real32
 INTEGER(I4B) :: ii
+! A negative order gives a matrix without columns.
+IF (order .LT. 0_I4B) RETURN
 ans(:, 1) = 1.0_REAL32
 DO ii = 2, order + 1
   ans(:, ii) = x**(ii - 1)
@@ -67,6 +69,8 @@ END PROCEDURE VandermondeMatrix_Real32
 
 MODULE PROCEDURE VandermondeMatrix_Real64
 INTEGER(I4B) :: ii
+! A negative order gives a matrix without columns.
+IF (order .LT. 0_I4B) RETURN
 ans(:, 1) = 1.0_REAL64
 DO ii = 2, order + 1
   ans(:, ii) = x**(ii - 1)
