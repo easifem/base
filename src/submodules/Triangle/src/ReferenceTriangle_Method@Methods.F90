@@ -76,6 +76,9 @@ INTEGER(I4B) :: order, ii, lineType
 INTEGER(I4B), ALLOCATABLE :: con(:, :)
 
 order = ElementOrder_Triangle(elemType)
+! not a triangle: there are no edges to build
+IF (order .EQ. 0_I4B) RETURN
+
 CALL Reallocate(con, order + 1, 3)
 CALL GetFaceConnectivity_Triangle(con=con,  &
   & opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, order=order)
@@ -149,6 +152,18 @@ CASE (Triangle15b)
   ans = 5
 CASE (Triangle21)
   ans = 5
+CASE (Triangle18, Triangle28)
+  ans = 6
+CASE (Triangle21b, Triangle36)
+  ans = 7
+CASE (Triangle24, Triangle45)
+  ans = 8
+CASE (Triangle27, Triangle55)
+  ans = 9
+CASE (Triangle30, Triangle66)
+  ans = 10
+CASE DEFAULT
+  ans = 0
 END SELECT
 END PROCEDURE ElementOrder_Triangle
 
@@ -233,6 +248,9 @@ INTEGER(I4B) :: ii, jj, order
 INTEGER(I4B), ALLOCATABLE :: facecon(:, :)
 
 order = ElementOrder_Triangle(elemType)
+! not a triangle: there are no facets to build
+IF (order .EQ. 0_I4B) RETURN
+
 CALL Reallocate(facecon, order + 1, 3)
 CALL GetFaceConnectivity_Triangle(con=facecon,  &
   & opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, order=order)
@@ -259,8 +277,8 @@ DO ii = 1, 3
       & name=Point)
   END DO
 
-  ans(ii)%topology(order + 2) = Referencetopology(nptrs=facecon(1:2, ii),  &
-    & name=ans(ii)%name)
+  ans(ii)%topology(order + 2) = Referencetopology(nptrs=facecon(:, ii), &
+                                                  name=ans(ii)%name)
 
 END DO
 
@@ -297,6 +315,9 @@ ELSE
     obj%domainName = UpperCase(domainName)
     IF (obj%domainName .EQ. "UNIT" .OR. obj%domainName .EQ. "BIUNIT") THEN
       obj%xij = RefCoord_Triangle(obj%domainName)
+    ELSE
+      ! the name is unknown, so the vertices default to the UNIT triangle
+      obj%xij = unit_xij
     END IF
   ELSE
     obj%domainName = "UNIT"

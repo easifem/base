@@ -144,8 +144,9 @@ END INTERFACE
 ! `ans(ii)%xiDimension` is 1.
 !
 ! The caller allocates `ans` with size 3.
+! If `elemType` is not a triangle type, `ans` does not change.
 !
-! See also: [[FacetElements_Triangle]], [[GetFaceConnectivity_Triangle]]
+! See also: [[FacetElements_Triangle]],[[GetFaceConnectivity_Triangle]]
 
 INTERFACE
   MODULE PURE SUBROUTINE FacetTopology_Triangle(elemType, nptrs, ans)
@@ -259,14 +260,20 @@ END INTERFACE
 ! For example, `Triangle3` has order 1 and `Triangle6` has order 2.
 ! `Triangle15a` has order 4 and `Triangle15b` has order 5.
 !
-! @warning
-! The result is not set when `elemType` is not a triangle type.
-! @endwarning
+! The function knows all triangle types up to order 10.
+! If `elemType` is not a triangle type, the result is 0.
+!
+! Changes:
+!   - 2026-12-10: Added the types of order 6 to 10, and 0 for other types
 !
 ! Returns:
-!   ans : INTEGER(I4B) - polynomial order
+!   ans : INTEGER(I4B) - polynomial order, or 0 for an unknown type
 !
-! See also: [[ElementType_Triangle]], [[TotalNodesInElement_Triangle]]
+! Examples
+!
+! - [test 1](|base|Triangle/examples/ElementOrder_Triangle_test_1.F90)
+!
+! See also: [[ElementType_Triangle]],[[TotalNodesInElement_Triangle]]
 
 INTERFACE
   MODULE PURE FUNCTION ElementOrder_Triangle(elemType) RESULT(ans)
@@ -321,7 +328,16 @@ END INTERFACE FacetElements_Triangle
 !
 ! The caller allocates `ans` with size 3. Each facet gets its order,
 ! name, points, `nsd` and topology. The topology lists the facet nodes
-! as points, then the line itself.
+! as points, then the line itself. The line lists all its nodes.
+!
+! If `elemType` is not a triangle type, `ans` does not change.
+!
+! Changes:
+!   - 2026-12-10: The line topology lists all nodes, not only the ends
+!
+! Examples
+!
+! - [test 2](|base|Triangle/examples/FacetElements_Triangle_test_2.F90)
 !
 ! See also: [[FacetElements_Triangle1]]
 
@@ -353,13 +369,20 @@ END INTERFACE FacetElements_Triangle
 ! reference triangles.
 !
 ! If `xij` is absent, `domainName` selects the vertices. It is not case
-! sensitive. The default is `"UNIT"`. The vertices are only set for
-! `"UNIT"` and `"BIUNIT"`.
+! sensitive. The default is `"UNIT"`. For any other name, the method
+! stores the name and uses the vertices of the `"UNIT"` triangle.
 !
 ! @note
 ! `nsd` only records the spatial dimension. It does not change the number
 ! of rows of `obj%xij`, which is 2.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Set the vertices for an unknown domain name
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/Initiate_test_1.F90)
 !
 ! See also: [[Reference_Triangle]], [[Reference_Triangle_Pointer]]
 
@@ -397,8 +420,8 @@ END INTERFACE Initiate
 ! reference triangles.
 !
 ! If `xij` is absent, `domainName` selects the vertices. It is not case
-! sensitive. The default is `"UNIT"`. The vertices are only set for
-! `"UNIT"` and `"BIUNIT"`.
+! sensitive. The default is `"UNIT"`. For any other name, the method
+! stores the name and uses the vertices of the `"UNIT"` triangle.
 !
 ! Returns:
 !   obj : `ReferenceTriangle_` - the reference triangle
@@ -441,7 +464,7 @@ END INTERFACE ReferenceTriangle
 ! 2. If `domainName` is `"UNIT"` or `"BIUNIT"` in any case, the
 !    coordinates are those of that reference triangle.
 ! 3. If `domainName` has another value, the routine stores the name
-!    and leaves the coordinates unset.
+!    and uses the coordinates of the `"UNIT"` triangle.
 ! 4. If neither argument is present, the domain is `"UNIT"`.
 !
 ! @note
