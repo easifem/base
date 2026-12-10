@@ -2551,7 +2551,7 @@ INTERFACE LagrangeEvalAll_Triangle
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
     !! `SIZE(coeff, 1)` and `SIZE(coeff, 2)` are `SIZE(xij, 2)`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if `.TRUE.`, the routine computes `coeff`
     !! if `.FALSE.`, the routine reads `coeff`
     !! default is `.TRUE.`
@@ -2640,7 +2640,7 @@ INTERFACE LagrangeEvalAll_Triangle_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! coefficients of the Lagrange polynomials
     !! the routine uses `coeff(SIZE(xij, 2), SIZE(xij, 2))`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if `.TRUE.`, the routine computes `coeff`
     !! if `.FALSE.`, the routine reads `coeff`
     !! default is `.TRUE.`
@@ -2722,7 +2722,7 @@ INTERFACE LagrangeEvalAll_Triangle
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
     !! `SIZE(coeff, 1)` and `SIZE(coeff, 2)` are `SIZE(xij, 2)`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if `.TRUE.`, the routine computes `coeff`
     !! if `.FALSE.`, the routine reads `coeff`
     !! default is `.TRUE.`
@@ -2818,7 +2818,7 @@ INTERFACE LagrangeEvalAll_Triangle_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! coefficients of the Lagrange polynomials
     !! the routine uses `coeff(SIZE(xij, 2), SIZE(xij, 2))`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if `.TRUE.`, the routine computes `coeff`
     !! if `.FALSE.`, the routine reads `coeff`
     !! default is `.TRUE.`
@@ -2876,6 +2876,12 @@ END INTERFACE LagrangeEvalAll_Triangle_
 ! Always pass them.
 ! @endnote
 !
+! The workspace arrays can be larger than needed.
+!
+! Changes:
+!
+! - 2026-12-10: Accept workspace arrays that are larger than needed.
+!
 ! Formula:
 !   $$ \ell_j(x_i) = \delta_{ij}, \quad \sum_j \ell_j = 1 $$
 !
@@ -2883,6 +2889,8 @@ END INTERFACE LagrangeEvalAll_Triangle_
 !
 ! - [test 2](|base|Triangle/examples/LagrangeEvalAll_Triangle__test_2.F90)
 !   with user workspace and reuse of `coeff`
+! - [test 3](|base|Triangle/examples/LagrangeEvalAll_Triangle__test_3.F90)
+!   with workspace arrays that are larger than needed
 !
 ! See also: [[LagrangeEvalAll_Triangle2_]]
 
@@ -2911,15 +2919,15 @@ INTERFACE LagrangeEvalAll_Triangle_
     REAL(DFP), INTENT(INOUT) :: coeff(:, :)
     !! coefficients of the Lagrange polynomials
     !! the routine uses `coeff(SIZE(xij, 2), SIZE(xij, 2))`
-    LOGICAL(LGT) :: firstCall
+    LOGICAL(LGT), INTENT(IN) :: firstCall
     !! if `.TRUE.`, the routine computes `coeff`
     !! if `.FALSE.`, the routine reads `coeff`
     INTEGER(I4B), INTENT(IN) :: basisType
     !! basis that builds the polynomials, see the description
     REAL(DFP), INTENT(INOUT) :: xx(:, :)
-    !! workspace, `xx(SIZE(x, 2), SIZE(xij, 2))`
-    INTEGER(I4B) :: degree(:, :)
-    !! workspace, `degree(SIZE(xij, 2), 2)`
+    !! workspace, at least `xx(SIZE(x, 2), SIZE(xij, 2))`
+    INTEGER(I4B), INTENT(INOUT) :: degree(:, :)
+    !! workspace, at least `degree(SIZE(xij, 2), 2)`
     !! the routine uses it only for the monomial basis
   END SUBROUTINE LagrangeEvalAll_Triangle3_
 END INTERFACE LagrangeEvalAll_Triangle_
@@ -3551,7 +3559,7 @@ INTERFACE LagrangeGradientEvalAll_Triangle
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
     !! the routine computes them or reads them, see `firstCall`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if true, the routine computes `coeff`
     !! if false, the routine reads `coeff`
     !! default is true
@@ -3653,7 +3661,7 @@ INTERFACE LagrangeGradientEvalAll_Triangle_
     !! coefficients of the Lagrange polynomials.
     !! The routine computes or reads them, see `firstCall`.
     !! The leading block must have `SIZE(xij, 2)` rows and columns.
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if true, the routine computes `coeff`.
     !! if false, the routine reads `coeff`.
     !! default is true.

@@ -501,7 +501,7 @@ CASE (polyopt%Monomial)
   tdof = SIZE(xij, 2)
 
   DO ii = 1, tdof
-    xx(:, ii) = x(1, :)**degree(ii, 1) * x(2, :)**degree(ii, 2)
+    xx(1:nrow, ii) = x(1, :)**degree(ii, 1) * x(2, :)**degree(ii, 2)
   END DO
 
 CASE (polyopt%Hierarchical)
@@ -511,14 +511,15 @@ CASE (polyopt%Hierarchical)
     refTriangle=refTriangle, ans=xx, nrow=aint, ncol=bint)
 
 CASE (polyopt%Jacobi, polyopt%Orthogonal, polyopt%Legendre, &
-      polyopt%Lobatto, polyopt%Ultraspherical)
+      polyopt%Lobatto,polyopt%Ultraspherical)
 
   CALL Dubiner_Triangle_(order=order, xij=x, refTriangle=refTriangle, &
                          ans=xx, nrow=aint, ncol=bint)
 
 END SELECT
 
-CALL GEMM(C=ans(1:nrow, 1:ncol), alpha=1.0_DFP, A=xx, B=coeff)
+CALL GEMM(C=ans(1:nrow, 1:ncol), alpha=1.0_DFP, A=xx(1:nrow, 1:ncol), &
+          B=coeff(1:ncol, 1:ncol))
 END PROCEDURE LagrangeEvalAll_Triangle3_
 
 !----------------------------------------------------------------------------
