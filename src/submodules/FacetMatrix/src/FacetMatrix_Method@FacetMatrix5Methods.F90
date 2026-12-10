@@ -48,10 +48,9 @@ ELSE
   nsd2 = nsd
 END IF
   !!
-ALLOCATE ( &
-  & G12(nns, nsd, nsd), &
-  & C2(nsd, nns, nips), &
-  & m4(nns, nns, nsd1, nsd2))
+CALL Reallocate(G12, nns, nsd, nsd)
+CALL Reallocate(C2, nsd, nns, nips)
+CALL Reallocate(m4, nns, nns, nsd1, nsd2)
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -132,10 +131,9 @@ ELSE
   nsd2 = nsd
 END IF
   !!
-ALLOCATE ( &
-  & G12(nns, nsd, nsd), &
-  & C2(nsd, nns, nips), &
-  & m4(nns, nns, nsd1, nsd2))
+CALL Reallocate(G12, nns, nsd, nsd)
+CALL Reallocate(C2, nsd, nns, nips)
+CALL Reallocate(m4, nns, nns, nsd1, nsd2)
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -219,10 +217,9 @@ ELSE
   nsd2 = nsd
 END IF
   !!
-ALLOCATE ( &
-  & G12(nns, nsd, nsd), &
-  & C2(nsd, nns, nips), &
-  & m4(nns, nns, nsd1, nsd2))
+CALL Reallocate(G12, nns, nsd, nsd)
+CALL Reallocate(C2, nsd, nns, nips)
+CALL Reallocate(m4, nns, nns, nsd1, nsd2)
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -308,10 +305,9 @@ ELSE
   nsd2 = nsd
 END IF
   !!
-ALLOCATE ( &
-  & G12(nns, nsd, nsd), &
-  & C2(nsd, nns, nips), &
-  & m4(nns, nns, nsd1, nsd2))
+CALL Reallocate(G12, nns, nsd, nsd)
+CALL Reallocate(C2, nsd, nns, nips)
+CALL Reallocate(m4, nns, nns, nsd1, nsd2)
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -404,10 +400,9 @@ ELSE
   nsd2 = nsd
 END IF
   !!
-ALLOCATE ( &
-  & G12(nns, nsd, nsd), &
-  & C2(nsd, nns, nips), &
-  & m4(nns, nns, nsd1, nsd2))
+CALL Reallocate(G12, nns, nsd, nsd)
+CALL Reallocate(C2, nsd, nns, nips)
+CALL Reallocate(m4, nns, nns, nsd1, nsd2)
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -501,10 +496,9 @@ ELSE
   nsd2 = nsd
 END IF
   !!
-ALLOCATE ( &
-  & G12(nns, nsd, nsd), &
-  & C2(nsd, nns, nips), &
-  & m4(nns, nns, nsd1, nsd2))
+CALL Reallocate(G12, nns, nsd, nsd)
+CALL Reallocate(C2, nsd, nns, nips)
+CALL Reallocate(m4, nns, nns, nsd1, nsd2)
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
