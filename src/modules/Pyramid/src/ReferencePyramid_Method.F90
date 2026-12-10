@@ -590,18 +590,31 @@ END INTERFACE
 ! summary:  Returns the element type of each face of a pyramid
 !
 ! Fills the element type and the number of nodes of all 5 faces.
-! Face 1 is a `Quadrangle4` with 4 nodes.
-! Faces 2 to 5 are `Triangle3` with 3 nodes.
+! Face 1 is a quadrangle and faces 2 to 5 are triangles.
 ! It writes only the outputs that are present.
 !
+! - `Pyramid5` has the faces `Quadrangle4` and `Triangle3`.
+! - `Pyramid13` has the faces `Quadrangle8` and `Triangle6`.
+! - `Pyramid14` has the faces `Quadrangle9` and `Triangle6`.
+!
+! If `elemType` is absent, the routine uses `Pyramid5`.
+! For any other `elemType`, the outputs are 0.
+!
 ! @note
-! The arguments `elemType` and `opt` are not used.
-! The result is always for the linear pyramid.
+! The argument `opt` is not used.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Uses `elemType`. It always returned the faces of
+!     `Pyramid5` before.
 !
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_1.F90)
+! - [test 2](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_2.F90)
+!   with quadratic pyramids
+! - [test 3](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_3.F90)
+!   with every face and with unknown types
 !
 ! See also: [[GetFaceElemType_Pyramid2]]
 
@@ -609,7 +622,7 @@ INTERFACE GetFaceElemType_Pyramid
   MODULE PURE SUBROUTINE GetFaceElemType_Pyramid1(elemType, faceElemType, &
                                                   tFaceNodes, opt)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
-    !! pyramid element type; not used
+    !! `Pyramid5`, `Pyramid13` or `Pyramid14`; default `Pyramid5`
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
     !! element type of each face, size at least 5
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
@@ -629,17 +642,26 @@ END INTERFACE GetFaceElemType_Pyramid
 !
 ! Returns the element type and the number of nodes of the face
 ! `localFaceNumber`.
-! Face 1 is a `Quadrangle4` with 4 nodes.
-! Faces 2 to 5 are `Triangle3` with 3 nodes.
+! Face 1 is a quadrangle and faces 2 to 5 are triangles.
+! [[GetFaceElemType_Pyramid1]] lists the face types of each pyramid.
+!
+! For an unknown `elemType` or face number, the outputs are 0.
 !
 ! @note
-! The arguments `elemType` and `opt` are not used.
-! The result is always for the linear pyramid.
+! The argument `opt` is not used.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Uses `elemType`. It always returned the faces of
+!     `Pyramid5` before.
 !
 ! Examples
 !
+! - [test 1](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_1.F90)
 ! - [test 2](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_2.F90)
+!   with quadratic pyramids
+! - [test 3](|base|Pyramid/examples/GetFaceElemType_Pyramid_test_3.F90)
+!   with every face and with unknown types
 !
 ! See also: [[GetFaceElemType_Pyramid1]]
 
@@ -647,7 +669,7 @@ INTERFACE GetFaceElemType_Pyramid
   MODULE PURE SUBROUTINE GetFaceElemType_Pyramid2( &
     elemType, localFaceNumber, faceElemType, tFaceNodes, opt)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! pyramid element type; not used
+    !! `Pyramid5`, `Pyramid13` or `Pyramid14`
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
     !! local face number, from 1 to 5
     INTEGER(I4B), INTENT(OUT) :: faceElemType

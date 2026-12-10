@@ -373,11 +373,44 @@ END PROCEDURE GetFaceConnectivity_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Pyramid1
-IF (PRESENT(faceElemType)) &
-  faceElemType(1:5) = [Quadrangle4, Triangle3, Triangle3, Triangle3, &
-                       Triangle3]
+INTEGER(I4B) :: elemType0, triType, quadType, triNodes, quadNodes
 
-IF (PRESENT(tFaceNodes)) tFaceNodes(1:5) = [4, 3, 3, 3, 3]
+elemType0 = Pyramid5
+IF (PRESENT(elemType)) elemType0 = elemType
+
+SELECT CASE (elemType0)
+CASE (Pyramid5)
+  quadType = Quadrangle4
+  triType = Triangle3
+  quadNodes = 4
+  triNodes = 3
+
+CASE (Pyramid13)
+  quadType = Quadrangle8
+  triType = Triangle6
+  quadNodes = 8
+  triNodes = 6
+
+CASE (Pyramid14)
+  quadType = Quadrangle9
+  triType = Triangle6
+  quadNodes = 9
+  triNodes = 6
+
+CASE DEFAULT
+  quadType = 0
+  triType = 0
+  quadNodes = 0
+  triNodes = 0
+END SELECT
+
+IF (PRESENT(faceElemType)) THEN
+  faceElemType(1:5) = [quadType, triType, triType, triType, triType]
+END IF
+
+IF (PRESENT(tFaceNodes)) THEN
+  tFaceNodes(1:5) = [quadNodes, triNodes, triNodes, triNodes, triNodes]
+END IF
 END PROCEDURE GetFaceElemType_Pyramid1
 
 !----------------------------------------------------------------------------
@@ -385,14 +418,17 @@ END PROCEDURE GetFaceElemType_Pyramid1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Pyramid2
+INTEGER(I4B) :: allTypes(5), allNodes(5)
 
 SELECT CASE (localFaceNumber)
-CASE (1)
-  faceElemType = Quadrangle4
-  tFaceNodes = 4
+CASE (1:5)
+  CALL GetFaceElemType_Pyramid1(elemType=elemType, faceElemType=allTypes, &
+                                tFaceNodes=allNodes)
+  faceElemType = allTypes(localFaceNumber)
+  tFaceNodes = allNodes(localFaceNumber)
 CASE DEFAULT
-  faceElemType = Triangle3
-  tFaceNodes = 3
+  faceElemType = 0
+  tFaceNodes = 0
 END SELECT
 END PROCEDURE GetFaceElemType_Pyramid2
 
