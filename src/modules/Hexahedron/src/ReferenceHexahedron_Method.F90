@@ -588,23 +588,28 @@ END INTERFACE
 ! The faces are in this order: back, front, left, right, bottom, top.
 !
 ! Rows 1 to 4 hold the four vertices of the face.
-! The routine writes only these rows, and `nrow` is 4.
+! For `order` 2, rows 5 to 8 hold the edge nodes of the face.
+! Row 9 holds the centre node of the face.
+! If `con` has only 8 rows, the routine leaves out the centre node.
+! This is the case for `Hexahedron20`, which has no face centres.
+! For all other orders the routine writes only rows 1 to 4.
 !
 ! @note
-! The caller must allocate `con` with at least 6 columns and 4 rows.
+! The caller must allocate `con` with at least 6 columns. It needs at
+! least 9 rows for `order` 2, or 8 rows for `Hexahedron20`. It needs at
+! least 4 rows for the other orders.
 ! @endnote
-!
-! @warning
-! Do not use `order` 2. The code assigns five node numbers to four rows
-! of `con`.
-! @endwarning
 !
 ! Changes:
 !   - 2024-03-22: Shion Shimizu revised the routine
+!   - 2026-12-10: For `order` 2 the routine writes 9 rows, with the
+!     centre node of the face in row 9.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetFaceConnectivity_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetFaceConnectivity_Hexahedron_test_2.F90)
+!   with all faces of order 2
 !
 ! See also: [[GetEdgeConnectivity_Hexahedron]]
 

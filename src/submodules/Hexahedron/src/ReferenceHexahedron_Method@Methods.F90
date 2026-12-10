@@ -566,6 +566,16 @@ END PROCEDURE GetEdgeConnectivity_Hexahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceConnectivity_Hexahedron
+INTEGER(I4B), PARAMETER :: con2(5, 6) = RESHAPE([ &
+                                           10, 14, 12, 9, 21, &
+                                           17, 19, 20, 18, 22, &
+                                           11, 18, 16, 10, 23, &
+                                           12, 15, 19, 13, 24, &
+                                           9, 13, 17, 11, 25, &
+                                           14, 16, 20, 15, 26], [5, 6])
+!! nodes 5 to 9 of each face for order 2: 4 edge nodes and the centre.
+!! The faces are back, front, left, right, bottom and top.
+
 INTEGER(I4B) :: order0, ii
 con(1:4, 1) = [1, 4, 3, 2] ! back
 con(1:4, 2) = [5, 6, 7, 8] ! front
@@ -578,20 +588,15 @@ order0 = Input(default=1_I4B, option=order)
 
 IF (PRESENT(ncol)) ncol = 6
 
-ii = 5
+ii = 4
 
-SELECT CASE (order0)
-CASE (2_I4B)
-  con(ii:8, 1) = [10, 14, 12, 9, 21] ! back
-  con(ii:8, 2) = [17, 19, 20, 18, 22] ! front
-  con(ii:8, 3) = [11, 18, 16, 10, 23] ! left
-  con(ii:8, 4) = [12, 15, 19, 13, 24] ! right
-  con(ii:8, 5) = [9, 13, 17, 11, 25] ! bottom
-  con(ii:8, 6) = [14, 16, 20, 15, 26] ! top
-  ii = 9
-END SELECT
+IF (order0 .EQ. 2_I4B) THEN
+  ! con has only 8 rows for Hexahedron20, which has no face centres
+  ii = MIN(9, SIZE(con, 1))
+  con(5:ii, 1:6) = con2(1:ii - 4, 1:6)
+END IF
 
-IF (PRESENT(nrow)) nrow = ii - 1
+IF (PRESENT(nrow)) nrow = ii
 
 END PROCEDURE GetFaceConnectivity_Hexahedron
 
