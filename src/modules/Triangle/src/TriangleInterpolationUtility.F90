@@ -62,9 +62,16 @@ USE String_Class, ONLY: String
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: LagrangeDegree_Triangle
+PUBLIC :: LagrangeDegree_Triangle_
 PUBLIC :: LagrangeDOF_Triangle
 PUBLIC :: LagrangeInDOF_Triangle
 PUBLIC :: EquidistanceInPoint_Triangle
+PUBLIC :: EquidistanceInPoint_Triangle_
+
+PUBLIC :: BlythPozrikidis_Triangle
+PUBLIC :: BlythPozrikidis_Triangle_
+PUBLIC :: Isaac_Triangle
+PUBLIC :: Isaac_Triangle_
 
 PUBLIC :: EquidistancePoint_Triangle
 PUBLIC :: EquidistancePoint_Triangle_
@@ -102,6 +109,8 @@ PUBLIC :: LagrangeGradientEvalAll_Triangle_
 PUBLIC :: QuadratureNumber_Triangle
 PUBLIC :: QuadraturePoint_Triangle
 PUBLIC :: QuadraturePoint_Triangle_
+PUBLIC :: TensorQuadraturePoint_Triangle
+PUBLIC :: TensorQuadraturePoint_Triangle_
 
 PUBLIC :: IJ2VEFC_Triangle
 PUBLIC :: FacetConnectivity_Triangle
@@ -449,6 +458,10 @@ END INTERFACE
 ! `ans` must have at least `(order+1)(order+2)/2` rows and 2 columns.
 ! @endnote
 !
+! Examples
+!
+! - [test 1](|base|Triangle/examples/LagrangeDegree_Triangle__test_1.F90)
+!
 ! See also: [[LagrangeDegree_Triangle]]
 
 INTERFACE
@@ -592,6 +605,10 @@ END INTERFACE
 ! `ans` must have at least `nrow` rows and `(order-1)(order-2)/2`
 ! columns.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/EquidistanceInPoint_Triangle__test_1.F90)
 !
 ! See also: [[EquidistanceInPoint_Triangle]],
 ! [[EquidistancePoint_Triangle_]]
@@ -753,6 +770,10 @@ END INTERFACE
 ! Returns:
 !   `ans` : nodes, one node per column
 !
+! Examples
+!
+! - [test 1](|base|Triangle/examples/BlythPozrikidis_Triangle_test_1.F90)
+!
 ! See also: [[BlythPozrikidis_Triangle_]], [[EquidistancePoint_Triangle]]
 
 INTERFACE
@@ -882,6 +903,10 @@ END INTERFACE
 !
 ! Returns:
 !   `ans` : nodes, one node per column
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/Isaac_Triangle_test_1.F90)
 !
 ! See also: [[Isaac_Triangle_]], [[BlythPozrikidis_Triangle]]
 
@@ -3285,6 +3310,10 @@ END INTERFACE QuadraturePoint_Triangle_
 ! If `xij` is absent, the points lie in the reference triangle.
 ! `refTriangle` selects it: `"BIUNIT"` or `"UNIT"`.
 ! Any name that does not start with `B` or `b` selects `"UNIT"`.
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/TensorQuadraturePoint_Triangle_test_1.F90)
 !
 ! See also: [[TensorQuadraturePoint_Triangle2]]
 
