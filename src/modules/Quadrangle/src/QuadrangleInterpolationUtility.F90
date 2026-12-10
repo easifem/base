@@ -4082,7 +4082,9 @@ END INTERFACE HeirarchicalBasis_Quadrangle_
 ! The value -1 reverses the edge and flips the sign of its odd modes.
 ! `faceOrient` has three entries.
 ! Entry 1 is the sign for `x1` and entry 2 is the sign for `x2`.
-! If entry 3 is negative, the cell orders `pb` and `qb` swap roles.
+! Entry 3 sets the order of the cell functions.
+! If it is positive, the `x2` degree runs fastest.
+! If it is negative, the `x1` degree runs fastest.
 !
 ! Returns:
 !   ans : REAL(DFP) - basis values, allocated with size
@@ -4096,6 +4098,8 @@ END INTERFACE HeirarchicalBasis_Quadrangle_
 ! Examples
 !
 ! - [test 2](|base|Quadrangle/examples/HeirarchicalBasis_Quadrangle_test_2.F90) with edge and face signs
+! - [test 3](|base|Quadrangle/examples/HeirarchicalBasis_Quadrangle_test_3.F90)
+!   with a negative `faceOrient(3)`
 !
 ! See also: [[HeirarchicalBasis_Quadrangle3_]],
 ! [[HeirarchicalBasis_Quadrangle1]]
@@ -4164,7 +4168,9 @@ END INTERFACE HeirarchicalBasis_Quadrangle
 ! The value -1 reverses the edge and flips the sign of its odd modes.
 ! `faceOrient` has three entries.
 ! Entry 1 is the sign for `x1` and entry 2 is the sign for `x2`.
-! If entry 3 is negative, the cell orders `pb` and `qb` swap roles.
+! Entry 3 sets the order of the cell functions.
+! If it is positive, the `x2` degree runs fastest.
+! If it is negative, the `x1` degree runs fastest.
 !
 ! @note
 ! `ans` must be at least `nrow` by `ncol`, with the sizes given below.
@@ -4511,7 +4517,9 @@ END INTERFACE HeirarchicalBasisGradient_Quadrangle_
 ! The value -1 reverses the edge and flips the sign of its odd modes.
 ! `faceOrient` has three entries.
 ! Entry 1 is the sign for `x1` and entry 2 is the sign for `x2`.
-! If entry 3 is negative, the cell orders `pb` and `qb` swap roles.
+! Entry 3 sets the order of the cell functions.
+! If it is positive, the `x2` degree runs fastest.
+! If it is negative, the `x1` degree runs fastest.
 !
 ! The derivative with respect to `x1` is `ans(:, :, 1)`.
 ! The derivative with respect to `x2` is `ans(:, :, 2)`.
@@ -4528,6 +4536,8 @@ END INTERFACE HeirarchicalBasisGradient_Quadrangle_
 ! Examples
 !
 ! - [test 2](|base|Quadrangle/examples/HeirarchicalBasisGradient_Quadrangle_test_2.F90) with edge and face signs
+! - [test 3](|base|Quadrangle/examples/HeirarchicalBasisGradient_Quadrangle_test_3.F90)
+!   with a negative `faceOrient(3)`
 !
 ! See also: [[HeirarchicalBasisGradient_Quadrangle3_]],
 ! [[HeirarchicalBasisGradient_Quadrangle1]]
@@ -4598,7 +4608,9 @@ END INTERFACE HeirarchicalBasisGradient_Quadrangle
 ! The value -1 reverses the edge and flips the sign of its odd modes.
 ! `faceOrient` has three entries.
 ! Entry 1 is the sign for `x1` and entry 2 is the sign for `x2`.
-! If entry 3 is negative, the cell orders `pb` and `qb` swap roles.
+! Entry 3 sets the order of the cell functions.
+! If it is positive, the `x2` degree runs fastest.
+! If it is negative, the `x1` degree runs fastest.
 !
 ! The derivative with respect to `x1` is `ans(:, :, 1)`.
 ! The derivative with respect to `x2` is `ans(:, :, 2)`.

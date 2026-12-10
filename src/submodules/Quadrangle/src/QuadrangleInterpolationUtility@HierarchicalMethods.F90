@@ -590,7 +590,7 @@ PURE SUBROUTINE CellBasis_Quadrangle2_(pb, qb, L1, L2, ans, nrow, ncol, &
   !! data will we written in ans from offset + 1
 
   !! Internal variables
-  INTEGER(I4B) :: k1, k2, ii, p, q
+  INTEGER(I4B) :: k1, k2, ii, s1, s2
   REAL(DFP) :: o1, o2
 
   nrow = SIZE(L1, 1)
@@ -599,15 +599,16 @@ PURE SUBROUTINE CellBasis_Quadrangle2_(pb, qb, L1, L2, ans, nrow, ncol, &
   o1 = REAL(faceOrient(1), kind=DFP)
   o2 = REAL(faceOrient(2), kind=DFP)
 
-  p = pb
-  q = qb
+  ! Column strides of k1 and k2: k2 runs fastest, unless the face is flipped
+  s1 = qb - 1
+  s2 = 1
   IF (faceOrient(3) .LT. 0_I4B) THEN
-    p = qb
-    q = pb
+    s1 = 1
+    s2 = pb - 1
   END IF
 
-  DO CONCURRENT(k1=2:p, k2=2:q, ii=1:nrow)
-    ans(ii, offset + (q - 1) * (k1 - 2) + k2 - 1) = &
+  DO CONCURRENT(k1=2:pb, k2=2:qb, ii=1:nrow)
+    ans(ii, offset + s1 * (k1 - 2) + s2 * (k2 - 2) + 1) = &
       (o1**k1) * (o2**k2) * L1(ii, k1) * L2(ii, k2)
   END DO
 
@@ -636,29 +637,33 @@ PURE SUBROUTINE CellBasisGradient_Quadrangle2_( &
   !! data will we written in ans from offset + 1
 
   !! internal variables
-  INTEGER(I4B) :: k1, k2, ii, p, q
+  INTEGER(I4B) :: k1, k2, ii, jj, s1, s2
   REAL(DFP) :: o1, o2
 
-  dim1 = SIZE(L1, 1)
+  dim1= SIZE(L1, 1)
   dim2 = (pb - 1) * (qb - 1)
   dim3 = 2
 
   o1 = REAL(faceOrient(1), kind=DFP)
   o2 = REAL(faceOrient(2), kind=DFP)
-  p = pb
-  q = qb
 
+  ! Column strides of k1 and k2: k2 runs fastest, unless the face is flipped
+  s1 = qb - 1
+  s2 = 1
   IF (faceOrient(3) .LT. 0_I4B) THEN
-    p = qb
-    q = pb
+    s1 = 1
+    s2 = pb - 1
   END IF
 
-  DO CONCURRENT(k1=2:p, k2=2:q, ii=1:dim1)
-    ans(ii, offset + (q - 1) * (k1 - 2) + k2 - 1, 1) = &
-      (o1**k1) * (o2**k2) * dL1(ii, k1) * L2(ii, k2)
+  DO k2 = 2, qb
+    DO k1 = 2, pb
+      jj = offset + s1 * (k1 - 2) + s2 * (k2 - 2) + 1
 
-    ans(ii, offset + (q - 1) * (k1 - 2) + k2 - 1, 2) = &
-      (o1**k1) * (o2**k2) * L1(ii, k1) * dL2(ii, k2)
+      DO CONCURRENT(ii=1:dim1)
+        ans(ii, jj, 1) = (o1**k1) * (o2**k2) * dL1(ii, k1) * L2(ii, k2)
+        ans(ii, jj, 2) = (o1**k1) * (o2**k2) * L1(ii, k1) * dL2(ii, k2)
+      END DO
+    END DO
   END DO
 
 END SUBROUTINE CellBasisGradient_Quadrangle2_
