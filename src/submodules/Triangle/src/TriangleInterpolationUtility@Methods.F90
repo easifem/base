@@ -59,12 +59,16 @@ CHARACTER(*), PARAMETER :: myName = "RefElemDomain_Triangle()"
 CHARACTER(2) :: bc
 CHARACTER(1) :: bi
 
-bc = UpperCase(baseContinuity(1:2))
-bi = UpperCase(baseInterpol(1:1))
+! Assignment pads or truncates, so short names are not read past their end
+bc = UpperCase(baseContinuity)
+bi = UpperCase(baseInterpol)
+
+ans = ""
 
 SELECT CASE (bc)
 
-CASE ("H1")
+! H1, HDiv, HCurl, DG: the domain depends only on the basis family
+CASE ("H1", "HD", "HC", "DG")
 
   SELECT CASE (bi)
 

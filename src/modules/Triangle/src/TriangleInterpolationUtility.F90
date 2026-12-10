@@ -263,10 +263,14 @@ END INTERFACE
 ! It ignores case.
 !
 ! @note
-! The routine supports only `"H1"` continuity.
-! For any other value, the result is empty.
+! The continuity does not change the result.
+! For an unknown continuity or basis family, the result is empty.
 ! In debug builds the routine also reports an error.
 ! @endnote
+!
+! Changes:
+!
+! - 2026-12-10: Support `"HDiv"`, `"HCurl"` and `"DG"` continuity.
 !
 ! Returns:
 !   `ans` : `"UNIT"` or `"BIUNIT"`
@@ -276,12 +280,15 @@ END INTERFACE
 ! - [test 1](|base|Triangle/examples/RefElemDomain_Triangle_test_1.F90)
 ! - [test 2](|base|Triangle/examples/TriangleInterpolationMetadata_test_1.F90)
 !   with Lagrange basis
+! - [test 3](|base|Triangle/examples/RefElemDomain_Triangle_test_2.F90)
+!   with `"HDiv"`, `"HCurl"` and `"DG"` continuity
 
 INTERFACE
   MODULE FUNCTION RefElemDomain_Triangle(baseContinuity, baseInterpol) &
     RESULT(ans)
     CHARACTER(*), INTENT(IN) :: baseContinuity
-    !! continuity of the basis functions, must be `"H1"`
+    !! continuity of the basis functions, one of `"H1"`, `"HDiv"`,
+    !! `"HCurl"` or `"DG"`
     CHARACTER(*), INTENT(IN) :: baseInterpol
     !! basis family, one of `"Lagrange"`, `"Serendipity"`,
     !! `"Hierarchy"` or `"Orthogonal"`
