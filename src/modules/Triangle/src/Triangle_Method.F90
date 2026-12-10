@@ -44,7 +44,6 @@
 ! filled face.
 !
 ! @warning
-! `triangle_diameter_2d` gives a wrong result for most triangles.
 ! `triangle_area_vector_3d` returns a vector, not a scalar area.
 ! Its length is twice the area.
 ! Read the notes of each routine before you use it.
@@ -892,12 +891,6 @@ END INTERFACE
 ! triangle `t`.
 ! For an acute triangle, this is the circle through the three vertices.
 ! For an obtuse triangle, it is the longest edge.
-!
-! @warning
-! The code sums the coordinate differences of an edge and then squares
-! the sum. It should square each difference first. The result is wrong
-! for most triangles.
-! @endwarning
 !
 ! Returns:
 !   diameter : diameter of the enclosing circle

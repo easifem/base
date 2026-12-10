@@ -816,9 +816,9 @@ REAL(dfp) :: csq
 !
 !  Compute the squared length of each side.
 !
-asq = SUM(t(1:dim_num, 1) - t(1:dim_num, 2))**2
-bsq = SUM(t(1:dim_num, 2) - t(1:dim_num, 3))**2
-csq = SUM(t(1:dim_num, 3) - t(1:dim_num, 1))**2
+asq = SUM((t(1:dim_num, 1) - t(1:dim_num, 2))**2)
+bsq = SUM((t(1:dim_num, 2) - t(1:dim_num, 3))**2)
+csq = SUM((t(1:dim_num, 3) - t(1:dim_num, 1))**2)
 !
 !  Take care of a zero side.
 !

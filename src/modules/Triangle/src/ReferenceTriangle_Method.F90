@@ -961,14 +961,6 @@ END INTERFACE Contains_Point_Triangle
 ! 1. For an acute triangle, this is the circumcircle diameter.
 ! 2. For an obtuse triangle, this is the longest edge.
 !
-! @warning
-! The backend sums the coordinate differences before it squares them.
-! It does not square each difference first. The edge lengths it uses
-! can be wrong, and the result can be wrong too.
-! For the triangle with vertices (0,0), (2,0) and (0,1), the routine
-! returns 2, not `SQRT(5)`.
-! @endwarning
-!
 ! Returns:
 !   ans : REAL(DFP) - diameter of the smallest circle around the triangle
 !
