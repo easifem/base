@@ -1285,14 +1285,14 @@ END INTERFACE NearestPoint
 ! The routine works in 2D. It reads `xij(1:2, 1:3)`.
 ! Each column of the result is one point. The third row is zero.
 !
-! @warning
-! Always pass `seed`. The sampler needs it, and the routine gives no
-! default.
-! @endwarning
+! The same `seed` always gives the same points.
 !
 ! @note
 ! The routine does not use `refelem`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: `seed` is now truly optional, with default 1
 !
 ! Returns:
 !   ans : REAL(DFP)(3, n) - the points, one per column
@@ -1304,6 +1304,7 @@ END INTERFACE NearestPoint
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/RandomPoint_test_1.F90)
+! - [test 2](|base|Triangle/examples/RandomPoint_test_2.F90)
 
 INTERFACE RandomPoint
   MODULE PURE FUNCTION triangle_random_point(refelem, xij, n, seed) &
@@ -1316,7 +1317,7 @@ INTERFACE RandomPoint
     INTEGER(I4B), INTENT(IN) :: n
     !! Number of points.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: seed
-    !! Seed of the random generator. Always pass it.
+    !! Seed of the random generator. Default 1.
     REAL(DFP) :: ans(3, n)
     !! Points in columns. The third row is zero.
   END FUNCTION triangle_random_point

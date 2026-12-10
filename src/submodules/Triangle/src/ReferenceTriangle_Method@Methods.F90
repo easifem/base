@@ -591,8 +591,11 @@ END PROCEDURE triangle_get_nearest_point
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE triangle_random_point
+INTEGER(I4B) :: seed0
+
+seed0 = Input(default=1_I4B, option=seed)
 Ans = 0.0_DFP
-ans(1:2, 1:n) = triangle_sample(xij(1:2, 1:3), n, seed)
+ans(1:2, 1:n) = triangle_sample(xij(1:2, 1:3), n, seed0)
 END PROCEDURE triangle_random_point
 
 !----------------------------------------------------------------------------
