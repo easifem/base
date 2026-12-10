@@ -468,6 +468,7 @@ CALL r8mat_solve(dim_num, rhs_num, a, info)
 IF (info /= 0) THEN
   r = -1.0D+00
   pc(1:dim_num) = 0.0D+00
+  RETURN
 END IF
 
 r = 0.5D+00 * SQRT(a(1, dim_num + 1) * a(1, dim_num + 1) &
@@ -513,6 +514,11 @@ REAL(dfp) :: temp
 REAL(dfp) :: v1(dim_num)
 REAL(dfp) :: v2(dim_num)
 !
+!  Result for a degenerate line or triangle.
+!
+inside = .FALSE.
+pint(1:dim_num) = 0.0D+00
+!
 !  Make sure the line is not degenerate.
 !
 IF (line_exp_is_degenerate_nd(dim_num, p1, p2)) RETURN
@@ -532,6 +538,10 @@ normal(2) = v1(3) * v2(1) - v1(1) * v2(3)
 normal(3) = v1(1) * v2(2) - v1(2) * v2(1)
 !
 temp = SQRT(SUM(normal(1:dim_num)**2))
+!
+!  Collinear vertices have no normal.
+!
+IF (temp == 0.0D+00) RETURN
 normal(1:dim_num) = normal(1:dim_num) / temp
 !
 !  Find the intersection of the plane and the line.

@@ -609,11 +609,11 @@ END INTERFACE
 ! The circumcircle is the circle through the three vertices.
 ! The vertices are the columns of `t`.
 !
-! @warning
-! The triangle must not be degenerate. For collinear vertices, the
-! routine sets `r` to -1 and `pc` to the origin. It then overwrites
-! both with values from the failed solve, so they are not valid.
-! @endwarning
+! If the vertices are collinear, `r` is -1 and `pc` is zero.
+!
+! Changes:
+!
+! - 2026-12-10: Return -1 and zero for collinear vertices.
 !
 ! Formula:
 !   $$R = abc / (4A)$$
@@ -633,9 +633,9 @@ INTERFACE
     !! vertex coordinates, one vertex per column,
     !! `SIZE(t, 1) >= 2` and `SIZE(t, 2) >= 3`
     REAL(DFP), INTENT(OUT) :: r
-    !! circumradius
+    !! circumradius, or -1 for a degenerate triangle
     REAL(DFP), INTENT(OUT) :: pc(2)
-    !! circumcenter
+    !! circumcenter, or zero for a degenerate triangle
   END SUBROUTINE triangle_circumcircle_2d_2
 END INTERFACE
 
@@ -690,14 +690,18 @@ END INTERFACE
 !
 ! If the line lies in the plane, `inside` is `.FALSE.` and `pint` is `p1`.
 !
-! @warning
-! If `p1` equals `p2`, or the triangle is degenerate, the routine
-! returns at once. Then `inside` and `pint` are not set.
-! @endwarning
+! If `p1` equals `p2`, or the triangle is degenerate, `inside` is
+! `.FALSE.` and `pint` is zero.
+!
+! Changes:
+!
+! - 2026-12-10: Set `inside` and `pint` for degenerate input.
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/triangle_contains_line_exp_3d_test_1.F90)
+! - [test 2](|base|Triangle/examples/triangle_contains_line_exp_3d_test_2.F90)
+!   with a degenerate line or triangle
 !
 ! See also: [[triangle_contains_line_par_3d]]
 
