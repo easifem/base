@@ -1590,9 +1590,10 @@ END PROCEDURE BarycentricFacetBasis_Tetrahedron2_
 
 MODULE PROCEDURE BarycentricFacetBasisGradient_Tetrahedron2
 REAL(DFP) :: temp(SIZE(lambda, 2), 8)
-INTEGER(I4B) :: tPoints, i1, i2, ii, a, v1, v2, v3
-INTEGER(I4B) :: i21(2), i31(2), i41(2), i32(2), i42(2), i43(2)
-INTEGER(I4B) :: facetConn(3, 4), fid, n1, n2, cnt, indx1(2, 4), indx2(2, 4)
+INTEGER(I4B) :: tPoints, i1, i2, j1, j2, v1, v2, v3
+INTEGER(I4B) :: i21(2), i31(2), i41(2), i32(2), i42(2)
+INTEGER(I4B) :: facetConn(3, 4), fid, n1, n2, cnt, indx1(2, 4), &
+                indx2(2, 4), ps(4)
 
 tPoints = SIZE(lambda, 2)
 i21 = [1, tPoints]
@@ -1600,12 +1601,23 @@ i31 = i21 + tPoints
 i41 = i31 + tPoints
 i32 = i41 + tPoints
 i42 = i32 + tPoints
-i43 = i42 + tPoints
 facetConn = FacetConnectivity_Tetrahedron( &
   & baseInterpol="HIERARCHY", &
   & baseContinuity="H1")
-indx1 = ((i21.rowconcat.i21) .rowconcat.i31) .rowconcat.i32
-indx2 = ((i31.rowconcat.i41) .rowconcat.i41) .rowconcat.i42
+
+! rows of phi that hold lambda(v2) - lambda(v1) of each facet
+indx1(1:2, 1) = i21
+indx1(1:2, 2) = i21
+indx1(1:2, 3) = i31
+indx1(1:2, 4) = i32
+
+! rows of phi that hold lambda(v3) - lambda(v1) of each facet
+indx2(1:2, 1) = i31
+indx2(1:2, 2) = i41
+indx2(1:2, 3) = i41
+indx2(1:2, 4) = i42
+
+ps(1:4) = [ps1, ps2, ps3, ps4]
 
 ans = 0.0_DFP
 cnt = 0
@@ -1619,15 +1631,17 @@ DO fid = 1, SIZE(facetConn, 2)
   v2 = facetConn(2, fid)
   v3 = facetConn(3, fid)
   i1 = indx1(1, fid)
-  i2 = indx1(1, fid)
+  i2 = indx1(2, fid)
+  j1 = indx2(1, fid)
+  j2 = indx2(2, fid)
   temp(:, 5) = temp(:, v1) * temp(:, v2) * temp(:, v3)
 
-  DO n1 = 1, ps1 - 1
-    DO n2 = 1, ps1 - 1 - n1
+  DO n1 = 1, ps(fid) - 1
+    DO n2 = 1, ps(fid) - 1 - n1
       cnt = cnt + 1
-      temp(:, 6) = phi(i1:i2, n1 - 1) * phi(i1:i2, n2 - 1)
-      temp(:, 7) = temp(:, 5) * dphi(i1:i2, n1 - 1) * phi(i1:i2, n2 - 1)
-      temp(:, 8) = temp(:, 5) * phi(i1:i2, n1 - 1) * dphi(i1:i2, n2 - 1)
+      temp(:, 6) = phi(i1:i2, n1 - 1) * phi(j1:j2, n2 - 1)
+      temp(:, 7) = temp(:, 5) * dphi(i1:i2, n1 - 1) * phi(j1:j2, n2 - 1)
+      temp(:, 8) = temp(:, 5) * phi(i1:i2, n1 - 1) * dphi(j1:j2, n2 - 1)
 
       ans(:, cnt, v1) = temp(:, v2) * temp(:, v3) * temp(:, 6) &
                     & - temp(:, 7) - temp(:, 8)

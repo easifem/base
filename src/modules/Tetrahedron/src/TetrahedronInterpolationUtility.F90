@@ -2441,16 +2441,9 @@ END INTERFACE
 ! respect to `lambda(i, :)`.
 ! Each facet of order `ps` has `(ps - 1) * (ps - 2) / 2` functions.
 !
-! @warning
-! The loops over the functions use `ps1` as the order of every facet.
-! `ps2`, `ps3` and `ps4` only change the number of columns of `ans`.
-! Pass the same order in all four arguments.
-! @endwarning
-!
-! @warning
-! The routine reads one row of `phi` and `dphi` per block, not one row
-! per point. The result is right only for a single point.
-! @endwarning
+! Changes:
+!   - 2026-12-10: The gradient is right for any number of points, and each
+!     facet uses its own order
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron2]]
 
@@ -2480,7 +2473,8 @@ INTERFACE
     !! The rows form six blocks of one row per point. The blocks hold
     !! `lambda2-lambda1`, `lambda3-lambda1`, `lambda4-lambda1`,
     !! `lambda3-lambda2`, `lambda4-lambda2` and `lambda4-lambda3`.
-    !! The second index must run at least from 0 to `ps1 - 2`.
+    !! The second index must run at least from 0 to the largest facet
+    !! order minus 2.
     REAL(DFP), INTENT(IN) :: dphi(1:, 0:)
     !! derivatives of the Lobatto kernel values
     !! It has the same layout as `phi`.
@@ -4913,6 +4907,8 @@ END INTERFACE OrthogonalBasisGradient_Tetrahedron_
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/HeirarchicalBasisGradient_Tetrahedron_test_1.F90)
+! - [test 3](|base|Tetrahedron/examples/HeirarchicalBasisGradient_Tetrahedron_test_3.F90)
+!   for mixed facet orders
 !
 ! See also: [[HeirarchicalBasisGradient_Tetrahedron1_]],
 ! [[HeirarchicalBasisGradient_Tetrahedron2]]
