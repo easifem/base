@@ -1361,12 +1361,15 @@ END PROCEDURE triangle_right_lattice_point_num_2d
 
 MODULE PROCEDURE triangle_sample
 INTEGER(i4b), PARAMETER :: dim_num = 2
-REAL(dfp) alpha(n)
+REAL(DFP) :: rvals(2 * n), alpha(n)
 INTEGER(i4b) dim
 REAL(dfp) p12(dim_num, n)
 REAL(dfp) p13(dim_num, n)
 !
-alpha = rvec_uniform_01(n, seed)
+!  The generator does not update the seed, so draw all values at once.
+!
+rvals = rvec_uniform_01(2 * n, seed)
+alpha(1:n) = rvals(1:n)
 !
 !  Interpret R as a percentage of the triangle's area.
 !
@@ -1391,7 +1394,7 @@ END DO
 !
 !  Now choose, uniformly at random, a point on the line L.
 !
-alpha = rvec_uniform_01(n, seed)
+alpha(1:n) = rvals(n + 1:2 * n)
 
 DO dim = 1, dim_num
   p(dim, 1:n) = (1.0D+00 - alpha(1:n)) * p12(dim, 1:n) &
