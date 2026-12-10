@@ -198,6 +198,11 @@ END INTERFACE
 ! The table has `LagrangeDOF(order, elemType)` rows. For a `Point`
 ! element it has size 0 by 0.
 !
+! @note
+! Prisms and pyramids are not supported yet. For them the table has
+! size 0 by 3. For an unknown element type it has size 0 by 0.
+! @endnote
+!
 ! Returns:
 !   ans : INTEGER(I4B) - allocatable table, monomials by coordinates
 !
@@ -210,6 +215,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeDegree_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LagrangeDegree_test_2.F90)
+! - [test 3](|base|Polynomial/examples/LagrangeDegree_test_3.F90)
 !
 ! See also: [[LagrangeVandermonde]], [[LagrangeDOF]]
 
@@ -238,6 +244,11 @@ END INTERFACE
 ! Entry `ans(i, j)` is the `j`-th monomial of the element evaluated at the
 ! `i`-th point. The result has `SIZE(xij, 2)` rows. It has one column per
 ! monomial, which is `LagrangeDOF(order, elemType)`.
+!
+! @note
+! Prisms and pyramids are not supported yet. For them the result is
+! all zeros.
+! @endnote
 !
 ! Returns:
 !   ans : REAL(DFP) - allocatable matrix of points by monomials
@@ -289,6 +300,10 @@ END INTERFACE
 ! @note
 ! `ans` must be at least `SIZE(xij, 2)` by `LagrangeDOF(order, elemType)`.
 ! The routine does not check this.
+! @endnote
+!
+! @note
+! Prisms and pyramids are not supported yet. For them `ncol` is 0.
 ! @endnote
 !
 ! Formula:
@@ -395,6 +410,7 @@ END INTERFACE LagrangeVandermonde_
 !
 ! @note
 ! The routine does not compute points for prisms and pyramids yet.
+! For them it prints an error message and returns a 0 by 0 array.
 ! @endnote
 !
 ! If `xij` is absent, the points lie on the reference element.
@@ -414,6 +430,8 @@ END INTERFACE LagrangeVandermonde_
 ! - [test 2](|base|Polynomial/examples/EquidistancePoint_test_2.F90)
 !   point, line, triangle, quadrangle, tetrahedron and hexahedron,
 !   with and without `xij`
+! - [test 3](|base|Polynomial/examples/EquidistancePoint_test_3.F90)
+!   prism and pyramid, not supported yet
 !
 ! See also: [[EquidistancePoint_]], [[InterpolationPoint]]
 
@@ -466,11 +484,14 @@ END INTERFACE
 !
 ! @note
 ! The routine does not compute points for prisms and pyramids yet.
+! For them it prints an error message and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/EquidistancePoint__test_1.F90)
+! - [test 3](|base|Polynomial/examples/EquidistancePoint_test_3.F90)
+!   prism, not supported yet
 !
 ! See also: [[EquidistancePoint]], [[InterpolationPoint_]]
 
@@ -521,7 +542,7 @@ END INTERFACE
 !
 ! @note
 ! Prisms and pyramids do not work yet. For them, the routine
-! prints an error message and leaves the output undefined.
+! prints an error message and returns a 0 by 0 array.
 ! @endnote
 !
 ! Returns:
@@ -531,6 +552,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/InterpolationPoint_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/InterpolationPoint_test_2.F90)
+! - [test 3](|base|Polynomial/examples/InterpolationPoint_test_3.F90)
 !
 ! See also: [[InterpolationPoint_]], [[EquidistancePoint]]
 
@@ -599,13 +621,15 @@ END INTERFACE
 !
 ! @note
 ! Prisms and pyramids do not work yet. For them, the routine
-! prints an error message and leaves the output undefined.
+! prints an error message and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/InterpolationPoint__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/InterpolationPoint__test_2.F90)
+! - [test 3](|base|Polynomial/examples/InterpolationPoint_test_3.F90)
+!   pyramid, not supported yet
 !
 ! See also: [[InterpolationPoint]], [[EquidistancePoint_]]
 
@@ -661,12 +685,19 @@ END INTERFACE
 !
 ! This routine is the `i` form of the generic interface `LagrangeCoeff`.
 !
+! @note
+! Prisms and pyramids do not work yet. For them, the routine prints an
+! error message and returns zeros.
+! @endnote
+!
 ! Returns:
 !   ans : REAL(DFP)(SIZE(xij, 2)) - coefficients
 !
 ! Examples
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
+! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
+!   prism and pyramid, not supported yet
 !
 ! See also: [[LagrangeCoeff1_]], [[LagrangeCoeff2]],
 ! [[LagrangeVandermonde]]
@@ -711,9 +742,16 @@ END INTERFACE LagrangeCoeff
 !
 ! This routine is the `i` form of the generic interface `LagrangeCoeff_`.
 !
+! @note
+! Prisms and pyramids do not work yet. For them, the routine prints an
+! error message and sets `tsize` to 0.
+! @endnote
+!
 ! Examples
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
+! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
+!   prism and pyramid, not supported yet
 !
 ! See also: [[LagrangeCoeff1]], [[LagrangeCoeff2_]],
 ! [[LagrangeVandermonde]]
@@ -758,6 +796,11 @@ END INTERFACE LagrangeCoeff_
 ! This routine is the form without `i` of the generic interface
 ! `LagrangeCoeff`.
 !
+! @note
+! Prisms and pyramids do not work yet. For them, the routine prints an
+! error message and returns zeros.
+! @endnote
+!
 ! Returns:
 !   ans : REAL(DFP)(SIZE(xij, 2), SIZE(xij, 2)) - coefficients
 !
@@ -766,6 +809,8 @@ END INTERFACE LagrangeCoeff_
 ! - [test 1](|base|Polynomial/examples/LagrangeCoeff_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
 !   for several element types
+! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
+!   prism and pyramid, not supported yet
 !
 ! See also: [[LagrangeCoeff2_]], [[LagrangeCoeff1]],
 ! [[LagrangeVandermonde]]
@@ -811,11 +856,18 @@ END INTERFACE LagrangeCoeff
 ! This routine is the form without `i` of the generic interface
 ! `LagrangeCoeff_`.
 !
+! @note
+! Prisms and pyramids do not work yet. For them, the routine prints an
+! error message and sets `nrow` and `ncol` to 0.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeCoeff__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
 !   uses `LagrangeCoeff2_` on a triangle
+! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
+!   prism and pyramid, not supported yet
 !
 ! See also: [[LagrangeCoeff2]], [[LagrangeCoeff1_]],
 ! [[LagrangeVandermonde_]]
@@ -1142,7 +1194,7 @@ END INTERFACE LagrangeCoeff_
 !
 ! @note
 ! Prisms and pyramids do not work yet. For them, the routine prints an
-! error message and leaves the output undefined.
+! error message and returns zeros.
 ! @endnote
 !
 ! @note
@@ -1160,6 +1212,8 @@ END INTERFACE LagrangeCoeff_
 ! - [test 1](|base|Polynomial/examples/LagrangeEvalAll_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LagrangeEvalAll_test_2.F90)
 !   several element types, reuse of `coeff`, and `basisType`
+! - [test 3](|base|Polynomial/examples/LagrangeEvalAll_test_3.F90)
+!   prism and pyramid, not supported yet
 !
 ! See also: [[LagrangeEvalAll1_]], [[LagrangeGradientEvalAll1]],
 ! [[LagrangeCoeff]]
@@ -1241,7 +1295,7 @@ END INTERFACE LagrangeEvalAll
 !
 ! @note
 ! Prisms and pyramids do not work yet. For them, the routine prints an
-! error message and leaves the output undefined.
+! error message and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
 ! @note
@@ -1337,7 +1391,7 @@ END INTERFACE LagrangeEvalAll_
 !
 ! @note
 ! Prisms and pyramids do not work yet. For them, the routine prints an
-! error message and leaves the output undefined.
+! error message and returns zeros.
 ! @endnote
 !
 ! @note
@@ -1357,6 +1411,8 @@ END INTERFACE LagrangeEvalAll_
 ! - [test 1](|base|Polynomial/examples/LagrangeGradientEvalAll_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LagrangeGradientEvalAll_test_2.F90)
 !   several element types, reuse of `coeff`, and `basisType`
+! - [test 3](|base|Polynomial/examples/LagrangeGradientEvalAll_test_3.F90)
+!   prism and pyramid, not supported yet
 !
 ! See also: [[LagrangeGradientEvalAll1_]], [[LagrangeEvalAll1]],
 ! [[LagrangeCoeff]]
@@ -1442,7 +1498,7 @@ END INTERFACE LagrangeGradientEvalAll
 !
 ! @note
 ! Prisms and pyramids do not work yet. For them, the routine prints an
-! error message and leaves the output undefined.
+! error message and sets `dim1`, `dim2` and `dim3` to 0.
 ! @endnote
 !
 ! @note
