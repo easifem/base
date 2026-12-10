@@ -989,9 +989,14 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! Use only the values of `ipType` that the subroutine lists.
-! For other values, the function does not set the size of `ans`.
+! `ipopt%Feket`, `ipopt%Hesthaven` and `ipopt%ChenBabuska` are not
+! available. For these values, `ans` has no columns.
+! In debug builds they raise an error.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Fixed the size of `ans` for values of `ipType` such as
+!     `ipopt%GaussLegendre`
 !
 ! Examples
 !
@@ -1053,7 +1058,7 @@ END INTERFACE
 ! - Any other value goes to [[Isaac_Triangle_]], except `ipopt%Feket`,
 !   `ipopt%Hesthaven` and `ipopt%ChenBabuska`.
 !   These three are not available. In debug builds they raise an error.
-!   Otherwise, `ans`, `nrow` and `ncol` are not set.
+!   In release builds, `ncol` is 0 and `ans` is unchanged.
 !
 ! The points follow the order vertices, edge points, interior points.
 ! If `xij` is absent, the triangle has the vertices (0,0), (1,0) and
@@ -1063,6 +1068,10 @@ END INTERFACE
 ! `layout` must be `"VEFC"` for the Blyth-Pozrikidis and Isaac points.
 ! The other families ignore `layout`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: `nrow` and `ncol` are now set for the points that are
+!     not available
 !
 ! Examples
 !

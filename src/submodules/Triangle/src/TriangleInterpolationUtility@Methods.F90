@@ -592,17 +592,15 @@ ELSE
 END IF
 
 SELECT CASE (ipType)
-CASE (ipopt%Equidistance, ipopt%BlythPozChebyshev, ipopt%BlythPozLegendre)
-  ncol = LagrangeDOF_Triangle(order=order)
-
-CASE (ipopt%IsaacLegendre, ipopt%IsaacChebyshev, &
-      ipopt%GaussLegendreLobatto, ipopt%GaussChebyshevLobatto)
-  ncol = NumberOfTuples(n=order, d=2)
-
 CASE (ipopt%Center)
-  ncol = 1_DFP
+  ncol = 1
+
+CASE (ipopt%Feket, ipopt%Hesthaven, ipopt%ChenBabuska)
+  ! These points are not available.
+  ncol = 0
 
 CASE DEFAULT
+  ncol = LagrangeDOF_Triangle(order=order)
 
 END SELECT
 
@@ -667,6 +665,9 @@ CASE (ipopt%IsaacChebyshev, ipopt%GaussChebyshevLobatto)
     ans=ans, nrow=nrow, ncol=ncol)
 
 CASE (ipopt%Feket, ipopt%Hesthaven, ipopt%ChenBabuska)
+  nrow = 2
+  IF (PRESENT(xij)) nrow = SIZE(xij, 1)
+  ncol = 0
 
 #ifdef DEBUG_VER
   CALL AssertError1(math%no, myName, modName, __LINE__, &
