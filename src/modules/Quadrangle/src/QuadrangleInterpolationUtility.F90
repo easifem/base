@@ -1253,6 +1253,9 @@ END INTERFACE LagrangeCoeff_Quadrangle_
 ! The function does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Returns:
 !   ans : REAL(DFP) - values of the polynomials at `x`, of size
 !   `SIZE(xij, 2)`
@@ -1263,6 +1266,8 @@ END INTERFACE LagrangeCoeff_Quadrangle_
 ! Examples
 !
 ! - [test 2](|base|Quadrangle/examples/LagrangeEvalAll_Quadrangle_test_2.F90)
+! - [test 3](|base|Quadrangle/examples/LagrangeEvalAll_Quadrangle_test_3.F90)
+!   with constant interpolation points
 !
 ! See also: [[LagrangeEvalAll_Quadrangle1_]], [[LagrangeCoeff_Quadrangle4]]
 
@@ -1275,12 +1280,12 @@ INTERFACE LagrangeEvalAll_Quadrangle
     REAL(DFP), INTENT(IN) :: x(2)
     !! evaluation point, `x(1)` is the `x` coordinate and `x(2)` is
     !! the `y` coordinate
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one point per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! optional coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! used only when `coeff` is present.
     !! If `.TRUE.`, the function computes `coeff` and returns it.
     !! If `.FALSE.`, the function reuses the `coeff` you pass.
@@ -1337,8 +1342,11 @@ END INTERFACE LagrangeEvalAll_Quadrangle
 ! The routine does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Formula:
-!   $$ \ell_j(x_i) = \delta_{ij}, \quad \sum_j \ell_j(x) = 1 $$
+!   $$ \ell_j(x_i)= \delta_{ij}, \quad \sum_j \ell_j(x) = 1 $$
 !
 ! See also: [[LagrangeEvalAll_Quadrangle1]], [[LagrangeCoeff_Quadrangle4_]]
 
@@ -1351,7 +1359,7 @@ INTERFACE LagrangeEvalAll_Quadrangle_
     REAL(DFP), INTENT(IN) :: x(2)
     !! evaluation point, `x(1)` is the `x` coordinate and `x(2)` is
     !! the `y` coordinate
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one point per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), INTENT(INOUT) :: ans(:)
@@ -1362,7 +1370,7 @@ INTERFACE LagrangeEvalAll_Quadrangle_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! optional coefficients of the Lagrange polynomials,
     !! shape `[SIZE(xij, 2), SIZE(xij, 2)]`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! used only when `coeff` is present.
     !! If `.TRUE.`, the routine computes `coeff` and returns it.
     !! If `.FALSE.`, the routine reuses the `coeff` you pass.
@@ -1411,6 +1419,9 @@ END INTERFACE LagrangeEvalAll_Quadrangle_
 ! The function does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Returns:
 !   ans : REAL(DFP) - values of the polynomials, of shape
 !   `[SIZE(x, 2), SIZE(xij, 2)]`. Entry `(i, j)` is the `j`-th
@@ -1422,6 +1433,8 @@ END INTERFACE LagrangeEvalAll_Quadrangle_
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/LagrangeEvalAll_Quadrangle_test_1.F90)
+! - [test 3](|base|Quadrangle/examples/LagrangeEvalAll_Quadrangle_test_3.F90)
+!   with constant interpolation points
 !
 ! See also: [[LagrangeEvalAll_Quadrangle1]],
 ! [[LagrangeEvalAll_Quadrangle2_]]
@@ -1435,12 +1448,12 @@ INTERFACE LagrangeEvalAll_Quadrangle
     REAL(DFP), INTENT(IN) :: x(:, :)
     !! evaluation points, one per column.
     !! `x(1, :)` holds the x coordinates and `x(2, :)` the y coordinates
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! optional coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! used only when `coeff` is present.
     !! If `.TRUE.`, the function computes `coeff` and returns it.
     !! If `.FALSE.`, the function reuses the `coeff` you pass.
@@ -1497,6 +1510,9 @@ END INTERFACE LagrangeEvalAll_Quadrangle
 ! The routine does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Formula:
 !   $$ \ell_j(x_i) = \delta_{ij}, \quad \sum_j \ell_j(x) = 1 $$
 !
@@ -1516,7 +1532,7 @@ INTERFACE LagrangeEvalAll_Quadrangle_
     REAL(DFP), INTENT(IN) :: x(:, :)
     !! evaluation points, one per column.
     !! `x(1, :)` holds the x coordinates and `x(2, :)` the y coordinates
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -1528,7 +1544,7 @@ INTERFACE LagrangeEvalAll_Quadrangle_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! optional coefficients of the Lagrange polynomials,
     !! shape `[SIZE(xij, 2), SIZE(xij, 2)]`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! used only when `coeff` is present.
     !! If `.TRUE.`, the routine computes `coeff` and returns it.
     !! If `.FALSE.`, the routine reuses the `coeff` you pass.
@@ -1581,6 +1597,9 @@ END INTERFACE LagrangeEvalAll_Quadrangle_
 ! The routine does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Formula:
 !   $$ \ell_j(x_i) = \delta_{ij}, \quad \sum_j \ell_j(x) = 1 $$
 !
@@ -1595,7 +1614,7 @@ INTERFACE LagrangeEvalAll_Quadrangle_
     REAL(DFP), INTENT(IN) :: x(:, :)
     !! evaluation points, one per column.
     !! `x(1, :)` holds the x coordinates and `x(2, :)` the y coordinates
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -1609,7 +1628,7 @@ INTERFACE LagrangeEvalAll_Quadrangle_
     !! `coeff` holds the coefficients of the polynomials,
     !! shape `[ncol, ncol]`.
     !! `xx` is a work array of shape `[nrow, ncol]`
-    LOGICAL(LGT) :: firstCall
+    LOGICAL(LGT), INTENT(IN) :: firstCall
     !! If `.TRUE.`, the routine computes `coeff` and returns it.
     !! If `.FALSE.`, the routine reuses the `coeff` you pass.
     !! You must always pass it.
@@ -1653,6 +1672,9 @@ END INTERFACE LagrangeEvalAll_Quadrangle_
 ! The function does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Returns:
 !   ans : REAL(DFP) - gradients, of shape
 !   `[SIZE(x, 2), SIZE(xij, 2), 2]`. Entry `(i, j, k)` is the derivative
@@ -1665,6 +1687,8 @@ END INTERFACE LagrangeEvalAll_Quadrangle_
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/LagrangeGradientEvalAll_Quadrangle_test_1.F90)
+! - [test 3](|base|Quadrangle/examples/LagrangeGradientEvalAll_Quadrangle_test_3.F90)
+!   with constant interpolation points
 !
 ! See also: [[LagrangeGradientEvalAll_Quadrangle1_]]
 
@@ -1677,12 +1701,12 @@ INTERFACE LagrangeGradientEvalAll_Quadrangle
     REAL(DFP), INTENT(IN) :: x(:, :)
     !! evaluation points, one per column.
     !! `x(1, :)` holds the x coordinates and `x(2, :)` the y coordinates
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! optional coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! used only when `coeff` is present.
     !! If `.TRUE.`, the function computes `coeff` and returns it.
     !! If `.FALSE.`, the function reuses the `coeff` you pass.
@@ -1739,6 +1763,9 @@ END INTERFACE LagrangeGradientEvalAll_Quadrangle
 ! The routine does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Formula:
 !   $$ \sum_j \nabla \ell_j(x) = 0 $$
 !
@@ -1757,7 +1784,7 @@ INTERFACE LagrangeGradientEvalAll_Quadrangle_
     REAL(DFP), INTENT(IN) :: x(:, :)
     !! evaluation points, one per column.
     !! `x(1, :)` holds the x coordinates and `x(2, :)` the y coordinates
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
@@ -1772,7 +1799,7 @@ INTERFACE LagrangeGradientEvalAll_Quadrangle_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! optional coefficients of the Lagrange polynomials,
     !! shape `[SIZE(xij, 2), SIZE(xij, 2)]`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! used only when `coeff` is present.
     !! If `.TRUE.`, the routine computes `coeff` and returns it.
     !! If `.FALSE.`, the routine reuses the `coeff` you pass.

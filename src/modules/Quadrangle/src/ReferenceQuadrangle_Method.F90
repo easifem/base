@@ -835,14 +835,19 @@ END INTERFACE RefCoord_Quadrangle
 ! This orientation code is not the one used for triangle faces.
 ! @endnote
 !
-! @note
-! `face` is not changed.
-! @endnote
+! Changes:
+!   - 2026-12-10: `face` is `INTENT(IN)`
+!
+! Examples
+!
+! - [test 1](|base|Quadrangle/examples/FaceShapeMetaData_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/FaceShapeMetaData_Quadrangle_test_2.F90)
+!   with a constant face
 
 INTERFACE
   MODULE SUBROUTINE FaceShapeMetaData_Quadrangle(face, sorted_face, &
                                                  faceOrient, localFaces)
-    INTEGER(I4B), INTENT(INOUT) :: face(:)
+    INTEGER(I4B), INTENT(IN) :: face(:)
     !! global vertex numbers of the face, size 4
     INTEGER(I4B), INTENT(INOUT) :: sorted_face(:)
     !! vertex numbers in canonical order, size 4
