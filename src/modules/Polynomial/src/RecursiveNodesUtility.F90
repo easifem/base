@@ -370,6 +370,12 @@ END INTERFACE
 ! The Jacobi families need `alpha` and `beta`. The ultraspherical families
 ! need `lambda`. The other families ignore them.
 !
+! Each node is a weighted mean of triangle nodes. The weights are the
+! first barycentric coordinates of the 1D recursive nodes of the same
+! order, as for the triangle. So the weights are the same in 2D and 3D,
+! also for families that are not symmetric (Jacobi with
+! `alpha /= beta`).
+!
 ! `domain` selects the coordinates of the nodes.
 !
 ! - `"BARYCENTRIC"` (default) gives four rows.
@@ -393,6 +399,8 @@ END INTERFACE
 ! - [test 2](|base|Polynomial/examples/RecursiveNode3D_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/RecursiveNode3D_test_3.F90)
 !   order 26
+! - [test 4](|base|Polynomial/examples/RecursiveNode3D_test_4.F90)
+!   Jacobi points with `alpha /= beta`, weights as in 2D
 !
 ! See also: [[RecursiveNode3D_]], [[RecursiveNode2D]]
 

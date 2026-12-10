@@ -434,7 +434,6 @@ SUBROUTINE BarycentericNodeFamily2D(order, ipType, ans, Xn, alpha, beta, &
 
   !! Internal varible
 
-  REAL(DFP), PARAMETER :: xij(2) = [0.0_DFP, 1.0_DFP]
   INTEGER(I4B), PARAMETER :: d = 2_I4B
   INTEGER(I4B) :: ii, jj, nrow, ncol
 
@@ -451,9 +450,15 @@ SUBROUTINE BarycentericNodeFamily2D(order, ipType, ans, Xn, alpha, beta, &
 
   END DO
 
-  CALL InterpolationPoint_Line_(ans=xn, tsize=nrow, order=order, &
-                   ipType=ipType, xij=xij, layout="INCREASING", alpha=alpha, &
-                                beta=beta, lambda=lambda)
+  ! The weights are the first barycentric coordinate of the 1D recursive
+  ! nodes, xn(k) = x(k) / (x(k) + x(order + 2 - k)), as in
+  ! BarycentericNodeFamily1D. So triangles and tetrahedra use one
+  ! definition, also for asymmetric families (GaussJacobi, alpha /= beta).
+  ! bxn has 3 rows and at least order + 1 columns.
+  CALL RecursiveNode1D_(order=order, ipType=ipType, ans=bxn, nrow=nrow, &
+                        ncol=ncol, alpha=alpha, beta=beta, lambda=lambda)
+
+  xn(1:order + 1) = bxn(1, 1:order + 1)
 
 END SUBROUTINE BarycentericNodeFamily2D
 
