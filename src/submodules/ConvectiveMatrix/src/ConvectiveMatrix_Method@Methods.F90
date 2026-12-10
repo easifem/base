@@ -40,7 +40,7 @@ IF (term1 .EQ. DEL_NONE) THEN
     !! del_none
     !! del_x_all
     CALL CM_9(ans=ans, test=test, trial=trial, &
-      & term1=term2, term2=term2, opt=opt)
+      & term1=term2, term2=term2, opt=Input(default=1_I4B, option=opt))
   ELSE
     !! del_none
     !! del_x, del_y, del_z
@@ -54,7 +54,7 @@ ELSE
     !! del_x_all
     !! del_none
     CALL CM_10(ans=ans, test=test, trial=trial, &
-      & term1=term2, term2=term2, opt=opt)
+      & term1=term2, term2=term2, opt=Input(default=1_I4B, option=opt))
   ELSE
     !! del_x, del_y, del_z
     !! del_none
@@ -74,7 +74,8 @@ MODULE PROCEDURE ConvectiveMatrix1_
 IF (term1 .EQ. DEL_NONE) THEN
   IF (term2 .EQ. DEL_X_ALL) THEN
     CALL CM9_(ans=ans, test=test, trial=trial, &
-      & term1=term2, term2=term2, nrow=nrow, ncol=ncol, opt=opt)
+      & term1=term2, term2=term2, nrow=nrow, ncol=ncol, &
+      & opt=Input(default=1_I4B, option=opt))
   ELSE
     CALL CM7_(ans=ans, test=test, trial=trial, &
       & term1=term2, term2=term2, opt=opt, nrow=nrow, ncol=ncol)
@@ -82,7 +83,8 @@ IF (term1 .EQ. DEL_NONE) THEN
 ELSE
   IF (term1 .EQ. del_x_all) THEN
     CALL CM10_(ans=ans, test=test, trial=trial, &
-      & term1=term2, term2=term2, opt=opt, nrow=nrow, ncol=ncol)
+      & term1=term2, term2=term2, nrow=nrow, ncol=ncol, &
+      & opt=Input(default=1_I4B, option=opt))
   ELSE
     CALL CM8_(ans=ans, test=test, trial=trial, &
       & term1=term1, term2=term2, opt=opt, nrow=nrow, ncol=ncol)
@@ -100,7 +102,7 @@ MODULE PROCEDURE ConvectiveMatrix_2
 IF (term1 .EQ. del_none) THEN
   IF (term2 .EQ. del_x_all) THEN
     CALL CM_5(ans=ans, test=test, trial=trial, c=c, &
-      & term1=term1, term2=term2, opt=opt)
+      & term1=term1, term2=term2, opt=Input(default=1_I4B, option=opt))
   ELSE
     CALL CM_3(ans=ans, test=test, trial=trial, c=c, &
       & term1=term2, term2=term2, opt=opt)
@@ -108,7 +110,7 @@ IF (term1 .EQ. del_none) THEN
 ELSE
   IF (term1 .EQ. del_x_all) THEN
     CALL CM_6(ans=ans, test=test, trial=trial, c=c, &
-      & term1=term1, term2=term2, opt=opt)
+      & term1=term1, term2=term2, opt=Input(default=1_I4B, option=opt))
   ELSE
     CALL CM_4(ans=ans, test=test, trial=trial, c=c, &
       & term1=term1, term2=term2, opt=opt)
@@ -126,7 +128,8 @@ MODULE PROCEDURE ConvectiveMatrix2_
 IF (term1 .EQ. del_none) THEN
   IF (term2 .EQ. del_x_all) THEN
     CALL CM5_(ans=ans, test=test, trial=trial, c=c, &
-      & term1=term1, term2=term2, opt=opt, nrow=nrow, ncol=ncol)
+      & term1=term1, term2=term2, nrow=nrow, ncol=ncol, &
+      & opt=Input(default=1_I4B, option=opt))
   ELSE
     CALL CM3_(ans=ans, test=test, trial=trial, c=c, &
       & term1=term2, term2=term2, opt=opt, nrow=nrow, ncol=ncol)
@@ -134,7 +137,8 @@ IF (term1 .EQ. del_none) THEN
 ELSE
   IF (term1 .EQ. del_x_all) THEN
     CALL CM6_(ans=ans, test=test, trial=trial, c=c, &
-      & term1=term1, term2=term2, opt=opt, nrow=nrow, ncol=ncol)
+      & term1=term1, term2=term2, nrow=nrow, ncol=ncol, &
+      & opt=Input(default=1_I4B, option=opt))
   ELSE
     CALL CM4_(ans=ans, test=test, trial=trial, c=c, &
       & term1=term1, term2=term2, opt=opt, nrow=nrow, ncol=ncol)
@@ -391,7 +395,7 @@ PURE SUBROUTINE CM6_(ans, test, trial, term1, term2, c, opt, nrow, ncol)
   INTEGER(I4B), INTENT(IN) :: term1
   INTEGER(I4B), INTENT(IN) :: term2
   TYPE(FEVariable_), INTENT(IN) :: c
-  INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+  INTEGER(I4B), INTENT(IN) :: opt
   INTEGER(I4B), INTENT(OUT) :: nrow, ncol
   INTEGER(I4B) :: ips, ii, jj, kk
   REAL(DFP) :: realval(trial%nips)

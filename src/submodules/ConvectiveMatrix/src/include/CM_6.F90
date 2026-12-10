@@ -31,7 +31,7 @@ PURE SUBROUTINE CM_6(ans, test, trial, term1, term2, c, opt)
   !! del_none
   TYPE(FEVariable_), INTENT(IN) :: c
   !! A scalar finite element variable
-  INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+  INTEGER(I4B), INTENT(IN) :: opt
   !!
   !! Define internal variables
   !!

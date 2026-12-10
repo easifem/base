@@ -52,8 +52,9 @@ PUBLIC :: ConvectiveMatrix_
 !
 ! If the derivative is `DEL_X_ALL`, the function stacks the matrices of
 ! all directions in one block matrix.
-! You must then pass `opt`.
+! Then `opt` selects the layout, and the function makes no copies.
 ! With `opt = 1`, it stacks the blocks in rows.
+! This is the default if `opt` is absent.
 ! With any other value, it stacks the blocks in columns.
 !
 ! Otherwise `opt` is the number of copies of the matrix.
@@ -69,6 +70,8 @@ PUBLIC :: ConvectiveMatrix_
 !   with `DEL_X_ALL`
 ! - [test 6](|base|ConvectiveMatrix/examples/ConvectiveMatrix_test_6.F90)
 !   with each direction on the test function
+! - [test 7](|base|ConvectiveMatrix/examples/ConvectiveMatrix_test_7.F90)
+!   with `DEL_X_ALL` and no `opt`
 !
 ! See also: [[ConvectiveMatrix_]]
 
@@ -86,7 +89,8 @@ INTERFACE ConvectiveMatrix
     !! derivative on the trial function:
     !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` or `DEL_NONE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! number of diagonal copies, or the stacking mode for `DEL_X_ALL`
+    !! number of diagonal copies (no copies by default), or the stacking
+    !! mode for `DEL_X_ALL` (1 by default)
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! the element matrix
   END FUNCTION ConvectiveMatrix_1
@@ -132,7 +136,8 @@ INTERFACE ConvectiveMatrix_
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! number of rows and columns of the matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! number of diagonal copies, or the stacking mode for `DEL_X_ALL`
+    !! number of diagonal copies (no copies by default), or the stacking
+    !! mode for `DEL_X_ALL` (1 by default)
     REAL(DFP), INTENT(inout) :: ans(:, :)
     !! the element matrix
   END SUBROUTINE ConvectiveMatrix1_
@@ -158,8 +163,9 @@ END INTERFACE ConvectiveMatrix_
 ! 2. If `term2` is `DEL_NONE`, the entry is the integral of
 ! `c dN_I/dx_k N_J`.
 !
-! If the derivative is `DEL_X_ALL`, you must pass `opt`.
-! It selects how the function stacks the blocks of all directions.
+! If the derivative is `DEL_X_ALL`, `opt` selects how the function stacks
+! the blocks of all directions.
+! If `opt` is absent, it stacks the blocks in rows.
 ! Otherwise `opt` is the number of diagonal copies.
 !
 ! @note
@@ -191,7 +197,8 @@ INTERFACE ConvectiveMatrix
     !! derivative on the trial function:
     !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` or `DEL_NONE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! number of diagonal copies, or the stacking mode for `DEL_X_ALL`
+    !! number of diagonal copies (no copies by default), or the stacking
+    !! mode for `DEL_X_ALL` (1 by default)
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! the element matrix
   END FUNCTION ConvectiveMatrix_2
@@ -239,7 +246,8 @@ INTERFACE ConvectiveMatrix_
     !! derivative on the trial function:
     !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` or `DEL_NONE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! number of diagonal copies, or the stacking mode for `DEL_X_ALL`
+    !! number of diagonal copies (no copies by default), or the stacking
+    !! mode for `DEL_X_ALL` (1 by default)
     REAL(DFP), INTENT(inout) :: ans(:, :)
     !! the element matrix
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
