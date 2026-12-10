@@ -5,7 +5,7 @@
 PROGRAM main
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
-USE GlobalData, ONLY: poly
+USE BaseType, ONLY: poly => TypePolynomialOpt
 USE TetrahedronInterpolationUtility, ONLY: LagrangeEvalAll_Tetrahedron_
 USE ReferenceTetrahedron_Method, ONLY: RefCoord_Tetrahedron
 USE Test_Method, ONLY: OK
