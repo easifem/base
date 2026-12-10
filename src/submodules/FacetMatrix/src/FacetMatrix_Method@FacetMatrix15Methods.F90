@@ -85,8 +85,6 @@ END DO
   !!
 CALL Convert(from=m4, to=ans)
   !!
-DEALLOCATE (realval, masterC1, slaveC1, C1, C2, m4)
-  !!
 END PROCEDURE FacetMatrix15_1
 
 !----------------------------------------------------------------------------
@@ -156,8 +154,6 @@ DO ips = 1, nips
 END DO
   !!
 CALL Convert(from=m4, to=ans)
-  !!
-DEALLOCATE (realval, masterC1, slaveC1, C1, C2, m4)
   !!
 END PROCEDURE FacetMatrix15_2
 
@@ -230,8 +226,6 @@ DO ips = 1, nips
 END DO
   !!
 CALL Convert(from=m4, to=ans)
-  !!
-DEALLOCATE (realval, masterC1, slaveC1, C1, C2, m4)
   !!
 END PROCEDURE FacetMatrix15_3
 
@@ -312,9 +306,6 @@ DO ips = 1, nips
 END DO
   !!
 CALL Convert(from=m4, to=ans)
-  !!
-DEALLOCATE (realval, masterC1, slaveC1, C1, C2, m4, muMasterBar, &
-  & muSlaveBar)
   !!
 END PROCEDURE FacetMatrix15_4
 
@@ -399,9 +390,6 @@ END DO
   !!
 CALL Convert(from=m4, to=ans)
   !!
-DEALLOCATE (realval, masterC1, slaveC1, C1, C2, m4, tauMasterBar, &
-  & tauSlaveBar)
-  !!
 END PROCEDURE FacetMatrix15_5
 
 !----------------------------------------------------------------------------
@@ -413,7 +401,7 @@ MODULE PROCEDURE FacetMatrix15_6
 REAL(DFP), ALLOCATABLE :: realval(:), masterC1(:, :), &
   & slaveC1(:, :), C1(:, :), C2(:, :, :), m4(:, :, :, :), &
   & tauMasterBar(:), tauSlaveBar(:), muMasterBar(:), &
-  & muSlaveBar(:), C(:)
+  & muSlaveBar(:)
 INTEGER(I4B) :: ips, nips, nns1, nns2, nsd, nns, nsd1, nsd2, ii, jj, &
   & slaveips
   !!
@@ -492,9 +480,6 @@ DO ips = 1, nips
 END DO
   !!
 CALL Convert(from=m4, to=ans)
-  !!
-DEALLOCATE (realval, masterC1, slaveC1, C1, C2, m4, tauMasterBar, &
-  & tauSlaveBar, muMasterBar, muSlaveBar)
   !!
 END PROCEDURE FacetMatrix15_6
 

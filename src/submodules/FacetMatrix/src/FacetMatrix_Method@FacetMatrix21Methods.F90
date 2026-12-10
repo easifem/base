@@ -50,8 +50,6 @@ DO ips = 1, nips
     & masterC1(:, ips))
 END DO
   !!
-DEALLOCATE (realval, masterC1)
-  !!
 END PROCEDURE FacetMatrix21_1
 
 !----------------------------------------------------------------------------
@@ -84,8 +82,6 @@ DO ips = 1, nips
     & masterC1(:, ips))
 END DO
   !!
-DEALLOCATE (realval, masterC1)
-  !!
 END PROCEDURE FacetMatrix21_2
 
 !----------------------------------------------------------------------------
@@ -95,7 +91,7 @@ END PROCEDURE FacetMatrix21_2
 MODULE PROCEDURE FacetMatrix21_3
   !!
 REAL(DFP), ALLOCATABLE :: realval(:), masterC1(:, :), taubar(:)
-INTEGER(I4B) :: ips, ii, nips, nns2, nns1, nsd, nsd1, nsd2, jj
+INTEGER(I4B) :: ips, nips, nns2, nns1
   !!
 nns1 = SIZE(elemsd%N, 1)
 nns2 = SIZE(elemsd%dNdXt, 1)
@@ -119,8 +115,6 @@ DO ips = 1, nips
     & elemsd%N(:, ips), &
     & masterC1(:, ips))
 END DO
-  !!
-DEALLOCATE (realval, masterC1, taubar)
   !!
 END PROCEDURE FacetMatrix21_3
 

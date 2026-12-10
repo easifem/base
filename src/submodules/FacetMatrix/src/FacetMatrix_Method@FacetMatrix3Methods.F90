@@ -74,8 +74,6 @@ END DO
   !!
 CALL Convert(from=m4, to=ans)
   !!
-DEALLOCATE (m4, realval, masterC1, G12, i3)
-  !!
 END PROCEDURE FacetMatrix3_1
 
 !----------------------------------------------------------------------------
@@ -131,8 +129,6 @@ DO ips = 1, nips
 END DO
   !!
 CALL Convert(from=m4, to=ans)
-  !!
-DEALLOCATE (m4, realval, masterC1, G12)
   !!
 END PROCEDURE FacetMatrix3_2
 
@@ -192,8 +188,6 @@ END DO
   !!
 CALL Convert(from=m4, to=ans)
   !!
-DEALLOCATE (m4, realval, masterC1, G12, taubar, i3)
-  !!
 END PROCEDURE FacetMatrix3_3
 
 !----------------------------------------------------------------------------
@@ -234,7 +228,7 @@ realval = elemsd%js * elemsd%ws * elemsd%thickness * mubar
   !!
 DO ips = 1, nips
     !!
-  G12 = OUTERPROD(masterC1(:, ips), eye(nsd, 1.0_DFP)) &
+  G12 = OUTERPROD(masterC1(:, ips), i3) &
     & + OUTERPROD(elemsd%dNdXt(:, :, ips),  &
     & elemsd%normal(1:nsd, ips))
     !!
@@ -253,8 +247,6 @@ DO ips = 1, nips
 END DO
   !!
 CALL Convert(from=m4, to=ans)
-  !!
-DEALLOCATE (m4, realval, masterC1, G12, mubar, i3)
   !!
 END PROCEDURE FacetMatrix3_4
 
@@ -297,7 +289,7 @@ realval = elemsd%js * elemsd%ws * elemsd%thickness * mubar * taubar
   !!
 DO ips = 1, nips
     !!
-  G12 = OUTERPROD(masterC1(:, ips), eye(nsd, 1.0_DFP)) &
+  G12 = OUTERPROD(masterC1(:, ips), i3) &
     & + OUTERPROD(elemsd%dNdXt(:, :, ips),  &
     & elemsd%normal(1:nsd, ips))
     !!
@@ -316,8 +308,6 @@ DO ips = 1, nips
 END DO
   !!
 CALL Convert(from=m4, to=ans)
-  !!
-DEALLOCATE (m4, realval, masterC1, G12, mubar, taubar)
   !!
 END PROCEDURE FacetMatrix3_5
 

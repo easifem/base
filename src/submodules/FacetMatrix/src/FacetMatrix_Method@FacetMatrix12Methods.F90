@@ -27,10 +27,9 @@ CONTAINS
 MODULE PROCEDURE FacetMatrix12_1
   !!
 REAL(DFP), ALLOCATABLE :: realval(:), C1(:, :)
-INTEGER(I4B) :: ips, nips, nns, nsd
+INTEGER(I4B) :: ips, nips, nns
   !!
 nns = SIZE(elemsd%dNdXt, 1)
-nsd = SIZE(elemsd%dNdXt, 2)
 nips = SIZE(elemsd%dNdXt, 3)
 CALL Reallocate(ans, nns, nns)
 CALL getProjectionOfdNdXt( &
@@ -43,7 +42,6 @@ DO ips = 1, nips
     & + realval(ips) * OUTERPROD(C1(:, ips), C1(:, ips))
 END DO
 IF (PRESENT(nCopy)) CALL MakeDiagonalCopies(ans, nCopy)
-DEALLOCATE (realval, C1)
   !!
 END PROCEDURE FacetMatrix12_1
 
@@ -54,10 +52,9 @@ END PROCEDURE FacetMatrix12_1
 MODULE PROCEDURE FacetMatrix12_2
   !!
 REAL(DFP), ALLOCATABLE :: realval(:), C1(:, :)
-INTEGER(I4B) :: ips, nips, nns, nsd
+INTEGER(I4B) :: ips, nips, nns
   !!
 nns = SIZE(elemsd%dNdXt, 1)
-nsd = SIZE(elemsd%dNdXt, 2)
 nips = SIZE(elemsd%dNdXt, 3)
 CALL Reallocate(ans, nns, nns)
 CALL getProjectionOfdNdXt( &
@@ -70,7 +67,6 @@ DO ips = 1, nips
     & + realval(ips) * OUTERPROD(C1(:, ips), C1(:, ips))
 END DO
 IF (PRESENT(nCopy)) CALL MakeDiagonalCopies(ans, nCopy)
-DEALLOCATE (realval, C1)
   !!
 END PROCEDURE FacetMatrix12_2
 
@@ -81,10 +77,9 @@ END PROCEDURE FacetMatrix12_2
 MODULE PROCEDURE FacetMatrix12_3
   !!
 REAL(DFP), ALLOCATABLE :: realval(:), C1(:, :), taubar(:)
-INTEGER(I4B) :: ips, nips, nns, nsd
+INTEGER(I4B) :: ips, nips, nns
   !!
 nns = SIZE(elemsd%dNdXt, 1)
-nsd = SIZE(elemsd%dNdXt, 2)
 nips = SIZE(elemsd%dNdXt, 3)
 CALL Reallocate(ans, nns, nns)
 CALL getProjectionOfdNdXt( &
@@ -98,7 +93,6 @@ DO ips = 1, nips
     & + realval(ips) * OUTERPROD(C1(:, ips), C1(:, ips))
 END DO
 IF (PRESENT(nCopy)) CALL MakeDiagonalCopies(ans, nCopy)
-DEALLOCATE (realval, C1, taubar)
   !!
 END PROCEDURE FacetMatrix12_3
 
@@ -109,10 +103,9 @@ END PROCEDURE FacetMatrix12_3
 MODULE PROCEDURE FacetMatrix12_4
   !!
 REAL(DFP), ALLOCATABLE :: realval(:), C1(:, :), muBar(:)
-INTEGER(I4B) :: ips, nips, nns, nsd
+INTEGER(I4B) :: ips, nips, nns
   !!
 nns = SIZE(elemsd%dNdXt, 1)
-nsd = SIZE(elemsd%dNdXt, 2)
 nips = SIZE(elemsd%dNdXt, 3)
 CALL Reallocate(ans, nns, nns)
 CALL getProjectionOfdNdXt(obj=elemsd, ans=C1, c=elemsd%normal)
@@ -123,7 +116,6 @@ DO ips = 1, nips
     & + realval(ips) * OUTERPROD(C1(:, ips), C1(:, ips))
 END DO
 IF (PRESENT(nCopy)) CALL MakeDiagonalCopies(ans, nCopy)
-DEALLOCATE (realval, C1, muBar)
   !!
 END PROCEDURE FacetMatrix12_4
 
@@ -135,10 +127,9 @@ MODULE PROCEDURE FacetMatrix12_5
   !!
 REAL(DFP), ALLOCATABLE :: realval(:), C1(:, :), &
   & muBar(:), tauBar(:)
-INTEGER(I4B) :: ips, ii, jj, nips, nns, nsd
+INTEGER(I4B) :: ips, nips, nns
   !!
 nns = SIZE(elemsd%dNdXt, 1)
-nsd = SIZE(elemsd%dNdXt, 2)
 nips = SIZE(elemsd%dNdXt, 3)
 CALL Reallocate(ans, nns, nns)
 CALL getProjectionOfdNdXt(obj=elemsd, ans=C1, c=elemsd%normal)
@@ -150,7 +141,6 @@ DO ips = 1, nips
     & + realval(ips) * OUTERPROD(C1(:, ips), C1(:, ips))
 END DO
 IF (PRESENT(nCopy)) CALL MakeDiagonalCopies(ans, nCopy)
-DEALLOCATE (realval, C1, muBar)
   !!
 END PROCEDURE FacetMatrix12_5
 

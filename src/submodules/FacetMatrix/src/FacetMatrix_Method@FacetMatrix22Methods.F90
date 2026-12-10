@@ -50,8 +50,6 @@ DO ips = 1, nips
     & elemsd%N(:, ips))
 END DO
   !!
-DEALLOCATE (realval, masterC1)
-  !!
 END PROCEDURE FacetMatrix22_1
 
 !----------------------------------------------------------------------------
@@ -83,8 +81,6 @@ DO ips = 1, nips
     & masterC1(:, ips), &
     & elemsd%N(:, ips))
 END DO
-  !!
-DEALLOCATE (realval, masterC1)
   !!
 END PROCEDURE FacetMatrix22_2
 
@@ -119,8 +115,6 @@ DO ips = 1, nips
     & masterC1(:, ips), &
     & elemsd%N(:, ips))
 END DO
-  !!
-DEALLOCATE (realval, masterC1, taubar)
   !!
 END PROCEDURE FacetMatrix22_3
 
