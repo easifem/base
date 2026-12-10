@@ -34,11 +34,6 @@
 ! Basis values use one row per point and one column per basis function.
 ! Gradients add a third axis for the coordinate direction.
 !
-! @note
-! The tensor product routines use `basisType1` for both directions.
-! They ignore `basisType2`.
-! @endnote
-!
 ! Formula:
 !   $$ u(x, y) = \sum_{i=0}^{p} \sum_{j=0}^{q} c_{ij} P_i(x) Q_j(y) $$
 
@@ -1111,6 +1106,8 @@ END INTERFACE LagrangeCoeff_Quadrangle_
 !
 ! - [test 2](|base|Quadrangle/examples/LagrangeCoeff_Quadrangle_test_2.F90)
 !   with `p = 2` and `q = 1`
+! - [test 3](|base|Quadrangle/examples/LagrangeCoeff_Quadrangle_test_3.F90)
+!   with monomials in `x` and Legendre in `y`
 !
 ! See also: [[LagrangeCoeff_Quadrangle4]], [[LagrangeCoeff_Quadrangle5_]]
 
@@ -2946,11 +2943,8 @@ END INTERFACE DubinerGradient_Quadrangle_
 ! `alpha` and `beta`, or `lambda`.
 ! Arguments with suffix 1 apply to x, and those with suffix 2 to y.
 !
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
+! Changes:
+!   - 2026-12-10: The y direction uses `basisType2`, not `basisType1`
 !
 ! Returns:
 !   ans : REAL(DFP) - basis values.
@@ -2965,6 +2959,8 @@ END INTERFACE DubinerGradient_Quadrangle_
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/TensorProdBasis_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/TensorProdBasis_Quadrangle_test_2.F90)
+!   with Legendre in `x` and Jacobi in `y`
 !
 ! See also: [[TensorProdBasis_Quadrangle1_]], [[TensorProdBasis_Quadrangle2]]
 
@@ -2981,11 +2977,9 @@ INTERFACE TensorProdBasis_Quadrangle
     !! points in the biunit square, shape `[2, npts]`.
     !! `xij(1, :)` holds x and `xij(2, :)` holds y
     INTEGER(I4B), INTENT(IN) :: basisType1
-    !! polynomial family in the x direction, for example `poly%Legendre`.
-    !! The routine also uses it in the y direction
+    !! polynomial family in the x direction, for example `poly%Legendre`
     INTEGER(I4B), INTENT(IN) :: basisType2
-    !! polynomial family in the y direction.
-    !! The routine ignores it
+    !! polynomial family in the y direction, for example `poly%Legendre`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! Jacobi parameter alpha in the x direction.
     !! Needed when `basisType1` is `poly%Jacobi`
@@ -2997,13 +2991,13 @@ INTERFACE TensorProdBasis_Quadrangle
     !! Needed when `basisType1` is `poly%Ultraspherical`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2
     !! Jacobi parameter alpha in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta2
     !! Jacobi parameter beta in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda2
     !! ultraspherical parameter lambda in the y direction.
-    !! Needed when the family is `poly%Ultraspherical`
+    !! Needed when `basisType2` is `poly%Ultraspherical`
     REAL(DFP) :: ans(SIZE(xij, 2), (p + 1) * (q + 1))
     !! basis values.
     !! `ans(:, k)` is function `k` at all points.
@@ -3022,12 +3016,6 @@ END INTERFACE TensorProdBasis_Quadrangle
 ! at the points in `xij`.
 ! Column `j * (p + 1) + i + 1` of the result holds the function that
 ! has degree `i` in x and degree `j` in y.
-!
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
 !
 ! Formula:
 !   $$ \phi_{ij}(x, y) = P_i(x) Q_j(y), \quad 0 \le i \le p,
@@ -3068,14 +3056,11 @@ END INTERFACE OrthogonalBasis_Quadrangle
 ! Arguments with suffix 1 apply to x, and those with suffix 2 to y.
 !
 ! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
-!
-! @note
 ! `ans` must be at least `SIZE(xij, 2)` by `(p + 1) * (q + 1)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: The y direction uses `basisType2`, not `basisType1`
 !
 ! Formula:
 !   $$ \phi_{ij}(x, y) = P_i(x) Q_j(y), \quad 0 \le i \le p,
@@ -3106,11 +3091,9 @@ INTERFACE TensorProdBasis_Quadrangle_
     !! `nrow` is the number of points, `SIZE(xij, 2)`.
     !! `ncol` is the number of functions, `(p + 1) * (q + 1)`
     INTEGER(I4B), INTENT(IN) :: basisType1
-    !! polynomial family in the x direction, for example `poly%Legendre`.
-    !! The routine also uses it in the y direction
+    !! polynomial family in the x direction, for example `poly%Legendre`
     INTEGER(I4B), INTENT(IN) :: basisType2
-    !! polynomial family in the y direction.
-    !! The routine ignores it
+    !! polynomial family in the y direction, for example `poly%Legendre`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! Jacobi parameter alpha in the x direction.
     !! Needed when `basisType1` is `poly%Jacobi`
@@ -3122,13 +3105,13 @@ INTERFACE TensorProdBasis_Quadrangle_
     !! Needed when `basisType1` is `poly%Ultraspherical`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2
     !! Jacobi parameter alpha in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta2
     !! Jacobi parameter beta in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda2
     !! ultraspherical parameter lambda in the y direction.
-    !! Needed when the family is `poly%Ultraspherical`
+    !! Needed when `basisType2` is `poly%Ultraspherical`
   END SUBROUTINE TensorProdBasis_Quadrangle1_
 END INTERFACE TensorProdBasis_Quadrangle_
 
@@ -3142,12 +3125,6 @@ END INTERFACE TensorProdBasis_Quadrangle_
 ! The routine writes the basis values of degree `p` in x and `q` in y
 ! into the buffer `ans` and does not allocate.
 ! It returns the size of the written block in `nrow` and `ncol`.
-!
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
 !
 ! See also: [[TensorProdBasis_Quadrangle1_]], [[OrthogonalBasis_Quadrangle]]
 
@@ -3182,11 +3159,8 @@ END INTERFACE OrthogonalBasis_Quadrangle_
 ! `alpha` and `beta`, or `lambda`.
 ! Arguments with suffix 1 apply to x, and those with suffix 2 to y.
 !
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
+! Changes:
+!   - 2026-12-10: The y direction uses `basisType2`, not `basisType1`
 !
 ! Returns:
 !   ans : REAL(DFP) - basis values.
@@ -3201,6 +3175,8 @@ END INTERFACE OrthogonalBasis_Quadrangle_
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/TensorProdBasis_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/TensorProdBasis_Quadrangle_test_2.F90)
+!   with Legendre in `x` and Jacobi in `y`
 !
 ! See also: [[TensorProdBasis_Quadrangle1]], [[TensorProdBasis_Quadrangle2_]]
 
@@ -3216,11 +3192,9 @@ INTERFACE TensorProdBasis_Quadrangle
     REAL(DFP), INTENT(IN) :: x(:), y(:)
     !! x and y coordinates of the grid, in `[-1, 1]`
     INTEGER(I4B), INTENT(IN) :: basisType1
-    !! polynomial family in the x direction, for example `poly%Legendre`.
-    !! The routine also uses it in the y direction
+    !! polynomial family in the x direction, for example `poly%Legendre`
     INTEGER(I4B), INTENT(IN) :: basisType2
-    !! polynomial family in the y direction.
-    !! The routine ignores it
+    !! polynomial family in the y direction, for example `poly%Legendre`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! Jacobi parameter alpha in the x direction.
     !! Needed when `basisType1` is `poly%Jacobi`
@@ -3229,16 +3203,16 @@ INTERFACE TensorProdBasis_Quadrangle
     !! Needed when `basisType1` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2
     !! Jacobi parameter alpha in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta2
     !! Jacobi parameter beta in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda1
     !! ultraspherical parameter lambda in the x direction.
     !! Needed when `basisType1` is `poly%Ultraspherical`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda2
     !! ultraspherical parameter lambda in the y direction.
-    !! Needed when the family is `poly%Ultraspherical`
+    !! Needed when `basisType2` is `poly%Ultraspherical`
     REAL(DFP) :: ans(SIZE(x) * SIZE(y), (p + 1) * (q + 1))
     !! basis values.
     !! `ans(:, k)` is function `k` at all grid points.
@@ -3256,12 +3230,6 @@ END INTERFACE TensorProdBasis_Quadrangle
 ! The routine returns the basis values of degree `p` in x and `q` in y
 ! on the grid formed by `x` and `y`.
 ! Grid point `(i - 1) * SIZE(y) + j` is `(x(i), y(j))`.
-!
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
 !
 ! See also: [[TensorProdBasis_Quadrangle2]], [[OrthogonalBasis_Quadrangle_]]
 
@@ -3299,14 +3267,11 @@ END INTERFACE OrthogonalBasis_Quadrangle
 ! Arguments with suffix 1 apply to x, and those with suffix 2 to y.
 !
 ! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
-!
-! @note
 ! `ans` has the fixed shape `SIZE(x) * SIZE(y)` by `(p + 1) * (q + 1)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: The y direction uses `basisType2`, not `basisType1`
 !
 ! Formula:
 !   $$ \phi_{ij}(x, y) = P_i(x) Q_j(y), \quad 0 \le i \le p,
@@ -3336,11 +3301,9 @@ INTERFACE TensorProdBasis_Quadrangle_
     !! `nrow` is the number of grid points, `SIZE(x) * SIZE(y)`.
     !! `ncol` is the number of functions, `(p + 1) * (q + 1)`
     INTEGER(I4B), INTENT(IN) :: basisType1
-    !! polynomial family in the x direction, for example `poly%Legendre`.
-    !! The routine also uses it in the y direction
+    !! polynomial family in the x direction, for example `poly%Legendre`
     INTEGER(I4B), INTENT(IN) :: basisType2
-    !! polynomial family in the y direction.
-    !! The routine ignores it
+    !! polynomial family in the y direction, for example `poly%Legendre`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! Jacobi parameter alpha in the x direction.
     !! Needed when `basisType1` is `poly%Jacobi`
@@ -3349,16 +3312,16 @@ INTERFACE TensorProdBasis_Quadrangle_
     !! Needed when `basisType1` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2
     !! Jacobi parameter alpha in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta2
     !! Jacobi parameter beta in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda1
     !! ultraspherical parameter lambda in the x direction.
     !! Needed when `basisType1` is `poly%Ultraspherical`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda2
     !! ultraspherical parameter lambda in the y direction.
-    !! Needed when the family is `poly%Ultraspherical`
+    !! Needed when `basisType2` is `poly%Ultraspherical`
   END SUBROUTINE TensorProdBasis_Quadrangle2_
 END INTERFACE TensorProdBasis_Quadrangle_
 
@@ -3373,12 +3336,6 @@ END INTERFACE TensorProdBasis_Quadrangle_
 ! on the grid formed by `x` and `y`.
 ! It returns the size of the written block in `nrow` and `ncol`.
 ! Grid point `(i - 1) * SIZE(y) + j` is `(x(i), y(j))`.
-!
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
 !
 ! See also: [[TensorProdBasis_Quadrangle2_]], [[OrthogonalBasis_Quadrangle]]
 
@@ -4695,11 +4652,11 @@ END INTERFACE HeirarchicalBasisGradient_Quadrangle_
 ! The derivative with respect to `x1` is `ans(:, :, 1)`.
 ! The derivative with respect to `x2` is `ans(:, :, 2)`.
 !
-! @note
-! `basisType2` is not used.
-! Both directions use `basisType1`.
-! Pass the same family in both directions.
-! @endnote
+! The arguments `basisType1` and `basisType2` select the polynomial
+! family in the `x1` and `x2` directions.
+!
+! Changes:
+!   - 2026-12-10: The `x2` direction uses `basisType2`, not `basisType1`
 !
 ! Returns:
 !   ans : REAL(DFP) - gradients, size `(SIZE(xij, 2), (p + 1) * (q + 1), 2)`
@@ -4712,6 +4669,8 @@ END INTERFACE HeirarchicalBasisGradient_Quadrangle_
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/TensorProdBasisGradient_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/TensorProdBasisGradient_Quadrangle_test_2.F90)
+!   with Legendre in `x1` and monomials in `x2`
 !
 ! See also: [[TensorProdBasisGradient_Quadrangle1_]]
 
@@ -4729,11 +4688,11 @@ INTERFACE TensorProdBasisGradient_Quadrangle
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! evaluation points, one per column, size `(2, npoints)`
     INTEGER(I4B), INTENT(IN) :: basisType1
-    !! basis family used in both directions
+    !! basis family in the `x1` direction
     !! Monomial, Jacobi, Legendre, Chebyshev, Ultraspherical or
     !! Heirarchical
     INTEGER(I4B), INTENT(IN) :: basisType2
-    !! not used, see the note above
+    !! basis family in the `x2` direction, same choices as `basisType1`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! Jacobi parameter `alpha` for the `x1` direction
     !! needed when `basisType1` is Jacobi
@@ -4745,13 +4704,13 @@ INTERFACE TensorProdBasisGradient_Quadrangle
     !! needed when `basisType1` is Ultraspherical
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2
     !! Jacobi parameter `alpha` for the `x2` direction
-    !! needed when `basisType1` is Jacobi
+    !! needed when `basisType2` isJacobi
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta2
     !! Jacobi parameter `beta` for the `x2` direction
-    !! needed when `basisType1` is Jacobi
+    !! needed when `basisType2` isJacobi
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda2
     !! ultraspherical parameter for the `x2` direction
-    !! needed when `basisType1` is Ultraspherical
+    !! needed when `basisType2` isUltraspherical
     REAL(DFP) :: ans(SIZE(xij, 2), (p + 1) * (q + 1), 2)
     !! gradients, `ans(:, :, 1)` is d/dx1 and `ans(:, :, 2)` is d/dx2
   END FUNCTION TensorProdBasisGradient_Quadrangle1
@@ -4768,12 +4727,6 @@ END INTERFACE TensorProdBasisGradient_Quadrangle
 ! function at the points in `xij`.
 ! The derivative with respect to `x1` is `ans(:, :, 1)`.
 ! The derivative with respect to `x2` is `ans(:, :, 2)`.
-!
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
 !
 ! See also: [[TensorProdBasisGradient_Quadrangle1]],
 ! [[OrthogonalBasisGradient_Quadrangle_]]
@@ -4810,11 +4763,11 @@ END INTERFACE OrthogonalBasisGradient_Quadrangle
 ! The routine writes only that part.
 ! @endnote
 !
-! @note
-! `basisType2` is not used.
-! Both directions use `basisType1`.
-! Pass the same family in both directions.
-! @endnote
+! The arguments `basisType1` and `basisType2` select the polynomial
+! family in the `x1` and `x2` directions.
+!
+! Changes:
+!   - 2026-12-10: The `x2` direction uses `basisType2`, not `basisType1`
 !
 ! Formula:
 !   $$ \phi_{ij}(x_1, x_2) = P_i(x_1) Q_j(x_2) $$
@@ -4844,11 +4797,11 @@ INTERFACE TensorProdBasisGradient_Quadrangle_
     !! `dim2` is `(p + 1) * (q + 1)`
     !! `dim3` is 2
     INTEGER(I4B), INTENT(IN) :: basisType1
-    !! basis family used in both directions
+    !! basis family in the `x1` direction
     !! Monomial, Jacobi, Legendre, Chebyshev, Ultraspherical or
     !! Heirarchical
     INTEGER(I4B), INTENT(IN) :: basisType2
-    !! not used, see the note above
+    !! basis family in the `x2` direction, same choices as `basisType1`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! Jacobi parameter `alpha` for the `x1` direction
     !! needed when `basisType1` is Jacobi
@@ -4860,13 +4813,13 @@ INTERFACE TensorProdBasisGradient_Quadrangle_
     !! needed when `basisType1` is Ultraspherical
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2
     !! Jacobi parameter `alpha` for the `x2` direction
-    !! needed when `basisType1` is Jacobi
+    !! needed when `basisType2` isJacobi
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta2
     !! Jacobi parameter `beta` for the `x2` direction
-    !! needed when `basisType1` is Jacobi
+    !! needed when `basisType2` isJacobi
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda2
     !! ultraspherical parameter for the `x2` direction
-    !! needed when `basisType1` is Ultraspherical
+    !! needed when `basisType2` isUltraspherical
   END SUBROUTINE TensorProdBasisGradient_Quadrangle1_
 END INTERFACE TensorProdBasisGradient_Quadrangle_
 
@@ -4881,12 +4834,6 @@ END INTERFACE TensorProdBasisGradient_Quadrangle_
 ! The routine writes the `x1` and `x2` derivatives of every basis
 ! function into the buffer `ans` and does not allocate.
 ! It returns the size of the written block in `dim1`, `dim2` and `dim3`.
-!
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
 !
 ! See also: [[TensorProdBasisGradient_Quadrangle1_]],
 ! [[OrthogonalBasisGradient_Quadrangle]]

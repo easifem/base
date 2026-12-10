@@ -49,7 +49,7 @@ CALL BasisEvalAll_Line_( &
   alpha=alpha1, beta=beta1, lambda=lambda1, ans=P1, nrow=k1, ncol=k2)
 
 CALL BasisEvalAll_Line_( &
-  order=q, x=xij(2, :), refLine="BIUNIT", basisType=basisType1, &
+  order=q, x=xij(2, :), refLine="BIUNIT", basisType=basisType2, &
   alpha=alpha2, beta=beta2, lambda=lambda2, ans=Q1, nrow=k1, ncol=k2)
 
 DO CONCURRENT(k1=1:p + 1, k2=1:q + 1, ii=1:nrow)
@@ -126,7 +126,7 @@ CALL BasisEvalAll_Line_( &
 
 ! Q1 = BasisEvalAll_Line( &
 CALL BasisEvalAll_Line_( &
-  order=q, x=xij(2, :), refLine="BIUNIT", basisType=basisType1, &
+  order=q, x=xij(2, :), refLine="BIUNIT", basisType=basisType2, &
   alpha=alpha2, beta=beta2, lambda=lambda2, ans=Q1, nrow=indx(1), &
   ncol=indx(2))
 
@@ -138,7 +138,7 @@ CALL BasisGradientEvalAll_Line_( &
 
 ! dQ1 = BasisGradientEvalAll_Line( &
 CALL BasisGradientEvalAll_Line_( &
-  order=q, x=xij(2, :), refLine="BIUNIT", basisType=basisType1, &
+  order=q, x=xij(2, :), refLine="BIUNIT", basisType=basisType2, &
   alpha=alpha2, beta=beta2, lambda=lambda2, ans=dQ1, nrow=indx(1), &
   ncol=indx(2))
 
