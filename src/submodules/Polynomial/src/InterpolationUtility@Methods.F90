@@ -17,12 +17,14 @@
 
 SUBMODULE(InterpolationUtility) Methods
 USE BaseType, ONLY: math => TypeMathOpt
+USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: Hexahedron
 USE GlobalData, ONLY: Line
 USE GlobalData, ONLY: Point
 USE GlobalData, ONLY: Prism
 USE GlobalData, ONLY: Pyramid
 USE GlobalData, ONLY: Quadrangle
+USE GlobalData, ONLY: stderr
 USE GlobalData, ONLY: Tetrahedron
 USE GlobalData, ONLY: Triangle
 USE HexahedronInterpolationUtility, ONLY: GetTotalDOF_Hexahedron
@@ -33,10 +35,8 @@ USE LineInterpolationUtility, ONLY: GetTotalInDOF_Line
 USE LineInterpolationUtility, ONLY: RefElemDomain_Line
 USE PrismInterpolationUtility, ONLY: GetTotalDOF_Prism
 USE PrismInterpolationUtility, ONLY: GetTotalInDOF_Prism
-USE PrismInterpolationUtility, ONLY: RefElemDomain_Prism
 USE PyramidInterpolationUtility, ONLY: GetTotalDOF_Pyramid
 USE PyramidInterpolationUtility, ONLY: GetTotalInDOF_Pyramid
-USE PyramidInterpolationUtility, ONLY: RefElemDomain_Pyramid
 USE QuadrangleInterpolationUtility, ONLY: GetTotalDOF_Quadrangle
 USE QuadrangleInterpolationUtility, ONLY: GetTotalInDOF_Quadrangle
 USE QuadrangleInterpolationUtility, ONLY: RefElemDomain_Quadrangle
@@ -204,11 +204,20 @@ CASE (Tetrahedron)
 CASE (Hexahedron)
   ans = RefElemDomain_Hexahedron(baseContinuity, baseInterpol)
 
-CASE (Prism)
-  ans = RefElemDomain_Prism(baseContinuity, baseInterpol)
+CASE (Prism, Pyramid)
+  ! RefElemDomain_Prism and RefElemDomain_Pyramid are stubs that do not
+  ! set their result, so they are not called here.
+  ans = ""
+  CALL ErrorMsg(msg="Reference domain of Prism and Pyramid is not "// &
+                "implemented, returning an empty name", &
+                file=__FILE__, routine="RefElemDomain()", &
+                line=__LINE__, unitno=stderr)
 
-CASE (Pyramid)
-  ans = RefElemDomain_Pyramid(baseContinuity, baseInterpol)
+CASE DEFAULT
+  ans = ""
+  CALL ErrorMsg(msg="Unknown element type, returning an empty name", &
+                file=__FILE__, routine="RefElemDomain()", &
+                line=__LINE__, unitno=stderr)
 END SELECT
 
 END PROCEDURE RefElemDomain
