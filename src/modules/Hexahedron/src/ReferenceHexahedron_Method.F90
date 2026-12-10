@@ -699,12 +699,18 @@ END INTERFACE RefCoord_Hexahedron
 ! | `Hexahedron125` | `Quadrangle25` | 25           |
 !
 ! @note
-! For any other `elemType`, the outputs stay unchanged.
+! For any other `elemType`, the outputs are 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Added `Hexahedron125`. The outputs are 0 for an unknown
+!     `elemType`. Before, they stayed unchanged.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetFaceElemType_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetFaceElemType_Hexahedron_test_2.F90)
+!   with `Hexahedron125` and an unknown element type
 !
 ! See also: [[GetFaceElemType_Hexahedron2]]
 
@@ -744,12 +750,18 @@ END INTERFACE GetFaceElemType_Hexahedron
 ! | `Hexahedron125` | `Quadrangle25` | 25           |
 !
 ! @note
-! For any other `elemType`, the outputs stay unchanged.
+! For any other `elemType`, the outputs are 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Added `Hexahedron125`. The outputs are 0 for an unknown
+!     `elemType`. Before, they stayed unchanged.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetFaceElemType_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetFaceElemType_Hexahedron_test_2.F90)
+!   with `Hexahedron125` and an unknown element type
 !
 ! See also: [[GetFaceElemType_Hexahedron1]]
 

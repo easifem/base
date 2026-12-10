@@ -156,7 +156,8 @@ entityCounts = TotalEntities_Hexahedron(elemType)
 order = ElementOrder_Hexahedron(elemType)
 
 CALL Reallocate(edgeCon, order + 1, entityCounts(2))
-CALL Reallocate(faceCon, tFaceNodes(1), tface)
+! GetFaceConnectivity_Hexahedron always writes 4 rows
+CALL Reallocate(faceCon, MAX(tFaceNodes(1), 4_I4B), tface)
 
 CALL GetEdgeConnectivity_Hexahedron(con=edgeCon, order=order)
 CALL GetFaceConnectivity_Hexahedron(con=faceCon, order=order, &
@@ -217,7 +218,8 @@ INTEGER(I4B), ALLOCATABLE :: con(:, :)
 CALL GetFaceElemType_Hexahedron(faceElemType=faceElemType,  &
   & elemType=elemType, tFaceNodes=tFaceNodes)
 
-CALL Reallocate(con, tFaceNodes(1), tface)
+! GetFaceConnectivity_Hexahedron always writes 4 rows
+CALL Reallocate(con, MAX(tFaceNodes(1), 4_I4B), tface)
 
 ii = ElementOrder_Hexahedron(elemType=elemType)
 CALL GetFaceConnectivity_Hexahedron(con=con, order=ii, elemType=elemType)
@@ -447,7 +449,8 @@ END DO
 
 CALL GetFaceElemType_Hexahedron(faceElemType=faceElemType,  &
   & tFaceNodes=tFaceNodes, elemType=obj%name)
-CALL Reallocate(facecon, tFaceNodes(1), obj%entityCounts(3))
+! GetFaceConnectivity_Hexahedron always writes 4 rows
+CALL Reallocate(facecon, MAX(tFaceNodes(1), 4_I4B), obj%entityCounts(3))
 CALL GetFaceConnectivity_Hexahedron(con=facecon, order=order, &
                                     elemType=obj%name)
 
@@ -689,6 +692,10 @@ CASE (Hexahedron125)
   IF (PRESENT(faceElemType)) faceElemType(1:6) = Quadrangle25
   IF (PRESENT(tFaceNodes)) tFaceNodes(1:6) = 25_I4B
 
+CASE DEFAULT
+  IF (PRESENT(faceElemType)) faceElemType(1:6) = 0_I4B
+  IF (PRESENT(tFaceNodes)) tFaceNodes(1:6) = 0_I4B
+
 END SELECT
 END PROCEDURE GetFaceElemType_Hexahedron1
 
@@ -717,6 +724,10 @@ CASE (Hexahedron64)
 CASE (Hexahedron125)
   faceElemType = Quadrangle25
   tFaceNodes = 25_I4B
+
+CASE DEFAULT
+  faceElemType = 0_I4B
+  tFaceNodes = 0_I4B
 END SELECT
 END PROCEDURE GetFaceElemType_Hexahedron2
 
