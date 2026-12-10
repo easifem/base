@@ -78,6 +78,7 @@ END PROCEDURE ElementName_Hexahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetElements_Hexahedron1
+INTEGER(I4B), PARAMETER :: tface = 6
 INTEGER(I4B) :: ii, istart, tsize, jj
 TYPE(ReferenceTopology_) :: topo
 
@@ -92,13 +93,13 @@ ans(ii)%xij = InterpolationPoint_Quadrangle( &
   & ipType=refelem%interpolationPointType, &
   & layout="VEFC")
 
-DO ii = 2, 4
+DO ii = 2, tface
   ans(ii)%nsd = ans(1)%nsd
   ans(ii)%interpolationPointType = ans(1)%interpolationPointType
   ans(ii)%xij = ans(1)%xij
 END DO
 
-DO ii = 1, 4
+DO ii = 1, tface
 
   topo = refelem%topology(istart + ii)
   ans(ii)%xidimension = topo%xidimension

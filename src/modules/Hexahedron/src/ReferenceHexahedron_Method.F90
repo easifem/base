@@ -224,21 +224,22 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-21
-! summary:  Returns the four-node face elements of a reference element
+! summary:  Returns the six face elements of a reference element
 !
-! Fills `ans(1:4)` with the quadrangle faces taken from the topology of
+! Fills `ans(1:6)` with the quadrangle faces taken from the topology of
 ! `refelem`. Each face copies `nsd` and the interpolation point type
 ! from `refelem`. Each face gets its own points, edges and surface
 ! topology.
 !
-! @note
-! The routine builds only four faces. A hexahedron has six.
-! Use [[FacetElements_Hexahedron2]] to get all six faces.
-! @endnote
+! Changes:
+!   - 2026-12-10: The routine fills all six faces. Before, it filled only
+!     the first four.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/FacetElements_Hexahedron_test_1.F90)
+! - [test 3](|base|Hexahedron/examples/FacetElements_Hexahedron_test_3.F90)
+!   compares each face with the topology of the hexahedron
 !
 ! See also: [[FacetElements_Hexahedron2]]
 
@@ -247,7 +248,7 @@ INTERFACE FacetElements_Hexahedron
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference hexahedron element
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
-    !! face elements, its size must be at least 4
+    !! face elements, its size must be at least 6
   END SUBROUTINE FacetElements_Hexahedron1
 END INTERFACE FacetElements_Hexahedron
 
