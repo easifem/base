@@ -5065,6 +5065,8 @@ END INTERFACE LagrangeGradientEvalAll_Hexahedron_
 ! - [test 1](|base|Hexahedron/examples/TensorProdBasisGradient_Hexahedron_test_1.F90)
 ! - [test 2](|base|Hexahedron/examples/TensorProdBasisGradient_Hexahedron_test_2.F90)
 !   with a different order in each direction
+! - [test 3](|base|Hexahedron/examples/TensorProdBasisGradient_Hexahedron_test_3.F90)
+!   with order 0 in some directions
 !
 ! See also: [[TensorProdBasisGradient_Hexahedron1_]]
 

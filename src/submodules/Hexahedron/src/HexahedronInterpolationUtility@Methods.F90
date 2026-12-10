@@ -1072,7 +1072,8 @@ q1 = q + 1
 r1 = r + 1
 ncol = p1 * q1 * r1
 
-ALLOCATE (temp(nrow, ncol))
+! temp holds the one-dimensional bases, one direction after the other
+ALLOCATE (temp(nrow, p1 + q1 + r1))
 
 o(1) = 0
 o(2) = o(1) + p1
@@ -2787,8 +2788,8 @@ dim1 = SIZE(xij, 2)
 dim2 = p1 * q1 * r1
 dim3 = 3
 
-ii = 2 * dim2
-ALLOCATE (temp(dim1, ii))
+! temp holds the one-dimensional bases, then their derivatives
+ALLOCATE (temp(dim1, 2 * (p1 + q1 + r1)))
 
 o(1) = 0
 o(2) = o(1) + p1
