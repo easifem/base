@@ -108,6 +108,8 @@ END INTERFACE VandermondeMatrix
 !
 ! @note
 ! `baseContinuity` and `baseInterpolation` do not change the result.
+! Serendipity, HDiv and HCurl bases also get the full Lagrange count.
+! For example, a quadratic serendipity quadrangle gives 9, not 8.
 ! @endnote
 !
 ! For a `Point` element the result is 1, as in `LagrangeDOF`.
@@ -155,6 +157,7 @@ END INTERFACE GetTotalDOF
 !
 ! @note
 ! `baseContinuity` and `baseInterpolation` do not change the result.
+! Serendipity, HDiv and HCurl bases also get the full Lagrange count.
 ! @endnote
 !
 ! For a `Point` element the result is 0.
