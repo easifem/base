@@ -46,7 +46,8 @@ CALL getProjectionOfdNdXt( &
   & ans=slaveC1, &
   & c=slaveElemsd%normal)
   !!
-ALLOCATE (C1(nns, nips), ans(nns, nns)); ans = 0.0_DFP
+ALLOCATE (C1(nns, nips), ans(nns, nns))
+ans = 0.0_DFP
   !!
 DO ips = 1, nips
   slaveips = quadMap(ips)
@@ -85,7 +86,8 @@ nips = SIZE(masterElemSD%dNdXt, 3)
 nns2 = SIZE(slaveElemSD%dNdXt, 1)
 nns = nns1 + nns2
   !!
-ALLOCATE (C1(nns, nips), ans(nns, nns)); ans = 0.0_DFP
+ALLOCATE (C1(nns, nips), ans(nns, nns))
+ans = 0.0_DFP
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -137,7 +139,8 @@ nips = SIZE(masterElemSD%dNdXt, 3)
 nns2 = SIZE(slaveElemSD%dNdXt, 1)
 nns = nns1 + nns2
   !!
-ALLOCATE (C1(nns, nips), ans(nns, nns)); ans = 0.0_DFP
+ALLOCATE (C1(nns, nips), ans(nns, nns))
+ans = 0.0_DFP
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -190,7 +193,8 @@ nips = SIZE(masterElemSD%dNdXt, 3)
 nns2 = SIZE(slaveElemSD%dNdXt, 1)
 nns = nns1 + nns2
   !!
-ALLOCATE (C1(nns, nips), ans(nns, nns)); ans = 0.0_DFP
+ALLOCATE (C1(nns, nips), ans(nns, nns))
+ans = 0.0_DFP
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -245,6 +249,7 @@ nns2 = SIZE(slaveElemSD%dNdXt, 1)
 nns = nns1 + nns2
   !!
 ALLOCATE (C1(nns, nips), ans(nns, nns))
+ans = 0.0_DFP
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &

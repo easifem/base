@@ -300,6 +300,7 @@ END INTERFACE FacetMatrix11
 ! Examples
 !
 ! - [test 1](|base|FacetMatrix/examples/FacetMatrix11_test_1.F90)
+! - [test 2](|base|FacetMatrix/examples/FacetMatrix11_test_2.F90)
 !
 ! See also: [[FacetMatrix11_3]], [[FacetMatrix11_4]]
 
