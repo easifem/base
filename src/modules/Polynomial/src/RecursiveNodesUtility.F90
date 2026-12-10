@@ -73,6 +73,9 @@ PUBLIC :: RecursiveNode3D_
 ! ultraspherical families. They have no default values.
 ! The Jacobi families need `alpha` and `beta`. The ultraspherical families
 ! need `lambda`. The other families ignore them.
+! For another `ipType` (for example `GaussLegendreRadau`) or a missing
+! parameter, the routine prints an error and returns no nodes, as for an
+! unknown `domain`.
 !
 ! `domain` selects the coordinates of the nodes.
 !
@@ -99,6 +102,8 @@ PUBLIC :: RecursiveNode3D_
 !   order 120
 ! - [test 4](|base|Polynomial/examples/RecursiveNode1D_test_4.F90)
 !   mixed case and unknown domain names
+! - [test 5](|base|Polynomial/examples/RecursiveNode1D_test_5.F90)
+!   unsupported `ipType` and missing parameters
 !
 ! See also: [[RecursiveNode1D_]], [[RecursiveNode2D]]
 
@@ -148,6 +153,9 @@ END INTERFACE
 ! ultraspherical families. They have no default values.
 ! The Jacobi families need `alpha` and `beta`. The ultraspherical families
 ! need `lambda`. The other families ignore them.
+! For another `ipType` (for example `GaussLegendreRadau`) or a missing
+! parameter, the routine prints an error and returns no nodes, as for an
+! unknown `domain`.
 !
 ! `domain` selects the coordinates of the nodes.
 !
@@ -222,6 +230,9 @@ END INTERFACE
 ! ultraspherical families. They have no default values.
 ! The Jacobi families need `alpha` and `beta`. The ultraspherical families
 ! need `lambda`. The other families ignore them.
+! For another `ipType` (for example `GaussLegendreRadau`) or a missing
+! parameter, the routine prints an error and returns no nodes, as for an
+! unknown `domain`.
 !
 ! `domain` selects the coordinates of the nodes.
 !
@@ -295,6 +306,9 @@ END INTERFACE
 ! ultraspherical families. They have no default values.
 ! The Jacobi families need `alpha` and `beta`. The ultraspherical families
 ! need `lambda`. The other families ignore them.
+! For another `ipType` (for example `GaussLegendreRadau`) or a missing
+! parameter, the routine prints an error and returns no nodes, as for an
+! unknown `domain`.
 !
 ! `domain` selects the coordinates of the nodes.
 !
@@ -369,6 +383,9 @@ END INTERFACE
 ! ultraspherical families. They have no default values.
 ! The Jacobi families need `alpha` and `beta`. The ultraspherical families
 ! need `lambda`. The other families ignore them.
+! For another `ipType` (for example `GaussLegendreRadau`) or a missing
+! parameter, the routine prints an error and returns no nodes, as for an
+! unknown `domain`.
 !
 ! Each node is a weighted mean of triangle nodes. The weights are the
 ! first barycentric coordinates of the 1D recursive nodes of the same
@@ -450,6 +467,9 @@ END INTERFACE
 ! ultraspherical families. They have no default values.
 ! The Jacobi families need `alpha` and `beta`. The ultraspherical families
 ! need `lambda`. The other families ignore them.
+! For another `ipType` (for example `GaussLegendreRadau`) or a missing
+! parameter, the routine prints an error and returns no nodes, as for an
+! unknown `domain`.
 !
 ! `domain` selects the coordinates of the nodes.
 !

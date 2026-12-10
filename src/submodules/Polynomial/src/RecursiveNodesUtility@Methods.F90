@@ -18,6 +18,15 @@
 SUBMODULE(RecursiveNodesUtility) Methods
 USE ErrorHandling, ONLY: ErrorMsg
 
+USE GlobalData, ONLY: Equidistance
+USE GlobalData, ONLY: GaussChebyshev
+USE GlobalData, ONLY: GaussChebyshevLobatto
+USE GlobalData, ONLY: GaussJacobi
+USE GlobalData, ONLY: GaussJacobiLobatto
+USE GlobalData, ONLY: GaussLegendre
+USE GlobalData, ONLY: GaussLegendreLobatto
+USE GlobalData, ONLY: GaussUltraspherical
+USE GlobalData, ONLY: GaussUltrasphericalLobatto
 USE GlobalData, ONLY: stderr
 
 USE IntegerUtility, ONLY: GetMultiIndices_, Size
@@ -89,6 +98,59 @@ FUNCTION IsKnownDomain(domain, routine) RESULT(ans)
 END FUNCTION IsKnownDomain
 
 !----------------------------------------------------------------------------
+!                                                             IsKnownIpType
+!----------------------------------------------------------------------------
+
+!> Returns true if `ipType` is a supported family of 1D points and the
+! parameters it needs are present: `alpha` and `beta` for the Jacobi
+! families, `lambda` for the ultraspherical families. Otherwise it
+! prints an error and returns false.
+
+FUNCTION IsKnownIpType(ipType, alpha, beta, lambda, routine) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: ipType
+  !! type of the 1D points
+  REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
+  !! Jacobi parameter
+  REAL(DFP), OPTIONAL, INTENT(IN) :: beta
+  !! Jacobi parameter
+  REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
+  !! ultraspherical parameter
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+  LOGICAL(LGT) :: ans
+  !! true if the points can be computed
+
+  SELECT CASE (ipType)
+  CASE (Equidistance, GaussLegendre, GaussLegendreLobatto, &
+        GaussChebyshev, GaussChebyshevLobatto)
+    ans = .TRUE.
+
+  CASE (GaussJacobi, GaussJacobiLobatto)
+    ans = PRESENT(alpha) .AND. PRESENT(beta)
+    IF (ans) RETURN
+    CALL ErrorMsg(msg="ipType GaussJacobi and GaussJacobiLobatto "// &
+                  "need alpha and beta.", routine=routine, &
+                  unitno=stderr, line=__LINE__, file=__FILE__)
+
+  CASE (GaussUltraspherical, GaussUltrasphericalLobatto)
+    ans = PRESENT(lambda)
+    IF (ans) RETURN
+    CALL ErrorMsg(msg="ipType GaussUltraspherical and "// &
+                  "GaussUltrasphericalLobatto need lambda.", &
+                  routine=routine, unitno=stderr, line=__LINE__, &
+                  file=__FILE__)
+
+  CASE DEFAULT
+    ans = .FALSE.
+    CALL ErrorMsg(msg="Unsupported ipType. Use Equidistance, "// &
+                  "GaussLegendre(Lobatto), GaussChebyshev(Lobatto), "// &
+                  "GaussJacobi(Lobatto) or GaussUltraspherical(Lobatto).", &
+                  routine=routine, unitno=stderr, line=__LINE__, &
+                  file=__FILE__)
+  END SELECT
+END FUNCTION IsKnownIpType
+
+!----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
@@ -119,6 +181,12 @@ IF (.NOT. IsKnownDomain(domain, "RecursiveNode1D()")) THEN
   RETURN
 END IF
 
+IF (.NOT. IsKnownIpType(ipType, alpha, beta, lambda, &
+                        "RecursiveNode1D()")) THEN
+  ALLOCATE (ans(0, 0))
+  RETURN
+END IF
+
 nrow = NumberofRows(d=1_I4B, domain=domain)
 ncol = SIZE(n=order, d=1_I4B)
 
@@ -143,6 +211,13 @@ INTEGER(I4B), ALLOCATABLE :: indices(:, :)
 REAL(DFP), ALLOCATABLE :: x(:)
 
 IF (.NOT. IsKnownDomain(domain, "RecursiveNode1D_()")) THEN
+  nrow = 0
+  ncol = 0
+  RETURN
+END IF
+
+IF (.NOT. IsKnownIpType(ipType, alpha, beta, lambda, &
+                        "RecursiveNode1D_()")) THEN
   nrow = 0
   ncol = 0
   RETURN
@@ -211,6 +286,11 @@ IF (.NOT. IsKnownDomain(domain, "RecursiveNode2D()")) THEN
   ALLOCATE (ans(0, 0))
   RETURN
 END IF
+IF (.NOT. IsKnownIpType(ipType, alpha, beta, lambda, &
+                        "RecursiveNode2D()")) THEN
+  ALLOCATE (ans(0, 0))
+  RETURN
+END IF
 nrow = NumberofRows(d=2_I4B, domain=domain)
 ncol = SIZE(n=order, d=2_I4B)
 ALLOCATE (ans(nrow, ncol))
@@ -235,6 +315,13 @@ REAL(DFP), ALLOCATABLE :: Xn(:), BX(:, :, :), bxn(:, :)
 CHARACTER(2) :: mydomain
 
 IF (.NOT. IsKnownDomain(domain, "RecursiveNode2D_()")) THEN
+  nrow = 0
+  ncol = 0
+  RETURN
+END IF
+
+IF (.NOT. IsKnownIpType(ipType, alpha, beta, lambda, &
+                        "RecursiveNode2D_()")) THEN
   nrow = 0
   ncol = 0
   RETURN
@@ -292,6 +379,11 @@ IF (.NOT. IsKnownDomain(domain, "RecursiveNode3D()")) THEN
   ALLOCATE (ans(0, 0))
   RETURN
 END IF
+IF (.NOT. IsKnownIpType(ipType, alpha, beta, lambda, &
+                        "RecursiveNode3D()")) THEN
+  ALLOCATE (ans(0, 0))
+  RETURN
+END IF
 nrow = NumberofRows(d=3_I4B, domain=domain)
 ncol = SIZE(n=order, d=3_I4B)
 ALLOCATE (ans(nrow, ncol))
@@ -316,6 +408,13 @@ REAL(DFP), ALLOCATABLE :: bxn(:, :), xn(:), bx(:, :, :, :)
 CHARACTER(2) :: mydomain
 
 IF (.NOT. IsKnownDomain(domain, "RecursiveNode3D_()")) THEN
+  nrow = 0
+  ncol = 0
+  RETURN
+END IF
+
+IF (.NOT. IsKnownIpType(ipType, alpha, beta, lambda, &
+                        "RecursiveNode3D_()")) THEN
   nrow = 0
   ncol = 0
   RETURN
