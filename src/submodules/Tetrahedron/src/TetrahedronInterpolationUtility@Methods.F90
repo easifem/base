@@ -2614,7 +2614,7 @@ END PROCEDURE TensorQuadraturePoint_Tetrahedron2
 
 MODULE PROCEDURE TensorQuadraturePoint_Tetrahedron2_
 INTEGER(I4B), PARAMETER :: nsd = 3
-REAL(DFP), PARAMETER :: one_by_8 = 1.0_DFP / 8.0_DFP
+REAL(DFP), PARAMETER :: one_by_64 = 1.0_DFP / 64.0_DFP
 
 REAL(DFP) :: areal
 
@@ -2624,10 +2624,16 @@ CHARACTER(1) :: astr
 nrow = 4
 ncol = nipsx(1) * nipsy(1) * nipsz(1)
 
+! The jacobian of the map from the biunit hexahedron (a, b, c) to the unit
+! tetrahedron is (1 - b) * (1 - c)**2 / 64. The Jacobi rules in b and c
+! include the factors (1 - b) and (1 - c)**2. With n points, the Gauss
+! rules in a and c are exact to degree 2n - 1, the Radau rule in b is exact
+! to degree 2n - 2.
+
 ! temp_q = QuadraturePoint_Hexahedron(&
 CALL QuadraturePoint_Hexahedron_(nipsx=nipsx, nipsy=nipsy, nipsz=nipsz, &
-             quadType1=GaussLegendreLobatto, quadType2=GaussJacobiRadauLeft, &
-     quadType3=GaussJacobiRadauLeft, refHexahedron="BIUNIT", alpha2=1.0_DFP, &
+             quadType1=GaussLegendre, quadType2=GaussJacobiRadauLeft, &
+     quadType3=GaussJacobi, refHexahedron="BIUNIT", alpha2=1.0_DFP, &
       beta2=0.0_DFP, alpha3=2.0_DFP, beta3=0.0_DFP, ans=ans, nrow=ii, ncol=jj)
 
 ! ans(1:nsd, :) = FromBiUnitHexahedron2UnitTetrahedron(xin=temp_q(1:3, :))
@@ -2635,7 +2641,7 @@ CALL FromBiUnitHexahedron2UnitTetrahedron_(xin=ans(1:nsd, 1:ncol), ans=ans, &
                                            nrow=ii, ncol=jj)
 
 DO CONCURRENT(ii=1:ncol)
-  ans(nrow, ii) = ans(nrow, ii) * one_by_8
+  ans(nrow, ii) = ans(nrow, ii) * one_by_64
 END DO
 
 IF (PRESENT(xij)) THEN

@@ -82,6 +82,8 @@ PUBLIC :: LagrangeEvalAll_Tetrahedron_
 PUBLIC :: QuadraturePoint_Tetrahedron
 PUBLIC :: QuadraturePoint_Tetrahedron_
 PUBLIC :: QuadratureNumber_Tetrahedron
+PUBLIC :: TensorQuadraturePoint_Tetrahedron
+PUBLIC :: TensorQuadraturePoint_Tetrahedron_
 
 PUBLIC :: RefElemDomain_Tetrahedron
 PUBLIC :: LagrangeGradientEvalAll_Tetrahedron
@@ -4396,6 +4398,15 @@ END INTERFACE QuadraturePoint_Tetrahedron_
 ! `"BIUNIT"` gives weights that sum to 4/3.
 ! Any name that does not start with `B` selects `"UNIT"`.
 !
+! Changes:
+!   - 2026-12-10: Public, with correct weights and exact for degree `order`
+!
+! Examples
+!
+! - [test 1](|base|Tetrahedron/examples/TensorQuadraturePoint_Tetrahedron_test_1.F90)
+! - [test 3](|base|Tetrahedron/examples/TensorQuadraturePoint_Tetrahedron_test_3.F90)
+!   checks the degree of exactness
+!
 ! See also: [[TensorQuadraturePoint_Tetrahedron_]],
 ! [[QuadraturePoint_Tetrahedron]]
 
@@ -4444,6 +4455,14 @@ END INTERFACE TensorQuadraturePoint_Tetrahedron
 ! `"UNIT"` gives weights that sum to 1/6.
 ! `"BIUNIT"` gives weights that sum to 4/3.
 ! Any name that does not start with `B` selects `"UNIT"`.
+!
+! Changes:
+!   - 2026-12-10: Public, with correct weights and exact for degree `order`
+!
+! Examples
+!
+! - [test 2](|base|Tetrahedron/examples/TensorQuadraturePoint_Tetrahedron_test_2.F90)
+!   also calls this form
 !
 ! See also: [[TensorQuadraturePoint_Tetrahedron]]
 
@@ -4494,6 +4513,13 @@ END INTERFACE TensorQuadraturePoint_Tetrahedron_
 ! `"UNIT"` gives weights that sum to 1/6.
 ! `"BIUNIT"` gives weights that sum to 4/3.
 ! Any name that does not start with `B` selects `"UNIT"`.
+!
+! Changes:
+!   - 2026-12-10: Public, with correct weights
+!
+! Examples
+!
+! - [test 2](|base|Tetrahedron/examples/TensorQuadraturePoint_Tetrahedron_test_2.F90)
 !
 ! See also: [[TensorQuadraturePoint_Tetrahedron_]],
 ! [[QuadraturePoint_Tetrahedron]]
@@ -4550,6 +4576,14 @@ END INTERFACE TensorQuadraturePoint_Tetrahedron
 ! `"UNIT"` gives weights that sum to 1/6.
 ! `"BIUNIT"` gives weights that sum to 4/3.
 ! Any name that does not start with `B` selects `"UNIT"`.
+!
+! Changes:
+!   - 2026-12-10: Public, with correct weights
+!
+! Examples
+!
+! - [test 2](|base|Tetrahedron/examples/TensorQuadraturePoint_Tetrahedron_test_2.F90)
+!   also calls this form
 !
 ! See also: [[TensorQuadraturePoint_Tetrahedron]]
 
