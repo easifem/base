@@ -318,16 +318,23 @@ END INTERFACE FacetElements_Quadrangle
 ! Each edge stores `nsd` as its spatial dimension.
 ! The edges follow the default edge connectivity of this module.
 ! See [[GetEdgeConnectivity_Quadrangle]].
+! The last topology entry of each edge lists all nodes of the edge.
+! The two end nodes come first, then the interior nodes.
 !
 ! @note
 ! The caller must allocate `ans` with at least four entries.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: The last topology entry includes the interior nodes
 !
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/FacetElements_Quadrangle_test_1.F90)
 ! - [test 2](|base|Quadrangle/examples/FacetElements_Quadrangle_test_2.F90)
 !   compares this routine with [[FacetElements_Quadrangle1]]
+! - [test 3](|base|Quadrangle/examples/FacetElements_Quadrangle_test_3.F90)
+!   for the orders 1 and 3
 !
 ! See also: [[FacetElements_Quadrangle1]], [[FacetTopology_Quadrangle]]
 

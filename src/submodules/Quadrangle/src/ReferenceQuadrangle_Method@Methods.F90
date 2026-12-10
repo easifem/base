@@ -293,8 +293,8 @@ DO ii = 1, 4
                                              name=TypeElemNameOpt%Point)
   END DO
 
-  ans(ii)%topology(order + 2) = Referencetopology(nptrs=edgeCon(1:2, ii), &
-                                                  name=ans(ii)%name)
+  ans(ii)%topology(order + 2) = Referencetopology( &
+                         nptrs=edgeCon(1:order + 1, ii), name=ans(ii)%name)
 
 END DO
 
