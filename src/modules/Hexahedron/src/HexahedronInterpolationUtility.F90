@@ -2022,14 +2022,15 @@ END INTERFACE OrthogonalBasis_Hexahedron_
 ! Each factor has the polynomial family set by `basisType1`,
 ! `basisType2` and `basisType3`.
 !
-! @warning
-! The result has `SIZE(x) * SIZE(y)` rows, not one row per grid point.
-! Use [[TensorProdBasis_Hexahedron2_]] when `SIZE(z)` is larger than 1.
-! @endwarning
+! Changes:
+!   - 2026-12-10: The result has one row per grid point. Before, it had
+!     only `SIZE(x) * SIZE(y)` rows.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/TensorProdBasis_Hexahedron_test_1.F90)
+! - [test 3](|base|Hexahedron/examples/TensorProdBasis_Hexahedron_test_3.F90)
+!   with a grid of points
 !
 ! See also: [[TensorProdBasis_Hexahedron1]]
 
@@ -2058,8 +2059,9 @@ INTERFACE TensorProdBasis_Hexahedron
     !! parameters for the y direction, used as `alpha1`, `beta1`, `lambda1`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha3, beta3, lambda3
     !! parameters for the z direction, used as `alpha1`, `beta1`, `lambda1`
-    REAL(DFP) :: ans(SIZE(x) * SIZE(y), (p + 1) * (q + 1) * (r + 1))
-    !! tensor basis, one column per basis function
+    REAL(DFP) :: ans(SIZE(x) * SIZE(y) * SIZE(z), (p + 1) * (q + 1) * (r + 1))
+    !! tensor basis, one row per grid point and one column per basis
+    !! function
   END FUNCTION TensorProdBasis_Hexahedron2
 END INTERFACE TensorProdBasis_Hexahedron
 
