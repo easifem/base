@@ -2222,16 +2222,15 @@ END INTERFACE
 ! to one. The routine does not check this.
 ! @endnote
 !
-! @warning
-! The loops over the functions use `ps1` as the order of every facet.
-! `ps2`, `ps3` and `ps4` only change the number of columns of `ans`.
-! Pass the same order in all four arguments.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Each facet uses its own order
 !
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/BarycentricFacetBasis_Tetrahedron_test_1.F90)
 ! - [test 2](|base|Tetrahedron/examples/BarycentricFacetBasis_Tetrahedron_test_2.F90)
+! - [test 3](|base|Tetrahedron/examples/BarycentricFacetBasis_Tetrahedron_test_3.F90)
+!   with a different order on each facet
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron_]],
 ! [[BarycentricFacetBasis_Tetrahedron2]]
@@ -2284,11 +2283,8 @@ END INTERFACE
 ! `SIZE(lambda, 2)` rows and `ncol` columns.
 ! @endnote
 !
-! @warning
-! The loops over the functions use `ps1` as the order of every facet.
-! `ps2`, `ps3` and `ps4` only change `ncol`.
-! Pass the same order in all four arguments.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Each facet uses its own order
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron]]
 
@@ -2331,11 +2327,8 @@ END INTERFACE
 ! The result has one row per point and one column per facet function.
 ! Each facet of order `ps` has `(ps - 1) * (ps - 2) / 2` functions.
 !
-! @warning
-! The loops over the functions use `ps1` as the order of every facet.
-! `ps2`, `ps3` and `ps4` only change the number of columns of `ans`.
-! Pass the same order in all four arguments.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Each facet uses its own order
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron]]
 
@@ -2364,7 +2357,8 @@ INTERFACE
     !! The rows form six blocks of one row per point. The blocks hold
     !! `lambda2-lambda1`, `lambda3-lambda1`, `lambda4-lambda1`,
     !! `lambda3-lambda2`, `lambda4-lambda2` and `lambda4-lambda3`.
-    !! The second index must run at least from 0 to `ps1 - 2`.
+    !! The second index must run at least from 0 to the largest facet
+    !! order minus 2.
     REAL(DFP) :: ans( &
       & SIZE(lambda, 2), &
       &   (ps1 - 1) * (ps1 - 2) / 2  &
@@ -2394,11 +2388,8 @@ END INTERFACE
 ! The routine does not check this.
 ! @endwarning
 !
-! @warning
-! The loops over the functions use `ps1` as the order of every facet.
-! `ps2`, `ps3` and `ps4` only change `ncol`.
-! Pass the same order in all four arguments.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Each facet uses its own order
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron2]]
 
@@ -2421,7 +2412,8 @@ INTERFACE
     !! The rows form six blocks of one row per point. The blocks hold
     !! `lambda2-lambda1`, `lambda3-lambda1`, `lambda4-lambda1`,
     !! `lambda3-lambda2`, `lambda4-lambda2` and `lambda4-lambda3`.
-    !! The second index must run at least from 0 to `ps1 - 2`.
+    !! The second index must run at least from 0 to the largest facet
+    !! order minus 2.
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! facet basis values, one row per point and one column per function
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
@@ -2755,11 +2747,6 @@ END INTERFACE
 !
 ! The routine spells `Heirarchical` as shown. Use that spelling in calls.
 !
-! @warning
-! The facet modes use `ps1` as the order of every facet.
-! Pass the same order in `ps1`, `ps2`, `ps3` and `ps4`.
-! @endwarning
-!
 ! Returns:
 !   ans : REAL(DFP) - basis values, one row per point and one column per
 !   mode. The number of columns follows the formula below.
@@ -2838,11 +2825,6 @@ END INTERFACE BarycentricHeirarchicalBasis_Tetrahedron
 ! @warning
 ! `ans` must have at least `nrow` rows and `ncol` columns.
 ! The routine does not check this.
-! @endwarning
-!
-! @warning
-! The facet modes use `ps1` as the order of every facet.
-! Pass the same order in `ps1`, `ps2`, `ps3` and `ps4`.
 ! @endwarning
 !
 ! Formula:
@@ -3545,11 +3527,6 @@ END INTERFACE
 !
 ! The routine spells `Heirarchical` as shown. Use that spelling in calls.
 !
-! @warning
-! The facet modes use `ps1` as the order of every facet.
-! Pass the same order in `ps1`, `ps2`, `ps3` and `ps4`.
-! @endwarning
-!
 ! Returns:
 !   ans : REAL(DFP) - basis values, one row per point and one column per
 !   mode. The number of columns follows the formula below.
@@ -3631,11 +3608,6 @@ END INTERFACE HeirarchicalBasis_Tetrahedron
 ! 3. Cell modes exist only if `order` is 4 or more.
 !
 ! The routine spells `Heirarchical` as shown. Use that spelling in calls.
-!
-! @warning
-! The facet modes use `ps1` as the order of every facet.
-! Pass the same order in `ps1`, `ps2`, `ps3` and `ps4`.
-! @endwarning
 !
 ! @warning
 ! `ans` must have at least `nrow` rows and `ncol` columns.

@@ -1534,7 +1534,8 @@ MODULE PROCEDURE BarycentricFacetBasis_Tetrahedron2_
 REAL(DFP) :: temp(SIZE(lambda, 2))
 INTEGER(I4B) :: i1, i2
 INTEGER(I4B) :: i21(2), i31(2), i41(2), i32(2), i42(2), i43(2)
-INTEGER(I4B) :: facetConn(3, 4), fid, n1, n2, cnt, indx1(2, 4), indx2(2, 4)
+INTEGER(I4B) :: facetConn(3, 4), fid, n1, n2, cnt, indx1(2, 4), &
+                indx2(2, 4), ps(4)
 
 nrow = SIZE(lambda, 2)
 ncol = (ps1 - 1) * (ps1 - 2) / 2 + (ps2 - 1) * (ps2 - 2) / 2 &
@@ -1564,14 +1565,15 @@ indx2(1:2, 4) = i42
 i2 = 0
 cnt = 0
 
-!! Face1
+ps(1:4) = [ps1, ps2, ps3, ps4]
+
 DO fid = 1, SIZE(facetConn, 2)
   temp(1:nrow) = lambda(facetConn(1, fid), 1:nrow) &
                  * lambda(facetConn(2, fid), 1:nrow) &
                  * lambda(facetConn(3, fid), 1:nrow)
 
-  DO n1 = 1, ps1 - 1
-    DO n2 = 1, ps1 - 1 - n1
+  DO n1 = 1, ps(fid) - 1
+    DO n2 = 1, ps(fid) - 1 - n1
       cnt = cnt + 1
       ans(1:nrow, cnt) = temp &
                          * phi(indx1(1, fid):indx1(2, fid), n1 - 1) &
