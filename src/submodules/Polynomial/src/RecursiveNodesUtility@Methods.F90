@@ -71,17 +71,21 @@ END PROCEDURE RecursiveNode1D
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE RecursiveNode1D_
-INTEGER(I4B), PARAMETER :: d = 1_I4B, max_order = 99_I4B
+INTEGER(I4B), PARAMETER :: d = 1_I4B
 INTEGER(I4B) :: jj, tsize, i1, i2, aint, bint
-REAL(DFP) :: avar, x(max_order + 1), xij(2, 1)
+REAL(DFP) :: avar, xij(2, 1)
 LOGICAL(LGT) :: isdomain
 CHARACTER(2) :: mydomain
 
 INTEGER(I4B), ALLOCATABLE :: indices(:, :)
+REAL(DFP), ALLOCATABLE :: x(:)
 
 isdomain = PRESENT(domain)
 mydomain = "BA"
 IF (isdomain) mydomain = domain(1:2)
+
+! The work array grows with order, so there is no upper limit.
+ALLOCATE (x(order + 1))
 
 xij(1, 1) = 0.0_DFP
 xij(2, 1) = 1.0_DFP
@@ -127,7 +131,7 @@ CASE default
 
 END SELECT
 
-DEALLOCATE (indices)
+DEALLOCATE (indices, x)
 
 END PROCEDURE RecursiveNode1D_
 
@@ -150,15 +154,13 @@ END PROCEDURE RecursiveNode2D
 
 MODULE PROCEDURE RecursiveNode2D_
 INTEGER(I4B), PARAMETER :: d = 2_I4B, dp1 = 3_I4B
-INTEGER(I4B), PARAMETER :: max_order = 100 !! max_order + 1
 
 INTEGER(I4B) :: aindx(dp1), indx(d), aint, bint, jj, ii
 
-REAL(DFP) :: xi, xt, b(dp1), bs(d), Xn(max_order), &
-             BX(d, max_order, max_order), xij(dp1, 1), &
-             bxn(d, max_order)
+REAL(DFP) :: xi, xt, b(dp1), bs(d), xij(dp1, 1)
 
 INTEGER(I4B), ALLOCATABLE :: indices(:, :)
+REAL(DFP), ALLOCATABLE :: Xn(:), BX(:, :, :), bxn(:, :)
 
 CHARACTER(2) :: mydomain
 LOGICAL(LGT) :: isdomain
@@ -169,6 +171,9 @@ mydomain = "BA"; IF (isdomain) mydomain = UpperCase(domain(1:2))
 nrow = d + 1
 ncol = SIZE(n=order, d=d)
 ALLOCATE (indices(nrow, ncol))
+
+! The work arrays grow with order, so there is no upper limit.
+ALLOCATE (Xn(order + 1), BX(d, order + 1, order + 1), bxn(d, order + 1))
 
 CALL BarycentericNodeFamily1D(order=order, ipType=ipType, ans=BX, &
                               Xn=Xn, alpha=alpha, beta=beta, lambda=lambda, &
@@ -200,7 +205,7 @@ DO jj = 1, ncol
 
 END DO
 
-IF (ALLOCATED(indices)) DEALLOCATE (indices)
+DEALLOCATE (indices, Xn, BX, bxn)
 END PROCEDURE RecursiveNode2D_
 
 !----------------------------------------------------------------------------
@@ -221,15 +226,14 @@ END PROCEDURE RecursiveNode3D
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE RecursiveNode3D_
-INTEGER(I4B), PARAMETER :: d = 3_I4B, dp1 = 4_I4B, max_order = 26
+INTEGER(I4B), PARAMETER :: d = 3_I4B, dp1 = 4_I4B
 
 INTEGER(I4B) :: jj, ii, aint, bint, aindx(dp1), indx(d)
 
-REAL(DFP) :: xi, xt, b(dp1), bs(d), xn(max_order), &
-             bx(d, max_order, max_order, max_order), xij(dp1, 1)
+REAL(DFP) :: xi, xt, b(dp1), bs(d), xij(dp1, 1)
 
 INTEGER(I4B), ALLOCATABLE :: indices(:, :)
-REAL(DFP), ALLOCATABLE :: bxn(:, :)
+REAL(DFP), ALLOCATABLE :: bxn(:, :), xn(:), bx(:, :, :, :)
 
 CHARACTER(2) :: mydomain
 LOGICAL(LGT) :: isdomain
@@ -240,6 +244,9 @@ mydomain = "BA"; IF (isdomain) mydomain = UpperCase(domain(1:2))
 nrow = d + 1
 ncol = SIZE(n=order, d=d)
 ALLOCATE (indices(nrow, ncol), bxn(d, ncol))
+
+! The work arrays grow with order, so there is no upper limit.
+ALLOCATE (xn(order + 1), bx(d, order + 1, order + 1, order + 1))
 
 CALL BarycentericNodeFamily2D(order=order, ipType=ipType, ans=bx, Xn=Xn, &
               alpha=alpha, beta=beta, lambda=lambda, indices=indices, bxn=bxn)
@@ -272,8 +279,7 @@ DO jj = 1, ncol
 
 END DO
 
-IF (ALLOCATED(indices)) DEALLOCATE (indices)
-IF (ALLOCATED(bxn)) DEALLOCATE (bxn)
+DEALLOCATE (indices, bxn, xn, bx)
 
 END PROCEDURE RecursiveNode3D_
 

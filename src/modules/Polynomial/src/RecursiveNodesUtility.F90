@@ -34,8 +34,8 @@
 ! The helpers that map coordinates between domains are private.
 !
 ! @note
-! The work arrays have a fixed size. The line and triangle routines accept
-! `order` up to 99. The tetrahedron routines accept `order` up to 25.
+! The work arrays are allocated from `order`, so `order` has no upper
+! limit.
 ! @endnote
 
 MODULE RecursiveNodesUtility
@@ -81,10 +81,6 @@ PUBLIC :: RecursiveNode3D_
 ! - `"BIUNIT"` gives one row on (-1, 1).
 ! - `"EQUILATERAL"` gives the same row as `"BIUNIT"`.
 !
-! @note
-! `order` must not exceed 99. The internal work arrays have a fixed size.
-! @endnote
-!
 ! Returns:
 !   ans : REAL(DFP) - nodes, one per column
 !
@@ -95,6 +91,8 @@ PUBLIC :: RecursiveNode3D_
 !
 ! - [test 1](|base|Polynomial/examples/RecursiveNode1D_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/RecursiveNode1D_test_2.F90)
+! - [test 3](|base|Polynomial/examples/RecursiveNode1D_test_3.F90)
+!   order 120
 !
 ! See also: [[RecursiveNode1D_]], [[RecursiveNode2D]]
 
@@ -102,7 +100,7 @@ INTERFACE
   MODULE FUNCTION RecursiveNode1D(order, ipType, domain, alpha, beta, &
                                   lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the nodes, from 0 to 99
+    !! order of the nodes, 0 or larger
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of the one-dimensional points: `Equidistance`,
     !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
@@ -151,10 +149,6 @@ END INTERFACE
 ! - `"BIUNIT"` gives one row on (-1, 1).
 ! - `"EQUILATERAL"` gives the same row as `"BIUNIT"`.
 !
-! @note
-! `order` must not exceed 99. The internal work arrays have a fixed size.
-! @endnote
-!
 ! @warning
 ! `ans` must hold at least `nrow` rows and `ncol` columns. The routine
 ! does not check this.
@@ -173,7 +167,7 @@ INTERFACE
   MODULE SUBROUTINE RecursiveNode1D_(order, ipType, domain, alpha, beta, &
                                      lambda, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the nodes, from 0 to 99
+    !! order of the nodes, 0 or larger
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of the one-dimensional points: `Equidistance`,
     !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
@@ -223,10 +217,6 @@ END INTERFACE
 !
 ! The equilateral triangle has side 2 and its centroid at the origin.
 !
-! @note
-! `order` must not exceed 99. The internal work arrays have a fixed size.
-! @endnote
-!
 ! Returns:
 !   ans : REAL(DFP) - nodes, one per column
 !
@@ -237,6 +227,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/RecursiveNode2D_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/RecursiveNode2D_test_2.F90)
+! - [test 3](|base|Polynomial/examples/RecursiveNode2D_test_3.F90)
+!   order 100
 !
 ! See also: [[RecursiveNode2D_]], [[RecursiveNode1D]], [[RecursiveNode3D]]
 
@@ -244,7 +236,7 @@ INTERFACE
   MODULE FUNCTION RecursiveNode2D(order, ipType, domain, alpha, beta, &
                                   lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the nodes, from 0 to 99
+    !! order of the nodes, 0 or larger
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of the one-dimensional points: `Equidistance`,
     !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
@@ -293,10 +285,6 @@ END INTERFACE
 !
 ! The equilateral triangle has side 2 and its centroid at the origin.
 !
-! @note
-! `order` must not exceed 99. The internal work arrays have a fixed size.
-! @endnote
-!
 ! @warning
 ! `ans` must hold at least `nrow` rows and `ncol` columns. The routine
 ! does not check this.
@@ -315,7 +303,7 @@ INTERFACE
   MODULE SUBROUTINE RecursiveNode2D_(order, ipType, ans, nrow, ncol, &
                                      domain, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the nodes, from 0 to 99
+    !! order of the nodes, 0 or larger
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of the one-dimensional points: `Equidistance`,
     !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
@@ -365,10 +353,6 @@ END INTERFACE
 !
 ! The equilateral tetrahedron has side 2 and its centroid at the origin.
 !
-! @note
-! `order` must not exceed 25. The internal work arrays have a fixed size.
-! @endnote
-!
 ! Returns:
 !   ans : REAL(DFP) - nodes, one per column
 !
@@ -379,6 +363,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/RecursiveNode3D_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/RecursiveNode3D_test_2.F90)
+! - [test 3](|base|Polynomial/examples/RecursiveNode3D_test_3.F90)
+!   order 26
 !
 ! See also: [[RecursiveNode3D_]], [[RecursiveNode2D]]
 
@@ -386,7 +372,7 @@ INTERFACE
   MODULE FUNCTION RecursiveNode3D(order, ipType, domain, alpha, beta, &
                                   lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the nodes, from 0 to 25
+    !! order of the nodes, 0 or larger
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of the one-dimensional points: `Equidistance`,
     !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
@@ -435,10 +421,6 @@ END INTERFACE
 !
 ! The equilateral tetrahedron has side 2 and its centroid at the origin.
 !
-! @note
-! `order` must not exceed 25. The internal work arrays have a fixed size.
-! @endnote
-!
 ! @warning
 ! `ans` must hold at least `nrow` rows and `ncol` columns. The routine
 ! does not check this.
@@ -457,7 +439,7 @@ INTERFACE
   MODULE SUBROUTINE RecursiveNode3D_(order, ipType, ans, nrow, ncol, &
                                      domain, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the nodes, from 0 to 25
+    !! order of the nodes, 0 or larger
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of the one-dimensional points: `Equidistance`,
     !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
