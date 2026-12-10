@@ -1354,13 +1354,11 @@ END INTERFACE LagrangeCoeff_Tetrahedron_
 ! degree `order`. That is `LagrangeDOF_Tetrahedron(order)`.
 !
 ! @note
-! For the orthogonal basis, always pass `refTetrahedron`. The default
-! `"UNIT"` does not apply to this case.
-! @endnote
-!
-! @note
 ! `alpha`, `beta` and `lambda` are not used.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: The default `"UNIT"` also applies to the orthogonal basis
 !
 ! Formula:
 !   $$ V C = I, \quad \ell_j(x) = \sum_k C_{kj} m_k(x) $$
@@ -1368,6 +1366,7 @@ END INTERFACE LagrangeCoeff_Tetrahedron_
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/LagrangeCoeff_Tetrahedron__test_1.F90) with monomials
+! - [test 2](|base|Tetrahedron/examples/LagrangeCoeff_Tetrahedron__test_2.F90) with the orthogonal basis
 !
 ! See also: [[LagrangeCoeff_Tetrahedron4]]
 

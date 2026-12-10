@@ -622,8 +622,8 @@ CASE (Heirarchical)
 CASE DEFAULT
   aname = Input(default="UNIT", option=refTetrahedron)
 
-  ans(1:nrow, 1:ncol) = OrthogonalBasis_Tetrahedron(order=order, &
-                                       xij=xij, refTetrahedron=refTetrahedron)
+  ans(1:nrow, 1:ncol) = OrthogonalBasis_Tetrahedron(order=order, xij=xij, &
+                                                    refTetrahedron=aname)
 
 END SELECT
 
