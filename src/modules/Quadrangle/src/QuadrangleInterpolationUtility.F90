@@ -2542,9 +2542,15 @@ END INTERFACE
 ! `(p + 1, q + 1)` and corner 4 is `(1, q + 1)`.
 ! The first vertex written is the corner `startNode`.
 !
+! If `p` or `q` is 0, the grid is a single row or column.
+! The points then keep their order in the grid, and `startNode` has no
+! effect.
+!
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/IJ2VEFC_Quadrangle_AntiClockwise_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/IJ2VEFC_Quadrangle_AntiClockwise_test_2.F90)
+!   covers `p = 0`, `q = 0`, and interior grids of this kind
 !
 ! See also: [[IJ2VEFC_Quadrangle_Clockwise]],
 ! [[IJ2VEFC_Quadrangle]]

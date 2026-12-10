@@ -348,6 +348,26 @@ IF (isok) THEN
   RETURN
 END IF
 
+! INFO: This case is p = 0 and q .GE. 1
+abool = (p .EQ. 0) .AND. (q .GE. 1)
+IF (abool) THEN
+  DO jj = 1, q + 1
+    temp(1, jj) = xi(1, jj)
+    temp(2, jj) = eta(1, jj)
+  END DO
+  RETURN
+END IF
+
+! INFO: This case is q = 0 and p .GE. 1
+abool = (q .EQ. 0) .AND. (p .GE. 1)
+IF (abool) THEN
+  DO ii = 1, p + 1
+    temp(1, ii) = xi(ii, 1)
+    temp(2, ii) = eta(ii, 1)
+  END DO
+  RETURN
+END IF
+
 ij(1:2, 1) = [1, 1]
 ij(1:2, 2) = [p + 1, 1]
 ij(1:2, 3) = [p + 1, q + 1]
@@ -366,17 +386,6 @@ IF (isok) THEN
 
   abool = (p .EQ. 1) .AND. (q .EQ. 1)
   IF (abool) RETURN
-
-ELSE
-
-  DO ii = 1, MIN(p, 1) + 1
-    DO jj = 1, MIN(q, 1) + 1
-      cnt = cnt + 1
-      temp(1:2, cnt) = [&
-        & xi(ij(1, cnt), ij(2, cnt)), &
-        & eta(ij(1, cnt), ij(2, cnt))]
-    END DO
-  END DO
 END IF
 
 IF (ALL([p, q] .GE. 1_I4B)) THEN
