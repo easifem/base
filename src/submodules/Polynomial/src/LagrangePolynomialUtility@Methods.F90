@@ -420,10 +420,11 @@ SELECT CASE (topo)
 
 CASE (Point)
 
+  ! A point has one interpolation point: the first column of xij.
   IF (PRESENT(xij)) THEN
     nrow = SIZE(xij, 1)
-    ncol = SIZE(xij, 2)
-    ans(1:nrow, 1:ncol) = xij(1:nrow, 1:ncol)
+    ncol = 1
+    ans(1:nrow, 1) = xij(1:nrow, 1)
     RETURN
   END IF
 

@@ -545,6 +545,11 @@ END INTERFACE
 ! prints an error message and returns a 0 by 0 array.
 ! @endnote
 !
+! @note
+! A point element has one point, the first column of `xij`.
+! Without `xij`, the result for a point is a 0 by 0 array.
+! @endnote
+!
 ! Returns:
 !   ans : REAL(DFP), ALLOCATABLE(:, :) - points, one per column
 !
@@ -553,6 +558,8 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/InterpolationPoint_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/InterpolationPoint_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/InterpolationPoint_test_3.F90)
+! - [test 4](|base|Polynomial/examples/InterpolationPoint_test_4.F90)
+!   point element
 !
 ! See also: [[InterpolationPoint_]], [[EquidistancePoint]]
 
@@ -624,12 +631,20 @@ END INTERFACE
 ! prints an error message and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
+! @note
+! A point element has one point. The routine sets `ncol` to 1 and
+! copies only the first column of `xij`.
+! Without `xij`, it sets `nrow` and `ncol` to 0.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/InterpolationPoint__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/InterpolationPoint__test_2.F90)
 ! - [test 3](|base|Polynomial/examples/InterpolationPoint_test_3.F90)
 !   pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/InterpolationPoint_test_4.F90)
+!   point element
 !
 ! See also: [[InterpolationPoint]], [[EquidistancePoint_]]
 
