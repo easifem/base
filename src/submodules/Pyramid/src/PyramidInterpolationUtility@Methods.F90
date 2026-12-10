@@ -78,7 +78,7 @@ END PROCEDURE LagrangeDOF_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeInDOF_Pyramid
-ans = (order - 1) * (order - 2) * (2 * order - 3) / 6
+ans = MAX(0_I4B, (order - 1) * (order - 2) * (2 * order - 3) / 6_I4B)
 END PROCEDURE LagrangeInDOF_Pyramid
 
 !----------------------------------------------------------------------------
@@ -94,7 +94,7 @@ END PROCEDURE GetTotalDOF_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetTotalInDOF_Pyramid
-ans = (order - 1) * (order - 2) * (2 * order - 3) / 6
+ans = LagrangeInDOF_Pyramid(order=order)
 END PROCEDURE GetTotalInDOF_Pyramid
 
 !----------------------------------------------------------------------------

@@ -20,8 +20,11 @@
 ! summary: This module contains methods for [[ReferencePyramid_]]
 
 MODULE ReferencePyramid_Method
-USE GlobalData
-USE BaseType
+USE BaseType, ONLY: ReferenceElement_
+USE BaseType, ONLY: ReferencePyramid_
+USE BaseType, ONLY: ReferenceTopology_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: Initiate

@@ -23,6 +23,18 @@ SUBMODULE(ReferencePyramid_Method) Methods
 USE ArangeUtility
 USE ApproxUtility
 USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: Line2
+USE GlobalData, ONLY: Point
+USE GlobalData, ONLY: Pyramid
+USE GlobalData, ONLY: Pyramid13
+USE GlobalData, ONLY: Pyramid14
+USE GlobalData, ONLY: Pyramid5
+USE GlobalData, ONLY: Quadrangle4
+USE GlobalData, ONLY: Quadrangle8
+USE GlobalData, ONLY: Quadrangle9
+USE GlobalData, ONLY: stderr
+USE GlobalData, ONLY: Triangle3
+USE GlobalData, ONLY: Triangle6
 USE PyramidInterpolationUtility, ONLY: FacetConnectivity_Pyramid
 USE StringUtility
 USE ReferenceElement_Method

@@ -16,7 +16,9 @@
 !
 
 MODULE PyramidInterpolationUtility
-USE GlobalData
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 USE String_Class, ONLY: String
 IMPLICIT NONE
 PRIVATE
@@ -98,10 +100,16 @@ END INTERFACE
 !
 ! The result uses the Lagrange formula. It does not depend on
 ! `baseContinuity` and `baseInterpolation`.
+! The result is 0 for `order` 2 or less.
+!
+! Changes:
+!   - 2026-12-10: Returns 0 instead of -1 for `order` 0
 !
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/LagrangeDOF_Pyramid_test_1.F90)
+! - [test 1](|base|Pyramid/examples/LagrangeInDOF_Pyramid_test_1.F90)
+!   with order 0
 !
 ! See also: [[GetTotalDOF_Pyramid]], [[LagrangeInDOF_Pyramid]]
 
@@ -294,19 +302,18 @@ END INTERFACE
 ! of the given `order` that lie inside the Pyramid. DOF on its vertices,
 ! edges and faces are not counted.
 !
-! The result is 0 for `order` 1 and 2.
+! The result is 0 for `order` 2 or less.
+! The formula holds for `order` 1 and above.
 !
-! @note
-! The routine does not check `order`. The formula gives -1 for
-! `order` 0.
-! @endnote
+! Changes:
+!   - 2026-12-10: Returns 0 instead of -1 for `order` 0
 !
 ! Formula:
 !   $$ \frac{(p-1)(p-2)(2p-3)}{6} $$
 !
 ! Examples
 !
-! - [test 1](|base|Pyramid/examples/LagrangeDOF_Pyramid_test_1.F90)
+! - [test 1](|base|Pyramid/examples/LagrangeInDOF_Pyramid_test_1.F90)
 !
 ! See also: [[LagrangeDOF_Pyramid]]
 
@@ -1072,7 +1079,7 @@ INTERFACE LagrangeEvalAll_Pyramid
     !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if true, the routine computes `coeff`
     !! if false, the routine uses the `coeff` you pass
     !! default is true
@@ -1138,7 +1145,7 @@ INTERFACE LagrangeEvalAll_Pyramid_
     !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if true, the routine computes `coeff`
     !! if false, the routine uses the `coeff` you pass
     !! default is true
@@ -1206,7 +1213,7 @@ INTERFACE LagrangeEvalAll_Pyramid
     !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if true, the routine computes `coeff`
     !! if false, the routine uses the `coeff` you pass
     !! default is true
@@ -1273,7 +1280,7 @@ INTERFACE LagrangeEvalAll_Pyramid_
     !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if true, the routine computes `coeff`
     !! if false, the routine uses the `coeff` you pass
     !! default is true
@@ -1341,7 +1348,7 @@ INTERFACE LagrangeGradientEvalAll_Pyramid
     !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if true, the routine computes `coeff`
     !! if false, the routine uses the `coeff` you pass
     !! default is true
@@ -1413,7 +1420,7 @@ INTERFACE LagrangeGradientEvalAll_Pyramid_
     !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! if true, the routine computes `coeff`
     !! if false, the routine uses the `coeff` you pass
     !! default is true
