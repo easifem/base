@@ -188,7 +188,8 @@ MODULE PROCEDURE QuadraturePoint_Triangle1
 INTEGER(I4B) :: nrow, ncol
 LOGICAL(LGT) :: abool
 
-ncol = QuadratureNumberTriangleSolin(order=order)
+! this includes the tensor-product rule, used if Solin has no rule
+ncol = QuadratureNumber_Triangle(order=order, quadType=quadType)
 
 nrow = 2_I4B
 abool = PRESENT(xij)
