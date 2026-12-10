@@ -368,7 +368,7 @@ END INTERFACE LagrangeVandermonde_
 ! The routine writes only the leading `nrow` by `ncol` block of `ans`.
 !
 ! The number of coordinates is `SIZE(degree, 2)`. It must be 1, 2 or 3.
-! For any other value `ncol` is 0 and `ans` is unchanged.
+! For any other value `ncol` is 0 and the routine does not change `ans`.
 ! This happens for the empty table of an unknown element type.
 !
 ! @note
@@ -1309,8 +1309,10 @@ INTERFACE LagrangeEvalAll
     !! Reference domain, `"UNIT"` or `"BIUNIT"`.
     !! Triangle, tetrahedron, prism and pyramid use it.
     !! Other elements ignore it.
-    REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
+    REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! Coefficients of the Lagrange polynomials.
+    !! It needs at least `SIZE(xij, 2)` rows and columns.
+    !! The routine uses the leading `SIZE(xij, 2)` square block.
     !! The routine writes it when `firstCall` is true.
     !! It reads it otherwise.
     LOGICAL(LGT), OPTIONAL :: firstCall
@@ -1382,6 +1384,8 @@ END INTERFACE LagrangeEvalAll
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeGradientEvalAll__test_2.F90)
+!   builds a `coeff` array larger than needed
 ! - [test 4](|base|Polynomial/examples/LagrangeEvalAll_test_4.F90)
 !   point
 !
@@ -1417,6 +1421,7 @@ INTERFACE LagrangeEvalAll_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! Coefficients of the Lagrange polynomials.
     !! It needs at least `SIZE(xij, 2)` rows and columns.
+    !! The routine uses the leading `SIZE(xij, 2)` square block.
     !! The routine writes it when `firstCall` is true.
     !! It reads it otherwise.
     LOGICAL(LGT), OPTIONAL :: firstCall
@@ -1491,6 +1496,8 @@ END INTERFACE LagrangeEvalAll_
 !   prism and pyramid, not supported yet
 ! - [test 4](|base|Polynomial/examples/LagrangeGradientEvalAll_test_4.F90)
 !   point
+! - [test 2](|base|Polynomial/examples/LagrangeGradientEvalAll__test_2.F90)
+!   of `LagrangeGradientEvalAll_`, reuse of a larger `coeff` array
 !
 ! See also: [[LagrangeGradientEvalAll1_]], [[LagrangeEvalAll1]],
 ! [[LagrangeCoeff]]
@@ -1514,8 +1521,10 @@ INTERFACE LagrangeGradientEvalAll
     !! Reference domain, `"UNIT"` or `"BIUNIT"`.
     !! Triangle, tetrahedron, prism and pyramid use it.
     !! Other elements ignore it.
-    REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
+    REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! Coefficients of the Lagrange polynomials.
+    !! It needs at least `SIZE(xij, 2)` rows and columns.
+    !! The routine uses the leading `SIZE(xij, 2)` square block.
     !! The routine writes it when `firstCall` is true.
     !! It reads it otherwise.
     LOGICAL(LGT), OPTIONAL :: firstCall
@@ -1593,6 +1602,8 @@ END INTERFACE LagrangeGradientEvalAll
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeGradientEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeGradientEvalAll__test_2.F90)
+!   reuse of a `coeff` array larger than needed
 ! - [test 4](|base|Polynomial/examples/LagrangeGradientEvalAll_test_4.F90)
 !   point
 !
@@ -1629,8 +1640,10 @@ INTERFACE LagrangeGradientEvalAll_
     !! Reference domain, `"UNIT"` or `"BIUNIT"`.
     !! Triangle, tetrahedron, prism and pyramid use it.
     !! Other elements ignore it.
-    REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
+    REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! Coefficients of the Lagrange polynomials.
+    !! It needs at least `SIZE(xij, 2)` rows and columns.
+    !! The routine uses the leading `SIZE(xij, 2)` square block.
     !! The routine writes it when `firstCall` is true.
     !! It reads it otherwise.
     LOGICAL(LGT), OPTIONAL :: firstCall

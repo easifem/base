@@ -857,10 +857,11 @@ END PROCEDURE LagrangeGradientEvalAll1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeGradientEvalAll1_
-INTEGER(I4B) :: topo
+INTEGER(I4B) :: topo, n
 
+n = SIZE(xij, 2)
 dim1 = SIZE(x, 2)
-dim2 = SIZE(xij, 2)
+dim2 = n
 dim3 = SIZE(x, 1)
 
 topo = ElementTopology(elemType)
@@ -885,10 +886,19 @@ CASE (Line)
 
 #endif
 
-  ! ans(1:dim1, 1:dim2, 1:1) = LagrangeGradientEvalAll_Line(order=order, &
-  CALL LagrangeGradientEvalAll_Line_(order=order, x=x, xij=xij, coeff=coeff, &
-           firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
-                      lambda=lambda, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
+  ! The Line routine declares coeff with explicit shape, so pass the
+  ! leading n by n block, not the whole array.
+  IF (PRESENT(coeff)) THEN
+    CALL LagrangeGradientEvalAll_Line_( &
+      order=order, x=x, xij=xij, coeff=coeff(1:n, 1:n), &
+      firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
+      lambda=lambda, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
+  ELSE
+    CALL LagrangeGradientEvalAll_Line_( &
+      order=order, x=x, xij=xij, &
+      firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
+      lambda=lambda, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
+  END IF
 
 CASE (Triangle)
 
@@ -940,11 +950,20 @@ CASE (Tetrahedron)
 
 #endif
 
-  ! ans(1:dim1, 1:dim2, 1:3) = LagrangeGradientEvalAll_Tetrahedron( &
-  CALL LagrangeGradientEvalAll_Tetrahedron_(order=order, x=x, xij=xij, &
-                refTetrahedron=domainName, coeff=coeff, firstCall=firstCall, &
-        basisType=basisType, alpha=alpha, beta=beta, lambda=lambda, ans=ans, &
-                                            dim1=dim1, dim2=dim2, dim3=dim3)
+  ! The Tetrahedron routine declares coeff with explicit shape, so pass
+  ! the leading n by n block, not the whole array.
+  IF (PRESENT(coeff)) THEN
+    CALL LagrangeGradientEvalAll_Tetrahedron_( &
+      order=order, x=x, xij=xij, refTetrahedron=domainName, &
+      coeff=coeff(1:n, 1:n), &
+      firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
+      lambda=lambda, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
+  ELSE
+    CALL LagrangeGradientEvalAll_Tetrahedron_( &
+      order=order, x=x, xij=xij, refTetrahedron=domainName, &
+      firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
+      lambda=lambda, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
+  END IF
 
 CASE (Hexahedron)
 
@@ -959,10 +978,19 @@ CASE (Hexahedron)
 
 #endif
 
-  ! ans(1:dim1, 1:dim2, 1:3) = LagrangeGradientEvalAll_Hexahedron( &
-  CALL LagrangeGradientEvalAll_Hexahedron_(order=order, x=x, xij=xij, &
-         coeff=coeff, firstCall=firstCall, basisType=basisType, alpha=alpha, &
-           beta=beta, lambda=lambda, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
+  ! The Hexahedron routine declares coeff with explicit shape, so pass
+  ! the leading n by n block, not the whole array.
+  IF (PRESENT(coeff)) THEN
+    CALL LagrangeGradientEvalAll_Hexahedron_( &
+      order=order, x=x, xij=xij, coeff=coeff(1:n, 1:n), &
+      firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
+      lambda=lambda, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
+  ELSE
+    CALL LagrangeGradientEvalAll_Hexahedron_( &
+      order=order, x=x, xij=xij, &
+      firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
+      lambda=lambda, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
+  END IF
 
 CASE (Prism, Pyramid)
   ! LagrangeGradientEvalAll_Prism_ and LagrangeGradientEvalAll_Pyramid_
