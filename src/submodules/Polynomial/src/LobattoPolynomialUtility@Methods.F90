@@ -16,19 +16,17 @@
 !
 
 SUBMODULE(LobattoPolynomialUtility) Methods
-USE Sym_LinearSolveMethods, ONLY: SymLinSolve
-USE LegendrePolynomialUtility, ONLY: LegendreLeadingCoeff, &
-                                     LegendreNormSqr, &
-                                     LegendreEval, &
-                                     LegendreEvalAll_, &
-                                     LegendreGradientEval, &
-                                     LegendreGradientEvalAll_, &
-                                     LegendreMonomialExpansionAll, &
-                                     LegendreQuadrature
 USE JacobiPolynomialUtility, ONLY: JacobiZeros
-USE UltrasphericalPolynomialUtility, ONLY: UltrasphericalEvalAll_, &
-                                           UltrasphericalGradientEvalAll_, &
-                                           UltrasphericalGradientEvalAll
+USE LegendrePolynomialUtility, ONLY: LegendreEval
+USE LegendrePolynomialUtility, ONLY: LegendreEvalAll_
+USE LegendrePolynomialUtility, ONLY: LegendreGradientEval
+USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalAll_
+USE LegendrePolynomialUtility, ONLY: LegendreLeadingCoeff
+USE LegendrePolynomialUtility, ONLY: LegendreMonomialExpansionAll
+USE LegendrePolynomialUtility, ONLY: LegendreQuadrature
+USE Sym_LinearSolveMethods, ONLY: SymLinSolve
+USE UltrasphericalPolynomialUtility, ONLY: UltrasphericalEvalAll_
+USE UltrasphericalPolynomialUtility, ONLY: UltrasphericalGradientEvalAll_
 IMPLICIT NONE
 CONTAINS
 
@@ -180,7 +178,7 @@ END PROCEDURE LobattoEval1
 
 MODULE PROCEDURE LobattoEval2
 REAL(DFP) :: avar, m
-  !!
+
 SELECT CASE (n)
 CASE (0)
   ans = 0.5_DFP * (1.0_DFP - x)
@@ -311,19 +309,13 @@ END PROCEDURE LobattoKernelEvalAll1_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LobattoKernelGradientEvalAll1
-REAL(DFP) :: m, avar
-INTEGER(I4B) :: ii
-
-ans = UltrasphericalGradientEvalAll(n=n, x=x, lambda=1.5_DFP)
-DO ii = 0, n
-  m = REAL(ii, KIND=DFP)
-  avar = -SQRT(8.0_DFP*(2.0_DFP*m+3.0_DFP))/(m+1.0_DFP)/(m+2.0_DFP)
-  ans(:, ii) = avar * ans(:, ii)
-END DO
+INTEGER(I4B) :: nrow, ncol
+CALL LobattoKernelGradientEvalAll1_(n=n, x=x, ans=ans, nrow=nrow, &
+                                    ncol=ncol)
 END PROCEDURE LobattoKernelGradientEvalAll1
 
 !----------------------------------------------------------------------------
-!                                             LobattoKernelGradientEvalAll1
+!                                             LobattoKernelGradientEvalAll1_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LobattoKernelGradientEvalAll1_
@@ -347,9 +339,9 @@ MODULE PROCEDURE LobattoMonomialExpansionAll
 REAL(DFP) :: avar, m
 REAL(DFP) :: p(n + 1, n + 1)
 INTEGER(I4B) :: ii
-!!
+
 ans = 0.0_DFP
-!!
+
 SELECT CASE (n)
 CASE (0)
   ! (1 - x) / 2 is linear, the result has two rows
@@ -365,15 +357,14 @@ CASE DEFAULT
   ans(2, 1) = -0.5_DFP
   ans(1, 2) = 0.5_DFP
   ans(2, 2) = 0.5_DFP
-  !!
+
   p = LegendreMonomialExpansionAll(n=n)
-  !!
+
   DO ii = 1, n - 1
     m = REAL(ii - 1, KIND=DFP)
     avar = 1.0_DFP / SQRT(2.0_DFP * (2.0_DFP * m + 3.0_DFP))
     ans(:, ii + 2) = avar * (p(:, ii + 2) - p(:, ii))
   END DO
-  !!
 END SELECT
 END PROCEDURE LobattoMonomialExpansionAll
 
@@ -469,7 +460,6 @@ CASE DEFAULT
     m = REAL(ii - 1, DFP)
     avar = SQRT((2.0_DFP * m + 3.0_DFP) / 2.0_DFP)
     ans(1:nrow, ii + 2) = avar * p(1:nrow, ii + 1)
-    ! ans(3:) = p(2:)
   END DO
 
 END SELECT
@@ -482,14 +472,13 @@ END PROCEDURE LobattoGradientEvalAll2_
 
 MODULE PROCEDURE LobattoGradientEval1
 REAL(DFP) :: p, avar, m
-  !!
+
 SELECT CASE (n)
 CASE (0)
   ans = -0.5_DFP
 CASE (1)
   ans = 0.5_DFP
 CASE DEFAULT
-  !!
   p = LegendreEval(n=n - 1_I4B, x=x)
   m = REAL(n - 2, DFP)
   avar = SQRT((2.0_DFP * m + 3.0_DFP) / 2.0_DFP)
@@ -503,14 +492,13 @@ END PROCEDURE LobattoGradientEval1
 
 MODULE PROCEDURE LobattoGradientEval2
 REAL(DFP) :: p(SIZE(x)), avar, m
-  !!
+
 SELECT CASE (n)
 CASE (0)
   ans = -0.5_DFP
 CASE (1)
   ans = 0.5_DFP
 CASE DEFAULT
-  !!
   p = LegendreEval(n=n - 1_I4B, x=x)
   m = REAL(n - 2, DFP)
   avar = SQRT((2.0_DFP * m + 3.0_DFP) / 2.0_DFP)
@@ -525,47 +513,42 @@ END PROCEDURE LobattoGradientEval2
 MODULE PROCEDURE LobattoMassMatrix
 INTEGER(I4B) :: ii
 REAL(DFP) :: m
-!!
+
 ans = 0.0_DFP
-!!
+
 DO ii = 1, n + 1
   ans(ii, ii) = LobattoNormSQR(n=ii - 1_I4B)
 END DO
-!!
+
 IF (n .EQ. 0_I4B) RETURN
-!!
+
 ans(1, 2) = 1.0_DFP / 3.0_DFP
 ans(2, 1) = ans(1, 2)
-!!
+
 IF (n .EQ. 1_I4B) RETURN
-!!
+
 ans(1, 3) = -1.0_DFP / SQRT(6.0_DFP)
 ans(3, 1) = ans(1, 3)
 ans(2, 3) = ans(1, 3)
 ans(3, 2) = ans(2, 3)
-!!
+
 IF (n .EQ. 2_I4B) RETURN
-!!
+
 ans(1, 4) = 1.0_DFP / SQRT(90.0_DFP)
 ans(4, 1) = ans(1, 4)
 ans(2, 4) = -ans(1, 4)
 ans(4, 2) = ans(2, 4)
-!!
+
 IF (n .EQ. 3_I4B) RETURN
-!!
+
 DO ii = 3, n + 1
-  !!
   m = REAL(ii - 3, DFP)
-  !!
   IF (ii + 2 .LE. n + 1) THEN
     ans(ii, ii + 2) = -1.0_DFP / (2.0_DFP * m + 5.0_DFP) / &
       & SQRT((2.0_DFP * m + 7.0_DFP) * (2.0_DFP * m + 3.0_DFP))
-    !!
     ans(ii + 2, ii) = ans(ii, ii + 2)
   END IF
-  !!
 END DO
-!!
 END PROCEDURE LobattoMassMatrix
 
 !----------------------------------------------------------------------------
@@ -600,7 +583,7 @@ ans = 0.5_DFP * (1.0_DFP - x)
 END PROCEDURE Lobatto0
 
 !----------------------------------------------------------------------------
-!                                                                 Lobatto0
+!                                                                 Lobatto1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Lobatto1
@@ -608,7 +591,7 @@ ans = 0.5_DFP * (1.0_DFP + x)
 END PROCEDURE Lobatto1
 
 !----------------------------------------------------------------------------
-!                                                                 Lobatto0
+!                                                                 Lobatto2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Lobatto2
@@ -617,7 +600,7 @@ ans = coeff * (x**2 - 1.0_DFP)
 END PROCEDURE Lobatto2
 
 !----------------------------------------------------------------------------
-!                                                                 Lobatto0
+!                                                                 Lobatto3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Lobatto3
@@ -626,7 +609,7 @@ ans = coeff * (x**2 - 1.0_DFP) * x
 END PROCEDURE Lobatto3
 
 !----------------------------------------------------------------------------
-!                                                                 Lobatto0
+!                                                                 Lobatto4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Lobatto4
@@ -635,7 +618,7 @@ ans = coeff * (x**2 - 1.0_DFP) * (5.0_DFP * x**2 - 1.0_DFP)
 END PROCEDURE Lobatto4
 
 !----------------------------------------------------------------------------
-!                                                                 Lobatto0
+!                                                                 Lobatto5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Lobatto5
@@ -644,7 +627,7 @@ ans = coeff * (x**2 - 1.0_DFP) * (7.0_DFP * x**2 - 3.0_DFP) * x
 END PROCEDURE Lobatto5
 
 !----------------------------------------------------------------------------
-!                                                                 Lobatto0
+!                                                                 Lobatto6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Lobatto6
@@ -653,7 +636,7 @@ ans = coeff * (x**2 - 1.0_DFP) * (21.0_DFP * x**4 - 14.0_DFP * x**2 + 1.0_DFP)
 END PROCEDURE Lobatto6
 
 !----------------------------------------------------------------------------
-!                                                                 Lobatto0
+!                                                                 Lobatto7
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Lobatto7
@@ -663,7 +646,7 @@ ans = coeff * (x**2 - 1.0_DFP) &
 END PROCEDURE Lobatto7
 
 !----------------------------------------------------------------------------
-!                                                                 Lobatto0
+!                                                                 Lobatto8
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Lobatto8
@@ -673,7 +656,7 @@ ans = coeff * (x**2 - 1.0_DFP) * (429.0_DFP * x**6 - 495.0_DFP * x**4 &
 END PROCEDURE Lobatto8
 
 !----------------------------------------------------------------------------
-!                                                                 Lobatto0
+!                                                                 Lobatto9
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Lobatto9
@@ -683,7 +666,7 @@ ans = coeff * (x**2 - 1.0_DFP) * (715.0_DFP * x**6 - 1001.0_DFP * x**4 &
 END PROCEDURE Lobatto9
 
 !----------------------------------------------------------------------------
-!                                                                 Lobatto0
+!                                                                Lobatto10
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Lobatto10

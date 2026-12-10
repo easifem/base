@@ -3,11 +3,11 @@
 ! summary: Evaluate the nodal Lagrange basis.
 
 PROGRAM main
+USE BaseType, ONLY: poly => TypePolynomialOpt
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Line
 USE GlobalData, ONLY: LGT
-USE GlobalData, ONLY: poly
 USE LagrangePolynomialUtility, ONLY: LagrangeEvalAll
 USE Test_Method, ONLY: OK
 IMPLICIT NONE

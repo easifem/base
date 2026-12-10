@@ -55,13 +55,7 @@ USE UltrasphericalPolynomialUtility, ONLY: UltraSphericalLaplacianEvalAll_
 USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoEvalAll_
 USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoGradientEvalAll_
 USE UnscaledLobattoPolynomialUtility, ONLY: UnscaledLobattoLaplacianEvalAll_
-! USE PrismInterpolationUtility, ONLY: OrthogonalBasis_Prism_
-! USE PyramidInterpolationUtility, ONLY: OrthogonalBasis_Pyramid_
 IMPLICIT NONE
-
-#ifdef DEBUG_VER
-CHARACTER(*), PARAMETER :: modName = "OrthogonalPolynomialUtility@Methods.F90"
-#endif
 
 CONTAINS
 
@@ -281,19 +275,15 @@ CASE (poly%Ultraspherical)
                                       nrow=nrow, ncol=ncol)
 
 CASE (poly%Legendre)
-  ! ans(1:nrow, 1:ncol) = LegendreGradientEvalAll(n=n, x=x)
   CALL LegendreGradientEvalAll_(n=n, x=x, ans=ans, nrow=nrow, ncol=ncol)
 
 CASE (poly%Chebyshev)
-  ! ans(1:nrow, 1:ncol) = Chebyshev1GradientEvalAll(n=n, x=x)
   CALL Chebyshev1GradientEvalAll_(n=n, x=x, ans=ans, nrow=nrow, ncol=ncol)
 
 CASE (poly%Lobatto)
-  ! ans(1:nrow, 1:ncol) = LobattoGradientEvalAll(n=n, x=x)
   CALL LobattoGradientEvalAll_(n=n, x=x, ans=ans, nrow=nrow, ncol=ncol)
 
 CASE (poly%UnscaledLobatto)
-  ! ans(1:nrow, 1:ncol) = UnscaledLobattoGradientEvalAll(n=n, x=x)
   CALL UnscaledLobattoGradientEvalAll_(n=n, x=x, ans=ans, &
                                        nrow=nrow, ncol=ncol)
 
@@ -394,8 +384,6 @@ CASE DEFAULT
                 routine='OrthogonalEvalAll_()', &
                 file=__FILE__, line=__LINE__, unitno=stderr)
 
-  RETURN
-
 END SELECT
 
 END PROCEDURE OrthogonalEvalAll_
@@ -489,8 +477,6 @@ CASE DEFAULT
   CALL ErrorMsg(msg="No case found for topology", &
                 routine='OrthogonalGradientEvalAll_()', &
                 file=__FILE__, line=__LINE__, unitno=stderr)
-
-  RETURN
 
 END SELECT
 END PROCEDURE OrthogonalGradientEvalAll_

@@ -199,6 +199,7 @@ END INTERFACE Clenshaw
 ! @endnote
 !
 ! This is the scalar version of `Clenshaw` with two arguments.
+! The generic name `ChebClenshaw` selects the same procedure.
 !
 ! If `c` is empty, the series is empty and the function returns 0.
 !
@@ -283,17 +284,22 @@ END INTERFACE Clenshaw
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Sums a Chebyshev series at several points.
+! summary: Sums a Chebyshev series at one or several points.
 !
-! Evaluates a series of Chebyshev polynomials of the first kind at each
-! point of `x`. The coefficients `c` start at degree 0.
+! Evaluates a series of Chebyshev polynomials of the first kind at the
+! point `x`, or at each point of `x`. The coefficients `c` start at
+! degree 0.
 !
 ! @note
 ! The constant term is `c(0) / 2`, not `c(0)`.
 ! @endnote
 !
-! The generic name `ChebClenshaw` has only the array version. The
-! generic name `Clenshaw` also accepts a scalar `x`.
+! The generic name `ChebClenshaw` has the scalar and the array version,
+! like the generic name `Clenshaw` with two arguments.
+!
+! Changes:
+!   2026-12-10: added the scalar version. Before, a scalar `x` worked
+!   only with `Clenshaw`.
 !
 ! Formula:
 !   $$ s(x) = \frac{c_0}{2} + \sum_{j=1}^{n} c_j T_j(x) $$
@@ -301,10 +307,13 @@ END INTERFACE Clenshaw
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/ChebClenshaw_test_1.F90)
+! - [test 2](|base|Polynomial/examples/ChebClenshaw_test_2.F90)
+!   scalar `x`
 !
 ! See also: [[Clenshaw]]
 
 INTERFACE ChebClenshaw
+  MODULE PROCEDURE ChebClenshaw_1
   MODULE PROCEDURE ChebClenshaw_2
 END INTERFACE ChebClenshaw
 

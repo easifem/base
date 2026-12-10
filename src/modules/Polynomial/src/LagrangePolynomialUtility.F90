@@ -39,7 +39,6 @@ MODULE LagrangePolynomialUtility
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT
-USE String_Class, ONLY: String
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: LagrangeDOF
@@ -121,7 +120,8 @@ END INTERFACE LagrangeDOF
 ! 2. `Quadrangle` uses `p` and `q`.
 ! 3. `Hexahedron` uses `p`, `q` and `r`.
 !
-! A `Point` element always has one degree of freedom.
+! A `Point` element always has one degree of freedom. If the element type
+! is not supported, the result is 0.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - total number of degrees of freedom
@@ -129,6 +129,7 @@ END INTERFACE LagrangeDOF
 ! Examples
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeDOF_test_2.F90)
+! - [test 3](|base|Polynomial/examples/LagrangeDOF_test_3.F90)
 !
 ! See also: [[LagrangeInDOF]]
 
@@ -157,17 +158,22 @@ END INTERFACE LagrangeDOF
 ! Interior degrees of freedom belong to the element itself. They do not
 ! belong to its vertices, edges or faces. A `Point` element has none.
 !
+! For `order` less than 1 the result is 0 for every element type. The
+! constant function is not counted as an interior function. An unknown
+! element type also gives 0.
+!
 ! Returns:
 !   ans : INTEGER(I4B) - number of interior degrees of freedom
 !
 ! Formula:
-!   $$N_{\mathrm{line,int}}=p-1$$
+!   $$N_{\mathrm{line,int}}=\max(p-1,0)$$
 !
 ! This is the count for a `Line` element of degree `p`.
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeInDOF_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeInDOF_test_2.F90)
 !
 ! See also: [[LagrangeDOF]]
 
@@ -196,7 +202,12 @@ END INTERFACE
 ! Each row of the table is one monomial. Each column is one coordinate.
 ! Entry `ans(j, k)` is the power of coordinate `k` in monomial `j`.
 ! The table has `LagrangeDOF(order, elemType)` rows. For a `Point`
-! element it has size 0 by 0.
+! element it has size 1 by 1 with exponent 0: the constant monomial.
+!
+! @note
+! Prisms and pyramids are not supported yet. For them the table has
+! size 0 by 3. For an unknown element type it has size 0 by 0.
+! @endnote
 !
 ! Returns:
 !   ans : INTEGER(I4B) - allocatable table, monomials by coordinates
@@ -210,6 +221,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeDegree_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LagrangeDegree_test_2.F90)
+! - [test 3](|base|Polynomial/examples/LagrangeDegree_test_3.F90)
+! - [test 4](|base|Polynomial/examples/LagrangeDegree_test_4.F90)
 !
 ! See also: [[LagrangeVandermonde]], [[LagrangeDOF]]
 
@@ -238,6 +251,12 @@ END INTERFACE
 ! Entry `ans(i, j)` is the `j`-th monomial of the element evaluated at the
 ! `i`-th point. The result has `SIZE(xij, 2)` rows. It has one column per
 ! monomial, which is `LagrangeDOF(order, elemType)`.
+! For a `Point` element the result is one column of ones.
+!
+! @note
+! Prisms and pyramids are not supported yet. For them the result is
+! all zeros.
+! @endnote
 !
 ! Returns:
 !   ans : REAL(DFP) - allocatable matrix of points by monomials
@@ -251,6 +270,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeVandermonde_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeVandermonde_test_2.F90)
 !
 ! See also: [[LagrangeVandermonde_]]
 
@@ -285,10 +305,17 @@ END INTERFACE
 ! Entry `ans(i, j)` is the `j`-th monomial of the element evaluated at the
 ! `i`-th point. The routine writes only the leading `nrow` by `ncol`
 ! block of `ans`.
+! For a `Point` element `ncol` is 1 and the column holds ones. Then
+! `xij` may have no rows.
 !
 ! @note
 ! `ans` must be at least `SIZE(xij, 2)` by `LagrangeDOF(order, elemType)`.
 ! The routine does not check this.
+! @endnote
+!
+! @note
+! Prisms and pyramids are not supported yet. For them `ncol` is 0.
+! For an unknown element type `ncol` is 0 too.
 ! @endnote
 !
 ! Formula:
@@ -340,7 +367,8 @@ END INTERFACE LagrangeVandermonde_
 ! The routine writes only the leading `nrow` by `ncol` block of `ans`.
 !
 ! The number of coordinates is `SIZE(degree, 2)`. It must be 1, 2 or 3.
-! For any other value the routine leaves `ans` unchanged.
+! For any other value `ncol` is 0 and the routine does not change `ans`.
+! This happens for the empty table of an unknown element type.
 !
 ! @note
 ! `ans` must be at least `SIZE(xij, 2)` by `SIZE(degree, 1)`. The routine
@@ -395,6 +423,7 @@ END INTERFACE LagrangeVandermonde_
 !
 ! @note
 ! The routine does not compute points for prisms and pyramids yet.
+! For them it prints an error message and returns a 0 by 0 array.
 ! @endnote
 !
 ! If `xij` is absent, the points lie on the reference element.
@@ -414,6 +443,8 @@ END INTERFACE LagrangeVandermonde_
 ! - [test 2](|base|Polynomial/examples/EquidistancePoint_test_2.F90)
 !   point, line, triangle, quadrangle, tetrahedron and hexahedron,
 !   with and without `xij`
+! - [test 3](|base|Polynomial/examples/EquidistancePoint_test_3.F90)
+!   prism and pyramid, not supported yet
 !
 ! See also: [[EquidistancePoint_]], [[InterpolationPoint]]
 
@@ -466,11 +497,14 @@ END INTERFACE
 !
 ! @note
 ! The routine does not compute points for prisms and pyramids yet.
+! For them it prints an error message and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/EquidistancePoint__test_1.F90)
+! - [test 3](|base|Polynomial/examples/EquidistancePoint_test_3.F90)
+!   prism, not supported yet
 !
 ! See also: [[EquidistancePoint]], [[InterpolationPoint_]]
 
@@ -520,8 +554,13 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! Hexahedra, prisms and pyramids do not work yet. For them, the routine
-! prints an error message and leaves the output undefined.
+! Prisms and pyramids do not work yet. For them, the routine
+! prints an error message and returns a 0 by 0 array.
+! @endnote
+!
+! @note
+! A point element has one point, the first column of `xij`.
+! Without `xij`, the result for a point is a 0 by 0 array.
 ! @endnote
 !
 ! Returns:
@@ -530,6 +569,10 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/InterpolationPoint_test_1.F90)
+! - [test 2](|base|Polynomial/examples/InterpolationPoint_test_2.F90)
+! - [test 3](|base|Polynomial/examples/InterpolationPoint_test_3.F90)
+! - [test 4](|base|Polynomial/examples/InterpolationPoint_test_4.F90)
+!   point element
 !
 ! See also: [[InterpolationPoint_]], [[EquidistancePoint]]
 
@@ -597,13 +640,24 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! Hexahedra, prisms and pyramids do not work yet. For them, the routine
-! prints an error message and leaves the output undefined.
+! Prisms and pyramids do not work yet. For them, the routine
+! prints an error message and sets `nrow` and `ncol` to 0.
+! @endnote
+!
+! @note
+! A point element has one point. The routine sets `ncol` to 1 and
+! copies only the first column of `xij`.
+! Without `xij`, it sets `nrow` and `ncol` to 0.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/InterpolationPoint__test_1.F90)
+! - [test 2](|base|Polynomial/examples/InterpolationPoint__test_2.F90)
+! - [test 3](|base|Polynomial/examples/InterpolationPoint_test_3.F90)
+!   pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/InterpolationPoint_test_4.F90)
+!   point element
 !
 ! See also: [[InterpolationPoint]], [[EquidistancePoint_]]
 
@@ -659,12 +713,26 @@ END INTERFACE
 !
 ! This routine is the `i` form of the generic interface `LagrangeCoeff`.
 !
+! @note
+! Prisms and pyramids do not work yet. For them, the routine prints an
+! error message and returns zeros.
+! @endnote
+!
+! @note
+! A `Point` element has one basis function, the constant 1.
+! For it `ans(1)` is 1.
+! @endnote
+!
 ! Returns:
 !   ans : REAL(DFP)(SIZE(xij, 2)) - coefficients
 !
 ! Examples
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
+! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
+!   prism and pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff1_]], [[LagrangeCoeff2]],
 ! [[LagrangeVandermonde]]
@@ -709,9 +777,23 @@ END INTERFACE LagrangeCoeff
 !
 ! This routine is the `i` form of the generic interface `LagrangeCoeff_`.
 !
+! @note
+! Prisms and pyramids do not work yet. For them, the routine prints an
+! error message and sets `tsize` to 0.
+! @endnote
+!
+! @note
+! A `Point` element has one basis function, the constant 1.
+! For it `tsize` is 1 and `ans(1)` is 1.
+! @endnote
+!
 ! Examples
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
+! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
+!   prism and pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff1]], [[LagrangeCoeff2_]],
 ! [[LagrangeVandermonde]]
@@ -756,6 +838,16 @@ END INTERFACE LagrangeCoeff_
 ! This routine is the form without `i` of the generic interface
 ! `LagrangeCoeff`.
 !
+! @note
+! Prisms and pyramids do not work yet. For them, the routine prints an
+! error message and returns zeros.
+! @endnote
+!
+! @note
+! A `Point` element has one basis function, the constant 1.
+! For it `ans(1, 1)` is 1.
+! @endnote
+!
 ! Returns:
 !   ans : REAL(DFP)(SIZE(xij, 2), SIZE(xij, 2)) - coefficients
 !
@@ -764,6 +856,10 @@ END INTERFACE LagrangeCoeff_
 ! - [test 1](|base|Polynomial/examples/LagrangeCoeff_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
 !   for several element types
+! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
+!   prism and pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff2_]], [[LagrangeCoeff1]],
 ! [[LagrangeVandermonde]]
@@ -809,11 +905,25 @@ END INTERFACE LagrangeCoeff
 ! This routine is the form without `i` of the generic interface
 ! `LagrangeCoeff_`.
 !
+! @note
+! Prisms and pyramids do not work yet. For them, the routine prints an
+! error message and sets `nrow` and `ncol` to 0.
+! @endnote
+!
+! @note
+! A `Point` element has one basis function, the constant 1.
+! For it `nrow` and `ncol` are 1 and `ans(1, 1)` is 1.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeCoeff__test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
 !   uses `LagrangeCoeff2_` on a triangle
+! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
+!   prism and pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff2]], [[LagrangeCoeff1_]],
 ! [[LagrangeVandermonde_]]
@@ -865,7 +975,8 @@ END INTERFACE LagrangeCoeff_
 ! @endnote
 !
 ! @note
-! For a `Point` element the routine does nothing, so `ans` is not set.
+! A `Point` element has one basis function, the constant 1.
+! For it the routine sets `ans(1)` to 1 and ignores `v`.
 ! @endnote
 !
 ! Returns:
@@ -878,6 +989,8 @@ END INTERFACE LagrangeCoeff_
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
 !   for several element types
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff3_]], [[LagrangeCoeff4]], [[LagrangeCoeff1]],
 ! [[LagrangeVandermonde]]
@@ -938,8 +1051,9 @@ END INTERFACE LagrangeCoeff
 ! @endnote
 !
 ! @note
-! For a `Point` element the routine does nothing.
-! It does not set `ans` or `tsize`.
+! A `Point` element has one basis function, the constant 1.
+! For it the routine sets `tsize` to 1 and `ans(1)` to 1.
+! It ignores `v`.
 ! @endnote
 !
 ! Formula:
@@ -949,6 +1063,8 @@ END INTERFACE LagrangeCoeff
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
 !   uses `LagrangeCoeff3_` on a triangle
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff3]], [[LagrangeCoeff4_]], [[LagrangeCoeff1_]],
 ! [[LagrangeVandermonde]]
@@ -1004,7 +1120,8 @@ END INTERFACE LagrangeCoeff_
 ! `LagrangeCoeff`.
 !
 ! @note
-! For a `Point` element the routine does nothing, so `ans` is not set.
+! A `Point` element has one basis function, the constant 1.
+! For it the routine sets `ans(1)` to 1 and ignores `v` and `ipiv`.
 ! @endnote
 !
 ! Returns:
@@ -1017,6 +1134,8 @@ END INTERFACE LagrangeCoeff_
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
 !   for several element types
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff4_]], [[LagrangeCoeff3]], [[LagrangeCoeff1]],
 ! [[LagrangeVandermonde]]
@@ -1072,8 +1191,9 @@ END INTERFACE LagrangeCoeff
 ! `LagrangeCoeff_`.
 !
 ! @note
-! For a `Point` element the routine does nothing.
-! It does not set `ans` or `tsize`.
+! A `Point` element has one basis function, the constant 1.
+! For it the routine sets `tsize` to 1 and `ans(1)` to 1.
+! It ignores `v` and `ipiv`.
 ! @endnote
 !
 ! Formula:
@@ -1083,6 +1203,8 @@ END INTERFACE LagrangeCoeff
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
 !   uses `LagrangeCoeff4_` on a quadrangle
+! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
+!   point, all forms
 !
 ! See also: [[LagrangeCoeff4]], [[LagrangeCoeff3_]], [[LagrangeCoeff1_]],
 ! [[LagrangeVandermonde]]
@@ -1140,11 +1262,12 @@ END INTERFACE LagrangeCoeff_
 !
 ! @note
 ! Prisms and pyramids do not work yet. For them, the routine prints an
-! error message and leaves the output undefined.
+! error message and returns zeros.
 ! @endnote
 !
 ! @note
-! For a `Point` element the routine does nothing, so `ans` is not set.
+! A `Point` element has one basis function, the constant 1.
+! For it every value in `ans` is 1.
 ! @endnote
 !
 ! Returns:
@@ -1158,6 +1281,10 @@ END INTERFACE LagrangeCoeff_
 ! - [test 1](|base|Polynomial/examples/LagrangeEvalAll_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LagrangeEvalAll_test_2.F90)
 !   several element types, reuse of `coeff`, and `basisType`
+! - [test 3](|base|Polynomial/examples/LagrangeEvalAll_test_3.F90)
+!   prism and pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/LagrangeEvalAll_test_4.F90)
+!   point
 !
 ! See also: [[LagrangeEvalAll1_]], [[LagrangeGradientEvalAll1]],
 ! [[LagrangeCoeff]]
@@ -1181,11 +1308,13 @@ INTERFACE LagrangeEvalAll
     !! Reference domain, `"UNIT"` or `"BIUNIT"`.
     !! Triangle, tetrahedron, prism and pyramid use it.
     !! Other elements ignore it.
-    REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
+    REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! Coefficients of the Lagrange polynomials.
+    !! It needs at least `SIZE(xij, 2)` rows and columns.
+    !! The routine uses the leading `SIZE(xij, 2)` square block.
     !! The routine writes it when `firstCall` is true.
     !! It reads it otherwise.
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine builds `coeff`.
     !! If false, the routine uses `coeff` as it is.
     !! Default: `.TRUE.`.
@@ -1239,12 +1368,13 @@ END INTERFACE LagrangeEvalAll
 !
 ! @note
 ! Prisms and pyramids do not work yet. For them, the routine prints an
-! error message and leaves the output undefined.
+! error message and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
 ! @note
-! For a `Point` element the routine does nothing.
-! It does not set `ans`, `nrow` or `ncol`.
+! A `Point` element has one basis function, the constant 1.
+! For it `nrow` is `SIZE(x, 2)`, `ncol` is 1, and `ans(1:nrow, 1)` is 1.
+! If `coeff` is present and the routine builds it, `coeff(1, 1)` is 1.
 ! @endnote
 !
 ! Formula:
@@ -1253,6 +1383,10 @@ END INTERFACE LagrangeEvalAll
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeGradientEvalAll__test_2.F90)
+!   builds a `coeff` array larger than needed
+! - [test 4](|base|Polynomial/examples/LagrangeEvalAll_test_4.F90)
+!   point
 !
 ! See also: [[LagrangeEvalAll1]], [[LagrangeGradientEvalAll1_]],
 ! [[LagrangeCoeff_]]
@@ -1286,9 +1420,10 @@ INTERFACE LagrangeEvalAll_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! Coefficients of the Lagrange polynomials.
     !! It needs at least `SIZE(xij, 2)` rows and columns.
+    !! The routine uses the leading `SIZE(xij, 2)` square block.
     !! The routine writes it when `firstCall` is true.
     !! It reads it otherwise.
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine builds `coeff`.
     !! If false, the routine uses `coeff` as it is.
     !! Default: `.TRUE.`.
@@ -1335,11 +1470,12 @@ END INTERFACE LagrangeEvalAll_
 !
 ! @note
 ! Prisms and pyramids do not work yet. For them, the routine prints an
-! error message and leaves the output undefined.
+! error message and returns zeros.
 ! @endnote
 !
 ! @note
-! For a `Point` element the routine does nothing, so `ans` is not set.
+! A `Point` element has one basis function, the constant 1.
+! For it every gradient in `ans` is 0.
 ! @endnote
 !
 ! Returns:
@@ -1355,6 +1491,12 @@ END INTERFACE LagrangeEvalAll_
 ! - [test 1](|base|Polynomial/examples/LagrangeGradientEvalAll_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LagrangeGradientEvalAll_test_2.F90)
 !   several element types, reuse of `coeff`, and `basisType`
+! - [test 3](|base|Polynomial/examples/LagrangeGradientEvalAll_test_3.F90)
+!   prism and pyramid, not supported yet
+! - [test 4](|base|Polynomial/examples/LagrangeGradientEvalAll_test_4.F90)
+!   point
+! - [test 2](|base|Polynomial/examples/LagrangeGradientEvalAll__test_2.F90)
+!   of `LagrangeGradientEvalAll_`, reuse of a larger `coeff` array
 !
 ! See also: [[LagrangeGradientEvalAll1_]], [[LagrangeEvalAll1]],
 ! [[LagrangeCoeff]]
@@ -1378,11 +1520,13 @@ INTERFACE LagrangeGradientEvalAll
     !! Reference domain, `"UNIT"` or `"BIUNIT"`.
     !! Triangle, tetrahedron, prism and pyramid use it.
     !! Other elements ignore it.
-    REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
+    REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! Coefficients of the Lagrange polynomials.
+    !! It needs at least `SIZE(xij, 2)` rows and columns.
+    !! The routine uses the leading `SIZE(xij, 2)` square block.
     !! The routine writes it when `firstCall` is true.
     !! It reads it otherwise.
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine builds `coeff`.
     !! If false, the routine uses `coeff` as it is.
     !! Default: `.TRUE.`.
@@ -1440,12 +1584,13 @@ END INTERFACE LagrangeGradientEvalAll
 !
 ! @note
 ! Prisms and pyramids do not work yet. For them, the routine prints an
-! error message and leaves the output undefined.
+! error message and sets `dim1`, `dim2` and `dim3` to 0.
 ! @endnote
 !
 ! @note
-! For a `Point` element the routine sets `dim1`, `dim2` and `dim3`.
-! It does not change `ans`.
+! A `Point` element has one basis function, the constant 1.
+! For it `dim2` is 1 and `ans(1:dim1, 1, 1:dim3)` is 0.
+! If `coeff` is present and the routine builds it, `coeff(1, 1)` is 1.
 ! @endnote
 !
 ! Formula:
@@ -1456,6 +1601,10 @@ END INTERFACE LagrangeGradientEvalAll
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeGradientEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeGradientEvalAll__test_2.F90)
+!   reuse of a `coeff` array larger than needed
+! - [test 4](|base|Polynomial/examples/LagrangeGradientEvalAll_test_4.F90)
+!   point
 !
 ! See also: [[LagrangeGradientEvalAll1]], [[LagrangeEvalAll1_]],
 ! [[LagrangeCoeff_]]
@@ -1490,11 +1639,13 @@ INTERFACE LagrangeGradientEvalAll_
     !! Reference domain, `"UNIT"` or `"BIUNIT"`.
     !! Triangle, tetrahedron, prism and pyramid use it.
     !! Other elements ignore it.
-    REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
+    REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! Coefficients of the Lagrange polynomials.
+    !! It needs at least `SIZE(xij, 2)` rows and columns.
+    !! The routine uses the leading `SIZE(xij, 2)` square block.
     !! The routine writes it when `firstCall` is true.
     !! It reads it otherwise.
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine builds `coeff`.
     !! If false, the routine uses `coeff` as it is.
     !! Default: `.TRUE.`.

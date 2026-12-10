@@ -16,19 +16,14 @@
 !
 
 SUBMODULE(Chebyshev1PolynomialUtility) Methods
-USE OrthogonalPolynomialUtility, ONLY: JacobiMatrix
-#ifdef USE_LAPACK95
-USE F95_Lapack, ONLY: STEV
-#endif
-USE ErrorHandling, ONLY: ErrorMsg
-USE MiscUtility, ONLY: Factorial
 USE BaseType, ONLY: qp => TypeQuadratureOpt
+USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: pi
 USE GlobalData, ONLY: stderr
+USE JacobiPolynomialUtility, ONLY: JacobiJacobiLobattoMatrix
+USE JacobiPolynomialUtility, ONLY: JacobiJacobiMatrix
+USE JacobiPolynomialUtility, ONLY: JacobiJacobiRadauMatrix
 USE UltrasphericalPolynomialUtility, ONLY: UltrasphericalDMatEvenOdd
-USE JacobiPolynomialUtility, ONLY: JacobiJacobiMatrix, &
-                                   JacobiJacobiRadauMatrix, &
-                                   JacobiJacobiLobattoMatrix
 
 IMPLICIT NONE
 
@@ -469,7 +464,6 @@ END PROCEDURE Chebyshev1EvalAll2_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1MonomialExpansionAll
-INTEGER(I4B), PARAMETER :: rk = 1.0_DFP
 INTEGER(I4B) :: ii
 !!
 IF (n < 0) THEN
@@ -1173,57 +1167,7 @@ PURE SUBROUTINE Chebyshev1DMatrixGL2(n, x, D)
 END SUBROUTINE Chebyshev1DMatrixGL2
 
 !----------------------------------------------------------------------------
-!                                                    Chebyshev1DMatrixG
-!----------------------------------------------------------------------------
-
-PURE SUBROUTINE Chebyshev1DMatrixG(n, x, D)
-  INTEGER(I4B), INTENT(IN) :: n
-  !! order of Jacobi polynomial
-  REAL(DFP), INTENT(IN) :: x(0:n)
-  !! quadrature points
-  REAL(DFP), INTENT(OUT) :: D(0:n, 0:n)
-  !! D matrix
-  !!
-  !! internal variables
-  !!
-  REAL(DFP) :: rn, j3, j4
-  INTEGER(I4B) :: ii, jj, nb2
-  !!
-  !! main
-  !!
-  rn = REAL(n, KIND=DFP)
-  nb2 = INT(n / 2)
-  D = 0.0_DFP
-  !!
-  DO jj = 0, n
-    j4 = (rn + 1.0) * SIN((2.0 * jj + 1) * 0.5 * pi) &
-    & / SIN((2.0 * jj + 1) * 0.5 * pi / (rn + 1.0))
-    DO ii = 0, nb2
-      j3 = (rn + 1.0) * SIN((2.0 * ii + 1) * 0.5 * pi) &
-      & / SIN((2.0 * ii + 1) * 0.5 * pi / (rn + 1.0))
-      IF (ii .NE. jj) &
-        & D(ii, jj) = j3 / j4 / (x(ii) - x(jj))
-    END DO
-  END DO
-  !!
-  !! correct diagonal entries
-  !!
-  DO ii = 0, nb2
-    D(ii, ii) = x(ii) * 0.5_DFP / (1.0_DFP - x(ii)**2)
-  END DO
-  !!
-  !! copy
-  !!
-  DO jj = 0, n
-    DO ii = 0, nb2
-      D(n - ii, n - jj) = -D(ii, jj)
-    END DO
-  END DO
-  !!
-END SUBROUTINE Chebyshev1DMatrixG
-
-!----------------------------------------------------------------------------
-!                                                    Chebyshev1DMatrixG
+!                                                    Chebyshev1DMatrixG2
 !----------------------------------------------------------------------------
 
 PURE SUBROUTINE Chebyshev1DMatrixG2(n, x, D)
@@ -1236,13 +1180,11 @@ PURE SUBROUTINE Chebyshev1DMatrixG2(n, x, D)
   !!
   !! internal variables
   !!
-  REAL(DFP) :: rn
   REAL(DFP) :: J(0:n)
   INTEGER(I4B) :: ii, jj, nb2
   !!
   !! main
   !!
-  rn = REAL(n, KIND=DFP)
   nb2 = INT(n / 2)
   D = 0.0_DFP
   !!

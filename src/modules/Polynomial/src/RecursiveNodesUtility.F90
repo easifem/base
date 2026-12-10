@@ -34,8 +34,8 @@
 ! The helpers that map coordinates between domains are private.
 !
 ! @note
-! The work arrays have a fixed size. The line and triangle routines accept
-! `order` up to 99. The tetrahedron routines accept `order` up to 25.
+! The work arrays are allocated from `order`, so `order` has no upper
+! limit.
 ! @endnote
 
 MODULE RecursiveNodesUtility
@@ -73,6 +73,9 @@ PUBLIC :: RecursiveNode3D_
 ! ultraspherical families. They have no default values.
 ! The Jacobi families need `alpha` and `beta`. The ultraspherical families
 ! need `lambda`. The other families ignore them.
+! For another `ipType` (for example `GaussLegendreRadau`) or a missing
+! parameter, the routine prints an error and returns no nodes, as for an
+! unknown `domain`.
 !
 ! `domain` selects the coordinates of the nodes.
 !
@@ -81,9 +84,9 @@ PUBLIC :: RecursiveNode3D_
 ! - `"BIUNIT"` gives one row on (-1, 1).
 ! - `"EQUILATERAL"` gives the same row as `"BIUNIT"`.
 !
-! @note
-! `order` must not exceed 99. The internal work arrays have a fixed size.
-! @endnote
+! Only the first two letters of `domain` count, and case does not
+! matter. For an unknown name the routine prints an error and returns a
+! 0 by 0 array.
 !
 ! Returns:
 !   ans : REAL(DFP) - nodes, one per column
@@ -95,6 +98,12 @@ PUBLIC :: RecursiveNode3D_
 !
 ! - [test 1](|base|Polynomial/examples/RecursiveNode1D_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/RecursiveNode1D_test_2.F90)
+! - [test 3](|base|Polynomial/examples/RecursiveNode1D_test_3.F90)
+!   order 120
+! - [test 4](|base|Polynomial/examples/RecursiveNode1D_test_4.F90)
+!   mixed case and unknown domain names
+! - [test 5](|base|Polynomial/examples/RecursiveNode1D_test_5.F90)
+!   unsupported `ipType` and missing parameters
 !
 ! See also: [[RecursiveNode1D_]], [[RecursiveNode2D]]
 
@@ -102,7 +111,7 @@ INTERFACE
   MODULE FUNCTION RecursiveNode1D(order, ipType, domain, alpha, beta, &
                                   lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the nodes, from 0 to 99
+    !! order of the nodes, 0 or larger
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of the one-dimensional points: `Equidistance`,
     !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
@@ -136,6 +145,7 @@ END INTERFACE
 ! The number of nodes is `order + 1`.
 ! This routine never allocates `ans`.
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+! Other entries of `ans` stay unchanged.
 !
 ! `ipType` selects the family of one-dimensional points that the
 ! construction starts from.
@@ -143,6 +153,9 @@ END INTERFACE
 ! ultraspherical families. They have no default values.
 ! The Jacobi families need `alpha` and `beta`. The ultraspherical families
 ! need `lambda`. The other families ignore them.
+! For another `ipType` (for example `GaussLegendreRadau`) or a missing
+! parameter, the routine prints an error and returns no nodes, as for an
+! unknown `domain`.
 !
 ! `domain` selects the coordinates of the nodes.
 !
@@ -151,14 +164,19 @@ END INTERFACE
 ! - `"BIUNIT"` gives one row on (-1, 1).
 ! - `"EQUILATERAL"` gives the same row as `"BIUNIT"`.
 !
-! @note
-! `order` must not exceed 99. The internal work arrays have a fixed size.
-! @endnote
+! Only the first two letters of `domain` count, and case does not
+! matter. For an unknown name the routine prints an error, sets `nrow`
+! and `ncol` to 0 and writes nothing.
 !
 ! @warning
 ! `ans` must hold at least `nrow` rows and `ncol` columns. The routine
 ! does not check this.
 ! @endwarning
+!
+! Changes:
+!   2026-12-10: the arguments are in the order of `RecursiveNode2D_` and
+!   `RecursiveNode3D_`: `ans`, `nrow` and `ncol` come before the optional
+!   arguments. Calls with keywords need no change.
 !
 ! Formula:
 !   $$ N = \binom{p+d}{d}, \quad p = \mathrm{order}, \; d = 1 $$
@@ -166,14 +184,16 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/RecursiveNode1D__test_1.F90)
+! - [test 2](|base|Polynomial/examples/RecursiveNode1D__test_2.F90)
+!   mixed case and unknown domain names
 !
 ! See also: [[RecursiveNode1D]], [[RecursiveNode2D_]]
 
 INTERFACE
-  MODULE SUBROUTINE RecursiveNode1D_(order, ipType, domain, alpha, beta, &
-                                     lambda, ans, nrow, ncol)
+  MODULE SUBROUTINE RecursiveNode1D_(order, ipType, ans, nrow, ncol, &
+                                     domain, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the nodes, from 0 to 99
+    !! order of the nodes, 0 or larger
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of the one-dimensional points: `Equidistance`,
     !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
@@ -215,6 +235,9 @@ END INTERFACE
 ! ultraspherical families. They have no default values.
 ! The Jacobi families need `alpha` and `beta`. The ultraspherical families
 ! need `lambda`. The other families ignore them.
+! For another `ipType` (for example `GaussLegendreRadau`) or a missing
+! parameter, the routine prints an error and returns no nodes, as for an
+! unknown `domain`.
 !
 ! `domain` selects the coordinates of the nodes.
 !
@@ -223,9 +246,9 @@ END INTERFACE
 !
 ! The equilateral triangle has side 2 and its centroid at the origin.
 !
-! @note
-! `order` must not exceed 99. The internal work arrays have a fixed size.
-! @endnote
+! Only the first two letters of `domain` count, and case does not
+! matter. For an unknown name the routine prints an error and returns a
+! 0 by 0 array.
 !
 ! Returns:
 !   ans : REAL(DFP) - nodes, one per column
@@ -237,6 +260,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/RecursiveNode2D_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/RecursiveNode2D_test_2.F90)
+! - [test 3](|base|Polynomial/examples/RecursiveNode2D_test_3.F90)
+!   order 100
 !
 ! See also: [[RecursiveNode2D_]], [[RecursiveNode1D]], [[RecursiveNode3D]]
 
@@ -244,7 +269,7 @@ INTERFACE
   MODULE FUNCTION RecursiveNode2D(order, ipType, domain, alpha, beta, &
                                   lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the nodes, from 0 to 99
+    !! order of the nodes, 0 or larger
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of the one-dimensional points: `Equidistance`,
     !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
@@ -278,6 +303,7 @@ END INTERFACE
 ! The number of nodes is `(order + 1) * (order + 2) / 2`.
 ! This routine never allocates `ans`.
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+! Other entries of `ans` stay unchanged.
 !
 ! `ipType` selects the family of one-dimensional points that the
 ! construction starts from.
@@ -285,6 +311,9 @@ END INTERFACE
 ! ultraspherical families. They have no default values.
 ! The Jacobi families need `alpha` and `beta`. The ultraspherical families
 ! need `lambda`. The other families ignore them.
+! For another `ipType` (for example `GaussLegendreRadau`) or a missing
+! parameter, the routine prints an error and returns no nodes, as for an
+! unknown `domain`.
 !
 ! `domain` selects the coordinates of the nodes.
 !
@@ -293,9 +322,9 @@ END INTERFACE
 !
 ! The equilateral triangle has side 2 and its centroid at the origin.
 !
-! @note
-! `order` must not exceed 99. The internal work arrays have a fixed size.
-! @endnote
+! Only the first two letters of `domain` count, and case does not
+! matter. For an unknown name the routine prints an error, sets `nrow`
+! and `ncol` to 0 and writes nothing.
 !
 ! @warning
 ! `ans` must hold at least `nrow` rows and `ncol` columns. The routine
@@ -308,6 +337,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/RecursiveNode2D__test_1.F90)
+! - [test 2](|base|Polynomial/examples/RecursiveNode2D__test_2.F90)
+!   equilateral domain, extra columns stay unchanged
 !
 ! See also: [[RecursiveNode2D]], [[RecursiveNode1D_]], [[RecursiveNode3D_]]
 
@@ -315,7 +346,7 @@ INTERFACE
   MODULE SUBROUTINE RecursiveNode2D_(order, ipType, ans, nrow, ncol, &
                                      domain, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the nodes, from 0 to 99
+    !! order of the nodes, 0 or larger
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of the one-dimensional points: `Equidistance`,
     !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
@@ -357,6 +388,15 @@ END INTERFACE
 ! ultraspherical families. They have no default values.
 ! The Jacobi families need `alpha` and `beta`. The ultraspherical families
 ! need `lambda`. The other families ignore them.
+! For another `ipType` (for example `GaussLegendreRadau`) or a missing
+! parameter, the routine prints an error and returns no nodes, as for an
+! unknown `domain`.
+!
+! Each node is a weighted mean of triangle nodes. The weights are the
+! first barycentric coordinates of the 1D recursive nodes of the same
+! order, as for the triangle. So the weights are the same in 2D and 3D,
+! also for families that are not symmetric (Jacobi with
+! `alpha /= beta`).
 !
 ! `domain` selects the coordinates of the nodes.
 !
@@ -365,9 +405,9 @@ END INTERFACE
 !
 ! The equilateral tetrahedron has side 2 and its centroid at the origin.
 !
-! @note
-! `order` must not exceed 25. The internal work arrays have a fixed size.
-! @endnote
+! Only the first two letters of `domain` count, and case does not
+! matter. For an unknown name the routine prints an error and returns a
+! 0 by 0 array.
 !
 ! Returns:
 !   ans : REAL(DFP) - nodes, one per column
@@ -379,6 +419,10 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/RecursiveNode3D_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/RecursiveNode3D_test_2.F90)
+! - [test 3](|base|Polynomial/examples/RecursiveNode3D_test_3.F90)
+!   order 26
+! - [test 4](|base|Polynomial/examples/RecursiveNode3D_test_4.F90)
+!   Jacobi points with `alpha /= beta`, weights as in 2D
 !
 ! See also: [[RecursiveNode3D_]], [[RecursiveNode2D]]
 
@@ -386,7 +430,7 @@ INTERFACE
   MODULE FUNCTION RecursiveNode3D(order, ipType, domain, alpha, beta, &
                                   lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the nodes, from 0 to 25
+    !! order of the nodes, 0 or larger
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of the one-dimensional points: `Equidistance`,
     !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
@@ -420,6 +464,7 @@ END INTERFACE
 ! The number of nodes is `(order + 1) * (order + 2) * (order + 3) / 6`.
 ! This routine never allocates `ans`.
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+! Other entries of `ans` stay unchanged.
 !
 ! `ipType` selects the family of one-dimensional points that the
 ! construction starts from.
@@ -427,6 +472,9 @@ END INTERFACE
 ! ultraspherical families. They have no default values.
 ! The Jacobi families need `alpha` and `beta`. The ultraspherical families
 ! need `lambda`. The other families ignore them.
+! For another `ipType` (for example `GaussLegendreRadau`) or a missing
+! parameter, the routine prints an error and returns no nodes, as for an
+! unknown `domain`.
 !
 ! `domain` selects the coordinates of the nodes.
 !
@@ -435,9 +483,9 @@ END INTERFACE
 !
 ! The equilateral tetrahedron has side 2 and its centroid at the origin.
 !
-! @note
-! `order` must not exceed 25. The internal work arrays have a fixed size.
-! @endnote
+! Only the first two letters of `domain` count, and case does not
+! matter. For an unknown name the routine prints an error, sets `nrow`
+! and `ncol` to 0 and writes nothing.
 !
 ! @warning
 ! `ans` must hold at least `nrow` rows and `ncol` columns. The routine
@@ -450,6 +498,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/RecursiveNode3D__test_1.F90)
+! - [test 2](|base|Polynomial/examples/RecursiveNode3D__test_2.F90)
+!   equilateral domain, extra columns stay unchanged
 !
 ! See also: [[RecursiveNode3D]], [[RecursiveNode2D_]]
 
@@ -457,7 +507,7 @@ INTERFACE
   MODULE SUBROUTINE RecursiveNode3D_(order, ipType, ans, nrow, ncol, &
                                      domain, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the nodes, from 0 to 25
+    !! order of the nodes, 0 or larger
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of the one-dimensional points: `Equidistance`,
     !! `GaussLegendre`, `GaussLegendreLobatto`, `GaussChebyshev`,
@@ -482,48 +532,6 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                                   ToUnit
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph.D.
-! date: 2026-11-25
-! summary: Converts node coordinates from a domain to the unit simplex.
-!
-! Returns the nodes `x` in unit coordinates.
-! Each column of `x` is one node.
-!
-! `domain` names the coordinates of `x`. Only the first two letters
-! count, and case does not matter.
-!
-! - `"UNIT"`: `x` has `d` rows. The result equals `x`.
-! - `"BIUNIT"`: `x` has `d` rows on (-1, 1). Each value `v` becomes
-!   `(v + 1) / 2`.
-! - `"BARYCENTRIC"`: `x` has `d + 1` rows. The result drops the last row.
-! - `"EQUILATERAL"`: `x` has `d` rows on the equilateral simplex.
-!
-! The result has `d` rows and `SIZE(x, 2)` columns.
-!
-! @note
-! An unknown `domain` is not an error. The result is then undefined.
-! @endnote
-!
-! Returns:
-!   ans : REAL(DFP) - nodes in unit coordinates, one per column
-!
-! See also: [[ToUnit_]], [[FromUnit]], [[Coord_Map]]
-
-INTERFACE
-  MODULE PURE FUNCTION ToUnit(x, domain) RESULT(ans)
-    REAL(DFP), INTENT(IN) :: x(:, :)
-    !! nodes in `domain`, one per column
-    CHARACTER(*), INTENT(IN) :: domain
-    !! `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"` or `"EQUILATERAL"`
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! nodes in unit coordinates, one per column
-  END FUNCTION ToUnit
-END INTERFACE
-
-!----------------------------------------------------------------------------
 !                                                                   ToUnit_
 !----------------------------------------------------------------------------
 
@@ -535,10 +543,10 @@ END INTERFACE
 ! Each column of `x` is one node.
 ! This routine never allocates `ans`.
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+! Other entries of `ans` stay unchanged.
 !
-! `domain` names the coordinates of `x`. The first two letters must be
-! all lowercase, all uppercase or capitalized, for example `"BIUNIT"`,
-! `"biunit"` or `"Biunit"`.
+! `domain` names the coordinates of `x`. Only the first two letters
+! count, and case does not matter.
 !
 ! - `"UNIT"`: `x` has `d` rows. `ans` equals `x`.
 ! - `"BIUNIT"`: `x` has `d` rows on (-1, 1). Each value `v` becomes
@@ -552,10 +560,11 @@ END INTERFACE
 ! @endwarning
 !
 ! @note
-! An unknown `domain` is not an error. `ans` is then left unchanged.
+! For an unknown or too short `domain` the routine sets `nrow` and
+! `ncol` to 0 and writes nothing. It is pure, so it prints no message.
 ! @endnote
 !
-! See also: [[ToUnit]], [[FromUnit_]], [[Coord_Map_]]
+! See also: [[FromUnit_]], [[Coord_Map_]]
 
 INTERFACE
   MODULE PURE SUBROUTINE ToUnit_(x, domain, ans, nrow, ncol)
@@ -574,46 +583,6 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                                  FromUnit
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph.D.
-! date: 2026-11-25
-! summary: Converts node coordinates from the unit simplex to a domain.
-!
-! Returns the nodes `x`, given in unit coordinates, in `domain`.
-! Each column of `x` is one node, and `x` has `d` rows.
-!
-! `domain` names the coordinates of the result. Only the first two
-! letters count, and case does not matter.
-!
-! - `"UNIT"`: the result equals `x`.
-! - `"BIUNIT"`: each value `v` becomes `2 * v - 1`.
-! - `"BARYCENTRIC"`: the result has one more row. The last row is one
-!   minus the sum of the rows of `x`.
-! - `"EQUILATERAL"`: the result has `d` rows on the equilateral simplex.
-!
-! @note
-! An unknown `domain` is not an error. The result is then undefined.
-! @endnote
-!
-! Returns:
-!   ans : REAL(DFP) - nodes in `domain`, one per column
-!
-! See also: [[FromUnit_]], [[ToUnit]], [[Coord_Map]]
-
-INTERFACE
-  MODULE PURE FUNCTION FromUnit(x, domain) RESULT(ans)
-    REAL(DFP), INTENT(IN) :: x(:, :)
-    !! nodes in unit coordinates, one per column, `d` rows
-    CHARACTER(*), INTENT(IN) :: domain
-    !! `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"` or `"EQUILATERAL"`
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! nodes in `domain`, one per column
-  END FUNCTION FromUnit
-END INTERFACE
-
-!----------------------------------------------------------------------------
 !                                                                  FromUnit_
 !----------------------------------------------------------------------------
 
@@ -625,10 +594,10 @@ END INTERFACE
 ! Each column of `x` is one node, and `x` has `d` rows.
 ! This routine never allocates `ans`.
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+! Other entries of `ans` stay unchanged.
 !
-! `domain` names the coordinates of `ans`. The first two letters must be
-! all lowercase, all uppercase or capitalized, for example `"BIUNIT"`,
-! `"biunit"` or `"Biunit"`.
+! `domain` names the coordinates of `ans`. Only the first two letters
+! count, and case does not matter.
 !
 ! - `"UNIT"`: `ans` equals `x`.
 ! - `"BIUNIT"`: each value `v` becomes `2 * v - 1`.
@@ -642,10 +611,11 @@ END INTERFACE
 ! @endwarning
 !
 ! @note
-! An unknown `domain` is not an error. `ans` is then left unchanged.
+! For an unknown or too short `domain` the routine sets `nrow` and
+! `ncol` to 0 and writes nothing. It is pure, so it prints no message.
 ! @endnote
 !
-! See also: [[FromUnit]], [[ToUnit_]], [[Coord_Map_]]
+! See also: [[ToUnit_]], [[Coord_Map_]]
 
 INTERFACE
   MODULE PURE SUBROUTINE FromUnit_(x, domain, ans, nrow, ncol)
@@ -722,43 +692,6 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                                 Coord_Map
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph.D.
-! date: 2026-11-25
-! summary: Converts node coordinates from one domain to another.
-!
-! Returns the nodes `x`, given in the domain `from`, in the domain `to`.
-! Each column of `x` is one node.
-!
-! The names `from` and `to` can be `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"`
-! or `"EQUILATERAL"`. Only the first two letters count, and case does
-! not matter.
-!
-! The routine converts `x` to unit coordinates first. Then it converts
-! the result to `to`. The number of rows of `x` must suit `from`: it is
-! `d + 1` for `"BARYCENTRIC"` and `d` otherwise.
-!
-! Returns:
-!   ans : REAL(DFP) - nodes in the domain `to`, one per column
-!
-! See also: [[Coord_Map_]], [[ToUnit]], [[FromUnit]]
-
-INTERFACE
-  MODULE PURE FUNCTION Coord_Map(x, from, to) RESULT(ans)
-    REAL(DFP), INTENT(IN) :: x(:, :)
-    !! nodes in the domain `from`, one per column
-    CHARACTER(*), INTENT(IN) :: from
-    !! domain of `x`
-    CHARACTER(*), INTENT(IN) :: to
-    !! domain of `ans`
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! nodes in the domain `to`, one per column
-  END FUNCTION Coord_Map
-END INTERFACE
-
-!----------------------------------------------------------------------------
 !                                                                 Coord_Map_
 !----------------------------------------------------------------------------
 
@@ -770,10 +703,11 @@ END INTERFACE
 ! Each column of `x` is one node.
 ! This routine never allocates `ans`.
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+! Other entries of `ans` stay unchanged.
 !
 ! The names `from` and `to` can be `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"`
-! or `"EQUILATERAL"`. The first two letters must be all lowercase, all
-! uppercase or capitalized.
+! or `"EQUILATERAL"`. Only the first two letters count, and case does
+! not matter. An unknown name gives `ncol` equal to 0.
 !
 ! @warning
 ! `ans` must hold at least `nrow` rows and `ncol` columns. For `to` equal
@@ -781,7 +715,7 @@ END INTERFACE
 ! simplex. The routine does not check this.
 ! @endwarning
 !
-! See also: [[Coord_Map]], [[ToUnit_]], [[FromUnit_]]
+! See also: [[ToUnit_]], [[FromUnit_]]
 
 INTERFACE
   MODULE PURE SUBROUTINE Coord_Map_(x, from, to, ans, nrow, ncol)

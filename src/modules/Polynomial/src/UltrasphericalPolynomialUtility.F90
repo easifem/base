@@ -35,10 +35,10 @@
 !   w(x) = (1-x^2)^{\lambda-1/2} $$
 
 MODULE UltrasphericalPolynomialUtility
+USE BaseType, ONLY: iface_1DFunction
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT
-USE BaseType, ONLY: iface_1DFunction
 IMPLICIT NONE
 
 PRIVATE

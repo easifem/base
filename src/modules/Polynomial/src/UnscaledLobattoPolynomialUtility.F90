@@ -35,7 +35,6 @@
 MODULE UnscaledLobattoPolynomialUtility
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
-USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: UnscaledLobattoLeadingCoeff
@@ -52,6 +51,7 @@ PUBLIC :: UnscaledLobattoLaplacianEvalAll
 PUBLIC :: UnscaledLobattoLaplacianEvalAll_
 PUBLIC :: UnscaledLobattoLaplacianEval
 PUBLIC :: UnscaledLobattoMassMatrix
+PUBLIC :: UnscaledLobattoNormSQR
 PUBLIC :: UnscaledLobattoStiffnessMatrix
 
 !----------------------------------------------------------------------------
@@ -115,6 +115,10 @@ END INTERFACE
 !
 ! For `n=0` and `n=1`, the value is `2/3`.
 ! For `n >= 2`, the value is `4 / ((2n-3)(2n-1)(2n+1))`.
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/UnscaledLobattoNormSQR_test_1.F90)
 
 INTERFACE
   MODULE PURE FUNCTION UnscaledLobattoNormSQR(n) RESULT(ans)

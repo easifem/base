@@ -36,10 +36,9 @@
 !   $$\phi_n=(P_n-P_{n-2})/\sqrt{2(2n-1)},\quad n\ge2$$
 
 MODULE LobattoPolynomialUtility
-USE GlobalData, ONLY: I4B
-USE GlobalData, ONLY: DFP
-USE GlobalData, ONLY: LGT
 USE BaseType, ONLY: iface_1DFunction
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 
@@ -64,6 +63,7 @@ PUBLIC :: LobattoLaplacianEvalAll_
 PUBLIC :: LobattoLaplacianEval
 
 PUBLIC :: LobattoMassMatrix
+PUBLIC :: LobattoNormSQR
 PUBLIC :: LobattoStiffnessMatrix
 
 PUBLIC :: LobattoTransform_
@@ -325,15 +325,15 @@ END INTERFACE
 ! This function returns the integral of $\phi_n^2$ over `[-1, 1]`.
 ! Both endpoint functions, `n = 0` and `n = 1`, give `2/3`.
 !
-! @note
-! This function is not public. Only code inside the module can call it.
-! @endnote
-!
 ! Returns:
 !   ans : REAL(DFP) - square of the norm
 !
 ! Formula:
 !   $$\int_{-1}^{1}\phi_n^2\,dx=\frac{2}{(2n-3)(2n+1)},\quad n\ge2$$
+!
+! Examples
+!
+! - [test 1](|base|Polynomial/examples/LobattoNormSQR_test_1.F90)
 
 INTERFACE
   MODULE PURE FUNCTION LobattoNormSQR(n) RESULT(ans)
@@ -684,11 +684,8 @@ END INTERFACE LobattoKernelEvalAll
 !
 ! Column `j` of `ans` holds the kernel function `K_j`. Column numbering
 ! starts at 0. The routine sets `nrow = SIZE(x)` and `ncol = n + 1`. The
-! values are in `ans(1:nrow, 0:n)`.
-!
-! @note
-! The routine sets all other entries of `ans` to zero.
-! @endnote
+! values are in `ans(1:nrow, 0:n)`. Other entries of `ans` stay
+! unchanged.
 !
 ! Kernel function `K_j` times `(1 - x**2) / 4` is the Lobatto polynomial
 ! of degree `j + 2`.
@@ -709,6 +706,8 @@ END INTERFACE LobattoKernelEvalAll
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LobattoKernelEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/LobattoKernelEvalAll__test_2.F90)
+!   storage larger than needed, extra entries stay unchanged
 !
 ! See also: [[LobattoKernelEvalAll]]
 
@@ -1801,7 +1800,6 @@ INTERFACE LobattoLaplacianEval
     !! Second derivative of the degree `n` polynomial at `x`.
   END FUNCTION LobattoLaplacianEval1
 END INTERFACE LobattoLaplacianEval
-!!
 
 !----------------------------------------------------------------------------
 !                                                       LobattoLaplacianEval
