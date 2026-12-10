@@ -630,17 +630,30 @@ END INTERFACE
 ! This routine fills `faceElemType` with the type of each of the 5 faces.
 ! It fills `tFaceNodes` with the number of nodes in each face.
 ! Each output is filled only when it is present.
-! The faces are `Triangle3`, `Quadrangle4`, `Quadrangle4`,
-! `Quadrangle4` and `Triangle3`.
+! Faces 1 and 5 are triangles, and faces 2, 3 and 4 are quadrangles.
+!
+! - `Prism6` has the faces `Triangle3` and `Quadrangle4`.
+! - `Prism15` has the faces `Triangle6` and `Quadrangle8`.
+! - `Prism18` has the faces `Triangle6` and `Quadrangle9`.
+!
+! If `elemType` is absent, the routine uses `Prism6`.
+! For any other `elemType`, the outputs are 0.
 !
 ! @note
-! The routine ignores `elemType` and `opt`.
-! It always returns the faces of the first-order prism.
+! The routine ignores `opt`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Uses `elemType`. It always returned the faces of
+!     `Prism6` before.
 !
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/GetFaceElemType_Prism_test_1.F90)
+! - [test 2](|base|Prism/examples/GetFaceElemType_Prism_test_2.F90)
+!   with quadratic prisms
+! - [test 3](|base|Prism/examples/GetFaceElemType_Prism_test_3.F90)
+!   with every face and with unknown types
 !
 ! See also: [[GetFaceElemType_Prism2]]
 
@@ -648,7 +661,7 @@ INTERFACE GetFaceElemType_Prism
   MODULE PURE SUBROUTINE GetFaceElemType_Prism1(elemType, faceElemType, &
                                                 tFaceNodes, opt)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
-    !! element type of the prism; not used
+    !! element type: `Prism6`, `Prism15` or `Prism18`; default `Prism6`
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
     !! element type of each face, size at least 5
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
@@ -668,17 +681,26 @@ END INTERFACE GetFaceElemType_Prism
 !
 ! This routine returns the type of the face `localFaceNumber`.
 ! It also returns the number of nodes in that face.
-! Faces 1 and 5 are `Triangle3` faces with 3 nodes.
-! Faces 2, 3 and 4 are `Quadrangle4` faces with 4 nodes.
+! Faces 1 and 5 are triangles, and faces 2, 3 and 4 are quadrangles.
+! [[GetFaceElemType_Prism1]] lists the face types of each prism.
+!
+! For an unknown `elemType` or face number, the outputs are 0.
 !
 ! @note
-! The routine ignores `elemType` and `opt`.
-! It always returns the faces of the first-order prism.
+! The routine ignores `opt`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Uses `elemType`. It always returned the faces of
+!     `Prism6` before.
 !
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/GetFaceElemType_Prism_test_1.F90)
+! - [test 2](|base|Prism/examples/GetFaceElemType_Prism_test_2.F90)
+!   with quadratic prisms
+! - [test 3](|base|Prism/examples/GetFaceElemType_Prism_test_3.F90)
+!   with every face and with unknown types
 !
 ! See also: [[GetFaceElemType_Prism1]]
 
@@ -686,7 +708,7 @@ INTERFACE GetFaceElemType_Prism
   MODULE PURE SUBROUTINE GetFaceElemType_Prism2( &
     elemType, localFaceNumber, faceElemType, tFaceNodes, opt)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type of the prism; not used
+    !! element type: `Prism6`, `Prism15` or `Prism18`
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
     !! local face number, from 1 to 5
     INTEGER(I4B), INTENT(OUT) :: faceElemType

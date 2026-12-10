@@ -379,11 +379,44 @@ END PROCEDURE GetFaceConnectivity_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Prism1
-IF (PRESENT(faceElemType)) &
-  faceElemType(1:5) = [Triangle3, Quadrangle4, Quadrangle4, Quadrangle4, &
-                       Triangle3]
+INTEGER(I4B) :: elemType0, triType, quadType, triNodes, quadNodes
 
-IF (PRESENT(tFaceNodes)) tFaceNodes(1:5) = [3, 4, 4, 4, 3]
+elemType0 = Prism6
+IF (PRESENT(elemType)) elemType0 = elemType
+
+SELECT CASE (elemType0)
+CASE (Prism6)
+  triType = Triangle3
+  quadType = Quadrangle4
+  triNodes = 3
+  quadNodes = 4
+
+CASE (Prism15)
+  triType = Triangle6
+  quadType = Quadrangle8
+  triNodes = 6
+  quadNodes = 8
+
+CASE (Prism18)
+  triType = Triangle6
+  quadType = Quadrangle9
+  triNodes = 6
+  quadNodes = 9
+
+CASE DEFAULT
+  triType = 0
+  quadType = 0
+  triNodes = 0
+  quadNodes = 0
+END SELECT
+
+IF (PRESENT(faceElemType)) THEN
+  faceElemType(1:5) = [triType, quadType, quadType, quadType, triType]
+END IF
+
+IF (PRESENT(tFaceNodes)) THEN
+  tFaceNodes(1:5) = [triNodes, quadNodes, quadNodes, quadNodes, triNodes]
+END IF
 END PROCEDURE GetFaceElemType_Prism1
 
 !----------------------------------------------------------------------------
@@ -391,14 +424,17 @@ END PROCEDURE GetFaceElemType_Prism1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Prism2
+INTEGER(I4B) :: allTypes(5), allNodes(5)
 
 SELECT CASE (localFaceNumber)
-CASE (1, 5)
-  faceElemType = Triangle3
-  tFaceNodes = 3
+CASE (1:5)
+  CALL GetFaceElemType_Prism1(elemType=elemType, faceElemType=allTypes, &
+                              tFaceNodes=allNodes)
+  faceElemType = allTypes(localFaceNumber)
+  tFaceNodes = allNodes(localFaceNumber)
 CASE DEFAULT
-  faceElemType = Quadrangle4
-  tFaceNodes = 4
+  faceElemType = 0
+  tFaceNodes = 0
 END SELECT
 END PROCEDURE GetFaceElemType_Prism2
 
