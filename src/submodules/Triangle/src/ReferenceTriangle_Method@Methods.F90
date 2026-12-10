@@ -386,7 +386,6 @@ ii = obj%entityCounts(1)
 obj%topology(ii + 1) = ReferenceTopology(facecon(:, 1), linetype)
 obj%topology(ii + 2) = ReferenceTopology(facecon(:, 2), linetype)
 obj%topology(ii + 3) = ReferenceTopology(facecon(:, 3), linetype)
-obj%topology(ii + 4) = ReferenceTopology(facecon(:, 4), linetype)
 
 ii = ii + obj%entityCounts(2)
 obj%topology(ii + 1) = ReferenceTopology(arange(1_I4B, nns), obj%name)

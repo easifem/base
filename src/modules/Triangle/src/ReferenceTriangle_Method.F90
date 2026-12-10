@@ -34,12 +34,6 @@
 ! 5. Reference coordinates: `RefTriangleCoord` and `RefCoord_Triangle`.
 !
 ! Some geometry functions use only the planar coordinates of the vertices.
-!
-! @warning
-! `HighorderElement_Triangle` reads a fourth column of the face
-! connectivity, which has only three columns.
-! Do not rely on it until someone fixes this.
-! @endwarning
 
 MODULE ReferenceTriangle_Method
 USE GlobalData
@@ -491,11 +485,8 @@ END INTERFACE ReferenceTriangle_Pointer
 !
 ! The number of nodes is `(order + 1) * (order + 2) / 2`.
 !
-! @warning
-! The code reads a fourth edge column of the connectivity. A triangle
-! has only three edges, so this read is out of bounds. Do not rely on
-! this routine until someone fixes the code.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Fixed an out of bounds read of the edge connectivity
 !
 ! Examples
 !
