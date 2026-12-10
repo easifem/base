@@ -547,14 +547,25 @@ END INTERFACE
 ! Returns the coordinates of the 5 nodes of the reference pyramid
 ! `refPyramid`, one node per column.
 !
-! @warning
-! This routine is not implemented yet.
-! It always returns zeros.
-! @endwarning
+! - `"UNIT"`: the base is the square `[0, 1]` by `[0, 1]` at `z = 0`.
+!   The apex is `(0.5, 0.5, 1)`.
+! - `"BIUNIT"`: the base is the square `[-1, 1]` by `[-1, 1]` at `z = 0`.
+!   The apex is `(0, 0, 1)`.
+!
+! Node 5 is the apex.
+!
+! @note
+! Only the first letter of `refPyramid` counts, in either case.
+! Any letter other than `U` gives the `"BIUNIT"` pyramid.
+! @endnote
+!
+! Changes:
+!   - 2026-12-10: Returns the node coordinates instead of zeros
 !
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/RefCoord_Pyramid_test_1.F90)
+! - [test 2](|base|Pyramid/examples/RefCoord_Pyramid_test_2.F90)
 !
 ! See also: [[Initiate_Ref_Pyramid]]
 

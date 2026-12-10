@@ -315,9 +315,25 @@ END PROCEDURE Pyramid_Quality
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE RefCoord_Pyramid
-!FIX: Implement RefCoord
-ans = 0.0_DFP
-!TODO:
+CHARACTER(1) :: layout
+
+layout = refPyramid  ! first letter, or a blank for an empty string
+
+SELECT CASE (layout)
+CASE ("U", "u")
+  ans(1:3, 1) = [0.0_DFP, 0.0_DFP, 0.0_DFP]
+  ans(1:3, 2) = [1.0_DFP, 0.0_DFP, 0.0_DFP]
+  ans(1:3, 3) = [1.0_DFP, 1.0_DFP, 0.0_DFP]
+  ans(1:3, 4) = [0.0_DFP, 1.0_DFP, 0.0_DFP]
+  ans(1:3, 5) = [0.5_DFP, 0.5_DFP, 1.0_DFP]
+
+CASE DEFAULT
+  ans(1:3, 1) = [-1.0_DFP, -1.0_DFP, 0.0_DFP]
+  ans(1:3, 2) = [1.0_DFP, -1.0_DFP, 0.0_DFP]
+  ans(1:3, 3) = [1.0_DFP, 1.0_DFP, 0.0_DFP]
+  ans(1:3, 4) = [-1.0_DFP, 1.0_DFP, 0.0_DFP]
+  ans(1:3, 5) = [0.0_DFP, 0.0_DFP, 1.0_DFP]
+END SELECT
 END PROCEDURE RefCoord_Pyramid
 
 !----------------------------------------------------------------------------
