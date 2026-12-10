@@ -333,23 +333,31 @@ x = EquidistancePoint_Line(order=p, xij=[-1.0_DFP, 1.0_DFP])
 y = EquidistancePoint_Line(order=q, xij=[-1.0_DFP, 1.0_DFP])
 z = EquidistancePoint_Line(order=r, xij=[-1.0_DFP, 1.0_DFP])
 
-IF (p .GT. 0_I4B) temp0 = x(2)
-DO CONCURRENT(ii=2:p)
-  x(ii) = x(ii + 1)
-END DO
-x(p + 1) = temp0
+! Move the second end point to the end, so that the points increase.
+! For order 0 the only point is the centre, and it stays as it is.
+IF (p .GT. 0_I4B) THEN
+  temp0 = x(2)
+  DO ii = 2, p
+    x(ii) = x(ii + 1)
+  END DO
+  x(p + 1) = temp0
+END IF
 
-IF (q .GT. 0_I4B) temp0 = y(2)
-DO CONCURRENT(ii=2:q)
-  y(ii) = y(ii + 1)
-END DO
-y(q + 1) = temp0
+IF (q .GT. 0_I4B) THEN
+  temp0 = y(2)
+  DO ii = 2, q
+    y(ii) = y(ii + 1)
+  END DO
+  y(q + 1) = temp0
+END IF
 
-IF (r .GT. 0_I4B) temp0 = z(2)
-DO CONCURRENT(ii=2:r)
-  z(ii) = z(ii + 1)
-END DO
-z(r + 1) = temp0
+IF (r .GT. 0_I4B) THEN
+  temp0 = z(2)
+  DO ii = 2, r
+    z(ii) = z(ii + 1)
+  END DO
+  z(r + 1) = temp0
+END IF
 
 ! nsd = 3
 ! CALL Reallocate(ans, nsd, (p + 1) * (q + 1) * (r + 1))

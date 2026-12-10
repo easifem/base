@@ -983,9 +983,13 @@ END INTERFACE EquidistancePoint_Hexahedron_
 ! If `xij` is absent, the hexahedron is the biunit cube `[-1, 1]^3`.
 ! Otherwise, `xij` holds the eight vertices of the hexahedron.
 !
+! A direction of order 0 has one point, at the centre of that direction.
+!
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/EquidistancePoint_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/EquidistancePoint_Hexahedron_test_2.F90)
+!   with order 0 in some directions
 !
 ! See also: [[EquidistancePoint_Hexahedron_]],
 ! [[EquidistanceInPoint_Hexahedron]]
