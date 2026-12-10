@@ -540,20 +540,32 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-08
-! summary:  Returns the vertex connectivity of the 9 edges of a prism
+! summary:  Returns the node connectivity of the 9 edges of a prism
 !
-! This routine writes the two local vertex numbers of each edge into
-! `con`.
+! This routine writes the local node numbers of each edge into `con`.
 ! Column `j` of `con` holds edge `j`.
+! Each column lists the two vertices first.
+! The `order - 1` inner nodes of the edge follow.
+! The inner nodes run from the lower vertex to the higher vertex.
 !
 ! @note
-! The routine ignores `opt` and `order`.
-! It always writes the first-order connectivity.
+! The routine writes at most `SIZE(con, 1)` rows.
+! It drops the nodes that do not fit.
 ! @endnote
+!
+! @note
+! The routine ignores `opt`.
+! The node numbers are the same for both approximations.
+! @endnote
+!
+! Changes:
+!   - 2026-12-10: Uses `order`. It always wrote the vertices only before.
 !
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/GetEdgeConnectivity_Prism_test_1.F90)
+! - [test 2](|base|Prism/examples/GetEdgeConnectivity_Prism_test_2.F90)
+!   with high orders
 !
 ! See also: [[GetFaceConnectivity_Prism]]
 
@@ -561,14 +573,14 @@ INTERFACE
   MODULE PURE SUBROUTINE GetEdgeConnectivity_Prism(con, opt, order, &
                                                    nrow, ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
-    !! edge connectivity, at least 2 rows and 9 columns
-    !! the user must allocate it
+    !! edge connectivity, `order + 1` rows and 9 columns
+    !! the user must allocate it, with at least 2 rows
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! 1 for hierarchical, 2 for Lagrange approximation; not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! element order; not used
+    !! element order; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! number of rows written in `con`, always 2
+    !! number of rows written in `con`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
     !! number of columns written in `con`, always 9
   END SUBROUTINE GetEdgeConnectivity_Prism
@@ -580,21 +592,43 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-08
-! summary:  Returns the vertex connectivity of the 5 faces of a prism
+! summary:  Returns the node connectivity of the 5 faces of a prism
 !
-! This routine writes the local vertex numbers of each face into `con`.
+! This routine writes the local node numbers of each face into `con`.
 ! Column `j` of `con` holds face `j`.
-! The triangle faces 1 and 5 have 3 vertices.
-! The routine sets the fourth entry of their columns to 0.
+! Faces 1 and 5 are triangles, and faces 2, 3 and 4 are quadrangles.
+!
+! Each column lists the vertices first, then the nodes on the edges.
+! For order 2, the quadrangles end with the centre node of `Prism18`.
+! The columns of the triangles are shorter.
+! The routine fills their remaining entries with 0.
+!
+! The number of rows is 4 for order 1 and 9 for order 2.
 !
 ! @note
-! The routine ignores `opt` and `order`.
-! It always writes the first-order connectivity.
+! The routine writes at most `SIZE(con, 1)` rows.
+! It drops the nodes that do not fit.
+! With 8 rows and order 2, the result is the connectivity of `Prism15`.
 ! @endnote
+!
+! @warning
+! For order 3 and higher, the routine omits the nodes inside the faces.
+! It then writes `4 * order` rows.
+! @endwarning
+!
+! @note
+! The routine ignores `opt`.
+! The node numbers are the same for both approximations.
+! @endnote
+!
+! Changes:
+!   - 2026-12-10: Uses `order`. It always wrote the vertices only before.
 !
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/GetFaceConnectivity_Prism_test_1.F90)
+! - [test 2](|base|Prism/examples/GetFaceConnectivity_Prism_test_2.F90)
+!   with high orders
 !
 ! See also: [[GetEdgeConnectivity_Prism]]
 
@@ -607,9 +641,9 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! 1 for hierarchical, 2 for Lagrange approximation; not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! element order; not used
+    !! element order; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! number of rows written in `con`, always 4
+    !! number of rows written in `con`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
     !! number of columns written in `con`, always 5
   END SUBROUTINE GetFaceConnectivity_Prism

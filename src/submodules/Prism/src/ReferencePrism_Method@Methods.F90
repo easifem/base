@@ -68,19 +68,8 @@ INTEGER(I4B) :: ii, con(9, 5), faceElemType(5), tFaceNodes(5)
 CALL GetFaceElemType_Prism1(elemType=elemType, faceElemType=faceElemType, &
                             tFaceNodes=tFaceNodes)
 
-! vertices, rows 1 to 3 for triangles and 1 to 4 for quadrangles
-con = 0
-CALL GetFaceConnectivity_Prism(con=con)
-
-! nodes of Prism15 and Prism18 on the edges: node 6 + e is on edge e
-con(4:6, 1) = [8, 10, 7]
-con(5:8, 2) = [10, 12, 15, 11]
-con(5:8, 3) = [7, 11, 13, 9]
-con(5:8, 4) = [9, 14, 12, 8]
-con(4:6, 5) = [13, 15, 14]
-
-! nodes of Prism18 at the centre of the quadrangles
-con(9, 2:4) = [18, 16, 17]
+! The nodes of a Prism6 or Prism15 face are the first ones of Prism18
+CALL GetFaceConnectivity_Prism(con=con, order=2_I4B)
 
 DO ii = 1, 5
   ans(ii)%nptrs = nptrs(con(1:tFaceNodes(ii), ii))
@@ -441,6 +430,12 @@ END PROCEDURE RefCoord_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetEdgeConnectivity_Prism
+INTEGER(I4B) :: order0, tsize, ii, iedge
+
+order0 = 1
+IF (PRESENT(order)) order0 = MAX(order, 1_I4B)
+tsize = MIN(order0 + 1_I4B, SIZE(con, 1))
+
 con(1:2, 1) = [1, 2]
 con(1:2, 2) = [1, 3]
 con(1:2, 3) = [1, 4]
@@ -451,8 +446,15 @@ con(1:2, 7) = [4, 5]
 con(1:2, 8) = [4, 6]
 con(1:2, 9) = [5, 6]
 
+! nodes inside the edges
+DO iedge = 1, 9
+  DO ii = 3, tsize
+    con(ii, iedge) = 6 + (iedge - 1) * (order0 - 1) + ii - 2
+  END DO
+END DO
+
 IF (PRESENT(ncol)) ncol = 9
-IF (PRESENT(nrow)) nrow = 2
+IF (PRESENT(nrow)) nrow = tsize
 
 END PROCEDURE GetEdgeConnectivity_Prism
 
@@ -461,14 +463,62 @@ END PROCEDURE GetEdgeConnectivity_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceConnectivity_Prism
-con(1:4, 1) = [1, 3, 2, 0]
-con(1:4, 2) = [2, 3, 6, 5]
-con(1:4, 3) = [1, 2, 5, 4]
-con(1:4, 4) = [1, 4, 6, 3]
-con(1:4, 5) = [4, 5, 6, 0]
+INTEGER(I4B), PARAMETER :: faceVert(4, 5) = RESHAPE([ &
+                                                    1, 3, 2, 0, &
+                                                    2, 3, 6, 5, &
+                                                    1, 2, 5, 4, &
+                                                    1, 4, 6, 3, &
+                                                    4, 5, 6, 0], [4, 5])
+!! vertices of each face
+INTEGER(I4B), PARAMETER :: tVert(5) = [3, 4, 4, 4, 3]
+!! number of vertices of each face
+INTEGER(I4B), PARAMETER :: edgeId(6, 6) = RESHAPE([ &
+                                                  0, 1, 2, 3, 0, 0, &
+                                                  1, 0, 4, 0, 5, 0, &
+                                                  2, 4, 0, 0, 0, 6, &
+                                                  3, 0, 0, 0, 7, 8, &
+                                                  0, 5, 0, 7, 0, 9, &
+                                                  0, 0, 6, 8, 9, 0], [6, 6])
+!! edge number from its two vertices
+INTEGER(I4B), PARAMETER :: centre(5) = [0, 18, 16, 17, 0]
+!! node at the centre of each face when the order is 2
+
+INTEGER(I4B) :: order0, tedge, tsize, iface, ii, jj, n, istart, cnt, v1, v2
+INTEGER(I4B), ALLOCATABLE :: nodes(:)
+
+order0 = 1
+IF (PRESENT(order)) order0 = MAX(order, 1_I4B)
+tedge = order0 - 1
+
+! vertices and edge nodes of a quadrangle, and its centre when order is 2
+cnt = 4 * order0
+IF (order0 .EQ. 2) cnt = 9
+ALLOCATE (nodes(cnt))
+tsize = MIN(cnt, SIZE(con, 1))
+
+DO iface = 1, 5
+  n = tVert(iface)
+  nodes = 0
+  nodes(1:n) = faceVert(1:n, iface)
+
+  ! nodes on the edges; an edge runs from its lower to its higher vertex
+  DO jj = 1, n
+    v1 = faceVert(jj, iface)
+    v2 = faceVert(MOD(jj, n) + 1, iface)
+    istart = 6 + (edgeId(v1, v2) - 1) * tedge
+    cnt = n + (jj - 1) * tedge
+    DO ii = 1, tedge
+      nodes(cnt + ii) = istart + MERGE(ii, tedge + 1 - ii, v1 .LT. v2)
+    END DO
+  END DO
+
+  IF (order0 .EQ. 2 .AND. n .EQ. 4) nodes(9) = centre(iface)
+
+  con(1:tsize, iface) = nodes(1:tsize)
+END DO
 
 IF (PRESENT(ncol)) ncol = 5
-IF (PRESENT(nrow)) nrow = 4
+IF (PRESENT(nrow)) nrow = tsize
 
 END PROCEDURE GetFaceConnectivity_Prism
 
