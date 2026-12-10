@@ -2067,6 +2067,9 @@ END INTERFACE
 ! For a smaller `order`, `ans` has no columns.
 ! This function uses the default orientation of the cell.
 !
+! Changes:
+!   - 2026-12-10: Fixed the wrong values and a write past the end of `ans`
+!
 ! Returns:
 !   ans : REAL(DFP) - cell modes, `ans(i, j)` is mode `j` at point `i`
 !

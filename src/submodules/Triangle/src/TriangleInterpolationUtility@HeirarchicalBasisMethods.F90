@@ -291,7 +291,7 @@ PURE SUBROUTINE BarycentricCellBasis_Triangle(order, lambda, ans, nrow, ncol)
     d_lambda(ii + 2 * nrow) = lambda(1, ii) - lambda(3, ii)
   END DO
 
-  CALL LobattoKernelEvalAll_(n=maxP, x=d_lambda, ans=ans, nrow=nrow, &
+  CALL LobattoKernelEvalAll_(n=maxP, x=d_lambda, ans=phi, nrow=nrow, &
                              ncol=ncol)
 
   CALL BarycentricCellBasis_Triangle2(order=order, lambda=lambda, phi=phi, &
