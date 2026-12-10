@@ -423,6 +423,7 @@ obj%nsd = refelem%nsd
 obj%highOrderElement => refelem%highOrderElement
 obj%order = order
 obj%xiDimension = refelem%xiDimension
+obj%interpolationPointType = ipType
 
 ii = LagrangeDOF_Hexahedron(order=order)
 obj%name = ElementType_Hexahedron("Hexahedron"//INT2STR(ii))

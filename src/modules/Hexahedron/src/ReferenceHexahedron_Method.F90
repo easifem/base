@@ -416,11 +416,17 @@ END INTERFACE ReferenceHexahedron_Pointer
 ! 2. It places the nodes with the interpolation points of type `ipType`.
 ! 3. It copies `domainName`, `nsd` and `xiDimension` from `refelem`.
 ! 4. It sets the element type, the entity counts and `order`.
-! 5. It builds the topology of the points, edges, faces and the cell.
+! 5. It stores `ipType` in `interpolationPointType`.
+! 6. It builds the topology of the points, edges, faces and the cell.
+!
+! Changes:
+!   - 2026-12-10: Stores `ipType` in `obj`.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/HighorderElement_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/HighorderElement_Hexahedron_test_2.F90)
+!   with Gauss-Legendre-Lobatto points
 !
 ! See also: [[GetEdgeConnectivity_Hexahedron]],
 ! [[GetFaceConnectivity_Hexahedron]]
