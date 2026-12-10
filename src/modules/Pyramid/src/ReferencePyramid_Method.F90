@@ -111,10 +111,12 @@ END INTERFACE
 ! summary:  Returns the number of entities in a pyramid element
 !
 ! Returns the number of nodes, edges, faces and volumes.
-! It returns 9 edges, 5 faces and 1 volume.
-! A pyramid has 8 edges, so the edge count is wrong.
+! A pyramid has 8 edges, 5 faces and 1 volume.
 ! The number of nodes depends on `elemType`.
 ! For an unknown `elemType` the number of nodes is 0.
+!
+! Changes:
+!   - 2026-12-10: Returns 8 edges instead of 9
 !
 ! Returns:
 !   ans : INTEGER(I4B)(4) - nodes, edges, faces, volumes
@@ -122,6 +124,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/TotalEntities_Pyramid_test_1.F90)
+! - [test 2](|base|Pyramid/examples/TotalEntities_Pyramid_test_2.F90)
 !
 ! See also: [[TotalNodesInElement_Pyramid]]
 
