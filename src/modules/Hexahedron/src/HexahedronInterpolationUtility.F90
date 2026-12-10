@@ -1625,6 +1625,9 @@ END INTERFACE LagrangeCoeff_Hexahedron_
 ! The number of points in `xij` must equal `(order + 1)**3`.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: Supports the Heirarchical family.
+!
 ! Returns:
 !   ans : REAL(DFP) - coefficients, shape `(n, n)` with `n = SIZE(xij, 2)`
 !
@@ -1632,6 +1635,8 @@ END INTERFACE LagrangeCoeff_Hexahedron_
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_1.F90)
 ! - [test 2](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_2.F90)
+! - [test 3](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_3.F90)
+!   with the Heirarchical family
 !
 ! See also: [[LagrangeCoeff_Hexahedron4_]], [[LagrangeCoeff_Hexahedron5]]
 
@@ -1644,8 +1649,9 @@ INTERFACE LagrangeCoeff_Hexahedron
     !! interpolation points in xij format, shape `(3, n)`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
     !! polynomial family, the same in all directions.
-    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev or
-    !! Ultraspherical. The default is Monomial.
+    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev,
+    !! Ultraspherical or Heirarchical. The default is Monomial.
+    !! Heirarchical needs `order` of at least 1.
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refHexahedron
     !! reference hexahedron, `"UNIT"` or `"BIUNIT"`.
     !! The routine does not use it.
@@ -1677,10 +1683,15 @@ END INTERFACE LagrangeCoeff_Hexahedron
 ! If `basisType` is not supported, the subroutine prints an error
 ! message and returns. It does not fill `ans` in this case.
 !
+! Changes:
+!   - 2026-12-10: Supports the Heirarchical family.
+!
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_1.F90)
 ! - [test 2](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_2.F90)
+! - [test 3](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_3.F90)
+!   with the Heirarchical family
 !
 ! See also: [[LagrangeCoeff_Hexahedron4]], [[LagrangeCoeff_Hexahedron5_]]
 
@@ -1694,8 +1705,9 @@ INTERFACE LagrangeCoeff_Hexahedron_
     !! `n` must equal `(order + 1)**3`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
     !! polynomial family, the same in all directions.
-    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev or
-    !! Ultraspherical. The default is Monomial.
+    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev,
+    !! Ultraspherical or Heirarchical. The default is Monomial.
+    !! Heirarchical needs `order` of at least 1.
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refHexahedron
     !! reference hexahedron, `"UNIT"` or `"BIUNIT"`.
     !! The routine does not use it.
@@ -1734,6 +1746,8 @@ END INTERFACE LagrangeCoeff_Hexahedron_
 ! The basis function `ii + (p+1)*(jj-1) + (p+1)*(q+1)*(kk-1)` is the
 ! product of function `ii` in x, `jj` in y and `kk` in z.
 ! The coefficient rows follow this order.
+! For the Heirarchical family the rows follow the column order of
+! [[HeirarchicalBasis_Hexahedron2]].
 !
 ! @note
 ! The number of points in `xij` must equal `(p + 1) * (q + 1) * (r + 1)`.
@@ -1742,6 +1756,7 @@ END INTERFACE LagrangeCoeff_Hexahedron_
 ! Changes:
 !   - 2026-12-10: `basisType1`, `basisType2` and `basisType3` are
 !     optional. The default is Monomial.
+!   - 2026-12-10: Supports the Heirarchical family.
 !
 ! Returns:
 !   ans : REAL(DFP) - coefficients, shape `(n, n)` with `n = SIZE(xij, 2)`
@@ -1750,6 +1765,8 @@ END INTERFACE LagrangeCoeff_Hexahedron_
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_1.F90)
 ! - [test 2](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_2.F90)
+! - [test 3](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_3.F90)
+!   with the Heirarchical family
 !
 ! See also: [[LagrangeCoeff_Hexahedron5_]], [[LagrangeCoeff_Hexahedron4]]
 
@@ -1767,8 +1784,10 @@ INTERFACE LagrangeCoeff_Hexahedron
     !! interpolation points in xij format, shape `(3, n)`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType1
     !! polynomial family in the x direction.
-    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev or
-    !! Ultraspherical. The default is Monomial.
+    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev,
+    !! Ultraspherical or Heirarchical. The default is Monomial.
+    !! Use Heirarchical in all three directions or in none.
+    !! It needs orders of at least 1.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType2
     !! polynomial family in the y direction.
     !! The choices and the default are the same as for `basisType1`.
@@ -1822,11 +1841,14 @@ END INTERFACE LagrangeCoeff_Hexahedron
 ! Changes:
 !   - 2026-12-10: `basisType1`, `basisType2` and `basisType3` are
 !     optional. The default is Monomial.
+!   - 2026-12-10: Supports the Heirarchical family.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_1.F90)
 ! - [test 2](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_2.F90)
+! - [test 3](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_3.F90)
+!   with the Heirarchical family
 !
 ! See also: [[LagrangeCoeff_Hexahedron5]]
 
@@ -1845,8 +1867,10 @@ INTERFACE LagrangeCoeff_Hexahedron_
     !! `n` must equal `(p + 1) * (q + 1) * (r + 1)`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType1
     !! polynomial family in the x direction.
-    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev or
-    !! Ultraspherical. The default is Monomial.
+    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev,
+    !! Ultraspherical or Heirarchical. The default is Monomial.
+    !! Use Heirarchical in all three directions or in none.
+    !! It needs orders of at least 1.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType2
     !! polynomial family in the y direction.
     !! The choices and the default are the same as for `basisType1`.
@@ -4992,7 +5016,8 @@ INTERFACE LagrangeGradientEvalAll_Hexahedron
     !! Legendre
     !! Chebyshev
     !! Lobatto
-    !! UnscaledLobatto
+    !! Ultraspherical
+    !! Heirarchical
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -5051,7 +5076,8 @@ INTERFACE LagrangeGradientEvalAll_Hexahedron_
     !! If `firstCall` is false, the routine uses the given `coeff`.
     !! Default value of `firstCall` is true.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomial ! Jacobi ! Legendre ! Chebyshev ! Lobatto ! UnscaledLobatto
+    !! Monomial, Jacobi, Legendre, Chebyshev, Lobatto, Ultraspherical or
+    !! Heirarchical
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta

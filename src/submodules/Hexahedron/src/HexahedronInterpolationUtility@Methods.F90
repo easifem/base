@@ -975,6 +975,15 @@ basisType(3) = Input(default=Monomial, option=basisType3)
 nrow = SIZE(xij, 2)
 ncol = nrow
 
+! The hierarchical basis is not a product of three 1D families here, its
+! functions are ordered as vertex, edge, facet and cell functions
+IF (ALL(basisType .EQ. Heirarchical)) THEN
+  CALL HeirarchicalBasis_Hexahedron_(p=p, q=q, r=r, xij=xij, ans=ans, &
+                                     nrow=ii, ncol=jj)
+  CALL GetInvMat(ans(1:nrow, 1:ncol))
+  RETURN
+END IF
+
 basisType0 = basisType(1)
 SELECT CASE (basisType0)
 CASE (Monomial)
