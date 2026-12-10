@@ -1711,6 +1711,8 @@ END INTERFACE OrthogonalBasis_Tetrahedron_
 ! Examples
 !
 ! - [test 2](|base|Tetrahedron/examples/OrthogonalBasis_Tetrahedron_test_2.F90)
+! - [test 3](|base|Tetrahedron/examples/OrthogonalBasis_Tetrahedron_test_3.F90)
+!   with grids of other sizes
 !
 ! See also: [[OrthogonalBasis_Tetrahedron2_]],
 ! [[OrthogonalBasis_Tetrahedron1]]

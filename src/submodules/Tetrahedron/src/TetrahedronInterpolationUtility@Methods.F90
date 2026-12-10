@@ -1200,9 +1200,9 @@ CHARACTER(20) :: layout
 REAL(DFP) :: x0(SIZE(x)), y0(SIZE(y)), z0(SIZE(z))
 REAL(DFP) :: xij(3, SIZE(x) * SIZE(y) * SIZE(z))
 INTEGER(I4B) :: ii, jj, cnt, kk
-REAL(DFP) :: P1(1:3, 0:order)
-REAL(DFP) :: Q1(1:3, 0:order)
-REAL(DFP) :: R1(1:3, 0:order)
+REAL(DFP) :: P1(SIZE(xij, 2), 0:order)
+REAL(DFP) :: Q1(SIZE(xij, 2), 0:order)
+REAL(DFP) :: R1(SIZE(xij, 2), 0:order)
 REAL(DFP) :: x2(SIZE(xij, 2), 0:order)
 REAL(DFP) :: x3(SIZE(xij, 2), 0:order)
 INTEGER(I4B) :: p, q, r
