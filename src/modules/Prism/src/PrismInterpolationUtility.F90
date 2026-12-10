@@ -112,12 +112,19 @@ END INTERFACE
 ! The result depends on `order` only.
 ! @endnote
 !
+! For `order` less than 3 the result is 0.
+!
+! Changes:
+!   - 2026-12-10: Returns 0 for order 0. It returned -1 before.
+!
 ! Formula:
-!   $$ ans = \frac{(order-1)^2 (order-2)}{2} $$
+!   $$ ans = \frac{(order-1)^2 (order-2)}{2}, \quad order \ge 1 $$
 !
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/GetTotalInDOF_Prism_test_1.F90)
+! - [test 2](|base|Prism/examples/GetTotalInDOF_Prism_test_2.F90)
+!   with order 0
 !
 ! See also: [[LagrangeInDOF_Prism]], [[GetTotalDOF_Prism]]
 
@@ -319,12 +326,19 @@ END INTERFACE
 ! These DOF belong to the cell.
 ! They do not lie on a vertex, an edge or a face.
 !
+! For `order` less than 3 the result is 0.
+!
+! Changes:
+!   - 2026-12-10: Returns 0 for order 0. It returned -1 before.
+!
 ! Formula:
-!   $$ ans = \frac{(order-1)^2 (order-2)}{2} $$
+!   $$ ans = \frac{(order-1)^2 (order-2)}{2}, \quad order \ge 1 $$
 !
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/LagrangeInDOF_Prism_test_1.F90)
+! - [test 2](|base|Prism/examples/LagrangeInDOF_Prism_test_2.F90)
+!   with order 0
 !
 ! See also: [[GetTotalInDOF_Prism]], [[LagrangeDOF_Prism]]
 

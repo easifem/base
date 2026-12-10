@@ -87,7 +87,7 @@ END PROCEDURE LagrangeDOF_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeInDOF_Prism
-ans = (order - 1)**2 * (order - 2) / 2_I4B
+ans = MAX(0_I4B, (order - 1)**2 * (order - 2) / 2_I4B)
 END PROCEDURE LagrangeInDOF_Prism
 
 !----------------------------------------------------------------------------
@@ -103,7 +103,7 @@ END PROCEDURE GetTotalDOF_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetTotalInDOF_Prism
-ans = (order - 1)**2 * (order - 2) / 2_I4B
+ans = LagrangeInDOF_Prism(order=order)
 END PROCEDURE GetTotalInDOF_Prism
 
 !----------------------------------------------------------------------------
