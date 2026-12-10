@@ -59,7 +59,7 @@ ELSE
     !! del_x, del_y, del_z
     !! del_none
     CALL CM_8(ans=ans, test=test, trial=trial, &
-      & term1=term2, term2=term2, opt=opt)
+      & term1=term1, term2=term2, opt=opt)
   END IF
 END IF
 
@@ -85,7 +85,7 @@ ELSE
       & term1=term2, term2=term2, opt=opt, nrow=nrow, ncol=ncol)
   ELSE
     CALL CM8_(ans=ans, test=test, trial=trial, &
-      & term1=term2, term2=term2, opt=opt, nrow=nrow, ncol=ncol)
+      & term1=term1, term2=term2, opt=opt, nrow=nrow, ncol=ncol)
   END IF
 END IF
 
@@ -111,7 +111,7 @@ ELSE
       & term1=term1, term2=term2, opt=opt)
   ELSE
     CALL CM_4(ans=ans, test=test, trial=trial, c=c, &
-      & term1=term2, term2=term2, opt=opt)
+      & term1=term1, term2=term2, opt=opt)
   END IF
 END IF
   !!
@@ -137,7 +137,7 @@ ELSE
       & term1=term1, term2=term2, opt=opt, nrow=nrow, ncol=ncol)
   ELSE
     CALL CM4_(ans=ans, test=test, trial=trial, c=c, &
-      & term1=term2, term2=term2, opt=opt, nrow=nrow, ncol=ncol)
+      & term1=term1, term2=term2, opt=opt, nrow=nrow, ncol=ncol)
   END IF
 END IF
 

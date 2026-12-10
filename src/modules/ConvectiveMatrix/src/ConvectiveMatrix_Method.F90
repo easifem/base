@@ -67,6 +67,8 @@ PUBLIC :: ConvectiveMatrix_
 !   with `dN/dx` on the test and `N` on the trial function
 ! - [test 3](|base|ConvectiveMatrix/examples/ConvectiveMatrix_test_3.F90)
 !   with `DEL_X_ALL`
+! - [test 6](|base|ConvectiveMatrix/examples/ConvectiveMatrix_test_6.F90)
+!   with each direction on the test function
 !
 ! See also: [[ConvectiveMatrix_]]
 
