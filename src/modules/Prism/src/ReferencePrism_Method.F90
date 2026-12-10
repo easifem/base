@@ -20,8 +20,11 @@
 ! summary: This module contains methods for [[ReferencePrism_]]
 
 MODULE ReferencePrism_Method
-USE GlobalData
-USE BaseType
+USE BaseType, ONLY: ReferenceElement_
+USE BaseType, ONLY: ReferencePrism_
+USE BaseType, ONLY: ReferenceTopology_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 
@@ -87,21 +90,32 @@ END INTERFACE
 ! date:  2024-03-23
 ! summary:  Returns the topology of the facets of a prism
 !
-! This routine will fill `ans` with the topology of each facet.
-! A prism has five facets: three quadrangles and two triangles.
+! This routine fills `ans(1:5)` with the topology of each facet.
+! Facets 1 and 5 are triangles, and facets 2, 3 and 4 are quadrangles.
+! The facets are in the order of [[GetFaceConnectivity_Prism]].
 !
-! @note
-! The routine is not implemented yet. It does not touch `ans`.
-! @endnote
+! Each facet lists its vertices first, then its edge nodes.
+! The quadrangles of `Prism18` end with the centre node.
+!
+! For an unknown `elemType`, the facets have no nodes and the name 0.
+!
+! Changes:
+!   - 2026-12-10: Implemented. It left `ans` unchanged before.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/FacetTopology_Prism_test_1.F90)
+!
+! See also: [[FacetElements_Prism1]], [[FacetElements_Prism2]]
 
 INTERFACE
   MODULE PURE SUBROUTINE FacetTopology_Prism(elemType, nptrs, ans)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type: `Prism6`, `Prism15` or `Prism18`
     INTEGER(I4B), INTENT(IN) :: nptrs(:)
-    !! node numbers of the prism
+    !! node numbers of the prism, one for each node
     TYPE(ReferenceTopology_), INTENT(INOUT) :: ans(:)
-    !! topology of the facets
+    !! topology of the facets, size at least 5
   END SUBROUTINE FacetTopology_Prism
 END INTERFACE
 
@@ -217,21 +231,26 @@ END INTERFACE
 ! date:  2024-03-21
 ! summary:  Returns the facet elements of a reference prism
 !
-! This routine will fill `ans` with the reference element of each
-! facet of `refelem`.
+! This routine fills `ans(1:5)` with the reference element of each facet
+! of `refelem`.
+! Each facet copies `nsd` and the interpolation point type of `refelem`.
+! Its element type and node numbers come from the topology of `refelem`.
 !
-! @note
-! The routine is not implemented yet. It does not touch `ans`.
-! @endnote
+! Changes:
+!   - 2026-12-10: Implemented. It left `ans` unchanged before.
 !
-! See also: [[FacetElements_Prism2]]
+! Examples
+!
+! - [test 1](|base|Prism/examples/FacetElements_Prism_test_1.F90)
+!
+! See also: [[FacetElements_Prism2]], [[FacetTopology_Prism]]
 
 INTERFACE FacetElements_Prism
   MODULE SUBROUTINE FacetElements_Prism1(refelem, ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference prism element
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
-    !! reference elements of the facets
+    !! reference elements of the facets, size at least 5
   END SUBROUTINE FacetElements_Prism1
 END INTERFACE FacetElements_Prism
 
@@ -243,14 +262,22 @@ END INTERFACE FacetElements_Prism
 ! date:  2024-03-21
 ! summary:  Returns the facet elements of a prism from its element type
 !
-! This routine will fill `ans` with the reference element of each
-! facet of the prism `elemType`.
+! This routine fills `ans(1:5)` with the reference element of each facet
+! of the prism `elemType`.
+! The node numbers are the local node numbers of the prism.
+! The points of each facet are equidistant.
 !
-! @note
-! The routine is not implemented yet. It does not touch `ans`.
-! @endnote
+! For an unknown `elemType`, the routine prints an error.
+! It then leaves `ans` unchanged.
 !
-! See also: [[FacetElements_Prism1]]
+! Changes:
+!   - 2026-12-10: Implemented. It left `ans` unchanged before.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/FacetElements_Prism_test_1.F90)
+!
+! See also: [[FacetElements_Prism1]], [[FacetTopology_Prism]]
 
 INTERFACE FacetElements_Prism
   MODULE SUBROUTINE FacetElements_Prism2(elemType, nsd, ans)
@@ -259,7 +286,7 @@ INTERFACE FacetElements_Prism
     INTEGER(I4B), INTENT(IN) :: nsd
     !! spatial dimension
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
-    !! reference elements of the facets
+    !! reference elements of the facets, size at least 5
   END SUBROUTINE FacetElements_Prism2
 END INTERFACE FacetElements_Prism
 
@@ -294,6 +321,8 @@ END INTERFACE FacetElements_Prism
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/ReferencePrism_test_1.F90)
+! - [test 2](|base|Prism/examples/ReferencePrism_test_2.F90)
+!   face topology
 !
 ! See also: [[Reference_Prism]]
 
@@ -418,6 +447,10 @@ END INTERFACE
 ! It reads the face layout from `RefElem`.
 ! It uses only the first 3 rows and 6 columns of `XiJ`.
 !
+! Examples
+!
+! - [test 1](|base|Prism/examples/Measure_Simplex_Prism_test_1.F90)
+!
 ! See also: [[PolyhedronVolume3D]]
 
 INTERFACE
@@ -443,7 +476,7 @@ END INTERFACE
 ! coordinates `xij`, using the quality measure `measure`.
 !
 ! @bug
-! Not implemented yet. The function always returns 0.
+! Not implemented yet. The function prints an error and returns 0.
 ! @endbug
 
 INTERFACE Quality_Prism
@@ -510,20 +543,32 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-08
-! summary:  Returns the vertex connectivity of the 9 edges of a prism
+! summary:  Returns the node connectivity of the 9 edges of a prism
 !
-! This routine writes the two local vertex numbers of each edge into
-! `con`.
+! This routine writes the local node numbers of each edge into `con`.
 ! Column `j` of `con` holds edge `j`.
+! Each column lists the two vertices first.
+! The `order - 1` inner nodes of the edge follow.
+! The inner nodes run from the lower vertex to the higher vertex.
 !
 ! @note
-! The routine ignores `opt` and `order`.
-! It always writes the first-order connectivity.
+! The routine writes at most `SIZE(con, 1)` rows.
+! It drops the nodes that do not fit.
 ! @endnote
+!
+! @note
+! The routine ignores `opt`.
+! The node numbers are the same for both approximations.
+! @endnote
+!
+! Changes:
+!   - 2026-12-10: Uses `order`. It always wrote the vertices only before.
 !
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/GetEdgeConnectivity_Prism_test_1.F90)
+! - [test 2](|base|Prism/examples/GetEdgeConnectivity_Prism_test_2.F90)
+!   with high orders
 !
 ! See also: [[GetFaceConnectivity_Prism]]
 
@@ -531,14 +576,14 @@ INTERFACE
   MODULE PURE SUBROUTINE GetEdgeConnectivity_Prism(con, opt, order, &
                                                    nrow, ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
-    !! edge connectivity, at least 2 rows and 9 columns
-    !! the user must allocate it
+    !! edge connectivity, `order + 1` rows and 9 columns
+    !! the user must allocate it, with at least 2 rows
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! 1 for hierarchical, 2 for Lagrange approximation; not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! element order; not used
+    !! element order; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! number of rows written in `con`, always 2
+    !! number of rows written in `con`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
     !! number of columns written in `con`, always 9
   END SUBROUTINE GetEdgeConnectivity_Prism
@@ -550,21 +595,43 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-08
-! summary:  Returns the vertex connectivity of the 5 faces of a prism
+! summary:  Returns the node connectivity of the 5 faces of a prism
 !
-! This routine writes the local vertex numbers of each face into `con`.
+! This routine writes the local node numbers of each face into `con`.
 ! Column `j` of `con` holds face `j`.
-! The triangle faces 1 and 5 have 3 vertices.
-! The routine sets the fourth entry of their columns to 0.
+! Faces 1 and 5 are triangles, and faces 2, 3 and 4 are quadrangles.
+!
+! Each column lists the vertices first, then the nodes on the edges.
+! For order 2, the quadrangles end with the centre node of `Prism18`.
+! The columns of the triangles are shorter.
+! The routine fills their remaining entries with 0.
+!
+! The number of rows is 4 for order 1 and 9 for order 2.
 !
 ! @note
-! The routine ignores `opt` and `order`.
-! It always writes the first-order connectivity.
+! The routine writes at most `SIZE(con, 1)` rows.
+! It drops the nodes that do not fit.
+! With 8 rows and order 2, the result is the connectivity of `Prism15`.
 ! @endnote
+!
+! @warning
+! For order 3 and higher, the routine omits the nodes inside the faces.
+! It then writes `4 * order` rows.
+! @endwarning
+!
+! @note
+! The routine ignores `opt`.
+! The node numbers are the same for both approximations.
+! @endnote
+!
+! Changes:
+!   - 2026-12-10: Uses `order`. It always wrote the vertices only before.
 !
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/GetFaceConnectivity_Prism_test_1.F90)
+! - [test 2](|base|Prism/examples/GetFaceConnectivity_Prism_test_2.F90)
+!   with high orders
 !
 ! See also: [[GetEdgeConnectivity_Prism]]
 
@@ -577,9 +644,9 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! 1 for hierarchical, 2 for Lagrange approximation; not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! element order; not used
+    !! element order; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! number of rows written in `con`, always 4
+    !! number of rows written in `con`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
     !! number of columns written in `con`, always 5
   END SUBROUTINE GetFaceConnectivity_Prism
@@ -624,17 +691,30 @@ END INTERFACE
 ! This routine fills `faceElemType` with the type of each of the 5 faces.
 ! It fills `tFaceNodes` with the number of nodes in each face.
 ! Each output is filled only when it is present.
-! The faces are `Triangle3`, `Quadrangle4`, `Quadrangle4`,
-! `Quadrangle4` and `Triangle3`.
+! Faces 1 and 5 are triangles, and faces 2, 3 and 4 are quadrangles.
+!
+! - `Prism6` has the faces `Triangle3` and `Quadrangle4`.
+! - `Prism15` has the faces `Triangle6` and `Quadrangle8`.
+! - `Prism18` has the faces `Triangle6` and `Quadrangle9`.
+!
+! If `elemType` is absent, the routine uses `Prism6`.
+! For any other `elemType`, the outputs are 0.
 !
 ! @note
-! The routine ignores `elemType` and `opt`.
-! It always returns the faces of the first-order prism.
+! The routine ignores `opt`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Uses `elemType`. It always returned the faces of
+!     `Prism6` before.
 !
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/GetFaceElemType_Prism_test_1.F90)
+! - [test 2](|base|Prism/examples/GetFaceElemType_Prism_test_2.F90)
+!   with quadratic prisms
+! - [test 3](|base|Prism/examples/GetFaceElemType_Prism_test_3.F90)
+!   with every face and with unknown types
 !
 ! See also: [[GetFaceElemType_Prism2]]
 
@@ -642,7 +722,7 @@ INTERFACE GetFaceElemType_Prism
   MODULE PURE SUBROUTINE GetFaceElemType_Prism1(elemType, faceElemType, &
                                                 tFaceNodes, opt)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
-    !! element type of the prism; not used
+    !! element type: `Prism6`, `Prism15` or `Prism18`; default `Prism6`
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
     !! element type of each face, size at least 5
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
@@ -662,17 +742,26 @@ END INTERFACE GetFaceElemType_Prism
 !
 ! This routine returns the type of the face `localFaceNumber`.
 ! It also returns the number of nodes in that face.
-! Faces 1 and 5 are `Triangle3` faces with 3 nodes.
-! Faces 2, 3 and 4 are `Quadrangle4` faces with 4 nodes.
+! Faces 1 and 5 are triangles, and faces 2, 3 and 4 are quadrangles.
+! [[GetFaceElemType_Prism1]] lists the face types of each prism.
+!
+! For an unknown `elemType` or face number, the outputs are 0.
 !
 ! @note
-! The routine ignores `elemType` and `opt`.
-! It always returns the faces of the first-order prism.
+! The routine ignores `opt`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Uses `elemType`. It always returned the faces of
+!     `Prism6` before.
 !
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/GetFaceElemType_Prism_test_1.F90)
+! - [test 2](|base|Prism/examples/GetFaceElemType_Prism_test_2.F90)
+!   with quadratic prisms
+! - [test 3](|base|Prism/examples/GetFaceElemType_Prism_test_3.F90)
+!   with every face and with unknown types
 !
 ! See also: [[GetFaceElemType_Prism1]]
 
@@ -680,7 +769,7 @@ INTERFACE GetFaceElemType_Prism
   MODULE PURE SUBROUTINE GetFaceElemType_Prism2( &
     elemType, localFaceNumber, faceElemType, tFaceNodes, opt)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type of the prism; not used
+    !! element type: `Prism6`, `Prism15` or `Prism18`
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
     !! local face number, from 1 to 5
     INTEGER(I4B), INTENT(OUT) :: faceElemType

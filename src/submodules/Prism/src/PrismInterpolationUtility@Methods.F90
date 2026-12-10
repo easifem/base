@@ -16,7 +16,16 @@
 !
 
 SUBMODULE(PrismInterpolationUtility) Methods
-USE BaseMethod
+USE ErrorHandling, ONLY: ErrorMsg
+USE GE_CompRoutineMethods, ONLY: GetInvMat
+USE GE_LUMethods, ONLY: GetLU
+USE GE_LUMethods, ONLY: LUSolve
+USE GlobalData, ONLY: Equidistance
+USE GlobalData, ONLY: Quadrangle4
+USE GlobalData, ONLY: stderr
+USE GlobalData, ONLY: Triangle3
+USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde_
+USE ReferencePrism_Method, ONLY: GetEdgeConnectivity_Prism
 IMPLICIT NONE
 CONTAINS
 
@@ -47,12 +56,8 @@ END PROCEDURE FacetConnectivity_Prism
 
 MODULE PROCEDURE RefElemDomain_Prism
 !FIX: Implement RefElemDomain_Prism
-CALL Errormsg(&
-  & msg="[WORK IN PROGRESS] We are working on it", &
-  & file=__FILE__, &
-  & line=__LINE__,&
-  & routine="RefElemDomain_Prism()", &
-  & unitno=stderr)
+CALL NotImplementedMsg(routine="RefElemDomain_Prism()")
+ans = ""
 END PROCEDURE RefElemDomain_Prism
 
 !----------------------------------------------------------------------------
@@ -60,8 +65,21 @@ END PROCEDURE RefElemDomain_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeDegree_Prism
+INTEGER(I4B) :: ii, jj, kk, ll
 
-!ISSUE: #164 Implement LagrangeDegree_Prism
+ALLOCATE (ans(LagrangeDOF_Prism(order=order), 3))
+
+ll = 0
+DO kk = 0, order
+  DO jj = 0, order
+    DO ii = 0, order - jj
+      ll = ll + 1
+      ans(ll, 1) = ii
+      ans(ll, 2) = jj
+      ans(ll, 3) = kk
+    END DO
+  END DO
+END DO
 
 END PROCEDURE LagrangeDegree_Prism
 
@@ -78,7 +96,7 @@ END PROCEDURE LagrangeDOF_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeInDOF_Prism
-ans = (order - 1)**2 * (order - 2) / 2_I4B
+ans = MAX(0_I4B, (order - 1)**2 * (order - 2) / 2_I4B)
 END PROCEDURE LagrangeInDOF_Prism
 
 !----------------------------------------------------------------------------
@@ -94,7 +112,7 @@ END PROCEDURE GetTotalDOF_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetTotalInDOF_Prism
-ans = (order - 1)**2 * (order - 2) / 2_I4B
+ans = LagrangeInDOF_Prism(order=order)
 END PROCEDURE GetTotalInDOF_Prism
 
 !----------------------------------------------------------------------------
@@ -132,6 +150,7 @@ END PROCEDURE EquidistancePoint_Prism_
 
 MODULE PROCEDURE EquidistanceInPoint_Prism
 !FIX: Implement EquidistanceInPoint_Prism routine
+ALLOCATE (ans(3, 0))
 END PROCEDURE EquidistanceInPoint_Prism
 
 !----------------------------------------------------------------------------
@@ -142,10 +161,10 @@ MODULE PROCEDURE InterpolationPoint_Prism
 SELECT CASE (ipType)
 CASE (Equidistance)
   nodecoord = EquidistancePoint_Prism(xij=xij, order=order)
-CASE (GaussLegendre)
-CASE (GaussLegendreLobatto)
-CASE (GaussChebyshev)
-CASE (GaussChebyshevLobatto)
+CASE DEFAULT
+  !FIX: Implement the other types of interpolation points
+  CALL NotImplementedMsg(routine="InterpolationPoint_Prism()")
+  ALLOCATE (nodecoord(3, 0))
 END SELECT
 END PROCEDURE InterpolationPoint_Prism
 
@@ -154,12 +173,10 @@ END PROCEDURE InterpolationPoint_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE InterpolationPoint_Prism_
-CALL ErrorMsg(&
-  & msg="InterpolationPoint_Prism_ is not implemented", &
-  & file=__FILE__, &
-  & routine="InterpolationPoint_Prism_", &
-  & line=__LINE__, &
-  & unitno=stderr)
+!FIX: Implement InterpolationPoint_Prism_
+CALL NotImplementedMsg(routine="InterpolationPoint_Prism_()")
+nrow = 0
+ncol = 0
 END PROCEDURE InterpolationPoint_Prism_
 
 !----------------------------------------------------------------------------
@@ -212,14 +229,16 @@ END PROCEDURE LagrangeCoeff_Prism4
 MODULE PROCEDURE LagrangeCoeff_Prism1_
 REAL(DFP), DIMENSION(SIZE(xij, 2), SIZE(xij, 2)) :: V
 INTEGER(I4B), DIMENSION(SIZE(xij, 2)) :: ipiv
+INTEGER(I4B), ALLOCATABLE :: degree(:, :)
 INTEGER(I4B) :: info, nrow, ncol
 
 tsize = SIZE(xij, 2)
 
 ipiv = 0_I4B; ans(1:tsize) = 0.0_DFP; ans(i) = 1.0_DFP
 
-CALL LagrangeVandermonde_(order=order, xij=xij, elemType=Prism, &
-                          ans=V, nrow=nrow, ncol=ncol)
+degree = LagrangeDegree_Prism(order=order)
+CALL LagrangeVandermonde_(xij=xij, degree=degree, ans=V, nrow=nrow, &
+                          ncol=ncol)
 
 CALL GetLU(A=V, IPIV=ipiv, info=info)
 
@@ -260,8 +279,11 @@ END PROCEDURE LagrangeCoeff_Prism3_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeCoeff_Prism4_
-CALL LagrangeVandermonde_(order=order, xij=xij, ans=ans, nrow=nrow, &
-                          ncol=ncol, elemType=Prism)
+INTEGER(I4B), ALLOCATABLE :: degree(:, :)
+
+degree = LagrangeDegree_Prism(order=order)
+CALL LagrangeVandermonde_(xij=xij, degree=degree, ans=ans, nrow=nrow, &
+                          ncol=ncol)
 CALL GetInvMat(ans(1:nrow, 1:ncol))
 END PROCEDURE LagrangeCoeff_Prism4_
 
@@ -271,12 +293,8 @@ END PROCEDURE LagrangeCoeff_Prism4_
 
 MODULE PROCEDURE QuadraturePoint_Prism1
 ! FIX: Implement QuadraturePoint_Prism1
-CALL ErrorMsg(&
-& msg="Work in progress",  &
-& unitno=stdout,  &
-& line=__LINE__,  &
-& routine="QuadraturePoint_Prism1()", &
-& file=__FILE__)
+CALL NotImplementedMsg(routine="QuadraturePoint_Prism1()")
+ALLOCATE (ans(4, 0))
 END PROCEDURE QuadraturePoint_Prism1
 
 !----------------------------------------------------------------------------
@@ -285,12 +303,8 @@ END PROCEDURE QuadraturePoint_Prism1
 
 MODULE PROCEDURE QuadraturePoint_Prism2
 ! FIX: Implement QuadraturePoint_Prism2
-CALL ErrorMsg(&
-& msg="Work in progress",  &
-& unitno=stdout,  &
-& line=__LINE__,  &
-& routine="QuadraturePoint_Prism2()", &
-& file=__FILE__)
+CALL NotImplementedMsg(routine="QuadraturePoint_Prism2()")
+ALLOCATE (ans(4, 0))
 END PROCEDURE QuadraturePoint_Prism2
 
 !----------------------------------------------------------------------------
@@ -299,12 +313,8 @@ END PROCEDURE QuadraturePoint_Prism2
 
 MODULE PROCEDURE TensorQuadraturePoint_Prism1
 !FIX: Implement TensorQuadraturePoint_Prism1
-CALL ErrorMsg(&
-& msg="Work in progress",  &
-& unitno=stdout,  &
-& line=__LINE__,  &
-& routine="TensorQuadraturePoint_Prism1()", &
-& file=__FILE__)
+CALL NotImplementedMsg(routine="TensorQuadraturePoint_Prism1()")
+ALLOCATE (ans(4, 0))
 END PROCEDURE TensorQuadraturePoint_Prism1
 
 !----------------------------------------------------------------------------
@@ -313,12 +323,8 @@ END PROCEDURE TensorQuadraturePoint_Prism1
 
 MODULE PROCEDURE TensorQuadraturePoint_Prism2
 !FIX: Implement TensorQuadraturePoint_Prism2
-CALL ErrorMsg(&
-& msg="Work in progress",  &
-& unitno=stdout,  &
-& line=__LINE__,  &
-& routine="TensorQuadraturePoint_Prism2()", &
-& file=__FILE__)
+CALL NotImplementedMsg(routine="TensorQuadraturePoint_Prism2()")
+ALLOCATE (ans(4, 0))
 END PROCEDURE TensorQuadraturePoint_Prism2
 
 !----------------------------------------------------------------------------
@@ -327,6 +333,7 @@ END PROCEDURE TensorQuadraturePoint_Prism2
 
 MODULE PROCEDURE LagrangeEvalAll_Prism1
 INTEGER(I4B) :: tsize
+ans = 0.0_DFP
 CALL LagrangeEvalAll_Prism1_(order=order, x=x, xij=xij, ans=ans, &
            tsize=tsize, refPrism=refPrism, coeff=coeff, firstCall=firstCall, &
                    basisType=basisType, alpha=alpha, beta=beta, lambda=lambda)
@@ -338,8 +345,8 @@ END PROCEDURE LagrangeEvalAll_Prism1
 
 MODULE PROCEDURE LagrangeEvalAll_Prism1_
 ! FIX: Implement LagrangeEvalAll_Prism1
-CALL ErrorMsg(msg="Work in progress", routine="LagrangeEvalAll_Prism1_()", &
-              unitno=stdout, line=__LINE__, file=__FILE__)
+CALL NotImplementedMsg(routine="LagrangeEvalAll_Prism1_()")
+tsize = 0
 END PROCEDURE LagrangeEvalAll_Prism1_
 
 !----------------------------------------------------------------------------
@@ -348,6 +355,7 @@ END PROCEDURE LagrangeEvalAll_Prism1_
 
 MODULE PROCEDURE LagrangeEvalAll_Prism2
 INTEGER(I4B) :: nrow, ncol
+ans = 0.0_DFP
 CALL LagrangeEvalAll_Prism2_(order=order, x=x, xij=xij, ans=ans, nrow=nrow, &
              ncol=ncol, refPrism=refPrism, coeff=coeff, firstCall=firstCall, &
                    basisType=basisType, alpha=alpha, beta=beta, lambda=lambda)
@@ -359,8 +367,9 @@ END PROCEDURE LagrangeEvalAll_Prism2
 
 MODULE PROCEDURE LagrangeEvalAll_Prism2_
 ! FIX: Implement LagrangeEvalAll_Prism2
-CALL ErrorMsg(msg="Work in progress", routine="LagrangeEvalAll_Prism2_()", &
-              unitno=stdout, line=__LINE__, file=__FILE__)
+CALL NotImplementedMsg(routine="LagrangeEvalAll_Prism2_()")
+nrow = 0
+ncol = 0
 END PROCEDURE LagrangeEvalAll_Prism2_
 
 !----------------------------------------------------------------------------
@@ -369,6 +378,7 @@ END PROCEDURE LagrangeEvalAll_Prism2_
 
 MODULE PROCEDURE LagrangeGradientEvalAll_Prism1
 INTEGER(I4B) :: dim1, dim2, dim3
+ans = 0.0_DFP
 CALL LagrangeGradientEvalAll_Prism1_(order=order, x=x, xij=xij, ans=ans, &
             dim1=dim1, dim2=dim2, dim3=dim3, refPrism=refPrism, coeff=coeff, &
            firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
@@ -381,11 +391,25 @@ END PROCEDURE LagrangeGradientEvalAll_Prism1
 
 MODULE PROCEDURE LagrangeGradientEvalAll_Prism1_
 !FIX: Implement LagrangeGradientEvalAll_Prism1_
-CALL ErrorMsg(msg="Work in progress", &
-              routine="LagrangeGradientEvalAll_Prism1_()", &
-              unitno=stdout, line=__LINE__, file=__FILE__)
-RETURN
+CALL NotImplementedMsg(routine="LagrangeGradientEvalAll_Prism1_()")
+dim1 = 0
+dim2 = 0
+dim3 = 0
 END PROCEDURE LagrangeGradientEvalAll_Prism1_
+
+!----------------------------------------------------------------------------
+!                                                          NotImplementedMsg
+!----------------------------------------------------------------------------
+
+!> Prints an error to `stderr`: the routine is not implemented yet.
+
+SUBROUTINE NotImplementedMsg(routine)
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+  CALL ErrorMsg(msg="This routine is not implemented for prism elements", &
+                routine=routine, unitno=stderr, line=__LINE__, &
+                file=__FILE__)
+END SUBROUTINE NotImplementedMsg
 
 !----------------------------------------------------------------------------
 !

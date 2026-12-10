@@ -16,7 +16,9 @@
 !
 
 MODULE PrismInterpolationUtility
-USE GlobalData
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 USE String_Class, ONLY: String
 
 IMPLICIT NONE
@@ -112,12 +114,19 @@ END INTERFACE
 ! The result depends on `order` only.
 ! @endnote
 !
+! For `order` less than 3 the result is 0.
+!
+! Changes:
+!   - 2026-12-10: Returns 0 for order 0. It returned -1 before.
+!
 ! Formula:
-!   $$ ans = \frac{(order-1)^2 (order-2)}{2} $$
+!   $$ ans = \frac{(order-1)^2 (order-2)}{2}, \quad order \ge 1 $$
 !
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/GetTotalInDOF_Prism_test_1.F90)
+! - [test 2](|base|Prism/examples/GetTotalInDOF_Prism_test_2.F90)
+!   with order 0
 !
 ! See also: [[LagrangeInDOF_Prism]], [[GetTotalDOF_Prism]]
 
@@ -218,9 +227,13 @@ END INTERFACE
 !
 ! @warning
 ! This function is not implemented yet.
-! It prints a "work in progress" message to `stderr`.
-! It returns an undefined string.
+! It prints an error message to `stderr`.
+! It returns an empty string.
 ! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/RefElemDomain_Prism_test_1.F90)
 
 INTERFACE
   MODULE FUNCTION RefElemDomain_Prism(baseContinuity, baseInterpol) &
@@ -232,7 +245,7 @@ INTERFACE
     !! Basis function family for Interpolation
     !! Lagrange, Hierarchy, Serendipity, Hermit, Orthogonal
     TYPE(String) :: ans
-    !! reference element domain; not set yet
+    !! reference element domain; empty for now
   END FUNCTION RefElemDomain_Prism
 END INTERFACE
 
@@ -245,17 +258,32 @@ END INTERFACE
 ! summary: Returns the degrees of the monomials of a Lagrange polynomial
 ! on a prism.
 !
-! @warning
-! This function is not implemented yet (issue 164).
-! It leaves `ans` unallocated.
-! @endwarning
+! Returns the exponents of the monomials $x^a y^b z^c$.
+! They satisfy $a + b \le$ `order` and $c \le$ `order`.
+! Row `m` of `ans` holds `a`, `b` and `c` of monomial `m`.
+! The exponent `a` changes fastest, then `b`, then `c`.
+!
+! Changes:
+!   - 2026-12-10: Implemented. It left `ans` unallocated before.
+!
+! Returns:
+!   ans : INTEGER(I4B)(:, :) - exponents, one row per monomial
+!
+! Formula:
+!   $$ SIZE(ans, 1) = \frac{(order+1)^2 (order+2)}{2} $$
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeDegree_Prism_test_1.F90)
+!
+! See also: [[LagrangeDOF_Prism]]
 
 INTERFACE
   MODULE PURE FUNCTION LagrangeDegree_Prism(order) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of the polynomial
     INTEGER(I4B), ALLOCATABLE :: ans(:, :)
-    !! monomial degrees
+    !! exponents, `LagrangeDOF_Prism(order)` rows and 3 columns
   END FUNCTION LagrangeDegree_Prism
 END INTERFACE
 
@@ -300,12 +328,19 @@ END INTERFACE
 ! These DOF belong to the cell.
 ! They do not lie on a vertex, an edge or a face.
 !
+! For `order` less than 3 the result is 0.
+!
+! Changes:
+!   - 2026-12-10: Returns 0 for order 0. It returned -1 before.
+!
 ! Formula:
-!   $$ ans = \frac{(order-1)^2 (order-2)}{2} $$
+!   $$ ans = \frac{(order-1)^2 (order-2)}{2}, \quad order \ge 1 $$
 !
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/LagrangeInDOF_Prism_test_1.F90)
+! - [test 2](|base|Prism/examples/LagrangeInDOF_Prism_test_2.F90)
+!   with order 0
 !
 ! See also: [[GetTotalInDOF_Prism]], [[LagrangeDOF_Prism]]
 
@@ -329,8 +364,13 @@ END INTERFACE
 !
 ! @warning
 ! This function is not implemented yet.
-! It leaves `ans` unallocated.
+! It prints no message.
+! It returns an array with 3 rows and no columns.
 ! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/EquidistanceInPoint_Prism_test_1.F90)
 
 INTERFACE
   MODULE PURE FUNCTION EquidistanceInPoint_Prism(order, xij) &
@@ -423,13 +463,16 @@ END INTERFACE
 ! The function supports only `ipType = Equidistance`.
 ! In that case it returns the result of
 ! [[EquidistancePoint_Prism]].
-! For the Gauss-Legendre and Gauss-Chebyshev types, including the Lobatto
-! variants, the function does nothing.
+! For every other type, the function prints an error message to `stderr`.
+! Then `nodecoord` has 3 rows and no columns.
 !
 ! @warning
-! For every type other than `Equidistance`, `nodecoord` stays unallocated.
 ! The equidistant points are not filled in yet (issue 160).
 ! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/InterpolationPoint_Prism_test_1.F90)
 !
 ! See also: [[InterpolationPoint_Prism_]]
 
@@ -462,8 +505,12 @@ END INTERFACE
 ! @warning
 ! This routine is not implemented yet.
 ! It prints an error message to `stderr`.
-! It does not change `ans`, `nrow` or `ncol`.
+! It sets `nrow` and `ncol` to 0 and does not change `ans`.
 ! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/InterpolationPoint_Prism_test_1.F90)
 !
 ! See also: [[InterpolationPoint_Prism]]
 
@@ -499,6 +546,15 @@ END INTERFACE
 ! The function builds the Vandermonde matrix `V` at the points `xij`.
 ! It then solves `V c = e_i` for the coefficients `c`.
 ! Here `e_i` is the `i`th unit vector.
+! [[LagrangeDegree_Prism]] gives the monomial of each coefficient.
+!
+! @note
+! `xij` must have `LagrangeDOF_Prism(order)` columns.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|Prism/examples/LagrangeCoeff_Prism_test_2.F90)
 !
 ! See also: [[LagrangeCoeff_Prism1_]], [[LagrangeCoeff_Prism2]]
 
@@ -606,6 +662,14 @@ END INTERFACE LagrangeCoeff_Prism
 ! `lambda`.
 ! @endnote
 !
+! @note
+! `xij` must have `LagrangeDOF_Prism(order)` columns.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|Prism/examples/LagrangeCoeff_Prism_test_2.F90)
+!
 ! See also: [[LagrangeCoeff_Prism1]], [[LagrangeCoeff_Prism4_]]
 
 INTERFACE LagrangeCoeff_Prism
@@ -645,7 +709,13 @@ END INTERFACE LagrangeCoeff_Prism
 ! The routine writes `c` into the first `tsize` entries of `ans`.
 ! It does not touch the other entries of `ans`.
 !
-! The routine does not allocate memory.
+! @note
+! `xij` must have `LagrangeDOF_Prism(order)` columns.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|Prism/examples/LagrangeCoeff_Prism__test_2.F90)
 !
 ! See also: [[LagrangeCoeff_Prism1]], [[LagrangeCoeff_Prism2_]]
 
@@ -769,6 +839,14 @@ END INTERFACE LagrangeCoeff_Prism_
 ! `lambda`.
 ! @endnote
 !
+! @note
+! `xij` must have `LagrangeDOF_Prism(order)` columns.
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|Prism/examples/LagrangeCoeff_Prism__test_2.F90)
+!
 ! See also: [[LagrangeCoeff_Prism4]]
 
 INTERFACE LagrangeCoeff_Prism_
@@ -808,9 +886,14 @@ END INTERFACE LagrangeCoeff_Prism_
 ! The points should integrate a polynomial of degree `order` exactly.
 !
 ! @note
-! This function is not implemented yet. It only reports the message
-! "Work in progress". The result is not allocated.
+! This function is not implemented yet.
+! It prints an error message to `stderr`.
+! The result has 4 rows and no columns.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/QuadraturePoint_Prism_test_1.F90)
 !
 ! See also: [[QuadraturePoint_Prism2]]
 
@@ -847,9 +930,14 @@ END INTERFACE QuadraturePoint_Prism
 ! The intended design uses economical rules for up to 79 points.
 !
 ! @note
-! This function is not implemented yet. It only reports the message
-! "Work in progress". The result is not allocated.
+! This function is not implemented yet.
+! It prints an error message to `stderr`.
+! The result has 4 rows and no columns.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/QuadraturePoint_Prism_test_1.F90)
 !
 ! See also: [[QuadraturePoint_Prism1]]
 
@@ -886,9 +974,14 @@ END INTERFACE QuadraturePoint_Prism
 ! The rule is a tensor product of one-dimensional rules.
 !
 ! @note
-! This function is not implemented yet. It only reports the message
-! "Work in progress". The result is not allocated.
+! This function is not implemented yet.
+! It prints an error message to `stderr`.
+! The result has 4 rows and no columns.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/QuadraturePoint_Prism_test_1.F90)
 !
 ! See also: [[TensorQuadraturePoint_Prism2]]
 
@@ -922,9 +1015,14 @@ END INTERFACE TensorQuadraturePoint_Prism
 ! and `nipsz`.
 !
 ! @note
-! This function is not implemented yet. It only reports the message
-! "Work in progress". The result is not allocated.
+! This function is not implemented yet.
+! It prints an error message to `stderr`.
+! The result has 4 rows and no columns.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/QuadraturePoint_Prism_test_1.F90)
 !
 ! See also: [[TensorQuadraturePoint_Prism1]]
 
@@ -965,10 +1063,13 @@ END INTERFACE TensorQuadraturePoint_Prism
 ! The result is a vector with one value per Lagrange polynomial.
 !
 ! @note
-! The computation is not implemented yet. The function calls
-! `LagrangeEvalAll_Prism1_`, which only reports the message
-! "Work in progress". The result is not set.
+! The computation is not implemented yet.
+! The function prints an error message to `stderr` and returns zeros.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeEvalAll_Prism_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Prism1_]], [[LagrangeEvalAll_Prism2]]
 
@@ -999,7 +1100,7 @@ INTERFACE LagrangeEvalAll_Prism
     !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the function computes `coeff`.
     !! If false, the function uses the given `coeff`.
     !! Default is true.
@@ -1029,9 +1130,14 @@ END INTERFACE LagrangeEvalAll_Prism
 ! writes into `ans` and returns the used size in `tsize`.
 !
 ! @note
-! The computation is not implemented yet. The routine only reports the
-! message "Work in progress". It does not set `ans` or `tsize`.
+! The computation is not implemented yet.
+! The routine prints an error message to `stderr`.
+! It sets `tsize` to 0 and does not change `ans`.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeEvalAll_Prism_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Prism1]]
 
@@ -1058,7 +1164,7 @@ INTERFACE LagrangeEvalAll_Prism_
     !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine computes `coeff`.
     !! If false, the routine uses the given `coeff`.
     !! Default is true.
@@ -1085,10 +1191,13 @@ END INTERFACE LagrangeEvalAll_Prism_
 ! Each column belongs to one Lagrange polynomial.
 !
 ! @note
-! The computation is not implemented yet. The function calls
-! `LagrangeEvalAll_Prism2_`, which only reports the message
-! "Work in progress". The result is not set.
+! The computation is not implemented yet.
+! The function prints an error message to `stderr` and returns zeros.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeEvalAll_Prism_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Prism2_]], [[LagrangeEvalAll_Prism1]]
 
@@ -1119,7 +1228,7 @@ INTERFACE LagrangeEvalAll_Prism
     !! BIUNIT
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the function computes `coeff`.
     !! If false, the function uses the given `coeff`.
     !! Default is true.
@@ -1151,9 +1260,14 @@ END INTERFACE LagrangeEvalAll_Prism
 ! writes into `ans` and returns the used size in `nrow` and `ncol`.
 !
 ! @note
-! The computation is not implemented yet. The routine only reports the
-! message "Work in progress". It does not set `ans`, `nrow` or `ncol`.
+! The computation is not implemented yet.
+! The routine prints an error message to `stderr`.
+! It sets `nrow` and `ncol` to 0 and does not change `ans`.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeEvalAll_Prism_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Prism2]]
 
@@ -1180,7 +1294,7 @@ INTERFACE LagrangeEvalAll_Prism_
     !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine computes `coeff`.
     !! If false, the routine uses the given `coeff`.
     !! Default is true.
@@ -1208,10 +1322,13 @@ END INTERFACE LagrangeEvalAll_Prism_
 ! every point in `x`.
 !
 ! @note
-! The computation is not implemented yet. It calls
-! `LagrangeGradientEvalAll_Prism1_`, which only reports the message
-! "Work in progress". The result is not set.
+! The computation is not implemented yet.
+! The function prints an error message to `stderr` and returns zeros.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeGradientEvalAll_Prism_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Prism1]]
 
@@ -1242,7 +1359,7 @@ INTERFACE LagrangeGradientEvalAll_Prism
     !! BIUNIT
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine computes `coeff`.
     !! If false, the routine uses the given `coeff`.
     !! Default is true.
@@ -1276,10 +1393,14 @@ END INTERFACE LagrangeGradientEvalAll_Prism
 ! It should also return the extents used in `dim1`, `dim2` and `dim3`.
 !
 ! @note
-! The computation is not implemented yet. The routine only prints the
-! message "Work in progress". It does not set `ans`, `dim1`, `dim2` or
-! `dim3`.
+! The computation is not implemented yet.
+! The routine prints an error message to `stderr`.
+! It sets `dim1`, `dim2` and `dim3` to 0 and does not change `ans`.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeGradientEvalAll_Prism_test_1.F90)
 !
 ! See also: [[LagrangeGradientEvalAll_Prism1]]
 
@@ -1307,7 +1428,7 @@ INTERFACE LagrangeGradientEvalAll_Prism_
     !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine computes `coeff`.
     !! If false, the routine uses the given `coeff`.
     !! Default is true.
