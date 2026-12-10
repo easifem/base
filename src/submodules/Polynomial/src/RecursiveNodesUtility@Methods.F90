@@ -573,36 +573,64 @@ END PROCEDURE FromUnit
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromUnit_
-nrow = SIZE(x, 1)
-ncol = SIZE(x, 2)
-
-SELECT CASE (DomainCode(domain))
-CASE ("UN")
-  ans(1:nrow, 1:ncol) = x
-
-CASE ("BI")
-  ans(1:nrow, 1:ncol) = 2.0_DFP * x - 1.0_DFP
-
-CASE ("BA")
-  ans(1:nrow, 1:ncol) = x
-  nrow = nrow + 1
-  ans(nrow, 1:ncol) = (1.0_DFP - SUM(x, dim=1))
-
-CASE ("EQ")
-  ans(1:nrow, 1:ncol) = x - 1.0_DFP / (REAL(nrow, kind=DFP) + 1.0_DFP)
-
-  ! Pass only the active part, so other columns of ans stay unchanged.
-  CALL Unit2Equilateral(d=nrow, x=ans(1:nrow, 1:ncol))
-
-  ans(1:nrow, 1:ncol) = ans(1:nrow, 1:ncol) * 2.0_DFP
-
-CASE DEFAULT
+IF (DomainCode(domain) .EQ. unknownDomain) THEN
   ! Unknown domain: nothing is written. PURE, so no message.
   nrow = 0
   ncol = 0
+  RETURN
+END IF
 
-END SELECT
+nrow = SIZE(x, 1)
+ncol = SIZE(x, 2)
+ans(1:nrow, 1:ncol) = x
+CALL FromUnitInPlace(domain=domain, ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE FromUnit_
+
+!----------------------------------------------------------------------------
+!                                                           FromUnitInPlace
+!----------------------------------------------------------------------------
+
+!> Converts the unit coordinates in `ans(1:nrow, 1:ncol)` to `domain`,
+! in place. On exit `nrow` and `ncol` give the block that holds the
+! result. For `"BARYCENTRIC"` `nrow` grows by one, so `ans` needs one
+! more row. For an unknown domain `nrow` and `ncol` become 0.
+!
+! Working in place lets Coord_Map_ convert without passing the same
+! array as `x` and `ans` of FromUnit_.
+
+PURE SUBROUTINE FromUnitInPlace(domain, ans, nrow, ncol)
+  CHARACTER(*), INTENT(IN) :: domain
+  !! domain of the result
+  REAL(DFP), INTENT(INOUT) :: ans(:, :)
+  !! on entry unit coordinates, on exit coordinates in `domain`
+  INTEGER(I4B), INTENT(INOUT) :: nrow, ncol
+  !! on entry the size of the unit block, on exit of the result
+
+  SELECT CASE (DomainCode(domain))
+  CASE ("UN")
+
+  CASE ("BI")
+    ans(1:nrow, 1:ncol) = 2.0_DFP * ans(1:nrow, 1:ncol) - 1.0_DFP
+
+  CASE ("BA")
+    ans(nrow + 1, 1:ncol) = 1.0_DFP - SUM(ans(1:nrow, 1:ncol), dim=1)
+    nrow = nrow + 1
+
+  CASE ("EQ")
+    ans(1:nrow, 1:ncol) = ans(1:nrow, 1:ncol) - &
+                          1.0_DFP / (REAL(nrow, kind=DFP) + 1.0_DFP)
+
+    ! Pass only the active part, so other columns of ans stay unchanged.
+    CALL Unit2Equilateral(d=nrow, x=ans(1:nrow, 1:ncol))
+
+    ans(1:nrow, 1:ncol) = ans(1:nrow, 1:ncol) * 2.0_DFP
+
+  CASE DEFAULT
+    nrow = 0
+    ncol = 0
+
+  END SELECT
+END SUBROUTINE FromUnitInPlace
 
 !----------------------------------------------------------------------------
 !                                                                 Coord_Map
@@ -617,10 +645,12 @@ END PROCEDURE Coord_Map
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Coord_Map_
-INTEGER(I4B) :: aint, bint
-CALL ToUnit_(x=x, domain=from, ans=ans, nrow=aint, ncol=bint)
-CALL FromUnit_(x=ans(1:aint, 1:bint), domain=to, ans=ans, &
-               nrow=nrow, ncol=ncol)
+! Convert to unit coordinates in ans, then to `to` in place. This avoids
+! passing ans as both x and ans of FromUnit_.
+CALL ToUnit_(x=x, domain=from, ans=ans, nrow=nrow, ncol=ncol)
+! Unknown `from`: ToUnit_ wrote nothing and set nrow = ncol = 0
+IF (DomainCode(from) .EQ. unknownDomain) RETURN
+CALL FromUnitInPlace(domain=to, ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE Coord_Map_
 
 !----------------------------------------------------------------------------
