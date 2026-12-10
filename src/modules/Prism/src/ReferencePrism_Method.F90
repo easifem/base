@@ -294,6 +294,8 @@ END INTERFACE FacetElements_Prism
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/ReferencePrism_test_1.F90)
+! - [test 2](|base|Prism/examples/ReferencePrism_test_2.F90)
+!   face topology
 !
 ! See also: [[Reference_Prism]]
 
@@ -417,6 +419,10 @@ END INTERFACE
 ! `XiJ`.
 ! It reads the face layout from `RefElem`.
 ! It uses only the first 3 rows and 6 columns of `XiJ`.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/Measure_Simplex_Prism_test_1.F90)
 !
 ! See also: [[PolyhedronVolume3D]]
 

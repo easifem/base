@@ -172,14 +172,15 @@ MODULE PROCEDURE Initiate_Ref_Prism
 INTEGER(I4B) :: ii, jj
 INTEGER(I4B), PARAMETER :: tNodes = 6, tFaces = 5, tEdges = 9, xidim = 3, &
   & max_nodes_face = 4, name = Prism
-INTEGER(I4B) :: p1p2(2, tEdges), lloop(max_nodes_face + 2, tFaces), &
-  & vol(tNodes, 1)
+INTEGER(I4B) :: p1p2(2, tEdges), lloop(max_nodes_face, tFaces), &
+  vol(tNodes, 1), faceElemType(tFaces), tFaceNodes(tFaces)
 REAL(DFP) :: unit_xij(xidim, tNodes), biunit_xij(xidim, tNodes)
 
 CALL DEALLOCATE (obj)
 
 CALL GetEdgeConnectivity_Prism(con=p1p2, opt=1_I4B, order=1_I4B)
 CALL GetFaceConnectivity_Prism(con=lloop, opt=1_I4B, order=1_I4B)
+CALL GetFaceElemType_Prism(faceElemType=faceElemType, tFaceNodes=tFaceNodes)
 
 vol(:, 1) = arange(1_I4B, tNodes)
 
@@ -229,8 +230,8 @@ END DO
 
 jj = jj + obj%entityCounts(2)
 DO ii = 1, obj%entityCounts(3)
-  obj%topology(jj + ii) = ReferenceTopology(  &
-    & lloop(2 + 1:2 + lloop(1, ii), ii), lloop(2, ii))
+  obj%topology(jj + ii) = ReferenceTopology(lloop(1:tFaceNodes(ii), ii), &
+                                            faceElemType(ii))
 END DO
 
 jj = jj + obj%entityCounts(3)
