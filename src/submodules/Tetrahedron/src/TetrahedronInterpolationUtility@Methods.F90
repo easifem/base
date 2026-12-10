@@ -2735,7 +2735,7 @@ CASE (Monomial)
     DO jj = 1, dim1
       areal = (ar * x(1, jj)**ai) * x(2, jj)**indx(2) * x(3, jj)**indx(3)
       breal = x(1, jj)**indx(1) * (br * x(2, jj)**bi) * x(3, jj)**indx(3)
-      creal = x(1, jj)**indx(1) * x(2, jj)**indx(2) * (cr * x(2, jj)**ci)
+      creal = x(1, jj)**indx(1) * x(2, jj)**indx(2) * (cr * x(3, jj)**ci)
 
       xx(jj, ii, 1) = areal
       xx(jj, ii, 2) = breal

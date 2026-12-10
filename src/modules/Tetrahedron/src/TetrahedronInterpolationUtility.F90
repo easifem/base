@@ -4739,6 +4739,7 @@ END INTERFACE LagrangeGradientEvalAll_Tetrahedron
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/LagrangeGradientEvalAll_Tetrahedron__test_1.F90) with order 1
+! - [test 2](|base|Tetrahedron/examples/LagrangeGradientEvalAll_Tetrahedron__test_2.F90) with order 3
 !
 ! See also: [[LagrangeGradientEvalAll_Tetrahedron]]
 
