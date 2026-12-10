@@ -53,9 +53,8 @@ END PROCEDURE FacetConnectivity_Pyramid
 
 MODULE PROCEDURE RefElemDomain_Pyramid
 !FIX: Implement RefElemDomain
-CALL Errormsg(msg="[WORK IN PROGRESS] We are working on it", &
-              routine="RefElemDomain_Pyramid()", &
-              file=__FILE__, line=__LINE__, unitno=stderr)
+CALL NotImplementedMsg(routine="RefElemDomain_Pyramid()")
+ans = ""
 END PROCEDURE RefElemDomain_Pyramid
 
 !----------------------------------------------------------------------------
@@ -132,6 +131,8 @@ END PROCEDURE EquidistancePoint_Pyramid_
 MODULE PROCEDURE EquidistanceInPoint_Pyramid
 ! FIX: Implement EquidistanceInPoint_Pyramid
 ! ISSUE: #161 Implement EquidistanceInPoint_Pyramid routine
+! The function is pure, so it cannot print a message.
+ALLOCATE (ans(3, 0))
 END PROCEDURE EquidistanceInPoint_Pyramid
 
 !----------------------------------------------------------------------------
@@ -155,12 +156,10 @@ END PROCEDURE InterpolationPoint_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE InterpolationPoint_Pyramid_
-CALL ErrorMsg(&
-  & msg="InterpolationPoint_Pyramid_ is not implemented", &
-  & file=__FILE__, &
-  & routine="InterpolationPoint_Pyramid_", &
-  & line=__LINE__, &
-  & unitno=stderr)
+!FIX: Implement InterpolationPoint_Pyramid_
+CALL NotImplementedMsg(routine="InterpolationPoint_Pyramid_()")
+nrow = 0
+ncol = 0
 END PROCEDURE InterpolationPoint_Pyramid_
 
 !----------------------------------------------------------------------------
@@ -272,12 +271,8 @@ END PROCEDURE LagrangeCoeff_Pyramid4_
 
 MODULE PROCEDURE QuadraturePoint_Pyramid1
 !FIX: QuadraturePoint_Pyramid1
-CALL ErrorMsg(&
-& msg="Work in progress",  &
-& unitno=stdout,  &
-& line=__LINE__,  &
-& routine="QuadraturePoint_Pyramid1()", &
-& file=__FILE__)
+CALL NotImplementedMsg(routine="QuadraturePoint_Pyramid1()")
+ALLOCATE (ans(4, 0))
 END PROCEDURE QuadraturePoint_Pyramid1
 
 !----------------------------------------------------------------------------
@@ -286,12 +281,8 @@ END PROCEDURE QuadraturePoint_Pyramid1
 
 MODULE PROCEDURE QuadraturePoint_Pyramid2
 !FIX: QuadraturePoint_Pyramid2
-CALL ErrorMsg(&
-& msg="Work in progress",  &
-& unitno=stdout,  &
-& line=__LINE__,  &
-& routine="QuadraturePoint_Pyramid2()", &
-& file=__FILE__)
+CALL NotImplementedMsg(routine="QuadraturePoint_Pyramid2()")
+ALLOCATE (ans(4, 0))
 END PROCEDURE QuadraturePoint_Pyramid2
 
 !----------------------------------------------------------------------------
@@ -300,12 +291,8 @@ END PROCEDURE QuadraturePoint_Pyramid2
 
 MODULE PROCEDURE TensorQuadraturePoint_Pyramid1
 !FIX: TensorQuadraturePoint_Pyramid1
-CALL ErrorMsg(&
-& msg="Work in progress",  &
-& unitno=stdout,  &
-& line=__LINE__,  &
-& routine="TensorQuadraturePoint_Pyramid1()", &
-& file=__FILE__)
+CALL NotImplementedMsg(routine="TensorQuadraturePoint_Pyramid1()")
+ALLOCATE (ans(4, 0))
 END PROCEDURE TensorQuadraturePoint_Pyramid1
 
 !----------------------------------------------------------------------------
@@ -314,12 +301,8 @@ END PROCEDURE TensorQuadraturePoint_Pyramid1
 
 MODULE PROCEDURE TensorQuadraturePoint_Pyramid2
 !FIX: TensorQuadraturePoint_Pyramid2
-CALL ErrorMsg(&
-& msg="Work in progress",  &
-& unitno=stdout,  &
-& line=__LINE__,  &
-& routine="TensorQuadraturePoint_Pyramid2()", &
-& file=__FILE__)
+CALL NotImplementedMsg(routine="TensorQuadraturePoint_Pyramid2()")
+ALLOCATE (ans(4, 0))
 END PROCEDURE TensorQuadraturePoint_Pyramid2
 
 !----------------------------------------------------------------------------
@@ -328,7 +311,12 @@ END PROCEDURE TensorQuadraturePoint_Pyramid2
 
 MODULE PROCEDURE LagrangeEvalAll_Pyramid1
 INTEGER(I4B) :: tsize
-
+ans = 0.0_DFP
+CALL LagrangeEvalAll_Pyramid1_(order=order, x=x, xij=xij, ans=ans, &
+                               tsize=tsize, refPyramid=refPyramid, &
+                               coeff=coeff, firstCall=firstCall, &
+                               basisType=basisType, alpha=alpha, &
+                               beta=beta, lambda=lambda)
 END PROCEDURE LagrangeEvalAll_Pyramid1
 
 !----------------------------------------------------------------------------
@@ -337,8 +325,8 @@ END PROCEDURE LagrangeEvalAll_Pyramid1
 
 MODULE PROCEDURE LagrangeEvalAll_Pyramid1_
 !FIX: LagrangeEvalAll_Pyramid1
-CALL ErrorMsg(msg="Work in progress", routine="LagrangeEvalAll_Pyramid1()", &
-              unitno=stdout, line=__LINE__, file=__FILE__)
+CALL NotImplementedMsg(routine="LagrangeEvalAll_Pyramid1_()")
+tsize = 0
 END PROCEDURE LagrangeEvalAll_Pyramid1_
 
 !----------------------------------------------------------------------------
@@ -347,6 +335,7 @@ END PROCEDURE LagrangeEvalAll_Pyramid1_
 
 MODULE PROCEDURE LagrangeEvalAll_Pyramid2
 INTEGER(I4B) :: nrow, ncol
+ans = 0.0_DFP
 CALL LagrangeEvalAll_Pyramid2_(order=order, x=x, xij=xij, ans=ans, &
                    nrow=nrow, ncol=ncol, refPyramid=refPyramid, coeff=coeff, &
            firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
@@ -359,8 +348,9 @@ END PROCEDURE LagrangeEvalAll_Pyramid2
 
 MODULE PROCEDURE LagrangeEvalAll_Pyramid2_
 !FIX: LagrangeEvalAll_Pyramid2
-CALL ErrorMsg(msg="Work in progress", unitno=stdout, line=__LINE__, &
-              routine="LagrangeEvalAll_Pyramid2()", file=__FILE__)
+CALL NotImplementedMsg(routine="LagrangeEvalAll_Pyramid2_()")
+nrow = 0
+ncol = 0
 END PROCEDURE LagrangeEvalAll_Pyramid2_
 
 !----------------------------------------------------------------------------
@@ -369,6 +359,7 @@ END PROCEDURE LagrangeEvalAll_Pyramid2_
 
 MODULE PROCEDURE LagrangeGradientEvalAll_Pyramid1
 INTEGER(I4B) :: dim1, dim2, dim3
+ans = 0.0_DFP
 CALL LagrangeGradientEvalAll_Pyramid1_(order=order, x=x, xij=xij, ans=ans, &
         dim1=dim1, dim2=dim2, dim3=dim3, refPyramid=refPyramid, coeff=coeff, &
            firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
@@ -381,10 +372,24 @@ END PROCEDURE LagrangeGradientEvalAll_Pyramid1
 
 MODULE PROCEDURE LagrangeGradientEvalAll_Pyramid1_
 !FIX: Implement LagrangeGradientEvalAll_Pyramid1_
-CALL ErrorMsg(msg="Work in progress", &
-              routine="LagrangeGradientEvalAll_Pyramid1_()", &
-              unitno=stdout, line=__LINE__, file=__FILE__)
-RETURN
+CALL NotImplementedMsg(routine="LagrangeGradientEvalAll_Pyramid1_()")
+dim1 = 0
+dim2 = 0
+dim3 = 0
 END PROCEDURE LagrangeGradientEvalAll_Pyramid1_
+
+!----------------------------------------------------------------------------
+!                                                          NotImplementedMsg
+!----------------------------------------------------------------------------
+
+!> Prints an error to `stderr`: the routine is not implemented yet.
+
+SUBROUTINE NotImplementedMsg(routine)
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+  CALL ErrorMsg(msg="This routine is not implemented for pyramid elements", &
+                routine=routine, unitno=stderr, line=__LINE__, &
+                file=__FILE__)
+END SUBROUTINE NotImplementedMsg
 
 END SUBMODULE Methods

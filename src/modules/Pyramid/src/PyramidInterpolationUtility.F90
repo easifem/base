@@ -201,10 +201,18 @@ END INTERFACE
 ! This function will describe the reference element for the
 ! given continuity and interpolation family.
 !
-! @note
-! The routine is not implemented yet. It writes a work-in-progress
-! message to `stderr` and leaves `ans` undefined.
-! @endnote
+! @warning
+! This function is not implemented yet.
+! It prints an error message to `stderr`.
+! It returns an empty string.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Returns an empty string
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/RefElemDomain_Pyramid_test_1.F90)
 
 INTERFACE
   MODULE FUNCTION RefElemDomain_Pyramid(baseContinuity, baseInterpol) &
@@ -216,7 +224,7 @@ INTERFACE
     !! Basis function family for interpolation.
     !! One of Lagrange, Hierarchy, Serendipity, Hermit, Orthogonal.
     TYPE(String) :: ans
-    !! Domain of the reference Pyramid, not set yet.
+    !! Domain of the reference Pyramid, empty for now.
   END FUNCTION RefElemDomain_Pyramid
 END INTERFACE
 
@@ -322,9 +330,18 @@ END INTERFACE
 ! This function will return the uniformly spaced points that lie
 ! inside the Pyramid. It will skip points on the edges and faces.
 !
-! @note
-! The routine is not implemented yet. It leaves `ans` unallocated.
-! @endnote
+! @warning
+! This function is not implemented yet.
+! It prints no message.
+! It returns an array with 3 rows and no columns.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Returns an empty array instead of an unallocated one
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/InterpolationPoint_Pyramid_test_1.F90)
 !
 ! See also: [[EquidistancePoint_Pyramid]], [[LagrangeInDOF_Pyramid]]
 
@@ -473,10 +490,18 @@ END INTERFACE
 ! This routine works like [[InterpolationPoint_Pyramid]], but it does
 ! not allocate memory. You must pass a preallocated `ans`.
 !
-! @note
-! The routine is not implemented yet. It writes an error message to
-! `stderr` and leaves `ans`, `nrow` and `ncol` undefined.
-! @endnote
+! @warning
+! This routine is not implemented yet.
+! It prints an error message to `stderr`.
+! It sets `nrow` and `ncol` to 0 and does not change `ans`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Sets `nrow` and `ncol` to 0
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/InterpolationPoint_Pyramid_test_1.F90)
 !
 ! See also: [[InterpolationPoint_Pyramid]]
 
@@ -823,10 +848,18 @@ END INTERFACE LagrangeCoeff_Pyramid_
 ! This function returns the quadrature points of a Pyramid that integrate
 ! a polynomial of the given `order` exactly.
 !
-! @note
-! The function is not implemented yet. It writes an error message to
-! `stdout` and leaves `ans` unallocated.
-! @endnote
+! @warning
+! This function is not implemented yet.
+! It prints an error message to `stderr`.
+! The result has 4 rows and no columns.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Returns an empty array instead of an unallocated one
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/QuadraturePoint_Pyramid_test_1.F90)
 !
 ! See also: [[QuadraturePoint_Pyramid2]]
 
@@ -860,10 +893,18 @@ END INTERFACE QuadraturePoint_Pyramid
 ! This function returns the quadrature points of a Pyramid for the given
 ! number of points `nips`.
 !
-! @note
-! The function is not implemented yet. It writes an error message to
-! `stdout` and leaves `ans` unallocated.
-! @endnote
+! @warning
+! This function is not implemented yet.
+! It prints an error message to `stderr`.
+! The result has 4 rows and no columns.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Returns an empty array instead of an unallocated one
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/QuadraturePoint_Pyramid_test_1.F90)
 !
 ! See also: [[QuadraturePoint_Pyramid1]]
 
@@ -897,10 +938,18 @@ END INTERFACE QuadraturePoint_Pyramid
 ! This function returns the quadrature points of a Pyramid that integrate
 ! a polynomial of the given `order` exactly.
 !
-! @note
-! The function is not implemented yet. It writes an error message to
-! `stdout` and leaves `ans` unallocated.
-! @endnote
+! @warning
+! This function is not implemented yet.
+! It prints an error message to `stderr`.
+! The result has 4 rows and no columns.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Returns an empty array instead of an unallocated one
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/QuadraturePoint_Pyramid_test_1.F90)
 !
 ! See also: [[TensorQuadraturePoint_Pyramid2]]
 
@@ -931,10 +980,18 @@ END INTERFACE TensorQuadraturePoint_Pyramid
 ! This function returns the quadrature points of a Pyramid for the given
 ! numbers of points `nipsx`, `nipsy` and `nipsz` in each direction.
 !
-! @note
-! The function is not implemented yet. It writes an error message to
-! `stdout` and leaves `ans` unallocated.
-! @endnote
+! @warning
+! This function is not implemented yet.
+! It prints an error message to `stderr`.
+! The result has 4 rows and no columns.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Returns an empty array instead of an unallocated one
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/QuadraturePoint_Pyramid_test_1.F90)
 !
 ! See also: [[TensorQuadraturePoint_Pyramid1]]
 
@@ -975,10 +1032,17 @@ END INTERFACE TensorQuadraturePoint_Pyramid
 ! at the point `x`.
 ! The result `ans` has `SIZE(xij, 2)` entries.
 !
-! @note
-! The function is not implemented yet. It returns without computing
-! anything, so `ans` has no defined values.
-! @endnote
+! @warning
+! This function is not implemented yet.
+! It prints an error message to `stderr` and returns zeros.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Prints an error message and returns zeros
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeEvalAll_Pyramid_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Pyramid_]]
 
@@ -1037,10 +1101,18 @@ END INTERFACE LagrangeEvalAll_Pyramid
 ! This routine works like [[LagrangeEvalAll_Pyramid]] for one point, but
 ! it does not allocate memory. You must pass a preallocated `ans`.
 !
-! @note
-! The routine is not implemented yet. It writes an error message to
-! `stdout` and leaves `ans` and `tsize` undefined.
-! @endnote
+! @warning
+! This routine is not implemented yet.
+! It prints an error message to `stderr`.
+! It sets `tsize` to 0 and does not change `ans`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Sets `tsize` to 0
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeEvalAll_Pyramid_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Pyramid]]
 
@@ -1094,10 +1166,17 @@ END INTERFACE LagrangeEvalAll_Pyramid_
 ! at the points `x`.
 ! The result `ans` has shape `(SIZE(x, 2), SIZE(xij, 2))`.
 !
-! @note
-! The function is not implemented yet. It writes an error message to
-! `stdout` and leaves `ans` undefined.
-! @endnote
+! @warning
+! This function is not implemented yet.
+! It prints an error message to `stderr` and returns zeros.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Returns zeros
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeEvalAll_Pyramid_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Pyramid_]]
 
@@ -1157,10 +1236,18 @@ END INTERFACE LagrangeEvalAll_Pyramid
 ! This routine works like [[LagrangeEvalAll_Pyramid]] for many points, but
 ! it does not allocate memory. You must pass a preallocated `ans`.
 !
-! @note
-! The routine is not implemented yet. It writes an error message to
-! `stdout` and leaves `ans`, `nrow` and `ncol` undefined.
-! @endnote
+! @warning
+! This routine is not implemented yet.
+! It prints an error message to `stderr`.
+! It sets `nrow` and `ncol` to 0 and does not change `ans`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Sets `nrow` and `ncol` to 0
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeEvalAll_Pyramid_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Pyramid]]
 
@@ -1214,10 +1301,17 @@ END INTERFACE LagrangeEvalAll_Pyramid_
 ! given `order` at the points `x`.
 ! The result `ans` has shape `(SIZE(x, 2), SIZE(xij, 2), 3)`.
 !
-! @note
-! The function is not implemented yet. It writes an error message to
-! `stdout` and leaves `ans` undefined.
-! @endnote
+! @warning
+! This function is not implemented yet.
+! It prints an error message to `stderr` and returns zeros.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Returns zeros
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeEvalAll_Pyramid_test_1.F90)
 !
 ! See also: [[LagrangeGradientEvalAll_Pyramid_]]
 
@@ -1279,10 +1373,18 @@ END INTERFACE LagrangeGradientEvalAll_Pyramid
 ! This routine works like [[LagrangeGradientEvalAll_Pyramid]], but it does
 ! not allocate memory. You must pass a preallocated `ans`.
 !
-! @note
-! The routine is not implemented yet. It writes an error message to
-! `stdout` and leaves `ans`, `dim1`, `dim2` and `dim3` undefined.
-! @endnote
+! @warning
+! This routine is not implemented yet.
+! It prints an error message to `stderr`.
+! It sets `dim1`, `dim2` and `dim3` to 0 and does not change `ans`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Sets `dim1`, `dim2` and `dim3` to 0
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeEvalAll_Pyramid_test_1.F90)
 !
 ! See also: [[LagrangeGradientEvalAll_Pyramid]]
 
