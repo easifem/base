@@ -1133,10 +1133,8 @@ END INTERFACE InterpolationPoint_Hexahedron
 ! writes them into the array `ans` instead of allocating a new one.
 ! The routine sets `nrow` and `ncol` to the part of `ans` it fills.
 !
-! @warning
-! The routine is not implemented yet. It only prints an error message
-! and leaves `ans`, `nrow` and `ncol` unchanged.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Implemented. Before, it only printed an error message.
 !
 ! Examples
 !
@@ -1270,10 +1268,12 @@ END INTERFACE InterpolationPoint_Hexahedron
 ! writes them into the array `ans` instead of allocating a new one.
 ! The routine sets `nrow` and `ncol` to the part of `ans` it fills.
 !
-! @warning
-! The routine is not implemented yet. It prints an error message and
-! stops the program.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Implemented. Before, it stopped the program.
+!
+! Examples
+!
+! - [test 2](|base|Hexahedron/examples/InterpolationPoint_Hexahedron__test_2.F90)
 !
 ! See also: [[InterpolationPoint_Hexahedron2]]
 

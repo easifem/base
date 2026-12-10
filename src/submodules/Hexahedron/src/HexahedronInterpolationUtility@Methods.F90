@@ -414,62 +414,72 @@ END PROCEDURE EquidistanceInPoint_Hexahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE InterpolationPoint_Hexahedron1
-ans = InterpolationPoint_Hexahedron( &
-  & p=order, &
-  & q=order, &
-  & r=order, &
-  & layout=layout, &
-  & ipType1=ipType, &
-  & ipType2=ipType,  &
-  & ipType3=ipType, &
-  & alpha1=alpha, &
-  & alpha2=alpha, &
-  & alpha3=alpha, &
-  & beta1=beta, &
-  & beta2=beta, &
-  & beta3=beta, &
-  & lambda1=lambda, &
-  & lambda2=lambda, &
-  & lambda3=lambda, &
-  & xij=xij)
+INTEGER(I4B) :: nrow, ncol
+nrow = 3
+ncol = LagrangeDOF_Hexahedron(order=order)
+ALLOCATE (ans(nrow, ncol))
+CALL InterpolationPoint_Hexahedron1_(order=order, ipType=ipType, ans=ans, &
+                                     nrow=nrow, ncol=ncol, layout=layout, &
+                                     xij=xij, alpha=alpha, beta=beta, &
+                                     lambda=lambda)
 END PROCEDURE InterpolationPoint_Hexahedron1
 
 !----------------------------------------------------------------------------
-!
+!                                            InterpolationPoint_Hexahedron_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE InterpolationPoint_Hexahedron1_
+CALL InterpolationPoint_Hexahedron2_( &
+  p=order, q=order, r=order, ipType1=ipType, ipType2=ipType, &
+  ipType3=ipType, ans=ans, nrow=nrow, ncol=ncol, layout=layout, xij=xij, &
+  alpha1=alpha, beta1=beta, lambda1=lambda, alpha2=alpha, beta2=beta, &
+  lambda2=lambda, alpha3=alpha, beta3=beta, lambda3=lambda)
+END PROCEDURE InterpolationPoint_Hexahedron1_
+
+!----------------------------------------------------------------------------
+!                                            InterpolationPoint_Hexahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE InterpolationPoint_Hexahedron2
+INTEGER(I4B) :: nrow, ncol
+nrow = 3
+ncol = LagrangeDOF_Hexahedron(p=p, q=q, r=r)
+ALLOCATE (ans(nrow, ncol))
+CALL InterpolationPoint_Hexahedron2_( &
+  p=p, q=q, r=r, ipType1=ipType1, ipType2=ipType2, ipType3=ipType3, &
+  ans=ans, nrow=nrow, ncol=ncol, layout=layout, xij=xij, alpha1=alpha1, &
+  beta1=beta1, lambda1=lambda1, alpha2=alpha2, beta2=beta2, &
+  lambda2=lambda2, alpha3=alpha3, beta3=beta3, lambda3=lambda3)
+END PROCEDURE InterpolationPoint_Hexahedron2
+
+!----------------------------------------------------------------------------
+!                                            InterpolationPoint_Hexahedron_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE InterpolationPoint_Hexahedron2_
 ! internal variables
 REAL(DFP) :: x(p + 1), y(q + 1), z(r + 1)
 REAL(DFP), DIMENSION(p + 1, q + 1, r + 1) :: xi, eta, zeta
-REAL(DFP), ALLOCATABLE :: temp(:, :)
-INTEGER(I4B) :: ii, jj, kk, nsd, cnt
+REAL(DFP) :: temp(3, (p + 1) * (q + 1) * (r + 1))
+INTEGER(I4B) :: ii, jj, kk, cnt, tsize
 TYPE(String) :: astr
 
 astr = TRIM(UpperCase(layout))
 
-x = InterpolationPoint_Line(order=p, ipType=ipType1, &
-  & xij=[-1.0_DFP, 1.0_DFP], &
-  & layout="INCREASING", &
-  & alpha=alpha1, beta=beta1, lambda=lambda1 &
-  & )
+nrow = 3
+ncol = LagrangeDOF_Hexahedron(p=p, q=q, r=r)
 
-y = InterpolationPoint_Line(order=q, ipType=ipType2, &
-  & xij=[-1.0_DFP, 1.0_DFP], &
-  & layout="INCREASING", &
-  & alpha=alpha2, beta=beta2, lambda=lambda2 &
-  & )
+CALL InterpolationPoint_Line_( &
+  order=p, ipType=ipType1, ans=x, tsize=tsize, xij=[-1.0_DFP, 1.0_DFP], &
+  layout="INCREASING", alpha=alpha1, beta=beta1, lambda=lambda1)
 
-z = InterpolationPoint_Line(order=r, ipType=ipType3, &
-  & xij=[-1.0_DFP, 1.0_DFP], &
-  & layout="INCREASING", &
-  & alpha=alpha3, beta=beta3, lambda=lambda3 &
-  & )
+CALL InterpolationPoint_Line_( &
+  order=q, ipType=ipType2, ans=y, tsize=tsize, xij=[-1.0_DFP, 1.0_DFP], &
+  layout="INCREASING", alpha=alpha2, beta=beta2, lambda=lambda2)
 
-nsd = 3
-
-CALL Reallocate(ans, nsd, (p + 1) * (q + 1) * (r + 1))
-CALL Reallocate(temp, nsd, (p + 1) * (q + 1) * (r + 1))
+CALL InterpolationPoint_Line_( &
+  order=r, ipType=ipType3, ans=z, tsize=tsize, xij=[-1.0_DFP, 1.0_DFP], &
+  layout="INCREASING", alpha=alpha3, beta=beta3, lambda=lambda3)
 
 xi = 0.0_DFP
 eta = 0.0_DFP
@@ -509,21 +519,14 @@ ELSE
 END IF
 
 IF (PRESENT(xij)) THEN
-  ans = FromBiUnitHexahedron2Hexahedron( &
-    & xin=temp,     &
-    & x1=xij(:, 1), &
-    & x2=xij(:, 2), &
-    & x3=xij(:, 3), &
-    & x4=xij(:, 4), &
-    & x5=xij(:, 5), &
-    & x6=xij(:, 6), &
-    & x7=xij(:, 7), &
-    & x8=xij(:, 8)  &
-    & )
+  CALL FromBiUnitHexahedron2Hexahedron_( &
+    xin=temp, x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), &
+    x5=xij(:, 5), x6=xij(:, 6), x7=xij(:, 7), x8=xij(:, 8), ans=ans, &
+    nrow=nrow, ncol=ncol)
 ELSE
-  ans = temp
+  ans(1:nrow, 1:ncol) = temp
 END IF
-END PROCEDURE InterpolationPoint_Hexahedron2
+END PROCEDURE InterpolationPoint_Hexahedron2_
 
 !----------------------------------------------------------------------------
 !
@@ -2994,34 +2997,6 @@ CALL HeirarchicalBasisGradient_Hexahedron1_(pb1=p, pb2=q, pb3=r, pxy1=p, &
                    py2=q, py3=q, py4=q, pz1=r, pz2=r, pz3=r, pz4=r, xij=xij, &
                                      ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
 END PROCEDURE HeirarchicalBasisGradient_Hexahedron2_
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE InterpolationPoint_Hexahedron1_
-CALL ErrorMsg(&
-  & msg="InterpolationPoint_Hexahedron1_ is not implemented", &
-  & file=__FILE__, &
-  & routine="InterpolationPoint_Hexahedron1_", &
-  & line=__LINE__, &
-  & unitno=stderr)
-! STOP
-END PROCEDURE InterpolationPoint_Hexahedron1_
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE InterpolationPoint_Hexahedron2_
-CALL ErrorMsg(&
-  & msg="InterpolationPoint_Hexahedron2_ is not implemented", &
-  & file=__FILE__, &
-  & routine="InterpolationPoint_Hexahedron2_", &
-  & line=__LINE__, &
-  & unitno=stderr)
-STOP
-END PROCEDURE InterpolationPoint_Hexahedron2_
 
 !----------------------------------------------------------------------------
 !
