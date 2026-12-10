@@ -669,10 +669,10 @@ END INTERFACE
 ! The routine reads only the first letter of `refHexahedron`, in upper
 ! or lower case.
 !
-! @note
-! If the first letter is not `U` or `B`, the result has no defined
-! values.
-! @endnote
+! If this letter is not `U`, the routine returns the biunit hexahedron.
+!
+! Changes:
+!   - 2026-12-10: Any other name gives the biunit hexahedron.
 !
 ! Returns:
 !   ans : REAL(DFP) - vertex coordinates, size (3, 8)
@@ -680,11 +680,13 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/RefHexahedronCoord_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/RefHexahedronCoord_test_2.F90)
+!   with other names
 
 INTERFACE RefCoord_Hexahedron
   MODULE PURE FUNCTION RefHexahedronCoord(refHexahedron) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: refHexahedron
-    !! `"UNIT"` or `"BIUNIT"`
+    !! `"UNIT"` or `"BIUNIT"`; any other name means `"BIUNIT"`
     REAL(DFP) :: ans(3, 8)
     !! vertex coordinates; each column is one vertex
   END FUNCTION RefHexahedronCoord

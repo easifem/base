@@ -512,16 +512,16 @@ END PROCEDURE HexahedronVolume3D
 
 MODULE PROCEDURE RefHexahedronCoord
 REAL(DFP) :: one, mone
-CHARACTER(1), ALLOCATABLE :: astr
+CHARACTER(1) :: astr
 
-astr = refHexahedron(1:1)
+astr = refHexahedron  ! first letter, or a blank for an empty string
 
 SELECT CASE (astr)
 CASE ("U", "u")
   one = 1.0_DFP
   mone = 0.0_DFP
 
-CASE ("B", "b")
+CASE DEFAULT
   one = 1.0_DFP
   mone = -1.0_DFP
 
@@ -529,7 +529,7 @@ END SELECT
 
 ans(3, 1:4) = mone
 ans(3, 5:8) = one
-ans(1:2, 1:4) = RefQuadrangleCoord(refHexahedron)
+ans(1:2, 1:4) = RefQuadrangleCoord(astr)
 ans(1:2, 5:8) = ans(1:2, 1:4)
 
 END PROCEDURE RefHexahedronCoord
