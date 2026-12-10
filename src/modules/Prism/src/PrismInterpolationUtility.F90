@@ -218,9 +218,13 @@ END INTERFACE
 !
 ! @warning
 ! This function is not implemented yet.
-! It prints a "work in progress" message to `stderr`.
-! It returns an undefined string.
+! It prints an error message to `stderr`.
+! It returns an empty string.
 ! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/RefElemDomain_Prism_test_1.F90)
 
 INTERFACE
   MODULE FUNCTION RefElemDomain_Prism(baseContinuity, baseInterpol) &
@@ -232,7 +236,7 @@ INTERFACE
     !! Basis function family for Interpolation
     !! Lagrange, Hierarchy, Serendipity, Hermit, Orthogonal
     TYPE(String) :: ans
-    !! reference element domain; not set yet
+    !! reference element domain; empty for now
   END FUNCTION RefElemDomain_Prism
 END INTERFACE
 
@@ -344,8 +348,13 @@ END INTERFACE
 !
 ! @warning
 ! This function is not implemented yet.
-! It leaves `ans` unallocated.
+! It prints no message.
+! It returns an array with 3 rows and no columns.
 ! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/EquidistanceInPoint_Prism_test_1.F90)
 
 INTERFACE
   MODULE PURE FUNCTION EquidistanceInPoint_Prism(order, xij) &
@@ -438,13 +447,16 @@ END INTERFACE
 ! The function supports only `ipType = Equidistance`.
 ! In that case it returns the result of
 ! [[EquidistancePoint_Prism]].
-! For the Gauss-Legendre and Gauss-Chebyshev types, including the Lobatto
-! variants, the function does nothing.
+! For every other type, the function prints an error message to `stderr`.
+! Then `nodecoord` has 3 rows and no columns.
 !
 ! @warning
-! For every type other than `Equidistance`, `nodecoord` stays unallocated.
 ! The equidistant points are not filled in yet (issue 160).
 ! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/InterpolationPoint_Prism_test_1.F90)
 !
 ! See also: [[InterpolationPoint_Prism_]]
 
@@ -477,8 +489,12 @@ END INTERFACE
 ! @warning
 ! This routine is not implemented yet.
 ! It prints an error message to `stderr`.
-! It does not change `ans`, `nrow` or `ncol`.
+! It sets `nrow` and `ncol` to 0 and does not change `ans`.
 ! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/InterpolationPoint_Prism_test_1.F90)
 !
 ! See also: [[InterpolationPoint_Prism]]
 
@@ -854,9 +870,14 @@ END INTERFACE LagrangeCoeff_Prism_
 ! The points should integrate a polynomial of degree `order` exactly.
 !
 ! @note
-! This function is not implemented yet. It only reports the message
-! "Work in progress". The result is not allocated.
+! This function is not implemented yet.
+! It prints an error message to `stderr`.
+! The result has 4 rows and no columns.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/QuadraturePoint_Prism_test_1.F90)
 !
 ! See also: [[QuadraturePoint_Prism2]]
 
@@ -893,9 +914,14 @@ END INTERFACE QuadraturePoint_Prism
 ! The intended design uses economical rules for up to 79 points.
 !
 ! @note
-! This function is not implemented yet. It only reports the message
-! "Work in progress". The result is not allocated.
+! This function is not implemented yet.
+! It prints an error message to `stderr`.
+! The result has 4 rows and no columns.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/QuadraturePoint_Prism_test_1.F90)
 !
 ! See also: [[QuadraturePoint_Prism1]]
 
@@ -932,9 +958,14 @@ END INTERFACE QuadraturePoint_Prism
 ! The rule is a tensor product of one-dimensional rules.
 !
 ! @note
-! This function is not implemented yet. It only reports the message
-! "Work in progress". The result is not allocated.
+! This function is not implemented yet.
+! It prints an error message to `stderr`.
+! The result has 4 rows and no columns.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/QuadraturePoint_Prism_test_1.F90)
 !
 ! See also: [[TensorQuadraturePoint_Prism2]]
 
@@ -968,9 +999,14 @@ END INTERFACE TensorQuadraturePoint_Prism
 ! and `nipsz`.
 !
 ! @note
-! This function is not implemented yet. It only reports the message
-! "Work in progress". The result is not allocated.
+! This function is not implemented yet.
+! It prints an error message to `stderr`.
+! The result has 4 rows and no columns.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/QuadraturePoint_Prism_test_1.F90)
 !
 ! See also: [[TensorQuadraturePoint_Prism1]]
 
@@ -1011,10 +1047,13 @@ END INTERFACE TensorQuadraturePoint_Prism
 ! The result is a vector with one value per Lagrange polynomial.
 !
 ! @note
-! The computation is not implemented yet. The function calls
-! `LagrangeEvalAll_Prism1_`, which only reports the message
-! "Work in progress". The result is not set.
+! The computation is not implemented yet.
+! The function prints an error message to `stderr` and returns zeros.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeEvalAll_Prism_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Prism1_]], [[LagrangeEvalAll_Prism2]]
 
@@ -1075,9 +1114,14 @@ END INTERFACE LagrangeEvalAll_Prism
 ! writes into `ans` and returns the used size in `tsize`.
 !
 ! @note
-! The computation is not implemented yet. The routine only reports the
-! message "Work in progress". It does not set `ans` or `tsize`.
+! The computation is not implemented yet.
+! The routine prints an error message to `stderr`.
+! It sets `tsize` to 0 and does not change `ans`.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeEvalAll_Prism_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Prism1]]
 
@@ -1131,10 +1175,13 @@ END INTERFACE LagrangeEvalAll_Prism_
 ! Each column belongs to one Lagrange polynomial.
 !
 ! @note
-! The computation is not implemented yet. The function calls
-! `LagrangeEvalAll_Prism2_`, which only reports the message
-! "Work in progress". The result is not set.
+! The computation is not implemented yet.
+! The function prints an error message to `stderr` and returns zeros.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeEvalAll_Prism_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Prism2_]], [[LagrangeEvalAll_Prism1]]
 
@@ -1197,9 +1244,14 @@ END INTERFACE LagrangeEvalAll_Prism
 ! writes into `ans` and returns the used size in `nrow` and `ncol`.
 !
 ! @note
-! The computation is not implemented yet. The routine only reports the
-! message "Work in progress". It does not set `ans`, `nrow` or `ncol`.
+! The computation is not implemented yet.
+! The routine prints an error message to `stderr`.
+! It sets `nrow` and `ncol` to 0 and does not change `ans`.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeEvalAll_Prism_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Prism2]]
 
@@ -1254,10 +1306,13 @@ END INTERFACE LagrangeEvalAll_Prism_
 ! every point in `x`.
 !
 ! @note
-! The computation is not implemented yet. It calls
-! `LagrangeGradientEvalAll_Prism1_`, which only reports the message
-! "Work in progress". The result is not set.
+! The computation is not implemented yet.
+! The function prints an error message to `stderr` and returns zeros.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeGradientEvalAll_Prism_test_1.F90)
 !
 ! See also: [[LagrangeEvalAll_Prism1]]
 
@@ -1322,10 +1377,14 @@ END INTERFACE LagrangeGradientEvalAll_Prism
 ! It should also return the extents used in `dim1`, `dim2` and `dim3`.
 !
 ! @note
-! The computation is not implemented yet. The routine only prints the
-! message "Work in progress". It does not set `ans`, `dim1`, `dim2` or
-! `dim3`.
+! The computation is not implemented yet.
+! The routine prints an error message to `stderr`.
+! It sets `dim1`, `dim2` and `dim3` to 0 and does not change `ans`.
 ! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/LagrangeGradientEvalAll_Prism_test_1.F90)
 !
 ! See also: [[LagrangeGradientEvalAll_Prism1]]
 

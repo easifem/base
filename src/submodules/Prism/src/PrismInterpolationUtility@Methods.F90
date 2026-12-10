@@ -47,12 +47,8 @@ END PROCEDURE FacetConnectivity_Prism
 
 MODULE PROCEDURE RefElemDomain_Prism
 !FIX: Implement RefElemDomain_Prism
-CALL Errormsg(&
-  & msg="[WORK IN PROGRESS] We are working on it", &
-  & file=__FILE__, &
-  & line=__LINE__,&
-  & routine="RefElemDomain_Prism()", &
-  & unitno=stderr)
+CALL NotImplementedMsg(routine="RefElemDomain_Prism()")
+ans = ""
 END PROCEDURE RefElemDomain_Prism
 
 !----------------------------------------------------------------------------
@@ -145,6 +141,7 @@ END PROCEDURE EquidistancePoint_Prism_
 
 MODULE PROCEDURE EquidistanceInPoint_Prism
 !FIX: Implement EquidistanceInPoint_Prism routine
+ALLOCATE (ans(3, 0))
 END PROCEDURE EquidistanceInPoint_Prism
 
 !----------------------------------------------------------------------------
@@ -155,10 +152,10 @@ MODULE PROCEDURE InterpolationPoint_Prism
 SELECT CASE (ipType)
 CASE (Equidistance)
   nodecoord = EquidistancePoint_Prism(xij=xij, order=order)
-CASE (GaussLegendre)
-CASE (GaussLegendreLobatto)
-CASE (GaussChebyshev)
-CASE (GaussChebyshevLobatto)
+CASE DEFAULT
+  !FIX: Implement the other types of interpolation points
+  CALL NotImplementedMsg(routine="InterpolationPoint_Prism()")
+  ALLOCATE (nodecoord(3, 0))
 END SELECT
 END PROCEDURE InterpolationPoint_Prism
 
@@ -167,12 +164,10 @@ END PROCEDURE InterpolationPoint_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE InterpolationPoint_Prism_
-CALL ErrorMsg(&
-  & msg="InterpolationPoint_Prism_ is not implemented", &
-  & file=__FILE__, &
-  & routine="InterpolationPoint_Prism_", &
-  & line=__LINE__, &
-  & unitno=stderr)
+!FIX: Implement InterpolationPoint_Prism_
+CALL NotImplementedMsg(routine="InterpolationPoint_Prism_()")
+nrow = 0
+ncol = 0
 END PROCEDURE InterpolationPoint_Prism_
 
 !----------------------------------------------------------------------------
@@ -289,12 +284,8 @@ END PROCEDURE LagrangeCoeff_Prism4_
 
 MODULE PROCEDURE QuadraturePoint_Prism1
 ! FIX: Implement QuadraturePoint_Prism1
-CALL ErrorMsg(&
-& msg="Work in progress",  &
-& unitno=stdout,  &
-& line=__LINE__,  &
-& routine="QuadraturePoint_Prism1()", &
-& file=__FILE__)
+CALL NotImplementedMsg(routine="QuadraturePoint_Prism1()")
+ALLOCATE (ans(4, 0))
 END PROCEDURE QuadraturePoint_Prism1
 
 !----------------------------------------------------------------------------
@@ -303,12 +294,8 @@ END PROCEDURE QuadraturePoint_Prism1
 
 MODULE PROCEDURE QuadraturePoint_Prism2
 ! FIX: Implement QuadraturePoint_Prism2
-CALL ErrorMsg(&
-& msg="Work in progress",  &
-& unitno=stdout,  &
-& line=__LINE__,  &
-& routine="QuadraturePoint_Prism2()", &
-& file=__FILE__)
+CALL NotImplementedMsg(routine="QuadraturePoint_Prism2()")
+ALLOCATE (ans(4, 0))
 END PROCEDURE QuadraturePoint_Prism2
 
 !----------------------------------------------------------------------------
@@ -317,12 +304,8 @@ END PROCEDURE QuadraturePoint_Prism2
 
 MODULE PROCEDURE TensorQuadraturePoint_Prism1
 !FIX: Implement TensorQuadraturePoint_Prism1
-CALL ErrorMsg(&
-& msg="Work in progress",  &
-& unitno=stdout,  &
-& line=__LINE__,  &
-& routine="TensorQuadraturePoint_Prism1()", &
-& file=__FILE__)
+CALL NotImplementedMsg(routine="TensorQuadraturePoint_Prism1()")
+ALLOCATE (ans(4, 0))
 END PROCEDURE TensorQuadraturePoint_Prism1
 
 !----------------------------------------------------------------------------
@@ -331,12 +314,8 @@ END PROCEDURE TensorQuadraturePoint_Prism1
 
 MODULE PROCEDURE TensorQuadraturePoint_Prism2
 !FIX: Implement TensorQuadraturePoint_Prism2
-CALL ErrorMsg(&
-& msg="Work in progress",  &
-& unitno=stdout,  &
-& line=__LINE__,  &
-& routine="TensorQuadraturePoint_Prism2()", &
-& file=__FILE__)
+CALL NotImplementedMsg(routine="TensorQuadraturePoint_Prism2()")
+ALLOCATE (ans(4, 0))
 END PROCEDURE TensorQuadraturePoint_Prism2
 
 !----------------------------------------------------------------------------
@@ -345,6 +324,7 @@ END PROCEDURE TensorQuadraturePoint_Prism2
 
 MODULE PROCEDURE LagrangeEvalAll_Prism1
 INTEGER(I4B) :: tsize
+ans = 0.0_DFP
 CALL LagrangeEvalAll_Prism1_(order=order, x=x, xij=xij, ans=ans, &
            tsize=tsize, refPrism=refPrism, coeff=coeff, firstCall=firstCall, &
                    basisType=basisType, alpha=alpha, beta=beta, lambda=lambda)
@@ -356,8 +336,8 @@ END PROCEDURE LagrangeEvalAll_Prism1
 
 MODULE PROCEDURE LagrangeEvalAll_Prism1_
 ! FIX: Implement LagrangeEvalAll_Prism1
-CALL ErrorMsg(msg="Work in progress", routine="LagrangeEvalAll_Prism1_()", &
-              unitno=stdout, line=__LINE__, file=__FILE__)
+CALL NotImplementedMsg(routine="LagrangeEvalAll_Prism1_()")
+tsize = 0
 END PROCEDURE LagrangeEvalAll_Prism1_
 
 !----------------------------------------------------------------------------
@@ -366,6 +346,7 @@ END PROCEDURE LagrangeEvalAll_Prism1_
 
 MODULE PROCEDURE LagrangeEvalAll_Prism2
 INTEGER(I4B) :: nrow, ncol
+ans = 0.0_DFP
 CALL LagrangeEvalAll_Prism2_(order=order, x=x, xij=xij, ans=ans, nrow=nrow, &
              ncol=ncol, refPrism=refPrism, coeff=coeff, firstCall=firstCall, &
                    basisType=basisType, alpha=alpha, beta=beta, lambda=lambda)
@@ -377,8 +358,9 @@ END PROCEDURE LagrangeEvalAll_Prism2
 
 MODULE PROCEDURE LagrangeEvalAll_Prism2_
 ! FIX: Implement LagrangeEvalAll_Prism2
-CALL ErrorMsg(msg="Work in progress", routine="LagrangeEvalAll_Prism2_()", &
-              unitno=stdout, line=__LINE__, file=__FILE__)
+CALL NotImplementedMsg(routine="LagrangeEvalAll_Prism2_()")
+nrow = 0
+ncol = 0
 END PROCEDURE LagrangeEvalAll_Prism2_
 
 !----------------------------------------------------------------------------
@@ -387,6 +369,7 @@ END PROCEDURE LagrangeEvalAll_Prism2_
 
 MODULE PROCEDURE LagrangeGradientEvalAll_Prism1
 INTEGER(I4B) :: dim1, dim2, dim3
+ans = 0.0_DFP
 CALL LagrangeGradientEvalAll_Prism1_(order=order, x=x, xij=xij, ans=ans, &
             dim1=dim1, dim2=dim2, dim3=dim3, refPrism=refPrism, coeff=coeff, &
            firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
@@ -399,11 +382,25 @@ END PROCEDURE LagrangeGradientEvalAll_Prism1
 
 MODULE PROCEDURE LagrangeGradientEvalAll_Prism1_
 !FIX: Implement LagrangeGradientEvalAll_Prism1_
-CALL ErrorMsg(msg="Work in progress", &
-              routine="LagrangeGradientEvalAll_Prism1_()", &
-              unitno=stdout, line=__LINE__, file=__FILE__)
-RETURN
+CALL NotImplementedMsg(routine="LagrangeGradientEvalAll_Prism1_()")
+dim1 = 0
+dim2 = 0
+dim3 = 0
 END PROCEDURE LagrangeGradientEvalAll_Prism1_
+
+!----------------------------------------------------------------------------
+!                                                          NotImplementedMsg
+!----------------------------------------------------------------------------
+
+!> Prints an error to `stderr`: the routine is not implemented yet.
+
+SUBROUTINE NotImplementedMsg(routine)
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+  CALL ErrorMsg(msg="This routine is not implemented for prism elements", &
+                routine=routine, unitno=stderr, line=__LINE__, &
+                file=__FILE__)
+END SUBROUTINE NotImplementedMsg
 
 !----------------------------------------------------------------------------
 !
