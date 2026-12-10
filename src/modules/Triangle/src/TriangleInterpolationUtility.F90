@@ -357,11 +357,16 @@ END INTERFACE
 ! Then it gives the points on edge 1-2, edge 2-3 and edge 3-1.
 ! If `order - 1` leaves remainder 2 on division by 3, one interior point
 ! ends the list.
+! If `order` is 0, the routine copies only the point `(1, 1)`.
 !
 ! @note
 ! `N` must equal the number of nodes, `(order+1)(order+2)/2`.
 ! In debug builds, the routine reports an error otherwise.
 ! @endnote
+!
+! Changes:
+!
+! - 2026-12-10: Write one point for `order` 0.
 !
 ! Formula:
 !   $$ N=(p+1)(p+2)/2 $$
@@ -369,6 +374,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/IJ2VEFC_Triangle_test_1.F90)
+! - [test 2](|base|Triangle/examples/IJ2VEFC_Triangle_test_2.F90)
+!   with `order` 0
 
 INTERFACE
   MODULE SUBROUTINE IJ2VEFC_Triangle(xi, eta, temp, order, N)

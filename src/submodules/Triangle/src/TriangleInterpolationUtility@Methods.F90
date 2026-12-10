@@ -417,7 +417,7 @@ CASE ("VEFC")
 CASE DEFAULT
 
 #ifdef DEBUG_VER
-  CALL AssertError1(math%yes, myName, modName, &
+  CALL AssertError1(math%no, myName, modName, &
                     __LINE__, &
                     "layout=VEFC is allowed, found layout is "//TRIM(layout))
 #endif
@@ -515,9 +515,17 @@ CHARACTER(*), PARAMETER :: myName = "IJ2VEFC_Triangle()"
 LOGICAL(LGT) :: isok
 INTEGER(I4B) :: cnt, m, ii, jj, ll, llt, llr
 
+!! order 0 has one point
+isok = order .EQ. 0_I4B
+IF (isok) THEN
+  temp(1, 1) = xi(1, 1)
+  temp(2, 1) = eta(1, 1)
+  RETURN
+END IF
+
 cnt = 0
 m = order
-llt = INT((m - 1) / 3)
+llt =INT((m - 1) / 3)
 llr = MOD(m - 1, 3)
 DO ll = 0, llt
   !! v1
