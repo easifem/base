@@ -173,6 +173,11 @@ END INTERFACE
 ! does not check this.
 ! @endwarning
 !
+! Changes:
+!   2026-12-10: the arguments are in the order of `RecursiveNode2D_` and
+!   `RecursiveNode3D_`: `ans`, `nrow` and `ncol` come before the optional
+!   arguments. Calls with keywords need no change.
+!
 ! Formula:
 !   $$ N = \binom{p+d}{d}, \quad p = \mathrm{order}, \; d = 1 $$
 !
@@ -185,8 +190,8 @@ END INTERFACE
 ! See also: [[RecursiveNode1D]], [[RecursiveNode2D_]]
 
 INTERFACE
-  MODULE SUBROUTINE RecursiveNode1D_(order, ipType, domain, alpha, beta, &
-                                     lambda, ans, nrow, ncol)
+  MODULE SUBROUTINE RecursiveNode1D_(order, ipType, ans, nrow, ncol, &
+                                     domain, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of the nodes, 0 or larger
     INTEGER(I4B), INTENT(IN) :: ipType
@@ -527,49 +532,6 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                                   ToUnit
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph.D.
-! date: 2026-11-25
-! summary: Converts node coordinates from a domain to the unit simplex.
-!
-! Returns the nodes `x` in unit coordinates.
-! Each column of `x` is one node.
-!
-! `domain` names the coordinates of `x`. Only the first two letters
-! count, and case does not matter.
-!
-! - `"UNIT"`: `x` has `d` rows. The result equals `x`.
-! - `"BIUNIT"`: `x` has `d` rows on (-1, 1). Each value `v` becomes
-!   `(v + 1) / 2`.
-! - `"BARYCENTRIC"`: `x` has `d + 1` rows. The result drops the last row.
-! - `"EQUILATERAL"`: `x` has `d` rows on the equilateral simplex.
-!
-! The result has `d` rows and `SIZE(x, 2)` columns.
-!
-! @note
-! For an unknown or too short `domain` the result is a 0 by 0 array.
-! The routine is pure, so it prints no message.
-! @endnote
-!
-! Returns:
-!   ans : REAL(DFP) - nodes in unit coordinates, one per column
-!
-! See also: [[ToUnit_]], [[FromUnit]], [[Coord_Map]]
-
-INTERFACE
-  MODULE PURE FUNCTION ToUnit(x, domain) RESULT(ans)
-    REAL(DFP), INTENT(IN) :: x(:, :)
-    !! nodes in `domain`, one per column
-    CHARACTER(*), INTENT(IN) :: domain
-    !! `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"` or `"EQUILATERAL"`
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! nodes in unit coordinates, one per column
-  END FUNCTION ToUnit
-END INTERFACE
-
-!----------------------------------------------------------------------------
 !                                                                   ToUnit_
 !----------------------------------------------------------------------------
 
@@ -602,7 +564,7 @@ END INTERFACE
 ! `ncol` to 0 and writes nothing. It is pure, so it prints no message.
 ! @endnote
 !
-! See also: [[ToUnit]], [[FromUnit_]], [[Coord_Map_]]
+! See also: [[FromUnit_]], [[Coord_Map_]]
 
 INTERFACE
   MODULE PURE SUBROUTINE ToUnit_(x, domain, ans, nrow, ncol)
@@ -618,47 +580,6 @@ INTERFACE
     !! `nrow` is `d`, the dimension of the simplex
     !! `ncol` is `SIZE(x, 2)`
   END SUBROUTINE ToUnit_
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                                                  FromUnit
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph.D.
-! date: 2026-11-25
-! summary: Converts node coordinates from the unit simplex to a domain.
-!
-! Returns the nodes `x`, given in unit coordinates, in `domain`.
-! Each column of `x` is one node, and `x` has `d` rows.
-!
-! `domain` names the coordinates of the result. Only the first two
-! letters count, and case does not matter.
-!
-! - `"UNIT"`: the result equals `x`.
-! - `"BIUNIT"`: each value `v` becomes `2 * v - 1`.
-! - `"BARYCENTRIC"`: the result has one more row. The last row is one
-!   minus the sum of the rows of `x`.
-! - `"EQUILATERAL"`: the result has `d` rows on the equilateral simplex.
-!
-! @note
-! For an unknown or too short `domain` the result is a 0 by 0 array.
-! The routine is pure, so it prints no message.
-! @endnote
-!
-! Returns:
-!   ans : REAL(DFP) - nodes in `domain`, one per column
-!
-! See also: [[FromUnit_]], [[ToUnit]], [[Coord_Map]]
-
-INTERFACE
-  MODULE PURE FUNCTION FromUnit(x, domain) RESULT(ans)
-    REAL(DFP), INTENT(IN) :: x(:, :)
-    !! nodes in unit coordinates, one per column, `d` rows
-    CHARACTER(*), INTENT(IN) :: domain
-    !! `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"` or `"EQUILATERAL"`
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! nodes in `domain`, one per column
-  END FUNCTION FromUnit
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -694,7 +615,7 @@ END INTERFACE
 ! `ncol` to 0 and writes nothing. It is pure, so it prints no message.
 ! @endnote
 !
-! See also: [[FromUnit]], [[ToUnit_]], [[Coord_Map_]]
+! See also: [[ToUnit_]], [[Coord_Map_]]
 
 INTERFACE
   MODULE PURE SUBROUTINE FromUnit_(x, domain, ans, nrow, ncol)
@@ -771,43 +692,6 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                                 Coord_Map
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph.D.
-! date: 2026-11-25
-! summary: Converts node coordinates from one domain to another.
-!
-! Returns the nodes `x`, given in the domain `from`, in the domain `to`.
-! Each column of `x` is one node.
-!
-! The names `from` and `to` can be `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"`
-! or `"EQUILATERAL"`. Only the first two letters count, and case does
-! not matter.
-!
-! The routine converts `x` to unit coordinates first. Then it converts
-! the result to `to`. The number of rows of `x` must suit `from`: it is
-! `d + 1` for `"BARYCENTRIC"` and `d` otherwise.
-!
-! Returns:
-!   ans : REAL(DFP) - nodes in the domain `to`, one per column
-!
-! See also: [[Coord_Map_]], [[ToUnit]], [[FromUnit]]
-
-INTERFACE
-  MODULE PURE FUNCTION Coord_Map(x, from, to) RESULT(ans)
-    REAL(DFP), INTENT(IN) :: x(:, :)
-    !! nodes in the domain `from`, one per column
-    CHARACTER(*), INTENT(IN) :: from
-    !! domain of `x`
-    CHARACTER(*), INTENT(IN) :: to
-    !! domain of `ans`
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! nodes in the domain `to`, one per column
-  END FUNCTION Coord_Map
-END INTERFACE
-
-!----------------------------------------------------------------------------
 !                                                                 Coord_Map_
 !----------------------------------------------------------------------------
 
@@ -831,7 +715,7 @@ END INTERFACE
 ! simplex. The routine does not check this.
 ! @endwarning
 !
-! See also: [[Coord_Map]], [[ToUnit_]], [[FromUnit_]]
+! See also: [[ToUnit_]], [[FromUnit_]]
 
 INTERFACE
   MODULE PURE SUBROUTINE Coord_Map_(x, from, to, ans, nrow, ncol)

@@ -16,16 +16,16 @@
 !
 
 SUBMODULE(LegendrePolynomialUtility) Methods
-USE UltrasphericalPolynomialUtility, ONLY: UltrasphericalDMatEvenOdd, &
-                                           UltrasphericalGradientCoeff
-USE OrthogonalPolynomialUtility, ONLY: JacobiMatrix
+USE BaseType, ONLY: qp => TypeQuadratureOpt
+USE ErrorHandling, ONLY: ErrorMsg
 #ifdef USE_LAPACK95
 USE F95_Lapack, ONLY: STEV
 #endif
-USE JacobiPolynomialUtility, ONLY: JacobiZeros
-USE ErrorHandling, ONLY: ErrorMsg
-USE BaseType, ONLY: qp => TypeQuadratureOpt
 USE GlobalData, ONLY: stderr
+USE JacobiPolynomialUtility, ONLY: JacobiZeros
+USE OrthogonalPolynomialUtility, ONLY: JacobiMatrix
+USE UltrasphericalPolynomialUtility, ONLY: UltrasphericalDMatEvenOdd
+USE UltrasphericalPolynomialUtility, ONLY: UltrasphericalGradientCoeff
 IMPLICIT NONE
 
 CONTAINS
@@ -178,7 +178,6 @@ CALL LegendreJacobiMatrix(n=n, D=pt, E=pn)
 CALL STEV(D=pt, E=pn)
 
 IF (PRESENT(wt)) THEN
-  wt = pn
   pn = LegendreEval(n=n - 1, x=pt)
   fixvar = 2.0_DFP / REAL(n**2, KIND=DFP)
   DO ii = 1, n
@@ -238,7 +237,6 @@ CALL LegendreJacobiRadauMatrix(a=a, n=n, D=pt, E=pn)
 CALL STEV(D=pt, E=pn)
 
 IF (PRESENT(wt)) THEN
-  wt = pn
   pn = LegendreEval(n=n, x=pt)
   fixvar = 1.0_DFP / REAL((n + 1)**2, KIND=DFP)
 
@@ -309,7 +307,6 @@ CALL LegendreJacobiLobattoMatrix(n=n, D=pt, E=pn)
 CALL STEV(D=pt, E=pn)
 
 IF (PRESENT(wt)) THEN
-  wt = pn
   pn = LegendreEval(n=n + 1, x=pt)
   fixvar = 2.0_DFP / REAL((n + 1) * (n + 2), KIND=DFP)
 
@@ -1006,29 +1003,25 @@ LOGICAL(LGT) :: abool
 tsize = n + 1
 nips = SIZE(coeff)
 
+! With n + 1 Lobatto points the discrete norm of degree n is 2/n,
+! not the exact one. The correction needs n >= 1.
+abool = (quadType .EQ. qp%GaussLobatto) .AND. (nips .EQ. n + 1) &
+        .AND. (n .GE. 1)
+
 DO jj = 0, n
   areal = 0.0_DFP
   DO ii = 0, nips - 1
     areal = areal + PP(ii, jj) * w(ii) * coeff(ii)
   END DO
-  nrmsqr = LegendreNormSQR(n=jj)
+
+  IF (abool .AND. jj .EQ. n) THEN
+    nrmsqr = 2.0_DFP / REAL(n, KIND=DFP)
+  ELSE
+    nrmsqr = LegendreNormSQR(n=jj)
+  END IF
+
   ans(jj) = areal / nrmsqr
 END DO
-
-! The Lobatto norm correction 2/n needs n >= 1.
-abool = (quadType .EQ. qp%GaussLobatto) .AND. (nips .EQ. n + 1) &
-        .AND. (n .GE. 1)
-
-IF (abool) THEN
-  areal = 0.0_DFP
-  jj = n
-  DO ii = 0, nips - 1
-    areal = areal + PP(ii, jj) * w(ii) * coeff(ii)
-  END DO
-
-  nrmsqr = 2.0_DFP / REAL(n, KIND=DFP)
-  ans(jj) = areal / nrmsqr
-END IF
 END PROCEDURE LegendreTransform4_
 
 !----------------------------------------------------------------------------
@@ -1104,42 +1097,7 @@ END SELECT
 END PROCEDURE LegendreDMatrix1
 
 !----------------------------------------------------------------------------
-!                                                          LegendreDMatrixGL
-!----------------------------------------------------------------------------
-
-PURE SUBROUTINE LegendreDMatrixGL(n, x, D)
-  INTEGER(I4B), INTENT(IN) :: n
-  ! order of Jacobi polynomial
-  REAL(DFP), INTENT(IN) :: x(0:n)
-  ! quadrature points
-  REAL(DFP), INTENT(OUT) :: D(0:n, 0:n)
-  ! D matrix
-
-  ! main
-  REAL(DFP) :: J(0:n)
-  REAL(DFP) :: rn
-  INTEGER(I4B) :: ii, jj
-
-  rn = REAL(n, KIND=DFP)
-
-  J = LegendreEval(n=n, x=x)
-
-  D = 0.0_DFP
-  D(0, 0) = 0.125_DFP * rn * (rn + 1.0_DFP)
-  D(n, n) = -D(0, 0)
-
-  DO jj = 0, n
-    DO ii = 0, n
-      IF (ii .NE. jj) THEN
-        D(ii, jj) = J(ii) / J(jj) / (x(ii) - x(jj))
-      END IF
-    END DO
-  END DO
-
-END SUBROUTINE LegendreDMatrixGL
-
-!----------------------------------------------------------------------------
-!                                                          LegendreDMatrixGL
+!                                                         LegendreDMatrixGL2
 !----------------------------------------------------------------------------
 
 PURE SUBROUTINE LegendreDMatrixGL2(n, x, D)
@@ -1153,11 +1111,9 @@ PURE SUBROUTINE LegendreDMatrixGL2(n, x, D)
   ! main
 
   REAL(DFP) :: J(0:n)
-  REAL(DFP) :: rn
   INTEGER(I4B) :: ii, jj, nb2
 
   nb2 = INT(n / 2)
-  rn = REAL(n, KIND=DFP)
 
   J = LegendreEval(n=n, x=x)
   D = 0.0_DFP
@@ -1187,40 +1143,7 @@ PURE SUBROUTINE LegendreDMatrixGL2(n, x, D)
 END SUBROUTINE LegendreDMatrixGL2
 
 !----------------------------------------------------------------------------
-!                                                           LegendreDMatrixG
-!----------------------------------------------------------------------------
-
-PURE SUBROUTINE LegendreDMatrixG(n, x, D)
-  INTEGER(I4B), INTENT(IN) :: n
-  ! order of Jacobi polynomial
-  REAL(DFP), INTENT(IN) :: x(0:n)
-  ! quadrature points
-  REAL(DFP), INTENT(OUT) :: D(0:n, 0:n)
-  ! D matrix
-
-  ! main
-
-  REAL(DFP) :: J(0:n)
-  INTEGER(I4B) :: ii, jj
-
-  ! Compute dJ_{N-1}(a+1,b+1)
-
-  J = LegendreGradientEval(n=n + 1, x=x)
-
-  DO jj = 0, n
-    DO ii = 0, n
-      IF (ii .EQ. jj) THEN
-        D(ii, ii) = x(ii) / (1.0_DFP - x(ii)**2)
-      ELSE
-        D(ii, jj) = J(ii) / J(jj) / (x(ii) - x(jj))
-      END IF
-    END DO
-  END DO
-
-END SUBROUTINE LegendreDMatrixG
-
-!----------------------------------------------------------------------------
-!                                                           LegendreDMatrixG
+!                                                          LegendreDMatrixG2
 !----------------------------------------------------------------------------
 
 PURE SUBROUTINE LegendreDMatrixG2(n, x, D)

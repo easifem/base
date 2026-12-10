@@ -78,7 +78,7 @@ END DO
 END PROCEDURE VandermondeMatrix_Real64
 
 !----------------------------------------------------------------------------
-!                                                         VandermondeMatrix
+!                                                               GetTotalDOF
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetTotalDOF1
@@ -116,13 +116,13 @@ CASE (Pyramid)
   ans = GetTotalDOF_Pyramid(order=order, baseContinuity=baseContinuity, &
                             baseInterpolation=baseInterpolation)
 CASE DEFAULT
-  ans = math%minus_one
+  ans = math%minus_one_i
 END SELECT
 
 END PROCEDURE GetTotalDOF1
 
 !----------------------------------------------------------------------------
-!                                                         VandermondeMatrix
+!                                                             GetTotalInDOF
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetTotalInDOF1

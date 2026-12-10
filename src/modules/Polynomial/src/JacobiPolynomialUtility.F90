@@ -47,10 +47,10 @@
 !   with all polynomials up to a degree
 
 MODULE JacobiPolynomialUtility
+USE BaseType, ONLY: iface_1DFunction
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT
-USE BaseType, ONLY: iface_1DFunction
 
 IMPLICIT NONE
 

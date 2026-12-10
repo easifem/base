@@ -16,23 +16,19 @@
 !
 
 SUBMODULE(UltrasphericalPolynomialUtility) Methods
-USE BaseType, ONLY: qp => TypeQuadratureOpt
 USE BaseType, ONLY: math => TypeMathOpt
+USE BaseType, ONLY: qp => TypeQuadratureOpt
+USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: pi
 USE GlobalData, ONLY: stderr
-USE OrthogonalPolynomialUtility, ONLY: JacobiMatrix
-#ifdef USE_LAPACK95
-USE F95_Lapack, ONLY: STEV
-#endif
-USE ErrorHandling, ONLY: ErrorMsg
+USE JacobiPolynomialUtility, ONLY: JacobiGaussLobattoQuadrature
+USE JacobiPolynomialUtility, ONLY: JacobiGaussQuadrature
+USE JacobiPolynomialUtility, ONLY: JacobiGaussRadauQuadrature
+USE JacobiPolynomialUtility, ONLY: JacobiJacobiLobattoMatrix
+USE JacobiPolynomialUtility, ONLY: JacobiJacobiMatrix
+USE JacobiPolynomialUtility, ONLY: JacobiJacobiRadauMatrix
+USE JacobiPolynomialUtility, ONLY: JacobiZeros
 USE MiscUtility, ONLY: Factorial
-USE JacobiPolynomialUtility, ONLY: JacobiGaussQuadrature, &
-                                   JacobiGaussRadauQuadrature, &
-                                   JacobiGaussLobattoQuadrature, &
-                                   JacobiJacobiMatrix, &
-                                   JacobiJacobiRadauMatrix, &
-                                   JacobiJacobiLobattoMatrix, &
-                                   JacobiZeros
 
 IMPLICIT NONE
 CONTAINS
@@ -1022,66 +1018,7 @@ END SELECT
 END PROCEDURE UltrasphericalDMatrix1
 
 !----------------------------------------------------------------------------
-!                                                    UltrasphericalDMatrixGL
-!----------------------------------------------------------------------------
-
-PURE SUBROUTINE UltrasphericalDMatrixGL(n, lambda, x, D)
-  INTEGER(I4B), INTENT(IN) :: n
-      !! order of Jacobi polynomial
-  REAL(DFP), INTENT(IN) :: lambda
-    !! $\lambda > -0.5, \lambda \ne 0.0$
-  REAL(DFP), INTENT(IN) :: x(0:n)
-      !! quadrature points
-  REAL(DFP), INTENT(OUT) :: D(0:n, 0:n)
-      !! D matrix
-  !!
-  !! main
-  !!
-  REAL(DFP) :: J(0:n)
-  REAL(DFP) :: rn
-  INTEGER(I4B) :: ii, jj, nb2
-  !!
-  nb2 = INT(n / 2)
-  rn = REAL(n, KIND=DFP)
-  !!
-  J = UltrasphericalEval(n=n, lambda=lambda, x=x)
-  !!
-  !! first col
-  !!
-  D(0, 0) = (lambda - 0.5_DFP - rn * (rn + math%two * lambda)) / &
-    & (2.0_DFP * lambda + 3.0_DFP)
-  DO ii = 1, n
-    D(ii, 0) = (lambda + 0.5_DFP) * J(ii) / (x(ii) + 1.0_DFP) / J(0)
-  END DO
-  !!
-  !! last col
-  !!
-  DO ii = 0, n - 1
-    D(ii, n) = (lambda + 0.5_DFP) * J(ii) / (x(ii) - 1.0_DFP) / J(n)
-  END DO
-  D(n, n) = -D(0, 0)
-  !!
-  !! internal column
-  !!
-  DO jj = 1, n - 1
-    DO ii = 0, n
-      IF (ii .EQ. jj) THEN
-        D(ii, ii) = (lambda - 0.5_DFP) * x(ii) / (1.0_DFP - x(ii)**2)
-      ELSE
-        D(ii, jj) = J(ii) / J(jj) / (x(ii) - x(jj))
-      END IF
-    END DO
-  END DO
-  !!
-  !! the nodal polynomial derivative at x(0) and x(n) is J / (lambda + 0.5)
-  !!
-  D(0, 1:n) = D(0, 1:n) / (lambda + 0.5_DFP)
-  D(n, 0:n - 1) = D(n, 0:n - 1) / (lambda + 0.5_DFP)
-  !!
-END SUBROUTINE UltrasphericalDMatrixGL
-
-!----------------------------------------------------------------------------
-!                                                    UltrasphericalDMatrixGL
+!                                                   UltrasphericalDMatrixGL2
 !----------------------------------------------------------------------------
 
 PURE SUBROUTINE UltrasphericalDMatrixGL2(n, lambda, x, D)
@@ -1097,19 +1034,15 @@ PURE SUBROUTINE UltrasphericalDMatrixGL2(n, lambda, x, D)
   !! main
   !!
   REAL(DFP) :: J(0:n)
-  REAL(DFP) :: rn
   INTEGER(I4B) :: ii, jj, nb2
   !!
   nb2 = INT(n / 2)
-  rn = REAL(n, KIND=DFP)
   !!
   J = UltrasphericalEval(n=n, lambda=lambda, x=x)
   D = 0.0_DFP
   !!
-  !! first col
+  !! first col; D(0, 0) is set from the row sum below
   !!
-  !D(0, 0) = (lambda - 0.5_DFP - rn * (rn + 2.0 * lambda)) / &
-  !  & (2.0 * lambda + 3.0)
   DO ii = 1, nb2
     D(ii, 0) = (lambda + 0.5_DFP) * J(ii) / (x(ii) + 1.0_DFP) / J(0)
   END DO
@@ -1151,42 +1084,7 @@ PURE SUBROUTINE UltrasphericalDMatrixGL2(n, lambda, x, D)
 END SUBROUTINE UltrasphericalDMatrixGL2
 
 !----------------------------------------------------------------------------
-!                                                    UltrasphericalDMatrixG
-!----------------------------------------------------------------------------
-
-PURE SUBROUTINE UltrasphericalDMatrixG(n, lambda, x, D)
-  INTEGER(I4B), INTENT(IN) :: n
-      !! order of Jacobi polynomial
-  REAL(DFP), INTENT(IN) :: lambda
-    !! $\lambda > -0.5, \lambda \ne 0.0$
-  REAL(DFP), INTENT(IN) :: x(0:n)
-      !! quadrature points
-  REAL(DFP), INTENT(OUT) :: D(0:n, 0:n)
-      !! D matrix
-  !!
-  !! main
-  !!
-  REAL(DFP) :: J(0:n)
-  INTEGER(I4B) :: ii, jj
-  !!
-  !! Compute dJ_{N-1}(a+1,b+1)
-  !!
-  J = UltrasphericalGradientEval(n=n + 1, lambda=lambda, x=x)
-  !!
-  DO jj = 0, n
-    DO ii = 0, n
-      IF (ii .EQ. jj) THEN
-        D(ii, ii) = (lambda + 0.5_DFP) * x(ii) / (1.0_DFP - x(ii)**2)
-      ELSE
-        D(ii, jj) = J(ii) / J(jj) / (x(ii) - x(jj))
-      END IF
-    END DO
-  END DO
-!!
-END SUBROUTINE UltrasphericalDMatrixG
-
-!----------------------------------------------------------------------------
-!                                                    UltrasphericalDMatrixG
+!                                                    UltrasphericalDMatrixG2
 !----------------------------------------------------------------------------
 
 PURE SUBROUTINE UltrasphericalDMatrixG2(n, lambda, x, D)

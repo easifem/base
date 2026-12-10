@@ -32,7 +32,6 @@
 
 MODULE InterpolationUtility
 USE GlobalData, ONLY: I4B
-USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: REAL32
 USE GlobalData, ONLY: REAL64
 USE String_Class, ONLY: String

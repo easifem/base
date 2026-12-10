@@ -16,14 +16,13 @@
 !
 
 SUBMODULE(JacobiPolynomialUtility) Methods
-USE GlobalData, ONLY: stderr
-USE GlobalData, ONLY: stdout
-USE OrthogonalPolynomialUtility, ONLY: JacobiMatrix
+USE BaseType, ONLY: qp => TypeQuadratureOpt
+USE ErrorHandling, ONLY: ErrorMsg
 #ifdef USE_LAPACK95
 USE F95_Lapack, ONLY: STEV
 #endif
-USE ErrorHandling, ONLY: ErrorMsg
-USE BaseType, ONLY: qp => TypeQuadratureOpt
+USE GlobalData, ONLY: stderr
+USE OrthogonalPolynomialUtility, ONLY: JacobiMatrix
 
 IMPLICIT NONE
 CONTAINS
@@ -161,7 +160,7 @@ END PROCEDURE JacobiLeadingCoeff
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLeadingCoeffRatio
-REAL(DFP) :: a1, a2, rn
+REAL(DFP) :: a1, rn
 IF (n .EQ. 0) THEN
   ans = 0.5_DFP * (alpha + beta + 2.0_DFP)
 ELSE
@@ -258,7 +257,7 @@ END PROCEDURE JacobiJacobiMatrix
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiGaussQuadrature
-REAL(DFP) :: beta0, Z(n, n), betaCoeff(0:n - 1), pn(n)
+REAL(DFP) :: Z(n, n), betaCoeff(0:n - 1), pn(n)
 INTEGER(I4B) :: ii
   !!
 CALL JacobiJacobiMatrix(n=n, alpha=alpha, beta=beta, D=pt, &
@@ -281,7 +280,7 @@ CALL ErrorMsg( &
   & file=__FILE__, &
   & routine="JacobiGaussQuadrature", &
   & line=__LINE__, &
-  & unitno=stdout)
+  & unitno=stderr)
 #endif
   !!
 END PROCEDURE JacobiGaussQuadrature
@@ -334,7 +333,7 @@ END PROCEDURE JacobiJacobiRadauMatrix
 
 MODULE PROCEDURE JacobiGaussRadauQuadrature
   !!
-REAL(DFP) :: beta0, Z(n + 1, n + 1), betaCoeff(0:n), pn(n + 1)
+REAL(DFP) :: Z(n + 1, n + 1), betaCoeff(0:n), pn(n + 1)
 INTEGER(I4B) :: ii
   !!
 ! one point rule: the node is the end point, the weight is the
@@ -366,7 +365,7 @@ CALL ErrorMsg( &
   & file=__FILE__, &
   & routine="JacobiGaussRadauQuadrature", &
   & line=__LINE__, &
-  & unitno=stdout)
+  & unitno=stderr)
 #endif
   !!
 END PROCEDURE JacobiGaussRadauQuadrature
@@ -421,7 +420,7 @@ END PROCEDURE JacobiJacobiLobattoMatrix
 
 MODULE PROCEDURE JacobiGaussLobattoQuadrature
   !!
-REAL(DFP) :: beta0, Z(n + 2, n + 2), betaCoeff(0:n + 1), pn(n + 2)
+REAL(DFP) :: Z(n + 2, n + 2), betaCoeff(0:n + 1), pn(n + 2)
 INTEGER(I4B) :: ii
   !!
 ! a Lobatto rule has at least the two end points
@@ -454,7 +453,7 @@ CALL ErrorMsg( &
   & file=__FILE__, &
   & routine="JacobiGaussLobattoQuadrature", &
   & line=__LINE__, &
-  & unitno=stdout)
+  & unitno=stderr)
 #endif
   !!
 END PROCEDURE JacobiGaussLobattoQuadrature
@@ -485,7 +484,7 @@ CALL ErrorMsg( &
   & file=__FILE__, &
   & routine="JacobiZeros", &
   & line=__LINE__, &
-  & unitno=stdout)
+  & unitno=stderr)
   !!
 #endif
   !!
@@ -1020,7 +1019,7 @@ END PROCEDURE JacobiGradientEvalSum2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiGradientEvalSum3
-REAL(DFP) :: t, b1, b2, Ac, A1, A2, a10, a11, a12, a20, a21, c, s
+REAL(DFP) :: t, b1, b2, A1, A2, a10, a11, a12, a20, a21, c, s
 INTEGER(I4B) :: i, j
 !!
 ans = 0.0_DFP
@@ -1075,7 +1074,7 @@ END PROCEDURE JacobiGradientEvalSum3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiGradientEvalSum4
-REAL(DFP) :: Ac, A2, a10, a12, a20, a21, c, s
+REAL(DFP) :: A2, a10, a12, a20, a21, c, s
 REAL(DFP), DIMENSION(SIZE(x)) :: a11, A1, t, b1, b2
 INTEGER(I4B) :: i, j
 !!
@@ -1293,11 +1292,9 @@ END PROCEDURE JacobiGradientCoeff1
 MODULE PROCEDURE JacobiDMatrix1
 SELECT CASE (quadType)
 CASE (qp%GaussLobatto)
-  CALL JacobiDMatrixGL(n=n, alpha=alpha, beta=beta, x=x, quadType=quadType,&
-    & D=ans)
+  CALL JacobiDMatrixGL(n=n, alpha=alpha, beta=beta, x=x, D=ans)
 CASE (qp%Gauss)
-  CALL JacobiDMatrixG(n=n, alpha=alpha, beta=beta, x=x, quadType=quadType, &
-    &  D=ans)
+  CALL JacobiDMatrixG(n=n, alpha=alpha, beta=beta, x=x, D=ans)
 CASE DEFAULT
   ! the function is PURE, so it cannot report an error
   ans = 0.0_DFP
@@ -1308,7 +1305,7 @@ END PROCEDURE JacobiDMatrix1
 !                                                           JacobiDMatrixGL
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE JacobiDMatrixGL(n, alpha, beta, x, quadType, D)
+PURE SUBROUTINE JacobiDMatrixGL(n, alpha, beta, x, D)
   INTEGER(I4B), INTENT(IN) :: n
       !! order of Jacobi polynomial
   REAL(DFP), INTENT(IN) :: alpha
@@ -1316,9 +1313,7 @@ PURE SUBROUTINE JacobiDMatrixGL(n, alpha, beta, x, quadType, D)
   REAL(DFP), INTENT(IN) :: beta
       !! beta > -1.0
   REAL(DFP), INTENT(IN) :: x(0:n)
-      !! quadrature points
-  INTEGER(I4B), INTENT(IN) :: quadType
-      !! Gauss and GaussLobatto
+      !! Gauss-Lobatto points
   REAL(DFP), INTENT(OUT) :: D(0:n, 0:n)
       !! D matrix
   !!
@@ -1396,7 +1391,7 @@ END SUBROUTINE JacobiDMatrixGL
 !                                                           JacobiDMatrixG
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE JacobiDMatrixG(n, alpha, beta, x, quadType, D)
+PURE SUBROUTINE JacobiDMatrixG(n, alpha, beta, x, D)
   INTEGER(I4B), INTENT(IN) :: n
       !! order of Jacobi polynomial
   REAL(DFP), INTENT(IN) :: alpha
@@ -1404,9 +1399,7 @@ PURE SUBROUTINE JacobiDMatrixG(n, alpha, beta, x, quadType, D)
   REAL(DFP), INTENT(IN) :: beta
       !! beta > -1.0
   REAL(DFP), INTENT(IN) :: x(0:n)
-      !! quadrature points
-  INTEGER(I4B), INTENT(IN) :: quadType
-      !! Gauss and GaussLobatto
+      !! Gauss points
   REAL(DFP), INTENT(OUT) :: D(0:n, 0:n)
       !! D matrix
   !!

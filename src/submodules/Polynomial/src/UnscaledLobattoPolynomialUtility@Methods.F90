@@ -16,13 +16,13 @@
 !
 
 SUBMODULE(UnscaledLobattoPolynomialUtility) Methods
+USE JacobiPolynomialUtility, ONLY: JacobiZeros
 USE LegendrePolynomialUtility, ONLY: LegendreEval
 USE LegendrePolynomialUtility, ONLY: LegendreEvalAll_
 USE LegendrePolynomialUtility, ONLY: LegendreGradientEval
 USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalAll_
-USE LegendrePolynomialUtility, ONLY: LegendreMonomialExpansionAll
 USE LegendrePolynomialUtility, ONLY: LegendreLeadingCoeff
-USE JacobiPolynomialUtility, ONLY: JacobiZeros
+USE LegendrePolynomialUtility, ONLY: LegendreMonomialExpansionAll
 IMPLICIT NONE
 CONTAINS
 
@@ -32,7 +32,7 @@ CONTAINS
 
 MODULE PROCEDURE UnscaledLobattoLeadingCoeff
 REAL(DFP) :: avar, m
-  !!
+
 SELECT CASE (n)
 CASE (0)
   ! (1 - x) / 2
@@ -111,7 +111,7 @@ END PROCEDURE UnscaledLobattoEval1
 
 MODULE PROCEDURE UnscaledLobattoEval2
 REAL(DFP) :: avar, m
-  !!
+
 SELECT CASE (n)
 CASE (0)
   ans = 0.5_DFP * (1.0_DFP - x)
@@ -226,10 +226,10 @@ MODULE PROCEDURE UnscaledLobattoMonomialExpansionAll
 REAL(DFP) :: avar, m
 REAL(DFP) :: p(n + 1, n + 1)
 INTEGER(I4B) :: ii
-!!
+
 ans = 0.0_DFP
 IF (n .LT. 0) RETURN
-!!
+
 SELECT CASE (n)
 CASE (0)
   ! (1 - x) / 2 is linear, the result has two rows
@@ -245,15 +245,14 @@ CASE DEFAULT
   ans(2, 1) = -0.5_DFP
   ans(1, 2) = 0.5_DFP
   ans(2, 2) = 0.5_DFP
-  !!
+
   p = LegendreMonomialExpansionAll(n=n)
-  !!
+
   DO ii = 1, n - 1
     m = REAL(ii - 1, KIND=DFP)
     avar = 1.0_DFP / (2.0_DFP * m + 3.0_DFP)
     ans(:, ii + 2) = avar * (p(:, ii + 2) - p(:, ii))
   END DO
-  !!
 END SELECT
 END PROCEDURE UnscaledLobattoMonomialExpansionAll
 
@@ -303,12 +302,10 @@ CASE DEFAULT
   ans(1) = -0.5_DFP
   ans(2) = 0.5_DFP
 
-  ! p = LegendreEvalAll(n=n - 1_I4B, x=x)
   CALL LegendreEvalAll_(n=n - 1_I4B, x=x, ans=p, tsize=ii)
 
   DO ii = 1, n - 1
     ans(ii + 2) = p(ii + 1)
-    ! ans(3:) = p(2:)
   END DO
 
 END SELECT
@@ -353,14 +350,11 @@ CASE DEFAULT
   ans(1:nrow, 1) = -0.5_DFP
   ans(1:nrow, 2) = 0.5_DFP
 
-  ! p = LegendreEvalAll(n=n - 1_I4B, x=x)
   CALL LegendreEvalAll_(n=n - 1_I4B, x=x, ans=p, nrow=nrow, ncol=ii)
 
   DO ii = 1, n - 1
     ans(1:nrow, ii + 2) = p(1:nrow, ii + 1)
-    ! ans(3:) = p(2:)
   END DO
-  !!
 END SELECT
 END PROCEDURE UnscaledLobattoGradientEvalAll2_
 
@@ -369,7 +363,6 @@ END PROCEDURE UnscaledLobattoGradientEvalAll2_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UnscaledLobattoGradientEval1
-  !!
 SELECT CASE (n)
 CASE (0)
   ans = -0.5_DFP
@@ -402,48 +395,43 @@ END PROCEDURE UnscaledLobattoGradientEval2
 MODULE PROCEDURE UnscaledLobattoMassMatrix
 INTEGER(I4B) :: ii
 REAL(DFP) :: m
-!!
+
 ans = 0.0_DFP
 IF (n .LT. 0) RETURN
-!!
+
 DO ii = 1, n + 1
   ans(ii, ii) = UnscaledLobattoNormSQR(n=ii - 1_I4B)
 END DO
-!!
+
 IF (n .EQ. 0_I4B) RETURN
-!!
+
 ans(1, 2) = 1.0_DFP / 3.0_DFP
 ans(2, 1) = ans(1, 2)
-!!
+
 IF (n .EQ. 1_I4B) RETURN
-!!
+
 ans(1, 3) = -1.0_DFP / 3.0_DFP
 ans(3, 1) = ans(1, 3)
 ans(2, 3) = ans(1, 3)
 ans(3, 2) = ans(2, 3)
-!!
+
 IF (n .EQ. 2_I4B) RETURN
-!!
+
 ans(1, 4) = 1.0_DFP / 15.0_DFP
 ans(4, 1) = ans(1, 4)
 ans(2, 4) = -ans(1, 4)
 ans(4, 2) = ans(2, 4)
-!!
+
 IF (n .EQ. 3_I4B) RETURN
-!!
+
 DO ii = 3, n + 1
-  !!
   m = REAL(ii - 3, DFP)
-  !!
   IF (ii + 2 .LE. n + 1) THEN
     ans(ii, ii + 2) = -2.0_DFP / (2.0_DFP * m + 3.0_DFP) / &
       & (2.0_DFP * m + 5.0_DFP) / (2.0_DFP * m + 7.0_DFP)
-    !!
     ans(ii + 2, ii) = ans(ii, ii + 2)
   END IF
-  !!
 END DO
-!!
 END PROCEDURE UnscaledLobattoMassMatrix
 
 !----------------------------------------------------------------------------
@@ -453,18 +441,18 @@ END PROCEDURE UnscaledLobattoMassMatrix
 MODULE PROCEDURE UnscaledLobattoStiffnessMatrix
 INTEGER(I4B) :: ii
 REAL(DFP) :: m
-!!
+
 ans = 0.0_DFP
 IF (n .LT. 0) RETURN
-!!
+
 ans(1, 1) = 0.5_DFP
-!!
+
 IF (n .EQ. 0_I4B) RETURN
-!!
+
 ans(2, 2) = 0.5_DFP
 ans(1, 2) = -0.5_DFP
 ans(2, 1) = ans(1, 2)
-!!
+
 DO ii = 3, n + 1
   m = REAL(ii - 3, DFP)
   ans(ii, ii) = 2.0_DFP / (2.0_DFP * m + 3.0_DFP)

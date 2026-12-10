@@ -28,10 +28,10 @@
 !   $$T_n(\cos\theta)=\cos(n\theta),\quad w(x)=(1-x^2)^{-1/2}$$
 
 MODULE Chebyshev1PolynomialUtility
+USE BaseType, ONLY: iface_1DFunction
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT
-USE BaseType, ONLY: iface_1DFunction
 IMPLICIT NONE
 PRIVATE
 
@@ -1792,7 +1792,7 @@ INTERFACE Chebyshev1Transform_
     !! quadrature type, for example `Gauss` or `GaussLobatto`
     REAL(DFP), INTENT(IN) :: x1, x2
     !! end points of the interval
-    REAL(DFP) :: ans(0:)
+    REAL(DFP), INTENT(INOUT) :: ans(0:)
     !! modal coefficients, needs at least `n + 1` entries
     INTEGER(I4B), INTENT(OUT) :: tsize
     !! number of entries written, equal to `n + 1`

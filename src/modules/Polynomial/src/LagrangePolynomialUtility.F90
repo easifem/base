@@ -39,7 +39,6 @@ MODULE LagrangePolynomialUtility
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT
-USE String_Class, ONLY: String
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: LagrangeDOF
@@ -1315,7 +1314,7 @@ INTERFACE LagrangeEvalAll
     !! The routine uses the leading `SIZE(xij, 2)` square block.
     !! The routine writes it when `firstCall` is true.
     !! It reads it otherwise.
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine builds `coeff`.
     !! If false, the routine uses `coeff` as it is.
     !! Default: `.TRUE.`.
@@ -1424,7 +1423,7 @@ INTERFACE LagrangeEvalAll_
     !! The routine uses the leading `SIZE(xij, 2)` square block.
     !! The routine writes it when `firstCall` is true.
     !! It reads it otherwise.
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine builds `coeff`.
     !! If false, the routine uses `coeff` as it is.
     !! Default: `.TRUE.`.
@@ -1527,7 +1526,7 @@ INTERFACE LagrangeGradientEvalAll
     !! The routine uses the leading `SIZE(xij, 2)` square block.
     !! The routine writes it when `firstCall` is true.
     !! It reads it otherwise.
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine builds `coeff`.
     !! If false, the routine uses `coeff` as it is.
     !! Default: `.TRUE.`.
@@ -1646,7 +1645,7 @@ INTERFACE LagrangeGradientEvalAll_
     !! The routine uses the leading `SIZE(xij, 2)` square block.
     !! The routine writes it when `firstCall` is true.
     !! It reads it otherwise.
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If true, the routine builds `coeff`.
     !! If false, the routine uses `coeff` as it is.
     !! Default: `.TRUE.`.

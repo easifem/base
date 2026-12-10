@@ -18,40 +18,28 @@
 !
 
 SUBMODULE(HierarchicalPolynomialUtility) Methods
-USE GlobalData, ONLY: stderr
-
-USE ReferenceElement_Method, ONLY: XiDimension, &
-                                   GetTotalNodes, &
-                                   ElementTopology, &
-                                   GetTotalEdges
-
-USE ErrorHandling, ONLY: ErrorMsg
-
 USE BaseType, ONLY: elemopt => TypeElemNameOpt
-
-USE LineInterpolationUtility, ONLY: HeirarchicalBasis_Line_, &
-                                    HeirarchicalBasisGradient_Line_, &
-                                    GetTotalInDOF_Line
-
-USE TriangleInterpolationUtility, ONLY: HeirarchicalBasis_Triangle_, &
-                                        HeirarchicalBasisGradient_Triangle_, &
-                                        GetTotalInDOF_Triangle
-
-USE QuadrangleInterpolationUtility, ONLY: HeirarchicalBasis_Quadrangle_, &
-                                      HeirarchicalBasisGradient_Quadrangle_, &
-                                          GetTotalInDOF_Quadrangle
-
-USE TetrahedronInterpolationUtility, ONLY: HeirarchicalBasis_Tetrahedron_, &
-                                     HeirarchicalBasisGradient_Tetrahedron_, &
-                                           GetTotalInDOF_Tetrahedron
-
-USE HexahedronInterpolationUtility, ONLY: HeirarchicalBasis_Hexahedron_, &
-                                      HeirarchicalBasisGradient_Hexahedron_, &
-                                          GetTotalInDOF_Hexahedron
-
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
+USE HexahedronInterpolationUtility, ONLY: GetTotalInDOF_Hexahedron
+USE LineInterpolationUtility, ONLY: GetTotalInDOF_Line
+USE LineInterpolationUtility, ONLY: HeirarchicalBasisGradient_Line_
+USE LineInterpolationUtility, ONLY: HeirarchicalBasis_Line_
 USE PrismInterpolationUtility, ONLY: GetTotalInDOF_Prism
-
 USE PyramidInterpolationUtility, ONLY: GetTotalInDOF_Pyramid
+USE QuadrangleInterpolationUtility, ONLY: GetTotalInDOF_Quadrangle
+USE QuadrangleInterpolationUtility, ONLY: &
+  HeirarchicalBasisGradient_Quadrangle_
+USE QuadrangleInterpolationUtility, ONLY: HeirarchicalBasis_Quadrangle_
+USE ReferenceElement_Method, ONLY: ElementTopology
+USE ReferenceElement_Method, ONLY: GetTotalEdges
+USE ReferenceElement_Method, ONLY: GetTotalNodes
+USE ReferenceElement_Method, ONLY: XiDimension
+USE TetrahedronInterpolationUtility, ONLY: GetTotalInDOF_Tetrahedron
+USE TriangleInterpolationUtility, ONLY: GetTotalInDOF_Triangle
+USE TriangleInterpolationUtility, ONLY: &
+  HeirarchicalBasisGradient_Triangle_
+USE TriangleInterpolationUtility, ONLY: HeirarchicalBasis_Triangle_
 
 IMPLICIT NONE
 CONTAINS
@@ -311,9 +299,9 @@ END PROCEDURE HierarchicalEvalAll
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HierarchicalEvalAll_
+CHARACTER(*), PARAMETER :: routine = "HierarchicalEvalAll_()"
 #ifdef DEBUG_VER
 INTEGER(I4B) :: ierr
-CHARACTER(*), PARAMETER :: routine = "HierarchicalEvalAll_()"
 #endif
 
 INTEGER(I4B) :: topo
@@ -341,8 +329,8 @@ CASE (elemopt%Triangle)
 
 #ifdef DEBUG_VER
   CALL check_error_2d(ierr=ierr, tface=3, routine=routine, &
-              cellOrder=cellOrder, faceOrder=faceOrder, edgeOrder=edgeOrder, &
-          cellOrient=cellOrient, faceOrient=faceOrient, edgeOrient=edgeOrient)
+                      cellOrder=cellOrder, faceOrder=faceOrder, &
+                      cellOrient=cellOrient, faceOrient=faceOrient)
   IF (ierr .LT. 0) RETURN
 #endif
 
@@ -362,8 +350,8 @@ CASE (elemopt%Quadrangle)
 
 #ifdef DEBUG_VER
   CALL check_error_2d(ierr=ierr, tface=4, routine=routine, &
-              cellOrder=cellOrder, faceOrder=faceOrder, edgeOrder=edgeOrder, &
-          cellOrient=cellOrient, faceOrient=faceOrient, edgeOrient=edgeOrient)
+                      cellOrder=cellOrder, faceOrder=faceOrder, &
+                      cellOrient=cellOrient, faceOrient=faceOrient)
   IF (ierr .LT. 0) RETURN
 #endif
 
@@ -384,34 +372,9 @@ CASE (elemopt%Quadrangle)
                                      qe2Orient=faceOrient(1, 2), &
                                      faceOrient=cellOrient)
 
-! CASE (elemopt%Tetrahedron)
-
-!   CALL HeirarchicalBasis_Tetrahedron_(order=cellOrder(1), pe1=edgeOrder(1), &
-!      pe2=edgeOrder(2), pe3=edgeOrder(3), pe4=edgeOrder(4), pe5=edgeOrder(5), &
-!                  pe6=edgeOrder(6), ps1=faceOrder(1, 1), ps2=faceOrder(1, 2), &
-!                           ps3=faceOrder(1, 3), ps4=faceOrder(1, 4), xij=xij, &
-!                                       refTetrahedron=domainName, ans=ans, &
-!                                       nrow=nrow, ncol=ncol)
-
-! CASE (elemopt%Hexahedron)
-
-!   CALL HeirarchicalBasis_Hexahedron_( &
-!     pb1=cellOrder(1), pb2=cellOrder(2), pb3=cellOrder(3), &
-!     pxy1=faceOrder(1, 1), pxy2=faceOrder(2, 1), &
-!     pxz1=faceOrder(1, 2), pxz2=faceOrder(2, 2), &
-!     pyz1=faceOrder(1, 3), pyz2=faceOrder(2, 3), &
-!     px1=edgeOrder(1), px2=edgeOrder(2), px3=edgeOrder(3), px4=edgeOrder(4), &
-!     py1=edgeOrder(5), py2=edgeOrder(6), py3=edgeOrder(7), py4=edgeOrder(8), &
-!     pz1=edgeOrder(9), pz2=edgeOrder(10), pz3=edgeOrder(11), &
-!     pz4=edgeOrder(12), xij=xij, ans=ans, nrow=nrow, ncol=ncol)
-
-! CASE (elemopt%Prism)
-
-! CASE (elemopt%Pyramid)
-
 CASE DEFAULT
-  CALL ErrorMsg(msg="No case found for topology", &
-                routine='HierarchicalEvalAll_()', &
+  ! 3D elements are not implemented yet
+  CALL ErrorMsg(msg="No case found for topology", routine=routine, &
                 file=__FILE__, line=__LINE__, unitno=stderr)
 
   RETURN
@@ -446,9 +409,9 @@ END PROCEDURE HierarchicalGradientEvalAll
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HierarchicalGradientEvalAll_
+CHARACTER(*), PARAMETER :: routine = "HierarchicalGradientEvalAll_()"
 #ifdef DEBUG_VER
 INTEGER(I4B) :: ierr
-CHARACTER(*), PARAMETER :: routine = "HierarchicalGradientEvalAll_()"
 #endif
 
 INTEGER(I4B) :: topo
@@ -478,8 +441,8 @@ CASE (elemopt%Triangle)
 
 #ifdef DEBUG_VER
   CALL check_error_2d(ierr=ierr, tface=3, routine=routine, &
-              cellOrder=cellOrder, faceOrder=faceOrder, edgeOrder=edgeOrder, &
-          cellOrient=cellOrient, faceOrient=faceOrient, edgeOrient=edgeOrient)
+                      cellOrder=cellOrder, faceOrder=faceOrder, &
+                      cellOrient=cellOrient, faceOrient=faceOrient)
   IF (ierr .LT. 0) RETURN
 #endif
 
@@ -500,8 +463,8 @@ CASE (elemopt%Quadrangle)
 
 #ifdef DEBUG_VER
   CALL check_error_2d(ierr=ierr, tface=4, routine=routine, &
-              cellOrder=cellOrder, faceOrder=faceOrder, edgeOrder=edgeOrder, &
-          cellOrient=cellOrient, faceOrient=faceOrient, edgeOrient=edgeOrient)
+                      cellOrder=cellOrder, faceOrder=faceOrder, &
+                      cellOrient=cellOrient, faceOrient=faceOrient)
   IF (ierr .LT. 0) RETURN
 #endif
 
@@ -531,34 +494,9 @@ CASE (elemopt%Quadrangle)
     ! BIUNIT: the gradients need no scaling
   END SELECT
 
-! CASE (elemopt%Tetrahedron)
-
-  ! CALL HeirarchicalBasisGradient_Tetrahedron_(order=cellOrder(1), &
-  !                      pe1=edgeOrder(1), pe2=edgeOrder(2), pe3=edgeOrder(3), &
-  !                      pe4=edgeOrder(4), pe5=edgeOrder(5), pe6=edgeOrder(6), &
-  !             ps1=faceOrder(1, 1), ps2=faceOrder(1, 2), ps3=faceOrder(1, 3), &
-  !                   ps4=faceOrder(1, 4), xij=xij, refTetrahedron=domainName, &
-  !                                    ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
-
-! CASE (elemopt%Hexahedron)
-
-  ! CALL HeirarchicalBasisGradient_Hexahedron_( &
-  !   pb1=cellOrder(1), pb2=cellOrder(2), pb3=cellOrder(3), &
-  !   pxy1=faceOrder(1, 1), pxy2=faceOrder(2, 1), &
-  !   pxz1=faceOrder(1, 2), pxz2=faceOrder(2, 2), &
-  !   pyz1=faceOrder(1, 3), pyz2=faceOrder(2, 3), &
-  !   px1=edgeOrder(1), px2=edgeOrder(2), px3=edgeOrder(3), px4=edgeOrder(4), &
-  !   py1=edgeOrder(5), py2=edgeOrder(6), py3=edgeOrder(7), py4=edgeOrder(8), &
-  !   pz1=edgeOrder(9), pz2=edgeOrder(10), pz3=edgeOrder(11), &
-  !   pz4=edgeOrder(12), xij=xij, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
-
-! CASE (elemopt%Prism)
-
-! CASE (elemopt%Pyramid)
-
 CASE DEFAULT
-  CALL ErrorMsg(msg="No case found for topology", &
-                routine='HierarchicalGradientEvalAll_()', &
+  ! 3D elements are not implemented yet
+  CALL ErrorMsg(msg="No case found for topology", routine=routine, &
                 file=__FILE__, line=__LINE__, unitno=stderr)
 
   RETURN
@@ -650,17 +588,22 @@ END SUBROUTINE check_error_1d
 !
 !----------------------------------------------------------------------------
 
-SUBROUTINE check_error_2d(ierr, tface, routine, cellOrder, &
-                     faceOrder, edgeOrder, cellOrient, faceOrient, edgeOrient)
+SUBROUTINE check_error_2d(ierr, tface, routine, cellOrder, faceOrder, &
+                          cellOrient, faceOrient)
   INTEGER(I4B), INTENT(OUT) :: ierr
+  !! 0 if all checks pass, negative otherwise
   INTEGER(I4B), INTENT(IN) :: tface
+  !! number of faces (edges) of the 2D element, 3 or 4
   CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
+  !! cell order
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)
-  INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrder(:)
+  !! face order
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrient(:)
+  !! cell orientation
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
-  INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+  !! face orientation
 
   LOGICAL(LGT) :: isok
   CHARACTER(:), ALLOCATABLE :: errmsg

@@ -597,26 +597,7 @@ END IF
 END PROCEDURE Equilateral2Unit
 
 !----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE ToUnit
-INTEGER(I4B) :: nrow, ncol
-CHARACTER(2) :: mydomain
-mydomain = DomainCode(domain)
-IF (mydomain .EQ. unknownDomain) THEN
-  ALLOCATE (ans(0, 0))
-  RETURN
-END IF
-nrow = SIZE(x, 1)
-ncol = SIZE(x, 2)
-IF (mydomain .EQ. "BA") nrow = nrow - 1
-ALLOCATE (ans(nrow, ncol))
-CALL ToUnit_(x=x, domain=mydomain, ans=ans, nrow=nrow, ncol=ncol)
-END PROCEDURE ToUnit
-
-!----------------------------------------------------------------------------
-!
+!                                                                   ToUnit_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE ToUnit_
@@ -654,26 +635,7 @@ END SELECT
 END PROCEDURE ToUnit_
 
 !----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE FromUnit
-INTEGER(I4B) :: nrow, ncol
-CHARACTER(2) :: mydomain
-mydomain = DomainCode(domain)
-IF (mydomain .EQ. unknownDomain) THEN
-  ALLOCATE (ans(0, 0))
-  RETURN
-END IF
-nrow = SIZE(x, 1)
-ncol = SIZE(x, 2)
-IF (mydomain .EQ. "BA") nrow = nrow + 1
-ALLOCATE (ans(nrow, ncol))
-CALL FromUnit_(x=x, domain=mydomain, ans=ans, nrow=nrow, ncol=ncol)
-END PROCEDURE FromUnit
-
-!----------------------------------------------------------------------------
-!
+!                                                                 FromUnit_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromUnit_
@@ -737,15 +699,7 @@ PURE SUBROUTINE FromUnitInPlace(domain, ans, nrow, ncol)
 END SUBROUTINE FromUnitInPlace
 
 !----------------------------------------------------------------------------
-!                                                                 Coord_Map
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE Coord_Map
-ans = FromUnit(x=(ToUnit(x=x, domain=from)), domain=to)
-END PROCEDURE Coord_Map
-
-!----------------------------------------------------------------------------
-!                                                                 Coord_Map
+!                                                                Coord_Map_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Coord_Map_

@@ -16,89 +16,71 @@
 !
 
 SUBMODULE(LagrangePolynomialUtility) Methods
-USE GlobalData, ONLY: stdout, stderr, Point, Line, Triangle, Quadrangle, &
-                      Tetrahedron, Hexahedron, Prism, Pyramid, Monomial
-
-USE ErrorHandling, ONLY: Errormsg
-
-USE ReferenceElement_Method, ONLY: ElementTopology, XiDimension
-
-USE LineInterpolationUtility, ONLY: LagrangeDOF_Line, &
-                                    LagrangeInDOF_Line, &
-                                    LagrangeDegree_Line, &
-                                    EquidistancePoint_Line, &
-                                    EquidistancePoint_Line_, &
-                                    InterpolationPoint_Line, &
-                                    InterpolationPoint_Line_, &
-                                    LagrangeCoeff_Line, &
-                                    LagrangeCoeff_Line_, &
-                                    LagrangeEvalAll_Line_, &
-                                    LagrangeGradientEvalAll_Line_
-
-USE TriangleInterpolationUtility, ONLY: LagrangeDOF_Triangle, &
-                                        LagrangeInDOF_Triangle, &
-                                        LagrangeDegree_Triangle, &
-                                        EquidistancePoint_Triangle, &
-                                        EquidistancePoint_Triangle_, &
-                                        InterpolationPoint_Triangle, &
-                                        InterpolationPoint_Triangle_, &
-                                        LagrangeCoeff_Triangle, &
-                                        LagrangeCoeff_Triangle_, &
-                                        LagrangeEvalAll_Triangle_, &
-                                        LagrangeGradientEvalAll_Triangle_
-
-USE QuadrangleInterpolationUtility, ONLY: LagrangeDOF_Quadrangle, &
-                                          LagrangeInDOF_Quadrangle, &
-                                          LagrangeDegree_Quadrangle, &
-                                          EquidistancePoint_Quadrangle, &
-                                          EquidistancePoint_Quadrangle_, &
-                                          InterpolationPoint_Quadrangle, &
-                                          InterpolationPoint_Quadrangle_, &
-                                          LagrangeCoeff_Quadrangle, &
-                                          LagrangeCoeff_Quadrangle_, &
-                                          LagrangeEvalAll_Quadrangle_, &
-                                          LagrangeGradientEvalAll_Quadrangle_
-
-USE TetrahedronInterpolationUtility, ONLY: LagrangeDOF_Tetrahedron, &
-                                           LagrangeInDOF_Tetrahedron, &
-                                           LagrangeDegree_Tetrahedron, &
-                                           EquidistancePoint_Tetrahedron, &
-                                           EquidistancePoint_Tetrahedron_, &
-                                           InterpolationPoint_Tetrahedron, &
-                                           InterpolationPoint_Tetrahedron_, &
-                                           LagrangeCoeff_Tetrahedron, &
-                                           LagrangeCoeff_Tetrahedron_, &
-                                           LagrangeEvalAll_Tetrahedron_, &
-                                          LagrangeGradientEvalAll_Tetrahedron_
-
-USE HexahedronInterpolationUtility, ONLY: LagrangeDOF_Hexahedron, &
-                                          LagrangeInDOF_Hexahedron, &
-                                          LagrangeDegree_Hexahedron, &
-                                          EquidistancePoint_Hexahedron, &
-                                          EquidistancePoint_Hexahedron_, &
-                                          InterpolationPoint_Hexahedron, &
-                                          LagrangeCoeff_Hexahedron, &
-                                          LagrangeCoeff_Hexahedron_, &
-                                          LagrangeEvalAll_Hexahedron_, &
-                                          LagrangeGradientEvalAll_Hexahedron_
-
-USE PrismInterpolationUtility, ONLY: LagrangeDOF_Prism, &
-                                     LagrangeInDOF_Prism, &
-                                     EquidistancePoint_Prism, &
-                                     InterpolationPoint_Prism, &
-                                     LagrangeCoeff_Prism, &
-                                     LagrangeCoeff_Prism_
-
-USE PyramidInterpolationUtility, ONLY: LagrangeDOF_Pyramid, &
-                                       LagrangeInDOF_Pyramid, &
-                                       EquidistancePoint_Pyramid, &
-                                       InterpolationPoint_Pyramid, &
-                                       LagrangeCoeff_Pyramid, &
-                                       LagrangeCoeff_Pyramid_
-
-USE ReallocateUtility, ONLY: Reallocate
-
 USE Display_Method, ONLY: ToString
+USE ErrorHandling, ONLY: Errormsg
+USE GlobalData, ONLY: Hexahedron
+USE GlobalData, ONLY: Line
+USE GlobalData, ONLY: Monomial
+USE GlobalData, ONLY: Point
+USE GlobalData, ONLY: Prism
+USE GlobalData, ONLY: Pyramid
+USE GlobalData, ONLY: Quadrangle
+USE GlobalData, ONLY: stderr
+USE GlobalData, ONLY: Tetrahedron
+USE GlobalData, ONLY: Triangle
+USE HexahedronInterpolationUtility, ONLY: EquidistancePoint_Hexahedron_
+USE HexahedronInterpolationUtility, ONLY: InterpolationPoint_Hexahedron
+USE HexahedronInterpolationUtility, ONLY: LagrangeCoeff_Hexahedron_
+USE HexahedronInterpolationUtility, ONLY: LagrangeDegree_Hexahedron
+USE HexahedronInterpolationUtility, ONLY: LagrangeDOF_Hexahedron
+USE HexahedronInterpolationUtility, ONLY: LagrangeEvalAll_Hexahedron_
+USE HexahedronInterpolationUtility, ONLY: &
+  LagrangeGradientEvalAll_Hexahedron_
+USE HexahedronInterpolationUtility, ONLY: LagrangeInDOF_Hexahedron
+USE LineInterpolationUtility, ONLY: EquidistancePoint_Line_
+USE LineInterpolationUtility, ONLY: InterpolationPoint_Line_
+USE LineInterpolationUtility, ONLY: LagrangeCoeff_Line_
+USE LineInterpolationUtility, ONLY: LagrangeDegree_Line
+USE LineInterpolationUtility, ONLY: LagrangeDOF_Line
+USE LineInterpolationUtility, ONLY: LagrangeEvalAll_Line_
+USE LineInterpolationUtility, ONLY: LagrangeGradientEvalAll_Line_
+USE LineInterpolationUtility, ONLY: LagrangeInDOF_Line
+USE PrismInterpolationUtility, ONLY: LagrangeCoeff_Prism_
+USE PrismInterpolationUtility, ONLY: LagrangeDOF_Prism
+USE PrismInterpolationUtility, ONLY: LagrangeInDOF_Prism
+USE PyramidInterpolationUtility, ONLY: LagrangeCoeff_Pyramid_
+USE PyramidInterpolationUtility, ONLY: LagrangeDOF_Pyramid
+USE PyramidInterpolationUtility, ONLY: LagrangeInDOF_Pyramid
+USE QuadrangleInterpolationUtility, ONLY: EquidistancePoint_Quadrangle_
+USE QuadrangleInterpolationUtility, ONLY: InterpolationPoint_Quadrangle_
+USE QuadrangleInterpolationUtility, ONLY: LagrangeCoeff_Quadrangle_
+USE QuadrangleInterpolationUtility, ONLY: LagrangeDegree_Quadrangle
+USE QuadrangleInterpolationUtility, ONLY: LagrangeDOF_Quadrangle
+USE QuadrangleInterpolationUtility, ONLY: LagrangeEvalAll_Quadrangle_
+USE QuadrangleInterpolationUtility, ONLY: &
+  LagrangeGradientEvalAll_Quadrangle_
+USE QuadrangleInterpolationUtility, ONLY: LagrangeInDOF_Quadrangle
+USE ReallocateUtility, ONLY: Reallocate
+USE ReferenceElement_Method, ONLY: ElementTopology
+USE ReferenceElement_Method, ONLY: XiDimension
+USE TetrahedronInterpolationUtility, ONLY: EquidistancePoint_Tetrahedron_
+USE TetrahedronInterpolationUtility, ONLY: &
+  InterpolationPoint_Tetrahedron_
+USE TetrahedronInterpolationUtility, ONLY: LagrangeCoeff_Tetrahedron_
+USE TetrahedronInterpolationUtility, ONLY: LagrangeDegree_Tetrahedron
+USE TetrahedronInterpolationUtility, ONLY: LagrangeDOF_Tetrahedron
+USE TetrahedronInterpolationUtility, ONLY: LagrangeEvalAll_Tetrahedron_
+USE TetrahedronInterpolationUtility, ONLY: &
+  LagrangeGradientEvalAll_Tetrahedron_
+USE TetrahedronInterpolationUtility, ONLY: LagrangeInDOF_Tetrahedron
+USE TriangleInterpolationUtility, ONLY: EquidistancePoint_Triangle_
+USE TriangleInterpolationUtility, ONLY: InterpolationPoint_Triangle_
+USE TriangleInterpolationUtility, ONLY: LagrangeCoeff_Triangle_
+USE TriangleInterpolationUtility, ONLY: LagrangeDegree_Triangle
+USE TriangleInterpolationUtility, ONLY: LagrangeDOF_Triangle
+USE TriangleInterpolationUtility, ONLY: LagrangeEvalAll_Triangle_
+USE TriangleInterpolationUtility, ONLY: LagrangeGradientEvalAll_Triangle_
+USE TriangleInterpolationUtility, ONLY: LagrangeInDOF_Triangle
 
 IMPLICIT NONE
 CONTAINS
@@ -363,26 +345,21 @@ CASE (Point)
   ELSE
     nrow = 0
     ncol = 0
-    ! ALLOCATE (ans(0, 0))
   END IF
 
 CASE (Line)
-  ! ans(1:nrow, 1:ncol) = EquidistancePoint_Line(order=order, xij=xij)
   CALL EquidistancePoint_Line_(order=order, xij=xij, ans=ans, nrow=nrow, &
                                ncol=ncol)
 
 CASE (Triangle)
-  ! ans(1:nrow, 1:ncol) = EquidistancePoint_Triangle(order=order, xij=xij)
   CALL EquidistancePoint_Triangle_(order=order, xij=xij, nrow=nrow, &
                                    ncol=ncol, ans=ans)
 
 CASE (Quadrangle)
-  ! ans(1:nrow, 1:ncol) = EquidistancePoint_Quadrangle(order=order, xij=xij)
   CALL EquidistancePoint_Quadrangle_(order=order, xij=xij, ans=ans, &
                                      nrow=nrow, ncol=ncol)
 
 CASE (Tetrahedron)
-  ! ans(1:nrow, 1:ncol) = EquidistancePoint_Tetrahedron(order=order, xij=xij)
   CALL EquidistancePoint_Tetrahedron_(order=order, xij=xij, ans=ans, &
                                       nrow=nrow, ncol=ncol)
 
@@ -399,8 +376,8 @@ CASE (Prism, Pyramid)
 
 CASE DEFAULT
   CALL Errormsg(msg="No CASE FOUND: elemType="//ToString(elemType), &
-                routine="EquidistancePoint()", &
-                unitno=stdout, line=__LINE__, file=__FILE__)
+                routine="EquidistancePoint_()", &
+                unitno=stderr, line=__LINE__, file=__FILE__)
   RETURN
 END SELECT
 
@@ -500,8 +477,8 @@ CASE (Prism, Pyramid)
 
 CASE DEFAULT
   CALL Errormsg(msg="No CASE FOUND: elemType="//ToString(elemType), &
-               unitno=stdout, line=__LINE__, routine="InterpolationPoint()", &
-                file=__FILE__)
+                routine="InterpolationPoint_()", &
+                unitno=stderr, line=__LINE__, file=__FILE__)
   RETURN
 END SELECT
 
@@ -552,7 +529,7 @@ CASE (Prism, Pyramid)
 CASE DEFAULT
   CALL Errormsg(msg="No CASE FOUND: elemType="//ToString(elemType), &
                 routine="LagrangeCoeff1_()", &
-                unitno=stdout, line=__LINE__, file=__FILE__)
+                unitno=stderr, line=__LINE__, file=__FILE__)
   RETURN
 END SELECT
 
@@ -603,7 +580,7 @@ CASE (Prism, Pyramid)
 
 CASE DEFAULT
   CALL Errormsg(msg="No CASE FOUND: elemType="//ToString(elemType), &
-                unitno=stdout, line=__LINE__, routine="LagrangeCoeff2_()", &
+                unitno=stderr, line=__LINE__, routine="LagrangeCoeff2_()", &
                 file=__FILE__)
 END SELECT
 END PROCEDURE LagrangeCoeff2_
@@ -652,7 +629,7 @@ CASE (Pyramid)
 
 CASE DEFAULT
   CALL Errormsg(msg="No CASE FOUND: elemType="//ToString(elemType), &
-                routine="LagrangeCoeff3_()", unitno=stdout, line=__LINE__, &
+                routine="LagrangeCoeff3_()", unitno=stderr, line=__LINE__, &
                 file=__FILE__)
   RETURN
 END SELECT
@@ -706,7 +683,7 @@ CASE DEFAULT
   CALL Errormsg( &
     msg="No CASE FOUND: elemType="//ToString(elemType), &
     routine="LagrangeCoeff4_()", &
-    unitno=stdout, line=__LINE__, file=__FILE__)
+    unitno=stderr, line=__LINE__, file=__FILE__)
   RETURN
 END SELECT
 
@@ -790,34 +767,28 @@ CASE (Point)
   CALL PointCoeff(coeff=coeff, firstCall=firstCall)
 
 CASE (Line)
-  ! ans = LagrangeEvalAll_Line( &
   CALL LagrangeEvalAll_Line_(order=order, xij=xij, x=x, coeff=coeff, &
            firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
                              lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
 
 CASE (Triangle)
-  ! ans = LagrangeEvalAll_Triangle( &
   CALL LagrangeEvalAll_Triangle_(order=order, x=x, xij=xij, &
                    refTriangle=domainName, coeff=coeff, firstCall=firstCall, &
         basisType=basisType, alpha=alpha, beta=beta, lambda=lambda, ans=ans, &
                                  nrow=nrow, ncol=ncol)
 
 CASE (Quadrangle)
-  ! ans = LagrangeEvalAll_Quadrangle( &
   CALL LagrangeEvalAll_Quadrangle_(order=order, x=x, xij=xij, &
          coeff=coeff, firstCall=firstCall, basisType=basisType, alpha=alpha, &
                       beta=beta, lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
 
 CASE (Tetrahedron)
-  ! ans = LagrangeEvalAll_Tetrahedron( &
   CALL LagrangeEvalAll_Tetrahedron_(order=order, x=x, xij=xij, &
                 refTetrahedron=domainName, coeff=coeff, firstCall=firstCall, &
         basisType=basisType, alpha=alpha, beta=beta, lambda=lambda, ans=ans, &
                                     nrow=nrow, ncol=ncol)
 
 CASE (Hexahedron)
-
-  ! ans = LagrangeEvalAll_Hexahedron( &
   CALL LagrangeEvalAll_Hexahedron_(order=order, x=x, xij=xij, &
          coeff=coeff, firstCall=firstCall, basisType=basisType, alpha=alpha, &
                       beta=beta, lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
@@ -831,8 +802,8 @@ CASE (Prism, Pyramid)
 
 CASE DEFAULT
   CALL Errormsg(msg="No CASE FOUND: elemType="//ToString(elemType), &
-                routine="LagrangeEvalAll2()", &
-                unitno=stdout, line=__LINE__, file=__FILE__)
+                routine="LagrangeEvalAll1_()", &
+                unitno=stderr, line=__LINE__, file=__FILE__)
   RETURN
 END SELECT
 
@@ -879,7 +850,7 @@ CASE (Line)
 
   IF (SIZE(x, 1) .NE. 1 .OR. SIZE(xij, 1) .NE. 1) THEN
     CALL Errormsg(msg="SIZE(x, 1) or SIZE(xij, 1) .NE. 1", &
-                  routine="LagrangeGradientEvalAll1", unitno=stderr, &
+                  routine="LagrangeGradientEvalAll1_()", unitno=stderr, &
                   line=__LINE__, file=__FILE__)
     RETURN
   END IF
@@ -906,14 +877,13 @@ CASE (Triangle)
 
   IF (SIZE(x, 1) .NE. 2 .OR. SIZE(xij, 1) .NE. 2) THEN
     CALL Errormsg(msg="SIZE(x, 1) or SIZE(xij, 1) .NE. 2", &
-                  routine="LagrangeGradientEvalAll1", &
+                  routine="LagrangeGradientEvalAll1_()", &
                   unitno=stderr, line=__LINE__, file=__FILE__)
     RETURN
   END IF
 
 #endif
 
-  ! ans(1:dim1, 1:dim2, 1:2) = LagrangeGradientEvalAll_Triangle(order=order, &
   CALL LagrangeGradientEvalAll_Triangle_(order=order, ans=ans, dim1=dim1, &
     dim2=dim2, dim3=dim3, x=x, xij=xij, refTriangle=domainName, coeff=coeff, &
            firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
@@ -925,14 +895,13 @@ CASE (Quadrangle)
   IF (SIZE(x, 1) .NE. 2 .OR. SIZE(xij, 1) .NE. 2) THEN
     CALL Errormsg( &
       msg="SIZE(x, 1) or SIZE(xij, 1) .NE. 2", &
-      routine="LagrangeGradientEvalAll1", &
+      routine="LagrangeGradientEvalAll1_()", &
       unitno=stderr, line=__LINE__, file=__FILE__)
     RETURN
   END IF
 
 #endif
 
-  ! ans(1:dim1, 1:dim2, 1:2) = LagrangeGradientEvalAll_Quadrangle( &
   CALL LagrangeGradientEvalAll_Quadrangle_(order=order, x=x, xij=xij, &
          coeff=coeff, firstCall=firstCall, basisType=basisType, alpha=alpha, &
            beta=beta, lambda=lambda, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
@@ -943,7 +912,7 @@ CASE (Tetrahedron)
 
   IF (SIZE(x, 1) .NE. 3 .OR. SIZE(xij, 1) .NE. 3) THEN
     CALL Errormsg(msg="SIZE(x, 1) or SIZE(xij, 1) .NE. 3", &
-                  routine="LagrangeGradientEvalAll1", &
+                  routine="LagrangeGradientEvalAll1_()", &
                   unitno=stderr, line=__LINE__, file=__FILE__)
     RETURN
   END IF
@@ -971,7 +940,7 @@ CASE (Hexahedron)
 
   IF (SIZE(x, 1) .NE. 3 .OR. SIZE(xij, 1) .NE. 3) THEN
     CALL Errormsg(msg="SIZE(x, 1) or SIZE(xij, 1) .NE. 3", &
-                  routine="LagrangeGradientEvalAll1", &
+                  routine="LagrangeGradientEvalAll1_()", &
                   unitno=stderr, line=__LINE__, file=__FILE__)
     RETURN
   END IF
@@ -1004,8 +973,8 @@ CASE (Prism, Pyramid)
 CASE DEFAULT
 
   CALL Errormsg(msg="No CASE FOUND: elemType="//ToString(elemType), &
-                routine="LagrangeGradientEvalAll1()", &
-                unitno=stdout, line=__LINE__, file=__FILE__)
+                routine="LagrangeGradientEvalAll1_()", &
+                unitno=stderr, line=__LINE__, file=__FILE__)
   RETURN
 
 END SELECT

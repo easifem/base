@@ -30,10 +30,10 @@
 ! `qp%Gauss` selects the Gauss rule.
 
 MODULE LegendrePolynomialUtility
+USE BaseType, ONLY: iface_1DFunction
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT
-USE BaseType, ONLY: iface_1DFunction
 IMPLICIT NONE
 PRIVATE
 
