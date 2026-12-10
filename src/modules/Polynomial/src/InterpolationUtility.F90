@@ -159,9 +159,7 @@ END INTERFACE GetTotalDOF
 !
 ! For a `Point` element the result is 0.
 !
-! @note
-! For an unsupported topology, `ans` is not set.
-! @endnote
+! For an unknown element type the result is -1.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of interior degrees of freedom
@@ -170,6 +168,7 @@ END INTERFACE GetTotalDOF
 !
 ! - [test 1](|base|Polynomial/examples/GetTotalInDOF_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/GetTotalInDOF_test_2.F90)
+! - [test 3](|base|Polynomial/examples/GetTotalInDOF_test_3.F90)
 !
 ! See also: [[GetTotalDOF]]
 

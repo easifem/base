@@ -157,6 +157,8 @@ CASE (Prism)
 CASE (Pyramid)
   ans = GetTotalInDOF_Pyramid(order=order, baseContinuity=baseContinuity, &
                               baseInterpolation=baseInterpolation)
+CASE DEFAULT
+  ans = math%minus_one_i
 END SELECT
 
 END PROCEDURE GetTotalInDOF1
