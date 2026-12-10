@@ -212,10 +212,8 @@ CALL GetInterpolation(obj=slaveElemSD, ans=muSlaveBar, val=muSlave)
   !!
 DO ips = 1, nips
   slaveips = quadMap(ips)
-  masterC1(:, ips) = muMasterBar(ips) * masterC1(:, ips)
-  slaveC1(:, ips) = muSlaveBar(ips) * slaveC1(:, ips)
-  C1(1:nns1, ips) = masterC1(:, ips)
-  C1(1 + nns1:, ips) = slaveC1(:, slaveips)
+  C1(1:nns1, ips) = muMasterBar(ips) * masterC1(:, ips)
+  C1(1 + nns1:, ips) = muSlaveBar(slaveips) * slaveC1(:, slaveips)
 END DO
   !!
 realval = masterElemSD%js * masterElemSD%ws * masterElemSD%thickness
@@ -269,10 +267,8 @@ CALL GetInterpolation(obj=masterElemSD, ans=tauBar, val=tauvar)
   !!
 DO ips = 1, nips
   slaveips = quadMap(ips)
-  masterC1(:, ips) = muMasterBar(ips) * masterC1(:, ips)
-  slaveC1(:, ips) = muSlaveBar(ips) * slaveC1(:, ips)
-  C1(1:nns1, ips) = masterC1(:, ips)
-  C1(1 + nns1:, ips) = slaveC1(:, slaveips)
+  C1(1:nns1, ips) = muMasterBar(ips) * masterC1(:, ips)
+  C1(1 + nns1:, ips) = muSlaveBar(slaveips) * slaveC1(:, slaveips)
 END DO
   !!
 realval = masterElemSD%js * masterElemSD%ws * masterElemSD%thickness * tauBar
