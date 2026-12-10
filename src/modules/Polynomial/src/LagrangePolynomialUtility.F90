@@ -157,17 +157,22 @@ END INTERFACE LagrangeDOF
 ! Interior degrees of freedom belong to the element itself. They do not
 ! belong to its vertices, edges or faces. A `Point` element has none.
 !
+! For `order` less than 1 the result is 0 for every element type. The
+! constant function is not counted as an interior function. An unknown
+! element type also gives 0.
+!
 ! Returns:
 !   ans : INTEGER(I4B) - number of interior degrees of freedom
 !
 ! Formula:
-!   $$N_{\mathrm{line,int}}=p-1$$
+!   $$N_{\mathrm{line,int}}=\max(p-1,0)$$
 !
 ! This is the count for a `Line` element of degree `p`.
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeInDOF_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeInDOF_test_2.F90)
 !
 ! See also: [[LagrangeDOF]]
 

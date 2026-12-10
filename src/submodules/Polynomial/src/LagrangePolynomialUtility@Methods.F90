@@ -170,6 +170,12 @@ END PROCEDURE LagrangeDOF2
 MODULE PROCEDURE LagrangeInDOF
 INTEGER(I4B) :: topo
 
+! The element formulas hold only for order >= 1
+IF (order .LT. 1_I4B) THEN
+  ans = 0
+  RETURN
+END IF
+
 topo = ElementTopology(elemType)
 
 SELECT CASE (topo)
@@ -189,6 +195,8 @@ CASE (Prism)
   ans = LagrangeInDOF_Prism(order=order)
 CASE (Pyramid)
   ans = LagrangeInDOF_Pyramid(order=order)
+CASE DEFAULT
+  ans = 0
 END SELECT
 
 END PROCEDURE LagrangeInDOF
