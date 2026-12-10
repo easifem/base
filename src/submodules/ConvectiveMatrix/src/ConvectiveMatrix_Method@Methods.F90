@@ -413,8 +413,8 @@ PURE SUBROUTINE CM6_(ans, test, trial, term1, term2, c, opt, nrow, ncol)
     m4_1 = 0.0_DFP
     DO ips = 1, trial%nips
       DO ii = 1, trial%nsd
-        CALL OuterProd_(a=trial%dNdXt(1:nrow, ii, ips), &
-                        b=test%N(1:ncol, ips), &
+        CALL OuterProd_(a=test%dNdXt(1:nrow, ii, ips), &
+                        b=trial%N(1:ncol, ips), &
                         nrow=jj, ncol=kk, ans=m4_1(1:nrow, 1:ncol, ii, 1), &
                         scale=realval(ips), anscoeff=one)
       END DO
@@ -424,8 +424,8 @@ PURE SUBROUTINE CM6_(ans, test, trial, term1, term2, c, opt, nrow, ncol)
     m4_2 = 0.0_DFP
     DO ips = 1, trial%nips
       DO ii = 1, trial%nsd
-        CALL OuterProd_(a=trial%dNdXt(1:nrow, ii, ips), &
-                        b=test%N(1:ncol, ips), &
+        CALL OuterProd_(a=test%dNdXt(1:nrow, ii, ips), &
+                        b=trial%N(1:ncol, ips), &
                         nrow=jj, ncol=kk, ans=m4_2(1:nrow, 1:ncol, 1, ii), &
                         scale=realval(ips), anscoeff=one)
       END DO

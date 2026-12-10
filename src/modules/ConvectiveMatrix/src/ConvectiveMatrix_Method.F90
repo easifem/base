@@ -227,6 +227,8 @@ END INTERFACE ConvectiveMatrix
 ! - [test 2](|base|ConvectiveMatrix/examples/ConvectiveMatrix__test_2.F90)
 ! - [test 4](|base|ConvectiveMatrix/examples/ConvectiveMatrix__test_4.F90)
 !   with `DEL_X_ALL` and column blocks
+! - [test 5](|base|ConvectiveMatrix/examples/ConvectiveMatrix__test_5.F90)
+!   with `DEL_X_ALL` on the test function
 !
 ! See also: [[ConvectiveMatrix_2]]
 
