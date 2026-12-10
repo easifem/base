@@ -28,13 +28,12 @@ MODULE PROCEDURE FacetMatrix11_1
   !!
 REAL(DFP), ALLOCATABLE :: realval(:), masterC1(:, :), &
   & slaveC1(:, :), C1(:, :)
-INTEGER(I4B) :: ips, nips, nns1, nns2, nsd, slaveips, nns
+INTEGER(I4B) :: ips, nips, nns1, nns2, slaveips, nns
   !!
 nns1 = SIZE(masterElemSD%dNdXt, 1)
 nns2 = SIZE(slaveElemSD%dNdXt, 1)
 nips = SIZE(masterElemSD%dNdXt, 3)
 nns = nns1 + nns2
-nsd = masterElemSD%nsd
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -46,7 +45,8 @@ CALL getProjectionOfdNdXt( &
   & ans=slaveC1, &
   & c=slaveElemsd%normal)
   !!
-ALLOCATE (C1(nns, nips), ans(nns, nns)); ans = 0.0_DFP
+ALLOCATE (C1(nns, nips), ans(nns, nns))
+ans = 0.0_DFP
   !!
 DO ips = 1, nips
   slaveips = quadMap(ips)
@@ -65,8 +65,6 @@ END DO
   !!
 IF (PRESENT(nCopy)) CALL MakeDiagonalCopies(ans, nCopy)
   !!
-DEALLOCATE (realval, masterC1, slaveC1, C1)
-  !!
 END PROCEDURE FacetMatrix11_1
 
 !----------------------------------------------------------------------------
@@ -77,15 +75,15 @@ MODULE PROCEDURE FacetMatrix11_2
   !!
 REAL(DFP), ALLOCATABLE :: realval(:), masterC1(:, :), slaveC1(:, :), &
   & C1(:, :)
-INTEGER(I4B) :: ips, nips, nns1, nns2, nsd, slaveips, nns
+INTEGER(I4B) :: ips, nips, nns1, nns2, slaveips, nns
   !!
 nns1 = SIZE(masterElemSD%dNdXt, 1)
-nsd = SIZE(masterElemSD%dNdXt, 2)
 nips = SIZE(masterElemSD%dNdXt, 3)
 nns2 = SIZE(slaveElemSD%dNdXt, 1)
 nns = nns1 + nns2
   !!
-ALLOCATE (C1(nns, nips), ans(nns, nns)); ans = 0.0_DFP
+ALLOCATE (C1(nns, nips), ans(nns, nns))
+ans = 0.0_DFP
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -117,8 +115,6 @@ END DO
   !!
 IF (PRESENT(nCopy)) CALL MakeDiagonalCopies(ans, nCopy)
   !!
-DEALLOCATE (realval, masterC1, slaveC1, C1)
-  !!
 END PROCEDURE FacetMatrix11_2
 
 !----------------------------------------------------------------------------
@@ -129,15 +125,15 @@ MODULE PROCEDURE FacetMatrix11_3
   !!
 REAL(DFP), ALLOCATABLE :: realval(:), masterC1(:, :), &
   & slaveC1(:, :), taubar(:), C1(:, :)
-INTEGER(I4B) :: ips, nips, nns1, nns2, nsd, slaveips, nns
+INTEGER(I4B) :: ips, nips, nns1, nns2, slaveips, nns
   !!
 nns1 = SIZE(masterElemSD%dNdXt, 1)
-nsd = SIZE(masterElemSD%dNdXt, 2)
 nips = SIZE(masterElemSD%dNdXt, 3)
 nns2 = SIZE(slaveElemSD%dNdXt, 1)
 nns = nns1 + nns2
   !!
-ALLOCATE (C1(nns, nips), ans(nns, nns)); ans = 0.0_DFP
+ALLOCATE (C1(nns, nips), ans(nns, nns))
+ans = 0.0_DFP
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -170,8 +166,6 @@ END DO
   !!
 IF (PRESENT(nCopy)) CALL MakeDiagonalCopies(ans, nCopy)
   !!
-DEALLOCATE (realval, masterC1, slaveC1, taubar, C1)
-  !!
 END PROCEDURE FacetMatrix11_3
 
 !----------------------------------------------------------------------------
@@ -182,15 +176,15 @@ MODULE PROCEDURE FacetMatrix11_4
   !!
 REAL(DFP), ALLOCATABLE :: realval(:), masterC1(:, :), &
   & muMasterBar(:), muSlaveBar(:), slaveC1(:, :), C1(:, :)
-INTEGER(I4B) :: ips, nips, nns1, nns2, nsd, slaveips, nns
+INTEGER(I4B) :: ips, nips, nns1, nns2, slaveips, nns
   !!
 nns1 = SIZE(masterElemSD%dNdXt, 1)
-nsd = SIZE(masterElemSD%dNdXt, 2)
 nips = SIZE(masterElemSD%dNdXt, 3)
 nns2 = SIZE(slaveElemSD%dNdXt, 1)
 nns = nns1 + nns2
   !!
-ALLOCATE (C1(nns, nips), ans(nns, nns)); ans = 0.0_DFP
+ALLOCATE (C1(nns, nips), ans(nns, nns))
+ans = 0.0_DFP
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -208,10 +202,8 @@ CALL GetInterpolation(obj=slaveElemSD, ans=muSlaveBar, val=muSlave)
   !!
 DO ips = 1, nips
   slaveips = quadMap(ips)
-  masterC1(:, ips) = muMasterBar(ips) * masterC1(:, ips)
-  slaveC1(:, ips) = muSlaveBar(ips) * slaveC1(:, ips)
-  C1(1:nns1, ips) = masterC1(:, ips)
-  C1(1 + nns1:, ips) = slaveC1(:, slaveips)
+  C1(1:nns1, ips) = muMasterBar(ips) * masterC1(:, ips)
+  C1(1 + nns1:, ips) = muSlaveBar(slaveips) * slaveC1(:, slaveips)
 END DO
   !!
 realval = masterElemSD%js * masterElemSD%ws * masterElemSD%thickness
@@ -222,8 +214,6 @@ DO ips = 1, nips
 END DO
   !!
 IF (PRESENT(nCopy)) CALL MakeDiagonalCopies(ans, nCopy)
-  !!
-DEALLOCATE (realval, masterC1, slaveC1, C1, muMasterBar, muSlaveBar)
   !!
 END PROCEDURE FacetMatrix11_4
 
@@ -236,15 +226,15 @@ MODULE PROCEDURE FacetMatrix11_5
 REAL(DFP), ALLOCATABLE :: realval(:), masterC1(:, :), &
   & muMasterBar(:), muSlaveBar(:), tauBar(:), slaveC1(:, :), &
   & C1(:, :)
-INTEGER(I4B) :: ips, nips, nns1, nns2, nsd, slaveips, nns
+INTEGER(I4B) :: ips, nips, nns1, nns2, slaveips, nns
   !!
 nns1 = SIZE(masterElemSD%dNdXt, 1)
-nsd = SIZE(masterElemSD%dNdXt, 2)
 nips = SIZE(masterElemSD%dNdXt, 3)
 nns2 = SIZE(slaveElemSD%dNdXt, 1)
 nns = nns1 + nns2
   !!
 ALLOCATE (C1(nns, nips), ans(nns, nns))
+ans = 0.0_DFP
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -264,10 +254,8 @@ CALL GetInterpolation(obj=masterElemSD, ans=tauBar, val=tauvar)
   !!
 DO ips = 1, nips
   slaveips = quadMap(ips)
-  masterC1(:, ips) = muMasterBar(ips) * masterC1(:, ips)
-  slaveC1(:, ips) = muSlaveBar(ips) * slaveC1(:, ips)
-  C1(1:nns1, ips) = masterC1(:, ips)
-  C1(1 + nns1:, ips) = slaveC1(:, slaveips)
+  C1(1:nns1, ips) = muMasterBar(ips) * masterC1(:, ips)
+  C1(1 + nns1:, ips) = muSlaveBar(slaveips) * slaveC1(:, slaveips)
 END DO
   !!
 realval = masterElemSD%js * masterElemSD%ws * masterElemSD%thickness * tauBar
@@ -278,9 +266,6 @@ DO ips = 1, nips
 END DO
   !!
 IF (PRESENT(nCopy)) CALL MakeDiagonalCopies(ans, nCopy)
-  !!
-DEALLOCATE (realval, masterC1, slaveC1, muMasterBar, &
-  & muSlaveBar, C1)
   !!
 END PROCEDURE FacetMatrix11_5
 

@@ -43,6 +43,10 @@ PUBLIC :: FacetMatrix22
 !   \left({\bf n}\cdot\nabla N^{I}\right) N^{J}\,dS
 !   $$
 !
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix22_test_1.F90)
+!
 ! See also: [[FacetMatrix22_2]], [[FacetMatrix22_3]]
 
 INTERFACE
@@ -84,6 +88,10 @@ END INTERFACE FacetMatrix22
 !   \left({\bf n}\cdot\nabla N^{I}\right) N^{J}\,dS
 !   $$
 !
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix22_test_1.F90)
+!
 ! See also: [[FacetMatrix22_1]], [[FacetMatrix22_3]]
 
 INTERFACE
@@ -118,14 +126,19 @@ END INTERFACE FacetMatrix22
 ! It interpolates `tauvar` at the quadrature points.
 !
 ! Let `nns1` be the number of shape functions `N` and `nns2` the number
-! of rows of `dNdXt` in `elemsd`. The result is meant to have shape
-! `(nns2, nns1)`, as in [[FacetMatrix22_1]].
+! of rows of `dNdXt` in `elemsd`. The result has shape `(nns2, nns1)`.
+! Row `I` belongs to the test function and column `J` to the trial
+! function.
 !
 ! Formula:
 !   $$
 !   A^{IJ} = \int_{\Gamma_{e}} \tau\,
 !   \left({\bf n}\cdot\nabla N^{I}\right) N^{J}\,dS
 !   $$
+!
+! Examples
+!
+! - [test 1](|base|FacetMatrix/examples/FacetMatrix22_test_1.F90)
 !
 ! See also: [[FacetMatrix22_1]], [[FacetMatrix22_2]]
 

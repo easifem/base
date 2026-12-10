@@ -48,10 +48,9 @@ ELSE
   nsd2 = nsd
 END IF
   !!
-ALLOCATE ( &
-  & G12(nns, nsd, nsd), &
-  & C2(nsd, nns, nips), &
-  & m4(nns, nns, nsd1, nsd2))
+CALL Reallocate(G12, nns, nsd, nsd)
+CALL Reallocate(C2, nsd, nns, nips)
+CALL Reallocate(m4, nns, nns, nsd1, nsd2)
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -132,10 +131,9 @@ ELSE
   nsd2 = nsd
 END IF
   !!
-ALLOCATE ( &
-  & G12(nns, nsd, nsd), &
-  & C2(nsd, nns, nips), &
-  & m4(nns, nns, nsd1, nsd2))
+CALL Reallocate(G12, nns, nsd, nsd)
+CALL Reallocate(C2, nsd, nns, nips)
+CALL Reallocate(m4, nns, nns, nsd1, nsd2)
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -146,9 +144,6 @@ CALL getProjectionOfdNdXt( &
   & obj=slaveElemsd, &
   & ans=slaveC1, &
   & c=slaveElemsd%normal)
-  !!
-masterC1 = muMaster * masterC1
-slaveC1 = muSlave * slaveC1
   !!
 DO ips = 1, nips
     !!
@@ -173,6 +168,9 @@ DO ips = 1, nips
     & slaveC1(:, slaveips), i3) &
     & + OUTERPROD(slaveElemSD%dNdXt(:, :, slaveips), &
     & slaveElemSD%normal(1:nsd, slaveips))
+    !!
+  G12(1:nns1, :, :) = muMaster * G12(1:nns1, :, :)
+  G12(nns1 + 1:, :, :) = muSlave * G12(nns1 + 1:, :, :)
     !!
   DO jj = 1, nsd2
     DO ii = 1, nsd1
@@ -219,10 +217,9 @@ ELSE
   nsd2 = nsd
 END IF
   !!
-ALLOCATE ( &
-  & G12(nns, nsd, nsd), &
-  & C2(nsd, nns, nips), &
-  & m4(nns, nns, nsd1, nsd2))
+CALL Reallocate(G12, nns, nsd, nsd)
+CALL Reallocate(C2, nsd, nns, nips)
+CALL Reallocate(m4, nns, nns, nsd1, nsd2)
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -233,9 +230,6 @@ CALL getProjectionOfdNdXt( &
   & obj=slaveElemsd, &
   & ans=slaveC1, &
   & c=slaveElemsd%normal)
-  !!
-masterC1 = muMaster * masterC1
-slaveC1 = muSlave * slaveC1
   !!
 DO ips = 1, nips
     !!
@@ -262,6 +256,9 @@ DO ips = 1, nips
     & slaveC1(:, slaveips), i3) &
     & + OUTERPROD(slaveElemSD%dNdXt(:, :, slaveips), &
     & slaveElemSD%normal(1:nsd, slaveips))
+    !!
+  G12(1:nns1, :, :) = muMaster * G12(1:nns1, :, :)
+  G12(nns1 + 1:, :, :) = muSlave * G12(nns1 + 1:, :, :)
     !!
   DO jj = 1, nsd2
     DO ii = 1, nsd1
@@ -308,10 +305,9 @@ ELSE
   nsd2 = nsd
 END IF
   !!
-ALLOCATE ( &
-  & G12(nns, nsd, nsd), &
-  & C2(nsd, nns, nips), &
-  & m4(nns, nns, nsd1, nsd2))
+CALL Reallocate(G12, nns, nsd, nsd)
+CALL Reallocate(C2, nsd, nns, nips)
+CALL Reallocate(m4, nns, nns, nsd1, nsd2)
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -326,11 +322,6 @@ CALL getProjectionOfdNdXt( &
 CALL GetInterpolation(obj=masterElemSD, ans=muMasterBar, val=muMaster)
   !!
 CALL getInterpolation(obj=slaveElemSD, ans=muSlaveBar, val=muSlave)
-  !!
-DO ips = 1, nips
-  masterC1(:, ips) = muMasterBar(ips) * masterC1(:, ips)
-  slaveC1(:, ips) = muSlaveBar(ips) * slaveC1(:, ips)
-END DO
   !!
 DO ips = 1, nips
     !!
@@ -357,6 +348,9 @@ DO ips = 1, nips
     & slaveC1(:, slaveips), i3) &
     & + OUTERPROD(slaveElemSD%dNdXt(:, :, slaveips), &
     & slaveElemSD%normal(1:nsd, slaveips))
+    !!
+  G12(1:nns1, :, :) = muMasterBar(ips) * G12(1:nns1, :, :)
+  G12(nns1 + 1:, :, :) = muSlaveBar(slaveips) * G12(nns1 + 1:, :, :)
     !!
   DO jj = 1, nsd2
     DO ii = 1, nsd1
@@ -404,10 +398,9 @@ ELSE
   nsd2 = nsd
 END IF
   !!
-ALLOCATE ( &
-  & G12(nns, nsd, nsd), &
-  & C2(nsd, nns, nips), &
-  & m4(nns, nns, nsd1, nsd2))
+CALL Reallocate(G12, nns, nsd, nsd)
+CALL Reallocate(C2, nsd, nns, nips)
+CALL Reallocate(m4, nns, nns, nsd1, nsd2)
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -422,9 +415,6 @@ CALL getProjectionOfdNdXt( &
 CALL GetInterpolation(obj=masterElemSD, ans=tauMasterBar, val=tauMaster)
   !!
 CALL GetInterpolation(obj=slaveElemSD, ans=tauSlaveBar, val=tauSlave)
-  !!
-masterC1 = muMaster * masterC1
-slaveC1 = muSlave * slaveC1
   !!
 DO ips = 1, nips
     !!
@@ -453,6 +443,9 @@ DO ips = 1, nips
     & slaveC1(:, slaveips), i3) &
     & + OUTERPROD(slaveElemSD%dNdXt(:, :, slaveips), &
     & slaveElemSD%normal(1:nsd, slaveips))
+    !!
+  G12(1:nns1, :, :) = muMaster * G12(1:nns1, :, :)
+  G12(nns1 + 1:, :, :) = muSlave * G12(nns1 + 1:, :, :)
     !!
   DO jj = 1, nsd2
     DO ii = 1, nsd1
@@ -501,10 +494,9 @@ ELSE
   nsd2 = nsd
 END IF
   !!
-ALLOCATE ( &
-  & G12(nns, nsd, nsd), &
-  & C2(nsd, nns, nips), &
-  & m4(nns, nns, nsd1, nsd2))
+CALL Reallocate(G12, nns, nsd, nsd)
+CALL Reallocate(C2, nsd, nns, nips)
+CALL Reallocate(m4, nns, nns, nsd1, nsd2)
   !!
 CALL getProjectionOfdNdXt( &
   & obj=masterElemsd, &
@@ -523,11 +515,6 @@ CALL GetInterpolation(obj=slaveElemSD, ans=muSlaveBar, val=muSlave)
 CALL GetInterpolation(obj=masterElemSD, ans=tauMasterBar, val=tauMaster)
   !!
 CALL GetInterpolation(obj=slaveElemSD, ans=tauSlaveBar, val=tauSlave)
-  !!
-DO ips = 1, nips
-  masterC1(:, ips) = muMasterBar(ips) * masterC1(:, ips)
-  slaveC1(:, ips) = muSlaveBar(ips) * slaveC1(:, ips)
-END DO
   !!
 DO ips = 1, nips
     !!
@@ -556,6 +543,9 @@ DO ips = 1, nips
     & slaveC1(:, slaveips), i3) &
     & + OUTERPROD(slaveElemSD%dNdXt(:, :, slaveips), &
     & slaveElemSD%normal(1:nsd, slaveips))
+    !!
+  G12(1:nns1, :, :) = muMasterBar(ips) * G12(1:nns1, :, :)
+  G12(nns1 + 1:, :, :) = muSlaveBar(slaveips) * G12(nns1 + 1:, :, :)
     !!
   DO jj = 1, nsd2
     DO ii = 1, nsd1

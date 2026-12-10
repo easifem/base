@@ -56,6 +56,7 @@ PUBLIC :: FacetMatrix5
 ! Examples
 !
 ! - [test 1](|base|FacetMatrix/examples/FacetMatrix5_test_1.F90)
+! - [test 2](|base|FacetMatrix/examples/FacetMatrix5_test_2.F90)
 !
 ! See also: [[FacetMatrix5_2]], [[FacetMatrix5_3]]
 
@@ -113,6 +114,8 @@ END INTERFACE FacetMatrix5
 ! Examples
 !
 ! - [test 1](|base|FacetMatrix/examples/FacetMatrix5_test_1.F90)
+! - [test 2](|base|FacetMatrix/examples/FacetMatrix5_test_2.F90)
+! - [test 3](|base|FacetMatrix/examples/FacetMatrix5_test_3.F90)
 !
 ! See also: [[FacetMatrix5_1]], [[FacetMatrix5_4]]
 
@@ -176,6 +179,8 @@ END INTERFACE FacetMatrix5
 ! Examples
 !
 ! - [test 1](|base|FacetMatrix/examples/FacetMatrix5_test_1.F90)
+! - [test 2](|base|FacetMatrix/examples/FacetMatrix5_test_2.F90)
+! - [test 3](|base|FacetMatrix/examples/FacetMatrix5_test_3.F90)
 !
 ! See also: [[FacetMatrix5_2]], [[FacetMatrix5_5]], [[FacetMatrix5_6]]
 
@@ -240,6 +245,8 @@ END INTERFACE FacetMatrix5
 ! Examples
 !
 ! - [test 1](|base|FacetMatrix/examples/FacetMatrix5_test_1.F90)
+! - [test 2](|base|FacetMatrix/examples/FacetMatrix5_test_2.F90)
+! - [test 3](|base|FacetMatrix/examples/FacetMatrix5_test_3.F90)
 !
 ! See also: [[FacetMatrix5_2]], [[FacetMatrix5_6]]
 
@@ -303,6 +310,8 @@ END INTERFACE FacetMatrix5
 ! Examples
 !
 ! - [test 1](|base|FacetMatrix/examples/FacetMatrix5_test_1.F90)
+! - [test 2](|base|FacetMatrix/examples/FacetMatrix5_test_2.F90)
+! - [test 3](|base|FacetMatrix/examples/FacetMatrix5_test_3.F90)
 !
 ! See also: [[FacetMatrix5_3]], [[FacetMatrix5_6]]
 
@@ -369,6 +378,8 @@ END INTERFACE FacetMatrix5
 ! Examples
 !
 ! - [test 1](|base|FacetMatrix/examples/FacetMatrix5_test_1.F90)
+! - [test 2](|base|FacetMatrix/examples/FacetMatrix5_test_2.F90)
+! - [test 3](|base|FacetMatrix/examples/FacetMatrix5_test_3.F90)
 !
 ! See also: [[FacetMatrix5_3]], [[FacetMatrix5_4]], [[FacetMatrix5_5]]
 

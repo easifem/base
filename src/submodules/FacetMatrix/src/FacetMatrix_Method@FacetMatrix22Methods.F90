@@ -35,8 +35,8 @@ nips = SIZE(elemsd%dNdXt, 3)
   !!
 CALL getProjectionOfdNdXt( &
   & obj=elemsd, &
-  & cdNdXt=masterC1, &
-  & val=elemsd%normal)
+  & ans=masterC1, &
+  & c=elemsd%normal)
   !!
 ALLOCATE (ans(nns2, nns1))
 ans = 0.0_DFP
@@ -49,8 +49,6 @@ DO ips = 1, nips
     & masterC1(:, ips), &
     & elemsd%N(:, ips))
 END DO
-  !!
-DEALLOCATE (realval, masterC1)
   !!
 END PROCEDURE FacetMatrix22_1
 
@@ -72,8 +70,8 @@ ans = 0.0_DFP
   !!
 CALL getProjectionOfdNdXt( &
   & obj=elemsd, &
-  & cdNdXt=masterC1, &
-  & val=elemsd%normal)
+  & ans=masterC1, &
+  & c=elemsd%normal)
   !!
 realval = elemsd%js * elemsd%ws * elemsd%thickness * tauvar
   !!
@@ -84,8 +82,6 @@ DO ips = 1, nips
     & elemsd%N(:, ips))
 END DO
   !!
-DEALLOCATE (realval, masterC1)
-  !!
 END PROCEDURE FacetMatrix22_2
 
 !----------------------------------------------------------------------------
@@ -95,19 +91,19 @@ END PROCEDURE FacetMatrix22_2
 MODULE PROCEDURE FacetMatrix22_3
   !!
 REAL(DFP), ALLOCATABLE :: realval(:), masterC1(:, :), taubar(:)
-INTEGER(I4B) :: ips, ii, nips, nns2, nns1, nsd, nsd1, nsd2, jj
+INTEGER(I4B) :: ips, nips, nns2, nns1
   !!
 nns1 = SIZE(elemsd%N, 1)
 nns2 = SIZE(elemsd%dNdXt, 1)
 nips = SIZE(elemsd%dNdXt, 3)
   !!
-ALLOCATE (ans(nns2, nns))
+ALLOCATE (ans(nns2, nns1))
 ans = 0.0_DFP
   !!
 CALL getProjectionOfdNdXt( &
   & obj=elemsd, &
-  & cdNdXt=masterC1, &
-  & val=elemsd%normal)
+  & ans=masterC1, &
+  & c=elemsd%normal)
   !!
 CALL getInterpolation(obj=elemsd, ans=taubar, val=tauvar)
   !!
@@ -119,8 +115,6 @@ DO ips = 1, nips
     & masterC1(:, ips), &
     & elemsd%N(:, ips))
 END DO
-  !!
-DEALLOCATE (realval, masterC1, taubar)
   !!
 END PROCEDURE FacetMatrix22_3
 

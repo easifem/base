@@ -85,8 +85,6 @@ END DO
   !!
 CALL Convert(from=m4, to=ans)
   !!
-DEALLOCATE (realval, masterC1, slaveC1, C1, C2, m4)
-  !!
 END PROCEDURE FacetMatrix15_1
 
 !----------------------------------------------------------------------------
@@ -156,8 +154,6 @@ DO ips = 1, nips
 END DO
   !!
 CALL Convert(from=m4, to=ans)
-  !!
-DEALLOCATE (realval, masterC1, slaveC1, C1, C2, m4)
   !!
 END PROCEDURE FacetMatrix15_2
 
@@ -231,8 +227,6 @@ END DO
   !!
 CALL Convert(from=m4, to=ans)
   !!
-DEALLOCATE (realval, masterC1, slaveC1, C1, C2, m4)
-  !!
 END PROCEDURE FacetMatrix15_3
 
 !----------------------------------------------------------------------------
@@ -290,7 +284,7 @@ CALL getInterpolation( &
 DO ips = 1, nips
   slaveips = quadMap(ips)
   C1(1:nns1, ips) = muMasterBar(ips) * masterC1(:, ips)
-  C1(1 + nns1:, ips) = muSlaveBar(ips) * slaveC1(:, ips)
+  C1(1 + nns1:, ips) = muSlaveBar(slaveips) * slaveC1(:, slaveips)
     !!
   C2(1:nns1, :, ips) = 0.5_DFP * masterElemSD%dNdXt(:, :, ips)
   C2(nns1 + 1:, :, ips) = 0.5_DFP * slaveElemSD%dNdXt(:, :, slaveips)
@@ -312,9 +306,6 @@ DO ips = 1, nips
 END DO
   !!
 CALL Convert(from=m4, to=ans)
-  !!
-DEALLOCATE (realval, masterC1, slaveC1, C1, C2, m4, muMasterBar, &
-  & muSlaveBar)
   !!
 END PROCEDURE FacetMatrix15_4
 
@@ -399,9 +390,6 @@ END DO
   !!
 CALL Convert(from=m4, to=ans)
   !!
-DEALLOCATE (realval, masterC1, slaveC1, C1, C2, m4, tauMasterBar, &
-  & tauSlaveBar)
-  !!
 END PROCEDURE FacetMatrix15_5
 
 !----------------------------------------------------------------------------
@@ -413,7 +401,7 @@ MODULE PROCEDURE FacetMatrix15_6
 REAL(DFP), ALLOCATABLE :: realval(:), masterC1(:, :), &
   & slaveC1(:, :), C1(:, :), C2(:, :, :), m4(:, :, :, :), &
   & tauMasterBar(:), tauSlaveBar(:), muMasterBar(:), &
-  & muSlaveBar(:), C(:)
+  & muSlaveBar(:)
 INTEGER(I4B) :: ips, nips, nns1, nns2, nsd, nns, nsd1, nsd2, ii, jj, &
   & slaveips
   !!
@@ -468,7 +456,7 @@ CALL getInterpolation( &
 DO ips = 1, nips
   slaveips = quadMap(ips)
   C1(1:nns1, ips) = muMasterBar(ips) * masterC1(:, ips)
-  C1(1 + nns1:, ips) = muSlaveBar(ips) * slaveC1(:, ips)
+  C1(1 + nns1:, ips) = muSlaveBar(slaveips) * slaveC1(:, slaveips)
     !!
   C2(1:nns1, :, ips)=(0.5_DFP*tauMasterBar(ips))*masterElemSD%dNdXt(:,:,ips)
   C2(nns1 + 1:, :, ips) = (0.5_DFP * tauSlaveBar(slaveips)) &
@@ -492,9 +480,6 @@ DO ips = 1, nips
 END DO
   !!
 CALL Convert(from=m4, to=ans)
-  !!
-DEALLOCATE (realval, masterC1, slaveC1, C1, C2, m4, tauMasterBar, &
-  & tauSlaveBar, muMasterBar, muSlaveBar)
   !!
 END PROCEDURE FacetMatrix15_6
 
