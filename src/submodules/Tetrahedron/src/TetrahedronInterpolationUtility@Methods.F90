@@ -639,6 +639,7 @@ MODULE PROCEDURE Isaac_Tetrahedron
 ! CHARACTER(*), PARAMETER :: myName = "Isaac_Tetrahedron"
 
 REAL(DFP), DIMENSION(order + 1, order + 1, order + 1) :: xi, eta, zeta
+REAL(DFP), ALLOCATABLE :: xin(:, :)
 
 INTEGER(I4B) :: cnt, ii, jj, kk
 
@@ -676,8 +677,9 @@ IF (layout .EQ. "VEFC") THEN
 END IF
 
 IF (PRESENT(xij)) THEN
-  ! convert temp to ans using xij
-  CALL FromUnitTetrahedron2Tetrahedron_(xin=ans(1:nrow, 1:ncol), &
+  ! map the unit points to xij; xin is a copy, so that it does not alias ans
+  xin = ans(1:3, 1:ncol)
+  CALL FromUnitTetrahedron2Tetrahedron_(xin=xin, &
             x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), ans=ans, &
                                         nrow=nrow, ncol=ncol)
 END IF
@@ -2468,6 +2470,7 @@ INTEGER(I4B), PARAMETER :: nsd = 3
 CHARACTER(1) :: astr
 INTEGER(I4B) :: ii, jj
 REAL(DFP) :: areal
+REAL(DFP), ALLOCATABLE :: xin(:, :)
 LOGICAL(LGT) :: abool
 
 abool = order .GT. MAX_ORDER_TETRAHEDRON_SOLIN
@@ -2482,9 +2485,12 @@ CALL QuadraturePointTetrahedronSolin(order=order, ans=ans, nrow=nrow, &
 
 ! CALL Reallocate(ans, 4_I4B, SIZE(temp_t, 2, kind=I4B))
 
+! xin is a copy of the points, so that it does not alias ans below
+
 IF (PRESENT(xij)) THEN
   ! ans(1:3, :) = FromUnitTetrahedron2Tetrahedron(  &
-  CALL FromUnitTetrahedron2Tetrahedron_(xin=ans(1:nsd, 1:ncol), &
+  xin = ans(1:nsd, 1:ncol)
+  CALL FromUnitTetrahedron2Tetrahedron_(xin=xin, &
             x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), ans=ans, &
                                         nrow=ii, ncol=jj)
 
@@ -2502,8 +2508,9 @@ astr = UpperCase(reftetrahedron(1:1))
 
 IF (astr .EQ. "B") THEN
 
-  CALL FromUnitTetrahedron2BiUnitTetrahedron_(xin=ans(1:nsd, 1:ncol), &
-                                              nrow=ii, ncol=jj, ans=ans)
+  xin = ans(1:nsd, 1:ncol)
+  CALL FromUnitTetrahedron2BiUnitTetrahedron_(xin=xin, ans=ans, nrow=ii, &
+                                              ncol=jj)
 
   areal = JacobianTetrahedron(from="UNIT", to="BIUNIT")
 
@@ -2617,6 +2624,7 @@ INTEGER(I4B), PARAMETER :: nsd = 3
 REAL(DFP), PARAMETER :: one_by_64 = 1.0_DFP / 64.0_DFP
 
 REAL(DFP) :: areal
+REAL(DFP), ALLOCATABLE :: xin(:, :)
 
 INTEGER(I4B) :: ii, jj
 CHARACTER(1) :: astr
@@ -2636,9 +2644,12 @@ CALL QuadraturePoint_Hexahedron_(nipsx=nipsx, nipsy=nipsy, nipsz=nipsz, &
      quadType3=GaussJacobi, refHexahedron="BIUNIT", alpha2=1.0_DFP, &
       beta2=0.0_DFP, alpha3=2.0_DFP, beta3=0.0_DFP, ans=ans, nrow=ii, ncol=jj)
 
+! xin is a copy of the points, so that it does not alias ans
+
 ! ans(1:nsd, :) = FromBiUnitHexahedron2UnitTetrahedron(xin=temp_q(1:3, :))
-CALL FromBiUnitHexahedron2UnitTetrahedron_(xin=ans(1:nsd, 1:ncol), ans=ans, &
-                                           nrow=ii, ncol=jj)
+xin = ans(1:nsd, 1:ncol)
+CALL FromBiUnitHexahedron2UnitTetrahedron_(xin=xin, ans=ans, nrow=ii, &
+                                           ncol=jj)
 
 DO CONCURRENT(ii=1:ncol)
   ans(nrow, ii) = ans(nrow, ii) * one_by_64
@@ -2647,7 +2658,8 @@ END DO
 IF (PRESENT(xij)) THEN
 
   ! ans(1:3, :) = FromUnitTetrahedron2Tetrahedron(  &
-  CALL FromUnitTetrahedron2Tetrahedron_(xin=ans(1:nsd, 1:ncol), &
+  xin = ans(1:nsd, 1:ncol)
+  CALL FromUnitTetrahedron2Tetrahedron_(xin=xin, &
             x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), ans=ans, &
                                         nrow=ii, ncol=jj)
 
@@ -2663,8 +2675,9 @@ END IF
 astr = UpperCase(reftetrahedron(1:1))
 
 IF (astr .EQ. "B") THEN
-  CALL FromUnitTetrahedron2BiUnitTetrahedron_(xin=ans(1:nsd, 1:ncol), &
-                                              ans=ans, nrow=ii, ncol=jj)
+  xin = ans(1:nsd, 1:ncol)
+  CALL FromUnitTetrahedron2BiUnitTetrahedron_(xin=xin, ans=ans, nrow=ii, &
+                                              ncol=jj)
 
   areal = JacobianTetrahedron(from="UNIT", to="BIUNIT")
 
