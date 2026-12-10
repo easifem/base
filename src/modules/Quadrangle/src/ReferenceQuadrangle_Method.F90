@@ -318,16 +318,23 @@ END INTERFACE FacetElements_Quadrangle
 ! Each edge stores `nsd` as its spatial dimension.
 ! The edges follow the default edge connectivity of this module.
 ! See [[GetEdgeConnectivity_Quadrangle]].
+! The last topology entry of each edge lists all nodes of the edge.
+! The two end nodes come first, then the interior nodes.
 !
 ! @note
 ! The caller must allocate `ans` with at least four entries.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: The last topology entry includes the interior nodes
 !
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/FacetElements_Quadrangle_test_1.F90)
 ! - [test 2](|base|Quadrangle/examples/FacetElements_Quadrangle_test_2.F90)
 !   compares this routine with [[FacetElements_Quadrangle1]]
+! - [test 3](|base|Quadrangle/examples/FacetElements_Quadrangle_test_3.F90)
+!   for the orders 1 and 3
 !
 ! See also: [[FacetElements_Quadrangle1]], [[FacetTopology_Quadrangle]]
 
@@ -390,15 +397,24 @@ END INTERFACE QuadrangleName
 !    It is "BIUNIT" when they match the biunit quadrangle.
 !    Otherwise it is "GENERAL".
 !    The routine skips `domainName`.
-! 2. Otherwise, if `domainName` is present, the routine converts it to
-!    upper case and uses it as the name.
-!    For "UNIT" and "BIUNIT" it also sets the vertex coordinates.
+! 2. Otherwise, if `domainName` is present, it selects the vertices of the
+!    "UNIT" or "BIUNIT" quadrangle. The case of the letters is ignored.
 ! 3. If neither is present, the domain is "BIUNIT".
 !
-! @warning
-! If `domainName` is neither "UNIT" nor "BIUNIT", and `xij` is absent,
-! `obj%xij` is not set.
-! @endwarning
+! @note
+! Without `xij`, any other `domainName`, such as "GENERAL", falls back to
+! "BIUNIT". The routine gives no error.
+! @endnote
+!
+! Changes:
+!   - 2026-12-10: An unknown `domainName` gives the biunit quadrangle.
+!     Before, `obj%xij` was not set.
+!
+! Examples
+!
+! - [test 1](|base|Quadrangle/examples/Initiate_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/Initiate_test_2.F90)
+!   with an unknown `domainName`
 !
 ! See also: [[ReferenceQuadrangle]], [[ReferenceQuadrangle_Pointer]]
 
@@ -835,14 +851,19 @@ END INTERFACE RefCoord_Quadrangle
 ! This orientation code is not the one used for triangle faces.
 ! @endnote
 !
-! @note
-! `face` is not changed.
-! @endnote
+! Changes:
+!   - 2026-12-10: `face` is `INTENT(IN)`
+!
+! Examples
+!
+! - [test 1](|base|Quadrangle/examples/FaceShapeMetaData_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/FaceShapeMetaData_Quadrangle_test_2.F90)
+!   with a constant face
 
 INTERFACE
   MODULE SUBROUTINE FaceShapeMetaData_Quadrangle(face, sorted_face, &
                                                  faceOrient, localFaces)
-    INTEGER(I4B), INTENT(INOUT) :: face(:)
+    INTEGER(I4B), INTENT(IN) :: face(:)
     !! global vertex numbers of the face, size 4
     INTEGER(I4B), INTENT(INOUT) :: sorted_face(:)
     !! vertex numbers in canonical order, size 4

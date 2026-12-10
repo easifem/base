@@ -131,8 +131,10 @@ beta = 0.0_DFP
 cnt = 0
 
 DO k1 = 0, order
-  bvec = x**(MAX(k1 - 1_I4B, 0_I4B))
-  avec = x * bvec
+  ! avec is x**k1, and bvec is its derivative with respect to y
+  areal = REAL(k1, DFP)
+  avec = x**k1
+  bvec = -0.5_DFP * areal * x**(MAX(k1 - 1_I4B, 0_I4B))
   alpha = 2.0_DFP * k1 + 1.0_DFP
 
   max_k2 = order - k1
@@ -143,15 +145,14 @@ DO k1 = 0, order
   CALL JacobiGradientEvalAll_(n=max_k2, x=y, alpha=alpha, beta=beta, &
                               ans=dP2, nrow=indx(1), ncol=indx(2))
 
-  areal = REAL(k1, DFP)
-
   DO k2 = 0, max_k2
     cnt = cnt + 1
 
     DO CONCURRENT(ii=1:tsize1)
       ans(ii, cnt, 1) = dP1(ii, k1 + 1) * avec(ii) * P2(ii, k2 + 1)
-      ans(ii, cnt, 2) = P1(ii, k1 + 1) * bvec(ii) * &
-                  (x(ii) * dP2(ii, k2 + 1) - 0.5_DFP * areal * P2(ii, k2 + 1))
+      ans(ii, cnt, 2) = P1(ii, k1 + 1) * &
+                        (avec(ii) * dP2(ii, k2 + 1) + &
+                         bvec(ii) * P2(ii, k2 + 1))
     END DO
 
   END DO

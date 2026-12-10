@@ -34,11 +34,6 @@
 ! Basis values use one row per point and one column per basis function.
 ! Gradients add a third axis for the coordinate direction.
 !
-! @note
-! The tensor product routines use `basisType1` for both directions.
-! They ignore `basisType2`.
-! @endnote
-!
 ! Formula:
 !   $$ u(x, y) = \sum_{i=0}^{p} \sum_{j=0}^{q} c_{ij} P_i(x) Q_j(y) $$
 
@@ -1111,6 +1106,8 @@ END INTERFACE LagrangeCoeff_Quadrangle_
 !
 ! - [test 2](|base|Quadrangle/examples/LagrangeCoeff_Quadrangle_test_2.F90)
 !   with `p = 2` and `q = 1`
+! - [test 3](|base|Quadrangle/examples/LagrangeCoeff_Quadrangle_test_3.F90)
+!   with monomials in `x` and Legendre in `y`
 !
 ! See also: [[LagrangeCoeff_Quadrangle4]], [[LagrangeCoeff_Quadrangle5_]]
 
@@ -1256,6 +1253,9 @@ END INTERFACE LagrangeCoeff_Quadrangle_
 ! The function does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Returns:
 !   ans : REAL(DFP) - values of the polynomials at `x`, of size
 !   `SIZE(xij, 2)`
@@ -1266,6 +1266,8 @@ END INTERFACE LagrangeCoeff_Quadrangle_
 ! Examples
 !
 ! - [test 2](|base|Quadrangle/examples/LagrangeEvalAll_Quadrangle_test_2.F90)
+! - [test 3](|base|Quadrangle/examples/LagrangeEvalAll_Quadrangle_test_3.F90)
+!   with constant interpolation points
 !
 ! See also: [[LagrangeEvalAll_Quadrangle1_]], [[LagrangeCoeff_Quadrangle4]]
 
@@ -1278,12 +1280,12 @@ INTERFACE LagrangeEvalAll_Quadrangle
     REAL(DFP), INTENT(IN) :: x(2)
     !! evaluation point, `x(1)` is the `x` coordinate and `x(2)` is
     !! the `y` coordinate
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one point per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! optional coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! used only when `coeff` is present.
     !! If `.TRUE.`, the function computes `coeff` and returns it.
     !! If `.FALSE.`, the function reuses the `coeff` you pass.
@@ -1340,8 +1342,11 @@ END INTERFACE LagrangeEvalAll_Quadrangle
 ! The routine does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Formula:
-!   $$ \ell_j(x_i) = \delta_{ij}, \quad \sum_j \ell_j(x) = 1 $$
+!   $$ \ell_j(x_i)= \delta_{ij}, \quad \sum_j \ell_j(x) = 1 $$
 !
 ! See also: [[LagrangeEvalAll_Quadrangle1]], [[LagrangeCoeff_Quadrangle4_]]
 
@@ -1354,7 +1359,7 @@ INTERFACE LagrangeEvalAll_Quadrangle_
     REAL(DFP), INTENT(IN) :: x(2)
     !! evaluation point, `x(1)` is the `x` coordinate and `x(2)` is
     !! the `y` coordinate
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one point per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), INTENT(INOUT) :: ans(:)
@@ -1365,7 +1370,7 @@ INTERFACE LagrangeEvalAll_Quadrangle_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! optional coefficients of the Lagrange polynomials,
     !! shape `[SIZE(xij, 2), SIZE(xij, 2)]`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! used only when `coeff` is present.
     !! If `.TRUE.`, the routine computes `coeff` and returns it.
     !! If `.FALSE.`, the routine reuses the `coeff` you pass.
@@ -1414,6 +1419,9 @@ END INTERFACE LagrangeEvalAll_Quadrangle_
 ! The function does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Returns:
 !   ans : REAL(DFP) - values of the polynomials, of shape
 !   `[SIZE(x, 2), SIZE(xij, 2)]`. Entry `(i, j)` is the `j`-th
@@ -1425,6 +1433,8 @@ END INTERFACE LagrangeEvalAll_Quadrangle_
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/LagrangeEvalAll_Quadrangle_test_1.F90)
+! - [test 3](|base|Quadrangle/examples/LagrangeEvalAll_Quadrangle_test_3.F90)
+!   with constant interpolation points
 !
 ! See also: [[LagrangeEvalAll_Quadrangle1]],
 ! [[LagrangeEvalAll_Quadrangle2_]]
@@ -1438,12 +1448,12 @@ INTERFACE LagrangeEvalAll_Quadrangle
     REAL(DFP), INTENT(IN) :: x(:, :)
     !! evaluation points, one per column.
     !! `x(1, :)` holds the x coordinates and `x(2, :)` the y coordinates
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! optional coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! used only when `coeff` is present.
     !! If `.TRUE.`, the function computes `coeff` and returns it.
     !! If `.FALSE.`, the function reuses the `coeff` you pass.
@@ -1500,6 +1510,9 @@ END INTERFACE LagrangeEvalAll_Quadrangle
 ! The routine does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Formula:
 !   $$ \ell_j(x_i) = \delta_{ij}, \quad \sum_j \ell_j(x) = 1 $$
 !
@@ -1519,7 +1532,7 @@ INTERFACE LagrangeEvalAll_Quadrangle_
     REAL(DFP), INTENT(IN) :: x(:, :)
     !! evaluation points, one per column.
     !! `x(1, :)` holds the x coordinates and `x(2, :)` the y coordinates
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -1531,7 +1544,7 @@ INTERFACE LagrangeEvalAll_Quadrangle_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! optional coefficients of the Lagrange polynomials,
     !! shape `[SIZE(xij, 2), SIZE(xij, 2)]`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! used only when `coeff` is present.
     !! If `.TRUE.`, the routine computes `coeff` and returns it.
     !! If `.FALSE.`, the routine reuses the `coeff` you pass.
@@ -1584,6 +1597,9 @@ END INTERFACE LagrangeEvalAll_Quadrangle_
 ! The routine does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Formula:
 !   $$ \ell_j(x_i) = \delta_{ij}, \quad \sum_j \ell_j(x) = 1 $$
 !
@@ -1598,7 +1614,7 @@ INTERFACE LagrangeEvalAll_Quadrangle_
     REAL(DFP), INTENT(IN) :: x(:, :)
     !! evaluation points, one per column.
     !! `x(1, :)` holds the x coordinates and `x(2, :)` the y coordinates
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -1612,7 +1628,7 @@ INTERFACE LagrangeEvalAll_Quadrangle_
     !! `coeff` holds the coefficients of the polynomials,
     !! shape `[ncol, ncol]`.
     !! `xx` is a work array of shape `[nrow, ncol]`
-    LOGICAL(LGT) :: firstCall
+    LOGICAL(LGT), INTENT(IN) :: firstCall
     !! If `.TRUE.`, the routine computes `coeff` and returns it.
     !! If `.FALSE.`, the routine reuses the `coeff` you pass.
     !! You must always pass it.
@@ -1656,6 +1672,9 @@ END INTERFACE LagrangeEvalAll_Quadrangle_
 ! The function does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Returns:
 !   ans : REAL(DFP) - gradients, of shape
 !   `[SIZE(x, 2), SIZE(xij, 2), 2]`. Entry `(i, j, k)` is the derivative
@@ -1668,6 +1687,8 @@ END INTERFACE LagrangeEvalAll_Quadrangle_
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/LagrangeGradientEvalAll_Quadrangle_test_1.F90)
+! - [test 3](|base|Quadrangle/examples/LagrangeGradientEvalAll_Quadrangle_test_3.F90)
+!   with constant interpolation points
 !
 ! See also: [[LagrangeGradientEvalAll_Quadrangle1_]]
 
@@ -1680,12 +1701,12 @@ INTERFACE LagrangeGradientEvalAll_Quadrangle
     REAL(DFP), INTENT(IN) :: x(:, :)
     !! evaluation points, one per column.
     !! `x(1, :)` holds the x coordinates and `x(2, :)` the y coordinates
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! optional coefficients of the Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! used only when `coeff` is present.
     !! If `.TRUE.`, the function computes `coeff` and returns it.
     !! If `.FALSE.`, the function reuses the `coeff` you pass.
@@ -1742,6 +1763,9 @@ END INTERFACE LagrangeGradientEvalAll_Quadrangle
 ! The routine does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `xij` and `firstCall` are `INTENT(IN)`
+!
 ! Formula:
 !   $$ \sum_j \nabla \ell_j(x) = 0 $$
 !
@@ -1760,7 +1784,7 @@ INTERFACE LagrangeGradientEvalAll_Quadrangle_
     REAL(DFP), INTENT(IN) :: x(:, :)
     !! evaluation points, one per column.
     !! `x(1, :)` holds the x coordinates and `x(2, :)` the y coordinates
-    REAL(DFP), INTENT(INOUT) :: xij(:, :)
+    REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points, one per column,
     !! `SIZE(xij, 2) = (order + 1)**2`
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
@@ -1775,7 +1799,7 @@ INTERFACE LagrangeGradientEvalAll_Quadrangle_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! optional coefficients of the Lagrange polynomials,
     !! shape `[SIZE(xij, 2), SIZE(xij, 2)]`
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! used only when `coeff` is present.
     !! If `.TRUE.`, the routine computes `coeff` and returns it.
     !! If `.FALSE.`, the routine reuses the `coeff` you pass.
@@ -2542,9 +2566,15 @@ END INTERFACE
 ! `(p + 1, q + 1)` and corner 4 is `(1, q + 1)`.
 ! The first vertex written is the corner `startNode`.
 !
+! If `p` or `q` is 0, the grid is a single row or column.
+! The points then keep their order in the grid, and `startNode` has no
+! effect.
+!
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/IJ2VEFC_Quadrangle_AntiClockwise_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/IJ2VEFC_Quadrangle_AntiClockwise_test_2.F90)
+!   covers `p = 0`, `q = 0`, and interior grids of this kind
 !
 ! See also: [[IJ2VEFC_Quadrangle_Clockwise]],
 ! [[IJ2VEFC_Quadrangle]]
@@ -2832,6 +2862,7 @@ END INTERFACE Dubiner_Quadrangle_
 !
 ! - [test 1](|base|Quadrangle/examples/DubinerGradient_Quadrangle_test_1.F90)
 ! - [test 2](|base|Quadrangle/examples/DubinerGradient_Quadrangle_test_2.F90)
+! - [test 3](|base|Quadrangle/examples/DubinerGradient_Quadrangle_test_3.F90)
 !
 ! See also: [[DubinerGradient_Quadrangle1_]], [[Dubiner_Quadrangle1]]
 
@@ -2939,11 +2970,8 @@ END INTERFACE DubinerGradient_Quadrangle_
 ! `alpha` and `beta`, or `lambda`.
 ! Arguments with suffix 1 apply to x, and those with suffix 2 to y.
 !
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
+! Changes:
+!   - 2026-12-10: The y direction uses `basisType2`, not `basisType1`
 !
 ! Returns:
 !   ans : REAL(DFP) - basis values.
@@ -2958,6 +2986,8 @@ END INTERFACE DubinerGradient_Quadrangle_
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/TensorProdBasis_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/TensorProdBasis_Quadrangle_test_2.F90)
+!   with Legendre in `x` and Jacobi in `y`
 !
 ! See also: [[TensorProdBasis_Quadrangle1_]], [[TensorProdBasis_Quadrangle2]]
 
@@ -2974,11 +3004,9 @@ INTERFACE TensorProdBasis_Quadrangle
     !! points in the biunit square, shape `[2, npts]`.
     !! `xij(1, :)` holds x and `xij(2, :)` holds y
     INTEGER(I4B), INTENT(IN) :: basisType1
-    !! polynomial family in the x direction, for example `poly%Legendre`.
-    !! The routine also uses it in the y direction
+    !! polynomial family in the x direction, for example `poly%Legendre`
     INTEGER(I4B), INTENT(IN) :: basisType2
-    !! polynomial family in the y direction.
-    !! The routine ignores it
+    !! polynomial family in the y direction, for example `poly%Legendre`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! Jacobi parameter alpha in the x direction.
     !! Needed when `basisType1` is `poly%Jacobi`
@@ -2990,13 +3018,13 @@ INTERFACE TensorProdBasis_Quadrangle
     !! Needed when `basisType1` is `poly%Ultraspherical`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2
     !! Jacobi parameter alpha in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta2
     !! Jacobi parameter beta in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda2
     !! ultraspherical parameter lambda in the y direction.
-    !! Needed when the family is `poly%Ultraspherical`
+    !! Needed when `basisType2` is `poly%Ultraspherical`
     REAL(DFP) :: ans(SIZE(xij, 2), (p + 1) * (q + 1))
     !! basis values.
     !! `ans(:, k)` is function `k` at all points.
@@ -3015,12 +3043,6 @@ END INTERFACE TensorProdBasis_Quadrangle
 ! at the points in `xij`.
 ! Column `j * (p + 1) + i + 1` of the result holds the function that
 ! has degree `i` in x and degree `j` in y.
-!
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
 !
 ! Formula:
 !   $$ \phi_{ij}(x, y) = P_i(x) Q_j(y), \quad 0 \le i \le p,
@@ -3061,14 +3083,11 @@ END INTERFACE OrthogonalBasis_Quadrangle
 ! Arguments with suffix 1 apply to x, and those with suffix 2 to y.
 !
 ! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
-!
-! @note
 ! `ans` must be at least `SIZE(xij, 2)` by `(p + 1) * (q + 1)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: The y direction uses `basisType2`, not `basisType1`
 !
 ! Formula:
 !   $$ \phi_{ij}(x, y) = P_i(x) Q_j(y), \quad 0 \le i \le p,
@@ -3099,11 +3118,9 @@ INTERFACE TensorProdBasis_Quadrangle_
     !! `nrow` is the number of points, `SIZE(xij, 2)`.
     !! `ncol` is the number of functions, `(p + 1) * (q + 1)`
     INTEGER(I4B), INTENT(IN) :: basisType1
-    !! polynomial family in the x direction, for example `poly%Legendre`.
-    !! The routine also uses it in the y direction
+    !! polynomial family in the x direction, for example `poly%Legendre`
     INTEGER(I4B), INTENT(IN) :: basisType2
-    !! polynomial family in the y direction.
-    !! The routine ignores it
+    !! polynomial family in the y direction, for example `poly%Legendre`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! Jacobi parameter alpha in the x direction.
     !! Needed when `basisType1` is `poly%Jacobi`
@@ -3115,13 +3132,13 @@ INTERFACE TensorProdBasis_Quadrangle_
     !! Needed when `basisType1` is `poly%Ultraspherical`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2
     !! Jacobi parameter alpha in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta2
     !! Jacobi parameter beta in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda2
     !! ultraspherical parameter lambda in the y direction.
-    !! Needed when the family is `poly%Ultraspherical`
+    !! Needed when `basisType2` is `poly%Ultraspherical`
   END SUBROUTINE TensorProdBasis_Quadrangle1_
 END INTERFACE TensorProdBasis_Quadrangle_
 
@@ -3135,12 +3152,6 @@ END INTERFACE TensorProdBasis_Quadrangle_
 ! The routine writes the basis values of degree `p` in x and `q` in y
 ! into the buffer `ans` and does not allocate.
 ! It returns the size of the written block in `nrow` and `ncol`.
-!
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
 !
 ! See also: [[TensorProdBasis_Quadrangle1_]], [[OrthogonalBasis_Quadrangle]]
 
@@ -3175,11 +3186,8 @@ END INTERFACE OrthogonalBasis_Quadrangle_
 ! `alpha` and `beta`, or `lambda`.
 ! Arguments with suffix 1 apply to x, and those with suffix 2 to y.
 !
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
+! Changes:
+!   - 2026-12-10: The y direction uses `basisType2`, not `basisType1`
 !
 ! Returns:
 !   ans : REAL(DFP) - basis values.
@@ -3194,6 +3202,8 @@ END INTERFACE OrthogonalBasis_Quadrangle_
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/TensorProdBasis_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/TensorProdBasis_Quadrangle_test_2.F90)
+!   with Legendre in `x` and Jacobi in `y`
 !
 ! See also: [[TensorProdBasis_Quadrangle1]], [[TensorProdBasis_Quadrangle2_]]
 
@@ -3209,11 +3219,9 @@ INTERFACE TensorProdBasis_Quadrangle
     REAL(DFP), INTENT(IN) :: x(:), y(:)
     !! x and y coordinates of the grid, in `[-1, 1]`
     INTEGER(I4B), INTENT(IN) :: basisType1
-    !! polynomial family in the x direction, for example `poly%Legendre`.
-    !! The routine also uses it in the y direction
+    !! polynomial family in the x direction, for example `poly%Legendre`
     INTEGER(I4B), INTENT(IN) :: basisType2
-    !! polynomial family in the y direction.
-    !! The routine ignores it
+    !! polynomial family in the y direction, for example `poly%Legendre`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! Jacobi parameter alpha in the x direction.
     !! Needed when `basisType1` is `poly%Jacobi`
@@ -3222,16 +3230,16 @@ INTERFACE TensorProdBasis_Quadrangle
     !! Needed when `basisType1` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2
     !! Jacobi parameter alpha in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta2
     !! Jacobi parameter beta in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda1
     !! ultraspherical parameter lambda in the x direction.
     !! Needed when `basisType1` is `poly%Ultraspherical`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda2
     !! ultraspherical parameter lambda in the y direction.
-    !! Needed when the family is `poly%Ultraspherical`
+    !! Needed when `basisType2` is `poly%Ultraspherical`
     REAL(DFP) :: ans(SIZE(x) * SIZE(y), (p + 1) * (q + 1))
     !! basis values.
     !! `ans(:, k)` is function `k` at all grid points.
@@ -3249,12 +3257,6 @@ END INTERFACE TensorProdBasis_Quadrangle
 ! The routine returns the basis values of degree `p` in x and `q` in y
 ! on the grid formed by `x` and `y`.
 ! Grid point `(i - 1) * SIZE(y) + j` is `(x(i), y(j))`.
-!
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
 !
 ! See also: [[TensorProdBasis_Quadrangle2]], [[OrthogonalBasis_Quadrangle_]]
 
@@ -3292,14 +3294,11 @@ END INTERFACE OrthogonalBasis_Quadrangle
 ! Arguments with suffix 1 apply to x, and those with suffix 2 to y.
 !
 ! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
-!
-! @note
 ! `ans` has the fixed shape `SIZE(x) * SIZE(y)` by `(p + 1) * (q + 1)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: The y direction uses `basisType2`, not `basisType1`
 !
 ! Formula:
 !   $$ \phi_{ij}(x, y) = P_i(x) Q_j(y), \quad 0 \le i \le p,
@@ -3329,11 +3328,9 @@ INTERFACE TensorProdBasis_Quadrangle_
     !! `nrow` is the number of grid points, `SIZE(x) * SIZE(y)`.
     !! `ncol` is the number of functions, `(p + 1) * (q + 1)`
     INTEGER(I4B), INTENT(IN) :: basisType1
-    !! polynomial family in the x direction, for example `poly%Legendre`.
-    !! The routine also uses it in the y direction
+    !! polynomial family in the x direction, for example `poly%Legendre`
     INTEGER(I4B), INTENT(IN) :: basisType2
-    !! polynomial family in the y direction.
-    !! The routine ignores it
+    !! polynomial family in the y direction, for example `poly%Legendre`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! Jacobi parameter alpha in the x direction.
     !! Needed when `basisType1` is `poly%Jacobi`
@@ -3342,16 +3339,16 @@ INTERFACE TensorProdBasis_Quadrangle_
     !! Needed when `basisType1` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2
     !! Jacobi parameter alpha in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta2
     !! Jacobi parameter beta in the y direction.
-    !! Needed when the family is `poly%Jacobi`
+    !! Needed when `basisType2` is `poly%Jacobi`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda1
     !! ultraspherical parameter lambda in the x direction.
     !! Needed when `basisType1` is `poly%Ultraspherical`
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda2
     !! ultraspherical parameter lambda in the y direction.
-    !! Needed when the family is `poly%Ultraspherical`
+    !! Needed when `basisType2` is `poly%Ultraspherical`
   END SUBROUTINE TensorProdBasis_Quadrangle2_
 END INTERFACE TensorProdBasis_Quadrangle_
 
@@ -3366,12 +3363,6 @@ END INTERFACE TensorProdBasis_Quadrangle_
 ! on the grid formed by `x` and `y`.
 ! It returns the size of the written block in `nrow` and `ncol`.
 ! Grid point `(i - 1) * SIZE(y) + j` is `(x(i), y(j))`.
-!
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
 !
 ! See also: [[TensorProdBasis_Quadrangle2_]], [[OrthogonalBasis_Quadrangle]]
 
@@ -3908,6 +3899,10 @@ END INTERFACE HeirarchicalBasis_Quadrangle
 !
 ! Here the sum runs over the four edge orders, each at least 1.
 !
+! Examples
+!
+! - [test 2](|base|Quadrangle/examples/HeirarchicalBasis_Quadrangle__test_2.F90)
+!
 ! See also: [[HeirarchicalBasis_Quadrangle3_]],
 ! [[HeirarchicalBasis_Quadrangle2_]]
 
@@ -4071,7 +4066,9 @@ END INTERFACE HeirarchicalBasis_Quadrangle_
 ! The value -1 reverses the edge and flips the sign of its odd modes.
 ! `faceOrient` has three entries.
 ! Entry 1 is the sign for `x1` and entry 2 is the sign for `x2`.
-! If entry 3 is negative, the cell orders `pb` and `qb` swap roles.
+! Entry 3 sets the order of the cell functions.
+! If it is positive, the `x2` degree runs fastest.
+! If it is negative, the `x1` degree runs fastest.
 !
 ! Returns:
 !   ans : REAL(DFP) - basis values, allocated with size
@@ -4085,6 +4082,8 @@ END INTERFACE HeirarchicalBasis_Quadrangle_
 ! Examples
 !
 ! - [test 2](|base|Quadrangle/examples/HeirarchicalBasis_Quadrangle_test_2.F90) with edge and face signs
+! - [test 3](|base|Quadrangle/examples/HeirarchicalBasis_Quadrangle_test_3.F90)
+!   with a negative `faceOrient(3)`
 !
 ! See also: [[HeirarchicalBasis_Quadrangle3_]],
 ! [[HeirarchicalBasis_Quadrangle1]]
@@ -4115,7 +4114,7 @@ INTERFACE HeirarchicalBasis_Quadrangle
     !! sign of the left edge `e1`, +1 or -1
     INTEGER(I4B), INTENT(IN) :: qe2Orient
     !! sign of the right edge `e2`, +1 or -1
-    INTEGER(I4B), INTENT(IN) :: faceOrient(:)
+    INTEGER(I4B), INTENT(IN) :: faceOrient(3)
     !! face signs, size 3
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! basis values, one row per point and one column per function
@@ -4153,7 +4152,9 @@ END INTERFACE HeirarchicalBasis_Quadrangle
 ! The value -1 reverses the edge and flips the sign of its odd modes.
 ! `faceOrient` has three entries.
 ! Entry 1 is the sign for `x1` and entry 2 is the sign for `x2`.
-! If entry 3 is negative, the cell orders `pb` and `qb` swap roles.
+! Entry 3 sets the order of the cell functions.
+! If it is positive, the `x2` degree runs fastest.
+! If it is negative, the `x1` degree runs fastest.
 !
 ! @note
 ! `ans` must be at least `nrow` by `ncol`, with the sizes given below.
@@ -4164,6 +4165,10 @@ END INTERFACE HeirarchicalBasis_Quadrangle
 !   $$ N = 4 + \sum_e (p_e - 1) + (p_b - 1)(q_b - 1) $$
 !
 ! Here the sum runs over the four edge orders, each at least 1.
+!
+! Examples
+!
+! - [test 2](|base|Quadrangle/examples/HeirarchicalBasis_Quadrangle__test_2.F90)
 !
 ! See also: [[HeirarchicalBasis_Quadrangle3]],
 ! [[HeirarchicalBasis_Quadrangle1_]]
@@ -4194,7 +4199,7 @@ INTERFACE HeirarchicalBasis_Quadrangle_
     !! sign of the left edge `e1`, +1 or -1
     INTEGER(I4B), INTENT(IN) :: qe2Orient
     !! sign of the right edge `e2`, +1 or -1
-    INTEGER(I4B), INTENT(IN) :: faceOrient(:)
+    INTEGER(I4B), INTENT(IN) :: faceOrient(3)
     !! face signs, size 3
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! basis values, written to `ans(1:nrow, 1:ncol)`
@@ -4496,7 +4501,9 @@ END INTERFACE HeirarchicalBasisGradient_Quadrangle_
 ! The value -1 reverses the edge and flips the sign of its odd modes.
 ! `faceOrient` has three entries.
 ! Entry 1 is the sign for `x1` and entry 2 is the sign for `x2`.
-! If entry 3 is negative, the cell orders `pb` and `qb` swap roles.
+! Entry 3 sets the order of the cell functions.
+! If it is positive, the `x2` degree runs fastest.
+! If it is negative, the `x1` degree runs fastest.
 !
 ! The derivative with respect to `x1` is `ans(:, :, 1)`.
 ! The derivative with respect to `x2` is `ans(:, :, 2)`.
@@ -4513,6 +4520,8 @@ END INTERFACE HeirarchicalBasisGradient_Quadrangle_
 ! Examples
 !
 ! - [test 2](|base|Quadrangle/examples/HeirarchicalBasisGradient_Quadrangle_test_2.F90) with edge and face signs
+! - [test 3](|base|Quadrangle/examples/HeirarchicalBasisGradient_Quadrangle_test_3.F90)
+!   with a negative `faceOrient(3)`
 !
 ! See also: [[HeirarchicalBasisGradient_Quadrangle3_]],
 ! [[HeirarchicalBasisGradient_Quadrangle1]]
@@ -4583,7 +4592,9 @@ END INTERFACE HeirarchicalBasisGradient_Quadrangle
 ! The value -1 reverses the edge and flips the sign of its odd modes.
 ! `faceOrient` has three entries.
 ! Entry 1 is the sign for `x1` and entry 2 is the sign for `x2`.
-! If entry 3 is negative, the cell orders `pb` and `qb` swap roles.
+! Entry 3 sets the order of the cell functions.
+! If it is positive, the `x2` degree runs fastest.
+! If it is negative, the `x1` degree runs fastest.
 !
 ! The derivative with respect to `x1` is `ans(:, :, 1)`.
 ! The derivative with respect to `x2` is `ans(:, :, 2)`.
@@ -4668,11 +4679,11 @@ END INTERFACE HeirarchicalBasisGradient_Quadrangle_
 ! The derivative with respect to `x1` is `ans(:, :, 1)`.
 ! The derivative with respect to `x2` is `ans(:, :, 2)`.
 !
-! @note
-! `basisType2` is not used.
-! Both directions use `basisType1`.
-! Pass the same family in both directions.
-! @endnote
+! The arguments `basisType1` and `basisType2` select the polynomial
+! family in the `x1` and `x2` directions.
+!
+! Changes:
+!   - 2026-12-10: The `x2` direction uses `basisType2`, not `basisType1`
 !
 ! Returns:
 !   ans : REAL(DFP) - gradients, size `(SIZE(xij, 2), (p + 1) * (q + 1), 2)`
@@ -4685,6 +4696,8 @@ END INTERFACE HeirarchicalBasisGradient_Quadrangle_
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/TensorProdBasisGradient_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/TensorProdBasisGradient_Quadrangle_test_2.F90)
+!   with Legendre in `x1` and monomials in `x2`
 !
 ! See also: [[TensorProdBasisGradient_Quadrangle1_]]
 
@@ -4702,11 +4715,11 @@ INTERFACE TensorProdBasisGradient_Quadrangle
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! evaluation points, one per column, size `(2, npoints)`
     INTEGER(I4B), INTENT(IN) :: basisType1
-    !! basis family used in both directions
+    !! basis family in the `x1` direction
     !! Monomial, Jacobi, Legendre, Chebyshev, Ultraspherical or
     !! Heirarchical
     INTEGER(I4B), INTENT(IN) :: basisType2
-    !! not used, see the note above
+    !! basis family in the `x2` direction, same choices as `basisType1`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! Jacobi parameter `alpha` for the `x1` direction
     !! needed when `basisType1` is Jacobi
@@ -4718,13 +4731,13 @@ INTERFACE TensorProdBasisGradient_Quadrangle
     !! needed when `basisType1` is Ultraspherical
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2
     !! Jacobi parameter `alpha` for the `x2` direction
-    !! needed when `basisType1` is Jacobi
+    !! needed when `basisType2` isJacobi
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta2
     !! Jacobi parameter `beta` for the `x2` direction
-    !! needed when `basisType1` is Jacobi
+    !! needed when `basisType2` isJacobi
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda2
     !! ultraspherical parameter for the `x2` direction
-    !! needed when `basisType1` is Ultraspherical
+    !! needed when `basisType2` isUltraspherical
     REAL(DFP) :: ans(SIZE(xij, 2), (p + 1) * (q + 1), 2)
     !! gradients, `ans(:, :, 1)` is d/dx1 and `ans(:, :, 2)` is d/dx2
   END FUNCTION TensorProdBasisGradient_Quadrangle1
@@ -4741,12 +4754,6 @@ END INTERFACE TensorProdBasisGradient_Quadrangle
 ! function at the points in `xij`.
 ! The derivative with respect to `x1` is `ans(:, :, 1)`.
 ! The derivative with respect to `x2` is `ans(:, :, 2)`.
-!
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
 !
 ! See also: [[TensorProdBasisGradient_Quadrangle1]],
 ! [[OrthogonalBasisGradient_Quadrangle_]]
@@ -4783,11 +4790,11 @@ END INTERFACE OrthogonalBasisGradient_Quadrangle
 ! The routine writes only that part.
 ! @endnote
 !
-! @note
-! `basisType2` is not used.
-! Both directions use `basisType1`.
-! Pass the same family in both directions.
-! @endnote
+! The arguments `basisType1` and `basisType2` select the polynomial
+! family in the `x1` and `x2` directions.
+!
+! Changes:
+!   - 2026-12-10: The `x2` direction uses `basisType2`, not `basisType1`
 !
 ! Formula:
 !   $$ \phi_{ij}(x_1, x_2) = P_i(x_1) Q_j(x_2) $$
@@ -4817,11 +4824,11 @@ INTERFACE TensorProdBasisGradient_Quadrangle_
     !! `dim2` is `(p + 1) * (q + 1)`
     !! `dim3` is 2
     INTEGER(I4B), INTENT(IN) :: basisType1
-    !! basis family used in both directions
+    !! basis family in the `x1` direction
     !! Monomial, Jacobi, Legendre, Chebyshev, Ultraspherical or
     !! Heirarchical
     INTEGER(I4B), INTENT(IN) :: basisType2
-    !! not used, see the note above
+    !! basis family in the `x2` direction, same choices as `basisType1`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! Jacobi parameter `alpha` for the `x1` direction
     !! needed when `basisType1` is Jacobi
@@ -4833,13 +4840,13 @@ INTERFACE TensorProdBasisGradient_Quadrangle_
     !! needed when `basisType1` is Ultraspherical
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2
     !! Jacobi parameter `alpha` for the `x2` direction
-    !! needed when `basisType1` is Jacobi
+    !! needed when `basisType2` isJacobi
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta2
     !! Jacobi parameter `beta` for the `x2` direction
-    !! needed when `basisType1` is Jacobi
+    !! needed when `basisType2` isJacobi
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda2
     !! ultraspherical parameter for the `x2` direction
-    !! needed when `basisType1` is Ultraspherical
+    !! needed when `basisType2` isUltraspherical
   END SUBROUTINE TensorProdBasisGradient_Quadrangle1_
 END INTERFACE TensorProdBasisGradient_Quadrangle_
 
@@ -4854,12 +4861,6 @@ END INTERFACE TensorProdBasisGradient_Quadrangle_
 ! The routine writes the `x1` and `x2` derivatives of every basis
 ! function into the buffer `ans` and does not allocate.
 ! It returns the size of the written block in `dim1`, `dim2` and `dim3`.
-!
-! @note
-! The routine ignores `basisType2`.
-! It uses `basisType1` for both directions.
-! Pass the same family in both arguments.
-! @endnote
 !
 ! See also: [[TensorProdBasisGradient_Quadrangle1_]],
 ! [[OrthogonalBasisGradient_Quadrangle]]
@@ -4925,6 +4926,11 @@ END INTERFACE
 ! The value `"UNIT"` gives `[0, 1] x [0, 1]`.
 ! Any other value gives the biunit square `[-1, 1] x [-1, 1]`.
 ! The weights include the scaling of the map from the biunit square.
+! If `xij` is present, each weight is multiplied by the Jacobian at its
+! point.
+! The Jacobian is constant only for a parallelogram.
+! For other quadrangles it is linear in each direction in 2D, so the
+! integrand has one order more in each direction.
 !
 ! Returns:
 !   ans : REAL(DFP) - allocated, one column per point
@@ -4935,6 +4941,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_2.F90)
 !
 ! See also: [[QuadraturePoint_Quadrangle2]], [[QuadraturePoint_Quadrangle3]],
 ! [[QuadraturePoint_Quadrangle4]]
@@ -4986,6 +4993,11 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! The value `"UNIT"` gives `[0, 1] x [0, 1]`.
 ! Any other value gives the biunit square `[-1, 1] x [-1, 1]`.
 ! The weights include the scaling of the map from the biunit square.
+! If `xij` is present, each weight is multiplied by the Jacobian at its
+! point.
+! The Jacobian is constant only for a parallelogram.
+! For other quadrangles it is linear in each direction in 2D, so the
+! integrand has one order more in each direction.
 !
 ! Returns:
 !   ans : REAL(DFP) - allocated, one column per point
@@ -4996,6 +5008,7 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_2.F90)
 !
 ! See also: [[QuadraturePoint_Quadrangle1]], [[QuadraturePoint_Quadrangle3]],
 ! [[QuadraturePoint_Quadrangle4]]
@@ -5058,6 +5071,11 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! The value `"UNIT"` gives `[0, 1] x [0, 1]`.
 ! Any other value gives the biunit square `[-1, 1] x [-1, 1]`.
 ! The weights include the scaling of the map from the biunit square.
+! If `xij` is present, each weight is multiplied by the Jacobian at its
+! point.
+! The Jacobian is constant only for a parallelogram.
+! For other quadrangles it is linear in each direction in 2D, so the
+! integrand has one order more in each direction.
 !
 ! Returns:
 !   ans : REAL(DFP) - allocated with `nips(1) * nips(1)` columns
@@ -5068,6 +5086,7 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_2.F90)
 !
 ! See also: [[QuadraturePoint_Quadrangle1]], [[QuadraturePoint_Quadrangle2]],
 ! [[QuadraturePoint_Quadrangle4]]
@@ -5119,6 +5138,11 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! The value `"UNIT"` gives `[0, 1] x [0, 1]`.
 ! Any other value gives the biunit square `[-1, 1] x [-1, 1]`.
 ! The weights include the scaling of the map from the biunit square.
+! If `xij` is present, each weight is multiplied by the Jacobian at its
+! point.
+! The Jacobian is constant only for a parallelogram.
+! For other quadrangles it is linear in each direction in 2D, so the
+! integrand has one order more in each direction.
 !
 ! Returns:
 !   ans : REAL(DFP) - allocated with `nipsx(1) * nipsy(1)` columns
@@ -5129,6 +5153,7 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_2.F90)
 !
 ! See also: [[QuadraturePoint_Quadrangle1]], [[QuadraturePoint_Quadrangle2]],
 ! [[QuadraturePoint_Quadrangle3]]
@@ -5196,6 +5221,11 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! The value `"UNIT"` gives `[0, 1] x [0, 1]`.
 ! Any other value gives the biunit square `[-1, 1] x [-1, 1]`.
 ! The weights include the scaling of the map from the biunit square.
+! If `xij` is present, each weight is multiplied by the Jacobian at its
+! point.
+! The Jacobian is constant only for a parallelogram.
+! For other quadrangles it is linear in each direction in 2D, so the
+! integrand has one order more in each direction.
 !
 ! @note
 ! `ans` must have at least `nsd + 1` rows and `nipsx(1) * nipsy(1)`
