@@ -478,16 +478,7 @@ END PROCEDURE HighorderElement_Hexahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Measure_Simplex_Hexahedron
-INTEGER(I4B) :: Order0(6), Node0(6, 4), FM(6, 7), iFace, b
-Order0 = [4, 4, 4, 4, 4, 4]
-FM = FacetMatrix(RefElem)
-DO iFace = 1, 6
-  b = FM(iFace, 3) + 3
-  Node0(iFace, 1:Order0(iFace)) = FM(iFace, 4:b)
-END DO
-CALL PolyhedronVolume3d(coord=XiJ(1:3, 1:8), &
-  & order_max=4, face_num=6, node=node0, node_num=8, &
-  & order=order0, ans=ans)
+CALL HexahedronVolume3D(xij=xij, ans=ans)
 END PROCEDURE Measure_Simplex_Hexahedron
 
 !----------------------------------------------------------------------------
@@ -504,10 +495,15 @@ END PROCEDURE Hexahedron_quality
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HexahedronVolume3D
-TYPE(ReferenceHexahedron_) :: refelem
-CALL Initiate_Ref_Hexahedron(obj=refelem, nsd=3_I4B)
-ans = Measure_Simplex_Hexahedron(refelem=refelem, xij=xij)
-CALL DEALLOCATE (refelem)
+INTEGER(I4B), PARAMETER :: tface = 6, tvert = 4
+INTEGER(I4B), PARAMETER :: order(tface) = tvert
+INTEGER(I4B) :: con(tvert, tface)
+
+! Only the four vertices of each face matter for the volume
+CALL GetFaceConnectivity_Hexahedron(con=con, order=1_I4B)
+CALL PolyhedronVolume3D(coord=xij(1:3, 1:8), order_max=tvert, &
+                        face_num=tface, node=TRANSPOSE(con), &
+                        node_num=8_I4B, order=order, ans=ans)
 END PROCEDURE HexahedronVolume3D
 
 !----------------------------------------------------------------------------

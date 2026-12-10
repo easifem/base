@@ -454,7 +454,11 @@ END INTERFACE
 ! summary: Returns the volume of a hexahedron
 !
 ! Computes the volume of the hexahedron with the vertices `xij`.
-! It uses the face topology of `refelem`, which must be a hexahedron.
+! The faces have straight edges. For a high-order element, the routine
+! ignores the nodes after the first eight.
+!
+! Changes:
+!   - 2026-12-10: Works for high-order elements; does not use `refelem`.
 !
 ! Returns:
 !   Ans : REAL(DFP) - volume of the hexahedron
@@ -462,13 +466,15 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/Measure_Simplex_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/Measure_Simplex_Hexahedron_test_2.F90)
+!   with a high-order element
 !
 ! See also: [[HexahedronVolume3D]]
 
 INTERFACE
   MODULE PURE FUNCTION Measure_Simplex_Hexahedron(refelem, xij) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference hexahedron that gives the face topology
+    !! reference hexahedron of any order; the routine does not use it
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates, size (3, 8) at least; the routine uses
     !! rows 1 to 3 and columns 1 to 8
