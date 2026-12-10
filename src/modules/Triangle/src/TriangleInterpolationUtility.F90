@@ -3831,6 +3831,10 @@ END INTERFACE HeirarchicalBasisGradient_Triangle_
 ! The collapsed coordinates are singular at the apex of the triangle.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: The cell gradients match the cell functions and follow
+!     `faceOrient`
+!
 ! Formula:
 !   $$ ans(i, j, k) = \frac{\partial \phi_j}{\partial x_k}(x_i) $$
 !
@@ -3838,6 +3842,8 @@ END INTERFACE HeirarchicalBasisGradient_Triangle_
 !
 ! - [test 2](|base|Triangle/examples/HeirarchicalBasisGradient_Triangle__test_2.F90)
 !   with explicit edge and face orientations
+! - [test 3](|base|Triangle/examples/HeirarchicalBasisGradient_Triangle__test_3.F90)
+!   with all face orientations
 !
 ! See also: [[HeirarchicalBasisGradient_Triangle1_]]
 
