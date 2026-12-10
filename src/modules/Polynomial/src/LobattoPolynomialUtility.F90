@@ -215,6 +215,10 @@ END INTERFACE LobattoTransform_
 ! The coefficients are written to `ans(0:n)`. The value `tsize` is set to
 ! `n + 1`.
 !
+! [[LegendreQuadrature]] also accepts the `GaussLegendre` names of the
+! rules. For any other `quadType`, it prints an error, and `ans(0:n)` is
+! zero.
+!
 ! @note
 ! The pointer `f` must be associated before the call.
 ! @endnote
@@ -223,6 +227,11 @@ END INTERFACE LobattoTransform_
 ! For `n = 0`, use a type other than `GaussLobatto`. Two such points do not
 ! integrate the linear basis function times a linear `f` exactly.
 ! @endwarning
+!
+! Changes:
+! - 2026-12-09: the `GaussLegendre` names work, and an unsupported
+!   `quadType` gives an error and zero coefficients. Before, the result
+!   was undefined.
 !
 ! Formula:
 !   $$M c=b,\quad M_{ij}=\int \phi_i \phi_j\,dx,
@@ -233,6 +242,8 @@ END INTERFACE LobattoTransform_
 ! - [test 3](|base|Polynomial/examples/LobattoTransform__test_3.F90)
 ! - [test 4](|base|Polynomial/examples/LobattoTransform__test_4.F90)
 !   with `GaussLobatto` points
+! - [test 5](|base|Polynomial/examples/LobattoTransform__test_5.F90)
+!   `GaussLegendre` names and an unsupported `quadType`
 !
 ! See also: [[LobattoTransform2_]]
 
@@ -244,8 +255,8 @@ INTERFACE LobattoTransform_
     !! Function of one variable to project.
     INTEGER(I4B), INTENT(IN) :: quadType
     !! Quadrature type: `Gauss`, `GaussLobatto`, `GaussRadau`,
-    !! `GaussRadauLeft` or `GaussRadauRight`.
-    !! The routine uses Legendre quadrature points of this type.
+    !! `GaussRadauLeft` or `GaussRadauRight`, or their `GaussLegendre`
+    !! names. The routine uses Legendre quadrature points of this type.
     REAL(DFP), INTENT(IN) :: x1, x2
     !! Left and right ends of the interval on which `f` is sampled.
     REAL(DFP), INTENT(INOUT) :: ans(0:)
@@ -1577,10 +1588,11 @@ END INTERFACE
 ! Entry `k + 1` of `ans` belongs to the polynomial of degree `k`.
 ! The second derivative is zero for degrees 0 and 1.
 !
-! @warning
-! The implementation body is currently empty. The routine returns no
-! defined values until it is written.
-! @endwarning
+! For `k >= 2`, the second derivative is a scaled Legendre derivative:
+! $$ \phi_k'' = \sqrt{(2k - 1) / 2} \, P_{k-1}' $$
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP)(n + 1) - second derivatives at `x`
@@ -1621,10 +1633,11 @@ END INTERFACE LobattoLaplacianEvalAll
 ! It does not change the entries of `ans` after `tsize`.
 ! The second derivative is zero for degrees 0 and 1.
 !
-! @warning
-! The implementation body is currently empty. The routine returns no
-! defined values until it is written.
-! @endwarning
+! For `k >= 2`, the second derivative is a scaled Legendre derivative:
+! $$ \phi_k'' = \sqrt{(2k - 1) / 2} \, P_{k-1}' $$
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
 !   $$ ans_{k+1} = \phi_k''(x), \quad k = 0, 1, \ldots, n $$
@@ -1663,10 +1676,11 @@ END INTERFACE LobattoLaplacianEvalAll_
 ! Column `k + 1` belongs to the polynomial of degree `k`.
 ! The second derivative is zero for degrees 0 and 1.
 !
-! @warning
-! The implementation body is currently empty. The routine returns no
-! defined values until it is written.
-! @endwarning
+! For `k >= 2`, the second derivative is a scaled Legendre derivative:
+! $$ \phi_k'' = \sqrt{(2k - 1) / 2} \, P_{k-1}' $$
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP)(SIZE(x), n + 1) - second derivatives at the points
@@ -1708,10 +1722,11 @@ END INTERFACE LobattoLaplacianEvalAll
 ! It does not change the entries of `ans` outside these ranges.
 ! The second derivative is zero for degrees 0 and 1.
 !
-! @warning
-! The implementation body is currently empty. The routine returns no
-! defined values until it is written.
-! @endwarning
+! For `k >= 2`, the second derivative is a scaled Legendre derivative:
+! $$ \phi_k'' = \sqrt{(2k - 1) / 2} \, P_{k-1}' $$
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
 !   $$ ans_{i,k+1} = \phi_k''(x_i), \quad k = 0, 1, \ldots, n $$
@@ -1749,10 +1764,11 @@ END INTERFACE LobattoLaplacianEvalAll_
 ! at the point `x`.
 ! The result is zero for `n` equal to 0 or 1.
 !
-! @warning
-! The implementation body is currently empty. The routine returns no
-! defined value until it is written.
-! @endwarning
+! For `n >= 2`, the second derivative is a scaled Legendre derivative:
+! $$ \phi_n'' = \sqrt{(2n - 1) / 2} \, P_{n-1}' $$
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP) - second derivative at `x`
@@ -1792,10 +1808,11 @@ END INTERFACE LobattoLaplacianEval
 ! Entry `i` of the result belongs to the point `x(i)`.
 ! The result is zero for `n` equal to 0 or 1.
 !
-! @warning
-! The implementation body is currently empty. The routine returns no
-! defined values until it is written.
-! @endwarning
+! For `k >= 2`, the second derivative is a scaled Legendre derivative:
+! $$ \phi_k'' = \sqrt{(2k - 1) / 2} \, P_{k-1}' $$
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP)(SIZE(x)) - second derivative at each point

@@ -562,6 +562,8 @@ CASE (poly%Monomial)
   END DO
 
 CASE DEFAULT
+  nrow = 0
+  ncol = 0
 
 END SELECT
 END PROCEDURE LaplacianEvalAllOrthopol_

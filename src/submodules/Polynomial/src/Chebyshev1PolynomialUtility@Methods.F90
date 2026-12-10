@@ -24,6 +24,7 @@ USE ErrorHandling, ONLY: ErrorMsg
 USE MiscUtility, ONLY: Factorial
 USE BaseType, ONLY: qp => TypeQuadratureOpt
 USE GlobalData, ONLY: pi
+USE GlobalData, ONLY: stderr
 USE UltrasphericalPolynomialUtility, ONLY: UltrasphericalDMatEvenOdd
 USE JacobiPolynomialUtility, ONLY: JacobiJacobiMatrix, &
                                    JacobiJacobiRadauMatrix, &
@@ -77,6 +78,7 @@ END PROCEDURE GetChebyshev1RecurrenceCoeff
 MODULE PROCEDURE GetChebyshev1RecurrenceCoeff2
 IF (n .LE. 0) RETURN
 A = 2.0_DFP
+A(0) = 1.0_DFP
 B = 0.0_DFP
 C = 1.0_DFP
 END PROCEDURE GetChebyshev1RecurrenceCoeff2
@@ -132,7 +134,11 @@ END PROCEDURE Chebyshev1NormSQR2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1NormSQRRatio
-ans = 1.0_DFP
+IF (n .EQ. 0_I4B) THEN
+  ans = 0.5_DFP
+ELSE
+  ans = 1.0_DFP
+END IF
 END PROCEDURE Chebyshev1NormSQRRatio
 
 !----------------------------------------------------------------------------
@@ -178,15 +184,20 @@ END IF
 !!
 avar = pi / (2.0_DFP * n + 1.0_DFP)
 !!
-avar2 = pi / (2.0_DFP * n + 1.0_DFP)
+avar2 = 2.0_DFP * pi / (2.0_DFP * n + 1.0_DFP)
 !!
 IF (PRESENT(wt)) THEN
   DO ii = 0, n
     pt(ii + 1) = -COS(avar * (2 * ii + c))
     wt(ii + 1) = avar2
   END DO
-!!
-  wt(1) = wt(1) / 2.0_DFP
+
+  ! the fixed endpoint gets half the weight of the other nodes
+  IF (c .EQ. 0_I4B) THEN
+    wt(1) = wt(1) / 2.0_DFP
+  ELSE
+    wt(n + 1) = wt(n + 1) / 2.0_DFP
+  END IF
 ELSE
   DO ii = 0, n
     pt(ii + 1) = -COS(avar * (2 * ii + c))
@@ -211,6 +222,16 @@ END PROCEDURE Chebyshev1JacobiLobattoMatrix
 MODULE PROCEDURE Chebyshev1GaussLobattoQuadrature
 INTEGER(I4B) :: ii
 REAL(DFP) :: avar
+!!
+! a Lobatto rule has at least the two end points
+IF (n .LT. 0) THEN
+  pt = 0.0_DFP
+  IF (PRESENT(wt)) wt = 0.0_DFP
+  CALL ErrorMsg(msg="Gauss Lobatto rule needs n >= 0 (2 points)", &
+                routine="Chebyshev1GaussLobattoQuadrature()", &
+                file=__FILE__, line=__LINE__, unitno=stderr)
+  RETURN
+END IF
 !!
 avar = pi / (n + 1.0_DFP)
 !!
@@ -267,7 +288,8 @@ CASE (qp%GaussRadau, qp%GaussRadauLeft)
     order = n
     ALLOCATE (p(n + 1), w(n + 1))
     CALL Chebyshev1GaussRadauQuadrature(a=left, n=order, pt=p, wt=w)
-    pt = p(2:); wt = w(2:)
+    pt = p(2:)
+    IF (PRESENT(wt)) wt = w(2:)
     DEALLOCATE (p, w)
   ELSE
     order = n - 1
@@ -280,7 +302,8 @@ CASE (qp%GaussRadauRight)
     order = n
     ALLOCATE (p(n + 1), w(n + 1))
     CALL Chebyshev1GaussRadauQuadrature(a=right, n=order, pt=p, wt=w)
-    pt = p(1:n); wt = w(1:n)
+    pt = p(1:n)
+    IF (PRESENT(wt)) wt = w(1:n)
   ELSE
     order = n - 1
     CALL Chebyshev1GaussRadauQuadrature(a=right, n=order, pt=pt, wt=wt)
@@ -292,11 +315,19 @@ CASE (qp%GaussLobatto)
     order = n
     ALLOCATE (p(n + 2), w(n + 2))
     CALL Chebyshev1GaussLobattoQuadrature(n=order, pt=p, wt=w)
-    pt = p(2:n + 1); wt = w(2:n + 1)
+    pt = p(2:n + 1)
+    IF (PRESENT(wt)) wt = w(2:n + 1)
   ELSE
     order = n - 2
     CALL Chebyshev1GaussLobattoQuadrature(n=order, pt=pt, wt=wt)
   END IF
+
+CASE DEFAULT
+  pt = 0.0_DFP
+  IF (PRESENT(wt)) wt = 0.0_DFP
+  CALL ErrorMsg(msg="unsupported quadType", &
+                routine="Chebyshev1Quadrature()", &
+                file=__FILE__, line=__LINE__, unitno=stderr)
 END SELECT
   !!
 END PROCEDURE Chebyshev1Quadrature
@@ -587,6 +618,7 @@ MODULE PROCEDURE Chebyshev1GradientEval1
 INTEGER(I4B) :: ii
 REAL(DFP) :: r_ii, p, p_1, p_2, ans_1, ans_2
 !!
+ans = 0.0_DFP
 IF (n < 0) THEN
   RETURN
 END IF
@@ -638,6 +670,7 @@ INTEGER(I4B) :: ii
 REAL(DFP) :: r_ii
 REAL(DFP), DIMENSION(SIZE(x)) :: p, p_1, p_2, ans_1, ans_2
 !!
+ans = 0.0_DFP
 IF (n < 0) THEN
   RETURN
 END IF
@@ -687,6 +720,7 @@ MODULE PROCEDURE Chebyshev1EvalSum1
 REAL(DFP) :: xx, t, b1, b2
 INTEGER(I4B) :: i
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 b1 = 0.0_DFP
 b2 = 0.0_DFP
@@ -708,6 +742,7 @@ MODULE PROCEDURE Chebyshev1EvalSum2
 REAL(DFP), DIMENSION(SIZE(x)) :: xx, t, b1, b2
 INTEGER(I4B) :: i
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 b1 = 0.0_DFP
 b2 = 0.0_DFP
@@ -728,6 +763,7 @@ END PROCEDURE Chebyshev1EvalSum2
 MODULE PROCEDURE Chebyshev1GradientEvalSum1
 REAL(DFP) :: xx, t, b1, b2
 INTEGER(I4B) :: i
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 b1 = 0.0_DFP
 b2 = 0.0_DFP
@@ -749,6 +785,7 @@ END PROCEDURE Chebyshev1GradientEvalSum1
 MODULE PROCEDURE Chebyshev1GradientEvalSum2
 REAL(DFP), DIMENSION(SIZE(x)) :: xx, t, b1, b2
 INTEGER(I4B) :: i
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 b1 = 0.0_DFP
 b2 = 0.0_DFP
@@ -772,6 +809,7 @@ REAL(DFP) :: s, t, b1, b2
 INTEGER(I4B) :: i
 REAL(DFP) :: j
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 !!
 IF (k .EQ. 0) THEN
@@ -810,6 +848,7 @@ REAL(DFP), DIMENSION(SIZE(x)) :: t, b1, b2
 INTEGER(I4B) :: i
 REAL(DFP) :: j
 !!
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 !!
 IF (k .EQ. 0) THEN
@@ -858,7 +897,8 @@ INTEGER(I4B) :: ii, jj, nips
 nips = SIZE(coeff)
 ALLOCATE (PP(nips, n + 1))
 
-CALL Chebyshev1EvalAll_(n=n, x=x, ans=PP, nrow=ii, ncol=jj)
+! use only the first nips points, PP has nips rows
+CALL Chebyshev1EvalAll_(n=n, x=x(0:nips - 1), ans=PP, nrow=ii, ncol=jj)
 CALL Chebyshev1Transform4_(n, coeff, PP, w, quadType, ans, tsize)
 
 DEALLOCATE (PP)
@@ -950,60 +990,74 @@ END PROCEDURE Chebyshev1Transform2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1Transform2_
-INTEGER(I4B) :: ii, jj, nips
+INTEGER(I4B) :: ii, jj, nips, m
 REAL(DFP) :: avar, asign, pi_by_n, one_by_n
 REAL(DFP), PARAMETER :: half = 0.5_DFP, minusOne = -1.0_DFP
-LOGICAL(LGT) :: abool
 
 tsize = n + 1
-ans(1:tsize) = 0.0_DFP
+ans(0:n) = 0.0_DFP
 
 nips = SIZE(coeff)
 
-one_by_n = 1.0_DFP / REAL(n, KIND=DFP)
-pi_by_n = pi * one_by_n
+! the points increase, x_i = -cos(theta_i), so
+! T_j(x_i) = (-1)**j cos(j theta_i)
 
-abool = (quadType .EQ. qp%GaussLobatto) .AND. (nips .EQ. n + 1)
+SELECT CASE (quadType)
 
-IF (abool) THEN
+CASE (qp%GaussLobatto)
+
+  ! nips points, theta_i = pi * i / m with m = nips - 1
+  m = nips - 1
+  IF (m .LT. 1) RETURN
+
+  one_by_n = 1.0_DFP / REAL(m, KIND=DFP)
+  pi_by_n = pi * one_by_n
 
   DO jj = 0, n
 
     asign = minusOne**jj
 
-    ans(jj) = coeff(0) * half + coeff(n) * half * asign
+    ans(jj) = coeff(0) * half + coeff(m) * half * asign
 
-    DO ii = 1, nips - 1
+    ! interior points only; the end points are added above with 1/2
+    DO ii = 1, m - 1
       ans(jj) = ans(jj) + coeff(ii) * COS(jj * pi_by_n * ii)
     END DO
 
-    ans(jj) = ans(jj) * 2.0_DFP * one_by_n
+    ans(jj) = ans(jj) * 2.0_DFP * one_by_n * asign
+
+    ! T_0 and T_m have the discrete norm pi, the others pi / 2
+    IF (jj .EQ. 0 .OR. jj .EQ. m) ans(jj) = ans(jj) * half
 
   END DO
 
-  ans(0) = ans(0) * half
-  ans(n) = ans(n) * half
+CASE (qp%Gauss)
 
-ELSE
+  ! nips points, theta_i = (2 i + 1) pi / (2 nips)
+  IF (nips .LT. 1) RETURN
 
-  one_by_n = 1.0_DFP / REAL(n + 1, KIND=DFP)
+  one_by_n = 1.0_DFP / REAL(nips, KIND=DFP)
   pi_by_n = pi * half * one_by_n
 
   DO jj = 0, n
 
     avar = jj * pi_by_n
+    asign = minusOne**jj
 
     DO ii = 0, nips - 1
-      ans(jj) = ans(jj) + coeff(ii) * COS((2.0 * ii + 1.0) * avar)
+      ans(jj) = ans(jj) + coeff(ii) * COS((2.0_DFP * ii + 1.0_DFP) * avar)
     END DO
 
-    ans(jj) = ans(jj) * 2.0_DFP * one_by_n
+    ans(jj) = ans(jj) * 2.0_DFP * one_by_n * asign
 
   END DO
 
   ans(0) = ans(0) * half
 
-END IF
+CASE DEFAULT
+  ! the routine is PURE, so it cannot report an error; ans stays zero
+
+END SELECT
 
 END PROCEDURE Chebyshev1Transform2_
 
@@ -1028,20 +1082,14 @@ END PROCEDURE Chebyshev1InvTransform2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1GradientCoeff1
-REAL(DFP) :: c
 INTEGER(I4B) :: ii
 REAL(DFP) :: jj
 
 ans(n) = 0.0_DFP
 IF (n .EQ. 0) RETURN
 
-IF (n .EQ. 1) THEN
-  c = 2.0_DFP
-ELSE
-  c = 1.0_DFP
-END IF
-
-ans(n - 1) = 2.0_DFP * n * coeff(n) / c
+! the final halving of ans(0) also covers n = 1
+ans(n - 1) = 2.0_DFP * n * coeff(n)
 
 DO ii = n - 1, 1, -1
   jj = REAL(ii, KIND=DFP)
@@ -1062,6 +1110,9 @@ CASE (qp%GaussLobatto)
   CALL Chebyshev1DMatrixGL2(n=n, x=x, D=ans)
 CASE (qp%Gauss)
   CALL Chebyshev1DMatrixG2(n=n, x=x, D=ans)
+CASE DEFAULT
+  ! the function is PURE, so it cannot report an error
+  ans = 0.0_DFP
 END SELECT
 END PROCEDURE Chebyshev1DMatrix1
 
@@ -1082,10 +1133,13 @@ PURE SUBROUTINE Chebyshev1DMatrixGL2(n, x, D)
   REAL(DFP) :: rn, j1, j2
   INTEGER(I4B) :: ii, jj, nb2
   !!
+  D = 0.0_DFP
+  !!
+  ! one point: the derivative of a constant is zero
+  IF (n .LT. 1) RETURN
+  !!
   nb2 = INT(n / 2)
   rn = REAL(n, KIND=DFP)
-  !!
-  D = 0.0_DFP
   !!
   DO jj = 0, n
     DO ii = 0, nb2
@@ -1239,35 +1293,20 @@ END PROCEDURE Chebyshev1LaplacianEvalAll1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1LaplacianEvalAll1_
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: p(1:n + 1), r_ii
+INTEGER(I4B) :: ii
+REAL(DFP) :: d1(1:n + 1)
 
-! tsize = 0
-! IF (n < 0) RETURN
+! T''(k+1) = 4 T'(k) + 2 x T''(k) - T''(k-1); column j is degree j-1
+tsize = 0
+IF (n < 0) RETURN
 
-! tsize = n + 1
-! p(1) = 1.0_DFP
-! ans(1) = 0.0_DFP
+CALL Chebyshev1GradientEvalAll1_(n=n, x=x, ans=d1, tsize=tsize)
 
-! IF (n < 1) RETURN
+ans(1:MIN(2, tsize)) = 0.0_DFP
 
-! p(2) = x
-! ans(2) = 1.0_DFP
-
-! IF (n .EQ. 1_I4B) RETURN
-
-! p(3) = 2.0_DFP * x**2 - 1.0_DFP
-! ans(3) = 4.0_DFP * x
-
-! DO ii = 3, n
-
-!   r_ii = REAL(ii, KIND=DFP)
-!   p(ii + 1) = (2.0_DFP * x) * p(ii) - p(ii - 1)
-
-!   ans(ii + 1) = 2.0_DFP * r_ii * p(ii) &
-!                 + r_ii * ans(ii - 1) / (r_ii - 2.0_DFP)
-
-! END DO
+DO ii = 2, n
+  ans(ii + 1) = 4.0_DFP * d1(ii) + 2.0_DFP * x * ans(ii) - ans(ii - 1)
+END DO
 END PROCEDURE Chebyshev1LaplacianEvalAll1_
 
 !----------------------------------------------------------------------------
@@ -1284,40 +1323,23 @@ END PROCEDURE Chebyshev1LaplacianEvalAll2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1LaplacianEvalAll2_
-! !!
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: p(1:SIZE(x), 1:n + 1), r_ii
+INTEGER(I4B) :: ii
+REAL(DFP) :: d1(1:SIZE(x), 1:n + 1)
 
-! nrow = 0
-! ncol = 0
+! T''(k+1) = 4 T'(k) + 2 x T''(k) - T''(k-1); column j is degree j-1
+nrow = 0
+ncol = 0
+IF (n < 0) RETURN
 
-! IF (n < 0) RETURN
+CALL Chebyshev1GradientEvalAll2_(n=n, x=x, ans=d1, nrow=nrow, ncol=ncol)
 
-! nrow = SIZE(x)
-! ncol = n + 1
+ans(1:nrow, 1:MIN(2, ncol)) = 0.0_DFP
 
-! p(1:nrow, 1) = 1.0_DFP
-! ans(1:nrow, 1) = 0.0_DFP
-
-! IF (n < 1) RETURN
-
-! p(1:nrow, 2) = x
-! ans(1:nrow, 2) = 1.0_DFP
-
-! IF (n .EQ. 1_I4B) RETURN
-
-! p(1:nrow, 3) = 2.0_DFP * x**2 - 1.0_DFP
-! ans(1:nrow, 3) = 4.0_DFP * x
-
-! DO ii = 3, n
-
-!   r_ii = REAL(ii, KIND=DFP)
-!   p(1:nrow, ii + 1) = (2.0_DFP * x) * p(1:nrow, ii) - p(1:nrow, ii - 1)
-
-!   ans(1:nrow, ii + 1) = 2.0_DFP * r_ii * p(1:nrow, ii) &
-!                         + r_ii * ans(1:nrow, ii - 1) / (r_ii - 2.0_DFP)
-
-! END DO
+DO ii = 2, n
+  ans(1:nrow, ii + 1) = 4.0_DFP * d1(1:nrow, ii) &
+                        + 2.0_DFP * x * ans(1:nrow, ii) &
+                        - ans(1:nrow, ii - 1)
+END DO
 END PROCEDURE Chebyshev1LaplacianEvalAll2_
 
 !----------------------------------------------------------------------------
@@ -1325,49 +1347,14 @@ END PROCEDURE Chebyshev1LaplacianEvalAll2_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1LaplacianEval1
-! !
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: r_ii, p, p_1, p_2, ans_1, ans_2
-! !!
-! IF (n < 0) THEN
-!   RETURN
-! END IF
-! !!
-! p = 1.0_DFP
-! ans = 0.0_DFP
-! p_2 = p
-! ans_2 = ans
-! !!
-! IF (n < 1) THEN
-!   RETURN
-! END IF
-! !!
-! IF (n .EQ. 0_I4B) RETURN
-! !!
-! p = x
-! ans = 1.0_DFP
-! p_2 = p
-! ans_2 = ans
-! !!
-! IF (n .EQ. 1_I4B) RETURN
-! !!
-! p = 2.0_DFP * x**2 - 1.0_DFP
-! ans = 4.0_DFP * x
-! !!
-! DO ii = 3, n
-!   !!
-!   r_ii = REAL(ii, KIND=DFP)
-!   p_1 = p
-!   p = (2.0_DFP * x) * p - p_2
-!   p_2 = p_1
-!   !!
-!   ans_1 = ans
-!   ans = 2.0_DFP * r_ii * p_1 &
-!       & + r_ii * ans_2 / (r_ii - 2.0_DFP)
-!   ans_2 = ans_1
-!   !!
-! END DO
-! !!
+INTEGER(I4B) :: tsize
+REAL(DFP) :: temp(1:MAX(n, 0) + 1)
+
+ans = 0.0_DFP
+IF (n < 2) RETURN
+
+CALL Chebyshev1LaplacianEvalAll1_(n=n, x=x, ans=temp, tsize=tsize)
+ans = temp(n + 1)
 END PROCEDURE Chebyshev1LaplacianEval1
 
 !----------------------------------------------------------------------------
@@ -1375,50 +1362,15 @@ END PROCEDURE Chebyshev1LaplacianEval1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Chebyshev1LaplacianEval2
-! !!
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: r_ii
-! REAL(DFP), DIMENSION(SIZE(x)) :: p, p_1, p_2, ans_1, ans_2
-! !!
-! IF (n < 0) THEN
-!   RETURN
-! END IF
-! !!
-! p = 1.0_DFP
-! ans = 0.0_DFP
-! p_2 = p
-! ans_2 = ans
-! !!
-! IF (n < 1) THEN
-!   RETURN
-! END IF
-! !!
-! IF (n .EQ. 0_I4B) RETURN
-! !!
-! p = x
-! ans = 1.0_DFP
-! p_2 = p
-! ans_2 = ans
-! !!
-! IF (n .EQ. 1_I4B) RETURN
-! !!
-! p = 2.0_DFP * x**2 - 1.0_DFP
-! ans = 4.0_DFP * x
-! !!
-! DO ii = 3, n
-!   !!
-!   r_ii = REAL(ii, KIND=DFP)
-!   p_1 = p
-!   p = (2.0_DFP * x) * p - p_2
-!   p_2 = p_1
-!   !!
-!   ans_1 = ans
-!   ans = 2.0_DFP * r_ii * p_1 &
-!       & + r_ii * ans_2 / (r_ii - 2.0_DFP)
-!   ans_2 = ans_1
-!   !!
-! END DO
-! !!
+INTEGER(I4B) :: nrow, ncol
+REAL(DFP) :: temp(1:SIZE(x), 1:MAX(n, 0) + 1)
+
+ans = 0.0_DFP
+IF (n < 2) RETURN
+
+CALL Chebyshev1LaplacianEvalAll2_(n=n, x=x, ans=temp, nrow=nrow, &
+                                  ncol=ncol)
+ans = temp(:, n + 1)
 END PROCEDURE Chebyshev1LaplacianEval2
 
 !----------------------------------------------------------------------------

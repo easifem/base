@@ -135,8 +135,6 @@ website examples. This documentation change does not repair numerical routines.
   `faceOrder` describes boundary edges; in 3D, `edgeOrder` describes edges.
 - The two Lobatto `LeadingCoeff` implementations return the opposite endpoint
   signs for `n=0,1` from the signs in the evaluators. Examples use `n=2`.
-- `Chebyshev1NormSQRRatio` returns one for every degree, whereas the mathematical
-  ratio at degree zero is one half. Use the norm functions for that case.
 - Recursive node builders have fixed internal work arrays. Use positive orders
   no larger than 99; coordinate mapping helpers in that module are private.
 

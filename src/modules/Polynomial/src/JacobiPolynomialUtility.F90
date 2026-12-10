@@ -572,7 +572,13 @@ END INTERFACE
 ! The routine starts from the Gauss Jacobi matrix of size `n`. It then
 ! adds one row and column for the end point `a`.
 !
-! If `n < 1`, the routine returns without setting the outputs.
+! If `n = 0`, the matrix has one entry, `D(1) = a`. If `betaCoeff` is
+! present, `betaCoeff(0)` gets the weight integral.
+! If `n < 0`, the routine returns without setting the outputs.
+!
+! Changes:
+! - 2026-12-09: `n = 0` gives the one point matrix. Before, the routine
+!   returned without setting the outputs.
 !
 ! Formula:
 !   $$J_{i,i}=\alpha_{i-1},\quad J_{i,i+1}=\sqrt{\beta_i}$$
@@ -589,7 +595,7 @@ INTERFACE
     REAL(DFP), INTENT(IN) :: a
     !! the end point that is a node, either `-1` or `+1`
     INTEGER(I4B), INTENT(IN) :: n
-    !! number of interior nodes, `n >= 1`
+    !! number of interior nodes, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
     !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
@@ -623,10 +629,17 @@ END INTERFACE
 ! The weights include this factor. Nodes are in increasing order, and
 ! `wt(i)` belongs to `pt(i)`.
 !
+! If `n = 0`, the rule has one point. The node is `a`, and the weight
+! is the integral of the weight function.
+!
 ! @note
-! The routine needs the LAPACK95 package. Without it, it prints an error
-! message and returns no result.
+! For `n >= 1` the routine needs the LAPACK95 package. Without it, it
+! prints an error message and returns no result.
 ! @endnote
+!
+! Changes:
+! - 2026-12-09: `n = 0` gives the one point rule. Before, the result
+!   was undefined.
 !
 ! Formula:
 !   $$\int_{-1}^{1} f(x)(1-x)^{\alpha}(1+x)^{\beta}\,dx
@@ -635,6 +648,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/JacobiGaussRadauQuadrature_test_1.F90)
+! - [test 2](|base|Polynomial/examples/JacobiGaussRadauQuadrature_test_2.F90)
+!   one point rule, `n = 0`
 !
 ! See also: [[JacobiQuadrature]], [[JacobiJacobiRadauMatrix]]
 
@@ -643,7 +658,7 @@ INTERFACE
     REAL(DFP), INTENT(IN) :: a
     !! the end point that is a node, either `-1` or `+1`
     INTEGER(I4B), INTENT(IN) :: n
-    !! number of interior nodes, `n >= 1`
+    !! number of interior nodes, `n >= 0`
     REAL(DFP), INTENT(IN) :: alpha
     !! exponent of `(1-x)` in the weight
     REAL(DFP), INTENT(IN) :: beta
@@ -728,10 +743,17 @@ END INTERFACE
 ! The weights include this factor. Nodes are in increasing order, and
 ! `wt(i)` belongs to `pt(i)`.
 !
+! If `n < 0`, the routine prints an error with `ErrorMsg` and sets `pt`
+! and `wt` to zero.
+!
 ! @note
 ! The routine needs the LAPACK95 package. Without it, it prints an error
 ! message and returns no result.
 ! @endnote
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives an error. Before, the result was
+!   undefined.
 !
 ! Formula:
 !   $$\int_{-1}^{1} f(x)(1-x)^{\alpha}(1+x)^{\beta}\,dx
@@ -821,14 +843,22 @@ END INTERFACE
 !
 ! Nodes are in increasing order. `wt(i)` belongs to `pt(i)`.
 !
-! @note
-! For any other `quadType`, the routine does not set `pt` and `wt`.
-! @endnote
+! A Radau rule with `n = 1` has the end point as its only node. Its
+! weight is the integral of the weight function.
+!
+! The routine prints an error with `ErrorMsg` and sets `pt` and `wt` to
+! zero in two cases: `GaussLobatto` with `n < 2`, and any other
+! `quadType`.
 !
 ! @note
 ! The routine needs the LAPACK95 package. Without it, it prints an error
 ! message and returns no result.
 ! @endnote
+!
+! Changes:
+! - 2026-12-09: a Radau rule with `n = 1` gives the one point rule.
+!   `GaussLobatto` with `n < 2` and an unsupported `quadType` give an
+!   error. Before, the results were undefined.
 !
 ! Formula:
 !   $$\int_{-1}^{1} f(x)(1-x)^{\alpha}(1+x)^{\beta}\,dx
@@ -839,6 +869,9 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/JacobiQuadrature_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiQuadrature_test_2.F90)
 !   all four rules
+! - [test 3](|base|Polynomial/examples/JacobiQuadrature_test_3.F90)
+!   one point Radau rules, `GaussLobatto` with `n = 1` and an
+!   unsupported `quadType`
 !
 ! See also: [[JacobiGaussQuadrature]], [[JacobiGaussRadauQuadrature]],
 ! [[JacobiGaussLobattoQuadrature]]
@@ -848,7 +881,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: n
     !! number of quadrature points
     !! Gauss: `n >= 1`, the polynomial degree is `n`
-    !! GaussRadau, GaussRadauLeft and GaussRadauRight: `n >= 2`
+    !! GaussRadau, GaussRadauLeft and GaussRadauRight: `n >= 1`
     !! GaussLobatto: `n >= 2`
     REAL(DFP), INTENT(IN) :: alpha
     !! exponent of `(1-x)` in the weight
@@ -2265,10 +2298,12 @@ END INTERFACE JacobiGradientCoeff
 ! The nodes must be the points of a Jacobi quadrature rule, in the order
 ! that [[JacobiQuadrature]] returns them.
 ! The rule is `Gauss` or `GaussLobatto`, and `quadType` must name it.
+! For any other `quadType`, the routine returns a zero matrix. The
+! function is `PURE`, so it prints no error.
 !
-! @warning
-! For any other `quadType`, `ans` is not set.
-! @endwarning
+! Changes:
+! - 2026-12-09: an unsupported `quadType` gives a zero matrix. Before,
+!   `ans` was left undefined.
 !
 ! Returns:
 !   ans : REAL(DFP) - differentiation matrix `D`, indexed from 0 to `n`
@@ -2282,6 +2317,10 @@ END INTERFACE JacobiGradientCoeff
 ! - [test 1](|base|Polynomial/examples/JacobiDMatrix_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/JacobiDMatrix_test_2.F90)
 !   with `GaussLobatto` and `Gauss` nodes, and `alpha` not equal to `beta`
+! - [test 3](|base|Polynomial/examples/JacobiDMatrix_test_3.F90)
+!   `Gauss` points with `alpha` not equal to `beta`
+! - [test 4](|base|Polynomial/examples/JacobiDMatrix_test_4.F90)
+!   unsupported `quadType`
 !
 ! See also: [[JacobiQuadrature]]
 
@@ -2308,21 +2347,23 @@ END INTERFACE JacobiDMatrix
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivative of the degree `n` Jacobi polynomial at one
+!   point.
 !
-! This routine should return the second derivative of the Jacobi
-! polynomial of degree `n` at the point `x`.
+! Returns the second derivative of the Jacobi polynomial of degree `n`
+! at the point `x`.
+! For `n < 2`, the result is zero.
 !
-! @warning
-! The body of this routine is empty, so `ans` is never set.
-! Do not use it yet.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
-!   ans : REAL(DFP) - second derivative at `x`; currently undefined
+!   ans : REAL(DFP) - second derivative at `x`
 !
 ! Formula:
-!   $$p_n''(x)$$
+!   $$ \frac{d^2}{dx^2} P_n^{(\alpha,\beta)} =
+!   \frac{(n+\alpha+\beta+1)(n+\alpha+\beta+2)}{4}
+!   P_{n-2}^{(\alpha+2,\beta+2)} $$
 !
 ! Examples
 !
@@ -2354,22 +2395,23 @@ END INTERFACE JacobiLaplacianEval
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivative of the degree `n` Jacobi polynomial at many
+!   points.
 !
-! This routine should return the second derivative of the Jacobi
-! polynomial of degree `n` at every point of `x`.
+! Returns the second derivative of the Jacobi polynomial of degree `n`
+! at every point of `x`.
+! For `n < 2`, the result is zero.
 !
-! @warning
-! The body of this routine is empty, so `ans` is never set.
-! Do not use it yet.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
-!   ans : REAL(DFP) - second derivatives, `SIZE(ans) = SIZE(x)`;
-!   currently undefined
+!   ans : REAL(DFP) - second derivatives, `SIZE(ans) = SIZE(x)`
 !
 ! Formula:
-!   $$p_n''(x_i)$$
+!   $$ \frac{d^2}{dx^2} P_n^{(\alpha,\beta)} =
+!   \frac{(n+\alpha+\beta+1)(n+\alpha+\beta+2)}{4}
+!   P_{n-2}^{(\alpha+2,\beta+2)} $$
 !
 ! Examples
 !
@@ -2401,23 +2443,24 @@ END INTERFACE JacobiLaplacianEval
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of Jacobi polynomials of degree 0 to `n` at
+!   one point.
 !
-! This routine should return the second derivatives of all Jacobi
-! polynomials of degree 0 to `n` at the point `x`.
+! Returns the second derivatives of all Jacobi polynomials of degree
+! 0 to `n` at the point `x`.
 ! Entry `ans(j + 1)` belongs to the polynomial of degree `j`.
+! The entries of degree 0 and 1 are zero.
 !
-! @warning
-! The body of this routine is empty, so `ans` is never set.
-! Do not use it yet.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
-!   ans : REAL(DFP) - second derivatives, `SIZE(ans) = n + 1`;
-!   currently undefined
+!   ans : REAL(DFP) - second derivatives, `SIZE(ans) = n + 1`
 !
 ! Formula:
 !   $$ans_{j+1}=p_j''(x), \quad j=0,\ldots,n$$
+!   $$ p_j'' = \frac{(j+\alpha+\beta+1)(j+\alpha+\beta+2)}{4}
+!   P_{j-2}^{(\alpha+2,\beta+2)} $$
 !
 ! Examples
 !
@@ -2449,22 +2492,24 @@ END INTERFACE JacobiLaplacianEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of Jacobi polynomials of degree 0 to `n` at
+!   one point, into a given vector.
 !
-! This routine should fill the preallocated vector `ans`.
+! Fills the preallocated vector `ans`.
 ! It writes the second derivatives of all Jacobi polynomials of degree
 ! 0 to `n` at the point `x`.
 ! Entry `ans(j + 1)` belongs to the polynomial of degree `j`.
-! It never allocates `ans`.
+! The entries of degree 0 and 1 are zero.
+! The rest of `ans` is not changed.
+! If `n < 0`, `tsize` is 0.
 !
-! @warning
-! The body of this routine is empty. It writes neither `ans` nor
-! `tsize`.
-! Do not use it yet.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
 !   $$ans_{j+1}=p_j''(x), \quad j=0,\ldots,n$$
+!   $$ p_j'' = \frac{(j+\alpha+\beta+1)(j+\alpha+\beta+2)}{4}
+!   P_{j-2}^{(\alpha+2,\beta+2)} $$
 !
 ! Examples
 !
@@ -2490,7 +2535,7 @@ INTERFACE JacobiLaplacianEvalAll_
     !! second derivatives of the polynomials of degree 0 to `n` at `x`.
     !! `SIZE(ans)` must be at least `n + 1`.
     INTEGER(I4B), INTENT(OUT) :: tsize
-    !! number of entries written to `ans`, intended to be `n + 1`
+    !! number of entries written to `ans`, `n + 1`
   END SUBROUTINE JacobiLaplacianEvalAll1_
 END INTERFACE JacobiLaplacianEvalAll_
 
@@ -2500,24 +2545,25 @@ END INTERFACE JacobiLaplacianEvalAll_
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of Jacobi polynomials of degree 0 to `n` at
+!   many points.
 !
-! This routine should return the second derivatives of all Jacobi
-! polynomials of degree 0 to `n` at every point of `x`.
+! Returns the second derivatives of all Jacobi polynomials of degree
+! 0 to `n` at every point of `x`.
 ! Entry `ans(i, j + 1)` belongs to the point `x(i)` and the polynomial of
 ! degree `j`.
+! The columns of degree 0 and 1 are zero.
 !
-! @warning
-! The body of this routine is empty, so `ans` is never set.
-! Do not use it yet.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
-!   ans : REAL(DFP) - second derivatives, shape `(SIZE(x), n + 1)`;
-!   currently undefined
+!   ans : REAL(DFP) - second derivatives, shape `(SIZE(x), n + 1)`
 !
 ! Formula:
 !   $$ans_{i,j+1}=p_j''(x_i), \quad j=0,\ldots,n$$
+!   $$ p_j'' = \frac{(j+\alpha+\beta+1)(j+\alpha+\beta+2)}{4}
+!   P_{j-2}^{(\alpha+2,\beta+2)} $$
 !
 ! Examples
 !
@@ -2549,23 +2595,25 @@ END INTERFACE JacobiLaplacianEvalAll
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-10-30
-! summary: Reserved second derivative interface; currently unimplemented.
+! summary: Second derivatives of Jacobi polynomials of degree 0 to `n` at
+!   many points, into a given matrix.
 !
-! This routine should fill the preallocated matrix `ans`.
+! Fills the preallocated matrix `ans`.
 ! It writes the second derivatives of all Jacobi polynomials of degree
 ! 0 to `n` at every point of `x`.
 ! Entry `ans(i, j + 1)` belongs to the point `x(i)` and the polynomial of
 ! degree `j`.
-! It never allocates `ans`.
+! The columns of degree 0 and 1 are zero.
+! The rest of `ans` is not changed.
+! If `n < 0`, `nrow` and `ncol` are 0.
 !
-! @warning
-! The body of this routine is empty. It writes none of `ans`, `nrow`
-! and `ncol`.
-! Do not use it yet.
-! @endwarning
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
 !   $$ans_{i,j+1}=p_j''(x_i), \quad j=0,\ldots,n$$
+!   $$ p_j'' = \frac{(j+\alpha+\beta+1)(j+\alpha+\beta+2)}{4}
+!   P_{j-2}^{(\alpha+2,\beta+2)} $$
 !
 ! Examples
 !
@@ -2591,7 +2639,7 @@ INTERFACE JacobiLaplacianEvalAll_
     !! second derivatives, one row per point and one column per degree.
     !! `ans` needs at least `SIZE(x)` rows and `n + 1` columns.
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns written to `ans`, intended to be
+    !! number of rows and columns written to `ans`,
     !! `SIZE(x)` and `n + 1`
   END SUBROUTINE JacobiLaplacianEvalAll2_
 END INTERFACE JacobiLaplacianEvalAll_

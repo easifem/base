@@ -16,6 +16,7 @@
 !
 
 SUBMODULE(JacobiPolynomialUtility) Methods
+USE GlobalData, ONLY: stderr
 USE GlobalData, ONLY: stdout
 USE OrthogonalPolynomialUtility, ONLY: JacobiMatrix
 #ifdef USE_LAPACK95
@@ -292,7 +293,18 @@ END PROCEDURE JacobiGaussQuadrature
 MODULE PROCEDURE JacobiJacobiRadauMatrix
 REAL(DFP) :: avar, r1, r2, r3, ab, ab2
   !!
-IF (n .LT. 1) RETURN
+IF (n .LT. 0) RETURN
+
+! one point rule: the end point is the only node
+IF (n .EQ. 0) THEN
+  D(1) = a
+  IF (PRESENT(betaCoeff)) THEN
+    IF (SIZE(betaCoeff) .GT. 0) THEN
+      betaCoeff(0) = JacobiBeta(n=0_I4B, alpha=alpha, beta=beta)
+    END IF
+  END IF
+  RETURN
+END IF
   !!
 CALL JacobiJacobiMatrix(n=n, alpha=alpha, beta=beta, &
   & D=D, E=E, alphaCoeff=alphaCoeff, betaCoeff=betaCoeff)
@@ -324,6 +336,14 @@ MODULE PROCEDURE JacobiGaussRadauQuadrature
   !!
 REAL(DFP) :: beta0, Z(n + 1, n + 1), betaCoeff(0:n), pn(n + 1)
 INTEGER(I4B) :: ii
+  !!
+! one point rule: the node is the end point, the weight is the
+! integral of the weight function
+IF (n .EQ. 0) THEN
+  pt(1) = a
+  IF (PRESENT(wt)) wt(1) = JacobiBeta(n=0_I4B, alpha=alpha, beta=beta)
+  RETURN
+END IF
   !!
 CALL JacobiJacobiRadauMatrix(a=a, n=n, alpha=alpha, beta=beta, D=pt, &
   & E=pn, betaCoeff=betaCoeff)
@@ -403,6 +423,16 @@ MODULE PROCEDURE JacobiGaussLobattoQuadrature
   !!
 REAL(DFP) :: beta0, Z(n + 2, n + 2), betaCoeff(0:n + 1), pn(n + 2)
 INTEGER(I4B) :: ii
+  !!
+! a Lobatto rule has at least the two end points
+IF (n .LT. 0) THEN
+  pt = 0.0_DFP
+  IF (PRESENT(wt)) wt = 0.0_DFP
+  CALL ErrorMsg(msg="Gauss Lobatto rule needs n >= 0 (2 points)", &
+                routine="JacobiGaussLobattoQuadrature()", &
+                file=__FILE__, line=__LINE__, unitno=stderr)
+  RETURN
+END IF
   !!
 CALL JacobiJacobiLobattoMatrix(n=n, alpha=alpha, beta=beta, D=pt, &
   & E=pn, betaCoeff=betaCoeff)
@@ -486,6 +516,11 @@ CASE (qp%GaussLobatto)
   order = n - 2
   CALL JacobiGaussLobattoQuadrature(n=order, alpha=alpha, beta=beta, &
     & pt=pt, wt=wt)
+CASE DEFAULT
+  pt = 0.0_DFP
+  IF (PRESENT(wt)) wt = 0.0_DFP
+  CALL ErrorMsg(msg="unsupported quadType", routine="JacobiQuadrature()", &
+                file=__FILE__, line=__LINE__, unitno=stderr)
 END SELECT
 END PROCEDURE JacobiQuadrature
 
@@ -1263,6 +1298,9 @@ CASE (qp%GaussLobatto)
 CASE (qp%Gauss)
   CALL JacobiDMatrixG(n=n, alpha=alpha, beta=beta, x=x, quadType=quadType, &
     &  D=ans)
+CASE DEFAULT
+  ! the function is PURE, so it cannot report an error
+  ans = 0.0_DFP
 END SELECT
 END PROCEDURE JacobiDMatrix1
 
@@ -1404,6 +1442,16 @@ END SUBROUTINE JacobiDMatrixG
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLaplacianEval1
+REAL(DFP) :: ab
+
+! P''(n; a, b) = (n + a + b + 1)(n + a + b + 2) / 4 P(n-2; a+2, b+2)
+ans = 0.0_DFP
+IF (n < 2) RETURN
+
+ab = REAL(n, KIND=DFP) + alpha + beta
+ans = 0.25_DFP * (ab + 1.0_DFP) * (ab + 2.0_DFP) &
+      * JacobiEval(n=n - 2_I4B, alpha=alpha + 2.0_DFP, &
+                   beta=beta + 2.0_DFP, x=x)
 END PROCEDURE JacobiLaplacianEval1
 
 !----------------------------------------------------------------------------
@@ -1411,6 +1459,16 @@ END PROCEDURE JacobiLaplacianEval1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLaplacianEval2
+REAL(DFP) :: ab
+
+! P''(n; a, b) = (n + a + b + 1)(n + a + b + 2) / 4 P(n-2; a+2, b+2)
+ans = 0.0_DFP
+IF (n < 2) RETURN
+
+ab = REAL(n, KIND=DFP) + alpha + beta
+ans = 0.25_DFP * (ab + 1.0_DFP) * (ab + 2.0_DFP) &
+      * JacobiEval(n=n - 2_I4B, alpha=alpha + 2.0_DFP, &
+                   beta=beta + 2.0_DFP, x=x)
 END PROCEDURE JacobiLaplacianEval2
 
 !----------------------------------------------------------------------------
@@ -1418,6 +1476,9 @@ END PROCEDURE JacobiLaplacianEval2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLaplacianEvalAll1
+INTEGER(I4B) :: tsize
+CALL JacobiLaplacianEvalAll1_(n=n, alpha=alpha, beta=beta, x=x, ans=ans, &
+                              tsize=tsize)
 END PROCEDURE JacobiLaplacianEvalAll1
 
 !----------------------------------------------------------------------------
@@ -1425,6 +1486,9 @@ END PROCEDURE JacobiLaplacianEvalAll1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLaplacianEvalAll2
+INTEGER(I4B) :: nrow, ncol
+CALL JacobiLaplacianEvalAll2_(n=n, alpha=alpha, beta=beta, x=x, ans=ans, &
+                              nrow=nrow, ncol=ncol)
 END PROCEDURE JacobiLaplacianEvalAll2
 
 !----------------------------------------------------------------------------
@@ -1432,6 +1496,26 @@ END PROCEDURE JacobiLaplacianEvalAll2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLaplacianEvalAll1_
+INTEGER(I4B) :: ii, jj
+REAL(DFP) :: ab
+REAL(DFP) :: p(1:MAX(n - 1, 1))
+
+! P''(k; a, b) = (k + a + b + 1)(k + a + b + 2) / 4 P(k-2; a+2, b+2)
+! entry j is degree j-1
+tsize = 0
+IF (n < 0) RETURN
+
+tsize = n + 1
+ans(1:MIN(2, tsize)) = 0.0_DFP
+IF (n < 2) RETURN
+
+CALL JacobiEvalAll_(n=n - 2_I4B, alpha=alpha + 2.0_DFP, &
+                    beta=beta + 2.0_DFP, x=x, ans=p, tsize=jj)
+
+DO ii = 2, n
+  ab = REAL(ii, KIND=DFP) + alpha + beta
+  ans(ii + 1) = 0.25_DFP * (ab + 1.0_DFP) * (ab + 2.0_DFP) * p(ii - 1)
+END DO
 END PROCEDURE JacobiLaplacianEvalAll1_
 
 !----------------------------------------------------------------------------
@@ -1439,6 +1523,29 @@ END PROCEDURE JacobiLaplacianEvalAll1_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobiLaplacianEvalAll2_
+INTEGER(I4B) :: ii, jj, kk
+REAL(DFP) :: ab
+REAL(DFP) :: p(1:SIZE(x), 1:MAX(n - 1, 1))
+
+! P''(k; a, b) = (k + a + b + 1)(k + a + b + 2) / 4 P(k-2; a+2, b+2)
+! column j is degree j-1
+nrow = 0
+ncol = 0
+IF (n < 0) RETURN
+
+nrow = SIZE(x)
+ncol = n + 1
+ans(1:nrow, 1:MIN(2, ncol)) = 0.0_DFP
+IF (n < 2) RETURN
+
+CALL JacobiEvalAll_(n=n - 2_I4B, alpha=alpha + 2.0_DFP, &
+                    beta=beta + 2.0_DFP, x=x, ans=p, nrow=jj, ncol=kk)
+
+DO ii = 2, n
+  ab = REAL(ii, KIND=DFP) + alpha + beta
+  ans(1:nrow, ii + 1) = 0.25_DFP * (ab + 1.0_DFP) * (ab + 2.0_DFP) &
+                        * p(1:nrow, ii - 1)
+END DO
 END PROCEDURE JacobiLaplacianEvalAll2_
 
 END SUBMODULE Methods

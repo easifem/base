@@ -194,21 +194,26 @@ END INTERFACE
 ! recurrence `T_{j+1} = (A_j x + B_j) T_j - C_j T_{j-1}`.
 ! The arrays start at index zero.
 !
-! The routine sets `A` to 2, `B` to 0 and `C` to 1 at every index.
-! If `n` is not positive, it does nothing.
+! The values are:
 !
-! @note
-! `T_1 = x T_0`, so the value `A(0) = 2` does not give `T_1`.
-! Start the recurrence at `j = 1`, after setting `T_0` and `T_1`.
-! @endnote
+! - `A(0)` is 1, since `T_1 = x T_0`.
+! - `A(1:)` is 2.
+! - `B` is 0 and `C` is 1 at every index.
+!
+! With `T_{-1} = 0`, the recurrence gives `T_1` from index 0.
+! If `n` is not positive, the routine does nothing.
 !
 ! Formula:
 !   $$T_{j+1}=(A_j x+B_j)T_j-C_jT_{j-1}$$
+!
+! Changes:
+!   2026-12-09 - `A(0)` is 1; it was 2 before
 !
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/GetChebyshev1RecurrenceCoeff2_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/GetChebyshev1RecurrenceCoeff2_test_2.F90)
+! - [test 3](|base|Polynomial/examples/GetChebyshev1RecurrenceCoeff2_test_3.F90)
 !
 ! See also: [[GetChebyshev1RecurrenceCoeff]]
 
@@ -217,7 +222,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: n
     !! number of coefficients, use `n >= 1`
     REAL(DFP), INTENT(OUT) :: A(0:n - 1)
-    !! multiplier of `x`, size `n`; every entry is 2
+    !! multiplier of `x`, size `n`; `A(0)` is 1, the rest is 2
     REAL(DFP), INTENT(OUT) :: B(0:n - 1)
     !! constant term, size `n`; every entry is 0
     REAL(DFP), INTENT(OUT) :: C(0:n - 1)
@@ -361,17 +366,15 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Return the ratio of consecutive squared norms.
 !
-! The routine returns 1 for every `n`.
-! This is the exact ratio `h_{n+1} / h_n` for `n >= 1`.
-! For `n = 0` the exact ratio is `1/2`.
-!
-! @warning
-! For `n = 0` the result 1 differs from the exact ratio `1/2`. Use
-! [[Chebyshev1NormSQR]] or [[Chebyshev1NormSQR2]] when this matters.
-! @endwarning
+! The routine returns `h_{n+1} / h_n`.
+! The result is `1/2` for `n = 0`, since `h_0 = pi` and `h_1 = pi/2`.
+! The result is 1 for `n >= 1`.
 !
 ! Returns:
-!   ans : REAL(DFP) - the value 1
+!   ans : REAL(DFP) - the ratio, `1/2` for `n = 0` and 1 otherwise
+!
+! Changes:
+!   2026-12-09 - returns `1/2` for `n = 0`; it returned 1 before
 !
 ! Formula:
 !   $$r_n=h_{n+1}/h_n$$
@@ -380,6 +383,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/Chebyshev1NormSQRRatio_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/Chebyshev1NormSQRRatio_test_2.F90)
+! - [test 3](|base|Polynomial/examples/Chebyshev1NormSQRRatio_test_3.F90)
 !
 ! See also: [[Chebyshev1NormSQR]]
 
@@ -388,7 +392,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: n
     !! polynomial degree, use `n >= 0`
     REAL(DFP) :: ans
-    !! ratio of squared norms, always 1
+    !! ratio of squared norms `h_{n+1} / h_n`
   END FUNCTION Chebyshev1NormSQRRatio
 END INTERFACE
 
@@ -524,6 +528,13 @@ END INTERFACE
 !
 ! The weights include the weight function of the family.
 ! The weight `wt(i)` belongs to the node `pt(i)`.
+! The fixed endpoint has the weight `pi/(2n+1)`.
+! All other nodes have the weight `2*pi/(2n+1)`.
+! The weights sum to `pi`.
+!
+! Changes:
+! - 2026-12-09: fixed the weights; they were half the correct value,
+!   and the halved weight was always `wt(1)`.
 !
 ! Formula:
 ! $$\int_{-1}^{1} f(x)w(x)\,dx\simeq\sum_i w_i f(x_i)$$
@@ -534,6 +545,8 @@ END INTERFACE
 !   with `a = -1`
 ! - [test 2](|base|Polynomial/examples/Chebyshev1GaussRadauQuadrature_test_2.F90)
 !   with `a = 1`
+! - [test 3](|base|Polynomial/examples/Chebyshev1GaussRadauQuadrature_test_3.F90)
+!   exact weights with `a = -1`
 !
 ! See also: [[Chebyshev1Quadrature]], [[Chebyshev1JacobiRadauMatrix]]
 
@@ -603,6 +616,13 @@ END INTERFACE
 ! The nodes increase from -1 to +1. Both endpoints are nodes.
 ! The weights include the weight function of the family.
 ! The weight `wt(i)` belongs to the node `pt(i)`.
+!
+! For `n < 0`, the routine prints an error with `ErrorMsg` and sets
+! `pt` and `wt` to zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives an error and zero output. Before, it
+!   divided by zero and gave NaN and infinity.
 !
 ! Formula:
 ! $$\int_{-1}^{1} f(x)w(x)\,dx\simeq\sum_i w_i f(x_i)$$
@@ -676,10 +696,23 @@ END INTERFACE
 ! - `GaussLobatto`: `n` nodes. The first is -1 and the last is +1.
 !
 ! The constant `GaussRadau` selects the same rule as `GaussRadauLeft`.
+! For any other `quadType`, the routine prints an error with `ErrorMsg`
+! and sets `pt` and `wt` to zero.
 !
 ! If `onlyInside` is true, the routine leaves out the endpoints of the
 ! Radau and Lobatto rules. It still returns `n` nodes, all inside the
 ! interval. This option has no effect on `Gauss`.
+! The argument `wt` is optional for every rule.
+!
+! `GaussLobatto` needs `n >= 2`, unless `onlyInside` is true.
+! For `n < 2`, the routine prints an error and sets `pt` and `wt` to
+! zero.
+!
+! Changes:
+! - 2026-12-09: an unsupported `quadType` gives an error and zero
+!   output. Before, `pt` and `wt` were left undefined.
+! - 2026-12-09: `GaussLobatto` with `n < 2` gives an error and zero
+!   output. Before, `n = 1` gave NaN and infinity.
 !
 ! Formula:
 ! $$\int_{-1}^{1} f(x)w(x)\,dx\simeq\sum_i w_i f(x_i)$$
@@ -688,6 +721,12 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/Chebyshev1Quadrature_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/Chebyshev1Quadrature_test_2.F90)
+! - [test 3](|base|Polynomial/examples/Chebyshev1Quadrature_test_3.F90)
+!   `onlyInside` without `wt`
+! - [test 4](|base|Polynomial/examples/Chebyshev1Quadrature_test_4.F90)
+!   unsupported `quadType`
+! - [test 5](|base|Polynomial/examples/Chebyshev1Quadrature_test_5.F90)
+!   `GaussLobatto` with one point
 !
 ! See also: [[Chebyshev1GaussQuadrature]],
 ! [[Chebyshev1GaussRadauQuadrature]], [[Chebyshev1GaussLobattoQuadrature]]
@@ -1158,9 +1197,10 @@ END INTERFACE Chebyshev1GradientEvalAll_
 ! Returns the first derivative of the Chebyshev polynomial `T_n` at
 ! the point `x`. The result is zero for `n = 0`.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - first derivative of `T_n` at `x`
@@ -1171,6 +1211,8 @@ END INTERFACE Chebyshev1GradientEvalAll_
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/Chebyshev1GradientEval_test_1.F90)
+! - [test 2](|base|Polynomial/examples/Chebyshev1GradientEval_test_2.F90)
+!   negative `n`
 !
 ! See also: [[Chebyshev1GradientEval2]]
 
@@ -1196,9 +1238,10 @@ END INTERFACE Chebyshev1GradientEval
 ! Returns the first derivative of the Chebyshev polynomial `T_n` at
 ! every point of `x`. Entry `i` of `ans` belongs to `x(i)`.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - first derivatives, `SIZE(x)` entries
@@ -1209,6 +1252,8 @@ END INTERFACE Chebyshev1GradientEval
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/Chebyshev1GradientEval_test_1.F90)
+! - [test 2](|base|Polynomial/examples/Chebyshev1GradientEval_test_2.F90)
+!   negative `n`
 !
 ! See also: [[Chebyshev1GradientEval1]]
 
@@ -1234,9 +1279,10 @@ END INTERFACE Chebyshev1GradientEval
 ! Returns the sum of `coeff(j) * T_j(x)` for `j = 0` to `n`.
 ! The coefficient `coeff(j)` multiplies `T_j`.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - value of the expansion at `x`
@@ -1277,9 +1323,10 @@ END INTERFACE Chebyshev1EvalSum
 ! The coefficient `coeff(j)` multiplies `T_j`.
 ! Entry `i` of `ans` belongs to `x(i)`.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - values of the expansion, `SIZE(x)` entries
@@ -1318,9 +1365,10 @@ END INTERFACE Chebyshev1EvalSum
 ! Returns the first derivative of the sum of `coeff(j) * T_j` at the
 ! point `x`. The coefficient `coeff(j)` multiplies `T_j`.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - first derivative of the expansion at `x`
@@ -1360,9 +1408,10 @@ END INTERFACE Chebyshev1GradientEvalSum
 ! every point of `x`. The coefficient `coeff(j)` multiplies `T_j`.
 ! Entry `i` of `ans` belongs to `x(i)`.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! Returns:
 !   ans : REAL(DFP) - first derivatives, `SIZE(x)` entries
@@ -1405,9 +1454,10 @@ END INTERFACE Chebyshev1GradientEvalSum
 ! If `k = 0`, the result is the expansion itself.
 ! If `k > n`, the result is zero.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! @note
 ! Use `k >= 0`. The routine does not check `k`.
@@ -1455,9 +1505,10 @@ END INTERFACE Chebyshev1GradientEvalSum
 ! If `k = 0`, the result is the expansion itself.
 ! If `k > n`, the result is zero.
 !
-! @note
-! If `n < 0`, the routine does not set `ans`. Use `n >= 0`.
-! @endnote
+! If `n < 0`, the result is zero.
+!
+! Changes:
+! - 2026-12-09: `n < 0` gives zero. Before, `ans` was not set.
 !
 ! @note
 ! Use `k >= 0`. The routine does not check `k`.
@@ -1559,8 +1610,15 @@ END INTERFACE Chebyshev1Transform
 ! If `quadType` is Gauss Lobatto and there are `n + 1` points, the
 ! last coefficient uses the norm `pi` instead.
 !
+! The number of points is `SIZE(coeff)`. The routine uses only the
+! first `SIZE(coeff)` entries of `x` and `w`, so they can be longer.
+!
 ! The routine writes only the first `tsize` entries of `ans`.
 ! The rest of `ans` stays unchanged.
+!
+! Changes:
+! - 2026-12-09: an `x` longer than `coeff` is allowed. Before, it
+!   wrote past the end of the work array.
 !
 ! Formula:
 !   $$ans_j=\frac{1}{\|T_j\|^2}\sum_k w_k f_k T_j(x_k)$$
@@ -1568,6 +1626,8 @@ END INTERFACE Chebyshev1Transform
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/Chebyshev1Transform__test_1.F90)
+! - [test 6](|base|Polynomial/examples/Chebyshev1Transform__test_6.F90)
+!   `x` and `w` longer than `coeff`
 !
 ! See also: [[Chebyshev1Transform1]]
 
@@ -1579,7 +1639,7 @@ INTERFACE Chebyshev1Transform_
     REAL(DFP), INTENT(IN) :: coeff(0:)
     !! function values at the quadrature points
     REAL(DFP), INTENT(IN) :: x(0:)
-    !! quadrature points, exactly `SIZE(coeff)` entries
+    !! quadrature points, at least `SIZE(coeff)` entries
     REAL(DFP), INTENT(IN) :: w(0:)
     !! quadrature weights, at least `SIZE(coeff)` entries
     INTEGER(I4B), INTENT(IN) :: quadType
@@ -1752,25 +1812,27 @@ END INTERFACE Chebyshev1Transform_
 ! of `T_j`.
 !
 ! The caller passes no points or weights. The routine uses cosine sums.
-! It assumes that the points decrease from +1 to -1.
+! The points are those of [[Chebyshev1Quadrature]]. They increase from
+! -1 to +1.
 !
-! @note
-! [[Chebyshev1Quadrature]] returns the points in the opposite order.
-! With that order, the odd coefficients have the wrong sign.
-! @endnote
-!
-! The routine accepts only `Gauss` and `GaussLobatto`. The `Gauss`
-! formula needs `n + 1` points. The `GaussLobatto` formula applies when
-! there are exactly `n + 1` points. Otherwise the routine uses the
-! `Gauss` formula.
+! The routine accepts only `Gauss` and `GaussLobatto`. The number of
+! points is `SIZE(coeff)`, and it must be at least `n + 1`.
+! `GaussLobatto` needs at least two points.
+! For any other `quadType`, the result is zero. The function is `PURE`,
+! so it prints no error.
 !
 ! `coeff` holds function values at the points, not modal coefficients.
 !
-! @warning
-! For the `Gauss` formula, the routine sums into `ans(0)` without
-! setting it first. The result can be wrong. Use [[Chebyshev1Transform1]]
-! when you need a safe result.
-! @endwarning
+! Changes:
+! - 2026-12-09: both formulas use `SIZE(coeff)` points. Before, they
+!   assumed `n + 1` points. Other values of `quadType` now give zero.
+!   Before, they used the `Gauss` formula.
+! - 2026-12-09: `ans(0)` is now set to zero before the `Gauss` sums.
+! - 2026-12-09: the `GaussLobatto` sum no longer counts the last point
+!   twice.
+! - 2026-12-09: the odd coefficients have the right sign for the points
+!   of [[Chebyshev1Quadrature]]. Before, the routine assumed decreasing
+!   points and negated them.
 !
 ! Returns:
 !   ans : REAL(DFP) - modal coefficients, `ans(j)` multiplies `T_j`
@@ -1787,9 +1849,9 @@ END INTERFACE Chebyshev1Transform_
 INTERFACE Chebyshev1Transform
   MODULE PURE FUNCTION Chebyshev1Transform2(n, coeff, quadType) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-    !! highest polynomial degree, `n >= 1`
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! function values at the quadrature points
+    !! function values at the quadrature points, at least `n + 1`
     INTEGER(I4B), INTENT(IN) :: quadType
     !! quadrature type, `Gauss` or `GaussLobatto`
     REAL(DFP) :: ans(0:n)
@@ -1810,30 +1872,32 @@ END INTERFACE Chebyshev1Transform
 ! of `T_j`.
 !
 ! The caller passes no points or weights. The routine uses cosine sums.
-! It assumes that the points decrease from +1 to -1.
+! The points are those of [[Chebyshev1Quadrature]]. They increase from
+! -1 to +1.
 !
-! @note
-! [[Chebyshev1Quadrature]] returns the points in the opposite order.
-! With that order, the odd coefficients have the wrong sign.
-! @endnote
-!
-! The routine accepts only `Gauss` and `GaussLobatto`. The `Gauss`
-! formula needs `n + 1` points. The `GaussLobatto` formula applies when
-! there are exactly `n + 1` points. Otherwise the routine uses the
-! `Gauss` formula.
+! The routine accepts only `Gauss` and `GaussLobatto`. The number of
+! points is `SIZE(coeff)`, and it must be at least `n + 1`.
+! `GaussLobatto` needs at least two points.
+! For any other `quadType`, `ans(0:n)` is zero. The routine is `PURE`,
+! so it prints no error.
 !
 ! `coeff` holds function values at the points, not modal coefficients.
 !
-! The routine writes `n + 1` entries of `ans` and returns the count in
-! `tsize`.
+! The routine writes `ans(0:n)` and returns the count `n + 1` in
+! `tsize`. It does not change the rest of `ans`.
 !
-! @warning
-! For the `Gauss` formula, the routine adds to the old value of `ans(0)`.
-! Set `ans(0)` to zero before the call.
-!
-! The routine also sets `ans(n + 1)` to zero, so `ans` needs `n + 2`
-! entries.
-! @endwarning
+! Changes:
+! - 2026-12-09: both formulas use `SIZE(coeff)` points. Before, they
+!   assumed `n + 1` points. Other values of `quadType` now give zero.
+!   Before, they used the `Gauss` formula.
+! - 2026-12-09: clears `ans(0:n)` before the sums. Before, it cleared
+!   `ans(1:n+1)`, so `ans(0)` kept its old value and `ans(n+1)` was
+!   written.
+! - 2026-12-09: the `GaussLobatto` sum no longer counts the last point
+!   twice.
+! - 2026-12-09: the odd coefficients have the right sign for the points
+!   of [[Chebyshev1Quadrature]]. Before, the routine assumed decreasing
+!   points and negated them.
 !
 ! Formula:
 !   $$ans_j=\frac{1}{\|T_j\|^2}\sum_k w_k f_k T_j(x_k)$$
@@ -1841,15 +1905,18 @@ END INTERFACE Chebyshev1Transform
 ! Examples
 !
 ! - [test 3](|base|Polynomial/examples/Chebyshev1Transform__test_3.F90)
+! - [test 4](|base|Polynomial/examples/Chebyshev1Transform__test_4.F90)
+! - [test 5](|base|Polynomial/examples/Chebyshev1Transform__test_5.F90)
+!   more points than `n + 1`, `n = 0` and a Radau type
 !
 ! See also: [[Chebyshev1Transform2]]
 
 INTERFACE Chebyshev1Transform_
   MODULE PURE SUBROUTINE Chebyshev1Transform2_(n, coeff, quadType, ans, tsize)
     INTEGER(I4B), INTENT(IN) :: n
-    !! highest polynomial degree, `n >= 1`
+    !! highest polynomial degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: coeff(0:)
-    !! function values at the quadrature points
+    !! function values at the quadrature points, at least `n + 1`
     INTEGER(I4B), INTENT(IN) :: quadType
     !! quadrature type, `Gauss` or `GaussLobatto`
     REAL(DFP), INTENT(INOUT) :: ans(0:)
@@ -1949,6 +2016,10 @@ END INTERFACE Chebyshev1InvTransform
 ! The last entry of the result is zero, because the derivative has
 ! degree `n - 1`.
 !
+! Changes:
+! - 2026-12-09: for `n = 1` the result is the full derivative. Before,
+!   `ans(0)` was halved twice.
+!
 ! Returns:
 !   ans : REAL(DFP) - derivative coefficients, `ans(j)` multiplies `T_j`
 !
@@ -1960,6 +2031,8 @@ END INTERFACE Chebyshev1InvTransform
 ! - [test 1](|base|Polynomial/examples/Chebyshev1GradientCoeff_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/Chebyshev1GradientCoeff_test_2.F90)
 !   with `n = 0`, `n = 1` and `n = 5`
+! - [test 3](|base|Polynomial/examples/Chebyshev1GradientCoeff_test_3.F90)
+!   with `n = 1` and `n = 2`
 !
 ! See also: [[Chebyshev1Transform1]]
 
@@ -1989,10 +2062,16 @@ END INTERFACE Chebyshev1GradientCoeff
 !
 ! Pass the points in the order the quadrature routine returns them.
 ! The routine accepts only `Gauss` and `GaussLobatto`.
+! For any other `quadType`, it returns a zero matrix. The function is
+! `PURE`, so it prints no error.
 !
-! @warning
-! For any other `quadType`, the routine does not set `ans`.
-! @endwarning
+! For `n = 0` there is one point, so the result is the zero matrix.
+!
+! Changes:
+! - 2026-12-09: an unsupported `quadType` gives a zero matrix. Before,
+!   `ans` was left undefined.
+! - 2026-12-09: `GaussLobatto` with `n = 0` gives zero. Before, it
+!   divided by zero.
 !
 ! Returns:
 !   ans : REAL(DFP) - derivative matrix, `n + 1` rows and columns
@@ -2005,6 +2084,10 @@ END INTERFACE Chebyshev1GradientCoeff
 ! - [test 1](|base|Polynomial/examples/Chebyshev1DMatrix_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/Chebyshev1DMatrix_test_2.F90)
 !   with Gauss and Gauss Lobatto points
+! - [test 3](|base|Polynomial/examples/Chebyshev1DMatrix_test_3.F90)
+!   unsupported `quadType`
+! - [test 4](|base|Polynomial/examples/Chebyshev1DMatrix_test_4.F90)
+!   `GaussLobatto` with one point
 !
 ! See also: [[Chebyshev1DMatEvenOdd1]]
 
@@ -2012,7 +2095,7 @@ INTERFACE Chebyshev1DMatrix
   MODULE PURE FUNCTION Chebyshev1DMatrix1(n, x, quadType) &
     & RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n
-      !! interpolation degree, `n >= 1`
+      !! interpolation degree, `n >= 0`
     REAL(DFP), INTENT(IN) :: x(0:n)
       !! quadrature points, `n + 1` entries
     INTEGER(I4B), INTENT(IN) :: quadType
@@ -2078,9 +2161,11 @@ END INTERFACE Chebyshev1DMatEvenOdd
 ! Returns the second derivatives of `T_0` to `T_n` at the point `x`.
 ! Entry `j + 1` of the result is the second derivative of `T_j`.
 !
-! @warning
-! The routine has no implementation yet. It leaves the result undefined.
-! @endwarning
+! The routine differentiates the three-term recurrence twice.
+! The second derivatives of `T_0` and `T_1` are zero.
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP) - second derivatives, `n + 1` entries
@@ -2121,10 +2206,12 @@ END INTERFACE Chebyshev1LaplacianEvalAll
 ! The routine writes `n + 1` entries and returns the count in `tsize`.
 ! It does not touch the other entries of `ans`.
 !
-! @warning
-! The routine has no implementation yet. It sets neither `ans` nor
-! `tsize`.
-! @endwarning
+! The routine differentiates the three-term recurrence twice.
+! The second derivatives of `T_0` and `T_1` are zero.
+! If `n < 0`, `tsize` is 0.
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
 !   $$ans_{j+1}=T_j''(x), \quad j=0,\ldots,n$$
@@ -2163,9 +2250,11 @@ END INTERFACE Chebyshev1LaplacianEvalAll_
 ! Row `i` belongs to the point `x(i)`.
 ! Column `j + 1` belongs to the polynomial `T_j`.
 !
-! @warning
-! The routine has no implementation yet. It leaves the result undefined.
-! @endwarning
+! The routine differentiates the three-term recurrence twice.
+! The second derivatives of `T_0` and `T_1` are zero.
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP) - second derivatives, size `SIZE(x)` by `n + 1`
@@ -2207,10 +2296,12 @@ END INTERFACE Chebyshev1LaplacianEvalAll
 ! The routine returns the size of the block it wrote in `nrow` and
 ! `ncol`. It does not touch the other entries of `ans`.
 !
-! @warning
-! The routine has no implementation yet. It does not set `ans`, `nrow`
-! or `ncol`.
-! @endwarning
+! The routine differentiates the three-term recurrence twice.
+! The second derivatives of `T_0` and `T_1` are zero.
+! If `n < 0`, `nrow` and `ncol` are 0.
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Formula:
 !   $$ans_{i,j+1}=T_j''(x_i), \quad j=0,\ldots,n$$
@@ -2250,9 +2341,11 @@ END INTERFACE Chebyshev1LaplacianEvalAll_
 ! Returns the second derivative of the Chebyshev polynomial `T_n` at
 ! the point `x`.
 !
-! @warning
-! The routine has no implementation yet. It leaves the result undefined.
-! @endwarning
+! The routine differentiates the three-term recurrence twice.
+! The second derivatives of `T_0` and `T_1` are zero.
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP) - second derivative of `T_n` at `x`
@@ -2291,9 +2384,11 @@ END INTERFACE Chebyshev1LaplacianEval
 ! Returns the second derivative of the Chebyshev polynomial `T_n` at
 ! every point of `x`. Entry `i` of the result belongs to `x(i)`.
 !
-! @warning
-! The routine has no implementation yet. It leaves the result undefined.
-! @endwarning
+! The routine differentiates the three-term recurrence twice.
+! The second derivatives of `T_0` and `T_1` are zero.
+!
+! Changes:
+! - 2026-12-09: implemented; the body was empty before.
 !
 ! Returns:
 !   ans : REAL(DFP) - second derivatives, `SIZE(x)` entries

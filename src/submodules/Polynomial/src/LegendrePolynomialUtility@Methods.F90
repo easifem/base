@@ -353,52 +353,58 @@ ELSE
 END IF
 
 SELECT CASE (QuadType)
-CASE (qp%Gauss)
+CASE (qp%Gauss, qp%GaussLegendre)
 
   order = n
   CALL LegendreGaussQuadrature(n=order, pt=pt, wt=wt)
 
-CASE (qp%GaussRadau, qp%GaussRadauLeft)
+CASE (qp%GaussRadau, qp%GaussRadauLeft, qp%GaussLegendreRadau, &
+      qp%GaussLegendreRadauLeft)
 
   IF (inside) THEN
     order = n
     ALLOCATE (p(n + 1), w(n + 1))
     CALL LegendreGaussRadauQuadrature(a=left, n=order, pt=p, wt=w)
     pt = p(2:)
-    wt = w(2:)
+    IF (PRESENT(wt)) wt = w(2:)
     DEALLOCATE (p, w)
   ELSE
     order = n - 1
     CALL LegendreGaussRadauQuadrature(a=left, n=order, pt=pt, wt=wt)
   END IF
 
-CASE (qp%GaussRadauRight)
+CASE (qp%GaussRadauRight, qp%GaussLegendreRadauRight)
 
   IF (inside) THEN
     order = n
     ALLOCATE (p(n + 1), w(n + 1))
     CALL LegendreGaussRadauQuadrature(a=right, n=order, pt=p, wt=w)
     pt = p(1:n)
-    wt = w(1:n)
+    IF (PRESENT(wt)) wt = w(1:n)
   ELSE
     order = n - 1
     CALL LegendreGaussRadauQuadrature(a=right, n=order, pt=pt, wt=wt)
   END IF
 
-CASE (qp%GaussLobatto)
+CASE (qp%GaussLobatto, qp%GaussLegendreLobatto)
 
   IF (inside) THEN
     order = n
     ALLOCATE (p(n + 2), w(n + 2))
     CALL LegendreGaussLobattoQuadrature(n=order, pt=p, wt=w)
     pt = p(2:n + 1)
-    wt = w(2:n + 1)
+    IF (PRESENT(wt)) wt = w(2:n + 1)
   ELSE
     order = n - 2
     CALL LegendreGaussLobattoQuadrature(n=order, pt=pt, wt=wt)
   END IF
 
 CASE DEFAULT
+  pt = 0.0_DFP
+  IF (PRESENT(wt)) wt = 0.0_DFP
+  CALL ErrorMsg(msg="unsupported quadType", &
+                routine="LegendreQuadrature()", &
+                file=__FILE__, line=__LINE__, unitno=stderr)
 END SELECT
 END PROCEDURE LegendreQuadrature
 
@@ -713,12 +719,12 @@ REAL(DFP) :: r_ii
 REAL(DFP) :: p, p_1, p_2
 REAL(DFP) :: ans_1, ans_2
 
+ans = 0.0_DFP
 IF (n < 0) THEN
   RETURN
 END IF
 
 p = 1.0_DFP
-ans = 0.0_DFP
 p_2 = p
 ans_2 = ans
 
@@ -760,12 +766,12 @@ REAL(DFP) :: r_ii
 REAL(DFP), DIMENSION(SIZE(x)) :: p, p_1, p_2
 REAL(DFP), DIMENSION(SIZE(x)) :: ans_1, ans_2
 
+ans = 0.0_DFP
 IF (n < 0) THEN
   RETURN
 END IF
 
 p = 1.0_DFP
-ans = 0.0_DFP
 p_2 = p
 ans_2 = ans
 
@@ -805,6 +811,7 @@ REAL(DFP) :: t, b1, b2
 INTEGER(I4B) :: j
 REAL(DFP) :: i
 
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 
 b1 = 0.0_DFP
@@ -830,6 +837,7 @@ REAL(DFP), DIMENSION(SIZE(x)) :: t, b1, b2
 INTEGER(I4B) :: j
 REAL(DFP) :: i
 
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 
 b1 = 0.0_DFP
@@ -855,6 +863,7 @@ REAL(DFP) :: t, b1, b2
 INTEGER(I4B) :: j
 REAL(DFP) :: i
 
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 
 b1 = 0
@@ -878,6 +887,7 @@ REAL(DFP), DIMENSION(SIZE(x)) :: t, b1, b2
 INTEGER(I4B) :: j
 REAL(DFP) :: i
 
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 
 b1 = 0
@@ -902,6 +912,7 @@ REAL(DFP) :: s, A1, A2
 INTEGER(I4B) :: j
 REAL(DFP) :: i
 
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 
 b1 = 0
@@ -933,6 +944,7 @@ REAL(DFP) :: s, A2
 INTEGER(I4B) :: j
 REAL(DFP) :: i
 
+ans = 0.0_DFP
 IF (n .LT. 0) RETURN
 
 b1 = 0
@@ -1085,6 +1097,8 @@ CASE (qp%GaussLobatto)
 CASE (qp%Gauss)
   CALL LegendreDMatrixG2(n=n, x=x, D=ans)
 CASE DEFAULT
+  ! the function is PURE, so it cannot report an error
+  ans = 0.0_DFP
 END SELECT
 END PROCEDURE LegendreDMatrix1
 
@@ -1269,34 +1283,20 @@ END PROCEDURE LegendreLaplacianEvalAll1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LegendreLaplacianEvalAll1_
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: r_ii
-! REAL(DFP) :: p(1:n + 1)
+INTEGER(I4B) :: ii
+REAL(DFP) :: d1(1:n + 1)
 
-! tsize = 0
+! P''(k) = (2k - 1) P'(k-1) + P''(k-2); entry j is degree j-1
+tsize = 0
+IF (n < 0) RETURN
 
-! IF (n < 0) RETURN
+CALL LegendreGradientEvalAll1_(n=n, x=x, ans=d1, tsize=tsize)
 
-! tsize = n + 1
-! p(1) = 1.0_DFP
-! ans(1) = 0.0_DFP
+ans(1:MIN(2, tsize)) = 0.0_DFP
 
-! IF (n < 1) RETURN
-
-! p(2) = x
-! ans(2) = 1.0_DFP
-
-! DO ii = 2, n
-!   r_ii = REAL(ii, KIND=DFP)
-
-!   p(ii + 1) = ((2.0_DFP * r_ii - 1) * x * p(ii) &
-!               & - (r_ii - 1.0_DFP) * p(ii - 1)) &
-!               & / r_ii
-
-!   ans(ii + 1) = (2.0_DFP * r_ii - 1.0_DFP) * p(ii) + ans(ii - 1)
-
-! END DO
-
+DO ii = 2, n
+  ans(ii + 1) = REAL(2 * ii - 1, KIND=DFP) * d1(ii) + ans(ii - 1)
+END DO
 END PROCEDURE LegendreLaplacianEvalAll1_
 
 !----------------------------------------------------------------------------
@@ -1313,38 +1313,22 @@ END PROCEDURE LegendreLaplacianEvalAll2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LegendreLaplacianEvalAll2_
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: r_ii
-! REAL(DFP) :: p(1:SIZE(x), 1:n + 1)
+INTEGER(I4B) :: ii
+REAL(DFP) :: d1(1:SIZE(x), 1:n + 1)
 
-! nrow = 0; ncol = 0
+! P''(k) = (2k - 1) P'(k-1) + P''(k-2); column j is degree j-1
+nrow = 0
+ncol = 0
+IF (n < 0) RETURN
 
-! IF (n < 0) RETURN
+CALL LegendreGradientEvalAll2_(n=n, x=x, ans=d1, nrow=nrow, ncol=ncol)
 
-! nrow = SIZE(x)
-! ncol = n + 1
+ans(1:nrow, 1:MIN(2, ncol)) = 0.0_DFP
 
-! p(1:nrow, 1) = 1.0_DFP
-! ans(1:nrow, 1) = 0.0_DFP
-
-! IF (n < 1) RETURN
-
-! p(1:nrow, 2) = x
-! ans(1:nrow, 2) = 1.0_DFP
-
-! DO ii = 2, n
-
-!   r_ii = REAL(ii, KIND=DFP)
-
-!   p(1:nrow, ii + 1) = ((2.0_DFP * r_ii - 1) * x * p(1:nrow, ii) &
-!                        - (r_ii - 1.0_DFP) * p(1:nrow, ii - 1)) &
-!                       / r_ii
-
-!   ans(1:nrow, ii + 1) = (2.0_DFP * r_ii - 1.0_DFP) * p(1:nrow, ii) &
-!                         + ans(1:nrow, ii - 1)
-
-! END DO
-
+DO ii = 2, n
+  ans(1:nrow, ii + 1) = REAL(2 * ii - 1, KIND=DFP) * d1(1:nrow, ii) &
+                        + ans(1:nrow, ii - 1)
+END DO
 END PROCEDURE LegendreLaplacianEvalAll2_
 
 !----------------------------------------------------------------------------
@@ -1352,45 +1336,14 @@ END PROCEDURE LegendreLaplacianEvalAll2_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LegendreLaplacianEval1
+INTEGER(I4B) :: tsize
+REAL(DFP) :: temp(1:MAX(n, 0) + 1)
 
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: r_ii
-! REAL(DFP) :: p, p_1, p_2
-! REAL(DFP) :: ans_1, ans_2
+ans = 0.0_DFP
+IF (n < 2) RETURN
 
-! IF (n < 0) THEN
-!   RETURN
-! END IF
-
-! p = 1.0_DFP
-! ans = 0.0_DFP
-! p_2 = p
-! ans_2 = ans
-
-! IF (n < 1) THEN
-!   RETURN
-! END IF
-
-! p = x
-! ans = 1.0_DFP
-
-! DO ii = 2, n
-
-!   r_ii = REAL(ii, KIND=DFP)
-
-!   p_1 = p
-
-!   p = ((2.0_DFP * r_ii - 1) * x * p &
-!               & - (r_ii - 1.0_DFP) * p_2) &
-!               & / r_ii
-
-!   p_2 = p_1
-
-!   ans_1 = ans
-!   ans = (2.0_DFP * r_ii - 1.0_DFP) * p_1 + ans_2
-!   ans_2 = ans_1
-
-! END DO
+CALL LegendreLaplacianEvalAll1_(n=n, x=x, ans=temp, tsize=tsize)
+ans = temp(n + 1)
 END PROCEDURE LegendreLaplacianEval1
 
 !----------------------------------------------------------------------------
@@ -1398,45 +1351,14 @@ END PROCEDURE LegendreLaplacianEval1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LegendreLaplacianEval2
+INTEGER(I4B) :: nrow, ncol
+REAL(DFP) :: temp(1:SIZE(x), 1:MAX(n, 0) + 1)
 
-! INTEGER(I4B) :: ii
-! REAL(DFP) :: r_ii
-! REAL(DFP), DIMENSION(SIZE(x)) :: p, p_1, p_2
-! REAL(DFP), DIMENSION(SIZE(x)) :: ans_1, ans_2
+ans = 0.0_DFP
+IF (n < 2) RETURN
 
-! IF (n < 0) THEN
-!   RETURN
-! END IF
-
-! p = 1.0_DFP
-! ans = 0.0_DFP
-! p_2 = p
-! ans_2 = ans
-
-! IF (n < 1) THEN
-!   RETURN
-! END IF
-
-! p = x
-! ans = 1.0_DFP
-
-! DO ii = 2, n
-
-!   r_ii = REAL(ii, KIND=DFP)
-
-!   p_1 = p
-
-!   p = ((2.0_DFP * r_ii - 1) * x * p &
-!               & - (r_ii - 1.0_DFP) * p_2) &
-!               & / r_ii
-
-!   p_2 = p_1
-
-!   ans_1 = ans
-!   ans = (2.0_DFP * r_ii - 1.0_DFP) * p_1 + ans_2
-!   ans_2 = ans_1
-
-! END DO
+CALL LegendreLaplacianEvalAll2_(n=n, x=x, ans=temp, nrow=nrow, ncol=ncol)
+ans = temp(:, n + 1)
 END PROCEDURE LegendreLaplacianEval2
 
 !----------------------------------------------------------------------------

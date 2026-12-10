@@ -997,10 +997,7 @@ END INTERFACE
 ! For the Lobatto families, columns 1 and 2 hold two linear functions.
 ! @endnote
 !
-! @warning
-! Only `Monomial` has a working Laplacian. For all other values of
-! `orthopol`, the function does not set `ans`.
-! @endwarning
+! For any other value of `orthopol`, the function does not set `ans`.
 !
 ! For an unknown family, the function returns zeros. It also returns
 ! zeros for `Jacobi` without `alpha` or `beta`, and for `Ultraspherical`
@@ -1022,6 +1019,8 @@ END INTERFACE
 ! - [test 2](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_3.F90)
 !   unknown family and missing parameters
+! - [test 4](|base|Polynomial/examples/LaplacianEvalAllOrthopol_test_4.F90)
+!   every polynomial family
 !
 ! See also: [[LaplacianEvalAllOrthopol_]]
 
@@ -1071,11 +1070,6 @@ END INTERFACE
 ! `Jacobi` needs `alpha` and `beta`. `Ultraspherical` needs `lambda`.
 ! For the Lobatto families, columns 1 and 2 hold two linear functions.
 ! @endnote
-!
-! @warning
-! Only `Monomial` has a working Laplacian. For the other families, the
-! routine does not set `ans`.
-! @endwarning
 !
 ! For an unknown family, the routine sets `nrow` and `ncol` to 0 and does
 ! not change `ans`. It does the same for `Jacobi` without `alpha` or
@@ -1143,11 +1137,6 @@ END INTERFACE
 ! Changes:
 !   2026-12-08: Names of higher order lines work. Another topology gives
 !   an empty array. Before, both gave undefined values.
-!
-! @warning
-! Only `poly%Monomial` has a working Laplacian. For the other families,
-! the function does not set the values of `ans`.
-! @endwarning
 !
 ! @warning
 ! For `"UNIT"`, the second derivatives are too small by a factor 2.
@@ -1218,11 +1207,6 @@ END INTERFACE
 ! @note
 ! `ans` must have at least `SIZE(xij, 2)` rows and `order + 1` columns.
 ! @endnote
-!
-! @warning
-! Only `poly%Monomial` has a working Laplacian. For the other families,
-! the routine does not set the values of `ans`.
-! @endwarning
 !
 ! @warning
 ! For `"UNIT"`, the second derivatives are too small by a factor 2.
