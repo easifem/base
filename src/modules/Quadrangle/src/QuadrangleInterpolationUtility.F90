@@ -2838,6 +2838,7 @@ END INTERFACE Dubiner_Quadrangle_
 !
 ! - [test 1](|base|Quadrangle/examples/DubinerGradient_Quadrangle_test_1.F90)
 ! - [test 2](|base|Quadrangle/examples/DubinerGradient_Quadrangle_test_2.F90)
+! - [test 3](|base|Quadrangle/examples/DubinerGradient_Quadrangle_test_3.F90)
 !
 ! See also: [[DubinerGradient_Quadrangle1_]], [[Dubiner_Quadrangle1]]
 
