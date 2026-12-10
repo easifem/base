@@ -271,8 +271,8 @@ INTEGER(i4b) :: info
 !
 !  Set up the linear system
 !
-!    ( X2-X1  X3-X1 ) XSI(1)  = X-X1
-!    ( Y2-Y1  Y3-Y1 ) XSI(2)    Y-Y1
+!    ( X2-X1  X3-X1 ) XSI(2)  = X-X1
+!    ( Y2-Y1  Y3-Y1 ) XSI(3)    Y-Y1
 !
 !  which is satisfied by the barycentric coordinates of P.
 !
@@ -288,9 +288,9 @@ a(2, 3) = p(2) - t(2, 1)
 !
 CALL r8mat_solve(n=dim_num, rhs_num=rhs_num, a=a, info=info)
 !
-xsi(1) = a(1, 3)
-xsi(2) = a(2, 3)
-xsi(3) = 1.0D+00 - xsi(1) - xsi(2)
+xsi(2) = a(1, 3)
+xsi(3) = a(2, 3)
+xsi(1) = 1.0_DFP - xsi(2) - xsi(3)
 END PROCEDURE triangle_barycentric_2d
 
 !----------------------------------------------------------------------------

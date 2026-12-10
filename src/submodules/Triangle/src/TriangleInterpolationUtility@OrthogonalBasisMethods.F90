@@ -15,6 +15,7 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 SUBMODULE(TriangleInterpolationUtility) OrthogonalBasisMethods
+USE JacobiPolynomialUtility, ONLY: JacobiGradientEvalAll_
 USE MappingUtility, ONLY: FromTriangle2Square_, &
                           FromLine2Line_
 
@@ -91,7 +92,8 @@ END PROCEDURE OrthogonalBasisGradient_Triangle1
 MODULE PROCEDURE OrthogonalBasisGradient_Triangle1_
 REAL(DFP), PARAMETER :: ymax = 1.0_DFP - SQRT(EPSILON(1.0_DFP))
 !! largest y coordinate on the square, the chain rule divides by 1 - y
-INTEGER(I4B) :: ii, s(2), jj
+INTEGER(I4B) :: ii, s(2), jj, nrow, ncol
+REAL(DFP) :: dP(SIZE(xij, 2), order + 1)
 REAL(DFP) :: scale
 !! derivative of the BIUNIT coordinates with respect to xij
 REAL(DFP), ALLOCATABLE :: x(:, :)
@@ -110,6 +112,12 @@ x(2, :) = MIN(x(2, :), ymax)
 
 CALL DubinerGradient_Quadrangle_(order=order, xij=x, ans=ans, tsize1=tsize1, &
                                  tsize2=tsize2, tsize3=tsize3)
+
+! The first order + 1 functions depend only on y. The routine above scales
+! their y derivative by (1 - y) / 2, so we compute it here.
+CALL JacobiGradientEvalAll_(n=order, x=x(2, :), alpha=1.0_DFP, &
+                            beta=0.0_DFP, ans=dP, nrow=nrow, ncol=ncol)
+ans(1:nrow, 1:ncol, 2) = dP(1:nrow, 1:ncol)
 
 DO CONCURRENT(ii=1:tsize2, jj=1:tsize1)
 

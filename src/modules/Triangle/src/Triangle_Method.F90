@@ -377,8 +377,12 @@ END INTERFACE
 ! result is not valid, and the routine reports no error.
 ! @endwarning
 !
+! Changes:
+!
+! - 2026-12-10: Weight `i` belongs to vertex `i`. The order was 2, 3, 1.
+!
 ! Formula:
-!   $$ p = \sum_{i=1}^{3} \xi_i v_i, \quad \sum_{i=1}^{3} \xi_i = 1 $$
+!   $$ p = \sum_{i=1}^{3} \xi_i v_i,\quad \sum_{i=1}^{3} \xi_i = 1 $$
 !
 ! Examples
 !
