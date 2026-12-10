@@ -679,7 +679,7 @@ END PROCEDURE HeirarchicalBasis_Quadrangle1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HeirarchicalBasis_Quadrangle1_
-INTEGER(I4B), PARAMETER :: orient = 1, faceOrient(2) = [1, 1]
+INTEGER(I4B), PARAMETER :: orient = 1, faceOrient(3) = [1, 1, 1]
 CALL HeirarchicalBasis_Quadrangle_( &
   pb=pb, qb=qb, pe3=pe3, pe4=pe4, qe1=qe1, qe2=qe2, xij=xij, &
   pe3Orient=orient, pe4Orient=orient, qe1Orient=orient, qe2Orient=orient, &

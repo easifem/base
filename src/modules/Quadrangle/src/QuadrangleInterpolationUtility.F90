@@ -3915,6 +3915,10 @@ END INTERFACE HeirarchicalBasis_Quadrangle
 !
 ! Here the sum runs over the four edge orders, each at least 1.
 !
+! Examples
+!
+! - [test 2](|base|Quadrangle/examples/HeirarchicalBasis_Quadrangle__test_2.F90)
+!
 ! See also: [[HeirarchicalBasis_Quadrangle3_]],
 ! [[HeirarchicalBasis_Quadrangle2_]]
 
@@ -4122,7 +4126,7 @@ INTERFACE HeirarchicalBasis_Quadrangle
     !! sign of the left edge `e1`, +1 or -1
     INTEGER(I4B), INTENT(IN) :: qe2Orient
     !! sign of the right edge `e2`, +1 or -1
-    INTEGER(I4B), INTENT(IN) :: faceOrient(:)
+    INTEGER(I4B), INTENT(IN) :: faceOrient(3)
     !! face signs, size 3
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! basis values, one row per point and one column per function
@@ -4172,6 +4176,10 @@ END INTERFACE HeirarchicalBasis_Quadrangle
 !
 ! Here the sum runs over the four edge orders, each at least 1.
 !
+! Examples
+!
+! - [test 2](|base|Quadrangle/examples/HeirarchicalBasis_Quadrangle__test_2.F90)
+!
 ! See also: [[HeirarchicalBasis_Quadrangle3]],
 ! [[HeirarchicalBasis_Quadrangle1_]]
 
@@ -4201,7 +4209,7 @@ INTERFACE HeirarchicalBasis_Quadrangle_
     !! sign of the left edge `e1`, +1 or -1
     INTEGER(I4B), INTENT(IN) :: qe2Orient
     !! sign of the right edge `e2`, +1 or -1
-    INTEGER(I4B), INTENT(IN) :: faceOrient(:)
+    INTEGER(I4B), INTENT(IN) :: faceOrient(3)
     !! face signs, size 3
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! basis values, written to `ans(1:nrow, 1:ncol)`
