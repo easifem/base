@@ -207,21 +207,26 @@ END INTERFACE GetTotalInDOF
 ! The name is `"UNIT"` or `"BIUNIT"`.
 !
 ! - `Line`, `Quadrangle` and `Hexahedron` give `"BIUNIT"`.
-! - `Triangle` and `Tetrahedron` give `"UNIT"` for Lagrange and Serendipity
-!   bases. They give `"BIUNIT"` for hierarchical and orthogonal bases.
+! - `Triangle` and `Tetrahedron` give `"UNIT"` for Lagrange, Serendipity
+!   and Hermit bases. They give `"BIUNIT"` for hierarchical and
+!   orthogonal bases.
 ! - `Point` gives an empty string.
 ! - `Prism`, `Pyramid` and unknown element types give an empty string.
 !   They also print an error message.
 !
 ! @note
 ! `Triangle` and `Tetrahedron` accept only the continuity `"H1"`.
+! They read only the first four letters of the family name, and the
+! case does not matter. So `"Hierarchy"`, `"Hierarchical"` and `"HIER"`
+! are the same family. The recognised prefixes are `LAGR`, `SERE`,
+! `HERM`, `HIER`, `HEIR` and `ORTH`.
 ! Other elements ignore the continuity and the family.
 ! @endnote
 !
 ! @warning
 ! `Prism` and `Pyramid` are not implemented yet.
-! For `Triangle` and `Tetrahedron`, an unsupported continuity or family
-! does not set `ans`.
+! For `Triangle` and `Tetrahedron`, another continuity (`"DG"`, `"HDiv"`,
+! `"HCurl"`) or family prints an error and gives an empty string.
 ! @endwarning
 !
 ! Returns:
@@ -232,6 +237,7 @@ END INTERFACE GetTotalInDOF
 ! - [test 1](|base|Polynomial/examples/RefElemDomain_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/RefElemDomain_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/RefElemDomain_test_3.F90)
+! - [test 4](|base|Polynomial/examples/RefElemDomain_test_4.F90)
 
 INTERFACE
   MODULE FUNCTION RefElemDomain(elemType, baseContinuity, baseInterpol) &

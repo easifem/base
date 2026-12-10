@@ -41,12 +41,11 @@ USE QuadrangleInterpolationUtility, ONLY: GetTotalDOF_Quadrangle
 USE QuadrangleInterpolationUtility, ONLY: GetTotalInDOF_Quadrangle
 USE QuadrangleInterpolationUtility, ONLY: RefElemDomain_Quadrangle
 USE ReferenceElement_Method, ONLY: ElementTopology
+USE StringUtility, ONLY: UpperCase
 USE TetrahedronInterpolationUtility, ONLY: GetTotalDOF_Tetrahedron
 USE TetrahedronInterpolationUtility, ONLY: GetTotalInDOF_Tetrahedron
-USE TetrahedronInterpolationUtility, ONLY: RefElemDomain_Tetrahedron
 USE TriangleInterpolationUtility, ONLY: GetTotalDOF_Triangle
 USE TriangleInterpolationUtility, ONLY: GetTotalInDOF_Triangle
-USE TriangleInterpolationUtility, ONLY: RefElemDomain_Triangle
 IMPLICIT NONE
 CONTAINS
 
@@ -192,14 +191,13 @@ CASE (Point)
 CASE (Line)
   ans = RefElemDomain_Line(baseContinuity, baseInterpol)
 
-CASE (Triangle)
-  ans = RefElemDomain_Triangle(baseContinuity, baseInterpol)
+CASE (Triangle, Tetrahedron)
+  ! RefElemDomain_Triangle and RefElemDomain_Tetrahedron read the names
+  ! with different rules, so both use one rule here.
+  ans = SimplexDomain(baseContinuity, baseInterpol)
 
 CASE (Quadrangle)
   ans = RefElemDomain_Quadrangle(baseContinuity, baseInterpol)
-
-CASE (Tetrahedron)
-  ans = RefElemDomain_Tetrahedron(baseContinuity, baseInterpol)
 
 CASE (Hexahedron)
   ans = RefElemDomain_Hexahedron(baseContinuity, baseInterpol)
@@ -221,5 +219,59 @@ CASE DEFAULT
 END SELECT
 
 END PROCEDURE RefElemDomain
+
+!----------------------------------------------------------------------------
+!                                                             SimplexDomain
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-12-10
+! summary: Reference domain of a triangle or a tetrahedron
+!
+! The case of the names does not matter. The continuity must be `"H1"`.
+! Only the first four letters of the family name are read:
+!
+! - `LAGR`, `SERE` and `HERM` (Lagrange, Serendipity, Hermit) give
+!   `"UNIT"`.
+! - `HIER`, `HEIR` and `ORTH` (Hierarchy, Orthogonal) give `"BIUNIT"`.
+!
+! Other names print an error and give an empty string.
+
+FUNCTION SimplexDomain(baseContinuity, baseInterpol) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: baseContinuity
+  !! continuity of the basis functions, only `"H1"` is supported
+  CHARACTER(*), INTENT(IN) :: baseInterpol
+  !! basis family, for example `"Lagrange"` or `"Hierarchical"`
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! `"UNIT"`, `"BIUNIT"` or an empty string
+
+  CHARACTER(4) :: key
+
+  ans = ""
+
+  IF (UpperCase(TRIM(ADJUSTL(baseContinuity))) .NE. "H1") THEN
+    CALL ErrorMsg(msg="No case found for baseContinuity="// &
+                  TRIM(baseContinuity)//", returning an empty name", &
+                  file=__FILE__, routine="RefElemDomain()", &
+                  line=__LINE__, unitno=stderr)
+    RETURN
+  END IF
+
+  ! Names shorter than four letters are padded with blanks, so they do
+  ! not match any case below.
+  key = UpperCase(ADJUSTL(baseInterpol))
+
+  SELECT CASE (key)
+  CASE ("LAGR", "SERE", "HERM")
+    ans = "UNIT"
+  CASE ("HIER", "HEIR", "ORTH")
+    ans = "BIUNIT"
+  CASE DEFAULT
+    CALL ErrorMsg(msg="No case found for baseInterpol="// &
+                  TRIM(baseInterpol)//", returning an empty name", &
+                  file=__FILE__, routine="RefElemDomain()", &
+                  line=__LINE__, unitno=stderr)
+  END SELECT
+END FUNCTION SimplexDomain
 
 END SUBMODULE Methods
