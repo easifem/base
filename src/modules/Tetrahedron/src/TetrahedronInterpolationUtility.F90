@@ -5061,20 +5061,32 @@ END INTERFACE HeirarchicalBasisGradient_Tetrahedron_
 ! date: 2026-10-30
 ! summary: Gradient of the hierarchical basis of one order, into `ans`.
 !
-! Would compute the gradient of the hierarchical basis of a tetrahedron.
-! All edges, facets and the cell would share the same `order`.
+! Computes the gradient of the hierarchical basis of a tetrahedron at a
+! set of points.
+! It writes the result into the caller's array `ans`.
+! All edges, all facets and the cell use the same polynomial `order`.
+! The derivatives are with respect to the Cartesian coordinates.
 !
-! @warning
-! This specific procedure has no implementation in the current source
-! tree. A call fails at link time. Use the function
-! `HeirarchicalBasisGradient_Tetrahedron` with `order`, or pass every edge
-! and facet order to [[HeirarchicalBasisGradient_Tetrahedron1_]].
-! @endwarning
+! The basis has `(order + 1) * (order + 2) * (order + 3) / 6` functions.
+! `ans(i, j, k)` is the derivative of basis function `j` with respect to
+! coordinate `k` at point `i`.
+! The routine fills `ans(1:dim1, 1:dim2, 1:3)`.
 !
-! The planned result is `ans(i, j, k)`, the derivative of basis function
-! `j` with respect to coordinate `k` at point `i`.
-! The basis would have `(order + 1) * (order + 2) * (order + 3) / 6`
-! functions.
+! Each column of `xij` is one point.
+! `refTetrahedron` is `"UNIT"` or `"BIUNIT"`.
+! For `"BIUNIT"`, the routine scales the derivatives by one half.
+!
+! @note
+! The caller must allocate `ans` with at least `dim1` by `dim2` by 3
+! entries before the call.
+! @endnote
+!
+! Changes:
+!   - 2026-12-10: Added the missing implementation
+!
+! Examples
+!
+! - [test 2](|base|Tetrahedron/examples/HeirarchicalBasisGradient_Tetrahedron__test_2.F90)
 !
 ! See also: [[HeirarchicalBasisGradient_Tetrahedron1_]],
 ! [[HeirarchicalBasisGradient_Tetrahedron2]]

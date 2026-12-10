@@ -2968,21 +2968,22 @@ END PROCEDURE HeirarchicalBasisGradient_Tetrahedron1_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HeirarchicalBasisGradient_Tetrahedron2
-ans = HeirarchicalBasisGradient_Tetrahedron1( &
-  & order=order, &
-  & pe1=order, &
-  & pe2=order, &
-  & pe3=order, &
-  & pe4=order, &
-  & pe5=order, &
-  & pe6=order, &
-  & ps1=order, &
-  & ps2=order, &
-  & ps3=order, &
-  & ps4=order, &
-  & xij=xij, &
-  & refTetrahedron=refTetrahedron)
+INTEGER(I4B) :: dim1, dim2, dim3
+CALL HeirarchicalBasisGradient_Tetrahedron2_(order=order, xij=xij, &
+      refTetrahedron=refTetrahedron, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
 END PROCEDURE HeirarchicalBasisGradient_Tetrahedron2
+
+!----------------------------------------------------------------------------
+!                                    HeirarchicalBasisGradient_Tetrahedron_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE HeirarchicalBasisGradient_Tetrahedron2_
+CALL HeirarchicalBasisGradient_Tetrahedron1_(order=order, pe1=order, &
+         pe2=order, pe3=order, pe4=order, pe5=order, pe6=order, ps1=order, &
+         ps2=order, ps3=order, ps4=order, xij=xij, &
+         refTetrahedron=refTetrahedron, ans=ans, dim1=dim1, dim2=dim2, &
+                                             dim3=dim3)
+END PROCEDURE HeirarchicalBasisGradient_Tetrahedron2_
 
 !----------------------------------------------------------------------------
 !
