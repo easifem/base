@@ -146,6 +146,7 @@ END PROCEDURE QuadraturePoint_Quadrangle4
 MODULE PROCEDURE QuadraturePoint_Quadrangle1_
 ! internal variables
 REAL(DFP) :: x(4, nipsx(1)), y(2, nipsy(1)), areal
+REAL(DFP) :: xi(2, nipsx(1) * nipsy(1))
 INTEGER(I4B) :: ii, jj, nsd, np, nq
 CHARACTER(len=1) :: astr
 
@@ -174,11 +175,14 @@ DO CONCURRENT(ii=1:np, jj=1:nq)
   ans(nrow, nq * (ii - 1) + jj) = x(2, ii) * y(2, jj)
 END DO
 
+! The mappings below write the points into ans, so they read a copy
+xi(1:2, 1:ncol) = ans(1:2, 1:ncol)
+
 IF (PRESENT(xij)) THEN
   ! The mapping overwrites the points, so scale the weights first
   CALL ScaleWeightsByJacobian(xij=xij, ans=ans(1:nrow, 1:ncol))
 
-  CALL FromBiUnitQuadrangle2Quadrangle_(xin=ans(1:2, :), x1=xij(:, 1), &
+  CALL FromBiUnitQuadrangle2Quadrangle_(xin=xi, x1=xij(:, 1), &
           x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), ans=ans, nrow=ii, ncol=jj)
 
   RETURN
@@ -186,7 +190,7 @@ END IF
 
 astr = UpperCase(refQuadrangle(1:1))
 IF (astr .EQ. "U") THEN
-  CALL FromBiUnitQuadrangle2UnitQuadrangle_(xin=ans(1:2, :), ans=ans, &
+  CALL FromBiUnitQuadrangle2UnitQuadrangle_(xin=xi, ans=ans, &
                                             nrow=ii, ncol=jj)
 
   areal = JacobianQuadrangle(from="BIUNIT", to="UNIT", xij=xij)
