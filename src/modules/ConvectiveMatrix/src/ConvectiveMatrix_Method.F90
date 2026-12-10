@@ -41,6 +41,8 @@ PUBLIC :: ConvectiveMatrix_
 !
 ! Exactly one of `term1` and `term2` is `DEL_NONE`.
 ! The other one selects the derivative.
+! In debug builds any other pair stops the program.
+! Release builds do not check the pair.
 !
 ! 1. If `term1` is `DEL_NONE`, the derivative acts on the trial function.
 ! The entry is the integral of `N_I dN_J/dx_k` over the element.
@@ -275,9 +277,14 @@ END INTERFACE ConvectiveMatrix_
 !
 ! 1. If `term1` is `DEL_NONE`, the entry is the integral of
 ! `N_I (c . grad N_J)`.
-! 2. Otherwise the entry is the integral of `(c . grad N_I) N_J`.
+! 2. If `term2` is `DEL_NONE`, the entry is the integral of
+! `(c . grad N_I) N_J`.
 !
-! In both cases `term2` is not used.
+! The term that is not `DEL_NONE` must be `DEL_X`, `DEL_Y`, `DEL_Z` or
+! `DEL_X_ALL`.
+! All four give the same matrix.
+! In debug builds any other pair of terms stops the program.
+!
 ! If `opt` is present, it is the number of diagonal copies of the matrix.
 !
 ! Examples
@@ -301,7 +308,7 @@ INTERFACE ConvectiveMatrix
     !! `DEL_NONE` puts the derivative on the trial function.
     !! Any other value puts it on the test function.
     INTEGER(I4B), INTENT(IN) :: term2
-    !! not used
+    !! `DEL_NONE` if and only if `term1` is not `DEL_NONE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! number of diagonal copies
     REAL(DFP), ALLOCATABLE :: ans(:, :)
@@ -348,7 +355,7 @@ INTERFACE ConvectiveMatrix_
     !! `DEL_NONE` puts the derivative on the trial function.
     !! Any other value puts it on the test function.
     INTEGER(I4B), INTENT(IN) :: term2
-    !! not used
+    !! `DEL_NONE` if and only if `term1` is not `DEL_NONE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! number of diagonal copies
     REAL(DFP), INTENT(inout) :: ans(:, :)
