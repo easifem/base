@@ -22,6 +22,7 @@
 SUBMODULE(ReferencePyramid_Method) Methods
 USE ArangeUtility
 USE ApproxUtility
+USE ErrorHandling, ONLY: ErrorMsg
 USE PyramidInterpolationUtility, ONLY: FacetConnectivity_Pyramid
 USE StringUtility
 USE ReferenceElement_Method
@@ -55,39 +56,25 @@ END PROCEDURE ElementName_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetTopology_Pyramid
-! TODO:
-! ALLOCATE (ans(5))
-! ans(1)%nptrs = nptrs([1, 2, 5])
-! ans(2)%nptrs = nptrs([2, 3, 5])
-! ans(3)%nptrs = nptrs([3, 4, 5])
-! ans(4)%nptrs = nptrs([1, 5, 4])
-! ans(5)%nptrs = nptrs([4, 3, 2, 1])
-! ans(:)%xiDimension = 2
-! ans(1:4)%name = Triangle3
-! ans(5)%name = Quadrangle4
-! Order=2 elements
+INTEGER(I4B) :: ii, con(9, 5), faceElemType(5), tFaceNodes(5)
 
-! CASE (Pyramid13)
-!   ! ALLOCATE (ans(5))
-!   ans(1)%nptrs = nptrs([1, 2, 5, 6, 10, 8])
-!   ans(2)%nptrs = nptrs([2, 3, 5, 9, 12, 10])
-!   ans(3)%nptrs = nptrs([3, 4, 5, 11, 13, 12])
-!   ans(4)%nptrs = nptrs([1, 5, 4, 8, 13, 7])
-!   ans(5)%nptrs = nptrs([4, 3, 2, 1, 11, 9, 6, 7])
-!   ans(:)%xiDimension = 2
-!   ans(1:4)%name = Triangle6
-!   ans(5)%name = Quadrangle8
-!
-! CASE (Pyramid14)
-!   ! ALLOCATE (ans(5))
-!   ans(1)%nptrs = nptrs([1, 2, 5, 6, 10, 8])
-!   ans(2)%nptrs = nptrs([2, 3, 5, 9, 12, 10])
-!   ans(3)%nptrs = nptrs([3, 4, 5, 11, 13, 12])
-!   ans(4)%nptrs = nptrs([1, 5, 4, 8, 13, 7])
-!   ans(5)%nptrs = nptrs([4, 3, 2, 1, 11, 9, 6, 7, 13])
-!   ans(:)%xiDimension = 2
-!   ans(1:4)%name = Triangle6
-!   ans(5)%name = Quadrangle9
+CALL GetFaceElemType_Pyramid1(elemType=elemType, faceElemType=faceElemType, &
+                              tFaceNodes=tFaceNodes)
+
+! Faces in the order of GetFaceConnectivity_Pyramid. The nodes of a Pyramid5
+! or Pyramid13 face are the first ones of the Pyramid14 face.
+con = 0
+con(1:9, 1) = [1, 4, 3, 2, 7, 11, 9, 6, 14]
+con(1:6, 2) = [2, 3, 5, 9, 12, 10]
+con(1:6, 3) = [3, 4, 5, 11, 13, 12]
+con(1:6, 4) = [1, 5, 4, 8, 13, 7]
+con(1:6, 5) = [1, 2, 5, 6, 10, 8]
+
+DO ii = 1, 5
+  ans(ii)%nptrs = nptrs(con(1:tFaceNodes(ii), ii))
+  ans(ii)%xiDimension = 2
+  ans(ii)%name = faceElemType(ii)
+END DO
 END PROCEDURE FacetTopology_Pyramid
 
 !----------------------------------------------------------------------------
@@ -161,7 +148,8 @@ END PROCEDURE ElementOrder_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetElements_Pyramid1
-! TODO:
+! TODO: Implement FacetElements_Pyramid1
+CALL NotImplementedMsg(routine="FacetElements_Pyramid1()")
 END PROCEDURE FacetElements_Pyramid1
 
 !----------------------------------------------------------------------------
@@ -169,7 +157,8 @@ END PROCEDURE FacetElements_Pyramid1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetElements_Pyramid2
-! TODO:
+! TODO: Implement FacetElements_Pyramid2
+CALL NotImplementedMsg(routine="FacetElements_Pyramid2()")
 END PROCEDURE FacetElements_Pyramid2
 
 !----------------------------------------------------------------------------
@@ -273,8 +262,8 @@ END PROCEDURE Reference_Pyramid_Pointer
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HighOrderElement_Pyramid
-! FIX:
-!TODO:
+! TODO: Implement HighOrderElement_Pyramid
+CALL NotImplementedMsg(routine="HighOrderElement_Pyramid()")
 END PROCEDURE HighOrderElement_Pyramid
 
 !-----------------------------------------------------------------------------
@@ -305,9 +294,9 @@ END PROCEDURE Measure_Simplex_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Pyramid_Quality
+! TODO: Implement Pyramid_Quality
+CALL NotImplementedMsg(routine="Pyramid_Quality()")
 ans = 0.0_DFP
-!FIX: Implement Pyramid_Quality
-!TODO:
 END PROCEDURE Pyramid_Quality
 
 !----------------------------------------------------------------------------
@@ -431,6 +420,20 @@ CASE DEFAULT
   tFaceNodes = 0
 END SELECT
 END PROCEDURE GetFaceElemType_Pyramid2
+
+!----------------------------------------------------------------------------
+!                                                          NotImplementedMsg
+!----------------------------------------------------------------------------
+
+!> Prints an error to `stderr`: the routine is not implemented yet.
+
+SUBROUTINE NotImplementedMsg(routine)
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+  CALL ErrorMsg(msg="This routine is not implemented for pyramid elements", &
+                routine=routine, unitno=stderr, line=__LINE__, &
+                file=__FILE__)
+END SUBROUTINE NotImplementedMsg
 
 !----------------------------------------------------------------------------
 !

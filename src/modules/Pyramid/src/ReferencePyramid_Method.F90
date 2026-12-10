@@ -87,18 +87,32 @@ END INTERFACE
 ! date:  2024-03-23
 ! summary:  Returns the topology of the facets of a pyramid element
 !
-! @note
-! This routine is not implemented yet. It does not change `ans`.
-! @endnote
+! Fills the node numbers, the element type and the dimension of all 5 faces.
+! Face 1 is the quadrangle base and faces 2 to 5 are triangles.
+! [[GetFaceElemType_Pyramid1]] lists the face types of each pyramid.
+!
+! The corner nodes of a face come first, then its edge nodes.
+! The base of `Pyramid14` also has a centre node, which comes last.
+!
+! For an unknown `elemType`, each face has the name 0 and no nodes.
+!
+! Changes:
+!   - 2026-12-10: Implemented. It did not change `ans` before.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/FacetTopology_Pyramid_test_1.F90)
+!
+! See also: [[GetFaceConnectivity_Pyramid]]
 
 INTERFACE
   MODULE PURE SUBROUTINE FacetTopology_Pyramid(elemType, nptrs, ans)
     INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type, for example `Pyramid5`
+    !! `Pyramid5`, `Pyramid13` or `Pyramid14`
     INTEGER(I4B), INTENT(IN) :: nptrs(:)
-    !! node numbers of the element
+    !! node numbers of the element, one for each of its nodes
     TYPE(ReferenceTopology_), INTENT(INOUT) :: ans(:)
-    !! topology of each facet
+    !! topology of each face, size at least 5
   END SUBROUTINE FacetTopology_Pyramid
 END INTERFACE
 
@@ -223,9 +237,17 @@ END INTERFACE
 ! date:  2024-03-21
 ! summary:  Returns the facet elements of a pyramid reference element
 !
-! @note
-! This routine is not implemented yet. It does not change `ans`.
-! @endnote
+! @warning
+! This routine is not implemented yet.
+! It prints an error to `stderr` and does not change `ans`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Prints an error instead of doing nothing
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/HighOrderElement_Pyramid_test_1.F90)
 !
 ! See also: [[FacetElements_Pyramid2]]
 
@@ -246,9 +268,17 @@ END INTERFACE FacetElements_Pyramid
 ! date:  2024-03-21
 ! summary:  Returns the facet elements of a pyramid from its element type
 !
-! @note
-! This routine is not implemented yet. It does not change `ans`.
-! @endnote
+! @warning
+! This routine is not implemented yet.
+! It prints an error to `stderr` and does not change `ans`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Prints an error instead of doing nothing
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/HighOrderElement_Pyramid_test_1.F90)
 !
 ! See also: [[FacetElements_Pyramid1]]
 
@@ -385,11 +415,19 @@ END INTERFACE ReferencePyramid_Pointer
 !
 ! @warning
 ! This routine is not implemented yet.
-! It does nothing and leaves `obj` unchanged.
+! It prints an error to `stderr` and leaves `obj` unchanged.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Prints an error instead of doing nothing.
+!     It is no longer pure.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/HighOrderElement_Pyramid_test_1.F90)
 
 INTERFACE
-  MODULE PURE SUBROUTINE HighOrderElement_Pyramid(RefElem, Order, obj, ipType)
+  MODULE SUBROUTINE HighOrderElement_Pyramid(RefElem, Order, obj, ipType)
     CLASS(ReferenceElement_), INTENT(IN) :: RefElem
     !! linear reference element
     INTEGER(I4B), INTENT(IN) :: Order
@@ -442,8 +480,15 @@ END INTERFACE
 !
 ! @warning
 ! This function is not implemented yet.
-! It always returns 0.
+! It prints an error to `stderr` and returns 0.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-10: Prints an error instead of only returning 0
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/HighOrderElement_Pyramid_test_1.F90)
 
 INTERFACE Quality_Pyramid
   MODULE FUNCTION Pyramid_Quality(refelem, xij, measure) RESULT(Ans)
