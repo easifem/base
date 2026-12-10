@@ -376,7 +376,7 @@ PURE SUBROUTINE CM5_(ans, test, trial, term1, term2, c, opt, nrow, ncol)
       CALL OuterProd_(a=test%N(1:nrow, ips), &
                       b=trial%dNdXt(1:ncol, 1:nsd, ips), &
                       dim1=ii, dim2=jj, dim3=kk, &
-                      ans=m4_1(1:nrow, 1:ncol, 1, 1:nsd), &
+                      ans=m4_2(1:nrow, 1:ncol, 1, 1:nsd), &
                       scale=realval(ips), anscoeff=one)
     END DO
     CALL Convert_(from=m4_2, to=ans, nrow=nrow, ncol=ncol)
