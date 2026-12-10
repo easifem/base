@@ -290,7 +290,7 @@ CALL getInterpolation( &
 DO ips = 1, nips
   slaveips = quadMap(ips)
   C1(1:nns1, ips) = muMasterBar(ips) * masterC1(:, ips)
-  C1(1 + nns1:, ips) = muSlaveBar(ips) * slaveC1(:, ips)
+  C1(1 + nns1:, ips) = muSlaveBar(slaveips) * slaveC1(:, slaveips)
     !!
   C2(1:nns1, :, ips) = 0.5_DFP * masterElemSD%dNdXt(:, :, ips)
   C2(nns1 + 1:, :, ips) = 0.5_DFP * slaveElemSD%dNdXt(:, :, slaveips)
@@ -468,7 +468,7 @@ CALL getInterpolation( &
 DO ips = 1, nips
   slaveips = quadMap(ips)
   C1(1:nns1, ips) = muMasterBar(ips) * masterC1(:, ips)
-  C1(1 + nns1:, ips) = muSlaveBar(ips) * slaveC1(:, ips)
+  C1(1 + nns1:, ips) = muSlaveBar(slaveips) * slaveC1(:, slaveips)
     !!
   C2(1:nns1, :, ips)=(0.5_DFP*tauMasterBar(ips))*masterElemSD%dNdXt(:,:,ips)
   C2(nns1 + 1:, :, ips) = (0.5_DFP * tauSlaveBar(slaveips)) &

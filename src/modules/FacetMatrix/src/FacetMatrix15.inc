@@ -255,6 +255,7 @@ END INTERFACE FacetMatrix15
 ! Examples
 !
 ! - [test 1](|base|FacetMatrix/examples/FacetMatrix15_test_1.F90)
+! - [test 2](|base|FacetMatrix/examples/FacetMatrix15_test_2.F90)
 !
 ! See also: [[FacetMatrix15_1]]
 
@@ -393,6 +394,7 @@ END INTERFACE FacetMatrix15
 ! Examples
 !
 ! - [test 1](|base|FacetMatrix/examples/FacetMatrix15_test_1.F90)
+! - [test 2](|base|FacetMatrix/examples/FacetMatrix15_test_2.F90)
 !
 ! See also: [[FacetMatrix15_1]]
 
