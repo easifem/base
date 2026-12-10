@@ -501,8 +501,8 @@ ELSE
       DO kk = 1, r + 1
         cnt = cnt + 1
         temp(1, cnt) = x(ii)
-        temp(2, cnt) = y(ii)
-        temp(3, cnt) = z(ii)
+        temp(2, cnt) = y(jj)
+        temp(3, cnt) = z(kk)
       END DO
     END DO
   END DO

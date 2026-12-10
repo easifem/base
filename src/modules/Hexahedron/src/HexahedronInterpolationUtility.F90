@@ -1077,6 +1077,7 @@ END INTERFACE EquidistancePoint_Hexahedron_
 ! With `"VEFC"`, the function orders the points as vertices, edges,
 ! facets and then the cell interior.
 ! Any other value gives the `"INCREASING"` layout.
+! In this layout x changes slowest and z changes fastest.
 !
 ! Only the point types that need them use the Jacobi parameters `alpha`
 ! and `beta`, and the ultraspherical parameter `lambda`.
@@ -1193,6 +1194,7 @@ END INTERFACE InterpolationPoint_Hexahedron_
 ! With `"VEFC"`, the function orders the points as vertices, edges,
 ! facets and then the cell interior.
 ! Any other value gives the `"INCREASING"` layout.
+! In this layout x changes slowest and z changes fastest.
 !
 ! The parameters `alpha`, `beta` and `lambda` with suffix 1, 2 or 3 belong
 ! to the x, y or z direction. A point type uses them only if it needs them.
@@ -1203,6 +1205,8 @@ END INTERFACE InterpolationPoint_Hexahedron_
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/InterpolationPoint_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/InterpolationPoint_Hexahedron_test_2.F90)
+!   with the `"INCREASING"` layout
 !
 ! See also: [[InterpolationPoint_Hexahedron1]]
 
