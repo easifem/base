@@ -528,6 +528,10 @@ END INTERFACE
 ! If `xij` is absent, the triangle has the vertices (0,0), (1,0) and
 ! (0,1).
 !
+! Changes:
+!   - 2026-12-10: Fixed the memory error for order 3 and above, and the
+!     missing use of `xij`
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/EquidistanceInPoint_Triangle_test_1.F90)

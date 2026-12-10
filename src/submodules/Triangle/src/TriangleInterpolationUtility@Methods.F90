@@ -248,8 +248,10 @@ nrow = 2_I4B
 IF (isok) nrow = SIZE(xij, 1)
 ncol = LagrangeInDOF_Triangle(order=order)
 
+ALLOCATE (ans(nrow, ncol))
+
 CALL EquidistanceInPoint_Triangle_(order=order, ans=ans, nrow=nrow, &
-                                   ncol=ncol)
+                                   ncol=ncol, xij=xij)
 END PROCEDURE EquidistanceInPoint_Triangle
 
 !----------------------------------------------------------------------------
