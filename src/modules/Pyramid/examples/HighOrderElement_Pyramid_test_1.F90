@@ -72,7 +72,9 @@ END BLOCK
 CONTAINS
 
 SUBROUTINE StartCapture()
-  ! from here on, text written to stderr goes to an empty scratch file
+  ! from here on, text written to stderr goes to an empty scratch file;
+  ! OPEN cannot make a connected unit a scratch file, so close it first
+  CLOSE (unit=stderr)
   OPEN (unit=stderr, status="SCRATCH", action="READWRITE", &
         form="FORMATTED")
 END SUBROUTINE StartCapture
