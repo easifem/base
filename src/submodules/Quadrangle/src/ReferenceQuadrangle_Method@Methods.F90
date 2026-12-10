@@ -356,14 +356,16 @@ IF (PRESENT(xij)) THEN
 
 ELSE
 
+  ! Any name other than UNIT gives the biunit quadrangle, so that obj%xij
+  ! is always set. The routine is PURE, it cannot raise an error.
+  obj%domainName = "BIUNIT"
+  obj%xij = biunit_xij
+
   IF (PRESENT(domainName)) THEN
-    obj%domainName = UpperCase(domainName)
-    IF ((obj%domainName == "UNIT") .OR. (obj%domainName == "BIUNIT")) THEN
-      obj%xij = RefCoord_Quadrangle(obj%domainName)
+    IF (UpperCase(domainName) .EQ. "UNIT") THEN
+      obj%domainName = "UNIT"
+      obj%xij = unit_xij
     END IF
-  ELSE
-    obj%domainName = "BIUNIT"
-    obj%xij = RefCoord_Quadrangle(obj%domainName)
   END IF
 
 END IF

@@ -397,15 +397,24 @@ END INTERFACE QuadrangleName
 !    It is "BIUNIT" when they match the biunit quadrangle.
 !    Otherwise it is "GENERAL".
 !    The routine skips `domainName`.
-! 2. Otherwise, if `domainName` is present, the routine converts it to
-!    upper case and uses it as the name.
-!    For "UNIT" and "BIUNIT" it also sets the vertex coordinates.
+! 2. Otherwise, if `domainName` is present, it selects the vertices of the
+!    "UNIT" or "BIUNIT" quadrangle. The case of the letters is ignored.
 ! 3. If neither is present, the domain is "BIUNIT".
 !
-! @warning
-! If `domainName` is neither "UNIT" nor "BIUNIT", and `xij` is absent,
-! `obj%xij` is not set.
-! @endwarning
+! @note
+! Without `xij`, any other `domainName`, such as "GENERAL", falls back to
+! "BIUNIT". The routine gives no error.
+! @endnote
+!
+! Changes:
+!   - 2026-12-10: An unknown `domainName` gives the biunit quadrangle.
+!     Before, `obj%xij` was not set.
+!
+! Examples
+!
+! - [test 1](|base|Quadrangle/examples/Initiate_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/Initiate_test_2.F90)
+!   with an unknown `domainName`
 !
 ! See also: [[ReferenceQuadrangle]], [[ReferenceQuadrangle_Pointer]]
 
