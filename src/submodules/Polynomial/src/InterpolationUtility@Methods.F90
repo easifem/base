@@ -127,6 +127,19 @@ INTEGER(I4B) :: topo
 
 topo = ElementTopology(elemType)
 
+! The element formulas hold only for order >= 1. Below that, a known
+! element has no interior DOF, as the line routine already returns.
+IF (order .LT. 1_I4B) THEN
+  SELECT CASE (topo)
+  CASE (Point, Line, Triangle, Quadrangle, Tetrahedron, Hexahedron, &
+        Prism, Pyramid)
+    ans = 0
+  CASE DEFAULT
+    ans = math%minus_one_i
+  END SELECT
+  RETURN
+END IF
+
 SELECT CASE (topo)
 CASE (Point)
   ans = 0

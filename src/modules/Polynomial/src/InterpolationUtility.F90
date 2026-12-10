@@ -152,13 +152,14 @@ END INTERFACE GetTotalDOF
 ! They are not shared with vertices, edges or faces.
 ! The count depends on the topology of `elemType` and on `order`.
 ! It is the count of a full Lagrange basis of that order.
-! Use `order` of at least 1.
 !
 ! @note
 ! `baseContinuity` and `baseInterpolation` do not change the result.
 ! @endnote
 !
 ! For a `Point` element the result is 0.
+!
+! For `order` less than 1 the result is 0 for every known element type.
 !
 ! For an unknown element type the result is -1.
 !
@@ -170,6 +171,8 @@ END INTERFACE GetTotalDOF
 ! - [test 1](|base|Polynomial/examples/GetTotalInDOF_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/GetTotalInDOF_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/GetTotalInDOF_test_3.F90)
+! - [test 4](|base|Polynomial/examples/GetTotalInDOF_test_4.F90)
+!   order 0
 !
 ! See also: [[GetTotalDOF]]
 
