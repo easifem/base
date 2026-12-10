@@ -4802,11 +4802,11 @@ END INTERFACE LagrangeGradientEvalAll_Tetrahedron_
 ! `ans(i, j, k)` is the derivative of basis function `j` with respect to
 ! coordinate `k` at point `i`.
 !
-! @warning
-! The current implementation does not fill the derivative terms
-! correctly. It overwrites the second term and never sets the third.
-! Do not rely on the values.
-! @endwarning
+! The gradient is also valid at the vertices and edges of the
+! tetrahedron.
+!
+! Changes:
+!   - 2026-12-10: Fixed the values of the gradient
 !
 ! Returns:
 !   ans : REAL(DFP) - gradient, with shape (npoints, nbasis, 3)
@@ -4814,6 +4814,8 @@ END INTERFACE LagrangeGradientEvalAll_Tetrahedron_
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/OrthogonalBasisGradient_Tetrahedron_test_1.F90)
+! - [test 2](|base|Tetrahedron/examples/OrthogonalBasisGradient_Tetrahedron_test_2.F90)
+!   with exact values at the vertices
 !
 ! See also: [[OrthogonalBasisGradient_Tetrahedron1_]],
 ! [[OrthogonalBasis_Tetrahedron]]
@@ -4862,15 +4864,17 @@ END INTERFACE OrthogonalBasisGradient_Tetrahedron
 ! entries before the call.
 ! @endnote
 !
-! @warning
-! The current implementation does not fill the derivative terms
-! correctly. It overwrites the second term and never sets the third.
-! Do not rely on the values.
-! @endwarning
+! The gradient is also valid at the vertices and edges of the
+! tetrahedron.
+!
+! Changes:
+!   - 2026-12-10: Fixed the values of the gradient
 !
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/OrthogonalBasisGradient_Tetrahedron_test_1.F90)
+! - [test 2](|base|Tetrahedron/examples/OrthogonalBasisGradient_Tetrahedron_test_2.F90)
+!   with exact values at the vertices
 !
 ! See also: [[OrthogonalBasisGradient_Tetrahedron1]],
 ! [[OrthogonalBasis_Tetrahedron_]]
