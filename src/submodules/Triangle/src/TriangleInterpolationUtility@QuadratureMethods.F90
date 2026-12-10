@@ -119,8 +119,7 @@ END PROCEDURE TensorQuadraturePoint_Triangle2
 
 MODULE PROCEDURE TensorQuadraturePoint_Triangle2_
 INTEGER(I4B) :: nsd, ii, jj
-REAL(DFP), ALLOCATABLE :: temp(:, :)
-REAL(DFP) :: areal
+REAL(DFP) :: temp(2, nipsx(1) * nipsy(1)), areal
 REAL(DFP), PARAMETER :: oneby8 = 1.0_DFP / 8.0_DFP
 LOGICAL(LGT) :: isok
 CHARACTER(1) :: astr
@@ -143,13 +142,17 @@ CALL QuadraturePoint_Quadrangle_( &
 CALL FromSquare2Triangle_(xin=ans(1:2, :), ans=ans, nrow=ii, ncol=jj, &
                           from="BIUNIT", to="UNIT")
 
+! the weights are in row 3; in 3D, the mapping below writes z in that row
 DO CONCURRENT(ii=1:ncol)
-  ans(nrow, ii) = ans(nrow, ii) * oneby8
+  ans(nrow, ii) = ans(3, ii) * oneby8
 END DO
 
 IF (PRESENT(xij)) THEN
+  ! copy the points, because the mapping must not read and write ans
+  temp = ans(1:2, 1:ncol)
+
   CALL FromUnitTriangle2Triangle_( &
-    xin=ans(1:2, :), x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), ans=ans, &
+    xin=temp, x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), ans=ans, &
     nrow=ii, ncol=jj)
 
   areal = JacobianTriangle(from="UNIT", to="TRIANGLE", xij=xij)
@@ -253,7 +256,7 @@ CHARACTER(*), PARAMETER :: myName = "QuadraturePoint_Triangle2_()"
 
 INTEGER(I4B) :: nsd, ii, jj
 LOGICAL(LGT) :: isok
-REAL(DFP) :: areal
+REAL(DFP) :: temp(2, nips(1)), areal
 CHARACTER(1) :: astr
 
 nrow = 0
@@ -278,15 +281,19 @@ ncol = nips(1)
 CALL QuadraturePointTriangleSolin_(nips=nips, ans=ans, nrow=ii, ncol=jj)
 
 IF (isok) THEN
-  CALL FromTriangle2Triangle_(xin=ans(1:2, 1:ncol), x1=xij(1:nsd, 1), &
-                              x2=xij(1:nsd, 2), x3=xij(1:nsd, 3), ans=ans, &
-                              from="U", to="T", nrow=ii, ncol=jj)
-
   areal = JacobianTriangle(from="UNIT", to="TRIANGLE", xij=xij)
 
+  ! the weights are in row 3; in 3D, the mapping below writes z in that row
   DO CONCURRENT(ii=1:ncol)
-    ans(nrow, ii) = ans(nrow, ii) * areal
+    ans(nrow, ii) = ans(3, ii) * areal
   END DO
+
+  ! copy the points, because the mapping must not read and write ans
+  temp = ans(1:2, 1:ncol)
+
+  CALL FromTriangle2Triangle_(xin=temp, x1=xij(1:nsd, 1), &
+                              x2=xij(1:nsd, 2), x3=xij(1:nsd, 3), ans=ans, &
+                              from="U", to="T", nrow=ii, ncol=jj)
 
   RETURN
 

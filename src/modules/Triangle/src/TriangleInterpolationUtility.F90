@@ -2974,6 +2974,8 @@ END INTERFACE
 !   with orders 2 and 22
 ! - [test 3](|base|Triangle/examples/QuadraturePoint_Triangle_test_3.F90)
 !   with orders 25 and 0
+! - [test 4](|base|Triangle/examples/QuadraturePoint_Triangle_test_4.F90)
+!   with general triangles in 2D and 3D
 !
 ! See also: [[QuadraturePoint_Triangle1_]], [[QuadraturePoint_Triangle2]]
 
@@ -3045,6 +3047,8 @@ END INTERFACE QuadraturePoint_Triangle
 !
 ! - [test 3](|base|Triangle/examples/QuadraturePoint_Triangle_test_3.F90)
 !   with order 25
+! - [test 4](|base|Triangle/examples/QuadraturePoint_Triangle_test_4.F90)
+!   with general triangles in 2D and 3D
 !
 ! See also: [[QuadraturePoint_Triangle1]], [[QuadraturePoint_Triangle2_]]
 
