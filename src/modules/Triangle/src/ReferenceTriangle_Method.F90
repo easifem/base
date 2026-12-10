@@ -1619,15 +1619,26 @@ END INTERFACE
 ! 1. `Triangle3` has `Line2` faces with 2 nodes.
 ! 2. `Triangle6` has `Line3` faces with 3 nodes.
 ! 3. `Triangle9` and `Triangle10` have `Line4` faces with 4 nodes.
-! 4. `Triangle15` has `Line5` faces with 5 nodes.
-! 5. `Triangle21a` and `Triangle21b` have `Line6` faces with 6 nodes.
-! 6. `Triangle18` has `Line7` faces with 7 nodes.
+! 4. `Triangle12` and `Triangle15a` have `Line5` faces with 5 nodes.
+! 5. `Triangle15b` and `Triangle21a` have `Line6` faces with 6 nodes.
+! 6. `Triangle18` and `Triangle28` have `Line7` faces with 7 nodes.
+! 7. `Triangle21b` and `Triangle36` have `Line8` faces with 8 nodes.
+! 8. `Triangle24` and `Triangle45` have `Line9` faces with 9 nodes.
+! 9. `Triangle27` and `Triangle55` have `Line10` faces with 10 nodes.
+! 10. `Triangle30` and `Triangle66` have `Line11` faces with 11 nodes.
 !
+! `Triangle15` is the same as `Triangle15a`, and `Triangle21` is the
+! same as `Triangle21a`.
 ! For any other `elemType`, the routine changes nothing.
+!
+! Changes:
+!   - 2026-12-10: Added the missing element types, and fixed the faces
+!     of `Triangle21b`
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/GetFaceElemType_Triangle_test_1.F90)
+! - [test 2](|base|Triangle/examples/GetFaceElemType_Triangle_test_2.F90)
 
 INTERFACE GetFaceElemType_Triangle
 MODULE PURE SUBROUTINE GetFaceElemType_Triangle1(elemType, faceElemType, &
@@ -1661,20 +1672,30 @@ END INTERFACE GetFaceElemType_Triangle
 ! 1. `Triangle3` has a `Line2` face with 2 nodes.
 ! 2. `Triangle6` has a `Line3` face with 3 nodes.
 ! 3. `Triangle9` and `Triangle10` have a `Line4` face with 4 nodes.
-! 4. `Triangle15` has a `Line5` face with 5 nodes.
-! 5. `Triangle21a` and `Triangle21b` have a `Line6` face with 6 nodes.
-! 6. `Triangle18` has a `Line7` face with 7 nodes.
+! 4. `Triangle12` and `Triangle15a` have a `Line5` face with 5 nodes.
+! 5. `Triangle15b` and `Triangle21a` have a `Line6` face with 6 nodes.
+! 6. `Triangle18` and `Triangle28` have a `Line7` face with 7 nodes.
+! 7. `Triangle21b` and `Triangle36` have a `Line8` face with 8 nodes.
+! 8. `Triangle24` and `Triangle45` have a `Line9` face with 9 nodes.
+! 9. `Triangle27` and `Triangle55` have a `Line10` face with 10 nodes.
+! 10. `Triangle30` and `Triangle66` have a `Line11` face with 11 nodes.
 !
-! For any other `elemType`, the routine leaves `faceElemType` and
-! `tFaceNodes` unchanged. Their values are then undefined.
+! `Triangle15` is the same as `Triangle15a`, and `Triangle21` is the
+! same as `Triangle21a`.
+! For any other `elemType`, `faceElemType` and `tFaceNodes` are 0.
 !
 ! @note
 ! The routine does not use `localFaceNumber` and `opt`.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: Added the missing element types, fixed the faces of
+!     `Triangle21b`, and made `elemType` truly optional
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/GetFaceElemType_Triangle_test_1.F90)
+! - [test 2](|base|Triangle/examples/GetFaceElemType_Triangle_test_2.F90)
 !
 ! See also: [[GetFaceElemType_Triangle1]]
 
@@ -1682,7 +1703,7 @@ INTERFACE GetFaceElemType_Triangle
  MODULE PURE SUBROUTINE GetFaceElemType_Triangle2(elemType, localFaceNumber, &
                                                 faceElemType, opt, tFaceNodes)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
-    !! Element type of the triangle. Always pass it.
+    !! Element type of the triangle. Default `Triangle`.
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
     !! Local face number. Not used.
     INTEGER(I4B), INTENT(OUT) :: faceElemType

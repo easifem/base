@@ -808,38 +808,17 @@ END PROCEDURE FaceShapeMetaData_Triangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Triangle1
-INTEGER(I4B) :: elemType0
+INTEGER(I4B) :: faceElemType0, tFaceNodes0
 
-elemType0 = Input(default=Triangle, option=elemType)
+! All three faces have the same type.
+CALL GetFaceElemType_Triangle2(elemType=elemType, localFaceNumber=1_I4B, &
+                               faceElemType=faceElemType0, &
+                               tFaceNodes=tFaceNodes0)
 
-SELECT CASE (elemType0)
+IF (tFaceNodes0 .EQ. 0_I4B) RETURN
 
-CASE (Triangle3)
-
-  IF (PRESENT(faceElemType)) faceElemType(1:3) = Line2
-  IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = 2_I4B
-
-CASE (Triangle6)
-  IF (PRESENT(faceElemType)) faceElemType(1:3) = Line3
-  IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = 3_I4B
-
-CASE (Triangle9, Triangle10)
-  IF (PRESENT(faceElemType)) faceElemType(1:3) = Line4
-  IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = 4_I4B
-
-CASE (Triangle15)
-  IF (PRESENT(faceElemType)) faceElemType(1:3) = Line5
-  IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = 5_I4B
-
-CASE (Triangle21a, Triangle21b)
-  IF (PRESENT(faceElemType)) faceElemType(1:3) = Line6
-  IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = 6_I4B
-
-CASE (Triangle18)
-  IF (PRESENT(faceElemType)) faceElemType(1:3) = Line7
-  IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = 7_I4B
-
-END SELECT
+IF (PRESENT(faceElemType)) faceElemType(1:3) = faceElemType0
+IF (PRESENT(tFaceNodes)) tFaceNodes(1:3) = tFaceNodes0
 
 END PROCEDURE GetFaceElemType_Triangle1
 
@@ -848,7 +827,11 @@ END PROCEDURE GetFaceElemType_Triangle1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Triangle2
-SELECT CASE (elemType)
+INTEGER(I4B) :: elemType0
+
+elemType0 = Input(default=Triangle, option=elemType)
+
+SELECT CASE (elemType0)
 
 CASE (Triangle3)
   faceElemType = Line2
@@ -862,17 +845,37 @@ CASE (Triangle9, Triangle10)
   faceElemType = Line4
   tFaceNodes = 4_I4B
 
-CASE (Triangle15)
+CASE (Triangle12, Triangle15a)
   faceElemType = Line5
   tFaceNodes = 5_I4B
 
-CASE (Triangle21a, Triangle21b)
+CASE (Triangle15b, Triangle21a)
   faceElemType = Line6
   tFaceNodes = 6_I4B
 
-CASE (Triangle18)
+CASE (Triangle18, Triangle28)
   faceElemType = Line7
   tFaceNodes = 7_I4B
+
+CASE (Triangle21b, Triangle36)
+  faceElemType = Line8
+  tFaceNodes = 8_I4B
+
+CASE (Triangle24, Triangle45)
+  faceElemType = Line9
+  tFaceNodes = 9_I4B
+
+CASE (Triangle27, Triangle55)
+  faceElemType = Line10
+  tFaceNodes = 10_I4B
+
+CASE (Triangle30, Triangle66)
+  faceElemType = Line11
+  tFaceNodes = 11_I4B
+
+CASE DEFAULT
+  faceElemType = 0_I4B
+  tFaceNodes = 0_I4B
 
 END SELECT
 END PROCEDURE GetFaceElemType_Triangle2
