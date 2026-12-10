@@ -145,9 +145,6 @@ CALL getProjectionOfdNdXt( &
   & ans=slaveC1, &
   & c=slaveElemsd%normal)
   !!
-masterC1 = muMaster * masterC1
-slaveC1 = muSlave * slaveC1
-  !!
 DO ips = 1, nips
     !!
   slaveips = quadMap(ips)
@@ -171,6 +168,9 @@ DO ips = 1, nips
     & slaveC1(:, slaveips), i3) &
     & + OUTERPROD(slaveElemSD%dNdXt(:, :, slaveips), &
     & slaveElemSD%normal(1:nsd, slaveips))
+    !!
+  G12(1:nns1, :, :) = muMaster * G12(1:nns1, :, :)
+  G12(nns1 + 1:, :, :) = muSlave * G12(nns1 + 1:, :, :)
     !!
   DO jj = 1, nsd2
     DO ii = 1, nsd1
@@ -231,9 +231,6 @@ CALL getProjectionOfdNdXt( &
   & ans=slaveC1, &
   & c=slaveElemsd%normal)
   !!
-masterC1 = muMaster * masterC1
-slaveC1 = muSlave * slaveC1
-  !!
 DO ips = 1, nips
     !!
   slaveips = quadMap(ips)
@@ -259,6 +256,9 @@ DO ips = 1, nips
     & slaveC1(:, slaveips), i3) &
     & + OUTERPROD(slaveElemSD%dNdXt(:, :, slaveips), &
     & slaveElemSD%normal(1:nsd, slaveips))
+    !!
+  G12(1:nns1, :, :) = muMaster * G12(1:nns1, :, :)
+  G12(nns1 + 1:, :, :) = muSlave * G12(nns1 + 1:, :, :)
     !!
   DO jj = 1, nsd2
     DO ii = 1, nsd1
@@ -324,11 +324,6 @@ CALL GetInterpolation(obj=masterElemSD, ans=muMasterBar, val=muMaster)
 CALL getInterpolation(obj=slaveElemSD, ans=muSlaveBar, val=muSlave)
   !!
 DO ips = 1, nips
-  masterC1(:, ips) = muMasterBar(ips) * masterC1(:, ips)
-  slaveC1(:, ips) = muSlaveBar(ips) * slaveC1(:, ips)
-END DO
-  !!
-DO ips = 1, nips
     !!
   slaveips = quadMap(ips)
   C2(:, 1:nns1, ips) = (0.5_DFP) * TRANSPOSE( &
@@ -353,6 +348,9 @@ DO ips = 1, nips
     & slaveC1(:, slaveips), i3) &
     & + OUTERPROD(slaveElemSD%dNdXt(:, :, slaveips), &
     & slaveElemSD%normal(1:nsd, slaveips))
+    !!
+  G12(1:nns1, :, :) = muMasterBar(ips) * G12(1:nns1, :, :)
+  G12(nns1 + 1:, :, :) = muSlaveBar(slaveips) * G12(nns1 + 1:, :, :)
     !!
   DO jj = 1, nsd2
     DO ii = 1, nsd1
@@ -418,9 +416,6 @@ CALL GetInterpolation(obj=masterElemSD, ans=tauMasterBar, val=tauMaster)
   !!
 CALL GetInterpolation(obj=slaveElemSD, ans=tauSlaveBar, val=tauSlave)
   !!
-masterC1 = muMaster * masterC1
-slaveC1 = muSlave * slaveC1
-  !!
 DO ips = 1, nips
     !!
   slaveips = quadMap(ips)
@@ -448,6 +443,9 @@ DO ips = 1, nips
     & slaveC1(:, slaveips), i3) &
     & + OUTERPROD(slaveElemSD%dNdXt(:, :, slaveips), &
     & slaveElemSD%normal(1:nsd, slaveips))
+    !!
+  G12(1:nns1, :, :) = muMaster * G12(1:nns1, :, :)
+  G12(nns1 + 1:, :, :) = muSlave * G12(nns1 + 1:, :, :)
     !!
   DO jj = 1, nsd2
     DO ii = 1, nsd1
@@ -519,11 +517,6 @@ CALL GetInterpolation(obj=masterElemSD, ans=tauMasterBar, val=tauMaster)
 CALL GetInterpolation(obj=slaveElemSD, ans=tauSlaveBar, val=tauSlave)
   !!
 DO ips = 1, nips
-  masterC1(:, ips) = muMasterBar(ips) * masterC1(:, ips)
-  slaveC1(:, ips) = muSlaveBar(ips) * slaveC1(:, ips)
-END DO
-  !!
-DO ips = 1, nips
     !!
   slaveips = quadMap(ips)
     !!
@@ -550,6 +543,9 @@ DO ips = 1, nips
     & slaveC1(:, slaveips), i3) &
     & + OUTERPROD(slaveElemSD%dNdXt(:, :, slaveips), &
     & slaveElemSD%normal(1:nsd, slaveips))
+    !!
+  G12(1:nns1, :, :) = muMasterBar(ips) * G12(1:nns1, :, :)
+  G12(nns1 + 1:, :, :) = muSlaveBar(slaveips) * G12(nns1 + 1:, :, :)
     !!
   DO jj = 1, nsd2
     DO ii = 1, nsd1
