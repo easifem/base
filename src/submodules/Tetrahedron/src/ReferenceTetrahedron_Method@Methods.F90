@@ -299,7 +299,7 @@ END PROCEDURE FacetElements_Tetrahedron2
 MODULE PROCEDURE Initiate_Ref_Tetrahedron
 INTEGER(I4B), PARAMETER :: tNodes = 4, tFaces = 4, tEdges = 6
 INTEGER(I4B) :: ii, jj, p1p2(2, tEdges), lloop(3, tFaces)
-REAL(DFP) :: unit_xij(nsd, tNodes), biunit_xij(nsd, tNodes)
+REAL(DFP) :: unit_xij(3, tNodes), biunit_xij(3, tNodes)
 
 CALL DEALLOCATE (obj)
 
@@ -335,7 +335,7 @@ CALL GetEdgeConnectivity_Tetrahedron(con=p1p2, order=1)
 CALL GetFaceConnectivity_Tetrahedron(con=lloop, order=1)
 
 obj%entityCounts = [tNodes, tEdges, tFaces, 1_I4B]
-obj%xidimension = nsd
+obj%xidimension = 3
 obj%name = Tetrahedron4
 obj%order = 1_I4B
 obj%nsd = nsd

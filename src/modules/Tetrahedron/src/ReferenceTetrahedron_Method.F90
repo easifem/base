@@ -345,7 +345,7 @@ END INTERFACE FacetElements_Tetrahedron
 ! summary: Initiate a reference tetrahedron with four vertices.
 !
 ! Resets `obj` and builds a linear reference tetrahedron. The result has
-! order 1, element type `Tetrahedron4` and `xidimension` equal to `nsd`.
+! order 1, element type `Tetrahedron4` and `xidimension` 3.
 ! It stores the topology of 4 points, 6 edges, 4 faces and 1 cell.
 !
 ! If `xij` is present, it gives the vertices. The `domainName` of `obj` is
@@ -355,13 +355,21 @@ END INTERFACE FacetElements_Tetrahedron
 ! `"UNIT"`. The name is not case sensitive.
 !
 ! @note
-! `nsd` must be 3. The vertex array has three rows.
+! `nsd` should be 3. The routine stores it in `obj%nsd`. The vertex array
+! always has three rows.
 ! @endnote
 !
 ! @note
 ! If `domainName` is neither `"UNIT"` nor `"BIUNIT"`, and `xij` is
 ! absent, the vertex coordinates `obj%xij` stay unset.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: `xidimension` is always 3
+!
+! Examples
+!
+! - [test 1](|base|Tetrahedron/examples/Initiate_test_1.F90)
 !
 ! See also: [[reference_Tetrahedron]]
 
@@ -370,7 +378,7 @@ INTERFACE Initiate
     CLASS(ReferenceTetrahedron_), INTENT(INOUT) :: obj
     !! the reference tetrahedron to initiate
     INTEGER(I4B), INTENT(IN) :: nsd
-    !! spatial dimension, must be 3
+    !! spatial dimension, normally 3
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
     !! vertex coordinates, one vertex per column; the routine reads only
     !! `xij(1:3, 1:4)`. It takes precedence over `domainName`
@@ -397,7 +405,8 @@ END INTERFACE Initiate
 ! `"UNIT"`. The name is not case sensitive.
 !
 ! @note
-! `nsd` must be 3. The vertex array has three rows.
+! `nsd` should be 3. The function stores it in `obj%nsd`. The vertex array
+! always has three rows.
 ! @endnote
 !
 ! @note
@@ -418,7 +427,7 @@ INTERFACE ReferenceTetrahedron
   MODULE PURE FUNCTION reference_Tetrahedron(nsd, xij, domainName)  &
     & RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: nsd
-    !! spatial dimension, must be 3
+    !! spatial dimension, normally 3
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
     !! vertex coordinates, one vertex per column; the function reads only
     !! `xij(1:3, 1:4)`. It takes precedence over `domainName`
@@ -458,7 +467,7 @@ INTERFACE ReferenceTetrahedron_Pointer
   MODULE FUNCTION reference_Tetrahedron_Pointer(nsd, xij, domainName)  &
     & RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: nsd
-    !! spatial dimension, must be 3
+    !! spatial dimension, normally 3
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
     !! vertex coordinates, one vertex per column; it takes precedence
     !! over `domainName`
