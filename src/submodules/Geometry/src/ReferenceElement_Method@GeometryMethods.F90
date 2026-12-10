@@ -356,7 +356,8 @@ MODULE PROCEDURE RefElemGetGeoParam1
 
     isok = PRESENT(faceCon)
     IF (isok) CALL GetFaceConnectivity_Hexahedron(con=faceCon, opt=faceOpt, &
-                                                  order=order)
+                                                  order=order, &
+                                                  elemType=elemType)
 
     CALL GetFaceElemType_Hexahedron(faceElemType=faceElemType, &
                                     tFaceNodes=tFaceNodes, elemType=elemType)
@@ -581,7 +582,8 @@ MODULE PROCEDURE GetFaceConnectivity1
   CASE (TypeElemNameOpt%hexahedron)
 
     CALL GetFaceConnectivity_Hexahedron(con=con, opt=opt, order=order, &
-                                        nrow=nrow, ncol=ncol)
+                                        nrow=nrow, ncol=ncol, &
+                                        elemType=elemType)
 
   CASE (TypeElemNameOpt%prism)
 

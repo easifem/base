@@ -588,34 +588,43 @@ END INTERFACE
 ! The faces are in this order: back, front, left, right, bottom, top.
 !
 ! Rows 1 to 4 hold the four vertices of the face.
-! For `order` 2, rows 5 to 8 hold the edge nodes of the face.
-! Row 9 holds the centre node of the face.
-! If `con` has only 8 rows, the routine leaves out the centre node.
-! This is the case for `Hexahedron20`, which has no face centres.
-! For all other orders the routine writes only rows 1 to 4.
+! The next rows hold the nodes inside the edges of the face.
+! The last rows hold the nodes inside the face.
+! The nodes of a face have the `VEFC` order of a quadrangle.
+! The node numbers are those of the `VEFC` points of
+! [[InterpolationPoint_Hexahedron1]].
+!
+! A face has `(order + 1)**2` nodes.
+! The face of `Hexahedron20` has only 8 nodes, because it has no centre.
+! Pass `elemType` to select this element. `order` is then 2.
 !
 ! @note
-! The caller must allocate `con` with at least 6 columns. It needs at
-! least 9 rows for `order` 2, or 8 rows for `Hexahedron20`. It needs at
-! least 4 rows for the other orders.
+! The caller must allocate `con` with at least 6 columns and 4 rows. If
+! `con` has fewer rows than the face has nodes, the routine leaves out
+! the last nodes.
 ! @endnote
 !
 ! Changes:
 !   - 2024-03-22: Shion Shimizu revised the routine
-!   - 2026-12-10: For `order` 2 the routine writes 9 rows, with the
-!     centre node of the face in row 9.
+!   - 2026-12-10: The routine writes all nodes of the face, for every
+!     order. Before, it wrote only the vertices for `order` 3 and above.
+!     Added the optional argument `elemType`.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetFaceConnectivity_Hexahedron_test_1.F90)
 ! - [test 2](|base|Hexahedron/examples/GetFaceConnectivity_Hexahedron_test_2.F90)
 !   with all faces of order 2
+! - [test 3](|base|Hexahedron/examples/GetFaceConnectivity_Hexahedron_test_3.F90)
+!   with orders up to 4
+! - [test 4](|base|Hexahedron/examples/GetFaceConnectivity_Hexahedron_test_4.F90)
+!   with `Hexahedron20`
 !
 ! See also: [[GetEdgeConnectivity_Hexahedron]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetFaceConnectivity_Hexahedron(con, opt, order, &
-                                                        nrow, ncol)
+                                                        nrow, ncol, elemType)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! face connectivity; column `j` holds the nodes of face `j`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
@@ -627,6 +636,9 @@ INTERFACE
     !! number of rows written in `con`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
     !! number of columns written in `con`, always 6
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
+    !! element type of the hexahedron.
+    !! Only `Hexahedron20` changes the result.
   END SUBROUTINE GetFaceConnectivity_Hexahedron
 END INTERFACE
 
@@ -678,12 +690,13 @@ END INTERFACE RefCoord_Hexahedron
 ! nodes. Each output is optional. The routine fills only those you pass.
 ! All faces have the same type, which follows from `elemType`.
 !
-! | `elemType`     | `faceElemType` | `tFaceNodes` |
-! | -------------- | -------------- | ------------ |
-! | `Hexahedron8`  | `Quadrangle4`  | 4            |
-! | `Hexahedron20` | `Quadrangle8`  | 8            |
-! | `Hexahedron27` | `Quadrangle9`  | 9            |
-! | `Hexahedron64` | `Quadrangle16` | 16           |
+! | `elemType`      | `faceElemType` | `tFaceNodes` |
+! | --------------- | -------------- | ------------ |
+! | `Hexahedron8`   | `Quadrangle4`  | 4            |
+! | `Hexahedron20`  | `Quadrangle8`  | 8            |
+! | `Hexahedron27`  | `Quadrangle9`  | 9            |
+! | `Hexahedron64`  | `Quadrangle16` | 16           |
+! | `Hexahedron125` | `Quadrangle25` | 25           |
 !
 ! @note
 ! For any other `elemType`, the outputs stay unchanged.
@@ -722,12 +735,13 @@ END INTERFACE GetFaceElemType_Hexahedron
 ! All faces of a hexahedron have the same type.
 ! The type follows from `elemType`.
 !
-! | `elemType`     | `faceElemType` | `tFaceNodes` |
-! | -------------- | -------------- | ------------ |
-! | `Hexahedron8`  | `Quadrangle4`  | 4            |
-! | `Hexahedron20` | `Quadrangle8`  | 8            |
-! | `Hexahedron27` | `Quadrangle9`  | 9            |
-! | `Hexahedron64` | `Quadrangle16` | 16           |
+! | `elemType`      | `faceElemType` | `tFaceNodes` |
+! | --------------- | -------------- | ------------ |
+! | `Hexahedron8`   | `Quadrangle4`  | 4            |
+! | `Hexahedron20`  | `Quadrangle8`  | 8            |
+! | `Hexahedron27`  | `Quadrangle9`  | 9            |
+! | `Hexahedron64`  | `Quadrangle16` | 16           |
+! | `Hexahedron125` | `Quadrangle25` | 25           |
 !
 ! @note
 ! For any other `elemType`, the outputs stay unchanged.

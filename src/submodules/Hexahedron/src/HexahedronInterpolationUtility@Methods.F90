@@ -739,13 +739,13 @@ IF (ALL([p, q, r] .GE. 1_I4B)) THEN
     temp(3, ii1:ii2) = temp2d(1, 2 * (r + q) + 1:)
   END IF
 
-  ! face 5
+  ! face 5, bottom
   ! z-x
-  ! anticlockwise
-  jj = q + 1
-  startNode = 4
+  ! clockwise
+  jj = 1
+  startNode = 1
   CALL Reallocate(temp2d, 2, (r + 1) * (p + 1))
-  CALL IJ2VEFC_Quadrangle_AntiClockwise( &
+  CALL IJ2VEFC_Quadrangle_Clockwise( &
     & xi=TRANSPOSE(zeta(:, jj, :)), &
     & eta=TRANSPOSE(xi(:, jj, :)), &
     & temp=temp2d, &
@@ -762,12 +762,12 @@ IF (ALL([p, q, r] .GE. 1_I4B)) THEN
     temp(3, ii1:ii2) = temp2d(1, 2 * (r + p) + 1:)
   END IF
 
-  ! face 6
+  ! face 6, top
   ! z-x
-  ! clockwise
-  jj = 1
-  startNode = 1
-  CALL IJ2VEFC_Quadrangle_Clockwise( &
+  ! anticlockwise
+  jj = q + 1
+  startNode = 4
+  CALL IJ2VEFC_Quadrangle_AntiClockwise( &
     & xi=TRANSPOSE(zeta(:, jj, :)), &
     & eta=TRANSPOSE(xi(:, jj, :)), &
     & temp=temp2d, &

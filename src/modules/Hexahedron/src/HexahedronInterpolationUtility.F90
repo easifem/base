@@ -29,6 +29,7 @@ PUBLIC :: EquidistancePoint_Hexahedron_
 PUBLIC :: EquidistanceInPoint_Hexahedron
 PUBLIC :: InterpolationPoint_Hexahedron
 PUBLIC :: InterpolationPoint_Hexahedron_
+PUBLIC :: IJK2VEFC_Hexahedron
 PUBLIC :: LagrangeCoeff_Hexahedron
 PUBLIC :: LagrangeCoeff_Hexahedron_
 PUBLIC :: EdgeConnectivity_Hexahedron
@@ -1340,10 +1341,16 @@ END INTERFACE InterpolationPoint_Hexahedron_
 ! The routine writes the points to `temp` in VEFC order.
 ! This order lists the eight vertices first.
 ! The points inside the edges follow, then those inside the facets.
+! The edges and the facets have the same order as in
+! [[EdgeConnectivity_Hexahedron]] and [[FacetConnectivity_Hexahedron]].
 ! The points inside the cell come last.
 !
 ! If `p`, `q` and `r` are all zero, the grid has one point.
 ! If any of them is zero, the routine copies the points in IJK order.
+!
+! Changes:
+!   - 2026-12-10: The points inside the bottom facet come before those
+!     inside the top facet. Before, it was the other way round.
 !
 ! See also: [[InterpolationPoint_Hexahedron2]]
 

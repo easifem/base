@@ -35,8 +35,10 @@ USE ReferenceQuadrangle_Method, ONLY: RefQuadrangleCoord,  &
   & TotalEntities_Quadrangle,  &
   & FacetTopology_Quadrangle
 
+USE QuadrangleInterpolationUtility, ONLY: IJ2VEFC_Quadrangle_AntiClockwise
 USE QuadrangleInterpolationUtility, ONLY: InterpolationPoint_Quadrangle
 
+USE HexahedronInterpolationUtility, ONLY: IJK2VEFC_Hexahedron
 USE HexahedronInterpolationUtility, ONLY: LagrangeDOF_Hexahedron,  &
   & InterpolationPoint_Hexahedron
 
@@ -143,6 +145,7 @@ INTEGER(I4B), PARAMETER :: tface = 6
 INTEGER(I4B) :: ii, jj, order, entityCounts(4), tsize
 INTEGER(I4B), ALLOCATABLE :: edgeCon(:, :), faceCon(:, :)
 INTEGER(I4B) :: faceElemType(tface), tFaceNodes(tface)
+REAL(DFP), ALLOCATABLE :: xij(:, :)
 
 CALL GetFaceElemType_Hexahedron( &
   & faceElemType=faceElemType, &
@@ -156,7 +159,8 @@ CALL Reallocate(edgeCon, order + 1, entityCounts(2))
 CALL Reallocate(faceCon, tFaceNodes(1), tface)
 
 CALL GetEdgeConnectivity_Hexahedron(con=edgeCon, order=order)
-CALL GetFaceConnectivity_Hexahedron(con=faceCon, order=order)
+CALL GetFaceConnectivity_Hexahedron(con=faceCon, order=order, &
+                                    elemType=elemType)
 
 DO ii = 1, tface
 
@@ -165,13 +169,15 @@ DO ii = 1, tface
   ans(ii)%name = faceElemType(ii)
   ans(ii)%interpolationPointType = Equidistance
 
-  ans(ii)%xij = InterpolationPoint_Quadrangle( &
-    & order=ans(ii)%order, &
-    & ipType=ans(ii)%interpolationPointType, &
-    & layout="VEFC")
-
   ans(ii)%nsd = nsd
   ans(ii)%entityCounts = TotalEntities_Quadrangle(ans(ii)%name)
+
+  ! The face of Hexahedron20 has no centre point, which is the last one
+  xij = InterpolationPoint_Quadrangle( &
+        order=ans(ii)%order, &
+        ipType=ans(ii)%interpolationPointType, &
+        layout="VEFC")
+  ans(ii)%xij = xij(:, 1:ans(ii)%entityCounts(1))
 
   tsize = SUM(ans(ii)%entityCounts)
   CALL RefTopoReallocate(ans(ii)%topology, tsize)
@@ -214,7 +220,7 @@ CALL GetFaceElemType_Hexahedron(faceElemType=faceElemType,  &
 CALL Reallocate(con, tFaceNodes(1), tface)
 
 ii = ElementOrder_Hexahedron(elemType=elemType)
-CALL GetFaceConnectivity_Hexahedron(con=con, order=ii)
+CALL GetFaceConnectivity_Hexahedron(con=con, order=ii, elemType=elemType)
 
 DO ii = 1, tface
   ans(ii)%nptrs = nptrs(con(1:tFaceNodes(ii), ii))
@@ -442,7 +448,8 @@ END DO
 CALL GetFaceElemType_Hexahedron(faceElemType=faceElemType,  &
   & tFaceNodes=tFaceNodes, elemType=obj%name)
 CALL Reallocate(facecon, tFaceNodes(1), obj%entityCounts(3))
-CALL GetFaceConnectivity_Hexahedron(con=facecon, order=order)
+CALL GetFaceConnectivity_Hexahedron(con=facecon, order=order, &
+                                    elemType=obj%name)
 
 ! faces
 jj = jj + obj%entityCounts(2)
@@ -566,17 +573,19 @@ END PROCEDURE GetEdgeConnectivity_Hexahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceConnectivity_Hexahedron
-INTEGER(I4B), PARAMETER :: con2(5, 6) = RESHAPE([ &
-                                           10, 14, 12, 9, 21, &
-                                           17, 19, 20, 18, 22, &
-                                           11, 18, 16, 10, 23, &
-                                           12, 15, 19, 13, 24, &
-                                           9, 13, 17, 11, 25, &
-                                           14, 16, 20, 15, 26], [5, 6])
-!! nodes 5 to 9 of each face for order 2: 4 edge nodes and the centre.
-!! The faces are back, front, left, right, bottom and top.
+INTEGER(I4B), PARAMETER :: corner(3, 8) = RESHAPE([ &
+                                                  0, 0, 0, 1, 0, 0, &
+                                                  1, 1, 0, 0, 1, 0, &
+                                                  0, 0, 1, 1, 0, 1, &
+                                                  1, 1, 1, 0, 1, 1], [3, 8])
+!! vertices of the unit hexahedron
 
-INTEGER(I4B) :: order0, ii
+INTEGER(I4B) :: order0, tsize, ii, jj, kk, iface, v1(3), d1(3), d2(3), ijk(3)
+INTEGER(I4B), ALLOCATABLE :: node(:, :, :)
+REAL(DFP), ALLOCATABLE :: x(:, :, :), y(:, :, :), z(:, :, :), xyz(:, :), &
+                          a(:, :), b(:, :), ab(:, :)
+LOGICAL(LGT) :: isHexahedron20
+
 con(1:4, 1) = [1, 4, 3, 2] ! back
 con(1:4, 2) = [5, 6, 7, 8] ! front
 con(1:4, 3) = [1, 5, 8, 4] ! left
@@ -586,17 +595,67 @@ con(1:4, 6) = [3, 4, 8, 7] ! top
 
 order0 = Input(default=1_I4B, option=order)
 
+isHexahedron20 = .FALSE.
+IF (PRESENT(elemType)) isHexahedron20 = elemType .EQ. Hexahedron20
+IF (isHexahedron20) order0 = 2
+
+tsize = MAX(4, (order0 + 1)**2)
+IF (isHexahedron20) tsize = 8  ! no face centres
+tsize = MIN(tsize, SIZE(con, 1))
+
 IF (PRESENT(ncol)) ncol = 6
+IF (PRESENT(nrow)) nrow = tsize
 
-ii = 4
+IF (tsize .LE. 4) RETURN
 
-IF (order0 .EQ. 2_I4B) THEN
-  ! con has only 8 rows for Hexahedron20, which has no face centres
-  ii = MIN(9, SIZE(con, 1))
-  con(5:ii, 1:6) = con2(1:ii - 4, 1:6)
-END IF
+! node(i, j, k) is the node number at the grid point (i, j, k)
+ii = order0 + 1
+ALLOCATE (x(ii, ii, ii), y(ii, ii, ii), z(ii, ii, ii), node(ii, ii, ii), &
+          xyz(3, ii**3), a(ii, ii), b(ii, ii), ab(2, ii**2))
 
-IF (PRESENT(nrow)) nrow = ii
+DO kk = 1, order0 + 1
+  DO jj = 1, order0 + 1
+    DO ii = 1, order0 + 1
+      x(ii, jj, kk) = REAL(ii, DFP)
+      y(ii, jj, kk) = REAL(jj, DFP)
+      z(ii, jj, kk) = REAL(kk, DFP)
+    END DO
+  END DO
+END DO
+
+CALL IJK2VEFC_Hexahedron(xi=x, eta=y, zeta=z, temp=xyz, p=order0, &
+                         q=order0, r=order0)
+
+DO ii = 1, SIZE(xyz, 2)
+  ijk = NINT(xyz(:, ii))
+  node(ijk(1), ijk(2), ijk(3)) = ii
+END DO
+
+! ab(:, ii) is the grid point of the iith node of a quadrangle
+DO jj = 1, order0 + 1
+  DO ii = 1, order0 + 1
+    a(ii, jj) = REAL(ii - 1, DFP)
+    b(ii, jj) = REAL(jj - 1, DFP)
+  END DO
+END DO
+
+CALL IJ2VEFC_Quadrangle_AntiClockwise(xi=a, eta=b, temp=ab, p=order0, &
+                                      q=order0, startNode=1_I4B)
+
+! d1 and d2 point from the first vertex of the face to the second and the
+! fourth
+DO iface = 1, 6
+  v1 = corner(:, con(1, iface))
+  d1 = corner(:, con(2, iface)) - v1
+  d2 = corner(:, con(4, iface)) - v1
+
+  DO ii = 5, tsize
+    ijk = 1 + order0 * v1 + NINT(ab(1, ii)) * d1 + NINT(ab(2, ii)) * d2
+    con(ii, iface) = node(ijk(1), ijk(2), ijk(3))
+  END DO
+END DO
+
+DEALLOCATE (x, y, z, node, xyz, a, b, ab)
 
 END PROCEDURE GetFaceConnectivity_Hexahedron
 
@@ -626,6 +685,10 @@ CASE (Hexahedron64)
   IF (PRESENT(faceElemType)) faceElemType(1:6) = Quadrangle16
   IF (PRESENT(tFaceNodes)) tFaceNodes(1:6) = 16_I4B
 
+CASE (Hexahedron125)
+  IF (PRESENT(faceElemType)) faceElemType(1:6) = Quadrangle25
+  IF (PRESENT(tFaceNodes)) tFaceNodes(1:6) = 25_I4B
+
 END SELECT
 END PROCEDURE GetFaceElemType_Hexahedron1
 
@@ -650,6 +713,10 @@ CASE (Hexahedron27)
 CASE (Hexahedron64)
   faceElemType = Quadrangle16
   tFaceNodes = 16_I4B
+
+CASE (Hexahedron125)
+  faceElemType = Quadrangle25
+  tFaceNodes = 25_I4B
 END SELECT
 END PROCEDURE GetFaceElemType_Hexahedron2
 
