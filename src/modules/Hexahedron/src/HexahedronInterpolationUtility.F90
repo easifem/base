@@ -1624,6 +1624,7 @@ END INTERFACE LagrangeCoeff_Hexahedron_
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_2.F90)
 !
 ! See also: [[LagrangeCoeff_Hexahedron4_]], [[LagrangeCoeff_Hexahedron5]]
 
@@ -1672,6 +1673,7 @@ END INTERFACE LagrangeCoeff_Hexahedron
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_2.F90)
 !
 ! See also: [[LagrangeCoeff_Hexahedron4]], [[LagrangeCoeff_Hexahedron5_]]
 
@@ -1730,12 +1732,17 @@ END INTERFACE LagrangeCoeff_Hexahedron_
 ! The number of points in `xij` must equal `(p + 1) * (q + 1) * (r + 1)`.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: `basisType1`, `basisType2` and `basisType3` are
+!     optional. The default is Monomial.
+!
 ! Returns:
 !   ans : REAL(DFP) - coefficients, shape `(n, n)` with `n = SIZE(xij, 2)`
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_2.F90)
 !
 ! See also: [[LagrangeCoeff_Hexahedron5_]], [[LagrangeCoeff_Hexahedron4]]
 
@@ -1751,14 +1758,16 @@ INTERFACE LagrangeCoeff_Hexahedron
     !! order of the polynomial in the z direction
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points in xij format, shape `(3, n)`
-    INTEGER(I4B), INTENT(IN) :: basisType1
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType1
     !! polynomial family in the x direction.
     !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev or
-    !! Ultraspherical.
-    INTEGER(I4B), INTENT(IN) :: basisType2
-    !! polynomial family in the y direction, same choices as `basisType1`
-    INTEGER(I4B), INTENT(IN) :: basisType3
-    !! polynomial family in the z direction, same choices as `basisType1`
+    !! Ultraspherical. The default is Monomial.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType2
+    !! polynomial family in the y direction.
+    !! The choices and the default are the same as for `basisType1`.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType3
+    !! polynomial family in the z direction.
+    !! The choices and the default are the same as for `basisType1`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! needed when `basisType1` is Jacobi
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta1
@@ -1803,9 +1812,14 @@ END INTERFACE LagrangeCoeff_Hexahedron
 ! If a `basisType` value is not supported, the subroutine prints an error
 ! message and returns. It does not fill `ans` in this case.
 !
+! Changes:
+!   - 2026-12-10: `basisType1`, `basisType2` and `basisType3` are
+!     optional. The default is Monomial.
+!
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_2.F90)
 !
 ! See also: [[LagrangeCoeff_Hexahedron5]]
 
@@ -1822,14 +1836,16 @@ INTERFACE LagrangeCoeff_Hexahedron_
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points in xij format, shape `(3, n)`.
     !! `n` must equal `(p + 1) * (q + 1) * (r + 1)`.
-    INTEGER(I4B), INTENT(IN) :: basisType1
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType1
     !! polynomial family in the x direction.
     !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev or
-    !! Ultraspherical.
-    INTEGER(I4B), INTENT(IN) :: basisType2
-    !! polynomial family in the y direction, same choices as `basisType1`
-    INTEGER(I4B), INTENT(IN) :: basisType3
-    !! polynomial family in the z direction, same choices as `basisType1`
+    !! Ultraspherical. The default is Monomial.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType2
+    !! polynomial family in the y direction.
+    !! The choices and the default are the same as for `basisType1`.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType3
+    !! polynomial family in the z direction.
+    !! The choices and the default are the same as for `basisType1`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! needed when `basisType1` is Jacobi
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta1
