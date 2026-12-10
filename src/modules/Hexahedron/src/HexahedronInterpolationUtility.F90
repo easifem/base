@@ -124,15 +124,21 @@ END INTERFACE
 ! hexahedron, for one order in all directions.
 !
 ! The function returns `(order - 1)**3`.
+! It returns 0 for order 0.
 ! These degrees of freedom do not lie on a vertex, an edge or a facet.
 !
 ! @note
 ! `baseContinuity` and `baseInterpolation` are not used.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: Returns 0 for order 0. Before, it returned -1.
+!
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetTotalInDOF_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetTotalInDOF_Hexahedron_test_2.F90)
+!   with order 0
 !
 ! See also: [[GetTotalDOF_Hexahedron]]
 
@@ -160,15 +166,21 @@ END INTERFACE GetTotalInDOF_Hexahedron
 ! hexahedron, for a separate order in each direction.
 !
 ! The function returns `(p - 1) * (q - 1) * (r - 1)`.
+! It returns 0 if an order is 0.
 ! These degrees of freedom do not lie on a vertex, an edge or a facet.
 !
 ! @note
 ! `baseContinuity` and `baseInterpolation` are not used.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: Returns 0 if an order is 0.
+!
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetTotalInDOF_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetTotalInDOF_Hexahedron_test_2.F90)
+!   with order 0
 !
 ! See also: [[GetTotalDOF_Hexahedron]]
 
@@ -434,10 +446,16 @@ END INTERFACE GetFacetDOF_Hexahedron
 !
 ! The facet has order `p` in one direction and `q` in the other.
 ! The result is `(p - 1) * (q - 1)`.
+! It is 0 if an order is 0.
+!
+! Changes:
+!   - 2026-12-10: Returns 0 if an order is 0.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetFacetDOF_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetFacetDOF_Hexahedron_test_2.F90)
+!   with order 0
 
 INTERFACE GetFacetDOF_Hexahedron
   MODULE PURE FUNCTION GetFacetDOF_Hexahedron3(p, q) &
@@ -460,6 +478,7 @@ END INTERFACE GetFacetDOF_Hexahedron
 !
 ! Every facet has order `p` in both directions.
 ! The result is `6 * (p - 1)**2`.
+! It is 0 if `p` is 0.
 !
 ! Examples
 !
@@ -485,10 +504,16 @@ END INTERFACE GetFacetDOF_Hexahedron
 !
 ! The orders in the x, y and z directions are `p`, `q` and `r`.
 ! The result is `(p - 1) * (q - 1) * (r - 1)`.
+! It is 0 if an order is 0.
+!
+! Changes:
+!   - 2026-12-10: Returns 0 if an order is 0.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetCellDOF_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetCellDOF_Hexahedron_test_2.F90)
+!   with order 0
 
 INTERFACE GetCellDOF_Hexahedron
   MODULE PURE FUNCTION GetCellDOF_Hexahedron1(p, q, r) &
@@ -510,6 +535,7 @@ END INTERFACE GetCellDOF_Hexahedron
 !
 ! The order is `p` in all three directions.
 ! The result is `(p - 1)**3`.
+! It is 0 if `p` is 0.
 !
 ! Examples
 !
@@ -773,12 +799,20 @@ END INTERFACE LagrangeDOF_Hexahedron
 !
 ! Nodes on vertices, edges and facets are not counted.
 !
+! For order 0 the result is 0.
+! The single node of this order does not count as an interior node.
+!
+! Changes:
+!   - 2026-12-10: Returns 0 for order 0. Before, it returned -1.
+!
 ! Formula:
-!   $$ ans = (order - 1)^3 $$
+!   $$ ans = \max(order - 1, 0)^3 $$
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeInDOF_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/LagrangeInDOF_Hexahedron_test_2.F90)
+!   with order 0
 !
 ! See also: [[LagrangeDOF_Hexahedron]]
 
@@ -801,13 +835,19 @@ END INTERFACE LagrangeInDOF_Hexahedron
 ! hexahedron, with a separate order in each direction.
 !
 ! Nodes on vertices, edges and facets are not counted.
+! If an order is 0, the result is 0.
+!
+! Changes:
+!   - 2026-12-10: Returns 0 if an order is 0.
 !
 ! Formula:
-!   $$ ans = (p - 1)(q - 1)(r - 1) $$
+!   $$ ans = \max(p - 1, 0) \max(q - 1, 0) \max(r - 1, 0) $$
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeInDOF_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/LagrangeInDOF_Hexahedron_test_2.F90)
+!   with order 0
 !
 ! See also: [[LagrangeDOF_Hexahedron]]
 
@@ -836,7 +876,7 @@ END INTERFACE LagrangeInDOF_Hexahedron
 ! If `xij` is absent, the hexahedron is the biunit cube `[-1, 1]^3`.
 ! Otherwise, `xij` holds the eight vertices of the hexahedron.
 !
-! For `order` 1 the result has no columns.
+! For `order` 0 and 1 the result has no columns.
 !
 ! Examples
 !
@@ -872,6 +912,8 @@ END INTERFACE EquidistanceInPoint_Hexahedron
 !
 ! If `xij` is absent, the hexahedron is the biunit cube `[-1, 1]^3`.
 ! Otherwise, `xij` holds the eight vertices of the hexahedron.
+!
+! If an order is 0 or 1, the result has no columns.
 !
 ! Examples
 !

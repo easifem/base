@@ -98,7 +98,7 @@ END PROCEDURE GetFacetDOF_Hexahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFacetDOF_Hexahedron3
-ans = (p - 1) * (q - 1)
+ans = MAX(p - 1_I4B, 0_I4B) * MAX(q - 1_I4B, 0_I4B)
 END PROCEDURE GetFacetDOF_Hexahedron3
 
 !----------------------------------------------------------------------------
@@ -114,7 +114,8 @@ END PROCEDURE GetFacetDOF_Hexahedron4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetCellDOF_Hexahedron1
-ans = (p - 1) * (q - 1) * (r - 1)
+ans = MAX(p - 1_I4B, 0_I4B) * MAX(q - 1_I4B, 0_I4B) &
+      * MAX(r - 1_I4B, 0_I4B)
 END PROCEDURE GetCellDOF_Hexahedron1
 
 !----------------------------------------------------------------------------
@@ -237,7 +238,7 @@ END PROCEDURE GetTotalDOF_Hexahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetTotalInDOF_Hexahedron1
-ans = (order - 1)**3
+ans = MAX(order - 1_I4B, 0_I4B)**3
 END PROCEDURE GetTotalInDOF_Hexahedron1
 
 !----------------------------------------------------------------------------
@@ -245,7 +246,8 @@ END PROCEDURE GetTotalInDOF_Hexahedron1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetTotalInDOF_Hexahedron2
-ans = (p - 1) * (q - 1) * (r - 1)
+ans = MAX(p - 1_I4B, 0_I4B) * MAX(q - 1_I4B, 0_I4B) &
+      * MAX(r - 1_I4B, 0_I4B)
 END PROCEDURE GetTotalInDOF_Hexahedron2
 
 !----------------------------------------------------------------------------
@@ -269,7 +271,7 @@ END PROCEDURE LagrangeDOF_Hexahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeInDOF_Hexahedron1
-ans = (order - 1)**3
+ans = MAX(order - 1_I4B, 0_I4B)**3
 END PROCEDURE LagrangeInDOF_Hexahedron1
 
 !----------------------------------------------------------------------------
@@ -277,7 +279,8 @@ END PROCEDURE LagrangeInDOF_Hexahedron1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeInDOF_Hexahedron2
-ans = (p - 1) * (q - 1) * (r - 1)
+ans = MAX(p - 1_I4B, 0_I4B) * MAX(q - 1_I4B, 0_I4B) &
+      * MAX(r - 1_I4B, 0_I4B)
 END PROCEDURE LagrangeInDOF_Hexahedron2
 
 !----------------------------------------------------------------------------
