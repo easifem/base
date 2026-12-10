@@ -134,6 +134,7 @@ END INTERFACE
 ! The number of nodes is `order + 1`.
 ! This routine never allocates `ans`.
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+! Other entries of `ans` stay unchanged.
 !
 ! `ipType` selects the family of one-dimensional points that the
 ! construction starts from.
@@ -270,6 +271,7 @@ END INTERFACE
 ! The number of nodes is `(order + 1) * (order + 2) / 2`.
 ! This routine never allocates `ans`.
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+! Other entries of `ans` stay unchanged.
 !
 ! `ipType` selects the family of one-dimensional points that the
 ! construction starts from.
@@ -296,6 +298,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/RecursiveNode2D__test_1.F90)
+! - [test 2](|base|Polynomial/examples/RecursiveNode2D__test_2.F90)
+!   equilateral domain, extra columns stay unchanged
 !
 ! See also: [[RecursiveNode2D]], [[RecursiveNode1D_]], [[RecursiveNode3D_]]
 
@@ -406,6 +410,7 @@ END INTERFACE
 ! The number of nodes is `(order + 1) * (order + 2) * (order + 3) / 6`.
 ! This routine never allocates `ans`.
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+! Other entries of `ans` stay unchanged.
 !
 ! `ipType` selects the family of one-dimensional points that the
 ! construction starts from.
@@ -432,6 +437,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/RecursiveNode3D__test_1.F90)
+! - [test 2](|base|Polynomial/examples/RecursiveNode3D__test_2.F90)
+!   equilateral domain, extra columns stay unchanged
 !
 ! See also: [[RecursiveNode3D]], [[RecursiveNode2D_]]
 
@@ -517,6 +524,7 @@ END INTERFACE
 ! Each column of `x` is one node.
 ! This routine never allocates `ans`.
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+! Other entries of `ans` stay unchanged.
 !
 ! `domain` names the coordinates of `x`. The first two letters must be
 ! all lowercase, all uppercase or capitalized, for example `"BIUNIT"`,
@@ -607,6 +615,7 @@ END INTERFACE
 ! Each column of `x` is one node, and `x` has `d` rows.
 ! This routine never allocates `ans`.
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+! Other entries of `ans` stay unchanged.
 !
 ! `domain` names the coordinates of `ans`. The first two letters must be
 ! all lowercase, all uppercase or capitalized, for example `"BIUNIT"`,
@@ -752,6 +761,7 @@ END INTERFACE
 ! Each column of `x` is one node.
 ! This routine never allocates `ans`.
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
+! Other entries of `ans` stay unchanged.
 !
 ! The names `from` and `to` can be `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"`
 ! or `"EQUILATERAL"`. The first two letters must be all lowercase, all

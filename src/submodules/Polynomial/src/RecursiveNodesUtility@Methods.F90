@@ -449,10 +449,14 @@ CASE ("EQ", "eq", "Eq")
 
   ans(1:nrow, 1:ncol) = ans(1:nrow, 1:ncol) * 0.5_DFP
 
-  CALL Equilateral2Unit(d=nrow, x=ans)
+  ! Pass only the active part, so other columns of ans stay unchanged.
+  CALL Equilateral2Unit(d=nrow, x=ans(1:nrow, 1:ncol))
 
   ans(1:nrow, 1:ncol) = ans(1:nrow, 1:ncol) + 1.0_DFP / &
                         (REAL(nrow, kind=dfp) + 1.0_DFP)
+
+CASE DEFAULT
+  ! An unknown domain leaves ans unchanged.
 
 END SELECT
 END PROCEDURE ToUnit_
@@ -494,9 +498,13 @@ CASE ("BA", "Ba", "ba")
 CASE ("EQ", "Eq", "eq")
   ans(1:nrow, 1:ncol) = x - 1.0_DFP / (REAL(nrow, kind=DFP) + 1.0_DFP)
 
-  CALL Unit2Equilateral(d=nrow, x=ans)
+  ! Pass only the active part, so other columns of ans stay unchanged.
+  CALL Unit2Equilateral(d=nrow, x=ans(1:nrow, 1:ncol))
 
   ans(1:nrow, 1:ncol) = ans(1:nrow, 1:ncol) * 2.0_DFP
+
+CASE DEFAULT
+  ! An unknown domain leaves ans unchanged.
 
 END SELECT
 END PROCEDURE FromUnit_
