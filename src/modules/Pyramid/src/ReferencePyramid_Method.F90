@@ -269,6 +269,8 @@ END INTERFACE FacetElements_Pyramid
 ! summary: Initiates a [[ReferencePyramid_]] object
 !
 ! Sets up a linear pyramid with 5 nodes, 8 edges and 5 faces.
+! Face 1 is the quadrangle base and faces 2 to 5 are triangles.
+! The face nodes come from [[FacetConnectivity_Pyramid]].
 ! It first deletes any earlier content of `obj`.
 !
 ! The node coordinates follow these rules.
@@ -281,9 +283,13 @@ END INTERFACE FacetElements_Pyramid
 !    Only `"UNIT"` and `"BIUNIT"` also give coordinates.
 ! 3. Otherwise the domain name is `"UNIT"`.
 !
+! Changes:
+!   - 2026-12-10: Corrected the names and nodes of the faces
+!
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/ReferencePyramid_test_1.F90)
+! - [test 2](|base|Pyramid/examples/ReferencePyramid_test_2.F90)
 !
 ! See also: [[Reference_Pyramid]]
 

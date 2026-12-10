@@ -22,6 +22,7 @@
 SUBMODULE(ReferencePyramid_Method) Methods
 USE ArangeUtility
 USE ApproxUtility
+USE PyramidInterpolationUtility, ONLY: FacetConnectivity_Pyramid
 USE StringUtility
 USE ReferenceElement_Method
 USE ReferencePrism_Method, ONLY: PolyhedronVolume3D
@@ -186,7 +187,10 @@ REAL(DFP) :: unit_xij(xidim, tNodes), biunit_xij(xidim, tNodes)
 CALL DEALLOCATE (obj)
 
 CALL GetEdgeConnectivity_Pyramid(con=p1p2, opt=1_I4B, order=1_I4B)
-CALL GetFaceConnectivity_Pyramid(con=lloop, opt=1_I4B, order=1_I4B)
+
+! row 1: number of nodes, row 2: element type, rows 3 to 6: nodes
+lloop = FacetConnectivity_Pyramid(baseInterpol="LAGRANGE", &
+                                  baseContinuity="H1")
 
 vol(:, 1) = arange(1_I4B, tNodes)
 
