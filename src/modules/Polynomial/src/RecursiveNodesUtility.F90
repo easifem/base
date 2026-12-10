@@ -81,6 +81,10 @@ PUBLIC :: RecursiveNode3D_
 ! - `"BIUNIT"` gives one row on (-1, 1).
 ! - `"EQUILATERAL"` gives the same row as `"BIUNIT"`.
 !
+! Only the first two letters of `domain` count, and case does not
+! matter. For an unknown name the routine prints an error and returns a
+! 0 by 0 array.
+!
 ! Returns:
 !   ans : REAL(DFP) - nodes, one per column
 !
@@ -93,6 +97,8 @@ PUBLIC :: RecursiveNode3D_
 ! - [test 2](|base|Polynomial/examples/RecursiveNode1D_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/RecursiveNode1D_test_3.F90)
 !   order 120
+! - [test 4](|base|Polynomial/examples/RecursiveNode1D_test_4.F90)
+!   mixed case and unknown domain names
 !
 ! See also: [[RecursiveNode1D_]], [[RecursiveNode2D]]
 
@@ -150,6 +156,10 @@ END INTERFACE
 ! - `"BIUNIT"` gives one row on (-1, 1).
 ! - `"EQUILATERAL"` gives the same row as `"BIUNIT"`.
 !
+! Only the first two letters of `domain` count, and case does not
+! matter. For an unknown name the routine prints an error, sets `nrow`
+! and `ncol` to 0 and writes nothing.
+!
 ! @warning
 ! `ans` must hold at least `nrow` rows and `ncol` columns. The routine
 ! does not check this.
@@ -161,6 +171,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/RecursiveNode1D__test_1.F90)
+! - [test 2](|base|Polynomial/examples/RecursiveNode1D__test_2.F90)
+!   mixed case and unknown domain names
 !
 ! See also: [[RecursiveNode1D]], [[RecursiveNode2D_]]
 
@@ -217,6 +229,10 @@ END INTERFACE
 ! - `"UNIT"`, `"BIUNIT"` and `"EQUILATERAL"` give two rows.
 !
 ! The equilateral triangle has side 2 and its centroid at the origin.
+!
+! Only the first two letters of `domain` count, and case does not
+! matter. For an unknown name the routine prints an error and returns a
+! 0 by 0 array.
 !
 ! Returns:
 !   ans : REAL(DFP) - nodes, one per column
@@ -286,6 +302,10 @@ END INTERFACE
 ! - `"UNIT"`, `"BIUNIT"` and `"EQUILATERAL"` give two rows.
 !
 ! The equilateral triangle has side 2 and its centroid at the origin.
+!
+! Only the first two letters of `domain` count, and case does not
+! matter. For an unknown name the routine prints an error, sets `nrow`
+! and `ncol` to 0 and writes nothing.
 !
 ! @warning
 ! `ans` must hold at least `nrow` rows and `ncol` columns. The routine
@@ -357,6 +377,10 @@ END INTERFACE
 !
 ! The equilateral tetrahedron has side 2 and its centroid at the origin.
 !
+! Only the first two letters of `domain` count, and case does not
+! matter. For an unknown name the routine prints an error and returns a
+! 0 by 0 array.
+!
 ! Returns:
 !   ans : REAL(DFP) - nodes, one per column
 !
@@ -426,6 +450,10 @@ END INTERFACE
 !
 ! The equilateral tetrahedron has side 2 and its centroid at the origin.
 !
+! Only the first two letters of `domain` count, and case does not
+! matter. For an unknown name the routine prints an error, sets `nrow`
+! and `ncol` to 0 and writes nothing.
+!
 ! @warning
 ! `ans` must hold at least `nrow` rows and `ncol` columns. The routine
 ! does not check this.
@@ -493,7 +521,8 @@ END INTERFACE
 ! The result has `d` rows and `SIZE(x, 2)` columns.
 !
 ! @note
-! An unknown `domain` is not an error. The result is then undefined.
+! For an unknown or too short `domain` the result is a 0 by 0 array.
+! The routine is pure, so it prints no message.
 ! @endnote
 !
 ! Returns:
@@ -526,9 +555,8 @@ END INTERFACE
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
 ! Other entries of `ans` stay unchanged.
 !
-! `domain` names the coordinates of `x`. The first two letters must be
-! all lowercase, all uppercase or capitalized, for example `"BIUNIT"`,
-! `"biunit"` or `"Biunit"`.
+! `domain` names the coordinates of `x`. Only the first two letters
+! count, and case does not matter.
 !
 ! - `"UNIT"`: `x` has `d` rows. `ans` equals `x`.
 ! - `"BIUNIT"`: `x` has `d` rows on (-1, 1). Each value `v` becomes
@@ -542,7 +570,8 @@ END INTERFACE
 ! @endwarning
 !
 ! @note
-! An unknown `domain` is not an error. `ans` is then left unchanged.
+! For an unknown or too short `domain` the routine sets `nrow` and
+! `ncol` to 0 and writes nothing. It is pure, so it prints no message.
 ! @endnote
 !
 ! See also: [[ToUnit]], [[FromUnit_]], [[Coord_Map_]]
@@ -584,7 +613,8 @@ END INTERFACE
 ! - `"EQUILATERAL"`: the result has `d` rows on the equilateral simplex.
 !
 ! @note
-! An unknown `domain` is not an error. The result is then undefined.
+! For an unknown or too short `domain` the result is a 0 by 0 array.
+! The routine is pure, so it prints no message.
 ! @endnote
 !
 ! Returns:
@@ -617,9 +647,8 @@ END INTERFACE
 ! It sets `nrow` and `ncol`. The result is in `ans(1:nrow, 1:ncol)`.
 ! Other entries of `ans` stay unchanged.
 !
-! `domain` names the coordinates of `ans`. The first two letters must be
-! all lowercase, all uppercase or capitalized, for example `"BIUNIT"`,
-! `"biunit"` or `"Biunit"`.
+! `domain` names the coordinates of `ans`. Only the first two letters
+! count, and case does not matter.
 !
 ! - `"UNIT"`: `ans` equals `x`.
 ! - `"BIUNIT"`: each value `v` becomes `2 * v - 1`.
@@ -633,7 +662,8 @@ END INTERFACE
 ! @endwarning
 !
 ! @note
-! An unknown `domain` is not an error. `ans` is then left unchanged.
+! For an unknown or too short `domain` the routine sets `nrow` and
+! `ncol` to 0 and writes nothing. It is pure, so it prints no message.
 ! @endnote
 !
 ! See also: [[FromUnit]], [[ToUnit_]], [[Coord_Map_]]
@@ -764,8 +794,8 @@ END INTERFACE
 ! Other entries of `ans` stay unchanged.
 !
 ! The names `from` and `to` can be `"UNIT"`, `"BIUNIT"`, `"BARYCENTRIC"`
-! or `"EQUILATERAL"`. The first two letters must be all lowercase, all
-! uppercase or capitalized.
+! or `"EQUILATERAL"`. Only the first two letters count, and case does
+! not matter. An unknown name gives `ncol` equal to 0.
 !
 ! @warning
 ! `ans` must hold at least `nrow` rows and `ncol` columns. For `to` equal

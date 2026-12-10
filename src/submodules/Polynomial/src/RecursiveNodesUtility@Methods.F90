@@ -16,33 +16,91 @@
 !
 
 SUBMODULE(RecursiveNodesUtility) Methods
-USE StringUtility, ONLY: UpperCase
+USE ErrorHandling, ONLY: ErrorMsg
+
+USE GlobalData, ONLY: stderr
 
 USE IntegerUtility, ONLY: GetMultiIndices_, Size
 
-USE PushPopUtility, ONLY: Pop, Push
-
 USE LineInterpolationUtility, ONLY: InterpolationPoint_Line_
 
+USE PushPopUtility, ONLY: Pop, Push
+
+USE StringUtility, ONLY: UpperCase
+
+IMPLICIT NONE
+
+CHARACTER(2), PARAMETER :: unknownDomain = "  "
+!! domain code of an unknown or too short domain name
+
 CONTAINS
+
+!----------------------------------------------------------------------------
+!                                                                DomainCode
+!----------------------------------------------------------------------------
+
+!> Returns the two letter code of a domain name: "UN", "BI", "BA" or
+! "EQ". Only the first two letters count, and case does not matter.
+! An absent name gives "BA". An unknown or too short name gives
+! `unknownDomain`.
+
+PURE FUNCTION DomainCode(domain) RESULT(ans)
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: domain
+  !! domain name
+  CHARACTER(2) :: ans
+  !! domain code
+
+  ans = "BA"
+  IF (.NOT. PRESENT(domain)) RETURN
+
+  ans = unknownDomain
+  IF (LEN(domain) .LT. 2) RETURN
+
+  ans = UpperCase(domain(1:2))
+
+  SELECT CASE (ans)
+  CASE ("UN", "BI", "BA", "EQ")
+  CASE DEFAULT
+    ans = unknownDomain
+  END SELECT
+END FUNCTION DomainCode
+
+!----------------------------------------------------------------------------
+!                                                             IsKnownDomain
+!----------------------------------------------------------------------------
+
+!> Returns true if `domain` is absent or a known domain name. Otherwise
+! it prints an error and returns false.
+
+FUNCTION IsKnownDomain(domain, routine) RESULT(ans)
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: domain
+  !! domain name
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+  LOGICAL(LGT) :: ans
+  !! true if the domain is known
+
+  ans = DomainCode(domain) .NE. unknownDomain
+  IF (ans) RETURN
+
+  CALL ErrorMsg(msg="Unknown domain: '"//domain//"'. Use BARYCENTRIC, "// &
+                "UNIT, BIUNIT or EQUILATERAL.", routine=routine, &
+                unitno=stderr, line=__LINE__, file=__FILE__)
+END FUNCTION IsKnownDomain
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-FUNCTION NumberofRows(d, domain) RESULT(nrow)
+PURE FUNCTION NumberofRows(d, domain) RESULT(nrow)
   INTEGER(I4B), INTENT(IN) :: d
+  !! dimension of the simplex
   CHARACTER(LEN=*), INTENT(IN), OPTIONAL :: domain
+  !! domain name
   INTEGER(I4B) :: nrow
+  !! number of rows of the nodes in `domain`
 
-  LOGICAL(LGT) :: isdomain
-  CHARACTER(2) :: mydomain
-
-  isdomain = PRESENT(domain)
-  mydomain = "BA"
-  IF (isdomain) mydomain = UpperCase(domain(1:2))
-
-  IF (mydomain .EQ. "BA") THEN
+  IF (DomainCode(domain) .EQ. "BA") THEN
     nrow = d + 1
   ELSE
     nrow = d
@@ -55,6 +113,11 @@ END FUNCTION NumberofRows
 
 MODULE PROCEDURE RecursiveNode1D
 INTEGER(I4B) :: nrow, ncol
+
+IF (.NOT. IsKnownDomain(domain, "RecursiveNode1D()")) THEN
+  ALLOCATE (ans(0, 0))
+  RETURN
+END IF
 
 nrow = NumberofRows(d=1_I4B, domain=domain)
 ncol = SIZE(n=order, d=1_I4B)
@@ -74,15 +137,18 @@ MODULE PROCEDURE RecursiveNode1D_
 INTEGER(I4B), PARAMETER :: d = 1_I4B
 INTEGER(I4B) :: jj, tsize, i1, i2, aint, bint
 REAL(DFP) :: avar, xij(2, 1)
-LOGICAL(LGT) :: isdomain
 CHARACTER(2) :: mydomain
 
 INTEGER(I4B), ALLOCATABLE :: indices(:, :)
 REAL(DFP), ALLOCATABLE :: x(:)
 
-isdomain = PRESENT(domain)
-mydomain = "BA"
-IF (isdomain) mydomain = domain(1:2)
+IF (.NOT. IsKnownDomain(domain, "RecursiveNode1D_()")) THEN
+  nrow = 0
+  ncol = 0
+  RETURN
+END IF
+
+mydomain = DomainCode(domain)
 
 ! The work array grows with order, so there is no upper limit.
 ALLOCATE (x(order + 1))
@@ -102,7 +168,7 @@ ALLOCATE (indices(nrow, ncol))
 CALL GetMultiIndices_(n=order, d=d, ans=indices, nrow=nrow, ncol=ncol)
 
 SELECT CASE (mydomain)
-CASE ("BA", "Ba", "ba")
+CASE ("BA")
   DO jj = 1, ncol
     i1 = indices(1, jj) + 1
     i2 = indices(2, jj) + 1
@@ -141,6 +207,10 @@ END PROCEDURE RecursiveNode1D_
 
 MODULE PROCEDURE RecursiveNode2D
 INTEGER(I4B) :: nrow, ncol
+IF (.NOT. IsKnownDomain(domain, "RecursiveNode2D()")) THEN
+  ALLOCATE (ans(0, 0))
+  RETURN
+END IF
 nrow = NumberofRows(d=2_I4B, domain=domain)
 ncol = SIZE(n=order, d=2_I4B)
 ALLOCATE (ans(nrow, ncol))
@@ -163,10 +233,14 @@ INTEGER(I4B), ALLOCATABLE :: indices(:, :)
 REAL(DFP), ALLOCATABLE :: Xn(:), BX(:, :, :), bxn(:, :)
 
 CHARACTER(2) :: mydomain
-LOGICAL(LGT) :: isdomain
 
-isdomain = PRESENT(domain)
-mydomain = "BA"; IF (isdomain) mydomain = UpperCase(domain(1:2))
+IF (.NOT. IsKnownDomain(domain, "RecursiveNode2D_()")) THEN
+  nrow = 0
+  ncol = 0
+  RETURN
+END IF
+
+mydomain = DomainCode(domain)
 
 nrow = d + 1
 ncol = SIZE(n=order, d=d)
@@ -214,6 +288,10 @@ END PROCEDURE RecursiveNode2D_
 
 MODULE PROCEDURE RecursiveNode3D
 INTEGER(I4B) :: nrow, ncol
+IF (.NOT. IsKnownDomain(domain, "RecursiveNode3D()")) THEN
+  ALLOCATE (ans(0, 0))
+  RETURN
+END IF
 nrow = NumberofRows(d=3_I4B, domain=domain)
 ncol = SIZE(n=order, d=3_I4B)
 ALLOCATE (ans(nrow, ncol))
@@ -236,10 +314,14 @@ INTEGER(I4B), ALLOCATABLE :: indices(:, :)
 REAL(DFP), ALLOCATABLE :: bxn(:, :), xn(:), bx(:, :, :, :)
 
 CHARACTER(2) :: mydomain
-LOGICAL(LGT) :: isdomain
 
-isdomain = PRESENT(domain)
-mydomain = "BA"; IF (isdomain) mydomain = UpperCase(domain(1:2))
+IF (.NOT. IsKnownDomain(domain, "RecursiveNode3D_()")) THEN
+  nrow = 0
+  ncol = 0
+  RETURN
+END IF
+
+mydomain = DomainCode(domain)
 
 nrow = d + 1
 ncol = SIZE(n=order, d=d)
@@ -417,7 +499,11 @@ END PROCEDURE Equilateral2Unit
 MODULE PROCEDURE ToUnit
 INTEGER(I4B) :: nrow, ncol
 CHARACTER(2) :: mydomain
-mydomain = UpperCase(domain(1:2))
+mydomain = DomainCode(domain)
+IF (mydomain .EQ. unknownDomain) THEN
+  ALLOCATE (ans(0, 0))
+  RETURN
+END IF
 nrow = SIZE(x, 1)
 ncol = SIZE(x, 2)
 IF (mydomain .EQ. "BA") nrow = nrow - 1
@@ -433,18 +519,18 @@ MODULE PROCEDURE ToUnit_
 nrow = SIZE(x, 1)
 ncol = SIZE(x, 2)
 
-SELECT CASE (domain(1:2))
-CASE ("UN", "un", "Un")
+SELECT CASE (DomainCode(domain))
+CASE ("UN")
   ans(1:nrow, 1:ncol) = x
 
-CASE ("BI", "bi", "Bi")
+CASE ("BI")
   ans(1:nrow, 1:ncol) = 0.5_DFP * (x + 1.0_DFP)
 
-CASE ("BA", "ba", "Ba")
+CASE ("BA")
   nrow = nrow - 1
   ans(1:nrow, 1:ncol) = x(1:nrow, :)
 
-CASE ("EQ", "eq", "Eq")
+CASE ("EQ")
   ans(1:nrow, 1:ncol) = x
 
   ans(1:nrow, 1:ncol) = ans(1:nrow, 1:ncol) * 0.5_DFP
@@ -456,7 +542,9 @@ CASE ("EQ", "eq", "Eq")
                         (REAL(nrow, kind=dfp) + 1.0_DFP)
 
 CASE DEFAULT
-  ! An unknown domain leaves ans unchanged.
+  ! Unknown domain: nothing is written. PURE, so no message.
+  nrow = 0
+  ncol = 0
 
 END SELECT
 END PROCEDURE ToUnit_
@@ -468,10 +556,15 @@ END PROCEDURE ToUnit_
 MODULE PROCEDURE FromUnit
 INTEGER(I4B) :: nrow, ncol
 CHARACTER(2) :: mydomain
-mydomain = UpperCase(domain(1:2))
+mydomain = DomainCode(domain)
+IF (mydomain .EQ. unknownDomain) THEN
+  ALLOCATE (ans(0, 0))
+  RETURN
+END IF
 nrow = SIZE(x, 1)
 ncol = SIZE(x, 2)
 IF (mydomain .EQ. "BA") nrow = nrow + 1
+ALLOCATE (ans(nrow, ncol))
 CALL FromUnit_(x=x, domain=mydomain, ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE FromUnit
 
@@ -483,19 +576,19 @@ MODULE PROCEDURE FromUnit_
 nrow = SIZE(x, 1)
 ncol = SIZE(x, 2)
 
-SELECT CASE (domain(1:2))
-CASE ("UN", "Un", "un")
+SELECT CASE (DomainCode(domain))
+CASE ("UN")
   ans(1:nrow, 1:ncol) = x
 
-CASE ("BI", "Bi", "bi")
+CASE ("BI")
   ans(1:nrow, 1:ncol) = 2.0_DFP * x - 1.0_DFP
 
-CASE ("BA", "Ba", "ba")
+CASE ("BA")
   ans(1:nrow, 1:ncol) = x
   nrow = nrow + 1
   ans(nrow, 1:ncol) = (1.0_DFP - SUM(x, dim=1))
 
-CASE ("EQ", "Eq", "eq")
+CASE ("EQ")
   ans(1:nrow, 1:ncol) = x - 1.0_DFP / (REAL(nrow, kind=DFP) + 1.0_DFP)
 
   ! Pass only the active part, so other columns of ans stay unchanged.
@@ -504,7 +597,9 @@ CASE ("EQ", "Eq", "eq")
   ans(1:nrow, 1:ncol) = ans(1:nrow, 1:ncol) * 2.0_DFP
 
 CASE DEFAULT
-  ! An unknown domain leaves ans unchanged.
+  ! Unknown domain: nothing is written. PURE, so no message.
+  nrow = 0
+  ncol = 0
 
 END SELECT
 END PROCEDURE FromUnit_
