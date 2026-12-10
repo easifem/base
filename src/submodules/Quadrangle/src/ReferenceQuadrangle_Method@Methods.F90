@@ -40,9 +40,7 @@ USE ReferenceElement_Method, ONLY: ReferenceTopology
 USE ReferenceLine_Method, ONLY: ElementOrder_Line
 USE ReferenceLine_Method, ONLY: ElementType_Line
 USE ReferenceLine_Method, ONLY: LineName
-USE ReferenceLine_Method, ONLY: Linename
 USE ReferenceTriangle_Method, ONLY: TRIANGLEAREA2D
-USE SortUtility, ONLY: Sort
 USE StringUtility, ONLY: UpperCase
 
 IMPLICIT NONE
@@ -516,32 +514,6 @@ END PROCEDURE QuadArea2D
 !
 !----------------------------------------------------------------------------
 
-PURE FUNCTION R8MATDET4D(a) RESULT(ans)
-  REAL(DFP), INTENT(IN) :: a(4, 4)
-  REAL(DFP) :: ans
-  ans = &
-    a(1, 1) * ( &
-    a(2, 2) * (a(3, 3) * a(4, 4) - a(3, 4) * a(4, 3)) &
-    - a(2, 3) * (a(3, 2) * a(4, 4) - a(3, 4) * a(4, 2)) &
-    + a(2, 4) * (a(3, 2) * a(4, 3) - a(3, 3) * a(4, 2))) &
-    - a(1, 2) * ( &
-    a(2, 1) * (a(3, 3) * a(4, 4) - a(3, 4) * a(4, 3)) &
-    - a(2, 3) * (a(3, 1) * a(4, 4) - a(3, 4) * a(4, 1)) &
-    + a(2, 4) * (a(3, 1) * a(4, 3) - a(3, 3) * a(4, 1))) &
-    + a(1, 3) * ( &
-    a(2, 1) * (a(3, 2) * a(4, 4) - a(3, 4) * a(4, 2)) &
-    - a(2, 2) * (a(3, 1) * a(4, 4) - a(3, 4) * a(4, 1)) &
-    + a(2, 4) * (a(3, 1) * a(4, 2) - a(3, 2) * a(4, 1))) &
-    - a(1, 4) * ( &
-    a(2, 1) * (a(3, 2) * a(4, 3) - a(3, 3) * a(4, 2)) &
-    - a(2, 2) * (a(3, 1) * a(4, 3) - a(3, 3) * a(4, 1)) &
-    + a(2, 3) * (a(3, 1) * a(4, 2) - a(3, 2) * a(4, 1)))
-END FUNCTION R8MATDET4D
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-17
 ! summary: Computes the area of a parallelogram in 3D
@@ -579,40 +551,6 @@ PURE SUBROUTINE PARALLELOGRAMAREA3D(p, ans)
           & - (p(2, 2) - p(2, 1)) * (p(1, 3) - p(1, 1))
   ans = SQRT(SUM(cross(1:3)**2))
 END SUBROUTINE PARALLELOGRAMAREA3D
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date:  2023-07-17
-! summary:  Computes the area of a parallelogram in 2D
-!
-!# Introduction
-!
-!    A parallelogram is a polygon having four sides, with the property
-!    that each pair of opposite sides is paralell.
-!    Given the first three vertices of the parallelogram,
-!    P1, P2, and P3, the fourth vertex must satisfy
-!
-!      P4 = P1 + ( P3 - P2 )
-!
-!    This routine uses the fact that the norm of the cross product
-!    of two vectors is the area of the parallelogram they form:
-!
-!      Area = ( P3 - P2 ) x ( P1 - P2 ).
-!
-!        P4<-----P3
-!        /       /
-!       /       /
-!      P1----->P2
-
-PURE SUBROUTINE PARALLELOGRAMAREA2D(p, ans)
-  REAL(DFP), INTENT(IN) :: p(2, 4)
-  REAL(DFP), INTENT(OUT) :: ans
-  ans = (p(1, 2) - p(1, 1)) * (p(2, 3) - p(2, 1)) &
-    & - (p(2, 2) - p(2, 1)) * (p(1, 3) - p(1, 1))
-END SUBROUTINE PARALLELOGRAMAREA2D
 
 !----------------------------------------------------------------------------
 !                                                        RefQuadrangleCoord

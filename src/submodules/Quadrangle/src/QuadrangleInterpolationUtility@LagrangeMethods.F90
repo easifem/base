@@ -312,6 +312,15 @@ REAL(DFP) :: coeff0(SIZE(xij, 2), SIZE(xij, 2)), xx(1, SIZE(xij, 2)), &
 
 tsize = SIZE(xij, 2)
 
+#ifdef DEBUG_VER
+IF (tsize .NE. LagrangeDOF_Quadrangle(order=order)) THEN
+  CALL Errormsg(msg="SIZE(xij, 2) is not (order + 1)**2", &
+                routine="LagrangeEvalAll_Quadrangle1_()", &
+                file=__FILE__, line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+#endif
+
 basisType0 = INPUT(default=TypePolynomialOpt%monomial, option=basisType)
 firstCall0 = INPUT(default=.TRUE., option=firstCall)
 
@@ -343,16 +352,6 @@ CASE (TypePolynomialOpt%monomial)
 
   CALL LagrangeDegree_Quadrangle_(order=order, ans=degree, nrow=indx(1), &
                                   ncol=indx(2))
-#ifdef DEBUG_VER
-
-  IF (tsize .NE. SIZE(degree, 1)) THEN
-    CALL Errormsg(msg="tdof is not same as size(degree,1)", &
-                  routine="LagrangeEvalAll_Quadrangle1", &
-                  file=__FILE__, line=__LINE__, unitno=stderr)
-    RETURN
-  END IF
-
-#endif
 
   DO ii = 1, tsize
     indx(1:2) = degree(ii, 1:2)
@@ -496,6 +495,15 @@ dim1 = SIZE(x, 2)
 dim2 = SIZE(xij, 2)
 dim3 = 2
 
+#ifdef DEBUG_VER
+IF (dim2 .NE. LagrangeDOF_Quadrangle(order=order)) THEN
+  CALL Errormsg(msg="SIZE(xij, 2) is not (order + 1)**2", &
+                routine="LagrangeGradientEvalAll_Quadrangle1_()", &
+                file=__FILE__, line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+#endif
+
 basisType0 = INPUT(default=TypePolynomialOpt%monomial, option=basisType)
 firstCall0 = INPUT(default=.TRUE., option=firstCall)
 
@@ -527,15 +535,6 @@ CASE (TypePolynomialOpt%monomial)
   ! degree = LagrangeDegree_Quadrangle(order=order)
   CALL LagrangeDegree_Quadrangle_(order=order, ans=degree, nrow=indx(1), &
                                   ncol=indx(2))
-
-#ifdef DEBUG_VER
-  IF (dim2 .NE. SIZE(degree, 1)) THEN
-    CALL Errormsg(msg="tdof is not same as size(degree,1)", &
-                  routine="LagrangeEvalAll_Quadrangle1", &
-                  file=__FILE__, line=__LINE__, unitno=stderr)
-    RETURN
-  END IF
-#endif
 
   DO ii = 1, dim2
     ai = MAX(degree(ii, 1_I4B) - 1_I4B, 0_I4B)
