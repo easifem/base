@@ -3929,16 +3929,13 @@ END INTERFACE HeirarchicalBasisGradient_Triangle_
 ! The orthogonal basis is the Dubiner basis.
 !
 ! @note
-! The routine applies the chain-rule factors of the `"UNIT"` triangle,
-! also when `refTriangle` is `"BIUNIT"`.
-! The gradients for `"BIUNIT"` therefore need review before you rely on
-! them.
+! The collapsed coordinates are singular at the top vertex of the
+! triangle. There, the gradient comes from a very close point, so its error
+! is about `SQRT(EPSILON(1.0_DFP))`.
 ! @endnote
 !
-! @note
-! Use points in the interior of the triangle.
-! The collapsed coordinates are singular at the apex of the triangle.
-! @endnote
+! Changes:
+!   - 2026-12-10: Fixed the gradients for `"BIUNIT"` and at the top vertex
 !
 ! Formula:
 !   $$ ans(i, j, k) = \frac{\partial \phi_j}{\partial x_k}(x_i) $$
@@ -3947,6 +3944,7 @@ END INTERFACE HeirarchicalBasisGradient_Triangle_
 !
 ! - [test 1](|base|Triangle/examples/OrthogonalBasisGradient_Triangle_test_1.F90)
 ! - [test 2](|base|Triangle/examples/OrthogonalBasisGradient_Triangle_test_2.F90)
+! - [test 3](|base|Triangle/examples/OrthogonalBasisGradient_Triangle_test_3.F90)
 !
 ! See also: [[OrthogonalBasisGradient_Triangle1_]]
 
@@ -3993,16 +3991,13 @@ END INTERFACE OrthogonalBasisGradient_Triangle
 ! @endnote
 !
 ! @note
-! The routine applies the chain-rule factors of the `"UNIT"` triangle,
-! also when `refTriangle` is `"BIUNIT"`.
-! The gradients for `"BIUNIT"` therefore need review before you rely on
-! them.
+! The collapsed coordinates are singular at the top vertex of the
+! triangle. There, the gradient comes from a very close point, so its error
+! is about `SQRT(EPSILON(1.0_DFP))`.
 ! @endnote
 !
-! @note
-! Use points in the interior of the triangle.
-! The collapsed coordinates are singular at the apex of the triangle.
-! @endnote
+! Changes:
+!   - 2026-12-10: Fixed the gradients for `"BIUNIT"` and at the top vertex
 !
 ! Formula:
 !   $$ ans(i, j, k) = \frac{\partial \phi_j}{\partial x_k}(x_i) $$

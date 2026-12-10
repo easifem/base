@@ -20,6 +20,7 @@ USE MappingUtility, ONLY: FromTriangle2Square_, &
 
 USE QuadrangleInterpolationUtility, ONLY: Dubiner_Quadrangle_, &
                                           DubinerGradient_Quadrangle_
+USE StringUtility, ONLY: UpperCase
 IMPLICIT NONE
 CONTAINS
 
@@ -88,21 +89,33 @@ END PROCEDURE OrthogonalBasisGradient_Triangle1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE OrthogonalBasisGradient_Triangle1_
+REAL(DFP), PARAMETER :: ymax = 1.0_DFP - SQRT(EPSILON(1.0_DFP))
+!! largest y coordinate on the square, the chain rule divides by 1 - y
 INTEGER(I4B) :: ii, s(2), jj
+REAL(DFP) :: scale
+!! derivative of the BIUNIT coordinates with respect to xij
 REAL(DFP), ALLOCATABLE :: x(:, :)
 
 s = SHAPE(xij)
 ALLOCATE (x(s(1), s(2)))
 
+scale = 2.0_DFP
+IF (UpperCase(refTriangle(1:1)) .EQ. "B") scale = 1.0_DFP
+
 CALL FromTriangle2Square_(xin=xij, ans=x, from=reftriangle, to="B")
+
+! The gradient is a polynomial, so at the top vertex we use the value at a
+! very close point.
+x(2, :) = MIN(x(2, :), ymax)
+
 CALL DubinerGradient_Quadrangle_(order=order, xij=x, ans=ans, tsize1=tsize1, &
                                  tsize2=tsize2, tsize3=tsize3)
 
 DO CONCURRENT(ii=1:tsize2, jj=1:tsize1)
 
-  ans(jj, ii, 1) = ans(jj, ii, 1) * 4.0_DFP / (1.0_DFP - x(2, jj))
+  ans(jj, ii, 1) = ans(jj, ii, 1) * 2.0_DFP * scale / (1.0_DFP - x(2, jj))
   ans(jj, ii, 2) = ans(jj, ii, 1) * (1.0_DFP + x(1, jj)) * 0.5_DFP &
-                   + 2.0_DFP * ans(jj, ii, 2)
+                   + scale * ans(jj, ii, 2)
 END DO
 
 DEALLOCATE (x)
