@@ -168,7 +168,7 @@ CASE ("Triangle10")
   ans = Triangle10
 CASE ("Triangle12")
   ans = Triangle12
-CASE ("Triangle15a")
+CASE ("Triangle15a", "Triangle15")
   ans = Triangle15a
 CASE ("Triangle15b")
   ans = Triangle15b

@@ -224,7 +224,11 @@ END INTERFACE
 !
 ! The name is case sensitive. For example, `"Triangle6"` gives
 ! `Triangle6`. The name `"Triangle"` is an alias for `Triangle3`.
+! The name `"Triangle15"` is an alias for `Triangle15a`.
 ! If the name is not a triangle name, the result is 0.
+!
+! Changes:
+!   - 2026-12-10: Added the name `"Triangle15"`
 !
 ! Returns:
 !   ans : INTEGER(I4B) - element type, or 0 if the name is unknown
