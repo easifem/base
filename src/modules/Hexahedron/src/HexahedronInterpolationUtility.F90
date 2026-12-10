@@ -4296,6 +4296,8 @@ END INTERFACE HeirarchicalBasis_Hexahedron_
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/QuadraturePoint_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/QuadraturePoint_Hexahedron_test_2.F90)
+!   with a hexahedron that is not a parallelepiped
 !
 ! See also: [[QuadraturePoint_Hexahedron1_]],
 ! [[QuadraturePoint_Hexahedron2]], [[QuadraturePoint_Hexahedron3]]
@@ -4704,9 +4706,18 @@ END INTERFACE QuadraturePoint_Hexahedron
 ! Each column is one point. Rows 1 to 3 hold the coordinates. Row 4
 ! holds the weight.
 !
+! If `xij` is present, the points follow the trilinear map to `xij`. Each
+! weight includes the Jacobian determinant of this map at its own point.
+! The hexahedron need not be a parallelepiped.
+!
+! Changes:
+!   - 2026-12-10: Uses the Jacobian at each point for the weights.
+!
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/QuadraturePoint_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/QuadraturePoint_Hexahedron_test_2.F90)
+!   with a hexahedron that is not a parallelepiped
 !
 ! See also: [[QuadraturePoint_Hexahedron4]]
 

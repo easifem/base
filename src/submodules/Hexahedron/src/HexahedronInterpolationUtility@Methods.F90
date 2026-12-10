@@ -2269,6 +2269,7 @@ MODULE PROCEDURE QuadraturePoint_Hexahedron4_
 INTEGER(I4B), PARAMETER :: nsd = 3
 
 REAL(DFP) :: x(2, nipsx(1)), y(2, nipsy(1)), z(2, nipsz(1)), areal
+REAL(DFP) :: xi(nsd, nipsx(1) * nipsy(1) * nipsz(1))
 
 INTEGER(I4B) :: ii, jj, kk, cnt
 
@@ -2305,15 +2306,17 @@ DO ii = 1, nipsx(1)
 END DO
 
 IF (PRESENT(xij)) THEN
-  ! ans(1:nsd, :) = FromBiUnitHexahedron2Hexahedron( &
- CALL FromBiUnitHexahedron2Hexahedron_(xin=ans(1:nsd, 1:ncol), x1=xij(:, 1), &
-       x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), x5=xij(:, 5), x6=xij(:, 6), &
-                        x7=xij(:, 7), x8=xij(:, 8), ans=ans, nrow=ii, ncol=jj)
+  ! The jacobian is not constant, unless xij is a parallelepiped
+  xi(1:nsd, 1:ncol) = ans(1:nsd, 1:ncol)
 
-  areal = JacobianHexahedron(from="BIUNIT", to="HEXAHEDRON", xij=xij)
+  CALL FromBiUnitHexahedron2Hexahedron_( &
+    xin=xi, x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), &
+    x5=xij(:, 5), x6=xij(:, 6), x7=xij(:, 7), x8=xij(:, 8), ans=ans, &
+    nrow=ii, ncol=jj)
 
-  DO CONCURRENT(ii=1:ncol)
-    ans(nrow, ii) = ans(nrow, ii) * areal
+  DO ii = 1, ncol
+    ans(nrow, ii) = ans(nrow, ii) &
+                    * TrilinearJacobian_Hexahedron(xi(1:nsd, ii), xij)
   END DO
 
   RETURN
@@ -2323,10 +2326,12 @@ END IF
 astr = UpperCase(refhexahedron(1:1))
 
 IF (astr .EQ. "U") THEN
-  CALL FromBiUnitHexahedron2UnitHexahedron_(xin=ans(1:nsd, 1:ncol), ans=ans, &
-                                            nrow=ii, ncol=jj)
+  xi(1:nsd, 1:ncol) = ans(1:nsd, 1:ncol)
 
-  areal = JacobianHexahedron(from="BIUNIT", to="UNIT", xij=xij)
+  CALL FromBiUnitHexahedron2UnitHexahedron_(xin=xi, ans=ans, nrow=ii, &
+                                            ncol=jj)
+
+  areal = JacobianHexahedron(from="BIUNIT", to="UNIT")
 
   DO CONCURRENT(ii=1:ncol)
     ans(nrow, ii) = ans(nrow, ii) * areal
@@ -2336,6 +2341,47 @@ IF (astr .EQ. "U") THEN
 END IF
 
 END PROCEDURE QuadraturePoint_Hexahedron4_
+
+!----------------------------------------------------------------------------
+!                                               TrilinearJacobian_Hexahedron
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-10
+! summary: Jacobian determinant of the trilinear map from the biunit
+!   hexahedron to the hexahedron xij, at one point
+
+PURE FUNCTION TrilinearJacobian_Hexahedron(xi, xij) RESULT(ans)
+  REAL(DFP), INTENT(IN) :: xi(3)
+  !! point in the biunit hexahedron
+  REAL(DFP), INTENT(IN) :: xij(:, :)
+  !! the eight vertices of the hexahedron in xij format, size (3, 8)
+  REAL(DFP) :: ans
+  !! Jacobian determinant at xi
+
+  REAL(DFP), PARAMETER :: one = 1.0_DFP
+  REAL(DFP), PARAMETER :: nodes(3, 8) = RESHAPE( &
+    [-one, -one, -one, one, -one, -one, one, one, -one, -one, one, -one, &
+     -one, -one, one, one, -one, one, one, one, one, -one, one, one], [3, 8])
+
+  REAL(DFP) :: jac(3, 3), f(3)
+  INTEGER(I4B) :: ii
+
+  jac = 0.0_DFP
+
+  DO ii = 1, 8
+    f = one + nodes(:, ii) * xi
+    jac(:, 1) = jac(:, 1) + xij(1:3, ii) * nodes(1, ii) * f(2) * f(3)
+    jac(:, 2) = jac(:, 2) + xij(1:3, ii) * nodes(2, ii) * f(1) * f(3)
+    jac(:, 3) = jac(:, 3) + xij(1:3, ii) * nodes(3, ii) * f(1) * f(2)
+  END DO
+
+  jac = 0.125_DFP * jac
+
+  ans = jac(1, 1) * (jac(2, 2) * jac(3, 3) - jac(3, 2) * jac(2, 3)) &
+        - jac(1, 2) * (jac(2, 1) * jac(3, 3) - jac(3, 1) * jac(2, 3)) &
+        + jac(1, 3) * (jac(2, 1) * jac(3, 2) - jac(3, 1) * jac(2, 2))
+END FUNCTION TrilinearJacobian_Hexahedron
 
 !----------------------------------------------------------------------------
 !                                               LagrangeEvallAll_Hexahedron
