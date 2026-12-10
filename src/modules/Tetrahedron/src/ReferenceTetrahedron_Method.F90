@@ -490,17 +490,16 @@ END INTERFACE ReferenceTetrahedron_Pointer
 ! The domain name, the spatial dimension and the `highOrderElement`
 ! pointer come from `refelem`.
 !
-! @warning
-! The face topology is complete only for orders 1 and 2. See
-! [[GetFaceConnectivity_Tetrahedron]].
-! @endwarning
+! Changes:
+!   - 2026-12-10: The face topology is complete for orders 3 and above
 !
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/HighOrderElement_Tetrahedron_test_1.F90)
 ! - [test 2](|base|Tetrahedron/examples/HighOrderElement_Tetrahedron_test_2.F90)
 !
-! See also: [[GetEdgeConnectivity_Tetrahedron]]
+! See also: [[GetEdgeConnectivity_Tetrahedron]],
+! [[GetFaceConnectivity_Tetrahedron]]
 
 INTERFACE
   MODULE SUBROUTINE HighOrderElement_Tetrahedron(refelem, order, obj, ipType)
@@ -671,25 +670,34 @@ END INTERFACE
 ! summary: Get the node numbers of the four faces of a tetrahedron.
 !
 ! Fills `con` with the local node numbers of the four faces. Each column
-! is one face. The rows hold the three vertices of the face. For order 2,
-! they also hold the three edge nodes.
+! is one face. The vertices of the faces are `(1,3,2)`, `(1,2,4)`,
+! `(1,4,3)` and `(2,3,4)`, in this order.
 !
-! The routine sets `nrow` to 3 for order 1 and to 6 for order 2. It sets
-! `ncol` to 4. The default `order` is 1.
+! Each column lists the nodes in the `"VEFC"` order of a Lagrange triangle.
+!
+! 1. The three vertices of the face.
+! 2. The nodes on its three edges.
+! 3. The nodes inside the face.
+!
+! The node numbers match the `"VEFC"` layout of
+! [[InterpolationPoint_Tetrahedron]].
+!
+! The routine sets `nrow` to the number of nodes of a face. It sets `ncol`
+! to 4. The default `order` is 1.
 !
 ! @note
-! The caller allocates `con` with 3 rows for order 1, or 6 rows for
-! order 2, and 4 columns. The argument `opt` is not used.
+! The caller allocates `con` with `(order + 1) * (order + 2) / 2` rows and
+! 4 columns. The argument `opt` is not used.
 ! @endnote
 !
-! @warning
-! The routine handles only orders 1 and 2. For a higher `order`, it
-! writes only the three vertex rows and sets `nrow` to 3.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Orders 3 and above get all the face nodes
 !
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/GetFaceConnectivity_Tetrahedron_test_1.F90)
+! - [test 2](|base|Tetrahedron/examples/GetFaceConnectivity_Tetrahedron_test_2.F90)
+!   for orders 1 to 7
 !
 ! See also: [[GetEdgeConnectivity_Tetrahedron]]
 
@@ -702,7 +710,7 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! polynomial order, 1 or 2; default 1
+    !! polynomial order of the element; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
     !! number of rows written in `con`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
