@@ -1854,29 +1854,31 @@ END PROCEDURE xzFacetBasisGradient_Hexahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetBasis_Hexahedron1
+INTEGER(I4B) :: m1, m2
+! m1 and m2 are the orders along the lower and the higher axis
 
-SELECT CASE (dim1)
+m1 = MERGE(n1, n2, dim1 .LE. dim2)
+m2 = MERGE(n2, n1, dim1 .LE. dim2)
+
+SELECT CASE (MIN(dim1, dim2))
 CASE (1_I4B)
-  SELECT CASE (dim2)
+  SELECT CASE (MAX(dim1, dim2))
   CASE (2_I4B)
-    ans = xyFacetBasis_Hexahedron1(n1=n1, n2=n2, x=x, y=y, z=z)
+    ans = xyFacetBasis_Hexahedron1(n1=m1, n2=m2, x=x, y=y, z=z)
   CASE (3_I4B)
-    ans = xzFacetBasis_Hexahedron1(n1=n1, n2=n2, x=x, y=y, z=z)
+    ans = xzFacetBasis_Hexahedron1(n1=m1, n2=m2, x=x, y=y, z=z)
+  CASE DEFAULT
+    ans = 0.0_DFP
   END SELECT
 CASE (2_I4B)
-  SELECT CASE (dim2)
-  CASE (1_I4B)
-    ans = xyFacetBasis_Hexahedron1(n1=n1, n2=n2, x=x, y=y, z=z)
+  SELECT CASE (MAX(dim1, dim2))
   CASE (3_I4B)
-    ans = yzFacetBasis_Hexahedron1(n1=n1, n2=n2, x=x, y=y, z=z)
+    ans = yzFacetBasis_Hexahedron1(n1=m1, n2=m2, x=x, y=y, z=z)
+  CASE DEFAULT
+    ans = 0.0_DFP
   END SELECT
-CASE (3_I4B)
-  SELECT CASE (dim2)
-  CASE (1_I4B)
-    ans = xzFacetBasis_Hexahedron1(n1=n1, n2=n2, x=x, y=y, z=z)
-  CASE (2_I4B)
-    ans = yzFacetBasis_Hexahedron1(n1=n1, n2=n2, x=x, y=y, z=z)
-  END SELECT
+CASE DEFAULT
+  ans = 0.0_DFP
 END SELECT
 
 END PROCEDURE FacetBasis_Hexahedron1
@@ -1886,29 +1888,31 @@ END PROCEDURE FacetBasis_Hexahedron1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetBasis_Hexahedron2
+INTEGER(I4B) :: m1, m2
+! m1 and m2 are the orders along the lower and the higher axis
 
-SELECT CASE (dim1)
+m1 = MERGE(n1, n2, dim1 .LE. dim2)
+m2 = MERGE(n2, n1, dim1 .LE. dim2)
+
+SELECT CASE (MIN(dim1, dim2))
 CASE (1_I4B)
-  SELECT CASE (dim2)
+  SELECT CASE (MAX(dim1, dim2))
   CASE (2_I4B)
-    ans = xyFacetBasis_Hexahedron2(n1=n1, n2=n2, L1=L1, L2=L2, L3=L3)
+    ans = xyFacetBasis_Hexahedron2(n1=m1, n2=m2, L1=L1, L2=L2, L3=L3)
   CASE (3_I4B)
-    ans = xzFacetBasis_Hexahedron2(n1=n1, n2=n2, L1=L1, L2=L2, L3=L3)
+    ans = xzFacetBasis_Hexahedron2(n1=m1, n2=m2, L1=L1, L2=L2, L3=L3)
+  CASE DEFAULT
+    ans = 0.0_DFP
   END SELECT
 CASE (2_I4B)
-  SELECT CASE (dim2)
-  CASE (1_I4B)
-    ans = xyFacetBasis_Hexahedron2(n1=n1, n2=n2, L1=L1, L2=L2, L3=L3)
+  SELECT CASE (MAX(dim1, dim2))
   CASE (3_I4B)
-    ans = yzFacetBasis_Hexahedron2(n1=n1, n2=n2, L1=L1, L2=L2, L3=L3)
+    ans = yzFacetBasis_Hexahedron2(n1=m1, n2=m2, L1=L1, L2=L2, L3=L3)
+  CASE DEFAULT
+    ans = 0.0_DFP
   END SELECT
-CASE (3_I4B)
-  SELECT CASE (dim2)
-  CASE (1_I4B)
-    ans = xzFacetBasis_Hexahedron2(n1=n1, n2=n2, L1=L1, L2=L2, L3=L3)
-  CASE (2_I4B)
-    ans = yzFacetBasis_Hexahedron2(n1=n1, n2=n2, L1=L1, L2=L2, L3=L3)
-  END SELECT
+CASE DEFAULT
+  ans = 0.0_DFP
 END SELECT
 END PROCEDURE FacetBasis_Hexahedron2
 
@@ -1917,83 +1921,34 @@ END PROCEDURE FacetBasis_Hexahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetBasisGradient_Hexahedron2
+INTEGER(I4B) :: m1, m2
+! m1 and m2 are the orders along the lower and the higher axis
 
-SELECT CASE (dim1)
+m1 = MERGE(n1, n2, dim1 .LE. dim2)
+m2 = MERGE(n2, n1, dim1 .LE. dim2)
+
+SELECT CASE (MIN(dim1, dim2))
 CASE (1_I4B)
-  SELECT CASE (dim2)
+  SELECT CASE (MAX(dim1, dim2))
   CASE (2_I4B)
     ans = xyFacetBasisGradient_Hexahedron2( &
-      & n1=n1, &
-      & n2=n2, &
-      & L1=L1, &
-      & L2=L2, &
-      & L3=L3, &
-      & dL1=dL1, &
-      & dL2=dL2, &
-      & dL3=dL3 &
-      & )
+          n1=m1, n2=m2, L1=L1, L2=L2, L3=L3, dL1=dL1, dL2=dL2, dL3=dL3)
   CASE (3_I4B)
     ans = xzFacetBasisGradient_Hexahedron2( &
-      & n1=n1, &
-      & n2=n2, &
-      & L1=L1, &
-      & L2=L2, &
-      & L3=L3, &
-      & dL1=dL1, &
-      & dL2=dL2, &
-      & dL3=dL3 &
-      & )
+          n1=m1, n2=m2, L1=L1, L2=L2, L3=L3, dL1=dL1, dL2=dL2, dL3=dL3)
+  CASE DEFAULT
+    ans = 0.0_DFP
   END SELECT
 CASE (2_I4B)
-  SELECT CASE (dim2)
-  CASE (1_I4B)
-    ans = xyFacetBasisGradient_Hexahedron2( &
-      & n1=n1, &
-      & n2=n2, &
-      & L1=L1, &
-      & L2=L2, &
-      & L3=L3, &
-      & dL1=dL1, &
-      & dL2=dL2, &
-      & dL3=dL3 &
-      & )
+  SELECT CASE (MAX(dim1, dim2))
   CASE (3_I4B)
     ans = yzFacetBasisGradient_Hexahedron2( &
-      & n1=n1, &
-      & n2=n2, &
-      & L1=L1, &
-      & L2=L2, &
-      & L3=L3, &
-      & dL1=dL1, &
-      & dL2=dL2, &
-      & dL3=dL3 &
-      & )
+          n1=m1, n2=m2, L1=L1, L2=L2, L3=L3, dL1=dL1, dL2=dL2, dL3=dL3)
+  CASE DEFAULT
+    ans = 0.0_DFP
   END SELECT
-CASE (3_I4B)
-  SELECT CASE (dim2)
-  CASE (1_I4B)
-    ans = xzFacetBasisGradient_Hexahedron2( &
-      & n1=n1, &
-      & n2=n2, &
-      & L1=L1, &
-      & L2=L2, &
-      & L3=L3, &
-      & dL1=dL1, &
-      & dL2=dL2, &
-      & dL3=dL3 &
-      & )
-  CASE (2_I4B)
-    ans = yzFacetBasisGradient_Hexahedron2( &
-      & n1=n1, &
-      & n2=n2, &
-      & L1=L1, &
-      & L2=L2, &
-      & L3=L3, &
-      & dL1=dL1, &
-      & dL2=dL2, &
-      & dL3=dL3 &
-      & )
-  END SELECT
+CASE DEFAULT
+  ans = 0.0_DFP
 END SELECT
 END PROCEDURE FacetBasisGradient_Hexahedron2
 

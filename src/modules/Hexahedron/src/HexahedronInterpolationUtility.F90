@@ -3634,15 +3634,19 @@ END INTERFACE xzFacetBasisGradient_Hexahedron
 ! 2. `dim1` and `dim2` are 1 and 3: calls [[xzFacetBasis_Hexahedron1]].
 ! 3. `dim1` and `dim2` are 2 and 3: calls [[yzFacetBasis_Hexahedron1]].
 !
-! The order of `dim1` and `dim2` does not matter. The order `n1` always
-! belongs to the lower axis and `n2` to the higher one. Each facet has
-! `(n1 - 1) * (n2 - 1)` functions. The first group belongs to the facet
-! at -1 and the second group to the facet at +1.
+! The order `n1` belongs to `dim1` and `n2` to `dim2`.
+! Each facet has `(n1 - 1) * (n2 - 1)` functions.
+! The first group belongs to the facet at -1.
+! The second group belongs to the facet at +1.
+! Within a group, the polynomial of the lower axis is the outer index.
+! This does not depend on the order of `dim1` and `dim2`.
 !
-! @warning
 ! If `dim1` and `dim2` are equal or outside 1 to 3, no facet matches.
-! Then `ans` is not set.
-! @endwarning
+! Then `ans` is zero.
+!
+! Changes:
+!   - 2026-12-10: `n1` belongs to `dim1`. Before, it always belonged to
+!     the lower axis. `ans` is zero if no facet matches.
 !
 ! Returns:
 !   ans : REAL(DFP) - the basis values, size (points, functions)
@@ -3650,6 +3654,7 @@ END INTERFACE xzFacetBasisGradient_Hexahedron
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/FacetBasis_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/FacetBasis_Hexahedron_test_2.F90)
 !
 ! See also: [[FacetBasis_Hexahedron2]]
 
@@ -3664,9 +3669,9 @@ INTERFACE FacetBasis_Hexahedron
     & dim2)   &
     & RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
-    !! order along the lower of the two axes, it should be at least 1
+    !! order along the axis `dim1`, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
-    !! order along the higher of the two axes, it should be at least 1
+    !! order along the axis `dim2`, it should be at least 1
     REAL(DFP), INTENT(IN) :: x(:), y(:), z(:)
     !! x, y and z coordinates of the points, in the range [-1, 1].
     !! The three arrays must have the same size.
@@ -3699,15 +3704,19 @@ END INTERFACE FacetBasis_Hexahedron
 ! 2. `dim1` and `dim2` are 1 and 3: calls [[xzFacetBasis_Hexahedron2]].
 ! 3. `dim1` and `dim2` are 2 and 3: calls [[yzFacetBasis_Hexahedron2]].
 !
-! The order of `dim1` and `dim2` does not matter. The order `n1` always
-! belongs to the lower axis and `n2` to the higher one. Each facet has
-! `(n1 - 1) * (n2 - 1)` functions. The first group belongs to the facet
-! at -1 and the second group to the facet at +1.
+! The order `n1` belongs to `dim1` and `n2` to `dim2`.
+! Each facet has `(n1 - 1) * (n2 - 1)` functions.
+! The first group belongs to the facet at -1.
+! The second group belongs to the facet at +1.
+! Within a group, the polynomial of the lower axis is the outer index.
+! This does not depend on the order of `dim1` and `dim2`.
 !
-! @warning
 ! If `dim1` and `dim2` are equal or outside 1 to 3, no facet matches.
-! Then `ans` is not set.
-! @endwarning
+! Then `ans` is zero.
+!
+! Changes:
+!   - 2026-12-10: `n1` belongs to `dim1`. Before, it always belonged to
+!     the lower axis. `ans` is zero if no facet matches.
 !
 ! Returns:
 !   ans : REAL(DFP) - the basis values, size (points, functions)
@@ -3715,6 +3724,7 @@ END INTERFACE FacetBasis_Hexahedron
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/FacetBasis_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/FacetBasis_Hexahedron_test_2.F90)
 !
 ! See also: [[FacetBasis_Hexahedron1]], [[FacetBasisGradient_Hexahedron2]]
 
@@ -3728,15 +3738,15 @@ INTERFACE FacetBasis_Hexahedron
     & dim1,  &
     & dim2) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
-    !! order along the lower of the two axes, it should be at least 1
+    !! order along the axis `dim1`, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
-    !! order along the higher of the two axes, it should be at least 1
+    !! order along the axis `dim2`, it should be at least 1
     REAL(DFP), INTENT(IN) :: L1(1:, 0:), L2(1:, 0:), L3(1:, 0:)
     !! Lobatto polynomials in x, y and z direction.
     !! Row `i` is point `i`, column `k` is the polynomial of degree `k`.
     !! The two columns 0 and 1 of the array normal to the facets are the
-    !! linear functions. The other two arrays need columns up to `n1` and
-    !! `n2`, in the order of the axes.
+    !! linear functions. The array of the axis `dim1` needs columns up to
+    !! `n1`, the array of the axis `dim2` up to `n2`.
     INTEGER(I4B), INTENT(IN) :: dim1
     !! first axis in the facet plane, 1, 2 or 3 for x, y or z
     INTEGER(I4B), INTENT(IN) :: dim2
@@ -3765,15 +3775,16 @@ END INTERFACE FacetBasis_Hexahedron
 ! 2. Axes 1 and 3: calls [[xzFacetBasisGradient_Hexahedron2]].
 ! 3. Axes 2 and 3: calls [[yzFacetBasisGradient_Hexahedron2]].
 !
-! The order of `dim1` and `dim2` does not matter. The order `n1` always
-! belongs to the lower axis and `n2` to the higher one. The value
+! The order `n1` belongs to `dim1` and `n2` to `dim2`. The value
 ! `ans(i, j, k)` is the derivative of function `j` at point `i` with
 ! respect to the coordinate `k`. Here 1, 2 and 3 mean x, y and z.
 !
-! @warning
 ! If `dim1` and `dim2` are equal or outside 1 to 3, no facet matches.
-! Then `ans` is not set.
-! @endwarning
+! Then `ans` is zero.
+!
+! Changes:
+!   - 2026-12-10: `n1` belongs to `dim1`. Before, it always belonged to
+!     the lower axis. `ans` is zero if no facet matches.
 !
 ! Returns:
 !   ans : REAL(DFP) - the gradient values, size (points, functions, 3)
@@ -3793,15 +3804,15 @@ INTERFACE FacetBasisGradient_Hexahedron
     & dim1,  &
     & dim2) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
-    !! order along the lower of the two axes, it should be at least 1
+    !! order along the axis `dim1`, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
-    !! order along the higher of the two axes, it should be at least 1
+    !! order along the axis `dim2`, it should be at least 1
     REAL(DFP), INTENT(IN) :: L1(1:, 0:), L2(1:, 0:), L3(1:, 0:)
     !! Lobatto polynomials in x, y and z direction.
     !! Row `i` is point `i`, column `k` is the polynomial of degree `k`.
     !! The two columns 0 and 1 of the array normal to the facets are the
-    !! linear functions. The other two arrays need columns up to `n1` and
-    !! `n2`, in the order of the axes.
+    !! linear functions. The array of the axis `dim1` needs columns up to
+    !! `n1`, the array of the axis `dim2` up to `n2`.
     REAL(DFP), INTENT(IN) :: dL1(1:, 0:), dL2(1:, 0:), dL3(1:, 0:)
     !! derivatives of the Lobatto polynomials in x, y and z direction.
     !! They have the same layout as `L1`, `L2` and `L3`.
