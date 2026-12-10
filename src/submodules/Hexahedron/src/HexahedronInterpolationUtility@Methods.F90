@@ -2833,7 +2833,7 @@ DO CONCURRENT(ii=1:dim1, k1=1:p1, k2=1:q1, k3=1:r1)
     temp(ii, o(4) + k1) * temp(ii, o(2) + k2) * temp(ii, o(3) + k3)
 
   ans(ii, k1 + p1 * (k2 - 1) + p1 * q1 * (k3 - 1), 2) = &
-    temp(ii, o(1) + k1) * temp(ii, o(5) + k2) * temp(ii, o(2) + k3)
+    temp(ii, o(1) + k1) * temp(ii, o(5) + k2) * temp(ii, o(3) + k3)
 
   ans(ii, k1 + p1 * (k2 - 1) + p1 * q1 * (k3 - 1), 3) = &
     temp(ii, o(1) + k1) * temp(ii, o(2) + k2) * temp(ii, o(6) + k3)
