@@ -87,21 +87,32 @@ END INTERFACE
 ! date:  2024-03-23
 ! summary:  Returns the topology of the facets of a prism
 !
-! This routine will fill `ans` with the topology of each facet.
-! A prism has five facets: three quadrangles and two triangles.
+! This routine fills `ans(1:5)` with the topology of each facet.
+! Facets 1 and 5 are triangles, and facets 2, 3 and 4 are quadrangles.
+! The facets are in the order of [[GetFaceConnectivity_Prism]].
 !
-! @note
-! The routine is not implemented yet. It does not touch `ans`.
-! @endnote
+! Each facet lists its vertices first, then its edge nodes.
+! The quadrangles of `Prism18` end with the centre node.
+!
+! For an unknown `elemType`, the facets have no nodes and the name 0.
+!
+! Changes:
+!   - 2026-12-10: Implemented. It left `ans` unchanged before.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/FacetTopology_Prism_test_1.F90)
+!
+! See also: [[FacetElements_Prism1]], [[FacetElements_Prism2]]
 
 INTERFACE
   MODULE PURE SUBROUTINE FacetTopology_Prism(elemType, nptrs, ans)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type: `Prism6`, `Prism15` or `Prism18`
     INTEGER(I4B), INTENT(IN) :: nptrs(:)
-    !! node numbers of the prism
+    !! node numbers of the prism, one for each node
     TYPE(ReferenceTopology_), INTENT(INOUT) :: ans(:)
-    !! topology of the facets
+    !! topology of the facets, size at least 5
   END SUBROUTINE FacetTopology_Prism
 END INTERFACE
 
@@ -217,21 +228,26 @@ END INTERFACE
 ! date:  2024-03-21
 ! summary:  Returns the facet elements of a reference prism
 !
-! This routine will fill `ans` with the reference element of each
-! facet of `refelem`.
+! This routine fills `ans(1:5)` with the reference element of each facet
+! of `refelem`.
+! Each facet copies `nsd` and the interpolation point type of `refelem`.
+! Its element type and node numbers come from the topology of `refelem`.
 !
-! @note
-! The routine is not implemented yet. It does not touch `ans`.
-! @endnote
+! Changes:
+!   - 2026-12-10: Implemented. It left `ans` unchanged before.
 !
-! See also: [[FacetElements_Prism2]]
+! Examples
+!
+! - [test 1](|base|Prism/examples/FacetElements_Prism_test_1.F90)
+!
+! See also: [[FacetElements_Prism2]], [[FacetTopology_Prism]]
 
 INTERFACE FacetElements_Prism
   MODULE SUBROUTINE FacetElements_Prism1(refelem, ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference prism element
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
-    !! reference elements of the facets
+    !! reference elements of the facets, size at least 5
   END SUBROUTINE FacetElements_Prism1
 END INTERFACE FacetElements_Prism
 
@@ -243,14 +259,22 @@ END INTERFACE FacetElements_Prism
 ! date:  2024-03-21
 ! summary:  Returns the facet elements of a prism from its element type
 !
-! This routine will fill `ans` with the reference element of each
-! facet of the prism `elemType`.
+! This routine fills `ans(1:5)` with the reference element of each facet
+! of the prism `elemType`.
+! The node numbers are the local node numbers of the prism.
+! The points of each facet are equidistant.
 !
-! @note
-! The routine is not implemented yet. It does not touch `ans`.
-! @endnote
+! For an unknown `elemType`, the routine prints an error.
+! It then leaves `ans` unchanged.
 !
-! See also: [[FacetElements_Prism1]]
+! Changes:
+!   - 2026-12-10: Implemented. It left `ans` unchanged before.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/FacetElements_Prism_test_1.F90)
+!
+! See also: [[FacetElements_Prism1]], [[FacetTopology_Prism]]
 
 INTERFACE FacetElements_Prism
   MODULE SUBROUTINE FacetElements_Prism2(elemType, nsd, ans)
@@ -259,7 +283,7 @@ INTERFACE FacetElements_Prism
     INTEGER(I4B), INTENT(IN) :: nsd
     !! spatial dimension
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
-    !! reference elements of the facets
+    !! reference elements of the facets, size at least 5
   END SUBROUTINE FacetElements_Prism2
 END INTERFACE FacetElements_Prism
 
@@ -449,7 +473,7 @@ END INTERFACE
 ! coordinates `xij`, using the quality measure `measure`.
 !
 ! @bug
-! Not implemented yet. The function always returns 0.
+! Not implemented yet. The function prints an error and returns 0.
 ! @endbug
 
 INTERFACE Quality_Prism

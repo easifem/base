@@ -20,10 +20,19 @@
 ! summary: This submodule defines methods for [[ReferencePrism_]]
 
 SUBMODULE(ReferencePrism_Method) Methods
-USE ArangeUtility
 USE ApproxUtility
-USE StringUtility
+USE ArangeUtility
+USE ErrorHandling, ONLY: ErrorMsg
+USE QuadrangleInterpolationUtility, ONLY: InterpolationPoint_Quadrangle
 USE ReferenceElement_Method
+USE ReferenceQuadrangle_Method, ONLY: ElementOrder_Quadrangle
+USE ReferenceQuadrangle_Method, ONLY: FacetTopology_Quadrangle
+USE ReferenceQuadrangle_Method, ONLY: TotalEntities_Quadrangle
+USE ReferenceTriangle_Method, ONLY: ElementOrder_Triangle
+USE ReferenceTriangle_Method, ONLY: FacetTopology_Triangle
+USE ReferenceTriangle_Method, ONLY: TotalEntities_Triangle
+USE StringUtility
+USE TriangleInterpolationUtility, ONLY: InterpolationPoint_Triangle
 
 IMPLICIT NONE
 CONTAINS
@@ -54,38 +63,30 @@ END PROCEDURE ElementName_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetTopology_Prism
-! TODO:
-! ! ALLOCATE (ans(5))
-! ans(1)%nptrs = nptrs([5, 4, 1, 2])
-! ans(2)%nptrs = nptrs([4, 6, 3, 1])
-! ans(3)%nptrs = nptrs([2, 3, 6, 5])
-! ans(4)%nptrs = nptrs([1, 3, 2])
-! ans(5)%nptrs = nptrs([4, 5, 6])
-! ans(:)%xiDimension = 2
-! ans(1:3)%name = Quadrangle4
-! ans(4:5)%name = Triangle3
+INTEGER(I4B) :: ii, con(9, 5), faceElemType(5), tFaceNodes(5)
 
-! prism 15
-! ! ALLOCATE (ans(5))
-! ans(1)%nptrs = nptrs([5, 4, 1, 2, 13, 9, 7, 11])
-! ans(2)%nptrs = nptrs([4, 6, 3, 1, 14, 12, 8, 9])
-! ans(3)%nptrs = nptrs([2, 3, 6, 5, 10, 12, 15, 11])
-! ans(4)%nptrs = nptrs([1, 3, 2, 8, 10, 7])
-! ans(5)%nptrs = nptrs([4, 5, 6, 13, 15, 14])
-! ans(:)%xiDimension = 2
-! ans(1:3)%name = Quadrangle8
-! ans(4:5)%name = Triangle6
+CALL GetFaceElemType_Prism1(elemType=elemType, faceElemType=faceElemType, &
+                            tFaceNodes=tFaceNodes)
 
-! prism 18
-! ! ALLOCATE (ans(5))
-! ans(1)%nptrs = nptrs([5, 4, 1, 2, 13, 9, 7, 11, 16])
-! ans(2)%nptrs = nptrs([4, 6, 3, 1, 14, 12, 8, 9, 17])
-! ans(3)%nptrs = nptrs([2, 3, 6, 5, 10, 12, 15, 11, 18])
-! ans(4)%nptrs = nptrs([1, 3, 2, 8, 10, 7])
-! ans(5)%nptrs = nptrs([4, 5, 6, 13, 15, 14])
-! ans(:)%xiDimension = 2
-! ans(1:3)%name = Quadrangle9
-! ans(4:5)%name = Triangle6
+! vertices, rows 1 to 3 for triangles and 1 to 4 for quadrangles
+con = 0
+CALL GetFaceConnectivity_Prism(con=con)
+
+! nodes of Prism15 and Prism18 on the edges: node 6 + e is on edge e
+con(4:6, 1) = [8, 10, 7]
+con(5:8, 2) = [10, 12, 15, 11]
+con(5:8, 3) = [7, 11, 13, 9]
+con(5:8, 4) = [9, 14, 12, 8]
+con(4:6, 5) = [13, 15, 14]
+
+! nodes of Prism18 at the centre of the quadrangles
+con(9, 2:4) = [18, 16, 17]
+
+DO ii = 1, 5
+  ans(ii)%nptrs = nptrs(con(1:tFaceNodes(ii), ii))
+  ans(ii)%xiDimension = 2
+  ans(ii)%name = faceElemType(ii)
+END DO
 END PROCEDURE FacetTopology_Prism
 
 !----------------------------------------------------------------------------
@@ -153,7 +154,16 @@ END PROCEDURE ElementOrder_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetElements_Prism1
-! TODO:
+INTEGER(I4B) :: ii, istart
+
+! total points + total edges
+istart = refelem%entityCounts(1) + refelem%entityCounts(2)
+
+DO ii = 1, 5
+  CALL SetFacetElement(obj=ans(ii), topo=refelem%topology(istart + ii), &
+                       nsd=refelem%nsd, &
+                       ipType=refelem%interpolationPointType)
+END DO
 END PROCEDURE FacetElements_Prism1
 
 !----------------------------------------------------------------------------
@@ -161,8 +171,93 @@ END PROCEDURE FacetElements_Prism1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetElements_Prism2
-! TODO:
+TYPE(ReferenceTopology_) :: topo(5)
+INTEGER(I4B) :: ii, tnodes
+
+tnodes = TotalNodesInElement_Prism(elemType)
+
+IF (tnodes .EQ. 0) THEN
+  CALL ErrorMsg(msg="elemType is not a prism", &
+                routine="FacetElements_Prism2()", unitno=stderr, &
+                line=__LINE__, file=__FILE__)
+  RETURN
+END IF
+
+CALL FacetTopology_Prism(elemType=elemType, nptrs=arange(1_I4B, tnodes), &
+                         ans=topo)
+
+DO ii = 1, 5
+  CALL SetFacetElement(obj=ans(ii), topo=topo(ii), nsd=nsd, &
+                       ipType=Equidistance)
+END DO
 END PROCEDURE FacetElements_Prism2
+
+!----------------------------------------------------------------------------
+!                                                          SetFacetElement
+!----------------------------------------------------------------------------
+
+! Builds the reference element of one face from the topology of the face
+SUBROUTINE SetFacetElement(obj, topo, nsd, ipType)
+  TYPE(ReferenceElement_), INTENT(INOUT) :: obj
+  !! reference element of the face
+  TYPE(ReferenceTopology_), INTENT(IN) :: topo
+  !! topology of the face
+  INTEGER(I4B), INTENT(IN) :: nsd
+  !! spatial dimension
+  INTEGER(I4B), INTENT(IN) :: ipType
+  !! interpolation point type
+
+  REAL(DFP), ALLOCATABLE :: xij(:, :)
+  INTEGER(I4B) :: ii, tnodes, tedges
+  LOGICAL(LGT) :: isTriangle
+
+  isTriangle = topo%name .EQ. Triangle3 .OR. topo%name .EQ. Triangle6
+
+  CALL DEALLOCATE (obj)
+
+  obj%nsd = nsd
+  obj%interpolationPointType = ipType
+  obj%xiDimension = topo%xiDimension
+  obj%name = topo%name
+
+  IF (isTriangle) THEN
+    obj%order = ElementOrder_Triangle(topo%name)
+    obj%entityCounts = TotalEntities_Triangle(topo%name)
+    xij = InterpolationPoint_Triangle(order=obj%order, ipType=ipType, &
+                                      layout="VEFC")
+  ELSE
+    obj%order = ElementOrder_Quadrangle(topo%name)
+    obj%entityCounts = TotalEntities_Quadrangle(topo%name)
+    xij = InterpolationPoint_Quadrangle(order=obj%order, ipType=ipType, &
+                                        layout="VEFC")
+  END IF
+
+  tnodes = obj%entityCounts(1)
+  tedges = obj%entityCounts(2)
+
+  ! Quadrangle8 has no centre point, which is the last one
+  obj%xij = xij(:, 1:tnodes)
+
+  CALL RefTopoReallocate(obj%topology, SUM(obj%entityCounts))
+
+  ! points
+  DO ii = 1, tnodes
+    obj%topology(ii) = ReferenceTopology(nptrs=topo%nptrs(ii:ii), name=Point)
+  END DO
+
+  ! lines
+  IF (isTriangle) THEN
+    CALL FacetTopology_Triangle(elemType=topo%name, nptrs=topo%nptrs, &
+                                ans=obj%topology(tnodes + 1:))
+  ELSE
+    CALL FacetTopology_Quadrangle(elemType=topo%name, nptrs=topo%nptrs, &
+                                  ans=obj%topology(tnodes + 1:))
+  END IF
+
+  ! surface
+  obj%topology(tnodes + tedges + 1) = &
+    ReferenceTopology(nptrs=topo%nptrs, name=topo%name)
+END SUBROUTINE SetFacetElement
 
 !----------------------------------------------------------------------------
 !                                                                  Initiate
@@ -293,7 +388,10 @@ END PROCEDURE Measure_Simplex_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Prism_Quality
-! TODO:
+! TODO: Implement Prism_Quality
+CALL ErrorMsg(msg="This routine is not implemented for prism elements", &
+              routine="Prism_Quality()", unitno=stderr, line=__LINE__, &
+              file=__FILE__)
 ans = 0.0_DFP
 END PROCEDURE Prism_Quality
 
