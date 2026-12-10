@@ -16,7 +16,9 @@
 !
 
 MODULE HexahedronInterpolationUtility
-USE GlobalData
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 USE String_Class, ONLY: String
 
 IMPLICIT NONE
@@ -29,11 +31,13 @@ PUBLIC :: EquidistancePoint_Hexahedron_
 PUBLIC :: EquidistanceInPoint_Hexahedron
 PUBLIC :: InterpolationPoint_Hexahedron
 PUBLIC :: InterpolationPoint_Hexahedron_
+PUBLIC :: IJK2VEFC_Hexahedron
 PUBLIC :: LagrangeCoeff_Hexahedron
 PUBLIC :: LagrangeCoeff_Hexahedron_
 PUBLIC :: EdgeConnectivity_Hexahedron
 PUBLIC :: FacetConnectivity_Hexahedron
 PUBLIC :: TensorProdBasis_Hexahedron
+PUBLIC :: TensorProdBasis_Hexahedron_
 
 PUBLIC :: OrthogonalBasis_Hexahedron
 PUBLIC :: OrthogonalBasis_Hexahedron_
@@ -70,6 +74,7 @@ PUBLIC :: OrthogonalBasisGradient_Hexahedron
 PUBLIC :: OrthogonalBasisGradient_Hexahedron_
 
 PUBLIC :: TensorProdBasisGradient_Hexahedron
+PUBLIC :: TensorProdBasisGradient_Hexahedron_
 
 PUBLIC :: HeirarchicalBasisGradient_Hexahedron
 PUBLIC :: HeirarchicalBasisGradient_Hexahedron_
@@ -123,15 +128,21 @@ END INTERFACE
 ! hexahedron, for one order in all directions.
 !
 ! The function returns `(order - 1)**3`.
+! It returns 0 for order 0.
 ! These degrees of freedom do not lie on a vertex, an edge or a facet.
 !
 ! @note
 ! `baseContinuity` and `baseInterpolation` are not used.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: Returns 0 for order 0. Before, it returned -1.
+!
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetTotalInDOF_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetTotalInDOF_Hexahedron_test_2.F90)
+!   with order 0
 !
 ! See also: [[GetTotalDOF_Hexahedron]]
 
@@ -159,15 +170,21 @@ END INTERFACE GetTotalInDOF_Hexahedron
 ! hexahedron, for a separate order in each direction.
 !
 ! The function returns `(p - 1) * (q - 1) * (r - 1)`.
+! It returns 0 if an order is 0.
 ! These degrees of freedom do not lie on a vertex, an edge or a facet.
 !
 ! @note
 ! `baseContinuity` and `baseInterpolation` are not used.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: Returns 0 if an order is 0.
+!
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetTotalInDOF_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetTotalInDOF_Hexahedron_test_2.F90)
+!   with order 0
 !
 ! See also: [[GetTotalDOF_Hexahedron]]
 
@@ -433,10 +450,16 @@ END INTERFACE GetFacetDOF_Hexahedron
 !
 ! The facet has order `p` in one direction and `q` in the other.
 ! The result is `(p - 1) * (q - 1)`.
+! It is 0 if an order is 0.
+!
+! Changes:
+!   - 2026-12-10: Returns 0 if an order is 0.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetFacetDOF_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetFacetDOF_Hexahedron_test_2.F90)
+!   with order 0
 
 INTERFACE GetFacetDOF_Hexahedron
   MODULE PURE FUNCTION GetFacetDOF_Hexahedron3(p, q) &
@@ -459,6 +482,7 @@ END INTERFACE GetFacetDOF_Hexahedron
 !
 ! Every facet has order `p` in both directions.
 ! The result is `6 * (p - 1)**2`.
+! It is 0 if `p` is 0.
 !
 ! Examples
 !
@@ -484,10 +508,16 @@ END INTERFACE GetFacetDOF_Hexahedron
 !
 ! The orders in the x, y and z directions are `p`, `q` and `r`.
 ! The result is `(p - 1) * (q - 1) * (r - 1)`.
+! It is 0 if an order is 0.
+!
+! Changes:
+!   - 2026-12-10: Returns 0 if an order is 0.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetCellDOF_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetCellDOF_Hexahedron_test_2.F90)
+!   with order 0
 
 INTERFACE GetCellDOF_Hexahedron
   MODULE PURE FUNCTION GetCellDOF_Hexahedron1(p, q, r) &
@@ -509,6 +539,7 @@ END INTERFACE GetCellDOF_Hexahedron
 !
 ! The order is `p` in all three directions.
 ! The result is `(p - 1)**3`.
+! It is 0 if `p` is 0.
 !
 ! Examples
 !
@@ -772,12 +803,20 @@ END INTERFACE LagrangeDOF_Hexahedron
 !
 ! Nodes on vertices, edges and facets are not counted.
 !
+! For order 0 the result is 0.
+! The single node of this order does not count as an interior node.
+!
+! Changes:
+!   - 2026-12-10: Returns 0 for order 0. Before, it returned -1.
+!
 ! Formula:
-!   $$ ans = (order - 1)^3 $$
+!   $$ ans = \max(order - 1, 0)^3 $$
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeInDOF_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/LagrangeInDOF_Hexahedron_test_2.F90)
+!   with order 0
 !
 ! See also: [[LagrangeDOF_Hexahedron]]
 
@@ -800,13 +839,19 @@ END INTERFACE LagrangeInDOF_Hexahedron
 ! hexahedron, with a separate order in each direction.
 !
 ! Nodes on vertices, edges and facets are not counted.
+! If an order is 0, the result is 0.
+!
+! Changes:
+!   - 2026-12-10: Returns 0 if an order is 0.
 !
 ! Formula:
-!   $$ ans = (p - 1)(q - 1)(r - 1) $$
+!   $$ ans = \max(p - 1, 0) \max(q - 1, 0) \max(r - 1, 0) $$
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeInDOF_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/LagrangeInDOF_Hexahedron_test_2.F90)
+!   with order 0
 !
 ! See also: [[LagrangeDOF_Hexahedron]]
 
@@ -835,7 +880,7 @@ END INTERFACE LagrangeInDOF_Hexahedron
 ! If `xij` is absent, the hexahedron is the biunit cube `[-1, 1]^3`.
 ! Otherwise, `xij` holds the eight vertices of the hexahedron.
 !
-! For `order` 1 the result has no columns.
+! For `order` 0 and 1 the result has no columns.
 !
 ! Examples
 !
@@ -871,6 +916,8 @@ END INTERFACE EquidistanceInPoint_Hexahedron
 !
 ! If `xij` is absent, the hexahedron is the biunit cube `[-1, 1]^3`.
 ! Otherwise, `xij` holds the eight vertices of the hexahedron.
+!
+! If an order is 0 or 1, the result has no columns.
 !
 ! Examples
 !
@@ -983,9 +1030,13 @@ END INTERFACE EquidistancePoint_Hexahedron_
 ! If `xij` is absent, the hexahedron is the biunit cube `[-1, 1]^3`.
 ! Otherwise, `xij` holds the eight vertices of the hexahedron.
 !
+! A direction of order 0 has one point, at the centre of that direction.
+!
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/EquidistancePoint_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/EquidistancePoint_Hexahedron_test_2.F90)
+!   with order 0 in some directions
 !
 ! See also: [[EquidistancePoint_Hexahedron_]],
 ! [[EquidistanceInPoint_Hexahedron]]
@@ -1073,6 +1124,7 @@ END INTERFACE EquidistancePoint_Hexahedron_
 ! With `"VEFC"`, the function orders the points as vertices, edges,
 ! facets and then the cell interior.
 ! Any other value gives the `"INCREASING"` layout.
+! In this layout x changes slowest and z changes fastest.
 !
 ! Only the point types that need them use the Jacobi parameters `alpha`
 ! and `beta`, and the ultraspherical parameter `lambda`.
@@ -1127,10 +1179,8 @@ END INTERFACE InterpolationPoint_Hexahedron
 ! writes them into the array `ans` instead of allocating a new one.
 ! The routine sets `nrow` and `ncol` to the part of `ans` it fills.
 !
-! @warning
-! The routine is not implemented yet. It only prints an error message
-! and leaves `ans`, `nrow` and `ncol` unchanged.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Implemented. Before, it only printed an error message.
 !
 ! Examples
 !
@@ -1189,6 +1239,7 @@ END INTERFACE InterpolationPoint_Hexahedron_
 ! With `"VEFC"`, the function orders the points as vertices, edges,
 ! facets and then the cell interior.
 ! Any other value gives the `"INCREASING"` layout.
+! In this layout x changes slowest and z changes fastest.
 !
 ! The parameters `alpha`, `beta` and `lambda` with suffix 1, 2 or 3 belong
 ! to the x, y or z direction. A point type uses them only if it needs them.
@@ -1199,6 +1250,8 @@ END INTERFACE InterpolationPoint_Hexahedron_
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/InterpolationPoint_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/InterpolationPoint_Hexahedron_test_2.F90)
+!   with the `"INCREASING"` layout
 !
 ! See also: [[InterpolationPoint_Hexahedron1]]
 
@@ -1261,10 +1314,12 @@ END INTERFACE InterpolationPoint_Hexahedron
 ! writes them into the array `ans` instead of allocating a new one.
 ! The routine sets `nrow` and `ncol` to the part of `ans` it fills.
 !
-! @warning
-! The routine is not implemented yet. It prints an error message and
-! stops the program.
-! @endwarning
+! Changes:
+!   - 2026-12-10: Implemented. Before, it stopped the program.
+!
+! Examples
+!
+! - [test 2](|base|Hexahedron/examples/InterpolationPoint_Hexahedron__test_2.F90)
 !
 ! See also: [[InterpolationPoint_Hexahedron2]]
 
@@ -1332,10 +1387,16 @@ END INTERFACE InterpolationPoint_Hexahedron_
 ! The routine writes the points to `temp` in VEFC order.
 ! This order lists the eight vertices first.
 ! The points inside the edges follow, then those inside the facets.
+! The edges and the facets have the same order as in
+! [[EdgeConnectivity_Hexahedron]] and [[FacetConnectivity_Hexahedron]].
 ! The points inside the cell come last.
 !
 ! If `p`, `q` and `r` are all zero, the grid has one point.
 ! If any of them is zero, the routine copies the points in IJK order.
+!
+! Changes:
+!   - 2026-12-10: The points inside the bottom facet come before those
+!     inside the top facet. Before, it was the other way round.
 !
 ! See also: [[InterpolationPoint_Hexahedron2]]
 
@@ -1610,12 +1671,18 @@ END INTERFACE LagrangeCoeff_Hexahedron_
 ! The number of points in `xij` must equal `(order + 1)**3`.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: Supports the Heirarchical family.
+!
 ! Returns:
 !   ans : REAL(DFP) - coefficients, shape `(n, n)` with `n = SIZE(xij, 2)`
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_2.F90)
+! - [test 3](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_3.F90)
+!   with the Heirarchical family
 !
 ! See also: [[LagrangeCoeff_Hexahedron4_]], [[LagrangeCoeff_Hexahedron5]]
 
@@ -1628,8 +1695,9 @@ INTERFACE LagrangeCoeff_Hexahedron
     !! interpolation points in xij format, shape `(3, n)`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
     !! polynomial family, the same in all directions.
-    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev or
-    !! Ultraspherical. The default is Monomial.
+    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev,
+    !! Ultraspherical or Heirarchical. The default is Monomial.
+    !! Heirarchical needs `order` of at least 1.
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refHexahedron
     !! reference hexahedron, `"UNIT"` or `"BIUNIT"`.
     !! The routine does not use it.
@@ -1661,9 +1729,15 @@ END INTERFACE LagrangeCoeff_Hexahedron
 ! If `basisType` is not supported, the subroutine prints an error
 ! message and returns. It does not fill `ans` in this case.
 !
+! Changes:
+!   - 2026-12-10: Supports the Heirarchical family.
+!
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_2.F90)
+! - [test 3](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_3.F90)
+!   with the Heirarchical family
 !
 ! See also: [[LagrangeCoeff_Hexahedron4]], [[LagrangeCoeff_Hexahedron5_]]
 
@@ -1677,8 +1751,9 @@ INTERFACE LagrangeCoeff_Hexahedron_
     !! `n` must equal `(order + 1)**3`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
     !! polynomial family, the same in all directions.
-    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev or
-    !! Ultraspherical. The default is Monomial.
+    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev,
+    !! Ultraspherical or Heirarchical. The default is Monomial.
+    !! Heirarchical needs `order` of at least 1.
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refHexahedron
     !! reference hexahedron, `"UNIT"` or `"BIUNIT"`.
     !! The routine does not use it.
@@ -1717,10 +1792,17 @@ END INTERFACE LagrangeCoeff_Hexahedron_
 ! The basis function `ii + (p+1)*(jj-1) + (p+1)*(q+1)*(kk-1)` is the
 ! product of function `ii` in x, `jj` in y and `kk` in z.
 ! The coefficient rows follow this order.
+! For the Heirarchical family the rows follow the column order of
+! [[HeirarchicalBasis_Hexahedron2]].
 !
 ! @note
 ! The number of points in `xij` must equal `(p + 1) * (q + 1) * (r + 1)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: `basisType1`, `basisType2` and `basisType3` are
+!     optional. The default is Monomial.
+!   - 2026-12-10: Supports the Heirarchical family.
 !
 ! Returns:
 !   ans : REAL(DFP) - coefficients, shape `(n, n)` with `n = SIZE(xij, 2)`
@@ -1728,6 +1810,9 @@ END INTERFACE LagrangeCoeff_Hexahedron_
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_2.F90)
+! - [test 3](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_3.F90)
+!   with the Heirarchical family
 !
 ! See also: [[LagrangeCoeff_Hexahedron5_]], [[LagrangeCoeff_Hexahedron4]]
 
@@ -1743,14 +1828,18 @@ INTERFACE LagrangeCoeff_Hexahedron
     !! order of the polynomial in the z direction
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points in xij format, shape `(3, n)`
-    INTEGER(I4B), INTENT(IN) :: basisType1
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType1
     !! polynomial family in the x direction.
-    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev or
-    !! Ultraspherical.
-    INTEGER(I4B), INTENT(IN) :: basisType2
-    !! polynomial family in the y direction, same choices as `basisType1`
-    INTEGER(I4B), INTENT(IN) :: basisType3
-    !! polynomial family in the z direction, same choices as `basisType1`
+    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev,
+    !! Ultraspherical or Heirarchical. The default is Monomial.
+    !! Use Heirarchical in all three directions or in none.
+    !! It needs orders of at least 1.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType2
+    !! polynomial family in the y direction.
+    !! The choices and the default are the same as for `basisType1`.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType3
+    !! polynomial family in the z direction.
+    !! The choices and the default are the same as for `basisType1`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! needed when `basisType1` is Jacobi
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta1
@@ -1795,9 +1884,17 @@ END INTERFACE LagrangeCoeff_Hexahedron
 ! If a `basisType` value is not supported, the subroutine prints an error
 ! message and returns. It does not fill `ans` in this case.
 !
+! Changes:
+!   - 2026-12-10: `basisType1`, `basisType2` and `basisType3` are
+!     optional. The default is Monomial.
+!   - 2026-12-10: Supports the Heirarchical family.
+!
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_2.F90)
+! - [test 3](|base|Hexahedron/examples/LagrangeCoeff_Hexahedron_test_3.F90)
+!   with the Heirarchical family
 !
 ! See also: [[LagrangeCoeff_Hexahedron5]]
 
@@ -1814,14 +1911,18 @@ INTERFACE LagrangeCoeff_Hexahedron_
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points in xij format, shape `(3, n)`.
     !! `n` must equal `(p + 1) * (q + 1) * (r + 1)`.
-    INTEGER(I4B), INTENT(IN) :: basisType1
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType1
     !! polynomial family in the x direction.
-    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev or
-    !! Ultraspherical.
-    INTEGER(I4B), INTENT(IN) :: basisType2
-    !! polynomial family in the y direction, same choices as `basisType1`
-    INTEGER(I4B), INTENT(IN) :: basisType3
-    !! polynomial family in the z direction, same choices as `basisType1`
+    !! Use Monomial, Jacobi, Legendre, Lobatto, Chebyshev,
+    !! Ultraspherical or Heirarchical. The default is Monomial.
+    !! Use Heirarchical in all three directions or in none.
+    !! It needs orders of at least 1.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType2
+    !! polynomial family in the y direction.
+    !! The choices and the default are the same as for `basisType1`.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType3
+    !! polynomial family in the z direction.
+    !! The choices and the default are the same as for `basisType1`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1
     !! needed when `basisType1` is Jacobi
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta1
@@ -1943,7 +2044,7 @@ END INTERFACE OrthogonalBasis_Hexahedron
 !
 ! Examples
 !
-! - [test 1](|base|Hexahedron/examples/TensorProdBasis_Hexahedron_test_1.F90)
+! - [test 1](|base|Hexahedron/examples/TensorProdBasis_Hexahedron__test_1.F90)
 !
 ! See also: [[TensorProdBasis_Hexahedron1]]
 
@@ -2014,14 +2115,15 @@ END INTERFACE OrthogonalBasis_Hexahedron_
 ! Each factor has the polynomial family set by `basisType1`,
 ! `basisType2` and `basisType3`.
 !
-! @warning
-! The result has `SIZE(x) * SIZE(y)` rows, not one row per grid point.
-! Use [[TensorProdBasis_Hexahedron2_]] when `SIZE(z)` is larger than 1.
-! @endwarning
+! Changes:
+!   - 2026-12-10: The result has one row per grid point. Before, it had
+!     only `SIZE(x) * SIZE(y)` rows.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/TensorProdBasis_Hexahedron_test_1.F90)
+! - [test 3](|base|Hexahedron/examples/TensorProdBasis_Hexahedron_test_3.F90)
+!   with a grid of points
 !
 ! See also: [[TensorProdBasis_Hexahedron1]]
 
@@ -2050,8 +2152,9 @@ INTERFACE TensorProdBasis_Hexahedron
     !! parameters for the y direction, used as `alpha1`, `beta1`, `lambda1`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha3, beta3, lambda3
     !! parameters for the z direction, used as `alpha1`, `beta1`, `lambda1`
-    REAL(DFP) :: ans(SIZE(x) * SIZE(y), (p + 1) * (q + 1) * (r + 1))
-    !! tensor basis, one column per basis function
+    REAL(DFP) :: ans(SIZE(x) * SIZE(y) * SIZE(z), (p + 1) * (q + 1) * (r + 1))
+    !! tensor basis, one row per grid point and one column per basis
+    !! function
   END FUNCTION TensorProdBasis_Hexahedron2
 END INTERFACE TensorProdBasis_Hexahedron
 
@@ -3577,15 +3680,19 @@ END INTERFACE xzFacetBasisGradient_Hexahedron
 ! 2. `dim1` and `dim2` are 1 and 3: calls [[xzFacetBasis_Hexahedron1]].
 ! 3. `dim1` and `dim2` are 2 and 3: calls [[yzFacetBasis_Hexahedron1]].
 !
-! The order of `dim1` and `dim2` does not matter. The order `n1` always
-! belongs to the lower axis and `n2` to the higher one. Each facet has
-! `(n1 - 1) * (n2 - 1)` functions. The first group belongs to the facet
-! at -1 and the second group to the facet at +1.
+! The order `n1` belongs to `dim1` and `n2` to `dim2`.
+! Each facet has `(n1 - 1) * (n2 - 1)` functions.
+! The first group belongs to the facet at -1.
+! The second group belongs to the facet at +1.
+! Within a group, the polynomial of the lower axis is the outer index.
+! This does not depend on the order of `dim1` and `dim2`.
 !
-! @warning
 ! If `dim1` and `dim2` are equal or outside 1 to 3, no facet matches.
-! Then `ans` is not set.
-! @endwarning
+! Then `ans` is zero.
+!
+! Changes:
+!   - 2026-12-10: `n1` belongs to `dim1`. Before, it always belonged to
+!     the lower axis. `ans` is zero if no facet matches.
 !
 ! Returns:
 !   ans : REAL(DFP) - the basis values, size (points, functions)
@@ -3593,6 +3700,7 @@ END INTERFACE xzFacetBasisGradient_Hexahedron
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/FacetBasis_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/FacetBasis_Hexahedron_test_2.F90)
 !
 ! See also: [[FacetBasis_Hexahedron2]]
 
@@ -3607,9 +3715,9 @@ INTERFACE FacetBasis_Hexahedron
     & dim2)   &
     & RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
-    !! order along the lower of the two axes, it should be at least 1
+    !! order along the axis `dim1`, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
-    !! order along the higher of the two axes, it should be at least 1
+    !! order along the axis `dim2`, it should be at least 1
     REAL(DFP), INTENT(IN) :: x(:), y(:), z(:)
     !! x, y and z coordinates of the points, in the range [-1, 1].
     !! The three arrays must have the same size.
@@ -3642,15 +3750,19 @@ END INTERFACE FacetBasis_Hexahedron
 ! 2. `dim1` and `dim2` are 1 and 3: calls [[xzFacetBasis_Hexahedron2]].
 ! 3. `dim1` and `dim2` are 2 and 3: calls [[yzFacetBasis_Hexahedron2]].
 !
-! The order of `dim1` and `dim2` does not matter. The order `n1` always
-! belongs to the lower axis and `n2` to the higher one. Each facet has
-! `(n1 - 1) * (n2 - 1)` functions. The first group belongs to the facet
-! at -1 and the second group to the facet at +1.
+! The order `n1` belongs to `dim1` and `n2` to `dim2`.
+! Each facet has `(n1 - 1) * (n2 - 1)` functions.
+! The first group belongs to the facet at -1.
+! The second group belongs to the facet at +1.
+! Within a group, the polynomial of the lower axis is the outer index.
+! This does not depend on the order of `dim1` and `dim2`.
 !
-! @warning
 ! If `dim1` and `dim2` are equal or outside 1 to 3, no facet matches.
-! Then `ans` is not set.
-! @endwarning
+! Then `ans` is zero.
+!
+! Changes:
+!   - 2026-12-10: `n1` belongs to `dim1`. Before, it always belonged to
+!     the lower axis. `ans` is zero if no facet matches.
 !
 ! Returns:
 !   ans : REAL(DFP) - the basis values, size (points, functions)
@@ -3658,6 +3770,7 @@ END INTERFACE FacetBasis_Hexahedron
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/FacetBasis_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/FacetBasis_Hexahedron_test_2.F90)
 !
 ! See also: [[FacetBasis_Hexahedron1]], [[FacetBasisGradient_Hexahedron2]]
 
@@ -3671,15 +3784,15 @@ INTERFACE FacetBasis_Hexahedron
     & dim1,  &
     & dim2) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
-    !! order along the lower of the two axes, it should be at least 1
+    !! order along the axis `dim1`, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
-    !! order along the higher of the two axes, it should be at least 1
+    !! order along the axis `dim2`, it should be at least 1
     REAL(DFP), INTENT(IN) :: L1(1:, 0:), L2(1:, 0:), L3(1:, 0:)
     !! Lobatto polynomials in x, y and z direction.
     !! Row `i` is point `i`, column `k` is the polynomial of degree `k`.
     !! The two columns 0 and 1 of the array normal to the facets are the
-    !! linear functions. The other two arrays need columns up to `n1` and
-    !! `n2`, in the order of the axes.
+    !! linear functions. The array of the axis `dim1` needs columns up to
+    !! `n1`, the array of the axis `dim2` up to `n2`.
     INTEGER(I4B), INTENT(IN) :: dim1
     !! first axis in the facet plane, 1, 2 or 3 for x, y or z
     INTEGER(I4B), INTENT(IN) :: dim2
@@ -3708,15 +3821,16 @@ END INTERFACE FacetBasis_Hexahedron
 ! 2. Axes 1 and 3: calls [[xzFacetBasisGradient_Hexahedron2]].
 ! 3. Axes 2 and 3: calls [[yzFacetBasisGradient_Hexahedron2]].
 !
-! The order of `dim1` and `dim2` does not matter. The order `n1` always
-! belongs to the lower axis and `n2` to the higher one. The value
+! The order `n1` belongs to `dim1` and `n2` to `dim2`. The value
 ! `ans(i, j, k)` is the derivative of function `j` at point `i` with
 ! respect to the coordinate `k`. Here 1, 2 and 3 mean x, y and z.
 !
-! @warning
 ! If `dim1` and `dim2` are equal or outside 1 to 3, no facet matches.
-! Then `ans` is not set.
-! @endwarning
+! Then `ans` is zero.
+!
+! Changes:
+!   - 2026-12-10: `n1` belongs to `dim1`. Before, it always belonged to
+!     the lower axis. `ans` is zero if no facet matches.
 !
 ! Returns:
 !   ans : REAL(DFP) - the gradient values, size (points, functions, 3)
@@ -3736,15 +3850,15 @@ INTERFACE FacetBasisGradient_Hexahedron
     & dim1,  &
     & dim2) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
-    !! order along the lower of the two axes, it should be at least 1
+    !! order along the axis `dim1`, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
-    !! order along the higher of the two axes, it should be at least 1
+    !! order along the axis `dim2`, it should be at least 1
     REAL(DFP), INTENT(IN) :: L1(1:, 0:), L2(1:, 0:), L3(1:, 0:)
     !! Lobatto polynomials in x, y and z direction.
     !! Row `i` is point `i`, column `k` is the polynomial of degree `k`.
     !! The two columns 0 and 1 of the array normal to the facets are the
-    !! linear functions. The other two arrays need columns up to `n1` and
-    !! `n2`, in the order of the axes.
+    !! linear functions. The array of the axis `dim1` needs columns up to
+    !! `n1`, the array of the axis `dim2` up to `n2`.
     REAL(DFP), INTENT(IN) :: dL1(1:, 0:), dL2(1:, 0:), dL3(1:, 0:)
     !! derivatives of the Lobatto polynomials in x, y and z direction.
     !! They have the same layout as `L1`, `L2` and `L3`.
@@ -4186,6 +4300,8 @@ END INTERFACE HeirarchicalBasis_Hexahedron_
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/QuadraturePoint_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/QuadraturePoint_Hexahedron_test_2.F90)
+!   with a hexahedron that is not a parallelepiped
 !
 ! See also: [[QuadraturePoint_Hexahedron1_]],
 ! [[QuadraturePoint_Hexahedron2]], [[QuadraturePoint_Hexahedron3]]
@@ -4594,9 +4710,18 @@ END INTERFACE QuadraturePoint_Hexahedron
 ! Each column is one point. Rows 1 to 3 hold the coordinates. Row 4
 ! holds the weight.
 !
+! If `xij` is present, the points follow the trilinear map to `xij`. Each
+! weight includes the Jacobian determinant of this map at its own point.
+! The hexahedron need not be a parallelepiped.
+!
+! Changes:
+!   - 2026-12-10: Uses the Jacobian at each point for the weights.
+!
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/QuadraturePoint_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/QuadraturePoint_Hexahedron_test_2.F90)
+!   with a hexahedron that is not a parallelepiped
 !
 ! See also: [[QuadraturePoint_Hexahedron4]]
 
@@ -4695,7 +4820,7 @@ INTERFACE LagrangeEvalAll_Hexahedron
     !! The number of columns equals the total degrees of freedom.
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficient of Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If `firstCall` is true, the routine computes `coeff` and returns it.
     !! If `firstCall` is false, the caller must give `coeff`, and the
     !! routine uses it.
@@ -4759,7 +4884,7 @@ INTERFACE LagrangeEvalAll_Hexahedron_
     !! number of values written in `ans`, equal to `SIZE(xij, 2)`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficient of Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If `firstCall` is true, the routine computes `coeff` and returns it.
     !! If `firstCall` is false, the caller must give `coeff`, and the
     !! routine uses it.
@@ -4822,7 +4947,7 @@ INTERFACE LagrangeEvalAll_Hexahedron
     !! Interpolation points
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! Coefficient of Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If `firstCall` is true, the routine computes `coeff`.
     !! If `firstCall` is false, the routine uses the given `coeff`.
     !! Default value of `firstCall` is true.
@@ -4891,7 +5016,7 @@ INTERFACE LagrangeEvalAll_Hexahedron_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! Coefficient of Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If `firstCall` is true, the routine computes `coeff`.
     !! If `firstCall` is false, the routine uses the given `coeff`.
     !! Default value of `firstCall` is true.
@@ -4949,7 +5074,7 @@ INTERFACE LagrangeGradientEvalAll_Hexahedron
     !! interpolation points
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficient of Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If `firstCall` is true, the routine computes `coeff`.
     !! If `firstCall` is false, the routine uses the given `coeff`.
     !! Default value of `firstCall` is true.
@@ -4959,7 +5084,8 @@ INTERFACE LagrangeGradientEvalAll_Hexahedron
     !! Legendre
     !! Chebyshev
     !! Lobatto
-    !! UnscaledLobatto
+    !! Ultraspherical
+    !! Heirarchical
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -5013,12 +5139,13 @@ INTERFACE LagrangeGradientEvalAll_Hexahedron_
     !! `dim1 = SIZE(x, 2)`, `dim2 = SIZE(xij, 2)` and `dim3 = 3`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficient of Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If `firstCall` is true, the routine computes `coeff`.
     !! If `firstCall` is false, the routine uses the given `coeff`.
     !! Default value of `firstCall` is true.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! Monomial ! Jacobi ! Legendre ! Chebyshev ! Lobatto ! UnscaledLobatto
+    !! Monomial, Jacobi, Legendre, Chebyshev, Lobatto, Ultraspherical or
+    !! Heirarchical
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi polynomial parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -5053,6 +5180,10 @@ END INTERFACE LagrangeGradientEvalAll_Hexahedron_
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/TensorProdBasisGradient_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/TensorProdBasisGradient_Hexahedron_test_2.F90)
+!   with a different order in each direction
+! - [test 3](|base|Hexahedron/examples/TensorProdBasisGradient_Hexahedron_test_3.F90)
+!   with order 0 in some directions
 !
 ! See also: [[TensorProdBasisGradient_Hexahedron1_]]
 
@@ -5118,7 +5249,7 @@ END INTERFACE OrthogonalBasisGradient_Hexahedron
 !
 ! Examples
 !
-! - [test 1](|base|Hexahedron/examples/TensorProdBasisGradient_Hexahedron_test_1.F90)
+! - [test 1](|base|Hexahedron/examples/TensorProdBasis_Hexahedron__test_1.F90)
 !
 ! See also: [[TensorProdBasisGradient_Hexahedron1]]
 

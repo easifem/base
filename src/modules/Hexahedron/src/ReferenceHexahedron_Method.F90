@@ -224,21 +224,22 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2024-03-21
-! summary:  Returns the four-node face elements of a reference element
+! summary:  Returns the six face elements of a reference element
 !
-! Fills `ans(1:4)` with the quadrangle faces taken from the topology of
+! Fills `ans(1:6)` with the quadrangle faces taken from the topology of
 ! `refelem`. Each face copies `nsd` and the interpolation point type
 ! from `refelem`. Each face gets its own points, edges and surface
 ! topology.
 !
-! @note
-! The routine builds only four faces. A hexahedron has six.
-! Use [[FacetElements_Hexahedron2]] to get all six faces.
-! @endnote
+! Changes:
+!   - 2026-12-10: The routine fills all six faces. Before, it filled only
+!     the first four.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/FacetElements_Hexahedron_test_1.F90)
+! - [test 3](|base|Hexahedron/examples/FacetElements_Hexahedron_test_3.F90)
+!   compares each face with the topology of the hexahedron
 !
 ! See also: [[FacetElements_Hexahedron2]]
 
@@ -247,7 +248,7 @@ INTERFACE FacetElements_Hexahedron
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference hexahedron element
     TYPE(ReferenceElement_), INTENT(INOUT) :: ans(:)
-    !! face elements, its size must be at least 4
+    !! face elements, its size must be at least 6
   END SUBROUTINE FacetElements_Hexahedron1
 END INTERFACE FacetElements_Hexahedron
 
@@ -415,11 +416,17 @@ END INTERFACE ReferenceHexahedron_Pointer
 ! 2. It places the nodes with the interpolation points of type `ipType`.
 ! 3. It copies `domainName`, `nsd` and `xiDimension` from `refelem`.
 ! 4. It sets the element type, the entity counts and `order`.
-! 5. It builds the topology of the points, edges, faces and the cell.
+! 5. It stores `ipType` in `interpolationPointType`.
+! 6. It builds the topology of the points, edges, faces and the cell.
+!
+! Changes:
+!   - 2026-12-10: Stores `ipType` in `obj`.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/HighorderElement_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/HighorderElement_Hexahedron_test_2.F90)
+!   with Gauss-Legendre-Lobatto points
 !
 ! See also: [[GetEdgeConnectivity_Hexahedron]],
 ! [[GetFaceConnectivity_Hexahedron]]
@@ -447,7 +454,11 @@ END INTERFACE
 ! summary: Returns the volume of a hexahedron
 !
 ! Computes the volume of the hexahedron with the vertices `xij`.
-! It uses the face topology of `refelem`, which must be a hexahedron.
+! The faces have straight edges. For a high-order element, the routine
+! ignores the nodes after the first eight.
+!
+! Changes:
+!   - 2026-12-10: Works for high-order elements; does not use `refelem`.
 !
 ! Returns:
 !   Ans : REAL(DFP) - volume of the hexahedron
@@ -455,13 +466,15 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/Measure_Simplex_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/Measure_Simplex_Hexahedron_test_2.F90)
+!   with a high-order element
 !
 ! See also: [[HexahedronVolume3D]]
 
 INTERFACE
   MODULE PURE FUNCTION Measure_Simplex_Hexahedron(refelem, xij) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference hexahedron that gives the face topology
+    !! reference hexahedron of any order; the routine does not use it
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates, size (3, 8) at least; the routine uses
     !! rows 1 to 3 and columns 1 to 8
@@ -478,8 +491,8 @@ END INTERFACE
 ! date: 2021-09-27
 ! summary: Returns a quality measure of a hexahedron
 !
-! This routine is a placeholder. It is not implemented yet and always
-! returns 0.
+! This routine is a placeholder and always returns 0.
+! In a Debug build, it also prints an error message.
 !
 ! @note
 ! The arguments `refelem`, `xij` and `measure` have no effect.
@@ -510,8 +523,6 @@ END INTERFACE Quality_Hexahedron
 ! summary: Returns the volume of a hexahedron in 3D
 !
 ! Computes the volume of the hexahedron with the vertices `xij`.
-! The routine builds a reference hexahedron itself, so you need not pass
-! one.
 !
 ! Examples
 !
@@ -587,29 +598,43 @@ END INTERFACE
 ! The faces are in this order: back, front, left, right, bottom, top.
 !
 ! Rows 1 to 4 hold the four vertices of the face.
-! The routine writes only these rows, and `nrow` is 4.
+! The next rows hold the nodes inside the edges of the face.
+! The last rows hold the nodes inside the face.
+! The nodes of a face have the `VEFC` order of a quadrangle.
+! The node numbers are those of the `VEFC` points of
+! [[InterpolationPoint_Hexahedron1]].
+!
+! A face has `(order + 1)**2` nodes.
+! The face of `Hexahedron20` has only 8 nodes, because it has no centre.
+! Pass `elemType` to select this element. `order` is then 2.
 !
 ! @note
-! The caller must allocate `con` with at least 6 columns and 4 rows.
+! The caller must allocate `con` with at least 6 columns and 4 rows. If
+! `con` has fewer rows than the face has nodes, the routine leaves out
+! the last nodes.
 ! @endnote
-!
-! @warning
-! Do not use `order` 2. The code assigns five node numbers to four rows
-! of `con`.
-! @endwarning
 !
 ! Changes:
 !   - 2024-03-22: Shion Shimizu revised the routine
+!   - 2026-12-10: The routine writes all nodes of the face, for every
+!     order. Before, it wrote only the vertices for `order` 3 and above.
+!     Added the optional argument `elemType`.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetFaceConnectivity_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetFaceConnectivity_Hexahedron_test_2.F90)
+!   with all faces of order 2
+! - [test 3](|base|Hexahedron/examples/GetFaceConnectivity_Hexahedron_test_3.F90)
+!   with orders up to 4
+! - [test 4](|base|Hexahedron/examples/GetFaceConnectivity_Hexahedron_test_4.F90)
+!   with `Hexahedron20`
 !
 ! See also: [[GetEdgeConnectivity_Hexahedron]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetFaceConnectivity_Hexahedron(con, opt, order, &
-                                                        nrow, ncol)
+                                                        nrow, ncol, elemType)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! face connectivity; column `j` holds the nodes of face `j`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
@@ -621,6 +646,9 @@ INTERFACE
     !! number of rows written in `con`
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
     !! number of columns written in `con`, always 6
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
+    !! element type of the hexahedron.
+    !! Only `Hexahedron20` changes the result.
   END SUBROUTINE GetFaceConnectivity_Hexahedron
 END INTERFACE
 
@@ -639,10 +667,10 @@ END INTERFACE
 ! The routine reads only the first letter of `refHexahedron`, in upper
 ! or lower case.
 !
-! @note
-! If the first letter is not `U` or `B`, the result has no defined
-! values.
-! @endnote
+! If this letter is not `U`, the routine returns the biunit hexahedron.
+!
+! Changes:
+!   - 2026-12-10: Any other name gives the biunit hexahedron.
 !
 ! Returns:
 !   ans : REAL(DFP) - vertex coordinates, size (3, 8)
@@ -650,11 +678,13 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/RefHexahedronCoord_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/RefHexahedronCoord_test_2.F90)
+!   with other names
 
 INTERFACE RefCoord_Hexahedron
   MODULE PURE FUNCTION RefHexahedronCoord(refHexahedron) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: refHexahedron
-    !! `"UNIT"` or `"BIUNIT"`
+    !! `"UNIT"` or `"BIUNIT"`; any other name means `"BIUNIT"`
     REAL(DFP) :: ans(3, 8)
     !! vertex coordinates; each column is one vertex
   END FUNCTION RefHexahedronCoord
@@ -672,20 +702,27 @@ END INTERFACE RefCoord_Hexahedron
 ! nodes. Each output is optional. The routine fills only those you pass.
 ! All faces have the same type, which follows from `elemType`.
 !
-! | `elemType`     | `faceElemType` | `tFaceNodes` |
-! | -------------- | -------------- | ------------ |
-! | `Hexahedron8`  | `Quadrangle4`  | 4            |
-! | `Hexahedron20` | `Quadrangle8`  | 8            |
-! | `Hexahedron27` | `Quadrangle9`  | 9            |
-! | `Hexahedron64` | `Quadrangle16` | 16           |
+! | `elemType`      | `faceElemType` | `tFaceNodes` |
+! | --------------- | -------------- | ------------ |
+! | `Hexahedron8`   | `Quadrangle4`  | 4            |
+! | `Hexahedron20`  | `Quadrangle8`  | 8            |
+! | `Hexahedron27`  | `Quadrangle9`  | 9            |
+! | `Hexahedron64`  | `Quadrangle16` | 16           |
+! | `Hexahedron125` | `Quadrangle25` | 25           |
 !
 ! @note
-! For any other `elemType`, the outputs stay unchanged.
+! For any other `elemType`, the outputs are 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Added `Hexahedron125`. The outputs are 0 for an unknown
+!     `elemType`. Before, they stayed unchanged.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetFaceElemType_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetFaceElemType_Hexahedron_test_2.F90)
+!   with `Hexahedron125` and an unknown element type
 !
 ! See also: [[GetFaceElemType_Hexahedron2]]
 
@@ -716,20 +753,27 @@ END INTERFACE GetFaceElemType_Hexahedron
 ! All faces of a hexahedron have the same type.
 ! The type follows from `elemType`.
 !
-! | `elemType`     | `faceElemType` | `tFaceNodes` |
-! | -------------- | -------------- | ------------ |
-! | `Hexahedron8`  | `Quadrangle4`  | 4            |
-! | `Hexahedron20` | `Quadrangle8`  | 8            |
-! | `Hexahedron27` | `Quadrangle9`  | 9            |
-! | `Hexahedron64` | `Quadrangle16` | 16           |
+! | `elemType`      | `faceElemType` | `tFaceNodes` |
+! | --------------- | -------------- | ------------ |
+! | `Hexahedron8`   | `Quadrangle4`  | 4            |
+! | `Hexahedron20`  | `Quadrangle8`  | 8            |
+! | `Hexahedron27`  | `Quadrangle9`  | 9            |
+! | `Hexahedron64`  | `Quadrangle16` | 16           |
+! | `Hexahedron125` | `Quadrangle25` | 25           |
 !
 ! @note
-! For any other `elemType`, the outputs stay unchanged.
+! For any other `elemType`, the outputs are 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-10: Added `Hexahedron125`. The outputs are 0 for an unknown
+!     `elemType`. Before, they stayed unchanged.
 !
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/GetFaceElemType_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/GetFaceElemType_Hexahedron_test_2.F90)
+!   with `Hexahedron125` and an unknown element type
 !
 ! See also: [[GetFaceElemType_Hexahedron1]]
 

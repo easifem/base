@@ -98,7 +98,7 @@ END PROCEDURE GetFacetDOF_Hexahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFacetDOF_Hexahedron3
-ans = (p - 1) * (q - 1)
+ans = MAX(p - 1_I4B, 0_I4B) * MAX(q - 1_I4B, 0_I4B)
 END PROCEDURE GetFacetDOF_Hexahedron3
 
 !----------------------------------------------------------------------------
@@ -114,7 +114,8 @@ END PROCEDURE GetFacetDOF_Hexahedron4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetCellDOF_Hexahedron1
-ans = (p - 1) * (q - 1) * (r - 1)
+ans = MAX(p - 1_I4B, 0_I4B) * MAX(q - 1_I4B, 0_I4B) &
+      * MAX(r - 1_I4B, 0_I4B)
 END PROCEDURE GetCellDOF_Hexahedron1
 
 !----------------------------------------------------------------------------
@@ -237,7 +238,7 @@ END PROCEDURE GetTotalDOF_Hexahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetTotalInDOF_Hexahedron1
-ans = (order - 1)**3
+ans = MAX(order - 1_I4B, 0_I4B)**3
 END PROCEDURE GetTotalInDOF_Hexahedron1
 
 !----------------------------------------------------------------------------
@@ -245,7 +246,8 @@ END PROCEDURE GetTotalInDOF_Hexahedron1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetTotalInDOF_Hexahedron2
-ans = (p - 1) * (q - 1) * (r - 1)
+ans = MAX(p - 1_I4B, 0_I4B) * MAX(q - 1_I4B, 0_I4B) &
+      * MAX(r - 1_I4B, 0_I4B)
 END PROCEDURE GetTotalInDOF_Hexahedron2
 
 !----------------------------------------------------------------------------
@@ -269,7 +271,7 @@ END PROCEDURE LagrangeDOF_Hexahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeInDOF_Hexahedron1
-ans = (order - 1)**3
+ans = MAX(order - 1_I4B, 0_I4B)**3
 END PROCEDURE LagrangeInDOF_Hexahedron1
 
 !----------------------------------------------------------------------------
@@ -277,7 +279,8 @@ END PROCEDURE LagrangeInDOF_Hexahedron1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeInDOF_Hexahedron2
-ans = (p - 1) * (q - 1) * (r - 1)
+ans = MAX(p - 1_I4B, 0_I4B) * MAX(q - 1_I4B, 0_I4B) &
+      * MAX(r - 1_I4B, 0_I4B)
 END PROCEDURE LagrangeInDOF_Hexahedron2
 
 !----------------------------------------------------------------------------
@@ -333,23 +336,31 @@ x = EquidistancePoint_Line(order=p, xij=[-1.0_DFP, 1.0_DFP])
 y = EquidistancePoint_Line(order=q, xij=[-1.0_DFP, 1.0_DFP])
 z = EquidistancePoint_Line(order=r, xij=[-1.0_DFP, 1.0_DFP])
 
-IF (p .GT. 0_I4B) temp0 = x(2)
-DO CONCURRENT(ii=2:p)
-  x(ii) = x(ii + 1)
-END DO
-x(p + 1) = temp0
+! Move the second end point to the end, so that the points increase.
+! For order 0 the only point is the centre, and it stays as it is.
+IF (p .GT. 0_I4B) THEN
+  temp0 = x(2)
+  DO ii = 2, p
+    x(ii) = x(ii + 1)
+  END DO
+  x(p + 1) = temp0
+END IF
 
-IF (q .GT. 0_I4B) temp0 = y(2)
-DO CONCURRENT(ii=2:q)
-  y(ii) = y(ii + 1)
-END DO
-y(q + 1) = temp0
+IF (q .GT. 0_I4B) THEN
+  temp0 = y(2)
+  DO ii = 2, q
+    y(ii) = y(ii + 1)
+  END DO
+  y(q + 1) = temp0
+END IF
 
-IF (r .GT. 0_I4B) temp0 = z(2)
-DO CONCURRENT(ii=2:r)
-  z(ii) = z(ii + 1)
-END DO
-z(r + 1) = temp0
+IF (r .GT. 0_I4B) THEN
+  temp0 = z(2)
+  DO ii = 2, r
+    z(ii) = z(ii + 1)
+  END DO
+  z(r + 1) = temp0
+END IF
 
 ! nsd = 3
 ! CALL Reallocate(ans, nsd, (p + 1) * (q + 1) * (r + 1))
@@ -406,62 +417,72 @@ END PROCEDURE EquidistanceInPoint_Hexahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE InterpolationPoint_Hexahedron1
-ans = InterpolationPoint_Hexahedron( &
-  & p=order, &
-  & q=order, &
-  & r=order, &
-  & layout=layout, &
-  & ipType1=ipType, &
-  & ipType2=ipType,  &
-  & ipType3=ipType, &
-  & alpha1=alpha, &
-  & alpha2=alpha, &
-  & alpha3=alpha, &
-  & beta1=beta, &
-  & beta2=beta, &
-  & beta3=beta, &
-  & lambda1=lambda, &
-  & lambda2=lambda, &
-  & lambda3=lambda, &
-  & xij=xij)
+INTEGER(I4B) :: nrow, ncol
+nrow = 3
+ncol = LagrangeDOF_Hexahedron(order=order)
+ALLOCATE (ans(nrow, ncol))
+CALL InterpolationPoint_Hexahedron1_(order=order, ipType=ipType, ans=ans, &
+                                     nrow=nrow, ncol=ncol, layout=layout, &
+                                     xij=xij, alpha=alpha, beta=beta, &
+                                     lambda=lambda)
 END PROCEDURE InterpolationPoint_Hexahedron1
 
 !----------------------------------------------------------------------------
-!
+!                                            InterpolationPoint_Hexahedron_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE InterpolationPoint_Hexahedron1_
+CALL InterpolationPoint_Hexahedron2_( &
+  p=order, q=order, r=order, ipType1=ipType, ipType2=ipType, &
+  ipType3=ipType, ans=ans, nrow=nrow, ncol=ncol, layout=layout, xij=xij, &
+  alpha1=alpha, beta1=beta, lambda1=lambda, alpha2=alpha, beta2=beta, &
+  lambda2=lambda, alpha3=alpha, beta3=beta, lambda3=lambda)
+END PROCEDURE InterpolationPoint_Hexahedron1_
+
+!----------------------------------------------------------------------------
+!                                            InterpolationPoint_Hexahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE InterpolationPoint_Hexahedron2
+INTEGER(I4B) :: nrow, ncol
+nrow = 3
+ncol = LagrangeDOF_Hexahedron(p=p, q=q, r=r)
+ALLOCATE (ans(nrow, ncol))
+CALL InterpolationPoint_Hexahedron2_( &
+  p=p, q=q, r=r, ipType1=ipType1, ipType2=ipType2, ipType3=ipType3, &
+  ans=ans, nrow=nrow, ncol=ncol, layout=layout, xij=xij, alpha1=alpha1, &
+  beta1=beta1, lambda1=lambda1, alpha2=alpha2, beta2=beta2, &
+  lambda2=lambda2, alpha3=alpha3, beta3=beta3, lambda3=lambda3)
+END PROCEDURE InterpolationPoint_Hexahedron2
+
+!----------------------------------------------------------------------------
+!                                            InterpolationPoint_Hexahedron_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE InterpolationPoint_Hexahedron2_
 ! internal variables
 REAL(DFP) :: x(p + 1), y(q + 1), z(r + 1)
 REAL(DFP), DIMENSION(p + 1, q + 1, r + 1) :: xi, eta, zeta
-REAL(DFP), ALLOCATABLE :: temp(:, :)
-INTEGER(I4B) :: ii, jj, kk, nsd, cnt
+REAL(DFP) :: temp(3, (p + 1) * (q + 1) * (r + 1))
+INTEGER(I4B) :: ii, jj, kk, cnt, tsize
 TYPE(String) :: astr
 
 astr = TRIM(UpperCase(layout))
 
-x = InterpolationPoint_Line(order=p, ipType=ipType1, &
-  & xij=[-1.0_DFP, 1.0_DFP], &
-  & layout="INCREASING", &
-  & alpha=alpha1, beta=beta1, lambda=lambda1 &
-  & )
+nrow = 3
+ncol = LagrangeDOF_Hexahedron(p=p, q=q, r=r)
 
-y = InterpolationPoint_Line(order=q, ipType=ipType2, &
-  & xij=[-1.0_DFP, 1.0_DFP], &
-  & layout="INCREASING", &
-  & alpha=alpha2, beta=beta2, lambda=lambda2 &
-  & )
+CALL InterpolationPoint_Line_( &
+  order=p, ipType=ipType1, ans=x, tsize=tsize, xij=[-1.0_DFP, 1.0_DFP], &
+  layout="INCREASING", alpha=alpha1, beta=beta1, lambda=lambda1)
 
-z = InterpolationPoint_Line(order=r, ipType=ipType3, &
-  & xij=[-1.0_DFP, 1.0_DFP], &
-  & layout="INCREASING", &
-  & alpha=alpha3, beta=beta3, lambda=lambda3 &
-  & )
+CALL InterpolationPoint_Line_( &
+  order=q, ipType=ipType2, ans=y, tsize=tsize, xij=[-1.0_DFP, 1.0_DFP], &
+  layout="INCREASING", alpha=alpha2, beta=beta2, lambda=lambda2)
 
-nsd = 3
-
-CALL Reallocate(ans, nsd, (p + 1) * (q + 1) * (r + 1))
-CALL Reallocate(temp, nsd, (p + 1) * (q + 1) * (r + 1))
+CALL InterpolationPoint_Line_( &
+  order=r, ipType=ipType3, ans=z, tsize=tsize, xij=[-1.0_DFP, 1.0_DFP], &
+  layout="INCREASING", alpha=alpha3, beta=beta3, lambda=lambda3)
 
 xi = 0.0_DFP
 eta = 0.0_DFP
@@ -493,29 +514,22 @@ ELSE
       DO kk = 1, r + 1
         cnt = cnt + 1
         temp(1, cnt) = x(ii)
-        temp(2, cnt) = y(ii)
-        temp(3, cnt) = z(ii)
+        temp(2, cnt) = y(jj)
+        temp(3, cnt) = z(kk)
       END DO
     END DO
   END DO
 END IF
 
 IF (PRESENT(xij)) THEN
-  ans = FromBiUnitHexahedron2Hexahedron( &
-    & xin=temp,     &
-    & x1=xij(:, 1), &
-    & x2=xij(:, 2), &
-    & x3=xij(:, 3), &
-    & x4=xij(:, 4), &
-    & x5=xij(:, 5), &
-    & x6=xij(:, 6), &
-    & x7=xij(:, 7), &
-    & x8=xij(:, 8)  &
-    & )
+  CALL FromBiUnitHexahedron2Hexahedron_( &
+    xin=temp, x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), &
+    x5=xij(:, 5), x6=xij(:, 6), x7=xij(:, 7), x8=xij(:, 8), ans=ans, &
+    nrow=nrow, ncol=ncol)
 ELSE
-  ans = temp
+  ans(1:nrow, 1:ncol) = temp
 END IF
-END PROCEDURE InterpolationPoint_Hexahedron2
+END PROCEDURE InterpolationPoint_Hexahedron2_
 
 !----------------------------------------------------------------------------
 !
@@ -731,13 +745,13 @@ IF (ALL([p, q, r] .GE. 1_I4B)) THEN
     temp(3, ii1:ii2) = temp2d(1, 2 * (r + q) + 1:)
   END IF
 
-  ! face 5
+  ! face 5, bottom
   ! z-x
-  ! anticlockwise
-  jj = q + 1
-  startNode = 4
+  ! clockwise
+  jj = 1
+  startNode = 1
   CALL Reallocate(temp2d, 2, (r + 1) * (p + 1))
-  CALL IJ2VEFC_Quadrangle_AntiClockwise( &
+  CALL IJ2VEFC_Quadrangle_Clockwise( &
     & xi=TRANSPOSE(zeta(:, jj, :)), &
     & eta=TRANSPOSE(xi(:, jj, :)), &
     & temp=temp2d, &
@@ -754,12 +768,12 @@ IF (ALL([p, q, r] .GE. 1_I4B)) THEN
     temp(3, ii1:ii2) = temp2d(1, 2 * (r + p) + 1:)
   END IF
 
-  ! face 6
+  ! face 6, top
   ! z-x
-  ! clockwise
-  jj = 1
-  startNode = 1
-  CALL IJ2VEFC_Quadrangle_Clockwise( &
+  ! anticlockwise
+  jj = q + 1
+  startNode = 4
+  CALL IJ2VEFC_Quadrangle_AntiClockwise( &
     & xi=TRANSPOSE(zeta(:, jj, :)), &
     & eta=TRANSPOSE(xi(:, jj, :)), &
     & temp=temp2d, &
@@ -967,6 +981,15 @@ basisType(3) = Input(default=Monomial, option=basisType3)
 nrow = SIZE(xij, 2)
 ncol = nrow
 
+! The hierarchical basis is not a product of three 1D families here, its
+! functions are ordered as vertex, edge, facet and cell functions
+IF (ALL(basisType .EQ. Heirarchical)) THEN
+  CALL HeirarchicalBasis_Hexahedron_(p=p, q=q, r=r, xij=xij, ans=ans, &
+                                     nrow=ii, ncol=jj)
+  CALL GetInvMat(ans(1:nrow, 1:ncol))
+  RETURN
+END IF
+
 basisType0 = basisType(1)
 SELECT CASE (basisType0)
 CASE (Monomial)
@@ -1064,7 +1087,8 @@ q1 = q + 1
 r1 = r + 1
 ncol = p1 * q1 * r1
 
-ALLOCATE (temp(nrow, ncol))
+! temp holds the one-dimensional bases, one direction after the other
+ALLOCATE (temp(nrow, p1 + q1 + r1))
 
 o(1) = 0
 o(2) = o(1) + p1
@@ -1416,7 +1440,7 @@ END PROCEDURE yEdgeBasisGradient_Hexahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE zEdgeBasis_Hexahedron1
-REAL(DFP) :: L3(1:SIZE(y), 0:MAXVAL([pe1, pe2, pe3, pe4]))
+REAL(DFP) :: L3(1:SIZE(z), 0:MAXVAL([pe1, pe2, pe3, pe4]))
 INTEGER(I4B) :: maxP, k1, cnt
 
 maxP = SIZE(L3, 2) - 1_I4B
@@ -1833,29 +1857,31 @@ END PROCEDURE xzFacetBasisGradient_Hexahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetBasis_Hexahedron1
+INTEGER(I4B) :: m1, m2
+! m1 and m2 are the orders along the lower and the higher axis
 
-SELECT CASE (dim1)
+m1 = MERGE(n1, n2, dim1 .LE. dim2)
+m2 = MERGE(n2, n1, dim1 .LE. dim2)
+
+SELECT CASE (MIN(dim1, dim2))
 CASE (1_I4B)
-  SELECT CASE (dim2)
+  SELECT CASE (MAX(dim1, dim2))
   CASE (2_I4B)
-    ans = xyFacetBasis_Hexahedron1(n1=n1, n2=n2, x=x, y=y, z=z)
+    ans = xyFacetBasis_Hexahedron1(n1=m1, n2=m2, x=x, y=y, z=z)
   CASE (3_I4B)
-    ans = xzFacetBasis_Hexahedron1(n1=n1, n2=n2, x=x, y=y, z=z)
+    ans = xzFacetBasis_Hexahedron1(n1=m1, n2=m2, x=x, y=y, z=z)
+  CASE DEFAULT
+    ans = 0.0_DFP
   END SELECT
 CASE (2_I4B)
-  SELECT CASE (dim2)
-  CASE (1_I4B)
-    ans = xyFacetBasis_Hexahedron1(n1=n1, n2=n2, x=x, y=y, z=z)
+  SELECT CASE (MAX(dim1, dim2))
   CASE (3_I4B)
-    ans = yzFacetBasis_Hexahedron1(n1=n1, n2=n2, x=x, y=y, z=z)
+    ans = yzFacetBasis_Hexahedron1(n1=m1, n2=m2, x=x, y=y, z=z)
+  CASE DEFAULT
+    ans = 0.0_DFP
   END SELECT
-CASE (3_I4B)
-  SELECT CASE (dim2)
-  CASE (1_I4B)
-    ans = xzFacetBasis_Hexahedron1(n1=n1, n2=n2, x=x, y=y, z=z)
-  CASE (2_I4B)
-    ans = yzFacetBasis_Hexahedron1(n1=n1, n2=n2, x=x, y=y, z=z)
-  END SELECT
+CASE DEFAULT
+  ans = 0.0_DFP
 END SELECT
 
 END PROCEDURE FacetBasis_Hexahedron1
@@ -1865,29 +1891,31 @@ END PROCEDURE FacetBasis_Hexahedron1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetBasis_Hexahedron2
+INTEGER(I4B) :: m1, m2
+! m1 and m2 are the orders along the lower and the higher axis
 
-SELECT CASE (dim1)
+m1 = MERGE(n1, n2, dim1 .LE. dim2)
+m2 = MERGE(n2, n1, dim1 .LE. dim2)
+
+SELECT CASE (MIN(dim1, dim2))
 CASE (1_I4B)
-  SELECT CASE (dim2)
+  SELECT CASE (MAX(dim1, dim2))
   CASE (2_I4B)
-    ans = xyFacetBasis_Hexahedron2(n1=n1, n2=n2, L1=L1, L2=L2, L3=L3)
+    ans = xyFacetBasis_Hexahedron2(n1=m1, n2=m2, L1=L1, L2=L2, L3=L3)
   CASE (3_I4B)
-    ans = xzFacetBasis_Hexahedron2(n1=n1, n2=n2, L1=L1, L2=L2, L3=L3)
+    ans = xzFacetBasis_Hexahedron2(n1=m1, n2=m2, L1=L1, L2=L2, L3=L3)
+  CASE DEFAULT
+    ans = 0.0_DFP
   END SELECT
 CASE (2_I4B)
-  SELECT CASE (dim2)
-  CASE (1_I4B)
-    ans = xyFacetBasis_Hexahedron2(n1=n1, n2=n2, L1=L1, L2=L2, L3=L3)
+  SELECT CASE (MAX(dim1, dim2))
   CASE (3_I4B)
-    ans = yzFacetBasis_Hexahedron2(n1=n1, n2=n2, L1=L1, L2=L2, L3=L3)
+    ans = yzFacetBasis_Hexahedron2(n1=m1, n2=m2, L1=L1, L2=L2, L3=L3)
+  CASE DEFAULT
+    ans = 0.0_DFP
   END SELECT
-CASE (3_I4B)
-  SELECT CASE (dim2)
-  CASE (1_I4B)
-    ans = xzFacetBasis_Hexahedron2(n1=n1, n2=n2, L1=L1, L2=L2, L3=L3)
-  CASE (2_I4B)
-    ans = yzFacetBasis_Hexahedron2(n1=n1, n2=n2, L1=L1, L2=L2, L3=L3)
-  END SELECT
+CASE DEFAULT
+  ans = 0.0_DFP
 END SELECT
 END PROCEDURE FacetBasis_Hexahedron2
 
@@ -1896,83 +1924,34 @@ END PROCEDURE FacetBasis_Hexahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetBasisGradient_Hexahedron2
+INTEGER(I4B) :: m1, m2
+! m1 and m2 are the orders along the lower and the higher axis
 
-SELECT CASE (dim1)
+m1 = MERGE(n1, n2, dim1 .LE. dim2)
+m2 = MERGE(n2, n1, dim1 .LE. dim2)
+
+SELECT CASE (MIN(dim1, dim2))
 CASE (1_I4B)
-  SELECT CASE (dim2)
+  SELECT CASE (MAX(dim1, dim2))
   CASE (2_I4B)
     ans = xyFacetBasisGradient_Hexahedron2( &
-      & n1=n1, &
-      & n2=n2, &
-      & L1=L1, &
-      & L2=L2, &
-      & L3=L3, &
-      & dL1=dL1, &
-      & dL2=dL2, &
-      & dL3=dL3 &
-      & )
+          n1=m1, n2=m2, L1=L1, L2=L2, L3=L3, dL1=dL1, dL2=dL2, dL3=dL3)
   CASE (3_I4B)
     ans = xzFacetBasisGradient_Hexahedron2( &
-      & n1=n1, &
-      & n2=n2, &
-      & L1=L1, &
-      & L2=L2, &
-      & L3=L3, &
-      & dL1=dL1, &
-      & dL2=dL2, &
-      & dL3=dL3 &
-      & )
+          n1=m1, n2=m2, L1=L1, L2=L2, L3=L3, dL1=dL1, dL2=dL2, dL3=dL3)
+  CASE DEFAULT
+    ans = 0.0_DFP
   END SELECT
 CASE (2_I4B)
-  SELECT CASE (dim2)
-  CASE (1_I4B)
-    ans = xyFacetBasisGradient_Hexahedron2( &
-      & n1=n1, &
-      & n2=n2, &
-      & L1=L1, &
-      & L2=L2, &
-      & L3=L3, &
-      & dL1=dL1, &
-      & dL2=dL2, &
-      & dL3=dL3 &
-      & )
+  SELECT CASE (MAX(dim1, dim2))
   CASE (3_I4B)
     ans = yzFacetBasisGradient_Hexahedron2( &
-      & n1=n1, &
-      & n2=n2, &
-      & L1=L1, &
-      & L2=L2, &
-      & L3=L3, &
-      & dL1=dL1, &
-      & dL2=dL2, &
-      & dL3=dL3 &
-      & )
+          n1=m1, n2=m2, L1=L1, L2=L2, L3=L3, dL1=dL1, dL2=dL2, dL3=dL3)
+  CASE DEFAULT
+    ans = 0.0_DFP
   END SELECT
-CASE (3_I4B)
-  SELECT CASE (dim2)
-  CASE (1_I4B)
-    ans = xzFacetBasisGradient_Hexahedron2( &
-      & n1=n1, &
-      & n2=n2, &
-      & L1=L1, &
-      & L2=L2, &
-      & L3=L3, &
-      & dL1=dL1, &
-      & dL2=dL2, &
-      & dL3=dL3 &
-      & )
-  CASE (2_I4B)
-    ans = yzFacetBasisGradient_Hexahedron2( &
-      & n1=n1, &
-      & n2=n2, &
-      & L1=L1, &
-      & L2=L2, &
-      & L3=L3, &
-      & dL1=dL1, &
-      & dL2=dL2, &
-      & dL3=dL3 &
-      & )
-  END SELECT
+CASE DEFAULT
+  ans = 0.0_DFP
 END SELECT
 END PROCEDURE FacetBasisGradient_Hexahedron2
 
@@ -2290,6 +2269,7 @@ MODULE PROCEDURE QuadraturePoint_Hexahedron4_
 INTEGER(I4B), PARAMETER :: nsd = 3
 
 REAL(DFP) :: x(2, nipsx(1)), y(2, nipsy(1)), z(2, nipsz(1)), areal
+REAL(DFP) :: xi(nsd, nipsx(1) * nipsy(1) * nipsz(1))
 
 INTEGER(I4B) :: ii, jj, kk, cnt
 
@@ -2326,15 +2306,17 @@ DO ii = 1, nipsx(1)
 END DO
 
 IF (PRESENT(xij)) THEN
-  ! ans(1:nsd, :) = FromBiUnitHexahedron2Hexahedron( &
- CALL FromBiUnitHexahedron2Hexahedron_(xin=ans(1:nsd, 1:ncol), x1=xij(:, 1), &
-       x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), x5=xij(:, 5), x6=xij(:, 6), &
-                        x7=xij(:, 7), x8=xij(:, 8), ans=ans, nrow=ii, ncol=jj)
+  ! The jacobian is not constant, unless xij is a parallelepiped
+  xi(1:nsd, 1:ncol) = ans(1:nsd, 1:ncol)
 
-  areal = JacobianHexahedron(from="BIUNIT", to="HEXAHEDRON", xij=xij)
+  CALL FromBiUnitHexahedron2Hexahedron_( &
+    xin=xi, x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), &
+    x5=xij(:, 5), x6=xij(:, 6), x7=xij(:, 7), x8=xij(:, 8), ans=ans, &
+    nrow=ii, ncol=jj)
 
-  DO CONCURRENT(ii=1:ncol)
-    ans(nrow, ii) = ans(nrow, ii) * areal
+  DO ii = 1, ncol
+    ans(nrow, ii) = ans(nrow, ii) &
+                    * TrilinearJacobian_Hexahedron(xi(1:nsd, ii), xij)
   END DO
 
   RETURN
@@ -2344,10 +2326,12 @@ END IF
 astr = UpperCase(refhexahedron(1:1))
 
 IF (astr .EQ. "U") THEN
-  CALL FromBiUnitHexahedron2UnitHexahedron_(xin=ans(1:nsd, 1:ncol), ans=ans, &
-                                            nrow=ii, ncol=jj)
+  xi(1:nsd, 1:ncol) = ans(1:nsd, 1:ncol)
 
-  areal = JacobianHexahedron(from="BIUNIT", to="UNIT", xij=xij)
+  CALL FromBiUnitHexahedron2UnitHexahedron_(xin=xi, ans=ans, nrow=ii, &
+                                            ncol=jj)
+
+  areal = JacobianHexahedron(from="BIUNIT", to="UNIT")
 
   DO CONCURRENT(ii=1:ncol)
     ans(nrow, ii) = ans(nrow, ii) * areal
@@ -2357,6 +2341,47 @@ IF (astr .EQ. "U") THEN
 END IF
 
 END PROCEDURE QuadraturePoint_Hexahedron4_
+
+!----------------------------------------------------------------------------
+!                                               TrilinearJacobian_Hexahedron
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-10
+! summary: Jacobian determinant of the trilinear map from the biunit
+!   hexahedron to the hexahedron xij, at one point
+
+PURE FUNCTION TrilinearJacobian_Hexahedron(xi, xij) RESULT(ans)
+  REAL(DFP), INTENT(IN) :: xi(3)
+  !! point in the biunit hexahedron
+  REAL(DFP), INTENT(IN) :: xij(:, :)
+  !! the eight vertices of the hexahedron in xij format, size (3, 8)
+  REAL(DFP) :: ans
+  !! Jacobian determinant at xi
+
+  REAL(DFP), PARAMETER :: one = 1.0_DFP
+  REAL(DFP), PARAMETER :: nodes(3, 8) = RESHAPE( &
+    [-one, -one, -one, one, -one, -one, one, one, -one, -one, one, -one, &
+     -one, -one, one, one, -one, one, one, one, one, -one, one, one], [3, 8])
+
+  REAL(DFP) :: jac(3, 3), f(3)
+  INTEGER(I4B) :: ii
+
+  jac = 0.0_DFP
+
+  DO ii = 1, 8
+    f = one + nodes(:, ii) * xi
+    jac(:, 1) = jac(:, 1) + xij(1:3, ii) * nodes(1, ii) * f(2) * f(3)
+    jac(:, 2) = jac(:, 2) + xij(1:3, ii) * nodes(2, ii) * f(1) * f(3)
+    jac(:, 3) = jac(:, 3) + xij(1:3, ii) * nodes(3, ii) * f(1) * f(2)
+  END DO
+
+  jac = 0.125_DFP * jac
+
+  ans = jac(1, 1) * (jac(2, 2) * jac(3, 3) - jac(3, 2) * jac(2, 3)) &
+        - jac(1, 2) * (jac(2, 1) * jac(3, 3) - jac(3, 1) * jac(2, 3)) &
+        + jac(1, 3) * (jac(2, 1) * jac(3, 2) - jac(3, 1) * jac(2, 2))
+END FUNCTION TrilinearJacobian_Hexahedron
 
 !----------------------------------------------------------------------------
 !                                               LagrangeEvallAll_Hexahedron
@@ -2779,8 +2804,8 @@ dim1 = SIZE(xij, 2)
 dim2 = p1 * q1 * r1
 dim3 = 3
 
-ii = 2 * dim2
-ALLOCATE (temp(dim1, ii))
+! temp holds the one-dimensional bases, then their derivatives
+ALLOCATE (temp(dim1, 2 * (p1 + q1 + r1)))
 
 o(1) = 0
 o(2) = o(1) + p1
@@ -2825,7 +2850,7 @@ DO CONCURRENT(ii=1:dim1, k1=1:p1, k2=1:q1, k3=1:r1)
     temp(ii, o(4) + k1) * temp(ii, o(2) + k2) * temp(ii, o(3) + k3)
 
   ans(ii, k1 + p1 * (k2 - 1) + p1 * q1 * (k3 - 1), 2) = &
-    temp(ii, o(1) + k1) * temp(ii, o(5) + k2) * temp(ii, o(2) + k3)
+    temp(ii, o(1) + k1) * temp(ii, o(5) + k2) * temp(ii, o(3) + k3)
 
   ans(ii, k1 + p1 * (k2 - 1) + p1 * q1 * (k3 - 1), 3) = &
     temp(ii, o(1) + k1) * temp(ii, o(2) + k2) * temp(ii, o(6) + k3)
@@ -2976,34 +3001,6 @@ CALL HeirarchicalBasisGradient_Hexahedron1_(pb1=p, pb2=q, pb3=r, pxy1=p, &
                    py2=q, py3=q, py4=q, pz1=r, pz2=r, pz3=r, pz4=r, xij=xij, &
                                      ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
 END PROCEDURE HeirarchicalBasisGradient_Hexahedron2_
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE InterpolationPoint_Hexahedron1_
-CALL ErrorMsg(&
-  & msg="InterpolationPoint_Hexahedron1_ is not implemented", &
-  & file=__FILE__, &
-  & routine="InterpolationPoint_Hexahedron1_", &
-  & line=__LINE__, &
-  & unitno=stderr)
-! STOP
-END PROCEDURE InterpolationPoint_Hexahedron1_
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE InterpolationPoint_Hexahedron2_
-CALL ErrorMsg(&
-  & msg="InterpolationPoint_Hexahedron2_ is not implemented", &
-  & file=__FILE__, &
-  & routine="InterpolationPoint_Hexahedron2_", &
-  & line=__LINE__, &
-  & unitno=stderr)
-STOP
-END PROCEDURE InterpolationPoint_Hexahedron2_
 
 !----------------------------------------------------------------------------
 !
