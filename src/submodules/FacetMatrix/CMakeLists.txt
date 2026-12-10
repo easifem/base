@@ -29,4 +29,5 @@ TARGET_SOURCES(
   ${src_path}/FacetMatrix_Method@FacetMatrix14Methods.F90
   ${src_path}/FacetMatrix_Method@FacetMatrix15Methods.F90
   ${src_path}/FacetMatrix_Method@FacetMatrix21Methods.F90
+  ${src_path}/FacetMatrix_Method@FacetMatrix22Methods.F90
 )
