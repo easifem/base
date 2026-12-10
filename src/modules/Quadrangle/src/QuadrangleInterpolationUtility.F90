@@ -4932,6 +4932,11 @@ END INTERFACE
 ! The value `"UNIT"` gives `[0, 1] x [0, 1]`.
 ! Any other value gives the biunit square `[-1, 1] x [-1, 1]`.
 ! The weights include the scaling of the map from the biunit square.
+! If `xij` is present, each weight is multiplied by the Jacobian at its
+! point.
+! The Jacobian is constant only for a parallelogram.
+! For other quadrangles it is linear in each direction in 2D, so the
+! integrand has one order more in each direction.
 !
 ! Returns:
 !   ans : REAL(DFP) - allocated, one column per point
@@ -4942,6 +4947,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_2.F90)
 !
 ! See also: [[QuadraturePoint_Quadrangle2]], [[QuadraturePoint_Quadrangle3]],
 ! [[QuadraturePoint_Quadrangle4]]
@@ -4993,6 +4999,11 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! The value `"UNIT"` gives `[0, 1] x [0, 1]`.
 ! Any other value gives the biunit square `[-1, 1] x [-1, 1]`.
 ! The weights include the scaling of the map from the biunit square.
+! If `xij` is present, each weight is multiplied by the Jacobian at its
+! point.
+! The Jacobian is constant only for a parallelogram.
+! For other quadrangles it is linear in each direction in 2D, so the
+! integrand has one order more in each direction.
 !
 ! Returns:
 !   ans : REAL(DFP) - allocated, one column per point
@@ -5003,6 +5014,7 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_2.F90)
 !
 ! See also: [[QuadraturePoint_Quadrangle1]], [[QuadraturePoint_Quadrangle3]],
 ! [[QuadraturePoint_Quadrangle4]]
@@ -5065,6 +5077,11 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! The value `"UNIT"` gives `[0, 1] x [0, 1]`.
 ! Any other value gives the biunit square `[-1, 1] x [-1, 1]`.
 ! The weights include the scaling of the map from the biunit square.
+! If `xij` is present, each weight is multiplied by the Jacobian at its
+! point.
+! The Jacobian is constant only for a parallelogram.
+! For other quadrangles it is linear in each direction in 2D, so the
+! integrand has one order more in each direction.
 !
 ! Returns:
 !   ans : REAL(DFP) - allocated with `nips(1) * nips(1)` columns
@@ -5075,6 +5092,7 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_2.F90)
 !
 ! See also: [[QuadraturePoint_Quadrangle1]], [[QuadraturePoint_Quadrangle2]],
 ! [[QuadraturePoint_Quadrangle4]]
@@ -5126,6 +5144,11 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! The value `"UNIT"` gives `[0, 1] x [0, 1]`.
 ! Any other value gives the biunit square `[-1, 1] x [-1, 1]`.
 ! The weights include the scaling of the map from the biunit square.
+! If `xij` is present, each weight is multiplied by the Jacobian at its
+! point.
+! The Jacobian is constant only for a parallelogram.
+! For other quadrangles it is linear in each direction in 2D, so the
+! integrand has one order more in each direction.
 !
 ! Returns:
 !   ans : REAL(DFP) - allocated with `nipsx(1) * nipsy(1)` columns
@@ -5136,6 +5159,7 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! Examples
 !
 ! - [test 1](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/QuadraturePoint_Quadrangle_test_2.F90)
 !
 ! See also: [[QuadraturePoint_Quadrangle1]], [[QuadraturePoint_Quadrangle2]],
 ! [[QuadraturePoint_Quadrangle3]]
@@ -5203,6 +5227,11 @@ END INTERFACE QuadraturePoint_Quadrangle
 ! The value `"UNIT"` gives `[0, 1] x [0, 1]`.
 ! Any other value gives the biunit square `[-1, 1] x [-1, 1]`.
 ! The weights include the scaling of the map from the biunit square.
+! If `xij` is present, each weight is multiplied by the Jacobian at its
+! point.
+! The Jacobian is constant only for a parallelogram.
+! For other quadrangles it is linear in each direction in 2D, so the
+! integrand has one order more in each direction.
 !
 ! @note
 ! `ans` must have at least `nsd + 1` rows and `nipsx(1) * nipsy(1)`

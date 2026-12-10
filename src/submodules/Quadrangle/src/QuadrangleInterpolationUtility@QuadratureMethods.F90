@@ -175,14 +175,11 @@ DO CONCURRENT(ii=1:np, jj=1:nq)
 END DO
 
 IF (PRESENT(xij)) THEN
+  ! The mapping overwrites the points, so scale the weights first
+  CALL ScaleWeightsByJacobian(xij=xij, ans=ans(1:nrow, 1:ncol))
+
   CALL FromBiUnitQuadrangle2Quadrangle_(xin=ans(1:2, :), x1=xij(:, 1), &
           x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), ans=ans, nrow=ii, ncol=jj)
-
-  areal = JacobianQuadrangle(from="BIUNIT", to="QUADRANGLE", xij=xij)
-
-  DO CONCURRENT(ii=1:ncol)
-    ans(nrow, ii) = ans(nrow, ii) * areal
-  END DO
 
   RETURN
 END IF
@@ -202,5 +199,64 @@ IF (astr .EQ. "U") THEN
 END IF
 
 END PROCEDURE QuadraturePoint_Quadrangle1_
+
+!----------------------------------------------------------------------------
+!                                                    ScaleWeightsByJacobian
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-12-10
+! summary: Multiplies each weight by the Jacobian of the bilinear map.
+!
+! The map takes the biunit square to the quadrangle with vertices `xij`.
+! The first two rows of `ans` hold the points in the biunit square.
+! The last row holds the weights, which are changed.
+!
+! In 2D the sign is chosen such that the Jacobian is positive at the centre.
+! So clockwise vertices give positive weights, and the weights always sum to
+! the area.
+
+PURE SUBROUTINE ScaleWeightsByJacobian(xij, ans)
+  REAL(DFP), INTENT(IN) :: xij(:, :)
+  !! vertices of the quadrangle, one per column
+  REAL(DFP), INTENT(INOUT) :: ans(:, :)
+  !! points in the first two rows, weights in the last row
+
+  REAL(DFP) :: a(3), b(3), c(3), dx1(3), dx2(3), normal(3), jac, orient
+  INTEGER(I4B) :: ii, n, nrow
+  LOGICAL(LGT) :: is2D
+
+  nrow = SIZE(ans, 1)
+  n = MIN(SIZE(xij, 1), 3)
+  is2D = n .LE. 2
+
+  ! x = x0 + a * xi + b * eta + c * xi * eta
+  a = 0.0_DFP
+  b = 0.0_DFP
+  c = 0.0_DFP
+  a(1:n) = 0.25_DFP * (xij(1:n, 2) + xij(1:n, 3) - xij(1:n, 1) - xij(1:n, 4))
+  b(1:n) = 0.25_DFP * (xij(1:n, 3) + xij(1:n, 4) - xij(1:n, 1) - xij(1:n, 2))
+  c(1:n) = 0.25_DFP * (xij(1:n, 1) + xij(1:n, 3) - xij(1:n, 2) - xij(1:n, 4))
+
+  orient = SIGN(1.0_DFP, a(1) * b(2) - a(2) * b(1))
+
+  DO ii = 1, SIZE(ans, 2)
+    dx1 = a + c * ans(2, ii)
+    dx2 = b + c * ans(1, ii)
+
+    normal(1) = dx1(2) * dx2(3) - dx1(3) * dx2(2)
+    normal(2) = dx1(3) * dx2(1) - dx1(1) * dx2(3)
+    normal(3) = dx1(1) * dx2(2) - dx1(2) * dx2(1)
+
+    IF (is2D) THEN
+      jac = orient * normal(3)
+    ELSE
+      jac = NORM2(normal)
+    END IF
+
+    ans(nrow, ii) = ans(nrow, ii) * jac
+  END DO
+
+END SUBROUTINE ScaleWeightsByJacobian
 
 END SUBMODULE QuadratureMethods
