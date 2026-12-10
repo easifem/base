@@ -203,7 +203,9 @@ topo = ElementTopology(elemType)
 
 SELECT CASE (topo)
 CASE (Point)
-  ALLOCATE (ans(0, 0))
+  ! One basis function, the constant: one monomial with exponent 0.
+  ALLOCATE (ans(1, 1))
+  ans = 0
 CASE (Line)
   ans = LagrangeDegree_Line(order=order)
 CASE (Triangle)
@@ -242,6 +244,16 @@ END PROCEDURE LagrangeVandermonde
 
 MODULE PROCEDURE LagrangeVandermonde1_
 INTEGER(I4B), ALLOCATABLE :: degree(:, :)
+
+! A point has one monomial, the constant 1. Fill it here, because the
+! coordinates of a point may have no rows.
+IF (ElementTopology(elemType) .EQ. Point) THEN
+  nrow = SIZE(xij, 2)
+  ncol = 1
+  ans(1:nrow, 1) = 1.0_DFP
+  RETURN
+END IF
+
 degree = LagrangeDegree(order=order, elemType=elemType)
 CALL LagrangeVandermonde2_(xij=xij, degree=degree, ans=ans, nrow=nrow, &
                            ncol=ncol)

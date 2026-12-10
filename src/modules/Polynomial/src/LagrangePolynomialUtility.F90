@@ -196,7 +196,7 @@ END INTERFACE
 ! Each row of the table is one monomial. Each column is one coordinate.
 ! Entry `ans(j, k)` is the power of coordinate `k` in monomial `j`.
 ! The table has `LagrangeDOF(order, elemType)` rows. For a `Point`
-! element it has size 0 by 0.
+! element it has size 1 by 1 with exponent 0: the constant monomial.
 !
 ! @note
 ! Prisms and pyramids are not supported yet. For them the table has
@@ -216,6 +216,7 @@ END INTERFACE
 ! - [test 1](|base|Polynomial/examples/LagrangeDegree_test_1.F90)
 ! - [test 2](|base|Polynomial/examples/LagrangeDegree_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/LagrangeDegree_test_3.F90)
+! - [test 4](|base|Polynomial/examples/LagrangeDegree_test_4.F90)
 !
 ! See also: [[LagrangeVandermonde]], [[LagrangeDOF]]
 
@@ -244,6 +245,7 @@ END INTERFACE
 ! Entry `ans(i, j)` is the `j`-th monomial of the element evaluated at the
 ! `i`-th point. The result has `SIZE(xij, 2)` rows. It has one column per
 ! monomial, which is `LagrangeDOF(order, elemType)`.
+! For a `Point` element the result is one column of ones.
 !
 ! @note
 ! Prisms and pyramids are not supported yet. For them the result is
@@ -262,6 +264,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/LagrangeVandermonde_test_1.F90)
+! - [test 2](|base|Polynomial/examples/LagrangeVandermonde_test_2.F90)
 !
 ! See also: [[LagrangeVandermonde_]]
 
@@ -296,6 +299,8 @@ END INTERFACE
 ! Entry `ans(i, j)` is the `j`-th monomial of the element evaluated at the
 ! `i`-th point. The routine writes only the leading `nrow` by `ncol`
 ! block of `ans`.
+! For a `Point` element `ncol` is 1 and the column holds ones. Then
+! `xij` may have no rows.
 !
 ! @note
 ! `ans` must be at least `SIZE(xij, 2)` by `LagrangeDOF(order, elemType)`.
