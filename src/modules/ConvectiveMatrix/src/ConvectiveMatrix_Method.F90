@@ -119,12 +119,14 @@ END INTERFACE ConvectiveMatrix
 ! Examples
 !
 ! - [test 1](|base|ConvectiveMatrix/examples/ConvectiveMatrix__test_1.F90)
+! - [test 6](|base|ConvectiveMatrix/examples/ConvectiveMatrix__test_6.F90)
+!   with positional arguments
 !
 ! See also: [[ConvectiveMatrix_1]]
 
 INTERFACE ConvectiveMatrix_
   MODULE PURE SUBROUTINE ConvectiveMatrix1_(test, trial, term1, &
-      & term2, nrow, ncol, opt, ans)
+      & term2, opt, ans, nrow, ncol)
     CLASS(ElemshapeData_), INTENT(IN) :: test
     !! shape function data of the test functions
     CLASS(ElemshapeData_), INTENT(IN) :: trial
@@ -135,13 +137,13 @@ INTERFACE ConvectiveMatrix_
     INTEGER(I4B), INTENT(IN) :: term2
     !! derivative on the trial function:
     !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` or `DEL_NONE`
-    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns of the matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! number of diagonal copies (no copies by default), or the stacking
     !! mode for `DEL_X_ALL` (1 by default)
     REAL(DFP), INTENT(inout) :: ans(:, :)
     !! the element matrix
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns of the matrix
   END SUBROUTINE ConvectiveMatrix1_
 END INTERFACE ConvectiveMatrix_
 
