@@ -159,6 +159,13 @@ END IF
 
 ncol = LagrangeDOF_Triangle(order=order)
 
+!! order 0 has one point, the centroid
+isok = order .EQ. 0_I4B
+IF (isok) THEN
+  ans(1:nrow, 1) = (x(1:nrow, 1) + x(1:nrow, 2) + x(1:nrow, 3)) / 3.0_DFP
+  RETURN
+END IF
+
 !! points on vertex
 ans(1:nrow, 1:3) = x(1:nrow, 1:3)
 

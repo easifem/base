@@ -620,12 +620,16 @@ END INTERFACE
 ! If `xij` is absent, the triangle has the vertices (0,0), (1,0) and
 ! (0,1).
 !
-! Formula:
+! For order 0, the only point is the centroid.
+!
+! Formula, for $p \ge 1$:
 !   $$ x_{ij}=(i/p,j/p),\quad i,j\ge0,\quad i+j\le p $$
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/EquidistancePoint_Triangle_test_1.F90)
+! - [test 2](|base|Triangle/examples/EquidistancePoint_Triangle_test_2.F90)
+!   with order 0
 !
 ! See also: [[EquidistancePoint_Triangle_]],
 ! [[EquidistanceInPoint_Triangle]]
@@ -634,7 +638,7 @@ INTERFACE
   MODULE RECURSIVE PURE FUNCTION EquidistancePoint_Triangle(order, &
     xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the interpolation, at least 1
+    !! order of the interpolation, at least 0
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
     !! vertices of the triangle, one vertex per column
     !! number of rows = nsd, number of cols = 3
@@ -667,17 +671,21 @@ END INTERFACE
 ! If `xij` is absent, the triangle has the vertices (0,0), (1,0) and
 ! (0,1).
 !
+! For order 0, the only point is the centroid.
+!
 ! @note
 ! `ans` must have at least `nrow` rows and `(order+1)(order+2)/2`
 ! columns.
 ! @endnote
 !
-! Formula:
+! Formula, for $p \ge 1$:
 !   $$ x_{ij}=(i/p,j/p),\quad i,j\ge0,\quad i+j\le p $$
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/EquidistancePoint_Triangle__test_1.F90)
+! - [test 2](|base|Triangle/examples/EquidistancePoint_Triangle_test_2.F90)
+!   with order 0
 !
 ! See also: [[EquidistancePoint_Triangle]]
 
@@ -685,7 +693,7 @@ INTERFACE
   MODULE RECURSIVE PURE SUBROUTINE EquidistancePoint_Triangle_(order, ans, &
                                                               nrow, ncol, xij)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the interpolation, at least 1
+    !! order of the interpolation, at least 0
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! points, one point per column, in $x_{iJ}$ format
     !! the routine fills only `ans(1:nrow, 1:ncol)`
