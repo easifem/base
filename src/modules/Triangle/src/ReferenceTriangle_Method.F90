@@ -1464,6 +1464,9 @@ END INTERFACE
 ! columns.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-10: Fixed the numbers of the edge nodes for order 3 and above
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/GetEdgeConnectivity_Triangle_test_1.F90)

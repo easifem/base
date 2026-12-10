@@ -682,20 +682,20 @@ CASE (1_I4B)
 
   iface = 1
   DO ii = 1, order0 - 1
-    con(2 + ii, iface) = jj + ii
     jj = jj + 1
+    con(2 + ii, iface) = jj
   END DO
 
   iface = 3
   DO ii = 1, order0 - 1
-    con(2 + ii, iface) = jj + ii
     jj = jj + 1
+    con(2 + ii, iface) = jj
   END DO
 
   iface = 2
   DO ii = 1, order0 - 1
-    con(2 + ii, iface) = jj + ii
     jj = jj + 1
+    con(2 + ii, iface) = jj
   END DO
 
 CASE (2_I4B)
@@ -706,20 +706,20 @@ CASE (2_I4B)
 
   iface = 1
   DO ii = 1, order0 - 1
-    con(2 + ii, iface) = jj + ii
     jj = jj + 1
+    con(2 + ii, iface) = jj
   END DO
 
   iface = 2
   DO ii = 1, order0 - 1
-    con(2 + ii, iface) = jj + ii
     jj = jj + 1
+    con(2 + ii, iface) = jj
   END DO
 
   iface = 3
   DO ii = 1, order0 - 1
-    con(2 + ii, iface) = jj + ii
     jj = jj + 1
+    con(2 + ii, iface) = jj
   END DO
 END SELECT
 
