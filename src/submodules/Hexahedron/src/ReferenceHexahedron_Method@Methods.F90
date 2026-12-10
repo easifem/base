@@ -26,6 +26,7 @@ USE InvUtility
 USE InputUtility
 USE StringUtility
 USE ArangeUtility
+USE ErrorHandling, ONLY: ErrorMsg
 USE MiscUtility, ONLY: Int2STR
 
 USE ReferenceLine_Method, ONLY: ElementType_Line
@@ -406,7 +407,7 @@ END PROCEDURE Reference_Hexahedron_Pointer
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HighorderElement_Hexahedron
-INTEGER(I4B) :: ii, tFaceNodes(8), faceElemType(8), jj,  &
+INTEGER(I4B) :: ii, tFaceNodes(6), faceElemType(6), jj,  &
   & edgetype
 INTEGER(I4B), ALLOCATABLE :: edgecon(:, :), facecon(:, :)
 
@@ -486,8 +487,14 @@ END PROCEDURE Measure_Simplex_Hexahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Hexahedron_Quality
-ans = 0.0_I4B
+ans = 0.0_DFP
 ! TODO Implement Hexahedron_quality
+
+#ifdef DEBUG_VER
+CALL ErrorMsg(msg="Hexahedron_Quality is not implemented, it returns 0", &
+              routine="Hexahedron_Quality", file=__FILE__, &
+              line=__LINE__, unitno=stderr)
+#endif
 END PROCEDURE Hexahedron_quality
 
 !----------------------------------------------------------------------------

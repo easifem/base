@@ -16,7 +16,9 @@
 !
 
 MODULE HexahedronInterpolationUtility
-USE GlobalData
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 USE String_Class, ONLY: String
 
 IMPLICIT NONE
@@ -35,6 +37,7 @@ PUBLIC :: LagrangeCoeff_Hexahedron_
 PUBLIC :: EdgeConnectivity_Hexahedron
 PUBLIC :: FacetConnectivity_Hexahedron
 PUBLIC :: TensorProdBasis_Hexahedron
+PUBLIC :: TensorProdBasis_Hexahedron_
 
 PUBLIC :: OrthogonalBasis_Hexahedron
 PUBLIC :: OrthogonalBasis_Hexahedron_
@@ -71,6 +74,7 @@ PUBLIC :: OrthogonalBasisGradient_Hexahedron
 PUBLIC :: OrthogonalBasisGradient_Hexahedron_
 
 PUBLIC :: TensorProdBasisGradient_Hexahedron
+PUBLIC :: TensorProdBasisGradient_Hexahedron_
 
 PUBLIC :: HeirarchicalBasisGradient_Hexahedron
 PUBLIC :: HeirarchicalBasisGradient_Hexahedron_
@@ -2040,7 +2044,7 @@ END INTERFACE OrthogonalBasis_Hexahedron
 !
 ! Examples
 !
-! - [test 1](|base|Hexahedron/examples/TensorProdBasis_Hexahedron_test_1.F90)
+! - [test 1](|base|Hexahedron/examples/TensorProdBasis_Hexahedron__test_1.F90)
 !
 ! See also: [[TensorProdBasis_Hexahedron1]]
 
@@ -4816,7 +4820,7 @@ INTERFACE LagrangeEvalAll_Hexahedron
     !! The number of columns equals the total degrees of freedom.
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficient of Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If `firstCall` is true, the routine computes `coeff` and returns it.
     !! If `firstCall` is false, the caller must give `coeff`, and the
     !! routine uses it.
@@ -4880,7 +4884,7 @@ INTERFACE LagrangeEvalAll_Hexahedron_
     !! number of values written in `ans`, equal to `SIZE(xij, 2)`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficient of Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If `firstCall` is true, the routine computes `coeff` and returns it.
     !! If `firstCall` is false, the caller must give `coeff`, and the
     !! routine uses it.
@@ -4943,7 +4947,7 @@ INTERFACE LagrangeEvalAll_Hexahedron
     !! Interpolation points
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! Coefficient of Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If `firstCall` is true, the routine computes `coeff`.
     !! If `firstCall` is false, the routine uses the given `coeff`.
     !! Default value of `firstCall` is true.
@@ -5012,7 +5016,7 @@ INTERFACE LagrangeEvalAll_Hexahedron_
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! Coefficient of Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If `firstCall` is true, the routine computes `coeff`.
     !! If `firstCall` is false, the routine uses the given `coeff`.
     !! Default value of `firstCall` is true.
@@ -5070,7 +5074,7 @@ INTERFACE LagrangeGradientEvalAll_Hexahedron
     !! interpolation points
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficient of Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If `firstCall` is true, the routine computes `coeff`.
     !! If `firstCall` is false, the routine uses the given `coeff`.
     !! Default value of `firstCall` is true.
@@ -5135,7 +5139,7 @@ INTERFACE LagrangeGradientEvalAll_Hexahedron_
     !! `dim1 = SIZE(x, 2)`, `dim2 = SIZE(xij, 2)` and `dim3 = 3`
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficient of Lagrange polynomials
-    LOGICAL(LGT), OPTIONAL :: firstCall
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
     !! If `firstCall` is true, the routine computes `coeff`.
     !! If `firstCall` is false, the routine uses the given `coeff`.
     !! Default value of `firstCall` is true.
@@ -5245,7 +5249,7 @@ END INTERFACE OrthogonalBasisGradient_Hexahedron
 !
 ! Examples
 !
-! - [test 1](|base|Hexahedron/examples/TensorProdBasisGradient_Hexahedron_test_1.F90)
+! - [test 1](|base|Hexahedron/examples/TensorProdBasis_Hexahedron__test_1.F90)
 !
 ! See also: [[TensorProdBasisGradient_Hexahedron1]]
 

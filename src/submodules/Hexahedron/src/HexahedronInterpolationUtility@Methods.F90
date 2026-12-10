@@ -1440,7 +1440,7 @@ END PROCEDURE yEdgeBasisGradient_Hexahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE zEdgeBasis_Hexahedron1
-REAL(DFP) :: L3(1:SIZE(y), 0:MAXVAL([pe1, pe2, pe3, pe4]))
+REAL(DFP) :: L3(1:SIZE(z), 0:MAXVAL([pe1, pe2, pe3, pe4]))
 INTEGER(I4B) :: maxP, k1, cnt
 
 maxP = SIZE(L3, 2) - 1_I4B

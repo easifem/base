@@ -491,8 +491,8 @@ END INTERFACE
 ! date: 2021-09-27
 ! summary: Returns a quality measure of a hexahedron
 !
-! This routine is a placeholder. It is not implemented yet and always
-! returns 0.
+! This routine is a placeholder and always returns 0.
+! In a Debug build, it also prints an error message.
 !
 ! @note
 ! The arguments `refelem`, `xij` and `measure` have no effect.
@@ -523,8 +523,6 @@ END INTERFACE Quality_Hexahedron
 ! summary: Returns the volume of a hexahedron in 3D
 !
 ! Computes the volume of the hexahedron with the vertices `xij`.
-! The routine builds a reference hexahedron itself, so you need not pass
-! one.
 !
 ! Examples
 !
