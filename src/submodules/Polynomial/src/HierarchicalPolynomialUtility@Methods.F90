@@ -94,7 +94,7 @@ END PROCEDURE HierarchicalDOF
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HierarchicalVertexDOF
-ans = GetTotalNodes(elemType)
+ans = GetTotalNodes(ElementTopology(elemType))
 END PROCEDURE HierarchicalVertexDOF
 
 !----------------------------------------------------------------------------
@@ -155,21 +155,41 @@ CASE (elemopt%Quadrangle)
 
 CASE (elemopt%Tetrahedron)
   DO ii = 1, 4
-    jj = GetTotalInDOF_Triangle(order=order(1, ii), baseContinuity="H1", &
-                                baseInterpolation="HEIRARCHICAL")
+    jj = TriangleInDOF(order=order(1, ii))
     ans = ans + jj
   END DO
 
 CASE (elemopt%Hexahedron)
   DO ii = 1, 6
-    jj = GetTotalInDOF_Quadrangle(p=order(1, ii), q=order(2, ii), &
-                                  baseContinuity="H1", &
-                                  baseInterpolation="HEIRARCHICAL")
+    jj = QuadrangleInDOF(p=order(1, ii), q=order(2, ii))
     ans = ans + jj
   END DO
 
-! CASE (elemopt%Prism)
-! CASE (elemopt%Pyramid)
+CASE (elemopt%Prism)
+  ! faces 1 and 5 are triangles, faces 2 to 4 are quadrangles
+  DO ii = 1, 5
+    IF (ii .EQ. 1 .OR. ii .EQ. 5) THEN
+      jj = TriangleInDOF(order=order(1, ii))
+    ELSE
+      jj = QuadrangleInDOF(p=order(1, ii), q=order(2, ii))
+    END IF
+    ans = ans + jj
+  END DO
+
+CASE (elemopt%Pyramid)
+  ! face 1 is a quadrangle, faces 2 to 5 are triangles
+  DO ii = 1, 5
+    IF (ii .EQ. 1) THEN
+      jj = QuadrangleInDOF(p=order(1, ii), q=order(2, ii))
+    ELSE
+      jj = TriangleInDOF(order=order(1, ii))
+    END IF
+    ans = ans + jj
+  END DO
+
+CASE DEFAULT
+  ! unknown topology: no face DOF
+  ans = 0
 END SELECT
 END PROCEDURE HierarchicalFaceDOF
 
@@ -182,36 +202,87 @@ INTEGER(I4B) :: topo
 
 ans = 0
 topo = ElementTopology(elemType)
+
+! The interior counts below are products of (order - k) terms.
+! For an order below 1 they give wrong values, so return 0.
 SELECT CASE (topo)
-CASE (elemopt%Point)
-  ans = 0
+CASE (elemopt%Quadrangle)
+  IF (MINVAL(order(1:2)) .LT. 1) RETURN
+CASE (elemopt%Hexahedron)
+  IF (MINVAL(order(1:3)) .LT. 1) RETURN
+CASE (elemopt%Line, elemopt%Triangle, elemopt%Tetrahedron, &
+      elemopt%Prism, elemopt%Pyramid)
+  IF (order(1) .LT. 1) RETURN
+CASE DEFAULT
+  ! Point or unknown topology: no cell DOF
+  RETURN
+END SELECT
+
+SELECT CASE (topo)
 CASE (elemopt%Line)
   ans = GetTotalInDOF_Line(order=order(1), baseContinuity="H1", &
                            baseInterpolation="HEIRARCHICAL")
 CASE (elemopt%Triangle)
-  ans = GetTotalInDOF_Triangle(order=order(1), baseContinuity="H1", &
-                               baseInterpolation="HEIRARCHICAL")
+  ans = TriangleInDOF(order=order(1))
 CASE (elemopt%Quadrangle)
- ans = GetTotalInDOF_Quadrangle(p=order(1), q=order(2), baseContinuity="H1", &
-                                 baseInterpolation="HEIRARCHICAL")
+  ans = QuadrangleInDOF(p=order(1), q=order(2))
 CASE (elemopt%Tetrahedron)
   ans = GetTotalInDOF_Tetrahedron(order=order(1), baseContinuity="H1", &
                                   baseInterpolation="HEIRARCHICAL")
-
 CASE (elemopt%Hexahedron)
   ans = GetTotalInDOF_Hexahedron(p=order(1), q=order(2), r=order(3), &
                                  baseContinuity="H1", &
                                  baseInterpolation="HEIRARCHICAL")
-
 CASE (elemopt%Prism)
   ans = GetTotalInDOF_Prism(order=order(1), baseContinuity="H1", &
                             baseInterpolation="HEIRARCHICAL")
 CASE (elemopt%Pyramid)
-
   ans = GetTotalInDOF_Pyramid(order=order(1), baseContinuity="H1", &
                               baseInterpolation="HEIRARCHICAL")
+CASE DEFAULT
+  ans = 0
 END SELECT
 END PROCEDURE HierarchicalCellDOF
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
+
+! Returns the number of interior DOF of a hierarchical triangle.
+! Returns 0 if `order` is below 1.
+
+PURE FUNCTION TriangleInDOF(order) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: order
+  !! order of the triangle
+  INTEGER(I4B) :: ans
+  !! number of interior DOF
+
+  ans = 0
+  IF (order .LT. 1) RETURN
+  ans = GetTotalInDOF_Triangle(order=order, baseContinuity="H1", &
+                               baseInterpolation="HEIRARCHICAL")
+END FUNCTION TriangleInDOF
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
+
+! Returns the number of interior DOF of a hierarchical quadrangle.
+! Returns 0 if `p` or `q` is below 1.
+
+PURE FUNCTION QuadrangleInDOF(p, q) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: p
+  !! order in the first direction
+  INTEGER(I4B), INTENT(IN) :: q
+  !! order in the second direction
+  INTEGER(I4B) :: ans
+  !! number of interior DOF
+
+  ans = 0
+  IF (MIN(p, q) .LT. 1) RETURN
+  ans = GetTotalInDOF_Quadrangle(p=p, q=q, baseContinuity="H1", &
+                                 baseInterpolation="HEIRARCHICAL")
+END FUNCTION QuadrangleInDOF
 
 !----------------------------------------------------------------------------
 !
@@ -225,6 +296,8 @@ ncol = HierarchicalDOF(elemType=elemType, cellOrder=cellOrder, &
                        faceOrder=faceOrder, edgeOrder=edgeOrder)
 
 ALLOCATE (ans(nrow, ncol))
+! zero values if the subroutine returns early
+ans = 0.0_DFP
 
 CALL HierarchicalEvalAll_(elemType=elemType, xij=xij, ans=ans, &
            nrow=nrow, ncol=ncol, domainName=domainName, cellOrder=cellOrder, &
@@ -244,6 +317,7 @@ CHARACTER(*), PARAMETER :: routine = "HierarchicalEvalAll_()"
 #endif
 
 INTEGER(I4B) :: topo
+REAL(DFP), ALLOCATABLE :: xbi(:, :)
 
 nrow = 0; ncol = 0
 
@@ -293,13 +367,16 @@ CASE (elemopt%Quadrangle)
   IF (ierr .LT. 0) RETURN
 #endif
 
+  ! The quadrangle basis works on BIUNIT only, so map UNIT points
+  xbi = ToBiunitQuadrangle(xij=xij, domainName=domainName)
+
   CALL HeirarchicalBasis_Quadrangle_(pb=cellOrder(1), &
                                      qb=cellOrder(2), &
                                      pe3=faceOrder(1, 1), &
                                      pe4=faceOrder(1, 3), &
                                      qe1=faceOrder(1, 4), &
                                      qe2=faceOrder(1, 2), &
-                                     xij=xij, &
+                                     xij=xbi, &
                                      ans=ans, nrow=nrow, ncol=ncol, &
                                      pe3Orient=faceOrient(1, 1), &
                                      pe4Orient=faceOrient(1, 3), &
@@ -355,6 +432,8 @@ dim2 = HierarchicalDOF(elemType=elemType, cellOrder=cellOrder, &
 dim3 = XiDimension(elemType)
 
 ALLOCATE (ans(dim1, dim2, dim3))
+! zero values if the subroutine returns early
+ans = 0.0_DFP
 
 CALL HierarchicalGradientEvalAll_(elemType=elemType, xij=xij, &
             ans=ans, dim1=dim1, dim2=dim2, dim3=dim3, domainName=domainName, &
@@ -373,6 +452,11 @@ CHARACTER(*), PARAMETER :: routine = "HierarchicalGradientEvalAll_()"
 #endif
 
 INTEGER(I4B) :: topo
+REAL(DFP), ALLOCATABLE :: xbi(:, :)
+
+dim1 = 0
+dim2 = 0
+dim3 = 0
 
 topo = ElementTopology(elemType)
 
@@ -421,13 +505,16 @@ CASE (elemopt%Quadrangle)
   IF (ierr .LT. 0) RETURN
 #endif
 
+  ! The quadrangle basis works on BIUNIT only, so map UNIT points
+  xbi = ToBiunitQuadrangle(xij=xij, domainName=domainName)
+
   CALL HeirarchicalBasisGradient_Quadrangle_(pb=cellOrder(1), &
                                              qb=cellOrder(2), &
                                              pe3=faceOrder(1, 1), &
                                              qe2=faceOrder(1, 2), &
                                              pe4=faceOrder(1, 3), &
                                              qe1=faceOrder(1, 4), &
-                                             xij=xij, &
+                                             xij=xbi, &
                                              ans=ans, dim1=dim1, &
                                              dim2=dim2, dim3=dim3, &
                                              pe3Orient=faceOrient(1, 1), &
@@ -435,6 +522,14 @@ CASE (elemopt%Quadrangle)
                                              pe4Orient=faceOrient(1, 3), &
                                              qe1Orient=faceOrient(1, 4), &
                                              faceOrient=cellOrient)
+
+  ! Chain rule: d/dx_unit = 2 d/dx_biunit
+  SELECT CASE (domainName(1:1))
+  CASE ("U", "u")
+    ans(1:dim1, 1:dim2, 1:dim3) = 2.0_DFP * ans(1:dim1, 1:dim2, 1:dim3)
+  CASE DEFAULT
+    ! BIUNIT: the gradients need no scaling
+  END SELECT
 
 ! CASE (elemopt%Tetrahedron)
 
@@ -463,13 +558,37 @@ CASE (elemopt%Quadrangle)
 
 CASE DEFAULT
   CALL ErrorMsg(msg="No case found for topology", &
-                routine='HierarchicalEvalAll_()', &
+                routine='HierarchicalGradientEvalAll_()', &
                 file=__FILE__, line=__LINE__, unitno=stderr)
 
   RETURN
 END SELECT
 
 END PROCEDURE HierarchicalGradientEvalAll_
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
+
+! Returns the points of `xij` in the BIUNIT quadrangle.
+! If `domainName` starts with "U", it maps x to 2x - 1.
+! Otherwise it returns a copy of `xij`.
+
+PURE FUNCTION ToBiunitQuadrangle(xij, domainName) RESULT(ans)
+  REAL(DFP), INTENT(IN) :: xij(:, :)
+  !! points, one per column
+  CHARACTER(*), INTENT(IN) :: domainName
+  !! domain of `xij`, "UNIT" or "BIUNIT"
+  REAL(DFP) :: ans(SIZE(xij, 1), SIZE(xij, 2))
+  !! points in the BIUNIT quadrangle
+
+  SELECT CASE (domainName(1:1))
+  CASE ("U", "u")
+    ans = 2.0_DFP * xij - 1.0_DFP
+  CASE DEFAULT
+    ans = xij
+  END SELECT
+END FUNCTION ToBiunitQuadrangle
 
 !----------------------------------------------------------------------------
 !
@@ -486,23 +605,44 @@ SUBROUTINE check_error_1d(ierr, routine, cellOrder, cellOrient)
   CHARACTER(:), ALLOCATABLE :: errmsg
 
   ierr = 0
+
   isok = PRESENT(cellOrder)
   IF (.NOT. isok) THEN
     ierr = -1
     errmsg = "cellOrder is not present"
+    CALL print_error
+    RETURN
+  END IF
+
+  isok = SIZE(cellOrder) .GE. 1
+  IF (.NOT. isok) THEN
+    ierr = -2
+    errmsg = "size of cellOrder should be at least 1"
+    CALL print_error
+    RETURN
   END IF
 
   isok = PRESENT(cellOrient)
   IF (.NOT. isok) THEN
-    ierr = -2
+    ierr = -3
     errmsg = "cellOrient is not present"
-  END IF
-
-  IF (.NOT. isok) THEN
-    CALL ErrorMsg(msg=errmsg, routine=routine, file=__FILE__, &
-                  line=__LINE__, unitno=stderr)
+    CALL print_error
     RETURN
   END IF
+
+  isok = SIZE(cellOrient) .GE. 1
+  IF (.NOT. isok) THEN
+    ierr = -4
+    errmsg = "size of cellOrient should be at least 1"
+    CALL print_error
+    RETURN
+  END IF
+
+CONTAINS
+  SUBROUTINE print_error
+    CALL ErrorMsg(msg=errmsg, routine=routine, file=__FILE__, &
+                  line=__LINE__, unitno=stderr)
+  END SUBROUTINE print_error
 
 END SUBROUTINE check_error_1d
 
@@ -524,8 +664,14 @@ SUBROUTINE check_error_2d(ierr, tface, routine, cellOrder, &
 
   LOGICAL(LGT) :: isok
   CHARACTER(:), ALLOCATABLE :: errmsg
+  INTEGER(I4B) :: ncellOrder, ncellOrient
 
   ierr = 0
+
+  ! Triangle (tface = 3) reads cellOrder(1) and cellOrient(1:2).
+  ! Quadrangle (tface = 4) reads cellOrder(1:2) and cellOrient(1:3).
+  ncellOrder = tface - 2
+  ncellOrient = tface - 1
 
   isok = PRESENT(cellOrder)
   IF (.NOT. isok) THEN
@@ -535,10 +681,26 @@ SUBROUTINE check_error_2d(ierr, tface, routine, cellOrder, &
     RETURN
   END IF
 
+  isok = SIZE(cellOrder) .GE. ncellOrder
+  IF (.NOT. isok) THEN
+    ierr = ierr - 1
+    errmsg = "size of cellOrder is too small for the element"
+    CALL print_error
+    RETURN
+  END IF
+
   isok = PRESENT(cellOrient)
   IF (.NOT. isok) THEN
     ierr = ierr - 1
     errmsg = "cellOrient is not present"
+    CALL print_error
+    RETURN
+  END IF
+
+  isok = SIZE(cellOrient) .GE. ncellOrient
+  IF (.NOT. isok) THEN
+    ierr = ierr - 1
+    errmsg = "size of cellOrient is too small for the element"
     CALL print_error
     RETURN
   END IF
@@ -559,10 +721,10 @@ SUBROUTINE check_error_2d(ierr, tface, routine, cellOrder, &
     RETURN
   END IF
 
-  isok = SIZE(faceOrder, 1) .GE. 3_I4B
+  isok = SIZE(faceOrder, 1) .GE. 1_I4B
   IF (.NOT. isok) THEN
     ierr = ierr - 1
-    errmsg = "rowsize of faceOrder should be at least 3"
+    errmsg = "rowsize of faceOrder should be at least 1"
     CALL print_error
     RETURN
   END IF
@@ -575,10 +737,10 @@ SUBROUTINE check_error_2d(ierr, tface, routine, cellOrder, &
     RETURN
   END IF
 
-  isok = SIZE(faceOrient, 1) .GE. 3
+  isok = SIZE(faceOrient, 1) .GE. 1
   IF (.NOT. isok) THEN
     ierr = ierr - 1
-    errmsg = "rowsize of faceOrient should be at least 3"
+    errmsg = "rowsize of faceOrient should be at least 1"
     CALL print_error
     RETURN
   END IF

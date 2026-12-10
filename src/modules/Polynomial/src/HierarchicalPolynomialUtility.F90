@@ -112,13 +112,11 @@ END INTERFACE
 ! summary: Count hierarchical vertex degrees of freedom.
 !
 ! Returns the number of vertex DOF of an element.
-! It equals the total number of nodes of `elemType`.
-!
-! @warning
-! Pass the lowest order element of a shape, such as `Line2` or `Triangle3`.
-! The result also counts the extra nodes of higher order elements. For
-! example, `Line3` gives 3.
-! @endwarning
+! It equals the number of vertices of `elemType`.
+! Each vertex has one DOF.
+! The routine uses the topology of `elemType`, so the order of the
+! element does not matter. For example, `Line2` and `Line3` both
+! give 2.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of vertex DOF
@@ -126,6 +124,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalVertexDOF_test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalVertexDOF_test_2.F90)
 !
 ! See also: [[HierarchicalDOF]]
 
@@ -187,14 +186,20 @@ END INTERFACE
 ! For a 2D element, the faces are its edges. For a 3D element, the faces
 ! are triangles or quadrangles.
 !
-! The result is zero for Point and Line, and for Prism and Pyramid.
+! The result is zero for Point and Line.
+! A face with an order below 1 has no interior DOF.
 !
 ! @note
 ! `order` has one column per face. Its rows depend on the element.
 !
 ! 1. Triangle, Quadrangle and Tetrahedron use row 1 only.
 ! 2. Hexahedron uses rows 1 and 2, the orders along the two directions.
+! 3. Prism and Pyramid use row 1 for a triangle face. They use rows 1
+!    and 2 for a quadrangle face.
 ! @endnote
+!
+! The faces of a Prism are: 1 and 5 triangles, 2 to 4 quadrangles.
+! The faces of a Pyramid are: 1 quadrangle, 2 to 5 triangles.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of face interior DOF
@@ -202,6 +207,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalFaceDOF_test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalFaceDOF_test_2.F90)
+! - [test 3](|base|Polynomial/examples/HierarchicalFaceDOF_test_3.F90)
 !
 ! See also: [[HierarchicalDOF]]
 
@@ -210,7 +217,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: order(:, :)
     !! face orders, one column per face
     !! columns needed: 3 Triangle, 4 Quadrangle, 4 Tetrahedron,
-    !! 6 Hexahedron
+    !! 6 Hexahedron, 5 Prism, 5 Pyramid
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
     INTEGER(I4B) :: ans
@@ -235,9 +242,7 @@ END INTERFACE
 ! 2. Quadrangle: two orders, one per direction.
 ! 3. Hexahedron: three orders, one per direction.
 !
-! @warning
-! Each order must be at least 1. For order 0, only a Line gives zero.
-! @endwarning
+! If any order the element uses is below 1, the result is zero.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of cell interior DOF
@@ -245,6 +250,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalCellDOF_test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalCellDOF_test_2.F90)
 !
 ! See also: [[HierarchicalDOF]]
 
@@ -275,8 +281,8 @@ END INTERFACE
 ! [[HierarchicalDOF]] gives the number of columns.
 !
 ! Supported elements are Line, Triangle and Quadrangle.
-! For any other element, the routine prints an error. It does not set the
-! values of `ans`.
+! For any other element, the routine prints an error.
+! It still allocates `ans` with the size above, and all its values are 0.
 !
 ! The element type decides which orders and orientations the routine reads.
 !
@@ -301,18 +307,19 @@ END INTERFACE
 !    `[1, 1, 1]`.
 !
 ! @note
-! In debug builds, `faceOrder` and `faceOrient` need at least three rows
-! for Triangle and Quadrangle. With fewer rows the routine prints an error.
+! In debug builds, the routine checks the sizes in the list above.
+! `faceOrder` and `faceOrient` need one row. If an array is missing or
+! too short, the routine prints an error and returns.
 ! @endnote
 !
-! @warning
-! Use `"BIUNIT"` for a Quadrangle. The routine ignores `domainName` for
-! this element, and `xij` must lie in $[-1, 1]^2$.
-! @endwarning
+! @note
+! For a Quadrangle with `domainName="UNIT"`, the routine maps `xij` to
+! $[-1, 1]^2$ before it evaluates the basis.
+! @endnote
 !
 ! @note
-! This function needs all three orientation arguments, even for a Line.
-! Pass dummy arrays for the ones the element does not use.
+! The order and orientation arrays that the element uses must be present.
+! The others can be left out.
 ! @endnote
 !
 ! Returns:
@@ -324,6 +331,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalEvalAll_test_2.F90)
+! - [test 3](|base|Polynomial/examples/HierarchicalEvalAll_test_3.F90)
 !
 ! See also: [[HierarchicalEvalAll_]], [[HierarchicalGradientEvalAll]]
 
@@ -340,7 +349,6 @@ INTERFACE
     !! xij(3, :) is z coord.
     CHARACTER(*), INTENT(IN) :: domainName
     !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
-    !! A Quadrangle ignores it and uses `"BIUNIT"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
     !! cell order, always needed
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)
@@ -349,12 +357,12 @@ INTERFACE
     !! edge order, needed for 3D elements only
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! basis values at the points, ans(point, basis function)
-    INTEGER(I4B), INTENT(IN) :: edgeOrient(:)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
     !! edge orientation
-    INTEGER(I4B), INTENT(IN) :: faceOrient(:, :)
-    !! face orientation
-    INTEGER(I4B), INTENT(IN) :: cellOrient(:)
-    !! cell orientation
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! face orientation, needed for 2D elements
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrient(:)
+    !! cell orientation, always needed
   END FUNCTION HierarchicalEvalAll
 END INTERFACE
 
@@ -400,14 +408,15 @@ END INTERFACE
 !    `[1, 1, 1]`.
 !
 ! @note
-! In debug builds, `faceOrder` and `faceOrient` need at least three rows
-! for Triangle and Quadrangle. With fewer rows the routine prints an error.
+! In debug builds, the routine checks the sizes in the list above.
+! `faceOrder` and `faceOrient` need one row. If an array is missing or
+! too short, the routine prints an error and returns.
 ! @endnote
 !
-! @warning
-! Use `"BIUNIT"` for a Quadrangle. The routine ignores `domainName` for
-! this element, and `xij` must lie in $[-1, 1]^2$.
-! @endwarning
+! @note
+! For a Quadrangle with `domainName="UNIT"`, the routine maps `xij` to
+! $[-1, 1]^2$ before it evaluates the basis.
+! @endnote
 !
 ! @note
 ! The order and orientation arrays that the element uses must be present.
@@ -419,6 +428,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalEvalAll__test_2.F90)
+! - [test 3](|base|Polynomial/examples/HierarchicalEvalAll__test_3.F90)
 !
 ! See also: [[HierarchicalEvalAll]], [[HierarchicalGradientEvalAll_]]
 
@@ -443,7 +454,6 @@ INTERFACE
     !! Both are zero if the element is not supported.
     CHARACTER(*), INTENT(IN) :: domainName
     !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
-    !! A Quadrangle ignores it and uses `"BIUNIT"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
     !! cell order, always needed
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)
@@ -476,8 +486,8 @@ END INTERFACE
 ! The number of directions is the dimension of the element.
 !
 ! Supported elements are Line, Triangle and Quadrangle.
-! For any other element, the routine prints an error. It does not set the
-! values of `ans`.
+! For any other element, the routine prints an error.
+! It still allocates `ans` with the size above, and all its values are 0.
 !
 ! The element type decides which orders and orientations the routine reads.
 !
@@ -502,18 +512,19 @@ END INTERFACE
 !    `[1, 1, 1]`.
 !
 ! @note
-! In debug builds, `faceOrder` and `faceOrient` need at least three rows
-! for Triangle and Quadrangle. With fewer rows the routine prints an error.
+! In debug builds, the routine checks the sizes in the list above.
+! `faceOrder` and `faceOrient` need one row. If an array is missing or
+! too short, the routine prints an error and returns.
 ! @endnote
 !
-! @warning
-! Use `"BIUNIT"` for a Quadrangle. The routine ignores `domainName` for
-! this element, and `xij` must lie in $[-1, 1]^2$.
-! @endwarning
+! @note
+! For a Quadrangle with `domainName="UNIT"`, the routine maps `xij` to
+! $[-1, 1]^2$ and scales the gradients by 2.
+! @endnote
 !
 ! @note
-! This function needs all three orientation arguments, even for a Line.
-! Pass dummy arrays for the ones the element does not use.
+! The order and orientation arrays that the element uses must be present.
+! The others can be left out.
 ! @endnote
 !
 ! Returns:
@@ -525,6 +536,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalGradientEvalAll_test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalGradientEvalAll_test_2.F90)
+! - [test 3](|base|Polynomial/examples/HierarchicalGradientEvalAll_test_3.F90)
 !
 ! See also: [[HierarchicalGradientEvalAll_]], [[HierarchicalEvalAll]]
 
@@ -541,7 +554,6 @@ INTERFACE
     !! xij(3, :) is z coord.
     CHARACTER(*), INTENT(IN) :: domainName
     !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
-    !! A Quadrangle ignores it and uses `"BIUNIT"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
     !! cell order, always needed
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)
@@ -551,12 +563,12 @@ INTERFACE
     REAL(DFP), ALLOCATABLE :: ans(:, :, :)
     !! gradients at the points.
     !! The indices are point, basis function and direction.
-    INTEGER(I4B), INTENT(IN) :: edgeOrient(:)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
     !! edge orientation
-    INTEGER(I4B), INTENT(IN) :: faceOrient(:, :)
-    !! face orientation
-    INTEGER(I4B), INTENT(IN) :: cellOrient(:)
-    !! cell orientation
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! face orientation, needed for 2D elements
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrient(:)
+    !! cell orientation, always needed
   END FUNCTION HierarchicalGradientEvalAll
 END INTERFACE
 
@@ -580,7 +592,7 @@ END INTERFACE
 !
 ! Supported elements are Line, Triangle and Quadrangle.
 ! For any other element, the routine prints an error. It does not set the
-! values of `ans`.
+! values of `ans`, and `dim1`, `dim2` and `dim3` are 0.
 !
 ! The element type decides which orders and orientations the routine reads.
 !
@@ -605,14 +617,15 @@ END INTERFACE
 !    `[1, 1, 1]`.
 !
 ! @note
-! In debug builds, `faceOrder` and `faceOrient` need at least three rows
-! for Triangle and Quadrangle. With fewer rows the routine prints an error.
+! In debug builds, the routine checks the sizes in the list above.
+! `faceOrder` and `faceOrient` need one row. If an array is missing or
+! too short, the routine prints an error and returns.
 ! @endnote
 !
-! @warning
-! Use `"BIUNIT"` for a Quadrangle. The routine ignores `domainName` for
-! this element, and `xij` must lie in $[-1, 1]^2$.
-! @endwarning
+! @note
+! For a Quadrangle with `domainName="UNIT"`, the routine maps `xij` to
+! $[-1, 1]^2$ and scales the gradients by 2.
+! @endnote
 !
 ! @note
 ! The order and orientation arrays that the element uses must be present.
@@ -624,6 +637,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Polynomial/examples/HierarchicalGradientEvalAll__test_1.F90)
+! - [test 2](|base|Polynomial/examples/HierarchicalGradientEvalAll__test_2.F90)
+! - [test 3](|base|Polynomial/examples/HierarchicalGradientEvalAll__test_3.F90)
 !
 ! See also: [[HierarchicalGradientEvalAll]], [[HierarchicalEvalAll_]]
 
@@ -647,10 +662,9 @@ INTERFACE
     !! `dim1` is the number of points, `SIZE(xij, 2)`.
     !! `dim2` is the number of basis functions.
     !! `dim3` is the number of coordinate directions.
-    !! They are not set if the element is not supported.
+    !! All three are zero if the element is not supported.
     CHARACTER(*), INTENT(IN) :: domainName
     !! domain of the reference element, `"UNIT"` or `"BIUNIT"`.
-    !! A Quadrangle ignores it and uses `"BIUNIT"`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: cellOrder(:)
     !! cell order, always needed
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrder(:, :)

@@ -77,14 +77,16 @@ END PROCEDURE LobattoTransform2_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LobattoTransform3_
-REAL(DFP) :: pt(0:n + 1), wt(0:n + 1), coeff(0:n + 1), x
+REAL(DFP) :: pt(0:MAX(n, 1) + 1), wt(0:MAX(n, 1) + 1), &
+             coeff(0:MAX(n, 1) + 1), x
 REAL(DFP), PARAMETER :: one = 1.0_DFP, half = 0.5_DFP
 INTEGER(I4B) :: ii, nips
 
-nips = n + 2
+nips = MAX(n, 1) + 2
 CALL LegendreQuadrature(n=nips, pt=pt, wt=wt, quadType=quadType)
-!! We are using n+2 quadrature points as it works well in case of
-!! GaussLobatto quadrature points also
+!! We use MAX(n, 1) + 2 points. The basis is linear even for n = 0,
+!! so the integrand has degree 2 * MAX(n, 1). This many points
+!! integrate it exactly for every quadType, also GaussLobatto.
 
 DO ii = 0, nips - 1
   x = (one - pt(ii)) * x1 + (one + pt(ii)) * x2
@@ -106,9 +108,9 @@ REAL(DFP) :: avar, m
 
 SELECT CASE (n)
 CASE (0)
-  ans = 0.5_DFP
-CASE (1)
   ans = -0.5_DFP
+CASE (1)
+  ans = 0.5_DFP
 CASE DEFAULT
   m = REAL(n, KIND=DFP) - 2.0_DFP
   avar = 1.0_DFP / SQRT(2.0_DFP * (2.0_DFP * m + 3.0_DFP))
@@ -139,9 +141,11 @@ END PROCEDURE LobattoNormSqr
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LobattoZeros
+IF (n .LT. 1) RETURN
+
 SELECT CASE (n)
 CASE (1)
-  ans(1) = 1.0_DFP
+  ans(1) = -1.0_DFP
 CASE (2)
   ans(1) = -1.0_DFP
   ans(2) = 1.0_DFP
@@ -348,7 +352,9 @@ ans = 0.0_DFP
 !!
 SELECT CASE (n)
 CASE (0)
+  ! (1 - x) / 2 is linear, the result has two rows
   ans(1, 1) = 0.5_DFP
+  ans(2, 1) = -0.5_DFP
 CASE (1)
   ans(1, 1) = 0.5_DFP
   ans(2, 1) = -0.5_DFP
@@ -376,7 +382,7 @@ END PROCEDURE LobattoMonomialExpansionAll
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LobattoMonomialExpansion
-REAL(DFP) :: coeff(n + 1, n + 1)
+REAL(DFP) :: coeff(MAX(n, 1) + 1, n + 1)
 coeff = LobattoMonomialExpansionAll(n)
 ans = coeff(:, n + 1)
 END PROCEDURE LobattoMonomialExpansion

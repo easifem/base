@@ -87,10 +87,11 @@ Weights include the polynomial family weight. Keep nodes and weights paired;
 node ordering varies between families. Polynomial evaluation takes a degree,
 which is not necessarily a quadrature routine's `n`.
 
-`LobattoZeros(n)` and `UnscaledLobattoZeros(n)` return **n interpolation nodes**,
-including both endpoints for `n>=2`. Their interior points are roots of a Jacobi
-polynomial of degree `n-2` with parameters `(1,1)`. They do not return the zeros
-of `LobattoEval(n,x)`. The `n=1` special case returns `+1`.
+`LobattoZeros(n)` and `UnscaledLobattoZeros(n)` return the **n zeros** of the
+polynomial of degree `n`, which are also the `n` Gauss-Lobatto points. For
+`n>=2` they include both endpoints, and the interior points are roots of a
+Jacobi polynomial of degree `n-2` with parameters `(1,1)`. For `n=1` the result
+is `-1`, the zero of `(1+x)/2`. For `n<1` the result is empty.
 
 ## Interpolation and series evaluation
 
