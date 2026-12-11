@@ -17,10 +17,22 @@
 
 !> author: Vikas Sharma, Ph. D.
 ! date:         1 March 2021
-! summary:         This submodule contains IO methods for [[ReferenceElement_]]
+! summary: This submodule contains IO methods for [[ReferenceElement_]]
 
 SUBMODULE(ReferenceElement_Method) IOMethods
-USE BaseMethod
+! Display and MdEncode are renamed, because the same names here would
+! hide the generics of the parent module
+USE Display_Method, ONLY: BlankLines
+USE Display_Method, ONLY: EqualLine
+USE Display_Method, ONLY: ToString
+USE Display_Method, ONLY: UtilityDisplay => Display
+USE GlobalData, ONLY: CHAR_LF
+USE MdEncode_Method, ONLY: React_EndTabItem
+USE MdEncode_Method, ONLY: React_EndTabs
+USE MdEncode_Method, ONLY: React_StartTabItem
+USE MdEncode_Method, ONLY: React_StartTabs
+USE MdEncode_Method, ONLY: UtilityMdEncode => MdEncode
+IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
@@ -29,7 +41,7 @@ CONTAINS
 
 MODULE PROCEDURE reftopo_MdEncode
 TYPE(String), ALLOCATABLE :: astr(:, :)
-INTEGER(I4B) :: n, ii, jj
+INTEGER(I4B) :: n, ii
 TYPE(String) :: rh(3), ch(1)
 
 rh(1) = "Element type"
@@ -39,7 +51,7 @@ ch(1) = ""
 
 IF (ALLOCATED(obj%nptrs)) THEN
   n = SIZE(obj%nptrs)
-  CALL reallocate(astr, 3, n)
+  ALLOCATE (astr(3, n))
   astr(1, 1) = ElementName(obj%name)
   DO ii = 2, n
     astr(1, ii) = ""
@@ -57,14 +69,14 @@ IF (ALLOCATED(obj%nptrs)) THEN
 ELSE
 
   n = 1
-  CALL reallocate(astr, 3, n)
+  ALLOCATE (astr(3, n))
   astr(1, 1) = ElementName(obj%name)
   astr(2, 1) = tostring(obj%xidimension)
   astr(3, 1) = "NOT ALLOCATED"
 
 END IF
 
-ans = MdEncode(val=astr, rh=rh, ch=ch)
+ans = UtilityMdEncode(val=astr, rh=rh, ch=ch)
 
 IF (ALLOCATED(astr)) DEALLOCATE (astr)
 
@@ -76,8 +88,7 @@ END PROCEDURE reftopo_MdEncode
 
 MODULE PROCEDURE refelem_MdEncode
 !! Define internal variable
-INTEGER(I4B) :: j, tsize, jj
-LOGICAL(LGT) :: notFull0
+INTEGER(I4B) :: j, tsize
 TYPE(String) :: astr(20)
 CHARACTER(1), PARAMETER, DIMENSION(3) :: xyz = ["x", "y", "z"]
 TYPE(String) :: rowTitle(20), colTitle(1)
@@ -92,7 +103,7 @@ rowTitle(5) = "tLines"; astr(5) = tostring(obj%entityCounts(2))
 rowTitle(6) = "tSurfaces"; astr(6) = tostring(obj%entityCounts(3))
 rowTitle(7) = "tVolumes"; astr(7) = tostring(obj%entityCounts(4))
 
-ans = MdEncode(val=astr(1:7), rh=rowTitle(1:7), ch=colTitle)// &
+ans = UtilityMdEncode(val=astr(1:7), rh=rowTitle(1:7), ch=colTitle)// &
       char_lf//"Nodal Coordinates:"//char_lf//char_lf
 
 IF (ALLOCATED(obj%xij)) THEN
@@ -100,7 +111,8 @@ IF (ALLOCATED(obj%xij)) THEN
   DO j = 1, tsize
     rowTitle(7 + j) = xyz(j)
   END DO
-  ans = ans//MdEncode(obj%xij, rh=rowTitle(8:7 + tsize), ch=colTitle)
+  ans = ans//UtilityMdEncode(obj%xij, rh=rowTitle(8:7 + tsize), &
+                             ch=colTitle)
 ELSE
   ans = ans//"NOT ALLOCATED"//char_lf//char_lf
 END IF
@@ -145,7 +157,6 @@ END PROCEDURE refelem_MdEncode
 MODULE PROCEDURE refelem_ReactEncode
 !! Define internal variable
 INTEGER(I4B) :: j, tsize
-LOGICAL(LGT) :: notFull0
 TYPE(String) :: rowTitle(20), colTitle(1)
 TYPE(String) :: astr(20)
 CHARACTER(1), PARAMETER, DIMENSION(3) :: xyz = ["x", "y", "z"]
@@ -159,7 +170,7 @@ rowTitle(5) = "tLines"; astr(5) = tostring(obj%entityCounts(2))
 rowTitle(6) = "tSurfaces"; astr(6) = tostring(obj%entityCounts(3))
 rowTitle(7) = "tVolumes"; astr(7) = tostring(obj%entityCounts(4))
 
-ans = MdEncode(val=astr(1:7), rh=rowTitle(1:7), ch=colTitle)// &
+ans = UtilityMdEncode(val=astr(1:7), rh=rowTitle(1:7), ch=colTitle)// &
       char_lf//"Nodal Coordinates:"//char_lf//char_lf
 
 IF (ALLOCATED(obj%xij)) THEN
@@ -167,7 +178,8 @@ IF (ALLOCATED(obj%xij)) THEN
   DO j = 1, tsize
     rowTitle(7 + j) = xyz(j)
   END DO
-  ans = ans//MdEncode(obj%xij, rh=rowTitle(8:7 + tsize), ch=colTitle)
+  ans = ans//UtilityMdEncode(obj%xij, rh=rowTitle(8:7 + tsize), &
+                             ch=colTitle)
 ELSE
   ans = ans//"NOT ALLOCATED"//char_lf//char_lf
 END IF
@@ -253,13 +265,13 @@ END PROCEDURE refelem_ReactEncode
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE reftopo_Display
-CALL Display(msg, unitno=unitno)
-CALL Display("ElemType: "//TRIM(ElementName(obj%Name)), unitno=unitno)
-CALL Display("XiDim: "//TRIM(INT2STR(obj%XiDimension)), unitno=unitno)
+CALL UtilityDisplay(msg, unitno=unitno)
+CALL UtilityDisplay("ElemType: "//TRIM(ElementName(obj%Name)), unitno=unitno)
+CALL UtilityDisplay("XiDim: "//tostring(obj%XiDimension), unitno=unitno)
 IF (ALLOCATED(obj%nptrs)) THEN
-  CALL Display(obj%nptrs, "Nptrs: ", unitno=unitno)
+  CALL UtilityDisplay(obj%nptrs, "Nptrs: ", unitno=unitno)
 ELSE
-  CALL Display("Nptrs: NOT ALLOCATED", unitno=unitno)
+  CALL UtilityDisplay("Nptrs: NOT ALLOCATED", unitno=unitno)
 END IF
 END PROCEDURE reftopo_Display
 
@@ -269,48 +281,48 @@ END PROCEDURE reftopo_Display
 
 MODULE PROCEDURE refelem_Display
 ! Define internal variable
-INTEGER(I4B) :: I, j
-CALL Display(msg, unitno=unitno)
-CALL Display("DomainName : "//TRIM(obj%domainName), &
+INTEGER(I4B) :: j
+CALL UtilityDisplay(msg, unitno=unitno)
+CALL UtilityDisplay("DomainName : "//TRIM(obj%domainName), &
   & unitno=unitno)
-CALL Display("ElemType : "//TRIM(ElementName(obj%Name)), &
+CALL UtilityDisplay("ElemType : "//TRIM(ElementName(obj%Name)), &
   & unitno=unitno)
-CALL Display(obj%XiDimension, "XiDimension :: ", &
+CALL UtilityDisplay(obj%XiDimension, "XiDimension :: ", &
   & unitno=unitno)
-CALL Display(obj%NSD, "NSD : ", &
+CALL UtilityDisplay(obj%NSD, "NSD : ", &
   & unitno=unitno)
-CALL Display(obj%Order, "Order : ", &
+CALL UtilityDisplay(obj%Order, "Order : ", &
   & unitno=unitno)
-CALL Display(obj%EntityCounts(1), "EntityCounts(0) : ", &
+CALL UtilityDisplay(obj%EntityCounts(1), "EntityCounts(0) : ", &
   & unitno=unitno)
-CALL Display(obj%EntityCounts(2), "EntityCounts(1) : ", &
+CALL UtilityDisplay(obj%EntityCounts(2), "EntityCounts(1) : ", &
   & unitno=unitno)
-CALL Display(obj%EntityCounts(3), "EntityCounts(2) : ", &
+CALL UtilityDisplay(obj%EntityCounts(3), "EntityCounts(2) : ", &
   & unitno=unitno)
-CALL Display(obj%EntityCounts(4), "EntityCounts(3) : ", &
+CALL UtilityDisplay(obj%EntityCounts(4), "EntityCounts(3) : ", &
   & unitno=unitno)
 
 CALL BlankLines(nol=1, unitNo=unitNo)
 IF (ALLOCATED(obj%xiJ)) THEN
   DO j = 1, SIZE(obj%xiJ, 2)
     CALL EqualLine(unitNo=unitNo)
-    CALL Display(obj%xiJ(:, j), "Node( "//TRIM(str(j, .TRUE.))//" ) : ", &
-                 unitno=unitno)
+    CALL UtilityDisplay(obj%xiJ(:, j), "Node( "//tostring(j)//" ) : ", &
+                        unitno=unitno)
     CALL BlankLines(nol=1, unitNo=unitNo)
   END DO
 ELSE
-  CALL Display("XiJ : NOT ALLOCATED", unitno=unitno)
+  CALL UtilityDisplay("XiJ : NOT ALLOCATED", unitno=unitno)
 END IF
 
 IF (ALLOCATED(obj%topology)) THEN
   DO j = 1, SIZE(obj%topology)
     CALL EqualLine(unitNo=unitNo)
-    CALL Display(obj%topology(j), "Topology( "//TRIM(INT2STR(j))//" ) : ", &
+    CALL Display(obj%topology(j), "Topology( "//tostring(j)//" ) : ", &
                  unitno=unitno)
     CALL BlankLines(nol=1, unitNo=unitNo)
   END DO
 ELSE
-  CALL Display("Topology : NOT ALLOCATED", unitno=unitno)
+  CALL UtilityDisplay("Topology : NOT ALLOCATED", unitno=unitno)
 END IF
 
 END PROCEDURE refelem_Display

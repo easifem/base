@@ -21,6 +21,9 @@
 
 SUBMODULE(ReferenceElement_Method) EnquireMethods
 USE BaseType, ONLY: TypeElemNameOpt
+USE GlobalData, ONLY: Hexahedron20
+USE GlobalData, ONLY: Prism15
+USE GlobalData, ONLY: Pyramid13
 USE GlobalData, ONLY: Quadrangle8
 USE GlobalData, ONLY: Triangle12
 USE GlobalData, ONLY: Triangle15b
@@ -194,7 +197,8 @@ END PROCEDURE isPyramid2
 
 MODULE PROCEDURE isSerendipityElement1
 SELECT CASE (elemType)
-CASE (Triangle9, Triangle12, Triangle15b, Quadrangle8)
+CASE (Triangle9, Triangle12, Triangle15b, Quadrangle8, &
+      Hexahedron20, Prism15, Pyramid13)
   ans = .TRUE.
 CASE DEFAULT
   ans = .FALSE.

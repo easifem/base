@@ -25,8 +25,8 @@ USE BaseType, ONLY: ReferenceQuadrangle_
 USE BaseType, ONLY: ReferenceTetrahedron_
 USE BaseType, ONLY: ReferenceTriangle_
 USE BaseType, ONLY: TypeElemNameOpt
-USE Display_Method, ONLY: UtilityDisplay => Display
 USE ErrorHandling, ONLY: Errormsg
+USE GlobalData, ONLY: stderr
 USE HexahedronInterpolationUtility, ONLY: LagrangeDOF_Hexahedron
 USE LineInterpolationUtility, ONLY: LagrangeDOF_Line
 USE PrismInterpolationUtility, ONLY: LagrangeDOF_Prism
@@ -817,26 +817,15 @@ END PROCEDURE Element_Quality
 
 MODULE PROCEDURE contains_point
   SELECT TYPE (refelem)
-  CLASS IS (ReferenceLine_)
-    CALL UtilityDisplay("ERROR:: ReferenceElement_Method@Geometry.F90")
-    CALL UtilityDisplay("          Contains_point()")
-    CALL UtilityDisplay("            No case found for ReferenceLine_")
-    CALL UtilityDisplay("            Program stopped!!")
-    STOP
   CLASS IS (ReferenceTriangle_)
     ans = triangle_contains_point(refelem, xij, x)
-  CLASS IS (ReferenceQuadrangle_)
-    CALL UtilityDisplay("ERROR:: ReferenceElement_Method@Geometry.F90")
-    CALL UtilityDisplay("          Contains_point()")
-    CALL UtilityDisplay("            No case found for Quadrangle_")
-    CALL UtilityDisplay("            Program stopped!!")
-    STOP
   CLASS DEFAULT
-    CALL UtilityDisplay("ERROR:: ReferenceElement_Method@Geometry.F90")
-    CALL UtilityDisplay("          Contains_point()")
-    CALL UtilityDisplay("            No case found")
-    CALL UtilityDisplay("            Program stopped!!")
-    STOP
+    ans = .FALSE.
+#ifdef DEBUG_VER
+    CALL Errormsg(msg="only ReferenceTriangle_ is supported", &
+                  routine="contains_point()", file=__FILE__, &
+                  line=__LINE__, unitno=stderr)
+#endif
   END SELECT
 END PROCEDURE contains_point
 

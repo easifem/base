@@ -49,11 +49,18 @@ PUBLIC :: plane_normal_line_exp_int_3d
 !
 ! `normal` can have any length.
 !
+! The tests for a parallel line and for a line in the plane allow for
+! round-off.
+!
+! Changes:
+!   - 2026-12-11: The tests for a parallel line allow for round-off
+!
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/plane_normal_line_exp_int_3d_test_1.F90)
 ! - [test 2](|base|Geometry/examples/plane_normal_line_exp_int_3d_test_2.F90)
 ! - [test 3](|base|Geometry/examples/plane_normal_line_exp_int_3d_test_3.F90)
+! - [test 4](|base|Geometry/examples/plane_normal_line_exp_int_3d_test_4.F90)
 
 INTERFACE
   MODULE PURE SUBROUTINE plane_normal_line_exp_int_3d(pp, normal, &

@@ -1996,7 +1996,11 @@ END INTERFACE isPyramid
 !
 ! Checks the element type `elemType`.
 ! The serendipity elements are `Triangle9`, `Triangle12`,
-! `Triangle15b` and `Quadrangle8`.
+! `Triangle15b`, `Quadrangle8`, `Hexahedron20`, `Prism15` and
+! `Pyramid13`.
+!
+! Changes:
+!   - 2026-12-11: The 3D serendipity elements are in the list
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` for a serendipity element
@@ -2004,6 +2008,7 @@ END INTERFACE isPyramid
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/IsSerendipityElement_test_1.F90)
+! - [test 2](|base|Geometry/examples/IsSerendipityElement_test_2.F90)
 
 INTERFACE isSerendipityElement
   MODULE PURE FUNCTION isSerendipityElement1(elemType) RESULT(ans)
@@ -2250,30 +2255,7 @@ INTERFACE GetFacetTopology
 END INTERFACE GetFacetTopology
 
 !----------------------------------------------------------------------------
-!                                       LocalNodeCoord@LocalNodeCoordMethods
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-04-11
-! summary: Deprecated routine for the local node coordinates
-!
-! This routine will go away in the near future.
-! It is not part of the generic `LocalNodeCoord`.
-! Use [[LocalNodeCoord]] instead.
-!
-! See also: [[LocalNodeCoord]]
-
-INTERFACE
-  MODULE PURE SUBROUTINE Local_NodeCoord(NodeCoord, elemType)
-    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: NodeCoord(:, :)
-    !! node coordinates of the element
-    INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
-  END SUBROUTINE Local_NodeCoord
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                     LocalNodeCoord@LocalNodeCoordMethods
+!                                     LocalNodeCoord@LocalNodeCoordsMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -2392,8 +2374,12 @@ END INTERFACE ElementQuality
 !
 ! @warning
 ! The routine handles only `ReferenceTriangle_`. For any other element
-! type, it prints an error message and stops the program.
+! type, the result is `.FALSE.`. A debug build also prints an error
+! message.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-11: The routine no longer stops the program
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` if `x` is inside the element
@@ -2401,6 +2387,7 @@ END INTERFACE ElementQuality
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/ContainsPoint_test_1.F90)
+! - [test 2](|base|Geometry/examples/ContainsPoint_test_2.F90)
 
 INTERFACE ContainsPoint
   MODULE FUNCTION contains_point(refelem, xij, x) RESULT(ans)

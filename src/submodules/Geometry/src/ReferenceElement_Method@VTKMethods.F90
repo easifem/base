@@ -30,8 +30,6 @@ USE BaseType, ONLY: TypeTetrahedronNameOpt
 USE BaseType, ONLY: TypeHexahedronNameOpt
 USE BaseType, ONLY: TypePrismNameOpt
 USE BaseType, ONLY: TypePyramidNameOpt
-USE ReferenceElement_Method, ONLY: TotalNodesInElement
-USE ReferenceElement_Method, ONLY: ElementTopology
 
 IMPLICIT NONE
 
@@ -804,7 +802,7 @@ END SUBROUTINE GetVTKElementType_Quadrangle36_
 !
 !----------------------------------------------------------------------------
 
-! quadrangle, order=7, nns=49
+! quadrangle, order=6, nns=49
 PURE SUBROUTINE GetVTKElementType_Quadrangle49_(nptrs, vtk_type, tsize)
   INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
   INTEGER(INT8), INTENT(OUT) :: vtk_type
@@ -837,7 +835,7 @@ END SUBROUTINE GetVTKElementType_Quadrangle49_
 !
 !----------------------------------------------------------------------------
 
-! quadrangle, order=8, nns=64
+! quadrangle, order=7, nns=64
 PURE SUBROUTINE GetVTKElementType_Quadrangle64_(nptrs, vtk_type, tsize)
   INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
   INTEGER(INT8), INTENT(OUT) :: vtk_type
@@ -873,7 +871,7 @@ END SUBROUTINE GetVTKElementType_Quadrangle64_
 !
 !----------------------------------------------------------------------------
 
-! quadrangle, order=9, nns=81
+! quadrangle, order=8, nns=81
 PURE SUBROUTINE GetVTKElementType_Quadrangle81_(nptrs, vtk_type, tsize)
   INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
   INTEGER(INT8), INTENT(OUT) :: vtk_type
@@ -911,7 +909,7 @@ END SUBROUTINE GetVTKElementType_Quadrangle81_
 !
 !----------------------------------------------------------------------------
 
-! quadrangle, order=10, nns=100
+! quadrangle, order=9, nns=100
 PURE SUBROUTINE GetVTKElementType_Quadrangle100_(nptrs, vtk_type, tsize)
   INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
   INTEGER(INT8), INTENT(OUT) :: vtk_type
@@ -951,7 +949,7 @@ END SUBROUTINE GetVTKElementType_Quadrangle100_
 !
 !----------------------------------------------------------------------------
 
-! quadrangle, order=11, nns=121
+! quadrangle, order=10, nns=121
 PURE SUBROUTINE GetVTKElementType_Quadrangle121_(nptrs, vtk_type, tsize)
   INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
   INTEGER(INT8), INTENT(OUT) :: vtk_type
@@ -1262,8 +1260,6 @@ PURE SUBROUTINE GetVTKElementType_Pyramid_(elemType, nptrs, &
   INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
   INTEGER(INT8), INTENT(OUT) :: vtk_type
   INTEGER(I4B), INTENT(OUT) :: tsize
-
-  tsize = TotalNodesInElement(elemType)
 
   SELECT CASE (elemType)
   CASE (TypePyramidNameOpt%pyramid5)
