@@ -55,14 +55,19 @@
 ! Each function documents the sum it computes.
 !
 ! @note
-! The extents of the contracted dimensions must match.
-! The functions do not check this.
+! The extents of the contracted dimensions can differ.
+! Then the sum uses only the indices that both arrays have.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: all functions accept contracted extents that differ
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/Contraction_test_1.F90)
 !   for `r4` and `r1`
+! - [test 17](|base|Utility/examples/Contraction_test_17.F90)
+!   for extents that differ
 MODULE ContractionUtility
 USE GlobalData, ONLY: DFP, I4B, LGT
 IMPLICIT NONE
@@ -81,8 +86,8 @@ PUBLIC :: Contraction
 ! Sums the product of `a1` and `a2` over the last index of `a1`.
 ! The result has the shape of `a1` without its last dimension.
 !
-! `SIZE(a2)` must equal `SIZE(a1, 4)`.
-! The function does not check this.
+! `SIZE(a2)` should equal `SIZE(a1, 4)`.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` rank-3 array
@@ -118,8 +123,8 @@ END INTERFACE Contraction
 ! Sums the product of `a1` and `a2` over the last two indices of `a1`.
 ! The result is a matrix over the first two indices of `a1`.
 !
-! The shape of `a2` must equal the last two dimensions of `a1`.
-! The function does not check this.
+! The shape of `a2` should equal the last two dimensions of `a1`.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` matrix
@@ -155,8 +160,8 @@ END INTERFACE Contraction
 ! Sums the product of `a1` and `a2` over the last three indices of `a1`.
 ! The result is a vector over the first index of `a1`.
 !
-! The shape of `a2` must equal the last three dimensions of `a1`.
-! The function does not check this.
+! The shape of `a2` should equal the last three dimensions of `a1`.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` vector
@@ -191,8 +196,8 @@ END INTERFACE Contraction
 !
 ! Sums the product of `a1` and `a2` over all four indices.
 !
-! `a1` and `a2` must have the same shape.
-! The function does not check this.
+! `a1` and `a2` should have the same shape.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` scalar
@@ -228,8 +233,8 @@ END INTERFACE Contraction
 ! Sums the product of `a1` and `a2` over the last index of `a1`.
 ! The result is a matrix over the first two indices of `a1`.
 !
-! `SIZE(a2)` must equal `SIZE(a1, 3)`.
-! The function does not check this.
+! `SIZE(a2)` should equal `SIZE(a1, 3)`.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` matrix
@@ -265,8 +270,8 @@ END INTERFACE Contraction
 ! Sums the product of `a1` and `a2` over the last two indices of `a1`.
 ! The result is a vector over the first index of `a1`.
 !
-! The shape of `a2` must equal the last two dimensions of `a1`.
-! The function does not check this.
+! The shape of `a2` should equal the last two dimensions of `a1`.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` vector
@@ -301,8 +306,8 @@ END INTERFACE Contraction
 !
 ! Sums the product of `a1` and `a2` over all three indices.
 !
-! `a1` and `a2` must have the same shape.
-! The function does not check this.
+! `a1` and `a2` should have the same shape.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` scalar
@@ -338,8 +343,8 @@ END INTERFACE Contraction
 ! Sums the product of `a1` and `a2` over the first three indices of `a2`.
 ! The result is a vector over the last index of `a2`.
 !
-! The shape of `a1` must equal the first three dimensions of `a2`.
-! The function does not check this.
+! The shape of `a1` should equal the first three dimensions of `a2`.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` vector
@@ -375,8 +380,8 @@ END INTERFACE Contraction
 ! Sums the product of `a1` and `a2` over the second index of `a1`.
 ! This is the matrix-vector product.
 !
-! `SIZE(a2)` must equal `SIZE(a1, 2)`.
-! The function does not check this.
+! `SIZE(a2)` should equal `SIZE(a1, 2)`.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` vector
@@ -412,8 +417,8 @@ END INTERFACE Contraction
 ! Sums the product of `a1` and `a2` over both indices.
 ! This is the Frobenius inner product.
 !
-! `a1` and `a2` must have the same shape.
-! The function does not check this.
+! `a1` and `a2` should have the same shape.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` scalar
@@ -449,8 +454,8 @@ END INTERFACE Contraction
 ! Sums the product of `a1` and `a2` over the first two indices of `a2`.
 ! The result has one entry for each index k.
 !
-! The first two dimensions of `a2` must match the shape of `a1`.
-! The function does not check this.
+! The first two dimensions of `a2` should match the shape of `a1`.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` vector
@@ -486,8 +491,8 @@ END INTERFACE Contraction
 ! Sums the product of `a1` and `a2` over the first two indices of `a2`.
 ! The result has the last two dimensions of `a2`.
 !
-! The first two dimensions of `a2` must match the shape of `a1`.
-! The function does not check this.
+! The first two dimensions of `a2` should match the shape of `a1`.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` matrix
@@ -523,8 +528,8 @@ END INTERFACE Contraction
 ! Sums the product of `a1` and `a2` over their only index.
 ! This is the dot product.
 !
-! `a1` and `a2` must have the same size.
-! The function does not check this.
+! `a1` and `a2` should have the same size.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` scalar
@@ -560,8 +565,8 @@ END INTERFACE Contraction
 ! Sums the product of `a1` and `a2` over the first index of `a2`.
 ! This is the product of a row vector and a matrix.
 !
-! `SIZE(a1)` must equal `SIZE(a2, 1)`.
-! The function does not check this.
+! `SIZE(a1)` should equal `SIZE(a2, 1)`.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` vector
@@ -597,8 +602,8 @@ END INTERFACE Contraction
 ! Sums the product of `a1` and `a2` over the first index of `a2`.
 ! The result has the last two dimensions of `a2`.
 !
-! `SIZE(a1)` must equal `SIZE(a2, 1)`.
-! The function does not check this.
+! `SIZE(a1)` should equal `SIZE(a2, 1)`.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` matrix
@@ -634,8 +639,8 @@ END INTERFACE Contraction
 ! Sums the product of `a1` and `a2` over the first index of `a2`.
 ! The result has the last three dimensions of `a2`.
 !
-! `SIZE(a1)` must equal `SIZE(a2, 1)`.
-! The function does not check this.
+! `SIZE(a1)` should equal `SIZE(a2, 1)`.
+! If not, the sum uses only the indices that both arrays have.
 !
 ! Returns:
 !   `ans` : `REAL(DFP)` rank-3 array

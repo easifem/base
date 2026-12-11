@@ -37,7 +37,8 @@ END PROCEDURE contraction_r4_r1
 MODULE PROCEDURE contraction_r4_r2
 INTEGER(I4B) :: ii
 ans = math%zero
-DO ii = 1, SIZE(a2, 2)
+! sum over the indices that exist in both a1 and a2
+DO ii = 1, MIN(SIZE(a1, 4), SIZE(a2, 2))
   ans = ans + MATMUL(a1(:, :, :, ii), a2(:, ii))
 END DO
 END PROCEDURE contraction_r4_r2
@@ -47,11 +48,15 @@ END PROCEDURE contraction_r4_r2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE contraction_r4_r3
-INTEGER(I4B) :: ii, jj
+INTEGER(I4B) :: ii, jj, n1, n2, n3
+! sum over the indices that exist in both a1 and a2
+n1 = MIN(SIZE(a1, 2), SIZE(a2, 1))
+n2 = MIN(SIZE(a1, 3), SIZE(a2, 2))
+n3 = MIN(SIZE(a1, 4), SIZE(a2, 3))
 ans = math%zero
-DO jj = 1, SIZE(a2, 3)
-  DO ii = 1, SIZE(a2, 2)
-    ans = ans + MATMUL(a1(:, :, ii, jj), a2(:, ii, jj))
+DO jj = 1, n3
+  DO ii = 1, n2
+    ans = ans + MATMUL(a1(:, 1:n1, ii, jj), a2(1:n1, ii, jj))
   END DO
 END DO
 END PROCEDURE contraction_r4_r3
@@ -61,7 +66,11 @@ END PROCEDURE contraction_r4_r3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE contraction_r4_r4
-ans = SUM(a1 * a2)
+INTEGER(I4B) :: n(4)
+! sum over the indices that exist in both a1 and a2
+n = MIN(SHAPE(a1), SHAPE(a2))
+ans = SUM(a1(1:n(1), 1:n(2), 1:n(3), 1:n(4)) &
+          * a2(1:n(1), 1:n(2), 1:n(3), 1:n(4)))
 END PROCEDURE contraction_r4_r4
 
 !----------------------------------------------------------------------------
@@ -77,10 +86,13 @@ END PROCEDURE contraction_r3_r1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE contraction_r3_r2
-INTEGER(I4B) :: ii
+INTEGER(I4B) :: ii, n1, n2
+! sum over the indices that exist in both a1 and a2
+n1 = MIN(SIZE(a1, 2), SIZE(a2, 1))
+n2 = MIN(SIZE(a1, 3), SIZE(a2, 2))
 ans = math%zero
-DO ii = 1, SIZE(a2, 2)
-  ans = ans + MATMUL(a1(:, :, ii), a2(:, ii))
+DO ii = 1, n2
+  ans = ans + MATMUL(a1(:, 1:n1, ii), a2(1:n1, ii))
 END DO
 END PROCEDURE contraction_r3_r2
 
@@ -89,7 +101,10 @@ END PROCEDURE contraction_r3_r2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE contraction_r3_r3
-ans = SUM(a1 * a2)
+INTEGER(I4B) :: n(3)
+! sum over the indices that exist in both a1 and a2
+n = MIN(SHAPE(a1), SHAPE(a2))
+ans = SUM(a1(1:n(1), 1:n(2), 1:n(3)) * a2(1:n(1), 1:n(2), 1:n(3)))
 END PROCEDURE contraction_r3_r3
 
 !----------------------------------------------------------------------------
@@ -108,7 +123,10 @@ END PROCEDURE contraction_r3_r4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE contraction_r2_r1
-ans = MATMUL(a1, a2)
+INTEGER(I4B) :: n
+! sum over the indices that exist in both a1 and a2
+n = MIN(SIZE(a1, 2), SIZE(a2))
+ans = MATMUL(a1(:, 1:n), a2(1:n))
 END PROCEDURE contraction_r2_r1
 
 !----------------------------------------------------------------------------
@@ -116,7 +134,10 @@ END PROCEDURE contraction_r2_r1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE contraction_r2_r2
-ans = SUM(a1 * a2)
+INTEGER(I4B) :: n(2)
+! sum over the indices that exist in both a1 and a2
+n = MIN(SHAPE(a1), SHAPE(a2))
+ans = SUM(a1(1:n(1), 1:n(2)) * a2(1:n(1), 1:n(2)))
 END PROCEDURE contraction_r2_r2
 
 !----------------------------------------------------------------------------
@@ -148,7 +169,10 @@ END PROCEDURE contraction_r2_r4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE contraction_r1_r1
-ans = DOT_PRODUCT(a1, a2)
+INTEGER(I4B) :: n
+! sum over the indices that exist in both a1 and a2
+n = MIN(SIZE(a1), SIZE(a2))
+ans = DOT_PRODUCT(a1(1:n), a2(1:n))
 END PROCEDURE contraction_r1_r1
 
 !----------------------------------------------------------------------------
@@ -156,7 +180,10 @@ END PROCEDURE contraction_r1_r1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE contraction_r1_r2
-ans = MATMUL(a1, a2)
+INTEGER(I4B) :: n
+! sum over the indices that exist in both a1 and a2
+n = MIN(SIZE(a1), SIZE(a2, 1))
+ans = MATMUL(a1(1:n), a2(1:n, :))
 END PROCEDURE contraction_r1_r2
 
 !----------------------------------------------------------------------------
