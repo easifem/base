@@ -41,6 +41,8 @@ PUBLIC :: ConvectiveMatrix_
 !
 ! Exactly one of `term1` and `term2` is `DEL_NONE`.
 ! The other one selects the derivative.
+! In debug builds any other pair stops the program.
+! Release builds do not check the pair.
 !
 ! 1. If `term1` is `DEL_NONE`, the derivative acts on the trial function.
 ! The entry is the integral of `N_I dN_J/dx_k` over the element.
@@ -52,8 +54,9 @@ PUBLIC :: ConvectiveMatrix_
 !
 ! If the derivative is `DEL_X_ALL`, the function stacks the matrices of
 ! all directions in one block matrix.
-! You must then pass `opt`.
+! Then `opt` selects the layout, and the function makes no copies.
 ! With `opt = 1`, it stacks the blocks in rows.
+! This is the default if `opt` is absent.
 ! With any other value, it stacks the blocks in columns.
 !
 ! Otherwise `opt` is the number of copies of the matrix.
@@ -67,6 +70,10 @@ PUBLIC :: ConvectiveMatrix_
 !   with `dN/dx` on the test and `N` on the trial function
 ! - [test 3](|base|ConvectiveMatrix/examples/ConvectiveMatrix_test_3.F90)
 !   with `DEL_X_ALL`
+! - [test 6](|base|ConvectiveMatrix/examples/ConvectiveMatrix_test_6.F90)
+!   with each direction on the test function
+! - [test 7](|base|ConvectiveMatrix/examples/ConvectiveMatrix_test_7.F90)
+!   with `DEL_X_ALL` and no `opt`
 !
 ! See also: [[ConvectiveMatrix_]]
 
@@ -84,7 +91,8 @@ INTERFACE ConvectiveMatrix
     !! derivative on the trial function:
     !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` or `DEL_NONE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! number of diagonal copies, or the stacking mode for `DEL_X_ALL`
+    !! number of diagonal copies (no copies by default), or the stacking
+    !! mode for `DEL_X_ALL` (1 by default)
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! the element matrix
   END FUNCTION ConvectiveMatrix_1
@@ -111,12 +119,14 @@ END INTERFACE ConvectiveMatrix
 ! Examples
 !
 ! - [test 1](|base|ConvectiveMatrix/examples/ConvectiveMatrix__test_1.F90)
+! - [test 6](|base|ConvectiveMatrix/examples/ConvectiveMatrix__test_6.F90)
+!   with positional arguments
 !
 ! See also: [[ConvectiveMatrix_1]]
 
 INTERFACE ConvectiveMatrix_
   MODULE PURE SUBROUTINE ConvectiveMatrix1_(test, trial, term1, &
-      & term2, nrow, ncol, opt, ans)
+      & term2, opt, ans, nrow, ncol)
     CLASS(ElemshapeData_), INTENT(IN) :: test
     !! shape function data of the test functions
     CLASS(ElemshapeData_), INTENT(IN) :: trial
@@ -127,12 +137,13 @@ INTERFACE ConvectiveMatrix_
     INTEGER(I4B), INTENT(IN) :: term2
     !! derivative on the trial function:
     !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` or `DEL_NONE`
-    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns of the matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! number of diagonal copies, or the stacking mode for `DEL_X_ALL`
+    !! number of diagonal copies (no copies by default), or the stacking
+    !! mode for `DEL_X_ALL` (1 by default)
     REAL(DFP), INTENT(inout) :: ans(:, :)
     !! the element matrix
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns of the matrix
   END SUBROUTINE ConvectiveMatrix1_
 END INTERFACE ConvectiveMatrix_
 
@@ -156,8 +167,9 @@ END INTERFACE ConvectiveMatrix_
 ! 2. If `term2` is `DEL_NONE`, the entry is the integral of
 ! `c dN_I/dx_k N_J`.
 !
-! If the derivative is `DEL_X_ALL`, you must pass `opt`.
-! It selects how the function stacks the blocks of all directions.
+! If the derivative is `DEL_X_ALL`, `opt` selects how the function stacks
+! the blocks of all directions.
+! If `opt` is absent, it stacks the blocks in rows.
 ! Otherwise `opt` is the number of diagonal copies.
 !
 ! @note
@@ -189,7 +201,8 @@ INTERFACE ConvectiveMatrix
     !! derivative on the trial function:
     !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` or `DEL_NONE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! number of diagonal copies, or the stacking mode for `DEL_X_ALL`
+    !! number of diagonal copies (no copies by default), or the stacking
+    !! mode for `DEL_X_ALL` (1 by default)
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! the element matrix
   END FUNCTION ConvectiveMatrix_2
@@ -216,6 +229,10 @@ END INTERFACE ConvectiveMatrix
 ! Examples
 !
 ! - [test 2](|base|ConvectiveMatrix/examples/ConvectiveMatrix__test_2.F90)
+! - [test 4](|base|ConvectiveMatrix/examples/ConvectiveMatrix__test_4.F90)
+!   with `DEL_X_ALL` and column blocks
+! - [test 5](|base|ConvectiveMatrix/examples/ConvectiveMatrix__test_5.F90)
+!   with `DEL_X_ALL` on the test function
 !
 ! See also: [[ConvectiveMatrix_2]]
 
@@ -237,7 +254,8 @@ INTERFACE ConvectiveMatrix_
     !! derivative on the trial function:
     !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` or `DEL_NONE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! number of diagonal copies, or the stacking mode for `DEL_X_ALL`
+    !! number of diagonal copies (no copies by default), or the stacking
+    !! mode for `DEL_X_ALL` (1 by default)
     REAL(DFP), INTENT(inout) :: ans(:, :)
     !! the element matrix
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
@@ -261,9 +279,14 @@ END INTERFACE ConvectiveMatrix_
 !
 ! 1. If `term1` is `DEL_NONE`, the entry is the integral of
 ! `N_I (c . grad N_J)`.
-! 2. Otherwise the entry is the integral of `(c . grad N_I) N_J`.
+! 2. If `term2` is `DEL_NONE`, the entry is the integral of
+! `(c . grad N_I) N_J`.
 !
-! In both cases `term2` is not used.
+! The term that is not `DEL_NONE` must be `DEL_X`, `DEL_Y`, `DEL_Z` or
+! `DEL_X_ALL`.
+! All four give the same matrix.
+! In debug builds any other pair of terms stops the program.
+!
 ! If `opt` is present, it is the number of diagonal copies of the matrix.
 !
 ! Examples
@@ -287,7 +310,7 @@ INTERFACE ConvectiveMatrix
     !! `DEL_NONE` puts the derivative on the trial function.
     !! Any other value puts it on the test function.
     INTEGER(I4B), INTENT(IN) :: term2
-    !! not used
+    !! `DEL_NONE` if and only if `term1` is not `DEL_NONE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! number of diagonal copies
     REAL(DFP), ALLOCATABLE :: ans(:, :)
@@ -334,7 +357,7 @@ INTERFACE ConvectiveMatrix_
     !! `DEL_NONE` puts the derivative on the trial function.
     !! Any other value puts it on the test function.
     INTEGER(I4B), INTENT(IN) :: term2
-    !! not used
+    !! `DEL_NONE` if and only if `term1` is not `DEL_NONE`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! number of diagonal copies
     REAL(DFP), INTENT(inout) :: ans(:, :)
