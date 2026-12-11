@@ -30,6 +30,15 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE refPoint_Initiate
+#ifdef DEBUG_VER
+IF (PRESENT(XiJ)) THEN
+  IF (ANY(SHAPE(XiJ) .NE. [3, 1])) THEN
+    ERROR STOP "ReferencePoint_Method@Methods.F90:refPoint_Initiate: "// &
+      "shape of XiJ should be [3, 1]"
+  END IF
+END IF
+#endif
+
 CALL Reallocate(obj%XiJ, 3, 1)
 IF (PRESENT(XiJ)) THEN
   obj%XiJ = XiJ

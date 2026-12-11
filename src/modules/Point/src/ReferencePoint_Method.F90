@@ -52,6 +52,7 @@ PUBLIC :: TotalNodesInElement_Point
 !
 ! @note
 ! `XiJ` must have shape `[3, 1]`, that is, the x, y and z coordinates.
+! A debug build stops with an error for any other shape.
 ! @endnote
 !
 ! Examples
@@ -87,6 +88,7 @@ END INTERFACE Initiate
 !
 ! @note
 ! `XiJ` must have shape `[3, 1]`, that is, the x, y and z coordinates.
+! A debug build stops with an error for any other shape.
 ! @endnote
 !
 ! Examples
@@ -122,6 +124,7 @@ END INTERFACE ReferencePoint
 !
 ! @note
 ! `XiJ` must have shape `[3, 1]`, that is, the x, y and z coordinates.
+! A debug build stops with an error for any other shape.
 ! @endnote
 !
 ! Examples
