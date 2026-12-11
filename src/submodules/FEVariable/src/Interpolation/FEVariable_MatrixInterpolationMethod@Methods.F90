@@ -558,13 +558,19 @@ CASE (TypeFEVariableOpt%space)
     spaceIndx=spaceIndx, timeIndx=timeIndx, scale=scale, &
     addContribution=addContribution, ans=ans, nrow=nrow, ncol=ncol)
 
-CASE (TypeFEVariableOpt%time)
-
 CASE (TypeFEVariableOpt%spacetime)
   CALL GetInterpolation_( &
     obj=obj, RANK=RANK, vartype=TypeFEVariableSpaceTime, N=N, nns=nns, &
     spaceIndx=spaceIndx, timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
     addContribution=addContribution, ans=ans, nrow=nrow, ncol=ncol)
+
+CASE DEFAULT
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  ERROR STOP "FEVariable GetInterpolation_: vartype is not supported"
+#endif
+  nrow = 0
+  ncol = 0
 END SELECT
 END PROCEDURE MatrixGetInterpolation_3
 

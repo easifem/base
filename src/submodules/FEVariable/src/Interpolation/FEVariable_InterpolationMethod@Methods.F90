@@ -30,11 +30,45 @@ IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
+!                                                           CheckRankVarType
+!----------------------------------------------------------------------------
+
+#ifdef DEBUG_VER
+PURE SUBROUTINE CheckRankVarType(obj)
+  CLASS(FEVariable_), INTENT(IN) :: obj
+  !! finite element variable to interpolate
+
+  ! the routine is PURE, so it cannot call ErrorMsg
+  SELECT CASE (obj%rank)
+  CASE (TypeFEVariableOpt%scalar, TypeFEVariableOpt%vector, &
+        TypeFEVariableOpt%matrix)
+    ! supported rank
+
+  CASE DEFAULT
+    ERROR STOP "FEVariable GetInterpolation_: unknown rank"
+  END SELECT
+
+  SELECT CASE (obj%vartype)
+  CASE (TypeFEVariableOpt%constant, TypeFEVariableOpt%space, &
+        TypeFEVariableOpt%spacetime)
+    ! supported variable type
+
+  CASE DEFAULT
+    ERROR STOP "FEVariable GetInterpolation_: vartype is not supported"
+  END SELECT
+END SUBROUTINE CheckRankVarType
+#endif
+
+!----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FEVariableGetInterpolation_1
 INTEGER(I4B) :: timeIndx
+
+#ifdef DEBUG_VER
+CALL CheckRankVarType(obj=obj)
+#endif
 
 timeIndx = 1
 
@@ -110,6 +144,10 @@ END PROCEDURE FEVariableGetInterpolation_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FEVariableGetInterpolation_2
+#ifdef DEBUG_VER
+CALL CheckRankVarType(obj=obj)
+#endif
+
 ! if val is a nodal variable then interpolate
 SELECT CASE (obj%rank)
 

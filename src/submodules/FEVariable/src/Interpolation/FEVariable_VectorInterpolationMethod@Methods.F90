@@ -524,17 +524,18 @@ CASE (TypeFEVariableOpt%space)
     spaceIndx=spaceIndx, timeIndx=timeIndx, scale=scale, ans=ans, &
     tsize=tsize, addContribution=addContribution)
 
-CASE (TypeFEVariableOpt%time)
-  ! CALL GetInterpolation_( &
-  !   obj=obj, rank=rank, vartype=TypeFEVariableTime, N=N, nns=nns, &
-  !   spaceIndx=spaceIndx, timeIndx=timeIndx, scale=scale, ans=ans, &
-  !   tsize=tsize, addContribution=addContribution)
-
 CASE (TypeFEVariableOpt%spacetime)
   CALL GetInterpolation_( &
     obj=obj, rank=rank, vartype=TypeFEVariableSpaceTime, N=N, nns=nns, &
     spaceIndx=spaceIndx, timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
     ans=ans, tsize=tsize, addContribution=addContribution)
+
+CASE DEFAULT
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  ERROR STOP "FEVariable GetInterpolation_: vartype is not supported"
+#endif
+  tsize = 0
 
 END SELECT
 END PROCEDURE VectorGetInterpolation_3

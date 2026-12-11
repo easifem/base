@@ -63,8 +63,13 @@ PUBLIC :: GetInterpolation_
 ! Otherwise the new values are added to them.
 !
 ! @note
-! A time variable is not supported. Then `ans` is left unchanged.
+! A time variable is not supported. A debug build stops with an error. A
+! release build leaves `ans` unchanged.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unsupported rank or variable type stops a debug
+!     build
 !
 ! Examples
 !
@@ -123,8 +128,13 @@ END INTERFACE GetInterpolation_
 ! `timeIndx` are replaced. Otherwise the new values are added to them.
 !
 ! @note
-! A time variable is not supported. Then `ans` is left unchanged.
+! A time variable is not supported. A debug build stops with an error. A
+! release build leaves `ans` unchanged.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unsupported rank or variable type stops a debug
+!     build
 !
 ! Examples
 !

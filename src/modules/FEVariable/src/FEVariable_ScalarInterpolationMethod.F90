@@ -571,10 +571,15 @@ END INTERFACE GetInterpolation_
 ! 2. A space variable uses `spaceIndx` and `N`.
 ! 3. A space-time variable uses `spaceIndx`, `timeIndx`, `N` and `T`.
 !
-! A time variable is not supported.
-! For it, the routine does nothing and leaves `ans` unchanged.
-!
 ! If `addContribution` is false, the routine sets `ans` to zero first.
+!
+! @note
+! A time variable is not supported. A debug build stops with an error. A
+! release build leaves `ans` unchanged.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unsupported variable type stops a debug build
 !
 ! Examples
 !

@@ -587,9 +587,13 @@ END INTERFACE GetInterpolation_
 ! 3. Space-time variable: `VectorSpaceTimeGetInterpolation_3`.
 !
 ! @note
-! A time variable is not supported. For it, `ans` and `tsize` are not
-! set.
+! A time variable is not supported. A debug build stops with an error. A
+! release build leaves `ans` unchanged and sets `tsize` to 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unsupported variable type stops a debug build, or
+!     gives `tsize = 0`
 !
 ! Examples
 !

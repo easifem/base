@@ -678,9 +678,13 @@ END INTERFACE GetInterpolation_
 ! 3. A space-time `obj` follows [[MatrixSpaceTimeGetInterpolation_3]].
 !
 ! @note
-! A time variable does nothing.
-! `ans`, `nrow` and `ncol` stay unchanged.
+! A time variable is not supported. A debug build stops with an error. A
+! release build leaves `ans` unchanged and sets `nrow` and `ncol` to 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unsupported variable type stops a debug build, or
+!     gives `nrow = 0` and `ncol = 0`
 !
 ! Examples
 !
