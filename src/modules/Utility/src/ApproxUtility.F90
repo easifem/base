@@ -729,8 +729,13 @@ END INTERFACE OPERATOR(/=)
 ! @warning
 ! The integer and real procedures do not check `c`. A string that is
 ! not a valid number stops the program with a run-time read error.
-! Use [[isNumeric]] to check a string of digits first.
+! If `c` can be wrong, call [[CharToNumber]] with the argument `stat`.
 ! @endwarning
+!
+! @note
+! A blank string gives 0, and blanks inside the number have no effect.
+! For example, `"1 2"` gives 12.
+! @endnote
 !
 ! Examples
 !
@@ -799,9 +804,16 @@ END INTERFACE
 ! the same rules.
 ! Use it when a call reads better than an assignment.
 !
+! @warning
+! Without the argument `stat`, a string that is not a valid number can
+! stop the program. Pass `stat` to detect wrong input.
+! @endwarning
+!
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/CharToNumber_test_1.F90)
+! - [test 2](|base|Utility/examples/CharToNumber_test_2.F90)
+!   with `stat`
 !
 ! See also: [[ASSIGNMENT(=)]]
 
@@ -809,6 +821,91 @@ INTERFACE CharToNumber
   MODULE PROCEDURE assign_char_to_int8, assign_char_to_Int16, &
     assign_char_to_Int32, assign_char_to_Int64, &
     assign_char_to_Real32, assign_char_to_Real64, assign_char_to_bool
+END INTERFACE CharToNumber
+
+!----------------------------------------------------------------------------
+!                                                 CharToNumber@ApproxMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Converts a string to a number and reports wrong input
+!
+! This subroutine reads the number in `c` and never stops the program.
+! It sets `stat` to 0 if `c` holds a valid number.
+! Otherwise it sets `stat` to a nonzero value and the number to 0.
+!
+! The string `c` may have leading or trailing blanks.
+! The following strings are wrong input.
+!
+! - An empty or blank string.
+! - A string that is not a number, such as `"abc"`.
+! - A string with a blank or a comma inside, such as `"1 2"`.
+! - A number out of range, such as `"300"` for `INT8`.
+!
+! The target is `INT8`, `INT16`, `INT32`, `INT64`, `REAL32` or `REAL64`.
+! The procedures are elemental.
+!
+! Examples
+!
+! - [test 2](|base|Utility/examples/CharToNumber_test_2.F90)
+!
+! See also: [[ASSIGNMENT(=)]], [[isNumeric]]
+
+INTERFACE CharToNumber
+  MODULE PURE ELEMENTAL SUBROUTINE CharToNumber1(i, c, stat)
+    INTEGER(INT8), INTENT(OUT) :: i
+    !! integer that receives the value, 0 if `c` is wrong
+    CHARACTER(*), INTENT(IN) :: c
+    !! string that holds the number
+    INTEGER(I4B), INTENT(OUT) :: stat
+    !! 0 if `c` is a valid number, otherwise nonzero
+  END SUBROUTINE CharToNumber1
+
+  MODULE PURE ELEMENTAL SUBROUTINE CharToNumber2(i, c, stat)
+    INTEGER(INT16), INTENT(OUT) :: i
+    !! integer that receives the value, 0 if `c` is wrong
+    CHARACTER(*), INTENT(IN) :: c
+    !! string that holds the number
+    INTEGER(I4B), INTENT(OUT) :: stat
+    !! 0 if `c` is a valid number, otherwise nonzero
+  END SUBROUTINE CharToNumber2
+
+  MODULE PURE ELEMENTAL SUBROUTINE CharToNumber3(i, c, stat)
+    INTEGER(INT32), INTENT(OUT) :: i
+    !! integer that receives the value, 0 if `c` is wrong
+    CHARACTER(*), INTENT(IN) :: c
+    !! string that holds the number
+    INTEGER(I4B), INTENT(OUT) :: stat
+    !! 0 if `c` is a valid number, otherwise nonzero
+  END SUBROUTINE CharToNumber3
+
+  MODULE PURE ELEMENTAL SUBROUTINE CharToNumber4(i, c, stat)
+    INTEGER(INT64), INTENT(OUT) :: i
+    !! integer that receives the value, 0 if `c` is wrong
+    CHARACTER(*), INTENT(IN) :: c
+    !! string that holds the number
+    INTEGER(I4B), INTENT(OUT) :: stat
+    !! 0 if `c` is a valid number, otherwise nonzero
+  END SUBROUTINE CharToNumber4
+
+  MODULE PURE ELEMENTAL SUBROUTINE CharToNumber5(s, c, stat)
+    REAL(REAL32), INTENT(OUT) :: s
+    !! real that receives the value, 0 if `c` is wrong
+    CHARACTER(*), INTENT(IN) :: c
+    !! string that holds the number
+    INTEGER(I4B), INTENT(OUT) :: stat
+    !! 0 if `c` is a valid number, otherwise nonzero
+  END SUBROUTINE CharToNumber5
+
+  MODULE PURE ELEMENTAL SUBROUTINE CharToNumber6(s, c, stat)
+    REAL(REAL64), INTENT(OUT) :: s
+    !! real that receives the value, 0 if `c` is wrong
+    CHARACTER(*), INTENT(IN) :: c
+    !! string that holds the number
+    INTEGER(I4B), INTENT(OUT) :: stat
+    !! 0 if `c` is a valid number, otherwise nonzero
+  END SUBROUTINE CharToNumber6
 END INTERFACE CharToNumber
 
 !----------------------------------------------------------------------------
