@@ -810,7 +810,12 @@ PUBLIC :: OPERATOR( .CONTAINS. )
 ! Then it prints the data kind, the key and the value.
 ! The data kind is `Rank0`, `Rank1` or `Rank2`.
 ! If the value is not allocated, it prints only the data kind and the key.
+! If the key is not set, it prints an empty key.
 ! The generic name is `Display`.
+!
+! Examples
+!
+! - [test 1](|base|KeyValue/examples/Equal_test_1.F90)
 !
 ! See also: [[mp_display]]
 
@@ -866,12 +871,14 @@ PUBLIC :: Display
 ! summary: Tests if the key of a [[KeyValue_]] equals a character string
 !
 ! Returns `.TRUE.` if `obj%Key` equals `Key`.
+! It returns `.FALSE.` if a key is not set.
 ! The function is elemental, so `obj` can be an array.
 ! It is called with the operator `obj .EQ. Key`.
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/IndexOf_test_1.F90)
+! - [test 2](|base|KeyValue/examples/Equal_test_1.F90)
 !
 ! See also: [[KeyValue_Method:Equal2]]
 
@@ -895,6 +902,7 @@ END INTERFACE
 ! summary: Tests if a character string equals the key of a [[KeyValue_]]
 !
 ! Returns `.TRUE.` if `obj%Key` equals `Key`.
+! It returns `.FALSE.` if a key is not set.
 ! The function is elemental, so `obj` can be an array.
 ! It is called with the operator `Key .EQ. obj`.
 !
@@ -920,6 +928,7 @@ END INTERFACE
 ! summary: Tests if the key of a [[KeyValue_]] equals a `String`
 !
 ! Returns `.TRUE.` if `obj%Key` equals `Key`.
+! It returns `.FALSE.` if a key is not set.
 ! The function is elemental, so `obj` can be an array.
 ! It is called with the operator `obj .EQ. Key`.
 !
@@ -945,6 +954,7 @@ END INTERFACE
 ! summary: Tests if a `String` equals the key of a [[KeyValue_]]
 !
 ! Returns `.TRUE.` if `obj%Key` equals `Key`.
+! It returns `.FALSE.` if a key is not set.
 ! The function is elemental, so `obj` can be an array.
 ! It is called with the operator `Key .EQ. obj`.
 !

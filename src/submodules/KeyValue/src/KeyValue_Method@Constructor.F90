@@ -279,10 +279,10 @@ MODULE PROCEDURE keyvalue_display
 
   IF( LEN_TRIM( msg ) .NE.  0 ) CALL Display( msg, I )
   IF( ALLOCATED( obj%Value ) ) THEN
-    CALL Display( obj%Value, &
-      & s // " :: " // TRIM( obj%Key%Raw ) // " :: ", UnitNo = I )
+    CALL Display(obj%Value, &
+                 s//" :: "//TRIM(obj%Key%chars())//" :: ", UnitNo=I)
   ELSE
-    CALL Display(  s // " :: " // TRIM( obj%Key%Raw ) // " :: ", UnitNo = I )
+    CALL Display(s//" :: "//TRIM(obj%Key%chars())//" :: ", UnitNo=I)
   END IF
 END PROCEDURE keyvalue_display
 
@@ -309,7 +309,9 @@ END PROCEDURE mp_display
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Equal1
-  Ans = obj%Key .EQ. String( Key )
+  Ans = .FALSE.
+  IF (.NOT. ALLOCATED(obj%Key%raw)) RETURN
+  Ans = obj%Key .EQ. String(Key)
 END PROCEDURE Equal1
 
 !----------------------------------------------------------------------------
@@ -317,7 +319,9 @@ END PROCEDURE Equal1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Equal2
-  Ans = obj%Key .EQ. String( Key )
+  Ans = .FALSE.
+  IF (.NOT. ALLOCATED(obj%Key%raw)) RETURN
+  Ans = obj%Key .EQ. String(Key)
 END PROCEDURE Equal2
 
 !----------------------------------------------------------------------------
@@ -325,6 +329,9 @@ END PROCEDURE Equal2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Equal3
+  Ans = .FALSE.
+  IF (.NOT. ALLOCATED(obj%Key%raw)) RETURN
+  IF (.NOT. ALLOCATED(Key%raw)) RETURN
   Ans = obj%Key .EQ. Key
 END PROCEDURE Equal3
 
@@ -333,6 +340,9 @@ END PROCEDURE Equal3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Equal4
+  Ans = .FALSE.
+  IF (.NOT. ALLOCATED(obj%Key%raw)) RETURN
+  IF (.NOT. ALLOCATED(Key%raw)) RETURN
   Ans = obj%Key .EQ. Key
 END PROCEDURE Equal4
 
