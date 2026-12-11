@@ -216,15 +216,20 @@ END INTERFACE
 ! The routine can also return the element type and node count of each face.
 !
 ! The number of cells is always 1.
-! For a point or a line, the number of edges is 0 and the number of faces
-! is 2.
+! For a line, the number of edges is 0 and the number of faces is 2.
+! For a point, the number of edges and faces is 0. The routine leaves the
+! connectivity and face arrays unchanged.
 !
 ! If `elemType` is not a valid element type, the routine sets the
 ! other outputs to 0.
 !
+! Changes:
+!   - 2026-12-11: A point has no faces
+!
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/RefElemGetGeoParam_test_1.F90)
+! - [test 2](|base|Geometry/examples/RefElemGetGeoParam_test_2.F90)
 !
 ! See also: [[GetTotalNodes1]], [[GetTotalEdges1]],
 ! [[GetEdgeConnectivity1]], [[GetFaceConnectivity1]],
@@ -553,7 +558,10 @@ END INTERFACE GetTotalNodes
 !
 ! Returns the number of faces of the element type `elemType`.
 ! A face of a volume element is a surface. A face of a surface element
-! is an edge. A point or a line has 2 faces.
+! is an edge. A line has 2 faces, its end points. A point has no faces.
+!
+! Changes:
+!   - 2026-12-11: A point has no faces
 !
 ! Returns:
 !   ans : INTEGER(I4B) - total number of faces
@@ -561,6 +569,7 @@ END INTERFACE GetTotalNodes
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetTotalFaces_test_1.F90)
+! - [test 2](|base|Geometry/examples/GetTotalFaces_test_2.F90)
 !
 ! See also: [[RefElemGetGeoParam1]]
 
@@ -2396,7 +2405,11 @@ END INTERFACE ContainsPoint
 ! Returns the number of nodes, edges, faces and cells of an element.
 ! The result is an array of size 4, in this order.
 ! For a 2D element, the number of faces is 1 and the number of cells is 0.
+! A point has 1 node and nothing else.
 ! If `elemType` is not a known element type, all four values are 0.
+!
+! Changes:
+!   - 2026-12-11: A point has no edges
 !
 ! Returns:
 !   ans : INTEGER(I4B) - `[nodes, edges, faces, cells]`
@@ -2404,6 +2417,7 @@ END INTERFACE ContainsPoint
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/TotalEntities_test_1.F90)
+! - [test 2](|base|Geometry/examples/TotalEntities_test_2.F90)
 
 INTERFACE TotalEntities
   MODULE PURE FUNCTION refelem_TotalEntities(elemType) RESULT(ans)

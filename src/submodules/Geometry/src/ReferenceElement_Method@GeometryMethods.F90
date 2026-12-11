@@ -251,7 +251,19 @@ MODULE PROCEDURE RefElemGetGeoParam1
 
   SELECT CASE (topo)
 
-  CASE (TypeElemNameOpt%point, TypeElemNameOpt%line)
+  CASE (TypeElemNameOpt%point)
+    ! A point has no edges and no faces, so the arrays are not touched
+
+    isok = PRESENT(tNodes)
+    IF (isok) tNodes = 1_I4B
+
+    isok = PRESENT(tEdges)
+    IF (isok) tEdges = 0_I4B
+
+    isok = PRESENT(tFaces)
+    IF (isok) tFaces = 0_I4B
+
+  CASE (TypeElemNameOpt%line)
 
     isok = PRESENT(tNodes)
     IF (isok) tNodes = TotalNodesInElement_Line(elemType)
@@ -813,7 +825,11 @@ MODULE PROCEDURE refelem_TotalEntities
   topo = refelem_ElementTopology1(elemType)
 
   SELECT CASE (topo)
-  CASE (TypeElemNameOpt%point, TypeElemNameOpt%line)
+  CASE (TypeElemNameOpt%point)
+
+    ans = [1_I4B, 0_I4B, 0_I4B, 0_I4B]
+
+  CASE (TypeElemNameOpt%line)
 
     ans = TotalEntities_Line(elemType)
 
