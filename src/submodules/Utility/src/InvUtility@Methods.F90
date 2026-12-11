@@ -157,7 +157,8 @@ END PROCEDURE Inv_2D
 !----------------------------------------------------------------------------
 
 ! Inverse of a matrix with entries scaled by Inv_2D. A singular matrix
-! gives zero.
+! gives zero. A and invA have the same shape: Inv_2D handles an invA that
+! is larger than A.
 
 PURE SUBROUTINE inv_scaled(A, invA)
 REAL(DFP), INTENT(IN) :: A(:, :)

@@ -172,10 +172,12 @@ END INTERFACE DET
 ! @endnote
 !
 ! @note
-! Allocate `invA` with the same shape as `A` before the call.
+! Allocate `invA` before the call. It can be larger than `A`. Let `n` be
+! `SIZE(A, 1)`. The routine writes only `invA(1:n, 1:n)`.
 ! @endnote
 !
 ! Changes:
+!   - 2026-12-12: `invA` can be larger than `A` for all sizes.
 !   - 2026-12-12: The test for a singular matrix ignores the scale of
 !     `A`. Regular matrices with small entries no longer give zero.
 !
@@ -195,13 +197,15 @@ END INTERFACE DET
 !   sizes above 4
 ! - [test 5](|base|Utility/examples/Inv_test_5.F90)
 !   small entries and badly scaled rows or columns
+! - [test 6](|base|Utility/examples/Inv_test_6.F90)
+!   `invA` larger than `A`
 !
 ! See also: [[InvUtility:det_2D]]
 
 INTERFACE INV
   MODULE PURE SUBROUTINE Inv_2D(invA, A)
     REAL(DFP), INTENT(INOUT) :: invA(:, :)
-    !! inverse of `A`, `SHAPE(invA) = SHAPE(A)`
+    !! inverse of `A`, at least as large as `A`
     REAL(DFP), INTENT(IN) :: A(:, :)
     !! square matrix, `SIZE(A, 1) = SIZE(A, 2)`
   END SUBROUTINE Inv_2D
@@ -222,8 +226,8 @@ END INTERFACE INV
 ! so the same rules apply. A singular matrix gives a zero slice.
 !
 ! @note
-! Each matrix `A(:, :, k)` must be square. Allocate `invA` with the
-! same shape as `A` before the call.
+! Each matrix `A(:, :, k)` must be square. Allocate `invA` before the
+! call. It can be larger than `A`.
 ! @endnote
 !
 ! Formula:
@@ -240,7 +244,7 @@ END INTERFACE INV
 INTERFACE INV
   MODULE PURE SUBROUTINE Inv_3D(invA, A)
     REAL(DFP), INTENT(INOUT) :: invA(:, :, :)
-    !! inverses, `SHAPE(invA) = SHAPE(A)`
+    !! inverses, at least as large as `A`
     REAL(DFP), INTENT(IN) :: A(:, :, :)
     !! batch of square matrices, `SIZE(A, 1) = SIZE(A, 2)`
     !! the last index is the batch index
