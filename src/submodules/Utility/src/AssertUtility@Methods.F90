@@ -82,9 +82,17 @@ END PROCEDURE assert_eq4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE assert_eqn
-ans = nn(1)
+ans = 0
+IF (SIZE(nn) .GT. 0) ans = nn(1)
 
 #ifdef DEBUG_VER
+IF (SIZE(nn) .EQ. 0) THEN
+  CALL ErrorMsg( &
+    file=__FILE__, routine="assert_eqn()", line=__LINE__, &
+    msg=string//": nn is empty")
+  ERROR STOP
+END IF
+
 IF (.NOT. ALL(nn(2:) == nn(1))) THEN
   CALL ErrorMsg( &
     file=__FILE__, routine="assert_eqn()", line=__LINE__, &
@@ -184,6 +192,8 @@ END PROCEDURE assert_4
 
 MODULE PROCEDURE assert_n
 #ifdef DEBUG_VER
+IF (SIZE(nn) .EQ. 0) RETURN
+
 IF (.NOT. ALL(nn(2:) == nn(1))) THEN
   CALL ErrorMsg(file=file, routine=routine, line=line, msg=msg)
   ERROR STOP

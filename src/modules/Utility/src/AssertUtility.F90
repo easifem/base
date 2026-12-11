@@ -176,12 +176,14 @@ END INTERFACE ASSERT_EQ
 ! @endnote
 !
 ! @warning
-! `nn` must have at least one entry.
+! `nn` must have at least one entry. If `nn` is empty, a debug build
+! prints an error message and stops. A release build returns 0.
 ! @endwarning
 !
 ! Changes:
 !   - 2026-12-12: `ans` is also set in release builds on a mismatch
 !   - 2026-12-12: The error message contains `string`
+!   - 2026-12-12: An empty `nn` is an error
 !
 ! Returns:
 !   ans : INTEGER(I4B) - the common value `nn(1)`
@@ -189,6 +191,8 @@ END INTERFACE ASSERT_EQ
 ! Examples
 !
 ! - [test 4](|base|Utility/examples/Assert_Eq_test_4.F90)
+! - [test 8](|base|Utility/examples/Assert_Eq_test_8.F90)
+!   empty vector
 !
 ! See also: [[assert_eq2]], [[assert_eq3]], [[assert_eq4]]
 INTERFACE ASSERT_EQ
@@ -445,18 +449,23 @@ END INTERFACE ASSERT
 ! @endnote
 !
 ! @note
-! `nn` must have at least one entry.
+! An empty `nn` passes the check.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `nn` can be empty
 !
 ! Examples
 !
 ! - [test 5](|base|Utility/examples/Assert_test_5.F90)
+! - [test 9](|base|Utility/examples/Assert_test_9.F90)
+!   empty vector
 !
 ! See also: [[assert_2]], [[assert_3]], [[assert_4]]
 INTERFACE ASSERT
   MODULE SUBROUTINE assert_n(nn, msg, file, line, routine)
     INTEGER(I4B), DIMENSION(:), INTENT(IN) :: nn
-    !! integers to compare, `SIZE(nn) >= 1`
+    !! integers to compare, can be empty
     INTEGER(I4B), INTENT(IN) :: line
     !! line number of the call, usually `__LINE__`
     CHARACTER(*), INTENT(IN) :: msg, file, routine
