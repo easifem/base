@@ -104,6 +104,13 @@ END PROCEDURE obj_Sqrt_
 MODULE PROCEDURE obj_norm2
 LOGICAL(LGT) :: isNodal
 
+#ifdef DEBUG_VER
+! the routine is PURE, so it cannot call ErrorMsg
+IF (obj%rank .NE. varopt%vector) THEN
+  ERROR STOP "FEVariable NORM2: obj must be a vector"
+END IF
+#endif
+
 isNodal = obj%defineon .EQ. varopt%nodal
 
 SELECT CASE (obj%vartype)
@@ -155,6 +162,13 @@ CASE (varopt%spacetime)
           vartype=TypeFEVariableSpaceTime)
   END IF
 
+CASE DEFAULT
+
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  ERROR STOP "FEVariable NORM2: unknown variable type"
+#endif
+
 END SELECT
 
 CALL Norm2_(obj=obj, ans=ans)
@@ -166,6 +180,13 @@ END PROCEDURE obj_norm2
 
 MODULE PROCEDURE obj_norm2_
 INTEGER(I4B) :: ii, jj, a, b
+
+#ifdef DEBUG_VER
+! the routine is PURE, so it cannot call ErrorMsg
+IF (obj%rank .NE. varopt%vector) THEN
+  ERROR STOP "FEVariable NORM2_: obj must be a vector"
+END IF
+#endif
 
 SELECT CASE (obj%vartype)
 
@@ -209,6 +230,14 @@ CASE (varopt%spacetime)
       ans%val(FortranIndex(ii, jj, ans%s(1), ans%s(2))) = NORM2(obj%val(a:b))
     END DO
   END DO
+
+CASE DEFAULT
+
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  ERROR STOP "FEVariable NORM2_: unknown variable type"
+#endif
+
 END SELECT
 END PROCEDURE obj_norm2_
 
