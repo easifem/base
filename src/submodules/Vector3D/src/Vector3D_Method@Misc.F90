@@ -110,6 +110,12 @@ END PROCEDURE Norm2_obj
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE get_UnitVector
+#ifdef DEBUG_VER
+  IF (ALL(obj%val .EQ. 0.0_DFP)) THEN
+    ERROR STOP "[ARG ERROR] :: get_unitVector - obj is a zero vector"
+  END IF
+#endif
+
   Ans = obj%Val / NORM2( obj%Val )
 END PROCEDURE get_UnitVector
 
@@ -118,6 +124,16 @@ END PROCEDURE get_UnitVector
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE get_angle
+#ifdef DEBUG_VER
+  IF (ALL(u%val .EQ. 0.0_DFP)) THEN
+    ERROR STOP "[ARG ERROR] :: get_angle - u is a zero vector"
+  END IF
+
+  IF (ALL(v%val .EQ. 0.0_DFP)) THEN
+    ERROR STOP "[ARG ERROR] :: get_angle - v is a zero vector"
+  END IF
+#endif
+
   ! ACOS of the cosine is not used, because rounding can make the cosine
   ! larger than 1, and ACOS is not accurate near 0 and pi
   Ans = ATAN2(NORM2(Vector_Product(u%val, v%val)), &
@@ -129,6 +145,12 @@ END PROCEDURE get_angle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE get_projection_vector_obj
+#ifdef DEBUG_VER
+  IF (ALL(v%val .EQ. 0.0_DFP)) THEN
+    ERROR STOP "[ARG ERROR] :: get_projection_vector_obj - v is a zero vector"
+  END IF
+#endif
+
   Ans = (DOT_PRODUCT( u, v ) / DOT_PRODUCT( v, v )) * v%val
 END PROCEDURE get_projection_vector_obj
 
@@ -137,6 +159,12 @@ END PROCEDURE get_projection_vector_obj
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getNormal_Vector
+#ifdef DEBUG_VER
+  IF (ALL(v%val .EQ. 0.0_DFP)) THEN
+    ERROR STOP "[ARG ERROR] :: getNormal_Vector - v is a zero vector"
+  END IF
+#endif
+
   Ans = u%val - (DOT_PRODUCT( u, v ) / DOT_PRODUCT( v, v )) * v%val
 END PROCEDURE getNormal_Vector
 
@@ -145,6 +173,12 @@ END PROCEDURE getNormal_Vector
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE get_projection_obj
+#ifdef DEBUG_VER
+  IF (ALL(v%val .EQ. 0.0_DFP)) THEN
+    ERROR STOP "[ARG ERROR] :: get_projection_obj - v is a zero vector"
+  END IF
+#endif
+
   Ans = DOT_PRODUCT( u, v ) / NORM2( v )
 END PROCEDURE get_projection_obj
 

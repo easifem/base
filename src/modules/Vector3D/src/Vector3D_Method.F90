@@ -975,7 +975,11 @@ PUBLIC :: Norm2
 !
 ! @note
 ! `obj` must not be the zero vector.
+! A debug build stops the program with `ERROR STOP` in this case.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: A debug build checks for a zero vector
 !
 ! Returns:
 !   Ans : [[Vector3D_]] - unit vector
@@ -1031,11 +1035,13 @@ PUBLIC :: OPERATOR(.HAT.)
 !
 ! @note
 ! Neither `u` nor `v` may be the zero vector.
+! A debug build stops the program with `ERROR STOP` in this case.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: The result is accurate near 0 and pi and never `NaN`
 !     for parallel vectors
+!   - 2026-12-11: A debug build checks for a zero vector
 !
 ! Returns:
 !   Ans : REAL(DFP) - angle in radians
@@ -1087,6 +1093,14 @@ PUBLIC :: Angle
 !
 ! This function is available as `ProjectionVector`,
 ! `OPERATOR(.ProjectionVector.)` and `OPERATOR(.Parallel.)`.
+!
+! @note
+! `v` must not be the zero vector.
+! A debug build stops the program with `ERROR STOP` in this case.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: A debug build checks for a zero vector
 !
 ! Returns:
 !   Ans : [[Vector3D_]] - vector projection of `u` onto `v`
@@ -1143,6 +1157,14 @@ PUBLIC :: OPERATOR(.Parallel.)
 !
 ! This function is available as `Normal` and as `OPERATOR(.Normal.)`.
 !
+! @note
+! `v` must not be the zero vector.
+! A debug build stops the program with `ERROR STOP` in this case.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: A debug build checks for a zero vector
+!
 ! Returns:
 !   Ans : [[Vector3D_]] - component of `u` normal to `v`
 !
@@ -1194,6 +1216,14 @@ PUBLIC :: Normal
 ! larger than 90 degrees.
 !
 ! This function is available as `Projection` and as `OPERATOR(.Projection.)`.
+!
+! @note
+! `v` must not be the zero vector.
+! A debug build stops the program with `ERROR STOP` in this case.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: A debug build checks for a zero vector
 !
 ! Returns:
 !   Ans : REAL(DFP) - scalar projection of `u` onto `v`
