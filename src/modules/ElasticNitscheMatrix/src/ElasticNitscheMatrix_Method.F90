@@ -353,7 +353,7 @@ INTERFACE
     CLASS(ElemshapeData_), INTENT(IN) :: test, trial
     !! shape data of the test and trial functions
     INTEGER(I4B), INTENT(IN) :: dim
-    !! axis of the direction vector, 1, 2 or 3 for `e1`, `e2` or `e3`
+    !! axis of the direction vector, from 1 to `trial%nsd`
     REAL(DFP), INTENT(IN) :: lambda(:)
     !! first Lame parameter at each quadrature point
     REAL(DFP), INTENT(IN) :: mu(:)
@@ -391,7 +391,7 @@ INTERFACE
     CLASS(ElemshapeData_), INTENT(IN) :: test, trial
     !! shape data of the test and trial functions
     INTEGER(I4B), INTENT(IN) :: dim
-    !! axis of the direction vector, 1, 2 or 3 for `e1`, `e2` or `e3`
+    !! axis of the direction vector, from 1 to `trial%nsd`
     REAL(DFP), INTENT(IN) :: lambda
     !! constant first Lame parameter
     REAL(DFP), INTENT(IN) :: mu
@@ -431,7 +431,7 @@ INTERFACE
     CLASS(ElemshapeData_), INTENT(IN) :: test, trial
     !! shape data of the test and trial functions
     INTEGER(I4B), INTENT(IN) :: dim
-    !! axis of the direction vector, 1, 2 or 3 for `e1`, `e2` or `e3`
+    !! axis of the direction vector, from 1 to `trial%nsd`
     TYPE(FEVariable_), INTENT(IN) :: lambda
     !! first Lame parameter
     TYPE(FEVariable_), INTENT(IN) :: mu
@@ -810,7 +810,7 @@ INTERFACE
     CLASS(FEVariable_), INTENT(IN) :: alpha
     !! penalty parameter
     INTEGER(I4B), INTENT(IN) :: dim
-    !! axis of the direction vector, 1, 2 or 3 for `e1`, `e2` or `e3`
+    !! axis of the direction vector, from 1 to `trial%nsd`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! penalty matrix
   END FUNCTION ElasticNitscheMatrix3f
@@ -854,7 +854,7 @@ INTERFACE
     REAL(DFP), INTENT(IN) :: alpha
     !! constant penalty parameter
     INTEGER(I4B), INTENT(IN) :: dim
-    !! axis of the direction vector, 1, 2 or 3 for `e1`, `e2` or `e3`
+    !! axis of the direction vector, from 1 to `trial%nsd`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! penalty matrix
   END FUNCTION ElasticNitscheMatrix3g
@@ -903,7 +903,7 @@ INTERFACE
     REAL(DFP), INTENT(IN) :: alpha(:)
     !! penalty parameter at each quadrature point
     INTEGER(I4B), INTENT(IN) :: dim
-    !! axis of the direction vector, 1, 2 or 3 for `e1`, `e2` or `e3`
+    !! axis of the direction vector, from 1 to `trial%nsd`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! penalty matrix
   END FUNCTION ElasticNitscheMatrix3h

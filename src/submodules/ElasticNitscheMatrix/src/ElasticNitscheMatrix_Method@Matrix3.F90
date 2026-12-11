@@ -194,6 +194,14 @@ nsd = trial%nsd
 realval = trial%Ws * trial%Js * trial%Thickness * alpha
 ALLOCATE (ans(nns1 * nsd, nns2 * nsd))
 ans = 0.0_DFP
+
+#ifdef DEBUG_VER
+! the routine is PURE, so it cannot call ErrorMsg
+IF (dim .LT. 1 .OR. dim .GT. nsd) THEN
+  ERROR STOP "ElasticNitscheMatrix: dim should be in 1:nsd"
+END IF
+#endif
+
 r1 = (dim - 1) * nns1 + 1
 r2 = dim * nns1
 c1 = (dim - 1) * nns2 + 1
@@ -220,6 +228,14 @@ nsd = trial%nsd
 realval = trial%Ws * trial%Js * trial%Thickness * alpha
 ALLOCATE (ans(nns1 * nsd, nns2 * nsd))
 ans = 0.0_DFP
+
+#ifdef DEBUG_VER
+! the routine is PURE, so it cannot call ErrorMsg
+IF (dim .LT. 1 .OR. dim .GT. nsd) THEN
+  ERROR STOP "ElasticNitscheMatrix: dim should be in 1:nsd"
+END IF
+#endif
+
 r1 = (dim - 1) * nns1 + 1
 r2 = dim * nns1
 c1 = (dim - 1) * nns2 + 1
