@@ -77,13 +77,19 @@ PUBLIC :: Expand
 !
 ! @note
 ! If `vec` is unallocated, `n` is reset to 1 when `val` is given.
+! If no value was added, `finished` returns `vec` with size 0 and sets
+! `n` to 0.
 ! @endnote
+!
+! A `chunk_size` less than 1 counts as 1.
 !
 ! The lower bound of `vec` can have any value on entry.
 ! It becomes 1 when `vec` grows or when `finished` is true.
 !
 ! Changes:
 !   - 2026-12-12: `vec` can have a lower bound other than 1
+!   - 2026-12-12: `vec` can be unallocated when `finished` is true
+!   - 2026-12-12: a `chunk_size` less than 1 counts as 1
 !
 ! Reference:
 ! https://github.com/jacobwilliams/fortran-csv-module/blob/master/src/
@@ -95,6 +101,8 @@ PUBLIC :: Expand
 ! - [test 2](|base|Utility/examples/Expand_test_2.F90)
 ! - [test 3](|base|Utility/examples/Expand_test_3.F90)
 !   lower bound of `vec` is not 1
+! - [test 4](|base|Utility/examples/Expand_test_4.F90)
+!   no value added, `chunk_size` less than 1
 !
 ! See also: [[Append]]
 
