@@ -336,7 +336,8 @@ MODULE PROCEDURE FindReplace_chars
 CHARACTER(:), ALLOCATABLE :: res
 INTEGER(I4B) :: ii, slen, flen
 
-slen = LEN(chars)
+! the trailing blanks of chars are padding, so do not search them
+slen = LEN_TRIM(chars)
 flen = LEN(findp)
 IF (PRESENT(isok)) isok = .TRUE.
 IF (flen .EQ. 0) RETURN
@@ -358,7 +359,7 @@ DO WHILE (ii .LE. slen)
 END DO
 
 ! if the result does not fit, chars is not changed
-IF (LEN_TRIM(res) .LE. slen) THEN
+IF (LEN_TRIM(res) .LE. LEN(chars)) THEN
   chars = res
 ELSE
   IF (PRESENT(isok)) isok = .FALSE.

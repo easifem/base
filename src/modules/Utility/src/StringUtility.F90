@@ -637,8 +637,9 @@ END INTERFACE strFind
 ! Otherwise `isok` is `.TRUE.`.
 !
 ! @note
-! The trailing blanks of `chars` take part in the search. With `findp`
-! equal to one blank, the routine replaces these blanks too.
+! The search stops at the last character of `chars` that is not a blank.
+! So `findp` with a blank at its end does not match at the end of the
+! text.
 ! @endnote
 !
 ! @note
@@ -646,10 +647,15 @@ END INTERFACE strFind
 ! routine does not.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: The trailing blanks of `chars` are not searched.
+!
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FindReplace_test_1.F90)
 ! - [test 2](|base|Utility/examples/FindReplace_test_2.F90)
+! - [test 3](|base|Utility/examples/FindReplace_test_3.F90)
+!   with blanks in the pattern
 !
 ! See also: [[NumMatchStr]], [[StrFind]]
 
