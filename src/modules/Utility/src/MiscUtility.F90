@@ -655,7 +655,10 @@ END INTERFACE IMG
 ! Round-off can push a cosine slightly above 1 or below -1. The
 ! intrinsic `ACOS` then returns NaN. Clamping avoids this.
 !
-! The function is elemental.
+! The function is elemental. The result is NaN when `c` is NaN.
+!
+! Changes:
+!   - 2026-12-12: a NaN argument always gives NaN
 !
 ! Returns:
 !   ans : REAL(DFP) - angle in `[0, pi]`
@@ -666,6 +669,7 @@ END INTERFACE IMG
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/Safe_ACOS_test_1.F90)
+! - [test 2](|base|Utility/examples/Safe_ACOS_test_2.F90)
 !
 ! See also: [[Safe_ASIN]]
 
@@ -691,7 +695,10 @@ END INTERFACE
 ! Round-off can push a sine slightly above 1 or below -1. The
 ! intrinsic `ASIN` then returns NaN. Clamping avoids this.
 !
-! The function is elemental.
+! The function is elemental. The result is NaN when `s` is NaN.
+!
+! Changes:
+!   - 2026-12-12: a NaN argument always gives NaN
 !
 ! Returns:
 !   ans : REAL(DFP) - angle in `[-pi/2, pi/2]`
@@ -702,6 +709,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/Safe_ASIN_test_1.F90)
+! - [test 2](|base|Utility/examples/Safe_ASIN_test_2.F90)
 !
 ! See also: [[Safe_ACOS]]
 

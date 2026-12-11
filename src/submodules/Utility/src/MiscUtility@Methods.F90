@@ -376,11 +376,12 @@ END PROCEDURE IMG_2
 
 MODULE PROCEDURE SAFE_ACOS
 REAL(DFP) :: c2
-!!
+
+! Not MAX and MIN: their result is undefined for NaN
 c2 = c
-c2 = MAX(c2, -1.0_DFP)
-c2 = MIN(c2, +1.0_DFP)
-!!
+IF (c .GT. 1.0_DFP) c2 = 1.0_DFP
+IF (c .LT. -1.0_DFP) c2 = -1.0_DFP
+
 ans = ACOS(c2)
 END PROCEDURE SAFE_ACOS
 
@@ -390,9 +391,12 @@ END PROCEDURE SAFE_ACOS
 
 MODULE PROCEDURE SAFE_ASIN
 REAL(DFP) :: s2
+
+! Not MAX and MIN: their result is undefined for NaN
 s2 = s
-s2 = MAX(s2, -1.0_DFP)
-s2 = MIN(s2, +1.0_DFP)
+IF (s .GT. 1.0_DFP) s2 = 1.0_DFP
+IF (s .LT. -1.0_DFP) s2 = -1.0_DFP
+
 ans = ASIN(s2)
 END PROCEDURE SAFE_ASIN
 
