@@ -1633,10 +1633,13 @@ END INTERFACE InitiateFacetQuadrature
 !
 ! The routine forwards the call to [[obj_InitiateFacetQuadrature4]].
 !
-! @warning
-! [[obj_InitiateFacetQuadrature4]] has no implementation yet.
-! The routine currently leaves `obj` and `facetQuad` unchanged.
-! @endwarning
+! Changes:
+!   - 2026-12-11: The routine now builds the rule, it did nothing before
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/InitiateFacetQuadrature_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/InitiateFacetQuadrature_test_2.F90)
 !
 ! See also: [[obj_InitiateFacetQuadrature1]]
 
@@ -1769,13 +1772,30 @@ END INTERFACE InitiateFacetQuadrature
 ! number of points for each direction
 !
 ! Builds a quadrature rule on the face `localFaceNumber` of a cell.
-! The caller gives the number of points `nipsx`, `nipsy` and `nipsz`
-! for each direction.
+! It returns the rule twice.
 !
-! @warning
-! This routine has no implementation yet.
-! It leaves `obj` and `facetQuad` unchanged.
-! @endwarning
+! 1. `facetQuad` holds the 1D rule on the face, on the interval [-1, 1].
+! 2. `obj` holds the same points mapped to the face of the cell.
+!
+! The routine handles triangle and quadrangle cells.
+! A face of these cells is a line.
+! The routine reads only `nipsx`, `quadratureType1`, `alpha1`, `beta1`
+! and `lambda1`.
+! It ignores the arguments for the second and third direction.
+!
+! For other element shapes it leaves `obj` and `facetQuad` unchanged.
+! Debug builds stop with an error instead.
+!
+! @note
+! `domainName` is not used.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: The routine now builds the rule, it did nothing before
+!
+! Examples
+!
+! - [test 2](|base|QuadraturePoint/examples/InitiateFacetQuadrature_test_2.F90)
 !
 ! See also: [[obj_InitiateFacetQuadrature3]]
 

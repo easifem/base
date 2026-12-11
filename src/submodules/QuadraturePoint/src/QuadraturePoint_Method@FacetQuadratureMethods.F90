@@ -82,7 +82,28 @@ END PROCEDURE obj_InitiateFacetQuadrature2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_InitiateFacetQuadrature3
-INTEGER(I4B) :: topo, nrow, ncol, nipsx(1), nsd
+INTEGER(I4B) :: nipsx(1), nipsy(1), nipsz(1)
+
+nipsx(1) = QuadratureNumber_Line(order=p, quadtype=quadratureType1)
+nipsy(1) = QuadratureNumber_Line(order=q, quadtype=quadratureType2)
+nipsz(1) = QuadratureNumber_Line(order=r, quadtype=quadratureType3)
+
+CALL obj_InitiateFacetQuadrature4( &
+  obj=obj, facetQuad=facetQuad, localFaceNumber=localFaceNumber, &
+  elemType=elemType, domainName=domainName, nipsx=nipsx, nipsy=nipsy, &
+  nipsz=nipsz, quadratureType1=quadratureType1, &
+  quadratureType2=quadratureType2, quadratureType3=quadratureType3, &
+  alpha1=alpha1, beta1=beta1, lambda1=lambda1, alpha2=alpha2, &
+  beta2=beta2, lambda2=lambda2, alpha3=alpha3, beta3=beta3, &
+  lambda3=lambda3, xij=xij)
+END PROCEDURE obj_InitiateFacetQuadrature3
+
+!----------------------------------------------------------------------------
+!                                                     InitiateFacetQuadrature
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_InitiateFacetQuadrature4
+INTEGER(I4B) :: topo, nrow, ncol, nsd
 INTEGER(I4B) :: facecon(ReferenceElementInfo%maxPoints, &
                         ReferenceElementInfo%maxEdges)
 REAL(DFP) :: x1(3), x2(3)
@@ -95,7 +116,6 @@ CASE (elem%triangle)
 
   nsd = SIZE(xij, 1)
   nrow = nsd + 1
-  nipsx(1) = QuadratureNumber_Line(order=p, quadtype=quadratureType1)
   ncol = nipsx(1)
 
   CALL Reallocate(obj%points, nrow, ncol)
@@ -133,7 +153,6 @@ CASE (elem%quadrangle)
 
   nsd = SIZE(xij, 1)
   nrow = nsd + 1
-  nipsx(1) = QuadratureNumber_Line(order=p, quadtype=quadratureType1)
   ncol = nipsx(1)
 
   CALL Reallocate(obj%points, nrow, ncol)
@@ -170,20 +189,12 @@ CASE (elem%quadrangle)
 CASE DEFAULT
 #ifdef DEBUG_VER
   CALL Errormsg(msg="No case found for give topo", &
-                file=__FILE__, routine="obj_Initiate11()", &
+                file=__FILE__, routine="obj_InitiateFacetQuadrature4()", &
                 line=__LINE__, unitno=stderr)
   STOP
 #endif
 
 END SELECT
-END PROCEDURE obj_InitiateFacetQuadrature3
-
-!----------------------------------------------------------------------------
-!                                                     InitiateFacetQuadrature
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE obj_InitiateFacetQuadrature4
-
 END PROCEDURE obj_InitiateFacetQuadrature4
 
 !----------------------------------------------------------------------------
