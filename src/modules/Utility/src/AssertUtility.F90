@@ -38,7 +38,8 @@ PUBLIC :: ASSERT_EQ
 ! @note
 ! The error message and the stop exist only in a debug build
 ! (`DEBUG_VER`). In a release build `ans` is not set when the values
-! differ.
+! differ. The function stops with `ERROR STOP`, so the exit status of
+! the program is not 0.
 ! @endnote
 !
 ! Returns:
@@ -47,6 +48,8 @@ PUBLIC :: ASSERT_EQ
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/Assert_Eq_test_1.F90)
+! - [test 5](|base|Utility/examples/Assert_Eq_test_5.F90)
+!   exit status after an error
 !
 ! See also: [[assert_eq3]], [[assert_eq4]], [[assert_eqn]]
 INTERFACE ASSERT_EQ
@@ -77,7 +80,8 @@ END INTERFACE ASSERT_EQ
 ! @note
 ! The error message and the stop exist only in a debug build
 ! (`DEBUG_VER`). In a release build `ans` is not set when the values
-! differ.
+! differ. The function stops with `ERROR STOP`, so the exit status of
+! the program is not 0.
 ! @endnote
 !
 ! Returns:
@@ -116,7 +120,8 @@ END INTERFACE ASSERT_EQ
 ! @note
 ! The error message and the stop exist only in a debug build
 ! (`DEBUG_VER`). In a release build `ans` is not set when the values
-! differ.
+! differ. The function stops with `ERROR STOP`, so the exit status of
+! the program is not 0.
 ! @endnote
 !
 ! Returns:
@@ -155,7 +160,8 @@ END INTERFACE ASSERT_EQ
 ! @note
 ! The error message and the stop exist only in a debug build
 ! (`DEBUG_VER`). In a release build `ans` is not set when the values
-! differ.
+! differ. The function stops with `ERROR STOP`, so the exit status of
+! the program is not 0.
 ! @endnote
 !
 ! @warning
@@ -195,7 +201,8 @@ END INTERFACE ASSERT_EQ
 !
 ! @note
 ! The check runs only in a debug build (`DEBUG_VER`). A release build
-! does nothing.
+! does nothing. The routine stops with `ERROR STOP`, so the exit status
+! of the program is not 0.
 ! @endnote
 !
 ! Examples
@@ -232,7 +239,8 @@ END INTERFACE ASSERT
 !
 ! @note
 ! The check runs only in a debug build (`DEBUG_VER`). A release build
-! does nothing.
+! does nothing. The routine stops with `ERROR STOP`, so the exit status
+! of the program is not 0.
 ! @endnote
 !
 ! Examples
@@ -269,7 +277,8 @@ END INTERFACE ASSERT
 !
 ! @note
 ! The check runs only in a debug build (`DEBUG_VER`). A release build
-! does nothing.
+! does nothing. The routine stops with `ERROR STOP`, so the exit status
+! of the program is not 0.
 ! @endnote
 !
 ! Examples
@@ -306,13 +315,16 @@ END INTERFACE ASSERT
 !
 ! @note
 ! The check runs only in a debug build (`DEBUG_VER`). A release build
-! does nothing.
+! does nothing. The routine stops with `ERROR STOP`, so the exit status
+! of the program is not 0.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 4](|base|Utility/examples/Assert_test_4.F90)
 ! - [test 6](|base|Utility/examples/Assert_test_6.F90)
+! - [test 8](|base|Utility/examples/Assert_test_8.F90)
+!   exit status after an error
 !
 ! See also: [[assert_3]], [[assert_4]], [[assert_shape_2]]
 INTERFACE ASSERT
@@ -341,7 +353,8 @@ END INTERFACE ASSERT
 !
 ! @note
 ! The check runs only in a debug build (`DEBUG_VER`). A release build
-! does nothing.
+! does nothing. The routine stops with `ERROR STOP`, so the exit status
+! of the program is not 0.
 ! @endnote
 !
 ! Examples
@@ -376,7 +389,8 @@ END INTERFACE ASSERT
 !
 ! @note
 ! The check runs only in a debug build (`DEBUG_VER`). A release build
-! does nothing.
+! does nothing. The routine stops with `ERROR STOP`, so the exit status
+! of the program is not 0.
 ! @endnote
 !
 ! Examples
@@ -411,7 +425,8 @@ END INTERFACE ASSERT
 !
 ! @note
 ! The check runs only in a debug build (`DEBUG_VER`). A release build
-! does nothing.
+! does nothing. The routine stops with `ERROR STOP`, so the exit status
+! of the program is not 0.
 ! @endnote
 !
 ! @note

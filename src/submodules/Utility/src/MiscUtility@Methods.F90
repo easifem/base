@@ -80,7 +80,7 @@ IF (n .NE. SIZE(x)) THEN
     File=__FILE__, &
     Line=__LINE__, &
     Routine="Loc_Nearest_Point(Array, x)")
-  STOP
+  ERROR STOP
 END IF
 
 ! id stays 0 if there are no points; a NaN distance is never smaller
@@ -118,7 +118,7 @@ IF (CMDSTAT .NE. 0) THEN
     Line=__LINE__, &
     MSG="the command could not be run: "//TRIM(CMD)//" "// &
     TRIM(CMDMSG)//" "//TRIM(Str))
-  STOP
+  ERROR STOP
 END IF
 
 IF (PRESENT(exitStat)) THEN
@@ -133,7 +133,7 @@ IF (EXITSTAT0 .NE. 0) THEN
     Line=__LINE__, &
     MSG="the command failed with exit status "// &
     TRIM(Int2Str(EXITSTAT0))//": "//TRIM(CMD)//" "//TRIM(Str))
-  STOP
+  ERROR STOP
 END IF
 END PROCEDURE exe_cmd
 
@@ -159,7 +159,7 @@ IF (isOpen .OR. .NOT. isExist) THEN
                 Routine="getUnitNo_1()", &
                 Line=__LINE__, &
                 MSG=" cannot find a valid unit number; Program Stopped")
-  STOP
+  ERROR STOP
 END IF
 ans = I
 END PROCEDURE getUnitNo_1

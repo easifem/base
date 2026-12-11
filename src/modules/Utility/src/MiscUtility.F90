@@ -150,11 +150,12 @@ END INTERFACE Degrees
 !
 ! @note
 ! `SIZE(Array, 1)` must equal `SIZE(x)`. Otherwise the routine prints
-! an error message and stops the program.
+! an error message and stops the program with `ERROR STOP`.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-12: Returns 0 for no points, and skips NaN columns
+!   - 2026-12-12: an error gives an exit status that is not 0
 !
 ! Returns:
 !   id : INTEGER(I4B) - index of the nearest column, or 0
@@ -169,6 +170,8 @@ END INTERFACE Degrees
 ! - [test 2](|base|Utility/examples/Loc_NearestPoint_test_2.F90)
 ! - [test 3](|base|Utility/examples/Loc_NearestPoint_test_3.F90)
 !   no points, and columns with NaN
+! - [test 4](|base|Utility/examples/Loc_NearestPoint_test_4.F90)
+!   exit status after an error
 !
 ! See also: [[SearchNearestCoord]]
 
@@ -230,14 +233,22 @@ END INTERFACE SearchNearestCoord
 ! then prints an error message and stops the program. A command fails
 ! when its exit status is not 0.
 !
+! The routine stops with `ERROR STOP`, so the exit status of the
+! program is not 0.
+!
 ! @note
 ! The error messages contain `Str`. Use it to name the calling
 ! routine. Pass an empty string if you do not need it.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: an error gives an exit status that is not 0
+!
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ExecuteCommand_test_1.F90)
+! - [test 2](|base|Utility/examples/ExecuteCommand_test_2.F90)
+!   exit status after an error
 
 INTERFACE ExecuteCommand
   MODULE SUBROUTINE exe_cmd(CMD, Str, exitStat)
@@ -262,13 +273,16 @@ END INTERFACE ExecuteCommand
 !
 ! The function searches the unit numbers 10 to 1000. It returns the
 ! first one that exists and is not connected. If it finds none, it
-! prints an error message and stops the program.
+! prints an error message and stops the program with `ERROR STOP`.
 !
 ! @note
 ! The function only finds a free unit. It does not open it. Open the
 ! unit before you call `GetUnitNo` again. Otherwise you get the same
 ! number.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: an error gives an exit status that is not 0
 !
 ! Returns:
 !   ans : INTEGER(I4B) - a free unit number, `10 <= ans <= 1000`
