@@ -24,12 +24,49 @@ IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
+!                                                           CheckRankVarCase
+!----------------------------------------------------------------------------
+
+#ifdef DEBUG_VER
+PURE SUBROUTINE CheckRankVarCase(rankCase, varCase)
+  INTEGER(I4B), INTENT(IN) :: rankCase
+  !! rank case of two variables, see GetRankCase
+  INTEGER(I4B), INTENT(IN) :: varCase
+  !! variable case of two variables, see GetVarCase
+
+  ! the routine is PURE, so it cannot call ErrorMsg
+  SELECT CASE (rankCase)
+  CASE (00, 01, 02, 10, 11, 12, 20, 21, 22)
+    ! valid rank case
+
+  CASE DEFAULT
+    ERROR STOP "FEVariable_GetMethod: unknown rankCase"
+  END SELECT
+
+  SELECT CASE (varCase)
+  CASE (00, 01, 02, 03, 10, 11, 12, 13, 20, 21, 22, 23, 30, 31, 32, 33)
+    ! valid variable case
+
+  CASE DEFAULT
+    ERROR STOP "FEVariable_GetMethod: unknown varCase"
+  END SELECT
+END SUBROUTINE CheckRankVarCase
+#endif
+
+!----------------------------------------------------------------------------
 !                                                              GetTotalShape
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetTotalShapeFromRankVarCase
 ! scalar 0 vector 1 matrix 2
 ! constant 0, space 1, time 2, spacetime 3
+
+#ifdef DEBUG_VER
+CALL CheckRankVarCase(rankCase=rankCase, varCase=varCase)
+#endif
+
+! the result for an unknown case
+ans = 0
 
 SELECT CASE (rankCase)
 ! scalar scalar
@@ -179,6 +216,13 @@ INTEGER(I4B) :: ii
 
 ! scalar 0 vector 1 matrix 2
 ! constant 0, space 1, time 2, spacetime 3
+
+#ifdef DEBUG_VER
+CALL CheckRankVarCase(rankCase=rankCase, varCase=varCase)
+#endif
+
+! the result for an unknown case
+tsize = 0
 
 SELECT CASE (rankCase)
 ! scalar scalar
@@ -458,6 +502,13 @@ CASE (02, 20, 22)
 CASE (03, 13, 23, 30, 31, 32, 33, 12, 21)
   ans = feopt%spacetime
 
+CASE DEFAULT
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  ERROR STOP "FEVariable GetVarType: unknown varCase"
+#endif
+  ans = 0
+
 END SELECT
 END PROCEDURE GetVarTypeFromVarCase
 
@@ -480,6 +531,13 @@ CASE (01, 10, 11)
 CASE (02, 20, 22, 12, 21)
   ans = feopt%matrix
 
+CASE DEFAULT
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  ERROR STOP "FEVariable GetRank: unknown rankCase"
+#endif
+  ans = 0
+
 END SELECT
 END PROCEDURE GetRankFromRankCase
 
@@ -490,9 +548,6 @@ END PROCEDURE GetRankFromRankCase
 MODULE PROCEDURE GetRankCase
 INTEGER(I4B) :: a, b
 
-a = 0
-b = 0
-
 SELECT CASE (rank1)
 CASE (feopt%scalar)
   a = 0
@@ -500,6 +555,12 @@ CASE (feopt%vector)
   a = 1
 CASE (feopt%matrix)
   a = 2
+CASE DEFAULT
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  ERROR STOP "FEVariable GetRankCase: unknown rank1"
+#endif
+  a = 0
 END SELECT
 
 SELECT CASE (rank2)
@@ -509,6 +570,11 @@ CASE (feopt%vector)
   b = 1
 CASE (feopt%matrix)
   b = 2
+CASE DEFAULT
+#ifdef DEBUG_VER
+  ERROR STOP "FEVariable GetRankCase: unknown rank2"
+#endif
+  b = 0
 END SELECT
 
 ans = a * 10 + b
@@ -521,9 +587,6 @@ END PROCEDURE GetRankCase
 MODULE PROCEDURE GetVarCase
 INTEGER(I4B) :: a, b
 
-a = 0
-b = 0
-
 SELECT CASE (vartype1)
 CASE (feopt%constant)
   a = 0
@@ -533,6 +596,12 @@ CASE (feopt%time)
   a = 2
 CASE (feopt%spacetime)
   a = 3
+CASE DEFAULT
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  ERROR STOP "FEVariable GetVarCase: unknown vartype1"
+#endif
+  a = 0
 END SELECT
 
 SELECT CASE (vartype2)
@@ -544,6 +613,11 @@ CASE (feopt%time)
   b = 2
 CASE (feopt%spacetime)
   b = 3
+CASE DEFAULT
+#ifdef DEBUG_VER
+  ERROR STOP "FEVariable GetVarCase: unknown vartype2"
+#endif
+  b = 0
 END SELECT
 
 ans = a * 10 + b
