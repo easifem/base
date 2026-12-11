@@ -2444,11 +2444,13 @@ END INTERFACE GetVTKElementType
 ! element.
 !
 ! If `elemType` is not supported, `vtk_type` is -1 and `tsize` is 0.
+! `Pyramid14` is not supported, because VTK has no 14-node pyramid.
 !
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetVTKElementType_test_1.F90)
 ! - [test 2](|base|Geometry/examples/GetVTKElementType_test_2.F90)
+! - [test 4](|base|Geometry/examples/GetVTKElementType_test_4.F90)
 !
 ! See also: [[GetVTKElementType1]]
 

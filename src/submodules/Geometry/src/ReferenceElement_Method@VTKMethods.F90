@@ -1266,9 +1266,8 @@ PURE SUBROUTINE GetVTKElementType_Pyramid_(elemType, nptrs, &
   CASE (TypePyramidNameOpt%pyramid13)
     CALL GetVTKElementType_Pyramid13_(nptrs, vtk_type, tsize)
 
-  CASE (TypePyramidNameOpt%pyramid14)
-    CALL GetVTKElementType_Pyramid14_(nptrs, vtk_type, tsize)
   CASE DEFAULT
+    ! VTK has no 14-node pyramid, so pyramid14 comes here
     vtk_type = -1
     tsize = 0
   END SELECT
@@ -1317,29 +1316,17 @@ END SUBROUTINE GetVTKElementType_Pyramid5_
 !
 !----------------------------------------------------------------------------
 
+! The easifem (gmsh) edges are 1-2, 1-4, 1-5, 2-3, 2-5, 3-4, 3-5, 4-5.
+! The VTK edges are 1-2, 2-3, 3-4, 4-1, 1-5, 2-5, 3-5, 4-5.
 PURE SUBROUTINE GetVTKElementType_Pyramid13_(nptrs, vtk_type, tsize)
   INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
   INTEGER(INT8), INTENT(OUT) :: vtk_type
   INTEGER(I4B), INTENT(OUT) :: tsize
   tsize = 13
   vtk_type = vtk_Pyramid13
-  nptrs(1:tsize) = 1 + [0, 1, 2, 3, 4, 5, &
-                        5, 8, 9, 6, 10, 7, 11, 12]
+  nptrs(1:tsize) = 1 + [0, 1, 2, 3, 4, &
+                        5, 8, 10, 6, 7, 9, 11, 12]
 END SUBROUTINE GetVTKElementType_Pyramid13_
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-PURE SUBROUTINE GetVTKElementType_Pyramid14_(nptrs, vtk_type, tsize)
-  INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
-  INTEGER(INT8), INTENT(OUT) :: vtk_type
-  INTEGER(I4B), INTENT(OUT) :: tsize
-  tsize = 14
-  vtk_type = vtk_Pyramid13
-  nptrs(1:tsize) = 1 + [0, 1, 2, 3, 4, 5, &
-                        5, 8, 9, 6, 10, 7, 11, 12]
-END SUBROUTINE GetVTKElementType_Pyramid14_
 
 !----------------------------------------------------------------------------
 !
