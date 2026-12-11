@@ -55,12 +55,24 @@ PUBLIC :: STConvectiveMatrix
 !
 ! A space derivative may also be `DEL_X_ALL`.
 ! It joins the blocks of all space directions into one matrix.
-! In that case you must pass `opt`.
+!
+! The meaning of `opt` depends on the space derivative:
+!
+! - `DEL_X`, `DEL_Y` or `DEL_Z`: the number of diagonal copies.
+! - `DEL_X_ALL`: the layout of the blocks.
+!
+! @note
+! With `DEL_X_ALL` the function makes no diagonal copies.
+! For example, `opt = 3` selects the column layout.
+! @endnote
 !
 ! @note
 ! For any other pair the function does not set `ans`.
 ! The result stays unallocated.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: `opt` defaults to 1 with `DEL_X_ALL`
 !
 ! Examples
 !
@@ -68,6 +80,8 @@ PUBLIC :: STConvectiveMatrix
 !   with `DEL_X` and `opt`
 ! - [test 2](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_2.F90)
 !   with `DEL_X_ALL`
+! - [test 8](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_8.F90)
+!   with `DEL_X_ALL` and the default `opt`
 !
 ! See also: [[Mat4_STConvectiveMatrix_2]]
 
@@ -92,9 +106,9 @@ INTERFACE
     !! `DEL_T` => time derivative
     INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
     !! For a single space derivative, `opt = n` makes `n` diagonal
-    !! copies of the space matrix.
+    !! copies of the space matrix. Default is no copies.
     !! For `DEL_X_ALL`, `opt = 1` stacks the blocks by rows.
-    !! Any other value places the blocks side by side.
+    !! Any other value places the blocks side by side. Default is 1.
     CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: projecton
     !! Not used by this function.
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
@@ -133,9 +147,14 @@ END INTERFACE STConvectiveMatrix
 ! The result stays unallocated.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-11: `opt` defaults to 1 with `DEL_X_ALL`
+!
 ! Examples
 !
 ! - [test 3](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_3.F90)
+! - [test 8](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_8.F90)
+!   with `DEL_X_ALL` and the default `opt`
 !
 ! See also: [[Mat4_STConvectiveMatrix_1]]
 
@@ -164,9 +183,9 @@ INTERFACE
     !! `DEL_T` => time derivative
     INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
     !! For a single space derivative, `opt = n` makes `n` diagonal
-    !! copies of the space matrix.
+    !! copies of the space matrix. Default is no copies.
     !! For `DEL_X_ALL`, `opt = 1` stacks the blocks by rows.
-    !! Any other value places the blocks side by side.
+    !! Any other value places the blocks side by side. Default is 1.
     CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: projecton
     !! Not used by this function.
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
@@ -212,12 +231,15 @@ END INTERFACE STConvectiveMatrix
 !
 ! Changes:
 !   - 2026-12-11: `projecton` defaults to `"trial"`
+!   - 2026-12-11: `opt` defaults to 1 for block layouts
 !
 ! Examples
 !
 ! - [test 4](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_4.F90)
 ! - [test 7](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_7.F90)
 !   with the default `projecton`
+! - [test 8](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_8.F90)
+!   with `DEL_X_ALL` and the default `opt`
 !
 ! See also: [[Mat4_STConvectiveMatrix_1]]
 
@@ -245,8 +267,11 @@ INTERFACE
     !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
     !! `DEL_T` => time derivative
     INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
-    !! Sets the block layout of the result, see
-    !! [[Mat4_STConvectiveMatrix_1]].
+    !! If one term is `DEL_X_ALL` and the other a space derivative,
+    !! `opt = 1` stacks the blocks by rows.
+    !! Any other value places the blocks side by side. Default is 1.
+    !! For all other pairs, `opt = n` makes `n` diagonal copies of the
+    !! space matrix. Default is no copies.
     CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: projecton
     !! `"trial"` takes the projection of `c` on the trial function.
     !! Any other value takes the projection on the test function.
@@ -287,12 +312,15 @@ END INTERFACE STConvectiveMatrix
 !
 ! Changes:
 !   - 2026-12-11: `projecton` defaults to `"trial"`
+!   - 2026-12-11: `opt` defaults to 1 for block layouts
 !
 ! Examples
 !
 ! - [test 5](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_5.F90)
 ! - [test 7](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_7.F90)
 !   with the default `projecton`
+! - [test 8](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_8.F90)
+!   with `DEL_X_ALL` and the default `opt`
 !
 ! See also: [[Mat4_STConvectiveMatrix_3]]
 
@@ -324,8 +352,11 @@ INTERFACE
     !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
     !! `DEL_T` => time derivative
     INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
-    !! Sets the block layout of the result, see
-    !! [[Mat4_STConvectiveMatrix_1]].
+    !! If one term is `DEL_X_ALL` and the other a space derivative,
+    !! `opt = 1` stacks the blocks by rows.
+    !! Any other value places the blocks side by side. Default is 1.
+    !! For all other pairs, `opt = n` makes `n` diagonal copies of the
+    !! space matrix. Default is no copies.
     CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: projecton
     !! `"trial"` takes the projection of `c2` on the trial function.
     !! Any other value takes the projection on the test function.

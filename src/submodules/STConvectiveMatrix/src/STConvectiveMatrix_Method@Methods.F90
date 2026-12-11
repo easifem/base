@@ -87,7 +87,7 @@ CASE (DEL_NONE)
     !! term2 = del_x_all
     !!
     CALL STCM_3a(ans=ans, test=test, trial=trial, term1=term1, &
-      & term2=term2, opt=opt)
+      & term2=term2, opt=Input(option=opt, default=1_I4B))
     !!
   CASE( DEL_X, DEL_Y, DEL_Z )
     !!
@@ -147,7 +147,7 @@ CASE (DEL_X_ALL)
     !! term2 = del_none
     !!
     CALL STCM_3b(ans=ans, test=test, trial=trial, term1=term1, &
-      & term2=term2, opt=opt)
+      & term2=term2, opt=Input(option=opt, default=1_I4B))
     !!
   CASE( DEL_X, DEL_Y, DEL_Z )
     !!
@@ -167,7 +167,7 @@ CASE (DEL_X_ALL)
     !! term2 = del_t
     !!
     CALL STCM_5b(ans=ans, test=test, trial=trial, term1=term1, &
-      & term2=term2, opt=opt)
+      & term2=term2, opt=Input(option=opt, default=1_I4B))
     !!
   END SELECT
 !!
@@ -196,7 +196,7 @@ CASE (DEL_T)
     !! term2 = del_x_all
     !!
     CALL STCM_5a(ans=ans, test=test, trial=trial, term1=term1, &
-      & term2=term2, opt=opt)
+      & term2=term2, opt=Input(option=opt, default=1_I4B))
     !!
     !! case( DEL_T )
     !!
@@ -233,7 +233,7 @@ CASE (DEL_NONE)
     !! term2 = del_x_all
     !!
     CALL STCM_3a(ans=ans, test=test, trial=trial, term1=term1, &
-      & term2=term2, c=c, opt=opt)
+      & term2=term2, c=c, opt=Input(option=opt, default=1_I4B))
     !!
   CASE( DEL_X, DEL_Y, DEL_Z )
     !!
@@ -293,7 +293,7 @@ CASE (DEL_X_ALL)
     !! term2 = del_none
     !!
     CALL STCM_3b(ans=ans, test=test, trial=trial, term1=term1, &
-      & term2=term2, c=c, opt=opt)
+      & term2=term2, c=c, opt=Input(option=opt, default=1_I4B))
     !!
   CASE( DEL_X, DEL_Y, DEL_Z )
     !!
@@ -313,7 +313,7 @@ CASE (DEL_X_ALL)
     !! term2 = del_t
     !!
     CALL STCM_5b(ans=ans, test=test, trial=trial, term1=term1, &
-      & term2=term2, c=c, opt=opt)
+      & term2=term2, c=c, opt=Input(option=opt, default=1_I4B))
     !!
   END SELECT
 !!
@@ -343,7 +343,7 @@ CASE (DEL_T)
     !! term2 = del_x_all
     !!
     CALL STCM_5a(ans=ans, test=test, trial=trial, term1=term1, &
-      & term2=term2, c=c, opt=opt)
+      & term2=term2, c=c, opt=Input(option=opt, default=1_I4B))
     !!
     !! case( DEL_T )
     !!
@@ -421,7 +421,8 @@ CASE (DEL_X, DEL_Y, DEL_Z)
       !! term2 = del_x_all
       !!
     CALL STCM_7b(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, c=c, opt=opt)
+      & term1=term1, term2=term2, c=c, &
+      & opt=Input(option=opt, default=1_I4B))
       !!
   END SELECT
   !!
@@ -453,7 +454,8 @@ CASE (DEL_X_ALL)
       !! term2 = del_x, del_y, del_z
       !!
     CALL STCM_7a(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, c=c, opt=opt)
+      & term1=term1, term2=term2, c=c, &
+      & opt=Input(option=opt, default=1_I4B))
       !!
   END SELECT
   !!
@@ -534,7 +536,8 @@ CASE (DEL_X, DEL_Y, DEL_Z)
     !! term2 = del_x_all
     !!
     CALL STCM_11b(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, rho=c1, c=c2, opt=opt)
+      & term1=term1, term2=term2, rho=c1, c=c2, &
+      & opt=Input(option=opt, default=1_I4B))
     !!
   END SELECT
   !!
@@ -566,7 +569,8 @@ CASE (DEL_X_ALL)
     !! term2 = del_x, del_y, del_z
     !!
     CALL STCM_11a(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, rho=c1, c=c2, opt=opt)
+      & term1=term1, term2=term2, rho=c1, c=c2, &
+      & opt=Input(option=opt, default=1_I4B))
     !!
   CASE (DEL_x_all)
     !!
@@ -575,10 +579,12 @@ CASE (DEL_X_ALL)
     !!
     IF (TRIM(Input(option=projecton, default="trial")) .EQ. "trial") THEN
       CALL STCM_11a(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=del_x, rho=c1, c=c2, opt=opt)
+        & term1=term1, term2=del_x, rho=c1, c=c2, &
+        & opt=Input(option=opt, default=1_I4B))
     ELSE
       CALL STCM_11b(ans=ans, test=test, trial=trial, &
-        & term1=del_x, term2=term2, rho=c1, c=c2, opt=opt)
+        & term1=del_x, term2=term2, rho=c1, c=c2, &
+        & opt=Input(option=opt, default=1_I4B))
     END IF
     !!
   END SELECT
