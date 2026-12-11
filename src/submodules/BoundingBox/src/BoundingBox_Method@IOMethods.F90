@@ -16,7 +16,7 @@
 !
 
 SUBMODULE(BoundingBox_Method) IOMethods
-USE Display_Method, ONLY: Display
+USE Display_Method, ONLY: Util_Display => Display
 IMPLICIT NONE
 CONTAINS
 
@@ -25,17 +25,17 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE display_obj
-CALL Display(msg, unitNo=unitNo)
-CALL Display(obj%nsd, msg="NSD :: ", unitNo=unitNo)
-CALL Display(.Xmin.obj, msg="Xmin :: ", unitNo=unitNo)
-CALL Display(.Xmax.obj, msg="Xmax :: ", unitNo=unitNo)
-CALL Display(.Ymin.obj, msg="Ymin :: ", unitNo=unitNo)
-CALL Display(.Ymax.obj, msg="Ymax :: ", unitNo=unitNo)
-CALL Display(.Zmin.obj, msg="Zmin :: ", unitNo=unitNo)
-CALL Display(.Zmax.obj, msg="Zmax :: ", unitNo=unitNo)
-CALL Display(obj%l(1), msg="Lx :: ", unitNo=unitNo)
-CALL Display(obj%l(2), msg="Ly :: ", unitNo=unitNo)
-CALL Display(obj%l(3), msg="Lz :: ", unitNo=unitNo)
+CALL Util_Display(msg, unitNo=unitNo)
+CALL Util_Display(obj%nsd, msg="NSD :: ", unitNo=unitNo)
+CALL Util_Display(.Xmin.obj, msg="Xmin :: ", unitNo=unitNo)
+CALL Util_Display(.Xmax.obj, msg="Xmax :: ", unitNo=unitNo)
+CALL Util_Display(.Ymin.obj, msg="Ymin :: ", unitNo=unitNo)
+CALL Util_Display(.Ymax.obj, msg="Ymax :: ", unitNo=unitNo)
+CALL Util_Display(.Zmin.obj, msg="Zmin :: ", unitNo=unitNo)
+CALL Util_Display(.Zmax.obj, msg="Zmax :: ", unitNo=unitNo)
+CALL Util_Display(obj%l(1), msg="Lx :: ", unitNo=unitNo)
+CALL Util_Display(obj%l(2), msg="Ly :: ", unitNo=unitNo)
+CALL Util_Display(obj%l(3), msg="Lz :: ", unitNo=unitNo)
 END PROCEDURE display_obj
 
 END SUBMODULE IOMethods
