@@ -78,6 +78,9 @@ PUBLIC :: VectorProduct
 ! does not check this.
 ! @endwarning
 !
+! Changes:
+!   - 2026-12-12: `anscoeff` and `scale` now come before `ans`
+!
 ! Formula:
 !   $$\mathrm{ans}_{(i-1)n+p,\,(j-1)m+q} \leftarrow
 !     \alpha\, \mathrm{ans}_{(i-1)n+p,\,(j-1)m+q} + \beta\, a_{ij}\, b_{pq}$$
@@ -87,21 +90,23 @@ PUBLIC :: VectorProduct
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/OTimesTilda_test_1.F90)
+! - [test 4](|base|Utility/examples/OTimesTilda_test_4.F90)
+!   with positional arguments
 
 INTERFACE OTimesTilda
-  MODULE PURE SUBROUTINE OTimesTilda1(a, b, ans, nrow, ncol, anscoeff, scale)
+  MODULE PURE SUBROUTINE OTimesTilda1(a, b, anscoeff, scale, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: a(:, :)
     !! time matrix
     REAL(DFP), INTENT(IN) :: b(:, :)
     !! space matrix
-    REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! space-time matrix in DOF format, updated in place
-    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns written in `ans`
     REAL(DFP), INTENT(IN) :: anscoeff
     !! coefficient of the old `ans`
     REAL(DFP), INTENT(IN) :: scale
     !! coefficient of `kron(a, b)`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! space-time matrix in DOF format, updated in place
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`
   END SUBROUTINE OTimesTilda1
 END INTERFACE OTimesTilda
 
@@ -131,6 +136,9 @@ END INTERFACE OTimesTilda_
 ! this.
 ! @endwarning
 !
+! Changes:
+!   - 2026-12-12: `anscoeff` and `scale` now come before `ans`
+!
 ! Formula:
 !   $$\mathrm{ans}_{(i-1)n+j} \leftarrow
 !     \alpha\, \mathrm{ans}_{(i-1)n+j} + \beta\, a_i\, b_j$$
@@ -143,19 +151,19 @@ END INTERFACE OTimesTilda_
 ! See also: [[OTimesTilda1]]
 
 INTERFACE OTimesTilda
-  MODULE PURE SUBROUTINE OTimesTilda2(a, b, ans, tsize, anscoeff, scale)
+  MODULE PURE SUBROUTINE OTimesTilda2(a, b, anscoeff, scale, ans, tsize)
     REAL(DFP), INTENT(IN) :: a(:)
     !! time vector
     REAL(DFP), INTENT(IN) :: b(:)
     !! space vector
-    REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! space-time vector, updated in place
-    INTEGER(I4B), INTENT(OUT) :: tsize
-    !! number of entries written in `ans`
     REAL(DFP), INTENT(IN) :: anscoeff
     !! coefficient of the old `ans`
     REAL(DFP), INTENT(IN) :: scale
     !! coefficient of the product
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! space-time vector, updated in place
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written in `ans`
   END SUBROUTINE OTimesTilda2
 END INTERFACE OTimesTilda
 
@@ -187,6 +195,9 @@ END INTERFACE OTimesTilda_
 ! does not check this.
 ! @endwarning
 !
+! Changes:
+!   - 2026-12-12: `anscoeff` and `scale` now come before `ans`
+!
 ! Formula:
 !   $$\mathrm{ans}_{(i-1)n+p,\,(j-1)m+q} \leftarrow
 !     \alpha\, \mathrm{ans}_{(i-1)n+p,\,(j-1)m+q}
@@ -202,19 +213,19 @@ END INTERFACE OTimesTilda_
 
 INTERFACE OTimesTilda
   MODULE PURE SUBROUTINE OTimesTilda3( &
-    a, b, c, d, ans, nrow, ncol, anscoeff, scale)
+    a, b, c, d, anscoeff, scale, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: a(:), b(:)
     !! vectors of the time matrix `OuterProd(a, b)`
     REAL(DFP), INTENT(IN) :: c(:), d(:)
     !! vectors of the space matrix `OuterProd(c, d)`
-    REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! space-time matrix in DOF format, updated in place
-    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns written in `ans`
     REAL(DFP), INTENT(IN) :: anscoeff
     !! coefficient of the old `ans`
     REAL(DFP), INTENT(IN) :: scale
     !! coefficient of the product
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! space-time matrix in DOF format, updated in place
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`
   END SUBROUTINE OTimesTilda3
 END INTERFACE OTimesTilda
 
@@ -893,6 +904,9 @@ END INTERFACE OuterProd
 ! The routine does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: `anscoeff` and `scale` now come before `ans`
+!
 ! Formula:
 !   $$\mathrm{ans}_{i_1 i_2 i_3 i_4} \leftarrow
 !     \alpha\, \mathrm{ans}_{i_1 i_2 i_3 i_4}
@@ -902,6 +916,8 @@ END INTERFACE OuterProd
 ! Examples
 !
 ! - [test 7](|base|Utility/examples/OuterProd__test_7.F90)
+! - [test 11](|base|Utility/examples/OuterProd__test_11.F90)
+!   with positional arguments
 ! - [test 51](|base|Utility/examples/OuterProd_test_51.F90)
 !   sizes when `b` has no columns
 !
@@ -909,11 +925,14 @@ END INTERFACE OuterProd
 
 INTERFACE OuterProd_
   MODULE PURE SUBROUTINE OuterProd_r2r2_( &
-    a, b, ans, dim1, dim2, dim3, dim4, anscoeff, scale)
+    a, b, anscoeff, scale, ans, dim1, dim2, dim3, dim4)
     REAL(DFP), INTENT(IN) :: a(:, :)
     !! first operand, a matrix
     REAL(DFP), INTENT(IN) :: b(:, :)
     !! second operand, a matrix
+    REAL(DFP), INTENT(IN) :: anscoeff, scale
+    !! `anscoeff` multiplies the old value of `ans`
+    !! `scale` multiplies the outer product
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :)
     !! rank-4 array, updated in place
     !! `SIZE(ans, k)` is at least the k-th extent of the result
@@ -921,9 +940,6 @@ INTERFACE OuterProd_
     !! extents written in `ans`
     !! `dim1 = SIZE(a, 1)`, `dim2 = SIZE(a, 2)`
     !! `dim3 = SIZE(b, 1)`, `dim4 = SIZE(b, 2)`
-    REAL(DFP), INTENT(IN) :: anscoeff, scale
-    !! `anscoeff` multiplies the old value of `ans`
-    !! `scale` multiplies the outer product
   END SUBROUTINE OuterProd_r2r2_
 END INTERFACE OuterProd_
 
@@ -1731,6 +1747,10 @@ END INTERFACE OuterProd
 ! The routine does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: The arguments `anscoeff` and `scale`, in this order,
+!     now come before `ans`
+!
 ! Formula:
 !   $$\mathrm{ans}_{i_1 i_2 i_3 i_4} \leftarrow
 !     \alpha\, \mathrm{ans}_{i_1 i_2 i_3 i_4}
@@ -1740,27 +1760,29 @@ END INTERFACE OuterProd
 ! Examples
 !
 ! - [test 10](|base|Utility/examples/OuterProd__test_10.F90)
+! - [test 11](|base|Utility/examples/OuterProd__test_11.F90)
+!   with positional arguments
 !
 ! See also: [[OuterProd]]
 
 INTERFACE OuterProd_
   MODULE PURE SUBROUTINE OuterProd_r2r1r1_( &
-    a, b, c, ans, dim1, dim2, dim3, dim4, scale, anscoeff)
+    a, b, c, anscoeff, scale, ans, dim1, dim2, dim3, dim4)
     REAL(DFP), INTENT(IN) :: a(:, :)
     !! first operand, a matrix
     REAL(DFP), INTENT(IN) :: b(:)
     !! second operand, a vector
     REAL(DFP), INTENT(IN) :: c(:)
     !! third operand, a vector
+    REAL(DFP), INTENT(IN) :: anscoeff, scale
+    !! `anscoeff` multiplies the old value of `ans`
+    !! `scale` multiplies the outer product
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :)
     !! updated in place, `SIZE(ans, k)` is at least `dimk`
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3, dim4
     !! extents written in `ans`
     !! `dim1 = SIZE(a, 1)`, `dim2 = SIZE(a, 2)`
     !! `dim3 = SIZE(b)`, `dim4 = SIZE(c)`
-    REAL(DFP), INTENT(IN) :: scale, anscoeff
-    !! `scale` multiplies the outer product
-    !! `anscoeff` multiplies the old value of `ans`
   END SUBROUTINE OuterProd_r2r1r1_
 END INTERFACE OuterProd_
 
