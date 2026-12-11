@@ -83,7 +83,13 @@ CONTAINS
 MODULE PROCEDURE GetVTKElementType1
 INTEGER(I4B) :: tsize
 tsize = TotalNodesInElement(elemType)
+
+IF (ALLOCATED(nptrs)) THEN
+  IF (SIZE(nptrs) .NE. tsize) DEALLOCATE (nptrs)
+END IF
+
 IF (.NOT. ALLOCATED(nptrs)) ALLOCATE (nptrs(tsize))
+
 CALL GetVTKElementType1_(elemType, vtk_type, nptrs, tsize)
 END PROCEDURE GetVTKElementType1
 

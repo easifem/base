@@ -2461,15 +2461,19 @@ END INTERFACE TotalEntities
 ! It also returns `nptrs`, the node order that maps the element nodes to
 ! the VTK nodes.
 !
-! If `nptrs` is not allocated, the routine allocates it with the number
-! of nodes of the element.
-! If `nptrs` is already allocated, it must be large enough.
+! On return, the size of `nptrs` is the number of nodes of the element.
+! The routine allocates `nptrs` again if its size is different.
 !
-! If `elemType` is not supported, `vtk_type` is -1.
+! If `elemType` is not supported, `vtk_type` is -1 and the values in
+! `nptrs` are not set.
+!
+! Changes:
+!   - 2026-12-11: An allocated `nptrs` of another size is resized
 !
 ! Examples
 !
 ! - [test 2](|base|Geometry/examples/GetVTKElementType_test_2.F90)
+! - [test 6](|base|Geometry/examples/GetVTKElementType_test_6.F90)
 !
 ! See also: [[GetVTKElementType1_]]
 
