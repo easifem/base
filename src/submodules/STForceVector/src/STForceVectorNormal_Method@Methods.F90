@@ -398,13 +398,11 @@ REAL(DFP) :: realval, realval_space, realval_time, scale0, &
              kbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize), &
              vbar(fevaropt%defaultVectorSize), &
              c_dot_n
-INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nsd, nips, nipt, i1, i2, &
-                kbar_nrow, kbar_ncol
+INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nips, nipt, i1, i2
 LOGICAL(LGT) :: isadd0
 
 nrow = testSpace%nns
 ncol = testTime%nns
-nsd = testSpace%nsd
 nips = testSpace%nips
 nipt = testTime%nips
 
@@ -455,13 +453,11 @@ REAL(DFP) :: realval, realval_space, realval_time, scale0, &
              kbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize), &
              vbar(fevaropt%defaultVectorSize), &
              c_dot_n
-INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nsd, nips, nipt, i1, i2, &
-                kbar_nrow, kbar_ncol
+INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nips, nipt, i1, i2
 LOGICAL(LGT) :: isadd0
 
 nrow = test(1)%nns
 ncol = test(1)%nnt
-nsd = test(1)%nsd
 nips = test(1)%nips
 nipt = SIZE(test)
 
@@ -510,13 +506,11 @@ REAL(DFP) :: realval, realval_space, realval_time, scale0, &
              kbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize), &
              vbar(fevaropt%defaultVectorSize), &
              c2bar(fevaropt%defaultVectorSize), c_dot_n
-INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nsd, nips, nipt, i1, i2, &
-                kbar_nrow, kbar_ncol
+INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nips, nipt, i1, i2
 LOGICAL(LGT) :: isadd0
 
 nrow = testSpace%nns
 ncol = testTime%nns
-nsd = testSpace%nsd
 nips = testSpace%nips
 nipt = testTime%nips
 
@@ -572,13 +566,11 @@ REAL(DFP) :: realval, realval_space, realval_time, scale0, &
              kbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize), &
              vbar(fevaropt%defaultVectorSize), &
              c2bar(fevaropt%defaultVectorSize), c_dot_n
-INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nsd, nips, nipt, i1, i2, &
-                kbar_nrow, kbar_ncol
+INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nips, nipt, i1, i2
 LOGICAL(LGT) :: isadd0
 
 nrow = test(1)%nns
 ncol = test(1)%nnt
-nsd = test(1)%nsd
 nips = test(1)%nips
 nipt = SIZE(test)
 
