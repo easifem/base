@@ -85,6 +85,7 @@ PUBLIC :: Multiplication_
 !
 ! Changes:
 !   - 2026-12-11: a debug build checks the number of vector components
+!   - 2026-12-11: correct values when the space or time sizes differ
 !
 ! Examples
 !
@@ -231,6 +232,7 @@ END INTERFACE Multiplication_
 !
 ! Changes:
 !   - 2026-12-11: a debug build checks the number of vector components
+!   - 2026-12-11: correct values when the space or time sizes differ
 !
 ! Examples
 !

@@ -83,6 +83,7 @@ PUBLIC :: Addition_
 !
 ! Changes:
 !   - 2026-12-11: a debug build checks the number of vector components
+!   - 2026-12-11: correct values when the space or time sizes differ
 !
 ! Examples
 !
@@ -214,11 +215,13 @@ END INTERFACE Addition_
 !
 ! Changes:
 !   - 2026-12-11: a debug build checks the number of vector components
+!   - 2026-12-11: correct values when the space or time sizes differ
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Addition_test_1.F90)
 ! - [test 2](|base|FEVariable/examples/Addition_test_2.F90)
+! - [test 3](|base|FEVariable/examples/Addition_test_3.F90) different sizes
 !
 ! See also: [[fevar_Addition_1]]
 

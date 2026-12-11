@@ -209,7 +209,7 @@ PURE SUBROUTINE space_spacetime(obj1, obj2, ans)
   DO CONCURRENT(jj=1:np, kk=1:nnt)
     ans%val(FortranIndex(jj, kk, np, nnt)) = &
       obj1%val(jj) _OP_ &
-      obj2%val(FortranIndex(jj, kk, np, nnt))
+      obj2%val(FortranIndex(jj, kk, obj2%s(1), nnt))
   END DO
 END SUBROUTINE space_spacetime
 
@@ -330,7 +330,7 @@ PURE SUBROUTINE spacetime_space(obj1, obj2, ans)
 
   DO CONCURRENT(jj=1:np, kk=1:nnt)
     ans%val(FortranIndex(jj, kk, np, nnt)) = &
-      obj1%val(FortranIndex(jj, kk, np, nnt)) _OP_ &
+      obj1%val(FortranIndex(jj, kk, obj1%s(1), nnt)) _OP_ &
       obj2%val(jj)
   END DO
 END SUBROUTINE spacetime_space
@@ -369,11 +369,20 @@ PURE SUBROUTINE spacetime_spacetime(obj1, obj2, ans)
   TYPE(FEVariable_), INTENT(IN) :: obj1, obj2
   TYPE(FEVariable_), INTENT(INOUT) :: ans
 
-  ans%s(1) = MIN(obj1%s(1), obj2%s(1))
-  ans%s(2) = MIN(obj1%s(2), obj2%s(2))
-  ans%len = ans%s(1) * ans%s(2)
+  INTEGER(I4B) :: np, nnt, jj, kk
+
+  np = MIN(obj1%s(1), obj2%s(1))
+  nnt = MIN(obj1%s(2), obj2%s(2))
+  ans%s(1) = np
+  ans%s(2) = nnt
+  ans%len = np * nnt
   ans%varType = varopt%spacetime
-  ans%val(1:ans%len) = obj1%val(1:ans%len) _OP_ obj2%val(1:ans%len)
+
+  DO CONCURRENT(jj=1:np, kk=1:nnt)
+    ans%val(FortranIndex(jj, kk, np, nnt)) = &
+      obj1%val(FortranIndex(jj, kk, obj1%s(1), nnt)) _OP_ &
+      obj2%val(FortranIndex(jj, kk, obj2%s(1), nnt))
+  END DO
 END SUBROUTINE spacetime_spacetime
 
 !----------------------------------------------------------------------------

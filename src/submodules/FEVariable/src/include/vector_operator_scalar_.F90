@@ -261,7 +261,7 @@ PURE SUBROUTINE space_spacetime(obj1, obj2, ans)
   DO CONCURRENT(ii=1:nsd, jj=1:np, kk=1:nnt)
     ans%val(FortranIndex(ii, jj, kk, nsd, np, nnt)) = &
       obj1%val(FortranIndex(ii, jj, nsd, np)) _OP_ &
-      obj2%val(FortranIndex(jj, kk, np, nnt))
+      obj2%val(FortranIndex(jj, kk, obj2%s(1), nnt))
   END DO
 END SUBROUTINE space_spacetime
 
@@ -401,7 +401,7 @@ PURE SUBROUTINE spacetime_space(obj1, obj2, ans)
 
   DO CONCURRENT(ii=1:nsd, jj=1:np, kk=1:nnt)
     ans%val(FortranIndex(ii, jj, kk, nsd, np, nnt)) = &
-      obj1%val(FortranIndex(ii, jj, kk, nsd, np, nnt)) _OP_ &
+      obj1%val(FortranIndex(ii, jj, kk, nsd, obj1%s(2), nnt)) _OP_ &
       obj2%val(jj)
   END DO
 END SUBROUTINE spacetime_space
@@ -457,8 +457,8 @@ PURE SUBROUTINE spacetime_spacetime(obj1, obj2, ans)
 
   DO CONCURRENT(ii=1:nsd, jj=1:np, kk=1:nnt)
     ans%val(FortranIndex(ii, jj, kk, nsd, np, nnt)) = &
-      obj1%val(FortranIndex(ii, jj, kk, nsd, np, nnt)) _OP_ &
-      obj2%val(FortranIndex(jj, kk, np, nnt))
+      obj1%val(FortranIndex(ii, jj, kk, nsd, obj1%s(2), nnt)) _OP_ &
+      obj2%val(FortranIndex(jj, kk, obj2%s(1), nnt))
   END DO
 END SUBROUTINE spacetime_spacetime
 
