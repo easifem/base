@@ -611,6 +611,7 @@ END INTERFACE OPERATOR(.isin.)
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/RemoveDuplicates_test_1.F90)
+! - [test 2](|base|Utility/examples/RemoveDuplicates_test_2.F90)
 !
 ! See also: [[RemoveDuplicates_]]
 

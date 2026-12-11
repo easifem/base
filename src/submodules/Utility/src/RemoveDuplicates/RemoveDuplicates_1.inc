@@ -29,6 +29,8 @@ if(tsize .LE. 1) RETURN
 
 CALL QUICKSORT(obj, 1_I4B, tsize)
 
+! the lower bound of temp is 1, even if the one of obj is not
+ALLOCATE (temp(tsize))
 temp = obj
 DEALLOCATE (obj)
 
