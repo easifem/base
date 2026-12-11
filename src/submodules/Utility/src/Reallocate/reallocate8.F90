@@ -19,7 +19,7 @@ IF (PRESENT(expandFactor)) fac = expandFactor
 IF (ALLOCATED(vec1)) THEN
   IF (ex) THEN
     abool = SIZE(vec1) .LT. n1
-    tsize = MERGE(n1 * fac, SIZE(vec1), abool)
+    tsize = MERGE(ExpandSize(n1, fac), SIZE(vec1), abool)
   ELSE
     abool = SIZE(vec1) .NE. n1
     tsize = n1
@@ -42,7 +42,7 @@ END DO
 IF (ALLOCATED(vec2)) THEN
   IF (ex) THEN
     abool = SIZE(vec2) .LT. n2
-    tsize = MERGE(n2 * fac, SIZE(vec2), abool)
+    tsize = MERGE(ExpandSize(n2, fac), SIZE(vec2), abool)
   ELSE
     abool = SIZE(vec2) .NE. n2
     tsize = n2
@@ -66,7 +66,7 @@ IF (PRESENT(vec3)) THEN
   IF (ALLOCATED(vec3)) THEN
     IF (ex) THEN
       abool = SIZE(vec3) .LT. n3
-      tsize = MERGE(n3 * fac, SIZE(vec3), abool)
+      tsize = MERGE(ExpandSize(n3, fac), SIZE(vec3), abool)
     ELSE
       abool = SIZE(vec3) .NE. n3
       tsize = n3
@@ -91,7 +91,7 @@ IF (PRESENT(vec4)) THEN
   IF (ALLOCATED(vec4)) THEN
     IF (ex) THEN
       abool = SIZE(vec4) .LT. n4
-      tsize = MERGE(n4 * fac, SIZE(vec4), abool)
+      tsize = MERGE(ExpandSize(n4, fac), SIZE(vec4), abool)
     ELSE
       abool = SIZE(vec4) .NE. n4
       tsize = n4
@@ -116,7 +116,7 @@ IF (PRESENT(vec5)) THEN
   IF (ALLOCATED(vec5)) THEN
     IF (ex) THEN
       abool = SIZE(vec5) .LT. n5
-      tsize = MERGE(n5 * fac, SIZE(vec5), abool)
+      tsize = MERGE(ExpandSize(n5, fac), SIZE(vec5), abool)
     ELSE
       abool = SIZE(vec5) .NE. n5
       tsize = n5
@@ -141,7 +141,7 @@ IF (PRESENT(vec6)) THEN
   IF (ALLOCATED(vec6)) THEN
     IF (ex) THEN
       abool = SIZE(vec6) .LT. n6
-      tsize = MERGE(n6 * fac, SIZE(vec6), abool)
+      tsize = MERGE(ExpandSize(n6, fac), SIZE(vec6), abool)
     ELSE
       abool = SIZE(vec6) .NE. n6
       tsize = n6

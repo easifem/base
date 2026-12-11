@@ -43,8 +43,8 @@ s = SHAPE(mat)
 abool(1) = s(1) .LT. row
 abool(2) = s(2) .LT. col
 
-IF (abool(1)) s(1) = row * fac
-IF (abool(2)) s(2) = col * fac
+IF (abool(1)) s(1) = ExpandSize(row, fac)
+IF (abool(2)) s(2) = ExpandSize(col, fac)
 
 IF (ANY(abool) .OR. ANY(LBOUND(mat) .NE. 1)) THEN
   DEALLOCATE (mat)

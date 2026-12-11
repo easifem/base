@@ -24,6 +24,32 @@ IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
+!                                                                 ExpandSize
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Size `n * fac` of an array that must grow to at least `n`.
+!
+! The result is never less than `n`. It is `n` if `fac` is less than 1, or
+! if the product does not fit in `INTEGER(I4B)`.
+
+ELEMENTAL FUNCTION ExpandSize(n, fac) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: n
+  !! requested size
+  INTEGER(I4B), INTENT(IN) :: fac
+  !! growth factor
+  INTEGER(I4B) :: ans
+  !! new size
+
+  INTEGER(INT64) :: prod
+
+  ans = n
+  prod = INT(n, INT64) * INT(fac, INT64)
+  IF (prod .GT. n .AND. prod .LE. HUGE(n)) ans = INT(prod, I4B)
+END FUNCTION ExpandSize
+
+!----------------------------------------------------------------------------
 !                                                                 Reallocate2
 !----------------------------------------------------------------------------
 

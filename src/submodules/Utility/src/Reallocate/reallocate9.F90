@@ -19,7 +19,7 @@ IF (PRESENT(expandFactor)) fac = expandFactor
 IF (ALLOCATED(A)) THEN
   IF (ex) THEN
     abool = SIZE(A) .LT. nA
-    tsize = MERGE(nA * fac, SIZE(A), abool)
+    tsize = MERGE(ExpandSize(nA, fac), SIZE(A), abool)
   ELSE
     abool = SIZE(A) .NE. nA
     tsize = nA
@@ -42,7 +42,7 @@ END DO
 IF (ALLOCATED(IA)) THEN
   IF (ex) THEN
     abool = SIZE(IA) .LT. nIA
-    tsize = MERGE(nIA * fac, SIZE(IA), abool)
+    tsize = MERGE(ExpandSize(nIA, fac), SIZE(IA), abool)
   ELSE
     abool = SIZE(IA) .NE. nIA
     tsize = nIA
@@ -65,7 +65,7 @@ END DO
 IF (ALLOCATED(JA)) THEN
   IF (ex) THEN
     abool = SIZE(JA) .LT. nJA
-    tsize = MERGE(nJA * fac, SIZE(JA), abool)
+    tsize = MERGE(ExpandSize(nJA, fac), SIZE(JA), abool)
   ELSE
     abool = SIZE(JA) .NE. nJA
     tsize = nJA

@@ -45,9 +45,9 @@ abool(1) = s(1) .LT. i1
 abool(2) = s(2) .LT. i2
 abool(3) = s(3) .LT. i3
 
-IF (abool(1)) s(1) = i1 * fac
-IF (abool(2)) s(2) = i2 * fac
-IF (abool(3)) s(3) = i3 * fac
+IF (abool(1)) s(1) = ExpandSize(i1, fac)
+IF (abool(2)) s(2) = ExpandSize(i2, fac)
+IF (abool(3)) s(3) = ExpandSize(i3, fac)
 
 IF (ANY(abool) .OR. ANY(LBOUND(mat) .NE. 1)) THEN
   DEALLOCATE (mat)

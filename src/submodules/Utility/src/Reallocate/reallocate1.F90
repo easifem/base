@@ -31,7 +31,7 @@ IF (acase) THEN
 
   tsize = SIZE(mat)
   abool = tsize .LT. row
-  IF (abool) tsize = row * fac
+  IF (abool) tsize = ExpandSize(row, fac)
   abool = abool .OR. LBOUND(mat, 1) .NE. 1
   IF (abool) THEN
     DEALLOCATE (mat)

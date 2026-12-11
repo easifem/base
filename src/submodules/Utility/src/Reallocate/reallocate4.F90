@@ -29,7 +29,7 @@ s = SHAPE(mat)
 
 IF (ex) THEN
   abool = s .LT. req
-  WHERE (abool) s = req * fac
+  WHERE (abool) s = ExpandSize(req, fac)
 ELSE
   abool = s .NE. req
   s = req
