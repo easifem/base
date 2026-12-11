@@ -76,43 +76,19 @@ INTEGER(I4B) :: nns1, nns2, nips, nsd, ips, r1, r2, i, j, c1, c2
 nns1 = SIZE(test%N, 1); nns2 = SIZE(trial%N, 1)
 nips = SIZE(trial%N, 2); nsd = trial%nsd
 
-SELECT CASE (lambda%VarType)
-CASE (Constant)
+CALL GetInterpolation(obj=trial, ans=lamBar, val=lambda)
+CALL GetInterpolation(obj=trial, ans=muBar, val=mu)
 
-  ALLOCATE (lamBar(nips))
-  lamBar = Get(lambda, TypeFEVariableScalar, &
-    & TypeFEVariableConstant)
-
-CASE (Space)
-
-  realval = Get(lambda, TypeFEVariableScalar, &
-    & TypeFEVariableSpace)
-
-  IF (lambda%DefineOn .EQ. Nodal) THEN
-    lamBar = Interpolation(trial, realval)
-  ELSE
-    lamBar = realval
-  END IF
-END SELECT
-
-SELECT CASE (mu%VarType)
-CASE (Constant)
-
-  ALLOCATE (muBar(nips))
-  muBar = Get(mu, TypeFEVariableScalar, &
-    & TypeFEVariableConstant)
-
-CASE (Space)
-
-  realval = Get(mu, TypeFEVariableScalar, &
-    & TypeFEVariableSpace)
-
-  IF (mu%DefineOn .EQ. Nodal) THEN
-    muBar = Interpolation(trial, realval)
-  ELSE
-    muBar = realval
-  END IF
-END SELECT
+#ifdef DEBUG_VER
+! GetInterpolation returns an empty array if it does not support the
+! variable; the routine is PURE, so it cannot call ErrorMsg
+IF (SIZE(lamBar) .NE. nips) THEN
+  ERROR STOP "ElasticNitscheMatrix2b: vartype of lambda is not supported"
+END IF
+IF (SIZE(muBar) .NE. nips) THEN
+  ERROR STOP "ElasticNitscheMatrix2b: vartype of mu is not supported"
+END IF
+#endif
 
 !<--- make integration parameters
 realval = trial%Ws * trial%Thickness * trial%Js

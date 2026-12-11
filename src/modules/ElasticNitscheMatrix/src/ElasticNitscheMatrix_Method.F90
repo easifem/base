@@ -512,6 +512,8 @@ END INTERFACE ElasticNitscheMatrix
 !
 ! Each Lame parameter can be constant or vary in space. If it is nodal,
 ! the routine interpolates it to the quadrature points of `trial`.
+! A space-time parameter needs a `trial` of type `STElemShapeData_`.
+! A parameter that varies only in time is not supported.
 ! The formula is the one of [[ElasticNitscheMatrix2a]], with `lambda`
 ! and `mu` taken at each quadrature point.
 !
@@ -526,6 +528,7 @@ END INTERFACE ElasticNitscheMatrix
 ! Examples
 !
 ! - [test 3](|base|ElasticNitscheMatrix/examples/ElasticNitscheMatrix_test_3.F90)
+! - [test 7](|base|ElasticNitscheMatrix/examples/ElasticNitscheMatrix_test_7.F90)
 !
 ! See also: [[ElasticNitscheMatrix2a]]
 
