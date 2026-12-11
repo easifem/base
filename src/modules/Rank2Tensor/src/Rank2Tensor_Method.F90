@@ -2362,7 +2362,10 @@ END INTERFACE Exp
 !
 ! Returns a [[DeformationGradient_]].
 ! `F` takes its components from `obj`.
-! If `obj` is absent, all components of `F` are zero.
+! If `obj` is absent, `F` is the identity, which is the undeformed state.
+!
+! Changes:
+!   - 2026-12-11: Without `obj`, `F` is the identity instead of zero
 !
 ! Returns:
 !   ans : `DeformationGradient_` - the deformation gradient
@@ -2373,13 +2376,15 @@ END INTERFACE Exp
 ! Examples
 !
 ! - [test 1](|base|Rank2Tensor/examples/DeformationGradient_test_1.F90)
+! - [test 2](|base|Rank2Tensor/examples/DeformationGradient_test_2.F90)
+!   without argument
 !
 ! See also: [[DeformationGradient_Pointer]]
 
 INTERFACE DeformationGradient
   MODULE PURE FUNCTION Rank2Tensor_DeformationGradient1(obj) RESULT(ans)
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: obj
-    !! components; if absent F is zero
+    !! components; if absent `F` is the identity
     TYPE(DeformationGradient_) :: ans
     !! deformation gradient
   END FUNCTION Rank2Tensor_DeformationGradient1
@@ -2427,11 +2432,14 @@ END INTERFACE DeformationGradient
 !
 ! Allocates a new [[DeformationGradient_]] and returns a pointer to it.
 ! `F` takes its components from `obj`.
-! If `obj` is absent, all components of `F` are zero.
+! If `obj` is absent, `F` is the identity, which is the undeformed state.
 !
 ! @warning
 ! The caller owns the pointer and must deallocate it.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-11: Without `obj`, `F` is the identity instead of zero
 !
 ! Returns:
 !   ans : `CLASS(DeformationGradient_), POINTER` - new object
@@ -2442,6 +2450,8 @@ END INTERFACE DeformationGradient
 ! Examples
 !
 ! - [test 1](|base|Rank2Tensor/examples/DeformationGradient_test_1.F90)
+! - [test 2](|base|Rank2Tensor/examples/DeformationGradient_test_2.F90)
+!   without argument
 !
 ! See also: [[DeformationGradient]]
 
@@ -2449,7 +2459,7 @@ INTERFACE DeformationGradient_Pointer
   MODULE PURE FUNCTION Rank2Tensor_DeformationGradientPtr1(obj) &
     RESULT(ans)
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: obj
-    !! components; if absent F is zero
+    !! components; if absent `F` is the identity
     CLASS(DeformationGradient_), POINTER :: ans
     !! caller must deallocate
   END FUNCTION Rank2Tensor_DeformationGradientPtr1

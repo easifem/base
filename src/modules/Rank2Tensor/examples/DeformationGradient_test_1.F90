@@ -6,6 +6,7 @@ PROGRAM main
 USE BaseType, ONLY: DeformationGradient_
 USE BaseType, ONLY: Rank2Tensor_
 USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: Eye3
 USE Rank2Tensor_Method, ONLY: DeformationGradient
 USE Rank2Tensor_Method, ONLY: DeformationGradient_Pointer
 USE Rank2Tensor_Method, ONLY: Rank2Tensor
@@ -37,12 +38,12 @@ BLOCK
   CALL OK(.NOT. F%isSym, "obj: not symmetric")
 END BLOCK
 
-! Test 3: with no argument F is zero
+! Test 3: with no argument F is the identity
 BLOCK
   TYPE(DeformationGradient_) :: F
 
   F = DeformationGradient()
-  CALL OK(MAXVAL(ABS(F%T)) .LT. tol, "no argument: F is zero")
+  CALL OK(MAXVAL(ABS(F%T - Eye3)) .LT. tol, "no argument: F = I")
 END BLOCK
 
 ! Test 4: pointer from a matrix
@@ -63,7 +64,7 @@ BLOCK
   CALL OK(MAXVAL(ABS(ptr%T - F0)) .LT. tol, "pointer obj: components")
   DEALLOCATE (ptr)
   ptr => DeformationGradient_Pointer()
-  CALL OK(MAXVAL(ABS(ptr%T)) .LT. tol, "pointer no argument: zero")
+  CALL OK(MAXVAL(ABS(ptr%T - Eye3)) .LT. tol, "pointer no argument: F = I")
   DEALLOCATE (ptr)
 END BLOCK
 

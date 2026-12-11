@@ -34,7 +34,11 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Rank2Tensor_DeformationGradient1
-IF (PRESENT(obj)) CALL Initiate(obj=ans, obj2=obj)
+IF (PRESENT(obj)) THEN
+  CALL Initiate(obj=ans, obj2=obj)
+ELSE
+  CALL IdentityTensor(obj=ans)
+END IF
 END PROCEDURE Rank2Tensor_DeformationGradient1
 
 !----------------------------------------------------------------------------
@@ -51,7 +55,11 @@ END PROCEDURE Rank2Tensor_DeformationGradient2
 
 MODULE PROCEDURE Rank2Tensor_DeformationGradientPtr1
 ALLOCATE (ans)
-IF (PRESENT(obj)) CALL Initiate(obj=ans, obj2=obj)
+IF (PRESENT(obj)) THEN
+  CALL Initiate(obj=ans, obj2=obj)
+ELSE
+  CALL IdentityTensor(obj=ans)
+END IF
 END PROCEDURE Rank2Tensor_DeformationGradientPtr1
 
 !----------------------------------------------------------------------------
