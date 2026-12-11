@@ -20,7 +20,9 @@ INTEGER(I4B) :: ii
 !
 lu = 0
 indx = TriuIndx(A, diagNo)
-DO CONCURRENT(ii=1:SIZE(indx, 1))
+! skip the entries outside lu
+DO CONCURRENT(ii=1:SIZE(indx, 1), indx(ii, 1) .LE. SIZE(lu, 1) &
+              .AND. indx(ii, 2) .LE. SIZE(lu, 2))
   lu(indx(ii, 1), indx(ii, 2)) = A(indx(ii, 1), indx(ii, 2))
 END DO
 DEALLOCATE (indx)

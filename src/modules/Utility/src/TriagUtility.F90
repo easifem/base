@@ -708,13 +708,21 @@ END INTERFACE Tril
 ! The triangle holds the entries `A(i, j)` with `j - i >= diagNo`.
 !
 ! `A` can be `REAL32`, `REAL64`, `INT8`, `INT16`, `INT32` or `INT64`.
-! `lu` has the same type, kind and shape as `A`.
+! `lu` has the same type and kind as `A`.
+!
+! `lu` should have the shape of `A`.
+! If `lu` is larger, the triangle goes into `lu(1:m, 1:n)`, where
+! `(m, n)` is the shape of `A`.
+! If `lu` is smaller, the routine skips the entries outside `lu`.
 !
 ! @note
 ! The argument order is `(A, diagNo, lu)`.
 ! Use keywords if you leave out `diagNo`, for example
 ! `CALL GetTriu(A=A, lu=lu)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `lu` can have another shape than `A`
 !
 ! Formula:
 !   $$lu_{ij} = \begin{cases}
@@ -725,6 +733,8 @@ END INTERFACE Tril
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetTriu_test_1.F90)
+! - [test 3](|base|Utility/examples/GetTriu_test_3.F90)
+!   with `lu` larger and smaller than `A`
 !
 ! See also: [[Triu]], [[TriuIndx]], [[GetTril]]
 
@@ -736,7 +746,7 @@ INTERFACE GetTriu
     !! first diagonal of the triangle, default = 0
     !! `diagNo > 0` means super-diagonal
     !! `diagNo < 0` means sub-diagonal
-    REAL(REAL32), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    REAL(REAL32), INTENT(OUT) :: lu(:, :)
     !! upper triangle of `A`, zero elsewhere
   END SUBROUTINE GetTriu_1
 
@@ -745,7 +755,7 @@ INTERFACE GetTriu
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    REAL(REAL64), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    REAL(REAL64), INTENT(OUT) :: lu(:, :)
     !! upper triangle of `A`, zero elsewhere
   END SUBROUTINE GetTriu_2
 
@@ -754,7 +764,7 @@ INTERFACE GetTriu
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT8), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT8), INTENT(OUT) :: lu(:, :)
     !! upper triangle of `A`, zero elsewhere
   END SUBROUTINE GetTriu_3
 
@@ -763,7 +773,7 @@ INTERFACE GetTriu
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT16), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT16), INTENT(OUT) :: lu(:, :)
     !! upper triangle of `A`, zero elsewhere
   END SUBROUTINE GetTriu_4
 
@@ -772,7 +782,7 @@ INTERFACE GetTriu
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT32), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT32), INTENT(OUT) :: lu(:, :)
     !! upper triangle of `A`, zero elsewhere
   END SUBROUTINE GetTriu_5
 
@@ -781,7 +791,7 @@ INTERFACE GetTriu
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT64), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT64), INTENT(OUT) :: lu(:, :)
     !! upper triangle of `A`, zero elsewhere
   END SUBROUTINE GetTriu_6
 END INTERFACE GetTriu
@@ -902,13 +912,21 @@ END INTERFACE GetTriu
 ! The triangle holds the entries `A(i, j)` with `j - i <= diagNo`.
 !
 ! `A` can be `REAL32`, `REAL64`, `INT8`, `INT16`, `INT32` or `INT64`.
-! `lu` has the same type, kind and shape as `A`.
+! `lu` has the same type and kind as `A`.
+!
+! `lu` should have the shape of `A`.
+! If `lu` is larger, the triangle goes into `lu(1:m, 1:n)`, where
+! `(m, n)` is the shape of `A`.
+! If `lu` is smaller, the routine skips the entries outside `lu`.
 !
 ! @note
 ! The argument order is `(A, diagNo, lu)`.
 ! Use keywords if you leave out `diagNo`, for example
 ! `CALL GetTril(A=A, lu=lu)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `lu` can have another shape than `A`
 !
 ! Formula:
 !   $$lu_{ij} = \begin{cases}
@@ -919,6 +937,8 @@ END INTERFACE GetTriu
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetTril_test_1.F90)
+! - [test 3](|base|Utility/examples/GetTril_test_3.F90)
+!   with `lu` larger and smaller than `A`
 !
 ! See also: [[Tril]], [[TrilIndx]], [[GetTriu]]
 
@@ -930,7 +950,7 @@ INTERFACE GetTril
     !! first diagonal of the triangle, default = 0
     !! `diagNo > 0` means super-diagonal
     !! `diagNo < 0` means sub-diagonal
-    REAL(REAL32), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    REAL(REAL32), INTENT(OUT) :: lu(:, :)
     !! lower triangle of `A`, zero elsewhere
   END SUBROUTINE GetTril_1
 
@@ -939,7 +959,7 @@ INTERFACE GetTril
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    REAL(REAL64), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    REAL(REAL64), INTENT(OUT) :: lu(:, :)
     !! lower triangle of `A`, zero elsewhere
   END SUBROUTINE GetTril_2
 
@@ -948,7 +968,7 @@ INTERFACE GetTril
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT8), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT8), INTENT(OUT) :: lu(:, :)
     !! lower triangle of `A`, zero elsewhere
   END SUBROUTINE GetTril_3
 
@@ -957,7 +977,7 @@ INTERFACE GetTril
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT16), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT16), INTENT(OUT) :: lu(:, :)
     !! lower triangle of `A`, zero elsewhere
   END SUBROUTINE GetTril_4
 
@@ -966,7 +986,7 @@ INTERFACE GetTril
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT32), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT32), INTENT(OUT) :: lu(:, :)
     !! lower triangle of `A`, zero elsewhere
   END SUBROUTINE GetTril_5
 
@@ -975,7 +995,7 @@ INTERFACE GetTril
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT64), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT64), INTENT(OUT) :: lu(:, :)
     !! lower triangle of `A`, zero elsewhere
   END SUBROUTINE GetTril_6
 END INTERFACE GetTril
