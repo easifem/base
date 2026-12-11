@@ -62,7 +62,7 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE QuadraturePointIDToName
-ans = InterpolationPoint_ToString(name)
+ans = InterpolationPoint_ToString(name=name, isUpper=isUpper)
 END PROCEDURE QuadraturePointIDToName
 
 !----------------------------------------------------------------------------
@@ -70,7 +70,7 @@ END PROCEDURE QuadraturePointIDToName
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE QuadraturePoint_ToChar
-ans = InterpolationPoint_ToChar(name)
+ans = InterpolationPoint_ToChar(name=name, isUpper=isUpper)
 END PROCEDURE QuadraturePoint_ToChar
 
 !----------------------------------------------------------------------------

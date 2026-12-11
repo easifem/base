@@ -98,11 +98,11 @@ END INTERFACE QuadraturePoint_ToInteger
 ! summary: Convert Quadrature point from int id to string name
 !
 ! Returns the name of a quadrature type as a `String`, given its id.
+! The name is in mixed case, such as `"GaussLegendre"`.
+! If `isUpper` is true, the name is in upper case.
 !
-! @note
-! The routine ignores the argument `isUpper`. The name always has the
-! same letter case.
-! @endnote
+! Changes:
+!   - 2026-12-11: The routine now respects `isUpper`
 !
 ! Returns:
 !   ans : TYPE(String) - name of the quadrature type
@@ -110,6 +110,8 @@ END INTERFACE QuadraturePoint_ToInteger
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/QuadraturePoint_ToChar_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/QuadraturePoint_ToChar_test_2.F90)
+!   in upper case
 !
 ! See also: [[QuadraturePointNameToId]], [[QuadraturePoint_ToChar]]
 
@@ -119,8 +121,8 @@ INTERFACE
     !! id of the quadrature type
     TYPE(String) :: ans
     !! name of the quadrature type
-    LOGICAL, INTENT(IN), OPTIONAL :: isUpper
-    !! not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+    !! if true, the name is in upper case; default is `.FALSE.`
   END FUNCTION QuadraturePointIdToName
 END INTERFACE
 
@@ -133,12 +135,11 @@ END INTERFACE
 ! summary:  Convert Quadrature point from int id to char name
 !
 ! Returns the name of a quadrature type as a character string, given
-! its id.
+! its id. The name is in mixed case, such as `"GaussLegendre"`.
+! If `isUpper` is true, the name is in upper case.
 !
-! @note
-! The routine ignores the argument `isUpper`. The name always has the
-! same letter case.
-! @endnote
+! Changes:
+!   - 2026-12-11: The routine now respects `isUpper`
 !
 ! Returns:
 !   ans : CHARACTER(:), ALLOCATABLE - name of the quadrature type
@@ -146,6 +147,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/QuadraturePoint_ToChar_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/QuadraturePoint_ToChar_test_2.F90)
+!   in upper case
 !
 ! See also: [[QuadraturePointNameToId]], [[QuadraturePointIdToName]]
 
@@ -154,7 +157,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: name
     !! id of the quadrature type
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
-    !! not used
+    !! if true, the name is in upper case; default is `.FALSE.`
     CHARACTER(:), ALLOCATABLE :: ans
     !! name of the quadrature type
   END FUNCTION QuadraturePoint_ToChar
