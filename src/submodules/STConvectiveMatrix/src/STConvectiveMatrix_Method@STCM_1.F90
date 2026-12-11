@@ -41,7 +41,7 @@ MODULE PROCEDURE STCM_1a
       & trial(ipt)%wt * trial(ipt)%jt
     !!
     CALL GetProjectionOfdNTdXt(obj=trial(ipt), ans=p, c=c, &
-    crank=TypeFeVariableVector)
+    crank=TypeFEVariableVector, timeIndx=ipt)
     !!
     DO ips = 1, SIZE(realval)
       IaJb = IaJb + realval(ips) &
@@ -82,7 +82,7 @@ MODULE PROCEDURE STCM_1b
       & trial(ipt)%wt * trial(ipt)%jt
     !!
     CALL GetProjectionOfdNTdXt(obj=test(ipt), ans=p, c=c, &
-    crank=TypeFeVariableVector)
+    crank=TypeFEVariableVector, timeIndx=ipt)
     !!
     DO ips = 1, SIZE(realval)
       IaJb = IaJb + realval(ips) &

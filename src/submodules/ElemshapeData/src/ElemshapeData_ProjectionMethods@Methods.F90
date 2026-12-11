@@ -197,7 +197,8 @@ dim3 = obj%nips
 
 CALL Reallocate(ans, dim1, dim2, dim3)
 CALL GetProjectionOfdNTdXt_(obj=obj, ans=ans, c=c, crank=crank, &
-                            dim1=dim1, dim2=dim2, dim3=dim3)
+                            dim1=dim1, dim2=dim2, dim3=dim3, &
+                            timeIndx=timeIndx)
 END PROCEDURE GetProjectionOfdNTdXt_2
 
 !----------------------------------------------------------------------------
@@ -205,7 +206,7 @@ END PROCEDURE GetProjectionOfdNTdXt_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetProjectionOfdNTdXt2_
-INTEGER(I4B) :: ips, nsd, i1, i2
+INTEGER(I4B) :: ips, nsd, i1, i2, timeIndx0
 REAL(DFP) :: cbar(3)
 
 #ifdef DEBUG_VER
@@ -225,12 +226,15 @@ IF (c%vartype .EQ. TypeFEVariableOpt%time) THEN
 END IF
 #endif
 
+timeIndx0 = 1_I4B
+IF (PRESENT(timeIndx)) timeIndx0 = timeIndx
+
 DO ips = 1, obj%nips
   cbar = 0.0_DFP
   CALL GetInterpolation_( &
-    obj=c, RANK=crank, N=obj%N, nns=obj%nns, spaceIndx=ips, timeIndx=1_I4B, &
-    T=obj%T, nnt=obj%nnt, scale=1.0_DFP, addContribution=.FALSE., ans=cbar, &
-    tsize=i1)
+    obj=c, RANK=crank, N=obj%N, nns=obj%nns, spaceIndx=ips, &
+    timeIndx=timeIndx0, T=obj%T, nnt=obj%nnt, scale=1.0_DFP, &
+    addContribution=.FALSE., ans=cbar, tsize=i1)
 #ifdef DEBUG_VER
   IF (i1 .NE. nsd) THEN
     ERROR STOP 'projection: interpolated component count must equal nsd'

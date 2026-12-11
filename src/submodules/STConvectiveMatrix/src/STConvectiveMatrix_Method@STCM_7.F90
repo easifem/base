@@ -48,7 +48,7 @@ MODULE PROCEDURE STCM_7a
         & trial(ipt)%wt * trial(ipt)%jt
       !!
       CALL GetProjectionOfdNTdXt(obj=trial(ipt), ans=p,c=c, &
-      crank=TypeFEVariableVector)
+      crank=TypeFEVariableVector, timeIndx=ipt)
       !!
       DO ips = 1, SIZE(realval)
         DO b = 1, SIZE(m6, 6)
@@ -79,7 +79,7 @@ MODULE PROCEDURE STCM_7a
         & trial(ipt)%wt * trial(ipt)%jt
       !!
       CALL GetProjectionOfdNTdXt(obj=trial(ipt), ans=p, c=c, &
-      crank=TypeFEVariableVector)
+      crank=TypeFEVariableVector, timeIndx=ipt)
       !!
       DO ips = 1, SIZE(realval)
         DO b = 1, SIZE(m6, 6)
@@ -132,7 +132,7 @@ MODULE PROCEDURE STCM_7b
         & trial(ipt)%wt * trial(ipt)%jt
       !!
       CALL GetProjectionOfdNTdXt(obj=test(ipt), ans=p, c=c, &
-      crank=TypeFEVariableVector)
+      crank=TypeFEVariableVector, timeIndx=ipt)
       !!
       DO ips = 1, SIZE(realval)
         DO b = 1, SIZE(m6, 6)
@@ -163,7 +163,7 @@ MODULE PROCEDURE STCM_7b
         & trial(ipt)%wt * trial(ipt)%jt
       !!
       CALL GetProjectionOfdNTdXt(obj=test(ipt), ans=p, c=c, &
-      crank=TypeFEVariableVector)
+      crank=TypeFEVariableVector, timeIndx=ipt)
       !!
       DO ips = 1, SIZE(realval)
         DO b = 1, SIZE(m6, 6)
