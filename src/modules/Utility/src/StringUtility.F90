@@ -470,8 +470,13 @@ END INTERFACE IsBlank
 !   it has blanks.
 ! - A list-directed repeat count `r*value` counts as `r` words. So
 !   `"a 2*b c"` has 4 words, and so has `"3*a b"`.
+! - The repeat count must be a positive integer without a sign. Otherwise
+!   the word counts once, as in `"a 0*b"` or `"a -3*b"`.
 ! - If the number of `'` quotes is odd, the result is -1. If the
 !   number of `"` quotes is odd, the result is -2.
+!
+! Changes:
+!   - 2026-12-12: Only a positive integer before `*` is a repeat count.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of words, or -1 or -2
@@ -480,6 +485,8 @@ END INTERFACE IsBlank
 !
 ! - [test 1](|base|Utility/examples/NumStrings_test_1.F90)
 ! - [test 2](|base|Utility/examples/NumStrings_test_2.F90)
+! - [test 3](|base|Utility/examples/NumStrings_test_3.F90)
+!   with words that are not a repeat count
 !
 ! See also: [[GetField]]
 

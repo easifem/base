@@ -238,7 +238,7 @@ END PROCEDURE numMatchStr_chars
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE numStrings_chars
-INTEGER(I4B) :: i, multidcol, n, ncol, nmult, ioerr
+INTEGER(I4B) :: i, multidcol, n, ncol, nmult
 LOGICAL(LGT) :: nonblankd, nonblank, multidata, inQuotes
 
 !Check for single-quoted strings, if the number of single quotes is odd
@@ -292,9 +292,7 @@ DO i = ncol, 1, -1
       n = n + 1
     END IF
     IF (multidata .AND. (nonblankd .AND. .NOT. nonblank)) THEN
-      !ioerr will be non-zero if the sub-string is not an integer
-      READ (chars(i + 1:multidcol - 1), *, IOSTAT=ioerr) nmult
-      IF (ioerr /= 0) nmult = 1
+      nmult = GetRepeatCount(chars(i + 1:multidcol - 1))
       n = n + (nmult - 1) * 2
 
       !If we are multiplying a quoted string need to subtract 1.
@@ -316,8 +314,7 @@ END DO
 IF (nonblankd .AND. .NOT. inQuotes) THEN
   n = n + 1
   IF (multidata) THEN
-    READ (chars(1:multidcol - 1), *, IOSTAT=ioerr) nmult
-    IF (ioerr /= 0) nmult = 1
+    nmult = GetRepeatCount(chars(1:multidcol - 1))
     n = n + (nmult - 1) * 2
     IF (multidcol < ncol) THEN
       IF (chars(multidcol + 1:multidcol + 1) == '"' .OR. &
@@ -333,6 +330,26 @@ IF (MOD(n, 2) /= 0) THEN
 ELSE
   ans = n / 2
 END IF
+
+CONTAINS
+
+! Returns the repeat count in the text before `*`. The result is 1 if the
+! text is not a positive integer without a sign.
+PURE FUNCTION GetRepeatCount(prefix) RESULT(nrepeat)
+  CHARACTER(*), INTENT(IN) :: prefix
+  INTEGER(I4B) :: nrepeat
+  INTEGER(I4B) :: ioerr
+  CHARACTER(256) :: iomsg
+
+  nrepeat = 1
+  IF (LEN(prefix) .EQ. 0) RETURN
+  IF (VERIFY(prefix, "0123456789") .NE. 0) RETURN
+
+  READ (prefix, *, IOSTAT=ioerr, IOMSG=iomsg) nrepeat
+  IF (ioerr .NE. 0) nrepeat = 1
+  nrepeat = MAX(nrepeat, 1_I4B)
+END FUNCTION GetRepeatCount
+
 END PROCEDURE numStrings_chars
 
 !----------------------------------------------------------------------------
