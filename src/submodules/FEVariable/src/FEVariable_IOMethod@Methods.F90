@@ -151,8 +151,10 @@ CALL Util_Display(obj%tshape, "tshape: ", unitno=unitno)
 
 IF (obj%defineOn .EQ. fevaropt%nodal) THEN
   CALL Util_Display("defineOn: nodal", unitno=unitno)
-ELSEIF (obj%defineOn .EQ. fevaropt%quadrature) THEN
+ELSE IF (obj%defineOn .EQ. fevaropt%quadrature) THEN
   CALL Util_Display("defineOn: quadrature", unitno=unitno)
+ELSE
+  CALL Util_Display("defineOn: UNKNOWN", unitno=unitno)
 END IF
 
 CALL Util_Display(obj%len, "len: ", unitno=unitno)

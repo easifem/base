@@ -45,7 +45,7 @@ PUBLIC :: Display
 ! 4. The values stored in `obj`.
 ! 5. The components `s` and `tshape`.
 ! 6. The `defineOn` setting: nodal or quadrature. Any other value
-!    writes no line.
+!    writes `UNKNOWN`.
 ! 7. The components `len`, `capacity` and `isInit`.
 ! 8. The size of `obj%val`.
 !
@@ -54,9 +54,14 @@ PUBLIC :: Display
 ! For an unknown rank or variable type, it writes `UNKNOWN` and skips
 ! the values.
 !
+! Changes:
+!   - 2026-12-11: an unknown `defineOn` writes `UNKNOWN`
+!
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Display_test_1.F90)
+! - [test 2](|base|FEVariable/examples/Display_test_2.F90) with an object
+!   that is not initiated
 
 INTERFACE Display
   MODULE SUBROUTINE fevar_Display(obj, Msg, UnitNo)
