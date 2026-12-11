@@ -33,7 +33,7 @@ PUBLIC :: ASSERT_EQ
 ! Compares two integers, often array sizes.
 ! If they are equal, the function returns `n1`.
 ! If they differ, it prints an error message with both values and stops.
-! The argument `string` is not used.
+! The message starts with `string`.
 !
 ! @note
 ! The check runs only in a debug build (`DEBUG_VER`). A release build
@@ -43,6 +43,7 @@ PUBLIC :: ASSERT_EQ
 !
 ! Changes:
 !   - 2026-12-12: `ans` is also set in release builds on a mismatch
+!   - 2026-12-12: The error message contains `string`
 !
 ! Returns:
 !   ans : INTEGER(I4B) - the common value `n1`
@@ -54,6 +55,8 @@ PUBLIC :: ASSERT_EQ
 !   exit status after an error
 ! - [test 6](|base|Utility/examples/Assert_Eq_test_6.F90)
 !   result on a mismatch
+! - [test 7](|base|Utility/examples/Assert_Eq_test_7.F90)
+!   error message
 !
 ! See also: [[assert_eq3]], [[assert_eq4]], [[assert_eqn]]
 INTERFACE ASSERT_EQ
@@ -61,7 +64,7 @@ INTERFACE ASSERT_EQ
     INTEGER(I4B), INTENT(IN) :: n1, n2
     !! values to compare
     CHARACTER(*), INTENT(IN) :: string
-    !! not used by the current implementation
+    !! start of the error message, usually the name of the caller
     INTEGER(I4B) :: ans
     !! the common value `n1`
   END FUNCTION assert_eq2
@@ -79,7 +82,7 @@ END INTERFACE ASSERT_EQ
 ! If all are equal, the function returns `n1`.
 ! If any differ, it prints an error message with the three values and
 ! stops.
-! The argument `string` is not used.
+! The message starts with `string`.
 !
 ! @note
 ! The check runs only in a debug build (`DEBUG_VER`). A release build
@@ -89,6 +92,7 @@ END INTERFACE ASSERT_EQ
 !
 ! Changes:
 !   - 2026-12-12: `ans` is also set in release builds on a mismatch
+!   - 2026-12-12: The error message contains `string`
 !
 ! Returns:
 !   ans : INTEGER(I4B) - the common value `n1`
@@ -103,7 +107,7 @@ INTERFACE ASSERT_EQ
     INTEGER(I4B), INTENT(IN) :: n1, n2, n3
     !! values to compare
     CHARACTER(*), INTENT(IN) :: string
-    !! not used by the current implementation
+    !! start of the error message, usually the name of the caller
     INTEGER(I4B) :: ans
     !! the common value `n1`
   END FUNCTION assert_eq3
@@ -121,7 +125,7 @@ END INTERFACE ASSERT_EQ
 ! If all are equal, the function returns `n1`.
 ! If any differ, it prints an error message with the four values and
 ! stops.
-! The argument `string` is not used.
+! The message starts with `string`.
 !
 ! @note
 ! The check runs only in a debug build (`DEBUG_VER`). A release build
@@ -131,6 +135,7 @@ END INTERFACE ASSERT_EQ
 !
 ! Changes:
 !   - 2026-12-12: `ans` is also set in release builds on a mismatch
+!   - 2026-12-12: The error message contains `string`
 !
 ! Returns:
 !   ans : INTEGER(I4B) - the common value `n1`
@@ -145,7 +150,7 @@ INTERFACE ASSERT_EQ
     INTEGER(I4B), INTENT(IN) :: n1, n2, n3, n4
     !! values to compare
     CHARACTER(*), INTENT(IN) :: string
-    !! not used by the current implementation
+    !! start of the error message, usually the name of the caller
     INTEGER(I4B) :: ans
     !! the common value `n1`
   END FUNCTION assert_eq4
@@ -162,8 +167,7 @@ END INTERFACE ASSERT_EQ
 ! Compares all entries of an integer vector.
 ! If all are equal, the function returns `nn(1)`.
 ! If any differ, it prints an error message and stops.
-! The message does not list the values.
-! The argument `string` is not used.
+! The message lists the values. It starts with `string`.
 !
 ! @note
 ! The check runs only in a debug build (`DEBUG_VER`). A release build
@@ -177,6 +181,7 @@ END INTERFACE ASSERT_EQ
 !
 ! Changes:
 !   - 2026-12-12: `ans` is also set in release builds on a mismatch
+!   - 2026-12-12: The error message contains `string`
 !
 ! Returns:
 !   ans : INTEGER(I4B) - the common value `nn(1)`
@@ -191,7 +196,7 @@ INTERFACE ASSERT_EQ
     INTEGER(I4B), DIMENSION(:), INTENT(IN) :: nn
     !! values to compare
     CHARACTER(*), INTENT(IN) :: string
-    !! not used by the current implementation
+    !! start of the error message, usually the name of the caller
     INTEGER(I4B) :: ans
     !! the common value `nn(1)`
   END FUNCTION assert_eqn
