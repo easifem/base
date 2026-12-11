@@ -20,8 +20,13 @@
 ! summary: This module contains method to construct finite element matrices
 
 MODULE STMassMatrix_Method
-USE BaseType
-USE GlobalData
+USE BaseType, ONLY: FEVariable_
+USE BaseType, ONLY: FEVariableMatrix_
+USE BaseType, ONLY: FEVariableScalar_
+USE BaseType, ONLY: FEVariableVector_
+USE BaseType, ONLY: STElemshapeData_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 
@@ -52,9 +57,22 @@ PUBLIC :: STMassMatrix
 ! block along the diagonal. This suits a vector field with `opt`
 ! components.
 !
+! @note
+! `term1` and `term2` must be `del_t` or `del_none`. For any other
+! value, a debug build stops with an error. A release build returns a
+! zero-size array.
+! @endnote
+!
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|STMassMatrix/examples/STMassMatrix_test_1.F90)
+! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_2]]
 
@@ -101,9 +119,22 @@ END INTERFACE STMassMatrix
 ! `rhorank` is not read. Its type only selects this scalar version.
 ! @endnote
 !
+! @note
+! `term1` and `term2` must be `del_t` or `del_none`. For any other
+! value, a debug build stops with an error. A release build returns a
+! zero-size array.
+! @endnote
+!
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
+! @endnote
+!
 ! Examples
 !
 ! - [test 2](|base|STMassMatrix/examples/STMassMatrix_test_2.F90)
+! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_1]]
 
@@ -160,12 +191,21 @@ END INTERFACE STMassMatrix
 ! @endnote
 !
 ! @note
-! Any other value of `opt` leaves `ans` unallocated.
+! `term1` and `term2` must be `del_t` or `del_none`, and `opt` must be
+! 1, 2, 3 or 4. For any other value, a debug build stops with an error.
+! A release build returns a zero-size array.
+! @endnote
+!
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 3](|base|STMassMatrix/examples/STMassMatrix_test_3.F90)
+! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_2]]
 
@@ -213,9 +253,22 @@ END INTERFACE STMassMatrix
 ! `rhorank` is not read. Its type only selects this matrix version.
 ! @endnote
 !
+! @note
+! `term1` and `term2` must be `del_t` or `del_none`. For any other
+! value, a debug build stops with an error. A release build returns a
+! zero-size array.
+! @endnote
+!
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
+! @endnote
+!
 ! Examples
 !
 ! - [test 4](|base|STMassMatrix/examples/STMassMatrix_test_4.F90)
+! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_3]]
 
@@ -265,9 +318,22 @@ END INTERFACE STMassMatrix
 ! version.
 ! @endnote
 !
+! @note
+! `term1` and `term2` must be `del_t` or `del_none`. For any other
+! value, a debug build stops with an error. A release build returns a
+! zero-size array.
+! @endnote
+!
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
+! @endnote
+!
 ! Examples
 !
 ! - [test 5](|base|STMassMatrix/examples/STMassMatrix_test_5.F90)
+! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_2]]
 
@@ -330,12 +396,21 @@ END INTERFACE STMassMatrix
 ! @endnote
 !
 ! @note
-! Any other value of `opt` leaves `ans` unallocated.
+! `term1` and `term2` must be `del_t` or `del_none`, and `opt` must be
+! 1, 2, 3 or 4. For any other value, a debug build stops with an error.
+! A release build returns a zero-size array.
+! @endnote
+!
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 6](|base|STMassMatrix/examples/STMassMatrix_test_6.F90)
+! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_3]]
 
@@ -389,9 +464,22 @@ END INTERFACE STMassMatrix
 ! version.
 ! @endnote
 !
+! @note
+! `term1` and `term2` must be `del_t` or `del_none`. For any other
+! value, a debug build stops with an error. A release build returns a
+! zero-size array.
+! @endnote
+!
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
+! @endnote
+!
 ! Examples
 !
 ! - [test 7](|base|STMassMatrix/examples/STMassMatrix_test_7.F90)
+! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_4]]
 
