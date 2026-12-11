@@ -31,6 +31,18 @@ USE GlobalData, ONLY: LGT
 USE GlobalData, ONLY: VoigtFormPlaneStress
 USE InvUtility, ONLY: Util_Inv => Inv
 USE VoigtUtility, ONLY: GetVoigtIndex_
+
+#ifdef DEBUG_VER
+USE GlobalData, ONLY: VoigtForm3D
+USE GlobalData, ONLY: VoigtFormAxisymmetric
+USE GlobalData, ONLY: VoigtFormPlaneStrain
+USE GlobalData, ONLY: VoigtFormPlaneStrainFull
+USE GlobalData, ONLY: VoigtFormPlaneStressFull
+USE GlobalData, ONLY: VoigtFormUniaxialStrain
+USE GlobalData, ONLY: VoigtFormUniaxialStrainFull
+USE VoigtUtility, ONLY: VoigtSize
+#endif
+
 IMPLICIT NONE
 
 ! In-plane and out-of-plane Voigt indices of plane stress
@@ -46,9 +58,13 @@ CONTAINS
 MODULE PROCEDURE MaterialJacobian_ReduceVoigtTangent
 INTEGER(I4B) :: indx(6), tsize
 
+#ifdef DEBUG_VER
+CALL CheckVoigtForm(voigtForm)
+#endif
+
 SELECT CASE (voigtForm)
 CASE (VoigtFormPlaneStress)
-  ans = PlaneStressTangent(C)
+  ans =PlaneStressTangent(C)
 
 CASE DEFAULT
   CALL GetVoigtIndex_(voigtForm=voigtForm, ans=indx, tsize=tsize)
@@ -62,6 +78,15 @@ END PROCEDURE MaterialJacobian_ReduceVoigtTangent
 
 MODULE PROCEDURE MaterialJacobian_ReduceVoigtTangent_
 INTEGER(I4B) :: indx(6), tsize
+
+#ifdef DEBUG_VER
+CALL CheckVoigtForm(voigtForm)
+
+tsize = VoigtSize(voigtForm)
+IF (SIZE(ans, 1) .LT. tsize .OR. SIZE(ans, 2) .LT. tsize) THEN
+  ERROR STOP "MaterialJacobian_ReduceVoigtTangent_: ans is too small"
+END IF
+#endif
 
 SELECT CASE (voigtForm)
 CASE (VoigtFormPlaneStress)
@@ -127,5 +152,31 @@ PURE FUNCTION PlaneStressTangent(C) RESULT(ans)
                      MATMUL(invCoo(1:tsize, 1:tsize), &
                             C(indx(1:tsize), inPlane)))
 END FUNCTION PlaneStressTangent
+
+#ifdef DEBUG_VER
+
+!----------------------------------------------------------------------------
+!                                                             CheckVoigtForm
+!----------------------------------------------------------------------------
+
+! Stops if voigtForm is not a VoigtForm* constant (easifem/base#372).
+! The callers are PURE, so it cannot call ErrorMsg.
+
+PURE SUBROUTINE CheckVoigtForm(voigtForm)
+  INTEGER(I4B), INTENT(IN) :: voigtForm
+  !! Voigt form to check
+
+  SELECT CASE (voigtForm)
+  CASE (VoigtForm3D, VoigtFormPlaneStrain, VoigtFormPlaneStress, &
+        VoigtFormAxisymmetric, VoigtFormUniaxialStrain, &
+        VoigtFormPlaneStrainFull, VoigtFormUniaxialStrainFull, &
+        VoigtFormPlaneStressFull)
+    ! valid form
+  CASE DEFAULT
+    ERROR STOP "MaterialJacobian ReduceVoigtTangent: unknown voigtForm"
+  END SELECT
+END SUBROUTINE CheckVoigtForm
+
+#endif
 
 END SUBMODULE VoigtFormMethods
