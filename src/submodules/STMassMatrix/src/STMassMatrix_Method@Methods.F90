@@ -3151,6 +3151,29 @@ PURE SUBROUTINE CheckOpt(opt)
       "opt must be 1, 2, 3 or 4"
   END IF
 END SUBROUTINE CheckOpt
+
+!----------------------------------------------------------------------------
+!                                                            CheckQuadrature
+!----------------------------------------------------------------------------
+
+! Stops unless test and trial have the same number of time and space
+! quadrature points
+PURE SUBROUTINE CheckQuadrature(test, trial)
+  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+  !! space-time shape data of the test function
+  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+  !! space-time shape data of the trial function
+
+  IF (SIZE(test) .NE. SIZE(trial)) THEN
+    ERROR STOP "STMassMatrix_Method@Methods.F90:CheckQuadrature: "// &
+      "test and trial must have the same number of time points"
+  END IF
+
+  IF (ANY(test%nips .NE. trial%nips)) THEN
+    ERROR STOP "STMassMatrix_Method@Methods.F90:CheckQuadrature: "// &
+      "test and trial must have the same number of space points"
+  END IF
+END SUBROUTINE CheckQuadrature
 #endif
 
 !----------------------------------------------------------------------------
@@ -3160,6 +3183,7 @@ END SUBROUTINE CheckOpt
 MODULE PROCEDURE mat4_STMassMatrix_1
 #ifdef DEBUG_VER
 CALL CheckTerms(term1=term1, term2=term2)
+CALL CheckQuadrature(test=test, trial=trial)
 #endif
 
 SELECT CASE (term1)
@@ -3218,6 +3242,7 @@ END PROCEDURE mat4_STMassMatrix_1
 MODULE PROCEDURE mat4_STMassMatrix_2
 #ifdef DEBUG_VER
 CALL CheckTerms(term1=term1, term2=term2)
+CALL CheckQuadrature(test=test, trial=trial)
 #endif
 
 SELECT CASE (term1)
@@ -3284,6 +3309,7 @@ END PROCEDURE mat4_STMassMatrix_2
 MODULE PROCEDURE mat4_STMassMatrix_3
 #ifdef DEBUG_VER
 CALL CheckTerms(term1=term1, term2=term2)
+CALL CheckQuadrature(test=test, trial=trial)
 CALL CheckOpt(opt=opt)
 #endif
 
@@ -3399,6 +3425,7 @@ END PROCEDURE mat4_STMassMatrix_3
 MODULE PROCEDURE mat4_STMassMatrix_4
 #ifdef DEBUG_VER
 CALL CheckTerms(term1=term1, term2=term2)
+CALL CheckQuadrature(test=test, trial=trial)
 #endif
 
 SELECT CASE (term1)
@@ -3465,6 +3492,7 @@ END PROCEDURE mat4_STMassMatrix_4
 MODULE PROCEDURE mat4_STMassMatrix_5
 #ifdef DEBUG_VER
 CALL CheckTerms(term1=term1, term2=term2)
+CALL CheckQuadrature(test=test, trial=trial)
 #endif
 
 SELECT CASE (term1)
@@ -3536,6 +3564,7 @@ END PROCEDURE mat4_STMassMatrix_5
 MODULE PROCEDURE mat4_STMassMatrix_6
 #ifdef DEBUG_VER
 CALL CheckTerms(term1=term1, term2=term2)
+CALL CheckQuadrature(test=test, trial=trial)
 CALL CheckOpt(opt=opt)
 #endif
 
@@ -3659,6 +3688,7 @@ END PROCEDURE mat4_STMassMatrix_6
 MODULE PROCEDURE mat4_STMassMatrix_7
 #ifdef DEBUG_VER
 CALL CheckTerms(term1=term1, term2=term2)
+CALL CheckQuadrature(test=test, trial=trial)
 #endif
 
 SELECT CASE (term1)

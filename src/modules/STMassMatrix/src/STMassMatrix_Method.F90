@@ -58,10 +58,16 @@ PUBLIC :: STMassMatrix
 ! zero-size array.
 ! @endnote
 !
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|STMassMatrix/examples/STMassMatrix_test_1.F90)
 ! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_2]]
 
@@ -114,10 +120,16 @@ END INTERFACE STMassMatrix
 ! zero-size array.
 ! @endnote
 !
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
+! @endnote
+!
 ! Examples
 !
 ! - [test 2](|base|STMassMatrix/examples/STMassMatrix_test_2.F90)
 ! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_1]]
 
@@ -179,10 +191,16 @@ END INTERFACE STMassMatrix
 ! A release build returns a zero-size array.
 ! @endnote
 !
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
+! @endnote
+!
 ! Examples
 !
 ! - [test 3](|base|STMassMatrix/examples/STMassMatrix_test_3.F90)
 ! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_2]]
 
@@ -236,10 +254,16 @@ END INTERFACE STMassMatrix
 ! zero-size array.
 ! @endnote
 !
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
+! @endnote
+!
 ! Examples
 !
 ! - [test 4](|base|STMassMatrix/examples/STMassMatrix_test_4.F90)
 ! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_3]]
 
@@ -295,10 +319,16 @@ END INTERFACE STMassMatrix
 ! zero-size array.
 ! @endnote
 !
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
+! @endnote
+!
 ! Examples
 !
 ! - [test 5](|base|STMassMatrix/examples/STMassMatrix_test_5.F90)
 ! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_2]]
 
@@ -366,10 +396,16 @@ END INTERFACE STMassMatrix
 ! A release build returns a zero-size array.
 ! @endnote
 !
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
+! @endnote
+!
 ! Examples
 !
 ! - [test 6](|base|STMassMatrix/examples/STMassMatrix_test_6.F90)
 ! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_3]]
 
@@ -429,10 +465,16 @@ END INTERFACE STMassMatrix
 ! zero-size array.
 ! @endnote
 !
+! @note
+! `test` and `trial` must use the same time and space quadrature points.
+! A debug build stops with an error if the number of points differs.
+! @endnote
+!
 ! Examples
 !
 ! - [test 7](|base|STMassMatrix/examples/STMassMatrix_test_7.F90)
 ! - [test 8](|base|STMassMatrix/examples/STMassMatrix_test_8.F90)
+! - [test 9](|base|STMassMatrix/examples/STMassMatrix_test_9.F90)
 !
 ! See also: [[STMassMatrix_Method:mat4_STMassMatrix_4]]
 
