@@ -206,6 +206,7 @@ END INTERFACE Subtraction_
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Subtraction_test_1.F90)
+! - [test 2](|base|FEVariable/examples/Subtraction_test_2.F90)
 !
 ! See also: [[fevar_Subtraction_1]]
 

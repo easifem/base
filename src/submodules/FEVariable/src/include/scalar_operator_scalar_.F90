@@ -255,7 +255,7 @@ PURE SUBROUTINE time_space(obj1, obj2, ans)
 
   INTEGER(I4B) :: jj, kk, np, nnt
 
-  np = obj2%s(2)
+  np = obj2%s(1)
   nnt = obj1%s(1)
   ans%s(1) = np
   ans%s(2) = nnt
