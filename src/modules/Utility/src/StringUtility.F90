@@ -763,6 +763,8 @@ END INTERFACE SlashRep
 ! - `fname` is the text after the last separator, up to the last dot.
 ! - `ext` is the extension with its dot. It is blank if there is no
 !   dot.
+! - Dots at the start of the name belong to `fname`. So `".bashrc"` and
+!   `".."` have no extension.
 !
 ! For `"archive.tar.gz"` the parts are `""`, `"archive.tar"` and
 ! `".gz"`. The output arguments are blank padded. If one is too short,
@@ -771,12 +773,15 @@ END INTERFACE SlashRep
 ! Changes:
 !   - 2026-12-12: A short `fname` no longer loses a part of the name that
 !     fits.
+!   - 2026-12-12: Dots at the start of the name do not start an extension.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetFileParts_test_1.F90)
 ! - [test 2](|base|Utility/examples/GetFileParts_test_2.F90)
 !   with a short `fname`
+! - [test 3](|base|Utility/examples/GetFileParts_test_3.F90)
+!   with dots at the start of the name
 !
 ! See also: [[GetPath]], [[GetFileName]], [[GetFileNameExt]]
 
@@ -840,14 +845,21 @@ END INTERFACE GetFileName
 ! - `"a.tar.gz"` gives `".gz"`.
 ! - A dot in a directory name does not count. `"dir.d/file"` gives a
 !   blank `ext`.
+! - Dots at the start of the name do not count. `".bashrc"` and `".."`
+!   give a blank `ext`.
 ! - If there is no extension, `ext` is blank.
 ! - `ext` is padded with blanks. If it is too short, the result is cut.
 !
 ! Use [[GetExtension]] to get the extension without the dot.
 !
+! Changes:
+!   - 2026-12-12: Dots at the start of the name do not start an extension.
+!
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetFileNameExt_test_1.F90)
+! - [test 2](|base|Utility/examples/GetFileNameExt_test_2.F90)
+!   with dots at the start of the name
 !
 ! See also: [[GetExtension]], [[GetFileName]], [[GetFileParts]]
 
@@ -877,15 +889,22 @@ END INTERFACE GetFileNameExt
 ! - If the last element ends with a dot, the result is empty.
 ! - A dot in a directory name does not count. `"dir.d/file"` gives
 !   `""`.
+! - Dots at the start of the name do not count. `".bashrc"` and `".."`
+!   give `""`.
 ! - It ignores trailing blanks of `char`.
 !
 ! Returns:
 !   ext : CHARACTER(:), ALLOCATABLE - text after the last dot
 !
+! Changes:
+!   - 2026-12-12: Dots at the start of the name do not start an extension.
+!
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetExtension_test_1.F90)
 ! - [test 2](|base|Utility/examples/GetExtension_test_2.F90)
+! - [test 3](|base|Utility/examples/GetExtension_test_3.F90)
+!   with dots at the start of the name
 !
 ! See also: [[GetFileNameExt]]
 

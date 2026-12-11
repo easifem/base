@@ -430,7 +430,7 @@ CALL getPath_chars(chars, path)
 ! fname can be too short for the name with its extension, so remove the
 ! extension before the copy to fname
 CALL getFileName_chars(chars, name)
-i = INDEX(name, CHAR_DOT, back=.TRUE.)
+i = ExtensionDot(name)
 IF (i .EQ. 0) i = LEN(name) + 1
 fname = name(1:i - 1)
 CALL getFileNameExt_chars(chars, ext)
@@ -460,16 +460,13 @@ END PROCEDURE getPath_chars
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getExtension_chars
-INTEGER(I4B) :: n, k, d
+INTEGER(I4B) :: d
 
-! only the last element of the path is searched for a dot
-n = LEN_TRIM(char)
-k = SCAN(char(1:n), SEPS, back=.TRUE.)
-d = INDEX(char(k + 1:n), CHAR_DOT, back=.TRUE.)
+d = ExtensionDot(char)
 IF (d .EQ. 0) THEN
   ext = ""
 ELSE
-  ext = char(k + d + 1:n)
+  ext = char(d + 1:LEN_TRIM(char))
 END IF
 END PROCEDURE getExtension_chars
 
@@ -496,26 +493,40 @@ END PROCEDURE getFileName_chars
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getFileNameExt_chars
-CHARACTER(:), ALLOCATABLE :: chars2
-INTEGER(I4B) :: i, SLASHloc
+CHARACTER(LEN(chars)) :: chars2
+INTEGER(I4B) :: i
 
-chars2 = TRIM(chars)
+chars2 = chars
 CALL SlashRep(chars2)
 ext = ''
-SLASHloc = 1
-DO i = LEN_TRIM(chars2), 1, -1
-  IF (chars2(i:i) == CHAR_SLASH) THEN
-    SLASHloc = i
-    EXIT
-  END IF
-END DO
-DO i = LEN_TRIM(chars2), SLASHloc, -1
-  IF (chars2(i:i) == CHAR_DOT) THEN
-    ext = chars2(i:LEN_TRIM(chars2))
-    EXIT
-  END IF
-END DO
+i = ExtensionDot(chars2)
+IF (i .GT. 0) ext = chars2(i:)
 END PROCEDURE getFileNameExt_chars
+
+!----------------------------------------------------------------------------
+!                                                              ExtensionDot
+!----------------------------------------------------------------------------
+
+! position in chars of the dot of the extension, 0 if there is none; only
+! the last element of the path counts, without its leading dots, so
+! ".bashrc", "." and ".." have no extension
+PURE FUNCTION ExtensionDot(chars) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: chars
+  INTEGER(I4B) :: ans
+  INTEGER(I4B) :: n, k, first
+
+  n = LEN_TRIM(chars)
+  k = SCAN(chars(1:n), SEPS, back=.TRUE.)
+
+  ans = 0
+  ! the first character that is not a dot
+  first = VERIFY(chars(k + 1:n), CHAR_DOT)
+  IF (first .EQ. 0) RETURN
+
+  k = k + first
+  ans = INDEX(chars(k:n), CHAR_DOT, back=.TRUE.)
+  IF (ans .GT. 0) ans = ans + k - 1
+END FUNCTION ExtensionDot
 
 !----------------------------------------------------------------------------
 !                                                                     IsSep
