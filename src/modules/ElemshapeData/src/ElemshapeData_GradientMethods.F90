@@ -706,7 +706,7 @@ END INTERFACE GetSpatialGradient_
 ! - [test 4](|base|ElemshapeData/examples/GetSpatialGradient_test_4.F90)
 ! with a space-time `val` and a space-only `obj`
 !
-! See also: [[obj_GetSpatialGradient_9]]
+! See also: [[obj_GetSpatialGradient_9]], [[obj_GetSpatialGradient13]]
 
 INTERFACE GetSpatialGradient
   MODULE PURE SUBROUTINE obj_GetSpatialGradient9(obj, ans, val)
@@ -1042,6 +1042,39 @@ INTERFACE GetSpatialGradient_
     !! work array, SHAPE >= [nrow, ncol, nns, nnt]
   END SUBROUTINE obj_GetSpatialGradient_12
 END INTERFACE GetSpatialGradient_
+
+!----------------------------------------------------------------------------
+!                                                         GetSpatialGradient
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-11
+! summary: Spatial gradient of a matrix FEVariable, with valRank
+!
+! Returns the spatial gradient of the matrix `FEVariable_` `val`.
+! It takes the same arguments as [[obj_GetSpatialGradient5]] and
+! [[obj_GetSpatialGradient6]].
+! It reallocates `ans(nrow, ncol, nsd, nips)`.
+! Then it works like [[obj_GetSpatialGradient_9]].
+!
+! Examples
+!
+! - [test 5](|base|ElemshapeData/examples/GetSpatialGradient_test_5.F90)
+!
+! See also: [[obj_GetSpatialGradient9]], [[obj_GetSpatialGradient12]]
+
+INTERFACE GetSpatialGradient
+  MODULE PURE SUBROUTINE obj_GetSpatialGradient13(obj, ans, val, valRank)
+    TYPE(ElemshapeData_), INTENT(IN) :: obj
+    !! element shape data
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    !! spatial gradient, ans(nrow, ncol, nsd, nips)
+    TYPE(FEVariable_), INTENT(IN) :: val
+    !! matrix nodal FEVariable
+    TYPE(FEVariableMatrix_), INTENT(IN) :: valRank
+    !! TypeFEVariableMatrix
+  END SUBROUTINE obj_GetSpatialGradient13
+END INTERFACE GetSpatialGradient
 
 !----------------------------------------------------------------------------
 !

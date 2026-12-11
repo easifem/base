@@ -620,6 +620,29 @@ END SELECT
 END PROCEDURE obj_GetSpatialGradient_12
 
 !----------------------------------------------------------------------------
+!                                                         GetSpatialGradient
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_GetSpatialGradient13
+INTEGER(I4B) :: dim1, dim2, dim3, dim4, s(2)
+REAL(DFP), ALLOCATABLE :: tempMat3(:, :, :)
+
+s = FEVariableShape(val)
+dim1 = s(1)
+dim2 = s(2)
+dim3 = obj%nsd
+dim4 = obj%nips
+
+CALL Reallocate(ans, dim1, dim2, dim3, dim4)
+CALL Reallocate(tempMat3, dim1, dim2, obj%nns)
+CALL GetSpatialGradient_(obj=obj, val=val, valRank=valRank, ans=ans, &
+                         dim1=dim1, dim2=dim2, dim3=dim3, dim4=dim4, &
+                         tempMat3=tempMat3)
+
+DEALLOCATE (tempMat3)
+END PROCEDURE obj_GetSpatialGradient13
+
+!----------------------------------------------------------------------------
 !                                             obj_CheckSpatialGradientInput
 !----------------------------------------------------------------------------
 
