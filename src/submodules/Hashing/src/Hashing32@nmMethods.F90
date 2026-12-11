@@ -22,6 +22,7 @@
 !# Introduction
 !
 ! Reference: https://github.com/fortran-lang/stdlib/tree/master/src
+! The Fortran stdlib has the MIT license. See the notice in `Hashing32.F90`.
 !
 ! `NM_HASH32` and `NM_HASH32X` are translations to Fortran 2008 and signed
 ! two's complement arithmetic of the `nmhash32` and `nmhash32x` scalar
@@ -82,8 +83,6 @@ INTEGER(INT32), PARAMETER :: nmh_m3 = INT(z'55D35831', INT32)
 INTEGER(INT32), PARAMETER :: nmh_m1_v(0:31) = nmh_m1
 INTEGER(INT32), PARAMETER :: nmh_m2_v(0:31) = nmh_m2
 INTEGER(INT32), PARAMETER :: nmh_m3_v(0:31) = nmh_m3
-LOGICAL(LGT), PARAMETER :: nmh_short32_without_seed2 = .FALSE.
-LOGICAL(LGT), PARAMETER :: nmh_short32_with_seed2 = .TRUE.
 INTEGER(INT32), PARAMETER :: init_size = 32
 ! Pseudorandom secrets taken directly from FARSH.
 INTEGER(INT32), PARAMETER :: nmh_acc_init(0:init_size - 1) = [ &
@@ -159,12 +158,9 @@ IF (len <= 8) THEN
         u16(1) = nmh_readle16(key)
       END IF
       u32 = TRANSFER(u16, 0_INT32)
-    CASE (4)
+    CASE DEFAULT  ! 4 bytes
       seed2 = seed + nmh_prime32_1
       u32 = nmh_readle32(key)
-    CASE default
-      ans = 0
-      RETURN
     END SELECT
     ans = nmhash32x_0to4(u32, seed2)
     RETURN
@@ -235,12 +231,9 @@ IF (len <= 32) THEN
         u16(1) = nmh_readle16(key)
       END IF
       u32 = TRANSFER(u16, 0_INT32)
-    CASE (4)
+    CASE DEFAULT  ! 4 bytes
       new_seed = seed + nmh_prime32_3
       u32 = nmh_readle32(key)
-    CASE default
-      ans = 0
-      RETURN
     END SELECT
     ans = nmhash32_0to8(u32 + new_seed, ISHFTC(new_seed, 5))
     RETURN
@@ -350,16 +343,7 @@ END PROCEDURE new_nmhash32_seed
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE new_nmhash32x_seed
-INTEGER(INT32) :: old_seed
-REAL(dp) :: sample
-
-old_seed = seed
-find_seed: DO
-  CALL RANDOM_NUMBER(sample)
-  seed = INT(FLOOR(sample * 2_INT64**32, INT64) - 2_INT64**31, &
-             INT32)
-  IF (seed /= old_seed) RETURN
-END DO find_seed
+CALL new_nmhash32_seed(seed)
 END PROCEDURE new_nmhash32x_seed
 
 !----------------------------------------------------------------------------

@@ -21,3 +21,11 @@ TARGET_SOURCES(
   ${PROJECT_NAME} PRIVATE
   "${src_path}/Hashing32.F90"
 )
+
+# The hash functions need wrap-around on signed integer overflow
+IF(CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
+  SET_SOURCE_FILES_PROPERTIES(
+    "${src_path}/Hashing32.F90"
+    PROPERTIES COMPILE_OPTIONS "-fwrapv"
+  )
+ENDIF()

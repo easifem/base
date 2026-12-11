@@ -19,17 +19,38 @@
 !
 ! https://github.com/fortran-lang/stdlib/blob/master/src/stdlib_hash_32bit.fypp
 !
-! `FNV_1_HASH` and  `FNV_1A_Hash` are translations to Fortran 2008 of the `FNV-1` 
-! and `FNV-1a` hash functions of Glenn Fowler, Landon Curt Noll, and Phong Vo, that 
-! has been released into the public domain. 
+! `FNV_1_HASH` and `FNV_1A_HASH` are translations to Fortran 2008 of the
+! `FNV-1` and `FNV-1a` hash functions of Glenn Fowler, Landon Curt Noll,
+! and Phong Vo, that has been released into the public domain.
+!
+! The Fortran stdlib has the MIT license. Its copyright line is in
+! https://github.com/fortran-lang/stdlib/blob/master/LICENSE
+! The permission notice below covers the code taken from the stdlib in this
+! file and in its submodules.
+!
+! Permission is hereby granted, free of charge, to any person obtaining a
+! copy of this software and associated documentation files (the "Software"),
+! to deal in the Software without restriction, including without limitation
+! the rights to use, copy, modify, merge, publish, distribute, sublicense,
+! and/or sell copies of the Software, and to permit persons to whom the
+! Software is furnished to do so, subject to the following conditions:
+!
+! The above copyright notice and this permission notice shall be included in
+! all copies or substantial portions of the Software.
+!
+! THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+! IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+! FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+! THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+! LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+! FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+! DEALINGS IN THE SOFTWARE.
 
 MODULE Hashing32
 
 USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: CHARACTER_STORAGE_SIZE
 USE GlobalData, ONLY: I4B, LGT, dp, INT8, INT16, INT32, INT64
-USE GlobalData, ONLY: BITS_INT8 => BIInt8, BITS_INT16 => BIInt16, &
-  & BITS_INT32 => BIInt32, BITS_INT64 => BIInt64, &
-  & BYTES_INT8 => BYInt8, &
+USE GlobalData, ONLY: BITS_INT8 => BIInt8, &
   & BYTES_INT16 => BYInt16, &
   & BYTES_INT32 => BYInt32, &
   & BYTES_INT64 => BYInt64
@@ -38,9 +59,10 @@ PRIVATE
 
 INTEGER(I4B), PARAMETER, PUBLIC :: INT_HASH = INT32
 !! Integer kind of the output hash
-INTEGER(I4B), PARAMETER :: POW32_OVER_PHI = INT(z'9E3779B9', INT32)
+INTEGER(INT32), PARAMETER :: POW32_OVER_PHI = INT(z'9E3779B9', INT32)
 !! pow32_over_phi is the odd integer that most closely approximates
 !! 2**32/phi, where phi is the golden ratio 1.618...
+!! The kind is INT32, not I4B, because I4B is INT64 with USE_Int64.
 INTEGER(I4B), PARAMETER :: BITS_CHAR = CHARACTER_STORAGE_SIZE
 INTEGER(I4B), PARAMETER :: BYTES_CHAR = BITS_CHAR / BITS_INT8
 
@@ -545,6 +567,8 @@ CONTAINS
 ! Examples
 !
 ! - [test 1](|base|Hashing/examples/fibonacci_hash_test_1.F90)
+! - [test 2](|base|Hashing/examples/fibonacci_hash_test_2.F90)
+!   all values of `nbits`
 !
 ! See also: [[universal_mult_hash]]
 
