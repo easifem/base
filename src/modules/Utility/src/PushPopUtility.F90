@@ -78,7 +78,7 @@ PUBLIC :: Pop
 ! See also: [[Pop]]
 
 INTERFACE Push
-  MODULE PURE FUNCTION push_int8(vec, pos, value) RESULT(ans)
+  MODULE PURE FUNCTION Push1(vec, pos, value) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: vec(:)
     !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
@@ -87,9 +87,9 @@ INTERFACE Push
     !! value to insert
     INTEGER(INT8) :: ans(SIZE(vec) + 1)
     !! new vector
-  END FUNCTION push_int8
+  END FUNCTION Push1
 
-  MODULE PURE FUNCTION push_int16(vec, pos, value) RESULT(ans)
+  MODULE PURE FUNCTION Push2(vec, pos, value) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: vec(:)
     !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
@@ -98,9 +98,9 @@ INTERFACE Push
     !! value to insert
     INTEGER(INT16) :: ans(SIZE(vec) + 1)
     !! new vector
-  END FUNCTION push_int16
+  END FUNCTION Push2
 
-  MODULE PURE FUNCTION push_int32(vec, pos, value) RESULT(ans)
+  MODULE PURE FUNCTION Push3(vec, pos, value) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: vec(:)
     !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
@@ -109,9 +109,9 @@ INTERFACE Push
     !! value to insert
     INTEGER(INT32) :: ans(SIZE(vec) + 1)
     !! new vector
-  END FUNCTION push_int32
+  END FUNCTION Push3
 
-  MODULE PURE FUNCTION push_int64(vec, pos, value) RESULT(ans)
+  MODULE PURE FUNCTION Push4(vec, pos, value) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: vec(:)
     !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
@@ -120,7 +120,7 @@ INTERFACE Push
     !! value to insert
     INTEGER(INT64) :: ans(SIZE(vec) + 1)
     !! new vector
-  END FUNCTION push_int64
+  END FUNCTION Push4
 END INTERFACE Push
 
 !----------------------------------------------------------------------------
@@ -156,7 +156,7 @@ END INTERFACE Push
 ! See also: [[Pop]]
 
 INTERFACE Push
-  MODULE PURE FUNCTION push_real32(vec, pos, value) RESULT(ans)
+  MODULE PURE FUNCTION Push5(vec, pos, value) RESULT(ans)
     REAL(REAL32), INTENT(IN) :: vec(:)
     !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
@@ -165,9 +165,9 @@ INTERFACE Push
     !! value to insert
     REAL(REAL32) :: ans(SIZE(vec) + 1)
     !! new vector
-  END FUNCTION push_real32
+  END FUNCTION Push5
 
-  MODULE PURE FUNCTION push_real64(vec, pos, value) RESULT(ans)
+  MODULE PURE FUNCTION Push6(vec, pos, value) RESULT(ans)
     REAL(REAL64), INTENT(IN) :: vec(:)
     !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
@@ -176,7 +176,7 @@ INTERFACE Push
     !! value to insert
     REAL(REAL64) :: ans(SIZE(vec) + 1)
     !! new vector
-  END FUNCTION push_real64
+  END FUNCTION Push6
 END INTERFACE Push
 
 !----------------------------------------------------------------------------
@@ -212,41 +212,41 @@ END INTERFACE Push
 ! See also: [[Push]]
 
 INTERFACE Pop
-  MODULE PURE FUNCTION Pop_int8(vec, pos) RESULT(ans)
+  MODULE PURE FUNCTION Pop1(vec, pos) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: vec(:)
     !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
     !! position of the entry to remove
     INTEGER(INT8) :: ans(MAX(SIZE(vec) - 1, 0))
     !! new vector
-  END FUNCTION Pop_int8
+  END FUNCTION Pop1
 
-  MODULE PURE FUNCTION Pop_int16(vec, pos) RESULT(ans)
+  MODULE PURE FUNCTION Pop2(vec, pos) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: vec(:)
     !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
     !! position of the entry to remove
     INTEGER(INT16) :: ans(MAX(SIZE(vec) - 1, 0))
     !! new vector
-  END FUNCTION Pop_int16
+  END FUNCTION Pop2
 
-  MODULE PURE FUNCTION Pop_int32(vec, pos) RESULT(ans)
+  MODULE PURE FUNCTION Pop3(vec, pos) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: vec(:)
     !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
     !! position of the entry to remove
     INTEGER(INT32) :: ans(MAX(SIZE(vec) - 1, 0))
     !! new vector
-  END FUNCTION Pop_int32
+  END FUNCTION Pop3
 
-  MODULE PURE FUNCTION Pop_int64(vec, pos) RESULT(ans)
+  MODULE PURE FUNCTION Pop4(vec, pos) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: vec(:)
     !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
     !! position of the entry to remove
     INTEGER(INT64) :: ans(MAX(SIZE(vec) - 1, 0))
     !! new vector
-  END FUNCTION Pop_int64
+  END FUNCTION Pop4
 END INTERFACE Pop
 
 !----------------------------------------------------------------------------
@@ -281,23 +281,23 @@ END INTERFACE Pop
 ! See also: [[Push]]
 
 INTERFACE Pop
-  MODULE PURE FUNCTION Pop_real32(vec, pos) RESULT(ans)
+  MODULE PURE FUNCTION Pop5(vec, pos) RESULT(ans)
     REAL(REAL32), INTENT(IN) :: vec(:)
     !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
     !! position of the entry to remove
     REAL(REAL32) :: ans(MAX(SIZE(vec) - 1, 0))
     !! new vector
-  END FUNCTION Pop_real32
+  END FUNCTION Pop5
 
-  MODULE PURE FUNCTION Pop_real64(vec, pos) RESULT(ans)
+  MODULE PURE FUNCTION Pop6(vec, pos) RESULT(ans)
     REAL(REAL64), INTENT(IN) :: vec(:)
     !! input vector, it is not changed
     INTEGER(I4B), INTENT(IN) :: pos
     !! position of the entry to remove
     REAL(REAL64) :: ans(MAX(SIZE(vec) - 1, 0))
     !! new vector
-  END FUNCTION Pop_real64
+  END FUNCTION Pop6
 END INTERFACE Pop
 
 END MODULE PushPopUtility

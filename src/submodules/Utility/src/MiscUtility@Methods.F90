@@ -15,27 +15,15 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
-#define NPAR_ARTH 16
-#define NPAR2_ARTH 8
-#define NPAR_GEOP 4
-#define NPAR2_GEOP 2
-#define NPAR_CUMSUM 16
-#define NPAR_CUMPROD 8
-#define NPAR_POLY 8
-#define NPAR_POLYTERM 8
-
 SUBMODULE(MiscUtility) Methods
-USE ErrorHandling, ONLY: ErrorMsg
 USE BaseType, ONLY: math => TypeMathOpt
+USE ErrorHandling, ONLY: ErrorMsg
 IMPLICIT NONE
-! INTEGER(I4B), PARAMETER :: NPAR_ARTH = 16
-! INTEGER(I4B), PARAMETER :: NPAR2_ARTH = 8
-! INTEGER(I4B), PARAMETER :: NPAR_GEOP = 4
-! INTEGER(I4B), PARAMETER :: NPAR2_GEOP = 2
-! INTEGER(I4B), PARAMETER :: NPAR_CUMSUM = 16
-! INTEGER(I4B), PARAMETER :: NPAR_CUMPROD = 8
-! INTEGER(I4B), PARAMETER :: NPAR_POLY = 8
-! INTEGER(I4B), PARAMETER :: NPAR_POLYTERM = 8
+
+INTEGER(I4B), PARAMETER :: NPAR_ARTH = 16
+!! ARTH of reals builds longer vectors in doubling blocks
+INTEGER(I4B), PARAMETER :: NPAR2_ARTH = 8
+!! size of the first block
 
 CONTAINS
 
@@ -189,8 +177,8 @@ END PROCEDURE Factorial
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Int2Str
-CHARACTER(LEN=15) :: astr
-WRITE (astr, "(I15)") I
+CHARACTER(LEN=20) :: astr
+WRITE (astr, "(I20)") I
 ans = TRIM(ADJUSTL(astr))
 END PROCEDURE Int2Str
 
@@ -210,7 +198,8 @@ END PROCEDURE SP2Str
 
 MODULE PROCEDURE DP2Str
 CHARACTER(LEN=20) :: astr
-WRITE (astr, "(G17.7)") I
+! E3: without it, an exponent of three digits has no letter E
+WRITE (astr, "(G20.12E3)") I
 ans = TRIM(ADJUSTL(astr))
 END PROCEDURE DP2Str
 
@@ -275,26 +264,13 @@ END PROCEDURE arth_d
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE arth_i
-INTEGER(I4B) :: k, k2, temp
+INTEGER(I4B) :: k
+
+! (k - 1) * increment can overflow although all terms can be stored
 IF (n > 0) ans(1) = first
-IF (n <= NPAR_ARTH) THEN
-  DO k = 2, n
-    ans(k) = ans(k - 1) + increment
-  END DO
-ELSE
-  DO k = 2, NPAR2_ARTH
-    ans(k) = ans(k - 1) + increment
-  END DO
-  temp = increment * NPAR2_ARTH
-  k = NPAR2_ARTH
-  loop3: DO
-    IF (k >= n) EXIT loop3
-    k2 = k + k
-    ans(k + 1:MIN(k2, n)) = temp + ans(1:MIN(k, n - k))
-    temp = temp + temp
-    k = k2
-  END DO loop3
-END IF
+DO k = 2, n
+  ans(k) = ans(k - 1) + increment
+END DO
 END PROCEDURE arth_i
 
 !----------------------------------------------------------------------------
@@ -332,7 +308,7 @@ END PROCEDURE IMAXLOC_R
 
 MODULE PROCEDURE IMAXLOC_I
 INTEGER(I4B), DIMENSION(1) :: imax
-imax = MAXLOC(iarr(:))
+imax = MAXLOC(arr(:))
 ans = imax(1)
 END PROCEDURE IMAXLOC_I
 
@@ -352,7 +328,7 @@ END PROCEDURE IMINLOC_R
 
 MODULE PROCEDURE IMINLOC_I
 INTEGER(I4B), DIMENSION(1) :: imin
-imin = MINLOC(iarr(:))
+imin = MINLOC(arr(:))
 ans = imin(1)
 END PROCEDURE IMINLOC_I
 
@@ -403,12 +379,3 @@ ans = ASIN(s2)
 END PROCEDURE SAFE_ASIN
 
 END SUBMODULE Methods
-
-#undef NPAR_ARTH 16
-#undef NPAR2_ARTH 8
-#undef NPAR_GEOP 4
-#undef NPAR2_GEOP 2
-#undef NPAR_CUMSUM 16
-#undef NPAR_CUMPROD 8
-#undef NPAR_POLY 8
-#undef NPAR_POLYTERM 8

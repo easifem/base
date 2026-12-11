@@ -31,7 +31,6 @@
 MODULE LinearAlgebraUtility
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
-USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 
 PRIVATE

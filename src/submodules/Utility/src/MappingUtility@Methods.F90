@@ -15,19 +15,21 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 SUBMODULE(MappingUtility) Methods
+USE BaseType, ONLY: math => TypeMathOpt
 USE GlobalData, ONLY: LGT
-USE StringUtility, ONLY: UpperCase
-USE ApproxUtility, ONLY: SOFTLE
-USE ReferenceTetrahedron_Method, ONLY: RefCoord_Tetrahedron
-USE ReferenceTetrahedron_Method, ONLY: TetrahedronVolume3D
-USE ReferenceHexahedron_Method, ONLY: RefCoord_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: HexahedronVolume3D
-USE ReferenceTriangle_Method, ONLY: TriangleArea2D
-USE ReferenceTriangle_Method, ONLY: TriangleArea3D
+USE ReferenceHexahedron_Method, ONLY: RefCoord_Hexahedron
 USE ReferenceQuadrangle_Method, ONLY: QuadrangleArea2D
 USE ReferenceQuadrangle_Method, ONLY: QuadrangleArea3D
-USE BaseType, ONLY: math => TypeMathOpt
+USE ReferenceTetrahedron_Method, ONLY: RefCoord_Tetrahedron
+USE ReferenceTetrahedron_Method, ONLY: TetrahedronVolume3D
+USE ReferenceTriangle_Method, ONLY: TriangleArea2D
+USE ReferenceTriangle_Method, ONLY: TriangleArea3D
+USE StringUtility, ONLY: UpperCase
 IMPLICIT NONE
+
+REAL(DFP), PARAMETER :: collapse_tol = 100.0_DFP * EPSILON(1.0_DFP)
+!! tolerance of the collapsed points of the triangle and the tetrahedron
 
 CONTAINS
 
@@ -40,7 +42,7 @@ ans = (math%two * xin - (x1 + x2)) / (x2 - x1)
 END PROCEDURE FromSegment2BiunitLine1
 
 !----------------------------------------------------------------------------
-!                                                      FromBiunitLine2Segment
+!                                                    FromSegment2BiunitLine_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromSegment2BiunitLine1_
@@ -57,7 +59,7 @@ ans = math%half * (x1 + x2) + math%half * (x2 - x1) * xin
 END PROCEDURE FromBiunitLine2Segment1
 
 !----------------------------------------------------------------------------
-!                                                      FromBiunitLine2Segment
+!                                                    FromBiunitLine2Segment_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromBiunitLine2Segment1_
@@ -77,7 +79,7 @@ END DO
 END PROCEDURE FromBiunitLine2Segment2
 
 !----------------------------------------------------------------------------
-!                                                      FromBiunitLine2Segment
+!                                                    FromBiunitLine2Segment_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromBiunitLine2Segment2_
@@ -90,12 +92,22 @@ END DO
 END PROCEDURE FromBiunitLine2Segment2_
 
 !----------------------------------------------------------------------------
-!                                                   FromBiUnitLine2UnitLine
+!                                                    FromBiUnitLine2UnitLine
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromBiUnitLine2UnitLine
-ans = math%half * (math%one + xin)
+INTEGER(I4B) :: tsize
+CALL FromBiUnitLine2UnitLine_(xin=xin, ans=ans, tsize=tsize)
 END PROCEDURE FromBiUnitLine2UnitLine
+
+!----------------------------------------------------------------------------
+!                                                   FromBiUnitLine2UnitLine_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE FromBiUnitLine2UnitLine_
+tsize = SIZE(xin)
+ans(1:tsize) = math%half * (math%one + xin(1:tsize))
+END PROCEDURE FromBiUnitLine2UnitLine_
 
 !----------------------------------------------------------------------------
 !                                                   FromUnitLine2BiUnitLine
@@ -107,7 +119,7 @@ CALL FromUnitLine2BiUnitLine_(xin=xin, ans=ans, tsize=tsize)
 END PROCEDURE FromUnitLine2BiUnitLine
 
 !----------------------------------------------------------------------------
-!
+!                                                   FromUnitLine2BiUnitLine_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromUnitLine2BiUnitLine_
@@ -116,7 +128,7 @@ ans(1:tsize) = math%two * xin(1:tsize) - math%one
 END PROCEDURE FromUnitLine2BiUnitLine_
 
 !----------------------------------------------------------------------------
-!                                                            FromLine2Line
+!                                                             FromLine2Line_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromLine2Line_
@@ -149,7 +161,12 @@ CASE ("UB")
 
 CASE DEFAULT
 
+  ! unsupported names: nothing is written
+  n = 0
+
 END SELECT
+
+IF (PRESENT(tsize)) tsize = n
 END PROCEDURE FromLine2Line_
 
 !----------------------------------------------------------------------------
@@ -193,7 +210,7 @@ CALL FromBiUnitQuadrangle2UnitQuadrangle1_(xin=xin, ans=ans, nrow=nrow, &
 END PROCEDURE FromBiUnitQuadrangle2UnitQuadrangle1
 
 !----------------------------------------------------------------------------
-!
+!                                       FromBiUnitQuadrangle2UnitQuadrangle_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromBiUnitQuadrangle2UnitQuadrangle1_
@@ -205,27 +222,32 @@ CALL FromBiUnitQuadrangle2Quadrangle_(xin=xin, x1=x1, x2=x2, x3=x3, x4=x4, &
 END PROCEDURE FromBiUnitQuadrangle2UnitQuadrangle1_
 
 !----------------------------------------------------------------------------
-!                                        FromBiUnitQuadrangle2UnitQuadrangle
+!                                        FromUnitQuadrangle2BiUnitQuadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromUnitQuadrangle2BiUnitQuadrangle1
-INTEGER(I4B) :: ii
-REAL(DFP) :: xi, eta, p1, p2, p3, p4
-
-DO ii = 1, SIZE(ans, 2)
-  xi = xin(1, ii)
-  eta = xin(2, ii)
-  p1 = (math%one - xi) * (math%one - eta)
-  p2 = xi * (math%one - eta)
-  p3 = xi * eta
-  p4 = (math%one - xi) * eta
-  ans(1:2, ii) =  &
-    &   [-math%one, -math%one] * p1  &
-    & + [math%one, -math%one] * p2  &
-    & + [math%one, math%one] * p3  &
-    & + [-math%one, math%one] * p4
-END DO
+INTEGER(I4B) :: nrow, ncol
+CALL FromUnitQuadrangle2BiUnitQuadrangle1_(xin=xin, ans=ans, nrow=nrow, &
+                                           ncol=ncol)
 END PROCEDURE FromUnitQuadrangle2BiUnitQuadrangle1
+
+!----------------------------------------------------------------------------
+!                                       FromUnitQuadrangle2BiUnitQuadrangle_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE FromUnitQuadrangle2BiUnitQuadrangle1_
+INTEGER(I4B) :: ii, jj
+
+! xin can have extra rows, such as quadrature weights; skip them
+nrow = 2
+ncol = SIZE(xin, 2)
+
+DO jj = 1, ncol
+  DO ii = 1, nrow
+    ans(ii, jj) = math%two * xin(ii, jj) - math%one
+  END DO
+END DO
+END PROCEDURE FromUnitQuadrangle2BiUnitQuadrangle1_
 
 !----------------------------------------------------------------------------
 !                                           FromBiUnitQuadrangle2Quadrangle
@@ -272,7 +294,7 @@ CALL FromBiUnitHexahedron2Hexahedron1_(xin, x1, x2, x3, x4, x5, x6, x7, x8, &
 END PROCEDURE FromBiUnitHexahedron2Hexahedron1
 
 !----------------------------------------------------------------------------
-!
+!                                           FromBiUnitHexahedron2Hexahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromBiUnitHexahedron2Hexahedron1_
@@ -310,7 +332,7 @@ CALL FromBiUnitHexahedron2UnitHexahedron1_(xin, ans, nrow, ncol)
 END PROCEDURE FromBiUnitHexahedron2UnitHexahedron1
 
 !----------------------------------------------------------------------------
-!
+!                                       FromBiUnitHexahedron2UnitHexahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromBiUnitHexahedron2UnitHexahedron1_
@@ -326,7 +348,7 @@ CALL FromBiUnitHexahedron2Hexahedron_( &
 END PROCEDURE FromBiUnitHexahedron2UnitHexahedron1_
 
 !----------------------------------------------------------------------------
-!                                           FromBiUnitHexahedron2Hexahedron
+!                                        FromUnitHexahedron2BiUnitHexahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromUnitHexahedron2BiUnitHexahedron1
@@ -335,7 +357,7 @@ CALL FromUnitHexahedron2BiUnitHexahedron1_(xin, ans, nrow, ncol)
 END PROCEDURE FromUnitHexahedron2BiUnitHexahedron1
 
 !----------------------------------------------------------------------------
-!
+!                                       FromUnitHexahedron2BiUnitHexahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromUnitHexahedron2BiUnitHexahedron1_
@@ -379,11 +401,14 @@ END PROCEDURE FromUnitHexahedron2BiUnitHexahedron1_
 
 MODULE PROCEDURE FromTriangle2Square_
 CHARACTER(2) :: acase
-INTEGER(I4B) :: jj
-REAL(DFP) :: x, y
+INTEGER(I4B) :: jj, m, n
+REAL(DFP) :: x, y, beta
 
 acase(1:1) = UpperCase(from(1:1))
 acase(2:2) = UpperCase(to(1:1))
+
+m = 2
+n = SIZE(xin, 2)
 
 ! the top vertex of the triangle is collapsed onto the edge y = 1 of
 ! the square; there the formula divides by zero, so x = -1 is used
@@ -391,33 +416,42 @@ SELECT CASE (acase)
 
 CASE ("BB")
 
-  DO jj = 1, SIZE(xin, 2)
+  DO jj = 1, n
     x = xin(1, jj)
     y = xin(2, jj)
-    IF (y .LT. math%one) THEN
-      ans(1, jj) = (math%one + math%two * x + y) / (math%one - y)
-    ELSE
+    beta = math%one - y
+    IF (beta .LE. collapse_tol) THEN
       ans(1, jj) = -math%one
+    ELSE
+      ans(1, jj) = (math%one + math%two * x + y) / beta
     END IF
     ans(2, jj) = y
   END DO
 
 CASE ("UB")
 
-  DO jj = 1, SIZE(xin, 2)
+  DO jj = 1, n
     x = xin(1, jj)
     y = xin(2, jj)
-    IF (y .LT. math%one) THEN
-      ans(1, jj) = (math%two * x + y - math%one) / (math%one - y)
-    ELSE
+    beta = math%one - y
+    IF (beta .LE. collapse_tol) THEN
       ans(1, jj) = -math%one
+    ELSE
+      ans(1, jj) = (math%two * x + y - math%one) / beta
     END IF
     ans(2, jj) = math%two * y - math%one
   END DO
 
 CASE DEFAULT
 
+  ! unsupported names: nothing is written
+  m = 0
+  n = 0
+
 END SELECT
+
+IF (PRESENT(nrow)) nrow = m
+IF (PRESENT(ncol)) ncol = n
 END PROCEDURE FromTriangle2Square_
 
 !----------------------------------------------------------------------------
@@ -538,12 +572,13 @@ CALL BaryCentricCoordTriangle_(xin, refTriangle, ans)
 END PROCEDURE BarycentricCoordTriangle
 
 !----------------------------------------------------------------------------
-!                                                   BarycentricCoordTriangle
+!                                                  BarycentricCoordTriangle_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE BarycentricCoordTriangle_
-INTEGER(I4B) :: n
+INTEGER(I4B) :: m, n
 
+m = 3
 n = SIZE(xin, 2)
 
 SELECT CASE (UpperCase(refTriangle(1:1)))
@@ -558,7 +593,15 @@ CASE ("U")
   ans(3, 1:n) = xin(2, :)
 
 CASE DEFAULT
+
+  ! unsupported names: nothing is written
+  m = 0
+  n = 0
+
 END SELECT
+
+IF (PRESENT(nrow)) nrow = m
+IF (PRESENT(ncol)) ncol = n
 END PROCEDURE BarycentricCoordTriangle_
 
 !----------------------------------------------------------------------------
@@ -655,7 +698,7 @@ CALL FromTriangle2Triangle_(xin=xin, ans=ans, from="B", to="U", nrow=nrow, &
 END PROCEDURE FromBiUnitTriangle2UnitTriangle
 
 !----------------------------------------------------------------------------
-!                                           FromBiUnitTriangle2UnitTriangle
+!                                            FromUnitTriangle2BiUnitTriangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromUnitTriangle2BiUnitTriangle
@@ -674,7 +717,7 @@ CALL FromBiUnitTetrahedron2UnitTetrahedron_(xin, ans, nrow, ncol)
 END PROCEDURE FromBiUnitTetrahedron2UnitTetrahedron
 
 !----------------------------------------------------------------------------
-!
+!                                     FromBiUnitTetrahedron2UnitTetrahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromBiUnitTetrahedron2UnitTetrahedron_
@@ -700,7 +743,7 @@ CALL FromUnitTetrahedron2BiUnitTetrahedron_(xin, ans, nrow, ncol)
 END PROCEDURE FromUnitTetrahedron2BiUnitTetrahedron
 
 !----------------------------------------------------------------------------
-!
+!                                     FromUnitTetrahedron2BiUnitTetrahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromUnitTetrahedron2BiUnitTetrahedron_
@@ -721,15 +764,34 @@ END PROCEDURE FromUnitTetrahedron2BiUnitTetrahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromBiUnitTetrahedron2Tetrahedron
-INTEGER(I4B) :: ii
-DO ii = 1, SIZE(xin, 2)
-  ans(:, ii) = &
-    -math%half * (math%one + xin(1, ii) + xin(2, ii) + xin(3, ii)) * x1(:) &
-    + math%half * (math%one + xin(1, ii)) * x2(:) &
-    + math%half * (math%one + xin(2, ii)) * x3(:) &
-    + math%half * (math%one + xin(3, ii)) * x4(:)
-END DO
+INTEGER(I4B) :: nrow, ncol
+CALL FromBiUnitTetrahedron2Tetrahedron_(xin=xin, ans=ans, x1=x1, x2=x2, &
+                                        x3=x3, x4=x4, nrow=nrow, ncol=ncol)
 END PROCEDURE FromBiUnitTetrahedron2Tetrahedron
+
+!----------------------------------------------------------------------------
+!                                         FromBiUnitTetrahedron2Tetrahedron_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE FromBiUnitTetrahedron2Tetrahedron_
+INTEGER(I4B) :: ii
+REAL(DFP) :: rr(4)
+
+nrow = SIZE(x1)
+ncol = SIZE(xin, 2)
+
+DO ii = 1, ncol
+  rr(1) = -math%half * (math%one + xin(1, ii) + xin(2, ii) + xin(3, ii))
+  rr(2) = math%half * (math%one + xin(1, ii))
+  rr(3) = math%half * (math%one + xin(2, ii))
+  rr(4) = math%half * (math%one + xin(3, ii))
+
+  ans(1:nrow, ii) = rr(1) * x1(1:nrow) &
+                    + rr(2) * x2(1:nrow) &
+                    + rr(3) * x3(1:nrow) &
+                    + rr(4) * x4(1:nrow)
+END DO
+END PROCEDURE FromBiUnitTetrahedron2Tetrahedron_
 
 !----------------------------------------------------------------------------
 !                                            FromUnitTetrahedron2Tetrahedron
@@ -742,14 +804,13 @@ CALL FromUnitTetrahedron2Tetrahedron_(xin=xin, ans=ans, x1=x1, x2=x2, &
 END PROCEDURE FromUnitTetrahedron2Tetrahedron
 
 !----------------------------------------------------------------------------
-!                                            FromUnitTetrahedron2Tetrahedron
+!                                           FromUnitTetrahedron2Tetrahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromUnitTetrahedron2Tetrahedron_
-INTEGER(I4B), PARAMETER :: ten = 10
 INTEGER(I4B) :: ii
 REAL(DFP), PARAMETER :: one = math%one
-REAL(DFP) :: rr(ten)
+REAL(DFP) :: rr(4)
 
 nrow = SIZE(x1)
 ncol = SIZE(xin, 2)
@@ -776,7 +837,7 @@ CALL BarycentricCoordUnitTetrahedron_(xin=xin, ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE BarycentricCoordUnitTetrahedron
 
 !----------------------------------------------------------------------------
-!                                            BarycentricCoordUnitTetrahedron
+!                                           BarycentricCoordUnitTetrahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE BarycentricCoordUnitTetrahedron_
@@ -804,7 +865,7 @@ CALL BarycentricCoordBiUnitTetrahedron_(xin=xin, ans=ans, nrow=nrow, &
 END PROCEDURE BarycentricCoordBiUnitTetrahedron
 
 !----------------------------------------------------------------------------
-!
+!                                         BarycentricCoordBiUnitTetrahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE BarycentricCoordBiUnitTetrahedron_
@@ -835,7 +896,7 @@ CALL BarycentricCoordTetrahedron_(xin=xin, refTetrahedron=refTetrahedron, &
 END PROCEDURE BarycentricCoordTetrahedron
 
 !----------------------------------------------------------------------------
-!                                                BarycentricCoordTetrahedron
+!                                               BarycentricCoordTetrahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE BarycentricCoordTetrahedron_
@@ -861,31 +922,58 @@ END PROCEDURE BarycentricCoordTetrahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromBiUnitTetrahedron2BiUnitHexahedron
-INTEGER(I4B) :: ii
-REAL(DFP) :: tol, alpha, beta
-
-tol = 1.0E-12_DFP
-
-DO ii = 1, SIZE(xin, 2)
-  alpha = xin(2, ii) + xin(3, ii)
-  beta = math%one - xin(3, ii)
-
-  IF (SOFTLE(ABS(alpha), math%zero, tol)) THEN
-    ans(1, ii) = -math%one
-  ELSE
-    ans(1, ii) = -(math%two + math%two * xin(1, ii) + alpha) / alpha
-  END IF
-
-  IF (SOFTLE(ABS(beta), math%zero, tol)) THEN
-    ans(2, ii) = -math%one
-  ELSE
-    ans(2, ii) = (math%one + math%two * xin(2, ii) + xin(3, ii)) / beta
-  END IF
-
-  ans(3, ii) = xin(3, ii)
-END DO
-
+INTEGER(I4B) :: nrow, ncol
+CALL FromBiUnitTetrahedron2BiUnitHexahedron_(xin, ans, nrow, ncol)
 END PROCEDURE FromBiUnitTetrahedron2BiUnitHexahedron
+
+!----------------------------------------------------------------------------
+!                                    FromBiUnitTetrahedron2BiUnitHexahedron_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE FromBiUnitTetrahedron2BiUnitHexahedron_
+INTEGER(I4B) :: ii
+REAL(DFP) :: pt(3)
+
+nrow = 3
+ncol = SIZE(xin, 2)
+
+DO ii = 1, ncol
+  pt = xin(1:3, ii)
+  CALL CollapseTetrahedron(xin=pt, ans=ans(1:3, ii))
+END DO
+END PROCEDURE FromBiUnitTetrahedron2BiUnitHexahedron_
+
+!----------------------------------------------------------------------------
+!                                                        CollapseTetrahedron
+!----------------------------------------------------------------------------
+
+! Maps one point of the biunit tetrahedron to the biunit hexahedron
+PURE SUBROUTINE CollapseTetrahedron(xin, ans)
+  REAL(DFP), INTENT(IN) :: xin(3)
+  !! point in the biunit tetrahedron
+  REAL(DFP), INTENT(INOUT) :: ans(:)
+  !! point in the biunit hexahedron, `SIZE(ans) >= 3`
+
+  REAL(DFP) :: alpha, beta
+
+  alpha = xin(2) + xin(3)
+  beta = math%one - xin(3)
+
+  ! at the collapsed points the formulas divide by zero
+  IF (ABS(alpha) .LE. collapse_tol) THEN
+    ans(1) = -math%one
+  ELSE
+    ans(1) = -(math%two + math%two * xin(1) + alpha) / alpha
+  END IF
+
+  IF (ABS(beta) .LE. collapse_tol) THEN
+    ans(2) = -math%one
+  ELSE
+    ans(2) = (math%one + math%two * xin(2) + xin(3)) / beta
+  END IF
+
+  ans(3) = xin(3)
+END SUBROUTINE CollapseTetrahedron
 
 !----------------------------------------------------------------------------
 !                                     FromBiUnitHexahedron2BiUnitTetrahedron
@@ -897,7 +985,7 @@ CALL FromBiUnitHexahedron2BiUnitTetrahedron_(xin, ans, nrow, ncol)
 END PROCEDURE FromBiUnitHexahedron2BiUnitTetrahedron
 
 !----------------------------------------------------------------------------
-!
+!                                    FromBiUnitHexahedron2BiUnitTetrahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromBiUnitHexahedron2BiUnitTetrahedron_
@@ -933,9 +1021,27 @@ END PROCEDURE FromBiUnitHexahedron2BiUnitTetrahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromUnitTetrahedron2BiUnitHexahedron
-ans = FromBiUnitTetrahedron2BiUnitHexahedron(&
-  & FromUnitTetrahedron2BiUnitTetrahedron(xin))
+INTEGER(I4B) :: nrow, ncol
+CALL FromUnitTetrahedron2BiUnitHexahedron_(xin, ans, nrow, ncol)
 END PROCEDURE FromUnitTetrahedron2BiUnitHexahedron
+
+!----------------------------------------------------------------------------
+!                                      FromUnitTetrahedron2BiUnitHexahedron_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE FromUnitTetrahedron2BiUnitHexahedron_
+INTEGER(I4B) :: ii
+REAL(DFP) :: pt(3)
+
+nrow = 3
+ncol = SIZE(xin, 2)
+
+DO ii = 1, ncol
+  ! unit to biunit tetrahedron
+  pt = math%two * xin(1:3, ii) - math%one
+  CALL CollapseTetrahedron(xin=pt, ans=ans(1:3, ii))
+END DO
+END PROCEDURE FromUnitTetrahedron2BiUnitHexahedron_
 
 !----------------------------------------------------------------------------
 !                                       FromBiUnitHexahedron2UnitTetrahedron
@@ -947,7 +1053,7 @@ CALL FromBiUnitHexahedron2UnitTetrahedron_(xin, ans, nrow, ncol)
 END PROCEDURE FromBiUnitHexahedron2UnitTetrahedron
 
 !----------------------------------------------------------------------------
-!
+!                                      FromBiUnitHexahedron2UnitTetrahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromBiUnitHexahedron2UnitTetrahedron_
@@ -1244,7 +1350,7 @@ END SELECT
 END PROCEDURE JacobianHexahedron
 
 !----------------------------------------------------------------------------
-!                                                         JacobianHexahedron
+!                                                        JacobianTetrahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobianTetrahedron
@@ -1308,7 +1414,4 @@ CASE DEFAULT
 END SELECT
 END PROCEDURE JacobianTetrahedron
 
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
 END SUBMODULE Methods

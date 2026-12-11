@@ -31,7 +31,7 @@ CALL OK(ALL(a .EQ. [7_I4B, 3_I4B, 5_I4B, 1_I4B, 9_I4B]), &
 ! constant vector
 c = 4_I4B
 CALL Partition(c, 1_I4B, 5_I4B, ip)
-CALL OK(ip .EQ. 5_I4B, "constant: pivot index")
+CALL OK(ip .EQ. 3_I4B, "constant: pivot index")
 CALL OK(ALL(c .EQ. 4_I4B), "constant: vector is unchanged")
 
 ! IntroSort calls Partition on the whole vector

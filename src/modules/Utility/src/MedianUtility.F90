@@ -31,8 +31,6 @@
 
 MODULE MedianUtility
 USE GlobalData, ONLY: I4B
-USE GlobalData, ONLY: DFP
-USE GlobalData, ONLY: LGT
 USE GlobalData, ONLY: INT8
 USE GlobalData, ONLY: INT16
 USE GlobalData, ONLY: INT32

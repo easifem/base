@@ -40,10 +40,16 @@ ncol = sa(2) * sb(2)
 ! Do not let NaN or Inf in the old ans reach the result
 IF (anscoeff .EQ. 0.0_DFP) ans(1:nrow, 1:ncol) = 0.0_DFP
 
-DO CONCURRENT(ii=1:sa(1), jj=1:sa(2), pp=1:sb(1), qq=1:sb(2))
-  ans((ii - 1) * sb(1) + pp, (jj - 1) * sb(2) + qq) = &
-    anscoeff * ans((ii - 1) * sb(1) + pp, (jj - 1) * sb(2) + qq) + &
-    scale * a(ii, jj) * b(pp, qq)
+DO jj = 1, sa(2)
+  DO qq = 1, sb(2)
+    DO ii = 1, sa(1)
+      DO pp = 1, sb(1)
+        ans((ii - 1) * sb(1) + pp, (jj - 1) * sb(2) + qq) = &
+          anscoeff * ans((ii - 1) * sb(1) + pp, (jj - 1) * sb(2) + qq) + &
+          scale * a(ii, jj) * b(pp, qq)
+      END DO
+    END DO
+  END DO
 END DO
 
 END PROCEDURE OTimesTilda1
@@ -64,9 +70,11 @@ tsize = sa * sb
 ! Do not let NaN or Inf in the old ans reach the result
 IF (anscoeff .EQ. 0.0_DFP) ans(1:tsize) = 0.0_DFP
 
-DO CONCURRENT(ii=1:sa, jj=1:sb)
-  ans((ii - 1) * sb + jj) = &
-    anscoeff * ans((ii - 1) * sb + jj) + scale * a(ii) * b(jj)
+DO ii = 1, sa
+  DO jj = 1, sb
+    ans((ii - 1) * sb + jj) = &
+      anscoeff * ans((ii - 1) * sb + jj) + scale * a(ii) * b(jj)
+  END DO
 END DO
 
 END PROCEDURE OTimesTilda2
@@ -90,10 +98,16 @@ ncol = sa(2) * sb(2)
 ! Do not let NaN or Inf in the old ans reach the result
 IF (anscoeff .EQ. 0.0_DFP) ans(1:nrow, 1:ncol) = 0.0_DFP
 
-DO CONCURRENT(ii=1:sa(1), jj=1:sa(2), pp=1:sb(1), qq=1:sb(2))
-  ans((ii - 1) * sb(1) + pp, (jj - 1) * sb(2) + qq) = &
-    anscoeff * ans((ii - 1) * sb(1) + pp, (jj - 1) * sb(2) + qq) + &
-    scale * a(ii) * b(jj) * c(pp) * d(qq)
+DO jj = 1, sa(2)
+  DO qq = 1, sb(2)
+    DO ii = 1, sa(1)
+      DO pp = 1, sb(1)
+        ans((ii - 1) * sb(1) + pp, (jj - 1) * sb(2) + qq) = &
+          anscoeff * ans((ii - 1) * sb(1) + pp, (jj - 1) * sb(2) + qq) + &
+          scale * a(ii) * b(jj) * c(pp) * d(qq)
+      END DO
+    END DO
+  END DO
 END DO
 
 END PROCEDURE OTimesTilda3
@@ -123,9 +137,13 @@ END PROCEDURE vectorProduct_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE OuterProd_r1r1
-ans = 0.0_DFP
-ans = SPREAD(a, dim=2, ncopies=SIZE(b)) * &
-      SPREAD(b, dim=1, ncopies=SIZE(a))
+INTEGER(I4B) :: ii, jj
+
+DO jj = 1, SIZE(b)
+  DO ii = 1, SIZE(a)
+    ans(ii, jj) = a(ii) * b(jj)
+  END DO
+END DO
 END PROCEDURE OuterProd_r1r1
 
 !----------------------------------------------------------------------------
@@ -141,9 +159,6 @@ ncol = SIZE(b)
 ! Do not let NaN or Inf in the old ans reach the result
 IF (anscoeff .EQ. 0.0_DFP) ans(1:nrow, 1:ncol) = 0.0_DFP
 
-! DO CONCURRENT(ii=1:nrow, jj=1:ncol)
-!   ans(ii, jj) = anscoeff * ans(ii, jj) + scale * a(ii) * b(jj)
-! END DO
 DO jj = 1, ncol
   DO ii = 1, nrow
     ans(ii, jj) = anscoeff * ans(ii, jj) + scale * a(ii) * b(jj)
@@ -207,9 +222,11 @@ IF (sym) THEN
   ! Do not let NaN or Inf in the old ans reach the result
   IF (anscoeff .EQ. 0.0_DFP) ans(1:nrow, 1:ncol) = 0.0_DFP
 
-  DO CONCURRENT(ii=1:nrow, jj=1:ncol)
-    ans(ii, jj) = anscoeff * ans(ii, jj) + s * a(ii) * b(jj) + &
-                  s * b(ii) * a(jj)
+  DO jj = 1, ncol
+    DO ii = 1, nrow
+      ans(ii, jj) = anscoeff * ans(ii, jj) + s * a(ii) * b(jj) + &
+                    s * b(ii) * a(jj)
+    END DO
   END DO
 
   RETURN
@@ -220,21 +237,27 @@ CALL OuterProd_(a=a, b=b, ans=ans, anscoeff=anscoeff, scale=scale, &
 
 END PROCEDURE OuterProd_r1r1s_
 
-!--------------------------------------------------------------------
+!----------------------------------------------------------------------------
 !
-!--------------------------------------------------------------------
+!----------------------------------------------------------------------------
 
 MODULE PROCEDURE OuterProd_r1r1s
-ans = 0.0_DFP
-IF (Sym) THEN
-  ans = SPREAD(0.5_DFP * a, dim=2, ncopies=SIZE(b)) &
-        * SPREAD(b, dim=1, ncopies=SIZE(a)) &
-        + SPREAD(0.5_DFP * b, dim=2, ncopies=SIZE(a)) &
-        * SPREAD(a, dim=1, ncopies=SIZE(b))
-ELSE
-  ans = SPREAD(a, dim=2, ncopies=SIZE(b)) * &
-        SPREAD(b, dim=1, ncopies=SIZE(a))
+INTEGER(I4B) :: ii, jj
+
+IF (sym) THEN
+  DO jj = 1, SIZE(b)
+    DO ii = 1, SIZE(a)
+      ans(ii, jj) = 0.5_DFP * a(ii) * b(jj) + 0.5_DFP * b(ii) * a(jj)
+    END DO
+  END DO
+  RETURN
 END IF
+
+DO jj = 1, SIZE(b)
+  DO ii = 1, SIZE(a)
+    ans(ii, jj) = a(ii) * b(jj)
+  END DO
+END DO
 END PROCEDURE OuterProd_r1r1s
 
 !----------------------------------------------------------------------------

@@ -29,8 +29,8 @@ CALL OK(ALL([(ANY(idx .EQ. k), k=1, 5)]), "idx is a permutation")
 t2 = [2.0_DFP, 2.0_DFP, 2.0_DFP, 9.0_DFP]
 idx2 = [(k, k=1, 4)]
 CALL ArgPartition(t2, idx2, 1_I4B, 3_I4B, i)
-CALL OK(i .EQ. 3_I4B, "equal values")
-CALL OK(ALL(idx2 .EQ. [3_I4B, 2_I4B, 1_I4B, 4_I4B]), &
+CALL OK(i .EQ. 2_I4B, "equal values")
+CALL OK(ALL(idx2 .EQ. [3_I4B, 1_I4B, 2_I4B, 4_I4B]), &
         "permuted idx2(1:3)")
 
 END PROGRAM main

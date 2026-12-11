@@ -23,96 +23,96 @@ CONTAINS
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE push_int8
+MODULE PROCEDURE Push1
 #include "./PushPop/Push_Scalar.inc"
-END PROCEDURE push_int8
+END PROCEDURE Push1
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE push_int16
+MODULE PROCEDURE Push2
 #include "./PushPop/Push_Scalar.inc"
-END PROCEDURE push_int16
+END PROCEDURE Push2
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE push_int32
+MODULE PROCEDURE Push3
 #include "./PushPop/Push_Scalar.inc"
-END PROCEDURE push_int32
+END PROCEDURE Push3
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE push_int64
+MODULE PROCEDURE Push4
 #include "./PushPop/Push_Scalar.inc"
-END PROCEDURE push_int64
+END PROCEDURE Push4
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE push_real32
+MODULE PROCEDURE Push5
 #include "./PushPop/Push_Scalar.inc"
-END PROCEDURE push_real32
+END PROCEDURE Push5
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE push_real64
+MODULE PROCEDURE Push6
 #include "./PushPop/Push_Scalar.inc"
-END PROCEDURE push_real64
+END PROCEDURE Push6
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE pop_int8
+MODULE PROCEDURE Pop1
 #include "./PushPop/Pop_Scalar.inc"
-END PROCEDURE pop_int8
+END PROCEDURE Pop1
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE pop_int16
+MODULE PROCEDURE Pop2
 #include "./PushPop/Pop_Scalar.inc"
-END PROCEDURE pop_int16
+END PROCEDURE Pop2
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE pop_int32
+MODULE PROCEDURE Pop3
 #include "./PushPop/Pop_Scalar.inc"
-END PROCEDURE pop_int32
+END PROCEDURE Pop3
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE pop_int64
+MODULE PROCEDURE Pop4
 #include "./PushPop/Pop_Scalar.inc"
-END PROCEDURE pop_int64
+END PROCEDURE Pop4
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE pop_real32
+MODULE PROCEDURE Pop5
 #include "./PushPop/Pop_Scalar.inc"
-END PROCEDURE pop_real32
+END PROCEDURE Pop5
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE pop_real64
+MODULE PROCEDURE Pop6
 #include "./PushPop/Pop_Scalar.inc"
-END PROCEDURE pop_real64
+END PROCEDURE Pop6
 
 END SUBMODULE Methods

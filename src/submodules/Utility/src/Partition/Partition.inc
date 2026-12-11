@@ -17,21 +17,30 @@
 
 
 pivot = this(left)
-lo = left; hi = right
-DO WHILE (lo <= hi)
+lo = left + 1
+hi = right
+
+! Both scans stop at entries equal to the pivot, so that equal entries
+! are shared between the two parts.
+DO
+  ! this scan stops at left at the latest, because this(left) = pivot
   DO WHILE (this(hi) > pivot)
     hi = hi - 1
   END DO
 
   ! test lo <= hi first: Fortran may evaluate both sides of .AND.
   DO WHILE (lo <= hi)
-    IF (this(lo) > pivot) EXIT
+    IF (this(lo) >= pivot) EXIT
     lo = lo + 1
   END DO
-  IF (lo <= hi) THEN
-    CALL swap(this(lo), this(hi))
-    lo = lo + 1; hi = hi - 1
-  END IF
+
+  IF (lo >= hi) EXIT
+
+  CALL Swap(this(lo), this(hi))
+  lo = lo + 1
+  hi = hi - 1
 END DO
-CALL swap(this(left), this(hi))
+
+! do not pass the same element twice to Swap
+IF (hi /= left) CALL Swap(this(left), this(hi))
 iPivot = hi
