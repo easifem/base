@@ -52,23 +52,40 @@ END PROCEDURE SymEigenValues2by2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SymEigenValues3by3
-REAL(DFP) :: q, p, r
+REAL(DFP) :: q, p, r, m12, m13, m23, scale
 REAL(DFP), PARAMETER :: twothirdpi = 2.0_DFP * math%pi / 3.0_DFP
 
-r = mat(1, 2) * mat(1, 2) + mat(1, 3) * mat(1, 3) + mat(2, 3) * mat(2, 3)
 q = (mat(1, 1) + mat(2, 2) + mat(3, 3)) / 3.0_DFP
 
 ans(1) = mat(1, 1) - q
 ans(2) = mat(2, 2) - q
 ans(3) = mat(3, 3) - q
 
+scale = MAX(ABS(ans(1)), ABS(ans(2)), ABS(ans(3)), &
+            ABS(mat(1, 2)), ABS(mat(1, 3)), ABS(mat(2, 3)))
+
+! mat is a multiple of the identity
+IF (scale .LE. 0.0_DFP) THEN
+  ans = q
+  RETURN
+END IF
+
+! Scale mat - q * I, so that p * p * p does not underflow or overflow.
+ans = ans / scale
+m12 = mat(1, 2) / scale
+m13 = mat(1, 3) / scale
+m23 = mat(2, 3) / scale
+
+r = m12 * m12 + m13 * m13 + m23 * m23
 p = SQRT((ans(1) * ans(1) + ans(2) * ans(2) + ans(3) * ans(3) + 2 * r) &
          / 6.0_DFP)
 
-r = (ans(1) * (ans(2) * ans(3) - mat(2, 3) * mat(2, 3)) &
-     - mat(1, 2) * (mat(1, 2) * ans(3) - mat(2, 3) * mat(1, 3)) &
-     + mat(1, 3) * (mat(1, 2) * mat(2, 3) - ans(2) * mat(1, 3))) &
+r = (ans(1) * (ans(2) * ans(3) - m23 * m23) &
+     - m12 * (m12 * ans(3) - m23 * m13) &
+     + m13 * (m12 * m23 - ans(2) * m13)) &
     / (p * p * p) * 0.5_DFP
+
+p = p * scale
 
 IF (r <= -1.0_DFP) THEN
   r = 0.5_DFP * twothirdpi

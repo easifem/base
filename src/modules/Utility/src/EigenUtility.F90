@@ -103,10 +103,11 @@ END INTERFACE
 !
 ! The routine reads only the diagonal and the upper triangle of `mat`.
 !
-! @warning
-! If `mat` is a multiple of the identity matrix, then $p = 0$ (see
-! Formula) and the result is NaN. All eigenvalues are then `mat(1, 1)`.
-! @endwarning
+! If `mat` is a multiple of the identity matrix, then $p = 0$ in the
+! formula. The routine then sets all eigenvalues to $q$.
+!
+! Changes:
+!   - 2026-12-12: The result is not NaN for a multiple of the identity.
 !
 ! Returns:
 !   ans : REAL(DFP), shape (3) - eigenvalues in increasing order
@@ -129,6 +130,8 @@ END INTERFACE
 ! - [test 1](|base|Utility/examples/SymEigenValues3by3_test_1.F90)
 ! - [test 2](|base|Utility/examples/SymEigenValues3by3_test_2.F90)
 ! - [test 3](|base|Utility/examples/SymEigenValues3by3_test_3.F90)
+! - [test 4](|base|Utility/examples/SymEigenValues3by3_test_4.F90)
+!   with equal, very small and very large eigenvalues
 !
 ! See also: [[SymEigenValues2by2]], [[SymEigenValuesUpto3]]
 
