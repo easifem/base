@@ -345,16 +345,17 @@ END INTERFACE StiffnessMatrix
 ! The Voigt order is `[11]` in 1D, `[11, 22, 12]` in 2D and
 ! `[11, 22, 33, 12, 23, 13]` in 3D.
 !
-! @warning
-! This routine does not set `ans` to zero.
-! It adds the stiffness matrix to the values already in
-! `ans(1:nrow, 1:ncol)`.
-! Set that block to zero before the call.
-! @endwarning
+! The routine sets `ans(1:nrow, 1:ncol)` to zero first.
+! Then it fills that block.
+! It leaves the rest of `ans` unchanged.
+!
+! Changes:
+!   - 2026-12-11: Sets the block to zero instead of adding to old values
 !
 ! Examples
 !
 ! - [test 2](|base|StiffnessMatrix/examples/StiffnessMatrix_test_2.F90)
+! - [test 5](|base|StiffnessMatrix/examples/StiffnessMatrix_test_5.F90)
 !
 ! See also: [[StiffnessMatrix]]
 
