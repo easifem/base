@@ -1022,10 +1022,15 @@ END INTERFACE
 ! interpolation point type `ipType`. The function stores `ipType` in
 ! the result.
 !
-! @warning
-! If `xidim` is not 0, 1, 2 or 3, or `elemType` does not match
-! `xidim`, `ans` stays unassociated and the function fails.
-! @endwarning
+! The function returns a null pointer in these cases:
+!
+! - `xidim` is not 0, 1, 2 or 3.
+! - `elemType` does not match `xidim`. If `xidim` is 0, the function
+!   ignores `elemType`.
+! - The library cannot build the high order element, for example
+!   `Prism15`.
+!
+! A debug build also prints an error message.
 !
 ! @note
 ! The caller owns the returned pointer and must free it.
@@ -1034,6 +1039,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/ReferenceElement_Pointer_test_1.F90)
+! - [test 2](|base|Geometry/examples/ReferenceElement_Pointer_test_2.F90)
 !
 ! See also: [[refelem_Constructor_2]]
 
@@ -1049,7 +1055,7 @@ INTERFACE ReferenceElement_Pointer
     INTEGER(I4B), INTENT(IN) :: ipType
     !! interpolation point type
     CLASS(ReferenceElement_), POINTER :: ans
-    !! pointer to the new reference element
+    !! pointer to the new reference element, null if not supported
   END FUNCTION refelem_Constructor_1
 END INTERFACE ReferenceElement_Pointer
 
@@ -1065,6 +1071,8 @@ END INTERFACE ReferenceElement_Pointer
 ! Then it copies the contents of `refelem` into it.
 ! If the type of `refelem` is not one of the specific reference
 ! elements, the function uses `refelem%name` to choose the type.
+! If the name is not a known element type, the function returns a null
+! pointer. A debug build also prints an error message.
 !
 ! @note
 ! The caller owns the returned pointer and must free it.
@@ -1073,6 +1081,7 @@ END INTERFACE ReferenceElement_Pointer
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/ReferenceElement_Pointer_test_1.F90)
+! - [test 3](|base|Geometry/examples/ReferenceElement_Pointer_test_3.F90)
 !
 ! See also: [[refelem_Constructor_1]]
 
@@ -1081,7 +1090,7 @@ INTERFACE ReferenceElement_Pointer
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference element to copy
     CLASS(ReferenceElement_), POINTER :: ans
-    !! pointer to the new copy
+    !! pointer to the new copy, null if not supported
   END FUNCTION refelem_Constructor_2
 END INTERFACE ReferenceElement_Pointer
 

@@ -167,117 +167,80 @@ END PROCEDURE refelem_Initiate1
 
 MODULE PROCEDURE refelem_constructor_1
 CLASS(ReferenceElement_), POINTER :: refelem
-INTEGER(I4B) :: elemOrder
-refelem => NULL()
-SELECT CASE (xidim)
-CASE (0)
-  ans => ReferencePoint_Pointer(nsd=nsd)
-CASE (1)
-  elemOrder = ElementOrder(elemType)
-  IF (elemOrder .NE. 1) THEN
-    refelem => ReferenceLine_Pointer(nsd=nsd)
-    ALLOCATE (ReferenceLine_ :: ans)
-    CALL refelem%highOrderElement( &
-      & order=elemOrder, &
-      & ipType=ipType, &
-      & highOrderObj=ans)
+INTEGER(I4B) :: elemOrder, topo
+LOGICAL(LGT) :: isok
+
+ans => NULL()
+
+! topo is 0 when elemType is unknown or does not match xidim.
+! A point ignores elemType.
+topo = 0
+IF (xidim .EQ. 0) THEN
+  topo = TypeElemNameOpt%point
+ELSE IF (XiDimension(elemType) .EQ. xidim) THEN
+  topo = ElementTopology(elemType)
+END IF
+
+SELECT CASE (topo)
+CASE (TypeElemNameOpt%point)
+  refelem => ReferencePoint_Pointer(nsd=nsd)
+CASE (TypeElemNameOpt%line)
+  refelem => ReferenceLine_Pointer(nsd=nsd)
+CASE (TypeElemNameOpt%triangle)
+  refelem => ReferenceTriangle_Pointer(nsd=nsd)
+CASE (TypeElemNameOpt%quadrangle)
+  refelem => ReferenceQuadrangle_Pointer(nsd=nsd)
+CASE (TypeElemNameOpt%tetrahedron)
+  refelem => ReferenceTetrahedron_Pointer(nsd=nsd)
+CASE (TypeElemNameOpt%hexahedron)
+  refelem => ReferenceHexahedron_Pointer(nsd=nsd)
+CASE (TypeElemNameOpt%prism)
+  refelem => ReferencePrism_Pointer(nsd=nsd)
+CASE (TypeElemNameOpt%pyramid)
+  refelem => ReferencePyramid_Pointer(nsd=nsd)
+CASE DEFAULT
+  refelem => NULL()
+END SELECT
+
+IF (ASSOCIATED(refelem)) THEN
+  elemOrder = 1
+  IF (xidim .NE. 0) elemOrder = ElementOrder(elemType)
+
+  IF (elemOrder .EQ. 1) THEN
+    ans => refelem
+  ELSE
+    IF (elemOrder .GT. 1) THEN
+      ALLOCATE (ans, MOLD=refelem)
+      CALL refelem%highOrderElement(order=elemOrder, ipType=ipType, &
+                                    highOrderObj=ans)
+    END IF
     CALL DEALLOCATE (refelem)
     DEALLOCATE (refelem)
-    refelem => NULL()
-  ELSE
-    ans => ReferenceLine_Pointer(nsd=nsd)
   END IF
-CASE (2)
-  elemOrder = ElementOrder(elemType)
-  IF (isTriangle(elemType)) THEN
-    IF (elemOrder .NE. 1) THEN
-      refelem => ReferenceTriangle_Pointer(nsd=nsd)
-      ALLOCATE (ReferenceTriangle_ :: ans)
-      CALL refelem%highOrderElement( &
-        & order=elemOrder, &
-        & highOrderObj=ans, &
-        & ipType=ipType)
-      CALL DEALLOCATE (refelem)
-      DEALLOCATE (refelem)
-      refelem => NULL()
-    ELSE
-      ans => ReferenceTriangle_Pointer(nsd=nsd)
-    END IF
-  ELSE IF (isQuadrangle(elemType)) THEN
-    IF (elemOrder .NE. 1) THEN
-      refelem => ReferenceQuadrangle_Pointer(nsd=nsd)
-      ALLOCATE (ReferenceQuadrangle_ :: ans)
-      CALL refelem%highOrderElement( &
-        & order=elemOrder, &
-        & highOrderObj=ans,  &
-        & ipType=ipType)
-      CALL DEALLOCATE (refelem)
-      DEALLOCATE (refelem)
-      refelem => NULL()
-    ELSE
-      ans => ReferenceQuadrangle_Pointer(nsd=nsd)
-    END IF
+  refelem => NULL()
+END IF
+
+isok = ASSOCIATED(ans)
+
+! The name is 0 when highOrderElement does not support the order
+IF (isok) THEN
+  isok = ans%name .NE. 0
+  IF (.NOT. isok) THEN
+    CALL DEALLOCATE (ans)
+    DEALLOCATE (ans)
+    ans => NULL()
   END IF
-CASE (3)
-  elemOrder = ElementOrder(elemType)
-  IF (isTetrahedron(elemType)) THEN
-    IF (elemOrder .NE. 1) THEN
-      refelem => ReferenceTetrahedron_Pointer(nsd=nsd)
-      ALLOCATE (ReferenceTetrahedron_ :: ans)
-      CALL refelem%highOrderElement( &
-        & order=elemOrder, &
-        & highOrderObj=ans, &
-        & ipType=ipType)
-      CALL DEALLOCATE (refelem)
-      DEALLOCATE (refelem)
-      refelem => NULL()
-    ELSE
-      ans => ReferenceTetrahedron_Pointer(nsd=nsd)
-    END IF
-  ELSE IF (isHexahedron(elemType)) THEN
-    IF (elemOrder .NE. 1) THEN
-      refelem => ReferenceHexahedron_Pointer(nsd=nsd)
-      ALLOCATE (ReferenceHexahedron_ :: ans)
-      CALL refelem%highOrderElement( &
-        & order=elemOrder, &
-        & highOrderObj=ans, &
-        & ipType=ipType)
-      CALL DEALLOCATE (refelem)
-      DEALLOCATE (refelem)
-      refelem => NULL()
-    ELSE
-      ans => ReferenceHexahedron_Pointer(nsd=nsd)
-    END IF
-  ELSE IF (isPrism(elemType)) THEN
-    IF (elemOrder .NE. 1) THEN
-      refelem => ReferencePrism_Pointer(nsd=nsd)
-      ALLOCATE (ReferencePrism_ :: ans)
-      CALL refelem%highOrderElement( &
-        & order=elemOrder, &
-        & highOrderObj=ans, &
-        & ipType=ipType)
-      CALL DEALLOCATE (refelem)
-      DEALLOCATE (refelem)
-      refelem => NULL()
-    ELSE
-      ans => ReferencePrism_Pointer(nsd=nsd)
-    END IF
-  ELSE IF (isPyramid(elemType)) THEN
-    IF (elemOrder .NE. 1) THEN
-      refelem => ReferencePyramid_Pointer(nsd=nsd)
-      ALLOCATE (ReferencePyramid_ :: ans)
-      CALL refelem%highOrderElement( &
-        & order=elemOrder, &
-        & highOrderObj=ans, &
-        & ipType=ipType)
-      CALL DEALLOCATE (refelem)
-      DEALLOCATE (refelem)
-      refelem => NULL()
-    ELSE
-      ans => ReferencePyramid_Pointer(nsd=nsd)
-    END IF
-  END IF
-END SELECT
+END IF
+
+IF (.NOT. isok) THEN
+#ifdef DEBUG_VER
+  CALL Errormsg(msg="elemType is not supported, or it does not match xidim", &
+                routine="refelem_Constructor_1()", file=__FILE__, &
+                line=__LINE__, unitno=stderr)
+#endif
+  RETURN
+END IF
+
 ans%interpolationPointType = ipType
 END PROCEDURE refelem_constructor_1
 
@@ -286,7 +249,11 @@ END PROCEDURE refelem_constructor_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE refelem_constructor_2
+ans => NULL()
+
 SELECT TYPE (refelem)
+TYPE IS (ReferencePoint_)
+  ALLOCATE (ReferencePoint_ :: ans)
 TYPE IS (ReferenceLine_)
   ALLOCATE (ReferenceLine_ :: ans)
 TYPE IS (ReferenceTriangle_)
@@ -302,23 +269,37 @@ TYPE IS (ReferencePrism_)
 TYPE IS (ReferencePyramid_)
   ALLOCATE (ReferencePyramid_ :: ans)
 CLASS DEFAULT
-  SELECT CASE (refelem%name)
-  CASE (Line)
+  SELECT CASE (ElementTopology(refelem%name))
+  CASE (TypeElemNameOpt%point)
+    ALLOCATE (ReferencePoint_ :: ans)
+  CASE (TypeElemNameOpt%line)
     ALLOCATE (ReferenceLine_ :: ans)
-  CASE (Triangle)
+  CASE (TypeElemNameOpt%triangle)
     ALLOCATE (ReferenceTriangle_ :: ans)
-  CASE (Quadrangle)
+  CASE (TypeElemNameOpt%quadrangle)
     ALLOCATE (ReferenceQuadrangle_ :: ans)
-  CASE (Tetrahedron)
+  CASE (TypeElemNameOpt%tetrahedron)
     ALLOCATE (ReferenceTetrahedron_ :: ans)
-  CASE (Hexahedron)
+  CASE (TypeElemNameOpt%hexahedron)
     ALLOCATE (ReferenceHexahedron_ :: ans)
-  CASE (Prism)
+  CASE (TypeElemNameOpt%prism)
     ALLOCATE (ReferencePrism_ :: ans)
-  CASE (Pyramid)
+  CASE (TypeElemNameOpt%pyramid)
     ALLOCATE (ReferencePyramid_ :: ans)
+  CASE DEFAULT
+    ans => NULL()
   END SELECT
 END SELECT
+
+IF (.NOT. ASSOCIATED(ans)) THEN
+#ifdef DEBUG_VER
+  CALL Errormsg(msg="refelem%name is not a supported element type", &
+                routine="refelem_Constructor_2()", file=__FILE__, &
+                line=__LINE__, unitno=stderr)
+#endif
+  RETURN
+END IF
+
 ans = refelem
 END PROCEDURE refelem_constructor_2
 
