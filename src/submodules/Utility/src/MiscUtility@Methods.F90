@@ -82,21 +82,18 @@ IF (n .NE. SIZE(x)) THEN
     Routine="Loc_Nearest_Point(Array, x)")
   STOP
 END IF
-!
-mainloop: DO i = 1, m
+
+! id stays 0 if there are no points; a NaN distance is never smaller
+id = 0
+norm = HUGE(norm)
+
+DO i = 1, m
   tr_norm = NORM2(Array(1:n, i) - x(1:n))
-  IF (i .EQ. 1) THEN
+  IF (tr_norm .LT. norm) THEN
     norm = tr_norm
     id = i
-  ELSE
-    IF (norm .GT. tr_norm) THEN
-      norm = tr_norm
-      id = i
-    ELSE
-      CYCLE mainloop
-    END IF
   END IF
-END DO mainloop
+END DO
 END PROCEDURE Loc_Nearest_Point
 
 !----------------------------------------------------------------------------

@@ -145,13 +145,19 @@ END INTERFACE Degrees
 !
 ! If several columns have the same distance, it returns the first one.
 !
+! The function skips columns that contain a NaN or an infinite value.
+! It returns 0 if `Array` has no other columns.
+!
 ! @note
 ! `SIZE(Array, 1)` must equal `SIZE(x)`. Otherwise the routine prints
 ! an error message and stops the program.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: Returns 0 for no points, and skips NaN columns
+!
 ! Returns:
-!   id : INTEGER(I4B) - index of the nearest column
+!   id : INTEGER(I4B) - index of the nearest column, or 0
 !
 ! Formula:
 !   $$\mathrm{id} = \arg\min_{i} \left\| \mathrm{Array}(:, i) - x
@@ -161,6 +167,8 @@ END INTERFACE Degrees
 !
 ! - [test 1](|base|Utility/examples/Loc_NearestPoint_test_1.F90)
 ! - [test 2](|base|Utility/examples/Loc_NearestPoint_test_2.F90)
+! - [test 3](|base|Utility/examples/Loc_NearestPoint_test_3.F90)
+!   no points, and columns with NaN
 !
 ! See also: [[SearchNearestCoord]]
 
@@ -172,7 +180,7 @@ INTERFACE Loc_NearestPoint
     REAL(DFP), INTENT(IN) :: x(:)
     !! the point to search for
     INTEGER(I4B) :: id
-    !! column of `Array` nearest to `x`
+    !! column of `Array` nearest to `x`, 0 if there is none
   END FUNCTION Loc_Nearest_Point
 END INTERFACE Loc_NearestPoint
 
