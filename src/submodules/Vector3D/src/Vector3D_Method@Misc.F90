@@ -86,7 +86,7 @@ END PROCEDURE vector_product_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE vector_product_3
-  Ans = VECTOR_PRODUCT(obj=obj, Val=Val)
+  Ans = Vector_Product(Vector3D(Val), obj)
 END PROCEDURE vector_product_3
 
 !----------------------------------------------------------------------------

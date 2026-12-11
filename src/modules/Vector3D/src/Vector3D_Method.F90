@@ -783,14 +783,13 @@ END INTERFACE
 !
 ! Returns the cross product of `Val` and `obj` as a [[Vector3D_]].
 !
-! @bug
-! The routine returns `obj x Val`, which has the wrong sign.
-! @endbug
-!
 ! If `Val` has more than 3 entries, the routine reads only the first 3.
 ! If `Val` has fewer than 3 entries, the missing entries count as zero.
 !
 ! This function is available through `OPERATOR(.X.)` only.
+!
+! Changes:
+!   - 2026-12-11: Fixed the sign of the result
 !
 ! Returns:
 !   Ans : [[Vector3D_]] - vector product `Val x obj`
@@ -798,6 +797,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 3](|base|Vector3D/examples/Vector_Product_test_3.F90)
+! - [test 5](|base|Vector3D/examples/Vector_Product_test_5.F90)
 !
 ! See also: [[vector_product_2]]
 
@@ -893,16 +893,15 @@ PUBLIC :: Vector_Product
 ! The other operand is a [[Vector3D_]] or a real vector.
 ! The result is a [[Vector3D_]].
 !
-! @warning
-! `Val .X. obj` with a real vector `Val` on the left returns `obj x Val`.
-! This has the wrong sign. See [[vector_product_3]].
-! @endwarning
+! Changes:
+!   - 2026-12-11: Fixed the sign of `Val .X. obj` for a real vector `Val`
 !
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Vector_Product_test_1.F90)
 ! - [test 2](|base|Vector3D/examples/Vector_Product_test_2.F90)
 ! - [test 3](|base|Vector3D/examples/Vector_Product_test_3.F90)
+! - [test 5](|base|Vector3D/examples/Vector_Product_test_5.F90)
 !
 ! See also: [[Vector_Product]]
 
