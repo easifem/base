@@ -347,7 +347,7 @@ REAL(DFP) :: x(three, eight)
 
 x = RefCoord_Hexahedron(refHexahedron="BIUNIT")
 
-nrow = SIZE(xin, 1)
+nrow = three
 ncol = SIZE(xin, 2)
 
 DO ii = 1, ncol
@@ -565,8 +565,9 @@ INTEGER(I4B) :: ii, jj
 REAL(DFP) :: xi, eta
 LOGICAL(LGT) :: isok
 
+! xin can have extra rows, such as quadrature weights; skip them
+nrow = 2
 ncol = SIZE(xin, 2)
-nrow = SIZE(xin, 1)
 
 acase(1:1) = Uppercase(from(1:1))
 acase(2:2) = Uppercase(to(1:1))
@@ -674,7 +675,7 @@ MODULE PROCEDURE FromBiUnitTetrahedron2UnitTetrahedron_
 INTEGER(I4B) :: ii, jj
 REAL(DFP), PARAMETER :: half = math%half, one = math%one
 
-nrow = SIZE(xin, 1)
+nrow = 3
 ncol = SIZE(xin, 2)
 
 DO CONCURRENT(ii=1:nrow, jj=1:ncol)
@@ -700,7 +701,7 @@ MODULE PROCEDURE FromUnitTetrahedron2BiUnitTetrahedron_
 REAL(DFP), PARAMETER :: minus_one = -math%one, two = math%two
 INTEGER(I4B) :: ii, jj
 
-nrow = SIZE(xin, 1)
+nrow = 3
 ncol = SIZE(xin, 2)
 
 DO CONCURRENT(ii=1:nrow, jj=1:ncol)

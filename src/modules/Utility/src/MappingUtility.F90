@@ -24,7 +24,8 @@
 ! give barycentric coordinates and the Jacobian of these maps.
 !
 ! Points use the xij format. Column `xin(:, j)` holds the coordinates of
-! point `j`. `SIZE(xin, 1)` is the number of spatial dimensions.
+! point `j`. The coordinates are in the first rows of `xin`. The routines
+! ignore any other row, such as the weights of a quadrature rule.
 ! `SIZE(xin, 2)` is the number of points.
 !
 ! The reference elements have these vertices.
@@ -499,8 +500,11 @@ END INTERFACE FromUnitTriangle2Triangle_
 !
 ! The map sends each coordinate `x` to `(1 + x) / 2`, independently.
 !
+! Changes:
+!   - 2026-12-12: `ans` has 2 rows, also if `xin` has more
+!
 ! Returns:
-!   ans : REAL(DFP), rank 2 - mapped points, `SHAPE(ans) = SHAPE(xin)`
+!   ans : REAL(DFP), rank 2 - mapped points, `SHAPE(ans) = [2, N]`
 !
 ! Formula:
 !   $$ ans_{ij} = \frac{1 + xin_{ij}}{2} $$
@@ -508,6 +512,8 @@ END INTERFACE FromUnitTriangle2Triangle_
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FromBiUnitQuadrangle2UnitQuadrangle_test_1.F90)
+! - [test 2](|base|Utility/examples/FromBiUnitQuadrangle2UnitQuadrangle_test_2.F90)
+!   `xin` has an extra row
 !
 ! See also: [[FromBiUnitQuadrangle2UnitQuadrangle_]]
 
@@ -516,7 +522,7 @@ INTERFACE FromBiUnitQuadrangle2UnitQuadrangle
     RESULT(ans)
     REAL(DFP), INTENT(IN) :: xin(:, :)
     !! points in the biunit quadrangle, `SHAPE(xin) = [2, N]`
-    REAL(DFP) :: ans(SIZE(xin, 1), SIZE(xin, 2))
+    REAL(DFP) :: ans(2, SIZE(xin, 2))
     !! mapped points in the unit quadrangle
     !! `SHAPE(ans) = [2, N]`
   END FUNCTION FromBiUnitQuadrangle2UnitQuadrangle1
@@ -571,9 +577,12 @@ END INTERFACE FromBiUnitQuadrangle2UnitQuadrangle_
 ! quadrangle [-1,1]^2. This is the inverse of
 ! [[FromBiUnitQuadrangle2UnitQuadrangle]].
 !
+! Changes:
+!   - 2026-12-12: `ans` has 2 rows, also if `xin` has more
+!
 ! Returns:
 !   ans : REAL(DFP) - points in the biunit quadrangle,
-!     `SHAPE(ans) = SHAPE(xin)`
+!     `SHAPE(ans) = [2, N]`
 !
 ! Formula:
 !   $$ ans_{ij} = 2 x_{ij} - 1 $$
@@ -587,8 +596,8 @@ INTERFACE FromUnitQuadrangle2BiUnitQuadrangle
     RESULT(ans)
     REAL(DFP), INTENT(IN) :: xin(:, :)
     !! points in the unit quadrangle, `SHAPE(xin) = [2, N]`
-    REAL(DFP) :: ans(SIZE(xin, 1), SIZE(xin, 2))
-    !! points in the biunit quadrangle, `SHAPE(ans) = SHAPE(xin)`
+    REAL(DFP) :: ans(2, SIZE(xin, 2))
+    !! points in the biunit quadrangle, `SHAPE(ans) = [2, N]`
   END FUNCTION FromUnitQuadrangle2BiUnitQuadrangle1
 END INTERFACE FromUnitQuadrangle2BiUnitQuadrangle
 
@@ -808,9 +817,12 @@ END INTERFACE FromBiUnitHexahedron2Hexahedron_
 ! Maps the points `xin` of the biunit hexahedron [-1,1]^3 to the unit
 ! hexahedron [0,1]^3.
 !
+! Changes:
+!   - 2026-12-12: `ans` has 3 rows, also if `xin` has more
+!
 ! Returns:
 !   ans : REAL(DFP) - points in the unit hexahedron,
-!     `SHAPE(ans) = SHAPE(xin)`
+!     `SHAPE(ans) = [3, N]`
 !
 ! Formula:
 !   $$ ans_{ij} = \frac{1 + x_{ij}}{2} $$
@@ -818,6 +830,8 @@ END INTERFACE FromBiUnitHexahedron2Hexahedron_
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FromBiUnitHexahedron2UnitHexahedron_test_1.F90)
+! - [test 2](|base|Utility/examples/FromBiUnitHexahedron2UnitHexahedron_test_2.F90)
+!   `xin` has an extra row
 !
 ! See also: [[FromBiUnitHexahedron2UnitHexahedron_]],
 ! [[FromUnitHexahedron2BiUnitHexahedron]]
@@ -827,8 +841,8 @@ INTERFACE FromBiUnitHexahedron2UnitHexahedron
     & RESULT(ans)
     REAL(DFP), INTENT(IN) :: xin(:, :)
     !! points in the biunit hexahedron, `SHAPE(xin) = [3, N]`
-    REAL(DFP) :: ans(SIZE(xin, 1), SIZE(xin, 2))
-    !! points in the unit hexahedron, `SHAPE(ans) = SHAPE(xin)`
+    REAL(DFP) :: ans(3, SIZE(xin, 2))
+    !! points in the unit hexahedron, `SHAPE(ans) = [3, N]`
   END FUNCTION FromBiUnitHexahedron2UnitHexahedron1
 END INTERFACE FromBiUnitHexahedron2UnitHexahedron
 
@@ -883,9 +897,12 @@ END INTERFACE FromBiUnitHexahedron2UnitHexahedron_
 ! hexahedron [-1,1]^3. This is the inverse of
 ! [[FromBiUnitHexahedron2UnitHexahedron]].
 !
+! Changes:
+!   - 2026-12-12: `ans` has 3 rows, also if `xin` has more
+!
 ! Returns:
 !   ans : REAL(DFP) - points in the biunit hexahedron,
-!     `SHAPE(ans) = SHAPE(xin)`
+!     `SHAPE(ans) = [3, N]`
 !
 ! Formula:
 !   $$ ans_{ij} = 2 x_{ij} - 1 $$
@@ -901,8 +918,8 @@ INTERFACE FromUnitHexahedron2BiUnitHexahedron
     & RESULT(ans)
     REAL(DFP), INTENT(IN) :: xin(:, :)
     !! points in the unit hexahedron, `SHAPE(xin) = [3, N]`
-    REAL(DFP) :: ans(SIZE(xin, 1), SIZE(xin, 2))
-    !! points in the biunit hexahedron, `SHAPE(ans) = SHAPE(xin)`
+    REAL(DFP) :: ans(3, SIZE(xin, 2))
+    !! points in the biunit hexahedron, `SHAPE(ans) = [3, N]`
   END FUNCTION FromUnitHexahedron2BiUnitHexahedron1
 END INTERFACE FromUnitHexahedron2BiUnitHexahedron
 
@@ -941,7 +958,7 @@ INTERFACE FromUnitHexahedron2BiUnitHexahedron_
     !! points in the biunit hexahedron
     !! `SIZE(ans, 1) >= 3`, `SIZE(ans, 2) >= N`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows written in `ans`, `nrow = SIZE(xin, 1)`
+    !! number of rows written in `ans`, `nrow = 3`
     !! number of columns written in `ans`, `ncol = SIZE(xin, 2)`
   END SUBROUTINE FromUnitHexahedron2BiUnitHexahedron1_
 END INTERFACE FromUnitHexahedron2BiUnitHexahedron_
@@ -1280,7 +1297,7 @@ END INTERFACE FromBiUnitQuadrangle2UnitTriangle
 ! - "UNIT" or "BIUNIT" to "TRIANGLE". The target triangle has vertices
 !   `x1`, `x2` and `x3`, with any number of coordinates.
 !
-! In the first two cases, `nrow = SIZE(xin, 1)`. In the last case,
+! In the first two cases, `nrow = 2`. In the last case,
 ! `nrow = SIZE(x1)`. In all cases, `ncol = SIZE(xin, 2)`. The routine
 ! writes the result to `ans(1:nrow, 1:ncol)`.
 !
@@ -1293,6 +1310,9 @@ END INTERFACE FromBiUnitQuadrangle2UnitTriangle
 ! reads each point before it writes the point. But the Fortran standard
 ! does not allow the two arguments to share memory.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: The first two cases write 2 rows, also if `xin` has more
 !
 ! Formula:
 !   $$ \text{B to U: } \frac{1 + \mathbf{x}}{2}, \quad
@@ -1620,6 +1640,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FromBiUnitTriangle2UnitTriangle_test_1.F90)
+! - [test 2](|base|Utility/examples/FromBiUnitTriangle2UnitTriangle_test_2.F90)
+!   `xin` has an extra row
 !
 ! See also: [[FromUnitTriangle2BiUnitTriangle]]
 
@@ -1691,6 +1713,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FromBiUnitTetrahedron2UnitTetrahedron_test_1.F90)
+! - [test 2](|base|Utility/examples/FromBiUnitTetrahedron2UnitTetrahedron_test_2.F90)
+!   `xin` has an extra row
 !
 ! See also: [[FromBiUnitTetrahedron2UnitTetrahedron_]],
 ! [[FromUnitTetrahedron2BiUnitTetrahedron]]
@@ -1735,7 +1759,7 @@ INTERFACE
     !! points in the unit tetrahedron, written to `ans(1:nrow, 1:ncol)`,
     !! `SIZE(ans, 1) >= 3` and `SIZE(ans, 2) >= N`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns written, `SIZE(xin, 1)` and `SIZE(xin, 2)`
+    !! number of rows and columns written, 3 and `SIZE(xin, 2)`
     ! REAL(DFP) :: ans(3, SIZE(xin, 2))
   END SUBROUTINE FromBiUnitTetrahedron2UnitTetrahedron_
 END INTERFACE
@@ -1809,7 +1833,7 @@ INTERFACE
     !! points in the biunit tetrahedron, written to `ans(1:nrow, 1:ncol)`,
     !! `SIZE(ans, 1) >= 3` and `SIZE(ans, 2) >= N`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns written, `SIZE(xin, 1)` and `SIZE(xin, 2)`
+    !! number of rows and columns written, 3 and `SIZE(xin, 2)`
     ! REAL(DFP) :: ans(3, SIZE(xin, 2))
   END SUBROUTINE FromUnitTetrahedron2BiUnitTetrahedron_
 END INTERFACE
