@@ -20,8 +20,12 @@
 ! summary:         This submodule contains methods for [[ReferencePoint_]]
 
 SUBMODULE(ReferencePoint_Method) Methods
-USE ReallocateUtility
-USE ReferenceElement_Method
+USE GlobalData, ONLY: Equidistance
+USE GlobalData, ONLY: Point
+USE GlobalData, ONLY: Point1
+USE ReallocateUtility, ONLY: Reallocate
+USE ReferenceElement_Method, ONLY: Initiate
+USE ReferenceElement_Method, ONLY: ReferenceTopology
 IMPLICIT NONE
 CONTAINS
 

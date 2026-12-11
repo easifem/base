@@ -23,8 +23,10 @@
 ! It also gives the measure, quality and node count of that element.
 
 MODULE ReferencePoint_Method
-USE BaseType
-USE GlobalData
+USE BaseType, ONLY: ReferenceElement_
+USE BaseType, ONLY: ReferencePoint_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: Initiate
@@ -225,7 +227,7 @@ END INTERFACE
 ! - [test 1](|base|Point/examples/Quality_Point_test_1.F90)
 
 INTERFACE Quality_Point
-  MODULE FUNCTION Point_Quality(refelem, xij, measure) RESULT(Ans)
+  MODULE PURE FUNCTION Point_Quality(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferencePoint_), INTENT(IN) :: refelem
     !! The point element; not used
     REAL(DFP), INTENT(IN) :: xij(:, :)
