@@ -123,10 +123,11 @@ END INTERFACE StiffnessMatrix_
 ! The parameters `lambda` and `mu` are `FEVariable_` objects.
 ! They can be constant or vary over the quadrature points.
 !
-! By default `lambda` holds Young's modulus, not the first Lame
-! parameter.
+! By default `lambda` is the first Lame parameter and `mu` is the shear
+! modulus.
+! Set `isLambdaYoungsModulus` to `.TRUE.` to pass Young's modulus in
+! `lambda`.
 ! The function then converts it to the Lame parameter using `mu`.
-! Set `isLambdaYoungsModulus` to `.FALSE.` to pass `lambda` directly.
 !
 ! The result has `test%nns * test%nsd` rows and `trial%nns * trial%nsd`
 ! columns.
@@ -135,14 +136,13 @@ END INTERFACE StiffnessMatrix_
 ! The function allocates `ans`.
 ! Use [[StiffnessMatrix_]] to fill a preallocated matrix.
 !
-! @warning
-! The default of `isLambdaYoungsModulus` is `.TRUE.`.
-! Pass `.FALSE.` if `lambda` is the Lame parameter.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Default of `isLambdaYoungsModulus` is now `.FALSE.`
 !
 ! Examples
 !
 ! - [test 4](|base|StiffnessMatrix/examples/StiffnessMatrix_test_4.F90)
+! - [test 6](|base|StiffnessMatrix/examples/StiffnessMatrix_test_6.F90)
 !
 ! See also: [[StiffnessMatrix_]]
 
@@ -154,7 +154,7 @@ INTERFACE StiffnessMatrix
     CLASS(FEVariable_), INTENT(IN) :: lambda, mu
     !! two elastic parameters, `mu` is the shear modulus
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isLambdaYoungsModulus
-    !! if true, `lambda` is Young's modulus; default is `.TRUE.`
+    !! if true, `lambda` is Young's modulus; default is `.FALSE.`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! stiffness matrix, allocated with the size given above
   END FUNCTION obj_StiffnessMatrix2
@@ -174,23 +174,23 @@ END INTERFACE StiffnessMatrix
 ! The parameters `lambda` and `mu` are `FEVariable_` objects.
 ! They can be constant or vary over the quadrature points.
 !
-! By default `lambda` holds Young's modulus, not the first Lame
-! parameter.
+! By default `lambda` is the first Lame parameter and `mu` is the shear
+! modulus.
+! Set `isLambdaYoungsModulus` to `.TRUE.` to pass Young's modulus in
+! `lambda`.
 ! The routine then converts it to the Lame parameter using `mu`.
-! Set `isLambdaYoungsModulus` to `.FALSE.` to pass `lambda` directly.
 !
 ! The routine sets `ans(1:nrow, 1:ncol)` to zero first.
 ! Then it fills that block.
 ! It leaves the rest of `ans` unchanged.
 !
-! @warning
-! The default of `isLambdaYoungsModulus` is `.TRUE.`.
-! Pass `.FALSE.` if `lambda` is the Lame parameter.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Default of `isLambdaYoungsModulus` is now `.FALSE.`
 !
 ! Examples
 !
 ! - [test 4](|base|StiffnessMatrix/examples/StiffnessMatrix_test_4.F90)
+! - [test 6](|base|StiffnessMatrix/examples/StiffnessMatrix_test_6.F90)
 !
 ! See also: [[StiffnessMatrix]]
 
@@ -202,7 +202,7 @@ INTERFACE StiffnessMatrix_
     CLASS(FEVariable_), INTENT(IN) :: lambda, mu
     !! two elastic parameters, `mu` is the shear modulus
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isLambdaYoungsModulus
-    !! if true, `lambda` is Young's modulus; default is `.TRUE.`
+    !! if true, `lambda` is Young's modulus; default is `.FALSE.`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! stiffness matrix, its size must be at least `nrow` by `ncol`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol

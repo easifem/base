@@ -136,7 +136,7 @@ INTEGER(I4B) :: nns1, nns2, nips, nsd, c1, c2, ii, jj, &
 LOGICAL(LGT) :: abool
 TYPE(FEVariable_) :: lambda0
 
-abool = Input(default=math%yes, option=isLambdaYoungsModulus)
+abool = Input(default=math%no, option=isLambdaYoungsModulus)
 IF (abool) THEN
   CALL GetLambdaFromYoungsModulus(lambda=lambda0, &
                                   youngsModulus=lambda, shearModulus=mu)
