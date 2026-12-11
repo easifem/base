@@ -27,6 +27,7 @@
 !   - 2026-11-17: indices from VoigtUtility, new forms (easifem/base#356)
 
 SUBMODULE(MaterialJacobian_Method) VoigtFormMethods
+USE GlobalData, ONLY: LGT
 USE GlobalData, ONLY: VoigtFormPlaneStress
 USE InvUtility, ONLY: Util_Inv => Inv
 USE VoigtUtility, ONLY: GetVoigtIndex_
@@ -85,7 +86,12 @@ END PROCEDURE MaterialJacobian_ReduceVoigtTangent_
 ! summary: Plane stress tangent by static condensation
 !
 ! $C^{ps} = C_{ii} - C_{io} C_{oo}^{-1} C_{oi}$ with the in-plane set
-! $i = [1, 2, 4]$ and the out-of-plane set $o = [3, 5, 6]$.
+! $i = [1, 2, 4]$. The set $o$ holds the components of $[3, 5, 6]$ that
+! couple with the in-plane set, directly or through one another. The
+! others do not change the result, and their block may be singular.
+!
+! Changes:
+!   - 2026-12-11: Leave out uncoupled components (easifem/base#371)
 
 PURE FUNCTION PlaneStressTangent(C) RESULT(ans)
   REAL(DFP), INTENT(IN) :: C(6, 6)
@@ -94,12 +100,32 @@ PURE FUNCTION PlaneStressTangent(C) RESULT(ans)
   !! condensed tangent
 
   REAL(DFP) :: Coo(3, 3), invCoo(3, 3)
+  INTEGER(I4B) :: indx(3), tsize, ipass, ii, k
+  LOGICAL(LGT) :: coupled(6)
 
-  Coo = C(outPlane, outPlane)
-  CALL Util_Inv(invA=invCoo, A=Coo)
-  ans = C(inPlane, inPlane) &
-        - MATMUL(C(inPlane, outPlane), &
-                 MATMUL(invCoo, C(outPlane, inPlane)))
+  coupled = .FALSE.
+  coupled(inPlane) = .TRUE.
+
+  ! each pass can couple components through those found before
+  DO ipass = 1, SIZE(outPlane)
+    DO ii = 1, SIZE(outPlane)
+      k = outPlane(ii)
+      coupled(k) = coupled(k) .OR. ANY(coupled .AND. &
+                         (C(k, :) .NE. 0.0_DFP .OR. C(:, k) .NE. 0.0_DFP))
+    END DO
+  END DO
+
+  ans = C(inPlane, inPlane)
+
+  tsize = COUNT(coupled(outPlane))
+  IF (tsize .EQ. 0) RETURN
+
+  indx(1:tsize) = PACK(outPlane, coupled(outPlane))
+  Coo(1:tsize, 1:tsize) = C(indx(1:tsize), indx(1:tsize))
+  CALL Util_Inv(invA=invCoo(1:tsize, 1:tsize), A=Coo(1:tsize, 1:tsize))
+  ans = ans - MATMUL(C(inPlane, indx(1:tsize)), &
+                     MATMUL(invCoo(1:tsize, 1:tsize), &
+                            C(indx(1:tsize), inPlane)))
 END FUNCTION PlaneStressTangent
 
 END SUBMODULE VoigtFormMethods
