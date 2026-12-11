@@ -106,6 +106,8 @@ PUBLIC :: SetTriu
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/TriuIndx_test_1.F90)
+! - [test 3](|base|Utility/examples/TriuIndx_test_3.F90)
+!   with `diagNo` far outside the matrix
 !
 ! See also: [[TriuIndx]], [[TrilIndx]]
 
@@ -203,6 +205,8 @@ END INTERFACE TriuIndx
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/TrilIndx_test_1.F90)
+! - [test 3](|base|Utility/examples/TrilIndx_test_3.F90)
+!   with `diagNo` far outside the matrix
 !
 ! See also: [[TrilIndx]], [[TriuIndx]]
 
