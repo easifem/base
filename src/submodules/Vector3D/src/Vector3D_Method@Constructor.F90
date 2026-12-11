@@ -82,18 +82,10 @@ END PROCEDURE deallocate_data
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE initiate_obj_from_val
-  SELECT CASE( SIZE( Val ) )
-  CASE( 1 )
-    obj%Val(1) = Val(1)
-    obj%Val(2) = 0.0_DFP
-    obj%Val(3) = 0.0_DFP
-  CASE( 2 )
-    obj%Val(1) = Val(1)
-    obj%Val(2) = Val(2)
-    obj%Val(3) = 0.0_DFP
-  CASE DEFAULT
-    obj%Val = Val( 1:3 )
-  END SELECT
+  INTEGER(I4B) :: n
+  n = MIN(SIZE(Val), 3)
+  obj%Val(1:n) = Val(1:n)
+  obj%Val(n + 1:3) = 0.0_DFP
 END PROCEDURE initiate_obj_from_val
 
 !----------------------------------------------------------------------------

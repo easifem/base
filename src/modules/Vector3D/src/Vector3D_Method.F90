@@ -244,14 +244,18 @@ PUBLIC :: DEALLOCATE
 ! summary: Initiates a [[Vector3D_]] from a real vector
 !
 ! This routine copies the values of `Val` into the components of `obj`.
-! If `Val` has one or two entries, the routine sets the other components
-! to zero.
+! If `Val` has fewer than three entries, the routine sets the other
+! components to zero.
 ! If `Val` has more than three entries, the routine uses only the first
 ! three.
+!
+! Changes:
+!   - 2026-12-11: An empty `Val` gives the zero vector
 !
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Initiate_test_1.F90)
+! - [test 3](|base|Vector3D/examples/Initiate_test_3.F90)
 !
 ! See also: [[Vector3D_Method:initiate_obj_from_obj]]
 
@@ -260,7 +264,7 @@ INTERFACE
     CLASS(Vector3D_), INTENT(INOUT) :: obj
     !! the vector to initiate
     REAL(DFP), INTENT(IN) :: Val(:)
-    !! values of the components, `SIZE(Val)` must be at least 1
+    !! values of the components, of any size
   END SUBROUTINE initiate_obj_from_val
 END INTERFACE
 
@@ -373,7 +377,7 @@ PUBLIC :: ASSIGNMENT(=)
 ! summary: Creates a [[Vector3D_]] from a real vector
 !
 ! This function returns a [[Vector3D_]] built from `Val`.
-! If `Val` has one or two entries, the other components are zero.
+! If `Val` has fewer than three entries, the other components are zero.
 ! If `Val` has more than three entries, it uses only the first three.
 !
 ! Examples
@@ -383,7 +387,7 @@ PUBLIC :: ASSIGNMENT(=)
 INTERFACE
   MODULE PURE FUNCTION Constructor1(Val) RESULT(Ans)
     REAL(DFP), INTENT(IN) :: Val(:)
-    !! values of the components, `SIZE(Val)` must be at least 1
+    !! values of the components, of any size
     TYPE(Vector3D_) :: Ans
     !! the new vector
   END FUNCTION Constructor1
@@ -414,7 +418,7 @@ PUBLIC :: Vector3D
 !
 ! This function allocates a new [[Vector3D_]] and returns a pointer to it.
 ! It copies the values of `Val` into the components.
-! If `Val` has one or two entries, the other components are zero.
+! If `Val` has fewer than three entries, the other components are zero.
 ! If `Val` has more than three entries, it uses only the first three.
 !
 ! @note
@@ -430,7 +434,7 @@ PUBLIC :: Vector3D
 INTERFACE
   MODULE FUNCTION Constructor_1(Val) RESULT(Ans)
     REAL(DFP), INTENT(IN) :: Val(:)
-    !! values of the components, `SIZE(Val)` must be at least 1
+    !! values of the components, of any size
     CLASS(Vector3D_), POINTER :: Ans
     !! pointer to the new vector
   END FUNCTION Constructor_1
