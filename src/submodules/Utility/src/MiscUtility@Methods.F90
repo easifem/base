@@ -175,13 +175,13 @@ MODULE PROCEDURE Factorial
 INTEGER(I4B) :: k
 
 IF (N .LT. 0) THEN
-  Ans = 0
+  Ans = math%zero
   RETURN
 END IF
 
-Ans = 1
+Ans = math%one
 DO k = 2, N
-  Ans = Ans * k
+  Ans = Ans * REAL(k, KIND=DFP)
 END DO
 END PROCEDURE Factorial
 

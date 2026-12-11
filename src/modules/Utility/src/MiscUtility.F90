@@ -284,17 +284,21 @@ END INTERFACE GetUnitNo
 ! date: 2021-04-03
 ! summary: Returns the factorial of an integer.
 !
-! Returns the factorial `N!` of an integer.
+! Returns the factorial `N!` of an integer as a real number.
 !
 ! The value `0!` is 1. For a negative `N` the function returns 0.
 !
-! @warning
-! The result is an `INTEGER(I4B)`. It overflows for `N > 12`.
-! Use `GAMMA(REAL(N + 1, DFP))` for larger `N`.
-! @endwarning
+! @note
+! In double precision the result is exact up to `N = 22`. It overflows
+! for `N > 170`. Use `LOG_GAMMA` for larger `N`.
+! @endnote
+!
+! Changes:
+!   - 2026-12-12: the result is `REAL(DFP)` instead of `INTEGER(I4B)`,
+!     which overflowed for `N > 12`
 !
 ! Returns:
-!   Ans : INTEGER(I4B) - the factorial `N!`
+!   Ans : REAL(DFP) - the factorial `N!`
 !
 ! Formula:
 !   $$\mathrm{Ans} = N! = \prod_{k=1}^{N} k, \qquad 0! = 1$$
@@ -303,12 +307,15 @@ END INTERFACE GetUnitNo
 !
 ! - [test 1](|base|Utility/examples/Factorial_test_1.F90)
 ! - [test 2](|base|Utility/examples/Factorial_test_2.F90)
+!   negative integers
+! - [test 3](|base|Utility/examples/Factorial_test_3.F90)
+!   large integers
 
 INTERFACE
   MODULE PURE FUNCTION Factorial(N) RESULT(Ans)
     INTEGER(I4B), INTENT(IN) :: N
-    !! the integer, `N <= 12`
-    INTEGER(I4B) :: Ans
+    !! the integer, `N <= 170`
+    REAL(DFP) :: Ans
     !! the factorial `N!`
   END FUNCTION Factorial
 END INTERFACE
