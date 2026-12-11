@@ -43,6 +43,8 @@ CALL Reallocate(obj%XiJ, 3, 1)
 IF (PRESENT(XiJ)) THEN
   obj%XiJ = XiJ
 END IF
+obj%domainName = "GENERAL"
+obj%interpolationPointType = Equidistance
 obj%EntityCounts = [1, 0, 0, 0]
 obj%XiDimension = 0
 obj%Order = 0

@@ -46,6 +46,9 @@ PUBLIC :: TotalNodesInElement_Point
 !
 ! This routine sets up `obj` as a [[ReferencePoint_]] element.
 ! The element has one node and order 0.
+! The routine sets every component, so you can use `obj` again.
+! The domain name is `"GENERAL"`.
+! The interpolation point type is `Equidistance`.
 !
 ! The node coordinate is `XiJ`.
 ! If `XiJ` is absent, the coordinate is zero.
@@ -58,6 +61,7 @@ PUBLIC :: TotalNodesInElement_Point
 ! Examples
 !
 ! - [test 1](|base|Point/examples/Initiate_test_1.F90)
+! - [test 2](|base|Point/examples/Initiate_test_2.F90)
 !
 ! See also: [[ReferencePoint]], [[ReferencePoint_Pointer]]
 
