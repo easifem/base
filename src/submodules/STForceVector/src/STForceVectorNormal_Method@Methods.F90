@@ -398,8 +398,7 @@ REAL(DFP) :: realval, realval_space, realval_time, scale0, &
              kbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize), &
              vbar(fevaropt%defaultVectorSize), &
              c_dot_n
-INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nsd, nips, nipt, i1, i2, &
-                kbar_nrow, kbar_ncol
+INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nsd, nips, nipt, i1, i2
 LOGICAL(LGT) :: isadd0
 
 nrow = testSpace%nns
@@ -455,8 +454,7 @@ REAL(DFP) :: realval, realval_space, realval_time, scale0, &
              kbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize), &
              vbar(fevaropt%defaultVectorSize), &
              c_dot_n
-INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nsd, nips, nipt, i1, i2, &
-                kbar_nrow, kbar_ncol
+INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nsd, nips, nipt, i1, i2
 LOGICAL(LGT) :: isadd0
 
 nrow = test(1)%nns
@@ -510,8 +508,7 @@ REAL(DFP) :: realval, realval_space, realval_time, scale0, &
              kbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize), &
              vbar(fevaropt%defaultVectorSize), &
              c2bar(fevaropt%defaultVectorSize), c_dot_n
-INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nsd, nips, nipt, i1, i2, &
-                kbar_nrow, kbar_ncol
+INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nsd, nips, nipt, i1, i2
 LOGICAL(LGT) :: isadd0
 
 nrow = testSpace%nns
@@ -572,8 +569,7 @@ REAL(DFP) :: realval, realval_space, realval_time, scale0, &
              kbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize), &
              vbar(fevaropt%defaultVectorSize), &
              c2bar(fevaropt%defaultVectorSize), c_dot_n
-INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nsd, nips, nipt, i1, i2, &
-                kbar_nrow, kbar_ncol
+INTEGER(I4B) :: ips, ipt, kbar_nrow, kbar_ncol, nsd, nips, nipt, i1, i2
 LOGICAL(LGT) :: isadd0
 
 nrow = test(1)%nns
