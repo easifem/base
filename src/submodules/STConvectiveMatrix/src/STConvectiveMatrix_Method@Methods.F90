@@ -407,14 +407,12 @@ CASE (DEL_X, DEL_Y, DEL_Z)
       !! term2 = dx/dy/dz
       !! c = vector
       !!
-    IF (TRIM(projecton) .EQ. "trial") THEN
+    IF (TRIM(Input(option=projecton, default="trial")) .EQ. "trial") THEN
       CALL STCM_6a(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, c=c, &
-        & projecton=projecton, opt=opt)
+        & term1=term1, term2=term2, c=c, opt=opt)
     ELSE
       CALL STCM_6b(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, c=c, &
-        & projecton=projecton, opt=opt)
+        & term1=term1, term2=term2, c=c, opt=opt)
     END IF
       !!
   CASE (DEL_x_all)
@@ -522,7 +520,7 @@ CASE (DEL_X, DEL_Y, DEL_Z)
     !! term1 = del_x, del_y, del_z
     !! term2 = del_x, del_y, del_z
     !!
-    IF (TRIM(projecton) .EQ. "trial") THEN
+    IF (TRIM(Input(option=projecton, default="trial")) .EQ. "trial") THEN
       CALL STCM_10a(ans=ans, test=test, trial=trial, term1=term1, &
         & term2=term2, rho=c1, c=c2, opt=opt)
     ELSE
@@ -575,7 +573,7 @@ CASE (DEL_X_ALL)
     !! term1 = del_x_all
     !! term2 = del_x_all
     !!
-    IF (TRIM(projecton) .EQ. "trial") THEN
+    IF (TRIM(Input(option=projecton, default="trial")) .EQ. "trial") THEN
       CALL STCM_11a(ans=ans, test=test, trial=trial, &
         & term1=term1, term2=del_x, rho=c1, c=c2, opt=opt)
     ELSE
@@ -774,20 +772,20 @@ MODULE PROCEDURE Mat4_STConvectiveMatrix_6
       !! term1 = del_x, del_y, del_z, del_x_all
       !! term2 = del_x, del_y, del_z, del_x_all
       !!
-      IF( TRIM(projecton) .EQ. 'test' ) THEN
-        IF (opt(1) .EQ. 1) THEN
-          CALL STCM_17a(ans=ans, test=test, trial=trial, &
-          & term1=term1, term2=term2, rho=c1, c=c2, opt=1)
-        ELSE
-          CALL STCM_17b(ans=ans, test=test, trial=trial, &
-          & term1=term1, term2=term2, rho=c1, c=c2, opt=2)
-        END IF
-      ELSE
+      IF (TRIM(Input(option=projecton, default="trial")) .EQ. "trial") THEN
         IF (opt(1) .EQ. 1) THEN
           CALL STCM_17c(ans=ans, test=test, trial=trial, &
           & term1=term1, term2=term2, rho=c1, c=c2, opt=1)
         ELSE
           CALL STCM_17d(ans=ans, test=test, trial=trial, &
+          & term1=term1, term2=term2, rho=c1, c=c2, opt=2)
+        END IF
+      ELSE
+        IF (opt(1) .EQ. 1) THEN
+          CALL STCM_17a(ans=ans, test=test, trial=trial, &
+          & term1=term1, term2=term2, rho=c1, c=c2, opt=1)
+        ELSE
+          CALL STCM_17b(ans=ans, test=test, trial=trial, &
           & term1=term1, term2=term2, rho=c1, c=c2, opt=2)
         END IF
       END IF

@@ -18,7 +18,7 @@
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_6a(ans, test, trial, term1, term2, c, projecton, opt)
+PURE SUBROUTINE STCM_6a(ans, test, trial, term1, term2, c, opt)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
@@ -28,9 +28,8 @@ PURE SUBROUTINE STCM_6a(ans, test, trial, term1, term2, c, projecton, opt)
   !! dx, dy, dz
   TYPE(FEVariable_), INTENT(IN) :: c
   !! vector variable
-  CHARACTER(LEN=*), INTENT(IN) :: projecton
-  !! trial
   INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+  !! projecton --> trial
   !!
   !! Define internal variables
   INTEGER(I4B) :: ipt, ips
@@ -71,7 +70,7 @@ END SUBROUTINE STCM_6a
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_6b(ans, test, trial, term1, term2, c, projecton, opt)
+PURE SUBROUTINE STCM_6b(ans, test, trial, term1, term2, c, opt)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
@@ -81,9 +80,8 @@ PURE SUBROUTINE STCM_6b(ans, test, trial, term1, term2, c, projecton, opt)
   !! dx, dy, dz
   TYPE(FEVariable_), INTENT(IN) :: c
   !! vector variable
-  CHARACTER(LEN=*), INTENT(IN) :: projecton
-  !! test
   INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+  !! projecton --> test
   !!
   !! Define internal variables
   INTEGER(I4B) :: ipt, ips

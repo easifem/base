@@ -202,21 +202,22 @@ END INTERFACE STConvectiveMatrix
 ! If both are space derivatives, `projecton` chooses where the
 ! projection of `c` acts.
 ! With `projecton = "trial"` it acts on the trial function.
-! Otherwise it acts on the test function.
-!
-! @note
-! Pass `projecton` when `term1` and `term2` are both space
-! derivatives.
-! @endnote
+! This is the default.
+! Any other value makes it act on the test function.
 !
 ! @note
 ! For a pair of `term1` and `term2` that is not supported, the function
 ! does not set `ans`. The result stays unallocated.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-11: `projecton` defaults to `"trial"`
+!
 ! Examples
 !
 ! - [test 4](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_4.F90)
+! - [test 7](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_7.F90)
+!   with the default `projecton`
 !
 ! See also: [[Mat4_STConvectiveMatrix_1]]
 
@@ -249,7 +250,7 @@ INTERFACE
     CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: projecton
     !! `"trial"` takes the projection of `c` on the trial function.
     !! Any other value takes the projection on the test function.
-    !! Required when `term1` and `term2` are both space derivatives.
+    !! Default is `"trial"`.
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! returned finite element matrix.
   END FUNCTION Mat4_STConvectiveMatrix_3
@@ -280,18 +281,18 @@ END INTERFACE STConvectiveMatrix
 ! Likewise `J` and `b` belong to the trial function.
 !
 ! @note
-! Pass `projecton` when `term1` and `term2` are both space
-! derivatives.
-! @endnote
-!
-! @note
 ! For a pair of `term1` and `term2` that is not supported, the function
 ! does not set `ans`. The result stays unallocated.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-11: `projecton` defaults to `"trial"`
+!
 ! Examples
 !
 ! - [test 5](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_5.F90)
+! - [test 7](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_7.F90)
+!   with the default `projecton`
 !
 ! See also: [[Mat4_STConvectiveMatrix_3]]
 
@@ -328,7 +329,7 @@ INTERFACE
     CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: projecton
     !! `"trial"` takes the projection of `c2` on the trial function.
     !! Any other value takes the projection on the test function.
-    !! Required when `term1` and `term2` are both space derivatives.
+    !! Default is `"trial"`.
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! returned finite element matrix.
   END FUNCTION Mat4_STConvectiveMatrix_4
@@ -440,14 +441,10 @@ END INTERFACE STConvectiveMatrix
 ! - `term1` a space derivative with `term2 = DEL_T`.
 ! - `term1` and `term2` both space derivatives.
 !
-! In the last case, `projecton = "test"` takes the projection of `c2`
-! on the test function.
-! Any other value takes the projection on the trial function.
-!
-! @note
-! Pass `projecton` when `term1` and `term2` are both space
-! derivatives.
-! @endnote
+! In the last case, `projecton = "trial"` takes the projection of `c2`
+! on the trial function.
+! This is the default.
+! Any other value takes the projection on the test function.
 !
 ! @note
 ! In the supported pairs, a space derivative is `DEL_X`, `DEL_Y` or
@@ -456,9 +453,15 @@ END INTERFACE STConvectiveMatrix
 ! The result stays unallocated.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-11: `projecton` defaults to `"trial"`. Values other than
+!     `"trial"` select the test function
+!
 ! Examples
 !
 ! - [test 6](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_6.F90)
+! - [test 7](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_7.F90)
+!   with the default `projecton`
 !
 ! See also: [[Mat4_STConvectiveMatrix_5]]
 
@@ -493,9 +496,9 @@ INTERFACE
     !! `opt(1) = 1` gives `v(i) dNTdXt(:,:,j)`
     !! Any other value gives `dNTdXt(:,:,i) v(j)`
     CHARACTER(LEN=*), OPTIONAL, INTENT( IN ) :: projecton
-    !! `"test"` takes the projection of `c2` on the test function.
-    !! Any other value takes the projection on the trial function.
-    !! Required when `term1` and `term2` are both space derivatives.
+    !! `"trial"` takes the projection of `c2` on the trial function.
+    !! Any other value takes the projection on the test function.
+    !! Default is `"trial"`.
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! returned finite element matrix.
   END FUNCTION Mat4_STConvectiveMatrix_6
