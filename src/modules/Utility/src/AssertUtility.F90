@@ -36,11 +36,13 @@ PUBLIC :: ASSERT_EQ
 ! The argument `string` is not used.
 !
 ! @note
-! The error message and the stop exist only in a debug build
-! (`DEBUG_VER`). In a release build `ans` is not set when the values
-! differ. The function stops with `ERROR STOP`, so the exit status of
-! the program is not 0.
+! The check runs only in a debug build (`DEBUG_VER`). A release build
+! returns `n1` without a check. The function stops with `ERROR STOP`,
+! so the exit status of the program is not 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `ans` is also set in release builds on a mismatch
 !
 ! Returns:
 !   ans : INTEGER(I4B) - the common value `n1`
@@ -50,6 +52,8 @@ PUBLIC :: ASSERT_EQ
 ! - [test 1](|base|Utility/examples/Assert_Eq_test_1.F90)
 ! - [test 5](|base|Utility/examples/Assert_Eq_test_5.F90)
 !   exit status after an error
+! - [test 6](|base|Utility/examples/Assert_Eq_test_6.F90)
+!   result on a mismatch
 !
 ! See also: [[assert_eq3]], [[assert_eq4]], [[assert_eqn]]
 INTERFACE ASSERT_EQ
@@ -78,11 +82,13 @@ END INTERFACE ASSERT_EQ
 ! The argument `string` is not used.
 !
 ! @note
-! The error message and the stop exist only in a debug build
-! (`DEBUG_VER`). In a release build `ans` is not set when the values
-! differ. The function stops with `ERROR STOP`, so the exit status of
-! the program is not 0.
+! The check runs only in a debug build (`DEBUG_VER`). A release build
+! returns `n1` without a check. The function stops with `ERROR STOP`,
+! so the exit status of the program is not 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `ans` is also set in release builds on a mismatch
 !
 ! Returns:
 !   ans : INTEGER(I4B) - the common value `n1`
@@ -118,11 +124,13 @@ END INTERFACE ASSERT_EQ
 ! The argument `string` is not used.
 !
 ! @note
-! The error message and the stop exist only in a debug build
-! (`DEBUG_VER`). In a release build `ans` is not set when the values
-! differ. The function stops with `ERROR STOP`, so the exit status of
-! the program is not 0.
+! The check runs only in a debug build (`DEBUG_VER`). A release build
+! returns `n1` without a check. The function stops with `ERROR STOP`,
+! so the exit status of the program is not 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `ans` is also set in release builds on a mismatch
 !
 ! Returns:
 !   ans : INTEGER(I4B) - the common value `n1`
@@ -158,15 +166,17 @@ END INTERFACE ASSERT_EQ
 ! The argument `string` is not used.
 !
 ! @note
-! The error message and the stop exist only in a debug build
-! (`DEBUG_VER`). In a release build `ans` is not set when the values
-! differ. The function stops with `ERROR STOP`, so the exit status of
-! the program is not 0.
+! The check runs only in a debug build (`DEBUG_VER`). A release build
+! returns `nn(1)` without a check. The function stops with `ERROR STOP`,
+! so the exit status of the program is not 0.
 ! @endnote
 !
 ! @warning
 ! `nn` must have at least one entry.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: `ans` is also set in release builds on a mismatch
 !
 ! Returns:
 !   ans : INTEGER(I4B) - the common value `nn(1)`

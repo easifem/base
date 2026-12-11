@@ -26,16 +26,16 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE assert_eq2
-IF (n1 .EQ. n2) THEN
-  ans = n1
-ELSE
+ans = n1
+
 #ifdef DEBUG_VER
+IF (n1 .NE. n2) THEN
   CALL ErrorMsg( &
     file=__FILE__, routine="Assert_Eq2()", line=__LINE__, &
     msg="n1 and n2 are not same; n1= "//ToString(n1)//" n2= "//ToString(n2))
   ERROR STOP
-#endif
 END IF
+#endif
 END PROCEDURE assert_eq2
 
 !----------------------------------------------------------------------------
@@ -43,17 +43,17 @@ END PROCEDURE assert_eq2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE assert_eq3
-IF (n1 == n2 .AND. n2 == n3) THEN
-  ans = n1
-ELSE
+ans = n1
+
 #ifdef DEBUG_VER
+IF (n1 .NE. n2 .OR. n2 .NE. n3) THEN
   CALL ErrorMsg( &
     file=__FILE__, routine="Assert_Eq2()", line=__LINE__, &
     msg="n1, n2, n3 are not same; n1= "//ToString(n1)// &
     " n2= "//ToString(n2)//" n3= "//ToString(n3))
   ERROR STOP
-#endif
 END IF
+#endif
 END PROCEDURE assert_eq3
 
 !----------------------------------------------------------------------------
@@ -61,10 +61,10 @@ END PROCEDURE assert_eq3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE assert_eq4
-IF (n1 == n2 .AND. n2 == n3 .AND. n3 == n4) THEN
-  ans = n1
-ELSE
+ans = n1
+
 #ifdef DEBUG_VER
+IF (n1 .NE. n2 .OR. n2 .NE. n3 .OR. n3 .NE. n4) THEN
   CALL ErrorMsg( &
     file=__FILE__, routine="Assert_Eq2()", line=__LINE__, &
     msg="n1, n2, n3, n4 are not same; n1= "//ToString(n1)// &
@@ -72,8 +72,8 @@ ELSE
     " n3= "//ToString(n3)// &
     " n4= "//ToString(n4))
   ERROR STOP
-#endif
 END IF
+#endif
 END PROCEDURE assert_eq4
 
 !----------------------------------------------------------------------------
@@ -81,16 +81,16 @@ END PROCEDURE assert_eq4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE assert_eqn
-IF (ALL(nn(2:) == nn(1))) THEN
-  ans = nn(1)
-ELSE
+ans = nn(1)
+
 #ifdef DEBUG_VER
+IF (.NOT. ALL(nn(2:) == nn(1))) THEN
   CALL ErrorMsg( &
     file=__FILE__, routine="Assert_Eq2()", line=__LINE__, &
     msg="n1, n2, n3, n4 are not same")
   ERROR STOP
-#endif
 END IF
+#endif
 END PROCEDURE assert_eqn
 
 !----------------------------------------------------------------------------
