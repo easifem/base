@@ -331,7 +331,9 @@ END INTERFACE
 ! once and skips the entries that are already small.
 !
 ! The routine checks convergence before each sweep. It stops when the sum
-! of the absolute values above the diagonal is at most `1.0E-10`.
+! of the absolute values above the diagonal is at most a tolerance. The
+! tolerance is `EPSILON(1.0_DFP)` times the sum of all absolute values. It
+! scales with `mat`, so the routine also works for very small entries.
 !
 ! @note
 ! The routine does not check convergence after sweep `maxIter`. It then
@@ -339,10 +341,8 @@ END INTERFACE
 ! matrices need fewer than 10 sweeps, so `maxIter = 50` is safe.
 ! @endnote
 !
-! @warning
-! The tolerance `1.0E-10` is absolute. If the entries of `mat` are of this
-! size or smaller, the result can be wrong. Scale such a matrix first.
-! @endwarning
+! Changes:
+!   - 2026-12-12: The tolerance is relative to the entries of `mat`.
 !
 ! Formula:
 !   Let $\Lambda = \mathrm{diag}(\lambda_1, \ldots, \lambda_n)$ with
@@ -362,6 +362,8 @@ END INTERFACE
 ! - [test 1](|base|Utility/examples/GetSymEigenJacobi_test_1.F90)
 ! - [test 2](|base|Utility/examples/GetSymEigenJacobi_test_2.F90)
 ! - [test 3](|base|Utility/examples/GetSymEigenJacobi_test_3.F90)
+! - [test 4](|base|Utility/examples/GetSymEigenJacobi_test_4.F90)
+!   with small entries
 !
 ! See also: [[SymEigenValues]]
 

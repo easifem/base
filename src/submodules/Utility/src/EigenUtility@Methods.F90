@@ -16,14 +16,13 @@
 !
 
 SUBMODULE(EigenUtility) Methods
-USE GlobalData, ONLY: stderr
 USE BaseType, ONLY: math => TypeMathOpt
 USE ErrorHandling, ONLY: Errormsg
-USE SwapUtility, ONLY: SWAP
-USE MiscUtility, ONLY: ImaxLoc
+USE GlobalData, ONLY: stderr
 USE MiscUtility, ONLY: Arth
+USE MiscUtility, ONLY: ImaxLoc
 USE MiscUtility, ONLY: Outerdiff
-USE ApproxUtility, ONLY: SOFTEQ
+USE SwapUtility, ONLY: SWAP
 
 #ifdef USE_LAPACK95
 USE F95_Lapack, ONLY: SYEV
@@ -195,10 +194,9 @@ END PROCEDURE GetSymEigenValues
 
 MODULE PROCEDURE GetSymEigenJacobi
 INTEGER(I4B) :: i, ip, iq, n, ii, jj, tRot
-REAL(DFP) :: c, g, h, s, sm, t, tau, theta, tresh
+REAL(DFP) :: c, g, h, s, sm, t, tau, theta, tol, tresh
 REAL(DFP), DIMENSION(SIZE(EigenValues)) :: b, z
 REAL(DFP), DIMENSION(SIZE(mat, 1), SIZE(mat, 2)) :: tempMat
-REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
 
 tempMat = mat
 
@@ -215,11 +213,16 @@ EigenValues(:) = b(:)
 z(:) = 0.0_DFP
 tRot = 0
 
+! Convergence tolerance, relative to the size of the entries of mat.
+! The lower triangle is not read.
+sm = SUM(ABS(tempMat), mask=upper_triangle(n, n))
+tol = EPSILON(1.0_DFP) * (SUM(ABS(b)) + 2.0_DFP * sm)
+
 DO i = 1, MaxIter
 
   ! SUM off-diagonal elements.
   sm = SUM(ABS(tempMat), mask=upper_triangle(n, n))
-  IF (SOFTEQ(sm, 0.0_DFP, tol)) THEN
+  IF (sm .LE. tol) THEN
 
     ! Restore the upper diagonal  part
     DO jj = 1, n
