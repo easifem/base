@@ -400,7 +400,7 @@ REAL(DFP), ALLOCATABLE :: rhoBar(:)
 REAL(DFP), ALLOCATABLE :: acoeff(:)
 REAL(DFP), ALLOCATABLE :: bcoeff(:)
 REAL(DFP), ALLOCATABLE :: m4(:, :, :, :)
-INTEGER(I4B) :: ii, jj, ips, nsd, nns
+INTEGER(I4B) :: ii, jj, ips, nsd, nns1, nns2
 
 ! main
 CALL GetInterpolation(obj=trial, ans=lambdaBar, val=lambda)
@@ -414,14 +414,16 @@ acoeff = SQRT(rhoBar * (lambdaBar + 2.0_DFP * muBar)) - bcoeff
 
 nsd = trial%nsd
 eyemat = Eye(nsd, 1.0_DFP)
-nns = SIZE(test%N, 1)
-ALLOCATE (m4(nns, nns, nsd, nsd))
+nns1 = test%nns
+nns2 = trial%nns
+ALLOCATE (m4(nns1, nns2, nsd, nsd))
+m4 = math%zero
 
 realval = trial%js * trial%ws * trial%thickness
 
 DO ips = 1, SIZE(realval)
   m2 = OUTERPROD(a=test%normal(:, ips), b=trial%normal(:, ips))
-  nij = OUTERPROD(a=test%N(:, ips), b=trial%N(:, ips))
+  nij = OUTERPROD(a=test%N(1:nns1, ips), b=trial%N(1:nns2, ips))
 
   DO jj = 1, nsd
     DO ii = 1, nsd

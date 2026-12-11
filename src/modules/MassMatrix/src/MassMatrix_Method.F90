@@ -381,12 +381,15 @@ END INTERFACE MassMatrix_
 ! Returns the mass matrix used on a viscous boundary.
 ! The Lame parameters `lambda` and `mu` and the density `rho` are
 ! scalar `FEVariable_` values.
-! The matrix has `nsd * nns` rows and columns.
+! The matrix has `nsd * test%nns` rows and `nsd * trial%nns` columns.
 ! Here `nsd` is the number of space dimensions and `nns` is the number
-! of nodes of the element.
+! of shape functions.
 !
 ! The function uses the normal vector of the shape data.
 ! It gives the same result as `ViscousBoundaryMassMatrix`.
+!
+! Changes:
+!   - 2026-12-11: `test` and `trial` can have different `nns`
 !
 ! Formula:
 !   $$ b = \sqrt{\rho \mu}, \quad
@@ -397,6 +400,8 @@ END INTERFACE MassMatrix_
 ! Examples
 !
 ! - [test 2](|base|MassMatrix/examples/MassMatrix_test_2.F90)
+! - [test 3](|base|MassMatrix/examples/MassMatrix_test_3.F90)
+!   with different test and trial functions
 !
 ! See also: [[MassMatrix_]]
 
@@ -417,7 +422,7 @@ INTERFACE MassMatrix
     TYPE(FEVariableScalar_), INTENT(IN) :: lambdaRank, muRank, rhoRank
     !! Rank tags: `lambda`, `mu` and `rho` are scalar variables
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Mass matrix, size `nsd * nns` by `nsd * nns`
+    !! Mass matrix, size `nsd * test%nns` by `nsd * trial%nns`
   END FUNCTION MassMatrix_5
 END INTERFACE MassMatrix
 
