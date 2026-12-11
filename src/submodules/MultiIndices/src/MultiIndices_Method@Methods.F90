@@ -16,7 +16,11 @@
 !
 
 SUBMODULE(MultiIndices_Method) Methods
-USE BaseMethod
+USE BinomUtility, ONLY: Binom
+USE Display_Method, ONLY: Util_Display => Display
+USE GlobalData, ONLY: DFP
+USE IntegerUtility, ONLY: Util_GetMultiIndices => GetMultiIndices
+USE IntegerUtility, ONLY: Util_Size => Size
 IMPLICIT NONE
 CONTAINS
 
@@ -52,9 +56,9 @@ END PROCEDURE obj_Deallocate
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Display
-CALL Display(msg, unitno=unitno)
-CALL Display(obj%n, "n = ", unitno=unitno)
-CALL Display(obj%d, "d = ", unitno=unitno)
+CALL Util_Display(msg, unitno=unitno)
+CALL Util_Display(obj%n, "n = ", unitno=unitno)
+CALL Util_Display(obj%d, "d = ", unitno=unitno)
 END PROCEDURE obj_Display
 
 !----------------------------------------------------------------------------
@@ -70,7 +74,7 @@ END PROCEDURE obj_Size1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Size2
-ans = Size(n=obj%n, d=obj%d, upto=upto)
+ans = Util_Size(n=obj%n, d=obj%d, upto=upto)
 END PROCEDURE obj_Size2
 
 !----------------------------------------------------------------------------
@@ -78,7 +82,7 @@ END PROCEDURE obj_Size2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetMultiIndices1
-ans = GetMultiIndices(n=obj%n, d=obj%d)
+ans = Util_GetMultiIndices(n=obj%n, d=obj%d)
 END PROCEDURE obj_GetMultiIndices1
 
 !----------------------------------------------------------------------------
@@ -86,7 +90,7 @@ END PROCEDURE obj_GetMultiIndices1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetMultiIndices2
-ans = GetMultiIndices(n=obj%n, d=obj%d, upto=upto)
+ans = Util_GetMultiIndices(n=obj%n, d=obj%d, upto=upto)
 END PROCEDURE obj_GetMultiIndices2
 
 END SUBMODULE Methods
