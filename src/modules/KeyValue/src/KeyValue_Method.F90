@@ -41,9 +41,12 @@
 ! ```
 
 MODULE KeyValue_Method
-USE BaseType
-USE GlobalData
-USE String_Class, ONLY:String
+USE BaseType, ONLY: KeyValue_
+USE BaseType, ONLY: TypeKeyValue
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
+USE String_Class, ONLY: String
 IMPLICIT NONE
 PRIVATE
 INTEGER, PARAMETER :: REAL_RANK_0 = 0
@@ -805,14 +808,20 @@ PUBLIC :: OPERATOR( .CONTAINS. )
 !
 ! Prints `msg` first, unless it is empty.
 ! Then it prints the data kind, the key and the value.
-! The data kind is `Rank0`, `Rank1` or `Rank2`.
+! The data kind is `RealRank0` to `RealRank2` for real values.
+! It is `IntRank0` to `IntRank2` for integer values.
+! It is `Unknown` for any other `DataType`.
+! Integer values are shown as integers.
 ! If the value is not allocated, it prints only the data kind and the key.
 ! If the key is not set, it prints an empty key.
 ! The generic name is `Display`.
 !
+! Changes:
+!   - 2026-12-11: The data kind tells real from integer values
+!
 ! Examples
 !
-! - [test 1](|base|KeyValue/examples/Equal_test_1.F90)
+! - [test 1](|base|KeyValue/examples/Display_test_1.F90)
 !
 ! See also: [[mp_display]]
 
@@ -835,9 +844,17 @@ END INTERFACE
 ! date: 2026-11-26
 ! summary: Displays every [[KeyValue_]] of an array
 !
-! Displays each element of `obj` in order, with the same `msg`.
+! Prints `msg` once, unless it is empty.
+! Then it displays each element of `obj` in order.
 ! A blank line comes before the first element and after each element.
 ! The generic name is `Display`.
+!
+! Changes:
+!   - 2026-12-11: Prints `msg` once and not for each element
+!
+! Examples
+!
+! - [test 1](|base|KeyValue/examples/Display_test_1.F90)
 !
 ! See also: [[keyvalue_display]]
 
@@ -846,7 +863,7 @@ MODULE SUBROUTINE mp_display( obj, msg, unitno )
   TYPE( keyvalue_ ), INTENT( IN ) :: obj( : )
   !! the objects to display
   CHARACTER( LEN = * ), INTENT( IN ) :: msg
-  !! message printed before each object
+  !! message printed once, before the objects
   INTEGER( I4B ), INTENT( IN ), OPTIONAL :: UnitNo
   !! unit number to write to; default is the standard output
 END SUBROUTINE mp_display

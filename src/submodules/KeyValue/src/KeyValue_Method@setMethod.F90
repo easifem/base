@@ -17,7 +17,6 @@
 SUBMODULE(KeyValue_Method) setMethod
   !! This submodule includes implementation of method to set values in
   !! [[keyvalue_]]
-USE BaseMethod
 IMPLICIT NONE
 
 CONTAINS

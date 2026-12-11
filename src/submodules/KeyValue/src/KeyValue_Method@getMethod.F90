@@ -18,7 +18,6 @@
 SUBMODULE(KeyValue_Method) getMethod
   !! This submodule includes implementation of method to set values in
   !! [[keyvalue_]]
-USE BaseMethod
 IMPLICIT NONE
 
 CONTAINS
@@ -159,14 +158,8 @@ END PROCEDURE Index1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Index2
-  INTEGER( I4B ) :: I
   Ans = 0
-  DO I = 1, SIZE( obj )
-    IF( obj( I ) .EQ. Key  ) THEN
-      Ans = I
-      EXIT
-    END IF
-  END DO
+  IF (ALLOCATED(Key%raw)) Ans = Index1(obj, Key%chars())
 END PROCEDURE Index2
 
 !----------------------------------------------------------------------------
@@ -174,14 +167,7 @@ END PROCEDURE Index2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Present1
-  INTEGER( I4B ) :: I
-  Ans = .FALSE.
-  DO I = 1, SIZE( obj )
-    IF( obj( I ) .EQ. Key  ) THEN
-      Ans = .TRUE.
-      EXIT
-    END IF
-  END DO
+  Ans = Index1(obj, Key) .GT. 0
 END PROCEDURE Present1
 
 !----------------------------------------------------------------------------
@@ -189,14 +175,7 @@ END PROCEDURE Present1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Present2
-  INTEGER( I4B ) :: I
-  Ans = .FALSE.
-  DO I = 1, SIZE( obj )
-    IF( obj( I ) .EQ. Key  ) THEN
-      Ans = .TRUE.
-      EXIT
-    END IF
-  END DO
+  Ans = Index2(obj, Key) .GT. 0
 END PROCEDURE Present2
 
 !----------------------------------------------------------------------------
@@ -204,16 +183,7 @@ END PROCEDURE Present2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Contains1
-  INTEGER( I4B ) :: I
-
-  Ans = .FALSE.
-  DO I = 1, SIZE( obj )
-    IF( obj( I ) .EQ. Key  ) THEN
-      Ans = .TRUE.
-      EXIT
-    END IF
-  END DO
-
+  Ans = Index1(obj, Key) .GT. 0
 END PROCEDURE Contains1
 
 !----------------------------------------------------------------------------
@@ -221,14 +191,7 @@ END PROCEDURE Contains1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Contains2
-  INTEGER( I4B ) :: I
-  Ans = .FALSE.
-  DO I = 1, SIZE( obj )
-    IF( obj( I ) .EQ. Key  ) THEN
-      Ans = .TRUE.
-      EXIT
-    END IF
-  END DO
+  Ans = Index2(obj, Key) .GT. 0
 END PROCEDURE Contains2
 
 !----------------------------------------------------------------------------
