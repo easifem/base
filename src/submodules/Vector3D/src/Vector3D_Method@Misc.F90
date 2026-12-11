@@ -118,7 +118,10 @@ END PROCEDURE get_UnitVector
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE get_angle
-  Ans = ACOS( DOT_PRODUCT( u, v ) / NORM2(u) / NORM2(v) )
+  ! ACOS of the cosine is not used, because rounding can make the cosine
+  ! larger than 1, and ACOS is not accurate near 0 and pi
+  Ans = ATAN2(NORM2(Vector_Product(u%val, v%val)), &
+              DOT_PRODUCT(u%val, v%val))
 END PROCEDURE get_angle
 
 !----------------------------------------------------------------------------

@@ -1029,17 +1029,22 @@ PUBLIC :: OPERATOR(.HAT.)
 ! Neither `u` nor `v` may be the zero vector.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-11: The result is accurate near 0 and pi and never `NaN`
+!     for parallel vectors
+!
 ! Returns:
 !   Ans : REAL(DFP) - angle in radians
 !
 ! Formula:
-!   $$ \cos \theta = \frac{\mathbf{u} \cdot \mathbf{v}}
-!      {\vert \mathbf{u} \vert \, \vert \mathbf{v} \vert} $$
+!   $$ \tan \theta = \frac{\vert \mathbf{u} \times \mathbf{v} \vert}
+!      {\mathbf{u} \cdot \mathbf{v}} $$
 !
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Angle_test_1.F90)
 ! - [test 2](|base|Vector3D/examples/Angle_test_2.F90)
+! - [test 3](|base|Vector3D/examples/Angle_test_3.F90)
 !
 ! See also: [[Norm2_obj]]
 
