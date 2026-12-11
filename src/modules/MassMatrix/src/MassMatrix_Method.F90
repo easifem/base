@@ -716,9 +716,14 @@ END INTERFACE MassMatrix_
 !
 ! On return, `nrow` is `nns1` and `ncol` is `nns2`.
 !
+! Changes:
+!   - 2026-12-11: `ansCoeff` scales the old `ans` only once
+!
 ! Examples
 !
 ! - [test 2](|base|MassMatrix/examples/MassMatrix__test_2.F90)
+! - [test 4](|base|MassMatrix/examples/MassMatrix__test_4.F90)
+!   with `ansCoeff` 0.5 and 0
 !
 ! See also: [[MassMatrix:MassMatrix6_]]
 

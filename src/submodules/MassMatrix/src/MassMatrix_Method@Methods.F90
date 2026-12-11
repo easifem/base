@@ -632,13 +632,14 @@ INTEGER(I4B) :: ii, jj, ips
 
 nrow = nns1
 ncol = nns2
+ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
 
 DO ips = 1, nips
   realval = js(ips) * ws(ips) * thickness(ips) * scale
 
   CALL OuterProd_( &
     a=N(1:nrow, ips), b=M(1:ncol, ips), nrow=ii, ncol=jj, &
-    ans=ans, scale=realval, anscoeff=ansCoeff)
+    ans=ans, scale=realval, anscoeff=math%one)
 END DO
 END PROCEDURE MassMatrix10_
 
