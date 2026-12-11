@@ -191,16 +191,21 @@ END INTERFACE PathJoin
 ! - For an absolute path, start the first part with a slash. For
 !   example, use `["/a", "b"]`.
 ! - It merges the slashes between two parts into one.
+! - It removes trailing blanks of each part.
 ! - It skips empty parts.
-! - It does not trim the parts.
 ! - A vector of size 0 gives an empty string.
 !
 ! Returns:
 !   ans : CHARACTER(:), ALLOCATABLE - the joined path
 !
+! Changes:
+!   - 2026-12-12: The trailing blanks of each part are removed.
+!
 ! Examples
 !
 ! - [test 2](|base|Utility/examples/PathJoin_test_2.F90)
+! - [test 3](|base|Utility/examples/PathJoin_test_3.F90)
+!   with trailing blanks
 !
 ! See also: [[PathJoin1]]
 

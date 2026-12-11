@@ -133,7 +133,7 @@ INTEGER(I4B) :: ii
 
 ans = ""
 DO ii = 1, SIZE(paths)
-  ans = JoinTwo(ans, paths(ii)%chars())
+  ans = JoinTwo(ans, TRIM(paths(ii)%chars()))
 END DO
 END PROCEDURE PathJoin2
 
