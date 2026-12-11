@@ -424,6 +424,9 @@ END PROCEDURE FindReplace_chars
 MODULE PROCEDURE getField_chars
 INTEGER(I4B) :: j, ioerr, nf
 CHARACTER(LEN(chars)) :: temp, temp2
+! Stands for a slash during the READ. It is a control character, which is
+! not in normal text.
+CHARACTER(1), PARAMETER :: placeholder = ACHAR(1)
 
 temp = chars
 temp2 = ''
@@ -434,12 +437,11 @@ IF (0 < i .AND. i <= nf) THEN
   !and ' ' characters. So if slashes are present we treat things
   !differently.
   IF (isPresent(temp, CHAR_FSLASH)) THEN
-    !Temporarily change the CHAR_FSLASH character to a BSLASH character
-    !to get correct parsing behavior
-    CALL FindReplace(temp, CHAR_FSLASH, CHAR_BSLASH)
+    ! Temporarily change the slashes to a placeholder, to get correct
+    ! parsing behavior. A backslash can be in the text, so do not use it.
+    CALL FindReplace(temp, CHAR_FSLASH, placeholder)
     READ (temp, *, IOSTAT=ioerr) (temp2, j=1, i)
-    CALL FindReplace(temp, CHAR_BSLASH, CHAR_FSLASH)
-    CALL FindReplace(temp2, CHAR_BSLASH, CHAR_FSLASH)
+    CALL FindReplace(temp2, placeholder, CHAR_FSLASH)
   ELSE
     READ (temp, *, IOSTAT=ioerr) (temp2, j=1, i)
   END IF

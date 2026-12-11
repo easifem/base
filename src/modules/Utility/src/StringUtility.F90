@@ -679,10 +679,15 @@ END INTERFACE FindReplace
 !   is the `IOSTAT` of the `READ`. It is 0 on success.
 ! - Otherwise `field` is an empty string and `ierr` is `IOSTAT_END`.
 !
+! Changes:
+!   - 2026-12-12: A backslash in the string stays a backslash.
+!
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetField_test_1.F90)
 ! - [test 2](|base|Utility/examples/GetField_test_2.F90)
+! - [test 3](|base|Utility/examples/GetField_test_3.F90)
+!   with slashes and backslashes
 !
 ! See also: [[NumStrings]]
 
