@@ -16,7 +16,7 @@
 # this program.  If not, see <https: //www.gnu.org/licenses/>
 #
 
-option(USE_SUPERLU ON)
+option(USE_SUPERLU "Use SuperLU" ON)
 if(USE_SUPERLU)
   find_library(SuperLU_Libs superlu)
   list(APPEND TARGET_COMPILE_DEF "-DUSE_SuperLU")
