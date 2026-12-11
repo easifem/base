@@ -20,6 +20,8 @@
 ! summary:  Constructor methods for [[Quadraturepoints_]]
 
 SUBMODULE(QuadraturePoint_Method) GetMethods
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
 USE ReallocateUtility, ONLY: Reallocate
 USE BaseType, ONLY: TypeElemNameOpt
 
@@ -83,6 +85,17 @@ CASE (TypeElemNameOpt%hexahedron)
 
 ! CASE (Prism)
 ! CASE (Pyramid)
+
+CASE DEFAULT
+  ans = 0
+
+#ifdef DEBUG_VER
+  CALL ErrorMsg(msg="No case found for given topo", &
+                file=__FILE__, &
+                routine="obj_GetTotalQuadraturePoints2()", &
+                line=__LINE__, &
+                unitno=stderr)
+#endif
 
 END SELECT
 

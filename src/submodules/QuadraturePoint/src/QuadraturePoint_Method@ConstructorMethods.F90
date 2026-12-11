@@ -122,21 +122,21 @@ CASE (elem%line)
 CASE (elem%triangle)
   ans = QuadratureNumber_Triangle(order=order, quadtype=quadratureType)
 
-CASE (elem%quadrangle)
+CASE (elem%quadrangle, elem%hexahedron)
   ans = QuadratureNumber_Line(order=order, quadtype=quadratureType)
 
 CASE (elem%tetrahedron)
   ans = QuadratureNumber_Tetrahedron(order=order, quadtype=quadratureType)
 
-! CASE (elem%hexahedron)
-!
 ! CASE (elem%prism)
 !
 ! CASE (elem%pyramid)
 
-#ifdef DEBUG_VER
 CASE DEFAULT
-  CALL Errormsg(msg="No case found for give topo", &
+  ans = 0
+
+#ifdef DEBUG_VER
+  CALL Errormsg(msg="No case found for given topo", &
                 file=__FILE__, &
                 routine="obj_QuadratureNumber1()", &
                 line=__LINE__, &
@@ -447,13 +447,17 @@ CASE (elem%hexahedron)
 ! CASE (Prism)
 ! CASE (Pyramid)
 
-#ifdef DEBUG_VER
 CASE DEFAULT
-  CALL Errormsg(msg="No case found for give topo", &
+  CALL quad_Deallocate(obj)
+
+#ifdef DEBUG_VER
+  CALL Errormsg(msg="No case found for given topo", &
                 file=__FILE__, routine="obj_Initiate11()", &
                 line=__LINE__, unitno=stderr)
   STOP
 #endif
+
+  RETURN
 
 END SELECT
 
@@ -563,15 +567,19 @@ CASE (elem%hexahedron)
 ! CASE (Prism)
 ! CASE (Pyramid)
 
-#ifdef DEBUG_VER
 CASE DEFAULT
-  CALL Errormsg(msg="No case found for give topo", &
+  CALL quad_Deallocate(obj)
+
+#ifdef DEBUG_VER
+  CALL Errormsg(msg="No case found for given topo", &
                 file=__FILE__, &
                 routine="obj_Initiate12()", &
                 line=__LINE__, &
                 unitno=stderr)
   STOP
 #endif
+
+  RETURN
 
 END SELECT
 

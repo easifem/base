@@ -174,14 +174,16 @@ END INTERFACE
 ! Returns the number of quadrature points needed to integrate a
 ! polynomial of the given `order` exactly on a reference element.
 !
-! For a quadrangle, the result is the number of points along one
-! direction. The total number of points is then `ans * ans`.
+! For a quadrangle or a hexahedron, the result is the number of points
+! along one direction.
 !
 ! @note
-! Supported topologies are line, triangle, quadrangle and tetrahedron.
-! For other topologies `ans` is not set. A build with `DEBUG_VER` stops
-! with an error message.
+! Prism and pyramid are not supported. For them `ans` is 0.
+! A build with `DEBUG_VER` stops with an error message.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Added hexahedron; `ans` is 0 for other topologies
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of quadrature points
@@ -199,7 +201,8 @@ INTERFACE QuadratureNumber
     !! id of the quadrature type, for example `GaussLegendre`,
     !! `GaussLegendreLobatto` or `GaussChebyshev`
     INTEGER(I4B) :: ans
-    !! number of quadrature points, along one direction for a quadrangle
+    !! number of quadrature points.
+    !! For a quadrangle or a hexahedron, it is along one direction.
   END FUNCTION obj_QuadratureNumber1
 END INTERFACE QuadratureNumber
 
@@ -737,11 +740,12 @@ END INTERFACE Initiate
 ! @note
 ! Supported topologies are line, triangle, quadrangle, tetrahedron and
 ! hexahedron. For other topologies a build with `DEBUG_VER` stops with an
-! error message.
+! error message. Other builds return an empty object.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: A line now respects `domainName`
+!   - 2026-12-11: Unsupported topologies now give an empty object
 !
 ! Examples
 !
@@ -821,11 +825,12 @@ END INTERFACE Initiate
 ! @note
 ! Supported topologies are line, triangle, quadrangle, tetrahedron and
 ! hexahedron. For other topologies a build with `DEBUG_VER` stops with an
-! error message.
+! error message. Other builds return an empty object.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: A line now respects `domainName`
+!   - 2026-12-11: Unsupported topologies now give an empty object
 !
 ! Examples
 !
@@ -1052,8 +1057,12 @@ END INTERFACE GetTotalQuadraturepoints
 !   directions.
 !
 ! @note
-! Prism and pyramid are not supported. For them `ans` is not set.
+! Prism and pyramid are not supported. For them `ans` is 0.
+! A build with `DEBUG_VER` also prints an error message.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Returns 0 for unsupported elements
 !
 ! Returns:
 !   ans : `INTEGER(I4B)` - number of quadrature points
@@ -1061,6 +1070,8 @@ END INTERFACE GetTotalQuadraturepoints
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/GetTotalQuadraturePoints_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/GetTotalQuadraturePoints_test_2.F90)
+!   with unsupported elements
 !
 ! See also: [[obj_GetTotalQuadraturePoints1]]
 
