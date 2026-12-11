@@ -1135,8 +1135,7 @@ TYPE :: CSRMatrix_
 #endif
 END TYPE CSRMatrix_
 
-TYPE(CSRMatrix_), PARAMETER :: TypeCSRMatrix = &
-                               CSRMatrix_(A=NULL(), slu=NULL())
+TYPE(CSRMatrix_), PARAMETER :: TypeCSRMatrix = CSRMatrix_(A=NULL())
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-03-22
