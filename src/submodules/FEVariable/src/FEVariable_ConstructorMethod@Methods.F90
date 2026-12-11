@@ -135,13 +135,15 @@ obj1%vartype = obj2%vartype
 obj1%len = obj2%len
 obj1%isInit = obj2%isInit
 
-IF (obj1%capacity .GE. obj1%len) THEN
-  obj1%val(1:obj1%len) = obj2%val(1:obj1%len)
-  RETURN
-END IF
+! nothing to copy, and val of both objects may be unallocated
+isok = obj1%len .EQ. 0
+IF (isok) RETURN
 
-obj1%capacity = TypeFEVariableOpt%capacityExpandFactor * obj1%len
-CALL Reallocate(obj1%val, obj1%capacity)
+isok = obj1%capacity .GE. obj1%len
+IF (.NOT. isok) THEN
+  obj1%capacity = TypeFEVariableOpt%capacityExpandFactor * obj1%len
+  CALL Reallocate(obj1%val, obj1%capacity)
+END IF
 
 isok = ALLOCATED(obj2%val)
 IF (isok) obj1%val(1:obj1%len) = obj2%val(1:obj1%len)

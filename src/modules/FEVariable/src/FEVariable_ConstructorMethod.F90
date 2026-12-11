@@ -210,6 +210,7 @@ END INTERFACE DEALLOCATE
 !
 ! - [test 1](|base|FEVariable/examples/Copy_test_1.F90)
 ! - [test 2](|base|FEVariable/examples/Copy_test_2.F90) with growth
+! - [test 3](|base|FEVariable/examples/Copy_test_3.F90) without values
 
 INTERFACE ASSIGNMENT(=)
   MODULE PURE SUBROUTINE obj_Copy(obj1, obj2)
