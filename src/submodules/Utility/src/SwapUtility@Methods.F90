@@ -766,7 +766,8 @@ END PROCEDURE swap_index2
 MODULE PROCEDURE swap_index3
 INTEGER(I4B) :: ijk(3), s(3), i, j, k
 !! main
-IF (ANY([i1, i2, i3] .GT. 3) .OR. ANY([i1, i2, i3] .LE. 0)) THEN
+IF (ANY([i1, i2, i3] .GT. 3) .OR. ANY([i1, i2, i3] .LE. 0) .OR. &
+    i1 .EQ. i2 .OR. i1 .EQ. i3 .OR. i2 .EQ. i3) THEN
   s = SHAPE(b)
   CALL Reallocate(a, s(1), s(2), s(3))
   a = b
@@ -791,7 +792,8 @@ END PROCEDURE swap_index3
 MODULE PROCEDURE swap_index4
 INTEGER(I4B) :: ijk(3), s(3), i, j, k
 !! main
-IF (ANY([i1, i2, i3] .GT. 3) .OR. ANY([i1, i2, i3] .LE. 0)) THEN
+IF (ANY([i1, i2, i3] .GT. 3) .OR. ANY([i1, i2, i3] .LE. 0) .OR. &
+    i1 .EQ. i2 .OR. i1 .EQ. i3 .OR. i2 .EQ. i3) THEN
   s = SHAPE(b)
   CALL Reallocate(a, s(1), s(2), s(3))
   a = b

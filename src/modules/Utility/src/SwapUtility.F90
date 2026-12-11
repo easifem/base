@@ -691,17 +691,14 @@ END INTERFACE Swap_
 ! The shape of `a` is `(s(i1), s(i2), s(i3))`, where `s = SHAPE(b)`.
 ! The routine does not change `b`.
 !
-! If any of `i1`, `i2`, `i3` is outside `1..3`, then `a` is a copy
-! of `b`.
+! If `(i1, i2, i3)` is not a permutation of `(1, 2, 3)`, then `a` is a
+! copy of `b`.
 !
 ! It works for `REAL32` and `REAL64`.
 ! Use `Swap_` if `a` is already allocated.
 !
-! @warning
-! `(i1, i2, i3)` must be a permutation of `(1, 2, 3)`.
-! The routine does not check for repeated indices.
-! A repeated index gives wrong values without an error.
-! @endwarning
+! Changes:
+!   - 2026-12-12: Repeated indices give a copy of `b`
 !
 ! Formula:
 !   $$a(p_{i_1}, p_{i_2}, p_{i_3}) = b(p_1, p_2, p_3), \quad
@@ -713,6 +710,8 @@ END INTERFACE Swap_
 !   with four permutations and an index out of range
 ! - [test 13](|base|Utility/examples/Swap_test_13.F90)
 !   with all permutations and their inverses
+! - [test 15](|base|Utility/examples/Swap_test_15.F90)
+!   with repeated indices
 !
 ! See also: [[SwapUtility:Swap_]]
 
