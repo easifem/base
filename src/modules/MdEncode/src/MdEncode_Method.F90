@@ -146,10 +146,16 @@ END INTERFACE MdEncode
 ! Each entry has the text form of the scalar [[MdEncode_Method:MdEncode]].
 !
 ! The vector can be an integer, real or `String` vector.
+! If `val` is empty, the result is an empty text.
+!
+! Changes:
+!   - 2026-12-11: An empty vector gives an empty text
 !
 ! Examples
 !
 ! - [test 2](|base|MdEncode/examples/MdEncode_test_2.F90)
+! - [test 10](|base|MdEncode/examples/MdEncode_test_10.F90)
+!   with empty arrays
 !
 ! See also: [[MdEncode_Method:MdEncode6_Int32]]
 
@@ -218,10 +224,16 @@ END INTERFACE MdEncode
 ! Each entry has the text form of the scalar [[MdEncode_Method:MdEncode]].
 !
 ! The matrix can be an integer, real or `String` matrix.
+! If `val` has no columns, the result is an empty text.
+!
+! Changes:
+!   - 2026-12-11: A matrix with no columns gives an empty text
 !
 ! Examples
 !
 ! - [test 2](|base|MdEncode/examples/MdEncode_test_2.F90)
+! - [test 10](|base|MdEncode/examples/MdEncode_test_10.F90)
+!   with empty arrays
 !
 ! See also: [[MdEncode_Method:MdEncode7_Int32]]
 
@@ -292,15 +304,19 @@ END INTERFACE MdEncode
 ! A blank line ends each section.
 !
 ! The array can be an integer, real or `String` array.
+! If `val` has no slices, the result is an empty text.
 !
 ! Changes:
 !   - 2026-12-11: A blank line ends each section
+!   - 2026-12-11: An array with no slices gives an empty text
 !
 ! Examples
 !
 ! - [test 3](|base|MdEncode/examples/MdEncode_test_3.F90)
 ! - [test 6](|base|MdEncode/examples/MdEncode_test_6.F90)
 !   with the full text of two slices
+! - [test 10](|base|MdEncode/examples/MdEncode_test_10.F90)
+!   with empty arrays
 !
 ! See also: [[MdEncode_Method:MdEncode3_Int32]]
 
@@ -372,15 +388,19 @@ END INTERFACE MdEncode
 ! The index `k` runs fastest.
 !
 ! The array can be an integer, real or `String` array.
+! If `val` has no slices, the result is an empty text.
 !
 ! Changes:
 !   - 2026-12-11: A blank line ends each section
+!   - 2026-12-11: An array with no slices gives an empty text
 !
 ! Examples
 !
 ! - [test 3](|base|MdEncode/examples/MdEncode_test_3.F90)
 ! - [test 6](|base|MdEncode/examples/MdEncode_test_6.F90)
 !   with the full text of two slices
+! - [test 10](|base|MdEncode/examples/MdEncode_test_10.F90)
+!   with empty arrays
 !
 ! See also: [[MdEncode_Method:MdEncode4_Int32]]
 

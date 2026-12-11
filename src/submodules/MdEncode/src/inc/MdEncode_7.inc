@@ -17,7 +17,7 @@ ELSE
   norow = .FALSE.
 END IF
 
-IF (nocol .AND. norow) THEN
+IF (norow .AND. (nocol .OR. n .EQ. 0)) THEN
   ans = MdEncode(val)
   RETURN
 END IF

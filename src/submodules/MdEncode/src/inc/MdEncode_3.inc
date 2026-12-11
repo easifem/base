@@ -18,6 +18,13 @@
 INTEGER(I4B) :: ii, jj, m, n
 m = SIZE(val, 1)
 n = SIZE(val, 2)
+
+! a table needs at least one column
+IF (n .EQ. 0) THEN
+  ans = ""
+  RETURN
+END IF
+
 ans = "| "
 DO ii = 1, n
   ans = ans//" | "
