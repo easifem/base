@@ -566,27 +566,29 @@ END INTERFACE MdEncode
 ! The row headers are in `rh` and the column headers are in `ch`.
 ! Let `m` and `n` be the number of rows and columns of `val`.
 !
-! 1. If `m` is 1 or `n` is 1, the function handles the matrix as a
-!    vector.
-!    The sizes of `rh` and `ch` select the layout as in
-!    [[MdEncode_Method:MdEncode6_Int32]].
-! 2. If `SIZE(ch)` is at least `n` and `SIZE(rh)` is at least `m`,
+! 1. If `SIZE(ch)` is at least `n` and `SIZE(rh)` is at least `m`,
 !    the table has both column and row headers.
-! 3. If only `SIZE(ch)` is at least `n`, the table has column headers
+! 2. If only `SIZE(ch)` is at least `n`, the table has column headers
 !    and no row labels.
-! 4. If only `SIZE(rh)` is at least `m`, the table has row labels and
+! 3. If only `SIZE(rh)` is at least `m`, the table has row labels and
 !    an empty header row.
-! 5. If both are too short, the table has no headers.
+! 4. If both are too short, the table has no headers.
 !    The result is the same as `MdEncode(val)`.
 !
-! Cases 2 to 5 apply when `m` and `n` are both larger than 1.
-! In these cases, the function skips extra entries in `rh` and `ch`.
+! Row `i` of `val` is always row `i` of the table.
+! This also holds for a matrix with one row or one column.
+! The function skips extra entries in `rh` and `ch`.
+!
+! Changes:
+!   - 2026-12-11: A matrix with one row or one column keeps its shape
 !
 ! Examples
 !
 ! - [test 5](|base|MdEncode/examples/MdEncode_test_5.F90)
 ! - [test 8](|base|MdEncode/examples/MdEncode_test_8.F90)
 !   with column headers only
+! - [test 9](|base|MdEncode/examples/MdEncode_test_9.F90)
+!   with one row or one column
 !
 ! See also: [[MdEncode_Method:MdEncode3_Int32]]
 

@@ -5,16 +5,6 @@ nr = SIZE(rh)
 m = SIZE(val, 1)
 n = SIZE(val, 2)
 
-IF (m .EQ. 1) THEN
-  ans = MdEncode(val=val(1, :), rh=rh, ch=ch)
-  RETURN
-END IF
-
-IF (n .EQ. 1) THEN
-  ans = MdEncode(val=val(:, 1), rh=rh, ch=ch)
-  RETURN
-END IF
-
 IF (nc .LT. n) THEN
   nocol = .TRUE.
 ELSE
