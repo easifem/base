@@ -77,6 +77,8 @@ PUBLIC :: Reverse
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/Reverse_test_1.F90)
+! - [test 6](|base|Utility/examples/Reverse_test_6.F90)
+!   imported from the module `Utility`
 
 INTERFACE Reverse
   MODULE PURE SUBROUTINE Reverse_Int8_R1(ans, n1, n2)
