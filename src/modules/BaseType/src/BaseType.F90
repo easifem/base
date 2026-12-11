@@ -639,17 +639,12 @@ TYPE(BoundingBox_), PARAMETER :: TypeBoundingBox = BoundingBox_()
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-23
-! summary: Pointer wrapper intended for the [[BoundingBox_]] data type.
+! summary: Pointer wrapper for the [[BoundingBox_]] data type.
 !
 ! Use it to build an array of pointers.
-!
-! @note
-! The component `ptr` has type `CLASS(BoundingBoxPointer_)`, not
-! `CLASS(BoundingBox_)`. It does not point to a `BoundingBox_` yet.
-! @endnote
 
 TYPE :: BoundingBoxPointer_
-  CLASS(BoundingBoxPointer_), POINTER :: ptr => NULL()
+  CLASS(BoundingBox_), POINTER :: ptr => NULL()
   !! Pointer component, null by default
 END TYPE BoundingBoxPointer_
 

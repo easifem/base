@@ -30,8 +30,10 @@
 ! - `BoundingBox_Method@TomlMethods`
 
 MODULE BoundingBox_Method
-USE GlobalData, ONLY: DFP, I4B, LGT, stdout
 USE BaseType, ONLY: BoundingBox_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 USE tomlf, ONLY: toml_table
 IMPLICIT NONE
 
@@ -57,6 +59,13 @@ PUBLIC :: BoundingBox_Pointer
 PUBLIC :: DEALLOCATE
 PUBLIC :: Reallocate
 PUBLIC :: Display
+
+PUBLIC :: SetXmin
+PUBLIC :: SetXmax
+PUBLIC :: SetYmin
+PUBLIC :: SetYmax
+PUBLIC :: SetZmin
+PUBLIC :: SetZmax
 
 PUBLIC :: isIntersectInX
 PUBLIC :: isIntersectInY
@@ -152,9 +161,12 @@ END INTERFACE Copy
 ! It also works as the assignment `obj = Anotherobj` and as `Copy`.
 !
 ! @warning
-! The routine does not check sizes. `obj` must have at least
-! `SIZE(Anotherobj)` entries.
+! `obj` must have at least `SIZE(Anotherobj)` entries. A debug build stops
+! with an error if it has fewer. A release build does not check this.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-11: Debug builds check the size of `obj`
 !
 ! Examples
 !
@@ -271,14 +283,22 @@ END INTERFACE BoundingBox
 !
 ! The spatial dimension `nsd` is `SIZE(xij, 1)`.
 ! Directions beyond `nsd` have zero limits.
+! If `xij` has no points, all limits are zero and the box is empty.
 !
 ! @note
-! `nsd` must be 1, 2 or 3. For a larger value, all limits stay zero.
+! `nsd` must be 1, 2 or 3. For any other value, a debug build stops with
+! an error. In a release build, all limits stay zero.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Returns an empty box for no points, and debug builds
+!     check `nsd`
 !
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/BoundingBox_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/BoundingBox_test_2.F90)
+!   with no points
 !
 ! See also: [[BoundingBox_Method:Initiate]]
 
@@ -477,18 +497,22 @@ END INTERFACE Display
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-23
-! summary:         This subroutine set the Xmin in bounding box
+! summary: Sets the lower limit of the box in the x direction
 !
-! Sets `obj%box(1, 1)` to `Val`.
-! This routine is not public.
+! Sets `obj%box(1, 1)` to `Val` and updates the length `obj%l(1)`.
+! It does not check that `Val` is below the upper limit.
 !
-! @warning
-! It does not update the lengths `obj%l`. Later calls that read `obj%l`
-! give wrong results.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Made public, and it updates `obj%l`
+!
+! Examples
+!
+! - [test 1](|base|BoundingBox/examples/SetXmin_test_1.F90)
+!
+! See also: [[SetXmax]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE setXmin(obj, Val)
+  MODULE PURE SUBROUTINE SetXmin(obj, Val)
     TYPE(BoundingBox_), INTENT(INOUT) :: obj
     !! Bounding box to change
     REAL(DFP), INTENT(IN) :: Val
@@ -502,18 +526,22 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-23
-! summary:         This subroutine set the Xmax in bounding box
+! summary: Sets the upper limit of the box in the x direction
 !
-! Sets `obj%box(2, 1)` to `Val`.
-! This routine is not public.
+! Sets `obj%box(2, 1)` to `Val` and updates the length `obj%l(1)`.
+! It does not check that `Val` is above the lower limit.
 !
-! @warning
-! It does not update the lengths `obj%l`. Later calls that read `obj%l`
-! give wrong results.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Made public, and it updates `obj%l`
+!
+! Examples
+!
+! - [test 1](|base|BoundingBox/examples/SetXmin_test_1.F90)
+!
+! See also: [[SetXmin]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE setXmax(obj, Val)
+  MODULE PURE SUBROUTINE SetXmax(obj, Val)
     TYPE(BoundingBox_), INTENT(INOUT) :: obj
     !! Bounding box to change
     REAL(DFP), INTENT(IN) :: Val
@@ -527,18 +555,22 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-23
-! summary:         This subroutine set the Ymin in bounding box
+! summary: Sets the lower limit of the box in the y direction
 !
-! Sets `obj%box(1, 2)` to `Val`.
-! This routine is not public.
+! Sets `obj%box(1, 2)` to `Val` and updates the length `obj%l(2)`.
+! It does not check that `Val` is below the upper limit.
 !
-! @warning
-! It does not update the lengths `obj%l`. Later calls that read `obj%l`
-! give wrong results.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Made public, and it updates `obj%l`
+!
+! Examples
+!
+! - [test 1](|base|BoundingBox/examples/SetXmin_test_1.F90)
+!
+! See also: [[SetYmax]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE setYmin(obj, Val)
+  MODULE PURE SUBROUTINE SetYmin(obj, Val)
     TYPE(BoundingBox_), INTENT(INOUT) :: obj
     !! Bounding box to change
     REAL(DFP), INTENT(IN) :: Val
@@ -552,18 +584,22 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-23
-! summary:         This subroutine set the Ymax of bounding box
+! summary: Sets the upper limit of the box in the y direction
 !
-! Sets `obj%box(2, 2)` to `Val`.
-! This routine is not public.
+! Sets `obj%box(2, 2)` to `Val` and updates the length `obj%l(2)`.
+! It does not check that `Val` is above the lower limit.
 !
-! @warning
-! It does not update the lengths `obj%l`. Later calls that read `obj%l`
-! give wrong results.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Made public, and it updates `obj%l`
+!
+! Examples
+!
+! - [test 1](|base|BoundingBox/examples/SetXmin_test_1.F90)
+!
+! See also: [[SetYmin]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE setYmax(obj, Val)
+  MODULE PURE SUBROUTINE SetYmax(obj, Val)
     TYPE(BoundingBox_), INTENT(INOUT) :: obj
     !! Bounding box to change
     REAL(DFP), INTENT(IN) :: Val
@@ -577,18 +613,22 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-23
-! summary:         This subroutine set the Zmin of bounding box
+! summary: Sets the lower limit of the box in the z direction
 !
-! Sets `obj%box(1, 3)` to `Val`.
-! This routine is not public.
+! Sets `obj%box(1, 3)` to `Val` and updates the length `obj%l(3)`.
+! It does not check that `Val` is below the upper limit.
 !
-! @warning
-! It does not update the lengths `obj%l`. Later calls that read `obj%l`
-! give wrong results.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Made public, and it updates `obj%l`
+!
+! Examples
+!
+! - [test 1](|base|BoundingBox/examples/SetXmin_test_1.F90)
+!
+! See also: [[SetZmax]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE setZmin(obj, Val)
+  MODULE PURE SUBROUTINE SetZmin(obj, Val)
     TYPE(BoundingBox_), INTENT(INOUT) :: obj
     !! Bounding box to change
     REAL(DFP), INTENT(IN) :: Val
@@ -602,18 +642,22 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-23
-! summary:         This subroutine set the Zmax of bounding box
+! summary: Sets the upper limit of the box in the z direction
 !
-! Sets `obj%box(2, 3)` to `Val`.
-! This routine is not public.
+! Sets `obj%box(2, 3)` to `Val` and updates the length `obj%l(3)`.
+! It does not check that `Val` is above the lower limit.
 !
-! @warning
-! It does not update the lengths `obj%l`. Later calls that read `obj%l`
-! give wrong results.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Made public, and it updates `obj%l`
+!
+! Examples
+!
+! - [test 1](|base|BoundingBox/examples/SetXmin_test_1.F90)
+!
+! See also: [[SetZmin]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE setZmax(obj, Val)
+  MODULE PURE SUBROUTINE SetZmax(obj, Val)
     TYPE(BoundingBox_), INTENT(INOUT) :: obj
     !! Bounding box to change
     REAL(DFP), INTENT(IN) :: Val
@@ -803,9 +847,12 @@ END INTERFACE
 ! date: 2021-02-23
 ! summary: Checks if two boxes overlap in the x direction
 !
-! Returns `.TRUE.` if the Xmin or the Xmax of `obj2` lies in the
-! closed interval from Xmin to Xmax of `obj`.
+! Returns `.TRUE.` if the x ranges of the two boxes share a point.
+! The order of the boxes does not matter.
 ! Boxes that only touch at an end point count as overlapping.
+!
+! Changes:
+!   - 2026-12-11: Detects that `obj2` contains `obj`
 !
 ! Returns:
 !   Ans : LOGICAL(LGT) - `.TRUE.` if the boxes overlap in x
@@ -813,6 +860,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/isIntersect_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/isIntersect_test_2.F90)
 !
 ! See also: [[isIntersectInY]], [[isIntersectInZ]], [[is_intersect]]
 
@@ -833,9 +881,12 @@ END INTERFACE isIntersectInX
 ! date: 2021-02-23
 ! summary: Checks if two boxes overlap in the y direction
 !
-! Returns `.TRUE.` if the Ymin or the Ymax of `obj2` lies in the
-! closed interval from Ymin to Ymax of `obj`.
+! Returns `.TRUE.` if the y ranges of the two boxes share a point.
+! The order of the boxes does not matter.
 ! Boxes that only touch at an end point count as overlapping.
+!
+! Changes:
+!   - 2026-12-11: Detects that `obj2` contains `obj`
 !
 ! Returns:
 !   Ans : LOGICAL(LGT) - `.TRUE.` if the boxes overlap in y
@@ -843,6 +894,7 @@ END INTERFACE isIntersectInX
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/isIntersect_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/isIntersect_test_2.F90)
 !
 ! See also: [[isIntersectInX]], [[isIntersectInZ]], [[is_intersect]]
 
@@ -863,9 +915,12 @@ END INTERFACE isIntersectInY
 ! date: 2021-02-23
 ! summary: Checks if two boxes overlap in the z direction
 !
-! Returns `.TRUE.` if the Zmin or the Zmax of `obj2` lies in the
-! closed interval from Zmin to Zmax of `obj`.
+! Returns `.TRUE.` if the z ranges of the two boxes share a point.
+! The order of the boxes does not matter.
 ! Boxes that only touch at an end point count as overlapping.
+!
+! Changes:
+!   - 2026-12-11: Detects that `obj2` contains `obj`
 !
 ! Returns:
 !   Ans : LOGICAL(LGT) - `.TRUE.` if the boxes overlap in z
@@ -873,6 +928,7 @@ END INTERFACE isIntersectInY
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/isIntersect_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/isIntersect_test_2.F90)
 !
 ! See also: [[isIntersectInX]], [[isIntersectInY]], [[is_intersect]]
 
@@ -899,12 +955,16 @@ END INTERFACE isIntersectInZ
 ! The function always checks all three directions, whatever the value
 ! of `nsd`. For 2D boxes the z limits are both 0, so the z check passes.
 !
+! Changes:
+!   - 2026-12-11: Detects that `obj2` contains `obj`
+!
 ! Returns:
 !   Ans : LOGICAL(LGT) - `.TRUE.` if the boxes intersect
 !
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/isIntersect_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/isIntersect_test_2.F90)
 !
 ! See also: [[isIntersectInX]], [[isIntersectInY]], [[isIntersectInZ]]
 
@@ -931,8 +991,14 @@ END INTERFACE isIntersect
 !
 ! Returns `.TRUE.` if the box is empty.
 !
-! The box is not empty if its length is positive in at least one
-! direction. Otherwise it is empty.
+! The box is empty in these cases:
+!
+! - The length is negative in at least one direction. This is how the
+!   intersection of disjoint boxes looks.
+! - The length is zero in all three directions.
+!
+! Changes:
+!   - 2026-12-11: A box with a negative length is empty
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` if the box is empty
@@ -940,6 +1006,7 @@ END INTERFACE isIntersect
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/isEmpty_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/isEmpty_test_2.F90)
 !
 ! See also: [[Intersection]]
 
@@ -1087,9 +1154,12 @@ END INTERFACE Center
 ! approximate, so points on the boundary are inside.
 !
 ! @warning
-! `SIZE(Val)` must be at most 3. The function does not check this.
-! A larger size reads outside the data of the box.
+! `SIZE(Val)` must be at most 3. A debug build stops with an error if it
+! is larger. A release build then reads outside the data of the box.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-11: Debug builds check `SIZE(Val)`
 !
 ! Returns:
 !   Ans : LOGICAL(LGT) - `.TRUE.` if the point is inside the box
@@ -1295,21 +1365,27 @@ END INTERFACE GetRadiusSqr
 ! date: 2023-11-15
 ! summary: Reads one bounding box from a TOML table
 !
-! This routine reads the keys `xmin`, `ymin`, `zmin`, `xmax`, `ymax` and
-! `zmax` directly from `table`. A missing key gives 0. The box is always
-! three dimensional (`nsd = 3`).
+! This routine reads a box from the sub-table `key` of `table`. If `key` is
+! empty, it reads the box from `table` itself.
 !
-! @note
-! The routine ignores the argument `key`. It reads the six keys from
-! `table` itself, so pass the table that holds them.
-! @endnote
+! The limits are the keys `xmin`, `xmax`, `ymin`, `ymax`, `zmin` and
+! `zmax`. A limit that cannot be read is 0. `stat` then holds the status
+! of the first limit that failed. The box always has `nsd = 3`.
 !
-! The routine reads the six keys one after another. `stat` and `origin`
-! describe the last read. The routine does not use `isFound`.
+! If the sub-table does not exist, `isFound` is false and `VALUE` does not
+! change. The same holds if `key` is not a table. `stat` is an error only
+! in the second case.
+!
+! Changes:
+!   - 2026-12-11: Reads the sub-table `key`, sets `isFound`, and `stat`
+!     keeps the first error
 !
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/GetValue_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/GetValue_test_2.F90)
+! - [test 3](|base|BoundingBox/examples/GetValue_test_3.F90)
+!   with a sub-table
 !
 ! See also: [[GetValue]]
 
@@ -1317,17 +1393,18 @@ INTERFACE GetValue
   MODULE SUBROUTINE toml_get_bbox_r0(table, key, VALUE, origin, stat,  &
     & isFound)
     TYPE(toml_table), INTENT(INOUT) :: table
-    !! TOML table that holds the six limit keys
+    !! TOML table that holds the sub-table `key`
     CHARACTER(*), INTENT(IN) :: key
-    !! Ignored. The routine does not use `key`.
+    !! Name of the sub-table with the six limits.
+    !! If empty, `table` itself holds the limits.
     TYPE(BoundingBox_), INTENT(INOUT) :: VALUE
     !! Bounding box read from the table
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: origin
-    !! Origin of the TOML data, from the last read
+    !! Origin of the first failed read, or of the last read
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: stat
-    !! Status of the last read
+    !! Status of the first failed read, or 0
     LOGICAL(LGT), OPTIONAL, INTENT(INOUT) :: isFound
-    !! Not used by this routine
+    !! True if the sub-table exists, or if `key` is empty
   END SUBROUTINE toml_get_bbox_r0
 END INTERFACE GetValue
 
@@ -1351,15 +1428,22 @@ END INTERFACE GetValue
 !
 ! If `key` is missing, `VALUE` stays unallocated.
 !
-! @warning
-! Every element of the array must be a table. For any other element
-! type, the scalar routine receives a null table and the program
-! crashes.
-! @endwarning
+! @note
+! Every element of the array must be a table. For any other element, the
+! routine prints an error message and leaves that box empty. `stat` is
+! then not 0.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: An element that is not a table no longer crashes, and
+!     `stat` keeps the first error
 !
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/GetValue_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/GetValue_test_2.F90)
+! - [test 4](|base|BoundingBox/examples/GetValue_test_4.F90)
+!   with elements that are not tables
 !
 ! See also: [[GetValue]]
 
@@ -1373,9 +1457,9 @@ INTERFACE GetValue
     TYPE(BoundingBox_), ALLOCATABLE, INTENT(INOUT) :: VALUE(:)
     !! Bounding boxes read from the array
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: origin
-    !! Origin of the TOML data, set by the reader
+    !! Origin of the first failed read, or of the last read
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: stat
-    !! Status of the read
+    !! Status of the first failed read, or 0
     LOGICAL(LGT), OPTIONAL, INTENT(INOUT) :: isFound
     !! True if the array `key` exists in `table`
   END SUBROUTINE toml_get_bbox_r1
