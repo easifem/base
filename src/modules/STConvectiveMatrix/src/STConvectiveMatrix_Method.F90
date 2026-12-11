@@ -226,20 +226,24 @@ END INTERFACE STConvectiveMatrix
 ! This is the default.
 ! Any other value makes it act on the test function.
 !
+! The term on the projected side only selects the side.
+! Its direction has no effect, because `c . grad` replaces it.
+! For example, `DEL_X` and `DEL_Y` give the same matrix there.
+!
 ! If `term1` is a space derivative, `term2` can be any term.
 ! If `term1` is `DEL_NONE` or `DEL_T`, `term2` must be a space
-! derivative. The function does not check this last rule.
+! derivative.
 !
 ! @note
-! For an unknown value of `term1` or `term2`, the function stops the
-! program in debug mode. In release mode `ans` stays unallocated.
+! For any other pair the function stops the program in debug mode.
+! In release mode `ans` stays unallocated.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: `projecton` defaults to `"trial"`
 !   - 2026-12-11: `opt` defaults to 1 for block layouts
 !   - 2026-12-11: Supports `DEL_X_ALL` for both terms
-!   - 2026-12-11: Stops for unknown terms in debug mode
+!   - 2026-12-11: Stops for unsupported pairs in debug mode
 !
 ! Examples
 !
@@ -315,15 +319,18 @@ END INTERFACE STConvectiveMatrix
 ! the test function.
 ! Likewise `J` and `b` belong to the trial function.
 !
+! The supported pairs are also the same.
+! The direction of the term on the projected side has no effect.
+!
 ! @note
-! For an unknown value of `term1` or `term2`, the function stops the
-! program in debug mode. In release mode `ans` stays unallocated.
+! For any other pair the function stops the program in debug mode.
+! In release mode `ans` stays unallocated.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: `projecton` defaults to `"trial"`
 !   - 2026-12-11: `opt` defaults to 1 for block layouts
-!   - 2026-12-11: Stops for unknown terms in debug mode
+!   - 2026-12-11: Stops for unsupported pairs in debug mode
 !
 ! Examples
 !
@@ -404,14 +411,14 @@ END INTERFACE STConvectiveMatrix
 ! Exactly one of `term1` and `term2` must be a space derivative.
 ! The other one must be `DEL_NONE` or `DEL_T`.
 ! The space derivative may be `DEL_X`, `DEL_Y`, `DEL_Z` or `DEL_X_ALL`.
+! All four give the same result, because the blocks already cover every
+! space direction.
 !
 ! In one space dimension there is a single block.
 ! Then both values of `opt(1)` give the same result.
 !
 ! @note
-! If `term1` is a space derivative and `term2` is not `DEL_NONE` or
-! `DEL_T`, the function stops the program in debug mode.
-! The same holds for an unknown `term1`.
+! For any other pair the function stops the program in debug mode.
 ! In release mode `ans` stays unallocated.
 ! @endnote
 !

@@ -334,9 +334,15 @@ CASE (DEL_NONE)
     !! term1 = none
     !! term2 = del_x, del_y, del_z, del_x_all
     !! projecton = trial (not needed)
+    !! term2 only selects the side, c . grad replaces its direction
     !!
-  CALL STCM_1a(ans=ans, test=test, trial=trial, term1=term1, &
-    & term2=term2, c=c, opt=opt)
+  SELECT CASE (term2)
+  CASE (DEL_X, DEL_Y, DEL_Z, DEL_X_ALL)
+    CALL STCM_1a(ans=ans, test=test, trial=trial, term1=term1, &
+      & term2=term2, c=c, opt=opt)
+  CASE DEFAULT
+    CALL UnsupportedTermPair("Mat4_STConvectiveMatrix_3")
+  END SELECT
   !!
   !!
   !!
@@ -445,8 +451,17 @@ CASE (DEL_X_ALL)
   !!
 CASE (DEL_t)
     !!
-  CALL STCM_8a(ans=ans, test=test, trial=trial, c=c, term1=term1, &
-    & term2=term2, opt=opt)
+    !! term1 = del_t
+    !! term2 = del_x, del_y, del_z, del_x_all
+    !! term2 only selects the side, c . grad replaces its direction
+    !!
+  SELECT CASE (term2)
+  CASE (DEL_X, DEL_Y, DEL_Z, DEL_X_ALL)
+    CALL STCM_8a(ans=ans, test=test, trial=trial, c=c, term1=term1, &
+      & term2=term2, opt=opt)
+  CASE DEFAULT
+    CALL UnsupportedTermPair("Mat4_STConvectiveMatrix_3")
+  END SELECT
     !!
 CASE DEFAULT
   CALL UnsupportedTermPair("Mat4_STConvectiveMatrix_3")
@@ -473,9 +488,15 @@ CASE (DEL_NONE)
   !! term1 = del_none
   !! term2 = del_x/del_y/del_z
   !! term2 = del_x_all
+  !! term2 only selects the side, c2 . grad replaces its direction
   !!
-  CALL STCM_9a(ans=ans, test=test, trial=trial, &
-    & term1=term1, term2=term2, rho=c1, c=c2, opt=opt)
+  SELECT CASE (term2)
+  CASE (DEL_X, DEL_Y, DEL_Z, DEL_X_ALL)
+    CALL STCM_9a(ans=ans, test=test, trial=trial, &
+      & term1=term1, term2=term2, rho=c1, c=c2, opt=opt)
+  CASE DEFAULT
+    CALL UnsupportedTermPair("Mat4_STConvectiveMatrix_4")
+  END SELECT
 !!
 !!
 !!
@@ -584,9 +605,15 @@ CASE (DEL_t)
   !! term1 = del_t
   !! term2 = del_x, del_y, del_z
   !! term2 = del_x_all
+  !! term2 only selects the side, c2 . grad replaces its direction
   !!
-  CALL STCM_12a(ans=ans, test=test, trial=trial, &
-    & term1=term1, term2=term2, rho=c1, c=c2, opt=opt)
+  SELECT CASE (term2)
+  CASE (DEL_X, DEL_Y, DEL_Z, DEL_X_ALL)
+    CALL STCM_12a(ans=ans, test=test, trial=trial, &
+      & term1=term1, term2=term2, rho=c1, c=c2, opt=opt)
+  CASE DEFAULT
+    CALL UnsupportedTermPair("Mat4_STConvectiveMatrix_4")
+  END SELECT
   !!
 CASE DEFAULT
   CALL UnsupportedTermPair("Mat4_STConvectiveMatrix_4")
@@ -605,26 +632,36 @@ CASE (del_none)
   !! term1 = del_none
   !! term2 = del_x,y,z,x_all
   !!
-  IF (opt(1) .EQ. 1) THEN
-    CALL STCM_13a(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, c=c, opt=1)
-  ELSE
-    CALL STCM_13b(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, c=c, opt=2)
-  END IF
+  SELECT CASE (term2)
+  CASE (del_x, del_y, del_z, del_x_all)
+    IF (opt(1) .EQ. 1) THEN
+      CALL STCM_13a(ans=ans, test=test, trial=trial, &
+        & term1=term1, term2=term2, c=c, opt=1)
+    ELSE
+      CALL STCM_13b(ans=ans, test=test, trial=trial, &
+        & term1=term1, term2=term2, c=c, opt=2)
+    END IF
+  CASE DEFAULT
+    CALL UnsupportedTermPair("Mat4_STConvectiveMatrix_5")
+  END SELECT
   !!
 CASE (del_t)
   !!
   !! term1 = del_t
   !! term2 = del_x,y,z,x_all
   !!
-  IF (opt(1) .EQ. 1) THEN
-    CALL STCM_14a(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, c=c, opt=1)
-  ELSE
-    CALL STCM_14b(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, c=c, opt=2)
-  END IF
+  SELECT CASE (term2)
+  CASE (del_x, del_y, del_z, del_x_all)
+    IF (opt(1) .EQ. 1) THEN
+      CALL STCM_14a(ans=ans, test=test, trial=trial, &
+        & term1=term1, term2=term2, c=c, opt=1)
+    ELSE
+      CALL STCM_14b(ans=ans, test=test, trial=trial, &
+        & term1=term1, term2=term2, c=c, opt=2)
+    END IF
+  CASE DEFAULT
+    CALL UnsupportedTermPair("Mat4_STConvectiveMatrix_5")
+  END SELECT
   !!
 CASE (del_x, del_y, del_z, del_x_all)
   !!
