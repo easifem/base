@@ -103,13 +103,15 @@ nsd = obj2%nsd
 xidim = obj2%xidim
 nips = obj2%nips
 
+! without nnt, obj_Allocate does not change the time data of obj1
 SELECT TYPE (obj2)
 TYPE is (STElemShapeData_)
   nnt = obj2%nnt
+  CALL obj_Allocate(obj=obj1, nsd=nsd, xidim=xidim, nns=nns, &
+                    nips=nips, nnt=nnt)
+CLASS DEFAULT
+  CALL obj_Allocate(obj=obj1, nsd=nsd, xidim=xidim, nns=nns, nips=nips)
 END SELECT
-
-CALL obj_Allocate(obj=obj1, nsd=nsd, xidim=xidim, nns=nns, &
-                  nips=nips, nnt=nnt)
 
 isok = ALLOCATED(obj2%N)
 IF (isok) THEN

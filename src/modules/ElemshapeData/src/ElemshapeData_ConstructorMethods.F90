@@ -161,7 +161,14 @@ END INTERFACE Initiate
 ! `dTdTheta`, `dNTdt` and `dNTdXt` when they are not allocated in
 ! `obj2`. Then `obj1` keeps the zeros set by [[obj_Allocate]].
 !
+! If `obj1` is a `STElemShapeData_` and `obj2` is not, `obj1` keeps its
+! time data.
+!
 ! You can also write it as `obj1 = obj2`.
+!
+! Changes:
+!   - 2026-12-11: A copy from `ElemShapeData_` to `STElemShapeData_`
+!     keeps the time data; before, it used an undefined size.
 !
 ! Examples
 !
@@ -173,6 +180,8 @@ END INTERFACE Initiate
 ! `STElemShapeData_` without `dNTdt` and `dNTdXt`
 ! - [test 4](|base|ElemshapeData/examples/Initiate_test_4.F90) copies
 ! `NLaplacian`
+! - [test 6](|base|ElemshapeData/examples/Initiate_test_6.F90) copies an
+! `ElemShapeData_` into a `STElemShapeData_`
 !
 ! See also: [[obj_Allocate]]
 
