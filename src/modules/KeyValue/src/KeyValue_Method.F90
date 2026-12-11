@@ -1261,6 +1261,7 @@ END INTERFACE ASSIGNMENT( = )
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/Append_test_1.F90)
+! - [test 2](|base|KeyValue/examples/Append_test_2.F90)
 
 INTERFACE
 MODULE PURE SUBROUTINE keyvalue_append( obj, KeyValobj )

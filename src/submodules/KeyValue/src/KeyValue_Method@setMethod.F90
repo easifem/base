@@ -91,47 +91,32 @@ END PROCEDURE SetValue6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE keyvalue_append
-  INTEGER( I4B ) :: I, Indx, tSize
-  LOGICAL( LGT ) :: isPresent
+  TYPE(KeyValue_), ALLOCATABLE :: temp(:)
+  INTEGER(I4B) :: i, tSize
 
-  IF( .NOT. ALLOCATED( obj ) ) THEN
-    ALLOCATE( obj( 1 ) )
-    obj( 1 ) = KeyValobj
-  ELSE
-    tSize = SIZE( obj )
-    DO  I = 1, tSize
-      isPresent = obj( I ) .EQ. KeyValobj%Key
-      IF( isPresent ) THEN
-        Indx = I
-        EXIT
-      END IF
-    END DO
-
-    IF( isPresent ) THEN
-
-      obj( Indx ) = KeyValobj
-
-    ELSE
-
-      BLOCK
-        TYPE( keyvalue_ ) :: Dummyobj( tSize )
-
-        DO I = 1, tSize
-          Dummyobj( I ) = obj( I )
-        END DO
-
-        DEALLOCATE( obj )
-        ALLOCATE( obj( tSize + 1 ) )
-
-        DO I = 1, tSize
-          obj( I ) = Dummyobj( I )
-        END DO
-
-        obj( tSize + 1 ) = KeyValobj
-
-      END BLOCK
-    END IF
+  IF (.NOT. ALLOCATED(obj)) THEN
+    ALLOCATE (obj(1))
+    obj(1) = KeyValobj
+    RETURN
   END IF
+
+  tSize = SIZE(obj)
+
+  DO i = 1, tSize
+    IF (obj(i) .EQ. KeyValobj%Key) THEN
+      obj(i) = KeyValobj
+      RETURN
+    END IF
+  END DO
+
+  ALLOCATE (temp(tSize + 1))
+
+  DO i = 1, tSize
+    temp(i) = obj(i)
+  END DO
+
+  temp(tSize + 1) = KeyValobj
+  CALL MOVE_ALLOC(from=temp, to=obj)
 
 END PROCEDURE keyvalue_append
 
