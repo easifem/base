@@ -79,6 +79,12 @@ PUBLIC :: Expand
 ! If `vec` is unallocated, `n` is reset to 1 when `val` is given.
 ! @endnote
 !
+! The lower bound of `vec` can have any value on entry.
+! It becomes 1 when `vec` grows or when `finished` is true.
+!
+! Changes:
+!   - 2026-12-12: `vec` can have a lower bound other than 1
+!
 ! Reference:
 ! https://github.com/jacobwilliams/fortran-csv-module/blob/master/src/
 ! `csv_utilities.f90`
@@ -87,6 +93,8 @@ PUBLIC :: Expand
 !
 ! - [test 1](|base|Utility/examples/Expand_test_1.F90)
 ! - [test 2](|base|Utility/examples/Expand_test_2.F90)
+! - [test 3](|base|Utility/examples/Expand_test_3.F90)
+!   lower bound of `vec` is not 1
 !
 ! See also: [[Append]]
 
@@ -258,7 +266,7 @@ END INTERFACE Append
 ! summary: Join an integer vector and an integer scalar into one vector.
 !
 ! Sets `C` to the entries of `A` followed by the scalar `B`.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 ! `A` can be empty.
 !
 ! @note
@@ -269,6 +277,8 @@ END INTERFACE Append
 !
 ! - [test 3](|base|Utility/examples/Append_test_3.F90)
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
+! - [test 10](|base|Utility/examples/Append_test_10.F90)
+!   lower bound of the result is not 1 on entry
 !
 ! See also: [[Append_1d]]
 
@@ -292,7 +302,7 @@ END INTERFACE Append
 ! summary: Join a real vector and a real scalar into one real vector.
 !
 ! Sets `C` to the entries of `A` followed by the scalar `B`.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 ! `A` can be empty.
 !
 ! @note
@@ -302,6 +312,8 @@ END INTERFACE Append
 ! Examples
 !
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
+! - [test 10](|base|Utility/examples/Append_test_10.F90)
+!   lower bound of the result is not 1 on entry
 !
 ! See also: [[Append_1c]]
 
@@ -388,7 +400,7 @@ END INTERFACE Append
 ! summary: Join two integer vectors into one integer vector.
 !
 ! Sets `C` to the entries of `A` followed by the entries of `B`.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 ! `A` and `B` can be empty.
 !
 ! @note
@@ -399,6 +411,8 @@ END INTERFACE Append
 !
 ! - [test 3](|base|Utility/examples/Append_test_3.F90)
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
+! - [test 10](|base|Utility/examples/Append_test_10.F90)
+!   lower bound of the result is not 1 on entry
 !
 ! See also: [[Append_2d]]
 
@@ -422,7 +436,7 @@ END INTERFACE Append
 ! summary: Join two real vectors into one real vector.
 !
 ! Sets `C` to the entries of `A` followed by the entries of `B`.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 ! `A` and `B` can be empty.
 !
 ! @note
@@ -432,6 +446,8 @@ END INTERFACE Append
 ! Examples
 !
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
+! - [test 10](|base|Utility/examples/Append_test_10.F90)
+!   lower bound of the result is not 1 on entry
 !
 ! See also: [[Append_2c]]
 
@@ -455,7 +471,7 @@ END INTERFACE Append
 ! summary: Join three integer vectors into one integer vector.
 !
 ! Sets `D` to the entries of `A`, then `B`, then `C`.
-! The old content of `D` is discarded.
+! The old content and bounds of `D` are discarded.
 ! Any of the three vectors can be empty.
 !
 ! @note
@@ -467,6 +483,8 @@ END INTERFACE Append
 ! Examples
 !
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
+! - [test 10](|base|Utility/examples/Append_test_10.F90)
+!   lower bound of the result is not 1 on entry
 !
 ! See also: [[Append_2f]]
 
@@ -492,7 +510,7 @@ END INTERFACE Append
 ! summary: Join three real vectors into one real vector.
 !
 ! Sets `D` to the entries of `A`, then `B`, then `C`.
-! The old content of `D` is discarded.
+! The old content and bounds of `D` are discarded.
 ! Any of the three vectors can be empty.
 !
 ! @note
@@ -504,6 +522,8 @@ END INTERFACE Append
 ! Examples
 !
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
+! - [test 10](|base|Utility/examples/Append_test_10.F90)
+!   lower bound of the result is not 1 on entry
 !
 ! See also: [[Append_2e]]
 
@@ -602,7 +622,7 @@ END INTERFACE Append
 ! Sets `C` to the entries of `A` followed by the scalar `B`.
 ! This happens only if `mask` is true.
 ! Otherwise `C` is a copy of `A`.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 !
 ! @note
 ! `C` can be unallocated on entry.
@@ -640,7 +660,7 @@ END INTERFACE Append
 ! Sets `C` to the entries of `A` followed by the scalar `B`.
 ! This happens only if `mask` is true.
 ! Otherwise `C` is a copy of `A`.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 !
 ! @note
 ! `C` can be unallocated on entry.
@@ -751,7 +771,7 @@ END INTERFACE Append
 !
 ! Sets `C` to all entries of `A`, followed by the entries `B(i)` for
 ! which `mask(i)` is true.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 !
 ! If `A` is empty, `C` holds only the selected entries of `B`.
 ! If `B` is empty or no entry is selected, `C` is a copy of `A`.
@@ -792,7 +812,7 @@ END INTERFACE Append
 !
 ! Sets `C` to all entries of `A`, followed by the entries `B(i)` for
 ! which `mask(i)` is true.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 !
 ! If `A` is empty, `C` holds only the selected entries of `B`.
 ! If `B` is empty or no entry is selected, `C` is a copy of `A`.

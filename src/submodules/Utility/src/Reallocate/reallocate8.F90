@@ -19,11 +19,12 @@ IF (PRESENT(expandFactor)) fac = expandFactor
 IF (ALLOCATED(vec1)) THEN
   IF (ex) THEN
     abool = SIZE(vec1) .LT. n1
-    tsize = n1 * fac
+    tsize = MERGE(n1 * fac, SIZE(vec1), abool)
   ELSE
     abool = SIZE(vec1) .NE. n1
     tsize = n1
   END IF
+  abool = abool .OR. LBOUND(vec1, 1) .NE. 1
   IF (abool) THEN
     DEALLOCATE (vec1)
     ALLOCATE (vec1(tsize))
@@ -41,11 +42,12 @@ END DO
 IF (ALLOCATED(vec2)) THEN
   IF (ex) THEN
     abool = SIZE(vec2) .LT. n2
-    tsize = n2 * fac
+    tsize = MERGE(n2 * fac, SIZE(vec2), abool)
   ELSE
     abool = SIZE(vec2) .NE. n2
     tsize = n2
   END IF
+  abool = abool .OR. LBOUND(vec2, 1) .NE. 1
   IF (abool) THEN
     DEALLOCATE (vec2)
     ALLOCATE (vec2(tsize))
@@ -64,11 +66,12 @@ IF (PRESENT(vec3)) THEN
   IF (ALLOCATED(vec3)) THEN
     IF (ex) THEN
       abool = SIZE(vec3) .LT. n3
-      tsize = n3 * fac
+      tsize = MERGE(n3 * fac, SIZE(vec3), abool)
     ELSE
       abool = SIZE(vec3) .NE. n3
       tsize = n3
     END IF
+    abool = abool .OR. LBOUND(vec3, 1) .NE. 1
     IF (abool) THEN
       DEALLOCATE (vec3)
       ALLOCATE (vec3(tsize))
@@ -88,11 +91,12 @@ IF (PRESENT(vec4)) THEN
   IF (ALLOCATED(vec4)) THEN
     IF (ex) THEN
       abool = SIZE(vec4) .LT. n4
-      tsize = n4 * fac
+      tsize = MERGE(n4 * fac, SIZE(vec4), abool)
     ELSE
       abool = SIZE(vec4) .NE. n4
       tsize = n4
     END IF
+    abool = abool .OR. LBOUND(vec4, 1) .NE. 1
     IF (abool) THEN
       DEALLOCATE (vec4)
       ALLOCATE (vec4(tsize))
@@ -112,11 +116,12 @@ IF (PRESENT(vec5)) THEN
   IF (ALLOCATED(vec5)) THEN
     IF (ex) THEN
       abool = SIZE(vec5) .LT. n5
-      tsize = n5 * fac
+      tsize = MERGE(n5 * fac, SIZE(vec5), abool)
     ELSE
       abool = SIZE(vec5) .NE. n5
       tsize = n5
     END IF
+    abool = abool .OR. LBOUND(vec5, 1) .NE. 1
     IF (abool) THEN
       DEALLOCATE (vec5)
       ALLOCATE (vec5(tsize))
@@ -136,11 +141,12 @@ IF (PRESENT(vec6)) THEN
   IF (ALLOCATED(vec6)) THEN
     IF (ex) THEN
       abool = SIZE(vec6) .LT. n6
-      tsize = n6 * fac
+      tsize = MERGE(n6 * fac, SIZE(vec6), abool)
     ELSE
       abool = SIZE(vec6) .NE. n6
       tsize = n6
     END IF
+    abool = abool .OR. LBOUND(vec6, 1) .NE. 1
     IF (abool) THEN
       DEALLOCATE (vec6)
       ALLOCATE (vec6(tsize))

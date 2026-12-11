@@ -17,6 +17,9 @@
 !!
 !! temporary array
 !!
+INTEGER(I4B) :: lb
+! lower bound of vec, vec can start at any index
+!!
 IF( PRESENT(val) ) THEN
   IF( ALLOCATED(vec) ) THEN
     IF( n .EQ. SIZE(vec)) THEN
@@ -31,7 +34,8 @@ IF( PRESENT(val) ) THEN
     ALLOCATE(vec(chunk_size))
     n = 1
   END IF
-  vec(n) = val
+  lb = LBOUND(vec, 1)
+  vec(lb + n - 1) = val
 END IF
 !!
 !!
@@ -41,7 +45,8 @@ IF (PRESENT(finished)) THEN
     ! set vec to actual size (n):
     IF (ALLOCATED(tmp)) DEALLOCATE(tmp)
     ALLOCATE(tmp(n))
-    tmp = vec(1:n)
+    lb = LBOUND(vec, 1)
+    tmp(1:n) = vec(lb:lb + n - 1)
     CALL MOVE_ALLOC(tmp,vec)
   END IF
 END IF

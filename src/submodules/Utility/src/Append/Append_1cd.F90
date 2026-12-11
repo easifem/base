@@ -18,10 +18,6 @@ INTEGER(I4B) :: n
 !!
 n = SIZE(A)
 !!
-IF( n .NE. 0 ) THEN
-  CALL Reallocate( C, n+1 )
-  C(1:n) = A; C(1 + n) = B
-ELSE
-  C = [B]
-END IF
+CALL Reallocate( C, n+1 )
+C(1:n) = A; C(1 + n) = B
 !!

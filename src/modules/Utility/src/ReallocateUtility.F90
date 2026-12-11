@@ -47,6 +47,8 @@
 ! 3. If `isExpand` is true, it keeps every extent that is large
 !    enough. It grows an extent that is too small to
 !    `n * expandFactor`, where `n` is the requested extent.
+! 4. If a lower bound of the array is not 1, it reallocates the array.
+!    Every lower bound is 1 on return.
 !
 ! A newly allocated array is zero everywhere. If `isExpand` keeps a
 ! larger array, it zeroes only the requested leading part. The other
@@ -55,6 +57,7 @@
 ! Changes:
 !   - 2026-11-13: logical arrays of rank 2 and 3, and the `s` form for
 !     logical vectors
+!   - 2026-12-12: arrays with a lower bound other than 1 are reallocated
 
 MODULE ReallocateUtility
 USE GlobalData, ONLY: LGT
@@ -981,6 +984,8 @@ END INTERFACE Reallocate
 ! Examples
 !
 ! - [test 3](|base|Utility/examples/Reallocate_test_3.F90)
+! - [test 30](|base|Utility/examples/Reallocate_test_30.F90)
+!   lower bound is not 1 on entry
 ! - [test 27](|base|Utility/examples/Reallocate_test_27.F90)
 !   with `isExpand`
 ! - [test 29](|base|Utility/examples/Reallocate_test_29.F90)
