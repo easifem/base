@@ -371,14 +371,14 @@ CASE (12)
   CASE (12)
     tsize = 4
     ans(1:2) = s2(1:2)
-    ans(3) = s1(1)
+    ans(3) = s1(2)
     ans(4) = s2(3)
 
   CASE (21)
     tsize = 4
     ans(1:2) = s2(1:2)
     ans(3) = s2(3)
-    ans(4) = s1(1)
+    ans(4) = s1(2)
   END SELECT
 
 ! matrix scalar
