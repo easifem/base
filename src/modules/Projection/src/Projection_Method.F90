@@ -54,12 +54,23 @@ PUBLIC :: GetL2ProjectionDOFValueFromQuadrature
 !
 ! @note
 ! `func` must hold at least `elemsd%nips` values. Debug builds check
-! the size.
+! the sizes of all arrays.
 ! @endnote
+!
+! @note
+! The mass matrix is singular if `elemsd` has too few quadrature points.
+! Debug builds then stop with an error. Release builds do not check it,
+! and `ans` is not valid.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: Debug builds check the array sizes and the LU status
 !
 ! Examples
 !
 ! - [test 1](|base|Projection/examples/GetL2ProjectionDOFValueFromQuadrature_test_1.F90)
+! - [test 5](|base|Projection/examples/GetL2ProjectionDOFValueFromQuadrature_test_5.F90)
+!   with a singular mass matrix and with small arrays
 !
 ! See also: [[obj_GetL2ProjectionDOFValueFromQuadrature2]],
 ! [[obj_GetL2ProjectionDOFValueFromQuadrature3]]
@@ -115,8 +126,17 @@ END INTERFACE GetL2ProjectionDOFValueFromQuadrature
 !
 ! @note
 ! `func` must have at least `elemsd%nips` rows and `timeElemsd%nips`
-! columns. Debug builds check the sizes.
+! columns. Debug builds check the sizes of all arrays.
 ! @endnote
+!
+! @note
+! The mass matrix is singular if there are too few quadrature points in
+! space or time. Debug builds then stop with an error. Release builds do
+! not check it, and `ans` is not valid.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: Debug builds check the array sizes and the LU status
 !
 ! Examples
 !
@@ -178,6 +198,15 @@ END INTERFACE GetL2ProjectionDOFValueFromQuadrature
 !
 ! The routine writes the DOF values to `ans(1:tsize)`.
 !
+! @note
+! The mass matrix is singular if `elemsd` has too few quadrature points.
+! Debug builds then stop with an error. Release builds do not check it,
+! and `ans` is not valid.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: Debug builds check the array sizes and the LU status
+!
 ! Examples
 !
 ! - [test 3](|base|Projection/examples/GetL2ProjectionDOFValueFromQuadrature_test_3.F90)
@@ -224,6 +253,15 @@ END INTERFACE GetL2ProjectionDOFValueFromQuadrature
 ! You pass no function values.
 !
 ! The routine writes the DOF values to `ans(1:tsize)`.
+!
+! @note
+! The mass matrix is singular if there are too few quadrature points in
+! space or time. Debug builds then stop with an error. Release builds do
+! not check it, and `ans` is not valid.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: Debug builds check the array sizes and the LU status
 !
 ! Examples
 !
