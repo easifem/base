@@ -4168,13 +4168,17 @@ END INTERFACE MeanStressDerivative
 ! Returns the derivative of the second invariant $J_2$ of the deviatoric
 ! stress with respect to the stress `obj`.
 ! The result is the deviatoric part of `obj`.
-! The code assumes that `obj` is symmetric.
+! The formula assumes that `obj` is symmetric.
+! The result takes its symmetry flag `isSym` from `obj`.
 !
 ! For the Voigt form that is work conjugate to the engineering strain,
 ! use `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
 !
+! Changes:
+!   - 2026-12-11: `ans%isSym` is `obj%isSym`, no longer always true
+!
 ! Returns:
-!   ans : `Rank2Tensor_` - symmetric, `ans%isSym` is true
+!   ans : `Rank2Tensor_` - deviatoric, `ans%isSym` equals `obj%isSym`
 !
 ! Formula:
 !   $$\frac{\partial J_2}{\partial \sigma} = s = \mathrm{dev}(\sigma)$$
@@ -4182,6 +4186,7 @@ END INTERFACE MeanStressDerivative
 ! Examples
 !
 ! - [test 1](|base|Rank2Tensor/examples/J2Derivative_test_1.F90)
+! - [test 2](|base|Rank2Tensor/examples/J2Derivative_test_2.F90)
 !
 ! See also: [[J2]], [[Deviatoric]], [[J3Derivative]]
 
@@ -4205,7 +4210,8 @@ END INTERFACE J2Derivative
 ! Returns the derivative of the third invariant $J_3$ of the deviatoric
 ! stress with respect to the stress `obj`.
 ! This derivative is also called the Hill tensor.
-! The code assumes that `obj` is symmetric.
+! The formula assumes that `obj` is symmetric.
+! The result takes its symmetry flag `isSym` from `obj`.
 !
 ! The result has zero trace.
 ! Here $s$ is the deviatoric part of `obj`.
@@ -4213,8 +4219,11 @@ END INTERFACE J2Derivative
 ! For the Voigt form that is work conjugate to the engineering strain,
 ! use `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
 !
+! Changes:
+!   - 2026-12-11: `ans%isSym` is `obj%isSym`, no longer always true
+!
 ! Returns:
-!   ans : `Rank2Tensor_` - symmetric, `ans%isSym` is true
+!   ans : `Rank2Tensor_` - zero trace, `ans%isSym` equals `obj%isSym`
 !
 ! Formula:
 !   $$\frac{\partial J_3}{\partial \sigma} = s s - \frac{2}{3} J_2 I$$
@@ -4222,6 +4231,7 @@ END INTERFACE J2Derivative
 ! Examples
 !
 ! - [test 1](|base|Rank2Tensor/examples/J2Derivative_test_1.F90)
+! - [test 2](|base|Rank2Tensor/examples/J2Derivative_test_2.F90)
 !
 ! See also: [[J3]], [[Deviatoric]], [[J2Derivative]]
 
@@ -4230,7 +4240,7 @@ INTERFACE J3Derivative
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress, assumed symmetric
     TYPE(Rank2Tensor_) :: ans
-    !! derivative of J3, symmetric with zero trace
+    !! derivative of J3, with zero trace
   END FUNCTION Rank2Tensor_J3Derivative
 END INTERFACE J3Derivative
 
@@ -4244,17 +4254,21 @@ END INTERFACE J3Derivative
 !
 ! Returns the derivative of the equivalent (von Mises) stress
 ! $\bar{\sigma}$ with respect to the stress `obj`.
-! The code assumes that `obj` is symmetric.
+! The formula assumes that `obj` is symmetric.
+! The result takes its symmetry flag `isSym` from `obj`.
 !
 ! If the equivalent stress is zero, the derivative is not defined.
-! The function then returns the zero tensor.
+! The function then returns the zero tensor, with `ans%isSym` true.
 ! Here $s$ is the deviatoric part of `obj`.
 !
 ! For the Voigt form that is work conjugate to the engineering strain,
 ! use `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
 !
+! Changes:
+!   - 2026-12-11: `ans%isSym` is `obj%isSym`, no longer always true
+!
 ! Returns:
-!   ans : `Rank2Tensor_` - symmetric, `ans%isSym` is true
+!   ans : `Rank2Tensor_` - deviatoric, `ans%isSym` equals `obj%isSym`
 !
 ! Formula:
 !   $$\frac{\partial \bar{\sigma}}{\partial \sigma} =
@@ -4263,6 +4277,7 @@ END INTERFACE J3Derivative
 ! Examples
 !
 ! - [test 1](|base|Rank2Tensor/examples/J2Derivative_test_1.F90)
+! - [test 2](|base|Rank2Tensor/examples/J2Derivative_test_2.F90)
 !
 ! See also: [[EquivalentStress]], [[J2Derivative]]
 
@@ -4271,7 +4286,7 @@ INTERFACE EquivalentStressDerivative
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress, assumed symmetric
     TYPE(Rank2Tensor_) :: ans
-    !! derivative, symmetric; zero if the equivalent stress is zero
+    !! derivative; zero if the equivalent stress is zero
   END FUNCTION Rank2Tensor_EquivalentStressDeriv
 END INTERFACE EquivalentStressDerivative
 

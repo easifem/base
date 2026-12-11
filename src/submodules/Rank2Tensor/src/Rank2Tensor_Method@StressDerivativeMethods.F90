@@ -19,7 +19,8 @@
 ! summary: Derivatives of stress invariants with respect to stress
 !
 ! Ported from the old `Stress_Old/StressDerivatives.part` and
-! `Stress_Old/getHillTensor.part`. The results are symmetric tensors.
+! `Stress_Old/getHillTensor.part`. The results are symmetric tensors
+! when the stress is symmetric.
 ! The old optional `Voigt` flag doubled the shear entries, which is
 ! `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
 
@@ -44,8 +45,8 @@ END PROCEDURE Rank2Tensor_MeanStressDerivative
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Rank2Tensor_J2Derivative
+! Deviatoric also copies the symmetry flag of obj
 ans = Deviatoric(obj)
-ans%isSym = .TRUE.
 END PROCEDURE Rank2Tensor_J2Derivative
 
 !----------------------------------------------------------------------------
@@ -57,7 +58,7 @@ TYPE(Rank2Tensor_) :: s
 
 s = Deviatoric(obj)
 ans%T = MATMUL(s%T, s%T) - (2.0_DFP / 3.0_DFP) * J2(s, .TRUE.) * Eye3
-ans%isSym = .TRUE.
+ans%isSym = obj%isSym
 END PROCEDURE Rank2Tensor_J3Derivative
 
 !----------------------------------------------------------------------------
@@ -68,16 +69,16 @@ MODULE PROCEDURE Rank2Tensor_EquivalentStressDeriv
 REAL(DFP) :: seq
 
 seq = EquivalentStress(obj)
-ans%isSym = .TRUE.
 
 IF (seq .LE. TINY(1.0_DFP)) THEN
   ans%T = 0.0_DFP
+  ans%isSym = .TRUE.
   RETURN
 END IF
 
+! Deviatoric also copies the symmetry flag of obj
 ans = Deviatoric(obj)
 ans%T = (1.5_DFP / seq) * ans%T
-ans%isSym = .TRUE.
 END PROCEDURE Rank2Tensor_EquivalentStressDeriv
 
 END SUBMODULE StressDerivativeMethods
