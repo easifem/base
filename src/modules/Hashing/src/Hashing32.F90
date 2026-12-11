@@ -23,10 +23,12 @@
 ! `FNV-1` and `FNV-1a` hash functions of Glenn Fowler, Landon Curt Noll,
 ! and Phong Vo, that has been released into the public domain.
 !
-! The Fortran stdlib has the MIT license. Its copyright line is in
-! https://github.com/fortran-lang/stdlib/blob/master/LICENSE
-! The permission notice below covers the code taken from the stdlib in this
-! file and in its submodules.
+! The Fortran stdlib has the MIT license
+! (https://github.com/fortran-lang/stdlib/blob/master/LICENSE). Its
+! copyright notice and permission notice below cover the code taken from
+! the stdlib in this file and in its submodules.
+!
+! Copyright (c) 2019-2021 stdlib contributors
 !
 ! Permission is hereby granted, free of charge, to any person obtaining a
 ! copy of this software and associated documentation files (the "Software"),
