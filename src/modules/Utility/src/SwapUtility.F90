@@ -38,9 +38,8 @@
 ! `Swap_(a, b, i1, i2, ...)` does the same without allocating `a`.
 !
 ! @note
-! With `USE_BLAS95`, the real and complex vector versions are not
-! compiled. The generic `Swap` then contains `SWAP` of `F95_BLAS`.
-! It needs vectors of the same size.
+! `F95_BLAS` also has a generic `SWAP`. A scope that uses both modules
+! must rename it, for example `USE F95_BLAS, F95_SWAP => SWAP`.
 ! @endnote
 !
 ! @note
@@ -58,10 +57,6 @@ USE GlobalData, ONLY: REAL64
 USE GlobalData, ONLY: DFPC
 USE GlobalData, ONLY: LGT
 USE GlobalData, ONLY: I4B
-
-#ifdef USE_BLAS95
-USE F95_BLAS, ONLY: SWAP
-#endif
 
 IMPLICIT NONE
 
@@ -147,11 +142,9 @@ END INTERFACE Swap
 ! exchanges only the first `MIN(SIZE(a), SIZE(b))` entries.
 ! @endnote
 !
-! @warning
-! With `USE_BLAS95`, the real and complex versions are not compiled.
-! The generic `Swap` then calls `SWAP` of `F95_BLAS`.
-! It exchanges `SIZE(a)` entries and does not check `SIZE(b)`.
-! @endwarning
+! Changes:
+!   - 2026-12-12: The real and complex versions no longer call
+!     `F95_BLAS`, so `b` can be shorter than `a` in every build.
 !
 ! Formula:
 !   $$(a_i, b_i) \leftarrow (b_i, a_i), \quad i = 1, \dots, n$$
@@ -163,6 +156,8 @@ END INTERFACE Swap
 !   with vectors of different sizes
 ! - [test 11](|base|Utility/examples/Swap_test_11.F90)
 !   with empty vectors and array sections
+! - [test 14](|base|Utility/examples/Swap_test_14.F90)
+!   with real and complex vectors of different sizes
 !
 ! See also: [[SwapUtility:Swap]]
 
@@ -199,7 +194,6 @@ INTERFACE Swap
   END SUBROUTINE Swap_Int128v
 #endif
 
-#ifndef USE_BLAS95
   MODULE PURE SUBROUTINE Swap_r32v(a, b)
     REAL(REAL32), INTENT(INOUT) :: a(:), b(:)
     !! vectors to exchange, on return `a` holds the old `b` and
@@ -217,7 +211,6 @@ INTERFACE Swap
     !! vectors to exchange, on return `a` holds the old `b` and
     !! `b` holds the old `a`
   END SUBROUTINE Swap_cv
-#endif
 END INTERFACE Swap
 
 !----------------------------------------------------------------------------

@@ -1,9 +1,6 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-18
 ! summary: Swap two vectors (integer, real, complex)
-!
-! With USE_BLAS95 the real and complex vector calls go to the
-! SWAP routine of F95_BLAS, which has the same effect.
 
 PROGRAM main
 USE GlobalData, ONLY: I4B

@@ -94,7 +94,6 @@ END PROCEDURE swap_r64
 !                                                                       SWAP
 !----------------------------------------------------------------------------
 
-#ifndef USE_BLAS95
 MODULE PROCEDURE swap_r32v
 REAL(REAL32) :: dum
 INTEGER(I4B) :: ii, n
@@ -107,13 +106,11 @@ DO ii = 1, n
   b(ii) = dum
 END DO
 END PROCEDURE swap_r32v
-#endif
 
 !----------------------------------------------------------------------------
 !                                                                      SWAP
 !----------------------------------------------------------------------------
 
-#ifndef USE_BLAS95
 MODULE PROCEDURE swap_r64v
 REAL(REAL64) :: dum
 INTEGER(I4B) :: ii, n
@@ -126,7 +123,6 @@ DO ii = 1, n
   b(ii) = dum
 END DO
 END PROCEDURE swap_r64v
-#endif
 
 !----------------------------------------------------------------------------
 !                                                                      SWAP
@@ -230,7 +226,6 @@ END PROCEDURE swap_c
 !                                                                       SWAP
 !----------------------------------------------------------------------------
 
-#ifndef USE_BLAS95
 MODULE PROCEDURE swap_cv
 COMPLEX(DFPC) :: dum
 INTEGER(I4B) :: ii, n
@@ -243,7 +238,6 @@ DO ii = 1, n
   b(ii) = dum
 END DO
 END PROCEDURE swap_cv
-#endif
 
 !----------------------------------------------------------------------------
 !                                                                       SWAP

@@ -46,7 +46,8 @@ USE OMP_LIB
 
 #ifdef USE_BLAS95
 USE F77_BLAS
-USE F95_BLAS
+! SWAP of F95_BLAS is ambiguous with Swap of SwapUtility
+USE F95_BLAS, F95_SWAP => SWAP
 #endif
 
 #ifdef USE_LAPACK95
