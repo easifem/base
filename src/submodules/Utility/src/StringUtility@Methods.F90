@@ -295,11 +295,12 @@ DO i = ncol, 1, -1
       nmult = GetRepeatCount(chars(i + 1:multidcol - 1))
       n = n + (nmult - 1) * 2
 
-      !If we are multiplying a quoted string need to subtract 1.
+      ! A quoted string after `*` adds 2 to n, and the text before it adds 2
+      ! more. They are one word, so subtract 2.
       IF (multidcol < ncol) THEN
         IF (chars(multidcol + 1:multidcol + 1) == '"' .OR. &
             chars(multidcol + 1:multidcol + 1) == "'") THEN
-          n = n - 1
+          n = n - 2
         END IF
       END IF
 
@@ -319,7 +320,7 @@ IF (nonblankd .AND. .NOT. inQuotes) THEN
     IF (multidcol < ncol) THEN
       IF (chars(multidcol + 1:multidcol + 1) == '"' .OR. &
           chars(multidcol + 1:multidcol + 1) == "'") THEN
-        n = n - 1
+        n = n - 2
       END IF
     END IF
   END IF

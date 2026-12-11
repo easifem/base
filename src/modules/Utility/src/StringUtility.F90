@@ -469,7 +469,8 @@ END INTERFACE IsBlank
 ! - A quoted substring (`'...'` or `"..."`) counts as one word, even if
 !   it has blanks.
 ! - A list-directed repeat count `r*value` counts as `r` words. So
-!   `"a 2*b c"` has 4 words, and so has `"3*a b"`.
+!   `"a 2*b c"` has 4 words, and so has `"3*a b"`. The value can be a
+!   quoted substring, so `"2*'x' b"` has 3 words.
 ! - The repeat count must be a positive integer without a sign. Otherwise
 !   the word counts once, as in `"a 0*b"` or `"a -3*b"`.
 ! - If the number of `'` quotes is odd, the result is -1. If the
@@ -477,6 +478,7 @@ END INTERFACE IsBlank
 !
 ! Changes:
 !   - 2026-12-12: Only a positive integer before `*` is a repeat count.
+!   - 2026-12-12: A repeated quoted substring has no extra word.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of words, or -1 or -2
@@ -487,6 +489,8 @@ END INTERFACE IsBlank
 ! - [test 2](|base|Utility/examples/NumStrings_test_2.F90)
 ! - [test 3](|base|Utility/examples/NumStrings_test_3.F90)
 !   with words that are not a repeat count
+! - [test 4](|base|Utility/examples/NumStrings_test_4.F90)
+!   with repeated quoted substrings
 !
 ! See also: [[GetField]]
 
