@@ -500,12 +500,18 @@ END PROCEDURE masked_swap_Int128s
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE masked_swap_r32v
-REAL(REAL32), DIMENSION(SIZE(a)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+REAL(REAL32) :: swp
+INTEGER(I4B) :: ii, n
+
+n = MIN(SIZE(a), SIZE(b), SIZE(mask))
+
+DO ii = 1, n
+  IF (mask(ii)) THEN
+    swp = a(ii)
+    a(ii) = b(ii)
+    b(ii) = swp
+  END IF
+END DO
 END PROCEDURE masked_swap_r32v
 
 !----------------------------------------------------------------------------
@@ -513,12 +519,18 @@ END PROCEDURE masked_swap_r32v
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE masked_swap_r64v
-REAL(REAL64), DIMENSION(SIZE(a)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+REAL(REAL64) :: swp
+INTEGER(I4B) :: ii, n
+
+n = MIN(SIZE(a), SIZE(b), SIZE(mask))
+
+DO ii = 1, n
+  IF (mask(ii)) THEN
+    swp = a(ii)
+    a(ii) = b(ii)
+    b(ii) = swp
+  END IF
+END DO
 END PROCEDURE masked_swap_r64v
 
 !----------------------------------------------------------------------------
@@ -526,12 +538,18 @@ END PROCEDURE masked_swap_r64v
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE masked_swap_Int8v
-INTEGER(INT8), DIMENSION(SIZE(a)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+INTEGER(INT8) :: swp
+INTEGER(I4B) :: ii, n
+
+n = MIN(SIZE(a), SIZE(b), SIZE(mask))
+
+DO ii = 1, n
+  IF (mask(ii)) THEN
+    swp = a(ii)
+    a(ii) = b(ii)
+    b(ii) = swp
+  END IF
+END DO
 END PROCEDURE masked_swap_Int8v
 
 !----------------------------------------------------------------------------
@@ -539,12 +557,18 @@ END PROCEDURE masked_swap_Int8v
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE masked_swap_Int16v
-INTEGER(INT16), DIMENSION(SIZE(a)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+INTEGER(INT16) :: swp
+INTEGER(I4B) :: ii, n
+
+n = MIN(SIZE(a), SIZE(b), SIZE(mask))
+
+DO ii = 1, n
+  IF (mask(ii)) THEN
+    swp = a(ii)
+    a(ii) = b(ii)
+    b(ii) = swp
+  END IF
+END DO
 END PROCEDURE masked_swap_Int16v
 
 !----------------------------------------------------------------------------
@@ -552,12 +576,18 @@ END PROCEDURE masked_swap_Int16v
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE masked_swap_Int32v
-INTEGER(INT32), DIMENSION(SIZE(a)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+INTEGER(INT32) :: swp
+INTEGER(I4B) :: ii, n
+
+n = MIN(SIZE(a), SIZE(b), SIZE(mask))
+
+DO ii = 1, n
+  IF (mask(ii)) THEN
+    swp = a(ii)
+    a(ii) = b(ii)
+    b(ii) = swp
+  END IF
+END DO
 END PROCEDURE masked_swap_Int32v
 
 !----------------------------------------------------------------------------
@@ -565,12 +595,18 @@ END PROCEDURE masked_swap_Int32v
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE masked_swap_Int64v
-INTEGER(INT64), DIMENSION(SIZE(a)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+INTEGER(INT64) :: swp
+INTEGER(I4B) :: ii, n
+
+n = MIN(SIZE(a), SIZE(b), SIZE(mask))
+
+DO ii = 1, n
+  IF (mask(ii)) THEN
+    swp = a(ii)
+    a(ii) = b(ii)
+    b(ii) = swp
+  END IF
+END DO
 END PROCEDURE masked_swap_Int64v
 
 !----------------------------------------------------------------------------
@@ -579,12 +615,18 @@ END PROCEDURE masked_swap_Int64v
 
 #ifdef USE_Int128
 MODULE PROCEDURE masked_swap_Int128v
-INTEGER(Int128), DIMENSION(SIZE(a)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+INTEGER(Int128) :: swp
+INTEGER(I4B) :: ii, n
+
+n = MIN(SIZE(a), SIZE(b), SIZE(mask))
+
+DO ii = 1, n
+  IF (mask(ii)) THEN
+    swp = a(ii)
+    a(ii) = b(ii)
+    b(ii) = swp
+  END IF
+END DO
 END PROCEDURE masked_swap_Int128v
 #endif
 
@@ -593,12 +635,21 @@ END PROCEDURE masked_swap_Int128v
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE masked_swap_r32m
-REAL(REAL32), DIMENSION(SIZE(a, 1), SIZE(a, 2)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+REAL(REAL32) :: swp
+INTEGER(I4B) :: ii, jj, nrow, ncol
+
+nrow = MIN(SIZE(a, 1), SIZE(b, 1), SIZE(mask, 1))
+ncol = MIN(SIZE(a, 2), SIZE(b, 2), SIZE(mask, 2))
+
+DO jj = 1, ncol
+  DO ii = 1, nrow
+    IF (mask(ii, jj)) THEN
+      swp = a(ii, jj)
+      a(ii, jj) = b(ii, jj)
+      b(ii, jj) = swp
+    END IF
+  END DO
+END DO
 END PROCEDURE masked_swap_r32m
 
 !----------------------------------------------------------------------------
@@ -606,12 +657,21 @@ END PROCEDURE masked_swap_r32m
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE masked_swap_r64m
-REAL(REAL64), DIMENSION(SIZE(a, 1), SIZE(a, 2)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+REAL(REAL64) :: swp
+INTEGER(I4B) :: ii, jj, nrow, ncol
+
+nrow = MIN(SIZE(a, 1), SIZE(b, 1), SIZE(mask, 1))
+ncol = MIN(SIZE(a, 2), SIZE(b, 2), SIZE(mask, 2))
+
+DO jj = 1, ncol
+  DO ii = 1, nrow
+    IF (mask(ii, jj)) THEN
+      swp = a(ii, jj)
+      a(ii, jj) = b(ii, jj)
+      b(ii, jj) = swp
+    END IF
+  END DO
+END DO
 END PROCEDURE masked_swap_r64m
 
 !----------------------------------------------------------------------------
@@ -619,12 +679,21 @@ END PROCEDURE masked_swap_r64m
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE masked_swap_Int8m
-INTEGER(INT8), DIMENSION(SIZE(a, 1), SIZE(a, 2)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+INTEGER(INT8) :: swp
+INTEGER(I4B) :: ii, jj, nrow, ncol
+
+nrow = MIN(SIZE(a, 1), SIZE(b, 1), SIZE(mask, 1))
+ncol = MIN(SIZE(a, 2), SIZE(b, 2), SIZE(mask, 2))
+
+DO jj = 1, ncol
+  DO ii = 1, nrow
+    IF (mask(ii, jj)) THEN
+      swp = a(ii, jj)
+      a(ii, jj) = b(ii, jj)
+      b(ii, jj) = swp
+    END IF
+  END DO
+END DO
 END PROCEDURE masked_swap_Int8m
 
 !----------------------------------------------------------------------------
@@ -632,12 +701,21 @@ END PROCEDURE masked_swap_Int8m
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE masked_swap_Int16m
-INTEGER(INT16), DIMENSION(SIZE(a, 1), SIZE(a, 2)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+INTEGER(INT16) :: swp
+INTEGER(I4B) :: ii, jj, nrow, ncol
+
+nrow = MIN(SIZE(a, 1), SIZE(b, 1), SIZE(mask, 1))
+ncol = MIN(SIZE(a, 2), SIZE(b, 2), SIZE(mask, 2))
+
+DO jj = 1, ncol
+  DO ii = 1, nrow
+    IF (mask(ii, jj)) THEN
+      swp = a(ii, jj)
+      a(ii, jj) = b(ii, jj)
+      b(ii, jj) = swp
+    END IF
+  END DO
+END DO
 END PROCEDURE masked_swap_Int16m
 
 !----------------------------------------------------------------------------
@@ -645,12 +723,21 @@ END PROCEDURE masked_swap_Int16m
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE masked_swap_Int32m
-INTEGER(INT32), DIMENSION(SIZE(a, 1), SIZE(a, 2)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+INTEGER(INT32) :: swp
+INTEGER(I4B) :: ii, jj, nrow, ncol
+
+nrow = MIN(SIZE(a, 1), SIZE(b, 1), SIZE(mask, 1))
+ncol = MIN(SIZE(a, 2), SIZE(b, 2), SIZE(mask, 2))
+
+DO jj = 1, ncol
+  DO ii = 1, nrow
+    IF (mask(ii, jj)) THEN
+      swp = a(ii, jj)
+      a(ii, jj) = b(ii, jj)
+      b(ii, jj) = swp
+    END IF
+  END DO
+END DO
 END PROCEDURE masked_swap_Int32m
 
 !----------------------------------------------------------------------------
@@ -658,12 +745,21 @@ END PROCEDURE masked_swap_Int32m
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE masked_swap_Int64m
-INTEGER(INT64), DIMENSION(SIZE(a, 1), SIZE(a, 2)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+INTEGER(INT64) :: swp
+INTEGER(I4B) :: ii, jj, nrow, ncol
+
+nrow = MIN(SIZE(a, 1), SIZE(b, 1), SIZE(mask, 1))
+ncol = MIN(SIZE(a, 2), SIZE(b, 2), SIZE(mask, 2))
+
+DO jj = 1, ncol
+  DO ii = 1, nrow
+    IF (mask(ii, jj)) THEN
+      swp = a(ii, jj)
+      a(ii, jj) = b(ii, jj)
+      b(ii, jj) = swp
+    END IF
+  END DO
+END DO
 END PROCEDURE masked_swap_Int64m
 
 !----------------------------------------------------------------------------
@@ -672,12 +768,21 @@ END PROCEDURE masked_swap_Int64m
 
 #ifdef USE_Int128
 MODULE PROCEDURE masked_swap_Int128m
-INTEGER(Int128), DIMENSION(SIZE(a, 1), SIZE(a, 2)) :: swp
-WHERE (mask)
-  swp = a
-  a = b
-  b = swp
-END WHERE
+INTEGER(Int128) :: swp
+INTEGER(I4B) :: ii, jj, nrow, ncol
+
+nrow = MIN(SIZE(a, 1), SIZE(b, 1), SIZE(mask, 1))
+ncol = MIN(SIZE(a, 2), SIZE(b, 2), SIZE(mask, 2))
+
+DO jj = 1, ncol
+  DO ii = 1, nrow
+    IF (mask(ii, jj)) THEN
+      swp = a(ii, jj)
+      a(ii, jj) = b(ii, jj)
+      b(ii, jj) = swp
+    END IF
+  END DO
+END DO
 END PROCEDURE masked_swap_Int128m
 #endif
 

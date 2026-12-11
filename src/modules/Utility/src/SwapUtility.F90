@@ -395,10 +395,11 @@ END INTERFACE Swap
 ! (`REAL32`, `REAL64`) vectors.
 ! No complex version exists.
 !
-! @note
-! `a`, `b` and `mask` must have the same size. The routine does not
-! check this.
-! @endnote
+! If the sizes of `a`, `b` and `mask` differ, then the routine uses only
+! the first `n` entries, where `n` is the smallest size.
+!
+! Changes:
+!   - 2026-12-12: The sizes of `a`, `b` and `mask` can differ
 !
 ! Formula:
 !   $$(a_i, b_i) \leftarrow (b_i, a_i) \quad \text{if } m_i$$
@@ -408,34 +409,36 @@ END INTERFACE Swap
 ! - [test 5](|base|Utility/examples/Swap_test_5.F90)
 ! - [test 11](|base|Utility/examples/Swap_test_11.F90)
 !   with a mask that is true everywhere
+! - [test 17](|base|Utility/examples/Swap_test_17.F90)
+!   with different sizes
 !
 ! See also: [[SwapUtility:Swap]]
 
 INTERFACE Swap
   MODULE PURE SUBROUTINE masked_Swap_Int8v(a, b, mask)
     INTEGER(INT8), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_Int8v
 
   MODULE PURE SUBROUTINE masked_Swap_Int16v(a, b, mask)
     INTEGER(INT16), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_Int16v
 
   MODULE PURE SUBROUTINE masked_Swap_Int32v(a, b, mask)
     INTEGER(INT32), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_Int32v
 
   MODULE PURE SUBROUTINE masked_Swap_Int64v(a, b, mask)
     INTEGER(INT64), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_Int64v
@@ -443,7 +446,7 @@ INTERFACE Swap
 #ifdef USE_Int128
   MODULE PURE SUBROUTINE masked_Swap_Int128v(a, b, mask)
     INTEGER(Int128), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_Int128v
@@ -451,14 +454,14 @@ INTERFACE Swap
 
   MODULE PURE SUBROUTINE masked_Swap_r32v(a, b, mask)
     REAL(REAL32), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_r32v
 
   MODULE PURE SUBROUTINE masked_Swap_r64v(a, b, mask)
     REAL(REAL64), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_r64v
@@ -479,10 +482,11 @@ END INTERFACE Swap
 ! (`REAL32`, `REAL64`) matrices.
 ! No complex version exists.
 !
-! @note
-! `a`, `b` and `mask` must have the same shape. The routine does not
-! check this.
-! @endnote
+! If the shapes of `a`, `b` and `mask` differ, then the routine uses only
+! the leading block that all three have in common.
+!
+! Changes:
+!   - 2026-12-12: The shapes of `a`, `b` and `mask` can differ
 !
 ! Formula:
 !   $$(a_{ij}, b_{ij}) \leftarrow (b_{ij}, a_{ij}) \quad
@@ -493,34 +497,36 @@ END INTERFACE Swap
 ! - [test 6](|base|Utility/examples/Swap_test_6.F90)
 ! - [test 11](|base|Utility/examples/Swap_test_11.F90)
 !   with masks that are true or false everywhere
+! - [test 17](|base|Utility/examples/Swap_test_17.F90)
+!   with different shapes
 !
 ! See also: [[SwapUtility:Swap]]
 
 INTERFACE Swap
   MODULE PURE SUBROUTINE masked_Swap_Int8m(a, b, mask)
     INTEGER(INT8), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_Int8m
 
   MODULE PURE SUBROUTINE masked_Swap_Int16m(a, b, mask)
     INTEGER(INT16), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_Int16m
 
   MODULE PURE SUBROUTINE masked_Swap_Int32m(a, b, mask)
     INTEGER(INT32), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_Int32m
 
   MODULE PURE SUBROUTINE masked_Swap_Int64m(a, b, mask)
     INTEGER(INT64), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_Int64m
@@ -528,7 +534,7 @@ INTERFACE Swap
 #ifdef USE_Int128
   MODULE PURE SUBROUTINE masked_Swap_Int128m(a, b, mask)
     INTEGER(Int128), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_Int128m
@@ -536,14 +542,14 @@ INTERFACE Swap
 
   MODULE PURE SUBROUTINE masked_Swap_r32m(a, b, mask)
     REAL(REAL32), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_r32m
 
   MODULE PURE SUBROUTINE masked_Swap_r64m(a, b, mask)
     REAL(REAL64), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_r64m
