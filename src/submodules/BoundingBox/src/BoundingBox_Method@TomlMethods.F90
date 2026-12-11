@@ -17,18 +17,10 @@
 SUBMODULE(BoundingBox_Method) TomlMethods
 USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: stderr
-USE tomlf, ONLY: &
-  ! & toml_error,  &
-  ! & toml_load,  &
-  ! & toml_parser_config,  &
-  ! & toml_serialize,  &
-  & toml_get => get_value, &
-  & toml_len => len, &
-  ! & toml_context,  &
-  ! & toml_terminal,  &
-  ! & toml_load,  &
-  & toml_stat, &
-  & toml_array
+USE tomlf, ONLY: toml_array
+USE tomlf, ONLY: toml_get => get_value
+USE tomlf, ONLY: toml_len => len
+USE tomlf, ONLY: toml_stat
 IMPLICIT NONE
 CONTAINS
 

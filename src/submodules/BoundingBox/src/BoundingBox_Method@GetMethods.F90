@@ -16,8 +16,9 @@
 !
 
 SUBMODULE(BoundingBox_Method) GetMethods
+USE ApproxUtility, ONLY: OPERATOR(.APPROXGE.)
+USE ApproxUtility, ONLY: OPERATOR(.APPROXLE.)
 USE GlobalData, ONLY: zero
-USE ApproxUtility
 IMPLICIT NONE
 CONTAINS
 

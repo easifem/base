@@ -15,7 +15,6 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 SUBMODULE(BoundingBox_Method) ConstructorMethods
-USE Display_Method, ONLY: BlankLines
 IMPLICIT NONE
 CONTAINS
 

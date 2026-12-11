@@ -30,8 +30,10 @@
 ! - `BoundingBox_Method@TomlMethods`
 
 MODULE BoundingBox_Method
-USE GlobalData, ONLY: DFP, I4B, LGT, stdout
 USE BaseType, ONLY: BoundingBox_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 USE tomlf, ONLY: toml_table
 IMPLICIT NONE
 

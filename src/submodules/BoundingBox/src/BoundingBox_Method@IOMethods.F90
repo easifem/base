@@ -16,7 +16,7 @@
 !
 
 SUBMODULE(BoundingBox_Method) IOMethods
-USE Display_Method
+USE Display_Method, ONLY: Display
 IMPLICIT NONE
 CONTAINS
 
