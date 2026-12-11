@@ -123,8 +123,7 @@ END PROCEDURE is_intersect
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE bbox_isEmpty
-ans = .TRUE.
-IF (ANY(obj%l .GT. zero)) ans = .FALSE.
+ans = ANY(obj%l .LT. zero) .OR. ALL(obj%l .LE. zero)
 END PROCEDURE bbox_isEmpty
 
 !----------------------------------------------------------------------------

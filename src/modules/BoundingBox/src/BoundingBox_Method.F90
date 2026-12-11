@@ -947,8 +947,14 @@ END INTERFACE isIntersect
 !
 ! Returns `.TRUE.` if the box is empty.
 !
-! The box is not empty if its length is positive in at least one
-! direction. Otherwise it is empty.
+! The box is empty in these cases:
+!
+! - The length is negative in at least one direction. This is how the
+!   intersection of disjoint boxes looks.
+! - The length is zero in all three directions.
+!
+! Changes:
+!   - 2026-12-11: A box with a negative length is empty
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` if the box is empty
@@ -956,6 +962,7 @@ END INTERFACE isIntersect
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/isEmpty_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/isEmpty_test_2.F90)
 !
 ! See also: [[Intersection]]
 
