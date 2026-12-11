@@ -21,6 +21,9 @@
 ! has been granted, by Landon Curt Noll, for the use of these algorithms
 ! in the Fortran Standard Library. A description of these functions is
 ! available at https://en.wikipedia.org/wiki/Fowler–Noll–Vo_hash_function.
+!
+! This code is taken from the Fortran stdlib, which has the MIT license.
+! See the notice in `Hashing32.F90`.
 
 SUBMODULE(Hashing32) fnvMethods
 IMPLICIT NONE

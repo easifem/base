@@ -63,6 +63,7 @@
 ! Standard Library at URL: https://github.com/fortran-lang/stdlib.
 ! The Fortran Standard Library, including this code, is distributed under the
 ! MIT License as described in the `LICENSE` file distributed with the library.
+! See the notice in `Hashing32.F90`.
 ! `WATER_HASH` differs from `waterhash.h` not only in its use of Fortran,
 ! but also in its use of signed two's complement arithmetic in contrast to
 ! the unsigned arithmetic of Ettinger and Wang Yi, and in making some of the
