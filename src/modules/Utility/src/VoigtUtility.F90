@@ -337,11 +337,17 @@ END INTERFACE
 ! - For `nsd = 1` (uniaxial strain), only `ans(1)` is non-zero.
 ! - For `nsd = 2` (plane strain), only `ans(1)`, `ans(2)` and `ans(4)`
 !   are non-zero.
-! - For any other value, the routine treats the problem as 3D.
+! - For `nsd = 3`, all entries of `ans` are computed.
+!
+! @note
+! Any other value of `nsd` is an error. A debug build (`DEBUG_VER`) stops
+! the program. A release build sets `ans` to zero.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/VoigtStrainFromGradient_test_1.F90)
+! - [test 2](|base|Utility/examples/VoigtStrainFromGradient_test_2.F90)
 
 INTERFACE
   MODULE PURE SUBROUTINE VoigtStrainFromGradient(grad, nsd, ans)

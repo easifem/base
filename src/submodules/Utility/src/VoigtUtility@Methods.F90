@@ -137,13 +137,18 @@ CASE (2)
   ans(2) = grad(2, 2)
   ans(4) = grad(1, 2) + grad(2, 1)
 
-CASE DEFAULT
+CASE (3)
   ans(1) = grad(1, 1)
   ans(2) = grad(2, 2)
   ans(3) = grad(3, 3)
   ans(4) = grad(1, 2) + grad(2, 1)
   ans(5) = grad(2, 3) + grad(3, 2)
   ans(6) = grad(1, 3) + grad(3, 1)
+
+CASE DEFAULT
+#ifdef DEBUG_VER
+  ERROR STOP "VoigtUtility VoigtStrainFromGradient: nsd is not 1, 2 or 3"
+#endif
 END SELECT
 END PROCEDURE VoigtStrainFromGradient
 
