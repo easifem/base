@@ -20,31 +20,12 @@ USE BaseMethod
 IMPLICIT NONE
 CONTAINS
 
-#include "./STCM_1.inc"
-#include "./STCM_2.inc"
-#include "./STCM_3.inc"
-#include "./STCM_4.inc"
-#include "./STCM_5.inc"
-#include "./STCM_6.inc"
-#include "./STCM_7.inc"
-#include "./STCM_8.inc"
-#include "./STCM_9.inc"
-#include "./STCM_10.inc"
-#include "./STCM_11.inc"
-#include "./STCM_12.inc"
-#include "./STCM_13.inc"
-#include "./STCM_14.inc"
-#include "./STCM_15.inc"
-#include "./STCM_16.inc"
-#include "./STCM_17.inc"
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE MakeDiagonalCopiesIJab(ans, ncopy)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  INTEGER(I4B), INTENT(IN) :: ncopy
+MODULE PROCEDURE MakeDiagonalCopiesIJab
   !!
   REAL(DFP), ALLOCATABLE :: m2(:, :), m4(:, :, :, :)
   INTEGER(I4B) :: a, b
@@ -65,7 +46,7 @@ PURE SUBROUTINE MakeDiagonalCopiesIJab(ans, ncopy)
   END DO
   !!
   DEALLOCATE (m2, m4)
-END SUBROUTINE MakeDiagonalCopiesIJab
+END PROCEDURE MakeDiagonalCopiesIJab
 
 !----------------------------------------------------------------------------
 !                                                       UnsupportedTermPair

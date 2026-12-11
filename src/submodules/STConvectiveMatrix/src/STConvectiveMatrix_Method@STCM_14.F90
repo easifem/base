@@ -14,19 +14,16 @@
 ! You should have received a copy of the GNU General Public License
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
+SUBMODULE(STConvectiveMatrix_Method) STCM_14
+USE BaseMethod
+IMPLICIT NONE
+CONTAINS
+
 !----------------------------------------------------------------------------
 !                                                                  STCM_14a
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_14a(ans, test, trial, c)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  !! term1 = del_t
-  !! term2 = del_x_all, del_x, del_y, del_z
-  !! opt = 1
+MODULE PROCEDURE STCM_14a
   !!
   !! Define internal variables
   !!
@@ -73,21 +70,13 @@ PURE SUBROUTINE STCM_14a(ans, test, trial, c)
   !!
   DEALLOCATE (m6, realval, vbar)
   !!
-END SUBROUTINE STCM_14a
+END PROCEDURE STCM_14a
 
 !----------------------------------------------------------------------------
 !                                                                  STCM_14b
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_14b(ans, test, trial, c)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  !! term1 = del_t
-  !! term2 = del_x_all, del_x, del_y, del_z
-  !! opt = 2
+MODULE PROCEDURE STCM_14b
   !!
   !! Define internal variables
   !!
@@ -134,21 +123,13 @@ PURE SUBROUTINE STCM_14b(ans, test, trial, c)
   !!
   DEALLOCATE (m6, realval, vbar)
   !!
-END SUBROUTINE STCM_14b
+END PROCEDURE STCM_14b
 
 !----------------------------------------------------------------------------
 !                                                                  STCM_14c
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_14c(ans, test, trial, c)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  !! term1 = del_x_all, del_x, del_y, del_z
-  !! term2 = del_t
-  !! opt = 1
+MODULE PROCEDURE STCM_14c
   !!
   !! Define internal variables
   !!
@@ -195,21 +176,13 @@ PURE SUBROUTINE STCM_14c(ans, test, trial, c)
   !!
   DEALLOCATE (m6, realval, vbar)
   !!
-END SUBROUTINE STCM_14c
+END PROCEDURE STCM_14c
 
 !----------------------------------------------------------------------------
 !                                                                  STCM_14d
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_14d(ans, test, trial, c)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  !! term1 = del_x_all, del_x, del_y, del_z
-  !! term2 = del_t
-  !! opt = 2
+MODULE PROCEDURE STCM_14d
   !!
   !! Define internal variables
   !!
@@ -256,4 +229,6 @@ PURE SUBROUTINE STCM_14d(ans, test, trial, c)
   !!
   DEALLOCATE (m6, realval, vbar)
   !!
-END SUBROUTINE STCM_14d
+END PROCEDURE STCM_14d
+
+END SUBMODULE STCM_14

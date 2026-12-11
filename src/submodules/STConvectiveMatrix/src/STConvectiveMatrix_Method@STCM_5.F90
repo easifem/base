@@ -14,23 +14,16 @@
 ! You should have received a copy of the GNU General Public License
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
+SUBMODULE(STConvectiveMatrix_Method) STCM_5
+USE BaseMethod
+IMPLICIT NONE
+CONTAINS
+
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_5a(ans, test, trial, term1, term2, c, opt)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_t
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_x_all
-  TYPE(FEVariable_), OPTIONAL, INTENT(IN) :: c
-  !! Scalar varible
-  INTEGER( I4B ), INTENT( IN ) :: opt
-  !! 1
-  !! 2
+MODULE PROCEDURE STCM_5a
   !!
   !! Define internal variables
   !!
@@ -116,26 +109,13 @@ PURE SUBROUTINE STCM_5a(ans, test, trial, term1, term2, c, opt)
   !!
   DEALLOCATE (m6, realval, cbar)
   !!
-END SUBROUTINE STCM_5a
+END PROCEDURE STCM_5a
 
 !----------------------------------------------------------------------------
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_5b(ans, test, trial, term1, term2, c, opt)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_x_all
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_t
-  TYPE(FEVariable_), OPTIONAL, INTENT(IN) :: c
-  !! Scalar variable
-  INTEGER( I4B ), INTENT( IN ) :: opt
-  !! 1
-  !! 2
-  !! Define internal variables
+MODULE PROCEDURE STCM_5b
   INTEGER(I4B) :: ips, ipt, a, b, ii
   REAL(DFP), ALLOCATABLE :: realval(:)
   REAL(DFP), ALLOCATABLE :: cbar(:, :)
@@ -214,4 +194,6 @@ PURE SUBROUTINE STCM_5b(ans, test, trial, term1, term2, c, opt)
   !!
   DEALLOCATE (m6, realval, cbar)
   !!
-END SUBROUTINE STCM_5b
+END PROCEDURE STCM_5b
+
+END SUBMODULE STCM_5

@@ -14,21 +14,16 @@
 ! You should have received a copy of the GNU General Public License
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
+SUBMODULE(STConvectiveMatrix_Method) STCM_15
+USE BaseMethod
+IMPLICIT NONE
+CONTAINS
+
 !----------------------------------------------------------------------------
-!                                                                  STCM_16a
+!                                                                  STCM_15a
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_16a(ans, test, trial, rho, c)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! scalar
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  !! term1 = del_t
-  !! term2 = del_x_all, del_x, del_y, del_z
-  !! opt = 1
+MODULE PROCEDURE STCM_15a
   !!
   !! Define internal variables
   !!
@@ -40,8 +35,8 @@ PURE SUBROUTINE STCM_16a(ans, test, trial, rho, c)
   !!
   !! main
   !!
-  CALL GetInterpolation(obj=trial, ans=vbar, val=c)
   CALL GetInterpolation(obj=trial, ans=rhobar, val=rho)
+  CALL GetInterpolation(obj=trial, ans=vbar, val=c)
   !!
   CALL Reallocate(m6, &
     & SIZE(test(1)%N, 1), &
@@ -61,9 +56,9 @@ PURE SUBROUTINE STCM_16a(ans, test, trial, rho, c)
           DO jj = 1, SIZE(m6, 4)
             DO ii = 1, SIZE(m6, 3)
               m6(:, :, ii, jj, a, b) = m6(:, :, ii, jj, a, b) &
-                & + realval(ips) * vbar(ii, ips, ipt) &
+                & + realval(ips) * test(ipt)%T(a) * vbar(ii, ips, ipt) &
                 & * outerprod( &
-                & test(ipt)%dNTdt(:, a, ips), &
+                & test(ipt)%N(:, ips), &
                 & trial(ipt)%dNTdXt(:, b, jj, ips))
             END DO
           END DO
@@ -77,36 +72,26 @@ PURE SUBROUTINE STCM_16a(ans, test, trial, rho, c)
   !!
   DEALLOCATE (m6, realval, vbar, rhobar)
   !!
-END SUBROUTINE STCM_16a
+END PROCEDURE STCM_15a
 
 !----------------------------------------------------------------------------
-!                                                                  STCM_16b
+!                                                                  STCM_15b
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_16b(ans, test, trial, rho, c)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! scalar
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  !! term1 = del_t
-  !! term2 = del_x_all, del_x, del_y, del_z
-  !! opt = 2
+MODULE PROCEDURE STCM_15b
   !!
   !! Define internal variables
   !!
   INTEGER(I4B) :: ips, ipt, a, b, ii, jj
   REAL(DFP), ALLOCATABLE :: realval(:)
-  REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: rhobar(:, :)
+  REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   !!
   !! main
   !!
-  CALL GetInterpolation(obj=trial, ans=vbar, val=c)
   CALL GetInterpolation(obj=trial, ans=rhobar, val=rho)
+  CALL GetInterpolation(obj=trial, ans=vbar, val=c)
   !!
   CALL Reallocate(m6, &
     & SIZE(test(1)%N, 1), &
@@ -126,9 +111,9 @@ PURE SUBROUTINE STCM_16b(ans, test, trial, rho, c)
           DO jj = 1, SIZE(m6, 4)
             DO ii = 1, SIZE(m6, 3)
               m6(:, :, ii, jj, a, b) = m6(:, :, ii, jj, a, b) &
-                & + realval(ips) * vbar(jj, ips, ipt) &
+                & + realval(ips) * test(ipt)%T(a) * vbar(jj, ips, ipt) &
                 & * outerprod( &
-                & test(ipt)%dNTdt(:, a, ips), &
+                & test(ipt)%N(:, ips), &
                 & trial(ipt)%dNTdXt(:, b, ii, ips))
             END DO
           END DO
@@ -142,23 +127,13 @@ PURE SUBROUTINE STCM_16b(ans, test, trial, rho, c)
   !!
   DEALLOCATE (m6, realval, vbar, rhobar)
   !!
-END SUBROUTINE STCM_16b
+END PROCEDURE STCM_15b
 
 !----------------------------------------------------------------------------
-!                                                                  STCM_16c
+!                                                                  STCM_15c
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_16c(ans, test, trial, rho, c)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! scalar
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  !! term1 = del_x_all, del_x, del_y, del_z
-  !! term2 = del_t
-  !! opt = 1
+MODULE PROCEDURE STCM_15c
   !!
   !! Define internal variables
   !!
@@ -191,10 +166,10 @@ PURE SUBROUTINE STCM_16c(ans, test, trial, rho, c)
           DO jj = 1, SIZE(m6, 4)
             DO ii = 1, SIZE(m6, 3)
               m6(:, :, ii, jj, a, b) = m6(:, :, ii, jj, a, b) &
-                & + realval(ips) * vbar(ii, ips, ipt) &
+                & + realval(ips) * trial(ipt)%T(b) * vbar(ii, ips, ipt) &
                 & * outerprod( &
                 & test(ipt)%dNTdXt(:, a, jj, ips), &
-                & trial(ipt)%dNTdt(:, b, ips))
+                & trial(ipt)%N(:, ips))
             END DO
           END DO
         END DO
@@ -207,23 +182,13 @@ PURE SUBROUTINE STCM_16c(ans, test, trial, rho, c)
   !!
   DEALLOCATE (m6, realval, vbar, rhobar)
   !!
-END SUBROUTINE STCM_16c
+END PROCEDURE STCM_15c
 
 !----------------------------------------------------------------------------
-!                                                                  STCM_16d
+!                                                                  STCM_15d
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_16d(ans, test, trial, rho, c)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! scalar
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  !! term1 = del_x_all, del_x, del_y, del_z
-  !! term2 = del_t
-  !! opt = 2
+MODULE PROCEDURE STCM_15d
   !!
   !! Define internal variables
   !!
@@ -248,7 +213,7 @@ PURE SUBROUTINE STCM_16d(ans, test, trial, rho, c)
   DO ipt = 1, SIZE(trial)
     !!
     realval = trial(ipt)%js * trial(ipt)%ws * trial(ipt)%thickness * &
-      & trial(ipt)%wt * trial(ipt)%jt * rhobar(:,ipt)
+      & trial(ipt)%wt * trial(ipt)%jt * rhobar(:, ipt)
     !!
     DO ips = 1, SIZE(realval)
       DO b = 1, SIZE(m6, 6)
@@ -256,10 +221,10 @@ PURE SUBROUTINE STCM_16d(ans, test, trial, rho, c)
           DO jj = 1, SIZE(m6, 4)
             DO ii = 1, SIZE(m6, 3)
               m6(:, :, ii, jj, a, b) = m6(:, :, ii, jj, a, b) &
-                & + realval(ips) * vbar(jj, ips, ipt) &
+                & + realval(ips) * trial(ipt)%T(b) * vbar(jj, ips, ipt) &
                 & * outerprod( &
                 & test(ipt)%dNTdXt(:, a, ii, ips), &
-                & trial(ipt)%dNTdt(:, b, ips))
+                & trial(ipt)%N(:, ips))
             END DO
           END DO
         END DO
@@ -272,4 +237,6 @@ PURE SUBROUTINE STCM_16d(ans, test, trial, rho, c)
   !!
   DEALLOCATE (m6, realval, vbar, rhobar)
   !!
-END SUBROUTINE STCM_16d
+END PROCEDURE STCM_15d
+
+END SUBMODULE STCM_15

@@ -14,24 +14,16 @@
 ! You should have received a copy of the GNU General Public License
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
+SUBMODULE(STConvectiveMatrix_Method) STCM_10
+USE BaseMethod
+IMPLICIT NONE
+CONTAINS
+
 !----------------------------------------------------------------------------
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_10a(ans, test, trial, term1, term2, rho, c, opt)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! dx, dy, dz
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! dx, dy, dz
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! Scalar variable
-  INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
-  !! projecton-->trial
+MODULE PROCEDURE STCM_10a
   !!
   !! Define internal variables
   INTEGER(I4B) :: ipt, ips
@@ -68,26 +60,13 @@ PURE SUBROUTINE STCM_10a(ans, test, trial, term1, term2, rho, c, opt)
   !! cleanup
   DEALLOCATE (IaJb, realval, p, rhobar)
   !!
-END SUBROUTINE STCM_10a
+END PROCEDURE STCM_10a
 
 !----------------------------------------------------------------------------
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_10b(ans, test, trial, term1, term2, rho, c, opt)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! dx, dy, dz
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! dx, dy, dz
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! Scalar variable
-  INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
-  !! projecton --> "test"
+MODULE PROCEDURE STCM_10b
   !!
   !! Define internal variables
   INTEGER(I4B) :: ipt, ips
@@ -124,4 +103,6 @@ PURE SUBROUTINE STCM_10b(ans, test, trial, term1, term2, rho, c, opt)
   if( present(opt) ) call MakeDiagonalCopiesIJab(ans, opt)
   !! cleanup
   DEALLOCATE (IaJb, realval, p, rhobar)
-END SUBROUTINE STCM_10b
+END PROCEDURE STCM_10b
+
+END SUBMODULE STCM_10

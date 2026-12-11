@@ -14,24 +14,16 @@
 ! You should have received a copy of the GNU General Public License
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
+SUBMODULE(STConvectiveMatrix_Method) STCM_3
+USE BaseMethod
+IMPLICIT NONE
+CONTAINS
+
 !----------------------------------------------------------------------------
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_3a(ans, test, trial, term1, &
-    & term2, c, opt)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! none
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_x_all
-  TYPE(FEVariable_), OPTIONAL, INTENT(IN) :: c
-  !! Scalar varible
-  INTEGER( I4B ), INTENT( IN ) :: opt
-  !! 1 Mi1
-  !! 2 M1i
+MODULE PROCEDURE STCM_3a
   !!
   INTEGER(I4B) :: ips, ipt, a, b, ii
   REAL(DFP), ALLOCATABLE :: realval(:)
@@ -121,26 +113,13 @@ PURE SUBROUTINE STCM_3a(ans, test, trial, term1, &
   !!
   DEALLOCATE (m6, realval, cbar)
   !!
-END SUBROUTINE STCM_3a
+END PROCEDURE STCM_3a
 
 !----------------------------------------------------------------------------
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_3b(ans, test, trial, term1, &
-  & term2, c, opt)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_x_all
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! none
-  TYPE(FEVariable_), OPTIONAL, INTENT(IN) :: c
-  !! Scalar varible
-  INTEGER( I4B ), INTENT( IN ) :: opt
-  !! 1 --> Mi1
-  !! 2 --> M1i
+MODULE PROCEDURE STCM_3b
   !!
   INTEGER(I4B) :: ips, ipt, a, b, ii
   REAL(DFP), ALLOCATABLE :: realval(:)
@@ -228,4 +207,6 @@ PURE SUBROUTINE STCM_3b(ans, test, trial, term1, &
   !!
   DEALLOCATE (m6, realval, cbar)
   !!
-END SUBROUTINE STCM_3b
+END PROCEDURE STCM_3b
+
+END SUBMODULE STCM_3

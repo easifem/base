@@ -14,23 +14,16 @@
 ! You should have received a copy of the GNU General Public License
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
+SUBMODULE(STConvectiveMatrix_Method) STCM_7
+USE BaseMethod
+IMPLICIT NONE
+CONTAINS
+
 !----------------------------------------------------------------------------
 !                                                                  STCM_7a
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_7a(ans, test, trial, term1, term2, c, opt)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_x_all
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_x_all, del_x, del_y, del_z
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector varible
-  INTEGER( I4B ), INTENT( IN ) :: opt
-  !! 1
-  !! 2
+MODULE PROCEDURE STCM_7a
   !!
   !! Define internal variables
   !!
@@ -108,23 +101,13 @@ PURE SUBROUTINE STCM_7a(ans, test, trial, term1, term2, c, opt)
   CALL Convert(from=m6, to=ans)
   !!
   DEALLOCATE (m6, realval, p)
-END SUBROUTINE STCM_7a
+END PROCEDURE STCM_7a
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_7b(ans, test, trial, term1, term2, c, opt)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_x, del_y, del_z
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_x_all
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector varible
-  INTEGER( I4B ), INTENT( IN ) :: opt
+MODULE PROCEDURE STCM_7b
   !!
   !! Define internal variables
   !!
@@ -202,4 +185,6 @@ PURE SUBROUTINE STCM_7b(ans, test, trial, term1, term2, c, opt)
   CALL Convert(from=m6, to=ans)
   !!
   DEALLOCATE (m6, realval, p)
-END SUBROUTINE STCM_7b
+END PROCEDURE STCM_7b
+
+END SUBMODULE STCM_7
