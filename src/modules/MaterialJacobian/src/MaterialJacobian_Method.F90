@@ -542,12 +542,19 @@ END INTERFACE GetRank4
 ! Returns the tangent of `obj` in the Voigt form `voigtForm`.
 ! The default form is `VoigtForm3D`, which gives the full 6x6 tangent.
 !
-! Any value of `voigtForm` that is not a `VoigtForm*` constant gives the
-! full 6x6 tangent too, without an error.
-!
 ! For `VoigtFormPlaneStress`, the routine condenses out the out-of-plane
-! components `[33, 23, 13]`. Their 3x3 block of the tangent must be
-! invertible.
+! components `[33, 23, 13]`. See [[ReduceVoigtTangent]] for the details.
+!
+! @warning
+! Pass only a `VoigtForm*` constant. For any other value, a debug build
+! stops the program. A release build gives the 6x6 tangent.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-11: Plane stress allows zero transverse shear stiffness
+!     (easifem/base#371)
+!   - 2026-12-11: A debug build rejects an unknown `voigtForm`
+!     (easifem/base#372)
 !
 ! Returns:
 !   ans : `REAL(DFP), ALLOCATABLE`, shape `(n, n)`, `n = VoigtSize(voigtForm)`
@@ -555,6 +562,7 @@ END INTERFACE GetRank4
 ! Examples
 !
 ! - [test 1](|base|MaterialJacobian/examples/GetTangent_test_1.F90) default 3D form, plane strain, plane stress and axisymmetric
+! - [test 2](|base|MaterialJacobian/examples/GetTangent_test_2.F90) unknown Voigt form
 !
 ! See also: [[ReduceVoigtTangent]]
 
@@ -564,8 +572,7 @@ INTERFACE GetTangent
     CLASS(MaterialJacobian_), INTENT(IN) :: obj
     !! material tangent
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: voigtForm
-    !! one of the `VoigtForm*` constants, default `VoigtForm3D`,
-    !! other values give the 6x6 tangent
+    !! one of the `VoigtForm*` constants, default `VoigtForm3D`
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! Voigt tangent, SHAPE (n, n) with `n = VoigtSize(voigtForm)`
   END FUNCTION MaterialJacobian_GetTangent
@@ -585,17 +592,29 @@ END INTERFACE GetTangent
 ! - `VoigtFormPlaneStrain`: rows and columns `[1, 2, 4]` of `C`.
 ! - `VoigtFormAxisymmetric`: rows and columns `[1, 2, 4, 3]` of `C`.
 ! - `VoigtFormPlaneStress`: static condensation of the out-of-plane
-!   components `[33, 23, 13]`, which have zero stress. The in-plane set
-!   is $i = [1, 2, 4]$ and the out-of-plane set is $o = [3, 5, 6]$.
+!   components `[33, 23, 13]`, which have zero stress.
 ! - `VoigtForm3D`: the full 6x6 matrix.
 !
-! Any value of `voigtForm` that is not a `VoigtForm*` constant gives the
-! full 6x6 matrix too, without an error.
+! @warning
+! Pass only a `VoigtForm*` constant. For any other value, a debug build
+! stops the program. A release build gives the 6x6 matrix.
+! @endwarning
+!
+! In the formula below, the in-plane set is $i = [1, 2, 4]$. The set $o$
+! holds the components of $[3, 5, 6]$ that couple with the in-plane set.
+! They couple directly, or through another out-of-plane component.
+! The routine ignores the other components. Their stiffness can be zero,
+! as in a material without transverse shear stiffness.
 !
 ! @note
-! For `VoigtFormPlaneStress`, the 3x3 out-of-plane block of `C` must be
-! invertible.
+! For `VoigtFormPlaneStress`, the block $C_{oo}$ must be invertible.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Plane stress ignores uncoupled out-of-plane components
+!     (easifem/base#371)
+!   - 2026-12-11: A debug build rejects an unknown `voigtForm`
+!     (easifem/base#372)
 !
 ! Returns:
 !   ans : `REAL(DFP), ALLOCATABLE`, shape `(n, n)`, `n = VoigtSize(voigtForm)`
@@ -607,6 +626,8 @@ END INTERFACE GetTangent
 !
 ! - [test 1](|base|MaterialJacobian/examples/ReduceVoigtTangent_test_1.F90) anisotropic tangent, plane strain and plane stress
 ! - [test 2](|base|MaterialJacobian/examples/ReduceVoigtTangent_test_2.F90) isotropic closed form for plane stress, axisymmetric order, and `VoigtForm3D`
+! - [test 3](|base|MaterialJacobian/examples/ReduceVoigtTangent_test_3.F90) plane stress with a singular out-of-plane block
+! - [test 4](|base|MaterialJacobian/examples/ReduceVoigtTangent_test_4.F90) unknown Voigt form
 !
 ! See also: [[ReduceVoigtTangent_]], [[GetTangent]]
 
@@ -616,8 +637,7 @@ INTERFACE ReduceVoigtTangent
     REAL(DFP), INTENT(IN) :: C(6, 6)
     !! 3D Voigt tangent, need not be symmetric
     INTEGER(I4B), INTENT(IN) :: voigtForm
-    !! one of the `VoigtForm*` constants, other values give the 6x6
-    !! tangent
+    !! one of the `VoigtForm*` constants
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! reduced tangent, SHAPE (n, n) with `n = VoigtSize(voigtForm)`
   END FUNCTION MaterialJacobian_ReduceVoigtTangent
@@ -638,17 +658,23 @@ END INTERFACE ReduceVoigtTangent
 ! The routine writes only `ans(1:nrow, 1:ncol)`. It also returns `nrow`
 ! and `ncol`. The matrix `C` need not be symmetric.
 !
-! For `VoigtForm3D`, the result is the full 6x6 tangent. Any other value
-! of `voigtForm` gives the same result, without an error.
+! For `VoigtForm3D`, the result is the full 6x6 tangent.
 !
 ! For `VoigtFormPlaneStress`, the routine condenses out the out-of-plane
-! components `[33, 23, 13]`. The 3x3 block of `C` for these components
-! must be invertible.
+! components `[33, 23, 13]`. It ignores the components that do not couple
+! with the in-plane ones. [[ReduceVoigtTangent]] explains this rule.
 !
 ! @warning
-! The routine does not check the size of `ans`. It must hold at least
-! `nrow` rows and `ncol` columns.
+! Pass only a `VoigtForm*` constant. The array `ans` must hold at least
+! `nrow` rows and `ncol` columns. A debug build stops the program if one
+! of these rules fails. A release build does not check them.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-11: Plane stress ignores uncoupled out-of-plane components
+!     (easifem/base#371)
+!   - 2026-12-11: A debug build rejects an unknown `voigtForm` and a small
+!     `ans` (easifem/base#372)
 !
 ! Formula:
 !   $$C^{ps} = C_{ii} - C_{io} C_{oo}^{-1} C_{oi}$$
@@ -656,6 +682,7 @@ END INTERFACE ReduceVoigtTangent
 ! Examples
 !
 ! - [test 1](|base|MaterialJacobian/examples/ReduceVoigtTangent__test_1.F90) `nrow`, `ncol` and values in each Voigt form, compared with `ReduceVoigtTangent`
+! - [test 2](|base|MaterialJacobian/examples/ReduceVoigtTangent__test_2.F90) unknown Voigt form and a small `ans`
 !
 ! See also: [[ReduceVoigtTangent]]
 
@@ -665,10 +692,10 @@ INTERFACE ReduceVoigtTangent_
     REAL(DFP), INTENT(IN) :: C(6, 6)
     !! 3D Voigt tangent, need not be symmetric
     INTEGER(I4B), INTENT(IN) :: voigtForm
-    !! one of the `VoigtForm*` constants, other values give the 6x6 tangent
+    !! one of the `VoigtForm*` constants
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! reduced tangent, size at least (n, n) with n the Voigt size of
-    !! `voigtForm`, the size is not checked
+    !! `voigtForm`
     INTEGER(I4B), INTENT(OUT) :: nrow
     !! number of rows written in `ans`
     INTEGER(I4B), INTENT(OUT) :: ncol

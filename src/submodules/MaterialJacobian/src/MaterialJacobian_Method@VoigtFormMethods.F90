@@ -27,9 +27,22 @@
 !   - 2026-11-17: indices from VoigtUtility, new forms (easifem/base#356)
 
 SUBMODULE(MaterialJacobian_Method) VoigtFormMethods
+USE GlobalData, ONLY: LGT
 USE GlobalData, ONLY: VoigtFormPlaneStress
 USE InvUtility, ONLY: Util_Inv => Inv
 USE VoigtUtility, ONLY: GetVoigtIndex_
+
+#ifdef DEBUG_VER
+USE GlobalData, ONLY: VoigtForm3D
+USE GlobalData, ONLY: VoigtFormAxisymmetric
+USE GlobalData, ONLY: VoigtFormPlaneStrain
+USE GlobalData, ONLY: VoigtFormPlaneStrainFull
+USE GlobalData, ONLY: VoigtFormPlaneStressFull
+USE GlobalData, ONLY: VoigtFormUniaxialStrain
+USE GlobalData, ONLY: VoigtFormUniaxialStrainFull
+USE VoigtUtility, ONLY: VoigtSize
+#endif
+
 IMPLICIT NONE
 
 ! In-plane and out-of-plane Voigt indices of plane stress
@@ -45,9 +58,13 @@ CONTAINS
 MODULE PROCEDURE MaterialJacobian_ReduceVoigtTangent
 INTEGER(I4B) :: indx(6), tsize
 
+#ifdef DEBUG_VER
+CALL CheckVoigtForm(voigtForm)
+#endif
+
 SELECT CASE (voigtForm)
 CASE (VoigtFormPlaneStress)
-  ans = PlaneStressTangent(C)
+  ans =PlaneStressTangent(C)
 
 CASE DEFAULT
   CALL GetVoigtIndex_(voigtForm=voigtForm, ans=indx, tsize=tsize)
@@ -61,6 +78,15 @@ END PROCEDURE MaterialJacobian_ReduceVoigtTangent
 
 MODULE PROCEDURE MaterialJacobian_ReduceVoigtTangent_
 INTEGER(I4B) :: indx(6), tsize
+
+#ifdef DEBUG_VER
+CALL CheckVoigtForm(voigtForm)
+
+tsize = VoigtSize(voigtForm)
+IF (SIZE(ans, 1) .LT. tsize .OR. SIZE(ans, 2) .LT. tsize) THEN
+  ERROR STOP "MaterialJacobian_ReduceVoigtTangent_: ans is too small"
+END IF
+#endif
 
 SELECT CASE (voigtForm)
 CASE (VoigtFormPlaneStress)
@@ -85,7 +111,12 @@ END PROCEDURE MaterialJacobian_ReduceVoigtTangent_
 ! summary: Plane stress tangent by static condensation
 !
 ! $C^{ps} = C_{ii} - C_{io} C_{oo}^{-1} C_{oi}$ with the in-plane set
-! $i = [1, 2, 4]$ and the out-of-plane set $o = [3, 5, 6]$.
+! $i = [1, 2, 4]$. The set $o$ holds the components of $[3, 5, 6]$ that
+! couple with the in-plane set, directly or through one another. The
+! others do not change the result, and their block may be singular.
+!
+! Changes:
+!   - 2026-12-11: Leave out uncoupled components (easifem/base#371)
 
 PURE FUNCTION PlaneStressTangent(C) RESULT(ans)
   REAL(DFP), INTENT(IN) :: C(6, 6)
@@ -94,12 +125,58 @@ PURE FUNCTION PlaneStressTangent(C) RESULT(ans)
   !! condensed tangent
 
   REAL(DFP) :: Coo(3, 3), invCoo(3, 3)
+  INTEGER(I4B) :: indx(3), tsize, ipass, ii, k
+  LOGICAL(LGT) :: coupled(6)
 
-  Coo = C(outPlane, outPlane)
-  CALL Util_Inv(invA=invCoo, A=Coo)
-  ans = C(inPlane, inPlane) &
-        - MATMUL(C(inPlane, outPlane), &
-                 MATMUL(invCoo, C(outPlane, inPlane)))
+  coupled = .FALSE.
+  coupled(inPlane) = .TRUE.
+
+  ! each pass can couple components through those found before
+  DO ipass = 1, SIZE(outPlane)
+    DO ii = 1, SIZE(outPlane)
+      k = outPlane(ii)
+      coupled(k) = coupled(k) .OR. ANY(coupled .AND. &
+                         (C(k, :) .NE. 0.0_DFP .OR. C(:, k) .NE. 0.0_DFP))
+    END DO
+  END DO
+
+  ans = C(inPlane, inPlane)
+
+  tsize = COUNT(coupled(outPlane))
+  IF (tsize .EQ. 0) RETURN
+
+  indx(1:tsize) = PACK(outPlane, coupled(outPlane))
+  Coo(1:tsize, 1:tsize) = C(indx(1:tsize), indx(1:tsize))
+  CALL Util_Inv(invA=invCoo(1:tsize, 1:tsize), A=Coo(1:tsize, 1:tsize))
+  ans = ans - MATMUL(C(inPlane, indx(1:tsize)), &
+                     MATMUL(invCoo(1:tsize, 1:tsize), &
+                            C(indx(1:tsize), inPlane)))
 END FUNCTION PlaneStressTangent
+
+#ifdef DEBUG_VER
+
+!----------------------------------------------------------------------------
+!                                                             CheckVoigtForm
+!----------------------------------------------------------------------------
+
+! Stops if voigtForm is not a VoigtForm* constant (easifem/base#372).
+! The callers are PURE, so it cannot call ErrorMsg.
+
+PURE SUBROUTINE CheckVoigtForm(voigtForm)
+  INTEGER(I4B), INTENT(IN) :: voigtForm
+  !! Voigt form to check
+
+  SELECT CASE (voigtForm)
+  CASE (VoigtForm3D, VoigtFormPlaneStrain, VoigtFormPlaneStress, &
+        VoigtFormAxisymmetric, VoigtFormUniaxialStrain, &
+        VoigtFormPlaneStrainFull, VoigtFormUniaxialStrainFull, &
+        VoigtFormPlaneStressFull)
+    ! valid form
+  CASE DEFAULT
+    ERROR STOP "MaterialJacobian ReduceVoigtTangent: unknown voigtForm"
+  END SELECT
+END SUBROUTINE CheckVoigtForm
+
+#endif
 
 END SUBMODULE VoigtFormMethods
