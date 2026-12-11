@@ -38,15 +38,18 @@ CONTAINS
 ! }
 
 MODULE PROCEDURE StringToUID_PolyRoll
-INTEGER(I4B), PARAMETER :: p = 53
-INTEGER(I4B), PARAMETER :: m = 1E6_DFP + 9
+! The weights are 1 to 256, and p is a prime larger than all of them, so
+! short strings do not collide. All products stay below 257 * m, which
+! fits in I4B.
+INTEGER(I4B), PARAMETER :: p = 257_I4B
+INTEGER(I4B), PARAMETER :: m = 1000009_I4B
 INTEGER(I4B) :: p_pow, ii
 
 p_pow = 1
 ans = 0
 
 DO ii = 1, LEN_TRIM(charVar)
-  ans = MOD((ans + (ICHAR(charVar(ii:ii)) - ICHAR('A') + 1) * p_pow), m)
+  ans = MOD((ans + (ICHAR(charVar(ii:ii)) + 1) * p_pow), m)
   p_pow = MOD((p_pow * p), m)
 END DO
 END PROCEDURE StringToUID_PolyRoll

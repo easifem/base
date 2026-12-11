@@ -14,8 +14,7 @@ CHARACTER(LEN=*), PARAMETER :: s1 = "AAAAAAAAAAAAAAAAAAAA"
 CHARACTER(LEN=*), PARAMETER :: s2 = "HelloWorldFromEasifemBase"
 CHARACTER(LEN=*), PARAMETER :: s3 = "ZzYyXxWwVvUuTtSsRrQqPpOoNn"
 
-! For strings of letters all the weights are positive, so the result
-! lies in [0, m).
+! All the weights are positive, so the result lies in [0, m).
 CALL OK(StringToUID(s1) .GE. 0_I4B, "s1 >= 0")
 CALL OK(StringToUID(s1) .LT. m, "s1 < m")
 CALL OK(StringToUID(s2) .GE. 0_I4B, "s2 >= 0")
@@ -34,7 +33,7 @@ FUNCTION Reference(str) RESULT(ans)
   CHARACTER(LEN=*), INTENT(IN) :: str
   INTEGER(I4B) :: ans
 
-  INTEGER(INT64), PARAMETER :: p = 53_INT64
+  INTEGER(INT64), PARAMETER :: p = 257_INT64
   INTEGER(INT64), PARAMETER :: mm = 1000009_INT64
   INTEGER(INT64) :: h, pw, w
   INTEGER(I4B) :: ii
@@ -42,7 +41,7 @@ FUNCTION Reference(str) RESULT(ans)
   h = 0_INT64
   pw = 1_INT64
   DO ii = 1, LEN_TRIM(str)
-    w = INT(ICHAR(str(ii:ii)), INT64) - INT(ICHAR('A'), INT64) + 1_INT64
+    w = INT(ICHAR(str(ii:ii)), INT64) + 1_INT64
     h = MOD(h + w * pw, mm)
     pw = MOD(pw * p, mm)
   END DO

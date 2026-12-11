@@ -56,20 +56,16 @@ PUBLIC :: StringToUID
 ! - The function reads the first `LEN_TRIM(charVar)` characters. It skips
 !   trailing blanks. Leading blanks count as part of the string.
 ! - An empty string, or a string of blanks, gives 0.
-! - The weight of a character `c` is `ICHAR(c) - ICHAR('A') + 1`. Thus
-!   `A` to `Z` have the weights 1 to 26, and `a` to `z` have the weights
-!   33 to 58.
-! - Characters with a code below `ICHAR('A')` have a zero or negative
-!   weight. Digits, `*`, `-` and blank are examples.
-! - For a string of letters, the result is in the range $[0, m)$.
+! - The weight of a character `c` is `ICHAR(c) + 1`. All weights are in the
+!   range 1 to 256.
+! - The result is never negative. It is in the range $[0, m)$.
+! - Two different strings of at most two characters never collide.
 !
-! @note
-! `MOD` keeps the sign of its first argument. The result is therefore
-! negative for some strings, for example `x**2`.
-! @endnote
-!
-! The parameters are $p = 53$ and $m = 1000009$.
+! The parameters are $p = 257$ and $m = 1000009$.
 ! For more details, see https://cp-algorithms.com/string/string-hashing.html
+!
+! Changes:
+!   - 2026-12-12: Changed the weights and the base. All values are new.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - hash of `charVar`
@@ -80,9 +76,6 @@ PUBLIC :: StringToUID
 !
 !   $$\mathrm{ans} \equiv \sum_{i=1}^{n} c_i\, p^{\,i-1} \pmod{m}$$
 !
-!   The result lies in $(-m, m)$. Strings of letters give the remainder in
-!   $[0, m)$. Other strings can give this remainder minus $m$.
-!
 !   The function adds the terms one by one. It takes the remainder after
 !   each addition, so no integer overflow occurs.
 !
@@ -92,6 +85,7 @@ PUBLIC :: StringToUID
 ! - [test 2](|base|Utility/examples/StringToUID_test_2.F90)
 ! - [test 3](|base|Utility/examples/StringToUID_test_3.F90)
 ! - [test 4](|base|Utility/examples/StringToUID_test_4.F90)
+! - [test 5](|base|Utility/examples/StringToUID_test_5.F90)
 
 INTERFACE StringToUID
   MODULE PURE FUNCTION StringToUID_PolyRoll(charVar) RESULT(Ans)
