@@ -75,6 +75,22 @@ BLOCK
           "opt=2: second diagonal block is K")
 END BLOCK
 
+! Test 4: DiffusionMatrix with matrix c1, scalar c2 and opt = 2
+BLOCK
+  REAL(DFP), ALLOCATABLE :: K(:, :)
+
+  K = DiffusionMatrix(test=elemsd, trial=elemsd, c1=Bvar, c2=rhovar, &
+                      c1rank=Matrix, c2rank=Scalar, opt=2)
+  CALL OK(SIZE(K, 1) .EQ. 8 .AND. SIZE(K, 2) .EQ. 8, &
+          "matrix, scalar, opt=2: SHAPE of K is [8, 8]")
+  CALL OK(MAXVAL(ABS(K(1:4, 1:4) - Kref)) .LE. tol .AND. &
+          MAXVAL(ABS(K(5:8, 5:8) - Kref)) .LE. tol, &
+          "matrix, scalar, opt=2: both diagonal blocks are K")
+  CALL OK(MAXVAL(ABS(K(1:4, 5:8))) .LE. tol .AND. &
+          MAXVAL(ABS(K(5:8, 1:4))) .LE. tol, &
+          "matrix, scalar, opt=2: off-diagonal blocks are zero")
+END BLOCK
+
 CONTAINS
 
 ! Linear box element [0,h1]x[0,h2] with 2-point Gauss rule

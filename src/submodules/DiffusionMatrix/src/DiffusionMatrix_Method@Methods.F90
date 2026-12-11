@@ -437,20 +437,21 @@ END PROCEDURE DiffusionMatrix6_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE DiffusionMatrix_7
-REAL(DFP), ALLOCATABLE :: realval(:)
-REAL(DFP), ALLOCATABLE :: kbar(:, :, :)
-INTEGER(I4B) :: ii
+INTEGER(I4B) :: nrow, ncol
+LOGICAL(LGT) :: isok
 
-CALL GetInterpolation(obj=trial, ans=realval, val=c1)
-CALL GetInterpolation(obj=trial, ans=kbar, val=c2)
-realval = realval * trial%js * trial%ws * trial%thickness
-DO ii = 1, SIZE(realval)
-  ans = ans + realval(ii) * MATMUL(&
-      & MATMUL(test%dNdXt(:, :, ii), kbar(:, :, ii)), &
-      & TRANSPOSE(trial%dNdXt(:, :, ii)))
-END DO
-IF (PRESENT(opt)) CALL MakeDiagonalCopies(ans, opt)
-DEALLOCATE (realval, kbar)
+nrow = test%nns
+ncol = trial%nns
+isok = PRESENT(opt)
+IF (isok) THEN
+  nrow = nrow * opt
+  ncol = ncol * opt
+END IF
+
+CALL Reallocate(ans, nrow, ncol)
+CALL DiffusionMatrix_(test=test, trial=trial, c1=c1, c2=c2, &
+                      c1rank=c1rank, c2rank=c2rank, opt=opt, &
+                      ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE DiffusionMatrix_7
 
 !----------------------------------------------------------------------------
