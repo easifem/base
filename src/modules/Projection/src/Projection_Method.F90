@@ -26,8 +26,10 @@
 ! They cover functions of space and functions of space and time.
 
 MODULE Projection_Method
-USE GlobalData, ONLY: DFP, I4B, LGT
 USE BaseType, ONLY: ElemShapeData_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 
 IMPLICIT NONE
 
@@ -65,12 +67,15 @@ PUBLIC :: GetL2ProjectionDOFValueFromQuadrature
 !
 ! Changes:
 !   - 2026-12-11: Debug builds check the array sizes and the LU status
+!   - 2026-12-11: The input arguments are `INTENT(IN)`
 !
 ! Examples
 !
 ! - [test 1](|base|Projection/examples/GetL2ProjectionDOFValueFromQuadrature_test_1.F90)
 ! - [test 5](|base|Projection/examples/GetL2ProjectionDOFValueFromQuadrature_test_5.F90)
 !   with a singular mass matrix and with small arrays
+! - [test 6](|base|Projection/examples/GetL2ProjectionDOFValueFromQuadrature_test_6.F90)
+!   with an expression for `func`
 !
 ! See also: [[obj_GetL2ProjectionDOFValueFromQuadrature2]],
 ! [[obj_GetL2ProjectionDOFValueFromQuadrature3]]
@@ -78,10 +83,10 @@ PUBLIC :: GetL2ProjectionDOFValueFromQuadrature
 INTERFACE
   MODULE SUBROUTINE obj_GetL2ProjectionDOFValueFromQuadrature1( &
     elemsd, func, ans, tsize, massMat, ipiv, skipVertices, tVertices)
-    TYPE(ElemShapeData_), INTENT(INOUT) :: elemsd
+    TYPE(ElemShapeData_), INTENT(IN) :: elemsd
     !! shape function data of the element, with `elemsd%nips`
     !! quadrature points and `elemsd%nns` shape functions
-    REAL(DFP), INTENT(INOUT) :: func(:)
+    REAL(DFP), INTENT(IN) :: func(:)
     !! values of the function at the quadrature points,
     !! size at least `elemsd%nips`
     REAL(DFP), INTENT(INOUT) :: ans(:)
@@ -137,10 +142,13 @@ END INTERFACE GetL2ProjectionDOFValueFromQuadrature
 !
 ! Changes:
 !   - 2026-12-11: Debug builds check the array sizes and the LU status
+!   - 2026-12-11: The input arguments are `INTENT(IN)`
 !
 ! Examples
 !
 ! - [test 2](|base|Projection/examples/GetL2ProjectionDOFValueFromQuadrature_test_2.F90)
+! - [test 6](|base|Projection/examples/GetL2ProjectionDOFValueFromQuadrature_test_6.F90)
+!   with an expression for `func`
 !
 ! See also: [[obj_GetL2ProjectionDOFValueFromQuadrature1]],
 ! [[obj_GetL2ProjectionDOFValueFromQuadrature4]]
@@ -149,10 +157,10 @@ INTERFACE
   MODULE SUBROUTINE obj_GetL2ProjectionDOFValueFromQuadrature2( &
     elemsd, timeElemsd, func, ans, tsize, massMat, ipiv, &
     skipVertices, tSpaceVertices, tTimeVertices)
-    TYPE(ElemShapeData_), INTENT(INOUT) :: elemsd, timeElemsd
+    TYPE(ElemShapeData_), INTENT(IN) :: elemsd, timeElemsd
     !! `elemsd` is the shape function data of the space element.
     !! `timeElemsd` is the shape function data of the time element.
-    REAL(DFP), INTENT(INOUT) :: func(:, :)
+    REAL(DFP), INTENT(IN) :: func(:, :)
     !! values of the function at the quadrature points.
     !! Row `i` is the `i`-th space quadrature point.
     !! Column `j` is the `j`-th time quadrature point.
@@ -206,6 +214,7 @@ END INTERFACE GetL2ProjectionDOFValueFromQuadrature
 !
 ! Changes:
 !   - 2026-12-11: Debug builds check the array sizes and the LU status
+!   - 2026-12-11: The input arguments are `INTENT(IN)`
 !
 ! Examples
 !
@@ -216,7 +225,7 @@ END INTERFACE GetL2ProjectionDOFValueFromQuadrature
 INTERFACE
   MODULE SUBROUTINE obj_GetL2ProjectionDOFValueFromQuadrature3( &
     elemsd, ans, tsize, massMat, ipiv, skipVertices, tVertices)
-    TYPE(ElemShapeData_), INTENT(INOUT) :: elemsd
+    TYPE(ElemShapeData_), INTENT(IN) :: elemsd
     !! shape function data of the element, with `elemsd%nips`
     !! quadrature points and `elemsd%nns` shape functions
     REAL(DFP), INTENT(INOUT) :: ans(:)
@@ -262,6 +271,7 @@ END INTERFACE GetL2ProjectionDOFValueFromQuadrature
 !
 ! Changes:
 !   - 2026-12-11: Debug builds check the array sizes and the LU status
+!   - 2026-12-11: The input arguments are `INTENT(IN)`
 !
 ! Examples
 !
@@ -273,7 +283,7 @@ INTERFACE
   MODULE SUBROUTINE obj_GetL2ProjectionDOFValueFromQuadrature4( &
     elemsd, timeElemsd, ans, tsize, massMat, ipiv, &
     skipVertices, tSpaceVertices, tTimeVertices)
-    TYPE(ElemShapeData_), INTENT(INOUT) :: elemsd, timeElemsd
+    TYPE(ElemShapeData_), INTENT(IN) :: elemsd, timeElemsd
     !! `elemsd` is the shape function data of the space element.
     !! `timeElemsd` is the shape function data of the time element.
     REAL(DFP), INTENT(INOUT) :: ans(:)

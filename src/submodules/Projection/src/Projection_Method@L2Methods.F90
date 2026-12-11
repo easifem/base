@@ -17,13 +17,13 @@
 !
 
 SUBMODULE(Projection_Method) L2Methods
-USE BaseType, ONLY: math => TypeMathOpt
-USE InputUtility, ONLY: Input
+#ifdef DEBUG_VER
 USE Display_Method, ONLY: ToString
-USE Display_Method, ONLY: Display
-USE MassMatrix_Method, ONLY: MassMatrix_
+#endif
 USE ForceVector_Method, ONLY: ForceVector_
-USE Lapack_Method, ONLY: GetLU, LUSolve, GetInvMat
+USE Lapack_Method, ONLY: GetLU
+USE Lapack_Method, ONLY: LUSolve
+USE MassMatrix_Method, ONLY: MassMatrix_
 
 IMPLICIT NONE
 
@@ -39,7 +39,8 @@ CONTAINS
 
 MODULE PROCEDURE obj_GetL2ProjectionDOFValueFromQuadrature1
 #ifdef DEBUG_VER
-CHARACTER(*), PARAMETER :: myName = "obj_GetFacetDOFValueFromQuadrature1()"
+CHARACTER(*), PARAMETER :: myName = &
+                           "obj_GetL2ProjectionDOFValueFromQuadrature1()"
 LOGICAL(LGT) :: isok
 INTEGER(I4B) :: n1
 #endif
@@ -99,7 +100,8 @@ END PROCEDURE obj_GetL2ProjectionDOFValueFromQuadrature1
 
 MODULE PROCEDURE obj_GetL2ProjectionDOFValueFromQuadrature2
 #ifdef DEBUG_VER
-CHARACTER(*), PARAMETER :: myName = "obj_GetFacetDOFValueFromQuadrature2()"
+CHARACTER(*), PARAMETER :: myName = &
+                           "obj_GetL2ProjectionDOFValueFromQuadrature2()"
 LOGICAL(LGT) :: isok
 INTEGER(I4B) :: n1
 #endif
@@ -179,7 +181,8 @@ END PROCEDURE obj_GetL2ProjectionDOFValueFromQuadrature2
 
 MODULE PROCEDURE obj_GetL2ProjectionDOFValueFromQuadrature3
 #ifdef DEBUG_VER
-CHARACTER(*), PARAMETER :: myName = "obj_GetFacetDOFValueFromQuadrature3()"
+CHARACTER(*), PARAMETER :: myName = &
+                           "obj_GetL2ProjectionDOFValueFromQuadrature3()"
 LOGICAL(LGT) :: isok
 INTEGER(I4B) :: n1
 #endif
@@ -232,7 +235,8 @@ END PROCEDURE obj_GetL2ProjectionDOFValueFromQuadrature3
 
 MODULE PROCEDURE obj_GetL2ProjectionDOFValueFromQuadrature4
 #ifdef DEBUG_VER
-CHARACTER(*), PARAMETER :: myName = "obj_GetFacetDOFValueFromQuadrature4()"
+CHARACTER(*), PARAMETER :: myName = &
+                           "obj_GetL2ProjectionDOFValueFromQuadrature4()"
 LOGICAL(LGT) :: isok
 INTEGER(I4B) :: n1
 #endif
