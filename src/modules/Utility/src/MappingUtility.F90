@@ -447,12 +447,20 @@ END INTERFACE FromUnitTriangle2Triangle
 ! The routine writes `ans(1:nrow, 1:ncol)`, with `nrow = SIZE(x1)` and
 ! `ncol = SIZE(xin, 2)`. Other entries of `ans` stay unchanged.
 !
+! @note
+! Pass a copy of the points if `xin` is a part of `ans`. The routine
+! reads each point before it writes the point. But the Fortran standard
+! does not allow the two arguments to share memory.
+! @endnote
+!
 ! Formula:
 !   $$ x = x_1 + (x_2 - x_1)\,\xi + (x_3 - x_1)\,\eta $$
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FromUnitTriangle2Triangle__test_1.F90)
+! - [test 2](|base|Utility/examples/FromUnitTriangle2Triangle__test_2.F90)
+!   `xin` and `ans` share memory
 !
 ! See also: [[FromUnitTriangle2Triangle]]
 
@@ -1280,6 +1288,12 @@ END INTERFACE FromBiUnitQuadrangle2UnitTriangle
 ! The same happens if `to` is "TRIANGLE" and one of `x1`, `x2` and
 ! `x3` is missing.
 !
+! @note
+! Pass a copy of the points if `xin` is a part of `ans`. The routine
+! reads each point before it writes the point. But the Fortran standard
+! does not allow the two arguments to share memory.
+! @endnote
+!
 ! Formula:
 !   $$ \text{B to U: } \frac{1 + \mathbf{x}}{2}, \quad
 !      \text{U to B: } 2\mathbf{x} - 1, \quad
@@ -1290,6 +1304,8 @@ END INTERFACE FromBiUnitQuadrangle2UnitTriangle
 !
 ! - [test 1](|base|Utility/examples/FromTriangle2Triangle__test_1.F90)
 ! - [test 2](|base|Utility/examples/FromTriangle2Triangle__test_2.F90)
+! - [test 3](|base|Utility/examples/FromTriangle2Triangle__test_3.F90)
+!   `xin` and `ans` share memory
 
 INTERFACE
   MODULE PURE SUBROUTINE FromTriangle2Triangle_(xin, ans, nrow, ncol, &

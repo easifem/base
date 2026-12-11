@@ -168,14 +168,17 @@ END PROCEDURE FromUnitTriangle2Triangle1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromUnitTriangle2Triangle1_
-INTEGER(I4B) :: ii, jj
+INTEGER(I4B) :: jj
+REAL(DFP) :: xi, eta
 
 nrow = SIZE(x1)
 ncol = SIZE(xin, 2)
 
-DO CONCURRENT(jj=1:ncol, ii=1:nrow)
-  ans(ii, jj) = x1(ii) + (x2(ii) - x1(ii)) * xin(1, jj) &
-                + (x3(ii) - x1(ii)) * xin(2, jj)
+! read the point before ans is written, callers can map in place
+DO jj = 1, ncol
+  xi = xin(1, jj)
+  eta = xin(2, jj)
+  ans(1:nrow, jj) = x1 + (x2 - x1) * xi + (x3 - x1) * eta
 END DO
 END PROCEDURE FromUnitTriangle2Triangle1_
 
@@ -559,6 +562,7 @@ END PROCEDURE BarycentricCoordTriangle_
 MODULE PROCEDURE FromTriangle2Triangle_
 CHARACTER(2) :: acase
 INTEGER(I4B) :: ii, jj
+REAL(DFP) :: xi, eta
 LOGICAL(LGT) :: isok
 
 ncol = SIZE(xin, 2)
@@ -599,9 +603,11 @@ CASE ("UT")
 
   nrow = SIZE(x1)
 
-  DO CONCURRENT(ii=1:nrow, jj=1:ncol)
-    ans(ii, jj) = x1(ii) + (x2(ii) - x1(ii)) * xin(1, jj) &
-                  + (x3(ii) - x1(ii)) * xin(2, jj)
+  ! read the point before ans is written, callers can map in place
+  DO jj = 1, ncol
+    xi = xin(1, jj)
+    eta = xin(2, jj)
+    ans(1:nrow, jj) = x1 + (x2 - x1) * xi + (x3 - x1) * eta
   END DO
 
 CASE ("BT")
@@ -615,10 +621,11 @@ CASE ("BT")
   nrow = SIZE(x1)
 
   ! the unit coordinates are (1 + xin) / 2
-  DO CONCURRENT(ii=1:nrow, jj=1:ncol)
-    ans(ii, jj) = x1(ii) &
-                  + (x2(ii) - x1(ii)) * math%half * (math%one + xin(1, jj)) &
-                  + (x3(ii) - x1(ii)) * math%half * (math%one + xin(2, jj))
+  ! read the point before ans is written, callers can map in place
+  DO jj = 1, ncol
+    xi = math%half * (math%one + xin(1, jj))
+    eta = math%half * (math%one + xin(2, jj))
+    ans(1:nrow, jj) = x1 + (x2 - x1) * xi + (x3 - x1) * eta
   END DO
 
 CASE DEFAULT
