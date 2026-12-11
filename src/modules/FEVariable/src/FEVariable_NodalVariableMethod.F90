@@ -91,9 +91,9 @@ INTERFACE NodalVariable
     !! nodal variable
     REAL(DFP), INTENT(IN) :: val
     !! constant value
-    CLASS(FEVariableScalar_), INTENT(IN) :: rank
+    TYPE(FEVariableScalar_), INTENT(IN) :: rank
     !! use `TypeFEVariableScalar`
-    CLASS(FEVariableConstant_), INTENT(IN) :: vartype
+    TYPE(FEVariableConstant_), INTENT(IN) :: vartype
     !! use `TypeFEVariableConstant`
   END FUNCTION Nodal_Scalar_Constant
 END INTERFACE NodalVariable
