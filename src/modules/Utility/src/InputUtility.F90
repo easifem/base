@@ -191,9 +191,13 @@ END INTERFACE Input
 ! `INT32` and `INT64`. The result has the kind and size of `default`.
 !
 ! @warning
-! `option` must have the same size as `default`. The routine does not
-! check this, so a different size gives an undefined result.
+! `option` must have the same size as `default`. A debug build checks this
+! and stops the program with `ERROR STOP`. A release build does not check
+! it, so a different size gives an undefined result.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: A debug build checks the size of `option`
 !
 ! Returns:
 !   ans : INTEGER, rank 1 - `option` or `default`
@@ -263,9 +267,13 @@ END INTERFACE Input
 ! The result has the kind and size of `default`.
 !
 ! @warning
-! `option` must have the same size as `default`. The routine does not
-! check this, so a different size gives an undefined result.
+! `option` must have the same size as `default`. A debug build checks this
+! and stops the program with `ERROR STOP`. A release build does not check
+! it, so a different size gives an undefined result.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: A debug build checks the size of `option`
 !
 ! Returns:
 !   ans : REAL, rank 1 - `option` or `default`
@@ -318,9 +326,13 @@ END INTERFACE Input
 ! kind and shape of `default`.
 !
 ! @warning
-! `option` must have the same shape as `default`. The routine does not
-! check this, so a different shape gives an undefined result.
+! `option` must have the same shape as `default`. A debug build checks
+! this and stops the program with `ERROR STOP`. A release build does not
+! check it, so a different shape gives an undefined result.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: A debug build checks the shape of `option`
 !
 ! Returns:
 !   ans : INTEGER, rank 2 - `option` or `default`
@@ -391,9 +403,13 @@ END INTERFACE Input
 ! `default`.
 !
 ! @warning
-! `option` must have the same shape as `default`. The routine does not
-! check this, so a different shape gives an undefined result.
+! `option` must have the same shape as `default`. A debug build checks
+! this and stops the program with `ERROR STOP`. A release build does not
+! check it, so a different shape gives an undefined result.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: A debug build checks the shape of `option`
 !
 ! Returns:
 !   ans : REAL, rank 2 - `option` or `default`
@@ -542,9 +558,13 @@ END INTERFACE Input
 ! The result has the size of `default`.
 !
 ! @warning
-! `option` must have the same size as `default`. The routine does not
-! check this, so a different size gives an undefined result.
+! `option` must have the same size as `default`. A debug build checks this
+! and stops the program with `ERROR STOP`. A release build does not check
+! it, so a different size gives an undefined result.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: A debug build checks the size of `option`
 !
 ! Returns:
 !   ans : LOGICAL(LGT), rank 1 - `option` or `default`
@@ -586,9 +606,13 @@ END INTERFACE Input
 ! A matrix is a rank 2 array. The result has the shape of `default`.
 !
 ! @warning
-! `option` must have the same shape as `default`. The routine does not
-! check this, so a different shape gives an undefined result.
+! `option` must have the same shape as `default`. A debug build checks
+! this and stops the program with `ERROR STOP`. A release build does not
+! check it, so a different shape gives an undefined result.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: A debug build checks the shape of `option`
 !
 ! Returns:
 !   ans : LOGICAL(LGT), rank 2 - `option` or `default`

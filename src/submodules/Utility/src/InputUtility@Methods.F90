@@ -56,16 +56,16 @@ END PROCEDURE input_Real64
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE input_Int8Vec
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_Int8Vec
 MODULE PROCEDURE input_Int16Vec
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_Int16Vec
 MODULE PROCEDURE input_Int32Vec
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_Int32Vec
 MODULE PROCEDURE input_Int64Vec
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_Int64Vec
 
 !----------------------------------------------------------------------------
@@ -73,10 +73,10 @@ END PROCEDURE input_Int64Vec
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE input_Real32vec
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_Real32vec
 MODULE PROCEDURE input_Real64vec
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_Real64vec
 
 !----------------------------------------------------------------------------
@@ -84,16 +84,16 @@ END PROCEDURE input_Real64vec
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE input_Int8Array
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_Int8Array
 MODULE PROCEDURE input_Int16Array
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_Int16Array
 MODULE PROCEDURE input_Int32Array
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_Int32Array
 MODULE PROCEDURE input_Int64Array
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_Int64Array
 
 !----------------------------------------------------------------------------
@@ -101,10 +101,10 @@ END PROCEDURE input_Int64Array
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE input_Real32Array
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_Real32Array
 MODULE PROCEDURE input_Real64Array
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_Real64Array
 
 !----------------------------------------------------------------------------
@@ -132,7 +132,7 @@ END PROCEDURE input_logical
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE input_logicalvec
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_logicalvec
 
 !----------------------------------------------------------------------------
@@ -140,7 +140,7 @@ END PROCEDURE input_logicalvec
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE input_logicalArray
-#include "./Input/Input1.inc"
+#include "./Input/Input2.inc"
 END PROCEDURE input_logicalArray
 
 !----------------------------------------------------------------------------
