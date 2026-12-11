@@ -25,8 +25,9 @@
 ! The methods count the multi-indices and list them.
 
 MODULE MultiIndices_Method
-USE GlobalData
-USE BaseType
+USE BaseType, ONLY: MultiIndices_
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: Initiate
