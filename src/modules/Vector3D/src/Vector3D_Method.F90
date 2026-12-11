@@ -248,14 +248,17 @@ PUBLIC :: DEALLOCATE
 ! components to zero.
 ! If `Val` has more than three entries, the routine uses only the first
 ! three.
+! It also sets the total dimension to 1.
 !
 ! Changes:
 !   - 2026-12-11: An empty `Val` gives the zero vector
+!   - 2026-12-11: Sets the total dimension to 1
 !
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Initiate_test_1.F90)
 ! - [test 3](|base|Vector3D/examples/Initiate_test_3.F90)
+! - [test 4](|base|Vector3D/examples/Initiate_test_4.F90)
 !
 ! See also: [[Vector3D_Method:initiate_obj_from_obj]]
 
@@ -277,11 +280,15 @@ END INTERFACE
 ! summary: Initiates a [[Vector3D_]] from another [[Vector3D_]]
 !
 ! This routine copies the three components of `Anotherobj` into `obj`.
-! It does not copy the total dimension.
+! It also copies the total dimension.
+!
+! Changes:
+!   - 2026-12-11: Copies the total dimension
 !
 ! Examples
 !
 ! - [test 2](|base|Vector3D/examples/Initiate_test_2.F90)
+! - [test 4](|base|Vector3D/examples/Initiate_test_4.F90)
 !
 ! See also: [[Vector3D_Method:initiate_obj_from_val]]
 
@@ -328,11 +335,15 @@ PUBLIC :: Initiate
 !
 ! `COPY(obj, Anotherobj)` copies the three components of `Anotherobj`
 ! into `obj`.
-! It does not copy the total dimension.
+! It also copies the total dimension.
+!
+! Changes:
+!   - 2026-12-11: Copies the total dimension
 !
 ! Examples
 !
 ! - [test 2](|base|Vector3D/examples/Initiate_test_2.F90)
+! - [test 4](|base|Vector3D/examples/Initiate_test_4.F90)
 !
 ! See also: [[Vector3D_Method:initiate_obj_from_obj]]
 
@@ -355,9 +366,16 @@ PUBLIC :: COPY
 ! - `obj = Anotherobj` copies another [[Vector3D_]].
 ! - `obj = Val` sets the components from a real vector.
 !
+! The first form copies the total dimension.
+! The second form sets it to 1.
+!
+! Changes:
+!   - 2026-12-11: The assignment also sets the total dimension
+!
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Assignment_test_1.F90)
+! - [test 4](|base|Vector3D/examples/Initiate_test_4.F90)
 !
 ! See also: [[Vector3D_Method:initiate_obj_from_obj]],
 ! [[Vector3D_Method:initiate_obj_from_val]]
@@ -446,14 +464,19 @@ END INTERFACE
 !
 ! This function allocates a new [[Vector3D_]] and returns a pointer to it.
 ! It copies the three components of `obj` into the new vector.
+! It also copies the total dimension.
 !
 ! @note
 ! The caller owns the pointer and must deallocate it.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-11: Copies the total dimension
+!
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Vector3D_Pointer_test_1.F90)
+! - [test 4](|base|Vector3D/examples/Initiate_test_4.F90)
 !
 ! See also: [[Vector3D_Method:Constructor_1]]
 

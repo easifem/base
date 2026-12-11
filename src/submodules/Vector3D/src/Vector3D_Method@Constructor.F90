@@ -86,6 +86,7 @@ MODULE PROCEDURE initiate_obj_from_val
   n = MIN(SIZE(Val), 3)
   obj%Val(1:n) = Val(1:n)
   obj%Val(n + 1:3) = 0.0_DFP
+  CALL setTotalDimension(obj, 1_I4B)
 END PROCEDURE initiate_obj_from_val
 
 !----------------------------------------------------------------------------
@@ -94,6 +95,7 @@ END PROCEDURE initiate_obj_from_val
 
 MODULE PROCEDURE initiate_obj_from_obj
   obj%Val = Anotherobj%Val
+  obj%tDimension = Anotherobj%tDimension
 END PROCEDURE initiate_obj_from_obj
 
 !----------------------------------------------------------------------------
