@@ -15,7 +15,6 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 SUBMODULE(ApproxUtility) Methods
-USE BaseType, ONLY: math => TypeMathOpt
 USE GlobalData, ONLY: ZeroReal32
 USE GlobalData, ONLY: ZeroReal64
 IMPLICIT NONE
@@ -550,26 +549,59 @@ END SUBROUTINE GetRealBounds
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE isNumeric
-INTEGER(I4B) :: i, val, tsize
-
-tsize = LEN(char_str)
-
-IF (tsize < 1) THEN
-  bool = math%no
-  RETURN
-END IF
+INTEGER(I4B) :: pos, last, n, total
 
 bool = .FALSE.
-char_loop: DO i = 1, tsize
-  ! 0-9 are represented by ASCII codes 48-57
-  val = IACHAR(char_str(i:i))
-  bool = (val > 47 .AND. val < 58)
-  IF (.NOT. bool) THEN
-    ! If any character isn't between those codes, it isn't an integer
-    EXIT char_loop
-  END IF
-END DO char_loop
+
+pos = VERIFY(char_str, " ")
+IF (pos .EQ. 0_I4B) RETURN
+last = VERIFY(char_str, " ", BACK=.TRUE.)
+
+! Sign and digits before the decimal point
+IF (SCAN(char_str(pos:pos), "+-") .NE. 0) pos = pos + 1
+total = CountDigits(char_str(pos:last))
+pos = pos + total
+
+! Decimal point and digits after it
+IF (INDEX(char_str(pos:last), ".") .EQ. 1) THEN
+  pos = pos + 1
+  n = CountDigits(char_str(pos:last))
+  pos = pos + n
+  total = total + n
+END IF
+
+IF (total .EQ. 0_I4B) RETURN
+
+bool = pos .GT. last
+IF (bool) RETURN
+
+! Exponent
+IF (SCAN(char_str(pos:pos), "eEdD") .EQ. 0) RETURN
+pos = pos + 1
+IF (SCAN(char_str(pos:last), "+-") .EQ. 1) pos = pos + 1
+n = CountDigits(char_str(pos:last))
+bool = (n .GT. 0_I4B) .AND. (pos + n .GT. last)
 END PROCEDURE isNumeric
+
+!----------------------------------------------------------------------------
+!                                                               CountDigits
+!----------------------------------------------------------------------------
+
+! Returns the number of digits at the start of a string.
+
+PURE FUNCTION CountDigits(c) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: c
+  !! string to check
+  INTEGER(I4B) :: ans
+  !! number of digits before the first character that is not a digit
+
+  ans = VERIFY(c, "0123456789")
+  IF (ans .EQ. 0_I4B) THEN
+    ans = LEN(c)
+  ELSE
+    ans = ans - 1_I4B
+  END IF
+END FUNCTION CountDigits
 
 !----------------------------------------------------------------------------
 !

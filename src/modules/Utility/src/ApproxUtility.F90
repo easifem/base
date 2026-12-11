@@ -914,33 +914,45 @@ END INTERFACE CharToNumber
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Returns true if a string holds only the digits 0 to 9
+! summary: Returns true if a string holds an integer or a real number
 !
-! This function checks each character of `char_str`.
-! The result is `.TRUE.` when every character is a digit from 0 to 9.
-! An empty string gives `.FALSE.`.
+! This function checks that `char_str` is a number such as `"12"`, `"-3"`,
+! `"1.2"` or `"2.5E+02"`.
+! The number has at least one digit.
+! It can have a sign, a decimal point and an exponent.
+! The exponent letter is `E` or `D`, in upper or lower case.
+!
+! The string may have leading or trailing blanks.
+! An empty or blank string gives `.FALSE.`.
+! The function is elemental.
 !
 ! @note
-! Only digits count as numeric. A sign, a decimal point, an exponent
-! or a blank makes the result `.FALSE.`. For example, `"1.2"` and
-! `"-3"` are not numeric.
+! The function does not check the range of a number. It also accepts a
+! real number, which [[CharToNumber]] cannot store in an integer. The
+! argument `stat` of [[CharToNumber]] reports both cases.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: Accepts blanks at both ends, a sign, a decimal point and
+!     an exponent. It is also elemental.
+!
 ! Returns:
-!   bool : LOGICAL - `.TRUE.` if `char_str` is a non-empty digit string
+!   bool : LOGICAL - `.TRUE.` if `char_str` holds a number
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/IsNumeric_test_1.F90)
+! - [test 2](|base|Utility/examples/IsNumeric_test_2.F90)
+!   with signs, decimal points, exponents and blanks
 !
 ! See also: [[CharToNumber]]
 
 INTERFACE
-  MODULE PURE FUNCTION isNumeric(char_str) RESULT(bool)
+  MODULE PURE ELEMENTAL FUNCTION isNumeric(char_str) RESULT(bool)
     CHARACTER(*), INTENT(IN) :: char_str
     !! string to check
     LOGICAL(LGT) :: bool
-    !! `.TRUE.` if `char_str` holds only digits
+    !! `.TRUE.` if `char_str` holds a number
   END FUNCTION isNumeric
 END INTERFACE
 
