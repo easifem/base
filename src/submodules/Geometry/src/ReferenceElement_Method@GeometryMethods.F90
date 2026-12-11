@@ -766,6 +766,8 @@ END PROCEDURE Measure_Simplex
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Element_Quality
+  INTEGER(I4B) :: topo
+
   SELECT TYPE (refelem)
   CLASS IS (ReferencePoint_)
     ans = Point_quality(refelem, xij, measure)
@@ -783,6 +785,29 @@ MODULE PROCEDURE Element_Quality
     ans = Hexahedron_quality(refelem, xij, measure)
   CLASS IS (ReferencePyramid_)
     ans = Pyramid_quality(refelem, xij, measure)
+  CLASS DEFAULT
+    topo = refelem_ElementTopology1(refelem%name)
+
+    SELECT CASE (topo)
+    CASE (TypeElemNameOpt%line)
+      ans = Line_quality(refelem, xij, measure)
+    CASE (TypeElemNameOpt%triangle)
+      ans = Triangle_quality(refelem, xij, measure)
+    CASE (TypeElemNameOpt%quadrangle)
+      ans = Quadrangle_quality(refelem, xij, measure)
+    CASE (TypeElemNameOpt%tetrahedron)
+      ans = Tetrahedron_quality(refelem, xij, measure)
+    CASE (TypeElemNameOpt%hexahedron)
+      ans = Hexahedron_quality(refelem, xij, measure)
+    CASE (TypeElemNameOpt%prism)
+      ans = Prism_quality(refelem, xij, measure)
+    CASE (TypeElemNameOpt%pyramid)
+      ans = Pyramid_quality(refelem, xij, measure)
+    CASE DEFAULT
+      ! A point or an unknown element. Point_quality is also 0, but it
+      ! needs a ReferencePoint_.
+      ans = 0.0_DFP
+    END SELECT
   END SELECT
 END PROCEDURE Element_Quality
 

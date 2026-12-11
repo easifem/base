@@ -2348,14 +2348,13 @@ END INTERFACE MeasureSimplex
 ! This function returns the quality measure `measure` of the element
 ! with vertex coordinates `xij`.
 ! The type of `refelem` selects the formula.
+! If `refelem` is a plain `ReferenceElement_`, its `name` selects the
+! formula.
 !
 ! Use a member of `QualityMeasure`, for example `area`, `edgeRatio`
 ! or `radiusRatio`.
 !
-! @note
-! If `refelem` is not one of the supported element shapes, `ans` is
-! not set.
-! @endnote
+! It returns 0 if `refelem` is not one of the supported element shapes.
 !
 ! Returns:
 !   ans : REAL(DFP) - value of the quality measure
@@ -2363,6 +2362,7 @@ END INTERFACE MeasureSimplex
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/ElementQuality_test_1.F90)
+! - [test 2](|base|Geometry/examples/ElementQuality_test_2.F90)
 !
 ! See also: [[MeasureSimplex]]
 
