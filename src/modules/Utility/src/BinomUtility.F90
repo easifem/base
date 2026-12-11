@@ -61,16 +61,13 @@ PUBLIC :: Binom
 ! Each pair of integer kind and real kind has its own procedure.
 !
 ! @note
-! `k` must not be negative.
-! A negative `k` never reaches the end of the recursion.
-! @endnote
-!
-! @note
+! If `k` is negative, the result is 0.
 ! If `k` is greater than `n`, and `n` is not negative, the result is 0.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: Small results are exact integers.
+!   - 2026-12-11: The result is 0 for negative `k`.
 !
 ! Returns:
 !   ans : REAL32 or REAL64 - the binomial coefficient
@@ -86,90 +83,92 @@ PUBLIC :: Binom
 !   checks known values and identities
 ! - [test 3](|base|Utility/examples/Binom_test_3.F90)
 !   checks that the result is an exact integer
+! - [test 4](|base|Utility/examples/Binom_test_4.F90)
+!   shows negative `k`
 
 INTERFACE Binom
-  MODULE RECURSIVE PURE FUNCTION Real32_Binom_Int8(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION Real32_Binom_Int8(n, k, kind) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT8), INTENT(IN) :: k
-    !! number of chosen items, `k >= 0`
+    !! number of chosen items
     REAL(REAL32), INTENT(IN) :: kind
     !! selects the real kind of the result, its value is not used
     REAL(REAL32) :: ans
     !! binomial coefficient
   END FUNCTION Real32_Binom_Int8
 
-  MODULE RECURSIVE PURE FUNCTION Real32_Binom_Int16(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION Real32_Binom_Int16(n, k, kind) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT16), INTENT(IN) :: k
-    !! number of chosen items, `k >= 0`
+    !! number of chosen items
     REAL(REAL32), INTENT(IN) :: kind
     !! selects the real kind of the result, its value is not used
     REAL(REAL32) :: ans
     !! binomial coefficient
   END FUNCTION Real32_Binom_Int16
 
-  MODULE RECURSIVE PURE FUNCTION Real32_Binom_Int32(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION Real32_Binom_Int32(n, k, kind) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT32), INTENT(IN) :: k
-    !! number of chosen items, `k >= 0`
+    !! number of chosen items
     REAL(REAL32), INTENT(IN) :: kind
     !! selects the real kind of the result, its value is not used
     REAL(REAL32) :: ans
     !! binomial coefficient
   END FUNCTION Real32_Binom_Int32
 
-  MODULE RECURSIVE PURE FUNCTION Real32_Binom_Int64(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION Real32_Binom_Int64(n, k, kind) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT64), INTENT(IN) :: k
-    !! number of chosen items, `k >= 0`
+    !! number of chosen items
     REAL(REAL32), INTENT(IN) :: kind
     !! selects the real kind of the result, its value is not used
     REAL(REAL32) :: ans
     !! binomial coefficient
   END FUNCTION Real32_Binom_Int64
 
-  MODULE RECURSIVE PURE FUNCTION Real64_Binom_Int8(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION Real64_Binom_Int8(n, k, kind) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT8), INTENT(IN) :: k
-    !! number of chosen items, `k >= 0`
+    !! number of chosen items
     REAL(REAL64), INTENT(IN) :: kind
     !! selects the real kind of the result, its value is not used
     REAL(REAL64) :: ans
     !! binomial coefficient
   END FUNCTION Real64_Binom_Int8
 
-  MODULE RECURSIVE PURE FUNCTION Real64_Binom_Int16(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION Real64_Binom_Int16(n, k, kind) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT16), INTENT(IN) :: k
-    !! number of chosen items, `k >= 0`
+    !! number of chosen items
     REAL(REAL64), INTENT(IN) :: kind
     !! selects the real kind of the result, its value is not used
     REAL(REAL64) :: ans
     !! binomial coefficient
   END FUNCTION Real64_Binom_Int16
 
-  MODULE RECURSIVE PURE FUNCTION Real64_Binom_Int32(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION Real64_Binom_Int32(n, k, kind) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT32), INTENT(IN) :: k
-    !! number of chosen items, `k >= 0`
+    !! number of chosen items
     REAL(REAL64), INTENT(IN) :: kind
     !! selects the real kind of the result, its value is not used
     REAL(REAL64) :: ans
     !! binomial coefficient
   END FUNCTION Real64_Binom_Int32
 
-  MODULE RECURSIVE PURE FUNCTION Real64_Binom_Int64(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION Real64_Binom_Int64(n, k, kind) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT64), INTENT(IN) :: k
-    !! number of chosen items, `k >= 0`
+    !! number of chosen items
     REAL(REAL64), INTENT(IN) :: kind
     !! selects the real kind of the result, its value is not used
     REAL(REAL64) :: ans
