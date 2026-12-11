@@ -163,6 +163,8 @@ IF (isok) THEN
   s = SHAPE(obj2%points)
   CALL Reallocate(obj%points, s(1), s(2))
   obj%points(1:s(1), 1:s(2)) = obj2%points(1:s(1), 1:s(2))
+ELSE
+  IF (ALLOCATED(obj%points)) DEALLOCATE (obj%points)
 END IF
 END PROCEDURE obj_Copy
 

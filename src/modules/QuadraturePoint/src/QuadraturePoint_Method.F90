@@ -214,14 +214,19 @@ END INTERFACE QuadratureNumber
 ! Copies `obj2` into `obj`. The copy includes `tXi` and the array
 ! `points`.
 !
-! If `obj2%points` is not allocated, `obj%points` keeps its old value.
+! If `obj2%points` is not allocated, the routine deallocates `obj%points`.
 !
 ! This routine is available as `Initiate`, `Copy` and as the assignment
 ! `obj = obj2`.
 !
+! Changes:
+!   - 2026-12-11: A copy of an empty object deallocates `obj%points`
+!
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/Copy_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/Copy_test_2.F90)
+!   copy of an empty object
 !
 ! See also: [[obj_Initiate1]]
 
