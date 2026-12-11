@@ -16,7 +16,10 @@
 !
 
 SUBMODULE(MdEncode_Method) Methods
-USE BaseMethod
+USE Display_Method, ONLY: Tostring
+USE GlobalData, ONLY: CHAR_LF2
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 CONTAINS
 
@@ -53,57 +56,8 @@ ans = TRIM(val)
 END PROCEDURE MdEncode_Char
 
 MODULE PROCEDURE MdEncode_String
-ans = val%chars()
+ans = TRIM(val%chars())
 END PROCEDURE MdEncode_String
-
-!----------------------------------------------------------------------------
-!                                                   MdEncode_Method@Methods
-!----------------------------------------------------------------------------
-
-! MODULE PROCEDURE MdEncode_2
-! INTEGER(I4B) :: ii, n
-!
-! n = SIZE(val)
-! ans = "| "
-! DO ii = 1, n
-!   ans = ans//" | "
-! END DO
-! ans = ans//CHAR_LF
-!
-! ans = ans//"| "
-! DO ii = 1, n
-!   ans = ans//" --- | "
-! END DO
-! ans = ans//CHAR_LF
-!
-! SELECT TYPE (val)
-! TYPE IS (REAL(REAL32))
-! #include "./inc/MdEncode_2.inc"
-! TYPE IS (REAL(REAL64))
-! #include "./inc/MdEncode_2.inc"
-! TYPE IS (INTEGER(INT8))
-! #include "./inc/MdEncode_2.inc"
-! TYPE IS (INTEGER(INT16))
-! #include "./inc/MdEncode_2.inc"
-! TYPE IS (INTEGER(INT32))
-! #include "./inc/MdEncode_2.inc"
-! TYPE IS (INTEGER(INT64))
-! #include "./inc/MdEncode_2.inc"
-! TYPE IS (CHARACTER(LEN=*))
-!   ans = ans//"| "
-!   DO ii = 1, n
-!     ans = ans//TRIM(val(ii))//" | "
-!   END DO
-!   ans = ans//CHAR_LF
-! TYPE IS (String)
-!   ans = ans//"| "
-!   DO ii = 1, n
-!     ans = ans//TRIM(val(ii))//" | "
-!   END DO
-!   ans = ans//CHAR_LF
-! END SELECT
-!
-! END PROCEDURE MdEncode_2
 
 !----------------------------------------------------------------------------
 !                                                   MdEncode_Method@Methods
@@ -407,7 +361,7 @@ ans = "<TabItem value="//'"'//TRIM(VALUE)//'"'  &
 END PROCEDURE React_StartTabItem
 
 !----------------------------------------------------------------------------
-!                                                         StartTabItem
+!                                                           EndTabItem
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE React_EndTabItem

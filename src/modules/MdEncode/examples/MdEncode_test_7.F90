@@ -23,9 +23,10 @@ BLOCK
   TYPE(String) :: ans
 
   ans = MdEncode([1_I4B, 2_I4B, 3_I4B], rh=rh, ch=ch)
-  CALL OK(INDEX(ans%chars(), "c1 |c2 |c3 |"//CHAR_LF) .GT. 0, &
+  CALL OK(INDEX(ans%chars(), "c1 | c2 | c3 | "//CHAR_LF) .GT. 0, &
           "integer vector, column headers")
-  CALL OK(INDEX(ans%chars(), CHAR_LF//"|  |1 |2 |3 |"//CHAR_LF) .GT. 0, &
+  CALL OK(INDEX(ans%chars(), &
+                CHAR_LF//"|  | 1 | 2 | 3 | "//CHAR_LF) .GT. 0, &
           "integer vector, blank row label")
 END BLOCK
 
@@ -34,7 +35,8 @@ BLOCK
   TYPE(String) :: ans
 
   ans = MdEncode([1.5_DFP, 2.5_DFP], rh=rh, ch=noch)
-  CALL OK(INDEX(ans%chars(), CHAR_LF//"|  |1.5 |2.5 |"//CHAR_LF) .GT. 0, &
+  CALL OK(INDEX(ans%chars(), &
+                CHAR_LF//"|  | 1.5 | 2.5 | "//CHAR_LF) .GT. 0, &
           "real vector, empty ch, blank row label")
 END BLOCK
 
@@ -43,7 +45,7 @@ BLOCK
   TYPE(String) :: ans
 
   ans = MdEncode([1_I4B, 2_I4B], rh=rh, ch=blankch)
-  CALL OK(INDEX(ans%chars(), CHAR_LF//"|  |1 |2 |"//CHAR_LF) .GT. 0, &
+  CALL OK(INDEX(ans%chars(), CHAR_LF//"|  | 1 | 2 | "//CHAR_LF) .GT. 0, &
           "integer vector, blank ch, blank row label")
 END BLOCK
 
