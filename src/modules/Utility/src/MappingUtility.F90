@@ -2501,21 +2501,21 @@ END INTERFACE
 ! It is the length of `to` divided by the length of `from`.
 !
 ! The arguments `from` and `to` take these names.
-! The case and trailing blanks do not matter.
+! Only the first letter counts, in any case.
 !
 ! - `"BIUNIT"` is the biunit line, with length 2.
 ! - `"UNIT"` is the unit line, with length 1.
 ! - `"LINE"` is the segment from `xij(:, 1)` to `xij(:, 2)`.
 !
-! The result is 1 in these cases.
+! The result is 1 if `from` and `to` are the same.
+! It is 0 in these cases.
 !
-! - `from` and `to` are the same.
-! - `xij` is absent and `from` or `to` is `"LINE"`.
+! - Only one of `from` and `to` is `"LINE"`, and `xij` is absent.
 ! - `from` or `to` is any other name.
 !
-! @note
-! Pass `xij` when only one of `from` and `to` is `"LINE"`.
-! @endnote
+! Changes:
+!   - 2026-12-12: Only the first letter of a name counts. The result is
+!     0 instead of 1 for other names, and if `xij` is missing.
 !
 ! Returns:
 !   ans : REAL(DFP) - Jacobian of the map
@@ -2528,6 +2528,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Utility/examples/JacobianLine_test_1.F90)
 ! - [test 2](|base|Utility/examples/JacobianLine_test_2.F90)
+! - [test 3](|base|Utility/examples/JacobianLine_test_3.F90)
+!   short names, for all elements
 
 INTERFACE
   MODULE PURE FUNCTION JacobianLine(from, to, xij) RESULT(ans)
@@ -2556,7 +2558,7 @@ END INTERFACE
 ! It is the area of `to` divided by the area of `from`.
 !
 ! The arguments `from` and `to` take these names.
-! The case and trailing blanks do not matter.
+! Only the first letter counts, in any case.
 !
 ! - `"BIUNIT"` is the biunit triangle, with area 2.
 ! - `"UNIT"` is the unit triangle, with area 1/2.
@@ -2566,15 +2568,15 @@ END INTERFACE
 ! The area has no sign.
 ! The vertex order of `xij` does not matter.
 !
-! The result is 1 in these cases.
+! The result is 1 if `from` and `to` are the same.
+! It is 0 in these cases.
 !
-! - `from` and `to` are the same.
-! - `xij` is absent and `from` or `to` is `"TRIANGLE"`.
+! - Only one of `from` and `to` is `"TRIANGLE"`, and `xij` is absent.
 ! - `from` or `to` is any other name.
 !
-! @note
-! Pass `xij` when only one of `from` and `to` is `"TRIANGLE"`.
-! @endnote
+! Changes:
+!   - 2026-12-12: Only the first letter of a name counts. The result is
+!     0 instead of 1 for other names, and if `xij` is missing.
 !
 ! Returns:
 !   ans : REAL(DFP) - Jacobian of the map
@@ -2618,7 +2620,7 @@ END INTERFACE
 ! For a general planar quadrangle it is the mean value of the Jacobian.
 !
 ! The arguments `from` and `to` take these names.
-! The case and trailing blanks do not matter.
+! Only the first letter counts, in any case.
 !
 ! - `"BIUNIT"` is the biunit quadrangle, with area 4.
 ! - `"UNIT"` is the unit quadrangle, with area 1.
@@ -2628,15 +2630,15 @@ END INTERFACE
 ! The area has no sign.
 ! Give the vertices of `xij` in cyclic order, in either direction.
 !
-! The result is 1 in these cases.
+! The result is 1 if `from` and `to` are the same.
+! It is 0 in these cases.
 !
-! - `from` and `to` are the same.
-! - `xij` is absent and `from` or `to` is `"QUADRANGLE"`.
+! - Only one of `from` and `to` is `"QUADRANGLE"`, and `xij` is absent.
 ! - `from` or `to` is any other name.
 !
-! @note
-! Pass `xij` when only one of `from` and `to` is `"QUADRANGLE"`.
-! @endnote
+! Changes:
+!   - 2026-12-12: Only the first letter of a name counts. The result is
+!     0 instead of 1 for other names, and if `xij` is missing.
 !
 ! Returns:
 !   ans : REAL(DFP) - Jacobian of the map
@@ -2679,7 +2681,7 @@ END INTERFACE
 ! It is the volume of `to` divided by the volume of `from`.
 !
 ! The arguments `from` and `to` take these names.
-! The case and trailing blanks do not matter.
+! Only the first letter counts, in any case.
 !
 ! - `"BIUNIT"` is the biunit tetrahedron, with volume 4/3.
 ! - `"UNIT"` is the unit tetrahedron, with volume 1/6.
@@ -2688,15 +2690,15 @@ END INTERFACE
 ! The volume has no sign.
 ! The vertex order of `xij` does not matter.
 !
-! The result is 1 in these cases.
+! The result is 1 if `from` and `to` are the same.
+! It is 0 in these cases.
 !
-! - `from` and `to` are the same.
-! - `xij` is absent and `from` or `to` is `"TETRAHEDRON"`.
+! - Only one of `from` and `to` is `"TETRAHEDRON"`, and `xij` is absent.
 ! - `from` or `to` is any other name.
 !
-! @note
-! Pass `xij` when only one of `from` and `to` is `"TETRAHEDRON"`.
-! @endnote
+! Changes:
+!   - 2026-12-12: Only the first letter of a name counts. The result is
+!     0 instead of 1 for other names, and if `xij` is missing.
 !
 ! Returns:
 !   ans : REAL(DFP) - Jacobian of the map
@@ -2740,26 +2742,26 @@ END INTERFACE
 ! The routine splits each face into two triangles to find the volume.
 !
 ! The arguments `from` and `to` take these names.
-! The case and trailing blanks do not matter.
+! Only the first letter counts, in any case.
 !
 ! - `"BIUNIT"` is the biunit hexahedron, with volume 8.
 ! - `"UNIT"` is the unit hexahedron, with volume 1.
 ! - `"HEXAHEDRON"` is the hexahedron with vertices `xij(:, 1:8)`.
 !
-! The result is 1 in these cases.
+! The result is 1 if `from` and `to` are the same.
+! It is 0 in these cases.
 !
-! - `from` and `to` are the same.
-! - `xij` is absent and `from` or `to` is `"HEXAHEDRON"`.
+! - Only one of `from` and `to` is `"HEXAHEDRON"`, and `xij` is absent.
 ! - `from` or `to` is any other name.
-!
-! @note
-! Pass `xij` when only one of `from` and `to` is `"HEXAHEDRON"`.
-! @endnote
 !
 ! @warning
 ! The volume of `xij` has a sign. It is negative when the vertices have
 ! the opposite orientation to the biunit hexahedron.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: Only the first letter of a name counts. The result is
+!     0 instead of 1 for other names, and if `xij` is missing.
 !
 ! Returns:
 !   ans : REAL(DFP) - Jacobian of the map
