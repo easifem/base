@@ -317,6 +317,7 @@ END INTERFACE GetTotalEdges
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetEdgeConnectivity_test_1.F90)
+! - [test 2](|base|Geometry/examples/GetEdgeConnectivity_test_2.F90)
 !
 ! See also: [[GetFaceConnectivity1]], [[GetTotalEdges1]]
 
@@ -364,6 +365,7 @@ END INTERFACE GetEdgeConnectivity
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetFaceConnectivity_test_1.F90)
+! - [test 2](|base|Geometry/examples/GetFaceConnectivity_test_2.F90)
 !
 ! See also: [[GetEdgeConnectivity1]], [[GetFaceElemType1]]
 

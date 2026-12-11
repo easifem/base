@@ -543,8 +543,8 @@ MODULE PROCEDURE GetEdgeConnectivity1
                                      nrow=nrow, ncol=ncol)
 
   CASE DEFAULT
-    nrow = 0
-    ncol = 0
+    IF (PRESENT(nrow)) nrow = 0
+    IF (PRESENT(ncol)) ncol = 0
 
   END SELECT
 END PROCEDURE GetEdgeConnectivity1
@@ -596,8 +596,8 @@ MODULE PROCEDURE GetFaceConnectivity1
                                      nrow=nrow, ncol=ncol)
 
   CASE DEFAULT
-    nrow = 0
-    ncol = 0
+    IF (PRESENT(nrow)) nrow = 0
+    IF (PRESENT(ncol)) ncol = 0
 
   END SELECT
 END PROCEDURE GetFaceConnectivity1
