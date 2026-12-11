@@ -177,7 +177,7 @@ MODULE PROCEDURE MdEncode4_Int8
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(val, 3)
   ans = ans//"( :, :,  "//tostring(ii)//" ) = "//CHAR_LF2 &
-      & //MdEncode(val(:, :, ii))
+      & //MdEncode(val(:, :, ii))//CHAR_LF
 END DO
 END PROCEDURE MdEncode4_Int8
 
@@ -185,7 +185,7 @@ MODULE PROCEDURE MdEncode4_Int16
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(val, 3)
   ans = ans//"( :, :,  "//tostring(ii)//" ) = "//CHAR_LF2 &
-      & //MdEncode(val(:, :, ii))
+      & //MdEncode(val(:, :, ii))//CHAR_LF
 END DO
 END PROCEDURE MdEncode4_Int16
 
@@ -193,7 +193,7 @@ MODULE PROCEDURE MdEncode4_Int32
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(val, 3)
   ans = ans//"( :, :,  "//tostring(ii)//" ) = "//CHAR_LF2 &
-      & //MdEncode(val(:, :, ii))
+      & //MdEncode(val(:, :, ii))//CHAR_LF
 END DO
 END PROCEDURE MdEncode4_Int32
 
@@ -201,7 +201,7 @@ MODULE PROCEDURE MdEncode4_Int64
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(val, 3)
   ans = ans//"( :, :,  "//tostring(ii)//" ) = "//CHAR_LF2 &
-      & //MdEncode(val(:, :, ii))
+      & //MdEncode(val(:, :, ii))//CHAR_LF
 END DO
 END PROCEDURE MdEncode4_Int64
 
@@ -209,7 +209,7 @@ MODULE PROCEDURE MdEncode4_Real32
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(val, 3)
   ans = ans//"( :, :,  "//tostring(ii)//" ) = "//CHAR_LF2 &
-      & //MdEncode(val(:, :, ii))
+      & //MdEncode(val(:, :, ii))//CHAR_LF
 END DO
 END PROCEDURE MdEncode4_Real32
 
@@ -217,7 +217,7 @@ MODULE PROCEDURE MdEncode4_Real64
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(val, 3)
   ans = ans//"( :, :,  "//tostring(ii)//" ) = "//CHAR_LF2 &
-      & //MdEncode(val(:, :, ii))
+      & //MdEncode(val(:, :, ii))//CHAR_LF
 END DO
 END PROCEDURE MdEncode4_Real64
 
@@ -225,7 +225,7 @@ MODULE PROCEDURE MdEncode4_String
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(val, 3)
   ans = ans//"( :, :,  "//tostring(ii)//" ) = "//CHAR_LF2 &
-      & //MdEncode(val(:, :, ii))
+      & //MdEncode(val(:, :, ii))//CHAR_LF
 END DO
 END PROCEDURE MdEncode4_String
 
@@ -238,7 +238,7 @@ INTEGER(I4B) :: ii, jj
 DO jj = 1, SIZE(val, 4)
   DO ii = 1, SIZE(val, 3)
     ans = ans//"( :, :,  "//tostring(ii)//", "//tostring(jj)//" ) = " &
-        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))
+        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))//CHAR_LF
   END DO
 END DO
 END PROCEDURE MdEncode5_Int8
@@ -248,7 +248,7 @@ INTEGER(I4B) :: ii, jj
 DO jj = 1, SIZE(val, 4)
   DO ii = 1, SIZE(val, 3)
     ans = ans//"( :, :,  "//tostring(ii)//", "//tostring(jj)//" ) = " &
-        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))
+        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))//CHAR_LF
   END DO
 END DO
 END PROCEDURE MdEncode5_Int16
@@ -258,7 +258,7 @@ INTEGER(I4B) :: ii, jj
 DO jj = 1, SIZE(val, 4)
   DO ii = 1, SIZE(val, 3)
     ans = ans//"( :, :,  "//tostring(ii)//", "//tostring(jj)//" ) = " &
-        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))
+        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))//CHAR_LF
   END DO
 END DO
 END PROCEDURE MdEncode5_Int32
@@ -268,7 +268,7 @@ INTEGER(I4B) :: ii, jj
 DO jj = 1, SIZE(val, 4)
   DO ii = 1, SIZE(val, 3)
     ans = ans//"( :, :,  "//tostring(ii)//", "//tostring(jj)//" ) = " &
-        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))
+        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))//CHAR_LF
   END DO
 END DO
 END PROCEDURE MdEncode5_Int64
@@ -278,7 +278,7 @@ INTEGER(I4B) :: ii, jj
 DO jj = 1, SIZE(val, 4)
   DO ii = 1, SIZE(val, 3)
     ans = ans//"( :, :,  "//tostring(ii)//", "//tostring(jj)//" ) = " &
-        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))
+        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))//CHAR_LF
   END DO
 END DO
 END PROCEDURE MdEncode5_Real32
@@ -288,7 +288,7 @@ INTEGER(I4B) :: ii, jj
 DO jj = 1, SIZE(val, 4)
   DO ii = 1, SIZE(val, 3)
     ans = ans//"( :, :,  "//tostring(ii)//", "//tostring(jj)//" ) = " &
-        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))
+        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))//CHAR_LF
   END DO
 END DO
 END PROCEDURE MdEncode5_Real64
@@ -298,7 +298,7 @@ INTEGER(I4B) :: ii, jj
 DO jj = 1, SIZE(val, 4)
   DO ii = 1, SIZE(val, 3)
     ans = ans//"( :, :,  "//tostring(ii)//", "//tostring(jj)//" ) = " &
-        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))
+        & //CHAR_LF//CHAR_LF//MdEncode(val(:, :, ii, jj))//CHAR_LF
   END DO
 END DO
 END PROCEDURE MdEncode5_String

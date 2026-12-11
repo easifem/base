@@ -289,12 +289,18 @@ END INTERFACE MdEncode
 ! dimension.
 ! Each section starts with the label `( :, :, k ) =`.
 ! A Markdown table of the matrix `val(:, :, k)` follows the label.
+! A blank line ends each section.
 !
 ! The array can be an integer, real or `String` array.
+!
+! Changes:
+!   - 2026-12-11: A blank line ends each section
 !
 ! Examples
 !
 ! - [test 3](|base|MdEncode/examples/MdEncode_test_3.F90)
+! - [test 6](|base|MdEncode/examples/MdEncode_test_6.F90)
+!   with the full text of two slices
 !
 ! See also: [[MdEncode_Method:MdEncode3_Int32]]
 
@@ -362,13 +368,19 @@ END INTERFACE MdEncode
 ! third and fourth dimensions.
 ! Each section starts with the label `( :, :, k, l ) =`.
 ! A Markdown table of the matrix `val(:, :, k, l)` follows the label.
+! A blank line ends each section.
 ! The index `k` runs fastest.
 !
 ! The array can be an integer, real or `String` array.
 !
+! Changes:
+!   - 2026-12-11: A blank line ends each section
+!
 ! Examples
 !
 ! - [test 3](|base|MdEncode/examples/MdEncode_test_3.F90)
+! - [test 6](|base|MdEncode/examples/MdEncode_test_6.F90)
+!   with the full text of two slices
 !
 ! See also: [[MdEncode_Method:MdEncode4_Int32]]
 
