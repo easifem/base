@@ -48,7 +48,7 @@ PUBLIC :: CharToNumber
 ! summary: Returns true if `a` and `b` are equal within an absolute tolerance
 !
 ! This operator compares `a` and `b` with a fixed absolute tolerance.
-! The tolerance is `TypeMathOpt%zero`.
+! The tolerance is `1.0E-10` for `REAL64` and `1.0E-6` for `REAL32`.
 ! It is the cheapest comparison, so use it whenever it is accurate enough.
 ! It is not suited to very large or very small numbers.
 ! For those, use [[OPERATOR(.APPROXEQR.)]].
@@ -57,20 +57,20 @@ PUBLIC :: CharToNumber
 ! The operator is elemental.
 ! The operator `.APPROXEQA.` is an alias of `.APPROXEQ.`.
 !
-! @note
-! `TypeMathOpt%zero` is `0.0` in the current code.
-! The operator then tests for exact equality.
-! @endnote
+! Changes:
+!   - 2026-12-11: The tolerance is not zero anymore.
 !
 ! Returns:
-!   ans : LOGICAL - `.TRUE.` if `ABS(a - b) <= TypeMathOpt%zero`
+!   ans : LOGICAL - `.TRUE.` if `a` and `b` are equal within the tolerance
 !
 ! Formula:
 !   $$ \vert a - b \vert \le \epsilon $$
+!   where \( \epsilon \) is the tolerance.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ApproxEq_test_1.F90)
+! - [test 2](|base|Utility/examples/ApproxEq_test_2.F90)
 !
 ! See also: [[OPERATOR(.APPROXEQR.)]], [[OPERATOR(.APPROXEQF.)]]
 
@@ -97,11 +97,12 @@ END INTERFACE OPERATOR(.APPROXEQ.)
 ! This operator does the same as [[OPERATOR(.APPROXEQ.)]].
 !
 ! Returns:
-!   ans : LOGICAL - `.TRUE.` if `ABS(a - b) <= TypeMathOpt%zero`
+!   ans : LOGICAL - `.TRUE.` if `a` and `b` are equal within the tolerance
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ApproxEq_test_1.F90)
+! - [test 2](|base|Utility/examples/ApproxEq_test_2.F90)
 !
 ! See also: [[OPERATOR(.APPROXEQ.)]]
 
@@ -122,16 +123,16 @@ END INTERFACE
 ! Use it when `a` and `b` have the same magnitude, and that magnitude is
 ! very large or very small.
 !
-! The tolerance is `TypeMathOpt%zero` plus `TypeMathOpt%zero` times the
-! larger of `ABS(a)` and `ABS(b)`.
+! The tolerance is `eps` plus `eps` times the larger of `ABS(a)` and
+! `ABS(b)`.
+! Here `eps` is 1.5 times `EPSILON` of the kind.
+! It is about `3.3E-16` for `REAL64` and `1.8E-7` for `REAL32`.
 !
 ! The arguments are all `REAL32` or all `REAL64`.
 ! The operator is elemental.
 !
-! @note
-! `TypeMathOpt%zero` is `0.0` in the current code.
-! The operator then tests for exact equality.
-! @endnote
+! Changes:
+!   - 2026-12-11: The tolerance is not zero anymore.
 !
 ! Returns:
 !   ans : LOGICAL - `.TRUE.` if `a` and `b` are equal within the tolerance
@@ -139,11 +140,12 @@ END INTERFACE
 ! Formula:
 !   $$ \vert a - b \vert \le \epsilon + \epsilon \max(\vert a \vert,
 !      \vert b \vert) $$
-!   where \( \epsilon \) is `TypeMathOpt%zero`.
+!   where \( \epsilon \) is `eps`.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ApproxEq_test_1.F90)
+! - [test 2](|base|Utility/examples/ApproxEq_test_2.F90)
 !
 ! See also: [[OPERATOR(.APPROXEQ.)]], [[SOFTEQR]]
 
@@ -219,26 +221,26 @@ END INTERFACE
 ! date: 2021-04-03
 ! summary: Returns true if `r1` is approximately less than or equal to `r2`
 !
-! This operator allows `r1` to exceed `r2` by at most
-! `TypeMathOpt%zero`.
+! This operator allows `r1` to exceed `r2` by a small tolerance.
+! The tolerance is `1.0E-10` for `REAL64` and `1.0E-6` for `REAL32`.
 !
 ! The arguments are all `REAL32` or all `REAL64`.
 ! The operator is elemental.
 !
-! @note
-! `TypeMathOpt%zero` is `0.0` in the current code.
-! The operator then behaves like an exact `<=`.
-! @endnote
+! Changes:
+!   - 2026-12-11: The tolerance is not zero anymore.
 !
 ! Returns:
-!   ans : LOGICAL - `.TRUE.` if `r1 - r2 <= TypeMathOpt%zero`
+!   ans : LOGICAL - `.TRUE.` if `r1 - r2` is at most the tolerance
 !
 ! Formula:
 !   $$ r_1 \le r_2 + \epsilon $$
+!   where \( \epsilon \) is the tolerance.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ApproxLE_test_1.F90)
+! - [test 2](|base|Utility/examples/ApproxLE_test_2.F90)
 !
 ! See also: [[OPERATOR(.APPROXGE.)]], [[SOFTLE]]
 
@@ -270,26 +272,26 @@ END INTERFACE
 ! date: 2021-04-03
 ! summary: Returns true if `r1` is approximately greater than or equal to `r2`
 !
-! This operator allows `r1` to be smaller than `r2` by at most
-! `TypeMathOpt%zero`.
+! This operator allows `r1` to fall below `r2` by a small tolerance.
+! The tolerance is `1.0E-10` for `REAL64` and `1.0E-6` for `REAL32`.
 !
 ! The arguments are all `REAL32` or all `REAL64`.
 ! The operator is elemental.
 !
-! @note
-! `TypeMathOpt%zero` is `0.0` in the current code.
-! The operator then behaves like an exact `>=`.
-! @endnote
+! Changes:
+!   - 2026-12-11: The tolerance is not zero anymore.
 !
 ! Returns:
-!   ans : LOGICAL - `.TRUE.` if `r2 - r1 <= TypeMathOpt%zero`
+!   ans : LOGICAL - `.TRUE.` if `r2 - r1` is at most the tolerance
 !
 ! Formula:
 !   $$ r_1 \ge r_2 - \epsilon $$
+!   where \( \epsilon \) is the tolerance.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ApproxLE_test_1.F90)
+! - [test 2](|base|Utility/examples/ApproxLE_test_2.F90)
 !
 ! See also: [[OPERATOR(.APPROXLE.)]], [[SOFTGE]]
 
@@ -374,11 +376,14 @@ END INTERFACE SOFTEQ
 ! This function compares `r1` and `r2` with a tolerance that scales with
 ! their size.
 ! The tolerance is `tol` times the larger of `ABS(r1)` and `ABS(r2)`.
-! The function also adds `TypeMathOpt%zero`, which is `0.0` in the current
-! code.
+! The function also adds `eps`, which is 1.5 times `EPSILON` of the kind.
+! It makes the comparison work for numbers close to zero.
 !
 ! The arguments are all `REAL32` or all `REAL64`.
 ! The function is elemental.
+!
+! Changes:
+!   - 2026-12-11: The absolute term `eps` is not zero anymore.
 !
 ! Returns:
 !   ans : LOGICAL - `.TRUE.` if the numbers are equal within the tolerance
@@ -386,11 +391,12 @@ END INTERFACE SOFTEQ
 ! Formula:
 !   $$ \vert r_1 - r_2 \vert \le \epsilon + tol \max(\vert r_1 \vert,
 !      \vert r_2 \vert) $$
-!   where \( \epsilon \) is `TypeMathOpt%zero`.
+!   where \( \epsilon \) is `eps`.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/SoftEq_test_1.F90)
+! - [test 2](|base|Utility/examples/SoftEq_test_2.F90)
 !
 ! See also: [[SOFTEQ]]
 

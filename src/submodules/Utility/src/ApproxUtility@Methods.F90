@@ -16,7 +16,15 @@
 
 SUBMODULE(ApproxUtility) Methods
 USE BaseType, ONLY: math => TypeMathOpt
+USE GlobalData, ONLY: ZeroReal32
+USE GlobalData, ONLY: ZeroReal64
 IMPLICIT NONE
+
+REAL(REAL32), PARAMETER :: tolReal32 = 1.0E-6_REAL32
+!! absolute tolerance of the approx operators for REAL32
+REAL(REAL64), PARAMETER :: tolReal64 = 1.0E-10_REAL64
+!! absolute tolerance of the approx operators for REAL64
+
 CONTAINS
 
 !----------------------------------------------------------------------------
@@ -24,7 +32,7 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE approxeq_1
-ans = (ABS(a - b) .LE. math%zero)
+ans = (ABS(a - b) .LE. tolReal64)
 END PROCEDURE approxeq_1
 
 !----------------------------------------------------------------------------
@@ -32,7 +40,7 @@ END PROCEDURE approxeq_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE approxeq_2
-ans = (ABS(a - b) .LE. math%zero)
+ans = (ABS(a - b) .LE. tolReal32)
 END PROCEDURE approxeq_2
 
 !----------------------------------------------------------------------------
@@ -41,7 +49,7 @@ END PROCEDURE approxeq_2
 
 MODULE PROCEDURE approxeqr_1
 REAL(REAL32) :: eps
-eps = REAL(math%zero, REAL32) + MAX(ABS(a), ABS(b)) * REAL(math%zero, REAL32)
+eps = ZeroReal32 + MAX(ABS(a), ABS(b)) * ZeroReal32
 ans = (ABS(a - b) .LE. eps)
 END PROCEDURE approxeqr_1
 
@@ -51,7 +59,7 @@ END PROCEDURE approxeqr_1
 
 MODULE PROCEDURE approxeqr_2
 REAL(REAL64) :: eps
-eps = math%zero + MAX(ABS(a), ABS(b)) * math%zero
+eps = ZeroReal64 + MAX(ABS(a), ABS(b)) * ZeroReal64
 ans = (ABS(a - b) .LE. eps)
 END PROCEDURE approxeqr_2
 
@@ -92,7 +100,7 @@ END PROCEDURE approxeqf_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE approxle_1
-ans = (r1 - r2 .LE. math%zero)
+ans = (r1 - r2 .LE. tolReal32)
 END PROCEDURE approxle_1
 
 !----------------------------------------------------------------------------
@@ -100,7 +108,7 @@ END PROCEDURE approxle_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE approxle_2
-ans = (r1 - r2 .LE. math%zero)
+ans = (r1 - r2 .LE. tolReal64)
 END PROCEDURE approxle_2
 
 !----------------------------------------------------------------------------
@@ -108,7 +116,7 @@ END PROCEDURE approxle_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE approxge_1
-ans = (math%zero .GE. r2 - r1)
+ans = (r2 - r1 .LE. tolReal32)
 END PROCEDURE approxge_1
 
 !----------------------------------------------------------------------------
@@ -116,7 +124,7 @@ END PROCEDURE approxge_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE approxge_2
-ans = (math%zero .GE. (r2 - r1))
+ans = (r2 - r1 .LE. tolReal64)
 END PROCEDURE approxge_2
 
 !----------------------------------------------------------------------------
@@ -141,7 +149,7 @@ END PROCEDURE softeq_2
 
 MODULE PROCEDURE softeqr_1
 REAL(REAL32) :: eps
-eps = REAL(math%zero, REAL32) + MAX(ABS(r1), ABS(r2)) * tol
+eps = ZeroReal32 + MAX(ABS(r1), ABS(r2)) * tol
 ans = (ABS(r1 - r2) .LE. eps)
 END PROCEDURE softeqr_1
 
@@ -151,7 +159,7 @@ END PROCEDURE softeqr_1
 
 MODULE PROCEDURE softeqr_2
 REAL(REAL64) :: eps
-eps = REAL(math%zero, REAL64) + MAX(ABS(r1), ABS(r2)) * tol
+eps = ZeroReal64 + MAX(ABS(r1), ABS(r2)) * tol
 ans = (ABS(r1 - r2) .LE. eps)
 END PROCEDURE softeqr_2
 
