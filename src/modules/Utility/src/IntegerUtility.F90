@@ -1064,6 +1064,9 @@ END INTERFACE Get
 ! The `stride` may be negative. The section may stop before `iend`
 ! when `iend` is not on the stride.
 !
+! The result is empty when the section is empty. For example, `istart` is
+! greater than `iend` and `stride` is positive.
+!
 ! It is available for `INT8`, `INT16`, `INT32` and `INT64` vectors.
 !
 ! @warning
@@ -1071,9 +1074,12 @@ END INTERFACE Get
 ! The routine checks neither.
 ! @endwarning
 !
+! Changes:
+!   - 2026-12-12: An empty section always gives an empty result
+!
 ! Returns:
 !   ans : INTEGER, rank(1) - the section, same kind as `val`,
-!     `SIZE(ans) = (iend - istart) / stride + 1`
+!     `SIZE(ans) = MAX(0, (iend - istart + stride) / stride)`
 !
 ! Formula:
 !   $$\mathrm{ans}_k = \mathrm{val}_{\mathrm{istart}
@@ -1082,6 +1088,8 @@ END INTERFACE Get
 ! Examples
 !
 ! - [test 3](|base|Utility/examples/Get_test_3.F90)
+! - [test 4](|base|Utility/examples/Get_test_4.F90)
+!   with empty sections
 !
 ! See also: [[Get1_Int32]], [[Get2_Int32]]
 
@@ -1092,7 +1100,7 @@ INTERFACE Get
     INTEGER(I4B), INTENT(IN) :: istart, iend, stride
     !! `istart` is the first index, `iend` the last index, `stride`
     !! the step between indices
-    INTEGER(INT8) :: ans(INT((iend - istart) / stride) + 1)
+    INTEGER(INT8) :: ans(MAX(0_I4B, (iend - istart + stride) / stride))
     !! the section `val(istart:iend:stride)`
   END FUNCTION Get3_Int8
 
@@ -1102,7 +1110,7 @@ INTERFACE Get
     INTEGER(I4B), INTENT(IN) :: istart, iend, stride
     !! `istart` is the first index, `iend` the last index, `stride`
     !! the step between indices
-    INTEGER(INT16) :: ans(INT((iend - istart) / stride) + 1)
+    INTEGER(INT16) :: ans(MAX(0_I4B, (iend - istart + stride) / stride))
     !! the section `val(istart:iend:stride)`
   END FUNCTION Get3_Int16
 
@@ -1112,7 +1120,7 @@ INTERFACE Get
     INTEGER(I4B), INTENT(IN) :: istart, iend, stride
     !! `istart` is the first index, `iend` the last index, `stride`
     !! the step between indices
-    INTEGER(INT32) :: ans(INT((iend - istart) / stride) + 1)
+    INTEGER(INT32) :: ans(MAX(0_I4B, (iend - istart + stride) / stride))
     !! the section `val(istart:iend:stride)`
   END FUNCTION Get3_Int32
 
@@ -1122,7 +1130,7 @@ INTERFACE Get
     INTEGER(I4B), INTENT(IN) :: istart, iend, stride
     !! `istart` is the first index, `iend` the last index, `stride`
     !! the step between indices
-    INTEGER(INT64) :: ans(INT((iend - istart) / stride) + 1)
+    INTEGER(INT64) :: ans(MAX(0_I4B, (iend - istart + stride) / stride))
     !! the section `val(istart:iend:stride)`
   END FUNCTION Get3_Int64
 END INTERFACE Get
