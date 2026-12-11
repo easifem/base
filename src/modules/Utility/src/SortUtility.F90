@@ -170,7 +170,8 @@ END INTERFACE IntroSort
 ! 2. A larger part is split around a pivot, the median of its first,
 !    middle and last entries. Each side is then sorted the same way.
 ! 3. When the recursion is deeper than `2 * NINT(LOG(n))`, the
-!    remaining part is sorted by [[ArgHeapSort]].
+!    remaining part is sorted by [[ArgHeapSort]]. Only this step needs
+!    work memory, at most a few vectors of size `n`.
 !
 ! The sort is not stable. If `SIZE(array) <= 1`, the routine returns
 ! at once and `arg` is not changed.
@@ -189,6 +190,7 @@ END INTERFACE IntroSort
 ! - [test 1](|base|Utility/examples/ArgIntroSort_test_1.F90)
 ! - [test 2](|base|Utility/examples/ArgIntroSort_test_2.F90)
 ! - [test 3](|base|Utility/examples/ArgIntroSort_test_3.F90)
+! - [test 4](|base|Utility/examples/ArgIntroSort_test_4.F90)
 !
 ! See also: [[IntroSort]], [[ArgInsertionSort]], [[ArgHeapSort]]
 
