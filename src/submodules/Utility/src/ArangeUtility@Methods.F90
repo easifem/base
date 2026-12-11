@@ -31,6 +31,7 @@ INTEGER(INT64) :: incr
 INTEGER(INT64) :: i
 INTEGER(INT64) :: n
 incr = INT(INPUT(default=1_INT8, option=increment), INT64)
+IF (incr .EQ. 0_INT64) ERROR STOP "ArangeUtility Arange: increment is zero"
 ! number of values of DO i = istart, iend, incr
 n = (INT(iend, INT64) - INT(istart, INT64) + incr) / incr
 n = MAX(n, 0_INT64)
@@ -51,6 +52,7 @@ INTEGER(INT64) :: incr
 INTEGER(INT64) :: i
 INTEGER(INT64) :: n
 incr = INT(INPUT(default=1_INT16, option=increment), INT64)
+IF (incr .EQ. 0_INT64) ERROR STOP "ArangeUtility Arange: increment is zero"
 ! number of values of DO i = istart, iend, incr
 n = (INT(iend, INT64) - INT(istart, INT64) + incr) / incr
 n = MAX(n, 0_INT64)
@@ -71,6 +73,7 @@ INTEGER(INT64) :: incr
 INTEGER(INT64) :: i
 INTEGER(INT64) :: n
 incr = INT(INPUT(default=1_INT32, option=increment), INT64)
+IF (incr .EQ. 0_INT64) ERROR STOP "ArangeUtility Arange: increment is zero"
 ! number of values of DO i = istart, iend, incr
 n = (INT(iend, INT64) - INT(istart, INT64) + incr) / incr
 n = MAX(n, 0_INT64)
@@ -90,6 +93,7 @@ INTEGER(INT64) :: incr
 INTEGER(INT64) :: i
 INTEGER(INT64) :: n
 incr = INPUT(default=1_Int64, option=increment)
+IF (incr .EQ. 0_INT64) ERROR STOP "ArangeUtility Arange: increment is zero"
 ! The range is empty if incr points away from iend. This test avoids
 ! iend - istart + incr, which can overflow.
 n = 0
@@ -115,6 +119,9 @@ INTEGER(I4B) :: n
   !!
 incr = INPUT(Default=1.0_REAL64, Option=increment)
   !!
+IF (.NOT. ABS(incr) .GT. 0) THEN
+  ERROR STOP "ArangeUtility Arange: increment is zero or NaN"
+END IF
 ! tol is the round-off error of x
 x = (iend - istart) / incr
 tol = 4.0_REAL64 * EPSILON(x) * MAX(ABS(istart), ABS(iend)) / ABS(incr)
@@ -140,6 +147,9 @@ INTEGER(I4B) :: n
   !!
 incr = INPUT(Default=1.0_REAL32, Option=increment)
   !!
+IF (.NOT. ABS(incr) .GT. 0) THEN
+  ERROR STOP "ArangeUtility Arange: increment is zero or NaN"
+END IF
 ! tol is the round-off error of x
 x = (iend - istart) / incr
 tol = 4.0_REAL32 * EPSILON(x) * MAX(ABS(istart), ABS(iend)) / ABS(incr)
