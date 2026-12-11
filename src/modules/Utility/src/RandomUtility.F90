@@ -370,9 +370,14 @@ END INTERFACE RandomValue
 ! The routine drops the first 10 values of the generator.
 ! Hence the result differs from that of `rvec_uniform_01`.
 !
+! The division by $2^{31} - 1$ is done in `REAL64`.
+! With `REAL32` the values stay below 1.
+!
 ! Changes:
 !   - 2026-12-12: The routine drops the first 10 values of the
 !     generator. All values for a given `seed` have changed.
+!   - 2026-12-12: The routine divides by $2^{31} - 1$ exactly.
+!     Before, it used the truncated factor `4.656612875E-10`.
 !
 ! Returns:
 !   ans : REAL(DFP), rank(1) - pseudorandom values, `SIZE(ans) = n`
@@ -479,6 +484,8 @@ END INTERFACE UniformRandomValue
 ! Changes:
 !   - 2026-12-12: The routine drops the first 10 values of the
 !     generator. The value for a given `seed` has changed.
+!   - 2026-12-12: The routine divides by $2^{31} - 1$ exactly.
+!     Before, it used the truncated factor `4.656612875E-10`.
 !
 ! Returns:
 !   ans : REAL(DFP) - pseudorandom value in `(0, 1)`
@@ -493,6 +500,8 @@ END INTERFACE UniformRandomValue
 ! - [test 1](|base|Utility/examples/UniformRandomValueScalar_test_1.F90)
 ! - [test 2](|base|Utility/examples/UniformRandomValueScalar_test_2.F90)
 !   small and consecutive seeds
+! - [test 3](|base|Utility/examples/UniformRandomValueScalar_test_3.F90)
+!   exact division by $2^{31} - 1$
 !
 ! See also: [[UniformRandomValue1]]
 

@@ -34,7 +34,10 @@
 !
 ! - integer and real vectors, `ans(n1:n2)`,
 ! - integer and real matrices, `ans(r1:r2, c1:c2)`,
-! - `REAL32` and `REAL64` rank-3 arrays, `ans(r1:r2, c1:c2, d1:d2)`.
+! - integer and real rank-3 arrays, `ans(r1:r2, c1:c2, d1:d2)`.
+!
+! The integer kinds are `INT8`, `INT16`, `INT32` and `INT64`.
+! The real kinds are `REAL32` and `REAL64`.
 
 MODULE ReverseUtility
 USE GlobalData, ONLY: I4B
@@ -333,6 +336,83 @@ INTERFACE Reverse
     INTEGER(I4B), INTENT(IN) :: dim
     !! dimension to reverse, 1, 2 or 3
   END SUBROUTINE Reverse_Real32_R3
+END INTERFACE Reverse
+
+!----------------------------------------------------------------------------
+!                                                                    Reverse
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Reverses a block of an integer rank-3 array along a dimension.
+!
+! Reverses the order of entries in the block `ans(r1:r2, c1:c2, d1:d2)`
+! in place. Entries outside the block stay unchanged.
+!
+! This version works for `INT8`, `INT16`, `INT32` and `INT64`.
+!
+! - `dim=1` reverses the order along the first index `r1:r2`.
+! - `dim=2` reverses the order along the second index `c1:c2`.
+! - `dim=3` reverses the order along the third index `d1:d2`.
+!
+! For any other `dim`, nothing changes.
+!
+! @note
+! The routine does not check the bounds against the shape of `ans`.
+! @endnote
+!
+! Formula:
+!   The formula is for `dim=3`. The other values of `dim` work the
+!   same way.
+!   $$\mathrm{ans}_{i,\,j,\,d_1+k} \leftarrow
+!     \mathrm{ans}_{i,\,j,\,d_2-k}, \quad k = 0, \dots, d_2 - d_1$$
+!
+! Examples
+!
+! - [test 7](|base|Utility/examples/Reverse_test_7.F90)
+!
+! See also: [[Reverse_Real64_R3]]
+
+INTERFACE Reverse
+  MODULE PURE SUBROUTINE Reverse_Int8_R3(ans, r1, r2, c1, c2, d1, d2, &
+                                         dim)
+    INTEGER(INT8), INTENT(INOUT) :: ans(:, :, :)
+    !! array, `ans(r1:r2, c1:c2, d1:d2)` holds the reversed block
+    INTEGER(I4B), INTENT(IN) :: r1, r2, c1, c2, d1, d2
+    !! ranges `r1:r2`, `c1:c2` and `d1:d2` of the block
+    INTEGER(I4B), INTENT(IN) :: dim
+    !! dimension to reverse, 1, 2 or 3
+  END SUBROUTINE Reverse_Int8_R3
+
+  MODULE PURE SUBROUTINE Reverse_Int16_R3(ans, r1, r2, c1, c2, d1, d2, &
+                                          dim)
+    INTEGER(INT16), INTENT(INOUT) :: ans(:, :, :)
+    !! array, `ans(r1:r2, c1:c2, d1:d2)` holds the reversed block
+    INTEGER(I4B), INTENT(IN) :: r1, r2, c1, c2, d1, d2
+    !! ranges `r1:r2`, `c1:c2` and `d1:d2` of the block
+    INTEGER(I4B), INTENT(IN) :: dim
+    !! dimension to reverse, 1, 2 or 3
+  END SUBROUTINE Reverse_Int16_R3
+
+  MODULE PURE SUBROUTINE Reverse_Int32_R3(ans, r1, r2, c1, c2, d1, d2, &
+                                          dim)
+    INTEGER(INT32), INTENT(INOUT) :: ans(:, :, :)
+    !! array, `ans(r1:r2, c1:c2, d1:d2)` holds the reversed block
+    INTEGER(I4B), INTENT(IN) :: r1, r2, c1, c2, d1, d2
+    !! ranges `r1:r2`, `c1:c2` and `d1:d2` of the block
+    INTEGER(I4B), INTENT(IN) :: dim
+    !! dimension to reverse, 1, 2 or 3
+  END SUBROUTINE Reverse_Int32_R3
+
+  MODULE PURE SUBROUTINE Reverse_Int64_R3(ans, r1, r2, c1, c2, d1, d2, &
+                                          dim)
+    INTEGER(INT64), INTENT(INOUT) :: ans(:, :, :)
+    !! array, `ans(r1:r2, c1:c2, d1:d2)` holds the reversed block
+    INTEGER(I4B), INTENT(IN) :: r1, r2, c1, c2, d1, d2
+    !! ranges `r1:r2`, `c1:c2` and `d1:d2` of the block
+    INTEGER(I4B), INTENT(IN) :: dim
+    !! dimension to reverse, 1, 2 or 3
+  END SUBROUTINE Reverse_Int64_R3
 END INTERFACE Reverse
 
 END MODULE ReverseUtility

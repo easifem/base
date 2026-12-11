@@ -21,7 +21,8 @@ CALL OK(ALL(ia .EQ. 0_I4B), "all entries are zero (integer)")
 
 ! real matrix with the same shape as another matrix
 b = 1.0_DFP
-ra = Zeros(SHAPE(b), 1.0_DFP)
+! KIND=I4B makes the call match also when I4B is INT64
+ra = Zeros(SHAPE(b, KIND=I4B), 1.0_DFP)
 CALL OK(ALL(SHAPE(ra) .EQ. SHAPE(b)), "shape is SHAPE(b)")
 CALL OK(ALL(ABS(ra) .LT. tol), "all entries are zero (real)")
 CALL OK(KIND(ra) .EQ. DFP, "kind of the result")

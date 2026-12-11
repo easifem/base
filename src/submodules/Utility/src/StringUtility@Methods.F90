@@ -31,18 +31,8 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE StringVectorDeallocate
-INTEGER(I4B) :: ii, tsize
-LOGICAL(LGT) :: isok
-
-isok = ALLOCATED(obj)
-
-IF (.NOT. isok) RETURN
-
-tsize = SIZE(obj)
-DO ii = 1, tsize
-  obj(ii) = ""
-END DO
-DEALLOCATE (obj)
+! DEALLOCATE also frees the allocatable components of the entries
+IF (ALLOCATED(obj)) DEALLOCATE (obj)
 END PROCEDURE StringVectorDeallocate
 
 !----------------------------------------------------------------------------
@@ -208,15 +198,14 @@ END PROCEDURE isWhiteChar_char
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE isBlank_chars
-INTEGER(I4B) :: i, j
-j = 0
+INTEGER(I4B) :: i
 ans = .TRUE.
-DO i = 1, LEN(chars)
+char_loop: DO i = 1, LEN(chars)
   IF (.NOT. isWhiteChar(chars(i:i))) THEN
     ans = .FALSE.
-    EXIT
+    EXIT char_loop
   END IF
-END DO
+END DO char_loop
 END PROCEDURE isBlank_chars
 
 !----------------------------------------------------------------------------
@@ -333,33 +322,54 @@ END PROCEDURE strFind_chars
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FindReplace_chars
-CHARACTER(:), ALLOCATABLE :: res
-INTEGER(I4B) :: ii, slen, flen
+! work string of fixed length; the result is written into it once,
+! so the cost is linear in LEN(chars)
+CHARACTER(LEN(chars)) :: res
+INTEGER(I4B) :: ii, slen, flen, clen, rlen, n, m
+LOGICAL(LGT) :: fits, isMatch
 
 ! the trailing blanks of chars are padding, so do not search them
 slen = LEN_TRIM(chars)
 flen = LEN(findp)
+clen = LEN(chars)
+rlen = LEN(repp)
 IF (PRESENT(isok)) isok = .TRUE.
 IF (flen .EQ. 0) RETURN
 
 ! scan from left to right; after a match continue after it, so
-! overlapping matches such as "aa" in "aaa" are replaced once
+! overlapping matches such as "aa" in "aaa" are replaced once.
+! n is the length of the result so far; the part of the result
+! beyond clen is not stored, and if it is not blank the result
+! does not fit
 res = ''
+n = 0
+fits = .TRUE.
 ii = 1
-DO WHILE (ii .LE. slen)
-  IF (ii + flen - 1 .LE. slen) THEN
-    IF (chars(ii:ii + flen - 1) .EQ. findp) THEN
-      res = res//repp
-      ii = ii + flen
-      CYCLE
+scan_loop: DO WHILE (ii .LE. slen)
+  isMatch = .FALSE.
+  IF (ii + flen - 1 .LE. slen) isMatch = chars(ii:ii + flen - 1) .EQ. findp
+
+  IF (isMatch) THEN
+    m = MIN(rlen, MAX(clen - n, 0_I4B))
+    IF (m .GT. 0) res(n + 1:n + m) = repp(1:m)
+    IF (m .LT. rlen) THEN
+      IF (LEN_TRIM(repp(m + 1:rlen)) .GT. 0) fits = .FALSE.
     END IF
+    n = n + rlen
+    ii = ii + flen
+  ELSE
+    IF (n .LT. clen) THEN
+      res(n + 1:n + 1) = chars(ii:ii)
+    ELSE IF (chars(ii:ii) .NE. ' ') THEN
+      fits = .FALSE.
+    END IF
+    n = n + 1
+    ii = ii + 1
   END IF
-  res = res//chars(ii:ii)
-  ii = ii + 1
-END DO
+END DO scan_loop
 
 ! if the result does not fit, chars is not changed
-IF (LEN_TRIM(res) .LE. LEN(chars)) THEN
+IF (fits) THEN
   chars = res
 ELSE
   IF (PRESENT(isok)) isok = .FALSE.

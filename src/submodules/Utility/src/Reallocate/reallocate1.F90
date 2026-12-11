@@ -19,7 +19,6 @@ IF (acase) THEN
     ALLOCATE (mat(row))
   END IF
 
-  ! CALL setzeros
   DO CONCURRENT(ii=1:row)
     mat(ii) = ZEROVALUE
   END DO
@@ -52,4 +51,3 @@ ALLOCATE (mat(row))
 DO CONCURRENT(ii=1:row)
   mat(ii) = ZEROVALUE
 END DO
-! CALL setzeros

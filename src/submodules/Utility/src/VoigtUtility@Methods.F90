@@ -227,7 +227,9 @@ END PROCEDURE VoigtFromForm
 
 !> Jacobi rotation of the symmetric 3 x 3 matrix A that makes A(p, q)
 ! zero; the columns p and q of vecs are rotated in the same way.
-! Nothing is done if A(p, q) is zero.
+! Nothing is done if A(p, q) is zero. If A(p, q) is negligible next to
+! the diagonal entries, it is set to zero without a rotation; then
+! theta below is at most 1 / EPSILON**2, so theta**2 cannot overflow.
 
 PURE SUBROUTINE JacobiRotate3(A, vecs, p, q)
   REAL(DFP), INTENT(INOUT) :: A(3, 3)
@@ -246,8 +248,15 @@ PURE SUBROUTINE JacobiRotate3(A, vecs, p, q)
 
   app = A(p, p)
   aqq = A(q, q)
+
+  IF (ABS(apq) .LE. EPSILON(1.0_DFP)**2 * MAX(ABS(app), ABS(aqq))) THEN
+    A(p, q) = 0.0_DFP
+    A(q, p) = 0.0_DFP
+    RETURN
+  END IF
+
   theta = (aqq - app) / (2.0_DFP * apq)
-  t = SIGN(1.0_DFP, theta) / (ABS(theta) + SQRT(theta**2 + 1.0_DFP))
+  t = SIGN(1.0_DFP, theta) / (ABS(theta) + HYPOT(theta, 1.0_DFP))
   c = 1.0_DFP / SQRT(t**2 + 1.0_DFP)
   s = t * c
   tau = s / (1.0_DFP + c)

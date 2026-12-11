@@ -1,6 +1,6 @@
 ! This program is a part of EASIFEM library
 ! Expandable And Scalable Infrastructure for Finite Element Methods
-! htttps://www.easifem.com
+! https://www.easifem.com
 !
 ! This program is free software: you can redistribute it and/or modify
 ! it under the terms of the GNU General Public License as published by
@@ -15,7 +15,6 @@
 ! You should have received a copy of the GNU General Public License
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
-! INTEGER(INT8) :: temp
 INTEGER(I4B) :: ii, jj, tsize, halfSize, indx
 
 tsize = n2 - n1 + 1

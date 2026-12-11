@@ -16,19 +16,17 @@
 !
 
 INTEGER(I4B), ALLOCATABLE :: indx(:, :)
-INTEGER(I4B) :: tsize, ii, jj
-!
+INTEGER(I4B) :: tsize, ii
+
+! the vector follows the order of TrilIndx, diagonal by diagonal
 indx = TrilIndx(A, diagNo)
 tsize = SIZE(indx, 1)
-!
+
 ALLOCATE (ans(tsize))
-!
-jj = 0
-!
+
 DO ii = 1, tsize
-  jj = jj + 1
-  ans(jj) = A(indx(ii, 1), indx(ii, 2))
+  ans(ii) = A(indx(ii, 1), indx(ii, 2))
 END DO
-!
+
 DEALLOCATE (indx)
 

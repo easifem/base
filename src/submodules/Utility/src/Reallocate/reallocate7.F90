@@ -5,7 +5,8 @@
 ! - isExpand false or absent: reallocate if the shape differs
 ! - isExpand true: keep each extent that is large enough, an extent
 !   that is too small becomes request * expandFactor
-! Only the requested leading block is set to zero.
+! A new allocation is set to zero in full; a kept array only in the
+! requested leading block.
 
 LOGICAL(LGT) :: abool(7), ex
 INTEGER(I4B) :: s(7), req(7), ii, jj, kk, ll, mm, nn, oo, fac

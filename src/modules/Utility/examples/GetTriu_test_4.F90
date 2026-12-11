@@ -64,7 +64,7 @@ BLOCK
   INTEGER(I4B), ALLOCATABLE :: v(:), w(:)
 
   CALL GetTriu(A=a, lu=v)
-  CALL GetTriu(a, .FALSE., 0_I4B, w)
+  CALL GetTriu(a, .FALSE., w, 0_I4B)
   CALL OK(SIZE(v) .EQ. SIZE(w), "GetTriu with flate: size")
   CALL OK(ALL(v .EQ. w), "GetTriu with flate")
 END BLOCK

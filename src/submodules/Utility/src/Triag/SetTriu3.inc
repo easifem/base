@@ -15,11 +15,16 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
-INTEGER(I4B), ALLOCATABLE :: indx(:, :)
-INTEGER(I4B) :: ii
-!
-indx = TriuIndx(A, diagNo)
-DO CONCURRENT(ii=1:SIZE(indx, 1))
-  A(indx(ii, 1), indx(ii, 2)) = val
+INTEGER(I4B) :: ii, jj, nrow, ncol, d
+
+nrow = SIZE(A, 1)
+ncol = SIZE(A, 2)
+! the triangle holds (ii, jj) with jj - ii >= d, that is
+! ii <= jj - d; d is kept in [-nrow, ncol + 1] to avoid overflow
+d = MIN(MAX(Input(default=0_I4B, option=diagNo), -nrow), ncol + 1)
+
+DO jj = 1, ncol
+  DO ii = 1, MIN(nrow, jj - d)
+    A(ii, jj) = val
+  END DO
 END DO
-DEALLOCATE (indx)

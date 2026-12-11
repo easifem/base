@@ -193,25 +193,6 @@ END DO
 END PROCEDURE swap_Int64v
 
 !----------------------------------------------------------------------------
-!                                                                      SWAP
-!----------------------------------------------------------------------------
-
-#ifdef USE_Int128
-MODULE PROCEDURE swap_Int128v
-INTEGER(Int128) :: dum
-INTEGER(I4B) :: ii, n
-
-n = MIN(SIZE(a), SIZE(b))
-
-DO ii = 1, n
-  dum = a(ii)
-  a(ii) = b(ii)
-  b(ii) = dum
-END DO
-END PROCEDURE swap_Int128v
-#endif
-
-!----------------------------------------------------------------------------
 !                                                                       SWAP
 !----------------------------------------------------------------------------
 
@@ -381,28 +362,6 @@ END DO
 END PROCEDURE swap_Int64m
 
 !----------------------------------------------------------------------------
-!                                                                     SWAP
-!----------------------------------------------------------------------------
-
-#ifdef USE_Int128
-MODULE PROCEDURE swap_Int128m
-INTEGER(INT128) :: dum
-INTEGER(I4B) :: ii, jj, nrow, ncol
-
-nrow = MIN(SIZE(a, 1), SIZE(b, 1))
-ncol = MIN(SIZE(a, 2), SIZE(b, 2))
-
-DO jj = 1, ncol
-  DO ii = 1, nrow
-    dum = a(ii, jj)
-    a(ii, jj) = b(ii, jj)
-    b(ii, jj) = dum
-  END DO
-END DO
-END PROCEDURE swap_Int128m
-#endif
-
-!----------------------------------------------------------------------------
 !                                                                      SWAP
 !----------------------------------------------------------------------------
 
@@ -484,16 +443,14 @@ END PROCEDURE masked_swap_Int64s
 !                                                                       SWAP
 !----------------------------------------------------------------------------
 
-#ifdef USE_Int128
-MODULE PROCEDURE masked_swap_Int128s
-INTEGER(Int128) :: swp
+MODULE PROCEDURE masked_Swap_cs
+COMPLEX(DFPC) :: swp
 IF (mask) THEN
   swp = a
   a = b
   b = swp
 END IF
-END PROCEDURE masked_swap_Int128s
-#endif
+END PROCEDURE masked_Swap_cs
 
 !----------------------------------------------------------------------------
 !                                                                       SWAP
@@ -613,9 +570,8 @@ END PROCEDURE masked_swap_Int64v
 !                                                                       SWAP
 !----------------------------------------------------------------------------
 
-#ifdef USE_Int128
-MODULE PROCEDURE masked_swap_Int128v
-INTEGER(Int128) :: swp
+MODULE PROCEDURE masked_Swap_cv
+COMPLEX(DFPC) :: swp
 INTEGER(I4B) :: ii, n
 
 n = MIN(SIZE(a), SIZE(b), SIZE(mask))
@@ -627,8 +583,7 @@ DO ii = 1, n
     b(ii) = swp
   END IF
 END DO
-END PROCEDURE masked_swap_Int128v
-#endif
+END PROCEDURE masked_Swap_cv
 
 !----------------------------------------------------------------------------
 !                                                                      SWAP
@@ -766,9 +721,8 @@ END PROCEDURE masked_swap_Int64m
 !                                                                      SWAP
 !----------------------------------------------------------------------------
 
-#ifdef USE_Int128
-MODULE PROCEDURE masked_swap_Int128m
-INTEGER(Int128) :: swp
+MODULE PROCEDURE masked_Swap_cm
+COMPLEX(DFPC) :: swp
 INTEGER(I4B) :: ii, jj, nrow, ncol
 
 nrow = MIN(SIZE(a, 1), SIZE(b, 1), SIZE(mask, 1))
@@ -783,8 +737,7 @@ DO jj = 1, ncol
     END IF
   END DO
 END DO
-END PROCEDURE masked_swap_Int128m
-#endif
+END PROCEDURE masked_Swap_cm
 
 !----------------------------------------------------------------------------
 !                                                                  SWAP
@@ -819,7 +772,8 @@ INTEGER(I4B) :: ij(2), s(2), i, j
 s = SHAPE(b)
 DO j = 1, s(2)
   DO i = 1, s(1)
-    ij(1) = i; ij(2) = j
+    ij(1) = i
+    ij(2) = j
     a(ij(i1), ij(i2)) = b(i, j)
   END DO
 END DO
@@ -835,7 +789,8 @@ INTEGER(I4B) :: ij(2), s(2), i, j
 s = SHAPE(b)
 DO j = 1, s(2)
   DO i = 1, s(1)
-    ij(1) = i; ij(2) = j
+    ij(1) = i
+    ij(2) = j
     a(ij(i1), ij(i2)) = b(i, j)
   END DO
 END DO

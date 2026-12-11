@@ -19,7 +19,7 @@
 ! to every vector: O(n log n) time and O(log n) recursion depth for
 ! every input. The old version used the last entry as pivot and
 ! was O(n**2), n levels deep, for sorted or constant input.
-INTEGER(I4B) :: arg(MAX(high - low + 1, 0))
+INTEGER(I4B) :: arg(MAX(high - low + 1, 0_I4B))
 
 IF (high - low + 1 .LE. 1) RETURN
 

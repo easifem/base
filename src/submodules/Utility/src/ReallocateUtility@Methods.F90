@@ -696,19 +696,7 @@ END PROCEDURE Reallocate_Int32_R7b
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Reallocate_Int32_R1_6
-#define ZERO1 0_I4B
-#define ZERO2 0_I4B
-#define ZERO3 0_I4B
-#define ZERO4 0_I4B
-#define ZERO5 0_I4B
-#define ZERO6 0_I4B
 #include "./Reallocate/reallocate8.F90"
-#undef ZERO1
-#undef ZERO2
-#undef ZERO3
-#undef ZERO4
-#undef ZERO5
-#undef ZERO6
 END PROCEDURE Reallocate_Int32_R1_6
 
 !----------------------------------------------------------------------------
@@ -716,19 +704,7 @@ END PROCEDURE Reallocate_Int32_R1_6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Reallocate_Real64_R1_6
-#define ZERO1 0.0_Real64
-#define ZERO2 0.0_Real64
-#define ZERO3 0.0_Real64
-#define ZERO4 0.0_Real64
-#define ZERO5 0.0_Real64
-#define ZERO6 0.0_Real64
 #include "./Reallocate/reallocate8.F90"
-#undef ZERO1
-#undef ZERO2
-#undef ZERO3
-#undef ZERO4
-#undef ZERO5
-#undef ZERO6
 END PROCEDURE Reallocate_Real64_R1_6
 
 !----------------------------------------------------------------------------
@@ -736,19 +712,7 @@ END PROCEDURE Reallocate_Real64_R1_6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Reallocate_Real32_R1_6
-#define ZERO1 0.0_Real32
-#define ZERO2 0.0_Real32
-#define ZERO3 0.0_Real32
-#define ZERO4 0.0_Real32
-#define ZERO5 0.0_Real32
-#define ZERO6 0.0_Real32
 #include "./Reallocate/reallocate8.F90"
-#undef ZERO1
-#undef ZERO2
-#undef ZERO3
-#undef ZERO4
-#undef ZERO5
-#undef ZERO6
 END PROCEDURE Reallocate_Real32_R1_6
 
 !----------------------------------------------------------------------------

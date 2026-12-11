@@ -36,15 +36,17 @@
 ! The last argument `datatype` selects the type and kind of the result.
 ! Its value is not used.
 ! In the last form, `s(1)` and `s(2)` give the shape of a matrix.
-! For example, `Zeros(SHAPE(b), 0.0_DFP)` returns a zero matrix with the
-! shape of `b`.
+! For example, `Zeros(SHAPE(b, KIND=I4B), 0.0_DFP)` returns a zero
+! matrix with the shape of `b`.
 !
 ! `Zeros` works for these types:
 !
 ! - integers: `INT8`, `INT16`, `INT32` and `INT64`.
-!   `INT128` also works when `USE_Int128` is defined.
-!   The last form has no `INT128` version.
 ! - reals: `REAL32` and `REAL64`.
+!
+! Changes:
+!   - 2026-12-12: The `INT128` versions are removed. No build defined
+!     `USE_Int128`, so they were never compiled.
 
 MODULE ZerosUtility
 USE GlobalData, ONLY: I4B
@@ -54,9 +56,6 @@ USE GlobalData, ONLY: INT32
 USE GlobalData, ONLY: INT64
 USE GlobalData, ONLY: REAL32
 USE GlobalData, ONLY: REAL64
-#ifdef USE_Int128
-USE GlobalData, ONLY: Int128
-#endif
 IMPLICIT NONE
 PRIVATE
 
@@ -73,7 +72,6 @@ PUBLIC :: Zeros
 ! Returns an integer vector of zeros.
 ! The length of the vector is `dim1`.
 ! The result is available for `INT8`, `INT16`, `INT32` and `INT64`.
-! It is also available for `INT128` when `USE_Int128` is defined.
 !
 ! `datatype` selects the kind of the result.
 ! Its value is not used.
@@ -125,17 +123,6 @@ INTERFACE Zeros
     INTEGER(INT64) :: ans(dim1)
     !! vector of zeros
   END FUNCTION Zeros_4
-
-#ifdef USE_Int128
-  MODULE PURE FUNCTION Zeros_5(dim1, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: dim1
-    !! extent of dimension 1
-    INTEGER(Int128), INTENT(IN) :: datatype
-    !! any value of the wanted kind
-    INTEGER(Int128) :: ans(dim1)
-    !! vector of zeros
-  END FUNCTION Zeros_5
-#endif
 END INTERFACE Zeros
 
 !----------------------------------------------------------------------------
@@ -195,7 +182,6 @@ END INTERFACE Zeros
 ! Returns an integer matrix of zeros.
 ! The shape of the matrix is `(dim1, dim2)`.
 ! The result is available for `INT8`, `INT16`, `INT32` and `INT64`.
-! It is also available for `INT128` when `USE_Int128` is defined.
 !
 ! `datatype` selects the kind of the result.
 ! Its value is not used.
@@ -255,19 +241,6 @@ INTERFACE Zeros
     INTEGER(INT64) :: ans(dim1, dim2)
     !! matrix of zeros
   END FUNCTION Zeros_11
-
-#ifdef USE_Int128
-  MODULE PURE FUNCTION Zeros_12(dim1, dim2, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: dim1
-    !! extent of dimension 1
-    INTEGER(I4B), INTENT(IN) :: dim2
-    !! extent of dimension 2
-    INTEGER(Int128), INTENT(IN) :: datatype
-    !! any value of the wanted kind
-    INTEGER(Int128) :: ans(dim1, dim2)
-    !! matrix of zeros
-  END FUNCTION Zeros_12
-#endif
 END INTERFACE Zeros
 
 !----------------------------------------------------------------------------
@@ -331,7 +304,6 @@ END INTERFACE Zeros
 ! Returns an integer array of zeros with three dimensions.
 ! The shape of the array is `(dim1, dim2, dim3)`.
 ! The result is available for `INT8`, `INT16`, `INT32` and `INT64`.
-! It is also available for `INT128` when `USE_Int128` is defined.
 !
 ! `datatype` selects the kind of the result.
 ! Its value is not used.
@@ -399,21 +371,6 @@ INTERFACE Zeros
     INTEGER(INT64) :: ans(dim1, dim2, dim3)
     !! array of zeros
   END FUNCTION Zeros_18
-
-#ifdef USE_Int128
-  MODULE PURE FUNCTION Zeros_19(dim1, dim2, dim3, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: dim1
-    !! extent of dimension 1
-    INTEGER(I4B), INTENT(IN) :: dim2
-    !! extent of dimension 2
-    INTEGER(I4B), INTENT(IN) :: dim3
-    !! extent of dimension 3
-    INTEGER(Int128), INTENT(IN) :: datatype
-    !! any value of the wanted kind
-    INTEGER(Int128) :: ans(dim1, dim2, dim3)
-    !! array of zeros
-  END FUNCTION Zeros_19
-#endif
 END INTERFACE Zeros
 
 !----------------------------------------------------------------------------
@@ -481,7 +438,6 @@ END INTERFACE Zeros
 ! Returns an integer array of zeros with four dimensions.
 ! The shape of the array is `(dim1, dim2, dim3, dim4)`.
 ! The result is available for `INT8`, `INT16`, `INT32` and `INT64`.
-! It is also available for `INT128` when `USE_Int128` is defined.
 !
 ! `datatype` selects the kind of the result.
 ! Its value is not used.
@@ -557,23 +513,6 @@ INTERFACE Zeros
     INTEGER(INT64) :: ans(dim1, dim2, dim3, dim4)
     !! array of zeros
   END FUNCTION Zeros_25
-
-#ifdef USE_Int128
-  MODULE PURE FUNCTION Zeros_26(dim1, dim2, dim3, dim4, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: dim1
-    !! extent of dimension 1
-    INTEGER(I4B), INTENT(IN) :: dim2
-    !! extent of dimension 2
-    INTEGER(I4B), INTENT(IN) :: dim3
-    !! extent of dimension 3
-    INTEGER(I4B), INTENT(IN) :: dim4
-    !! extent of dimension 4
-    INTEGER(Int128), INTENT(IN) :: datatype
-    !! any value of the wanted kind
-    INTEGER(Int128) :: ans(dim1, dim2, dim3, dim4)
-    !! array of zeros
-  END FUNCTION Zeros_26
-#endif
 END INTERFACE Zeros
 
 !----------------------------------------------------------------------------
@@ -646,7 +585,9 @@ END INTERFACE Zeros
 ! The shape of the matrix is `(s(1), s(2))`.
 !
 ! This is handy to build a zero matrix with the shape of another matrix,
-! for example `Zeros(SHAPE(b), 0.0_DFP)`.
+! for example `Zeros(SHAPE(b, KIND=I4B), 0.0_DFP)`.
+! Pass `KIND=I4B` to `SHAPE`: `s` is `INTEGER(I4B)`, and with
+! `USE_Int64` a plain `SHAPE(b)` has another kind.
 ! The result is available for `INT8`, `INT16`, `INT32`, `INT64`,
 ! `REAL32` and `REAL64`.
 !
@@ -670,59 +611,59 @@ END INTERFACE Zeros
 ! - [test 9](|base|Utility/examples/Zeros_test_9.F90)
 
 INTERFACE Zeros
-  MODULE PURE FUNCTION Zeros_29_Int8(s, datatype) RESULT(ans)
+  MODULE PURE FUNCTION Zeros_29(s, datatype) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: s(2)
     !! shape of the result
     INTEGER(INT8), INTENT(IN) :: datatype
     !! any value of the wanted kind
     INTEGER(INT8) :: ans(s(1), s(2))
     !! matrix of zeros
-  END FUNCTION Zeros_29_Int8
+  END FUNCTION Zeros_29
 
-  MODULE PURE FUNCTION Zeros_29_Int16(s, datatype) RESULT(ans)
+  MODULE PURE FUNCTION Zeros_30(s, datatype) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: s(2)
     !! shape of the result
     INTEGER(INT16), INTENT(IN) :: datatype
     !! any value of the wanted kind
     INTEGER(INT16) :: ans(s(1), s(2))
     !! matrix of zeros
-  END FUNCTION Zeros_29_Int16
+  END FUNCTION Zeros_30
 
-  MODULE PURE FUNCTION Zeros_29_Int32(s, datatype) RESULT(ans)
+  MODULE PURE FUNCTION Zeros_31(s, datatype) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: s(2)
     !! shape of the result
     INTEGER(INT32), INTENT(IN) :: datatype
     !! any value of the wanted kind
     INTEGER(INT32) :: ans(s(1), s(2))
     !! matrix of zeros
-  END FUNCTION Zeros_29_Int32
+  END FUNCTION Zeros_31
 
-  MODULE PURE FUNCTION Zeros_29_Int64(s, datatype) RESULT(ans)
+  MODULE PURE FUNCTION Zeros_32(s, datatype) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: s(2)
     !! shape of the result
     INTEGER(INT64), INTENT(IN) :: datatype
     !! any value of the wanted kind
     INTEGER(INT64) :: ans(s(1), s(2))
     !! matrix of zeros
-  END FUNCTION Zeros_29_Int64
+  END FUNCTION Zeros_32
 
-  MODULE PURE FUNCTION Zeros_29_Real32(s, datatype) RESULT(ans)
+  MODULE PURE FUNCTION Zeros_33(s, datatype) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: s(2)
     !! shape of the result
     REAL(REAL32), INTENT(IN) :: datatype
     !! any value of the wanted kind
     REAL(REAL32) :: ans(s(1), s(2))
     !! matrix of zeros
-  END FUNCTION Zeros_29_Real32
+  END FUNCTION Zeros_33
 
-  MODULE PURE FUNCTION Zeros_29_Real64(s, datatype) RESULT(ans)
+  MODULE PURE FUNCTION Zeros_34(s, datatype) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: s(2)
     !! shape of the result
     REAL(REAL64), INTENT(IN) :: datatype
     !! any value of the wanted kind
     REAL(REAL64) :: ans(s(1), s(2))
     !! matrix of zeros
-  END FUNCTION Zeros_29_Real64
+  END FUNCTION Zeros_34
 END INTERFACE Zeros
 
 END MODULE ZerosUtility

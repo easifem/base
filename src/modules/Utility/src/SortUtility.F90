@@ -641,37 +641,37 @@ END INTERFACE ArgHeapSort
 ! See also: [[IntroSort]]
 
 INTERFACE QuickSort
-  MODULE RECURSIVE PURE SUBROUTINE QuickSort1vectInt8(vect1, low, high)
+  MODULE PURE SUBROUTINE QuickSort1vectInt8(vect1, low, high)
     INTEGER(INT8), INTENT(INOUT) :: vect1(:)
     !! vector, `vect1(low:high)` is overwritten in ascending order
     INTEGER(I4B), INTENT(IN) :: low, high
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort1vectInt8
-  MODULE RECURSIVE PURE SUBROUTINE QuickSort1vectInt16(vect1, low, high)
+  MODULE PURE SUBROUTINE QuickSort1vectInt16(vect1, low, high)
     INTEGER(INT16), INTENT(INOUT) :: vect1(:)
     !! vector, `vect1(low:high)` is overwritten in ascending order
     INTEGER(I4B), INTENT(IN) :: low, high
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort1vectInt16
-  MODULE RECURSIVE PURE SUBROUTINE QuickSort1vectInt32(vect1, low, high)
+  MODULE PURE SUBROUTINE QuickSort1vectInt32(vect1, low, high)
     INTEGER(INT32), INTENT(INOUT) :: vect1(:)
     !! vector, `vect1(low:high)` is overwritten in ascending order
     INTEGER(I4B), INTENT(IN) :: low, high
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort1vectInt32
-  MODULE RECURSIVE PURE SUBROUTINE QuickSort1vectInt64(vect1, low, high)
+  MODULE PURE SUBROUTINE QuickSort1vectInt64(vect1, low, high)
     INTEGER(INT64), INTENT(INOUT) :: vect1(:)
     !! vector, `vect1(low:high)` is overwritten in ascending order
     INTEGER(I4B), INTENT(IN) :: low, high
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort1vectInt64
-  MODULE RECURSIVE PURE SUBROUTINE QuickSort1vectReal32(vect1, low, high)
+  MODULE PURE SUBROUTINE QuickSort1vectReal32(vect1, low, high)
     REAL(REAL32), INTENT(INOUT) :: vect1(:)
     !! vector, `vect1(low:high)` is overwritten in ascending order
     INTEGER(I4B), INTENT(IN) :: low, high
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort1vectReal32
-  MODULE RECURSIVE PURE SUBROUTINE QuickSort1vectReal64(vect1, low, high)
+  MODULE PURE SUBROUTINE QuickSort1vectReal64(vect1, low, high)
     REAL(REAL64), INTENT(INOUT) :: vect1(:)
     !! vector, `vect1(low:high)` is overwritten in ascending order
     INTEGER(I4B), INTENT(IN) :: low, high
@@ -729,7 +729,7 @@ END INTERFACE QuickSort
 ! See also: [[ArgIntroSort]]
 
 INTERFACE QuickSort
-  MODULE RECURSIVE PURE SUBROUTINE QuickSort2vectIR(vect1, vect2, low, high)
+  MODULE PURE SUBROUTINE QuickSort2vectIR(vect1, vect2, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1
     !! key vector, `vect1(low:high)` is overwritten in ascending order
     REAL(DFP), DIMENSION(:), INTENT(INOUT) :: vect2
@@ -738,7 +738,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort2vectIR
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort2vectII(vect1, vect2, low, high)
+  MODULE PURE SUBROUTINE QuickSort2vectII(vect1, vect2, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1
     !! key vector, `vect1(low:high)` is overwritten in ascending order
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect2
@@ -747,7 +747,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort2vectII
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort2vectRI(vect1, vect2, low, high)
+  MODULE PURE SUBROUTINE QuickSort2vectRI(vect1, vect2, low, high)
     REAL(DFP), DIMENSION(:), INTENT(INOUT) :: vect1
     !! key vector, `vect1(low:high)` is overwritten in ascending order
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect2
@@ -756,7 +756,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort2vectRI
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort2vectRR(vect1, vect2, low, high)
+  MODULE PURE SUBROUTINE QuickSort2vectRR(vect1, vect2, low, high)
     REAL(DFP), DIMENSION(:), INTENT(INOUT) :: vect1
     !! key vector, `vect1(low:high)` is overwritten in ascending order
     REAL(DFP), DIMENSION(:), INTENT(INOUT) :: vect2
@@ -814,7 +814,7 @@ END INTERFACE QuickSort
 ! See also: [[ArgIntroSort]]
 
 INTERFACE QuickSort
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort3vectIII(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort3vectIII(vect1, vect2, vect3, &
                                                      low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1, vect2, vect3
     !! vectors to sort, `vect1` is the key
@@ -822,7 +822,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort3vectIII
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort3vectIIR(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort3vectIIR(vect1, vect2, vect3, &
                                                      low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1, vect2
     !! vectors to sort, `vect1` is the key
@@ -832,7 +832,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort3vectIIR
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort3vectIRR(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort3vectIRR(vect1, vect2, vect3, &
                                                      low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1
     !! key vector
@@ -842,7 +842,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort3vectIRR
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort3vectIRI(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort3vectIRI(vect1, vect2, vect3, &
                                                      low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1, vect3
     !! vectors to sort, `vect1` is the key
@@ -852,7 +852,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort3vectIRI
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort3vectRRR(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort3vectRRR(vect1, vect2, vect3, &
                                                      low, high)
     REAL(DFP), DIMENSION(:), INTENT(INOUT) :: vect1, vect2, vect3
     !! vectors to sort, `vect1` is the key
@@ -860,7 +860,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort3vectRRR
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort3vectRRI(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort3vectRRI(vect1, vect2, vect3, &
                                                      low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect3
     !! vector that follows `vect1`
@@ -870,7 +870,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort3vectRRI
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort3vectRIR(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort3vectRIR(vect1, vect2, vect3, &
                                                      low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect2
     !! vector that follows `vect1`
@@ -880,7 +880,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort3vectRIR
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort3vectRII(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort3vectRII(vect1, vect2, vect3, &
                                                      low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect2, vect3
     !! vectors that follow `vect1`
@@ -940,7 +940,7 @@ END INTERFACE QuickSort
 ! See also: [[ArgIntroSort]]
 
 INTERFACE QuickSort
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectIIII(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectIIII(vect1, vect2, vect3, &
                                                       vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1, vect2, vect3, vect4
     !! vectors to sort, `vect1` is the key
@@ -948,7 +948,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectIIII
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectIIIR(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectIIIR(vect1, vect2, vect3, &
                                                       vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1, vect2, vect3
     !! vectors to sort, `vect1` is the key
@@ -958,7 +958,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectIIIR
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectIIRI(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectIIRI(vect1, vect2, vect3, &
                                                       vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1, vect2, vect4
     !! vectors to sort, `vect1` is the key
@@ -968,7 +968,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectIIRI
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectIIRR(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectIIRR(vect1, vect2, vect3, &
                                                       vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1, vect2
     !! vectors to sort, `vect1` is the key
@@ -978,7 +978,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectIIRR
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectIRRR(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectIRRR(vect1, vect2, vect3, &
                                                       vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1
     !! key vector
@@ -988,7 +988,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectIRRR
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectIRRI(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectIRRI(vect1, vect2, vect3, &
                                                       vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1, vect4
     !! vectors to sort, `vect1` is the key
@@ -998,7 +998,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectIRRI
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectIRIR(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectIRIR(vect1, vect2, vect3, &
                                                       vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1, vect3
     !! vectors to sort, `vect1` is the key
@@ -1008,7 +1008,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectIRIR
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectIRII(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectIRII(vect1, vect2, vect3, &
                                                       vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect1, vect3, vect4
     !! vectors to sort, `vect1` is the key
@@ -1018,7 +1018,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectIRII
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectRRRR(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectRRRR(vect1, vect2, vect3, &
                                                       vect4, low, high)
     REAL(DFP), DIMENSION(:), INTENT(INOUT) :: vect1, vect2, vect3, vect4
     !! vectors to sort, `vect1` is the key
@@ -1026,7 +1026,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectRRRR
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectRRRI(vect1, vect2, &
+  MODULE PURE SUBROUTINE QuickSort4vectRRRI(vect1, vect2, &
                                                       vect3, vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect4
     !! vector that follows `vect1`
@@ -1036,7 +1036,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectRRRI
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectRRIR(vect1, vect2, &
+  MODULE PURE SUBROUTINE QuickSort4vectRRIR(vect1, vect2, &
                                                       vect3, vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect3
     !! vector that follows `vect1`
@@ -1046,7 +1046,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectRRIR
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectRRII(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectRRII(vect1, vect2, vect3, &
                                                       vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect3, vect4
     !! vectors that follow `vect1`
@@ -1056,7 +1056,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectRRII
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectRIRR(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectRIRR(vect1, vect2, vect3, &
                                                       vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect2
     !! vector that follows `vect1`
@@ -1066,7 +1066,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectRIRR
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectRIRI(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectRIRI(vect1, vect2, vect3, &
                                                       vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect2, vect4
     !! vectors that follow `vect1`
@@ -1076,7 +1076,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectRIRI
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectRIIR(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectRIIR(vect1, vect2, vect3, &
                                                       vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect2, vect3
     !! vectors that follow `vect1`
@@ -1086,7 +1086,7 @@ INTERFACE QuickSort
     !! first and last index of the part to sort
   END SUBROUTINE QuickSort4vectRIIR
 
-  MODULE PURE RECURSIVE SUBROUTINE QuickSort4vectRIII(vect1, vect2, vect3, &
+  MODULE PURE SUBROUTINE QuickSort4vectRIII(vect1, vect2, vect3, &
                                                       vect4, low, high)
     INTEGER(I4B), DIMENSION(:), INTENT(INOUT) :: vect2, vect3, vect4
     !! vectors that follow `vect1`

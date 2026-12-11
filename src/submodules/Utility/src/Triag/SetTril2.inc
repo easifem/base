@@ -16,18 +16,15 @@
 !
 
 INTEGER(I4B), ALLOCATABLE :: indx(:, :)
-INTEGER(I4B) :: tsize, ii, jj
-!
+INTEGER(I4B) :: tsize, ii
+
 indx = TrilIndx(A, diagNo)
 ! only the first SIZE(lu) entries of the triangle are set
 tsize = MIN(SIZE(indx, 1), SIZE(lu))
-!
-jj = 0
-!
+
 DO ii = 1, tsize
-  jj = jj + 1
-  A(indx(ii, 1), indx(ii, 2)) = lu(jj)
+  A(indx(ii, 1), indx(ii, 2)) = lu(ii)
 END DO
-!
+
 DEALLOCATE (indx)
 
