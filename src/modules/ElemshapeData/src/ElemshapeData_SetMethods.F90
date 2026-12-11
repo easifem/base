@@ -77,14 +77,15 @@ PUBLIC :: SetdNdXt
 ! Use nondegenerate facets with nonzero `js`.
 !
 ! Point facets and lines in 3D are unsupported.
-! They can produce zero, non-unit, or undefined normals without a diagnostic.
-! A point facet of a 1D cell needs a sign from the cell side.
-! Set its outward normal to -1 or +1 outside this routine.
+! They can produce zero or non-unit normals without a diagnostic.
+! For a point facet, `xidim = 0`, the normal is zero.
+! Its sign needs the cell; [[elemsd_Set2]] sets this normal.
 ! For supported facets, the caller must ensure outward node ordering.
 ! Do not use this routine for cells. See easifem/base#534.
 ! @endwarning
 !
 ! Changes:
+!   - 2026-12-11: The normal of a point facet is zero, not undefined.
 !   - 2026-11-21: Document normal dimensions and orientation constraints.
 !
 ! Formula:
@@ -293,22 +294,16 @@ END INTERFACE SetJs
 ! - For a cell, `nsd = xidim` and `js = det(J)`.
 ! - For a curve, `xidim = 1` and `js = |J(:, 1)|`.
 ! - For a surface in 3D, `xidim = 2` and `js = |J(:, 1) x J(:, 2)|`.
-!
-! @warning
-! For a point in physical space, `xidim = 0`, this routine leaves `js`
-! untouched. Set the point measure explicitly before using it.
-! Do not interpret old or uninitialized values as a computed measure.
-! This does not supply the point facet's outward normal.
-! See easifem/base#534.
-! @endwarning
+! - For a point, `xidim = 0` and `js = 1`.
 !
 ! Changes:
-!   - 2026-11-21: Document the unset point measure.
+!   - 2026-12-11: Set `js = 1` for a point.
 !
 ! Examples
 !
 ! - [test 1](|base|ElemshapeData/examples/SetJs_test_1.F90) third block,
 ! surface in 3D
+! - [test 2](|base|ElemshapeData/examples/SetJs_test_2.F90) point facet
 !
 ! See also: [[elemsd_SetJs]]
 
@@ -317,7 +312,7 @@ INTERFACE SetJs
     REAL(DFP), INTENT(IN) :: jacobian(:, :, :)
     !! Jacobian, jacobian(nsd, xidim, nips)
     REAL(DFP), INTENT(INOUT) :: js(:)
-    !! Jacobian measure, `js(nips)`; untouched for points in physical space
+    !! Jacobian measure, `js(nips)`
     INTEGER(I4B), INTENT(IN) :: nsd
     !! spatial dimension
     INTEGER(I4B), INTENT(IN) :: xidim
@@ -586,14 +581,22 @@ END INTERFACE Set
 ! The last step lets integrals on the facet use the cell shape
 ! functions.
 !
+! The facet of a line cell is a point, with `xidim = 0`. Its normal is the
+! unit tangent of the line, pointing away from the center of the cell.
+!
 ! @note
 ! `cellobj` must hold the cell shape data at the facet quadrature points.
 ! Then `cellobj%nips` equals `facetobj%nips`.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-11: Set the normal of a point facet.
+!
 ! Examples
 !
 ! - [test 1](|base|ElemshapeData/examples/Set_test_1.F90) second block
+! - [test 3](|base|ElemshapeData/examples/Set_test_3.F90) end points of a
+! line
 !
 ! See also: [[elemsd_Set1]], [[elemsd_Set3]]
 

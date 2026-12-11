@@ -88,7 +88,13 @@ IF (nsd .EQ. xidim) THEN
   caseid = 3
 END IF
 
+! a point has no Jacobian, its measure is one
+IF (xidim .EQ. 0) caseid = 0
+
 SELECT CASE (caseid)
+
+CASE (0)
+  js(1:nips) = math%one
 
 CASE (1)
   DO ips = 1, nips
@@ -266,12 +272,33 @@ END PROCEDURE elemsd_Set1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE elemsd_Set2
+REAL(DFP) :: outward(3), tangent(3)
+INTEGER(I4B) :: ips, nsd, minNNS
+
 CALL elemsd_Set1(obj=cellobj, val=cellval, N=cellN, dNdXi=celldNdXi)
 
 CALL SetJacobian(obj=facetobj, val=facetval, dNdXi=facetdNdXi)
 CALL SetJs(obj=facetobj)
 CALL SetBarycentricCoord(obj=facetobj, val=facetval, N=facetN)
 CALL SetNormal(obj=facetobj)
+
+! The normal of an end point of a line is the unit tangent of the line.
+! It points away from the center of the cell.
+IF (facetobj%xidim .EQ. 0 .AND. cellobj%xidim .EQ. 1) THEN
+  nsd = cellobj%nsd
+  minNNS = MIN(SIZE(cellval, 2), SIZE(cellN, 1))
+
+  outward(1:nsd) = facetval(1:nsd, 1) &
+                   - SUM(cellval(1:nsd, 1:minNNS), dim=2) / REAL(minNNS, DFP)
+
+  DO ips = 1, facetobj%nips
+    tangent(1:nsd) = cellobj%jacobian(1:nsd, 1, ips)
+    tangent(1:nsd) = tangent(1:nsd) / NORM2(tangent(1:nsd))
+    facetobj%normal(1:nsd, ips) = &
+      SIGN(math%one, DOT_PRODUCT(tangent(1:nsd), outward(1:nsd))) &
+      * tangent(1:nsd)
+  END DO
+END IF
 
 ! gradient depends upon all nodes of the element
 ! therefore the SIZE( dNdXt, 1 ) = NNS of cell
