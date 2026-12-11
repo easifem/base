@@ -3115,10 +3115,53 @@ PURE SUBROUTINE MakeDiagonalCopiesIJab(ans, ncopy)
 END SUBROUTINE MakeDiagonalCopiesIJab
 
 !----------------------------------------------------------------------------
+!                                                                 CheckTerms
+!----------------------------------------------------------------------------
+
+#ifdef DEBUG_VER
+! Stops unless term1 and term2 are DEL_NONE or DEL_t
+PURE SUBROUTINE CheckTerms(term1, term2)
+  INTEGER(I4B), INTENT(IN) :: term1
+  !! time derivative of the test function
+  INTEGER(I4B), INTENT(IN) :: term2
+  !! time derivative of the trial function
+
+  IF (term1 .NE. DEL_NONE .AND. term1 .NE. DEL_t) THEN
+    ERROR STOP "STMassMatrix_Method@Methods.F90:CheckTerms: "// &
+      "term1 must be DEL_NONE or DEL_t"
+  END IF
+
+  IF (term2 .NE. DEL_NONE .AND. term2 .NE. DEL_t) THEN
+    ERROR STOP "STMassMatrix_Method@Methods.F90:CheckTerms: "// &
+      "term2 must be DEL_NONE or DEL_t"
+  END IF
+END SUBROUTINE CheckTerms
+
+!----------------------------------------------------------------------------
+!                                                                   CheckOpt
+!----------------------------------------------------------------------------
+
+! Stops unless opt is 1, 2, 3 or 4
+PURE SUBROUTINE CheckOpt(opt)
+  INTEGER(I4B), INTENT(IN) :: opt
+  !! shape of the coefficient block
+
+  IF (opt .LT. 1 .OR. opt .GT. 4) THEN
+    ERROR STOP "STMassMatrix_Method@Methods.F90:CheckOpt: "// &
+      "opt must be 1, 2, 3 or 4"
+  END IF
+END SUBROUTINE CheckOpt
+#endif
+
+!----------------------------------------------------------------------------
 !                                                                MassMatrix
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mat4_STMassMatrix_1
+#ifdef DEBUG_VER
+CALL CheckTerms(term1=term1, term2=term2)
+#endif
+
 SELECT CASE (term1)
   !!
   !!
@@ -3163,7 +3206,9 @@ CASE (del_none)
       !!
   END SELECT
 END SELECT
-  !!
+
+! Invalid term1 or term2
+IF (.NOT. ALLOCATED(ans)) ALLOCATE (ans(0, 0, 0, 0))
 END PROCEDURE mat4_STMassMatrix_1
 
 !----------------------------------------------------------------------------
@@ -3171,7 +3216,10 @@ END PROCEDURE mat4_STMassMatrix_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mat4_STMassMatrix_2
-  !!
+#ifdef DEBUG_VER
+CALL CheckTerms(term1=term1, term2=term2)
+#endif
+
 SELECT CASE (term1)
   !!
   !!
@@ -3224,7 +3272,9 @@ CASE (del_none)
     !!
   END SELECT
 END SELECT
-  !!
+
+! Invalid term1 or term2
+IF (.NOT. ALLOCATED(ans)) ALLOCATE (ans(0, 0, 0, 0))
 END PROCEDURE mat4_STMassMatrix_2
 
 !----------------------------------------------------------------------------
@@ -3232,9 +3282,11 @@ END PROCEDURE mat4_STMassMatrix_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mat4_STMassMatrix_3
-  !!
-  !! main
-  !!
+#ifdef DEBUG_VER
+CALL CheckTerms(term1=term1, term2=term2)
+CALL CheckOpt(opt=opt)
+#endif
+
 SELECT CASE (term1)
   !!
   !!
@@ -3335,7 +3387,9 @@ CASE (del_none)
     !!
   END SELECT
 END SELECT
-  !!
+
+! Invalid term1, term2 or opt
+IF (.NOT. ALLOCATED(ans)) ALLOCATE (ans(0, 0, 0, 0))
 END PROCEDURE mat4_STMassMatrix_3
 
 !----------------------------------------------------------------------------
@@ -3343,9 +3397,10 @@ END PROCEDURE mat4_STMassMatrix_3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mat4_STMassMatrix_4
-  !!
-  !! main
-  !!
+#ifdef DEBUG_VER
+CALL CheckTerms(term1=term1, term2=term2)
+#endif
+
 SELECT CASE (term1)
   !!
   !!
@@ -3398,6 +3453,9 @@ CASE (del_none)
     !!
   END SELECT
 END SELECT
+
+! Invalid term1 or term2
+IF (.NOT. ALLOCATED(ans)) ALLOCATE (ans(0, 0, 0, 0))
 END PROCEDURE mat4_STMassMatrix_4
 
 !----------------------------------------------------------------------------
@@ -3405,6 +3463,10 @@ END PROCEDURE mat4_STMassMatrix_4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mat4_STMassMatrix_5
+#ifdef DEBUG_VER
+CALL CheckTerms(term1=term1, term2=term2)
+#endif
+
 SELECT CASE (term1)
   !!
   !!
@@ -3462,7 +3524,9 @@ CASE (del_none)
     !!
   END SELECT
 END SELECT
-  !!
+
+! Invalid term1 or term2
+IF (.NOT. ALLOCATED(ans)) ALLOCATE (ans(0, 0, 0, 0))
 END PROCEDURE mat4_STMassMatrix_5
 
 !----------------------------------------------------------------------------
@@ -3470,7 +3534,11 @@ END PROCEDURE mat4_STMassMatrix_5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mat4_STMassMatrix_6
-  !!
+#ifdef DEBUG_VER
+CALL CheckTerms(term1=term1, term2=term2)
+CALL CheckOpt(opt=opt)
+#endif
+
 SELECT CASE (term1)
   !!
   !!
@@ -3579,7 +3647,9 @@ CASE (del_none)
     !!
   END SELECT
 END SELECT
-  !!
+
+! Invalid term1, term2 or opt
+IF (.NOT. ALLOCATED(ans)) ALLOCATE (ans(0, 0, 0, 0))
 END PROCEDURE mat4_STMassMatrix_6
 
 !----------------------------------------------------------------------------
@@ -3587,6 +3657,10 @@ END PROCEDURE mat4_STMassMatrix_6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mat4_STMassMatrix_7
+#ifdef DEBUG_VER
+CALL CheckTerms(term1=term1, term2=term2)
+#endif
+
 SELECT CASE (term1)
   !!
   !!
@@ -3644,6 +3718,9 @@ CASE (del_none)
     !!
   END SELECT
 END SELECT
+
+! Invalid term1 or term2
+IF (.NOT. ALLOCATED(ans)) ALLOCATE (ans(0, 0, 0, 0))
 END PROCEDURE mat4_STMassMatrix_7
 
 !----------------------------------------------------------------------------
