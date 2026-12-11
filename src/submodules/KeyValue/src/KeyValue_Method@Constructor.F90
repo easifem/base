@@ -360,7 +360,9 @@ END PROCEDURE Equal4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE keyvalue_deallocate
-  IF(  ALLOCATED( obj%Value )  ) DEALLOCATE( obj%Value )
+  obj%DataType = TypeKeyValue%DataType
+  CALL obj%Key%free()
+  IF (ALLOCATED(obj%VALUE)) DEALLOCATE (obj%VALUE)
 END PROCEDURE keyvalue_deallocate
 
 END SUBMODULE Constructor

@@ -980,20 +980,23 @@ PUBLIC :: OPERATOR( .EQ. )
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-26
-! summary: Frees the value stored in a [[KeyValue_]]
+! summary: Empties a [[KeyValue_]]
 !
-! Deallocates `obj%Value` if it is allocated.
-! The key stays unchanged.
+! Frees the key and the value of `obj`.
+! Sets `obj%DataType` to 0.
 ! The generic name is `Deallocate`.
+!
+! Changes:
+!   - 2026-12-11: Also frees the key and resets `DataType`
 !
 ! Examples
 !
-! - [test 1](|base|KeyValue/examples/Append_test_1.F90)
+! - [test 1](|base|KeyValue/examples/Deallocate_test_1.F90)
 
 INTERFACE
 MODULE PURE SUBROUTINE keyvalue_deallocate( obj )
   CLASS( KeyValue_ ), INTENT( INOUT ) :: obj
-  !! the object whose value is freed
+  !! the object to empty
 END SUBROUTINE keyvalue_deallocate
 END INTERFACE
 
