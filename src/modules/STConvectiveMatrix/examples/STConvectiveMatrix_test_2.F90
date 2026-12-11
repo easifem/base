@@ -2,8 +2,8 @@
 ! date: 2026-12-02
 ! summary: STConvectiveMatrix without a coefficient, with DEL_X_ALL
 !
-! With DEL_X_ALL, `opt` is required. opt = 1 stacks the nsd blocks by
-! rows, any other value places them side by side. In 1D there is one
+! With DEL_X_ALL, `opt` sets the layout. opt = 1 stacks the nsd blocks by
+! rows (default), any other value places them side by side. In 1D there is one
 ! block, so the result equals the DEL_X result for both values of opt.
 ! See STConvectiveMatrix_test_1 for the element and Mx, MT, Ct.
 

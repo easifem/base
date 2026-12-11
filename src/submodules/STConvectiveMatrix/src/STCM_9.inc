@@ -18,7 +18,7 @@
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_9a(ans, test, trial, term1, term2, rho, c, opt)
+PURE SUBROUTINE STCM_9a(ans, test, trial, rho, c, opt)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
@@ -26,12 +26,10 @@ PURE SUBROUTINE STCM_9a(ans, test, trial, term1, term2, rho, c, opt)
   !! scalar variable
   TYPE(FEVariable_), INTENT(IN) :: c
   !! convective velocity
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_none
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_dx
-  INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
   !! ncopy
+  !! term1 = del_none
+  !! term2 = del_x, del_y, del_z, del_x_all
   ! Define internal variables
   INTEGER(I4B) :: ips, ipt
   REAL(DFP), ALLOCATABLE :: IaJb(:, :, :, :)
@@ -72,7 +70,7 @@ END SUBROUTINE STCM_9a
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_9b(ans, test, trial, term1, term2, rho, c, opt)
+PURE SUBROUTINE STCM_9b(ans, test, trial, rho, c, opt)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
@@ -80,11 +78,10 @@ PURE SUBROUTINE STCM_9b(ans, test, trial, term1, term2, rho, c, opt)
   !! scalar variable
   TYPE(FEVariable_), INTENT(IN) :: c
   !! convective velocity
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_dx
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_none
-  INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+  !! ncopy
+  !! term1 = del_x, del_y, del_z, del_x_all
+  !! term2 = del_none
   ! Define internal variables
   INTEGER(I4B) :: ips, ipt
   REAL(DFP), ALLOCATABLE :: IaJb(:, :, :, :)

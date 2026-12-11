@@ -19,19 +19,18 @@
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_12a(ans, test, trial, term1, term2, rho, c, opt)
+PURE SUBROUTINE STCM_12a(ans, test, trial, rho, c, opt)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! not used
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! not used
   TYPE(FEVariable_), INTENT(IN) :: rho
   !! scalar fe variable
   TYPE(FEVariable_), INTENT(IN) :: c
   !! vector fe variable
   INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+  !! ncopy
+  !! term1 = del_t
+  !! term2 = del_x, del_y, del_z, del_x_all
   !! projecton --> trial
   !!
   ! Define internal variables
@@ -73,19 +72,18 @@ END SUBROUTINE STCM_12a
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_12b(ans, test, trial, term1, term2, rho, c, opt)
+PURE SUBROUTINE STCM_12b(ans, test, trial, rho, c, opt)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! not used
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! not used
   TYPE(FEVariable_), INTENT(IN) :: rho
   !! scalar fe variable
   TYPE(FEVariable_), INTENT(IN) :: c
   !! vector fe variable
   INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+  !! ncopy
+  !! term1 = del_x, del_y, del_z, del_x_all
+  !! term2 = del_t
   !! projecton --> test
   !!
   ! Define internal variables

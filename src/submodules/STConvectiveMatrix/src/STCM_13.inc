@@ -18,17 +18,14 @@
 !                                                                  STCM_13a
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_13a(ans, test, trial, term1, term2, c, opt)
+PURE SUBROUTINE STCM_13a(ans, test, trial, c)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_none
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_x_all, del_x, del_y, del_z
   TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector varible
-  INTEGER(I4B), INTENT(IN) :: opt
+  !! vector variable
+  !! term1 = del_none
+  !! term2 = del_x_all, del_x, del_y, del_z
   !! opt = 1
   !!
   !! Define internal variables
@@ -82,17 +79,14 @@ END SUBROUTINE STCM_13a
 !                                                                  STCM_13b
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_13b(ans, test, trial, term1, term2, c, opt)
+PURE SUBROUTINE STCM_13b(ans, test, trial, c)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_none
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_x_all, del_x, del_y, del_z
   TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector varible
-  INTEGER(I4B), INTENT(IN) :: opt
+  !! vector variable
+  !! term1 = del_none
+  !! term2 = del_x_all, del_x, del_y, del_z
   !! opt = 2
   !!
   !! Define internal variables
@@ -146,17 +140,14 @@ END SUBROUTINE STCM_13b
 !                                                                  STCM_13c
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_13c(ans, test, trial, term1, term2, c, opt)
+PURE SUBROUTINE STCM_13c(ans, test, trial, c)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_x_all, del_x, del_y, del_z
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_none
   TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector varible
-  INTEGER(I4B), INTENT(IN) :: opt
+  !! vector variable
+  !! term1 = del_x_all, del_x, del_y, del_z
+  !! term2 = del_none
   !! opt = 1
   !!
   !! Define internal variables
@@ -207,21 +198,18 @@ PURE SUBROUTINE STCM_13c(ans, test, trial, term1, term2, c, opt)
 END SUBROUTINE STCM_13c
 
 !----------------------------------------------------------------------------
-!                                                                  STCM_13c
+!                                                                  STCM_13d
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_13d(ans, test, trial, term1, term2, c, opt)
+PURE SUBROUTINE STCM_13d(ans, test, trial, c)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_x_all, del_x, del_y, del_z
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_none
   TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector varible
-  INTEGER(I4B), INTENT(IN) :: opt
-  !! opt = 1
+  !! vector variable
+  !! term1 = del_x_all, del_x, del_y, del_z
+  !! term2 = del_none
+  !! opt = 2
   !!
   !! Define internal variables
   !!
