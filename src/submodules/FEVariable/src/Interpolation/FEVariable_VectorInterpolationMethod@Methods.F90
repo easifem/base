@@ -375,10 +375,9 @@ CASE (TypeFEVariableOpt%nodal)
   !! obj%s(2) should be atleast nns
   !! obj%s(3) should be atleast nnt
 
-  valEnd = 0
   DO aa = 1, nnt
     myscale = scale * T(aa)
-    valStart = valEnd
+    valStart = (aa - 1) * obj%s(1) * obj%s(2)
     CALL MasterGetInterpolationFromNodal1_(ans=ans, scale=myscale, N=N, &
                                            nns=nns, nsd=nrow, nips=nips, &
                                            val=obj%val, valStart=valStart, &
@@ -427,10 +426,9 @@ IF (.NOT. addContribution) ans%val(1 + ansStart:ansEnd) = 0.0_DFP
 SELECT CASE (obj%defineon)
 
 CASE (TypeFEVariableOpt%nodal)
-  valEnd = 0
   DO aa = 1, nnt
     myscale = scale * T(aa)
-    valStart = valEnd
+    valStart = (aa - 1) * obj%s(1) * obj%s(2)
     CALL MasterGetInterpolationFromNodal2_(ans=ans%val, scale=myscale, N=N, &
                                            nns=nns, nsd=nsd, nips=nips, &
                                            val=obj%val, valStart=valStart, &
@@ -481,10 +479,9 @@ IF (.NOT. addContribution) ans(1:tsize) = 0.0_DFP
 SELECT CASE (obj%defineon)
 CASE (TypeFEVariableOpt%nodal)
 
-  valEnd = 0
   DO aa = 1, nnt
     myscale = scale * T(aa)
-    valStart = valEnd
+    valStart = (aa - 1) * obj%s(1) * obj%s(2)
     CALL MasterGetInterpolationFromNodal3_(ans=ans, scale=myscale, N=N, &
                                            nns=nns, nsd=tsize, &
                                            spaceIndx=spaceIndx, &

@@ -396,6 +396,8 @@ END INTERFACE GetInterpolation_
 !
 ! - [test 2](|base|FEVariable/examples/GetInterpolation__test_2.F90)
 ! - [test 8](|base|FEVariable/examples/GetInterpolation__test_8.F90)
+! - [test 9](|base|FEVariable/examples/GetInterpolation__test_9.F90) with
+!   `nns` less than the stored nodes
 
 INTERFACE GetInterpolation_
   MODULE PURE SUBROUTINE VectorSpaceTimeGetInterpolation_1( &
@@ -468,6 +470,8 @@ END INTERFACE GetInterpolation_
 !
 ! - [test 2](|base|FEVariable/examples/GetInterpolation__test_2.F90)
 ! - [test 8](|base|FEVariable/examples/GetInterpolation__test_8.F90)
+! - [test 9](|base|FEVariable/examples/GetInterpolation__test_9.F90) with
+!   `nns` less than the stored nodes
 
 INTERFACE GetInterpolation_
   MODULE PURE SUBROUTINE VectorSpaceTimeGetInterpolation_2( &
@@ -527,6 +531,8 @@ END INTERFACE GetInterpolation_
 !
 ! - [test 2](|base|FEVariable/examples/GetInterpolation__test_2.F90)
 ! - [test 8](|base|FEVariable/examples/GetInterpolation__test_8.F90)
+! - [test 9](|base|FEVariable/examples/GetInterpolation__test_9.F90) with
+!   `nns` less than the stored nodes
 
 INTERFACE GetInterpolation_
   MODULE PURE SUBROUTINE VectorSpaceTimeGetInterpolation_3( &

@@ -432,10 +432,9 @@ IF (.NOT. addContribution) ans(1:dim1, 1:dim2, 1:dim3) = 0.0_DFP
 SELECT CASE (obj%defineon)
 CASE (TypeFEVariableOpt%nodal)
 
-  valEnd = 0
   DO aa = 1, nnt
     myscale = scale * T(aa)
-    valStart = valEnd
+    valStart = (aa - 1) * dim1 * dim2 * obj%s(3)
     CALL MasterGetInterpolationFromNodal1_(ans=ans, scale=myscale, N=N, &
                                            nns=nns, dim1=dim1, dim2=dim2, &
                                            nips=nips, val=obj%val, &
@@ -477,10 +476,9 @@ IF (.NOT. addContribution) ans%val(ansStart + 1:ansEnd) = 0.0_DFP
 SELECT CASE (obj%defineon)
 CASE (TypeFEVariableOpt%nodal)
 
-  valEnd = 0
   DO aa = 1, nnt
     myscale = scale * T(aa)
-    valStart = valEnd
+    valStart = (aa - 1) * dim1 * dim2 * obj%s(3)
     CALL MasterGetInterpolationFromNodal2_(ans=ans%val, scale=myscale, N=N, &
                                            nns=nns, dim1=dim1, dim2=dim2, &
                                            nips=nips, val=obj%val, &
@@ -518,10 +516,9 @@ IF (.NOT. addContribution) ans(1:nrow, 1:ncol) = 0.0_DFP
 SELECT CASE (obj%defineon)
 CASE (TypeFEVariableOpt%nodal)
 
-  valEnd = 0
   DO aa = 1, nnt
     myscale = scale * T(aa)
-    valStart = valEnd
+    valStart = (aa - 1) * nrow * ncol * obj%s(3)
     CALL MasterGetInterpolationFromNodal3_(ans=ans, scale=myscale, N=N, &
                                            nns=nns, dim1=nrow, dim2=ncol, &
                                            spaceIndx=spaceIndx, val=obj%val, &
