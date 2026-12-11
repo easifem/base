@@ -17,8 +17,8 @@
 !> Test: SymEigenValues
 ! summary: eigenvalues of 4 by 4 and 5 by 5 symmetric matrices
 !
-! Matrices of size 4 or more are handled by SYEV, so this test needs the
-! library to be built with USE_LAPACK95.
+! Matrices of size 4 or more are handled by SYEV, or by the Jacobi method
+! in a build without USE_LAPACK95.
 !
 ! The eigenvalues of the n by n second difference matrix are
 ! 2 - 2 cos(k pi / (n+1)), k = 1, ..., n.

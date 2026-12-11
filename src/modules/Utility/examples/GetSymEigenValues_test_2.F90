@@ -17,8 +17,8 @@
 !> Test: GetSymEigenValues
 ! summary: eigenvalues of a 5 by 5 matrix, mat is preserved
 !
-! Matrices of size 4 or more are handled by SYEV, so this test needs the
-! library to be built with USE_LAPACK95.
+! Matrices of size 4 or more are handled by SYEV, or by the Jacobi method
+! in a build without USE_LAPACK95.
 
 PROGRAM main
 USE GlobalData, ONLY: DFP

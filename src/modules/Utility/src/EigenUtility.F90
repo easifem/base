@@ -35,9 +35,9 @@
 ! and the upper triangle of the matrix. No routine checks the symmetry.
 !
 ! For a matrix of size 4 or more, `SymEigenValues`, `GetSymEigenValues`
-! and `GetSymEigenValues_` call `SYEV` of Lapack95. This needs a build
-! with `USE_LAPACK95`. Without it, they print an error message and do
-! not compute the eigenvalues.
+! and `GetSymEigenValues_` call `SYEV` of Lapack95. In a build without
+! `USE_LAPACK95`, they use `GetSymEigenJacobi`, which is slower for large
+! matrices.
 !
 ! The routines without eigenvectors return the eigenvalues in increasing
 ! order. `GetSymEigenJacobi` returns them in decreasing order.
@@ -217,11 +217,14 @@ END INTERFACE
 ! - If `n >= 4`, it calls `SYEV` of Lapack95 on a copy of `mat`.
 !
 ! @note
-! The case `n >= 4` needs a build with `USE_LAPACK95`. Without it, the
-! routine prints an error message and `ans` is not set.
+! In a build without `USE_LAPACK95`, the case `n >= 4` uses
+! `GetSymEigenJacobi`. It is slower for large matrices.
 ! @endnote
 !
 ! This function is not `PURE`, because it can print an error message.
+!
+! Changes:
+!   - 2026-12-12: The case `n >= 4` also works without Lapack95.
 !
 ! Returns:
 !   ans : REAL(DFP), shape (n) - eigenvalues in increasing order
@@ -230,6 +233,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Utility/examples/SymEigenValues_test_1.F90)
 ! - [test 2](|base|Utility/examples/SymEigenValues_test_2.F90)
+! - [test 3](|base|Utility/examples/SymEigenValues_test_3.F90)
+!   with a matrix of size 6
 !
 ! See also: [[GetSymEigenValues]], [[SymEigenValuesUpto3]]
 
@@ -263,9 +268,12 @@ END INTERFACE
 ! - If `n >= 4`, it calls `SYEV` of Lapack95.
 !
 ! @note
-! The case `n >= 4` needs a build with `USE_LAPACK95`. Without it, the
-! routine prints an error message and `eigenValues` is not set.
+! In a build without `USE_LAPACK95`, the case `n >= 4` uses
+! `GetSymEigenJacobi`. It is slower for large matrices.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: The case `n >= 4` also works without Lapack95.
 !
 ! Examples
 !
@@ -306,9 +314,12 @@ END INTERFACE
 ! @endwarning
 !
 ! @note
-! The case `n >= 4` needs a build with `USE_LAPACK95`. Without it, the
-! routine prints an error message and `eigenValues` is not set.
+! In a build without `USE_LAPACK95`, the case `n >= 4` uses
+! `GetSymEigenJacobi`. It is slower for large matrices.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: The case `n >= 4` also works without Lapack95.
 !
 ! Examples
 !

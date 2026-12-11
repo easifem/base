@@ -17,8 +17,6 @@
 
 SUBMODULE(EigenUtility) Methods
 USE BaseType, ONLY: math => TypeMathOpt
-USE ErrorHandling, ONLY: Errormsg
-USE GlobalData, ONLY: stderr
 USE MiscUtility, ONLY: Arth
 USE MiscUtility, ONLY: ImaxLoc
 USE MiscUtility, ONLY: Outerdiff
@@ -26,6 +24,9 @@ USE SwapUtility, ONLY: SWAP
 
 #ifdef USE_LAPACK95
 USE F95_Lapack, ONLY: SYEV
+#else
+USE ErrorHandling, ONLY: Errormsg
+USE GlobalData, ONLY: stderr
 #endif
 
 IMPLICIT NONE
@@ -165,15 +166,47 @@ CASE DEFAULT
   temp = mat
   CALL SYEV(A=temp, W=ans, JOBZ="N")
 #else
-  CALL ErrorMsg( &
-    msg="This routine requires Lapack95 interface", &
-    file=__FILE__, &
-    line=__LINE__, &
-    routine="SymEigenValues()", &
-    unitno=stderr)
+  CALL JacobiEigenValues(mat=mat, eigenValues=ans)
 #endif
 END SELECT
 END PROCEDURE SymEigenValues
+
+!----------------------------------------------------------------------------
+!                                                          JacobiEigenValues
+!----------------------------------------------------------------------------
+
+#ifndef USE_LAPACK95
+
+! Eigenvalues in increasing order by the Jacobi method. It replaces SYEV
+! in a build without Lapack95.
+SUBROUTINE JacobiEigenValues(mat, eigenValues)
+  REAL(DFP), INTENT(IN) :: mat(:, :)
+  !! symmetric matrix of shape (n, n)
+  REAL(DFP), INTENT(OUT) :: eigenValues(:)
+  !! eigenvalues in increasing order, size n
+
+  INTEGER(I4B), PARAMETER :: maxIter = 50_I4B
+  REAL(DFP) :: vec(SIZE(mat, 1), SIZE(mat, 2)), val(SIZE(mat, 1))
+  INTEGER(I4B) :: n, info
+
+  n = SIZE(mat, 1)
+  CALL GetSymEigenJacobi(mat=mat, eigenValues=val, eigenVectors=vec, &
+                         maxIter=maxIter, info=info)
+
+  IF (info .NE. 0) THEN
+    CALL ErrorMsg( &
+      msg="The Jacobi method did not converge", &
+      file=__FILE__, &
+      line=__LINE__, &
+      routine="JacobiEigenValues()", &
+      unitno=stderr)
+  END IF
+
+  ! GetSymEigenJacobi returns the decreasing order
+  eigenValues(1:n) = val(n:1:-1)
+END SUBROUTINE JacobiEigenValues
+
+#endif
 
 !----------------------------------------------------------------------------
 !                                                            SymEigenValues
@@ -193,12 +226,7 @@ CASE DEFAULT
 #ifdef USE_LAPACK95
   CALL SYEV(A=mat, W=eigenValues, JOBZ="N")
 #else
-  CALL ErrorMsg( &
-    msg="This routine requires Lapack95 interface", &
-    file=__FILE__, &
-    line=__LINE__, &
-    routine="SymEigenValues_()", &
-    unitno=stderr)
+  CALL JacobiEigenValues(mat=mat, eigenValues=eigenValues)
 #endif
 END SELECT
 END PROCEDURE GetSymEigenValues_
