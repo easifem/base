@@ -37,6 +37,8 @@
 ! `seed` can be any integer, including zero and negative values.
 ! The generator maps it into `1..2147483646`.
 ! Hence `seed = 0` gives the same result as `seed = 1`.
+! The generator then runs 10 steps and drops their values.
+! Without these steps, a small `seed` gives a first value close to zero.
 
 MODULE RandomUtility
 USE GlobalData, ONLY: DFP
@@ -348,13 +350,20 @@ END INTERFACE RandomValue
 ! The first values do not depend on `n`.
 ! If `n <= 0`, the result is an empty vector.
 !
+! The routine drops the first 10 values of the generator.
+! Hence the result differs from that of `rvec_uniform_01`.
+!
+! Changes:
+!   - 2026-12-12: The routine drops the first 10 values of the
+!     generator. All values for a given `seed` have changed.
+!
 ! Returns:
 !   ans : REAL(DFP), rank(1) - pseudorandom values, `SIZE(ans) = n`
 !
 ! Formula:
 !   $$s_0 = \mathrm{seed}, \quad
 !     s_i = 16807\, s_{i-1} \bmod (2^{31} - 1), \quad
-!     \mathrm{ans}_i = \frac{s_i}{2^{31} - 1}$$
+!     \mathrm{ans}_i = \frac{s_{i+10}}{2^{31} - 1}$$
 !   where `seed` is first mapped into `1..2147483646`.
 !
 ! Examples
@@ -395,6 +404,10 @@ END INTERFACE UniformRandomValue
 ! If `a > b`, the values are in `(b, a)`.
 ! If `a = b`, every value is `a`.
 ! If `n <= 0`, the result is an empty vector.
+!
+! Changes:
+!   - 2026-12-12: The routine drops the first 10 values of the
+!     generator. All values for a given `seed` have changed.
 !
 ! Returns:
 !   ans : REAL(DFP), rank(1) - pseudorandom values, `SIZE(ans) = n`
@@ -443,17 +456,26 @@ END INTERFACE UniformRandomValue
 ! The routine never updates `seed`.
 ! The default `seed` is 1, and `seed = 0` gives the same result as 1.
 !
+! The routine drops the first 10 values of the generator.
+! Hence consecutive seeds give very different values.
+!
+! Changes:
+!   - 2026-12-12: The routine drops the first 10 values of the
+!     generator. The value for a given `seed` has changed.
+!
 ! Returns:
 !   ans : REAL(DFP) - pseudorandom value in `(0, 1)`
 !
 ! Formula:
-!   $$\mathrm{ans} = \frac{16807\, \mathrm{seed} \bmod (2^{31} - 1)}
+!   $$\mathrm{ans} = \frac{16807^{11}\, \mathrm{seed} \bmod (2^{31} - 1)}
 !     {2^{31} - 1}$$
 !   where `seed` is first mapped into `1..2147483646`.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/UniformRandomValueScalar_test_1.F90)
+! - [test 2](|base|Utility/examples/UniformRandomValueScalar_test_2.F90)
+!   small and consecutive seeds
 !
 ! See also: [[UniformRandomValue1]]
 
@@ -485,6 +507,11 @@ END INTERFACE UniformRandomValueScalar
 ! For `m = 1`, the result is `1` or `-1`.
 ! If `m <= 0`, the result is an empty vector.
 !
+! Changes:
+!   - 2026-12-12: The vector for a given `seed` has changed, because
+!     `NormalRandomValue` has changed. Small seeds no longer give a
+!     vector with two large first entries.
+!
 ! Returns:
 !   w : REAL(DFP), rank(1) - unit vector, `SIZE(w) = m`
 !
@@ -497,6 +524,8 @@ END INTERFACE UniformRandomValueScalar
 ! - [test 1](|base|Utility/examples/UniformUnitRandomValue_test_1.F90)
 ! - [test 2](|base|Utility/examples/UniformUnitRandomValue_test_2.F90)
 !   `m = 0`, `m = 1` and the default seed
+! - [test 3](|base|Utility/examples/UniformUnitRandomValue_test_3.F90)
+!   uniform direction over small seeds
 !
 ! See also: [[NormalRandomValue1]]
 
@@ -534,8 +563,13 @@ END INTERFACE UniformUnitRandomValue
 ! For `n = 1`, the result is the first value of the result for `n = 2`.
 ! If `n <= 0`, the result is an empty vector.
 !
+! Changes:
+!   - 2026-12-12: The values for a given `seed` have changed, because
+!     `UniformRandomValue` has changed. Small seeds no longer give an
+!     extreme first pair.
+!
 ! Returns:
-!   x : REAL(DFP), rank(1) - normal samples, `SIZE(x) = MAX(n, 0)`
+!   x :REAL(DFP), rank(1) - normal samples, `SIZE(x) = MAX(n, 0)`
 !
 ! Formula:
 !   $$x_{2p-1} = \sqrt{-2 \ln u_{2p-1}}\, \cos(2 \pi u_{2p}), \quad
@@ -550,6 +584,8 @@ END INTERFACE UniformUnitRandomValue
 !   even `n`
 ! - [test 3](|base|Utility/examples/NormalRandomValue_test_3.F90)
 !   `n = 1` and `seed = 0`
+! - [test 4](|base|Utility/examples/NormalRandomValue_test_4.F90)
+!   first pair for small seeds
 !
 ! See also: [[UniformRandomValue1]], [[UniformUnitRandomValue1]]
 

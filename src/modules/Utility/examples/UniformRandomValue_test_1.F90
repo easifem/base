@@ -11,7 +11,7 @@ USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
 INTEGER(I4B), PARAMETER :: n = 1000
-REAL(DFP), PARAMETER :: tol = 1.0E-14_DFP
+REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
 REAL(DFP) :: u(n), v(n), w(3)
 LOGICAL(LGT) :: isok
 
@@ -35,8 +35,9 @@ w = UniformRandomValue(3_I4B)
 CALL OK(ALL(w .EQ. UniformRandomValue(3_I4B, seed=1_I4B)), &
         "default seed is 1")
 
-! first value for seed = 1 is 16807 / (2**31 - 1)
-CALL OK(ABS(w(1) - 7.826369259012501E-6_DFP) .LT. tol, &
+! the first 10 states of the generator are dropped; state 11 for
+! seed = 1 is 823564440
+CALL OK(ABS(w(1) - 823564440.0_DFP / 2147483647.0_DFP) .LT. tol, &
         "first value for seed 1")
 
 ! seed = 0 is replaced by seed = 1

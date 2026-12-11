@@ -20,6 +20,9 @@ USE GlobalData, ONLY: INT64
 USE InputUtility, ONLY: Input
 IMPLICIT NONE
 
+! number of generator steps before the first output, see StartState
+INTEGER(I4B), PARAMETER :: WARM_UP = 10
+
 CONTAINS
 
 !----------------------------------------------------------------------------
@@ -172,16 +175,12 @@ END PROCEDURE obj_RandomValue7
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UniformRandomValue1
-INTEGER(I4B) :: i, k, seed0
+INTEGER(I4B) :: i, seed0
 
-seed0 = ValidSeed(seed)
+seed0 = StartState(seed)
 
 DO i = 1, n
-  k = seed0 / 127773
-  seed0 = 16807 * (seed0 - k * 127773) - k * 2836
-  IF (seed0 < 0) THEN
-    seed0 = seed0 + 2147483647
-  END IF
+  seed0 = NextState(seed0)
   ans(i) = REAL(seed0, kind=8) * 4.656612875D-10
 END DO
 END PROCEDURE UniformRandomValue1
@@ -191,16 +190,12 @@ END PROCEDURE UniformRandomValue1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UniformRandomValue2
-INTEGER(I4B) :: i, k, seed0
+INTEGER(I4B) :: i, seed0
 
-seed0 = ValidSeed(seed)
+seed0 = StartState(seed)
 
 DO i = 1, n
-  k = seed0 / 127773
-  seed0 = 16807 * (seed0 - k * 127773) - k * 2836
-  IF (seed0 < 0) THEN
-    seed0 = seed0 + 2147483647
-  END IF
+  seed0 = NextState(seed0)
   ans(i) = a + (b - a) * REAL(seed0, kind=8) * 4.656612875D-10
 END DO
 END PROCEDURE UniformRandomValue2
@@ -228,18 +223,9 @@ END PROCEDURE UniformUnitRandomValue1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UniformRandomValueScalar1
-INTEGER(i4b) :: seed0
-INTEGER(i4b) :: k
+INTEGER(I4B) :: seed0
 
-seed0 = ValidSeed(seed)
-
-k = seed0 / 127773
-
-seed0 = 16807 * (seed0 - k * 127773) - k * 2836
-
-IF (seed0 < 0) THEN
-  seed0 = seed0 + 2147483647
-END IF
+seed0 = NextState(StartState(seed))
 
 !  Although SEED can be represented exactly as a 32 bit integer,
 !  it generally cannot be represented exactly as a 32 bit real number!
@@ -273,8 +259,36 @@ END IF
 END PROCEDURE NormalRandomValue1
 
 !----------------------------------------------------------------------------
-!
+!                                                                 NextState
 !----------------------------------------------------------------------------
+
+! One step of the Park-Miller generator: MOD(16807 * state, 2147483647),
+! computed without overflow of INTEGER(I4B).
+
+PURE FUNCTION NextState(state) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: state
+  INTEGER(I4B) :: ans, k
+  k = state / 127773
+  ans = 16807 * (state - k * 127773) - k * 2836
+  IF (ans .LT. 0) ans = ans + 2147483647
+END FUNCTION NextState
+
+!----------------------------------------------------------------------------
+!                                                                StartState
+!----------------------------------------------------------------------------
+
+! State of the generator before the first output. The generator runs
+! WARM_UP steps from the seed, because the first steps from a small seed
+! give values close to zero.
+
+PURE FUNCTION StartState(seed) RESULT(ans)
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: seed
+  INTEGER(I4B) :: ans, i
+  ans = ValidSeed(seed)
+  DO i = 1, WARM_UP
+    ans = NextState(ans)
+  END DO
+END FUNCTION StartState
 
 !----------------------------------------------------------------------------
 !                                                                 ValidSeed
