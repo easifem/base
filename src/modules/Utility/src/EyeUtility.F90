@@ -38,6 +38,11 @@ MODULE EyeUtility
 USE GlobalData, ONLY: I4B, LGT, DFP
 USE GlobalData, ONLY: INT8, INT16, INT32, INT64
 USE GlobalData, ONLY: REAL32, REAL64
+
+#ifdef USE_Int128
+USE GlobalData, ONLY: INT128
+#endif
+
 IMPLICIT NONE
 
 PRIVATE
