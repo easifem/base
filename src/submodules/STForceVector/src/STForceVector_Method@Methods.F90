@@ -490,6 +490,13 @@ CASE (TypeDerivativeTerm%x, TypeDerivativeTerm%y, TypeDerivativeTerm%z)
 
 ! CASE (TypeDerivativeTerm%xAll)
 CASE DEFAULT
+  nrow = test(1)%nns
+  ncol = test(1)%nnt
+  IF (.NOT. isadd0) ans(1:nrow, 1:ncol) = math%zero
+#ifdef DEBUG_VER
+  ERROR STOP "STForceVector_Method@Methods.F90:obj_STForceVector_8: "// &
+    "term1 is not supported"
+#endif
 END SELECT
 END PROCEDURE obj_STForceVector_8
 
@@ -658,6 +665,13 @@ CASE (TypeDerivativeTerm%x, TypeDerivativeTerm%y, TypeDerivativeTerm%z)
 
 ! CASE (TypeDerivativeTerm%xAll)
 CASE DEFAULT
+  nrow = test(1)%nns
+  ncol = test(1)%nnt
+  IF (.NOT. isadd0) ans(1:nrow, 1:ncol) = math%zero
+#ifdef DEBUG_VER
+  ERROR STOP "STForceVector_Method@Methods.F90:obj_STForceVector_9: "// &
+    "term1 is not supported"
+#endif
 END SELECT
 END PROCEDURE obj_STForceVector_9
 
@@ -854,6 +868,14 @@ CASE (TypeDerivativeTerm%x, TypeDerivativeTerm%y, TypeDerivativeTerm%z)
 ! CASE (TypeDerivativeTerm%xAll)
 
 CASE DEFAULT
+  dim1 = FEVariableSize(obj=c, dim=1)
+  dim2 = test(1)%nns
+  dim3 = test(1)%nnt
+  IF (.NOT. isadd0) ans(1:dim1, 1:dim2, 1:dim3) = math%zero
+#ifdef DEBUG_VER
+  ERROR STOP "STForceVector_Method@Methods.F90:obj_STForceVector_10: "// &
+    "term1 is not supported"
+#endif
 END SELECT
 END PROCEDURE obj_STForceVector_10
 
@@ -1055,6 +1077,15 @@ CASE (TypeDerivativeTerm%x, TypeDerivativeTerm%y, TypeDerivativeTerm%z)
                 addContribution=isadd0)
 
 CASE DEFAULT
+  dim1 = FEVariableSize(obj=c, dim=1)
+  dim2 = FEVariableSize(obj=c, dim=2)
+  dim3 = test(1)%nns
+  dim4 = test(1)%nnt
+  IF (.NOT. isadd0) ans(1:dim1, 1:dim2, 1:dim3, 1:dim4) = math%zero
+#ifdef DEBUG_VER
+  ERROR STOP "STForceVector_Method@Methods.F90:obj_STForceVector_11: "// &
+    "term1 is not supported"
+#endif
 END SELECT
 END PROCEDURE obj_STForceVector_11
 
@@ -1262,6 +1293,13 @@ CASE (TypeDerivativeTerm%x, TypeDerivativeTerm%y, TypeDerivativeTerm%z)
 ! CASE (TypeDerivativeTerm%xAll)
 
 CASE DEFAULT
+  nrow = test(1)%nns
+  ncol = test(1)%nnt
+  IF (.NOT. isadd0) ans(1:nrow, 1:ncol) = math%zero
+#ifdef DEBUG_VER
+  ERROR STOP "STForceVector_Method@Methods.F90:obj_STForceVector_12: "// &
+    "term1 is not supported"
+#endif
 END SELECT
 END PROCEDURE obj_STForceVector_12
 
@@ -1485,6 +1523,14 @@ CASE (TypeDerivativeTerm%x, TypeDerivativeTerm%y, TypeDerivativeTerm%z)
 
 ! CASE (TypeDerivativeTerm%xAll)
 CASE DEFAULT
+  dim1 = FEVariableSize(obj=c2, dim=1)
+  dim2 = test(1)%nns
+  dim3 = test(1)%nnt
+  IF (.NOT. isadd0) ans(1:dim1, 1:dim2, 1:dim3) = math%zero
+#ifdef DEBUG_VER
+  ERROR STOP "STForceVector_Method@Methods.F90:obj_STForceVector_13: "// &
+    "term1 is not supported"
+#endif
 END SELECT
 END PROCEDURE obj_STForceVector_13
 
@@ -1713,6 +1759,15 @@ CASE (TypeDerivativeTerm%x, TypeDerivativeTerm%y, TypeDerivativeTerm%z)
 
 ! CASE (TypeDerivativeTerm%xAll)
 CASE DEFAULT
+  dim1 = FEVariableSize(obj=c2, dim=1)
+  dim2 = FEVariableSize(obj=c2, dim=2)
+  dim3 = test(1)%nns
+  dim4 = test(1)%nnt
+  IF (.NOT. isadd0) ans(1:dim1, 1:dim2, 1:dim3, 1:dim4) = math%zero
+#ifdef DEBUG_VER
+  ERROR STOP "STForceVector_Method@Methods.F90:obj_STForceVector_14: "// &
+    "term1 is not supported"
+#endif
 END SELECT
 END PROCEDURE obj_STForceVector_14
 

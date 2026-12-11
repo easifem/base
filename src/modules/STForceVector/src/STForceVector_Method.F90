@@ -691,8 +691,9 @@ END INTERFACE STForceVector_
 !   `N^I` in that direction, times `T_a`.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, leaves
-! `ans` without computed values.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build
+! returns zeros.
 ! @endnote
 !
 ! Formula:
@@ -748,8 +749,9 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, changes
-! nothing. In that case `nrow` and `ncol` stay unset.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build sets
+! `nrow` and `ncol`, and treats the force vector as zero.
 ! @endnote
 !
 ! Formula:
@@ -760,6 +762,8 @@ END INTERFACE STForceVector
 !
 ! - [test 1](|base|STForceVector/examples/STForceVector_test_1.F90)
 !   for `term1` equal to `NONE`, `t` and `x`
+! - [test 10](|base|STForceVector/examples/STForceVector_test_10.F90)
+!   for an unsupported `term1`
 !
 ! See also: [[STForceVector]]
 
@@ -803,8 +807,9 @@ END INTERFACE STForceVector_
 !   `N^I` in that direction, times `T_a`.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, leaves
-! `ans` without computed values.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build
+! returns zeros.
 ! @endnote
 !
 ! Formula:
@@ -864,8 +869,9 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, changes
-! nothing. In that case `nrow` and `ncol` stay unset.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build sets
+! `nrow` and `ncol`, and treats the force vector as zero.
 ! @endnote
 !
 ! Formula:
@@ -876,6 +882,8 @@ END INTERFACE STForceVector
 !
 ! - [test 2](|base|STForceVector/examples/STForceVector_test_2.F90)
 !   for `term1` equal to `NONE`, `t` and `x`
+! - [test 10](|base|STForceVector/examples/STForceVector_test_10.F90)
+!   for an unsupported `term1`
 !
 ! See also: [[STForceVector]]
 
@@ -923,8 +931,9 @@ END INTERFACE STForceVector_
 !   `N^I` in that direction, times `T_a`.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, leaves
-! `ans` without computed values.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build
+! returns zeros.
 ! @endnote
 !
 ! Formula:
@@ -985,8 +994,9 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, changes
-! nothing. In that case `dim1`, `dim2` and `dim3` stay unset.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build sets
+! `dim1`, `dim2` and `dim3`, and treats the force vector as zero.
 ! @endnote
 !
 ! Formula:
@@ -997,6 +1007,8 @@ END INTERFACE STForceVector
 !
 ! - [test 3](|base|STForceVector/examples/STForceVector_test_3.F90)
 !   for `term1` equal to `NONE`, `t` and `x`
+! - [test 10](|base|STForceVector/examples/STForceVector_test_10.F90)
+!   for an unsupported `term1`
 !
 ! See also: [[STForceVector]]
 
@@ -1045,8 +1057,9 @@ END INTERFACE STForceVector_
 !   `N^I` in that direction, times `T_a`.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, leaves
-! `ans` without computed values.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build
+! returns zeros.
 ! @endnote
 !
 ! @note
@@ -1112,8 +1125,9 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, changes
-! nothing. In that case `dim1` to `dim4` stay unset.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build sets
+! `dim1` to `dim4`, and treats the force vector as zero.
 ! @endnote
 !
 ! @note
@@ -1128,6 +1142,8 @@ END INTERFACE STForceVector
 !
 ! - [test 4](|base|STForceVector/examples/STForceVector_test_4.F90)
 !   for `term1` equal to `NONE`, `t` and `x`
+! - [test 10](|base|STForceVector/examples/STForceVector_test_10.F90)
+!   for an unsupported `term1`
 !
 ! See also: [[STForceVector]]
 
@@ -1178,8 +1194,9 @@ END INTERFACE STForceVector_
 !   `N^I` in that direction, times `T_a`.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, leaves
-! `ans` without computed values.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build
+! returns zeros.
 ! @endnote
 !
 ! Formula:
@@ -1244,8 +1261,9 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, changes
-! nothing. In that case `nrow` and `ncol` stay unset.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build sets
+! `nrow` and `ncol`, and treats the force vector as zero.
 ! @endnote
 !
 ! Formula:
@@ -1256,6 +1274,8 @@ END INTERFACE STForceVector
 !
 ! - [test 2](|base|STForceVector/examples/STForceVector_test_2.F90)
 !   for `term1` equal to `NONE`, `t` and `x`
+! - [test 10](|base|STForceVector/examples/STForceVector_test_10.F90)
+!   for an unsupported `term1`
 !
 ! See also: [[STForceVector]]
 
@@ -1309,8 +1329,9 @@ END INTERFACE STForceVector_
 !   `N^I` in that direction, times `T_a`.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, leaves
-! `ans` without computed values.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build
+! returns zeros.
 ! @endnote
 !
 ! @note
@@ -1380,8 +1401,9 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, changes
-! nothing. In that case `dim1`, `dim2` and `dim3` stay unset.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build sets
+! `dim1`, `dim2` and `dim3`, and treats the force vector as zero.
 ! @endnote
 !
 ! @note
@@ -1396,6 +1418,8 @@ END INTERFACE STForceVector
 !
 ! - [test 3](|base|STForceVector/examples/STForceVector_test_3.F90)
 !   for `term1` equal to `NONE`, `t` and `x`
+! - [test 10](|base|STForceVector/examples/STForceVector_test_10.F90)
+!   for an unsupported `term1`
 !
 ! See also: [[STForceVector]]
 
@@ -1451,8 +1475,9 @@ END INTERFACE STForceVector_
 !   `N^I` in that direction, times `T_a`.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, leaves
-! `ans` without computed values.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build
+! returns zeros.
 ! @endnote
 !
 ! @note
@@ -1523,8 +1548,9 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! Any other value of `term1`, such as `TypeDerivativeTerm%xAll`, changes
-! nothing. In that case `dim1` to `dim4` stay unset.
+! Other values of `term1`, such as `TypeDerivativeTerm%xAll`, are not
+! supported. A debug build stops with `ERROR STOP`. A release build sets
+! `dim1` to `dim4`, and treats the force vector as zero.
 ! @endnote
 !
 ! @note
@@ -1539,6 +1565,8 @@ END INTERFACE STForceVector
 !
 ! - [test 4](|base|STForceVector/examples/STForceVector_test_4.F90)
 !   for `term1` equal to `NONE`, `t` and `x`
+! - [test 10](|base|STForceVector/examples/STForceVector_test_10.F90)
+!   for an unsupported `term1`
 !
 ! See also: [[STForceVector]]
 
