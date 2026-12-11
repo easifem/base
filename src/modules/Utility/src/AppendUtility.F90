@@ -719,13 +719,22 @@ END INTERFACE Append
 ! `A` can be unallocated on entry.
 ! If no entry is selected, `A` then becomes an allocated vector of
 ! size 0.
-! `mask` must have the same size as `ENTRY`.
 ! @endnote
+!
+! @warning
+! `mask` must have the same size as `ENTRY`, unless `ENTRY` is empty.
+! Otherwise the routine stops the program with `ERROR STOP`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-12: the routine checks the size of `mask`
 !
 ! Examples
 !
 ! - [test 4](|base|Utility/examples/Append_test_4.F90)
 ! - [test 8](|base|Utility/examples/Append_test_8.F90)
+! - [test 12](|base|Utility/examples/Append_test_12.F90)
+!   wrong size of `mask`
 !
 ! See also: [[Append_4b]]
 
@@ -756,12 +765,21 @@ END INTERFACE Append
 ! `A` can be unallocated on entry.
 ! If no entry is selected, `A` then becomes an allocated vector of
 ! size 0.
-! `mask` must have the same size as `ENTRY`.
 ! @endnote
+!
+! @warning
+! `mask` must have the same size as `ENTRY`, unless `ENTRY` is empty.
+! Otherwise the routine stops the program with `ERROR STOP`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-12: the routine checks the size of `mask`
 !
 ! Examples
 !
 ! - [test 8](|base|Utility/examples/Append_test_8.F90)
+! - [test 12](|base|Utility/examples/Append_test_12.F90)
+!   wrong size of `mask`
 !
 ! See also: [[Append_4a]]
 
@@ -794,13 +812,22 @@ END INTERFACE Append
 !
 ! @note
 ! `C` can be unallocated on entry.
-! `mask` must have the same size as `B`, unless `B` is empty.
 ! @endnote
+!
+! @warning
+! `mask` must have the same size as `B`, unless `B` is empty.
+! Otherwise the routine stops the program with `ERROR STOP`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-12: the routine checks the size of `mask`
 !
 ! Examples
 !
 ! - [test 5](|base|Utility/examples/Append_test_5.F90)
 ! - [test 8](|base|Utility/examples/Append_test_8.F90)
+! - [test 12](|base|Utility/examples/Append_test_12.F90)
+!   wrong size of `mask`
 !
 ! See also: [[Append_4d]]
 
@@ -835,12 +862,21 @@ END INTERFACE Append
 !
 ! @note
 ! `C` can be unallocated on entry.
-! `mask` must have the same size as `B`, unless `B` is empty.
 ! @endnote
+!
+! @warning
+! `mask` must have the same size as `B`, unless `B` is empty.
+! Otherwise the routine stops the program with `ERROR STOP`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-12: the routine checks the size of `mask`
 !
 ! Examples
 !
 ! - [test 8](|base|Utility/examples/Append_test_8.F90)
+! - [test 12](|base|Utility/examples/Append_test_12.F90)
+!   wrong size of `mask`
 !
 ! See also: [[Append_4c]]
 

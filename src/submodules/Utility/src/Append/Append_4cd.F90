@@ -22,6 +22,10 @@ nb = SIZE( B )
 !!
 !! mask is not used when B is empty
 !!
+IF (nb .NE. 0 .AND. SIZE(mask) .NE. nb) THEN
+  ERROR STOP "AppendUtility Append: SIZE(mask) is not SIZE(B)"
+END IF
+!!
 nm = 0
 IF ( nb .NE. 0 ) nm = COUNT(mask)
 !!

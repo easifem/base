@@ -15,6 +15,11 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
+! mask is not used when ENTRY is empty
+IF (SIZE(ENTRY) .NE. 0 .AND. SIZE(mask) .NE. SIZE(ENTRY)) THEN
+  ERROR STOP "AppendUtility Append: SIZE(mask) is not SIZE(ENTRY)"
+END IF
+
 IF (.NOT. ALLOCATED(A)) THEN
   !!
   IF (SIZE(ENTRY) .NE. 0) THEN
