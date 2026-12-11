@@ -66,7 +66,8 @@ PUBLIC :: Subtraction_
 ! @endwarning
 !
 ! @note
-! Vector - matrix and matrix - vector are not supported.
+! Vector - matrix and matrix - vector are not supported. A debug build
+! stops with an error. A release build does not set the values of `ans`.
 ! @endnote
 !
 ! @note
@@ -195,7 +196,8 @@ END INTERFACE Subtraction_
 ! The `defineOn` of the result is that of `obj1`.
 !
 ! @note
-! Vector - matrix and matrix - vector are not supported.
+! Vector - matrix and matrix - vector are not supported. A debug build
+! stops with an error. A release build does not set the values of `ans`.
 ! @endnote
 !
 ! @note

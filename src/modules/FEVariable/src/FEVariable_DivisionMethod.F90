@@ -55,7 +55,8 @@ PUBLIC :: Division_
 ! A space variable and a time variable give a space-time variable.
 !
 ! @note
-! Vector / matrix and matrix / vector are not supported.
+! Vector / matrix and matrix / vector are not supported. A debug build
+! stops with an error. A release build does not set the values of `ans`.
 ! @endnote
 !
 ! @warning
@@ -192,7 +193,8 @@ END INTERFACE Division_
 ! The `defineOn` of the result is that of `obj1`.
 !
 ! @note
-! Vector / matrix and matrix / vector are not supported.
+! Vector / matrix and matrix / vector are not supported. A debug build
+! stops with an error. A release build does not set the values of `ans`.
 ! @endnote
 !
 ! @warning

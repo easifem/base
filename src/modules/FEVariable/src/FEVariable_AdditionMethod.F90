@@ -63,7 +63,12 @@ PUBLIC :: Addition_
 ! every component of a vector or matrix. Two vectors or two matrices
 ! add entry by entry. A space variable and a time variable give a
 ! space-time variable. The `defineOn` of the result is that of the
-! first operand. Vector + matrix and matrix + vector are not supported.
+! first operand.
+!
+! @note
+! Vector + matrix and matrix + vector are not supported. A debug build
+! stops with an error. A release build does not set the values of `ans`.
+! @endnote
 !
 ! @note
 ! If the space (or time) sizes of the two operands differ, the routine
@@ -180,7 +185,12 @@ END INTERFACE Addition_
 ! every component of a vector or matrix. Two vectors or two matrices
 ! add entry by entry. A space variable and a time variable give a
 ! space-time variable. The `defineOn` of the result is that of the
-! first operand. Vector + matrix and matrix + vector are not supported.
+! first operand.
+!
+! @note
+! Vector + matrix and matrix + vector are not supported. A debug build
+! stops with an error. A release build does not set the values of `ans`.
+! @endnote
 !
 ! @note
 ! If the space (or time) sizes of the two operands differ, the routine

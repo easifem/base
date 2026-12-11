@@ -73,7 +73,8 @@ PUBLIC :: Multiplication_
 !
 ! @note
 ! A vector times a matrix, or a matrix times a vector, is not
-! supported. In that case `ans` is not changed.
+! supported. A debug build stops with an error. A release build does not
+! set the values of `ans`.
 ! @endnote
 !
 ! Examples
@@ -157,7 +158,8 @@ END INTERFACE Multiplication_
 ! `ans%val`.
 !
 ! @note
-! If `rankCase` is not a supported combination, `ans` is not changed.
+! If `rankCase` is not a supported combination, a debug build stops with
+! an error. A release build does not change `ans`.
 ! @endnote
 !
 ! Examples
@@ -208,7 +210,8 @@ END INTERFACE Multiplication_
 !
 ! @note
 ! A vector times a matrix, or a matrix times a vector, is not
-! supported. The values of `ans` are then not set.
+! supported. A debug build stops with an error. A release build does not
+! set the values of `ans`.
 ! @endnote
 !
 ! Examples
