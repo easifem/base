@@ -58,6 +58,13 @@ END PROCEDURE obj_SetLen1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Initiate1
+#ifdef DEBUG_VER
+! the routine is PURE, so it cannot call ErrorMsg
+IF (SIZE(val) .LT. len) THEN
+  ERROR STOP "FEVariable Initiate: val has less than len entries"
+END IF
+#endif
+
 CALL Initiate(obj=obj, s=s, defineon=defineon, vartype=vartype, rank=rank, &
               len=len)
 obj%val(1:obj%len) = val(1:obj%len)
@@ -74,6 +81,7 @@ INTEGER(I4B) :: tsize
 obj%tshape = SIZE(s)
 obj%isInit = .TRUE.
 obj%s(1:obj%tshape) = s(1:obj%tshape)
+obj%s(obj%tshape + 1:) = 0
 obj%defineon = defineon
 obj%vartype = vartype
 obj%rank = rank
@@ -127,13 +135,15 @@ obj1%vartype = obj2%vartype
 obj1%len = obj2%len
 obj1%isInit = obj2%isInit
 
-IF (obj1%capacity .GE. obj1%len) THEN
-  obj1%val(1:obj1%len) = obj2%val(1:obj1%len)
-  RETURN
-END IF
+! nothing to copy, and val of both objects may be unallocated
+isok = obj1%len .EQ. 0
+IF (isok) RETURN
 
-obj1%capacity = TypeFEVariableOpt%capacityExpandFactor * obj1%len
-CALL Reallocate(obj1%val, obj1%capacity)
+isok = obj1%capacity .GE. obj1%len
+IF (.NOT. isok) THEN
+  obj1%capacity = TypeFEVariableOpt%capacityExpandFactor * obj1%len
+  CALL Reallocate(obj1%val, obj1%capacity)
+END IF
 
 isok = ALLOCATED(obj2%val)
 IF (isok) obj1%val(1:obj1%len) = obj2%val(1:obj1%len)

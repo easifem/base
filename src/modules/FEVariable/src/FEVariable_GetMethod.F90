@@ -32,8 +32,9 @@ USE BaseType, ONLY: FEVariableConstant_
 USE BaseType, ONLY: FEVariableSpace_
 USE BaseType, ONLY: FEVariableTime_
 USE BaseType, ONLY: FEVariableSpaceTime_
-USE BaseType, ONLY: TypeFEVariableOpt
-USE GlobalData, ONLY: I4B, DFP, LGT
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 
 PRIVATE
@@ -80,6 +81,14 @@ PUBLIC :: Get_
 ! given by [[GetVarType]]. A space variable and a time variable give a
 ! `spaceTime` variable.
 !
+! @note
+! If `rankCase` or `varCase` is unknown, a debug build stops with an
+! error. A release build returns 0.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unknown case stops a debug build, or gives 0
+!
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/GetTotalShape_test_1.F90)
@@ -125,6 +134,15 @@ END INTERFACE GetTotalShape
 ! If both variables have the same variable type, they must have the same
 ! number of space points and time points. The routine does not check this.
 ! @endnote
+!
+! @note
+! If `rankCase` or `varCase` is unknown, a debug build stops with an
+! error. A release build sets `tsize` to 0 and does not change `ans`.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unknown case stops a debug build, or gives
+!     `tsize = 0`
 !
 ! Examples
 !
@@ -173,6 +191,14 @@ END INTERFACE GetShape
 ! - time for 02, 20 and 22
 ! - `spaceTime` for 03, 13, 23, 30, 31, 32, 33, 12 and 21
 !
+! @note
+! If `varCase` is unknown, a debug build stops with an error. A release
+! build returns 0.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unknown case stops a debug build, or gives 0
+!
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/GetVarType_test_1.F90) with var cases
@@ -206,9 +232,15 @@ END INTERFACE GetVarType
 ! - vector for 01, 10 and 11
 ! - matrix for 02, 20, 22, 12 and 21
 !
+! @note
+! If `rankCase` is unknown, a debug build stops with an error. A release
+! build returns 0.
+! @endnote
+!
 ! Changes:
 !   - 2026-11-14: rank cases 12 and 21 (vector and matrix) give matrix,
 !     as in GetShape and GetTotalShape
+!   - 2026-12-11: an unknown case stops a debug build, or gives 0
 !
 ! Examples
 !
@@ -240,6 +272,15 @@ END INTERFACE GetRank
 ! matrix. For example, a vector and a scalar give 10.
 !
 ! The order of the arguments matters. The code 12 differs from 21.
+!
+! @note
+! If a rank is unknown, a debug build stops with an error. A release
+! build treats it as scalar. A variable that is not initiated has an
+! unknown rank.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unknown rank stops a debug build
 !
 ! Examples
 !
@@ -274,6 +315,15 @@ END INTERFACE
 ! time variable give 12.
 !
 ! The order of the arguments matters. The code 21 differs from 12.
+!
+! @note
+! If a variable type is unknown, a debug build stops with an error. A
+! release build treats it as constant. A variable that is not initiated
+! has an unknown variable type.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unknown variable type stops a debug build
 !
 ! Examples
 !

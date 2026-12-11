@@ -8,7 +8,6 @@ USE BaseType, ONLY: Constant => TypeFEVariableConstant
 USE BaseType, ONLY: Matrix => TypeFEVariableMatrix
 USE BaseType, ONLY: Space => TypeFEVariableSpace
 USE BaseType, ONLY: SpaceTime => TypeFEVariableSpaceTime
-USE BaseType, ONLY: Time => TypeFEVariableTime
 USE FEVariable_Method, ONLY: GetInterpolation_
 USE FEVariable_Method, ONLY: NodalVariable
 USE FEVariable_Method, ONLY: QuadratureVariable
@@ -163,7 +162,6 @@ END BLOCK
 BLOCK
   REAL(DFP) :: ans(2, 2)
   INTEGER(I4B) :: nrow, ncol
-  TYPE(FEVariable_) :: timeVar
 
   CALL GetInterpolation_(obj=nodalSpace, rank=Matrix, N=N, nns=2, &
                          spaceIndx=3, timeIndx=1, T=T, nnt=2, &
@@ -184,15 +182,6 @@ BLOCK
                          nrow=nrow, ncol=ncol)
   CALL OK(ALL(ABS(ans - 2.0_DFP * tfac * 0.5_DFP * (m1 + m2)) .LT. tol), &
           "any vartype: addContribution")
-
-  ! a time variable is not supported: ans is not changed
-  timeVar = NodalVariable(nodal, Matrix, Time)
-  ans = -1.0_DFP
-  CALL GetInterpolation_(obj=timeVar, rank=Matrix, N=N, nns=2, &
-                         spaceIndx=1, timeIndx=1, T=T, nnt=2, &
-                         scale=1.0_DFP, addContribution=.FALSE., ans=ans, &
-                         nrow=nrow, ncol=ncol)
-  CALL OK(ALL(ABS(ans + 1.0_DFP) .LT. tol), "any vartype: time ignored")
 END BLOCK
 
 END PROGRAM main

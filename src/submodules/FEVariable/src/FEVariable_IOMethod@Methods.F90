@@ -16,20 +16,17 @@
 !
 
 SUBMODULE(FEVariable_IOMethod) Methods
-USE Display_Method, ONLY: Util_Display => Display
-USE Display_Method, ONLY: ToString
-USE BaseType, ONLY: TypeFEVariableConstant
-USE BaseType, ONLY: TypeFEVariableSpace
-USE BaseType, ONLY: TypeFEVariableTime
-USE BaseType, ONLY: TypeFEVariableSpaceTime
-USE BaseType, ONLY: TypeFEVariableScalar
-USE BaseType, ONLY: TypeFEVariableVector
-USE BaseType, ONLY: TypeFEVariableMatrix
 USE BaseType, ONLY: fevaropt => TypeFEVariableOpt
-USE SafeSizeUtility, ONLY: SafeSize
+USE BaseType, ONLY: TypeFEVariableConstant
+USE BaseType, ONLY: TypeFEVariableMatrix
+USE BaseType, ONLY: TypeFEVariableScalar
+USE BaseType, ONLY: TypeFEVariableSpace
+USE BaseType, ONLY: TypeFEVariableSpaceTime
+USE BaseType, ONLY: TypeFEVariableTime
+USE BaseType, ONLY: TypeFEVariableVector
+USE Display_Method, ONLY: Util_Display => Display
 USE FEVariable_Method, ONLY: GET
-USE FEVariable_Method, ONLY: NodalVariable
-USE FEVariable_Method, ONLY: QuadratureVariable
+USE SafeSizeUtility, ONLY: SafeSize
 IMPLICIT NONE
 
 CONTAINS
@@ -154,8 +151,10 @@ CALL Util_Display(obj%tshape, "tshape: ", unitno=unitno)
 
 IF (obj%defineOn .EQ. fevaropt%nodal) THEN
   CALL Util_Display("defineOn: nodal", unitno=unitno)
-ELSEIF (obj%defineOn .EQ. fevaropt%quadrature) THEN
+ELSE IF (obj%defineOn .EQ. fevaropt%quadrature) THEN
   CALL Util_Display("defineOn: quadrature", unitno=unitno)
+ELSE
+  CALL Util_Display("defineOn: UNKNOWN", unitno=unitno)
 END IF
 
 CALL Util_Display(obj%len, "len: ", unitno=unitno)

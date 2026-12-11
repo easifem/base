@@ -37,6 +37,13 @@ PURE SUBROUTINE Vector_Vector_Master(obj1, obj2, ans, varCase)
   TYPE(FEVariable_), INTENT(INOUT) :: ans
   INTEGER(I4B), INTENT(IN) :: varCase
 
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  IF (obj1%s(1) .NE. obj2%s(1)) THEN
+    ERROR STOP "FEVariable vector op vector: number of components differ"
+  END IF
+#endif
+
   SELECT CASE (varCase)
   CASE (00)
     CALL constant_constant(obj1, obj2, ans)
@@ -274,7 +281,7 @@ PURE SUBROUTINE space_spacetime(obj1, obj2, ans)
   DO CONCURRENT(ii=1:nsd, jj=1:np, kk=1:nnt)
     ans%val(FortranIndex(ii, jj, kk, nsd, np, nnt)) = &
       obj1%val(FortranIndex(ii, jj, nsd, np)) _OP_ &
-      obj2%val(FortranIndex(ii, jj, kk, nsd, np, nnt))
+      obj2%val(FortranIndex(ii, jj, kk, nsd, obj2%s(2), nnt))
   END DO
 END SUBROUTINE space_spacetime
 
@@ -439,7 +446,7 @@ PURE SUBROUTINE spacetime_space(obj1, obj2, ans)
 
   DO CONCURRENT(ii=1:nsd, jj=1:np, kk=1:nnt)
     ans%val(FortranIndex(ii, jj, kk, nsd, np, nnt)) = &
-      obj1%val(FortranIndex(ii, jj, kk, nsd, np, nnt)) _OP_ &
+      obj1%val(FortranIndex(ii, jj, kk, nsd, obj1%s(2), nnt)) _OP_ &
       obj2%val(FortranIndex(ii, jj, nsd, np))
   END DO
 END SUBROUTINE spacetime_space
@@ -495,8 +502,8 @@ PURE SUBROUTINE spacetime_spacetime(obj1, obj2, ans)
 
   DO CONCURRENT(ii=1:nsd, jj=1:np, kk=1:nnt)
     ans%val(FortranIndex(ii, jj, kk, nsd, np, nnt)) = &
-      obj1%val(FortranIndex(ii, jj, kk, nsd, np, nnt)) _OP_ &
-      obj2%val(FortranIndex(ii, jj, kk, nsd, np, nnt))
+      obj1%val(FortranIndex(ii, jj, kk, nsd, obj1%s(2), nnt)) _OP_ &
+      obj2%val(FortranIndex(ii, jj, kk, nsd, obj2%s(2), nnt))
   END DO
 END SUBROUTINE spacetime_spacetime
 

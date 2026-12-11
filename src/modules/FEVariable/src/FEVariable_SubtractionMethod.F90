@@ -66,13 +66,24 @@ PUBLIC :: Subtraction_
 ! @endwarning
 !
 ! @note
-! Vector - matrix and matrix - vector are not supported.
+! Vector - matrix and matrix - vector are not supported. A debug build
+! stops with an error. A release build does not set the values of `ans`.
 ! @endnote
 !
 ! @note
 ! If the space (or time) sizes of the two operands differ, the
 ! routine uses only the smaller size. It does not check this.
 ! @endnote
+!
+! @note
+! Two vectors must have the same number of components. If not, a debug
+! build stops with an error. A release build does not check this, and the
+! result is wrong.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the number of vector components
+!   - 2026-12-11: correct values when the space or time sizes differ
 !
 ! Examples
 !
@@ -195,7 +206,8 @@ END INTERFACE Subtraction_
 ! The `defineOn` of the result is that of `obj1`.
 !
 ! @note
-! Vector - matrix and matrix - vector are not supported.
+! Vector - matrix and matrix - vector are not supported. A debug build
+! stops with an error. A release build does not set the values of `ans`.
 ! @endnote
 !
 ! @note
@@ -203,9 +215,20 @@ END INTERFACE Subtraction_
 ! operator uses only the smaller size. It does not check this.
 ! @endnote
 !
+! @note
+! Two vectors must have the same number of components. If not, a debug
+! build stops with an error. A release build does not check this, and the
+! result is wrong.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the number of vector components
+!   - 2026-12-11: correct values when the space or time sizes differ
+!
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Subtraction_test_1.F90)
+! - [test 2](|base|FEVariable/examples/Subtraction_test_2.F90)
 !
 ! See also: [[fevar_Subtraction_1]]
 

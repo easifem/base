@@ -24,6 +24,24 @@ IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
+!                                                              CheckAnsShape
+!----------------------------------------------------------------------------
+
+#ifdef DEBUG_VER
+PURE SUBROUTINE CheckAnsShape(obj, ans)
+  CLASS(FEVariable_), INTENT(IN) :: obj
+  !! matrix variable to interpolate
+  TYPE(FEVariable_), INTENT(IN) :: ans
+  !! variable that receives the result
+
+  ! the routine is PURE, so it cannot call ErrorMsg
+  IF (ANY(ans%s(1:2) .NE. obj%s(1:2))) THEN
+    ERROR STOP "FEVariable GetInterpolation_: ans and obj differ in shape"
+  END IF
+END SUBROUTINE CheckAnsShape
+#endif
+
+!----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
@@ -53,9 +71,13 @@ END PROCEDURE MatrixConstantGetInterpolation_1
 MODULE PROCEDURE MatrixConstantGetInterpolation_2
 INTEGER(I4B) :: tsize, ansStart, ii, ips, msize
 
+#ifdef DEBUG_VER
+CALL CheckAnsShape(obj=obj, ans=ans)
+#endif
+
 msize = obj%s(1) * obj%s(2)
-tsize = ans%s(1) * ans%s(2) * nips
-ansStart = (timeIndx - 1) * tsize
+tsize = msize * nips
+ansStart = (timeIndx - 1) * ans%s(1) * ans%s(2) * ans%s(3)
 
 IF (.NOT. addContribution) ans%val(ansStart + 1:ansStart + tsize) = 0.0_DFP
 
@@ -301,14 +323,7 @@ END SUBROUTINE MasterGetInterpolationFromQuadrature3_
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-! obj%defineon is nodal
-! Nodal Matrix Space
-! Convert nodal values to quadrature values by using N(:,:)
-! make sure nns .LE. obj%len
-!
-! obj%defineon is quadrature
-! No need for interpolation, just returnt the quadrature values
-! make sure nips .LE. obj%len
+! obj%s is (dim1, dim2, nns), or (dim1, dim2, nips) for quadrature values
 MODULE PROCEDURE MatrixSpaceGetInterpolation_1
 INTEGER(I4B) :: valEnd
 
@@ -343,12 +358,16 @@ END PROCEDURE MatrixSpaceGetInterpolation_1
 MODULE PROCEDURE MatrixSpaceGetInterpolation_2
 INTEGER(I4B) :: valStart, valEnd, ansStart, ansEnd, dim1, dim2, dim3, tsize
 
-dim1 = ans%s(1)
-dim2 = ans%s(2)
+#ifdef DEBUG_VER
+CALL CheckAnsShape(obj=obj, ans=ans)
+#endif
+
+dim1 = obj%s(1)
+dim2 = obj%s(2)
 dim3 = nips
 
 tsize = dim1 * dim2 * dim3
-ansStart = (timeIndx - 1) * tsize
+ansStart = (timeIndx - 1) * ans%s(1) * ans%s(2) * ans%s(3)
 ansEnd = ansStart + tsize
 valStart = 0
 
@@ -411,14 +430,8 @@ END PROCEDURE MatrixSpaceGetInterpolation_3
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-! Convert nodal values to quadrature values by using N
-! make sure nns .LE. obj%len
-! obj%s(1) denotes the nsd in ans
-! obj%s(2) should be atleast nns
-! obj%s(3) should be atleast nnt
-!
-! No need for interpolation, just returnt the quadrature values
-! make sure nips .LE. obj%len
+! obj%s is (dim1, dim2, nns, nnt), or (dim1, dim2, nips, nipt) for
+! quadrature values
 MODULE PROCEDURE MatrixSpaceTimeGetInterpolation_1
 INTEGER(I4B) :: aa, valStart, valEnd
 REAL(DFP) :: myscale
@@ -432,10 +445,9 @@ IF (.NOT. addContribution) ans(1:dim1, 1:dim2, 1:dim3) = 0.0_DFP
 SELECT CASE (obj%defineon)
 CASE (TypeFEVariableOpt%nodal)
 
-  valEnd = 0
   DO aa = 1, nnt
     myscale = scale * T(aa)
-    valStart = valEnd
+    valStart = (aa - 1) * dim1 * dim2 * obj%s(3)
     CALL MasterGetInterpolationFromNodal1_(ans=ans, scale=myscale, N=N, &
                                            nns=nns, dim1=dim1, dim2=dim2, &
                                            nips=nips, val=obj%val, &
@@ -444,7 +456,7 @@ CASE (TypeFEVariableOpt%nodal)
 
 CASE (TypeFEVariableOpt%quadrature)
 
-  valStart = nips * dim1 * dim2 * (timeIndx - 1)
+  valStart = (timeIndx - 1) * dim1 * dim2 * obj%s(3)
   CALL MasterGetInterpolationFromQuadrature1_(ans=ans, scale=scale, &
                                               dim1=dim1, dim2=dim2, &
                                               nips=nips, val=obj%val, &
@@ -463,12 +475,16 @@ INTEGER(I4B) :: aa, valStart, valEnd, ansStart, ansEnd, dim1, dim2, dim3, &
                 tsize
 REAL(DFP) :: myscale
 
+#ifdef DEBUG_VER
+CALL CheckAnsShape(obj=obj, ans=ans)
+#endif
+
 dim1 = obj%s(1)
 dim2 = obj%s(2)
 dim3 = nips
 
 tsize = dim1 * dim2 * dim3
-ansStart = (timeIndx - 1) * tsize
+ansStart = (timeIndx - 1) * ans%s(1) * ans%s(2) * ans%s(3)
 ansEnd = ansStart + tsize
 valStart = 0
 
@@ -477,10 +493,9 @@ IF (.NOT. addContribution) ans%val(ansStart + 1:ansEnd) = 0.0_DFP
 SELECT CASE (obj%defineon)
 CASE (TypeFEVariableOpt%nodal)
 
-  valEnd = 0
   DO aa = 1, nnt
     myscale = scale * T(aa)
-    valStart = valEnd
+    valStart = (aa - 1) * dim1 * dim2 * obj%s(3)
     CALL MasterGetInterpolationFromNodal2_(ans=ans%val, scale=myscale, N=N, &
                                            nns=nns, dim1=dim1, dim2=dim2, &
                                            nips=nips, val=obj%val, &
@@ -490,7 +505,7 @@ CASE (TypeFEVariableOpt%nodal)
 
 CASE (TypeFEVariableOpt%quadrature)
 
-  valStart = tsize * (timeIndx - 1)
+  valStart = (timeIndx - 1) * dim1 * dim2 * obj%s(3)
   CALL MasterGetInterpolationFromQuadrature2_(ans=ans%val, scale=scale, &
                                               dim1=dim1, dim2=dim2, &
                                               nips=nips, val=obj%val, &
@@ -518,10 +533,9 @@ IF (.NOT. addContribution) ans(1:nrow, 1:ncol) = 0.0_DFP
 SELECT CASE (obj%defineon)
 CASE (TypeFEVariableOpt%nodal)
 
-  valEnd = 0
   DO aa = 1, nnt
     myscale = scale * T(aa)
-    valStart = valEnd
+    valStart = (aa - 1) * nrow * ncol * obj%s(3)
     CALL MasterGetInterpolationFromNodal3_(ans=ans, scale=myscale, N=N, &
                                            nns=nns, dim1=nrow, dim2=ncol, &
                                            spaceIndx=spaceIndx, val=obj%val, &
@@ -540,6 +554,110 @@ CASE (TypeFEVariableOpt%quadrature)
 
 END SELECT
 END PROCEDURE MatrixSpaceTimeGetInterpolation_3
+
+!----------------------------------------------------------------------------
+!                                                           GetInterpolation_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE MatrixTimeGetInterpolation_1
+INTEGER(I4B) :: ips, nrow, ncol
+
+dim1 = obj%s(1)
+dim2 = obj%s(2)
+dim3 = nips
+
+! the value is the same at every space point
+DO ips = 1, nips
+  CALL GetInterpolation_( &
+    obj=obj, RANK=RANK, vartype=vartype, N=N, nns=nns, spaceIndx=ips, &
+    timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
+    addContribution=addContribution, ans=ans(:, :, ips), nrow=nrow, &
+    ncol=ncol)
+END DO
+END PROCEDURE MatrixTimeGetInterpolation_1
+
+!----------------------------------------------------------------------------
+!                                                           GetInterpolation_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE MatrixTimeGetInterpolation_2
+INTEGER(I4B) :: ips, aa, msize, ansStart, ansEnd, valEnd
+
+#ifdef DEBUG_VER
+CALL CheckAnsShape(obj=obj, ans=ans)
+#endif
+
+msize = obj%s(1) * obj%s(2)
+ansStart = (timeIndx - 1) * ans%s(1) * ans%s(2) * ans%s(3)
+
+IF (.NOT. addContribution) THEN
+  ans%val(ansStart + 1:ansStart + nips * msize) = 0.0_DFP
+END IF
+
+! the value is the same at every space point
+DO ips = 1, nips
+
+  SELECT CASE (obj%defineon)
+  CASE (TypeFEVariableOpt%nodal)
+
+    DO aa = 1, nnt
+      CALL MasterGetInterpolationFromQuadrature2_( &
+        ans=ans%val, scale=scale * T(aa), dim1=obj%s(1), dim2=obj%s(2), &
+        nips=1, val=obj%val, valStart=(aa - 1) * msize, valEnd=valEnd, &
+        ansStart=ansStart, ansEnd=ansEnd)
+    END DO
+
+  CASE (TypeFEVariableOpt%quadrature)
+
+    CALL MasterGetInterpolationFromQuadrature2_( &
+      ans=ans%val, scale=scale, dim1=obj%s(1), dim2=obj%s(2), nips=1, &
+      val=obj%val, valStart=(timeIndx - 1) * msize, valEnd=valEnd, &
+      ansStart=ansStart, ansEnd=ansEnd)
+
+  CASE DEFAULT
+    ! obj has no values to interpolate
+
+  END SELECT
+
+  ansStart = ansStart + msize
+END DO
+END PROCEDURE MatrixTimeGetInterpolation_2
+
+!----------------------------------------------------------------------------
+!                                                           GetInterpolation_
+!----------------------------------------------------------------------------
+
+! obj%s(1:2) is the shape of the matrix, obj%s(3) the number of time points
+MODULE PROCEDURE MatrixTimeGetInterpolation_3
+INTEGER(I4B) :: aa, valEnd
+
+nrow = obj%s(1)
+ncol = obj%s(2)
+
+IF (.NOT. addContribution) ans(1:nrow, 1:ncol) = 0.0_DFP
+
+! the time points of obj are stored like the space points of a space
+! variable, so spaceIndx below is the time point
+SELECT CASE (obj%defineon)
+CASE (TypeFEVariableOpt%nodal)
+
+  DO aa = 1, nnt
+    CALL MasterGetInterpolationFromQuadrature3_( &
+      ans=ans, scale=scale * T(aa), dim1=nrow, dim2=ncol, spaceIndx=aa, &
+      val=obj%val, valStart=0, valEnd=valEnd)
+  END DO
+
+CASE (TypeFEVariableOpt%quadrature)
+
+  CALL MasterGetInterpolationFromQuadrature3_( &
+    ans=ans, scale=scale, dim1=nrow, dim2=ncol, spaceIndx=timeIndx, &
+    val=obj%val, valStart=0, valEnd=valEnd)
+
+CASE DEFAULT
+  ! obj has no values to interpolate
+
+END SELECT
+END PROCEDURE MatrixTimeGetInterpolation_3
 
 !----------------------------------------------------------------------------
 !                                                        MatrixInterpolation_
@@ -562,12 +680,24 @@ CASE (TypeFEVariableOpt%space)
     addContribution=addContribution, ans=ans, nrow=nrow, ncol=ncol)
 
 CASE (TypeFEVariableOpt%time)
+  CALL GetInterpolation_( &
+    obj=obj, RANK=RANK, vartype=TypeFEVariableTime, N=N, nns=nns, &
+    spaceIndx=spaceIndx, timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
+    addContribution=addContribution, ans=ans, nrow=nrow, ncol=ncol)
 
 CASE (TypeFEVariableOpt%spacetime)
   CALL GetInterpolation_( &
     obj=obj, RANK=RANK, vartype=TypeFEVariableSpaceTime, N=N, nns=nns, &
     spaceIndx=spaceIndx, timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
     addContribution=addContribution, ans=ans, nrow=nrow, ncol=ncol)
+
+CASE DEFAULT
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  ERROR STOP "FEVariable GetInterpolation_: vartype is not supported"
+#endif
+  nrow = 0
+  ncol = 0
 END SELECT
 END PROCEDURE MatrixGetInterpolation_3
 

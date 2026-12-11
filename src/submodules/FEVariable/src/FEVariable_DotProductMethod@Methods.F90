@@ -30,6 +30,18 @@ MODULE PROCEDURE fevar_dot_product
 TYPE(FEVariable_) :: tmp
 INTEGER(I4B) :: ncomp, npoint, ii, tshape, s(TypeFEVariableOpt%maxRank)
 
+#ifdef DEBUG_VER
+! the routine is PURE, so it cannot call ErrorMsg
+IF (obj1%rank .NE. TypeFEVariableOpt%vector .OR. &
+    obj2%rank .NE. TypeFEVariableOpt%vector) THEN
+  ERROR STOP "FEVariable DOT_PRODUCT: both operands must be vectors"
+END IF
+
+IF (obj1%s(1) .NE. obj2%s(1)) THEN
+  ERROR STOP "FEVariable DOT_PRODUCT: number of components differ"
+END IF
+#endif
+
 ! element-wise product, a vector with shape [ncomp, space, time]
 tmp = obj1 * obj2
 

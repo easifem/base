@@ -86,6 +86,11 @@ CASE (22)
   CALL Matrix_Matrix_master(obj1, obj2, ans, varCase)
 
 CASE DEFAULT
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  ERROR STOP "FEVariable Multiplication_: vector op matrix is not supported"
+#endif
+
 END SELECT
 END PROCEDURE fevar_Multiplication_3
 

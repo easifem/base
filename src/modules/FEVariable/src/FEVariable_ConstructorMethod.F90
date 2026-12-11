@@ -82,7 +82,12 @@ END INTERFACE SetLen
 !
 ! @note
 ! `val` must have at least `len` entries.
+! If not, a debug build stops with an error. A release build does not
+! check this, and it reads past the end of `val`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -121,7 +126,7 @@ END INTERFACE Initiate
 !
 ! Initiates `obj` with zero values.
 ! It sets `isInit`, `s`, `tshape = SIZE(s)`, `defineOn`, `varType`,
-! `rank` and `len`.
+! `rank` and `len`. The entries `s(tshape+1:)` become zero.
 !
 ! If `obj%val` has an allocation of at least `len` entries, `obj` keeps
 ! it. Then `capacity` is the size of `obj%val`, and all values become
@@ -129,6 +134,10 @@ END INTERFACE Initiate
 !
 ! Otherwise `obj%val` gets a new allocation with
 ! `capacity = TypeFEVariableOpt%capacityExpandFactor * len`.
+!
+! Changes:
+!   - 2026-12-11: the entries `s(tshape+1:)` become zero. Before, they
+!     kept the values of an earlier call.
 !
 ! Examples
 !
@@ -201,6 +210,7 @@ END INTERFACE DEALLOCATE
 !
 ! - [test 1](|base|FEVariable/examples/Copy_test_1.F90)
 ! - [test 2](|base|FEVariable/examples/Copy_test_2.F90) with growth
+! - [test 3](|base|FEVariable/examples/Copy_test_3.F90) without values
 
 INTERFACE ASSIGNMENT(=)
   MODULE PURE SUBROUTINE obj_Copy(obj1, obj2)

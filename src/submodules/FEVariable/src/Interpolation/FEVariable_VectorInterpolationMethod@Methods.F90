@@ -257,17 +257,14 @@ IF (.NOT. addContribution) ans(1:nrow, 1:ncol) = 0.0_DFP
 
 SELECT CASE (obj%defineon)
 CASE (TypeFEVariableOpt%nodal)
-  !! Nodal Vector Space
-  !! Convert nodal values to quadrature values by using N(:,:)
-  !! make sure nns .LE. obj%len
+  ! obj%s is (nsd, nns)
 
   CALL MasterGetInterpolationFromNodal1_(ans=ans, scale=scale, N=N, nns=nns, &
                                          nsd=nrow, nips=nips, val=obj%val, &
                                          valStart=0, valEnd=valEnd)
 
 CASE (TypeFEVariableOpt%quadrature)
-  !! No need for interpolation, just returnt the quadrature values
-  !! make sure nips .LE. obj%len
+  ! obj%s is (nsd, nips), no interpolation is needed
 
   CALL MasterGetInterpolationFromQuadrature1_(ans=ans, scale=scale, &
                                               nsd=nrow, nips=nips, &
@@ -320,15 +317,6 @@ END PROCEDURE VectorSpaceGetInterpolation_2
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-! obj%defineon is nodal
-!
-! Nodal Vector Space
-! Convert nodal values to quadrature values by using N(:,:)
-! make sure nns .LE. obj%len
-!
-! obj%defineon is quadrature
-! No need for interpolation, just returnt the quadrature values
-! make sure nips .LE. obj%len
 MODULE PROCEDURE VectorSpaceGetInterpolation_3
 INTEGER(I4B) :: valEnd
 
@@ -361,7 +349,6 @@ END PROCEDURE VectorSpaceGetInterpolation_3
 MODULE PROCEDURE VectorSpaceTimeGetInterpolation_1
 INTEGER(I4B) :: aa, valStart, valEnd
 REAL(DFP) :: myscale
-LOGICAL(LGT), PARAMETER :: yes = .TRUE.
 
 nrow = obj%s(1)
 ncol = nips
@@ -369,16 +356,13 @@ IF (.NOT. addContribution) ans(1:nrow, 1:ncol) = 0.0_DFP
 
 SELECT CASE (obj%defineon)
 CASE (TypeFEVariableOpt%nodal)
-  !! Convert nodal values to quadrature values by using N
-  !! make sure nns .LE. obj%len
-  !! obj%s(1) denotes the nsd in ans
-  !! obj%s(2) should be atleast nns
-  !! obj%s(3) should be atleast nnt
+  ! obj%s(1) is the nsd in ans
+  ! obj%s(2) should be at least nns
+  ! obj%s(3) should be at least nnt
 
-  valEnd = 0
   DO aa = 1, nnt
     myscale = scale * T(aa)
-    valStart = valEnd
+    valStart = (aa - 1) * obj%s(1) * obj%s(2)
     CALL MasterGetInterpolationFromNodal1_(ans=ans, scale=myscale, N=N, &
                                            nns=nns, nsd=nrow, nips=nips, &
                                            val=obj%val, valStart=valStart, &
@@ -386,10 +370,9 @@ CASE (TypeFEVariableOpt%nodal)
   END DO
 
 CASE (TypeFEVariableOpt%quadrature)
-  !! No need for interpolation, just returnt the quadrature values
-  !! make sure nips .LE. obj%len
+  ! obj%s is (nsd, nips, nipt), no interpolation is needed
 
-  valStart = nips * nrow * (timeIndx - 1)
+  valStart = (timeIndx - 1) * obj%s(1) * obj%s(2)
   CALL MasterGetInterpolationFromQuadrature1_(ans=ans, scale=scale, &
                                               nsd=nrow, nips=nips, &
                                               val=obj%val, &
@@ -404,18 +387,9 @@ END PROCEDURE VectorSpaceTimeGetInterpolation_1
 !                                                         GetInterpolation_
 !----------------------------------------------------------------------------
 
-! Convert nodal values to quadrature values by using N
-! make sure nns .LE. obj%len
-! obj%s(1) denotes the nsd in ans
-! obj%s(2) should be atleast nns
-! obj%s(3) should be atleast nnt
-!
-! No need for interpolation, just returnt the quadrature values
-! make sure nips .LE. obj%len
 MODULE PROCEDURE VectorSpaceTimeGetInterpolation_2
 INTEGER(I4B) :: ansStart, ansEnd, valStart, valEnd, nsd, aa
 REAL(DFP) :: myscale
-LOGICAL(LGT), PARAMETER :: yes = .TRUE.
 
 nsd = obj%s(1)
 ansStart = (timeIndx - 1) * ans%s(1) * ans%s(2)
@@ -427,10 +401,9 @@ IF (.NOT. addContribution) ans%val(1 + ansStart:ansEnd) = 0.0_DFP
 SELECT CASE (obj%defineon)
 
 CASE (TypeFEVariableOpt%nodal)
-  valEnd = 0
   DO aa = 1, nnt
     myscale = scale * T(aa)
-    valStart = valEnd
+    valStart = (aa - 1) * obj%s(1) * obj%s(2)
     CALL MasterGetInterpolationFromNodal2_(ans=ans%val, scale=myscale, N=N, &
                                            nns=nns, nsd=nsd, nips=nips, &
                                            val=obj%val, valStart=valStart, &
@@ -439,8 +412,7 @@ CASE (TypeFEVariableOpt%nodal)
   END DO
 
 CASE (TypeFEVariableOpt%quadrature)
-  valStart = nips * nsd * (timeIndx - 1)
-  ansStart = nips * nsd * (timeIndx - 1)
+  valStart = (timeIndx - 1) * obj%s(1) * obj%s(2)
   CALL MasterGetInterpolationFromQuadrature2_(ans=ans%val, scale=scale, &
                                               nsd=nsd, nips=nips, &
                                               val=obj%val, &
@@ -457,23 +429,9 @@ END PROCEDURE VectorSpaceTimeGetInterpolation_2
 !                                                          GetInterpolation_
 !----------------------------------------------------------------------------
 
-! obj%defineon is nodal
-!
-! Convert nodal values to quadrature values by using N
-!
-! make sure nns .LE. obj%len
-! obj%s(1) denotes the nsd in ans
-! obj%s(2) should be atleast nns
-! obj%s(3) should be atleast nnt
-!
-! obj%defineon is quadrature
-!
-! No need for interpolation, just return the quadrature values
-! make sure nips .LE. obj%len
 MODULE PROCEDURE VectorSpaceTimeGetInterpolation_3
 INTEGER(I4B) :: aa, valStart, valEnd
 REAL(DFP) :: myscale
-LOGICAL(LGT), PARAMETER :: yes = .TRUE.
 
 tsize = obj%s(1)
 IF (.NOT. addContribution) ans(1:tsize) = 0.0_DFP
@@ -481,10 +439,9 @@ IF (.NOT. addContribution) ans(1:tsize) = 0.0_DFP
 SELECT CASE (obj%defineon)
 CASE (TypeFEVariableOpt%nodal)
 
-  valEnd = 0
   DO aa = 1, nnt
     myscale = scale * T(aa)
-    valStart = valEnd
+    valStart = (aa - 1) * obj%s(1) * obj%s(2)
     CALL MasterGetInterpolationFromNodal3_(ans=ans, scale=myscale, N=N, &
                                            nns=nns, nsd=tsize, &
                                            spaceIndx=spaceIndx, &
@@ -505,6 +462,80 @@ CASE (TypeFEVariableOpt%quadrature)
 END SELECT
 
 END PROCEDURE VectorSpaceTimeGetInterpolation_3
+
+!----------------------------------------------------------------------------
+!                                                          GetInterpolation_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE VectorTimeGetInterpolation_1
+INTEGER(I4B) :: ips, tsize
+
+nrow = obj%s(1)
+ncol = nips
+
+! the value is the same at every space point
+DO ips = 1, nips
+  CALL GetInterpolation_( &
+    obj=obj, rank=rank, vartype=vartype, N=N, nns=nns, spaceIndx=ips, &
+    timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
+    addContribution=addContribution, ans=ans(:, ips), tsize=tsize)
+END DO
+END PROCEDURE VectorTimeGetInterpolation_1
+
+!----------------------------------------------------------------------------
+!                                                          GetInterpolation_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE VectorTimeGetInterpolation_2
+INTEGER(I4B) :: ips, tsize, nsd, ansStart
+
+nsd = obj%s(1)
+ansStart = (timeIndx - 1) * ans%s(1) * ans%s(2)
+
+! the value is the same at every space point
+DO ips = 1, nips
+  CALL GetInterpolation_( &
+    obj=obj, rank=rank, vartype=vartype, N=N, nns=nns, spaceIndx=ips, &
+    timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
+    addContribution=addContribution, &
+    ans=ans%val(ansStart + 1:ansStart + nsd), tsize=tsize)
+  ansStart = ansStart + nsd
+END DO
+END PROCEDURE VectorTimeGetInterpolation_2
+
+!----------------------------------------------------------------------------
+!                                                          GetInterpolation_
+!----------------------------------------------------------------------------
+
+! obj%s(1) is the number of components, obj%s(2) the number of time points
+MODULE PROCEDURE VectorTimeGetInterpolation_3
+INTEGER(I4B) :: aa, valEnd
+
+tsize = obj%s(1)
+IF (.NOT. addContribution) ans(1:tsize) = 0.0_DFP
+
+! the time points of obj are stored like the space points of a space
+! variable, so spaceIndx below is the time point
+SELECT CASE (obj%defineon)
+CASE (TypeFEVariableOpt%nodal)
+
+  DO aa = 1, nnt
+    CALL MasterGetInterpolationFromQuadrature3_( &
+      ans=ans, scale=scale * T(aa), nsd=tsize, spaceIndx=aa, val=obj%val, &
+      valStart=0, valEnd=valEnd)
+  END DO
+
+CASE (TypeFEVariableOpt%quadrature)
+
+  CALL MasterGetInterpolationFromQuadrature3_( &
+    ans=ans, scale=scale, nsd=tsize, spaceIndx=timeIndx, val=obj%val, &
+    valStart=0, valEnd=valEnd)
+
+CASE DEFAULT
+  ! obj has no values to interpolate
+
+END SELECT
+END PROCEDURE VectorTimeGetInterpolation_3
 
 !----------------------------------------------------------------------------
 !                                                    VectorGetInterpolation_
@@ -529,16 +560,23 @@ CASE (TypeFEVariableOpt%space)
     tsize=tsize, addContribution=addContribution)
 
 CASE (TypeFEVariableOpt%time)
-  ! CALL GetInterpolation_( &
-  !   obj=obj, rank=rank, vartype=TypeFEVariableTime, N=N, nns=nns, &
-  !   spaceIndx=spaceIndx, timeIndx=timeIndx, scale=scale, ans=ans, &
-  !   tsize=tsize, addContribution=addContribution)
+  CALL GetInterpolation_( &
+    obj=obj, rank=rank, vartype=TypeFEVariableTime, N=N, nns=nns, &
+    spaceIndx=spaceIndx, timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
+    ans=ans, tsize=tsize, addContribution=addContribution)
 
 CASE (TypeFEVariableOpt%spacetime)
   CALL GetInterpolation_( &
     obj=obj, rank=rank, vartype=TypeFEVariableSpaceTime, N=N, nns=nns, &
     spaceIndx=spaceIndx, timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
     ans=ans, tsize=tsize, addContribution=addContribution)
+
+CASE DEFAULT
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  ERROR STOP "FEVariable GetInterpolation_: vartype is not supported"
+#endif
+  tsize = 0
 
 END SELECT
 END PROCEDURE VectorGetInterpolation_3

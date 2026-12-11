@@ -248,8 +248,14 @@ END INTERFACE Sqrt_
 ! Its shape has no component dimension.
 !
 ! @note
-! `obj` must be a vector variable. The routine does not check this.
+! `obj` must be a vector variable. Its variable type must be constant,
+! space, time or space-time.
+! A debug build checks both and stops with an error. A release build does
+! not check them, and the result is wrong.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the rank and the variable type
 !
 ! Examples
 !
@@ -281,6 +287,16 @@ END INTERFACE Norm2
 ! `ans` must already be a scalar variable with the variable type of
 ! `obj`. Its `val` must have room for the result.
 ! This routine sets only `len`, `s` and `val` of `ans`.
+!
+! @note
+! `obj` must be a vector variable. Its variable type must be constant,
+! space, time or space-time.
+! A debug build checks both and stops with an error. A release build does
+! not check them, and the result is wrong.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the rank and the variable type
 !
 ! Examples
 !

@@ -52,17 +52,17 @@
 ! The matrix has `nrow` rows and `ncol` columns.
 
 MODULE FEVariable_NodalVariableMethod
-USE BaseType, ONLY: FEVariable_, &
-                    FEVariableScalar_, &
-                    FEVariableVector_, &
-                    FEVariableMatrix_, &
-                    FEVariableConstant_, &
-                    FEVariableSpace_, &
-                    FEVariableTime_, &
-                    FEVariableSpaceTime_, &
-                    TypeFEVariableOpt
-
-USE GlobalData, ONLY: I4B, DFP, LGT
+USE BaseType, ONLY: FEVariable_
+USE BaseType, ONLY: FEVariableConstant_
+USE BaseType, ONLY: FEVariableMatrix_
+USE BaseType, ONLY: FEVariableScalar_
+USE BaseType, ONLY: FEVariableSpace_
+USE BaseType, ONLY: FEVariableSpaceTime_
+USE BaseType, ONLY: FEVariableTime_
+USE BaseType, ONLY: FEVariableVector_
+USE BaseType, ONLY: TypeFEVariableOpt
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 
 IMPLICIT NONE
 PRIVATE
@@ -91,9 +91,9 @@ INTERFACE NodalVariable
     !! nodal variable
     REAL(DFP), INTENT(IN) :: val
     !! constant value
-    CLASS(FEVariableScalar_), INTENT(IN) :: rank
+    TYPE(FEVariableScalar_), INTENT(IN) :: rank
     !! use `TypeFEVariableScalar`
-    CLASS(FEVariableConstant_), INTENT(IN) :: vartype
+    TYPE(FEVariableConstant_), INTENT(IN) :: vartype
     !! use `TypeFEVariableConstant`
   END FUNCTION Nodal_Scalar_Constant
 END INTERFACE NodalVariable
@@ -273,7 +273,12 @@ END INTERFACE NodalVariable
 !
 ! @note
 ! `SIZE(val)` must be at least `s(1) * s(2)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -309,6 +314,12 @@ END INTERFACE NodalVariable
 ! All values are zero.
 !
 ! The shape is `s = [nrow, ncol]` and the length is `nrow * ncol`.
+!
+! @note
+! The variable is not a matrix, despite the argument names.
+! Here `nrow` is the number of space nodes and `ncol` is the number of
+! time nodes.
+! @endnote
 !
 ! Examples
 !
@@ -447,7 +458,12 @@ END INTERFACE NodalVariable
 !
 ! @note
 ! `SIZE(val)` must be at least `s(1) * s(2)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -482,6 +498,12 @@ END INTERFACE NodalVariable
 ! All values are zero.
 !
 ! The shape is `s = [nrow, ncol]` and the length is `nrow * ncol`.
+!
+! @note
+! The variable is not a matrix, despite the argument names.
+! Here `nrow` is the number of components and `ncol` is the number of
+! space nodes.
+! @endnote
 !
 ! Examples
 !
@@ -554,7 +576,12 @@ END INTERFACE NodalVariable
 !
 ! @note
 ! `SIZE(val)` must be at least `s(1) * s(2)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -589,6 +616,12 @@ END INTERFACE NodalVariable
 ! All values are zero.
 !
 ! The shape is `s = [nrow, ncol]` and the length is `nrow * ncol`.
+!
+! @note
+! The variable is not a matrix, despite the argument names.
+! Here `nrow` is the number of components and `ncol` is the number of
+! time nodes.
+! @endnote
 !
 ! Examples
 !
@@ -662,7 +695,12 @@ END INTERFACE NodalVariable
 !
 ! @note
 ! `SIZE(val)` must be at least `s(1) * s(2) * s(3)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -771,6 +809,15 @@ END INTERFACE NodalVariable
 ! The length is `PRODUCT(s)`.
 ! The function reads only the first `PRODUCT(s)` entries of `val`.
 ! They must be in column major order.
+!
+! @note
+! `SIZE(val)` must be at least `PRODUCT(s)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -882,6 +929,15 @@ END INTERFACE NodalVariable
 ! The length is `PRODUCT(s)`.
 ! The function reads only the first `PRODUCT(s)` entries of `val`.
 ! They must be in column major order.
+!
+! @note
+! `SIZE(val)` must be at least `PRODUCT(s)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -995,6 +1051,15 @@ END INTERFACE NodalVariable
 ! The length is `PRODUCT(s)`.
 ! The function reads only the first `PRODUCT(s)` entries of `val`.
 ! They must be in column major order.
+!
+! @note
+! `SIZE(val)` must be at least `PRODUCT(s)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -1110,6 +1175,15 @@ END INTERFACE NodalVariable
 ! The length is `PRODUCT(s)`.
 ! The function reads only the first `PRODUCT(s)` entries of `val`.
 ! They must be in column major order.
+!
+! @note
+! `SIZE(val)` must be at least `PRODUCT(s)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !

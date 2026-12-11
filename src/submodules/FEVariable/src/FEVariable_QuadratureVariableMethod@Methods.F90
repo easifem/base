@@ -16,7 +16,7 @@
 !
 
 SUBMODULE(FEVariable_QuadratureVariableMethod) Methods
-USE ReallocateUtility, ONLY: Reallocate
+USE BaseType, ONLY: TypeFEVariableOpt
 USE FEVariable_ConstructorMethod, ONLY: FEVariableInitiate => Initiate
 
 IMPLICIT NONE
@@ -45,7 +45,7 @@ INTEGER(I4B) :: s(1)
 
 s(1) = SIZE(val)
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%space, &
   rank=TypeFEVariableOpt%scalar, len=s(1))
 obj%val(1:obj%len) = val
@@ -60,10 +60,9 @@ INTEGER(I4B) :: s(1)
 
 s(1) = tsize
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%space, &
   rank=TypeFEVariableOpt%scalar, len=s(1))
-obj%val(1:obj%len) = 0.0_DFP
 END PROCEDURE Quadrature_Scalar_Space2
 
 !----------------------------------------------------------------------------
@@ -75,7 +74,7 @@ INTEGER(I4B) :: s(1)
 
 s(1) = SIZE(val)
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%time, &
   rank=TypeFEVariableOpt%scalar, len=s(1))
 obj%val(1:obj%len) = val
@@ -90,9 +89,8 @@ INTEGER(I4B) :: s(1)
 
 s(1) = tsize
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, len=s(1), &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, len=s(1), &
   vartype=TypeFEVariableOpt%time, rank=TypeFEVariableOpt%scalar)
-obj%val(1:obj%len) = 0.0_DFP
 END PROCEDURE Quadrature_Scalar_Time2
 
 !----------------------------------------------------------------------------
@@ -105,7 +103,7 @@ s = SHAPE(val)
 tsize = s(1) * s(2)
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%spacetime, &
   rank=TypeFEVariableOpt%scalar, len=tsize)
 
@@ -128,7 +126,7 @@ INTEGER(I4B) :: tsize
 tsize = s(1) * s(2)
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, len=tsize, val=val, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, len=tsize, val=val, &
   vartype=TypeFEVariableOpt%spacetime, rank=TypeFEVariableOpt%scalar)
 END PROCEDURE Quadrature_Scalar_SpaceTime2
 
@@ -144,7 +142,7 @@ s(2) = ncol
 tsize = s(1) * s(2)
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, len=tsize, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, len=tsize, &
   vartype=TypeFEVariableOpt%spacetime, rank=TypeFEVariableOpt%scalar)
 END PROCEDURE Quadrature_Scalar_SpaceTime3
 
@@ -159,7 +157,7 @@ tsize = SIZE(val)
 s(1) = tsize
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%constant, &
   rank=TypeFEVariableOpt%vector, len=tsize, &
   val=val)
@@ -175,7 +173,7 @@ INTEGER(I4B) :: s(1)
 s(1) = tsize
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%constant, &
   rank=TypeFEVariableOpt%vector, len=tsize)
 END PROCEDURE Quadrature_Vector_Constant2
@@ -191,7 +189,7 @@ s = SHAPE(val)
 tsize = s(1) * s(2)
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%space, &
   rank=TypeFEVariableOpt%vector, len=tsize)
 
@@ -213,7 +211,7 @@ INTEGER(I4B) :: tsize
 
 tsize = s(1) * s(2)
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%space, &
   rank=TypeFEVariableOpt%vector, len=tsize, val=val)
 
@@ -231,11 +229,9 @@ s(2) = ncol
 tsize = s(1) * s(2)
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%space, &
   rank=TypeFEVariableOpt%vector, len=tsize)
-
-obj%val(1:obj%len) = 0.0_DFP
 END PROCEDURE Quadrature_Vector_Space3
 
 !----------------------------------------------------------------------------
@@ -249,7 +245,7 @@ s = SHAPE(val)
 tsize = s(1) * s(2)
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%time, &
   rank=TypeFEVariableOpt%vector, len=tsize)
 
@@ -272,7 +268,7 @@ INTEGER(I4B) :: tsize
 tsize = s(1) * s(2)
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%time, &
   rank=TypeFEVariableOpt%vector, len=tsize, val=val)
 
@@ -290,7 +286,7 @@ s(2) = ncol
 tsize = s(1) * s(2)
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%time, &
   rank=TypeFEVariableOpt%vector, len=tsize)
 
@@ -305,7 +301,7 @@ INTEGER(I4B) :: s(3), tsize, ii, jj, kk, cnt
 s = SHAPE(val)
 tsize = s(1) * s(2) * s(3)
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%spacetime, &
   rank=TypeFEVariableOpt%vector, len=tsize)
 
@@ -329,7 +325,7 @@ INTEGER(I4B) :: tsize
 
 tsize = s(1) * s(2) * s(3)
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%spacetime, &
   rank=TypeFEVariableOpt%vector, len=tsize, &
   val=val)
@@ -348,7 +344,7 @@ s(3) = dim3
 tsize = dim1 * dim2 * dim3
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%spacetime, &
   rank=TypeFEVariableOpt%vector, len=tsize)
 
@@ -365,7 +361,7 @@ s = SHAPE(val)
 tsize = s(1) * s(2)
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%constant, &
   rank=TypeFEVariableOpt%matrix, len=tsize)
 
@@ -388,7 +384,7 @@ INTEGER(I4B) :: tsize
 
 tsize = s(1) * s(2)
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%constant, &
   rank=TypeFEVariableOpt%matrix, len=tsize, val=val)
 END PROCEDURE Quadrature_Matrix_Constant2
@@ -404,7 +400,7 @@ s(1) = nrow
 s(2) = ncol
 tsize = s(1) * s(2)
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%constant, &
   rank=TypeFEVariableOpt%matrix, len=tsize)
 END PROCEDURE Quadrature_Matrix_Constant3
@@ -419,7 +415,7 @@ INTEGER(I4B) :: s(3), tsize, ii, jj, kk, cnt
 s = SHAPE(val)
 tsize = s(1) * s(2) * s(3)
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%space, &
   rank=TypeFEVariableOpt%matrix, len=tsize)
 
@@ -443,7 +439,7 @@ INTEGER(I4B) :: tsize
 
 tsize = s(1) * s(2) * s(3)
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%space, rank=TypeFEVariableOpt%matrix, &
   len=tsize, val=val)
 END PROCEDURE Quadrature_Matrix_Space2
@@ -460,7 +456,7 @@ s(2) = dim2
 s(3) = dim3
 tsize = s(1) * s(2) * s(3)
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%space, rank=TypeFEVariableOpt%matrix, &
   len=tsize)
 END PROCEDURE Quadrature_Matrix_Space3
@@ -476,7 +472,7 @@ s = SHAPE(val)
 tsize = s(1) * s(2) * s(3)
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%time, &
   rank=TypeFEVariableOpt%matrix, len=tsize)
 
@@ -501,7 +497,7 @@ INTEGER(I4B) :: tsize
 tsize = s(1) * s(2) * s(3)
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%time, &
   rank=TypeFEVariableOpt%matrix, &
   len=tsize, val=val)
@@ -521,7 +517,7 @@ s(3) = dim3
 tsize = s(1) * s(2) * s(3)
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%time, &
   rank=TypeFEVariableOpt%matrix, &
   len=tsize)
@@ -539,7 +535,7 @@ s = SHAPE(val)
 tsize = s(1) * s(2) * s(3) * s(4)
 
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%spacetime, &
   rank=TypeFEVariableOpt%matrix, len=tsize)
 
@@ -565,7 +561,7 @@ INTEGER(I4B) :: tsize
 
 tsize = PRODUCT(s)
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%spacetime, &
   rank=TypeFEVariableOpt%matrix, len=tsize, val=val)
 END PROCEDURE Quadrature_Matrix_SpaceTime2
@@ -583,7 +579,7 @@ s(3) = dim3
 s(4) = dim4
 tsize = PRODUCT(s)
 CALL FEVariableInitiate( &
-  obj=obj, s=s, defineon=TypeFEVariableOpt%Quadrature, &
+  obj=obj, s=s, defineon=TypeFEVariableOpt%quadrature, &
   vartype=TypeFEVariableOpt%spacetime, &
   rank=TypeFEVariableOpt%matrix, len=tsize)
 END PROCEDURE Quadrature_Matrix_SpaceTime3

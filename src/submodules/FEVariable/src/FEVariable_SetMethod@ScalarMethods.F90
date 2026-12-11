@@ -16,10 +16,18 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
+#define _EXPAND_VAL_ ScalarExpandVal
+
 SUBMODULE(FEVariable_SetMethod) ScalarMethods
 USE BaseType, ONLY: fevaropt => TypeFEVariableOpt
 IMPLICIT NONE
 CONTAINS
+
+!----------------------------------------------------------------------------
+!                                                            ScalarExpandVal
+!----------------------------------------------------------------------------
+
+#include "./include/set_expand_val.F90"
 
 !----------------------------------------------------------------------------
 !                                                                        Set
@@ -28,6 +36,7 @@ CONTAINS
 MODULE PROCEDURE obj_Set1
 obj%len = 1
 obj%s(1) = obj%len
+CALL ScalarExpandVal(obj)
 IF (addContribution) THEN
   obj%val(1) = obj%val(1) + scale * val
 ELSE
@@ -44,6 +53,7 @@ END PROCEDURE obj_Set1
 MODULE PROCEDURE obj_Set2
 obj%len = SIZE(val)
 obj%s(1) = obj%len
+CALL ScalarExpandVal(obj)
 IF (addContribution) THEN
   obj%val(1:obj%len) = obj%val(1:obj%len) + scale * val(1:obj%len)
 ELSE
@@ -62,6 +72,7 @@ INTEGER(I4B) :: ii, jj, cnt
 
 obj%s(1:2) = SHAPE(val)
 obj%len = obj%s(1) * obj%s(2)
+CALL ScalarExpandVal(obj)
 
 cnt = 0
 IF (addContribution) THEN
@@ -91,6 +102,7 @@ END PROCEDURE obj_Set3
 MODULE PROCEDURE obj_Set10
 obj%len = SIZE(val)
 obj%s(1) = obj%len
+CALL ScalarExpandVal(obj)
 IF (addContribution) THEN
   obj%val(1:obj%len) = obj%val(1:obj%len) + scale * val(1:obj%len)
 ELSE
@@ -105,3 +117,5 @@ END PROCEDURE obj_Set10
 !----------------------------------------------------------------------------
 
 END SUBMODULE ScalarMethods
+
+#undef _EXPAND_VAL_
