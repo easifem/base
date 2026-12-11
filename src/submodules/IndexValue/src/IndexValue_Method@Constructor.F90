@@ -23,37 +23,47 @@ CONTAINS
 !                                                                IndexValue
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Constructor1
+MODULE PROCEDURE obj_IndexValue1
 obj%Indx = Indx
-  obj%Val = Val
-END PROCEDURE Constructor1
+obj%Val = Val
+END PROCEDURE obj_IndexValue1
 
 !----------------------------------------------------------------------------
 !                                                                IndexValue
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Constructor2
-  INTEGER( I4B ) :: n, i
-  n = SIZE( Indx )
-  ALLOCATE( obj( n ) )
-  DO i = 1, n
-    obj( i )%Indx = Indx( i )
-    obj( i )%Val = Val( i )
-  END DO
-END PROCEDURE Constructor2
+MODULE PROCEDURE obj_IndexValue2
+INTEGER(I4B) :: n, i
+
+n = SIZE(Indx)
+
+#ifdef DEBUG_VER
+IF (SIZE(Val) .LT. n) THEN
+  ERROR STOP "IndexValue_Method@Constructor.F90:obj_IndexValue2: "// &
+    "SIZE(Val) is less than SIZE(Indx)"
+END IF
+#endif
+
+ALLOCATE (obj(n))
+DO i = 1, n
+  obj(i)%Indx = Indx(i)
+  obj(i)%Val = Val(i)
+END DO
+END PROCEDURE obj_IndexValue2
 
 !----------------------------------------------------------------------------
 !                                                                IndexValue
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Constructor3
-  INTEGER( I4B ) :: n, i
-  n = SIZE( Indx )
-  ALLOCATE( obj( n ) )
-  DO i = 1, n
-    obj( i )%Indx = Indx( i )
-    obj( i )%Val = Val
-  END DO
-END PROCEDURE Constructor3
+MODULE PROCEDURE obj_IndexValue3
+INTEGER(I4B) :: n, i
+
+n = SIZE(Indx)
+ALLOCATE (obj(n))
+DO i = 1, n
+  obj(i)%Indx = Indx(i)
+  obj(i)%Val = Val
+END DO
+END PROCEDURE obj_IndexValue3
 
 END SUBMODULE Constructor
