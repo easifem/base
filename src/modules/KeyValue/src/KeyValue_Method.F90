@@ -1358,11 +1358,17 @@ END INTERFACE ASSIGNMENT( = )
 !
 ! @note
 ! The value of `obj` must be allocated.
+! Its rank must be the rank of `Value`.
+! In debug builds, the routine stops with an error otherwise.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Added debug checks of the stored value
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/GetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/GetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:getValue2]]
 
@@ -1389,11 +1395,17 @@ END INTERFACE
 !
 ! @note
 ! The value of `obj` must be allocated.
+! Its rank must be the rank of `Value`.
+! In debug builds, the routine stops with an error otherwise.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Added debug checks of the stored value
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/GetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/GetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:getValue1]]
 
@@ -1420,11 +1432,17 @@ END INTERFACE
 !
 ! @note
 ! The value of `obj` must be allocated.
+! Its rank must be the rank of `Value`.
+! In debug builds, the routine stops with an error otherwise.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Added debug checks of the stored value
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/GetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/GetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:getValue2]]
 
@@ -1446,16 +1464,23 @@ END INTERFACE
 ! summary: Gets the value of a [[KeyValue_]] as an integer scalar
 !
 ! Returns the first entry of the value of `obj` as an integer.
-! The real entry is converted to an integer.
+! The stored entry must be an integer.
+! In debug builds, the routine stops with an error if it is real.
 ! The generic names are `getValue` and the assignment `Value = obj`.
 !
 ! @note
 ! The value of `obj` must be allocated.
+! Its rank must be the rank of `Value`.
+! In debug builds, the routine stops with an error otherwise.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Added debug checks of the stored value
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/GetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/GetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:getValue1]]
 
@@ -1477,17 +1502,24 @@ END INTERFACE
 ! summary: Gets the value of a [[KeyValue_]] as an integer vector
 !
 ! Returns the first column of the value of `obj` as an integer vector.
-! The real entries are converted to integers.
+! The stored entries must be integers.
+! In debug builds, the routine stops with an error if they are real.
 ! `Value` is allocated with the size of that column.
 ! The generic names are `getValue` and the assignment `Value = obj`.
 !
 ! @note
 ! The value of `obj` must be allocated.
+! Its rank must be the rank of `Value`.
+! In debug builds, the routine stops with an error otherwise.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Added debug checks of the stored value
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/GetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/GetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:getValue2]]
 
@@ -1509,17 +1541,24 @@ END INTERFACE
 ! summary: Gets the value of a [[KeyValue_]] as an integer matrix
 !
 ! Returns the whole value of `obj` as an integer matrix.
-! The real entries are converted to integers.
+! The stored entries must be integers.
+! In debug builds, the routine stops with an error if they are real.
 ! `Value` is allocated with the shape of the stored value.
 ! The generic names are `getValue` and the assignment `Value = obj`.
 !
 ! @note
 ! The value of `obj` must be allocated.
+! Its rank must be the rank of `Value`.
+! In debug builds, the routine stops with an error otherwise.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Added debug checks of the stored value
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/GetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/GetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:getValue5]]
 
