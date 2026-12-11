@@ -54,8 +54,14 @@ PUBLIC :: GetInterpolation_
 !   multiplied by `scale`.
 ! - A constant `obj` gives `scale` times its value at every point.
 !
-! Time is not used. A space-time `obj` is read at its first time slice
-! only. The result goes to the first time slice of `ans`.
+! The routine does not use time. The result goes to the first time slice
+! of `ans`.
+!
+! @warning
+! For a space-time `obj`, the routine uses only the first time slice. It
+! drops the other time slices without an error. To interpolate in time,
+! pass `T`, `nnt` and `timeIndx`, see [[FEVariableGetInterpolation_2]].
+! @endwarning
 !
 ! `ans` must already exist as a quadrature `FEVariable_` of the same
 ! rank as `obj`, with the shape of the result.
