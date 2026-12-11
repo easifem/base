@@ -476,20 +476,24 @@ END INTERFACE Append
 !
 ! @note
 ! `D` can be unallocated on entry.
-! The order in the result is `A`, `B`, `C`, not the order of the
-! argument list.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: the argument order is `(D, A, B, C)`, before it was
+!     `(D, C, A, B)`
 !
 ! Examples
 !
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
 ! - [test 10](|base|Utility/examples/Append_test_10.F90)
 !   lower bound of the result is not 1 on entry
+! - [test 11](|base|Utility/examples/Append_test_11.F90)
+!   positional arguments
 !
 ! See also: [[Append_2f]]
 
 INTERFACE Append
-  MODULE PURE SUBROUTINE Append_2e(D, C, A, B)
+  MODULE PURE SUBROUTINE Append_2e(D, A, B, C)
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: D(:)
     !! on return, `D = [A, B, C]`
     INTEGER(I4B), INTENT(IN) :: A(:)
@@ -515,20 +519,24 @@ END INTERFACE Append
 !
 ! @note
 ! `D` can be unallocated on entry.
-! The order in the result is `A`, `B`, `C`, not the order of the
-! argument list.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: the argument order is `(D, A, B, C)`, before it was
+!     `(D, C, A, B)`
 !
 ! Examples
 !
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
 ! - [test 10](|base|Utility/examples/Append_test_10.F90)
 !   lower bound of the result is not 1 on entry
+! - [test 11](|base|Utility/examples/Append_test_11.F90)
+!   positional arguments
 !
 ! See also: [[Append_2e]]
 
 INTERFACE Append
-  MODULE PURE SUBROUTINE Append_2f(D, C, A, B)
+  MODULE PURE SUBROUTINE Append_2f(D, A, B, C)
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: D(:)
     !! on return, `D = [A, B, C]`
     REAL(DFP), INTENT(IN) :: A(:)
