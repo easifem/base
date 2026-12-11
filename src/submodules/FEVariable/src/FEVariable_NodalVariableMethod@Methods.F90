@@ -16,7 +16,6 @@
 !
 
 SUBMODULE(FEVariable_NodalVariableMethod) Methods
-USE ReallocateUtility, ONLY: Reallocate
 USE FEVariable_ConstructorMethod, ONLY: FEVariableInitiate => Initiate
 
 IMPLICIT NONE
@@ -61,7 +60,6 @@ s(1) = tsize
 CALL FEVariableInitiate(obj=obj, s=s, defineon=TypeFEVariableOpt%nodal, &
                         vartype=TypeFEVariableOpt%space, &
                         rank=TypeFEVariableOpt%scalar, len=s(1))
-obj%val(1:obj%len) = 0.0_DFP
 END PROCEDURE Nodal_Scalar_Space2
 
 !----------------------------------------------------------------------------

@@ -257,17 +257,14 @@ IF (.NOT. addContribution) ans(1:nrow, 1:ncol) = 0.0_DFP
 
 SELECT CASE (obj%defineon)
 CASE (TypeFEVariableOpt%nodal)
-  !! Nodal Vector Space
-  !! Convert nodal values to quadrature values by using N(:,:)
-  !! make sure nns .LE. obj%len
+  ! obj%s is (nsd, nns)
 
   CALL MasterGetInterpolationFromNodal1_(ans=ans, scale=scale, N=N, nns=nns, &
                                          nsd=nrow, nips=nips, val=obj%val, &
                                          valStart=0, valEnd=valEnd)
 
 CASE (TypeFEVariableOpt%quadrature)
-  !! No need for interpolation, just returnt the quadrature values
-  !! make sure nips .LE. obj%len
+  ! obj%s is (nsd, nips), no interpolation is needed
 
   CALL MasterGetInterpolationFromQuadrature1_(ans=ans, scale=scale, &
                                               nsd=nrow, nips=nips, &
@@ -320,15 +317,6 @@ END PROCEDURE VectorSpaceGetInterpolation_2
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-! obj%defineon is nodal
-!
-! Nodal Vector Space
-! Convert nodal values to quadrature values by using N(:,:)
-! make sure nns .LE. obj%len
-!
-! obj%defineon is quadrature
-! No need for interpolation, just returnt the quadrature values
-! make sure nips .LE. obj%len
 MODULE PROCEDURE VectorSpaceGetInterpolation_3
 INTEGER(I4B) :: valEnd
 
@@ -361,7 +349,6 @@ END PROCEDURE VectorSpaceGetInterpolation_3
 MODULE PROCEDURE VectorSpaceTimeGetInterpolation_1
 INTEGER(I4B) :: aa, valStart, valEnd
 REAL(DFP) :: myscale
-LOGICAL(LGT), PARAMETER :: yes = .TRUE.
 
 nrow = obj%s(1)
 ncol = nips
@@ -369,11 +356,9 @@ IF (.NOT. addContribution) ans(1:nrow, 1:ncol) = 0.0_DFP
 
 SELECT CASE (obj%defineon)
 CASE (TypeFEVariableOpt%nodal)
-  !! Convert nodal values to quadrature values by using N
-  !! make sure nns .LE. obj%len
-  !! obj%s(1) denotes the nsd in ans
-  !! obj%s(2) should be atleast nns
-  !! obj%s(3) should be atleast nnt
+  ! obj%s(1) is the nsd in ans
+  ! obj%s(2) should be at least nns
+  ! obj%s(3) should be at least nnt
 
   DO aa = 1, nnt
     myscale = scale * T(aa)
@@ -385,8 +370,7 @@ CASE (TypeFEVariableOpt%nodal)
   END DO
 
 CASE (TypeFEVariableOpt%quadrature)
-  !! No need for interpolation, just returnt the quadrature values
-  !! make sure nips .LE. obj%len
+  ! obj%s is (nsd, nips, nipt), no interpolation is needed
 
   valStart = (timeIndx - 1) * obj%s(1) * obj%s(2)
   CALL MasterGetInterpolationFromQuadrature1_(ans=ans, scale=scale, &
@@ -403,18 +387,9 @@ END PROCEDURE VectorSpaceTimeGetInterpolation_1
 !                                                         GetInterpolation_
 !----------------------------------------------------------------------------
 
-! Convert nodal values to quadrature values by using N
-! make sure nns .LE. obj%len
-! obj%s(1) denotes the nsd in ans
-! obj%s(2) should be atleast nns
-! obj%s(3) should be atleast nnt
-!
-! No need for interpolation, just returnt the quadrature values
-! make sure nips .LE. obj%len
 MODULE PROCEDURE VectorSpaceTimeGetInterpolation_2
 INTEGER(I4B) :: ansStart, ansEnd, valStart, valEnd, nsd, aa
 REAL(DFP) :: myscale
-LOGICAL(LGT), PARAMETER :: yes = .TRUE.
 
 nsd = obj%s(1)
 ansStart = (timeIndx - 1) * ans%s(1) * ans%s(2)
@@ -454,23 +429,9 @@ END PROCEDURE VectorSpaceTimeGetInterpolation_2
 !                                                          GetInterpolation_
 !----------------------------------------------------------------------------
 
-! obj%defineon is nodal
-!
-! Convert nodal values to quadrature values by using N
-!
-! make sure nns .LE. obj%len
-! obj%s(1) denotes the nsd in ans
-! obj%s(2) should be atleast nns
-! obj%s(3) should be atleast nnt
-!
-! obj%defineon is quadrature
-!
-! No need for interpolation, just return the quadrature values
-! make sure nips .LE. obj%len
 MODULE PROCEDURE VectorSpaceTimeGetInterpolation_3
 INTEGER(I4B) :: aa, valStart, valEnd
 REAL(DFP) :: myscale
-LOGICAL(LGT), PARAMETER :: yes = .TRUE.
 
 tsize = obj%s(1)
 IF (.NOT. addContribution) ans(1:tsize) = 0.0_DFP

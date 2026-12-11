@@ -37,15 +37,16 @@
 ! The `ScalarGetInterpolation_3` form reads the variable type from `obj`.
 
 MODULE FEVariable_ScalarInterpolationMethod
-USE BaseType, ONLY: FEVariable_, &
-                    FEVariableScalar_, &
-                    FEVariableConstant_, &
-                    FEVariableSpace_, &
-                    FEVariableTime_, &
-                    FEVariableSpaceTime_, &
-                    TypeFEVariableOpt
-
-USE GlobalData, ONLY: I4B, DFP, LGT
+USE BaseType, ONLY: FEVariable_
+USE BaseType, ONLY: FEVariableConstant_
+USE BaseType, ONLY: FEVariableScalar_
+USE BaseType, ONLY: FEVariableSpace_
+USE BaseType, ONLY: FEVariableSpaceTime_
+USE BaseType, ONLY: FEVariableTime_
+USE BaseType, ONLY: TypeFEVariableOpt
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 
 IMPLICIT NONE
 

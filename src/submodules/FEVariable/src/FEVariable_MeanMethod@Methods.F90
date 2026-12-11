@@ -16,27 +16,27 @@
 !
 
 SUBMODULE(FEVariable_MeanMethod) Methods
+USE BaseType, ONLY: TypeFEVariableConstant
+USE BaseType, ONLY: TypeFEVariableMatrix
+USE BaseType, ONLY: TypeFEVariableScalar
+USE BaseType, ONLY: TypeFEVariableVector
+USE FEVariable_Method, ONLY: NodalVariable
+USE FEVariable_Method, ONLY: QuadratureVariable
+USE GlobalData, ONLY: Constant
+USE GlobalData, ONLY: Matrix
+USE GlobalData, ONLY: Nodal
+USE GlobalData, ONLY: Scalar
+USE GlobalData, ONLY: Space
+USE GlobalData, ONLY: SpaceTime
+USE GlobalData, ONLY: Time
+USE GlobalData, ONLY: Vector
 USE IntegerUtility, ONLY: Get1DIndexFortran
-
-USE GlobalData, ONLY: Scalar, Vector, Matrix, &
-                      Constant, Space, Time, &
-                      SpaceTime, Nodal, Quadrature
-
-USE BaseType, ONLY: TypeFEVariableScalar, &
-                    TypeFEVariableVector, &
-                    TypeFEVariableMatrix, &
-                    TypeFEVariableConstant, &
-                    TypeFEVariableSpace, &
-                    TypeFEVariableTime, &
-                    TypeFEVariableSpaceTime
-
-USE FEVariable_Method, ONLY: NodalVariable, QuadratureVariable, Get
 
 IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                                  Addition
+!                                                                      MEAN
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE fevar_Mean1
@@ -79,7 +79,7 @@ END SELECT
 END PROCEDURE fevar_Mean1
 
 !----------------------------------------------------------------------------
-!                                                                  Addition
+!                                                                      MEAN
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE fevar_Mean2
@@ -98,7 +98,7 @@ ans = SUM(obj%val(1:obj%len)) / obj%len
 END PROCEDURE fevar_Mean2
 
 !----------------------------------------------------------------------------
-!                                                                  Addition
+!                                                                      MEAN
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE fevar_Mean3
@@ -136,7 +136,7 @@ CASE (Constant)
 
 CASE (Space, Time)
 
-  ans = 0.0
+  ans = 0.0_DFP
   DO ii = 1, obj%s(2)
     ans(1:tsize) = ans(1:tsize) + obj%val((ii - 1) * tsize + 1:ii * tsize)
   END DO
@@ -145,7 +145,7 @@ CASE (Space, Time)
 
 CASE (SpaceTime)
 
-  ans = 0.0
+  ans = 0.0_DFP
   DO ii = 1, obj%s(2) * obj%s(3)
     ans(1:tsize) = ans(1:tsize) + obj%val((ii - 1) * tsize + 1:ii * tsize)
   END DO
@@ -157,7 +157,7 @@ END SELECT
 END PROCEDURE fevar_Mean3
 
 !----------------------------------------------------------------------------
-!                                                                  Addition
+!                                                                      MEAN
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE fevar_Mean4

@@ -30,7 +30,6 @@
 
 MODULE FEVariable_SetMethod
 USE BaseType, ONLY: FEVariable_
-USE BaseType, ONLY: TypeFEVariableOpt
 USE BaseType, ONLY: FEVariableScalar_
 USE BaseType, ONLY: FEVariableVector_
 USE BaseType, ONLY: FEVariableMatrix_

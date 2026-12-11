@@ -16,20 +16,17 @@
 !
 
 SUBMODULE(FEVariable_IOMethod) Methods
-USE Display_Method, ONLY: Util_Display => Display
-USE Display_Method, ONLY: ToString
-USE BaseType, ONLY: TypeFEVariableConstant
-USE BaseType, ONLY: TypeFEVariableSpace
-USE BaseType, ONLY: TypeFEVariableTime
-USE BaseType, ONLY: TypeFEVariableSpaceTime
-USE BaseType, ONLY: TypeFEVariableScalar
-USE BaseType, ONLY: TypeFEVariableVector
-USE BaseType, ONLY: TypeFEVariableMatrix
 USE BaseType, ONLY: fevaropt => TypeFEVariableOpt
-USE SafeSizeUtility, ONLY: SafeSize
+USE BaseType, ONLY: TypeFEVariableConstant
+USE BaseType, ONLY: TypeFEVariableMatrix
+USE BaseType, ONLY: TypeFEVariableScalar
+USE BaseType, ONLY: TypeFEVariableSpace
+USE BaseType, ONLY: TypeFEVariableSpaceTime
+USE BaseType, ONLY: TypeFEVariableTime
+USE BaseType, ONLY: TypeFEVariableVector
+USE Display_Method, ONLY: Util_Display => Display
 USE FEVariable_Method, ONLY: GET
-USE FEVariable_Method, ONLY: NodalVariable
-USE FEVariable_Method, ONLY: QuadratureVariable
+USE SafeSizeUtility, ONLY: SafeSize
 IMPLICIT NONE
 
 CONTAINS

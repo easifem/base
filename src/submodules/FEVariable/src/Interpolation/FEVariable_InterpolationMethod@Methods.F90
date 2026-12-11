@@ -16,15 +16,14 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 SUBMODULE(FEVariable_InterpolationMethod) Methods
-USE FEVariable_Method, ONLY: FEVariableCopy => Copy
-USE FEVariable_Method, ONLY: FEVariableGetInterpolation_ => GetInterpolation_
-USE BaseType, ONLY: TypeFEVariableScalar
-USE BaseType, ONLY: TypeFEVariableVector
-USE BaseType, ONLY: TypeFEVariableMatrix
 USE BaseType, ONLY: TypeFEVariableConstant
+USE BaseType, ONLY: TypeFEVariableMatrix
+USE BaseType, ONLY: TypeFEVariableScalar
 USE BaseType, ONLY: TypeFEVariableSpace
-USE BaseType, ONLY: TypeFEVariableTime
 USE BaseType, ONLY: TypeFEVariableSpaceTime
+USE BaseType, ONLY: TypeFEVariableTime
+USE BaseType, ONLY: TypeFEVariableVector
+USE FEVariable_Method, ONLY: FEVariableGetInterpolation_ => GetInterpolation_
 
 IMPLICIT NONE
 CONTAINS

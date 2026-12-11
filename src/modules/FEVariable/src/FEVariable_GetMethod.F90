@@ -32,8 +32,9 @@ USE BaseType, ONLY: FEVariableConstant_
 USE BaseType, ONLY: FEVariableSpace_
 USE BaseType, ONLY: FEVariableTime_
 USE BaseType, ONLY: FEVariableSpaceTime_
-USE BaseType, ONLY: TypeFEVariableOpt
-USE GlobalData, ONLY: I4B, DFP, LGT
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 
 PRIVATE

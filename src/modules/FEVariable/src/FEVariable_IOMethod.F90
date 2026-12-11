@@ -19,17 +19,8 @@
 ! summary: Input and output methods of FEVariable_
 
 MODULE FEVariable_IOMethod
-USE BaseType, ONLY: FEVariable_, &
-                    FEVariableScalar_, &
-                    FEVariableVector_, &
-                    FEVariableMatrix_, &
-                    FEVariableConstant_, &
-                    FEVariableSpace_, &
-                    FEVariableTime_, &
-                    FEVariableSpaceTime_, &
-                    TypeFEVariableOpt
-
-USE GlobalData, ONLY: I4B, DFP, LGT
+USE BaseType, ONLY: FEVariable_
+USE GlobalData, ONLY: I4B
 
 IMPLICIT NONE
 PRIVATE

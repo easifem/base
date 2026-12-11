@@ -128,7 +128,7 @@ CASE (TypeFEVariableOpt%nodal)
                                 ansStart=0)
 
 CASE (TypeFEVariableOpt%quadrature)
-  !! No need for interpolation, just returnt the quadrature values
+  !! No need for interpolation, just return the quadrature values
   !! make sure nips .LE. obj%len
 
   DO ips = 1, tsize
@@ -176,7 +176,7 @@ END PROCEDURE ScalarSpaceGetInterpolation_2
 ! make sure nns .LE. obj%len
 !
 ! obj%defineon is quadrature
-! No need for interpolation, just returnt the quadrature values
+! No need for interpolation, just return the quadrature values
 ! make sure nips .LE. obj%len
 MODULE PROCEDURE ScalarSpaceGetInterpolation_3
 IF (.NOT. addContribution) ans = 0.0_DFP
@@ -199,7 +199,6 @@ END PROCEDURE ScalarSpaceGetInterpolation_3
 MODULE PROCEDURE ScalarSpaceTimeGetInterpolation_1
 INTEGER(I4B) :: aa, valStart, ansStart
 REAL(DFP) :: myscale
-LOGICAL(LGT), PARAMETER :: yes = .TRUE.
 
 tsize = nips
 IF (.NOT. addContribution) ans(1:tsize) = 0.0_DFP
@@ -210,8 +209,8 @@ SELECT CASE (obj%defineon)
 CASE (TypeFEVariableOpt%nodal)
   !! convert nodal values to quadrature values by using N
   !! make sure nns .LE. obj%len
-  !! obj%s(1) should be atleast nns
-  !! obj%s(2) should be atleast nnt
+  !! obj%s(1) should be at least nns
+  !! obj%s(2) should be at least nnt
 
   DO aa = 1, nnt
     myscale = scale * T(aa)
@@ -222,7 +221,7 @@ CASE (TypeFEVariableOpt%nodal)
   END DO
 
 CASE (TypeFEVariableOpt%quadrature)
-  !! No need for interpolation, just returnt the quadrature values
+  !! No need for interpolation, just return the quadrature values
   !! make sure nips .LE. obj%len
 
   valStart = (timeIndx - 1) * obj%s(1)
@@ -241,7 +240,6 @@ END PROCEDURE ScalarSpaceTimeGetInterpolation_1
 MODULE PROCEDURE ScalarSpaceTimeGetInterpolation_2
 INTEGER(I4B) :: aa, valStart, ansStart
 REAL(DFP) :: myscale
-LOGICAL(LGT), PARAMETER :: yes = .TRUE.
 
 ansStart = (timeIndx - 1) * ans%s(1)
 IF (.NOT. addContribution) ans%val(1 + ansStart:nips + ansStart) = 0.0_DFP
@@ -275,17 +273,16 @@ END PROCEDURE ScalarSpaceTimeGetInterpolation_2
 ! obj%defineon is nodal
 ! convert nodal values to quadrature values by using N
 ! make sure nns .LE. obj%len
-! obj%s(1) should be atleast nns
-! obj%s(2) should be atleast nnt
+! obj%s(1) should be at least nns
+! obj%s(2) should be at least nnt
 !
 ! obj%defineon is quadrature
-! No need for interpolation, just returnt the quadrature values
+! No need for interpolation, just return the quadrature values
 ! make sure nips .LE. obj%len
 
 MODULE PROCEDURE ScalarSpaceTimeGetInterpolation_3
 INTEGER(I4B) :: aa, valStart
 REAL(DFP) :: myscale
-LOGICAL(LGT), PARAMETER :: yes = .TRUE.
 
 IF (.NOT. addContribution) ans = 0.0_DFP
 

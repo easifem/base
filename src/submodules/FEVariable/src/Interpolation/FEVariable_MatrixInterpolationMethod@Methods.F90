@@ -301,14 +301,7 @@ END SUBROUTINE MasterGetInterpolationFromQuadrature3_
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-! obj%defineon is nodal
-! Nodal Matrix Space
-! Convert nodal values to quadrature values by using N(:,:)
-! make sure nns .LE. obj%len
-!
-! obj%defineon is quadrature
-! No need for interpolation, just returnt the quadrature values
-! make sure nips .LE. obj%len
+! obj%s is (dim1, dim2, nns), or (dim1, dim2, nips) for quadrature values
 MODULE PROCEDURE MatrixSpaceGetInterpolation_1
 INTEGER(I4B) :: valEnd
 
@@ -411,14 +404,8 @@ END PROCEDURE MatrixSpaceGetInterpolation_3
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-! Convert nodal values to quadrature values by using N
-! make sure nns .LE. obj%len
-! obj%s(1) denotes the nsd in ans
-! obj%s(2) should be atleast nns
-! obj%s(3) should be atleast nnt
-!
-! No need for interpolation, just returnt the quadrature values
-! make sure nips .LE. obj%len
+! obj%s is (dim1, dim2, nns, nnt), or (dim1, dim2, nips, nipt) for
+! quadrature values
 MODULE PROCEDURE MatrixSpaceTimeGetInterpolation_1
 INTEGER(I4B) :: aa, valStart, valEnd
 REAL(DFP) :: myscale

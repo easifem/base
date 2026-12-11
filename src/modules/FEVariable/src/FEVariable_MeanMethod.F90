@@ -19,17 +19,12 @@
 ! summary: Mean of FEVariable_ over space and time points
 
 MODULE FEVariable_MeanMethod
-USE BaseType, ONLY: FEVariable_, &
-                    FEVariableScalar_, &
-                    FEVariableVector_, &
-                    FEVariableMatrix_, &
-                    FEVariableConstant_, &
-                    FEVariableSpace_, &
-                    FEVariableTime_, &
-                    FEVariableSpaceTime_, &
-                    TypeFEVariableOpt
-
-USE GlobalData, ONLY: I4B, DFP, LGT
+USE BaseType, ONLY: FEVariable_
+USE BaseType, ONLY: FEVariableMatrix_
+USE BaseType, ONLY: FEVariableScalar_
+USE BaseType, ONLY: FEVariableVector_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 
 IMPLICIT NONE
 
