@@ -1,19 +1,26 @@
+! This program is a part of EASIFEM library
+! Copyright (C) 2020-2021  Vikas Sharma, Ph.D
+!
+! This program is free software: you can redistribute it and/or modify
+! it under the terms of the GNU General Public License as published by
+! the Free Software Foundation, either version 3 of the License, or
+! (at your option) any later version.
+!
+! This program is distributed in the hope that it will be useful,
+! but WITHOUT ANY WARRANTY; without even the implied warranty of
+! MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+! GNU General Public License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <https: //www.gnu.org/licenses/>
+!
+
 INTEGER(I4B) :: nc, nr, n, ii, m, jj
 LOGICAL(LGT) :: norow, nocol
 nc = SIZE(ch)
 nr = SIZE(rh)
 m = SIZE(val, 1)
 n = SIZE(val, 2)
-
-IF (m .EQ. 1) THEN
-  ans = MdEncode(val=val(1, :), rh=rh, ch=ch)
-  RETURN
-END IF
-
-IF (n .EQ. 1) THEN
-  ans = MdEncode(val=val(:, 1), rh=rh, ch=ch)
-  RETURN
-END IF
 
 IF (nc .LT. n) THEN
   nocol = .TRUE.
@@ -27,7 +34,7 @@ ELSE
   norow = .FALSE.
 END IF
 
-IF (nocol .AND. norow) THEN
+IF (norow .AND. (nocol .OR. n .EQ. 0)) THEN
   ans = MdEncode(val)
   RETURN
 END IF
@@ -50,9 +57,8 @@ IF (norow .AND. (.NOT. nocol)) THEN
   END DO
   ans = ans//abr
 
-  ans = ans//ivert
-
   DO ii = 1, m
+    ans = ans//ivert
     DO jj = 1, n
       ans = ans//mdencode(val(ii, jj))//avert
     END DO

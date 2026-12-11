@@ -111,30 +111,31 @@ BLOCK
                  "| r2 | c | d | "//LF//LF), "String, both headers")
 END BLOCK
 
-! Test 8: a matrix with one row is the same as a vector
+! Test 8: a matrix with one row
 BLOCK
   INTEGER(I4B) :: row(1, 2)
-  TYPE(String) :: ans, vec
+  TYPE(String) :: ans
 
   row(1, :) = [1, 2]
   ans = MdEncode(row, rh=rh(1:1), ch=ch)
-  vec = MdEncode(row(1, :), rh=rh(1:1), ch=ch)
-  CALL OK(IsSame(ans%chars(), vec%chars()), "matrix with one row")
-  CALL OK(INDEX(ans%chars(), "| r1 |1 |2 |") .GT. 0, &
-          "values are in one row")
+  CALL OK(IsSame(ans%chars(), &
+                 "|  | c1 | c2 | "//LF// &
+                 "|  ---  |  ---  |  ---  | "//LF// &
+                 "| r1 | 1 | 2 | "//LF//LF), "matrix with one row")
 END BLOCK
 
-! Test 9: a matrix with one column is the same as a vector
+! Test 9: a matrix with one column
 BLOCK
   INTEGER(I4B) :: col(2, 1)
-  TYPE(String) :: ans, vec
+  TYPE(String) :: ans
 
   col(:, 1) = [1, 2]
   ans = MdEncode(col, rh=rh, ch=ch(1:1))
-  vec = MdEncode(col(:, 1), rh=rh, ch=ch(1:1))
-  CALL OK(IsSame(ans%chars(), vec%chars()), "matrix with one column")
-  CALL OK(INDEX(ans%chars(), "| r1 | 1 |"//LF//"| r2 | 2 |") .GT. 0, &
-          "values are in one column")
+  CALL OK(IsSame(ans%chars(), &
+                 "|  | c1 | "//LF// &
+                 "|  ---  |  ---  | "//LF// &
+                 "| r1 | 1 | "//LF// &
+                 "| r2 | 2 | "//LF//LF), "matrix with one column")
 END BLOCK
 
 CONTAINS

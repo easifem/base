@@ -37,9 +37,9 @@ BLOCK
   ch(3) = "c3"
   ans = MdEncode([1.5_DFP, 2.5_DFP, 3.5_DFP], rh=rh, ch=ch)
   CALL OK(IsSame(ans%chars(), &
-                 "|  | c1 |c2 |c3 |"//LF// &
-                 "|  ---  | ---  | ---  | ---  |"//LF// &
-                 "| r |1.5 |2.5 |3.5 |"//LF), "row with column headers")
+                 "|  | c1 | c2 | c3 | "//LF// &
+                 "|  ---  |  ---  |  ---  |  ---  | "//LF// &
+                 "| r | 1.5 | 2.5 | 3.5 | "//LF),"row with column headers")
 END BLOCK
 
 ! Test 3: one blank column header: a row with empty column headers
@@ -50,9 +50,9 @@ BLOCK
   ch(1) = ""
   ans = MdEncode([1_I4B, 2_I4B], rh=rh, ch=ch)
   CALL OK(IsSame(ans%chars(), &
-                 "|  |   |  |"//LF// &
-                 "|  ---  | ---  | ---  |"//LF// &
-                 "| r |1 |2 |"//LF), "row with a blank column header")
+                 "|  |   |   | "//LF// &
+                 "|  ---  |  ---  |  ---  | "//LF// &
+                 "| r | 1 | 2 | "//LF),"row with a blank column header")
 END BLOCK
 
 ! Test 4: one column header, number of row headers does not match:
@@ -80,9 +80,9 @@ BLOCK
   ch(2) = "c2"
   ans = MdEncode([1_I4B, 2_I4B, 3_I4B], rh=rh, ch=ch)
   CALL OK(IsSame(ans%chars(), &
-                 "|  |   |  |  |"//LF// &
-                 "|  ---  | ---  | ---  | ---  |"//LF// &
-                 "| r |1 |2 |3 |"//LF), "column headers do not match")
+                 "|  |   |   |   | "//LF// &
+                 "|  ---  |  ---  |  ---  |  ---  | "//LF// &
+                 "| r | 1 | 2 | 3 | "//LF),"column headers do not match")
 END BLOCK
 
 ! Test 6: one value with one row header and one column header

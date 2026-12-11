@@ -30,8 +30,15 @@
 ! and `React_EndTabItem`.
 
 MODULE MdEncode_Method
+USE GlobalData, ONLY: CHAR_BLANK
+USE GlobalData, ONLY: CHAR_LF
+USE GlobalData, ONLY: INT16
+USE GlobalData, ONLY: INT32
+USE GlobalData, ONLY: INT64
+USE GlobalData, ONLY: INT8
+USE GlobalData, ONLY: REAL32
+USE GlobalData, ONLY: REAL64
 USE String_Class, ONLY: String
-USE GlobalData
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: MdEncode
@@ -59,8 +66,8 @@ CHARACTER(5), PARAMETER :: adash = " --- "
 ! The value can be an integer, a real number, a `CHARACTER` or a
 ! `String`.
 !
-! For a `CHARACTER` value, the function drops trailing blanks.
-! For a `String` value, it returns the text unchanged.
+! For a `CHARACTER` or a `String` value, the function drops trailing
+! blanks.
 ! For numbers, it uses the standard number-to-string conversion of
 ! EASIFEM.
 !
@@ -69,9 +76,21 @@ CHARACTER(5), PARAMETER :: adash = " --- "
 ! For example, 3.14159265 gives `3.1416`, 1.5 gives `1.5` and 0.0
 ! gives `0`.
 !
+! @note
+! The function does not escape special characters.
+! A vertical bar or a line feed in a text breaks a Markdown table.
+! Escape them in the text before you use it as an entry or a header of
+! a table.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: The function drops trailing blanks of a `String`
+!
 ! Examples
 !
 ! - [test 1](|base|MdEncode/examples/MdEncode_test_1.F90)
+! - [test 11](|base|MdEncode/examples/MdEncode_test_11.F90)
+!   with trailing blanks
 !
 ! See also: [[MdEncode_Method:MdEncode2_Int32]]
 
@@ -127,7 +146,7 @@ INTERFACE MdEncode
 
   MODULE FUNCTION MdEncode_String(val) RESULT(ans)
     TYPE(String), INTENT(IN) :: val
-    !! text to convert
+    !! text to convert; the function drops trailing blanks
     TYPE(String) :: ans
     !! text of `val`
   END FUNCTION MdEncode_String
@@ -146,10 +165,16 @@ END INTERFACE MdEncode
 ! Each entry has the text form of the scalar [[MdEncode_Method:MdEncode]].
 !
 ! The vector can be an integer, real or `String` vector.
+! If `val` is empty, the result is an empty text.
+!
+! Changes:
+!   - 2026-12-11: An empty vector gives an empty text
 !
 ! Examples
 !
 ! - [test 2](|base|MdEncode/examples/MdEncode_test_2.F90)
+! - [test 10](|base|MdEncode/examples/MdEncode_test_10.F90)
+!   with empty arrays
 !
 ! See also: [[MdEncode_Method:MdEncode6_Int32]]
 
@@ -218,10 +243,16 @@ END INTERFACE MdEncode
 ! Each entry has the text form of the scalar [[MdEncode_Method:MdEncode]].
 !
 ! The matrix can be an integer, real or `String` matrix.
+! If `val` has no columns, the result is an empty text.
+!
+! Changes:
+!   - 2026-12-11: A matrix with no columns gives an empty text
 !
 ! Examples
 !
 ! - [test 2](|base|MdEncode/examples/MdEncode_test_2.F90)
+! - [test 10](|base|MdEncode/examples/MdEncode_test_10.F90)
+!   with empty arrays
 !
 ! See also: [[MdEncode_Method:MdEncode7_Int32]]
 
@@ -289,12 +320,22 @@ END INTERFACE MdEncode
 ! dimension.
 ! Each section starts with the label `( :, :, k ) =`.
 ! A Markdown table of the matrix `val(:, :, k)` follows the label.
+! A blank line ends each section.
 !
 ! The array can be an integer, real or `String` array.
+! If `val` has no slices, the result is an empty text.
+!
+! Changes:
+!   - 2026-12-11: A blank line ends each section
+!   - 2026-12-11: An array with no slices gives an empty text
 !
 ! Examples
 !
 ! - [test 3](|base|MdEncode/examples/MdEncode_test_3.F90)
+! - [test 6](|base|MdEncode/examples/MdEncode_test_6.F90)
+!   with the full text of two slices
+! - [test 10](|base|MdEncode/examples/MdEncode_test_10.F90)
+!   with empty arrays
 !
 ! See also: [[MdEncode_Method:MdEncode3_Int32]]
 
@@ -362,13 +403,23 @@ END INTERFACE MdEncode
 ! third and fourth dimensions.
 ! Each section starts with the label `( :, :, k, l ) =`.
 ! A Markdown table of the matrix `val(:, :, k, l)` follows the label.
+! A blank line ends each section.
 ! The index `k` runs fastest.
 !
 ! The array can be an integer, real or `String` array.
+! If `val` has no slices, the result is an empty text.
+!
+! Changes:
+!   - 2026-12-11: A blank line ends each section
+!   - 2026-12-11: An array with no slices gives an empty text
 !
 ! Examples
 !
 ! - [test 3](|base|MdEncode/examples/MdEncode_test_3.F90)
+! - [test 6](|base|MdEncode/examples/MdEncode_test_6.F90)
+!   with the full text of two slices
+! - [test 10](|base|MdEncode/examples/MdEncode_test_10.F90)
+!   with empty arrays
 !
 ! See also: [[MdEncode_Method:MdEncode4_Int32]]
 
@@ -449,13 +500,24 @@ END INTERFACE MdEncode
 ! 4. In all other cases, the table has one row labelled by `rh(1)`.
 !    The header row is empty.
 !
+! In cases 3 and 4, the row label is blank if `rh` is empty.
+!
 ! @note
-! In cases 3 and 4, `rh` needs at least one entry.
+! The function does not escape special characters.
+! See the note of [[MdEncode_Method:MdEncode_String]].
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: An empty `rh` gives a blank row label
+!   - 2026-12-11: A blank follows each vertical bar in cases 3 and 4
 !
 ! Examples
 !
 ! - [test 4](|base|MdEncode/examples/MdEncode_test_4.F90)
+! - [test 7](|base|MdEncode/examples/MdEncode_test_7.F90)
+!   with an empty `rh`
+! - [test 11](|base|MdEncode/examples/MdEncode_test_11.F90)
+!   with the same text as a matrix with one row
 !
 ! See also: [[MdEncode_Method:MdEncode2_Int32]],
 ! [[MdEncode_Method:MdEncode7_Int32]]
@@ -551,25 +613,34 @@ END INTERFACE MdEncode
 ! The row headers are in `rh` and the column headers are in `ch`.
 ! Let `m` and `n` be the number of rows and columns of `val`.
 !
-! 1. If `m` is 1 or `n` is 1, the function handles the matrix as a
-!    vector.
-!    The sizes of `rh` and `ch` select the layout as in
-!    [[MdEncode_Method:MdEncode6_Int32]].
-! 2. If `SIZE(ch)` is at least `n` and `SIZE(rh)` is at least `m`,
+! 1. If `SIZE(ch)` is at least `n` and `SIZE(rh)` is at least `m`,
 !    the table has both column and row headers.
-! 3. If only `SIZE(ch)` is at least `n`, the table has column headers
+! 2. If only `SIZE(ch)` is at least `n`, the table has column headers
 !    and no row labels.
-! 4. If only `SIZE(rh)` is at least `m`, the table has row labels and
+! 3. If only `SIZE(rh)` is at least `m`, the table has row labels and
 !    an empty header row.
-! 5. If both are too short, the table has no headers.
+! 4. If both are too short, the table has no headers.
 !    The result is the same as `MdEncode(val)`.
 !
-! Cases 2 to 5 apply when `m` and `n` are both larger than 1.
-! In these cases, the function skips extra entries in `rh` and `ch`.
+! Row `i` of `val` is always row `i` of the table.
+! This also holds for a matrix with one row or one column.
+! The function skips extra entries in `rh` and `ch`.
+!
+! @note
+! The function does not escape special characters.
+! See the note of [[MdEncode_Method:MdEncode_String]].
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: A matrix with one row or one column keeps its shape
 !
 ! Examples
 !
 ! - [test 5](|base|MdEncode/examples/MdEncode_test_5.F90)
+! - [test 8](|base|MdEncode/examples/MdEncode_test_8.F90)
+!   with column headers only
+! - [test 9](|base|MdEncode/examples/MdEncode_test_9.F90)
+!   with one row or one column
 !
 ! See also: [[MdEncode_Method:MdEncode3_Int32]]
 
@@ -721,6 +792,9 @@ END INTERFACE
 !
 ! @note
 ! The function does not check that `VALUE` is unique in the group.
+! It also does not escape special characters.
+! A double quote in `VALUE` or `label` ends the attribute too early.
+! Escape it before the call.
 ! @endnote
 !
 ! Examples
