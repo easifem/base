@@ -127,8 +127,8 @@ MODULE PROCEDURE obj_GetQuadraturePoints1_
 nrow = 3
 ncol = SIZE(obj%points, 2) !#column
 
-! CALL Reallocate(points, 3, n)
 points(1:obj%tXi, 1:ncol) = obj%points(1:obj%tXi, 1:ncol)
+points(obj%tXi + 1:nrow, 1:ncol) = 0.0_DFP
 weights(1:ncol) = obj%points(obj%tXi + 1, 1:ncol)
 END PROCEDURE obj_GetQuadraturePoints1_
 

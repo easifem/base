@@ -1170,12 +1170,18 @@ END INTERFACE GetQuadraturePoints
 ! `weights` must have at least `ncol` entries.
 ! @endnote
 !
-! The routine writes only the first `obj%tXi` rows of `points`.
+! The first `obj%tXi` rows of `points` hold the coordinates.
+! The routine sets the remaining rows, up to row 3, to zero.
 ! It sets `nrow` to 3.
+!
+! Changes:
+!   - 2026-12-11: Sets the unused rows of `points` to zero
 !
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/GetQuadraturePoints__test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/GetQuadraturePoints__test_2.F90)
+!   with points in 1D
 !
 ! See also: [[obj_GetQuadraturePoints2]], [[obj_GetQuadratureWeights1_]]
 
