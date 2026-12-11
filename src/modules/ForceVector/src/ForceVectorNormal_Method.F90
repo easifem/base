@@ -235,6 +235,14 @@ END INTERFACE ForceVectorNormal_
 ! By default, it overwrites `ans`.
 ! If `addContribution` is true, it adds the result to `ans`.
 !
+! @note
+! The dot product uses the first `test%nsd` components.
+! Extra rows of `c1` have no effect, and missing rows count as zero.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: The dot product uses `test%nsd` components
+!
 ! Formula:
 !   $$ F_{I}=s \int_{\Gamma} N^{I} (\mathbf{K} \mathbf{c}_{2})
 !   \cdot \mathbf{n} d\Gamma $$
@@ -242,6 +250,7 @@ END INTERFACE ForceVectorNormal_
 ! Examples
 !
 ! - [test 1](|base|ForceVector/examples/ForceVectorNormal__test_1.F90)
+! - [test 2](|base|ForceVector/examples/ForceVectorNormal__test_2.F90)
 !
 ! See also: [[ForceVectorNormal_]]
 
