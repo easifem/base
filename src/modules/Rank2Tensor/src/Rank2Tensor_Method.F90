@@ -848,8 +848,19 @@ END INTERFACE Display
 ! Here `n` is `power`, and its default is 1.
 ! The trace is the sum of the diagonal terms.
 !
-! If `power` is less than 1, the result is 3.
+! If `power` is zero, the result is 3.
 ! This is the trace of the identity tensor.
+!
+! If `power` is negative, the result is the trace of a power of the
+! inverse of `obj`.
+!
+! @warning
+! A negative `power` needs an invertible `obj`.
+! If `obj` is singular, the result is zero.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-11: A negative `power` uses the inverse, the result was 3
 !
 ! Returns:
 !   ans : REAL(DFP)
@@ -857,12 +868,15 @@ END INTERFACE Display
 ! Formula:
 !   $$\mathrm{tr}(T) = T_{ii},\quad \mathrm{tr}(T^2) = T_{ij} T_{ji},
 !   \quad \mathrm{tr}(T^3) = T_{ij} T_{jk} T_{ki}$$
+!   $$\mathrm{tr}(T^{-n}) = \mathrm{tr}((T^{-1})^{n})$$
 !
 ! Examples
 !
 ! - [test 1](|base|Rank2Tensor/examples/Trace_test_1.F90)
 ! - [test 2](|base|Rank2Tensor/examples/Trace_test_2.F90)
 !   with powers above 3 and a negative power
+! - [test 3](|base|Rank2Tensor/examples/Trace_test_3.F90)
+!   with zero and negative powers
 ! - [test 1](|base|Rank2Tensor/examples/Isotropic_test_1.F90)
 
 INTERFACE Trace

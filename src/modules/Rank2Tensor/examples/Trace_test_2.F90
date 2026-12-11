@@ -44,13 +44,13 @@ BLOCK
           "general: tr(A^4)")
 END BLOCK
 
-! Test 3: a negative power also gives tr(I) = 3
+! Test 3: a negative power uses the inverse, tr(A^-1) = 26/26
 BLOCK
   TYPE(Rank2Tensor_) :: obj
 
   obj = Rank2Tensor(A0)
-  CALL OK(ABS(Trace(obj, power=-1) - 3.0_DFP) .LT. tol, &
-          "negative power: result is 3")
+  CALL OK(ABS(Trace(obj, power=-1) - 1.0_DFP) .LT. tol, &
+          "negative power: tr(A^-1) = 1")
 END BLOCK
 
 END PROGRAM main
