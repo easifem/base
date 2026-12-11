@@ -67,12 +67,13 @@ PUBLIC :: STConvectiveMatrix
 ! @endnote
 !
 ! @note
-! For any other pair the function does not set `ans`.
-! The result stays unallocated.
+! For any other pair the function stops the program in debug mode.
+! In release mode `ans` stays unallocated.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: `opt` defaults to 1 with `DEL_X_ALL`
+!   - 2026-12-11: Stops for unsupported pairs in debug mode
 !
 ! Examples
 !
@@ -143,12 +144,13 @@ END INTERFACE STConvectiveMatrix
 ! [[Mat4_STConvectiveMatrix_1]].
 !
 ! @note
-! For any unsupported pair the function does not set `ans`.
-! The result stays unallocated.
+! For any unsupported pair the function stops the program in debug mode.
+! In release mode `ans` stays unallocated.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: `opt` defaults to 1 with `DEL_X_ALL`
+!   - 2026-12-11: Stops for unsupported pairs in debug mode
 !
 ! Examples
 !
@@ -224,14 +226,20 @@ END INTERFACE STConvectiveMatrix
 ! This is the default.
 ! Any other value makes it act on the test function.
 !
+! If `term1` is a space derivative, `term2` can be any term.
+! If `term1` is `DEL_NONE` or `DEL_T`, `term2` must be a space
+! derivative. The function does not check this last rule.
+!
 ! @note
-! For a pair of `term1` and `term2` that is not supported, the function
-! does not set `ans`. The result stays unallocated.
+! For an unknown value of `term1` or `term2`, the function stops the
+! program in debug mode. In release mode `ans` stays unallocated.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: `projecton` defaults to `"trial"`
 !   - 2026-12-11: `opt` defaults to 1 for block layouts
+!   - 2026-12-11: Supports `DEL_X_ALL` for both terms
+!   - 2026-12-11: Stops for unknown terms in debug mode
 !
 ! Examples
 !
@@ -240,6 +248,8 @@ END INTERFACE STConvectiveMatrix
 !   with the default `projecton`
 ! - [test 8](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_8.F90)
 !   with `DEL_X_ALL` and the default `opt`
+! - [test 9](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_9.F90)
+!   with `DEL_X_ALL` for both terms
 !
 ! See also: [[Mat4_STConvectiveMatrix_1]]
 
@@ -306,13 +316,14 @@ END INTERFACE STConvectiveMatrix
 ! Likewise `J` and `b` belong to the trial function.
 !
 ! @note
-! For a pair of `term1` and `term2` that is not supported, the function
-! does not set `ans`. The result stays unallocated.
+! For an unknown value of `term1` or `term2`, the function stops the
+! program in debug mode. In release mode `ans` stays unallocated.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: `projecton` defaults to `"trial"`
 !   - 2026-12-11: `opt` defaults to 1 for block layouts
+!   - 2026-12-11: Stops for unknown terms in debug mode
 !
 ! Examples
 !
@@ -398,9 +409,14 @@ END INTERFACE STConvectiveMatrix
 ! Then both values of `opt(1)` give the same result.
 !
 ! @note
-! For a pair of `term1` and `term2` that is not supported, the function
-! does not set `ans`. The result stays unallocated.
+! If `term1` is a space derivative and `term2` is not `DEL_NONE` or
+! `DEL_T`, the function stops the program in debug mode.
+! The same holds for an unknown `term1`.
+! In release mode `ans` stays unallocated.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Stops for unsupported pairs in debug mode
 !
 ! Examples
 !
@@ -477,22 +493,28 @@ END INTERFACE STConvectiveMatrix
 ! This is the default.
 ! Any other value takes the projection on the test function.
 !
+! A space derivative is `DEL_X`, `DEL_Y`, `DEL_Z` or `DEL_X_ALL`.
+! All four give the same result, because the blocks already cover every
+! space direction.
+!
 ! @note
-! In the supported pairs, a space derivative is `DEL_X`, `DEL_Y` or
-! `DEL_Z`. `DEL_X_ALL` is not handled.
-! For any other pair the function does not set `ans`.
-! The result stays unallocated.
+! For any other pair the function stops the program in debug mode.
+! In release mode `ans` stays unallocated.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: `projecton` defaults to `"trial"`. Values other than
 !     `"trial"` select the test function
+!   - 2026-12-11: Supports `DEL_X_ALL`
+!   - 2026-12-11: Stops for unsupported pairs in debug mode
 !
 ! Examples
 !
 ! - [test 6](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_6.F90)
 ! - [test 7](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_7.F90)
 !   with the default `projecton`
+! - [test 9](|base|STConvectiveMatrix/examples/STConvectiveMatrix_test_9.F90)
+!   with `DEL_X_ALL`
 !
 ! See also: [[Mat4_STConvectiveMatrix_5]]
 
@@ -516,12 +538,12 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: term1
     !! derivative of the test function
     !! `DEL_NONE` => no derivative
-    !! `DEL_X`, `DEL_Y`, `DEL_Z` => space derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
     !! `DEL_T` => time derivative
     INTEGER(I4B), INTENT(IN) :: term2
     !! derivative of the trial function
     !! `DEL_NONE` => no derivative
-    !! `DEL_X`, `DEL_Y`, `DEL_Z` => space derivative
+    !! `DEL_X`, `DEL_Y`, `DEL_Z`, `DEL_X_ALL` => space derivative
     !! `DEL_T` => time derivative
     INTEGER( I4B ), INTENT( IN ) :: opt(1)
     !! `opt(1) = 1` gives `v(i) dNTdXt(:,:,j)`
