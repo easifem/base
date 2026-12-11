@@ -654,8 +654,9 @@ END INTERFACE Zeros
 ! Its value is not used.
 !
 ! @note
-! Only `s(1)` and `s(2)` are used.
-! The code does not check that `SIZE(s)` is at least 2.
+! `s` must have two entries. The compiler rejects a shorter `s` when it
+! knows the size, for example `SHAPE(v)` of a vector `v`.
+! A longer `s` is accepted, and the extra entries are ignored.
 ! @endnote
 !
 ! Returns:
@@ -670,8 +671,8 @@ END INTERFACE Zeros
 
 INTERFACE Zeros
   MODULE PURE FUNCTION Zeros_29_Int8(s, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: s(:)
-    !! shape of the result, `SIZE(s) >= 2`
+    INTEGER(I4B), INTENT(IN) :: s(2)
+    !! shape of the result
     INTEGER(INT8), INTENT(IN) :: datatype
     !! any value of the wanted kind
     INTEGER(INT8) :: ans(s(1), s(2))
@@ -679,8 +680,8 @@ INTERFACE Zeros
   END FUNCTION Zeros_29_Int8
 
   MODULE PURE FUNCTION Zeros_29_Int16(s, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: s(:)
-    !! shape of the result, `SIZE(s) >= 2`
+    INTEGER(I4B), INTENT(IN) :: s(2)
+    !! shape of the result
     INTEGER(INT16), INTENT(IN) :: datatype
     !! any value of the wanted kind
     INTEGER(INT16) :: ans(s(1), s(2))
@@ -688,8 +689,8 @@ INTERFACE Zeros
   END FUNCTION Zeros_29_Int16
 
   MODULE PURE FUNCTION Zeros_29_Int32(s, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: s(:)
-    !! shape of the result, `SIZE(s) >= 2`
+    INTEGER(I4B), INTENT(IN) :: s(2)
+    !! shape of the result
     INTEGER(INT32), INTENT(IN) :: datatype
     !! any value of the wanted kind
     INTEGER(INT32) :: ans(s(1), s(2))
@@ -697,8 +698,8 @@ INTERFACE Zeros
   END FUNCTION Zeros_29_Int32
 
   MODULE PURE FUNCTION Zeros_29_Int64(s, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: s(:)
-    !! shape of the result, `SIZE(s) >= 2`
+    INTEGER(I4B), INTENT(IN) :: s(2)
+    !! shape of the result
     INTEGER(INT64), INTENT(IN) :: datatype
     !! any value of the wanted kind
     INTEGER(INT64) :: ans(s(1), s(2))
@@ -706,8 +707,8 @@ INTERFACE Zeros
   END FUNCTION Zeros_29_Int64
 
   MODULE PURE FUNCTION Zeros_29_Real32(s, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: s(:)
-    !! shape of the result, `SIZE(s) >= 2`
+    INTEGER(I4B), INTENT(IN) :: s(2)
+    !! shape of the result
     REAL(REAL32), INTENT(IN) :: datatype
     !! any value of the wanted kind
     REAL(REAL32) :: ans(s(1), s(2))
@@ -715,8 +716,8 @@ INTERFACE Zeros
   END FUNCTION Zeros_29_Real32
 
   MODULE PURE FUNCTION Zeros_29_Real64(s, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: s(:)
-    !! shape of the result, `SIZE(s) >= 2`
+    INTEGER(I4B), INTENT(IN) :: s(2)
+    !! shape of the result
     REAL(REAL64), INTENT(IN) :: datatype
     !! any value of the wanted kind
     REAL(REAL64) :: ans(s(1), s(2))
