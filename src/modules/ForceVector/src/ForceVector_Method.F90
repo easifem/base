@@ -229,6 +229,7 @@ END INTERFACE ForceVector
 ! Examples
 !
 ! - [test 1](|base|ForceVector/examples/ForceVector__test_1.F90)
+! - [test 4](|base|ForceVector/examples/ForceVector__test_4.F90)
 !
 ! See also: [[ForceVector]]
 
@@ -303,9 +304,8 @@ END INTERFACE ForceVector
 ! By default, it overwrites `ans`.
 ! If `addContribution` is true, it adds the result to `ans`.
 !
-! @note
-! The load `c` can have at most 3 rows and 3 columns.
-! @endnote
+! Changes:
+!   - 2026-12-11: The load `c` can have more than 3 rows or columns
 !
 ! Formula:
 !   $$ F(i,j,I)=\int_{\Omega}c_{ij}N^{I}d\Omega $$
@@ -313,6 +313,7 @@ END INTERFACE ForceVector
 ! Examples
 !
 ! - [test 1](|base|ForceVector/examples/ForceVector__test_1.F90)
+! - [test 4](|base|ForceVector/examples/ForceVector__test_4.F90)
 !
 ! See also: [[ForceVector]]
 
@@ -487,6 +488,7 @@ END INTERFACE ForceVector
 ! Examples
 !
 ! - [test 1](|base|ForceVector/examples/ForceVector__test_1.F90)
+! - [test 4](|base|ForceVector/examples/ForceVector__test_4.F90)
 !
 ! See also: [[ForceVector]]
 
@@ -578,6 +580,7 @@ END INTERFACE ForceVector
 ! Examples
 !
 ! - [test 1](|base|ForceVector/examples/ForceVector__test_1.F90)
+! - [test 4](|base|ForceVector/examples/ForceVector__test_4.F90)
 !
 ! See also: [[ForceVector]]
 

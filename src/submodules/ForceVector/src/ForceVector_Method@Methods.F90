@@ -124,7 +124,7 @@ END PROCEDURE ForceVector3
 
 MODULE PROCEDURE ForceVector_3
 ! Define internal variable
-REAL(DFP) :: realval, cbar(fevaropt%defaultVectorSize), T(0)
+REAL(DFP) :: realval, cbar(FEVariableSize(c, 1)), T(0)
 INTEGER(I4B) :: ips, i1, i2
 LOGICAL(LGT) :: isadd0
 REAL(DFP) :: scale0
@@ -170,7 +170,8 @@ END PROCEDURE ForceVector4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE ForceVector_4
-REAL(DFP) :: cbar(3, 3), realval, T(0)
+REAL(DFP) :: cbar(FEVariableSize(c, 1), FEVariableSize(c, 2)), &
+             realval, T(0)
 INTEGER(I4B) :: ips, i1, i2, i3
 LOGICAL(LGT) :: isadd0
 REAL(DFP) :: scale0
@@ -265,7 +266,7 @@ END PROCEDURE ForceVector6
 
 MODULE PROCEDURE ForceVector_6
 ! Define internal variable
-REAL(DFP) :: realval, c1bar, c2bar(3), T(0)
+REAL(DFP) :: realval, c1bar, c2bar(FEVariableSize(c2, 1)), T(0)
 INTEGER(I4B) :: ips, i1, i2
 LOGICAL(LGT) :: isadd0
 REAL(DFP) :: scale0
@@ -321,7 +322,8 @@ END PROCEDURE ForceVector7
 
 MODULE PROCEDURE ForceVector_7
 ! Define internal variable
-REAL(DFP) :: c2bar(3, 3), realval, c1bar, T(0)
+REAL(DFP) :: c2bar(FEVariableSize(c2, 1), FEVariableSize(c2, 2)), &
+             realval, c1bar, T(0)
 INTEGER(I4B) :: ips, i1, i2, i3
 LOGICAL(LGT) :: isadd0
 REAL(DFP) :: scale0
