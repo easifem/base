@@ -6,7 +6,7 @@
 !   Checks plane_normal_line_exp_int_3d for a line that crosses the
 !   plane, a crossing outside the segment p1-p2, an oblique plane, a
 !   line parallel to the plane, and a line that lies in the plane.
-!   Also checks that the normal is scaled to unit length on return.
+!   Also checks that the normal is not changed.
 
 PROGRAM main
 USE GlobalData, ONLY: DFP
@@ -29,8 +29,8 @@ BLOCK
   CALL OK(ival .EQ. 1_I4B, "crossing: ival = 1")
   CALL OK(ALL(ABS(pint - [1.0_DFP, 2.0_DFP, 0.0_DFP]) .LT. tol), &
           "crossing: pint = (1, 2, 0)")
-  CALL OK(ALL(ABS(normal - [0.0_DFP, 0.0_DFP, 1.0_DFP]) .LT. tol), &
-          "crossing: normal scaled to unit length")
+  CALL OK(ALL(normal .EQ. [0.0_DFP, 0.0_DFP, 2.0_DFP]), &
+          "crossing: normal is unchanged")
 END BLOCK
 
 ! Test 2: the line is infinite; the crossing may lie outside p1-p2
@@ -90,7 +90,7 @@ END BLOCK
 END PROGRAM main
 ! ok 1 - crossing: ival = 1
 ! ok 2 - crossing: pint = (1, 2, 0)
-! ok 3 - crossing: normal scaled to unit length
+! ok 3 - crossing: normal is unchanged
 ! ok 4 - outside segment: ival = 1
 ! ok 5 - outside segment: pint = (1, 2, 0)
 ! ok 6 - oblique: ival = 1

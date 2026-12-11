@@ -43,33 +43,39 @@ PUBLIC :: plane_normal_line_exp_int_3d
 !   `pint` holds that point.
 ! - `ival = 2`: the line lies in the plane.
 !   `pint` is set to `p1`.
+! - `ival = -1`: the input is degenerate, because `p1` and `p2`
+!   coincide or `normal` is zero.
+!   Every entry of `pint` is set to `HUGE`.
 !
-! @note
-! The routine scales `normal` to unit length on return.
-! @endnote
+! `normal` can have any length.
 !
-! @warning
-! If `p1` and `p2` coincide, or `normal` is zero, the routine returns
-! at once. Then `ival` and `pint` are not set.
-! @endwarning
+! The tests for a parallel line and for a line in the plane allow for
+! round-off.
+!
+! Changes:
+!   - 2026-12-11: The tests for a parallel line allow for round-off
 !
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/plane_normal_line_exp_int_3d_test_1.F90)
+! - [test 2](|base|Geometry/examples/plane_normal_line_exp_int_3d_test_2.F90)
+! - [test 3](|base|Geometry/examples/plane_normal_line_exp_int_3d_test_3.F90)
+! - [test 4](|base|Geometry/examples/plane_normal_line_exp_int_3d_test_4.F90)
 
 INTERFACE
   MODULE PURE SUBROUTINE plane_normal_line_exp_int_3d(pp, normal, &
                                                       p1, p2, ival, pint)
     REAL(dfp), INTENT(in) :: pp(3)
     !! a point on the plane
-    REAL(dfp), INTENT(inout) :: normal(3)
-    !! a normal vector of the plane, it is scaled to unit length
+    REAL(dfp), INTENT(in) :: normal(3)
+    !! a normal vector of the plane, of any length
     REAL(dfp), INTENT(in) :: p1(3)
     !! first point on the line
     REAL(dfp), INTENT(in) :: p2(3)
     !! second point on the line, it must differ from `p1`
     INTEGER(i4b), INTENT(out) :: ival
-    !! kind of intersection: 0 none, 1 single point, 2 line in plane
+    !! kind of intersection: 0 none, 1 single point, 2 line in plane,
+    !! -1 degenerate input
     REAL(dfp), INTENT(out) :: pint(3)
     !! a common point of the plane and the line when `ival` is 1 or 2
   END SUBROUTINE

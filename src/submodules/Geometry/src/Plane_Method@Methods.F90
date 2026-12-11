@@ -26,8 +26,15 @@ CONTAINS
 
 MODULE PROCEDURE plane_normal_line_exp_int_3d
 integer(i4b), parameter :: dim_num = 3
+real(dfp), parameter :: tol = 10.0_DFP * epsilon(1.0_DFP)
 real(dfp) :: direction(dim_num)
+real(dfp) :: unit_normal(dim_num)
 real(dfp) :: temp
+!
+!  These values are returned for a degenerate line or plane.
+!
+ival = -1
+pint(1:dim_num) = huge(temp)
 !
 !  Make sure the line is not degenerate.
 !
@@ -35,15 +42,15 @@ if (line_exp_is_degenerate_nd(dim_num, p1, p2)) then
   return
 end if
 !
-!  Make sure the plane normal vector is a unit vector.
+!  Determine the unit normal vector of the plane.
 !
 temp = sqrt(sum(normal(1:dim_num)**2))
 !
-if (temp == 0.0D+00) then
+if (temp == 0.0_DFP) then
   return
 end if
 !
-normal(1:dim_num) = normal(1:dim_num) / temp
+unit_normal(1:dim_num) = normal(1:dim_num) / temp
 !
 !  Determine the unit direction vector of the line.
 !
@@ -54,11 +61,15 @@ direction(1:dim_num) = direction(1:dim_num) / temp
 !  If the normal and direction vectors are orthogonal, then
 !  we have a special case to deal with.
 !
-if (dot_product(normal(1:dim_num), direction(1:dim_num)) == 0.0D+00) then
+temp = dot_product(unit_normal(1:dim_num), direction(1:dim_num))
+if (abs(temp) <= tol) then
+!
+!  The round-off in the distance of P1 from the plane grows with the
+!  size of the coordinates.
+!
+  temp = dot_product(unit_normal(1:dim_num), p1(1:dim_num) - pp(1:dim_num))
 
-  temp = dot_product(normal(1:dim_num), p1(1:dim_num) - pp(1:dim_num))
-
-  if (temp == 0.0D+00) then
+  if (abs(temp) <= tol * max(norm2(p1), norm2(pp))) then
     ival = 2
     pint(1:dim_num) = p1(1:dim_num)
   else
@@ -72,8 +83,8 @@ end if
 !  Determine the distance along the direction vector
 !  to the intersection point.
 !
-temp = dot_product(pp(1:dim_num) - p1(1:dim_num), normal(1:dim_num)) &
-    & / dot_product(direction(1:dim_num), normal(1:dim_num))
+temp = dot_product(pp(1:dim_num) - p1(1:dim_num), unit_normal(1:dim_num)) &
+    & / dot_product(direction(1:dim_num), unit_normal(1:dim_num))
 
 ival = 1
 pint(1:dim_num) = p1(1:dim_num) + temp * direction(1:dim_num)

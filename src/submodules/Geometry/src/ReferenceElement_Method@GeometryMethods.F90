@@ -25,8 +25,8 @@ USE BaseType, ONLY: ReferenceQuadrangle_
 USE BaseType, ONLY: ReferenceTetrahedron_
 USE BaseType, ONLY: ReferenceTriangle_
 USE BaseType, ONLY: TypeElemNameOpt
-USE Display_Method, ONLY: UtilityDisplay => Display
 USE ErrorHandling, ONLY: Errormsg
+USE GlobalData, ONLY: stderr
 USE HexahedronInterpolationUtility, ONLY: LagrangeDOF_Hexahedron
 USE LineInterpolationUtility, ONLY: LagrangeDOF_Line
 USE PrismInterpolationUtility, ONLY: LagrangeDOF_Prism
@@ -251,7 +251,19 @@ MODULE PROCEDURE RefElemGetGeoParam1
 
   SELECT CASE (topo)
 
-  CASE (TypeElemNameOpt%point, TypeElemNameOpt%line)
+  CASE (TypeElemNameOpt%point)
+    ! A point has no edges and no faces, so the arrays are not touched
+
+    isok = PRESENT(tNodes)
+    IF (isok) tNodes = 1_I4B
+
+    isok = PRESENT(tEdges)
+    IF (isok) tEdges = 0_I4B
+
+    isok = PRESENT(tFaces)
+    IF (isok) tFaces = 0_I4B
+
+  CASE (TypeElemNameOpt%line)
 
     isok = PRESENT(tNodes)
     IF (isok) tNodes = TotalNodesInElement_Line(elemType)
@@ -543,8 +555,8 @@ MODULE PROCEDURE GetEdgeConnectivity1
                                      nrow=nrow, ncol=ncol)
 
   CASE DEFAULT
-    nrow = 0
-    ncol = 0
+    IF (PRESENT(nrow)) nrow = 0
+    IF (PRESENT(ncol)) ncol = 0
 
   END SELECT
 END PROCEDURE GetEdgeConnectivity1
@@ -596,8 +608,8 @@ MODULE PROCEDURE GetFaceConnectivity1
                                      nrow=nrow, ncol=ncol)
 
   CASE DEFAULT
-    nrow = 0
-    ncol = 0
+    IF (PRESENT(nrow)) nrow = 0
+    IF (PRESENT(ncol)) ncol = 0
 
   END SELECT
 END PROCEDURE GetFaceConnectivity1
@@ -754,6 +766,8 @@ END PROCEDURE Measure_Simplex
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Element_Quality
+  INTEGER(I4B) :: topo
+
   SELECT TYPE (refelem)
   CLASS IS (ReferencePoint_)
     ans = Point_quality(refelem, xij, measure)
@@ -771,6 +785,29 @@ MODULE PROCEDURE Element_Quality
     ans = Hexahedron_quality(refelem, xij, measure)
   CLASS IS (ReferencePyramid_)
     ans = Pyramid_quality(refelem, xij, measure)
+  CLASS DEFAULT
+    topo = refelem_ElementTopology1(refelem%name)
+
+    SELECT CASE (topo)
+    CASE (TypeElemNameOpt%line)
+      ans = Line_quality(refelem, xij, measure)
+    CASE (TypeElemNameOpt%triangle)
+      ans = Triangle_quality(refelem, xij, measure)
+    CASE (TypeElemNameOpt%quadrangle)
+      ans = Quadrangle_quality(refelem, xij, measure)
+    CASE (TypeElemNameOpt%tetrahedron)
+      ans = Tetrahedron_quality(refelem, xij, measure)
+    CASE (TypeElemNameOpt%hexahedron)
+      ans = Hexahedron_quality(refelem, xij, measure)
+    CASE (TypeElemNameOpt%prism)
+      ans = Prism_quality(refelem, xij, measure)
+    CASE (TypeElemNameOpt%pyramid)
+      ans = Pyramid_quality(refelem, xij, measure)
+    CASE DEFAULT
+      ! A point or an unknown element. Point_quality is also 0, but it
+      ! needs a ReferencePoint_.
+      ans = 0.0_DFP
+    END SELECT
   END SELECT
 END PROCEDURE Element_Quality
 
@@ -780,26 +817,15 @@ END PROCEDURE Element_Quality
 
 MODULE PROCEDURE contains_point
   SELECT TYPE (refelem)
-  CLASS IS (ReferenceLine_)
-    CALL UtilityDisplay("ERROR:: ReferenceElement_Method@Geometry.F90")
-    CALL UtilityDisplay("          Contains_point()")
-    CALL UtilityDisplay("            No case found for ReferenceLine_")
-    CALL UtilityDisplay("            Program stopped!!")
-    STOP
   CLASS IS (ReferenceTriangle_)
     ans = triangle_contains_point(refelem, xij, x)
-  CLASS IS (ReferenceQuadrangle_)
-    CALL UtilityDisplay("ERROR:: ReferenceElement_Method@Geometry.F90")
-    CALL UtilityDisplay("          Contains_point()")
-    CALL UtilityDisplay("            No case found for Quadrangle_")
-    CALL UtilityDisplay("            Program stopped!!")
-    STOP
   CLASS DEFAULT
-    CALL UtilityDisplay("ERROR:: ReferenceElement_Method@Geometry.F90")
-    CALL UtilityDisplay("          Contains_point()")
-    CALL UtilityDisplay("            No case found")
-    CALL UtilityDisplay("            Program stopped!!")
-    STOP
+    ans = .FALSE.
+#ifdef DEBUG_VER
+    CALL Errormsg(msg="only ReferenceTriangle_ is supported", &
+                  routine="contains_point()", file=__FILE__, &
+                  line=__LINE__, unitno=stderr)
+#endif
   END SELECT
 END PROCEDURE contains_point
 
@@ -813,7 +839,11 @@ MODULE PROCEDURE refelem_TotalEntities
   topo = refelem_ElementTopology1(elemType)
 
   SELECT CASE (topo)
-  CASE (TypeElemNameOpt%point, TypeElemNameOpt%line)
+  CASE (TypeElemNameOpt%point)
+
+    ans = [1_I4B, 0_I4B, 0_I4B, 0_I4B]
+
+  CASE (TypeElemNameOpt%line)
 
     ans = TotalEntities_Line(elemType)
 

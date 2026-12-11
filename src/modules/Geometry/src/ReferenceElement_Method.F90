@@ -216,15 +216,20 @@ END INTERFACE
 ! The routine can also return the element type and node count of each face.
 !
 ! The number of cells is always 1.
-! For a point or a line, the number of edges is 0 and the number of faces
-! is 2.
+! For a line, the number of edges is 0 and the number of faces is 2.
+! For a point, the number of edges and faces is 0. The routine leaves the
+! connectivity and face arrays unchanged.
 !
 ! If `elemType` is not a valid element type, the routine sets the
 ! other outputs to 0.
 !
+! Changes:
+!   - 2026-12-11: A point has no faces
+!
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/RefElemGetGeoParam_test_1.F90)
+! - [test 2](|base|Geometry/examples/RefElemGetGeoParam_test_2.F90)
 !
 ! See also: [[GetTotalNodes1]], [[GetTotalEdges1]],
 ! [[GetEdgeConnectivity1]], [[GetFaceConnectivity1]],
@@ -317,6 +322,7 @@ END INTERFACE GetTotalEdges
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetEdgeConnectivity_test_1.F90)
+! - [test 2](|base|Geometry/examples/GetEdgeConnectivity_test_2.F90)
 !
 ! See also: [[GetFaceConnectivity1]], [[GetTotalEdges1]]
 
@@ -364,6 +370,7 @@ END INTERFACE GetEdgeConnectivity
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetFaceConnectivity_test_1.F90)
+! - [test 2](|base|Geometry/examples/GetFaceConnectivity_test_2.F90)
 !
 ! See also: [[GetEdgeConnectivity1]], [[GetFaceElemType1]]
 
@@ -551,7 +558,10 @@ END INTERFACE GetTotalNodes
 !
 ! Returns the number of faces of the element type `elemType`.
 ! A face of a volume element is a surface. A face of a surface element
-! is an edge. A point or a line has 2 faces.
+! is an edge. A line has 2 faces, its end points. A point has no faces.
+!
+! Changes:
+!   - 2026-12-11: A point has no faces
 !
 ! Returns:
 !   ans : INTEGER(I4B) - total number of faces
@@ -559,6 +569,7 @@ END INTERFACE GetTotalNodes
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetTotalFaces_test_1.F90)
+! - [test 2](|base|Geometry/examples/GetTotalFaces_test_2.F90)
 !
 ! See also: [[RefElemGetGeoParam1]]
 
@@ -611,10 +622,12 @@ END INTERFACE GetTotalCells
 ! Prints the message `msg`, then the contents of `obj`.
 ! These are the domain name, element type, dimensions, order, entity
 ! counts, node coordinates and the topology of each entity.
+! An array that is not allocated prints as `NOT ALLOCATED`.
 !
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/Display_test_1.F90)
+! - [test 2](|base|Geometry/examples/Display_test_2.F90)
 !
 ! See also: [[refelem_MdEncode]]
 
@@ -642,6 +655,7 @@ END INTERFACE Display
 ! entity counts. A table of the nodal coordinates follows.
 ! The text ends with the topology of each point, line, surface and
 ! volume.
+! The text holds `NOT ALLOCATED` for an array that is not allocated.
 !
 ! Returns:
 !   ans : TYPE(String) - Markdown text
@@ -649,6 +663,7 @@ END INTERFACE Display
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/MdEncode_test_1.F90)
+! - [test 2](|base|Geometry/examples/MdEncode_test_2.F90)
 !
 ! See also: [[refelem_ReactEncode]]
 
@@ -679,6 +694,7 @@ END INTERFACE MdEncode
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/ReactEncode_test_1.F90)
+! - [test 2](|base|Geometry/examples/ReactEncode_test_2.F90)
 !
 ! See also: [[refelem_MdEncode]]
 
@@ -701,10 +717,12 @@ END INTERFACE ReactEncode
 !
 ! Prints the message `msg`, then the element type, the dimension
 ! and the node numbers `nptrs` of `obj`.
+! It prints `NOT ALLOCATED` if `nptrs` is not allocated.
 !
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/Display_test_1.F90)
+! - [test 2](|base|Geometry/examples/Display_test_2.F90)
 !
 ! See also: [[reftopo_MdEncode]]
 
@@ -985,9 +1003,16 @@ END INTERFACE TotalNodesInElement
 ! the same target as `anotherobj`.
 ! @endnote
 !
+! If `xiJ` or `topology` is not allocated in `anotherobj`, the routine
+! deallocates it in `obj`.
+!
+! Changes:
+!   - 2026-12-11: `obj` no longer keeps its old `xiJ` and `topology`
+!
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/Initiate_test_1.F90)
+! - [test 2](|base|Geometry/examples/Initiate_test_2.F90)
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE refelem_Initiate1(obj, anotherobj)
@@ -1020,10 +1045,15 @@ END INTERFACE
 ! interpolation point type `ipType`. The function stores `ipType` in
 ! the result.
 !
-! @warning
-! If `xidim` is not 0, 1, 2 or 3, or `elemType` does not match
-! `xidim`, `ans` stays unassociated and the function fails.
-! @endwarning
+! The function returns a null pointer in these cases:
+!
+! - `xidim` is not 0, 1, 2 or 3.
+! - `elemType` does not match `xidim`. If `xidim` is 0, the function
+!   ignores `elemType`.
+! - The library cannot build the high order element, for example
+!   `Prism15`.
+!
+! A debug build also prints an error message.
 !
 ! @note
 ! The caller owns the returned pointer and must free it.
@@ -1032,6 +1062,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/ReferenceElement_Pointer_test_1.F90)
+! - [test 2](|base|Geometry/examples/ReferenceElement_Pointer_test_2.F90)
 !
 ! See also: [[refelem_Constructor_2]]
 
@@ -1047,7 +1078,7 @@ INTERFACE ReferenceElement_Pointer
     INTEGER(I4B), INTENT(IN) :: ipType
     !! interpolation point type
     CLASS(ReferenceElement_), POINTER :: ans
-    !! pointer to the new reference element
+    !! pointer to the new reference element, null if not supported
   END FUNCTION refelem_Constructor_1
 END INTERFACE ReferenceElement_Pointer
 
@@ -1063,6 +1094,8 @@ END INTERFACE ReferenceElement_Pointer
 ! Then it copies the contents of `refelem` into it.
 ! If the type of `refelem` is not one of the specific reference
 ! elements, the function uses `refelem%name` to choose the type.
+! If the name is not a known element type, the function returns a null
+! pointer. A debug build also prints an error message.
 !
 ! @note
 ! The caller owns the returned pointer and must free it.
@@ -1071,6 +1104,7 @@ END INTERFACE ReferenceElement_Pointer
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/ReferenceElement_Pointer_test_1.F90)
+! - [test 3](|base|Geometry/examples/ReferenceElement_Pointer_test_3.F90)
 !
 ! See also: [[refelem_Constructor_1]]
 
@@ -1079,7 +1113,7 @@ INTERFACE ReferenceElement_Pointer
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference element to copy
     CLASS(ReferenceElement_), POINTER :: ans
-    !! pointer to the new copy
+    !! pointer to the new copy, null if not supported
   END FUNCTION refelem_Constructor_2
 END INTERFACE ReferenceElement_Pointer
 
@@ -1449,10 +1483,10 @@ END INTERFACE isVolume
 ! date: 2022-05-21
 ! summary: Returns true if the element type is a surface element
 !
-! The surface elements are `Triangle3`, `Triangle6`, `Triangle9`,
-! `Triangle10`, `Triangle12`, `Triangle15a`, `Triangle15b`,
-! `Triangle21`, `Quadrangle4`, `Quadrangle8`, `Quadrangle9` and
-! `Quadrangle16`. Other triangle and quadrangle types give `.FALSE.`.
+! Surface elements are triangles and quadrangles of any order.
+!
+! Changes:
+!   - 2026-12-11: All triangle and quadrangle types give `.TRUE.`
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` for a surface element
@@ -1460,6 +1494,7 @@ END INTERFACE isVolume
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/IsSurface_test_1.F90)
+! - [test 2](|base|Geometry/examples/IsSurface_test_2.F90)
 !
 ! See also: [[isSurface2]]
 
@@ -1507,7 +1542,10 @@ END INTERFACE isSurface
 ! date: 2022-05-21
 ! summary: Returns true if the element type is a line element
 !
-! Line elements are `Line2`, `Line3`, `Line4`, `Line5` and `Line6`.
+! Line elements are `Line2` to `Line11`.
+!
+! Changes:
+!   - 2026-12-11: `Line7` to `Line11` give `.TRUE.`
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` for a line element
@@ -1515,6 +1553,7 @@ END INTERFACE isSurface
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/IsLine_test_1.F90)
+! - [test 2](|base|Geometry/examples/IsLine_test_2.F90)
 !
 ! See also: [[isLine2]]
 
@@ -1617,9 +1656,11 @@ END INTERFACE isPoint
 ! date: 2022-05-21
 ! summary: Returns true if the element type is a triangle element
 !
-! Triangle elements are `Triangle3`, `Triangle6`, `Triangle9`,
-! `Triangle10`, `Triangle12`, `Triangle15a`, `Triangle15b` and
-! `Triangle21`.
+! Triangle elements are all types whose [[ElementTopology]] is a
+! triangle, from `Triangle3` to `Triangle66`.
+!
+! Changes:
+!   - 2026-12-11: All triangle types give `.TRUE.`
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` for a triangle element
@@ -1627,6 +1668,7 @@ END INTERFACE isPoint
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/IsTriangle_test_1.F90)
+! - [test 2](|base|Geometry/examples/IsTriangle_test_2.F90)
 !
 ! See also: [[isTriangle2]]
 
@@ -1674,8 +1716,11 @@ END INTERFACE isTriangle
 ! date: 2022-05-21
 ! summary: Returns true if the element type is a quadrangle element
 !
-! Quadrangle elements are `Quadrangle4`, `Quadrangle8`, `Quadrangle9`
-! and `Quadrangle16`.
+! Quadrangle elements are all types whose [[ElementTopology]] is a
+! quadrangle, from `Quadrangle4` to `Quadrangle121`.
+!
+! Changes:
+!   - 2026-12-11: All quadrangle types give `.TRUE.`
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` for a quadrangle element
@@ -1683,6 +1728,7 @@ END INTERFACE isTriangle
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/IsQuadrangle_test_1.F90)
+! - [test 2](|base|Geometry/examples/IsQuadrangle_test_2.F90)
 !
 ! See also: [[isQuadrangle2]]
 
@@ -1950,7 +1996,11 @@ END INTERFACE isPyramid
 !
 ! Checks the element type `elemType`.
 ! The serendipity elements are `Triangle9`, `Triangle12`,
-! `Triangle15b` and `Quadrangle8`.
+! `Triangle15b`, `Quadrangle8`, `Hexahedron20`, `Prism15` and
+! `Pyramid13`.
+!
+! Changes:
+!   - 2026-12-11: The 3D serendipity elements are in the list
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` for a serendipity element
@@ -1958,6 +2008,7 @@ END INTERFACE isPyramid
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/IsSerendipityElement_test_1.F90)
+! - [test 2](|base|Geometry/examples/IsSerendipityElement_test_2.F90)
 
 INTERFACE isSerendipityElement
   MODULE PURE FUNCTION isSerendipityElement1(elemType) RESULT(ans)
@@ -2090,12 +2141,19 @@ END INTERFACE OPERATOR(.topology.)
 ! The matrix has `3 + MAX(nns)` columns.
 ! Unused entries are 0.
 !
+! If the xi dimension of `refelem` is 0, the matrix has 0 rows and 3
+! columns. This is so for a point and for an empty reference element.
+!
+! Changes:
+!   - 2026-12-11: A point gives a matrix with 0 rows
+!
 ! Returns:
 !   FM : INTEGER(I4B) - facet matrix, one row per facet
 !
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/FacetMatrix_test_1.F90)
+! - [test 2](|base|Geometry/examples/FacetMatrix_test_2.F90)
 
 INTERFACE FacetMatrix
   MODULE PURE FUNCTION Facet_Matrix_refelem(refelem) RESULT(FM)
@@ -2197,30 +2255,7 @@ INTERFACE GetFacetTopology
 END INTERFACE GetFacetTopology
 
 !----------------------------------------------------------------------------
-!                                       LocalNodeCoord@LocalNodeCoordMethods
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-04-11
-! summary: Deprecated routine for the local node coordinates
-!
-! This routine will go away in the near future.
-! It is not part of the generic `LocalNodeCoord`.
-! Use [[LocalNodeCoord]] instead.
-!
-! See also: [[LocalNodeCoord]]
-
-INTERFACE
-  MODULE PURE SUBROUTINE Local_NodeCoord(NodeCoord, elemType)
-    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: NodeCoord(:, :)
-    !! node coordinates of the element
-    INTEGER(I4B), INTENT(IN) :: elemType
-    !! element type
-  END SUBROUTINE Local_NodeCoord
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                     LocalNodeCoord@LocalNodeCoordMethods
+!                                     LocalNodeCoord@LocalNodeCoordsMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -2295,14 +2330,13 @@ END INTERFACE MeasureSimplex
 ! This function returns the quality measure `measure` of the element
 ! with vertex coordinates `xij`.
 ! The type of `refelem` selects the formula.
+! If `refelem` is a plain `ReferenceElement_`, its `name` selects the
+! formula.
 !
 ! Use a member of `QualityMeasure`, for example `area`, `edgeRatio`
 ! or `radiusRatio`.
 !
-! @note
-! If `refelem` is not one of the supported element shapes, `ans` is
-! not set.
-! @endnote
+! It returns 0 if `refelem` is not one of the supported element shapes.
 !
 ! Returns:
 !   ans : REAL(DFP) - value of the quality measure
@@ -2310,6 +2344,7 @@ END INTERFACE MeasureSimplex
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/ElementQuality_test_1.F90)
+! - [test 2](|base|Geometry/examples/ElementQuality_test_2.F90)
 !
 ! See also: [[MeasureSimplex]]
 
@@ -2339,8 +2374,12 @@ END INTERFACE ElementQuality
 !
 ! @warning
 ! The routine handles only `ReferenceTriangle_`. For any other element
-! type, it prints an error message and stops the program.
+! type, the result is `.FALSE.`. A debug build also prints an error
+! message.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-11: The routine no longer stops the program
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` if `x` is inside the element
@@ -2348,6 +2387,7 @@ END INTERFACE ElementQuality
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/ContainsPoint_test_1.F90)
+! - [test 2](|base|Geometry/examples/ContainsPoint_test_2.F90)
 
 INTERFACE ContainsPoint
   MODULE FUNCTION contains_point(refelem, xij, x) RESULT(ans)
@@ -2373,7 +2413,11 @@ END INTERFACE ContainsPoint
 ! Returns the number of nodes, edges, faces and cells of an element.
 ! The result is an array of size 4, in this order.
 ! For a 2D element, the number of faces is 1 and the number of cells is 0.
+! A point has 1 node and nothing else.
 ! If `elemType` is not a known element type, all four values are 0.
+!
+! Changes:
+!   - 2026-12-11: A point has no edges
 !
 ! Returns:
 !   ans : INTEGER(I4B) - `[nodes, edges, faces, cells]`
@@ -2381,6 +2425,7 @@ END INTERFACE ContainsPoint
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/TotalEntities_test_1.F90)
+! - [test 2](|base|Geometry/examples/TotalEntities_test_2.F90)
 
 INTERFACE TotalEntities
   MODULE PURE FUNCTION refelem_TotalEntities(elemType) RESULT(ans)
@@ -2403,15 +2448,19 @@ END INTERFACE TotalEntities
 ! It also returns `nptrs`, the node order that maps the element nodes to
 ! the VTK nodes.
 !
-! If `nptrs` is not allocated, the routine allocates it with the number
-! of nodes of the element.
-! If `nptrs` is already allocated, it must be large enough.
+! On return, the size of `nptrs` is the number of nodes of the element.
+! The routine allocates `nptrs` again if its size is different.
 !
-! If `elemType` is not supported, `vtk_type` is -1.
+! If `elemType` is not supported, `vtk_type` is -1 and the values in
+! `nptrs` are not set.
+!
+! Changes:
+!   - 2026-12-11: An allocated `nptrs` of another size is resized
 !
 ! Examples
 !
 ! - [test 2](|base|Geometry/examples/GetVTKElementType_test_2.F90)
+! - [test 6](|base|Geometry/examples/GetVTKElementType_test_6.F90)
 !
 ! See also: [[GetVTKElementType1_]]
 
@@ -2442,11 +2491,13 @@ END INTERFACE GetVTKElementType
 ! element.
 !
 ! If `elemType` is not supported, `vtk_type` is -1 and `tsize` is 0.
+! `Pyramid14` is not supported, because VTK has no 14-node pyramid.
 !
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetVTKElementType_test_1.F90)
 ! - [test 2](|base|Geometry/examples/GetVTKElementType_test_2.F90)
+! - [test 4](|base|Geometry/examples/GetVTKElementType_test_4.F90)
 !
 ! See also: [[GetVTKElementType1]]
 
@@ -2478,13 +2529,20 @@ END INTERFACE GetVTKElementType_
 ! This routine does not allocate. `nptrs` must be large enough for the
 ! element.
 !
+! A pyramid of order 2 gives the 13-node VTK pyramid, because VTK has no
+! 14-node pyramid.
+!
 ! If the topology or the order is not supported, `vtk_type` is -1 and
 ! `tsize` is 0.
+!
+! Changes:
+!   - 2026-12-11: A pyramid of order 2 is supported
 !
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetVTKElementType_test_1.F90)
 ! - [test 3](|base|Geometry/examples/GetVTKElementType_test_3.F90)
+! - [test 5](|base|Geometry/examples/GetVTKElementType_test_5.F90)
 !
 ! See also: [[GetVTKElementType1_]]
 

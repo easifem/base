@@ -30,8 +30,6 @@ USE BaseType, ONLY: TypeTetrahedronNameOpt
 USE BaseType, ONLY: TypeHexahedronNameOpt
 USE BaseType, ONLY: TypePrismNameOpt
 USE BaseType, ONLY: TypePyramidNameOpt
-USE ReferenceElement_Method, ONLY: TotalNodesInElement
-USE ReferenceElement_Method, ONLY: ElementTopology
 
 IMPLICIT NONE
 
@@ -83,7 +81,13 @@ CONTAINS
 MODULE PROCEDURE GetVTKElementType1
 INTEGER(I4B) :: tsize
 tsize = TotalNodesInElement(elemType)
+
+IF (ALLOCATED(nptrs)) THEN
+  IF (SIZE(nptrs) .NE. tsize) DEALLOCATE (nptrs)
+END IF
+
 IF (.NOT. ALLOCATED(nptrs)) ALLOCATE (nptrs(tsize))
+
 CALL GetVTKElementType1_(elemType, vtk_type, nptrs, tsize)
 END PROCEDURE GetVTKElementType1
 
@@ -798,7 +802,7 @@ END SUBROUTINE GetVTKElementType_Quadrangle36_
 !
 !----------------------------------------------------------------------------
 
-! quadrangle, order=7, nns=49
+! quadrangle, order=6, nns=49
 PURE SUBROUTINE GetVTKElementType_Quadrangle49_(nptrs, vtk_type, tsize)
   INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
   INTEGER(INT8), INTENT(OUT) :: vtk_type
@@ -831,7 +835,7 @@ END SUBROUTINE GetVTKElementType_Quadrangle49_
 !
 !----------------------------------------------------------------------------
 
-! quadrangle, order=8, nns=64
+! quadrangle, order=7, nns=64
 PURE SUBROUTINE GetVTKElementType_Quadrangle64_(nptrs, vtk_type, tsize)
   INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
   INTEGER(INT8), INTENT(OUT) :: vtk_type
@@ -867,7 +871,7 @@ END SUBROUTINE GetVTKElementType_Quadrangle64_
 !
 !----------------------------------------------------------------------------
 
-! quadrangle, order=9, nns=81
+! quadrangle, order=8, nns=81
 PURE SUBROUTINE GetVTKElementType_Quadrangle81_(nptrs, vtk_type, tsize)
   INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
   INTEGER(INT8), INTENT(OUT) :: vtk_type
@@ -905,7 +909,7 @@ END SUBROUTINE GetVTKElementType_Quadrangle81_
 !
 !----------------------------------------------------------------------------
 
-! quadrangle, order=10, nns=100
+! quadrangle, order=9, nns=100
 PURE SUBROUTINE GetVTKElementType_Quadrangle100_(nptrs, vtk_type, tsize)
   INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
   INTEGER(INT8), INTENT(OUT) :: vtk_type
@@ -945,7 +949,7 @@ END SUBROUTINE GetVTKElementType_Quadrangle100_
 !
 !----------------------------------------------------------------------------
 
-! quadrangle, order=11, nns=121
+! quadrangle, order=10, nns=121
 PURE SUBROUTINE GetVTKElementType_Quadrangle121_(nptrs, vtk_type, tsize)
   INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
   INTEGER(INT8), INTENT(OUT) :: vtk_type
@@ -1257,8 +1261,6 @@ PURE SUBROUTINE GetVTKElementType_Pyramid_(elemType, nptrs, &
   INTEGER(INT8), INTENT(OUT) :: vtk_type
   INTEGER(I4B), INTENT(OUT) :: tsize
 
-  tsize = TotalNodesInElement(elemType)
-
   SELECT CASE (elemType)
   CASE (TypePyramidNameOpt%pyramid5)
     CALL GetVTKElementType_Pyramid5_(nptrs, vtk_type, tsize)
@@ -1266,9 +1268,8 @@ PURE SUBROUTINE GetVTKElementType_Pyramid_(elemType, nptrs, &
   CASE (TypePyramidNameOpt%pyramid13)
     CALL GetVTKElementType_Pyramid13_(nptrs, vtk_type, tsize)
 
-  CASE (TypePyramidNameOpt%pyramid14)
-    CALL GetVTKElementType_Pyramid14_(nptrs, vtk_type, tsize)
   CASE DEFAULT
+    ! VTK has no 14-node pyramid, so pyramid14 comes here
     vtk_type = -1
     tsize = 0
   END SELECT
@@ -1290,7 +1291,8 @@ PURE SUBROUTINE GetVTKElementTypeFromTopology_Pyramid_(order, nptrs, &
   CASE (1)
     CALL GetVTKElementType_Pyramid5_(nptrs, vtk_type, tsize)
 
-  CASE (TypePyramidNameOpt%pyramid13)
+  CASE (2)
+    ! VTK has no 14-node pyramid, so order 2 is the 13-node pyramid
     CALL GetVTKElementType_Pyramid13_(nptrs, vtk_type, tsize)
 
   CASE DEFAULT
@@ -1317,29 +1319,17 @@ END SUBROUTINE GetVTKElementType_Pyramid5_
 !
 !----------------------------------------------------------------------------
 
+! The easifem (gmsh) edges are 1-2, 1-4, 1-5, 2-3, 2-5, 3-4, 3-5, 4-5.
+! The VTK edges are 1-2, 2-3, 3-4, 4-1, 1-5, 2-5, 3-5, 4-5.
 PURE SUBROUTINE GetVTKElementType_Pyramid13_(nptrs, vtk_type, tsize)
   INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
   INTEGER(INT8), INTENT(OUT) :: vtk_type
   INTEGER(I4B), INTENT(OUT) :: tsize
   tsize = 13
   vtk_type = vtk_Pyramid13
-  nptrs(1:tsize) = 1 + [0, 1, 2, 3, 4, 5, &
-                        5, 8, 9, 6, 10, 7, 11, 12]
+  nptrs(1:tsize) = 1 + [0, 1, 2, 3, 4, &
+                        5, 8, 10, 6, 7, 9, 11, 12]
 END SUBROUTINE GetVTKElementType_Pyramid13_
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-PURE SUBROUTINE GetVTKElementType_Pyramid14_(nptrs, vtk_type, tsize)
-  INTEGER(I4B), INTENT(INOUT) :: nptrs(:)
-  INTEGER(INT8), INTENT(OUT) :: vtk_type
-  INTEGER(I4B), INTENT(OUT) :: tsize
-  tsize = 14
-  vtk_type = vtk_Pyramid13
-  nptrs(1:tsize) = 1 + [0, 1, 2, 3, 4, 5, &
-                        5, 8, 9, 6, 10, 7, 11, 12]
-END SUBROUTINE GetVTKElementType_Pyramid14_
 
 !----------------------------------------------------------------------------
 !

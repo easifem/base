@@ -4,8 +4,7 @@
 !
 ! Description:
 !   ContainsPoint is true if the point x lies in the element with vertex
-!   coordinates xij. Only triangles are supported; other elements stop
-!   the program.
+!   coordinates xij. Only triangles are supported.
 
 PROGRAM main
 USE BaseType, ONLY: ReferenceTriangle_
