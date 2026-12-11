@@ -315,6 +315,12 @@ END INTERFACE NodalVariable
 !
 ! The shape is `s = [nrow, ncol]` and the length is `nrow * ncol`.
 !
+! @note
+! The variable is not a matrix, despite the argument names.
+! Here `nrow` is the number of space nodes and `ncol` is the number of
+! time nodes.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/NodalVariable_test_1.F90)
@@ -493,6 +499,12 @@ END INTERFACE NodalVariable
 !
 ! The shape is `s = [nrow, ncol]` and the length is `nrow * ncol`.
 !
+! @note
+! The variable is not a matrix, despite the argument names.
+! Here `nrow` is the number of components and `ncol` is the number of
+! space nodes.
+! @endnote
+!
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/NodalVariable_test_1.F90)
@@ -604,6 +616,12 @@ END INTERFACE NodalVariable
 ! All values are zero.
 !
 ! The shape is `s = [nrow, ncol]` and the length is `nrow * ncol`.
+!
+! @note
+! The variable is not a matrix, despite the argument names.
+! Here `nrow` is the number of components and `ncol` is the number of
+! time nodes.
+! @endnote
 !
 ! Examples
 !
