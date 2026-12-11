@@ -24,7 +24,7 @@
 ! 1. `RandomValue` uses the intrinsic `RANDOM_NUMBER`.
 !    It is not `PURE`, and the result changes from call to call.
 !    Call the intrinsic `RANDOM_SEED` to control the sequence.
-!    It returns a uniform or an approximately normal real number.
+!    It returns a uniform or a normal real number.
 !    It also returns a real or an integer between two bounds.
 !    It can also pick a random entry of a vector or a matrix.
 ! 2. `UniformRandomValue`, `UniformRandomValueScalar`,
@@ -63,34 +63,51 @@ PUBLIC :: UniformUnitRandomValue
 ! Returns a random real number.
 ! The result changes from call to call.
 !
-! - If `distribution` is absent, the result is uniform in `[0, 1)`.
-! - If `distribution` is `"Binomial"` or `"binomial"`, the result is
-!   the sum of 20 uniform numbers minus 10.
+! - If `distribution` is absent or `"Uniform"`, the result is uniform in
+!   `[0, 1)`.
+! - If `distribution` is `"Normal"`, the result is a sample of the
+!   standard normal distribution. The mean is 0 and the variance is 1.
+! - If `distribution` is `"Binomial"`, the result is the sum of 20
+!   uniform numbers minus 10.
 !   It lies in `[-10, 10)` and has mean 0 and variance `20/12`.
-!   Its shape is close to a normal distribution.
-! - Any other `distribution` gives the default, a uniform number in
-!   `[0, 1)`. The name is case sensitive, so `"BINOMIAL"` also gives
-!   the default.
+! - For any other name, the routine prints an error with `ErrorMsg`.
+!   The result is then uniform in `[0, 1)`.
+!
+! The routine ignores the case of the name.
+!
+! @note
+! `"Binomial"` does not give a binomial distribution. It exists for old
+! code only. Use `"Normal"` instead.
+! @endnote
+!
+! Changes:
+!   - 2026-12-12: Added `"Normal"`. The routine ignores the case of the
+!     name and prints an error for an unknown name.
 !
 ! Returns:
 !   ans : REAL(DFP) - random number
 !
 ! Formula:
-!   $$\mathrm{ans} = u, \quad u \in [0, 1)$$
+!   $$\mathrm{ans} = u, \quad u \in [0, 1)
+!     \quad \text{(Uniform)}$$
+!   $$\mathrm{ans} = \sqrt{-2 \ln (1 - u_1)}\, \cos(2 \pi u_2)
+!     \quad \text{(Normal)}$$
 !   $$\mathrm{ans} = \sum_{i=1}^{20} u_i - 10
 !     \quad \text{(Binomial)}$$
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/RandomValue_test_1.F90)
+! - [test 13](|base|Utility/examples/RandomValue_test_13.F90)
+!   with `"Normal"`, and names in upper and lower case
 !
 ! See also: [[RandomValue]]
 
 INTERFACE RandomValue
   MODULE FUNCTION obj_RandomValue1(distribution) RESULT(ans)
     CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: distribution
-    !! name of the distribution, `"Binomial"` or `"binomial"`;
-    !! default is a uniform distribution in `[0, 1)`
+    !! name of the distribution: `"Uniform"` (default), `"Normal"` or
+    !! `"Binomial"`, in upper or lower case
     REAL(DFP) :: ans
     !! random number
   END FUNCTION obj_RandomValue1

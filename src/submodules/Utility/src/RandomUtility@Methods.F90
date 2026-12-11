@@ -16,8 +16,11 @@
 !
 
 SUBMODULE(RandomUtility) Methods
+USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: INT64
+USE GlobalData, ONLY: stderr
 USE InputUtility, ONLY: Input
+USE StringUtility, ONLY: UpperCase
 IMPLICIT NONE
 
 ! number of generator steps before the first output, see StartState
@@ -30,19 +33,37 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_RandomValue1
-REAL(DFP) :: val, y
+REAL(DFP), PARAMETER :: twopi = 2.0_DFP * 3.141592653589793_DFP
+REAL(DFP) :: val, y, u(2)
 INTEGER(I4B) :: i
 
 IF (PRESENT(distribution)) THEN
-  SELECT CASE (TRIM(distribution))
-  CASE ("Binomial", "binomial")
-    val = 0.0D0
+  SELECT CASE (UpperCase(TRIM(distribution)))
+  CASE ("UNIFORM")
+    CALL RANDOM_NUMBER(ans)
+
+  CASE ("NORMAL")
+    ! Box-Muller; 1 - u(1) is in (0, 1], so LOG is finite
+    CALL RANDOM_NUMBER(u)
+    ans = SQRT(-2.0_DFP * LOG(1.0_DFP - u(1))) * COS(twopi * u(2))
+
+  CASE ("BINOMIAL")
+    ! old name, not a binomial distribution; kept for old callers
+    val = 0.0_DFP
     DO i = 1, 20
       CALL RANDOM_NUMBER(y)
       val = val + y
     END DO
     ans = val - 10.0_DFP
+
   CASE DEFAULT
+    CALL ErrorMsg( &
+      msg="unknown distribution: "//TRIM(distribution)// &
+      "; a uniform number is returned", &
+      file=__FILE__, &
+      routine="obj_RandomValue1()", &
+      line=__LINE__, &
+      unitno=stderr)
     CALL RANDOM_NUMBER(ans)
   END SELECT
 ELSE
