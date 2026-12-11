@@ -39,7 +39,8 @@ CHARACTER(*), PARAMETER :: myName = "ConvergenceType_ToInt()"
 #endif
 CHARACTER(:), ALLOCATABLE :: acase
 
-acase = UpperCase(TRIM(name))
+acase = UpperCase(TRIM(ADJUSTL(name)))
+ans = 0
 
 SELECT CASE (acase)
 CASE ("RELATIVE")
@@ -55,7 +56,6 @@ CASE DEFAULT
 #endif
 END SELECT
 
-acase = ""
 END PROCEDURE ConvergenceType_ToInt
 
 !----------------------------------------------------------------------------
@@ -72,8 +72,9 @@ LOGICAL(LGT) :: isUpper0
 
 isUpper0 = math%no
 IF (PRESENT(isUpper)) isUpper0 = isUpper
+ans = ""
 
-SELECT CASE (name)
+SELECT CASE (code)
 
 CASE (TypeConvergenceOpt%relative)
   IF (isUpper0) THEN
@@ -99,7 +100,7 @@ CASE (TypeConvergenceOpt%both)
 CASE DEFAULT
 #ifdef DEBUG_VER
   CALL AssertError1(math%no, myName, modName, __LINE__, &
-                    "no case found for name="//ToString(name))
+                    "no case found for code="//ToString(code))
 #endif
 END SELECT
 
@@ -110,7 +111,7 @@ END PROCEDURE ConvergenceType_ToChar
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE ConvergenceType_ToString
-ans = ConvergenceType_ToChar(name=name, isUpper=isUpper)
+ans = ConvergenceType_ToChar(code=code, isUpper=isUpper)
 END PROCEDURE ConvergenceType_ToString
 
 !----------------------------------------------------------------------------
@@ -123,7 +124,8 @@ CHARACTER(*), PARAMETER :: myName = "ConvergenceIn_ToInt()"
 #endif
 CHARACTER(:), ALLOCATABLE :: acase
 
-acase = UpperCase(TRIM(name))
+acase = UpperCase(TRIM(ADJUSTL(name)))
+ans = 0
 
 SELECT CASE (acase)
 CASE ("RESIDUAL")
@@ -139,7 +141,6 @@ CASE DEFAULT
 #endif
 END SELECT
 
-acase = ""
 END PROCEDURE ConvergenceIn_ToInt
 
 !----------------------------------------------------------------------------
@@ -156,8 +157,9 @@ LOGICAL(LGT) :: isUpper0
 
 isUpper0 = math%no
 IF (PRESENT(isUpper)) isUpper0 = isUpper
+ans = ""
 
-SELECT CASE (name)
+SELECT CASE (code)
 
 CASE (TypeConvergenceOpt%res)
   IF (isUpper0) THEN
@@ -183,7 +185,7 @@ CASE (TypeConvergenceOpt%both)
 CASE DEFAULT
 #ifdef DEBUG_VER
   CALL AssertError1(math%no, myName, modName, __LINE__, &
-                    "no case found for name="//ToString(name))
+                    "no case found for code="//ToString(code))
 #endif
 END SELECT
 
@@ -194,7 +196,7 @@ END PROCEDURE ConvergenceIn_ToChar
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE ConvergenceIn_ToString
-ans = ConvergenceIn_ToChar(name=name, isUpper=isUpper)
+ans = ConvergenceIn_ToChar(code=code, isUpper=isUpper)
 END PROCEDURE ConvergenceIn_ToString
 
 !----------------------------------------------------------------------------
@@ -207,7 +209,8 @@ CHARACTER(*), PARAMETER :: myName = "NormType_ToInt()"
 #endif
 CHARACTER(:), ALLOCATABLE :: acase
 
-acase = UpperCase(TRIM(name))
+acase = UpperCase(TRIM(ADJUSTL(name)))
+ans = 0
 
 SELECT CASE (acase)
 CASE ("L1")
@@ -224,7 +227,6 @@ CASE DEFAULT
 #endif
 END SELECT
 
-acase = ""
 END PROCEDURE NormType_ToInt
 
 !----------------------------------------------------------------------------
@@ -241,8 +243,9 @@ LOGICAL(LGT) :: isUpper0
 
 isUpper0 = math%no
 IF (PRESENT(isUpper)) isUpper0 = isUpper
+ans = ""
 
-SELECT CASE (name)
+SELECT CASE (code)
 
 CASE (TypeConvergenceOpt%normL1)
   ans = "L1"
@@ -260,7 +263,7 @@ CASE (TypeConvergenceOpt%normInfinity)
 CASE DEFAULT
 #ifdef DEBUG_VER
   CALL AssertError1(math%no, myName, modName, __LINE__, &
-                    "no case found for name="//ToString(name))
+                    "no case found for code="//ToString(code))
 #endif
 END SELECT
 
@@ -271,7 +274,7 @@ END PROCEDURE NormType_ToChar
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE NormType_ToString
-ans = NormType_ToChar(name=name, isUpper=isUpper)
+ans = NormType_ToChar(code=code, isUpper=isUpper)
 END PROCEDURE NormType_ToString
 
 !----------------------------------------------------------------------------

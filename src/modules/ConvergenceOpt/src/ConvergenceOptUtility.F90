@@ -33,9 +33,15 @@
 ! The `ToChar` function turns a code into a `CHARACTER` name.
 ! The `ToString` function does the same and returns a `String`.
 ! The integer codes are the components of `TypeConvergenceOpt`.
+!
+! @note
+! All three options use the codes 1, 2 and 3.
+! The functions cannot detect a code of the wrong option.
+! @endnote
 
 MODULE ConvergenceOptUtility
-USE GlobalData, ONLY: DFP, I4B, LGT
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 USE String_Class, ONLY: String
 IMPLICIT NONE
 PRIVATE
@@ -60,6 +66,7 @@ PUBLIC :: NormType_ToString
 !
 ! Returns the integer code of a convergence type.
 ! The name is not case sensitive.
+! Leading and trailing blanks do not matter.
 !
 ! | name | value |
 ! |---|---|
@@ -69,8 +76,12 @@ PUBLIC :: NormType_ToString
 !
 ! @note
 ! An unknown name is an error in a debug build.
-! In a release build the result is undefined.
+! In a release build the result is 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: ignores leading blanks, and an unknown name gives 0 in a
+!     release build, easifem/base#891
 !
 ! Returns:
 !   ans : INTEGER(I4B) - `TypeConvergenceOpt%relative`, `%absolute` or
@@ -79,6 +90,8 @@ PUBLIC :: NormType_ToString
 ! Examples
 !
 ! - [test 1](|base|ConvergenceOpt/examples/ConvergenceType_ToInt_test_1.F90)
+! - [test 2](|base|ConvergenceOpt/examples/ConvergenceType_ToInt_test_2.F90)
+!   with leading blanks
 !
 ! See also: [[ConvergenceType_ToChar]], [[ConvergenceType_ToString]]
 
@@ -106,8 +119,13 @@ END INTERFACE
 !
 ! @note
 ! An unknown code is an error in a debug build.
-! In a release build the result is undefined.
+! In a release build the result is an empty string.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unknown code gives an empty string in a release build,
+!     easifem/base#891
+!   - 2026-12-11: renamed argument `name` to `code`, easifem/base#1022
 !
 ! Returns:
 !   ans : CHARACTER(:), ALLOCATABLE - name of the convergence type
@@ -119,8 +137,8 @@ END INTERFACE
 ! See also: [[ConvergenceType_ToInt]], [[ConvergenceType_ToString]]
 
 INTERFACE
-  MODULE FUNCTION ConvergenceType_ToChar(name, isUpper) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: name
+  MODULE FUNCTION ConvergenceType_ToChar(code, isUpper) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: code
     !! `TypeConvergenceOpt%relative`, `%absolute` or `%both`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
     !! if true, the name is in upper case; default false
@@ -139,6 +157,9 @@ END INTERFACE
 !
 ! Does the same as [[ConvergenceType_ToChar]], but returns a `String`.
 !
+! Changes:
+!   - 2026-12-11: renamed argument `name` to `code`, easifem/base#1022
+!
 ! Returns:
 !   ans : String - name of the convergence type
 !
@@ -149,8 +170,8 @@ END INTERFACE
 ! See also: [[ConvergenceType_ToChar]], [[ConvergenceType_ToInt]]
 
 INTERFACE
-  MODULE FUNCTION ConvergenceType_ToString(name, isUpper) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: name
+  MODULE FUNCTION ConvergenceType_ToString(code, isUpper) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: code
     !! `TypeConvergenceOpt%relative`, `%absolute` or `%both`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
     !! if true, the name is in upper case; default false
@@ -170,6 +191,7 @@ END INTERFACE
 ! Returns the integer code of the quantity to test for convergence.
 ! This is the `convergenceIn` option, for example in a toml file.
 ! The name is not case sensitive.
+! Leading and trailing blanks do not matter.
 !
 ! | name | value |
 ! |---|---|
@@ -182,12 +204,14 @@ END INTERFACE
 !
 ! @note
 ! An unknown name is an error in a debug build.
-! In a release build the result is undefined.
+! In a release build the result is 0.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-17: returns `TypeConvergenceOpt%res` and `%sol` instead of
 !     `%relative` and `%absolute` (same values), easifem/base#357
+!   - 2026-12-11: ignores leading blanks, and an unknown name gives 0 in a
+!     release build, easifem/base#891
 !
 ! Returns:
 !   ans : INTEGER(I4B) - `TypeConvergenceOpt%res`, `%sol` or `%both`
@@ -195,6 +219,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|ConvergenceOpt/examples/ConvergenceIn_ToInt_test_1.F90)
+! - [test 2](|base|ConvergenceOpt/examples/ConvergenceIn_ToInt_test_2.F90)
+!   with leading blanks
 !
 ! See also: [[ConvergenceIn_ToChar]], [[ConvergenceIn_ToString]]
 
@@ -222,8 +248,13 @@ END INTERFACE
 !
 ! @note
 ! An unknown code is an error in a debug build.
-! In a release build the result is undefined.
+! In a release build the result is an empty string.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unknown code gives an empty string in a release build,
+!     easifem/base#891
+!   - 2026-12-11: renamed argument `name` to `code`, easifem/base#1022
 !
 ! Returns:
 !   ans : CHARACTER(:), ALLOCATABLE - name of the value
@@ -235,8 +266,8 @@ END INTERFACE
 ! See also: [[ConvergenceIn_ToInt]], [[ConvergenceIn_ToString]]
 
 INTERFACE
-  MODULE FUNCTION ConvergenceIn_ToChar(name, isUpper) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: name
+  MODULE FUNCTION ConvergenceIn_ToChar(code, isUpper) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: code
     !! `TypeConvergenceOpt%res`, `%sol` or `%both`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
     !! if true, the name is in upper case; default false
@@ -255,6 +286,9 @@ END INTERFACE
 !
 ! Does the same as [[ConvergenceIn_ToChar]], but returns a `String`.
 !
+! Changes:
+!   - 2026-12-11: renamed argument `name` to `code`, easifem/base#1022
+!
 ! Returns:
 !   ans : String - name of the value
 !
@@ -265,8 +299,8 @@ END INTERFACE
 ! See also: [[ConvergenceIn_ToChar]], [[ConvergenceIn_ToInt]]
 
 INTERFACE
-  MODULE FUNCTION ConvergenceIn_ToString(name, isUpper) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: name
+  MODULE FUNCTION ConvergenceIn_ToString(code, isUpper) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: code
     !! `TypeConvergenceOpt%res`, `%sol` or `%both`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
     !! if true, the name is in upper case; default false
@@ -285,6 +319,7 @@ END INTERFACE
 !
 ! Returns the integer code of the norm that measures the error.
 ! The name is not case sensitive.
+! Leading and trailing blanks do not matter.
 !
 ! | name | value |
 ! |---|---|
@@ -294,8 +329,12 @@ END INTERFACE
 !
 ! @note
 ! An unknown name is an error in a debug build.
-! In a release build the result is undefined.
+! In a release build the result is 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: ignores leading blanks, and an unknown name gives 0 in a
+!     release build, easifem/base#891
 !
 ! Returns:
 !   ans : INTEGER(I4B) - `TypeConvergenceOpt%normL1`, `%normL2` or
@@ -304,6 +343,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|ConvergenceOpt/examples/NormType_ToInt_test_1.F90)
+! - [test 2](|base|ConvergenceOpt/examples/NormType_ToInt_test_2.F90)
+!   with leading blanks
 !
 ! See also: [[NormType_ToChar]], [[NormType_ToString]]
 
@@ -332,8 +373,13 @@ END INTERFACE
 !
 ! @note
 ! An unknown code is an error in a debug build.
-! In a release build the result is undefined.
+! In a release build the result is an empty string.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unknown code gives an empty string in a release build,
+!     easifem/base#891
+!   - 2026-12-11: renamed argument `name` to `code`, easifem/base#1022
 !
 ! Returns:
 !   ans : CHARACTER(:), ALLOCATABLE - name of the norm type
@@ -345,8 +391,8 @@ END INTERFACE
 ! See also: [[NormType_ToInt]], [[NormType_ToString]]
 
 INTERFACE
-  MODULE FUNCTION NormType_ToChar(name, isUpper) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: name
+  MODULE FUNCTION NormType_ToChar(code, isUpper) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: code
     !! `TypeConvergenceOpt%normL1`, `%normL2` or `%normInfinity`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
     !! if true, "Infinity" becomes "INFINITY"; default false
@@ -365,6 +411,9 @@ END INTERFACE
 !
 ! Does the same as [[NormType_ToChar]], but returns a `String`.
 !
+! Changes:
+!   - 2026-12-11: renamed argument `name` to `code`, easifem/base#1022
+!
 ! Returns:
 !   ans : String - name of the norm type
 !
@@ -375,8 +424,8 @@ END INTERFACE
 ! See also: [[NormType_ToChar]], [[NormType_ToInt]]
 
 INTERFACE
-  MODULE FUNCTION NormType_ToString(name, isUpper) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: name
+  MODULE FUNCTION NormType_ToString(code, isUpper) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: code
     !! `TypeConvergenceOpt%normL1`, `%normL2` or `%normInfinity`
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
     !! if true, "Infinity" becomes "INFINITY"; default false

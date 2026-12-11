@@ -1,6 +1,6 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-26
-! summary: ConvergenceType_ToChar(name, isUpper)
+! summary: ConvergenceType_ToChar(code, isUpper)
 
 PROGRAM main
 USE BaseType, ONLY: math => TypeMathOpt
