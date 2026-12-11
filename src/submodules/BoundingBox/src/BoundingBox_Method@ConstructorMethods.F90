@@ -53,6 +53,14 @@ END PROCEDURE Initiate_2
 MODULE PROCEDURE Initiate_3
 INTEGER(I4B) :: ii, tsize
 tsize = SIZE(anotherobj)
+
+#ifdef DEBUG_VER
+IF (SIZE(obj) .LT. tsize) THEN
+  ERROR STOP "BoundingBox_Method@ConstructorMethods.F90:Initiate_3: "// &
+    "SIZE(obj) is less than SIZE(anotherobj)"
+END IF
+#endif
+
 DO ii = 1, tsize
   obj(ii) = anotherobj(ii)
 END DO
@@ -110,6 +118,19 @@ INTEGER(I4B) :: nsd
 
 lim = 0.0_DFP
 nsd = SIZE(xij, 1)
+
+#ifdef DEBUG_VER
+IF (nsd .LT. 1 .OR. nsd .GT. 3) THEN
+  ERROR STOP "BoundingBox_Method@ConstructorMethods.F90:Constructor3: "// &
+    "SIZE(xij, 1) must be 1, 2 or 3"
+END IF
+#endif
+
+! MINVAL and MAXVAL of no points are HUGE and -HUGE
+IF (SIZE(xij, 2) .EQ. 0) THEN
+  CALL Initiate(obj=ans, nsd=nsd, lim=lim)
+  RETURN
+END IF
 
 SELECT CASE (nsd)
 CASE (1)

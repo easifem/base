@@ -199,6 +199,13 @@ END PROCEDURE get_Center
 MODULE PROCEDURE is_Inside
 INTEGER(I4B) :: ii
 
+#ifdef DEBUG_VER
+IF (SIZE(val) .GT. 3) THEN
+  ERROR STOP "BoundingBox_Method@GetMethods.F90:is_Inside: "// &
+    "SIZE(val) is greater than 3"
+END IF
+#endif
+
 ans = .FALSE.
 DO ii = 1, SIZE(val)
   ans = xyz(val(ii), obj%box(1, ii), obj%box(2, ii))

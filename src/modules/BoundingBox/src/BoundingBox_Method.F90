@@ -159,9 +159,12 @@ END INTERFACE Copy
 ! It also works as the assignment `obj = Anotherobj` and as `Copy`.
 !
 ! @warning
-! The routine does not check sizes. `obj` must have at least
-! `SIZE(Anotherobj)` entries.
+! `obj` must have at least `SIZE(Anotherobj)` entries. A debug build stops
+! with an error if it has fewer. A release build does not check this.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-11: Debug builds check the size of `obj`
 !
 ! Examples
 !
@@ -278,14 +281,22 @@ END INTERFACE BoundingBox
 !
 ! The spatial dimension `nsd` is `SIZE(xij, 1)`.
 ! Directions beyond `nsd` have zero limits.
+! If `xij` has no points, all limits are zero and the box is empty.
 !
 ! @note
-! `nsd` must be 1, 2 or 3. For a larger value, all limits stay zero.
+! `nsd` must be 1, 2 or 3. For any other value, a debug build stops with
+! an error. In a release build, all limits stay zero.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Returns an empty box for no points, and debug builds
+!     check `nsd`
 !
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/BoundingBox_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/BoundingBox_test_2.F90)
+!   with no points
 !
 ! See also: [[BoundingBox_Method:Initiate]]
 
@@ -1141,9 +1152,12 @@ END INTERFACE Center
 ! approximate, so points on the boundary are inside.
 !
 ! @warning
-! `SIZE(Val)` must be at most 3. The function does not check this.
-! A larger size reads outside the data of the box.
+! `SIZE(Val)` must be at most 3. A debug build stops with an error if it
+! is larger. A release build then reads outside the data of the box.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-11: Debug builds check `SIZE(Val)`
 !
 ! Returns:
 !   Ans : LOGICAL(LGT) - `.TRUE.` if the point is inside the box
