@@ -34,25 +34,24 @@ PUBLIC :: Arange
 ! Returns a vector of `REAL64` values that starts at `istart` and
 ! grows by `increment`. The default `increment` is 1.0.
 !
-! The last value is the one nearest to `iend`. It can be up to half an
-! increment beyond `iend`. For example, `Arange(0.0, 2.6, 1.0)` returns
-! 0, 1, 2 and 3.
+! The vector includes `iend` when the increment reaches it, apart from
+! round-off. Otherwise it stops before `iend`. For example,
+! `Arange(0.0, 2.6, 1.0)` returns 0, 1 and 2.
 !
 ! If `increment` points away from `iend`, the result is empty.
-!
-! @warning
-! If `istart` is on the wrong side of `iend` by at most half an
-! increment, the result holds `istart` instead of being empty. For
-! example, `Arange(1.0, 0.75)` returns 1.
-! @endwarning
 !
 ! @note
 ! `increment` must not be zero.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: the values do not go past `iend`
+!
 ! Examples
 !
 ! - [test 3](|base|Utility/examples/Arange_test_3.F90)
+! - [test 6](|base|Utility/examples/Arange_test_6.F90)
+!   values do not go past `iend`
 !
 ! See also: [[Arange_Real32]], [[Arange_Int32]]
 
@@ -61,7 +60,7 @@ INTERFACE Arange
     REAL(REAL64), INTENT(IN) :: istart
     !! first value of the vector
     REAL(REAL64), INTENT(IN) :: iend
-    !! value near which the vector stops
+    !! value at which the vector stops
     REAL(REAL64), INTENT(IN), OPTIONAL :: increment
     !! step between two values; default 1.0
     REAL(REAL64), DIMENSION(:), ALLOCATABLE :: ans
@@ -80,25 +79,24 @@ END INTERFACE Arange
 ! Returns a vector of `REAL32` values that starts at `istart` and
 ! grows by `increment`. The default `increment` is 1.0.
 !
-! The last value is the one nearest to `iend`. It can be up to half an
-! increment beyond `iend`. For example, `Arange(0.0, 2.6, 1.0)` returns
-! 0, 1, 2 and 3.
+! The vector includes `iend` when the increment reaches it, apart from
+! round-off. Otherwise it stops before `iend`. For example,
+! `Arange(0.0, 2.6, 1.0)` returns 0, 1 and 2.
 !
 ! If `increment` points away from `iend`, the result is empty.
-!
-! @warning
-! If `istart` is on the wrong side of `iend` by at most half an
-! increment, the result holds `istart` instead of being empty. For
-! example, `Arange(1.0, 0.75)` returns 1.
-! @endwarning
 !
 ! @note
 ! `increment` must not be zero.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: the values do not go past `iend`
+!
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/Arange_test_1.F90)
+! - [test 6](|base|Utility/examples/Arange_test_6.F90)
+!   values do not go past `iend`
 !
 ! See also: [[Arange_Real64]], [[Arange_Int32]]
 
@@ -107,7 +105,7 @@ INTERFACE Arange
     REAL(REAL32), INTENT(IN) :: istart
     !! first value of the vector
     REAL(REAL32), INTENT(IN) :: iend
-    !! value near which the vector stops
+    !! value at which the vector stops
     REAL(REAL32), INTENT(IN), OPTIONAL :: increment
     !! step between two values; default 1.0
     REAL(REAL32), DIMENSION(:), ALLOCATABLE :: ans

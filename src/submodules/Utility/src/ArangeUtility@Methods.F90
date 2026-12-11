@@ -108,12 +108,18 @@ END PROCEDURE arange_Int64
 MODULE PROCEDURE arange_real64
 ! internal var
 REAL(REAL64) :: incr
+REAL(REAL64) :: x
+REAL(REAL64) :: tol
 INTEGER(I4B) :: i
 INTEGER(I4B) :: n
   !!
 incr = INPUT(Default=1.0_REAL64, Option=increment)
   !!
-n = (iend - istart + 0.5_REAL64 * incr) / incr + 1
+! tol is the round-off error of x
+x = (iend - istart) / incr
+tol = 4.0_REAL64 * EPSILON(x) * MAX(ABS(istart), ABS(iend)) / ABS(incr)
+tol = MIN(tol, 0.5_REAL64)
+n = FLOOR(MAX(x + tol, -1.0_REAL64)) + 1
 ALLOCATE (Ans(n))
 DO CONCURRENT(i=1:n)
   Ans(i) = istart + (i - 1) * incr
@@ -127,12 +133,18 @@ END PROCEDURE arange_real64
 MODULE PROCEDURE arange_real32
 ! internal var
 REAL(REAL32) :: incr
+REAL(REAL32) :: x
+REAL(REAL32) :: tol
 INTEGER(I4B) :: i
 INTEGER(I4B) :: n
   !!
 incr = INPUT(Default=1.0_REAL32, Option=increment)
   !!
-n = (iend - istart + 0.5_REAL32 * incr) / incr + 1
+! tol is the round-off error of x
+x = (iend - istart) / incr
+tol = 4.0_REAL32 * EPSILON(x) * MAX(ABS(istart), ABS(iend)) / ABS(incr)
+tol = MIN(tol, 0.5_REAL32)
+n = FLOOR(MAX(x + tol, -1.0_REAL32)) + 1
 ALLOCATE (Ans(n))
 DO CONCURRENT(i=1:n)
   Ans(i) = istart + (i - 1) * incr
