@@ -336,13 +336,16 @@ END INTERFACE
 ! scales with `mat`, so the routine also works for very small entries.
 !
 ! @note
-! The routine does not check convergence after sweep `maxIter`. It then
-! returns the current result without sorting the eigenvalues. Most
-! matrices need fewer than 10 sweeps, so `maxIter = 50` is safe.
+! The routine does at most `maxIter` sweeps. If it has not converged by
+! then, it returns the current result, sorted as usual. The argument
+! `info` tells whether the routine converged. Most matrices need fewer
+! than 10 sweeps, so `maxIter = 50` is safe.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-12: The tolerance is relative to the entries of `mat`.
+!   - 2026-12-12: The eigenvalues are always sorted. Added the optional
+!     argument `info`.
 !
 ! Formula:
 !   Let $\Lambda = \mathrm{diag}(\lambda_1, \ldots, \lambda_n)$ with
@@ -364,12 +367,14 @@ END INTERFACE
 ! - [test 3](|base|Utility/examples/GetSymEigenJacobi_test_3.F90)
 ! - [test 4](|base|Utility/examples/GetSymEigenJacobi_test_4.F90)
 !   with small entries
+! - [test 5](|base|Utility/examples/GetSymEigenJacobi_test_5.F90)
+!   with `info`
 !
 ! See also: [[SymEigenValues]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetSymEigenJacobi(mat, eigenValues, eigenVectors, &
-                                           maxIter)
+                                           maxIter, info)
     REAL(DFP), INTENT(IN) :: mat(:, :)
     !! symmetric matrix of shape (n, n), not changed
     REAL(DFP), INTENT(INOUT) :: eigenValues(:)
@@ -378,6 +383,8 @@ INTERFACE
     !! eigenvectors stored in columns, shape (n, n)
     INTEGER(I4B), INTENT(IN) :: maxIter
     !! maximum number of sweeps
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 if the routine converged, otherwise 1
   END SUBROUTINE GetSymEigenJacobi
 END INTERFACE
 

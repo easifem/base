@@ -193,7 +193,7 @@ END PROCEDURE GetSymEigenValues
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetSymEigenJacobi
-INTEGER(I4B) :: i, ip, iq, n, ii, jj, tRot
+INTEGER(I4B) :: i, ip, iq, n, tRot
 REAL(DFP) :: c, g, h, s, sm, t, tau, theta, tol, tresh
 REAL(DFP), DIMENSION(SIZE(EigenValues)) :: b, z
 REAL(DFP), DIMENSION(SIZE(mat, 1), SIZE(mat, 2)) :: tempMat
@@ -218,25 +218,11 @@ tRot = 0
 sm = SUM(ABS(tempMat), mask=upper_triangle(n, n))
 tol = EPSILON(1.0_DFP) * (SUM(ABS(b)) + 2.0_DFP * sm)
 
-DO i = 1, MaxIter
+sweep_loop: DO i = 1, MaxIter
 
   ! SUM off-diagonal elements.
   sm = SUM(ABS(tempMat), mask=upper_triangle(n, n))
-  IF (sm .LE. tol) THEN
-
-    ! Restore the upper diagonal  part
-    DO jj = 1, n
-      DO ii = 1, jj - 1
-        tempMat(ii, jj) = tempMat(jj, ii)
-      END DO
-    END DO
-
-    ! Sort the Eigen vector and Eigen values in decreasing order
-    CALL SortEigenValues(EigenValues=EigenValues, &
-                         EigenVectors=EigenVectors)
-    RETURN
-
-  END IF
+  IF (sm .LE. tol) EXIT sweep_loop
 
   ! The normal return, which relies on quadratic convergence
   ! to machine underflow.
@@ -292,7 +278,17 @@ DO i = 1, MaxIter
   ! Update d with the SUM of tapq, and reinitialize z.
   EigenValues(:) = b(:)
   z(:) = 0.0_DFP
-END DO
+END DO sweep_loop
+
+! Sort the Eigen vector and Eigen values in decreasing order
+CALL SortEigenValues(EigenValues=EigenValues, EigenVectors=EigenVectors)
+
+IF (PRESENT(info)) THEN
+  ! The last sweep can also give convergence, so sm is computed again.
+  sm = SUM(ABS(tempMat), mask=upper_triangle(n, n))
+  info = 1_I4B
+  IF (sm .LE. tol) info = 0_I4B
+END IF
 
 CONTAINS
 
