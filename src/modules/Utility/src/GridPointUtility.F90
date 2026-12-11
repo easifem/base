@@ -342,11 +342,8 @@ END INTERFACE MeshGrid
 ! The first index runs along the x direction. The second runs along the
 ! y direction. The third runs along the z direction.
 !
-! @warning
-! `MeshGrid3D_Real32` allocates `x`, `y` and `z` with the shape
-! `(ny, nx, nz)`, not `(nx, ny, nz)`. The result is wrong unless
-! `nx = ny`. Use the `REAL64` version for now.
-! @endwarning
+! Changes:
+!   - 2026-12-12: The `REAL32` version returns the shape `(nx, ny, nz)`
 !
 ! Formula:
 !   $$x_{ijk} = \mathrm{xgv}_i, \qquad y_{ijk} = \mathrm{ygv}_j, \qquad
@@ -355,6 +352,8 @@ END INTERFACE MeshGrid
 ! Examples
 !
 ! - [test 2](|base|Utility/examples/MeshGrid_test_2.F90)
+! - [test 4](|base|Utility/examples/MeshGrid_test_4.F90)
+!   with `REAL32` arrays
 
 INTERFACE MeshGrid
   MODULE PURE SUBROUTINE MeshGrid3D_Real64(x, y, z, xgv, ygv, zgv)

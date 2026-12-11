@@ -230,9 +230,9 @@ INTEGER :: nx, ny, nz, i
 nx = SIZE(xgv)
 ny = SIZE(ygv)
 nz = SIZE(zgv)
-CALL Reallocate(x, ny, nx, nz)
-CALL Reallocate(y, ny, nx, nz)
-CALL Reallocate(z, ny, nx, nz)
+CALL Reallocate(x, nx, ny, nz)
+CALL Reallocate(y, nx, ny, nz)
+CALL Reallocate(z, nx, ny, nz)
 DO i = 1, nz
   x(:, :, i) = SPREAD(xgv, dim=2, ncopies=ny)
   y(:, :, i) = SPREAD(ygv, dim=1, ncopies=nx)
