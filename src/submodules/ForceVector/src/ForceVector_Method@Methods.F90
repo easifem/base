@@ -611,7 +611,7 @@ END PROCEDURE ForceVector_16
 MODULE PROCEDURE GravityForceVector_1
 REAL(DFP) :: cbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize), &
              realval, T(0), myvec(fevaropt%defaultMatrixSize)
-INTEGER(I4B) :: ips, cbar_i, cbar_j, nsd
+INTEGER(I4B) :: ips, cbar_i, cbar_j, nsd, tg
 LOGICAL(LGT) :: isadd0
 REAL(DFP) :: scale0
 
@@ -629,7 +629,10 @@ DO ips = 1, test%nips
     timeIndx=math%one_i, T=T, nnt=math%zero_i, scale=math%one, &
     addContribution=math%no, ans=cbar, nrow=cbar_i, ncol=cbar_j)
 
-  myvec(1:cbar_i) = MATMUL(cbar(1:cbar_i, 1:cbar_j), gravity(1:cbar_j))
+  ! Missing rows of c and missing entries of gravity count as zero
+  tg = MIN(cbar_j, SIZE(gravity))
+  myvec = math%zero
+  myvec(1:cbar_i) = MATMUL(cbar(1:cbar_i, 1:tg), gravity(1:tg))
 
   realval = test%js(ips) * test%ws(ips) * test%thickness(ips) &
     * scale0
