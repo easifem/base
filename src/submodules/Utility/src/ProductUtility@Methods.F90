@@ -37,6 +37,9 @@ sb = SHAPE(b)
 nrow = sa(1) * sb(1)
 ncol = sa(2) * sb(2)
 
+! Do not let NaN or Inf in the old ans reach the result
+IF (anscoeff .EQ. 0.0_DFP) ans(1:nrow, 1:ncol) = 0.0_DFP
+
 DO CONCURRENT(ii=1:sa(1), jj=1:sa(2), pp=1:sb(1), qq=1:sb(2))
   ans((ii - 1) * sb(1) + pp, (jj - 1) * sb(2) + qq) = &
     anscoeff * ans((ii - 1) * sb(1) + pp, (jj - 1) * sb(2) + qq) + &
@@ -57,6 +60,9 @@ sa = SIZE(a)
 sb = SIZE(b)
 
 tsize = sa * sb
+
+! Do not let NaN or Inf in the old ans reach the result
+IF (anscoeff .EQ. 0.0_DFP) ans(1:tsize) = 0.0_DFP
 
 DO CONCURRENT(ii=1:sa, jj=1:sb)
   ans((ii - 1) * sb + jj) = &
@@ -80,6 +86,9 @@ sb(2) = SIZE(d)
 
 nrow = sa(1) * sb(1)
 ncol = sa(2) * sb(2)
+
+! Do not let NaN or Inf in the old ans reach the result
+IF (anscoeff .EQ. 0.0_DFP) ans(1:nrow, 1:ncol) = 0.0_DFP
 
 DO CONCURRENT(ii=1:sa(1), jj=1:sa(2), pp=1:sb(1), qq=1:sb(2))
   ans((ii - 1) * sb(1) + pp, (jj - 1) * sb(2) + qq) = &
@@ -128,6 +137,10 @@ INTEGER(I4B) :: ii, jj
 
 nrow = SIZE(a)
 ncol = SIZE(b)
+
+! Do not let NaN or Inf in the old ans reach the result
+IF (anscoeff .EQ. 0.0_DFP) ans(1:nrow, 1:ncol) = 0.0_DFP
+
 ! DO CONCURRENT(ii=1:nrow, jj=1:ncol)
 !   ans(ii, jj) = anscoeff * ans(ii, jj) + scale * a(ii) * b(jj)
 ! END DO
@@ -148,6 +161,9 @@ INTEGER(I4B) :: ii, jj
 nrow = sizeA
 ncol = sizeB
 
+! Do not let NaN or Inf in the old ans reach the result
+IF (anscoeff .EQ. 0.0_DFP) ans(1:nrow, 1:ncol) = 0.0_DFP
+
 DO jj = 1, sizeB
   DO ii = 1, sizeA
     ans(ii, jj) = anscoeff * ans(ii, jj) + scale * a(ii) * b(jj)
@@ -164,6 +180,9 @@ INTEGER(I4B) :: ii, jj
 
 nrow = rowA
 ncol = rowB
+
+! Do not let NaN or Inf in the old ans reach the result
+IF (anscoeff .EQ. 0.0_DFP) ans(1:nrow, 1:ncol) = 0.0_DFP
 
 DO jj = 1, rowB
   DO ii = 1, rowA
@@ -184,6 +203,9 @@ IF (sym) THEN
   nrow = SIZE(a)
   ncol = SIZE(b)
   s = 0.5_DFP * scale
+
+  ! Do not let NaN or Inf in the old ans reach the result
+  IF (anscoeff .EQ. 0.0_DFP) ans(1:nrow, 1:ncol) = 0.0_DFP
 
   DO CONCURRENT(ii=1:nrow, jj=1:ncol)
     ans(ii, jj) = anscoeff * ans(ii, jj) + s * a(ii) * b(jj) + &
@@ -295,6 +317,9 @@ INTEGER(I4B) :: ii
 dim1 = SIZE(a, 1)
 dim2 = SIZE(a, 2)
 dim3 = SIZE(b)
+
+! Do not let NaN or Inf in the old ans reach the result
+IF (anscoeff .EQ. 0.0_DFP) ans(1:dim1, 1:dim2, 1:dim3) = 0.0_DFP
 
 DO ii = 1, dim3
   ans(1:dim1, 1:dim2, ii) = anscoeff * ans(1:dim1, 1:dim2, ii) + &

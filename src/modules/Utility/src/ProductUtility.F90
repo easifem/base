@@ -34,6 +34,13 @@
 !
 ! `OuterProd_` and `OTimesTilda` do not allocate. They write only the
 ! leading block of `ans`. They do not check that `ans` is large enough.
+!
+! If `anscoeff` is zero, `OuterProd_` and `OTimesTilda` do not use the old
+! values of `ans`. The old values may then be `NaN` or `Inf`.
+!
+! Changes:
+!   - 2026-12-12: With `anscoeff` zero, `NaN` and `Inf` in the old `ans` no
+!     longer reach the result
 
 MODULE ProductUtility
 USE GlobalData, ONLY: DFP
@@ -92,6 +99,8 @@ PUBLIC :: VectorProduct
 ! - [test 1](|base|Utility/examples/OTimesTilda_test_1.F90)
 ! - [test 4](|base|Utility/examples/OTimesTilda_test_4.F90)
 !   with positional arguments
+! - [test 5](|base|Utility/examples/OTimesTilda_test_5.F90)
+!   with `anscoeff` zero
 
 INTERFACE OTimesTilda
   MODULE PURE SUBROUTINE OTimesTilda1(a, b, anscoeff, scale, ans, nrow, ncol)
@@ -101,6 +110,7 @@ INTERFACE OTimesTilda
     !! space matrix
     REAL(DFP), INTENT(IN) :: anscoeff
     !! coefficient of the old `ans`
+    !! if zero, the old values of `ans` are not used
     REAL(DFP), INTENT(IN) :: scale
     !! coefficient of `kron(a, b)`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -158,6 +168,7 @@ INTERFACE OTimesTilda
     !! space vector
     REAL(DFP), INTENT(IN) :: anscoeff
     !! coefficient of the old `ans`
+    !! if zero, the old values of `ans` are not used
     REAL(DFP), INTENT(IN) :: scale
     !! coefficient of the product
     REAL(DFP), INTENT(INOUT) :: ans(:)
@@ -220,6 +231,7 @@ INTERFACE OTimesTilda
     !! vectors of the space matrix `OuterProd(c, d)`
     REAL(DFP), INTENT(IN) :: anscoeff
     !! coefficient of the old `ans`
+    !! if zero, the old values of `ans` are not used
     REAL(DFP), INTENT(IN) :: scale
     !! coefficient of the product
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -346,6 +358,8 @@ END INTERFACE OuterProd
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/OuterProd__test_1.F90)
+! - [test 12](|base|Utility/examples/OuterProd__test_12.F90)
+!   with `anscoeff` zero
 !
 ! See also: [[OuterProd_r1r1]]
 
@@ -356,6 +370,7 @@ INTERFACE OuterProd_
     !! first and second vector, their sizes give `nrow` and `ncol`
     REAL(DFP), INTENT(IN) :: anscoeff
     !! coefficient of the old `ans`
+    !! if zero, the old values of `ans` are not used
     REAL(DFP), INTENT(IN) :: scale
     !! coefficient of the outer product
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -408,6 +423,7 @@ INTERFACE OuterProd_
     !! number of entries of `a` and `b` to use
     REAL(DFP), INTENT(IN) :: anscoeff
     !! coefficient of the old `ans`
+    !! if zero, the old values of `ans` are not used
     REAL(DFP), INTENT(IN) :: scale
     !! coefficient of the outer product
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -462,6 +478,7 @@ INTERFACE OuterProd_
     !! The columns are `iColA` in `a` and `iColB` in `b`.
     REAL(DFP), INTENT(IN) :: anscoeff
     !! coefficient of the old `ans`
+    !! if zero, the old values of `ans` are not used
     REAL(DFP), INTENT(IN) :: scale
     !! coefficient of the outer product
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -566,6 +583,7 @@ INTERFACE OuterProd_
     !! if true, use the symmetric part of the product
     REAL(DFP), INTENT(IN) :: anscoeff
     !! coefficient of the old `ans`
+    !! if zero, the old values of `ans` are not used
     REAL(DFP), INTENT(IN) :: scale
     !! coefficient of the product
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -650,6 +668,7 @@ INTERFACE OuterProd_
     !! second operand, a matrix
     REAL(DFP), INTENT(IN) :: anscoeff
     !! multiplies the old value of `ans`
+    !! if it is zero, the old values of `ans` are not used
     REAL(DFP), INTENT(IN) :: scale
     !! multiplies the outer product
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
@@ -839,6 +858,7 @@ INTERFACE OuterProd_
     !! second operand, a vector
     REAL(DFP), INTENT(IN) :: anscoeff
     !! multiplies the old value of `ans`
+    !! if it is zero, the old values of `ans` are not used
     REAL(DFP), INTENT(IN) :: scale
     !! multiplies the outer product
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
@@ -932,6 +952,7 @@ INTERFACE OuterProd_
     !! second operand, a matrix
     REAL(DFP), INTENT(IN) :: anscoeff, scale
     !! `anscoeff` multiplies the old value of `ans`
+    !! if it is zero, the old values of `ans` are not used
     !! `scale` multiplies the outer product
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :)
     !! rank-4 array, updated in place
@@ -1304,6 +1325,7 @@ INTERFACE OuterProd_
     !! extents written in `ans`: `SIZE(a)`, `SIZE(b)` and `SIZE(c)`
     REAL(DFP), INTENT(IN) :: anscoeff, scale
     !! `anscoeff` multiplies the old `ans`; `scale` multiplies the product
+    !! if `anscoeff` is zero, the old values of `ans` are not used
   END SUBROUTINE OuterProd_r1r1r1_
 END INTERFACE OuterProd_
 
@@ -1387,6 +1409,7 @@ INTERFACE OuterProd_
     !! third operand, a matrix
     REAL(DFP), INTENT(IN) :: anscoeff, scale
     !! `anscoeff` multiplies the old `ans`; `scale` multiplies the product
+    !! if `anscoeff` is zero, the old values of `ans` are not used
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :)
     !! array to update, with `SIZE(ans, k)` at least `dimk`
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3, dim4
@@ -1776,6 +1799,7 @@ INTERFACE OuterProd_
     !! third operand, a vector
     REAL(DFP), INTENT(IN) :: anscoeff, scale
     !! `anscoeff` multiplies the old value of `ans`
+    !! if it is zero, the old values of `ans` are not used
     !! `scale` multiplies the outer product
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :)
     !! updated in place, `SIZE(ans, k)` is at least `dimk`
