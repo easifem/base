@@ -50,7 +50,7 @@ PURE SUBROUTINE CheckRankVarType(obj)
 
   SELECT CASE (obj%vartype)
   CASE (TypeFEVariableOpt%constant, TypeFEVariableOpt%space, &
-        TypeFEVariableOpt%spacetime)
+        TypeFEVariableOpt%time, TypeFEVariableOpt%spacetime)
     ! supported variable type
 
   CASE DEFAULT
@@ -72,13 +72,14 @@ CALL CheckRankVarType(obj=obj)
 
 timeIndx = 1
 
-! if val is a nodal variable then interpolate
+! without T, only the first time value of a time variable is used. The
+! routines for a constant variable read this value.
 SELECT CASE (obj%rank)
 
 CASE (TypeFEVariableOpt%scalar)
 
   SELECT CASE (obj%vartype)
-  CASE (TypeFEVariableOpt%constant)
+  CASE (TypeFEVariableOpt%constant, TypeFEVariableOpt%time)
     CALL FEVariableGetInterpolation_(obj=obj, rank=TypeFEVariableScalar, &
                                      vartype=TypeFEVariableConstant, &
                                      N=N, nns=nns, nips=nips, scale=scale, &
@@ -91,14 +92,13 @@ CASE (TypeFEVariableOpt%scalar)
                                      N=N, nns=nns, nips=nips, scale=scale, &
                                      addContribution=addContribution, &
                                      ans=ans, timeIndx=timeIndx)
-    ! CASE (TypeFEVariableOpt%time)
 
   END SELECT
 
 CASE (TypeFEVariableOpt%vector)
 
   SELECT CASE (obj%vartype)
-  CASE (TypeFEVariableOpt%constant)
+  CASE (TypeFEVariableOpt%constant, TypeFEVariableOpt%time)
     CALL FEVariableGetInterpolation_(obj=obj, rank=TypeFEVariableVector, &
                                      vartype=TypeFEVariableConstant, &
                                      N=N, nns=nns, nips=nips, scale=scale, &
@@ -111,14 +111,13 @@ CASE (TypeFEVariableOpt%vector)
                                      N=N, nns=nns, nips=nips, scale=scale, &
                                      addContribution=addContribution, &
                                      ans=ans, timeIndx=timeIndx)
-    ! CASE (TypeFEVariableOpt%time)
 
   END SELECT
 
 CASE (TypeFEVariableOpt%matrix)
 
   SELECT CASE (obj%vartype)
-  CASE (TypeFEVariableOpt%constant)
+  CASE (TypeFEVariableOpt%constant, TypeFEVariableOpt%time)
     CALL FEVariableGetInterpolation_(obj=obj, rank=TypeFEVariableMatrix, &
                                      vartype=TypeFEVariableConstant, &
                                      N=N, nns=nns, nips=nips, scale=scale, &
@@ -131,7 +130,6 @@ CASE (TypeFEVariableOpt%matrix)
                                      N=N, nns=nns, nips=nips, scale=scale, &
                                      addContribution=addContribution, &
                                      ans=ans, timeIndx=timeIndx)
-    ! CASE (TypeFEVariableOpt%time)
 
   END SELECT
 
@@ -166,7 +164,14 @@ CASE (TypeFEVariableOpt%scalar)
                                      N=N, nns=nns, nips=nips, scale=scale, &
                                      addContribution=addContribution, &
                                      ans=ans, timeIndx=timeIndx)
-    ! CASE (TypeFEVariableOpt%time)
+
+  CASE (TypeFEVariableOpt%time)
+    CALL FEVariableGetInterpolation_(obj=obj, rank=TypeFEVariableScalar, &
+                                     vartype=TypeFEVariableTime, &
+                                     N=N, nns=nns, nips=nips, &
+                                     T=T, nnt=nnt, scale=scale, &
+                                     addContribution=addContribution, &
+                                     ans=ans, timeIndx=timeIndx)
 
   CASE (TypeFEVariableOpt%spacetime)
     CALL FEVariableGetInterpolation_(obj=obj, rank=TypeFEVariableScalar, &
@@ -193,7 +198,14 @@ CASE (TypeFEVariableOpt%vector)
                                      N=N, nns=nns, nips=nips, scale=scale, &
                                      addContribution=addContribution, &
                                      ans=ans, timeIndx=timeIndx)
-    ! CASE (TypeFEVariableOpt%time)
+
+  CASE (TypeFEVariableOpt%time)
+    CALL FEVariableGetInterpolation_(obj=obj, rank=TypeFEVariableVector, &
+                                     vartype=TypeFEVariableTime, &
+                                     N=N, nns=nns, nips=nips, &
+                                     T=T, nnt=nnt, scale=scale, &
+                                     addContribution=addContribution, &
+                                     ans=ans, timeIndx=timeIndx)
 
   CASE (TypeFEVariableOpt%spacetime)
     CALL FEVariableGetInterpolation_(obj=obj, rank=TypeFEVariableVector, &
@@ -220,7 +232,14 @@ CASE (TypeFEVariableOpt%matrix)
                                      N=N, nns=nns, nips=nips, scale=scale, &
                                      addContribution=addContribution, &
                                      ans=ans, timeIndx=timeIndx)
-    ! CASE (TypeFEVariableOpt%time)
+
+  CASE (TypeFEVariableOpt%time)
+    CALL FEVariableGetInterpolation_(obj=obj, rank=TypeFEVariableMatrix, &
+                                     vartype=TypeFEVariableTime, &
+                                     N=N, nns=nns, nips=nips, &
+                                     T=T, nnt=nnt, scale=scale, &
+                                     addContribution=addContribution, &
+                                     ans=ans, timeIndx=timeIndx)
 
   CASE (TypeFEVariableOpt%spacetime)
     CALL FEVariableGetInterpolation_(obj=obj, rank=TypeFEVariableMatrix, &

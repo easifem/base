@@ -23,10 +23,11 @@
 !
 ! A variable defined on nodes uses the space shape functions `N`.
 ! A space-time variable also uses the time shape functions `T`.
+! A time variable uses only `T`.
 ! A variable defined on quadrature points needs no shape functions.
 ! The routine copies its values.
 !
-! Each variable type (constant, space, space-time) has three forms.
+! Each variable type (constant, space, time, space-time) has three forms.
 !
 ! - `_1` writes the values at all `nips` points into an array.
 ! - `_2` writes the values at all points into a `FEVariable_`, at the
@@ -34,7 +35,6 @@
 ! - `_3` returns the value at the single point `spaceIndx`.
 !
 ! The `ScalarGetInterpolation_3` form reads the variable type from `obj`.
-! It does not support time variables.
 
 MODULE FEVariable_ScalarInterpolationMethod
 USE BaseType, ONLY: FEVariable_, &
@@ -560,6 +560,182 @@ END INTERFACE GetInterpolation_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
+! date: 2026-12-11
+! summary: Interpolation of scalar, time, at all quadrature points
+!
+! Computes a time-varying scalar at the first `nips` space quadrature
+! points. It stores the values in `ans(1:nips)` and sets `tsize` to
+! `nips`. The value is the same at every space point.
+!
+! The result depends on where `obj` is defined.
+!
+! - On nodes, `ans(ips) = scale * SUM_a T(a) * obj(a)`.
+!   Here `a` runs over the `nnt` time nodes.
+! - On quadrature points, `ans(ips) = scale * obj(timeIndx)`.
+!   Then `T` is not used.
+!
+! If `addContribution` is true, the routine adds the values to `ans`.
+! Otherwise, it replaces `ans(1:nips)`.
+!
+! Examples
+!
+! - [test 11](|base|FEVariable/examples/GetInterpolation__test_11.F90)
+
+INTERFACE GetInterpolation_
+  MODULE PURE SUBROUTINE ScalarTimeGetInterpolation_1( &
+    obj, rank, vartype, N, nns, nips, T, nnt, scale, addContribution, ans, &
+    tsize, timeIndx)
+    CLASS(FEVariable_), INTENT(IN) :: obj
+    !! finite element variable to interpolate
+    TYPE(FEVariableScalar_), INTENT(IN) :: rank
+    !! TypeFEVariableScalar
+    TYPE(FEVariableTime_), INTENT(IN) :: vartype
+    !! TypeFEVariableTime
+    REAL(DFP), INTENT(IN) :: N(:, :)
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: nns
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: nips
+    !! number of quadrature points to fill
+    REAL(DFP), INTENT(IN) :: T(:)
+    !! time shape functions at the time quadrature point, T(a)
+    INTEGER(I4B), INTENT(IN) :: nnt
+    !! number of time nodes, bound for T
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! interpolated values, SIZE(ans) >= nips
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor applied to the interpolated value
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, adds the interpolated values to `ans`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values written in `ans`
+    INTEGER(I4B), INTENT(IN) :: timeIndx
+    !! time quadrature point index, used only if `obj` is on quadrature points
+  END SUBROUTINE ScalarTimeGetInterpolation_1
+END INTERFACE GetInterpolation_
+
+!----------------------------------------------------------------------------
+!                                      GetInterpolation_@InterpolationMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-11
+! summary: Interpolation of scalar, time, into a FEVariable
+!
+! Computes a time-varying scalar as [[ScalarTimeGetInterpolation_1]] does.
+! It stores the values in the first `nips` entries of the time slice
+! `timeIndx` of `ans%val`.
+! This slice starts after `(timeIndx - 1) * ans%s(1)` values.
+!
+! If `addContribution` is true, the routine adds the values to the slice.
+! Otherwise, it replaces these `nips` values.
+!
+! @note
+! `ans` must be a quadrature variable of the right shape.
+! The routine does not change `ans%s`, `ans%len` or other components.
+! @endnote
+!
+! Examples
+!
+! - [test 11](|base|FEVariable/examples/GetInterpolation__test_11.F90)
+!
+! See also: [[ScalarTimeGetInterpolation_1]]
+
+INTERFACE GetInterpolation_
+  MODULE PURE SUBROUTINE ScalarTimeGetInterpolation_2( &
+    obj, rank, vartype, N, nns, nips, T, nnt, scale, addContribution, &
+    timeIndx, ans)
+    CLASS(FEVariable_), INTENT(IN) :: obj
+    !! finite element variable to interpolate
+    TYPE(FEVariableScalar_), INTENT(IN) :: rank
+    !! TypeFEVariableScalar
+    TYPE(FEVariableTime_), INTENT(IN) :: vartype
+    !! TypeFEVariableTime
+    REAL(DFP), INTENT(IN) :: N(:, :)
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: nns
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: nips
+    !! number of quadrature points to fill
+    REAL(DFP), INTENT(IN) :: T(:)
+    !! time shape functions at the time quadrature point, T(a)
+    INTEGER(I4B), INTENT(IN) :: nnt
+    !! number of time nodes, bound for T
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor applied to the interpolated value
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, adds the interpolated values to `ans`
+    INTEGER(I4B), INTENT(IN) :: timeIndx
+    !! time quadrature point index
+    TYPE(FEVariable_), INTENT(INOUT) :: ans
+    !! quadrature variable, the routine writes to the slice `timeIndx`
+  END SUBROUTINE ScalarTimeGetInterpolation_2
+END INTERFACE GetInterpolation_
+
+!----------------------------------------------------------------------------
+!                                      GetInterpolation_@InterpolationMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-11
+! summary: Interpolation of scalar, time, at one quadrature point
+!
+! Computes a time-varying scalar at one quadrature point.
+! It stores the value in `ans`. The value is the same at every space
+! point, so `N`, `nns` and `spaceIndx` are not used.
+!
+! The result depends on where `obj` is defined.
+!
+! - On nodes, `ans = scale * SUM_a T(a) * obj(a)`.
+!   Here `a` runs over the `nnt` time nodes.
+! - On quadrature points, `ans = scale * obj(timeIndx)`.
+!   Then `T` is not used.
+!
+! If `addContribution` is true, the routine adds the value to `ans`.
+! Otherwise, it sets `ans` to zero first.
+!
+! Examples
+!
+! - [test 11](|base|FEVariable/examples/GetInterpolation__test_11.F90)
+!
+! See also: [[ScalarTimeGetInterpolation_1]]
+
+INTERFACE GetInterpolation_
+  MODULE PURE SUBROUTINE ScalarTimeGetInterpolation_3( &
+    obj, rank, vartype, N, nns, spaceIndx, timeIndx, T, nnt, scale, &
+    addContribution, ans)
+    CLASS(FEVariable_), INTENT(IN) :: obj
+    !! finite element variable to interpolate
+    TYPE(FEVariableScalar_), INTENT(IN) :: rank
+    !! TypeFEVariableScalar
+    TYPE(FEVariableTime_), INTENT(IN) :: vartype
+    !! TypeFEVariableTime
+    REAL(DFP), INTENT(IN) :: N(:, :)
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: nns
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: spaceIndx
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: timeIndx
+    !! time quadrature point index, used only if `obj` is on quadrature points
+    REAL(DFP), INTENT(IN) :: T(:)
+    !! time shape functions at the time quadrature point, T(a)
+    INTEGER(I4B), INTENT(IN) :: nnt
+    !! number of time nodes, bound for T
+    REAL(DFP), INTENT(INOUT) :: ans
+    !! interpolated value
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor applied to the interpolated value
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, adds the interpolated value to `ans`
+  END SUBROUTINE ScalarTimeGetInterpolation_3
+END INTERFACE GetInterpolation_
+
+!----------------------------------------------------------------------------
+!                                      GetInterpolation_@InterpolationMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
 ! date: 2025-08-29
 ! summary: Interpolation of scalar at one point, any variable type
 !
@@ -569,24 +745,27 @@ END INTERFACE GetInterpolation_
 !
 ! 1. A constant variable gives `ans = scale * obj%val(1)`.
 ! 2. A space variable uses `spaceIndx` and `N`.
-! 3. A space-time variable uses `spaceIndx`, `timeIndx`, `N` and `T`.
+! 3. A time variable uses `timeIndx` and `T`.
+! 4. A space-time variable uses `spaceIndx`, `timeIndx`, `N` and `T`.
 !
 ! If `addContribution` is false, the routine sets `ans` to zero first.
 !
 ! @note
-! A time variable is not supported. A debug build stops with an error. A
-! release build leaves `ans` unchanged.
+! An unknown variable type stops a debug build with an error. A release
+! build leaves `ans` unchanged.
 ! @endnote
 !
 ! Changes:
-!   - 2026-12-11: an unsupported variable type stops a debug build
+!   - 2026-12-11: an unknown variable type stops a debug build
+!   - 2026-12-11: the routine supports time variables
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/GetInterpolation__test_1.F90)
+! - [test 11](|base|FEVariable/examples/GetInterpolation__test_11.F90)
 !
 ! See also: [[ScalarSpaceGetInterpolation_3]],
-! [[ScalarSpaceTimeGetInterpolation_3]]
+! [[ScalarTimeGetInterpolation_3]], [[ScalarSpaceTimeGetInterpolation_3]]
 
 INTERFACE GetInterpolation_
   MODULE PURE SUBROUTINE ScalarGetInterpolation_3( &

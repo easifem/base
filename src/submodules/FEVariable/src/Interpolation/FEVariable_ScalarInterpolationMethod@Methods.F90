@@ -311,6 +311,67 @@ END PROCEDURE ScalarSpaceTimeGetInterpolation_3
 !                                                          GetInterpolation_
 !----------------------------------------------------------------------------
 
+MODULE PROCEDURE ScalarTimeGetInterpolation_1
+INTEGER(I4B) :: ips
+
+tsize = nips
+
+! the value is the same at every space point
+DO ips = 1, nips
+  CALL GetInterpolation_( &
+    obj=obj, rank=rank, vartype=vartype, N=N, nns=nns, spaceIndx=ips, &
+    timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
+    addContribution=addContribution, ans=ans(ips))
+END DO
+END PROCEDURE ScalarTimeGetInterpolation_1
+
+!----------------------------------------------------------------------------
+!                                                          GetInterpolation_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE ScalarTimeGetInterpolation_2
+INTEGER(I4B) :: ips, ansStart
+
+ansStart = (timeIndx - 1) * ans%s(1)
+
+! the value is the same at every space point
+DO ips = 1, nips
+  CALL GetInterpolation_( &
+    obj=obj, rank=rank, vartype=vartype, N=N, nns=nns, spaceIndx=ips, &
+    timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
+    addContribution=addContribution, ans=ans%val(ansStart + ips))
+END DO
+END PROCEDURE ScalarTimeGetInterpolation_2
+
+!----------------------------------------------------------------------------
+!                                                          GetInterpolation_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE ScalarTimeGetInterpolation_3
+INTEGER(I4B) :: aa
+
+IF (.NOT. addContribution) ans = 0.0_DFP
+
+SELECT CASE (obj%defineon)
+
+CASE (TypeFEVariableOpt%nodal)
+  DO aa = 1, nnt
+    ans = ans + scale * T(aa) * obj%val(aa)
+  END DO
+
+CASE (TypeFEVariableOpt%quadrature)
+  ans = ans + scale * obj%val(timeIndx)
+
+CASE DEFAULT
+  ! obj has no values to interpolate
+
+END SELECT
+END PROCEDURE ScalarTimeGetInterpolation_3
+
+!----------------------------------------------------------------------------
+!                                                          GetInterpolation_
+!----------------------------------------------------------------------------
+
 MODULE PROCEDURE ScalarGetInterpolation_3
 INTEGER(I4B) :: vartype
 
@@ -327,6 +388,12 @@ CASE (TypeFEVariableOpt%space)
   CALL GetInterpolation_( &
     obj=obj, rank=rank, vartype=TypeFEVariableSpace, N=N, nns=nns, &
     spaceIndx=spaceIndx, timeIndx=timeIndx, scale=scale, &
+    addContribution=addContribution, ans=ans)
+
+CASE (TypeFEVariableOpt%time)
+  CALL GetInterpolation_( &
+    obj=obj, rank=rank, vartype=TypeFEVariableTime, N=N, nns=nns, &
+    spaceIndx=spaceIndx, timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
     addContribution=addContribution, ans=ans)
 
 CASE (TypeFEVariableOpt%spacetime)

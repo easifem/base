@@ -23,17 +23,17 @@
 !
 ! For a nodal variable, it uses the space shape functions `N`.
 ! For a space-time variable, it also uses the time shape functions `T`.
+! For a time variable, it uses only `T`.
 ! For a quadrature variable, it copies the values.
 !
-! Each variable type has three forms. The types are constant, space and
-! space-time.
+! Each variable type has three forms. The types are constant, space, time
+! and space-time.
 !
 ! - `_1`: values at all `nips` points in an array
 ! - `_2`: values at all points in a `FEVariable_`, at `timeIndx`
 ! - `_3`: value at the single point `spaceIndx`
 !
 ! `MatrixGetInterpolation_3` picks the variable type from `obj`.
-! Time variables are not supported.
 
 MODULE FEVariable_MatrixInterpolationMethod
 USE BaseType, ONLY: FEVariable_, &
@@ -664,6 +664,207 @@ END INTERFACE GetInterpolation_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
+! date: 2026-12-11
+! summary: Interpolation of matrix, time, at all quadrature points
+!
+! Interpolates a matrix that varies in time at every space quadrature
+! point. The matrix is the same at every space point.
+! The result goes to `ans(1:dim1, 1:dim2, 1:nips)`.
+! The routine returns `dim1`, `dim2` and `dim3 = nips`.
+!
+! The result depends on whether `obj` holds nodal or quadrature values.
+!
+! - If `obj` is nodal, the routine uses the time shape functions `T`.
+!   It ignores `timeIndx`.
+! - If `obj` holds quadrature values, the routine copies the
+!   values of the time point `timeIndx`. It ignores `T` and `nnt`.
+!
+! If `addContribution` is false, it clears that part of `ans` first.
+! Otherwise it adds to the values already in `ans`.
+!
+! Formula:
+!   For a nodal `obj`
+!   $$ ans(:, :, ips) = scale \sum_{a=1}^{nnt} T(a)\, obj(:, :, a) $$
+!   For a quadrature `obj`
+!   $$ ans(:, :, ips) = scale\, obj(:, :, timeIndx) $$
+!
+! Examples
+!
+! - [test 11](|base|FEVariable/examples/GetInterpolation__test_11.F90)
+!
+! See also: [[MatrixTimeGetInterpolation_2]],
+! [[MatrixTimeGetInterpolation_3]]
+
+INTERFACE GetInterpolation_
+  MODULE PURE SUBROUTINE MatrixTimeGetInterpolation_1( &
+    obj, rank, vartype, N, nns, nips, T, nnt, scale, addContribution, ans, &
+    dim1, dim2, dim3, timeIndx)
+    CLASS(FEVariable_), INTENT(IN) :: obj
+    !! finite element variable to interpolate
+    TYPE(FEVariableMatrix_), INTENT(IN) :: rank
+    !! TypeFEVariableMatrix
+    TYPE(FEVariableTime_), INTENT(IN) :: vartype
+    !! TypeFEVariableTime
+    REAL(DFP), INTENT(IN) :: N(:, :)
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: nns
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: nips
+    !! number of quadrature points to fill
+    REAL(DFP), INTENT(IN) :: T(:)
+    !! time shape functions at the time quadrature point, T(a)
+    INTEGER(I4B), INTENT(IN) :: nnt
+    !! number of time nodes, bound for T
+    REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
+    !! interpolated values, SHAPE(ans) >= [nrow, ncol, nips]
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor applied to the interpolated value
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, adds the interpolated value to ans
+    INTEGER(I4B), INTENT(OUT) :: dim1
+    !! size of dim1 written in ans
+    INTEGER(I4B), INTENT(OUT) :: dim2
+    !! size of dim2 written in ans
+    INTEGER(I4B), INTENT(OUT) :: dim3
+    !! size of dim3 written in ans
+    INTEGER(I4B), INTENT(IN) :: timeIndx
+    !! time quadrature point index
+  END SUBROUTINE MatrixTimeGetInterpolation_1
+END INTERFACE GetInterpolation_
+
+!----------------------------------------------------------------------------
+!                                      GetInterpolation_@InterpolationMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-11
+! summary: Interpolation of matrix, time, into a FEVariable
+!
+! Interpolates a matrix that varies in time, as
+! [[MatrixTimeGetInterpolation_1]] does.
+! The result goes to the first `nips` points of the time slice `timeIndx`
+! of `ans%val`.
+!
+! `ans` must be a quadrature `FEVariable_` that already has its shape.
+! The routine changes only the values of the slice `timeIndx`.
+! It leaves `ans%s`, `ans%len` and the other components as they are.
+!
+! If `addContribution` is false, it clears these values first.
+! Otherwise it adds to the values already in the slice.
+!
+! Examples
+!
+! - [test 11](|base|FEVariable/examples/GetInterpolation__test_11.F90)
+!
+! See also: [[MatrixTimeGetInterpolation_1]]
+
+INTERFACE GetInterpolation_
+  MODULE PURE SUBROUTINE MatrixTimeGetInterpolation_2( &
+    obj, rank, vartype, N, nns, nips, T, nnt, scale, addContribution, &
+    timeIndx, ans)
+    CLASS(FEVariable_), INTENT(IN) :: obj
+    !! finite element variable to interpolate
+    TYPE(FEVariableMatrix_), INTENT(IN) :: rank
+    !! TypeFEVariableMatrix
+    TYPE(FEVariableTime_), INTENT(IN) :: vartype
+    !! TypeFEVariableTime
+    REAL(DFP), INTENT(IN) :: N(:, :)
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: nns
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: nips
+    !! number of quadrature points to fill
+    REAL(DFP), INTENT(IN) :: T(:)
+    !! time shape functions at the time quadrature point, T(a)
+    INTEGER(I4B), INTENT(IN) :: nnt
+    !! number of time nodes, bound for T
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor applied to the interpolated value
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, adds the interpolated value to ans
+    INTEGER(I4B), INTENT(IN) :: timeIndx
+    !! time quadrature point index
+    TYPE(FEVariable_), INTENT(INOUT) :: ans
+    !! quadrature variable, the routine writes the slice `timeIndx`
+  END SUBROUTINE MatrixTimeGetInterpolation_2
+END INTERFACE GetInterpolation_
+
+!----------------------------------------------------------------------------
+!                                      GetInterpolation_@InterpolationMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-11
+! summary: Interpolation of matrix, time, at one quadrature point
+!
+! Interpolates a matrix that varies in time at one quadrature point.
+! The matrix is the same at every space point, so the routine ignores
+! `N`, `nns` and `spaceIndx`.
+! The result goes to `ans(1:nrow, 1:ncol)`.
+! The routine returns `nrow` and `ncol`.
+!
+! The result depends on whether `obj` holds nodal or quadrature values.
+!
+! - If `obj` is nodal, the routine uses the time shape functions `T`.
+!   It ignores `timeIndx`.
+! - If `obj` holds quadrature values, the routine copies the
+!   values of the time point `timeIndx`. It ignores `T` and `nnt`.
+!
+! If `addContribution` is false, it clears that part of `ans` first.
+! Otherwise it adds to the values already in `ans`.
+!
+! Formula:
+!   For a nodal `obj`
+!   $$ ans = scale \sum_{a=1}^{nnt} T(a)\, obj(:, :, a) $$
+!   For a quadrature `obj`
+!   $$ ans = scale\, obj(:, :, timeIndx) $$
+!
+! Examples
+!
+! - [test 11](|base|FEVariable/examples/GetInterpolation__test_11.F90)
+!
+! See also: [[MatrixTimeGetInterpolation_1]]
+
+INTERFACE GetInterpolation_
+  MODULE PURE SUBROUTINE MatrixTimeGetInterpolation_3( &
+    obj, rank, vartype, N, nns, spaceIndx, timeIndx, T, nnt, scale, &
+    addContribution, ans, nrow, ncol)
+    CLASS(FEVariable_), INTENT(IN) :: obj
+    !! finite element variable to interpolate
+    TYPE(FEVariableMatrix_), INTENT(IN) :: rank
+    !! TypeFEVariableMatrix
+    TYPE(FEVariableTime_), INTENT(IN) :: vartype
+    !! TypeFEVariableTime
+    REAL(DFP), INTENT(IN) :: N(:, :)
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: nns
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: spaceIndx
+    !! not used
+    INTEGER(I4B), INTENT(IN) :: timeIndx
+    !! time quadrature point index
+    REAL(DFP), INTENT(IN) :: T(:)
+    !! time shape functions at the time quadrature point, T(a)
+    INTEGER(I4B), INTENT(IN) :: nnt
+    !! number of time nodes, bound for T
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! interpolated value, SHAPE(ans) >= [nrow, ncol]
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor applied to the interpolated value
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, adds the interpolated value to ans
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written in ans
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written in ans
+  END SUBROUTINE MatrixTimeGetInterpolation_3
+END INTERFACE GetInterpolation_
+
+!----------------------------------------------------------------------------
+!                                      GetInterpolation_@InterpolationMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
 ! date: 2025-08-29
 ! summary: Interpolation of matrix at one point, any variable type
 !
@@ -675,21 +876,24 @@ END INTERFACE GetInterpolation_
 !
 ! 1. A constant `obj` follows [[MatrixConstantGetInterpolation_3]].
 ! 2. A space `obj` follows [[MatrixSpaceGetInterpolation_3]].
-! 3. A space-time `obj` follows [[MatrixSpaceTimeGetInterpolation_3]].
+! 3. A time `obj` follows [[MatrixTimeGetInterpolation_3]].
+! 4. A space-time `obj` follows [[MatrixSpaceTimeGetInterpolation_3]].
 !
 ! @note
-! A time variable is not supported. A debug build stops with an error. A
-! release build leaves `ans` unchanged and sets `nrow` and `ncol` to 0.
+! An unknown variable type stops a debug build with an error. A release
+! build leaves `ans` unchanged and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
 ! Changes:
-!   - 2026-12-11: an unsupported variable type stops a debug build, or
+!   - 2026-12-11: an unknown variable type stops a debug build, or
 !     gives `nrow = 0` and `ncol = 0`
+!   - 2026-12-11: the routine supports time variables
 !
 ! Examples
 !
 ! - [test 3](|base|FEVariable/examples/GetInterpolation__test_3.F90)
 ! - [test 7](|base|FEVariable/examples/GetInterpolation__test_7.F90)
+! - [test 11](|base|FEVariable/examples/GetInterpolation__test_11.F90)
 
 INTERFACE GetInterpolation_
   MODULE PURE SUBROUTINE MatrixGetInterpolation_3( &

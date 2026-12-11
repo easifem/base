@@ -539,6 +539,106 @@ END SELECT
 END PROCEDURE MatrixSpaceTimeGetInterpolation_3
 
 !----------------------------------------------------------------------------
+!                                                           GetInterpolation_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE MatrixTimeGetInterpolation_1
+INTEGER(I4B) :: ips, nrow, ncol
+
+dim1 = obj%s(1)
+dim2 = obj%s(2)
+dim3 = nips
+
+! the value is the same at every space point
+DO ips = 1, nips
+  CALL GetInterpolation_( &
+    obj=obj, RANK=RANK, vartype=vartype, N=N, nns=nns, spaceIndx=ips, &
+    timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
+    addContribution=addContribution, ans=ans(:, :, ips), nrow=nrow, &
+    ncol=ncol)
+END DO
+END PROCEDURE MatrixTimeGetInterpolation_1
+
+!----------------------------------------------------------------------------
+!                                                           GetInterpolation_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE MatrixTimeGetInterpolation_2
+INTEGER(I4B) :: ips, aa, msize, ansStart, ansEnd, valEnd
+
+msize = obj%s(1) * obj%s(2)
+ansStart = (timeIndx - 1) * ans%s(1) * ans%s(2) * ans%s(3)
+
+IF (.NOT. addContribution) THEN
+  ans%val(ansStart + 1:ansStart + nips * msize) = 0.0_DFP
+END IF
+
+! the value is the same at every space point
+DO ips = 1, nips
+
+  SELECT CASE (obj%defineon)
+  CASE (TypeFEVariableOpt%nodal)
+
+    DO aa = 1, nnt
+      CALL MasterGetInterpolationFromQuadrature2_( &
+        ans=ans%val, scale=scale * T(aa), dim1=obj%s(1), dim2=obj%s(2), &
+        nips=1, val=obj%val, valStart=(aa - 1) * msize, valEnd=valEnd, &
+        ansStart=ansStart, ansEnd=ansEnd)
+    END DO
+
+  CASE (TypeFEVariableOpt%quadrature)
+
+    CALL MasterGetInterpolationFromQuadrature2_( &
+      ans=ans%val, scale=scale, dim1=obj%s(1), dim2=obj%s(2), nips=1, &
+      val=obj%val, valStart=(timeIndx - 1) * msize, valEnd=valEnd, &
+      ansStart=ansStart, ansEnd=ansEnd)
+
+  CASE DEFAULT
+    ! obj has no values to interpolate
+
+  END SELECT
+
+  ansStart = ansStart + msize
+END DO
+END PROCEDURE MatrixTimeGetInterpolation_2
+
+!----------------------------------------------------------------------------
+!                                                           GetInterpolation_
+!----------------------------------------------------------------------------
+
+! obj%s(1:2) is the shape of the matrix, obj%s(3) the number of time points
+MODULE PROCEDURE MatrixTimeGetInterpolation_3
+INTEGER(I4B) :: aa, valEnd
+
+nrow = obj%s(1)
+ncol = obj%s(2)
+
+IF (.NOT. addContribution) ans(1:nrow, 1:ncol) = 0.0_DFP
+
+! the time points of obj are stored like the space points of a space
+! variable, so spaceIndx below is the time point
+SELECT CASE (obj%defineon)
+CASE (TypeFEVariableOpt%nodal)
+
+  DO aa = 1, nnt
+    CALL MasterGetInterpolationFromQuadrature3_( &
+      ans=ans, scale=scale * T(aa), dim1=nrow, dim2=ncol, spaceIndx=aa, &
+      val=obj%val, valStart=0, valEnd=valEnd)
+  END DO
+
+CASE (TypeFEVariableOpt%quadrature)
+
+  CALL MasterGetInterpolationFromQuadrature3_( &
+    ans=ans, scale=scale, dim1=nrow, dim2=ncol, spaceIndx=timeIndx, &
+    val=obj%val, valStart=0, valEnd=valEnd)
+
+CASE DEFAULT
+  ! obj has no values to interpolate
+
+END SELECT
+END PROCEDURE MatrixTimeGetInterpolation_3
+
+!----------------------------------------------------------------------------
 !                                                        MatrixInterpolation_
 !----------------------------------------------------------------------------
 
@@ -556,6 +656,12 @@ CASE (TypeFEVariableOpt%space)
   CALL GetInterpolation_( &
     obj=obj, RANK=RANK, vartype=TypeFEVariableSpace, N=N, nns=nns, &
     spaceIndx=spaceIndx, timeIndx=timeIndx, scale=scale, &
+    addContribution=addContribution, ans=ans, nrow=nrow, ncol=ncol)
+
+CASE (TypeFEVariableOpt%time)
+  CALL GetInterpolation_( &
+    obj=obj, RANK=RANK, vartype=TypeFEVariableTime, N=N, nns=nns, &
+    spaceIndx=spaceIndx, timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
     addContribution=addContribution, ans=ans, nrow=nrow, ncol=ncol)
 
 CASE (TypeFEVariableOpt%spacetime)

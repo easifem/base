@@ -503,6 +503,80 @@ END SELECT
 END PROCEDURE VectorSpaceTimeGetInterpolation_3
 
 !----------------------------------------------------------------------------
+!                                                          GetInterpolation_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE VectorTimeGetInterpolation_1
+INTEGER(I4B) :: ips, tsize
+
+nrow = obj%s(1)
+ncol = nips
+
+! the value is the same at every space point
+DO ips = 1, nips
+  CALL GetInterpolation_( &
+    obj=obj, rank=rank, vartype=vartype, N=N, nns=nns, spaceIndx=ips, &
+    timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
+    addContribution=addContribution, ans=ans(:, ips), tsize=tsize)
+END DO
+END PROCEDURE VectorTimeGetInterpolation_1
+
+!----------------------------------------------------------------------------
+!                                                          GetInterpolation_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE VectorTimeGetInterpolation_2
+INTEGER(I4B) :: ips, tsize, nsd, ansStart
+
+nsd = obj%s(1)
+ansStart = (timeIndx - 1) * ans%s(1) * ans%s(2)
+
+! the value is the same at every space point
+DO ips = 1, nips
+  CALL GetInterpolation_( &
+    obj=obj, rank=rank, vartype=vartype, N=N, nns=nns, spaceIndx=ips, &
+    timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
+    addContribution=addContribution, &
+    ans=ans%val(ansStart + 1:ansStart + nsd), tsize=tsize)
+  ansStart = ansStart + nsd
+END DO
+END PROCEDURE VectorTimeGetInterpolation_2
+
+!----------------------------------------------------------------------------
+!                                                          GetInterpolation_
+!----------------------------------------------------------------------------
+
+! obj%s(1) is the number of components, obj%s(2) the number of time points
+MODULE PROCEDURE VectorTimeGetInterpolation_3
+INTEGER(I4B) :: aa, valEnd
+
+tsize = obj%s(1)
+IF (.NOT. addContribution) ans(1:tsize) = 0.0_DFP
+
+! the time points of obj are stored like the space points of a space
+! variable, so spaceIndx below is the time point
+SELECT CASE (obj%defineon)
+CASE (TypeFEVariableOpt%nodal)
+
+  DO aa = 1, nnt
+    CALL MasterGetInterpolationFromQuadrature3_( &
+      ans=ans, scale=scale * T(aa), nsd=tsize, spaceIndx=aa, val=obj%val, &
+      valStart=0, valEnd=valEnd)
+  END DO
+
+CASE (TypeFEVariableOpt%quadrature)
+
+  CALL MasterGetInterpolationFromQuadrature3_( &
+    ans=ans, scale=scale, nsd=tsize, spaceIndx=timeIndx, val=obj%val, &
+    valStart=0, valEnd=valEnd)
+
+CASE DEFAULT
+  ! obj has no values to interpolate
+
+END SELECT
+END PROCEDURE VectorTimeGetInterpolation_3
+
+!----------------------------------------------------------------------------
 !                                                    VectorGetInterpolation_
 !----------------------------------------------------------------------------
 
@@ -523,6 +597,12 @@ CASE (TypeFEVariableOpt%space)
     obj=obj, rank=rank, vartype=TypeFEVariableSpace, N=N, nns=nns, &
     spaceIndx=spaceIndx, timeIndx=timeIndx, scale=scale, ans=ans, &
     tsize=tsize, addContribution=addContribution)
+
+CASE (TypeFEVariableOpt%time)
+  CALL GetInterpolation_( &
+    obj=obj, rank=rank, vartype=TypeFEVariableTime, N=N, nns=nns, &
+    spaceIndx=spaceIndx, timeIndx=timeIndx, T=T, nnt=nnt, scale=scale, &
+    ans=ans, tsize=tsize, addContribution=addContribution)
 
 CASE (TypeFEVariableOpt%spacetime)
   CALL GetInterpolation_( &
