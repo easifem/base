@@ -145,15 +145,21 @@ END INTERFACE Arange
 ! `increment`, the result holds `istart` instead of being empty. For
 ! example, `Arange(5, 4, 2)` returns 5.
 !
-! The code counts the values in the kind of the arguments. The result
-! is wrong if `iend - istart`, or the count, does not fit in that kind.
+! The `INT64` version gives a wrong result if `iend - istart`, or the
+! count, does not fit in `INT64`.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: `INT8`, `INT16` and `INT32` ranges can span the whole
+!     range of their kind
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/Arange_test_1.F90)
 ! - [test 2](|base|Utility/examples/Arange_test_2.F90)
 !   with and without increment, negative values and empty ranges
+! - [test 4](|base|Utility/examples/Arange_test_4.F90)
+!   ranges near the limits of the kind
 !
 ! See also: [[Arange_Real64]], [[Arange_Real32]]
 

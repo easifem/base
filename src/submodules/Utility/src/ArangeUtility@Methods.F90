@@ -26,14 +26,15 @@ CONTAINS
 
 MODULE PROCEDURE arange_Int8
 ! Internal var
-INTEGER(INT8) :: incr
-INTEGER(INT8) :: i
-INTEGER(INT8) :: n
-incr = INPUT(default=1_Int8, option=increment)
-n = (iend - istart) / incr + 1
+! INT64, because iend - istart and n can be too large for INT8
+INTEGER(INT64) :: incr
+INTEGER(INT64) :: i
+INTEGER(INT64) :: n
+incr = INT(INPUT(default=1_INT8, option=increment), INT64)
+n = (INT(iend, INT64) - INT(istart, INT64)) / incr + 1_INT64
 ALLOCATE (Ans(n))
 DO CONCURRENT(i=1:n)
-  Ans(i) = istart + (i - 1) * incr
+  Ans(i) = INT(INT(istart, INT64) + (i - 1_INT64) * incr, INT8)
 END DO
 END PROCEDURE arange_Int8
 
@@ -43,14 +44,15 @@ END PROCEDURE arange_Int8
 
 MODULE PROCEDURE arange_Int16
 ! Internal var
-INTEGER(INT16) :: incr
-INTEGER(INT16) :: i
-INTEGER(INT16) :: n
-incr = INPUT(default=1_Int16, option=increment)
-n = (iend - istart) / incr + 1
+! INT64, because iend - istart and n can be too large for INT16
+INTEGER(INT64) :: incr
+INTEGER(INT64) :: i
+INTEGER(INT64) :: n
+incr = INT(INPUT(default=1_INT16, option=increment), INT64)
+n = (INT(iend, INT64) - INT(istart, INT64)) / incr + 1_INT64
 ALLOCATE (Ans(n))
 DO CONCURRENT(i=1:n)
-  Ans(i) = istart + (i - 1) * incr
+  Ans(i) = INT(INT(istart, INT64) + (i - 1_INT64) * incr, INT16)
 END DO
 END PROCEDURE arange_Int16
 
@@ -60,16 +62,18 @@ END PROCEDURE arange_Int16
 
 MODULE PROCEDURE arange_Int32
 ! Internal var
-INTEGER(INT32) :: incr
-INTEGER(INT32) :: i
-INTEGER(INT32) :: n
-incr = INPUT(default=1_Int32, option=increment)
-n = (iend - istart) / incr + 1
+! INT64, because iend - istart and n can be too large for INT32
+INTEGER(INT64) :: incr
+INTEGER(INT64) :: i
+INTEGER(INT64) :: n
+incr = INT(INPUT(default=1_INT32, option=increment), INT64)
+n = (INT(iend, INT64) - INT(istart, INT64)) / incr + 1_INT64
 ALLOCATE (Ans(n))
 DO CONCURRENT(i=1:n)
-  Ans(i) = istart + (i - 1) * incr
+  Ans(i) = INT(INT(istart, INT64) + (i - 1_INT64) * incr, INT32)
 END DO
 END PROCEDURE arange_Int32
+
 !----------------------------------------------------------------------------
 !                                                                    arange
 !----------------------------------------------------------------------------
