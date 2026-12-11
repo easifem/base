@@ -70,12 +70,14 @@ END PROCEDURE approxeqr_2
 MODULE PROCEDURE approxeqf_1
 LOGICAL(LGT) :: isok
 
-isok = (a > 0._DFP .AND. b < 0._DFP) .OR. (a < 0._DFP .AND. b > 0._DFP)
+! The sign bit also tells -0.0 from 0.0, so the subtraction of the
+! integers cannot overflow.
+isok = SIGN(1.0_REAL32, a) * SIGN(1.0_REAL32, b) < 0.0_REAL32
 
 IF (isok) THEN
   ans = a.APPROXEQ.b
 ELSE
-  ans = (ABS(TRANSFER(a, 1_I4B) - TRANSFER(b, 1_I4B)) <= 10_I4B)
+  ans = (ABS(TRANSFER(a, 1_INT32) - TRANSFER(b, 1_INT32)) <= 10_INT32)
 END IF
 END PROCEDURE approxeqf_1
 
@@ -86,12 +88,14 @@ END PROCEDURE approxeqf_1
 MODULE PROCEDURE approxeqf_2
 LOGICAL(LGT) :: isok
 
-isok = (a > 0._DFP .AND. b < 0._DFP) .OR. (a < 0._DFP .AND. b > 0._DFP)
+! The sign bit also tells -0.0 from 0.0, so the subtraction of the
+! integers cannot overflow.
+isok = SIGN(1.0_REAL64, a) * SIGN(1.0_REAL64, b) < 0.0_REAL64
 
 IF (isok) THEN
   ans = a.APPROXEQ.b
 ELSE
-  ans = (ABS(TRANSFER(a, 1_I4B) - TRANSFER(b, 1_I4B)) <= 10_I4B)
+  ans = (ABS(TRANSFER(a, 1_INT64) - TRANSFER(b, 1_INT64)) <= 10_INT64)
 END IF
 END PROCEDURE approxeqf_2
 

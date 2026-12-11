@@ -188,12 +188,16 @@ END INTERFACE OPERATOR(.APPROXEQR.)
 ! The comparison breaks down near zero.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-11: Compares all bits of `REAL64` numbers, not only 32.
+!
 ! Returns:
 !   ans : LOGICAL - `.TRUE.` if `a` and `b` are at most 10 ULP apart
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ApproxEqF_test_1.F90)
+! - [test 2](|base|Utility/examples/ApproxEqF_test_2.F90)
 !
 ! See also: [[OPERATOR(.APPROXEQ.)]], [[OPERATOR(.APPROXEQR.)]]
 
