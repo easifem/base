@@ -47,23 +47,21 @@ PUBLIC :: plane_normal_line_exp_int_3d
 !   coincide or `normal` is zero.
 !   Every entry of `pint` is set to `HUGE`.
 !
-! @note
-! The routine scales `normal` to unit length on return.
-! It leaves `normal` unchanged when `ival = -1`.
-! @endnote
+! `normal` can have any length.
 !
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/plane_normal_line_exp_int_3d_test_1.F90)
 ! - [test 2](|base|Geometry/examples/plane_normal_line_exp_int_3d_test_2.F90)
+! - [test 3](|base|Geometry/examples/plane_normal_line_exp_int_3d_test_3.F90)
 
 INTERFACE
   MODULE PURE SUBROUTINE plane_normal_line_exp_int_3d(pp, normal, &
                                                       p1, p2, ival, pint)
     REAL(dfp), INTENT(in) :: pp(3)
     !! a point on the plane
-    REAL(dfp), INTENT(inout) :: normal(3)
-    !! a normal vector of the plane, it is scaled to unit length
+    REAL(dfp), INTENT(in) :: normal(3)
+    !! a normal vector of the plane, of any length
     REAL(dfp), INTENT(in) :: p1(3)
     !! first point on the line
     REAL(dfp), INTENT(in) :: p2(3)

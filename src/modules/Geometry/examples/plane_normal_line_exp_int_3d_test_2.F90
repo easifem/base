@@ -5,7 +5,7 @@
 ! Description:
 !   If the two points of the line coincide, or the normal of the plane
 !   is zero, plane_normal_line_exp_int_3d returns ival = -1 and every
-!   entry of pint is HUGE. It leaves the normal unchanged.
+!   entry of pint is HUGE.
 
 PROGRAM main
 USE GlobalData, ONLY: DFP
@@ -42,7 +42,6 @@ BLOCK
   CALL plane_normal_line_exp_int_3d(pp, normal, p1, p2, ival, pint)
   CALL OK(ival .EQ. -1_I4B, "p1 = p2: ival = -1")
   CALL OK(ALL(pint .EQ. HUGE(1.0_DFP)), "p1 = p2: pint = HUGE")
-  CALL OK(normal(3) .EQ. 2.0_DFP, "p1 = p2: normal is unchanged")
 END BLOCK
 
 END PROGRAM main
