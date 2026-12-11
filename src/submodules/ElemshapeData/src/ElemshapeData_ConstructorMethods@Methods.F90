@@ -20,9 +20,11 @@
 ! summary: Constructor method for ElemshapeData_ and STElemshapeData_
 
 SUBMODULE(ElemshapeData_ConstructorMethods) Methods
+USE ElemshapeData_Lagrange, ONLY: LagrangeElemShapeData
 USE ErrorHandling, ONLY: Errormsg
 USE GlobalData, ONLY: stderr
 USE ReallocateUtility, ONLY: Reallocate
+USE StringUtility, ONLY: UpperCase
 
 IMPLICIT NONE
 CONTAINS
@@ -68,9 +70,24 @@ END PROCEDURE obj_Allocate
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Initiate1
-CALL ErrorMSG(msg="[WORK IN PROGRESS]", file=__FILE__, &
-              routine="obj_Initiate1()", line=__LINE__, unitno=stderr)
-STOP
+CHARACTER(4) :: interpol0
+LOGICAL(LGT) :: isok
+
+! the first four letters give the family, as in BaseInterpolation_Method
+interpol0 = UpperCase(ADJUSTL(interpolType))
+
+isok = UpperCase(TRIM(ADJUSTL(continuityType))) .EQ. "H1" &
+       .AND. interpol0 .EQ. "LAGR"
+
+IF (.NOT. isok) THEN
+  CALL ErrorMsg(msg="No case found for continuityType="//continuityType// &
+                " and interpolType="//interpolType, file=__FILE__, &
+                routine="obj_Initiate1()", line=__LINE__, unitno=stderr)
+  ERROR STOP
+END IF
+
+CALL LagrangeElemShapeData(obj=obj, quad=quad, refelem=refelem, &
+                           order=refelem%order)
 END PROCEDURE obj_Initiate1
 
 !----------------------------------------------------------------------------
