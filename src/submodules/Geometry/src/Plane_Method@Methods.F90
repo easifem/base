@@ -29,6 +29,11 @@ integer(i4b), parameter :: dim_num = 3
 real(dfp) :: direction(dim_num)
 real(dfp) :: temp
 !
+!  These values are returned for a degenerate line or plane.
+!
+ival = -1
+pint(1:dim_num) = huge(temp)
+!
 !  Make sure the line is not degenerate.
 !
 if (line_exp_is_degenerate_nd(dim_num, p1, p2)) then
