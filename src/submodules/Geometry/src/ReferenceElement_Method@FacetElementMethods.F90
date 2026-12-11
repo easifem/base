@@ -60,6 +60,10 @@ END DO
 xicell = refelem%xiDimension
 
 SELECT CASE (xicell)
+CASE (0)
+  ! a point or an empty element has no facets
+  ALLOCATE (FM(0, 3))
+
 CASE (1)
   tFacet = 2
   istart = 1

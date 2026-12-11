@@ -2129,12 +2129,19 @@ END INTERFACE OPERATOR(.topology.)
 ! The matrix has `3 + MAX(nns)` columns.
 ! Unused entries are 0.
 !
+! If the xi dimension of `refelem` is 0, the matrix has 0 rows and 3
+! columns. This is so for a point and for an empty reference element.
+!
+! Changes:
+!   - 2026-12-11: A point gives a matrix with 0 rows
+!
 ! Returns:
 !   FM : INTEGER(I4B) - facet matrix, one row per facet
 !
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/FacetMatrix_test_1.F90)
+! - [test 2](|base|Geometry/examples/FacetMatrix_test_2.F90)
 
 INTERFACE FacetMatrix
   MODULE PURE FUNCTION Facet_Matrix_refelem(refelem) RESULT(FM)
