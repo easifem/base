@@ -16,10 +16,8 @@
 !
 
 SUBMODULE(ConvertUtility) Methods
-USE ReallocateUtility, ONLY: Reallocate
-USE EyeUtility, ONLY: eye
 USE BaseType, ONLY: dofopt => TypeDOFOpt
-USE BaseType, ONLY: math => TypeMathOpt
+USE ReallocateUtility, ONLY: Reallocate
 IMPLICIT NONE
 CONTAINS
 
@@ -49,44 +47,43 @@ END PROCEDURE obj_Convert_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_ConvertSafe1
-INTEGER(I4B) :: m, inode, idof, i, j
-INTEGER(I4B) :: T(nns * tdof, nns * tdof)
+INTEGER(I4B) :: nOuter, nInner, rowOuter, rowInner, colOuter, colInner, &
+                row, col, fromCol
 
-m = nns * tdof
-T = eye(m, math%one_i)
+! In to the inner index varies fastest, in from the outer index does.
 
 SELECT CASE (conversion)
 CASE (dofopt%conversionDofToNodes)
-
-  DO inode = 1, nns
-    DO idof = 1, tdof
-
-      j = (inode - 1) * tdof + idof
-      T(j, j) = 0
-      i = (idof - 1) * nns + inode
-      T(i, j) = 1
-
-    END DO
-  END DO
+  ! The outer index is the node, the inner index is the dof
+  nOuter = nns
+  nInner = tdof
 
 CASE (dofopt%conversionNodesToDOF)
-
-  DO idof = 1, tdof
-    DO inode = 1, nns
-
-      j = (idof - 1) * nns + inode
-      T(j, j) = 0
-      i = (inode - 1) * tdof + idof
-      T(i, j) = 1
-
-    END DO
-  END DO
+  ! The outer index is the dof, the inner index is the node
+  nOuter = tdof
+  nInner = nns
 
 CASE DEFAULT
+  ! With one outer index the loops below copy from
+  nOuter = 1
+  nInner = nns * tdof
 
 END SELECT
 
-to = MATMUL(TRANSPOSE(T), MATMUL(from, T))
+DO colOuter = 1, nOuter
+  DO colInner = 1, nInner
+    col = (colOuter - 1) * nInner + colInner
+    fromCol = (colInner - 1) * nOuter + colOuter
+
+    DO rowOuter = 1, nOuter
+      DO rowInner = 1, nInner
+        row = (rowOuter - 1) * nInner + rowInner
+        to(row, col) = from((rowInner - 1) * nOuter + rowOuter, fromCol)
+      END DO
+    END DO
+
+  END DO
+END DO
 END PROCEDURE obj_ConvertSafe1
 
 !----------------------------------------------------------------------------

@@ -190,13 +190,16 @@ END INTERFACE Convert_
 !
 !   Here $T$ is a permutation matrix. It maps the positions of one
 !   format to the positions of the other, as in
-!   [[ConvertUtility:obj_Convert1]].
+!   [[ConvertUtility:obj_Convert1]]. The routine only moves the entries.
+!   It does not form $T$.
 !
 ! Examples
 !
 ! - [test 5](|base|Utility/examples/Convert_test_5.F90)
 ! - [test 6](|base|Utility/examples/Convert_test_6.F90)
 !   with an unknown `conversion`
+! - [test 12](|base|Utility/examples/Convert_test_12.F90)
+!   with an infinite entry
 !
 ! See also: [[ConvertUtility:obj_Convert1]]
 
