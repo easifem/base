@@ -50,9 +50,8 @@ IF (norow .AND. (.NOT. nocol)) THEN
   END DO
   ans = ans//abr
 
-  ans = ans//ivert
-
   DO ii = 1, m
+    ans = ans//ivert
     DO jj = 1, n
       ans = ans//mdencode(val(ii, jj))//avert
     END DO

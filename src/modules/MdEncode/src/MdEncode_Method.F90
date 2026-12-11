@@ -585,6 +585,8 @@ END INTERFACE MdEncode
 ! Examples
 !
 ! - [test 5](|base|MdEncode/examples/MdEncode_test_5.F90)
+! - [test 8](|base|MdEncode/examples/MdEncode_test_8.F90)
+!   with column headers only
 !
 ! See also: [[MdEncode_Method:MdEncode3_Int32]]
 
