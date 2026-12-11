@@ -487,6 +487,7 @@ END INTERFACE STForceVector_
 ! Examples
 !
 ! - [test 5](|base|STForceVector/examples/STForceVector_test_5.F90)
+! - [test 8](|base|STForceVector/examples/STForceVector_test_8.F90)
 !
 ! See also: [[STForceVector_]]
 
@@ -538,6 +539,7 @@ END INTERFACE STForceVector
 ! Examples
 !
 ! - [test 5](|base|STForceVector/examples/STForceVector_test_5.F90)
+! - [test 8](|base|STForceVector/examples/STForceVector_test_8.F90)
 !
 ! See also: [[STForceVector]]
 

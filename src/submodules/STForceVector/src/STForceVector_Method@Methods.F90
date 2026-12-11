@@ -353,7 +353,7 @@ IF (.NOT. isadd0) &
   ans(1:dim1, 1:dim2, 1:dim3) = math%zero
 
 DO ipt = 1, nipt
-  realval_time = scale * test(ipt)%jt * test(ipt)%wt
+  realval_time = scale0 * test(ipt)%jt * test(ipt)%wt
 
   DO ips = 1, test(ipt)%nips
 
