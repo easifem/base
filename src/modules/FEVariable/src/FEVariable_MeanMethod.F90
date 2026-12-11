@@ -51,6 +51,15 @@ PUBLIC :: MEAN
 ! The result has the same rank and `defineOn` as `obj`.
 ! The rank can be scalar, vector or matrix.
 !
+! @note
+! `obj` must have at least one point.
+! If not, a debug build stops with an error. A release build does not
+! check this, and the result is wrong.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the rank and the number of points
+!
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Mean_test_1.F90) with scalar and
@@ -80,6 +89,15 @@ END INTERFACE MEAN
 ! Returns the mean of a scalar variable as a real number.
 ! The mean is `SUM(obj%val(1:obj%len)) / obj%len`.
 ! It covers all space and time points.
+!
+! @note
+! `obj` must be a scalar with at least one point.
+! If not, a debug build stops with an error. A release build does not
+! check this, and the result is wrong.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the rank and the number of points
 !
 ! Examples
 !
@@ -112,6 +130,15 @@ END INTERFACE MEAN
 !
 ! For a constant variable, it returns the vector itself.
 !
+! @note
+! `obj` must be a vector with at least one point.
+! If not, a debug build stops with an error. A release build does not
+! check this, and the result is wrong.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the rank and the number of points
+!
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Mean_test_1.F90)
@@ -143,7 +170,14 @@ END INTERFACE MEAN
 !
 ! For a constant variable, it returns the matrix itself.
 !
+! @note
+! `obj` must be a matrix with at least one point.
+! If not, a debug build stops with an error. A release build does not
+! check this, and the result is wrong.
+! @endnote
+!
 ! Changes:
+!   - 2026-12-11: a debug build checks the rank and the number of points
 !   - 2026-11-14: Starts the sum from zero for space, time and
 !     space-time variables
 !

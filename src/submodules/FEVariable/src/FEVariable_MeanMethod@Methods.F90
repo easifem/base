@@ -67,6 +67,14 @@ CASE (matrix)
     ans = QuadratureVariable(MEAN(obj, TypeFEVariableMatrix), &
                              TypeFEVariableMatrix, TypeFEVariableConstant)
   END IF
+
+CASE DEFAULT
+
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  ERROR STOP "FEVariable MEAN: unknown rank"
+#endif
+
 END SELECT
 END PROCEDURE fevar_Mean1
 
@@ -75,6 +83,17 @@ END PROCEDURE fevar_Mean1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE fevar_Mean2
+#ifdef DEBUG_VER
+! the routine is PURE, so it cannot call ErrorMsg
+IF (obj%rank .NE. Scalar) THEN
+  ERROR STOP "FEVariable MEAN: obj must be a scalar"
+END IF
+
+IF (obj%len .LE. 0) THEN
+  ERROR STOP "FEVariable MEAN: obj has zero points"
+END IF
+#endif
+
 ans = SUM(obj%val(1:obj%len)) / obj%len
 END PROCEDURE fevar_Mean2
 
@@ -84,6 +103,27 @@ END PROCEDURE fevar_Mean2
 
 MODULE PROCEDURE fevar_Mean3
 INTEGER(I4B) :: ii, tsize
+
+#ifdef DEBUG_VER
+! the routine is PURE, so it cannot call ErrorMsg
+IF (obj%rank .NE. Vector) THEN
+  ERROR STOP "FEVariable MEAN: obj must be a vector"
+END IF
+
+SELECT CASE (obj%varType)
+CASE (Constant)
+CASE (Space, Time)
+  IF (obj%s(2) .LE. 0) THEN
+    ERROR STOP "FEVariable MEAN: obj has zero points"
+  END IF
+CASE (SpaceTime)
+  IF (ANY(obj%s(2:3) .LE. 0)) THEN
+    ERROR STOP "FEVariable MEAN: obj has zero points"
+  END IF
+CASE DEFAULT
+  ERROR STOP "FEVariable MEAN: unknown variable type"
+END SELECT
+#endif
 
 tsize = obj%s(1)
 ALLOCATE (ans(tsize))
@@ -122,6 +162,27 @@ END PROCEDURE fevar_Mean3
 
 MODULE PROCEDURE fevar_Mean4
 INTEGER(I4B) :: ii, jj, kk, ll
+
+#ifdef DEBUG_VER
+! the routine is PURE, so it cannot call ErrorMsg
+IF (obj%rank .NE. Matrix) THEN
+  ERROR STOP "FEVariable MEAN: obj must be a matrix"
+END IF
+
+SELECT CASE (obj%varType)
+CASE (Constant)
+CASE (Space, Time)
+  IF (obj%s(3) .LE. 0) THEN
+    ERROR STOP "FEVariable MEAN: obj has zero points"
+  END IF
+CASE (SpaceTime)
+  IF (ANY(obj%s(3:4) .LE. 0)) THEN
+    ERROR STOP "FEVariable MEAN: obj has zero points"
+  END IF
+CASE DEFAULT
+  ERROR STOP "FEVariable MEAN: unknown variable type"
+END SELECT
+#endif
 
 ALLOCATE (ans(obj%s(1), obj%s(2)))
 
