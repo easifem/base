@@ -19,10 +19,6 @@ SUBMODULE(STForceVector_Method) Methods
 USE BaseType, ONLY: fevaropt => TypeFEVariableOpt
 USE BaseType, ONLY: math => TypeMathOpt
 USE BaseType, ONLY: TypeDerivativeTerm
-USE BaseType, ONLY: TypeFEVariableMatrix
-USE BaseType, ONLY: TypeFEVariableSpace
-USE BaseType, ONLY: TypeFEVariableVector
-USE Display_Method, ONLY: Display
 USE ElemshapeData_Method, ONLY: GetProjectionOfdNTdXt_
 USE FEVariable_Method, ONLY: FEVariableGetInterpolation_ => GetInterpolation_
 USE FEVariable_Method, ONLY: FEVariableSize => Size
@@ -162,6 +158,10 @@ REAL(DFP) :: cbar(fevaropt%defaultVectorSize), realval, realval_space, &
 REAL(DFP) :: scale0
 LOGICAL(LGT) :: isadd0
 
+#ifdef DEBUG_VER
+CALL CheckVectorSize(c)
+#endif
+
 nipt = SIZE(test)
 dim1 = FEVariableSize(obj=c, dim=1)
 dim2 = test(1)%nns
@@ -218,9 +218,14 @@ END PROCEDURE obj_STForceVector4
 
 MODULE PROCEDURE obj_STForceVector_4
 INTEGER(I4B) :: ips, ipt, nipt, i1, i2, i3, i4
-REAL(DFP) :: cbar(3, 3), realval, realval_space, realval_time
+REAL(DFP) :: cbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize), &
+             realval, realval_space, realval_time
 REAL(DFP) :: scale0
 LOGICAL(LGT) :: isadd0
+
+#ifdef DEBUG_VER
+CALL CheckMatrixSize(c)
+#endif
 
 nipt = SIZE(test)
 dim1 = FEVariableSize(obj=c, dim=1)
@@ -337,10 +342,15 @@ END PROCEDURE obj_STForceVector6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_STForceVector_6
-REAL(DFP) :: realval, c1bar, c2bar(3), realval_space, realval_time
+REAL(DFP) :: realval, c1bar, c2bar(fevaropt%defaultVectorSize), &
+             realval_space, realval_time
 INTEGER(I4B) :: nipt, ipt, ips, i1, i2, i3
 LOGICAL(LGT) :: isadd0
 REAL(DFP) :: scale0
+
+#ifdef DEBUG_VER
+CALL CheckVectorSize(c2)
+#endif
 
 nipt = SIZE(test)
 dim1 = FEVariableSize(obj=c2, dim=1)
@@ -410,6 +420,10 @@ REAL(DFP) :: realval, realval_space, realval_time, c1bar, &
              c2bar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize)
 LOGICAL(LGT) :: isadd0
 REAL(DFP) :: scale0
+
+#ifdef DEBUG_VER
+CALL CheckMatrixSize(c2)
+#endif
 
 nipt = SIZE(test)
 dim1 = FEVariableSize(obj=c2, dim=1)
@@ -846,6 +860,10 @@ MODULE PROCEDURE obj_STForceVector_10
 REAL(DFP) :: scale0
 LOGICAL(LGT) :: isadd0
 
+#ifdef DEBUG_VER
+CALL CheckVectorSize(c)
+#endif
+
 isadd0 = Input(option=addContribution, default=math%no)
 scale0 = Input(option=scale, default=math%one)
 
@@ -894,7 +912,8 @@ PURE SUBROUTINE STFV_10a(test, c, crank, ans, dim1, dim2, dim3, &
   LOGICAL(LGT), INTENT(IN) :: addContribution
 
   ! Define internal variable
-  REAL(DFP) :: realval, realval_space, realval_time, cbar(3)
+  REAL(DFP) :: realval, realval_space, realval_time, &
+               cbar(fevaropt%defaultVectorSize)
   INTEGER(I4B) :: ips, ipt, nipt, i1, i2, i3
 
   nipt = SIZE(test)
@@ -946,7 +965,8 @@ PURE SUBROUTINE STFV_10b(test, c, crank, ans, dim1, dim2, dim3, scale, &
   LOGICAL(LGT), INTENT(IN) :: addContribution
 
   ! Define internal variable
-  REAL(DFP) :: realval, realval_space, realval_time, cbar(3)
+  REAL(DFP) :: realval, realval_space, realval_time, &
+               cbar(fevaropt%defaultVectorSize)
   INTEGER(I4B) :: ips, ipt, nipt, i1, i2, i3
 
   nipt = SIZE(test)
@@ -998,7 +1018,8 @@ PURE SUBROUTINE STFV_10c(test, term1, c, crank, ans, dim1, dim2, dim3, &
   LOGICAL(LGT), INTENT(IN) :: addContribution
 
   ! Define internal variable
-  REAL(DFP) :: realval, realval_space, realval_time, cbar(3)
+  REAL(DFP) :: realval, realval_space, realval_time, &
+               cbar(fevaropt%defaultVectorSize)
   INTEGER(I4B) :: ips, ipt, nipt, i1, i2, i3
 
   nipt = SIZE(test)
@@ -1057,6 +1078,10 @@ MODULE PROCEDURE obj_STForceVector_11
 REAL(DFP) :: scale0
 LOGICAL(LGT) :: isadd0
 
+#ifdef DEBUG_VER
+CALL CheckMatrixSize(c)
+#endif
+
 isadd0 = Input(option=addContribution, default=math%no)
 scale0 = Input(option=scale, default=math%one)
 
@@ -1105,7 +1130,8 @@ PURE SUBROUTINE STFV_11a(test, c, crank, ans, dim1, dim2, dim3, dim4, &
   LOGICAL(LGT), INTENT(IN) :: addContribution
 
   ! Define internal variable
-  REAL(DFP) :: realval, cbar(3, 3), realval_space, realval_time
+  REAL(DFP) :: realval, realval_space, realval_time, &
+               cbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize)
   INTEGER(I4B) :: ips, ipt, nipt, i1, i2, i3, i4
 
   dim1 = FEVariableSize(obj=c, dim=1)
@@ -1158,7 +1184,8 @@ PURE SUBROUTINE STFV_11b(test, c, crank, ans, dim1, dim2, dim3, dim4, &
   LOGICAL(LGT), INTENT(IN) :: addContribution
 
   ! Define internal variable
-  REAL(DFP) :: realval, realval_space, realval_time, cbar(3, 3)
+  REAL(DFP) :: realval, realval_space, realval_time, &
+               cbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize)
   INTEGER(I4B) :: ips, ipt, nipt, i1, i2, i3, i4
 
   dim1 = FEVariableSize(obj=c, dim=1)
@@ -1212,7 +1239,8 @@ PURE SUBROUTINE STFV_11c(test, term1, c, crank, ans, dim1, dim2, dim3, &
   LOGICAL(LGT), INTENT(IN) :: addContribution
 
   ! Define internal variable
-  REAL(DFP) :: realval, realval_space, realval_time, cbar(3, 3)
+  REAL(DFP) :: realval, realval_space, realval_time, &
+               cbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize)
   INTEGER(I4B) :: ips, ipt, nipt, i1, i2, i3, i4
 
   dim1 = FEVariableSize(obj=c, dim=1)
@@ -1501,6 +1529,10 @@ MODULE PROCEDURE obj_STForceVector_13
 REAL(DFP) :: scale0
 LOGICAL(LGT) :: isadd0
 
+#ifdef DEBUG_VER
+CALL CheckVectorSize(c2)
+#endif
+
 isadd0 = Input(option=addContribution, default=math%no)
 scale0 = Input(option=scale, default=math%one)
 
@@ -1551,7 +1583,8 @@ PURE SUBROUTINE STFV_13a(test, c1, c1rank, c2, c2rank, ans, dim1, dim2, &
   LOGICAL(LGT), INTENT(IN) :: addContribution
 
   ! Internal variables
-  REAL(DFP) :: realval, realval_space, realval_time, c2bar(3), c1bar
+  REAL(DFP) :: realval, realval_space, realval_time, c1bar, &
+               c2bar(fevaropt%defaultVectorSize)
   INTEGER(I4B) :: ips, ipt, nipt, i1, i2, i3
 
   nipt = SIZE(test)
@@ -1609,7 +1642,8 @@ PURE SUBROUTINE STFV_13b(test, c1, c1rank, c2, c2rank, ans, dim1, dim2, &
   LOGICAL(LGT), INTENT(IN) :: addContribution
 
   ! Internal variables
-  REAL(DFP) :: realval, realval_space, realval_time, c2bar(3), c1bar
+  REAL(DFP) :: realval, realval_space, realval_time, c1bar, &
+               c2bar(fevaropt%defaultVectorSize)
   INTEGER(I4B) :: ips, ipt, nipt, i1, i2, i3
 
   nipt = SIZE(test)
@@ -1668,7 +1702,8 @@ PURE SUBROUTINE STFV_13c(test, term1, c1, c1rank, c2, c2rank, ans, dim1, &
   LOGICAL(LGT), INTENT(IN) :: addContribution
 
   ! Internal variables
-  REAL(DFP) :: realval, realval_space, realval_time, c2bar(3), c1bar
+  REAL(DFP) :: realval, realval_space, realval_time, c1bar, &
+               c2bar(fevaropt%defaultVectorSize)
   INTEGER(I4B) :: ips, ipt, nipt, i1, i2, i3
 
   nipt = SIZE(test)
@@ -1734,6 +1769,10 @@ MODULE PROCEDURE obj_STForceVector_14
 REAL(DFP) :: scale0
 LOGICAL(LGT) :: isadd0
 
+#ifdef DEBUG_VER
+CALL CheckMatrixSize(c2)
+#endif
+
 isadd0 = Input(option=addContribution, default=math%no)
 scale0 = Input(option=scale, default=math%one)
 
@@ -1786,11 +1825,12 @@ PURE SUBROUTINE STFV_14a( &
   TYPE(FEVariableMatrix_), INTENT(IN) :: c2rank
   REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :)
   INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3, dim4
-  REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
+  REAL(DFP), INTENT(IN) :: scale
+  LOGICAL(LGT), INTENT(IN) :: addContribution
 
   !! Internal variables
-  REAL(DFP) :: realval, realval_space, realval_time, c1bar, c2bar(3, 3)
+  REAL(DFP) :: realval, realval_space, realval_time, c1bar, &
+               c2bar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize)
   INTEGER(I4B) :: ips, ipt, nipt, i1, i2, i3, i4
 
   nipt = SIZE(test)
@@ -1847,11 +1887,12 @@ PURE SUBROUTINE STFV_14b( &
   TYPE(FEVariableMatrix_), INTENT(IN) :: c2rank
   REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :)
   INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3, dim4
-  REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
+  REAL(DFP), INTENT(IN) :: scale
+  LOGICAL(LGT), INTENT(IN) :: addContribution
 
   !! Internal variables
-  REAL(DFP) :: realval, realval_time, realval_space, c1bar, c2bar(3, 3)
+  REAL(DFP) :: realval, realval_space, realval_time, c1bar, &
+               c2bar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize)
   INTEGER(I4B) :: ips, ipt, nipt, i1, i2, i3, i4
 
   nipt = SIZE(test)
@@ -1909,11 +1950,12 @@ PURE SUBROUTINE STFV_14c( &
   TYPE(FEVariableMatrix_), INTENT(IN) :: c2rank
   REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :)
   INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3, dim4
-  REAL(DFP), OPTIONAL, INTENT(IN) :: scale
-  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: addContribution
+  REAL(DFP), INTENT(IN) :: scale
+  LOGICAL(LGT), INTENT(IN) :: addContribution
 
   !! Internal variables
-  REAL(DFP) :: realval, realval_space, realval_time, c1bar, c2bar(3, 3)
+  REAL(DFP) :: realval, realval_space, realval_time, c1bar, &
+               c2bar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize)
   INTEGER(I4B) :: ips, ipt, nipt, i1, i2, i3, i4
 
   nipt = SIZE(test)
@@ -2101,6 +2143,10 @@ REAL(DFP) :: realval, c2bar(fevaropt%defaultVectorSize), &
 REAL(DFP) :: scale0
 LOGICAL(LGT) :: isadd0
 
+#ifdef DEBUG_VER
+CALL CheckVectorSize(c2)
+#endif
+
 nipt = SIZE(test)
 dim1 = FEVariableSize(obj=c2, dim=1)
 dim2 = test(1)%nns
@@ -2172,6 +2218,10 @@ REAL(DFP) :: realval, realval_space, realval_time, &
              c2bar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize)
 LOGICAL(LGT) :: isadd0
 REAL(DFP) :: scale0
+
+#ifdef DEBUG_VER
+CALL CheckMatrixSize(c2)
+#endif
 
 nipt = SIZE(test)
 dim1 = FEVariableSize(obj=c2, dim=1)
@@ -2314,6 +2364,10 @@ REAL(DFP) :: realval, c2bar, c3bar(fevaropt%defaultVectorSize), &
 REAL(DFP) :: scale0
 LOGICAL(LGT) :: isadd0
 
+#ifdef DEBUG_VER
+CALL CheckVectorSize(c3)
+#endif
+
 nipt = SIZE(test)
 dim1 = FEVariableSize(obj=c3, dim=1)
 dim2 = test(1)%nns
@@ -2386,9 +2440,14 @@ END PROCEDURE obj_STForceVector21
 
 MODULE PROCEDURE obj_STForceVector_21
 INTEGER(I4B) :: nipt, ipt, ips, i1, i2, i3, i4
-REAL(DFP) :: realval, c3bar(3, 3), c2bar, realval_space, realval_time
+REAL(DFP) :: realval, c2bar, realval_space, realval_time, &
+             c3bar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize)
 REAL(DFP) :: scale0
 LOGICAL(LGT) :: isadd0
+
+#ifdef DEBUG_VER
+CALL CheckMatrixSize(c3)
+#endif
 
 nipt = SIZE(test)
 dim1 = FEVariableSize(obj=c3, dim=1)
@@ -2525,6 +2584,10 @@ REAL(DFP) :: cbar(fevaropt%defaultVectorSize), realval, realval_space, &
 REAL(DFP) :: scale0
 LOGICAL(LGT) :: isadd0
 
+#ifdef DEBUG_VER
+CALL CheckVectorSize(c)
+#endif
+
 dim1 = FEVariableSize(obj=c, dim=1)
 dim2 = testSpace%nns
 dim3 = testTime%nns
@@ -2643,10 +2706,41 @@ DO ipt = 1, nipt
 END DO
 END PROCEDURE obj_STForceVector_26
 
+#ifdef DEBUG_VER
+
 !----------------------------------------------------------------------------
-!                                                              Include error
+!                                                            CheckVectorSize
 !----------------------------------------------------------------------------
 
-#include "../../include/errors.F90"
+! Stops if the vector coefficient does not fit in the local buffers.
+! The callers are PURE, so it cannot call ErrorMsg.
+PURE SUBROUTINE CheckVectorSize(obj)
+  TYPE(FEVariable_), INTENT(IN) :: obj
+  !! vector coefficient
+
+  IF (FEVariableSize(obj=obj, dim=1) .GT. fevaropt%defaultVectorSize) THEN
+    ERROR STOP "STForceVector_Method@Methods.F90:CheckVectorSize: "// &
+      "vector coefficient has too many components"
+  END IF
+END SUBROUTINE CheckVectorSize
+
+!----------------------------------------------------------------------------
+!                                                            CheckMatrixSize
+!----------------------------------------------------------------------------
+
+! Stops if the matrix coefficient does not fit in the local buffers.
+! The callers are PURE, so it cannot call ErrorMsg.
+PURE SUBROUTINE CheckMatrixSize(obj)
+  TYPE(FEVariable_), INTENT(IN) :: obj
+  !! matrix coefficient
+
+  IF (FEVariableSize(obj=obj, dim=1) .GT. fevaropt%defaultMatrixSize .OR. &
+      FEVariableSize(obj=obj, dim=2) .GT. fevaropt%defaultMatrixSize) THEN
+    ERROR STOP "STForceVector_Method@Methods.F90:CheckMatrixSize: "// &
+      "matrix coefficient has too many rows or columns"
+  END IF
+END SUBROUTINE CheckMatrixSize
+
+#endif
 
 END SUBMODULE Methods

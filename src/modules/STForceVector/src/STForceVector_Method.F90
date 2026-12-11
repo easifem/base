@@ -217,7 +217,8 @@ INTERFACE STForceVector
     !! space time element shape data, one entry for each time
     !! quadrature point
     TYPE(FEVariable_), INTENT(IN) :: c
-    !! vector finite element variable
+    !! vector finite element variable, at most 3 components
+    !! (checked in debug builds)
     TYPE(FEVariableVector_), INTENT(IN) :: crank
     !! rank of `c`, vector
     REAL(DFP), ALLOCATABLE :: ans(:, :, :)
@@ -264,7 +265,8 @@ INTERFACE STForceVector_
     !! space time element shape data, one entry for each time
     !! quadrature point
     TYPE(FEVariable_), INTENT(IN) :: c
-    !! vector finite element variable
+    !! vector finite element variable, at most 3 components
+    !! (checked in debug builds)
     TYPE(FEVariableVector_), INTENT(IN) :: crank
     !! rank of `c`, vector
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
@@ -306,7 +308,8 @@ INTERFACE STForceVector
     !! space time element shape data, one entry for each time
     !! quadrature point
     TYPE(FEVariable_), INTENT(IN) :: c
-    !! matrix finite element variable
+    !! matrix finite element variable, at most 3 rows and 3 columns
+    !! (checked in debug builds)
     TYPE(FEVariableMatrix_), INTENT(IN) :: crank
     !! rank of `c`, matrix
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
@@ -357,7 +360,8 @@ INTERFACE STForceVector_
     !! space time element shape data, one entry for each time
     !! quadrature point
     TYPE(FEVariable_), INTENT(IN) :: c
-    !! matrix finite element variable
+    !! matrix finite element variable, at most 3 rows and 3 columns
+    !! (checked in debug builds)
     TYPE(FEVariableMatrix_), INTENT(IN) :: crank
     !! rank of `c`, matrix
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :)
@@ -500,7 +504,8 @@ INTERFACE STForceVector
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! scalar finite element variable
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! vector finite element variable
+    !! vector finite element variable, at most 3 components
+    !! (checked in debug builds)
     TYPE(FEVariableScalar_), INTENT(IN) :: c1rank
     !! rank of `c1`, scalar
     TYPE(FEVariableVector_), INTENT(IN) :: c2rank
@@ -553,7 +558,8 @@ INTERFACE STForceVector_
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! scalar finite element variable
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! vector finite element variable
+    !! vector finite element variable, at most 3 components
+    !! (checked in debug builds)
     TYPE(FEVariableScalar_), INTENT(IN) :: c1rank
     !! rank of `c1`, scalar
     TYPE(FEVariableVector_), INTENT(IN) :: c2rank
@@ -600,7 +606,8 @@ INTERFACE STForceVector
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! scalar finite element variable
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! matrix finite element variable
+    !! matrix finite element variable, at most 3 rows and 3 columns
+    !! (checked in debug builds)
     TYPE(FEVariableScalar_), INTENT(IN) :: c1rank
     !! rank of `c1`, scalar
     TYPE(FEVariableMatrix_), INTENT(IN) :: c2rank
@@ -653,7 +660,8 @@ INTERFACE STForceVector_
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! scalar finite element variable
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! matrix finite element variable
+    !! matrix finite element variable, at most 3 rows and 3 columns
+    !! (checked in debug builds)
     TYPE(FEVariableScalar_), INTENT(IN) :: c1rank
     !! rank of `c1`, scalar
     TYPE(FEVariableMatrix_), INTENT(IN) :: c2rank
@@ -955,7 +963,8 @@ INTERFACE STForceVector
     INTEGER(I4B), INTENT(IN) :: term1
     !! derivative term, a component of `TypeDerivativeTerm`
     TYPE(FEVariable_), INTENT(IN) :: c
-    !! vector finite element variable
+    !! vector finite element variable, at most 3 components
+    !! (checked in debug builds)
     TYPE(FEVariableVector_), INTENT(IN) :: crank
     !! rank of `c`, vector
     REAL(DFP), ALLOCATABLE :: ans(:, :, :)
@@ -1021,7 +1030,8 @@ INTERFACE STForceVector_
     INTEGER(I4B), INTENT(IN) :: term1
     !! derivative term, a component of `TypeDerivativeTerm`
     TYPE(FEVariable_), INTENT(IN) :: c
-    !! vector finite element variable
+    !! vector finite element variable, at most 3 components
+    !! (checked in debug builds)
     TYPE(FEVariableVector_), INTENT(IN) :: crank
     !! rank of `c`, vector
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
@@ -1085,7 +1095,8 @@ INTERFACE STForceVector
     INTEGER(I4B), INTENT(IN) :: term1
     !! derivative term, a component of `TypeDerivativeTerm`
     TYPE(FEVariable_), INTENT(IN) :: c
-    !! matrix finite element variable
+    !! matrix finite element variable, at most 3 rows and 3 columns
+    !! (checked in debug builds)
     TYPE(FEVariableMatrix_), INTENT(IN) :: crank
     !! rank of `c`, matrix
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
@@ -1157,7 +1168,8 @@ INTERFACE STForceVector_
     INTEGER(I4B), INTENT(IN) :: term1
     !! derivative term, a component of `TypeDerivativeTerm`
     TYPE(FEVariable_), INTENT(IN) :: c
-    !! matrix finite element variable
+    !! matrix finite element variable, at most 3 rows and 3 columns
+    !! (checked in debug builds)
     TYPE(FEVariableMatrix_), INTENT(IN) :: crank
     !! rank of `c`, matrix
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :, :)
@@ -1360,7 +1372,8 @@ INTERFACE STForceVector
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! scalar finite element variable
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! vector finite element variable
+    !! vector finite element variable, at most 3 components
+    !! (checked in debug builds)
     TYPE(FEVariableScalar_), INTENT(IN) :: c1rank
     !! rank of `c1`, scalar
     TYPE(FEVariableVector_), INTENT(IN) :: c2rank
@@ -1435,7 +1448,8 @@ INTERFACE STForceVector_
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! scalar finite element variable
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! vector finite element variable
+    !! vector finite element variable, at most 3 components
+    !! (checked in debug builds)
     TYPE(FEVariableScalar_), INTENT(IN) :: c1rank
     !! rank of `c1`, scalar
     TYPE(FEVariableVector_), INTENT(IN) :: c2rank
@@ -1506,7 +1520,8 @@ INTERFACE STForceVector
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! scalar finite element variable
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! matrix finite element variable
+    !! matrix finite element variable, at most 3 rows and 3 columns
+    !! (checked in debug builds)
     TYPE(FEVariableScalar_), INTENT(IN) :: c1rank
     !! rank of `c1`, scalar
     TYPE(FEVariableMatrix_), INTENT(IN) :: c2rank
@@ -1582,7 +1597,8 @@ INTERFACE STForceVector_
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! scalar finite element variable
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! matrix finite element variable
+    !! matrix finite element variable, at most 3 rows and 3 columns
+    !! (checked in debug builds)
     TYPE(FEVariableScalar_), INTENT(IN) :: c1rank
     !! rank of `c1`, scalar
     TYPE(FEVariableMatrix_), INTENT(IN) :: c2rank
@@ -1618,7 +1634,8 @@ END INTERFACE STForceVector_
 ! time.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c`. Any string gives
 ! the same result.
 ! @endnote
@@ -1645,7 +1662,7 @@ INTERFACE STForceVector
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c
     !! vector finite element variable to project on
     TYPE(FEVariableVector_), INTENT(IN) :: crank
@@ -1683,7 +1700,8 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c`. Any string gives
 ! the same result.
 ! @endnote
@@ -1711,7 +1729,7 @@ INTERFACE STForceVector_
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c
     !! vector finite element variable to project on
     TYPE(FEVariableVector_), INTENT(IN) :: crank
@@ -1748,7 +1766,8 @@ END INTERFACE STForceVector_
 ! over space and time.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c1`. Any string
 ! gives the same result.
 ! @endnote
@@ -1775,7 +1794,7 @@ INTERFACE STForceVector
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! vector finite element variable to project on
     TYPE(FEVariable_), INTENT(IN) :: c2
@@ -1819,7 +1838,8 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c1`. Any string
 ! gives the same result.
 ! @endnote
@@ -1847,7 +1867,7 @@ INTERFACE STForceVector_
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! vector finite element variable to project on
     TYPE(FEVariable_), INTENT(IN) :: c2
@@ -1888,7 +1908,8 @@ END INTERFACE STForceVector_
 ! integrates the result over space and time.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c1`. Any string
 ! gives the same result.
 ! @endnote
@@ -1915,11 +1936,12 @@ INTERFACE STForceVector
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! vector finite element variable to project on
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! vector finite element variable, multiplies the projection
+    !! vector finite element variable, multiplies the projection,
+    !! at most 3 components (checked in debug builds)
     TYPE(FEVariableVector_), INTENT(IN) :: c1rank
     !! rank of `c1`, vector
     TYPE(FEVariableVector_), INTENT(IN) :: c2rank
@@ -1961,7 +1983,8 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c1`. Any string
 ! gives the same result.
 ! @endnote
@@ -1989,11 +2012,12 @@ INTERFACE STForceVector_
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! vector finite element variable to project on
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! vector finite element variable, multiplies the projection
+    !! vector finite element variable, multiplies the projection,
+    !! at most 3 components (checked in debug builds)
     TYPE(FEVariableVector_), INTENT(IN) :: c1rank
     !! rank of `c1`, vector
     TYPE(FEVariableVector_), INTENT(IN) :: c2rank
@@ -2031,7 +2055,8 @@ END INTERFACE STForceVector_
 ! integrates the result over space and time.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c1`. Any string
 ! gives the same result.
 ! @endnote
@@ -2058,11 +2083,12 @@ INTERFACE STForceVector
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! vector finite element variable to project on
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! matrix finite element variable, multiplies the projection
+    !! matrix finite element variable, multiplies the projection,
+    !! at most 3 rows and 3 columns (checked in debug builds)
     TYPE(FEVariableVector_), INTENT(IN) :: c1rank
     !! rank of `c1`, vector
     TYPE(FEVariableMatrix_), INTENT(IN) :: c2rank
@@ -2105,7 +2131,8 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c1`. Any string
 ! gives the same result.
 ! @endnote
@@ -2133,11 +2160,12 @@ INTERFACE STForceVector_
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! vector finite element variable to project on
     TYPE(FEVariable_), INTENT(IN) :: c2
-    !! matrix finite element variable, multiplies the projection
+    !! matrix finite element variable, multiplies the projection,
+    !! at most 3 rows and 3 columns (checked in debug builds)
     TYPE(FEVariableVector_), INTENT(IN) :: c1rank
     !! rank of `c1`, vector
     TYPE(FEVariableMatrix_), INTENT(IN) :: c2rank
@@ -2176,7 +2204,8 @@ END INTERFACE STForceVector_
 ! integrates it over space and time.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c1`. Any string
 ! gives the same result.
 ! @endnote
@@ -2203,7 +2232,7 @@ INTERFACE STForceVector
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! vector finite element variable to project on
     TYPE(FEVariable_), INTENT(IN) :: c2
@@ -2251,7 +2280,8 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c1`. Any string
 ! gives the same result.
 ! @endnote
@@ -2279,7 +2309,7 @@ INTERFACE STForceVector_
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! vector finite element variable to project on
     TYPE(FEVariable_), INTENT(IN) :: c2
@@ -2326,7 +2356,8 @@ END INTERFACE STForceVector_
 ! product with `c3` and integrates the result over space and time.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c1`. Any string
 ! gives the same result.
 ! @endnote
@@ -2353,13 +2384,14 @@ INTERFACE STForceVector
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! vector finite element variable to project on
     TYPE(FEVariable_), INTENT(IN) :: c2
     !! scalar finite element variable
     TYPE(FEVariable_), INTENT(IN) :: c3
-    !! vector finite element variable
+    !! vector finite element variable, at most 3 components
+    !! (checked in debug builds)
     TYPE(FEVariableVector_), INTENT(IN) :: c1rank
     !! rank of `c1`, vector
     TYPE(FEVariableScalar_), INTENT(IN) :: c2rank
@@ -2404,7 +2436,8 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c1`. Any string
 ! gives the same result.
 ! @endnote
@@ -2432,13 +2465,14 @@ INTERFACE STForceVector_
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! vector finite element variable to project on
     TYPE(FEVariable_), INTENT(IN) :: c2
     !! scalar finite element variable
     TYPE(FEVariable_), INTENT(IN) :: c3
-    !! vector finite element variable
+    !! vector finite element variable, at most 3 components
+    !! (checked in debug builds)
     TYPE(FEVariableVector_), INTENT(IN) :: c1rank
     !! rank of `c1`, vector
     TYPE(FEVariableScalar_), INTENT(IN) :: c2rank
@@ -2480,7 +2514,8 @@ END INTERFACE STForceVector_
 ! product with `c3` and integrates the result over space and time.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c1`. Any string
 ! gives the same result.
 ! @endnote
@@ -2507,13 +2542,14 @@ INTERFACE STForceVector
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! vector finite element variable to project on
     TYPE(FEVariable_), INTENT(IN) :: c2
     !! scalar finite element variable
     TYPE(FEVariable_), INTENT(IN) :: c3
-    !! matrix finite element variable
+    !! matrix finite element variable, at most 3 rows and 3 columns
+    !! (checked in debug builds)
     TYPE(FEVariableVector_), INTENT(IN) :: c1rank
     !! rank of `c1`, vector
     TYPE(FEVariableScalar_), INTENT(IN) :: c2rank
@@ -2559,7 +2595,8 @@ END INTERFACE STForceVector
 ! the result by `scale`, which is 1 by default.
 !
 ! @note
-! The argument `projection` is not used. The routine always projects
+! The argument `projection` only selects this form of the generic
+! procedure. Its value is not used. The routine always projects
 ! `dNTdXt`, the space derivative of `N^I T_a`, on `c1`. Any string
 ! gives the same result.
 ! @endnote
@@ -2587,13 +2624,14 @@ INTERFACE STForceVector_
     !! space time element shape data, one entry for each time
     !! quadrature point
     CHARACTER(LEN=*), INTENT(IN) :: projection
-    !! name of the projection, not used
+    !! selects this form of the generic procedure, value not used
     TYPE(FEVariable_), INTENT(IN) :: c1
     !! vector finite element variable to project on
     TYPE(FEVariable_), INTENT(IN) :: c2
     !! scalar finite element variable
     TYPE(FEVariable_), INTENT(IN) :: c3
-    !! matrix finite element variable
+    !! matrix finite element variable, at most 3 rows and 3 columns
+    !! (checked in debug builds)
     TYPE(FEVariableVector_), INTENT(IN) :: c1rank
     !! rank of `c1`, vector
     TYPE(FEVariableScalar_), INTENT(IN) :: c2rank
@@ -2771,7 +2809,8 @@ INTERFACE STForceVector_
     CLASS(ElemshapeData_), INTENT(IN) :: testTime
     !! test function for time
     TYPE(FEVariable_), INTENT(IN) :: c
-    !! vector finite element variable
+    !! vector finite element variable, at most 3 components
+    !! (checked in debug builds)
     TYPE(FEVariableVector_), INTENT(IN) :: crank
     !! rank of `c`, vector
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
