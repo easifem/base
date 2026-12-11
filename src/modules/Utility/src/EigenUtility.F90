@@ -108,6 +108,7 @@ END INTERFACE
 !
 ! Changes:
 !   - 2026-12-12: The result is not NaN for a multiple of the identity.
+!   - 2026-12-12: The order is also increasing for equal eigenvalues.
 !
 ! Returns:
 !   ans : REAL(DFP), shape (3) - eigenvalues in increasing order
@@ -132,6 +133,8 @@ END INTERFACE
 ! - [test 3](|base|Utility/examples/SymEigenValues3by3_test_3.F90)
 ! - [test 4](|base|Utility/examples/SymEigenValues3by3_test_4.F90)
 !   with equal, very small and very large eigenvalues
+! - [test 5](|base|Utility/examples/SymEigenValues3by3_test_5.F90)
+!   with two equal eigenvalues
 !
 ! See also: [[SymEigenValues2by2]], [[SymEigenValuesUpto3]]
 

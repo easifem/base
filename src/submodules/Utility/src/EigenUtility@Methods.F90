@@ -98,6 +98,9 @@ ans(3) = q + 2 * p * COS(r)
 ans(1) = q + 2 * p * COS(r + twothirdpi)
 ans(2) = 3 * q - ans(1) - ans(3)
 
+! With repeated eigenvalues, round-off can break the increasing order.
+ans(2) = MAX(ans(1), MIN(ans(2), ans(3)))
+
 END PROCEDURE SymEigenValues3by3
 
 !----------------------------------------------------------------------------
