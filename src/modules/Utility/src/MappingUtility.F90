@@ -2754,14 +2754,13 @@ END INTERFACE
 ! - Only one of `from` and `to` is `"HEXAHEDRON"`, and `xij` is absent.
 ! - `from` or `to` is any other name.
 !
-! @warning
-! The volume of `xij` has a sign. It is negative when the vertices have
-! the opposite orientation to the biunit hexahedron.
-! @endwarning
+! The volume has no sign.
+! The orientation of the vertices in `xij` does not matter.
 !
 ! Changes:
 !   - 2026-12-12: Only the first letter of a name counts. The result is
 !     0 instead of 1 for other names, and if `xij` is missing.
+!   - 2026-12-12: The volume of `xij` has no sign.
 !
 ! Returns:
 !   ans : REAL(DFP) - Jacobian of the map
@@ -2773,6 +2772,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Utility/examples/JacobianHexahedron_test_1.F90)
 ! - [test 2](|base|Utility/examples/JacobianHexahedron_test_2.F90)
+! - [test 3](|base|Utility/examples/JacobianHexahedron_test_3.F90)
+!   vertices with the opposite orientation
 
 INTERFACE
   MODULE PURE FUNCTION JacobianHexahedron(from, to, xij) RESULT(ans)

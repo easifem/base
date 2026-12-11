@@ -1195,6 +1195,7 @@ CASE ("B")
   CASE ("H")
     IF (PRESENT(xij)) THEN
       CALL HexahedronVolume3D(xij(1:3, 1:8), ans)
+      ans = ABS(ans)
       CALL HexahedronVolume3D(RefCoord_Hexahedron(from), ans0)
       ans = ans / ans0
     END IF
@@ -1210,6 +1211,7 @@ CASE ("U")
   CASE ("H")
     IF (PRESENT(xij)) THEN
       CALL HexahedronVolume3D(xij(1:3, 1:8), ans)
+      ans = ABS(ans)
       CALL HexahedronVolume3D(RefCoord_Hexahedron(from), ans0)
       ans = ans / ans0
     END IF
@@ -1225,6 +1227,7 @@ CASE ("H")
 
   IF (PRESENT(xij)) THEN
     CALL HexahedronVolume3D(xij(1:3, 1:8), ans0)
+    ans0 = ABS(ans0)
   ELSE
     RETURN
   END IF
