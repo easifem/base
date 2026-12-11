@@ -3,7 +3,7 @@
 ! summary: Angle of parallel vectors that do not lie along an axis
 !
 ! The rounded cosine can be a little larger than 1. The angle must still be
-! a number. Near 0 and pi the angle has an error of about 1.0E-8.
+! a number.
 
 PROGRAM main
 USE BaseType, ONLY: Vector3D_

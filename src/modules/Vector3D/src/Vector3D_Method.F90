@@ -26,8 +26,10 @@
 ! - `Vector3D_Method@Misc.F90` holds the other methods.
 
 MODULE Vector3D_Method
-USE GlobalData, ONLY: DFP, I4B, LGT, stdout
 USE BaseType, ONLY: Vector3D_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: stdout
 IMPLICIT NONE
 
 PRIVATE
@@ -77,8 +79,12 @@ PUBLIC :: Shape
 ! The result is always 3.
 !
 ! @note
-! The routine ignores `Dims`.
+! `Dims` must be 1, because `obj` has one dimension.
+! A debug build stops the program with `ERROR STOP` for another value.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: A debug build checks `Dims`
 !
 ! Examples
 !
@@ -91,7 +97,7 @@ INTERFACE
     TYPE(Vector3D_), INTENT(IN) :: obj
     !! the vector
     INTEGER(I4B), INTENT(IN), OPTIONAL :: Dims
-    !! not used
+    !! dimension, must be 1
     INTEGER(I4B) :: Ans
     !! the size, always 3
   END FUNCTION get_size
@@ -244,14 +250,21 @@ PUBLIC :: DEALLOCATE
 ! summary: Initiates a [[Vector3D_]] from a real vector
 !
 ! This routine copies the values of `Val` into the components of `obj`.
-! If `Val` has one or two entries, the routine sets the other components
-! to zero.
+! If `Val` has fewer than three entries, the routine sets the other
+! components to zero.
 ! If `Val` has more than three entries, the routine uses only the first
 ! three.
+! It also sets the total dimension to 1.
+!
+! Changes:
+!   - 2026-12-11: An empty `Val` gives the zero vector
+!   - 2026-12-11: Sets the total dimension to 1
 !
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Initiate_test_1.F90)
+! - [test 3](|base|Vector3D/examples/Initiate_test_3.F90)
+! - [test 4](|base|Vector3D/examples/Initiate_test_4.F90)
 !
 ! See also: [[Vector3D_Method:initiate_obj_from_obj]]
 
@@ -260,7 +273,7 @@ INTERFACE
     CLASS(Vector3D_), INTENT(INOUT) :: obj
     !! the vector to initiate
     REAL(DFP), INTENT(IN) :: Val(:)
-    !! values of the components, `SIZE(Val)` must be at least 1
+    !! values of the components, of any size
   END SUBROUTINE initiate_obj_from_val
 END INTERFACE
 
@@ -273,11 +286,15 @@ END INTERFACE
 ! summary: Initiates a [[Vector3D_]] from another [[Vector3D_]]
 !
 ! This routine copies the three components of `Anotherobj` into `obj`.
-! It does not copy the total dimension.
+! It also copies the total dimension.
+!
+! Changes:
+!   - 2026-12-11: Copies the total dimension
 !
 ! Examples
 !
 ! - [test 2](|base|Vector3D/examples/Initiate_test_2.F90)
+! - [test 4](|base|Vector3D/examples/Initiate_test_4.F90)
 !
 ! See also: [[Vector3D_Method:initiate_obj_from_val]]
 
@@ -324,11 +341,15 @@ PUBLIC :: Initiate
 !
 ! `COPY(obj, Anotherobj)` copies the three components of `Anotherobj`
 ! into `obj`.
-! It does not copy the total dimension.
+! It also copies the total dimension.
+!
+! Changes:
+!   - 2026-12-11: Copies the total dimension
 !
 ! Examples
 !
 ! - [test 2](|base|Vector3D/examples/Initiate_test_2.F90)
+! - [test 4](|base|Vector3D/examples/Initiate_test_4.F90)
 !
 ! See also: [[Vector3D_Method:initiate_obj_from_obj]]
 
@@ -351,9 +372,16 @@ PUBLIC :: COPY
 ! - `obj = Anotherobj` copies another [[Vector3D_]].
 ! - `obj = Val` sets the components from a real vector.
 !
+! The first form copies the total dimension.
+! The second form sets it to 1.
+!
+! Changes:
+!   - 2026-12-11: The assignment also sets the total dimension
+!
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Assignment_test_1.F90)
+! - [test 4](|base|Vector3D/examples/Initiate_test_4.F90)
 !
 ! See also: [[Vector3D_Method:initiate_obj_from_obj]],
 ! [[Vector3D_Method:initiate_obj_from_val]]
@@ -373,7 +401,7 @@ PUBLIC :: ASSIGNMENT(=)
 ! summary: Creates a [[Vector3D_]] from a real vector
 !
 ! This function returns a [[Vector3D_]] built from `Val`.
-! If `Val` has one or two entries, the other components are zero.
+! If `Val` has fewer than three entries, the other components are zero.
 ! If `Val` has more than three entries, it uses only the first three.
 !
 ! Examples
@@ -383,7 +411,7 @@ PUBLIC :: ASSIGNMENT(=)
 INTERFACE
   MODULE PURE FUNCTION Constructor1(Val) RESULT(Ans)
     REAL(DFP), INTENT(IN) :: Val(:)
-    !! values of the components, `SIZE(Val)` must be at least 1
+    !! values of the components, of any size
     TYPE(Vector3D_) :: Ans
     !! the new vector
   END FUNCTION Constructor1
@@ -414,7 +442,7 @@ PUBLIC :: Vector3D
 !
 ! This function allocates a new [[Vector3D_]] and returns a pointer to it.
 ! It copies the values of `Val` into the components.
-! If `Val` has one or two entries, the other components are zero.
+! If `Val` has fewer than three entries, the other components are zero.
 ! If `Val` has more than three entries, it uses only the first three.
 !
 ! @note
@@ -430,7 +458,7 @@ PUBLIC :: Vector3D
 INTERFACE
   MODULE FUNCTION Constructor_1(Val) RESULT(Ans)
     REAL(DFP), INTENT(IN) :: Val(:)
-    !! values of the components, `SIZE(Val)` must be at least 1
+    !! values of the components, of any size
     CLASS(Vector3D_), POINTER :: Ans
     !! pointer to the new vector
   END FUNCTION Constructor_1
@@ -442,14 +470,19 @@ END INTERFACE
 !
 ! This function allocates a new [[Vector3D_]] and returns a pointer to it.
 ! It copies the three components of `obj` into the new vector.
+! It also copies the total dimension.
 !
 ! @note
 ! The caller owns the pointer and must deallocate it.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-11: Copies the total dimension
+!
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Vector3D_Pointer_test_1.F90)
+! - [test 4](|base|Vector3D/examples/Initiate_test_4.F90)
 !
 ! See also: [[Vector3D_Method:Constructor_1]]
 
@@ -595,29 +628,31 @@ END INTERFACE
 ! date: 2021-02-24
 ! summary: Dot product of a real vector and a [[Vector3D_]]
 !
-! Returns the scalar product of `Val` and `obj`.
+! Returns the scalar product of `vec` and `obj`.
 ! The result equals that of [[dot_product_2]] with the arguments swapped.
 !
-! If `Val` has more than 3 entries, the routine reads only the first 3.
-! If `Val` has fewer than 3 entries, the missing entries count as zero.
+! If `vec` has more than 3 entries, the routine reads only the first 3.
+! If `vec` has fewer than 3 entries, the missing entries count as zero.
 !
-! This function is available through `OPERATOR(.DOT.)` only.
+! Changes:
+!   - 2026-12-11: Also available as `DOT_PRODUCT(vec, obj)`
 !
 ! Returns:
-!   Ans : REAL(DFP) - dot product of `Val` and `obj`
+!   Ans : REAL(DFP) - dot product of `vec` and `obj`
 !
 ! Examples
 !
 ! - [test 3](|base|Vector3D/examples/Dot_Product_test_3.F90)
+! - [test 5](|base|Vector3D/examples/Dot_Product_test_5.F90)
 !
 ! See also: [[dot_product_2]]
 
 INTERFACE
-  MODULE PURE FUNCTION dot_product_3(Val, obj) RESULT(Ans)
+  MODULE PURE FUNCTION dot_product_3(vec, obj) RESULT(Ans)
+    REAL(DFP), INTENT(IN) :: vec(:)
+    !! first vector, used as a 3D vector as described above
     CLASS(Vector3D_), INTENT(IN) :: obj
     !! second vector
-    REAL(DFP), INTENT(IN) :: Val(:)
-    !! first vector, used as a 3D vector as described above
     REAL(DFP) :: Ans
     !! dot product
   END FUNCTION dot_product_3
@@ -671,16 +706,22 @@ END INTERFACE
 !
 ! - Two [[Vector3D_]] objects: [[dot_product_1]].
 ! - A [[Vector3D_]] and a real vector: [[dot_product_2]].
+! - A real vector and a [[Vector3D_]]: [[dot_product_3]].
 ! - Three [[Vector3D_]] objects, the box product: [[dot_product_4]].
+!
+! Changes:
+!   - 2026-12-11: Added the form with a real vector first
 !
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Dot_Product_test_1.F90)
 ! - [test 2](|base|Vector3D/examples/Dot_Product_test_2.F90)
 ! - [test 4](|base|Vector3D/examples/Dot_Product_test_4.F90)
+! - [test 5](|base|Vector3D/examples/Dot_Product_test_5.F90)
 
 INTERFACE DOT_PRODUCT
-  MODULE PROCEDURE dot_product_1, dot_product_2, dot_product_4
+  MODULE PROCEDURE dot_product_1, dot_product_2, dot_product_3, &
+    dot_product_4
 END INTERFACE DOT_PRODUCT
 
 PUBLIC :: DOT_PRODUCT
@@ -781,32 +822,32 @@ END INTERFACE
 ! date: 2021-02-24
 ! summary: Vector product of a real vector and a [[Vector3D_]]
 !
-! Returns the cross product of `Val` and `obj` as a [[Vector3D_]].
+! Returns the cross product of `vec` and `obj` as a [[Vector3D_]].
 !
-! @bug
-! The routine returns `obj x Val`, which has the wrong sign.
-! @endbug
+! If `vec` has more than 3 entries, the routine reads only the first 3.
+! If `vec` has fewer than 3 entries, the missing entries count as zero.
 !
-! If `Val` has more than 3 entries, the routine reads only the first 3.
-! If `Val` has fewer than 3 entries, the missing entries count as zero.
-!
-! This function is available through `OPERATOR(.X.)` only.
+! Changes:
+!   - 2026-12-11: Fixed the sign of the result
+!   - 2026-12-11: Also available as `Vector_Product(vec, obj)`
 !
 ! Returns:
-!   Ans : [[Vector3D_]] - vector product `Val x obj`
+!   Ans : [[Vector3D_]] - vector product `vec x obj`
 !
 ! Examples
 !
 ! - [test 3](|base|Vector3D/examples/Vector_Product_test_3.F90)
+! - [test 5](|base|Vector3D/examples/Vector_Product_test_5.F90)
+! - [test 6](|base|Vector3D/examples/Vector_Product_test_6.F90)
 !
 ! See also: [[vector_product_2]]
 
 INTERFACE
-  MODULE PURE FUNCTION vector_product_3(Val, obj) RESULT(Ans)
+  MODULE PURE FUNCTION vector_product_3(vec, obj) RESULT(Ans)
+    REAL(DFP), INTENT(IN) :: vec(:)
+    !! first vector, used as a 3D vector as described above
     CLASS(Vector3D_), INTENT(IN) :: obj
     !! second vector
-    REAL(DFP), INTENT(IN) :: Val(:)
-    !! first vector, used as a 3D vector as described above
     TYPE(Vector3D_) :: Ans
     !! vector product
   END FUNCTION vector_product_3
@@ -859,27 +900,31 @@ END INTERFACE
 ! summary: Generic vector product for [[Vector3D_]]
 !
 ! Computes a cross product or a vector triple product.
-! It has three forms.
+! It has four forms.
 !
 ! 1. `Vector_Product(obj1, obj2)` with two [[Vector3D_]] objects
 ! 2. `Vector_Product(obj, Val)` with a [[Vector3D_]] and a real vector
-! 3. `Vector_Product(u, v, w)` with three [[Vector3D_]] objects
+! 3. `Vector_Product(vec, obj)` with a real vector and a [[Vector3D_]]
+! 4. `Vector_Product(u, v, w)` with three [[Vector3D_]] objects
 !
 ! The result is a [[Vector3D_]] in every form.
-! The form with a real vector first is available through `OPERATOR(.X.)`
-! only.
+!
+! Changes:
+!   - 2026-12-11: Added the form with a real vector first
 !
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Vector_Product_test_1.F90)
 ! - [test 2](|base|Vector3D/examples/Vector_Product_test_2.F90)
 ! - [test 4](|base|Vector3D/examples/Vector_Product_test_4.F90)
+! - [test 6](|base|Vector3D/examples/Vector_Product_test_6.F90)
 !
 ! See also: [[vector_product_1]], [[vector_product_2]],
-! [[vector_product_4]]
+! [[vector_product_3]], [[vector_product_4]]
 
 INTERFACE Vector_Product
-  MODULE PROCEDURE vector_product_1, vector_product_2, vector_product_4
+  MODULE PROCEDURE vector_product_1, vector_product_2, vector_product_3, &
+    vector_product_4
 END INTERFACE Vector_Product
 
 PUBLIC :: Vector_Product
@@ -893,16 +938,15 @@ PUBLIC :: Vector_Product
 ! The other operand is a [[Vector3D_]] or a real vector.
 ! The result is a [[Vector3D_]].
 !
-! @warning
-! `Val .X. obj` with a real vector `Val` on the left returns `obj x Val`.
-! This has the wrong sign. See [[vector_product_3]].
-! @endwarning
+! Changes:
+!   - 2026-12-11: Fixed the sign of `Val .X. obj` for a real vector `Val`
 !
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Vector_Product_test_1.F90)
 ! - [test 2](|base|Vector3D/examples/Vector_Product_test_2.F90)
 ! - [test 3](|base|Vector3D/examples/Vector_Product_test_3.F90)
+! - [test 5](|base|Vector3D/examples/Vector_Product_test_5.F90)
 !
 ! See also: [[Vector_Product]]
 
@@ -972,7 +1016,11 @@ PUBLIC :: Norm2
 !
 ! @note
 ! `obj` must not be the zero vector.
+! A debug build stops the program with `ERROR STOP` in this case.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: A debug build checks for a zero vector
 !
 ! Returns:
 !   Ans : [[Vector3D_]] - unit vector
@@ -1028,19 +1076,26 @@ PUBLIC :: OPERATOR(.HAT.)
 !
 ! @note
 ! Neither `u` nor `v` may be the zero vector.
+! A debug build stops the program with `ERROR STOP` in this case.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: The result is accurate near 0 and pi and never `NaN`
+!     for parallel vectors
+!   - 2026-12-11: A debug build checks for a zero vector
 !
 ! Returns:
 !   Ans : REAL(DFP) - angle in radians
 !
 ! Formula:
-!   $$ \cos \theta = \frac{\mathbf{u} \cdot \mathbf{v}}
-!      {\vert \mathbf{u} \vert \, \vert \mathbf{v} \vert} $$
+!   $$ \tan \theta = \frac{\vert \mathbf{u} \times \mathbf{v} \vert}
+!      {\mathbf{u} \cdot \mathbf{v}} $$
 !
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Angle_test_1.F90)
 ! - [test 2](|base|Vector3D/examples/Angle_test_2.F90)
+! - [test 3](|base|Vector3D/examples/Angle_test_3.F90)
 !
 ! See also: [[Norm2_obj]]
 
@@ -1079,6 +1134,14 @@ PUBLIC :: Angle
 !
 ! This function is available as `ProjectionVector`,
 ! `OPERATOR(.ProjectionVector.)` and `OPERATOR(.Parallel.)`.
+!
+! @note
+! `v` must not be the zero vector.
+! A debug build stops the program with `ERROR STOP` in this case.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: A debug build checks for a zero vector
 !
 ! Returns:
 !   Ans : [[Vector3D_]] - vector projection of `u` onto `v`
@@ -1135,6 +1198,14 @@ PUBLIC :: OPERATOR(.Parallel.)
 !
 ! This function is available as `Normal` and as `OPERATOR(.Normal.)`.
 !
+! @note
+! `v` must not be the zero vector.
+! A debug build stops the program with `ERROR STOP` in this case.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: A debug build checks for a zero vector
+!
 ! Returns:
 !   Ans : [[Vector3D_]] - component of `u` normal to `v`
 !
@@ -1186,6 +1257,14 @@ PUBLIC :: Normal
 ! larger than 90 degrees.
 !
 ! This function is available as `Projection` and as `OPERATOR(.Projection.)`.
+!
+! @note
+! `v` must not be the zero vector.
+! A debug build stops the program with `ERROR STOP` in this case.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: A debug build checks for a zero vector
 !
 ! Returns:
 !   Ans : REAL(DFP) - scalar projection of `u` onto `v`
