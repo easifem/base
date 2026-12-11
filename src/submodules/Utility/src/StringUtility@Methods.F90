@@ -423,15 +423,16 @@ END PROCEDURE SlashRep_chars
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getFileParts_chars
+CHARACTER(LEN(chars)) :: name
 INTEGER(I4B) :: i
 CALL getPath_chars(chars, path)
-CALL getFileName_chars(chars, fname)
-DO i = LEN_TRIM(fname), 1, -1
-  IF (fname(i:i) .EQ. CHAR_DOT) THEN
-    fname = fname(1:i - 1)
-    EXIT
-  END IF
-END DO
+
+! fname can be too short for the name with its extension, so remove the
+! extension before the copy to fname
+CALL getFileName_chars(chars, name)
+i = INDEX(name, CHAR_DOT, back=.TRUE.)
+IF (i .EQ. 0) i = LEN(name) + 1
+fname = name(1:i - 1)
 CALL getFileNameExt_chars(chars, ext)
 END PROCEDURE getFileParts_chars
 

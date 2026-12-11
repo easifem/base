@@ -765,11 +765,18 @@ END INTERFACE SlashRep
 !   dot.
 !
 ! For `"archive.tar.gz"` the parts are `""`, `"archive.tar"` and
-! `".gz"`. The output arguments are blank padded.
+! `".gz"`. The output arguments are blank padded. If one is too short,
+! its text is cut. `fname` does not need room for the extension.
+!
+! Changes:
+!   - 2026-12-12: A short `fname` no longer loses a part of the name that
+!     fits.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetFileParts_test_1.F90)
+! - [test 2](|base|Utility/examples/GetFileParts_test_2.F90)
+!   with a short `fname`
 !
 ! See also: [[GetPath]], [[GetFileName]], [[GetFileNameExt]]
 
