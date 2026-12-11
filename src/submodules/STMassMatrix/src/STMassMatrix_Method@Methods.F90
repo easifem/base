@@ -101,9 +101,9 @@ PURE SUBROUTINE STMM_3(ans, test, trial, term1, term2, opt)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
   INTEGER(I4B), INTENT(IN) :: term1
-  !! del_t
-  INTEGER(I4B), INTENT(IN) :: term2
   !! del_none
+  INTEGER(I4B), INTENT(IN) :: term2
+  !! del_t
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
   !!
   !! Internal variable
@@ -146,7 +146,7 @@ PURE SUBROUTINE STMM_4(ans, test, trial, term1, term2, opt)
   INTEGER(I4B), INTENT(IN) :: term1
   !! del_t
   INTEGER(I4B), INTENT(IN) :: term2
-  !! del_none
+  !! del_t
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
   !!
   !! Internal variable
@@ -238,7 +238,7 @@ PURE SUBROUTINE STMM_6(ans, test, trial, term1, term2, rho, opt)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
   INTEGER(I4B), INTENT(IN) :: term1
-  !! del_none
+  !! del_t
   INTEGER(I4B), INTENT(IN) :: term2
   !! del_none
   CLASS(FEVariable_), INTENT(IN) :: rho
@@ -289,7 +289,7 @@ PURE SUBROUTINE STMM_7(ans, test, trial, term1, term2, rho, opt)
   INTEGER(I4B), INTENT(IN) :: term1
   !! del_none
   INTEGER(I4B), INTENT(IN) :: term2
-  !! del_none
+  !! del_t
   CLASS(FEVariable_), INTENT(IN) :: rho
   !! scalar
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
@@ -341,9 +341,9 @@ PURE SUBROUTINE STMM_8(ans, test, trial, term1, term2, rho, opt)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
   INTEGER(I4B), INTENT(IN) :: term1
-  !! del_none
+  !! del_t
   INTEGER(I4B), INTENT(IN) :: term2
-  !! del_none
+  !! del_t
   CLASS(FEVariable_), INTENT(IN) :: rho
   !! scalar
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
@@ -401,7 +401,7 @@ PURE SUBROUTINE STMM_9a(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips
 !!
 !! main
 !!
@@ -462,7 +462,7 @@ PURE SUBROUTINE STMM_9b(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips
 !!
 !! main
 !!
@@ -523,7 +523,7 @@ PURE SUBROUTINE STMM_9c(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips
 !!
 !! main
 !!
@@ -584,7 +584,7 @@ PURE SUBROUTINE STMM_9d(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips
 !!
 !! main
 !!
@@ -647,7 +647,7 @@ PURE SUBROUTINE STMM_10a(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: Jij(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, a
 !!
 !! main
 !!
@@ -688,7 +688,6 @@ PURE SUBROUTINE STMM_10a(ans, test, trial, term1, term2, rho)
 !!
   DEALLOCATE (m6, IJija, vbar, Jij, realval)
 !!
-!END SUBROUTINE STMM_10a
 END SUBROUTINE STMM_10a
 
 #undef _DIM1_
@@ -720,7 +719,7 @@ PURE SUBROUTINE STMM_10b(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: Jij(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, a
 !!
 !! main
 !!
@@ -761,7 +760,6 @@ PURE SUBROUTINE STMM_10b(ans, test, trial, term1, term2, rho)
 !!
   DEALLOCATE (m6, IJija, vbar, Jij, realval)
 !!
-!END SUBROUTINE STMM_10a
 END SUBROUTINE STMM_10b
 
 #undef _DIM1_
@@ -793,7 +791,7 @@ PURE SUBROUTINE STMM_10c(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: Jij(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, a
 !!
 !! main
 !!
@@ -834,7 +832,6 @@ PURE SUBROUTINE STMM_10c(ans, test, trial, term1, term2, rho)
 !!
   DEALLOCATE (m6, IJija, vbar, Jij, realval)
 !!
-!END SUBROUTINE STMM_10a
 END SUBROUTINE STMM_10c
 
 #undef _DIM1_
@@ -850,7 +847,6 @@ END SUBROUTINE STMM_10c
 #define _DIM2_ SIZE(vbar, 1)
 
 PURE SUBROUTINE STMM_10d(ans, test, trial, term1, term2, rho)
-!PURE SUBROUTINE STMM_10a(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
@@ -867,7 +863,7 @@ PURE SUBROUTINE STMM_10d(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: Jij(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, a
 !!
 !! main
 !!
@@ -908,7 +904,6 @@ PURE SUBROUTINE STMM_10d(ans, test, trial, term1, term2, rho)
 !!
   DEALLOCATE (m6, IJija, vbar, Jij, realval)
 !!
-!END SUBROUTINE STMM_10a
 END SUBROUTINE STMM_10d
 
 #undef _DIM1_
@@ -939,7 +934,7 @@ PURE SUBROUTINE STMM_11a(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: ij(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, b
   !!
   !! main
   !!
@@ -1006,7 +1001,7 @@ PURE SUBROUTINE STMM_11b(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: ij(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, b
   !!
   !! main
   !!
@@ -1072,7 +1067,7 @@ PURE SUBROUTINE STMM_11c(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: ij(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, b
   !!
   !! main
   !!
@@ -1109,7 +1104,6 @@ PURE SUBROUTINE STMM_11c(ans, test, trial, term1, term2, rho)
   !!
   DEALLOCATE (m6, ij, vbar, realval)
   !!
-!END SUBROUTINE STMM_11a
 END SUBROUTINE STMM_11c
 
 #undef _DIM1_
@@ -1140,7 +1134,7 @@ PURE SUBROUTINE STMM_11d(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: ij(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, b
   !!
   !! main
   !!
@@ -1482,7 +1476,7 @@ PURE SUBROUTINE STMM_13(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   REAL(DFP), ALLOCATABLE :: kbar(:, :, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips
 !!
 !! main
 !!
@@ -1536,7 +1530,7 @@ PURE SUBROUTINE STMM_14(ans, test, trial, term1, term2, rho)
   REAL(DFP), ALLOCATABLE :: kbar(:, :, :, :)
   REAL(DFP), ALLOCATABLE :: Jij(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, a
 !!
 !! main
 !!
@@ -1592,13 +1586,13 @@ PURE SUBROUTINE STMM_15(ans, test, trial, term1, term2, rho)
   INTEGER(I4B), INTENT(IN) :: term2
   !! del_t
   CLASS(FEVariable_), INTENT(IN) :: rho
-  !! vector
+  !! matrix
   !!
   !! Internal variable
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   REAL(DFP), ALLOCATABLE :: kbar(:, :, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, b
   !!
   !! main
   !!
@@ -1766,7 +1760,7 @@ PURE SUBROUTINE STMM_18(ans, test, trial, term1, term2, c1, c2, opt)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
   INTEGER(I4B), INTENT(IN) :: term1
-!! del_none
+!! del_t
   INTEGER(I4B), INTENT(IN) :: term2
 !! del_none
   CLASS(FEVariable_), INTENT(IN) :: c1
@@ -1828,7 +1822,7 @@ PURE SUBROUTINE STMM_19(ans, test, trial, term1, term2, c1, c2, opt)
   INTEGER(I4B), INTENT(IN) :: term1
 !! del_none
   INTEGER(I4B), INTENT(IN) :: term2
-!! del_none
+!! del_t
   CLASS(FEVariable_), INTENT(IN) :: c1
 !! scalar
   CLASS(FEVariable_), INTENT(IN) :: c2
@@ -1886,9 +1880,9 @@ PURE SUBROUTINE STMM_20(ans, test, trial, term1, term2, c1, c2, opt)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
   INTEGER(I4B), INTENT(IN) :: term1
-!! del_none
+!! del_t
   INTEGER(I4B), INTENT(IN) :: term2
-!! del_none
+!! del_t
   CLASS(FEVariable_), INTENT(IN) :: c1
 !! scalar
   CLASS(FEVariable_), INTENT(IN) :: c2
@@ -1960,7 +1954,7 @@ PURE SUBROUTINE STMM_21a(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: c1bar(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips
 !!
 !! main
 !!
@@ -2024,7 +2018,7 @@ PURE SUBROUTINE STMM_21b(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: c1bar(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips
 !!
 !! main
 !!
@@ -2088,7 +2082,7 @@ PURE SUBROUTINE STMM_21c(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: c1bar(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips
 !!
 !! main
 !!
@@ -2152,7 +2146,7 @@ PURE SUBROUTINE STMM_21d(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: c1bar(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips
 !!
 !! main
 !!
@@ -2218,7 +2212,7 @@ PURE SUBROUTINE STMM_22a(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: Jij(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, a
 !!
 !! main
 !!
@@ -2293,7 +2287,7 @@ PURE SUBROUTINE STMM_22b(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: Jij(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, a
 !!
 !! main
 !!
@@ -2368,7 +2362,7 @@ PURE SUBROUTINE STMM_22c(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: Jij(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, a
 !!
 !! main
 !!
@@ -2443,7 +2437,7 @@ PURE SUBROUTINE STMM_22d(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: Jij(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, a
 !!
 !! main
 !!
@@ -2517,7 +2511,7 @@ PURE SUBROUTINE STMM_23a(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: ij(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, b
 !!
 !! main
 !!
@@ -2587,7 +2581,7 @@ PURE SUBROUTINE STMM_23b(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: ij(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, b
 !!
 !! main
 !!
@@ -2657,7 +2651,7 @@ PURE SUBROUTINE STMM_23c(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: ij(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, b
 !!
 !! main
 !!
@@ -2727,7 +2721,7 @@ PURE SUBROUTINE STMM_23d(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
   REAL(DFP), ALLOCATABLE :: ij(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, b
 !!
 !! main
 !!
@@ -2860,7 +2854,7 @@ PURE SUBROUTINE STMM_25(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: c1bar(:, :)
   REAL(DFP), ALLOCATABLE :: kbar(:, :, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips
 !!
 !! main
 !!
@@ -2919,7 +2913,7 @@ PURE SUBROUTINE STMM_26(ans, test, trial, term1, term2, c1, c2)
   REAL(DFP), ALLOCATABLE :: kbar(:, :, :, :)
   REAL(DFP), ALLOCATABLE :: Jij(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, a
 !!
 !! main
 !!
@@ -2978,14 +2972,14 @@ PURE SUBROUTINE STMM_27(ans, test, trial, term1, term2, c1, c2)
   CLASS(FEVariable_), INTENT(IN) :: c1
   !! scalar
   CLASS(FEVariable_), INTENT(IN) :: c2
-  !! vector
+  !! matrix
   !!
   !! Internal variable
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   REAL(DFP), ALLOCATABLE :: c1bar(:, :)
   REAL(DFP), ALLOCATABLE :: kbar(:, :, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  INTEGER(I4B) :: ipt, ips, a, b
+  INTEGER(I4B) :: ipt, ips, b
   !!
   !! main
   !!

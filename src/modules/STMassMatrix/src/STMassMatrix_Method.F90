@@ -20,8 +20,13 @@
 ! summary: This module contains method to construct finite element matrices
 
 MODULE STMassMatrix_Method
-USE BaseType
-USE GlobalData
+USE BaseType, ONLY: FEVariable_
+USE BaseType, ONLY: FEVariableMatrix_
+USE BaseType, ONLY: FEVariableScalar_
+USE BaseType, ONLY: FEVariableVector_
+USE BaseType, ONLY: STElemshapeData_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 
