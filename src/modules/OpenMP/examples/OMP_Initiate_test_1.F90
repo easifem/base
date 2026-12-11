@@ -9,7 +9,7 @@ PROGRAM main
 USE BaseType, ONLY: OMP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT
-USE GlobalData, ONLY: OMP_THREADS_FORKED
+USE GlobalData, ONLY: OMP_THREADS_JOINED
 USE OpenMP_Method, ONLY: OMP_Finalize
 USE OpenMP_Method, ONLY: OMP_Initiate
 USE Test_Method, ONLY: OK
@@ -20,8 +20,8 @@ BLOCK
   CALL OMP_Initiate()
   CALL OK(OMP%IS_INIT, "OMP_Initiate: serial, IS_INIT is true")
   CALL OK(OMP%DID_I_INIT, "OMP_Initiate: serial, DID_I_INIT is true")
-  CALL OK(OMP%STATE .EQ. OMP_THREADS_FORKED, &
-          "OMP_Initiate: serial, STATE is forked")
+  CALL OK(OMP%STATE .EQ. OMP_THREADS_JOINED, &
+          "OMP_Initiate: serial, STATE is joined")
   CALL OK(OMP%RANK .EQ. 0, "OMP_Initiate: serial, RANK is 0")
   CALL OK(OMP%NUM_THREADS .EQ. 1, &
           "OMP_Initiate: serial, NUM_THREADS is 1")

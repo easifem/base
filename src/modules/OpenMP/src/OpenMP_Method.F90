@@ -20,8 +20,7 @@
 ! summary:         This module contains openmp methods
 
 MODULE OpenMP_Method
-USE GlobalData
-USE BaseType
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: OMP_Initiate
@@ -37,19 +36,26 @@ PUBLIC :: OMP_Partition
 ! summary: Sets the OpenMP state of the calling thread at the start of a
 !   parallel region.
 !
-! Marks the threads as forked and the state as initiated.
-! With OpenMP enabled at build time, it also stores three values.
-! These are the maximum number of threads, the current number of
+! Marks the OpenMP state as initiated.
+! It stores the maximum number of threads, the current number of
 ! threads and the rank of the calling thread.
+! Without OpenMP, both counts are 1 and the rank is 0.
+!
+! Inside a parallel region with more than one thread, the state is
+! `OMP_THREADS_FORKED`. Elsewhere it is `OMP_THREADS_JOINED`.
 !
 ! @note
 ! The OpenMP state `OMP` is private to each thread.
 ! Call `OMP_Initiate` from every thread inside the parallel region.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-11: The state is joined in serial code
+!
 ! Examples
 !
 ! - [test 1](|base|OpenMP/examples/OMP_Initiate_test_1.F90)
+! - [test 2](|base|OpenMP/examples/OMP_Initiate_test_2.F90)
 !
 ! See also: [[OMP_Finalize]], [[OMP_Partition]]
 
@@ -101,25 +107,37 @@ END INTERFACE OMP_Finalize
 ! - `Ans(4)` is the number of indices.
 !
 ! Each thread gets `N / OMP_NUM_THREADS` indices, rounded down.
-! The last thread also takes the remaining indices.
+! Each of the first `MOD(N, OMP_NUM_THREADS)` threads gets one more.
 !
-! If `N` is smaller than `OMP_NUM_THREADS`, thread 0 takes all indices.
-! Every other thread gets `[0, 0, 1, 0]`, so its count is zero.
-!
-! @warning
-! A loop from 0 to 0 runs one time. Check that `Ans(4)` is positive
-! before you loop from `Ans(1)` to `Ans(2)`.
-! @endwarning
+! If `N` is smaller than `OMP_NUM_THREADS`, some threads are idle.
+! An idle thread gets the empty range `[N + 1, N, 1, 0]`.
+! A loop from `Ans(1)` to `Ans(2)` then runs zero times.
 !
 ! @note
 ! Call [[OMP_Initiate]] first. It stores the rank of the thread.
 ! @endnote
+!
+! @warning
+! A thread that skips [[OMP_Initiate]] keeps rank 0.
+! It then repeats the part of thread 0 without an error.
+! @endwarning
+!
+! The rank must be less than `OMP_NUM_THREADS`.
+! Otherwise the routine prints an error and returns `[1, 0, 1, 0]`.
+!
+! Changes:
+!   - 2026-12-11: Idle threads get an empty range, not index 0
+!   - 2026-12-11: A rank outside the thread count gives an error
+!   - 2026-12-11: The first threads share the remaining indices
 !
 ! Examples
 !
 ! - [test 1](|base|OpenMP/examples/OMP_Partition_test_1.F90)
 ! - [test 2](|base|OpenMP/examples/OMP_Partition_test_2.F90)
 ! - [test 3](|base|OpenMP/examples/OMP_Partition_test_3.F90)
+! - [test 4](|base|OpenMP/examples/OMP_Partition_test_4.F90)
+! - [test 5](|base|OpenMP/examples/OMP_Partition_test_5.F90)
+! - [test 6](|base|OpenMP/examples/OMP_Partition_test_6.F90)
 !
 ! See also: [[OMP_Initiate]]
 

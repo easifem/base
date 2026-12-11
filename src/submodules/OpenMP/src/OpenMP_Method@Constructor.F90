@@ -16,7 +16,16 @@
 !
 
 SUBMODULE(OpenMP_Method) Constructor
-USE BaseMethod
+USE BaseType, ONLY: OMP
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: OMP_THREADS_FORKED
+USE GlobalData, ONLY: OMP_THREADS_JOINED
+USE GlobalData, ONLY: stderr
+!$ USE OMP_LIB, ONLY: omp_get_max_threads
+!$ USE OMP_LIB, ONLY: omp_get_num_threads
+!$ USE OMP_LIB, ONLY: omp_get_thread_num
+!$ USE OMP_LIB, ONLY: omp_in_parallel
 IMPLICIT NONE
 CONTAINS
 
@@ -25,9 +34,13 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_initiate
-  OMP%State = OMP_THREADS_FORKED
+  OMP%State = OMP_THREADS_JOINED
   OMP%IS_INIT = .TRUE.
   OMP%DID_I_INIT = .TRUE.
+  OMP%MAX_THREADS = 1
+  OMP%NUM_THREADS = 1
+  OMP%Rank = 0
+  !$ IF (omp_in_parallel()) OMP%State = OMP_THREADS_FORKED
   !$ OMP%MAX_THREADS = omp_get_max_threads()
   !$ OMP%NUM_THREADS = omp_get_num_threads()
   !$ OMP%Rank = omp_get_thread_num()
@@ -51,22 +64,26 @@ END PROCEDURE obj_finalize
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_partition_vec
-  INTEGER( I4B ) :: chunck
-  chunck = INT( N/OMP_NUM_THREADS, KIND=I4B )
+  INTEGER(I4B) :: chunk, extra, first, tsize
+  LOGICAL(LGT) :: isok
 
-  IF( chunck .NE. 0 ) THEN
-    IF( OMP%RANK .EQ. OMP_NUM_THREADS-1 ) THEN
-      Ans = [(chunck*OMP%RANK) + 1, N, 1, N-chunck*OMP%RANK]
-    ELSE
-      Ans = [(chunck*OMP%RANK) + 1, chunck*(OMP%RANK + 1), 1, chunck]
-    END IF
-  ELSE
-    IF( OMP%RANK .EQ. 0 ) THEN
-      Ans = [1, N, 1, N]
-    ELSE
-      Ans = [0,0,1,0]
-    END IF
+  isok = (OMP%RANK .GE. 0) .AND. (OMP%RANK .LT. OMP_NUM_THREADS)
+  IF (.NOT. isok) THEN
+    CALL ErrorMsg(msg="OMP%RANK should be in 0 to OMP_NUM_THREADS-1", &
+                  file=__FILE__, routine="obj_partition_vec()", &
+                  line=__LINE__, unitno=stderr)
+    Ans = [1, 0, 1, 0]
+    RETURN
   END IF
+
+  ! each of the first `extra` ranks takes one more index
+  chunk = N / OMP_NUM_THREADS
+  extra = MOD(N, OMP_NUM_THREADS)
+  first = chunk * OMP%RANK + MIN(OMP%RANK, extra) + 1
+  tsize = chunk
+  IF (OMP%RANK .LT. extra) tsize = tsize + 1
+
+  Ans = [first, first + tsize - 1, 1, tsize]
 END PROCEDURE obj_partition_vec
 
 END SUBMODULE Constructor
