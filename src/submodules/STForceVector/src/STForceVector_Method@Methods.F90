@@ -2400,7 +2400,7 @@ scale0 = Input(option=scale, default=math%one)
 IF (.NOT. isadd0) ans(1:nrow, 1:ncol) = math%zero
 
 DO ipt = 1, nipt
-  realval_time = scale * testTime%ws(ipt) * testTime%js(ipt)
+  realval_time = scale0 * testTime%ws(ipt) * testTime%js(ipt)
 
   DO ips = 1, nips
 
@@ -2571,7 +2571,7 @@ scale0 = Input(option=scale, default=math%one)
 IF (.NOT. isadd0) ans(1:nrow, 1:ncol) = math%zero
 
 DO ipt = 1, nipt
-  realval_time = scale * testTime%ws(ipt) * testTime%js(ipt)
+  realval_time = scale0 * testTime%ws(ipt) * testTime%js(ipt)
 
   DO ips = 1, nips
 
