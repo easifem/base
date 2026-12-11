@@ -72,6 +72,7 @@ PUBLIC :: SafeSize
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/SafeSize_test_1.F90)
+! - [test 4](|base|Utility/examples/SafeSize_test_4.F90)
 
 INTERFACE SafeSize
   MODULE PURE FUNCTION SafeSize1(VALUE) RESULT(ans)
