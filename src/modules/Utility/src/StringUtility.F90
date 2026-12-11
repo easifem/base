@@ -462,22 +462,24 @@ END INTERFACE IsBlank
 ! summary: Returns the number of blank separated words in a string.
 !
 ! Returns the number of substrings of `chars` that blanks or tabs
-! separate. Trailing blanks do not count. The code comes from
-! `IO_Strings` in Futility:
-! https://github.com/CASL/Futility/blob/master/src/IO_Strings.F90
+! separate. Trailing blanks do not count.
 !
 ! - A comma is not a separator, so `"a, b"` has two words.
 ! - A quoted substring (`'...'` or `"..."`) counts as one word, even if
 !   it has blanks.
+! - Inside a quoted substring, the other kind of quote is normal text.
+!   A doubled quote, as in `'it''s'`, is also text.
 ! - A list-directed repeat count `r*value` counts as `r` words. So
 !   `"a 2*b c"` has 4 words, and so has `"3*a b"`. The value can be a
 !   quoted substring, so `"2*'x' b"` has 3 words.
 ! - The repeat count must be a positive integer without a sign. Otherwise
 !   the word counts once, as in `"a 0*b"` or `"a -3*b"`.
-! - If the number of `'` quotes is odd, the result is -1. If the
-!   number of `"` quotes is odd, the result is -2.
+! - If a quoted substring that starts with `'` has no end, the result is
+!   -1. If it starts with `"`, the result is -2.
 !
 ! Changes:
+!   - 2026-12-12: Doubled quotes and quotes inside the other kind of
+!     quotes are text. Text next to a quoted substring is the same word.
 !   - 2026-12-12: Only a positive integer before `*` is a repeat count.
 !   - 2026-12-12: A repeated quoted substring has no extra word.
 !
@@ -492,6 +494,8 @@ END INTERFACE IsBlank
 !   with words that are not a repeat count
 ! - [test 4](|base|Utility/examples/NumStrings_test_4.F90)
 !   with repeated quoted substrings
+! - [test 5](|base|Utility/examples/NumStrings_test_5.F90)
+!   with quotes inside quotes
 !
 ! See also: [[GetField]]
 

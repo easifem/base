@@ -238,99 +238,47 @@ END PROCEDURE numMatchStr_chars
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE numStrings_chars
-INTEGER(I4B) :: i, multidcol, n, ncol, nmult
-LOGICAL(LGT) :: nonblankd, nonblank, multidata, inQuotes
+INTEGER(I4B) :: i, wordStart
+LOGICAL(LGT) :: hasStar
+CHARACTER(1) :: c, quote
+CHARACTER(1), PARAMETER :: tab = ACHAR(9)
 
-!Check for single-quoted strings, if the number of single quotes is odd
-!then return with a value of -1 to signal an error
-IF (MOD(numMatchStr(TRIM(chars), "'"), 2) /= 0) THEN
-  ans = -1
-  RETURN
-END IF
+ans = 0
+! Position of the first character of the current word, 0 between words
+wordStart = 0
+hasStar = .FALSE.
+! The opening quote while inside a quoted substring, otherwise a blank.
+! A doubled quote closes the substring and opens it again at once, so it
+! stays in the same word.
+quote = ' '
 
-!Check for double-quoted strings, if the number of double quotes is odd
-!then return with a value of -2 to signal an error
-IF (MOD(numMatchStr(TRIM(chars), '"'), 2) /= 0) THEN
-  ans = -2
-  RETURN
-END IF
+DO i = 1, LEN_TRIM(chars)
+  c = chars(i:i)
 
-nonblankd = .FALSE.
-multidata = .FALSE.
-inQuotes = .FALSE.
-ncol = LEN_TRIM(chars)
-IF (ncol > 2) THEN
-  ans = 1
-ELSE
-  ans = 0
-END IF
+  IF (quote .EQ. ' ' .AND. (c .EQ. ' ' .OR. c .EQ. tab)) THEN
+    wordStart = 0
 
-n = 0
-DO i = ncol, 1, -1
-  IF (chars(i:i) == "'" .OR. chars(i:i) == '"') THEN
-    IF (inQuotes) THEN
-      inQuotes = .FALSE.
-      n = n + 2
-      CYCLE
+  ELSE
+    IF (wordStart .EQ. 0) THEN
+      wordStart = i
+      hasStar = .FALSE.
+      ans = ans + 1
     END IF
 
-    inQuotes = .TRUE.
-  END IF
-  !Process the spaces and multiplier characters if not in a quoted string
-  IF (.NOT. inQuotes) THEN
-    IF (chars(i:i) == ' ' .OR. ICHAR(chars(i:i)) == 9) THEN !ichar(tab)=9
-      nonblank = .FALSE.
-    ELSE
-      IF (chars(i:i) == '*') THEN
-        multidata = .TRUE.
-        multidcol = i
-      END IF
-      nonblank = .TRUE.
+    IF (quote .NE. ' ') THEN
+      IF (c .EQ. quote) quote = ' '
+    ELSE IF (c .EQ. "'" .OR. c .EQ. '"') THEN
+      quote = c
+    ELSE IF (c .EQ. '*' .AND. .NOT. hasStar) THEN
+      hasStar = .TRUE.
+      ans = ans + GetRepeatCount(chars(wordStart:i - 1)) - 1
     END IF
-    IF ((.NOT. nonblankd .AND. nonblank) .OR. &
-        (nonblankd .AND. .NOT. nonblank)) THEN
-      n = n + 1
-    END IF
-    IF (multidata .AND. (nonblankd .AND. .NOT. nonblank)) THEN
-      nmult = GetRepeatCount(chars(i + 1:multidcol - 1))
-      n = n + (nmult - 1) * 2
-
-      ! A quoted string after `*` adds 2 to n, and the text before it adds 2
-      ! more. They are one word, so subtract 2.
-      IF (multidcol < ncol) THEN
-        IF (chars(multidcol + 1:multidcol + 1) == '"' .OR. &
-            chars(multidcol + 1:multidcol + 1) == "'") THEN
-          n = n - 2
-        END IF
-      END IF
-
-      multidata = .FALSE.
-    END IF
-    nonblankd = nonblank
   END IF
 END DO
 
-! the string starts with a word: treat position 0 as a blank, so that a
-! repeat count at the start is expanded as well
-IF (nonblankd .AND. .NOT. inQuotes) THEN
-  n = n + 1
-  IF (multidata) THEN
-    nmult = GetRepeatCount(chars(1:multidcol - 1))
-    n = n + (nmult - 1) * 2
-    IF (multidcol < ncol) THEN
-      IF (chars(multidcol + 1:multidcol + 1) == '"' .OR. &
-          chars(multidcol + 1:multidcol + 1) == "'") THEN
-        n = n - 2
-      END IF
-    END IF
-  END IF
-END IF
-
-IF (MOD(n, 2) /= 0) THEN
-  ans = n / 2 + 1
-ELSE
-  ans = n / 2
-END IF
+! A quoted substring is not closed
+IF (quote .EQ. "'") ans = -1
+IF (quote .EQ. '"') ans = -2
 
 CONTAINS
 
