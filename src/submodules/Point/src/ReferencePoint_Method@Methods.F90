@@ -24,7 +24,7 @@ USE GlobalData, ONLY: Equidistance
 USE GlobalData, ONLY: Point
 USE GlobalData, ONLY: Point1
 USE ReallocateUtility, ONLY: Reallocate
-USE ReferenceElement_Method, ONLY: Initiate
+USE ReferenceElement_Method, ONLY: RefElemInitiate => Initiate
 USE ReferenceElement_Method, ONLY: ReferenceTopology
 IMPLICIT NONE
 CONTAINS
@@ -82,7 +82,7 @@ END PROCEDURE refPoint_Constructor_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HighOrderElement_Point
-CALL Initiate(obj=obj, anotherobj=refelem)
+CALL RefElemInitiate(obj=obj, anotherobj=refelem)
 END PROCEDURE HighOrderElement_Point
 
 !----------------------------------------------------------------------------
