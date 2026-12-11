@@ -20,7 +20,11 @@
 ! summary: This sumodule contains method for geometry
 
 SUBMODULE(ReferenceElement_Method) EnquireMethods
-USE BaseMethod
+USE BaseType, ONLY: TypeElemNameOpt
+USE GlobalData, ONLY: Quadrangle8
+USE GlobalData, ONLY: Triangle12
+USE GlobalData, ONLY: Triangle15b
+USE GlobalData, ONLY: Triangle9
 IMPLICIT NONE
 CONTAINS
 
@@ -29,27 +33,7 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE isVolume1
-SELECT CASE (elemType)
-CASE (Tetrahedron4, &
-      Hexahedron8, &
-      Prism6, &
-      Pyramid5, &
-      Tetrahedron10, &
-      Hexahedron27, &
-      Prism18, &
-      Pyramid14, &
-      Hexahedron20, &
-      Prism15, &
-      Pyramid13, &
-      Tetrahedron20, &
-      Tetrahedron35, &
-      Tetrahedron56, &
-      Hexahedron64, &
-      Hexahedron125)
-  ans = .TRUE.
-CASE DEFAULT
-  ans = .FALSE.
-END SELECT
+ans = Elem_XiDimension1(elemType) .EQ. 3
 END PROCEDURE isVolume1
 
 !----------------------------------------------------------------------------
@@ -65,23 +49,7 @@ END PROCEDURE isVolume2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE isSurface1
-SELECT CASE (elemType)
-CASE (Triangle3, &
-      Triangle6, &
-      Triangle9, &
-      Triangle10, &
-      Triangle12, &
-      Triangle15a, &
-      Triangle15b, &
-      Triangle21, &
-      Quadrangle4, &
-      Quadrangle8, &
-      Quadrangle9, &
-      Quadrangle16)
-  ans = .TRUE.
-CASE DEFAULT
-  ans = .FALSE.
-END SELECT
+ans = Elem_XiDimension1(elemType) .EQ. 2
 END PROCEDURE isSurface1
 
 !----------------------------------------------------------------------------
@@ -97,16 +65,7 @@ END PROCEDURE isSurface2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE isLine1
-SELECT CASE (elemType)
-CASE (Line2, &
-  & Line3, &
-  & Line4, &
-  & Line5, &
-  & Line6)
-  ans = .TRUE.
-CASE DEFAULT
-  ans = .FALSE.
-END SELECT
+ans = refelem_ElementTopology1(elemType) .EQ. TypeElemNameOpt%line
 END PROCEDURE isLine1
 
 !----------------------------------------------------------------------------
@@ -122,12 +81,7 @@ END PROCEDURE isLine2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE isPoint1
-SELECT CASE (elemType)
-CASE (Point1)
-  ans = .TRUE.
-CASE DEFAULT
-  ans = .FALSE.
-END SELECT
+ans = refelem_ElementTopology1(elemType) .EQ. TypeElemNameOpt%point
 END PROCEDURE isPoint1
 
 !----------------------------------------------------------------------------
@@ -143,14 +97,7 @@ END PROCEDURE isPoint2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE isTriangle1
-SELECT CASE (elemType)
-CASE (Triangle3, Triangle6, &
-& Triangle9, Triangle10, Triangle12, Triangle15a, &
-& Triangle15b, Triangle21)
-  ans = .TRUE.
-CASE DEFAULT
-  ans = .FALSE.
-END SELECT
+ans = refelem_ElementTopology1(elemType) .EQ. TypeElemNameOpt%triangle
 END PROCEDURE isTriangle1
 
 !----------------------------------------------------------------------------
@@ -166,12 +113,7 @@ END PROCEDURE isTriangle2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE isQuadrangle1
-SELECT CASE (elemType)
-CASE (Quadrangle4, Quadrangle8, Quadrangle9, Quadrangle16)
-  ans = .TRUE.
-CASE DEFAULT
-  ans = .FALSE.
-END SELECT
+ans = refelem_ElementTopology1(elemType) .EQ. TypeElemNameOpt%quadrangle
 END PROCEDURE isQuadrangle1
 
 !----------------------------------------------------------------------------
@@ -187,13 +129,7 @@ END PROCEDURE isQuadrangle2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE isTetrahedron1
-SELECT CASE (elemType)
-CASE (Tetrahedron4, Tetrahedron10, Tetrahedron20, Tetrahedron35,  &
-  & Tetrahedron56)
-  ans = .TRUE.
-CASE DEFAULT
-  ans = .FALSE.
-END SELECT
+ans = refelem_ElementTopology1(elemType) .EQ. TypeElemNameOpt%tetrahedron
 END PROCEDURE isTetrahedron1
 
 !----------------------------------------------------------------------------
@@ -209,13 +145,7 @@ END PROCEDURE isTetrahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE isHexahedron1
-SELECT CASE (elemType)
-CASE (Hexahedron8, Hexahedron27, &
-  & Hexahedron20, Hexahedron64, Hexahedron125)
-  ans = .TRUE.
-CASE DEFAULT
-  ans = .FALSE.
-END SELECT
+ans = refelem_ElementTopology1(elemType) .EQ. TypeElemNameOpt%hexahedron
 END PROCEDURE isHexahedron1
 
 !----------------------------------------------------------------------------
@@ -231,12 +161,7 @@ END PROCEDURE isHexahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE isPrism1
-SELECT CASE (elemType)
-CASE (Prism6, Prism18, Prism15)
-  ans = .TRUE.
-CASE DEFAULT
-  ans = .FALSE.
-END SELECT
+ans = refelem_ElementTopology1(elemType) .EQ. TypeElemNameOpt%prism
 END PROCEDURE isPrism1
 
 !----------------------------------------------------------------------------
@@ -252,12 +177,7 @@ END PROCEDURE isPrism2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE isPyramid1
-SELECT CASE (elemType)
-CASE (Pyramid5, Pyramid13, Pyramid14)
-  ans = .TRUE.
-CASE DEFAULT
-  ans = .FALSE.
-END SELECT
+ans = refelem_ElementTopology1(elemType) .EQ. TypeElemNameOpt%pyramid
 END PROCEDURE isPyramid1
 
 !----------------------------------------------------------------------------

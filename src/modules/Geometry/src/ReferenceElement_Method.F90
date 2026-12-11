@@ -1460,10 +1460,10 @@ END INTERFACE isVolume
 ! date: 2022-05-21
 ! summary: Returns true if the element type is a surface element
 !
-! The surface elements are `Triangle3`, `Triangle6`, `Triangle9`,
-! `Triangle10`, `Triangle12`, `Triangle15a`, `Triangle15b`,
-! `Triangle21`, `Quadrangle4`, `Quadrangle8`, `Quadrangle9` and
-! `Quadrangle16`. Other triangle and quadrangle types give `.FALSE.`.
+! Surface elements are triangles and quadrangles of any order.
+!
+! Changes:
+!   - 2026-12-11: All triangle and quadrangle types give `.TRUE.`
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` for a surface element
@@ -1471,6 +1471,7 @@ END INTERFACE isVolume
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/IsSurface_test_1.F90)
+! - [test 2](|base|Geometry/examples/IsSurface_test_2.F90)
 !
 ! See also: [[isSurface2]]
 
@@ -1518,7 +1519,10 @@ END INTERFACE isSurface
 ! date: 2022-05-21
 ! summary: Returns true if the element type is a line element
 !
-! Line elements are `Line2`, `Line3`, `Line4`, `Line5` and `Line6`.
+! Line elements are `Line2` to `Line11`.
+!
+! Changes:
+!   - 2026-12-11: `Line7` to `Line11` give `.TRUE.`
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` for a line element
@@ -1526,6 +1530,7 @@ END INTERFACE isSurface
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/IsLine_test_1.F90)
+! - [test 2](|base|Geometry/examples/IsLine_test_2.F90)
 !
 ! See also: [[isLine2]]
 
@@ -1628,9 +1633,11 @@ END INTERFACE isPoint
 ! date: 2022-05-21
 ! summary: Returns true if the element type is a triangle element
 !
-! Triangle elements are `Triangle3`, `Triangle6`, `Triangle9`,
-! `Triangle10`, `Triangle12`, `Triangle15a`, `Triangle15b` and
-! `Triangle21`.
+! Triangle elements are all types whose [[ElementTopology]] is a
+! triangle, from `Triangle3` to `Triangle66`.
+!
+! Changes:
+!   - 2026-12-11: All triangle types give `.TRUE.`
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` for a triangle element
@@ -1638,6 +1645,7 @@ END INTERFACE isPoint
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/IsTriangle_test_1.F90)
+! - [test 2](|base|Geometry/examples/IsTriangle_test_2.F90)
 !
 ! See also: [[isTriangle2]]
 
@@ -1685,8 +1693,11 @@ END INTERFACE isTriangle
 ! date: 2022-05-21
 ! summary: Returns true if the element type is a quadrangle element
 !
-! Quadrangle elements are `Quadrangle4`, `Quadrangle8`, `Quadrangle9`
-! and `Quadrangle16`.
+! Quadrangle elements are all types whose [[ElementTopology]] is a
+! quadrangle, from `Quadrangle4` to `Quadrangle121`.
+!
+! Changes:
+!   - 2026-12-11: All quadrangle types give `.TRUE.`
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` for a quadrangle element
@@ -1694,6 +1705,7 @@ END INTERFACE isTriangle
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/IsQuadrangle_test_1.F90)
+! - [test 2](|base|Geometry/examples/IsQuadrangle_test_2.F90)
 !
 ! See also: [[isQuadrangle2]]
 
