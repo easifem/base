@@ -16,7 +16,9 @@
 !
 
 SUBMODULE(ElasticNitscheMatrix_Method) Matrix1
-USE BaseMethod
+USE ElemshapeData_Method, ONLY: GetInterpolation
+USE GlobalData, ONLY: Eye3
+USE ProductUtility, ONLY: OUTERPROD
 IMPLICIT NONE
 
 CONTAINS
@@ -118,7 +120,7 @@ END PROCEDURE ElasticNitscheMatrix1d
 
 MODULE PROCEDURE ElasticNitscheMatrix1e
 REAL(DFP), ALLOCATABLE :: realval(:), ff(:, :)
-INTEGER(I4B) :: nns1, nns2, nips, nsd, ips, r1, r2, i, j
+INTEGER(I4B) :: nns1, nns2, nips, nsd, ips, r1, r2, i
 REAL(DFP) :: dd(3, 3)
 
 nns1 = SIZE(test%N, 1)
@@ -202,7 +204,7 @@ END PROCEDURE ElasticNitscheMatrix1g
 
 MODULE PROCEDURE ElasticNitscheMatrix1h
 REAL(DFP), ALLOCATABLE :: realval(:), ff(:, :)
-INTEGER(I4B) :: nns1, nns2, nips, nsd, ips, r1, r2, i
+INTEGER(I4B) :: nns1, nns2, nips, nsd, ips, r1, r2
 REAL(DFP) :: dd(3, 3)
 
 nns1 = SIZE(test%N, 1)
@@ -258,7 +260,7 @@ END PROCEDURE ElasticNitscheMatrix1h
 
 MODULE PROCEDURE ElasticNitscheMatrix1i
 REAL(DFP), ALLOCATABLE :: realval(:), ff(:, :)
-INTEGER(I4B) :: nns1, nns2, nips, nsd, ips, r1, r2, i
+INTEGER(I4B) :: nns1, nns2, nips, nsd, ips, r1, r2
 REAL(DFP) :: dd(3, 3)
 
 nns1 = SIZE(test%N, 1)

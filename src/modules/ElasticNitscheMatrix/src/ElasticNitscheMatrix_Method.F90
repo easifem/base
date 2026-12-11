@@ -20,8 +20,11 @@
 ! summary: This module contains method to construct finite element matrices
 
 MODULE ElasticNitscheMatrix_Method
-USE BaseType
-USE GlobalData
+USE BaseType, ONLY: ElemshapeData_
+USE BaseType, ONLY: FEVariable_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 

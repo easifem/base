@@ -16,7 +16,8 @@
 !
 
 SUBMODULE(ElasticNitscheMatrix_Method) Matrix2
-USE BaseMethod
+USE ElemshapeData_Method, ONLY: GetInterpolation
+USE ProductUtility, ONLY: OUTERPROD
 IMPLICIT NONE
 
 CONTAINS
