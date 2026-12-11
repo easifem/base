@@ -58,12 +58,15 @@ PUBLIC :: DOT_PRODUCT
 !
 ! @note
 ! Both variables must be vectors with the same number of components.
-! The routine does not check this.
+! If not, a debug build stops with an error. A release build does not
+! check this, and the result is wrong.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-14: implemented; it was a stub returning an uninitiated
 !     variable
+!   - 2026-12-11: a debug build checks the rank and the number of
+!     components of the operands
 !
 ! Returns:
 !   ans : `FEVariable_` - scalar variable with the dot product
