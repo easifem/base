@@ -58,6 +58,13 @@ PUBLIC :: DEALLOCATE
 PUBLIC :: Reallocate
 PUBLIC :: Display
 
+PUBLIC :: SetXmin
+PUBLIC :: SetXmax
+PUBLIC :: SetYmin
+PUBLIC :: SetYmax
+PUBLIC :: SetZmin
+PUBLIC :: SetZmax
+
 PUBLIC :: isIntersectInX
 PUBLIC :: isIntersectInY
 PUBLIC :: isIntersectInZ
@@ -477,18 +484,22 @@ END INTERFACE Display
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-23
-! summary:         This subroutine set the Xmin in bounding box
+! summary: Sets the lower limit of the box in the x direction
 !
-! Sets `obj%box(1, 1)` to `Val`.
-! This routine is not public.
+! Sets `obj%box(1, 1)` to `Val` and updates the length `obj%l(1)`.
+! It does not check that `Val` is below the upper limit.
 !
-! @warning
-! It does not update the lengths `obj%l`. Later calls that read `obj%l`
-! give wrong results.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Made public, and it updates `obj%l`
+!
+! Examples
+!
+! - [test 1](|base|BoundingBox/examples/SetXmin_test_1.F90)
+!
+! See also: [[SetXmax]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE setXmin(obj, Val)
+  MODULE PURE SUBROUTINE SetXmin(obj, Val)
     TYPE(BoundingBox_), INTENT(INOUT) :: obj
     !! Bounding box to change
     REAL(DFP), INTENT(IN) :: Val
@@ -502,18 +513,22 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-23
-! summary:         This subroutine set the Xmax in bounding box
+! summary: Sets the upper limit of the box in the x direction
 !
-! Sets `obj%box(2, 1)` to `Val`.
-! This routine is not public.
+! Sets `obj%box(2, 1)` to `Val` and updates the length `obj%l(1)`.
+! It does not check that `Val` is above the lower limit.
 !
-! @warning
-! It does not update the lengths `obj%l`. Later calls that read `obj%l`
-! give wrong results.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Made public, and it updates `obj%l`
+!
+! Examples
+!
+! - [test 1](|base|BoundingBox/examples/SetXmin_test_1.F90)
+!
+! See also: [[SetXmin]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE setXmax(obj, Val)
+  MODULE PURE SUBROUTINE SetXmax(obj, Val)
     TYPE(BoundingBox_), INTENT(INOUT) :: obj
     !! Bounding box to change
     REAL(DFP), INTENT(IN) :: Val
@@ -527,18 +542,22 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-23
-! summary:         This subroutine set the Ymin in bounding box
+! summary: Sets the lower limit of the box in the y direction
 !
-! Sets `obj%box(1, 2)` to `Val`.
-! This routine is not public.
+! Sets `obj%box(1, 2)` to `Val` and updates the length `obj%l(2)`.
+! It does not check that `Val` is below the upper limit.
 !
-! @warning
-! It does not update the lengths `obj%l`. Later calls that read `obj%l`
-! give wrong results.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Made public, and it updates `obj%l`
+!
+! Examples
+!
+! - [test 1](|base|BoundingBox/examples/SetXmin_test_1.F90)
+!
+! See also: [[SetYmax]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE setYmin(obj, Val)
+  MODULE PURE SUBROUTINE SetYmin(obj, Val)
     TYPE(BoundingBox_), INTENT(INOUT) :: obj
     !! Bounding box to change
     REAL(DFP), INTENT(IN) :: Val
@@ -552,18 +571,22 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-23
-! summary:         This subroutine set the Ymax of bounding box
+! summary: Sets the upper limit of the box in the y direction
 !
-! Sets `obj%box(2, 2)` to `Val`.
-! This routine is not public.
+! Sets `obj%box(2, 2)` to `Val` and updates the length `obj%l(2)`.
+! It does not check that `Val` is above the lower limit.
 !
-! @warning
-! It does not update the lengths `obj%l`. Later calls that read `obj%l`
-! give wrong results.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Made public, and it updates `obj%l`
+!
+! Examples
+!
+! - [test 1](|base|BoundingBox/examples/SetXmin_test_1.F90)
+!
+! See also: [[SetYmin]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE setYmax(obj, Val)
+  MODULE PURE SUBROUTINE SetYmax(obj, Val)
     TYPE(BoundingBox_), INTENT(INOUT) :: obj
     !! Bounding box to change
     REAL(DFP), INTENT(IN) :: Val
@@ -577,18 +600,22 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-23
-! summary:         This subroutine set the Zmin of bounding box
+! summary: Sets the lower limit of the box in the z direction
 !
-! Sets `obj%box(1, 3)` to `Val`.
-! This routine is not public.
+! Sets `obj%box(1, 3)` to `Val` and updates the length `obj%l(3)`.
+! It does not check that `Val` is below the upper limit.
 !
-! @warning
-! It does not update the lengths `obj%l`. Later calls that read `obj%l`
-! give wrong results.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Made public, and it updates `obj%l`
+!
+! Examples
+!
+! - [test 1](|base|BoundingBox/examples/SetXmin_test_1.F90)
+!
+! See also: [[SetZmax]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE setZmin(obj, Val)
+  MODULE PURE SUBROUTINE SetZmin(obj, Val)
     TYPE(BoundingBox_), INTENT(INOUT) :: obj
     !! Bounding box to change
     REAL(DFP), INTENT(IN) :: Val
@@ -602,18 +629,22 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-02-23
-! summary:         This subroutine set the Zmax of bounding box
+! summary: Sets the upper limit of the box in the z direction
 !
-! Sets `obj%box(2, 3)` to `Val`.
-! This routine is not public.
+! Sets `obj%box(2, 3)` to `Val` and updates the length `obj%l(3)`.
+! It does not check that `Val` is above the lower limit.
 !
-! @warning
-! It does not update the lengths `obj%l`. Later calls that read `obj%l`
-! give wrong results.
-! @endwarning
+! Changes:
+!   - 2026-12-11: Made public, and it updates `obj%l`
+!
+! Examples
+!
+! - [test 1](|base|BoundingBox/examples/SetXmin_test_1.F90)
+!
+! See also: [[SetZmin]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE setZmax(obj, Val)
+  MODULE PURE SUBROUTINE SetZmax(obj, Val)
     TYPE(BoundingBox_), INTENT(INOUT) :: obj
     !! Bounding box to change
     REAL(DFP), INTENT(IN) :: Val

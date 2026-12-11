@@ -25,6 +25,7 @@ CONTAINS
 
 MODULE PROCEDURE setXmin
 obj%box(1, 1) = val
+obj%l(1) = obj%box(2, 1) - obj%box(1, 1)
 END PROCEDURE setXmin
 
 !----------------------------------------------------------------------------
@@ -33,6 +34,7 @@ END PROCEDURE setXmin
 
 MODULE PROCEDURE setXmax
 obj%box(2, 1) = val
+obj%l(1) = obj%box(2, 1) - obj%box(1, 1)
 END PROCEDURE setXmax
 
 !----------------------------------------------------------------------------
@@ -41,6 +43,7 @@ END PROCEDURE setXmax
 
 MODULE PROCEDURE setYmin
 obj%box(1, 2) = val
+obj%l(2) = obj%box(2, 2) - obj%box(1, 2)
 END PROCEDURE setYmin
 
 !----------------------------------------------------------------------------
@@ -49,6 +52,7 @@ END PROCEDURE setYmin
 
 MODULE PROCEDURE setYmax
 obj%box(2, 2) = val
+obj%l(2) = obj%box(2, 2) - obj%box(1, 2)
 END PROCEDURE setYmax
 
 !----------------------------------------------------------------------------
@@ -57,6 +61,7 @@ END PROCEDURE setYmax
 
 MODULE PROCEDURE setZmin
 obj%box(1, 3) = val
+obj%l(3) = obj%box(2, 3) - obj%box(1, 3)
 END PROCEDURE setZmin
 
 !----------------------------------------------------------------------------
@@ -65,6 +70,7 @@ END PROCEDURE setZmin
 
 MODULE PROCEDURE setZmax
 obj%box(2, 3) = val
+obj%l(3) = obj%box(2, 3) - obj%box(1, 3)
 END PROCEDURE setZmax
 
 END SUBMODULE SetMethods
