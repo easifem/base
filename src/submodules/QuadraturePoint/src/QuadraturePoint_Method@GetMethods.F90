@@ -20,6 +20,8 @@
 ! summary:  Constructor methods for [[Quadraturepoints_]]
 
 SUBMODULE(QuadraturePoint_Method) GetMethods
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
 USE ReallocateUtility, ONLY: Reallocate
 USE BaseType, ONLY: TypeElemNameOpt
 
@@ -84,6 +86,17 @@ CASE (TypeElemNameOpt%hexahedron)
 ! CASE (Prism)
 ! CASE (Pyramid)
 
+CASE DEFAULT
+  ans = 0
+
+#ifdef DEBUG_VER
+  CALL ErrorMsg(msg="No case found for given topo", &
+                file=__FILE__, &
+                routine="obj_GetTotalQuadraturePoints2()", &
+                line=__LINE__, &
+                unitno=stderr)
+#endif
+
 END SELECT
 
 END PROCEDURE obj_GetTotalQuadraturePoints2
@@ -127,8 +140,8 @@ MODULE PROCEDURE obj_GetQuadraturePoints1_
 nrow = 3
 ncol = SIZE(obj%points, 2) !#column
 
-! CALL Reallocate(points, 3, n)
 points(1:obj%tXi, 1:ncol) = obj%points(1:obj%tXi, 1:ncol)
+points(obj%tXi + 1:nrow, 1:ncol) = 0.0_DFP
 weights(1:ncol) = obj%points(obj%tXi + 1, 1:ncol)
 END PROCEDURE obj_GetQuadraturePoints1_
 

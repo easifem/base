@@ -98,11 +98,11 @@ END INTERFACE QuadraturePoint_ToInteger
 ! summary: Convert Quadrature point from int id to string name
 !
 ! Returns the name of a quadrature type as a `String`, given its id.
+! The name is in mixed case, such as `"GaussLegendre"`.
+! If `isUpper` is true, the name is in upper case.
 !
-! @note
-! The routine ignores the argument `isUpper`. The name always has the
-! same letter case.
-! @endnote
+! Changes:
+!   - 2026-12-11: The routine now respects `isUpper`
 !
 ! Returns:
 !   ans : TYPE(String) - name of the quadrature type
@@ -110,6 +110,8 @@ END INTERFACE QuadraturePoint_ToInteger
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/QuadraturePoint_ToChar_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/QuadraturePoint_ToChar_test_2.F90)
+!   in upper case
 !
 ! See also: [[QuadraturePointNameToId]], [[QuadraturePoint_ToChar]]
 
@@ -119,8 +121,8 @@ INTERFACE
     !! id of the quadrature type
     TYPE(String) :: ans
     !! name of the quadrature type
-    LOGICAL, INTENT(IN), OPTIONAL :: isUpper
-    !! not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
+    !! if true, the name is in upper case; default is `.FALSE.`
   END FUNCTION QuadraturePointIdToName
 END INTERFACE
 
@@ -133,12 +135,11 @@ END INTERFACE
 ! summary:  Convert Quadrature point from int id to char name
 !
 ! Returns the name of a quadrature type as a character string, given
-! its id.
+! its id. The name is in mixed case, such as `"GaussLegendre"`.
+! If `isUpper` is true, the name is in upper case.
 !
-! @note
-! The routine ignores the argument `isUpper`. The name always has the
-! same letter case.
-! @endnote
+! Changes:
+!   - 2026-12-11: The routine now respects `isUpper`
 !
 ! Returns:
 !   ans : CHARACTER(:), ALLOCATABLE - name of the quadrature type
@@ -146,6 +147,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/QuadraturePoint_ToChar_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/QuadraturePoint_ToChar_test_2.F90)
+!   in upper case
 !
 ! See also: [[QuadraturePointNameToId]], [[QuadraturePointIdToName]]
 
@@ -154,51 +157,11 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: name
     !! id of the quadrature type
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isUpper
-    !! not used
+    !! if true, the name is in upper case; default is `.FALSE.`
     CHARACTER(:), ALLOCATABLE :: ans
     !! name of the quadrature type
   END FUNCTION QuadraturePoint_ToChar
 END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                         QuadratureNumber@ConstructorMethods
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2021-03-01
-! summary: Number of quadrature points needed to integrate a given order
-!
-! Returns the number of quadrature points needed to integrate a
-! polynomial of the given `order` exactly on a reference element.
-!
-! For a quadrangle, the result is the number of points along one
-! direction. The total number of points is then `ans * ans`.
-!
-! @note
-! Supported topologies are line, triangle, quadrangle and tetrahedron.
-! For other topologies `ans` is not set. A build with `DEBUG_VER` stops
-! with an error message.
-! @endnote
-!
-! Returns:
-!   ans : INTEGER(I4B) - number of quadrature points
-!
-! See also: [[obj_Initiate5]]
-
-INTERFACE QuadratureNumber
-  MODULE FUNCTION obj_QuadratureNumber1(topo, order, quadratureType) &
-    RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: topo
-    !! topology of the reference element, for example `Line`
-    INTEGER(I4B), INTENT(IN) :: order
-    !! order of the integrand
-    INTEGER(I4B), INTENT(IN) :: quadratureType
-    !! id of the quadrature type, for example `GaussLegendre`,
-    !! `GaussLegendreLobatto` or `GaussChebyshev`
-    INTEGER(I4B) :: ans
-    !! number of quadrature points, along one direction for a quadrangle
-  END FUNCTION obj_QuadratureNumber1
-END INTERFACE QuadratureNumber
 
 !----------------------------------------------------------------------------
 !                                                    Copy@ConstructorMethods
@@ -211,14 +174,19 @@ END INTERFACE QuadratureNumber
 ! Copies `obj2` into `obj`. The copy includes `tXi` and the array
 ! `points`.
 !
-! If `obj2%points` is not allocated, `obj%points` keeps its old value.
+! If `obj2%points` is not allocated, the routine deallocates `obj%points`.
 !
 ! This routine is available as `Initiate`, `Copy` and as the assignment
 ! `obj = obj2`.
 !
+! Changes:
+!   - 2026-12-11: A copy of an empty object deallocates `obj%points`
+!
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/Copy_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/Copy_test_2.F90)
+!   copy of an empty object
 !
 ! See also: [[obj_Initiate1]]
 
@@ -483,11 +451,16 @@ END INTERFACE Initiate
 ! Each direction has its own quadrature type and its own Jacobi and
 ! ultraspherical parameters.
 !
-! @warning
-! The submodules have no implementation of this routine. A call fails at
-! link time. Use [[obj_Initiate11]] with `refElem%name`,
-! `refElem%domainName` and `refElem%xij` instead.
-! @endwarning
+! The element type, the domain and the nodal coordinates come from
+! `refElem`. The routine then calls [[obj_Initiate11]].
+!
+! Changes:
+!   - 2026-12-11: Added the missing implementation
+!
+! Examples
+!
+! - [test 5](|base|QuadraturePoint/examples/Initiate_test_5.F90)
+!   quadrangle and hexahedron with different orders per direction
 !
 ! See also: [[obj_Initiate11]], [[obj_Initiate8]]
 
@@ -603,6 +576,8 @@ END INTERFACE Initiate
 !
 ! - [test 2](|base|QuadraturePoint/examples/Initiate_test_2.F90)
 !   line, triangle, quadrangle and hexahedron
+! - [test 6](|base|QuadraturePoint/examples/Initiate_test_6.F90)
+!   unit and biunit line
 !
 ! See also: [[obj_Initiate5]], [[obj_Initiate10]], [[obj_Initiate11]]
 
@@ -656,6 +631,8 @@ END INTERFACE Initiate
 !
 ! - [test 2](|base|QuadraturePoint/examples/Initiate_test_2.F90)
 !   quadrangle with `nips`
+! - [test 6](|base|QuadraturePoint/examples/Initiate_test_6.F90)
+!   unit and biunit line
 !
 ! See also: [[obj_Initiate9]], [[obj_Initiate12]]
 
@@ -709,6 +686,9 @@ END INTERFACE Initiate
 ! 2. Quadrangle uses `p`, `q` and the types 1 and 2.
 ! 3. Hexahedron uses all three directions.
 !
+! For a line, `domainName` matters only when `xij` is absent.
+! The points are then on [0, 1] for `"UNIT"` and on [-1, 1] otherwise.
+!
 ! The array `obj%points` gets `MAX(SIZE(xij, 1), nsd) + 1` rows, where
 ! `nsd` is the dimension of the element. If `xij` is absent, it gets
 ! `nsd + 1` rows. The number of columns is the total number of points.
@@ -717,8 +697,12 @@ END INTERFACE Initiate
 ! @note
 ! Supported topologies are line, triangle, quadrangle, tetrahedron and
 ! hexahedron. For other topologies a build with `DEBUG_VER` stops with an
-! error message.
+! error message. Other builds return an empty object.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: A line now respects `domainName`
+!   - 2026-12-11: Unsupported topologies now give an empty object
 !
 ! Examples
 !
@@ -787,6 +771,9 @@ END INTERFACE Initiate
 ! 2. Quadrangle uses `nipsx`, `nipsy` and the types 1 and 2.
 ! 3. Hexahedron uses all three directions.
 !
+! For a line, `domainName` matters only when `xij` is absent.
+! The points are then on [0, 1] for `"UNIT"` and on [-1, 1] otherwise.
+!
 ! The array `obj%points` gets `MAX(SIZE(xij, 1), nsd) + 1` rows, where
 ! `nsd` is the dimension of the element. If `xij` is absent, it gets
 ! `nsd + 1` rows. The number of columns is the total number of points.
@@ -795,8 +782,12 @@ END INTERFACE Initiate
 ! @note
 ! Supported topologies are line, triangle, quadrangle, tetrahedron and
 ! hexahedron. For other topologies a build with `DEBUG_VER` stops with an
-! error message.
+! error message. Other builds return an empty object.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: A line now respects `domainName`
+!   - 2026-12-11: Unsupported topologies now give an empty object
 !
 ! Examples
 !
@@ -920,8 +911,11 @@ END INTERFACE QuadraturePoint_Pointer
 ! summary: Deallocates the data stored inside the quadrature point
 !
 ! Deallocates `obj%points` when it holds data.
-! Then it sets `obj%tXi` to `-1`.
+! Then it sets `obj%tXi` to 0, as in a new object.
 ! It is safe to call this routine on an empty object.
+!
+! Changes:
+!   - 2026-12-11: Sets `obj%tXi` to 0 instead of -1
 !
 ! Examples
 !
@@ -1023,8 +1017,12 @@ END INTERFACE GetTotalQuadraturepoints
 !   directions.
 !
 ! @note
-! Prism and pyramid are not supported. For them `ans` is not set.
+! Prism and pyramid are not supported. For them `ans` is 0.
+! A build with `DEBUG_VER` also prints an error message.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Returns 0 for unsupported elements
 !
 ! Returns:
 !   ans : `INTEGER(I4B)` - number of quadrature points
@@ -1032,6 +1030,8 @@ END INTERFACE GetTotalQuadraturepoints
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/GetTotalQuadraturePoints_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/GetTotalQuadraturePoints_test_2.F90)
+!   with unsupported elements
 !
 ! See also: [[obj_GetTotalQuadraturePoints1]]
 
@@ -1141,12 +1141,18 @@ END INTERFACE GetQuadraturePoints
 ! `weights` must have at least `ncol` entries.
 ! @endnote
 !
-! The routine writes only the first `obj%tXi` rows of `points`.
+! The first `obj%tXi` rows of `points` hold the coordinates.
+! The routine sets the remaining rows, up to row 3, to zero.
 ! It sets `nrow` to 3.
+!
+! Changes:
+!   - 2026-12-11: Sets the unused rows of `points` to zero
 !
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/GetQuadraturePoints__test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/GetQuadraturePoints__test_2.F90)
+!   with points in 1D
 !
 ! See also: [[obj_GetQuadraturePoints2]], [[obj_GetQuadratureWeights1_]]
 
@@ -1628,10 +1634,13 @@ END INTERFACE InitiateFacetQuadrature
 !
 ! The routine forwards the call to [[obj_InitiateFacetQuadrature4]].
 !
-! @warning
-! [[obj_InitiateFacetQuadrature4]] has no implementation yet.
-! The routine currently leaves `obj` and `facetQuad` unchanged.
-! @endwarning
+! Changes:
+!   - 2026-12-11: The routine now builds the rule, it did nothing before
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/InitiateFacetQuadrature_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/InitiateFacetQuadrature_test_2.F90)
 !
 ! See also: [[obj_InitiateFacetQuadrature1]]
 
@@ -1764,13 +1773,30 @@ END INTERFACE InitiateFacetQuadrature
 ! number of points for each direction
 !
 ! Builds a quadrature rule on the face `localFaceNumber` of a cell.
-! The caller gives the number of points `nipsx`, `nipsy` and `nipsz`
-! for each direction.
+! It returns the rule twice.
 !
-! @warning
-! This routine has no implementation yet.
-! It leaves `obj` and `facetQuad` unchanged.
-! @endwarning
+! 1. `facetQuad` holds the 1D rule on the face, on the interval [-1, 1].
+! 2. `obj` holds the same points mapped to the face of the cell.
+!
+! The routine handles triangle and quadrangle cells.
+! A face of these cells is a line.
+! The routine reads only `nipsx`, `quadratureType1`, `alpha1`, `beta1`
+! and `lambda1`.
+! It ignores the arguments for the second and third direction.
+!
+! For other element shapes it leaves `obj` and `facetQuad` unchanged.
+! Debug builds stop with an error instead.
+!
+! @note
+! `domainName` is not used.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: The routine now builds the rule, it did nothing before
+!
+! Examples
+!
+! - [test 2](|base|QuadraturePoint/examples/InitiateFacetQuadrature_test_2.F90)
 !
 ! See also: [[obj_InitiateFacetQuadrature3]]
 

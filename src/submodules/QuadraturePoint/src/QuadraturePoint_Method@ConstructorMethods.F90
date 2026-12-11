@@ -47,7 +47,13 @@ USE HexahedronInterpolationUtility, ONLY: QuadraturePoint_Hexahedron_, &
 
 USE BaseType, ONLY: elem => TypeElemNameOpt
 
+USE StringUtility, ONLY: UpperCase
+
 IMPLICIT NONE
+
+REAL(DFP), PARAMETER :: xijUnitLine(1, 2) = &
+                        RESHAPE([0.0_DFP, 1.0_DFP], [1, 2])
+!! nodal coordinates of the unit line [0, 1]
 
 CONTAINS
 
@@ -56,7 +62,7 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE QuadraturePointIDToName
-ans = InterpolationPoint_ToString(name)
+ans = InterpolationPoint_ToString(name=name, isUpper=isUpper)
 END PROCEDURE QuadraturePointIDToName
 
 !----------------------------------------------------------------------------
@@ -64,7 +70,7 @@ END PROCEDURE QuadraturePointIDToName
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE QuadraturePoint_ToChar
-ans = InterpolationPoint_ToChar(name)
+ans = InterpolationPoint_ToChar(name=name, isUpper=isUpper)
 END PROCEDURE QuadraturePoint_ToChar
 
 !----------------------------------------------------------------------------
@@ -100,47 +106,8 @@ END PROCEDURE quad_Constructor_1
 
 MODULE PROCEDURE quad_Deallocate
 IF (ALLOCATED(obj%points)) DEALLOCATE (obj%points)
-obj%tXi = -1
+obj%tXi = 0
 END PROCEDURE quad_Deallocate
-
-!----------------------------------------------------------------------------
-!                                                       QuadraturePoint
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE obj_QuadratureNumber1
-SELECT CASE (topo)
-
-CASE (elem%line)
-  ans = QuadratureNumber_Line(order=order, quadtype=quadratureType)
-
-CASE (elem%triangle)
-  ans = QuadratureNumber_Triangle(order=order, quadtype=quadratureType)
-
-CASE (elem%quadrangle)
-  ans = QuadratureNumber_Line(order=order, quadtype=quadratureType)
-
-CASE (elem%tetrahedron)
-  ans = QuadratureNumber_Tetrahedron(order=order, quadtype=quadratureType)
-
-! CASE (elem%hexahedron)
-!
-! CASE (elem%prism)
-!
-! CASE (elem%pyramid)
-
-#ifdef DEBUG_VER
-CASE DEFAULT
-  CALL Errormsg(msg="No case found for give topo", &
-                file=__FILE__, &
-                routine="obj_QuadratureNumber1()", &
-                line=__LINE__, &
-                unitno=stderr)
-  STOP
-#endif
-
-END SELECT
-
-END PROCEDURE obj_QuadratureNumber1
 
 !----------------------------------------------------------------------------
 !                                                                      Copy
@@ -157,6 +124,8 @@ IF (isok) THEN
   s = SHAPE(obj2%points)
   CALL Reallocate(obj%points, s(1), s(2))
   obj%points(1:s(1), 1:s(2)) = obj2%points(1:s(1), 1:s(2))
+ELSE
+  IF (ALLOCATED(obj%points)) DEALLOCATE (obj%points)
 END IF
 END PROCEDURE obj_Copy
 
@@ -244,6 +213,30 @@ END PROCEDURE obj_Initiate6
 !                                                                   Initiate
 !----------------------------------------------------------------------------
 
+MODULE PROCEDURE obj_Initiate7
+CALL obj_Initiate11(obj=obj, &
+                    elemType=refelem%name, &
+                    domainName=refelem%domainName, &
+                    p=p, q=q, r=r, &
+                    quadratureType1=quadratureType1, &
+                    quadratureType2=quadratureType2, &
+                    quadratureType3=quadratureType3, &
+                    alpha1=alpha1, &
+                    beta1=beta1, &
+                    lambda1=lambda1, &
+                    alpha2=alpha2, &
+                    beta2=beta2, &
+                    lambda2=lambda2, &
+                    alpha3=alpha3, &
+                    beta3=beta3, &
+                    lambda3=lambda3, &
+                    xij=refelem%xij)
+END PROCEDURE obj_Initiate7
+
+!----------------------------------------------------------------------------
+!                                                                   Initiate
+!----------------------------------------------------------------------------
+
 MODULE PROCEDURE obj_Initiate8
 CALL obj_Initiate12(obj=obj, &
                     elemType=refelem%name, &
@@ -324,10 +317,20 @@ CASE (elem%line)
   nipsx(1) = QuadratureNumber_Line(order=p, quadtype=quadratureType1)
   ncol = nipsx(1)
   CALL Reallocate(obj%points, nrow, ncol)
-  CALL QuadraturePoint_Line_(nips=nipsx, quadType=quadratureType1, &
-                             layout="INCREASING", xij=xij, alpha=alpha1, &
-                             beta=beta1, lambda=lambda1, ans=obj%points, &
-                             nrow=nrow, ncol=ncol)
+
+  ! QuadraturePoint_Line_ has no domainName, without xij it uses [-1, 1]
+  isok = .NOT. PRESENT(xij) .AND. UpperCase(domainName(1:1)) .EQ. "U"
+  IF (isok) THEN
+    CALL QuadraturePoint_Line_(nips=nipsx, quadType=quadratureType1, &
+                               layout="INCREASING", xij=xijUnitLine, &
+                               alpha=alpha1, beta=beta1, lambda=lambda1, &
+                               ans=obj%points, nrow=nrow, ncol=ncol)
+  ELSE
+    CALL QuadraturePoint_Line_(nips=nipsx, quadType=quadratureType1, &
+                               layout="INCREASING", xij=xij, alpha=alpha1, &
+                               beta=beta1, lambda=lambda1, ans=obj%points, &
+                               nrow=nrow, ncol=ncol)
+  END IF
 
 CASE (elem%triangle)
 
@@ -405,13 +408,17 @@ CASE (elem%hexahedron)
 ! CASE (Prism)
 ! CASE (Pyramid)
 
-#ifdef DEBUG_VER
 CASE DEFAULT
-  CALL Errormsg(msg="No case found for give topo", &
+  CALL quad_Deallocate(obj)
+
+#ifdef DEBUG_VER
+  CALL Errormsg(msg="No case found for given topo", &
                 file=__FILE__, routine="obj_Initiate11()", &
                 line=__LINE__, unitno=stderr)
   STOP
 #endif
+
+  RETURN
 
 END SELECT
 
@@ -445,15 +452,20 @@ CASE (elem%line)
 
   ncol = nipsx(1)
   CALL Reallocate(obj%points, nrow, ncol)
-  CALL QuadraturePoint_Line_(nips=nipsx, quadType=quadratureType1, &
-                             layout="INCREASING", &
-                             xij=xij, &
-                             alpha=alpha1, &
-                             beta=beta1, &
-                             lambda=lambda1, &
-                             ans=obj%points, &
-                             nrow=nrow, &
-                             ncol=ncol)
+
+  ! QuadraturePoint_Line_ has no domainName, without xij it uses [-1, 1]
+  isok = .NOT. PRESENT(xij) .AND. UpperCase(domainName(1:1)) .EQ. "U"
+  IF (isok) THEN
+    CALL QuadraturePoint_Line_(nips=nipsx, quadType=quadratureType1, &
+                               layout="INCREASING", xij=xijUnitLine, &
+                               alpha=alpha1, beta=beta1, lambda=lambda1, &
+                               ans=obj%points, nrow=nrow, ncol=ncol)
+  ELSE
+    CALL QuadraturePoint_Line_(nips=nipsx, quadType=quadratureType1, &
+                               layout="INCREASING", xij=xij, alpha=alpha1, &
+                               beta=beta1, lambda=lambda1, ans=obj%points, &
+                               nrow=nrow, ncol=ncol)
+  END IF
 
 CASE (elem%triangle)
 
@@ -516,15 +528,19 @@ CASE (elem%hexahedron)
 ! CASE (Prism)
 ! CASE (Pyramid)
 
-#ifdef DEBUG_VER
 CASE DEFAULT
-  CALL Errormsg(msg="No case found for give topo", &
+  CALL quad_Deallocate(obj)
+
+#ifdef DEBUG_VER
+  CALL Errormsg(msg="No case found for given topo", &
                 file=__FILE__, &
                 routine="obj_Initiate12()", &
                 line=__LINE__, &
                 unitno=stderr)
   STOP
 #endif
+
+  RETURN
 
 END SELECT
 
