@@ -59,6 +59,15 @@ PUBLIC :: Division_
 ! stops with an error. A release build does not set the values of `ans`.
 ! @endnote
 !
+! @note
+! Two vectors must have the same number of components. If not, a debug
+! build stops with an error. A release build does not check this, and the
+! result is wrong.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the number of vector components
+!
 ! @warning
 ! `ans` must already have the rank and total shape of the result.
 ! It must also have enough capacity, for example from an earlier
@@ -196,6 +205,15 @@ END INTERFACE Division_
 ! Vector / matrix and matrix / vector are not supported. A debug build
 ! stops with an error. A release build does not set the values of `ans`.
 ! @endnote
+!
+! @note
+! Two vectors must have the same number of components. If not, a debug
+! build stops with an error. A release build does not check this, and the
+! result is wrong.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the number of vector components
 !
 ! @warning
 ! The operands must have the same number of space points and the same

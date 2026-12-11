@@ -75,6 +75,15 @@ PUBLIC :: Subtraction_
 ! routine uses only the smaller size. It does not check this.
 ! @endnote
 !
+! @note
+! Two vectors must have the same number of components. If not, a debug
+! build stops with an error. A release build does not check this, and the
+! result is wrong.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the number of vector components
+!
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Subtraction__test_1.F90)
@@ -204,6 +213,15 @@ END INTERFACE Subtraction_
 ! If the space (or time) sizes of the two operands differ, the
 ! operator uses only the smaller size. It does not check this.
 ! @endnote
+!
+! @note
+! Two vectors must have the same number of components. If not, a debug
+! build stops with an error. A release build does not check this, and the
+! result is wrong.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the number of vector components
 !
 ! Examples
 !

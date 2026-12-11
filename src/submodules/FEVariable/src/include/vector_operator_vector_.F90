@@ -37,6 +37,13 @@ PURE SUBROUTINE Vector_Vector_Master(obj1, obj2, ans, varCase)
   TYPE(FEVariable_), INTENT(INOUT) :: ans
   INTEGER(I4B), INTENT(IN) :: varCase
 
+#ifdef DEBUG_VER
+  ! the routine is PURE, so it cannot call ErrorMsg
+  IF (obj1%s(1) .NE. obj2%s(1)) THEN
+    ERROR STOP "FEVariable vector op vector: number of components differ"
+  END IF
+#endif
+
   SELECT CASE (varCase)
   CASE (00)
     CALL constant_constant(obj1, obj2, ans)
