@@ -996,9 +996,16 @@ END INTERFACE TotalNodesInElement
 ! the same target as `anotherobj`.
 ! @endnote
 !
+! If `xiJ` or `topology` is not allocated in `anotherobj`, the routine
+! deallocates it in `obj`.
+!
+! Changes:
+!   - 2026-12-11: `obj` no longer keeps its old `xiJ` and `topology`
+!
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/Initiate_test_1.F90)
+! - [test 2](|base|Geometry/examples/Initiate_test_2.F90)
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE refelem_Initiate1(obj, anotherobj)

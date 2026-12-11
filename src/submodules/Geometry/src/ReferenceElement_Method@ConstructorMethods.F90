@@ -148,7 +148,11 @@ END PROCEDURE refelem_NNE2
 
 MODULE PROCEDURE refelem_Initiate1
 obj%domainName = anotherobj%domainName
-IF (ALLOCATED(anotherobj%xiJ)) obj%xiJ = anotherobj%xiJ
+IF (ALLOCATED(anotherobj%xiJ)) THEN
+  obj%xiJ = anotherobj%xiJ
+ELSE IF (ALLOCATED(obj%xiJ)) THEN
+  DEALLOCATE (obj%xiJ)
+END IF
 obj%entityCounts = anotherobj%entityCounts
 obj%xiDimension = anotherobj%xiDimension
 obj%nsd = anotherobj%nsd
@@ -157,6 +161,8 @@ obj%name = anotherobj%name
 obj%interpolationPointType = anotherobj%interpolationPointType
 IF (ALLOCATED(anotherobj%topology)) THEN
   obj%topology = anotherobj%topology
+ELSE IF (ALLOCATED(obj%topology)) THEN
+  DEALLOCATE (obj%topology)
 END IF
 obj%highOrderElement => anotherobj%highOrderElement
 END PROCEDURE refelem_Initiate1
