@@ -149,9 +149,18 @@ END PROCEDURE Initiate12
 
 MODULE PROCEDURE Initiate13
   obj%DataType = obj2%DataType
-  obj%Key = obj2%Key
-  IF( ALLOCATED( obj2%Value ) ) THEN
-    obj%Value = obj2%Value
+
+  ! The assignment of String does nothing when the source is not set
+  IF (ALLOCATED(obj2%Key%raw)) THEN
+    obj%Key = obj2%Key
+  ELSE IF (ALLOCATED(obj%Key%raw)) THEN
+    DEALLOCATE (obj%Key%raw)
+  END IF
+
+  IF (ALLOCATED(obj2%VALUE)) THEN
+    obj%VALUE = obj2%VALUE
+  ELSE IF (ALLOCATED(obj%VALUE)) THEN
+    DEALLOCATE (obj%VALUE)
   END IF
 END PROCEDURE Initiate13
 

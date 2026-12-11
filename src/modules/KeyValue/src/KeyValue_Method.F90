@@ -383,17 +383,14 @@ END INTERFACE
 ! date: 2026-11-26
 ! summary: Initiates a [[KeyValue_]] as a copy of another one
 !
-! Copies the key and `DataType` of `obj2` into `obj`.
-! Copies `obj2%Value` into `obj%Value` if `obj2%Value` is allocated.
-!
-! @note
-! If `obj2%Value` is not allocated, this routine leaves `obj%Value`
-! unchanged.
-! @endnote
+! Copies the key, the value and `DataType` of `obj2` into `obj`.
+! If `obj2` has no key, `obj` has no key after the call.
+! If `obj2%Value` is not allocated, this routine deallocates `obj%Value`.
 !
 ! Examples
 !
 ! - [test 2](|base|KeyValue/examples/Initiate_test_2.F90)
+! - [test 3](|base|KeyValue/examples/Initiate_test_3.F90)
 
 INTERFACE
 MODULE PURE SUBROUTINE Initiate13( obj, obj2 )
