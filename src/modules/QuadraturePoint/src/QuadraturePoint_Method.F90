@@ -164,49 +164,6 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                         QuadratureNumber@ConstructorMethods
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2021-03-01
-! summary: Number of quadrature points needed to integrate a given order
-!
-! Returns the number of quadrature points needed to integrate a
-! polynomial of the given `order` exactly on a reference element.
-!
-! For a quadrangle or a hexahedron, the result is the number of points
-! along one direction.
-!
-! @note
-! Prism and pyramid are not supported. For them `ans` is 0.
-! A build with `DEBUG_VER` stops with an error message.
-! @endnote
-!
-! Changes:
-!   - 2026-12-11: Added hexahedron; `ans` is 0 for other topologies
-!
-! Returns:
-!   ans : INTEGER(I4B) - number of quadrature points
-!
-! See also: [[obj_Initiate5]]
-
-INTERFACE QuadratureNumber
-  MODULE FUNCTION obj_QuadratureNumber1(topo, order, quadratureType) &
-    RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: topo
-    !! topology of the reference element, for example `Line`
-    INTEGER(I4B), INTENT(IN) :: order
-    !! order of the integrand
-    INTEGER(I4B), INTENT(IN) :: quadratureType
-    !! id of the quadrature type, for example `GaussLegendre`,
-    !! `GaussLegendreLobatto` or `GaussChebyshev`
-    INTEGER(I4B) :: ans
-    !! number of quadrature points.
-    !! For a quadrangle or a hexahedron, it is along one direction.
-  END FUNCTION obj_QuadratureNumber1
-END INTERFACE QuadratureNumber
-
-!----------------------------------------------------------------------------
 !                                                    Copy@ConstructorMethods
 !----------------------------------------------------------------------------
 
@@ -954,8 +911,11 @@ END INTERFACE QuadraturePoint_Pointer
 ! summary: Deallocates the data stored inside the quadrature point
 !
 ! Deallocates `obj%points` when it holds data.
-! Then it sets `obj%tXi` to `-1`.
+! Then it sets `obj%tXi` to 0, as in a new object.
 ! It is safe to call this routine on an empty object.
+!
+! Changes:
+!   - 2026-12-11: Sets `obj%tXi` to 0 instead of -1
 !
 ! Examples
 !

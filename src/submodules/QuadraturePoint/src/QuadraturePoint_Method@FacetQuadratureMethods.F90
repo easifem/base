@@ -17,29 +17,17 @@
 !
 
 SUBMODULE(QuadraturePoint_Method) FacetQuadratureMethods
-USE GlobalData, ONLY: stderr
-USE ErrorHandling, ONLY: ErrorMsg
-USE BaseInterpolation_Method, ONLY: InterpolationPoint_ToChar
-USE BaseInterpolation_Method, ONLY: InterpolationPoint_ToInteger
-USE BaseInterpolation_Method, ONLY: InterpolationPoint_ToString
-USE ReallocateUtility, ONLY: Reallocate
-USE ReferenceElement_Method, ONLY: ElementTopology
-USE ReferenceElement_Method, ONLY: XiDimension
+USE BaseType, ONLY: elem => TypeElemNameOpt
 USE BaseType, ONLY: ReferenceElementInfo => TypeRefelemOpt
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
 USE LineInterpolationUtility, ONLY: QuadratureNumber_Line
 USE LineInterpolationUtility, ONLY: QuadraturePoint_Line_
-USE TriangleInterpolationUtility, ONLY: QuadraturePoint_Triangle_
-USE TriangleInterpolationUtility, ONLY: QuadratureNumber_Triangle
-USE TriangleInterpolationUtility, ONLY: FacetConnectivity_Triangle
-USE QuadrangleInterpolationUtility, ONLY: QuadraturePoint_Quadrangle_
-USE QuadrangleInterpolationUtility, ONLY: QuadratureNumber_Quadrangle
-USE QuadrangleInterpolationUtility, ONLY: FacetConnectivity_Quadrangle
-USE TetrahedronInterpolationUtility, ONLY: QuadraturePoint_Tetrahedron_
-USE TetrahedronInterpolationUtility, ONLY: QuadratureNumber_Tetrahedron
-USE HexahedronInterpolationUtility, ONLY: QuadraturePoint_Hexahedron_
-USE HexahedronInterpolationUtility, ONLY: QuadratureNumber_Hexahedron
-USE BaseType, ONLY: elem => TypeElemNameOpt
 USE MappingUtility, ONLY: FromBiUnitLine2Segment_
+USE QuadrangleInterpolationUtility, ONLY: FacetConnectivity_Quadrangle
+USE ReallocateUtility, ONLY: Reallocate
+USE ReferenceElement_Method, ONLY: ElementTopology
+USE TriangleInterpolationUtility, ONLY: FacetConnectivity_Triangle
 
 IMPLICIT NONE
 

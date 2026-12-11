@@ -106,47 +106,8 @@ END PROCEDURE quad_Constructor_1
 
 MODULE PROCEDURE quad_Deallocate
 IF (ALLOCATED(obj%points)) DEALLOCATE (obj%points)
-obj%tXi = -1
+obj%tXi = 0
 END PROCEDURE quad_Deallocate
-
-!----------------------------------------------------------------------------
-!                                                       QuadraturePoint
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE obj_QuadratureNumber1
-SELECT CASE (topo)
-
-CASE (elem%line)
-  ans = QuadratureNumber_Line(order=order, quadtype=quadratureType)
-
-CASE (elem%triangle)
-  ans = QuadratureNumber_Triangle(order=order, quadtype=quadratureType)
-
-CASE (elem%quadrangle, elem%hexahedron)
-  ans = QuadratureNumber_Line(order=order, quadtype=quadratureType)
-
-CASE (elem%tetrahedron)
-  ans = QuadratureNumber_Tetrahedron(order=order, quadtype=quadratureType)
-
-! CASE (elem%prism)
-!
-! CASE (elem%pyramid)
-
-CASE DEFAULT
-  ans = 0
-
-#ifdef DEBUG_VER
-  CALL Errormsg(msg="No case found for given topo", &
-                file=__FILE__, &
-                routine="obj_QuadratureNumber1()", &
-                line=__LINE__, &
-                unitno=stderr)
-  STOP
-#endif
-
-END SELECT
-
-END PROCEDURE obj_QuadratureNumber1
 
 !----------------------------------------------------------------------------
 !                                                                      Copy

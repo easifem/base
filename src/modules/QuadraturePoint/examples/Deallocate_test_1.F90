@@ -18,7 +18,7 @@ BLOCK
   CALL DEALLOCATE(obj)
 
   CALL OK(.NOT. ALLOCATED(obj%points), "Deallocate: points freed")
-  CALL OK(obj%txi .EQ. -1_I4B, "Deallocate: txi is -1")
+  CALL OK(obj%txi .EQ. 0_I4B, "Deallocate: txi is 0")
 END BLOCK
 
 ! Test 2: Deallocate an empty object does nothing harmful
