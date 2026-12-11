@@ -136,7 +136,7 @@ INTEGER(I4B) :: nns1, nns2, nips, nsd, c1, c2, ii, jj, &
 LOGICAL(LGT) :: abool
 TYPE(FEVariable_) :: lambda0
 
-abool = Input(default=math%yes, option=isLambdaYoungsModulus)
+abool = Input(default=math%no, option=isLambdaYoungsModulus)
 IF (abool) THEN
   CALL GetLambdaFromYoungsModulus(lambda=lambda0, &
                                   youngsModulus=lambda, shearModulus=mu)
@@ -173,8 +173,9 @@ DO ips = 1, nips
       r1 = r2 + 1
       r2 = ii * nns1
       IF (ii .EQ. jj) THEN
-        Ke11(1:nns1, 1:nns2) = real1 * MATMUL(test%dNdXt(:, :, ips), &
-                                            TRANSPOSE(trial%dNdXt(:, :, ips)))
+        Ke11(1:nns1, 1:nns2) = real1 * MATMUL( &
+                               test%dNdXt(1:nns1, 1:nsd, ips), &
+                               TRANSPOSE(trial%dNdXt(1:nns2, 1:nsd, ips)))
 
         CALL OuterProd_(a=test%dNdXt(1:nns1, ii, ips), &
                         b=trial%dNdXt(1:nns2, ii, ips), &
@@ -249,8 +250,9 @@ DO ips = 1, nips
       r2 = ii * nns1
 
       IF (ii .EQ. jj) THEN
-        Ke11 = real1 * MATMUL(test%dNdXt(:, :, ips), &
-                              TRANSPOSE(trial%dNdXt(:, :, ips)))
+        Ke11(1:nns1, 1:nns2) = real1 * MATMUL( &
+                               test%dNdXt(1:nns1, 1:nsd, ips), &
+                               TRANSPOSE(trial%dNdXt(1:nns2, 1:nsd, ips)))
         CALL OuterProd_(a=test%dNdXt(1:nns1, ii, ips), &
                         b=trial%dNdXt(1:nns2, ii, ips), &
                         nrow=kk, ncol=ll, ans=Ke11, &
@@ -298,13 +300,14 @@ REAL(DFP) :: Ce(test%nsd * test%nsd, trial%nsd * trial%nsd), &
 INTEGER(I4B) :: nips, nns1, nns2, ii, jj, ips, nsd
 INTEGER(I4B) :: indx(3, 3)
 
-nns1 = SIZE(test%N, 1)
-nns2 = SIZE(trial%N, 1)
-nips = SIZE(trial%N, 2)
-nsd = SIZE(trial%dNdXt, 2)
+nns1 = test%nns
+nns2 = trial%nns
+nips = trial%nips
+nsd = trial%nsd
 
 nrow = nns1 * nsd
 ncol = nns2 * nsd
+ans(1:nrow, 1:ncol) = 0.0_DFP
 
 SELECT CASE (nsd)
 CASE (1)
@@ -331,9 +334,9 @@ DO ips = 1, nips
 
   DO ii = 1, nsd
     BMat1((ii - 1) * nns1 + 1:ii * nns1, (ii - 1) * nsd + 1:ii * nsd) = &
-      test%dNdXt(:, :, ips)
+      test%dNdXt(1:nns1, 1:nsd, ips)
     BMat2((ii - 1) * nns2 + 1:ii * nns2, (ii - 1) * nsd + 1:ii * nsd) = &
-      trial%dNdXt(:, :, ips)
+      trial%dNdXt(1:nns2, 1:nsd, ips)
   END DO
 
   ans(1:nrow, 1:ncol) = ans(1:nrow, 1:ncol) + &
@@ -456,7 +459,7 @@ DO ips = 1, trial%nips
       r1 = r2 + 1
       r2 = ii * test%nns
       IF (ii .EQ. jj) THEN
-        tempMat = real1 * MATMUL( &
+        tempMat(1:test%nns, 1:trial%nns) = real1 * MATMUL( &
                   test%dNdXt(1:test%nns, 1:test%nsd, ips), &
                   TRANSPOSE(trial%dNdXt(1:trial%nns, 1:trial%nsd, ips)))
 
