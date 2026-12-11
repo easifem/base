@@ -1289,7 +1289,8 @@ PURE SUBROUTINE GetVTKElementTypeFromTopology_Pyramid_(order, nptrs, &
   CASE (1)
     CALL GetVTKElementType_Pyramid5_(nptrs, vtk_type, tsize)
 
-  CASE (TypePyramidNameOpt%pyramid13)
+  CASE (2)
+    ! VTK has no 14-node pyramid, so order 2 is the 13-node pyramid
     CALL GetVTKElementType_Pyramid13_(nptrs, vtk_type, tsize)
 
   CASE DEFAULT

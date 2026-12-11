@@ -2491,13 +2491,20 @@ END INTERFACE GetVTKElementType_
 ! This routine does not allocate. `nptrs` must be large enough for the
 ! element.
 !
+! A pyramid of order 2 gives the 13-node VTK pyramid, because VTK has no
+! 14-node pyramid.
+!
 ! If the topology or the order is not supported, `vtk_type` is -1 and
 ! `tsize` is 0.
+!
+! Changes:
+!   - 2026-12-11: A pyramid of order 2 is supported
 !
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetVTKElementType_test_1.F90)
 ! - [test 3](|base|Geometry/examples/GetVTKElementType_test_3.F90)
+! - [test 5](|base|Geometry/examples/GetVTKElementType_test_5.F90)
 !
 ! See also: [[GetVTKElementType1_]]
 
