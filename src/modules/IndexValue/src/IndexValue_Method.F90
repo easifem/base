@@ -20,10 +20,13 @@
 ! summary: Constructors for the [[IndexValue_]] data type
 
 MODULE IndexValue_Method
-USE GlobalData
-USE BaseType
+USE BaseType, ONLY: IndexValue_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
+
+PUBLIC :: IndexValue
 
 !----------------------------------------------------------------------------
 !                                                    IndexValue@Constructor
@@ -40,18 +43,18 @@ PRIVATE
 !
 ! - [test 1](|base|IndexValue/examples/IndexValue_test_1.F90)
 !
-! See also: [[IndexValue_Method:Constructor2]],
-! [[IndexValue_Method:Constructor3]]
+! See also: [[IndexValue_Method:obj_IndexValue2]],
+! [[IndexValue_Method:obj_IndexValue3]]
 
 INTERFACE
-  MODULE PURE FUNCTION Constructor1( Indx, Val ) RESULT( obj )
-    INTEGER( I4B ), INTENT( IN ) :: Indx
+  MODULE PURE FUNCTION obj_IndexValue1(Indx, Val) RESULT(obj)
+    INTEGER(I4B), INTENT(IN) :: Indx
     !! index
-    REAL( DFP ), INTENT( IN ) :: Val
+    REAL(DFP), INTENT(IN) :: Val
     !! value
     TYPE(IndexValue_) :: obj
     !! the new `IndexValue_`
-  END FUNCTION Constructor1
+  END FUNCTION obj_IndexValue1
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -80,18 +83,18 @@ END INTERFACE
 ! - [test 4](|base|IndexValue/examples/IndexValue_test_4.F90)
 !   when `Val` is shorter or longer than `Indx`
 !
-! See also: [[IndexValue_Method:Constructor1]],
-! [[IndexValue_Method:Constructor3]]
+! See also: [[IndexValue_Method:obj_IndexValue1]],
+! [[IndexValue_Method:obj_IndexValue3]]
 
 INTERFACE
-  MODULE PURE FUNCTION Constructor2( Indx, Val ) RESULT( obj )
-    INTEGER( I4B ), INTENT( IN ) :: Indx( : )
+  MODULE PURE FUNCTION obj_IndexValue2(Indx, Val) RESULT(obj)
+    INTEGER(I4B), INTENT(IN) :: Indx(:)
     !! indices
-    REAL( DFP ), INTENT( IN ) :: Val( : )
+    REAL(DFP), INTENT(IN) :: Val(:)
     !! values, one for each index
-    TYPE(IndexValue_), ALLOCATABLE :: obj( : )
+    TYPE(IndexValue_), ALLOCATABLE :: obj(:)
     !! new array of size `SIZE(Indx)`
-  END FUNCTION Constructor2
+  END FUNCTION obj_IndexValue2
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -109,18 +112,18 @@ END INTERFACE
 !
 ! - [test 3](|base|IndexValue/examples/IndexValue_test_3.F90)
 !
-! See also: [[IndexValue_Method:Constructor1]],
-! [[IndexValue_Method:Constructor2]]
+! See also: [[IndexValue_Method:obj_IndexValue1]],
+! [[IndexValue_Method:obj_IndexValue2]]
 
 INTERFACE
-  MODULE PURE FUNCTION Constructor3( Indx, Val ) RESULT( obj )
-    INTEGER( I4B ), INTENT( IN ) :: Indx( : )
+  MODULE PURE FUNCTION obj_IndexValue3(Indx, Val) RESULT(obj)
+    INTEGER(I4B), INTENT(IN) :: Indx(:)
     !! indices
-    REAL( DFP ), INTENT( IN ) :: Val
+    REAL(DFP), INTENT(IN) :: Val
     !! value given to every entry
-    TYPE(IndexValue_), ALLOCATABLE :: obj( : )
+    TYPE(IndexValue_), ALLOCATABLE :: obj(:)
     !! new array of size `SIZE(Indx)`
-  END FUNCTION Constructor3
+  END FUNCTION obj_IndexValue3
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -135,11 +138,11 @@ END INTERFACE
 ! `Indx` and `Val`. The argument ranks select the form.
 !
 ! - Scalar `Indx`, scalar `Val`: one `IndexValue_`
-!   ([[IndexValue_Method:Constructor1]]).
+!   ([[IndexValue_Method:obj_IndexValue1]]).
 ! - Array `Indx`, array `Val`: an array, one entry per pair
-!   ([[IndexValue_Method:Constructor2]]).
+!   ([[IndexValue_Method:obj_IndexValue2]]).
 ! - Array `Indx`, scalar `Val`: an array, all with the same value
-!   ([[IndexValue_Method:Constructor3]]).
+!   ([[IndexValue_Method:obj_IndexValue3]]).
 !
 ! Examples
 !
@@ -149,9 +152,7 @@ END INTERFACE
 ! - [test 4](|base|IndexValue/examples/IndexValue_test_4.F90)
 
 INTERFACE IndexValue
-  MODULE PROCEDURE Constructor1, Constructor2, Constructor3
+  MODULE PROCEDURE obj_IndexValue1, obj_IndexValue2, obj_IndexValue3
 END INTERFACE IndexValue
-
-PUBLIC :: IndexValue
 
 END MODULE IndexValue_Method
