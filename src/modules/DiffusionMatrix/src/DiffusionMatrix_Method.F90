@@ -25,7 +25,9 @@ USE BaseType, ONLY: FEVariable_
 USE BaseType, ONLY: FEVariableScalar_
 USE BaseType, ONLY: FEVariableVector_
 USE BaseType, ONLY: FEVariableMatrix_
-USE GlobalData, ONLY: DFP, I4B, LGT
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 
 PRIVATE
@@ -801,6 +803,7 @@ END INTERFACE DiffusionMatrix_
 ! Returns the diffusion matrix of an element.
 ! The coefficient `c1` is a scalar `rho`.
 ! The coefficient `c2` is a matrix `k`, for example an anisotropic tensor.
+! The function allocates the result.
 !
 ! If `opt` is present, the function puts `opt` copies of the matrix on
 ! the diagonal. The result then has `opt * test%nns` rows and
@@ -847,7 +850,7 @@ INTERFACE DiffusionMatrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! number of diagonal copies; the default is no copies
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! diffusion matrix
+    !! diffusion matrix, allocated by the function
   END FUNCTION DiffusionMatrix_7
 END INTERFACE DiffusionMatrix
 

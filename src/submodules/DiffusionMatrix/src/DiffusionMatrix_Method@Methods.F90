@@ -16,30 +16,23 @@
 !
 
 SUBMODULE(DiffusionMatrix_Method) Methods
-USE BaseType, ONLY: math => TypeMathOpt
-USE BaseType, ONLY: TypeFEVariableConstant
-USE BaseType, ONLY: TypeFEVariableSpace
-USE BaseType, ONLY: TypeFEVariableTime
-USE BaseType, ONLY: TypeFEVariableSpaceTime
-USE BaseType, ONLY: TypeFEVariableScalar
-USE BaseType, ONLY: TypeFEVariableVector
-USE BaseType, ONLY: TypeFEVariableMatrix
 USE BaseType, ONLY: fevaropt => TypeFEVariableOpt
+USE BaseType, ONLY: math => TypeMathOpt
+USE BaseType, ONLY: TypeFEVariableMatrix
+USE BaseType, ONLY: TypeFEVariableScalar
+USE BaseType, ONLY: TypeFEVariableSpace
+USE BaseType, ONLY: TypeFEVariableVector
+USE ConvertUtility, ONLY: Convert_
+USE ElemShapeData_Method, ONLY: GetInterpolation
+USE ElemShapeData_Method, ONLY: GetProjectionOfdNdXt
+USE ElemShapeData_Method, ONLY: GetProjectionOfdNdXt_
+USE FEVariable_Method, ONLY: FEVariableGetInterpolation_ => GetInterpolation_
+USE FEVariable_Method, ONLY: QuadratureVariable
+USE ProductUtility, ONLY: OUTERPROD
+USE ProductUtility, ONLY: OUTERPROD_
 USE ReallocateUtility, ONLY: Reallocate
 USE RealMatrix_Method, ONLY: MakeDiagonalCopies
 USE RealMatrix_Method, ONLY: MakeDiagonalCopies_
-USE ProductUtility, ONLY: OUTERPROD
-USE ProductUtility, ONLY: OUTERPROD_
-USE ElemShapeData_Method, ONLY: GetInterpolation
-USE ElemShapeData_Method, ONLY: GetInterpolation_
-USE ElemShapeData_Method, ONLY: GetProjectionOfdNdXt
-USE ElemShapeData_Method, ONLY: GetProjectionOfdNdXt_
-USE FEVariable_Method, ONLY: QuadratureVariable
-USE FEVariable_Method, ONLY: NodalVariable
-USE FEVariable_Method, ONLY: FEVariableGetInterpolation_ => GetInterpolation_
-USE FEVariable_Method, ONLY: FEVariableSize => Size
-USE ConvertUtility, ONLY: Convert
-USE ConvertUtility, ONLY: Convert_
 
 IMPLICIT NONE
 CONTAINS
@@ -76,7 +69,7 @@ LOGICAL(LGT) :: isok
 
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
   realval = trial%js(ips) * trial%ws(ips) * trial%thickness(ips)
@@ -114,7 +107,6 @@ IF (isok) THEN
 END IF
 CALL Reallocate(ans, nrow, ncol)
 
-! MODULE PURE FUNCTION DiffusionMatrix_2(test, trial, k, krank, opt) &
 CALL DiffusionMatrix_(test=test, trial=trial, k=k, krank=krank, &
                       ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 END PROCEDURE DiffusionMatrix_2
@@ -130,7 +122,7 @@ LOGICAL(LGT) :: isok
 
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -196,7 +188,7 @@ LOGICAL(LGT) :: isok
 
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -263,7 +255,7 @@ nrow = test%nns
 ncol = trial%nns
 nsd1 = test%nsd
 nsd2 = trial%nsd
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
   CALL FEVariableGetInterpolation_( &
@@ -321,7 +313,7 @@ LOGICAL(LGT) :: isok
 isok = PRESENT(opt)
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -396,7 +388,7 @@ LOGICAL(LGT) :: isok
 isok = PRESENT(opt)
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -437,20 +429,21 @@ END PROCEDURE DiffusionMatrix6_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE DiffusionMatrix_7
-REAL(DFP), ALLOCATABLE :: realval(:)
-REAL(DFP), ALLOCATABLE :: kbar(:, :, :)
-INTEGER(I4B) :: ii
+INTEGER(I4B) :: nrow, ncol
+LOGICAL(LGT) :: isok
 
-CALL GetInterpolation(obj=trial, ans=realval, val=c1)
-CALL GetInterpolation(obj=trial, ans=kbar, val=c2)
-realval = realval * trial%js * trial%ws * trial%thickness
-DO ii = 1, SIZE(realval)
-  ans = ans + realval(ii) * MATMUL(&
-      & MATMUL(test%dNdXt(:, :, ii), kbar(:, :, ii)), &
-      & TRANSPOSE(trial%dNdXt(:, :, ii)))
-END DO
-IF (PRESENT(opt)) CALL MakeDiagonalCopies(ans, opt)
-DEALLOCATE (realval, kbar)
+nrow = test%nns
+ncol = trial%nns
+isok = PRESENT(opt)
+IF (isok) THEN
+  nrow = nrow * opt
+  ncol = ncol * opt
+END IF
+
+CALL Reallocate(ans, nrow, ncol)
+CALL DiffusionMatrix_(test=test, trial=trial, c1=c1, c2=c2, &
+                      c1rank=c1rank, c2rank=c2rank, opt=opt, &
+                      ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE DiffusionMatrix_7
 
 !----------------------------------------------------------------------------
@@ -458,17 +451,6 @@ END PROCEDURE DiffusionMatrix_7
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE DiffusionMatrix7_
-! CALL GetInterpolation(obj=trial, ans=realval, val=c1)
-! CALL GetInterpolation(obj=trial, ans=kbar, val=c2)
-! realval = realval * trial%js * trial%ws * trial%thickness
-! DO ii = 1, SIZE(realval)
-!   ans = ans + realval(ii) * MATMUL(&
-!       & MATMUL(test%dNdXt(:, :, ii), kbar(:, :, ii)), &
-!       & TRANSPOSE(trial%dNdXt(:, :, ii)))
-! END DO
-! IF (PRESENT(opt)) CALL MakeDiagonalCopies(ans, opt)
-! DEALLOCATE (realval, kbar)
-
 REAL(DFP) :: kbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize), &
              T(0), realval, rhobar
 INTEGER(I4B) :: ips, kbar_i, kbar_j, nsd1, nsd2
@@ -479,7 +461,7 @@ nrow = test%nns
 ncol = trial%nns
 nsd1 = test%nsd
 nsd2 = trial%nsd
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
   CALL FEVariableGetInterpolation_( &
@@ -569,7 +551,7 @@ LOGICAL(LGT) :: isok
 
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -647,7 +629,7 @@ LOGICAL(LGT) :: isok
 isok = PRESENT(opt)
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -749,7 +731,7 @@ LOGICAL(LGT) :: isok
 isok = PRESENT(opt)
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -817,14 +799,13 @@ REAL(DFP) :: T(0), realval
 REAL(DFP) :: mat1bar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize)
 REAL(DFP) :: mat2bar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize)
 REAL(DFP) :: kbar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize)
-INTEGER(I4B) :: i1, i2, ips, cbar_size, vecbar_size, mat1_ncol, mat1_nrow, &
-                mat2_nrow, mat2_ncol
+INTEGER(I4B) :: ips, mat1_ncol, mat1_nrow, mat2_nrow, mat2_ncol
 LOGICAL(LGT) :: isok
 
 isok = PRESENT(opt)
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -895,8 +876,10 @@ i1 = test%nns
 i2 = trial%nns
 isopt2 = opt(1) .EQ. math%two_i
 
-DO ips = 1, test%nips
-  realval = test%js(ips) * test%ws(ips) * test%thickness(ips)
+mat4(1:i1, 1:i2, 1:nsd, 1:nsd) = math%zero
+
+DO ips = 1, trial%nips
+  realval = trial%js(ips) * trial%ws(ips) * trial%thickness(ips)
 
   DO jj = 1, nsd
     DO ii = 1, nsd
@@ -904,13 +887,13 @@ DO ips = 1, test%nips
       IF (isopt2) THEN
         CALL OuterProd_(a=test%dNdXt(1:i1, jj, ips), &
                         b=trial%dNdXt(1:i2, ii, ips), &
-                        nrow=i3, ncol=i4, ans=ans, scale=realval, &
-                        anscoeff=math%one)
+                        nrow=i3, ncol=i4, ans=mat4(:, :, ii, jj), &
+                        scale=realval, anscoeff=math%one)
       ELSE
         CALL OuterProd_(a=test%dNdXt(1:i1, ii, ips), &
                         b=trial%dNdXt(1:i2, jj, ips), &
-                        nrow=i3, ncol=i4, ans=ans, scale=realval, &
-                        anscoeff=math%one)
+                        nrow=i3, ncol=i4, ans=mat4(:, :, ii, jj), &
+                        scale=realval, anscoeff=math%one)
       END IF
 
     END DO
@@ -959,14 +942,16 @@ i1 = test%nns
 i2 = trial%nns
 isopt2 = opt(1) .EQ. math%two_i
 
-DO ips = 1, test%nips
+mat4(1:i1, 1:i2, 1:nsd, 1:nsd) = math%zero
+
+DO ips = 1, trial%nips
 
   CALL FEVariableGetInterpolation_( &
     obj=k, rank=krank, N=test%N, nns=test%nns, spaceIndx=ips, &
     timeIndx=math%one_i, T=T, nnt=math%zero_i, scale=math%one, &
     addContribution=math%no, ans=kbar)
 
-  realval = test%js(ips) * test%ws(ips) * test%thickness(ips) * kbar
+  realval = trial%js(ips) * trial%ws(ips) * trial%thickness(ips) * kbar
 
   DO jj = 1, nsd
     DO ii = 1, nsd
@@ -975,14 +960,14 @@ DO ips = 1, test%nips
 
         CALL OuterProd_(a=test%dNdXt(1:i1, jj, ips), &
                         b=trial%dNdXt(1:i2, ii, ips), &
-                        nrow=i3, ncol=i4, ans=ans, scale=realval, &
-                        anscoeff=math%one)
+                        nrow=i3, ncol=i4, ans=mat4(:, :, ii, jj), &
+                        scale=realval, anscoeff=math%one)
       ELSE
 
         CALL OuterProd_(a=test%dNdXt(1:i1, ii, ips), &
                         b=trial%dNdXt(1:i2, jj, ips), &
-                        nrow=i3, ncol=i4, ans=ans, scale=realval, &
-                        anscoeff=math%one)
+                        nrow=i3, ncol=i4, ans=mat4(:, :, ii, jj), &
+                        scale=realval, anscoeff=math%one)
 
       END IF
 
@@ -999,34 +984,31 @@ CALL Convert_(from=mat4(1:i1, 1:i2, 1:i3, 1:i4), to=ans, nrow=nrow, &
 END PROCEDURE DiffusionMatrix15_
 
 !----------------------------------------------------------------------------
-!                                                                Matvec_AKAt
+!                                                               SetAnsToZero
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 2026-03-02
-! summary: This is an internal routine for performing matmul
-PURE SUBROUTINE Matvec_AKAt(amat, kmat, scale, addContribution, ans, &
-                            nns1, nns2, nsd1, nsd2)
-  REAL(DFP), INTENT(IN) :: amat(:, :)
-  REAL(DFP), INTENT(IN) :: kmat(:, :)
-  REAL(DFP), INTENT(IN) :: scale
-  !! scale
-  LOGICAL(LGT), INTENT(IN) :: addContribution
-  !! if true we do not reset ans
+! date: 2026-12-11
+! summary: Sets the part of ans used by DiffusionMatrix_ to zero
+!
+! With opt this includes the off-diagonal blocks, because
+! MakeDiagonalCopies_ writes the diagonal blocks only.
+PURE SUBROUTINE SetAnsToZero(ans, nrow, ncol, opt)
   REAL(DFP), INTENT(INOUT) :: ans(:, :)
-  !! the size of ans would be nns1, nns2
-  INTEGER(I4B), INTENT(IN) :: nns1, nns2, nsd1, nsd2
+  INTEGER(I4B), INTENT(IN) :: nrow, ncol
+  !! size of one block
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+  !! number of diagonal copies
 
-  ! Internal variables
-  INTEGER(I4B) :: ii, jj, aa, bb
+  INTEGER(I4B) :: ncopy
+  LOGICAL(LGT) :: isok
 
-  IF (.NOT. addContribution) ans(1:nns1, 1:nns2) = math%zero
+  ncopy = 1
+  isok = PRESENT(opt)
+  IF (isok) ncopy = opt
 
-  DO CONCURRENT(ii=1:nns1, jj=1:nns2, aa=1:nsd1, bb=1:nsd2)
-    ans(ii, jj) = ans(ii, jj) + &
-                  scale * amat(ii, aa) * amat(jj, bb) * kmat(aa, bb)
-  END DO
-END SUBROUTINE Matvec_AKAt
+  ans(1:ncopy * nrow, 1:ncopy * ncol) = math%zero
+END SUBROUTINE SetAnsToZero
 
 !----------------------------------------------------------------------------
 !                                                                Matvec_AKBt
