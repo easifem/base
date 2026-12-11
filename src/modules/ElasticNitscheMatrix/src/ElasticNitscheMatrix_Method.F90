@@ -344,6 +344,7 @@ END INTERFACE ElasticNitscheMatrix
 ! Examples
 !
 ! - [test 2](|base|ElasticNitscheMatrix/examples/ElasticNitscheMatrix_test_2.F90)
+! - [test 6](|base|ElasticNitscheMatrix/examples/ElasticNitscheMatrix_test_6.F90)
 !
 ! See also: [[ElasticNitscheMatrix1d]]
 

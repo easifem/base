@@ -214,7 +214,8 @@ realval = trial%Ws * trial%Js * trial%Thickness
 ALLOCATE (ans(nns1 * nsd, nns2 * nsd))
 ans = 0.0_DFP
 
-r1 = 1; r2 = dim * nns1
+r1 = (dim - 1) * nns1 + 1
+r2 = dim * nns1
 
 DO ips = 1, nips
 
@@ -262,7 +263,8 @@ realval = trial%Ws * trial%Js * trial%Thickness
 ALLOCATE (ans(nns1 * nsd, nns2 * nsd))
 ans = 0.0_DFP
 
-r1 = 1; r2 = dim * nns1
+r1 = (dim - 1) * nns1 + 1
+r2 = dim * nns1
 
 DO ips = 1, nips
 
