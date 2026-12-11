@@ -487,9 +487,13 @@ END INTERFACE HeapSort
 ! Computes the indices that sort `array` in ascending order by heap
 ! sort. `array` is not changed.
 !
-! The routine sets `arg = [1, 2, ..., SIZE(arg)]` first, then reorders
-! it. The values of `arg` on entry are ignored. On exit, `array(arg)`
-! is in ascending order.
+! The routine sets `arg = [1, 2, ..., n]` first, then reorders it. It
+! ignores the values of `arg` on entry. On exit, `array(arg)` is in
+! ascending order.
+!
+! Here `n` is `SIZE(array)`. If `arg` is longer, the routine sets its
+! other entries to 0. If `arg` is shorter, the routine sorts only the
+! first `SIZE(arg)` entries of `array`.
 !
 ! The sort is not stable. It is available for `INT8`, `INT16`, `INT32`,
 ! `INT64`, `REAL32` and `REAL64`.
@@ -499,11 +503,8 @@ END INTERFACE HeapSort
 ! 1-based indices of `array`.
 ! @endnote
 !
-! @warning
-! `SIZE(arg)` must equal `SIZE(array)`. This is not checked. A longer
-! `arg` makes the routine read `array` out of bounds. A shorter `arg`
-! sorts only the first `SIZE(arg)` entries of `array`.
-! @endwarning
+! Changes:
+!   - 2026-12-12: `arg` can be longer than `array`
 !
 ! Formula:
 !   $$ array(arg_i) \le array(arg_{i+1}), \quad i = 1, \dots, n-1 $$
@@ -512,6 +513,8 @@ END INTERFACE HeapSort
 !
 ! - [test 1](|base|Utility/examples/ArgHeapSort_test_1.F90)
 ! - [test 2](|base|Utility/examples/ArgHeapSort_test_2.F90)
+! - [test 3](|base|Utility/examples/ArgHeapSort_test_3.F90)
+!   `arg` and `array` of different sizes
 !
 ! See also: [[HeapSort]], [[ArgIntroSort]]
 
@@ -520,42 +523,42 @@ INTERFACE ArgHeapSort
     INTEGER(INT8), INTENT(IN) :: array(:)
     !! vector to sort, not changed
     INTEGER(I4B), INTENT(OUT) :: arg(0:)
-    !! sort indices, `SIZE(arg) = SIZE(array)`
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgHeapSort_Int8
 
   MODULE PURE SUBROUTINE ArgHeapSort_Int16(array, arg)
     INTEGER(INT16), INTENT(IN) :: array(:)
     !! vector to sort, not changed
     INTEGER(I4B), INTENT(OUT) :: arg(0:)
-    !! sort indices, `SIZE(arg) = SIZE(array)`
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgHeapSort_Int16
 
   MODULE PURE SUBROUTINE ArgHeapSort_Int32(array, arg)
     INTEGER(INT32), INTENT(IN) :: array(:)
     !! vector to sort, not changed
     INTEGER(I4B), INTENT(OUT) :: arg(0:)
-    !! sort indices, `SIZE(arg) = SIZE(array)`
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgHeapSort_Int32
 
   MODULE PURE SUBROUTINE ArgHeapSort_Int64(array, arg)
     INTEGER(INT64), INTENT(IN) :: array(:)
     !! vector to sort, not changed
     INTEGER(I4B), INTENT(OUT) :: arg(0:)
-    !! sort indices, `SIZE(arg) = SIZE(array)`
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgHeapSort_Int64
 
   MODULE PURE SUBROUTINE ArgHeapSort_Real32(array, arg)
     REAL(REAL32), INTENT(IN) :: array(:)
     !! vector to sort, not changed
     INTEGER(I4B), INTENT(OUT) :: arg(0:)
-    !! sort indices, `SIZE(arg) = SIZE(array)`
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgHeapSort_Real32
 
   MODULE PURE SUBROUTINE ArgHeapSort_Real64(array, arg)
     REAL(REAL64), INTENT(IN) :: array(:)
     !! vector to sort, not changed
     INTEGER(I4B), INTENT(OUT) :: arg(0:)
-    !! sort indices, `SIZE(arg) = SIZE(array)`
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgHeapSort_Real64
 END INTERFACE ArgHeapSort
 

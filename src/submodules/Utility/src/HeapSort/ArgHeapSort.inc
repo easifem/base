@@ -16,10 +16,12 @@
 !
 
 INTEGER(I4B) :: start, bottom
-INTEGER(I4B) :: N
+INTEGER(I4B) :: n
 
-N = SIZE(arg)
-arg = arange(1_I4B, n, 1_I4B)
+! arg can be longer or shorter than array
+n = MIN(SIZE(arg), SIZE(array))
+arg(0:n - 1) = arange(1_I4B, n, 1_I4B)
+arg(n:) = 0
 
 DO start = ((n - 2) / 2), 0, -1
   CALL argSiftdown(arg, start, n);
