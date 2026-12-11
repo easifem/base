@@ -112,7 +112,56 @@ END PROCEDURE det_3D
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Inv_2D
-!Define internal variables
+! b(i, j) = A(i, j) / r(i) / c(j)
+REAL(DFP) :: b(SIZE(A, 1), SIZE(A, 1)), invb(SIZE(A, 1), SIZE(A, 1))
+REAL(DFP) :: r(SIZE(A, 1)), c(SIZE(A, 1))
+INTEGER(I4B) :: n, i, j
+
+n = SIZE(A, 1)
+
+! Scale each row, and then each column, so that its largest entry is
+! between 1 and 2. Then the test for a singular matrix does not depend
+! on the scale of A. The factors are powers of 2, so the scaling adds no
+! round-off error.
+DO i = 1, n
+  r(i) = MAXVAL(ABS(A(i, 1:n)))
+  IF (r(i) .LE. 0.0_DFP) THEN
+    invA(1:n, 1:n) = 0.0_DFP
+    RETURN
+  END IF
+  r(i) = SCALE(1.0_DFP, EXPONENT(r(i)) - 1)
+  b(i, :) = A(i, 1:n) / r(i)
+END DO
+
+DO j = 1, n
+  c(j) = MAXVAL(ABS(b(:, j)))
+  IF (c(j) .LE. 0.0_DFP) THEN
+    invA(1:n, 1:n) = 0.0_DFP
+    RETURN
+  END IF
+  c(j) = SCALE(1.0_DFP, EXPONENT(c(j)) - 1)
+  b(:, j) = b(:, j) / c(j)
+END DO
+
+CALL inv_scaled(b, invb)
+
+DO j = 1, n
+  DO i = 1, n
+    invA(i, j) = invb(i, j) / r(j) / c(i)
+  END DO
+END DO
+END PROCEDURE Inv_2D
+
+!----------------------------------------------------------------------------
+!                                                                inv_scaled
+!----------------------------------------------------------------------------
+
+! Inverse of a matrix with entries scaled by Inv_2D. A singular matrix
+! gives zero.
+
+PURE SUBROUTINE inv_scaled(A, invA)
+REAL(DFP), INTENT(IN) :: A(:, :)
+REAL(DFP), INTENT(INOUT) :: invA(:, :)
 REAL(DFP) :: d, co(4, 4)
 
 SELECT CASE (SIZE(A, 1))
@@ -214,7 +263,7 @@ CASE DEFAULT
 
 END SELECT
 
-END PROCEDURE Inv_2D
+END SUBROUTINE inv_scaled
 
 !----------------------------------------------------------------------------
 !                                                                        Inv
@@ -271,21 +320,19 @@ END FUNCTION det_general
 !----------------------------------------------------------------------------
 
 ! Inverse of the n x n matrix a(1:n, 1:n) by Gauss-Jordan elimination
-! with partial pivoting. As for the small sizes, the matrix is treated
-! as singular when ABS(det) < Zero, and then invA(1:n, 1:n) is zero.
+! with partial pivoting. The entries of a are scaled by Inv_2D. The
+! matrix is treated as singular when a pivot is below 10 * n * Zero, and
+! then invA(1:n, 1:n) is zero. The pivots are tested, not the
+! determinant, because it gets small with n for regular matrices too.
 
 PURE SUBROUTINE inv_general(a, invA)
   REAL(DFP), INTENT(IN) :: a(:, :)
   REAL(DFP), INTENT(INOUT) :: invA(:, :)
-  REAL(DFP) :: w(SIZE(a, 1), 2 * SIZE(a, 1)), tmp(2 * SIZE(a, 1))
+  REAL(DFP) :: w(SIZE(a, 1), 2 * SIZE(a, 1)), tmp(2 * SIZE(a, 1)), tol
   INTEGER(I4B) :: n, i, j, p
 
   n = SIZE(a, 1)
-
-  IF (ABS(det_general(a)) .LT. ZERO) THEN
-    invA(1:n, 1:n) = 0.0_DFP
-    RETURN
-  END IF
+  tol = 10.0_DFP * REAL(n, DFP) * ZERO
 
   w = 0.0_DFP
   w(:, 1:n) = a(1:n, 1:n)
@@ -295,6 +342,10 @@ PURE SUBROUTINE inv_general(a, invA)
 
   DO j = 1, n
     p = j - 1 + MAXLOC(ABS(w(j:n, j)), 1)
+    IF (ABS(w(p, j)) .LT. tol) THEN
+      invA(1:n, 1:n) = 0.0_DFP
+      RETURN
+    END IF
     IF (p .NE. j) THEN
       tmp = w(j, :)
       w(j, :) = w(p, :)
