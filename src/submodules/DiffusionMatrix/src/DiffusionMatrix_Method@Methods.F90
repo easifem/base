@@ -76,7 +76,7 @@ LOGICAL(LGT) :: isok
 
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
   realval = trial%js(ips) * trial%ws(ips) * trial%thickness(ips)
@@ -130,7 +130,7 @@ LOGICAL(LGT) :: isok
 
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -196,7 +196,7 @@ LOGICAL(LGT) :: isok
 
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -263,7 +263,7 @@ nrow = test%nns
 ncol = trial%nns
 nsd1 = test%nsd
 nsd2 = trial%nsd
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
   CALL FEVariableGetInterpolation_( &
@@ -321,7 +321,7 @@ LOGICAL(LGT) :: isok
 isok = PRESENT(opt)
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -396,7 +396,7 @@ LOGICAL(LGT) :: isok
 isok = PRESENT(opt)
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -480,7 +480,7 @@ nrow = test%nns
 ncol = trial%nns
 nsd1 = test%nsd
 nsd2 = trial%nsd
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
   CALL FEVariableGetInterpolation_( &
@@ -570,7 +570,7 @@ LOGICAL(LGT) :: isok
 
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -648,7 +648,7 @@ LOGICAL(LGT) :: isok
 isok = PRESENT(opt)
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -750,7 +750,7 @@ LOGICAL(LGT) :: isok
 isok = PRESENT(opt)
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -825,7 +825,7 @@ LOGICAL(LGT) :: isok
 isok = PRESENT(opt)
 nrow = test%nns
 ncol = trial%nns
-ans(1:nrow, 1:ncol) = math%zero
+CALL SetAnsToZero(ans=ans, nrow=nrow, ncol=ncol, opt=opt)
 
 DO ips = 1, trial%nips
 
@@ -1002,6 +1002,33 @@ i4 = nsd
 CALL Convert_(from=mat4(1:i1, 1:i2, 1:i3, 1:i4), to=ans, nrow=nrow, &
               ncol=ncol)
 END PROCEDURE DiffusionMatrix15_
+
+!----------------------------------------------------------------------------
+!                                                               SetAnsToZero
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-11
+! summary: Sets the part of ans used by DiffusionMatrix_ to zero
+!
+! With opt this includes the off-diagonal blocks, because
+! MakeDiagonalCopies_ writes the diagonal blocks only.
+PURE SUBROUTINE SetAnsToZero(ans, nrow, ncol, opt)
+  REAL(DFP), INTENT(INOUT) :: ans(:, :)
+  INTEGER(I4B), INTENT(IN) :: nrow, ncol
+  !! size of one block
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+  !! number of diagonal copies
+
+  INTEGER(I4B) :: ncopy
+  LOGICAL(LGT) :: isok
+
+  ncopy = 1
+  isok = PRESENT(opt)
+  IF (isok) ncopy = opt
+
+  ans(1:ncopy * nrow, 1:ncopy * ncol) = math%zero
+END SUBROUTINE SetAnsToZero
 
 !----------------------------------------------------------------------------
 !                                                                Matvec_AKAt
