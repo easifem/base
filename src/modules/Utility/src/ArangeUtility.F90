@@ -133,18 +133,16 @@ END INTERFACE Arange
 ! For example, `Arange(1, 10, 3)` returns 1, 4, 7 and 10.
 ! `Arange(1, 10, 2)` returns 1, 3, 5, 7 and 9.
 !
-! A negative `increment` gives a decreasing vector. If the range
-! holds no value, the result is empty.
+! A negative `increment` gives a decreasing vector.
+!
+! If `increment` points away from `iend`, the result is empty. For
+! example, `Arange(5, 4, 2)` is empty.
 !
 ! @note
 ! `increment` must not be zero.
 ! @endnote
 !
 ! @warning
-! If `istart` is on the wrong side of `iend` by less than the size of
-! `increment`, the result holds `istart` instead of being empty. For
-! example, `Arange(5, 4, 2)` returns 5.
-!
 ! The `INT64` version gives a wrong result if `iend - istart`, or the
 ! count, does not fit in `INT64`.
 ! @endwarning
@@ -152,6 +150,8 @@ END INTERFACE Arange
 ! Changes:
 !   - 2026-12-12: `INT8`, `INT16` and `INT32` ranges can span the whole
 !     range of their kind
+!   - 2026-12-12: the result is empty whenever `increment` points away
+!     from `iend`
 !
 ! Examples
 !
@@ -160,6 +160,8 @@ END INTERFACE Arange
 !   with and without increment, negative values and empty ranges
 ! - [test 4](|base|Utility/examples/Arange_test_4.F90)
 !   ranges near the limits of the kind
+! - [test 5](|base|Utility/examples/Arange_test_5.F90)
+!   `increment` points away from `iend`
 !
 ! See also: [[Arange_Real64]], [[Arange_Real32]]
 

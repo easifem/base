@@ -31,7 +31,9 @@ INTEGER(INT64) :: incr
 INTEGER(INT64) :: i
 INTEGER(INT64) :: n
 incr = INT(INPUT(default=1_INT8, option=increment), INT64)
-n = (INT(iend, INT64) - INT(istart, INT64)) / incr + 1_INT64
+! number of values of DO i = istart, iend, incr
+n = (INT(iend, INT64) - INT(istart, INT64) + incr) / incr
+n = MAX(n, 0_INT64)
 ALLOCATE (Ans(n))
 DO CONCURRENT(i=1:n)
   Ans(i) = INT(INT(istart, INT64) + (i - 1_INT64) * incr, INT8)
@@ -49,7 +51,9 @@ INTEGER(INT64) :: incr
 INTEGER(INT64) :: i
 INTEGER(INT64) :: n
 incr = INT(INPUT(default=1_INT16, option=increment), INT64)
-n = (INT(iend, INT64) - INT(istart, INT64)) / incr + 1_INT64
+! number of values of DO i = istart, iend, incr
+n = (INT(iend, INT64) - INT(istart, INT64) + incr) / incr
+n = MAX(n, 0_INT64)
 ALLOCATE (Ans(n))
 DO CONCURRENT(i=1:n)
   Ans(i) = INT(INT(istart, INT64) + (i - 1_INT64) * incr, INT16)
@@ -67,7 +71,9 @@ INTEGER(INT64) :: incr
 INTEGER(INT64) :: i
 INTEGER(INT64) :: n
 incr = INT(INPUT(default=1_INT32, option=increment), INT64)
-n = (INT(iend, INT64) - INT(istart, INT64)) / incr + 1_INT64
+! number of values of DO i = istart, iend, incr
+n = (INT(iend, INT64) - INT(istart, INT64) + incr) / incr
+n = MAX(n, 0_INT64)
 ALLOCATE (Ans(n))
 DO CONCURRENT(i=1:n)
   Ans(i) = INT(INT(istart, INT64) + (i - 1_INT64) * incr, INT32)
@@ -84,7 +90,11 @@ INTEGER(INT64) :: incr
 INTEGER(INT64) :: i
 INTEGER(INT64) :: n
 incr = INPUT(default=1_Int64, option=increment)
-n = (iend - istart) / incr + 1
+! The range is empty if incr points away from iend. This test avoids
+! iend - istart + incr, which can overflow.
+n = 0
+IF ((incr .GT. 0 .AND. istart .LE. iend) .OR. &
+    (incr .LT. 0 .AND. istart .GE. iend)) n = (iend - istart) / incr + 1
 ALLOCATE (Ans(n))
 DO CONCURRENT(i=1:n)
   Ans(i) = istart + (i - 1) * incr
