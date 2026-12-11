@@ -1068,10 +1068,8 @@ END INTERFACE QuickSort
 !
 ! Any other name selects the default. The result is always sorted.
 !
-! @warning
-! `name` must have at least four characters. The function reads a
-! shorter name past its end. With bounds checking, the program stops.
-! @endwarning
+! Changes:
+!   - 2026-12-12: `name` can have fewer than four characters
 !
 ! Returns:
 !   ans : same type and kind as `x`, the sorted entries of `x`
@@ -1084,6 +1082,8 @@ END INTERFACE QuickSort
 ! - [test 1](|base|Utility/examples/Sort_test_1.F90)
 ! - [test 2](|base|Utility/examples/Sort_test_2.F90)
 ! - [test 3](|base|Utility/examples/Sort_test_3.F90)
+! - [test 4](|base|Utility/examples/Sort_test_4.F90)
+!   short names
 !
 ! See also: [[ArgSort]]
 
@@ -1092,7 +1092,7 @@ INTERFACE Sort
     INTEGER(INT8), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(INT8) :: ans(SIZE(x))
     !! sorted copy of `x`
   END FUNCTION Sort_Int8
@@ -1100,7 +1100,7 @@ INTERFACE Sort
     INTEGER(INT16), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(INT16) :: ans(SIZE(x))
     !! sorted copy of `x`
   END FUNCTION Sort_Int16
@@ -1108,7 +1108,7 @@ INTERFACE Sort
     INTEGER(INT32), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(INT32) :: ans(SIZE(x))
     !! sorted copy of `x`
   END FUNCTION Sort_Int32
@@ -1116,7 +1116,7 @@ INTERFACE Sort
     INTEGER(INT64), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(INT64) :: ans(SIZE(x))
     !! sorted copy of `x`
   END FUNCTION Sort_Int64
@@ -1124,7 +1124,7 @@ INTERFACE Sort
     REAL(REAL32), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     REAL(REAL32) :: ans(SIZE(x))
     !! sorted copy of `x`
   END FUNCTION Sort_Real32
@@ -1132,7 +1132,7 @@ INTERFACE Sort
     REAL(REAL64), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     REAL(REAL64) :: ans(SIZE(x))
     !! sorted copy of `x`
   END FUNCTION Sort_Real64
@@ -1161,10 +1161,8 @@ END INTERFACE Sort
 !
 ! Any other name selects the default. The result always sorts `x`.
 !
-! @warning
-! `name` must have at least four characters. The function reads a
-! shorter name past its end. With bounds checking, the program stops.
-! @endwarning
+! Changes:
+!   - 2026-12-12: `name` can have fewer than four characters
 !
 ! Returns:
 !   ans : `INTEGER(I4B)` vector with `SIZE(x)` entries, the indices
@@ -1178,6 +1176,8 @@ END INTERFACE Sort
 ! - [test 1](|base|Utility/examples/ArgSort_test_1.F90)
 ! - [test 2](|base|Utility/examples/ArgSort_test_2.F90)
 ! - [test 3](|base|Utility/examples/ArgSort_test_3.F90)
+! - [test 4](|base|Utility/examples/ArgSort_test_4.F90)
+!   short names
 !
 ! See also: [[Sort]]
 
@@ -1186,7 +1186,7 @@ INTERFACE ArgSort
     INTEGER(INT8), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(I4B) :: ans(SIZE(x))
     !! indices that sort `x` in ascending order
   END FUNCTION ArgSort_Int8
@@ -1194,7 +1194,7 @@ INTERFACE ArgSort
     INTEGER(INT16), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(I4B) :: ans(SIZE(x))
     !! indices that sort `x` in ascending order
   END FUNCTION ArgSort_Int16
@@ -1202,7 +1202,7 @@ INTERFACE ArgSort
     INTEGER(INT32), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(I4B) :: ans(SIZE(x))
     !! indices that sort `x` in ascending order
   END FUNCTION ArgSort_Int32
@@ -1210,7 +1210,7 @@ INTERFACE ArgSort
     INTEGER(INT64), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(I4B) :: ans(SIZE(x))
     !! indices that sort `x` in ascending order
   END FUNCTION ArgSort_Int64
@@ -1218,7 +1218,7 @@ INTERFACE ArgSort
     REAL(REAL32), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(I4B) :: ans(SIZE(x))
     !! indices that sort `x` in ascending order
   END FUNCTION ArgSort_Real32
@@ -1226,7 +1226,7 @@ INTERFACE ArgSort
     REAL(REAL64), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(I4B) :: ans(SIZE(x))
     !! indices that sort `x` in ascending order
   END FUNCTION ArgSort_Real64
