@@ -20,7 +20,8 @@
 
 SUBMODULE(KeyValue_Method) Constructor
 USE Display_Method, ONLY: BlankLines
-USE Display_Method, ONLY: Display
+! Renamed, because it conflicts with the generic Display of the module
+USE Display_Method, ONLY: ShowValue => Display
 USE GlobalData, ONLY: stdout
 IMPLICIT NONE
 
@@ -298,14 +299,14 @@ MODULE PROCEDURE keyvalue_display
 
   label = label//" :: "//TRIM(obj%Key%chars())//" :: "
 
-  IF (LEN_TRIM(msg) .NE. 0) CALL Display(msg, I)
+  IF (LEN_TRIM(msg) .NE. 0) CALL ShowValue(msg, I)
 
   IF (.NOT. ALLOCATED(obj%VALUE)) THEN
-    CALL Display(label, UnitNo=I)
+    CALL ShowValue(label, UnitNo=I)
   ELSE IF (isInteger) THEN
-    CALL Display(INT(obj%VALUE, I4B), label, UnitNo=I)
+    CALL ShowValue(INT(obj%VALUE, I4B), label, UnitNo=I)
   ELSE
-    CALL Display(obj%VALUE, label, UnitNo=I)
+    CALL ShowValue(obj%VALUE, label, UnitNo=I)
   END IF
 END PROCEDURE keyvalue_display
 
@@ -319,7 +320,7 @@ MODULE PROCEDURE mp_display
   i = stdout
   IF (PRESENT(unitno)) i = unitno
 
-  IF (LEN_TRIM(msg) .NE. 0) CALL Display(msg, i)
+  IF (LEN_TRIM(msg) .NE. 0) CALL ShowValue(msg, i)
   CALL BlankLines(UnitNo=i)
   DO j = 1, SIZE(obj)
     CALL keyvalue_display(obj(j), "", UnitNo=i)
