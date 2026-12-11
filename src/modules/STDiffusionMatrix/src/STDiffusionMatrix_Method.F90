@@ -812,8 +812,8 @@ END INTERFACE STDiffusionMatrix
 ! The value `opt(1)` selects the layout.
 ! If `opt(1)` is 1, block `(p, q)` uses the derivative `p` of the test
 ! function and the derivative `q` of the trial function.
-! For any other value, block `(p, q)` uses the derivative `q` of the
-! test function and the derivative `p` of the trial function.
+! If `opt(1)` is 2, block `(p, q)` uses the derivative `q` of the test
+! function and the derivative `p` of the trial function.
 !
 ! Formula:
 !   $$ A^{pq}_{IJab} = \int k \, \partial_p (N^I T^a) \,
@@ -837,7 +837,7 @@ INTERFACE
     TYPE(FEVariableScalar_), INTENT( IN ) :: krank
     !! tag that selects a scalar `k`, use `TypeFEVariableScalar`
     INTEGER( I4B ), INTENT( IN ) :: opt(1)
-    !! block layout, 1 or 2
+    !! block layout, 1 or 2; a debug build stops on any other value
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! space-time diffusion matrix
   END FUNCTION mat4_STDiffusionMatrix_14
@@ -865,8 +865,7 @@ END INTERFACE STDiffusionMatrix
 ! The last two extents are the numbers of time shape functions.
 ! The first two extents depend on `opt(1)`.
 ! 1. If `opt(1)` is 1, `ans` has `nsd` row blocks and one column block.
-! 2. For any other value, `ans` has one row block and `nsd` column
-!    blocks.
+! 2. If `opt(1)` is 2, `ans` has one row block and `nsd` column blocks.
 !
 ! Block `p` is the scalar diffusion matrix weighted by the component
 ! `k_p` of the coefficient.
@@ -893,7 +892,7 @@ INTERFACE
     TYPE(FEVariableVector_), INTENT( IN ) :: krank
     !! tag that selects a vector `k`, use `TypeFEVariableVector`
     INTEGER( I4B ), INTENT( IN ) :: opt(1)
-    !! block layout, 1 or 2
+    !! block layout, 1 or 2; a debug build stops on any other value
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! space-time diffusion matrix
   END FUNCTION mat4_STDiffusionMatrix_15
@@ -927,8 +926,8 @@ END INTERFACE STDiffusionMatrix
 ! The value `opt(1)` selects the layout.
 ! If `opt(1)` is 1, block `(p, q)` uses the derivative `p` of the test
 ! function and the derivative `q` of the trial function.
-! For any other value, block `(p, q)` uses the derivative `q` of the
-! test function and the derivative `p` of the trial function.
+! If `opt(1)` is 2, block `(p, q)` uses the derivative `q` of the test
+! function and the derivative `p` of the trial function.
 !
 ! Formula:
 !   $$ A^{pq}_{IJab} = \int c_1 c_2 \, \partial_p (N^I T^a) \,
@@ -956,7 +955,7 @@ INTERFACE
     TYPE(FEVariableScalar_), INTENT( IN ) :: c2rank
     !! tag that selects a scalar `c2`, use `TypeFEVariableScalar`
     INTEGER( I4B ), INTENT( IN ) :: opt(1)
-    !! block layout, 1 or 2
+    !! block layout, 1 or 2; a debug build stops on any other value
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! space-time diffusion matrix
   END FUNCTION mat4_STDiffusionMatrix_16
@@ -985,8 +984,7 @@ END INTERFACE STDiffusionMatrix
 ! The last two extents are the numbers of time shape functions.
 ! The first two extents depend on `opt(1)`.
 ! 1. If `opt(1)` is 1, `ans` has `nsd` row blocks and one column block.
-! 2. For any other value, `ans` has one row block and `nsd` column
-!    blocks.
+! 2. If `opt(1)` is 2, `ans` has one row block and `nsd` column blocks.
 !
 ! Block `p` is the scalar diffusion matrix weighted by `c1` and by the
 ! component `c2_p` of the vector.
@@ -1017,7 +1015,7 @@ INTERFACE
     TYPE(FEVariableVector_), INTENT( IN ) :: c2rank
     !! tag that selects a vector `c2`, use `TypeFEVariableVector`
     INTEGER( I4B ), INTENT( IN ) :: opt(1)
-    !! block layout, 1 or 2
+    !! block layout, 1 or 2; a debug build stops on any other value
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! space-time diffusion matrix
   END FUNCTION mat4_STDiffusionMatrix_17

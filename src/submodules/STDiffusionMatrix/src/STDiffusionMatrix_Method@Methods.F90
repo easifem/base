@@ -1215,6 +1215,12 @@ END PROCEDURE mat4_STDiffusionMatrix_13
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mat4_STDiffusionMatrix_14
+#ifdef DEBUG_VER
+IF (ALL(opt(1) .NE. [1_I4B, 2_I4B])) THEN
+  ERROR STOP 'STDiffusionMatrix: opt(1) must be 1 or 2'
+END IF
+#endif
+
 IF (opt(1) .EQ. 1) THEN
   CALL STDM_11a(ans=ans, test=test, trial=trial, k=k, opt=1)
 ELSE
@@ -1227,6 +1233,12 @@ END PROCEDURE mat4_STDiffusionMatrix_14
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mat4_STDiffusionMatrix_15
+#ifdef DEBUG_VER
+IF (ALL(opt(1) .NE. [1_I4B, 2_I4B])) THEN
+  ERROR STOP 'STDiffusionMatrix: opt(1) must be 1 or 2'
+END IF
+#endif
+
 IF (opt(1) .EQ. 1) THEN
   CALL STDM_12a(ans=ans, test=test, trial=trial, k=k, opt=1)
 ELSE
@@ -1239,6 +1251,12 @@ END PROCEDURE mat4_STDiffusionMatrix_15
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mat4_STDiffusionMatrix_16
+#ifdef DEBUG_VER
+IF (ALL(opt(1) .NE. [1_I4B, 2_I4B])) THEN
+  ERROR STOP 'STDiffusionMatrix: opt(1) must be 1 or 2'
+END IF
+#endif
+
 IF (opt(1) .EQ. 1) THEN
   CALL STDM_13a(ans=ans, test=test, trial=trial, c1=c1, c2=c2, opt=1)
 ELSE
@@ -1251,6 +1269,12 @@ END PROCEDURE mat4_STDiffusionMatrix_16
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mat4_STDiffusionMatrix_17
+#ifdef DEBUG_VER
+IF (ALL(opt(1) .NE. [1_I4B, 2_I4B])) THEN
+  ERROR STOP 'STDiffusionMatrix: opt(1) must be 1 or 2'
+END IF
+#endif
+
 IF (opt(1) .EQ. 1) THEN
   CALL STDM_14a(ans=ans, test=test, trial=trial, c1=c1, c2=c2, opt=1)
 ELSE
