@@ -1426,8 +1426,11 @@ END INTERFACE
 ! It writes `ans(1:nrow, 1:ncol)`, with `nrow = 2` and
 ! `ncol = SIZE(xin, 2)`.
 !
-! For any other case, the routine does not change `ans`. It still sets
-! `nrow = 2` and `ncol = SIZE(xin, 2)`.
+! For any other case, the routine does not change `ans`. It sets
+! `nrow = ncol = 0`.
+!
+! Changes:
+!   - 2026-12-12: Sets `nrow = ncol = 0` for names it does not support
 !
 ! Formula:
 !   $$ \text{B to B: } x = \frac{(1 + \xi)(1 - \eta)}{2} - 1, \ y = \eta;
@@ -1437,6 +1440,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FromSquare2Triangle__test_1.F90)
+! - [test 2](|base|Utility/examples/FromSquare2Triangle__test_2.F90)
+!   names it does not support
 !
 ! See also: [[FromTriangle2Square_]]
 
@@ -1454,7 +1459,7 @@ INTERFACE
     !! target triangle, "BIUNIT" or "UNIT"
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! number of rows and columns written in `ans`
-    !! `nrow = 2`, `ncol = SIZE(xin, 2)`
+    !! `nrow = 2`, `ncol = SIZE(xin, 2)`, or both 0 for other names
   END SUBROUTINE FromSquare2Triangle_
 END INTERFACE
 
@@ -1549,9 +1554,11 @@ END INTERFACE
 !   [[BarycentricCoordBiUnitTriangle]].
 !
 ! @warning
-! For any other `refTriangle`, `ans` is not set and holds no valid
-! values.
+! For any other `refTriangle`, all values of `ans` are zero.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: Returns zeros for names it does not support
 !
 ! Returns:
 !   ans : REAL(DFP), rank 2 - barycentric coordinates
@@ -1563,6 +1570,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/BarycentricCoordTriangle_test_1.F90)
+! - [test 2](|base|Utility/examples/BarycentricCoordTriangle_test_2.F90)
+!   a name it does not support
 !
 ! See also: [[BarycentricCoordTriangle_]]
 
@@ -2151,8 +2160,11 @@ END INTERFACE
 ! - `"BIUNIT"` gives the result of [[BarycentricCoordBiUnitTetrahedron]].
 !
 ! @warning
-! For any other value of `refTetrahedron`, the result is not set.
+! For any other `refTetrahedron`, all values of `ans` are zero.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: Returns zeros for names it does not support
 !
 ! Returns:
 !   ans : REAL(DFP) - barycentric coordinates, `SHAPE(ans) = [4, N]`
@@ -2164,6 +2176,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/BarycentricCoordTetrahedron_test_1.F90)
+! - [test 2](|base|Utility/examples/BarycentricCoordTetrahedron_test_2.F90)
+!   a name it does not support
 !
 ! See also: [[BarycentricCoordTetrahedron_]]
 
@@ -2195,9 +2209,12 @@ END INTERFACE
 ! `ncol = SIZE(xin, 2)`. It leaves the rest of `ans` unchanged.
 !
 ! @warning
-! If `refTetrahedron` is not `"UNIT"` or `"BIUNIT"`, the routine does
-! not set `ans`, `nrow` and `ncol`.
+! For any other `refTetrahedron`, the routine does not change `ans`. It
+! sets `nrow = ncol = 0`.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: Sets `nrow = ncol = 0` for names it does not support
 !
 ! Formula:
 !   $$\sum_{k=1}^{4} \lambda_k = 1, \quad
@@ -2206,6 +2223,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/BarycentricCoordTetrahedron__test_1.F90)
+! - [test 2](|base|Utility/examples/BarycentricCoordTetrahedron__test_2.F90)
+!   a name it does not support
 !
 ! See also: [[BarycentricCoordTetrahedron]]
 
@@ -2219,8 +2238,8 @@ INTERFACE
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! barycentric coordinates, `SIZE(ans, 1) >= 4`, `SIZE(ans, 2) >= N`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows written, always 4
-    !! number of columns written, `SIZE(xin, 2)`
+    !! number of rows and columns written, 4 and `SIZE(xin, 2)`
+    !! both are 0 for other names of `refTetrahedron`
   END SUBROUTINE BarycentricCoordTetrahedron_
 END INTERFACE
 

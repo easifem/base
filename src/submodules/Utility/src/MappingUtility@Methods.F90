@@ -484,6 +484,10 @@ CASE ("BU")
 
 CASE DEFAULT
 
+  ! unsupported names: nothing is written
+  nrow = 0
+  ncol = 0
+
 END SELECT
 END PROCEDURE FromSquare2Triangle_
 
@@ -528,6 +532,8 @@ END PROCEDURE BarycentricCoordBiUnitTriangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE BarycentricCoordTriangle
+! the result for unsupported names
+ans = math%zero
 CALL BaryCentricCoordTriangle_(xin, refTriangle, ans)
 END PROCEDURE BarycentricCoordTriangle
 
@@ -822,6 +828,8 @@ END PROCEDURE BarycentricCoordBiUnitTetrahedron_
 
 MODULE PROCEDURE BarycentricCoordTetrahedron
 INTEGER(I4B) :: nrow, ncol
+! the result for unsupported names
+ans = math%zero
 CALL BarycentricCoordTetrahedron_(xin=xin, refTetrahedron=refTetrahedron, &
                                   ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE BarycentricCoordTetrahedron
@@ -840,6 +848,11 @@ CASE ("U", "u")
                                         ncol=ncol)
 
 CASE DEFAULT
+
+  ! unsupported names: nothing is written
+  nrow = 0
+  ncol = 0
+
 END SELECT
 END PROCEDURE BarycentricCoordTetrahedron_
 
