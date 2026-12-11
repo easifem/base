@@ -580,4 +580,776 @@ INTERFACE STConvectiveMatrix
   MODULE PROCEDURE Mat4_STConvectiveMatrix_6
 END INTERFACE STConvectiveMatrix
 
+!----------------------------------------------------------------------------
+!                        Private helpers of the STConvectiveMatrix submodules
+!----------------------------------------------------------------------------
+
+! The helpers below are PRIVATE (default accessibility of the
+! module). They are implemented in the submodules
+! STConvectiveMatrix_Method@STCM_N.F90 and @Methods.F90.
+
+!----------------------------------------------------------------------------
+!                                                      MakeDiagonalCopiesIJab
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE MakeDiagonalCopiesIJab(ans, ncopy)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    INTEGER(I4B), INTENT(IN) :: ncopy
+  END SUBROUTINE MakeDiagonalCopiesIJab
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                      STCM_1
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_1a(ans, test, trial, term1, term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! Convective velocity, it can be
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! del_none
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! del_dx
+    INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+  END SUBROUTINE STCM_1a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_1b(ans, test, trial, term1, term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! Convective velocity, it can be
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! del_dx
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! del_none
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+  END SUBROUTINE STCM_1b
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                      STCM_2
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_2a(ans, test, trial, term1, term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! del_none
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! del_x, del_y, del_z
+    TYPE(FEVariable_), OPTIONAL, INTENT(IN) :: c
+    !! Scalar variable
+    INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+    !! ncopy
+    !! Define internal variables
+  END SUBROUTINE STCM_2a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_2b(ans, test, trial, term1, term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! del_x, del_y, del_z
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! del_none
+    TYPE(FEVariable_), OPTIONAL, INTENT(IN) :: c
+    !! Scalar variable
+    INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+  END SUBROUTINE STCM_2b
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                      STCM_3
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_3a(ans, test, trial, term1, &
+    & term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! none
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! del_x_all
+    TYPE(FEVariable_), OPTIONAL, INTENT(IN) :: c
+    !! Scalar varible
+    INTEGER( I4B ), INTENT( IN ) :: opt
+    !! 1 Mi1
+    !! 2 M1i
+  END SUBROUTINE STCM_3a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_3b(ans, test, trial, term1, &
+    & term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! del_x_all
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! none
+    TYPE(FEVariable_), OPTIONAL, INTENT(IN) :: c
+    !! Scalar varible
+    INTEGER( I4B ), INTENT( IN ) :: opt
+    !! 1 --> Mi1
+    !! 2 --> M1i
+  END SUBROUTINE STCM_3b
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                      STCM_4
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_4a(ans, test, trial, term1, term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! del_t
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! del_x, del_y, del_z
+    TYPE(FEVariable_), OPTIONAL, INTENT(IN) :: c
+    !! Scalar variable
+    INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+    !! Define internal variables
+  END SUBROUTINE STCM_4a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_4b(ans, test, trial, term1, term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! del_x, del_y, del_z
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! del_t
+    TYPE(FEVariable_), OPTIONAL, INTENT(IN) :: c
+    !! Scalar variable
+    INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+    !! Define internal variables
+  END SUBROUTINE STCM_4b
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                      STCM_5
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_5a(ans, test, trial, term1, term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! del_t
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! del_x_all
+    TYPE(FEVariable_), OPTIONAL, INTENT(IN) :: c
+    !! Scalar varible
+    INTEGER( I4B ), INTENT( IN ) :: opt
+    !! 1
+    !! 2
+  END SUBROUTINE STCM_5a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_5b(ans, test, trial, term1, term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! del_x_all
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! del_t
+    TYPE(FEVariable_), OPTIONAL, INTENT(IN) :: c
+    !! Scalar variable
+    INTEGER( I4B ), INTENT( IN ) :: opt
+    !! 1
+    !! 2
+    !! Define internal variables
+  END SUBROUTINE STCM_5b
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                      STCM_6
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_6a(ans, test, trial, term1, term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! dx, dy, dz
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! dx, dy, dz
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+    !! projecton --> trial
+  END SUBROUTINE STCM_6a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_6b(ans, test, trial, term1, term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! dx, dy, dz
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! dx, dy, dz
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+    !! projecton --> test
+  END SUBROUTINE STCM_6b
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                      STCM_7
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_7a(ans, test, trial, term1, term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! del_x_all
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! del_x_all, del_x, del_y, del_z
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector varible
+    INTEGER( I4B ), INTENT( IN ) :: opt
+    !! 1
+    !! 2
+  END SUBROUTINE STCM_7a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_7b(ans, test, trial, term1, term2, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! del_x, del_y, del_z
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! del_x_all
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector varible
+    INTEGER( I4B ), INTENT( IN ) :: opt
+  END SUBROUTINE STCM_7b
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                      STCM_8
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_8a(ans, test, trial, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector fe variable
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+    !! ncopy
+    !! term1 = del_t
+    !! term2 = del_x, del_y, del_z
+    !! projecton = trial
+  END SUBROUTINE STCM_8a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_8b(ans, test, trial, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector fe variable
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+    !! ncopy
+    !! term1 = del_x, del_y, del_z
+    !! term2 = del_t
+    !! projecton = test
+  END SUBROUTINE STCM_8b
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                      STCM_9
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_9a(ans, test, trial, rho, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar variable
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! convective velocity
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+    !! ncopy
+    !! term1 = del_none
+    !! term2 = del_x, del_y, del_z, del_x_all
+  END SUBROUTINE STCM_9a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_9b(ans, test, trial, rho, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar variable
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! convective velocity
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+    !! ncopy
+    !! term1 = del_x, del_y, del_z, del_x_all
+    !! term2 = del_none
+  END SUBROUTINE STCM_9b
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                     STCM_10
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_10a(ans, test, trial, term1, term2, rho, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! dx, dy, dz
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! dx, dy, dz
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! Scalar variable
+    INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+    !! projecton-->trial
+  END SUBROUTINE STCM_10a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_10b(ans, test, trial, term1, term2, rho, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! dx, dy, dz
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! dx, dy, dz
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! Scalar variable
+    INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+    !! projecton --> "test"
+  END SUBROUTINE STCM_10b
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                     STCM_11
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_11a(ans, test, trial, term1, term2, rho, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! del_x_all
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! del_x_all, or (del_x, del_y, del_z)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar varible
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector varible
+    INTEGER( I4B ), INTENT( IN ) :: opt
+    !! 1, 2
+  END SUBROUTINE STCM_11a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_11b(ans, test, trial, term1, term2, rho, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    INTEGER(I4B), INTENT(IN) :: term1
+    !! del_x_all, or (del_x, del_y, del_z)
+    INTEGER(I4B), INTENT(IN) :: term2
+    !! del_x_all
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar varible
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector varible
+    INTEGER( I4B ), INTENT( IN ) :: opt
+    !! 1, 2
+  END SUBROUTINE STCM_11b
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                     STCM_12
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_12a(ans, test, trial, rho, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar fe variable
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector fe variable
+    INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+    !! ncopy
+    !! term1 = del_t
+    !! term2 = del_x, del_y, del_z, del_x_all
+    !! projecton --> trial
+  END SUBROUTINE STCM_12a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_12b(ans, test, trial, rho, c, opt)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar fe variable
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector fe variable
+    INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
+    !! ncopy
+    !! term1 = del_x, del_y, del_z, del_x_all
+    !! term2 = del_t
+    !! projecton --> test
+  END SUBROUTINE STCM_12b
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                     STCM_13
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_13a(ans, test, trial, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_none
+    !! term2 = del_x_all, del_x, del_y, del_z
+    !! opt = 1
+  END SUBROUTINE STCM_13a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_13b(ans, test, trial, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_none
+    !! term2 = del_x_all, del_x, del_y, del_z
+    !! opt = 2
+  END SUBROUTINE STCM_13b
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_13c(ans, test, trial, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_x_all, del_x, del_y, del_z
+    !! term2 = del_none
+    !! opt = 1
+  END SUBROUTINE STCM_13c
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_13d(ans, test, trial, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_x_all, del_x, del_y, del_z
+    !! term2 = del_none
+    !! opt = 2
+  END SUBROUTINE STCM_13d
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                     STCM_14
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_14a(ans, test, trial, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_t
+    !! term2 = del_x_all, del_x, del_y, del_z
+    !! opt = 1
+  END SUBROUTINE STCM_14a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_14b(ans, test, trial, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_t
+    !! term2 = del_x_all, del_x, del_y, del_z
+    !! opt = 2
+  END SUBROUTINE STCM_14b
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_14c(ans, test, trial, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_x_all, del_x, del_y, del_z
+    !! term2 = del_t
+    !! opt = 1
+  END SUBROUTINE STCM_14c
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_14d(ans, test, trial, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_x_all, del_x, del_y, del_z
+    !! term2 = del_t
+    !! opt = 2
+  END SUBROUTINE STCM_14d
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                     STCM_15
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_15a(ans, test, trial, rho, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_none
+    !! term2 = del_x_all, del_x, del_y, del_z
+    !! opt = 1
+  END SUBROUTINE STCM_15a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_15b(ans, test, trial, rho, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_none
+    !! term2 = del_x_all, del_x, del_y, del_z
+    !! opt = 2
+  END SUBROUTINE STCM_15b
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_15c(ans, test, trial, rho, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_x_all, del_x, del_y, del_z
+    !! term2 = del_none
+    !! opt = 1
+  END SUBROUTINE STCM_15c
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_15d(ans, test, trial, rho, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_x_all, del_x, del_y, del_z
+    !! term2 = del_none
+    !! opt = 2
+  END SUBROUTINE STCM_15d
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                     STCM_16
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_16a(ans, test, trial, rho, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_t
+    !! term2 = del_x_all, del_x, del_y, del_z
+    !! opt = 1
+  END SUBROUTINE STCM_16a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_16b(ans, test, trial, rho, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_t
+    !! term2 = del_x_all, del_x, del_y, del_z
+    !! opt = 2
+  END SUBROUTINE STCM_16b
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_16c(ans, test, trial, rho, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_x_all, del_x, del_y, del_z
+    !! term2 = del_t
+    !! opt = 1
+  END SUBROUTINE STCM_16c
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_16d(ans, test, trial, rho, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_x_all, del_x, del_y, del_z
+    !! term2 = del_t
+    !! opt = 2
+  END SUBROUTINE STCM_16d
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                     STCM_17
+!----------------------------------------------------------------------------
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_17a(ans, test, trial, rho, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_x_all, del_x, del_y, del_z
+    !! term2 = del_x_all, del_x, del_y, del_z
+    !! opt = 1
+    !! projecton test
+  END SUBROUTINE STCM_17a
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_17b(ans, test, trial, rho, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_x_all, del_x, del_y, del_z
+    !! term2 = del_x_all, del_x, del_y, del_z
+    !! opt = 2
+    !! projecton test
+  END SUBROUTINE STCM_17b
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_17c(ans, test, trial, rho, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_x_all, del_x, del_y, del_z
+    !! term2 = del_x_all, del_x, del_y, del_z
+    !! opt = 1
+    !! projecton trial
+  END SUBROUTINE STCM_17c
+END INTERFACE
+
+INTERFACE
+  MODULE PURE SUBROUTINE STCM_17d(ans, test, trial, rho, c)
+    REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+    CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+    CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+    TYPE(FEVariable_), INTENT(IN) :: rho
+    !! scalar
+    TYPE(FEVariable_), INTENT(IN) :: c
+    !! vector variable
+    !! term1 = del_x_all, del_x, del_y, del_z
+    !! term2 = del_x_all, del_x, del_y, del_z
+    !! opt = 2
+    !! projecton trial
+  END SUBROUTINE STCM_17d
+END INTERFACE
+
 END MODULE STConvectiveMatrix_Method

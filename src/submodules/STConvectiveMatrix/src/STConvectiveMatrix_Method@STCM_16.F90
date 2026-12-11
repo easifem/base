@@ -14,36 +14,28 @@
 ! You should have received a copy of the GNU General Public License
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
+SUBMODULE(STConvectiveMatrix_Method) STCM_16
+USE BaseMethod
+IMPLICIT NONE
+CONTAINS
+
 !----------------------------------------------------------------------------
-!                                                                  STCM_17a
+!                                                                  STCM_16a
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_17a(ans, test, trial, rho, c)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! scalar
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  !! term1 = del_x_all, del_x, del_y, del_z
-  !! term2 = del_x_all, del_x, del_y, del_z
-  !! opt = 1
-  !! projecton test
+MODULE PROCEDURE STCM_16a
   !!
   !! Define internal variables
   !!
   INTEGER(I4B) :: ips, ipt, a, b, ii, jj
   REAL(DFP), ALLOCATABLE :: realval(:)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
-  REAL(DFP), ALLOCATABLE :: p(:, :, :)
   REAL(DFP), ALLOCATABLE :: rhobar(:, :)
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   !!
   !! main
   !!
   CALL GetInterpolation(obj=trial, ans=vbar, val=c)
-  !!
   CALL GetInterpolation(obj=trial, ans=rhobar, val=rho)
   !!
   CALL Reallocate(m6, &
@@ -58,9 +50,6 @@ PURE SUBROUTINE STCM_17a(ans, test, trial, rho, c)
     realval = trial(ipt)%js * trial(ipt)%ws * trial(ipt)%thickness * &
       & trial(ipt)%wt * trial(ipt)%jt * rhobar(:,ipt)
     !!
-    CALL GetProjectionOfdNTdXt(obj=test(ipt), ans=p, c=c, &
-    crank=TypeFEVariableVector)
-    !!
     DO ips = 1, SIZE(realval)
       DO b = 1, SIZE(m6, 6)
         DO a = 1, SIZE(m6, 5)
@@ -69,7 +58,7 @@ PURE SUBROUTINE STCM_17a(ans, test, trial, rho, c)
               m6(:, :, ii, jj, a, b) = m6(:, :, ii, jj, a, b) &
                 & + realval(ips) * vbar(ii, ips, ipt) &
                 & * outerprod( &
-                & p(:, a, ips), &
+                & test(ipt)%dNTdt(:, a, ips), &
                 & trial(ipt)%dNTdXt(:, b, jj, ips))
             END DO
           END DO
@@ -81,40 +70,27 @@ PURE SUBROUTINE STCM_17a(ans, test, trial, rho, c)
   !!
   CALL Convert(from=m6, to=ans)
   !!
-  DEALLOCATE (m6, realval, vbar, rhobar, p)
+  DEALLOCATE (m6, realval, vbar, rhobar)
   !!
-END SUBROUTINE STCM_17a
+END PROCEDURE STCM_16a
 
 !----------------------------------------------------------------------------
-!                                                                  STCM_17b
+!                                                                  STCM_16b
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_17b(ans, test, trial, rho, c)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! scalar
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  !! term1 = del_x_all, del_x, del_y, del_z
-  !! term2 = del_x_all, del_x, del_y, del_z
-  !! opt = 2
-  !! projecton test
+MODULE PROCEDURE STCM_16b
   !!
   !! Define internal variables
   !!
   INTEGER(I4B) :: ips, ipt, a, b, ii, jj
   REAL(DFP), ALLOCATABLE :: realval(:)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
-  REAL(DFP), ALLOCATABLE :: p(:, :, :)
   REAL(DFP), ALLOCATABLE :: rhobar(:, :)
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   !!
   !! main
   !!
   CALL GetInterpolation(obj=trial, ans=vbar, val=c)
-  !!
   CALL GetInterpolation(obj=trial, ans=rhobar, val=rho)
   !!
   CALL Reallocate(m6, &
@@ -129,9 +105,6 @@ PURE SUBROUTINE STCM_17b(ans, test, trial, rho, c)
     realval = trial(ipt)%js * trial(ipt)%ws * trial(ipt)%thickness * &
       & trial(ipt)%wt * trial(ipt)%jt * rhobar(:,ipt)
     !!
-    CALL GetProjectionOfdNTdXt(obj=test(ipt), ans=p, c=c, &
-    crank=TypeFEVariableVector)
-    !!
     DO ips = 1, SIZE(realval)
       DO b = 1, SIZE(m6, 6)
         DO a = 1, SIZE(m6, 5)
@@ -140,7 +113,7 @@ PURE SUBROUTINE STCM_17b(ans, test, trial, rho, c)
               m6(:, :, ii, jj, a, b) = m6(:, :, ii, jj, a, b) &
                 & + realval(ips) * vbar(jj, ips, ipt) &
                 & * outerprod( &
-                & p(:, a, ips), &
+                & test(ipt)%dNTdt(:, a, ips), &
                 & trial(ipt)%dNTdXt(:, b, ii, ips))
             END DO
           END DO
@@ -152,40 +125,27 @@ PURE SUBROUTINE STCM_17b(ans, test, trial, rho, c)
   !!
   CALL Convert(from=m6, to=ans)
   !!
-  DEALLOCATE (m6, realval, vbar, rhobar, p)
+  DEALLOCATE (m6, realval, vbar, rhobar)
   !!
-END SUBROUTINE STCM_17b
+END PROCEDURE STCM_16b
 
 !----------------------------------------------------------------------------
-!                                                                  STCM_17c
+!                                                                  STCM_16c
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_17c(ans, test, trial, rho, c)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! scalar
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  !! term1 = del_x_all, del_x, del_y, del_z
-  !! term2 = del_x_all, del_x, del_y, del_z
-  !! opt = 1
-  !! projecton trial
+MODULE PROCEDURE STCM_16c
   !!
   !! Define internal variables
   !!
   INTEGER(I4B) :: ips, ipt, a, b, ii, jj
   REAL(DFP), ALLOCATABLE :: realval(:)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
-  REAL(DFP), ALLOCATABLE :: p(:, :, :)
   REAL(DFP), ALLOCATABLE :: rhobar(:, :)
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   !!
   !! main
   !!
   CALL GetInterpolation(obj=trial, ans=vbar, val=c)
-  !!
   CALL GetInterpolation(obj=trial, ans=rhobar, val=rho)
   !!
   CALL Reallocate(m6, &
@@ -200,9 +160,6 @@ PURE SUBROUTINE STCM_17c(ans, test, trial, rho, c)
     realval = trial(ipt)%js * trial(ipt)%ws * trial(ipt)%thickness * &
       & trial(ipt)%wt * trial(ipt)%jt * rhobar(:,ipt)
     !!
-    CALL GetProjectionOfdNTdXt(obj=trial(ipt), ans=p, c=c, &
-    crank=TypeFEVariableVector)
-    !!
     DO ips = 1, SIZE(realval)
       DO b = 1, SIZE(m6, 6)
         DO a = 1, SIZE(m6, 5)
@@ -212,7 +169,7 @@ PURE SUBROUTINE STCM_17c(ans, test, trial, rho, c)
                 & + realval(ips) * vbar(ii, ips, ipt) &
                 & * outerprod( &
                 & test(ipt)%dNTdXt(:, a, jj, ips), &
-                & p(:, b, ips))
+                & trial(ipt)%dNTdt(:, b, ips))
             END DO
           END DO
         END DO
@@ -223,33 +180,21 @@ PURE SUBROUTINE STCM_17c(ans, test, trial, rho, c)
   !!
   CALL Convert(from=m6, to=ans)
   !!
-  DEALLOCATE (m6, realval, vbar, rhobar, p)
+  DEALLOCATE (m6, realval, vbar, rhobar)
   !!
-END SUBROUTINE STCM_17c
+END PROCEDURE STCM_16c
 
 !----------------------------------------------------------------------------
-!                                                                  STCM_17d
+!                                                                  STCM_16d
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_17d(ans, test, trial, rho, c)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! scalar
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector variable
-  !! term1 = del_x_all, del_x, del_y, del_z
-  !! term2 = del_x_all, del_x, del_y, del_z
-  !! opt = 2
-  !! projecton trial
+MODULE PROCEDURE STCM_16d
   !!
   !! Define internal variables
   !!
   INTEGER(I4B) :: ips, ipt, a, b, ii, jj
   REAL(DFP), ALLOCATABLE :: realval(:)
   REAL(DFP), ALLOCATABLE :: vbar(:, :, :)
-  REAL(DFP), ALLOCATABLE :: p(:, :, :)
   REAL(DFP), ALLOCATABLE :: rhobar(:, :)
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   !!
@@ -270,9 +215,6 @@ PURE SUBROUTINE STCM_17d(ans, test, trial, rho, c)
     realval = trial(ipt)%js * trial(ipt)%ws * trial(ipt)%thickness * &
       & trial(ipt)%wt * trial(ipt)%jt * rhobar(:,ipt)
     !!
-    CALL GetProjectionOfdNTdXt(obj=trial(ipt), ans=p, c=c, &
-    crank=TypeFeVariableVector)
-    !!
     DO ips = 1, SIZE(realval)
       DO b = 1, SIZE(m6, 6)
         DO a = 1, SIZE(m6, 5)
@@ -282,7 +224,7 @@ PURE SUBROUTINE STCM_17d(ans, test, trial, rho, c)
                 & + realval(ips) * vbar(jj, ips, ipt) &
                 & * outerprod( &
                 & test(ipt)%dNTdXt(:, a, ii, ips), &
-                & p(:, b, ips))
+                & trial(ipt)%dNTdt(:, b, ips))
             END DO
           END DO
         END DO
@@ -293,6 +235,8 @@ PURE SUBROUTINE STCM_17d(ans, test, trial, rho, c)
   !!
   CALL Convert(from=m6, to=ans)
   !!
-  DEALLOCATE (m6, realval, vbar, rhobar, p)
+  DEALLOCATE (m6, realval, vbar, rhobar)
   !!
-END SUBROUTINE STCM_17d
+END PROCEDURE STCM_16d
+
+END SUBMODULE STCM_16

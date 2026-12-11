@@ -13,108 +13,107 @@
 !
 ! You should have received a copy of the GNU General Public License
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
+!
+
+SUBMODULE(STConvectiveMatrix_Method) STCM_2
+USE BaseMethod
+IMPLICIT NONE
+CONTAINS
 
 !----------------------------------------------------------------------------
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_9a(ans, test, trial, rho, c, opt)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! scalar variable
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! convective velocity
-  INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-  !! ncopy
-  !! term1 = del_none
-  !! term2 = del_x, del_y, del_z, del_x_all
-  ! Define internal variables
-  INTEGER(I4B) :: ips, ipt
+MODULE PROCEDURE STCM_2a
+  INTEGER(I4B) :: ipt, ips
   REAL(DFP), ALLOCATABLE :: IaJb(:, :, :, :)
-  REAL(DFP), ALLOCATABLE :: p(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  REAL(DFP), ALLOCATABLE :: rhobar(:,:)
+  REAL(DFP), ALLOCATABLE :: cbar(:, :)
+  !!
   !! main
+  !!
+  !! make c bar at ips and ipt
+  IF (PRESENT(c)) THEN
+    CALL GetInterpolation(obj=trial, val=c, ans=cbar)
+  ELSE
+    CALL Reallocate(cbar, SIZE(trial(1)%N, 2), SIZE(trial))
+    cbar = 1.0_DFP
+  END IF
+  !!
   CALL Reallocate(IaJb, SIZE(test(1)%N, 1), SIZE(test(1)%T), &
     & SIZE(trial(1)%N, 1), SIZE(trial(1)%T))
   !!
-  CALL GetInterpolation(obj=trial, val=rho, ans=rhobar)
+  !! term1 .eq. del_none
   !!
   DO ipt = 1, SIZE(trial)
     !!
     realval = trial(ipt)%js * trial(ipt)%ws * trial(ipt)%thickness * &
-      & trial(ipt)%wt * trial(ipt)%jt * rhobar(:,ipt)
-    !!
-    CALL GetProjectionOfdNTdXt(obj=trial(ipt), ans=p, c=c, &
-    crank=TypeFEVariableVector)
+      & trial(ipt)%wt * trial(ipt)%jt * cbar(:, ipt)
     !!
     DO ips = 1, SIZE(realval)
       IaJb = IaJb + realval(ips) &
         & * outerprod( &
         & test(ipt)%N(:, ips), test(ipt)%T, &
-        & p(:, :, ips))
+        & trial(ipt)%dNTdXt(:, :, term2, ips))
     END DO
     !!
   END DO
   !!
   CALL SWAP(a=ans, b=IaJb, i1=1, i2=3, i3=2, i4=4)
-  if(present(opt)) call MakeDiagonalCopiesIJab(ans, opt)
+  IF( PRESENT(opt) ) CALL MakeDiagonalCopiesIJab(ans, opt)
+  !! cleanup
+  DEALLOCATE (IaJb, realval, cbar)
   !!
-  DEALLOCATE (IaJb, p, realval, rhobar)
-  !!
-END SUBROUTINE STCM_9a
+END PROCEDURE STCM_2a
 
 !----------------------------------------------------------------------------
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_9b(ans, test, trial, rho, c, opt)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! scalar variable
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! convective velocity
-  INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-  !! ncopy
-  !! term1 = del_x, del_y, del_z, del_x_all
-  !! term2 = del_none
-  ! Define internal variables
-  INTEGER(I4B) :: ips, ipt
+MODULE PROCEDURE STCM_2b
+  !!
+  !!
+  !! Define internal variables
+  INTEGER(I4B) :: ipt, ips
   REAL(DFP), ALLOCATABLE :: IaJb(:, :, :, :)
-  REAL(DFP), ALLOCATABLE :: p(:, :, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
-  REAL(DFP), ALLOCATABLE :: rhobar(:,:)
+  REAL(DFP), ALLOCATABLE :: cbar(:, :)
+  !!
   !! main
+  !!
+  !! make c bar at ips and ipt
+  !!
+  IF (PRESENT(c)) THEN
+    CALL GetInterpolation(obj=trial, val=c, ans=cbar)
+  ELSE
+    CALL Reallocate(cbar, SIZE(trial(1)%N, 2), SIZE(trial))
+    cbar = 1.0_DFP
+  END IF
+  !!
   CALL Reallocate(IaJb, SIZE(test(1)%N, 1), SIZE(test(1)%T), &
     & SIZE(trial(1)%N, 1), SIZE(trial(1)%T))
   !!
-  CALL GetInterpolation(obj=trial, val=rho, ans=rhobar)
+  !! term2 .eq. del_none
   !!
   DO ipt = 1, SIZE(trial)
     !!
     realval = trial(ipt)%js * trial(ipt)%ws * trial(ipt)%thickness * &
-      & trial(ipt)%wt * trial(ipt)%jt * rhobar(:,ipt)
-    !!
-    CALL GetProjectionOfdNTdXt(obj=test(ipt), ans=p, c=c, crank=TypeFEVariableVector)
+      & trial(ipt)%wt * trial(ipt)%jt * cbar(:, ipt)
     !!
     DO ips = 1, SIZE(realval)
-      !!
       IaJb = IaJb + realval(ips) &
         & * outerprod( &
-        & p(:, :, ips), &
+        & test(ipt)%dNTdXt(:, :, term1, ips), &
         & trial(ipt)%N(:, ips), trial(ipt)%T)
-      !!
     END DO
     !!
   END DO
   !!
   CALL SWAP(a=ans, b=IaJb, i1=1, i2=3, i3=2, i4=4)
-  if(present(opt)) call MakeDiagonalCopiesIJab(ans, opt)
+  IF( PRESENT(opt) ) CALL MakeDiagonalCopiesIJab(ans, opt)
+  !! cleanup
+  DEALLOCATE (IaJb, realval, cbar)
   !!
-  DEALLOCATE (IaJb, p, realval, rhobar)
-  !!
-END SUBROUTINE STCM_9b
+END PROCEDURE STCM_2b
+
+END SUBMODULE STCM_2

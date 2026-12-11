@@ -14,24 +14,16 @@
 ! You should have received a copy of the GNU General Public License
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
+SUBMODULE(STConvectiveMatrix_Method) STCM_11
+USE BaseMethod
+IMPLICIT NONE
+CONTAINS
+
 !----------------------------------------------------------------------------
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_11a(ans, test, trial, term1, term2, rho, c, opt)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_x_all
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_x_all, or (del_x, del_y, del_z)
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! scalar varible
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector varible
-  INTEGER( I4B ), INTENT( IN ) :: opt
-  !! 1, 2
+MODULE PROCEDURE STCM_11a
   !!
   !! projecton --> trial
   !!
@@ -115,26 +107,13 @@ PURE SUBROUTINE STCM_11a(ans, test, trial, term1, term2, rho, c, opt)
   !!
   DEALLOCATE (m6, realval, p, rhobar)
   !!
-END SUBROUTINE STCM_11a
+END PROCEDURE STCM_11a
 
 !----------------------------------------------------------------------------
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_11b(ans, test, trial, term1, term2, rho, c, opt)
-  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
-  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
-  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_x_all, or (del_x, del_y, del_z)
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_x_all
-  TYPE(FEVariable_), INTENT(IN) :: rho
-  !! scalar varible
-  TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector varible
-  INTEGER( I4B ), INTENT( IN ) :: opt
-  !! 1, 2
+MODULE PROCEDURE STCM_11b
   !!
   !! projecton-->test
   !!
@@ -216,4 +195,6 @@ PURE SUBROUTINE STCM_11b(ans, test, trial, term1, term2, rho, c, opt)
   !!
   DEALLOCATE (m6, realval, p, rhobar)
   !!
-END SUBROUTINE STCM_11b
+END PROCEDURE STCM_11b
+
+END SUBMODULE STCM_11
