@@ -92,14 +92,23 @@ rowTitle(5) = "tLines"; astr(5) = tostring(obj%entityCounts(2))
 rowTitle(6) = "tSurfaces"; astr(6) = tostring(obj%entityCounts(3))
 rowTitle(7) = "tVolumes"; astr(7) = tostring(obj%entityCounts(4))
 
-tsize = SIZE(obj%xij, 1)
-DO j = 1, tsize
-  rowTitle(7 + j) = xyz(j)
-END DO
-
 ans = MdEncode(val=astr(1:7), rh=rowTitle(1:7), ch=colTitle)// &
-    &  char_lf//"Nodal Coordinates:"//char_lf//char_lf// &
-    &  MdEncode(obj%xij, rh=rowTitle(7 + 1:7 + tsize), ch=colTitle)
+      char_lf//"Nodal Coordinates:"//char_lf//char_lf
+
+IF (ALLOCATED(obj%xij)) THEN
+  tsize = SIZE(obj%xij, 1)
+  DO j = 1, tsize
+    rowTitle(7 + j) = xyz(j)
+  END DO
+  ans = ans//MdEncode(obj%xij, rh=rowTitle(8:7 + tsize), ch=colTitle)
+ELSE
+  ans = ans//"NOT ALLOCATED"//char_lf//char_lf
+END IF
+
+IF (.NOT. ALLOCATED(obj%topology)) THEN
+  ans = ans//"Topology: NOT ALLOCATED"//char_lf
+  RETURN
+END IF
 
 ! pointTopology
 DO j = 1, obj%entityCounts(1)
@@ -150,20 +159,31 @@ rowTitle(5) = "tLines"; astr(5) = tostring(obj%entityCounts(2))
 rowTitle(6) = "tSurfaces"; astr(6) = tostring(obj%entityCounts(3))
 rowTitle(7) = "tVolumes"; astr(7) = tostring(obj%entityCounts(4))
 
-tsize = SIZE(obj%xij, 1)
-DO j = 1, tsize
-  rowTitle(7 + j) = xyz(j)
-END DO
-
 ans = MdEncode(val=astr(1:7), rh=rowTitle(1:7), ch=colTitle)// &
-    & char_lf//"Nodal Coordinates:"//char_lf//char_lf// &
-    & MdEncode(obj%xij, rh=rowTitle(8:7 + tsize), ch=colTitle)
+      char_lf//"Nodal Coordinates:"//char_lf//char_lf
+
+IF (ALLOCATED(obj%xij)) THEN
+  tsize = SIZE(obj%xij, 1)
+  DO j = 1, tsize
+    rowTitle(7 + j) = xyz(j)
+  END DO
+  ans = ans//MdEncode(obj%xij, rh=rowTitle(8:7 + tsize), ch=colTitle)
+ELSE
+  ans = ans//"NOT ALLOCATED"//char_lf//char_lf
+END IF
+
+IF (.NOT. ALLOCATED(obj%topology)) THEN
+  ans = ans//"Topology: NOT ALLOCATED"//char_lf
+  RETURN
+END IF
+
+! tsize is the number of topologies before the current group
+tsize = 0
 
 IF (obj%entityCounts(1) .GT. 0_I4B) THEN
   ans = ans//React_StartTabs()//char_lf
 
   !! pointTopology
-  tsize = 0
   DO j = 1, obj%entityCounts(1)
     ans = ans//React_StartTabItem( &
     & VALUE=tostring(j), &
@@ -175,11 +195,12 @@ IF (obj%entityCounts(1) .GT. 0_I4B) THEN
   ans = ans//React_EndTabs()//char_lf
 END IF
 
+tsize = tsize + obj%entityCounts(1)
+
 IF (obj%entityCounts(2) .GT. 0_I4B) THEN
   ans = ans//React_StartTabs()//char_lf
 
   !! edgeTopology
-  tsize = obj%entityCounts(1) + tsize
   DO j = 1, obj%entityCounts(2)
     ans = ans//React_StartTabItem( &
     & VALUE=tostring(j), &
@@ -191,11 +212,12 @@ IF (obj%entityCounts(2) .GT. 0_I4B) THEN
   ans = ans//React_EndTabs()//char_lf
 END IF
 
+tsize = tsize + obj%entityCounts(2)
+
 IF (obj%entityCounts(3) .GT. 0_I4B) THEN
   ans = ans//React_StartTabs()//char_lf
 
-  !! edgeTopology
-  tsize = obj%entityCounts(2) + tsize
+  !! faceTopology
   DO j = 1, obj%entityCounts(3)
     ans = ans//React_StartTabItem( &
     & VALUE=tostring(j), &
@@ -207,11 +229,12 @@ IF (obj%entityCounts(3) .GT. 0_I4B) THEN
   ans = ans//React_EndTabs()//char_lf
 END IF
 
+tsize = tsize + obj%entityCounts(3)
+
 IF (obj%entityCounts(4) .GT. 0_I4B) THEN
   ans = ans//React_StartTabs()//char_lf
 
-  !! edgeTopology
-  tsize = obj%entityCounts(3) + tsize
+  !! cellTopology
   DO j = 1, obj%entityCounts(4)
     ans = ans//React_StartTabItem( &
     & VALUE=tostring(j), &
@@ -233,7 +256,11 @@ MODULE PROCEDURE reftopo_Display
 CALL Display(msg, unitno=unitno)
 CALL Display("ElemType: "//TRIM(ElementName(obj%Name)), unitno=unitno)
 CALL Display("XiDim: "//TRIM(INT2STR(obj%XiDimension)), unitno=unitno)
-CALL Display(obj%Nptrs, "Nptrs: ", unitno=unitno)
+IF (ALLOCATED(obj%nptrs)) THEN
+  CALL Display(obj%nptrs, "Nptrs: ", unitno=unitno)
+ELSE
+  CALL Display("Nptrs: NOT ALLOCATED", unitno=unitno)
+END IF
 END PROCEDURE reftopo_Display
 
 !----------------------------------------------------------------------------
@@ -264,19 +291,27 @@ CALL Display(obj%EntityCounts(4), "EntityCounts(3) : ", &
   & unitno=unitno)
 
 CALL BlankLines(nol=1, unitNo=unitNo)
-DO j = 1, SIZE(obj%XiJ, 2)
-  CALL EqualLine(unitNo=unitNo)
-  CALL Display(obj%XiJ(:, j), "Node( "//TRIM(str(j, .TRUE.))//" ) : ", &
-    & unitno=unitno)
-  CALL BlankLines(nol=1, unitNo=unitNo)
-END DO
+IF (ALLOCATED(obj%xiJ)) THEN
+  DO j = 1, SIZE(obj%xiJ, 2)
+    CALL EqualLine(unitNo=unitNo)
+    CALL Display(obj%xiJ(:, j), "Node( "//TRIM(str(j, .TRUE.))//" ) : ", &
+                 unitno=unitno)
+    CALL BlankLines(nol=1, unitNo=unitNo)
+  END DO
+ELSE
+  CALL Display("XiJ : NOT ALLOCATED", unitno=unitno)
+END IF
 
-DO j = 1, SIZE(obj%Topology)
-  CALL EqualLine(unitNo=unitNo)
-  CALL Display(obj%Topology(j), "Topology( "//TRIM(INT2STR(j))//" ) : ", &
-    & unitno=unitno)
-  CALL BlankLines(nol=1, unitNo=unitNo)
-END DO
+IF (ALLOCATED(obj%topology)) THEN
+  DO j = 1, SIZE(obj%topology)
+    CALL EqualLine(unitNo=unitNo)
+    CALL Display(obj%topology(j), "Topology( "//TRIM(INT2STR(j))//" ) : ", &
+                 unitno=unitno)
+    CALL BlankLines(nol=1, unitNo=unitNo)
+  END DO
+ELSE
+  CALL Display("Topology : NOT ALLOCATED", unitno=unitno)
+END IF
 
 END PROCEDURE refelem_Display
 

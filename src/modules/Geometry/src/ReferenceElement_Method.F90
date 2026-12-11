@@ -622,10 +622,12 @@ END INTERFACE GetTotalCells
 ! Prints the message `msg`, then the contents of `obj`.
 ! These are the domain name, element type, dimensions, order, entity
 ! counts, node coordinates and the topology of each entity.
+! An array that is not allocated prints as `NOT ALLOCATED`.
 !
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/Display_test_1.F90)
+! - [test 2](|base|Geometry/examples/Display_test_2.F90)
 !
 ! See also: [[refelem_MdEncode]]
 
@@ -653,6 +655,7 @@ END INTERFACE Display
 ! entity counts. A table of the nodal coordinates follows.
 ! The text ends with the topology of each point, line, surface and
 ! volume.
+! The text holds `NOT ALLOCATED` for an array that is not allocated.
 !
 ! Returns:
 !   ans : TYPE(String) - Markdown text
@@ -660,6 +663,7 @@ END INTERFACE Display
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/MdEncode_test_1.F90)
+! - [test 2](|base|Geometry/examples/MdEncode_test_2.F90)
 !
 ! See also: [[refelem_ReactEncode]]
 
@@ -690,6 +694,7 @@ END INTERFACE MdEncode
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/ReactEncode_test_1.F90)
+! - [test 2](|base|Geometry/examples/ReactEncode_test_2.F90)
 !
 ! See also: [[refelem_MdEncode]]
 
@@ -712,10 +717,12 @@ END INTERFACE ReactEncode
 !
 ! Prints the message `msg`, then the element type, the dimension
 ! and the node numbers `nptrs` of `obj`.
+! It prints `NOT ALLOCATED` if `nptrs` is not allocated.
 !
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/Display_test_1.F90)
+! - [test 2](|base|Geometry/examples/Display_test_2.F90)
 !
 ! See also: [[reftopo_MdEncode]]
 
