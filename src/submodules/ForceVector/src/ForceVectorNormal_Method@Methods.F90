@@ -192,7 +192,7 @@ DO ips = 1, test%nips
     addContribution=math%no, ans=kbar, nrow=kbar_nrow, ncol=kbar_ncol)
 
   vbar(1:kbar_nrow) = MATMUL(kbar(1:kbar_nrow, 1:kbar_ncol), c2(1:kbar_ncol))
-  realval = DOT_PRODUCT(test%normal(1:kbar_nrow, ips), vbar(1:kbar_nrow))
+  realval = DOT_PRODUCT(test%normal(1:test%nsd, ips), vbar(1:test%nsd))
   realval = realval * test%js(ips) * test%ws(ips) * test%thickness(ips) &
     * scale0
 

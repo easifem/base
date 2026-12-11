@@ -229,6 +229,7 @@ END INTERFACE ForceVector
 ! Examples
 !
 ! - [test 1](|base|ForceVector/examples/ForceVector__test_1.F90)
+! - [test 4](|base|ForceVector/examples/ForceVector__test_4.F90)
 !
 ! See also: [[ForceVector]]
 
@@ -303,9 +304,8 @@ END INTERFACE ForceVector
 ! By default, it overwrites `ans`.
 ! If `addContribution` is true, it adds the result to `ans`.
 !
-! @note
-! The load `c` can have at most 3 rows and 3 columns.
-! @endnote
+! Changes:
+!   - 2026-12-11: The load `c` can have more than 3 rows or columns
 !
 ! Formula:
 !   $$ F(i,j,I)=\int_{\Omega}c_{ij}N^{I}d\Omega $$
@@ -313,6 +313,7 @@ END INTERFACE ForceVector
 ! Examples
 !
 ! - [test 1](|base|ForceVector/examples/ForceVector__test_1.F90)
+! - [test 4](|base|ForceVector/examples/ForceVector__test_4.F90)
 !
 ! See also: [[ForceVector]]
 
@@ -487,6 +488,7 @@ END INTERFACE ForceVector
 ! Examples
 !
 ! - [test 1](|base|ForceVector/examples/ForceVector__test_1.F90)
+! - [test 4](|base|ForceVector/examples/ForceVector__test_4.F90)
 !
 ! See also: [[ForceVector]]
 
@@ -578,6 +580,7 @@ END INTERFACE ForceVector
 ! Examples
 !
 ! - [test 1](|base|ForceVector/examples/ForceVector__test_1.F90)
+! - [test 4](|base|ForceVector/examples/ForceVector__test_4.F90)
 !
 ! See also: [[ForceVector]]
 
@@ -1147,6 +1150,16 @@ END INTERFACE ForceVector_
 ! By default, it overwrites `ans`.
 ! If `addContribution` is true, it adds the result to `ans`.
 !
+! @note
+! If `c` has fewer rows than `test%nsd`, the missing rows count as zero.
+! If `gravity` has fewer entries than `c` has columns, the missing
+! entries count as zero.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: Missing rows of `c` and entries of `gravity` count as
+!     zero
+!
 ! Formula:
 !   $$ F_{I}=s \int_{\Omega} \frac{\partial N^{I}}{\partial x_{i}}
 !   c_{ij} g_{j} d\Omega $$
@@ -1154,6 +1167,7 @@ END INTERFACE ForceVector_
 ! Examples
 !
 ! - [test 1](|base|ForceVector/examples/GravityForceVector__test_1.F90)
+! - [test 2](|base|ForceVector/examples/GravityForceVector__test_2.F90)
 
 INTERFACE GravityForceVector_
   MODULE SUBROUTINE GravityForceVector_1( &
@@ -1165,7 +1179,7 @@ INTERFACE GravityForceVector_
     TYPE(FEVariableMatrix_), INTENT(IN) :: crank
     !! rank of `c`, selects the matrix variable
     REAL(DFP), INTENT(IN) :: gravity(:)
-    !! gravity vector `g`, `SIZE(gravity) >= test%nsd`
+    !! gravity vector `g`, one entry for each column of `c`
     REAL(DFP), INTENT(INOUT) :: ans(:)
     !! force vector, `SIZE(ans)` must be at least `test%nns`
     INTEGER(I4B), INTENT(OUT) :: tsize
