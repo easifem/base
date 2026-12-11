@@ -15,6 +15,8 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
 SUBMODULE(BoundingBox_Method) TomlMethods
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: stderr
 USE tomlf, ONLY: &
   ! & toml_error,  &
   ! & toml_load,  &
@@ -109,27 +111,43 @@ MODULE PROCEDURE toml_get_bbox_r1
 TYPE(toml_array), POINTER :: array
 TYPE(toml_table), POINTER :: child
 LOGICAL(LGT) :: isFound0
-INTEGER(I4B) :: ii, tsize
+INTEGER(I4B) :: ii, tsize, stat0, origin0, firstStat, firstOrigin
+CHARACTER(12) :: pos
 
 child => NULL()
 array => NULL()
 isFound0 = .FALSE.
 CALL DEALLOCATE (VALUE)
 
-CALL toml_get(table, key, array, origin=origin,  &
-  & stat=stat, requested=.FALSE.)
+CALL toml_get(table, key, array, origin=firstOrigin, stat=firstStat, &
+              requested=.FALSE.)
 
 IF (ASSOCIATED(array)) THEN
   isFound0 = .TRUE.
   tsize = toml_len(array)
   ALLOCATE (VALUE(tsize))
   DO ii = 1, tsize
-    CALL toml_get(array, ii, child)
-    CALL toml_get_bbox_r0(table=child, key="", VALUE=VALUE(ii), &
-      &  origin=origin, stat=stat)
+    CALL toml_get(array, ii, child, origin=origin0, stat=stat0)
+
+    IF (ASSOCIATED(child)) THEN
+      CALL ReadBox(table=child, VALUE=VALUE(ii), origin=origin0, stat=stat0)
+    ELSE
+      WRITE (pos, "(I0)") ii
+      CALL ErrorMsg(msg="Element "//TRIM(pos)//" of the array "//key// &
+                    " is not a table", &
+                    routine="toml_get_bbox_r1()", &
+                    line=__LINE__, unitno=stderr, file=__FILE__)
+    END IF
+
+    IF (firstStat .EQ. toml_stat%success) THEN
+      firstStat = stat0
+      firstOrigin = origin0
+    END IF
   END DO
 END IF
 
+IF (PRESENT(stat)) stat = firstStat
+IF (PRESENT(origin)) origin = firstOrigin
 IF (PRESENT(isFound)) isFound = isFound0
 NULLIFY (array, child)
 END PROCEDURE toml_get_bbox_r1

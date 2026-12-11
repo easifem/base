@@ -1412,16 +1412,22 @@ END INTERFACE GetValue
 !
 ! If `key` is missing, `VALUE` stays unallocated.
 !
-! @warning
-! Every element of the array must be a table. For any other element
-! type, the scalar routine receives a null table and the program
-! crashes.
-! @endwarning
+! @note
+! Every element of the array must be a table. For any other element, the
+! routine prints an error message and leaves that box empty. `stat` is
+! then not 0.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: An element that is not a table no longer crashes, and
+!     `stat` keeps the first error
 !
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/GetValue_test_1.F90)
 ! - [test 2](|base|BoundingBox/examples/GetValue_test_2.F90)
+! - [test 4](|base|BoundingBox/examples/GetValue_test_4.F90)
+!   with elements that are not tables
 !
 ! See also: [[GetValue]]
 
@@ -1435,9 +1441,9 @@ INTERFACE GetValue
     TYPE(BoundingBox_), ALLOCATABLE, INTENT(INOUT) :: VALUE(:)
     !! Bounding boxes read from the array
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: origin
-    !! Origin of the TOML data, set by the reader
+    !! Origin of the first failed read, or of the last read
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: stat
-    !! Status of the read
+    !! Status of the first failed read, or 0
     LOGICAL(LGT), OPTIONAL, INTENT(INOUT) :: isFound
     !! True if the array `key` exists in `table`
   END SUBROUTINE toml_get_bbox_r1
