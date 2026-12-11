@@ -68,6 +68,9 @@ PUBLIC :: MeshGrid
 ! The function does not check this.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: the nodes are accurate for `a` close to 1
+!
 ! Returns:
 !   ans : REAL(REAL64) or REAL(REAL32), shape (N+1) - nodes of the mesh
 !
@@ -96,6 +99,8 @@ PUBLIC :: MeshGrid
 !   with shrinking elements
 ! - [test 3](|base|Utility/examples/ExpMesh_test_3.F90)
 !   with `a = 1` and `N = 1`
+! - [test 4](|base|Utility/examples/ExpMesh_test_4.F90)
+!   with `a` close to 1 and with a very large `a`
 !
 ! See also: [[Linspace]]
 
