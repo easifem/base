@@ -149,6 +149,10 @@ END INTERFACE RandomValue
 ! - The order of `from` and `to` does not matter.
 ! - If `from = to`, the result is `from`.
 !
+! Changes:
+!   - 2026-12-12: The result is correct for ranges wider than
+!     `HUGE(1_INT32)`.
+!
 ! Returns:
 !   ans : INTEGER(I4B) - random integer between `from` and `to`
 !
@@ -164,6 +168,8 @@ END INTERFACE RandomValue
 !   with equal probability of all integers
 ! - [test 11](|base|Utility/examples/RandomValue_test_11.F90)
 !   with a range wider than `HUGE(1_I4B)`
+! - [test 12](|base|Utility/examples/RandomValue_test_12.F90)
+!   with the full `INT32` range
 !
 ! See also: [[RandomValue]]
 

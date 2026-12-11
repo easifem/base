@@ -16,6 +16,7 @@
 !
 
 SUBMODULE(RandomUtility) Methods
+USE GlobalData, ONLY: INT64
 USE InputUtility, ONLY: Input
 IMPLICIT NONE
 
@@ -68,17 +69,19 @@ END PROCEDURE obj_RandomValue2
 
 MODULE PROCEDURE obj_RandomValue3
 REAL(DFP) :: a
-INTEGER(I4B) :: lo, hi
+INTEGER(INT64) :: lo, hi, offset
 
-lo = MIN(from, to)
-hi = MAX(from, to)
+lo = INT(MIN(from, to), INT64)
+hi = INT(MAX(from, to), INT64)
 
 ! each of the hi - lo + 1 integers gets an interval of the same
-! length in [0, 1); the difference is computed in REAL(DFP) so the
-! full INTEGER(I4B) range does not overflow
+! length in [0, 1); the offset from lo is computed in INTEGER(INT64),
+! because it can be larger than HUGE(1_I4B)
 CALL RANDOM_NUMBER(a)
-ans = lo + FLOOR(a * (REAL(hi, DFP) - REAL(lo, DFP) + 1.0_DFP))
-IF (ans .GT. hi) ans = hi
+offset = FLOOR(a * (REAL(hi, DFP) - REAL(lo, DFP) + 1.0_DFP), KIND=INT64)
+! rounding can make the offset too large by one
+offset = MIN(offset, hi - lo)
+ans = INT(lo + offset, I4B)
 END PROCEDURE obj_RandomValue3
 
 !----------------------------------------------------------------------------
