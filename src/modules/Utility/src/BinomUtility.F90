@@ -68,6 +68,8 @@ PUBLIC :: Binom
 ! Changes:
 !   - 2026-12-11: Small results are exact integers.
 !   - 2026-12-11: The result is 0 for negative `k`.
+!   - 2026-12-12: No `Infinity` or `NaN` for large `k` when the result is
+!     small.
 !
 ! Returns:
 !   ans : REAL32 or REAL64 - the binomial coefficient
@@ -85,6 +87,8 @@ PUBLIC :: Binom
 !   checks that the result is an exact integer
 ! - [test 4](|base|Utility/examples/Binom_test_4.F90)
 !   shows negative `k`
+! - [test 5](|base|Utility/examples/Binom_test_5.F90)
+!   shows large `n` and `k`
 
 INTERFACE Binom
   MODULE PURE FUNCTION Real32_Binom_Int8(n, k, kind) RESULT(ans)
