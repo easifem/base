@@ -1020,6 +1020,7 @@ PUBLIC :: Deallocate
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/SetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/SetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:SetValue2]]
 
