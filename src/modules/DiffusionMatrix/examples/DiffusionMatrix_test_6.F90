@@ -55,7 +55,9 @@ END BLOCK
 BLOCK
   REAL(DFP) :: K(8, 8), mat4(4, 4, 2, 2)
 
+  ! old values of the work array must not enter K
   K = 1.0_DFP
+  mat4 = 1.0_DFP
   CALL DiffusionMatrix_(test=elemsd, trial=elemsd, mat4=mat4, opt=[2], &
                         ans=K, nrow=nrow, ncol=ncol)
   CALL OK(nrow .EQ. 8 .AND. ncol .EQ. 8, "opt=[2]: nrow = ncol = 8")
@@ -79,7 +81,9 @@ END BLOCK
 BLOCK
   REAL(DFP) :: K(8, 8), mat4(4, 4, 2, 2)
 
+  ! old values of the work array must not enter K
   K = 1.0_DFP
+  mat4 = 1.0_DFP
   CALL DiffusionMatrix_(test=elemsd, trial=elemsd, k=kvar, krank=Scalar, &
                         mat4=mat4, opt=[2], ans=K, nrow=nrow, ncol=ncol)
   CALL OK(nrow .EQ. 8 .AND. ncol .EQ. 8, "k, opt=[2]: nrow = ncol = 8")

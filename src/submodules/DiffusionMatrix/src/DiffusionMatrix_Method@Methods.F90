@@ -896,8 +896,10 @@ i1 = test%nns
 i2 = trial%nns
 isopt2 = opt(1) .EQ. math%two_i
 
-DO ips = 1, test%nips
-  realval = test%js(ips) * test%ws(ips) * test%thickness(ips)
+mat4(1:i1, 1:i2, 1:nsd, 1:nsd) = math%zero
+
+DO ips = 1, trial%nips
+  realval = trial%js(ips) * trial%ws(ips) * trial%thickness(ips)
 
   DO jj = 1, nsd
     DO ii = 1, nsd
@@ -905,13 +907,13 @@ DO ips = 1, test%nips
       IF (isopt2) THEN
         CALL OuterProd_(a=test%dNdXt(1:i1, jj, ips), &
                         b=trial%dNdXt(1:i2, ii, ips), &
-                        nrow=i3, ncol=i4, ans=ans, scale=realval, &
-                        anscoeff=math%one)
+                        nrow=i3, ncol=i4, ans=mat4(:, :, ii, jj), &
+                        scale=realval, anscoeff=math%one)
       ELSE
         CALL OuterProd_(a=test%dNdXt(1:i1, ii, ips), &
                         b=trial%dNdXt(1:i2, jj, ips), &
-                        nrow=i3, ncol=i4, ans=ans, scale=realval, &
-                        anscoeff=math%one)
+                        nrow=i3, ncol=i4, ans=mat4(:, :, ii, jj), &
+                        scale=realval, anscoeff=math%one)
       END IF
 
     END DO
@@ -960,14 +962,16 @@ i1 = test%nns
 i2 = trial%nns
 isopt2 = opt(1) .EQ. math%two_i
 
-DO ips = 1, test%nips
+mat4(1:i1, 1:i2, 1:nsd, 1:nsd) = math%zero
+
+DO ips = 1, trial%nips
 
   CALL FEVariableGetInterpolation_( &
     obj=k, rank=krank, N=test%N, nns=test%nns, spaceIndx=ips, &
     timeIndx=math%one_i, T=T, nnt=math%zero_i, scale=math%one, &
     addContribution=math%no, ans=kbar)
 
-  realval = test%js(ips) * test%ws(ips) * test%thickness(ips) * kbar
+  realval = trial%js(ips) * trial%ws(ips) * trial%thickness(ips) * kbar
 
   DO jj = 1, nsd
     DO ii = 1, nsd
@@ -976,14 +980,14 @@ DO ips = 1, test%nips
 
         CALL OuterProd_(a=test%dNdXt(1:i1, jj, ips), &
                         b=trial%dNdXt(1:i2, ii, ips), &
-                        nrow=i3, ncol=i4, ans=ans, scale=realval, &
-                        anscoeff=math%one)
+                        nrow=i3, ncol=i4, ans=mat4(:, :, ii, jj), &
+                        scale=realval, anscoeff=math%one)
       ELSE
 
         CALL OuterProd_(a=test%dNdXt(1:i1, ii, ips), &
                         b=trial%dNdXt(1:i2, jj, ips), &
-                        nrow=i3, ncol=i4, ans=ans, scale=realval, &
-                        anscoeff=math%one)
+                        nrow=i3, ncol=i4, ans=mat4(:, :, ii, jj), &
+                        scale=realval, anscoeff=math%one)
 
       END IF
 
