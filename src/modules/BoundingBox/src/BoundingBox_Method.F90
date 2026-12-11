@@ -1349,22 +1349,27 @@ END INTERFACE GetRadiusSqr
 ! date: 2023-11-15
 ! summary: Reads one bounding box from a TOML table
 !
-! This routine reads the keys `xmin`, `ymin`, `zmin`, `xmax`, `ymax` and
-! `zmax` directly from `table`. A missing key gives 0. The box is always
-! three dimensional (`nsd = 3`).
+! This routine reads a box from the sub-table `key` of `table`. If `key` is
+! empty, it reads the box from `table` itself.
 !
-! @note
-! The routine ignores the argument `key`. It reads the six keys from
-! `table` itself, so pass the table that holds them.
-! @endnote
+! The limits are the keys `xmin`, `xmax`, `ymin`, `ymax`, `zmin` and
+! `zmax`. A limit that cannot be read is 0. `stat` then holds the status
+! of the first limit that failed. The box always has `nsd = 3`.
 !
-! The routine reads the six keys one after another. `stat` and `origin`
-! describe the last read. The routine does not use `isFound`.
+! If the sub-table does not exist, `isFound` is false and `VALUE` does not
+! change. The same holds if `key` is not a table. `stat` is an error only
+! in the second case.
+!
+! Changes:
+!   - 2026-12-11: Reads the sub-table `key`, sets `isFound`, and `stat`
+!     keeps the first error
 !
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/GetValue_test_1.F90)
 ! - [test 2](|base|BoundingBox/examples/GetValue_test_2.F90)
+! - [test 3](|base|BoundingBox/examples/GetValue_test_3.F90)
+!   with a sub-table
 !
 ! See also: [[GetValue]]
 
@@ -1372,17 +1377,18 @@ INTERFACE GetValue
   MODULE SUBROUTINE toml_get_bbox_r0(table, key, VALUE, origin, stat,  &
     & isFound)
     TYPE(toml_table), INTENT(INOUT) :: table
-    !! TOML table that holds the six limit keys
+    !! TOML table that holds the sub-table `key`
     CHARACTER(*), INTENT(IN) :: key
-    !! Ignored. The routine does not use `key`.
+    !! Name of the sub-table with the six limits.
+    !! If empty, `table` itself holds the limits.
     TYPE(BoundingBox_), INTENT(INOUT) :: VALUE
     !! Bounding box read from the table
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: origin
-    !! Origin of the TOML data, from the last read
+    !! Origin of the first failed read, or of the last read
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: stat
-    !! Status of the last read
+    !! Status of the first failed read, or 0
     LOGICAL(LGT), OPTIONAL, INTENT(INOUT) :: isFound
-    !! Not used by this routine
+    !! True if the sub-table exists, or if `key` is empty
   END SUBROUTINE toml_get_bbox_r0
 END INTERFACE GetValue
 
