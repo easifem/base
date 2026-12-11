@@ -27,6 +27,9 @@
 !
 ! Subscripts and extents are 1-based.
 ! The functions do not check that the subscripts lie within the extents.
+!
+! `Get1DIndexFortran` of `IntegerUtility` gives the same result. Use
+! `FortranIndex` in new code.
 
 MODULE IndexUtility
 USE GlobalData, ONLY: I4B

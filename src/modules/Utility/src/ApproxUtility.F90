@@ -40,7 +40,7 @@ PUBLIC :: isNumeric
 PUBLIC :: CharToNumber
 
 !----------------------------------------------------------------------------
-!                                                     APPROXEQ@ApproxMethods
+!                                                     APPROXEQ@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -76,15 +76,19 @@ PUBLIC :: CharToNumber
 
 INTERFACE OPERATOR(.APPROXEQ.)
   MODULE PURE ELEMENTAL FUNCTION approxeq_1(a, b) RESULT(ans)
-    REAL(REAL64), INTENT(IN) :: a, b
-    !! numbers to compare
+    REAL(REAL32), INTENT(IN) :: a
+    !! first number
+    REAL(REAL32), INTENT(IN) :: b
+    !! second number
     LOGICAL(LGT) :: ans
     !! result of the comparison
   END FUNCTION approxeq_1
 
   MODULE PURE ELEMENTAL FUNCTION approxeq_2(a, b) RESULT(ans)
-    REAL(REAL32), INTENT(IN) :: a, b
-    !! numbers to compare
+    REAL(REAL64), INTENT(IN) :: a
+    !! first number
+    REAL(REAL64), INTENT(IN) :: b
+    !! second number
     LOGICAL(LGT) :: ans
     !! result of the comparison
   END FUNCTION approxeq_2
@@ -111,7 +115,7 @@ INTERFACE OPERATOR(.APPROXEQA.)
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                     APPROXR@ApproxMethods
+!                                                     APPROXR@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -151,22 +155,26 @@ END INTERFACE
 
 INTERFACE OPERATOR(.APPROXEQR.)
   MODULE PURE ELEMENTAL FUNCTION approxeqr_1(a, b) RESULT(Ans)
-    REAL(REAL32), INTENT(IN) :: a, b
-    !! numbers to compare
+    REAL(REAL32), INTENT(IN) :: a
+    !! first number
+    REAL(REAL32), INTENT(IN) :: b
+    !! second number
     LOGICAL(LGT) :: Ans
     !! result of the comparison
   END FUNCTION approxeqr_1
 
   MODULE PURE ELEMENTAL FUNCTION approxeqr_2(a, b) RESULT(Ans)
-    REAL(REAL64), INTENT(IN) :: a, b
-    !! numbers to compare
+    REAL(REAL64), INTENT(IN) :: a
+    !! first number
+    REAL(REAL64), INTENT(IN) :: b
+    !! second number
     LOGICAL(LGT) :: Ans
     !! result of the comparison
   END FUNCTION approxeqr_2
 END INTERFACE OPERATOR(.APPROXEQR.)
 
 !----------------------------------------------------------------------------
-!                                                    APPROXEQF@ApproxMethods
+!                                                    APPROXEQF@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -209,22 +217,26 @@ END INTERFACE OPERATOR(.APPROXEQR.)
 
 INTERFACE OPERATOR(.APPROXEQF.)
   MODULE PURE ELEMENTAL FUNCTION approxeqf_1(a, b) RESULT(Ans)
-    REAL(REAL32), INTENT(IN) :: a, b
-    !! numbers to compare
+    REAL(REAL32), INTENT(IN) :: a
+    !! first number
+    REAL(REAL32), INTENT(IN) :: b
+    !! second number
     LOGICAL(LGT) :: Ans
     !! result of the comparison
   END FUNCTION approxeqf_1
 
   MODULE PURE ELEMENTAL FUNCTION approxeqf_2(a, b) RESULT(Ans)
-    REAL(REAL64), INTENT(IN) :: a, b
-    !! numbers to compare
+    REAL(REAL64), INTENT(IN) :: a
+    !! first number
+    REAL(REAL64), INTENT(IN) :: b
+    !! second number
     LOGICAL(LGT) :: Ans
     !! result of the comparison
   END FUNCTION approxeqf_2
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                    APPROXLE@ApproxMethods
+!                                                    APPROXLE@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -275,7 +287,7 @@ INTERFACE OPERATOR(.APPROXLE.)
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                    APPROXGE@ApproxMethods
+!                                                    APPROXGE@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -326,7 +338,7 @@ INTERFACE OPERATOR(.APPROXGE.)
 END INTERFACE OPERATOR(.APPROXGE.)
 
 !----------------------------------------------------------------------------
-!                                                      SOFTEQ@ApproxMethods
+!                                                      SOFTEQ@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -376,7 +388,7 @@ INTERFACE SOFTEQ
 END INTERFACE SOFTEQ
 
 !----------------------------------------------------------------------------
-!                                                     SOFTEQR@ApproxMethods
+!                                                     SOFTEQR@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -435,7 +447,7 @@ INTERFACE SOFTEQR
 END INTERFACE SOFTEQR
 
 !----------------------------------------------------------------------------
-!                                                       SOFTLE@ApproxMethods
+!                                                       SOFTLE@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -485,7 +497,7 @@ INTERFACE SOFTLE
 END INTERFACE SOFTLE
 
 !----------------------------------------------------------------------------
-!                                                      SOFTLT@ApproxMethods
+!                                                      SOFTLT@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -539,7 +551,7 @@ INTERFACE SOFTLT
 END INTERFACE SOFTLT
 
 !----------------------------------------------------------------------------
-!                                                       SOFTGE@ApproxMethods
+!                                                       SOFTGE@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -589,7 +601,7 @@ INTERFACE SOFTGE
 END INTERFACE SOFTGE
 
 !----------------------------------------------------------------------------
-!                                                      SOFTGT@ApproxMethods
+!                                                      SOFTGT@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -643,7 +655,7 @@ INTERFACE SOFTGT
 END INTERFACE SOFTGT
 
 !----------------------------------------------------------------------------
-!                                                           EQ@ApproxMethods
+!                                                           EQ@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -664,18 +676,18 @@ END INTERFACE SOFTGT
 ! See also: [[OPERATOR(/=)]]
 
 INTERFACE OPERATOR(==)
-  MODULE PURE ELEMENTAL FUNCTION equalto_logical(l1, l2) RESULT(Ans)
+  MODULE PURE ELEMENTAL FUNCTION equalto_1(l1, l2) RESULT(Ans)
     LOGICAL(LGT), INTENT(IN) :: l1
     !! first logical value
     LOGICAL(LGT), INTENT(IN) :: l2
     !! second logical value
     LOGICAL(LGT) :: Ans
     !! `.TRUE.` if `l1` and `l2` are equal
-  END FUNCTION equalto_logical
+  END FUNCTION equalto_1
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                           EQ@ApproxMethods
+!                                                           EQ@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -696,18 +708,18 @@ END INTERFACE
 ! See also: [[OPERATOR(==)]]
 
 INTERFACE OPERATOR(/=)
-  MODULE PURE ELEMENTAL FUNCTION notequalto_logical(l1, l2) RESULT(Ans)
+  MODULE PURE ELEMENTAL FUNCTION notequalto_1(l1, l2) RESULT(Ans)
     LOGICAL(LGT), INTENT(IN) :: l1
     !! first logical value
     LOGICAL(LGT), INTENT(IN) :: l2
     !! second logical value
     LOGICAL(LGT) :: Ans
     !! `.TRUE.` if `l1` and `l2` differ
-  END FUNCTION notequalto_logical
+  END FUNCTION notequalto_1
 END INTERFACE OPERATOR(/=)
 
 !----------------------------------------------------------------------------
-!                                                 CharToNumber@ApproxMethods
+!                                                 CharToNumber@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -723,8 +735,9 @@ END INTERFACE OPERATOR(/=)
 ! - For an integer, `c` holds an integer such as `"128"` or `"-7"`.
 ! - For a real, `c` holds a real such as `"1.25"` or `"2.5E+02"`.
 !   Digits without a decimal point give a whole number.
-! - For a logical, the result is `.TRUE.` only if `c` is `"true"`.
-!   Any other string gives `.FALSE.`.
+! - For a logical, the result is `.TRUE.` if `c` is `"true"`, `".true."`,
+!   `"t"` or `".t."`, in upper or lower case. `c` may have leading or
+!   trailing blanks. Any other string gives `.FALSE.`.
 !
 ! @warning
 ! The integer and real procedures do not check `c`. A string that is
@@ -737,61 +750,67 @@ END INTERFACE OPERATOR(/=)
 ! For example, `"1 2"` gives 12.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: The logical procedure ignores case and blanks at both
+!     ends. It also accepts `".true."`, `"t"` and `".t."`.
+!
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/CharToNumber_test_1.F90)
+! - [test 3](|base|Utility/examples/CharToNumber_test_3.F90)
+!   with a logical value
 !
 ! See also: [[CharToNumber]], [[isNumeric]]
 
 INTERFACE ASSIGNMENT(=)
-  MODULE PURE ELEMENTAL SUBROUTINE assign_char_to_int8(i, c)
+  MODULE PURE ELEMENTAL SUBROUTINE AssignChar1(i, c)
     INTEGER(INT8), INTENT(OUT) :: i
     !! integer that receives the value
     CHARACTER(*), INTENT(IN) :: c
     !! string that holds the number
-  END SUBROUTINE assign_char_to_int8
+  END SUBROUTINE AssignChar1
 
-  MODULE PURE ELEMENTAL SUBROUTINE assign_char_to_Int16(i, c)
+  MODULE PURE ELEMENTAL SUBROUTINE AssignChar2(i, c)
     INTEGER(INT16), INTENT(OUT) :: i
     !! integer that receives the value
     CHARACTER(*), INTENT(IN) :: c
     !! string that holds the number
-  END SUBROUTINE assign_char_to_Int16
+  END SUBROUTINE AssignChar2
 
-  MODULE PURE ELEMENTAL SUBROUTINE assign_char_to_Int32(i, c)
+  MODULE PURE ELEMENTAL SUBROUTINE AssignChar3(i, c)
     INTEGER(INT32), INTENT(OUT) :: i
     !! integer that receives the value
     CHARACTER(*), INTENT(IN) :: c
     !! string that holds the number
-  END SUBROUTINE assign_char_to_Int32
+  END SUBROUTINE AssignChar3
 
-  MODULE PURE ELEMENTAL SUBROUTINE assign_char_to_Int64(i, c)
+  MODULE PURE ELEMENTAL SUBROUTINE AssignChar4(i, c)
     INTEGER(INT64), INTENT(OUT) :: i
     !! integer that receives the value
     CHARACTER(*), INTENT(IN) :: c
     !! string that holds the number
-  END SUBROUTINE assign_char_to_Int64
+  END SUBROUTINE AssignChar4
 
-  MODULE PURE ELEMENTAL SUBROUTINE assign_char_to_Real32(s, c)
+  MODULE PURE ELEMENTAL SUBROUTINE AssignChar5(s, c)
     REAL(REAL32), INTENT(OUT) :: s
     !! real that receives the value
     CHARACTER(*), INTENT(IN) :: c
     !! string that holds the number
-  END SUBROUTINE assign_char_to_Real32
+  END SUBROUTINE AssignChar5
 
-  MODULE PURE ELEMENTAL SUBROUTINE assign_char_to_Real64(s, c)
+  MODULE PURE ELEMENTAL SUBROUTINE AssignChar6(s, c)
     REAL(REAL64), INTENT(OUT) :: s
     !! real that receives the value
     CHARACTER(*), INTENT(IN) :: c
     !! string that holds the number
-  END SUBROUTINE assign_char_to_Real64
+  END SUBROUTINE AssignChar6
 
-  MODULE PURE ELEMENTAL SUBROUTINE assign_char_to_bool(b, c)
+  MODULE PURE ELEMENTAL SUBROUTINE AssignChar7(b, c)
     LOGICAL(LGT), INTENT(OUT) :: b
-    !! `.TRUE.` if `c` is `"true"`, otherwise `.FALSE.`
+    !! `.TRUE.` if `c` is a form of `"true"`, otherwise `.FALSE.`
     CHARACTER(*), INTENT(IN) :: c
     !! string to convert
-  END SUBROUTINE assign_char_to_bool
+  END SUBROUTINE AssignChar7
 END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
@@ -818,13 +837,12 @@ END INTERFACE
 ! See also: [[ASSIGNMENT(=)]]
 
 INTERFACE CharToNumber
-  MODULE PROCEDURE assign_char_to_int8, assign_char_to_Int16, &
-    assign_char_to_Int32, assign_char_to_Int64, &
-    assign_char_to_Real32, assign_char_to_Real64, assign_char_to_bool
+  MODULE PROCEDURE AssignChar1, AssignChar2, AssignChar3, AssignChar4, &
+    AssignChar5, AssignChar6, AssignChar7
 END INTERFACE CharToNumber
 
 !----------------------------------------------------------------------------
-!                                                 CharToNumber@ApproxMethods
+!                                                 CharToNumber@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -909,7 +927,7 @@ INTERFACE CharToNumber
 END INTERFACE CharToNumber
 
 !----------------------------------------------------------------------------
-!                                                    IsNumeric@ApproxMethods
+!                                                    IsNumeric@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.

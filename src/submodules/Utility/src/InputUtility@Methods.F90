@@ -115,10 +115,6 @@ MODULE PROCEDURE input_String
 #include "./Input/Input1.inc"
 END PROCEDURE input_String
 
-! MODULE PROCEDURE input_StringVec
-! #include "./Input/Input1.inc"
-! END PROCEDURE input_StringVec
-
 !----------------------------------------------------------------------------
 !                                                                      Input
 !----------------------------------------------------------------------------

@@ -16,7 +16,7 @@
 !
 
 SUBMODULE(ArangeUtility) Methods
-USE BaseMethod, ONLY: INPUT
+USE InputUtility, ONLY: Input
 IMPLICIT NONE
 CONTAINS
 

@@ -69,7 +69,8 @@
 ! - [test 17](|base|Utility/examples/Contraction_test_17.F90)
 !   for extents that differ
 MODULE ContractionUtility
-USE GlobalData, ONLY: DFP, I4B, LGT
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 

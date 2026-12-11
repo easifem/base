@@ -16,12 +16,12 @@
 !
 
 INTEGER(I4B) :: m, ii
-!!
+
 ! number of entries on the diagonal, mat can be rectangular
 m = DiagSize(SIZE(mat, 1), SIZE(mat, 2), diagNo)
-!!
+
 IF (diagNo .GE. 0) THEN
-  !!
+
   IF (SIZE(d) .EQ. 1) THEN
     DO CONCURRENT(ii=1:m)
       mat(ii, ii + diagNo) = REAL(d(1), kind=DFP)
@@ -31,9 +31,9 @@ IF (diagNo .GE. 0) THEN
       mat(ii, ii + diagNo) = REAL(d(ii), kind=DFP)
     END DO
   END IF
-  !!
+
 ELSE
-  !!
+
   IF (SIZE(d) .EQ. 1) THEN
     DO CONCURRENT(ii=1:m)
       mat(ii - diagNo, ii) = REAL(d(1), kind=DFP)
@@ -43,5 +43,5 @@ ELSE
       mat(ii - diagNo, ii) = REAL(d(ii), kind=DFP)
     END DO
   END IF
-  !!
+
 END IF

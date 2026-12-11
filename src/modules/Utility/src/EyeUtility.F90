@@ -35,9 +35,14 @@
 !   0 & i \ne j \end{cases}, \qquad 1 \le i, j \le m$$
 
 MODULE EyeUtility
-USE GlobalData, ONLY: I4B, LGT, DFP
-USE GlobalData, ONLY: INT8, INT16, INT32, INT64
-USE GlobalData, ONLY: REAL32, REAL64
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: INT8
+USE GlobalData, ONLY: INT16
+USE GlobalData, ONLY: INT32
+USE GlobalData, ONLY: INT64
+USE GlobalData, ONLY: REAL32
+USE GlobalData, ONLY: REAL64
 
 #ifdef USE_Int128
 USE GlobalData, ONLY: INT128

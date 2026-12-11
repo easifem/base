@@ -39,18 +39,17 @@
 ! - `diagNo < 0` is a sub-diagonal, below the main diagonal.
 !
 ! The vector arguments have kind `Int8`, `Int16`, `Int32`, `Int64`,
-! `Real32` or `Real64`. `Diag` also accepts `Int128` when `USE_Int128`
-! is defined. The matrices are always `REAL(DFP)`.
+! `Real32` or `Real64`. The matrices are always `REAL(DFP)`.
 
 MODULE DiagUtility
-USE GlobalData, ONLY: DFP, I4B, LGT
-USE GlobalData, ONLY: INT8, INT16, INT32, INT64
-USE GlobalData, ONLY: REAL32, REAL64
-
-#ifdef USE_Int128
-USE GlobalData, ONLY: Int128
-#endif
-
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: INT8
+USE GlobalData, ONLY: INT16
+USE GlobalData, ONLY: INT32
+USE GlobalData, ONLY: INT64
+USE GlobalData, ONLY: REAL32
+USE GlobalData, ONLY: REAL64
 IMPLICIT NONE
 PRIVATE
 
@@ -141,41 +140,6 @@ INTERFACE Diag
 END INTERFACE Diag
 
 !----------------------------------------------------------------------------
-!                                                                      Diag
-!----------------------------------------------------------------------------
-
-#ifdef USE_Int128
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2022-12-11
-! summary: Make diagonal matrix from Int128 vector.
-!
-! Returns a square matrix with the `Int128` vector `a` on its main
-! diagonal. All other entries are zero.
-!
-! This routine exists only when `USE_Int128` is defined.
-! It works like `Diag_1` to `Diag_6`.
-!
-! Returns:
-!   ans : REAL(DFP), shape (SIZE(a), SIZE(a)) - diagonal matrix
-!
-! Formula:
-!   $$ ans_{ij} = a_i \delta_{ij} $$
-!
-! See also: [[Diag]]
-
-INTERFACE Diag
-  MODULE PURE FUNCTION Diag_7(a) RESULT(Ans)
-    INTEGER(Int128), INTENT(IN) :: a(:)
-    !! main diagonal of the result, `SIZE(a) = n`
-    REAL(DFP) :: ans(SIZE(a), SIZE(a))
-    !! diagonal matrix of shape `(n, n)`
-  END FUNCTION Diag_7
-END INTERFACE Diag
-
-#endif
-
-!----------------------------------------------------------------------------
 !                                                                       Diag
 !----------------------------------------------------------------------------
 
@@ -220,14 +184,14 @@ END INTERFACE Diag
 ! See also: [[SetDiag]], [[DiagSize]]
 
 INTERFACE Diag
-  MODULE PURE FUNCTION Diag_8(mat, diagNo) RESULT(ans)
+  MODULE PURE FUNCTION Diag_7(mat, diagNo) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(:, :)
     !! square or rectangular matrix
     INTEGER(I4B), INTENT(IN) :: diagNo
     !! diagonal number
     REAL(DFP), ALLOCATABLE :: ans(:)
     !! entries of the diagonal
-  END FUNCTION Diag_8
+  END FUNCTION Diag_7
 END INTERFACE Diag
 
 !----------------------------------------------------------------------------
@@ -389,14 +353,18 @@ END INTERFACE DiagSize
 !
 ! For example, the first super-diagonal of a (4, 7) matrix has 4 entries.
 !
+! The result is also 0 if `m` or `n` is negative.
+!
+! Changes:
+!   - 2026-12-12: The result is 0 for negative `m` or `n`.
+!
 ! Returns:
 !   ans : INTEGER(I4B) - size of the diagonal
 !
 ! Formula:
 !   $$ ans = \begin{cases}
-!   \min(m,\, n-k) & 0 \le k \le n \\
-!   \min(n,\, m+k) & -m \le k < 0 \\
-!   0 & \text{otherwise}
+!   \max(0,\, \min(m,\, n-k)) & k \ge 0 \\
+!   \max(0,\, \min(n,\, m+k)) & k < 0
 !   \end{cases} $$
 !
 !   where $k$ = `diagNo`.
@@ -407,6 +375,8 @@ END INTERFACE DiagSize
 !   with a 4 x 4, a 4 x 7 and a 7 x 4 matrix
 ! - [test 2](|base|Utility/examples/DiagSize_test_2.F90)
 !   with several shapes and every `diagNo`
+! - [test 3](|base|Utility/examples/DiagSize_test_3.F90)
+!   with negative sizes
 !
 ! See also: [[DiagIndx]]
 
@@ -465,7 +435,7 @@ END INTERFACE DiagSize
 ! See also: [[DiagSize]]
 
 INTERFACE DiagIndx
-  MODULE PURE FUNCTION DiagIndx(m, n, diagNo) RESULT(ans)
+  MODULE PURE FUNCTION DiagIndx1(m, n, diagNo) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: m
     !! number of rows in matrix
     INTEGER(I4B), INTENT(IN) :: n
@@ -474,7 +444,7 @@ INTERFACE DiagIndx
     !! diagonal number
     INTEGER(I4B), ALLOCATABLE :: ans(:, :)
     !! row and column indices, shape `(DiagSize(m, n, diagNo), 2)`
-  END FUNCTION DiagIndx
+  END FUNCTION DiagIndx1
 END INTERFACE DiagIndx
 
 !----------------------------------------------------------------------------
@@ -522,7 +492,7 @@ END INTERFACE DiagIndx
 ! - [test 4](|base|Utility/examples/SetTriDiag_test_4.F90)
 !   rectangular matrices
 !
-! See also: [[SetDiag]], [[DiagSize]], [[Tridiag]]
+! See also: [[SetDiag]], [[DiagSize]], [[TriDiag]]
 
 INTERFACE SetTriDiag
   MODULE PURE SUBROUTINE SetTriDiag1(mat, d, da, db)
@@ -593,7 +563,7 @@ INTERFACE SetTriDiag
 END INTERFACE SetTriDiag
 
 !----------------------------------------------------------------------------
-!                                                                   Tridiag
+!                                                                   TriDiag
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -649,8 +619,8 @@ END INTERFACE SetTriDiag
 !
 ! See also: [[SetTriDiag]], [[Diag]]
 
-INTERFACE Tridiag
-  MODULE PURE FUNCTION Tridiag_1(d, da, db, diagNo) RESULT(Ans)
+INTERFACE TriDiag
+  MODULE PURE FUNCTION TriDiag_1(d, da, db, diagNo) RESULT(Ans)
     INTEGER(INT8), INTENT(IN) :: d(:)
     !! main diagonal
     INTEGER(INT8), INTENT(IN) :: da(:)
@@ -662,9 +632,9 @@ INTERFACE Tridiag
     !! `diagNo` should be positive
     REAL(DFP) :: ans(SIZE(d), SIZE(d))
     !! tridiagonal matrix of shape `(n, n)`, `n = SIZE(d)`
-  END FUNCTION Tridiag_1
+  END FUNCTION TriDiag_1
 
-  MODULE PURE FUNCTION Tridiag_2(d, da, db, diagNo) RESULT(Ans)
+  MODULE PURE FUNCTION TriDiag_2(d, da, db, diagNo) RESULT(Ans)
     INTEGER(INT16), INTENT(IN) :: d(:)
     !! main diagonal
     INTEGER(INT16), INTENT(IN) :: da(:)
@@ -676,9 +646,9 @@ INTERFACE Tridiag
     !! `diagNo` should be positive
     REAL(DFP) :: ans(SIZE(d), SIZE(d))
     !! tridiagonal matrix of shape `(n, n)`, `n = SIZE(d)`
-  END FUNCTION Tridiag_2
+  END FUNCTION TriDiag_2
 
-  MODULE PURE FUNCTION Tridiag_3(d, da, db, diagNo) RESULT(Ans)
+  MODULE PURE FUNCTION TriDiag_3(d, da, db, diagNo) RESULT(Ans)
     INTEGER(INT32), INTENT(IN) :: d(:)
     !! main diagonal
     INTEGER(INT32), INTENT(IN) :: da(:)
@@ -690,9 +660,9 @@ INTERFACE Tridiag
     !! `diagNo` should be positive
     REAL(DFP) :: ans(SIZE(d), SIZE(d))
     !! tridiagonal matrix of shape `(n, n)`, `n = SIZE(d)`
-  END FUNCTION Tridiag_3
+  END FUNCTION TriDiag_3
 
-  MODULE PURE FUNCTION Tridiag_4(d, da, db, diagNo) RESULT(Ans)
+  MODULE PURE FUNCTION TriDiag_4(d, da, db, diagNo) RESULT(Ans)
     INTEGER(INT64), INTENT(IN) :: d(:)
     !! main diagonal
     INTEGER(INT64), INTENT(IN) :: da(:)
@@ -704,9 +674,9 @@ INTERFACE Tridiag
     !! `diagNo` should be positive
     REAL(DFP) :: ans(SIZE(d), SIZE(d))
     !! tridiagonal matrix of shape `(n, n)`, `n = SIZE(d)`
-  END FUNCTION Tridiag_4
+  END FUNCTION TriDiag_4
 
-  MODULE PURE FUNCTION Tridiag_5(d, da, db, diagNo) RESULT(Ans)
+  MODULE PURE FUNCTION TriDiag_5(d, da, db, diagNo) RESULT(Ans)
     REAL(REAL32), INTENT(IN) :: d(:)
     !! main diagonal
     REAL(REAL32), INTENT(IN) :: da(:)
@@ -718,9 +688,9 @@ INTERFACE Tridiag
     !! `diagNo` should be positive
     REAL(DFP) :: ans(SIZE(d), SIZE(d))
     !! tridiagonal matrix of shape `(n, n)`, `n = SIZE(d)`
-  END FUNCTION Tridiag_5
+  END FUNCTION TriDiag_5
 
-  MODULE PURE FUNCTION Tridiag_6(d, da, db, diagNo) RESULT(Ans)
+  MODULE PURE FUNCTION TriDiag_6(d, da, db, diagNo) RESULT(Ans)
     REAL(REAL64), INTENT(IN) :: d(:)
     !! main diagonal
     REAL(REAL64), INTENT(IN) :: da(:)
@@ -732,9 +702,9 @@ INTERFACE Tridiag
     !! `diagNo` should be positive
     REAL(DFP) :: ans(SIZE(d), SIZE(d))
     !! tridiagonal matrix of shape `(n, n)`, `n = SIZE(d)`
-  END FUNCTION Tridiag_6
+  END FUNCTION TriDiag_6
 
-END INTERFACE Tridiag
+END INTERFACE TriDiag
 
 !----------------------------------------------------------------------------
 !

@@ -37,7 +37,8 @@
 !   `to` must match the result exactly. It exists for the
 !   storage-format change only.
 MODULE ConvertUtility
-USE GlobalData, ONLY: DFP, LGT, I4B
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 
@@ -46,7 +47,7 @@ PUBLIC :: Convert_
 PUBLIC :: ConvertSafe
 
 !----------------------------------------------------------------------------
-!                                                   Convert@ConvertMethods
+!                                                   Convert@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -175,7 +176,7 @@ INTERFACE Convert_
 END INTERFACE Convert_
 
 !----------------------------------------------------------------------------
-!                                                   Convert@ConvertMethods
+!                                                   Convert@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -228,7 +229,7 @@ INTERFACE ConvertSafe
 END INTERFACE ConvertSafe
 
 !----------------------------------------------------------------------------
-!                                                    Convert@ConvertMethods
+!                                                    Convert@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -305,7 +306,7 @@ INTERFACE Convert_
 END INTERFACE Convert_
 
 !----------------------------------------------------------------------------
-!                                                    Convert@ConvertMethods
+!                                                    Convert@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.

@@ -1235,7 +1235,7 @@ END INTERFACE GetIntersection
 !
 ! - [test 1](|base|Utility/examples/Get1DIndexFortran_test_1.F90)
 !
-! See also: [[Get1DIndexFrom3DFortranIndex]],
+! See also: [[FortranIndex1]], [[Get1DIndexFrom3DFortranIndex]],
 ! [[Get1DIndexFrom4DFortranIndex]]
 
 INTERFACE Get1DIndexFortran
@@ -1284,7 +1284,7 @@ END INTERFACE Get1DIndexFortran
 !
 ! - [test 2](|base|Utility/examples/Get1DIndexFortran_test_2.F90)
 !
-! See also: [[Get1DIndexFrom2DFortranIndex]],
+! See also: [[FortranIndex2]], [[Get1DIndexFrom2DFortranIndex]],
 ! [[Get1DIndexFrom4DFortranIndex]]
 
 INTERFACE Get1DIndexFortran
@@ -1338,7 +1338,7 @@ END INTERFACE Get1DIndexFortran
 !
 ! - [test 3](|base|Utility/examples/Get1DIndexFortran_test_3.F90)
 !
-! See also: [[Get1DIndexFrom2DFortranIndex]],
+! See also: [[FortranIndex3]], [[Get1DIndexFrom2DFortranIndex]],
 ! [[Get1DIndexFrom3DFortranIndex]]
 
 INTERFACE Get1DIndexFortran

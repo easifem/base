@@ -32,7 +32,7 @@ CALL ConvertSafe(from=from, to=to, conversion=conversion, &
 END PROCEDURE obj_Convert1
 
 !----------------------------------------------------------------------------
-!                                                             ConvertSafe
+!                                                                   Convert_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Convert_1

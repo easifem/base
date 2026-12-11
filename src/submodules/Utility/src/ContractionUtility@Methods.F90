@@ -18,7 +18,6 @@
 SUBMODULE(ContractionUtility) Methods
 USE BaseType, ONLY: math => TypeMathOpt
 USE MatmulUtility, ONLY: Matmul
-! USE BaseMethod
 IMPLICIT NONE
 CONTAINS
 

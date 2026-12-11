@@ -17,9 +17,6 @@
 
 SUBMODULE(IntegerUtility) Methods
 USE AppendUtility, ONLY: Expand
-USE AppendUtility, ONLY: OPERATOR(.COLCONCAT.)
-USE AppendUtility, ONLY: OPERATOR(.ROWCONCAT.)
-USE OnesUtility, ONLY: Ones
 USE SortUtility, ONLY: QuickSort
 IMPLICIT NONE
 

@@ -32,9 +32,10 @@
 !   These routines are available for `REAL64` and `REAL32`.
 
 MODULE GridPointUtility
-USE GlobalData, ONLY: I4B, LGT, DFP
-USE GlobalData, ONLY: INT8, INT16, INT32, INT64
-USE GlobalData, ONLY: REAL32, REAL64
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: REAL32
+USE GlobalData, ONLY: REAL64
 IMPLICIT NONE
 
 PRIVATE
@@ -150,10 +151,8 @@ END INTERFACE ExpMesh
 ! If `N = 1`, it returns only `a`.
 ! If `a > b`, the points decrease.
 !
-! @note
-! The function computes the last point as `a + (N - 1) * dx`. It can
-! differ from `b` by a round-off error.
-! @endnote
+! Changes:
+!   - 2026-12-12: the last point is exactly `b`
 !
 ! Returns:
 !   ans : REAL(REAL64) or REAL(REAL32), ALLOCATABLE, shape (N) - points
@@ -166,6 +165,8 @@ END INTERFACE ExpMesh
 ! - [test 1](|base|Utility/examples/Linspace_test_1.F90)
 ! - [test 2](|base|Utility/examples/Linspace_test_2.F90)
 !   with the default `N`, `N = 1`, `N = 2` and decreasing points
+! - [test 3](|base|Utility/examples/Linspace_test_3.F90)
+!   last point
 !
 ! See also: [[Logspace]]
 

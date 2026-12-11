@@ -492,22 +492,6 @@ END INTERFACE Input
 !                                                                Input@Input
 !----------------------------------------------------------------------------
 
-! INTERFACE
-!   MODULE PURE FUNCTION input_StringVec(default, option) RESULT(ans)
-!     CHARACTER(*), INTENT(IN) :: default(:)
-!     CHARACTER(*), OPTIONAL, INTENT(IN) :: option(:)
-!     CHARACTER(:), ALLOCATABLE :: ans(:)
-!   END FUNCTION input_StringVec
-! END INTERFACE
-
-! INTERFACE Input
-!   MODULE PROCEDURE input_StringVec
-! END INTERFACE Input
-
-!----------------------------------------------------------------------------
-!                                                                Input@Input
-!----------------------------------------------------------------------------
-
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
 ! summary: Returns an optional logical scalar or its default value.

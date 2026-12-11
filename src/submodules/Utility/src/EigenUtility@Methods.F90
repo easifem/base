@@ -37,12 +37,10 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SymEigenValues2by2
-REAL(DFP) :: i1, i2, a, b
-i1 = mat(1, 1) + mat(2, 2)
-i2 = (mat(1, 1) - mat(2, 2))**2 + 4.0_DFP * (mat(1, 2)**2)
-a = 0.5_DFP * i1
-! b = SQRT(a**2 - i2)
-b = 0.5_DFP * SQRT(i2)
+REAL(DFP) :: a, b
+a = 0.5_DFP * (mat(1, 1) + mat(2, 2))
+! HYPOT does not underflow or overflow for very small or large entries
+b = 0.5_DFP * HYPOT(mat(1, 1) - mat(2, 2), 2.0_DFP * mat(1, 2))
 ans(1) = a - b
 ans(2) = a + b
 END PROCEDURE SymEigenValues2by2
@@ -246,7 +244,7 @@ END PROCEDURE GetSymEigenValues
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetSymEigenJacobi
-INTEGER(I4B) :: i, ip, iq, n, tRot
+INTEGER(I4B) :: i, ip, iq, n
 REAL(DFP) :: c, g, h, s, sm, t, tau, theta, tol, tresh
 REAL(DFP), DIMENSION(SIZE(EigenValues)) :: b, z
 REAL(DFP), DIMENSION(SIZE(mat, 1), SIZE(mat, 2)) :: tempMat
@@ -264,7 +262,6 @@ CALL unit_matrix(EigenVectors(:, :))
 b(:) = get_diag(tempMat(:, :))
 EigenValues(:) = b(:)
 z(:) = 0.0_DFP
-tRot = 0
 
 ! Convergence tolerance, relative to the size of the entries of mat.
 ! The lower triangle is not read.
@@ -322,7 +319,6 @@ sweep_loop: DO i = 1, MaxIter
         CALL jrotate(tempMat(ip, iq + 1:n), tempMat(iq, iq + 1:n))
         ! Case of rotations q < j ≤ n.
         CALL jrotate(EigenVectors(:, ip), EigenVectors(:, iq))
-        tRot = tRot + 1
       END IF
     END DO
   END DO
@@ -357,7 +353,6 @@ PURE FUNCTION get_diag(mat) RESULT(ans)
   REAL(DFP), DIMENSION(:, :), INTENT(IN) :: mat
   REAL(DFP), DIMENSION(SIZE(mat, 1)) :: ans
   INTEGER(I4B) :: j
-  j = SIZE(mat, 1)
   DO j = 1, SIZE(mat, 1)
     ans(j) = mat(j, j)
   END DO
@@ -390,25 +385,12 @@ PURE SUBROUTINE SortEigenValues(EigenValues, EigenVectors)
   END DO
 END SUBROUTINE SortEigenValues
 
-PURE FUNCTION upper_triangle(j, k, extra) RESULT(ans)
+PURE FUNCTION upper_triangle(j, k) RESULT(ans)
   INTEGER(I4B), INTENT(IN) :: j, k
-  INTEGER(I4B), OPTIONAL, INTENT(IN) :: extra
   LOGICAL(LGT), DIMENSION(j, k) :: ans
-  INTEGER(I4B) :: my_n
-  my_n = 0
-  IF (PRESENT(extra)) my_n = extra
-  ans = (OuterDiff(Arth(1, 1, j), Arth(1, 1, k)) < my_n)
+  ans = (OuterDiff(Arth(1, 1, j), Arth(1, 1, k)) .LT. 0)
 END FUNCTION upper_triangle
 
-! PURE FUNCTION lower_triangle(j,k,extra)
-!   INTEGER(I4B), INTENT(IN) :: j,k
-!   INTEGER(I4B), OPTIONAL, INTENT(IN) :: extra
-!   LOGICAL(LGT), DIMENSION(j,k) :: lower_triangle
-!   INTEGER(I4B) :: n
-!   n=0
-!   IF (PRESENT(extra)) n=extra
-!   lower_triangle=(outerdIFf(arth_i(1,1,j),arth_i(1,1,k)) > -n)
-! END FUNCTION lower_triangle
 END PROCEDURE GetSymEigenJacobi
 
 END SUBMODULE Methods

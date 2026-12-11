@@ -16,7 +16,6 @@
 !
 
 SUBMODULE(HeadUtility) Methods
-USE BaseMethod
 IMPLICIT NONE
 CONTAINS
 
@@ -87,9 +86,5 @@ IF (LEN(x) .EQ. 0) THEN
 END IF
 ans = x(1:1)
 END PROCEDURE head_char
-
-!----------------------------------------------------------------------------
-!                                                                 Tail
-!----------------------------------------------------------------------------
 
 END SUBMODULE Methods

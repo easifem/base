@@ -20,67 +20,67 @@ IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
-!
+!                                                                      Binom
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Real32_Binom_Int8
+MODULE PROCEDURE obj_Binom1
 #include "./Binom/Binom.inc"
-END PROCEDURE Real32_Binom_Int8
+END PROCEDURE obj_Binom1
 
 !----------------------------------------------------------------------------
-!
+!                                                                      Binom
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Real32_Binom_Int16
+MODULE PROCEDURE obj_Binom2
 #include "./Binom/Binom.inc"
-END PROCEDURE Real32_Binom_Int16
+END PROCEDURE obj_Binom2
 
 !----------------------------------------------------------------------------
-!
+!                                                                      Binom
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Real32_Binom_Int32
+MODULE PROCEDURE obj_Binom3
 #include "./Binom/Binom.inc"
-END PROCEDURE Real32_Binom_Int32
+END PROCEDURE obj_Binom3
 
 !----------------------------------------------------------------------------
-!
+!                                                                      Binom
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Real32_Binom_Int64
+MODULE PROCEDURE obj_Binom4
 #include "./Binom/Binom.inc"
-END PROCEDURE Real32_Binom_Int64
+END PROCEDURE obj_Binom4
 
 !----------------------------------------------------------------------------
-!
+!                                                                      Binom
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Real64_Binom_Int8
+MODULE PROCEDURE obj_Binom5
 #include "./Binom/Binom.inc"
-END PROCEDURE Real64_Binom_Int8
+END PROCEDURE obj_Binom5
 
 !----------------------------------------------------------------------------
-!
+!                                                                      Binom
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Real64_Binom_Int16
+MODULE PROCEDURE obj_Binom6
 #include "./Binom/Binom.inc"
-END PROCEDURE Real64_Binom_Int16
+END PROCEDURE obj_Binom6
 
 !----------------------------------------------------------------------------
-!
+!                                                                      Binom
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Real64_Binom_Int32
+MODULE PROCEDURE obj_Binom7
 #include "./Binom/Binom.inc"
-END PROCEDURE Real64_Binom_Int32
+END PROCEDURE obj_Binom7
 
 !----------------------------------------------------------------------------
-!
+!                                                                      Binom
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Real64_Binom_Int64
+MODULE PROCEDURE obj_Binom8
 #include "./Binom/Binom.inc"
-END PROCEDURE Real64_Binom_Int64
+END PROCEDURE obj_Binom8
 
 END SUBMODULE Methods

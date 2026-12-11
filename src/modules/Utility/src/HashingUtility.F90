@@ -25,7 +25,7 @@
 !   polynomial rolling hash.
 
 MODULE HashingUtility
-USE GlobalData, ONLY: I4B, LGT, DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 
 PRIVATE

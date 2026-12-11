@@ -16,13 +16,13 @@
 !
 
 INTEGER(I4B) :: m, nrow, ncol, ii
-!!
+
 nrow = SIZE(mat, 1)
 ncol = SIZE(mat, 2)
-!!
+
 ! mat can be rectangular: each diagonal has its own size
 m = DiagSize(nrow, ncol, 0_I4B)
-!!
+
 IF (SIZE(d) .EQ. 1) THEN
   DO CONCURRENT(ii=1:m)
     mat(ii, ii) = REAL(d(1), kind=DFP)
@@ -32,9 +32,9 @@ ELSE
     mat(ii, ii) = REAL(d(ii), kind=DFP)
   END DO
 END IF
-!!
+
 m = DiagSize(nrow, ncol, 1_I4B)
-!!
+
 IF (SIZE(da) .EQ. 1) THEN
   DO CONCURRENT(ii=1:m)
     mat(ii, ii + 1) = REAL(da(1), kind=DFP)
@@ -44,9 +44,9 @@ ELSE
     mat(ii, ii + 1) = REAL(da(ii), kind=DFP)
   END DO
 END IF
-!!
+
 m = DiagSize(nrow, ncol, -1_I4B)
-!!
+
 IF (SIZE(db) .EQ. 1) THEN
   DO CONCURRENT(ii=1:m)
     mat(ii + 1, ii) = REAL(db(1), kind=DFP)
@@ -56,4 +56,3 @@ ELSE
     mat(ii + 1, ii) = REAL(db(ii), kind=DFP)
   END DO
 END IF
-!!
