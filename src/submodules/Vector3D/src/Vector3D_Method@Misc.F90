@@ -16,11 +16,12 @@
 !
 
 !> author: Vikas Sharma, Ph. D.
-! date: 	24 Feb 2021
-! summary: 	This submodule implements the methods of [[Vector3D_]] which are defined in [[Vector3D_Method]] module.
+! date: 2021-02-24
+! summary: Products, norms and projections of [[Vector3D_]]
 
 SUBMODULE(Vector3D_Method) Misc
-USE BaseMethod
+USE ProductUtility, ONLY: VectorProduct
+
 IMPLICIT NONE
 
 CONTAINS
@@ -30,7 +31,7 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE dot_product_1
-  Ans = DOT_PRODUCT( obj1%Val, obj2%Val )
+Ans = DOT_PRODUCT(obj1%val, obj2%val)
 END PROCEDURE dot_product_1
 
 !----------------------------------------------------------------------------
@@ -38,11 +39,11 @@ END PROCEDURE dot_product_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE dot_product_2
-  IF( SIZE( Val ) .LT. 3 ) THEN
-    Ans = DOT_PRODUCT( obj, Vector3D( Val ) )
-  ELSE
-    Ans = DOT_PRODUCT( obj%Val, Val(1:3) )
-  END IF
+IF (SIZE(Val) .LT. 3) THEN
+  Ans = DOT_PRODUCT(obj, Vector3D(Val))
+ELSE
+  Ans = DOT_PRODUCT(obj%val, Val(1:3))
+END IF
 END PROCEDURE dot_product_2
 
 !----------------------------------------------------------------------------
@@ -50,7 +51,7 @@ END PROCEDURE dot_product_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE dot_product_3
-  Ans = DOT_PRODUCT(obj=obj, Val=Val)
+Ans = DOT_PRODUCT(obj=obj, Val=vec)
 END PROCEDURE dot_product_3
 
 !----------------------------------------------------------------------------
@@ -58,7 +59,7 @@ END PROCEDURE dot_product_3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE dot_product_4
-  Ans = DOT_PRODUCT(VECTOR_PRODUCT(v, w), u)
+Ans = DOT_PRODUCT(Vector_Product(v, w), u)
 END PROCEDURE dot_product_4
 
 !----------------------------------------------------------------------------
@@ -66,7 +67,7 @@ END PROCEDURE dot_product_4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE vector_product_1
-  Ans = Vector_Product(obj1%val, obj2%val)
+Ans = VectorProduct(obj1%val, obj2%val)
 END PROCEDURE vector_product_1
 
 !----------------------------------------------------------------------------
@@ -74,11 +75,11 @@ END PROCEDURE vector_product_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE vector_product_2
-  IF( SIZE( Val ) .LT. 3 ) THEN
-    Ans = VECTOR_PRODUCT( obj, Vector3D( Val ) )
-  ELSE
-    Ans = VECTOR_PRODUCT( obj%Val, Val(1:3) )
-  END IF
+IF (SIZE(Val) .LT. 3) THEN
+  Ans = Vector_Product(obj, Vector3D(Val))
+ELSE
+  Ans = VectorProduct(obj%val, Val(1:3))
+END IF
 END PROCEDURE vector_product_2
 
 !----------------------------------------------------------------------------
@@ -86,7 +87,7 @@ END PROCEDURE vector_product_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE vector_product_3
-  Ans = Vector_Product(Vector3D(Val), obj)
+Ans = Vector_Product(Vector3D(vec), obj)
 END PROCEDURE vector_product_3
 
 !----------------------------------------------------------------------------
@@ -94,7 +95,8 @@ END PROCEDURE vector_product_3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE vector_product_4
-  Ans = DOT_PRODUCT( u%val, w%val ) * v%val- DOT_PRODUCT( u%val, v%val ) * w%val
+Ans = DOT_PRODUCT(u%val, w%val) * v%val &
+      - DOT_PRODUCT(u%val, v%val) * w%val
 END PROCEDURE vector_product_4
 
 !----------------------------------------------------------------------------
@@ -102,22 +104,22 @@ END PROCEDURE vector_product_4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Norm2_obj
-  Ans = SQRT( DOT_PRODUCT( obj%Val, obj%Val ) )
+Ans = SQRT(DOT_PRODUCT(obj%val, obj%val))
 END PROCEDURE Norm2_obj
 
 !----------------------------------------------------------------------------
 !                                                                 UnitVector
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE get_UnitVector
+MODULE PROCEDURE get_unitVector
 #ifdef DEBUG_VER
-  IF (ALL(obj%val .EQ. 0.0_DFP)) THEN
-    ERROR STOP "[ARG ERROR] :: get_unitVector - obj is a zero vector"
-  END IF
+IF (ALL(obj%val .EQ. 0.0_DFP)) THEN
+  ERROR STOP "[ARG ERROR] :: get_unitVector - obj is a zero vector"
+END IF
 #endif
 
-  Ans = obj%Val / NORM2( obj%Val )
-END PROCEDURE get_UnitVector
+Ans = obj%val / NORM2(obj%val)
+END PROCEDURE get_unitVector
 
 !----------------------------------------------------------------------------
 !                                                                 Angle
@@ -125,19 +127,19 @@ END PROCEDURE get_UnitVector
 
 MODULE PROCEDURE get_angle
 #ifdef DEBUG_VER
-  IF (ALL(u%val .EQ. 0.0_DFP)) THEN
-    ERROR STOP "[ARG ERROR] :: get_angle - u is a zero vector"
-  END IF
+IF (ALL(u%val .EQ. 0.0_DFP)) THEN
+  ERROR STOP "[ARG ERROR] :: get_angle - u is a zero vector"
+END IF
 
-  IF (ALL(v%val .EQ. 0.0_DFP)) THEN
-    ERROR STOP "[ARG ERROR] :: get_angle - v is a zero vector"
-  END IF
+IF (ALL(v%val .EQ. 0.0_DFP)) THEN
+  ERROR STOP "[ARG ERROR] :: get_angle - v is a zero vector"
+END IF
 #endif
 
-  ! ACOS of the cosine is not used, because rounding can make the cosine
-  ! larger than 1, and ACOS is not accurate near 0 and pi
-  Ans = ATAN2(NORM2(Vector_Product(u%val, v%val)), &
-              DOT_PRODUCT(u%val, v%val))
+! ACOS of the cosine is not used, because rounding can make the cosine
+! larger than 1, and ACOS is not accurate near 0 and pi
+Ans = ATAN2(NORM2(VectorProduct(u%val, v%val)), &
+            DOT_PRODUCT(u%val, v%val))
 END PROCEDURE get_angle
 
 !----------------------------------------------------------------------------
@@ -146,12 +148,12 @@ END PROCEDURE get_angle
 
 MODULE PROCEDURE get_projection_vector_obj
 #ifdef DEBUG_VER
-  IF (ALL(v%val .EQ. 0.0_DFP)) THEN
-    ERROR STOP "[ARG ERROR] :: get_projection_vector_obj - v is a zero vector"
-  END IF
+IF (ALL(v%val .EQ. 0.0_DFP)) THEN
+  ERROR STOP "[ARG ERROR] :: get_projection_vector_obj - v is a zero vector"
+END IF
 #endif
 
-  Ans = (DOT_PRODUCT( u, v ) / DOT_PRODUCT( v, v )) * v%val
+Ans = (DOT_PRODUCT(u, v) / DOT_PRODUCT(v, v)) * v%val
 END PROCEDURE get_projection_vector_obj
 
 !----------------------------------------------------------------------------
@@ -160,12 +162,12 @@ END PROCEDURE get_projection_vector_obj
 
 MODULE PROCEDURE getNormal_Vector
 #ifdef DEBUG_VER
-  IF (ALL(v%val .EQ. 0.0_DFP)) THEN
-    ERROR STOP "[ARG ERROR] :: getNormal_Vector - v is a zero vector"
-  END IF
+IF (ALL(v%val .EQ. 0.0_DFP)) THEN
+  ERROR STOP "[ARG ERROR] :: getNormal_Vector - v is a zero vector"
+END IF
 #endif
 
-  Ans = u%val - (DOT_PRODUCT( u, v ) / DOT_PRODUCT( v, v )) * v%val
+Ans = u%val - (DOT_PRODUCT(u, v) / DOT_PRODUCT(v, v)) * v%val
 END PROCEDURE getNormal_Vector
 
 !----------------------------------------------------------------------------
@@ -174,12 +176,12 @@ END PROCEDURE getNormal_Vector
 
 MODULE PROCEDURE get_projection_obj
 #ifdef DEBUG_VER
-  IF (ALL(v%val .EQ. 0.0_DFP)) THEN
-    ERROR STOP "[ARG ERROR] :: get_projection_obj - v is a zero vector"
-  END IF
+IF (ALL(v%val .EQ. 0.0_DFP)) THEN
+  ERROR STOP "[ARG ERROR] :: get_projection_obj - v is a zero vector"
+END IF
 #endif
 
-  Ans = DOT_PRODUCT( u, v ) / NORM2( v )
+Ans = DOT_PRODUCT(u, v) / NORM2(v)
 END PROCEDURE get_projection_obj
 
 !----------------------------------------------------------------------------

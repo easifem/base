@@ -16,22 +16,23 @@
 !
 
 !> author: Vikas Sharma, Ph. D.
-! date: 	24 Feb 2021
-! summary: 	This submodule contains the implementation of construction relted methods defined inside [[Vector3D_Method]] module.
-!
+! date: 2021-02-24
+! summary: Constructor methods of [[Vector3D_]]
 
 SUBMODULE(Vector3D_Method) Constructor
-USE BaseMethod
-IMPLICIT NONE
-CONTAINS
+USE Display_Method, ONLY: RealDisplay => Display
+USE InputUtility, ONLY: Input
 
+IMPLICIT NONE
+
+CONTAINS
 
 !----------------------------------------------------------------------------
 !                                                                     SHAPE
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE get_shape
-  Ans = 3_I4B
+Ans = 3_I4B
 END PROCEDURE get_shape
 
 !----------------------------------------------------------------------------
@@ -39,7 +40,15 @@ END PROCEDURE get_shape
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE get_size
-  Ans = 3_I4B
+#ifdef DEBUG_VER
+IF (PRESENT(Dims)) THEN
+  IF (Dims .NE. 1_I4B) THEN
+    ERROR STOP "[ARG ERROR] :: get_size - Dims must be 1"
+  END IF
+END IF
+#endif
+
+Ans = 3_I4B
 END PROCEDURE get_size
 
 !----------------------------------------------------------------------------
@@ -47,7 +56,7 @@ END PROCEDURE get_size
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Vec3D_getTotalDimension
-  ans = obj%tDimension
+ans = obj%tDimension
 END PROCEDURE Vec3D_getTotalDimension
 
 !----------------------------------------------------------------------------
@@ -55,38 +64,38 @@ END PROCEDURE Vec3D_getTotalDimension
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Vec3D_setTotalDimension
-  obj%tDimension = tDimension
+obj%tDimension = tDimension
 END PROCEDURE Vec3D_setTotalDimension
 
 !----------------------------------------------------------------------------
 !                                                                   ALLOCATE
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE allocate_data
-  obj%Val=0.0_DFP
-  CALL setTotalDimension( obj, 1_I4B )
-END PROCEDURE allocate_data
+MODULE PROCEDURE Allocate_Data
+obj%val = 0.0_DFP
+CALL setTotalDimension(obj, 1_I4B)
+END PROCEDURE Allocate_Data
 
 !----------------------------------------------------------------------------
 !                                                                 DEALLOCATE
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE deallocate_data
-  obj%Val=0.0_DFP
-  CALL setTotalDimension( obj, 1_I4B )
-END PROCEDURE deallocate_data
-
+MODULE PROCEDURE Deallocate_Data
+obj%val = 0.0_DFP
+CALL setTotalDimension(obj, 1_I4B)
+END PROCEDURE Deallocate_Data
 
 !----------------------------------------------------------------------------
 !                                                                 Initiate
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE initiate_obj_from_val
-  INTEGER(I4B) :: n
-  n = MIN(SIZE(Val), 3)
-  obj%Val(1:n) = Val(1:n)
-  obj%Val(n + 1:3) = 0.0_DFP
-  CALL setTotalDimension(obj, 1_I4B)
+INTEGER(I4B) :: n
+
+n = MIN(SIZE(Val), 3)
+obj%val(1:n) = Val(1:n)
+obj%val(n + 1:3) = 0.0_DFP
+CALL setTotalDimension(obj, 1_I4B)
 END PROCEDURE initiate_obj_from_val
 
 !----------------------------------------------------------------------------
@@ -94,8 +103,8 @@ END PROCEDURE initiate_obj_from_val
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE initiate_obj_from_obj
-  obj%Val = Anotherobj%Val
-  obj%tDimension = Anotherobj%tDimension
+obj%val = Anotherobj%val
+obj%tDimension = Anotherobj%tDimension
 END PROCEDURE initiate_obj_from_obj
 
 !----------------------------------------------------------------------------
@@ -103,7 +112,7 @@ END PROCEDURE initiate_obj_from_obj
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Constructor1
-  Ans = Val
+Ans = Val
 END PROCEDURE Constructor1
 
 !----------------------------------------------------------------------------
@@ -111,8 +120,8 @@ END PROCEDURE Constructor1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Constructor_1
-  ALLOCATE( Ans )
-  CALL Initiate(obj=Ans, Val=Val)
+ALLOCATE (Ans)
+CALL Initiate(obj=Ans, Val=Val)
 END PROCEDURE Constructor_1
 
 !----------------------------------------------------------------------------
@@ -120,8 +129,8 @@ END PROCEDURE Constructor_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Constructor_2
-  ALLOCATE( Ans )
-  CALL Initiate( obj=Ans, Anotherobj=obj )
+ALLOCATE (Ans)
+CALL Initiate(obj=Ans, Anotherobj=obj)
 END PROCEDURE Constructor_2
 
 !----------------------------------------------------------------------------
@@ -129,9 +138,10 @@ END PROCEDURE Constructor_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Display_obj
-  INTEGER( I4B ) :: i
-  i = Input(default=stdout, option=unitNo)
-  CALL Display( Val=obj%Val, msg=msg, UnitNo = i)
+INTEGER(I4B) :: i
+
+i = Input(default=stdout, option=UnitNo)
+CALL RealDisplay(val=obj%val, msg=Msg, unitNo=i)
 END PROCEDURE Display_obj
 
 END SUBMODULE Constructor

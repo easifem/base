@@ -26,8 +26,10 @@
 ! - `Vector3D_Method@Misc.F90` holds the other methods.
 
 MODULE Vector3D_Method
-USE GlobalData, ONLY: DFP, I4B, LGT, stdout
 USE BaseType, ONLY: Vector3D_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: stdout
 IMPLICIT NONE
 
 PRIVATE
@@ -77,8 +79,12 @@ PUBLIC :: Shape
 ! The result is always 3.
 !
 ! @note
-! The routine ignores `Dims`.
+! `Dims` must be 1, because `obj` has one dimension.
+! A debug build stops the program with `ERROR STOP` for another value.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: A debug build checks `Dims`
 !
 ! Examples
 !
@@ -91,7 +97,7 @@ INTERFACE
     TYPE(Vector3D_), INTENT(IN) :: obj
     !! the vector
     INTEGER(I4B), INTENT(IN), OPTIONAL :: Dims
-    !! not used
+    !! dimension, must be 1
     INTEGER(I4B) :: Ans
     !! the size, always 3
   END FUNCTION get_size
@@ -622,29 +628,31 @@ END INTERFACE
 ! date: 2021-02-24
 ! summary: Dot product of a real vector and a [[Vector3D_]]
 !
-! Returns the scalar product of `Val` and `obj`.
+! Returns the scalar product of `vec` and `obj`.
 ! The result equals that of [[dot_product_2]] with the arguments swapped.
 !
-! If `Val` has more than 3 entries, the routine reads only the first 3.
-! If `Val` has fewer than 3 entries, the missing entries count as zero.
+! If `vec` has more than 3 entries, the routine reads only the first 3.
+! If `vec` has fewer than 3 entries, the missing entries count as zero.
 !
-! This function is available through `OPERATOR(.DOT.)` only.
+! Changes:
+!   - 2026-12-11: Also available as `DOT_PRODUCT(vec, obj)`
 !
 ! Returns:
-!   Ans : REAL(DFP) - dot product of `Val` and `obj`
+!   Ans : REAL(DFP) - dot product of `vec` and `obj`
 !
 ! Examples
 !
 ! - [test 3](|base|Vector3D/examples/Dot_Product_test_3.F90)
+! - [test 5](|base|Vector3D/examples/Dot_Product_test_5.F90)
 !
 ! See also: [[dot_product_2]]
 
 INTERFACE
-  MODULE PURE FUNCTION dot_product_3(Val, obj) RESULT(Ans)
+  MODULE PURE FUNCTION dot_product_3(vec, obj) RESULT(Ans)
+    REAL(DFP), INTENT(IN) :: vec(:)
+    !! first vector, used as a 3D vector as described above
     CLASS(Vector3D_), INTENT(IN) :: obj
     !! second vector
-    REAL(DFP), INTENT(IN) :: Val(:)
-    !! first vector, used as a 3D vector as described above
     REAL(DFP) :: Ans
     !! dot product
   END FUNCTION dot_product_3
@@ -698,16 +706,22 @@ END INTERFACE
 !
 ! - Two [[Vector3D_]] objects: [[dot_product_1]].
 ! - A [[Vector3D_]] and a real vector: [[dot_product_2]].
+! - A real vector and a [[Vector3D_]]: [[dot_product_3]].
 ! - Three [[Vector3D_]] objects, the box product: [[dot_product_4]].
+!
+! Changes:
+!   - 2026-12-11: Added the form with a real vector first
 !
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Dot_Product_test_1.F90)
 ! - [test 2](|base|Vector3D/examples/Dot_Product_test_2.F90)
 ! - [test 4](|base|Vector3D/examples/Dot_Product_test_4.F90)
+! - [test 5](|base|Vector3D/examples/Dot_Product_test_5.F90)
 
 INTERFACE DOT_PRODUCT
-  MODULE PROCEDURE dot_product_1, dot_product_2, dot_product_4
+  MODULE PROCEDURE dot_product_1, dot_product_2, dot_product_3, &
+    dot_product_4
 END INTERFACE DOT_PRODUCT
 
 PUBLIC :: DOT_PRODUCT
@@ -808,32 +822,32 @@ END INTERFACE
 ! date: 2021-02-24
 ! summary: Vector product of a real vector and a [[Vector3D_]]
 !
-! Returns the cross product of `Val` and `obj` as a [[Vector3D_]].
+! Returns the cross product of `vec` and `obj` as a [[Vector3D_]].
 !
-! If `Val` has more than 3 entries, the routine reads only the first 3.
-! If `Val` has fewer than 3 entries, the missing entries count as zero.
-!
-! This function is available through `OPERATOR(.X.)` only.
+! If `vec` has more than 3 entries, the routine reads only the first 3.
+! If `vec` has fewer than 3 entries, the missing entries count as zero.
 !
 ! Changes:
 !   - 2026-12-11: Fixed the sign of the result
+!   - 2026-12-11: Also available as `Vector_Product(vec, obj)`
 !
 ! Returns:
-!   Ans : [[Vector3D_]] - vector product `Val x obj`
+!   Ans : [[Vector3D_]] - vector product `vec x obj`
 !
 ! Examples
 !
 ! - [test 3](|base|Vector3D/examples/Vector_Product_test_3.F90)
 ! - [test 5](|base|Vector3D/examples/Vector_Product_test_5.F90)
+! - [test 6](|base|Vector3D/examples/Vector_Product_test_6.F90)
 !
 ! See also: [[vector_product_2]]
 
 INTERFACE
-  MODULE PURE FUNCTION vector_product_3(Val, obj) RESULT(Ans)
+  MODULE PURE FUNCTION vector_product_3(vec, obj) RESULT(Ans)
+    REAL(DFP), INTENT(IN) :: vec(:)
+    !! first vector, used as a 3D vector as described above
     CLASS(Vector3D_), INTENT(IN) :: obj
     !! second vector
-    REAL(DFP), INTENT(IN) :: Val(:)
-    !! first vector, used as a 3D vector as described above
     TYPE(Vector3D_) :: Ans
     !! vector product
   END FUNCTION vector_product_3
@@ -886,27 +900,31 @@ END INTERFACE
 ! summary: Generic vector product for [[Vector3D_]]
 !
 ! Computes a cross product or a vector triple product.
-! It has three forms.
+! It has four forms.
 !
 ! 1. `Vector_Product(obj1, obj2)` with two [[Vector3D_]] objects
 ! 2. `Vector_Product(obj, Val)` with a [[Vector3D_]] and a real vector
-! 3. `Vector_Product(u, v, w)` with three [[Vector3D_]] objects
+! 3. `Vector_Product(vec, obj)` with a real vector and a [[Vector3D_]]
+! 4. `Vector_Product(u, v, w)` with three [[Vector3D_]] objects
 !
 ! The result is a [[Vector3D_]] in every form.
-! The form with a real vector first is available through `OPERATOR(.X.)`
-! only.
+!
+! Changes:
+!   - 2026-12-11: Added the form with a real vector first
 !
 ! Examples
 !
 ! - [test 1](|base|Vector3D/examples/Vector_Product_test_1.F90)
 ! - [test 2](|base|Vector3D/examples/Vector_Product_test_2.F90)
 ! - [test 4](|base|Vector3D/examples/Vector_Product_test_4.F90)
+! - [test 6](|base|Vector3D/examples/Vector_Product_test_6.F90)
 !
 ! See also: [[vector_product_1]], [[vector_product_2]],
-! [[vector_product_4]]
+! [[vector_product_3]], [[vector_product_4]]
 
 INTERFACE Vector_Product
-  MODULE PROCEDURE vector_product_1, vector_product_2, vector_product_4
+  MODULE PROCEDURE vector_product_1, vector_product_2, vector_product_3, &
+    vector_product_4
 END INTERFACE Vector_Product
 
 PUBLIC :: Vector_Product
