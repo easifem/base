@@ -112,27 +112,19 @@ END PROCEDURE Diag_7
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Diag_8
-INTEGER(I4B) :: n, m, ii
-n = SIZE(mat, 1)
-IF (diagNo .EQ. 0) THEN
+INTEGER(I4B) :: m, ii
+! number of entries on the diagonal, mat can be rectangular
+m = DiagSize(SIZE(mat, 1), SIZE(mat, 2), diagNo)
+CALL Reallocate(ans, m)
 
-  CALL Reallocate(ans, n)
-  DO CONCURRENT(ii=1:n)
-    ans(ii) = mat(ii, ii)
-  END DO
+IF (diagNo .GE. 0) THEN
 
-ELSE IF (diagNo .GT. 0) THEN
-
-  m = n - diagNo
-  CALL Reallocate(ans, m)
   DO CONCURRENT(ii=1:m)
     ans(ii) = mat(ii, ii + diagNo)
   END DO
 
 ELSE
 
-  m = n + diagNo
-  CALL Reallocate(ans, m)
   DO CONCURRENT(ii=1:m)
     ans(ii) = mat(ii - diagNo, ii)
   END DO

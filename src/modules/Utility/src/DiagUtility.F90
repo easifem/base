@@ -24,12 +24,12 @@
 ! and the indices of a diagonal.
 !
 ! - `Diag` makes a diagonal matrix from a vector.
-!   It also extracts one diagonal of a square matrix.
-! - `SetDiag` sets one diagonal of a square matrix.
+!   It also extracts one diagonal of a matrix.
+! - `SetDiag` sets one diagonal of a matrix.
 ! - `DiagSize` returns the number of entries on a diagonal.
 ! - `DiagIndx` returns the row and column indices of a diagonal.
 ! - `TriDiag` makes a tridiagonal matrix from three vectors.
-! - `SetTriDiag` sets the three main diagonals of a square matrix.
+! - `SetTriDiag` sets the three main diagonals of a matrix.
 !
 ! A diagonal has an integer number `diagNo`. It equals the column index
 ! minus the row index of the entries on that diagonal.
@@ -181,25 +181,24 @@ END INTERFACE Diag
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-12-11
-! summary: Get the diagNo-th diagonal of a square matrix.
+! summary: Get the diagNo-th diagonal of a matrix.
 !
-! Returns one diagonal of the square matrix `mat` as a vector.
+! Returns one diagonal of the matrix `mat` as a vector.
+! The matrix can be square or rectangular.
 ! The argument `diagNo` selects the diagonal.
 !
 ! - `diagNo = 0` gives the main diagonal.
 ! - `diagNo > 0` gives a super-diagonal.
 ! - `diagNo < 0` gives a sub-diagonal.
 !
-! Let `n = SIZE(mat, 1)`. The function allocates `ans` with
-! `n - ABS(diagNo)` entries. If `ABS(diagNo)` is at least `n`, `ans` is
-! empty.
+! The size of `ans` is `DiagSize(SIZE(mat, 1), SIZE(mat, 2), diagNo)`.
+! If the diagonal lies outside the matrix, `ans` is empty.
 !
-! @note
-! `mat` must be square. The routine uses only `SIZE(mat, 1)`.
-! @endnote
+! Changes:
+!   - 2026-12-12: added support for rectangular matrices
 !
 ! Returns:
-!   ans : REAL(DFP), ALLOCATABLE, size n - ABS(diagNo)
+!   ans : REAL(DFP), ALLOCATABLE, entries of the diagonal
 !
 ! Formula:
 !   $$ ans_i = \begin{cases}
@@ -207,7 +206,7 @@ END INTERFACE Diag
 !   A_{i-k,i} & k < 0
 !   \end{cases} $$
 !
-!   for $1 \le i \le n - |k|$, where $k$ = `diagNo`.
+!   for $1 \le i \le \mathrm{SIZE}(ans)$, where $k$ = `diagNo`.
 !
 ! Examples
 !
@@ -215,13 +214,15 @@ END INTERFACE Diag
 !   every diagonal of a 5 x 5 matrix
 ! - [test 5](|base|Utility/examples/Diag_test_5.F90)
 !   diagonals outside the matrix
+! - [test 6](|base|Utility/examples/Diag_test_6.F90)
+!   rectangular matrices
 !
-! See also: [[SetDiag]]
+! See also: [[SetDiag]], [[DiagSize]]
 
 INTERFACE Diag
   MODULE PURE FUNCTION Diag_8(mat, diagNo) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(:, :)
-    !! square matrix of shape `(n, n)`
+    !! square or rectangular matrix
     INTEGER(I4B), INTENT(IN) :: diagNo
     !! diagonal number
     REAL(DFP), ALLOCATABLE :: ans(:)
@@ -235,9 +236,10 @@ END INTERFACE Diag
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-12-11
-! summary: Set the diagNo-th diagonal of a square matrix.
+! summary: Set the diagNo-th diagonal of a matrix.
 !
-! Sets one diagonal of the square matrix `mat` from the vector `d`.
+! Sets one diagonal of the matrix `mat` from the vector `d`.
+! The matrix can be square or rectangular.
 ! The argument `diagNo` selects the diagonal.
 ! Other entries of `mat` keep their values.
 !
@@ -248,22 +250,25 @@ END INTERFACE Diag
 ! The vector `d` has kind `Int8`, `Int16`, `Int32`, `Int64`, `Real32` or
 ! `Real64`.
 !
-! Let `n = SIZE(mat, 1)`. The diagonal has `n - ABS(diagNo)` entries.
+! Let `n = DiagSize(SIZE(mat, 1), SIZE(mat, 2), diagNo)`.
+! The diagonal has `n` entries.
 !
 ! - If `SIZE(d) = 1`, every entry of the diagonal gets the value `d(1)`.
 ! - Otherwise entry `i` of the diagonal gets the value `d(i)`.
-! - If `ABS(diagNo)` is at least `n`, `mat` does not change.
+! - If the diagonal lies outside the matrix, `mat` does not change.
 !
 ! @note
-! The routine does not check sizes. `SIZE(d)` must be 1 or at least
-! `n - ABS(diagNo)`.
+! The routine does not check sizes. `SIZE(d)` must be 1 or at least `n`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: added support for rectangular matrices
 !
 ! Formula:
 !   $$ A_{i,i+k} = d_i \; (k \ge 0), \qquad
 !   A_{i-k,i} = d_i \; (k < 0) $$
 !
-!   for $1 \le i \le n - |k|$, where $k$ = `diagNo`.
+!   for $1 \le i \le n$, where $k$ = `diagNo`.
 !   If `SIZE(d) = 1`, use $d_1$ in place of $d_i$.
 !
 ! Examples
@@ -274,55 +279,57 @@ END INTERFACE Diag
 !   with a vector of size 1
 ! - [test 3](|base|Utility/examples/SetDiag_test_3.F90)
 !   with `INTEGER(I4B)` vectors and longer vectors
+! - [test 4](|base|Utility/examples/SetDiag_test_4.F90)
+!   rectangular matrices
 !
-! See also: [[Diag]], [[SetTriDiag]]
+! See also: [[Diag]], [[DiagSize]], [[SetTriDiag]]
 
 INTERFACE SetDiag
   MODULE PURE SUBROUTINE SetDiag1(mat, d, diagNo)
     REAL(DFP), INTENT(INOUT) :: mat(:, :)
-    !! square matrix of shape `(n, n)`
+    !! square or rectangular matrix
     INTEGER(INT8), INTENT(IN) :: d(:)
-    !! values of the diagonal, size 1 or at least `n - ABS(diagNo)`
+    !! values of the diagonal, size 1 or at least its length
     INTEGER(I4B), INTENT(IN) :: diagNo
     !! diagonal number
   END SUBROUTINE SetDiag1
   MODULE PURE SUBROUTINE SetDiag2(mat, d, diagNo)
     REAL(DFP), INTENT(INOUT) :: mat(:, :)
-    !! square matrix of shape `(n, n)`
+    !! square or rectangular matrix
     INTEGER(INT16), INTENT(IN) :: d(:)
-    !! values of the diagonal, size 1 or at least `n - ABS(diagNo)`
+    !! values of the diagonal, size 1 or at least its length
     INTEGER(I4B), INTENT(IN) :: diagNo
     !! diagonal number
   END SUBROUTINE SetDiag2
   MODULE PURE SUBROUTINE SetDiag3(mat, d, diagNo)
     REAL(DFP), INTENT(INOUT) :: mat(:, :)
-    !! square matrix of shape `(n, n)`
+    !! square or rectangular matrix
     INTEGER(INT32), INTENT(IN) :: d(:)
-    !! values of the diagonal, size 1 or at least `n - ABS(diagNo)`
+    !! values of the diagonal, size 1 or at least its length
     INTEGER(I4B), INTENT(IN) :: diagNo
     !! diagonal number
   END SUBROUTINE SetDiag3
   MODULE PURE SUBROUTINE SetDiag4(mat, d, diagNo)
     REAL(DFP), INTENT(INOUT) :: mat(:, :)
-    !! square matrix of shape `(n, n)`
+    !! square or rectangular matrix
     INTEGER(INT64), INTENT(IN) :: d(:)
-    !! values of the diagonal, size 1 or at least `n - ABS(diagNo)`
+    !! values of the diagonal, size 1 or at least its length
     INTEGER(I4B), INTENT(IN) :: diagNo
     !! diagonal number
   END SUBROUTINE SetDiag4
   MODULE PURE SUBROUTINE SetDiag5(mat, d, diagNo)
     REAL(DFP), INTENT(INOUT) :: mat(:, :)
-    !! square matrix of shape `(n, n)`
+    !! square or rectangular matrix
     REAL(REAL32), INTENT(IN) :: d(:)
-    !! values of the diagonal, size 1 or at least `n - ABS(diagNo)`
+    !! values of the diagonal, size 1 or at least its length
     INTEGER(I4B), INTENT(IN) :: diagNo
     !! diagonal number
   END SUBROUTINE SetDiag5
   MODULE PURE SUBROUTINE SetDiag6(mat, d, diagNo)
     REAL(DFP), INTENT(INOUT) :: mat(:, :)
-    !! square matrix of shape `(n, n)`
+    !! square or rectangular matrix
     REAL(REAL64), INTENT(IN) :: d(:)
-    !! values of the diagonal, size 1 or at least `n - ABS(diagNo)`
+    !! values of the diagonal, size 1 or at least its length
     INTEGER(I4B), INTENT(IN) :: diagNo
     !! diagonal number
   END SUBROUTINE SetDiag6
@@ -479,7 +486,8 @@ END INTERFACE DiagIndx
 ! summary: Set the three diagonals of a tridiagonal matrix.
 !
 ! Sets the main diagonal and the first super- and sub-diagonals of the
-! square matrix `mat`. Other entries of `mat` keep their values.
+! matrix `mat`. Other entries of `mat` keep their values.
+! The matrix can be square or rectangular.
 !
 ! - `d` is the main diagonal.
 ! - `da` is the super-diagonal. The letter a stands for above.
@@ -488,13 +496,17 @@ END INTERFACE DiagIndx
 ! The three vectors have the same kind. It is `Int8`, `Int16`, `Int32`,
 ! `Int64`, `Real32` or `Real64`.
 !
-! Let `n = SIZE(mat, 1)`. A vector of size 1 sets its whole diagonal to
-! that value. Any other vector needs at least `n` entries for `d`, and
-! at least `n - 1` entries for `da` and `db`.
+! A vector of size 1 sets its whole diagonal to that value. Any other
+! vector needs at least as many entries as its diagonal. `DiagSize` gives
+! that number. It is `n` for `d` and `n - 1` for `da` and `db`, if `mat`
+! has shape `(n, n)`.
 !
 ! @warning
 ! The routine does not check sizes. Wrong sizes can read out of bounds.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: added support for rectangular matrices
 !
 ! Formula:
 !   $$ A_{ii} = d_i, \quad A_{i,i+1} = da_i, \quad A_{i+1,i} = db_i $$
@@ -507,8 +519,10 @@ END INTERFACE DiagIndx
 !   with vectors of size 1
 ! - [test 3](|base|Utility/examples/SetTriDiag_test_3.F90)
 !   with `INTEGER(I4B)` vectors and longer vectors
+! - [test 4](|base|Utility/examples/SetTriDiag_test_4.F90)
+!   rectangular matrices
 !
-! See also: [[SetDiag]], [[Tridiag]]
+! See also: [[SetDiag]], [[DiagSize]], [[Tridiag]]
 
 INTERFACE SetTriDiag
   MODULE PURE SUBROUTINE SetTriDiag1(mat, d, da, db)

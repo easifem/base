@@ -15,21 +15,25 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
-INTEGER(I4B) :: m, n, ii
+INTEGER(I4B) :: m, nrow, ncol, ii
 !!
-n = SIZE(mat, 1)
+nrow = SIZE(mat, 1)
+ncol = SIZE(mat, 2)
+!!
+! mat can be rectangular: each diagonal has its own size
+m = DiagSize(nrow, ncol, 0_I4B)
 !!
 IF (SIZE(d) .EQ. 1) THEN
-  DO CONCURRENT(ii=1:n)
+  DO CONCURRENT(ii=1:m)
     mat(ii, ii) = REAL(d(1), kind=DFP)
   END DO
 ELSE
-  DO CONCURRENT(ii=1:n)
+  DO CONCURRENT(ii=1:m)
     mat(ii, ii) = REAL(d(ii), kind=DFP)
   END DO
 END IF
 !!
-m = n - 1
+m = DiagSize(nrow, ncol, 1_I4B)
 !!
 IF (SIZE(da) .EQ. 1) THEN
   DO CONCURRENT(ii=1:m)
@@ -41,7 +45,7 @@ ELSE
   END DO
 END IF
 !!
-m = n - 1
+m = DiagSize(nrow, ncol, -1_I4B)
 !!
 IF (SIZE(db) .EQ. 1) THEN
   DO CONCURRENT(ii=1:m)
