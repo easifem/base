@@ -47,7 +47,13 @@ USE HexahedronInterpolationUtility, ONLY: QuadraturePoint_Hexahedron_, &
 
 USE BaseType, ONLY: elem => TypeElemNameOpt
 
+USE StringUtility, ONLY: UpperCase
+
 IMPLICIT NONE
+
+REAL(DFP), PARAMETER :: xijUnitLine(1, 2) = &
+                        RESHAPE([0.0_DFP, 1.0_DFP], [1, 2])
+!! nodal coordinates of the unit line [0, 1]
 
 CONTAINS
 
@@ -348,10 +354,20 @@ CASE (elem%line)
   nipsx(1) = QuadratureNumber_Line(order=p, quadtype=quadratureType1)
   ncol = nipsx(1)
   CALL Reallocate(obj%points, nrow, ncol)
-  CALL QuadraturePoint_Line_(nips=nipsx, quadType=quadratureType1, &
-                             layout="INCREASING", xij=xij, alpha=alpha1, &
-                             beta=beta1, lambda=lambda1, ans=obj%points, &
-                             nrow=nrow, ncol=ncol)
+
+  ! QuadraturePoint_Line_ has no domainName, without xij it uses [-1, 1]
+  isok = .NOT. PRESENT(xij) .AND. UpperCase(domainName(1:1)) .EQ. "U"
+  IF (isok) THEN
+    CALL QuadraturePoint_Line_(nips=nipsx, quadType=quadratureType1, &
+                               layout="INCREASING", xij=xijUnitLine, &
+                               alpha=alpha1, beta=beta1, lambda=lambda1, &
+                               ans=obj%points, nrow=nrow, ncol=ncol)
+  ELSE
+    CALL QuadraturePoint_Line_(nips=nipsx, quadType=quadratureType1, &
+                               layout="INCREASING", xij=xij, alpha=alpha1, &
+                               beta=beta1, lambda=lambda1, ans=obj%points, &
+                               nrow=nrow, ncol=ncol)
+  END IF
 
 CASE (elem%triangle)
 
@@ -469,15 +485,20 @@ CASE (elem%line)
 
   ncol = nipsx(1)
   CALL Reallocate(obj%points, nrow, ncol)
-  CALL QuadraturePoint_Line_(nips=nipsx, quadType=quadratureType1, &
-                             layout="INCREASING", &
-                             xij=xij, &
-                             alpha=alpha1, &
-                             beta=beta1, &
-                             lambda=lambda1, &
-                             ans=obj%points, &
-                             nrow=nrow, &
-                             ncol=ncol)
+
+  ! QuadraturePoint_Line_ has no domainName, without xij it uses [-1, 1]
+  isok = .NOT. PRESENT(xij) .AND. UpperCase(domainName(1:1)) .EQ. "U"
+  IF (isok) THEN
+    CALL QuadraturePoint_Line_(nips=nipsx, quadType=quadratureType1, &
+                               layout="INCREASING", xij=xijUnitLine, &
+                               alpha=alpha1, beta=beta1, lambda=lambda1, &
+                               ans=obj%points, nrow=nrow, ncol=ncol)
+  ELSE
+    CALL QuadraturePoint_Line_(nips=nipsx, quadType=quadratureType1, &
+                               layout="INCREASING", xij=xij, alpha=alpha1, &
+                               beta=beta1, lambda=lambda1, ans=obj%points, &
+                               nrow=nrow, ncol=ncol)
+  END IF
 
 CASE (elem%triangle)
 

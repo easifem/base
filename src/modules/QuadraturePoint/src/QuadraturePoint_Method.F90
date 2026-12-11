@@ -608,6 +608,8 @@ END INTERFACE Initiate
 !
 ! - [test 2](|base|QuadraturePoint/examples/Initiate_test_2.F90)
 !   line, triangle, quadrangle and hexahedron
+! - [test 6](|base|QuadraturePoint/examples/Initiate_test_6.F90)
+!   unit and biunit line
 !
 ! See also: [[obj_Initiate5]], [[obj_Initiate10]], [[obj_Initiate11]]
 
@@ -661,6 +663,8 @@ END INTERFACE Initiate
 !
 ! - [test 2](|base|QuadraturePoint/examples/Initiate_test_2.F90)
 !   quadrangle with `nips`
+! - [test 6](|base|QuadraturePoint/examples/Initiate_test_6.F90)
+!   unit and biunit line
 !
 ! See also: [[obj_Initiate9]], [[obj_Initiate12]]
 
@@ -714,6 +718,9 @@ END INTERFACE Initiate
 ! 2. Quadrangle uses `p`, `q` and the types 1 and 2.
 ! 3. Hexahedron uses all three directions.
 !
+! For a line, `domainName` matters only when `xij` is absent.
+! The points are then on [0, 1] for `"UNIT"` and on [-1, 1] otherwise.
+!
 ! The array `obj%points` gets `MAX(SIZE(xij, 1), nsd) + 1` rows, where
 ! `nsd` is the dimension of the element. If `xij` is absent, it gets
 ! `nsd + 1` rows. The number of columns is the total number of points.
@@ -724,6 +731,9 @@ END INTERFACE Initiate
 ! hexahedron. For other topologies a build with `DEBUG_VER` stops with an
 ! error message.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: A line now respects `domainName`
 !
 ! Examples
 !
@@ -792,6 +802,9 @@ END INTERFACE Initiate
 ! 2. Quadrangle uses `nipsx`, `nipsy` and the types 1 and 2.
 ! 3. Hexahedron uses all three directions.
 !
+! For a line, `domainName` matters only when `xij` is absent.
+! The points are then on [0, 1] for `"UNIT"` and on [-1, 1] otherwise.
+!
 ! The array `obj%points` gets `MAX(SIZE(xij, 1), nsd) + 1` rows, where
 ! `nsd` is the dimension of the element. If `xij` is absent, it gets
 ! `nsd + 1` rows. The number of columns is the total number of points.
@@ -802,6 +815,9 @@ END INTERFACE Initiate
 ! hexahedron. For other topologies a build with `DEBUG_VER` stops with an
 ! error message.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: A line now respects `domainName`
 !
 ! Examples
 !
