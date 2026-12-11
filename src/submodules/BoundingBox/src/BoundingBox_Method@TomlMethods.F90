@@ -38,10 +38,10 @@ MODULE PROCEDURE toml_get_bbox_r0
 REAL(DFP) :: lim(6)
 lim = 0.0
 CALL toml_get(table, "xmin", lim(1), origin=origin, stat=stat)
-CALL toml_get(table, "ymin", lim(2), origin=origin, stat=stat)
-CALL toml_get(table, "zmin", lim(3), origin=origin, stat=stat)
-CALL toml_get(table, "xmax", lim(4), origin=origin, stat=stat)
-CALL toml_get(table, "ymax", lim(5), origin=origin, stat=stat)
+CALL toml_get(table, "xmax", lim(2), origin=origin, stat=stat)
+CALL toml_get(table, "ymin", lim(3), origin=origin, stat=stat)
+CALL toml_get(table, "ymax", lim(4), origin=origin, stat=stat)
+CALL toml_get(table, "zmin", lim(5), origin=origin, stat=stat)
 CALL toml_get(table, "zmax", lim(6), origin=origin, stat=stat)
 CALL Initiate(obj=VALUE, nsd=3_I4B, lim=lim)
 END PROCEDURE toml_get_bbox_r0

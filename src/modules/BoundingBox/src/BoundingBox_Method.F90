@@ -1310,6 +1310,7 @@ END INTERFACE GetRadiusSqr
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/GetValue_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/GetValue_test_2.F90)
 !
 ! See also: [[GetValue]]
 
@@ -1360,6 +1361,7 @@ END INTERFACE GetValue
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/GetValue_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/GetValue_test_2.F90)
 !
 ! See also: [[GetValue]]
 
