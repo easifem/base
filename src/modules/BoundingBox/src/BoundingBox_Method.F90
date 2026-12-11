@@ -803,9 +803,12 @@ END INTERFACE
 ! date: 2021-02-23
 ! summary: Checks if two boxes overlap in the x direction
 !
-! Returns `.TRUE.` if the Xmin or the Xmax of `obj2` lies in the
-! closed interval from Xmin to Xmax of `obj`.
+! Returns `.TRUE.` if the x ranges of the two boxes share a point.
+! The order of the boxes does not matter.
 ! Boxes that only touch at an end point count as overlapping.
+!
+! Changes:
+!   - 2026-12-11: Detects that `obj2` contains `obj`
 !
 ! Returns:
 !   Ans : LOGICAL(LGT) - `.TRUE.` if the boxes overlap in x
@@ -813,6 +816,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/isIntersect_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/isIntersect_test_2.F90)
 !
 ! See also: [[isIntersectInY]], [[isIntersectInZ]], [[is_intersect]]
 
@@ -833,9 +837,12 @@ END INTERFACE isIntersectInX
 ! date: 2021-02-23
 ! summary: Checks if two boxes overlap in the y direction
 !
-! Returns `.TRUE.` if the Ymin or the Ymax of `obj2` lies in the
-! closed interval from Ymin to Ymax of `obj`.
+! Returns `.TRUE.` if the y ranges of the two boxes share a point.
+! The order of the boxes does not matter.
 ! Boxes that only touch at an end point count as overlapping.
+!
+! Changes:
+!   - 2026-12-11: Detects that `obj2` contains `obj`
 !
 ! Returns:
 !   Ans : LOGICAL(LGT) - `.TRUE.` if the boxes overlap in y
@@ -843,6 +850,7 @@ END INTERFACE isIntersectInX
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/isIntersect_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/isIntersect_test_2.F90)
 !
 ! See also: [[isIntersectInX]], [[isIntersectInZ]], [[is_intersect]]
 
@@ -863,9 +871,12 @@ END INTERFACE isIntersectInY
 ! date: 2021-02-23
 ! summary: Checks if two boxes overlap in the z direction
 !
-! Returns `.TRUE.` if the Zmin or the Zmax of `obj2` lies in the
-! closed interval from Zmin to Zmax of `obj`.
+! Returns `.TRUE.` if the z ranges of the two boxes share a point.
+! The order of the boxes does not matter.
 ! Boxes that only touch at an end point count as overlapping.
+!
+! Changes:
+!   - 2026-12-11: Detects that `obj2` contains `obj`
 !
 ! Returns:
 !   Ans : LOGICAL(LGT) - `.TRUE.` if the boxes overlap in z
@@ -873,6 +884,7 @@ END INTERFACE isIntersectInY
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/isIntersect_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/isIntersect_test_2.F90)
 !
 ! See also: [[isIntersectInX]], [[isIntersectInY]], [[is_intersect]]
 
@@ -899,12 +911,16 @@ END INTERFACE isIntersectInZ
 ! The function always checks all three directions, whatever the value
 ! of `nsd`. For 2D boxes the z limits are both 0, so the z check passes.
 !
+! Changes:
+!   - 2026-12-11: Detects that `obj2` contains `obj`
+!
 ! Returns:
 !   Ans : LOGICAL(LGT) - `.TRUE.` if the boxes intersect
 !
 ! Examples
 !
 ! - [test 1](|base|BoundingBox/examples/isIntersect_test_1.F90)
+! - [test 2](|base|BoundingBox/examples/isIntersect_test_2.F90)
 !
 ! See also: [[isIntersectInX]], [[isIntersectInY]], [[isIntersectInZ]]
 

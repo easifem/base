@@ -74,21 +74,12 @@ END PROCEDURE getZmax
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE is_intersect_in_X
-! Define internal variables
 REAL(DFP) :: min1, max1, min2, max2
-LOGICAL(LGT) :: Left, Right
 
 min1 = .Xmin.obj; max1 = .Xmax.obj
 min2 = .Xmin.obj2; max2 = .Xmax.obj2
 
-Right = (min2 .GE. min1) .AND. (min2 .LE. max1)
-Left = (max2 .GE. min1) .AND. (max2 .LE. max1)
-
-IF (Left .OR. Right) THEN
-  ans = .TRUE.
-ELSE
-  ans = .FALSE.
-END IF
+ans = (min2 .LE. max1) .AND. (max2 .GE. min1)
 END PROCEDURE is_intersect_in_X
 
 !----------------------------------------------------------------------------
@@ -96,21 +87,12 @@ END PROCEDURE is_intersect_in_X
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE is_intersect_in_Y
-! Define internal variables
 REAL(DFP) :: min1, max1, min2, max2
-LOGICAL(LGT) :: Left, Right
 
 min1 = .Ymin.obj; max1 = .Ymax.obj
 min2 = .Ymin.obj2; max2 = .Ymax.obj2
 
-Right = (min2 .GE. min1) .AND. (min2 .LE. max1)
-Left = (max2 .GE. min1) .AND. (max2 .LE. max1)
-
-IF (Left .OR. Right) THEN
-  ans = .TRUE.
-ELSE
-  ans = .FALSE.
-END IF
+ans = (min2 .LE. max1) .AND. (max2 .GE. min1)
 END PROCEDURE is_intersect_in_Y
 
 !----------------------------------------------------------------------------
@@ -118,21 +100,12 @@ END PROCEDURE is_intersect_in_Y
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE is_intersect_in_Z
-! Define internal variables
 REAL(DFP) :: min1, max1, min2, max2
-LOGICAL(LGT) :: Left, Right
 
 min1 = .Zmin.obj; max1 = .Zmax.obj
 min2 = .Zmin.obj2; max2 = .Zmax.obj2
 
-Right = (min2 .GE. min1) .AND. (min2 .LE. max1)
-Left = (max2 .GE. min1) .AND. (max2 .LE. max1)
-
-IF (Left .OR. Right) THEN
-  ans = .TRUE.
-ELSE
-  ans = .FALSE.
-END IF
+ans = (min2 .LE. max1) .AND. (max2 .GE. min1)
 END PROCEDURE is_intersect_in_Z
 
 !----------------------------------------------------------------------------
