@@ -124,7 +124,7 @@ END PROCEDURE is_intersect
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE bbox_isEmpty
-ans = ANY(obj%l .LT. zero) .OR. ALL(obj%l .LE. zero)
+ans = ANY(obj%l .LT. -zero) .OR. ALL(obj%l .LE. zero)
 END PROCEDURE bbox_isEmpty
 
 !----------------------------------------------------------------------------
