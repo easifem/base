@@ -1,6 +1,6 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-26
-! summary: NormType_ToString(name, isUpper)
+! summary: NormType_ToString(code, isUpper)
 
 PROGRAM main
 USE BaseType, ONLY: math => TypeMathOpt

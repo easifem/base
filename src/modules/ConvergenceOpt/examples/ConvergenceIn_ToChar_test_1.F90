@@ -1,6 +1,6 @@
 !> author: Shion Shimizu
 ! date: 2026-11-17
-! summary: ConvergenceIn_ToChar(name, isUpper)
+! summary: ConvergenceIn_ToChar(code, isUpper)
 
 PROGRAM main
 USE BaseType, ONLY: TypeConvergenceOpt
