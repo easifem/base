@@ -23,8 +23,10 @@
 ! It also gives the measure, quality and node count of that element.
 
 MODULE ReferencePoint_Method
-USE BaseType
-USE GlobalData
+USE BaseType, ONLY: ReferenceElement_
+USE BaseType, ONLY: ReferencePoint_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: Initiate
@@ -46,17 +48,22 @@ PUBLIC :: TotalNodesInElement_Point
 !
 ! This routine sets up `obj` as a [[ReferencePoint_]] element.
 ! The element has one node and order 0.
+! The routine sets every component, so you can use `obj` again.
+! The domain name is `"GENERAL"`.
+! The interpolation point type is `Equidistance`.
 !
 ! The node coordinate is `XiJ`.
 ! If `XiJ` is absent, the coordinate is zero.
 !
 ! @note
 ! `XiJ` must have shape `[3, 1]`, that is, the x, y and z coordinates.
+! A debug build stops with an error for any other shape.
 ! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|Point/examples/Initiate_test_1.F90)
+! - [test 2](|base|Point/examples/Initiate_test_2.F90)
 !
 ! See also: [[ReferencePoint]], [[ReferencePoint_Pointer]]
 
@@ -87,6 +94,7 @@ END INTERFACE Initiate
 !
 ! @note
 ! `XiJ` must have shape `[3, 1]`, that is, the x, y and z coordinates.
+! A debug build stops with an error for any other shape.
 ! @endnote
 !
 ! Examples
@@ -122,6 +130,7 @@ END INTERFACE ReferencePoint
 !
 ! @note
 ! `XiJ` must have shape `[3, 1]`, that is, the x, y and z coordinates.
+! A debug build stops with an error for any other shape.
 ! @endnote
 !
 ! Examples
@@ -218,7 +227,7 @@ END INTERFACE
 ! - [test 1](|base|Point/examples/Quality_Point_test_1.F90)
 
 INTERFACE Quality_Point
-  MODULE FUNCTION Point_Quality(refelem, xij, measure) RESULT(Ans)
+  MODULE PURE FUNCTION Point_Quality(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferencePoint_), INTENT(IN) :: refelem
     !! The point element; not used
     REAL(DFP), INTENT(IN) :: xij(:, :)

@@ -20,8 +20,12 @@
 ! summary:         This submodule contains methods for [[ReferencePoint_]]
 
 SUBMODULE(ReferencePoint_Method) Methods
-USE ReallocateUtility
-USE ReferenceElement_Method
+USE GlobalData, ONLY: Equidistance
+USE GlobalData, ONLY: Point
+USE GlobalData, ONLY: Point1
+USE ReallocateUtility, ONLY: Reallocate
+USE ReferenceElement_Method, ONLY: RefElemInitiate => Initiate
+USE ReferenceElement_Method, ONLY: ReferenceTopology
 IMPLICIT NONE
 CONTAINS
 
@@ -30,10 +34,21 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE refPoint_Initiate
+#ifdef DEBUG_VER
+IF (PRESENT(XiJ)) THEN
+  IF (ANY(SHAPE(XiJ) .NE. [3, 1])) THEN
+    ERROR STOP "ReferencePoint_Method@Methods.F90:refPoint_Initiate: "// &
+      "shape of XiJ should be [3, 1]"
+  END IF
+END IF
+#endif
+
 CALL Reallocate(obj%XiJ, 3, 1)
 IF (PRESENT(XiJ)) THEN
   obj%XiJ = XiJ
 END IF
+obj%domainName = "GENERAL"
+obj%interpolationPointType = Equidistance
 obj%EntityCounts = [1, 0, 0, 0]
 obj%XiDimension = 0
 obj%Order = 0
@@ -67,7 +82,7 @@ END PROCEDURE refPoint_Constructor_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HighOrderElement_Point
-CALL Initiate(obj=obj, anotherobj=refelem)
+CALL RefElemInitiate(obj=obj, anotherobj=refelem)
 END PROCEDURE HighOrderElement_Point
 
 !----------------------------------------------------------------------------
