@@ -18,15 +18,14 @@
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_8a(ans, test, trial, c, term1, term2, opt)
+PURE SUBROUTINE STCM_8a(ans, test, trial, c, opt)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
   TYPE(FEVariable_), INTENT(IN) :: c
-  INTEGER( I4B ), INTENT( IN ) :: term1
-  INTEGER( I4B ), INTENT( IN ) :: term2
-  INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
   !! vector fe variable
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+  !! ncopy
   !! term1 = del_t
   !! term2 = del_x, del_y, del_z
   !! projecton = trial
@@ -67,15 +66,14 @@ END SUBROUTINE STCM_8a
 !                                                           ConvectiveMatrix
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_8b(ans, test, trial, c, term1, term2, opt)
+PURE SUBROUTINE STCM_8b(ans, test, trial, c, opt)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
   TYPE(FEVariable_), INTENT(IN) :: c
-  INTEGER( I4B ), INTENT( IN ) :: term1
-  INTEGER( I4B ), INTENT( IN ) :: term2
-  INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
   !! vector fe variable
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+  !! ncopy
   !! term1 = del_x, del_y, del_z
   !! term2 = del_t
   !! projecton = test

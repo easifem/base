@@ -366,8 +366,8 @@ CASE (DEL_X, DEL_Y, DEL_Z)
       !! term2 = dt
       !! c = vector
       !!
-    CALL STCM_8b(ans=ans, test=test, trial=trial, c=c, term1=term1, &
-      & term2=term2, opt=opt)
+    CALL STCM_8b(ans=ans, test=test, trial=trial, c=c, &
+      & opt=opt)
       !!
   CASE (DEL_x, DEL_y, DEL_z)
       !!
@@ -415,8 +415,8 @@ CASE (DEL_X_ALL)
       !! term1 = del_x_all
       !! term2 = del_t
       !!
-    CALL STCM_8b(ans=ans, test=test, trial=trial, term1=term1, &
-      & term2=term2, c=c, opt=opt)
+    CALL STCM_8b(ans=ans, test=test, trial=trial, c=c, &
+      & opt=opt)
       !!
   CASE (DEL_X, DEL_Y, DEL_Z)
       !!
@@ -457,8 +457,8 @@ CASE (DEL_t)
     !!
   SELECT CASE (term2)
   CASE (DEL_X, DEL_Y, DEL_Z, DEL_X_ALL)
-    CALL STCM_8a(ans=ans, test=test, trial=trial, c=c, term1=term1, &
-      & term2=term2, opt=opt)
+    CALL STCM_8a(ans=ans, test=test, trial=trial, c=c, &
+      & opt=opt)
   CASE DEFAULT
     CALL UnsupportedTermPair("Mat4_STConvectiveMatrix_3")
   END SELECT
@@ -493,7 +493,7 @@ CASE (DEL_NONE)
   SELECT CASE (term2)
   CASE (DEL_X, DEL_Y, DEL_Z, DEL_X_ALL)
     CALL STCM_9a(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, rho=c1, c=c2, opt=opt)
+      & rho=c1, c=c2, opt=opt)
   CASE DEFAULT
     CALL UnsupportedTermPair("Mat4_STConvectiveMatrix_4")
   END SELECT
@@ -511,7 +511,7 @@ CASE (DEL_X, DEL_Y, DEL_Z)
     !! term2 = del_none
     !!
     CALL STCM_9b(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, rho=c1, c=c2, opt=opt)
+      & rho=c1, c=c2, opt=opt)
     !!
   CASE (DEL_t)
     !!
@@ -519,7 +519,7 @@ CASE (DEL_X, DEL_Y, DEL_Z)
     !! term2 = del_t
     !!
     CALL STCM_12b(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, rho=c1, c=c2, opt=opt)
+      & rho=c1, c=c2, opt=opt)
     !!
   CASE (DEL_x, DEL_y, DEL_z)
     !!
@@ -559,7 +559,7 @@ CASE (DEL_X_ALL)
     !! term2 = del_none
     !!
     CALL STCM_9b(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, rho=c1, c=c2, opt=opt)
+      & rho=c1, c=c2, opt=opt)
     !!
   CASE (DEL_t)
     !!
@@ -567,7 +567,7 @@ CASE (DEL_X_ALL)
     !! term2 = del_t
     !!
     CALL STCM_12b(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, rho=c1, c=c2, opt=opt)
+      & rho=c1, c=c2, opt=opt)
     !!
   CASE (DEL_x, DEL_y, DEL_z)
     !!
@@ -610,7 +610,7 @@ CASE (DEL_t)
   SELECT CASE (term2)
   CASE (DEL_X, DEL_Y, DEL_Z, DEL_X_ALL)
     CALL STCM_12a(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, rho=c1, c=c2, opt=opt)
+      & rho=c1, c=c2, opt=opt)
   CASE DEFAULT
     CALL UnsupportedTermPair("Mat4_STConvectiveMatrix_4")
   END SELECT
@@ -626,6 +626,13 @@ END PROCEDURE Mat4_STConvectiveMatrix_4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Mat4_STConvectiveMatrix_5
+#ifdef DEBUG_VER
+! the routine is PURE, so it cannot call ErrorMsg
+IF (opt(1) .NE. 1 .AND. opt(1) .NE. 2) THEN
+  ERROR STOP "Mat4_STConvectiveMatrix_5: opt(1) should be 1 or 2"
+END IF
+#endif
+
 SELECT CASE (term1)
 CASE (del_none)
   !!
@@ -636,10 +643,10 @@ CASE (del_none)
   CASE (del_x, del_y, del_z, del_x_all)
     IF (opt(1) .EQ. 1) THEN
       CALL STCM_13a(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, c=c, opt=1)
+        & c=c)
     ELSE
       CALL STCM_13b(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, c=c, opt=2)
+        & c=c)
     END IF
   CASE DEFAULT
     CALL UnsupportedTermPair("Mat4_STConvectiveMatrix_5")
@@ -654,10 +661,10 @@ CASE (del_t)
   CASE (del_x, del_y, del_z, del_x_all)
     IF (opt(1) .EQ. 1) THEN
       CALL STCM_14a(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, c=c, opt=1)
+        & c=c)
     ELSE
       CALL STCM_14b(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, c=c, opt=2)
+        & c=c)
     END IF
   CASE DEFAULT
     CALL UnsupportedTermPair("Mat4_STConvectiveMatrix_5")
@@ -673,10 +680,10 @@ CASE (del_x, del_y, del_z, del_x_all)
     !!
     IF (opt(1) .EQ. 1) THEN
       CALL STCM_13c(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, c=c, opt=1)
+        & c=c)
     ELSE
       CALL STCM_13d(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, c=c, opt=2)
+        & c=c)
     END IF
   !!
   CASE (del_t)
@@ -686,10 +693,10 @@ CASE (del_x, del_y, del_z, del_x_all)
     !!
     IF (opt(1) .EQ. 1) THEN
       CALL STCM_14c(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, c=c, opt=1)
+      & c=c)
     ELSE
       CALL STCM_14d(ans=ans, test=test, trial=trial, &
-      & term1=term1, term2=term2, c=c, opt=2)
+      & c=c)
     END IF
     !!
   CASE DEFAULT
@@ -707,7 +714,13 @@ END PROCEDURE Mat4_STConvectiveMatrix_5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Mat4_STConvectiveMatrix_6
-  !!
+#ifdef DEBUG_VER
+! the routine is PURE, so it cannot call ErrorMsg
+IF (opt(1) .NE. 1 .AND. opt(1) .NE. 2) THEN
+  ERROR STOP "Mat4_STConvectiveMatrix_6: opt(1) should be 1 or 2"
+END IF
+#endif
+
   SELECT CASE (term1)
   !!
   !!
@@ -724,10 +737,10 @@ MODULE PROCEDURE Mat4_STConvectiveMatrix_6
       !!
       IF (opt(1) .EQ. 1) THEN
         CALL STCM_15a(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, rho=c1, c=c2, opt=1)
+        & rho=c1, c=c2)
       ELSE
         CALL STCM_15b(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, rho=c1, c=c2, opt=2)
+        & rho=c1, c=c2)
       END IF
       !!
     CASE DEFAULT
@@ -748,10 +761,10 @@ MODULE PROCEDURE Mat4_STConvectiveMatrix_6
       !!
       IF (opt(1) .EQ. 1) THEN
         CALL STCM_16a(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, rho=c1, c=c2, opt=1)
+        & rho=c1, c=c2)
       ELSE
         CALL STCM_16b(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, rho=c1, c=c2, opt=2)
+        & rho=c1, c=c2)
       END IF
       !!
     CASE DEFAULT
@@ -772,10 +785,10 @@ MODULE PROCEDURE Mat4_STConvectiveMatrix_6
       !!
       IF (opt(1) .EQ. 1) THEN
         CALL STCM_15c(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, rho=c1, c=c2, opt=1)
+        & rho=c1, c=c2)
       ELSE
         CALL STCM_15d(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, rho=c1, c=c2, opt=2)
+        & rho=c1, c=c2)
       END IF
       !!
     CASE( del_t )
@@ -785,10 +798,10 @@ MODULE PROCEDURE Mat4_STConvectiveMatrix_6
       !!
       IF (opt(1) .EQ. 1) THEN
         CALL STCM_16c(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, rho=c1, c=c2, opt=1)
+        & rho=c1, c=c2)
       ELSE
         CALL STCM_16d(ans=ans, test=test, trial=trial, &
-        & term1=term1, term2=term2, rho=c1, c=c2, opt=2)
+        & rho=c1, c=c2)
       END IF
       !!
     CASE (del_x, del_y, del_z, del_x_all)
@@ -799,18 +812,18 @@ MODULE PROCEDURE Mat4_STConvectiveMatrix_6
       IF (TRIM(Input(option=projecton, default="trial")) .EQ. "trial") THEN
         IF (opt(1) .EQ. 1) THEN
           CALL STCM_17c(ans=ans, test=test, trial=trial, &
-          & term1=term1, term2=term2, rho=c1, c=c2, opt=1)
+          & rho=c1, c=c2)
         ELSE
           CALL STCM_17d(ans=ans, test=test, trial=trial, &
-          & term1=term1, term2=term2, rho=c1, c=c2, opt=2)
+          & rho=c1, c=c2)
         END IF
       ELSE
         IF (opt(1) .EQ. 1) THEN
           CALL STCM_17a(ans=ans, test=test, trial=trial, &
-          & term1=term1, term2=term2, rho=c1, c=c2, opt=1)
+          & rho=c1, c=c2)
         ELSE
           CALL STCM_17b(ans=ans, test=test, trial=trial, &
-          & term1=term1, term2=term2, rho=c1, c=c2, opt=2)
+          & rho=c1, c=c2)
         END IF
       END IF
       !!

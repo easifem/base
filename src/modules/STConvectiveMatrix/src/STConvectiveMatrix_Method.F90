@@ -406,7 +406,12 @@ END INTERFACE STConvectiveMatrix
 ! `opt(1)` selects which index belongs to the rows:
 !
 ! - `opt(1) = 1`: the velocity index `i` is on the row blocks.
-! - any other value: the velocity index `i` is on the column blocks.
+! - `opt(1) = 2`: the velocity index `i` is on the column blocks.
+!
+! `opt` is an array of size 1, for example `opt = [1]`.
+! The array selects this overload; a scalar `opt` selects
+! [[Mat4_STConvectiveMatrix_3]].
+! Any other value of `opt(1)` stops the program in debug mode.
 !
 ! Exactly one of `term1` and `term2` must be a space derivative.
 ! The other one must be `DEL_NONE` or `DEL_T`.
@@ -424,6 +429,7 @@ END INTERFACE STConvectiveMatrix
 !
 ! Changes:
 !   - 2026-12-11: Stops for unsupported pairs in debug mode
+!   - 2026-12-11: Stops if `opt(1)` is not 1 or 2 in debug mode
 !
 ! Examples
 !
@@ -456,7 +462,7 @@ INTERFACE
     !! `DEL_T` => time derivative
     INTEGER( I4B ), INTENT( IN ) :: opt(1)
     !! `opt(1) = 1` gives `v(i) dNTdXt(:,:,j)`
-    !! Any other value gives `dNTdXt(:,:,i) v(j)`
+    !! `opt(1) = 2` gives `dNTdXt(:,:,i) v(j)`
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
     !! returned finite element matrix.
   END FUNCTION Mat4_STConvectiveMatrix_5
@@ -485,7 +491,12 @@ END INTERFACE STConvectiveMatrix
 ! `opt(1)` selects which index belongs to the rows:
 !
 ! - `opt(1) = 1`: the velocity index `i` is on the row blocks.
-! - any other value: the velocity index `i` is on the column blocks.
+! - `opt(1) = 2`: the velocity index `i` is on the column blocks.
+!
+! `opt` is an array of size 1, for example `opt = [1]`.
+! The array selects this overload; a scalar `opt` selects
+! [[Mat4_STConvectiveMatrix_4]].
+! Any other value of `opt(1)` stops the program in debug mode.
 !
 ! The function handles these pairs:
 !
@@ -514,6 +525,7 @@ END INTERFACE STConvectiveMatrix
 !     `"trial"` select the test function
 !   - 2026-12-11: Supports `DEL_X_ALL`
 !   - 2026-12-11: Stops for unsupported pairs in debug mode
+!   - 2026-12-11: Stops if `opt(1)` is not 1 or 2 in debug mode
 !
 ! Examples
 !
@@ -554,7 +566,7 @@ INTERFACE
     !! `DEL_T` => time derivative
     INTEGER( I4B ), INTENT( IN ) :: opt(1)
     !! `opt(1) = 1` gives `v(i) dNTdXt(:,:,j)`
-    !! Any other value gives `dNTdXt(:,:,i) v(j)`
+    !! `opt(1) = 2` gives `dNTdXt(:,:,i) v(j)`
     CHARACTER(LEN=*), OPTIONAL, INTENT( IN ) :: projecton
     !! `"trial"` takes the projection of `c2` on the trial function.
     !! Any other value takes the projection on the test function.

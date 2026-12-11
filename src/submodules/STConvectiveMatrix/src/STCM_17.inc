@@ -18,20 +18,16 @@
 !                                                                  STCM_17a
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_17a(ans, test, trial, term1, term2, rho, c, &
-  & opt)
+PURE SUBROUTINE STCM_17a(ans, test, trial, rho, c)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_t
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_x_all, del_x, del_y, del_z
   TYPE(FEVariable_), INTENT(IN) :: rho
   !! scalar
   TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector varible
-  INTEGER(I4B), INTENT(IN) :: opt
+  !! vector variable
+  !! term1 = del_x_all, del_x, del_y, del_z
+  !! term2 = del_x_all, del_x, del_y, del_z
   !! opt = 1
   !! projecton test
   !!
@@ -93,20 +89,16 @@ END SUBROUTINE STCM_17a
 !                                                                  STCM_17b
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_17b(ans, test, trial, term1, term2, rho, c, &
-  & opt)
+PURE SUBROUTINE STCM_17b(ans, test, trial, rho, c)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_none
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_x_all, del_x, del_y, del_z
   TYPE(FEVariable_), INTENT(IN) :: rho
-  !!
+  !! scalar
   TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector varible
-  INTEGER(I4B), INTENT(IN) :: opt
+  !! vector variable
+  !! term1 = del_x_all, del_x, del_y, del_z
+  !! term2 = del_x_all, del_x, del_y, del_z
   !! opt = 2
   !! projecton test
   !!
@@ -168,20 +160,16 @@ END SUBROUTINE STCM_17b
 !                                                                  STCM_17c
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_17c(ans, test, trial, term1, term2, rho, c, &
-  & opt)
+PURE SUBROUTINE STCM_17c(ans, test, trial, rho, c)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_x_all, del_x, del_y, del_z
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_t
   TYPE(FEVariable_), INTENT(IN) :: rho
-  !!
+  !! scalar
   TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector varible
-  INTEGER(I4B), INTENT(IN) :: opt
+  !! vector variable
+  !! term1 = del_x_all, del_x, del_y, del_z
+  !! term2 = del_x_all, del_x, del_y, del_z
   !! opt = 1
   !! projecton trial
   !!
@@ -240,23 +228,19 @@ PURE SUBROUTINE STCM_17c(ans, test, trial, term1, term2, rho, c, &
 END SUBROUTINE STCM_17c
 
 !----------------------------------------------------------------------------
-!                                                                  STCM_17c
+!                                                                  STCM_17d
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE STCM_17d(ans, test, trial, term1, term2, rho, c, &
-  & opt)
+PURE SUBROUTINE STCM_17d(ans, test, trial, rho, c)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
   CLASS(STElemshapeData_), INTENT(IN) :: test(:)
   CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
-  INTEGER(I4B), INTENT(IN) :: term1
-  !! del_x_all, del_x, del_y, del_z
-  INTEGER(I4B), INTENT(IN) :: term2
-  !! del_t
   TYPE(FEVariable_), INTENT(IN) :: rho
-  !!
+  !! scalar
   TYPE(FEVariable_), INTENT(IN) :: c
-  !! vector varible
-  INTEGER(I4B), INTENT(IN) :: opt
+  !! vector variable
+  !! term1 = del_x_all, del_x, del_y, del_z
+  !! term2 = del_x_all, del_x, del_y, del_z
   !! opt = 2
   !! projecton trial
   !!

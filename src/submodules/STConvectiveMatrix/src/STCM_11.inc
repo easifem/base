@@ -35,7 +35,7 @@ PURE SUBROUTINE STCM_11a(ans, test, trial, term1, term2, rho, c, opt)
   !!
   !! projecton --> trial
   !!
-  INTEGER(I4B) :: ips, ipt, a, b, ii, nsd
+  INTEGER(I4B) :: ips, ipt, a, b, ii
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   REAL(DFP), ALLOCATABLE :: rhobar(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
@@ -138,7 +138,7 @@ PURE SUBROUTINE STCM_11b(ans, test, trial, term1, term2, rho, c, opt)
   !!
   !! projecton-->test
   !!
-  INTEGER(I4B) :: ips, ipt, a, b, ii, nsd
+  INTEGER(I4B) :: ips, ipt, a, b, ii
   REAL(DFP), ALLOCATABLE :: m6(:, :, :, :, :, :)
   REAL(DFP), ALLOCATABLE :: rhobar(:, :)
   REAL(DFP), ALLOCATABLE :: realval(:)
