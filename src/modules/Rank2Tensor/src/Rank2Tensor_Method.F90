@@ -848,8 +848,19 @@ END INTERFACE Display
 ! Here `n` is `power`, and its default is 1.
 ! The trace is the sum of the diagonal terms.
 !
-! If `power` is less than 1, the result is 3.
+! If `power` is zero, the result is 3.
 ! This is the trace of the identity tensor.
+!
+! If `power` is negative, the result is the trace of a power of the
+! inverse of `obj`.
+!
+! @warning
+! A negative `power` needs an invertible `obj`.
+! If `obj` is singular, the result is zero.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-11: A negative `power` uses the inverse, the result was 3
 !
 ! Returns:
 !   ans : REAL(DFP)
@@ -857,12 +868,15 @@ END INTERFACE Display
 ! Formula:
 !   $$\mathrm{tr}(T) = T_{ii},\quad \mathrm{tr}(T^2) = T_{ij} T_{ji},
 !   \quad \mathrm{tr}(T^3) = T_{ij} T_{jk} T_{ki}$$
+!   $$\mathrm{tr}(T^{-n}) = \mathrm{tr}((T^{-1})^{n})$$
 !
 ! Examples
 !
 ! - [test 1](|base|Rank2Tensor/examples/Trace_test_1.F90)
 ! - [test 2](|base|Rank2Tensor/examples/Trace_test_2.F90)
 !   with powers above 3 and a negative power
+! - [test 3](|base|Rank2Tensor/examples/Trace_test_3.F90)
+!   with zero and negative powers
 ! - [test 1](|base|Rank2Tensor/examples/Isotropic_test_1.F90)
 
 INTERFACE Trace
@@ -2362,7 +2376,10 @@ END INTERFACE Exp
 !
 ! Returns a [[DeformationGradient_]].
 ! `F` takes its components from `obj`.
-! If `obj` is absent, all components of `F` are zero.
+! If `obj` is absent, `F` is the identity, which is the undeformed state.
+!
+! Changes:
+!   - 2026-12-11: Without `obj`, `F` is the identity instead of zero
 !
 ! Returns:
 !   ans : `DeformationGradient_` - the deformation gradient
@@ -2373,13 +2390,15 @@ END INTERFACE Exp
 ! Examples
 !
 ! - [test 1](|base|Rank2Tensor/examples/DeformationGradient_test_1.F90)
+! - [test 2](|base|Rank2Tensor/examples/DeformationGradient_test_2.F90)
+!   without argument
 !
 ! See also: [[DeformationGradient_Pointer]]
 
 INTERFACE DeformationGradient
   MODULE PURE FUNCTION Rank2Tensor_DeformationGradient1(obj) RESULT(ans)
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: obj
-    !! components; if absent F is zero
+    !! components; if absent `F` is the identity
     TYPE(DeformationGradient_) :: ans
     !! deformation gradient
   END FUNCTION Rank2Tensor_DeformationGradient1
@@ -2427,11 +2446,14 @@ END INTERFACE DeformationGradient
 !
 ! Allocates a new [[DeformationGradient_]] and returns a pointer to it.
 ! `F` takes its components from `obj`.
-! If `obj` is absent, all components of `F` are zero.
+! If `obj` is absent, `F` is the identity, which is the undeformed state.
 !
 ! @warning
 ! The caller owns the pointer and must deallocate it.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-11: Without `obj`, `F` is the identity instead of zero
 !
 ! Returns:
 !   ans : `CLASS(DeformationGradient_), POINTER` - new object
@@ -2442,6 +2464,8 @@ END INTERFACE DeformationGradient
 ! Examples
 !
 ! - [test 1](|base|Rank2Tensor/examples/DeformationGradient_test_1.F90)
+! - [test 2](|base|Rank2Tensor/examples/DeformationGradient_test_2.F90)
+!   without argument
 !
 ! See also: [[DeformationGradient]]
 
@@ -2449,7 +2473,7 @@ INTERFACE DeformationGradient_Pointer
   MODULE PURE FUNCTION Rank2Tensor_DeformationGradientPtr1(obj) &
     RESULT(ans)
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: obj
-    !! components; if absent F is zero
+    !! components; if absent `F` is the identity
     CLASS(DeformationGradient_), POINTER :: ans
     !! caller must deallocate
   END FUNCTION Rank2Tensor_DeformationGradientPtr1
@@ -4168,13 +4192,17 @@ END INTERFACE MeanStressDerivative
 ! Returns the derivative of the second invariant $J_2$ of the deviatoric
 ! stress with respect to the stress `obj`.
 ! The result is the deviatoric part of `obj`.
-! The code assumes that `obj` is symmetric.
+! The formula assumes that `obj` is symmetric.
+! The result takes its symmetry flag `isSym` from `obj`.
 !
 ! For the Voigt form that is work conjugate to the engineering strain,
 ! use `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
 !
+! Changes:
+!   - 2026-12-11: `ans%isSym` is `obj%isSym`, no longer always true
+!
 ! Returns:
-!   ans : `Rank2Tensor_` - symmetric, `ans%isSym` is true
+!   ans : `Rank2Tensor_` - deviatoric, `ans%isSym` equals `obj%isSym`
 !
 ! Formula:
 !   $$\frac{\partial J_2}{\partial \sigma} = s = \mathrm{dev}(\sigma)$$
@@ -4182,6 +4210,7 @@ END INTERFACE MeanStressDerivative
 ! Examples
 !
 ! - [test 1](|base|Rank2Tensor/examples/J2Derivative_test_1.F90)
+! - [test 2](|base|Rank2Tensor/examples/J2Derivative_test_2.F90)
 !
 ! See also: [[J2]], [[Deviatoric]], [[J3Derivative]]
 
@@ -4205,7 +4234,8 @@ END INTERFACE J2Derivative
 ! Returns the derivative of the third invariant $J_3$ of the deviatoric
 ! stress with respect to the stress `obj`.
 ! This derivative is also called the Hill tensor.
-! The code assumes that `obj` is symmetric.
+! The formula assumes that `obj` is symmetric.
+! The result takes its symmetry flag `isSym` from `obj`.
 !
 ! The result has zero trace.
 ! Here $s$ is the deviatoric part of `obj`.
@@ -4213,8 +4243,11 @@ END INTERFACE J2Derivative
 ! For the Voigt form that is work conjugate to the engineering strain,
 ! use `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
 !
+! Changes:
+!   - 2026-12-11: `ans%isSym` is `obj%isSym`, no longer always true
+!
 ! Returns:
-!   ans : `Rank2Tensor_` - symmetric, `ans%isSym` is true
+!   ans : `Rank2Tensor_` - zero trace, `ans%isSym` equals `obj%isSym`
 !
 ! Formula:
 !   $$\frac{\partial J_3}{\partial \sigma} = s s - \frac{2}{3} J_2 I$$
@@ -4222,6 +4255,7 @@ END INTERFACE J2Derivative
 ! Examples
 !
 ! - [test 1](|base|Rank2Tensor/examples/J2Derivative_test_1.F90)
+! - [test 2](|base|Rank2Tensor/examples/J2Derivative_test_2.F90)
 !
 ! See also: [[J3]], [[Deviatoric]], [[J2Derivative]]
 
@@ -4230,7 +4264,7 @@ INTERFACE J3Derivative
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress, assumed symmetric
     TYPE(Rank2Tensor_) :: ans
-    !! derivative of J3, symmetric with zero trace
+    !! derivative of J3, with zero trace
   END FUNCTION Rank2Tensor_J3Derivative
 END INTERFACE J3Derivative
 
@@ -4244,17 +4278,21 @@ END INTERFACE J3Derivative
 !
 ! Returns the derivative of the equivalent (von Mises) stress
 ! $\bar{\sigma}$ with respect to the stress `obj`.
-! The code assumes that `obj` is symmetric.
+! The formula assumes that `obj` is symmetric.
+! The result takes its symmetry flag `isSym` from `obj`.
 !
 ! If the equivalent stress is zero, the derivative is not defined.
-! The function then returns the zero tensor.
+! The function then returns the zero tensor, with `ans%isSym` true.
 ! Here $s$ is the deviatoric part of `obj`.
 !
 ! For the Voigt form that is work conjugate to the engineering strain,
 ! use `VoigtRank2Tensor(ans%T, StrainTypeVoigt)`.
 !
+! Changes:
+!   - 2026-12-11: `ans%isSym` is `obj%isSym`, no longer always true
+!
 ! Returns:
-!   ans : `Rank2Tensor_` - symmetric, `ans%isSym` is true
+!   ans : `Rank2Tensor_` - deviatoric, `ans%isSym` equals `obj%isSym`
 !
 ! Formula:
 !   $$\frac{\partial \bar{\sigma}}{\partial \sigma} =
@@ -4263,6 +4301,7 @@ END INTERFACE J3Derivative
 ! Examples
 !
 ! - [test 1](|base|Rank2Tensor/examples/J2Derivative_test_1.F90)
+! - [test 2](|base|Rank2Tensor/examples/J2Derivative_test_2.F90)
 !
 ! See also: [[EquivalentStress]], [[J2Derivative]]
 
@@ -4271,7 +4310,7 @@ INTERFACE EquivalentStressDerivative
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress, assumed symmetric
     TYPE(Rank2Tensor_) :: ans
-    !! derivative, symmetric; zero if the equivalent stress is zero
+    !! derivative; zero if the equivalent stress is zero
   END FUNCTION Rank2Tensor_EquivalentStressDeriv
 END INTERFACE EquivalentStressDerivative
 

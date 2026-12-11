@@ -42,11 +42,19 @@ CONTAINS
 MODULE PROCEDURE Rank2Tensor_Trace
 INTEGER(I4B) :: n, ii
 REAL(DFP) :: P(3, 3)
+TYPE(Rank2Tensor_) :: invObj
 
 n = Input(option=power, default=1_I4B)
 
 SELECT CASE (n)
-CASE (:0)
+CASE (:-1)
+  CALL Inv(obj=obj, invObj=invObj)
+  P = invObj%T
+  DO ii = 2, -n
+    P = MATMUL(P, invObj%T)
+  END DO
+  ans = P(1, 1) + P(2, 2) + P(3, 3)
+CASE (0)
   ans = 3.0_DFP
 CASE (1)
   ans = obj%T(1, 1) + obj%T(2, 2) + obj%T(3, 3)
