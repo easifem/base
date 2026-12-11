@@ -542,14 +542,36 @@ END INTERFACE STDiffusionMatrix
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-12-17
 ! summary: Space-time diffusion matrix with a vector and a matrix
-!   coefficient, not implemented
+!   coefficient
 !
-! This routine is a placeholder for a vector `c1` and a matrix `c2`.
-! Its body is empty, so it does not set `ans`.
+! Returns the space-time diffusion matrix of an element.
+! The coefficient `c1` is a vector field.
+! The coefficient `c2` is a matrix field.
+! The routine interpolates both at the quadrature points of `trial`.
+! It multiplies the transpose of `c1` by `c2` to get one vector.
+! It projects the test and trial gradients on this vector.
 !
-! @warning
-! Do not call this routine. The result `ans` stays unallocated.
-! @endwarning
+! The result is a four-dimensional array `ans(I, J, a, b)`.
+! `I` and `J` are space shape function indices of the test and trial
+! functions.
+! `a` and `b` are time shape function indices of the test and trial
+! functions.
+!
+! If `opt` is present, `ans` holds `opt` diagonal copies of the matrix.
+! The first two extents of `ans` are then multiplied by `opt`.
+!
+! Changes:
+!   - 2026-12-11: Implemented, the result was unallocated before
+!
+! Formula:
+!   $$ \mathbf{c} = \mathbf{c}_2^T \mathbf{c}_1 $$
+!
+!   $$ A_{IJab} = \int (\mathbf{c} \cdot \nabla (N^I T^a))
+!   (\mathbf{c} \cdot \nabla (N^J T^b)) \, d\Omega \, dt $$
+!
+! Examples
+!
+! - [test 8](|base|STDiffusionMatrix/examples/STDiffusionMatrix_test_8.F90)
 !
 ! See also: [[STDiffusionMatrix]]
 
@@ -572,7 +594,7 @@ INTERFACE
     INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
     !! number of diagonal copies of the matrix
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
-    !! space-time diffusion matrix, not set
+    !! space-time diffusion matrix
   END FUNCTION mat4_STDiffusionMatrix_10
 END INTERFACE
 
@@ -648,14 +670,36 @@ END INTERFACE STDiffusionMatrix
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-12-17
 ! summary: Space-time diffusion matrix with a matrix and a vector
-!   coefficient, not implemented
+!   coefficient
 !
-! This routine is a placeholder for a matrix `c1` and a vector `c2`.
-! Its body is empty, so it does not set `ans`.
+! Returns the space-time diffusion matrix of an element.
+! The coefficient `c1` is a matrix field.
+! The coefficient `c2` is a vector field.
+! The routine interpolates both at the quadrature points of `trial`.
+! It multiplies `c1` by `c2` to get one vector.
+! It projects the test and trial gradients on this vector.
 !
-! @warning
-! Do not call this routine. The result `ans` stays unallocated.
-! @endwarning
+! The result is a four-dimensional array `ans(I, J, a, b)`.
+! `I` and `J` are space shape function indices of the test and trial
+! functions.
+! `a` and `b` are time shape function indices of the test and trial
+! functions.
+!
+! If `opt` is present, `ans` holds `opt` diagonal copies of the matrix.
+! The first two extents of `ans` are then multiplied by `opt`.
+!
+! Changes:
+!   - 2026-12-11: Implemented, the result was unallocated before
+!
+! Formula:
+!   $$ \mathbf{c} = \mathbf{c}_1 \mathbf{c}_2 $$
+!
+!   $$ A_{IJab} = \int (\mathbf{c} \cdot \nabla (N^I T^a))
+!   (\mathbf{c} \cdot \nabla (N^J T^b)) \, d\Omega \, dt $$
+!
+! Examples
+!
+! - [test 8](|base|STDiffusionMatrix/examples/STDiffusionMatrix_test_8.F90)
 !
 ! See also: [[STDiffusionMatrix]]
 
@@ -678,7 +722,7 @@ INTERFACE
     INTEGER( I4B ), OPTIONAL, INTENT( IN ) :: opt
     !! number of diagonal copies of the matrix
     REAL(DFP), ALLOCATABLE :: ans(:, :, :, :)
-    !! space-time diffusion matrix, not set
+    !! space-time diffusion matrix
   END FUNCTION mat4_STDiffusionMatrix_12
 END INTERFACE
 

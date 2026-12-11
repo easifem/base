@@ -660,6 +660,59 @@ PURE SUBROUTINE MakeDiagonalCopiesIJab(ans, ncopy)
 END SUBROUTINE MakeDiagonalCopiesIJab
 
 !----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
+
+! Space-time diffusion matrix with the effective tensor c c^T, where the
+! vector c is given at the quadrature points
+
+PURE SUBROUTINE STDM_15(ans, test, trial, cbar, opt)
+  REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
+  !! space-time diffusion matrix
+  CLASS(STElemshapeData_), INTENT(IN) :: test(:)
+  !! test function
+  CLASS(STElemshapeData_), INTENT(IN) :: trial(:)
+  !! trial function
+  REAL(DFP), INTENT(IN) :: cbar(:, :, :)
+  !! vector c, the indices are the component, space and time points
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+  !! number of diagonal copies
+
+  REAL(DFP), ALLOCATABLE :: realval(:), p1(:, :), p2(:, :)
+  REAL(DFP), ALLOCATABLE :: iajb(:, :, :, :)
+  INTEGER(I4B) :: ips, ipt, ii, nsd
+
+  CALL Reallocate(iajb, SIZE(test(1)%N, 1), SIZE(test(1)%T), &
+                  SIZE(trial(1)%N, 1), SIZE(trial(1)%T))
+  CALL Reallocate(p1, SIZE(iajb, 1), SIZE(iajb, 2))
+  CALL Reallocate(p2, SIZE(iajb, 3), SIZE(iajb, 4))
+
+  nsd = trial(1)%nsd
+
+  DO ipt = 1, SIZE(trial)
+    realval = trial(ipt)%js * trial(ipt)%ws * trial(ipt)%thickness &
+              * trial(ipt)%wt * trial(ipt)%jt
+
+    DO ips = 1, SIZE(realval)
+      p1 = 0.0_DFP
+      p2 = 0.0_DFP
+
+      DO ii = 1, nsd
+        p1 = p1 + cbar(ii, ips, ipt) * test(ipt)%dNTdXt(:, :, ii, ips)
+        p2 = p2 + cbar(ii, ips, ipt) * trial(ipt)%dNTdXt(:, :, ii, ips)
+      END DO
+
+      iajb = iajb + realval(ips) * OUTERPROD(p1, p2)
+    END DO
+  END DO
+
+  CALL SWAP(a=ans, b=iajb, i1=1, i2=3, i3=2, i4=4)
+  IF (PRESENT(opt)) CALL MakeDiagonalCopiesIJab(ans, opt)
+
+  DEALLOCATE (realval, iajb, p1, p2)
+END SUBROUTINE STDM_15
+
+!----------------------------------------------------------------------------
 !                                                            DiffusionMatrix
 !----------------------------------------------------------------------------
 
@@ -1043,12 +1096,23 @@ END PROCEDURE mat4_STDiffusionMatrix_9
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mat4_STDiffusionMatrix_10
-  !!
-  !! vector
-  !! matrix
-  !!
-  !! CALL STDM_10(ans=ans, test=test, trial=trial, c1=c1, c2=c2, opt=opt)
-  !!
+REAL(DFP), ALLOCATABLE :: vbar(:, :, :), cbar(:, :, :), kbar(:, :, :, :)
+INTEGER(I4B) :: ips, ipt
+
+CALL GetInterpolation(obj=trial, ans=vbar, val=c1)
+CALL GetInterpolation(obj=trial, ans=kbar, val=c2)
+CALL Reallocate(cbar, SIZE(kbar, 2), SIZE(kbar, 3), SIZE(kbar, 4))
+
+! c = c1^T c2
+DO ipt = 1, SIZE(cbar, 3)
+  DO ips = 1, SIZE(cbar, 2)
+    cbar(:, ips, ipt) = MATMUL(vbar(:, ips, ipt), kbar(:, :, ips, ipt))
+  END DO
+END DO
+
+CALL STDM_15(ans=ans, test=test, trial=trial, cbar=cbar, opt=opt)
+
+DEALLOCATE (vbar, cbar, kbar)
 END PROCEDURE mat4_STDiffusionMatrix_10
 
 !----------------------------------------------------------------------------
@@ -1072,12 +1136,23 @@ END PROCEDURE mat4_STDiffusionMatrix_11
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mat4_STDiffusionMatrix_12
-  !!
-  !! matrix
-  !! vector
-  !!
-  !!CALL STDM_9(ans=ans, test=test, trial=trial, c1=c1, c2=c2, opt=opt)
-  !!
+REAL(DFP), ALLOCATABLE :: vbar(:, :, :), cbar(:, :, :), kbar(:, :, :, :)
+INTEGER(I4B) :: ips, ipt
+
+CALL GetInterpolation(obj=trial, ans=kbar, val=c1)
+CALL GetInterpolation(obj=trial, ans=vbar, val=c2)
+CALL Reallocate(cbar, SIZE(kbar, 1), SIZE(kbar, 3), SIZE(kbar, 4))
+
+! c = c1 c2
+DO ipt = 1, SIZE(cbar, 3)
+  DO ips = 1, SIZE(cbar, 2)
+    cbar(:, ips, ipt) = MATMUL(kbar(:, :, ips, ipt), vbar(:, ips, ipt))
+  END DO
+END DO
+
+CALL STDM_15(ans=ans, test=test, trial=trial, cbar=cbar, opt=opt)
+
+DEALLOCATE (vbar, cbar, kbar)
 END PROCEDURE mat4_STDiffusionMatrix_12
 
 !----------------------------------------------------------------------------
