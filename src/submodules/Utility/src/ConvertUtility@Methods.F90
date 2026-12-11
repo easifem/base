@@ -38,8 +38,10 @@ END PROCEDURE obj_Convert1
 MODULE PROCEDURE obj_Convert_1
 nrow = nns * tdof
 ncol = nns * tdof
-CALL ConvertSafe(from=from, to=to(1:nrow, 1:ncol), conversion=conversion, &
-                 nns=nns, tdof=tdof)
+
+! from and to can be larger than the matrix
+CALL ConvertSafe(from=from(1:nrow, 1:ncol), to=to(1:nrow, 1:ncol), &
+                 conversion=conversion, nns=nns, tdof=tdof)
 END PROCEDURE obj_Convert_1
 
 !----------------------------------------------------------------------------
