@@ -443,7 +443,7 @@ CASE (TypeFEVariableOpt%nodal)
 
 CASE (TypeFEVariableOpt%quadrature)
 
-  valStart = nips * dim1 * dim2 * (timeIndx - 1)
+  valStart = (timeIndx - 1) * dim1 * dim2 * obj%s(3)
   CALL MasterGetInterpolationFromQuadrature1_(ans=ans, scale=scale, &
                                               dim1=dim1, dim2=dim2, &
                                               nips=nips, val=obj%val, &
@@ -467,7 +467,7 @@ dim2 = obj%s(2)
 dim3 = nips
 
 tsize = dim1 * dim2 * dim3
-ansStart = (timeIndx - 1) * tsize
+ansStart = (timeIndx - 1) * ans%s(1) * ans%s(2) * ans%s(3)
 ansEnd = ansStart + tsize
 valStart = 0
 
@@ -488,7 +488,7 @@ CASE (TypeFEVariableOpt%nodal)
 
 CASE (TypeFEVariableOpt%quadrature)
 
-  valStart = tsize * (timeIndx - 1)
+  valStart = (timeIndx - 1) * dim1 * dim2 * obj%s(3)
   CALL MasterGetInterpolationFromQuadrature2_(ans=ans%val, scale=scale, &
                                               dim1=dim1, dim2=dim2, &
                                               nips=nips, val=obj%val, &

@@ -388,7 +388,7 @@ CASE (TypeFEVariableOpt%quadrature)
   !! No need for interpolation, just returnt the quadrature values
   !! make sure nips .LE. obj%len
 
-  valStart = nips * nrow * (timeIndx - 1)
+  valStart = (timeIndx - 1) * obj%s(1) * obj%s(2)
   CALL MasterGetInterpolationFromQuadrature1_(ans=ans, scale=scale, &
                                               nsd=nrow, nips=nips, &
                                               val=obj%val, &
@@ -437,8 +437,7 @@ CASE (TypeFEVariableOpt%nodal)
   END DO
 
 CASE (TypeFEVariableOpt%quadrature)
-  valStart = nips * nsd * (timeIndx - 1)
-  ansStart = nips * nsd * (timeIndx - 1)
+  valStart = (timeIndx - 1) * obj%s(1) * obj%s(2)
   CALL MasterGetInterpolationFromQuadrature2_(ans=ans%val, scale=scale, &
                                               nsd=nsd, nips=nips, &
                                               val=obj%val, &

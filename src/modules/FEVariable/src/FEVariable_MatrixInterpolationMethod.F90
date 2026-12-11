@@ -464,6 +464,8 @@ END INTERFACE GetInterpolation_
 ! - [test 7](|base|FEVariable/examples/GetInterpolation__test_7.F90)
 ! - [test 9](|base|FEVariable/examples/GetInterpolation__test_9.F90) with
 !   `nns` less than the stored nodes
+! - [test 10](|base|FEVariable/examples/GetInterpolation__test_10.F90) with
+!   `nips` less than the stored points
 !
 ! See also: [[MatrixSpaceTimeGetInterpolation_2]],
 ! [[MatrixSpaceTimeGetInterpolation_3]]
@@ -545,6 +547,8 @@ END INTERFACE GetInterpolation_
 ! - [test 7](|base|FEVariable/examples/GetInterpolation__test_7.F90)
 ! - [test 9](|base|FEVariable/examples/GetInterpolation__test_9.F90) with
 !   `nns` less than the stored nodes
+! - [test 10](|base|FEVariable/examples/GetInterpolation__test_10.F90) with
+!   `nips` less than the stored points
 !
 ! See also: [[MatrixSpaceTimeGetInterpolation_1]]
 
