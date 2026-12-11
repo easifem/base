@@ -168,6 +168,9 @@ n4 = SIZE(from, 4)
 n5 = SIZE(from, 5)
 n6 = SIZE(from, 6)
 
+! Set dim1 and dim2 here, because the loops do not run if n5 or n6 is 0
+dim1 = n1 * n3
+dim2 = n2 * n4
 dim3 = n5
 dim4 = n6
 

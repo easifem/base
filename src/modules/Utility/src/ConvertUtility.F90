@@ -352,6 +352,8 @@ END INTERFACE Convert
 ! Examples
 !
 ! - [test 10](|base|Utility/examples/Convert_test_10.F90)
+! - [test 11](|base|Utility/examples/Convert_test_11.F90)
+!   with an empty `from`
 !
 ! See also: [[ConvertUtility:obj_Convert3]]
 
