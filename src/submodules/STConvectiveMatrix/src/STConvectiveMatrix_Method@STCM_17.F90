@@ -53,7 +53,7 @@ MODULE PROCEDURE STCM_17a
       & trial(ipt)%wt * trial(ipt)%jt * rhobar(:,ipt)
     !!
     CALL GetProjectionOfdNTdXt(obj=test(ipt), ans=p, c=c, &
-    crank=TypeFEVariableVector)
+    crank=TypeFEVariableVector, timeIndx=ipt)
     !!
     DO ips = 1, SIZE(realval)
       DO b = 1, SIZE(m6, 6)
@@ -113,7 +113,7 @@ MODULE PROCEDURE STCM_17b
       & trial(ipt)%wt * trial(ipt)%jt * rhobar(:,ipt)
     !!
     CALL GetProjectionOfdNTdXt(obj=test(ipt), ans=p, c=c, &
-    crank=TypeFEVariableVector)
+    crank=TypeFEVariableVector, timeIndx=ipt)
     !!
     DO ips = 1, SIZE(realval)
       DO b = 1, SIZE(m6, 6)
@@ -173,7 +173,7 @@ MODULE PROCEDURE STCM_17c
       & trial(ipt)%wt * trial(ipt)%jt * rhobar(:,ipt)
     !!
     CALL GetProjectionOfdNTdXt(obj=trial(ipt), ans=p, c=c, &
-    crank=TypeFEVariableVector)
+    crank=TypeFEVariableVector, timeIndx=ipt)
     !!
     DO ips = 1, SIZE(realval)
       DO b = 1, SIZE(m6, 6)
@@ -232,7 +232,7 @@ MODULE PROCEDURE STCM_17d
       & trial(ipt)%wt * trial(ipt)%jt * rhobar(:,ipt)
     !!
     CALL GetProjectionOfdNTdXt(obj=trial(ipt), ans=p, c=c, &
-    crank=TypeFeVariableVector)
+    crank=TypeFEVariableVector, timeIndx=ipt)
     !!
     DO ips = 1, SIZE(realval)
       DO b = 1, SIZE(m6, 6)

@@ -42,7 +42,7 @@ MODULE PROCEDURE STCM_9a
       & trial(ipt)%wt * trial(ipt)%jt * rhobar(:,ipt)
     !!
     CALL GetProjectionOfdNTdXt(obj=trial(ipt), ans=p, c=c, &
-    crank=TypeFEVariableVector)
+    crank=TypeFEVariableVector, timeIndx=ipt)
     !!
     DO ips = 1, SIZE(realval)
       IaJb = IaJb + realval(ips) &
@@ -82,7 +82,8 @@ MODULE PROCEDURE STCM_9b
     realval = trial(ipt)%js * trial(ipt)%ws * trial(ipt)%thickness * &
       & trial(ipt)%wt * trial(ipt)%jt * rhobar(:,ipt)
     !!
-    CALL GetProjectionOfdNTdXt(obj=test(ipt), ans=p, c=c, crank=TypeFEVariableVector)
+    CALL GetProjectionOfdNTdXt(obj=test(ipt), ans=p, c=c, &
+    crank=TypeFEVariableVector, timeIndx=ipt)
     !!
     DO ips = 1, SIZE(realval)
       !!

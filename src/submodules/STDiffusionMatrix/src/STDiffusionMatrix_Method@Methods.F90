@@ -813,10 +813,10 @@ DO ipt = 1, SIZE(trial)
    & * trial(ipt)%wt * trial(ipt)%jt
     !!
   CALL GetProjectionOfdNTdXt(obj=test(ipt), ans=p1, c=k, &
-                             crank=TypeFEVariableVector)
+                             crank=TypeFEVariableVector, timeIndx=ipt)
     !!
   CALL GetProjectionOfdNTdXt(obj=trial(ipt), ans=p2, c=k, &
-                             crank=TypeFEVariableVector)
+                             crank=TypeFEVariableVector, timeIndx=ipt)
     !!
   DO ips = 1, SIZE(realval)
       !!
@@ -959,9 +959,9 @@ DO ipt = 1, SIZE(trial)
   realval = trial(ipt)%js * trial(ipt)%ws * trial(ipt)%thickness &
    & * trial(ipt)%wt * trial(ipt)%jt * c1bar(:, ipt)
   CALL GetProjectionOfdNTdXt(obj=test(ipt), ans=p1, c=c2, &
-                             crank=TypeFEVariableVector)
+                             crank=TypeFEVariableVector, timeIndx=ipt)
   CALL GetProjectionOfdNTdXt(obj=trial(ipt), ans=p2, c=c2, &
-                             crank=TypeFEVariableVector)
+                             crank=TypeFEVariableVector, timeIndx=ipt)
     !!
   DO ips = 1, SIZE(realval)
       !!
@@ -1074,9 +1074,9 @@ DO ipt = 1, SIZE(trial)
   realval = trial(ipt)%js * trial(ipt)%ws * trial(ipt)%thickness &
    & * trial(ipt)%wt * trial(ipt)%jt
   CALL GetProjectionOfdNTdXt(obj=test(ipt), ans=p1, c=c1, &
-                             crank=TypeFEVariableVector)
+                             crank=TypeFEVariableVector, timeIndx=ipt)
   CALL GetProjectionOfdNTdXt(obj=trial(ipt), ans=p2, c=c2, &
-                             crank=TypeFEVariableVector)
+                             crank=TypeFEVariableVector, timeIndx=ipt)
     !!
   DO ips = 1, SIZE(realval)
       !!

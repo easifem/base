@@ -392,8 +392,11 @@ END INTERFACE GetProjectionOfdNTdXt_
 !
 ! Returns `c(ips) . grad(N_I T_a)` at each quadrature point.
 ! It interpolates `c` at each quadrature point with `N` and `T`.
-! The interpolation uses time index 1.
 ! It reallocates `ans(nns, nnt, nips)`.
+!
+! `timeIndx` is the time point of `obj`. The default is 1.
+! The routine uses the values of a quadrature space-time `c` at `timeIndx`.
+! The other types of `c` do not use `timeIndx`.
 !
 ! @warning
 ! `c` must have exactly `obj%nsd` components, with `obj%nsd <= 3`.
@@ -415,17 +418,20 @@ END INTERFACE GetProjectionOfdNTdXt_
 ! Changes:
 !   - 2026-11-21: Document component-count and buffer constraints.
 !   - 2026-11-21: Check component counts in debug builds.
+!   - 2026-12-11: Add the optional argument `timeIndx`.
 !
 ! Examples
 !
 ! - [test 1](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_1.F90) first block, constant `c`
 !
 ! - [test 4](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_4.F90)
+! - [test 5](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_5.F90) quadrature space-time `c`
 !
 ! See also: [[GetProjectionOfdNTdXt2_]], [[GetProjectionOfdNTdXt_3]]
 
 INTERFACE GetProjectionOfdNTdXt
-  MODULE PURE SUBROUTINE GetProjectionOfdNTdXt_2(obj, c, crank, ans)
+  MODULE PURE SUBROUTINE GetProjectionOfdNTdXt_2(obj, c, crank, ans, &
+                                                 timeIndx)
     CLASS(STElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     TYPE(FEVariable_), INTENT(IN) :: c
@@ -434,6 +440,8 @@ INTERFACE GetProjectionOfdNTdXt
     !! TypeFEVariableVector
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :)
     !! projection, ans(nns, nnt, nips)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: timeIndx
+    !! time quadrature point index of obj, default is 1
   END SUBROUTINE GetProjectionOfdNTdXt_2
 END INTERFACE GetProjectionOfdNTdXt
 
@@ -452,21 +460,24 @@ END INTERFACE GetProjectionOfdNTdXt
 ! [[GetProjectionOfdNTdXt_2]] also apply here.
 ! A time-only `c` triggers `ERROR STOP` in debug builds.
 ! Release builds return zero projection values for this type.
+! It uses `timeIndx` like [[GetProjectionOfdNTdXt_2]].
 !
 ! Changes:
 !   - 2026-11-21: Reject time-only velocities in debug builds.
+!   - 2026-12-11: Add the optional argument `timeIndx`.
 !
 ! Examples
 !
 ! - [test 3](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_3.F90)
 !
 ! - [test 2](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_2.F90) first block
+! - [test 5](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_5.F90) quadrature space-time `c`
 !
 ! See also: [[GetProjectionOfdNTdXt_2]]
 
 INTERFACE GetProjectionOfdNTdXt_
   MODULE PURE SUBROUTINE GetProjectionOfdNTdXt2_(obj, c, crank, ans, dim1, &
-                                                 dim2, dim3)
+                                                 dim2, dim3, timeIndx)
     CLASS(STElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     TYPE(FEVariable_), INTENT(IN) :: c
@@ -481,6 +492,8 @@ INTERFACE GetProjectionOfdNTdXt_
     !! size of dim2 written in ans
     INTEGER(I4B), INTENT(OUT) :: dim3
     !! size of dim3 written in ans
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: timeIndx
+    !! time quadrature point index of obj, default is 1
   END SUBROUTINE GetProjectionOfdNTdXt2_
 END INTERFACE GetProjectionOfdNTdXt_
 

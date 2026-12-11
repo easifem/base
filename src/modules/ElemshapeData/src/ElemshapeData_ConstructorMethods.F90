@@ -96,22 +96,34 @@ END INTERFACE Initiate
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-07-23
-! summary: Initiate the element shape function data (not implemented)
+! summary: Initiate the element shape data from the names of the basis
 !
-! This routine should initiate `obj` from quadrature points and a
-! reference element. The names of the continuity and interpolation
-! types select the basis functions.
+! Initiates `obj` from quadrature points and a reference element.
+! The names of the continuity and interpolation types select the basis
+! functions.
+! The letter case of the names does not matter.
+!
+! The routine supports `"H1"` with `"LAGRANGE"` only.
+! It then calls [[LagrangeElemShapeData2]] with the order of `refelem`.
+! The first four letters of `interpolType` select the family.
 !
 ! @warning
-! It is not implemented. It prints `"[WORK IN PROGRESS]"` and stops
-! the program.
+! For any other pair of names, the routine prints an error message and
+! stops the program.
 ! @endwarning
 !
-! Use [[LagrangeElemShapeData]] instead.
-! You can also use the `Initiate` that takes `TypeH1` and
-! `TypeLagrangeInterpolation` arguments.
+! For another order or basis, use the `Initiate` with type arguments,
+! such as `TypeH1` and `TypeLagrangeInterpolation`.
 !
-! See also: [[LagrangeElemShapeData]]
+! Changes:
+!   - 2026-12-11: Works for H1 Lagrange; before, it stopped the program.
+!
+! Examples
+!
+! - [test 5](|base|ElemshapeData/examples/Initiate_test_5.F90)
+!
+! See also: [[LagrangeElemShapeData2]], [[LagrangeElemShapeData3]],
+! [[HierarchicalElemShapeData3]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE obj_Initiate1(obj, quad, refelem, continuityType, &
@@ -121,11 +133,11 @@ INTERFACE Initiate
     CLASS(QuadraturePoint_), INTENT(IN) :: quad
     !! quadrature points
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference element
+    !! reference element, its order is the order of the basis functions
     CHARACTER(*), INTENT(IN) :: continuityType
-    !! continuity of the basis functions
+    !! continuity of the basis functions, "H1"
     CHARACTER(*), INTENT(IN) :: interpolType
-    !! polynomial family of the basis functions
+    !! polynomial family of the basis functions, "LAGRANGE"
   END SUBROUTINE obj_Initiate1
 END INTERFACE Initiate
 
@@ -149,7 +161,14 @@ END INTERFACE Initiate
 ! `dTdTheta`, `dNTdt` and `dNTdXt` when they are not allocated in
 ! `obj2`. Then `obj1` keeps the zeros set by [[obj_Allocate]].
 !
+! If `obj1` is a `STElemShapeData_` and `obj2` is not, `obj1` keeps its
+! time data.
+!
 ! You can also write it as `obj1 = obj2`.
+!
+! Changes:
+!   - 2026-12-11: A copy from `ElemShapeData_` to `STElemShapeData_`
+!     keeps the time data; before, it used an undefined size.
 !
 ! Examples
 !
@@ -161,6 +180,8 @@ END INTERFACE Initiate
 ! `STElemShapeData_` without `dNTdt` and `dNTdXt`
 ! - [test 4](|base|ElemshapeData/examples/Initiate_test_4.F90) copies
 ! `NLaplacian`
+! - [test 6](|base|ElemshapeData/examples/Initiate_test_6.F90) copies an
+! `ElemShapeData_` into a `STElemShapeData_`
 !
 ! See also: [[obj_Allocate]]
 
