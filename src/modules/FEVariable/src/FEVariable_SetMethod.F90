@@ -62,19 +62,23 @@ PUBLIC :: Set
 ! The variable type of `obj` becomes constant.
 !
 ! @note
-! `obj` must be initiated as a scalar variable with `capacity >= 1`.
-! `Set` does not change `rank`, `defineOn` or `capacity`.
-! It does not reallocate `obj%val`.
+! `obj` must be initiated as a scalar variable.
+! `Set` does not change `rank` or `defineOn`.
+! If `obj%val` is too small, `Set` reallocates it and updates `capacity`.
+! Then it keeps the old values and sets the new entries to zero, so that
+! `addContribution` stays valid.
 ! The old variable type of `obj` may differ, and `Set` replaces it.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-14: `tshape` is set, so the variable type can be changed
+!   - 2026-12-11: `obj%val` grows when it is too small
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Set_test_1.F90)
 ! - [test 2](|base|FEVariable/examples/Set_test_2.F90) with a change of variable type
+! - [test 3](|base|FEVariable/examples/Set_test_3.F90) with a small `obj`
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set1( &
@@ -113,19 +117,22 @@ END INTERFACE Set
 ! The variable type of `obj` becomes space.
 !
 ! @note
-! `obj` must be initiated as a scalar variable with
-! `capacity >= SIZE(val)`.
-! `Set` does not change `rank`, `defineOn` or `capacity`.
-! It does not reallocate `obj%val`.
+! `obj` must be initiated as a scalar variable.
+! `Set` does not change `rank` or `defineOn`.
+! If `obj%val` is too small, `Set` reallocates it and updates `capacity`.
+! Then it keeps the old values and sets the new entries to zero, so that
+! `addContribution` stays valid.
 ! The old variable type of `obj` may differ, and `Set` replaces it.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-14: `tshape` is set, so the variable type can be changed
+!   - 2026-12-11: `obj%val` grows when it is too small
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Set_test_1.F90)
+! - [test 3](|base|FEVariable/examples/Set_test_3.F90) with a small `obj`
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set2( &
@@ -164,19 +171,22 @@ END INTERFACE Set
 ! The variable type of `obj` becomes space-time.
 !
 ! @note
-! `obj` must be initiated as a scalar variable with
-! `capacity >= SIZE(val)`.
-! `Set` does not change `rank`, `defineOn` or `capacity`.
-! It does not reallocate `obj%val`.
+! `obj` must be initiated as a scalar variable.
+! `Set` does not change `rank` or `defineOn`.
+! If `obj%val` is too small, `Set` reallocates it and updates `capacity`.
+! Then it keeps the old values and sets the new entries to zero, so that
+! `addContribution` stays valid.
 ! The old variable type of `obj` may differ, and `Set` replaces it.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-14: `tshape` is set, so the variable type can be changed
+!   - 2026-12-11: `obj%val` grows when it is too small
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Set_test_1.F90)
+! - [test 3](|base|FEVariable/examples/Set_test_3.F90) with a small `obj`
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set3( &
@@ -215,20 +225,23 @@ END INTERFACE Set
 ! The variable type of `obj` becomes time.
 !
 ! @note
-! `obj` must be initiated as a scalar variable with
-! `capacity >= SIZE(val)`.
-! `Set` does not change `rank`, `defineOn` or `capacity`.
-! It does not reallocate `obj%val`.
+! `obj` must be initiated as a scalar variable.
+! `Set` does not change `rank` or `defineOn`.
+! If `obj%val` is too small, `Set` reallocates it and updates `capacity`.
+! Then it keeps the old values and sets the new entries to zero, so that
+! `addContribution` stays valid.
 ! The old variable type of `obj` may differ, and `Set` replaces it.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-14: `tshape` is set, so the variable type can be changed
+!   - 2026-12-11: `obj%val` grows when it is too small
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Set_test_1.F90)
 ! - [test 2](|base|FEVariable/examples/Set_test_2.F90) with zero and negative scale
+! - [test 3](|base|FEVariable/examples/Set_test_3.F90) with a small `obj`
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set10( &
@@ -267,20 +280,23 @@ END INTERFACE Set
 ! The variable type of `obj` becomes constant.
 !
 ! @note
-! `obj` must be initiated as a vector variable with
-! `capacity >= SIZE(val)`.
-! `Set` does not change `rank`, `defineOn` or `capacity`.
-! It does not reallocate `obj%val`.
+! `obj` must be initiated as a vector variable.
+! `Set` does not change `rank` or `defineOn`.
+! If `obj%val` is too small, `Set` reallocates it and updates `capacity`.
+! Then it keeps the old values and sets the new entries to zero, so that
+! `addContribution` stays valid.
 ! The old variable type of `obj` may differ, and `Set` replaces it.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-14: `tshape` is set, so the variable type can be changed
+!   - 2026-12-11: `obj%val` grows when it is too small
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Set_test_1.F90)
 ! - [test 2](|base|FEVariable/examples/Set_test_2.F90) with a change of variable type
+! - [test 3](|base|FEVariable/examples/Set_test_3.F90) with a small `obj`
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set4( &
@@ -319,20 +335,23 @@ END INTERFACE Set
 ! The variable type of `obj` becomes space.
 !
 ! @note
-! `obj` must be initiated as a vector variable with
-! `capacity >= SIZE(val)`.
-! `Set` does not change `rank`, `defineOn` or `capacity`.
-! It does not reallocate `obj%val`.
+! `obj` must be initiated as a vector variable.
+! `Set` does not change `rank` or `defineOn`.
+! If `obj%val` is too small, `Set` reallocates it and updates `capacity`.
+! Then it keeps the old values and sets the new entries to zero, so that
+! `addContribution` stays valid.
 ! The old variable type of `obj` may differ, and `Set` replaces it.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-14: `tshape` is set, so the variable type can be changed
+!   - 2026-12-11: `obj%val` grows when it is too small
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Set_test_1.F90)
 ! - [test 2](|base|FEVariable/examples/Set_test_2.F90) with a quadrature variable
+! - [test 3](|base|FEVariable/examples/Set_test_3.F90) with a small `obj`
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set5( &
@@ -371,20 +390,23 @@ END INTERFACE Set
 ! The variable type of `obj` becomes space-time.
 !
 ! @note
-! `obj` must be initiated as a vector variable with
-! `capacity >= SIZE(val)`.
-! `Set` does not change `rank`, `defineOn` or `capacity`.
-! It does not reallocate `obj%val`.
+! `obj` must be initiated as a vector variable.
+! `Set` does not change `rank` or `defineOn`.
+! If `obj%val` is too small, `Set` reallocates it and updates `capacity`.
+! Then it keeps the old values and sets the new entries to zero, so that
+! `addContribution` stays valid.
 ! The old variable type of `obj` may differ, and `Set` replaces it.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-14: `tshape` is set, so the variable type can be changed
+!   - 2026-12-11: `obj%val` grows when it is too small
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Set_test_1.F90)
 ! - [test 2](|base|FEVariable/examples/Set_test_2.F90) with a quadrature variable
+! - [test 3](|base|FEVariable/examples/Set_test_3.F90) with a small `obj`
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set6( &
@@ -423,20 +445,23 @@ END INTERFACE Set
 ! The variable type of `obj` becomes time.
 !
 ! @note
-! `obj` must be initiated as a vector variable with
-! `capacity >= SIZE(val)`.
-! `Set` does not change `rank`, `defineOn` or `capacity`.
-! It does not reallocate `obj%val`.
+! `obj` must be initiated as a vector variable.
+! `Set` does not change `rank` or `defineOn`.
+! If `obj%val` is too small, `Set` reallocates it and updates `capacity`.
+! Then it keeps the old values and sets the new entries to zero, so that
+! `addContribution` stays valid.
 ! The old variable type of `obj` may differ, and `Set` replaces it.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-14: `tshape` is set, so the variable type can be changed
+!   - 2026-12-11: `obj%val` grows when it is too small
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Set_test_1.F90)
 ! - [test 2](|base|FEVariable/examples/Set_test_2.F90) with a quadrature variable
+! - [test 3](|base|FEVariable/examples/Set_test_3.F90) with a small `obj`
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set11( &
@@ -475,20 +500,23 @@ END INTERFACE Set
 ! The variable type of `obj` becomes constant.
 !
 ! @note
-! `obj` must be initiated as a matrix variable with
-! `capacity >= SIZE(val)`.
-! `Set` does not change `rank`, `defineOn` or `capacity`.
-! It does not reallocate `obj%val`.
+! `obj` must be initiated as a matrix variable.
+! `Set` does not change `rank` or `defineOn`.
+! If `obj%val` is too small, `Set` reallocates it and updates `capacity`.
+! Then it keeps the old values and sets the new entries to zero, so that
+! `addContribution` stays valid.
 ! The old variable type of `obj` may differ, and `Set` replaces it.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-14: `tshape` is set, so the variable type can be changed
+!   - 2026-12-11: `obj%val` grows when it is too small
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Set_test_1.F90)
 ! - [test 2](|base|FEVariable/examples/Set_test_2.F90) with a change of variable type
+! - [test 3](|base|FEVariable/examples/Set_test_3.F90) with a small `obj`
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set7( &
@@ -527,20 +555,23 @@ END INTERFACE Set
 ! The variable type of `obj` becomes space.
 !
 ! @note
-! `obj` must be initiated as a matrix variable with
-! `capacity >= SIZE(val)`.
-! `Set` does not change `rank`, `defineOn` or `capacity`.
-! It does not reallocate `obj%val`.
+! `obj` must be initiated as a matrix variable.
+! `Set` does not change `rank` or `defineOn`.
+! If `obj%val` is too small, `Set` reallocates it and updates `capacity`.
+! Then it keeps the old values and sets the new entries to zero, so that
+! `addContribution` stays valid.
 ! The old variable type of `obj` may differ, and `Set` replaces it.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-14: `tshape` is set, so the variable type can be changed
+!   - 2026-12-11: `obj%val` grows when it is too small
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Set_test_1.F90)
 ! - [test 2](|base|FEVariable/examples/Set_test_2.F90) with a change of variable type
+! - [test 3](|base|FEVariable/examples/Set_test_3.F90) with a small `obj`
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set8( &
@@ -579,20 +610,23 @@ END INTERFACE Set
 ! The variable type of `obj` becomes space-time.
 !
 ! @note
-! `obj` must be initiated as a matrix variable with
-! `capacity >= SIZE(val)`.
-! `Set` does not change `rank`, `defineOn` or `capacity`.
-! It does not reallocate `obj%val`.
+! `obj` must be initiated as a matrix variable.
+! `Set` does not change `rank` or `defineOn`.
+! If `obj%val` is too small, `Set` reallocates it and updates `capacity`.
+! Then it keeps the old values and sets the new entries to zero, so that
+! `addContribution` stays valid.
 ! The old variable type of `obj` may differ, and `Set` replaces it.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-14: `tshape` is set, so the variable type can be changed
+!   - 2026-12-11: `obj%val` grows when it is too small
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Set_test_1.F90)
 ! - [test 2](|base|FEVariable/examples/Set_test_2.F90) with a change of variable type
+! - [test 3](|base|FEVariable/examples/Set_test_3.F90) with a small `obj`
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set9( &
@@ -631,20 +665,23 @@ END INTERFACE Set
 ! The variable type of `obj` becomes time.
 !
 ! @note
-! `obj` must be initiated as a matrix variable with
-! `capacity >= SIZE(val)`.
-! `Set` does not change `rank`, `defineOn` or `capacity`.
-! It does not reallocate `obj%val`.
+! `obj` must be initiated as a matrix variable.
+! `Set` does not change `rank` or `defineOn`.
+! If `obj%val` is too small, `Set` reallocates it and updates `capacity`.
+! Then it keeps the old values and sets the new entries to zero, so that
+! `addContribution` stays valid.
 ! The old variable type of `obj` may differ, and `Set` replaces it.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-14: `tshape` is set, so the variable type can be changed
+!   - 2026-12-11: `obj%val` grows when it is too small
 !
 ! Examples
 !
 ! - [test 1](|base|FEVariable/examples/Set_test_1.F90)
 ! - [test 2](|base|FEVariable/examples/Set_test_2.F90) with a change of variable type
+! - [test 3](|base|FEVariable/examples/Set_test_3.F90) with a small `obj`
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set12( &

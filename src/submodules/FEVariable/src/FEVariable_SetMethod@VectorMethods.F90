@@ -16,10 +16,18 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
+#define _EXPAND_VAL_ VectorExpandVal
+
 SUBMODULE(FEVariable_SetMethod) VectorMethods
 USE BaseType, ONLY: fevaropt => TypeFEVariableOpt
 IMPLICIT NONE
 CONTAINS
+
+!----------------------------------------------------------------------------
+!                                                            VectorExpandVal
+!----------------------------------------------------------------------------
+
+#include "./include/set_expand_val.F90"
 
 !----------------------------------------------------------------------------
 !                                                                        Set
@@ -28,6 +36,7 @@ CONTAINS
 MODULE PROCEDURE obj_Set4
 obj%len = SIZE(val)
 obj%s(1) = SIZE(val)
+CALL VectorExpandVal(obj)
 IF (addContribution) THEN
   obj%val(1:obj%len) = obj%val(1:obj%len) + scale * val(1:obj%len)
 ELSE
@@ -46,6 +55,7 @@ INTEGER(I4B) :: ii, jj, cnt
 
 obj%s(1:2) = SHAPE(val)
 obj%len = obj%s(1) * obj%s(2)
+CALL VectorExpandVal(obj)
 
 cnt = 0
 
@@ -77,6 +87,7 @@ INTEGER(I4B) :: ii, jj, kk, cnt
 
 obj%s(1:3) = SHAPE(val)
 obj%len = obj%s(1) * obj%s(2) * obj%s(3)
+CALL VectorExpandVal(obj)
 
 cnt = 0
 IF (addContribution) THEN
@@ -111,6 +122,7 @@ INTEGER(I4B) :: ii, jj, cnt
 
 obj%s(1:2) = SHAPE(val)
 obj%len = obj%s(1) * obj%s(2)
+CALL VectorExpandVal(obj)
 
 cnt = 0
 
@@ -139,3 +151,5 @@ END PROCEDURE obj_Set11
 !----------------------------------------------------------------------------
 
 END SUBMODULE VectorMethods
+
+#undef _EXPAND_VAL_
