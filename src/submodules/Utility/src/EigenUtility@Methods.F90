@@ -137,6 +137,7 @@ CASE (2)
 CASE (3)
   ans = SymEigenValues3by3(mat=mat)
 CASE DEFAULT
+  ERROR STOP "SymEigenValuesUpto3(): the size of mat should be 1, 2 or 3"
 END SELECT
 END PROCEDURE SymEigenValuesUpto3
 

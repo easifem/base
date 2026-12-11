@@ -171,9 +171,13 @@ END INTERFACE
 ! - If `n = 3`, it uses `SymEigenValues3by3`.
 !
 ! @note
-! For any other size, `ans` is not set. Use [[SymEigenValues]] when the
-! size is not known in advance.
+! For any other size, the routine stops the program with an error. Use
+! [[SymEigenValues]] when the size is not known in advance.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: Any other size stops the program. Before, `ans` was not
+!     set.
 !
 ! Returns:
 !   ans : REAL(DFP), shape (n) - eigenvalues in increasing order
@@ -181,6 +185,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/SymEigenValuesUpto3_test_1.F90)
+! - [test 2](|base|Utility/examples/SymEigenValuesUpto3_test_2.F90)
+!   with a wrong size
 !
 ! See also: [[SymEigenValues]], [[SymEigenValues2by2]],
 ! [[SymEigenValues3by3]]
