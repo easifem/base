@@ -32,9 +32,10 @@
 !
 !   Indirect sorting, `array` is not changed and `array(arg)` is sorted:
 !
-!   - `ArgIntroSort(array, arg)`, `arg` must contain `1..n` on entry
+!   - `ArgIntroSort(array, arg)`, `arg` is set by the routine
 !   - `ArgHeapSort(array, arg)`, `arg` is set by the routine
-!   - `ArgInsertionSort(array, arg, low, high)`, `arg` is reordered
+!   - `ArgInsertionSort(array, arg, low, high)`, `arg` is reordered, it
+!     must contain valid indices on entry
 !
 !   Functions that return a sorted copy or the sort indices, with the
 !   name of the algorithm as an optional argument:
@@ -156,12 +157,16 @@ END INTERFACE IntroSort
 ! date: 2023-06-27
 ! summary: Indirect sort of a vector by the introsort algorithm.
 !
-! Reorders `arg` so that `array(arg)` is in ascending order, using the
+! Computes the indices that sort `array` in ascending order by the
 ! introsort algorithm. `array` is not changed.
 !
-! The routine does not set `arg`. On entry it must hold the indices to
-! sort, normally `arg = [1, 2, ..., SIZE(array)]`. Only the first
-! `SIZE(array)` entries of `arg` are used.
+! The routine sets `arg = [1, 2, ..., n]` first, then reorders it. It
+! ignores the values of `arg` on entry. On exit, `array(arg)` is in
+! ascending order.
+!
+! Here `n` is `SIZE(array)`. If `arg` is longer, the routine sets its
+! other entries to 0. If `arg` is shorter, the routine sorts only the
+! first `SIZE(arg)` entries of `array`.
 !
 ! Introsort is a quick sort that falls back to other algorithms:
 !
@@ -173,14 +178,10 @@ END INTERFACE IntroSort
 !    remaining part is sorted by [[ArgHeapSort]]. Only this step needs
 !    work memory, at most a few vectors of size `n`.
 !
-! The sort is not stable. If `SIZE(array) <= 1`, the routine returns
-! at once and `arg` is not changed.
+! The sort is not stable.
 !
-! @warning
-! `SIZE(arg)` must be at least `SIZE(array)`, and every entry of `arg`
-! must lie in `1:SIZE(array)`. This is not checked. A shorter `arg` or
-! an index out of range gives out-of-bounds access.
-! @endwarning
+! Changes:
+!   - 2026-12-12: the routine sets `arg`, as [[ArgHeapSort]] does
 !
 ! Formula:
 !   $$ array(arg_i) \le array(arg_{i+1}), \quad i = 1, \dots, n-1 $$
@@ -191,6 +192,8 @@ END INTERFACE IntroSort
 ! - [test 2](|base|Utility/examples/ArgIntroSort_test_2.F90)
 ! - [test 3](|base|Utility/examples/ArgIntroSort_test_3.F90)
 ! - [test 4](|base|Utility/examples/ArgIntroSort_test_4.F90)
+! - [test 5](|base|Utility/examples/ArgIntroSort_test_5.F90)
+!   `arg` is not set on entry
 !
 ! See also: [[IntroSort]], [[ArgInsertionSort]], [[ArgHeapSort]]
 
@@ -198,43 +201,43 @@ INTERFACE ArgIntroSort
   MODULE PURE SUBROUTINE ArgIntroSort_Int8(array, arg)
     INTEGER(INT8), INTENT(IN) :: array(:)
     !! vector to sort, not changed
-    INTEGER(I4B), INTENT(INOUT) :: arg(:)
-    !! indices of `array`, `[1, ..., n]` on entry
+    INTEGER(I4B), INTENT(OUT) :: arg(:)
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgIntroSort_Int8
 
   MODULE PURE SUBROUTINE ArgIntroSort_Int16(array, arg)
     INTEGER(INT16), INTENT(IN) :: array(:)
     !! vector to sort, not changed
-    INTEGER(I4B), INTENT(INOUT) :: arg(:)
-    !! indices of `array`, `[1, ..., n]` on entry
+    INTEGER(I4B), INTENT(OUT) :: arg(:)
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgIntroSort_Int16
 
   MODULE PURE SUBROUTINE ArgIntroSort_Int32(array, arg)
     INTEGER(INT32), INTENT(IN) :: array(:)
     !! vector to sort, not changed
-    INTEGER(I4B), INTENT(INOUT) :: arg(:)
-    !! indices of `array`, `[1, ..., n]` on entry
+    INTEGER(I4B), INTENT(OUT) :: arg(:)
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgIntroSort_Int32
 
   MODULE PURE SUBROUTINE ArgIntroSort_Int64(array, arg)
     INTEGER(INT64), INTENT(IN) :: array(:)
     !! vector to sort, not changed
-    INTEGER(I4B), INTENT(INOUT) :: arg(:)
-    !! indices of `array`, `[1, ..., n]` on entry
+    INTEGER(I4B), INTENT(OUT) :: arg(:)
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgIntroSort_Int64
 
   MODULE PURE SUBROUTINE ArgIntroSort_Real32(array, arg)
     REAL(REAL32), INTENT(IN) :: array(:)
     !! vector to sort, not changed
-    INTEGER(I4B), INTENT(INOUT) :: arg(:)
-    !! indices of `array`, `[1, ..., n]` on entry
+    INTEGER(I4B), INTENT(OUT) :: arg(:)
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgIntroSort_Real32
 
   MODULE PURE SUBROUTINE ArgIntroSort_Real64(array, arg)
     REAL(REAL64), INTENT(IN) :: array(:)
     !! vector to sort, not changed
-    INTEGER(I4B), INTENT(INOUT) :: arg(:)
-    !! indices of `array`, `[1, ..., n]` on entry
+    INTEGER(I4B), INTENT(OUT) :: arg(:)
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgIntroSort_Real64
 END INTERFACE ArgIntroSort
 
@@ -333,8 +336,9 @@ END INTERFACE InsertionSort
 ! ascending order, using insertion sort. `array` and the entries of
 ! `arg` outside `low:high` are not changed.
 !
-! The routine does not set `arg`. On entry it must hold valid indices
-! of `array`, normally `arg = [1, ..., SIZE(array)]`.
+! The routine does not set `arg`, unlike [[ArgIntroSort]] and
+! [[ArgHeapSort]]. On entry it must hold valid indices of `array`,
+! normally `arg = [1, ..., SIZE(array)]`.
 !
 ! The sort is stable. Indices of equal values keep their order. If
 ! `low >= high`, nothing is done.

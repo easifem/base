@@ -179,7 +179,10 @@ MODULE PROCEDURE ArgIntroSort_Int8
 INTEGER(I4B) :: low, high
 INTEGER(I4B) :: maxDepth
 low = 1
-high = SIZE(array)
+! arg can be longer or shorter than array
+high = MIN(SIZE(arg), SIZE(array))
+arg(1:high) = arange(1_I4B, high, 1_I4B)
+arg(high + 1:) = 0
 ! 0 or 1 entries are already sorted; this also avoids LOG(0)
 IF (high .LE. 1) RETURN
 maxDepth = 2 * idnint(LOG(DBLE(high)))
@@ -204,7 +207,10 @@ MODULE PROCEDURE ArgIntroSort_Int16
 INTEGER(I4B) :: low, high
 INTEGER(I4B) :: maxDepth
 low = 1
-high = SIZE(array)
+! arg can be longer or shorter than array
+high = MIN(SIZE(arg), SIZE(array))
+arg(1:high) = arange(1_I4B, high, 1_I4B)
+arg(high + 1:) = 0
 ! 0 or 1 entries are already sorted; this also avoids LOG(0)
 IF (high .LE. 1) RETURN
 maxDepth = 2 * idnint(LOG(DBLE(high)))
@@ -229,7 +235,10 @@ MODULE PROCEDURE ArgIntroSort_Int32
 INTEGER(I4B) :: low, high
 INTEGER(I4B) :: maxDepth
 low = 1
-high = SIZE(array)
+! arg can be longer or shorter than array
+high = MIN(SIZE(arg), SIZE(array))
+arg(1:high) = arange(1_I4B, high, 1_I4B)
+arg(high + 1:) = 0
 ! 0 or 1 entries are already sorted; this also avoids LOG(0)
 IF (high .LE. 1) RETURN
 maxDepth = 2 * idnint(LOG(DBLE(high)))
@@ -254,7 +263,10 @@ MODULE PROCEDURE ArgIntroSort_Int64
 INTEGER(I4B) :: low, high
 INTEGER(I4B) :: maxDepth
 low = 1
-high = SIZE(array)
+! arg can be longer or shorter than array
+high = MIN(SIZE(arg), SIZE(array))
+arg(1:high) = arange(1_I4B, high, 1_I4B)
+arg(high + 1:) = 0
 ! 0 or 1 entries are already sorted; this also avoids LOG(0)
 IF (high .LE. 1) RETURN
 maxDepth = 2 * idnint(LOG(DBLE(high)))
@@ -279,7 +291,10 @@ MODULE PROCEDURE ArgIntroSort_Real32
 INTEGER(I4B) :: low, high
 INTEGER(I4B) :: maxDepth
 low = 1
-high = SIZE(array)
+! arg can be longer or shorter than array
+high = MIN(SIZE(arg), SIZE(array))
+arg(1:high) = arange(1_I4B, high, 1_I4B)
+arg(high + 1:) = 0
 ! 0 or 1 entries are already sorted; this also avoids LOG(0)
 IF (high .LE. 1) RETURN
 maxDepth = 2 * idnint(LOG(DBLE(high)))
@@ -304,7 +319,10 @@ MODULE PROCEDURE ArgIntroSort_Real64
 INTEGER(I4B) :: low, high
 INTEGER(I4B) :: maxDepth
 low = 1
-high = SIZE(array)
+! arg can be longer or shorter than array
+high = MIN(SIZE(arg), SIZE(array))
+arg(1:high) = arange(1_I4B, high, 1_I4B)
+arg(high + 1:) = 0
 ! 0 or 1 entries are already sorted; this also avoids LOG(0)
 IF (high .LE. 1) RETURN
 maxDepth = 2 * idnint(LOG(DBLE(high)))
