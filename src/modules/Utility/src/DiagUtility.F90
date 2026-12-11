@@ -619,9 +619,11 @@ END INTERFACE SetTriDiag
 ! The same holds for `db` and the sub-diagonal.
 ! Otherwise `da` and `db` need at least `n - ABS(diagNo)` entries.
 !
-! @warning
-! Do not use `diagNo = 0`. Then `db` overwrites `d` on the main diagonal.
-! @endwarning
+! If `diagNo = 0`, the result is `Diag(d)`. The routine ignores `da` and
+! `db`.
+!
+! Changes:
+!   - 2026-12-12: `diagNo = 0` gives `Diag(d)`
 !
 ! Returns:
 !   ans : REAL(DFP), shape (SIZE(d), SIZE(d)) - tridiagonal matrix
@@ -630,7 +632,7 @@ END INTERFACE SetTriDiag
 !   $$ ans_{ii} = d_i, \quad ans_{i,i+k} = da_i, \quad
 !   ans_{i+k,i} = db_i $$
 !
-!   where $k$ = `ABS(diagNo)` and all other entries are zero.
+!   where $k$ = `ABS(diagNo)`, $k \ge 1$, and all other entries are zero.
 !
 ! Examples
 !
@@ -642,6 +644,8 @@ END INTERFACE SetTriDiag
 !   with the default `diagNo`
 ! - [test 4](|base|Utility/examples/TriDiag_test_4.F90)
 !   with `INTEGER(I4B)` vectors and a 1 x 1 matrix
+! - [test 5](|base|Utility/examples/TriDiag_test_5.F90)
+!   with `diagNo = 0`
 !
 ! See also: [[SetTriDiag]], [[Diag]]
 
