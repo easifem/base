@@ -59,6 +59,10 @@
 !   and hold valid indices of `array`. Otherwise an array is accessed
 !   out of bounds. `Sort` and `ArgSort` always pass consistent sizes.
 !
+!   No routine supports NaN. Every comparison with a NaN is false, so
+!   the routines cannot place it. The result is then not sorted, not
+!   even the entries that are not NaN.
+!
 ! Reference:
 !
 ! https://github.com/leonfoks/coretran/blob/master/src/sorting/m_sort.f90
@@ -110,6 +114,11 @@ PUBLIC :: ArgIntroSort
 !
 ! It is available for `INT8`, `INT16`, `INT32`, `INT64`, `REAL32` and
 ! `REAL64`.
+!
+! @warning
+! NaN is not supported. A real vector that contains a NaN is not sorted
+! correctly.
+! @endwarning
 !
 ! Formula:
 !   $$ array_i \le array_{i+1}, \quad i = 1, \dots, n-1 $$
@@ -179,6 +188,11 @@ END INTERFACE IntroSort
 !    work memory, at most a few vectors of size `n`.
 !
 ! The sort is not stable.
+!
+! @warning
+! NaN is not supported. A real vector that contains a NaN is not sorted
+! correctly.
+! @endwarning
 !
 ! Changes:
 !   - 2026-12-12: the routine sets `arg`, as [[ArgHeapSort]] does
@@ -261,6 +275,9 @@ END INTERFACE ArgIntroSort
 !
 ! @warning
 ! `low` and `high` are not checked against the bounds of `array`.
+!
+! NaN is not supported. A real vector that contains a NaN is not sorted
+! correctly.
 ! @endwarning
 !
 ! Formula:
@@ -348,6 +365,9 @@ END INTERFACE InsertionSort
 !
 ! @warning
 ! `low` and `high` are not checked against the bounds of `arg`.
+!
+! NaN is not supported. A real vector that contains a NaN is not sorted
+! correctly.
 ! @endwarning
 !
 ! Formula:
@@ -445,6 +465,11 @@ END INTERFACE ArgInsertionSort
 ! It is available for `INT8`, `INT16`, `INT32`, `INT64`, `REAL32` and
 ! `REAL64`.
 !
+! @warning
+! NaN is not supported. A real vector that contains a NaN is not sorted
+! correctly.
+! @endwarning
+!
 ! Formula:
 !   $$ array_i \le array_{i+1}, \quad i = 1, \dots, n-1 $$
 !
@@ -508,6 +533,11 @@ END INTERFACE HeapSort
 ! `arg` is declared with lower bound 0, but its values are the usual
 ! 1-based indices of `array`.
 ! @endnote
+!
+! @warning
+! NaN is not supported. A real vector that contains a NaN is not sorted
+! correctly.
+! @endwarning
 !
 ! Changes:
 !   - 2026-12-12: `arg` can be longer than `array`
@@ -591,6 +621,9 @@ END INTERFACE ArgHeapSort
 ! @warning
 ! `low` and `high` are not checked. Keep `1 <= low` and
 ! `high <= SIZE(vect1)`. Otherwise the access is out of bounds.
+!
+! NaN is not supported. A real `vect1` that contains a NaN is not sorted
+! correctly.
 ! @endwarning
 !
 ! Formula:
@@ -671,6 +704,9 @@ END INTERFACE QuickSort
 ! `low` and `high` are not checked. Keep `1 <= low`, and keep `high`
 ! within the size of both vectors. Otherwise the access is out of
 ! bounds.
+!
+! NaN is not supported in `vect1`. A real `vect1` that contains a NaN is
+! not sorted correctly.
 ! @endwarning
 !
 ! Formula:
@@ -755,6 +791,9 @@ END INTERFACE QuickSort
 ! `low` and `high` are not checked. Keep `1 <= low`, and keep `high`
 ! within the size of every vector. Otherwise the access is out of
 ! bounds.
+!
+! NaN is not supported in `vect1`. A real `vect1` that contains a NaN is
+! not sorted correctly.
 ! @endwarning
 !
 ! Formula:
@@ -877,6 +916,9 @@ END INTERFACE QuickSort
 ! `low` and `high` are not checked. Keep `1 <= low`, and keep `high`
 ! within the size of every vector. Otherwise the access is out of
 ! bounds.
+!
+! NaN is not supported in `vect1`. A real `vect1` that contains a NaN is
+! not sorted correctly.
 ! @endwarning
 !
 ! Formula:
@@ -1075,7 +1117,11 @@ END INTERFACE QuickSort
 ! - `"HEAP..."`, for example `"HEAPSORT"`: [[HeapSort]]
 ! - `"INSE..."`, for example `"INSERTION"`: [[InsertionSort]]
 !
-! Any other name selects the default. The result is always sorted.
+! Any other name selects the default.
+!
+! @warning
+! NaN is not supported. The result is not sorted if `x` contains a NaN.
+! @endwarning
 !
 ! Changes:
 !   - 2026-12-12: `name` can have fewer than four characters
@@ -1168,7 +1214,12 @@ END INTERFACE Sort
 ! - `"HEAP..."`, for example `"HEAPSORT"`: [[ArgHeapSort]]
 ! - `"INSE..."`, for example `"INSERTION"`: [[ArgInsertionSort]]
 !
-! Any other name selects the default. The result always sorts `x`.
+! Any other name selects the default.
+!
+! @warning
+! NaN is not supported. The result does not sort `x` if `x` contains a
+! NaN.
+! @endwarning
 !
 ! Changes:
 !   - 2026-12-12: `name` can have fewer than four characters
