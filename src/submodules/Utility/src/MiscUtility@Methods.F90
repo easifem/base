@@ -111,6 +111,13 @@ EXITSTAT0 = 0
 CALL EXECUTE_COMMAND_LINE(TRIM(CMD), WAIT=.TRUE., CMDSTAT=CMDSTAT, &
                           EXITSTAT=EXITSTAT0, CMDMSG=CMDMSG)
 
+IF (PRESENT(exitStat)) THEN
+  exitStat = EXITSTAT0
+  ! the command could not be run, but its exit status does not show it
+  IF (CMDSTAT .NE. 0 .AND. EXITSTAT0 .EQ. 0) exitStat = CMDSTAT
+  RETURN
+END IF
+
 IF (CMDSTAT .NE. 0) THEN
   CALL ErrorMsg( &
     File=__FILE__, &
@@ -119,11 +126,6 @@ IF (CMDSTAT .NE. 0) THEN
     MSG="the command could not be run: "//TRIM(CMD)//" "// &
     TRIM(CMDMSG)//" "//TRIM(Str))
   ERROR STOP
-END IF
-
-IF (PRESENT(exitStat)) THEN
-  exitStat = EXITSTAT0
-  RETURN
 END IF
 
 IF (EXITSTAT0 .NE. 0) THEN

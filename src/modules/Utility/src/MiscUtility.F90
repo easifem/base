@@ -223,18 +223,16 @@ END INTERFACE SearchNearestCoord
 !
 ! Runs the system command `CMD` and waits for it to finish.
 !
-! If the system cannot run the command, the routine prints an error
-! message and stops the program.
+! A command fails when its exit status is not 0, or when the system
+! cannot run it.
 !
 ! If `exitStat` is present, it returns the exit status of the command.
-! A failing command does not stop the program in this case.
+! A failing command does not stop the program in this case. If the
+! system cannot run the command, `exitStat` is not 0.
 !
 ! If `exitStat` is absent, a failing command is an error. The routine
-! then prints an error message and stops the program. A command fails
-! when its exit status is not 0.
-!
-! The routine stops with `ERROR STOP`, so the exit status of the
-! program is not 0.
+! then prints an error message and stops the program. It stops with
+! `ERROR STOP`, so the exit status of the program is not 0.
 !
 ! @note
 ! The error messages contain `Str`. Use it to name the calling
@@ -243,12 +241,15 @@ END INTERFACE SearchNearestCoord
 !
 ! Changes:
 !   - 2026-12-12: an error gives an exit status that is not 0
+!   - 2026-12-12: never stops the program if `exitStat` is present
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ExecuteCommand_test_1.F90)
 ! - [test 2](|base|Utility/examples/ExecuteCommand_test_2.F90)
 !   exit status after an error
+! - [test 3](|base|Utility/examples/ExecuteCommand_test_3.F90)
+!   a command that the system cannot run
 
 INTERFACE ExecuteCommand
   MODULE SUBROUTINE exe_cmd(CMD, Str, exitStat)
@@ -257,7 +258,7 @@ INTERFACE ExecuteCommand
     CHARACTER(LEN=*), INTENT(IN) :: Str
     !! extra text for the error messages
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: exitStat
-    !! exit status of the command
+    !! exit status of the command, not 0 if it fails
   END SUBROUTINE exe_cmd
 END INTERFACE ExecuteCommand
 
