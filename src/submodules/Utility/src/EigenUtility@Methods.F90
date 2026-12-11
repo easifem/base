@@ -51,8 +51,10 @@ END PROCEDURE SymEigenValues2by2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SymEigenValues3by3
-REAL(DFP) :: q, p, r, m12, m13, m23, scale
+REAL(DFP) :: q, p, r, m12, m13, m23, scale, sinr, s(6), t(6)
 REAL(DFP), PARAMETER :: twothirdpi = 2.0_DFP * math%pi / 3.0_DFP
+REAL(DFP), PARAMETER :: sqrt2 = SQRT(2.0_DFP)
+INTEGER(I4B) :: ii, jj
 
 q = (mat(1, 1) + mat(2, 2) + mat(3, 3)) / 3.0_DFP
 
@@ -81,18 +83,37 @@ p = SQRT((ans(1) * ans(1) + ans(2) * ans(2) + ans(3) * ans(3) + 2 * r) &
 
 r = (ans(1) * (ans(2) * ans(3) - m23 * m23) &
      - m12 * (m12 * ans(3) - m23 * m13) &
-     + m13 * (m12 * m23 - ans(2) * m13)) &
-    / (p * p * p) * 0.5_DFP
+     + m13 * (m12 * m23 - ans(2) * m13)) * 0.5_DFP
 
 p = p * scale
 
-IF (r <= -1.0_DFP) THEN
-  r = 0.5_DFP * twothirdpi
-ELSE IF (r >= 1.0_DFP) THEN
-  r = 0.0_DFP
-ELSE
-  r = ACOS(r) / 3.0_DFP
-END IF
+! Now r is p**3 * COS(3 * phi). ACOS loses half of the digits when two
+! eigenvalues are close, so compute p**3 * SIN(3 * phi) and use ATAN2.
+! Let S be the scaled mat - q * I, and T the deviatoric part of S * S.
+! The sine is SQRT((S:S) * (T:T) - (S:T)**2) / 6. The Lagrange identity
+! turns the difference into a sum of squares, which has no cancellation.
+s(1:3) = ans
+s(4) = sqrt2 * m12
+s(5) = sqrt2 * m13
+s(6) = sqrt2 * m23
+
+t(1) = ans(1) * ans(1) + m12 * m12 + m13 * m13
+t(2) = ans(2) * ans(2) + m12 * m12 + m23 * m23
+t(3) = ans(3) * ans(3) + m13 * m13 + m23 * m23
+t(1:3) = t(1:3) - (t(1) + t(2) + t(3)) / 3.0_DFP
+t(4) = sqrt2 * (m12 * (ans(1) + ans(2)) + m13 * m23)
+t(5) = sqrt2 * (m13 * (ans(1) + ans(3)) + m12 * m23)
+t(6) = sqrt2 * (m23 * (ans(2) + ans(3)) + m12 * m13)
+
+sinr = 0.0_DFP
+DO jj = 2, 6
+  DO ii = 1, jj - 1
+    sinr = sinr + (s(ii) * t(jj) - s(jj) * t(ii))**2
+  END DO
+END DO
+sinr = SQRT(sinr) / 6.0_DFP
+
+r = ATAN2(sinr, r) / 3.0_DFP
 
 ans(3) = q + 2 * p * COS(r)
 ans(1) = q + 2 * p * COS(r + twothirdpi)

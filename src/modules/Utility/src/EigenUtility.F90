@@ -109,6 +109,7 @@ END INTERFACE
 ! Changes:
 !   - 2026-12-12: The result is not NaN for a multiple of the identity.
 !   - 2026-12-12: The order is also increasing for equal eigenvalues.
+!   - 2026-12-12: Equal or close eigenvalues have full accuracy.
 !
 ! Returns:
 !   ans : REAL(DFP), shape (3) - eigenvalues in increasing order
@@ -119,8 +120,13 @@ END INTERFACE
 !   $$p = \sqrt{\frac{1}{6}\left(\sum_{i=1}^{3}(a_{ii} - q)^2
 !   + 2\sum_{i<j} a_{ij}^2\right)}$$
 !
-!   Let $B = (A - qI)/p$, $r = \det(B)/2$ and
-!   $\phi = \arccos(r)/3$, where $r$ is clipped to $[-1, 1]$. Then
+!   Let $S = A - qI$ and $T = S^2 - \mathrm{tr}(S^2)\,I/3$. The angle
+!   $\phi$ is
+!
+!   $$\phi = \frac{1}{3}\,\mathrm{atan2}\left(\frac{1}{6}
+!   \sqrt{(S:S)(T:T) - (S:T)^2},\; \frac{\det S}{2}\right)$$
+!
+!   The eigenvalues are
 !
 !   $$\lambda_3 = q + 2p\cos\phi, \qquad
 !   \lambda_1 = q + 2p\cos\left(\phi + \frac{2\pi}{3}\right), \qquad
@@ -135,6 +141,8 @@ END INTERFACE
 !   with equal, very small and very large eigenvalues
 ! - [test 5](|base|Utility/examples/SymEigenValues3by3_test_5.F90)
 !   with two equal eigenvalues
+! - [test 6](|base|Utility/examples/SymEigenValues3by3_test_6.F90)
+!   accuracy for equal and close eigenvalues
 !
 ! See also: [[SymEigenValues2by2]], [[SymEigenValuesUpto3]]
 
