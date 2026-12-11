@@ -64,7 +64,7 @@ MODULE PROCEDURE obj_partition_vec
     IF( OMP%RANK .EQ. 0 ) THEN
       Ans = [1, N, 1, N]
     ELSE
-      Ans = [0,0,1,0]
+      Ans = [1, 0, 1, 0]
     END IF
   END IF
 END PROCEDURE obj_partition_vec

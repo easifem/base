@@ -104,22 +104,22 @@ END INTERFACE OMP_Finalize
 ! The last thread also takes the remaining indices.
 !
 ! If `N` is smaller than `OMP_NUM_THREADS`, thread 0 takes all indices.
-! Every other thread gets `[0, 0, 1, 0]`, so its count is zero.
-!
-! @warning
-! A loop from 0 to 0 runs one time. Check that `Ans(4)` is positive
-! before you loop from `Ans(1)` to `Ans(2)`.
-! @endwarning
+! Every other thread gets `[1, 0, 1, 0]`.
+! A loop from `Ans(1)` to `Ans(2)` then runs zero times.
 !
 ! @note
 ! Call [[OMP_Initiate]] first. It stores the rank of the thread.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Idle threads get an empty range, not index 0
 !
 ! Examples
 !
 ! - [test 1](|base|OpenMP/examples/OMP_Partition_test_1.F90)
 ! - [test 2](|base|OpenMP/examples/OMP_Partition_test_2.F90)
 ! - [test 3](|base|OpenMP/examples/OMP_Partition_test_3.F90)
+! - [test 4](|base|OpenMP/examples/OMP_Partition_test_4.F90)
 !
 ! See also: [[OMP_Initiate]]
 
