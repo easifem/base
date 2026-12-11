@@ -82,6 +82,9 @@ PUBLIC :: Get1DIndexFortran
 ! This generic extends the intrinsic `SIZE`. The call `SIZE(array)` still
 ! works when you use this module.
 !
+! Changes:
+!   - 2026-12-11: The count is exact, for example for `n = 12`, `d = 3`.
+!
 ! Returns:
 !   ans : INTEGER(I4B) - number of tuples
 !
@@ -91,6 +94,8 @@ PUBLIC :: Get1DIndexFortran
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/Size_test_1.F90)
+! - [test 3](|base|Utility/examples/Size_test_3.F90)
+!   checks larger counts
 !
 ! See also: [[obj_Size2]], [[obj_GetMultiIndices1]]
 
@@ -178,6 +183,8 @@ END INTERFACE Size
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetMultiIndices_test_1.F90)
+! - [test 3](|base|Utility/examples/GetMultiIndices_test_3.F90)
+!   shows a large order
 !
 ! See also: [[obj_GetMultiIndices1_]], [[obj_Size1]]
 

@@ -48,7 +48,9 @@ PUBLIC :: Binom
 !
 ! Returns the binomial coefficient $C_{k}^{n}$ of `n` and `k`.
 ! The result is a real number, not an integer.
-! It can differ from the exact integer by a rounding error.
+! It is exact as long as `REAL32` or `REAL64` can hold `k` times the result
+! without rounding.
+! Larger results can differ from the exact integer by a rounding error.
 !
 ! The argument `kind` selects the real kind of the result.
 ! Only its kind matters, its value is not used.
@@ -67,6 +69,9 @@ PUBLIC :: Binom
 ! If `k` is greater than `n`, and `n` is not negative, the result is 0.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-11: Small results are exact integers.
+!
 ! Returns:
 !   ans : REAL32 or REAL64 - the binomial coefficient
 !
@@ -79,6 +84,8 @@ PUBLIC :: Binom
 !   shows $C_{m}^{4}$ for $m=0,1,2,3,4$
 ! - [test 2](|base|Utility/examples/Binom_test_2.F90)
 !   checks known values and identities
+! - [test 3](|base|Utility/examples/Binom_test_3.F90)
+!   checks that the result is an exact integer
 
 INTERFACE Binom
   MODULE RECURSIVE PURE FUNCTION Real32_Binom_Int8(n, k, kind) RESULT(ans)
