@@ -181,6 +181,9 @@ END INTERFACE OPERATOR(.APPROXEQR.)
 ! If `a` and `b` have opposite signs, the operator falls back to
 ! [[OPERATOR(.APPROXEQ.)]].
 !
+! A `NaN` is not equal to any number, not even to itself. `Infinity` is
+! equal only to `Infinity` of the same sign.
+!
 ! The arguments are all `REAL32` or all `REAL64`.
 ! The operator is elemental.
 !
@@ -190,6 +193,7 @@ END INTERFACE OPERATOR(.APPROXEQR.)
 !
 ! Changes:
 !   - 2026-12-11: Compares all bits of `REAL64` numbers, not only 32.
+!   - 2026-12-12: `NaN` is not equal to itself, nor `Infinity` to `HUGE`.
 !
 ! Returns:
 !   ans : LOGICAL - `.TRUE.` if `a` and `b` are at most 10 ULP apart
@@ -198,6 +202,8 @@ END INTERFACE OPERATOR(.APPROXEQR.)
 !
 ! - [test 1](|base|Utility/examples/ApproxEqF_test_1.F90)
 ! - [test 2](|base|Utility/examples/ApproxEqF_test_2.F90)
+! - [test 3](|base|Utility/examples/ApproxEqF_test_3.F90)
+!   with `NaN` and `Infinity`
 !
 ! See also: [[OPERATOR(.APPROXEQ.)]], [[OPERATOR(.APPROXEQR.)]]
 

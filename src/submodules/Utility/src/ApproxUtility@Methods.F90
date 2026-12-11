@@ -70,6 +70,13 @@ END PROCEDURE approxeqr_2
 MODULE PROCEDURE approxeqf_1
 LOGICAL(LGT) :: isok
 
+! NaN and Infinity have no distance in ULP. The test is also false for NaN.
+isok = (ABS(a) .LE. HUGE(a)) .AND. (ABS(b) .LE. HUGE(b))
+IF (.NOT. isok) THEN
+  ans = (a .EQ. b)
+  RETURN
+END IF
+
 ! The sign bit also tells -0.0 from 0.0, so the subtraction of the
 ! integers cannot overflow.
 isok = SIGN(1.0_REAL32, a) * SIGN(1.0_REAL32, b) < 0.0_REAL32
@@ -87,6 +94,13 @@ END PROCEDURE approxeqf_1
 
 MODULE PROCEDURE approxeqf_2
 LOGICAL(LGT) :: isok
+
+! NaN and Infinity have no distance in ULP. The test is also false for NaN.
+isok = (ABS(a) .LE. HUGE(a)) .AND. (ABS(b) .LE. HUGE(b))
+IF (.NOT. isok) THEN
+  ans = (a .EQ. b)
+  RETURN
+END IF
 
 ! The sign bit also tells -0.0 from 0.0, so the subtraction of the
 ! integers cannot overflow.
