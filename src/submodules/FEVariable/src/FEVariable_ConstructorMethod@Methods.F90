@@ -58,6 +58,13 @@ END PROCEDURE obj_SetLen1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Initiate1
+#ifdef DEBUG_VER
+! the routine is PURE, so it cannot call ErrorMsg
+IF (SIZE(val) .LT. len) THEN
+  ERROR STOP "FEVariable Initiate: val has less than len entries"
+END IF
+#endif
+
 CALL Initiate(obj=obj, s=s, defineon=defineon, vartype=vartype, rank=rank, &
               len=len)
 obj%val(1:obj%len) = val(1:obj%len)

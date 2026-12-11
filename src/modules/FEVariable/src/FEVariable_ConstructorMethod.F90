@@ -82,7 +82,12 @@ END INTERFACE SetLen
 !
 ! @note
 ! `val` must have at least `len` entries.
+! If not, a debug build stops with an error. A release build does not
+! check this, and it reads past the end of `val`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !

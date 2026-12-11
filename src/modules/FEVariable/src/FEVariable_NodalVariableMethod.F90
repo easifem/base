@@ -273,7 +273,12 @@ END INTERFACE NodalVariable
 !
 ! @note
 ! `SIZE(val)` must be at least `s(1) * s(2)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -447,7 +452,12 @@ END INTERFACE NodalVariable
 !
 ! @note
 ! `SIZE(val)` must be at least `s(1) * s(2)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -554,7 +564,12 @@ END INTERFACE NodalVariable
 !
 ! @note
 ! `SIZE(val)` must be at least `s(1) * s(2)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -662,7 +677,12 @@ END INTERFACE NodalVariable
 !
 ! @note
 ! `SIZE(val)` must be at least `s(1) * s(2) * s(3)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -771,6 +791,15 @@ END INTERFACE NodalVariable
 ! The length is `PRODUCT(s)`.
 ! The function reads only the first `PRODUCT(s)` entries of `val`.
 ! They must be in column major order.
+!
+! @note
+! `SIZE(val)` must be at least `PRODUCT(s)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -882,6 +911,15 @@ END INTERFACE NodalVariable
 ! The length is `PRODUCT(s)`.
 ! The function reads only the first `PRODUCT(s)` entries of `val`.
 ! They must be in column major order.
+!
+! @note
+! `SIZE(val)` must be at least `PRODUCT(s)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -995,6 +1033,15 @@ END INTERFACE NodalVariable
 ! The length is `PRODUCT(s)`.
 ! The function reads only the first `PRODUCT(s)` entries of `val`.
 ! They must be in column major order.
+!
+! @note
+! `SIZE(val)` must be at least `PRODUCT(s)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
@@ -1110,6 +1157,15 @@ END INTERFACE NodalVariable
 ! The length is `PRODUCT(s)`.
 ! The function reads only the first `PRODUCT(s)` entries of `val`.
 ! They must be in column major order.
+!
+! @note
+! `SIZE(val)` must be at least `PRODUCT(s)`.
+! If not, a debug build stops with an error. A release build does not
+! check this.
+! @endnote
+!
+! Changes:
+!   - 2026-12-11: a debug build checks the size of `val`
 !
 ! Examples
 !
