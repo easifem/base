@@ -49,10 +49,10 @@ PUBLIC :: HEAD
 ! Returns the first element of the integer vector `x`.
 ! The result has the same kind as `x`.
 !
-! @note
-! `x` must hold at least one element. The size is not checked.
-! An empty vector gives an undefined result.
-! @endnote
+! If `x` is empty, the result is zero.
+!
+! Changes:
+!   - 2026-12-12: An empty vector gives zero
 !
 ! Returns:
 !   ans : INTEGER - the first element of `x`, same kind as `x`
@@ -63,32 +63,33 @@ PUBLIC :: HEAD
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/Head_test_1.F90)
+! - [test 4](|base|Utility/examples/Head_test_4.F90)
 
 INTERFACE HEAD
   MODULE PURE FUNCTION head_Int8(x) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: x(:)
-    !! input vector, `SIZE(x) >= 1`
+    !! input vector
     INTEGER(INT8) :: ans
     !! first element of `x`
   END FUNCTION head_Int8
 
   MODULE PURE FUNCTION head_Int16(x) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: x(:)
-    !! input vector, `SIZE(x) >= 1`
+    !! input vector
     INTEGER(INT16) :: ans
     !! first element of `x`
   END FUNCTION head_Int16
 
   MODULE PURE FUNCTION head_Int32(x) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: x(:)
-    !! input vector, `SIZE(x) >= 1`
+    !! input vector
     INTEGER(INT32) :: ans
     !! first element of `x`
   END FUNCTION head_Int32
 
   MODULE PURE FUNCTION head_Int64(x) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: x(:)
-    !! input vector, `SIZE(x) >= 1`
+    !! input vector
     INTEGER(INT64) :: ans
     !! first element of `x`
   END FUNCTION head_Int64
@@ -105,10 +106,10 @@ END INTERFACE HEAD
 ! Returns the first element of the real vector `x`.
 ! The result has the same kind as `x`.
 !
-! @note
-! `x` must hold at least one element. The size is not checked.
-! An empty vector gives an undefined result.
-! @endnote
+! If `x` is empty, the result is zero.
+!
+! Changes:
+!   - 2026-12-12: An empty vector gives zero
 !
 ! Returns:
 !   ans : REAL - the first element of `x`, same kind as `x`
@@ -119,18 +120,19 @@ END INTERFACE HEAD
 ! Examples
 !
 ! - [test 2](|base|Utility/examples/Head_test_2.F90)
+! - [test 4](|base|Utility/examples/Head_test_4.F90)
 
 INTERFACE HEAD
   MODULE PURE FUNCTION head_Real32(x) RESULT(ans)
     REAL(REAL32), INTENT(IN) :: x(:)
-    !! input vector, `SIZE(x) >= 1`
+    !! input vector
     REAL(REAL32) :: ans
     !! first element of `x`
   END FUNCTION head_Real32
 
   MODULE PURE FUNCTION head_Real64(x) RESULT(ans)
     REAL(REAL64), INTENT(IN) :: x(:)
-    !! input vector, `SIZE(x) >= 1`
+    !! input vector
     REAL(REAL64) :: ans
     !! first element of `x`
   END FUNCTION head_Real64
@@ -150,10 +152,10 @@ END INTERFACE HEAD
 ! The result keeps the case of the character.
 ! If `x` starts with a blank, the result is a blank.
 !
-! @note
-! `x` must hold at least one character. The length is not checked.
-! An empty string gives an undefined result.
-! @endnote
+! If `x` is empty, the result is a blank.
+!
+! Changes:
+!   - 2026-12-12: An empty string gives a blank
 !
 ! Returns:
 !   ans : CHARACTER(1) - the first character of `x`
@@ -164,11 +166,12 @@ END INTERFACE HEAD
 ! Examples
 !
 ! - [test 3](|base|Utility/examples/Head_test_3.F90)
+! - [test 4](|base|Utility/examples/Head_test_4.F90)
 
 INTERFACE HEAD
   MODULE PURE FUNCTION head_char(x) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: x
-    !! input string, `LEN(x) >= 1`
+    !! input string
     CHARACTER(1) :: ans
     !! first character of `x`
   END FUNCTION head_char
