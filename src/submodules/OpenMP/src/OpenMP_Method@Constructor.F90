@@ -52,7 +52,18 @@ END PROCEDURE obj_finalize
 
 MODULE PROCEDURE obj_partition_vec
   INTEGER( I4B ) :: chunck
-  chunck = INT( N/OMP_NUM_THREADS, KIND=I4B )
+  LOGICAL(LGT) :: isok
+
+  isok = (OMP%RANK .GE. 0) .AND. (OMP%RANK .LT. OMP_NUM_THREADS)
+  IF (.NOT. isok) THEN
+    CALL ErrorMsg(msg="OMP%RANK should be in 0 to OMP_NUM_THREADS-1", &
+                  file=__FILE__, routine="obj_partition_vec()", &
+                  line=__LINE__, unitno=stderr)
+    Ans = [1, 0, 1, 0]
+    RETURN
+  END IF
+
+  chunck =INT( N/OMP_NUM_THREADS, KIND=I4B )
 
   IF( chunck .NE. 0 ) THEN
     IF( OMP%RANK .EQ. OMP_NUM_THREADS-1 ) THEN

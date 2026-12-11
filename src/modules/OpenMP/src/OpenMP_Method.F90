@@ -111,8 +111,17 @@ END INTERFACE OMP_Finalize
 ! Call [[OMP_Initiate]] first. It stores the rank of the thread.
 ! @endnote
 !
+! @warning
+! A thread that skips [[OMP_Initiate]] keeps rank 0.
+! It then repeats the part of thread 0 without an error.
+! @endwarning
+!
+! The rank must be less than `OMP_NUM_THREADS`.
+! Otherwise the routine prints an error and returns `[1, 0, 1, 0]`.
+!
 ! Changes:
 !   - 2026-12-11: Idle threads get an empty range, not index 0
+!   - 2026-12-11: A rank outside the thread count gives an error
 !
 ! Examples
 !
@@ -120,6 +129,7 @@ END INTERFACE OMP_Finalize
 ! - [test 2](|base|OpenMP/examples/OMP_Partition_test_2.F90)
 ! - [test 3](|base|OpenMP/examples/OMP_Partition_test_3.F90)
 ! - [test 4](|base|OpenMP/examples/OMP_Partition_test_4.F90)
+! - [test 5](|base|OpenMP/examples/OMP_Partition_test_5.F90)
 !
 ! See also: [[OMP_Initiate]]
 
