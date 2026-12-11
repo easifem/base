@@ -481,11 +481,16 @@ END INTERFACE StiffnessMatrix_
 ! The routine sets `ans(1:nrow, 1:ncol)` to zero first.
 ! Then it fills that block.
 ! It leaves the rest of `ans` unchanged.
-! The routine overwrites `tempMat`.
+! The routine overwrites `tempMat(1:test%nns, 1:trial%nns)`.
+! It leaves the rest of `tempMat` unchanged.
+!
+! Changes:
+!   - 2026-12-11: Accepts a `tempMat` larger than needed
 !
 ! Examples
 !
 ! - [test 3](|base|StiffnessMatrix/examples/StiffnessMatrix_test_3.F90)
+! - [test 7](|base|StiffnessMatrix/examples/StiffnessMatrix_test_7.F90)
 !
 ! See also: [[StiffnessMatrix]]
 

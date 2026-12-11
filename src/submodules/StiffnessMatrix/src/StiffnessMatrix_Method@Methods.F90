@@ -173,8 +173,9 @@ DO ips = 1, nips
       r1 = r2 + 1
       r2 = ii * nns1
       IF (ii .EQ. jj) THEN
-        Ke11(1:nns1, 1:nns2) = real1 * MATMUL(test%dNdXt(:, :, ips), &
-                                            TRANSPOSE(trial%dNdXt(:, :, ips)))
+        Ke11(1:nns1, 1:nns2) = real1 * MATMUL( &
+                               test%dNdXt(1:nns1, 1:nsd, ips), &
+                               TRANSPOSE(trial%dNdXt(1:nns2, 1:nsd, ips)))
 
         CALL OuterProd_(a=test%dNdXt(1:nns1, ii, ips), &
                         b=trial%dNdXt(1:nns2, ii, ips), &
@@ -249,8 +250,9 @@ DO ips = 1, nips
       r2 = ii * nns1
 
       IF (ii .EQ. jj) THEN
-        Ke11 = real1 * MATMUL(test%dNdXt(:, :, ips), &
-                              TRANSPOSE(trial%dNdXt(:, :, ips)))
+        Ke11(1:nns1, 1:nns2) = real1 * MATMUL( &
+                               test%dNdXt(1:nns1, 1:nsd, ips), &
+                               TRANSPOSE(trial%dNdXt(1:nns2, 1:nsd, ips)))
         CALL OuterProd_(a=test%dNdXt(1:nns1, ii, ips), &
                         b=trial%dNdXt(1:nns2, ii, ips), &
                         nrow=kk, ncol=ll, ans=Ke11, &
@@ -457,7 +459,7 @@ DO ips = 1, trial%nips
       r1 = r2 + 1
       r2 = ii * test%nns
       IF (ii .EQ. jj) THEN
-        tempMat = real1 * MATMUL( &
+        tempMat(1:test%nns, 1:trial%nns) = real1 * MATMUL( &
                   test%dNdXt(1:test%nns, 1:test%nsd, ips), &
                   TRANSPOSE(trial%dNdXt(1:trial%nns, 1:trial%nsd, ips)))
 
