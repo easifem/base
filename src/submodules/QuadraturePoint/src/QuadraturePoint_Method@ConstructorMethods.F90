@@ -244,6 +244,30 @@ END PROCEDURE obj_Initiate6
 !                                                                   Initiate
 !----------------------------------------------------------------------------
 
+MODULE PROCEDURE obj_Initiate7
+CALL obj_Initiate11(obj=obj, &
+                    elemType=refelem%name, &
+                    domainName=refelem%domainName, &
+                    p=p, q=q, r=r, &
+                    quadratureType1=quadratureType1, &
+                    quadratureType2=quadratureType2, &
+                    quadratureType3=quadratureType3, &
+                    alpha1=alpha1, &
+                    beta1=beta1, &
+                    lambda1=lambda1, &
+                    alpha2=alpha2, &
+                    beta2=beta2, &
+                    lambda2=lambda2, &
+                    alpha3=alpha3, &
+                    beta3=beta3, &
+                    lambda3=lambda3, &
+                    xij=refelem%xij)
+END PROCEDURE obj_Initiate7
+
+!----------------------------------------------------------------------------
+!                                                                   Initiate
+!----------------------------------------------------------------------------
+
 MODULE PROCEDURE obj_Initiate8
 CALL obj_Initiate12(obj=obj, &
                     elemType=refelem%name, &

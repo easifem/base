@@ -483,11 +483,16 @@ END INTERFACE Initiate
 ! Each direction has its own quadrature type and its own Jacobi and
 ! ultraspherical parameters.
 !
-! @warning
-! The submodules have no implementation of this routine. A call fails at
-! link time. Use [[obj_Initiate11]] with `refElem%name`,
-! `refElem%domainName` and `refElem%xij` instead.
-! @endwarning
+! The element type, the domain and the nodal coordinates come from
+! `refElem`. The routine then calls [[obj_Initiate11]].
+!
+! Changes:
+!   - 2026-12-11: Added the missing implementation
+!
+! Examples
+!
+! - [test 5](|base|QuadraturePoint/examples/Initiate_test_5.F90)
+!   quadrangle and hexahedron with different orders per direction
 !
 ! See also: [[obj_Initiate11]], [[obj_Initiate8]]
 
