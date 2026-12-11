@@ -39,7 +39,8 @@ CHARACTER(*), PARAMETER :: myName = "ConvergenceType_ToInt()"
 #endif
 CHARACTER(:), ALLOCATABLE :: acase
 
-acase = UpperCase(TRIM(name))
+acase = UpperCase(TRIM(ADJUSTL(name)))
+ans = 0
 
 SELECT CASE (acase)
 CASE ("RELATIVE")
@@ -72,6 +73,7 @@ LOGICAL(LGT) :: isUpper0
 
 isUpper0 = math%no
 IF (PRESENT(isUpper)) isUpper0 = isUpper
+ans = ""
 
 SELECT CASE (name)
 
@@ -123,7 +125,8 @@ CHARACTER(*), PARAMETER :: myName = "ConvergenceIn_ToInt()"
 #endif
 CHARACTER(:), ALLOCATABLE :: acase
 
-acase = UpperCase(TRIM(name))
+acase = UpperCase(TRIM(ADJUSTL(name)))
+ans = 0
 
 SELECT CASE (acase)
 CASE ("RESIDUAL")
@@ -156,6 +159,7 @@ LOGICAL(LGT) :: isUpper0
 
 isUpper0 = math%no
 IF (PRESENT(isUpper)) isUpper0 = isUpper
+ans = ""
 
 SELECT CASE (name)
 
@@ -207,7 +211,8 @@ CHARACTER(*), PARAMETER :: myName = "NormType_ToInt()"
 #endif
 CHARACTER(:), ALLOCATABLE :: acase
 
-acase = UpperCase(TRIM(name))
+acase = UpperCase(TRIM(ADJUSTL(name)))
+ans = 0
 
 SELECT CASE (acase)
 CASE ("L1")
@@ -241,6 +246,7 @@ LOGICAL(LGT) :: isUpper0
 
 isUpper0 = math%no
 IF (PRESENT(isUpper)) isUpper0 = isUpper
+ans = ""
 
 SELECT CASE (name)
 

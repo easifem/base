@@ -60,6 +60,7 @@ PUBLIC :: NormType_ToString
 !
 ! Returns the integer code of a convergence type.
 ! The name is not case sensitive.
+! Leading and trailing blanks do not matter.
 !
 ! | name | value |
 ! |---|---|
@@ -69,8 +70,12 @@ PUBLIC :: NormType_ToString
 !
 ! @note
 ! An unknown name is an error in a debug build.
-! In a release build the result is undefined.
+! In a release build the result is 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: ignores leading blanks, and an unknown name gives 0 in a
+!     release build, easifem/base#891
 !
 ! Returns:
 !   ans : INTEGER(I4B) - `TypeConvergenceOpt%relative`, `%absolute` or
@@ -79,6 +84,8 @@ PUBLIC :: NormType_ToString
 ! Examples
 !
 ! - [test 1](|base|ConvergenceOpt/examples/ConvergenceType_ToInt_test_1.F90)
+! - [test 2](|base|ConvergenceOpt/examples/ConvergenceType_ToInt_test_2.F90)
+!   with leading blanks
 !
 ! See also: [[ConvergenceType_ToChar]], [[ConvergenceType_ToString]]
 
@@ -106,8 +113,12 @@ END INTERFACE
 !
 ! @note
 ! An unknown code is an error in a debug build.
-! In a release build the result is undefined.
+! In a release build the result is an empty string.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unknown code gives an empty string in a release build,
+!     easifem/base#891
 !
 ! Returns:
 !   ans : CHARACTER(:), ALLOCATABLE - name of the convergence type
@@ -170,6 +181,7 @@ END INTERFACE
 ! Returns the integer code of the quantity to test for convergence.
 ! This is the `convergenceIn` option, for example in a toml file.
 ! The name is not case sensitive.
+! Leading and trailing blanks do not matter.
 !
 ! | name | value |
 ! |---|---|
@@ -182,12 +194,14 @@ END INTERFACE
 !
 ! @note
 ! An unknown name is an error in a debug build.
-! In a release build the result is undefined.
+! In a release build the result is 0.
 ! @endnote
 !
 ! Changes:
 !   - 2026-11-17: returns `TypeConvergenceOpt%res` and `%sol` instead of
 !     `%relative` and `%absolute` (same values), easifem/base#357
+!   - 2026-12-11: ignores leading blanks, and an unknown name gives 0 in a
+!     release build, easifem/base#891
 !
 ! Returns:
 !   ans : INTEGER(I4B) - `TypeConvergenceOpt%res`, `%sol` or `%both`
@@ -195,6 +209,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|ConvergenceOpt/examples/ConvergenceIn_ToInt_test_1.F90)
+! - [test 2](|base|ConvergenceOpt/examples/ConvergenceIn_ToInt_test_2.F90)
+!   with leading blanks
 !
 ! See also: [[ConvergenceIn_ToChar]], [[ConvergenceIn_ToString]]
 
@@ -222,8 +238,12 @@ END INTERFACE
 !
 ! @note
 ! An unknown code is an error in a debug build.
-! In a release build the result is undefined.
+! In a release build the result is an empty string.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unknown code gives an empty string in a release build,
+!     easifem/base#891
 !
 ! Returns:
 !   ans : CHARACTER(:), ALLOCATABLE - name of the value
@@ -285,6 +305,7 @@ END INTERFACE
 !
 ! Returns the integer code of the norm that measures the error.
 ! The name is not case sensitive.
+! Leading and trailing blanks do not matter.
 !
 ! | name | value |
 ! |---|---|
@@ -294,8 +315,12 @@ END INTERFACE
 !
 ! @note
 ! An unknown name is an error in a debug build.
-! In a release build the result is undefined.
+! In a release build the result is 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: ignores leading blanks, and an unknown name gives 0 in a
+!     release build, easifem/base#891
 !
 ! Returns:
 !   ans : INTEGER(I4B) - `TypeConvergenceOpt%normL1`, `%normL2` or
@@ -304,6 +329,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|ConvergenceOpt/examples/NormType_ToInt_test_1.F90)
+! - [test 2](|base|ConvergenceOpt/examples/NormType_ToInt_test_2.F90)
+!   with leading blanks
 !
 ! See also: [[NormType_ToChar]], [[NormType_ToString]]
 
@@ -332,8 +359,12 @@ END INTERFACE
 !
 ! @note
 ! An unknown code is an error in a debug build.
-! In a release build the result is undefined.
+! In a release build the result is an empty string.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: an unknown code gives an empty string in a release build,
+!     easifem/base#891
 !
 ! Returns:
 !   ans : CHARACTER(:), ALLOCATABLE - name of the norm type
