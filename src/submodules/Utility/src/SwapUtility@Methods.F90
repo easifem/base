@@ -855,6 +855,16 @@ MODULE PROCEDURE swap_index5
 INTEGER(I4B) :: indx(4), s(4), i, j, k, l
 !! main
 s = SHAPE(b)
+
+! Four indices are a permutation only if each of 1, 2, 3, 4 is present
+indx = [i1, i2, i3, i4]
+IF (.NOT. (ANY(indx .EQ. 1) .AND. ANY(indx .EQ. 2) .AND. &
+           ANY(indx .EQ. 3) .AND. ANY(indx .EQ. 4))) THEN
+  CALL Reallocate(a, s(1), s(2), s(3), s(4))
+  a = b
+  RETURN
+END IF
+
 CALL Reallocate(a, s(i1), s(i2), s(i3), s(i4))
 DO l = 1, s(4)
   DO k = 1, s(3)
@@ -876,6 +886,16 @@ MODULE PROCEDURE swap_index6
 INTEGER(I4B) :: indx(4), s(4), i, j, k, l
 !! main
 s = SHAPE(b)
+
+! Four indices are a permutation only if each of 1, 2, 3, 4 is present
+indx = [i1, i2, i3, i4]
+IF (.NOT. (ANY(indx .EQ. 1) .AND. ANY(indx .EQ. 2) .AND. &
+           ANY(indx .EQ. 3) .AND. ANY(indx .EQ. 4))) THEN
+  CALL Reallocate(a, s(1), s(2), s(3), s(4))
+  a = b
+  RETURN
+END IF
+
 CALL Reallocate(a, s(i1), s(i2), s(i3), s(i4))
 DO l = 1, s(4)
   DO k = 1, s(3)

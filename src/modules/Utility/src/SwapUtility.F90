@@ -829,12 +829,11 @@ END INTERFACE Swap_
 ! It works for `REAL32` and `REAL64` arrays.
 ! If `a` is already allocated, use [[SwapUtility:Swap_]].
 !
-! @note
-! The routine does not check the indices.
-! `(i1, i2, i3, i4)` must be a permutation of `(1, 2, 3, 4)`.
-! An index outside 1 to 4 gives an out-of-bounds access.
-! A repeated index gives wrong values.
-! @endnote
+! If `(i1, i2, i3, i4)` is not a permutation of `(1, 2, 3, 4)`, then
+! `a` is a copy of `b`.
+!
+! Changes:
+!   - 2026-12-12: Wrong indices give a copy of `b`
 !
 ! Formula:
 !   $$a(p_{i_1}, p_{i_2}, p_{i_3}, p_{i_4}) = b(p_1, p_2, p_3, p_4),
@@ -844,6 +843,8 @@ END INTERFACE Swap_
 !
 ! - [test 9](|base|Utility/examples/Swap_test_9.F90)
 ! - [test 13](|base|Utility/examples/Swap_test_13.F90)
+! - [test 16](|base|Utility/examples/Swap_test_16.F90)
+!   with repeated and out-of-range indices
 !
 ! See also: [[SwapUtility:Swap_]]
 
