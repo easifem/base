@@ -17,7 +17,6 @@
 SUBMODULE(KeyValue_Method) setMethod
   !! This submodule includes implementation of method to set values in
   !! [[keyvalue_]]
-USE BaseMethod
 IMPLICIT NONE
 
 CONTAINS
@@ -43,7 +42,8 @@ END PROCEDURE setKey2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SetValue1
-  CALL Initiate( obj, obj%Key, Value )
+  obj%DataType = REAL_RANK_0
+  obj%VALUE = RESHAPE([VALUE], [1, 1])
 END PROCEDURE SetValue1
 
 !----------------------------------------------------------------------------
@@ -51,7 +51,8 @@ END PROCEDURE SetValue1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SetValue2
-  CALL Initiate( obj, obj%Key, Value )
+  obj%DataType = REAL_RANK_1
+  obj%VALUE = RESHAPE(VALUE, [SIZE(VALUE), 1])
 END PROCEDURE SetValue2
 
 !----------------------------------------------------------------------------
@@ -59,7 +60,8 @@ END PROCEDURE SetValue2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SetValue3
-  CALL Initiate( obj, obj%Key, Value )
+  obj%DataType = REAL_RANK_2
+  obj%VALUE = VALUE
 END PROCEDURE SetValue3
 
 !----------------------------------------------------------------------------
@@ -67,7 +69,8 @@ END PROCEDURE SetValue3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SetValue4
-  CALL Initiate( obj, obj%Key, Value )
+  obj%DataType = INT_RANK_0
+  obj%VALUE = REAL(RESHAPE([VALUE], [1, 1]), DFP)
 END PROCEDURE SetValue4
 
 !----------------------------------------------------------------------------
@@ -75,7 +78,8 @@ END PROCEDURE SetValue4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SetValue5
-  CALL Initiate( obj, obj%Key, Value )
+  obj%DataType = INT_RANK_1
+  obj%VALUE = REAL(RESHAPE(VALUE, [SIZE(VALUE), 1]), DFP)
 END PROCEDURE SetValue5
 
 !----------------------------------------------------------------------------
@@ -83,7 +87,8 @@ END PROCEDURE SetValue5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SetValue6
-  CALL Initiate( obj, obj%Key, Value )
+  obj%DataType = INT_RANK_2
+  obj%VALUE = REAL(VALUE, DFP)
 END PROCEDURE SetValue6
 
 !----------------------------------------------------------------------------
@@ -91,47 +96,32 @@ END PROCEDURE SetValue6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE keyvalue_append
-  INTEGER( I4B ) :: I, Indx, tSize
-  LOGICAL( LGT ) :: isPresent
+  TYPE(KeyValue_), ALLOCATABLE :: temp(:)
+  INTEGER(I4B) :: i, tSize
 
-  IF( .NOT. ALLOCATED( obj ) ) THEN
-    ALLOCATE( obj( 1 ) )
-    obj( 1 ) = KeyValobj
-  ELSE
-    tSize = SIZE( obj )
-    DO  I = 1, tSize
-      isPresent = obj( I ) .EQ. KeyValobj%Key
-      IF( isPresent ) THEN
-        Indx = I
-        EXIT
-      END IF
-    END DO
-
-    IF( isPresent ) THEN
-
-      obj( Indx ) = KeyValobj
-
-    ELSE
-
-      BLOCK
-        TYPE( keyvalue_ ) :: Dummyobj( tSize )
-
-        DO I = 1, tSize
-          Dummyobj( I ) = obj( I )
-        END DO
-
-        DEALLOCATE( obj )
-        ALLOCATE( obj( tSize + 1 ) )
-
-        DO I = 1, tSize
-          obj( I ) = Dummyobj( I )
-        END DO
-
-        obj( tSize + 1 ) = KeyValobj
-
-      END BLOCK
-    END IF
+  IF (.NOT. ALLOCATED(obj)) THEN
+    ALLOCATE (obj(1))
+    obj(1) = KeyValobj
+    RETURN
   END IF
+
+  tSize = SIZE(obj)
+
+  DO i = 1, tSize
+    IF (obj(i) .EQ. KeyValobj%Key) THEN
+      obj(i) = KeyValobj
+      RETURN
+    END IF
+  END DO
+
+  ALLOCATE (temp(tSize + 1))
+
+  DO i = 1, tSize
+    temp(i) = obj(i)
+  END DO
+
+  temp(tSize + 1) = KeyValobj
+  CALL MOVE_ALLOC(from=temp, to=obj)
 
 END PROCEDURE keyvalue_append
 

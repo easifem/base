@@ -18,7 +18,6 @@
 SUBMODULE(KeyValue_Method) getMethod
   !! This submodule includes implementation of method to set values in
   !! [[keyvalue_]]
-USE BaseMethod
 IMPLICIT NONE
 
 CONTAINS
@@ -40,10 +39,47 @@ MODULE PROCEDURE getKey2
 END PROCEDURE getKey2
 
 !----------------------------------------------------------------------------
+!                                                                 CheckValue
+!----------------------------------------------------------------------------
+
+#ifdef DEBUG_VER
+! Stops when the value cannot be read with the given rank and kind.
+! It is pure, so it uses ERROR STOP and not ErrorMsg.
+! An integer entry can be read as real, because nothing is lost.
+PURE SUBROUTINE CheckValue(obj, valueRank, isInteger)
+  CLASS(KeyValue_), INTENT(IN) :: obj
+  !! the object to read
+  INTEGER(I4B), INTENT(IN) :: valueRank
+  !! rank of the requested value: 0, 1 or 2
+  LOGICAL(LGT), INTENT(IN) :: isInteger
+  !! .TRUE. if the requested value is an integer
+
+  IF (.NOT. ALLOCATED(obj%VALUE)) THEN
+    ERROR STOP "KeyValue_Method@getMethod.F90:GetValue: "// &
+      "value is not allocated"
+  END IF
+
+  ! Real_Rank_0 to Real_Rank_2 are 0 to 2, Int_Rank_0 to Int_Rank_2 are 3 to 5
+  IF (MOD(obj%DataType, INT_RANK_0) .NE. valueRank) THEN
+    ERROR STOP "KeyValue_Method@getMethod.F90:GetValue: "// &
+      "rank does not match DataType"
+  END IF
+
+  IF (isInteger .AND. (obj%DataType .LT. INT_RANK_0)) THEN
+    ERROR STOP "KeyValue_Method@getMethod.F90:GetValue: "// &
+      "real value is read as integer"
+  END IF
+END SUBROUTINE CheckValue
+#endif
+
+!----------------------------------------------------------------------------
 !                                                                   getValue
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getValue1
+#ifdef DEBUG_VER
+  CALL CheckValue(obj, 0_I4B, .FALSE._LGT)
+#endif
   Value = obj%Value( 1, 1 )
 END PROCEDURE getValue1
 
@@ -52,6 +88,9 @@ END PROCEDURE getValue1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getValue2
+#ifdef DEBUG_VER
+  CALL CheckValue(obj, 1_I4B, .FALSE._LGT)
+#endif
   Value = obj%Value( :, 1 )
 END PROCEDURE getValue2
 
@@ -60,6 +99,9 @@ END PROCEDURE getValue2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getValue3
+#ifdef DEBUG_VER
+  CALL CheckValue(obj, 2_I4B, .FALSE._LGT)
+#endif
   Value = obj%Value
 END PROCEDURE getValue3
 
@@ -68,6 +110,9 @@ END PROCEDURE getValue3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getValue4
+#ifdef DEBUG_VER
+  CALL CheckValue(obj, 0_I4B, .TRUE._LGT)
+#endif
   Value = INT( obj%Value( 1, 1 ) )
 END PROCEDURE getValue4
 
@@ -76,6 +121,9 @@ END PROCEDURE getValue4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getValue5
+#ifdef DEBUG_VER
+  CALL CheckValue(obj, 1_I4B, .TRUE._LGT)
+#endif
   Value = INT( obj%Value( :, 1 ) )
 END PROCEDURE getValue5
 
@@ -84,6 +132,9 @@ END PROCEDURE getValue5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getValue6
+#ifdef DEBUG_VER
+  CALL CheckValue(obj, 2_I4B, .TRUE._LGT)
+#endif
   Value = INT( obj%Value )
 END PROCEDURE getValue6
 
@@ -107,14 +158,8 @@ END PROCEDURE Index1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Index2
-  INTEGER( I4B ) :: I
   Ans = 0
-  DO I = 1, SIZE( obj )
-    IF( obj( I ) .EQ. Key  ) THEN
-      Ans = I
-      EXIT
-    END IF
-  END DO
+  IF (ALLOCATED(Key%raw)) Ans = Index1(obj, Key%chars())
 END PROCEDURE Index2
 
 !----------------------------------------------------------------------------
@@ -122,14 +167,7 @@ END PROCEDURE Index2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Present1
-  INTEGER( I4B ) :: I
-  Ans = .FALSE.
-  DO I = 1, SIZE( obj )
-    IF( obj( I ) .EQ. Key  ) THEN
-      Ans = .TRUE.
-      EXIT
-    END IF
-  END DO
+  Ans = Index1(obj, Key) .GT. 0
 END PROCEDURE Present1
 
 !----------------------------------------------------------------------------
@@ -137,14 +175,7 @@ END PROCEDURE Present1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Present2
-  INTEGER( I4B ) :: I
-  Ans = .FALSE.
-  DO I = 1, SIZE( obj )
-    IF( obj( I ) .EQ. Key  ) THEN
-      Ans = .TRUE.
-      EXIT
-    END IF
-  END DO
+  Ans = Index2(obj, Key) .GT. 0
 END PROCEDURE Present2
 
 !----------------------------------------------------------------------------
@@ -152,16 +183,7 @@ END PROCEDURE Present2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Contains1
-  INTEGER( I4B ) :: I
-
-  Ans = .FALSE.
-  DO I = 1, SIZE( obj )
-    IF( obj( I ) .EQ. Key  ) THEN
-      Ans = .TRUE.
-      EXIT
-    END IF
-  END DO
-
+  Ans = Index1(obj, Key) .GT. 0
 END PROCEDURE Contains1
 
 !----------------------------------------------------------------------------
@@ -169,14 +191,7 @@ END PROCEDURE Contains1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Contains2
-  INTEGER( I4B ) :: I
-  Ans = .FALSE.
-  DO I = 1, SIZE( obj )
-    IF( obj( I ) .EQ. Key  ) THEN
-      Ans = .TRUE.
-      EXIT
-    END IF
-  END DO
+  Ans = Index2(obj, Key) .GT. 0
 END PROCEDURE Contains2
 
 !----------------------------------------------------------------------------

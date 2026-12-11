@@ -19,7 +19,10 @@
 ! summary: This submodule contains implementation of construction methods [[keyvalue_]]
 
 SUBMODULE(KeyValue_Method) Constructor
-USE BaseMethod
+USE Display_Method, ONLY: BlankLines
+! Renamed, because it conflicts with the generic Display of the module
+USE Display_Method, ONLY: ShowValue => Display
+USE GlobalData, ONLY: stdout
 IMPLICIT NONE
 
 CONTAINS
@@ -149,9 +152,18 @@ END PROCEDURE Initiate12
 
 MODULE PROCEDURE Initiate13
   obj%DataType = obj2%DataType
-  obj%Key = obj2%Key
-  IF( ALLOCATED( obj2%Value ) ) THEN
-    obj%Value = obj2%Value
+
+  ! The assignment of String does nothing when the source is not set
+  IF (ALLOCATED(obj2%Key%raw)) THEN
+    obj%Key = obj2%Key
+  ELSE IF (ALLOCATED(obj%Key%raw)) THEN
+    DEALLOCATE (obj%Key%raw)
+  END IF
+
+  IF (ALLOCATED(obj2%VALUE)) THEN
+    obj%VALUE = obj2%VALUE
+  ELSE IF (ALLOCATED(obj%VALUE)) THEN
+    DEALLOCATE (obj%VALUE)
   END IF
 END PROCEDURE Initiate13
 
@@ -257,32 +269,44 @@ END PROCEDURE Constructor12
 
 MODULE PROCEDURE keyvalue_display
   INTEGER( I4B ) :: I
-  CHARACTER( LEN = 6 ) :: s
+  LOGICAL(LGT) :: isInteger
+  CHARACTER(:), ALLOCATABLE :: label
 
   I = stdout
 
   IF( PRESENT( UnitNo ) ) I = UnitNo
-  SELECT CASE( obj%DataType )
-  CASE( REAL_RANK_0 )
-    s = "Rank0"
-  CASE( REAL_RANK_1 )
-    s = "Rank1"
-  CASE( REAL_RANK_2 )
-    s = "Rank2"
-  CASE( INT_RANK_0 )
-    s = "Rank0"
-  CASE( INT_RANK_1 )
-    s = "Rank1"
-  CASE( INT_RANK_2 )
-    s = "Rank2"
+
+  isInteger = .FALSE.
+  SELECT CASE (obj%DataType)
+  CASE (REAL_RANK_0)
+    label = "RealRank0"
+  CASE (REAL_RANK_1)
+    label = "RealRank1"
+  CASE (REAL_RANK_2)
+    label = "RealRank2"
+  CASE (INT_RANK_0)
+    label = "IntRank0"
+    isInteger = .TRUE.
+  CASE (INT_RANK_1)
+    label = "IntRank1"
+    isInteger = .TRUE.
+  CASE (INT_RANK_2)
+    label = "IntRank2"
+    isInteger = .TRUE.
+  CASE DEFAULT
+    label = "Unknown"
   END SELECT
 
-  IF( LEN_TRIM( msg ) .NE.  0 ) CALL Display( msg, I )
-  IF( ALLOCATED( obj%Value ) ) THEN
-    CALL Display( obj%Value, &
-      & s // " :: " // TRIM( obj%Key%Raw ) // " :: ", UnitNo = I )
+  label = label//" :: "//TRIM(obj%Key%chars())//" :: "
+
+  IF (LEN_TRIM(msg) .NE. 0) CALL ShowValue(msg, I)
+
+  IF (.NOT. ALLOCATED(obj%VALUE)) THEN
+    CALL ShowValue(label, UnitNo=I)
+  ELSE IF (isInteger) THEN
+    CALL ShowValue(INT(obj%VALUE, I4B), label, UnitNo=I)
   ELSE
-    CALL Display(  s // " :: " // TRIM( obj%Key%Raw ) // " :: ", UnitNo = I )
+    CALL ShowValue(obj%VALUE, label, UnitNo=I)
   END IF
 END PROCEDURE keyvalue_display
 
@@ -291,15 +315,16 @@ END PROCEDURE keyvalue_display
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE mp_display
-  INTEGER( I4B ) :: n, i, j
+  INTEGER(I4B) :: i, j
 
-  I = stdout
-  IF( PRESENT( UnitNo ) ) I = UnitNo
-  n = SIZE( obj )
-  CALL BlankLines( UnitNo = I )
-  DO j = 1, n
-    CALL display( obj( j ), msg, UnitNo = I )
-    CALL BlankLines( UnitNo = I )
+  i = stdout
+  IF (PRESENT(unitno)) i = unitno
+
+  IF (LEN_TRIM(msg) .NE. 0) CALL ShowValue(msg, i)
+  CALL BlankLines(UnitNo=i)
+  DO j = 1, SIZE(obj)
+    CALL keyvalue_display(obj(j), "", UnitNo=i)
+    CALL BlankLines(UnitNo=i)
   END DO
 
 END PROCEDURE mp_display
@@ -309,7 +334,9 @@ END PROCEDURE mp_display
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Equal1
-  Ans = obj%Key .EQ. String( Key )
+  Ans = .FALSE.
+  IF (.NOT. ALLOCATED(obj%Key%raw)) RETURN
+  Ans = obj%Key .EQ. String(Key)
 END PROCEDURE Equal1
 
 !----------------------------------------------------------------------------
@@ -317,7 +344,7 @@ END PROCEDURE Equal1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Equal2
-  Ans = obj%Key .EQ. String( Key )
+  Ans = Equal1(obj, Key)
 END PROCEDURE Equal2
 
 !----------------------------------------------------------------------------
@@ -325,6 +352,9 @@ END PROCEDURE Equal2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Equal3
+  Ans = .FALSE.
+  IF (.NOT. ALLOCATED(obj%Key%raw)) RETURN
+  IF (.NOT. ALLOCATED(Key%raw)) RETURN
   Ans = obj%Key .EQ. Key
 END PROCEDURE Equal3
 
@@ -333,7 +363,7 @@ END PROCEDURE Equal3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Equal4
-  Ans = obj%Key .EQ. Key
+  Ans = Equal3(obj, Key)
 END PROCEDURE Equal4
 
 !----------------------------------------------------------------------------
@@ -341,165 +371,9 @@ END PROCEDURE Equal4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE keyvalue_deallocate
-  IF(  ALLOCATED( obj%Value )  ) DEALLOCATE( obj%Value )
+  obj%DataType = TypeKeyValue%DataType
+  CALL obj%Key%free()
+  IF (ALLOCATED(obj%VALUE)) DEALLOCATE (obj%VALUE)
 END PROCEDURE keyvalue_deallocate
 
 END SUBMODULE Constructor
-
-! CONTAINS
-
-! !----------------------------------------------------------------------------
-! !                                                            KeyValue_Pointer
-! !----------------------------------------------------------------------------
-
-! FUNCTION Constructor_1( Key, Value ) RESULT( Ans )
-!   CLASS( keyValue_ ), POINTER :: Ans
-!   CHARACTER( LEN = * ), INTENT( IN ) :: Key
-!   REAL( DFP ), INTENT( IN ) :: Value
-
-!   ALLOCATE( Ans )
-!   CALL Initiate( Ans, Key, Value )
-! END FUNCTION Constructor_1
-
-! !----------------------------------------------------------------------------
-! !                                                            KeyValue_Pointer
-! !----------------------------------------------------------------------------
-
-! FUNCTION Constructor_2( Key, Value ) RESULT( Ans )
-!   CLASS( keyValue_ ), POINTER :: Ans
-!   TYPE( String ), INTENT( IN ) :: Key
-!   REAL( DFP ), INTENT( IN ) :: Value
-
-!   ALLOCATE( Ans )
-!   CALL Initiate( Ans, Key, Value )
-! END FUNCTION Constructor_2
-
-! !----------------------------------------------------------------------------
-! !                                                            KeyValue_Pointer
-! !----------------------------------------------------------------------------
-
-! FUNCTION Constructor_3( Key, Value ) RESULT( Ans )
-!   CLASS( keyValue_ ), POINTER :: Ans
-!   CHARACTER( LEN = * ), INTENT( IN ) :: Key
-!   REAL( DFP ), INTENT( IN ) :: Value( : )
-
-!   ALLOCATE( Ans )
-!   CALL Initiate( Ans, Key, Value )
-! END FUNCTION Constructor_3
-
-! !----------------------------------------------------------------------------
-! !                                                            KeyValue_Pointer
-! !----------------------------------------------------------------------------
-
-! FUNCTION Constructor_4( Key, Value ) RESULT( Ans )
-!   CLASS( keyValue_ ), POINTER :: Ans
-!   TYPE( String ), INTENT( IN ) :: Key
-!   REAL( DFP ), INTENT( IN ) :: Value( : )
-
-!   ALLOCATE( Ans )
-!   CALL Initiate( Ans, Key, Value )
-! END FUNCTION Constructor_4
-
-! !----------------------------------------------------------------------------
-! !                                                            KeyValue_Pointer
-! !----------------------------------------------------------------------------
-
-! FUNCTION Constructor_5( Key, Value ) RESULT( Ans )
-!   CLASS( keyValue_ ), POINTER :: Ans
-!   CHARACTER( LEN = * ), INTENT( IN ) :: Key
-!   REAL( DFP ), INTENT( IN ) :: Value( :, : )
-
-!   ALLOCATE( Ans )
-!   CALL Initiate( Ans, Key, Value )
-! END FUNCTION Constructor_5
-
-! !----------------------------------------------------------------------------
-! !                                                            KeyValue_Pointer
-! !----------------------------------------------------------------------------
-
-! FUNCTION Constructor_6( Key, Value ) RESULT( Ans )
-!   CLASS( keyValue_ ), POINTER :: Ans
-!   TYPE( String ), INTENT( IN ) :: Key
-!   REAL( DFP ), INTENT( IN ) :: Value( :, : )
-
-!   ALLOCATE( Ans )
-!   CALL Initiate( Ans, Key, Value )
-! END FUNCTION Constructor_6
-
-! !----------------------------------------------------------------------------
-! !                                                            KeyValue_Pointer
-! !----------------------------------------------------------------------------
-
-! FUNCTION Constructor_7( Key, Value ) RESULT( Ans )
-!   CLASS( keyValue_ ), POINTER :: Ans
-!   CHARACTER( LEN = * ), INTENT( IN ) :: Key
-!   INTEGER( I4B ), INTENT( IN ) :: Value
-
-!   ALLOCATE( Ans )
-!   CALL Initiate( Ans, Key, Value )
-! END FUNCTION Constructor_7
-
-! !----------------------------------------------------------------------------
-! !                                                            KeyValue_Pointer
-! !----------------------------------------------------------------------------
-
-! FUNCTION Constructor_8( Key, Value ) RESULT( Ans )
-!   CLASS( keyValue_ ), POINTER :: Ans
-!   TYPE( String ), INTENT( IN ) :: Key
-!   INTEGER( I4B ), INTENT( IN ) :: Value
-
-!   ALLOCATE( Ans )
-!   CALL Initiate( Ans, Key, Value )
-! END FUNCTION Constructor_8
-
-! !----------------------------------------------------------------------------
-! !                                                            KeyValue_Pointer
-! !----------------------------------------------------------------------------
-
-! FUNCTION Constructor_9( Key, Value ) RESULT( Ans )
-!   CLASS( keyValue_ ), POINTER :: Ans
-!   CHARACTER( LEN = * ), INTENT( IN ) :: Key
-!   INTEGER( I4B ), INTENT( IN ) :: Value( : )
-
-!   ALLOCATE( Ans )
-!   CALL Initiate( Ans, Key, Value )
-! END FUNCTION Constructor_9
-
-! !----------------------------------------------------------------------------
-! !                                                            KeyValue_Pointer
-! !----------------------------------------------------------------------------
-
-! FUNCTION Constructor_10( Key, Value ) RESULT( Ans )
-!   CLASS( keyValue_ ), POINTER :: Ans
-!   TYPE( String ), INTENT( IN ) :: Key
-!   INTEGER( I4B ), INTENT( IN ) :: Value( : )
-
-!   ALLOCATE( Ans )
-!   CALL Initiate( Ans, Key, Value )
-! END FUNCTION Constructor_10
-
-! !----------------------------------------------------------------------------
-! !                                                            KeyValue_Pointer
-! !----------------------------------------------------------------------------
-
-! FUNCTION Constructor_11( Key, Value ) RESULT( Ans )
-!   CLASS( keyValue_ ), POINTER :: Ans
-!   CHARACTER( LEN = * ), INTENT( IN ) :: Key
-!   INTEGER( I4B ), INTENT( IN ) :: Value( :, : )
-
-!   ALLOCATE( Ans )
-!   CALL Initiate( Ans, Key, Value )
-! END FUNCTION Constructor_11
-
-! !----------------------------------------------------------------------------
-! !                                                            KeyValue_Pointer
-! !----------------------------------------------------------------------------
-
-! FUNCTION Constructor_12( Key, Value ) RESULT( Ans )
-!   CLASS( keyValue_ ), POINTER :: Ans
-!   TYPE( String ), INTENT( IN ) :: Key
-!   INTEGER( I4B ), INTENT( IN ) :: Value( :, : )
-
-!   ALLOCATE( Ans )
-!   CALL Initiate( Ans, Key, Value )
-! END FUNCTION Constructor_12

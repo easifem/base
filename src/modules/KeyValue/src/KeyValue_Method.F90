@@ -41,9 +41,12 @@
 ! ```
 
 MODULE KeyValue_Method
-USE BaseType
-USE GlobalData
-USE String_Class, ONLY:String
+USE BaseType, ONLY: KeyValue_
+USE BaseType, ONLY: TypeKeyValue
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
+USE String_Class, ONLY: String
 IMPLICIT NONE
 PRIVATE
 INTEGER, PARAMETER :: REAL_RANK_0 = 0
@@ -383,17 +386,14 @@ END INTERFACE
 ! date: 2026-11-26
 ! summary: Initiates a [[KeyValue_]] as a copy of another one
 !
-! Copies the key and `DataType` of `obj2` into `obj`.
-! Copies `obj2%Value` into `obj%Value` if `obj2%Value` is allocated.
-!
-! @note
-! If `obj2%Value` is not allocated, this routine leaves `obj%Value`
-! unchanged.
-! @endnote
+! Copies the key, the value and `DataType` of `obj2` into `obj`.
+! If `obj2` has no key, `obj` has no key after the call.
+! If `obj2%Value` is not allocated, this routine deallocates `obj%Value`.
 !
 ! Examples
 !
 ! - [test 2](|base|KeyValue/examples/Initiate_test_2.F90)
+! - [test 3](|base|KeyValue/examples/Initiate_test_3.F90)
 
 INTERFACE
 MODULE PURE SUBROUTINE Initiate13( obj, obj2 )
@@ -799,402 +799,6 @@ END INTERFACE OPERATOR( .CONTAINS. )
 PUBLIC :: OPERATOR( .CONTAINS. )
 
 !----------------------------------------------------------------------------
-!                                               KeyValue_Pointer@Constructor
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2026-11-26
-! summary: Returns a pointer to a new [[KeyValue_]] built from a character
-!   key and a real scalar
-!
-! Allocates a new [[KeyValue_]] and returns a pointer to it.
-! The new object has key `Key` and value `Value`.
-! Its `DataType` is `Real_Rank_0`.
-! The generic name is `KeyValue_Pointer`.
-!
-! @warning
-! The submodule `KeyValue_Method@Constructor.F90` comments out the code
-! of this function. Calling it fails at link time.
-! @endwarning
-!
-! See also: [[Constructor1]], [[Initiate1]]
-
-INTERFACE
-MODULE FUNCTION Constructor_1( Key, Value ) RESULT( Ans )
-  CLASS( keyValue_ ), POINTER :: Ans
-  !! pointer to the new object
-  CHARACTER( LEN = * ), INTENT( IN ) :: Key
-  !! the key
-  REAL( DFP ), INTENT( IN ) :: Value
-  !! the real scalar to store
-END FUNCTION Constructor_1
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                               KeyValue_Pointer@Constructor
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2026-11-26
-! summary: Returns a pointer to a new [[KeyValue_]] built from a `String`
-!   key and a real scalar
-!
-! Allocates a new [[KeyValue_]] and returns a pointer to it.
-! The new object has key `Key` and value `Value`.
-! Its `DataType` is `Real_Rank_0`.
-!
-! @warning
-! The submodule `KeyValue_Method@Constructor.F90` comments out the code
-! of this function. Calling it fails at link time.
-! @endwarning
-!
-! See also: [[Constructor_1]], [[Initiate2]]
-
-INTERFACE
-MODULE FUNCTION Constructor_2( Key, Value ) RESULT( Ans )
-  CLASS( keyValue_ ), POINTER :: Ans
-  !! pointer to the new object
-  TYPE( String ), INTENT( IN ) :: Key
-  !! the key
-  REAL( DFP ), INTENT( IN ) :: Value
-  !! the real scalar to store
-END FUNCTION Constructor_2
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                               KeyValue_Pointer@Constructor
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2026-11-26
-! summary: Returns a pointer to a new [[KeyValue_]] built from a character
-!   key and a real vector
-!
-! Allocates a new [[KeyValue_]] and returns a pointer to it.
-! The new object has key `Key` and value `Value`.
-! The vector becomes one column.
-! The shape of `Ans%Value` is `[SIZE(Value), 1]`.
-! Its `DataType` is `Real_Rank_1`.
-!
-! @warning
-! The submodule `KeyValue_Method@Constructor.F90` comments out the code
-! of this function. Calling it fails at link time.
-! @endwarning
-!
-! See also: [[Constructor_1]], [[Initiate3]]
-
-INTERFACE
-MODULE FUNCTION Constructor_3( Key, Value ) RESULT( Ans )
-  CLASS( keyValue_ ), POINTER :: Ans
-  !! pointer to the new object
-  CHARACTER( LEN = * ), INTENT( IN ) :: Key
-  !! the key
-  REAL( DFP ), INTENT( IN ) :: Value( : )
-  !! the real vector to store
-END FUNCTION Constructor_3
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                               KeyValue_Pointer@Constructor
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2026-11-26
-! summary: Returns a pointer to a new [[KeyValue_]] built from a `String`
-!   key and a real vector
-!
-! Allocates a new [[KeyValue_]] and returns a pointer to it.
-! The new object has key `Key` and value `Value`.
-! The vector becomes one column.
-! The shape of `Ans%Value` is `[SIZE(Value), 1]`.
-! Its `DataType` is `Real_Rank_1`.
-!
-! @warning
-! The submodule `KeyValue_Method@Constructor.F90` comments out the code
-! of this function. Calling it fails at link time.
-! @endwarning
-!
-! See also: [[Constructor_3]], [[Initiate4]]
-
-INTERFACE
-MODULE FUNCTION Constructor_4( Key, Value ) RESULT( Ans )
-  CLASS( keyValue_ ), POINTER :: Ans
-  !! pointer to the new object
-  TYPE( String ), INTENT( IN ) :: Key
-  !! the key
-  REAL( DFP ), INTENT( IN ) :: Value( : )
-  !! the real vector to store
-END FUNCTION Constructor_4
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                               KeyValue_Pointer@Constructor
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2026-11-26
-! summary: Returns a pointer to a new [[KeyValue_]] built from a character
-!   key and a real matrix
-!
-! Allocates a new [[KeyValue_]] and returns a pointer to it.
-! The new object has key `Key` and value `Value`.
-! The shape of `Ans%Value` is the shape of `Value`.
-! Its `DataType` is `Real_Rank_2`.
-!
-! @warning
-! The submodule `KeyValue_Method@Constructor.F90` comments out the code
-! of this function. Calling it fails at link time.
-! @endwarning
-!
-! See also: [[Constructor_1]], [[Initiate5]]
-
-INTERFACE
-MODULE FUNCTION Constructor_5( Key, Value ) RESULT( Ans )
-  CLASS( keyValue_ ), POINTER :: Ans
-  !! pointer to the new object
-  CHARACTER( LEN = * ), INTENT( IN ) :: Key
-  !! the key
-  REAL( DFP ), INTENT( IN ) :: Value( :, : )
-  !! the real matrix to store
-END FUNCTION Constructor_5
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                               KeyValue_Pointer@Constructor
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2026-11-26
-! summary: Returns a pointer to a new [[KeyValue_]] built from a `String`
-!   key and a real matrix
-!
-! Allocates a new [[KeyValue_]] and returns a pointer to it.
-! The new object has key `Key` and value `Value`.
-! The shape of `Ans%Value` is the shape of `Value`.
-! Its `DataType` is `Real_Rank_2`.
-!
-! @warning
-! The submodule `KeyValue_Method@Constructor.F90` comments out the code
-! of this function. Calling it fails at link time.
-! @endwarning
-!
-! See also: [[Constructor_5]], [[Initiate6]]
-
-INTERFACE
-MODULE FUNCTION Constructor_6( Key, Value ) RESULT( Ans )
-  CLASS( keyValue_ ), POINTER :: Ans
-  !! pointer to the new object
-  TYPE( String ), INTENT( IN ) :: Key
-  !! the key
-  REAL( DFP ), INTENT( IN ) :: Value( :, : )
-  !! the real matrix to store
-END FUNCTION Constructor_6
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                               KeyValue_Pointer@Constructor
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2026-11-26
-! summary: Returns a pointer to a new [[KeyValue_]] built from a character
-!   key and an integer
-!
-! Allocates a new [[KeyValue_]] and returns a pointer to it.
-! The new object has key `Key` and value `Value`.
-! The shape of `Ans%Value` is `[1,1]`.
-! Its `DataType` is `Int_Rank_0`.
-!
-! @warning
-! The submodule `KeyValue_Method@Constructor.F90` comments out the code
-! of this function. Calling it fails at link time.
-! @endwarning
-!
-! See also: [[Constructor_1]], [[Initiate7]]
-
-INTERFACE
-MODULE FUNCTION Constructor_7( Key, Value ) RESULT( Ans )
-  CLASS( keyValue_ ), POINTER :: Ans
-  !! pointer to the new object
-  CHARACTER( LEN = * ), INTENT( IN ) :: Key
-  !! the key
-  INTEGER( I4B ), INTENT( IN ) :: Value
-  !! the integer to store
-END FUNCTION Constructor_7
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                               KeyValue_Pointer@Constructor
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2026-11-26
-! summary: Returns a pointer to a new [[KeyValue_]] built from a `String`
-!   key and an integer
-!
-! Allocates a new [[KeyValue_]] and returns a pointer to it.
-! The new object has key `Key` and value `Value`.
-! The shape of `Ans%Value` is `[1,1]`.
-! Its `DataType` is `Int_Rank_0`.
-!
-! @warning
-! The submodule `KeyValue_Method@Constructor.F90` comments out the code
-! of this function. Calling it fails at link time.
-! @endwarning
-!
-! See also: [[Constructor_7]], [[Initiate8]]
-
-INTERFACE
-MODULE FUNCTION Constructor_8( Key, Value ) RESULT( Ans )
-  CLASS( keyValue_ ), POINTER :: Ans
-  !! pointer to the new object
-  TYPE( String ), INTENT( IN ) :: Key
-  !! the key
-  INTEGER( I4B ), INTENT( IN ) :: Value
-  !! the integer to store
-END FUNCTION Constructor_8
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                               KeyValue_Pointer@Constructor
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2026-11-26
-! summary: Returns a pointer to a new [[KeyValue_]] built from a character
-!   key and an integer vector
-!
-! Allocates a new [[KeyValue_]] and returns a pointer to it.
-! The new object has key `Key` and value `Value`.
-! The vector becomes one column.
-! The shape of `Ans%Value` is `[SIZE(Value), 1]`.
-! Its `DataType` is `Int_Rank_1`.
-!
-! @warning
-! The submodule `KeyValue_Method@Constructor.F90` comments out the code
-! of this function. Calling it fails at link time.
-! @endwarning
-!
-! See also: [[Constructor_7]], [[Initiate9]]
-
-INTERFACE
-MODULE FUNCTION Constructor_9( Key, Value ) RESULT( Ans )
-  CLASS( keyValue_ ), POINTER :: Ans
-  !! pointer to the new object
-  CHARACTER( LEN = * ), INTENT( IN ) :: Key
-  !! the key
-  INTEGER( I4B ), INTENT( IN ) :: Value( : )
-  !! the integer vector to store
-END FUNCTION Constructor_9
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                               KeyValue_Pointer@Constructor
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2026-11-26
-! summary: Returns a pointer to a new [[KeyValue_]] built from a `String`
-!   key and an integer vector
-!
-! Allocates a new [[KeyValue_]] and returns a pointer to it.
-! The new object has key `Key` and value `Value`.
-! The vector becomes one column.
-! The shape of `Ans%Value` is `[SIZE(Value), 1]`.
-! Its `DataType` is `Int_Rank_1`.
-!
-! @warning
-! The submodule `KeyValue_Method@Constructor.F90` comments out the code
-! of this function. Calling it fails at link time.
-! @endwarning
-!
-! See also: [[Constructor_9]], [[Initiate10]]
-
-INTERFACE
-MODULE FUNCTION Constructor_10( Key, Value ) RESULT( Ans )
-  CLASS( keyValue_ ), POINTER :: Ans
-  !! pointer to the new object
-  TYPE( String ), INTENT( IN ) :: Key
-  !! the key
-  INTEGER( I4B ), INTENT( IN ) :: Value( : )
-  !! the integer vector to store
-END FUNCTION Constructor_10
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                               KeyValue_Pointer@Constructor
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2026-11-26
-! summary: Returns a pointer to a new [[KeyValue_]] built from a character
-!   key and an integer matrix
-!
-! Allocates a new [[KeyValue_]] and returns a pointer to it.
-! The new object has key `Key` and value `Value`.
-! The shape of `Ans%Value` is the shape of `Value`.
-! Its `DataType` is `Int_Rank_2`.
-!
-! @warning
-! The submodule `KeyValue_Method@Constructor.F90` comments out the code
-! of this function. Calling it fails at link time.
-! @endwarning
-!
-! See also: [[Constructor_7]], [[Initiate11]]
-
-INTERFACE
-MODULE FUNCTION Constructor_11( Key, Value ) RESULT( Ans )
-  CLASS( keyValue_ ), POINTER :: Ans
-  !! pointer to the new object
-  CHARACTER( LEN = * ), INTENT( IN ) :: Key
-  !! the key
-  INTEGER( I4B ), INTENT( IN ) :: Value( :, : )
-  !! the integer matrix to store
-END FUNCTION Constructor_11
-END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                               KeyValue_Pointer@Constructor
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2026-11-26
-! summary: Returns a pointer to a new [[KeyValue_]] built from a `String`
-!   key and an integer matrix
-!
-! Allocates a new [[KeyValue_]] and returns a pointer to it.
-! The new object has key `Key` and value `Value`.
-! The shape of `Ans%Value` is the shape of `Value`.
-! Its `DataType` is `Int_Rank_2`.
-!
-! @warning
-! The submodule `KeyValue_Method@Constructor.F90` comments out the code
-! of this function. Calling it fails at link time.
-! @endwarning
-!
-! See also: [[Constructor_11]], [[Initiate12]]
-
-INTERFACE
-MODULE FUNCTION Constructor_12( Key, Value ) RESULT( Ans )
-  CLASS( keyValue_ ), POINTER :: Ans
-  !! pointer to the new object
-  TYPE( String ), INTENT( IN ) :: Key
-  !! the key
-  INTEGER( I4B ), INTENT( IN ) :: Value( :, : )
-  !! the integer matrix to store
-END FUNCTION Constructor_12
-END INTERFACE
-
-INTERFACE KeyValue_Pointer
-  MODULE PROCEDURE Constructor_1, Constructor_2, Constructor_3, &
-    & Constructor_4, Constructor_5, Constructor_6, Constructor_7, &
-    & Constructor_8, Constructor_9, Constructor_10, Constructor_11, &
-    & Constructor_12
-END INTERFACE KeyValue_Pointer
-
-PUBLIC :: KeyValue_Pointer
-
-!----------------------------------------------------------------------------
 !                                                                    Display
 !----------------------------------------------------------------------------
 
@@ -1204,9 +808,20 @@ PUBLIC :: KeyValue_Pointer
 !
 ! Prints `msg` first, unless it is empty.
 ! Then it prints the data kind, the key and the value.
-! The data kind is `Rank0`, `Rank1` or `Rank2`.
+! The data kind is `RealRank0` to `RealRank2` for real values.
+! It is `IntRank0` to `IntRank2` for integer values.
+! It is `Unknown` for any other `DataType`.
+! Integer values are shown as integers.
 ! If the value is not allocated, it prints only the data kind and the key.
+! If the key is not set, it prints an empty key.
 ! The generic name is `Display`.
+!
+! Changes:
+!   - 2026-12-11: The data kind tells real from integer values
+!
+! Examples
+!
+! - [test 1](|base|KeyValue/examples/Display_test_1.F90)
 !
 ! See also: [[mp_display]]
 
@@ -1229,9 +844,17 @@ END INTERFACE
 ! date: 2026-11-26
 ! summary: Displays every [[KeyValue_]] of an array
 !
-! Displays each element of `obj` in order, with the same `msg`.
+! Prints `msg` once, unless it is empty.
+! Then it displays each element of `obj` in order.
 ! A blank line comes before the first element and after each element.
 ! The generic name is `Display`.
+!
+! Changes:
+!   - 2026-12-11: Prints `msg` once and not for each element
+!
+! Examples
+!
+! - [test 1](|base|KeyValue/examples/Display_test_1.F90)
 !
 ! See also: [[keyvalue_display]]
 
@@ -1240,7 +863,7 @@ MODULE SUBROUTINE mp_display( obj, msg, unitno )
   TYPE( keyvalue_ ), INTENT( IN ) :: obj( : )
   !! the objects to display
   CHARACTER( LEN = * ), INTENT( IN ) :: msg
-  !! message printed before each object
+  !! message printed once, before the objects
   INTEGER( I4B ), INTENT( IN ), OPTIONAL :: UnitNo
   !! unit number to write to; default is the standard output
 END SUBROUTINE mp_display
@@ -1262,12 +885,14 @@ PUBLIC :: Display
 ! summary: Tests if the key of a [[KeyValue_]] equals a character string
 !
 ! Returns `.TRUE.` if `obj%Key` equals `Key`.
+! It returns `.FALSE.` if a key is not set.
 ! The function is elemental, so `obj` can be an array.
 ! It is called with the operator `obj .EQ. Key`.
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/IndexOf_test_1.F90)
+! - [test 2](|base|KeyValue/examples/Equal_test_1.F90)
 !
 ! See also: [[KeyValue_Method:Equal2]]
 
@@ -1291,6 +916,7 @@ END INTERFACE
 ! summary: Tests if a character string equals the key of a [[KeyValue_]]
 !
 ! Returns `.TRUE.` if `obj%Key` equals `Key`.
+! It returns `.FALSE.` if a key is not set.
 ! The function is elemental, so `obj` can be an array.
 ! It is called with the operator `Key .EQ. obj`.
 !
@@ -1316,6 +942,7 @@ END INTERFACE
 ! summary: Tests if the key of a [[KeyValue_]] equals a `String`
 !
 ! Returns `.TRUE.` if `obj%Key` equals `Key`.
+! It returns `.FALSE.` if a key is not set.
 ! The function is elemental, so `obj` can be an array.
 ! It is called with the operator `obj .EQ. Key`.
 !
@@ -1341,6 +968,7 @@ END INTERFACE
 ! summary: Tests if a `String` equals the key of a [[KeyValue_]]
 !
 ! Returns `.TRUE.` if `obj%Key` equals `Key`.
+! It returns `.FALSE.` if a key is not set.
 ! The function is elemental, so `obj` can be an array.
 ! It is called with the operator `Key .EQ. obj`.
 !
@@ -1369,20 +997,23 @@ PUBLIC :: OPERATOR( .EQ. )
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-26
-! summary: Frees the value stored in a [[KeyValue_]]
+! summary: Empties a [[KeyValue_]]
 !
-! Deallocates `obj%Value` if it is allocated.
-! The key stays unchanged.
+! Frees the key and the value of `obj`.
+! Sets `obj%DataType` to 0.
 ! The generic name is `Deallocate`.
+!
+! Changes:
+!   - 2026-12-11: Also frees the key and resets `DataType`
 !
 ! Examples
 !
-! - [test 1](|base|KeyValue/examples/Append_test_1.F90)
+! - [test 1](|base|KeyValue/examples/Deallocate_test_1.F90)
 
 INTERFACE
 MODULE PURE SUBROUTINE keyvalue_deallocate( obj )
   CLASS( KeyValue_ ), INTENT( INOUT ) :: obj
-  !! the object whose value is freed
+  !! the object to empty
 END SUBROUTINE keyvalue_deallocate
 END INTERFACE
 
@@ -1409,6 +1040,7 @@ PUBLIC :: Deallocate
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/SetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/SetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:SetValue2]]
 
@@ -1647,6 +1279,7 @@ END INTERFACE ASSIGNMENT( = )
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/Append_test_1.F90)
+! - [test 2](|base|KeyValue/examples/Append_test_2.F90)
 
 INTERFACE
 MODULE PURE SUBROUTINE keyvalue_append( obj, KeyValobj )
@@ -1745,11 +1378,17 @@ END INTERFACE ASSIGNMENT( = )
 !
 ! @note
 ! The value of `obj` must be allocated.
+! Its rank must be the rank of `Value`.
+! In debug builds, the routine stops with an error otherwise.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Added debug checks of the stored value
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/GetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/GetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:getValue2]]
 
@@ -1776,11 +1415,17 @@ END INTERFACE
 !
 ! @note
 ! The value of `obj` must be allocated.
+! Its rank must be the rank of `Value`.
+! In debug builds, the routine stops with an error otherwise.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Added debug checks of the stored value
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/GetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/GetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:getValue1]]
 
@@ -1807,11 +1452,17 @@ END INTERFACE
 !
 ! @note
 ! The value of `obj` must be allocated.
+! Its rank must be the rank of `Value`.
+! In debug builds, the routine stops with an error otherwise.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Added debug checks of the stored value
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/GetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/GetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:getValue2]]
 
@@ -1833,16 +1484,23 @@ END INTERFACE
 ! summary: Gets the value of a [[KeyValue_]] as an integer scalar
 !
 ! Returns the first entry of the value of `obj` as an integer.
-! The real entry is converted to an integer.
+! The stored entry must be an integer.
+! In debug builds, the routine stops with an error if it is real.
 ! The generic names are `getValue` and the assignment `Value = obj`.
 !
 ! @note
 ! The value of `obj` must be allocated.
+! Its rank must be the rank of `Value`.
+! In debug builds, the routine stops with an error otherwise.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Added debug checks of the stored value
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/GetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/GetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:getValue1]]
 
@@ -1864,17 +1522,24 @@ END INTERFACE
 ! summary: Gets the value of a [[KeyValue_]] as an integer vector
 !
 ! Returns the first column of the value of `obj` as an integer vector.
-! The real entries are converted to integers.
+! The stored entries must be integers.
+! In debug builds, the routine stops with an error if they are real.
 ! `Value` is allocated with the size of that column.
 ! The generic names are `getValue` and the assignment `Value = obj`.
 !
 ! @note
 ! The value of `obj` must be allocated.
+! Its rank must be the rank of `Value`.
+! In debug builds, the routine stops with an error otherwise.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Added debug checks of the stored value
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/GetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/GetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:getValue2]]
 
@@ -1896,17 +1561,24 @@ END INTERFACE
 ! summary: Gets the value of a [[KeyValue_]] as an integer matrix
 !
 ! Returns the whole value of `obj` as an integer matrix.
-! The real entries are converted to integers.
+! The stored entries must be integers.
+! In debug builds, the routine stops with an error if they are real.
 ! `Value` is allocated with the shape of the stored value.
 ! The generic names are `getValue` and the assignment `Value = obj`.
 !
 ! @note
 ! The value of `obj` must be allocated.
+! Its rank must be the rank of `Value`.
+! In debug builds, the routine stops with an error otherwise.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Added debug checks of the stored value
 !
 ! Examples
 !
 ! - [test 1](|base|KeyValue/examples/GetValue_test_1.F90)
+! - [test 2](|base|KeyValue/examples/GetValue_test_2.F90)
 !
 ! See also: [[KeyValue_Method:getValue5]]
 
