@@ -18,16 +18,12 @@
 SUBMODULE(MassMatrix_Method) Methods
 USE BaseType, ONLY: math => TypeMathOpt
 USE BaseType, ONLY: varopt => TypeFEVariableOpt
-USE ConvertUtility, ONLY: Convert
 USE ConvertUtility, ONLY: Convert_
-USE ElemshapeData_Method, ONLY: GetInterpolation
 USE ElemshapeData_Method, ONLY: GetInterpolation_
-USE EyeUtility, ONLY: Eye
 USE FEVariable_Method, ONLY: FEVariableGetInterpolation_ => GetInterpolation_
 USE FEVariable_Method, ONLY: FEVariableSize => Size
 USE InputUtility, ONLY: Input
 USE ProductUtility, ONLY: OTimesTilda_
-USE ProductUtility, ONLY: OuterProd
 USE ProductUtility, ONLY: OuterProd_
 USE ReallocateUtility, ONLY: Reallocate
 USE RealMatrix_Method, ONLY: MakeDiagonalCopies
@@ -305,53 +301,14 @@ END PROCEDURE MassMatrix4_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE MassMatrix_5
-REAL(DFP), ALLOCATABLE :: realval(:)
-REAL(DFP), ALLOCATABLE :: m2(:, :), eyemat(:, :), nij(:, :)
-REAL(DFP), ALLOCATABLE :: lambdaBar(:)
-REAL(DFP), ALLOCATABLE :: muBar(:)
-REAL(DFP), ALLOCATABLE :: rhoBar(:)
-REAL(DFP), ALLOCATABLE :: acoeff(:)
-REAL(DFP), ALLOCATABLE :: bcoeff(:)
-REAL(DFP), ALLOCATABLE :: m4(:, :, :, :)
-INTEGER(I4B) :: ii, jj, ips, nsd, nns1, nns2
+INTEGER(I4B) :: nrow, ncol
 
-! main
-CALL GetInterpolation(obj=trial, ans=lambdaBar, val=lambda)
-CALL GetInterpolation(obj=trial, ans=muBar, val=mu)
-CALL GetInterpolation(obj=trial, ans=rhoBar, val=rho)
-
-ALLOCATE (acoeff(SIZE(lambdaBar, 1)), bcoeff(SIZE(lambdaBar, 1)))
-
-bcoeff = SQRT(rhoBar * muBar)
-acoeff = SQRT(rhoBar * (lambdaBar + 2.0_DFP * muBar)) - bcoeff
-
-nsd = trial%nsd
-eyemat = Eye(nsd, 1.0_DFP)
-nns1 = test%nns
-nns2 = trial%nns
-ALLOCATE (m4(nns1, nns2, nsd, nsd))
-m4 = math%zero
-
-realval = trial%js * trial%ws * trial%thickness
-
-DO ips = 1, SIZE(realval)
-  m2 = OUTERPROD(a=test%normal(:, ips), b=trial%normal(:, ips))
-  nij = OUTERPROD(a=test%N(1:nns1, ips), b=trial%N(1:nns2, ips))
-
-  DO jj = 1, nsd
-    DO ii = 1, nsd
-
-      m4(:, :, ii, jj) = m4(:, :, ii, jj) + realval(ips) *  &
-        & (acoeff(ips) * m2(ii, jj) + bcoeff(ips) * eyemat(ii, jj)) * nij
-
-    END DO
-  END DO
-END DO
-
-CALL Convert(From=m4, To=ans)
-
-DEALLOCATE (realval, m2, lambdaBar, muBar, rhoBar, acoeff, bcoeff, m4,  &
-  & eyemat, nij)
+nrow = test%nns * trial%nsd
+ncol = trial%nns * trial%nsd
+CALL Reallocate(ans, nrow, ncol)
+CALL MassMatrix_(test=test, trial=trial, lambda=lambda, mu=mu, rho=rho, &
+                 lambdaRank=lambdaRank, muRank=muRank, rhoRank=rhoRank, &
+                 ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE MassMatrix_5
 
 !----------------------------------------------------------------------------
@@ -359,48 +316,56 @@ END PROCEDURE MassMatrix_5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE MassMatrix5_
-! REAL(DFP), ALLOCATABLE :: realval(:)
-! REAL(DFP), ALLOCATABLE :: m2(:, :), eyemat(:, :), nij(:, :)
-! REAL(DFP), ALLOCATABLE :: lambdaBar(:)
-! REAL(DFP), ALLOCATABLE :: muBar(:)
-! REAL(DFP), ALLOCATABLE :: rhoBar(:)
-! REAL(DFP), ALLOCATABLE :: acoeff(:)
-! REAL(DFP), ALLOCATABLE :: bcoeff(:)
-! REAL(DFP), ALLOCATABLE :: m4(:, :, :, :)
-! INTEGER(I4B) :: ii, jj, ips, nsd, nns
-! REAL(DFP) :: lambdaBar, muBar, rhoBar, acoeff, bcoeff
-!
-! ! main
-! ALLOCATE (acoeff(SIZE(lambdaBar, 1)), bcoeff(SIZE(lambdaBar, 1)))
-!
-! bcoeff = SQRT(rhoBar * muBar)
-! acoeff = SQRT(rhoBar * (lambdaBar + 2.0_DFP * muBar)) - bcoeff
-!
-! nsd = trial%nsd
-! eyemat = Eye(nsd, 1.0_DFP)
-! nns = SIZE(test%N, 1)
-! ALLOCATE (m4(nns, nns, nsd, nsd))
-!
-! realval = trial%js * trial%ws * trial%thickness
-!
-! DO ips = 1, SIZE(realval)
-!   m2 = OUTERPROD(a=test%normal(:, ips), b=trial%normal(:, ips))
-!   nij = OUTERPROD(a=test%N(:, ips), b=trial%N(:, ips))
-!
-!   DO jj = 1, nsd
-!     DO ii = 1, nsd
-!
-!       m4(:, :, ii, jj) = m4(:, :, ii, jj) + realval(ips) *  &
-!         & (acoeff(ips) * m2(ii, jj) + bcoeff(ips) * eyemat(ii, jj)) * nij
-!
-!     END DO
-!   END DO
-! END DO
-!
-! CALL Convert(From=m4, To=ans)
-!
-! DEALLOCATE (realval, m2, lambdaBar, muBar, rhoBar, acoeff, bcoeff, m4,  &
-!   & eyemat, nij)
+INTEGER(I4B) :: ips, ii, jj, i1, i2, r1, c1, nsd, nns1, nns2
+REAL(DFP) :: realval, lambdaBar, muBar, rhoBar, acoeff, bcoeff, coeff
+
+nsd = trial%nsd
+nns1 = test%nns
+nns2 = trial%nns
+nrow = nns1 * nsd
+ncol = nns2 * nsd
+ans(1:nrow, 1:ncol) = math%zero
+
+lambdaBar = math%zero
+muBar = math%zero
+rhoBar = math%zero
+
+DO ips = 1, trial%nips
+
+  CALL GetInterpolation_( &
+    obj=trial, ans=lambdaBar, val=lambda, scale=math%one, &
+    addContribution=math%no, timeIndx=math%one_i, spaceIndx=ips)
+
+  CALL GetInterpolation_( &
+    obj=trial, ans=muBar, val=mu, scale=math%one, &
+    addContribution=math%no, timeIndx=math%one_i, spaceIndx=ips)
+
+  CALL GetInterpolation_( &
+    obj=trial, ans=rhoBar, val=rho, scale=math%one, &
+    addContribution=math%no, timeIndx=math%one_i, spaceIndx=ips)
+
+  bcoeff = SQRT(rhoBar * muBar)
+  acoeff = SQRT(rhoBar * (lambdaBar + 2.0_DFP * muBar)) - bcoeff
+
+  realval = trial%js(ips) * trial%ws(ips) * trial%thickness(ips)
+
+  DO jj = 1, nsd
+    DO ii = 1, nsd
+
+      coeff = acoeff * test%normal(ii, ips) * trial%normal(jj, ips)
+      IF (ii .EQ. jj) coeff = coeff + bcoeff
+
+      r1 = (ii - 1) * nns1
+      c1 = (jj - 1) * nns2
+
+      CALL OuterProd_( &
+        a=test%N(1:nns1, ips), b=trial%N(1:nns2, ips), nrow=i1, ncol=i2, &
+        ans=ans(r1 + 1:r1 + nns1, c1 + 1:c1 + nns2), &
+        scale=realval * coeff, anscoeff=math%one)
+
+    END DO
+  END DO
+END DO
 END PROCEDURE MassMatrix5_
 
 !----------------------------------------------------------------------------

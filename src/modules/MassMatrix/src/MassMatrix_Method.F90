@@ -452,15 +452,21 @@ END INTERFACE ViscousBoundaryMassMatrix
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-01-15
-! summary: Viscous boundary mass matrix without allocation (not implemented)
+! summary: Mass matrix of a viscous boundary, without allocation
 !
-! This routine should write the viscous boundary mass matrix into
-! `ans`, like [[MassMatrix:MassMatrix_5]].
+! Writes the mass matrix of a viscous boundary into `ans`.
+! See [[MassMatrix:MassMatrix_5]] for the formula.
 !
-! @warning
-! The body is empty. The routine does not touch `ans`, `nrow` or `ncol`.
-! Use `MassMatrix` (or `ViscousBoundaryMassMatrix`) instead.
-! @endwarning
+! The routine writes only `ans(1:nrow, 1:ncol)`.
+! On return, `nrow` is `nsd * test%nns` and `ncol` is `nsd * trial%nns`.
+! Here `nsd` is the number of space dimensions.
+!
+! Changes:
+!   - 2026-12-11: Implemented the routine
+!
+! Examples
+!
+! - [test 6](|base|MassMatrix/examples/MassMatrix__test_6.F90)
 !
 ! See also: [[MassMatrix:MassMatrix_5]]
 
@@ -481,7 +487,7 @@ INTERFACE MassMatrix_
     TYPE(FEVariableScalar_), INTENT(IN) :: lambdaRank, muRank, rhoRank
     !! Rank tags: `lambda`, `mu` and `rho` are scalar variables
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! Mass matrix
+    !! Mass matrix, at least `nsd * test%nns` by `nsd * trial%nns`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! Number of rows and columns written in `ans`
   END SUBROUTINE MassMatrix5_
