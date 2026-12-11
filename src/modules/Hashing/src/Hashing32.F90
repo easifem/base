@@ -38,9 +38,10 @@ PRIVATE
 
 INTEGER(I4B), PARAMETER, PUBLIC :: INT_HASH = INT32
 !! Integer kind of the output hash
-INTEGER(I4B), PARAMETER :: POW32_OVER_PHI = INT(z'9E3779B9', INT32)
+INTEGER(INT32), PARAMETER :: POW32_OVER_PHI = INT(z'9E3779B9', INT32)
 !! pow32_over_phi is the odd integer that most closely approximates
 !! 2**32/phi, where phi is the golden ratio 1.618...
+!! The kind is INT32, not I4B, because I4B is INT64 with USE_Int64.
 INTEGER(I4B), PARAMETER :: BITS_CHAR = CHARACTER_STORAGE_SIZE
 INTEGER(I4B), PARAMETER :: BYTES_CHAR = BITS_CHAR / BITS_INT8
 
@@ -545,6 +546,8 @@ CONTAINS
 ! Examples
 !
 ! - [test 1](|base|Hashing/examples/fibonacci_hash_test_1.F90)
+! - [test 2](|base|Hashing/examples/fibonacci_hash_test_2.F90)
+!   all values of `nbits`
 !
 ! See also: [[universal_mult_hash]]
 
