@@ -1,8 +1,13 @@
 
 INTEGER(I4B) :: nc, nr, n, ii
+CHARACTER(:), ALLOCATABLE :: rowLabel
 nc = SIZE(ch)
 nr = SIZE(rh)
 n = SIZE(val)
+
+! label of the row in the layouts with one row, blank if rh is empty
+rowLabel = ""
+IF (nr .GT. 0) rowLabel = rh(1)%chars()
 
 SELECT CASE (nc)
 CASE (1)
@@ -36,7 +41,7 @@ CASE (1)
       END DO
       ans = ans//abr
 
-      ans = ans//ivert//rh(1)%chars()//evert
+      ans = ans//ivert//rowLabel//evert
 
       DO ii = 1, n
         ans = ans//mdencode(val(ii))//evert
@@ -74,7 +79,7 @@ CASE default
     END DO
     ans = ans//abr
 
-    ans = ans//ivert//rh(1)%chars()//evert
+    ans = ans//ivert//rowLabel//evert
 
     DO ii = 1, n
       ans = ans//mdencode(val(ii))//evert
@@ -96,7 +101,7 @@ CASE default
     END DO
     ans = ans//abr
 
-    ans = ans//ivert//rh(1)%chars()//evert
+    ans = ans//ivert//rowLabel//evert
 
     DO ii = 1, n
       ans = ans//mdencode(val(ii))//evert

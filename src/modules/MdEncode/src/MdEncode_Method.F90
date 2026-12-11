@@ -461,13 +461,16 @@ END INTERFACE MdEncode
 ! 4. In all other cases, the table has one row labelled by `rh(1)`.
 !    The header row is empty.
 !
-! @note
-! In cases 3 and 4, `rh` needs at least one entry.
-! @endnote
+! In cases 3 and 4, the row label is blank if `rh` is empty.
+!
+! Changes:
+!   - 2026-12-11: An empty `rh` gives a blank row label
 !
 ! Examples
 !
 ! - [test 4](|base|MdEncode/examples/MdEncode_test_4.F90)
+! - [test 7](|base|MdEncode/examples/MdEncode_test_7.F90)
+!   with an empty `rh`
 !
 ! See also: [[MdEncode_Method:MdEncode2_Int32]],
 ! [[MdEncode_Method:MdEncode7_Int32]]
