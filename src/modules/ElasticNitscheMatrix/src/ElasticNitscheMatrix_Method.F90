@@ -27,7 +27,6 @@ PRIVATE
 
 PUBLIC :: ElasticNitscheMatrix
 PUBLIC :: ElasticNitscheMatrixNormal
-PUBLIC :: ElasticNitscheMatrixTangent
 
 !----------------------------------------------------------------------------
 !                                         ElasticNitscheMatrix@Methods
@@ -1056,128 +1055,6 @@ END INTERFACE
 INTERFACE ElasticNitscheMatrixNormal
   MODULE PROCEDURE ElasticNitscheMatrixNormal1c
 END INTERFACE ElasticNitscheMatrixNormal
-
-!----------------------------------------------------------------------------
-!                                        ElasticNitscheMatrixTangent@Methods
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2021-03-06
-! summary: Nitsche matrix of the tangential traction, with `mu` given at
-!   each quadrature point.
-!
-! Declares the Nitsche matrix of the elastic traction along the boundary
-! tangent, with `mu` at each quadrature point.
-!
-! @warning
-! The submodule `MatrixTangent` has no active implementation of this
-! routine. A call fails at link time.
-! @endwarning
-!
-! Returns:
-!   ans : REAL(DFP) - matrix of size (nns1*nsd, nns2*nsd)
-!
-! See also: [[ElasticNitscheMatrixTangent1b]],
-! [[ElasticNitscheMatrixTangent1c]]
-
-INTERFACE
-  MODULE PURE FUNCTION ElasticNitscheMatrixTangent1a(test, trial, mu, &
-    & jacobian) RESULT(ans)
-    CLASS(ElemshapeData_), INTENT(IN) :: test
-    !! shape data of the test function
-    CLASS(ElemshapeData_), INTENT(IN) :: trial
-    !! shape data of the trial function
-    REAL(DFP), INTENT(IN) :: mu(:)
-    !! second Lame parameter at each quadrature point
-    REAL(DFP), INTENT(IN) :: jacobian(:, :, :)
-    !! jacobian
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Nitsche matrix
-  END FUNCTION ElasticNitscheMatrixTangent1a
-END INTERFACE
-
-INTERFACE ElasticNitscheMatrixTangent
-  MODULE PROCEDURE ElasticNitscheMatrixTangent1a
-END INTERFACE ElasticNitscheMatrixTangent
-
-!----------------------------------------------------------------------------
-!                                         ElasticNitscheMatrixTangent@Methods
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2021-03-06
-! summary: Nitsche matrix of the tangential traction, with constant `mu`.
-!
-! Declares the Nitsche matrix of the elastic traction along the boundary
-! tangent, with a constant `mu`.
-!
-! @warning
-! The submodule `MatrixTangent` has no active implementation of this
-! routine. A call fails at link time.
-! @endwarning
-!
-! Returns:
-!   ans : REAL(DFP) - matrix of size (nns1*nsd, nns2*nsd)
-!
-! See also: [[ElasticNitscheMatrixTangent1a]]
-
-INTERFACE
-  MODULE PURE FUNCTION ElasticNitscheMatrixTangent1b(test, trial, mu) &
-         & RESULT(ans)
-    CLASS(ElemshapeData_), INTENT(IN) :: test
-    !! shape data of the test function
-    CLASS(ElemshapeData_), INTENT(IN) :: trial
-    !! shape data of the trial function
-    REAL(DFP), INTENT(IN) :: mu
-    !! constant second Lame parameter
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Nitsche matrix
-  END FUNCTION ElasticNitscheMatrixTangent1b
-END INTERFACE
-
-INTERFACE ElasticNitscheMatrixTangent
-  MODULE PROCEDURE ElasticNitscheMatrixTangent1b
-END INTERFACE ElasticNitscheMatrixTangent
-
-!----------------------------------------------------------------------------
-!                                         ElasticNitscheMatrixTangent@Methods
-!----------------------------------------------------------------------------
-
-!> author: Vikas Sharma, Ph. D.
-! date: 2021-03-06
-! summary: Nitsche matrix of the tangential traction, with `mu` given as
-!   `FEVariable_`.
-!
-! Declares the Nitsche matrix of the elastic traction along the boundary
-! tangent, with `mu` given as a `FEVariable_`.
-!
-! @warning
-! The submodule `MatrixTangent` has no active implementation of this
-! routine. A call fails at link time.
-! @endwarning
-!
-! Returns:
-!   ans : REAL(DFP) - matrix of size (nns1*nsd, nns2*nsd)
-!
-! See also: [[ElasticNitscheMatrixTangent1a]]
-
-INTERFACE
-  MODULE PURE FUNCTION ElasticNitscheMatrixTangent1c(test, trial, mu) &
-          & RESULT(ans)
-    CLASS(ElemshapeData_), INTENT(IN) :: test
-    !! shape data of the test function
-    CLASS(ElemshapeData_), INTENT(IN) :: trial
-    !! shape data of the trial function
-    TYPE(FEVariable_), INTENT(IN) :: mu
-    !! second Lame parameter
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! Nitsche matrix
-  END FUNCTION ElasticNitscheMatrixTangent1c
-END INTERFACE
-
-INTERFACE ElasticNitscheMatrixTangent
-  MODULE PROCEDURE ElasticNitscheMatrixTangent1c
-END INTERFACE ElasticNitscheMatrixTangent
 
 !----------------------------------------------------------------------------
 !
