@@ -35,6 +35,14 @@ END PROCEDURE Constructor1
 MODULE PROCEDURE Constructor2
   INTEGER( I4B ) :: n, i
   n = SIZE( Indx )
+
+#ifdef DEBUG_VER
+  IF (SIZE(Val) .LT. n) THEN
+    ERROR STOP "IndexValue_Method@Constructor.F90:Constructor2: "// &
+      "SIZE(Val) is less than SIZE(Indx)"
+  END IF
+#endif
+
   ALLOCATE( obj( n ) )
   DO i = 1, n
     obj( i )%Indx = Indx( i )

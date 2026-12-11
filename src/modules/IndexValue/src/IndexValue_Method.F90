@@ -66,13 +66,19 @@ END INTERFACE
 ! `indx = Indx(i)` and `val = Val(i)`.
 !
 ! @note
-! `Val` must have at least `SIZE(Indx)` entries. The routine does not
-! check this.
+! `Val` must have at least `SIZE(Indx)` entries. If it has fewer, a debug
+! build stops with `ERROR STOP`. A release build does not check this.
+! The routine ignores extra entries of `Val`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-11: Debug builds check the size of `Val`
 !
 ! Examples
 !
 ! - [test 2](|base|IndexValue/examples/IndexValue_test_2.F90)
+! - [test 4](|base|IndexValue/examples/IndexValue_test_4.F90)
+!   when `Val` is shorter or longer than `Indx`
 !
 ! See also: [[IndexValue_Method:Constructor1]],
 ! [[IndexValue_Method:Constructor3]]
@@ -140,6 +146,7 @@ END INTERFACE
 ! - [test 1](|base|IndexValue/examples/IndexValue_test_1.F90)
 ! - [test 2](|base|IndexValue/examples/IndexValue_test_2.F90)
 ! - [test 3](|base|IndexValue/examples/IndexValue_test_3.F90)
+! - [test 4](|base|IndexValue/examples/IndexValue_test_4.F90)
 
 INTERFACE IndexValue
   MODULE PROCEDURE Constructor1, Constructor2, Constructor3
