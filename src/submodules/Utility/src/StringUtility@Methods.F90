@@ -422,35 +422,37 @@ END PROCEDURE FindReplace_chars
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getField_chars
-INTEGER(I4B) :: j, ioerr, nf
-CHARACTER(LEN(chars)) :: temp, temp2
+INTEGER(I4B) :: j, ioerr
+CHARACTER(LEN(chars)) :: temp, temp2, skip
+CHARACTER(256) :: msg
 ! Stands for a slash during the READ. It is a control character, which is
 ! not in normal text.
 CHARACTER(1), PARAMETER :: placeholder = ACHAR(1)
 
-temp = chars
-temp2 = ''
-nf = numStrings(temp)
-IF (0 < i .AND. i <= nf) THEN
-  !The fortran READ(*,*) parses at the '/' character
-  !we don't want this to occur. We only want it to parse for '*'
-  !and ' ' characters. So if slashes are present we treat things
-  !differently.
-  IF (isPresent(temp, CHAR_FSLASH)) THEN
-    ! Temporarily change the slashes to a placeholder, to get correct
-    ! parsing behavior. A backslash can be in the text, so do not use it.
-    CALL FindReplace(temp, CHAR_FSLASH, placeholder)
-    READ (temp, *, IOSTAT=ioerr) (temp2, j=1, i)
-    CALL FindReplace(temp2, placeholder, CHAR_FSLASH)
-  ELSE
-    READ (temp, *, IOSTAT=ioerr) (temp2, j=1, i)
-  END IF
-  field = TRIM(temp2)
-  IF (PRESENT(ierr)) ierr = ioerr
-ELSE
-  field = ""
+field = ""
+IF (i < 1 .OR. LEN_TRIM(chars) .EQ. 0) THEN
   IF (PRESENT(ierr)) ierr = IOSTAT_END
+  RETURN
 END IF
+
+temp = chars
+
+! A slash ends a list-directed READ, so change the slashes to a
+! placeholder. A backslash can be in the text, so do not use it.
+CALL FindReplace(temp, CHAR_FSLASH, placeholder)
+
+! The READ decides what a field is, and ends with an error if there are
+! fewer than i fields. An empty field, as in "a,,b", does not change
+! temp2, so the fields before field i go to another variable.
+temp2 = ''
+READ (temp, *, IOSTAT=ioerr, IOMSG=msg) (skip, j=1, i - 1), temp2
+
+IF (ioerr .EQ. 0) THEN
+  CALL FindReplace(temp2, placeholder, CHAR_FSLASH)
+  field = TRIM(temp2)
+END IF
+
+IF (PRESENT(ierr)) ierr = ioerr
 END PROCEDURE getField_chars
 
 !----------------------------------------------------------------------------

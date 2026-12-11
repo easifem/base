@@ -25,7 +25,8 @@
 !   `ToLowerCase`. Only the ASCII letters `a-z` and `A-Z` change.
 ! - Tests: `IsWhiteChar`, `IsBlank`, `IsPresent`.
 ! - Search and replace: `NumMatchStr`, `StrFind`, `FindReplace`.
-! - Fields: `NumStrings`, `GetField`. Fields are blank separated words.
+! - Fields: `NumStrings`, `GetField`. `NumStrings` counts words separated
+!   by blanks. For `GetField`, commas separate fields too.
 ! - File names: `GetPath`, `GetFileName`, `GetFileNameExt`,
 !   `GetFileParts`, `GetExtension`, `SlashRep`.
 ! - Paths: `PathJoin`, `PathBase`, `PathDir`.
@@ -669,18 +670,27 @@ END INTERFACE FindReplace
 ! date: 2021-09-08
 ! summary: Returns the i-th field of a string.
 !
-! Returns the `i`-th field of `chars`. A field is a word, as counted by
-! [[NumStrings]]. The routine reads it with a list-directed `READ`, so
-! blanks and commas end a field. It drops the quotes around a quoted
-! field.
+! Returns the `i`-th field of `chars`. The routine reads it with a
+! list-directed `READ`, so blanks, tabs and commas separate the fields.
+! It drops the quotes around a quoted field.
 !
 ! - A slash `/` does not end a field.
-! - If `1 <= i <= NumStrings(chars)`, `field` holds the field and `ierr`
-!   is the `IOSTAT` of the `READ`. It is 0 on success.
-! - Otherwise `field` is an empty string and `ierr` is `IOSTAT_END`.
+! - Between two commas without text, as in `"a,,b"`, there is an empty
+!   field.
+! - If `chars` has fewer than `i` fields, or `i < 1`, then `field` is an
+!   empty string and `ierr` is `IOSTAT_END`.
+! - If the `READ` fails for another reason, `field` is an empty string
+!   and `ierr` is the `IOSTAT` of the `READ`.
+!
+! @note
+! [[NumStrings]] counts words separated by blanks and tabs only. If
+! `chars` has commas, the number of fields can be different.
+! @endnote
 !
 ! Changes:
 !   - 2026-12-12: A backslash in the string stays a backslash.
+!   - 2026-12-12: `NumStrings` no longer limits `i`. After an error,
+!     `field` is always empty.
 !
 ! Examples
 !
@@ -688,6 +698,8 @@ END INTERFACE FindReplace
 ! - [test 2](|base|Utility/examples/GetField_test_2.F90)
 ! - [test 3](|base|Utility/examples/GetField_test_3.F90)
 !   with slashes and backslashes
+! - [test 4](|base|Utility/examples/GetField_test_4.F90)
+!   with commas
 !
 ! See also: [[NumStrings]]
 
