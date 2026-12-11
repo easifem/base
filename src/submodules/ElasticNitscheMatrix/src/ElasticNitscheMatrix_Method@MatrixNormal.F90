@@ -16,7 +16,9 @@
 !
 
 SUBMODULE(ElasticNitscheMatrix_Method) MatrixNormal
-USE BaseMethod
+USE ElemshapeData_Method, ONLY: GetInterpolation
+USE GlobalData, ONLY: Eye3
+USE ProductUtility, ONLY: OUTERPROD
 IMPLICIT NONE
 
 CONTAINS

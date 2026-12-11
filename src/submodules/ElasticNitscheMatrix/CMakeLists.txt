@@ -22,5 +22,4 @@ TARGET_SOURCES(
   ${src_path}/ElasticNitscheMatrix_Method@Matrix2.F90
   ${src_path}/ElasticNitscheMatrix_Method@Matrix3.F90
   ${src_path}/ElasticNitscheMatrix_Method@MatrixNormal.F90
-  ${src_path}/ElasticNitscheMatrix_Method@MatrixTangent.F90
   )
