@@ -2,8 +2,8 @@
 ! date: 2026-12-11
 ! summary: Testing that OMP_Partition gives an empty loop to idle threads
 !
-! With more threads than indices, only rank 0 has work to do. The loop of
-! every other rank must run zero times, so no entry is used twice and
+! With more threads than indices, some ranks have no work to do. The loop
+! of these ranks must run zero times, so no entry is used twice and
 ! entry 0 is never used.
 
 PROGRAM main
@@ -16,9 +16,9 @@ IMPLICIT NONE
 
 ! Test 1: an idle thread gets an empty range
 BLOCK
-  OMP%RANK = 1
-  CALL OK(ALL(OMP_Partition(3_I4B, 8_I4B) .EQ. [1, 0, 1, 0]), &
-          "OMP_Partition: N=3, 8 threads, empty range on rank 1")
+  OMP%RANK = 3
+  CALL OK(ALL(OMP_Partition(3_I4B, 8_I4B) .EQ. [4, 3, 1, 0]), &
+          "OMP_Partition: N=3, 8 threads, empty range on rank 3")
 END BLOCK
 
 ! Test 2: the loops of all ranks together use each index once
