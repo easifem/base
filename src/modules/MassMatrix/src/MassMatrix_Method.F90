@@ -211,21 +211,32 @@ END INTERFACE MassMatrix_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-03-06
-! summary: Mass matrix with a vector-valued density (not implemented)
+! summary: Returns the mass matrix with a vector-valued density.
 !
-! This function should return the mass matrix for a vector
-! `FEVariable_` density `rho`, with components `v_i`.
-! The argument `opt` selects the layout of the matrix.
+! Returns the mass matrix in the space domain.
+! The density `rho` is a vector `FEVariable_`, with components `v_i`.
+! The argument `opt` selects the layout of the blocks.
 !
-! @warning
-! The body is empty. The function returns an unallocated `ans`.
-! @endwarning
+! - If `opt` is 1, the blocks form one block column.
+! - If `opt` is 2, the blocks form one block row.
+! - If `opt` is 3, the blocks go along the diagonal.
+! - If `opt` is 4, the blocks form a full block matrix.
+!
+! Each block has `test%nns` rows and `trial%nns` columns.
+! For any other `opt`, the result has zero size.
+!
+! Changes:
+!   - 2026-12-11: Implemented the four layouts
 !
 ! Formula:
 !   $$ opt = 1: M_{i1}(I,J) = \int_{\Omega} N^{I} v_i N^{J} d\Omega $$
 !   $$ opt = 2: M_{1i}(I,J) = \int_{\Omega} N^{I} v_i N^{J} d\Omega $$
 !   $$ opt = 3: M_{ii}(I,J) = \int_{\Omega} N^{I} v_i N^{J} d\Omega $$
 !   $$ opt = 4: M_{ij}(I,J) = \int_{\Omega} N^{I} v_i v_j N^{J} d\Omega $$
+!
+! Examples
+!
+! - [test 4](|base|MassMatrix/examples/MassMatrix_test_4.F90)
 !
 ! See also: [[MassMatrix_]]
 
@@ -255,14 +266,19 @@ END INTERFACE MassMatrix
 ! date: 2025-11-27
 ! summary: Mass matrix with a vector-valued density, no allocation
 !
-! This routine should write the mass matrix into `ans` for a vector
-! `FEVariable_` density `rho`, with components `v_i`.
+! Writes the mass matrix into `ans` for a vector `FEVariable_` density.
 ! The argument `opt` selects the layout of the matrix.
 ! See [[MassMatrix:MassMatrix_3]] for the four layouts.
 !
-! @warning
-! The body is empty. The routine does not touch `ans`, `nrow` or `ncol`.
-! @endwarning
+! The routine writes only `ans(1:nrow, 1:ncol)`.
+! If `opt` is not from 1 to 4, it sets `nrow` and `ncol` to 0.
+!
+! Changes:
+!   - 2026-12-11: Implemented the four layouts
+!
+! Examples
+!
+! - [test 5](|base|MassMatrix/examples/MassMatrix__test_5.F90)
 !
 ! See also: [[MassMatrix:MassMatrix_3]]
 
@@ -282,7 +298,7 @@ INTERFACE MassMatrix_
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! Number of rows and columns written in `ans`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! Mass matrix
+    !! Mass matrix, at least `nrow` by `ncol`
   END SUBROUTINE MassMatrix3_
 END INTERFACE MassMatrix_
 

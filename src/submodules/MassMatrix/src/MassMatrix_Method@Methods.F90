@@ -137,16 +137,13 @@ END PROCEDURE MassMatrix2_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE MassMatrix_3
-! SELECT CASE (opt)
-! CASE (1)
-!   CALL MM_3a(ans=ans, test=test, trial=trial, rho=rho)
-! CASE (2)
-!   CALL MM_3b(ans=ans, test=test, trial=trial, rho=rho)
-! CASE (3)
-!   CALL MM_3c(ans=ans, test=test, trial=trial, rho=rho)
-! CASE (4)
-!   CALL MM_3d(ans=ans, test=test, trial=trial, rho=rho)
-! END SELECT
+INTEGER(I4B) :: nrow, ncol, tcomp, trow, tcol
+
+tcomp = FEVariableSize(obj=rho, dim=1)
+CALL MassMatrix3BlockSize(opt=opt, tcomp=tcomp, trow=trow, tcol=tcol)
+CALL Reallocate(ans, test%nns * trow, trial%nns * tcol)
+CALL MassMatrix_(test=test, trial=trial, rho=rho, rhorank=rhorank, &
+                 opt=opt, ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE MassMatrix_3
 
 !----------------------------------------------------------------------------
@@ -154,174 +151,90 @@ END PROCEDURE MassMatrix_3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE MassMatrix3_
-! SELECT CASE (opt)
-! CASE (1)
-!   CALL MM_3a(ans=ans, test=test, trial=trial, rho=rho)
-! CASE (2)
-!   CALL MM_3b(ans=ans, test=test, trial=trial, rho=rho)
-! CASE (3)
-!   CALL MM_3c(ans=ans, test=test, trial=trial, rho=rho)
-! CASE (4)
-!   CALL MM_3d(ans=ans, test=test, trial=trial, rho=rho)
-! END SELECT
+INTEGER(I4B) :: ips, ii, jj, i1, i2, r1, c1, tcomp, trow, tcol, nns1, nns2
+REAL(DFP) :: realval, coeff, T(0), vbar(rho%s(1))
+LOGICAL(LGT) :: isok
+
+nns1 = test%nns
+nns2 = trial%nns
+tcomp = FEVariableSize(obj=rho, dim=1)
+CALL MassMatrix3BlockSize(opt=opt, tcomp=tcomp, trow=trow, tcol=tcol)
+
+nrow = nns1 * trow
+ncol = nns2 * tcol
+ans(1:nrow, 1:ncol) = math%zero
+
+isok = (nrow .GT. 0) .AND. (ncol .GT. 0)
+IF (.NOT. isok) RETURN
+
+DO ips = 1, test%nips
+
+  CALL FEVariableGetInterpolation_( &
+    obj=rho, rank=rhorank, N=test%N, nns=test%nns, spaceIndx=ips, &
+    timeIndx=math%one_i, T=T, nnt=math%zero_i, scale=math%one, &
+    addContribution=math%no, ans=vbar, tsize=i1)
+
+  realval = trial%js(ips) * trial%ws(ips) * trial%thickness(ips)
+
+  DO jj = 1, tcol
+    DO ii = 1, trow
+
+      SELECT CASE (opt)
+      CASE (1)
+        coeff = vbar(ii)
+      CASE (2)
+        coeff = vbar(jj)
+      CASE (3)
+        coeff = math%zero
+        IF (ii .EQ. jj) coeff = vbar(ii)
+      CASE DEFAULT
+        coeff = vbar(ii) * vbar(jj)
+      END SELECT
+
+      r1 = (ii - 1) * nns1
+      c1 = (jj - 1) * nns2
+
+      CALL OuterProd_( &
+        a=test%N(1:nns1, ips), b=trial%N(1:nns2, ips), nrow=i1, ncol=i2, &
+        ans=ans(r1 + 1:r1 + nns1, c1 + 1:c1 + nns2), &
+        scale=realval * coeff, anscoeff=math%one)
+
+    END DO
+  END DO
+END DO
 END PROCEDURE MassMatrix3_
 
 !----------------------------------------------------------------------------
-!                                                                MassMatrix
+!                                                      MassMatrix3BlockSize
 !----------------------------------------------------------------------------
 
-! PURE SUBROUTINE MM_3a(test, trial, rho, rhorank, ans, nrow, ncol)
-!   CLASS(ElemshapeData_), INTENT(IN) :: test
-!   ! Shapedata for test function
-!   CLASS(ElemshapeData_), INTENT(IN) :: trial
-!   ! Shapedata for trial function
-!   CLASS(FEVariable_), INTENT(IN) :: rho
-!   ! vector variable
-!   TYPE(FEVariableVector_), INTENT(IN) :: rhorank
-!   REAL(DFP), INTENT(INOUT) :: ans(:, :)
-!   INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-!
-!   ! Define internal variable
-!   REAL(DFP), ALLOCATABLE :: realval(:)
-!   REAL(DFP), ALLOCATABLE :: m2(:, :)
-!   REAL(DFP), ALLOCATABLE :: vbar(:, :)
-!   REAL(DFP), ALLOCATABLE :: m4(:, :, :, :)
-!   INTEGER(I4B) :: ii, ips
-!
-!   ! main
-!   CALL GetInterpolation(obj=trial, ans=vbar, val=rho)
-!   CALL Reallocate(m4, SIZE(test%N, 1), SIZE(trial%N, 1), SIZE(vbar, 1), 1)
-!   realval = trial%js * trial%ws * trial%thickness
-!
-!   DO ips = 1, SIZE(realval)
-!     m2 = OUTERPROD(a=test%N(:, ips), b=trial%N(:, ips))
-!     DO ii = 1, SIZE(vbar, 1)
-!       m4(:, :, ii, 1) = m4(:, :, ii, 1) &
-!         & + realval(ips) * vbar(ii, ips) * m2
-!     END DO
-!   END DO
-!
-!   CALL Convert(From=m4, To=ans)
-!   DEALLOCATE (realval, m2, vbar, m4)
-! END SUBROUTINE MM_3a
+! Number of block rows and columns for each opt of MassMatrix3_.
+! Both are zero if opt is not valid.
+PURE SUBROUTINE MassMatrix3BlockSize(opt, tcomp, trow, tcol)
+  INTEGER(I4B), INTENT(IN) :: opt
+  !! Layout of the matrix, from 1 to 4
+  INTEGER(I4B), INTENT(IN) :: tcomp
+  !! Number of components of the vector density
+  INTEGER(I4B), INTENT(OUT) :: trow
+  !! Number of block rows
+  INTEGER(I4B), INTENT(OUT) :: tcol
+  !! Number of block columns
 
-!----------------------------------------------------------------------------
-!                                                                MassMatrix
-!----------------------------------------------------------------------------
-
-! PURE SUBROUTINE MM_3b(ans, test, trial, rho)
-!   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :)
-!   CLASS(ElemshapeData_), INTENT(IN) :: test
-!   ! Shapedata for test function
-!   CLASS(ElemshapeData_), INTENT(IN) :: trial
-!   ! Shapedata for trial function
-!   CLASS(FEVariable_), INTENT(IN) :: rho
-!   ! vector variable
-!
-!   ! Define internal variable
-!   REAL(DFP), ALLOCATABLE :: realval(:)
-!   REAL(DFP), ALLOCATABLE :: m2(:, :)
-!   REAL(DFP), ALLOCATABLE :: vbar(:, :)
-!   REAL(DFP), ALLOCATABLE :: m4(:, :, :, :)
-!   INTEGER(I4B) :: ii, ips
-!
-!   ! main
-!   CALL GetInterpolation(obj=trial, ans=vbar, val=rho)
-!   CALL Reallocate(m4, SIZE(test%N, 1), SIZE(trial%N, 1), 1, SIZE(vbar, 1))
-!   realval = trial%js * trial%ws * trial%thickness
-!
-!   DO ips = 1, SIZE(realval)
-!     m2 = OUTERPROD(a=test%N(:, ips), b=trial%N(:, ips))
-!     DO ii = 1, SIZE(vbar, 1)
-!       m4(:, :, 1, ii) = m4(:, :, 1, ii) &
-!         & + realval(ips) * vbar(ii, ips) * m2
-!     END DO
-!   END DO
-!
-!   CALL Convert(From=m4, To=ans)
-!   DEALLOCATE (realval, m2, vbar, m4)
-! END SUBROUTINE MM_3b
-
-!----------------------------------------------------------------------------
-!                                                                MassMatrix
-!----------------------------------------------------------------------------
-
-! PURE SUBROUTINE MM_3c(ans, test, trial, rho)
-!   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :)
-!   CLASS(ElemshapeData_), INTENT(IN) :: test
-!   ! Shapedata for test function
-!   CLASS(ElemshapeData_), INTENT(IN) :: trial
-!   ! Shapedata for trial function
-!   CLASS(FEVariable_), INTENT(IN) :: rho
-!   ! vector variable
-!   ! Define internal variable
-!   REAL(DFP), ALLOCATABLE :: realval(:)
-!   REAL(DFP), ALLOCATABLE :: m2(:, :)
-!   REAL(DFP), ALLOCATABLE :: vbar(:, :)
-!   REAL(DFP), ALLOCATABLE :: m4(:, :, :, :)
-!   INTEGER(I4B) :: ips, ii
-!
-!   ! main
-!   CALL GetInterpolation(obj=trial, ans=vbar, val=rho)
-!   CALL Reallocate(m4, SIZE(test%N, 1), SIZE(trial%N, 1), &
-!     & SIZE(vbar, 1), SIZE(vbar, 1))
-!
-!   realval = trial%js * trial%ws * trial%thickness
-!
-!   DO ips = 1, SIZE(vbar, 2)
-!     m2 = OUTERPROD(a=test%N(:, ips), b=trial%N(:, ips))
-!     DO ii = 1, SIZE(vbar, 1)
-!       m4(:, :, ii, ii) = m4(:, :, ii, ii) &
-!         & + realval(ips) * vbar(ii, ips) * m2
-!     END DO
-!   END DO
-!
-!   CALL Convert(from=m4, to=ans)
-!
-!   DEALLOCATE (realval, m2, vbar, m4)
-! END SUBROUTINE MM_3c
-
-!----------------------------------------------------------------------------
-!                                                                MassMatrix
-!----------------------------------------------------------------------------
-
-! PURE SUBROUTINE MM_3d(ans, test, trial, rho)
-!   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :)
-!   CLASS(ElemshapeData_), INTENT(IN) :: test
-!   ! Shapedata for test function
-!   CLASS(ElemshapeData_), INTENT(IN) :: trial
-!   ! Shapedata for trial function
-!   CLASS(FEVariable_), INTENT(IN) :: rho
-!   ! vector variable
-!   ! Define internal variable
-!   REAL(DFP), ALLOCATABLE :: realval(:)
-!   REAL(DFP), ALLOCATABLE :: m2(:, :)
-!   REAL(DFP), ALLOCATABLE :: vbar(:, :)
-!   REAL(DFP), ALLOCATABLE :: m4(:, :, :, :)
-!   INTEGER(I4B) :: ips, ii, jj
-!
-!   ! main
-!   CALL GetInterpolation(obj=trial, ans=vbar, val=rho)
-!   CALL Reallocate(m4, SIZE(test%N, 1), SIZE(trial%N, 1), &
-!     & SIZE(vbar, 1), SIZE(vbar, 1))
-!
-!   realval = trial%js * trial%ws * trial%thickness
-!
-!   DO ips = 1, SIZE(vbar, 2)
-!     m2 = OUTERPROD(a=test%N(:, ips), b=trial%N(:, ips))
-!     DO jj = 1, SIZE(vbar, 1)
-!       DO ii = 1, SIZE(vbar, 1)
-!         m4(:, :, ii, jj) = m4(:, :, ii, jj) &
-!           & + realval(ips) * vbar(ii, ips) &
-!           & * vbar(jj, ips) * m2
-!       END DO
-!     END DO
-!   END DO
-!
-!   CALL Convert(from=m4, to=ans)
-!
-!   DEALLOCATE (realval, m2, vbar, m4)
-! END SUBROUTINE MM_3d
+  SELECT CASE (opt)
+  CASE (1)
+    trow = tcomp
+    tcol = 1
+  CASE (2)
+    trow = 1
+    tcol = tcomp
+  CASE (3, 4)
+    trow = tcomp
+    tcol = tcomp
+  CASE DEFAULT
+    trow = 0
+    tcol = 0
+  END SELECT
+END SUBROUTINE MassMatrix3BlockSize
 
 !----------------------------------------------------------------------------
 !                                                                MassMatrix
