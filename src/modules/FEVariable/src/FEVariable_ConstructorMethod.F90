@@ -121,7 +121,7 @@ END INTERFACE Initiate
 !
 ! Initiates `obj` with zero values.
 ! It sets `isInit`, `s`, `tshape = SIZE(s)`, `defineOn`, `varType`,
-! `rank` and `len`.
+! `rank` and `len`. The entries `s(tshape+1:)` become zero.
 !
 ! If `obj%val` has an allocation of at least `len` entries, `obj` keeps
 ! it. Then `capacity` is the size of `obj%val`, and all values become
@@ -129,6 +129,10 @@ END INTERFACE Initiate
 !
 ! Otherwise `obj%val` gets a new allocation with
 ! `capacity = TypeFEVariableOpt%capacityExpandFactor * len`.
+!
+! Changes:
+!   - 2026-12-11: the entries `s(tshape+1:)` become zero. Before, they
+!     kept the values of an earlier call.
 !
 ! Examples
 !

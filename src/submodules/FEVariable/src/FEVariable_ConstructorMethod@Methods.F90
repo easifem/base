@@ -74,6 +74,7 @@ INTEGER(I4B) :: tsize
 obj%tshape = SIZE(s)
 obj%isInit = .TRUE.
 obj%s(1:obj%tshape) = s(1:obj%tshape)
+obj%s(obj%tshape + 1:) = 0
 obj%defineon = defineon
 obj%vartype = vartype
 obj%rank = rank
