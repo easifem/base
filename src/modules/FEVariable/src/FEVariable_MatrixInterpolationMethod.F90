@@ -124,6 +124,9 @@ END INTERFACE GetInterpolation_
 ! Each quadrature point gets `scale * obj`.
 !
 ! `ans` must be a quadrature `FEVariable_` that already has its shape.
+! Its matrices must have the same shape as the matrices of `obj`.
+! If not, a debug build stops with an error. A release build does not
+! check this, and the result is wrong.
 ! The routine changes only the values of the slice `timeIndx`.
 ! It leaves `ans%s`, `ans%len` and the other components as they are.
 !
@@ -135,6 +138,8 @@ END INTERFACE GetInterpolation_
 ! @endnote
 !
 ! Changes:
+!   - 2026-12-11: the stored shape of `ans` sets the start of the slice,
+!     so `nips` can be less than the number of points of `ans`
 !   - 2026-11-14: the routine repeats the constant value at every point.
 !     Before, it read past the values of obj when nips > 1.
 !
@@ -142,6 +147,8 @@ END INTERFACE GetInterpolation_
 !
 ! - [test 3](|base|FEVariable/examples/GetInterpolation__test_3.F90)
 ! - [test 7](|base|FEVariable/examples/GetInterpolation__test_7.F90)
+! - [test 12](|base|FEVariable/examples/GetInterpolation__test_12.F90)
+!   with `nips` less than the points of `ans`
 !
 ! See also: [[MatrixConstantGetInterpolation_1]]
 
@@ -313,6 +320,9 @@ END INTERFACE GetInterpolation_
 !   the values and ignores `N` and `nns`.
 !
 ! `ans` must be a quadrature `FEVariable_` that already has its shape.
+! Its matrices must have the same shape as the matrices of `obj`.
+! If not, a debug build stops with an error. A release build does not
+! check this, and the result is wrong.
 ! The routine changes only the values of the slice `timeIndx`.
 ! It leaves `ans%s`, `ans%len` and the other components as they are.
 !
@@ -325,10 +335,16 @@ END INTERFACE GetInterpolation_
 !   For a quadrature `obj`
 !   $$ ans(:, :, ips) = scale\, obj(:, :, ips) $$
 !
+! Changes:
+!   - 2026-12-11: the stored shape of `ans` sets the start of the slice,
+!     so `nips` can be less than the number of points of `ans`
+!
 ! Examples
 !
 ! - [test 3](|base|FEVariable/examples/GetInterpolation__test_3.F90)
 ! - [test 7](|base|FEVariable/examples/GetInterpolation__test_7.F90)
+! - [test 12](|base|FEVariable/examples/GetInterpolation__test_12.F90)
+!   with `nips` less than the points of `ans`
 !
 ! See also: [[MatrixSpaceGetInterpolation_1]]
 
@@ -529,6 +545,9 @@ END INTERFACE GetInterpolation_
 !   and `nnt`.
 !
 ! `ans` must be a quadrature `FEVariable_` that already has its shape.
+! Its matrices must have the same shape as the matrices of `obj`.
+! If not, a debug build stops with an error. A release build does not
+! check this, and the result is wrong.
 ! The routine changes only the values of the slice `timeIndx`.
 ! It leaves `ans%s`, `ans%len` and the other components as they are.
 !
@@ -747,6 +766,9 @@ END INTERFACE GetInterpolation_
 ! of `ans%val`.
 !
 ! `ans` must be a quadrature `FEVariable_` that already has its shape.
+! Its matrices must have the same shape as the matrices of `obj`.
+! If not, a debug build stops with an error. A release build does not
+! check this, and the result is wrong.
 ! The routine changes only the values of the slice `timeIndx`.
 ! It leaves `ans%s`, `ans%len` and the other components as they are.
 !

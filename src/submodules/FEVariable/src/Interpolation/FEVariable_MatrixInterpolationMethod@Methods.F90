@@ -24,6 +24,24 @@ IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
+!                                                              CheckAnsShape
+!----------------------------------------------------------------------------
+
+#ifdef DEBUG_VER
+PURE SUBROUTINE CheckAnsShape(obj, ans)
+  CLASS(FEVariable_), INTENT(IN) :: obj
+  !! matrix variable to interpolate
+  TYPE(FEVariable_), INTENT(IN) :: ans
+  !! variable that receives the result
+
+  ! the routine is PURE, so it cannot call ErrorMsg
+  IF (ANY(ans%s(1:2) .NE. obj%s(1:2))) THEN
+    ERROR STOP "FEVariable GetInterpolation_: ans and obj differ in shape"
+  END IF
+END SUBROUTINE CheckAnsShape
+#endif
+
+!----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
@@ -53,9 +71,13 @@ END PROCEDURE MatrixConstantGetInterpolation_1
 MODULE PROCEDURE MatrixConstantGetInterpolation_2
 INTEGER(I4B) :: tsize, ansStart, ii, ips, msize
 
+#ifdef DEBUG_VER
+CALL CheckAnsShape(obj=obj, ans=ans)
+#endif
+
 msize = obj%s(1) * obj%s(2)
-tsize = ans%s(1) * ans%s(2) * nips
-ansStart = (timeIndx - 1) * tsize
+tsize = msize * nips
+ansStart = (timeIndx - 1) * ans%s(1) * ans%s(2) * ans%s(3)
 
 IF (.NOT. addContribution) ans%val(ansStart + 1:ansStart + tsize) = 0.0_DFP
 
@@ -336,12 +358,16 @@ END PROCEDURE MatrixSpaceGetInterpolation_1
 MODULE PROCEDURE MatrixSpaceGetInterpolation_2
 INTEGER(I4B) :: valStart, valEnd, ansStart, ansEnd, dim1, dim2, dim3, tsize
 
-dim1 = ans%s(1)
-dim2 = ans%s(2)
+#ifdef DEBUG_VER
+CALL CheckAnsShape(obj=obj, ans=ans)
+#endif
+
+dim1 = obj%s(1)
+dim2 = obj%s(2)
 dim3 = nips
 
 tsize = dim1 * dim2 * dim3
-ansStart = (timeIndx - 1) * tsize
+ansStart = (timeIndx - 1) * ans%s(1) * ans%s(2) * ans%s(3)
 ansEnd = ansStart + tsize
 valStart = 0
 
@@ -449,6 +475,10 @@ INTEGER(I4B) :: aa, valStart, valEnd, ansStart, ansEnd, dim1, dim2, dim3, &
                 tsize
 REAL(DFP) :: myscale
 
+#ifdef DEBUG_VER
+CALL CheckAnsShape(obj=obj, ans=ans)
+#endif
+
 dim1 = obj%s(1)
 dim2 = obj%s(2)
 dim3 = nips
@@ -552,6 +582,10 @@ END PROCEDURE MatrixTimeGetInterpolation_1
 
 MODULE PROCEDURE MatrixTimeGetInterpolation_2
 INTEGER(I4B) :: ips, aa, msize, ansStart, ansEnd, valEnd
+
+#ifdef DEBUG_VER
+CALL CheckAnsShape(obj=obj, ans=ans)
+#endif
 
 msize = obj%s(1) * obj%s(2)
 ansStart = (timeIndx - 1) * ans%s(1) * ans%s(2) * ans%s(3)
