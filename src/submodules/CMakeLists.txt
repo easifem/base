@@ -129,8 +129,8 @@ include(${CMAKE_CURRENT_LIST_DIR}/StiffnessMatrix/CMakeLists.txt)
 # ElasticNitscheMatrix
 include(${CMAKE_CURRENT_LIST_DIR}/ElasticNitscheMatrix/CMakeLists.txt)
 
-# FacetMatrix
-include(${CMAKE_CURRENT_LIST_DIR}/FacetMatrix/CMakeLists.txt)
+# CFDFacetMatrix
+include(${CMAKE_CURRENT_LIST_DIR}/CFDFacetMatrix/CMakeLists.txt)
 
 # ForceVector
 include(${CMAKE_CURRENT_LIST_DIR}/ForceVector/CMakeLists.txt)
