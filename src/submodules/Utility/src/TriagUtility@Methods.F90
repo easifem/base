@@ -28,7 +28,8 @@ INTEGER(I4B) :: m0, n0, diagNo0, tsize, idiag, i1, i2
 !
 m0 = m
 n0 = INPUT(default=m, option=n)
-diagNo0 = INPUT(default=0_I4B, option=diagNo)
+! the diagonals below -m0 are empty
+diagNo0 = MAX(INPUT(default=0_I4B, option=diagNo), -m0)
 !
 tsize = 0
 idiag = diagNo0
@@ -73,29 +74,24 @@ INTEGER(I4B) :: m0, n0, diagNo0, tsize, idiag, i1, i2
 !
 m0 = m
 n0 = INPUT(default=m, option=n)
-diagNo0 = INPUT(default=0_I4B, option=diagNo)
+! the diagonals above n0 are empty
+diagNo0 = MIN(INPUT(default=0_I4B, option=diagNo), n0)
 !
 tsize = 0
-idiag = diagNo0
 !
-DO
-  IF (-idiag .GT. m0) EXIT
+DO idiag = diagNo0, -m0, -1
   tsize = tsize + DiagSize(m0, n0, idiag)
-  idiag = idiag - 1
 END DO
 !
 ALLOCATE (ans(tsize, 2))
 !
 i1 = 0
 i2 = 0
-idiag = diagNo0
 !
-DO
-  IF (-idiag .GT. m0) EXIT
+DO idiag = diagNo0, -m0, -1
   i1 = i2 + 1
   i2 = i2 + DiagSize(m0, n0, idiag)
   ans(i1:i2, 1:2) = DiagIndx(m0, n0, idiag)
-  idiag = idiag - 1
 END DO
 !
 END PROCEDURE TrilIndx_1

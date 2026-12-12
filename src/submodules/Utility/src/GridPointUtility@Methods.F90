@@ -28,19 +28,21 @@ CONTAINS
 
 MODULE PROCEDURE ExpMesh_Real64
 INTEGER(I4B) :: i
-REAL(DFP) :: alpha, beta
+REAL(REAL64) :: alpha, beta
   !!
-IF (ABS(a - 1) .LT. TINY(1.0_DFP)) THEN
+IF (ABS(a - 1) .LT. TINY(a)) THEN
   alpha = (rmax - rmin) / N
   DO i = 1, N + 1
-    ans(i) = alpha * (i - 1.0_DFP) + rmin
+    ans(i) = alpha * (i - 1.0_REAL64) + rmin
   END DO
 ELSE
   IF (N .GT. 1) THEN
-    beta = LOG(a) / (N - 1)
-    alpha = (rmax - rmin) / (EXP(beta * N) - 1)
+    ! EXP(2t) - 1 = 2 EXP(t) SINH(t) has no cancellation for small t.
+    ! The common factor EXP(beta * N) is divided out to avoid overflow.
+    beta = 0.5_REAL64 * LOG(a) / (N - 1)
+    alpha = (rmax - rmin) / SINH(beta * N)
     DO i = 1, N + 1
-      ans(i) = alpha * (EXP(beta * (i - 1)) - 1) + rmin
+      ans(i) = alpha * EXP(beta * (i - 1 - N)) * SINH(beta * (i - 1)) + rmin
     END DO
   ELSE IF (N .EQ. 1) THEN
     ans(1) = rmin
@@ -58,17 +60,19 @@ MODULE PROCEDURE ExpMesh_Real32
 INTEGER(I4B) :: i
 REAL(REAL32) :: alpha, beta
   !!
-IF (ABS(a - 1) .LT. TINY(1.0_DFP)) THEN
+IF (ABS(a - 1) .LT. TINY(a)) THEN
   alpha = (rmax - rmin) / N
   DO i = 1, N + 1
     ans(i) = alpha * (i - 1.0_REAL32) + rmin
   END DO
 ELSE
   IF (N .GT. 1) THEN
-    beta = LOG(a) / (N - 1)
-    alpha = (rmax - rmin) / (EXP(beta * N) - 1)
+    ! EXP(2t) - 1 = 2 EXP(t) SINH(t) has no cancellation for small t.
+    ! The common factor EXP(beta * N) is divided out to avoid overflow.
+    beta = 0.5_REAL32 * LOG(a) / (N - 1)
+    alpha = (rmax - rmin) / SINH(beta * N)
     DO i = 1, N + 1
-      ans(i) = alpha * (EXP(beta * (i - 1)) - 1) + rmin
+      ans(i) = alpha * EXP(beta * (i - 1 - N)) * SINH(beta * (i - 1)) + rmin
     END DO
   ELSE IF (N .EQ. 1) THEN
     ans(1) = rmin
@@ -230,9 +234,9 @@ INTEGER :: nx, ny, nz, i
 nx = SIZE(xgv)
 ny = SIZE(ygv)
 nz = SIZE(zgv)
-CALL Reallocate(x, ny, nx, nz)
-CALL Reallocate(y, ny, nx, nz)
-CALL Reallocate(z, ny, nx, nz)
+CALL Reallocate(x, nx, ny, nz)
+CALL Reallocate(y, nx, ny, nz)
+CALL Reallocate(z, nx, ny, nz)
 DO i = 1, nz
   x(:, :, i) = SPREAD(xgv, dim=2, ncopies=ny)
   y(:, :, i) = SPREAD(ygv, dim=1, ncopies=nx)

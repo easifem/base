@@ -211,7 +211,7 @@ END PROCEDURE DiagSize1
 MODULE PROCEDURE DiagSize2
 IF (diagNo .GE. 0 .AND. diagNo .LE. n) THEN
   ans = MIN(m, n - diagNo)
-ELSE IF (diagNo .LT. 0 .AND. -diagNo .LE. m) THEN
+ELSE IF (diagNo .LT. 0 .AND. diagNo .GE. -m) THEN
   ans = MIN(n, m + diagNo)
 ELSE
   ans = 0
@@ -234,7 +234,7 @@ IF (diagNo .GE. 0 .AND. diagNo .LE. n) THEN
     ans(ii, 1) = ii
     ans(ii, 2) = ii + diagNo
   END DO
-ELSE IF (diagNo .LT. 0 .AND. -diagNo .LE. m) THEN
+ELSE IF (diagNo .LT. 0 .AND. diagNo .GE. -m) THEN
   DO CONCURRENT(ii=1:tsize)
     ans(ii, 2) = ii
     ans(ii, 1) = ii - diagNo

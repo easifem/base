@@ -154,22 +154,32 @@ END INTERFACE DET
 !    The adjugate is the transpose of the cofactor matrix.
 ! 2. Other sizes use Gauss-Jordan elimination with partial pivoting.
 !
-! The routine treats `A` as singular when `ABS(DET(A)) < Zero`.
-! `Zero` comes from `GlobalData` and is about the machine epsilon.
-! In that case the routine sets `invA` to zero and raises no error.
+! The routine first scales the rows and columns of `A`. The largest
+! entry of each column is then between 1 and 2. This makes the test
+! for a singular matrix independent of the scale of `A`.
 !
-! @warning
-! The test ignores the scale of `A`. A regular matrix with small
-! entries can fail it, and then `invA` is zero.
-! @endwarning
+! If `A` is singular, the routine sets `invA` to zero. It raises no
+! error. The test uses `Zero` of `GlobalData`, which is about the
+! machine epsilon.
+!
+! 1. For sizes 1 to 4, `A` is singular when the determinant of the
+!    scaled matrix is below `Zero` in absolute value.
+! 2. For other sizes, `A` is singular when a pivot of the scaled matrix
+!    is below `10 * SIZE(A, 1) * Zero` in absolute value.
 !
 ! @note
 ! `A` must be square. The routine does not check this.
 ! @endnote
 !
 ! @note
-! Allocate `invA` with the same shape as `A` before the call.
+! Allocate `invA` before the call. It can be larger than `A`. Let `n` be
+! `SIZE(A, 1)`. The routine writes only `invA(1:n, 1:n)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `invA` can be larger than `A` for all sizes.
+!   - 2026-12-12: The test for a singular matrix ignores the scale of
+!     `A`. Regular matrices with small entries no longer give zero.
 !
 ! Formula:
 !   $$A^{-1} = \frac{1}{\det(A)}\, C^{T}, \quad
@@ -185,13 +195,17 @@ END INTERFACE DET
 !   4 x 4 and singular matrices
 ! - [test 4](|base|Utility/examples/Inv_test_4.F90)
 !   sizes above 4
+! - [test 5](|base|Utility/examples/Inv_test_5.F90)
+!   small entries and badly scaled rows or columns
+! - [test 6](|base|Utility/examples/Inv_test_6.F90)
+!   `invA` larger than `A`
 !
 ! See also: [[InvUtility:det_2D]]
 
 INTERFACE INV
   MODULE PURE SUBROUTINE Inv_2D(invA, A)
     REAL(DFP), INTENT(INOUT) :: invA(:, :)
-    !! inverse of `A`, `SHAPE(invA) = SHAPE(A)`
+    !! inverse of `A`, at least as large as `A`
     REAL(DFP), INTENT(IN) :: A(:, :)
     !! square matrix, `SIZE(A, 1) = SIZE(A, 2)`
   END SUBROUTINE Inv_2D
@@ -212,8 +226,8 @@ END INTERFACE INV
 ! so the same rules apply. A singular matrix gives a zero slice.
 !
 ! @note
-! Each matrix `A(:, :, k)` must be square. Allocate `invA` with the
-! same shape as `A` before the call.
+! Each matrix `A(:, :, k)` must be square. Allocate `invA` before the
+! call. It can be larger than `A`.
 ! @endnote
 !
 ! Formula:
@@ -230,7 +244,7 @@ END INTERFACE INV
 INTERFACE INV
   MODULE PURE SUBROUTINE Inv_3D(invA, A)
     REAL(DFP), INTENT(INOUT) :: invA(:, :, :)
-    !! inverses, `SHAPE(invA) = SHAPE(A)`
+    !! inverses, at least as large as `A`
     REAL(DFP), INTENT(IN) :: A(:, :, :)
     !! batch of square matrices, `SIZE(A, 1) = SIZE(A, 2)`
     !! the last index is the batch index

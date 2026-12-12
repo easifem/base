@@ -22,12 +22,12 @@ END DO
 isok = ALL(x .GE. 0.0_DFP) .AND. ALL(x .LT. 1.0_DFP)
 CALL OK(isok, "default is in [0, 1)")
 
-! an unknown distribution falls back to the default
+! Uniform is the same as the default
 DO i = 1, n
   x(i) = RandomValue(distribution="Uniform")
 END DO
 isok = ALL(x .GE. 0.0_DFP) .AND. ALL(x .LT. 1.0_DFP)
-CALL OK(isok, "unknown distribution is in [0, 1)")
+CALL OK(isok, "Uniform is in [0, 1)")
 
 ! Binomial: sum of 20 uniform values minus 10
 DO i = 1, n

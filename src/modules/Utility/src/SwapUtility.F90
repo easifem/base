@@ -38,9 +38,8 @@
 ! `Swap_(a, b, i1, i2, ...)` does the same without allocating `a`.
 !
 ! @note
-! With `USE_BLAS95`, the real and complex vector versions are not
-! compiled. The generic `Swap` then contains `SWAP` of `F95_BLAS`.
-! It needs vectors of the same size.
+! `F95_BLAS` also has a generic `SWAP`. A scope that uses both modules
+! must rename it, for example `USE F95_BLAS, F95_SWAP => SWAP`.
 ! @endnote
 !
 ! @note
@@ -58,10 +57,6 @@ USE GlobalData, ONLY: REAL64
 USE GlobalData, ONLY: DFPC
 USE GlobalData, ONLY: LGT
 USE GlobalData, ONLY: I4B
-
-#ifdef USE_BLAS95
-USE F95_BLAS, ONLY: SWAP
-#endif
 
 IMPLICIT NONE
 
@@ -147,11 +142,9 @@ END INTERFACE Swap
 ! exchanges only the first `MIN(SIZE(a), SIZE(b))` entries.
 ! @endnote
 !
-! @warning
-! With `USE_BLAS95`, the real and complex versions are not compiled.
-! The generic `Swap` then calls `SWAP` of `F95_BLAS`.
-! It exchanges `SIZE(a)` entries and does not check `SIZE(b)`.
-! @endwarning
+! Changes:
+!   - 2026-12-12: The real and complex versions no longer call
+!     `F95_BLAS`, so `b` can be shorter than `a` in every build.
 !
 ! Formula:
 !   $$(a_i, b_i) \leftarrow (b_i, a_i), \quad i = 1, \dots, n$$
@@ -163,6 +156,8 @@ END INTERFACE Swap
 !   with vectors of different sizes
 ! - [test 11](|base|Utility/examples/Swap_test_11.F90)
 !   with empty vectors and array sections
+! - [test 14](|base|Utility/examples/Swap_test_14.F90)
+!   with real and complex vectors of different sizes
 !
 ! See also: [[SwapUtility:Swap]]
 
@@ -199,7 +194,6 @@ INTERFACE Swap
   END SUBROUTINE Swap_Int128v
 #endif
 
-#ifndef USE_BLAS95
   MODULE PURE SUBROUTINE Swap_r32v(a, b)
     REAL(REAL32), INTENT(INOUT) :: a(:), b(:)
     !! vectors to exchange, on return `a` holds the old `b` and
@@ -217,7 +211,6 @@ INTERFACE Swap
     !! vectors to exchange, on return `a` holds the old `b` and
     !! `b` holds the old `a`
   END SUBROUTINE Swap_cv
-#endif
 END INTERFACE Swap
 
 !----------------------------------------------------------------------------
@@ -402,10 +395,11 @@ END INTERFACE Swap
 ! (`REAL32`, `REAL64`) vectors.
 ! No complex version exists.
 !
-! @note
-! `a`, `b` and `mask` must have the same size. The routine does not
-! check this.
-! @endnote
+! If the sizes of `a`, `b` and `mask` differ, then the routine uses only
+! the first `n` entries, where `n` is the smallest size.
+!
+! Changes:
+!   - 2026-12-12: The sizes of `a`, `b` and `mask` can differ
 !
 ! Formula:
 !   $$(a_i, b_i) \leftarrow (b_i, a_i) \quad \text{if } m_i$$
@@ -415,34 +409,36 @@ END INTERFACE Swap
 ! - [test 5](|base|Utility/examples/Swap_test_5.F90)
 ! - [test 11](|base|Utility/examples/Swap_test_11.F90)
 !   with a mask that is true everywhere
+! - [test 17](|base|Utility/examples/Swap_test_17.F90)
+!   with different sizes
 !
 ! See also: [[SwapUtility:Swap]]
 
 INTERFACE Swap
   MODULE PURE SUBROUTINE masked_Swap_Int8v(a, b, mask)
     INTEGER(INT8), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_Int8v
 
   MODULE PURE SUBROUTINE masked_Swap_Int16v(a, b, mask)
     INTEGER(INT16), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_Int16v
 
   MODULE PURE SUBROUTINE masked_Swap_Int32v(a, b, mask)
     INTEGER(INT32), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_Int32v
 
   MODULE PURE SUBROUTINE masked_Swap_Int64v(a, b, mask)
     INTEGER(INT64), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_Int64v
@@ -450,7 +446,7 @@ INTERFACE Swap
 #ifdef USE_Int128
   MODULE PURE SUBROUTINE masked_Swap_Int128v(a, b, mask)
     INTEGER(Int128), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_Int128v
@@ -458,14 +454,14 @@ INTERFACE Swap
 
   MODULE PURE SUBROUTINE masked_Swap_r32v(a, b, mask)
     REAL(REAL32), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_r32v
 
   MODULE PURE SUBROUTINE masked_Swap_r64v(a, b, mask)
     REAL(REAL64), INTENT(INOUT) :: a(:), b(:)
-    !! vectors to exchange, same size as `mask`
+    !! vectors to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:)
     !! the routine exchanges entries `i` where `mask(i)` is true
   END SUBROUTINE masked_Swap_r64v
@@ -486,10 +482,11 @@ END INTERFACE Swap
 ! (`REAL32`, `REAL64`) matrices.
 ! No complex version exists.
 !
-! @note
-! `a`, `b` and `mask` must have the same shape. The routine does not
-! check this.
-! @endnote
+! If the shapes of `a`, `b` and `mask` differ, then the routine uses only
+! the leading block that all three have in common.
+!
+! Changes:
+!   - 2026-12-12: The shapes of `a`, `b` and `mask` can differ
 !
 ! Formula:
 !   $$(a_{ij}, b_{ij}) \leftarrow (b_{ij}, a_{ij}) \quad
@@ -500,34 +497,36 @@ END INTERFACE Swap
 ! - [test 6](|base|Utility/examples/Swap_test_6.F90)
 ! - [test 11](|base|Utility/examples/Swap_test_11.F90)
 !   with masks that are true or false everywhere
+! - [test 17](|base|Utility/examples/Swap_test_17.F90)
+!   with different shapes
 !
 ! See also: [[SwapUtility:Swap]]
 
 INTERFACE Swap
   MODULE PURE SUBROUTINE masked_Swap_Int8m(a, b, mask)
     INTEGER(INT8), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_Int8m
 
   MODULE PURE SUBROUTINE masked_Swap_Int16m(a, b, mask)
     INTEGER(INT16), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_Int16m
 
   MODULE PURE SUBROUTINE masked_Swap_Int32m(a, b, mask)
     INTEGER(INT32), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_Int32m
 
   MODULE PURE SUBROUTINE masked_Swap_Int64m(a, b, mask)
     INTEGER(INT64), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_Int64m
@@ -535,7 +534,7 @@ INTERFACE Swap
 #ifdef USE_Int128
   MODULE PURE SUBROUTINE masked_Swap_Int128m(a, b, mask)
     INTEGER(Int128), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_Int128m
@@ -543,14 +542,14 @@ INTERFACE Swap
 
   MODULE PURE SUBROUTINE masked_Swap_r32m(a, b, mask)
     REAL(REAL32), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_r32m
 
   MODULE PURE SUBROUTINE masked_Swap_r64m(a, b, mask)
     REAL(REAL64), INTENT(INOUT) :: a(:, :), b(:, :)
-    !! matrices to exchange, same shape as `mask`
+    !! matrices to exchange
     LOGICAL(LGT), INTENT(IN) :: mask(:, :)
     !! the routine exchanges entries `(i, j)` where `mask(i, j)` is true
   END SUBROUTINE masked_Swap_r64m
@@ -698,17 +697,14 @@ END INTERFACE Swap_
 ! The shape of `a` is `(s(i1), s(i2), s(i3))`, where `s = SHAPE(b)`.
 ! The routine does not change `b`.
 !
-! If any of `i1`, `i2`, `i3` is outside `1..3`, then `a` is a copy
-! of `b`.
+! If `(i1, i2, i3)` is not a permutation of `(1, 2, 3)`, then `a` is a
+! copy of `b`.
 !
 ! It works for `REAL32` and `REAL64`.
 ! Use `Swap_` if `a` is already allocated.
 !
-! @warning
-! `(i1, i2, i3)` must be a permutation of `(1, 2, 3)`.
-! The routine does not check for repeated indices.
-! A repeated index gives wrong values without an error.
-! @endwarning
+! Changes:
+!   - 2026-12-12: Repeated indices give a copy of `b`
 !
 ! Formula:
 !   $$a(p_{i_1}, p_{i_2}, p_{i_3}) = b(p_1, p_2, p_3), \quad
@@ -720,6 +716,8 @@ END INTERFACE Swap_
 !   with four permutations and an index out of range
 ! - [test 13](|base|Utility/examples/Swap_test_13.F90)
 !   with all permutations and their inverses
+! - [test 15](|base|Utility/examples/Swap_test_15.F90)
+!   with repeated indices
 !
 ! See also: [[SwapUtility:Swap_]]
 
@@ -837,12 +835,11 @@ END INTERFACE Swap_
 ! It works for `REAL32` and `REAL64` arrays.
 ! If `a` is already allocated, use [[SwapUtility:Swap_]].
 !
-! @note
-! The routine does not check the indices.
-! `(i1, i2, i3, i4)` must be a permutation of `(1, 2, 3, 4)`.
-! An index outside 1 to 4 gives an out-of-bounds access.
-! A repeated index gives wrong values.
-! @endnote
+! If `(i1, i2, i3, i4)` is not a permutation of `(1, 2, 3, 4)`, then
+! `a` is a copy of `b`.
+!
+! Changes:
+!   - 2026-12-12: Wrong indices give a copy of `b`
 !
 ! Formula:
 !   $$a(p_{i_1}, p_{i_2}, p_{i_3}, p_{i_4}) = b(p_1, p_2, p_3, p_4),
@@ -852,6 +849,8 @@ END INTERFACE Swap_
 !
 ! - [test 9](|base|Utility/examples/Swap_test_9.F90)
 ! - [test 13](|base|Utility/examples/Swap_test_13.F90)
+! - [test 16](|base|Utility/examples/Swap_test_16.F90)
+!   with repeated and out-of-range indices
 !
 ! See also: [[SwapUtility:Swap_]]
 

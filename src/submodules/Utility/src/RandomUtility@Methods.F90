@@ -16,8 +16,15 @@
 !
 
 SUBMODULE(RandomUtility) Methods
+USE ErrorHandling, ONLY: ErrorMsg
+USE GlobalData, ONLY: INT64
+USE GlobalData, ONLY: stderr
 USE InputUtility, ONLY: Input
+USE StringUtility, ONLY: UpperCase
 IMPLICIT NONE
+
+! number of generator steps before the first output, see StartState
+INTEGER(I4B), PARAMETER :: WARM_UP = 10
 
 CONTAINS
 
@@ -26,19 +33,37 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_RandomValue1
-REAL(DFP) :: val, y
+REAL(DFP), PARAMETER :: twopi = 2.0_DFP * 3.141592653589793_DFP
+REAL(DFP) :: val, y, u(2)
 INTEGER(I4B) :: i
 
 IF (PRESENT(distribution)) THEN
-  SELECT CASE (TRIM(distribution))
-  CASE ("Binomial", "binomial")
-    val = 0.0D0
+  SELECT CASE (UpperCase(TRIM(distribution)))
+  CASE ("UNIFORM")
+    CALL RANDOM_NUMBER(ans)
+
+  CASE ("NORMAL")
+    ! Box-Muller; 1 - u(1) is in (0, 1], so LOG is finite
+    CALL RANDOM_NUMBER(u)
+    ans = SQRT(-2.0_DFP * LOG(1.0_DFP - u(1))) * COS(twopi * u(2))
+
+  CASE ("BINOMIAL")
+    ! old name, not a binomial distribution; kept for old callers
+    val = 0.0_DFP
     DO i = 1, 20
       CALL RANDOM_NUMBER(y)
       val = val + y
     END DO
     ans = val - 10.0_DFP
+
   CASE DEFAULT
+    CALL ErrorMsg( &
+      msg="unknown distribution: "//TRIM(distribution)// &
+      "; a uniform number is returned", &
+      file=__FILE__, &
+      routine="obj_RandomValue1()", &
+      line=__LINE__, &
+      unitno=stderr)
     CALL RANDOM_NUMBER(ans)
   END SELECT
 ELSE
@@ -68,17 +93,19 @@ END PROCEDURE obj_RandomValue2
 
 MODULE PROCEDURE obj_RandomValue3
 REAL(DFP) :: a
-INTEGER(I4B) :: lo, hi
+INTEGER(INT64) :: lo, hi, offset
 
-lo = MIN(from, to)
-hi = MAX(from, to)
+lo = INT(MIN(from, to), INT64)
+hi = INT(MAX(from, to), INT64)
 
 ! each of the hi - lo + 1 integers gets an interval of the same
-! length in [0, 1); the difference is computed in REAL(DFP) so the
-! full INTEGER(I4B) range does not overflow
+! length in [0, 1); the offset from lo is computed in INTEGER(INT64),
+! because it can be larger than HUGE(1_I4B)
 CALL RANDOM_NUMBER(a)
-ans = lo + FLOOR(a * (REAL(hi, DFP) - REAL(lo, DFP) + 1.0_DFP))
-IF (ans .GT. hi) ans = hi
+offset = FLOOR(a * (REAL(hi, DFP) - REAL(lo, DFP) + 1.0_DFP), KIND=INT64)
+! rounding can make the offset too large by one
+offset = MIN(offset, hi - lo)
+ans = INT(lo + offset, I4B)
 END PROCEDURE obj_RandomValue3
 
 !----------------------------------------------------------------------------
@@ -169,16 +196,12 @@ END PROCEDURE obj_RandomValue7
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UniformRandomValue1
-INTEGER(I4B) :: i, k, seed0
+INTEGER(I4B) :: i, seed0
 
-seed0 = ValidSeed(seed)
+seed0 = StartState(seed)
 
 DO i = 1, n
-  k = seed0 / 127773
-  seed0 = 16807 * (seed0 - k * 127773) - k * 2836
-  IF (seed0 < 0) THEN
-    seed0 = seed0 + 2147483647
-  END IF
+  seed0 = NextState(seed0)
   ans(i) = REAL(seed0, kind=8) * 4.656612875D-10
 END DO
 END PROCEDURE UniformRandomValue1
@@ -188,16 +211,12 @@ END PROCEDURE UniformRandomValue1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UniformRandomValue2
-INTEGER(I4B) :: i, k, seed0
+INTEGER(I4B) :: i, seed0
 
-seed0 = ValidSeed(seed)
+seed0 = StartState(seed)
 
 DO i = 1, n
-  k = seed0 / 127773
-  seed0 = 16807 * (seed0 - k * 127773) - k * 2836
-  IF (seed0 < 0) THEN
-    seed0 = seed0 + 2147483647
-  END IF
+  seed0 = NextState(seed0)
   ans(i) = a + (b - a) * REAL(seed0, kind=8) * 4.656612875D-10
 END DO
 END PROCEDURE UniformRandomValue2
@@ -225,18 +244,9 @@ END PROCEDURE UniformUnitRandomValue1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE UniformRandomValueScalar1
-INTEGER(i4b) :: seed0
-INTEGER(i4b) :: k
+INTEGER(I4B) :: seed0
 
-seed0 = ValidSeed(seed)
-
-k = seed0 / 127773
-
-seed0 = 16807 * (seed0 - k * 127773) - k * 2836
-
-IF (seed0 < 0) THEN
-  seed0 = seed0 + 2147483647
-END IF
+seed0 = NextState(StartState(seed))
 
 !  Although SEED can be represented exactly as a 32 bit integer,
 !  it generally cannot be represented exactly as a 32 bit real number!
@@ -270,8 +280,36 @@ END IF
 END PROCEDURE NormalRandomValue1
 
 !----------------------------------------------------------------------------
-!
+!                                                                 NextState
 !----------------------------------------------------------------------------
+
+! One step of the Park-Miller generator: MOD(16807 * state, 2147483647),
+! computed without overflow of INTEGER(I4B).
+
+PURE FUNCTION NextState(state) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: state
+  INTEGER(I4B) :: ans, k
+  k = state / 127773
+  ans = 16807 * (state - k * 127773) - k * 2836
+  IF (ans .LT. 0) ans = ans + 2147483647
+END FUNCTION NextState
+
+!----------------------------------------------------------------------------
+!                                                                StartState
+!----------------------------------------------------------------------------
+
+! State of the generator before the first output. The generator runs
+! WARM_UP steps from the seed, because the first steps from a small seed
+! give values close to zero.
+
+PURE FUNCTION StartState(seed) RESULT(ans)
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: seed
+  INTEGER(I4B) :: ans, i
+  ans = ValidSeed(seed)
+  DO i = 1, WARM_UP
+    ans = NextState(ans)
+  END DO
+END FUNCTION StartState
 
 !----------------------------------------------------------------------------
 !                                                                 ValidSeed

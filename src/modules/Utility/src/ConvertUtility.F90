@@ -127,9 +127,16 @@ END INTERFACE Convert
 ! The caller allocates `to`. The routine writes only the block
 ! `to(1:nrow, 1:ncol)` and leaves the rest of `to` unchanged.
 !
+! Both `from` and `to` can be larger than the matrix. The routine reads
+! only the block `from(1:nrow, 1:ncol)`.
+!
 ! @note
-! `to` must have at least `nns*tdof` rows and `nns*tdof` columns.
+! `from` and `to` must have at least `nns*tdof` rows and `nns*tdof`
+! columns.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `from` can be larger than the matrix
 !
 ! Formula:
 !   $$ nrow = ncol = N\,t $$
@@ -142,6 +149,8 @@ END INTERFACE Convert
 ! - [test 4](|base|Utility/examples/Convert_test_4.F90)
 ! - [test 6](|base|Utility/examples/Convert_test_6.F90)
 !   with an unknown `conversion`
+! - [test 13](|base|Utility/examples/Convert_test_13.F90)
+!   with a `from` larger than the matrix
 !
 ! See also: [[ConvertUtility:obj_Convert1]]
 
@@ -149,7 +158,7 @@ INTERFACE Convert_
   MODULE PURE SUBROUTINE obj_Convert_1( &
     from, to, conversion, nns, tdof, nrow, ncol)
     REAL(DFP), INTENT(IN) :: from(:, :)
-    !! square matrix in the source format, size `(nns*tdof, nns*tdof)`
+    !! matrix in the source format, at least `(nns*tdof, nns*tdof)`
     REAL(DFP), INTENT(INOUT) :: to(:, :)
     !! output buffer, at least `(nns*tdof, nns*tdof)`
     INTEGER(I4B), INTENT(IN) :: conversion
@@ -190,13 +199,16 @@ END INTERFACE Convert_
 !
 !   Here $T$ is a permutation matrix. It maps the positions of one
 !   format to the positions of the other, as in
-!   [[ConvertUtility:obj_Convert1]].
+!   [[ConvertUtility:obj_Convert1]]. The routine only moves the entries.
+!   It does not form $T$.
 !
 ! Examples
 !
 ! - [test 5](|base|Utility/examples/Convert_test_5.F90)
 ! - [test 6](|base|Utility/examples/Convert_test_6.F90)
 !   with an unknown `conversion`
+! - [test 12](|base|Utility/examples/Convert_test_12.F90)
+!   with an infinite entry
 !
 ! See also: [[ConvertUtility:obj_Convert1]]
 
@@ -352,6 +364,8 @@ END INTERFACE Convert
 ! Examples
 !
 ! - [test 10](|base|Utility/examples/Convert_test_10.F90)
+! - [test 11](|base|Utility/examples/Convert_test_11.F90)
+!   with an empty `from`
 !
 ! See also: [[ConvertUtility:obj_Convert3]]
 

@@ -30,6 +30,7 @@
 !   elsewhere.
 !   With the argument `flate` they return the triangle as a vector.
 ! - `GetTriu` and `GetTril` do the same as subroutines.
+!   The rank of `lu` selects a matrix or a vector.
 ! - `SetTriu` and `SetTril` set the triangle of a matrix.
 !   The new values come from a matrix, a vector or a scalar.
 !
@@ -106,6 +107,8 @@ PUBLIC :: SetTriu
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/TriuIndx_test_1.F90)
+! - [test 3](|base|Utility/examples/TriuIndx_test_3.F90)
+!   with `diagNo` far outside the matrix
 !
 ! See also: [[TriuIndx]], [[TrilIndx]]
 
@@ -203,6 +206,8 @@ END INTERFACE TriuIndx
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/TrilIndx_test_1.F90)
+! - [test 3](|base|Utility/examples/TrilIndx_test_3.F90)
+!   with `diagNo` far outside the matrix
 !
 ! See also: [[TrilIndx]], [[TriuIndx]]
 
@@ -708,13 +713,21 @@ END INTERFACE Tril
 ! The triangle holds the entries `A(i, j)` with `j - i >= diagNo`.
 !
 ! `A` can be `REAL32`, `REAL64`, `INT8`, `INT16`, `INT32` or `INT64`.
-! `lu` has the same type, kind and shape as `A`.
+! `lu` has the same type and kind as `A`.
+!
+! `lu` should have the shape of `A`.
+! If `lu` is larger, the triangle goes into `lu(1:m, 1:n)`, where
+! `(m, n)` is the shape of `A`.
+! If `lu` is smaller, the routine skips the entries outside `lu`.
 !
 ! @note
 ! The argument order is `(A, diagNo, lu)`.
 ! Use keywords if you leave out `diagNo`, for example
 ! `CALL GetTriu(A=A, lu=lu)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `lu` can have another shape than `A`
 !
 ! Formula:
 !   $$lu_{ij} = \begin{cases}
@@ -725,6 +738,8 @@ END INTERFACE Tril
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetTriu_test_1.F90)
+! - [test 3](|base|Utility/examples/GetTriu_test_3.F90)
+!   with `lu` larger and smaller than `A`
 !
 ! See also: [[Triu]], [[TriuIndx]], [[GetTril]]
 
@@ -736,7 +751,7 @@ INTERFACE GetTriu
     !! first diagonal of the triangle, default = 0
     !! `diagNo > 0` means super-diagonal
     !! `diagNo < 0` means sub-diagonal
-    REAL(REAL32), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    REAL(REAL32), INTENT(OUT) :: lu(:, :)
     !! upper triangle of `A`, zero elsewhere
   END SUBROUTINE GetTriu_1
 
@@ -745,7 +760,7 @@ INTERFACE GetTriu
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    REAL(REAL64), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    REAL(REAL64), INTENT(OUT) :: lu(:, :)
     !! upper triangle of `A`, zero elsewhere
   END SUBROUTINE GetTriu_2
 
@@ -754,7 +769,7 @@ INTERFACE GetTriu
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT8), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT8), INTENT(OUT) :: lu(:, :)
     !! upper triangle of `A`, zero elsewhere
   END SUBROUTINE GetTriu_3
 
@@ -763,7 +778,7 @@ INTERFACE GetTriu
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT16), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT16), INTENT(OUT) :: lu(:, :)
     !! upper triangle of `A`, zero elsewhere
   END SUBROUTINE GetTriu_4
 
@@ -772,7 +787,7 @@ INTERFACE GetTriu
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT32), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT32), INTENT(OUT) :: lu(:, :)
     !! upper triangle of `A`, zero elsewhere
   END SUBROUTINE GetTriu_5
 
@@ -781,7 +796,7 @@ INTERFACE GetTriu
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT64), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT64), INTENT(OUT) :: lu(:, :)
     !! upper triangle of `A`, zero elsewhere
   END SUBROUTINE GetTriu_6
 END INTERFACE GetTriu
@@ -805,9 +820,13 @@ END INTERFACE GetTriu
 ! `lu` has the same type and kind as `A`.
 !
 ! @note
-! `flate` only selects this version of `GetTriu`.
-! Its value is not used.
+! The rank of `lu` selects this version of `GetTriu`.
+! `flate` has no effect, so leave it out.
+! Use keywords then, for example `CALL GetTriu(A=A, lu=lu)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `flate` is optional
 !
 ! Formula:
 !   $$lu_p = a_{i_p j_p}, \quad (i_p, j_p) = TriuIndx(A, k)(p, :)$$
@@ -815,6 +834,8 @@ END INTERFACE GetTriu
 ! Examples
 !
 ! - [test 2](|base|Utility/examples/GetTriu_test_2.F90)
+! - [test 4](|base|Utility/examples/GetTriu_test_4.F90)
+!   without `flate`
 !
 ! See also: [[Triu]], [[TriuIndx]], [[GetTril]]
 
@@ -822,8 +843,8 @@ INTERFACE GetTriu
   MODULE PURE SUBROUTINE GetTriu_7(A, flate, diagNo, lu)
     REAL(REAL32), INTENT(IN) :: A(:, :)
     !! input matrix
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     !! `diagNo > 0` means super-diagonal
@@ -835,8 +856,8 @@ INTERFACE GetTriu
   MODULE PURE SUBROUTINE GetTriu_8(A, flate, diagNo, lu)
     REAL(REAL64), INTENT(IN) :: A(:, :)
     !! input matrix
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     REAL(REAL64), ALLOCATABLE, INTENT(OUT) :: lu(:)
@@ -846,8 +867,8 @@ INTERFACE GetTriu
   MODULE PURE SUBROUTINE GetTriu_9(A, flate, diagNo, lu)
     INTEGER(INT8), INTENT(IN) :: A(:, :)
     !! input matrix
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT8), ALLOCATABLE, INTENT(OUT) :: lu(:)
@@ -857,8 +878,8 @@ INTERFACE GetTriu
   MODULE PURE SUBROUTINE GetTriu_10(A, flate, diagNo, lu)
     INTEGER(INT16), INTENT(IN) :: A(:, :)
     !! input matrix
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT16), ALLOCATABLE, INTENT(OUT) :: lu(:)
@@ -868,8 +889,8 @@ INTERFACE GetTriu
   MODULE PURE SUBROUTINE GetTriu_11(A, flate, diagNo, lu)
     INTEGER(INT32), INTENT(IN) :: A(:, :)
     !! input matrix
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT32), ALLOCATABLE, INTENT(OUT) :: lu(:)
@@ -879,8 +900,8 @@ INTERFACE GetTriu
   MODULE PURE SUBROUTINE GetTriu_12(A, flate, diagNo, lu)
     INTEGER(INT64), INTENT(IN) :: A(:, :)
     !! input matrix
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT64), ALLOCATABLE, INTENT(OUT) :: lu(:)
@@ -902,13 +923,21 @@ END INTERFACE GetTriu
 ! The triangle holds the entries `A(i, j)` with `j - i <= diagNo`.
 !
 ! `A` can be `REAL32`, `REAL64`, `INT8`, `INT16`, `INT32` or `INT64`.
-! `lu` has the same type, kind and shape as `A`.
+! `lu` has the same type and kind as `A`.
+!
+! `lu` should have the shape of `A`.
+! If `lu` is larger, the triangle goes into `lu(1:m, 1:n)`, where
+! `(m, n)` is the shape of `A`.
+! If `lu` is smaller, the routine skips the entries outside `lu`.
 !
 ! @note
 ! The argument order is `(A, diagNo, lu)`.
 ! Use keywords if you leave out `diagNo`, for example
 ! `CALL GetTril(A=A, lu=lu)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `lu` can have another shape than `A`
 !
 ! Formula:
 !   $$lu_{ij} = \begin{cases}
@@ -919,6 +948,8 @@ END INTERFACE GetTriu
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetTril_test_1.F90)
+! - [test 3](|base|Utility/examples/GetTril_test_3.F90)
+!   with `lu` larger and smaller than `A`
 !
 ! See also: [[Tril]], [[TrilIndx]], [[GetTriu]]
 
@@ -930,7 +961,7 @@ INTERFACE GetTril
     !! first diagonal of the triangle, default = 0
     !! `diagNo > 0` means super-diagonal
     !! `diagNo < 0` means sub-diagonal
-    REAL(REAL32), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    REAL(REAL32), INTENT(OUT) :: lu(:, :)
     !! lower triangle of `A`, zero elsewhere
   END SUBROUTINE GetTril_1
 
@@ -939,7 +970,7 @@ INTERFACE GetTril
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    REAL(REAL64), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    REAL(REAL64), INTENT(OUT) :: lu(:, :)
     !! lower triangle of `A`, zero elsewhere
   END SUBROUTINE GetTril_2
 
@@ -948,7 +979,7 @@ INTERFACE GetTril
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT8), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT8), INTENT(OUT) :: lu(:, :)
     !! lower triangle of `A`, zero elsewhere
   END SUBROUTINE GetTril_3
 
@@ -957,7 +988,7 @@ INTERFACE GetTril
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT16), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT16), INTENT(OUT) :: lu(:, :)
     !! lower triangle of `A`, zero elsewhere
   END SUBROUTINE GetTril_4
 
@@ -966,7 +997,7 @@ INTERFACE GetTril
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT32), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT32), INTENT(OUT) :: lu(:, :)
     !! lower triangle of `A`, zero elsewhere
   END SUBROUTINE GetTril_5
 
@@ -975,7 +1006,7 @@ INTERFACE GetTril
     !! input matrix
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
-    INTEGER(INT64), INTENT(OUT) :: lu(SIZE(A, 1), SIZE(A, 2))
+    INTEGER(INT64), INTENT(OUT) :: lu(:, :)
     !! lower triangle of `A`, zero elsewhere
   END SUBROUTINE GetTril_6
 END INTERFACE GetTril
@@ -999,9 +1030,13 @@ END INTERFACE GetTril
 ! `lu` has the same type and kind as `A`.
 !
 ! @note
-! `flate` only selects this version of `GetTril`.
-! Its value is not used.
+! The rank of `lu` selects this version of `GetTril`.
+! `flate` has no effect, so leave it out.
+! Use keywords then, for example `CALL GetTril(A=A, lu=lu)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `flate` is optional
 !
 ! Formula:
 !   $$lu_p = a_{i_p j_p}, \quad (i_p, j_p) = TrilIndx(A, k)(p, :)$$
@@ -1009,6 +1044,8 @@ END INTERFACE GetTril
 ! Examples
 !
 ! - [test 2](|base|Utility/examples/GetTril_test_2.F90)
+! - [test 4](|base|Utility/examples/GetTriu_test_4.F90)
+!   without `flate`
 !
 ! See also: [[Tril]], [[TrilIndx]], [[GetTriu]]
 
@@ -1016,8 +1053,8 @@ INTERFACE GetTril
   MODULE PURE SUBROUTINE GetTril_7(A, flate, diagNo, lu)
     REAL(REAL32), INTENT(IN) :: A(:, :)
     !! input matrix
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     !! `diagNo > 0` means super-diagonal
@@ -1029,8 +1066,8 @@ INTERFACE GetTril
   MODULE PURE SUBROUTINE GetTril_8(A, flate, diagNo, lu)
     REAL(REAL64), INTENT(IN) :: A(:, :)
     !! input matrix
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     REAL(REAL64), ALLOCATABLE, INTENT(OUT) :: lu(:)
@@ -1040,8 +1077,8 @@ INTERFACE GetTril
   MODULE PURE SUBROUTINE GetTril_9(A, flate, diagNo, lu)
     INTEGER(INT8), INTENT(IN) :: A(:, :)
     !! input matrix
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT8), ALLOCATABLE, INTENT(OUT) :: lu(:)
@@ -1051,8 +1088,8 @@ INTERFACE GetTril
   MODULE PURE SUBROUTINE GetTril_10(A, flate, diagNo, lu)
     INTEGER(INT16), INTENT(IN) :: A(:, :)
     !! input matrix
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT16), ALLOCATABLE, INTENT(OUT) :: lu(:)
@@ -1062,8 +1099,8 @@ INTERFACE GetTril
   MODULE PURE SUBROUTINE GetTril_11(A, flate, diagNo, lu)
     INTEGER(INT32), INTENT(IN) :: A(:, :)
     !! input matrix
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT32), ALLOCATABLE, INTENT(OUT) :: lu(:)
@@ -1073,8 +1110,8 @@ INTERFACE GetTril
   MODULE PURE SUBROUTINE GetTril_12(A, flate, diagNo, lu)
     INTEGER(INT64), INTENT(IN) :: A(:, :)
     !! input matrix
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT64), ALLOCATABLE, INTENT(OUT) :: lu(:)
@@ -1197,9 +1234,13 @@ END INTERFACE SetTriu
 ! `lu` has the same type and kind as `A`.
 !
 ! @note
-! `flate` only selects this version of `SetTriu`.
-! Its value is not used.
+! The rank of `lu` selects this version of `SetTriu`.
+! `flate` has no effect, so leave it out.
+! Use keywords then, for example `CALL SetTriu(A=A, lu=lu)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `flate` is optional
 !
 ! Formula:
 !   $$a_{i_p j_p} \leftarrow lu_p, \quad
@@ -1208,6 +1249,8 @@ END INTERFACE SetTriu
 ! Examples
 !
 ! - [test 2](|base|Utility/examples/SetTriu_test_2.F90)
+! - [test 4 of GetTriu](|base|Utility/examples/GetTriu_test_4.F90)
+!   without `flate`
 ! - [test 4](|base|Utility/examples/SetTriu_test_4.F90)
 !   with `lu` shorter than the triangle
 !
@@ -1217,8 +1260,8 @@ INTERFACE SetTriu
   MODULE PURE SUBROUTINE SetTriu_7(A, flate, lu, diagNo)
     REAL(REAL32), INTENT(INOUT) :: A(:, :)
     !! matrix to modify, only its upper triangle changes
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     !! `diagNo > 0` means super-diagonal
@@ -1229,8 +1272,8 @@ INTERFACE SetTriu
   MODULE PURE SUBROUTINE SetTriu_8(A, flate, lu, diagNo)
     REAL(REAL64), INTENT(INOUT) :: A(:, :)
     !! matrix to modify, only its upper triangle changes
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     REAL(REAL64), INTENT(IN) :: lu(:)
@@ -1239,8 +1282,8 @@ INTERFACE SetTriu
   MODULE PURE SUBROUTINE SetTriu_9(A, flate, lu, diagNo)
     INTEGER(INT8), INTENT(INOUT) :: A(:, :)
     !! matrix to modify, only its upper triangle changes
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT8), INTENT(IN) :: lu(:)
@@ -1249,8 +1292,8 @@ INTERFACE SetTriu
   MODULE PURE SUBROUTINE SetTriu_10(A, flate, lu, diagNo)
     INTEGER(INT16), INTENT(INOUT) :: A(:, :)
     !! matrix to modify, only its upper triangle changes
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT16), INTENT(IN) :: lu(:)
@@ -1259,8 +1302,8 @@ INTERFACE SetTriu
   MODULE PURE SUBROUTINE SetTriu_11(A, flate, lu, diagNo)
     INTEGER(INT32), INTENT(INOUT) :: A(:, :)
     !! matrix to modify, only its upper triangle changes
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT32), INTENT(IN) :: lu(:)
@@ -1269,8 +1312,8 @@ INTERFACE SetTriu
   MODULE PURE SUBROUTINE SetTriu_12(A, flate, lu, diagNo)
     INTEGER(INT64), INTENT(INOUT) :: A(:, :)
     !! matrix to modify, only its upper triangle changes
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT64), INTENT(IN) :: lu(:)
@@ -1476,9 +1519,13 @@ END INTERFACE SetTril
 ! `lu` has the same type and kind as `A`.
 !
 ! @note
-! `flate` only selects this version of `SetTril`.
-! Its value is not used.
+! The rank of `lu` selects this version of `SetTril`.
+! `flate` has no effect, so leave it out.
+! Use keywords then, for example `CALL SetTril(A=A, lu=lu)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: `flate` is optional
 !
 ! Formula:
 !   $$a_{i_p j_p} \leftarrow lu_p, \quad
@@ -1487,6 +1534,8 @@ END INTERFACE SetTril
 ! Examples
 !
 ! - [test 2](|base|Utility/examples/SetTril_test_2.F90)
+! - [test 4 of GetTriu](|base|Utility/examples/GetTriu_test_4.F90)
+!   without `flate`
 ! - [test 4](|base|Utility/examples/SetTriu_test_4.F90)
 !   with `lu` shorter than the triangle
 !
@@ -1496,8 +1545,8 @@ INTERFACE SetTril
   MODULE PURE SUBROUTINE SetTril_7(A, flate, lu, diagNo)
     REAL(REAL32), INTENT(INOUT) :: A(:, :)
     !! matrix to modify, only its lower triangle changes
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     !! `diagNo > 0` means super-diagonal
@@ -1508,8 +1557,8 @@ INTERFACE SetTril
   MODULE PURE SUBROUTINE SetTril_8(A, flate, lu, diagNo)
     REAL(REAL64), INTENT(INOUT) :: A(:, :)
     !! matrix to modify, only its lower triangle changes
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     REAL(REAL64), INTENT(IN) :: lu(:)
@@ -1518,8 +1567,8 @@ INTERFACE SetTril
   MODULE PURE SUBROUTINE SetTril_9(A, flate, lu, diagNo)
     INTEGER(INT8), INTENT(INOUT) :: A(:, :)
     !! matrix to modify, only its lower triangle changes
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT8), INTENT(IN) :: lu(:)
@@ -1528,8 +1577,8 @@ INTERFACE SetTril
   MODULE PURE SUBROUTINE SetTril_10(A, flate, lu, diagNo)
     INTEGER(INT16), INTENT(INOUT) :: A(:, :)
     !! matrix to modify, only its lower triangle changes
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT16), INTENT(IN) :: lu(:)
@@ -1538,8 +1587,8 @@ INTERFACE SetTril
   MODULE PURE SUBROUTINE SetTril_11(A, flate, lu, diagNo)
     INTEGER(INT32), INTENT(INOUT) :: A(:, :)
     !! matrix to modify, only its lower triangle changes
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT32), INTENT(IN) :: lu(:)
@@ -1548,8 +1597,8 @@ INTERFACE SetTril
   MODULE PURE SUBROUTINE SetTril_12(A, flate, lu, diagNo)
     INTEGER(INT64), INTENT(INOUT) :: A(:, :)
     !! matrix to modify, only its lower triangle changes
-    LOGICAL(LGT), INTENT(IN) :: flate
-    !! only selects this version, the value is not used
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: flate
+    !! not used, kept for old callers
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: diagNo
     !! first diagonal of the triangle, default = 0
     INTEGER(INT64), INTENT(IN) :: lu(:)
