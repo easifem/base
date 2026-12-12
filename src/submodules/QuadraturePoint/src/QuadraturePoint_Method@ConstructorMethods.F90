@@ -162,6 +162,16 @@ MODULE PROCEDURE obj_Initiate3
 INTEGER(I4B) :: quadType
 
 quadType = QuadraturePointNameToId(quadratureType)
+
+! An unknown name gives -1; QuadraturePointNameToId prints the error
+IF (quadType .LT. 0) THEN
+  CALL ErrorMsg(msg="unknown quadratureType "//TRIM(quadratureType)// &
+                "; obj is empty", file=__FILE__, &
+                routine="obj_Initiate3()", line=__LINE__, unitno=stderr)
+  CALL quad_Deallocate(obj)
+  RETURN
+END IF
+
 CALL Initiate(obj=obj, refElem=refElem, order=order, &
               quadratureType=quadType, alpha=alpha, beta=beta, lambda=lambda)
 END PROCEDURE obj_Initiate3
@@ -173,6 +183,16 @@ END PROCEDURE obj_Initiate3
 MODULE PROCEDURE obj_Initiate4
 INTEGER(I4B) :: quadType
 quadType = QuadraturePointNameToId(quadratureType)
+
+! An unknown name gives -1; QuadraturePointNameToId prints the error
+IF (quadType .LT. 0) THEN
+  CALL ErrorMsg(msg="unknown quadratureType "//TRIM(quadratureType)// &
+                "; obj is empty", file=__FILE__, &
+                routine="obj_Initiate4()", line=__LINE__, unitno=stderr)
+  CALL quad_Deallocate(obj)
+  RETURN
+END IF
+
 CALL Initiate(obj=obj, refElem=refElem, nips=nips, &
               quadratureType=quadType, alpha=alpha, beta=beta, lambda=lambda)
 END PROCEDURE obj_Initiate4

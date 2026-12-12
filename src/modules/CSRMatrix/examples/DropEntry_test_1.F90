@@ -63,7 +63,8 @@ BLOCK
   CALL DropEntry(objIn=mat, objOut=matOut, droptol=0.5_DFP, option=3)
   Bd = matOut
   CALL OK(MAXVAL(ABS(Bd - expected)) .LT. tol, "DropEntry 3: values")
-  CALL OK(matOut%csr%nnz .EQ. 8, "DropEntry 3: nnz")
+  CALL OK(matOut%csr%nnz .EQ. COUNT(expected .NE. 0.0_DFP), &
+          "DropEntry 3: nnz")
   CALL DEALLOCATE(matOut)
 END BLOCK
 

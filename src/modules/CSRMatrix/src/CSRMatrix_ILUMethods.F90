@@ -128,6 +128,11 @@ END INTERFACE getILUT
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUT_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/getILUT_test_2.F90)
+!
+! Changes:
+!   - 2026-12-12: A large pivot keeps its value in `Pmat`. Before, the
+!     check `.APPROXEQ. 0` took its tiny inverse for zero (easifem/base#594).
 !
 ! See also: [[csrMat_getILUT1]]
 
@@ -287,6 +292,10 @@ END INTERFACE getILUTP
 ! - [test 2](|base|CSRMatrix/examples/getILUTP_test_2.F90)
 ! - [test 3](|base|CSRMatrix/examples/getILUTP_test_3.F90)
 !
+! Changes:
+!   - 2026-12-12: A large pivot keeps its value in `Pmat`. Before, the
+!     check `.APPROXEQ. 0` took its tiny inverse for zero (easifem/base#594).
+!
 ! See also: [[csrMat_getILUTP1]]
 
 INTERFACE
@@ -416,6 +425,10 @@ END INTERFACE getILUD
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUD_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/getILUD_test_2.F90)
+!
+! Changes:
+!   - 2026-12-12: A large pivot keeps its value in `Pmat`. Before, the
+!     check `.APPROXEQ. 0` took its tiny inverse for zero (easifem/base#594).
 !
 ! See also: [[csrMat_getILUD1]]
 
@@ -577,6 +590,10 @@ END INTERFACE getILUDP
 ! - [test 2](|base|CSRMatrix/examples/getILUDP_test_2.F90)
 ! - [test 3](|base|CSRMatrix/examples/getILUDP_test_3.F90)
 !
+! Changes:
+!   - 2026-12-12: A large pivot keeps its value in `Pmat`. Before, the
+!     check `.APPROXEQ. 0` took its tiny inverse for zero (easifem/base#594).
+!
 ! See also: [[csrMat_getILUDP1]]
 
 INTERFACE
@@ -711,6 +728,10 @@ END INTERFACE getILUK
 !
 ! - [test 1](|base|CSRMatrix/examples/getILUK_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/getILUK_test_2.F90)
+!
+! Changes:
+!   - 2026-12-12: A large pivot keeps its value in `Pmat`. Before, the
+!     check `.APPROXEQ. 0` took its tiny inverse for zero (easifem/base#594).
 !
 ! See also: [[csrMat_getILUK1]]
 
