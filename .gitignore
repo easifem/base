@@ -13,6 +13,7 @@
 *.pdf
 vscode-settings
 docs/
+website/
 media/
 **/examples/**/CMakeLists.txt
 */build/
