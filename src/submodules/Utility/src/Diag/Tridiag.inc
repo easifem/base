@@ -18,6 +18,8 @@
 INTEGER(I4B) :: da_No, db_No
 ans = Diag(d)
 da_No = ABS(INPUT(option=diagNo, default=1))
+! diagNo = 0 is the main diagonal: keep d there, and ignore da and db
+IF (da_No .EQ. 0) RETURN
 db_No = -da_No
 CALL SetDiag(mat=ans, d=da, diagNo=da_No)
 CALL SetDiag(mat=ans, d=db, diagNo=db_No)

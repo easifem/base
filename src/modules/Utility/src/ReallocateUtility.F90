@@ -47,6 +47,8 @@
 ! 3. If `isExpand` is true, it keeps every extent that is large
 !    enough. It grows an extent that is too small to
 !    `n * expandFactor`, where `n` is the requested extent.
+!    `expandFactor` should be at least 1. The new extent is `n` if the
+!    factor is smaller, or if the product overflows.
 ! 4. If a lower bound of the array is not 1, it reallocates the array.
 !    Every lower bound is 1 on return.
 !
@@ -58,6 +60,8 @@
 !   - 2026-11-13: logical arrays of rank 2 and 3, and the `s` form for
 !     logical vectors
 !   - 2026-12-12: arrays with a lower bound other than 1 are reallocated
+!   - 2026-12-12: an `expandFactor` less than 1, or an overflow, no longer
+!     gives an array that is too small
 
 MODULE ReallocateUtility
 USE GlobalData, ONLY: LGT
@@ -132,7 +136,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep a larger vector, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Logical_R1
 
   MODULE PURE SUBROUTINE Reallocate_Logical_R1b(mat, s, isExpand, &
@@ -144,7 +148,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep a larger vector, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Logical_R1b
 END INTERFACE Reallocate
 
@@ -202,7 +206,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Logical_R2
 
   MODULE PURE SUBROUTINE Reallocate_Logical_R2b(mat, s, isExpand, &
@@ -214,7 +218,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Logical_R2b
 END INTERFACE Reallocate
 
@@ -274,7 +278,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Logical_R3
 
   MODULE PURE SUBROUTINE Reallocate_Logical_R3b(mat, s, isExpand, &
@@ -286,7 +290,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Logical_R3b
 END INTERFACE Reallocate
 
@@ -344,7 +348,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep a larger vector, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R1
 
   MODULE PURE SUBROUTINE Reallocate_Real64_R1b(mat, s, isExpand, expandFactor)
@@ -355,7 +359,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep a larger vector, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R1b
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R1(mat, row, isExpand, &
@@ -367,7 +371,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep a larger vector, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R1
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R1b(mat, s, isExpand, expandFactor)
@@ -378,7 +382,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep a larger vector, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R1b
 END INTERFACE Reallocate
 
@@ -435,7 +439,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R2
 
   MODULE PURE SUBROUTINE Reallocate_Real64_R2b(mat, s, isExpand, expandFactor)
@@ -446,7 +450,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R2b
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R2(mat, row, col, isExpand, &
@@ -458,7 +462,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R2
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R2b(mat, s, isExpand, expandFactor)
@@ -469,7 +473,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R2b
 END INTERFACE Reallocate
 
@@ -529,7 +533,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R3
 
   MODULE PURE SUBROUTINE Reallocate_Real64_R3b(mat, s, isExpand, expandFactor)
@@ -540,7 +544,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R3b
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R3(mat, i1, i2, i3, isExpand, &
@@ -552,7 +556,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R3
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R3b(mat, s, isExpand, expandFactor)
@@ -563,7 +567,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R3b
 END INTERFACE Reallocate
 
@@ -626,7 +630,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R4
 
   MODULE PURE SUBROUTINE Reallocate_Real64_R4b(mat, s, isExpand, expandFactor)
@@ -637,7 +641,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R4b
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R4(mat, i1, i2, i3, i4, isExpand, &
@@ -649,7 +653,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R4
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R4b(mat, s, isExpand, expandFactor)
@@ -660,7 +664,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R4b
 END INTERFACE Reallocate
 
@@ -720,7 +724,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R5
 
   MODULE PURE SUBROUTINE Reallocate_Real64_R5b(mat, s, isExpand, expandFactor)
@@ -731,7 +735,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R5b
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R5(mat, i1, i2, i3, i4, i5, &
@@ -743,7 +747,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R5
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R5b(mat, s, isExpand, expandFactor)
@@ -754,7 +758,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R5b
 END INTERFACE Reallocate
 
@@ -814,7 +818,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R6
 
   MODULE PURE SUBROUTINE Reallocate_Real64_R6b(mat, s, isExpand, expandFactor)
@@ -825,7 +829,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real64_R6b
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R6(mat, i1, i2, i3, i4, i5, i6, &
@@ -837,7 +841,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R6
 
   MODULE PURE SUBROUTINE Reallocate_Real32_R6b(mat, s, isExpand, expandFactor)
@@ -848,7 +852,7 @@ INTERFACE Reallocate
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
     !! if true then keep extents that are large enough, default is false
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
-    !! growth factor used when `isExpand` is true, default is 1
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R6b
 END INTERFACE Reallocate
 
@@ -1788,6 +1792,8 @@ END INTERFACE Reallocate
 !   with `isExpand`
 ! - [test 22](|base|Utility/examples/Reallocate_test_22.F90)
 !   with `isExpand` and `expandFactor`
+! - [test 31](|base|Utility/examples/Reallocate_test_31.F90)
+!   with an `expandFactor` that is too small or too large
 
 INTERFACE Reallocate
   MODULE PURE SUBROUTINE Reallocate_Int32_R1_6(vec1, n1, vec2, n2, vec3, &

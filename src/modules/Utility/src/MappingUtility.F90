@@ -61,6 +61,7 @@ PRIVATE
 PUBLIC :: FromBiunitLine2Segment
 PUBLIC :: FromBiunitLine2Segment_
 PUBLIC :: FromBiUnitLine2UnitLine
+PUBLIC :: FromBiUnitLine2UnitLine_
 
 PUBLIC :: FromSegment2BiunitLine
 PUBLIC :: FromSegment2BiunitLine_
@@ -76,6 +77,7 @@ PUBLIC :: FromBiUnitQuadrangle2Quadrangle_
 PUBLIC :: FromBiUnitQuadrangle2UnitQuadrangle
 PUBLIC :: FromBiUnitQuadrangle2UnitQuadrangle_
 PUBLIC :: FromUnitQuadrangle2BiUnitQuadrangle
+PUBLIC :: FromUnitQuadrangle2BiUnitQuadrangle_
 PUBLIC :: FromBiUnitHexahedron2Hexahedron_
 PUBLIC :: FromBiUnitHexahedron2UnitHexahedron_
 PUBLIC :: FromUnitHexahedron2BiUnitHexahedron_
@@ -124,6 +126,7 @@ PUBLIC :: FromBiUnitTetrahedron2UnitTetrahedron_
 PUBLIC :: FromUnitTetrahedron2Tetrahedron
 PUBLIC :: FromUnitTetrahedron2Tetrahedron_
 PUBLIC :: FromBiUnitTetrahedron2Tetrahedron
+PUBLIC :: FromBiUnitTetrahedron2Tetrahedron_
 PUBLIC :: BarycentricCoordUnitTetrahedron
 PUBLIC :: BarycentricCoordUnitTetrahedron_
 PUBLIC :: BarycentricCoordBiUnitTetrahedron
@@ -131,11 +134,13 @@ PUBLIC :: BarycentricCoordBiUnitTetrahedron_
 PUBLIC :: BarycentricCoordTetrahedron
 PUBLIC :: BarycentricCoordTetrahedron_
 PUBLIC :: FromBiUnitTetrahedron2BiUnitHexahedron
+PUBLIC :: FromBiUnitTetrahedron2BiUnitHexahedron_
 
 PUBLIC :: FromBiUnitHexahedron2BiUnitTetrahedron
 PUBLIC :: FromBiUnitHexahedron2BiUnitTetrahedron_
 
 PUBLIC :: FromUnitTetrahedron2BiUnitHexahedron
+PUBLIC :: FromUnitTetrahedron2BiUnitHexahedron_
 
 PUBLIC :: FromBiUnitHexahedron2UnitTetrahedron
 PUBLIC :: FromBiUnitHexahedron2UnitTetrahedron_
@@ -145,8 +150,6 @@ PUBLIC :: JacobianTriangle
 PUBLIC :: JacobianQuadrangle
 PUBLIC :: JacobianHexahedron
 PUBLIC :: JacobianTetrahedron
-! PUBLIC :: JacobianPrism
-! PUBLIC :: JacobianPyramid
 
 !----------------------------------------------------------------------------
 !                                                     FromBiunitLine2Segment
@@ -478,7 +481,6 @@ INTERFACE FromUnitTriangle2Triangle_
     REAL(DFP), INTENT(IN) :: x3(:)
     !! vertex 3 of the target triangle, `SIZE(x3) = nsd`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    ! REAL(DFP) :: ans(SIZE(x1), SIZE(xin, 2))
     !! mapped points
     !! `SIZE(ans, 1) >= nsd` and `SIZE(ans, 2) >= N`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
@@ -590,6 +592,8 @@ END INTERFACE FromBiUnitQuadrangle2UnitQuadrangle_
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FromUnitQuadrangle2BiUnitQuadrangle_test_1.F90)
+!
+! See also: [[FromUnitQuadrangle2BiUnitQuadrangle_]]
 
 INTERFACE FromUnitQuadrangle2BiUnitQuadrangle
   MODULE PURE FUNCTION FromUnitQuadrangle2BiUnitQuadrangle1(xin) &
@@ -600,6 +604,43 @@ INTERFACE FromUnitQuadrangle2BiUnitQuadrangle
     !! points in the biunit quadrangle, `SHAPE(ans) = [2, N]`
   END FUNCTION FromUnitQuadrangle2BiUnitQuadrangle1
 END INTERFACE FromUnitQuadrangle2BiUnitQuadrangle
+
+!----------------------------------------------------------------------------
+!                                       FromUnitQuadrangle2BiUnitQuadrangle_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Unit to biunit quadrangle without allocation.
+!
+! Maps points of the unit quadrangle to the biunit quadrangle.
+! The result goes into a preallocated array. The routine allocates no memory.
+!
+! The routine writes `ans(1:nrow, 1:ncol)`, with `nrow = 2` and
+! `ncol = SIZE(xin, 2)`. Other entries of `ans` stay unchanged.
+!
+! Formula:
+!   $$ ans_{ij} = 2 x_{ij} - 1 $$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/FromUnitQuadrangle2BiUnitQuadrangle__test_1.F90)
+!
+! See also: [[FromUnitQuadrangle2BiUnitQuadrangle]]
+
+INTERFACE FromUnitQuadrangle2BiUnitQuadrangle_
+  MODULE PURE SUBROUTINE FromUnitQuadrangle2BiUnitQuadrangle1_(xin, ans, &
+                                                               nrow, ncol)
+    REAL(DFP), INTENT(IN) :: xin(:, :)
+    !! points in the unit quadrangle, `SHAPE(xin) = [2, N]`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! points in the biunit quadrangle
+    !! `SIZE(ans, 1) >= 2` and `SIZE(ans, 2) >= N`
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! `nrow` is the number of rows written, 2
+    !! `ncol` is the number of columns written, `SIZE(xin, 2)`
+  END SUBROUTINE FromUnitQuadrangle2BiUnitQuadrangle1_
+END INTERFACE FromUnitQuadrangle2BiUnitQuadrangle_
 
 !----------------------------------------------------------------------------
 !                                            FromBiUnitQuadrangle2Quadrangle
@@ -983,7 +1024,7 @@ END INTERFACE FromUnitHexahedron2BiUnitHexahedron_
 !
 ! - [test 1](|base|Utility/examples/FromBiUnitLine2UnitLine_test_1.F90)
 !
-! See also: [[FromUnitLine2BiUnitLine]]
+! See also: [[FromUnitLine2BiUnitLine]], [[FromBiUnitLine2UnitLine_]]
 
 INTERFACE
   MODULE PURE FUNCTION FromBiUnitLine2UnitLine(xin) RESULT(ans)
@@ -992,6 +1033,41 @@ INTERFACE
     REAL(DFP) :: ans(SIZE(xin))
     !! coordinates in the unit line, `SIZE(ans) = SIZE(xin)`
   END FUNCTION FromBiUnitLine2UnitLine
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                   FromBiUnitLine2UnitLine_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Maps the biunit line to the unit line without allocation.
+!
+! Maps each point of the biunit line [-1, 1] to the unit line [0, 1].
+! It does not allocate memory.
+!
+! The routine writes the result to `ans(1:tsize)`, with
+! `tsize = SIZE(xin)`. It does not change the other entries of `ans`.
+!
+! Formula:
+!   $$ ans_i = \frac{1 + x_i}{2} $$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/FromBiUnitLine2UnitLine__test_1.F90)
+!
+! See also: [[FromBiUnitLine2UnitLine]]
+
+INTERFACE
+  MODULE PURE SUBROUTINE FromBiUnitLine2UnitLine_(xin, ans, tsize)
+    REAL(DFP), INTENT(IN) :: xin(:)
+    !! coordinates in the biunit line, in [-1, 1]
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! coordinates in the unit line, `SIZE(ans) >= SIZE(xin)`,
+    !! the routine writes only `ans(1:tsize)`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written, `SIZE(xin)`
+  END SUBROUTINE FromBiUnitLine2UnitLine_
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -1081,6 +1157,9 @@ END INTERFACE
 ! If `from` and `to` name the same line, the routine copies `xin` to
 ! `ans`. For any other value, it does not change `ans`.
 !
+! Changes:
+!   - 2026-12-12: new optional argument `tsize`
+!
 ! Formula:
 !   $$ \text{B to U: } ans_i = \frac{1 + x_i}{2}, \quad
 !      \text{U to B: } ans_i = 2 x_i - 1 $$
@@ -1089,9 +1168,11 @@ END INTERFACE
 !
 ! - [test 1](|base|Utility/examples/FromLine2Line__test_1.F90)
 ! - [test 2](|base|Utility/examples/FromLine2Line__test_2.F90)
+! - [test 3](|base|Utility/examples/FromLine2Line__test_3.F90)
+!   with `tsize`
 
 INTERFACE
-  MODULE PURE SUBROUTINE FromLine2Line_(xin, ans, from, to)
+  MODULE PURE SUBROUTINE FromLine2Line_(xin, ans, from, to, tsize)
     REAL(DFP), INTENT(IN) :: xin(:)
     !! coordinates in the line `from`
     REAL(DFP), INTENT(INOUT) :: ans(:)
@@ -1101,6 +1182,8 @@ INTERFACE
     !! reference line of `xin`, "BIUNIT" or "UNIT"
     CHARACTER(*), INTENT(IN) :: to
     !! reference line of `ans`, "BIUNIT" or "UNIT"
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: tsize
+    !! number of entries written, `SIZE(xin)`, or 0 for other names
   END SUBROUTINE FromLine2Line_
 END INTERFACE
 
@@ -1377,8 +1460,13 @@ END INTERFACE
 !
 ! @note
 ! Vertex 3 of the triangle is the collapsed point. There the formula
-! divides by zero, so the routine sets the first coordinate to -1.
+! divides by zero, so the routine sets the first coordinate to -1. It
+! does the same if `1 - y` is at most `100 * EPSILON(1.0_DFP)`.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: vertex 3 has a tolerance, so round-off does not matter
+!   - 2026-12-12: new optional arguments `nrow` and `ncol`
 !
 ! Formula:
 !   $$ \text{B to B: } \xi = \frac{1 + 2x + y}{1 - y}, \ \eta = y; \quad
@@ -1388,11 +1476,13 @@ END INTERFACE
 !
 ! - [test 1](|base|Utility/examples/FromTriangle2Square__test_1.F90)
 ! - [test 2](|base|Utility/examples/FromTriangle2Square__test_2.F90)
+! - [test 3](|base|Utility/examples/FromTriangle2Square__test_3.F90)
+!   points that differ from vertex 3 by round-off
 !
 ! See also: [[FromSquare2Triangle_]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE FromTriangle2Square_(xin, ans, from, to)
+  MODULE PURE SUBROUTINE FromTriangle2Square_(xin, ans, from, to, nrow, ncol)
     REAL(DFP), INTENT(IN) :: xin(:, :)
     !! points in the triangle `from`, `SHAPE(xin) = [2, N]`
     !! column j holds the coordinates (x, y) of point j
@@ -1403,6 +1493,9 @@ INTERFACE
     !! reference triangle of `xin`, "BIUNIT" or "UNIT"
     CHARACTER(*), INTENT(IN) :: to
     !! target square, "BIUNIT"
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written, 2 and `SIZE(xin, 2)`,
+    !! both are 0 for other names
   END SUBROUTINE FromTriangle2Square_
 END INTERFACE
 
@@ -1603,6 +1696,9 @@ END INTERFACE
 ! The values are `"UNIT"` and `"BIUNIT"`.
 ! For any other value, `ans` is not changed.
 !
+! Changes:
+!   - 2026-12-12: new optional arguments `nrow` and `ncol`
+!
 ! Formula:
 !   $$\sum_{k=1}^{3} \lambda_k = 1, \quad
 !     \mathbf{x} = \sum_{k=1}^{3} \lambda_k \mathbf{v}_k$$
@@ -1611,19 +1707,24 @@ END INTERFACE
 !
 ! - [test 1](|base|Utility/examples/BarycentricCoordTriangle__test_1.F90)
 ! - [test 2](|base|Utility/examples/BarycentricCoordTriangle__test_2.F90)
+! - [test 3](|base|Utility/examples/BarycentricCoordTriangle__test_3.F90)
+!   with `nrow` and `ncol`
 !
 ! See also: [[BarycentricCoordTriangle]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE BarycentricCoordTriangle_(xin, refTriangle, ans)
+  MODULE PURE SUBROUTINE BarycentricCoordTriangle_(xin, refTriangle, ans, &
+                                                   nrow, ncol)
     REAL(DFP), INTENT(IN) :: xin(:, :)
     !! points, `SHAPE(xin) = [2, N]`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! barycentric coordinates in `ans(1:3, 1:N)`,
     !! `SIZE(ans, 1) >= 3` and `SIZE(ans, 2) >= N`
-    ! REAL(DFP) :: ans(3, SIZE(xin, 2))
     CHARACTER(*), INTENT(IN) :: refTriangle
     !! reference triangle, `"UNIT"` or `"BIUNIT"`
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written, 3 and `SIZE(xin, 2)`,
+    !! both are 0 for other names
   END SUBROUTINE BarycentricCoordTriangle_
 END INTERFACE
 
@@ -1769,7 +1870,6 @@ INTERFACE
     !! `SIZE(ans, 1) >= 3` and `SIZE(ans, 2) >= N`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! number of rows and columns written, 3 and `SIZE(xin, 2)`
-    ! REAL(DFP) :: ans(3, SIZE(xin, 2))
   END SUBROUTINE FromBiUnitTetrahedron2UnitTetrahedron_
 END INTERFACE
 
@@ -1843,7 +1943,6 @@ INTERFACE
     !! `SIZE(ans, 1) >= 3` and `SIZE(ans, 2) >= N`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! number of rows and columns written, 3 and `SIZE(xin, 2)`
-    ! REAL(DFP) :: ans(3, SIZE(xin, 2))
   END SUBROUTINE FromUnitTetrahedron2BiUnitTetrahedron_
 END INTERFACE
 
@@ -1873,15 +1972,12 @@ END INTERFACE
 !
 ! - [test 1](|base|Utility/examples/FromBiUnitTetrahedron2Tetrahedron_test_1.F90)
 !
-! See also: [[FromUnitTetrahedron2Tetrahedron]]
+! See also: [[FromUnitTetrahedron2Tetrahedron]],
+! [[FromBiUnitTetrahedron2Tetrahedron_]]
 
 INTERFACE
-  MODULE PURE FUNCTION FromBiUnitTetrahedron2Tetrahedron( &
-    & xin, &
-    & x1, &
-    & x2, &
-    & x3, &
-    & x4) RESULT(ans)
+  MODULE PURE FUNCTION FromBiUnitTetrahedron2Tetrahedron(xin, x1, x2, x3, &
+                                                         x4) RESULT(ans)
     REAL(DFP), INTENT(IN) :: xin(:, :)
     !! points in the biunit tetrahedron, `SHAPE(xin) = [3, N]`
     REAL(DFP), INTENT(IN) :: x1(3)
@@ -1898,7 +1994,54 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                          FromUnitTetrahedron2Tetrahedron
+!                                         FromBiUnitTetrahedron2Tetrahedron_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Biunit tetrahedron to a tetrahedron without allocation.
+!
+! Maps points of the biunit tetrahedron to a tetrahedron in 3D.
+! It does the same as [[FromBiUnitTetrahedron2Tetrahedron]], but it
+! writes into an existing array and does not allocate.
+!
+! The routine writes `ans(1:nrow, 1:ncol)` and sets `nrow = 3` and
+! `ncol = SIZE(xin, 2)`. It leaves the rest of `ans` unchanged.
+!
+! Formula:
+!   $$\mathbf{x} = -\frac{1 + \xi + \eta + \zeta}{2}\mathbf{x}_1
+!     + \frac{1 + \xi}{2}\mathbf{x}_2 + \frac{1 + \eta}{2}\mathbf{x}_3
+!     + \frac{1 + \zeta}{2}\mathbf{x}_4$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/FromBiUnitTetrahedron2Tetrahedron__test_1.F90)
+!
+! See also: [[FromBiUnitTetrahedron2Tetrahedron]]
+
+INTERFACE
+  MODULE PURE SUBROUTINE FromBiUnitTetrahedron2Tetrahedron_(xin, x1, x2, &
+                                                    x3, x4, ans, nrow, ncol)
+    REAL(DFP), INTENT(IN) :: xin(:, :)
+    !! points in the biunit tetrahedron, `SHAPE(xin) = [3, N]`
+    REAL(DFP), INTENT(IN) :: x1(3)
+    !! Coordinate of tetrahedron node 1
+    REAL(DFP), INTENT(IN) :: x2(3)
+    !! Coordinate of tetrahedron node 2
+    REAL(DFP), INTENT(IN) :: x3(3)
+    !! Coordinate of tetrahedron node 3
+    REAL(DFP), INTENT(IN) :: x4(3)
+    !! Coordinate of tetrahedron node 4
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! mapped points, `SIZE(ans, 1) >= 3`, `SIZE(ans, 2) >= N`
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows written, always 3
+    !! number of columns written, `SIZE(xin, 2)`
+  END SUBROUTINE FromBiUnitTetrahedron2Tetrahedron_
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                            FromUnitTetrahedron2Tetrahedron
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -1968,8 +2111,8 @@ END INTERFACE
 ! See also: [[FromUnitTetrahedron2Tetrahedron]]
 
 INTERFACE
-MODULE PURE SUBROUTINE FromUnitTetrahedron2Tetrahedron_(xin, x1, x2, x3, x4, &
-                                                          ans, nrow, ncol)
+  MODULE PURE SUBROUTINE FromUnitTetrahedron2Tetrahedron_(xin, x1, x2, x3, &
+                                                        x4, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: xin(:, :)
     !! points in the unit tetrahedron, `SHAPE(xin) = [3, N]`
     REAL(DFP), INTENT(IN) :: x1(3)
@@ -2256,12 +2399,15 @@ END INTERFACE
 !
 ! The map is the inverse of [[FromBiUnitHexahedron2BiUnitTetrahedron]]
 ! inside the cube. The routine treats a value as zero when its absolute
-! value is at most `1.0E-12`.
+! value is at most `100 * EPSILON(1.0_DFP)`.
 !
 ! - The third coordinate does not change.
 ! - If `y + z = 0`, the first coordinate becomes -1. This is the edge
 !   from vertex 3 to vertex 4.
 ! - If `z = 1`, the second coordinate becomes -1. This is vertex 4.
+!
+! Changes:
+!   - 2026-12-12: the tolerance depends on `DFP`, it was `1.0E-12`
 !
 ! Returns:
 !   ans : REAL(DFP) - points in the biunit hexahedron,
@@ -2275,7 +2421,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Utility/examples/FromBiUnitTetrahedron2BiUnitHexahedron_test_1.F90)
 !
-! See also: [[FromBiUnitHexahedron2BiUnitTetrahedron]]
+! See also: [[FromBiUnitHexahedron2BiUnitTetrahedron]],
+! [[FromBiUnitTetrahedron2BiUnitHexahedron_]]
 
 INTERFACE
   MODULE PURE FUNCTION FromBiUnitTetrahedron2BiUnitHexahedron(xin) RESULT(ans)
@@ -2284,6 +2431,45 @@ INTERFACE
     REAL(DFP) :: ans(3, SIZE(xin, 2))
     !! mapped points in the biunit hexahedron
   END FUNCTION FromBiUnitTetrahedron2BiUnitHexahedron
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                    FromBiUnitTetrahedron2BiUnitHexahedron_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Biunit tetrahedron to biunit cube without allocation.
+!
+! Maps points of the biunit tetrahedron to the biunit hexahedron.
+! It writes the result to `ans` and never allocates. At the collapsed
+! points it follows the rules of
+! [[FromBiUnitTetrahedron2BiUnitHexahedron]].
+!
+! The routine writes only `ans(1:3, 1:SIZE(xin, 2))`.
+! It sets `nrow` to 3 and `ncol` to `SIZE(xin, 2)`.
+!
+! Formula:
+!   $$\xi = -\frac{2(1 + x)}{y + z} - 1, \quad
+!     \eta = \frac{2(1 + y)}{1 - z} - 1, \quad \zeta = z$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/FromBiUnitTetrahedron2BiUnitHexahedron__test_1.F90)
+!
+! See also: [[FromBiUnitTetrahedron2BiUnitHexahedron]]
+
+INTERFACE
+  MODULE PURE SUBROUTINE FromBiUnitTetrahedron2BiUnitHexahedron_(xin, ans, &
+                                                                 nrow, ncol)
+    REAL(DFP), INTENT(IN) :: xin(:, :)
+    !! points in the biunit tetrahedron, `SHAPE(xin) = [3, N]`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! points in the biunit hexahedron
+    !! `SIZE(ans, 1) >= 3` and `SIZE(ans, 2) >= N`
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written, 3 and `SIZE(xin, 2)`
+  END SUBROUTINE FromBiUnitTetrahedron2BiUnitHexahedron_
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -2395,7 +2581,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Utility/examples/FromUnitTetrahedron2BiUnitHexahedron_test_1.F90)
 !
-! See also: [[FromBiUnitHexahedron2UnitTetrahedron]]
+! See also: [[FromBiUnitHexahedron2UnitTetrahedron]],
+! [[FromUnitTetrahedron2BiUnitHexahedron_]]
 
 INTERFACE
   MODULE PURE FUNCTION FromUnitTetrahedron2BiUnitHexahedron(xin) RESULT(ans)
@@ -2404,6 +2591,46 @@ INTERFACE
     REAL(DFP) :: ans(3, SIZE(xin, 2))
     !! mapped points in the biunit hexahedron
   END FUNCTION FromUnitTetrahedron2BiUnitHexahedron
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                      FromUnitTetrahedron2BiUnitHexahedron_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Unit tetrahedron to biunit cube without allocation.
+!
+! Maps points of the unit tetrahedron to the biunit hexahedron.
+! It writes the result to `ans` and never allocates. At the collapsed
+! points it follows the rules of
+! [[FromBiUnitTetrahedron2BiUnitHexahedron]].
+!
+! The routine writes only `ans(1:3, 1:SIZE(xin, 2))`.
+! It sets `nrow` to 3 and `ncol` to `SIZE(xin, 2)`.
+!
+! Formula:
+!   $$\mathbf{x}_b = 2\mathbf{x} - 1, \quad
+!     \xi = -\frac{2(1 + x_b)}{y_b + z_b} - 1, \quad
+!     \eta = \frac{2(1 + y_b)}{1 - z_b} - 1, \quad \zeta = z_b$$
+!
+! Examples
+!
+! - [test 1](|base|Utility/examples/FromUnitTetrahedron2BiUnitHexahedron__test_1.F90)
+!
+! See also: [[FromUnitTetrahedron2BiUnitHexahedron]]
+
+INTERFACE
+  MODULE PURE SUBROUTINE FromUnitTetrahedron2BiUnitHexahedron_(xin, ans, &
+                                                               nrow, ncol)
+    REAL(DFP), INTENT(IN) :: xin(:, :)
+    !! points in the unit tetrahedron, `SHAPE(xin) = [3, N]`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! points in the biunit hexahedron
+    !! `SIZE(ans, 1) >= 3` and `SIZE(ans, 2) >= N`
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written, 3 and `SIZE(xin, 2)`
+  END SUBROUTINE FromUnitTetrahedron2BiUnitHexahedron_
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -2790,29 +3017,5 @@ INTERFACE
     !! Jacobian of the map
   END FUNCTION JacobianHexahedron
 END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                                            JacobianPrism
-!----------------------------------------------------------------------------
-
-! INTERFACE
-!   MODULE PURE FUNCTION JacobianPrism(from, to) RESULT(ans)
-!     CHARACTER(*), INTENT(IN) :: from
-!     CHARACTER(*), INTENT(IN) :: to
-!     REAL(DFP) :: ans
-!   END FUNCTION JacobianPrism
-! END INTERFACE
-
-!----------------------------------------------------------------------------
-!                                                            JacobianPyramid
-!----------------------------------------------------------------------------
-
-! INTERFACE
-!   MODULE PURE FUNCTION JacobianPyramid(from, to) RESULT(ans)
-!     CHARACTER(*), INTENT(IN) :: from
-!     CHARACTER(*), INTENT(IN) :: to
-!     REAL(DFP) :: ans
-!   END FUNCTION JacobianPyramid
-! END INTERFACE
 
 END MODULE MappingUtility

@@ -16,18 +16,16 @@
 !
 
 INTEGER(I4B), ALLOCATABLE :: indx(:, :)
-INTEGER(I4B) :: tsize, ii, jj
-!
+INTEGER(I4B) :: tsize, ii
+
+! the vector follows the order of TriuIndx, diagonal by diagonal
 indx = TriuIndx(A, diagNo)
 tsize = SIZE(indx, 1)
-!
-CALL REALLOCATE(lu, tsize)
-!
-jj = 0
-!
+
+CALL Reallocate(lu, tsize)
+
 DO ii = 1, tsize
-  jj = jj + 1
-  lu(jj) = A(indx(ii, 1), indx(ii, 2))
+  lu(ii) = A(indx(ii, 1), indx(ii, 2))
 END DO
-!
+
 DEALLOCATE (indx)

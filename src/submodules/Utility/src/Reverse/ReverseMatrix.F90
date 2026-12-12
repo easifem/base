@@ -1,6 +1,6 @@
 ! This program is a part of EASIFEM library
 ! Expandable And Scalable Infrastructure for Finite Element Methods
-! htttps://www.easifem.com
+! https://www.easifem.com
 !
 ! This program is free software: you can redistribute it and/or modify
 ! it under the terms of the GNU General Public License as published by
@@ -47,5 +47,9 @@ CASE (2)
       ans(ii, indx1) = temp
     END DO
   END DO
+
+CASE DEFAULT
+  ! an invalid dim changes nothing, as documented
+  RETURN
 END SELECT
 

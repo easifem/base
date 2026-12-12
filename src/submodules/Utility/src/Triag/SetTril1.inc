@@ -15,13 +15,17 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
-INTEGER(I4B), ALLOCATABLE :: indx(:, :)
-INTEGER(I4B) :: ii
-!
-indx = TrilIndx(A, diagNo)
+INTEGER(I4B) :: ii, jj, nrow, ncol, d
+
 ! entries outside lu are not changed
-DO CONCURRENT(ii=1:SIZE(indx, 1), indx(ii, 1) .LE. SIZE(lu, 1) &
-              .AND. indx(ii, 2) .LE. SIZE(lu, 2))
-  A(indx(ii, 1), indx(ii, 2)) = lu(indx(ii, 1), indx(ii, 2))
+nrow = MIN(SIZE(A, 1), SIZE(lu, 1))
+ncol = MIN(SIZE(A, 2), SIZE(lu, 2))
+! the triangle holds (ii, jj) with jj - ii <= d, that is
+! ii >= jj - d; d is kept in [-nrow - 1, ncol] to avoid overflow
+d = MAX(MIN(Input(default=0_I4B, option=diagNo), ncol), -nrow - 1)
+
+DO jj = 1, ncol
+  DO ii = MAX(1_I4B, jj - d), nrow
+    A(ii, jj) = lu(ii, jj)
+  END DO
 END DO
-DEALLOCATE (indx)

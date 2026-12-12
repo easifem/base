@@ -24,6 +24,32 @@ IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
+!                                                                 ExpandSize
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Size `n * fac` of an array that must grow to at least `n`.
+!
+! The result is never less than `n`. It is `n` if `fac` is less than 1, or
+! if the product does not fit in `INTEGER(I4B)`.
+
+ELEMENTAL FUNCTION ExpandSize(n, fac) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: n
+  !! requested size
+  INTEGER(I4B), INTENT(IN) :: fac
+  !! growth factor
+  INTEGER(I4B) :: ans
+  !! new size
+
+  INTEGER(INT64) :: prod
+
+  ans = n
+  prod = INT(n, INT64) * INT(fac, INT64)
+  IF (prod .GT. n .AND. prod .LE. HUGE(n)) ans = INT(prod, I4B)
+END FUNCTION ExpandSize
+
+!----------------------------------------------------------------------------
 !                                                                 Reallocate2
 !----------------------------------------------------------------------------
 
@@ -670,19 +696,7 @@ END PROCEDURE Reallocate_Int32_R7b
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Reallocate_Int32_R1_6
-#define ZERO1 0_I4B
-#define ZERO2 0_I4B
-#define ZERO3 0_I4B
-#define ZERO4 0_I4B
-#define ZERO5 0_I4B
-#define ZERO6 0_I4B
 #include "./Reallocate/reallocate8.F90"
-#undef ZERO1
-#undef ZERO2
-#undef ZERO3
-#undef ZERO4
-#undef ZERO5
-#undef ZERO6
 END PROCEDURE Reallocate_Int32_R1_6
 
 !----------------------------------------------------------------------------
@@ -690,19 +704,7 @@ END PROCEDURE Reallocate_Int32_R1_6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Reallocate_Real64_R1_6
-#define ZERO1 0.0_Real64
-#define ZERO2 0.0_Real64
-#define ZERO3 0.0_Real64
-#define ZERO4 0.0_Real64
-#define ZERO5 0.0_Real64
-#define ZERO6 0.0_Real64
 #include "./Reallocate/reallocate8.F90"
-#undef ZERO1
-#undef ZERO2
-#undef ZERO3
-#undef ZERO4
-#undef ZERO5
-#undef ZERO6
 END PROCEDURE Reallocate_Real64_R1_6
 
 !----------------------------------------------------------------------------
@@ -710,19 +712,7 @@ END PROCEDURE Reallocate_Real64_R1_6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Reallocate_Real32_R1_6
-#define ZERO1 0.0_Real32
-#define ZERO2 0.0_Real32
-#define ZERO3 0.0_Real32
-#define ZERO4 0.0_Real32
-#define ZERO5 0.0_Real32
-#define ZERO6 0.0_Real32
 #include "./Reallocate/reallocate8.F90"
-#undef ZERO1
-#undef ZERO2
-#undef ZERO3
-#undef ZERO4
-#undef ZERO5
-#undef ZERO6
 END PROCEDURE Reallocate_Real32_R1_6
 
 !----------------------------------------------------------------------------

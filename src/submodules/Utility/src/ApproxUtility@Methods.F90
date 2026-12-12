@@ -46,7 +46,7 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE approxeq_1
-ans = (ABS(a - b) .LE. tolReal64)
+ans = (ABS(a - b) .LE. tolReal32)
 END PROCEDURE approxeq_1
 
 !----------------------------------------------------------------------------
@@ -54,7 +54,7 @@ END PROCEDURE approxeq_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE approxeq_2
-ans = (ABS(a - b) .LE. tolReal32)
+ans = (ABS(a - b) .LE. tolReal64)
 END PROCEDURE approxeq_2
 
 !----------------------------------------------------------------------------
@@ -260,100 +260,115 @@ ans = (r1 > r2 + tol)
 END PROCEDURE softgt_2
 
 !----------------------------------------------------------------------------
-!
+!                                                                    EqualTo
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE equalto_logical
+MODULE PROCEDURE equalto_1
 ans = (l1 .EQV. l2)
-END PROCEDURE equalto_logical
+END PROCEDURE equalto_1
 
 !----------------------------------------------------------------------------
-!
+!                                                                 NotEqualTo
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE notequalto_logical
+MODULE PROCEDURE notequalto_1
 ans = (l1 .NEQV. l2)
-END PROCEDURE notequalto_logical
+END PROCEDURE notequalto_1
 
 !----------------------------------------------------------------------------
-!
+!                                                                 Assignment
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE assign_char_to_Int8
+MODULE PROCEDURE AssignChar1
 INTEGER(I4B) :: tmpInt
 CHARACTER(16) :: fmt
 tmpInt = LEN(c)
 WRITE (fmt, '(i0)') tmpInt
 READ (c, '(I'//TRIM(fmt)//')') i
-END PROCEDURE assign_char_to_Int8
+END PROCEDURE AssignChar1
 
 !----------------------------------------------------------------------------
-!
+!                                                                 Assignment
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE assign_char_to_Int16
+MODULE PROCEDURE AssignChar2
 INTEGER(I4B) :: tmpInt
 CHARACTER(16) :: fmt
 tmpInt = LEN(c)
 WRITE (fmt, '(i0)') tmpInt
 READ (c, '(I'//TRIM(fmt)//')') i
-END PROCEDURE assign_char_to_Int16
+END PROCEDURE AssignChar2
 
 !----------------------------------------------------------------------------
-!
+!                                                                 Assignment
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE assign_char_to_Int32
+MODULE PROCEDURE AssignChar3
 INTEGER(I4B) :: tmpInt
 CHARACTER(16) :: fmt
 tmpInt = LEN(c)
 WRITE (fmt, '(i0)') tmpInt
 READ (c, '(I'//TRIM(fmt)//')') i
-END PROCEDURE assign_char_to_Int32
+END PROCEDURE AssignChar3
 
 !----------------------------------------------------------------------------
-!
+!                                                                 Assignment
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE assign_char_to_Int64
+MODULE PROCEDURE AssignChar4
 INTEGER(I4B) :: tmpInt
 CHARACTER(16) :: fmt
 tmpInt = LEN(c)
 WRITE (fmt, '(i0)') tmpInt
 READ (c, '(I'//TRIM(fmt)//')') i
-END PROCEDURE assign_char_to_Int64
+END PROCEDURE AssignChar4
 
 !----------------------------------------------------------------------------
-!
+!                                                                 Assignment
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE assign_char_to_bool
-b = (c == 'true')
-END PROCEDURE assign_char_to_bool
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE assign_char_to_real32
+MODULE PROCEDURE AssignChar5
 INTEGER(I4B) :: tmpInt
 CHARACTER(16) :: fmt
 tmpInt = LEN(c)
 WRITE (fmt, '(i0)') tmpInt
 READ (c, '(f'//TRIM(fmt)//'.0)') s
-END PROCEDURE assign_char_to_real32
+END PROCEDURE AssignChar5
 
 !----------------------------------------------------------------------------
-!
+!                                                                 Assignment
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE assign_char_to_real64
+MODULE PROCEDURE AssignChar6
 INTEGER(I4B) :: tmpInt
 CHARACTER(16) :: fmt
 tmpInt = LEN(c)
 WRITE (fmt, '(i0)') tmpInt
 READ (c, '(f'//TRIM(fmt)//'.0)') s
-END PROCEDURE assign_char_to_real64
+END PROCEDURE AssignChar6
+
+!----------------------------------------------------------------------------
+!                                                                 Assignment
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE AssignChar7
+CHARACTER(*), PARAMETER :: upper = "TRUE", lower = "true"
+CHARACTER(LEN(c)) :: tmp
+INTEGER(I4B) :: ii, jj
+
+tmp = ADJUSTL(c)
+DO ii = 1, LEN(tmp)
+  jj = INDEX(upper, tmp(ii:ii))
+  IF (jj .GT. 0_I4B) tmp(ii:ii) = lower(jj:jj)
+END DO
+
+SELECT CASE (tmp)
+CASE ("true", ".true.", "t", ".t.")
+  b = .TRUE.
+CASE DEFAULT
+  b = .FALSE.
+END SELECT
+END PROCEDURE AssignChar7
 
 !----------------------------------------------------------------------------
 !                                                              CharToNumber
@@ -545,7 +560,7 @@ PURE SUBROUTINE GetRealBounds(c, first, last, stat)
 END SUBROUTINE GetRealBounds
 
 !----------------------------------------------------------------------------
-!
+!                                                                  IsNumeric
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE isNumeric
@@ -602,9 +617,5 @@ PURE FUNCTION CountDigits(c) RESULT(ans)
     ans = ans - 1_I4B
   END IF
 END FUNCTION CountDigits
-
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
 
 END SUBMODULE Methods

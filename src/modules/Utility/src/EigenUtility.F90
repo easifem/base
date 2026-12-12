@@ -67,6 +67,10 @@ PUBLIC :: GetSymEigenJacobi
 !
 ! The routine reads only `mat(1, 1)`, `mat(1, 2)` and `mat(2, 2)`.
 !
+! Changes:
+!   - 2026-12-12: Very small and very large entries do not underflow or
+!     overflow.
+!
 ! Returns:
 !   ans : REAL(DFP), shape (2) - eigenvalues in increasing order
 !
@@ -78,6 +82,8 @@ PUBLIC :: GetSymEigenJacobi
 !
 ! - [test 1](|base|Utility/examples/SymEigenValues2by2_test_1.F90)
 ! - [test 2](|base|Utility/examples/SymEigenValues2by2_test_2.F90)
+! - [test 3](|base|Utility/examples/SymEigenValues2by2_test_3.F90)
+!   with very small and very large entries
 !
 ! See also: [[SymEigenValues3by3]], [[SymEigenValuesUpto3]]
 
@@ -374,6 +380,7 @@ END INTERFACE
 !   - 2026-12-12: The tolerance is relative to the entries of `mat`.
 !   - 2026-12-12: The eigenvalues are always sorted. Added the optional
 !     argument `info`.
+!   - 2026-12-12: `eigenValues` and `eigenVectors` are `INTENT(OUT)`.
 !
 ! Formula:
 !   Let $\Lambda = \mathrm{diag}(\lambda_1, \ldots, \lambda_n)$ with
@@ -405,9 +412,9 @@ INTERFACE
                                            maxIter, info)
     REAL(DFP), INTENT(IN) :: mat(:, :)
     !! symmetric matrix of shape (n, n), not changed
-    REAL(DFP), INTENT(INOUT) :: eigenValues(:)
+    REAL(DFP), INTENT(OUT) :: eigenValues(:)
     !! eigenvalues in decreasing order, size n
-    REAL(DFP), INTENT(INOUT) :: eigenVectors(:, :)
+    REAL(DFP), INTENT(OUT) :: eigenVectors(:, :)
     !! eigenvectors stored in columns, shape (n, n)
     INTEGER(I4B), INTENT(IN) :: maxIter
     !! maximum number of sweeps

@@ -102,7 +102,7 @@ END SUBROUTINE _Recursive_IntroSort_
 #undef _Recursive_IntroSort_
 
 !----------------------------------------------------------------------------
-!                                                           IntroSort_Int8
+!                                                           IntroSort_Int64
 !----------------------------------------------------------------------------
 
 #define _Recursive_IntroSort_ Recursive_IntroSort_Int64
@@ -171,7 +171,7 @@ END SUBROUTINE _Recursive_IntroSort_
 #undef _Recursive_IntroSort_
 
 !----------------------------------------------------------------------------
-!                                                           IntroSort_Int8
+!                                                        ArgIntroSort_Int8
 !----------------------------------------------------------------------------
 
 #define _Recursive_ArgIntroSort_ Recursive_ArgIntroSort_Int8
@@ -199,7 +199,7 @@ END SUBROUTINE _Recursive_ArgIntroSort_
 #undef _Recursive_ArgIntroSort_
 
 !----------------------------------------------------------------------------
-!                                                           IntroSort_Int16
+!                                                       ArgIntroSort_Int16
 !----------------------------------------------------------------------------
 
 #define _Recursive_ArgIntroSort_ Recursive_ArgIntroSort_Int16
@@ -227,7 +227,7 @@ END SUBROUTINE _Recursive_ArgIntroSort_
 #undef _Recursive_ArgIntroSort_
 
 !----------------------------------------------------------------------------
-!                                                           IntroSort_Int32
+!                                                       ArgIntroSort_Int32
 !----------------------------------------------------------------------------
 
 #define _Recursive_ArgIntroSort_ Recursive_ArgIntroSort_Int32
@@ -255,7 +255,7 @@ END SUBROUTINE _Recursive_ArgIntroSort_
 #undef _Recursive_ArgIntroSort_
 
 !----------------------------------------------------------------------------
-!                                                           IntroSort_Int64
+!                                                       ArgIntroSort_Int64
 !----------------------------------------------------------------------------
 
 #define _Recursive_ArgIntroSort_ Recursive_ArgIntroSort_Int64
@@ -283,7 +283,7 @@ END SUBROUTINE _Recursive_ArgIntroSort_
 #undef _Recursive_ArgIntroSort_
 
 !----------------------------------------------------------------------------
-!                                                           IntroSort_Real32
+!                                                      ArgIntroSort_Real32
 !----------------------------------------------------------------------------
 
 #define _Recursive_ArgIntroSort_ Recursive_ArgIntroSort_Real32
@@ -311,7 +311,7 @@ END SUBROUTINE _Recursive_ArgIntroSort_
 #undef _Recursive_ArgIntroSort_
 
 !----------------------------------------------------------------------------
-!                                                           IntroSort_Real32
+!                                                      ArgIntroSort_Real64
 !----------------------------------------------------------------------------
 
 #define _Recursive_ArgIntroSort_ Recursive_ArgIntroSort_Real64

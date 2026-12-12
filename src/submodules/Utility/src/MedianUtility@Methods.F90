@@ -16,7 +16,7 @@
 !
 
 SUBMODULE(MedianUtility) Methods
-USE BaseMethod, ONLY: SWAP
+USE SwapUtility, ONLY: Swap
 IMPLICIT NONE
 CONTAINS
 
@@ -116,4 +116,4 @@ MODULE PROCEDURE ArgMedian_Int64
 #include "./Median/ArgMedian.inc"
 END PROCEDURE ArgMedian_Int64
 
-END SUBMODULE
+END SUBMODULE Methods

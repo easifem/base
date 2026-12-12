@@ -16,8 +16,8 @@
 !
 
 SUBMODULE(DiagUtility) Methods
-USE ReallocateUtility, ONLY: Reallocate
 USE InputUtility, ONLY: Input
+USE ReallocateUtility, ONLY: Reallocate
 IMPLICIT NONE
 CONTAINS
 
@@ -97,48 +97,26 @@ END PROCEDURE Diag_6
 !                                                                      Diag
 !----------------------------------------------------------------------------
 
-#ifdef USE_Int128
 MODULE PROCEDURE Diag_7
-INTEGER(I4B) :: ii
-ans = 0.0_DFP
-DO ii = 1, SIZE(a)
-  ans(ii, ii) = REAL(a(ii), kind=DFP)
-END DO
-END PROCEDURE Diag_7
-#endif
+INTEGER(I4B) :: m, ii
+! number of entries on the diagonal, mat can be rectangular
+m = DiagSize(SIZE(mat, 1), SIZE(mat, 2), diagNo)
+CALL Reallocate(ans, m)
 
-!----------------------------------------------------------------------------
-!                                                                      Diag
-!----------------------------------------------------------------------------
+IF (diagNo .GE. 0) THEN
 
-MODULE PROCEDURE Diag_8
-INTEGER(I4B) :: n, m, ii
-n = SIZE(mat, 1)
-IF (diagNo .EQ. 0) THEN
-
-  CALL Reallocate(ans, n)
-  DO CONCURRENT(ii=1:n)
-    ans(ii) = mat(ii, ii)
-  END DO
-
-ELSE IF (diagNo .GT. 0) THEN
-
-  m = n - diagNo
-  CALL Reallocate(ans, m)
   DO CONCURRENT(ii=1:m)
     ans(ii) = mat(ii, ii + diagNo)
   END DO
 
 ELSE
 
-  m = n + diagNo
-  CALL Reallocate(ans, m)
   DO CONCURRENT(ii=1:m)
     ans(ii) = mat(ii - diagNo, ii)
   END DO
 
 END IF
-END PROCEDURE Diag_8
+END PROCEDURE Diag_7
 
 !----------------------------------------------------------------------------
 !
@@ -209,12 +187,10 @@ END PROCEDURE DiagSize1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE DiagSize2
-IF (diagNo .GE. 0 .AND. diagNo .LE. n) THEN
-  ans = MIN(m, n - diagNo)
-ELSE IF (diagNo .LT. 0 .AND. diagNo .GE. -m) THEN
-  ans = MIN(n, m + diagNo)
+IF (diagNo .GE. 0) THEN
+  ans = MAX(0_I4B, MIN(m, n - diagNo))
 ELSE
-  ans = 0
+  ans = MAX(0_I4B, MIN(n, m + diagNo))
 END IF
 END PROCEDURE DiagSize2
 
@@ -222,7 +198,7 @@ END PROCEDURE DiagSize2
 !                                                                 DiagIndx
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE DiagIndx
+MODULE PROCEDURE DiagIndx1
 INTEGER(I4B) :: tsize, ii
 
 tsize = DiagSize(m, n, diagNo)
@@ -240,34 +216,34 @@ ELSE IF (diagNo .LT. 0 .AND. diagNo .GE. -m) THEN
     ans(ii, 1) = ii - diagNo
   END DO
 END IF
-END PROCEDURE DiagIndx
+END PROCEDURE DiagIndx1
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Tridiag_1
+MODULE PROCEDURE TriDiag_1
 #include "./Diag/Tridiag.inc"
-END PROCEDURE Tridiag_1
+END PROCEDURE TriDiag_1
 
-MODULE PROCEDURE Tridiag_2
+MODULE PROCEDURE TriDiag_2
 #include "./Diag/Tridiag.inc"
-END PROCEDURE Tridiag_2
+END PROCEDURE TriDiag_2
 
-MODULE PROCEDURE Tridiag_3
+MODULE PROCEDURE TriDiag_3
 #include "./Diag/Tridiag.inc"
-END PROCEDURE Tridiag_3
+END PROCEDURE TriDiag_3
 
-MODULE PROCEDURE Tridiag_4
+MODULE PROCEDURE TriDiag_4
 #include "./Diag/Tridiag.inc"
-END PROCEDURE Tridiag_4
+END PROCEDURE TriDiag_4
 
-MODULE PROCEDURE Tridiag_5
+MODULE PROCEDURE TriDiag_5
 #include "./Diag/Tridiag.inc"
-END PROCEDURE Tridiag_5
+END PROCEDURE TriDiag_5
 
-MODULE PROCEDURE Tridiag_6
+MODULE PROCEDURE TriDiag_6
 #include "./Diag/Tridiag.inc"
-END PROCEDURE Tridiag_6
+END PROCEDURE TriDiag_6
 
 END SUBMODULE Methods

@@ -66,11 +66,17 @@ PUBLIC :: argPartition
 !
 ! - `this(iPivot)` holds the pivot value.
 ! - `this(left:iPivot-1)` are less than or equal to the pivot value.
-! - `this(iPivot+1:right)` are greater than the pivot value.
-!   Entries equal to the pivot value go to the left part.
+! - `this(iPivot+1:right)` are greater than or equal to the pivot value.
 ! - Entries of `this` outside `left:right` are not changed.
 !
+! Entries equal to the pivot value can go to both parts. If many entries
+! are equal, the two parts have nearly the same size.
+!
 ! The input value of `iPivot` is not used.
+!
+! Changes:
+!   - 2026-12-12: entries equal to the pivot value go to both parts, they
+!     all went to the left part
 !
 ! @note
 ! The routine does not check the range.
@@ -84,13 +90,15 @@ PUBLIC :: argPartition
 !   Here `p` is the pivot value.
 !   $$ this_k \le p, \quad left \le k < iPivot $$
 !   $$ this_{iPivot} = p $$
-!   $$ this_k > p, \quad iPivot < k \le right $$
+!   $$ this_k \ge p, \quad iPivot < k \le right $$
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/Partition_test_1.F90)
 ! - [test 2](|base|Utility/examples/Partition_test_2.F90)
 ! - [test 3](|base|Utility/examples/Partition_test_3.F90)
+! - [test 4](|base|Utility/examples/Partition_test_4.F90)
+!   with many equal entries
 !
 ! See also: [[argPartition]]
 
@@ -181,11 +189,18 @@ END INTERFACE
 !
 ! - `idx(i)` holds the index of the pivot value.
 ! - `this(idx(left:i-1))` are less than or equal to the pivot value.
-! - `this(idx(i+1:right))` are greater than the pivot value.
+! - `this(idx(i+1:right))` are greater than or equal to the pivot value.
 ! - `idx(left:right)` is a permutation of its input.
 ! - Entries of `idx` outside `left:right` are not changed.
 !
+! Entries equal to the pivot value can go to both parts. If many entries
+! are equal, the two parts have nearly the same size.
+!
 ! The input value of `i` is not used.
+!
+! Changes:
+!   - 2026-12-12: entries equal to the pivot value go to both parts, they
+!     all went to the left part
 !
 ! @note
 ! The routine does not check the range.
@@ -200,13 +215,15 @@ END INTERFACE
 !   Here `p` is the pivot value.
 !   $$ this_{idx_k} \le p, \quad left \le k < i $$
 !   $$ this_{idx_i} = p $$
-!   $$ this_{idx_k} > p, \quad i < k \le right $$
+!   $$ this_{idx_k} \ge p, \quad i < k \le right $$
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ArgPartition_test_1.F90)
 ! - [test 2](|base|Utility/examples/ArgPartition_test_2.F90)
 ! - [test 3](|base|Utility/examples/ArgPartition_test_3.F90)
+! - [test 4](|base|Utility/examples/ArgPartition_test_4.F90)
+!   with many equal entries
 !
 ! See also: [[partition]]
 

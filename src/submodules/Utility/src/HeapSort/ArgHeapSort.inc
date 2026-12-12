@@ -24,12 +24,12 @@ arg(0:n - 1) = arange(1_I4B, n, 1_I4B)
 arg(n:) = 0
 
 DO start = ((n - 2) / 2), 0, -1
-  CALL argSiftdown(arg, start, n);
+  CALL argSiftdown(arg, start, n)
 END DO
 
 DO bottom = n - 1, 1, -1
   CALL Swap(arg(0), arg(bottom))
-  CALL argSiftdown(arg, 0, bottom)
+  CALL argSiftdown(arg, 0_I4B, bottom)
 END DO
 
 CONTAINS
@@ -54,25 +54,4 @@ PURE SUBROUTINE argSiftdown(arg, start, bottom)
     END IF
   END DO
 
-END SUBROUTINE
-
-! subroutine argSiftdown(array, arg, start, bottom)
-!   real(Real32) :: array(:)
-!   INTEGER(Int32) :: arg(0:)
-!   INTEGER(Int32) :: start
-!   INTEGER(Int32) :: bottom
-!   INTEGER(Int32) :: i, j
-!   i = start
-!   DO WHILE ((i * 2) + 1 < bottom)
-!     j = (i * 2) + 1
-!     IF (j + 1 < bottom) THEN
-!       IF (array(arg(j)) < array(arg(j + 1))) j = j + 1
-!     END IF
-!     IF (array(arg(i)) < array(arg(j))) THEN
-!       CALL swap(arg(i), arg(j))
-!       i = j
-!     ELSE
-!       RETURN
-!     END IF
-!   END DO
-! END subroutine
+END SUBROUTINE argSiftdown

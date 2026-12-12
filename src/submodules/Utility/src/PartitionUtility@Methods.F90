@@ -16,7 +16,7 @@
 !
 
 SUBMODULE(PartitionUtility) Methods
-USE BaseMethod, ONLY: SWAP
+USE SwapUtility, ONLY: Swap
 IMPLICIT NONE
 CONTAINS
 
@@ -140,4 +140,4 @@ REAL(REAL64) :: pivot
 #include "./Partition/ArgPartition.inc"
 END PROCEDURE argPartition_Real64
 
-END SUBMODULE
+END SUBMODULE Methods

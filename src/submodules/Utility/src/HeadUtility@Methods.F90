@@ -16,7 +16,6 @@
 !
 
 SUBMODULE(HeadUtility) Methods
-USE BaseMethod
 IMPLICIT NONE
 CONTAINS
 
@@ -25,18 +24,34 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE head_Int8
+IF (SIZE(x) .EQ. 0) THEN
+  ans = 0_INT8
+  RETURN
+END IF
 ans = x(1)
 END PROCEDURE head_Int8
 
 MODULE PROCEDURE head_Int16
+IF (SIZE(x) .EQ. 0) THEN
+  ans = 0_INT16
+  RETURN
+END IF
 ans = x(1)
 END PROCEDURE head_Int16
 
 MODULE PROCEDURE head_Int32
+IF (SIZE(x) .EQ. 0) THEN
+  ans = 0_INT32
+  RETURN
+END IF
 ans = x(1)
 END PROCEDURE head_Int32
 
 MODULE PROCEDURE head_Int64
+IF (SIZE(x) .EQ. 0) THEN
+  ans = 0_INT64
+  RETURN
+END IF
 ans = x(1)
 END PROCEDURE head_Int64
 
@@ -45,10 +60,18 @@ END PROCEDURE head_Int64
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE head_Real32
+IF (SIZE(x) .EQ. 0) THEN
+  ans = 0.0_REAL32
+  RETURN
+END IF
 ans = x(1)
 END PROCEDURE head_Real32
 
 MODULE PROCEDURE head_Real64
+IF (SIZE(x) .EQ. 0) THEN
+  ans = 0.0_REAL64
+  RETURN
+END IF
 ans = x(1)
 END PROCEDURE head_Real64
 
@@ -57,11 +80,11 @@ END PROCEDURE head_Real64
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE head_char
-ans(1:1) = x(1:1)
+IF (LEN(x) .EQ. 0) THEN
+  ans = " "
+  RETURN
+END IF
+ans = x(1:1)
 END PROCEDURE head_char
-
-!----------------------------------------------------------------------------
-!                                                                 Tail
-!----------------------------------------------------------------------------
 
 END SUBMODULE Methods

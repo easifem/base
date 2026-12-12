@@ -51,14 +51,6 @@ MODULE PROCEDURE Zeros_4
 ans = 0
 END PROCEDURE Zeros_4
 
-!----------------------------------------------------------------------------
-!                                                                  Zeros
-!----------------------------------------------------------------------------
-#ifdef USE_Int128
-MODULE PROCEDURE Zeros_5
-ans = 0
-END PROCEDURE Zeros_5
-#endif
 
 !----------------------------------------------------------------------------
 !                                                                  Zeros
@@ -108,15 +100,6 @@ MODULE PROCEDURE Zeros_11
 ans = 0
 END PROCEDURE Zeros_11
 
-!----------------------------------------------------------------------------
-!                                                                  Zeros
-!----------------------------------------------------------------------------
-
-#ifdef USE_Int128
-MODULE PROCEDURE Zeros_12
-ans = 0
-END PROCEDURE Zeros_12
-#endif
 
 !----------------------------------------------------------------------------
 !                                                                  Zeros
@@ -166,15 +149,6 @@ MODULE PROCEDURE Zeros_18
 ans = 0
 END PROCEDURE Zeros_18
 
-!----------------------------------------------------------------------------
-!                                                                  Zeros
-!----------------------------------------------------------------------------
-
-#ifdef USE_Int128
-MODULE PROCEDURE Zeros_19
-ans = 0
-END PROCEDURE Zeros_19
-#endif
 
 !----------------------------------------------------------------------------
 !                                                                  Zeros
@@ -224,15 +198,6 @@ MODULE PROCEDURE Zeros_25
 ans = 0
 END PROCEDURE Zeros_25
 
-!----------------------------------------------------------------------------
-!                                                                  Zeros
-!----------------------------------------------------------------------------
-
-#ifdef USE_Int128
-MODULE PROCEDURE Zeros_26
-ans = 0
-END PROCEDURE Zeros_26
-#endif
 
 !----------------------------------------------------------------------------
 !                                                                  Zeros
@@ -254,28 +219,28 @@ END PROCEDURE Zeros_28
 !                                                             Zeros
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Zeros_29_Int8
+MODULE PROCEDURE Zeros_29
 ans = 0_INT8
-END PROCEDURE Zeros_29_Int8
+END PROCEDURE Zeros_29
 
-MODULE PROCEDURE Zeros_29_Int16
+MODULE PROCEDURE Zeros_30
 ans = 0_INT16
-END PROCEDURE Zeros_29_Int16
+END PROCEDURE Zeros_30
 
-MODULE PROCEDURE Zeros_29_Int32
+MODULE PROCEDURE Zeros_31
 ans = 0_INT32
-END PROCEDURE Zeros_29_Int32
+END PROCEDURE Zeros_31
 
-MODULE PROCEDURE Zeros_29_Int64
+MODULE PROCEDURE Zeros_32
 ans = 0_INT64
-END PROCEDURE Zeros_29_Int64
+END PROCEDURE Zeros_32
 
-MODULE PROCEDURE Zeros_29_Real32
+MODULE PROCEDURE Zeros_33
 ans = 0.0_REAL32
-END PROCEDURE Zeros_29_Real32
+END PROCEDURE Zeros_33
 
-MODULE PROCEDURE Zeros_29_Real64
+MODULE PROCEDURE Zeros_34
 ans = 0.0_REAL64
-END PROCEDURE Zeros_29_Real64
+END PROCEDURE Zeros_34
 
 END SUBMODULE Methods

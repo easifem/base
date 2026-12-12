@@ -27,6 +27,10 @@
 ! - `Expand` adds values one by one to a vector that grows in blocks.
 ! - `ColConcat` and `RowConcat` join matrices by columns or by rows.
 !
+! `Append` and `.Append.` support only the kinds `INTEGER(I4B)` and
+! `REAL(DFP)`. The other procedures support `INT8`, `INT16`, `INT32`,
+! `INT64`, `REAL32` and `REAL64`.
+!
 MODULE AppendUtility
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT

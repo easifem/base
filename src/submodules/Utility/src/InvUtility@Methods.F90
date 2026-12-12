@@ -20,14 +20,16 @@
 ! summary: Methods for determining determinent and inverse of small matrix
 
 SUBMODULE(InvUtility) Methods
-USE BaseMethod
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: Zero
 IMPLICIT NONE
 CONTAINS
+
 !----------------------------------------------------------------------------
 !                                                                        DET
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE det_2D
+MODULE PROCEDURE obj_Det1
 SELECT CASE (SIZE(A, 1))
 CASE (1)
   Ans = A(1, 1)
@@ -56,7 +58,7 @@ CASE DEFAULT
   ! size 0 or larger than 5: Gaussian elimination
   Ans = det_general(A)
 END SELECT
-END PROCEDURE det_2D
+END PROCEDURE obj_Det1
 
 !----------------------------------------------------------------------------
 !
@@ -75,7 +77,7 @@ PURE FUNCTION det_2d_5(a) RESULT(ans)
   !  Expand the determinant into the sum of the determinants of the
   !  five 4 by 4 matrices created by dropping row 1, and column k.
   !
-  ans = 0.0D+00
+  ans = 0.0_DFP
   !
   DO k = 1, 5
     DO i = 1, 4
@@ -89,7 +91,7 @@ PURE FUNCTION det_2d_5(a) RESULT(ans)
       END DO
     END DO
     !!
-    ans = ans + (-1)**(k + 1) * a(1, k) * det_2D(b)
+    ans = ans + (-1)**(k + 1) * a(1, k) * obj_Det1(b)
     !!
   END DO
 END FUNCTION det_2d_5
@@ -98,20 +100,20 @@ END FUNCTION det_2d_5
 !                                                                        DET
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE det_3D
+MODULE PROCEDURE obj_Det2
 INTEGER(I4B) :: i, n
 n = SIZE(A, 3)
 ALLOCATE (Ans(n))
 DO i = 1, n
   Ans(i) = Det(A(:, :, i))
 END DO
-END PROCEDURE det_3D
+END PROCEDURE obj_Det2
 
 !----------------------------------------------------------------------------
 !                                                                        Inv
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Inv_2D
+MODULE PROCEDURE obj_Inv1
 ! b(i, j) = A(i, j) / r(i) / c(j)
 REAL(DFP) :: b(SIZE(A, 1), SIZE(A, 1)), invb(SIZE(A, 1), SIZE(A, 1))
 REAL(DFP) :: r(SIZE(A, 1)), c(SIZE(A, 1))
@@ -150,14 +152,14 @@ DO j = 1, n
     invA(i, j) = invb(i, j) / r(j) / c(i)
   END DO
 END DO
-END PROCEDURE Inv_2D
+END PROCEDURE obj_Inv1
 
 !----------------------------------------------------------------------------
 !                                                                inv_scaled
 !----------------------------------------------------------------------------
 
-! Inverse of a matrix with entries scaled by Inv_2D. A singular matrix
-! gives zero. A and invA have the same shape: Inv_2D handles an invA that
+! Inverse of a matrix with entries scaled by obj_Inv1. A singular matrix
+! gives zero. A and invA have the same shape: obj_Inv1 handles an invA that
 ! is larger than A.
 
 PURE SUBROUTINE inv_scaled(A, invA)
@@ -270,14 +272,14 @@ END SUBROUTINE inv_scaled
 !                                                                        Inv
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Inv_3D
+MODULE PROCEDURE obj_Inv2
 ! define internal variables
 INTEGER(I4B) :: i, n
 n = SIZE(A, 3)
 DO i = 1, n
   CALL Inv(invA=invA(:, :, i), A=A(:, :, i))
 END DO
-END PROCEDURE Inv_3D
+END PROCEDURE obj_Inv2
 
 !----------------------------------------------------------------------------
 !                                                               det_general
@@ -321,7 +323,7 @@ END FUNCTION det_general
 !----------------------------------------------------------------------------
 
 ! Inverse of the n x n matrix a(1:n, 1:n) by Gauss-Jordan elimination
-! with partial pivoting. The entries of a are scaled by Inv_2D. The
+! with partial pivoting. The entries of a are scaled by obj_Inv1. The
 ! matrix is treated as singular when a pivot is below 10 * n * Zero, and
 ! then invA(1:n, 1:n) is zero. The pivots are tested, not the
 ! determinant, because it gets small with n for regular matrices too.

@@ -35,7 +35,7 @@ CALL OK(ALL(a .EQ. [9_I4B, 3_I4B, 5_I4B, 1_I4B, 7_I4B]), &
 c = 4_I4B
 idx = [(ii, ii=1, 5)]
 CALL ArgPartition(c, idx, 1_I4B, 5_I4B, ip)
-CALL OK(ip .EQ. 5_I4B, "constant: pivot index")
+CALL OK(ip .EQ. 3_I4B, "constant: pivot index")
 CALL OK(ALL([(COUNT(idx .EQ. ii) .EQ. 1, ii=1, 5)]), &
         "constant: idx is a permutation")
 

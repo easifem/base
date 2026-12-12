@@ -31,13 +31,18 @@
 ! a = Ones(dim1, dim2, datatype)
 ! a = Ones(dim1, dim2, dim3, datatype)
 ! a = Ones(dim1, dim2, dim3, dim4, datatype)
+! a = Ones(s, datatype)
 ! ```
 !
 ! `Ones` is available for these types:
 !
 ! - integers `INT8`, `INT16`, `INT32` and `INT64`,
-! - integers `INT128`, only if you build with `USE_Int128`,
 ! - reals `REAL32` and `REAL64`.
+!
+! Changes:
+!   - 2026-12-12: the `INT128` versions are removed, no build option
+!     selected them
+!   - 2026-12-12: `Ones(s, datatype)` gives a matrix of shape `s`
 
 MODULE OnesUtility
 USE GlobalData, ONLY: I4B
@@ -47,9 +52,6 @@ USE GlobalData, ONLY: Int32
 USE GlobalData, ONLY: Int64
 USE GlobalData, ONLY: Real32
 USE GlobalData, ONLY: Real64
-#ifdef USE_Int128
-USE GlobalData, ONLY: Int128
-#endif
 IMPLICIT NONE
 PRIVATE
 
@@ -116,17 +118,6 @@ INTERFACE Ones
     INTEGER(Int64) :: ans(dim1)
     !! array of shape `(dim1)`, all entries one
   END FUNCTION ones_4
-
-#ifdef USE_Int128
-  MODULE PURE FUNCTION ones_5(dim1, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: dim1
-    !! extent of dimension 1
-    INTEGER(Int128), INTENT(IN) :: datatype
-    !! selects the kind of `ans`, the value does not matter
-    INTEGER(Int128) :: ans(dim1)
-    !! array of shape `(dim1)`, all entries one
-  END FUNCTION ones_5
-#endif
 END INTERFACE Ones
 
 !----------------------------------------------------------------------------
@@ -243,19 +234,6 @@ INTERFACE Ones
     INTEGER(Int64) :: ans(dim1, dim2)
     !! array of shape `(dim1, dim2)`, all entries one
   END FUNCTION ones_11
-
-#ifdef USE_Int128
-  MODULE PURE FUNCTION ones_12(dim1, dim2, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: dim1
-    !! extent of dimension 1
-    INTEGER(I4B), INTENT(IN) :: dim2
-    !! extent of dimension 2
-    INTEGER(Int128), INTENT(IN) :: datatype
-    !! selects the kind of `ans`, the value does not matter
-    INTEGER(Int128) :: ans(dim1, dim2)
-    !! array of shape `(dim1, dim2)`, all entries one
-  END FUNCTION ones_12
-#endif
 END INTERFACE Ones
 
 !----------------------------------------------------------------------------
@@ -384,21 +362,6 @@ INTERFACE Ones
     INTEGER(Int64) :: ans(dim1, dim2, dim3)
     !! array of shape `(dim1, dim2, dim3)`, all entries one
   END FUNCTION ones_18
-
-#ifdef USE_Int128
-  MODULE PURE FUNCTION ones_19(dim1, dim2, dim3, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: dim1
-    !! extent of dimension 1
-    INTEGER(I4B), INTENT(IN) :: dim2
-    !! extent of dimension 2
-    INTEGER(I4B), INTENT(IN) :: dim3
-    !! extent of dimension 3
-    INTEGER(Int128), INTENT(IN) :: datatype
-    !! selects the kind of `ans`, the value does not matter
-    INTEGER(Int128) :: ans(dim1, dim2, dim3)
-    !! array of shape `(dim1, dim2, dim3)`, all entries one
-  END FUNCTION ones_19
-#endif
 END INTERFACE Ones
 
 !----------------------------------------------------------------------------
@@ -539,23 +502,6 @@ INTERFACE Ones
     INTEGER(Int64) :: ans(dim1, dim2, dim3, dim4)
     !! array of shape `(dim1, dim2, dim3, dim4)`, all entries one
   END FUNCTION ones_25
-
-#ifdef USE_Int128
-  MODULE PURE FUNCTION ones_26(dim1, dim2, dim3, dim4, datatype) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: dim1
-    !! extent of dimension 1
-    INTEGER(I4B), INTENT(IN) :: dim2
-    !! extent of dimension 2
-    INTEGER(I4B), INTENT(IN) :: dim3
-    !! extent of dimension 3
-    INTEGER(I4B), INTENT(IN) :: dim4
-    !! extent of dimension 4
-    INTEGER(Int128), INTENT(IN) :: datatype
-    !! selects the kind of `ans`, the value does not matter
-    INTEGER(Int128) :: ans(dim1, dim2, dim3, dim4)
-    !! array of shape `(dim1, dim2, dim3, dim4)`, all entries one
-  END FUNCTION ones_26
-#endif
 END INTERFACE Ones
 
 !----------------------------------------------------------------------------
@@ -613,6 +559,97 @@ INTERFACE Ones
     REAL(Real64) :: ans(dim1, dim2, dim3, dim4)
     !! array of shape `(dim1, dim2, dim3, dim4)`, all entries one
   END FUNCTION ones_28
+END INTERFACE Ones
+
+!----------------------------------------------------------------------------
+!                                                                       Ones
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Returns a matrix of ones whose shape is given by a vector.
+!
+! Returns a matrix of shape `(s(1), s(2))` filled with ones.
+!
+! This is handy to build a matrix of ones with the shape of another
+! matrix, for example `Ones(SHAPE(b), 0.0_DFP)`.
+! The result is available for `INT8`, `INT16`, `INT32`, `INT64`,
+! `REAL32` and `REAL64`.
+!
+! The argument `datatype` selects the kind of the result.
+! Its value is not used.
+! A zero or negative extent gives an empty array.
+!
+! @note
+! `s` must have two entries. The compiler rejects a shorter `s` when it
+! knows the size, for example `SHAPE(v)` of a vector `v`.
+! A longer `s` is accepted, and the extra entries are ignored.
+! @endnote
+!
+! Returns:
+!   ans : matrix of shape `(s(1), s(2))`, all entries one
+!
+! Formula:
+!   $$\mathrm{ans}_{i,j} = 1, \quad i \le s_1, \ j \le s_2$$
+!
+! Examples
+!
+! - [test 9](|base|Utility/examples/Ones_test_9.F90)
+
+INTERFACE Ones
+  MODULE PURE FUNCTION ones_29(s, datatype) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: s(2)
+    !! shape of the result
+    INTEGER(Int8), INTENT(IN) :: datatype
+    !! selects the kind of `ans`, the value does not matter
+    INTEGER(Int8) :: ans(s(1), s(2))
+    !! matrix of shape `(s(1), s(2))`, all entries one
+  END FUNCTION ones_29
+
+  MODULE PURE FUNCTION ones_30(s, datatype) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: s(2)
+    !! shape of the result
+    INTEGER(Int16), INTENT(IN) :: datatype
+    !! selects the kind of `ans`, the value does not matter
+    INTEGER(Int16) :: ans(s(1), s(2))
+    !! matrix of shape `(s(1), s(2))`, all entries one
+  END FUNCTION ones_30
+
+  MODULE PURE FUNCTION ones_31(s, datatype) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: s(2)
+    !! shape of the result
+    INTEGER(Int32), INTENT(IN) :: datatype
+    !! selects the kind of `ans`, the value does not matter
+    INTEGER(Int32) :: ans(s(1), s(2))
+    !! matrix of shape `(s(1), s(2))`, all entries one
+  END FUNCTION ones_31
+
+  MODULE PURE FUNCTION ones_32(s, datatype) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: s(2)
+    !! shape of the result
+    INTEGER(Int64), INTENT(IN) :: datatype
+    !! selects the kind of `ans`, the value does not matter
+    INTEGER(Int64) :: ans(s(1), s(2))
+    !! matrix of shape `(s(1), s(2))`, all entries one
+  END FUNCTION ones_32
+
+  MODULE PURE FUNCTION ones_33(s, datatype) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: s(2)
+    !! shape of the result
+    REAL(Real32), INTENT(IN) :: datatype
+    !! selects the kind of `ans`, the value does not matter
+    REAL(Real32) :: ans(s(1), s(2))
+    !! matrix of shape `(s(1), s(2))`, all entries one
+  END FUNCTION ones_33
+
+  MODULE PURE FUNCTION ones_34(s, datatype) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: s(2)
+    !! shape of the result
+    REAL(Real64), INTENT(IN) :: datatype
+    !! selects the kind of `ans`, the value does not matter
+    REAL(Real64) :: ans(s(1), s(2))
+    !! matrix of shape `(s(1), s(2))`, all entries one
+  END FUNCTION ones_34
 END INTERFACE Ones
 
 END MODULE OnesUtility

@@ -15,26 +15,13 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
-INTEGER(I4B) :: m, n, ii
-!!
-n = SIZE(mat, 1)
-!!
-IF (diagNo .EQ. 0) THEN
-  !!
-  IF (SIZE(d) .EQ. 1) THEN
-    DO CONCURRENT(ii=1:n)
-      mat(ii, ii) = REAL(d(1), kind=DFP)
-    END DO
-  ELSE
-    DO CONCURRENT(ii=1:n)
-      mat(ii, ii) = REAL(d(ii), kind=DFP)
-    END DO
-  END IF
-  !!
-ELSEIF (diagNo .GT. 0) THEN
-  !!
-  m = n - diagNo
-  !!
+INTEGER(I4B) :: m, ii
+
+! number of entries on the diagonal, mat can be rectangular
+m = DiagSize(SIZE(mat, 1), SIZE(mat, 2), diagNo)
+
+IF (diagNo .GE. 0) THEN
+
   IF (SIZE(d) .EQ. 1) THEN
     DO CONCURRENT(ii=1:m)
       mat(ii, ii + diagNo) = REAL(d(1), kind=DFP)
@@ -44,11 +31,9 @@ ELSEIF (diagNo .GT. 0) THEN
       mat(ii, ii + diagNo) = REAL(d(ii), kind=DFP)
     END DO
   END IF
-  !!
+
 ELSE
-  !!
-  m = n + diagNo
-  !!
+
   IF (SIZE(d) .EQ. 1) THEN
     DO CONCURRENT(ii=1:m)
       mat(ii - diagNo, ii) = REAL(d(1), kind=DFP)
@@ -58,5 +43,5 @@ ELSE
       mat(ii - diagNo, ii) = REAL(d(ii), kind=DFP)
     END DO
   END IF
-  !!
+
 END IF

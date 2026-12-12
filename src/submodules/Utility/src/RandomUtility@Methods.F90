@@ -18,6 +18,7 @@
 SUBMODULE(RandomUtility) Methods
 USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: INT64
+USE GlobalData, ONLY: REAL64
 USE GlobalData, ONLY: stderr
 USE InputUtility, ONLY: Input
 USE StringUtility, ONLY: UpperCase
@@ -202,7 +203,7 @@ seed0 = StartState(seed)
 
 DO i = 1, n
   seed0 = NextState(seed0)
-  ans(i) = REAL(seed0, kind=8) * 4.656612875D-10
+  ans(i) = StateToUnit(seed0)
 END DO
 END PROCEDURE UniformRandomValue1
 
@@ -217,7 +218,7 @@ seed0 = StartState(seed)
 
 DO i = 1, n
   seed0 = NextState(seed0)
-  ans(i) = a + (b - a) * REAL(seed0, kind=8) * 4.656612875D-10
+  ans(i) = a + (b - a) * StateToUnit(seed0)
 END DO
 END PROCEDURE UniformRandomValue2
 
@@ -247,10 +248,7 @@ MODULE PROCEDURE UniformRandomValueScalar1
 INTEGER(I4B) :: seed0
 
 seed0 = NextState(StartState(seed))
-
-!  Although SEED can be represented exactly as a 32 bit integer,
-!  it generally cannot be represented exactly as a 32 bit real number!
-ans = REAL(seed0, kind=8) * 4.656612875D-10
+ans = StateToUnit(seed0)
 END PROCEDURE UniformRandomValueScalar1
 
 !----------------------------------------------------------------------------
@@ -293,6 +291,22 @@ PURE FUNCTION NextState(state) RESULT(ans)
   ans = 16807 * (state - k * 127773) - k * 2836
   IF (ans .LT. 0) ans = ans + 2147483647
 END FUNCTION NextState
+
+!----------------------------------------------------------------------------
+!                                                               StateToUnit
+!----------------------------------------------------------------------------
+
+! Maps a state in 1..2147483646 to state / (2**31 - 1), a value in
+! (0, 1). The division is done in REAL64. In REAL32 the largest states
+! round to 1, so the value is kept below 1.
+
+PURE FUNCTION StateToUnit(state) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: state
+  REAL(DFP) :: ans
+  REAL(REAL64), PARAMETER :: modulus = 2147483647.0_REAL64
+  ans = REAL(REAL(state, REAL64) / modulus, DFP)
+  ans = MIN(ans, NEAREST(1.0_DFP, -1.0_DFP))
+END FUNCTION StateToUnit
 
 !----------------------------------------------------------------------------
 !                                                                StartState

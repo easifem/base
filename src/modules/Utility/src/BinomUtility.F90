@@ -31,9 +31,12 @@
 ! It returns a `REAL32` or `REAL64` number.
 
 MODULE BinomUtility
-USE GlobalData, ONLY: DFP, LGT, I4B
-USE GlobalData, ONLY: INT8, INT16, INT32, INT64
-USE GlobalData, ONLY: REAL32, REAL64
+USE GlobalData, ONLY: INT8
+USE GlobalData, ONLY: INT16
+USE GlobalData, ONLY: INT32
+USE GlobalData, ONLY: INT64
+USE GlobalData, ONLY: REAL32
+USE GlobalData, ONLY: REAL64
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: Binom
@@ -91,7 +94,7 @@ PUBLIC :: Binom
 !   shows large `n` and `k`
 
 INTERFACE Binom
-  MODULE PURE FUNCTION Real32_Binom_Int8(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION obj_Binom1(n, k, kind) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT8), INTENT(IN) :: k
@@ -100,9 +103,9 @@ INTERFACE Binom
     !! selects the real kind of the result, its value is not used
     REAL(REAL32) :: ans
     !! binomial coefficient
-  END FUNCTION Real32_Binom_Int8
+  END FUNCTION obj_Binom1
 
-  MODULE PURE FUNCTION Real32_Binom_Int16(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION obj_Binom2(n, k, kind) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT16), INTENT(IN) :: k
@@ -111,9 +114,9 @@ INTERFACE Binom
     !! selects the real kind of the result, its value is not used
     REAL(REAL32) :: ans
     !! binomial coefficient
-  END FUNCTION Real32_Binom_Int16
+  END FUNCTION obj_Binom2
 
-  MODULE PURE FUNCTION Real32_Binom_Int32(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION obj_Binom3(n, k, kind) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT32), INTENT(IN) :: k
@@ -122,9 +125,9 @@ INTERFACE Binom
     !! selects the real kind of the result, its value is not used
     REAL(REAL32) :: ans
     !! binomial coefficient
-  END FUNCTION Real32_Binom_Int32
+  END FUNCTION obj_Binom3
 
-  MODULE PURE FUNCTION Real32_Binom_Int64(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION obj_Binom4(n, k, kind) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT64), INTENT(IN) :: k
@@ -133,9 +136,9 @@ INTERFACE Binom
     !! selects the real kind of the result, its value is not used
     REAL(REAL32) :: ans
     !! binomial coefficient
-  END FUNCTION Real32_Binom_Int64
+  END FUNCTION obj_Binom4
 
-  MODULE PURE FUNCTION Real64_Binom_Int8(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION obj_Binom5(n, k, kind) RESULT(ans)
     INTEGER(INT8), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT8), INTENT(IN) :: k
@@ -144,9 +147,9 @@ INTERFACE Binom
     !! selects the real kind of the result, its value is not used
     REAL(REAL64) :: ans
     !! binomial coefficient
-  END FUNCTION Real64_Binom_Int8
+  END FUNCTION obj_Binom5
 
-  MODULE PURE FUNCTION Real64_Binom_Int16(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION obj_Binom6(n, k, kind) RESULT(ans)
     INTEGER(INT16), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT16), INTENT(IN) :: k
@@ -155,9 +158,9 @@ INTERFACE Binom
     !! selects the real kind of the result, its value is not used
     REAL(REAL64) :: ans
     !! binomial coefficient
-  END FUNCTION Real64_Binom_Int16
+  END FUNCTION obj_Binom6
 
-  MODULE PURE FUNCTION Real64_Binom_Int32(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION obj_Binom7(n, k, kind) RESULT(ans)
     INTEGER(INT32), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT32), INTENT(IN) :: k
@@ -166,9 +169,9 @@ INTERFACE Binom
     !! selects the real kind of the result, its value is not used
     REAL(REAL64) :: ans
     !! binomial coefficient
-  END FUNCTION Real64_Binom_Int32
+  END FUNCTION obj_Binom7
 
-  MODULE PURE FUNCTION Real64_Binom_Int64(n, k, kind) RESULT(ans)
+  MODULE PURE FUNCTION obj_Binom8(n, k, kind) RESULT(ans)
     INTEGER(INT64), INTENT(IN) :: n
     !! total number of items
     INTEGER(INT64), INTENT(IN) :: k
@@ -177,7 +180,7 @@ INTERFACE Binom
     !! selects the real kind of the result, its value is not used
     REAL(REAL64) :: ans
     !! binomial coefficient
-  END FUNCTION Real64_Binom_Int64
+  END FUNCTION obj_Binom8
 END INTERFACE Binom
 
 !----------------------------------------------------------------------------

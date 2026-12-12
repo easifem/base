@@ -19,7 +19,6 @@ IF (acase) THEN
     ALLOCATE (mat(row))
   END IF
 
-  ! CALL setzeros
   DO CONCURRENT(ii=1:row)
     mat(ii) = ZEROVALUE
   END DO
@@ -31,7 +30,7 @@ IF (acase) THEN
 
   tsize = SIZE(mat)
   abool = tsize .LT. row
-  IF (abool) tsize = row * fac
+  IF (abool) tsize = ExpandSize(row, fac)
   abool = abool .OR. LBOUND(mat, 1) .NE. 1
   IF (abool) THEN
     DEALLOCATE (mat)
@@ -52,4 +51,3 @@ ALLOCATE (mat(row))
 DO CONCURRENT(ii=1:row)
   mat(ii) = ZEROVALUE
 END DO
-! CALL setzeros

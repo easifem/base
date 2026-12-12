@@ -1,6 +1,6 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-18
-! summary: StringToUID of strings with characters below 'A', negative values
+! summary: StringToUID of strings with characters below 'A', not negative
 
 PROGRAM main
 USE GlobalData, ONLY: I4B
@@ -8,16 +8,15 @@ USE HashingUtility, ONLY: StringToUID
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
-! Characters whose code is smaller than ICHAR('A') (digits, '*', '-', ...)
-! have a negative weight. MOD keeps the sign of the dividend, so the
-! result can be negative. The expected values are those of the
-! polynomial hash with p = 53 and m = 1000009.
-CALL OK(StringToUID("x-2") .EQ. -40277_I4B, "x-2 = -40277")
-CALL OK(StringToUID("x-12") .EQ. -127346_I4B, "x-12 = -127346")
-CALL OK(StringToUID("x**2") .EQ. -147168_I4B, "x**2 = -147168")
-CALL OK(StringToUID("x**12") .EQ. -761789_I4B, "x**12 = -761789")
+! Digits, '*', '-', ... have positive weights, like all characters. The
+! expected values are those of the polynomial hash with p = 257 and
+! m = 1000009.
+CALL OK(StringToUID("x-2") .EQ. 380415_I4B, "x-2 = 380415")
+CALL OK(StringToUID("x-12") .EQ. 10815_I4B, "x-12 = 10815")
+CALL OK(StringToUID("x**2") .EQ. 547710_I4B, "x**2 = 547710")
+CALL OK(StringToUID("x**12") .EQ. 561365_I4B, "x**12 = 561365")
 
-CALL OK(StringToUID("x**2") .LT. 0_I4B, "x**2 is negative")
+CALL OK(StringToUID("x**2") .GE. 0_I4B, "x**2 is not negative")
 CALL OK(StringToUID("x**2") .NE. StringToUID("x**12"), "x**2 /= x**12")
 CALL OK(StringToUID("x-2") .NE. StringToUID("x**2"), "x-2 /= x**2")
 

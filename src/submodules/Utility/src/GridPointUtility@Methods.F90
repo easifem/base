@@ -16,7 +16,6 @@
 !
 
 SUBMODULE(GridPointUtility) Methods
-USE BaseType, ONLY: math => TypeMathOpt
 USE InputUtility, ONLY: Input
 USE ReallocateUtility, ONLY: Reallocate
 IMPLICIT NONE
@@ -87,18 +86,21 @@ END PROCEDURE ExpMesh_Real32
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LinSpace_Real32
-!   Local vars
 REAL(REAL32) :: dx
 INTEGER(I4B) :: i
 INTEGER(I4B) :: nn
-  !! main
-nn = Input(option=n, default=100)
+
+nn = Input(option=n, default=100_I4B)
 IF (nn .EQ. 1) THEN
   ans = [a]
 ELSE
   ALLOCATE (ans(nn))
   dx = (b - a) / REAL((nn - 1), REAL32)
-  ans = [(i * dx + a, i=0, nn - 1)]
+  DO i = 1, nn - 1
+    ans(i) = (i - 1) * dx + a
+  END DO
+  ! the last point has no round-off error
+  IF (nn .GT. 1) ans(nn) = b
 END IF
 END PROCEDURE LinSpace_Real32
 
@@ -107,23 +109,26 @@ END PROCEDURE LinSpace_Real32
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LinSpace_Real64
-!   Local vars
 REAL(REAL64) :: dx
 INTEGER(I4B) :: i
 INTEGER(I4B) :: nn
-!> main
-nn = Input(option=n, default=100)
+
+nn = Input(option=n, default=100_I4B)
 IF (nn .EQ. 1) THEN
   ans = [a]
 ELSE
   ALLOCATE (ans(nn))
   dx = (b - a) / REAL((nn - 1), REAL64)
-  ans = [(i * dx + a, i=0, nn - 1)]
+  DO i = 1, nn - 1
+    ans(i) = (i - 1) * dx + a
+  END DO
+  ! the last point has no round-off error
+  IF (nn .GT. 1) ans(nn) = b
 END IF
 END PROCEDURE LinSpace_Real64
 
 !----------------------------------------------------------------------------
-!                                                               Linspace
+!                                                                 LogSpace
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LogSpace_Real32
@@ -147,7 +152,7 @@ IF (ALLOCATED(ans0)) DEALLOCATE (ans0)
 END PROCEDURE LogSpace_Real32
 
 !----------------------------------------------------------------------------
-!                                                               Linspace
+!                                                                 LogSpace
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LogSpace_Real64
@@ -209,7 +214,7 @@ END PROCEDURE MeshGrid2D_Real32
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE MeshGrid3D_Real64
-INTEGER :: nx, ny, nz, i
+INTEGER(I4B) :: nx, ny, nz, i
 nx = SIZE(xgv)
 ny = SIZE(ygv)
 nz = SIZE(zgv)
@@ -230,7 +235,7 @@ END PROCEDURE MeshGrid3D_Real64
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE MeshGrid3D_Real32
-INTEGER :: nx, ny, nz, i
+INTEGER(I4B) :: nx, ny, nz, i
 nx = SIZE(xgv)
 ny = SIZE(ygv)
 nz = SIZE(zgv)

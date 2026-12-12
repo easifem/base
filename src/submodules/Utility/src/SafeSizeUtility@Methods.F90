@@ -26,7 +26,8 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SafeSize1
-ans = 0; IF (ALLOCATED(VALUE)) ans = SIZE(VALUE)
+ans = 0
+IF (ALLOCATED(VALUE)) ans = SIZE(VALUE, KIND=I4B)
 END PROCEDURE SafeSize1
 
 !----------------------------------------------------------------------------
@@ -34,7 +35,8 @@ END PROCEDURE SafeSize1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SafeSize2
-ans = 0; IF (ALLOCATED(VALUE)) ans = SIZE(VALUE)
+ans = 0
+IF (ALLOCATED(VALUE)) ans = SIZE(VALUE, KIND=I4B)
 END PROCEDURE SafeSize2
 
 !----------------------------------------------------------------------------
@@ -42,7 +44,8 @@ END PROCEDURE SafeSize2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SafeSize3
-ans = 0; IF (ALLOCATED(VALUE)) ans = SIZE(VALUE)
+ans = 0
+IF (ALLOCATED(VALUE)) ans = SIZE(VALUE, KIND=I4B)
 END PROCEDURE SafeSize3
 
 !----------------------------------------------------------------------------
@@ -50,7 +53,8 @@ END PROCEDURE SafeSize3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SafeSize4
-ans = 0; IF (ALLOCATED(VALUE)) ans = SIZE(VALUE)
+ans = 0
+IF (ALLOCATED(VALUE)) ans = SIZE(VALUE, KIND=I4B)
 END PROCEDURE SafeSize4
 
 !----------------------------------------------------------------------------
@@ -58,7 +62,8 @@ END PROCEDURE SafeSize4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SafeSize5
-ans = 0; IF (ALLOCATED(VALUE)) ans = SIZE(VALUE)
+ans = 0
+IF (ALLOCATED(VALUE)) ans = SIZE(VALUE, KIND=I4B)
 END PROCEDURE SafeSize5
 
 !----------------------------------------------------------------------------
@@ -66,7 +71,8 @@ END PROCEDURE SafeSize5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SafeSize6
-ans = 0; IF (ALLOCATED(VALUE)) ans = SIZE(VALUE)
+ans = 0
+IF (ALLOCATED(VALUE)) ans = SIZE(VALUE, KIND=I4B)
 END PROCEDURE SafeSize6
 
 !----------------------------------------------------------------------------
@@ -74,7 +80,8 @@ END PROCEDURE SafeSize6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SafeSize7
-ans = 0; IF (ALLOCATED(VALUE)) ans = SIZE(VALUE)
+ans = 0
+IF (ALLOCATED(VALUE)) ans = SIZE(VALUE, KIND=I4B)
 END PROCEDURE SafeSize7
 
 END SUBMODULE Methods

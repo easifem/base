@@ -16,7 +16,11 @@
 !
 
 SUBMODULE(TriagUtility) Methods
-USE BaseMethod, ONLY: Input, DiagIndx, Append, Reallocate, DiagSize
+USE DiagUtility, ONLY: DiagIndx
+USE DiagUtility, ONLY: DiagSize
+USE InputUtility, ONLY: Input
+USE ReallocateUtility, ONLY: Reallocate
+IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
@@ -25,40 +29,38 @@ CONTAINS
 
 MODULE PROCEDURE TriuIndx_1
 INTEGER(I4B) :: m0, n0, diagNo0, tsize, idiag, i1, i2
-!
+
 m0 = m
 n0 = INPUT(default=m, option=n)
 ! the diagonals below -m0 are empty
 diagNo0 = MAX(INPUT(default=0_I4B, option=diagNo), -m0)
-!
+
 tsize = 0
 idiag = diagNo0
-!
-DO
-  IF (idiag .GT. n0) EXIT
+
+count_loop: DO
+  IF (idiag .GT. n0) EXIT count_loop
   tsize = tsize + DiagSize(m0, n0, idiag)
   idiag = idiag + 1
-END DO
-!
+END DO count_loop
+
 ALLOCATE (ans(tsize, 2))
-!
+
 idiag = diagNo0
-!
 i1 = 0
 i2 = 0
-!
-DO
-  IF (idiag .GT. n0) EXIT
+
+fill_loop: DO
+  IF (idiag .GT. n0) EXIT fill_loop
   i1 = i2 + 1
   i2 = i2 + DiagSize(m0, n0, idiag)
   ans(i1:i2, 1:2) = DiagIndx(m0, n0, idiag)
   idiag = idiag + 1
-END DO
-!
+END DO fill_loop
 END PROCEDURE TriuIndx_1
 
 !----------------------------------------------------------------------------
-!
+!                                                                 TriuIndx
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE TriuIndx_2
@@ -71,33 +73,30 @@ END PROCEDURE TriuIndx_2
 
 MODULE PROCEDURE TrilIndx_1
 INTEGER(I4B) :: m0, n0, diagNo0, tsize, idiag, i1, i2
-!
+
 m0 = m
 n0 = INPUT(default=m, option=n)
 ! the diagonals above n0 are empty
 diagNo0 = MIN(INPUT(default=0_I4B, option=diagNo), n0)
-!
+
 tsize = 0
-!
 DO idiag = diagNo0, -m0, -1
   tsize = tsize + DiagSize(m0, n0, idiag)
 END DO
-!
+
 ALLOCATE (ans(tsize, 2))
-!
+
 i1 = 0
 i2 = 0
-!
 DO idiag = diagNo0, -m0, -1
   i1 = i2 + 1
   i2 = i2 + DiagSize(m0, n0, idiag)
   ans(i1:i2, 1:2) = DiagIndx(m0, n0, idiag)
 END DO
-!
 END PROCEDURE TrilIndx_1
 
 !----------------------------------------------------------------------------
-!
+!                                                                 TrilIndx
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE TrilIndx_2
@@ -105,7 +104,7 @@ ans = TrilIndx(SIZE(A, 1), SIZE(A, 2), diagNo)
 END PROCEDURE TrilIndx_2
 
 !----------------------------------------------------------------------------
-!
+!                                                                      Tril
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Tril_1
@@ -356,6 +355,18 @@ END PROCEDURE SetTriu_17
 MODULE PROCEDURE SetTriu_18
 #include "./Triag/SetTriu3.inc"
 END PROCEDURE SetTriu_18
+MODULE PROCEDURE SetTriu_19
+#include "./Triag/SetTriu3.inc"
+END PROCEDURE SetTriu_19
+MODULE PROCEDURE SetTriu_20
+#include "./Triag/SetTriu3.inc"
+END PROCEDURE SetTriu_20
+MODULE PROCEDURE SetTriu_21
+#include "./Triag/SetTriu3.inc"
+END PROCEDURE SetTriu_21
+MODULE PROCEDURE SetTriu_22
+#include "./Triag/SetTriu3.inc"
+END PROCEDURE SetTriu_22
 
 !----------------------------------------------------------------------------
 !
@@ -425,5 +436,17 @@ END PROCEDURE SetTril_17
 MODULE PROCEDURE SetTril_18
 #include "./Triag/SetTril3.inc"
 END PROCEDURE SetTril_18
+MODULE PROCEDURE SetTril_19
+#include "./Triag/SetTril3.inc"
+END PROCEDURE SetTril_19
+MODULE PROCEDURE SetTril_20
+#include "./Triag/SetTril3.inc"
+END PROCEDURE SetTril_20
+MODULE PROCEDURE SetTril_21
+#include "./Triag/SetTril3.inc"
+END PROCEDURE SetTril_21
+MODULE PROCEDURE SetTril_22
+#include "./Triag/SetTril3.inc"
+END PROCEDURE SetTril_22
 
 END SUBMODULE Methods

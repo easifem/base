@@ -38,6 +38,10 @@
 !
 ! The name `Matmul` extends the intrinsic `MATMUL`.
 ! The intrinsic rank-1 and rank-2 combinations stay available.
+! `Matmul_` also has these rank-1 and rank-2 combinations.
+!
+! Changes:
+!   - 2026-12-12: `Matmul_` for two matrices, and for a matrix and a vector
 !
 ! @note
 ! The contracted extents `SIZE(a1, RANK(a1))` and `SIZE(a2, 1)` should
@@ -844,11 +848,11 @@ END INTERFACE Matmul
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contracts a rank-2 array with a rank-3 array into a given array.
+! summary: Contracts a rank-2 array with a rank-3 array without allocation.
 !
 ! Contracts the last index of `a1` with the first index of `a2`.
 ! This gives the same values as `Matmul`, but the result goes into
-! `ans`. The compiler may use temporary memory for the product.
+! `ans`. The routine does not allocate memory.
 !
 ! The caller allocates `ans`. It may be larger than the result.
 ! The routine writes only `ans(1:dim1, 1:dim2, 1:dim3)`.
@@ -935,11 +939,11 @@ END INTERFACE Matmul
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Contracts a rank-2 array with a rank-4 array into a given array.
+! summary: Contracts a rank-2 array with a rank-4 array without allocation.
 !
 ! Contracts the last index of `a1` with the first index of `a2`.
 ! This gives the same values as `Matmul`, but the result goes into
-! `ans`. The compiler may use temporary memory for the product.
+! `ans`. The routine does not allocate memory.
 !
 ! The caller allocates `ans`. It may be larger than the result.
 ! The routine writes only `ans(1:dim1, 1:dim2, 1:dim3, 1:dim4)`.
@@ -1056,7 +1060,7 @@ INTERFACE Matmul_
     !! first vector
     REAL(DFP), INTENT(IN) :: a2(:)
     !! second vector
-    REAL(DFP), INTENT(INOUT) :: ans
+    REAL(DFP), INTENT(OUT) :: ans
     !! dot product of `a1` and `a2`
   END SUBROUTINE matmul_r1_r1_
 END INTERFACE Matmul_
@@ -1242,6 +1246,142 @@ INTERFACE Matmul_
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
     !! extents of the result: `SIZE(a2, 2)`, `SIZE(a2, 3)`, `SIZE(a2, 4)`
   END SUBROUTINE matmul_r1_r4_
+END INTERFACE Matmul_
+
+!----------------------------------------------------------------------------
+!                                                                     Matmul_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Matrix-matrix product without allocation.
+!
+! Multiplies the matrices `a1` and `a2`. It gives the same values as the
+! intrinsic `MATMUL`, but the result goes into `ans`. The routine does
+! not allocate memory.
+!
+! The caller allocates `ans`. It may be larger than the result.
+! The routine writes only `ans(1:nrow, 1:ncol)`.
+! The rest of `ans` keeps its values.
+!
+! @note
+! The extents `SIZE(a1, 2)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller extent and raises no error.
+! @endnote
+!
+! Formula:
+!   $$ ans_{ij} = \sum_{l=1}^{L} a1_{il} a2_{lj} $$
+!
+!   where $L$ is `SIZE(a1, 2)`.
+!
+! Examples
+!
+! - [test 14](|base|Utility/examples/Matmul__test_14.F90)
+!
+! See also: [[Matmul]]
+
+INTERFACE Matmul_
+  MODULE PURE SUBROUTINE matmul_r2_r2_(a1, a2, ans, nrow, ncol)
+    REAL(DFP), INTENT(IN) :: a1(:, :)
+    !! first matrix, its last index is contracted
+    REAL(DFP), INTENT(IN) :: a2(:, :)
+    !! second matrix, its first index is contracted
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! product, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! extents of the result: `SIZE(a1, 1)` and `SIZE(a2, 2)`
+  END SUBROUTINE matmul_r2_r2_
+END INTERFACE Matmul_
+
+!----------------------------------------------------------------------------
+!                                                                     Matmul_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Matrix-vector product without allocation.
+!
+! Multiplies the matrix `a1` with the vector `a2`. It gives the same
+! values as the intrinsic `MATMUL`, but the result goes into `ans`. The
+! routine does not allocate memory.
+!
+! The routine writes only `ans(1:tsize)`.
+! The rest of `ans` keeps its values.
+!
+! @note
+! `SIZE(a1, 2)` and `SIZE(a2)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller size and raises no error.
+! @endnote
+!
+! Formula:
+!   $$ ans_{i} = \sum_{l=1}^{L} a1_{il} a2_{l} $$
+!
+!   where $L$ is `SIZE(a1, 2)`.
+!
+! Examples
+!
+! - [test 14](|base|Utility/examples/Matmul__test_14.F90)
+!
+! See also: [[Matmul]]
+
+INTERFACE Matmul_
+  MODULE PURE SUBROUTINE matmul_r2_r1_(a1, a2, ans, tsize)
+    REAL(DFP), INTENT(IN) :: a1(:, :)
+    !! matrix, its last index is contracted
+    REAL(DFP), INTENT(IN) :: a2(:)
+    !! vector, its only index is contracted
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! product, `SIZE(ans) >= tsize`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written, `SIZE(a1, 1)`
+  END SUBROUTINE matmul_r2_r1_
+END INTERFACE Matmul_
+
+!----------------------------------------------------------------------------
+!                                                                     Matmul_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Vector-matrix product without allocation.
+!
+! Multiplies the vector `a1` with the matrix `a2`. It gives the same
+! values as the intrinsic `MATMUL`, but the result goes into `ans`. The
+! routine does not allocate memory.
+!
+! The routine writes only `ans(1:tsize)`.
+! The rest of `ans` keeps its values.
+!
+! @note
+! `SIZE(a1)` and `SIZE(a2, 1)` should be equal.
+! The routine does not check this. If they differ, it sums over
+! the smaller size and raises no error.
+! @endnote
+!
+! Formula:
+!   $$ ans_{j} = \sum_{l=1}^{L} a1_{l} a2_{lj} $$
+!
+!   where $L$ is `SIZE(a1)`.
+!
+! Examples
+!
+! - [test 14](|base|Utility/examples/Matmul__test_14.F90)
+!
+! See also: [[Matmul]]
+
+INTERFACE Matmul_
+  MODULE PURE SUBROUTINE matmul_r1_r2_(a1, a2, ans, tsize)
+    REAL(DFP), INTENT(IN) :: a1(:)
+    !! vector, summed against the first index of `a2`
+    REAL(DFP), INTENT(IN) :: a2(:, :)
+    !! matrix, summed over its first index
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! product, `SIZE(ans) >= tsize`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written, `SIZE(a2, 2)`
+  END SUBROUTINE matmul_r1_r2_
 END INTERFACE Matmul_
 
 END MODULE MatmulUtility

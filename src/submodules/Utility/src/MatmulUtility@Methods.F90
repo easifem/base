@@ -279,16 +279,16 @@ END PROCEDURE matmul_r2_r3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE matmul_r2_r3_
-INTEGER(I4B) :: ii, tsize
+INTEGER(I4B) :: ii
 
+! set the sizes here too, in case SIZE(a2, 3) is zero
 dim1 = SIZE(a1, 1)
 dim2 = SIZE(a2, 2)
 dim3 = SIZE(a2, 3)
-! sum over the indices that exist in both a1 and a2
-tsize = MIN(SIZE(a1, 2), SIZE(a2, 1))
 
 DO ii = 1, dim3
-  ans(1:dim1, 1:dim2, ii) = MATMUL(a1(:, 1:tsize), a2(1:tsize, :, ii))
+  CALL Matmul_(a1=a1, a2=a2(:, :, ii), ans=ans(:, :, ii), nrow=dim1, &
+               ncol=dim2)
 END DO
 END PROCEDURE matmul_r2_r3_
 
@@ -379,13 +379,8 @@ END PROCEDURE matmul_r1_r3_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE matmul_r1_r4
-INTEGER(I4B) :: ii
-! start from zero, so that an empty a1 gives zero; sum over the
-! indices that exist in both a1 and a2
-ans = 0.0_DFP
-DO ii = 1, MIN(SIZE(a1), SIZE(a2, 1))
-  ans = ans + a1(ii) * a2(ii, :, :, :)
-END DO
+INTEGER(I4B) :: dim1, dim2, dim3
+CALL Matmul_(a1=a1, a2=a2, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
 END PROCEDURE matmul_r1_r4
 
 !----------------------------------------------------------------------------
@@ -414,5 +409,68 @@ DO ll = 1, dim3
 END DO
 
 END PROCEDURE matmul_r1_r4_
+
+!----------------------------------------------------------------------------
+!                                                                    Matmul_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE matmul_r2_r2_
+INTEGER(I4B) :: ii, jj, kk, tsize
+
+nrow = SIZE(a1, 1)
+ncol = SIZE(a2, 2)
+! sum over the indices that exist in both a1 and a2
+tsize = MIN(SIZE(a1, 2), SIZE(a2, 1))
+
+ans(1:nrow, 1:ncol) = 0.0_DFP
+
+DO jj = 1, ncol
+  DO kk = 1, tsize
+    DO ii = 1, nrow
+      ans(ii, jj) = ans(ii, jj) + a1(ii, kk) * a2(kk, jj)
+    END DO
+  END DO
+END DO
+END PROCEDURE matmul_r2_r2_
+
+!----------------------------------------------------------------------------
+!                                                                    Matmul_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE matmul_r2_r1_
+INTEGER(I4B) :: ii, kk, n
+
+tsize = SIZE(a1, 1)
+! sum over the indices that exist in both a1 and a2
+n = MIN(SIZE(a1, 2), SIZE(a2))
+
+ans(1:tsize) = 0.0_DFP
+
+DO kk = 1, n
+  DO ii = 1, tsize
+    ans(ii) = ans(ii) + a1(ii, kk) * a2(kk)
+  END DO
+END DO
+END PROCEDURE matmul_r2_r1_
+
+!----------------------------------------------------------------------------
+!                                                                    Matmul_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE matmul_r1_r2_
+INTEGER(I4B) :: jj, kk, n
+
+tsize = SIZE(a2, 2)
+! sum over the indices that exist in both a1 and a2
+n = MIN(SIZE(a1), SIZE(a2, 1))
+
+ans(1:tsize) = 0.0_DFP
+
+DO jj = 1, tsize
+  DO kk = 1, n
+    ans(jj) = ans(jj) + a1(kk) * a2(kk, jj)
+  END DO
+END DO
+END PROCEDURE matmul_r1_r2_
 
 END SUBMODULE Methods

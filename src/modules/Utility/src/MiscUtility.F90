@@ -353,11 +353,14 @@ END INTERFACE
 !
 ! Returns the integer `I` as a string.
 !
-! The digits start at the left. The result has length 15 and trailing
+! The digits start at the left. The result has length 20 and trailing
 ! blanks. Use `TRIM(Int2Str(I))` to remove them.
 !
+! Changes:
+!   - 2026-12-12: the length is 20, it was 15. So all 64-bit integers fit
+!
 ! Returns:
-!   ans : CHARACTER(LEN=15) - the digits of `I`, left adjusted
+!   ans : CHARACTER(LEN=20) - the digits of `I`, left adjusted
 !
 ! Examples
 !
@@ -369,7 +372,7 @@ INTERFACE
   MODULE PURE FUNCTION Int2Str(I) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: I
     !! the integer
-    CHARACTER(LEN=15) :: ans
+    CHARACTER(LEN=20) :: ans
     !! the digits of `I`, left adjusted
   END FUNCTION Int2Str
 END INTERFACE
@@ -384,14 +387,22 @@ END INTERFACE
 !
 ! Returns the real number `I` as a string.
 !
-! The argument can be a single or a double precision real.
-! The function writes it with the format `G17.7`, starting at the left.
-! This gives 7 significant digits, for example `1.5` gives `"1.500000"`.
+! The argument can be a single or a double precision real. The result
+! starts at the left.
+!
+! - A single precision real has 7 significant digits, format `G17.7`.
+!   For example, `1.5` gives `"1.500000"`.
+! - A double precision real has 12 significant digits, format
+!   `G20.12E3`. For example, `1.5` gives `"1.50000000000"`.
 !
 ! Very large or very small values have an exponent.
 !
 ! The result has length 20 and trailing blanks. Use `TRIM(Real2Str(I))`
 ! to remove them.
+!
+! Changes:
+!   - 2026-12-12: double precision reals have 12 digits instead of 7, and
+!     exponents of three digits have the letter E
 !
 ! Returns:
 !   ans : CHARACTER(LEN=20) - `I` written as text, left adjusted
@@ -399,6 +410,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/Real2Str_test_1.F90)
+! - [test 2](|base|Utility/examples/Real2Str_test_2.F90)
+!   digits and exponent of double precision reals
 !
 ! See also: [[Int2Str]]
 
@@ -433,8 +446,8 @@ END INTERFACE Real2Str
 ! `INTEGER(I4B)`. If `n <= 0`, the result is empty.
 !
 ! @note
-! For `n > 16`, the function builds the terms in doubling blocks. For
-! reals, the last digits can then differ slightly from
+! For reals and `n > 16`, the function builds the terms in doubling
+! blocks. The last digits can then differ slightly from
 ! `first + (k - 1) * increment`.
 ! @endnote
 !
@@ -541,6 +554,10 @@ END INTERFACE OuterDiff
 ! If the largest value occurs more than once, the function returns the
 ! first index. For an empty vector, it returns 0.
 !
+! Changes:
+!   - 2026-12-12: the dummy argument is `arr` for integers too, it was
+!     `iarr`
+!
 ! Returns:
 !   ans : INTEGER(I4B) - index of the largest entry
 !
@@ -551,6 +568,8 @@ END INTERFACE OuterDiff
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/IMAXLOC_test_1.F90)
+! - [test 2](|base|Utility/examples/IMAXLOC_test_2.F90)
+!   with the keyword `arr`
 !
 ! See also: [[IMINLOC]]
 
@@ -562,8 +581,8 @@ INTERFACE IMAXLOC
     !! index of the largest entry
   END FUNCTION IMAXLOC_R
 
-  MODULE PURE FUNCTION IMAXLOC_I(iarr) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: iarr(:)
+  MODULE PURE FUNCTION IMAXLOC_I(arr) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: arr(:)
     !! the vector
     INTEGER(I4B) :: ans
     !! index of the largest entry
@@ -587,6 +606,10 @@ END INTERFACE IMAXLOC
 ! If the smallest value occurs more than once, the function returns the
 ! first index. For an empty vector, it returns 0.
 !
+! Changes:
+!   - 2026-12-12: the dummy argument is `arr` for integers too, it was
+!     `iarr`
+!
 ! Returns:
 !   ans : INTEGER(I4B) - index of the smallest entry
 !
@@ -609,8 +632,8 @@ INTERFACE IMINLOC
     !! index of the smallest entry
   END FUNCTION IMINLOC_R
 
-  MODULE PURE FUNCTION IMINLOC_I(iarr) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: iarr(:)
+  MODULE PURE FUNCTION IMINLOC_I(arr) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: arr(:)
     !! the vector
     INTEGER(I4B) :: ans
     !! index of the smallest entry

@@ -79,15 +79,15 @@ PUBLIC :: INV
 ! - [test 5](|base|Utility/examples/Det_test_5.F90)
 !   sizes above 5
 !
-! See also: [[InvUtility:Inv_2D]]
+! See also: [[InvUtility:obj_Inv1]]
 
 INTERFACE DET
-  MODULE PURE FUNCTION det_2D(A) RESULT(Ans)
+  MODULE PURE FUNCTION obj_Det1(A) RESULT(Ans)
     REAL(DFP), INTENT(IN) :: A(:, :)
     !! square matrix, `SIZE(A, 1) = SIZE(A, 2)`
     REAL(DFP) :: Ans
     !! determinant of `A`
-  END FUNCTION det_2D
+  END FUNCTION obj_Det1
 END INTERFACE DET
 
 !----------------------------------------------------------------------------
@@ -125,16 +125,16 @@ END INTERFACE DET
 ! - [test 4](|base|Utility/examples/Det_test_4.F90)
 !   batches of 3 x 3 and 4 x 4 matrices
 !
-! See also: [[InvUtility:det_2D]]
+! See also: [[InvUtility:obj_Det1]]
 
 INTERFACE DET
-  MODULE PURE FUNCTION det_3D(A) RESULT(Ans)
+  MODULE PURE FUNCTION obj_Det2(A) RESULT(Ans)
     REAL(DFP), INTENT(IN) :: A(:, :, :)
     !! batch of square matrices, `SIZE(A, 1) = SIZE(A, 2)`
     !! the last index is the batch index
     REAL(DFP), ALLOCATABLE :: Ans(:)
     !! determinants, `SIZE(Ans) = SIZE(A, 3)`
-  END FUNCTION det_3D
+  END FUNCTION obj_Det2
 END INTERFACE DET
 
 !----------------------------------------------------------------------------
@@ -200,15 +200,15 @@ END INTERFACE DET
 ! - [test 6](|base|Utility/examples/Inv_test_6.F90)
 !   `invA` larger than `A`
 !
-! See also: [[InvUtility:det_2D]]
+! See also: [[InvUtility:obj_Det1]]
 
 INTERFACE INV
-  MODULE PURE SUBROUTINE Inv_2D(invA, A)
+  MODULE PURE SUBROUTINE obj_Inv1(invA, A)
     REAL(DFP), INTENT(INOUT) :: invA(:, :)
     !! inverse of `A`, at least as large as `A`
     REAL(DFP), INTENT(IN) :: A(:, :)
     !! square matrix, `SIZE(A, 1) = SIZE(A, 2)`
-  END SUBROUTINE Inv_2D
+  END SUBROUTINE obj_Inv1
 END INTERFACE INV
 
 !----------------------------------------------------------------------------
@@ -239,16 +239,16 @@ END INTERFACE INV
 ! - [test 3](|base|Utility/examples/Inv_test_3.F90)
 !   batch of 3 x 3 matrices
 !
-! See also: [[InvUtility:Inv_2D]]
+! See also: [[InvUtility:obj_Inv1]]
 
 INTERFACE INV
-  MODULE PURE SUBROUTINE Inv_3D(invA, A)
+  MODULE PURE SUBROUTINE obj_Inv2(invA, A)
     REAL(DFP), INTENT(INOUT) :: invA(:, :, :)
     !! inverses, at least as large as `A`
     REAL(DFP), INTENT(IN) :: A(:, :, :)
     !! batch of square matrices, `SIZE(A, 1) = SIZE(A, 2)`
     !! the last index is the batch index
-  END SUBROUTINE Inv_3D
+  END SUBROUTINE obj_Inv2
 END INTERFACE INV
 
 END MODULE InvUtility

@@ -29,10 +29,10 @@ CALL OK(ALL(b .EQ. [10_I4B, 1_I4B, 3_I4B, 4_I4B, 6_I4B, 20_I4B]), &
         "partitioned b(2:5)")
 CALL OK(b(1) .EQ. 10_I4B .AND. b(6) .EQ. 20_I4B, "outside is untouched")
 
-! equal values, the pivot ends at the right end
+! equal values, the pivot ends near the middle
 c = [3_I4B, 3_I4B, 3_I4B, 3_I4B, 99_I4B]
 CALL Partition(c, 1_I4B, 4_I4B, ip)
-CALL OK(ip .EQ. 4_I4B, "equal values")
+CALL OK(ip .EQ. 3_I4B, "equal values")
 CALL OK(ALL(c(1:4) .EQ. 3_I4B) .AND. c(5) .EQ. 99_I4B, "values kept")
 
 ! a single entry
