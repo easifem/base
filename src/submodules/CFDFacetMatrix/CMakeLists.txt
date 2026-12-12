@@ -1,0 +1,33 @@
+# This program is a part of EASIFEM library
+# Copyright (C) 2020-2021  Vikas Sharma, Ph.D
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https: //www.gnu.org/licenses/>
+#
+
+SET(src_path "${CMAKE_CURRENT_LIST_DIR}/src/")
+TARGET_SOURCES(
+  ${PROJECT_NAME} PRIVATE
+  ${src_path}/CFDFacetMatrix_Method@CFDFacetMatrix1Methods.F90
+  ${src_path}/CFDFacetMatrix_Method@CFDFacetMatrix2Methods.F90
+  ${src_path}/CFDFacetMatrix_Method@CFDFacetMatrix3Methods.F90
+  ${src_path}/CFDFacetMatrix_Method@CFDFacetMatrix4Methods.F90
+  ${src_path}/CFDFacetMatrix_Method@CFDFacetMatrix5Methods.F90
+  ${src_path}/CFDFacetMatrix_Method@CFDFacetMatrix11Methods.F90
+  ${src_path}/CFDFacetMatrix_Method@CFDFacetMatrix12Methods.F90
+  ${src_path}/CFDFacetMatrix_Method@CFDFacetMatrix13Methods.F90
+  ${src_path}/CFDFacetMatrix_Method@CFDFacetMatrix14Methods.F90
+  ${src_path}/CFDFacetMatrix_Method@CFDFacetMatrix15Methods.F90
+  ${src_path}/CFDFacetMatrix_Method@CFDFacetMatrix21Methods.F90
+  ${src_path}/CFDFacetMatrix_Method@CFDFacetMatrix22Methods.F90
+)

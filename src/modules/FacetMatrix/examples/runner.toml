@@ -1,3 +1,0 @@
-BuildType = "Debug"
-BuildDir = "/tmp/easifemBase/FacetMatrix/"
-TargetLibs = ["easifemBase"]

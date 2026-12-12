@@ -56,7 +56,7 @@ src_dir: src/modules/Utility/src/
          src/modules/ElasticNitscheMatrix/src/
          src/modules/DiffusionMatrix/src/
          src/modules/ForceVector/src/
-         src/modules/FacetMatrix/src/
+         src/modules/CFDFacetMatrix/src/
          src/modules/STForceVector/src/
 media_dir: docs/media
 page_dir: docs/pages
