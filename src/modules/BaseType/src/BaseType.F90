@@ -887,11 +887,13 @@ TYPE :: DOF_
   !! Storage format, default `FMT_NODES`.
   !! The other value is `FMT_DOF`.
   INTEGER(I4B) :: mapRow = 0
-  !! Reserved, default 0. No method of base sets it.
-  !! Use `SIZE(map, 1) - 1` for the number of physical variables.
+  !! Number of rows of `map`, default 0.
+  !! It is the number of physical variables plus one.
+  !! `Initiate` sets it and `Deallocate` resets it to 0.
   INTEGER(I4B) :: valMapSize = 0
-  !! Reserved, default 0. No method of base sets it.
-  !! Use `SIZE(valMap)` for the size of `valMap`.
+  !! Size of `valMap`, default 0.
+  !! It is the total number of degrees of freedom plus one.
+  !! `Initiate` sets it and `Deallocate` resets it to 0.
   INTEGER(I4B), ALLOCATABLE :: map(:, :)
   !! Information about the degrees of freedom, with 6 columns.
   !!- Column 1 is the ASCII code of the name of the physical variable.
