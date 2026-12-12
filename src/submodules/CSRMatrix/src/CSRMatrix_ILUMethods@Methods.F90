@@ -128,7 +128,9 @@ CALL csrMat_getILUT1(obj=obj, ALU=ALU, JLU=JLU, JU=JU, lfil=lfil, &
   & droptol=droptol)
 s = SHAPE(obj)
 DO ii = 1, s(1)
-  IF (ALU(ii) .APPROXEQ.0.0_DFP) CYCLE
+  ! ALU(ii) holds the inverse pivot; skip only an exact zero, because
+  ! .APPROXEQ. treats the inverse of a large pivot as zero
+  IF (ALU(ii) .EQ. 0.0_DFP) CYCLE
   ALU(ii) = 1.0 / ALU(ii)
 END DO
 nnz = JLU(s(1) + 1)
@@ -228,7 +230,9 @@ CALL csrMat_getILUTP1(obj, ALU, JLU, JU, lfil, droptol, permtol, mbloc, &
   & IPERM)
 s = SHAPE(obj)
 DO ii = 1, s(1)
-  IF (ALU(ii) .APPROXEQ.0.0_DFP) CYCLE
+  ! ALU(ii) holds the inverse pivot; skip only an exact zero, because
+  ! .APPROXEQ. treats the inverse of a large pivot as zero
+  IF (ALU(ii) .EQ. 0.0_DFP) CYCLE
   ALU(ii) = 1.0 / ALU(ii)
 END DO
 nnz = JLU(s(1) + 1)
@@ -308,7 +312,9 @@ INTEGER(I4B) :: s(2), ii, nnz
 CALL csrMat_getILUD1(obj, ALU, JLU, JU, alpha, droptol)
 s = SHAPE(obj)
 DO ii = 1, s(1)
-  IF (ALU(ii) .APPROXEQ.0.0_DFP) CYCLE
+  ! ALU(ii) holds the inverse pivot; skip only an exact zero, because
+  ! .APPROXEQ. treats the inverse of a large pivot as zero
+  IF (ALU(ii) .EQ. 0.0_DFP) CYCLE
   ALU(ii) = 1.0 / ALU(ii)
 END DO
 nnz = JLU(s(1) + 1)
@@ -392,7 +398,9 @@ CALL csrMat_getILUDP1(obj, ALU, JLU, JU, alpha, droptol, permtol, mbloc, &
   & IPERM)
 s = SHAPE(obj)
 DO ii = 1, s(1)
-  IF (ALU(ii) .APPROXEQ.0.0_DFP) CYCLE
+  ! ALU(ii) holds the inverse pivot; skip only an exact zero, because
+  ! .APPROXEQ. treats the inverse of a large pivot as zero
+  IF (ALU(ii) .EQ. 0.0_DFP) CYCLE
   ALU(ii) = 1.0 / ALU(ii)
 END DO
 nnz = JLU(s(1) + 1)
@@ -487,7 +495,9 @@ INTEGER(I4B) :: s(2), ii, nnz
 CALL csrMat_getILUK1(obj, ALU, JLU, JU, lfil, LEVS)
 s = SHAPE(obj)
 DO ii = 1, s(1)
-  IF (ALU(ii) .APPROXEQ.0.0_DFP) CYCLE
+  ! ALU(ii) holds the inverse pivot; skip only an exact zero, because
+  ! .APPROXEQ. treats the inverse of a large pivot as zero
+  IF (ALU(ii) .EQ. 0.0_DFP) CYCLE
   ALU(ii) = 1.0 / ALU(ii)
 END DO
 nnz = JLU(s(1) + 1)

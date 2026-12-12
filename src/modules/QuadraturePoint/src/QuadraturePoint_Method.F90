@@ -283,6 +283,13 @@ END INTERFACE Initiate
 ! Examples
 !
 ! - [test 4](|base|QuadraturePoint/examples/Initiate_test_4.F90)
+! - [test 7](|base|QuadraturePoint/examples/Initiate_test_7.F90)
+!
+! An unknown `quadratureType` prints an error and leaves `obj` empty.
+!
+! Changes:
+!   - 2026-12-12: An unknown `quadratureType` leaves `obj` empty.
+!     Before, the id `-1` was passed on (easifem/base#361).
 !
 ! See also: [[obj_Initiate5]], [[QuadraturePointNameToId]]
 
@@ -325,6 +332,13 @@ END INTERFACE Initiate
 ! Examples
 !
 ! - [test 4](|base|QuadraturePoint/examples/Initiate_test_4.F90)
+! - [test 7](|base|QuadraturePoint/examples/Initiate_test_7.F90)
+!
+! An unknown `quadratureType` prints an error and leaves `obj` empty.
+!
+! Changes:
+!   - 2026-12-12: An unknown `quadratureType` leaves `obj` empty.
+!     Before, the id `-1` was passed on (easifem/base#361).
 !
 ! See also: [[obj_Initiate3]], [[QuadraturePointNameToId]]
 
