@@ -1,12 +1,11 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-10-18
-! summary: OTimesTilda of two matrices
+! summary: OTimesTilda_ of two matrices
 
 PROGRAM main
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT
-USE ProductUtility, ONLY: OTimesTilda
 USE ProductUtility, ONLY: OTimesTilda_
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
@@ -23,7 +22,7 @@ b = RESHAPE([1.0_DFP, 4.0_DFP, 2.0_DFP, 5.0_DFP, 3.0_DFP, 6.0_DFP], &
 
 ! ans is larger than needed
 ans = 1.0_DFP
-CALL OTimesTilda(a=a, b=b, ans=ans, nrow=nrow, ncol=ncol, &
+CALL OTimesTilda_(a=a, b=b, ans=ans, nrow=nrow, ncol=ncol, &
                  anscoeff=0.0_DFP, scale=1.0_DFP)
 
 CALL OK(nrow .EQ. 4_I4B, "nrow = SIZE(a, 1) * SIZE(b, 1)")
@@ -53,7 +52,7 @@ CALL OK(ABS(ans(4, 6) - 24.0_DFP) .LT. tol, "ans(4,6) = a(2,2) * b(2,3)")
 CALL OK(ALL(ABS(ans(5, :) - 1.0_DFP) .LT. tol) .AND. &
         ALL(ABS(ans(:, 7) - 1.0_DFP) .LT. tol), "rest of ans unchanged")
 
-! ans = 1 * ans + 2 * (a kron b), called through the alias OTimesTilda_
+! ans = 1 * ans + 2 * (a kron b)
 CALL OTimesTilda_(a=a, b=b, ans=ans, nrow=nrow, ncol=ncol, &
                   anscoeff=1.0_DFP, scale=2.0_DFP)
 CALL OK(ABS(ans(4, 6) - 72.0_DFP) .LT. tol, "anscoeff and scale")

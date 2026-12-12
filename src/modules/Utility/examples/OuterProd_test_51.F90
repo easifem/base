@@ -4,7 +4,8 @@
 !
 ! Description:
 !   Regression test for bug M-39 in bug-reports/Utility_bug_report.md.
-!   In OuterProd_r2r2_ and OuterProd_r1r1r2_, dim1 to dim3 were set only
+!   In OuterProd_7 and OuterProd_9 (then named OuterProd_r2r2_ and
+!   OuterProd_r1r1r2_), dim1 to dim3 were set only
 !   inside the loop over the columns of the last operand, so they were
 !   undefined when it had no columns.
 

@@ -24,10 +24,10 @@ IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                               OTimesTilda
+!                                                              OTimesTilda_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OTimesTilda1
+MODULE PROCEDURE OTimesTilda_1
 INTEGER(I4B) :: sa(2), sb(2)
 INTEGER(I4B) :: ii, jj, pp, qq
 
@@ -52,13 +52,13 @@ DO jj = 1, sa(2)
   END DO
 END DO
 
-END PROCEDURE OTimesTilda1
+END PROCEDURE OTimesTilda_1
 
 !----------------------------------------------------------------------------
-!                                                                OTimesTilda
+!                                                               OTimesTilda_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OTimesTilda2
+MODULE PROCEDURE OTimesTilda_2
 INTEGER(I4B) :: sa, sb
 INTEGER(I4B) :: ii, jj
 
@@ -77,13 +77,13 @@ DO ii = 1, sa
   END DO
 END DO
 
-END PROCEDURE OTimesTilda2
+END PROCEDURE OTimesTilda_2
 
 !----------------------------------------------------------------------------
-!                                                               OTimesTilda
+!                                                              OTimesTilda_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OTimesTilda3
+MODULE PROCEDURE OTimesTilda_3
 INTEGER(I4B) :: sa(2), sb(2)
 INTEGER(I4B) :: ii, jj, pp, qq
 
@@ -110,33 +110,33 @@ DO jj = 1, sa(2)
   END DO
 END DO
 
-END PROCEDURE OTimesTilda3
+END PROCEDURE OTimesTilda_3
 
 !----------------------------------------------------------------------------
 !                                                                 VectorProd
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE vectorProduct_1
+MODULE PROCEDURE VectorProduct1
 c(1) = a(2) * b(3) - a(3) * b(2)
 c(2) = a(3) * b(1) - a(1) * b(3)
 c(3) = a(1) * b(2) - a(2) * b(1)
-END PROCEDURE vectorProduct_1
+END PROCEDURE VectorProduct1
 
 !----------------------------------------------------------------------------
 !                                                                 VectorProd
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE vectorProduct_2
+MODULE PROCEDURE VectorProduct2
 c(1) = a(2) * b(3) - a(3) * b(2)
 c(2) = a(3) * b(1) - a(1) * b(3)
 c(3) = a(1) * b(2) - a(2) * b(1)
-END PROCEDURE vectorProduct_2
+END PROCEDURE VectorProduct2
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1
+MODULE PROCEDURE OuterProd1
 INTEGER(I4B) :: ii, jj
 
 DO jj = 1, SIZE(b)
@@ -144,13 +144,13 @@ DO jj = 1, SIZE(b)
     ans(ii, jj) = a(ii) * b(jj)
   END DO
 END DO
-END PROCEDURE OuterProd_r1r1
+END PROCEDURE OuterProd1
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1_
+MODULE PROCEDURE OuterProd_1
 INTEGER(I4B) :: ii, jj
 
 nrow = SIZE(a)
@@ -164,13 +164,13 @@ DO jj = 1, ncol
     ans(ii, jj) = anscoeff * ans(ii, jj) + scale * a(ii) * b(jj)
   END DO
 END DO
-END PROCEDURE OuterProd_r1r1_
+END PROCEDURE OuterProd_1
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE SafeOuterProd_r1r1_
+MODULE PROCEDURE OuterProd_2
 INTEGER(I4B) :: ii, jj
 
 nrow = sizeA
@@ -184,13 +184,13 @@ DO jj = 1, sizeB
     ans(ii, jj) = anscoeff * ans(ii, jj) + scale * a(ii) * b(jj)
   END DO
 END DO
-END PROCEDURE SafeOuterProd_r1r1_
+END PROCEDURE OuterProd_2
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE SafeOuterProd_r1r1b_
+MODULE PROCEDURE OuterProd_3
 INTEGER(I4B) :: ii, jj
 
 nrow = rowA
@@ -204,13 +204,13 @@ DO jj = 1, rowB
     ans(ii, jj) = anscoeff * ans(ii, jj) + scale * a(ii, iColA) * b(jj, iColB)
   END DO
 END DO
-END PROCEDURE SafeOuterProd_r1r1b_
+END PROCEDURE OuterProd_3
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1s_
+MODULE PROCEDURE OuterProd_4
 INTEGER(I4B) :: ii, jj
 REAL(DFP) :: s
 
@@ -235,13 +235,13 @@ END IF
 CALL OuterProd_(a=a, b=b, ans=ans, anscoeff=anscoeff, scale=scale, &
                 nrow=nrow, ncol=ncol)
 
-END PROCEDURE OuterProd_r1r1s_
+END PROCEDURE OuterProd_4
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1s
+MODULE PROCEDURE OuterProd2
 INTEGER(I4B) :: ii, jj
 
 IF (sym) THEN
@@ -258,24 +258,24 @@ DO jj = 1, SIZE(b)
     ans(ii, jj) = a(ii) * b(jj)
   END DO
 END DO
-END PROCEDURE OuterProd_r1r1s
+END PROCEDURE OuterProd2
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r2
+MODULE PROCEDURE OuterProd3
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b, 2)
   ans(:, :, ii) = OuterProd(a, b(:, ii))
 END DO
-END PROCEDURE OuterProd_r1r2
+END PROCEDURE OuterProd3
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r2_
+MODULE PROCEDURE OuterProd_5
 INTEGER(I4B) :: ii
 dim1 = SIZE(a)
 dim2 = SIZE(b, 1)
@@ -285,57 +285,57 @@ DO ii = 1, dim3
                   anscoeff=anscoeff, scale=scale, &
                   nrow=dim1, ncol=dim2)
 END DO
-END PROCEDURE OuterProd_r1r2_
+END PROCEDURE OuterProd_5
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r3
+MODULE PROCEDURE OuterProd4
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b, 3)
   ans(:, :, :, ii) = OuterProd(a, b(:, :, ii))
 END DO
-END PROCEDURE OuterProd_r1r3
+END PROCEDURE OuterProd4
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r4
+MODULE PROCEDURE OuterProd5
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b, 4)
   ans(:, :, :, :, ii) = OuterProd(a, b(:, :, :, ii))
 END DO
-END PROCEDURE OuterProd_r1r4
+END PROCEDURE OuterProd5
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r5
+MODULE PROCEDURE OuterProd6
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b, 5)
   ans(:, :, :, :, :, ii) = OuterProd(a, b(:, :, :, :, ii))
 END DO
-END PROCEDURE OuterProd_r1r5
+END PROCEDURE OuterProd6
 
 !--------------------------------------------------------------------
 !
 !--------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r1
+MODULE PROCEDURE OuterProd7
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b, 1)
   ans(:, :, ii) = a * b(ii)
 END DO
-END PROCEDURE OuterProd_r2r1
+END PROCEDURE OuterProd7
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r1_
+MODULE PROCEDURE OuterProd_6
 INTEGER(I4B) :: ii
 dim1 = SIZE(a, 1)
 dim2 = SIZE(a, 2)
@@ -348,24 +348,24 @@ DO ii = 1, dim3
   ans(1:dim1, 1:dim2, ii) = anscoeff * ans(1:dim1, 1:dim2, ii) + &
                             scale * a(1:dim1, 1:dim2) * b(ii)
 END DO
-END PROCEDURE OuterProd_r2r1_
+END PROCEDURE OuterProd_6
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r2
+MODULE PROCEDURE OuterProd8
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b, 2)
   ans(:, :, :, ii) = OuterProd(a, b(:, ii))
 END DO
-END PROCEDURE OuterProd_r2r2
+END PROCEDURE OuterProd8
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r2_
+MODULE PROCEDURE OuterProd_7
 INTEGER(I4B) :: ii
 
 dim1 = SIZE(a, 1)
@@ -378,110 +378,110 @@ DO ii = 1, dim4
     a=a, b=b(:, ii), ans=ans(:, :, :, ii), anscoeff=anscoeff, &
     scale=scale, dim1=dim1, dim2=dim2, dim3=dim3)
 END DO
-END PROCEDURE OuterProd_r2r2_
+END PROCEDURE OuterProd_7
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r3
+MODULE PROCEDURE OuterProd9
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b, 3)
   ans(:, :, :, :, ii) = OuterProd(a, b(:, :, ii))
 END DO
-END PROCEDURE OuterProd_r2r3
+END PROCEDURE OuterProd9
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r4
+MODULE PROCEDURE OuterProd10
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b, 4)
   ans(:, :, :, :, :, ii) = OuterProd(a, b(:, :, :, ii))
 END DO
-END PROCEDURE OuterProd_r2r4
+END PROCEDURE OuterProd10
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r3r1
+MODULE PROCEDURE OuterProd11
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b, 1)
   ans(:, :, :, ii) = a(:, :, :) * b(ii)
 END DO
-END PROCEDURE OuterProd_r3r1
+END PROCEDURE OuterProd11
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r3r2
+MODULE PROCEDURE OuterProd12
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b, 2)
   ans(:, :, :, :, ii) = OuterProd(a, b(:, ii))
 END DO
-END PROCEDURE OuterProd_r3r2
+END PROCEDURE OuterProd12
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r3r3
+MODULE PROCEDURE OuterProd13
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b, 3)
   ans(:, :, :, :, :, ii) = OuterProd(a, b(:, :, ii))
 END DO
-END PROCEDURE OuterProd_r3r3
+END PROCEDURE OuterProd13
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r4r1
+MODULE PROCEDURE OuterProd14
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b, 1)
   ans(:, :, :, :, ii) = a * b(ii)
 END DO
-END PROCEDURE OuterProd_r4r1
+END PROCEDURE OuterProd14
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r4r2
+MODULE PROCEDURE OuterProd15
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b, 2)
   ans(:, :, :, :, :, ii) = OuterProd(a, b(:, ii))
 END DO
-END PROCEDURE OuterProd_r4r2
+END PROCEDURE OuterProd15
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r5r1
+MODULE PROCEDURE OuterProd16
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(b)
   ans(:, :, :, :, :, ii) = a * b(ii)
 END DO
-END PROCEDURE OuterProd_r5r1
+END PROCEDURE OuterProd16
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1r1
+MODULE PROCEDURE OuterProd17
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r1r1r1
+END PROCEDURE OuterProd17
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
 ! ans(i, j, k) = anscoeff * ans + scale * (a(i) * b(j)) * c(k))
-MODULE PROCEDURE OuterProd_r1r1r1_
+MODULE PROCEDURE OuterProd_8
 REAL(DFP) :: scale0
 INTEGER(I4B) :: kk
 
@@ -494,21 +494,21 @@ DO kk = 1, dim3
   CALL OuterProd_(a=a, b=b, ans=ans(:, :, kk), nrow=dim1, ncol=dim2, &
                   anscoeff=anscoeff, scale=scale0)
 END DO
-END PROCEDURE OuterProd_r1r1r1_
+END PROCEDURE OuterProd_8
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1r2
+MODULE PROCEDURE OuterProd18
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r1r1r2
+END PROCEDURE OuterProd18
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1r2_
+MODULE PROCEDURE OuterProd_9
 INTEGER(I4B) :: ii
 
 dim1 = SIZE(a)
@@ -521,86 +521,86 @@ DO ii = 1, dim4
                   dim1=dim1, dim2=dim2, dim3=dim3, anscoeff=anscoeff, &
                   scale=scale)
 END DO
-END PROCEDURE OuterProd_r1r1r2_
+END PROCEDURE OuterProd_9
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1r3
+MODULE PROCEDURE OuterProd19
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r1r1r3
+END PROCEDURE OuterProd19
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1r4
+MODULE PROCEDURE OuterProd20
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r1r1r4
+END PROCEDURE OuterProd20
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r2r1
+MODULE PROCEDURE OuterProd21
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r1r2r1
+END PROCEDURE OuterProd21
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r2r2
+MODULE PROCEDURE OuterProd22
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r1r2r2
+END PROCEDURE OuterProd22
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r2r3
+MODULE PROCEDURE OuterProd23
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r1r2r3
+END PROCEDURE OuterProd23
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r3r1
+MODULE PROCEDURE OuterProd24
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r1r3r1
+END PROCEDURE OuterProd24
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r3r2
+MODULE PROCEDURE OuterProd25
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r1r3r2
+END PROCEDURE OuterProd25
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r4r1
+MODULE PROCEDURE OuterProd26
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r1r4r1
+END PROCEDURE OuterProd26
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r1r1
+MODULE PROCEDURE OuterProd27
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r2r1r1
+END PROCEDURE OuterProd27
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
 ! ans = OuterProd(OuterProd(a, b), c)
-MODULE PROCEDURE OuterProd_r2r1r1_
+MODULE PROCEDURE OuterProd_10
 REAL(DFP) :: scale0
 INTEGER(I4B) :: kk
 
@@ -614,190 +614,190 @@ DO kk = 1, dim4
   CALL OuterProd_(a=a, b=b, ans=ans(:, :, :, kk), dim1=dim1, dim2=dim2, &
                   dim3=dim3, anscoeff=anscoeff, scale=scale0)
 END DO
-END PROCEDURE OuterProd_r2r1r1_
+END PROCEDURE OuterProd_10
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r1r2
+MODULE PROCEDURE OuterProd28
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r2r1r2
+END PROCEDURE OuterProd28
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r1r3
+MODULE PROCEDURE OuterProd29
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r2r1r3
+END PROCEDURE OuterProd29
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r2r1
+MODULE PROCEDURE OuterProd30
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r2r2r1
+END PROCEDURE OuterProd30
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r2r2
+MODULE PROCEDURE OuterProd31
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r2r2r2
+END PROCEDURE OuterProd31
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r3r1r1
+MODULE PROCEDURE OuterProd32
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r3r1r1
+END PROCEDURE OuterProd32
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r3r1r2
+MODULE PROCEDURE OuterProd33
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r3r1r2
+END PROCEDURE OuterProd33
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r3r2r1
+MODULE PROCEDURE OuterProd34
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r3r2r1
+END PROCEDURE OuterProd34
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r4r1r1
+MODULE PROCEDURE OuterProd35
 ans = OuterProd(OuterProd(a, b), c)
-END PROCEDURE OuterProd_r4r1r1
+END PROCEDURE OuterProd35
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1r1r1
+MODULE PROCEDURE OuterProd36
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r1r1r1r1
+END PROCEDURE OuterProd36
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1r1r2
+MODULE PROCEDURE OuterProd37
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r1r1r1r2
+END PROCEDURE OuterProd37
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1r1r3
+MODULE PROCEDURE OuterProd38
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r1r1r1r3
+END PROCEDURE OuterProd38
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1r2r1
+MODULE PROCEDURE OuterProd39
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r1r1r2r1
+END PROCEDURE OuterProd39
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1r2r2
+MODULE PROCEDURE OuterProd40
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r1r1r2r2
+END PROCEDURE OuterProd40
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r1r3r1
+MODULE PROCEDURE OuterProd41
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r1r1r3r1
+END PROCEDURE OuterProd41
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r2r1r1
+MODULE PROCEDURE OuterProd42
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r1r2r1r1
+END PROCEDURE OuterProd42
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r2r1r2
+MODULE PROCEDURE OuterProd43
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r1r2r1r2
+END PROCEDURE OuterProd43
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r2r2r1
+MODULE PROCEDURE OuterProd44
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r1r2r2r1
+END PROCEDURE OuterProd44
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r1r3r1r1
+MODULE PROCEDURE OuterProd45
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r1r3r1r1
+END PROCEDURE OuterProd45
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r1r1r1
+MODULE PROCEDURE OuterProd46
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r2r1r1r1
+END PROCEDURE OuterProd46
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r1r1r2
+MODULE PROCEDURE OuterProd47
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r2r1r1r2
+END PROCEDURE OuterProd47
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r1r2r1
+MODULE PROCEDURE OuterProd48
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r2r1r2r1
+END PROCEDURE OuterProd48
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r2r2r1r1
+MODULE PROCEDURE OuterProd49
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r2r2r1r1
+END PROCEDURE OuterProd49
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OuterProd_r3r1r1r1
+MODULE PROCEDURE OuterProd50
 ans = OuterProd(OuterProd(a, OuterProd(b, c)), d)
-END PROCEDURE OuterProd_r3r1r1r1
+END PROCEDURE OuterProd50
 
 END SUBMODULE Methods

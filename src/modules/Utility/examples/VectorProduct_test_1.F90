@@ -5,8 +5,6 @@
 PROGRAM main
 USE GlobalData, ONLY: DFP
 USE ProductUtility, ONLY: VectorProduct
-USE ProductUtility, ONLY: Vector_Product
-USE ProductUtility, ONLY: Cross_Product
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
@@ -30,9 +28,5 @@ CALL OK(ALL(ABS(c - [-3.0_DFP, 6.0_DFP, -3.0_DFP]) .LT. tol), "a x b")
 CALL OK(ABS(DOT_PRODUCT(a, c)) .LT. tol, "a x b is orthogonal to a")
 CALL OK(ABS(DOT_PRODUCT(b, c)) .LT. tol, "a x b is orthogonal to b")
 CALL OK(ALL(ABS(VectorProduct(a, a)) .LT. tol), "a x a = 0")
-
-! the three names call the same function
-CALL OK(ALL(ABS(Vector_Product(a, b) - c) .LT. tol), "Vector_Product")
-CALL OK(ALL(ABS(Cross_Product(a, b) - c) .LT. tol), "Cross_Product")
 
 END PROGRAM main

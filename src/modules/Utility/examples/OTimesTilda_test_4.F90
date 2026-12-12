@@ -1,11 +1,11 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-12
-! summary: OTimesTilda with positional arguments
+! summary: OTimesTilda_ with positional arguments
 
 PROGRAM main
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
-USE ProductUtility, ONLY: OTimesTilda
+USE ProductUtility, ONLY: OTimesTilda_
 USE ProductUtility, ONLY: OuterProd
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
@@ -25,22 +25,22 @@ d = [2.0_DFP, 3.0_DFP]
 
 ! Test 1: two vectors, vec = 0 * vec + 2 * kron(a, b)
 vec = 1.0_DFP
-CALL OTimesTilda(a, b, 0.0_DFP, 2.0_DFP, vec, tsize)
+CALL OTimesTilda_(a, b, 0.0_DFP, 2.0_DFP, vec, tsize)
 CALL OK(tsize .EQ. 6_I4B, "tsize")
 CALL OK(ALL(ABS(vec - [6.0_DFP, 8.0_DFP, 10.0_DFP, 12.0_DFP, &
                        16.0_DFP, 20.0_DFP]) .LT. tol), "two vectors")
 
 ! Test 2: four vectors, the first entry is 2 * a(1) * b(1) * c(1) * d(1)
 mat1 = 1.0_DFP
-CALL OTimesTilda(a, b, c, d, 0.0_DFP, 2.0_DFP, mat1, nrow, ncol)
+CALL OTimesTilda_(a, b, c, d, 0.0_DFP, 2.0_DFP, mat1, nrow, ncol)
 CALL OK(nrow .EQ. 4_I4B .AND. ncol .EQ. 6_I4B, "nrow and ncol")
 CALL OK(ABS(mat1(1, 1) - 12.0_DFP) .LT. tol, "four vectors, first entry")
 CALL OK(ABS(mat1(4, 6) + 60.0_DFP) .LT. tol, "four vectors, last entry")
 
 ! Test 3: two matrices give the same result
 mat2 = 1.0_DFP
-CALL OTimesTilda(OuterProd(a, b), OuterProd(c, d), 0.0_DFP, 2.0_DFP, &
-                 mat2, nrow, ncol)
+CALL OTimesTilda_(OuterProd(a, b), OuterProd(c, d), 0.0_DFP, 2.0_DFP, &
+                  mat2, nrow, ncol)
 CALL OK(ALL(ABS(mat1 - mat2) .LT. tol), "two matrices")
 
 END PROGRAM main
