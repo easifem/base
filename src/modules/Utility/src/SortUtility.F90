@@ -32,9 +32,10 @@
 !
 !   Indirect sorting, `array` is not changed and `array(arg)` is sorted:
 !
-!   - `ArgIntroSort(array, arg)`, `arg` must contain `1..n` on entry
+!   - `ArgIntroSort(array, arg)`, `arg` is set by the routine
 !   - `ArgHeapSort(array, arg)`, `arg` is set by the routine
-!   - `ArgInsertionSort(array, arg, low, high)`, `arg` is reordered
+!   - `ArgInsertionSort(array, arg, low, high)`, `arg` is reordered, it
+!     must contain valid indices on entry
 !
 !   Functions that return a sorted copy or the sort indices, with the
 !   name of the algorithm as an optional argument:
@@ -57,6 +58,10 @@
 !   inside the arrays, `arg` must have the size given in each routine
 !   and hold valid indices of `array`. Otherwise an array is accessed
 !   out of bounds. `Sort` and `ArgSort` always pass consistent sizes.
+!
+!   No routine supports NaN. Every comparison with a NaN is false, so
+!   the routines cannot place it. The result is then not sorted, not
+!   even the entries that are not NaN.
 !
 ! Reference:
 !
@@ -110,6 +115,11 @@ PUBLIC :: ArgIntroSort
 ! It is available for `INT8`, `INT16`, `INT32`, `INT64`, `REAL32` and
 ! `REAL64`.
 !
+! @warning
+! NaN is not supported. A real vector that contains a NaN is not sorted
+! correctly.
+! @endwarning
+!
 ! Formula:
 !   $$ array_i \le array_{i+1}, \quad i = 1, \dots, n-1 $$
 !
@@ -156,12 +166,16 @@ END INTERFACE IntroSort
 ! date: 2023-06-27
 ! summary: Indirect sort of a vector by the introsort algorithm.
 !
-! Reorders `arg` so that `array(arg)` is in ascending order, using the
+! Computes the indices that sort `array` in ascending order by the
 ! introsort algorithm. `array` is not changed.
 !
-! The routine does not set `arg`. On entry it must hold the indices to
-! sort, normally `arg = [1, 2, ..., SIZE(array)]`. Only the first
-! `SIZE(array)` entries of `arg` are used.
+! The routine sets `arg = [1, 2, ..., n]` first, then reorders it. It
+! ignores the values of `arg` on entry. On exit, `array(arg)` is in
+! ascending order.
+!
+! Here `n` is `SIZE(array)`. If `arg` is longer, the routine sets its
+! other entries to 0. If `arg` is shorter, the routine sorts only the
+! first `SIZE(arg)` entries of `array`.
 !
 ! Introsort is a quick sort that falls back to other algorithms:
 !
@@ -170,16 +184,18 @@ END INTERFACE IntroSort
 ! 2. A larger part is split around a pivot, the median of its first,
 !    middle and last entries. Each side is then sorted the same way.
 ! 3. When the recursion is deeper than `2 * NINT(LOG(n))`, the
-!    remaining part is sorted by [[ArgHeapSort]].
+!    remaining part is sorted by [[ArgHeapSort]]. Only this step needs
+!    work memory, at most a few vectors of size `n`.
 !
-! The sort is not stable. If `SIZE(array) <= 1`, the routine returns
-! at once and `arg` is not changed.
+! The sort is not stable.
 !
 ! @warning
-! `SIZE(arg)` must be at least `SIZE(array)`, and every entry of `arg`
-! must lie in `1:SIZE(array)`. This is not checked. A shorter `arg` or
-! an index out of range gives out-of-bounds access.
+! NaN is not supported. A real vector that contains a NaN is not sorted
+! correctly.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: the routine sets `arg`, as [[ArgHeapSort]] does
 !
 ! Formula:
 !   $$ array(arg_i) \le array(arg_{i+1}), \quad i = 1, \dots, n-1 $$
@@ -189,6 +205,9 @@ END INTERFACE IntroSort
 ! - [test 1](|base|Utility/examples/ArgIntroSort_test_1.F90)
 ! - [test 2](|base|Utility/examples/ArgIntroSort_test_2.F90)
 ! - [test 3](|base|Utility/examples/ArgIntroSort_test_3.F90)
+! - [test 4](|base|Utility/examples/ArgIntroSort_test_4.F90)
+! - [test 5](|base|Utility/examples/ArgIntroSort_test_5.F90)
+!   `arg` is not set on entry
 !
 ! See also: [[IntroSort]], [[ArgInsertionSort]], [[ArgHeapSort]]
 
@@ -196,43 +215,43 @@ INTERFACE ArgIntroSort
   MODULE PURE SUBROUTINE ArgIntroSort_Int8(array, arg)
     INTEGER(INT8), INTENT(IN) :: array(:)
     !! vector to sort, not changed
-    INTEGER(I4B), INTENT(INOUT) :: arg(:)
-    !! indices of `array`, `[1, ..., n]` on entry
+    INTEGER(I4B), INTENT(OUT) :: arg(:)
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgIntroSort_Int8
 
   MODULE PURE SUBROUTINE ArgIntroSort_Int16(array, arg)
     INTEGER(INT16), INTENT(IN) :: array(:)
     !! vector to sort, not changed
-    INTEGER(I4B), INTENT(INOUT) :: arg(:)
-    !! indices of `array`, `[1, ..., n]` on entry
+    INTEGER(I4B), INTENT(OUT) :: arg(:)
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgIntroSort_Int16
 
   MODULE PURE SUBROUTINE ArgIntroSort_Int32(array, arg)
     INTEGER(INT32), INTENT(IN) :: array(:)
     !! vector to sort, not changed
-    INTEGER(I4B), INTENT(INOUT) :: arg(:)
-    !! indices of `array`, `[1, ..., n]` on entry
+    INTEGER(I4B), INTENT(OUT) :: arg(:)
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgIntroSort_Int32
 
   MODULE PURE SUBROUTINE ArgIntroSort_Int64(array, arg)
     INTEGER(INT64), INTENT(IN) :: array(:)
     !! vector to sort, not changed
-    INTEGER(I4B), INTENT(INOUT) :: arg(:)
-    !! indices of `array`, `[1, ..., n]` on entry
+    INTEGER(I4B), INTENT(OUT) :: arg(:)
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgIntroSort_Int64
 
   MODULE PURE SUBROUTINE ArgIntroSort_Real32(array, arg)
     REAL(REAL32), INTENT(IN) :: array(:)
     !! vector to sort, not changed
-    INTEGER(I4B), INTENT(INOUT) :: arg(:)
-    !! indices of `array`, `[1, ..., n]` on entry
+    INTEGER(I4B), INTENT(OUT) :: arg(:)
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgIntroSort_Real32
 
   MODULE PURE SUBROUTINE ArgIntroSort_Real64(array, arg)
     REAL(REAL64), INTENT(IN) :: array(:)
     !! vector to sort, not changed
-    INTEGER(I4B), INTENT(INOUT) :: arg(:)
-    !! indices of `array`, `[1, ..., n]` on entry
+    INTEGER(I4B), INTENT(OUT) :: arg(:)
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgIntroSort_Real64
 END INTERFACE ArgIntroSort
 
@@ -256,6 +275,9 @@ END INTERFACE ArgIntroSort
 !
 ! @warning
 ! `low` and `high` are not checked against the bounds of `array`.
+!
+! NaN is not supported. A real vector that contains a NaN is not sorted
+! correctly.
 ! @endwarning
 !
 ! Formula:
@@ -331,8 +353,9 @@ END INTERFACE InsertionSort
 ! ascending order, using insertion sort. `array` and the entries of
 ! `arg` outside `low:high` are not changed.
 !
-! The routine does not set `arg`. On entry it must hold valid indices
-! of `array`, normally `arg = [1, ..., SIZE(array)]`.
+! The routine does not set `arg`, unlike [[ArgIntroSort]] and
+! [[ArgHeapSort]]. On entry it must hold valid indices of `array`,
+! normally `arg = [1, ..., SIZE(array)]`.
 !
 ! The sort is stable. Indices of equal values keep their order. If
 ! `low >= high`, nothing is done.
@@ -342,6 +365,9 @@ END INTERFACE InsertionSort
 !
 ! @warning
 ! `low` and `high` are not checked against the bounds of `arg`.
+!
+! NaN is not supported. A real vector that contains a NaN is not sorted
+! correctly.
 ! @endwarning
 !
 ! Formula:
@@ -439,6 +465,11 @@ END INTERFACE ArgInsertionSort
 ! It is available for `INT8`, `INT16`, `INT32`, `INT64`, `REAL32` and
 ! `REAL64`.
 !
+! @warning
+! NaN is not supported. A real vector that contains a NaN is not sorted
+! correctly.
+! @endwarning
+!
 ! Formula:
 !   $$ array_i \le array_{i+1}, \quad i = 1, \dots, n-1 $$
 !
@@ -487,9 +518,13 @@ END INTERFACE HeapSort
 ! Computes the indices that sort `array` in ascending order by heap
 ! sort. `array` is not changed.
 !
-! The routine sets `arg = [1, 2, ..., SIZE(arg)]` first, then reorders
-! it. The values of `arg` on entry are ignored. On exit, `array(arg)`
-! is in ascending order.
+! The routine sets `arg = [1, 2, ..., n]` first, then reorders it. It
+! ignores the values of `arg` on entry. On exit, `array(arg)` is in
+! ascending order.
+!
+! Here `n` is `SIZE(array)`. If `arg` is longer, the routine sets its
+! other entries to 0. If `arg` is shorter, the routine sorts only the
+! first `SIZE(arg)` entries of `array`.
 !
 ! The sort is not stable. It is available for `INT8`, `INT16`, `INT32`,
 ! `INT64`, `REAL32` and `REAL64`.
@@ -500,10 +535,12 @@ END INTERFACE HeapSort
 ! @endnote
 !
 ! @warning
-! `SIZE(arg)` must equal `SIZE(array)`. This is not checked. A longer
-! `arg` makes the routine read `array` out of bounds. A shorter `arg`
-! sorts only the first `SIZE(arg)` entries of `array`.
+! NaN is not supported. A real vector that contains a NaN is not sorted
+! correctly.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: `arg` can be longer than `array`
 !
 ! Formula:
 !   $$ array(arg_i) \le array(arg_{i+1}), \quad i = 1, \dots, n-1 $$
@@ -512,6 +549,8 @@ END INTERFACE HeapSort
 !
 ! - [test 1](|base|Utility/examples/ArgHeapSort_test_1.F90)
 ! - [test 2](|base|Utility/examples/ArgHeapSort_test_2.F90)
+! - [test 3](|base|Utility/examples/ArgHeapSort_test_3.F90)
+!   `arg` and `array` of different sizes
 !
 ! See also: [[HeapSort]], [[ArgIntroSort]]
 
@@ -520,42 +559,42 @@ INTERFACE ArgHeapSort
     INTEGER(INT8), INTENT(IN) :: array(:)
     !! vector to sort, not changed
     INTEGER(I4B), INTENT(OUT) :: arg(0:)
-    !! sort indices, `SIZE(arg) = SIZE(array)`
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgHeapSort_Int8
 
   MODULE PURE SUBROUTINE ArgHeapSort_Int16(array, arg)
     INTEGER(INT16), INTENT(IN) :: array(:)
     !! vector to sort, not changed
     INTEGER(I4B), INTENT(OUT) :: arg(0:)
-    !! sort indices, `SIZE(arg) = SIZE(array)`
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgHeapSort_Int16
 
   MODULE PURE SUBROUTINE ArgHeapSort_Int32(array, arg)
     INTEGER(INT32), INTENT(IN) :: array(:)
     !! vector to sort, not changed
     INTEGER(I4B), INTENT(OUT) :: arg(0:)
-    !! sort indices, `SIZE(arg) = SIZE(array)`
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgHeapSort_Int32
 
   MODULE PURE SUBROUTINE ArgHeapSort_Int64(array, arg)
     INTEGER(INT64), INTENT(IN) :: array(:)
     !! vector to sort, not changed
     INTEGER(I4B), INTENT(OUT) :: arg(0:)
-    !! sort indices, `SIZE(arg) = SIZE(array)`
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgHeapSort_Int64
 
   MODULE PURE SUBROUTINE ArgHeapSort_Real32(array, arg)
     REAL(REAL32), INTENT(IN) :: array(:)
     !! vector to sort, not changed
     INTEGER(I4B), INTENT(OUT) :: arg(0:)
-    !! sort indices, `SIZE(arg) = SIZE(array)`
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgHeapSort_Real32
 
   MODULE PURE SUBROUTINE ArgHeapSort_Real64(array, arg)
     REAL(REAL64), INTENT(IN) :: array(:)
     !! vector to sort, not changed
     INTEGER(I4B), INTENT(OUT) :: arg(0:)
-    !! sort indices, `SIZE(arg) = SIZE(array)`
+    !! sort indices, normally `SIZE(arg) = SIZE(array)`
   END SUBROUTINE ArgHeapSort_Real64
 END INTERFACE ArgHeapSort
 
@@ -582,6 +621,9 @@ END INTERFACE ArgHeapSort
 ! @warning
 ! `low` and `high` are not checked. Keep `1 <= low` and
 ! `high <= SIZE(vect1)`. Otherwise the access is out of bounds.
+!
+! NaN is not supported. A real `vect1` that contains a NaN is not sorted
+! correctly.
 ! @endwarning
 !
 ! Formula:
@@ -662,6 +704,9 @@ END INTERFACE QuickSort
 ! `low` and `high` are not checked. Keep `1 <= low`, and keep `high`
 ! within the size of both vectors. Otherwise the access is out of
 ! bounds.
+!
+! NaN is not supported in `vect1`. A real `vect1` that contains a NaN is
+! not sorted correctly.
 ! @endwarning
 !
 ! Formula:
@@ -746,6 +791,9 @@ END INTERFACE QuickSort
 ! `low` and `high` are not checked. Keep `1 <= low`, and keep `high`
 ! within the size of every vector. Otherwise the access is out of
 ! bounds.
+!
+! NaN is not supported in `vect1`. A real `vect1` that contains a NaN is
+! not sorted correctly.
 ! @endwarning
 !
 ! Formula:
@@ -868,6 +916,9 @@ END INTERFACE QuickSort
 ! `low` and `high` are not checked. Keep `1 <= low`, and keep `high`
 ! within the size of every vector. Otherwise the access is out of
 ! bounds.
+!
+! NaN is not supported in `vect1`. A real `vect1` that contains a NaN is
+! not sorted correctly.
 ! @endwarning
 !
 ! Formula:
@@ -1066,12 +1117,14 @@ END INTERFACE QuickSort
 ! - `"HEAP..."`, for example `"HEAPSORT"`: [[HeapSort]]
 ! - `"INSE..."`, for example `"INSERTION"`: [[InsertionSort]]
 !
-! Any other name selects the default. The result is always sorted.
+! Any other name selects the default.
 !
 ! @warning
-! `name` must have at least four characters. The function reads a
-! shorter name past its end. With bounds checking, the program stops.
+! NaN is not supported. The result is not sorted if `x` contains a NaN.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: `name` can have fewer than four characters
 !
 ! Returns:
 !   ans : same type and kind as `x`, the sorted entries of `x`
@@ -1084,6 +1137,8 @@ END INTERFACE QuickSort
 ! - [test 1](|base|Utility/examples/Sort_test_1.F90)
 ! - [test 2](|base|Utility/examples/Sort_test_2.F90)
 ! - [test 3](|base|Utility/examples/Sort_test_3.F90)
+! - [test 4](|base|Utility/examples/Sort_test_4.F90)
+!   short names
 !
 ! See also: [[ArgSort]]
 
@@ -1092,7 +1147,7 @@ INTERFACE Sort
     INTEGER(INT8), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(INT8) :: ans(SIZE(x))
     !! sorted copy of `x`
   END FUNCTION Sort_Int8
@@ -1100,7 +1155,7 @@ INTERFACE Sort
     INTEGER(INT16), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(INT16) :: ans(SIZE(x))
     !! sorted copy of `x`
   END FUNCTION Sort_Int16
@@ -1108,7 +1163,7 @@ INTERFACE Sort
     INTEGER(INT32), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(INT32) :: ans(SIZE(x))
     !! sorted copy of `x`
   END FUNCTION Sort_Int32
@@ -1116,7 +1171,7 @@ INTERFACE Sort
     INTEGER(INT64), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(INT64) :: ans(SIZE(x))
     !! sorted copy of `x`
   END FUNCTION Sort_Int64
@@ -1124,7 +1179,7 @@ INTERFACE Sort
     REAL(REAL32), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     REAL(REAL32) :: ans(SIZE(x))
     !! sorted copy of `x`
   END FUNCTION Sort_Real32
@@ -1132,7 +1187,7 @@ INTERFACE Sort
     REAL(REAL64), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     REAL(REAL64) :: ans(SIZE(x))
     !! sorted copy of `x`
   END FUNCTION Sort_Real64
@@ -1159,12 +1214,15 @@ END INTERFACE Sort
 ! - `"HEAP..."`, for example `"HEAPSORT"`: [[ArgHeapSort]]
 ! - `"INSE..."`, for example `"INSERTION"`: [[ArgInsertionSort]]
 !
-! Any other name selects the default. The result always sorts `x`.
+! Any other name selects the default.
 !
 ! @warning
-! `name` must have at least four characters. The function reads a
-! shorter name past its end. With bounds checking, the program stops.
+! NaN is not supported. The result does not sort `x` if `x` contains a
+! NaN.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: `name` can have fewer than four characters
 !
 ! Returns:
 !   ans : `INTEGER(I4B)` vector with `SIZE(x)` entries, the indices
@@ -1178,6 +1236,8 @@ END INTERFACE Sort
 ! - [test 1](|base|Utility/examples/ArgSort_test_1.F90)
 ! - [test 2](|base|Utility/examples/ArgSort_test_2.F90)
 ! - [test 3](|base|Utility/examples/ArgSort_test_3.F90)
+! - [test 4](|base|Utility/examples/ArgSort_test_4.F90)
+!   short names
 !
 ! See also: [[Sort]]
 
@@ -1186,7 +1246,7 @@ INTERFACE ArgSort
     INTEGER(INT8), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(I4B) :: ans(SIZE(x))
     !! indices that sort `x` in ascending order
   END FUNCTION ArgSort_Int8
@@ -1194,7 +1254,7 @@ INTERFACE ArgSort
     INTEGER(INT16), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(I4B) :: ans(SIZE(x))
     !! indices that sort `x` in ascending order
   END FUNCTION ArgSort_Int16
@@ -1202,7 +1262,7 @@ INTERFACE ArgSort
     INTEGER(INT32), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(I4B) :: ans(SIZE(x))
     !! indices that sort `x` in ascending order
   END FUNCTION ArgSort_Int32
@@ -1210,7 +1270,7 @@ INTERFACE ArgSort
     INTEGER(INT64), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(I4B) :: ans(SIZE(x))
     !! indices that sort `x` in ascending order
   END FUNCTION ArgSort_Int64
@@ -1218,7 +1278,7 @@ INTERFACE ArgSort
     REAL(REAL32), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(I4B) :: ans(SIZE(x))
     !! indices that sort `x` in ascending order
   END FUNCTION ArgSort_Real32
@@ -1226,7 +1286,7 @@ INTERFACE ArgSort
     REAL(REAL64), INTENT(IN) :: x(:)
     !! vector to sort, not changed
     CHARACTER(*), OPTIONAL, INTENT(IN) :: name
-    !! algorithm name, at least four characters, default `"INTROSORT"`
+    !! algorithm name, default `"INTROSORT"`
     INTEGER(I4B) :: ans(SIZE(x))
     !! indices that sort `x` in ascending order
   END FUNCTION ArgSort_Real64

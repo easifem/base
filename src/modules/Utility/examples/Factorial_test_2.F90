@@ -7,13 +7,16 @@
 !   The recursion never stopped for a negative N. Now the result is 0.
 
 PROGRAM main
+USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE MiscUtility, ONLY: Factorial
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
-CALL OK(Factorial(-1_I4B) .EQ. 0_I4B, "(-1)! gives 0")
-CALL OK(Factorial(-10_I4B) .EQ. 0_I4B, "(-10)! gives 0")
-CALL OK(Factorial(2_I4B) .EQ. 2_I4B, "2! = 2")
+REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
+
+CALL OK(ABS(Factorial(-1_I4B)) .LT. tol, "(-1)! gives 0")
+CALL OK(ABS(Factorial(-10_I4B)) .LT. tol, "(-10)! gives 0")
+CALL OK(ABS(Factorial(2_I4B) - 2.0_DFP) .LT. tol, "2! = 2")
 
 END PROGRAM main

@@ -20,34 +20,7 @@ INTEGER(I4B) :: na, nb
 nb = SIZE( B )
 na = SIZE( A )
 !!
-IF( na .NE. 0 ) THEN
-  !!
-  !! na not zero
-  !!
-  IF ( nb .NE. 0) THEN
-    !!
-    !! nb not zero
-    !!
-    CALL Reallocate( C, na+nb )
-    C(1:na) = A
-    C(na + 1:) = B
-    !!
-  ELSE
-    C = A
-  END IF
-  !!
-ELSE
-  !!
-  !! na is zero
-  !!
-  IF (nb .NE. 0) THEN
-    !!
-    !! nb is zero
-    !!
-    C = B
-  ELSE
-    CALL Reallocate( C, 0 )
-  END IF
-  !!
-END IF
+CALL Reallocate( C, na+nb )
+C(1:na) = A
+C(na + 1:) = B
 !!

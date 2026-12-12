@@ -35,7 +35,7 @@ ELSE
   s = req
 END IF
 
-IF (ANY(abool)) THEN
+IF (ANY(abool) .OR. ANY(LBOUND(mat) .NE. 1)) THEN
   DEALLOCATE (mat)
   ALLOCATE (mat(s(1), s(2), s(3), s(4)))
   ! a new allocation can be larger than the request: zero all of it

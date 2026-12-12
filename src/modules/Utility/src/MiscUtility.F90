@@ -145,13 +145,20 @@ END INTERFACE Degrees
 !
 ! If several columns have the same distance, it returns the first one.
 !
+! The function skips columns that contain a NaN or an infinite value.
+! It returns 0 if `Array` has no other columns.
+!
 ! @note
 ! `SIZE(Array, 1)` must equal `SIZE(x)`. Otherwise the routine prints
-! an error message and stops the program.
+! an error message and stops the program with `ERROR STOP`.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: Returns 0 for no points, and skips NaN columns
+!   - 2026-12-12: an error gives an exit status that is not 0
+!
 ! Returns:
-!   id : INTEGER(I4B) - index of the nearest column
+!   id : INTEGER(I4B) - index of the nearest column, or 0
 !
 ! Formula:
 !   $$\mathrm{id} = \arg\min_{i} \left\| \mathrm{Array}(:, i) - x
@@ -161,6 +168,10 @@ END INTERFACE Degrees
 !
 ! - [test 1](|base|Utility/examples/Loc_NearestPoint_test_1.F90)
 ! - [test 2](|base|Utility/examples/Loc_NearestPoint_test_2.F90)
+! - [test 3](|base|Utility/examples/Loc_NearestPoint_test_3.F90)
+!   no points, and columns with NaN
+! - [test 4](|base|Utility/examples/Loc_NearestPoint_test_4.F90)
+!   exit status after an error
 !
 ! See also: [[SearchNearestCoord]]
 
@@ -172,7 +183,7 @@ INTERFACE Loc_NearestPoint
     REAL(DFP), INTENT(IN) :: x(:)
     !! the point to search for
     INTEGER(I4B) :: id
-    !! column of `Array` nearest to `x`
+    !! column of `Array` nearest to `x`, 0 if there is none
   END FUNCTION Loc_Nearest_Point
 END INTERFACE Loc_NearestPoint
 
@@ -212,24 +223,33 @@ END INTERFACE SearchNearestCoord
 !
 ! Runs the system command `CMD` and waits for it to finish.
 !
-! If the system cannot run the command, the routine prints an error
-! message and stops the program.
+! A command fails when its exit status is not 0, or when the system
+! cannot run it.
 !
 ! If `exitStat` is present, it returns the exit status of the command.
-! A failing command does not stop the program in this case.
+! A failing command does not stop the program in this case. If the
+! system cannot run the command, `exitStat` is not 0.
 !
 ! If `exitStat` is absent, a failing command is an error. The routine
-! then prints an error message and stops the program. A command fails
-! when its exit status is not 0.
+! then prints an error message and stops the program. It stops with
+! `ERROR STOP`, so the exit status of the program is not 0.
 !
 ! @note
 ! The error messages contain `Str`. Use it to name the calling
 ! routine. Pass an empty string if you do not need it.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: an error gives an exit status that is not 0
+!   - 2026-12-12: never stops the program if `exitStat` is present
+!
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ExecuteCommand_test_1.F90)
+! - [test 2](|base|Utility/examples/ExecuteCommand_test_2.F90)
+!   exit status after an error
+! - [test 3](|base|Utility/examples/ExecuteCommand_test_3.F90)
+!   a command that the system cannot run
 
 INTERFACE ExecuteCommand
   MODULE SUBROUTINE exe_cmd(CMD, Str, exitStat)
@@ -238,7 +258,7 @@ INTERFACE ExecuteCommand
     CHARACTER(LEN=*), INTENT(IN) :: Str
     !! extra text for the error messages
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: exitStat
-    !! exit status of the command
+    !! exit status of the command, not 0 if it fails
   END SUBROUTINE exe_cmd
 END INTERFACE ExecuteCommand
 
@@ -254,13 +274,16 @@ END INTERFACE ExecuteCommand
 !
 ! The function searches the unit numbers 10 to 1000. It returns the
 ! first one that exists and is not connected. If it finds none, it
-! prints an error message and stops the program.
+! prints an error message and stops the program with `ERROR STOP`.
 !
 ! @note
 ! The function only finds a free unit. It does not open it. Open the
 ! unit before you call `GetUnitNo` again. Otherwise you get the same
 ! number.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: an error gives an exit status that is not 0
 !
 ! Returns:
 !   ans : INTEGER(I4B) - a free unit number, `10 <= ans <= 1000`
@@ -284,17 +307,21 @@ END INTERFACE GetUnitNo
 ! date: 2021-04-03
 ! summary: Returns the factorial of an integer.
 !
-! Returns the factorial `N!` of an integer.
+! Returns the factorial `N!` of an integer as a real number.
 !
 ! The value `0!` is 1. For a negative `N` the function returns 0.
 !
-! @warning
-! The result is an `INTEGER(I4B)`. It overflows for `N > 12`.
-! Use `GAMMA(REAL(N + 1, DFP))` for larger `N`.
-! @endwarning
+! @note
+! In double precision the result is exact up to `N = 22`. It overflows
+! for `N > 170`. Use `LOG_GAMMA` for larger `N`.
+! @endnote
+!
+! Changes:
+!   - 2026-12-12: the result is `REAL(DFP)` instead of `INTEGER(I4B)`,
+!     which overflowed for `N > 12`
 !
 ! Returns:
-!   Ans : INTEGER(I4B) - the factorial `N!`
+!   Ans : REAL(DFP) - the factorial `N!`
 !
 ! Formula:
 !   $$\mathrm{Ans} = N! = \prod_{k=1}^{N} k, \qquad 0! = 1$$
@@ -303,12 +330,15 @@ END INTERFACE GetUnitNo
 !
 ! - [test 1](|base|Utility/examples/Factorial_test_1.F90)
 ! - [test 2](|base|Utility/examples/Factorial_test_2.F90)
+!   negative integers
+! - [test 3](|base|Utility/examples/Factorial_test_3.F90)
+!   large integers
 
 INTERFACE
   MODULE PURE FUNCTION Factorial(N) RESULT(Ans)
     INTEGER(I4B), INTENT(IN) :: N
-    !! the integer, `N <= 12`
-    INTEGER(I4B) :: Ans
+    !! the integer, `N <= 170`
+    REAL(DFP) :: Ans
     !! the factorial `N!`
   END FUNCTION Factorial
 END INTERFACE
@@ -640,7 +670,10 @@ END INTERFACE IMG
 ! Round-off can push a cosine slightly above 1 or below -1. The
 ! intrinsic `ACOS` then returns NaN. Clamping avoids this.
 !
-! The function is elemental.
+! The function is elemental. The result is NaN when `c` is NaN.
+!
+! Changes:
+!   - 2026-12-12: a NaN argument always gives NaN
 !
 ! Returns:
 !   ans : REAL(DFP) - angle in `[0, pi]`
@@ -651,6 +684,7 @@ END INTERFACE IMG
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/Safe_ACOS_test_1.F90)
+! - [test 2](|base|Utility/examples/Safe_ACOS_test_2.F90)
 !
 ! See also: [[Safe_ASIN]]
 
@@ -676,7 +710,10 @@ END INTERFACE
 ! Round-off can push a sine slightly above 1 or below -1. The
 ! intrinsic `ASIN` then returns NaN. Clamping avoids this.
 !
-! The function is elemental.
+! The function is elemental. The result is NaN when `s` is NaN.
+!
+! Changes:
+!   - 2026-12-12: a NaN argument always gives NaN
 !
 ! Returns:
 !   ans : REAL(DFP) - angle in `[-pi/2, pi/2]`
@@ -687,6 +724,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/Safe_ASIN_test_1.F90)
+! - [test 2](|base|Utility/examples/Safe_ASIN_test_2.F90)
 !
 ! See also: [[Safe_ACOS]]
 

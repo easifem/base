@@ -21,12 +21,10 @@ CALL OK(ABS(JacobianLine("biunit", "unit") - 0.5_DFP) .LT. tol, &
 CALL OK(ABS(JacobianLine("Unit", "BiUnit") - 2.0_DFP) .LT. tol, &
         "Unit to BiUnit")
 
-! LINE without xij gives 1
-CALL OK(ABS(JacobianLine("UNIT", "LINE") - 1.0_DFP) .LT. tol, &
-        "LINE without xij")
+! LINE without xij gives 0
+CALL OK(JacobianLine("UNIT", "LINE") .EQ. 0.0_DFP, "LINE without xij")
 
-! an unknown name gives 1
-CALL OK(ABS(JacobianLine("ARC", "UNIT") - 1.0_DFP) .LT. tol, &
-        "unknown name")
+! an unknown name gives 0
+CALL OK(JacobianLine("ARC", "UNIT") .EQ. 0.0_DFP, "unknown name")
 
 END PROGRAM main

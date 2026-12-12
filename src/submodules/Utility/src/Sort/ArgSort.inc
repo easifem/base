@@ -18,12 +18,11 @@
 CHARACTER(LEN=4) :: name0
 
 IF (PRESENT(name)) THEN
-  name0 = UpperCase(name(1:4))
+  ! truncates a long name, pads a short name with blanks
+  name0 = UpperCase(name)
 ELSE
   name0 = "INTR"
 END IF
-
-ans = arange(1_I4B, SIZE(x, kind=I4B), 1_I4B)
 
 SELECT CASE (name0)
 CASE ("HEAP")
@@ -31,6 +30,8 @@ CASE ("HEAP")
 CASE ("INTR", "QUIC")
   CALL ArgIntroSort(array=x, arg=ans)
 CASE ("INSE")
+  ! unlike the other two, ArgInsertionSort does not set arg
+  ans = arange(1_I4B, SIZE(x, kind=I4B), 1_I4B)
   CALL ArgInsertionSort(array=x, arg=ans, low=1_I4B, high=SIZE(x, kind=I4B))
 CASE DEFAULT
   CALL ArgIntroSort(array=x, arg=ans)

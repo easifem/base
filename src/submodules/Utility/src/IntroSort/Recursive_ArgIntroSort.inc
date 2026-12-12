@@ -22,10 +22,15 @@ IF (N < minimumLengthForInsertion) THEN
 END IF
 IF (maxDepth == 0) THEN
   ! ArgHeapSort resets its arg to 1..N and compares array(arg(:)),
-  ! so sort the values of this slice and map back to idx
-  tmp = idx(left:right)
-  CALL argHeapsort(this(tmp), perm)
-  idx(left:right) = tmp(perm)
+  ! so sort the values of this slice and map back to idx.
+  ! The work vectors are local to this block, so that the other levels
+  ! of the recursion do not create them.
+  BLOCK
+    INTEGER(I4B) :: tmp(N), perm(N)
+    tmp = idx(left:right)
+    CALL argHeapsort(this(tmp), perm)
+    idx(left:right) = tmp(perm)
+  END BLOCK
   RETURN
 END IF
 imid = left + N / 2

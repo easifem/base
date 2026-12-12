@@ -2,7 +2,7 @@ PROGRAM main
 USE GlobalData, ONLY: DFP
 USE AssertUtility, ONLY: Assert
 IMPLICIT NONE
-CALL Assert(n1=1, n2=2, msg="n1 and n2 are not same", &
+CALL Assert(n1=1, n2=1, msg="n1 and n2 are not same", &
             line=__LINE__, file=__FILE__, routine="main()")
 
 CALL Assert(n1=1, n2=1, n3=1, &

@@ -22,7 +22,7 @@ IF (acase) THEN
 
   abool(1) = s(1) .NE. i1 .OR. s(2) .NE. i2 .OR. s(3) .NE. i3
 
-  IF (abool(1)) THEN
+  IF (abool(1) .OR. ANY(LBOUND(mat) .NE. 1)) THEN
     DEALLOCATE (mat)
     ALLOCATE (mat(i1, i2, i3))
   END IF
@@ -49,7 +49,7 @@ IF (abool(1)) s(1) = i1 * fac
 IF (abool(2)) s(2) = i2 * fac
 IF (abool(3)) s(3) = i3 * fac
 
-IF (ANY(abool)) THEN
+IF (ANY(abool) .OR. ANY(LBOUND(mat) .NE. 1)) THEN
   DEALLOCATE (mat)
   ALLOCATE (mat(s(1), s(2), s(3)))
   ! a new allocation can be larger than the request: zero all of it

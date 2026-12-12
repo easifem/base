@@ -77,7 +77,19 @@ PUBLIC :: Expand
 !
 ! @note
 ! If `vec` is unallocated, `n` is reset to 1 when `val` is given.
+! If no value was added, `finished` returns `vec` with size 0 and sets
+! `n` to 0.
 ! @endnote
+!
+! A `chunk_size` less than 1 counts as 1.
+!
+! The lower bound of `vec` can have any value on entry.
+! It becomes 1 when `vec` grows or when `finished` is true.
+!
+! Changes:
+!   - 2026-12-12: `vec` can have a lower bound other than 1
+!   - 2026-12-12: `vec` can be unallocated when `finished` is true
+!   - 2026-12-12: a `chunk_size` less than 1 counts as 1
 !
 ! Reference:
 ! https://github.com/jacobwilliams/fortran-csv-module/blob/master/src/
@@ -87,6 +99,10 @@ PUBLIC :: Expand
 !
 ! - [test 1](|base|Utility/examples/Expand_test_1.F90)
 ! - [test 2](|base|Utility/examples/Expand_test_2.F90)
+! - [test 3](|base|Utility/examples/Expand_test_3.F90)
+!   lower bound of `vec` is not 1
+! - [test 4](|base|Utility/examples/Expand_test_4.F90)
+!   no value added, `chunk_size` less than 1
 !
 ! See also: [[Append]]
 
@@ -258,7 +274,7 @@ END INTERFACE Append
 ! summary: Join an integer vector and an integer scalar into one vector.
 !
 ! Sets `C` to the entries of `A` followed by the scalar `B`.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 ! `A` can be empty.
 !
 ! @note
@@ -269,6 +285,8 @@ END INTERFACE Append
 !
 ! - [test 3](|base|Utility/examples/Append_test_3.F90)
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
+! - [test 10](|base|Utility/examples/Append_test_10.F90)
+!   lower bound of the result is not 1 on entry
 !
 ! See also: [[Append_1d]]
 
@@ -292,7 +310,7 @@ END INTERFACE Append
 ! summary: Join a real vector and a real scalar into one real vector.
 !
 ! Sets `C` to the entries of `A` followed by the scalar `B`.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 ! `A` can be empty.
 !
 ! @note
@@ -302,6 +320,8 @@ END INTERFACE Append
 ! Examples
 !
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
+! - [test 10](|base|Utility/examples/Append_test_10.F90)
+!   lower bound of the result is not 1 on entry
 !
 ! See also: [[Append_1c]]
 
@@ -388,7 +408,7 @@ END INTERFACE Append
 ! summary: Join two integer vectors into one integer vector.
 !
 ! Sets `C` to the entries of `A` followed by the entries of `B`.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 ! `A` and `B` can be empty.
 !
 ! @note
@@ -399,6 +419,8 @@ END INTERFACE Append
 !
 ! - [test 3](|base|Utility/examples/Append_test_3.F90)
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
+! - [test 10](|base|Utility/examples/Append_test_10.F90)
+!   lower bound of the result is not 1 on entry
 !
 ! See also: [[Append_2d]]
 
@@ -422,7 +444,7 @@ END INTERFACE Append
 ! summary: Join two real vectors into one real vector.
 !
 ! Sets `C` to the entries of `A` followed by the entries of `B`.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 ! `A` and `B` can be empty.
 !
 ! @note
@@ -432,6 +454,8 @@ END INTERFACE Append
 ! Examples
 !
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
+! - [test 10](|base|Utility/examples/Append_test_10.F90)
+!   lower bound of the result is not 1 on entry
 !
 ! See also: [[Append_2c]]
 
@@ -455,23 +479,29 @@ END INTERFACE Append
 ! summary: Join three integer vectors into one integer vector.
 !
 ! Sets `D` to the entries of `A`, then `B`, then `C`.
-! The old content of `D` is discarded.
+! The old content and bounds of `D` are discarded.
 ! Any of the three vectors can be empty.
 !
 ! @note
 ! `D` can be unallocated on entry.
-! The order in the result is `A`, `B`, `C`, not the order of the
-! argument list.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: the argument order is `(D, A, B, C)`, before it was
+!     `(D, C, A, B)`
 !
 ! Examples
 !
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
+! - [test 10](|base|Utility/examples/Append_test_10.F90)
+!   lower bound of the result is not 1 on entry
+! - [test 11](|base|Utility/examples/Append_test_11.F90)
+!   positional arguments
 !
 ! See also: [[Append_2f]]
 
 INTERFACE Append
-  MODULE PURE SUBROUTINE Append_2e(D, C, A, B)
+  MODULE PURE SUBROUTINE Append_2e(D, A, B, C)
     INTEGER(I4B), ALLOCATABLE, INTENT(INOUT) :: D(:)
     !! on return, `D = [A, B, C]`
     INTEGER(I4B), INTENT(IN) :: A(:)
@@ -492,23 +522,29 @@ END INTERFACE Append
 ! summary: Join three real vectors into one real vector.
 !
 ! Sets `D` to the entries of `A`, then `B`, then `C`.
-! The old content of `D` is discarded.
+! The old content and bounds of `D` are discarded.
 ! Any of the three vectors can be empty.
 !
 ! @note
 ! `D` can be unallocated on entry.
-! The order in the result is `A`, `B`, `C`, not the order of the
-! argument list.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: the argument order is `(D, A, B, C)`, before it was
+!     `(D, C, A, B)`
 !
 ! Examples
 !
 ! - [test 7](|base|Utility/examples/Append_test_7.F90)
+! - [test 10](|base|Utility/examples/Append_test_10.F90)
+!   lower bound of the result is not 1 on entry
+! - [test 11](|base|Utility/examples/Append_test_11.F90)
+!   positional arguments
 !
 ! See also: [[Append_2e]]
 
 INTERFACE Append
-  MODULE PURE SUBROUTINE Append_2f(D, C, A, B)
+  MODULE PURE SUBROUTINE Append_2f(D, A, B, C)
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: D(:)
     !! on return, `D = [A, B, C]`
     REAL(DFP), INTENT(IN) :: A(:)
@@ -602,7 +638,7 @@ END INTERFACE Append
 ! Sets `C` to the entries of `A` followed by the scalar `B`.
 ! This happens only if `mask` is true.
 ! Otherwise `C` is a copy of `A`.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 !
 ! @note
 ! `C` can be unallocated on entry.
@@ -640,7 +676,7 @@ END INTERFACE Append
 ! Sets `C` to the entries of `A` followed by the scalar `B`.
 ! This happens only if `mask` is true.
 ! Otherwise `C` is a copy of `A`.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 !
 ! @note
 ! `C` can be unallocated on entry.
@@ -683,13 +719,22 @@ END INTERFACE Append
 ! `A` can be unallocated on entry.
 ! If no entry is selected, `A` then becomes an allocated vector of
 ! size 0.
-! `mask` must have the same size as `ENTRY`.
 ! @endnote
+!
+! @warning
+! `mask` must have the same size as `ENTRY`, unless `ENTRY` is empty.
+! Otherwise the routine stops the program with `ERROR STOP`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-12: the routine checks the size of `mask`
 !
 ! Examples
 !
 ! - [test 4](|base|Utility/examples/Append_test_4.F90)
 ! - [test 8](|base|Utility/examples/Append_test_8.F90)
+! - [test 12](|base|Utility/examples/Append_test_12.F90)
+!   wrong size of `mask`
 !
 ! See also: [[Append_4b]]
 
@@ -720,12 +765,21 @@ END INTERFACE Append
 ! `A` can be unallocated on entry.
 ! If no entry is selected, `A` then becomes an allocated vector of
 ! size 0.
-! `mask` must have the same size as `ENTRY`.
 ! @endnote
+!
+! @warning
+! `mask` must have the same size as `ENTRY`, unless `ENTRY` is empty.
+! Otherwise the routine stops the program with `ERROR STOP`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-12: the routine checks the size of `mask`
 !
 ! Examples
 !
 ! - [test 8](|base|Utility/examples/Append_test_8.F90)
+! - [test 12](|base|Utility/examples/Append_test_12.F90)
+!   wrong size of `mask`
 !
 ! See also: [[Append_4a]]
 
@@ -751,20 +805,29 @@ END INTERFACE Append
 !
 ! Sets `C` to all entries of `A`, followed by the entries `B(i)` for
 ! which `mask(i)` is true.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 !
 ! If `A` is empty, `C` holds only the selected entries of `B`.
 ! If `B` is empty or no entry is selected, `C` is a copy of `A`.
 !
 ! @note
 ! `C` can be unallocated on entry.
-! `mask` must have the same size as `B`, unless `B` is empty.
 ! @endnote
+!
+! @warning
+! `mask` must have the same size as `B`, unless `B` is empty.
+! Otherwise the routine stops the program with `ERROR STOP`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-12: the routine checks the size of `mask`
 !
 ! Examples
 !
 ! - [test 5](|base|Utility/examples/Append_test_5.F90)
 ! - [test 8](|base|Utility/examples/Append_test_8.F90)
+! - [test 12](|base|Utility/examples/Append_test_12.F90)
+!   wrong size of `mask`
 !
 ! See also: [[Append_4d]]
 
@@ -792,19 +855,28 @@ END INTERFACE Append
 !
 ! Sets `C` to all entries of `A`, followed by the entries `B(i)` for
 ! which `mask(i)` is true.
-! The old content of `C` is discarded.
+! The old content and bounds of `C` are discarded.
 !
 ! If `A` is empty, `C` holds only the selected entries of `B`.
 ! If `B` is empty or no entry is selected, `C` is a copy of `A`.
 !
 ! @note
 ! `C` can be unallocated on entry.
-! `mask` must have the same size as `B`, unless `B` is empty.
 ! @endnote
+!
+! @warning
+! `mask` must have the same size as `B`, unless `B` is empty.
+! Otherwise the routine stops the program with `ERROR STOP`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-12: the routine checks the size of `mask`
 !
 ! Examples
 !
 ! - [test 8](|base|Utility/examples/Append_test_8.F90)
+! - [test 12](|base|Utility/examples/Append_test_12.F90)
+!   wrong size of `mask`
 !
 ! See also: [[Append_4c]]
 

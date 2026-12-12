@@ -168,14 +168,17 @@ END PROCEDURE FromUnitTriangle2Triangle1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FromUnitTriangle2Triangle1_
-INTEGER(I4B) :: ii, jj
+INTEGER(I4B) :: jj
+REAL(DFP) :: xi, eta
 
 nrow = SIZE(x1)
 ncol = SIZE(xin, 2)
 
-DO CONCURRENT(jj=1:ncol, ii=1:nrow)
-  ans(ii, jj) = x1(ii) + (x2(ii) - x1(ii)) * xin(1, jj) &
-                + (x3(ii) - x1(ii)) * xin(2, jj)
+! read the point before ans is written, callers can map in place
+DO jj = 1, ncol
+  xi = xin(1, jj)
+  eta = xin(2, jj)
+  ans(1:nrow, jj) = x1 + (x2 - x1) * xi + (x3 - x1) * eta
 END DO
 END PROCEDURE FromUnitTriangle2Triangle1_
 
@@ -344,7 +347,7 @@ REAL(DFP) :: x(three, eight)
 
 x = RefCoord_Hexahedron(refHexahedron="BIUNIT")
 
-nrow = SIZE(xin, 1)
+nrow = three
 ncol = SIZE(xin, 2)
 
 DO ii = 1, ncol
@@ -481,6 +484,10 @@ CASE ("BU")
 
 CASE DEFAULT
 
+  ! unsupported names: nothing is written
+  nrow = 0
+  ncol = 0
+
 END SELECT
 END PROCEDURE FromSquare2Triangle_
 
@@ -525,6 +532,8 @@ END PROCEDURE BarycentricCoordBiUnitTriangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE BarycentricCoordTriangle
+! the result for unsupported names
+ans = math%zero
 CALL BaryCentricCoordTriangle_(xin, refTriangle, ans)
 END PROCEDURE BarycentricCoordTriangle
 
@@ -559,10 +568,12 @@ END PROCEDURE BarycentricCoordTriangle_
 MODULE PROCEDURE FromTriangle2Triangle_
 CHARACTER(2) :: acase
 INTEGER(I4B) :: ii, jj
+REAL(DFP) :: xi, eta
 LOGICAL(LGT) :: isok
 
+! xin can have extra rows, such as quadrature weights; skip them
+nrow = 2
 ncol = SIZE(xin, 2)
-nrow = SIZE(xin, 1)
 
 acase(1:1) = Uppercase(from(1:1))
 acase(2:2) = Uppercase(to(1:1))
@@ -599,9 +610,11 @@ CASE ("UT")
 
   nrow = SIZE(x1)
 
-  DO CONCURRENT(ii=1:nrow, jj=1:ncol)
-    ans(ii, jj) = x1(ii) + (x2(ii) - x1(ii)) * xin(1, jj) &
-                  + (x3(ii) - x1(ii)) * xin(2, jj)
+  ! read the point before ans is written, callers can map in place
+  DO jj = 1, ncol
+    xi = xin(1, jj)
+    eta = xin(2, jj)
+    ans(1:nrow, jj) = x1 + (x2 - x1) * xi + (x3 - x1) * eta
   END DO
 
 CASE ("BT")
@@ -615,10 +628,11 @@ CASE ("BT")
   nrow = SIZE(x1)
 
   ! the unit coordinates are (1 + xin) / 2
-  DO CONCURRENT(ii=1:nrow, jj=1:ncol)
-    ans(ii, jj) = x1(ii) &
-                  + (x2(ii) - x1(ii)) * math%half * (math%one + xin(1, jj)) &
-                  + (x3(ii) - x1(ii)) * math%half * (math%one + xin(2, jj))
+  ! read the point before ans is written, callers can map in place
+  DO jj = 1, ncol
+    xi = math%half * (math%one + xin(1, jj))
+    eta = math%half * (math%one + xin(2, jj))
+    ans(1:nrow, jj) = x1 + (x2 - x1) * xi + (x3 - x1) * eta
   END DO
 
 CASE DEFAULT
@@ -667,7 +681,7 @@ MODULE PROCEDURE FromBiUnitTetrahedron2UnitTetrahedron_
 INTEGER(I4B) :: ii, jj
 REAL(DFP), PARAMETER :: half = math%half, one = math%one
 
-nrow = SIZE(xin, 1)
+nrow = 3
 ncol = SIZE(xin, 2)
 
 DO CONCURRENT(ii=1:nrow, jj=1:ncol)
@@ -693,7 +707,7 @@ MODULE PROCEDURE FromUnitTetrahedron2BiUnitTetrahedron_
 REAL(DFP), PARAMETER :: minus_one = -math%one, two = math%two
 INTEGER(I4B) :: ii, jj
 
-nrow = SIZE(xin, 1)
+nrow = 3
 ncol = SIZE(xin, 2)
 
 DO CONCURRENT(ii=1:nrow, jj=1:ncol)
@@ -814,6 +828,8 @@ END PROCEDURE BarycentricCoordBiUnitTetrahedron_
 
 MODULE PROCEDURE BarycentricCoordTetrahedron
 INTEGER(I4B) :: nrow, ncol
+! the result for unsupported names
+ans = math%zero
 CALL BarycentricCoordTetrahedron_(xin=xin, refTetrahedron=refTetrahedron, &
                                   ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE BarycentricCoordTetrahedron
@@ -832,6 +848,11 @@ CASE ("U", "u")
                                         ncol=ncol)
 
 CASE DEFAULT
+
+  ! unsupported names: nothing is written
+  nrow = 0
+  ncol = 0
+
 END SELECT
 END PROCEDURE BarycentricCoordTetrahedron_
 
@@ -951,42 +972,39 @@ END PROCEDURE FromBiUnitHexahedron2UnitTetrahedron_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE JacobianLine
-! default for unknown names, and for LINE without xij
-ans = math%one
-IF (.NOT. PRESENT(xij)) THEN
-  IF (UpperCase(TRIM(from)) .EQ. "LINE" .OR. &
-      UpperCase(TRIM(to)) .EQ. "LINE") RETURN
-END IF
+CHARACTER(2) :: acase
+REAL(DFP) :: length
 
-SELECT CASE (UpperCase(TRIM(from)))
-CASE ("BIUNIT")
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT")
-    ans = math%one
-  CASE ("UNIT")
-    ans = math%half
-  CASE ("LINE")
-    ans = NORM2(xij(:, 2) - xij(:, 1)) / math%two
-  CASE DEFAULT
-  END SELECT
-CASE ("UNIT")
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT")
-    ans = math%two
-  CASE ("UNIT")
-    ans = math%one
-  CASE ("LINE")
-    ans = NORM2(xij(:, 2) - xij(:, 1))
-  CASE DEFAULT
-  END SELECT
-CASE ("LINE")
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT")
-    ans = math%two / NORM2(xij(:, 2) - xij(:, 1))
-  CASE ("UNIT")
-    ans = math%one / NORM2(xij(:, 2) - xij(:, 1))
-  CASE ("LINE")
-    ans = math%one
+acase(1:1) = UpperCase(from(1:1))
+acase(2:2) = UpperCase(to(1:1))
+
+! the result for unknown names, and when xij is needed but absent
+ans = math%zero
+
+SELECT CASE (acase)
+CASE ("BB", "UU", "LL")
+  ans = math%one
+
+CASE ("BU")
+  ans = math%half
+
+CASE ("UB")
+  ans = math%two
+
+CASE ("BL", "UL", "LB", "LU")
+  IF (.NOT. PRESENT(xij)) RETURN
+
+  length = NORM2(xij(:, 2) - xij(:, 1))
+
+  SELECT CASE (acase)
+  CASE ("BL")
+    ans = length / math%two
+  CASE ("UL")
+    ans = length
+  CASE ("LB")
+    ans = math%two / length
+  CASE ("LU")
+    ans = math%one / length
   CASE DEFAULT
   END SELECT
 
@@ -1000,15 +1018,18 @@ END PROCEDURE JacobianLine
 
 MODULE PROCEDURE JacobianTriangle
 REAL(DFP) :: area0
-ans = math%one
-SELECT CASE (UpperCase(TRIM(from)))
-CASE ("BIUNIT")
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT")
+
+! the result for unknown names, and when xij is needed but absent
+ans = math%zero
+
+SELECT CASE (UpperCase(from(1:1)))
+CASE ("B")
+  SELECT CASE (UpperCase(to(1:1)))
+  CASE ("B")
     ans = math%one
-  CASE ("UNIT")
+  CASE ("U")
     ans = 0.25_DFP
-  CASE ("TRIANGLE")
+  CASE ("T")
     IF (PRESENT(xij)) THEN
 
       IF (SIZE(xij, 1) .EQ. 2_I4B) THEN
@@ -1023,14 +1044,14 @@ CASE ("BIUNIT")
     END IF
   CASE DEFAULT
   END SELECT
-CASE ("UNIT")
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT")
+CASE ("U")
+  SELECT CASE (UpperCase(to(1:1)))
+  CASE ("B")
     ans = 4.0_DFP
-  CASE ("UNIT")
+  CASE ("U")
     ans = math%one
 
-  CASE ("TRIANGLE")
+  CASE ("T")
     IF (PRESENT(xij)) THEN
       IF (SIZE(xij, 1) .EQ. 2_I4B) THEN
         CALL TriangleArea2D(xij(1:2, 1:3), ans)
@@ -1043,9 +1064,13 @@ CASE ("UNIT")
   CASE DEFAULT
   END SELECT
 
-CASE ("TRIANGLE")
+CASE ("T")
 
-  ! the area goes to area0, so that TRIANGLE to TRIANGLE keeps ans = 1
+  IF (UpperCase(to(1:1)) .EQ. "T") THEN
+    ans = math%one
+    RETURN
+  END IF
+
   area0 = math%one
   IF (PRESENT(xij)) THEN
     IF (SIZE(xij, 1) .EQ. 2_I4B) THEN
@@ -1058,10 +1083,10 @@ CASE ("TRIANGLE")
     RETURN
   END IF
 
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT")
+  SELECT CASE (UpperCase(to(1:1)))
+  CASE ("B")
     ans = math%two / area0
-  CASE ("UNIT")
+  CASE ("U")
     ans = math%half / area0
   CASE DEFAULT
   END SELECT
@@ -1076,16 +1101,19 @@ END PROCEDURE JacobianTriangle
 
 MODULE PROCEDURE JacobianQuadrangle
 REAL(DFP) :: area0
-ans = math%one
-SELECT CASE (UpperCase(TRIM(from)))
-CASE ("BIUNIT")
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT")
+
+! the result for unknown names, and when xij is needed but absent
+ans = math%zero
+
+SELECT CASE (UpperCase(from(1:1)))
+CASE ("B")
+  SELECT CASE (UpperCase(to(1:1)))
+  CASE ("B")
     ans = math%one
-  CASE ("UNIT")
+  CASE ("U")
     ans = 0.25_DFP
 
-  CASE ("QUADRANGLE")
+  CASE ("Q")
     IF (PRESENT(xij)) THEN
       IF (SIZE(xij, 1) .EQ. 2_I4B) THEN
         CALL QuadrangleArea2D(xij(1:2, 1:4), ans)
@@ -1098,14 +1126,14 @@ CASE ("BIUNIT")
   CASE DEFAULT
   END SELECT
 
-CASE ("UNIT")
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT")
+CASE ("U")
+  SELECT CASE (UpperCase(to(1:1)))
+  CASE ("B")
     ans = 4.0_DFP
-  CASE ("UNIT")
+  CASE ("U")
     ans = math%one
 
-  CASE ("QUADRANGLE")
+  CASE ("Q")
     IF (PRESENT(xij)) THEN
       IF (SIZE(xij, 1) .EQ. 2_I4B) THEN
         CALL QuadrangleArea2D(xij(1:2, 1:4), ans)
@@ -1117,10 +1145,13 @@ CASE ("UNIT")
   CASE DEFAULT
   END SELECT
 
-CASE ("QUADRANGLE")
+CASE ("Q")
 
-  ! the area goes to area0, so that QUADRANGLE to QUADRANGLE keeps
-  ! ans = 1
+  IF (UpperCase(to(1:1)) .EQ. "Q") THEN
+    ans = math%one
+    RETURN
+  END IF
+
   IF (PRESENT(xij)) THEN
     IF (SIZE(xij, 1) .EQ. 2_I4B) THEN
       CALL QuadrangleArea2D(xij(1:2, 1:4), area0)
@@ -1132,10 +1163,10 @@ CASE ("QUADRANGLE")
     RETURN
   END IF
 
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT")
+  SELECT CASE (UpperCase(to(1:1)))
+  CASE ("B")
     ans = 4.0_DFP / area0
-  CASE ("UNIT")
+  CASE ("U")
     ans = math%one / area0
   CASE DEFAULT
   END SELECT
@@ -1150,47 +1181,59 @@ END PROCEDURE JacobianQuadrangle
 
 MODULE PROCEDURE JacobianHexahedron
 REAL(DFP) :: ans0
-ans = math%one
-SELECT CASE (UpperCase(TRIM(from)))
-CASE ("BIUNIT")
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT")
+
+! the result for unknown names, and when xij is needed but absent
+ans = math%zero
+
+SELECT CASE (UpperCase(from(1:1)))
+CASE ("B")
+  SELECT CASE (UpperCase(to(1:1)))
+  CASE ("B")
     ans = math%one
-  CASE ("UNIT")
+  CASE ("U")
     ans = 0.125_DFP
-  CASE ("HEXAHEDRON")
+  CASE ("H")
     IF (PRESENT(xij)) THEN
       CALL HexahedronVolume3D(xij(1:3, 1:8), ans)
+      ans = ABS(ans)
       CALL HexahedronVolume3D(RefCoord_Hexahedron(from), ans0)
       ans = ans / ans0
     END IF
   CASE DEFAULT
   END SELECT
 
-CASE ("UNIT")
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT")
+CASE ("U")
+  SELECT CASE (UpperCase(to(1:1)))
+  CASE ("B")
     ans = 8.0_DFP
-  CASE ("UNIT")
+  CASE ("U")
     ans = math%one
-  CASE ("HEXAHEDRON")
+  CASE ("H")
     IF (PRESENT(xij)) THEN
       CALL HexahedronVolume3D(xij(1:3, 1:8), ans)
+      ans = ABS(ans)
       CALL HexahedronVolume3D(RefCoord_Hexahedron(from), ans0)
       ans = ans / ans0
     END IF
   CASE DEFAULT
   END SELECT
 
-CASE ("HEXAHEDRON")
+CASE ("H")
+
+  IF (UpperCase(to(1:1)) .EQ. "H") THEN
+    ans = math%one
+    RETURN
+  END IF
+
   IF (PRESENT(xij)) THEN
     CALL HexahedronVolume3D(xij(1:3, 1:8), ans0)
+    ans0 = ABS(ans0)
   ELSE
     RETURN
   END IF
 
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT", "UNIT")
+  SELECT CASE (UpperCase(to(1:1)))
+  CASE ("B", "U")
     CALL HexahedronVolume3D(RefCoord_Hexahedron(to), ans)
     ans = ans / ans0
   CASE DEFAULT
@@ -1206,15 +1249,18 @@ END PROCEDURE JacobianHexahedron
 
 MODULE PROCEDURE JacobianTetrahedron
 REAL(DFP) :: ans0
-ans = math%one
-SELECT CASE (UpperCase(TRIM(from)))
-CASE ("BIUNIT")
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT")
+
+! the result for unknown names, and when xij is needed but absent
+ans = math%zero
+
+SELECT CASE (UpperCase(from(1:1)))
+CASE ("B")
+  SELECT CASE (UpperCase(to(1:1)))
+  CASE ("B")
     ans = math%one
-  CASE ("UNIT")
+  CASE ("U")
     ans = 0.125_DFP
-  CASE ("TETRAHEDRON")
+  CASE ("T")
     IF (PRESENT(xij)) THEN
       CALL TetrahedronVolume3D(xij(1:3, 1:4), ans)
       CALL TetrahedronVolume3D(RefCoord_Tetrahedron(from), ans0)
@@ -1223,13 +1269,13 @@ CASE ("BIUNIT")
   CASE DEFAULT
   END SELECT
 
-CASE ("UNIT")
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT")
+CASE ("U")
+  SELECT CASE (UpperCase(to(1:1)))
+  CASE ("B")
     ans = 8.0_DFP
-  CASE ("UNIT")
+  CASE ("U")
     ans = math%one
-  CASE ("TETRAHEDRON")
+  CASE ("T")
     IF (PRESENT(xij)) THEN
       CALL TetrahedronVolume3D(xij(1:3, 1:4), ans)
       CALL TetrahedronVolume3D(RefCoord_Tetrahedron(from), ans0)
@@ -1238,15 +1284,21 @@ CASE ("UNIT")
   CASE DEFAULT
   END SELECT
 
-CASE ("TETRAHEDRON")
+CASE ("T")
+
+  IF (UpperCase(to(1:1)) .EQ. "T") THEN
+    ans = math%one
+    RETURN
+  END IF
+
   IF (PRESENT(xij)) THEN
     CALL TetrahedronVolume3D(xij(1:3, 1:4), ans0)
   ELSE
     RETURN
   END IF
 
-  SELECT CASE (UpperCase(TRIM(to)))
-  CASE ("BIUNIT", "UNIT")
+  SELECT CASE (UpperCase(to(1:1)))
+  CASE ("B", "U")
     CALL TetrahedronVolume3D(RefCoord_Tetrahedron(to), ans)
     ans = ans / ans0
   CASE DEFAULT

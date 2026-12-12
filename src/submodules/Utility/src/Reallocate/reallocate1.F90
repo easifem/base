@@ -1,5 +1,5 @@
 LOGICAL :: isok, abool, ex, acase
-INTEGER(I4B) :: ii, fac
+INTEGER(I4B) :: ii, fac, tsize
 
 ex = .FALSE.
 IF (PRESENT(isExpand)) ex = isExpand
@@ -11,7 +11,8 @@ isok = ALLOCATED(mat)
 
 acase = isok .AND. (.NOT. ex)
 IF (acase) THEN
-  abool = SIZE(mat) .NE. row
+  ! the loops below use the bounds 1:row
+  abool = SIZE(mat) .NE. row .OR. LBOUND(mat, 1) .NE. 1
 
   IF (abool) THEN
     DEALLOCATE (mat)
@@ -28,10 +29,13 @@ END IF
 acase = isok .AND. ex
 IF (acase) THEN
 
-  abool = SIZE(mat) .LT. row
+  tsize = SIZE(mat)
+  abool = tsize .LT. row
+  IF (abool) tsize = row * fac
+  abool = abool .OR. LBOUND(mat, 1) .NE. 1
   IF (abool) THEN
     DEALLOCATE (mat)
-    ALLOCATE (mat(row * fac))
+    ALLOCATE (mat(tsize))
     ! a new allocation can be larger than the request: zero all of it
     mat = ZEROVALUE
     RETURN

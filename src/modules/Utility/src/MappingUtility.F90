@@ -24,7 +24,8 @@
 ! give barycentric coordinates and the Jacobian of these maps.
 !
 ! Points use the xij format. Column `xin(:, j)` holds the coordinates of
-! point `j`. `SIZE(xin, 1)` is the number of spatial dimensions.
+! point `j`. The coordinates are in the first rows of `xin`. The routines
+! ignore any other row, such as the weights of a quadrature rule.
 ! `SIZE(xin, 2)` is the number of points.
 !
 ! The reference elements have these vertices.
@@ -447,12 +448,20 @@ END INTERFACE FromUnitTriangle2Triangle
 ! The routine writes `ans(1:nrow, 1:ncol)`, with `nrow = SIZE(x1)` and
 ! `ncol = SIZE(xin, 2)`. Other entries of `ans` stay unchanged.
 !
+! @note
+! Pass a copy of the points if `xin` is a part of `ans`. The routine
+! reads each point before it writes the point. But the Fortran standard
+! does not allow the two arguments to share memory.
+! @endnote
+!
 ! Formula:
 !   $$ x = x_1 + (x_2 - x_1)\,\xi + (x_3 - x_1)\,\eta $$
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FromUnitTriangle2Triangle__test_1.F90)
+! - [test 2](|base|Utility/examples/FromUnitTriangle2Triangle__test_2.F90)
+!   `xin` and `ans` share memory
 !
 ! See also: [[FromUnitTriangle2Triangle]]
 
@@ -491,8 +500,11 @@ END INTERFACE FromUnitTriangle2Triangle_
 !
 ! The map sends each coordinate `x` to `(1 + x) / 2`, independently.
 !
+! Changes:
+!   - 2026-12-12: `ans` has 2 rows, also if `xin` has more
+!
 ! Returns:
-!   ans : REAL(DFP), rank 2 - mapped points, `SHAPE(ans) = SHAPE(xin)`
+!   ans : REAL(DFP), rank 2 - mapped points, `SHAPE(ans) = [2, N]`
 !
 ! Formula:
 !   $$ ans_{ij} = \frac{1 + xin_{ij}}{2} $$
@@ -500,6 +512,8 @@ END INTERFACE FromUnitTriangle2Triangle_
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FromBiUnitQuadrangle2UnitQuadrangle_test_1.F90)
+! - [test 2](|base|Utility/examples/FromBiUnitQuadrangle2UnitQuadrangle_test_2.F90)
+!   `xin` has an extra row
 !
 ! See also: [[FromBiUnitQuadrangle2UnitQuadrangle_]]
 
@@ -508,7 +522,7 @@ INTERFACE FromBiUnitQuadrangle2UnitQuadrangle
     RESULT(ans)
     REAL(DFP), INTENT(IN) :: xin(:, :)
     !! points in the biunit quadrangle, `SHAPE(xin) = [2, N]`
-    REAL(DFP) :: ans(SIZE(xin, 1), SIZE(xin, 2))
+    REAL(DFP) :: ans(2, SIZE(xin, 2))
     !! mapped points in the unit quadrangle
     !! `SHAPE(ans) = [2, N]`
   END FUNCTION FromBiUnitQuadrangle2UnitQuadrangle1
@@ -563,9 +577,12 @@ END INTERFACE FromBiUnitQuadrangle2UnitQuadrangle_
 ! quadrangle [-1,1]^2. This is the inverse of
 ! [[FromBiUnitQuadrangle2UnitQuadrangle]].
 !
+! Changes:
+!   - 2026-12-12: `ans` has 2 rows, also if `xin` has more
+!
 ! Returns:
 !   ans : REAL(DFP) - points in the biunit quadrangle,
-!     `SHAPE(ans) = SHAPE(xin)`
+!     `SHAPE(ans) = [2, N]`
 !
 ! Formula:
 !   $$ ans_{ij} = 2 x_{ij} - 1 $$
@@ -579,8 +596,8 @@ INTERFACE FromUnitQuadrangle2BiUnitQuadrangle
     RESULT(ans)
     REAL(DFP), INTENT(IN) :: xin(:, :)
     !! points in the unit quadrangle, `SHAPE(xin) = [2, N]`
-    REAL(DFP) :: ans(SIZE(xin, 1), SIZE(xin, 2))
-    !! points in the biunit quadrangle, `SHAPE(ans) = SHAPE(xin)`
+    REAL(DFP) :: ans(2, SIZE(xin, 2))
+    !! points in the biunit quadrangle, `SHAPE(ans) = [2, N]`
   END FUNCTION FromUnitQuadrangle2BiUnitQuadrangle1
 END INTERFACE FromUnitQuadrangle2BiUnitQuadrangle
 
@@ -800,9 +817,12 @@ END INTERFACE FromBiUnitHexahedron2Hexahedron_
 ! Maps the points `xin` of the biunit hexahedron [-1,1]^3 to the unit
 ! hexahedron [0,1]^3.
 !
+! Changes:
+!   - 2026-12-12: `ans` has 3 rows, also if `xin` has more
+!
 ! Returns:
 !   ans : REAL(DFP) - points in the unit hexahedron,
-!     `SHAPE(ans) = SHAPE(xin)`
+!     `SHAPE(ans) = [3, N]`
 !
 ! Formula:
 !   $$ ans_{ij} = \frac{1 + x_{ij}}{2} $$
@@ -810,6 +830,8 @@ END INTERFACE FromBiUnitHexahedron2Hexahedron_
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FromBiUnitHexahedron2UnitHexahedron_test_1.F90)
+! - [test 2](|base|Utility/examples/FromBiUnitHexahedron2UnitHexahedron_test_2.F90)
+!   `xin` has an extra row
 !
 ! See also: [[FromBiUnitHexahedron2UnitHexahedron_]],
 ! [[FromUnitHexahedron2BiUnitHexahedron]]
@@ -819,8 +841,8 @@ INTERFACE FromBiUnitHexahedron2UnitHexahedron
     & RESULT(ans)
     REAL(DFP), INTENT(IN) :: xin(:, :)
     !! points in the biunit hexahedron, `SHAPE(xin) = [3, N]`
-    REAL(DFP) :: ans(SIZE(xin, 1), SIZE(xin, 2))
-    !! points in the unit hexahedron, `SHAPE(ans) = SHAPE(xin)`
+    REAL(DFP) :: ans(3, SIZE(xin, 2))
+    !! points in the unit hexahedron, `SHAPE(ans) = [3, N]`
   END FUNCTION FromBiUnitHexahedron2UnitHexahedron1
 END INTERFACE FromBiUnitHexahedron2UnitHexahedron
 
@@ -875,9 +897,12 @@ END INTERFACE FromBiUnitHexahedron2UnitHexahedron_
 ! hexahedron [-1,1]^3. This is the inverse of
 ! [[FromBiUnitHexahedron2UnitHexahedron]].
 !
+! Changes:
+!   - 2026-12-12: `ans` has 3 rows, also if `xin` has more
+!
 ! Returns:
 !   ans : REAL(DFP) - points in the biunit hexahedron,
-!     `SHAPE(ans) = SHAPE(xin)`
+!     `SHAPE(ans) = [3, N]`
 !
 ! Formula:
 !   $$ ans_{ij} = 2 x_{ij} - 1 $$
@@ -893,8 +918,8 @@ INTERFACE FromUnitHexahedron2BiUnitHexahedron
     & RESULT(ans)
     REAL(DFP), INTENT(IN) :: xin(:, :)
     !! points in the unit hexahedron, `SHAPE(xin) = [3, N]`
-    REAL(DFP) :: ans(SIZE(xin, 1), SIZE(xin, 2))
-    !! points in the biunit hexahedron, `SHAPE(ans) = SHAPE(xin)`
+    REAL(DFP) :: ans(3, SIZE(xin, 2))
+    !! points in the biunit hexahedron, `SHAPE(ans) = [3, N]`
   END FUNCTION FromUnitHexahedron2BiUnitHexahedron1
 END INTERFACE FromUnitHexahedron2BiUnitHexahedron
 
@@ -933,7 +958,7 @@ INTERFACE FromUnitHexahedron2BiUnitHexahedron_
     !! points in the biunit hexahedron
     !! `SIZE(ans, 1) >= 3`, `SIZE(ans, 2) >= N`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows written in `ans`, `nrow = SIZE(xin, 1)`
+    !! number of rows written in `ans`, `nrow = 3`
     !! number of columns written in `ans`, `ncol = SIZE(xin, 2)`
   END SUBROUTINE FromUnitHexahedron2BiUnitHexahedron1_
 END INTERFACE FromUnitHexahedron2BiUnitHexahedron_
@@ -1272,13 +1297,22 @@ END INTERFACE FromBiUnitQuadrangle2UnitTriangle
 ! - "UNIT" or "BIUNIT" to "TRIANGLE". The target triangle has vertices
 !   `x1`, `x2` and `x3`, with any number of coordinates.
 !
-! In the first two cases, `nrow = SIZE(xin, 1)`. In the last case,
+! In the first two cases, `nrow = 2`. In the last case,
 ! `nrow = SIZE(x1)`. In all cases, `ncol = SIZE(xin, 2)`. The routine
 ! writes the result to `ans(1:nrow, 1:ncol)`.
 !
 ! For any other case, it writes nothing and sets `nrow = ncol = 0`.
 ! The same happens if `to` is "TRIANGLE" and one of `x1`, `x2` and
 ! `x3` is missing.
+!
+! @note
+! Pass a copy of the points if `xin` is a part of `ans`. The routine
+! reads each point before it writes the point. But the Fortran standard
+! does not allow the two arguments to share memory.
+! @endnote
+!
+! Changes:
+!   - 2026-12-12: The first two cases write 2 rows, also if `xin` has more
 !
 ! Formula:
 !   $$ \text{B to U: } \frac{1 + \mathbf{x}}{2}, \quad
@@ -1290,6 +1324,8 @@ END INTERFACE FromBiUnitQuadrangle2UnitTriangle
 !
 ! - [test 1](|base|Utility/examples/FromTriangle2Triangle__test_1.F90)
 ! - [test 2](|base|Utility/examples/FromTriangle2Triangle__test_2.F90)
+! - [test 3](|base|Utility/examples/FromTriangle2Triangle__test_3.F90)
+!   `xin` and `ans` share memory
 
 INTERFACE
   MODULE PURE SUBROUTINE FromTriangle2Triangle_(xin, ans, nrow, ncol, &
@@ -1390,8 +1426,11 @@ END INTERFACE
 ! It writes `ans(1:nrow, 1:ncol)`, with `nrow = 2` and
 ! `ncol = SIZE(xin, 2)`.
 !
-! For any other case, the routine does not change `ans`. It still sets
-! `nrow = 2` and `ncol = SIZE(xin, 2)`.
+! For any other case, the routine does not change `ans`. It sets
+! `nrow = ncol = 0`.
+!
+! Changes:
+!   - 2026-12-12: Sets `nrow = ncol = 0` for names it does not support
 !
 ! Formula:
 !   $$ \text{B to B: } x = \frac{(1 + \xi)(1 - \eta)}{2} - 1, \ y = \eta;
@@ -1401,6 +1440,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FromSquare2Triangle__test_1.F90)
+! - [test 2](|base|Utility/examples/FromSquare2Triangle__test_2.F90)
+!   names it does not support
 !
 ! See also: [[FromTriangle2Square_]]
 
@@ -1418,7 +1459,7 @@ INTERFACE
     !! target triangle, "BIUNIT" or "UNIT"
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! number of rows and columns written in `ans`
-    !! `nrow = 2`, `ncol = SIZE(xin, 2)`
+    !! `nrow = 2`, `ncol = SIZE(xin, 2)`, or both 0 for other names
   END SUBROUTINE FromSquare2Triangle_
 END INTERFACE
 
@@ -1513,9 +1554,11 @@ END INTERFACE
 !   [[BarycentricCoordBiUnitTriangle]].
 !
 ! @warning
-! For any other `refTriangle`, `ans` is not set and holds no valid
-! values.
+! For any other `refTriangle`, all values of `ans` are zero.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: Returns zeros for names it does not support
 !
 ! Returns:
 !   ans : REAL(DFP), rank 2 - barycentric coordinates
@@ -1527,6 +1570,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/BarycentricCoordTriangle_test_1.F90)
+! - [test 2](|base|Utility/examples/BarycentricCoordTriangle_test_2.F90)
+!   a name it does not support
 !
 ! See also: [[BarycentricCoordTriangle_]]
 
@@ -1604,6 +1649,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FromBiUnitTriangle2UnitTriangle_test_1.F90)
+! - [test 2](|base|Utility/examples/FromBiUnitTriangle2UnitTriangle_test_2.F90)
+!   `xin` has an extra row
 !
 ! See also: [[FromUnitTriangle2BiUnitTriangle]]
 
@@ -1675,6 +1722,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FromBiUnitTetrahedron2UnitTetrahedron_test_1.F90)
+! - [test 2](|base|Utility/examples/FromBiUnitTetrahedron2UnitTetrahedron_test_2.F90)
+!   `xin` has an extra row
 !
 ! See also: [[FromBiUnitTetrahedron2UnitTetrahedron_]],
 ! [[FromUnitTetrahedron2BiUnitTetrahedron]]
@@ -1719,7 +1768,7 @@ INTERFACE
     !! points in the unit tetrahedron, written to `ans(1:nrow, 1:ncol)`,
     !! `SIZE(ans, 1) >= 3` and `SIZE(ans, 2) >= N`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns written, `SIZE(xin, 1)` and `SIZE(xin, 2)`
+    !! number of rows and columns written, 3 and `SIZE(xin, 2)`
     ! REAL(DFP) :: ans(3, SIZE(xin, 2))
   END SUBROUTINE FromBiUnitTetrahedron2UnitTetrahedron_
 END INTERFACE
@@ -1793,7 +1842,7 @@ INTERFACE
     !! points in the biunit tetrahedron, written to `ans(1:nrow, 1:ncol)`,
     !! `SIZE(ans, 1) >= 3` and `SIZE(ans, 2) >= N`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows and columns written, `SIZE(xin, 1)` and `SIZE(xin, 2)`
+    !! number of rows and columns written, 3 and `SIZE(xin, 2)`
     ! REAL(DFP) :: ans(3, SIZE(xin, 2))
   END SUBROUTINE FromUnitTetrahedron2BiUnitTetrahedron_
 END INTERFACE
@@ -2111,8 +2160,11 @@ END INTERFACE
 ! - `"BIUNIT"` gives the result of [[BarycentricCoordBiUnitTetrahedron]].
 !
 ! @warning
-! For any other value of `refTetrahedron`, the result is not set.
+! For any other `refTetrahedron`, all values of `ans` are zero.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: Returns zeros for names it does not support
 !
 ! Returns:
 !   ans : REAL(DFP) - barycentric coordinates, `SHAPE(ans) = [4, N]`
@@ -2124,6 +2176,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/BarycentricCoordTetrahedron_test_1.F90)
+! - [test 2](|base|Utility/examples/BarycentricCoordTetrahedron_test_2.F90)
+!   a name it does not support
 !
 ! See also: [[BarycentricCoordTetrahedron_]]
 
@@ -2155,9 +2209,12 @@ END INTERFACE
 ! `ncol = SIZE(xin, 2)`. It leaves the rest of `ans` unchanged.
 !
 ! @warning
-! If `refTetrahedron` is not `"UNIT"` or `"BIUNIT"`, the routine does
-! not set `ans`, `nrow` and `ncol`.
+! For any other `refTetrahedron`, the routine does not change `ans`. It
+! sets `nrow = ncol = 0`.
 ! @endwarning
+!
+! Changes:
+!   - 2026-12-12: Sets `nrow = ncol = 0` for names it does not support
 !
 ! Formula:
 !   $$\sum_{k=1}^{4} \lambda_k = 1, \quad
@@ -2166,6 +2223,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/BarycentricCoordTetrahedron__test_1.F90)
+! - [test 2](|base|Utility/examples/BarycentricCoordTetrahedron__test_2.F90)
+!   a name it does not support
 !
 ! See also: [[BarycentricCoordTetrahedron]]
 
@@ -2179,8 +2238,8 @@ INTERFACE
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! barycentric coordinates, `SIZE(ans, 1) >= 4`, `SIZE(ans, 2) >= N`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
-    !! number of rows written, always 4
-    !! number of columns written, `SIZE(xin, 2)`
+    !! number of rows and columns written, 4 and `SIZE(xin, 2)`
+    !! both are 0 for other names of `refTetrahedron`
   END SUBROUTINE BarycentricCoordTetrahedron_
 END INTERFACE
 
@@ -2442,21 +2501,21 @@ END INTERFACE
 ! It is the length of `to` divided by the length of `from`.
 !
 ! The arguments `from` and `to` take these names.
-! The case and trailing blanks do not matter.
+! Only the first letter counts, in any case.
 !
 ! - `"BIUNIT"` is the biunit line, with length 2.
 ! - `"UNIT"` is the unit line, with length 1.
 ! - `"LINE"` is the segment from `xij(:, 1)` to `xij(:, 2)`.
 !
-! The result is 1 in these cases.
+! The result is 1 if `from` and `to` are the same.
+! It is 0 in these cases.
 !
-! - `from` and `to` are the same.
-! - `xij` is absent and `from` or `to` is `"LINE"`.
+! - Only one of `from` and `to` is `"LINE"`, and `xij` is absent.
 ! - `from` or `to` is any other name.
 !
-! @note
-! Pass `xij` when only one of `from` and `to` is `"LINE"`.
-! @endnote
+! Changes:
+!   - 2026-12-12: Only the first letter of a name counts. The result is
+!     0 instead of 1 for other names, and if `xij` is missing.
 !
 ! Returns:
 !   ans : REAL(DFP) - Jacobian of the map
@@ -2469,6 +2528,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Utility/examples/JacobianLine_test_1.F90)
 ! - [test 2](|base|Utility/examples/JacobianLine_test_2.F90)
+! - [test 3](|base|Utility/examples/JacobianLine_test_3.F90)
+!   short names, for all elements
 
 INTERFACE
   MODULE PURE FUNCTION JacobianLine(from, to, xij) RESULT(ans)
@@ -2497,7 +2558,7 @@ END INTERFACE
 ! It is the area of `to` divided by the area of `from`.
 !
 ! The arguments `from` and `to` take these names.
-! The case and trailing blanks do not matter.
+! Only the first letter counts, in any case.
 !
 ! - `"BIUNIT"` is the biunit triangle, with area 2.
 ! - `"UNIT"` is the unit triangle, with area 1/2.
@@ -2507,15 +2568,15 @@ END INTERFACE
 ! The area has no sign.
 ! The vertex order of `xij` does not matter.
 !
-! The result is 1 in these cases.
+! The result is 1 if `from` and `to` are the same.
+! It is 0 in these cases.
 !
-! - `from` and `to` are the same.
-! - `xij` is absent and `from` or `to` is `"TRIANGLE"`.
+! - Only one of `from` and `to` is `"TRIANGLE"`, and `xij` is absent.
 ! - `from` or `to` is any other name.
 !
-! @note
-! Pass `xij` when only one of `from` and `to` is `"TRIANGLE"`.
-! @endnote
+! Changes:
+!   - 2026-12-12: Only the first letter of a name counts. The result is
+!     0 instead of 1 for other names, and if `xij` is missing.
 !
 ! Returns:
 !   ans : REAL(DFP) - Jacobian of the map
@@ -2559,7 +2620,7 @@ END INTERFACE
 ! For a general planar quadrangle it is the mean value of the Jacobian.
 !
 ! The arguments `from` and `to` take these names.
-! The case and trailing blanks do not matter.
+! Only the first letter counts, in any case.
 !
 ! - `"BIUNIT"` is the biunit quadrangle, with area 4.
 ! - `"UNIT"` is the unit quadrangle, with area 1.
@@ -2569,15 +2630,15 @@ END INTERFACE
 ! The area has no sign.
 ! Give the vertices of `xij` in cyclic order, in either direction.
 !
-! The result is 1 in these cases.
+! The result is 1 if `from` and `to` are the same.
+! It is 0 in these cases.
 !
-! - `from` and `to` are the same.
-! - `xij` is absent and `from` or `to` is `"QUADRANGLE"`.
+! - Only one of `from` and `to` is `"QUADRANGLE"`, and `xij` is absent.
 ! - `from` or `to` is any other name.
 !
-! @note
-! Pass `xij` when only one of `from` and `to` is `"QUADRANGLE"`.
-! @endnote
+! Changes:
+!   - 2026-12-12: Only the first letter of a name counts. The result is
+!     0 instead of 1 for other names, and if `xij` is missing.
 !
 ! Returns:
 !   ans : REAL(DFP) - Jacobian of the map
@@ -2620,7 +2681,7 @@ END INTERFACE
 ! It is the volume of `to` divided by the volume of `from`.
 !
 ! The arguments `from` and `to` take these names.
-! The case and trailing blanks do not matter.
+! Only the first letter counts, in any case.
 !
 ! - `"BIUNIT"` is the biunit tetrahedron, with volume 4/3.
 ! - `"UNIT"` is the unit tetrahedron, with volume 1/6.
@@ -2629,15 +2690,15 @@ END INTERFACE
 ! The volume has no sign.
 ! The vertex order of `xij` does not matter.
 !
-! The result is 1 in these cases.
+! The result is 1 if `from` and `to` are the same.
+! It is 0 in these cases.
 !
-! - `from` and `to` are the same.
-! - `xij` is absent and `from` or `to` is `"TETRAHEDRON"`.
+! - Only one of `from` and `to` is `"TETRAHEDRON"`, and `xij` is absent.
 ! - `from` or `to` is any other name.
 !
-! @note
-! Pass `xij` when only one of `from` and `to` is `"TETRAHEDRON"`.
-! @endnote
+! Changes:
+!   - 2026-12-12: Only the first letter of a name counts. The result is
+!     0 instead of 1 for other names, and if `xij` is missing.
 !
 ! Returns:
 !   ans : REAL(DFP) - Jacobian of the map
@@ -2681,26 +2742,25 @@ END INTERFACE
 ! The routine splits each face into two triangles to find the volume.
 !
 ! The arguments `from` and `to` take these names.
-! The case and trailing blanks do not matter.
+! Only the first letter counts, in any case.
 !
 ! - `"BIUNIT"` is the biunit hexahedron, with volume 8.
 ! - `"UNIT"` is the unit hexahedron, with volume 1.
 ! - `"HEXAHEDRON"` is the hexahedron with vertices `xij(:, 1:8)`.
 !
-! The result is 1 in these cases.
+! The result is 1 if `from` and `to` are the same.
+! It is 0 in these cases.
 !
-! - `from` and `to` are the same.
-! - `xij` is absent and `from` or `to` is `"HEXAHEDRON"`.
+! - Only one of `from` and `to` is `"HEXAHEDRON"`, and `xij` is absent.
 ! - `from` or `to` is any other name.
 !
-! @note
-! Pass `xij` when only one of `from` and `to` is `"HEXAHEDRON"`.
-! @endnote
+! The volume has no sign.
+! The orientation of the vertices in `xij` does not matter.
 !
-! @warning
-! The volume of `xij` has a sign. It is negative when the vertices have
-! the opposite orientation to the biunit hexahedron.
-! @endwarning
+! Changes:
+!   - 2026-12-12: Only the first letter of a name counts. The result is
+!     0 instead of 1 for other names, and if `xij` is missing.
+!   - 2026-12-12: The volume of `xij` has no sign.
 !
 ! Returns:
 !   ans : REAL(DFP) - Jacobian of the map
@@ -2712,6 +2772,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Utility/examples/JacobianHexahedron_test_1.F90)
 ! - [test 2](|base|Utility/examples/JacobianHexahedron_test_2.F90)
+! - [test 3](|base|Utility/examples/JacobianHexahedron_test_3.F90)
+!   vertices with the opposite orientation
 
 INTERFACE
   MODULE PURE FUNCTION JacobianHexahedron(from, to, xij) RESULT(ans)

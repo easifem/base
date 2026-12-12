@@ -19,20 +19,11 @@ INTEGER(I4B) :: n
 !!
 n = SIZE(A)
 !!
-IF( n .NE. 0 ) THEN
-  !!
-  IF( mask ) THEN
-    CALL Reallocate( C, n+1 )
-    C(1:n) = A; C(1 + n) = B
-  ELSE
-    CALL Reallocate( C, n )
-    C = A
-  END IF
+IF( mask ) THEN
+  CALL Reallocate( C, n+1 )
+  C(1:n) = A; C(1 + n) = B
 ELSE
-  IF( mask ) THEN
-    C = [B]
-  ELSE
-    CALL Reallocate( C, 0 )
-  END IF
+  CALL Reallocate( C, n )
+  C(1:n) = A
 END IF
 !!

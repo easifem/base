@@ -80,23 +80,20 @@ IF (n .NE. SIZE(x)) THEN
     File=__FILE__, &
     Line=__LINE__, &
     Routine="Loc_Nearest_Point(Array, x)")
-  STOP
+  ERROR STOP
 END IF
-!
-mainloop: DO i = 1, m
+
+! id stays 0 if there are no points; a NaN distance is never smaller
+id = 0
+norm = HUGE(norm)
+
+DO i = 1, m
   tr_norm = NORM2(Array(1:n, i) - x(1:n))
-  IF (i .EQ. 1) THEN
+  IF (tr_norm .LT. norm) THEN
     norm = tr_norm
     id = i
-  ELSE
-    IF (norm .GT. tr_norm) THEN
-      norm = tr_norm
-      id = i
-    ELSE
-      CYCLE mainloop
-    END IF
   END IF
-END DO mainloop
+END DO
 END PROCEDURE Loc_Nearest_Point
 
 !----------------------------------------------------------------------------
@@ -114,6 +111,13 @@ EXITSTAT0 = 0
 CALL EXECUTE_COMMAND_LINE(TRIM(CMD), WAIT=.TRUE., CMDSTAT=CMDSTAT, &
                           EXITSTAT=EXITSTAT0, CMDMSG=CMDMSG)
 
+IF (PRESENT(exitStat)) THEN
+  exitStat = EXITSTAT0
+  ! the command could not be run, but its exit status does not show it
+  IF (CMDSTAT .NE. 0 .AND. EXITSTAT0 .EQ. 0) exitStat = CMDSTAT
+  RETURN
+END IF
+
 IF (CMDSTAT .NE. 0) THEN
   CALL ErrorMsg( &
     File=__FILE__, &
@@ -121,12 +125,7 @@ IF (CMDSTAT .NE. 0) THEN
     Line=__LINE__, &
     MSG="the command could not be run: "//TRIM(CMD)//" "// &
     TRIM(CMDMSG)//" "//TRIM(Str))
-  STOP
-END IF
-
-IF (PRESENT(exitStat)) THEN
-  exitStat = EXITSTAT0
-  RETURN
+  ERROR STOP
 END IF
 
 IF (EXITSTAT0 .NE. 0) THEN
@@ -136,7 +135,7 @@ IF (EXITSTAT0 .NE. 0) THEN
     Line=__LINE__, &
     MSG="the command failed with exit status "// &
     TRIM(Int2Str(EXITSTAT0))//": "//TRIM(CMD)//" "//TRIM(Str))
-  STOP
+  ERROR STOP
 END IF
 END PROCEDURE exe_cmd
 
@@ -162,7 +161,7 @@ IF (isOpen .OR. .NOT. isExist) THEN
                 Routine="getUnitNo_1()", &
                 Line=__LINE__, &
                 MSG=" cannot find a valid unit number; Program Stopped")
-  STOP
+  ERROR STOP
 END IF
 ans = I
 END PROCEDURE getUnitNo_1
@@ -175,13 +174,13 @@ MODULE PROCEDURE Factorial
 INTEGER(I4B) :: k
 
 IF (N .LT. 0) THEN
-  Ans = 0
+  Ans = math%zero
   RETURN
 END IF
 
-Ans = 1
+Ans = math%one
 DO k = 2, N
-  Ans = Ans * k
+  Ans = Ans * REAL(k, KIND=DFP)
 END DO
 END PROCEDURE Factorial
 
@@ -379,11 +378,12 @@ END PROCEDURE IMG_2
 
 MODULE PROCEDURE SAFE_ACOS
 REAL(DFP) :: c2
-!!
+
+! Not MAX and MIN: their result is undefined for NaN
 c2 = c
-c2 = MAX(c2, -1.0_DFP)
-c2 = MIN(c2, +1.0_DFP)
-!!
+IF (c .GT. 1.0_DFP) c2 = 1.0_DFP
+IF (c .LT. -1.0_DFP) c2 = -1.0_DFP
+
 ans = ACOS(c2)
 END PROCEDURE SAFE_ACOS
 
@@ -393,9 +393,12 @@ END PROCEDURE SAFE_ACOS
 
 MODULE PROCEDURE SAFE_ASIN
 REAL(DFP) :: s2
+
+! Not MAX and MIN: their result is undefined for NaN
 s2 = s
-s2 = MAX(s2, -1.0_DFP)
-s2 = MIN(s2, +1.0_DFP)
+IF (s .GT. 1.0_DFP) s2 = 1.0_DFP
+IF (s .LT. -1.0_DFP) s2 = -1.0_DFP
+
 ans = ASIN(s2)
 END PROCEDURE SAFE_ASIN
 

@@ -18,7 +18,8 @@
 CHARACTER(LEN=4) :: name0
 
 IF (PRESENT(name)) THEN
-  name0 = UpperCase(name(1:4))
+  ! truncates a long name, pads a short name with blanks
+  name0 = UpperCase(name)
 ELSE
   name0 = "INTR"
 END IF

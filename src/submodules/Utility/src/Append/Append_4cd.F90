@@ -15,49 +15,21 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
-INTEGER(I4B) :: n, m, na, nb, nm
+INTEGER(I4B) :: na, nb, nm
 !!
 na = SIZE( A )
 nb = SIZE( B )
 !!
-IF( na .EQ. 0 ) THEN
-  !!
-  !! na zero
-  !!
-  IF ( nb .EQ. 0 ) THEN
-    !!
-    !! nb is zero
-    !!
-    CALL REALLOCATE( C, 0 )
-    !!
-  ELSE
-    !!
-    !! nb is not zero
-    !!
-    nm = COUNT(mask)
-    !!
-    IF( nm .EQ. 0 ) THEN
-      CALL REALLOCATE( C, 0 )
-    ELSE
-      C = PACK( B, mask )
-    END IF
-  END IF
-  !!
-ELSE
-  !!
-  !! na is not zero
-  !!
-  IF ( nb .EQ. 0 ) THEN
-    C = A
-  ELSE
-    nm = COUNT(mask)
-    IF( nm .EQ. 0 ) THEN
-      C = A
-    ELSE
-      CALL Reallocate( C, na + nm )
-      C(1:na) = A
-      C(na + 1:) = PACK( B, mask )
-    END IF
-  END IF
+!! mask is not used when B is empty
+!!
+IF (nb .NE. 0 .AND. SIZE(mask) .NE. nb) THEN
+  ERROR STOP "AppendUtility Append: SIZE(mask) is not SIZE(B)"
 END IF
+!!
+nm = 0
+IF ( nb .NE. 0 ) nm = COUNT(mask)
+!!
+CALL Reallocate( C, na + nm )
+C(1:na) = A
+IF ( nm .NE. 0 ) C(na + 1:) = PACK( B, mask )
 !!

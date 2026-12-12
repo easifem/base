@@ -33,7 +33,7 @@ ELSE
   CALL ErrorMsg( &
     file=__FILE__, routine="Assert_Eq2()", line=__LINE__, &
     msg="n1 and n2 are not same; n1= "//ToString(n1)//" n2= "//ToString(n2))
-  STOP
+  ERROR STOP
 #endif
 END IF
 END PROCEDURE assert_eq2
@@ -51,7 +51,7 @@ ELSE
     file=__FILE__, routine="Assert_Eq2()", line=__LINE__, &
     msg="n1, n2, n3 are not same; n1= "//ToString(n1)// &
     " n2= "//ToString(n2)//" n3= "//ToString(n3))
-  STOP
+  ERROR STOP
 #endif
 END IF
 END PROCEDURE assert_eq3
@@ -71,7 +71,7 @@ ELSE
     " n2= "//ToString(n2)// &
     " n3= "//ToString(n3)// &
     " n4= "//ToString(n4))
-  STOP
+  ERROR STOP
 #endif
 END IF
 END PROCEDURE assert_eq4
@@ -88,7 +88,7 @@ ELSE
   CALL ErrorMsg( &
     file=__FILE__, routine="Assert_Eq2()", line=__LINE__, &
     msg="n1, n2, n3, n4 are not same")
-  STOP
+  ERROR STOP
 #endif
 END IF
 END PROCEDURE assert_eqn
@@ -103,7 +103,7 @@ INTEGER(I4B) :: shape_mat(2)
 shape_mat = SHAPE(Mat)
 IF (.NOT. ALL(shape_mat == s)) THEN
   CALL ErrorMsg(file=file, routine=routine, line=line, msg=msg)
-  STOP
+  ERROR STOP
 END IF
 #endif
 END PROCEDURE assert_shape_2
@@ -118,7 +118,7 @@ INTEGER(I4B) :: shape_mat(3)
 shape_mat = SHAPE(Mat)
 IF (.NOT. ALL(shape_mat == s)) THEN
   CALL ErrorMsg(file=file, routine=routine, line=line, msg=msg)
-  STOP
+  ERROR STOP
 END IF
 #endif
 END PROCEDURE assert_shape_3
@@ -133,7 +133,7 @@ INTEGER(I4B) :: shape_mat(4)
 shape_mat = SHAPE(Mat)
 IF (.NOT. ALL(shape_mat == s)) THEN
   CALL ErrorMsg(file=file, routine=routine, line=line, msg=msg)
-  STOP
+  ERROR STOP
 END IF
 #endif
 END PROCEDURE assert_shape_4
@@ -146,7 +146,7 @@ MODULE PROCEDURE assert_2
 #ifdef DEBUG_VER
 IF (n1 .NE. n2) THEN
   CALL ErrorMsg(file=file, routine=routine, line=line, msg=msg)
-  STOP
+  ERROR STOP
 END IF
 #endif
 END PROCEDURE assert_2
@@ -159,7 +159,7 @@ MODULE PROCEDURE assert_3
 #ifdef DEBUG_VER
 IF (n1 .NE. n2 .OR. n2 .NE. n3) THEN
   CALL ErrorMsg(file=file, routine=routine, line=line, msg=msg)
-  STOP
+  ERROR STOP
 END IF
 #endif
 END PROCEDURE assert_3
@@ -172,7 +172,7 @@ MODULE PROCEDURE assert_4
 #ifdef DEBUG_VER
 IF (n1 .NE. n2 .OR. n2 .NE. n3 .OR. n3 .NE. n4) THEN
   CALL ErrorMsg(file=file, routine=routine, line=line, msg=msg)
-  STOP
+  ERROR STOP
 END IF
 #endif
 END PROCEDURE assert_4
@@ -185,7 +185,7 @@ MODULE PROCEDURE assert_n
 #ifdef DEBUG_VER
 IF (.NOT. ALL(nn(2:) == nn(1))) THEN
   CALL ErrorMsg(file=file, routine=routine, line=line, msg=msg)
-  STOP
+  ERROR STOP
 END IF
 #endif
 END PROCEDURE assert_n
