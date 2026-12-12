@@ -133,7 +133,7 @@ INTEGER(I4B) :: ii
 
 ans = ""
 DO ii = 1, SIZE(paths)
-  ans = JoinTwo(ans, paths(ii)%chars())
+  ans = JoinTwo(ans, TRIM(paths(ii)%chars()))
 END DO
 END PROCEDURE PathJoin2
 
@@ -238,101 +238,67 @@ END PROCEDURE numMatchStr_chars
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE numStrings_chars
-INTEGER(I4B) :: i, multidcol, n, ncol, nmult, ioerr
-LOGICAL(LGT) :: nonblankd, nonblank, multidata, inQuotes
+INTEGER(I4B) :: i, wordStart
+LOGICAL(LGT) :: hasStar
+CHARACTER(1) :: c, quote
+CHARACTER(1), PARAMETER :: tab = ACHAR(9)
 
-!Check for single-quoted strings, if the number of single quotes is odd
-!then return with a value of -1 to signal an error
-IF (MOD(numMatchStr(TRIM(chars), "'"), 2) /= 0) THEN
-  ans = -1
-  RETURN
-END IF
+ans = 0
+! Position of the first character of the current word, 0 between words
+wordStart = 0
+hasStar = .FALSE.
+! The opening quote while inside a quoted substring, otherwise a blank.
+! A doubled quote closes the substring and opens it again at once, so it
+! stays in the same word.
+quote = ' '
 
-!Check for double-quoted strings, if the number of double quotes is odd
-!then return with a value of -2 to signal an error
-IF (MOD(numMatchStr(TRIM(chars), '"'), 2) /= 0) THEN
-  ans = -2
-  RETURN
-END IF
+DO i = 1, LEN_TRIM(chars)
+  c = chars(i:i)
 
-nonblankd = .FALSE.
-multidata = .FALSE.
-inQuotes = .FALSE.
-ncol = LEN_TRIM(chars)
-IF (ncol > 2) THEN
-  ans = 1
-ELSE
-  ans = 0
-END IF
+  IF (quote .EQ. ' ' .AND. (c .EQ. ' ' .OR. c .EQ. tab)) THEN
+    wordStart = 0
 
-n = 0
-DO i = ncol, 1, -1
-  IF (chars(i:i) == "'" .OR. chars(i:i) == '"') THEN
-    IF (inQuotes) THEN
-      inQuotes = .FALSE.
-      n = n + 2
-      CYCLE
+  ELSE
+    IF (wordStart .EQ. 0) THEN
+      wordStart = i
+      hasStar = .FALSE.
+      ans = ans + 1
     END IF
 
-    inQuotes = .TRUE.
-  END IF
-  !Process the spaces and multiplier characters if not in a quoted string
-  IF (.NOT. inQuotes) THEN
-    IF (chars(i:i) == ' ' .OR. ICHAR(chars(i:i)) == 9) THEN !ichar(tab)=9
-      nonblank = .FALSE.
-    ELSE
-      IF (chars(i:i) == '*') THEN
-        multidata = .TRUE.
-        multidcol = i
-      END IF
-      nonblank = .TRUE.
+    IF (quote .NE. ' ') THEN
+      IF (c .EQ. quote) quote = ' '
+    ELSE IF (c .EQ. "'" .OR. c .EQ. '"') THEN
+      quote = c
+    ELSE IF (c .EQ. '*' .AND. .NOT. hasStar) THEN
+      hasStar = .TRUE.
+      ans = ans + GetRepeatCount(chars(wordStart:i - 1)) - 1
     END IF
-    IF ((.NOT. nonblankd .AND. nonblank) .OR. &
-        (nonblankd .AND. .NOT. nonblank)) THEN
-      n = n + 1
-    END IF
-    IF (multidata .AND. (nonblankd .AND. .NOT. nonblank)) THEN
-      !ioerr will be non-zero if the sub-string is not an integer
-      READ (chars(i + 1:multidcol - 1), *, IOSTAT=ioerr) nmult
-      IF (ioerr /= 0) nmult = 1
-      n = n + (nmult - 1) * 2
-
-      !If we are multiplying a quoted string need to subtract 1.
-      IF (multidcol < ncol) THEN
-        IF (chars(multidcol + 1:multidcol + 1) == '"' .OR. &
-            chars(multidcol + 1:multidcol + 1) == "'") THEN
-          n = n - 1
-        END IF
-      END IF
-
-      multidata = .FALSE.
-    END IF
-    nonblankd = nonblank
   END IF
 END DO
 
-! the string starts with a word: treat position 0 as a blank, so that a
-! repeat count at the start is expanded as well
-IF (nonblankd .AND. .NOT. inQuotes) THEN
-  n = n + 1
-  IF (multidata) THEN
-    READ (chars(1:multidcol - 1), *, IOSTAT=ioerr) nmult
-    IF (ioerr /= 0) nmult = 1
-    n = n + (nmult - 1) * 2
-    IF (multidcol < ncol) THEN
-      IF (chars(multidcol + 1:multidcol + 1) == '"' .OR. &
-          chars(multidcol + 1:multidcol + 1) == "'") THEN
-        n = n - 1
-      END IF
-    END IF
-  END IF
-END IF
+! A quoted substring is not closed
+IF (quote .EQ. "'") ans = -1
+IF (quote .EQ. '"') ans = -2
 
-IF (MOD(n, 2) /= 0) THEN
-  ans = n / 2 + 1
-ELSE
-  ans = n / 2
-END IF
+CONTAINS
+
+! Returns the repeat count in the text before `*`. The result is 1 if the
+! text is not a positive integer without a sign.
+PURE FUNCTION GetRepeatCount(prefix) RESULT(nrepeat)
+  CHARACTER(*), INTENT(IN) :: prefix
+  INTEGER(I4B) :: nrepeat
+  INTEGER(I4B) :: ioerr
+  CHARACTER(256) :: iomsg
+
+  nrepeat = 1
+  IF (LEN(prefix) .EQ. 0) RETURN
+  IF (VERIFY(prefix, "0123456789") .NE. 0) RETURN
+
+  READ (prefix, *, IOSTAT=ioerr, IOMSG=iomsg) nrepeat
+  IF (ioerr .NE. 0) nrepeat = 1
+  nrepeat = MAX(nrepeat, 1_I4B)
+END FUNCTION GetRepeatCount
+
 END PROCEDURE numStrings_chars
 
 !----------------------------------------------------------------------------
@@ -370,7 +336,8 @@ MODULE PROCEDURE FindReplace_chars
 CHARACTER(:), ALLOCATABLE :: res
 INTEGER(I4B) :: ii, slen, flen
 
-slen = LEN(chars)
+! the trailing blanks of chars are padding, so do not search them
+slen = LEN_TRIM(chars)
 flen = LEN(findp)
 IF (PRESENT(isok)) isok = .TRUE.
 IF (flen .EQ. 0) RETURN
@@ -392,7 +359,7 @@ DO WHILE (ii .LE. slen)
 END DO
 
 ! if the result does not fit, chars is not changed
-IF (LEN_TRIM(res) .LE. slen) THEN
+IF (LEN_TRIM(res) .LE. LEN(chars)) THEN
   chars = res
 ELSE
   IF (PRESENT(isok)) isok = .FALSE.
@@ -404,33 +371,37 @@ END PROCEDURE FindReplace_chars
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getField_chars
-INTEGER(I4B) :: j, ioerr, nf
-CHARACTER(LEN(chars)) :: temp, temp2
+INTEGER(I4B) :: j, ioerr
+CHARACTER(LEN(chars)) :: temp, temp2, skip
+CHARACTER(256) :: msg
+! Stands for a slash during the READ. It is a control character, which is
+! not in normal text.
+CHARACTER(1), PARAMETER :: placeholder = ACHAR(1)
+
+field = ""
+IF (i < 1 .OR. LEN_TRIM(chars) .EQ. 0) THEN
+  IF (PRESENT(ierr)) ierr = IOSTAT_END
+  RETURN
+END IF
 
 temp = chars
+
+! A slash ends a list-directed READ, so change the slashes to a
+! placeholder. A backslash can be in the text, so do not use it.
+CALL FindReplace(temp, CHAR_FSLASH, placeholder)
+
+! The READ decides what a field is, and ends with an error if there are
+! fewer than i fields. An empty field, as in "a,,b", does not change
+! temp2, so the fields before field i go to another variable.
 temp2 = ''
-nf = numStrings(temp)
-IF (0 < i .AND. i <= nf) THEN
-  !The fortran READ(*,*) parses at the '/' character
-  !we don't want this to occur. We only want it to parse for '*'
-  !and ' ' characters. So if slashes are present we treat things
-  !differently.
-  IF (isPresent(temp, CHAR_FSLASH)) THEN
-    !Temporarily change the CHAR_FSLASH character to a BSLASH character
-    !to get correct parsing behavior
-    CALL FindReplace(temp, CHAR_FSLASH, CHAR_BSLASH)
-    READ (temp, *, IOSTAT=ioerr) (temp2, j=1, i)
-    CALL FindReplace(temp, CHAR_BSLASH, CHAR_FSLASH)
-    CALL FindReplace(temp2, CHAR_BSLASH, CHAR_FSLASH)
-  ELSE
-    READ (temp, *, IOSTAT=ioerr) (temp2, j=1, i)
-  END IF
+READ (temp, *, IOSTAT=ioerr, IOMSG=msg) (skip, j=1, i - 1), temp2
+
+IF (ioerr .EQ. 0) THEN
+  CALL FindReplace(temp2, placeholder, CHAR_FSLASH)
   field = TRIM(temp2)
-  IF (PRESENT(ierr)) ierr = ioerr
-ELSE
-  field = ""
-  IF (PRESENT(ierr)) ierr = IOSTAT_END
 END IF
+
+IF (PRESENT(ierr)) ierr = ioerr
 END PROCEDURE getField_chars
 
 !----------------------------------------------------------------------------
@@ -453,15 +424,16 @@ END PROCEDURE SlashRep_chars
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getFileParts_chars
+CHARACTER(LEN(chars)) :: name
 INTEGER(I4B) :: i
 CALL getPath_chars(chars, path)
-CALL getFileName_chars(chars, fname)
-DO i = LEN_TRIM(fname), 1, -1
-  IF (fname(i:i) .EQ. CHAR_DOT) THEN
-    fname = fname(1:i - 1)
-    EXIT
-  END IF
-END DO
+
+! fname can be too short for the name with its extension, so remove the
+! extension before the copy to fname
+CALL getFileName_chars(chars, name)
+i = ExtensionDot(name)
+IF (i .EQ. 0) i = LEN(name) + 1
+fname = name(1:i - 1)
 CALL getFileNameExt_chars(chars, ext)
 END PROCEDURE getFileParts_chars
 
@@ -489,16 +461,13 @@ END PROCEDURE getPath_chars
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getExtension_chars
-INTEGER(I4B) :: n, k, d
+INTEGER(I4B) :: d
 
-! only the last element of the path is searched for a dot
-n = LEN_TRIM(char)
-k = SCAN(char(1:n), SEPS, back=.TRUE.)
-d = INDEX(char(k + 1:n), CHAR_DOT, back=.TRUE.)
+d = ExtensionDot(char)
 IF (d .EQ. 0) THEN
   ext = ""
 ELSE
-  ext = char(k + d + 1:n)
+  ext = char(d + 1:LEN_TRIM(char))
 END IF
 END PROCEDURE getExtension_chars
 
@@ -525,26 +494,40 @@ END PROCEDURE getFileName_chars
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE getFileNameExt_chars
-CHARACTER(:), ALLOCATABLE :: chars2
-INTEGER(I4B) :: i, SLASHloc
+CHARACTER(LEN(chars)) :: chars2
+INTEGER(I4B) :: i
 
-chars2 = TRIM(chars)
+chars2 = chars
 CALL SlashRep(chars2)
 ext = ''
-SLASHloc = 1
-DO i = LEN_TRIM(chars2), 1, -1
-  IF (chars2(i:i) == CHAR_SLASH) THEN
-    SLASHloc = i
-    EXIT
-  END IF
-END DO
-DO i = LEN_TRIM(chars2), SLASHloc, -1
-  IF (chars2(i:i) == CHAR_DOT) THEN
-    ext = chars2(i:LEN_TRIM(chars2))
-    EXIT
-  END IF
-END DO
+i = ExtensionDot(chars2)
+IF (i .GT. 0) ext = chars2(i:)
 END PROCEDURE getFileNameExt_chars
+
+!----------------------------------------------------------------------------
+!                                                              ExtensionDot
+!----------------------------------------------------------------------------
+
+! position in chars of the dot of the extension, 0 if there is none; only
+! the last element of the path counts, without its leading dots, so
+! ".bashrc", "." and ".." have no extension
+PURE FUNCTION ExtensionDot(chars) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: chars
+  INTEGER(I4B) :: ans
+  INTEGER(I4B) :: n, k, first
+
+  n = LEN_TRIM(chars)
+  k = SCAN(chars(1:n), SEPS, back=.TRUE.)
+
+  ans = 0
+  ! the first character that is not a dot
+  first = VERIFY(chars(k + 1:n), CHAR_DOT)
+  IF (first .EQ. 0) RETURN
+
+  k = k + first
+  ans = INDEX(chars(k:n), CHAR_DOT, back=.TRUE.)
+  IF (ans .GT. 0) ans = ans + k - 1
+END FUNCTION ExtensionDot
 
 !----------------------------------------------------------------------------
 !                                                                     IsSep

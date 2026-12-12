@@ -48,7 +48,7 @@ PUBLIC :: CharToNumber
 ! summary: Returns true if `a` and `b` are equal within an absolute tolerance
 !
 ! This operator compares `a` and `b` with a fixed absolute tolerance.
-! The tolerance is `TypeMathOpt%zero`.
+! The tolerance is `1.0E-10` for `REAL64` and `1.0E-6` for `REAL32`.
 ! It is the cheapest comparison, so use it whenever it is accurate enough.
 ! It is not suited to very large or very small numbers.
 ! For those, use [[OPERATOR(.APPROXEQR.)]].
@@ -57,20 +57,20 @@ PUBLIC :: CharToNumber
 ! The operator is elemental.
 ! The operator `.APPROXEQA.` is an alias of `.APPROXEQ.`.
 !
-! @note
-! `TypeMathOpt%zero` is `0.0` in the current code.
-! The operator then tests for exact equality.
-! @endnote
+! Changes:
+!   - 2026-12-11: The tolerance is not zero anymore.
 !
 ! Returns:
-!   ans : LOGICAL - `.TRUE.` if `ABS(a - b) <= TypeMathOpt%zero`
+!   ans : LOGICAL - `.TRUE.` if `a` and `b` are equal within the tolerance
 !
 ! Formula:
 !   $$ \vert a - b \vert \le \epsilon $$
+!   where \( \epsilon \) is the tolerance.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ApproxEq_test_1.F90)
+! - [test 2](|base|Utility/examples/ApproxEq_test_2.F90)
 !
 ! See also: [[OPERATOR(.APPROXEQR.)]], [[OPERATOR(.APPROXEQF.)]]
 
@@ -97,11 +97,12 @@ END INTERFACE OPERATOR(.APPROXEQ.)
 ! This operator does the same as [[OPERATOR(.APPROXEQ.)]].
 !
 ! Returns:
-!   ans : LOGICAL - `.TRUE.` if `ABS(a - b) <= TypeMathOpt%zero`
+!   ans : LOGICAL - `.TRUE.` if `a` and `b` are equal within the tolerance
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ApproxEq_test_1.F90)
+! - [test 2](|base|Utility/examples/ApproxEq_test_2.F90)
 !
 ! See also: [[OPERATOR(.APPROXEQ.)]]
 
@@ -122,16 +123,16 @@ END INTERFACE
 ! Use it when `a` and `b` have the same magnitude, and that magnitude is
 ! very large or very small.
 !
-! The tolerance is `TypeMathOpt%zero` plus `TypeMathOpt%zero` times the
-! larger of `ABS(a)` and `ABS(b)`.
+! The tolerance is `eps` plus `eps` times the larger of `ABS(a)` and
+! `ABS(b)`.
+! Here `eps` is 1.5 times `EPSILON` of the kind.
+! It is about `3.3E-16` for `REAL64` and `1.8E-7` for `REAL32`.
 !
 ! The arguments are all `REAL32` or all `REAL64`.
 ! The operator is elemental.
 !
-! @note
-! `TypeMathOpt%zero` is `0.0` in the current code.
-! The operator then tests for exact equality.
-! @endnote
+! Changes:
+!   - 2026-12-11: The tolerance is not zero anymore.
 !
 ! Returns:
 !   ans : LOGICAL - `.TRUE.` if `a` and `b` are equal within the tolerance
@@ -139,11 +140,12 @@ END INTERFACE
 ! Formula:
 !   $$ \vert a - b \vert \le \epsilon + \epsilon \max(\vert a \vert,
 !      \vert b \vert) $$
-!   where \( \epsilon \) is `TypeMathOpt%zero`.
+!   where \( \epsilon \) is `eps`.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ApproxEq_test_1.F90)
+! - [test 2](|base|Utility/examples/ApproxEq_test_2.F90)
 !
 ! See also: [[OPERATOR(.APPROXEQ.)]], [[SOFTEQR]]
 
@@ -179,6 +181,9 @@ END INTERFACE OPERATOR(.APPROXEQR.)
 ! If `a` and `b` have opposite signs, the operator falls back to
 ! [[OPERATOR(.APPROXEQ.)]].
 !
+! A `NaN` is not equal to any number, not even to itself. `Infinity` is
+! equal only to `Infinity` of the same sign.
+!
 ! The arguments are all `REAL32` or all `REAL64`.
 ! The operator is elemental.
 !
@@ -186,12 +191,19 @@ END INTERFACE OPERATOR(.APPROXEQR.)
 ! The comparison breaks down near zero.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-11: Compares all bits of `REAL64` numbers, not only 32.
+!   - 2026-12-12: `NaN` is not equal to itself, nor `Infinity` to `HUGE`.
+!
 ! Returns:
 !   ans : LOGICAL - `.TRUE.` if `a` and `b` are at most 10 ULP apart
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ApproxEqF_test_1.F90)
+! - [test 2](|base|Utility/examples/ApproxEqF_test_2.F90)
+! - [test 3](|base|Utility/examples/ApproxEqF_test_3.F90)
+!   with `NaN` and `Infinity`
 !
 ! See also: [[OPERATOR(.APPROXEQ.)]], [[OPERATOR(.APPROXEQR.)]]
 
@@ -219,26 +231,26 @@ END INTERFACE
 ! date: 2021-04-03
 ! summary: Returns true if `r1` is approximately less than or equal to `r2`
 !
-! This operator allows `r1` to exceed `r2` by at most
-! `TypeMathOpt%zero`.
+! This operator allows `r1` to exceed `r2` by a small tolerance.
+! The tolerance is `1.0E-10` for `REAL64` and `1.0E-6` for `REAL32`.
 !
 ! The arguments are all `REAL32` or all `REAL64`.
 ! The operator is elemental.
 !
-! @note
-! `TypeMathOpt%zero` is `0.0` in the current code.
-! The operator then behaves like an exact `<=`.
-! @endnote
+! Changes:
+!   - 2026-12-11: The tolerance is not zero anymore.
 !
 ! Returns:
-!   ans : LOGICAL - `.TRUE.` if `r1 - r2 <= TypeMathOpt%zero`
+!   ans : LOGICAL - `.TRUE.` if `r1 - r2` is at most the tolerance
 !
 ! Formula:
 !   $$ r_1 \le r_2 + \epsilon $$
+!   where \( \epsilon \) is the tolerance.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ApproxLE_test_1.F90)
+! - [test 2](|base|Utility/examples/ApproxLE_test_2.F90)
 !
 ! See also: [[OPERATOR(.APPROXGE.)]], [[SOFTLE]]
 
@@ -270,26 +282,26 @@ END INTERFACE
 ! date: 2021-04-03
 ! summary: Returns true if `r1` is approximately greater than or equal to `r2`
 !
-! This operator allows `r1` to be smaller than `r2` by at most
-! `TypeMathOpt%zero`.
+! This operator allows `r1` to fall below `r2` by a small tolerance.
+! The tolerance is `1.0E-10` for `REAL64` and `1.0E-6` for `REAL32`.
 !
 ! The arguments are all `REAL32` or all `REAL64`.
 ! The operator is elemental.
 !
-! @note
-! `TypeMathOpt%zero` is `0.0` in the current code.
-! The operator then behaves like an exact `>=`.
-! @endnote
+! Changes:
+!   - 2026-12-11: The tolerance is not zero anymore.
 !
 ! Returns:
-!   ans : LOGICAL - `.TRUE.` if `r2 - r1 <= TypeMathOpt%zero`
+!   ans : LOGICAL - `.TRUE.` if `r2 - r1` is at most the tolerance
 !
 ! Formula:
 !   $$ r_1 \ge r_2 - \epsilon $$
+!   where \( \epsilon \) is the tolerance.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/ApproxLE_test_1.F90)
+! - [test 2](|base|Utility/examples/ApproxLE_test_2.F90)
 !
 ! See also: [[OPERATOR(.APPROXLE.)]], [[SOFTGE]]
 
@@ -374,11 +386,14 @@ END INTERFACE SOFTEQ
 ! This function compares `r1` and `r2` with a tolerance that scales with
 ! their size.
 ! The tolerance is `tol` times the larger of `ABS(r1)` and `ABS(r2)`.
-! The function also adds `TypeMathOpt%zero`, which is `0.0` in the current
-! code.
+! The function also adds `eps`, which is 1.5 times `EPSILON` of the kind.
+! It makes the comparison work for numbers close to zero.
 !
 ! The arguments are all `REAL32` or all `REAL64`.
 ! The function is elemental.
+!
+! Changes:
+!   - 2026-12-11: The absolute term `eps` is not zero anymore.
 !
 ! Returns:
 !   ans : LOGICAL - `.TRUE.` if the numbers are equal within the tolerance
@@ -386,11 +401,12 @@ END INTERFACE SOFTEQ
 ! Formula:
 !   $$ \vert r_1 - r_2 \vert \le \epsilon + tol \max(\vert r_1 \vert,
 !      \vert r_2 \vert) $$
-!   where \( \epsilon \) is `TypeMathOpt%zero`.
+!   where \( \epsilon \) is `eps`.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/SoftEq_test_1.F90)
+! - [test 2](|base|Utility/examples/SoftEq_test_2.F90)
 !
 ! See also: [[SOFTEQ]]
 
@@ -713,8 +729,13 @@ END INTERFACE OPERATOR(/=)
 ! @warning
 ! The integer and real procedures do not check `c`. A string that is
 ! not a valid number stops the program with a run-time read error.
-! Use [[isNumeric]] to check a string of digits first.
+! If `c` can be wrong, call [[CharToNumber]] with the argument `stat`.
 ! @endwarning
+!
+! @note
+! A blank string gives 0, and blanks inside the number have no effect.
+! For example, `"1 2"` gives 12.
+! @endnote
 !
 ! Examples
 !
@@ -783,9 +804,16 @@ END INTERFACE
 ! the same rules.
 ! Use it when a call reads better than an assignment.
 !
+! @warning
+! Without the argument `stat`, a string that is not a valid number can
+! stop the program. Pass `stat` to detect wrong input.
+! @endwarning
+!
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/CharToNumber_test_1.F90)
+! - [test 2](|base|Utility/examples/CharToNumber_test_2.F90)
+!   with `stat`
 !
 ! See also: [[ASSIGNMENT(=)]]
 
@@ -796,38 +824,135 @@ INTERFACE CharToNumber
 END INTERFACE CharToNumber
 
 !----------------------------------------------------------------------------
+!                                                 CharToNumber@ApproxMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-12
+! summary: Converts a string to a number and reports wrong input
+!
+! This subroutine reads the number in `c` and never stops the program.
+! It sets `stat` to 0 if `c` holds a valid number.
+! Otherwise it sets `stat` to a nonzero value and the number to 0.
+!
+! The string `c` may have leading or trailing blanks.
+! The following strings are wrong input.
+!
+! - An empty or blank string.
+! - A string that is not a number, such as `"abc"`.
+! - A string with a blank or a comma inside, such as `"1 2"`.
+! - A number out of range, such as `"300"` for `INT8`.
+!
+! The target is `INT8`, `INT16`, `INT32`, `INT64`, `REAL32` or `REAL64`.
+! The procedures are elemental.
+!
+! Examples
+!
+! - [test 2](|base|Utility/examples/CharToNumber_test_2.F90)
+!
+! See also: [[ASSIGNMENT(=)]], [[isNumeric]]
+
+INTERFACE CharToNumber
+  MODULE PURE ELEMENTAL SUBROUTINE CharToNumber1(i, c, stat)
+    INTEGER(INT8), INTENT(OUT) :: i
+    !! integer that receives the value, 0 if `c` is wrong
+    CHARACTER(*), INTENT(IN) :: c
+    !! string that holds the number
+    INTEGER(I4B), INTENT(OUT) :: stat
+    !! 0 if `c` is a valid number, otherwise nonzero
+  END SUBROUTINE CharToNumber1
+
+  MODULE PURE ELEMENTAL SUBROUTINE CharToNumber2(i, c, stat)
+    INTEGER(INT16), INTENT(OUT) :: i
+    !! integer that receives the value, 0 if `c` is wrong
+    CHARACTER(*), INTENT(IN) :: c
+    !! string that holds the number
+    INTEGER(I4B), INTENT(OUT) :: stat
+    !! 0 if `c` is a valid number, otherwise nonzero
+  END SUBROUTINE CharToNumber2
+
+  MODULE PURE ELEMENTAL SUBROUTINE CharToNumber3(i, c, stat)
+    INTEGER(INT32), INTENT(OUT) :: i
+    !! integer that receives the value, 0 if `c` is wrong
+    CHARACTER(*), INTENT(IN) :: c
+    !! string that holds the number
+    INTEGER(I4B), INTENT(OUT) :: stat
+    !! 0 if `c` is a valid number, otherwise nonzero
+  END SUBROUTINE CharToNumber3
+
+  MODULE PURE ELEMENTAL SUBROUTINE CharToNumber4(i, c, stat)
+    INTEGER(INT64), INTENT(OUT) :: i
+    !! integer that receives the value, 0 if `c` is wrong
+    CHARACTER(*), INTENT(IN) :: c
+    !! string that holds the number
+    INTEGER(I4B), INTENT(OUT) :: stat
+    !! 0 if `c` is a valid number, otherwise nonzero
+  END SUBROUTINE CharToNumber4
+
+  MODULE PURE ELEMENTAL SUBROUTINE CharToNumber5(s, c, stat)
+    REAL(REAL32), INTENT(OUT) :: s
+    !! real that receives the value, 0 if `c` is wrong
+    CHARACTER(*), INTENT(IN) :: c
+    !! string that holds the number
+    INTEGER(I4B), INTENT(OUT) :: stat
+    !! 0 if `c` is a valid number, otherwise nonzero
+  END SUBROUTINE CharToNumber5
+
+  MODULE PURE ELEMENTAL SUBROUTINE CharToNumber6(s, c, stat)
+    REAL(REAL64), INTENT(OUT) :: s
+    !! real that receives the value, 0 if `c` is wrong
+    CHARACTER(*), INTENT(IN) :: c
+    !! string that holds the number
+    INTEGER(I4B), INTENT(OUT) :: stat
+    !! 0 if `c` is a valid number, otherwise nonzero
+  END SUBROUTINE CharToNumber6
+END INTERFACE CharToNumber
+
+!----------------------------------------------------------------------------
 !                                                    IsNumeric@ApproxMethods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-04-03
-! summary: Returns true if a string holds only the digits 0 to 9
+! summary: Returns true if a string holds an integer or a real number
 !
-! This function checks each character of `char_str`.
-! The result is `.TRUE.` when every character is a digit from 0 to 9.
-! An empty string gives `.FALSE.`.
+! This function checks that `char_str` is a number such as `"12"`, `"-3"`,
+! `"1.2"` or `"2.5E+02"`.
+! The number has at least one digit.
+! It can have a sign, a decimal point and an exponent.
+! The exponent letter is `E` or `D`, in upper or lower case.
+!
+! The string may have leading or trailing blanks.
+! An empty or blank string gives `.FALSE.`.
+! The function is elemental.
 !
 ! @note
-! Only digits count as numeric. A sign, a decimal point, an exponent
-! or a blank makes the result `.FALSE.`. For example, `"1.2"` and
-! `"-3"` are not numeric.
+! The function does not check the range of a number. It also accepts a
+! real number, which [[CharToNumber]] cannot store in an integer. The
+! argument `stat` of [[CharToNumber]] reports both cases.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: Accepts blanks at both ends, a sign, a decimal point and
+!     an exponent. It is also elemental.
+!
 ! Returns:
-!   bool : LOGICAL - `.TRUE.` if `char_str` is a non-empty digit string
+!   bool : LOGICAL - `.TRUE.` if `char_str` holds a number
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/IsNumeric_test_1.F90)
+! - [test 2](|base|Utility/examples/IsNumeric_test_2.F90)
+!   with signs, decimal points, exponents and blanks
 !
 ! See also: [[CharToNumber]]
 
 INTERFACE
-  MODULE PURE FUNCTION isNumeric(char_str) RESULT(bool)
+  MODULE PURE ELEMENTAL FUNCTION isNumeric(char_str) RESULT(bool)
     CHARACTER(*), INTENT(IN) :: char_str
     !! string to check
     LOGICAL(LGT) :: bool
-    !! `.TRUE.` if `char_str` holds only digits
+    !! `.TRUE.` if `char_str` holds a number
   END FUNCTION isNumeric
 END INTERFACE
 

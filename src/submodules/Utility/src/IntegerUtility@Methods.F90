@@ -19,7 +19,6 @@ SUBMODULE(IntegerUtility) Methods
 USE AppendUtility, ONLY: Expand
 USE AppendUtility, ONLY: OPERATOR(.COLCONCAT.)
 USE AppendUtility, ONLY: OPERATOR(.ROWCONCAT.)
-USE BinomUtility, ONLY: Binom
 USE OnesUtility, ONLY: Ones
 USE SortUtility, ONLY: QuickSort
 IMPLICIT NONE
@@ -31,7 +30,15 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Size1
-ans = INT(Binom(n + d, d, 1.0_DFP), KIND=I4B)
+INTEGER(INT64) :: temp
+INTEGER(I4B) :: ii
+
+! temp is C(n + ii, ii) after step ii, so each division is exact
+temp = 1_INT64
+DO ii = 1, d
+  temp = temp * INT(n + ii, KIND=INT64) / INT(ii, KIND=INT64)
+END DO
+ans = INT(temp, KIND=I4B)
 END PROCEDURE obj_Size1
 
 !----------------------------------------------------------------------------

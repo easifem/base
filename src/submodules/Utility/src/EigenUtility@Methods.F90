@@ -16,17 +16,17 @@
 !
 
 SUBMODULE(EigenUtility) Methods
-USE GlobalData, ONLY: stderr
 USE BaseType, ONLY: math => TypeMathOpt
-USE ErrorHandling, ONLY: Errormsg
-USE SwapUtility, ONLY: SWAP
-USE MiscUtility, ONLY: ImaxLoc
 USE MiscUtility, ONLY: Arth
+USE MiscUtility, ONLY: ImaxLoc
 USE MiscUtility, ONLY: Outerdiff
-USE ApproxUtility, ONLY: SOFTEQ
+USE SwapUtility, ONLY: SWAP
 
 #ifdef USE_LAPACK95
 USE F95_Lapack, ONLY: SYEV
+#else
+USE ErrorHandling, ONLY: Errormsg
+USE GlobalData, ONLY: stderr
 #endif
 
 IMPLICIT NONE
@@ -52,35 +52,76 @@ END PROCEDURE SymEigenValues2by2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE SymEigenValues3by3
-REAL(DFP) :: q, p, r
+REAL(DFP) :: q, p, r, m12, m13, m23, scale, sinr, s(6), t(6)
 REAL(DFP), PARAMETER :: twothirdpi = 2.0_DFP * math%pi / 3.0_DFP
+REAL(DFP), PARAMETER :: sqrt2 = SQRT(2.0_DFP)
+INTEGER(I4B) :: ii, jj
 
-r = mat(1, 2) * mat(1, 2) + mat(1, 3) * mat(1, 3) + mat(2, 3) * mat(2, 3)
 q = (mat(1, 1) + mat(2, 2) + mat(3, 3)) / 3.0_DFP
 
 ans(1) = mat(1, 1) - q
 ans(2) = mat(2, 2) - q
 ans(3) = mat(3, 3) - q
 
+scale = MAX(ABS(ans(1)), ABS(ans(2)), ABS(ans(3)), &
+            ABS(mat(1, 2)), ABS(mat(1, 3)), ABS(mat(2, 3)))
+
+! mat is a multiple of the identity
+IF (scale .LE. 0.0_DFP) THEN
+  ans = q
+  RETURN
+END IF
+
+! Scale mat - q * I, so that p * p * p does not underflow or overflow.
+ans = ans / scale
+m12 = mat(1, 2) / scale
+m13 = mat(1, 3) / scale
+m23 = mat(2, 3) / scale
+
+r = m12 * m12 + m13 * m13 + m23 * m23
 p = SQRT((ans(1) * ans(1) + ans(2) * ans(2) + ans(3) * ans(3) + 2 * r) &
          / 6.0_DFP)
 
-r = (ans(1) * (ans(2) * ans(3) - mat(2, 3) * mat(2, 3)) &
-     - mat(1, 2) * (mat(1, 2) * ans(3) - mat(2, 3) * mat(1, 3)) &
-     + mat(1, 3) * (mat(1, 2) * mat(2, 3) - ans(2) * mat(1, 3))) &
-    / (p * p * p) * 0.5_DFP
+r = (ans(1) * (ans(2) * ans(3) - m23 * m23) &
+     - m12 * (m12 * ans(3) - m23 * m13) &
+     + m13 * (m12 * m23 - ans(2) * m13)) * 0.5_DFP
 
-IF (r <= -1.0_DFP) THEN
-  r = 0.5_DFP * twothirdpi
-ELSE IF (r >= 1.0_DFP) THEN
-  r = 0.0_DFP
-ELSE
-  r = ACOS(r) / 3.0_DFP
-END IF
+p = p * scale
+
+! Now r is p**3 * COS(3 * phi). ACOS loses half of the digits when two
+! eigenvalues are close, so compute p**3 * SIN(3 * phi) and use ATAN2.
+! Let S be the scaled mat - q * I, and T the deviatoric part of S * S.
+! The sine is SQRT((S:S) * (T:T) - (S:T)**2) / 6. The Lagrange identity
+! turns the difference into a sum of squares, which has no cancellation.
+s(1:3) = ans
+s(4) = sqrt2 * m12
+s(5) = sqrt2 * m13
+s(6) = sqrt2 * m23
+
+t(1) = ans(1) * ans(1) + m12 * m12 + m13 * m13
+t(2) = ans(2) * ans(2) + m12 * m12 + m23 * m23
+t(3) = ans(3) * ans(3) + m13 * m13 + m23 * m23
+t(1:3) = t(1:3) - (t(1) + t(2) + t(3)) / 3.0_DFP
+t(4) = sqrt2 * (m12 * (ans(1) + ans(2)) + m13 * m23)
+t(5) = sqrt2 * (m13 * (ans(1) + ans(3)) + m12 * m23)
+t(6) = sqrt2 * (m23 * (ans(2) + ans(3)) + m12 * m13)
+
+sinr = 0.0_DFP
+DO jj = 2, 6
+  DO ii = 1, jj - 1
+    sinr = sinr + (s(ii) * t(jj) - s(jj) * t(ii))**2
+  END DO
+END DO
+sinr = SQRT(sinr) / 6.0_DFP
+
+r = ATAN2(sinr, r) / 3.0_DFP
 
 ans(3) = q + 2 * p * COS(r)
 ans(1) = q + 2 * p * COS(r + twothirdpi)
 ans(2) = 3 * q - ans(1) - ans(3)
+
+! With repeated eigenvalues, round-off can break the increasing order.
+ans(2) = MAX(ans(1), MIN(ans(2), ans(3)))
 
 END PROCEDURE SymEigenValues3by3
 
@@ -97,6 +138,7 @@ CASE (2)
 CASE (3)
   ans = SymEigenValues3by3(mat=mat)
 CASE DEFAULT
+  ERROR STOP "SymEigenValuesUpto3(): the size of mat should be 1, 2 or 3"
 END SELECT
 END PROCEDURE SymEigenValuesUpto3
 
@@ -124,15 +166,47 @@ CASE DEFAULT
   temp = mat
   CALL SYEV(A=temp, W=ans, JOBZ="N")
 #else
-  CALL ErrorMsg( &
-    msg="This routine requires Lapack95 interface", &
-    file=__FILE__, &
-    line=__LINE__, &
-    routine="SymEigenValues()", &
-    unitno=stderr)
+  CALL JacobiEigenValues(mat=mat, eigenValues=ans)
 #endif
 END SELECT
 END PROCEDURE SymEigenValues
+
+!----------------------------------------------------------------------------
+!                                                          JacobiEigenValues
+!----------------------------------------------------------------------------
+
+#ifndef USE_LAPACK95
+
+! Eigenvalues in increasing order by the Jacobi method. It replaces SYEV
+! in a build without Lapack95.
+SUBROUTINE JacobiEigenValues(mat, eigenValues)
+  REAL(DFP), INTENT(IN) :: mat(:, :)
+  !! symmetric matrix of shape (n, n)
+  REAL(DFP), INTENT(OUT) :: eigenValues(:)
+  !! eigenvalues in increasing order, size n
+
+  INTEGER(I4B), PARAMETER :: maxIter = 50_I4B
+  REAL(DFP) :: vec(SIZE(mat, 1), SIZE(mat, 2)), val(SIZE(mat, 1))
+  INTEGER(I4B) :: n, info
+
+  n = SIZE(mat, 1)
+  CALL GetSymEigenJacobi(mat=mat, eigenValues=val, eigenVectors=vec, &
+                         maxIter=maxIter, info=info)
+
+  IF (info .NE. 0) THEN
+    CALL ErrorMsg( &
+      msg="The Jacobi method did not converge", &
+      file=__FILE__, &
+      line=__LINE__, &
+      routine="JacobiEigenValues()", &
+      unitno=stderr)
+  END IF
+
+  ! GetSymEigenJacobi returns the decreasing order
+  eigenValues(1:n) = val(n:1:-1)
+END SUBROUTINE JacobiEigenValues
+
+#endif
 
 !----------------------------------------------------------------------------
 !                                                            SymEigenValues
@@ -152,12 +226,7 @@ CASE DEFAULT
 #ifdef USE_LAPACK95
   CALL SYEV(A=mat, W=eigenValues, JOBZ="N")
 #else
-  CALL ErrorMsg( &
-    msg="This routine requires Lapack95 interface", &
-    file=__FILE__, &
-    line=__LINE__, &
-    routine="SymEigenValues_()", &
-    unitno=stderr)
+  CALL JacobiEigenValues(mat=mat, eigenValues=eigenValues)
 #endif
 END SELECT
 END PROCEDURE GetSymEigenValues_
@@ -177,11 +246,10 @@ END PROCEDURE GetSymEigenValues
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetSymEigenJacobi
-INTEGER(I4B) :: i, ip, iq, n, ii, jj, tRot
-REAL(DFP) :: c, g, h, s, sm, t, tau, theta, tresh
+INTEGER(I4B) :: i, ip, iq, n, tRot
+REAL(DFP) :: c, g, h, s, sm, t, tau, theta, tol, tresh
 REAL(DFP), DIMENSION(SIZE(EigenValues)) :: b, z
 REAL(DFP), DIMENSION(SIZE(mat, 1), SIZE(mat, 2)) :: tempMat
-REAL(DFP), PARAMETER :: tol = 1.0E-10_DFP
 
 tempMat = mat
 
@@ -198,25 +266,16 @@ EigenValues(:) = b(:)
 z(:) = 0.0_DFP
 tRot = 0
 
-DO i = 1, MaxIter
+! Convergence tolerance, relative to the size of the entries of mat.
+! The lower triangle is not read.
+sm = SUM(ABS(tempMat), mask=upper_triangle(n, n))
+tol = EPSILON(1.0_DFP) * (SUM(ABS(b)) + 2.0_DFP * sm)
+
+sweep_loop: DO i = 1, MaxIter
 
   ! SUM off-diagonal elements.
   sm = SUM(ABS(tempMat), mask=upper_triangle(n, n))
-  IF (SOFTEQ(sm, 0.0_DFP, tol)) THEN
-
-    ! Restore the upper diagonal  part
-    DO jj = 1, n
-      DO ii = 1, jj - 1
-        tempMat(ii, jj) = tempMat(jj, ii)
-      END DO
-    END DO
-
-    ! Sort the Eigen vector and Eigen values in decreasing order
-    CALL SortEigenValues(EigenValues=EigenValues, &
-                         EigenVectors=EigenVectors)
-    RETURN
-
-  END IF
+  IF (sm .LE. tol) EXIT sweep_loop
 
   ! The normal return, which relies on quadratic convergence
   ! to machine underflow.
@@ -272,7 +331,17 @@ DO i = 1, MaxIter
   ! Update d with the SUM of tapq, and reinitialize z.
   EigenValues(:) = b(:)
   z(:) = 0.0_DFP
-END DO
+END DO sweep_loop
+
+! Sort the Eigen vector and Eigen values in decreasing order
+CALL SortEigenValues(EigenValues=EigenValues, EigenVectors=EigenVectors)
+
+IF (PRESENT(info)) THEN
+  ! The last sweep can also give convergence, so sm is computed again.
+  sm = SUM(ABS(tempMat), mask=upper_triangle(n, n))
+  info = 1_I4B
+  IF (sm .LE. tol) info = 0_I4B
+END IF
 
 CONTAINS
 

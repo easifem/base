@@ -35,9 +35,9 @@
 ! and the upper triangle of the matrix. No routine checks the symmetry.
 !
 ! For a matrix of size 4 or more, `SymEigenValues`, `GetSymEigenValues`
-! and `GetSymEigenValues_` call `SYEV` of Lapack95. This needs a build
-! with `USE_LAPACK95`. Without it, they print an error message and do
-! not compute the eigenvalues.
+! and `GetSymEigenValues_` call `SYEV` of Lapack95. In a build without
+! `USE_LAPACK95`, they use `GetSymEigenJacobi`, which is slower for large
+! matrices.
 !
 ! The routines without eigenvectors return the eigenvalues in increasing
 ! order. `GetSymEigenJacobi` returns them in decreasing order.
@@ -103,10 +103,13 @@ END INTERFACE
 !
 ! The routine reads only the diagonal and the upper triangle of `mat`.
 !
-! @warning
-! If `mat` is a multiple of the identity matrix, then $p = 0$ (see
-! Formula) and the result is NaN. All eigenvalues are then `mat(1, 1)`.
-! @endwarning
+! If `mat` is a multiple of the identity matrix, then $p = 0$ in the
+! formula. The routine then sets all eigenvalues to $q$.
+!
+! Changes:
+!   - 2026-12-12: The result is not NaN for a multiple of the identity.
+!   - 2026-12-12: The order is also increasing for equal eigenvalues.
+!   - 2026-12-12: Equal or close eigenvalues have full accuracy.
 !
 ! Returns:
 !   ans : REAL(DFP), shape (3) - eigenvalues in increasing order
@@ -117,8 +120,13 @@ END INTERFACE
 !   $$p = \sqrt{\frac{1}{6}\left(\sum_{i=1}^{3}(a_{ii} - q)^2
 !   + 2\sum_{i<j} a_{ij}^2\right)}$$
 !
-!   Let $B = (A - qI)/p$, $r = \det(B)/2$ and
-!   $\phi = \arccos(r)/3$, where $r$ is clipped to $[-1, 1]$. Then
+!   Let $S = A - qI$ and $T = S^2 - \mathrm{tr}(S^2)\,I/3$. The angle
+!   $\phi$ is
+!
+!   $$\phi = \frac{1}{3}\,\mathrm{atan2}\left(\frac{1}{6}
+!   \sqrt{(S:S)(T:T) - (S:T)^2},\; \frac{\det S}{2}\right)$$
+!
+!   The eigenvalues are
 !
 !   $$\lambda_3 = q + 2p\cos\phi, \qquad
 !   \lambda_1 = q + 2p\cos\left(\phi + \frac{2\pi}{3}\right), \qquad
@@ -129,6 +137,12 @@ END INTERFACE
 ! - [test 1](|base|Utility/examples/SymEigenValues3by3_test_1.F90)
 ! - [test 2](|base|Utility/examples/SymEigenValues3by3_test_2.F90)
 ! - [test 3](|base|Utility/examples/SymEigenValues3by3_test_3.F90)
+! - [test 4](|base|Utility/examples/SymEigenValues3by3_test_4.F90)
+!   with equal, very small and very large eigenvalues
+! - [test 5](|base|Utility/examples/SymEigenValues3by3_test_5.F90)
+!   with two equal eigenvalues
+! - [test 6](|base|Utility/examples/SymEigenValues3by3_test_6.F90)
+!   accuracy for equal and close eigenvalues
 !
 ! See also: [[SymEigenValues2by2]], [[SymEigenValuesUpto3]]
 
@@ -157,9 +171,13 @@ END INTERFACE
 ! - If `n = 3`, it uses `SymEigenValues3by3`.
 !
 ! @note
-! For any other size, `ans` is not set. Use [[SymEigenValues]] when the
-! size is not known in advance.
+! For any other size, the routine stops the program with an error. Use
+! [[SymEigenValues]] when the size is not known in advance.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: Any other size stops the program. Before, `ans` was not
+!     set.
 !
 ! Returns:
 !   ans : REAL(DFP), shape (n) - eigenvalues in increasing order
@@ -167,6 +185,8 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/SymEigenValuesUpto3_test_1.F90)
+! - [test 2](|base|Utility/examples/SymEigenValuesUpto3_test_2.F90)
+!   with a wrong size
 !
 ! See also: [[SymEigenValues]], [[SymEigenValues2by2]],
 ! [[SymEigenValues3by3]]
@@ -197,11 +217,14 @@ END INTERFACE
 ! - If `n >= 4`, it calls `SYEV` of Lapack95 on a copy of `mat`.
 !
 ! @note
-! The case `n >= 4` needs a build with `USE_LAPACK95`. Without it, the
-! routine prints an error message and `ans` is not set.
+! In a build without `USE_LAPACK95`, the case `n >= 4` uses
+! `GetSymEigenJacobi`. It is slower for large matrices.
 ! @endnote
 !
 ! This function is not `PURE`, because it can print an error message.
+!
+! Changes:
+!   - 2026-12-12: The case `n >= 4` also works without Lapack95.
 !
 ! Returns:
 !   ans : REAL(DFP), shape (n) - eigenvalues in increasing order
@@ -210,6 +233,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Utility/examples/SymEigenValues_test_1.F90)
 ! - [test 2](|base|Utility/examples/SymEigenValues_test_2.F90)
+! - [test 3](|base|Utility/examples/SymEigenValues_test_3.F90)
+!   with a matrix of size 6
 !
 ! See also: [[GetSymEigenValues]], [[SymEigenValuesUpto3]]
 
@@ -243,9 +268,12 @@ END INTERFACE
 ! - If `n >= 4`, it calls `SYEV` of Lapack95.
 !
 ! @note
-! The case `n >= 4` needs a build with `USE_LAPACK95`. Without it, the
-! routine prints an error message and `eigenValues` is not set.
+! In a build without `USE_LAPACK95`, the case `n >= 4` uses
+! `GetSymEigenJacobi`. It is slower for large matrices.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: The case `n >= 4` also works without Lapack95.
 !
 ! Examples
 !
@@ -286,9 +314,12 @@ END INTERFACE
 ! @endwarning
 !
 ! @note
-! The case `n >= 4` needs a build with `USE_LAPACK95`. Without it, the
-! routine prints an error message and `eigenValues` is not set.
+! In a build without `USE_LAPACK95`, the case `n >= 4` uses
+! `GetSymEigenJacobi`. It is slower for large matrices.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-12: The case `n >= 4` also works without Lapack95.
 !
 ! Examples
 !
@@ -328,18 +359,21 @@ END INTERFACE
 ! once and skips the entries that are already small.
 !
 ! The routine checks convergence before each sweep. It stops when the sum
-! of the absolute values above the diagonal is at most `1.0E-10`.
+! of the absolute values above the diagonal is at most a tolerance. The
+! tolerance is `EPSILON(1.0_DFP)` times the sum of all absolute values. It
+! scales with `mat`, so the routine also works for very small entries.
 !
 ! @note
-! The routine does not check convergence after sweep `maxIter`. It then
-! returns the current result without sorting the eigenvalues. Most
-! matrices need fewer than 10 sweeps, so `maxIter = 50` is safe.
+! The routine does at most `maxIter` sweeps. If it has not converged by
+! then, it returns the current result, sorted as usual. The argument
+! `info` tells whether the routine converged. Most matrices need fewer
+! than 10 sweeps, so `maxIter = 50` is safe.
 ! @endnote
 !
-! @warning
-! The tolerance `1.0E-10` is absolute. If the entries of `mat` are of this
-! size or smaller, the result can be wrong. Scale such a matrix first.
-! @endwarning
+! Changes:
+!   - 2026-12-12: The tolerance is relative to the entries of `mat`.
+!   - 2026-12-12: The eigenvalues are always sorted. Added the optional
+!     argument `info`.
 !
 ! Formula:
 !   Let $\Lambda = \mathrm{diag}(\lambda_1, \ldots, \lambda_n)$ with
@@ -359,12 +393,16 @@ END INTERFACE
 ! - [test 1](|base|Utility/examples/GetSymEigenJacobi_test_1.F90)
 ! - [test 2](|base|Utility/examples/GetSymEigenJacobi_test_2.F90)
 ! - [test 3](|base|Utility/examples/GetSymEigenJacobi_test_3.F90)
+! - [test 4](|base|Utility/examples/GetSymEigenJacobi_test_4.F90)
+!   with small entries
+! - [test 5](|base|Utility/examples/GetSymEigenJacobi_test_5.F90)
+!   with `info`
 !
 ! See also: [[SymEigenValues]]
 
 INTERFACE
   MODULE PURE SUBROUTINE GetSymEigenJacobi(mat, eigenValues, eigenVectors, &
-                                           maxIter)
+                                           maxIter, info)
     REAL(DFP), INTENT(IN) :: mat(:, :)
     !! symmetric matrix of shape (n, n), not changed
     REAL(DFP), INTENT(INOUT) :: eigenValues(:)
@@ -373,6 +411,8 @@ INTERFACE
     !! eigenvectors stored in columns, shape (n, n)
     INTEGER(I4B), INTENT(IN) :: maxIter
     !! maximum number of sweeps
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 if the routine converged, otherwise 1
   END SUBROUTINE GetSymEigenJacobi
 END INTERFACE
 

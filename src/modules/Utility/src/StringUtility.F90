@@ -25,7 +25,8 @@
 !   `ToLowerCase`. Only the ASCII letters `a-z` and `A-Z` change.
 ! - Tests: `IsWhiteChar`, `IsBlank`, `IsPresent`.
 ! - Search and replace: `NumMatchStr`, `StrFind`, `FindReplace`.
-! - Fields: `NumStrings`, `GetField`. Fields are blank separated words.
+! - Fields: `NumStrings`, `GetField`. `NumStrings` counts words separated
+!   by blanks. For `GetField`, commas separate fields too.
 ! - File names: `GetPath`, `GetFileName`, `GetFileNameExt`,
 !   `GetFileParts`, `GetExtension`, `SlashRep`.
 ! - Paths: `PathJoin`, `PathBase`, `PathDir`.
@@ -190,16 +191,21 @@ END INTERFACE PathJoin
 ! - For an absolute path, start the first part with a slash. For
 !   example, use `["/a", "b"]`.
 ! - It merges the slashes between two parts into one.
+! - It removes trailing blanks of each part.
 ! - It skips empty parts.
-! - It does not trim the parts.
 ! - A vector of size 0 gives an empty string.
 !
 ! Returns:
 !   ans : CHARACTER(:), ALLOCATABLE - the joined path
 !
+! Changes:
+!   - 2026-12-12: The trailing blanks of each part are removed.
+!
 ! Examples
 !
 ! - [test 2](|base|Utility/examples/PathJoin_test_2.F90)
+! - [test 3](|base|Utility/examples/PathJoin_test_3.F90)
+!   with trailing blanks
 !
 ! See also: [[PathJoin1]]
 
@@ -461,17 +467,26 @@ END INTERFACE IsBlank
 ! summary: Returns the number of blank separated words in a string.
 !
 ! Returns the number of substrings of `chars` that blanks or tabs
-! separate. Trailing blanks do not count. The code comes from
-! `IO_Strings` in Futility:
-! https://github.com/CASL/Futility/blob/master/src/IO_Strings.F90
+! separate. Trailing blanks do not count.
 !
 ! - A comma is not a separator, so `"a, b"` has two words.
 ! - A quoted substring (`'...'` or `"..."`) counts as one word, even if
 !   it has blanks.
+! - Inside a quoted substring, the other kind of quote is normal text.
+!   A doubled quote, as in `'it''s'`, is also text.
 ! - A list-directed repeat count `r*value` counts as `r` words. So
-!   `"a 2*b c"` has 4 words, and so has `"3*a b"`.
-! - If the number of `'` quotes is odd, the result is -1. If the
-!   number of `"` quotes is odd, the result is -2.
+!   `"a 2*b c"` has 4 words, and so has `"3*a b"`. The value can be a
+!   quoted substring, so `"2*'x' b"` has 3 words.
+! - The repeat count must be a positive integer without a sign. Otherwise
+!   the word counts once, as in `"a 0*b"` or `"a -3*b"`.
+! - If a quoted substring that starts with `'` has no end, the result is
+!   -1. If it starts with `"`, the result is -2.
+!
+! Changes:
+!   - 2026-12-12: Doubled quotes and quotes inside the other kind of
+!     quotes are text. Text next to a quoted substring is the same word.
+!   - 2026-12-12: Only a positive integer before `*` is a repeat count.
+!   - 2026-12-12: A repeated quoted substring has no extra word.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of words, or -1 or -2
@@ -480,6 +495,12 @@ END INTERFACE IsBlank
 !
 ! - [test 1](|base|Utility/examples/NumStrings_test_1.F90)
 ! - [test 2](|base|Utility/examples/NumStrings_test_2.F90)
+! - [test 3](|base|Utility/examples/NumStrings_test_3.F90)
+!   with words that are not a repeat count
+! - [test 4](|base|Utility/examples/NumStrings_test_4.F90)
+!   with repeated quoted substrings
+! - [test 5](|base|Utility/examples/NumStrings_test_5.F90)
+!   with quotes inside quotes
 !
 ! See also: [[GetField]]
 
@@ -621,8 +642,9 @@ END INTERFACE strFind
 ! Otherwise `isok` is `.TRUE.`.
 !
 ! @note
-! The trailing blanks of `chars` take part in the search. With `findp`
-! equal to one blank, the routine replaces these blanks too.
+! The search stops at the last character of `chars` that is not a blank.
+! So `findp` with a blank at its end does not match at the end of the
+! text.
 ! @endnote
 !
 ! @note
@@ -630,10 +652,15 @@ END INTERFACE strFind
 ! routine does not.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-12: The trailing blanks of `chars` are not searched.
+!
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/FindReplace_test_1.F90)
 ! - [test 2](|base|Utility/examples/FindReplace_test_2.F90)
+! - [test 3](|base|Utility/examples/FindReplace_test_3.F90)
+!   with blanks in the pattern
 !
 ! See also: [[NumMatchStr]], [[StrFind]]
 
@@ -658,20 +685,36 @@ END INTERFACE FindReplace
 ! date: 2021-09-08
 ! summary: Returns the i-th field of a string.
 !
-! Returns the `i`-th field of `chars`. A field is a word, as counted by
-! [[NumStrings]]. The routine reads it with a list-directed `READ`, so
-! blanks and commas end a field. It drops the quotes around a quoted
-! field.
+! Returns the `i`-th field of `chars`. The routine reads it with a
+! list-directed `READ`, so blanks, tabs and commas separate the fields.
+! It drops the quotes around a quoted field.
 !
 ! - A slash `/` does not end a field.
-! - If `1 <= i <= NumStrings(chars)`, `field` holds the field and `ierr`
-!   is the `IOSTAT` of the `READ`. It is 0 on success.
-! - Otherwise `field` is an empty string and `ierr` is `IOSTAT_END`.
+! - Between two commas without text, as in `"a,,b"`, there is an empty
+!   field.
+! - If `chars` has fewer than `i` fields, or `i < 1`, then `field` is an
+!   empty string and `ierr` is `IOSTAT_END`.
+! - If the `READ` fails for another reason, `field` is an empty string
+!   and `ierr` is the `IOSTAT` of the `READ`.
+!
+! @note
+! [[NumStrings]] counts words separated by blanks and tabs only. If
+! `chars` has commas, the number of fields can be different.
+! @endnote
+!
+! Changes:
+!   - 2026-12-12: A backslash in the string stays a backslash.
+!   - 2026-12-12: `NumStrings` no longer limits `i`. After an error,
+!     `field` is always empty.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetField_test_1.F90)
 ! - [test 2](|base|Utility/examples/GetField_test_2.F90)
+! - [test 3](|base|Utility/examples/GetField_test_3.F90)
+!   with slashes and backslashes
+! - [test 4](|base|Utility/examples/GetField_test_4.F90)
+!   with commas
 !
 ! See also: [[NumStrings]]
 
@@ -731,13 +774,25 @@ END INTERFACE SlashRep
 ! - `fname` is the text after the last separator, up to the last dot.
 ! - `ext` is the extension with its dot. It is blank if there is no
 !   dot.
+! - Dots at the start of the name belong to `fname`. So `".bashrc"` and
+!   `".."` have no extension.
 !
 ! For `"archive.tar.gz"` the parts are `""`, `"archive.tar"` and
-! `".gz"`. The output arguments are blank padded.
+! `".gz"`. The output arguments are blank padded. If one is too short,
+! its text is cut. `fname` does not need room for the extension.
+!
+! Changes:
+!   - 2026-12-12: A short `fname` no longer loses a part of the name that
+!     fits.
+!   - 2026-12-12: Dots at the start of the name do not start an extension.
 !
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetFileParts_test_1.F90)
+! - [test 2](|base|Utility/examples/GetFileParts_test_2.F90)
+!   with a short `fname`
+! - [test 3](|base|Utility/examples/GetFileParts_test_3.F90)
+!   with dots at the start of the name
 !
 ! See also: [[GetPath]], [[GetFileName]], [[GetFileNameExt]]
 
@@ -801,14 +856,21 @@ END INTERFACE GetFileName
 ! - `"a.tar.gz"` gives `".gz"`.
 ! - A dot in a directory name does not count. `"dir.d/file"` gives a
 !   blank `ext`.
+! - Dots at the start of the name do not count. `".bashrc"` and `".."`
+!   give a blank `ext`.
 ! - If there is no extension, `ext` is blank.
 ! - `ext` is padded with blanks. If it is too short, the result is cut.
 !
 ! Use [[GetExtension]] to get the extension without the dot.
 !
+! Changes:
+!   - 2026-12-12: Dots at the start of the name do not start an extension.
+!
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetFileNameExt_test_1.F90)
+! - [test 2](|base|Utility/examples/GetFileNameExt_test_2.F90)
+!   with dots at the start of the name
 !
 ! See also: [[GetExtension]], [[GetFileName]], [[GetFileParts]]
 
@@ -838,15 +900,22 @@ END INTERFACE GetFileNameExt
 ! - If the last element ends with a dot, the result is empty.
 ! - A dot in a directory name does not count. `"dir.d/file"` gives
 !   `""`.
+! - Dots at the start of the name do not count. `".bashrc"` and `".."`
+!   give `""`.
 ! - It ignores trailing blanks of `char`.
 !
 ! Returns:
 !   ext : CHARACTER(:), ALLOCATABLE - text after the last dot
 !
+! Changes:
+!   - 2026-12-12: Dots at the start of the name do not start an extension.
+!
 ! Examples
 !
 ! - [test 1](|base|Utility/examples/GetExtension_test_1.F90)
 ! - [test 2](|base|Utility/examples/GetExtension_test_2.F90)
+! - [test 3](|base|Utility/examples/GetExtension_test_3.F90)
+!   with dots at the start of the name
 !
 ! See also: [[GetFileNameExt]]
 
