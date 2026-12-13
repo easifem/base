@@ -85,7 +85,7 @@ Each `src/modules/<Dir>/` has `CMakeLists.txt` and `src/`. Some also have
 
 **FE assembly and linear algebra**
 - `MassMatrix`, `StiffnessMatrix`, `DiffusionMatrix`, `ConvectiveMatrix`,
-  `ElasticNitscheMatrix`, `FacetMatrix` and their `ST*` (space-time)
+  `ElasticNitscheMatrix`, `CFDFacetMatrix` and their `ST*` (space-time)
   versions: element matrices. `FEMatrix` is their umbrella.
 - `ForceVector`, `STForceVector`: element vectors. `FEVector` is their
   umbrella.
