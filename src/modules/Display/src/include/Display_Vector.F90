@@ -17,11 +17,11 @@
 
 INTEGER(I4B) :: I
 CHARACTER(3) :: orient_
-LOGICAL(LGT) :: full_
+LOGICAL(LGT) :: full_, stats_, rnd
 INTEGER(I4B) :: ss
 LOGICAL(LGT) :: isok, abool
 INTEGER(I4B) :: k, idx(2 * minRow)
-CHARACTER(:), ALLOCATABLE :: info
+CHARACTER(:), ALLOCATABLE :: info, note, foot
 
 CALL setDefaultSettings
 !> main
@@ -30,14 +30,44 @@ CALL setDefaultSettings
 I = GetDisplayUnit(unitNo)
 orient_ = GetDisplayOrient(orient)
 full_ = .FALSE.
+stats_ = .FALSE.
 
 IF (PRESENT(full)) full_ = full
+IF (PRESENT(stats)) stats_ = stats
 ! A file (neither stdout nor stderr) always gets every entry
 isok = (I .NE. stdout) .AND. (I .NE. stderr)
 IF (isok) full_ = .TRUE.
 
 ss = SIZE(val)
 abool = ss .LE. (minRow + minRow)
+
+IF (ss .GT. 0 .AND. UseCard(I, advance)) THEN
+  ! A card: header line, box with the entries, chips with a summary
+  rnd = CardRound()
+  note = ""
+  foot = ""
+  IF (.NOT. (full_ .OR. abool)) note = "showing " &
+    //TRIM(Int2Str(minRow + minRow))//" of "//TRIM(Int2Str(ss))
+  IF (stats_ .OR. LEN(note) .GT. 0) foot = CardStats(val, rnd)
+  CALL DISP_CARD_NEXT(card_header(CardName(msg), &
+    TRIM(Int2Str(ss))//"-element", "Vector{"//TypeLabel(val(1))//"}", &
+    note, rnd), foot, rnd)
+  IF (LEN(note) .EQ. 0) THEN
+    CALL DISP(title="", x=val, unit=I, orient=orient_, style="NUMBER", &
+              advance=advance)
+    RETURN
+  END IF
+  idx = [(k, k=1, minRow), (k, k=ss - minRow + 1, ss)]
+  IF (orient_ .EQ. "row") THEN
+    CALL DISP_CUT_NEXT(0, minRow, collab=idx)
+  ELSE
+    CALL DISP_CUT_NEXT(minRow, 0, rowlab=idx)
+  END IF
+  CALL DISP(title="", x=val(idx), unit=I, orient=orient_, &
+            style="NUMBER", advance=advance)
+  RETURN
+END IF
+
 IF (full_ .OR. abool) THEN
   CALL DISP(title=msg, x=val, unit=I, orient=orient_, advance=advance)
 

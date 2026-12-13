@@ -54,7 +54,8 @@ SUBROUTINE Capture(what, buf, nline)
   CHARACTER(*), INTENT(IN) :: what
   CHARACTER(200), INTENT(OUT) :: buf(:)
   INTEGER(I4B), INTENT(OUT) :: nline
-  INTEGER(I4B) :: u
+  INTEGER(I4B) :: u, ios
+  CHARACTER(200) :: emsg
 
   OPEN (UNIT=stdout, FILE=fname, STATUS="REPLACE", ACTION="WRITE")
   SELECT CASE (what)
@@ -70,8 +71,10 @@ SUBROUTINE Capture(what, buf, nline)
   CALL ReadLines(u, buf, nline)
   OPEN (NEWUNIT=u, FILE=fname, STATUS="OLD", ACTION="READ")
   CLOSE (u, STATUS="DELETE")
+  ! Append if stdout is a file; a pipe or a terminal cannot seek
   OPEN (UNIT=stdout, FILE="/dev/stdout", ACTION="WRITE", &
-        POSITION="APPEND")
+        POSITION="APPEND", IOSTAT=ios, IOMSG=emsg)
+  IF (ios .NE. 0) OPEN (UNIT=stdout, FILE="/dev/stdout", ACTION="WRITE")
 END SUBROUTINE Capture
 
 ! Reads all lines of iunit and closes it

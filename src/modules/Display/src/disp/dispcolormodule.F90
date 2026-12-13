@@ -70,7 +70,8 @@ PUBLIC :: DISPCOLOR_CELL_NONFINITE
 ! summary: Foreground color, background color and style of a text
 !
 ! Each field is a name known to FACE, for example `"CYAN_INTENSE"` or
-! `"BOLD_ON"`. A blank field is not used.
+! `"BOLD_ON"`. A color can also be a number of the 256-color palette,
+! for example `"236"`. A blank field is not used.
 
 TYPE dispcolor_style
   CHARACTER(16) :: fg = ''
@@ -108,6 +109,9 @@ TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_ZERO = &
 TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_NONFINITE = &
   dispcolor_style(fg="WHITE_INTENSE", bg="RED", style="BOLD_ON")
 !! style of NaN and Inf
+
+CHARACTER(1), PARAMETER :: ESC = ACHAR(27)
+!! escape character
 
 INTEGER, PARAMETER :: DISPCOLOR_CELL_PLAIN = 0
 !! a cell that gets no color
@@ -229,6 +233,8 @@ END FUNCTION dispcolor_autofd
 
 ! Returns `s` wrapped in the escape codes of `st`.
 ! A blank field of `st` adds no code.
+! A color that is a number, for example `"236"`, is a color of the
+! 256-color palette. Other colors and the style come from FACE.
 
 FUNCTION dispcolor_apply(s, st) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: s
@@ -237,9 +243,50 @@ FUNCTION dispcolor_apply(s, st) RESULT(ans)
 
   ans = s
   IF (LEN_TRIM(st%style) .GT. 0) ans = colorize(ans, style=TRIM(st%style))
-  IF (LEN_TRIM(st%bg) .GT. 0) ans = colorize(ans, color_bg=TRIM(st%bg))
-  IF (LEN_TRIM(st%fg) .GT. 0) ans = colorize(ans, color_fg=TRIM(st%fg))
+  IF (LEN_TRIM(st%bg) .GT. 0) THEN
+    IF (ispalette(st%bg)) THEN
+      ans = palettecode("48", st%bg)//ans//ESC//"[0m"
+    ELSE
+      ans = colorize(ans, color_bg=TRIM(st%bg))
+    END IF
+  END IF
+  IF (LEN_TRIM(st%fg) .GT. 0) THEN
+    IF (ispalette(st%fg)) THEN
+      ans = palettecode("38", st%fg)//ans//ESC//"[0m"
+    ELSE
+      ans = colorize(ans, color_fg=TRIM(st%fg))
+    END IF
+  END IF
 END FUNCTION dispcolor_apply
+
+!----------------------------------------------------------------------------
+!                                                                  ispalette
+!----------------------------------------------------------------------------
+
+! Returns true if the color `c` is a number of the 256-color palette.
+
+PURE FUNCTION ispalette(c) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: c
+  !! color, a FACE name or a number
+  LOGICAL :: ans
+  ans = LEN_TRIM(c) .GT. 0 .AND. VERIFY(TRIM(c), "0123456789") .EQ. 0
+END FUNCTION ispalette
+
+!----------------------------------------------------------------------------
+!                                                                palettecode
+!----------------------------------------------------------------------------
+
+! Returns the escape code that sets the palette color `c`.
+! `layer` is `"38"` for the foreground and `"48"` for the background.
+
+PURE FUNCTION palettecode(layer, c) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: layer
+  !! `"38"` or `"48"`
+  CHARACTER(*), INTENT(IN) :: c
+  !! number of the color, 0 to 255
+  CHARACTER(:), ALLOCATABLE :: ans
+  ans = ESC//"["//layer//";5;"//TRIM(c)//"m"
+END FUNCTION palettecode
 
 !----------------------------------------------------------------------------
 !                                                         dispcolor_classify
