@@ -34,6 +34,8 @@
 ! - `FORCE_COLOR` (not empty, not `0`): color, even if not a terminal.
 ! - `TERM=dumb`: no color.
 !
+! Numbers are colored by their text: negative, zero, or NaN and Inf.
+!
 ! The escape codes come from FACE (`colorize`). They are added only when a
 ! line is written, so they never change the width of a column.
 
@@ -51,6 +53,15 @@ PUBLIC :: dispcolor_modeok
 PUBLIC :: DISPCOLOR_TITLE
 PUBLIC :: DISPCOLOR_RULE
 PUBLIC :: DISPCOLOR_ELLIPSIS
+PUBLIC :: DISPCOLOR_NEGATIVE
+PUBLIC :: DISPCOLOR_ZERO
+PUBLIC :: DISPCOLOR_NONFINITE
+PUBLIC :: dispcolor_classify
+PUBLIC :: dispcolor_cellstyle
+PUBLIC :: DISPCOLOR_CELL_PLAIN
+PUBLIC :: DISPCOLOR_CELL_NEGATIVE
+PUBLIC :: DISPCOLOR_CELL_ZERO
+PUBLIC :: DISPCOLOR_CELL_NONFINITE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-13
@@ -79,6 +90,27 @@ TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_RULE = &
 TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_ELLIPSIS = &
   dispcolor_style(fg="YELLOW", style="FAINT_ON")
 !! style of the dots that replace hidden entries
+
+TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_NEGATIVE = &
+  dispcolor_style(fg="RED_INTENSE")
+!! style of negative numbers
+
+TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_ZERO = &
+  dispcolor_style(fg="BLACK_INTENSE")
+!! style of zeros
+
+TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_NONFINITE = &
+  dispcolor_style(fg="WHITE_INTENSE", bg="RED", style="BOLD_ON")
+!! style of NaN and Inf
+
+INTEGER, PARAMETER :: DISPCOLOR_CELL_PLAIN = 0
+!! a cell that gets no color
+INTEGER, PARAMETER :: DISPCOLOR_CELL_NEGATIVE = 1
+!! a negative number
+INTEGER, PARAMETER :: DISPCOLOR_CELL_ZERO = 2
+!! a zero
+INTEGER, PARAMETER :: DISPCOLOR_CELL_NONFINITE = 3
+!! NaN or Inf
 
 #ifdef Windows_SYSTEM
 INTERFACE
@@ -202,5 +234,92 @@ FUNCTION dispcolor_apply(s, st) RESULT(ans)
   IF (LEN_TRIM(st%bg) .GT. 0) ans = colorize(ans, color_bg=TRIM(st%bg))
   IF (LEN_TRIM(st%fg) .GT. 0) ans = colorize(ans, color_fg=TRIM(st%fg))
 END FUNCTION dispcolor_apply
+
+!----------------------------------------------------------------------------
+!                                                         dispcolor_classify
+!----------------------------------------------------------------------------
+
+! Returns the kind of the number written in `s`.
+! The kind is one of the `DISPCOLOR_CELL_*` constants.
+! A zero has only the digit 0 before its exponent.
+! `zas` is the string that replaces zeros; it is a zero too.
+! Text that is not a number is plain.
+
+PURE FUNCTION dispcolor_classify(s, zas) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: s
+  !! formatted cell
+  CHARACTER(*), INTENT(IN) :: zas
+  !! string written instead of zeros; may be empty
+  INTEGER :: ans
+  CHARACTER(LEN(s)) :: t
+  INTEGER :: n
+
+  ans = DISPCOLOR_CELL_PLAIN
+  t = ADJUSTL(s)
+  n = LEN_TRIM(t)
+  IF (n .EQ. 0) RETURN
+
+  IF (LEN_TRIM(zas) .GT. 0) THEN
+    IF (t(1:n) .EQ. TRIM(ADJUSTL(zas))) THEN
+      ans = DISPCOLOR_CELL_ZERO
+      RETURN
+    END IF
+  END IF
+
+  IF (INDEX(t(1:n), "NaN") .GT. 0 .OR. INDEX(t(1:n), "Inf") .GT. 0) THEN
+    ans = DISPCOLOR_CELL_NONFINITE
+    RETURN
+  END IF
+
+  ans = numberkind(t(1:n))
+END FUNCTION dispcolor_classify
+
+!----------------------------------------------------------------------------
+!                                                                 numberkind
+!----------------------------------------------------------------------------
+
+! Returns the kind of the finite number `t`, without blanks.
+! Text that is not a number is plain.
+
+PURE FUNCTION numberkind(t) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: t
+  !! formatted number, without blanks
+  INTEGER :: ans
+  INTEGER :: e
+
+  ans = DISPCOLOR_CELL_PLAIN
+  IF (VERIFY(t, "0123456789+-.EeDd") .NE. 0) RETURN
+  IF (SCAN(t, "0123456789") .EQ. 0) RETURN
+
+  e = SCAN(t, "EeDd")
+  IF (e .EQ. 0) e = LEN(t) + 1
+  IF (VERIFY(t(1:e - 1), "0+-.") .EQ. 0) THEN
+    ans = DISPCOLOR_CELL_ZERO
+  ELSE IF (t(1:1) .EQ. "-") THEN
+    ans = DISPCOLOR_CELL_NEGATIVE
+  END IF
+END FUNCTION numberkind
+
+!----------------------------------------------------------------------------
+!                                                        dispcolor_cellstyle
+!----------------------------------------------------------------------------
+
+! Returns the color style of a cell of kind `cellkind`.
+
+PURE FUNCTION dispcolor_cellstyle(cellkind) RESULT(ans)
+  INTEGER, INTENT(IN) :: cellkind
+  !! one of the `DISPCOLOR_CELL_*` constants
+  TYPE(dispcolor_style) :: ans
+  SELECT CASE (cellkind)
+  CASE (DISPCOLOR_CELL_NEGATIVE)
+    ans = DISPCOLOR_NEGATIVE
+  CASE (DISPCOLOR_CELL_ZERO)
+    ans = DISPCOLOR_ZERO
+  CASE (DISPCOLOR_CELL_NONFINITE)
+    ans = DISPCOLOR_NONFINITE
+  CASE DEFAULT
+    ans = dispcolor_style()
+  END SELECT
+END FUNCTION dispcolor_cellstyle
 
 END MODULE DISPCOLORMODULE

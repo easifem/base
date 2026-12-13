@@ -61,6 +61,8 @@ PUBLIC TOSTRING_SET
   !! Change settings for tostring
 PUBLIC TOSTRING_SET_FACTORY
   !! Restore original default settings for tostring
+PUBLIC DISP_CUT_NEXT
+  !! Cut the next matrix with a row and a column of dots
 PUBLIC DISP_STYLE_NEXT
   !! Writes the next item in a given color style
 PUBLIC DISPCOLOR_STYLE
@@ -75,6 +77,10 @@ PUBLIC PUTSTR_UNIT
   !! Constant to specify the use of subroutines putstr and putnl to display
 PUBLIC NULL_UNIT
   !! Constant to specify discarding of all displayed output
+
+INTERFACE DISP_CUT_NEXT
+  MODULE PROCEDURE disp_cut_next
+END INTERFACE
 
 INTERFACE DISP_STYLE_NEXT
   MODULE PROCEDURE disp_style_next

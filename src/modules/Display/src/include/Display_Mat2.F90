@@ -18,7 +18,8 @@
 INTEGER(I4B) :: I
 
 LOGICAL(LGT) :: full_, cutRow, cutCol
-INTEGER(I4B) :: mm, nn
+INTEGER(I4B) :: mm, nn, k, rowcut, colcut
+INTEGER(I4B), ALLOCATABLE :: ir(:), ic(:)
 
 CALL setDefaultSettings
 I = GetDisplayUnit(unitNo)
@@ -41,31 +42,23 @@ cutCol = (.NOT. full_) .AND. (nn .GT. (minCol + minCol))
 
 IF ((.NOT. cutRow) .AND. (.NOT. cutCol)) THEN
   CALL DISP(title=msg, x=val, unit=I, advance=advance)
-ELSE IF (.NOT. cutCol) THEN
-  ! first and last minRow rows, all columns
-  CALL DisplayTitle(msg, I)
-  CALL DISP(title="", x=val(1:minRow, :), unit=I, advance="YES")
-  CALL DisplayEllipsis("."//CHAR_LF//"."//CHAR_LF//".", I, "YES")
-  CALL DISP(title="", x=val(mm - minRow + 1:mm, :), unit=I, &
-            advance=advance)
-ELSE IF (.NOT. cutRow) THEN
-  ! all rows, first and last minCol columns
-  CALL DisplayTitle(msg, I)
-  CALL DISP(title="", x=val(:, 1:minCol), unit=I, advance="NO")
-  CALL DisplayEllipsis("...", I, "NO")
-  CALL DISP(title="", x=val(:, nn - minCol + 1:nn), unit=I, &
-            advance=advance)
 ELSE
-  ! the four minRow by minCol corner blocks
-  CALL DisplayTitle(msg, I)
-  CALL DISP(title="", x=val(1:minRow, 1:minCol), unit=I, advance="NO")
-  CALL DisplayEllipsis("...", I, "NO")
-  CALL DISP(title="", x=val(1:minRow, nn - minCol + 1:nn), unit=I, &
-            advance="YES")
-  CALL DisplayEllipsis("."//CHAR_LF//"."//CHAR_LF//".", I, "YES")
-  CALL DISP(title="", x=val(mm - minRow + 1:mm, 1:minCol), unit=I, &
-            advance="NO")
-  CALL DisplayEllipsis("...", I, "NO")
-  CALL DISP(title="", x=val(mm - minRow + 1:mm, nn - minCol + 1:nn), &
-            unit=I, advance=advance)
+  ! One box with the corner blocks and the cuts between them,
+  ! so all entries share one format
+  IF (cutRow) THEN
+    ir = [(k, k=1, minRow), (k, k=mm - minRow + 1, mm)]
+    rowcut = minRow
+  ELSE
+    ir = [(k, k=1, mm)]
+    rowcut = 0
+  END IF
+  IF (cutCol) THEN
+    ic = [(k, k=1, minCol), (k, k=nn - minCol + 1, nn)]
+    colcut = minCol
+  ELSE
+    ic = [(k, k=1, nn)]
+    colcut = 0
+  END IF
+  CALL DISP_CUT_NEXT(rowcut, colcut)
+  CALL DISP(title=msg, x=val(ir, ic), unit=I, advance=advance)
 END IF

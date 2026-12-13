@@ -17,9 +17,13 @@ MODULE DISPMODULE_UTIL
 ! declared public below are not exported to the user. The private statements in dispmodule and
 ! the add-on modules prevent that from happening.
 
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_CELL_PLAIN
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_ELLIPSIS
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_RULE
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_TITLE
 USE DISPCOLORMODULE, ONLY: dispcolor_apply
+USE DISPCOLORMODULE, ONLY: dispcolor_cellstyle
+USE DISPCOLORMODULE, ONLY: dispcolor_classify
 USE DISPCOLORMODULE, ONLY: dispcolor_enabled
 USE DISPCOLORMODULE, ONLY: dispcolor_modeok
 USE DISPCOLORMODULE, ONLY: dispcolor_style
@@ -33,7 +37,7 @@ PUBLIC :: disp_settings, defset, factory_settings, tosset0, tosfac, errormsg, to
 PUBLIC :: nnblk, upper, readfmt, replace_w, trim_real, get_SE, preparebox, copytobox, boxlist, boxnode
 PUBLIC :: copyseptobox, finishbox, tostring_get_complex, disp_errmsg, tostring_get, find_editdesc_real
 PUBLIC :: check_settings, tostring_check_settings, replace_zeronaninf, settings, trim_s_real
-PUBLIC :: disp_style_next
+PUBLIC :: disp_style_next, disp_cut_next
 
 ! *********************************** GENERAL DECLARATIONS ********************************************
 TYPE disp_settings
@@ -99,8 +103,10 @@ END TYPE boxspan
 TYPE boxnode
   ! A box is the character representation of a printed item
   CHARACTER, POINTER :: box(:, :)
-  ! Colored parts of the box, written by dispboxlist
+  ! Colored parts of the box, written by dispboxlist;
+  ! nspan of them are used, the array grows by doubling
   TYPE(boxspan), ALLOCATABLE :: spans(:)
+  INTEGER :: nspan = 0
   TYPE(boxnode), POINTER :: nextbox => NULL()
 END TYPE boxnode
 !
@@ -117,6 +123,15 @@ TYPE(boxlist), POINTER :: firstboxlist => NULL()
 ! Style of the whole next box, set by disp_style_next
 TYPE(dispcolor_style) :: nextboxstyle
 LOGICAL :: nextboxstyled = .FALSE.
+
+! Rows and columns after which the next box is cut, set by disp_cut_next
+INTEGER :: cutrow = 0, cutcol = 0
+
+! Layout of the matrix in the last box made by preparebox:
+! m rows from box row layrow1, column j in box columns laycs(j):layce(j).
+! layrowins is the box row of dots that a cut inserted, or 0.
+INTEGER :: layrow1 = 0, laym = 0, layn = 0, layrowins = 0
+INTEGER, ALLOCATABLE :: laycs(:), layce(:)
 !$OMP THREADPRIVATE(firstboxlist)
 ! Each thread has its own box lists, so threads do not share them
 ! ************************ END OF BOX-PACKAGE DECLARATIONS ******************************
@@ -248,6 +263,17 @@ CALL copycolumnnumberstobox(col_nums, wleft + wrow, wid, widp, ws, boxp, lin1)
       call copytobox(row_nums, lin1, wrow - ws, wrow - ws, nblj = 0, boxp = boxp, wleft = wleft)
     CALL copyseptobox(SE%sep(1:SE%lsep), m, lin1, boxp, wleft)
   END IF
+  ! Record the layout of the matrix for finishbox
+  laym = m
+  layn = n
+  layrow1 = lin1
+  layrowins = 0
+  IF (ALLOCATED(laycs)) DEALLOCATE (laycs, layce)
+  ALLOCATE (laycs(n), layce(n))
+  DO i = 1, n
+    laycs(i) = wleft + SUM(widp(1:i - 1)) + (i - 1) * ws + 1
+    layce(i) = laycs(i) + widp(i) - 1
+  END DO
 END SUBROUTINE preparebox
 
 SUBROUTINE copytobox(s, lin1, widj, widpj, nblj, boxp, wleft)
@@ -308,11 +334,15 @@ SUBROUTINE finishbox(title, SE, boxp)
   ! Finish creating a box and display it if advancing is turned on
   CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
   TYPE(settings), INTENT(in) :: SE ! Settings
-  CHARACTER, INTENT(INOUT) :: boxp(:, :) ! The box
+  CHARACTER, POINTER :: boxp(:, :) ! The box; a cut replaces it
   !
   INTEGER i, wt, w, wpadright, wpadleft ! index, width of title, width of box and spacing on either side of it
   INTEGER lin1 ! line to put left title
+  INTEGER colins, dcol ! a cut inserts dcol columns after box column colins
   !
+  colins = 0
+  dcol = 0
+  IF (cutrow > 0 .OR. cutcol > 0) CALL cutbox(SE, boxp, colins, dcol)
   wt = LEN(title)
   w = SIZE(boxp, 1)
   IF (upper(SE%tsty) == 'LEFT') THEN
@@ -355,8 +385,14 @@ SUBROUTINE finishbox(title, SE, boxp)
         CALL addspan(SE%lun, 2, 1, w, DISPCOLOR_RULE)
       END IF
     END IF
+    IF (.NOT. nextboxstyled) THEN
+      CALL coloredcuts(SE%lun, colins, dcol)
+      IF (isnumericed(SE%ed)) CALL coloredcells(SE, boxp)
+    END IF
   END IF
   nextboxstyled = .FALSE.
+  cutrow = 0
+  cutcol = 0
   IF (SE%adv >= 1) CALL dispboxlist(SE%lun, DEFSET%matsep(1:DEFSET%matseplen))
   IF (SE%adv >= 2) CALL dispnewline(SE%lun)
 END SUBROUTINE finishbox
@@ -940,6 +976,119 @@ SUBROUTINE disp_style_next(st)
   nextboxstyled = .TRUE.
 END SUBROUTINE disp_style_next
 
+SUBROUTINE disp_cut_next(rowcut, colcut)
+  ! The next matrix box gets a row of dots after its row rowcut and a
+  ! column of dots after its column colcut. Zero means no cut.
+  INTEGER, INTENT(in) :: rowcut, colcut
+  cutrow = MAX(0, rowcut)
+  cutcol = MAX(0, colcut)
+END SUBROUTINE disp_cut_next
+
+SUBROUTINE cutbox(SE, boxp, colins, dcol)
+  ! Insert the cut of disp_cut_next into the last box of SE%lun.
+  ! The column of dots is the separator and "...", after column cutcol.
+  ! The row of dots has ":" at the right end of each column.
+  ! The layout of the matrix is updated.
+  TYPE(settings), INTENT(in) :: SE
+  CHARACTER, POINTER :: boxp(:, :)
+  INTEGER, INTENT(out) :: colins ! dots are inserted after this column
+  INTEGER, INTENT(out) :: dcol ! number of inserted box columns
+  CHARACTER, POINTER :: nb(:, :)
+  TYPE(boxlist), POINTER :: blp
+  INTEGER :: rc, cc, w, h, drow, rowcut, k, knew, i, j
+  colins = 0
+  dcol = 0
+  rc = cutrow
+  IF (rc >= laym) rc = 0
+  cc = cutcol
+  IF (cc >= layn) cc = 0
+  IF (rc == 0 .AND. cc == 0) RETURN
+  w = SIZE(boxp, 1)
+  h = SIZE(boxp, 2)
+  IF (cc > 0) THEN
+    colins = layce(cc)
+    dcol = SE%lsep + 3
+  END IF
+  drow = 0
+  rowcut = 0
+  IF (rc > 0) THEN
+    drow = 1
+    rowcut = layrow1 + rc - 1
+  END IF
+  ALLOCATE (nb(w + dcol, h + drow))
+  nb = ' '
+  DO k = 1, h
+    knew = k
+    IF (drow > 0 .AND. k > rowcut) knew = k + 1
+    IF (dcol == 0) THEN
+      nb(:, knew) = boxp(:, k)
+      CYCLE
+    END IF
+    nb(1:colins, knew) = boxp(1:colins, k)
+    nb(colins + dcol + 1:w + dcol, knew) = boxp(colins + 1:w, k)
+    IF (k >= layrow1 .AND. k <= layrow1 + laym - 1) THEN
+      DO i = 1, SE%lsep
+        nb(colins + i, knew) = SE%sep(i:i)
+      END DO
+      nb(colins + SE%lsep + 1:colins + dcol, knew) = '.'
+    END IF
+  END DO
+  IF (dcol > 0) THEN
+    laycs(cc + 1:) = laycs(cc + 1:) + dcol
+    layce(cc + 1:) = layce(cc + 1:) + dcol
+  END IF
+  IF (drow > 0) THEN
+    layrowins = rowcut + 1
+    DO j = 1, layn
+      nb(layce(j), layrowins) = ':'
+    END DO
+  END IF
+  blp => getboxlist(SE%lun)
+  DEALLOCATE (blp%lastbox%box)
+  blp%lastbox%box => nb
+  boxp => blp%lastbox%box
+END SUBROUTINE cutbox
+
+SUBROUTINE coloredcuts(unit, colins, dcol)
+  ! Add the spans of the dots that cutbox inserted
+  INTEGER, INTENT(in) :: unit, colins, dcol
+  INTEGER :: k
+  IF (dcol > 0) THEN
+    DO k = layrow1, layrow1 + laym - 1 + MIN(1, layrowins)
+      IF (k == layrowins) CYCLE
+      CALL addspan(unit, k, colins + 1, colins + dcol, DISPCOLOR_ELLIPSIS)
+    END DO
+  END IF
+  IF (layrowins > 0 .AND. layn > 0) THEN
+    CALL addspan(unit, layrowins, laycs(1), layce(layn), &
+                 DISPCOLOR_ELLIPSIS)
+  END IF
+END SUBROUTINE coloredcuts
+
+SUBROUTINE coloredcells(SE, boxp)
+  ! Add a span to each negative, zero, NaN or Inf entry of the matrix
+  TYPE(settings), INTENT(in) :: SE
+  CHARACTER, INTENT(in) :: boxp(:, :)
+  INTEGER :: i, j, k, ck
+  DO j = 1, layn
+    DO i = 1, laym
+      k = layrow1 + i - 1
+      IF (layrowins > 0 .AND. k >= layrowins) k = k + 1
+      ck = dispcolor_classify(tostr(boxp(laycs(j):layce(j), k)), &
+                              SE%zas(1:SE%lzas))
+      IF (ck /= DISPCOLOR_CELL_PLAIN) &
+        CALL addspan(SE%lun, k, laycs(j), layce(j), dispcolor_cellstyle(ck))
+    END DO
+  END DO
+END SUBROUTINE coloredcells
+
+PURE FUNCTION isnumericed(ed) RESULT(ans)
+  ! True if the edit descriptor ed writes numbers, not text or logicals
+  CHARACTER(*), INTENT(in) :: ed
+  LOGICAL :: ans
+  ans = SCAN(ed, 'AaLl') == 0 .AND. TRIM(ed) /= '()'
+END FUNCTION isnumericed
+
 SUBROUTINE addspan(unit, row, c1, c2, st)
   ! Add a colored span to the last box created on unit
   INTEGER, INTENT(in) :: unit, row, c1, c2
@@ -950,35 +1099,58 @@ SUBROUTINE addspan(unit, row, c1, c2, st)
   blp => getboxlist(unit)
   p => blp%lastbox
   IF (.NOT. ASSOCIATED(p)) RETURN
-  IF (ALLOCATED(p%spans)) THEN
-    p%spans = [p%spans, boxspan(row, c1, c2, st)]
-  ELSE
-    p%spans = [boxspan(row, c1, c2, st)]
+  IF (.NOT. ALLOCATED(p%spans)) THEN
+    ALLOCATE (p%spans(16))
+  ELSE IF (p%nspan == SIZE(p%spans)) THEN
+    BLOCK
+      TYPE(boxspan), ALLOCATABLE :: tmp(:)
+      ALLOCATE (tmp(2 * SIZE(p%spans)))
+      tmp(1:p%nspan) = p%spans(1:p%nspan)
+      CALL MOVE_ALLOC(tmp, p%spans)
+    END BLOCK
   END IF
+  p%nspan = p%nspan + 1
+  p%spans(p%nspan) = boxspan(row, c1, c2, st)
 END SUBROUTINE addspan
 
 FUNCTION boxline(p, k) RESULT(s)
   ! Row k of box p, with the escape codes of its spans.
-  ! The spans of a row are added from left to right.
+  ! The spans of the row are sorted by their first column.
+  ! A span that overlaps an earlier one is shortened.
   TYPE(boxnode), INTENT(in) :: p
   INTEGER, INTENT(in) :: k
   CHARACTER(:), ALLOCATABLE :: s
   CHARACTER(SIZE(p%box, 1)) :: plain
-  INTEGER :: i, pos, c1, c2
+  INTEGER :: i, j, nk, pos, c1, c2, tmp
+  INTEGER, ALLOCATABLE :: idx(:)
   plain = tostr(p%box(:, k))
+  IF (p%nspan == 0) THEN
+    s = plain
+    RETURN
+  END IF
+  ! Spans of row k, sorted by insertion (few per row, mostly in order)
+  idx = PACK([(i, i=1, p%nspan)], p%spans(1:p%nspan)%row == k)
+  nk = SIZE(idx)
+  DO i = 2, nk
+    tmp = idx(i)
+    j = i - 1
+    DO WHILE (j >= 1)
+      IF (p%spans(idx(j))%c1 <= p%spans(tmp)%c1) EXIT
+      idx(j + 1) = idx(j)
+      j = j - 1
+    END DO
+    idx(j + 1) = tmp
+  END DO
   s = ''
   pos = 1
-  IF (ALLOCATED(p%spans)) THEN
-    DO i = 1, SIZE(p%spans)
-      IF (p%spans(i)%row /= k) CYCLE
-      c1 = MAX(p%spans(i)%c1, pos)
-      c2 = MIN(p%spans(i)%c2, LEN(plain))
-      IF (c1 > c2) CYCLE
-      s = s//plain(pos:c1 - 1)// &
-          dispcolor_apply(plain(c1:c2), p%spans(i)%st)
-      pos = c2 + 1
-    END DO
-  END IF
+  DO i = 1, nk
+    c1 = MAX(p%spans(idx(i))%c1, pos)
+    c2 = MIN(p%spans(idx(i))%c2, LEN(plain))
+    IF (c1 > c2) CYCLE
+    s = s//plain(pos:c1 - 1)// &
+        dispcolor_apply(plain(c1:c2), p%spans(idx(i))%st)
+    pos = c2 + 1
+  END DO
   s = s//plain(pos:)
 END FUNCTION boxline
 

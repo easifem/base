@@ -20,6 +20,7 @@ CHARACTER(3) :: orient_
 LOGICAL(LGT) :: full_
 INTEGER(I4B) :: ss
 LOGICAL(LGT) :: isok, abool
+INTEGER(I4B) :: k, idx(2 * minRow)
 
 CALL setDefaultSettings
 !> main
@@ -40,18 +41,12 @@ IF (full_ .OR. abool) THEN
   CALL DISP(title=msg, x=val, unit=I, orient=orient_, advance=advance)
 
 ELSE
+  ! One box with the first and last minRow entries and a cut between
+  idx = [(k, k=1, minRow), (k, k=ss - minRow + 1, ss)]
   IF (orient_ .EQ. "row") THEN
-    CALL DisplayTitle(msg, I)
-    CALL Disp(title="", x=val(1:minRow), unit=I, orient=orient_, advance="NO")
-    CALL DisplayEllipsis("...", I, "NO")
-    CALL Disp(title="", x=val(ss - minRow + 1:ss), unit=I, orient=orient_, &
-              advance=advance)
+    CALL DISP_CUT_NEXT(0, minRow)
   ELSE
-    CALL DisplayTitle(msg, I)
-    CALL Disp(title="", x=val(1:minRow), unit=I, orient=orient_, &
-              advance="YES")
-    CALL DisplayEllipsis("."//CHAR_LF//"."//CHAR_LF//".", I, "YES")
-    CALL Disp(title="", x=val(ss - minRow + 1:ss), unit=I, orient=orient_, &
-              advance=advance)
+    CALL DISP_CUT_NEXT(minRow, 0)
   END IF
+  CALL DISP(title=msg, x=val(idx), unit=I, orient=orient_, advance=advance)
 END IF

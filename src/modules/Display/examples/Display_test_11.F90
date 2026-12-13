@@ -29,7 +29,12 @@ CALL Display(val=tall, msg="tall")
 CLOSE (stdout)
 OPEN (NEWUNIT=u, FILE=fname, STATUS="OLD", ACTION="READ")
 CALL ReadLines(u, lines, n)
-tallDots = ANY(lines(1:MIN(n, 40)) .EQ. ".")
+tallDots = .FALSE.
+DO ii = 1, MIN(n, 40)
+  IF (LEN_TRIM(lines(ii)) .GT. 0) THEN
+    IF (VERIFY(lines(ii), " :") .EQ. 0) tallDots = .TRUE.
+  END IF
+END DO
 tallCut = .NOT. ANY(INDEX(lines(1:MIN(n, 40)), "15") .GT. 0)
 
 OPEN (UNIT=stdout, FILE=fname, STATUS="REPLACE", ACTION="WRITE")

@@ -30,14 +30,11 @@
 
 MODULE Display_Method
 USE DISPMODULE, ONLY: DISP
-USE DISPMODULE, ONLY: DISP_STYLE_NEXT
-USE DISPMODULE, ONLY: DISPCOLOR_ELLIPSIS
-USE DISPMODULE, ONLY: DISPCOLOR_TITLE
+USE DISPMODULE, ONLY: DISP_CUT_NEXT
 USE DISPMODULE, ONLY: DISP_GET
 USE DISPMODULE, ONLY: DISP_SET
 USE DISPMODULE, ONLY: DISP_SETTINGS
 USE DISPMODULE, ONLY: TOSTRING
-USE GlobalData, ONLY: CHAR_LF
 USE GlobalData, ONLY: DPC
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: INT16
@@ -78,8 +75,8 @@ CHARACTER(*), PARAMETER :: dash = REPEAT("-", lineLen)
 ! - Strings are not trimmed.
 ! - Zeros show as numbers.
 ! - The output unit is `stdout`.
-! - Colors are `"AUTO"`: titles and hidden entries are colored
-!   when `stdout` is a terminal.
+! - Colors are `"AUTO"`: titles, entries and the dots of hidden entries are
+!   colored when `stdout` is a terminal.
 !
 ! Set the environment variable `NO_COLOR` to switch colors off.
 ! Use the argument `zeroas` of `setDisplayProfile` to show zeros
@@ -169,6 +166,17 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 ! Set the optional argument `full` to `.TRUE.` to show every entry.
 ! @endnote
 !
+! A shortened matrix is one block with one number format.
+! A column of `...` replaces the hidden columns.
+! A row of `:` replaces the hidden rows.
+!
+! With colors on, negative entries are red and zeros are grey.
+! NaN and Inf are white on red. Titles and dots have their own colors.
+! See [[Display_Method:setDisplayProfile]].
+!
+! Changes:
+!   - 2026-12-13: shortened matrices in one aligned block; colors
+!!
 ! Examples
 !
 ! - [test 1](|base|Display/examples/Display_test_1.F90)
@@ -185,6 +193,8 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 !   calls in an OpenMP parallel region
 ! - [test 11](|base|Display/examples/Display_test_11.F90)
 !   shortened matrices, logical arrays and string vectors
+! - [test 12](|base|Display/examples/Display_test_12.F90)
+!   alignment of shortened matrices, colors of entries
 !
 ! See also: [[Display_Str]], [[Display_Real64]],
 ! [[Display_Vector_Real64]], [[Display_Mat2_Real64]]
@@ -340,7 +350,9 @@ END FUNCTION GetDisplayOrient
 ! @endnote
 !
 ! @note
-! `color` sets ANSI colors for titles and hidden entries.
+! `color` sets ANSI colors for titles, entries and the dots.
+! Negative entries are red, zeros are grey, NaN and Inf are white on
+! red.
 ! `"AUTO"` colors only `stdout` and `stderr`, and only on a terminal.
 ! In `"AUTO"`, a non-empty `NO_COLOR` switches colors off.
 ! A non-empty `FORCE_COLOR` other than `0` switches them on.
@@ -466,43 +478,6 @@ SUBROUTINE DisplayText(msg, unitNo, advance)
   CALL DISP(title="", x=msg, FMT='a', unit=i, style="left", &
     & advance=advance)
 END SUBROUTINE DisplayText
-
-!----------------------------------------------------------------------------
-!                                                               DisplayTitle
-!----------------------------------------------------------------------------
-
-! Writes `msg` alone on a line, in the color style of titles.
-! The routines of vectors and matrices use it when they hide entries.
-
-SUBROUTINE DisplayTitle(msg, unitNo)
-  CHARACTER(*), INTENT(IN) :: msg
-  !! title to display
-  INTEGER(I4B), INTENT(IN) :: unitNo
-  !! unit number of the output
-  CALL DISP_STYLE_NEXT(DISPCOLOR_TITLE)
-  CALL DISP(title="", x=msg, FMT='a', unit=unitNo, style="left", &
-            advance="YES")
-END SUBROUTINE DisplayTitle
-
-!----------------------------------------------------------------------------
-!                                                           DisplayEllipsis
-!----------------------------------------------------------------------------
-
-! Writes `msg` in the color style of hidden entries.
-! `msg` is `"..."` or three dots on three lines.
-! `advance` goes to `DISP` as it is.
-
-SUBROUTINE DisplayEllipsis(msg, unitNo, advance)
-  CHARACTER(*), INTENT(IN) :: msg
-  !! dots to display
-  INTEGER(I4B), INTENT(IN) :: unitNo
-  !! unit number of the output
-  CHARACTER(*), INTENT(IN) :: advance
-  !! `"YES"` or `"NO"`
-  CALL DISP_STYLE_NEXT(DISPCOLOR_ELLIPSIS)
-  CALL DISP(title="", x=msg, FMT='a', unit=unitNo, style="left", &
-            advance=advance)
-END SUBROUTINE DisplayEllipsis
 
 !----------------------------------------------------------------------------
 !                                                                    Display
