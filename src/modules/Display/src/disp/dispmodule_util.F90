@@ -19,6 +19,7 @@ MODULE DISPMODULE_UTIL
 
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_CELL_PLAIN
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_ELLIPSIS
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_INFO
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_RULE
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_TITLE
 USE DISPCOLORMODULE, ONLY: dispcolor_apply
@@ -126,6 +127,10 @@ LOGICAL :: nextboxstyled = .FALSE.
 
 ! Rows and columns after which the next box is cut, set by disp_cut_next
 INTEGER :: cutrow = 0, cutcol = 0
+! Row and column labels of the next box, for the style NUMBER
+INTEGER, ALLOCATABLE :: cutrlab(:), cutclab(:)
+! Number of characters at the end of the next title written as info
+INTEGER :: titleinfo = 0
 
 ! Layout of the matrix in the last box made by preparebox:
 ! m rows from box row layrow1, column j in box columns laycs(j):layce(j).
@@ -236,14 +241,27 @@ SUBROUTINE preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
   IF (SE%number) THEN
     fmt = '(SS,I0)'
     IF (number_cols(SE)) THEN
-      WRITE (col_nums, fmt) (/(i, i=n1, n1 + n - 1)/)
+      IF (hascutlab(cutclab, n)) THEN
+        WRITE (col_nums, fmt) cutclab + (n1 - 1)
+      ELSE
+        WRITE (col_nums, fmt) (/(i, i=n1, n1 + n - 1)/)
+      END IF
       widp = MAX(wid, LEN_TRIM(col_nums))
     END IF
     IF (number_rows(SE)) THEN
-      WRITE (sn, fmt) m1, m1 + m - 1
+      IF (hascutlab(cutrlab, m)) THEN
+        WRITE (sn, fmt) MINVAL(cutrlab) + (m1 - 1), &
+          MAXVAL(cutrlab) + (m1 - 1)
+      ELSE
+        WRITE (sn, fmt) m1, m1 + m - 1
+      END IF
       wrow = MAXVAL(LEN_TRIM(sn)) + ws ! determine max width of row numbers
       CALL replace_w(fmt, wrow - ws) ! to create e.g. 'I5' from 'I0'
-      WRITE (row_nums, fmt) (/(i, i=m1, m1 + m - 1)/)
+      IF (hascutlab(cutrlab, m)) THEN
+        WRITE (row_nums, fmt) cutrlab + (m1 - 1)
+      ELSE
+        WRITE (row_nums, fmt) (/(i, i=m1, m1 + m - 1)/)
+      END IF
     END IF
   END IF
   wa = MAX(0, n - 1) * ws + SUM(widp)
@@ -373,15 +391,13 @@ SUBROUTINE finishbox(title, SE, boxp)
       END DO
     ELSE IF (wt > 0) THEN
       IF (upper(SE%tsty) == 'LEFT') THEN
-        CALL addspan(SE%lun, lin1, 1, wt, DISPCOLOR_TITLE)
+        CALL titlespans(SE%lun, lin1, 1, wt)
       ELSE IF (upper(SE%tsty) == 'PAD') THEN
         CALL addspan(SE%lun, 1, 1, wpadleft, DISPCOLOR_RULE)
-        CALL addspan(SE%lun, 1, wpadleft + 1, wpadleft + wt, &
-                     DISPCOLOR_TITLE)
+        CALL titlespans(SE%lun, 1, wpadleft + 1, wt)
         CALL addspan(SE%lun, 1, w - wpadright + 1, w, DISPCOLOR_RULE)
       ELSE
-        CALL addspan(SE%lun, 1, wpadleft + 1, wpadleft + wt, &
-                     DISPCOLOR_TITLE)
+        CALL titlespans(SE%lun, 1, wpadleft + 1, wt)
         CALL addspan(SE%lun, 2, 1, w, DISPCOLOR_RULE)
       END IF
     END IF
@@ -393,6 +409,9 @@ SUBROUTINE finishbox(title, SE, boxp)
   nextboxstyled = .FALSE.
   cutrow = 0
   cutcol = 0
+  titleinfo = 0
+  IF (ALLOCATED(cutrlab)) DEALLOCATE (cutrlab)
+  IF (ALLOCATED(cutclab)) DEALLOCATE (cutclab)
   IF (SE%adv >= 1) CALL dispboxlist(SE%lun, DEFSET%matsep(1:DEFSET%matseplen))
   IF (SE%adv >= 2) CALL dispnewline(SE%lun)
 END SUBROUTINE finishbox
@@ -976,13 +995,41 @@ SUBROUTINE disp_style_next(st)
   nextboxstyled = .TRUE.
 END SUBROUTINE disp_style_next
 
-SUBROUTINE disp_cut_next(rowcut, colcut)
+SUBROUTINE disp_cut_next(rowcut, colcut, rowlab, collab, ninfo)
   ! The next matrix box gets a row of dots after its row rowcut and a
   ! column of dots after its column colcut. Zero means no cut.
+  ! rowlab and collab are the numbers of its rows and columns in the
+  ! style NUMBER. The last ninfo characters of its title are info.
   INTEGER, INTENT(in) :: rowcut, colcut
+  INTEGER, OPTIONAL, INTENT(in) :: rowlab(:), collab(:), ninfo
   cutrow = MAX(0, rowcut)
   cutcol = MAX(0, colcut)
+  IF (ALLOCATED(cutrlab)) DEALLOCATE (cutrlab)
+  IF (ALLOCATED(cutclab)) DEALLOCATE (cutclab)
+  IF (PRESENT(rowlab)) cutrlab = rowlab
+  IF (PRESENT(collab)) cutclab = collab
+  titleinfo = 0
+  IF (PRESENT(ninfo)) titleinfo = MAX(0, ninfo)
 END SUBROUTINE disp_cut_next
+
+PURE FUNCTION hascutlab(lab, n) RESULT(ans)
+  ! True if the labels lab are set for n rows or columns
+  INTEGER, ALLOCATABLE, INTENT(in) :: lab(:)
+  INTEGER, INTENT(in) :: n
+  LOGICAL :: ans
+  ans = .FALSE.
+  IF (ALLOCATED(lab)) ans = SIZE(lab) == n
+END FUNCTION hascutlab
+
+SUBROUTINE titlespans(unit, row, c1, wt)
+  ! Add the spans of a title of wt characters from column c1 of row.
+  ! Its last titleinfo characters get the info style.
+  INTEGER, INTENT(in) :: unit, row, c1, wt
+  INTEGER :: ni
+  ni = MIN(titleinfo, wt)
+  CALL addspan(unit, row, c1, c1 + wt - ni - 1, DISPCOLOR_TITLE)
+  CALL addspan(unit, row, c1 + wt - ni, c1 + wt - 1, DISPCOLOR_INFO)
+END SUBROUTINE titlespans
 
 SUBROUTINE cutbox(SE, boxp, colins, dcol)
   ! Insert the cut of disp_cut_next into the last box of SE%lun.

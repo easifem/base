@@ -50,6 +50,15 @@ USE GlobalData, ONLY: stdout
 IMPLICIT NONE
 PRIVATE
 INTEGER(I4B), PARAMETER :: minRow = 4, minCol = 4
+
+! Name of the type and kind of a value, used in the titles of
+! shortened vectors and matrices
+INTERFACE TypeLabel
+  MODULE PROCEDURE TypeLabel_Real64, TypeLabel_Real32, &
+    TypeLabel_Cmplx64, TypeLabel_Cmplx32, TypeLabel_Int64, &
+    TypeLabel_Int32, TypeLabel_Int16, TypeLabel_Int8, &
+    TypeLabel_Logical, TypeLabel_Str
+END INTERFACE TypeLabel
 PUBLIC :: Display, BlankLines, DashLine
 PUBLIC :: DotLine, EqualLine
 PUBLIC :: TIMESTAMP
@@ -169,6 +178,9 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 ! A shortened matrix is one block with one number format.
 ! A column of `...` replaces the hidden columns.
 ! A row of `:` replaces the hidden rows.
+! Its title ends with its shape and type, for example
+! `a =  (10x12, Real64)`. A vector shows its length, as in `(30, Real64)`.
+! In the title style `NUMBER`, rows and columns show their real index.
 !
 ! With colors on, negative entries are red and zeros are grey.
 ! NaN and Inf are white on red. Titles and dots have their own colors.
@@ -176,6 +188,7 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 !
 ! Changes:
 !   - 2026-12-13: shortened matrices in one aligned block; colors
+!   - 2026-12-13: shape and type in the title of shortened arrays
 !!
 ! Examples
 !
@@ -195,6 +208,8 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 !   shortened matrices, logical arrays and string vectors
 ! - [test 12](|base|Display/examples/Display_test_12.F90)
 !   alignment of shortened matrices, colors of entries
+! - [test 13](|base|Display/examples/Display_test_13.F90)
+!   shape, type and real indices of shortened arrays
 !
 ! See also: [[Display_Str]], [[Display_Real64]],
 ! [[Display_Vector_Real64]], [[Display_Mat2_Real64]]
@@ -2295,6 +2310,135 @@ SUBROUTINE Display_Mat4_Bool(Val, msg, unitNo, full, advance)
   !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
 END SUBROUTINE Display_Mat4_Bool
+
+!----------------------------------------------------------------------------
+!                                                                  TypeLabel
+!----------------------------------------------------------------------------
+
+! Each function returns the name of the type and kind of `x`, for
+! example `"Real64"`. The value of `x` is not used.
+
+PURE FUNCTION TypeLabel_Real64(x) RESULT(ans)
+  REAL(REAL64), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Real64"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Real64
+
+PURE FUNCTION TypeLabel_Real32(x) RESULT(ans)
+  REAL(REAL32), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Real32"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Real32
+
+PURE FUNCTION TypeLabel_Cmplx64(x) RESULT(ans)
+  COMPLEX(DPC), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Cmplx64"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Cmplx64
+
+PURE FUNCTION TypeLabel_Cmplx32(x) RESULT(ans)
+  COMPLEX(SPC), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Cmplx32"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Cmplx32
+
+PURE FUNCTION TypeLabel_Int64(x) RESULT(ans)
+  INTEGER(INT64), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Int64"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Int64
+
+PURE FUNCTION TypeLabel_Int32(x) RESULT(ans)
+  INTEGER(INT32), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Int32"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Int32
+
+PURE FUNCTION TypeLabel_Int16(x) RESULT(ans)
+  INTEGER(INT16), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Int16"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Int16
+
+PURE FUNCTION TypeLabel_Int8(x) RESULT(ans)
+  INTEGER(INT8), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Int8"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Int8
+
+PURE FUNCTION TypeLabel_Logical(x) RESULT(ans)
+  LOGICAL(LGT), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Logical"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Logical
+
+PURE FUNCTION TypeLabel_Str(x) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "String"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Str
+
+!----------------------------------------------------------------------------
+!                                                                 ShapeTitle
+!----------------------------------------------------------------------------
+
+! Returns `msg` followed by `info`, two blanks apart.
+! `info` is for example `"(10x12, Real64)"`.
+! If `msg` is blank, returns `info`.
+
+PURE FUNCTION ShapeTitle(msg, info) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: msg
+  !! title given by the caller
+  CHARACTER(*), INTENT(IN) :: info
+  !! shape and type of the value
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! title with the info at its end
+  IF (LEN_TRIM(msg) .EQ. 0) THEN
+    ans = info
+  ELSE
+    ans = TRIM(msg)//"  "//info
+  END IF
+END FUNCTION ShapeTitle
 
 !----------------------------------------------------------------------------
 !

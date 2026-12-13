@@ -53,6 +53,7 @@ PUBLIC :: dispcolor_modeok
 PUBLIC :: DISPCOLOR_TITLE
 PUBLIC :: DISPCOLOR_RULE
 PUBLIC :: DISPCOLOR_ELLIPSIS
+PUBLIC :: DISPCOLOR_INFO
 PUBLIC :: DISPCOLOR_NEGATIVE
 PUBLIC :: DISPCOLOR_ZERO
 PUBLIC :: DISPCOLOR_NONFINITE
@@ -90,6 +91,10 @@ TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_RULE = &
 TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_ELLIPSIS = &
   dispcolor_style(fg="YELLOW", style="FAINT_ON")
 !! style of the dots that replace hidden entries
+
+TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_INFO = &
+  dispcolor_style(fg="BLACK_INTENSE")
+!! style of the shape and type written after a title
 
 TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_NEGATIVE = &
   dispcolor_style(fg="RED_INTENSE")

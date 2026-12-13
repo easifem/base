@@ -21,6 +21,7 @@ LOGICAL(LGT) :: full_
 INTEGER(I4B) :: ss
 LOGICAL(LGT) :: isok, abool
 INTEGER(I4B) :: k, idx(2 * minRow)
+CHARACTER(:), ALLOCATABLE :: info
 
 CALL setDefaultSettings
 !> main
@@ -42,11 +43,14 @@ IF (full_ .OR. abool) THEN
 
 ELSE
   ! One box with the first and last minRow entries and a cut between
+  ! The title ends with the length and the type, e.g. "(30, Real64)"
   idx = [(k, k=1, minRow), (k, k=ss - minRow + 1, ss)]
+  info = "("//TRIM(Int2Str(ss))//", "//TypeLabel(val(1))//")"
   IF (orient_ .EQ. "row") THEN
-    CALL DISP_CUT_NEXT(0, minRow)
+    CALL DISP_CUT_NEXT(0, minRow, collab=idx, ninfo=LEN(info))
   ELSE
-    CALL DISP_CUT_NEXT(minRow, 0)
+    CALL DISP_CUT_NEXT(minRow, 0, rowlab=idx, ninfo=LEN(info))
   END IF
-  CALL DISP(title=msg, x=val(idx), unit=I, orient=orient_, advance=advance)
+  CALL DISP(title=ShapeTitle(msg, info), x=val(idx), unit=I, &
+            orient=orient_, advance=advance)
 END IF

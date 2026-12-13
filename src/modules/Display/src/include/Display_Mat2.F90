@@ -20,6 +20,7 @@ INTEGER(I4B) :: I
 LOGICAL(LGT) :: full_, cutRow, cutCol
 INTEGER(I4B) :: mm, nn, k, rowcut, colcut
 INTEGER(I4B), ALLOCATABLE :: ir(:), ic(:)
+CHARACTER(:), ALLOCATABLE :: info
 
 CALL setDefaultSettings
 I = GetDisplayUnit(unitNo)
@@ -59,6 +60,11 @@ ELSE
     ic = [(k, k=1, nn)]
     colcut = 0
   END IF
-  CALL DISP_CUT_NEXT(rowcut, colcut)
-  CALL DISP(title=msg, x=val(ir, ic), unit=I, advance=advance)
+  ! The title ends with the shape and the type, e.g. "(10x12, Real64)"
+  info = "("//TRIM(Int2Str(mm))//"x"//TRIM(Int2Str(nn))//", " &
+         //TypeLabel(val(1, 1))//")"
+  CALL DISP_CUT_NEXT(rowcut, colcut, rowlab=ir, collab=ic, &
+                     ninfo=LEN(info))
+  CALL DISP(title=ShapeTitle(msg, info), x=val(ir, ic), unit=I, &
+            advance=advance)
 END IF
