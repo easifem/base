@@ -31,6 +31,10 @@
 
 MODULE DISPMODULE
 USE GlobalData, ONLY: REAL64, REAL32, I4B, LGT
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_ELLIPSIS
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_RULE
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_STYLE
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_TITLE
 USE DISPMODULE_UTIL
 USE DISP_I8MOD
 USE DISP_I4MOD
@@ -57,6 +61,16 @@ PUBLIC TOSTRING_SET
   !! Change settings for tostring
 PUBLIC TOSTRING_SET_FACTORY
   !! Restore original default settings for tostring
+PUBLIC DISP_CUT_NEXT
+  !! Cut the next matrix with a row and a column of dots
+PUBLIC DISP_STYLE_NEXT
+  !! Writes the next item in a given color style
+PUBLIC DISP_CARD_NEXT
+  !! Writes the next item as a card
+PUBLIC DISPCOLOR_STYLE
+  !! Derived type with a color style
+PUBLIC DISPCOLOR_TITLE, DISPCOLOR_RULE, DISPCOLOR_ELLIPSIS
+  !! Color styles of titles, title rules and hidden entries
 PUBLIC DISP_SETTINGS
   !! Derived type with settings
 PUBLIC ASTERISK_UNIT
@@ -65,6 +79,18 @@ PUBLIC PUTSTR_UNIT
   !! Constant to specify the use of subroutines putstr and putnl to display
 PUBLIC NULL_UNIT
   !! Constant to specify discarding of all displayed output
+
+INTERFACE DISP_CUT_NEXT
+  MODULE PROCEDURE disp_cut_next
+END INTERFACE
+
+INTERFACE DISP_CARD_NEXT
+  MODULE PROCEDURE disp_card_next
+END INTERFACE
+
+INTERFACE DISP_STYLE_NEXT
+  MODULE PROCEDURE disp_style_next
+END INTERFACE
 
 INTERFACE DISP_SET
   MODULE PROCEDURE disp_set, disp_set_ds
@@ -91,10 +117,13 @@ CONTAINS
 !
 !----------------------------------------------------------------------------
 
-SUBROUTINE disp_set(advance, digmax, matsep, orient, sep, style, unit, zeroas)
+SUBROUTINE disp_set(advance, digmax, matsep, orient, sep, style, unit, &
+                    zeroas, color, layout, shape)
   ! Change display settings according to individual parameters
   character(*), optional, intent(in) :: advance, sep, matsep, orient, style, zeroas
   INTEGER, OPTIONAL, INTENT(in) :: digmax, unit
+  CHARACTER(*), OPTIONAL, INTENT(in) :: color
+  CHARACTER(*), OPTIONAL, INTENT(in) :: layout, shape
   IF (PRESENT(advance)) DEFSET%advance = upper(advance)
   IF (PRESENT(sep)) DEFSET%sep = sep
   IF (PRESENT(sep)) DEFSET%seplen = MIN(9, LEN(sep))
@@ -106,6 +135,9 @@ SUBROUTINE disp_set(advance, digmax, matsep, orient, sep, style, unit, zeroas)
   IF (PRESENT(style)) DEFSET%style = style
   IF (PRESENT(digmax)) DEFSET%digmax = digmax
   IF (PRESENT(unit)) DEFSET%unit = unit
+  IF (PRESENT(color)) DEFSET%color = upper(color)
+  IF (PRESENT(layout)) DEFSET%layout = upper(layout)
+  IF (PRESENT(shape)) DEFSET%shape = upper(shape)
   CALL check_settings
 END SUBROUTINE disp_set
 

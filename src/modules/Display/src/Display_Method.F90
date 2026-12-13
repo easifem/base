@@ -29,12 +29,25 @@
 ! `DisplayProfileTerminal`. Use `setDisplayProfile` to change it.
 
 MODULE Display_Method
+USE, INTRINSIC :: IEEE_ARITHMETIC, ONLY: IEEE_IS_NAN
+USE DISPCARDMODULE, ONLY: CARD_CHIP_BAD
+USE DISPCARDMODULE, ONLY: CARD_CHIP_GOOD
+USE DISPCARDMODULE, ONLY: CARD_CHIP_HIGH
+USE DISPCARDMODULE, ONLY: CARD_CHIP_PLAIN
+USE DISPCARDMODULE, ONLY: UTF8_NORM2
+USE DISPCARDMODULE, ONLY: UTF8_TIMES
+USE DISPCARDMODULE, ONLY: UTF8_VLINE
+USE DISPCARDMODULE, ONLY: card_chip
+USE DISPCARDMODULE, ONLY: card_header
+USE DISPCARDMODULE, ONLY: card_round
+USE DISPCOLORMODULE, ONLY: dispcolor_enabled
 USE DISPMODULE, ONLY: DISP
+USE DISPMODULE, ONLY: DISP_CARD_NEXT
+USE DISPMODULE, ONLY: DISP_CUT_NEXT
 USE DISPMODULE, ONLY: DISP_GET
 USE DISPMODULE, ONLY: DISP_SET
 USE DISPMODULE, ONLY: DISP_SETTINGS
 USE DISPMODULE, ONLY: TOSTRING
-USE GlobalData, ONLY: CHAR_LF
 USE GlobalData, ONLY: DPC
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: INT16
@@ -50,6 +63,23 @@ USE GlobalData, ONLY: stdout
 IMPLICIT NONE
 PRIVATE
 INTEGER(I4B), PARAMETER :: minRow = 4, minCol = 4
+
+! Name of the type and kind of a value, used in the titles of
+! shortened vectors and matrices
+INTERFACE TypeLabel
+  MODULE PROCEDURE TypeLabel_Real64, TypeLabel_Real32, &
+    TypeLabel_Cmplx64, TypeLabel_Cmplx32, TypeLabel_Int64, &
+    TypeLabel_Int32, TypeLabel_Int16, TypeLabel_Int8, &
+    TypeLabel_Logical, TypeLabel_Str
+END INTERFACE TypeLabel
+
+! Chips with a summary of the entries of a vector, for a card
+INTERFACE CardStats
+  MODULE PROCEDURE CardStats_Real64, CardStats_Real32, &
+    CardStats_Cmplx64, CardStats_Cmplx32, CardStats_Int64, &
+    CardStats_Int32, CardStats_Int16, CardStats_Int8, &
+    CardStats_Logical, CardStats_Str
+END INTERFACE CardStats
 PUBLIC :: Display, BlankLines, DashLine
 PUBLIC :: DotLine, EqualLine
 PUBLIC :: TIMESTAMP
@@ -75,7 +105,14 @@ CHARACTER(*), PARAMETER :: dash = REPEAT("-", lineLen)
 ! - Strings are not trimmed.
 ! - Zeros show as numbers.
 ! - The output unit is `stdout`.
+! - Colors are `"AUTO"`: titles, entries and the dots of hidden entries are
+!   colored when `stdout` is a terminal.
+! - The layout is `"CARD"`: on a terminal with colors, vectors and
+!   matrices are cards. See [[Display]].
+! - The shape is `"AUTO"`: the ends of the parts of a card are square,
+!   unless the environment variable `EASIFEM_DISPLAY_ROUND` is set.
 !
+! Set the environment variable `NO_COLOR` to switch colors off.
 ! Use the argument `zeroas` of `setDisplayProfile` to show zeros
 ! as another string.
 !
@@ -91,15 +128,20 @@ CHARACTER(*), PARAMETER :: dash = REPEAT("-", lineLen)
 
 TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfileTerminal = &
   DISP_SETTINGS(advance="YES", matsep=",  ", matseplen=3, orient="COL", &
-                style="UNDERLINE", trim="NO", unit=stdout)
+                style="UNDERLINE", trim="NO", unit=stdout, &
+                color="AUTO", layout="CARD", shape="AUTO")
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-09-21
 ! summary: Display profile for printed output
 !
 ! This constant has the same settings as
-! [[Display_Method:DisplayProfileTerminal]].
-! Both profiles give the same output.
+! [[Display_Method:DisplayProfileTerminal]], without colors and
+! without cards. Its color setting is `"NEVER"`, its layout `"PLAIN"`.
+!
+! Changes:
+!   - 2026-12-13: color setting `"NEVER"` added
+!   - 2026-12-13: layout setting `"PLAIN"` added
 !
 ! Pass it to `setDisplayProfile` to use these settings.
 !
@@ -112,7 +154,8 @@ TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfileTerminal = &
 
 TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfilePrint = &
   DISP_SETTINGS(advance="YES", matsep=",  ", matseplen=3, orient="COL", &
-                style="UNDERLINE", trim="NO", unit=stdout)
+                style="UNDERLINE", trim="NO", unit=stdout, &
+                color="NEVER", layout="PLAIN", shape="AUTO")
 
 ! TYPE(DISP_SETTINGS), PARAMETER :: DisplayProfileOriginal = DISP_SETTINGS()
 
@@ -158,6 +201,40 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 ! Set the optional argument `full` to `.TRUE.` to show every entry.
 ! @endnote
 !
+! A shortened matrix is one block with one number format.
+! A column of `...` replaces the hidden columns.
+! A row of `:` replaces the hidden rows.
+! Its title ends with its shape and type, for example
+! `a =  (10x12, Real64)`. A vector shows its length, as in `(30, Real64)`.
+! In the title style `NUMBER`, rows and columns show their real index.
+!
+! With colors on, negative entries are red and zeros are grey.
+! NaN and Inf are white on red. Titles and dots have their own colors.
+! See [[Display_Method:setDisplayProfile]].
+!
+! On `stdout` or `stderr` with colors on, a vector or a matrix is a
+! card, if the layout of the profile is `"CARD"` (the default):
+!
+! - a header line: a pill with the name, the shape and the type,
+!   for example `a  10x12 | Matrix{Real64}`, and a note such as
+!   `showing 8 of 10 rows | 8 of 12 cols`;
+! - a box with rounded corners, the row and column numbers, and every
+!   second row of entries on a grey band;
+! - for a shortened value, a line of chips with a summary: the
+!   minimum, maximum, 2-norm, nonzeros and NaN of a real value. Set the
+!   optional argument `stats` to `.TRUE.` to get it for any value.
+!
+! Files, pipes and `advance="NO"` keep the plain layout.
+! The card uses Unicode box drawing characters and the 256-color
+! palette. With the shape `"ROUND"`, the pill, chips and bands have
+! round ends; they need a Nerd Font. See
+! [[Display_Method:setDisplayProfile]].
+!
+! Changes:
+!   - 2026-12-13: shortened matrices in one aligned block; colors
+!   - 2026-12-13: shape and type in the title of shortened arrays
+!   - 2026-12-13: cards on a terminal; argument `stats`
+!!
 ! Examples
 !
 ! - [test 1](|base|Display/examples/Display_test_1.F90)
@@ -174,6 +251,12 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 !   calls in an OpenMP parallel region
 ! - [test 11](|base|Display/examples/Display_test_11.F90)
 !   shortened matrices, logical arrays and string vectors
+! - [test 12](|base|Display/examples/Display_test_12.F90)
+!   alignment of shortened matrices, colors of entries
+! - [test 13](|base|Display/examples/Display_test_13.F90)
+!   shape, type and real indices of shortened arrays
+! - [test 14](|base|Display/examples/Display_test_14.F90)
+!   vectors and matrices as cards
 !
 ! See also: [[Display_Str]], [[Display_Real64]],
 ! [[Display_Vector_Real64]], [[Display_Mat2_Real64]]
@@ -328,17 +411,44 @@ END FUNCTION GetDisplayOrient
 ! call of `Display` loads `DisplayProfileTerminal`.
 ! @endnote
 !
+! @note
+! `color` sets ANSI colors for titles, entries and the dots.
+! Negative entries are red, zeros are grey, NaN and Inf are white on
+! red.
+! `"AUTO"` colors only `stdout` and `stderr`, and only on a terminal.
+! In `"AUTO"`, a non-empty `NO_COLOR` switches colors off.
+! A non-empty `FORCE_COLOR` other than `0` switches them on.
+! Colors never change the width or the alignment of the output.
+! @endnote
+!
+! @note
+! `layout="CARD"` writes vectors and matrices as cards where colors
+! are on: on `stdout` or `stderr`, when the output advances.
+! `layout="PLAIN"` never writes cards.
+! `shape` sets the ends of the header pill, the chips and the row bands
+! of a card. `"SQUARE"` gives square ends. `"ROUND"` gives half
+! circles, the characters U+E0B6 and U+E0B4 of the Nerd Fonts.
+! `"AUTO"` is round if the environment variable
+! `EASIFEM_DISPLAY_ROUND` is set, not empty and not `0`.
+! @endnote
+!
+! Changes:
+!   - 2026-12-13: argument `color` added
+!   - 2026-12-13: arguments `layout` and `shape` added
+!
 ! Examples
 !
 ! - [test 1](|base|Display/examples/setDisplayProfile_test_1.F90)
 ! - [test 2](|base|Display/examples/setDisplayProfile_test_2.F90)
 ! - [test 4](|base|Display/examples/setDisplayProfile_test_4.F90)
 ! - [test 5](|base|Display/examples/setDisplayProfile_test_5.F90)
+! - [test 6](|base|Display/examples/setDisplayProfile_test_6.F90)
+! - [test 14](|base|Display/examples/Display_test_14.F90)
 !
 ! See also: [[Display]]
 
 SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
-  & matsep, orient, sep, style, unit, zeroas)
+  & matsep, orient, sep, style, unit, zeroas, color, layout, shape)
   TYPE(DISP_SETTINGS), INTENT(IN) :: DispProfile
   !! display settings to load first,
   !! for example `DisplayProfileTerminal` or `DisplayProfilePrint`
@@ -365,9 +475,18 @@ SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
   !! absent
   CHARACTER(*), OPTIONAL, INTENT(IN) :: zeroas
   !! string displayed instead of zeros
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: color
+  !! ANSI colors: `"AUTO"`, `"ALWAYS"` or `"NEVER"`, in any case
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: layout
+  !! `"CARD"` writes vectors and matrices as cards where colors are
+  !! on, `"PLAIN"` never does
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: shape
+  !! ends of the header pill, chips and row bands of a card:
+  !! `"SQUARE"`, `"ROUND"` (needs a Nerd Font) or `"AUTO"`
   CALL DISP_SET(DispProfile)
   CALL DISP_SET(advance=advance, digmax=digmax, matsep=matsep, &
-    & orient=orient, sep=sep, style=style, unit=unit, zeroas=zeroas)
+    & orient=orient, sep=sep, style=style, unit=unit, zeroas=zeroas, &
+    & color=color, layout=layout, shape=shape)
   defaultSettingSet = .TRUE.
 END SUBROUTINE setDisplayProfile
 
@@ -769,7 +888,8 @@ END SUBROUTINE Display_Logical
 !
 ! See also: [[Display_Logical]]
 
-SUBROUTINE Display_Vector_Logical(val, msg, unitNo, orient, full, advance)
+SUBROUTINE Display_Vector_Logical(val, msg, unitNo, orient, full, advance, &
+  & stats)
   ! Define intent of dummy variables
   LOGICAL(LGT), INTENT(IN) :: val(:)
   !! logical vector to display
@@ -785,6 +905,9 @@ SUBROUTINE Display_Vector_Logical(val, msg, unitNo, orient, full, advance)
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
   !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Logical
 
@@ -816,7 +939,8 @@ END SUBROUTINE Display_Vector_Logical
 !
 ! See also: [[Display_Str2]], [[Display_Vector_Logical]]
 
-SUBROUTINE Display_Vector_Str(val, msg, unitNo, orient, full, advance)
+SUBROUTINE Display_Vector_Str(val, msg, unitNo, orient, full, advance, &
+  & stats)
   ! Define intent of dummy variables
   CHARACTER(*), INTENT(IN) :: val(:)
   !! vector of strings to display
@@ -832,6 +956,9 @@ SUBROUTINE Display_Vector_Str(val, msg, unitNo, orient, full, advance)
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
   !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Str
 
@@ -861,7 +988,8 @@ END SUBROUTINE Display_Vector_Str
 !
 ! See also: [[Display_Vector_Real32]]
 
-SUBROUTINE Display_Vector_Real64(val, msg, unitNo, orient, full, advance)
+SUBROUTINE Display_Vector_Real64(val, msg, unitNo, orient, full, advance, &
+  & stats)
   ! Define intent of dummy variables
   REAL(REAL64), INTENT(IN) :: val(:)
   !! double precision real vector to display
@@ -877,6 +1005,9 @@ SUBROUTINE Display_Vector_Real64(val, msg, unitNo, orient, full, advance)
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
   !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Real64
 
@@ -902,7 +1033,8 @@ END SUBROUTINE Display_Vector_Real64
 !
 ! See also: [[Display_Vector_Real64]]
 
-SUBROUTINE Display_Vector_Real32(val, msg, unitNo, orient, full, advance)
+SUBROUTINE Display_Vector_Real32(val, msg, unitNo, orient, full, advance, &
+  & stats)
   ! Define intent of dummy variables
   REAL(REAL32), INTENT(IN) :: val(:)
   !! single precision real vector to display
@@ -918,6 +1050,9 @@ SUBROUTINE Display_Vector_Real32(val, msg, unitNo, orient, full, advance)
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
   !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Real32
 
@@ -947,7 +1082,8 @@ END SUBROUTINE Display_Vector_Real32
 !
 ! See also: [[Display_Vector_Cmplx32]]
 
-SUBROUTINE Display_Vector_Cmplx64(val, msg, unitNo, orient, full, advance)
+SUBROUTINE Display_Vector_Cmplx64(val, msg, unitNo, orient, full, advance, &
+  & stats)
   ! Define intent of dummy variables
   COMPLEX(DPC), INTENT(IN) :: val(:)
   !! double precision complex vector to display
@@ -963,6 +1099,9 @@ SUBROUTINE Display_Vector_Cmplx64(val, msg, unitNo, orient, full, advance)
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
   !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Cmplx64
 
@@ -988,7 +1127,8 @@ END SUBROUTINE Display_Vector_Cmplx64
 !
 ! See also: [[Display_Vector_Cmplx64]]
 
-SUBROUTINE Display_Vector_Cmplx32(val, msg, unitNo, orient, full, advance)
+SUBROUTINE Display_Vector_Cmplx32(val, msg, unitNo, orient, full, advance, &
+  & stats)
   ! Define intent of dummy variables
   COMPLEX(SPC), INTENT(IN) :: val(:)
   !! single precision complex vector to display
@@ -1004,6 +1144,9 @@ SUBROUTINE Display_Vector_Cmplx32(val, msg, unitNo, orient, full, advance)
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
   !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Cmplx32
 
@@ -1033,7 +1176,8 @@ END SUBROUTINE Display_Vector_Cmplx32
 !
 ! See also: [[Display_Vector_Real64]]
 
-SUBROUTINE Display_Vector_Int32(val, msg, unitNo, orient, full, advance)
+SUBROUTINE Display_Vector_Int32(val, msg, unitNo, orient, full, advance, &
+  & stats)
   ! Define intent of dummy variables
   INTEGER(INT32), INTENT(IN) :: val(:)
   !! 32-bit integer vector to display
@@ -1049,6 +1193,9 @@ SUBROUTINE Display_Vector_Int32(val, msg, unitNo, orient, full, advance)
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
   !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Int32
 
@@ -1074,7 +1221,8 @@ END SUBROUTINE Display_Vector_Int32
 !
 ! See also: [[Display_Vector_Int32]]
 
-SUBROUTINE Display_Vector_Int64(val, msg, unitNo, orient, full, advance)
+SUBROUTINE Display_Vector_Int64(val, msg, unitNo, orient, full, advance, &
+  & stats)
   ! Define intent of dummy variables
   INTEGER(INT64), INTENT(IN) :: val(:)
   !! 64-bit integer vector to display
@@ -1090,6 +1238,9 @@ SUBROUTINE Display_Vector_Int64(val, msg, unitNo, orient, full, advance)
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
   !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Int64
 
@@ -1115,7 +1266,8 @@ END SUBROUTINE Display_Vector_Int64
 !
 ! See also: [[Display_Vector_Int32]]
 
-SUBROUTINE Display_Vector_Int16(val, msg, unitNo, orient, full, advance)
+SUBROUTINE Display_Vector_Int16(val, msg, unitNo, orient, full, advance, &
+  & stats)
   ! Define intent of dummy variables
   INTEGER(INT16), INTENT(IN) :: val(:)
   !! 16-bit integer vector to display
@@ -1131,6 +1283,9 @@ SUBROUTINE Display_Vector_Int16(val, msg, unitNo, orient, full, advance)
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
   !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Int16
 
@@ -1156,7 +1311,8 @@ END SUBROUTINE Display_Vector_Int16
 !
 ! See also: [[Display_Vector_Int32]]
 
-SUBROUTINE Display_Vector_Int8(val, msg, unitNo, orient, full, advance)
+SUBROUTINE Display_Vector_Int8(val, msg, unitNo, orient, full, advance, &
+  & stats)
   ! Define intent of dummy variables
   INTEGER(INT8), INTENT(IN) :: val(:)
   !! 8-bit integer vector to display
@@ -1172,6 +1328,9 @@ SUBROUTINE Display_Vector_Int8(val, msg, unitNo, orient, full, advance)
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
   !! `"YES"` ends the line after the vector, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
 END SUBROUTINE Display_Vector_Int8
 
@@ -1201,7 +1360,7 @@ END SUBROUTINE Display_Vector_Int8
 !
 ! See also: [[Display_Mat2_Real32]]
 
-SUBROUTINE Display_Mat2_Real64(Val, msg, unitNo, full, advance)
+SUBROUTINE Display_Mat2_Real64(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   REAL(REAL64), DIMENSION(:, :), INTENT(IN) :: Val
   !! double precision real matrix to display
@@ -1215,6 +1374,9 @@ SUBROUTINE Display_Mat2_Real64(Val, msg, unitNo, full, advance)
   !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Real64
 
@@ -1240,7 +1402,7 @@ END SUBROUTINE Display_Mat2_Real64
 !
 ! See also: [[Display_Mat2_Real64]]
 
-SUBROUTINE Display_Mat2_Real32(Val, msg, unitNo, full, advance)
+SUBROUTINE Display_Mat2_Real32(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   REAL(REAL32), DIMENSION(:, :), INTENT(IN) :: Val
   !! single precision real matrix to display
@@ -1254,6 +1416,9 @@ SUBROUTINE Display_Mat2_Real32(Val, msg, unitNo, full, advance)
   !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Real32
 
@@ -1283,7 +1448,7 @@ END SUBROUTINE Display_Mat2_Real32
 !
 ! See also: [[Display_Mat2_Cmplx32]]
 
-SUBROUTINE Display_Mat2_Cmplx64(Val, msg, unitNo, full, advance)
+SUBROUTINE Display_Mat2_Cmplx64(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   COMPLEX(DPC), INTENT(IN) :: Val(:, :)
   !! double precision complex matrix to display
@@ -1297,6 +1462,9 @@ SUBROUTINE Display_Mat2_Cmplx64(Val, msg, unitNo, full, advance)
   !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Cmplx64
 
@@ -1322,7 +1490,7 @@ END SUBROUTINE Display_Mat2_Cmplx64
 !
 ! See also: [[Display_Mat2_Cmplx64]]
 
-SUBROUTINE Display_Mat2_Cmplx32(Val, msg, unitNo, full, advance)
+SUBROUTINE Display_Mat2_Cmplx32(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   COMPLEX(SPC), INTENT(IN) :: Val(:, :)
   !! single precision complex matrix to display
@@ -1336,6 +1504,9 @@ SUBROUTINE Display_Mat2_Cmplx32(Val, msg, unitNo, full, advance)
   !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Cmplx32
 
@@ -1361,7 +1532,7 @@ END SUBROUTINE Display_Mat2_Cmplx32
 !
 ! See also: [[Display_Mat2_Int32]]
 
-SUBROUTINE Display_Mat2_Int64(Val, msg, unitNo, full, advance)
+SUBROUTINE Display_Mat2_Int64(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   INTEGER(INT64), DIMENSION(:, :), INTENT(IN) :: Val
   !! 64-bit integer matrix to display
@@ -1375,6 +1546,9 @@ SUBROUTINE Display_Mat2_Int64(Val, msg, unitNo, full, advance)
   !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Int64
 
@@ -1404,7 +1578,7 @@ END SUBROUTINE Display_Mat2_Int64
 !
 ! See also: [[Display_Mat2_Int64]]
 
-SUBROUTINE Display_Mat2_Int32(Val, msg, unitNo, full, advance)
+SUBROUTINE Display_Mat2_Int32(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   INTEGER(INT32), DIMENSION(:, :), INTENT(IN) :: Val
   !! 32-bit integer matrix to display
@@ -1418,6 +1592,9 @@ SUBROUTINE Display_Mat2_Int32(Val, msg, unitNo, full, advance)
   !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Int32
 
@@ -1443,7 +1620,7 @@ END SUBROUTINE Display_Mat2_Int32
 !
 ! See also: [[Display_Mat2_Int32]]
 
-SUBROUTINE Display_Mat2_Int16(Val, msg, unitNo, full, advance)
+SUBROUTINE Display_Mat2_Int16(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   INTEGER(INT16), DIMENSION(:, :), INTENT(IN) :: Val
   !! 16-bit integer matrix to display
@@ -1457,6 +1634,9 @@ SUBROUTINE Display_Mat2_Int16(Val, msg, unitNo, full, advance)
   !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Int16
 
@@ -1482,7 +1662,7 @@ END SUBROUTINE Display_Mat2_Int16
 !
 ! See also: [[Display_Mat2_Int16]]
 
-SUBROUTINE Display_Mat2_Int8(Val, msg, unitNo, full, advance)
+SUBROUTINE Display_Mat2_Int8(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   INTEGER(INT8), DIMENSION(:, :), INTENT(IN) :: Val
   !! 8-bit integer matrix to display
@@ -1496,6 +1676,9 @@ SUBROUTINE Display_Mat2_Int8(Val, msg, unitNo, full, advance)
   !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Int8
 
@@ -1525,7 +1708,7 @@ END SUBROUTINE Display_Mat2_Int8
 !
 ! See also: [[Display_Mat2_Int32]]
 
-SUBROUTINE Display_Mat2_Bool(Val, msg, unitNo, full, advance)
+SUBROUTINE Display_Mat2_Bool(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   LOGICAL(LGT), DIMENSION(:, :), INTENT(IN) :: Val
   !! logical matrix to display
@@ -1539,6 +1722,9 @@ SUBROUTINE Display_Mat2_Bool(Val, msg, unitNo, full, advance)
   !! `"YES"` ends the line after the matrix. `"NO"` puts the next output
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: stats
+  !! if `.TRUE.`, a card ends with a summary even if no entry is
+  !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
 END SUBROUTINE Display_Mat2_Bool
 
@@ -2257,6 +2443,415 @@ SUBROUTINE Display_Mat4_Bool(Val, msg, unitNo, full, advance)
   !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
 END SUBROUTINE Display_Mat4_Bool
+
+!----------------------------------------------------------------------------
+!                                                                  TypeLabel
+!----------------------------------------------------------------------------
+
+! Each function returns the name of the type and kind of `x`, for
+! example `"Real64"`. The value of `x` is not used.
+
+PURE FUNCTION TypeLabel_Real64(x) RESULT(ans)
+  REAL(REAL64), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Real64"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Real64
+
+PURE FUNCTION TypeLabel_Real32(x) RESULT(ans)
+  REAL(REAL32), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Real32"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Real32
+
+PURE FUNCTION TypeLabel_Cmplx64(x) RESULT(ans)
+  COMPLEX(DPC), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Cmplx64"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Cmplx64
+
+PURE FUNCTION TypeLabel_Cmplx32(x) RESULT(ans)
+  COMPLEX(SPC), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Cmplx32"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Cmplx32
+
+PURE FUNCTION TypeLabel_Int64(x) RESULT(ans)
+  INTEGER(INT64), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Int64"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Int64
+
+PURE FUNCTION TypeLabel_Int32(x) RESULT(ans)
+  INTEGER(INT32), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Int32"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Int32
+
+PURE FUNCTION TypeLabel_Int16(x) RESULT(ans)
+  INTEGER(INT16), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Int16"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Int16
+
+PURE FUNCTION TypeLabel_Int8(x) RESULT(ans)
+  INTEGER(INT8), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Int8"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Int8
+
+PURE FUNCTION TypeLabel_Logical(x) RESULT(ans)
+  LOGICAL(LGT), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "Logical"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Logical
+
+PURE FUNCTION TypeLabel_Str(x) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: x
+  !! value whose type is named
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the type
+  ans = "String"
+  ! x is used only for its type; this keeps the compiler quiet
+  IF (STORAGE_SIZE(x) .LT. 0) ans = ""
+END FUNCTION TypeLabel_Str
+
+!----------------------------------------------------------------------------
+!                                                                 ShapeTitle
+!----------------------------------------------------------------------------
+
+! Returns `msg` followed by `info`, two blanks apart.
+! `info` is for example `"(10x12, Real64)"`.
+! If `msg` is blank, returns `info`.
+
+PURE FUNCTION ShapeTitle(msg, info) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: msg
+  !! title given by the caller
+  CHARACTER(*), INTENT(IN) :: info
+  !! shape and type of the value
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! title with the info at its end
+  IF (LEN_TRIM(msg) .EQ. 0) THEN
+    ans = info
+  ELSE
+    ans = TRIM(msg)//"  "//info
+  END IF
+END FUNCTION ShapeTitle
+
+!----------------------------------------------------------------------------
+!                                                                    UseCard
+!----------------------------------------------------------------------------
+
+! Returns true if a vector or a matrix on `unitNo` is written as a card.
+! The layout of the profile must be `"CARD"`, the unit `stdout` or
+! `stderr` with colors on, and the output must advance.
+
+FUNCTION UseCard(unitNo, advance) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: unitNo
+  !! output unit
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `advance` given by the caller
+  LOGICAL(LGT) :: ans
+  !! true for a card
+  TYPE(DISP_SETTINGS) :: ds
+  CHARACTER(6) :: adv
+
+  ans = .FALSE.
+  ds = DISP_GET()
+  IF (TRIM(ds%layout) .NE. "CARD") RETURN
+  IF ((unitNo .NE. stdout) .AND. (unitNo .NE. stderr)) RETURN
+  adv = ds%advance
+  IF (PRESENT(advance)) adv = advance
+  IF (adv .EQ. "NO" .OR. adv .EQ. "no" .OR. adv .EQ. "No") RETURN
+  ans = dispcolor_enabled(ds%color, unitNo)
+END FUNCTION UseCard
+
+!----------------------------------------------------------------------------
+!                                                                  CardRound
+!----------------------------------------------------------------------------
+
+! Returns true if the parts of a card have round ends,
+! from the setting `shape` of the current profile.
+
+FUNCTION CardRound() RESULT(ans)
+  LOGICAL(LGT) :: ans
+  !! true for round ends
+  TYPE(DISP_SETTINGS) :: ds
+  ds = DISP_GET()
+  ans = card_round(ds%shape)
+END FUNCTION CardRound
+
+!----------------------------------------------------------------------------
+!                                                                   CardName
+!----------------------------------------------------------------------------
+
+! Returns `msg` without blanks, `=` and `:` at its ends,
+! for example `"a"` for `"a = "`.
+
+PURE FUNCTION CardName(msg) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: msg
+  !! title given by the caller
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! name in the header of a card
+  INTEGER(I4B) :: n
+
+  n = LEN_TRIM(msg)
+  endLoop: DO WHILE (n .GT. 0)
+    IF (INDEX(" =:", msg(n:n)) .EQ. 0) EXIT endLoop
+    n = n - 1
+  END DO endLoop
+  ans = TRIM(ADJUSTL(msg(1:n)))
+END FUNCTION CardName
+
+!----------------------------------------------------------------------------
+!                                                                    Real2Str
+!----------------------------------------------------------------------------
+
+! Returns a short text of `x` for a chip: fixed notation with up to six
+! significant digits from 0.1 to 1e6, scientific notation otherwise.
+
+FUNCTION Real2Str(x) RESULT(ans)
+  REAL(REAL64), INTENT(IN) :: x
+  !! number
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! text of the number
+  CHARACTER(32) :: buf
+  INTEGER(I4B) :: n, nd
+
+  IF (x .EQ. 0.0_REAL64) THEN
+    ans = "0.0"
+    RETURN
+  END IF
+  IF (ABS(x) .LT. 0.1_REAL64 .OR. ABS(x) .GE. 1.0E6_REAL64) THEN
+    WRITE (buf, "(ES12.4)") x
+    ans = TRIM(ADJUSTL(buf))
+    RETURN
+  END IF
+  ! Six significant digits, then the zeros at the end are removed
+  nd = 5
+  IF (ABS(x) .GE. 10.0_REAL64) nd = MAX(1, 5 - INT(LOG10(ABS(x))))
+  WRITE (buf, "(F0."//TRIM(Int2Str(nd))//")") x
+  n = LEN_TRIM(buf)
+  zeroLoop: DO WHILE (n .GT. 1)
+    IF (buf(n:n) .NE. "0") EXIT zeroLoop
+    n = n - 1
+  END DO zeroLoop
+  IF (buf(n:n) .EQ. ".") n = n + 1
+  ans = TRIM(buf(1:n))
+  IF (ans(1:1) .EQ. ".") ans = "0"//ans
+  IF (ans(1:2) .EQ. "-.") ans = "-0"//ans(2:)
+END FUNCTION Real2Str
+
+!----------------------------------------------------------------------------
+!                                                                  RealStats
+!----------------------------------------------------------------------------
+
+! Returns the chips of a real vector: the minimum, the maximum, the
+! 2-norm, the number of nonzeros and the number of NaN.
+! NaN entries are left out of the minimum, maximum and norm.
+
+FUNCTION RealStats(x, round) RESULT(ans)
+  REAL(REAL64), INTENT(IN) :: x(:)
+  !! entries
+  LOGICAL(LGT), INTENT(IN) :: round
+  !! true for round ends
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! chips, two blanks apart
+  LOGICAL(LGT) :: ok(SIZE(x))
+  INTEGER(I4B) :: nnan, vkind
+
+  ok = .NOT. IEEE_IS_NAN(x)
+  nnan = COUNT(.NOT. ok)
+  vkind = CARD_CHIP_GOOD
+  IF (nnan .GT. 0) vkind = CARD_CHIP_BAD
+  ans = ""
+  IF (nnan .LT. SIZE(x)) THEN
+    ans = card_chip("min", Real2Str(MINVAL(x, MASK=ok)), CARD_CHIP_HIGH, &
+                    round)//"  "// &
+          card_chip("max", Real2Str(MAXVAL(x, MASK=ok)), CARD_CHIP_HIGH, &
+                    round)//"  "// &
+          card_chip(UTF8_NORM2, Real2Str(SQRT(SUM(x**2, MASK=ok))), &
+                    CARD_CHIP_PLAIN, round)//"  "// &
+          card_chip("nnz", TRIM(Int2Str(COUNT(ok .AND. &
+                    (x .NE. 0.0_REAL64))))//" / "// &
+                    TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)//"  "
+  END IF
+  ans = ans//card_chip("NaN", TRIM(Int2Str(nnan)), vkind, round)
+END FUNCTION RealStats
+
+!----------------------------------------------------------------------------
+!                                                                   IntStats
+!----------------------------------------------------------------------------
+
+! Returns the chips of an integer vector: the minimum, the maximum and
+! the number of nonzeros.
+
+FUNCTION IntStats(x, round) RESULT(ans)
+  INTEGER(INT64), INTENT(IN) :: x(:)
+  !! entries
+  LOGICAL(LGT), INTENT(IN) :: round
+  !! true for round ends
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! chips, two blanks apart
+  CHARACTER(24) :: smin, smax
+
+  WRITE (smin, "(I0)") MINVAL(x)
+  WRITE (smax, "(I0)") MAXVAL(x)
+  ans = card_chip("min", TRIM(smin), CARD_CHIP_HIGH, round)//"  "// &
+        card_chip("max", TRIM(smax), CARD_CHIP_HIGH, round)//"  "// &
+        card_chip("nnz", TRIM(Int2Str(COUNT(x .NE. 0_INT64)))//" / "// &
+                  TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
+END FUNCTION IntStats
+
+!----------------------------------------------------------------------------
+!                                                                  CardStats
+!----------------------------------------------------------------------------
+
+! Each function returns the chips with a summary of the entries `x`.
+! Real vectors get the minimum, maximum, 2-norm, nonzeros and NaN.
+! Integer vectors get the minimum, maximum and nonzeros. Complex
+! vectors get the nonzeros, logical vectors the number of true
+! entries. Strings get no chips.
+
+FUNCTION CardStats_Real64(x, round) RESULT(ans)
+  REAL(REAL64), INTENT(IN) :: x(:)
+  !! entries
+  LOGICAL(LGT), INTENT(IN) :: round
+  !! true for round ends
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! chips
+  ans = RealStats(x, round)
+END FUNCTION CardStats_Real64
+
+FUNCTION CardStats_Real32(x, round) RESULT(ans)
+  REAL(REAL32), INTENT(IN) :: x(:)
+  !! entries
+  LOGICAL(LGT), INTENT(IN) :: round
+  !! true for round ends
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! chips
+  ans = RealStats(REAL(x, REAL64), round)
+END FUNCTION CardStats_Real32
+
+FUNCTION CardStats_Cmplx64(x, round) RESULT(ans)
+  COMPLEX(DPC), INTENT(IN) :: x(:)
+  !! entries
+  LOGICAL(LGT), INTENT(IN) :: round
+  !! true for round ends
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! chips
+  ans = card_chip("nnz", TRIM(Int2Str(COUNT(x .NE. (0.0_DPC, 0.0_DPC)))) &
+                  //" / "//TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
+END FUNCTION CardStats_Cmplx64
+
+FUNCTION CardStats_Cmplx32(x, round) RESULT(ans)
+  COMPLEX(SPC), INTENT(IN) :: x(:)
+  !! entries
+  LOGICAL(LGT), INTENT(IN) :: round
+  !! true for round ends
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! chips
+  ans = card_chip("nnz", TRIM(Int2Str(COUNT(x .NE. (0.0_SPC, 0.0_SPC)))) &
+                  //" / "//TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
+END FUNCTION CardStats_Cmplx32
+
+FUNCTION CardStats_Int64(x, round) RESULT(ans)
+  INTEGER(INT64), INTENT(IN) :: x(:)
+  !! entries
+  LOGICAL(LGT), INTENT(IN) :: round
+  !! true for round ends
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! chips
+  ans = IntStats(x, round)
+END FUNCTION CardStats_Int64
+
+FUNCTION CardStats_Int32(x, round) RESULT(ans)
+  INTEGER(INT32), INTENT(IN) :: x(:)
+  !! entries
+  LOGICAL(LGT), INTENT(IN) :: round
+  !! true for round ends
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! chips
+  ans = IntStats(INT(x, INT64), round)
+END FUNCTION CardStats_Int32
+
+FUNCTION CardStats_Int16(x, round) RESULT(ans)
+  INTEGER(INT16), INTENT(IN) :: x(:)
+  !! entries
+  LOGICAL(LGT), INTENT(IN) :: round
+  !! true for round ends
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! chips
+  ans = IntStats(INT(x, INT64), round)
+END FUNCTION CardStats_Int16
+
+FUNCTION CardStats_Int8(x, round) RESULT(ans)
+  INTEGER(INT8), INTENT(IN) :: x(:)
+  !! entries
+  LOGICAL(LGT), INTENT(IN) :: round
+  !! true for round ends
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! chips
+  ans = IntStats(INT(x, INT64), round)
+END FUNCTION CardStats_Int8
+
+FUNCTION CardStats_Logical(x, round) RESULT(ans)
+  LOGICAL(LGT), INTENT(IN) :: x(:)
+  !! entries
+  LOGICAL(LGT), INTENT(IN) :: round
+  !! true for round ends
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! chips
+  ans = card_chip("true", TRIM(Int2Str(COUNT(x)))//" / "// &
+                  TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
+END FUNCTION CardStats_Logical
+
+FUNCTION CardStats_Str(x, round) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: x(:)
+  !! entries
+  LOGICAL(LGT), INTENT(IN) :: round
+  !! true for round ends
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! chips: none
+  ans = ""
+  ! x and round are not used; this keeps the compiler quiet
+  IF (SIZE(x) .LT. 0 .AND. round) ans = " "
+END FUNCTION CardStats_Str
 
 !----------------------------------------------------------------------------
 !

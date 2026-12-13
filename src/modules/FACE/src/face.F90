@@ -44,13 +44,16 @@ CHARACTER(2), PARAMETER :: CODE_START = ESCAPE//'[' !< Start ansi code, "\[".
 CHARACTER(1), PARAMETER :: CODE_END = 'm' !< End ansi code, "m".
 CHARACTER(4), PARAMETER :: CODE_CLEAR = CODE_START//'0'//CODE_END !< Clear all styles, "\[0m".
 ! styles codes
-CHARACTER(17), PARAMETER :: STYLES(1:2, 1:16) = RESHAPE([ &
+! FAINT_ON and FAINT_OFF are added in easifemBase (2026-12-13).
+CHARACTER(17), PARAMETER :: STYLES(1:2, 1:18) = RESHAPE([ &
                        'BOLD_ON          ', '1                ', & !  Bold on.
+                      'FAINT_ON         ', '2                ', & !  Faint (dim) on.
                     'ITALICS_ON       ', '3                ', & !  Italics on.
                   'UNDERLINE_ON     ', '4                ', & !  Underline on.
 'INVERSE_ON       ', '7                ', & !  Inverse on: reverse foreground and background colors.
               'STRIKETHROUGH_ON ', '9                ', & !  Strikethrough on.
                       'BOLD_OFF         ', '22               ', & !  Bold off.
+                     'FAINT_OFF        ', '22               ', & !  Faint (dim) off.
                    'ITALICS_OFF      ', '23               ', & !  Italics off.
                  'UNDERLINE_OFF    ', '24               ', & !  Underline off.
 'INVERSE_OFF      ', '27               ', & !  Inverse off: reverse foreground and background colors.
@@ -61,7 +64,7 @@ CHARACTER(17), PARAMETER :: STYLES(1:2, 1:16) = RESHAPE([ &
                     'FRAMED_OFF       ', '54               ', & !  Framed off.
                  'ENCIRCLED_OFF    ', '54               ', & !  Encircled off.
                   'OVERLINED_OFF    ', '55               ' & !  Overlined off.
-                                                        ], [2, 16]) !< Styles.
+                                                        ], [2, 18]) !< Styles.
 ! colors codes
 CHARACTER(15), PARAMETER :: COLORS_FG(1:2, 1:17) = RESHAPE([ &
                              'BLACK          ', '30             ', & !  Black.

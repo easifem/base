@@ -17,6 +17,36 @@ MODULE DISPMODULE_UTIL
 ! declared public below are not exported to the user. The private statements in dispmodule and
 ! the add-on modules prevent that from happening.
 
+USE DISPCARDMODULE, ONLY: CARD_BORDER
+USE DISPCARDMODULE, ONLY: CARD_COLNUM
+USE DISPCARDMODULE, ONLY: CARD_ROWNUM
+USE DISPCARDMODULE, ONLY: CARD_RULE
+USE DISPCARDMODULE, ONLY: CARD_ZEBRA
+USE DISPCARDMODULE, ONLY: CARD_ZEBRA_BG
+USE DISPCARDMODULE, ONLY: UTF8_BL
+USE DISPCARDMODULE, ONLY: UTF8_BR
+USE DISPCARDMODULE, ONLY: UTF8_DASH
+USE DISPCARDMODULE, ONLY: UTF8_DDOTS
+USE DISPCARDMODULE, ONLY: UTF8_ELLIPSIS
+USE DISPCARDMODULE, ONLY: UTF8_HLINE
+USE DISPCARDMODULE, ONLY: UTF8_TL
+USE DISPCARDMODULE, ONLY: UTF8_TR
+USE DISPCARDMODULE, ONLY: UTF8_VDOTS
+USE DISPCARDMODULE, ONLY: UTF8_VLINE
+USE DISPCARDMODULE, ONLY: card_cap
+USE DISPCARDMODULE, ONLY: card_shapeok
+USE DISPCARDMODULE, ONLY: dispwidth
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_CELL_PLAIN
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_ELLIPSIS
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_INFO
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_RULE
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_TITLE
+USE DISPCOLORMODULE, ONLY: dispcolor_apply
+USE DISPCOLORMODULE, ONLY: dispcolor_cellstyle
+USE DISPCOLORMODULE, ONLY: dispcolor_classify
+USE DISPCOLORMODULE, ONLY: dispcolor_enabled
+USE DISPCOLORMODULE, ONLY: dispcolor_modeok
+USE DISPCOLORMODULE, ONLY: dispcolor_style
 USE putstrmodule
 IMPLICIT NONE
 
@@ -27,6 +57,7 @@ PUBLIC :: disp_settings, defset, factory_settings, tosset0, tosfac, errormsg, to
 PUBLIC :: nnblk, upper, readfmt, replace_w, trim_real, get_SE, preparebox, copytobox, boxlist, boxnode
 PUBLIC :: copyseptobox, finishbox, tostring_get_complex, disp_errmsg, tostring_get, find_editdesc_real
 PUBLIC :: check_settings, tostring_check_settings, replace_zeronaninf, settings, trim_s_real
+PUBLIC :: disp_style_next, disp_cut_next, disp_card_next
 
 ! *********************************** GENERAL DECLARATIONS ********************************************
 TYPE disp_settings
@@ -44,6 +75,12 @@ TYPE disp_settings
   INTEGER :: seplen = 2
   INTEGER :: unit = DEFAULT_UNIT
   INTEGER :: zaslen = 0
+  CHARACTER(6) :: color = 'NEVER'
+  !! ANSI colors: 'AUTO', 'ALWAYS' or 'NEVER'
+  CHARACTER(5) :: layout = 'PLAIN'
+  !! 'CARD' or 'PLAIN'; Display writes cards only where colors are on
+  CHARACTER(6) :: shape = 'AUTO'
+  !! ends of the parts of a card: 'AUTO', 'ROUND' or 'SQUARE'
 END TYPE disp_settings
 
 TYPE tostring_settings
@@ -81,9 +118,19 @@ TYPE(tostring_settings) :: tosfac
 CHARACTER(*), PARAMETER :: errormsg = 'Illegal format'
 
 ! ********************* BOX-PACKAGE DECLARATIONS (SEE EXPLANATION ABOUT BOX-PACKAGE BELOW) *****************
+TYPE boxspan
+  ! Columns c1 to c2 of row `row` of a box are written in style `st`
+  INTEGER :: row = 0, c1 = 0, c2 = 0
+  TYPE(dispcolor_style) :: st
+END TYPE boxspan
+!
 TYPE boxnode
   ! A box is the character representation of a printed item
   CHARACTER, POINTER :: box(:, :)
+  ! Colored parts of the box, written by dispboxlist;
+  ! nspan of them are used, the array grows by doubling
+  TYPE(boxspan), ALLOCATABLE :: spans(:)
+  INTEGER :: nspan = 0
   TYPE(boxnode), POINTER :: nextbox => NULL()
 END TYPE boxnode
 !
@@ -96,7 +143,33 @@ TYPE boxlist
 END TYPE boxlist
 !
 TYPE(boxlist), POINTER :: firstboxlist => NULL()
+
+! Style of the whole next box, set by disp_style_next
+TYPE(dispcolor_style) :: nextboxstyle
+LOGICAL :: nextboxstyled = .FALSE.
+
+! Rows and columns after which the next box is cut, set by disp_cut_next
+INTEGER :: cutrow = 0, cutcol = 0
+! Row and column labels of the next box, for the style NUMBER
+INTEGER, ALLOCATABLE :: cutrlab(:), cutclab(:)
+! Number of characters at the end of the next title written as info
+INTEGER :: titleinfo = 0
+
+! The next box is written as a card, set by disp_card_next:
+! cardhead is its header line, cardfoot its line of chips (may be empty)
+LOGICAL :: cardon = .FALSE., cardround = .FALSE.
+CHARACTER(:), ALLOCATABLE :: cardhead, cardfoot
+
+! Layout of the matrix in the last box made by preparebox:
+! m rows from box row layrow1, column j in box columns laycs(j):layce(j).
+! layrowins is the box row of dots that a cut inserted, or 0.
+INTEGER :: layrow1 = 0, laym = 0, layn = 0, layrowins = 0
+INTEGER, ALLOCATABLE :: laycs(:), layce(:)
 !$OMP THREADPRIVATE(firstboxlist)
+!$OMP THREADPRIVATE(nextboxstyle, nextboxstyled, cutrow, cutcol)
+!$OMP THREADPRIVATE(cutrlab, cutclab, titleinfo)
+!$OMP THREADPRIVATE(layrow1, laym, layn, layrowins, laycs, layce)
+!$OMP THREADPRIVATE(cardon, cardround, cardhead, cardfoot)
 ! Each thread has its own box lists, so threads do not share them
 ! ************************ END OF BOX-PACKAGE DECLARATIONS ******************************
 
@@ -108,7 +181,7 @@ SUBROUTINE check_settings()
   CHARACTER(9) :: tsty
   CHARACTER tch
   LOGICAL number, ok, dmxerr, orierr, styerr, adverr
-  LOGICAL :: trmerr
+  LOGICAL :: trmerr, colerr, layerr, shperr
   CHARACTER(6), PARAMETER :: ADVOK(3) = (/'NO    ', 'YES   ', 'DOUBLE'/)
   CHARACTER(4), PARAMETER :: TRMOK(3) = ['YES ', 'NO  ', 'AUTO']
   TYPE(disp_settings) ds
@@ -119,6 +192,7 @@ SUBROUTINE check_settings()
   orierr = ALL(ds%orient /= (/'ROW', 'COL'/))
   adverr = ALL(ds%advance /= ADVOK)
   trmerr = ALL(upper(ds%trim) /= TRMOK)
+  colerr = .NOT. dispcolor_modeok(upper(ds%color))
   IF (dmxerr) DEFSET%digmax = 6
   IF (orierr) DEFSET%orient = 'COL'
   IF (styerr) DEFSET%style = 'LEFT'
@@ -127,6 +201,20 @@ SUBROUTINE check_settings()
   IF (.NOT. trmerr) DEFSET%trim = upper(ds%trim)
   IF (trmerr) CALL disp_errmsg('DISP_SET: error, illegal trim: ' &
                                //TRIM(ds%trim)//', set to "AUTO"')
+  IF (colerr) DEFSET%color = 'NEVER'
+  IF (.NOT. colerr) DEFSET%color = upper(ds%color)
+  IF (colerr) CALL disp_errmsg('DISP_SET: error, illegal color: ' &
+                               //TRIM(ds%color)//', set to "NEVER"')
+  layerr = upper(ds%layout) /= 'CARD' .AND. upper(ds%layout) /= 'PLAIN'
+  shperr = .NOT. card_shapeok(upper(ds%shape))
+  DEFSET%layout = upper(ds%layout)
+  DEFSET%shape = upper(ds%shape)
+  IF (layerr) DEFSET%layout = 'PLAIN'
+  IF (shperr) DEFSET%shape = 'AUTO'
+  IF (layerr) CALL disp_errmsg('DISP_SET: error, illegal layout: ' &
+                               //TRIM(ds%layout)//', set to "PLAIN"')
+  IF (shperr) CALL disp_errmsg('DISP_SET: error, illegal shape: ' &
+                               //TRIM(ds%shape)//', set to "AUTO"')
   !
     if (dmxerr) call disp_errmsg('DISP_SET: error, illegal digmax (must be 1-89), set to 6')
     if (orierr) call disp_errmsg('DISP_SET: error, illegal orient: ' // trim(ds%orient) // ', set to "COL"')
@@ -195,14 +283,27 @@ SUBROUTINE preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
   IF (SE%number) THEN
     fmt = '(SS,I0)'
     IF (number_cols(SE)) THEN
-      WRITE (col_nums, fmt) (/(i, i=n1, n1 + n - 1)/)
+      IF (hascutlab(cutclab, n)) THEN
+        WRITE (col_nums, fmt) cutclab + (n1 - 1)
+      ELSE
+        WRITE (col_nums, fmt) (/(i, i=n1, n1 + n - 1)/)
+      END IF
       widp = MAX(wid, LEN_TRIM(col_nums))
     END IF
     IF (number_rows(SE)) THEN
-      WRITE (sn, fmt) m1, m1 + m - 1
+      IF (hascutlab(cutrlab, m)) THEN
+        WRITE (sn, fmt) MINVAL(cutrlab) + (m1 - 1), &
+          MAXVAL(cutrlab) + (m1 - 1)
+      ELSE
+        WRITE (sn, fmt) m1, m1 + m - 1
+      END IF
       wrow = MAXVAL(LEN_TRIM(sn)) + ws ! determine max width of row numbers
       CALL replace_w(fmt, wrow - ws) ! to create e.g. 'I5' from 'I0'
-      WRITE (row_nums, fmt) (/(i, i=m1, m1 + m - 1)/)
+      IF (hascutlab(cutrlab, m)) THEN
+        WRITE (row_nums, fmt) cutrlab + (m1 - 1)
+      ELSE
+        WRITE (row_nums, fmt) (/(i, i=m1, m1 + m - 1)/)
+      END IF
     END IF
   END IF
   wa = MAX(0, n - 1) * ws + SUM(widp)
@@ -222,6 +323,17 @@ CALL copycolumnnumberstobox(col_nums, wleft + wrow, wid, widp, ws, boxp, lin1)
       call copytobox(row_nums, lin1, wrow - ws, wrow - ws, nblj = 0, boxp = boxp, wleft = wleft)
     CALL copyseptobox(SE%sep(1:SE%lsep), m, lin1, boxp, wleft)
   END IF
+  ! Record the layout of the matrix for finishbox
+  laym = m
+  layn = n
+  layrow1 = lin1
+  layrowins = 0
+  IF (ALLOCATED(laycs)) DEALLOCATE (laycs, layce)
+  ALLOCATE (laycs(n), layce(n))
+  DO i = 1, n
+    laycs(i) = wleft + SUM(widp(1:i - 1)) + (i - 1) * ws + 1
+    layce(i) = laycs(i) + widp(i) - 1
+  END DO
 END SUBROUTINE preparebox
 
 SUBROUTINE copytobox(s, lin1, widj, widpj, nblj, boxp, wleft)
@@ -282,11 +394,16 @@ SUBROUTINE finishbox(title, SE, boxp)
   ! Finish creating a box and display it if advancing is turned on
   CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
   TYPE(settings), INTENT(in) :: SE ! Settings
-  CHARACTER, INTENT(INOUT) :: boxp(:, :) ! The box
+  CHARACTER, POINTER :: boxp(:, :) ! The box; a cut replaces it
   !
   INTEGER i, wt, w, wpadright, wpadleft ! index, width of title, width of box and spacing on either side of it
   INTEGER lin1 ! line to put left title
+  INTEGER colins, dcol ! a cut inserts dcol columns after box column colins
+  LOGICAL :: usecard  ! write the box as a card
   !
+  colins = 0
+  dcol = 0
+  IF (cutrow > 0 .OR. cutcol > 0) CALL cutbox(SE, boxp, colins, dcol)
   wt = LEN(title)
   w = SIZE(boxp, 1)
   IF (upper(SE%tsty) == 'LEFT') THEN
@@ -310,7 +427,36 @@ SUBROUTINE finishbox(title, SE, boxp)
       boxp(:, 2) = SE%tch
     END IF
   END IF
-  IF (SE%adv >= 1) CALL dispboxlist(SE%lun, DEFSET%matsep(1:DEFSET%matseplen))
+  IF (dispcolor_enabled(DEFSET%color, SE%lun)) THEN
+    IF (nextboxstyled) THEN
+      DO i = 1, SIZE(boxp, 2)
+        CALL addspan(SE%lun, i, 1, w, nextboxstyle)
+      END DO
+    ELSE IF (wt > 0) THEN
+      IF (upper(SE%tsty) == 'LEFT') THEN
+        CALL titlespans(SE%lun, lin1, 1, wt)
+      ELSE IF (upper(SE%tsty) == 'PAD') THEN
+        CALL addspan(SE%lun, 1, 1, wpadleft, DISPCOLOR_RULE)
+        CALL titlespans(SE%lun, 1, wpadleft + 1, wt)
+        CALL addspan(SE%lun, 1, w - wpadright + 1, w, DISPCOLOR_RULE)
+      ELSE
+        CALL titlespans(SE%lun, 1, wpadleft + 1, wt)
+        CALL addspan(SE%lun, 2, 1, w, DISPCOLOR_RULE)
+      END IF
+    END IF
+    IF (.NOT. nextboxstyled) THEN
+      CALL coloredcuts(SE%lun, colins, dcol)
+      IF (isnumericed(SE%ed)) CALL coloredcells(SE, boxp)
+    END IF
+  END IF
+  usecard = cardready(SE)
+  IF (usecard) CALL writecard(SE, boxp, colins, dcol)
+  CALL resetnext
+  IF (usecard) THEN
+    CALL clearboxlist(SE%lun)
+  ELSE IF (SE%adv >= 1) THEN
+    CALL dispboxlist(SE%lun, DEFSET%matsep(1:DEFSET%matseplen))
+  END IF
   IF (SE%adv >= 2) CALL dispnewline(SE%lun)
 END SUBROUTINE finishbox
 
@@ -885,6 +1031,479 @@ FUNCTION tostr(a) RESULT(s)
   END DO
 END FUNCTION tostr
 
+SUBROUTINE disp_style_next(st)
+  ! The next box that finishbox completes is written in style st,
+  ! if colors are on for its unit. Its title gets no other style.
+  TYPE(dispcolor_style), INTENT(in) :: st
+  nextboxstyle = st
+  nextboxstyled = .TRUE.
+END SUBROUTINE disp_style_next
+
+SUBROUTINE disp_cut_next(rowcut, colcut, rowlab, collab, ninfo)
+  ! The next matrix box gets a row of dots after its row rowcut and a
+  ! column of dots after its column colcut. Zero means no cut.
+  ! rowlab and collab are the numbers of its rows and columns in the
+  ! style NUMBER. The last ninfo characters of its title are info.
+  INTEGER, INTENT(in) :: rowcut, colcut
+  INTEGER, OPTIONAL, INTENT(in) :: rowlab(:), collab(:), ninfo
+  cutrow = MAX(0, rowcut)
+  cutcol = MAX(0, colcut)
+  IF (ALLOCATED(cutrlab)) DEALLOCATE (cutrlab)
+  IF (ALLOCATED(cutclab)) DEALLOCATE (cutclab)
+  IF (PRESENT(rowlab)) cutrlab = rowlab
+  IF (PRESENT(collab)) cutclab = collab
+  titleinfo = 0
+  IF (PRESENT(ninfo)) titleinfo = MAX(0, ninfo)
+END SUBROUTINE disp_cut_next
+
+SUBROUTINE disp_card_next(head, foot, round)
+  ! The next box is written as a card, if colors are on for its unit,
+  ! it advances, and no other box waits on its unit.
+  ! head is the header line and foot the line of chips, with their
+  ! escape codes; an empty foot has no line. round gives round ends to
+  ! the bands of the rows.
+  CHARACTER(*), INTENT(in) :: head, foot
+  LOGICAL, INTENT(in) :: round
+  cardon = .TRUE.
+  cardround = round
+  cardhead = head
+  cardfoot = foot
+END SUBROUTINE disp_card_next
+
+FUNCTION cardready(SE) RESULT(ans)
+  ! True if the box that finishbox completes is written as a card
+  TYPE(settings), INTENT(in) :: SE
+  LOGICAL :: ans
+  ans = cardon .AND. SE%adv >= 1 .AND. (.NOT. nextboxstyled)
+  IF (ans) ans = dispcolor_enabled(DEFSET%color, SE%lun)
+  IF (ans) ans = onlybox(SE%lun)
+END FUNCTION cardready
+
+SUBROUTINE resetnext
+  ! Forget the settings for the next box: style, cut and card
+  nextboxstyled = .FALSE.
+  cutrow = 0
+  cutcol = 0
+  titleinfo = 0
+  cardon = .FALSE.
+  IF (ALLOCATED(cardhead)) DEALLOCATE (cardhead)
+  IF (ALLOCATED(cardfoot)) DEALLOCATE (cardfoot)
+  IF (ALLOCATED(cutrlab)) DEALLOCATE (cutrlab)
+  IF (ALLOCATED(cutclab)) DEALLOCATE (cutclab)
+END SUBROUTINE resetnext
+
+FUNCTION onlybox(unit) RESULT(ans)
+  ! True if the last box of unit is its only box
+  INTEGER, INTENT(in) :: unit
+  LOGICAL :: ans
+  TYPE(boxlist), POINTER :: blp
+  blp => getboxlist(unit)
+  ans = ASSOCIATED(blp%firstbox, blp%lastbox)
+END FUNCTION onlybox
+
+SUBROUTINE colnumspans(SE, boxp, colins, dcol)
+  ! Add the spans of the column numbers of a card, in row 1,
+  ! with dots above the cut
+  TYPE(settings), INTENT(in) :: SE
+  CHARACTER, POINTER, INTENT(in) :: boxp(:, :)
+  INTEGER, INTENT(in) :: colins, dcol  ! the cut of cutbox
+  INTEGER :: w
+  w = SIZE(boxp, 1)
+  IF (dcol > 0) THEN
+    boxp(colins + SE%lsep + 1:colins + dcol, 1) = '.'
+    CALL addspan(SE%lun, 1, 1, colins, CARD_COLNUM)
+    CALL addspan(SE%lun, 1, colins + 1, colins + dcol, DISPCOLOR_ELLIPSIS)
+    CALL addspan(SE%lun, 1, colins + dcol + 1, w, CARD_COLNUM)
+  ELSE
+    CALL addspan(SE%lun, 1, 1, w, CARD_COLNUM)
+  END IF
+END SUBROUTINE colnumspans
+
+SUBROUTINE cardspans(SE, boxp, colins, dcol)
+  ! Add the spans of the row and column numbers of a card, and the
+  ! dots of the cut in the number columns
+  TYPE(settings), INTENT(in) :: SE
+  CHARACTER, POINTER, INTENT(in) :: boxp(:, :)
+  INTEGER, INTENT(in) :: colins, dcol  ! the cut of cutbox
+  INTEGER :: k, klast, gw, unit
+  LOGICAL :: hascol
+  unit = SE%lun
+  hascol = number_cols(SE)
+  klast = layrow1 + laym - 1 + MIN(1, layrowins)
+  IF (hascol) CALL colnumspans(SE, boxp, colins, dcol)
+  gw = 0
+  IF (layn > 0) gw = laycs(1) - 1
+  IF (layrowins > 0) THEN
+    IF (gw > SE%lsep) boxp(gw - SE%lsep, layrowins) = ':'
+    IF (dcol > 0) boxp(colins + SE%lsep + 2, layrowins) = ACHAR(1)
+  END IF
+  IF (number_rows(SE) .AND. gw > 0) THEN
+    DO k = layrow1, klast
+      IF (k == layrowins) THEN
+        CALL addspan(unit, k, 1, gw, DISPCOLOR_ELLIPSIS)
+      ELSE
+        CALL addspan(unit, k, 1, gw, CARD_ROWNUM)
+      END IF
+    END DO
+  END IF
+END SUBROUTINE cardspans
+
+SUBROUTINE writecard(SE, boxp, colins, dcol)
+  ! Write the last box of SE%lun as a card: the header line, a box
+  ! with rounded corners, the entries with every second row on a band,
+  ! and the chips. A blank line follows the card.
+  TYPE(settings), INTENT(in) :: SE
+  CHARACTER, POINTER, INTENT(in) :: boxp(:, :)
+  INTEGER, INTENT(in) :: colins, dcol  ! the cut of cutbox
+  TYPE(boxlist), POINTER :: blp
+  TYPE(boxnode), POINTER :: p
+  INTEGER :: h, w, c, k, klast, unit
+  LOGICAL :: hascol
+  unit = SE%lun
+  blp => getboxlist(unit)
+  p => blp%lastbox
+  h = SIZE(boxp, 2)
+  w = SIZE(boxp, 1)
+  hascol = number_cols(SE)
+  klast = layrow1 + laym - 1 + MIN(1, layrowins)
+  CALL cardspans(SE, boxp, colins, dcol)
+  c = MAX(w + 2, dispwidth(cardfoot))
+  CALL putline(unit, cardhead)
+  CALL putline(unit, '')
+  CALL putline(unit, dispcolor_apply(UTF8_TL//REPEAT(UTF8_HLINE, c + 4) &
+                                     //UTF8_TR, CARD_BORDER))
+  CALL putline(unit, cardrow('', 0, c))
+  DO k = 1, h
+    IF (hascol .AND. k == 1) THEN
+      CALL putline(unit, cardrow(' '//boxline(p, k, .TRUE.)//' ', w + 2, c))
+      CALL putline(unit, cardrow(' '//dispcolor_apply(REPEAT(UTF8_DASH, w), &
+                                 CARD_RULE)//' ', w + 2, c))
+    ELSE IF (iszebra(k)) THEN
+      ! The band fills the width of the card
+      CALL putline(unit, cardrow(card_cap('L', CARD_ZEBRA_BG, cardround) &
+                   //boxline(p, k, .TRUE., CARD_ZEBRA) &
+                   //dispcolor_apply(REPEAT(' ', c - w - 2), CARD_ZEBRA) &
+                   //card_cap('R', CARD_ZEBRA_BG, cardround), c, c))
+    ELSE
+      CALL putline(unit, cardrow(' '//boxline(p, k, .TRUE.)//' ', w + 2, c))
+    END IF
+  END DO
+  IF (LEN(cardfoot) > 0) THEN
+    CALL putline(unit, cardrow('', 0, c))
+    CALL putline(unit, cardrow(' '//dispcolor_apply(REPEAT(UTF8_DASH, &
+                 MAX(0, c - 2)), CARD_RULE)//' ', c, c))
+    CALL putline(unit, cardrow(cardfoot, dispwidth(cardfoot), c))
+  END IF
+  CALL putline(unit, cardrow('', 0, c))
+  CALL putline(unit, dispcolor_apply(UTF8_BL//REPEAT(UTF8_HLINE, c + 4) &
+                                     //UTF8_BR, CARD_BORDER))
+  CALL putline(unit, '')
+  IF (SE%adv >= 2) CALL putline(unit, '')
+CONTAINS
+  FUNCTION iszebra(k) RESULT(ans)
+    ! Row k is an entry row with an even number
+    INTEGER, INTENT(in) :: k
+    LOGICAL :: ans
+    INTEGER :: idata
+    ans = .FALSE.
+    IF (k < layrow1 .OR. k > klast .OR. k == layrowins) RETURN
+    idata = k - layrow1 + 1
+    IF (layrowins > 0 .AND. k > layrowins) idata = idata - 1
+    ans = MOD(idata, 2) == 0
+  END FUNCTION iszebra
+END SUBROUTINE writecard
+
+FUNCTION cardrow(s, ws, c) RESULT(ans)
+  ! A line of a card: the side of the box, two blanks, s of width ws
+  ! padded to the width c, two blanks and the side of the box
+  CHARACTER(*), INTENT(in) :: s
+  INTEGER, INTENT(in) :: ws, c
+  CHARACTER(:), ALLOCATABLE :: ans
+  ans = dispcolor_apply(UTF8_VLINE, CARD_BORDER)//'  '//s// &
+        REPEAT(' ', MAX(0, c - ws))//'  '// &
+        dispcolor_apply(UTF8_VLINE, CARD_BORDER)
+END FUNCTION cardrow
+
+SUBROUTINE putline(unit, s)
+  ! Write the line s on unit
+  INTEGER, INTENT(in) :: unit
+  CHARACTER(*), INTENT(in) :: s
+  SELECT CASE (unit)
+  CASE (-1)
+    CONTINUE
+  CASE (-2)
+    CALL putstr(s)
+    CALL putnl
+  CASE (-3)
+    WRITE (*, '(A)') s
+  CASE default
+    WRITE (unit, '(A)') s
+  END SELECT
+END SUBROUTINE putline
+
+PURE FUNCTION fancydots(t) RESULT(s)
+  ! The dots of a cut in Unicode: "..." is an ellipsis between blanks,
+  ! ":" a vertical ellipsis and ACHAR(1) a diagonal ellipsis
+  CHARACTER(*), INTENT(in) :: t
+  CHARACTER(:), ALLOCATABLE :: s
+  INTEGER :: i
+  s = ''
+  i = 1
+  charLoop: DO WHILE (i <= LEN(t))
+    IF (i + 2 <= LEN(t)) THEN
+      IF (t(i:i + 2) == '...') THEN
+        s = s//' '//UTF8_ELLIPSIS//' '
+        i = i + 3
+        CYCLE charLoop
+      END IF
+    END IF
+    SELECT CASE (t(i:i))
+    CASE (':')
+      s = s//UTF8_VDOTS
+    CASE (ACHAR(1))
+      s = s//UTF8_DDOTS
+    CASE default
+      s = s//t(i:i)
+    END SELECT
+    i = i + 1
+  END DO charLoop
+END FUNCTION fancydots
+
+PURE FUNCTION hascutlab(lab, n) RESULT(ans)
+  ! True if the labels lab are set for n rows or columns
+  INTEGER, ALLOCATABLE, INTENT(in) :: lab(:)
+  INTEGER, INTENT(in) :: n
+  LOGICAL :: ans
+  ans = .FALSE.
+  IF (ALLOCATED(lab)) ans = SIZE(lab) == n
+END FUNCTION hascutlab
+
+SUBROUTINE titlespans(unit, row, c1, wt)
+  ! Add the spans of a title of wt characters from column c1 of row.
+  ! Its last titleinfo characters get the info style.
+  INTEGER, INTENT(in) :: unit, row, c1, wt
+  INTEGER :: ni
+  ni = MIN(titleinfo, wt)
+  CALL addspan(unit, row, c1, c1 + wt - ni - 1, DISPCOLOR_TITLE)
+  CALL addspan(unit, row, c1 + wt - ni, c1 + wt - 1, DISPCOLOR_INFO)
+END SUBROUTINE titlespans
+
+SUBROUTINE cutbox(SE, boxp, colins, dcol)
+  ! Insert the cut of disp_cut_next into the last box of SE%lun.
+  ! The column of dots is the separator and "...", after column cutcol.
+  ! The row of dots has ":" at the right end of each column.
+  ! The layout of the matrix is updated.
+  TYPE(settings), INTENT(in) :: SE
+  CHARACTER, POINTER :: boxp(:, :)
+  INTEGER, INTENT(out) :: colins ! dots are inserted after this column
+  INTEGER, INTENT(out) :: dcol ! number of inserted box columns
+  CHARACTER, POINTER :: nb(:, :)
+  TYPE(boxlist), POINTER :: blp
+  INTEGER :: rc, cc, w, h, drow, rowcut, k, knew, i, j
+  colins = 0
+  dcol = 0
+  rc = cutrow
+  IF (rc >= laym) rc = 0
+  cc = cutcol
+  IF (cc >= layn) cc = 0
+  IF (rc == 0 .AND. cc == 0) RETURN
+  w = SIZE(boxp, 1)
+  h = SIZE(boxp, 2)
+  IF (cc > 0) THEN
+    colins = layce(cc)
+    dcol = SE%lsep + 3
+  END IF
+  drow = 0
+  rowcut = 0
+  IF (rc > 0) THEN
+    drow = 1
+    rowcut = layrow1 + rc - 1
+  END IF
+  ALLOCATE (nb(w + dcol, h + drow))
+  nb = ' '
+  rowLoop: DO k = 1, h
+    knew = k
+    IF (drow > 0 .AND. k > rowcut) knew = k + 1
+    IF (dcol == 0) THEN
+      nb(:, knew) = boxp(:, k)
+      CYCLE rowLoop
+    END IF
+    nb(1:colins, knew) = boxp(1:colins, k)
+    nb(colins + dcol + 1:w + dcol, knew) = boxp(colins + 1:w, k)
+    IF (k >= layrow1 .AND. k <= layrow1 + laym - 1) THEN
+      DO i = 1, SE%lsep
+        nb(colins + i, knew) = SE%sep(i:i)
+      END DO
+      nb(colins + SE%lsep + 1:colins + dcol, knew) = '.'
+    END IF
+  END DO rowLoop
+  IF (dcol > 0) THEN
+    laycs(cc + 1:) = laycs(cc + 1:) + dcol
+    layce(cc + 1:) = layce(cc + 1:) + dcol
+  END IF
+  IF (drow > 0) THEN
+    layrowins = rowcut + 1
+    DO j = 1, layn
+      nb(layce(j), layrowins) = ':'
+    END DO
+  END IF
+  blp => getboxlist(SE%lun)
+  DEALLOCATE (blp%lastbox%box)
+  blp%lastbox%box => nb
+  boxp => blp%lastbox%box
+END SUBROUTINE cutbox
+
+SUBROUTINE coloredcuts(unit, colins, dcol)
+  ! Add the spans of the dots that cutbox inserted
+  INTEGER, INTENT(in) :: unit, colins, dcol
+  INTEGER :: k
+  IF (dcol > 0) THEN
+    dotLoop: DO k = layrow1, layrow1 + laym - 1 + MIN(1, layrowins)
+      IF (k == layrowins) CYCLE dotLoop
+      CALL addspan(unit, k, colins + 1, colins + dcol, DISPCOLOR_ELLIPSIS)
+    END DO dotLoop
+  END IF
+  IF (layrowins > 0 .AND. layn > 0) THEN
+    CALL addspan(unit, layrowins, laycs(1), layce(layn), &
+                 DISPCOLOR_ELLIPSIS)
+  END IF
+END SUBROUTINE coloredcuts
+
+SUBROUTINE coloredcells(SE, boxp)
+  ! Add a span to each negative, zero, NaN or Inf entry of the matrix
+  TYPE(settings), INTENT(in) :: SE
+  CHARACTER, INTENT(in) :: boxp(:, :)
+  INTEGER :: i, j, k, ck
+  DO j = 1, layn
+    DO i = 1, laym
+      k = layrow1 + i - 1
+      IF (layrowins > 0 .AND. k >= layrowins) k = k + 1
+      ck = dispcolor_classify(tostr(boxp(laycs(j):layce(j), k)), &
+                              SE%zas(1:SE%lzas))
+      IF (ck /= DISPCOLOR_CELL_PLAIN) THEN
+        CALL addspan(SE%lun, k, laycs(j), layce(j), dispcolor_cellstyle(ck))
+      END IF
+    END DO
+  END DO
+END SUBROUTINE coloredcells
+
+PURE FUNCTION isnumericed(ed) RESULT(ans)
+  ! True if the edit descriptor ed writes numbers, not text or logicals
+  CHARACTER(*), INTENT(in) :: ed
+  LOGICAL :: ans
+  ans = SCAN(ed, 'AaLl') == 0 .AND. TRIM(ed) /= '()'
+END FUNCTION isnumericed
+
+SUBROUTINE addspan(unit, row, c1, c2, st)
+  ! Add a colored span to the last box created on unit
+  INTEGER, INTENT(in) :: unit, row, c1, c2
+  TYPE(dispcolor_style), INTENT(in) :: st
+  TYPE(boxlist), POINTER :: blp
+  TYPE(boxnode), POINTER :: p
+  IF (c1 > c2) RETURN
+  blp => getboxlist(unit)
+  p => blp%lastbox
+  IF (.NOT. ASSOCIATED(p)) RETURN
+  IF (.NOT. ALLOCATED(p%spans)) THEN
+    ALLOCATE (p%spans(16))
+  ELSE IF (p%nspan == SIZE(p%spans)) THEN
+    BLOCK
+      TYPE(boxspan), ALLOCATABLE :: tmp(:)
+      ALLOCATE (tmp(2 * SIZE(p%spans)))
+      tmp(1:p%nspan) = p%spans(1:p%nspan)
+      CALL MOVE_ALLOC(tmp, p%spans)
+    END BLOCK
+  END IF
+  p%nspan = p%nspan + 1
+  p%spans(p%nspan) = boxspan(row, c1, c2, st)
+END SUBROUTINE addspan
+
+FUNCTION boxline(p, k, fancy, rowst) RESULT(s)
+  ! Row k of box p, with the escape codes of its spans.
+  ! The spans of the row are sorted by their first column.
+  ! A span that overlaps an earlier one is shortened.
+  ! With fancy, the dots of a cut are Unicode ellipses.
+  ! rowst colors the text outside the spans, and fills the blank colors
+  ! of the spans.
+  TYPE(boxnode), INTENT(in) :: p
+  INTEGER, INTENT(in) :: k
+  LOGICAL, OPTIONAL, INTENT(in) :: fancy
+  TYPE(dispcolor_style), OPTIONAL, INTENT(in) :: rowst
+  CHARACTER(:), ALLOCATABLE :: s
+  CHARACTER(SIZE(p%box, 1)) :: plain
+  INTEGER :: i, j, nk, pos, c1, c2, tmp
+  INTEGER, ALLOCATABLE :: idx(:)
+  LOGICAL :: fy
+  TYPE(dispcolor_style) :: st
+  plain = tostr(p%box(:, k))
+  fy = .FALSE.
+  IF (PRESENT(fancy)) fy = fancy
+  IF (p%nspan == 0 .AND. .NOT. PRESENT(rowst)) THEN
+    s = plain
+    RETURN
+  END IF
+  ! Spans of row k, sorted by insertion (few per row, mostly in order)
+  IF (p%nspan == 0) THEN
+    ALLOCATE (idx(0))
+  ELSE
+    idx = PACK([(i, i=1, p%nspan)], p%spans(1:p%nspan)%row == k)
+  END IF
+  nk = SIZE(idx)
+  DO i = 2, nk
+    tmp = idx(i)
+    j = i - 1
+    sortLoop: DO WHILE (j >= 1)
+      IF (p%spans(idx(j))%c1 <= p%spans(tmp)%c1) EXIT sortLoop
+      idx(j + 1) = idx(j)
+      j = j - 1
+    END DO sortLoop
+    idx(j + 1) = tmp
+  END DO
+  s = ''
+  pos = 1
+  spanLoop: DO i = 1, nk
+    c1 = MAX(p%spans(idx(i))%c1, pos)
+    c2 = MIN(p%spans(idx(i))%c2, LEN(plain))
+    IF (c1 > c2) CYCLE spanLoop
+    st = spanstyle(p%spans(idx(i))%st)
+    s = s//gap(plain(pos:c1 - 1))
+    IF (fy .AND. isdots(p%spans(idx(i))%st)) THEN
+      s = s//dispcolor_apply(fancydots(plain(c1:c2)), st)
+    ELSE
+      s = s//dispcolor_apply(plain(c1:c2), st)
+    END IF
+    pos = c2 + 1
+  END DO spanLoop
+  s = s//gap(plain(pos:))
+CONTAINS
+  FUNCTION spanstyle(a) RESULT(b)
+    ! The style a, with its blank colors taken from rowst
+    TYPE(dispcolor_style), INTENT(in) :: a
+    TYPE(dispcolor_style) :: b
+    b = a
+    IF (.NOT. PRESENT(rowst)) RETURN
+    IF (LEN_TRIM(b%fg) == 0) b%fg = rowst%fg
+    IF (LEN_TRIM(b%bg) == 0) b%bg = rowst%bg
+  END FUNCTION spanstyle
+  FUNCTION gap(t) RESULT(g)
+    ! Text outside the spans, in the style rowst if it is present
+    CHARACTER(*), INTENT(in) :: t
+    CHARACTER(:), ALLOCATABLE :: g
+    IF (PRESENT(rowst) .AND. LEN(t) > 0) THEN
+      g = dispcolor_apply(t, rowst)
+    ELSE
+      g = t
+    END IF
+  END FUNCTION gap
+  PURE FUNCTION isdots(a) RESULT(ans)
+    ! a is the style of the dots of a cut
+    TYPE(dispcolor_style), INTENT(in) :: a
+    LOGICAL :: ans
+    ans = a%fg == DISPCOLOR_ELLIPSIS%fg .AND. &
+          a%style == DISPCOLOR_ELLIPSIS%style
+  END FUNCTION isdots
+END FUNCTION boxline
+
 SUBROUTINE dispboxlist(unit, sep)
   ! Display the list of boxes associated with unit
   INTEGER, INTENT(in) :: unit
@@ -911,11 +1530,11 @@ SUBROUTINE dispboxlist(unit, sep)
         CASE (-1)
           CONTINUE
         CASE (-2)
-          CALL putstr(sep(1:ns)//tostr(p%box(:, k)))
+          CALL putstr(sep(1:ns)//boxline(p, k))
         CASE (-3)
-          WRITE (*, '(2A)', advance='no') sep(1:ns), tostr(p%box(:, k))
+          WRITE (*, '(2A)', advance='no') sep(1:ns), boxline(p, k)
         CASE default
-          WRITE (unit, '(2A)', advance='no') sep(1:ns), tostr(p%box(:, k))
+          WRITE (unit, '(2A)', advance='no') sep(1:ns), boxline(p, k)
         END SELECT
       ELSE
         SELECT CASE (unit)

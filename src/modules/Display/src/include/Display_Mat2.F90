@@ -17,8 +17,10 @@
 
 INTEGER(I4B) :: I
 
-LOGICAL(LGT) :: full_, cutRow, cutCol
-INTEGER(I4B) :: mm, nn
+LOGICAL(LGT) :: full_, stats_, cutRow, cutCol, rnd
+INTEGER(I4B) :: mm, nn, k, rowcut, colcut
+INTEGER(I4B), ALLOCATABLE :: ir(:), ic(:)
+CHARACTER(:), ALLOCATABLE :: info, note, foot
 
 CALL setDefaultSettings
 I = GetDisplayUnit(unitNo)
@@ -28,6 +30,8 @@ IF (PRESENT(full)) THEN
 ELSE
   full_ = .FALSE.
 END IF
+stats_ = .FALSE.
+IF (PRESENT(stats)) stats_ = stats
 ! A file (neither stdout nor stderr) always gets every entry
 IF ((I .NE. stdout) .AND. (I .NE. stderr)) THEN
   full_ = .TRUE.
@@ -39,33 +43,56 @@ nn = SIZE(val, 2)
 cutRow = (.NOT. full_) .AND. (mm .GT. (minRow + minRow))
 cutCol = (.NOT. full_) .AND. (nn .GT. (minCol + minCol))
 
+IF (cutRow) THEN
+  ir = [(k, k=1, minRow), (k, k=mm - minRow + 1, mm)]
+  rowcut = minRow
+ELSE
+  ir = [(k, k=1, mm)]
+  rowcut = 0
+END IF
+IF (cutCol) THEN
+  ic = [(k, k=1, minCol), (k, k=nn - minCol + 1, nn)]
+  colcut = minCol
+ELSE
+  ic = [(k, k=1, nn)]
+  colcut = 0
+END IF
+
+IF (mm * nn .GT. 0 .AND. UseCard(I, advance)) THEN
+  ! A card: header line, box with the entries, chips with a summary
+  rnd = CardRound()
+  note = ""
+  foot = ""
+  IF (cutRow) note = "showing "//TRIM(Int2Str(SIZE(ir)))//" of " &
+                     //TRIM(Int2Str(mm))//" rows"
+  IF (cutRow .AND. cutCol) note = note//" "//UTF8_VLINE//" "
+  IF (cutCol) THEN
+    IF (.NOT. cutRow) note = "showing "
+    note = note//TRIM(Int2Str(SIZE(ic)))//" of "//TRIM(Int2Str(nn)) &
+           //" cols"
+  END IF
+  IF (stats_ .OR. cutRow .OR. cutCol) THEN
+    foot = CardStats(PACK(val, .TRUE.), rnd)
+  END IF
+  CALL DISP_CARD_NEXT(card_header(CardName(msg), &
+    TRIM(Int2Str(mm))//UTF8_TIMES//TRIM(Int2Str(nn)), &
+    "Matrix{"//TypeLabel(val(1, 1))//"}", note, rnd), foot, rnd)
+  CALL DISP_CUT_NEXT(rowcut, colcut, rowlab=ir, collab=ic)
+  CALL DISP(title="", x=val(ir, ic), unit=I, style="NUMBER", &
+            advance=advance)
+  RETURN
+END IF
+
 IF ((.NOT. cutRow) .AND. (.NOT. cutCol)) THEN
   CALL DISP(title=msg, x=val, unit=I, advance=advance)
-ELSE IF (.NOT. cutCol) THEN
-  ! first and last minRow rows, all columns
-  CALL DISP(title=msg, unit=I, advance="YES")
-  CALL DISP(title="", x=val(1:minRow, :), unit=I, advance="YES")
-  CALL Display("."//CHAR_LF//"."//CHAR_LF//".", unitNo=I, advance=.TRUE.)
-  CALL DISP(title="", x=val(mm - minRow + 1:mm, :), unit=I, &
-            advance=advance)
-ELSE IF (.NOT. cutRow) THEN
-  ! all rows, first and last minCol columns
-  CALL DISP(title=msg, unit=I, advance="YES")
-  CALL DISP(title="", x=val(:, 1:minCol), unit=I, advance="NO")
-  CALL Display("...", unitNo=I, advance=.FALSE.)
-  CALL DISP(title="", x=val(:, nn - minCol + 1:nn), unit=I, &
-            advance=advance)
 ELSE
-  ! the four minRow by minCol corner blocks
-  CALL DISP(title=msg, unit=I, advance="YES")
-  CALL DISP(title="", x=val(1:minRow, 1:minCol), unit=I, advance="NO")
-  CALL Display("...", unitNo=I, advance=.FALSE.)
-  CALL DISP(title="", x=val(1:minRow, nn - minCol + 1:nn), unit=I, &
-            advance="YES")
-  CALL Display("."//CHAR_LF//"."//CHAR_LF//".", unitNo=I, advance=.TRUE.)
-  CALL DISP(title="", x=val(mm - minRow + 1:mm, 1:minCol), unit=I, &
-            advance="NO")
-  CALL Display("...", unitNo=I, advance=.FALSE.)
-  CALL DISP(title="", x=val(mm - minRow + 1:mm, nn - minCol + 1:nn), &
-            unit=I, advance=advance)
+  ! One box with the corner blocks and the cuts between them,
+  ! so all entries share one format
+  ! The title ends with the shape and the type, e.g. "(10x12, Real64)"
+  info = "("//TRIM(Int2Str(mm))//"x"//TRIM(Int2Str(nn))//", " &
+         //TypeLabel(val(1, 1))//")"
+  CALL DISP_CUT_NEXT(rowcut, colcut, rowlab=ir, collab=ic, &
+                     ninfo=LEN(info))
+  CALL DISP(title=ShapeTitle(msg, info), x=val(ir, ic), unit=I, &
+            advance=advance)
 END IF
