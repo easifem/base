@@ -36,7 +36,8 @@
 !
 ! Numbers are colored by their text: negative, zero, or NaN and Inf.
 !
-! The escape codes come from FACE (`colorize`). They are added only when a
+! The escape codes come from the FACE module (`colorize`) of
+! `src/modules/FACE`. They are added only when a
 ! line is written, so they never change the width of a column.
 
 MODULE DISPCOLORMODULE
@@ -69,7 +70,7 @@ PUBLIC :: DISPCOLOR_CELL_NONFINITE
 ! summary: Foreground color, background color and style of a text
 !
 ! Each field is a name known to FACE, for example `"CYAN_INTENSE"` or
-! `"BOLD_ON"`, or a 24-bit color `"#rrggbb"`. A blank field is not used.
+! `"BOLD_ON"`. A blank field is not used.
 
 TYPE dispcolor_style
   CHARACTER(16) :: fg = ''
