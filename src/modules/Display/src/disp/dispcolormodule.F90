@@ -41,9 +41,9 @@
 ! line is written, so they never change the width of a column.
 
 MODULE DISPCOLORMODULE
+USE FACE, ONLY: colorize
 USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT
-USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: OUTPUT_UNIT, ERROR_UNIT
-USE face, ONLY: colorize
+USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: ERROR_UNIT, OUTPUT_UNIT
 IMPLICIT NONE
 PRIVATE
 
@@ -83,31 +83,34 @@ TYPE dispcolor_style
 END TYPE dispcolor_style
 
 TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_TITLE = &
-  dispcolor_style(fg="CYAN_INTENSE", style="BOLD_ON")
+                                    dispcolor_style(fg="CYAN_INTENSE", &
+                                                    style="BOLD_ON")
 !! style of titles
 
 TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_RULE = &
-  dispcolor_style(fg="BLACK_INTENSE")
+                                    dispcolor_style(fg="BLACK_INTENSE")
 !! style of the underline and the padding of titles
 
 TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_ELLIPSIS = &
-  dispcolor_style(fg="YELLOW", style="FAINT_ON")
+                                    dispcolor_style(fg="YELLOW", &
+                                                    style="FAINT_ON")
 !! style of the dots that replace hidden entries
 
 TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_INFO = &
-  dispcolor_style(fg="BLACK_INTENSE")
+                                    dispcolor_style(fg="BLACK_INTENSE")
 !! style of the shape and type written after a title
 
 TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_NEGATIVE = &
-  dispcolor_style(fg="RED_INTENSE")
+                                    dispcolor_style(fg="RED_INTENSE")
 !! style of negative numbers
 
 TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_ZERO = &
-  dispcolor_style(fg="BLACK_INTENSE")
+                                    dispcolor_style(fg="BLACK_INTENSE")
 !! style of zeros
 
 TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_NONFINITE = &
-  dispcolor_style(fg="WHITE_INTENSE", bg="RED", style="BOLD_ON")
+                                    dispcolor_style(fg="WHITE_INTENSE", &
+                                                    bg="RED", style="BOLD_ON")
 !! style of NaN and Inf
 
 CHARACTER(1), PARAMETER :: ESC = ACHAR(27)
@@ -209,20 +212,21 @@ FUNCTION dispcolor_autofd(fd) RESULT(ans)
   !! file descriptor: 1 for `stdout`, 2 for `stderr`
   LOGICAL :: ans
   CHARACTER(16) :: val
-  INTEGER :: n, stat
+  INTEGER :: n, STAT
 
   ans = .FALSE.
-  CALL GET_ENVIRONMENT_VARIABLE("NO_COLOR", val, length=n, status=stat)
-  IF (stat .NE. 1 .AND. n .GT. 0) RETURN
+  CALL GET_ENVIRONMENT_VARIABLE("NO_COLOR", val, length=n, status=STAT)
+  IF (STAT .NE. 1 .AND. n .GT. 0) RETURN
 
-  CALL GET_ENVIRONMENT_VARIABLE("FORCE_COLOR", val, length=n, status=stat)
-  IF (stat .NE. 1 .AND. n .GT. 0) THEN
+  CALL GET_ENVIRONMENT_VARIABLE("FORCE_COLOR", val, length=n, &
+                                status=STAT)
+  IF (STAT .NE. 1 .AND. n .GT. 0) THEN
     ans = TRIM(val) .NE. "0"
     RETURN
   END IF
 
-  CALL GET_ENVIRONMENT_VARIABLE("TERM", val, length=n, status=stat)
-  IF (stat .EQ. 0 .AND. TRIM(val) .EQ. "dumb") RETURN
+  CALL GET_ENVIRONMENT_VARIABLE("TERM", val, length=n, status=STAT)
+  IF (STAT .EQ. 0 .AND. TRIM(val) .EQ. "dumb") RETURN
 
   ans = c_isatty(fd) .NE. 0_C_INT
 END FUNCTION dispcolor_autofd
@@ -242,7 +246,8 @@ FUNCTION dispcolor_apply(s, st) RESULT(ans)
   CHARACTER(:), ALLOCATABLE :: ans
 
   ans = s
-  IF (LEN_TRIM(st%style) .GT. 0) ans = colorize(ans, style=TRIM(st%style))
+  IF (LEN_TRIM(st%style) .GT. 0) ans = colorize(ans, &
+                                                style=TRIM(st%style))
   IF (LEN_TRIM(st%bg) .GT. 0) THEN
     IF (ispalette(st%bg)) THEN
       ans = palettecode("48", st%bg)//ans//ESC//"[0m"

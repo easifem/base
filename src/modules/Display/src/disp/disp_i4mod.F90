@@ -19,11 +19,13 @@ PUBLIC DISP
 PUBLIC TOSTRING
 
 INTERFACE disp
-    module procedure disp_s_byt4, disp_ts_byt4, disp_v_byt4, disp_tv_byt4, disp_m_byt4, disp_tm_byt4
+  MODULE PROCEDURE disp_s_byt4, disp_ts_byt4, disp_v_byt4, &
+    disp_tv_byt4, disp_m_byt4, disp_tm_byt4
 END INTERFACE
 
 INTERFACE tostring
-    module procedure tostring_byt4, tostring_f_byt4, tostring_s_byt4, tostring_sf_byt4
+  MODULE PROCEDURE tostring_byt4, tostring_f_byt4, tostring_s_byt4, &
+    tostring_sf_byt4
 END INTERFACE
 
 INTEGER, PARAMETER :: byt4 = INT32
@@ -31,48 +33,93 @@ INTEGER, PARAMETER :: byt4 = INT32
 CONTAINS
 
 ! ******************************** 4-BYTE INTEGER PROCEDURES *******************************
+
+!----------------------------------------------------------------------------
+!                                                                disp_s_byt4
+!----------------------------------------------------------------------------
+
+! Displays the 4-byte integer scalar `x` without a title.
+! It calls `disp_ts_byt4` with the style `"left"`.
+
 SUBROUTINE disp_s_byt4(x, fmt, advance, sep, trim, unit, zeroas)
-  ! 4-byte integer scalar without title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, trim, zeroas
   INTEGER(byt4), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit
-  CALL disp_ts_byt4('', x, fmt, advance, sep, 'left', trim, unit, zeroas)
+  CALL disp_ts_byt4('', x, fmt, advance, sep, 'left', trim, &
+                    unit, zeroas)
 END SUBROUTINE disp_s_byt4
 
-  subroutine disp_v_byt4(x, fmt, advance, lbound, sep, style, trim, unit, orient, zeroas)
-  ! 4-byte integer vector without title
-    character(*), intent(in), optional :: fmt, advance, sep, style, trim, zeroas, orient
+!----------------------------------------------------------------------------
+!                                                                disp_v_byt4
+!----------------------------------------------------------------------------
+
+! Displays the 4-byte integer vector `x` without a title.
+! It calls `disp_tv_byt4` with an empty title.
+
+SUBROUTINE disp_v_byt4(x, fmt, advance, lbound, sep, style, trim, unit, &
+                       orient, zeroas)
+  CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
+                                        trim, zeroas, orient
   INTEGER(byt4), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
-    call disp_tv_byt4('', x, fmt, advance, lbound, sep, style, trim, unit, orient, zeroas)
+  CALL disp_tv_byt4('', x, fmt, advance, lbound, sep, style, trim, &
+                    unit, orient, zeroas)
 END SUBROUTINE disp_v_byt4
 
-  subroutine disp_m_byt4(x, fmt, advance, lbound, sep, style, trim, unit, zeroas)
-  ! 4-byte integer matrix without title
-  CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, trim, zeroas
+!----------------------------------------------------------------------------
+!                                                                disp_m_byt4
+!----------------------------------------------------------------------------
+
+! Displays the 4-byte integer matrix `x` without a title.
+! It calls `disp_tm_byt4` with an empty title.
+
+SUBROUTINE disp_m_byt4(x, fmt, advance, lbound, sep, style, trim, &
+                       unit, zeroas)
+  CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
+                                        trim, zeroas
   INTEGER(byt4), INTENT(in) :: x(:, :)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
-CALL disp_tm_byt4('', x, fmt, advance, lbound, sep, style, trim, unit, zeroas)
+  CALL disp_tm_byt4('', x, fmt, advance, lbound, sep, style, trim, &
+                    unit, zeroas)
 END SUBROUTINE disp_m_byt4
 
-  subroutine disp_ts_byt4(title, x, fmt, advance, sep, style, trim, unit, zeroas)
-  ! 4-byte integer scalar with title
+!----------------------------------------------------------------------------
+!                                                               disp_ts_byt4
+!----------------------------------------------------------------------------
+
+! Displays the 4-byte integer scalar `x` with the title `title`.
+! It writes `x` as a 1x1 matrix with `disp_tm_byt4`.
+
+SUBROUTINE disp_ts_byt4(title, x, fmt, advance, sep, style, trim, &
+                        unit, zeroas)
   CHARACTER(*), INTENT(in) :: title
-  CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, trim, zeroas
+  CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
+                                        trim, zeroas
   INTEGER(byt4), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit
-    call disp_tm_byt4(title, reshape((/x/), (/1, 1/)), fmt, advance, sep=sep, style=style, trim=trim, unit=unit, &
+  CALL disp_tm_byt4(title, RESHAPE((/x/), (/1, 1/)), fmt, advance, &
+                    sep=sep, style=style, trim=trim, unit=unit, &
                     zeroas=zeroas)
 END SUBROUTINE disp_ts_byt4
 
-  subroutine disp_tv_byt4(title, x, fmt, advance, lbound, sep, style, trim, unit, orient, zeroas)
-  ! 4-byte integer vector with title
+!----------------------------------------------------------------------------
+!                                                               disp_tv_byt4
+!----------------------------------------------------------------------------
+
+! Displays the 4-byte integer vector `x` with the title `title`.
+! With `orient = "ROW"` it writes `x` as one row,
+! otherwise as one column.
+
+SUBROUTINE disp_tv_byt4(title, x, fmt, advance, lbound, sep, style, &
+                        trim, unit, orient, zeroas)
   CHARACTER(*), INTENT(in) :: title
-    character(*), intent(in), optional :: fmt, advance, sep, style, trim, zeroas, orient
+  CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
+                                        trim, zeroas, orient
   INTEGER(byt4), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
   TYPE(settings) :: SE
-    call get_SE(SE, title, shape(x), fmt, advance, lbound, sep, style, trim, unit, orient, zeroas)
+  CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
+              trim, unit, orient, zeroas)
   IF (SE%row) THEN
     CALL disp_byt4(title, RESHAPE(x, (/1, SIZE(x)/)), SE)
   ELSE
@@ -80,26 +127,48 @@ END SUBROUTINE disp_ts_byt4
   END IF
 END SUBROUTINE disp_tv_byt4
 
-  subroutine disp_tm_byt4(title, x, fmt, advance, lbound, sep, style, trim, unit, zeroas)
-  ! 4-byte integer matrix with title
+!----------------------------------------------------------------------------
+!                                                               disp_tm_byt4
+!----------------------------------------------------------------------------
+
+! Displays the 4-byte integer matrix `x` with the title `title`.
+! It reads the optional arguments into the settings `SE` with
+! `get_SE`, then writes `x` with `disp_byt4`.
+
+SUBROUTINE disp_tm_byt4(title, x, fmt, advance, lbound, sep, style, &
+                        trim, unit, zeroas)
   CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
   INTEGER(byt4), INTENT(in) :: x(:, :) ! The matrix to be written
-  CHARACTER(*), INTENT(in), OPTIONAL :: fmt ! Format edit descriptor to use for each matrix element (e.g.'I4')
+  CHARACTER(*), INTENT(in), OPTIONAL :: fmt
+  ! Format edit descriptor to use for each matrix element (e.g.'I4')
   INTEGER, INTENT(in), OPTIONAL :: unit ! Unit to display on
-  CHARACTER(*), INTENT(in), OPTIONAL :: advance ! 'No' to print next matrix to right of current, otherewise 'Yes'
-  CHARACTER(*), INTENT(in), OPTIONAL :: sep ! Separator between matrix columns (e.g. ", ")
-  CHARACTER(*), INTENT(in), OPTIONAL :: zeroas ! Zeros are replaced by this string
-  CHARACTER(*), INTENT(in), OPTIONAL :: style ! Style(s): See NOTE 1 below
-  CHARACTER(*), INTENT(in), OPTIONAL :: trim ! 'Auto' (the default) to trim if fmt absent, 'no' for no trimming,
+  CHARACTER(*), INTENT(in), OPTIONAL :: advance
+  ! 'No' to print next matrix to right of current, otherewise 'Yes'
+  CHARACTER(*), INTENT(in), OPTIONAL :: sep
+  ! Separator between matrix columns (e.g. ", ")
+  CHARACTER(*), INTENT(in), OPTIONAL :: zeroas
+  ! Zeros are replaced by this string
+  CHARACTER(*), INTENT(in), OPTIONAL :: style
+  ! Style(s): See NOTE 1 below
+  CHARACTER(*), INTENT(in), OPTIONAL :: trim
+  ! 'Auto' (the default) to trim if fmt absent, 'no' for no trimming,
   !                                                ! trimming, 'yes' for trimming
   INTEGER, INTENT(in), OPTIONAL :: LBOUND(:) ! Lower bounds of x
   TYPE(settings) :: SE
-    call get_SE(SE, title, shape(x), fmt, advance, lbound, sep, style, trim, unit, zeroas=zeroas)
+  CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
+              trim, unit, zeroas=zeroas)
   CALL disp_byt4(title, x, SE)
 END SUBROUTINE disp_tm_byt4
 
+!----------------------------------------------------------------------------
+!                                                                  disp_byt4
+!----------------------------------------------------------------------------
+
+! Writes the 4-byte integer matrix `x` to a box.
+! It finds the edit descriptor and the column widths with
+! `find_editdesc_byt4`, then fills the box with `tobox_byt4`.
+
 SUBROUTINE disp_byt4(title, x, SE)
-  ! 4-byte integer item
   CHARACTER(*), INTENT(in) :: title
   INTEGER(byt4), INTENT(in) :: x(:, :)
   TYPE(settings), INTENT(INOUT) :: SE
@@ -108,8 +177,17 @@ SUBROUTINE disp_byt4(title, x, SE)
   CALL tobox_byt4(title, x, SE, wid, nbl)
 END SUBROUTINE disp_byt4
 
+!----------------------------------------------------------------------------
+!                                                                 tobox_byt4
+!----------------------------------------------------------------------------
+
+! Writes the 4-byte integer matrix `x` to a new box, column by column,
+! and finishes the box.
+! `wid` holds the width of each column and `nbl` the blanks to
+! trim on its left.
+! Zeros are written as `SE%zas` if it is set.
+
 SUBROUTINE tobox_byt4(title, x, SE, wid, nbl)
-  ! Write 4-byte integer matrix to box
   CHARACTER(*), INTENT(in) :: title
   INTEGER(byt4), INTENT(in) :: x(:, :)
   TYPE(settings), INTENT(INOUT) :: SE
@@ -122,16 +200,27 @@ SUBROUTINE tobox_byt4(title, x, SE, wid, nbl)
   n = SIZE(x, 2)
   CALL preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
   DO j = 1, n
-    IF (m > 0) WRITE (s, SE%ed) x(:, j)
-  IF (SE%lzas > 0) CALL replace_zeronaninf(s, SE%zas(1:SE%lzas), x(:, j) == 0)
+    IF (M .GT. 0) WRITE (s, SE%ed) x(:, j)
+    IF (SE%LZAS .GT. 0) CALL replace_zeronaninf(s, SE%zas(1:SE%lzas), &
+                                                x(:, j) .EQ. 0)
     CALL copytobox(s, lin1, wid(j), widp(j), nbl(j), boxp, wleft)
-    IF (j < n) CALL copyseptobox(SE%sep(1:SE%lsep), m, lin1, boxp, wleft)
+    IF (J .LT. N) CALL copyseptobox(SE%sep(1:SE%lsep), m, lin1, &
+                                    boxp, wleft)
   END DO
   CALL finishbox(title, SE, boxp)
 END SUBROUTINE tobox_byt4
 
+!----------------------------------------------------------------------------
+!                                                         find_editdesc_byt4
+!----------------------------------------------------------------------------
+
+! Sets the edit descriptor `SE%ed` and the field width `SE%w`,
+! unless `fmt` gave the width.
+! It returns the width `wid` of each column and the blanks `nbl`
+! to trim on its left.
+! The columns are trimmed only if `SE%trm` is true.
+
 SUBROUTINE find_editdesc_byt4(x, SE, wid, nbl)
-  ! Determine SE%ed, SE%w (unless specified) and wid
   INTEGER(byt4), INTENT(in) :: x(:, :)
   TYPE(settings), INTENT(INOUT) :: SE
   INTEGER, INTENT(out) :: wid(SIZE(x, 2)), nbl(SIZE(x, 2))
@@ -141,15 +230,15 @@ SUBROUTINE find_editdesc_byt4(x, SE, wid, nbl)
   CHARACTER(22) s
   INTEGER ww
   !
-  IF (SE%w == 0) THEN
+  IF (SE%W .EQ. 0) THEN
     xp = MAXVAL(x)
     xm = MINVAL(x)
     WRITE (s, '(SS,I0)') xp; ww = LEN_TRIM(s)
     WRITE (s, '(SS,I0)') xm; ww = MAX(ww, LEN_TRIM(s))
     SE%w = MAX(SE%lzas, ww)
     CALL replace_w(SE%ed, ww)
-  ELSEIF (SE%w < 0) THEN ! obtain max-width of x
-    IF (SIZE(x) == 0) THEN
+  ELSEIF (SE%W .LT. 0) THEN ! obtain max-width of x
+    IF (SIZE(x) .EQ. 0) THEN
       SE%ed = '()'
       SE%w = 0
       wid = 0
@@ -167,8 +256,8 @@ SUBROUTINE find_editdesc_byt4(x, SE, wid, nbl)
   IF (SE%trm) THEN
     xmaxv = MAXVAL(x, 1) ! max in each column
     xminv = MINVAL(x, 1) ! min
-    xzero = ANY(x == 0_BYT4, 1) ! true where column has some zeros
-    xallz = ALL(x == 0_BYT4, 1) ! true where column has only zeros
+    xzero = ANY(X .EQ. 0_BYT4, 1) ! true where column has some zeros
+    xallz = ALL(X .EQ. 0_BYT4, 1) ! true where column has only zeros
     CALL getwid_byt4(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
   ELSE
     wid = SE%w
@@ -176,9 +265,20 @@ SUBROUTINE find_editdesc_byt4(x, SE, wid, nbl)
   END IF
 END SUBROUTINE find_editdesc_byt4
 
+!----------------------------------------------------------------------------
+!                                                                getwid_byt4
+!----------------------------------------------------------------------------
+
+! Returns the width `wid` of each column and the blanks `nbl` to
+! trim on its left.
+! It writes the largest and the smallest entry of each column
+! with `SE%ed` and keeps the wider one.
+! A column with zeros is at least as wide as `SE%zas`.
+
 SUBROUTINE getwid_byt4(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
   INTEGER(byt4), INTENT(in) :: xmaxv(:), xminv(:)
-  LOGICAL, INTENT(in) :: xzero(:), xallz(:) ! True for columns with some/all zeros
+  LOGICAL, INTENT(in) :: xzero(:), xallz(:)
+  ! True for columns with some/all zeros
   TYPE(settings), INTENT(in) :: SE ! Settings
   INTEGER, INTENT(out) :: wid(:) ! Widths of columns
   INTEGER, INTENT(out) :: nbl(:) ! n of blanks to peel from left (w-wid)
@@ -190,7 +290,7 @@ SUBROUTINE getwid_byt4(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
   nbl = MOD(VERIFY(stmin, ' ') + w, w + 1) ! loc. of first nonblank
   nbl = MIN(nbl, MOD(VERIFY(stmax, ' ') + w, w + 1))
   wid = w - nbl
-  IF (SE%lzas > 0) THEN
+  IF (SE%LZAS .GT. 0) THEN
     wid = MERGE(SE%lzas, wid, xallz)
     wid = MAX(wid, MERGE(SE%lzas, 0, xzero))
     nbl = w - wid
@@ -198,30 +298,59 @@ SUBROUTINE getwid_byt4(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
 END SUBROUTINE getwid_byt4
 
 ! ********* 4-BYTE INTEGER TOSTRING PROCEDURES *********
+
+!----------------------------------------------------------------------------
+!                                                            tostring_s_byt4
+!----------------------------------------------------------------------------
+
+! Returns the 4-byte integer scalar `x` as a string, written with the
+! integer format `ifmt` of `tostring_set`.
+
 FUNCTION tostring_s_byt4(x) RESULT(st)
-  ! Scalar to string
   INTEGER(byt4), INTENT(in) :: x
   CHARACTER(len_f_byt4((/x/), tosset0%ifmt)) :: st
   st = tostring_f_byt4((/x/), tosset0%ifmt)
 END FUNCTION tostring_s_byt4
 
+!----------------------------------------------------------------------------
+!                                                           tostring_sf_byt4
+!----------------------------------------------------------------------------
+
+! Returns the 4-byte integer scalar `x` as a string, written with the
+! format `fmt`.
+! An illegal `fmt` gives `"Illegal format"`.
+
 FUNCTION tostring_sf_byt4(x, fmt) RESULT(st)
-  ! Scalar with specified format to string
   INTEGER(byt4), INTENT(in) :: x
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_byt4((/x/), fmt)) :: st
   st = tostring_f_byt4((/x/), fmt)
 END FUNCTION tostring_sf_byt4
 
+!----------------------------------------------------------------------------
+!                                                              tostring_byt4
+!----------------------------------------------------------------------------
+
+! Returns the 4-byte integer vector `x` as one string, written with the
+! integer format `ifmt` of `tostring_set`.
+! The entries are separated by the separator of `tostring_set`.
+
 FUNCTION tostring_byt4(x) RESULT(st)
-  ! Vector to string
   INTEGER(byt4), INTENT(in) :: x(:)
   CHARACTER(len_f_byt4(x, tosset0%ifmt)) :: st
   st = tostring_f_byt4(x, tosset0%ifmt)
 END FUNCTION tostring_byt4
 
+!----------------------------------------------------------------------------
+!                                                            tostring_f_byt4
+!----------------------------------------------------------------------------
+
+! Returns the 4-byte integer vector `x` as one string, written with the
+! format `fmt`.
+! The entries are separated by the separator of `tostring_set`.
+! An illegal `fmt` gives `"Illegal format"`.
+
 FUNCTION tostring_f_byt4(x, fmt) RESULT(st)
-  ! Vector with specified format to string
   INTEGER(byt4), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_byt4(x, fmt)) :: st
@@ -230,14 +359,20 @@ FUNCTION tostring_f_byt4(x, fmt) RESULT(st)
   LOGICAL :: gedit
   CHARACTER(nnblk(fmt) + 5) :: fmt1
   CALL readfmt(fmt, fmt1, w, d, gedit)
-  IF (w < 0) THEN; st = errormsg; RETURN; END IF
+  IF (W .LT. 0) THEN; st = errormsg; RETURN; END IF
   WRITE (sa, fmt1) x
-  IF (tosset0%trimb == 'YES' .OR. w == 0) sa = ADJUSTL(sa)
+  IF (tosset0%TRIMB .EQ. 'YES' .OR. W .EQ. 0) sa = ADJUSTL(sa)
   CALL tostring_get(sa, st)
 END FUNCTION tostring_f_byt4
 
+!----------------------------------------------------------------------------
+!                                                                 len_f_byt4
+!----------------------------------------------------------------------------
+
+! Returns the length of the string that `tostring_f_byt4` makes
+! from `x` and `fmt`.
+
 PURE FUNCTION len_f_byt4(x, fmt) RESULT(wtot)
-  ! Total width of tostring representation of x
   INTEGER(byt4), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(widthmax_byt4(x, fmt)) :: sa(SIZE(x))
@@ -245,14 +380,22 @@ PURE FUNCTION len_f_byt4(x, fmt) RESULT(wtot)
   LOGICAL :: gedit
   CHARACTER(nnblk(fmt) + 5) :: fmt1
   CALL readfmt(fmt, fmt1, w, d, gedit)
-  IF (w < 0) THEN; wtot = LEN(errormsg); RETURN; END IF
+  IF (W .LT. 0) THEN; wtot = LEN(errormsg); RETURN; END IF
   WRITE (sa, fmt1) x
-  IF (tosset0%trimb == 'YES' .OR. w == 0) sa = ADJUSTL(sa)
+  IF (tosset0%TRIMB .EQ. 'YES' .OR. W .EQ. 0) sa = ADJUSTL(sa)
   wtot = SUM(LEN_TRIM(sa)) + (SIZE(x) - 1) * (tosset0%seplen)
 END FUNCTION len_f_byt4
 
+!----------------------------------------------------------------------------
+!                                                              widthmax_byt4
+!----------------------------------------------------------------------------
+
+! Returns the field width of one entry of `x` with the format
+! `fmt`.
+! If `fmt` has no width or width 0, it is the width of the
+! largest or the smallest entry.
+
 PURE FUNCTION widthmax_byt4(x, fmt) RESULT(w)
-  ! Maximum width of string representation of an element in x
   INTEGER(byt4), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(RANGE(x) + 2) sx(2)
@@ -260,7 +403,7 @@ PURE FUNCTION widthmax_byt4(x, fmt) RESULT(w)
   LOGICAL gedit
   CHARACTER(nnblk(fmt) + 5) :: fmt1
   CALL readfmt(fmt, fmt1, w, d, gedit)
-  IF (w <= 0) THEN
+  IF (W .LE. 0) THEN
     WRITE (sx, '(SS,I0)') MAXVAL(x), MINVAL(x)
     w = MAXVAL(LEN_TRIM(sx))
   END IF
