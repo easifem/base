@@ -12,13 +12,29 @@ MODULE PUTSTRMODULE ! DUMMY VERSION
 INTEGER, PARAMETER :: DEFAULT_UNIT = -3
 !
 CONTAINS
+
+!----------------------------------------------------------------------------
+!                                                                     putstr
+!----------------------------------------------------------------------------
+
+! Writes the string `s` on the unit -2.
+! This dummy version does nothing.
+
 SUBROUTINE putstr(s)
   CHARACTER(*), INTENT(in) :: s
-  INTEGER ldummy, ldummy1 ! these variables exist to avoid unused variable warnings
+  INTEGER ldummy, ldummy1
+  ! these variables exist to avoid unused variable warnings
   ldummy = LEN(s)
   ldummy1 = ldummy
   ldummy = ldummy1
 END SUBROUTINE putstr
+
+!----------------------------------------------------------------------------
+!                                                                      putnl
+!----------------------------------------------------------------------------
+
+! Ends the line on the unit -2.
+! This dummy version does nothing.
 
 SUBROUTINE putnl()
 END SUBROUTINE putnl

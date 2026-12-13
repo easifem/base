@@ -75,7 +75,7 @@ PUBLIC :: UTF8_TIMES
 PUBLIC :: UTF8_NORM2
 
 CHARACTER(*), PARAMETER :: UTF8_ELLIPSIS = &
-  CHAR(226)//CHAR(128)//CHAR(166)
+                           CHAR(226)//CHAR(128)//CHAR(166)
 !! horizontal ellipsis U+2026
 CHARACTER(*), PARAMETER :: UTF8_VDOTS = CHAR(226)//CHAR(139)//CHAR(174)
 !! vertical ellipsis U+22EE
@@ -98,8 +98,8 @@ CHARACTER(*), PARAMETER :: UTF8_BR = CHAR(226)//CHAR(149)//CHAR(175)
 CHARACTER(*), PARAMETER :: UTF8_TIMES = CHAR(195)//CHAR(151)
 !! multiplication sign U+00D7
 CHARACTER(*), PARAMETER :: UTF8_NORM2 = &
-  CHAR(226)//CHAR(128)//CHAR(150)//CHAR(194)//CHAR(183)// &
-  CHAR(226)//CHAR(128)//CHAR(150)//CHAR(226)//CHAR(130)//CHAR(130)
+                           CHAR(226)//CHAR(128)//CHAR(150)//CHAR(194)//CHAR(183)// &
+                           CHAR(226)//CHAR(128)//CHAR(150)//CHAR(226)//CHAR(130)//CHAR(130)
 !! the label of the 2-norm, a double bar, a dot, a double bar and a 2
 CHARACTER(*), PARAMETER :: CAP_LEFT = CHAR(238)//CHAR(130)//CHAR(182)
 !! left half circle U+E0B6 of the Nerd Fonts
@@ -113,34 +113,40 @@ CHARACTER(*), PARAMETER :: CHIP_BG = "237"
 CHARACTER(*), PARAMETER :: CARD_ZEBRA_BG = "235"
 !! background of every second row of entries
 
-TYPE(dispcolor_style), PARAMETER :: CARD_BORDER = dispcolor_style(fg="240")
+TYPE(dispcolor_style), PARAMETER :: CARD_BORDER = &
+                                    dispcolor_style(fg="240")
 !! style of the box
 TYPE(dispcolor_style), PARAMETER :: CARD_RULE = dispcolor_style(fg="238")
 !! style of the dashed rules in the box
 TYPE(dispcolor_style), PARAMETER :: CARD_ZEBRA = &
-  dispcolor_style(fg="252", bg=CARD_ZEBRA_BG)
+                                    dispcolor_style(fg="252", &
+                                                    bg=CARD_ZEBRA_BG)
 !! style of every second row of entries
 TYPE(dispcolor_style), PARAMETER :: CARD_COLNUM = &
-  dispcolor_style(fg="244", style="BOLD_ON")
+                                    dispcolor_style(fg="244", &
+                                                    style="BOLD_ON")
 !! style of the column numbers
-TYPE(dispcolor_style), PARAMETER :: CARD_ROWNUM = dispcolor_style(fg="242")
+TYPE(dispcolor_style), PARAMETER :: CARD_ROWNUM = &
+                                    dispcolor_style(fg="242")
 !! style of the row numbers
 TYPE(dispcolor_style), PARAMETER :: NAME_ST = &
-  dispcolor_style(fg="234", bg=NAME_BG, style="BOLD_ON")
+                                    dispcolor_style(fg="234", &
+                                                    bg=NAME_BG, &
+                                                    style="BOLD_ON")
 !! style of the name in the header
 TYPE(dispcolor_style), PARAMETER :: SHAPE_ST = &
-  dispcolor_style(fg="252", bg=CHIP_BG)
+                                    dispcolor_style(fg="252", bg=CHIP_BG)
 !! style of the shape in the header
 TYPE(dispcolor_style), PARAMETER :: SEP_ST = &
-  dispcolor_style(fg="243", bg=CHIP_BG)
+                                    dispcolor_style(fg="243", bg=CHIP_BG)
 !! style of the separator in the header
 TYPE(dispcolor_style), PARAMETER :: KIND_ST = &
-  dispcolor_style(fg="176", bg=CHIP_BG)
+                                    dispcolor_style(fg="176", bg=CHIP_BG)
 !! style of the type in the header
 TYPE(dispcolor_style), PARAMETER :: NOTE_ST = dispcolor_style(fg="243")
 !! style of the note after the pill
 TYPE(dispcolor_style), PARAMETER :: LABEL_ST = &
-  dispcolor_style(fg="245", bg=CHIP_BG)
+                                    dispcolor_style(fg="245", bg=CHIP_BG)
 !! style of the label of a chip
 
 INTEGER, PARAMETER :: CARD_CHIP_PLAIN = 0
@@ -155,7 +161,7 @@ INTEGER, PARAMETER :: CARD_CHIP_BAD = 3
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                                card_shapeok
+!                                                               card_shapeok
 !----------------------------------------------------------------------------
 
 ! Returns true if `shape` is `"AUTO"`, `"ROUND"` or `"SQUARE"`
@@ -186,15 +192,15 @@ FUNCTION card_round(shape) RESULT(ans)
   !! `"AUTO"`, `"ROUND"` or `"SQUARE"`, upper case
   LOGICAL :: ans
   CHARACTER(8) :: val
-  INTEGER :: n, stat
+  INTEGER :: n, STAT
 
   SELECT CASE (TRIM(shape))
   CASE ("ROUND")
     ans = .TRUE.
   CASE ("AUTO")
     CALL GET_ENVIRONMENT_VARIABLE("EASIFEM_DISPLAY_ROUND", val, &
-                                  length=n, status=stat)
-    ans = stat .NE. 1 .AND. n .GT. 0 .AND. TRIM(val) .NE. "0"
+                                  length=n, status=STAT)
+    ans = STAT .NE. 1 .AND. n .GT. 0 .AND. TRIM(val) .NE. "0"
   CASE DEFAULT
     ans = .FALSE.
   END SELECT
@@ -254,11 +260,13 @@ FUNCTION card_header(name, shape, kind, note, round) RESULT(ans)
           dispcolor_apply(TRIM(name)//" ", NAME_ST)// &
           dispcolor_apply(" "//shape, SHAPE_ST)
   ELSE
-    ans = card_cap("L", CHIP_BG, round)//dispcolor_apply(shape, SHAPE_ST)
+    ans = card_cap("L", CHIP_BG, &
+                   round)//dispcolor_apply(shape, SHAPE_ST)
   END IF
   ans = ans//dispcolor_apply(" "//UTF8_VLINE//" ", SEP_ST)// &
         dispcolor_apply(kind, KIND_ST)//card_cap("R", CHIP_BG, round)
-  IF (LEN_TRIM(note) .GT. 0) ans = ans//"   "//dispcolor_apply(note, NOTE_ST)
+  IF (LEN_TRIM(note) .GT. 0) ans = &
+    ans//"   "//dispcolor_apply(note, NOTE_ST)
 END FUNCTION card_header
 
 !----------------------------------------------------------------------------
@@ -268,10 +276,10 @@ END FUNCTION card_header
 ! Returns a chip with a label and a value, with its escape codes.
 ! `vkind` is one of the `CARD_CHIP_*` constants.
 
-FUNCTION card_chip(label, value, vkind, round) RESULT(ans)
+FUNCTION card_chip(label, VALUE, vkind, round) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: label
   !! label, for example `"min"`
-  CHARACTER(*), INTENT(IN) :: value
+  CHARACTER(*), INTENT(IN) :: VALUE
   !! value as text
   INTEGER, INTENT(IN) :: vkind
   !! kind of the value: plain, high, good or bad
@@ -292,7 +300,7 @@ FUNCTION card_chip(label, value, vkind, round) RESULT(ans)
   END SELECT
   ans = card_cap("L", CHIP_BG, round)// &
         dispcolor_apply(label//" ", LABEL_ST)// &
-        dispcolor_apply(value, st)//card_cap("R", CHIP_BG, round)
+        dispcolor_apply(VALUE, st)//card_cap("R", CHIP_BG, round)
 END FUNCTION card_chip
 
 !----------------------------------------------------------------------------
@@ -314,7 +322,8 @@ PURE FUNCTION dispwidth(s) RESULT(ans)
   DO i = 1, LEN(s)
     c = ICHAR(s(i:i))
     IF (incode) THEN
-      incode = .NOT. ((c .GE. 64 .AND. c .LE. 126) .AND. s(i:i) .NE. "[")
+      incode = .NOT. ((c .GE. 64 .AND. c .LE. 126) .AND. &
+                      s(i:i) .NE. "[")
     ELSE IF (c .EQ. 27) THEN
       incode = .TRUE.
     ELSE IF (IAND(c, 192) .NE. 128) THEN

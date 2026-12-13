@@ -29,7 +29,6 @@
 ! `DisplayProfileTerminal`. Use `setDisplayProfile` to change it.
 
 MODULE Display_Method
-USE, INTRINSIC :: IEEE_ARITHMETIC, ONLY: IEEE_IS_NAN
 USE DISPCARDMODULE, ONLY: CARD_CHIP_BAD
 USE DISPCARDMODULE, ONLY: CARD_CHIP_GOOD
 USE DISPCARDMODULE, ONLY: CARD_CHIP_HIGH
@@ -60,6 +59,7 @@ USE GlobalData, ONLY: REAL64
 USE GlobalData, ONLY: SPC
 USE GlobalData, ONLY: stderr
 USE GlobalData, ONLY: stdout
+USE, INTRINSIC :: IEEE_ARITHMETIC, ONLY: IEEE_IS_NAN
 IMPLICIT NONE
 PRIVATE
 INTEGER(I4B), PARAMETER :: minRow = 4, minCol = 4
@@ -126,10 +126,18 @@ CHARACTER(*), PARAMETER :: dash = REPEAT("-", lineLen)
 !
 ! See also: [[Display_Method:DisplayProfilePrint]]
 
-TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfileTerminal = &
-  DISP_SETTINGS(advance="YES", matsep=",  ", matseplen=3, orient="COL", &
-                style="UNDERLINE", trim="NO", unit=stdout, &
-                color="AUTO", layout="CARD", shape="AUTO")
+TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: &
+  DisplayProfileTerminal = &
+  DISP_SETTINGS(advance="YES", &
+                matsep=",  ", &
+                matseplen=3, &
+                orient="COL", &
+                style="UNDERLINE", &
+                trim="NO", &
+                unit=stdout, &
+                color="AUTO", &
+                layout="CARD", &
+                shape="AUTO")
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-09-21
@@ -152,10 +160,18 @@ TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfileTerminal = &
 !
 ! See also: [[Display_Method:DisplayProfileTerminal]]
 
-TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfilePrint = &
-  DISP_SETTINGS(advance="YES", matsep=",  ", matseplen=3, orient="COL", &
-                style="UNDERLINE", trim="NO", unit=stdout, &
-                color="NEVER", layout="PLAIN", shape="AUTO")
+TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: &
+  DisplayProfilePrint = &
+  DISP_SETTINGS(advance="YES", &
+                matsep=",  ", &
+                matseplen=3, &
+                orient="COL", &
+                style="UNDERLINE", &
+                trim="NO", &
+                unit=stdout, &
+                color="NEVER", &
+                layout="PLAIN", &
+                shape="AUTO")
 
 ! TYPE(DISP_SETTINGS), PARAMETER :: DisplayProfileOriginal = DISP_SETTINGS()
 
@@ -485,8 +501,8 @@ SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
   !! `"SQUARE"`, `"ROUND"` (needs a Nerd Font) or `"AUTO"`
   CALL DISP_SET(DispProfile)
   CALL DISP_SET(advance=advance, digmax=digmax, matsep=matsep, &
-    & orient=orient, sep=sep, style=style, unit=unit, zeroas=zeroas, &
-    & color=color, layout=layout, shape=shape)
+    & orient = orient, sep = sep, style = style, unit = unit, zeroas = zeroas, &
+    & color = color, layout = layout, shape = shape)
   defaultSettingSet = .TRUE.
 END SUBROUTINE setDisplayProfile
 
@@ -557,7 +573,7 @@ SUBROUTINE DisplayText(msg, unitNo, advance)
   i = GetDisplayUnit(unitNo)
 
   CALL DISP(title="", x=msg, FMT='a', unit=i, style="left", &
-    & advance=advance)
+    & advance = advance)
 END SUBROUTINE DisplayText
 
 !----------------------------------------------------------------------------
@@ -855,10 +871,10 @@ SUBROUTINE Display_Logical(val, msg, unitNo, advance)
 
   IF (val) THEN
     CALL DisplayText(msg=TRIM(msg)//" TRUE", unitNo=unitNo, &
-      & advance=advance)
+      & advance = advance)
   ELSE
     CALL DisplayText(msg=TRIM(msg)//" FALSE", unitNo=unitNo, &
-      & advance=advance)
+      & advance = advance)
   END IF
 END SUBROUTINE Display_Logical
 
@@ -2708,7 +2724,8 @@ FUNCTION RealStats(x, round) RESULT(ans)
           card_chip(UTF8_NORM2, Real2Str(SQRT(SUM(x**2, MASK=ok))), &
                     CARD_CHIP_PLAIN, round)//"  "// &
           card_chip("nnz", TRIM(Int2Str(COUNT(ok .AND. &
-                    (x .NE. 0.0_REAL64))))//" / "// &
+                                              (x .NE. &
+                                               0.0_REAL64))))//" / "// &
                     TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)//"  "
   END IF
   ans = ans//card_chip("NaN", TRIM(Int2Str(nnan)), vkind, round)
@@ -3046,9 +3063,12 @@ SUBROUTINE TIMESTAMP(unitNo, values)
   INTEGER(I4B) :: m
   INTEGER(I4B) :: mm
   CHARACTER(9), PARAMETER, DIMENSION(12) :: month = (/ &
-                         'January  ', 'February ', 'March    ', 'April    ', &
-                         'May      ', 'June     ', 'July     ', 'August   ', &
-                          'September', 'October  ', 'November ', 'December '/)
+                                            'January  ', 'February ', &
+                                            'March    ', 'April    ', &
+                                            'May      ', 'June     ', &
+                                            'July     ', 'August   ', &
+                                            'September', 'October  ', &
+                                            'November ', 'December '/)
   INTEGER(I4B) :: n
   INTEGER(I4B) :: s
   INTEGER(I4B) :: vals(8)
@@ -3072,10 +3092,10 @@ SUBROUTINE TIMESTAMP(unitNo, values)
   mm = vals(8)
 
   ! Hours 0 to 11 are AM, 12 to 23 are PM
-  ampm = MERGE('AM', 'PM', h < 12)
-  IF (n == 0 .AND. s == 0) THEN
-    IF (h == 0) ampm = 'Midnight'
-    IF (h == 12) ampm = 'Noon'
+  ampm = MERGE('AM', 'PM', H .LT. 12)
+  IF (N .EQ. 0 .AND. S .EQ. 0) THEN
+    IF (H .EQ. 0) ampm = 'Midnight'
+    IF (H .EQ. 12) ampm = 'Noon'
   END IF
   ! Hours 0 and 12 show 12, hour 13 shows 1
   h = MOD(h + 11, 12) + 1

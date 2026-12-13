@@ -30,21 +30,21 @@
 !   copy of these procedures (for quad precision).
 
 MODULE DISPMODULE
-USE GlobalData, ONLY: REAL64, REAL32, I4B, LGT
+USE DISP_CHARMOD
+USE DISP_I1MOD
+USE DISP_I2MOD
+USE DISP_I4MOD
+USE DISP_I8MOD
+USE DISP_L1MOD
+USE DISP_R16MOD
+USE DISP_R4MOD
+USE DISP_R8MOD
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_ELLIPSIS
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_RULE
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_STYLE
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_TITLE
 USE DISPMODULE_UTIL
-USE DISP_I8MOD
-USE DISP_I4MOD
-USE DISP_I2MOD
-USE DISP_I1MOD
-USE DISP_R16MOD
-USE DISP_R8MOD
-USE DISP_R4MOD
-USE DISP_L1MOD
-USE DISP_CHARMOD
+USE GlobalData, ONLY: I4B, LGT, REAL32, REAL64
 IMPLICIT NONE
 PRIVATE
 PUBLIC DISP
@@ -114,13 +114,17 @@ INTEGER, PARAMETER :: dlog = LGT !kind(.false.)
 CONTAINS
 
 !----------------------------------------------------------------------------
-!
+!                                                                   disp_set
 !----------------------------------------------------------------------------
+
+! Changes the display settings given as arguments.
+! Absent arguments keep their value.
+! Illegal values are reported and replaced by a default.
 
 SUBROUTINE disp_set(advance, digmax, matsep, orient, sep, style, unit, &
                     zeroas, color, layout, shape)
-  ! Change display settings according to individual parameters
-  character(*), optional, intent(in) :: advance, sep, matsep, orient, style, zeroas
+  CHARACTER(*), OPTIONAL, INTENT(in) :: advance, sep, matsep, orient, &
+                                        style, zeroas
   INTEGER, OPTIONAL, INTENT(in) :: digmax, unit
   CHARACTER(*), OPTIONAL, INTENT(in) :: color
   CHARACTER(*), OPTIONAL, INTENT(in) :: layout, shape
@@ -142,20 +146,24 @@ SUBROUTINE disp_set(advance, digmax, matsep, orient, sep, style, unit, &
 END SUBROUTINE disp_set
 
 !----------------------------------------------------------------------------
-!
+!                                                           disp_set_factory
 !----------------------------------------------------------------------------
 
+! Sets the display settings back to the factory settings.
+
 SUBROUTINE disp_set_factory()
-  ! Change display settings to the original default
   DEFSET = FACTORY_SETTINGS
 END SUBROUTINE disp_set_factory
 
 !----------------------------------------------------------------------------
-!
+!                                                    avoid_compiler_warnings
 !----------------------------------------------------------------------------
 
+! Does nothing useful.
+! It uses some pointer types so that compilers do not warn that
+! they are unused.
+
 SUBROUTINE avoid_compiler_warnings
-  ! Routine that exists only to avoid compiler warnings (due to compiler bugs)
   TYPE(boxlist), POINTER :: boxl_dummy1 => NULL(), boxl_dummy2 => NULL()
   TYPE(boxnode), POINTER :: boxn_dummy1 => NULL(), boxn_dummy2 => NULL()
   TYPE(tostring_settings), POINTER :: ts1 => NULL(), ts2 => NULL()
@@ -168,8 +176,12 @@ SUBROUTINE avoid_compiler_warnings
 END SUBROUTINE avoid_compiler_warnings
 
 !----------------------------------------------------------------------------
-!
+!                                                               tostring_set
 !----------------------------------------------------------------------------
+
+! Changes the settings of `tostring` given as arguments.
+! Absent arguments keep their value.
+! Illegal values are reported and replaced by the factory value.
 
 SUBROUTINE tostring_set(sep, rfmt, ifmt, trimb, trimz)
   CHARACTER(*), OPTIONAL, INTENT(in) :: sep, rfmt, ifmt, trimb, trimz
@@ -183,8 +195,10 @@ SUBROUTINE tostring_set(sep, rfmt, ifmt, trimb, trimz)
 END SUBROUTINE tostring_set
 
 !----------------------------------------------------------------------------
-!
+!                                                       tostring_set_factory
 !----------------------------------------------------------------------------
+
+! Sets the settings of `tostring` back to the factory settings.
 
 SUBROUTINE tostring_set_factory()
   LOGICAL dummy
@@ -194,22 +208,26 @@ SUBROUTINE tostring_set_factory()
 END SUBROUTINE tostring_set_factory
 
 !----------------------------------------------------------------------------
-!
+!                                                                disp_set_ds
 !----------------------------------------------------------------------------
 
+! Sets the display settings to `settings`, as returned by
+! `disp_get`.
+! Illegal values are reported and replaced by a default.
+
 SUBROUTINE disp_set_ds(settings)
-  ! Change display settings according to the structure "settings"
   TYPE(disp_settings), INTENT(in) :: settings
   DEFSET = settings
   CALL check_settings
 END SUBROUTINE disp_set_ds
 
 !----------------------------------------------------------------------------
-!
+!                                                                   disp_get
 !----------------------------------------------------------------------------
 
+! Returns the current display settings.
+
 FUNCTION disp_get() RESULT(defs)
-  ! Return current display settings
   TYPE(disp_settings) :: defs
   defs = DEFSET
 END FUNCTION disp_get
