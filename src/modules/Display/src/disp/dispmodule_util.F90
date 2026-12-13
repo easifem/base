@@ -17,6 +17,12 @@ MODULE DISPMODULE_UTIL
 ! declared public below are not exported to the user. The private statements in dispmodule and
 ! the add-on modules prevent that from happening.
 
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_RULE
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_TITLE
+USE DISPCOLORMODULE, ONLY: dispcolor_apply
+USE DISPCOLORMODULE, ONLY: dispcolor_enabled
+USE DISPCOLORMODULE, ONLY: dispcolor_modeok
+USE DISPCOLORMODULE, ONLY: dispcolor_style
 USE putstrmodule
 IMPLICIT NONE
 
@@ -27,6 +33,7 @@ PUBLIC :: disp_settings, defset, factory_settings, tosset0, tosfac, errormsg, to
 PUBLIC :: nnblk, upper, readfmt, replace_w, trim_real, get_SE, preparebox, copytobox, boxlist, boxnode
 PUBLIC :: copyseptobox, finishbox, tostring_get_complex, disp_errmsg, tostring_get, find_editdesc_real
 PUBLIC :: check_settings, tostring_check_settings, replace_zeronaninf, settings, trim_s_real
+PUBLIC :: disp_style_next
 
 ! *********************************** GENERAL DECLARATIONS ********************************************
 TYPE disp_settings
@@ -44,6 +51,8 @@ TYPE disp_settings
   INTEGER :: seplen = 2
   INTEGER :: unit = DEFAULT_UNIT
   INTEGER :: zaslen = 0
+  CHARACTER(6) :: color = 'NEVER'
+  !! ANSI colors: 'AUTO', 'ALWAYS' or 'NEVER'
 END TYPE disp_settings
 
 TYPE tostring_settings
@@ -81,9 +90,17 @@ TYPE(tostring_settings) :: tosfac
 CHARACTER(*), PARAMETER :: errormsg = 'Illegal format'
 
 ! ********************* BOX-PACKAGE DECLARATIONS (SEE EXPLANATION ABOUT BOX-PACKAGE BELOW) *****************
+TYPE boxspan
+  ! Columns c1 to c2 of row `row` of a box are written in style `st`
+  INTEGER :: row = 0, c1 = 0, c2 = 0
+  TYPE(dispcolor_style) :: st
+END TYPE boxspan
+!
 TYPE boxnode
   ! A box is the character representation of a printed item
   CHARACTER, POINTER :: box(:, :)
+  ! Colored parts of the box, written by dispboxlist
+  TYPE(boxspan), ALLOCATABLE :: spans(:)
   TYPE(boxnode), POINTER :: nextbox => NULL()
 END TYPE boxnode
 !
@@ -96,6 +113,10 @@ TYPE boxlist
 END TYPE boxlist
 !
 TYPE(boxlist), POINTER :: firstboxlist => NULL()
+
+! Style of the whole next box, set by disp_style_next
+TYPE(dispcolor_style) :: nextboxstyle
+LOGICAL :: nextboxstyled = .FALSE.
 !$OMP THREADPRIVATE(firstboxlist)
 ! Each thread has its own box lists, so threads do not share them
 ! ************************ END OF BOX-PACKAGE DECLARATIONS ******************************
@@ -108,7 +129,7 @@ SUBROUTINE check_settings()
   CHARACTER(9) :: tsty
   CHARACTER tch
   LOGICAL number, ok, dmxerr, orierr, styerr, adverr
-  LOGICAL :: trmerr
+  LOGICAL :: trmerr, colerr
   CHARACTER(6), PARAMETER :: ADVOK(3) = (/'NO    ', 'YES   ', 'DOUBLE'/)
   CHARACTER(4), PARAMETER :: TRMOK(3) = ['YES ', 'NO  ', 'AUTO']
   TYPE(disp_settings) ds
@@ -119,6 +140,7 @@ SUBROUTINE check_settings()
   orierr = ALL(ds%orient /= (/'ROW', 'COL'/))
   adverr = ALL(ds%advance /= ADVOK)
   trmerr = ALL(upper(ds%trim) /= TRMOK)
+  colerr = .NOT. dispcolor_modeok(upper(ds%color))
   IF (dmxerr) DEFSET%digmax = 6
   IF (orierr) DEFSET%orient = 'COL'
   IF (styerr) DEFSET%style = 'LEFT'
@@ -127,6 +149,10 @@ SUBROUTINE check_settings()
   IF (.NOT. trmerr) DEFSET%trim = upper(ds%trim)
   IF (trmerr) CALL disp_errmsg('DISP_SET: error, illegal trim: ' &
                                //TRIM(ds%trim)//', set to "AUTO"')
+  IF (colerr) DEFSET%color = 'NEVER'
+  IF (.NOT. colerr) DEFSET%color = upper(ds%color)
+  IF (colerr) CALL disp_errmsg('DISP_SET: error, illegal color: ' &
+                               //TRIM(ds%color)//', set to "NEVER"')
   !
     if (dmxerr) call disp_errmsg('DISP_SET: error, illegal digmax (must be 1-89), set to 6')
     if (orierr) call disp_errmsg('DISP_SET: error, illegal orient: ' // trim(ds%orient) // ', set to "COL"')
@@ -310,6 +336,27 @@ SUBROUTINE finishbox(title, SE, boxp)
       boxp(:, 2) = SE%tch
     END IF
   END IF
+  IF (dispcolor_enabled(DEFSET%color, SE%lun)) THEN
+    IF (nextboxstyled) THEN
+      DO i = 1, SIZE(boxp, 2)
+        CALL addspan(SE%lun, i, 1, w, nextboxstyle)
+      END DO
+    ELSE IF (wt > 0) THEN
+      IF (upper(SE%tsty) == 'LEFT') THEN
+        CALL addspan(SE%lun, lin1, 1, wt, DISPCOLOR_TITLE)
+      ELSE IF (upper(SE%tsty) == 'PAD') THEN
+        CALL addspan(SE%lun, 1, 1, wpadleft, DISPCOLOR_RULE)
+        CALL addspan(SE%lun, 1, wpadleft + 1, wpadleft + wt, &
+                     DISPCOLOR_TITLE)
+        CALL addspan(SE%lun, 1, w - wpadright + 1, w, DISPCOLOR_RULE)
+      ELSE
+        CALL addspan(SE%lun, 1, wpadleft + 1, wpadleft + wt, &
+                     DISPCOLOR_TITLE)
+        CALL addspan(SE%lun, 2, 1, w, DISPCOLOR_RULE)
+      END IF
+    END IF
+  END IF
+  nextboxstyled = .FALSE.
   IF (SE%adv >= 1) CALL dispboxlist(SE%lun, DEFSET%matsep(1:DEFSET%matseplen))
   IF (SE%adv >= 2) CALL dispnewline(SE%lun)
 END SUBROUTINE finishbox
@@ -885,6 +932,56 @@ FUNCTION tostr(a) RESULT(s)
   END DO
 END FUNCTION tostr
 
+SUBROUTINE disp_style_next(st)
+  ! The next box that finishbox completes is written in style st,
+  ! if colors are on for its unit. Its title gets no other style.
+  TYPE(dispcolor_style), INTENT(in) :: st
+  nextboxstyle = st
+  nextboxstyled = .TRUE.
+END SUBROUTINE disp_style_next
+
+SUBROUTINE addspan(unit, row, c1, c2, st)
+  ! Add a colored span to the last box created on unit
+  INTEGER, INTENT(in) :: unit, row, c1, c2
+  TYPE(dispcolor_style), INTENT(in) :: st
+  TYPE(boxlist), POINTER :: blp
+  TYPE(boxnode), POINTER :: p
+  IF (c1 > c2) RETURN
+  blp => getboxlist(unit)
+  p => blp%lastbox
+  IF (.NOT. ASSOCIATED(p)) RETURN
+  IF (ALLOCATED(p%spans)) THEN
+    p%spans = [p%spans, boxspan(row, c1, c2, st)]
+  ELSE
+    p%spans = [boxspan(row, c1, c2, st)]
+  END IF
+END SUBROUTINE addspan
+
+FUNCTION boxline(p, k) RESULT(s)
+  ! Row k of box p, with the escape codes of its spans.
+  ! The spans of a row are added from left to right.
+  TYPE(boxnode), INTENT(in) :: p
+  INTEGER, INTENT(in) :: k
+  CHARACTER(:), ALLOCATABLE :: s
+  CHARACTER(SIZE(p%box, 1)) :: plain
+  INTEGER :: i, pos, c1, c2
+  plain = tostr(p%box(:, k))
+  s = ''
+  pos = 1
+  IF (ALLOCATED(p%spans)) THEN
+    DO i = 1, SIZE(p%spans)
+      IF (p%spans(i)%row /= k) CYCLE
+      c1 = MAX(p%spans(i)%c1, pos)
+      c2 = MIN(p%spans(i)%c2, LEN(plain))
+      IF (c1 > c2) CYCLE
+      s = s//plain(pos:c1 - 1)// &
+          dispcolor_apply(plain(c1:c2), p%spans(i)%st)
+      pos = c2 + 1
+    END DO
+  END IF
+  s = s//plain(pos:)
+END FUNCTION boxline
+
 SUBROUTINE dispboxlist(unit, sep)
   ! Display the list of boxes associated with unit
   INTEGER, INTENT(in) :: unit
@@ -911,11 +1008,11 @@ SUBROUTINE dispboxlist(unit, sep)
         CASE (-1)
           CONTINUE
         CASE (-2)
-          CALL putstr(sep(1:ns)//tostr(p%box(:, k)))
+          CALL putstr(sep(1:ns)//boxline(p, k))
         CASE (-3)
-          WRITE (*, '(2A)', advance='no') sep(1:ns), tostr(p%box(:, k))
+          WRITE (*, '(2A)', advance='no') sep(1:ns), boxline(p, k)
         CASE default
-          WRITE (unit, '(2A)', advance='no') sep(1:ns), tostr(p%box(:, k))
+          WRITE (unit, '(2A)', advance='no') sep(1:ns), boxline(p, k)
         END SELECT
       ELSE
         SELECT CASE (unit)

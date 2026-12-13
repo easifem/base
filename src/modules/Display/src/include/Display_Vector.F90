@@ -41,16 +41,16 @@ IF (full_ .OR. abool) THEN
 
 ELSE
   IF (orient_ .EQ. "row") THEN
-    CALL Disp(title=msg, unit=I, advance="YES")
+    CALL DisplayTitle(msg, I)
     CALL Disp(title="", x=val(1:minRow), unit=I, orient=orient_, advance="NO")
-    CALL Display("...", unitNo=I, advance=.FALSE.)
+    CALL DisplayEllipsis("...", I, "NO")
     CALL Disp(title="", x=val(ss - minRow + 1:ss), unit=I, orient=orient_, &
               advance=advance)
   ELSE
-    CALL Disp(title=msg, unit=I, advance="YES")
+    CALL DisplayTitle(msg, I)
     CALL Disp(title="", x=val(1:minRow), unit=I, orient=orient_, &
               advance="YES")
-    CALL Display("."//CHAR_LF//"."//CHAR_LF//".", unitNo=I, advance=.TRUE.)
+    CALL DisplayEllipsis("."//CHAR_LF//"."//CHAR_LF//".", I, "YES")
     CALL Disp(title="", x=val(ss - minRow + 1:ss), unit=I, orient=orient_, &
               advance=advance)
   END IF

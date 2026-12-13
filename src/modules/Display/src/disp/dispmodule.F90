@@ -31,6 +31,10 @@
 
 MODULE DISPMODULE
 USE GlobalData, ONLY: REAL64, REAL32, I4B, LGT
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_ELLIPSIS
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_RULE
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_STYLE
+USE DISPCOLORMODULE, ONLY: DISPCOLOR_TITLE
 USE DISPMODULE_UTIL
 USE DISP_I8MOD
 USE DISP_I4MOD
@@ -57,6 +61,12 @@ PUBLIC TOSTRING_SET
   !! Change settings for tostring
 PUBLIC TOSTRING_SET_FACTORY
   !! Restore original default settings for tostring
+PUBLIC DISP_STYLE_NEXT
+  !! Writes the next item in a given color style
+PUBLIC DISPCOLOR_STYLE
+  !! Derived type with a color style
+PUBLIC DISPCOLOR_TITLE, DISPCOLOR_RULE, DISPCOLOR_ELLIPSIS
+  !! Color styles of titles, title rules and hidden entries
 PUBLIC DISP_SETTINGS
   !! Derived type with settings
 PUBLIC ASTERISK_UNIT
@@ -65,6 +75,10 @@ PUBLIC PUTSTR_UNIT
   !! Constant to specify the use of subroutines putstr and putnl to display
 PUBLIC NULL_UNIT
   !! Constant to specify discarding of all displayed output
+
+INTERFACE DISP_STYLE_NEXT
+  MODULE PROCEDURE disp_style_next
+END INTERFACE
 
 INTERFACE DISP_SET
   MODULE PROCEDURE disp_set, disp_set_ds
@@ -91,10 +105,12 @@ CONTAINS
 !
 !----------------------------------------------------------------------------
 
-SUBROUTINE disp_set(advance, digmax, matsep, orient, sep, style, unit, zeroas)
+SUBROUTINE disp_set(advance, digmax, matsep, orient, sep, style, unit, &
+                    zeroas, color)
   ! Change display settings according to individual parameters
   character(*), optional, intent(in) :: advance, sep, matsep, orient, style, zeroas
   INTEGER, OPTIONAL, INTENT(in) :: digmax, unit
+  CHARACTER(*), OPTIONAL, INTENT(in) :: color
   IF (PRESENT(advance)) DEFSET%advance = upper(advance)
   IF (PRESENT(sep)) DEFSET%sep = sep
   IF (PRESENT(sep)) DEFSET%seplen = MIN(9, LEN(sep))
@@ -106,6 +122,7 @@ SUBROUTINE disp_set(advance, digmax, matsep, orient, sep, style, unit, zeroas)
   IF (PRESENT(style)) DEFSET%style = style
   IF (PRESENT(digmax)) DEFSET%digmax = digmax
   IF (PRESENT(unit)) DEFSET%unit = unit
+  IF (PRESENT(color)) DEFSET%color = upper(color)
   CALL check_settings
 END SUBROUTINE disp_set
 

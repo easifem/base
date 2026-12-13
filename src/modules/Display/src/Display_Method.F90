@@ -30,6 +30,9 @@
 
 MODULE Display_Method
 USE DISPMODULE, ONLY: DISP
+USE DISPMODULE, ONLY: DISP_STYLE_NEXT
+USE DISPMODULE, ONLY: DISPCOLOR_ELLIPSIS
+USE DISPMODULE, ONLY: DISPCOLOR_TITLE
 USE DISPMODULE, ONLY: DISP_GET
 USE DISPMODULE, ONLY: DISP_SET
 USE DISPMODULE, ONLY: DISP_SETTINGS
@@ -75,7 +78,10 @@ CHARACTER(*), PARAMETER :: dash = REPEAT("-", lineLen)
 ! - Strings are not trimmed.
 ! - Zeros show as numbers.
 ! - The output unit is `stdout`.
+! - Colors are `"AUTO"`: titles and hidden entries are colored
+!   when `stdout` is a terminal.
 !
+! Set the environment variable `NO_COLOR` to switch colors off.
 ! Use the argument `zeroas` of `setDisplayProfile` to show zeros
 ! as another string.
 !
@@ -91,15 +97,19 @@ CHARACTER(*), PARAMETER :: dash = REPEAT("-", lineLen)
 
 TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfileTerminal = &
   DISP_SETTINGS(advance="YES", matsep=",  ", matseplen=3, orient="COL", &
-                style="UNDERLINE", trim="NO", unit=stdout)
+                style="UNDERLINE", trim="NO", unit=stdout, &
+                color="AUTO")
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-09-21
 ! summary: Display profile for printed output
 !
 ! This constant has the same settings as
-! [[Display_Method:DisplayProfileTerminal]].
-! Both profiles give the same output.
+! [[Display_Method:DisplayProfileTerminal]], without colors.
+! Its color setting is `"NEVER"`.
+!
+! Changes:
+!   - 2026-12-13: color setting `"NEVER"` added
 !
 ! Pass it to `setDisplayProfile` to use these settings.
 !
@@ -112,7 +122,8 @@ TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfileTerminal = &
 
 TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: DisplayProfilePrint = &
   DISP_SETTINGS(advance="YES", matsep=",  ", matseplen=3, orient="COL", &
-                style="UNDERLINE", trim="NO", unit=stdout)
+                style="UNDERLINE", trim="NO", unit=stdout, &
+                color="NEVER")
 
 ! TYPE(DISP_SETTINGS), PARAMETER :: DisplayProfileOriginal = DISP_SETTINGS()
 
@@ -328,17 +339,29 @@ END FUNCTION GetDisplayOrient
 ! call of `Display` loads `DisplayProfileTerminal`.
 ! @endnote
 !
+! @note
+! `color` sets ANSI colors for titles and hidden entries.
+! `"AUTO"` colors only `stdout` and `stderr`, and only on a terminal.
+! In `"AUTO"`, a non-empty `NO_COLOR` switches colors off.
+! A non-empty `FORCE_COLOR` other than `0` switches them on.
+! Colors never change the width or the alignment of the output.
+! @endnote
+!
+! Changes:
+!   - 2026-12-13: argument `color` added
+!
 ! Examples
 !
 ! - [test 1](|base|Display/examples/setDisplayProfile_test_1.F90)
 ! - [test 2](|base|Display/examples/setDisplayProfile_test_2.F90)
 ! - [test 4](|base|Display/examples/setDisplayProfile_test_4.F90)
 ! - [test 5](|base|Display/examples/setDisplayProfile_test_5.F90)
+! - [test 6](|base|Display/examples/setDisplayProfile_test_6.F90)
 !
 ! See also: [[Display]]
 
 SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
-  & matsep, orient, sep, style, unit, zeroas)
+  & matsep, orient, sep, style, unit, zeroas, color)
   TYPE(DISP_SETTINGS), INTENT(IN) :: DispProfile
   !! display settings to load first,
   !! for example `DisplayProfileTerminal` or `DisplayProfilePrint`
@@ -365,9 +388,12 @@ SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
   !! absent
   CHARACTER(*), OPTIONAL, INTENT(IN) :: zeroas
   !! string displayed instead of zeros
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: color
+  !! ANSI colors: `"AUTO"`, `"ALWAYS"` or `"NEVER"`, in any case
   CALL DISP_SET(DispProfile)
   CALL DISP_SET(advance=advance, digmax=digmax, matsep=matsep, &
-    & orient=orient, sep=sep, style=style, unit=unit, zeroas=zeroas)
+    & orient=orient, sep=sep, style=style, unit=unit, zeroas=zeroas, &
+    & color=color)
   defaultSettingSet = .TRUE.
 END SUBROUTINE setDisplayProfile
 
@@ -440,6 +466,43 @@ SUBROUTINE DisplayText(msg, unitNo, advance)
   CALL DISP(title="", x=msg, FMT='a', unit=i, style="left", &
     & advance=advance)
 END SUBROUTINE DisplayText
+
+!----------------------------------------------------------------------------
+!                                                               DisplayTitle
+!----------------------------------------------------------------------------
+
+! Writes `msg` alone on a line, in the color style of titles.
+! The routines of vectors and matrices use it when they hide entries.
+
+SUBROUTINE DisplayTitle(msg, unitNo)
+  CHARACTER(*), INTENT(IN) :: msg
+  !! title to display
+  INTEGER(I4B), INTENT(IN) :: unitNo
+  !! unit number of the output
+  CALL DISP_STYLE_NEXT(DISPCOLOR_TITLE)
+  CALL DISP(title="", x=msg, FMT='a', unit=unitNo, style="left", &
+            advance="YES")
+END SUBROUTINE DisplayTitle
+
+!----------------------------------------------------------------------------
+!                                                           DisplayEllipsis
+!----------------------------------------------------------------------------
+
+! Writes `msg` in the color style of hidden entries.
+! `msg` is `"..."` or three dots on three lines.
+! `advance` goes to `DISP` as it is.
+
+SUBROUTINE DisplayEllipsis(msg, unitNo, advance)
+  CHARACTER(*), INTENT(IN) :: msg
+  !! dots to display
+  INTEGER(I4B), INTENT(IN) :: unitNo
+  !! unit number of the output
+  CHARACTER(*), INTENT(IN) :: advance
+  !! `"YES"` or `"NO"`
+  CALL DISP_STYLE_NEXT(DISPCOLOR_ELLIPSIS)
+  CALL DISP(title="", x=msg, FMT='a', unit=unitNo, style="left", &
+            advance=advance)
+END SUBROUTINE DisplayEllipsis
 
 !----------------------------------------------------------------------------
 !                                                                    Display
