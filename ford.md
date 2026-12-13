@@ -88,4 +88,6 @@ docmark_alt: *
 docmark: !
 fpp_extensions: F90
 preprocesses: true
+alias: classes = https://github.com/easifem/classes/blob/main/src/modules/
+       base = https://github.com/easifem/base/blob/main/src/modules/
 ---

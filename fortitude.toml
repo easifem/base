@@ -10,7 +10,8 @@ ignore = [
   "magic-number-in-array-size",
   "mixed-scalar-array-declaration",
   "incorrect-keyword-case",
+  "too-many-arguments",
 ]
 file-extensions = ["f90", "F90"]
 line-length = 78
-fix = true
+fix = false
