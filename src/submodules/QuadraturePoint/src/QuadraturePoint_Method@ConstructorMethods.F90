@@ -45,6 +45,9 @@ USE TetrahedronInterpolationUtility, ONLY: QuadraturePoint_Tetrahedron_, &
 USE HexahedronInterpolationUtility, ONLY: QuadraturePoint_Hexahedron_, &
                                           QuadratureNumber_Hexahedron
 
+USE PrismInterpolationUtility, ONLY: QuadraturePoint_Prism_, &
+                                     QuadratureNumber_Prism
+
 USE BaseType, ONLY: elem => TypeElemNameOpt
 
 USE StringUtility, ONLY: UpperCase
@@ -425,7 +428,20 @@ CASE (elem%hexahedron)
                                    nrow=nrow, &
                                    ncol=ncol)
 
-! CASE (Prism)
+CASE (elem%prism)
+
+  ! p and type 1 belong to the triangle, r and type 3 to the z direction
+  ncol = QuadratureNumber_Prism(orderxy=p, orderz=r, &
+                                quadType1=quadratureType1, &
+                                quadType2=quadratureType3)
+  CALL Reallocate(obj%points, nrow, ncol)
+  CALL QuadraturePoint_Prism_(orderxy=p, orderz=r, &
+                              quadType1=quadratureType1, &
+                              quadType2=quadratureType3, &
+                              refPrism=domainName, xij=xij, &
+                              alpha=alpha3, beta=beta3, lambda=lambda3, &
+                              ans=obj%points, nrow=nrow, ncol=ncol)
+
 ! CASE (Pyramid)
 
 CASE DEFAULT
@@ -545,7 +561,24 @@ CASE (elem%hexahedron)
                                    nrow=nrow, &
                                    ncol=ncol)
 
-! CASE (Prism)
+CASE (elem%prism)
+
+  ! nipsx and type 1 belong to the triangle, nipsz and type 3 to z
+  ncol = nipsx(1) * nipsz(1)
+  CALL Reallocate(obj%points, nrow, ncol)
+  CALL QuadraturePoint_Prism_(nipsxy=nipsx, nipsz=nipsz, &
+                              quadType1=quadratureType1, &
+                              quadType2=quadratureType3, &
+                              refPrism=domainName, xij=xij, &
+                              alpha=alpha3, beta=beta3, lambda=lambda3, &
+                              ans=obj%points, nrow=nrow, ncol=ncol)
+
+  ! The triangle has no rule with nipsx points
+  IF (ncol .EQ. 0) THEN
+    CALL quad_Deallocate(obj)
+    RETURN
+  END IF
+
 ! CASE (Pyramid)
 
 CASE DEFAULT

@@ -30,6 +30,7 @@ USE TriangleInterpolationUtility, ONLY: QuadratureNumber_Triangle
 USE QuadrangleInterpolationUtility, ONLY: QuadratureNumber_Quadrangle
 USE TetrahedronInterpolationUtility, ONLY: QuadratureNumber_Tetrahedron
 USE HexahedronInterpolationUtility, ONLY: QuadratureNumber_Hexahedron
+USE PrismInterpolationUtility, ONLY: QuadratureNumber_Prism
 USE ReferenceElement_Method, ONLY: ElementTopology
 
 IMPLICIT NONE
@@ -83,7 +84,11 @@ CASE (TypeElemNameOpt%hexahedron)
                                            quadType3=quadratureType3)
   ans = PRODUCT(myint)
 
-! CASE (Prism)
+CASE (TypeElemNameOpt%prism)
+  ans = QuadratureNumber_Prism(orderxy=p, orderz=r, &
+                               quadType1=quadratureType1, &
+                               quadType2=quadratureType3)
+
 ! CASE (Pyramid)
 
 CASE DEFAULT

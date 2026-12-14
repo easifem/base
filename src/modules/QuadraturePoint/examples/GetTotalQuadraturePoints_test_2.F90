@@ -1,6 +1,6 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-11
-! summary: Testing GetTotalQuadraturePoints of unsupported elements
+! summary: Testing GetTotalQuadraturePoints of prism and pyramid
 
 PROGRAM main
 USE BaseType, ONLY: qp => TypeQuadratureOpt
@@ -15,8 +15,10 @@ IMPLICIT NONE
 ! Test 1: a supported element
 CALL OK(GetCount(Hexahedron8) .EQ. 8_I4B, "hexahedron has 8 points")
 
-! Test 2: prism and pyramid have no rule yet
-CALL OK(GetCount(Prism6) .EQ. 0_I4B, "prism gives 0")
+! Test 2: 3 triangle points times 2 points in z
+CALL OK(GetCount(Prism6) .EQ. 6_I4B, "prism has 6 points")
+
+! Test 3: pyramid has no rule yet
 CALL OK(GetCount(Pyramid5) .EQ. 0_I4B, "pyramid gives 0")
 
 CONTAINS
