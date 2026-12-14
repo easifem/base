@@ -5,6 +5,7 @@
 PROGRAM main
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
+USE BaseType, ONLY: QualityMeasure
 USE BaseType, ONLY: ReferenceQuadrangle_
 USE ReferenceQuadrangle_Method, ONLY: Quadrangle_Quality
 USE ReferenceQuadrangle_Method, ONLY: Quality_Quadrangle
@@ -18,7 +19,8 @@ REAL(DFP) :: y,q
 ref = ReferenceQuadrangle(nsd=2_I4B,domainName="UNIT")
 y = Measure_Simplex_Quadrangle(ref,ref%xij)
 CALL OK(ABS(y-(1.0_DFP)) < 1.0E-11_DFP, "Reference measure")
-q = Quadrangle_Quality(ref,ref%xij,measure=1_I4B)
-CALL OK(q == 0.0_DFP .AND. Quality_Quadrangle(ref,ref%xij,1_I4B) == q, &
-  "Quality aliases currently return a placeholder zero")
+q = Quadrangle_Quality(ref,ref%xij,measure=QualityMeasure%area)
+CALL OK(ABS(q-y) < 1.0E-11_DFP .AND. &
+  ABS(Quality_Quadrangle(ref,ref%xij,QualityMeasure%area)-q) < 1.0E-11_DFP, &
+  "Area quality equals the measure, aliases agree")
 END PROGRAM main
