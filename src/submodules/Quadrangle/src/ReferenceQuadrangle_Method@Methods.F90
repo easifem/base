@@ -23,11 +23,13 @@ SUBMODULE(ReferenceQuadrangle_Method) Methods
 USE AppendUtility, ONLY: OPERATOR(.append.)
 USE ApproxUtility, ONLY: OPERATOR(.approxeq.)
 USE ArangeUtility, ONLY: Arange
+USE BaseType, ONLY: QualityMeasure
 USE BaseType, ONLY: TypeElemNameOpt
 USE BaseType, ONLY: TypeQuadrangleNameOpt
 USE BaseType, ONLY: TypeInterpolationOpt
 USE Display_Method, ONLY: ToString
 USE GlobalData, ONLY: INT8
+USE GlobalData, ONLY: Pi
 USE InputUtility, ONLY: Input
 USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
 USE MiscUtility, ONLY: Int2Str
@@ -466,11 +468,92 @@ END IF
 END PROCEDURE Measure_Simplex_Quadrangle
 
 !----------------------------------------------------------------------------
-!
+!                                                         Quadrangle_Quality
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Quadrangle_Quality
+INTEGER(I4B) :: nsd, k, kn, kp
+REAL(DFP) :: x(3, 4), a(3), b(3), n(3), la, lb, nn, areal
+REAL(DFP) :: elen(4), sj(4), ang(4)
+
 ans = 0.0_DFP
+
+nsd = MIN(refelem%nsd, 3_I4B)
+x = 0.0_DFP
+x(1:nsd, 1:4) = xij(1:nsd, 1:4)
+
+! Normal of the quadrangle: +z in 2D, the cross product of the
+! diagonals in 3D
+n = [0.0_DFP, 0.0_DFP, 1.0_DFP]
+IF (nsd .EQ. 3) THEN
+  a = Cross(x(:, 3) - x(:, 1), x(:, 4) - x(:, 2))
+  nn = NORM2(a)
+  IF (nn .GT. 0.0_DFP) n = a / nn
+END IF
+
+! At vertex k: a goes to the next vertex and b to the previous one
+DO k = 1, 4
+  kn = MOD(k, 4) + 1
+  kp = MOD(k + 2, 4) + 1
+  a = x(:, kn) - x(:, k)
+  b = x(:, kp) - x(:, k)
+  la = NORM2(a)
+  lb = NORM2(b)
+  elen(k) = la
+  IF (la * lb .GT. 0.0_DFP) THEN
+    sj(k) = DOT_PRODUCT(Cross(a, b), n) / (la * lb)
+    ang(k) = ACOS(MAX(-1.0_DFP, MIN(1.0_DFP, &
+                                    DOT_PRODUCT(a, b) / (la * lb))))
+    IF (sj(k) .LT. 0.0_DFP) ang(k) = 2.0_DFP * Pi - ang(k)
+  ELSE
+    sj(k) = 0.0_DFP
+    ang(k) = 0.0_DFP
+  END IF
+END DO
+
+SELECT CASE (measure)
+CASE (QualityMeasure%area)
+  ans = Measure_Simplex_Quadrangle(refelem, xij)
+
+CASE (QualityMeasure%maxAngle)
+  ans = MAXVAL(ang)
+
+CASE (QualityMeasure%minAngle)
+  ans = MINVAL(ang)
+
+CASE (QualityMeasure%AngleRatio)
+  ans = 2.0_DFP * MINVAL(ang) / Pi
+
+CASE (QualityMeasure%EdgeRatio)
+  IF (MAXVAL(elen) .GT. 0.0_DFP) ans = MINVAL(elen) / MAXVAL(elen)
+
+CASE (QualityMeasure%AspectRatio)
+  areal = ABS(Measure_Simplex_Quadrangle(refelem, xij))
+  IF (areal .GT. 0.0_DFP) THEN
+    ans = MAXVAL(elen) * SUM(elen) / (4.0_DFP * areal)
+  ELSE
+    ans = HUGE(ans)
+  END IF
+
+CASE (QualityMeasure%ScaledJacobian)
+  ans = MINVAL(sj)
+
+CASE DEFAULT
+  ! RadiusRatio and unknown measures are not defined for a quadrangle
+  ans = 0.0_DFP
+
+END SELECT
+
+CONTAINS
+
+PURE FUNCTION Cross(u, v) RESULT(w)
+  REAL(DFP), INTENT(IN) :: u(3), v(3)
+  REAL(DFP) :: w(3)
+  w(1) = u(2) * v(3) - u(3) * v(2)
+  w(2) = u(3) * v(1) - u(1) * v(3)
+  w(3) = u(1) * v(2) - u(2) * v(1)
+END FUNCTION Cross
+
 END PROCEDURE Quadrangle_Quality
 
 !----------------------------------------------------------------------------

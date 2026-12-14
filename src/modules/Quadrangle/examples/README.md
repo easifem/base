@@ -74,11 +74,11 @@ explicitly labeled; they do not validate the affected numerical backends.
 | `measure_simplex_quadrangle` | [ReferenceQuadrangleMeasure_test_1.F90](ReferenceQuadrangleMeasure_test_1.F90) |
 | `quadarea2d` | [QuadrangleArea_test_1.F90](QuadrangleArea_test_1.F90) |
 | `quadarea3d` | [QuadrangleArea_test_1.F90](QuadrangleArea_test_1.F90) |
-| `quadrangle_quality` | [ReferenceQuadrangleMeasure_test_1.F90](ReferenceQuadrangleMeasure_test_1.F90) |
+| `quadrangle_quality` | [ReferenceQuadrangleMeasure_test_1.F90](ReferenceQuadrangleMeasure_test_1.F90), [Quality_Quadrangle_test_1.F90](Quality_Quadrangle_test_1.F90) |
 | `quadranglearea2d` | [QuadrangleArea_test_1.F90](QuadrangleArea_test_1.F90) |
 | `quadranglearea3d` | [QuadrangleArea_test_1.F90](QuadrangleArea_test_1.F90) |
 | `quadranglename` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |
-| `quality_quadrangle` | [ReferenceQuadrangleMeasure_test_1.F90](ReferenceQuadrangleMeasure_test_1.F90) |
+| `quality_quadrangle` | [ReferenceQuadrangleMeasure_test_1.F90](ReferenceQuadrangleMeasure_test_1.F90), [Quality_Quadrangle_test_1.F90](Quality_Quadrangle_test_1.F90) |
 | `refcoord_quadrangle` | [ReferenceQuadrangleConstructors_test_1.F90](ReferenceQuadrangleConstructors_test_1.F90) |
 | `referencequadrangle` | [ReferenceQuadrangleConstructors_test_1.F90](ReferenceQuadrangleConstructors_test_1.F90) |
 | `referencequadrangle_pointer` | [ReferenceQuadrangleConstructors_test_1.F90](ReferenceQuadrangleConstructors_test_1.F90) |

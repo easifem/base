@@ -594,31 +594,68 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
-! date: 2026-10-30
-! summary: Returns a quality measure of a quadrangle (placeholder).
+! date: 2026-12-14
+! summary: Returns a quality measure of a quadrangle.
 !
-! This routine is not implemented yet.
-! It always returns 0, whatever the arguments are.
+! Returns the quality measure of a quadrangle that `measure` selects.
+! Use a member of `QualityMeasure` for `measure`.
+! Only the first four columns of `xij` are used, in cyclic order.
+! The supported measures are:
+!
+! 1. `QualityMeasure%area`: the area, as `Measure_Simplex_Quadrangle`
+!    gives it.
+! 2. `QualityMeasure%maxAngle`: the largest interior angle.
+! 3. `QualityMeasure%minAngle`: the smallest interior angle.
+! 4. `QualityMeasure%AngleRatio`: twice the smallest angle, divided by
+!    pi. It is 1 for a rectangle.
+! 5. `QualityMeasure%EdgeRatio`: the shortest edge, divided by the
+!    longest edge.
+! 6. `QualityMeasure%AspectRatio` (also `Default`): the longest edge
+!    times the perimeter, divided by four times the area. It is 1 for
+!    a square, and `HUGE` for a quadrangle of zero area.
+! 7. `QualityMeasure%ScaledJacobian`: the smallest value over the
+!    corners of the signed sine of the corner angle. It is 1 for a
+!    rectangle, and 0 or less for a folded or inverted quadrangle.
+!
+! Angles are in radians. A reflex corner has an angle above pi.
+! The sign of a corner comes from the normal of the quadrangle:
+! +z in 2D, so a clockwise quadrangle is inverted; in 3D, the cross
+! product of the diagonals 1-3 and 2-4.
 !
 ! @note
-! Do not use the result to judge the shape of an element.
+! `QualityMeasure%RadiusRatio` and any other value of `measure`
+! give 0.
 ! @endnote
 !
 ! Returns:
-!   Ans : REAL(DFP) - always 0
+!   Ans : REAL(DFP) - the selected quality measure
+!
+! Formula:
+!   $$ \text{AspectRatio} = \frac{h_{\max} \sum_i h_i}{4 A} $$
+!   $$ \text{ScaledJacobian} = \min_k
+!      \frac{(\mathbf{a}_k \times \mathbf{b}_k) \cdot \mathbf{n}}
+!           {|\mathbf{a}_k| |\mathbf{b}_k|} $$
+!
+! where $\mathbf{a}_k$ and $\mathbf{b}_k$ go from vertex $k$ to the
+! next and the previous vertex.
+!
+! Examples
+!
+! - [test 1](|base|Quadrangle/examples/Quality_Quadrangle_test_1.F90)
 !
 ! See also: [[Measure_Simplex_Quadrangle]]
 
 INTERFACE Quality_Quadrangle
   MODULE FUNCTION Quadrangle_Quality(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference element, not used
+    !! reference element, only `refelem%nsd` matters
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! vertex coordinates, one vertex per column, not used
+    !! vertex coordinates, one vertex per column, in cyclic order
+    !! it needs at least 4 columns and `refelem%nsd` rows
     INTEGER(I4B), INTENT(IN) :: measure
-    !! quality measure selector, not used
+    !! quality measure, a member of `QualityMeasure`
     REAL(DFP) :: Ans
-    !! always 0
+    !! value of the selected quality measure
   END FUNCTION Quadrangle_Quality
 END INTERFACE Quality_Quadrangle
 
