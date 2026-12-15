@@ -27,8 +27,122 @@ include(${CMAKE_CURRENT_LIST_DIR}/Hashing/CMakeLists.txt)
 # MdEncode
 include(${CMAKE_CURRENT_LIST_DIR}/MdEncode/CMakeLists.txt)
 
-# Utility
-include(${CMAKE_CURRENT_LIST_DIR}/Utility/CMakeLists.txt)
+# AppendUtility
+include(${CMAKE_CURRENT_LIST_DIR}/AppendUtility/CMakeLists.txt)
+
+# ApproxUtility
+include(${CMAKE_CURRENT_LIST_DIR}/ApproxUtility/CMakeLists.txt)
+
+# ArangeUtility
+include(${CMAKE_CURRENT_LIST_DIR}/ArangeUtility/CMakeLists.txt)
+
+# AssertUtility
+include(${CMAKE_CURRENT_LIST_DIR}/AssertUtility/CMakeLists.txt)
+
+# BinomUtility
+include(${CMAKE_CURRENT_LIST_DIR}/BinomUtility/CMakeLists.txt)
+
+# ContractionUtility
+include(${CMAKE_CURRENT_LIST_DIR}/ContractionUtility/CMakeLists.txt)
+
+# ConvertUtility
+include(${CMAKE_CURRENT_LIST_DIR}/ConvertUtility/CMakeLists.txt)
+
+# DiagUtility
+include(${CMAKE_CURRENT_LIST_DIR}/DiagUtility/CMakeLists.txt)
+
+# EigenUtility
+include(${CMAKE_CURRENT_LIST_DIR}/EigenUtility/CMakeLists.txt)
+
+# EyeUtility
+include(${CMAKE_CURRENT_LIST_DIR}/EyeUtility/CMakeLists.txt)
+
+# GridPointUtility
+include(${CMAKE_CURRENT_LIST_DIR}/GridPointUtility/CMakeLists.txt)
+
+# HashingUtility
+include(${CMAKE_CURRENT_LIST_DIR}/HashingUtility/CMakeLists.txt)
+
+# HeadUtility
+include(${CMAKE_CURRENT_LIST_DIR}/HeadUtility/CMakeLists.txt)
+
+# IndexUtility
+include(${CMAKE_CURRENT_LIST_DIR}/IndexUtility/CMakeLists.txt)
+
+# InputUtility
+include(${CMAKE_CURRENT_LIST_DIR}/InputUtility/CMakeLists.txt)
+
+# IntegerUtility
+include(${CMAKE_CURRENT_LIST_DIR}/IntegerUtility/CMakeLists.txt)
+
+# InvUtility
+include(${CMAKE_CURRENT_LIST_DIR}/InvUtility/CMakeLists.txt)
+
+# LinearAlgebraUtility
+include(${CMAKE_CURRENT_LIST_DIR}/LinearAlgebraUtility/CMakeLists.txt)
+
+# MappingUtility
+include(${CMAKE_CURRENT_LIST_DIR}/MappingUtility/CMakeLists.txt)
+
+# MatmulUtility
+include(${CMAKE_CURRENT_LIST_DIR}/MatmulUtility/CMakeLists.txt)
+
+# MedianUtility
+include(${CMAKE_CURRENT_LIST_DIR}/MedianUtility/CMakeLists.txt)
+
+# MiscUtility
+include(${CMAKE_CURRENT_LIST_DIR}/MiscUtility/CMakeLists.txt)
+
+# OnesUtility
+include(${CMAKE_CURRENT_LIST_DIR}/OnesUtility/CMakeLists.txt)
+
+# PartitionUtility
+include(${CMAKE_CURRENT_LIST_DIR}/PartitionUtility/CMakeLists.txt)
+
+# ProductUtility
+include(${CMAKE_CURRENT_LIST_DIR}/ProductUtility/CMakeLists.txt)
+
+# PushPopUtility
+include(${CMAKE_CURRENT_LIST_DIR}/PushPopUtility/CMakeLists.txt)
+
+# RandomUtility
+include(${CMAKE_CURRENT_LIST_DIR}/RandomUtility/CMakeLists.txt)
+
+# ReallocateUtility
+include(${CMAKE_CURRENT_LIST_DIR}/ReallocateUtility/CMakeLists.txt)
+
+# ReverseUtility
+include(${CMAKE_CURRENT_LIST_DIR}/ReverseUtility/CMakeLists.txt)
+
+# SafeSizeUtility
+include(${CMAKE_CURRENT_LIST_DIR}/SafeSizeUtility/CMakeLists.txt)
+
+# SortUtility
+include(${CMAKE_CURRENT_LIST_DIR}/SortUtility/CMakeLists.txt)
+
+# SplitUtility
+include(${CMAKE_CURRENT_LIST_DIR}/SplitUtility/CMakeLists.txt)
+
+# StringUtility
+include(${CMAKE_CURRENT_LIST_DIR}/StringUtility/CMakeLists.txt)
+
+# SwapUtility
+include(${CMAKE_CURRENT_LIST_DIR}/SwapUtility/CMakeLists.txt)
+
+# SymUtility
+include(${CMAKE_CURRENT_LIST_DIR}/SymUtility/CMakeLists.txt)
+
+# TailUtility
+include(${CMAKE_CURRENT_LIST_DIR}/TailUtility/CMakeLists.txt)
+
+# TriagUtility
+include(${CMAKE_CURRENT_LIST_DIR}/TriagUtility/CMakeLists.txt)
+
+# VoigtUtility
+include(${CMAKE_CURRENT_LIST_DIR}/VoigtUtility/CMakeLists.txt)
+
+# ZerosUtility
+include(${CMAKE_CURRENT_LIST_DIR}/ZerosUtility/CMakeLists.txt)
 
 # Point
 include(${CMAKE_CURRENT_LIST_DIR}/Point/CMakeLists.txt)

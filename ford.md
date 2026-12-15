@@ -6,6 +6,45 @@ project_github: https://github.com/easifem/base
 project_website: https://www.easifem.com
 license: gfdl
 src_dir: src/modules/Utility/src/
+         src/modules/AppendUtility/src/
+         src/modules/ApproxUtility/src/
+         src/modules/ArangeUtility/src/
+         src/modules/AssertUtility/src/
+         src/modules/BinomUtility/src/
+         src/modules/ContractionUtility/src/
+         src/modules/ConvertUtility/src/
+         src/modules/DiagUtility/src/
+         src/modules/EigenUtility/src/
+         src/modules/EyeUtility/src/
+         src/modules/GridPointUtility/src/
+         src/modules/HashingUtility/src/
+         src/modules/HeadUtility/src/
+         src/modules/IndexUtility/src/
+         src/modules/InputUtility/src/
+         src/modules/IntegerUtility/src/
+         src/modules/InvUtility/src/
+         src/modules/LinearAlgebraUtility/src/
+         src/modules/MappingUtility/src/
+         src/modules/MatmulUtility/src/
+         src/modules/MedianUtility/src/
+         src/modules/MiscUtility/src/
+         src/modules/OnesUtility/src/
+         src/modules/PartitionUtility/src/
+         src/modules/ProductUtility/src/
+         src/modules/PushPopUtility/src/
+         src/modules/RandomUtility/src/
+         src/modules/ReallocateUtility/src/
+         src/modules/ReverseUtility/src/
+         src/modules/SafeSizeUtility/src/
+         src/modules/SortUtility/src/
+         src/modules/SplitUtility/src/
+         src/modules/StringUtility/src/
+         src/modules/SwapUtility/src/
+         src/modules/SymUtility/src/
+         src/modules/TailUtility/src/
+         src/modules/TriagUtility/src/
+         src/modules/VoigtUtility/src/
+         src/modules/ZerosUtility/src/
          src/modules/Polynomial/src/
          src/modules/Line/src/
          src/modules/Triangle/src/
