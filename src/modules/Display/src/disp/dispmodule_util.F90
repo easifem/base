@@ -62,6 +62,7 @@ PUBLIC :: copyseptobox, finishbox, tostring_get_complex, disp_errmsg, &
 PUBLIC :: check_settings, tostring_check_settings, replace_zeronaninf, &
           settings, trim_s_real
 PUBLIC :: disp_style_next, disp_cut_next, disp_card_next
+PUBLIC :: disp_waiting
 
 ! *********************************** GENERAL DECLARATIONS ********************************************
 TYPE disp_settings
@@ -1363,6 +1364,29 @@ FUNCTION onlybox(unit) RESULT(ans)
   blp => getboxlist(unit)
   ans = ASSOCIATED(blp%firstbox, blp%lastbox)
 END FUNCTION onlybox
+
+!----------------------------------------------------------------------------
+!                                                               disp_waiting
+!----------------------------------------------------------------------------
+
+! Returns true if a box waits on `unit`: an item was displayed with
+! `advance = "NO"`, and no item after it has advanced.
+! It does not start a list of boxes, unlike `getboxlist`.
+
+FUNCTION disp_waiting(unit) RESULT(ans)
+  INTEGER, INTENT(in) :: unit
+  LOGICAL :: ans
+  TYPE(boxlist), POINTER :: blp
+  ans = .FALSE.
+  blp => firstboxlist
+  searchLoop: DO WHILE (ASSOCIATED(blp))
+    IF (blp%unit .EQ. unit) THEN
+      ans = ASSOCIATED(blp%firstbox)
+      EXIT searchLoop
+    END IF
+    blp => blp%nextboxlist
+  END DO searchLoop
+END FUNCTION disp_waiting
 
 !----------------------------------------------------------------------------
 !                                                                colnumspans
