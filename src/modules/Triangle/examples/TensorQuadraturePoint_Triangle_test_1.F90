@@ -13,16 +13,16 @@ IMPLICIT NONE
 
 REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
 
-! Test 1: rule for a given order, 3 x 2 points for order 3
+! Test 1: rule for a given order, 4 x 3 points for order 3
 BLOCK
   REAL(DFP), ALLOCATABLE :: q(:, :)
-  REAL(DFP) :: ans(3, 6)
+  REAL(DFP) :: ans(3, 12)
   INTEGER(I4B) :: nrow, ncol
 
   q = TensorQuadraturePoint_Triangle(order=3_I4B, &
                                      quadType=qpopt%GaussLegendre, &
                                      refTriangle="UNIT")
-  CALL OK(ALL(SHAPE(q) .EQ. [3, 6]), "order 3: shape")
+  CALL OK(ALL(SHAPE(q) .EQ. [3, 12]), "order 3: shape")
   CALL OK(ABS(SUM(q(3, :)) - 0.5_DFP) .LT. tol, "order 3: area")
   CALL OK(ABS(SUM(q(1, :) * q(3, :)) - 1.0_DFP / 6.0_DFP) .LT. tol, &
           "order 3: integral of x")
@@ -31,7 +31,7 @@ BLOCK
                                        quadType=qpopt%GaussLegendre, &
                                        refTriangle="UNIT", ans=ans, &
                                        nrow=nrow, ncol=ncol)
-  CALL OK(nrow .EQ. 3 .AND. ncol .EQ. 6, "order 3 subroutine: size")
+  CALL OK(nrow .EQ. 3 .AND. ncol .EQ. 12, "order 3 subroutine: size")
   CALL OK(MAXVAL(ABS(q - ans)) .LT. tol, "order 3 subroutine: same rule")
 END BLOCK
 
