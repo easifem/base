@@ -29,25 +29,25 @@
 ! `DisplayProfileTerminal`. Use `setDisplayProfile` to change it.
 
 MODULE Display_Method
-USE DISPCARDMODULE, ONLY: CARD_CHIP_BAD
-USE DISPCARDMODULE, ONLY: CARD_CHIP_GOOD
-USE DISPCARDMODULE, ONLY: CARD_CHIP_HIGH
-USE DISPCARDMODULE, ONLY: CARD_CHIP_PLAIN
-USE DISPCARDMODULE, ONLY: UTF8_NORM2
-USE DISPCARDMODULE, ONLY: UTF8_TIMES
-USE DISPCARDMODULE, ONLY: UTF8_VLINE
-USE DISPCARDMODULE, ONLY: GetCardChip
-USE DISPCARDMODULE, ONLY: GetCardHeader
-USE DISPCARDMODULE, ONLY: IsCardRound
-USE DISPCOLORMODULE, ONLY: IsColorEnabled
-USE DISPMODULE, ONLY: DisplayValue
-USE DISPMODULE, ONLY: SetNextCard
-USE DISPMODULE, ONLY: SetNextCut
-USE DISPMODULE, ONLY: GetDisplaySettings
-USE DISPMODULE, ONLY: SetDisplaySettings
-USE DISPMODULE, ONLY: DisplaySettings_
-USE DISPMODULE, ONLY: IsItemWaiting
-USE DISPMODULE, ONLY: TOSTRING
+USE DisplayCardUtility, ONLY: CARD_CHIP_BAD
+USE DisplayCardUtility, ONLY: CARD_CHIP_GOOD
+USE DisplayCardUtility, ONLY: CARD_CHIP_HIGH
+USE DisplayCardUtility, ONLY: CARD_CHIP_PLAIN
+USE DisplayCardUtility, ONLY: UTF8_NORM2
+USE DisplayCardUtility, ONLY: UTF8_TIMES
+USE DisplayCardUtility, ONLY: UTF8_VLINE
+USE DisplayCardUtility, ONLY: GetCardChip
+USE DisplayCardUtility, ONLY: GetCardHeader
+USE DisplayCardUtility, ONLY: IsCardRound
+USE DisplayColorUtility, ONLY: IsColorEnabled
+USE DisplayValue_Method, ONLY: DisplayValue
+USE DisplayValue_Method, ONLY: SetNextCard
+USE DisplayValue_Method, ONLY: SetNextCut
+USE DisplayValue_Method, ONLY: GetDisplaySettings
+USE DisplayValue_Method, ONLY: SetDisplaySettings
+USE DisplayValue_Method, ONLY: DisplaySettings_
+USE DisplayValue_Method, ONLY: IsItemWaiting
+USE DisplayValue_Method, ONLY: TOSTRING
 USE GlobalData, ONLY: DPC
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: INT16
@@ -85,7 +85,7 @@ PUBLIC :: Display, BlankLines, DashLine
 PUBLIC :: DotLine, EqualLine
 PUBLIC :: TIMESTAMP
 PUBLIC :: setDisplayProfile
-PUBLIC :: ToString, DisplayValue  !! from DISPMODULE
+PUBLIC :: ToString, DisplayValue  !! from DisplayValue_Method
 
 INTEGER(I4B), PARAMETER :: lineLen = 80
 !! number of characters written by DashLine, DotLine and EqualLine

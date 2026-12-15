@@ -40,7 +40,7 @@
 ! `src/modules/FACE`. They are added only when a
 ! line is written, so they never change the width of a column.
 
-MODULE DISPCOLORMODULE
+MODULE DisplayColorUtility
 USE FACE, ONLY: colorize
 USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT
 USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: ERROR_UNIT, OUTPUT_UNIT
@@ -382,4 +382,4 @@ PURE FUNCTION GetEntryStyle(cellkind) RESULT(ans)
   END SELECT
 END FUNCTION GetEntryStyle
 
-END MODULE DISPCOLORMODULE
+END MODULE DisplayColorUtility

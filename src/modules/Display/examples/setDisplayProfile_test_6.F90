@@ -7,8 +7,8 @@ USE Display_Method, ONLY: Display
 USE Display_Method, ONLY: DisplayProfilePrint
 USE Display_Method, ONLY: DisplayProfileTerminal
 USE Display_Method, ONLY: setDisplayProfile
-USE DISPMODULE, ONLY: GetDisplaySettings
-USE DISPMODULE, ONLY: DisplaySettings_
+USE DisplayValue_Method, ONLY: GetDisplaySettings
+USE DisplayValue_Method, ONLY: DisplaySettings_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE Test_Method, ONLY: OK

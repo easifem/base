@@ -1,7 +1,8 @@
 ! DISPMODULE, A FORTRAN 95 MODULE FOR PRETTY-PRINTING MATRICES.
 ! Version number 1.03 16-February-2009. This version published as Algorithm 892 in ACM TOMS.
 !
-! NOTE: THE MAIN MODULE, DISPMODULE, IS LATER IN THIS FILE.
+! EASIFEM changed this copy: it renamed the module DISPMODULE_UTIL and
+! its procedures, and added colors and cards.
 !
 ! The usage documentation for DISPMODULE is in a separate document, that exists
 ! in several formats:
@@ -11,46 +12,46 @@
 !   dispmodule_userman.html  HTML file
 !   dispmodule_userman.txt   Text file
 
-MODULE DISPMODULE_UTIL
-! Dispmodule_util contains utilities that are used by Dispmodule, and the add-on modules
-! disp_i1mod, disp_i2mod,..., disp_l1mod and disp_r16mod. Note that the entities that are
-! declared public below are not exported to the user. The private statements in dispmodule and
-! the add-on modules prevent that from happening.
+MODULE DisplayBoxUtility
+! This module has the settings, formats and boxes that are used by
+! DisplayValue_Method and by the modules for each type, such as
+! DisplayInt32_Method and DisplayReal64_Method. The public entities below
+! are not exported to the user, because those modules are private.
 
-USE DISPCARDMODULE, ONLY: CARD_BORDER
-USE DISPCARDMODULE, ONLY: CARD_COLNUM
-USE DISPCARDMODULE, ONLY: CARD_ROWNUM
-USE DISPCARDMODULE, ONLY: CARD_RULE
-USE DISPCARDMODULE, ONLY: CARD_ZEBRA
-USE DISPCARDMODULE, ONLY: CARD_ZEBRA_BG
-USE DISPCARDMODULE, ONLY: UTF8_BL
-USE DISPCARDMODULE, ONLY: UTF8_BR
-USE DISPCARDMODULE, ONLY: UTF8_DASH
-USE DISPCARDMODULE, ONLY: UTF8_DDOTS
-USE DISPCARDMODULE, ONLY: UTF8_ELLIPSIS
-USE DISPCARDMODULE, ONLY: UTF8_HLINE
-USE DISPCARDMODULE, ONLY: UTF8_TL
-USE DISPCARDMODULE, ONLY: UTF8_TR
-USE DISPCARDMODULE, ONLY: UTF8_VDOTS
-USE DISPCARDMODULE, ONLY: UTF8_VLINE
-USE DISPCARDMODULE, ONLY: GetCardCap
-USE DISPCARDMODULE, ONLY: IsCardShape
-USE DISPCARDMODULE, ONLY: GetTextWidth
-USE DISPCOLORMODULE, ONLY: DISPCOLOR_CELL_PLAIN
-USE DISPCOLORMODULE, ONLY: DISPCOLOR_ELLIPSIS
-USE DISPCOLORMODULE, ONLY: DISPCOLOR_INFO
-USE DISPCOLORMODULE, ONLY: DISPCOLOR_RULE
-USE DISPCOLORMODULE, ONLY: DISPCOLOR_TITLE
-USE DISPCOLORMODULE, ONLY: ApplyColorStyle
-USE DISPCOLORMODULE, ONLY: GetEntryStyle
-USE DISPCOLORMODULE, ONLY: GetEntryKind
-USE DISPCOLORMODULE, ONLY: IsColorEnabled
-USE DISPCOLORMODULE, ONLY: IsColorMode
-USE DISPCOLORMODULE, ONLY: DisplayColorStyle_
-USE putstrmodule
+USE DisplayCardUtility, ONLY: CARD_BORDER
+USE DisplayCardUtility, ONLY: CARD_COLNUM
+USE DisplayCardUtility, ONLY: CARD_ROWNUM
+USE DisplayCardUtility, ONLY: CARD_RULE
+USE DisplayCardUtility, ONLY: CARD_ZEBRA
+USE DisplayCardUtility, ONLY: CARD_ZEBRA_BG
+USE DisplayCardUtility, ONLY: UTF8_BL
+USE DisplayCardUtility, ONLY: UTF8_BR
+USE DisplayCardUtility, ONLY: UTF8_DASH
+USE DisplayCardUtility, ONLY: UTF8_DDOTS
+USE DisplayCardUtility, ONLY: UTF8_ELLIPSIS
+USE DisplayCardUtility, ONLY: UTF8_HLINE
+USE DisplayCardUtility, ONLY: UTF8_TL
+USE DisplayCardUtility, ONLY: UTF8_TR
+USE DisplayCardUtility, ONLY: UTF8_VDOTS
+USE DisplayCardUtility, ONLY: UTF8_VLINE
+USE DisplayCardUtility, ONLY: GetCardCap
+USE DisplayCardUtility, ONLY: IsCardShape
+USE DisplayCardUtility, ONLY: GetTextWidth
+USE DisplayColorUtility, ONLY: DISPCOLOR_CELL_PLAIN
+USE DisplayColorUtility, ONLY: DISPCOLOR_ELLIPSIS
+USE DisplayColorUtility, ONLY: DISPCOLOR_INFO
+USE DisplayColorUtility, ONLY: DISPCOLOR_RULE
+USE DisplayColorUtility, ONLY: DISPCOLOR_TITLE
+USE DisplayColorUtility, ONLY: ApplyColorStyle
+USE DisplayColorUtility, ONLY: GetEntryStyle
+USE DisplayColorUtility, ONLY: GetEntryKind
+USE DisplayColorUtility, ONLY: IsColorEnabled
+USE DisplayColorUtility, ONLY: IsColorMode
+USE DisplayColorUtility, ONLY: DisplayColorStyle_
+USE DisplayOutputUtility
 IMPLICIT NONE
 
-! ***************** PUBLIC ENTITIES (ONLY PUBLIC TO DISPMODULE, NOT TO USER PROGRAMS) *****************
+! PUBLIC ENTITIES (FOR THE DISPLAY MODULES, NOT FOR USER PROGRAMS)
 PRIVATE
 
 PUBLIC :: DisplaySettings_, defset, factory_settings, tosset0, tosfac, &
@@ -2016,4 +2017,4 @@ END SUBROUTINE DisplayNewLine
 
 ! ******************************** END OF BOX-PACKAGE *******************************
 
-END MODULE DISPMODULE_UTIL
+END MODULE DisplayBoxUtility

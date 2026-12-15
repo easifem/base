@@ -4,8 +4,8 @@
 
 PROGRAM main
 USE Display_Method, ONLY: ToString
-USE DISPMODULE, ONLY: SetToStringSettings
-USE DISPMODULE, ONLY: ResetToStringSettings
+USE DisplayValue_Method, ONLY: SetToStringSettings
+USE DisplayValue_Method, ONLY: ResetToStringSettings
 USE GlobalData, ONLY: I4B
 USE Test_Method, ONLY: OK
 IMPLICIT NONE

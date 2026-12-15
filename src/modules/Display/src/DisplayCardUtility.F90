@@ -29,7 +29,7 @@
 !
 ! This module builds the header line and the chips, and holds the
 ! Unicode characters and the colors of the card.
-! `DISPMODULE_UTIL` writes the box.
+! `DisplayBoxUtility` writes the box.
 !
 ! The ends of the pill, the chips and the bands are square by default.
 ! With the shape `"ROUND"`, they are half circles. These are the
@@ -39,9 +39,9 @@
 ! background has its own foreground color, so it can be read on dark
 ! and on light terminals.
 
-MODULE DISPCARDMODULE
-USE DISPCOLORMODULE, ONLY: ApplyColorStyle
-USE DISPCOLORMODULE, ONLY: DisplayColorStyle_
+MODULE DisplayCardUtility
+USE DisplayColorUtility, ONLY: ApplyColorStyle
+USE DisplayColorUtility, ONLY: DisplayColorStyle_
 IMPLICIT NONE
 PRIVATE
 
@@ -333,4 +333,4 @@ PURE FUNCTION GetTextWidth(s) RESULT(ans)
   END DO
 END FUNCTION GetTextWidth
 
-END MODULE DISPCARDMODULE
+END MODULE DisplayCardUtility

@@ -1,22 +1,20 @@
-MODULE DISP_I8MOD
-
-! Add-on module to DISPMODULE to display 8-byte integers
-! (assuming that these are obtained with selected_int_kind(18))
+! Add-on module to DisplayValue_Method to display 1-byte integers
+! (assuming that these are obtained with selected_int_kind(2))
 !
 ! This module is obtained by copying the section DEFAULT INTEGER PROCEDURES from
-! from dispmodule.F90, replacing dint with byt8 and 'default integer' with 8-byte
+! dispmodule.F90, replacing dint with byte and 'default integer' with 1-byte
 ! integer (only appears in comments), and adding the DECLARATIONS section below.
 !
 ! Copyright (c) 2008, Kristj�n J�nasson, Dept. of Computer Science, University of
 ! Iceland (jonasson@hi.is). This software is free. For details see the file README.
 
-USE DISPMODULE_UTIL
-USE GlobalData, ONLY: INT64
-
+MODULE DisplayInt8_Method
+USE DisplayBoxUtility
+USE GlobalData, ONLY: INT8
+IMPLICIT NONE
+PRIVATE
 PUBLIC DisplayValue
 PUBLIC ToString
-
-PRIVATE
 
 INTERFACE DisplayValue
   MODULE PROCEDURE obj_DisplayValue1, obj_DisplayValue2, obj_DisplayValue3, &
@@ -28,22 +26,20 @@ INTERFACE ToString
     obj_ToString4
 END INTERFACE
 
-INTEGER, PARAMETER :: byt8 = INT64
+INTEGER, PARAMETER :: byte = INT8
 
 CONTAINS
-
-! ******************************** 8-BYTE INTEGER PROCEDURES *******************************
 
 !----------------------------------------------------------------------------
 !                                                          obj_DisplayValue1
 !----------------------------------------------------------------------------
 
-! Displays the 8-byte integer scalar `x` without a title.
+! Displays the 1-byte integer scalar `x` without a title.
 ! It calls `obj_DisplayValue2` with the style `"left"`.
 
 SUBROUTINE obj_DisplayValue1(x, fmt, advance, sep, trim, unit, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, trim, zeroas
-  INTEGER(byt8), INTENT(in) :: x
+  INTEGER(byte), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit
   CALL obj_DisplayValue2('', x, fmt, advance, sep, 'left', trim, &
                          unit, zeroas)
@@ -53,14 +49,14 @@ END SUBROUTINE obj_DisplayValue1
 !                                                          obj_DisplayValue3
 !----------------------------------------------------------------------------
 
-! Displays the 8-byte integer vector `x` without a title.
+! Displays the 1-byte integer vector `x` without a title.
 ! It calls `obj_DisplayValue4` with an empty title.
 
 SUBROUTINE obj_DisplayValue3(x, fmt, advance, lbound, sep, style, trim, &
                              unit, orient, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas, orient
-  INTEGER(byt8), INTENT(in) :: x(:)
+  INTEGER(byte), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
   CALL obj_DisplayValue4('', x, fmt, advance, lbound, sep, style, trim, &
                          unit, orient, zeroas)
@@ -70,14 +66,14 @@ END SUBROUTINE obj_DisplayValue3
 !                                                          obj_DisplayValue5
 !----------------------------------------------------------------------------
 
-! Displays the 8-byte integer matrix `x` without a title.
+! Displays the 1-byte integer matrix `x` without a title.
 ! It calls `obj_DisplayValue6` with an empty title.
 
 SUBROUTINE obj_DisplayValue5(x, fmt, advance, lbound, sep, style, trim, &
                              unit, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas
-  INTEGER(byt8), INTENT(in) :: x(:, :)
+  INTEGER(byte), INTENT(in) :: x(:, :)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
   CALL obj_DisplayValue6('', x, fmt, advance, lbound, sep, style, trim, &
                          unit, zeroas)
@@ -87,7 +83,7 @@ END SUBROUTINE obj_DisplayValue5
 !                                                          obj_DisplayValue2
 !----------------------------------------------------------------------------
 
-! Displays the 8-byte integer scalar `x` with the title `title`.
+! Displays the 1-byte integer scalar `x` with the title `title`.
 ! It writes `x` as a 1x1 matrix with `obj_DisplayValue6`.
 
 SUBROUTINE obj_DisplayValue2(title, x, fmt, advance, sep, style, trim, &
@@ -95,7 +91,7 @@ SUBROUTINE obj_DisplayValue2(title, x, fmt, advance, sep, style, trim, &
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas
-  INTEGER(byt8), INTENT(in) :: x
+  INTEGER(byte), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit
   CALL obj_DisplayValue6(title, RESHAPE((/x/), (/1, 1/)), fmt, advance, &
                          sep=sep, style=style, trim=trim, unit=unit, &
@@ -106,7 +102,7 @@ END SUBROUTINE obj_DisplayValue2
 !                                                          obj_DisplayValue4
 !----------------------------------------------------------------------------
 
-! Displays the 8-byte integer vector `x` with the title `title`.
+! Displays the 1-byte integer vector `x` with the title `title`.
 ! With `orient = "ROW"` it writes `x` as one row,
 ! otherwise as one column.
 
@@ -115,7 +111,7 @@ SUBROUTINE obj_DisplayValue4(title, x, fmt, advance, lbound, sep, style, &
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas, orient
-  INTEGER(byt8), INTENT(in) :: x(:)
+  INTEGER(byte), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
   TYPE(BoxSettings_) :: SE
   CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
@@ -131,14 +127,14 @@ END SUBROUTINE obj_DisplayValue4
 !                                                          obj_DisplayValue6
 !----------------------------------------------------------------------------
 
-! Displays the 8-byte integer matrix `x` with the title `title`.
+! Displays the 1-byte integer matrix `x` with the title `title`.
 ! It reads the optional arguments into the settings `SE` with
 ! `GetBoxSettings`, then writes `x` with `obj_DisplayMatrix`.
 
 SUBROUTINE obj_DisplayValue6(title, x, fmt, advance, lbound, sep, style, &
                              trim, unit, zeroas)
   CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
-  INTEGER(byt8), INTENT(in) :: x(:, :) ! The matrix to be written
+  INTEGER(byte), INTENT(in) :: x(:, :) ! The matrix to be written
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt
   ! Format edit descriptor to use for each matrix element (e.g.'I4')
   INTEGER, INTENT(in), OPTIONAL :: unit ! Unit to display on
@@ -164,13 +160,13 @@ END SUBROUTINE obj_DisplayValue6
 !                                                          obj_DisplayMatrix
 !----------------------------------------------------------------------------
 
-! Writes the 8-byte integer matrix `x` to a box.
+! Writes the 1-byte integer matrix `x` to a box.
 ! It finds the edit descriptor and the column widths with
 ! `obj_FindEditDesc`, then fills the box with `obj_FillBox`.
 
 SUBROUTINE obj_DisplayMatrix(title, x, SE)
   CHARACTER(*), INTENT(in) :: title
-  INTEGER(byt8), INTENT(in) :: x(:, :)
+  INTEGER(byte), INTENT(in) :: x(:, :)
   TYPE(BoxSettings_), INTENT(INOUT) :: SE
   INTEGER wid(SIZE(x, 2)), nbl(SIZE(x, 2))
   CALL obj_FindEditDesc(x, SE, wid, nbl) ! determine also SE%w
@@ -181,7 +177,7 @@ END SUBROUTINE obj_DisplayMatrix
 !                                                                obj_FillBox
 !----------------------------------------------------------------------------
 
-! Writes the 8-byte integer matrix `x` to a new box, column by column,
+! Writes the 1-byte integer matrix `x` to a new box, column by column,
 ! and finishes the box.
 ! `wid` holds the width of each column and `nbl` the blanks to
 ! trim on its left.
@@ -189,7 +185,7 @@ END SUBROUTINE obj_DisplayMatrix
 
 SUBROUTINE obj_FillBox(title, x, SE, wid, nbl)
   CHARACTER(*), INTENT(in) :: title
-  INTEGER(byt8), INTENT(in) :: x(:, :)
+  INTEGER(byte), INTENT(in) :: x(:, :)
   TYPE(BoxSettings_), INTENT(INOUT) :: SE
   INTEGER, INTENT(INOUT) :: wid(:)
   INTEGER, INTENT(INOUT) :: nbl(:)
@@ -221,11 +217,11 @@ END SUBROUTINE obj_FillBox
 ! The columns are trimmed only if `SE%trm` is true.
 
 SUBROUTINE obj_FindEditDesc(x, SE, wid, nbl)
-  INTEGER(byt8), INTENT(in) :: x(:, :)
+  INTEGER(byte), INTENT(in) :: x(:, :)
   TYPE(BoxSettings_), INTENT(INOUT) :: SE
   INTEGER, INTENT(out) :: wid(SIZE(x, 2)), nbl(SIZE(x, 2))
   !
-  INTEGER(byt8) xmaxv(SIZE(x, 2)), xminv(SIZE(x, 2)), xp, xm
+  INTEGER(byte) xmaxv(SIZE(x, 2)), xminv(SIZE(x, 2)), xp, xm
   LOGICAL xzero(SIZE(x, 2)), xallz(SIZE(x, 2))
   CHARACTER(22) s
   INTEGER ww
@@ -256,8 +252,8 @@ SUBROUTINE obj_FindEditDesc(x, SE, wid, nbl)
   IF (SE%trm) THEN
     xmaxv = MAXVAL(x, 1) ! max in each column
     xminv = MINVAL(x, 1) ! min
-    xzero = ANY(X .EQ. 0_BYT8, 1) ! true where column has some zeros
-    xallz = ALL(X .EQ. 0_BYT8, 1) ! true where column has only zeros
+    xzero = ANY(X .EQ. 0_BYTE, 1) ! true where column has some zeros
+    xallz = ALL(X .EQ. 0_BYTE, 1) ! true where column has only zeros
     CALL obj_GetEditWidth(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
   ELSE
     wid = SE%w
@@ -276,7 +272,7 @@ END SUBROUTINE obj_FindEditDesc
 ! A column with zeros is at least as wide as `SE%zas`.
 
 SUBROUTINE obj_GetEditWidth(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
-  INTEGER(byt8), INTENT(in) :: xmaxv(:), xminv(:)
+  INTEGER(byte), INTENT(in) :: xmaxv(:), xminv(:)
   LOGICAL, INTENT(in) :: xzero(:), xallz(:)
   ! True for columns with some/all zeros
   TYPE(BoxSettings_), INTENT(in) :: SE ! Settings
@@ -297,17 +293,17 @@ SUBROUTINE obj_GetEditWidth(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
   END IF
 END SUBROUTINE obj_GetEditWidth
 
-! ********* 8-BYTE INTEGER ToString PROCEDURES *********
+! ********* 1-BYTE INTEGER ToString PROCEDURES *********
 
 !----------------------------------------------------------------------------
 !                                                              obj_ToString3
 !----------------------------------------------------------------------------
 
-! Returns the 8-byte integer scalar `x` as a string, written with the
+! Returns the 1-byte integer scalar `x` as a string, written with the
 ! integer format `ifmt` of `SetToStringSettings`.
 
 FUNCTION obj_ToString3(x) RESULT(st)
-  INTEGER(byt8), INTENT(in) :: x
+  INTEGER(byte), INTENT(in) :: x
   CHARACTER(obj_GetStringLength((/x/), tosset0%ifmt)) :: st
   st = obj_ToString2((/x/), tosset0%ifmt)
 END FUNCTION obj_ToString3
@@ -316,12 +312,12 @@ END FUNCTION obj_ToString3
 !                                                              obj_ToString4
 !----------------------------------------------------------------------------
 
-! Returns the 8-byte integer scalar `x` as a string, written with the
+! Returns the 1-byte integer scalar `x` as a string, written with the
 ! format `fmt`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
 FUNCTION obj_ToString4(x, fmt) RESULT(st)
-  INTEGER(byt8), INTENT(in) :: x
+  INTEGER(byte), INTENT(in) :: x
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(obj_GetStringLength((/x/), fmt)) :: st
   st = obj_ToString2((/x/), fmt)
@@ -331,12 +327,12 @@ END FUNCTION obj_ToString4
 !                                                              obj_ToString1
 !----------------------------------------------------------------------------
 
-! Returns the 8-byte integer vector `x` as one string, written with the
+! Returns the 1-byte integer vector `x` as one string, written with the
 ! integer format `ifmt` of `SetToStringSettings`.
 ! The entries are separated by the separator of `SetToStringSettings`.
 
 FUNCTION obj_ToString1(x) RESULT(st)
-  INTEGER(byt8), INTENT(in) :: x(:)
+  INTEGER(byte), INTENT(in) :: x(:)
   CHARACTER(obj_GetStringLength(x, tosset0%ifmt)) :: st
   st = obj_ToString2(x, tosset0%ifmt)
 END FUNCTION obj_ToString1
@@ -345,13 +341,13 @@ END FUNCTION obj_ToString1
 !                                                              obj_ToString2
 !----------------------------------------------------------------------------
 
-! Returns the 8-byte integer vector `x` as one string, written with the
+! Returns the 1-byte integer vector `x` as one string, written with the
 ! format `fmt`.
 ! The entries are separated by the separator of `SetToStringSettings`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
 FUNCTION obj_ToString2(x, fmt) RESULT(st)
-  INTEGER(byt8), INTENT(in) :: x(:)
+  INTEGER(byte), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(obj_GetStringLength(x, fmt)) :: st
   CHARACTER(obj_GetMaxWidthFromFormat(x, fmt)) :: sa(SIZE(x))
@@ -373,7 +369,7 @@ END FUNCTION obj_ToString2
 ! from `x` and `fmt`.
 
 PURE FUNCTION obj_GetStringLength(x, fmt) RESULT(wtot)
-  INTEGER(byt8), INTENT(in) :: x(:)
+  INTEGER(byte), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(obj_GetMaxWidthFromFormat(x, fmt)) :: sa(SIZE(x))
   INTEGER :: wtot, w, d
@@ -396,7 +392,7 @@ END FUNCTION obj_GetStringLength
 ! largest or the smallest entry.
 
 PURE FUNCTION obj_GetMaxWidthFromFormat(x, fmt) RESULT(w)
-  INTEGER(byt8), INTENT(in) :: x(:)
+  INTEGER(byte), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(RANGE(x) + 2) sx(2)
   INTEGER w, d
@@ -408,6 +404,5 @@ PURE FUNCTION obj_GetMaxWidthFromFormat(x, fmt) RESULT(w)
     w = MAXVAL(LEN_TRIM(sx))
   END IF
 END FUNCTION obj_GetMaxWidthFromFormat
-! ************************************* END OF 8-BYTE INTEGER PROCEDURES ******************************************
 
-END MODULE DISP_I8MOD
+END MODULE DisplayInt8_Method

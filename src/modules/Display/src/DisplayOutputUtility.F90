@@ -1,4 +1,4 @@
-MODULE PUTSTRMODULE ! DUMMY VERSION
+MODULE DisplayOutputUtility ! DUMMY VERSION
 ! An auxilliary module that accompanies DISPMODULE. This module contains
 ! dummy versions of the subroutines WriteString and WriteNewLine that do
 ! nothing. It is needed to avoid an "undefined symbol" link error for these.
@@ -10,7 +10,7 @@ MODULE PUTSTRMODULE ! DUMMY VERSION
 ! situations where ordinary print- and write-statements do not work. Then
 ! this module should be replaced by one defining functional versions of
 ! WriteString and WriteNewLine. An example is given by the commented out
-! PUTSTRMODULE for Matlab mex files below.
+! DisplayOutputUtility for Matlab mex files below.
 !
 INTEGER, PARAMETER :: DEFAULT_UNIT = -3
 !
@@ -41,4 +41,4 @@ END SUBROUTINE WriteString
 
 SUBROUTINE WriteNewLine()
 END SUBROUTINE WriteNewLine
-END MODULE PUTSTRMODULE
+END MODULE DisplayOutputUtility

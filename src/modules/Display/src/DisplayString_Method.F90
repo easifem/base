@@ -1,4 +1,4 @@
-! Add-on module to DISPMODULE to display selected_real_kind(25) reals
+! Add-on module to DisplayValue_Method to display selected_real_kind(25) reals
 ! (these are probably 16 bytes and possibly snglruple precision)
 !
 ! This module is obtained by
@@ -15,8 +15,8 @@
 ! Iceland (jonasson@hi.is).
 ! This software is free. For details see the file README.
 
-MODULE DISP_CHARMOD
-USE DISPMODULE_UTIL
+MODULE DisplayString_Method
+USE DisplayBoxUtility
 USE GlobalData, ONLY: REAL32
 PRIVATE
 PUBLIC DisplayValue
@@ -227,4 +227,4 @@ END SUBROUTINE obj_DisplayMatrix
 !
 !----------------------------------------------------------------------------
 
-END MODULE DISP_CHARMOD
+END MODULE DisplayString_Method

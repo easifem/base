@@ -4,8 +4,8 @@
 
 PROGRAM main
 USE Display_Method, ONLY: Display
-USE DISPMODULE, ONLY: GetDisplaySettings
-USE DISPMODULE, ONLY: DisplaySettings_
+USE DisplayValue_Method, ONLY: GetDisplaySettings
+USE DisplayValue_Method, ONLY: DisplaySettings_
 USE GlobalData, ONLY: I4B
 USE Test_Method, ONLY: OK
 IMPLICIT NONE

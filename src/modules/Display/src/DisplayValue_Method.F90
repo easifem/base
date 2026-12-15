@@ -1,7 +1,8 @@
 ! DISPMODULE, A FORTRAN 95 MODULE FOR PRETTY-PRINTING MATRICES.
 ! Version number 1.02 6-Sept-2008
 !
-! NOTE: THE MAIN MODULE, DISPMODULE, IS LATER IN THIS FILE.
+! EASIFEM changed this copy: it renamed the module DISPMODULE and its
+! procedures, and added colors and cards.
 !
 ! The usage documentation for DISPMODULE is in a separate document, that exists
 ! in several formats:
@@ -22,26 +23,26 @@
 !   both NUMBER and one of the other styles, with e.g. style='ABOVE & NUMBER'.
 !
 ! NOTE 2: DOUBLE PRECISION
-!   The procedures for double precision (DISP_R8MOD) and quad precision
-!   (DISP_R16MOD) are copies of those for single precision (DISP_R4MOD).
-!   Only the kind parameter differs: sngl, dble or quad. The procedures
-!   have the same names in each module.
+!   The procedures for double precision (DisplayReal64_Method) and quad
+!   precision (DisplayReal128_Method) are copies of those for single
+!   precision (DisplayReal32_Method). Only the kind parameter differs:
+!   sngl, dble or quad. The procedures have the same names in each module.
 
-MODULE DISPMODULE
-USE DISP_CHARMOD
-USE DISP_I1MOD
-USE DISP_I2MOD
-USE DISP_I4MOD
-USE DISP_I8MOD
-USE DISP_L1MOD
-USE DISP_R16MOD
-USE DISP_R4MOD
-USE DISP_R8MOD
-USE DISPCOLORMODULE, ONLY: DISPCOLOR_ELLIPSIS
-USE DISPCOLORMODULE, ONLY: DISPCOLOR_RULE
-USE DISPCOLORMODULE, ONLY: DisplayColorStyle_
-USE DISPCOLORMODULE, ONLY: DISPCOLOR_TITLE
-USE DISPMODULE_UTIL
+MODULE DisplayValue_Method
+USE DisplayBoxUtility
+USE DisplayColorUtility, ONLY: DISPCOLOR_ELLIPSIS
+USE DisplayColorUtility, ONLY: DISPCOLOR_RULE
+USE DisplayColorUtility, ONLY: DISPCOLOR_TITLE
+USE DisplayColorUtility, ONLY: DisplayColorStyle_
+USE DisplayInt16_Method
+USE DisplayInt32_Method
+USE DisplayInt64_Method
+USE DisplayInt8_Method
+USE DisplayLogical_Method
+USE DisplayReal128_Method
+USE DisplayReal32_Method
+USE DisplayReal64_Method
+USE DisplayString_Method
 USE GlobalData, ONLY: I4B, LGT, REAL32, REAL64
 IMPLICIT NONE
 PRIVATE
@@ -241,4 +242,4 @@ END FUNCTION GetDisplaySettings
 !
 !----------------------------------------------------------------------------
 
-END MODULE DISPMODULE
+END MODULE DisplayValue_Method
