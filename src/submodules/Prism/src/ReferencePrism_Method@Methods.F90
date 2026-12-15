@@ -436,10 +436,27 @@ END PROCEDURE PolyhedronVolume3D
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE RefCoord_Prism
-ans = 0.0_DFP
-!TODO:
-!FIX: Implement RefCoord_Prism
-!ISSUE: #251
+CHARACTER(1) :: layout
+
+layout = refPrism  ! first letter, or a blank for an empty string
+
+SELECT CASE (layout)
+CASE ("B", "b")
+  ans(1:3, 1) = [-1.0_DFP, -1.0_DFP, -1.0_DFP]
+  ans(1:3, 2) = [1.0_DFP, -1.0_DFP, -1.0_DFP]
+  ans(1:3, 3) = [-1.0_DFP, 1.0_DFP, -1.0_DFP]
+  ans(1:3, 4) = [-1.0_DFP, -1.0_DFP, 1.0_DFP]
+  ans(1:3, 5) = [1.0_DFP, -1.0_DFP, 1.0_DFP]
+  ans(1:3, 6) = [-1.0_DFP, 1.0_DFP, 1.0_DFP]
+
+CASE DEFAULT
+  ans(1:3, 1) = [0.0_DFP, 0.0_DFP, 0.0_DFP]
+  ans(1:3, 2) = [1.0_DFP, 0.0_DFP, 0.0_DFP]
+  ans(1:3, 3) = [0.0_DFP, 1.0_DFP, 0.0_DFP]
+  ans(1:3, 4) = [0.0_DFP, 0.0_DFP, 1.0_DFP]
+  ans(1:3, 5) = [1.0_DFP, 0.0_DFP, 1.0_DFP]
+  ans(1:3, 6) = [0.0_DFP, 1.0_DFP, 1.0_DFP]
+END SELECT
 END PROCEDURE RefCoord_Prism
 
 !----------------------------------------------------------------------------

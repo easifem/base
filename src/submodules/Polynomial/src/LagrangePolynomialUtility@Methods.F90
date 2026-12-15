@@ -45,8 +45,13 @@ USE LineInterpolationUtility, ONLY: LagrangeDOF_Line
 USE LineInterpolationUtility, ONLY: LagrangeEvalAll_Line_
 USE LineInterpolationUtility, ONLY: LagrangeGradientEvalAll_Line_
 USE LineInterpolationUtility, ONLY: LagrangeInDOF_Line
+USE PrismInterpolationUtility, ONLY: EquidistancePoint_Prism_
+USE PrismInterpolationUtility, ONLY: InterpolationPoint_Prism_
 USE PrismInterpolationUtility, ONLY: LagrangeCoeff_Prism_
+USE PrismInterpolationUtility, ONLY: LagrangeDegree_Prism
 USE PrismInterpolationUtility, ONLY: LagrangeDOF_Prism
+USE PrismInterpolationUtility, ONLY: LagrangeEvalAll_Prism_
+USE PrismInterpolationUtility, ONLY: LagrangeGradientEvalAll_Prism_
 USE PrismInterpolationUtility, ONLY: LagrangeInDOF_Prism
 USE PyramidInterpolationUtility, ONLY: LagrangeCoeff_Pyramid_
 USE PyramidInterpolationUtility, ONLY: LagrangeDOF_Pyramid
@@ -208,9 +213,11 @@ CASE (Tetrahedron)
   ans = LagrangeDegree_Tetrahedron(order=order)
 CASE (Hexahedron)
   ans = LagrangeDegree_Hexahedron(order=order)
-CASE (Prism, Pyramid)
-  ! LagrangeDegree_Prism and LagrangeDegree_Pyramid are not implemented
-  ! (#164, #165). Return an empty table with three columns.
+CASE (Prism)
+  ans = LagrangeDegree_Prism(order=order)
+CASE (Pyramid)
+  ! LagrangeDegree_Pyramid is not implemented (#165).
+  ! Return an empty table with three columns.
   ALLOCATE (ans(0, 3))
 CASE DEFAULT
   ALLOCATE (ans(0, 0))
@@ -367,9 +374,12 @@ CASE (Hexahedron)
   CALL EquidistancePoint_Hexahedron_(order=order, xij=xij, ans=ans, &
                                      nrow=nrow, ncol=ncol)
 
-CASE (Prism, Pyramid)
-  ! EquidistancePoint_Prism_ and EquidistancePoint_Pyramid_ are not
-  ! implemented (#160, #161).
+CASE (Prism)
+  CALL EquidistancePoint_Prism_(order=order, xij=xij, ans=ans, &
+                                nrow=nrow, ncol=ncol)
+
+CASE (Pyramid)
+  ! EquidistancePoint_Pyramid_ is not implemented (#161).
   CALL NotImplementedMsg(elemType=elemType, routine="EquidistancePoint_()")
   nrow = 0
   ncol = 0
@@ -468,9 +478,14 @@ CASE (Hexahedron)
     ans(1:nrow, 1:ncol) = temp(1:nrow, 1:ncol)
   END BLOCK
 
-CASE (Prism, Pyramid)
-  ! InterpolationPoint_Prism_ and InterpolationPoint_Pyramid_ are not
-  ! implemented.
+CASE (Prism)
+  CALL InterpolationPoint_Prism_(order=order, ipType=ipType, ans=ans, &
+                                 nrow=nrow, ncol=ncol, layout=layout, &
+                                 xij=xij, alpha=alpha, beta=beta, &
+                                 lambda=lambda)
+
+CASE (Pyramid)
+  ! InterpolationPoint_Pyramid_ is not implemented.
   CALL NotImplementedMsg(elemType=elemType, routine="InterpolationPoint_()")
   nrow = 0
   ncol = 0
@@ -520,9 +535,13 @@ CASE (Hexahedron)
   CALL LagrangeCoeff_Hexahedron_(order=order, xij=xij, i=i, &
                                  ans=ans, tsize=tsize)
 
-CASE (Prism, Pyramid)
+CASE (Prism)
+  CALL LagrangeCoeff_Prism_(order=order, xij=xij, i=i, ans=ans, &
+                            tsize=tsize)
+
+CASE (Pyramid)
   ! The Vandermonde matrix needs LagrangeDegree, which is not implemented
-  ! for prisms and pyramids.
+  ! for pyramids.
   CALL NotImplementedMsg(elemType=elemType, routine="LagrangeCoeff1_()")
   tsize = 0
 
@@ -571,9 +590,13 @@ CASE (Hexahedron)
   CALL LagrangeCoeff_Hexahedron_(order=order, xij=xij, &
                                  ans=ans, nrow=nrow, ncol=ncol)
 
-CASE (Prism, Pyramid)
+CASE (Prism)
+  CALL LagrangeCoeff_Prism_(order=order, xij=xij, ans=ans, nrow=nrow, &
+                            ncol=ncol)
+
+CASE (Pyramid)
   ! The Vandermonde matrix needs LagrangeDegree, which is not implemented
-  ! for prisms and pyramids.
+  ! for pyramids.
   CALL NotImplementedMsg(elemType=elemType, routine="LagrangeCoeff2_()")
   nrow = 0
   ncol = 0
@@ -697,7 +720,7 @@ MODULE PROCEDURE LagrangeCoeff1
 INTEGER(I4B) :: tsize
 CALL LagrangeCoeff1_(order=order, elemType=elemType, i=i, xij=xij, ans=ans, &
                      tsize=tsize)
-! Prism and Pyramid fill nothing; return zeros, not garbage.
+! Pyramid fills nothing; return zeros, not garbage.
 IF (tsize .EQ. 0) ans = 0.0_DFP
 
 END PROCEDURE LagrangeCoeff1
@@ -710,7 +733,7 @@ MODULE PROCEDURE LagrangeCoeff2
 INTEGER(I4B) :: nrow, ncol
 CALL LagrangeCoeff2_(order=order, elemType=elemType, xij=xij, ans=ans, &
                      nrow=nrow, ncol=ncol)
-! Prism and Pyramid fill nothing; return zeros, not garbage.
+! Pyramid fills nothing; return zeros, not garbage.
 IF (nrow .EQ. 0 .OR. ncol .EQ. 0) ans = 0.0_DFP
 
 END PROCEDURE LagrangeCoeff2
@@ -745,7 +768,7 @@ CALL LagrangeEvalAll1_(order=order, elemType=elemType, x=x, xij=xij, &
           ans=ans, nrow=nrow, ncol=ncol, domainName=domainName, coeff=coeff, &
            firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
                        lambda=lambda)
-! Prism and Pyramid fill nothing; return zeros, not garbage.
+! Pyramid fills nothing; return zeros, not garbage.
 IF (nrow .EQ. 0 .OR. ncol .EQ. 0) ans = 0.0_DFP
 END PROCEDURE LagrangeEvalAll1
 
@@ -793,9 +816,24 @@ CASE (Hexahedron)
          coeff=coeff, firstCall=firstCall, basisType=basisType, alpha=alpha, &
                       beta=beta, lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
 
-CASE (Prism, Pyramid)
-  ! LagrangeEvalAll_Prism_ and LagrangeEvalAll_Pyramid_ are not
-  ! implemented.
+CASE (Prism)
+  ! The Prism routine declares coeff with explicit shape, so pass the
+  ! leading n by n block, not the whole array.
+  IF (PRESENT(coeff)) THEN
+    CALL LagrangeEvalAll_Prism_( &
+      order=order, x=x, xij=xij, refPrism=domainName, &
+      coeff=coeff(1:SIZE(xij, 2), 1:SIZE(xij, 2)), firstCall=firstCall, &
+      basisType=basisType, alpha=alpha, beta=beta, lambda=lambda, ans=ans, &
+      nrow=nrow, ncol=ncol)
+  ELSE
+    CALL LagrangeEvalAll_Prism_( &
+      order=order, x=x, xij=xij, refPrism=domainName, firstCall=firstCall, &
+      basisType=basisType, alpha=alpha, beta=beta, lambda=lambda, ans=ans, &
+      nrow=nrow, ncol=ncol)
+  END IF
+
+CASE (Pyramid)
+  ! LagrangeEvalAll_Pyramid_ is not implemented.
   CALL NotImplementedMsg(elemType=elemType, routine="LagrangeEvalAll1_()")
   nrow = 0
   ncol = 0
@@ -819,7 +857,7 @@ CALL LagrangeGradientEvalAll1_(order=order, elemType=elemType, x=x, xij=xij, &
             ans=ans, dim1=dim1, dim2=dim2, dim3=dim3, domainName=domainName, &
          coeff=coeff, firstCall=firstCall, basisType=basisType, alpha=alpha, &
                                beta=beta, lambda=lambda)
-! Prism and Pyramid fill nothing; return zeros, not garbage.
+! Pyramid fills nothing; return zeros, not garbage.
 IF (dim1 .EQ. 0 .OR. dim2 .EQ. 0 .OR. dim3 .EQ. 0) ans = 0.0_DFP
 END PROCEDURE LagrangeGradientEvalAll1
 
@@ -961,9 +999,36 @@ CASE (Hexahedron)
       lambda=lambda, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
   END IF
 
-CASE (Prism, Pyramid)
-  ! LagrangeGradientEvalAll_Prism_ and LagrangeGradientEvalAll_Pyramid_
-  ! are not implemented.
+CASE (Prism)
+
+#ifdef DEBUG_VER
+
+  IF (SIZE(x, 1) .NE. 3 .OR. SIZE(xij, 1) .NE. 3) THEN
+    CALL Errormsg(msg="SIZE(x, 1) or SIZE(xij, 1) .NE. 3", &
+                  routine="LagrangeGradientEvalAll1_()", &
+                  unitno=stderr, line=__LINE__, file=__FILE__)
+    RETURN
+  END IF
+
+#endif
+
+  ! The Prism routine declares coeff with explicit shape, so pass the
+  ! leading n by n block, not the whole array.
+  IF (PRESENT(coeff)) THEN
+    CALL LagrangeGradientEvalAll_Prism_( &
+      order=order, x=x, xij=xij, refPrism=domainName, &
+      coeff=coeff(1:n, 1:n), &
+      firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
+      lambda=lambda, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
+  ELSE
+    CALL LagrangeGradientEvalAll_Prism_( &
+      order=order, x=x, xij=xij, refPrism=domainName, &
+      firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
+      lambda=lambda, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
+  END IF
+
+CASE (Pyramid)
+  ! LagrangeGradientEvalAll_Pyramid_ is not implemented.
   CALL NotImplementedMsg(elemType=elemType, &
                          routine="LagrangeGradientEvalAll1_()")
   dim1 = 0

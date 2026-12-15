@@ -205,7 +205,7 @@ END INTERFACE
 ! element it has size 1 by 1 with exponent 0: the constant monomial.
 !
 ! @note
-! Prisms and pyramids are not supported yet. For them the table has
+! Pyramids are not supported yet. For them the table has
 ! size 0 by 3. For an unknown element type it has size 0 by 0.
 ! @endnote
 !
@@ -254,7 +254,7 @@ END INTERFACE
 ! For a `Point` element the result is one column of ones.
 !
 ! @note
-! Prisms and pyramids are not supported yet. For them the result is
+! Pyramids are not supported yet. For them the result is
 ! all zeros.
 ! @endnote
 !
@@ -314,7 +314,7 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! Prisms and pyramids are not supported yet. For them `ncol` is 0.
+! Pyramids are not supported yet. For them `ncol` is 0.
 ! For an unknown element type `ncol` is 0 too.
 ! @endnote
 !
@@ -422,7 +422,7 @@ END INTERFACE LagrangeVandermonde_
 ! hexahedron.
 !
 ! @note
-! The routine does not compute points for prisms and pyramids yet.
+! The routine does not compute points for pyramids yet.
 ! For them it prints an error message and returns a 0 by 0 array.
 ! @endnote
 !
@@ -444,7 +444,7 @@ END INTERFACE LagrangeVandermonde_
 !   point, line, triangle, quadrangle, tetrahedron and hexahedron,
 !   with and without `xij`
 ! - [test 3](|base|Polynomial/examples/EquidistancePoint_test_3.F90)
-!   prism and pyramid, not supported yet
+!   prism, and pyramid (not supported yet)
 !
 ! See also: [[EquidistancePoint_]], [[InterpolationPoint]]
 
@@ -496,7 +496,7 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! The routine does not compute points for prisms and pyramids yet.
+! The routine does not compute points for pyramids yet.
 ! For them it prints an error message and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
@@ -504,7 +504,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Polynomial/examples/EquidistancePoint__test_1.F90)
 ! - [test 3](|base|Polynomial/examples/EquidistancePoint_test_3.F90)
-!   prism, not supported yet
+!   prism, and pyramid (not supported yet)
 !
 ! See also: [[EquidistancePoint]], [[InterpolationPoint_]]
 
@@ -554,7 +554,7 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! Prisms and pyramids do not work yet. For them, the routine
+! Pyramids do not work yet. For them, the routine
 ! prints an error message and returns a 0 by 0 array.
 ! @endnote
 !
@@ -640,7 +640,7 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! Prisms and pyramids do not work yet. For them, the routine
+! Pyramids do not work yet. For them, the routine
 ! prints an error message and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
@@ -714,7 +714,7 @@ END INTERFACE
 ! This routine is the `i` form of the generic interface `LagrangeCoeff`.
 !
 ! @note
-! Prisms and pyramids do not work yet. For them, the routine prints an
+! Pyramids do not work yet. For them, the routine prints an
 ! error message and returns zeros.
 ! @endnote
 !
@@ -730,7 +730,7 @@ END INTERFACE
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
 ! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
-!   prism and pyramid, not supported yet
+!   prism, and pyramid (not supported yet)
 ! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
 !   point, all forms
 !
@@ -778,7 +778,7 @@ END INTERFACE LagrangeCoeff
 ! This routine is the `i` form of the generic interface `LagrangeCoeff_`.
 !
 ! @note
-! Prisms and pyramids do not work yet. For them, the routine prints an
+! Pyramids do not work yet. For them, the routine prints an
 ! error message and sets `tsize` to 0.
 ! @endnote
 !
@@ -791,7 +791,7 @@ END INTERFACE LagrangeCoeff
 !
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
 ! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
-!   prism and pyramid, not supported yet
+!   prism, and pyramid (not supported yet)
 ! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
 !   point, all forms
 !
@@ -839,7 +839,7 @@ END INTERFACE LagrangeCoeff_
 ! `LagrangeCoeff`.
 !
 ! @note
-! Prisms and pyramids do not work yet. For them, the routine prints an
+! Pyramids do not work yet. For them, the routine prints an
 ! error message and returns zeros.
 ! @endnote
 !
@@ -857,7 +857,7 @@ END INTERFACE LagrangeCoeff_
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff_test_2.F90)
 !   for several element types
 ! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
-!   prism and pyramid, not supported yet
+!   prism, and pyramid (not supported yet)
 ! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
 !   point, all forms
 !
@@ -906,7 +906,7 @@ END INTERFACE LagrangeCoeff
 ! `LagrangeCoeff_`.
 !
 ! @note
-! Prisms and pyramids do not work yet. For them, the routine prints an
+! Pyramids do not work yet. For them, the routine prints an
 ! error message and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
@@ -921,7 +921,7 @@ END INTERFACE LagrangeCoeff
 ! - [test 2](|base|Polynomial/examples/LagrangeCoeff__test_2.F90)
 !   uses `LagrangeCoeff2_` on a triangle
 ! - [test 3](|base|Polynomial/examples/LagrangeCoeff_test_3.F90)
-!   prism and pyramid, not supported yet
+!   prism, and pyramid (not supported yet)
 ! - [test 4](|base|Polynomial/examples/LagrangeCoeff_test_4.F90)
 !   point, all forms
 !
@@ -1261,7 +1261,7 @@ END INTERFACE LagrangeCoeff_
 ! @endnote
 !
 ! @note
-! Prisms and pyramids do not work yet. For them, the routine prints an
+! Pyramids do not work yet. For them, the routine prints an
 ! error message and returns zeros.
 ! @endnote
 !
@@ -1282,7 +1282,7 @@ END INTERFACE LagrangeCoeff_
 ! - [test 2](|base|Polynomial/examples/LagrangeEvalAll_test_2.F90)
 !   several element types, reuse of `coeff`, and `basisType`
 ! - [test 3](|base|Polynomial/examples/LagrangeEvalAll_test_3.F90)
-!   prism and pyramid, not supported yet
+!   prism, and pyramid (not supported yet)
 ! - [test 4](|base|Polynomial/examples/LagrangeEvalAll_test_4.F90)
 !   point
 !
@@ -1306,7 +1306,7 @@ INTERFACE LagrangeEvalAll
     !! The argument has `INTENT(INOUT)`, so pass a variable.
     CHARACTER(*), INTENT(IN) :: domainName
     !! Reference domain, `"UNIT"` or `"BIUNIT"`.
-    !! Triangle, tetrahedron, prism and pyramid use it.
+    !! Triangle, tetrahedron and prism use it.
     !! Other elements ignore it.
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! Coefficients of the Lagrange polynomials.
@@ -1367,7 +1367,7 @@ END INTERFACE LagrangeEvalAll
 ! @endnote
 !
 ! @note
-! Prisms and pyramids do not work yet. For them, the routine prints an
+! Pyramids do not work yet. For them, the routine prints an
 ! error message and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
@@ -1415,7 +1415,7 @@ INTERFACE LagrangeEvalAll_
     !! `nrow` is `SIZE(x, 2)` and `ncol` is `SIZE(xij, 2)`.
     CHARACTER(*), INTENT(IN) :: domainName
     !! Reference domain, `"UNIT"` or `"BIUNIT"`.
-    !! Triangle, tetrahedron, prism and pyramid use it.
+    !! Triangle, tetrahedron and prism use it.
     !! Other elements ignore it.
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! Coefficients of the Lagrange polynomials.
@@ -1469,7 +1469,7 @@ END INTERFACE LagrangeEvalAll_
 ! @endnote
 !
 ! @note
-! Prisms and pyramids do not work yet. For them, the routine prints an
+! Pyramids do not work yet. For them, the routine prints an
 ! error message and returns zeros.
 ! @endnote
 !
@@ -1492,7 +1492,7 @@ END INTERFACE LagrangeEvalAll_
 ! - [test 2](|base|Polynomial/examples/LagrangeGradientEvalAll_test_2.F90)
 !   several element types, reuse of `coeff`, and `basisType`
 ! - [test 3](|base|Polynomial/examples/LagrangeGradientEvalAll_test_3.F90)
-!   prism and pyramid, not supported yet
+!   prism, and pyramid (not supported yet)
 ! - [test 4](|base|Polynomial/examples/LagrangeGradientEvalAll_test_4.F90)
 !   point
 ! - [test 2](|base|Polynomial/examples/LagrangeGradientEvalAll__test_2.F90)
@@ -1518,7 +1518,7 @@ INTERFACE LagrangeGradientEvalAll
     !! The argument has `INTENT(INOUT)`, so pass a variable.
     CHARACTER(*), INTENT(IN) :: domainName
     !! Reference domain, `"UNIT"` or `"BIUNIT"`.
-    !! Triangle, tetrahedron, prism and pyramid use it.
+    !! Triangle, tetrahedron and prism use it.
     !! Other elements ignore it.
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! Coefficients of the Lagrange polynomials.
@@ -1583,7 +1583,7 @@ END INTERFACE LagrangeGradientEvalAll
 ! @endnote
 !
 ! @note
-! Prisms and pyramids do not work yet. For them, the routine prints an
+! Pyramids do not work yet. For them, the routine prints an
 ! error message and sets `dim1`, `dim2` and `dim3` to 0.
 ! @endnote
 !
@@ -1637,7 +1637,7 @@ INTERFACE LagrangeGradientEvalAll_
     !! and `dim3` is `SIZE(x, 1)`.
     CHARACTER(*), INTENT(IN) :: domainName
     !! Reference domain, `"UNIT"` or `"BIUNIT"`.
-    !! Triangle, tetrahedron, prism and pyramid use it.
+    !! Triangle, tetrahedron and prism use it.
     !! Other elements ignore it.
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
     !! Coefficients of the Lagrange polynomials.

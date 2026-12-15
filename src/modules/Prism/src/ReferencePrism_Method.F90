@@ -660,12 +660,18 @@ END INTERFACE
 ! date:  2023-08-09
 ! summary:  Returns the node coordinates of a reference prism
 !
-! This function is meant to return the 3 by 6 coordinates of the
-! reference prism named `refPrism`.
+! Returns the 3 by 6 coordinates of the reference prism named
+! `refPrism`, one column per vertex.
 !
-! @bug
-! Not implemented yet. The function always returns zeros.
-! @endbug
+! - `"UNIT"`: the triangle (0,0), (1,0), (0,1) times $[0, 1]$.
+! - `"BIUNIT"`: the triangle (-1,-1), (1,-1), (-1,1) times $[-1, 1]$.
+!
+! Vertices 1, 2 and 3 form the bottom face. Vertices 4, 5 and 6 lie
+! above them. Only the first letter of `refPrism` is read: `B` or `b`
+! gives the biunit prism, any other name the unit prism.
+!
+! Changes:
+!   - 2026-12-14: Implemented. It always returned zeros before.
 !
 ! Examples
 !

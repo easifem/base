@@ -206,11 +206,15 @@ CASE (Quadrangle)
 CASE (Hexahedron)
   ans = RefElemDomain_Hexahedron(baseContinuity, baseInterpol)
 
-CASE (Prism, Pyramid)
-  ! RefElemDomain_Prism and RefElemDomain_Pyramid are stubs that do not
-  ! set their result, so they are not called here.
+CASE (Prism)
+  ! A prism uses the same rule as a triangle.
+  ans = SimplexDomain(baseContinuity, baseInterpol)
+
+CASE (Pyramid)
+  ! RefElemDomain_Pyramid is a stub that does not set its result, so it
+  ! is not called here.
   ans = ""
-  CALL ErrorMsg(msg="Reference domain of Prism and Pyramid is not "// &
+  CALL ErrorMsg(msg="Reference domain of Pyramid is not "// &
                 "implemented, returning an empty name", &
                 file=__FILE__, routine="RefElemDomain()", &
                 line=__LINE__, unitno=stderr)
@@ -230,7 +234,7 @@ END PROCEDURE RefElemDomain
 
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-12-10
-! summary: Reference domain of a triangle or a tetrahedron
+! summary: Reference domain of a triangle, a tetrahedron or a prism
 !
 ! The case of the names does not matter. The continuity must be `"H1"`.
 ! Only the first four letters of the family name are read:

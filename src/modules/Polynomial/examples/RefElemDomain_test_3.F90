@@ -1,6 +1,6 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-10
-! summary: RefElemDomain gives an empty name for unsupported elements
+! summary: RefElemDomain for prisms, pyramids and unknown elements
 
 PROGRAM main
 USE GlobalData, ONLY: I4B
@@ -13,14 +13,14 @@ USE String_Class, ONLY: String
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
-! Test 1: Prism is not implemented, the name is empty
-! (an error message goes to stderr)
+! Test 1: Prism uses the unit prism for Lagrange bases
 BLOCK
-  CALL OK(GetName(Prism) .EQ. "", "Prism")
-  CALL OK(GetName(Prism6) .EQ. "", "Prism6")
+  CALL OK(GetName(Prism) .EQ. "UNIT", "Prism")
+  CALL OK(GetName(Prism6) .EQ. "UNIT", "Prism6")
 END BLOCK
 
 ! Test 2: Pyramid is not implemented, the name is empty
+! (an error message goes to stderr)
 BLOCK
   CALL OK(GetName(Pyramid) .EQ. "", "Pyramid")
   CALL OK(GetName(Pyramid5) .EQ. "", "Pyramid5")

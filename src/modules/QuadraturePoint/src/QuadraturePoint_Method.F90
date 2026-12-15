@@ -475,6 +475,8 @@ END INTERFACE Initiate
 !
 ! - [test 5](|base|QuadraturePoint/examples/Initiate_test_5.F90)
 !   quadrangle and hexahedron with different orders per direction
+! - [test 8](|base|QuadraturePoint/examples/Initiate_test_8.F90)
+!   prism
 !
 ! See also: [[obj_Initiate11]], [[obj_Initiate8]]
 
@@ -638,6 +640,8 @@ END INTERFACE Initiate
 ! apply to every direction.
 ! For a quadrangle, `nips(1)` is the number of points along each
 ! direction. The total number of points is then `nips(1) * nips(1)`.
+! For a prism, `nips(1)` is both the number of points of the triangle and
+! the number of points in the z direction.
 !
 ! This routine calls [[obj_Initiate12]].
 !
@@ -699,6 +703,8 @@ END INTERFACE Initiate
 ! 1. Line, triangle and tetrahedron use `p` and `quadratureType1`.
 ! 2. Quadrangle uses `p`, `q` and the types 1 and 2.
 ! 3. Hexahedron uses all three directions.
+! 4. Prism uses `p`, type 1 for the triangle, and `r`, type 3 for z.
+!    The Jacobi and ultraspherical parameters of z apply to z only.
 !
 ! For a line, `domainName` matters only when `xij` is absent.
 ! The points are then on [0, 1] for `"UNIT"` and on [-1, 1] otherwise.
@@ -709,19 +715,21 @@ END INTERFACE Initiate
 ! The value of `obj%tXi` is `SIZE(obj%points, 1) - 1`.
 !
 ! @note
-! Supported topologies are line, triangle, quadrangle, tetrahedron and
-! hexahedron. For other topologies a build with `DEBUG_VER` stops with an
+! Pyramid is not supported. For it a build with `DEBUG_VER` stops with an
 ! error message. Other builds return an empty object.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: A line now respects `domainName`
 !   - 2026-12-11: Unsupported topologies now give an empty object
+!   - 2026-12-15: Supports prism
 !
 ! Examples
 !
 ! - [test 3](|base|QuadraturePoint/examples/Initiate_test_3.F90)
 !   quadrangle and hexahedron with different orders per direction
+! - [test 8](|base|QuadraturePoint/examples/Initiate_test_8.F90)
+!   prism
 !
 ! See also: [[obj_Initiate7]], [[obj_Initiate9]], [[obj_Initiate12]]
 
@@ -784,6 +792,10 @@ END INTERFACE Initiate
 ! 1. Line, triangle and tetrahedron use `nipsx` and `quadratureType1`.
 ! 2. Quadrangle uses `nipsx`, `nipsy` and the types 1 and 2.
 ! 3. Hexahedron uses all three directions.
+! 4. Prism uses `nipsx`, type 1 for the triangle, and `nipsz`, type 3
+!    for z. Here `nipsx` is the total number of triangle points.
+!    If the triangle has no rule with `nipsx` points, for example 5,
+!    the routine prints an error and `obj` is empty.
 !
 ! For a line, `domainName` matters only when `xij` is absent.
 ! The points are then on [0, 1] for `"UNIT"` and on [-1, 1] otherwise.
@@ -794,19 +806,21 @@ END INTERFACE Initiate
 ! The value of `obj%tXi` is `SIZE(obj%points, 1) - 1`.
 !
 ! @note
-! Supported topologies are line, triangle, quadrangle, tetrahedron and
-! hexahedron. For other topologies a build with `DEBUG_VER` stops with an
+! Pyramid is not supported. For it a build with `DEBUG_VER` stops with an
 ! error message. Other builds return an empty object.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: A line now respects `domainName`
 !   - 2026-12-11: Unsupported topologies now give an empty object
+!   - 2026-12-15: Supports prism
 !
 ! Examples
 !
 ! - [test 3](|base|QuadraturePoint/examples/Initiate_test_3.F90)
 !   quadrangle and hexahedron with different `nips` per direction
+! - [test 8](|base|QuadraturePoint/examples/Initiate_test_8.F90)
+!   prism
 !
 ! See also: [[obj_Initiate8]], [[obj_Initiate10]], [[obj_Initiate11]]
 
@@ -1029,14 +1043,18 @@ END INTERFACE GetTotalQuadraturepoints
 ! - Hexahedron uses `p`, `q`, `r` and all three quadrature types.
 !   The result is the product of the point counts in the three
 !   directions.
+! - Prism uses `p` and `quadratureType1` for the triangle, and `r` and
+!   `quadratureType3` for the z direction.
+!   The result is the product of the two point counts.
 !
 ! @note
-! Prism and pyramid are not supported. For them `ans` is 0.
+! Pyramid is not supported. For it `ans` is 0.
 ! A build with `DEBUG_VER` also prints an error message.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: Returns 0 for unsupported elements
+!   - 2026-12-15: Supports prism
 !
 ! Returns:
 !   ans : `INTEGER(I4B)` - number of quadrature points
@@ -1045,7 +1063,7 @@ END INTERFACE GetTotalQuadraturepoints
 !
 ! - [test 1](|base|QuadraturePoint/examples/GetTotalQuadraturePoints_test_1.F90)
 ! - [test 2](|base|QuadraturePoint/examples/GetTotalQuadraturePoints_test_2.F90)
-!   with unsupported elements
+!   with a prism and an unsupported element
 !
 ! See also: [[obj_GetTotalQuadraturePoints1]]
 

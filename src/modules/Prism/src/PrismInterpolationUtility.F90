@@ -37,7 +37,9 @@ PUBLIC :: InterpolationPoint_Prism
 PUBLIC :: InterpolationPoint_Prism_
 PUBLIC :: LagrangeCoeff_Prism
 PUBLIC :: LagrangeCoeff_Prism_
+PUBLIC :: QuadratureNumber_Prism
 PUBLIC :: QuadraturePoint_Prism
+PUBLIC :: QuadraturePoint_Prism_
 PUBLIC :: TensorQuadraturePoint_Prism
 PUBLIC :: RefElemDomain_Prism
 PUBLIC :: LagrangeEvalAll_Prism
@@ -225,11 +227,24 @@ END INTERFACE
 ! date:  2023-07-03
 ! summary: Returns the reference element domain of a prism as a string.
 !
-! @warning
-! This function is not implemented yet.
-! It prints an error message to `stderr`.
-! It returns an empty string.
-! @endwarning
+! The result is `"UNIT"` or `"BIUNIT"`:
+!
+! - Lagrange, Serendipity and Hermit bases give `"UNIT"`.
+! - Hierarchical and orthogonal bases give `"BIUNIT"`.
+!
+! The unit prism is the triangle (0,0), (1,0), (0,1) times $[0, 1]$.
+! The biunit prism is the triangle (-1,-1), (1,-1), (-1,1) times
+! $[-1, 1]$.
+!
+! @note
+! The continuity must be `"H1"`. Only the first four letters of
+! `baseInterpol` are read, and the case does not matter. The recognised
+! prefixes are `LAGR`, `SERE`, `HERM`, `HIER`, `HEIR` and `ORTH`.
+! Other names print an error to `stderr` and give an empty string.
+! @endnote
+!
+! Changes:
+!   - 2026-12-14: Implemented. It always returned an empty string before.
 !
 ! Examples
 !
@@ -245,7 +260,7 @@ INTERFACE
     !! Basis function family for Interpolation
     !! Lagrange, Hierarchy, Serendipity, Hermit, Orthogonal
     TYPE(String) :: ans
-    !! reference element domain; empty for now
+    !! `"UNIT"`, `"BIUNIT"` or an empty string
   END FUNCTION RefElemDomain_Prism
 END INTERFACE
 
@@ -362,11 +377,12 @@ END INTERFACE
 ! summary: Returns the equidistant points that lie strictly inside a
 ! prism.
 !
-! @warning
-! This function is not implemented yet.
-! It prints no message.
-! It returns an array with 3 rows and no columns.
-! @endwarning
+! The points are the last `LagrangeInDOF_Prism(order)` columns of
+! [[EquidistancePoint_Prism]]. For `order` less than 3 there is no such
+! point and `ans` has no columns.
+!
+! Changes:
+!   - 2026-12-14: Implemented. It always returned no points before.
 !
 ! Examples
 !
@@ -376,13 +392,12 @@ INTERFACE
   MODULE PURE FUNCTION EquidistanceInPoint_Prism(order, xij) &
     & RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-  !! order
+    !! order of the element
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-  !! coordinates of point 1 and point 2 in $x_{iJ}$ format
-  !! number of rows = nsd
-  !! number of cols = 4
+    !! coordinates of the 6 vertices in $x_{iJ}$ format
+    !! default is the unit prism
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-  !! returned coordinates in $x_{iJ}$ format
+    !! points inside the cell in $x_{iJ}$ format
   END FUNCTION EquidistanceInPoint_Prism
 END INTERFACE
 
@@ -397,24 +412,42 @@ END INTERFACE
 !
 ! Use the coordinates to build Lagrange polynomials.
 ! The result has $x_{iJ}$ format, one column per point.
-! The node numbering follows the Gmsh convention.
+! The points are listed in the VEFC layout:
 !
-! @warning
-! This function is not fully implemented yet (issue 160).
-! It allocates `ans` with 3 rows and `LagrangeDOF_Prism(order)` columns.
-! It does not fill in the coordinates.
-! @endwarning
+! 1. the 6 vertices,
+! 2. the nodes inside the 9 edges, in the order of
+!    [[GetEdgeConnectivity_Prism]]; each edge runs from its lower to its
+!    higher vertex,
+! 3. the nodes inside the faces, in the face order 1, 5, 3, 4, 2: first
+!    the two triangles, then the three quadrangles. Each face lists its
+!    nodes in the VEFC layout of a triangle or a quadrangle whose
+!    vertices are the face vertices of [[GetFaceConnectivity_Prism]],
+! 4. the nodes inside the cell, layer by layer from the bottom; each
+!    layer follows the order of the triangle points.
+!
+! Up to order 2 this is the Gmsh numbering (`Prism6`, `Prism18`).
+!
+! The points are built on the unit prism and mapped to `xij` with the
+! linear shape functions of the prism.
+!
+! Changes:
+!   - 2026-12-14: Implemented. It did not fill the coordinates before.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/EquidistancePoint_Prism_test_1.F90)
+!
+! See also: [[EquidistancePoint_Prism_]], [[InterpolationPoint_Prism]]
 
 INTERFACE
   MODULE PURE FUNCTION EquidistancePoint_Prism(order, xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order
+    !! order of the element
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! coordinates of point 1 and point 2 in $x_{iJ}$ format
-    !! number of rows = nsd
-    !! number of cols = 3
+    !! coordinates of the 6 vertices in $x_{iJ}$ format
+    !! default is the unit prism
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! returned coordinates in $x_{iJ}$ format
+    !! points in $x_{iJ}$ format, `LagrangeDOF_Prism(order)` columns
   END FUNCTION EquidistancePoint_Prism
 END INTERFACE
 
@@ -427,14 +460,17 @@ END INTERFACE
 ! summary: Fills a preallocated array with equidistant nodal coordinates
 ! of a higher order prism element.
 !
-! The routine sets `nrow` to 3 and `ncol` to `LagrangeDOF_Prism(order)`.
+! The points and their order are those of [[EquidistancePoint_Prism]].
+! The routine sets `nrow` to `SIZE(xij, 1)` (3 without `xij`) and `ncol`
+! to `LagrangeDOF_Prism(order)`.
 ! The routine does not allocate memory.
 !
-! @warning
-! This routine is not fully implemented yet (issue 160).
-! It sets `nrow` and `ncol` only.
-! It does not write the coordinates into `ans`.
-! @endwarning
+! Changes:
+!   - 2026-12-14: Implemented. It did not write the coordinates before.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/EquidistancePoint_Prism_test_1.F90)
 !
 ! See also: [[EquidistancePoint_Prism]]
 
@@ -448,7 +484,8 @@ INTERFACE
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! number of rows and columns of `ans` that hold points
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! coordinates of the vertices in $x_{iJ}$ format, not used
+    !! coordinates of the 6 vertices in $x_{iJ}$ format
+    !! default is the unit prism
   END SUBROUTINE EquidistancePoint_Prism_
 END INTERFACE
 
@@ -460,15 +497,26 @@ END INTERFACE
 ! date: 2022-08-18
 ! summary: Returns the interpolation points on a prism.
 !
-! The function supports only `ipType = Equidistance`.
-! In that case it returns the result of
-! [[EquidistancePoint_Prism]].
-! For every other type, the function prints an error message to `stderr`.
-! Then `nodecoord` has 3 rows and no columns.
+! The points are products of the triangle points of `ipType` in the
+! `(x, y)` plane and the line points of `ipType` along `z`.
+! They are listed in the layout of [[EquidistancePoint_Prism]].
 !
-! @warning
-! The equidistant points are not filled in yet (issue 160).
-! @endwarning
+! - The triangle-only types `IsaacLegendre` and `BlythPozLegendre` use
+!   Gauss-Legendre-Lobatto points along `z`. `IsaacChebyshev` and
+!   `BlythPozChebyshev` use Gauss-Chebyshev-Lobatto points.
+! - `Center`, and `order` 0, give one point, the centroid.
+! - Types without triangle points (`Feket`, `Hesthaven`, `ChenBabuska`)
+!   print an error to `stderr` and give no columns.
+!
+! @note
+! Gauss types without end points (for example `GaussLegendre`) place no
+! point on the boundary. The vertex, edge and face positions in the
+! layout then refer to the outermost points of the grid.
+! @endnote
+!
+! Changes:
+!   - 2026-12-14: Supports every point type of the triangle. It supported
+!     only `Equidistance` before.
 !
 ! Examples
 !
@@ -484,11 +532,12 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: ipType
     !! interpolation point type
     CHARACTER(*), INTENT(IN) :: layout
-    !! layout of the points, not used
+    !! layout of the points, not used; the layout is always VEFC
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! coordinates of the vertices in $x_{iJ}$ format
+    !! coordinates of the 6 vertices in $x_{iJ}$ format
+    !! default is the unit prism
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
-    !! Jacobi and Ultraspherical parameters, not used
+    !! Jacobi and Ultraspherical parameters
     REAL(DFP), ALLOCATABLE :: nodecoord(:, :)
     !! interpolation points in $x_{iJ}$ format
   END FUNCTION InterpolationPoint_Prism
@@ -502,11 +551,12 @@ END INTERFACE
 ! date: 2022-08-18
 ! summary: Fills a preallocated array with interpolation points on a prism.
 !
-! @warning
-! This routine is not implemented yet.
-! It prints an error message to `stderr`.
-! It sets `nrow` and `ncol` to 0 and does not change `ans`.
-! @endwarning
+! The points are those of [[InterpolationPoint_Prism]].
+! `ans` needs at least `LagrangeDOF_Prism(order)` columns.
+! The routine does not allocate memory.
+!
+! Changes:
+!   - 2026-12-14: Implemented. It set `nrow` and `ncol` to 0 before.
 !
 ! Examples
 !
@@ -526,9 +576,10 @@ INTERFACE
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! number of rows and columns written in `ans`
     CHARACTER(*), INTENT(IN) :: layout
-    !! layout of the points, not used
+    !! layout of the points, not used; the layout is always VEFC
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! coordinates of the vertices in $x_{iJ}$ format
+    !! coordinates of the 6 vertices in $x_{iJ}$ format
+    !! default is the unit prism
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
     !! Jacobi and Ultraspherical parameters
   END SUBROUTINE InterpolationPoint_Prism_
@@ -657,18 +708,30 @@ END INTERFACE LagrangeCoeff_Prism
 ! The result is the inverse of the Vandermonde matrix at the points `xij`.
 ! Column `j` holds the coefficients of the `j`th Lagrange polynomial.
 !
-! @note
-! The routine ignores `basisType`, `refPrism`, `alpha`, `beta` and
-! `lambda`.
-! @endnote
+! The Vandermonde matrix uses the basis `basisType`:
+!
+! - `Monomial` (default): the monomials of [[LagrangeDegree_Prism]].
+! - `Hierarchical`: the hierarchical triangle basis times the
+!   hierarchical line basis.
+! - Other values (`Orthogonal`, `Legendre`, `Jacobi`, ...): the Dubiner
+!   basis of the triangle times Legendre polynomials in `z`.
+!
+! The bases other than `Monomial` live on the reference prism `refPrism`
+! (default `"UNIT"`), so `xij` must lie in it. `alpha`, `beta` and
+! `lambda` are not used.
 !
 ! @note
 ! `xij` must have `LagrangeDOF_Prism(order)` columns.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-14: Uses `basisType` and `refPrism`. It always used
+!     monomials before.
+!
 ! Examples
 !
 ! - [test 2](|base|Prism/examples/LagrangeCoeff_Prism_test_2.F90)
+! - [test 3](|base|Prism/examples/LagrangeCoeff_Prism_test_3.F90)
 !
 ! See also: [[LagrangeCoeff_Prism1]], [[LagrangeCoeff_Prism4_]]
 
@@ -680,15 +743,16 @@ INTERFACE LagrangeCoeff_Prism
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points in $x_{iJ}$ format, one column per point
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! basis type: monomials, Jacobi (Dubiner) or hierarchical
+    !! basis type: `Monomial` (default), `Hierarchical` or an
+    !! orthogonal family (Dubiner times Legendre)
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPrism
     !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical polynomial parameter
+    !! Ultraspherical polynomial parameter, not used
     REAL(DFP) :: ans(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients, one column per Lagrange polynomial
   END FUNCTION LagrangeCoeff_Prism4
@@ -834,14 +898,25 @@ END INTERFACE LagrangeCoeff_Prism_
 ! Column `j` holds the coefficients of the `j`th Lagrange polynomial.
 ! The routine writes the matrix into `ans(1:nrow, 1:ncol)`.
 !
-! @note
-! The routine ignores `basisType`, `refPrism`, `alpha`, `beta` and
-! `lambda`.
-! @endnote
+! The Vandermonde matrix uses the basis `basisType`:
+!
+! - `Monomial` (default): the monomials of [[LagrangeDegree_Prism]].
+! - `Hierarchical`: the hierarchical triangle basis times the
+!   hierarchical line basis.
+! - Other values (`Orthogonal`, `Legendre`, `Jacobi`, ...): the Dubiner
+!   basis of the triangle times Legendre polynomials in `z`.
+!
+! The bases other than `Monomial` live on the reference prism `refPrism`
+! (default `"UNIT"`), so `xij` must lie in it. `alpha`, `beta` and
+! `lambda` are not used.
 !
 ! @note
 ! `xij` must have `LagrangeDOF_Prism(order)` columns.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-14: Uses `basisType` and `refPrism`. It always used
+!     monomials before.
 !
 ! Examples
 !
@@ -857,15 +932,16 @@ INTERFACE LagrangeCoeff_Prism_
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points in $x_{iJ}$ format, one column per point
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! basis type: monomials, Jacobi (Dubiner) or hierarchical
+    !! basis type: `Monomial` (default), `Hierarchical` or an
+    !! orthogonal family (Dubiner times Legendre)
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPrism
     !! reference prism, `"UNIT"` (default) or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical polynomial parameter
+    !! Ultraspherical polynomial parameter, not used
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! coefficients, one column per Lagrange polynomial.
     !! The size should be at least `SIZE(xij, 2)` by `SIZE(xij, 2)`.
@@ -873,6 +949,46 @@ INTERFACE LagrangeCoeff_Prism_
     !! number of rows and columns written in `ans`
   END SUBROUTINE LagrangeCoeff_Prism4_
 END INTERFACE LagrangeCoeff_Prism_
+
+!----------------------------------------------------------------------------
+!                                                     QuadratureNumber_Prism
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2026-12-15
+! summary: Returns the number of quadrature points of a prism
+!
+! Returns the number of points of the rule that
+! [[QuadraturePoint_Prism3_]] builds for the same orders and types.
+! It is the number of triangle points times the number of line points.
+!
+! For the rule of [[QuadraturePoint_Prism1]], pass the same order and the
+! same type twice.
+!
+! Returns:
+!   ans : `INTEGER(I4B)` - number of quadrature points
+!
+! Examples
+!
+! - [test 2](|base|Prism/examples/QuadraturePoint_Prism_test_2.F90)
+!
+! See also: [[QuadratureNumber_Triangle]], [[QuadratureNumber_Line]]
+
+INTERFACE
+  MODULE FUNCTION QuadratureNumber_Prism(orderxy, orderz, quadType1, &
+                                         quadType2) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: orderxy
+    !! order of the integrand in `(x, y)`
+    INTEGER(I4B), INTENT(IN) :: orderz
+    !! order of the integrand in `z`
+    INTEGER(I4B), INTENT(IN) :: quadType1
+    !! quadrature point type of the triangle rule
+    INTEGER(I4B), INTENT(IN) :: quadType2
+    !! quadrature point type of the line rule in `z`
+    INTEGER(I4B) :: ans
+    !! number of quadrature points
+  END FUNCTION QuadratureNumber_Prism
+END INTERFACE
 
 !----------------------------------------------------------------------------
 !                                                    QuadraturePoints_Prism
@@ -883,13 +999,22 @@ END INTERFACE LagrangeCoeff_Prism_
 ! summary: Returns quadrature points on a prism from the order of the
 ! integrand.
 !
-! The points should integrate a polynomial of degree `order` exactly.
+! The rule integrates $x^a y^b z^c$ exactly on the unit prism when
+! $a + b \le$ `order` and $c \le$ `order`.
 !
-! @note
-! This function is not implemented yet.
-! It prints an error message to `stderr`.
-! The result has 4 rows and no columns.
-! @endnote
+! The rule is the product of a triangle rule in `(x, y)` and a line rule
+! in `z`. It is built on the unit prism and mapped to `xij`, or to the
+! reference prism `refPrism` if `xij` is absent. The weights include the
+! jacobian of the map, so they sum to the volume of the prism.
+! The map uses the linear shape functions of the prism, so the rule is
+! exact for an affine prism only.
+!
+! The triangle rule is [[QuadraturePoint_Triangle]] of degree `order`.
+! The line rule has `QuadratureNumber_Line(order, quadType)` points of
+! type `quadType`.
+!
+! Changes:
+!   - 2026-12-14: Implemented. It returned no points before.
 !
 ! Examples
 !
@@ -906,14 +1031,15 @@ INTERFACE QuadraturePoint_Prism
     INTEGER(I4B), INTENT(IN) :: order
     !! order of the integrand
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type, currently not used
+    !! quadrature point type of the line rule in `z`
     CHARACTER(*), INTENT(IN) :: refPrism
     !! reference prism, `"UNIT"` or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
     !! nodal coordinates of the prism.
     !! It has 3 rows and 6 columns, one column per vertex.
+    !! If present, `refPrism` is not used.
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! quadrature points
+    !! quadrature points in rows 1 to 3 and weights in row 4
   END FUNCTION QuadraturePoint_Prism1
 END INTERFACE QuadraturePoint_Prism
 
@@ -926,14 +1052,16 @@ END INTERFACE QuadraturePoint_Prism
 ! summary: Returns quadrature points on a prism from the number of
 ! points.
 !
-! The argument `nips` gives the number of quadrature points.
-! The intended design uses economical rules for up to 79 points.
+! The argument `nips` gives the total number of quadrature points.
+! The function looks for the lowest order, up to 40, whose rule in
+! [[QuadraturePoint_Prism1]] has `nips(1)` points, and returns that rule.
 !
-! @note
-! This function is not implemented yet.
-! It prints an error message to `stderr`.
-! The result has 4 rows and no columns.
-! @endnote
+! If no order gives `nips(1)` points, the function prints an error to
+! `stderr` and returns 4 rows and no columns. Use
+! [[TensorQuadraturePoint_Prism2]] to choose the points per direction.
+!
+! Changes:
+!   - 2026-12-14: Implemented. It returned no points before.
 !
 ! Examples
 !
@@ -948,19 +1076,220 @@ INTERFACE QuadraturePoint_Prism
     & refPrism, &
     & xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: nips(1)
-    !! number of quadrature points in `nips(1)`.
-    !! The intended limit is 79 points.
+    !! total number of quadrature points in `nips(1)`
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type, currently not used
+    !! quadrature point type of the line rule in `z`
     CHARACTER(*), INTENT(IN) :: refPrism
     !! reference prism, `"UNIT"` or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
     !! nodal coordinates of the prism.
     !! It has 3 rows and 6 columns, one column per vertex.
+    !! If present, `refPrism` is not used.
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! quadrature points
+    !! quadrature points in rows 1 to 3 and weights in row 4
   END FUNCTION QuadraturePoint_Prism2
 END INTERFACE QuadraturePoint_Prism
+
+!----------------------------------------------------------------------------
+!                                                     QuadraturePoint_Prism_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2026-12-15
+! summary: Writes quadrature points on a prism from the order of the
+! integrand.
+!
+! Same rule as [[QuadraturePoint_Prism1]], but the caller supplies the
+! array `ans`. [[QuadratureNumber_Prism]] gives the number of columns.
+!
+! Examples
+!
+! - [test 2](|base|Prism/examples/QuadraturePoint_Prism_test_2.F90)
+!
+! See also: [[QuadraturePoint_Prism1]], [[QuadraturePoint_Prism3_]]
+
+INTERFACE QuadraturePoint_Prism_
+  MODULE SUBROUTINE QuadraturePoint_Prism1_(order, quadType, refPrism, xij, &
+                                            ans, nrow, ncol)
+    INTEGER(I4B), INTENT(IN) :: order
+    !! order of the integrand
+    INTEGER(I4B), INTENT(IN) :: quadType
+    !! quadrature point type of the line rule in `z`
+    CHARACTER(*), INTENT(IN) :: refPrism
+    !! reference prism, `"UNIT"` or `"BIUNIT"`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+    !! nodal coordinates of the prism.
+    !! It has 3 rows and one column per node.
+    !! Only the first 6 columns, the vertices, are used.
+    !! If present, `refPrism` is not used.
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! quadrature points in rows 1 to 3 and weights in row 4.
+    !! It needs at least 4 rows and `QuadratureNumber_Prism` columns.
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`
+  END SUBROUTINE QuadraturePoint_Prism1_
+END INTERFACE QuadraturePoint_Prism_
+
+!----------------------------------------------------------------------------
+!                                                     QuadraturePoint_Prism_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2026-12-15
+! summary: Writes quadrature points on a prism from the number of points.
+!
+! Same rule as [[QuadraturePoint_Prism2]], but the caller supplies the
+! array `ans`.
+!
+! If no order gives `nips(1)` points, the routine prints an error to
+! `stderr` and sets `nrow` and `ncol` to 0.
+!
+! Examples
+!
+! - [test 2](|base|Prism/examples/QuadraturePoint_Prism_test_2.F90)
+!
+! See also: [[QuadraturePoint_Prism2]], [[QuadraturePoint_Prism4_]]
+
+INTERFACE QuadraturePoint_Prism_
+  MODULE SUBROUTINE QuadraturePoint_Prism2_(nips, quadType, refPrism, xij, &
+                                            ans, nrow, ncol)
+    INTEGER(I4B), INTENT(IN) :: nips(1)
+    !! total number of quadrature points in `nips(1)`
+    INTEGER(I4B), INTENT(IN) :: quadType
+    !! quadrature point type of the line rule in `z`
+    CHARACTER(*), INTENT(IN) :: refPrism
+    !! reference prism, `"UNIT"` or `"BIUNIT"`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+    !! nodal coordinates of the prism.
+    !! It has 3 rows and one column per node.
+    !! Only the first 6 columns, the vertices, are used.
+    !! If present, `refPrism` is not used.
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! quadrature points in rows 1 to 3 and weights in row 4.
+    !! It needs at least 4 rows and `nips(1)` columns.
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`
+  END SUBROUTINE QuadraturePoint_Prism2_
+END INTERFACE QuadraturePoint_Prism_
+
+!----------------------------------------------------------------------------
+!                                                     QuadraturePoint_Prism_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2026-12-15
+! summary: Writes quadrature points on a prism from one order for the
+! triangle and one for `z`.
+!
+! The rule integrates $x^a y^b z^c$ exactly on the unit prism when
+! $a + b \le$ `orderxy` and $c \le$ `orderz`.
+!
+! The rule is the product of the triangle rule of degree `orderxy`
+! and a line rule in `z` of degree `orderz`.
+! [[QuadratureNumber_Prism]] gives the number of points.
+! The points with the same `z` are stored together, lowest `z` first.
+!
+! The rule is mapped to the prism as in [[QuadraturePoint_Prism1]].
+!
+! @note
+! Above order 20 the triangle has no economical rule and uses the tensor
+! product rule, which is slightly inexact for odd orders (issue 1154).
+! @endnote
+!
+! Examples
+!
+! - [test 2](|base|Prism/examples/QuadraturePoint_Prism_test_2.F90)
+!
+! See also: [[QuadraturePoint_Prism4_]], [[QuadratureNumber_Prism]]
+
+INTERFACE QuadraturePoint_Prism_
+  MODULE SUBROUTINE QuadraturePoint_Prism3_(orderxy, orderz, quadType1, &
+                                            quadType2, refPrism, xij, &
+                                            alpha, beta, lambda, ans, &
+                                            nrow, ncol)
+    INTEGER(I4B), INTENT(IN) :: orderxy
+    !! order of the integrand in `(x, y)`
+    INTEGER(I4B), INTENT(IN) :: orderz
+    !! order of the integrand in `z`
+    INTEGER(I4B), INTENT(IN) :: quadType1
+    !! quadrature point type of the triangle rule
+    INTEGER(I4B), INTENT(IN) :: quadType2
+    !! quadrature point type of the line rule in `z`
+    CHARACTER(*), INTENT(IN) :: refPrism
+    !! reference prism, `"UNIT"` or `"BIUNIT"`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+    !! nodal coordinates of the prism.
+    !! It has 3 rows and one column per node.
+    !! Only the first 6 columns, the vertices, are used.
+    !! If present, `refPrism` is not used.
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta
+    !! Jacobi parameters of the line rule
+    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
+    !! ultraspherical parameter of the line rule
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! quadrature points in rows 1 to 3 and weights in row 4.
+    !! It needs at least 4 rows and `QuadratureNumber_Prism` columns.
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`
+  END SUBROUTINE QuadraturePoint_Prism3_
+END INTERFACE QuadraturePoint_Prism_
+
+!----------------------------------------------------------------------------
+!                                                     QuadraturePoint_Prism_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2026-12-15
+! summary: Writes quadrature points on a prism from the number of points
+! of the triangle and the number of points in `z`.
+!
+! The rule is the product of the triangle rule with `nipsxy(1)` points
+! and a line rule in `z` with `nipsz(1)` points.
+! The points with the same `z` are stored together, lowest `z` first.
+!
+! The triangle has no rule for some numbers of points, for example 5.
+! In that case the routine prints an error to `stderr` and sets `nrow`
+! and `ncol` to 0. [[QuadratureNumber_Triangle]] gives valid numbers.
+!
+! The rule is mapped to the prism as in [[QuadraturePoint_Prism1]].
+!
+! Examples
+!
+! - [test 2](|base|Prism/examples/QuadraturePoint_Prism_test_2.F90)
+!
+! See also: [[QuadraturePoint_Prism3_]]
+
+INTERFACE QuadraturePoint_Prism_
+  MODULE SUBROUTINE QuadraturePoint_Prism4_(nipsxy, nipsz, quadType1, &
+                                            quadType2, refPrism, xij, &
+                                            alpha, beta, lambda, ans, &
+                                            nrow, ncol)
+    INTEGER(I4B), INTENT(IN) :: nipsxy(1)
+    !! number of quadrature points of the triangle
+    INTEGER(I4B), INTENT(IN) :: nipsz(1)
+    !! number of quadrature points in `z`
+    INTEGER(I4B), INTENT(IN) :: quadType1
+    !! quadrature point type of the triangle rule
+    INTEGER(I4B), INTENT(IN) :: quadType2
+    !! quadrature point type of the line rule in `z`
+    CHARACTER(*), INTENT(IN) :: refPrism
+    !! reference prism, `"UNIT"` or `"BIUNIT"`
+    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+    !! nodal coordinates of the prism.
+    !! It has 3 rows and one column per node.
+    !! Only the first 6 columns, the vertices, are used.
+    !! If present, `refPrism` is not used.
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta
+    !! Jacobi parameters of the line rule
+    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
+    !! ultraspherical parameter of the line rule
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! quadrature points in rows 1 to 3 and weights in row 4.
+    !! It needs at least 4 rows and `nipsxy(1) * nipsz(1)` columns.
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`
+  END SUBROUTINE QuadraturePoint_Prism4_
+END INTERFACE QuadraturePoint_Prism_
 
 !----------------------------------------------------------------------------
 !                                               TensorQuadraturePoints_Prism
@@ -971,13 +1300,24 @@ END INTERFACE QuadraturePoint_Prism
 ! summary: Returns tensor-product quadrature points on a prism from the
 ! order of the integrand.
 !
-! The rule is a tensor product of one-dimensional rules.
+! The rule integrates $x^a y^b z^c$ exactly on the unit prism when
+! $a + b \le$ `order` and $c \le$ `order`.
+! All three directions use one-dimensional rules.
 !
-! @note
-! This function is not implemented yet.
-! It prints an error message to `stderr`.
-! The result has 4 rows and no columns.
-! @endnote
+! The rule is the product of a triangle rule in `(x, y)` and a line rule
+! in `z`. It is built on the unit prism and mapped to `xij`, or to the
+! reference prism `refPrism` if `xij` is absent. The weights include the
+! jacobian of the map, so they sum to the volume of the prism.
+! The map uses the linear shape functions of the prism, so the rule is
+! exact for an affine prism only.
+!
+! The triangle rule is the collapsed rule of
+! [[TensorQuadraturePoint_Triangle]] with
+! `nipsy = 1 + (order + 1) / 2` and `nipsx = nipsy + 1` points.
+! The line rule has `QuadratureNumber_Line(order, quadType)` points.
+!
+! Changes:
+!   - 2026-12-14: Implemented. It returned no points before.
 !
 ! Examples
 !
@@ -991,14 +1331,15 @@ INTERFACE TensorQuadraturePoint_Prism
     INTEGER(I4B), INTENT(IN) :: order
     !! order of the integrand
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type, currently not used
+    !! quadrature point type of the line rule in `z`
     CHARACTER(*), INTENT(IN) :: refPrism
     !! reference prism, `"UNIT"` or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
     !! nodal coordinates of the prism.
     !! It has 3 rows and 6 columns, one column per vertex.
+    !! If present, `refPrism` is not used.
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! quadrature points
+    !! quadrature points in rows 1 to 3 and weights in row 4
   END FUNCTION TensorQuadraturePoint_Prism1
 END INTERFACE TensorQuadraturePoint_Prism
 
@@ -1011,14 +1352,22 @@ END INTERFACE TensorQuadraturePoint_Prism
 ! summary: Returns tensor-product quadrature points on a prism from the
 ! number of points in each direction.
 !
-! The number of points in the x, y and z directions are `nipsx`, `nipsy`
-! and `nipsz`.
+! The triangle rule is the collapsed rule of
+! [[TensorQuadraturePoint_Triangle]] with `nipsx` Gauss-Lobatto points
+! (exact to degree `2 nipsx - 3`) and `nipsy` Gauss-Jacobi-Radau points
+! (exact to degree `2 nipsy - 2`). The line rule in `z` has `nipsz`
+! points of type `quadType`. The result has
+! `nipsx * nipsy * nipsz` points.
 !
-! @note
-! This function is not implemented yet.
-! It prints an error message to `stderr`.
-! The result has 4 rows and no columns.
-! @endnote
+! The rule is the product of a triangle rule in `(x, y)` and a line rule
+! in `z`. It is built on the unit prism and mapped to `xij`, or to the
+! reference prism `refPrism` if `xij` is absent. The weights include the
+! jacobian of the map, so they sum to the volume of the prism.
+! The map uses the linear shape functions of the prism, so the rule is
+! exact for an affine prism only.
+!
+! Changes:
+!   - 2026-12-14: Implemented. It returned no points before.
 !
 ! Examples
 !
@@ -1041,14 +1390,15 @@ INTERFACE TensorQuadraturePoint_Prism
     INTEGER(I4B), INTENT(IN) :: nipsz(1)
     !! number of integration points in the z direction
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type, currently not used
+    !! quadrature point type of the line rule in `z`
     CHARACTER(*), INTENT(IN) :: refPrism
     !! reference prism, `"UNIT"` or `"BIUNIT"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
     !! nodal coordinates of the prism.
     !! It has 3 rows and 6 columns, one column per vertex.
+    !! If present, `refPrism` is not used.
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! quadrature points
+    !! quadrature points in rows 1 to 3 and weights in row 4
   END FUNCTION TensorQuadraturePoint_Prism2
 END INTERFACE TensorQuadraturePoint_Prism
 
@@ -1062,10 +1412,17 @@ END INTERFACE TensorQuadraturePoint_Prism
 !
 ! The result is a vector with one value per Lagrange polynomial.
 !
-! @note
-! The computation is not implemented yet.
-! The function prints an error message to `stderr` and returns zeros.
-! @endnote
+! The Lagrange polynomials are written in the basis `basisType`, with
+! the coefficients of [[LagrangeCoeff_Prism4]]. The basis changes the
+! round-off only, not the polynomials. If `coeff` is present and
+! `firstCall` is true (the default), the coefficients are computed and
+! stored in `coeff`. With `firstCall` false, the given `coeff` is used.
+!
+! The points `x` and `xij` must lie in the reference prism `refPrism`
+! (default `"UNIT"`) when `basisType` is not `Monomial`.!
+! Changes:
+!   - 2026-12-14: Implemented. It printed an error and gave no values
+!     before.
 !
 ! Examples
 !
@@ -1107,11 +1464,11 @@ INTERFACE LagrangeEvalAll_Prism
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
     !! basis type, default is monomials
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter
+    !! Jacobi parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter
+    !! Jacobi parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! Ultraspherical parameter, not used
     REAL(DFP) :: ans(SIZE(xij, 2))
     !! values of the Lagrange polynomials at `x`
   END FUNCTION LagrangeEvalAll_Prism1
@@ -1129,11 +1486,10 @@ END INTERFACE LagrangeEvalAll_Prism
 ! This routine does the same as [[LagrangeEvalAll_Prism1]], but it
 ! writes into `ans` and returns the used size in `tsize`.
 !
-! @note
-! The computation is not implemented yet.
-! The routine prints an error message to `stderr`.
-! It sets `tsize` to 0 and does not change `ans`.
-! @endnote
+! `tsize` is `SIZE(xij, 2)`.!
+! Changes:
+!   - 2026-12-14: Implemented. It printed an error and gave no values
+!     before.
 !
 ! Examples
 !
@@ -1171,11 +1527,11 @@ INTERFACE LagrangeEvalAll_Prism_
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
     !! basis type, default is monomials
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter
+    !! Jacobi parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter
+    !! Jacobi parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! Ultraspherical parameter, not used
   END SUBROUTINE LagrangeEvalAll_Prism1_
 END INTERFACE LagrangeEvalAll_Prism_
 
@@ -1190,10 +1546,17 @@ END INTERFACE LagrangeEvalAll_Prism_
 ! The result is a matrix. Each row belongs to one evaluation point in `x`.
 ! Each column belongs to one Lagrange polynomial.
 !
-! @note
-! The computation is not implemented yet.
-! The function prints an error message to `stderr` and returns zeros.
-! @endnote
+! The Lagrange polynomials are written in the basis `basisType`, with
+! the coefficients of [[LagrangeCoeff_Prism4]]. The basis changes the
+! round-off only, not the polynomials. If `coeff` is present and
+! `firstCall` is true (the default), the coefficients are computed and
+! stored in `coeff`. With `firstCall` false, the given `coeff` is used.
+!
+! The points `x` and `xij` must lie in the reference prism `refPrism`
+! (default `"UNIT"`) when `basisType` is not `Monomial`.!
+! Changes:
+!   - 2026-12-14: Implemented. It printed an error and gave no values
+!     before.
 !
 ! Examples
 !
@@ -1235,11 +1598,11 @@ INTERFACE LagrangeEvalAll_Prism
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
     !! basis type, default is monomials
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter
+    !! Jacobi parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter
+    !! Jacobi parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! Ultraspherical parameter, not used
     REAL(DFP) :: ans(SIZE(x, 2), SIZE(xij, 2))
     !! values of the Lagrange polynomials.
     !! Row `i` is the evaluation point `i`.
@@ -1259,11 +1622,10 @@ END INTERFACE LagrangeEvalAll_Prism
 ! This routine does the same as [[LagrangeEvalAll_Prism2]], but it
 ! writes into `ans` and returns the used size in `nrow` and `ncol`.
 !
-! @note
-! The computation is not implemented yet.
-! The routine prints an error message to `stderr`.
-! It sets `nrow` and `ncol` to 0 and does not change `ans`.
-! @endnote
+! `nrow` is `SIZE(x, 2)` and `ncol` is `SIZE(xij, 2)`.!
+! Changes:
+!   - 2026-12-14: Implemented. It printed an error and gave no values
+!     before.
 !
 ! Examples
 !
@@ -1301,11 +1663,11 @@ INTERFACE LagrangeEvalAll_Prism_
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
     !! basis type, default is monomials
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter
+    !! Jacobi parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter
+    !! Jacobi parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! Ultraspherical parameter, not used
   END SUBROUTINE LagrangeEvalAll_Prism2_
 END INTERFACE LagrangeEvalAll_Prism_
 
@@ -1319,12 +1681,20 @@ END INTERFACE LagrangeEvalAll_Prism_
 ! points.
 !
 ! This function returns the gradient of every Lagrange polynomial at
-! every point in `x`.
+! every point in `x`. `ans(i, j, k)` is the derivative along coordinate
+! `k` of polynomial `j` at point `i`.
 !
-! @note
-! The computation is not implemented yet.
-! The function prints an error message to `stderr` and returns zeros.
-! @endnote
+! The Lagrange polynomials are written in the basis `basisType`, with
+! the coefficients of [[LagrangeCoeff_Prism4]]. The basis changes the
+! round-off only, not the polynomials. If `coeff` is present and
+! `firstCall` is true (the default), the coefficients are computed and
+! stored in `coeff`. With `firstCall` false, the given `coeff` is used.
+!
+! The points `x` and `xij` must lie in the reference prism `refPrism`
+! (default `"UNIT"`) when `basisType` is not `Monomial`.!
+! Changes:
+!   - 2026-12-14: Implemented. It printed an error and gave no values
+!     before.
 !
 ! Examples
 !
@@ -1366,11 +1736,11 @@ INTERFACE LagrangeGradientEvalAll_Prism
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
     !! basis type, default is monomials
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter
+    !! Jacobi parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter
+    !! Jacobi parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! Ultraspherical parameter, not used
     REAL(DFP) :: ans(SIZE(x, 2), SIZE(xij, 2), 3)
     !! gradients of the Lagrange polynomials.
     !! The first index is the evaluation point.
@@ -1388,15 +1758,13 @@ END INTERFACE LagrangeGradientEvalAll_Prism
 ! summary: Gets the gradients of all Lagrange polynomials at several
 ! points, without allocating.
 !
-! This routine should write the gradient of every Lagrange
-! polynomial at every point of `x` into the preallocated array `ans`.
-! It should also return the extents used in `dim1`, `dim2` and `dim3`.
-!
-! @note
-! The computation is not implemented yet.
-! The routine prints an error message to `stderr`.
-! It sets `dim1`, `dim2` and `dim3` to 0 and does not change `ans`.
-! @endnote
+! This routine writes the gradient of every Lagrange polynomial at every
+! point of `x` into the preallocated array `ans`, as
+! [[LagrangeGradientEvalAll_Prism1]] does.
+! `dim1` is `SIZE(x, 2)`, `dim2` is `SIZE(xij, 2)` and `dim3` is 3.!
+! Changes:
+!   - 2026-12-14: Implemented. It printed an error and gave no values
+!     before.
 !
 ! Examples
 !
@@ -1435,11 +1803,11 @@ INTERFACE LagrangeGradientEvalAll_Prism_
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
     !! basis type, default is monomials
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi parameter
+    !! Jacobi parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi parameter
+    !! Jacobi parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! Ultraspherical parameter
+    !! Ultraspherical parameter, not used
   END SUBROUTINE LagrangeGradientEvalAll_Prism1_
 END INTERFACE LagrangeGradientEvalAll_Prism_
 
