@@ -723,6 +723,9 @@ END INTERFACE Initiate
 !   - 2026-12-11: A line now respects `domainName`
 !   - 2026-12-11: Unsupported topologies now give an empty object
 !   - 2026-12-15: Supports prism
+!   - 2026-12-15: Triangle and tetrahedron work for all orders. Before,
+!     order 0 and orders above 20 failed for a triangle, and orders above
+!     21 failed for a tetrahedron.
 !
 ! Examples
 !
@@ -730,6 +733,8 @@ END INTERFACE Initiate
 !   quadrangle and hexahedron with different orders per direction
 ! - [test 8](|base|QuadraturePoint/examples/Initiate_test_8.F90)
 !   prism
+! - [test 9](|base|QuadraturePoint/examples/Initiate_test_9.F90)
+!   triangle and tetrahedron of low and high orders
 !
 ! See also: [[obj_Initiate7]], [[obj_Initiate9]], [[obj_Initiate12]]
 

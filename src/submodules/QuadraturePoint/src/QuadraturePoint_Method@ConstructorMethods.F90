@@ -357,10 +357,11 @@ CASE (elem%line)
 
 CASE (elem%triangle)
 
-  nipsx(1) = QuadratureNumber_Triangle(order=p, quadtype=quadratureType1)
-  ncol = nipsx(1)
+  ! The rule must come from the order, because the tensor product rules of
+  ! the high orders have no form that takes the total number of points
+  ncol = QuadratureNumber_Triangle(order=p, quadtype=quadratureType1)
   CALL Reallocate(obj%points, nrow, ncol)
-  CALL QuadraturePoint_Triangle_(nips=nipsx, quadType=quadratureType1, &
+  CALL QuadraturePoint_Triangle_(order=p, quadType=quadratureType1, &
                                  refTriangle=domainName, xij=xij, &
                                  ans=obj%points, nrow=nrow, ncol=ncol)
 
@@ -388,12 +389,12 @@ CASE (elem%quadrangle)
 
 CASE (elem%tetrahedron)
 
-  nipsx(1) = QuadratureNumber_Tetrahedron(order=p, quadtype=quadratureType1)
-  ncol = nipsx(1)
+  ! The rule must come from the order, as for the triangle
+  ncol = QuadratureNumber_Tetrahedron(order=p, quadtype=quadratureType1)
 
   CALL Reallocate(obj%points, nrow, ncol)
 
-  CALL QuadraturePoint_Tetrahedron_(nips=nipsx, quadType=quadratureType1, &
+  CALL QuadraturePoint_Tetrahedron_(order=p, quadType=quadratureType1, &
                                     refTetrahedron=domainName, &
                                     xij=xij, &
                                     ans=obj%points, &
