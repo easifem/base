@@ -168,8 +168,38 @@ include(${CMAKE_CURRENT_LIST_DIR}/Prism/CMakeLists.txt)
 # Pyramid
 include(${CMAKE_CURRENT_LIST_DIR}/Pyramid/CMakeLists.txt)
 
-# Polynomial
-include(${CMAKE_CURRENT_LIST_DIR}/Polynomial/CMakeLists.txt)
+# Chebyshev1PolynomialUtility
+include(${CMAKE_CURRENT_LIST_DIR}/Chebyshev1PolynomialUtility/CMakeLists.txt)
+
+# HierarchicalPolynomialUtility
+include(${CMAKE_CURRENT_LIST_DIR}/HierarchicalPolynomialUtility/CMakeLists.txt)
+
+# InterpolationUtility
+include(${CMAKE_CURRENT_LIST_DIR}/InterpolationUtility/CMakeLists.txt)
+
+# JacobiPolynomialUtility
+include(${CMAKE_CURRENT_LIST_DIR}/JacobiPolynomialUtility/CMakeLists.txt)
+
+# LagrangePolynomialUtility
+include(${CMAKE_CURRENT_LIST_DIR}/LagrangePolynomialUtility/CMakeLists.txt)
+
+# LegendrePolynomialUtility
+include(${CMAKE_CURRENT_LIST_DIR}/LegendrePolynomialUtility/CMakeLists.txt)
+
+# LobattoPolynomialUtility
+include(${CMAKE_CURRENT_LIST_DIR}/LobattoPolynomialUtility/CMakeLists.txt)
+
+# OrthogonalPolynomialUtility
+include(${CMAKE_CURRENT_LIST_DIR}/OrthogonalPolynomialUtility/CMakeLists.txt)
+
+# RecursiveNodesUtility
+include(${CMAKE_CURRENT_LIST_DIR}/RecursiveNodesUtility/CMakeLists.txt)
+
+# UltrasphericalPolynomialUtility
+include(${CMAKE_CURRENT_LIST_DIR}/UltrasphericalPolynomialUtility/CMakeLists.txt)
+
+# UnscaledLobattoPolynomialUtility
+include(${CMAKE_CURRENT_LIST_DIR}/UnscaledLobattoPolynomialUtility/CMakeLists.txt)
 
 # MultiIndices
 include(${CMAKE_CURRENT_LIST_DIR}/MultiIndices/CMakeLists.txt)

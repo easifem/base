@@ -46,6 +46,17 @@ src_dir: src/modules/Utility/src/
          src/modules/VoigtUtility/src/
          src/modules/ZerosUtility/src/
          src/modules/Polynomial/src/
+         src/modules/Chebyshev1PolynomialUtility/src/
+         src/modules/HierarchicalPolynomialUtility/src/
+         src/modules/InterpolationUtility/src/
+         src/modules/JacobiPolynomialUtility/src/
+         src/modules/LagrangePolynomialUtility/src/
+         src/modules/LegendrePolynomialUtility/src/
+         src/modules/LobattoPolynomialUtility/src/
+         src/modules/OrthogonalPolynomialUtility/src/
+         src/modules/RecursiveNodesUtility/src/
+         src/modules/UltrasphericalPolynomialUtility/src/
+         src/modules/UnscaledLobattoPolynomialUtility/src/
          src/modules/Line/src/
          src/modules/Triangle/src/
          src/modules/Quadrangle/src/

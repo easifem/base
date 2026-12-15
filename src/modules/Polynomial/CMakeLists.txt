@@ -16,18 +16,4 @@
 #
 
 set(src_path "${CMAKE_CURRENT_LIST_DIR}/src/")
-target_sources(
-  ${PROJECT_NAME}
-  PRIVATE ${src_path}/InterpolationUtility.F90
-          ${src_path}/LagrangePolynomialUtility.F90
-          ${src_path}/HierarchicalPolynomialUtility.F90
-          ${src_path}/OrthogonalPolynomialUtility.F90
-          ${src_path}/JacobiPolynomialUtility.F90
-          ${src_path}/UltrasphericalPolynomialUtility.F90
-          ${src_path}/LegendrePolynomialUtility.F90
-          ${src_path}/LobattoPolynomialUtility.F90
-          ${src_path}/UnscaledLobattoPolynomialUtility.F90
-          ${src_path}/Chebyshev1PolynomialUtility.F90
-          ${src_path}/RecursiveNodesUtility.F90
-          ${src_path}/PolynomialUtility.F90)
-
+target_sources(${PROJECT_NAME} PRIVATE ${src_path}/PolynomialUtility.F90)
