@@ -4035,11 +4035,16 @@ END INTERFACE
 ! Formula:
 !   $$ \int_K f\,dx \approx \sum_i w_i f(x_i) $$
 !
+! Changes:
+!   - 2026-12-15: Corrected mistyped and single precision table values.
+!
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/QuadraturePoint_Tetrahedron_test_1.F90) with `order` and `xij`
 ! - [test 2](|base|Tetrahedron/examples/QuadraturePoint_Tetrahedron_test_2.F90) with `order` above 21
 ! - [test 3](|base|Tetrahedron/examples/QuadraturePoint_Tetrahedron_test_3.F90) with `xij` and `"BIUNIT"`
+! - [test 4](|base|Tetrahedron/examples/QuadraturePoint_Tetrahedron_test_4.F90)
+!   checks that all orders are exact
 !
 ! See also: [[QuadraturePoint_Tetrahedron_]],
 ! [[TensorQuadraturePoint_Tetrahedron]]
@@ -4096,6 +4101,9 @@ END INTERFACE QuadraturePoint_Tetrahedron
 !
 ! Formula:
 !   $$ \int_K f\,dx \approx \sum_i w_i f(x_i) $$
+!
+! Changes:
+!   - 2026-12-15: Corrected mistyped and single precision table values.
 !
 ! See also: [[QuadraturePoint_Tetrahedron]]
 
