@@ -7,10 +7,6 @@
 ! (easifem/base#1155).
 ! The integral of x^n is 1 / ((n + 1)(n + 2)) on the unit triangle and
 ! 1 / ((n + 1)(n + 2)(n + 3)) on the unit tetrahedron.
-!
-! The stored economical rules of the tetrahedron are not accurate to double
-! precision. So, up to order 21, the test only checks that Initiate gives
-! the rule of QuadraturePoint_Tetrahedron.
 
 PROGRAM main
 USE BaseType, ONLY: qp => TypeQuadratureOpt
@@ -102,8 +98,6 @@ SUBROUTINE Check(elemType, order, nsd, measure, integral, label)
   END IF
   CALL OK(MAXVAL(ABS(obj%points - rule)) .LT. tol, &
           TRIM(astr)//": same rule as from the order")
-
-  IF (elemType .EQ. Tetrahedron4 .AND. order .LE. 21) RETURN
 
   CALL OK(ABS(SUM(obj%points(nsd + 1, :)) - measure) .LT. tol, &
           TRIM(astr)//": measure")
