@@ -17,12 +17,12 @@
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-13
-! summary: Colors and styles for the output of DISP
+! summary: Colors and styles for the output of DisplayValue
 !
-! This module decides whether `DISP` writes ANSI colors on a unit, and
-! holds the styles of the parts that `DISP` colors.
+! This module decides whether `DisplayValue` writes ANSI colors on a unit, and
+! holds the styles of the parts that `DisplayValue` colors.
 !
-! The color mode is a setting of `DISP_SETTINGS`:
+! The color mode is a setting of `DisplaySettings_`:
 !
 ! - `"ALWAYS"`: always color.
 ! - `"NEVER"`: never color.
@@ -47,7 +47,7 @@ USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: ERROR_UNIT, OUTPUT_UNIT
 IMPLICIT NONE
 PRIVATE
 
-PUBLIC :: dispcolor_style
+PUBLIC :: DisplayColorStyle_
 PUBLIC :: dispcolor_enabled
 PUBLIC :: dispcolor_apply
 PUBLIC :: dispcolor_modeok
@@ -73,44 +73,45 @@ PUBLIC :: DISPCOLOR_CELL_NONFINITE
 ! `"BOLD_ON"`. A color can also be a number of the 256-color palette,
 ! for example `"236"`. A blank field is not used.
 
-TYPE dispcolor_style
+TYPE DisplayColorStyle_
   CHARACTER(16) :: fg = ''
   !! foreground color
   CHARACTER(16) :: bg = ''
   !! background color
   CHARACTER(16) :: style = ''
   !! style, for example `"BOLD_ON"` or `"FAINT_ON"`
-END TYPE dispcolor_style
+END TYPE DisplayColorStyle_
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_TITLE = &
-                                    dispcolor_style(fg="CYAN_INTENSE", &
-                                                    style="BOLD_ON")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_TITLE = &
+                                    DisplayColorStyle_(fg="CYAN_INTENSE", &
+                                                       style="BOLD_ON")
 !! style of titles
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_RULE = &
-                                    dispcolor_style(fg="BLACK_INTENSE")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_RULE = &
+                                    DisplayColorStyle_(fg="BLACK_INTENSE")
 !! style of the underline and the padding of titles
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_ELLIPSIS = &
-                                    dispcolor_style(fg="YELLOW", &
-                                                    style="FAINT_ON")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_ELLIPSIS = &
+                                    DisplayColorStyle_(fg="YELLOW", &
+                                                       style="FAINT_ON")
 !! style of the dots that replace hidden entries
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_INFO = &
-                                    dispcolor_style(fg="BLACK_INTENSE")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_INFO = &
+                                    DisplayColorStyle_(fg="BLACK_INTENSE")
 !! style of the shape and type written after a title
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_NEGATIVE = &
-                                    dispcolor_style(fg="RED_INTENSE")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_NEGATIVE = &
+                                    DisplayColorStyle_(fg="RED_INTENSE")
 !! style of negative numbers
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_ZERO = &
-                                    dispcolor_style(fg="BLACK_INTENSE")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_ZERO = &
+                                    DisplayColorStyle_(fg="BLACK_INTENSE")
 !! style of zeros
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_NONFINITE = &
-                                    dispcolor_style(fg="WHITE_INTENSE", &
-                                                    bg="RED", style="BOLD_ON")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_NONFINITE = &
+                                    DisplayColorStyle_(fg="WHITE_INTENSE", &
+                                                       bg="RED", &
+                                                       style="BOLD_ON")
 !! style of NaN and Inf
 
 CHARACTER(1), PARAMETER :: ESC = ACHAR(27)
@@ -167,7 +168,8 @@ END FUNCTION dispcolor_modeok
 !                                                          dispcolor_enabled
 !----------------------------------------------------------------------------
 
-! Returns true if `DISP` colors its output on `unit` in the color `mode`.
+! Returns true if `DisplayValue` colors its output on `unit` in the
+! color `mode`.
 ! `mode` is upper case. The asterisk unit (-3) is taken as `stdout`.
 
 FUNCTION dispcolor_enabled(mode, unit) RESULT(ans)
@@ -242,7 +244,7 @@ END FUNCTION dispcolor_autofd
 
 FUNCTION dispcolor_apply(s, st) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: s
-  TYPE(dispcolor_style), INTENT(IN) :: st
+  TYPE(DisplayColorStyle_), INTENT(IN) :: st
   CHARACTER(:), ALLOCATABLE :: ans
 
   ans = s
@@ -367,7 +369,7 @@ END FUNCTION numberkind
 PURE FUNCTION dispcolor_cellstyle(cellkind) RESULT(ans)
   INTEGER, INTENT(IN) :: cellkind
   !! one of the `DISPCOLOR_CELL_*` constants
-  TYPE(dispcolor_style) :: ans
+  TYPE(DisplayColorStyle_) :: ans
   SELECT CASE (cellkind)
   CASE (DISPCOLOR_CELL_NEGATIVE)
     ans = DISPCOLOR_NEGATIVE
@@ -376,7 +378,7 @@ PURE FUNCTION dispcolor_cellstyle(cellkind) RESULT(ans)
   CASE (DISPCOLOR_CELL_NONFINITE)
     ans = DISPCOLOR_NONFINITE
   CASE DEFAULT
-    ans = dispcolor_style()
+    ans = DisplayColorStyle_()
   END SELECT
 END FUNCTION dispcolor_cellstyle
 

@@ -7,16 +7,16 @@ USE Display_Method, ONLY: Display
 USE Display_Method, ONLY: DisplayProfilePrint
 USE Display_Method, ONLY: DisplayProfileTerminal
 USE Display_Method, ONLY: setDisplayProfile
-USE DISPMODULE, ONLY: DISP_GET
-USE DISPMODULE, ONLY: DISP_SET
-USE DISPMODULE, ONLY: DISP_SETTINGS
+USE DISPMODULE, ONLY: GetDisplaySettings
+USE DISPMODULE, ONLY: SetDisplaySettings
+USE DISPMODULE, ONLY: DisplaySettings_
 USE GlobalData, ONLY: I4B
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
 INTEGER(I4B) :: u, n
 CHARACTER(80) :: lines(5)
-TYPE(DISP_SETTINGS) :: ds
+TYPE(DisplaySettings_) :: ds
 
 ! Test 1: the terminal profile has legal trim, matsep and zeroas
 CALL OK(DisplayProfileTerminal%trim .EQ. "NO", "terminal: trim")
@@ -50,14 +50,14 @@ CALL ReadLines(u, lines, n)
 CALL OK(n .EQ. 1, "matsep: one line")
 CALL OK(lines(1) .EQ. "a,  b", "matsep: text")
 
-! Test 5: DISP_SET replaces an illegal trim by AUTO
-CALL DISP_SET(DISP_SETTINGS(trim="BAD"))
-ds = DISP_GET()
+! Test 5: SetDisplaySettings replaces an illegal trim by AUTO
+CALL SetDisplaySettings(DisplaySettings_(trim="BAD"))
+ds = GetDisplaySettings()
 CALL OK(ds%trim .EQ. "AUTO", "illegal trim: set to AUTO")
 
-! Test 6: DISP_SET keeps a legal trim in upper case
-CALL DISP_SET(DISP_SETTINGS(trim="yes"))
-ds = DISP_GET()
+! Test 6: SetDisplaySettings keeps a legal trim in upper case
+CALL SetDisplaySettings(DisplaySettings_(trim="yes"))
+ds = GetDisplaySettings()
 CALL OK(ds%trim .EQ. "YES", "legal trim: upper case")
 
 CALL setDisplayProfile(DisplayProfileTerminal)

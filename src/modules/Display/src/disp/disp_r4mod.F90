@@ -12,114 +12,114 @@
 MODULE DISP_R4MOD
 USE DISPMODULE_UTIL
 USE GlobalData, ONLY: REAL32
-PUBLIC DISP
-PUBLIC TOSTRING
+PUBLIC DisplayValue
+PUBLIC ToString
 PRIVATE
 
 !----------------------------------------------------------------------------
-!                                                                       DISP
+!                                                               DisplayValue
 !----------------------------------------------------------------------------
 
-INTERFACE DISP
-  MODULE PROCEDURE disp_s_sngl, disp_ts_sngl, disp_v_sngl, &
-    disp_tv_sngl, disp_m_sngl, disp_tm_sngl
-  MODULE PROCEDURE disp_s_cplx, disp_ts_cplx, disp_v_cplx, &
-    disp_tv_cplx, disp_m_cplx, disp_tm_cplx
-END INTERFACE DISP
+INTERFACE DisplayValue
+  MODULE PROCEDURE obj_DisplayValue1, obj_DisplayValue2, obj_DisplayValue3, &
+    obj_DisplayValue4, obj_DisplayValue5, obj_DisplayValue6
+  MODULE PROCEDURE obj_DisplayValue7, obj_DisplayValue8, obj_DisplayValue9, &
+    obj_DisplayValue10, obj_DisplayValue11, obj_DisplayValue12
+END INTERFACE DisplayValue
 
 !----------------------------------------------------------------------------
-!                                                                   TOSTRING
+!                                                                   ToString
 !----------------------------------------------------------------------------
 
-INTERFACE TOSTRING
-  MODULE PROCEDURE tostring_sngl, tostring_f_sngl, tostring_s_sngl, &
-    tostring_sf_sngl
-  MODULE PROCEDURE tostring_cplx, tostring_f_cplx, tostring_s_cplx, &
-    tostring_sf_cplx
-END INTERFACE TOSTRING
+INTERFACE ToString
+  MODULE PROCEDURE obj_ToString1, obj_ToString2, obj_ToString3, &
+    obj_ToString4
+  MODULE PROCEDURE obj_ToString5, obj_ToString6, obj_ToString7, &
+    obj_ToString8
+END INTERFACE ToString
 
 INTEGER, PARAMETER :: sngl = REAL32
 
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                                disp_s_sngl
+!                                                          obj_DisplayValue1
 !----------------------------------------------------------------------------
 
 ! Displays the single precision real scalar `x` without a title.
-! It calls `disp_ts_sngl` with the style `"left"`.
+! It calls `obj_DisplayValue2` with the style `"left"`.
 
-SUBROUTINE disp_s_sngl(x, fmt, advance, digmax, sep, trim, unit, zeroas)
+SUBROUTINE obj_DisplayValue1(x, fmt, advance, digmax, sep, trim, unit, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, trim, zeroas
   REAL(sngl), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit, digmax
-  CALL disp_ts_sngl('', x, fmt, advance, digmax, sep, 'left', trim, &
-                    unit, zeroas)
-END SUBROUTINE disp_s_sngl
+  CALL obj_DisplayValue2('', x, fmt, advance, digmax, sep, 'left', trim, &
+                         unit, zeroas)
+END SUBROUTINE obj_DisplayValue1
 
 !----------------------------------------------------------------------------
-!                                                                disp_v_sngl
+!                                                          obj_DisplayValue3
 !----------------------------------------------------------------------------
 
 ! Displays the single precision real vector `x` without a title.
-! It calls `disp_tv_sngl` with an empty title.
+! It calls `obj_DisplayValue4` with an empty title.
 
-SUBROUTINE disp_v_sngl(x, fmt, advance, digmax, lbound, sep, style, &
-                       trim, unit, orient, zeroas)
+SUBROUTINE obj_DisplayValue3(x, fmt, advance, digmax, lbound, sep, style, &
+                             trim, unit, orient, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas, orient
   REAL(sngl), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:), digmax
-  CALL disp_tv_sngl('', x, fmt, advance, digmax, lbound, sep, style, &
-                    trim, unit, orient, zeroas)
-END SUBROUTINE disp_v_sngl
+  CALL obj_DisplayValue4('', x, fmt, advance, digmax, lbound, sep, style, &
+                         trim, unit, orient, zeroas)
+END SUBROUTINE obj_DisplayValue3
 
 !----------------------------------------------------------------------------
-!                                                                disp_m_sngl
+!                                                          obj_DisplayValue5
 !----------------------------------------------------------------------------
 
 ! Displays the single precision real matrix `x` without a title.
-! It calls `disp_tm_sngl` with an empty title.
+! It calls `obj_DisplayValue6` with an empty title.
 
-SUBROUTINE disp_m_sngl(x, fmt, advance, lbound, sep, style, trim, unit, &
-                       digmax, zeroas)
+SUBROUTINE obj_DisplayValue5(x, fmt, advance, lbound, sep, style, trim, &
+                             unit, digmax, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas
   REAL(sngl), INTENT(in) :: x(:, :)
   INTEGER, INTENT(in), OPTIONAL :: unit, digmax, LBOUND(:)
-  CALL disp_tm_sngl('', x, fmt, advance, digmax, lbound, sep, style, &
-                    trim, unit, zeroas)
-END SUBROUTINE disp_m_sngl
+  CALL obj_DisplayValue6('', x, fmt, advance, digmax, lbound, sep, style, &
+                         trim, unit, zeroas)
+END SUBROUTINE obj_DisplayValue5
 
 !----------------------------------------------------------------------------
-!                                                               disp_ts_sngl
+!                                                          obj_DisplayValue2
 !----------------------------------------------------------------------------
 
 ! Displays the single precision real scalar `x` with the title `title`.
-! It writes `x` as a 1x1 matrix with `disp_tm_sngl`.
+! It writes `x` as a 1x1 matrix with `obj_DisplayValue6`.
 
-SUBROUTINE disp_ts_sngl(title, x, fmt, advance, digmax, sep, style, &
-                        trim, unit, zeroas)
+SUBROUTINE obj_DisplayValue2(title, x, fmt, advance, digmax, sep, style, &
+                             trim, unit, zeroas)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas
   REAL(sngl), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit, digmax
-  CALL disp_tm_sngl(title, RESHAPE((/x/), (/1, 1/)), fmt, advance, &
-                    digmax, sep=sep, style=style, trim=trim, &
-                    unit=unit, zeroas=zeroas)
-END SUBROUTINE disp_ts_sngl
+  CALL obj_DisplayValue6(title, RESHAPE((/x/), (/1, 1/)), fmt, advance, &
+                         digmax, sep=sep, style=style, trim=trim, &
+                         unit=unit, zeroas=zeroas)
+END SUBROUTINE obj_DisplayValue2
 
 !----------------------------------------------------------------------------
-!                                                               disp_tv_sngl
+!                                                          obj_DisplayValue4
 !----------------------------------------------------------------------------
 
 ! Displays the single precision real vector `x` with the title `title`.
 ! With `orient = "ROW"` it writes `x` as one row,
 ! otherwise as one column.
 
-SUBROUTINE disp_tv_sngl(title, x, fmt, advance, digmax, lbound, sep, &
-                        style, trim, unit, orient, zeroas)
+SUBROUTINE obj_DisplayValue4(title, x, fmt, advance, digmax, lbound, sep, &
+                             style, trim, unit, orient, zeroas)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas, orient
@@ -133,18 +133,18 @@ SUBROUTINE disp_tv_sngl(title, x, fmt, advance, digmax, lbound, sep, &
   ELSE
     CALL disp_sngl(title, RESHAPE(x, (/SIZE(x), 1/)), SE)
   END IF
-END SUBROUTINE disp_tv_sngl
+END SUBROUTINE obj_DisplayValue4
 
 !----------------------------------------------------------------------------
-!                                                               disp_tm_sngl
+!                                                          obj_DisplayValue6
 !----------------------------------------------------------------------------
 
 ! Displays the single precision real matrix `x` with the title `title`.
 ! It reads the optional arguments into the settings `SE` with
 ! `get_SE`, then writes `x` with `disp_sngl`.
 
-SUBROUTINE disp_tm_sngl(title, x, fmt, advance, digmax, lbound, sep, &
-                        style, trim, unit, zeroas)
+SUBROUTINE obj_DisplayValue6(title, x, fmt, advance, digmax, lbound, sep, &
+                             style, trim, unit, zeroas)
   CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
   REAL(sngl), INTENT(in) :: x(:, :) ! The matrix to be written
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt
@@ -169,7 +169,7 @@ SUBROUTINE disp_tm_sngl(title, x, fmt, advance, digmax, lbound, sep, &
   CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
               trim, unit, zeroas=zeroas, digmax=digmax)
   CALL disp_sngl(title, x, SE)
-END SUBROUTINE disp_tm_sngl
+END SUBROUTINE obj_DisplayValue6
 
 !----------------------------------------------------------------------------
 !                                                                  disp_sngl
@@ -391,61 +391,61 @@ SUBROUTINE getwid_sngl(xmaxv, xminv, xzero, xallz, xnonn, xalln, &
   nbl = w - wid
 END SUBROUTINE getwid_sngl
 
-! ******** TOSTRING snglRUPLE PRECISION PROCEDURES ***********
+! ******** ToString snglRUPLE PRECISION PROCEDURES ***********
 
 !----------------------------------------------------------------------------
-!                                                            tostring_s_sngl
+!                                                              obj_ToString3
 !----------------------------------------------------------------------------
 
 ! Returns the single precision real scalar `x` as a string, written with the
-! real format `rfmt` of `tostring_set`.
+! real format `rfmt` of `SetToStringSettings`.
 
-FUNCTION tostring_s_sngl(x) RESULT(st)
+FUNCTION obj_ToString3(x) RESULT(st)
   REAL(sngl), INTENT(in) :: x
   CHARACTER(len_f_sngl((/x/), tosset0%rfmt)) :: st
-  st = tostring_f_sngl((/x/), tosset0%rfmt)
-END FUNCTION tostring_s_sngl
+  st = obj_ToString2((/x/), tosset0%rfmt)
+END FUNCTION obj_ToString3
 
 !----------------------------------------------------------------------------
-!                                                           tostring_sf_sngl
+!                                                              obj_ToString4
 !----------------------------------------------------------------------------
 
 ! Returns the single precision real scalar `x` as a string, written with the
 ! format `fmt`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_sf_sngl(x, fmt) RESULT(st)
+FUNCTION obj_ToString4(x, fmt) RESULT(st)
   REAL(sngl), INTENT(in) :: x
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_sngl((/x/), fmt)) :: st
-  st = tostring_f_sngl((/x/), fmt)
-END FUNCTION tostring_sf_sngl
+  st = obj_ToString2((/x/), fmt)
+END FUNCTION obj_ToString4
 
 !----------------------------------------------------------------------------
-!                                                              tostring_sngl
+!                                                              obj_ToString1
 !----------------------------------------------------------------------------
 
 ! Returns the single precision real vector `x` as one string, written with the
-! real format `rfmt` of `tostring_set`.
-! The entries are separated by the separator of `tostring_set`.
+! real format `rfmt` of `SetToStringSettings`.
+! The entries are separated by the separator of `SetToStringSettings`.
 
-FUNCTION tostring_sngl(x) RESULT(st)
+FUNCTION obj_ToString1(x) RESULT(st)
   REAL(sngl), INTENT(in) :: x(:)
   CHARACTER(len_f_sngl(x, tosset0%rfmt)) :: st
-  st = tostring_f_sngl(x, tosset0%rfmt)
-END FUNCTION tostring_sngl
+  st = obj_ToString2(x, tosset0%rfmt)
+END FUNCTION obj_ToString1
 
 !----------------------------------------------------------------------------
-!                                                            tostring_f_sngl
+!                                                              obj_ToString2
 !----------------------------------------------------------------------------
 
 ! Returns the single precision real vector `x` as one string, written with the
 ! format `fmt`.
-! The entries are separated by the separator of `tostring_set`.
-! Trailing zeros are trimmed as `tostring_set` says.
+! The entries are separated by the separator of `SetToStringSettings`.
+! Trailing zeros are trimmed as `SetToStringSettings` says.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_f_sngl(x, fmt) RESULT(st)
+FUNCTION obj_ToString2(x, fmt) RESULT(st)
   REAL(sngl), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_sngl(x, fmt)) :: st
@@ -464,13 +464,13 @@ FUNCTION tostring_f_sngl(x, fmt) RESULT(st)
   WRITE (sa, fmt1) x
   CALL trim_real(sa, gedit, w)
   CALL tostring_get(sa, st)
-END FUNCTION tostring_f_sngl
+END FUNCTION obj_ToString2
 
 !----------------------------------------------------------------------------
 !                                                                 len_f_sngl
 !----------------------------------------------------------------------------
 
-! Returns the length of the string that `tostring_f_sngl` makes
+! Returns the length of the string that `obj_ToString2` makes
 ! from `x` and `fmt`.
 
 PURE FUNCTION len_f_sngl(x, fmt) RESULT(wtot)
@@ -519,76 +519,77 @@ END FUNCTION widthmax_sngl
 ! *************************************** snglRUPLE PRECISION COMPLEX PROCEDURES **************************************
 
 !----------------------------------------------------------------------------
-!                                                                disp_s_cplx
+!                                                          obj_DisplayValue7
 !----------------------------------------------------------------------------
 
 ! Displays the single precision complex scalar `x` without a title.
-! It calls `disp_ts_cplx` with the style `"left"`.
+! It calls `obj_DisplayValue8` with the style `"left"`.
 
-SUBROUTINE disp_s_cplx(x, fmt, fmt_imag, advance, digmax, sep, trim, unit)
+SUBROUTINE obj_DisplayValue7(x, fmt, fmt_imag, advance, digmax, sep, trim, &
+                             unit)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, fmt_imag, &
                                         advance, sep, trim
   COMPLEX(sngl), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit, digmax
-  CALL disp_ts_cplx('', x, fmt, fmt_imag, advance, digmax, sep, &
-                    'left', trim, unit)
-END SUBROUTINE disp_s_cplx
+  CALL obj_DisplayValue8('', x, fmt, fmt_imag, advance, digmax, sep, &
+                         'left', trim, unit)
+END SUBROUTINE obj_DisplayValue7
 
 !----------------------------------------------------------------------------
-!                                                                disp_v_cplx
+!                                                          obj_DisplayValue9
 !----------------------------------------------------------------------------
 
 ! Displays the single precision complex vector `x` without a title.
-! It calls `disp_tv_cplx` with an empty title.
+! It calls `obj_DisplayValue10` with an empty title.
 
-SUBROUTINE disp_v_cplx(x, fmt, fmt_imag, advance, digmax, lbound, sep, &
-                       style, trim, unit, orient)
+SUBROUTINE obj_DisplayValue9(x, fmt, fmt_imag, advance, digmax, lbound, sep, &
+                             style, trim, unit, orient)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, fmt_imag, advance, sep, &
                                         style, trim, orient
   COMPLEX(sngl), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:), digmax
-  CALL disp_tv_cplx('', x, fmt, fmt_imag, advance, digmax, lbound, &
-                    sep, style, trim, unit, orient)
-END SUBROUTINE disp_v_cplx
+  CALL obj_DisplayValue10('', x, fmt, fmt_imag, advance, digmax, lbound, &
+                          sep, style, trim, unit, orient)
+END SUBROUTINE obj_DisplayValue9
 
 !----------------------------------------------------------------------------
-!                                                                disp_m_cplx
+!                                                         obj_DisplayValue11
 !----------------------------------------------------------------------------
 
 ! Displays the single precision complex matrix `x` without a title.
-! It calls `disp_tm_cplx` with an empty title.
+! It calls `obj_DisplayValue12` with an empty title.
 
-SUBROUTINE disp_m_cplx(x, fmt, fmt_imag, advance, digmax, lbound, sep, &
-                       style, trim, unit)
+SUBROUTINE obj_DisplayValue11(x, fmt, fmt_imag, advance, digmax, lbound, &
+                              sep, style, trim, unit)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, fmt_imag, advance, sep, &
                                         style, trim
   COMPLEX(sngl), INTENT(in) :: x(:, :)
   INTEGER, INTENT(in), OPTIONAL :: unit, digmax, LBOUND(:)
-  CALL disp_tm_cplx('', x, fmt, fmt_imag, advance, digmax, lbound, &
-                    sep, style, trim, unit)
-END SUBROUTINE disp_m_cplx
+  CALL obj_DisplayValue12('', x, fmt, fmt_imag, advance, digmax, lbound, &
+                          sep, style, trim, unit)
+END SUBROUTINE obj_DisplayValue11
 
 !----------------------------------------------------------------------------
-!                                                               disp_ts_cplx
+!                                                          obj_DisplayValue8
 !----------------------------------------------------------------------------
 
 ! Displays the single precision complex scalar `x` with the title `title`.
-! It writes `x` as a 1x1 matrix with `disp_tm_cplx`.
+! It writes `x` as a 1x1 matrix with `obj_DisplayValue12`.
 
-SUBROUTINE disp_ts_cplx(title, x, fmt, fmt_imag, advance, digmax, sep, &
-                        style, trim, unit)
+SUBROUTINE obj_DisplayValue8(title, x, fmt, fmt_imag, advance, digmax, sep, &
+                             style, trim, unit)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, fmt_imag, advance, sep, &
                                         style, trim
   COMPLEX(sngl), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit, digmax
-  CALL disp_tm_cplx(title, RESHAPE((/x/), (/1, 1/)), fmt, fmt_imag, &
-                    advance, digmax, sep=sep, style=style, &
-                    trim=trim, unit=unit)
-END SUBROUTINE disp_ts_cplx
+  CALL obj_DisplayValue12(title, RESHAPE((/x/), (/1, 1/)), fmt, fmt_imag, &
+                          advance, digmax, sep=sep, style=style, &
+                          trim=trim, unit=unit)
+END SUBROUTINE obj_DisplayValue8
 
 !----------------------------------------------------------------------------
-!                                                               disp_tv_cplx
+!                                                         obj_DisplayValue10
 !----------------------------------------------------------------------------
 
 ! Displays the single precision complex vector `x` with the title `title`.
@@ -597,8 +598,8 @@ END SUBROUTINE disp_ts_cplx
 ! `fmt_imag` is the format of the imaginary parts; it needs
 ! `fmt`.
 
-SUBROUTINE disp_tv_cplx(title, x, fmt, fmt_imag, advance, digmax, &
-                        lbound, sep, style, trim, unit, orient)
+SUBROUTINE obj_DisplayValue10(title, x, fmt, fmt_imag, advance, digmax, &
+                              lbound, sep, style, trim, unit, orient)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, fmt_imag, advance, sep, &
                                         style, trim, orient
@@ -609,7 +610,7 @@ SUBROUTINE disp_tv_cplx(title, x, fmt, fmt_imag, advance, digmax, &
               trim, unit, orient, digmax=digmax)
   IF (PRESENT(fmt_imag)) THEN
     IF (.NOT. PRESENT(fmt)) THEN
-      CALL disp_errmsg('DISP: error, FMT must be present if FMT_IMAG is present'); RETURN; 
+      CALL disp_errmsg('DisplayValue: error, FMT must be present if FMT_IMAG is present'); RETURN; 
     END IF
     CALL get_SE(SEim, title, SHAPE(x), fmt_imag)
   ELSE
@@ -621,10 +622,10 @@ SUBROUTINE disp_tv_cplx(title, x, fmt, fmt_imag, advance, digmax, &
   ELSE
     CALL disp_cplx(title, RESHAPE(x, (/SIZE(x), 1/)), SE, SEim, n=1)
   END IF
-END SUBROUTINE disp_tv_cplx
+END SUBROUTINE obj_DisplayValue10
 
 !----------------------------------------------------------------------------
-!                                                               disp_tm_cplx
+!                                                         obj_DisplayValue12
 !----------------------------------------------------------------------------
 
 ! Displays the single precision complex matrix `x` with the title `title`.
@@ -633,8 +634,8 @@ END SUBROUTINE disp_tv_cplx
 ! `fmt_imag` is the format of the imaginary parts; it needs
 ! `fmt`.
 
-SUBROUTINE disp_tm_cplx(title, x, fmt, fmt_imag, advance, digmax, &
-                        lbound, sep, style, trim, unit)
+SUBROUTINE obj_DisplayValue12(title, x, fmt, fmt_imag, advance, digmax, &
+                              lbound, sep, style, trim, unit)
   CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
   COMPLEX(sngl), INTENT(in) :: x(:, :) ! The matrix to be written
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt
@@ -662,14 +663,14 @@ SUBROUTINE disp_tm_cplx(title, x, fmt, fmt_imag, advance, digmax, &
               trim, unit, digmax=digmax)
   IF (PRESENT(fmt_imag)) THEN
     IF (.NOT. PRESENT(fmt)) THEN
-      CALL disp_errmsg('DISP: error, FMT must be present if FMT_IMAG is present'); RETURN
+      CALL disp_errmsg('DisplayValue: error, FMT must be present if FMT_IMAG is present'); RETURN
     END IF
     CALL get_SE(SEim, title, SHAPE(x), fmt_imag)
   ELSE
     SEim = SE
   END IF
   CALL disp_cplx(title, x, SE, SEim, n=SIZE(x, 2))
-END SUBROUTINE disp_tm_cplx
+END SUBROUTINE obj_DisplayValue12
 
 !----------------------------------------------------------------------------
 !                                                                  disp_cplx
@@ -736,61 +737,61 @@ SUBROUTINE tobox_cplx(title, x, SE, SEim, widre, widim, nblre, &
   CALL finishbox(title, SE, boxp)
 END SUBROUTINE tobox_cplx
 
-! ******* TOSTRING snglRUPLE PRECISION COMPLEX PROCEDURES ********
+! ******* ToString snglRUPLE PRECISION COMPLEX PROCEDURES ********
 
 !----------------------------------------------------------------------------
-!                                                            tostring_s_cplx
+!                                                              obj_ToString7
 !----------------------------------------------------------------------------
 
 ! Returns the single precision complex scalar `x` as a string, written with the
-! real format `rfmt` of `tostring_set`.
+! real format `rfmt` of `SetToStringSettings`.
 
-FUNCTION tostring_s_cplx(x) RESULT(st)
+FUNCTION obj_ToString7(x) RESULT(st)
   COMPLEX(sngl), INTENT(in) :: x
   CHARACTER(len_s_cplx(x, tosset0%rfmt)) :: st
-  st = tostring_f_cplx((/x/), tosset0%rfmt)
-END FUNCTION tostring_s_cplx
+  st = obj_ToString6((/x/), tosset0%rfmt)
+END FUNCTION obj_ToString7
 
 !----------------------------------------------------------------------------
-!                                                           tostring_sf_cplx
+!                                                              obj_ToString8
 !----------------------------------------------------------------------------
 
 ! Returns the single precision complex scalar `x` as a string, written with the
 ! format `fmt`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_sf_cplx(x, fmt) RESULT(st)
+FUNCTION obj_ToString8(x, fmt) RESULT(st)
   COMPLEX(sngl), INTENT(in) :: x
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_s_cplx(x, fmt)) :: st
-  st = tostring_f_cplx((/x/), fmt)
-END FUNCTION tostring_sf_cplx
+  st = obj_ToString6((/x/), fmt)
+END FUNCTION obj_ToString8
 
 !----------------------------------------------------------------------------
-!                                                              tostring_cplx
+!                                                              obj_ToString5
 !----------------------------------------------------------------------------
 
 ! Returns the single precision complex vector `x` as one string, written with the
-! real format `rfmt` of `tostring_set`.
-! The entries are separated by the separator of `tostring_set`.
+! real format `rfmt` of `SetToStringSettings`.
+! The entries are separated by the separator of `SetToStringSettings`.
 
-FUNCTION tostring_cplx(x) RESULT(st)
+FUNCTION obj_ToString5(x) RESULT(st)
   COMPLEX(sngl), INTENT(in) :: x(:)
   CHARACTER(len_f_cplx(x, tosset0%rfmt)) :: st
-  st = tostring_f_cplx(x, tosset0%rfmt)
-END FUNCTION tostring_cplx
+  st = obj_ToString6(x, tosset0%rfmt)
+END FUNCTION obj_ToString5
 
 !----------------------------------------------------------------------------
-!                                                            tostring_f_cplx
+!                                                              obj_ToString6
 !----------------------------------------------------------------------------
 
 ! Returns the single precision complex vector `x` as one string, written with the
 ! format `fmt`.
 ! Each entry is written as `a + bi` or `a - bi`.
-! The entries are separated by the separator of `tostring_set`.
+! The entries are separated by the separator of `SetToStringSettings`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_f_cplx(x, fmt) RESULT(st)
+FUNCTION obj_ToString6(x, fmt) RESULT(st)
   COMPLEX(sngl), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_cplx(x, fmt)) :: st
@@ -823,13 +824,13 @@ FUNCTION tostring_f_cplx(x, fmt) RESULT(st)
   DO i = 1, SIZE(x); IF (AIMAG(x(i)) .LT. 0) THEN; sgn(i) = '-'; ELSE; &
  sgn(i) = '+'; END IF; END DO
   CALL tostring_get_complex(sar, sgn, sai, st)
-END FUNCTION tostring_f_cplx
+END FUNCTION obj_ToString6
 
 !----------------------------------------------------------------------------
 !                                                                 len_s_cplx
 !----------------------------------------------------------------------------
 
-! Returns the length of the string that `tostring_sf_cplx` makes
+! Returns the length of the string that `obj_ToString8` makes
 ! from the scalar `x` and `fmt`.
 
 PURE FUNCTION len_s_cplx(x, fmt) RESULT(wtot)
@@ -848,7 +849,7 @@ END FUNCTION len_s_cplx
 !                                                                 len_f_cplx
 !----------------------------------------------------------------------------
 
-! Returns the length of the string that `tostring_f_cplx` makes
+! Returns the length of the string that `obj_ToString6` makes
 ! from `x` and `fmt`.
 
 PURE FUNCTION len_f_cplx(x, fmt) RESULT(wtot)

@@ -74,25 +74,25 @@ IF (mm * nn .GT. 0 .AND. UseCard(I, advance)) THEN
   IF (stats_ .OR. cutRow .OR. cutCol) THEN
     foot = CardStats(PACK(val, .TRUE.), rnd)
   END IF
-  CALL DISP_CARD_NEXT(card_header(CardName(msg), &
+  CALL SetNextCard(card_header(CardName(msg), &
     TRIM(Int2Str(mm))//UTF8_TIMES//TRIM(Int2Str(nn)), &
     "Matrix{"//TypeLabel(val(1, 1))//"}", note, rnd), foot, rnd)
-  CALL DISP_CUT_NEXT(rowcut, colcut, rowlab=ir, collab=ic)
-  CALL DISP(title="", x=val(ir, ic), unit=I, style="NUMBER", &
-            advance=advance)
+  CALL SetNextCut(rowcut, colcut, rowlab=ir, collab=ic)
+  CALL DisplayValue(title="", x=val(ir, ic), unit=I, style="NUMBER", &
+                    advance=advance)
   RETURN
 END IF
 
 IF ((.NOT. cutRow) .AND. (.NOT. cutCol)) THEN
-  CALL DISP(title=msg, x=val, unit=I, advance=advance)
+  CALL DisplayValue(title=msg, x=val, unit=I, advance=advance)
 ELSE
   ! One box with the corner blocks and the cuts between them,
   ! so all entries share one format
   ! The title ends with the shape and the type, e.g. "(10x12, Real64)"
   info = "("//TRIM(Int2Str(mm))//"x"//TRIM(Int2Str(nn))//", " &
          //TypeLabel(val(1, 1))//")"
-  CALL DISP_CUT_NEXT(rowcut, colcut, rowlab=ir, collab=ic, &
-                     ninfo=LEN(info))
-  CALL DISP(title=ShapeTitle(msg, info), x=val(ir, ic), unit=I, &
-            advance=advance)
+  CALL SetNextCut(rowcut, colcut, rowlab=ir, collab=ic, &
+                  ninfo=LEN(info))
+  CALL DisplayValue(title=ShapeTitle(msg, info), x=val(ir, ic), unit=I, &
+                    advance=advance)
 END IF

@@ -13,17 +13,17 @@ USE DISPMODULE_UTIL
 USE GlobalData, ONLY: INT8
 IMPLICIT NONE
 PRIVATE
-PUBLIC DISP
-PUBLIC TOSTRING
+PUBLIC DisplayValue
+PUBLIC ToString
 
-INTERFACE disp
-  MODULE PROCEDURE disp_s_byte, disp_ts_byte, disp_v_byte, &
-    disp_tv_byte, disp_m_byte, disp_tm_byte
+INTERFACE DisplayValue
+  MODULE PROCEDURE obj_DisplayValue1, obj_DisplayValue2, obj_DisplayValue3, &
+    obj_DisplayValue4, obj_DisplayValue5, obj_DisplayValue6
 END INTERFACE
 
-INTERFACE tostring
-  MODULE PROCEDURE tostring_byte, tostring_f_byte, tostring_s_byte, &
-    tostring_sf_byte
+INTERFACE ToString
+  MODULE PROCEDURE obj_ToString1, obj_ToString2, obj_ToString3, &
+    obj_ToString4
 END INTERFACE
 
 INTEGER, PARAMETER :: byte = INT8
@@ -31,83 +31,83 @@ INTEGER, PARAMETER :: byte = INT8
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                                disp_s_byte
+!                                                          obj_DisplayValue1
 !----------------------------------------------------------------------------
 
 ! Displays the 1-byte integer scalar `x` without a title.
-! It calls `disp_ts_byte` with the style `"left"`.
+! It calls `obj_DisplayValue2` with the style `"left"`.
 
-SUBROUTINE disp_s_byte(x, fmt, advance, sep, trim, unit, zeroas)
+SUBROUTINE obj_DisplayValue1(x, fmt, advance, sep, trim, unit, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, trim, zeroas
   INTEGER(byte), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit
-  CALL disp_ts_byte('', x, fmt, advance, sep, 'left', trim, &
-                    unit, zeroas)
-END SUBROUTINE disp_s_byte
+  CALL obj_DisplayValue2('', x, fmt, advance, sep, 'left', trim, &
+                         unit, zeroas)
+END SUBROUTINE obj_DisplayValue1
 
 !----------------------------------------------------------------------------
-!                                                                disp_v_byte
+!                                                          obj_DisplayValue3
 !----------------------------------------------------------------------------
 
 ! Displays the 1-byte integer vector `x` without a title.
-! It calls `disp_tv_byte` with an empty title.
+! It calls `obj_DisplayValue4` with an empty title.
 
-SUBROUTINE disp_v_byte(x, fmt, advance, lbound, sep, style, trim, unit, &
-                       orient, zeroas)
+SUBROUTINE obj_DisplayValue3(x, fmt, advance, lbound, sep, style, trim, &
+                             unit, orient, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas, orient
   INTEGER(byte), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
-  CALL disp_tv_byte('', x, fmt, advance, lbound, sep, style, trim, &
-                    unit, orient, zeroas)
-END SUBROUTINE disp_v_byte
+  CALL obj_DisplayValue4('', x, fmt, advance, lbound, sep, style, trim, &
+                         unit, orient, zeroas)
+END SUBROUTINE obj_DisplayValue3
 
 !----------------------------------------------------------------------------
-!                                                                disp_m_byte
+!                                                          obj_DisplayValue5
 !----------------------------------------------------------------------------
 
 ! Displays the 1-byte integer matrix `x` without a title.
-! It calls `disp_tm_byte` with an empty title.
+! It calls `obj_DisplayValue6` with an empty title.
 
-SUBROUTINE disp_m_byte(x, fmt, advance, lbound, sep, style, trim, &
-                       unit, zeroas)
+SUBROUTINE obj_DisplayValue5(x, fmt, advance, lbound, sep, style, trim, &
+                             unit, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas
   INTEGER(byte), INTENT(in) :: x(:, :)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
-  CALL disp_tm_byte('', x, fmt, advance, lbound, sep, style, trim, &
-                    unit, zeroas)
-END SUBROUTINE disp_m_byte
+  CALL obj_DisplayValue6('', x, fmt, advance, lbound, sep, style, trim, &
+                         unit, zeroas)
+END SUBROUTINE obj_DisplayValue5
 
 !----------------------------------------------------------------------------
-!                                                               disp_ts_byte
+!                                                          obj_DisplayValue2
 !----------------------------------------------------------------------------
 
 ! Displays the 1-byte integer scalar `x` with the title `title`.
-! It writes `x` as a 1x1 matrix with `disp_tm_byte`.
+! It writes `x` as a 1x1 matrix with `obj_DisplayValue6`.
 
-SUBROUTINE disp_ts_byte(title, x, fmt, advance, sep, style, trim, &
-                        unit, zeroas)
+SUBROUTINE obj_DisplayValue2(title, x, fmt, advance, sep, style, trim, &
+                             unit, zeroas)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas
   INTEGER(byte), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit
-  CALL disp_tm_byte(title, RESHAPE((/x/), (/1, 1/)), fmt, advance, &
-                    sep=sep, style=style, trim=trim, unit=unit, &
-                    zeroas=zeroas)
-END SUBROUTINE disp_ts_byte
+  CALL obj_DisplayValue6(title, RESHAPE((/x/), (/1, 1/)), fmt, advance, &
+                         sep=sep, style=style, trim=trim, unit=unit, &
+                         zeroas=zeroas)
+END SUBROUTINE obj_DisplayValue2
 
 !----------------------------------------------------------------------------
-!                                                               disp_tv_byte
+!                                                          obj_DisplayValue4
 !----------------------------------------------------------------------------
 
 ! Displays the 1-byte integer vector `x` with the title `title`.
 ! With `orient = "ROW"` it writes `x` as one row,
 ! otherwise as one column.
 
-SUBROUTINE disp_tv_byte(title, x, fmt, advance, lbound, sep, style, &
-                        trim, unit, orient, zeroas)
+SUBROUTINE obj_DisplayValue4(title, x, fmt, advance, lbound, sep, style, &
+                             trim, unit, orient, zeroas)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas, orient
@@ -121,18 +121,18 @@ SUBROUTINE disp_tv_byte(title, x, fmt, advance, lbound, sep, style, &
   ELSE
     CALL disp_byte(title, RESHAPE(x, (/SIZE(x), 1/)), SE)
   END IF
-END SUBROUTINE disp_tv_byte
+END SUBROUTINE obj_DisplayValue4
 
 !----------------------------------------------------------------------------
-!                                                               disp_tm_byte
+!                                                          obj_DisplayValue6
 !----------------------------------------------------------------------------
 
 ! Displays the 1-byte integer matrix `x` with the title `title`.
 ! It reads the optional arguments into the settings `SE` with
 ! `get_SE`, then writes `x` with `disp_byte`.
 
-SUBROUTINE disp_tm_byte(title, x, fmt, advance, lbound, sep, style, &
-                        trim, unit, zeroas)
+SUBROUTINE obj_DisplayValue6(title, x, fmt, advance, lbound, sep, style, &
+                             trim, unit, zeroas)
   CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
   INTEGER(byte), INTENT(in) :: x(:, :) ! The matrix to be written
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt
@@ -154,7 +154,7 @@ SUBROUTINE disp_tm_byte(title, x, fmt, advance, lbound, sep, style, &
   CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
               trim, unit, zeroas=zeroas)
   CALL disp_byte(title, x, SE)
-END SUBROUTINE disp_tm_byte
+END SUBROUTINE obj_DisplayValue6
 
 !----------------------------------------------------------------------------
 !                                                                  disp_byte
@@ -293,60 +293,60 @@ SUBROUTINE getwid_byte(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
   END IF
 END SUBROUTINE getwid_byte
 
-! ********* 1-BYTE INTEGER TOSTRING PROCEDURES *********
+! ********* 1-BYTE INTEGER ToString PROCEDURES *********
 
 !----------------------------------------------------------------------------
-!                                                            tostring_s_byte
+!                                                              obj_ToString3
 !----------------------------------------------------------------------------
 
 ! Returns the 1-byte integer scalar `x` as a string, written with the
-! integer format `ifmt` of `tostring_set`.
+! integer format `ifmt` of `SetToStringSettings`.
 
-FUNCTION tostring_s_byte(x) RESULT(st)
+FUNCTION obj_ToString3(x) RESULT(st)
   INTEGER(byte), INTENT(in) :: x
   CHARACTER(len_f_byte((/x/), tosset0%ifmt)) :: st
-  st = tostring_f_byte((/x/), tosset0%ifmt)
-END FUNCTION tostring_s_byte
+  st = obj_ToString2((/x/), tosset0%ifmt)
+END FUNCTION obj_ToString3
 
 !----------------------------------------------------------------------------
-!                                                           tostring_sf_byte
+!                                                              obj_ToString4
 !----------------------------------------------------------------------------
 
 ! Returns the 1-byte integer scalar `x` as a string, written with the
 ! format `fmt`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_sf_byte(x, fmt) RESULT(st)
+FUNCTION obj_ToString4(x, fmt) RESULT(st)
   INTEGER(byte), INTENT(in) :: x
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_byte((/x/), fmt)) :: st
-  st = tostring_f_byte((/x/), fmt)
-END FUNCTION tostring_sf_byte
+  st = obj_ToString2((/x/), fmt)
+END FUNCTION obj_ToString4
 
 !----------------------------------------------------------------------------
-!                                                              tostring_byte
+!                                                              obj_ToString1
 !----------------------------------------------------------------------------
 
 ! Returns the 1-byte integer vector `x` as one string, written with the
-! integer format `ifmt` of `tostring_set`.
-! The entries are separated by the separator of `tostring_set`.
+! integer format `ifmt` of `SetToStringSettings`.
+! The entries are separated by the separator of `SetToStringSettings`.
 
-FUNCTION tostring_byte(x) RESULT(st)
+FUNCTION obj_ToString1(x) RESULT(st)
   INTEGER(byte), INTENT(in) :: x(:)
   CHARACTER(len_f_byte(x, tosset0%ifmt)) :: st
-  st = tostring_f_byte(x, tosset0%ifmt)
-END FUNCTION tostring_byte
+  st = obj_ToString2(x, tosset0%ifmt)
+END FUNCTION obj_ToString1
 
 !----------------------------------------------------------------------------
-!                                                            tostring_f_byte
+!                                                              obj_ToString2
 !----------------------------------------------------------------------------
 
 ! Returns the 1-byte integer vector `x` as one string, written with the
 ! format `fmt`.
-! The entries are separated by the separator of `tostring_set`.
+! The entries are separated by the separator of `SetToStringSettings`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_f_byte(x, fmt) RESULT(st)
+FUNCTION obj_ToString2(x, fmt) RESULT(st)
   INTEGER(byte), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_byte(x, fmt)) :: st
@@ -359,13 +359,13 @@ FUNCTION tostring_f_byte(x, fmt) RESULT(st)
   WRITE (sa, fmt1) x
   IF (tosset0%TRIMB .EQ. 'YES' .OR. W .EQ. 0) sa = ADJUSTL(sa)
   CALL tostring_get(sa, st)
-END FUNCTION tostring_f_byte
+END FUNCTION obj_ToString2
 
 !----------------------------------------------------------------------------
 !                                                                 len_f_byte
 !----------------------------------------------------------------------------
 
-! Returns the length of the string that `tostring_f_byte` makes
+! Returns the length of the string that `obj_ToString2` makes
 ! from `x` and `fmt`.
 
 PURE FUNCTION len_f_byte(x, fmt) RESULT(wtot)

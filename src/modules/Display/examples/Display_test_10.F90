@@ -4,13 +4,13 @@
 
 PROGRAM main
 USE Display_Method, ONLY: Display
-USE DISPMODULE, ONLY: DISP_GET
-USE DISPMODULE, ONLY: DISP_SETTINGS
+USE DISPMODULE, ONLY: GetDisplaySettings
+USE DISPMODULE, ONLY: DisplaySettings_
 USE GlobalData, ONLY: I4B
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
-TYPE(DISP_SETTINGS) :: ds
+TYPE(DisplaySettings_) :: ds
 INTEGER(I4B) :: u, n
 INTEGER(I4B) :: vec(3)
 LOGICAL :: styleOk, linesOk
@@ -30,7 +30,7 @@ linesOk = .TRUE.
 !$OMP REDUCTION(.AND.:styleOk, linesOk)
 OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
 CALL Display(val=vec, msg="v", unitNo=u)
-ds = DISP_GET()
+ds = GetDisplaySettings()
 styleOk = styleOk .AND. (TRIM(ds%style) .EQ. "UNDERLINE")
 CALL ReadLines(u, lines, n)
 linesOk = linesOk .AND. (n .EQ. 5) .AND. (lines(3) .EQ. "10")

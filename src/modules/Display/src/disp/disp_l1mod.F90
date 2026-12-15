@@ -12,19 +12,19 @@ MODULE DISP_L1MOD
 
 USE dispmodule_util
 USE GlobalData, ONLY: LGT
-PUBLIC DISP
-PUBLIC TOSTRING
+PUBLIC DisplayValue
+PUBLIC ToString
 
 PRIVATE
 
-INTERFACE disp
-  MODULE PROCEDURE disp_s_log1, disp_ts_log1, disp_v_log1, &
-    disp_tv_log1, disp_m_log1, disp_tm_log1
+INTERFACE DisplayValue
+  MODULE PROCEDURE obj_DisplayValue1, obj_DisplayValue2, obj_DisplayValue3, &
+    obj_DisplayValue4, obj_DisplayValue5, obj_DisplayValue6
 END INTERFACE
 
-INTERFACE tostring
-  MODULE PROCEDURE tostring_log1, tostring_f_log1, tostring_s_log1, &
-    tostring_sf_log1
+INTERFACE ToString
+  MODULE PROCEDURE obj_ToString1, obj_ToString2, obj_ToString3, &
+    obj_ToString4
 END INTERFACE
 
 INTEGER, PARAMETER :: log1 = LGT ! hopefully logical(1) is byte
@@ -34,76 +34,76 @@ CONTAINS
 ! ********************************************** 1-BYTE LOGICAL PROCEDURES *************************************************
 
 !----------------------------------------------------------------------------
-!                                                                disp_s_log1
+!                                                          obj_DisplayValue1
 !----------------------------------------------------------------------------
 
 ! Displays the logical scalar `x` without a title.
-! It calls `disp_ts_log1` with the style `"left"`.
+! It calls `obj_DisplayValue2` with the style `"left"`.
 
-SUBROUTINE disp_s_log1(x, fmt, advance, sep, trim, unit)
+SUBROUTINE obj_DisplayValue1(x, fmt, advance, sep, trim, unit)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, trim
   LOGICAL(log1), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit
-  CALL disp_ts_log1('', x, fmt, advance, sep, 'left', trim, unit)
-END SUBROUTINE disp_s_log1
+  CALL obj_DisplayValue2('', x, fmt, advance, sep, 'left', trim, unit)
+END SUBROUTINE obj_DisplayValue1
 
 !----------------------------------------------------------------------------
-!                                                                disp_v_log1
+!                                                          obj_DisplayValue3
 !----------------------------------------------------------------------------
 
 ! Displays the logical vector `x` without a title.
-! It calls `disp_tv_log1` with an empty title.
+! It calls `obj_DisplayValue4` with an empty title.
 
-SUBROUTINE disp_v_log1(x, fmt, advance, lbound, sep, style, trim, &
-                       unit, orient)
+SUBROUTINE obj_DisplayValue3(x, fmt, advance, lbound, sep, style, trim, &
+                             unit, orient)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, orient
   LOGICAL(log1), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
-  CALL disp_tv_log1('', x, fmt, advance, lbound, sep, style, trim, &
-                    unit, orient)
-END SUBROUTINE disp_v_log1
+  CALL obj_DisplayValue4('', x, fmt, advance, lbound, sep, style, trim, &
+                         unit, orient)
+END SUBROUTINE obj_DisplayValue3
 
 !----------------------------------------------------------------------------
-!                                                                disp_m_log1
+!                                                          obj_DisplayValue5
 !----------------------------------------------------------------------------
 
 ! Displays the logical matrix `x` without a title.
-! It calls `disp_tm_log1` with an empty title.
+! It calls `obj_DisplayValue6` with an empty title.
 
-SUBROUTINE disp_m_log1(x, fmt, advance, lbound, sep, style, trim, unit)
+SUBROUTINE obj_DisplayValue5(x, fmt, advance, lbound, sep, style, trim, unit)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, trim
   LOGICAL(log1), INTENT(in) :: x(:, :)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
-  CALL disp_tm_log1('', x, fmt, advance, lbound, sep, style, trim, unit)
-END SUBROUTINE disp_m_log1
+  CALL obj_DisplayValue6('', x, fmt, advance, lbound, sep, style, trim, unit)
+END SUBROUTINE obj_DisplayValue5
 
 !----------------------------------------------------------------------------
-!                                                               disp_ts_log1
+!                                                          obj_DisplayValue2
 !----------------------------------------------------------------------------
 
 ! Displays the logical scalar `x` with the title `title`.
-! It writes `x` as a 1x1 matrix with `disp_tm_log1`.
+! It writes `x` as a 1x1 matrix with `obj_DisplayValue6`.
 
-SUBROUTINE disp_ts_log1(title, x, fmt, advance, sep, style, trim, unit)
+SUBROUTINE obj_DisplayValue2(title, x, fmt, advance, sep, style, trim, unit)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, trim
   LOGICAL(log1), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit
-  CALL disp_tm_log1(title, RESHAPE((/x/), (/1, 1/)), fmt, advance, &
-                    sep=sep, style=style, trim=trim, unit=unit)
-END SUBROUTINE disp_ts_log1
+  CALL obj_DisplayValue6(title, RESHAPE((/x/), (/1, 1/)), fmt, advance, &
+                         sep=sep, style=style, trim=trim, unit=unit)
+END SUBROUTINE obj_DisplayValue2
 
 !----------------------------------------------------------------------------
-!                                                               disp_tv_log1
+!                                                          obj_DisplayValue4
 !----------------------------------------------------------------------------
 
 ! Displays the logical vector `x` with the title `title`.
 ! With `orient = "ROW"` it writes `x` as one row,
 ! otherwise as one column.
 
-SUBROUTINE disp_tv_log1(title, x, fmt, advance, lbound, sep, style, &
-                        trim, unit, orient)
+SUBROUTINE obj_DisplayValue4(title, x, fmt, advance, lbound, sep, style, &
+                             trim, unit, orient)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, orient
@@ -117,18 +117,18 @@ SUBROUTINE disp_tv_log1(title, x, fmt, advance, lbound, sep, style, &
   ELSE
     CALL disp_log1(title, RESHAPE(x, (/SIZE(x), 1/)), SE)
   END IF
-END SUBROUTINE disp_tv_log1
+END SUBROUTINE obj_DisplayValue4
 
 !----------------------------------------------------------------------------
-!                                                               disp_tm_log1
+!                                                          obj_DisplayValue6
 !----------------------------------------------------------------------------
 
 ! Displays the logical matrix `x` with the title `title`.
 ! It reads the optional arguments into the settings `SE` with
 ! `get_SE`, then writes `x` with `disp_log1`.
 
-SUBROUTINE disp_tm_log1(title, x, fmt, advance, lbound, sep, style, &
-                        trim, unit)
+SUBROUTINE obj_DisplayValue6(title, x, fmt, advance, lbound, sep, style, &
+                             trim, unit)
   CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
   LOGICAL(log1), INTENT(in) :: x(:, :) ! The matrix to be written
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt
@@ -149,7 +149,7 @@ SUBROUTINE disp_tm_log1(title, x, fmt, advance, lbound, sep, style, &
   CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
               trim, unit)
   CALL disp_log1(title, x, SE)
-END SUBROUTINE disp_tm_log1
+END SUBROUTINE obj_DisplayValue6
 
 !----------------------------------------------------------------------------
 !                                                                  disp_log1
@@ -210,59 +210,59 @@ SUBROUTINE tobox_log1(title, x, SE, wid, nbl)
   CALL finishbox(title, SE, boxp)
 END SUBROUTINE tobox_log1
 
-! ********** 1-BYTE LOGICAL TOSTRING PROCEDURES *********
+! ********** 1-BYTE LOGICAL ToString PROCEDURES *********
 
 !----------------------------------------------------------------------------
-!                                                            tostring_s_log1
+!                                                              obj_ToString3
 !----------------------------------------------------------------------------
 
 ! Returns the logical scalar `x` as a string, written as `T` or `F`.
 
-FUNCTION tostring_s_log1(x) RESULT(st)
+FUNCTION obj_ToString3(x) RESULT(st)
   LOGICAL(log1), INTENT(in) :: x
   CHARACTER(1) :: st
-  st = tostring_f_log1((/x/), 'L1')
-END FUNCTION tostring_s_log1
+  st = obj_ToString2((/x/), 'L1')
+END FUNCTION obj_ToString3
 
 !----------------------------------------------------------------------------
-!                                                           tostring_sf_log1
+!                                                              obj_ToString4
 !----------------------------------------------------------------------------
 
 ! Returns the logical scalar `x` as a string, written with the
 ! format `fmt`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_sf_log1(x, fmt) RESULT(st)
+FUNCTION obj_ToString4(x, fmt) RESULT(st)
   LOGICAL(log1), INTENT(in) :: x
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_log1((/x/), fmt)) :: st
-  st = tostring_f_log1((/x/), fmt)
-END FUNCTION tostring_sf_log1
+  st = obj_ToString2((/x/), fmt)
+END FUNCTION obj_ToString4
 
 !----------------------------------------------------------------------------
-!                                                              tostring_log1
+!                                                              obj_ToString1
 !----------------------------------------------------------------------------
 
 ! Returns the logical vector `x` as one string, each entry written
 ! as `T` or `F`.
-! The entries are separated by the separator of `tostring_set`.
+! The entries are separated by the separator of `SetToStringSettings`.
 
-FUNCTION tostring_log1(x) RESULT(st)
+FUNCTION obj_ToString1(x) RESULT(st)
   LOGICAL(log1), INTENT(in) :: x(:)
   CHARACTER(1 + (SIZE(x) - 1) * (1 + tosset0%seplen)) :: st
-  st = tostring_f_log1(x, 'L1')
-END FUNCTION tostring_log1
+  st = obj_ToString2(x, 'L1')
+END FUNCTION obj_ToString1
 
 !----------------------------------------------------------------------------
-!                                                            tostring_f_log1
+!                                                              obj_ToString2
 !----------------------------------------------------------------------------
 
 ! Returns the logical vector `x` as one string, written with the
 ! format `fmt`.
-! The entries are separated by the separator of `tostring_set`.
+! The entries are separated by the separator of `SetToStringSettings`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_f_log1(x, fmt) RESULT(st)
+FUNCTION obj_ToString2(x, fmt) RESULT(st)
   LOGICAL(log1), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(len_f_log1(x, fmt)) :: st
@@ -275,13 +275,13 @@ FUNCTION tostring_f_log1(x, fmt) RESULT(st)
   WRITE (sa, fmt1) x
   IF (tosset0%TRIMB .EQ. 'YES') sa = ADJUSTL(sa)
   CALL tostring_get(sa, st)
-END FUNCTION tostring_f_log1
+END FUNCTION obj_ToString2
 
 !----------------------------------------------------------------------------
 !                                                                 len_f_log1
 !----------------------------------------------------------------------------
 
-! Returns the length of the string that `tostring_f_log1` makes
+! Returns the length of the string that `obj_ToString2` makes
 ! from `x` and `fmt`.
 
 PURE FUNCTION len_f_log1(x, fmt) RESULT(wtot)

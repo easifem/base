@@ -46,14 +46,14 @@ USE DISPCOLORMODULE, ONLY: dispcolor_cellstyle
 USE DISPCOLORMODULE, ONLY: dispcolor_classify
 USE DISPCOLORMODULE, ONLY: dispcolor_enabled
 USE DISPCOLORMODULE, ONLY: dispcolor_modeok
-USE DISPCOLORMODULE, ONLY: dispcolor_style
+USE DISPCOLORMODULE, ONLY: DisplayColorStyle_
 USE putstrmodule
 IMPLICIT NONE
 
 ! ***************** PUBLIC ENTITIES (ONLY PUBLIC TO DISPMODULE, NOT TO USER PROGRAMS) *****************
 PRIVATE
 
-PUBLIC :: disp_settings, defset, factory_settings, tosset0, tosfac, &
+PUBLIC :: DisplaySettings_, defset, factory_settings, tosset0, tosfac, &
           errormsg, tostring_settings
 PUBLIC :: nnblk, upper, readfmt, replace_w, trim_real, get_SE, &
           preparebox, copytobox, boxlist, boxnode
@@ -61,12 +61,12 @@ PUBLIC :: copyseptobox, finishbox, tostring_get_complex, disp_errmsg, &
           tostring_get, find_editdesc_real
 PUBLIC :: check_settings, tostring_check_settings, replace_zeronaninf, &
           settings, trim_s_real
-PUBLIC :: disp_style_next, disp_cut_next, disp_card_next
-PUBLIC :: disp_waiting
+PUBLIC :: SetNextStyle, SetNextCut, SetNextCard
+PUBLIC :: IsItemWaiting
 
 ! *********************************** GENERAL DECLARATIONS ********************************************
-TYPE disp_settings
-  ! Settings used by subroutine disp and the utility procedures.
+TYPE DisplaySettings_
+  ! Settings used by subroutine DisplayValue and the utility procedures.
   CHARACTER(6) :: advance = 'YES'
   CHARACTER(9) :: matsep = '   '
   CHARACTER(3) :: orient = 'COL'
@@ -86,10 +86,10 @@ TYPE disp_settings
   !! 'CARD' or 'PLAIN'; Display writes cards only where colors are on
   CHARACTER(6) :: shape = 'AUTO'
   !! ends of the parts of a card: 'AUTO', 'ROUND' or 'SQUARE'
-END TYPE disp_settings
+END TYPE DisplaySettings_
 
 TYPE tostring_settings
-  ! Settings used by function tostring.
+  ! Settings used by function ToString.
   CHARACTER(10) :: ifmt = 'I0'
   CHARACTER(16) :: rfmt = '1PG12.5'
   ! 'SP,1P,G20.11E3' has length 14 and is about max
@@ -100,7 +100,7 @@ TYPE tostring_settings
 END TYPE tostring_settings
 
 TYPE settings
-  ! Settings used (privately) by disp and the utility procedures, in the variable SE.
+  ! Settings used (privately) by DisplayValue and the utility procedures, in the variable SE.
   CHARACTER(22) ed
   CHARACTER(9) sep, tsty, zas
   CHARACTER(1) tch
@@ -108,18 +108,18 @@ TYPE settings
   LOGICAL trm, number, vec, row, gedit
 END TYPE settings
 
-TYPE(disp_settings) :: DEFSET
+TYPE(DisplaySettings_) :: DEFSET
 !$OMP THREADPRIVATE(DEFSET)
-!! Current default settings for disp
-TYPE(disp_settings) :: FACTORY_SETTINGS
+!! Current default settings for DisplayValue
+TYPE(DisplaySettings_) :: FACTORY_SETTINGS
 !$OMP THREADPRIVATE(FACTORY_SETTINGS)
-!! Original (factory) settings for disp
+!! Original (factory) settings for DisplayValue
 TYPE(tostring_settings), SAVE :: tosset0
 !$OMP THREADPRIVATE(tosset0)
-!! Current settings for tostring
+!! Current settings for ToString
 TYPE(tostring_settings) :: tosfac
 !$OMP THREADPRIVATE(tosfac)
-!! Factory settings for tostring
+!! Factory settings for ToString
 
 CHARACTER(*), PARAMETER :: errormsg = 'Illegal format'
 
@@ -127,7 +127,7 @@ CHARACTER(*), PARAMETER :: errormsg = 'Illegal format'
 TYPE boxspan
   ! Columns c1 to c2 of row `row` of a box are written in style `st`
   INTEGER :: row = 0, c1 = 0, c2 = 0
-  TYPE(dispcolor_style) :: st
+  TYPE(DisplayColorStyle_) :: st
 END TYPE boxspan
 !
 TYPE boxnode
@@ -150,18 +150,18 @@ END TYPE boxlist
 !
 TYPE(boxlist), POINTER :: firstboxlist => NULL()
 
-! Style of the whole next box, set by disp_style_next
-TYPE(dispcolor_style) :: nextboxstyle
+! Style of the whole next box, set by SetNextStyle
+TYPE(DisplayColorStyle_) :: nextboxstyle
 LOGICAL :: nextboxstyled = .FALSE.
 
-! Rows and columns after which the next box is cut, set by disp_cut_next
+! Rows and columns after which the next box is cut, set by SetNextCut
 INTEGER :: cutrow = 0, cutcol = 0
 ! Row and column labels of the next box, for the style NUMBER
 INTEGER, ALLOCATABLE :: cutrlab(:), cutclab(:)
 ! Number of characters at the end of the next title written as info
 INTEGER :: titleinfo = 0
 
-! The next box is written as a card, set by disp_card_next:
+! The next box is written as a card, set by SetNextCard:
 ! cardhead is its header line, cardfoot its line of chips (may be empty)
 LOGICAL :: cardon = .FALSE., cardround = .FALSE.
 CHARACTER(:), ALLOCATABLE :: cardhead, cardfoot
@@ -199,7 +199,7 @@ SUBROUTINE check_settings()
   LOGICAL :: trmerr, colerr, layerr, shperr
   CHARACTER(6), PARAMETER :: ADVOK(3) = (/'NO    ', 'YES   ', 'DOUBLE'/)
   CHARACTER(4), PARAMETER :: TRMOK(3) = ['YES ', 'NO  ', 'AUTO']
-  TYPE(disp_settings) ds
+  TYPE(DisplaySettings_) ds
   ds = DEFSET
   CALL getstyles(ds%style, tsty, tch, number, ok)
   styerr = .NOT. ok
@@ -214,11 +214,11 @@ SUBROUTINE check_settings()
   IF (adverr) DEFSET%advance = 'YES'
   IF (trmerr) DEFSET%trim = 'AUTO'
   IF (.NOT. trmerr) DEFSET%trim = upper(ds%trim)
-  IF (trmerr) CALL disp_errmsg('DISP_SET: error, illegal trim: ' &
+  IF (trmerr) CALL disp_errmsg('SetDisplaySettings: error, illegal trim: ' &
                                //TRIM(ds%trim)//', set to "AUTO"')
   IF (colerr) DEFSET%color = 'NEVER'
   IF (.NOT. colerr) DEFSET%color = upper(ds%color)
-  IF (colerr) CALL disp_errmsg('DISP_SET: error, illegal color: ' &
+  IF (colerr) CALL disp_errmsg('SetDisplaySettings: error, illegal color: ' &
                                //TRIM(ds%color)//', set to "NEVER"')
   layerr = upper(ds%layout) /= 'CARD' .AND. upper(ds%layout) &
            .NE. 'PLAIN'
@@ -227,19 +227,20 @@ SUBROUTINE check_settings()
   DEFSET%shape = upper(ds%shape)
   IF (layerr) DEFSET%layout = 'PLAIN'
   IF (shperr) DEFSET%shape = 'AUTO'
-  IF (layerr) CALL disp_errmsg('DISP_SET: error, illegal layout: ' &
+  IF (layerr) CALL disp_errmsg('SetDisplaySettings: error, illegal layout: ' &
                                //TRIM(ds%layout)//', set to "PLAIN"')
-  IF (shperr) CALL disp_errmsg('DISP_SET: error, illegal shape: ' &
+  IF (shperr) CALL disp_errmsg('SetDisplaySettings: error, illegal shape: ' &
                                //TRIM(ds%shape)//', set to "AUTO"')
   !
   IF (dmxerr) CALL &
-    disp_errmsg('DISP_SET: error, illegal digmax (must be 1-89), set to 6')
+    disp_errmsg('SetDisplaySettings: error, illegal digmax '// &
+                '(must be 1-89), set to 6')
   IF (orierr) CALL &
-    disp_errmsg('DISP_SET: error, illegal orient: '//TRIM(ds%orient)//', set to "COL"')
+    disp_errmsg('SetDisplaySettings: error, illegal orient: '//TRIM(ds%orient)//', set to "COL"')
   IF (styerr) CALL &
-    disp_errmsg('DISP_SET: error, illegal style: '//TRIM(ds%style)//', set to "LEFT"')
+    disp_errmsg('SetDisplaySettings: error, illegal style: '//TRIM(ds%style)//', set to "LEFT"')
   IF (adverr) CALL &
-    disp_errmsg('DISP_SET: error, illegal advance: '//TRIM(ds%advance)//', set to "YES"')
+    disp_errmsg('SetDisplaySettings: error, illegal advance: '//TRIM(ds%advance)//', set to "YES"')
 END SUBROUTINE check_settings
 
 !----------------------------------------------------------------------------
@@ -477,8 +478,8 @@ END SUBROUTINE copycolumnnumberstobox
 !----------------------------------------------------------------------------
 
 ! Finishes the box of a matrix: it adds the title, the cut of
-! `disp_cut_next` and the colors.
-! The box is written as a card if `disp_card_next` asked for one.
+! `SetNextCut` and the colors.
+! The box is written as a card if `SetNextCard` asked for one.
 ! Otherwise the boxes of the unit are written if `advance` is on.
 
 SUBROUTINE finishbox(title, SE, boxp)
@@ -670,7 +671,7 @@ END SUBROUTINE replace_w
 !                                                                     get_SE
 !----------------------------------------------------------------------------
 
-! Reads the optional arguments of `DISP` into the settings `SE`.
+! Reads the optional arguments of `DisplayValue` into the settings `SE`.
 ! Absent arguments take their value from `DEFSET`.
 ! Illegal values are reported and replaced by a default.
 
@@ -699,7 +700,7 @@ SUBROUTINE get_SE(SE, title, shapex, fmt, advance, lbound, seperator, &
     CASE ('ROW'); row = .TRUE.
     CASE ('COL'); row = .FALSE.
     CASE default; 
-      CALL disp_errmsg('DISP: error, wrong value of orient: '//orient(1:LEN_TRIM(orient))//', using "COL"')
+      CALL disp_errmsg('DisplayValue: error, wrong value of orient: '//orient(1:LEN_TRIM(orient))//', using "COL"')
       row = .FALSE.
     END SELECT
   ELSEIF (vec) THEN
@@ -722,10 +723,12 @@ SUBROUTINE get_SE(SE, title, shapex, fmt, advance, lbound, seperator, &
     dmx = DEFSET%digmax
   ELSEIF (PRESENT(fmt)) THEN
     CALL &
-      disp_errmsg('DISP: error, both FMT and DIGMAX present, ignoring DIGMAX')
+      disp_errmsg('DisplayValue: error, both FMT and DIGMAX present, '// &
+                  'ignoring DIGMAX')
     dmx = 1
   ELSEIF (DIGMAX .LT. 1 .OR. DIGMAX .GT. 89) THEN
-    CALL disp_errmsg('DISP: error, digmax must be >= 1 and < 90, using 6')
+    CALL disp_errmsg('DisplayValue: error, digmax must be >= 1 and '// &
+                     '< 90, using 6')
     dmx = 6
   ELSE
     dmx = digmax
@@ -740,13 +743,13 @@ SUBROUTINE get_SE(SE, title, shapex, fmt, advance, lbound, seperator, &
   CASE ('YES'); adv = 1
   CASE ('DOUBLE'); adv = 2
   CASE default
-    CALL disp_errmsg('DISP: error, illegal advance: '//trims(advance)//', using "YES"')
+    CALL disp_errmsg('DisplayValue: error, illegal advance: '//trims(advance)//', using "YES"')
     adv = 1
   END SELECT
   IF (PRESENT(trim)) THEN
     IF (upper(trim) /= 'YES' .AND. upper(trim) /= 'NO' .AND. &
         upper(trim) /= 'AUTO') THEN
-      CALL disp_errmsg('DISP: error, illegal trim: '//trims(trim)//', using "YES"')
+      CALL disp_errmsg('DisplayValue: error, illegal trim: '//trims(trim)//', using "YES"')
       trm = .TRUE.
     ELSE
       trm = upper(trim) .EQ. 'YES' .OR. upper(trim) .EQ. 'AUTO' &
@@ -760,7 +763,8 @@ SUBROUTINE get_SE(SE, title, shapex, fmt, advance, lbound, seperator, &
   END IF
   IF (PRESENT(seperator)) THEN
     sep = seperator
-    ! sep has 9 characters; a longer separator is cut, as in DISP_SET
+    ! sep has 9 characters; a longer separator is cut,
+    ! as in SetDisplaySettings
     lsep = MIN(9, LEN(seperator))
   ELSE
     sep = DEFSET%sep
@@ -769,7 +773,7 @@ SUBROUTINE get_SE(SE, title, shapex, fmt, advance, lbound, seperator, &
   IF (PRESENT(style)) THEN
     CALL getstyles(style, tsty, tch, number, ok)
     IF (.NOT. ok) CALL &
-      disp_errmsg('DISP: error, illegal style: '//style//'. Using default instead')
+      disp_errmsg('DisplayValue: error, illegal style: '//style//'. Using default instead')
   ELSE
     CALL getstyles(DEFSET%style, tsty, tch, number, ok)
   END IF
@@ -777,7 +781,7 @@ SUBROUTINE get_SE(SE, title, shapex, fmt, advance, lbound, seperator, &
   IF (is_scalar) number = .FALSE.
   IF (PRESENT(zeroas)) THEN
     zas = zeroas
-    ! zas has 9 characters; a longer zeroas is cut, as in DISP_SET
+    ! zas has 9 characters; a longer zeroas is cut, as in SetDisplaySettings
     lzas = MIN(9, LEN(zeroas))
   ELSE
     zas = DEFSET%zeroas
@@ -1009,13 +1013,13 @@ SUBROUTINE disp_errmsg(s)
 END SUBROUTINE disp_errmsg
 ! *********************************** END OF GENERAL PROCEDURES *********************************
 
-! ************************************* TOSTRING PROCEDURES *************************************
+! ************************************* ToString PROCEDURES *************************************
 
 !----------------------------------------------------------------------------
 !                                                    tostring_check_settings
 !----------------------------------------------------------------------------
 
-! Checks the settings of `tostring` in `tosset0`.
+! Checks the settings of `ToString` in `tosset0`.
 ! Each illegal value is reported and replaced by its factory
 ! value.
 
@@ -1033,13 +1037,13 @@ SUBROUTINE tostring_check_settings
   IF (WR .LT. 0) tosset0%rfmt = tosfac%rfmt
   IF (WI .LT. 0) tosset0%ifmt = tosfac%ifmt
   IF (ALL(ts%trimb /= (/'YES ', 'NO  ', 'AUTO'/))) CALL disp_errmsg( &
-    'TOSTRING_SET: error, illegal trimb: '//TRIM(ts%trimb)//', set to '//TRIM(tosfac%trimb))
+    'SetToStringSettings: error, illegal trimb: '//TRIM(ts%trimb)//', set to '//TRIM(tosfac%trimb))
   IF (ALL(ts%trimz /= (/'NONE', 'ALL ', 'G   '/))) CALL disp_errmsg( &
-    'TOSTRING_SET: error, illegal trimz: '//TRIM(ts%trimz)//', set to '//TRIM(tosfac%trimz))
+    'SetToStringSettings: error, illegal trimz: '//TRIM(ts%trimz)//', set to '//TRIM(tosfac%trimz))
   IF (WR .LT. 0) CALL disp_errmsg( &
-    'TOSTRING_SET: error, illegal rfmt: '//TRIM(ts%rfmt)//', set to '//TRIM(tosfac%rfmt))
+    'SetToStringSettings: error, illegal rfmt: '//TRIM(ts%rfmt)//', set to '//TRIM(tosfac%rfmt))
   IF (WI .LT. 0) CALL disp_errmsg( &
-    'TOSTRING_SET: error, illegal ifmt: '//TRIM(ts%ifmt)//', set to '//TRIM(tosfac%ifmt))
+    'SetToStringSettings: error, illegal ifmt: '//TRIM(ts%ifmt)//', set to '//TRIM(tosfac%ifmt))
 END SUBROUTINE tostring_check_settings
 
 !----------------------------------------------------------------------------
@@ -1095,7 +1099,7 @@ END SUBROUTINE trim_real
 !----------------------------------------------------------------------------
 
 ! Joins the trimmed strings `sa` into `st`, separated by the
-! separator of `tostring_set`.
+! separator of `SetToStringSettings`.
 
 PURE SUBROUTINE tostring_get(sa, st)
   CHARACTER(*), INTENT(in) :: sa(:)
@@ -1117,7 +1121,7 @@ END SUBROUTINE tostring_get
 !----------------------------------------------------------------------------
 
 ! Joins complex numbers into `st`, separated by the separator of
-! `tostring_set`.
+! `SetToStringSettings`.
 ! Each number is written as `sar sgn sai` followed by `i`.
 
 PURE SUBROUTINE tostring_get_complex(sar, sgn, sai, st)
@@ -1140,14 +1144,14 @@ PURE SUBROUTINE tostring_get_complex(sar, sgn, sai, st)
   END DO
 END SUBROUTINE tostring_get_complex
 
-! ********************************* END OF TOSTRING PROCEDURES *********************************
+! ********************************* END OF ToString PROCEDURES *********************************
 
 ! *********************************** BOX-PACKAGE **********************************************
 !
 ! A "box" is a variable dimension character matrix that can be created dynamically. There are
-! linked lists of boxes, one for each logical unit. When disp is called the item to be displayed
+! linked lists of boxes, one for each logical unit. When DisplayValue is called the item to be displayed
 ! is written to a box. If advance = 'no' is in effect, the writing out of the items is delayed
-! until disp is called on the same unit with advance = 'yes' in effect; then all the boxes in
+! until DisplayValue is called on the same unit with advance = 'yes' in effect; then all the boxes in
 ! the relevant list are written to the unit. There are two subroutines that are meant to be
 ! called from outside the Box-package: NEWBOX and DISPBOXLIST:
 !
@@ -1262,21 +1266,21 @@ FUNCTION tostr(a) RESULT(s)
 END FUNCTION tostr
 
 !----------------------------------------------------------------------------
-!                                                            disp_style_next
+!                                                               SetNextStyle
 !----------------------------------------------------------------------------
 
 ! Writes the next box that `finishbox` completes in the style
 ! `st`, if colors are on for its unit.
 ! Its title gets no other style.
 
-SUBROUTINE disp_style_next(st)
-  TYPE(dispcolor_style), INTENT(in) :: st
+SUBROUTINE SetNextStyle(st)
+  TYPE(DisplayColorStyle_), INTENT(in) :: st
   nextboxstyle = st
   nextboxstyled = .TRUE.
-END SUBROUTINE disp_style_next
+END SUBROUTINE SetNextStyle
 
 !----------------------------------------------------------------------------
-!                                                              disp_cut_next
+!                                                                 SetNextCut
 !----------------------------------------------------------------------------
 
 ! Cuts the next matrix box after the row `rowcut` and the column
@@ -1286,7 +1290,7 @@ END SUBROUTINE disp_style_next
 ! for the style `NUMBER`.
 ! The last `ninfo` characters of its title are info.
 
-SUBROUTINE disp_cut_next(rowcut, colcut, rowlab, collab, ninfo)
+SUBROUTINE SetNextCut(rowcut, colcut, rowlab, collab, ninfo)
   INTEGER, INTENT(in) :: rowcut, colcut
   INTEGER, OPTIONAL, INTENT(in) :: rowlab(:), collab(:), ninfo
   cutrow = MAX(0, rowcut)
@@ -1297,10 +1301,10 @@ SUBROUTINE disp_cut_next(rowcut, colcut, rowlab, collab, ninfo)
   IF (PRESENT(collab)) cutclab = collab
   titleinfo = 0
   IF (PRESENT(ninfo)) titleinfo = MAX(0, ninfo)
-END SUBROUTINE disp_cut_next
+END SUBROUTINE SetNextCut
 
 !----------------------------------------------------------------------------
-!                                                             disp_card_next
+!                                                                SetNextCard
 !----------------------------------------------------------------------------
 
 ! Writes the next box as a card, if colors are on for its unit,
@@ -1309,14 +1313,14 @@ END SUBROUTINE disp_cut_next
 ! their escape codes. An empty `foot` has no line.
 ! `round` gives round ends to the bands of the rows.
 
-SUBROUTINE disp_card_next(head, foot, round)
+SUBROUTINE SetNextCard(head, foot, round)
   CHARACTER(*), INTENT(in) :: head, foot
   LOGICAL, INTENT(in) :: round
   cardon = .TRUE.
   cardround = round
   cardhead = head
   cardfoot = foot
-END SUBROUTINE disp_card_next
+END SUBROUTINE SetNextCard
 
 !----------------------------------------------------------------------------
 !                                                                  cardready
@@ -1366,14 +1370,14 @@ FUNCTION onlybox(unit) RESULT(ans)
 END FUNCTION onlybox
 
 !----------------------------------------------------------------------------
-!                                                               disp_waiting
+!                                                              IsItemWaiting
 !----------------------------------------------------------------------------
 
 ! Returns true if a box waits on `unit`: an item was displayed with
 ! `advance = "NO"`, and no item after it has advanced.
 ! It does not start a list of boxes, unlike `getboxlist`.
 
-FUNCTION disp_waiting(unit) RESULT(ans)
+FUNCTION IsItemWaiting(unit) RESULT(ans)
   INTEGER, INTENT(in) :: unit
   LOGICAL :: ans
   TYPE(boxlist), POINTER :: blp
@@ -1386,7 +1390,7 @@ FUNCTION disp_waiting(unit) RESULT(ans)
     END IF
     blp => blp%nextboxlist
   END DO searchLoop
-END FUNCTION disp_waiting
+END FUNCTION IsItemWaiting
 
 !----------------------------------------------------------------------------
 !                                                                colnumspans
@@ -1638,7 +1642,7 @@ END SUBROUTINE titlespans
 !                                                                     cutbox
 !----------------------------------------------------------------------------
 
-! Inserts the cut of `disp_cut_next` into the last box of
+! Inserts the cut of `SetNextCut` into the last box of
 ! `SE%lun`.
 ! The column of dots is the separator and `...`, after the column
 ! `cutcol`.
@@ -1776,7 +1780,7 @@ END FUNCTION isnumericed
 
 SUBROUTINE addspan(unit, row, c1, c2, st)
   INTEGER, INTENT(in) :: unit, row, c1, c2
-  TYPE(dispcolor_style), INTENT(in) :: st
+  TYPE(DisplayColorStyle_), INTENT(in) :: st
   TYPE(boxlist), POINTER :: blp
   TYPE(boxnode), POINTER :: p
   IF (C1 .GT. C2) RETURN
@@ -1813,13 +1817,13 @@ FUNCTION boxline(p, k, fancy, rowst) RESULT(s)
   TYPE(boxnode), INTENT(in) :: p
   INTEGER, INTENT(in) :: k
   LOGICAL, OPTIONAL, INTENT(in) :: fancy
-  TYPE(dispcolor_style), OPTIONAL, INTENT(in) :: rowst
+  TYPE(DisplayColorStyle_), OPTIONAL, INTENT(in) :: rowst
   CHARACTER(:), ALLOCATABLE :: s
   CHARACTER(SIZE(p%box, 1)) :: plain
   INTEGER :: i, j, nk, pos, c1, c2, tmp
   INTEGER, ALLOCATABLE :: idx(:)
   LOGICAL :: fy
-  TYPE(dispcolor_style) :: st
+  TYPE(DisplayColorStyle_) :: st
   plain = tostr(p%box(:, k))
   fy = .FALSE.
   IF (PRESENT(fancy)) fy = fancy
@@ -1863,8 +1867,8 @@ FUNCTION boxline(p, k, fancy, rowst) RESULT(s)
 CONTAINS
   FUNCTION spanstyle(a) RESULT(b)
     ! The style a, with its blank colors taken from rowst
-    TYPE(dispcolor_style), INTENT(in) :: a
-    TYPE(dispcolor_style) :: b
+    TYPE(DisplayColorStyle_), INTENT(in) :: a
+    TYPE(DisplayColorStyle_) :: b
     b = a
     IF (.NOT. PRESENT(rowst)) RETURN
     IF (LEN_TRIM(b%fg) .EQ. 0) b%fg = rowst%fg
@@ -1882,7 +1886,7 @@ CONTAINS
   END FUNCTION gap
   PURE FUNCTION isdots(a) RESULT(ans)
     ! a is the style of the dots of a cut
-    TYPE(dispcolor_style), INTENT(in) :: a
+    TYPE(DisplayColorStyle_), INTENT(in) :: a
     LOGICAL :: ans
     ans = a%FG .EQ. DISPCOLOR_ELLIPSIS%fg .AND. &
           a%STYLE .EQ. DISPCOLOR_ELLIPSIS%style

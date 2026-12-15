@@ -41,39 +41,39 @@ USE DISP_R4MOD
 USE DISP_R8MOD
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_ELLIPSIS
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_RULE
-USE DISPCOLORMODULE, ONLY: DISPCOLOR_STYLE
+USE DISPCOLORMODULE, ONLY: DisplayColorStyle_
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_TITLE
 USE DISPMODULE_UTIL
 USE GlobalData, ONLY: I4B, LGT, REAL32, REAL64
 IMPLICIT NONE
 PRIVATE
-PUBLIC DISP
+PUBLIC DisplayValue
   !! Main routine of package, "pretty-prints" vectors and matrices
-PUBLIC DISP_SET
-  !! Subroutine to change default settings for DISP
-PUBLIC DISP_GET
+PUBLIC SetDisplaySettings
+  !! Subroutine to change default settings for DisplayValue
+PUBLIC GetDisplaySettings
   !! Obtain current default settings
-PUBLIC DISP_SET_FACTORY
+PUBLIC ResetDisplaySettings
   !! Call (without parameters) to restore original default settings
-PUBLIC TOSTRING
+PUBLIC ToString
   !! Convert numbers to strings
-PUBLIC TOSTRING_SET
-  !! Change settings for tostring
-PUBLIC TOSTRING_SET_FACTORY
-  !! Restore original default settings for tostring
-PUBLIC DISP_CUT_NEXT
+PUBLIC SetToStringSettings
+  !! Change settings for ToString
+PUBLIC ResetToStringSettings
+  !! Restore original default settings for ToString
+PUBLIC SetNextCut
   !! Cut the next matrix with a row and a column of dots
-PUBLIC DISP_STYLE_NEXT
+PUBLIC SetNextStyle
   !! Writes the next item in a given color style
-PUBLIC DISP_CARD_NEXT
+PUBLIC SetNextCard
   !! Writes the next item as a card
-PUBLIC DISP_WAITING
+PUBLIC IsItemWaiting
   !! True if an item waits on a unit for the next item
-PUBLIC DISPCOLOR_STYLE
+PUBLIC DisplayColorStyle_
   !! Derived type with a color style
 PUBLIC DISPCOLOR_TITLE, DISPCOLOR_RULE, DISPCOLOR_ELLIPSIS
   !! Color styles of titles, title rules and hidden entries
-PUBLIC DISP_SETTINGS
+PUBLIC DisplaySettings_
   !! Derived type with settings
 PUBLIC ASTERISK_UNIT
   !! Constant to specify displaying on asterisk unit (normally the screen)
@@ -82,24 +82,24 @@ PUBLIC PUTSTR_UNIT
 PUBLIC NULL_UNIT
   !! Constant to specify discarding of all displayed output
 
-INTERFACE DISP_CUT_NEXT
-  MODULE PROCEDURE disp_cut_next
+INTERFACE SetNextCut
+  MODULE PROCEDURE SetNextCut
 END INTERFACE
 
-INTERFACE DISP_CARD_NEXT
-  MODULE PROCEDURE disp_card_next
+INTERFACE SetNextCard
+  MODULE PROCEDURE SetNextCard
 END INTERFACE
 
-INTERFACE DISP_WAITING
-  MODULE PROCEDURE disp_waiting
+INTERFACE IsItemWaiting
+  MODULE PROCEDURE IsItemWaiting
 END INTERFACE
 
-INTERFACE DISP_STYLE_NEXT
-  MODULE PROCEDURE disp_style_next
+INTERFACE SetNextStyle
+  MODULE PROCEDURE SetNextStyle
 END INTERFACE
 
-INTERFACE DISP_SET
-  MODULE PROCEDURE disp_set, disp_set_ds
+INTERFACE SetDisplaySettings
+  MODULE PROCEDURE obj_SetDisplaySettings1, obj_SetDisplaySettings2
 END INTERFACE
 
 INTEGER, PARAMETER :: ASTERISK_UNIT = -3
@@ -120,15 +120,15 @@ INTEGER, PARAMETER :: dlog = LGT !kind(.false.)
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                                   disp_set
+!                                                    obj_SetDisplaySettings1
 !----------------------------------------------------------------------------
 
 ! Changes the display settings given as arguments.
 ! Absent arguments keep their value.
 ! Illegal values are reported and replaced by a default.
 
-SUBROUTINE disp_set(advance, digmax, matsep, orient, sep, style, unit, &
-                    zeroas, color, layout, shape)
+SUBROUTINE obj_SetDisplaySettings1(advance, digmax, matsep, orient, sep, &
+                                   style, unit, zeroas, color, layout, shape)
   CHARACTER(*), OPTIONAL, INTENT(in) :: advance, sep, matsep, orient, &
                                         style, zeroas
   INTEGER, OPTIONAL, INTENT(in) :: digmax, unit
@@ -149,17 +149,17 @@ SUBROUTINE disp_set(advance, digmax, matsep, orient, sep, style, unit, &
   IF (PRESENT(layout)) DEFSET%layout = upper(layout)
   IF (PRESENT(shape)) DEFSET%shape = upper(shape)
   CALL check_settings
-END SUBROUTINE disp_set
+END SUBROUTINE obj_SetDisplaySettings1
 
 !----------------------------------------------------------------------------
-!                                                           disp_set_factory
+!                                                       ResetDisplaySettings
 !----------------------------------------------------------------------------
 
 ! Sets the display settings back to the factory settings.
 
-SUBROUTINE disp_set_factory()
+SUBROUTINE ResetDisplaySettings()
   DEFSET = FACTORY_SETTINGS
-END SUBROUTINE disp_set_factory
+END SUBROUTINE ResetDisplaySettings
 
 !----------------------------------------------------------------------------
 !                                                    avoid_compiler_warnings
@@ -182,14 +182,14 @@ SUBROUTINE avoid_compiler_warnings
 END SUBROUTINE avoid_compiler_warnings
 
 !----------------------------------------------------------------------------
-!                                                               tostring_set
+!                                                        SetToStringSettings
 !----------------------------------------------------------------------------
 
-! Changes the settings of `tostring` given as arguments.
+! Changes the settings of `ToString` given as arguments.
 ! Absent arguments keep their value.
 ! Illegal values are reported and replaced by the factory value.
 
-SUBROUTINE tostring_set(sep, rfmt, ifmt, trimb, trimz)
+SUBROUTINE SetToStringSettings(sep, rfmt, ifmt, trimb, trimz)
   CHARACTER(*), OPTIONAL, INTENT(in) :: sep, rfmt, ifmt, trimb, trimz
   IF (PRESENT(sep)) tosset0%sep = sep
   IF (PRESENT(sep)) tosset0%seplen = MIN(9, LEN(sep))
@@ -198,45 +198,45 @@ SUBROUTINE tostring_set(sep, rfmt, ifmt, trimb, trimz)
   IF (PRESENT(trimb)) tosset0%trimb = upper(trimb)
   IF (PRESENT(trimz)) tosset0%trimz = upper(trimz)
   CALL tostring_check_settings
-END SUBROUTINE tostring_set
+END SUBROUTINE SetToStringSettings
 
 !----------------------------------------------------------------------------
-!                                                       tostring_set_factory
+!                                                      ResetToStringSettings
 !----------------------------------------------------------------------------
 
-! Sets the settings of `tostring` back to the factory settings.
+! Sets the settings of `ToString` back to the factory settings.
 
-SUBROUTINE tostring_set_factory()
+SUBROUTINE ResetToStringSettings()
   LOGICAL dummy
   dummy = .FALSE.
   IF (dummy) CALL avoid_compiler_warnings
   tosset0 = tosfac
-END SUBROUTINE tostring_set_factory
+END SUBROUTINE ResetToStringSettings
 
 !----------------------------------------------------------------------------
-!                                                                disp_set_ds
+!                                                    obj_SetDisplaySettings2
 !----------------------------------------------------------------------------
 
 ! Sets the display settings to `settings`, as returned by
-! `disp_get`.
+! `GetDisplaySettings`.
 ! Illegal values are reported and replaced by a default.
 
-SUBROUTINE disp_set_ds(settings)
-  TYPE(disp_settings), INTENT(in) :: settings
+SUBROUTINE obj_SetDisplaySettings2(settings)
+  TYPE(DisplaySettings_), INTENT(in) :: settings
   DEFSET = settings
   CALL check_settings
-END SUBROUTINE disp_set_ds
+END SUBROUTINE obj_SetDisplaySettings2
 
 !----------------------------------------------------------------------------
-!                                                                   disp_get
+!                                                         GetDisplaySettings
 !----------------------------------------------------------------------------
 
 ! Returns the current display settings.
 
-FUNCTION disp_get() RESULT(defs)
-  TYPE(disp_settings) :: defs
+FUNCTION GetDisplaySettings() RESULT(defs)
+  TYPE(DisplaySettings_) :: defs
   defs = DEFSET
-END FUNCTION disp_get
+END FUNCTION GetDisplaySettings
 
 !----------------------------------------------------------------------------
 !

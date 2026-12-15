@@ -41,7 +41,7 @@
 
 MODULE DISPCARDMODULE
 USE DISPCOLORMODULE, ONLY: dispcolor_apply
-USE DISPCOLORMODULE, ONLY: dispcolor_style
+USE DISPCOLORMODULE, ONLY: DisplayColorStyle_
 IMPLICIT NONE
 PRIVATE
 
@@ -113,40 +113,41 @@ CHARACTER(*), PARAMETER :: CHIP_BG = "237"
 CHARACTER(*), PARAMETER :: CARD_ZEBRA_BG = "235"
 !! background of every second row of entries
 
-TYPE(dispcolor_style), PARAMETER :: CARD_BORDER = &
-                                    dispcolor_style(fg="240")
+TYPE(DisplayColorStyle_), PARAMETER :: CARD_BORDER = &
+                                    DisplayColorStyle_(fg="240")
 !! style of the box
-TYPE(dispcolor_style), PARAMETER :: CARD_RULE = dispcolor_style(fg="238")
+TYPE(DisplayColorStyle_), PARAMETER :: CARD_RULE = &
+                                       DisplayColorStyle_(fg="238")
 !! style of the dashed rules in the box
-TYPE(dispcolor_style), PARAMETER :: CARD_ZEBRA = &
-                                    dispcolor_style(fg="252", &
-                                                    bg=CARD_ZEBRA_BG)
+TYPE(DisplayColorStyle_), PARAMETER :: CARD_ZEBRA = &
+                                    DisplayColorStyle_(fg="252", &
+                                                       bg=CARD_ZEBRA_BG)
 !! style of every second row of entries
-TYPE(dispcolor_style), PARAMETER :: CARD_COLNUM = &
-                                    dispcolor_style(fg="244", &
-                                                    style="BOLD_ON")
+TYPE(DisplayColorStyle_), PARAMETER :: CARD_COLNUM = &
+                                    DisplayColorStyle_(fg="244", &
+                                                       style="BOLD_ON")
 !! style of the column numbers
-TYPE(dispcolor_style), PARAMETER :: CARD_ROWNUM = &
-                                    dispcolor_style(fg="242")
+TYPE(DisplayColorStyle_), PARAMETER :: CARD_ROWNUM = &
+                                    DisplayColorStyle_(fg="242")
 !! style of the row numbers
-TYPE(dispcolor_style), PARAMETER :: NAME_ST = &
-                                    dispcolor_style(fg="234", &
-                                                    bg=NAME_BG, &
-                                                    style="BOLD_ON")
+TYPE(DisplayColorStyle_), PARAMETER :: NAME_ST = &
+                                    DisplayColorStyle_(fg="234", &
+                                                       bg=NAME_BG, &
+                                                       style="BOLD_ON")
 !! style of the name in the header
-TYPE(dispcolor_style), PARAMETER :: SHAPE_ST = &
-                                    dispcolor_style(fg="252", bg=CHIP_BG)
+TYPE(DisplayColorStyle_), PARAMETER :: SHAPE_ST = &
+                                    DisplayColorStyle_(fg="252", bg=CHIP_BG)
 !! style of the shape in the header
-TYPE(dispcolor_style), PARAMETER :: SEP_ST = &
-                                    dispcolor_style(fg="243", bg=CHIP_BG)
+TYPE(DisplayColorStyle_), PARAMETER :: SEP_ST = &
+                                    DisplayColorStyle_(fg="243", bg=CHIP_BG)
 !! style of the separator in the header
-TYPE(dispcolor_style), PARAMETER :: KIND_ST = &
-                                    dispcolor_style(fg="176", bg=CHIP_BG)
+TYPE(DisplayColorStyle_), PARAMETER :: KIND_ST = &
+                                    DisplayColorStyle_(fg="176", bg=CHIP_BG)
 !! style of the type in the header
-TYPE(dispcolor_style), PARAMETER :: NOTE_ST = dispcolor_style(fg="243")
+TYPE(DisplayColorStyle_), PARAMETER :: NOTE_ST = DisplayColorStyle_(fg="243")
 !! style of the note after the pill
-TYPE(dispcolor_style), PARAMETER :: LABEL_ST = &
-                                    dispcolor_style(fg="245", bg=CHIP_BG)
+TYPE(DisplayColorStyle_), PARAMETER :: LABEL_ST = &
+                                    DisplayColorStyle_(fg="245", bg=CHIP_BG)
 !! style of the label of a chip
 
 INTEGER, PARAMETER :: CARD_CHIP_PLAIN = 0
@@ -225,11 +226,11 @@ FUNCTION card_cap(side, bg, round) RESULT(ans)
   CHARACTER(:), ALLOCATABLE :: ans
 
   IF (.NOT. round) THEN
-    ans = dispcolor_apply(" ", dispcolor_style(bg=bg))
+    ans = dispcolor_apply(" ", DisplayColorStyle_(bg=bg))
   ELSE IF (side .EQ. "L") THEN
-    ans = dispcolor_apply(CAP_LEFT, dispcolor_style(fg=bg))
+    ans = dispcolor_apply(CAP_LEFT, DisplayColorStyle_(fg=bg))
   ELSE
-    ans = dispcolor_apply(CAP_RIGHT, dispcolor_style(fg=bg))
+    ans = dispcolor_apply(CAP_RIGHT, DisplayColorStyle_(fg=bg))
   END IF
 END FUNCTION card_cap
 
@@ -286,15 +287,15 @@ FUNCTION card_chip(label, VALUE, vkind, round) RESULT(ans)
   LOGICAL, INTENT(IN) :: round
   !! true for round ends
   CHARACTER(:), ALLOCATABLE :: ans
-  TYPE(dispcolor_style) :: st
+  TYPE(DisplayColorStyle_) :: st
 
   SELECT CASE (vkind)
   CASE (CARD_CHIP_HIGH)
-    st = dispcolor_style(fg="179", bg=CHIP_BG, style="BOLD_ON")
+    st = DisplayColorStyle_(fg="179", bg=CHIP_BG, style="BOLD_ON")
   CASE (CARD_CHIP_GOOD)
-    st = dispcolor_style(fg="114", bg=CHIP_BG)
+    st = DisplayColorStyle_(fg="114", bg=CHIP_BG)
   CASE (CARD_CHIP_BAD)
-    st = dispcolor_style(fg="204", bg=CHIP_BG, style="BOLD_ON")
+    st = DisplayColorStyle_(fg="204", bg=CHIP_BG, style="BOLD_ON")
   CASE DEFAULT
     st = SHAPE_ST
   END SELECT

@@ -7,15 +7,15 @@ USE Display_Method, ONLY: Display
 USE Display_Method, ONLY: DisplayProfilePrint
 USE Display_Method, ONLY: DisplayProfileTerminal
 USE Display_Method, ONLY: setDisplayProfile
-USE DISPMODULE, ONLY: DISP_GET
-USE DISPMODULE, ONLY: DISP_SETTINGS
+USE DISPMODULE, ONLY: GetDisplaySettings
+USE DISPMODULE, ONLY: DisplaySettings_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
 CHARACTER(1), PARAMETER :: esc = ACHAR(27)
-TYPE(DISP_SETTINGS) :: ds
+TYPE(DisplaySettings_) :: ds
 INTEGER(I4B) :: u, n, i
 REAL(DFP) :: mat(2, 2), vec(20)
 CHARACTER(200) :: lines(30)
@@ -26,15 +26,15 @@ vec = [(REAL(i, DFP), i=1, 20)]
 
 ! Test 1: the terminal profile uses "AUTO", the print profile "NEVER"
 CALL setDisplayProfile(DisplayProfileTerminal)
-ds = DISP_GET()
+ds = GetDisplaySettings()
 CALL OK(TRIM(ds%color) .EQ. "AUTO", "terminal profile: color AUTO")
 CALL setDisplayProfile(DisplayProfilePrint)
-ds = DISP_GET()
+ds = GetDisplaySettings()
 CALL OK(TRIM(ds%color) .EQ. "NEVER", "print profile: color NEVER")
 
 ! Test 2: the argument color is stored in upper case
 CALL setDisplayProfile(DisplayProfileTerminal, color="always")
-ds = DISP_GET()
+ds = GetDisplaySettings()
 CALL OK(TRIM(ds%color) .EQ. "ALWAYS", "color: always -> ALWAYS")
 
 ! Test 3: "AUTO" writes no escape codes in a file

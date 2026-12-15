@@ -40,13 +40,13 @@ USE DISPCARDMODULE, ONLY: card_chip
 USE DISPCARDMODULE, ONLY: card_header
 USE DISPCARDMODULE, ONLY: card_round
 USE DISPCOLORMODULE, ONLY: dispcolor_enabled
-USE DISPMODULE, ONLY: DISP
-USE DISPMODULE, ONLY: DISP_CARD_NEXT
-USE DISPMODULE, ONLY: DISP_CUT_NEXT
-USE DISPMODULE, ONLY: DISP_GET
-USE DISPMODULE, ONLY: DISP_SET
-USE DISPMODULE, ONLY: DISP_SETTINGS
-USE DISPMODULE, ONLY: DISP_WAITING
+USE DISPMODULE, ONLY: DisplayValue
+USE DISPMODULE, ONLY: SetNextCard
+USE DISPMODULE, ONLY: SetNextCut
+USE DISPMODULE, ONLY: GetDisplaySettings
+USE DISPMODULE, ONLY: SetDisplaySettings
+USE DISPMODULE, ONLY: DisplaySettings_
+USE DISPMODULE, ONLY: IsItemWaiting
 USE DISPMODULE, ONLY: TOSTRING
 USE GlobalData, ONLY: DPC
 USE GlobalData, ONLY: I4B
@@ -85,7 +85,7 @@ PUBLIC :: Display, BlankLines, DashLine
 PUBLIC :: DotLine, EqualLine
 PUBLIC :: TIMESTAMP
 PUBLIC :: setDisplayProfile
-PUBLIC :: ToString, DISP  !! from DISPMODULE
+PUBLIC :: ToString, DisplayValue  !! from DISPMODULE
 
 INTEGER(I4B), PARAMETER :: lineLen = 80
 !! number of characters written by DashLine, DotLine and EqualLine
@@ -127,18 +127,18 @@ CHARACTER(*), PARAMETER :: dash = REPEAT("-", lineLen)
 !
 ! See also: [[Display_Method:DisplayProfilePrint]]
 
-TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: &
+TYPE(DisplaySettings_), PUBLIC, PARAMETER :: &
   DisplayProfileTerminal = &
-  DISP_SETTINGS(advance="YES", &
-                matsep=",  ", &
-                matseplen=3, &
-                orient="COL", &
-                style="UNDERLINE", &
-                trim="NO", &
-                unit=stdout, &
-                color="AUTO", &
-                layout="CARD", &
-                shape="AUTO")
+  DisplaySettings_(advance="YES", &
+                   matsep=",  ", &
+                   matseplen=3, &
+                   orient="COL", &
+                   style="UNDERLINE", &
+                   trim="NO", &
+                   unit=stdout, &
+                   color="AUTO", &
+                   layout="CARD", &
+                   shape="AUTO")
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-09-21
@@ -161,20 +161,21 @@ TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: &
 !
 ! See also: [[Display_Method:DisplayProfileTerminal]]
 
-TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: &
+TYPE(DisplaySettings_), PUBLIC, PARAMETER :: &
   DisplayProfilePrint = &
-  DISP_SETTINGS(advance="YES", &
-                matsep=",  ", &
-                matseplen=3, &
-                orient="COL", &
-                style="UNDERLINE", &
-                trim="NO", &
-                unit=stdout, &
-                color="NEVER", &
-                layout="PLAIN", &
-                shape="AUTO")
+  DisplaySettings_(advance="YES", &
+                   matsep=",  ", &
+                   matseplen=3, &
+                   orient="COL", &
+                   style="UNDERLINE", &
+                   trim="NO", &
+                   unit=stdout, &
+                   color="NEVER", &
+                   layout="PLAIN", &
+                   shape="AUTO")
 
-! TYPE(DISP_SETTINGS), PARAMETER :: DisplayProfileOriginal = DISP_SETTINGS()
+! TYPE(DisplaySettings_), PARAMETER :: &
+!   DisplayProfileOriginal = DisplaySettings_()
 
 LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 !$OMP THREADPRIVATE(defaultSettingSet)
@@ -346,7 +347,7 @@ CONTAINS
 
 SUBROUTINE setDefaultSettings
   IF (defaultSettingSet) RETURN
-  CALL DISP_SET(DisplayProfileTerminal)
+  CALL SetDisplaySettings(DisplayProfileTerminal)
   defaultSettingSet = .TRUE.
 END SUBROUTINE setDefaultSettings
 
@@ -362,13 +363,13 @@ FUNCTION GetDisplayUnit(unitNo) RESULT(ans)
   !! unit number given by the caller
   INTEGER(I4B) :: ans
   !! unit number to use
-  TYPE(DISP_SETTINGS) :: ds
+  TYPE(DisplaySettings_) :: ds
 
   IF (PRESENT(unitNo)) THEN
     ans = unitNo
     RETURN
   END IF
-  ds = DISP_GET()
+  ds = GetDisplaySettings()
   ans = ds%unit
 END FUNCTION GetDisplayUnit
 
@@ -385,14 +386,14 @@ FUNCTION GetDisplayOrient(orient) RESULT(ans)
   !! orient given by the caller
   CHARACTER(3) :: ans
   !! `"row"` or `"col"`
-  TYPE(DISP_SETTINGS) :: ds
+  TYPE(DisplaySettings_) :: ds
   LOGICAL(LGT) :: isrow
 
   IF (PRESENT(orient)) THEN
     isrow = .FALSE.
     IF (LEN(orient) .GT. 0) isrow = SCAN(orient(1:1), "rR") .GT. 0
   ELSE
-    ds = DISP_GET()
+    ds = GetDisplaySettings()
     isrow = ds%orient .EQ. "ROW"
   END IF
   ans = "col"
@@ -413,7 +414,7 @@ END FUNCTION GetDisplayOrient
 ! You can call this routine before the first call of `Display`.
 !
 ! @warning
-! Settings made with `DISP_SET` before the first call of `Display`
+! Settings made with `SetDisplaySettings` before the first call of `Display`
 ! are lost. The first call of `Display` loads `DisplayProfileTerminal`.
 ! Use this routine instead, or call `Display` once first.
 ! @endwarning
@@ -423,7 +424,7 @@ END FUNCTION GetDisplayOrient
 ! absent. Vectors use the setting `orient` when the argument `orient`
 ! is absent. All routines use the setting `advance` when the argument
 ! `advance` is absent. Scalars and strings ignore `style`.
-! Calls of `DISP` use all settings.
+! Calls of `DisplayValue` use all settings.
 ! @endnote
 !
 ! @note
@@ -470,7 +471,7 @@ END FUNCTION GetDisplayOrient
 
 SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
   & matsep, orient, sep, style, unit, zeroas, color, layout, shape)
-  TYPE(DISP_SETTINGS), INTENT(IN) :: DispProfile
+  TYPE(DisplaySettings_), INTENT(IN) :: DispProfile
   !! display settings to load first,
   !! for example `DisplayProfileTerminal` or `DisplayProfilePrint`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
@@ -492,7 +493,7 @@ SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
   !! combine NUMBER with `&`, for example `"ABOVE & NUMBER"`
   !! (at most 22 characters)
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: unit
-  !! unit number used by `DISP`, and by `Display` when `unitNo` is
+  !! unit number used by `DisplayValue`, and by `Display` when `unitNo` is
   !! absent
   CHARACTER(*), OPTIONAL, INTENT(IN) :: zeroas
   !! string displayed instead of zeros
@@ -504,8 +505,8 @@ SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
   CHARACTER(*), OPTIONAL, INTENT(IN) :: shape
   !! ends of the header pill, chips and row bands of a card:
   !! `"SQUARE"`, `"ROUND"` (needs a Nerd Font) or `"AUTO"`
-  CALL DISP_SET(DispProfile)
-  CALL DISP_SET(advance=advance, digmax=digmax, matsep=matsep, &
+  CALL SetDisplaySettings(DispProfile)
+  CALL SetDisplaySettings(advance=advance, digmax=digmax, matsep=matsep, &
     & orient = orient, sep = sep, style = style, unit = unit, zeroas = zeroas, &
     & color = color, layout = layout, shape = shape)
   defaultSettingSet = .TRUE.
@@ -561,8 +562,8 @@ END SUBROUTINE Display_Str
 !                                                                DisplayText
 !----------------------------------------------------------------------------
 
-! Writes `msg` with `DISP` as one item without a title.
-! `advance` goes to `DISP` as it is, so any case is accepted.
+! Writes `msg` with `DisplayValue` as one item without a title.
+! `advance` goes to `DisplayValue` as it is, so any case is accepted.
 ! If `advance` is absent, the advance of the current profile is used.
 
 SUBROUTINE DisplayText(msg, unitNo, advance)
@@ -577,7 +578,7 @@ SUBROUTINE DisplayText(msg, unitNo, advance)
   CALL setDefaultSettings
   i = GetDisplayUnit(unitNo)
 
-  CALL DISP(title="", x=msg, FMT='a', unit=i, style="left", &
+  CALL DisplayValue(title="", x=msg, FMT='a', unit=i, style="left", &
     & advance = advance)
 END SUBROUTINE DisplayText
 
@@ -2611,17 +2612,17 @@ FUNCTION UseCard(unitNo, advance) RESULT(ans)
   !! `advance` given by the caller
   LOGICAL(LGT) :: ans
   !! true for a card
-  TYPE(DISP_SETTINGS) :: ds
+  TYPE(DisplaySettings_) :: ds
   CHARACTER(6) :: adv
 
   ans = .FALSE.
-  ds = DISP_GET()
+  ds = GetDisplaySettings()
   IF (TRIM(ds%layout) .NE. "CARD") RETURN
   IF ((unitNo .NE. stdout) .AND. (unitNo .NE. stderr)) RETURN
   adv = ds%advance
   IF (PRESENT(advance)) adv = advance
   IF (adv .EQ. "NO" .OR. adv .EQ. "no" .OR. adv .EQ. "No") RETURN
-  IF (DISP_WAITING(unitNo)) RETURN
+  IF (IsItemWaiting(unitNo)) RETURN
   ans = dispcolor_enabled(ds%color, unitNo)
 END FUNCTION UseCard
 
@@ -2635,8 +2636,8 @@ END FUNCTION UseCard
 FUNCTION CardRound() RESULT(ans)
   LOGICAL(LGT) :: ans
   !! true for round ends
-  TYPE(DISP_SETTINGS) :: ds
-  ds = DISP_GET()
+  TYPE(DisplaySettings_) :: ds
+  ds = GetDisplaySettings()
   ans = card_round(ds%shape)
 END FUNCTION CardRound
 

@@ -19,55 +19,55 @@ MODULE DISP_CHARMOD
 USE DISPMODULE_UTIL
 USE GlobalData, ONLY: REAL32
 PRIVATE
-PUBLIC DISP
+PUBLIC DisplayValue
 
-INTERFACE DISP
-  MODULE PROCEDURE disp_ts_dchr, disp_v_dchr, disp_tv_dchr, &
-    disp_m_dchr, disp_tm_dchr
-END INTERFACE DISP
+INTERFACE DisplayValue
+  MODULE PROCEDURE obj_DisplayValue1, obj_DisplayValue2, obj_DisplayValue3, &
+    obj_DisplayValue4, obj_DisplayValue5
+END INTERFACE DisplayValue
 
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                                disp_v_dchr
+!                                                          obj_DisplayValue2
 !----------------------------------------------------------------------------
 
 ! Displays the character vector `x` without a title.
-! It calls `disp_tv_dchr` with an empty title.
+! It calls `obj_DisplayValue3` with an empty title.
 
-SUBROUTINE disp_v_dchr(x, fmt, advance, lbound, sep, style, trim, &
-                       unit, orient)
+SUBROUTINE obj_DisplayValue2(x, fmt, advance, lbound, sep, style, trim, &
+                             unit, orient)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, orient
   CHARACTER(*), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
-  CALL disp_tv_dchr('', x, fmt, advance, lbound, sep, style, trim, &
-                    unit, orient)
-END SUBROUTINE disp_v_dchr
+  CALL obj_DisplayValue3('', x, fmt, advance, lbound, sep, style, trim, &
+                         unit, orient)
+END SUBROUTINE obj_DisplayValue2
 
 !----------------------------------------------------------------------------
-!                                                                disp_m_dchr
+!                                                          obj_DisplayValue4
 !----------------------------------------------------------------------------
 
 ! Displays the character matrix `x` without a title.
-! It calls `disp_tm_dchr` with an empty title.
+! It calls `obj_DisplayValue5` with an empty title.
 
-SUBROUTINE disp_m_dchr(x, fmt, advance, lbound, sep, style, trim, unit)
+SUBROUTINE obj_DisplayValue4(x, fmt, advance, lbound, sep, style, trim, unit)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, trim
   CHARACTER(*), INTENT(in) :: x(:, :)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
-  CALL disp_tm_dchr('', x, fmt, advance, lbound, sep, style, trim, unit)
-END SUBROUTINE disp_m_dchr
+  CALL obj_DisplayValue5('', x, fmt, advance, lbound, sep, style, trim, unit)
+END SUBROUTINE obj_DisplayValue4
 
 !----------------------------------------------------------------------------
-!                                                               disp_ts_dchr
+!                                                          obj_DisplayValue1
 !----------------------------------------------------------------------------
 
 ! Displays the character scalar `x` with the title `title`.
 ! Both are optional: with only one of them, that string is
 ! displayed without a title.
 
-SUBROUTINE disp_ts_dchr(title, x, fmt, advance, sep, style, trim, unit)
+SUBROUTINE obj_DisplayValue1(title, x, fmt, advance, sep, style, trim, unit)
   CHARACTER(*), INTENT(in), OPTIONAL :: title, x, fmt, advance, sep, &
                                         style, trim
   CHARACTER(0) empty(1, 0)
@@ -83,10 +83,10 @@ SUBROUTINE disp_ts_dchr(title, x, fmt, advance, sep, style, trim, unit)
     CALL disp_nonopt_dchr('', title, fmt, advance, sep=sep, &
                           style='left', trim=trim, unit=unit)
   ELSE
-    CALL disp_tm_dchr('', empty, fmt, advance, sep=sep, style=style, &
-                      trim=trim, unit=unit)
+    CALL obj_DisplayValue5('', empty, fmt, advance, sep=sep, style=style, &
+                           trim=trim, unit=unit)
   END IF
-END SUBROUTINE disp_ts_dchr
+END SUBROUTINE obj_DisplayValue1
 
 !----------------------------------------------------------------------------
 !                                                           disp_nonopt_dchr
@@ -95,7 +95,7 @@ END SUBROUTINE disp_ts_dchr
 ! Displays the character scalar `x` with the title `title`
 ! as a 1x1 matrix.
 ! It exists to work around a gfortran bug with `RESHAPE` of
-! scalar strings in calls of `disp_tm_dchr`.
+! scalar strings in calls of `obj_DisplayValue5`.
 
 SUBROUTINE disp_nonopt_dchr(title, x, fmt, advance, sep, style, &
                             trim, unit)
@@ -104,20 +104,20 @@ SUBROUTINE disp_nonopt_dchr(title, x, fmt, advance, sep, style, &
   INTEGER, INTENT(in), OPTIONAL :: unit
   CHARACTER(LEN(x)) :: xm(1, 1)
   xm(1, 1) = x
-  CALL disp_tm_dchr(title, xm, fmt, advance, sep=sep, style=style, &
-                    trim=trim, unit=unit)
+  CALL obj_DisplayValue5(title, xm, fmt, advance, sep=sep, style=style, &
+                         trim=trim, unit=unit)
 END SUBROUTINE disp_nonopt_dchr
 
 !----------------------------------------------------------------------------
-!                                                               disp_tv_dchr
+!                                                          obj_DisplayValue3
 !----------------------------------------------------------------------------
 
 ! Displays the character vector `x` with the title `title`.
 ! With `orient = "ROW"` it writes `x` as one row,
 ! otherwise as one column.
 
-SUBROUTINE disp_tv_dchr(title, x, fmt, advance, lbound, sep, style, &
-                        trim, unit, orient)
+SUBROUTINE obj_DisplayValue3(title, x, fmt, advance, lbound, sep, style, &
+                             trim, unit, orient)
   CHARACTER(*), INTENT(in) :: title, x(:)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, orient
@@ -130,18 +130,18 @@ SUBROUTINE disp_tv_dchr(title, x, fmt, advance, lbound, sep, style, &
   ELSE
     CALL disp_dchr(title, RESHAPE(x, (/SIZE(x), 1/)), SE)
   END IF
-END SUBROUTINE disp_tv_dchr
+END SUBROUTINE obj_DisplayValue3
 
 !----------------------------------------------------------------------------
-!                                                               disp_tm_dchr
+!                                                          obj_DisplayValue5
 !----------------------------------------------------------------------------
 
 ! Displays the character matrix `x` with the title `title`.
 ! It reads the optional arguments into the settings `SE` with
 ! `get_SE`, then writes `x` with `disp_dchr`.
 
-SUBROUTINE disp_tm_dchr(title, x, fmt, advance, lbound, sep, style, &
-                        trim, unit)
+SUBROUTINE obj_DisplayValue5(title, x, fmt, advance, lbound, sep, style, &
+                             trim, unit)
   CHARACTER(*), INTENT(in) :: title
   ! The title to use for the matrix
   CHARACTER(*), INTENT(in) :: x(:, :)
@@ -164,7 +164,7 @@ SUBROUTINE disp_tm_dchr(title, x, fmt, advance, lbound, sep, style, &
   CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
               trim, unit)
   CALL disp_dchr(title, x, SE)
-END SUBROUTINE disp_tm_dchr
+END SUBROUTINE obj_DisplayValue5
 
 !----------------------------------------------------------------------------
 !                                                                  disp_dchr
