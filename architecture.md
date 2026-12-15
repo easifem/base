@@ -24,7 +24,8 @@ Each `src/modules/<Dir>/` has `CMakeLists.txt` and `src/`. Some also have
 
 - **Interface module:** `src/modules/<Dir>/src/<Name>_Method.F90` defines the
   module `<Name>_Method`. Variants:
-  - `<Name>Utility.F90`, used by Utility, Polynomial and the
+  - `<Name>Utility.F90`, used by the `<Name>Utility` directories (for
+    example `src/modules/SortUtility/`), Polynomial and the
     `*InterpolationUtility` modules.
   - Plain names such as `GlobalData`, `BaseType`, `ErrorHandling`.
 - **Split modules plus umbrella:** large topics are split into
@@ -32,10 +33,10 @@ Each `src/modules/<Dir>/` has `CMakeLists.txt` and `src/`. Some also have
   Examples: CSRMatrix, DOF, RealVector, IntVector, FEVariable,
   ElemshapeData, Lapack.
 - **Submodule:** `src/submodules/<Dir>/src/<ParentModule>@<Category>.F90`,
-  for example `QuadraturePoint_Method@ConstructorMethods.F90`. Utility uses
-  `<X>Utility@Methods.F90`, one per utility module.
+  for example `QuadraturePoint_Method@ConstructorMethods.F90`. Each
+  `<X>Utility` directory has one `<X>Utility@Methods.F90`.
 - **Textual includes:** `.inc` files, and also `.F90` files inside
-  subfolders (for example `submodules/Utility/src/Reallocate/`). These are
+  subfolders (for example `submodules/ReallocateUtility/src/Reallocate/`). These are
   `#include`d. They are not compiled on their own.
 - **Tests:** `src/modules/<Dir>/examples/<Name>_test_<N>.F90`. A
   `<Name>__test_<N>.F90` name is the test for a routine whose name ends in
@@ -61,8 +62,9 @@ Each `src/modules/<Dir>/` has `CMakeLists.txt` and `src/`. Some also have
   hashing helpers.
 
 **Utilities and containers**
-- `Utility`: umbrella over about 38 `*Utility` modules (sort, append,
-  reallocate, products, mapping, …).
+- `Utility`: umbrella over 39 `*Utility` modules (sort, append,
+  reallocate, products, mapping, …). Each has its own directory, for
+  example `SortUtility`, `AppendUtility` and `MappingUtility`.
 - `IntVector`, `RealVector`, `Vector3D`, `RealMatrix`, `IndexValue`,
   `KeyValue`: basic containers.
 - `Rank2Tensor`, `VoigtRank2Tensor`: tensors.

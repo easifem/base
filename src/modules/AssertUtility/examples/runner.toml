@@ -1,0 +1,3 @@
+BuildType = "Debug"
+BuildDir = "/tmp/easifemBase/AssertUtility"
+TargetLibs = ["easifemBase"]
