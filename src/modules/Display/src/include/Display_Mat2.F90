@@ -74,7 +74,7 @@ IF (mm * nn .GT. 0 .AND. UseCard(I, advance)) THEN
   IF (stats_ .OR. cutRow .OR. cutCol) THEN
     foot = CardStats(PACK(val, .TRUE.), rnd)
   END IF
-  CALL SetNextCard(card_header(CardName(msg), &
+  CALL SetNextCard(GetCardHeader(CardName(msg), &
     TRIM(Int2Str(mm))//UTF8_TIMES//TRIM(Int2Str(nn)), &
     "Matrix{"//TypeLabel(val(1, 1))//"}", note, rnd), foot, rnd)
   CALL SetNextCut(rowcut, colcut, rowlab=ir, collab=ic)

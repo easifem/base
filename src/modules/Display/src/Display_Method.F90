@@ -36,10 +36,10 @@ USE DISPCARDMODULE, ONLY: CARD_CHIP_PLAIN
 USE DISPCARDMODULE, ONLY: UTF8_NORM2
 USE DISPCARDMODULE, ONLY: UTF8_TIMES
 USE DISPCARDMODULE, ONLY: UTF8_VLINE
-USE DISPCARDMODULE, ONLY: card_chip
-USE DISPCARDMODULE, ONLY: card_header
-USE DISPCARDMODULE, ONLY: card_round
-USE DISPCOLORMODULE, ONLY: dispcolor_enabled
+USE DISPCARDMODULE, ONLY: GetCardChip
+USE DISPCARDMODULE, ONLY: GetCardHeader
+USE DISPCARDMODULE, ONLY: IsCardRound
+USE DISPCOLORMODULE, ONLY: IsColorEnabled
 USE DISPMODULE, ONLY: DisplayValue
 USE DISPMODULE, ONLY: SetNextCard
 USE DISPMODULE, ONLY: SetNextCut
@@ -2623,7 +2623,7 @@ FUNCTION UseCard(unitNo, advance) RESULT(ans)
   IF (PRESENT(advance)) adv = advance
   IF (adv .EQ. "NO" .OR. adv .EQ. "no" .OR. adv .EQ. "No") RETURN
   IF (IsItemWaiting(unitNo)) RETURN
-  ans = dispcolor_enabled(ds%color, unitNo)
+  ans = IsColorEnabled(ds%color, unitNo)
 END FUNCTION UseCard
 
 !----------------------------------------------------------------------------
@@ -2638,7 +2638,7 @@ FUNCTION CardRound() RESULT(ans)
   !! true for round ends
   TYPE(DisplaySettings_) :: ds
   ds = GetDisplaySettings()
-  ans = card_round(ds%shape)
+  ans = IsCardRound(ds%shape)
 END FUNCTION CardRound
 
 !----------------------------------------------------------------------------
@@ -2726,18 +2726,18 @@ FUNCTION RealStats(x, round) RESULT(ans)
   IF (nnan .GT. 0) vkind = CARD_CHIP_BAD
   ans = ""
   IF (nnan .LT. SIZE(x)) THEN
-    ans = card_chip("min", Real2Str(MINVAL(x, MASK=ok)), CARD_CHIP_HIGH, &
-                    round)//"  "// &
-          card_chip("max", Real2Str(MAXVAL(x, MASK=ok)), CARD_CHIP_HIGH, &
-                    round)//"  "// &
-          card_chip(UTF8_NORM2, Real2Str(SQRT(SUM(x**2, MASK=ok))), &
-                    CARD_CHIP_PLAIN, round)//"  "// &
-          card_chip("nnz", TRIM(Int2Str(COUNT(ok .AND. &
+    ans = GetCardChip("min", Real2Str(MINVAL(x, MASK=ok)), CARD_CHIP_HIGH, &
+                      round)//"  "// &
+          GetCardChip("max", Real2Str(MAXVAL(x, MASK=ok)), CARD_CHIP_HIGH, &
+                      round)//"  "// &
+          GetCardChip(UTF8_NORM2, Real2Str(SQRT(SUM(x**2, MASK=ok))), &
+                      CARD_CHIP_PLAIN, round)//"  "// &
+          GetCardChip("nnz", TRIM(Int2Str(COUNT(ok .AND. &
                                               (x .NE. &
                                                0.0_REAL64))))//" / "// &
-                    TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)//"  "
+                      TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)//"  "
   END IF
-  ans = ans//card_chip("NaN", TRIM(Int2Str(nnan)), vkind, round)
+  ans = ans//GetCardChip("NaN", TRIM(Int2Str(nnan)), vkind, round)
 END FUNCTION RealStats
 
 !----------------------------------------------------------------------------
@@ -2758,10 +2758,10 @@ FUNCTION IntStats(x, round) RESULT(ans)
 
   WRITE (smin, "(I0)") MINVAL(x)
   WRITE (smax, "(I0)") MAXVAL(x)
-  ans = card_chip("min", TRIM(smin), CARD_CHIP_HIGH, round)//"  "// &
-        card_chip("max", TRIM(smax), CARD_CHIP_HIGH, round)//"  "// &
-        card_chip("nnz", TRIM(Int2Str(COUNT(x .NE. 0_INT64)))//" / "// &
-                  TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
+  ans = GetCardChip("min", TRIM(smin), CARD_CHIP_HIGH, round)//"  "// &
+        GetCardChip("max", TRIM(smax), CARD_CHIP_HIGH, round)//"  "// &
+        GetCardChip("nnz", TRIM(Int2Str(COUNT(x .NE. 0_INT64)))//" / "// &
+                    TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
 END FUNCTION IntStats
 
 !----------------------------------------------------------------------------
@@ -2801,8 +2801,8 @@ FUNCTION CardStats_Cmplx64(x, round) RESULT(ans)
   !! true for round ends
   CHARACTER(:), ALLOCATABLE :: ans
   !! chips
-  ans = card_chip("nnz", TRIM(Int2Str(COUNT(x .NE. (0.0_DPC, 0.0_DPC)))) &
-                  //" / "//TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
+  ans = GetCardChip("nnz", TRIM(Int2Str(COUNT(x .NE. (0.0_DPC, 0.0_DPC)))) &
+                    //" / "//TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
 END FUNCTION CardStats_Cmplx64
 
 FUNCTION CardStats_Cmplx32(x, round) RESULT(ans)
@@ -2812,8 +2812,8 @@ FUNCTION CardStats_Cmplx32(x, round) RESULT(ans)
   !! true for round ends
   CHARACTER(:), ALLOCATABLE :: ans
   !! chips
-  ans = card_chip("nnz", TRIM(Int2Str(COUNT(x .NE. (0.0_SPC, 0.0_SPC)))) &
-                  //" / "//TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
+  ans = GetCardChip("nnz", TRIM(Int2Str(COUNT(x .NE. (0.0_SPC, 0.0_SPC)))) &
+                    //" / "//TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
 END FUNCTION CardStats_Cmplx32
 
 FUNCTION CardStats_Int64(x, round) RESULT(ans)
@@ -2863,8 +2863,8 @@ FUNCTION CardStats_Logical(x, round) RESULT(ans)
   !! true for round ends
   CHARACTER(:), ALLOCATABLE :: ans
   !! chips
-  ans = card_chip("true", TRIM(Int2Str(COUNT(x)))//" / "// &
-                  TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
+  ans = GetCardChip("true", TRIM(Int2Str(COUNT(x)))//" / "// &
+                    TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
 END FUNCTION CardStats_Logical
 
 FUNCTION CardStats_Str(x, round) RESULT(ans)

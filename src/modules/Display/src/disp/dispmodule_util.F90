@@ -33,19 +33,19 @@ USE DISPCARDMODULE, ONLY: UTF8_TL
 USE DISPCARDMODULE, ONLY: UTF8_TR
 USE DISPCARDMODULE, ONLY: UTF8_VDOTS
 USE DISPCARDMODULE, ONLY: UTF8_VLINE
-USE DISPCARDMODULE, ONLY: card_cap
-USE DISPCARDMODULE, ONLY: card_shapeok
-USE DISPCARDMODULE, ONLY: dispwidth
+USE DISPCARDMODULE, ONLY: GetCardCap
+USE DISPCARDMODULE, ONLY: IsCardShape
+USE DISPCARDMODULE, ONLY: GetTextWidth
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_CELL_PLAIN
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_ELLIPSIS
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_INFO
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_RULE
 USE DISPCOLORMODULE, ONLY: DISPCOLOR_TITLE
-USE DISPCOLORMODULE, ONLY: dispcolor_apply
-USE DISPCOLORMODULE, ONLY: dispcolor_cellstyle
-USE DISPCOLORMODULE, ONLY: dispcolor_classify
-USE DISPCOLORMODULE, ONLY: dispcolor_enabled
-USE DISPCOLORMODULE, ONLY: dispcolor_modeok
+USE DISPCOLORMODULE, ONLY: ApplyColorStyle
+USE DISPCOLORMODULE, ONLY: GetEntryStyle
+USE DISPCOLORMODULE, ONLY: GetEntryKind
+USE DISPCOLORMODULE, ONLY: IsColorEnabled
+USE DISPCOLORMODULE, ONLY: IsColorMode
 USE DISPCOLORMODULE, ONLY: DisplayColorStyle_
 USE putstrmodule
 IMPLICIT NONE
@@ -54,13 +54,14 @@ IMPLICIT NONE
 PRIVATE
 
 PUBLIC :: DisplaySettings_, defset, factory_settings, tosset0, tosfac, &
-          errormsg, tostring_settings
-PUBLIC :: nnblk, upper, readfmt, replace_w, trim_real, get_SE, &
-          preparebox, copytobox, boxlist, boxnode
-PUBLIC :: copyseptobox, finishbox, tostring_get_complex, disp_errmsg, &
-          tostring_get, find_editdesc_real
-PUBLIC :: check_settings, tostring_check_settings, replace_zeronaninf, &
-          settings, trim_s_real
+          errormsg, ToStringSettings_
+PUBLIC :: LastNonBlank, UpperString, ReadFormat, ReplaceFormatWidth, &
+          TrimReal, GetBoxSettings, PrepareBox, CopyToBox, &
+          BoxList_, BoxNode_
+PUBLIC :: CopySepToBox, FinishBox, JoinComplexStrings, DisplayErrorMsg, &
+          JoinStrings, FindRealEditDesc
+PUBLIC :: CheckDisplaySettings, CheckToStringSettings, ReplaceZeroNaNInf, &
+          BoxSettings_, TrimScalarReal
 PUBLIC :: SetNextStyle, SetNextCut, SetNextCard
 PUBLIC :: IsItemWaiting
 
@@ -88,7 +89,7 @@ TYPE DisplaySettings_
   !! ends of the parts of a card: 'AUTO', 'ROUND' or 'SQUARE'
 END TYPE DisplaySettings_
 
-TYPE tostring_settings
+TYPE ToStringSettings_
   ! Settings used by function ToString.
   CHARACTER(10) :: ifmt = 'I0'
   CHARACTER(16) :: rfmt = '1PG12.5'
@@ -97,16 +98,17 @@ TYPE tostring_settings
   INTEGER :: seplen = 2
   CHARACTER(3) :: trimb = 'YES'
   CHARACTER(4) :: trimz = 'G'
-END TYPE tostring_settings
+END TYPE ToStringSettings_
 
-TYPE settings
-  ! Settings used (privately) by DisplayValue and the utility procedures, in the variable SE.
+TYPE BoxSettings_
+  ! Settings used (privately) by DisplayValue and the utility
+  ! procedures, in the variable SE.
   CHARACTER(22) ed
   CHARACTER(9) sep, tsty, zas
   CHARACTER(1) tch
   INTEGER lun, dmx, w, d, lsep, lzas, m1, n1, adv
   LOGICAL trm, number, vec, row, gedit
-END TYPE settings
+END TYPE BoxSettings_
 
 TYPE(DisplaySettings_) :: DEFSET
 !$OMP THREADPRIVATE(DEFSET)
@@ -114,41 +116,41 @@ TYPE(DisplaySettings_) :: DEFSET
 TYPE(DisplaySettings_) :: FACTORY_SETTINGS
 !$OMP THREADPRIVATE(FACTORY_SETTINGS)
 !! Original (factory) settings for DisplayValue
-TYPE(tostring_settings), SAVE :: tosset0
+TYPE(ToStringSettings_), SAVE :: tosset0
 !$OMP THREADPRIVATE(tosset0)
 !! Current settings for ToString
-TYPE(tostring_settings) :: tosfac
+TYPE(ToStringSettings_) :: tosfac
 !$OMP THREADPRIVATE(tosfac)
 !! Factory settings for ToString
 
 CHARACTER(*), PARAMETER :: errormsg = 'Illegal format'
 
 ! ********************* BOX-PACKAGE DECLARATIONS (SEE EXPLANATION ABOUT BOX-PACKAGE BELOW) *****************
-TYPE boxspan
+TYPE BoxSpan_
   ! Columns c1 to c2 of row `row` of a box are written in style `st`
   INTEGER :: row = 0, c1 = 0, c2 = 0
   TYPE(DisplayColorStyle_) :: st
-END TYPE boxspan
+END TYPE BoxSpan_
 !
-TYPE boxnode
+TYPE BoxNode_
   ! A box is the character representation of a printed item
   CHARACTER, POINTER :: box(:, :)
-  ! Colored parts of the box, written by dispboxlist;
+  ! Colored parts of the box, written by DisplayBoxList;
   ! nspan of them are used, the array grows by doubling
-  TYPE(boxspan), ALLOCATABLE :: spans(:)
+  TYPE(BoxSpan_), ALLOCATABLE :: spans(:)
   INTEGER :: nspan = 0
-  TYPE(boxnode), POINTER :: nextbox => NULL()
-END TYPE boxnode
+  TYPE(BoxNode_), POINTER :: nextbox => NULL()
+END TYPE BoxNode_
 !
-TYPE boxlist
+TYPE BoxList_
   ! There is one list of boxes associated with each logical unit
   INTEGER :: unit = 1
-  TYPE(boxnode), POINTER :: firstbox => NULL()
-  TYPE(boxnode), POINTER :: lastbox => NULL()
-  TYPE(boxlist), POINTER :: nextboxlist => NULL()
-END TYPE boxlist
+  TYPE(BoxNode_), POINTER :: firstbox => NULL()
+  TYPE(BoxNode_), POINTER :: lastbox => NULL()
+  TYPE(BoxList_), POINTER :: nextboxlist => NULL()
+END TYPE BoxList_
 !
-TYPE(boxlist), POINTER :: firstboxlist => NULL()
+TYPE(BoxList_), POINTER :: firstboxlist => NULL()
 
 ! Style of the whole next box, set by SetNextStyle
 TYPE(DisplayColorStyle_) :: nextboxstyle
@@ -166,7 +168,7 @@ INTEGER :: titleinfo = 0
 LOGICAL :: cardon = .FALSE., cardround = .FALSE.
 CHARACTER(:), ALLOCATABLE :: cardhead, cardfoot
 
-! Layout of the matrix in the last box made by preparebox:
+! Layout of the matrix in the last box made by PrepareBox:
 ! m rows from box row layrow1, column j in box columns laycs(j):layce(j).
 ! layrowins is the box row of dots that a cut inserted, or 0.
 INTEGER :: layrow1 = 0, laym = 0, layn = 0, layrowins = 0
@@ -184,7 +186,7 @@ CONTAINS
 ! ***************************** GENERAL PROCEDURES **************************************
 
 !----------------------------------------------------------------------------
-!                                                             check_settings
+!                                                       CheckDisplaySettings
 !----------------------------------------------------------------------------
 
 ! Checks the display settings in `DEFSET`.
@@ -192,7 +194,7 @@ CONTAINS
 ! The fields `trim`, `color`, `layout` and `shape` are made upper
 ! case.
 
-SUBROUTINE check_settings()
+SUBROUTINE CheckDisplaySettings()
   CHARACTER(9) :: tsty
   CHARACTER tch
   LOGICAL number, ok, dmxerr, orierr, styerr, adverr
@@ -201,82 +203,89 @@ SUBROUTINE check_settings()
   CHARACTER(4), PARAMETER :: TRMOK(3) = ['YES ', 'NO  ', 'AUTO']
   TYPE(DisplaySettings_) ds
   ds = DEFSET
-  CALL getstyles(ds%style, tsty, tch, number, ok)
+  CALL GetStyles(ds%style, tsty, tch, number, ok)
   styerr = .NOT. ok
   dmxerr = ds%DIGMAX .LT. 1 .OR. ds%DIGMAX .GT. 89
   orierr = ALL(ds%orient /= (/'ROW', 'COL'/))
   adverr = ALL(ds%advance /= ADVOK)
-  trmerr = ALL(upper(ds%trim) /= TRMOK)
-  colerr = .NOT. dispcolor_modeok(upper(ds%color))
+  trmerr = ALL(UpperString(ds%trim) /= TRMOK)
+  colerr = .NOT. IsColorMode(UpperString(ds%color))
   IF (dmxerr) DEFSET%digmax = 6
   IF (orierr) DEFSET%orient = 'COL'
   IF (styerr) DEFSET%style = 'LEFT'
   IF (adverr) DEFSET%advance = 'YES'
   IF (trmerr) DEFSET%trim = 'AUTO'
-  IF (.NOT. trmerr) DEFSET%trim = upper(ds%trim)
-  IF (trmerr) CALL disp_errmsg('SetDisplaySettings: error, illegal trim: ' &
-                               //TRIM(ds%trim)//', set to "AUTO"')
+  IF (.NOT. trmerr) DEFSET%trim = UpperString(ds%trim)
+  IF (trmerr) CALL DisplayErrorMsg( &
+    'SetDisplaySettings: error, illegal trim: ' &
+    //TRIM(ds%trim)//', set to "AUTO"')
   IF (colerr) DEFSET%color = 'NEVER'
-  IF (.NOT. colerr) DEFSET%color = upper(ds%color)
-  IF (colerr) CALL disp_errmsg('SetDisplaySettings: error, illegal color: ' &
-                               //TRIM(ds%color)//', set to "NEVER"')
-  layerr = upper(ds%layout) /= 'CARD' .AND. upper(ds%layout) &
+  IF (.NOT. colerr) DEFSET%color = UpperString(ds%color)
+  IF (colerr) CALL DisplayErrorMsg( &
+    'SetDisplaySettings: error, illegal color: ' &
+    //TRIM(ds%color)//', set to "NEVER"')
+  layerr = UpperString(ds%layout) /= 'CARD' .AND. UpperString(ds%layout) &
            .NE. 'PLAIN'
-  shperr = .NOT. card_shapeok(upper(ds%shape))
-  DEFSET%layout = upper(ds%layout)
-  DEFSET%shape = upper(ds%shape)
+  shperr = .NOT. IsCardShape(UpperString(ds%shape))
+  DEFSET%layout = UpperString(ds%layout)
+  DEFSET%shape = UpperString(ds%shape)
   IF (layerr) DEFSET%layout = 'PLAIN'
   IF (shperr) DEFSET%shape = 'AUTO'
-  IF (layerr) CALL disp_errmsg('SetDisplaySettings: error, illegal layout: ' &
-                               //TRIM(ds%layout)//', set to "PLAIN"')
-  IF (shperr) CALL disp_errmsg('SetDisplaySettings: error, illegal shape: ' &
-                               //TRIM(ds%shape)//', set to "AUTO"')
+  IF (layerr) CALL DisplayErrorMsg( &
+    'SetDisplaySettings: error, illegal layout: ' &
+    //TRIM(ds%layout)//', set to "PLAIN"')
+  IF (shperr) CALL DisplayErrorMsg( &
+    'SetDisplaySettings: error, illegal shape: ' &
+    //TRIM(ds%shape)//', set to "AUTO"')
   !
   IF (dmxerr) CALL &
-    disp_errmsg('SetDisplaySettings: error, illegal digmax '// &
-                '(must be 1-89), set to 6')
+    DisplayErrorMsg('SetDisplaySettings: error, illegal digmax '// &
+                    '(must be 1-89), set to 6')
   IF (orierr) CALL &
-    disp_errmsg('SetDisplaySettings: error, illegal orient: '//TRIM(ds%orient)//', set to "COL"')
+    DisplayErrorMsg('SetDisplaySettings: error, illegal orient: '// &
+                    TRIM(ds%orient)//', set to "COL"')
   IF (styerr) CALL &
-    disp_errmsg('SetDisplaySettings: error, illegal style: '//TRIM(ds%style)//', set to "LEFT"')
+    DisplayErrorMsg('SetDisplaySettings: error, illegal style: '// &
+                    TRIM(ds%style)//', set to "LEFT"')
   IF (adverr) CALL &
-    disp_errmsg('SetDisplaySettings: error, illegal advance: '//TRIM(ds%advance)//', set to "YES"')
-END SUBROUTINE check_settings
+    DisplayErrorMsg('SetDisplaySettings: error, illegal advance: '// &
+                    TRIM(ds%advance)//', set to "YES"')
+END SUBROUTINE CheckDisplaySettings
 
 !----------------------------------------------------------------------------
-!                                                                number_rows
+!                                                                 NumberRows
 !----------------------------------------------------------------------------
 
 ! Returns true if the rows of the box are numbered.
 ! A vector written as one row gets no row numbers.
 
-FUNCTION number_rows(SE) RESULT(nbr)
-  TYPE(settings), INTENT(in) :: SE
+FUNCTION NumberRows(SE) RESULT(nbr)
+  TYPE(BoxSettings_), INTENT(in) :: SE
   LOGICAL nbr
   nbr = .FALSE.
   IF (.NOT. SE%number) RETURN
   IF (SE%vec .AND. SE%row) RETURN
   nbr = .TRUE.
-END FUNCTION number_rows
+END FUNCTION NumberRows
 
 !----------------------------------------------------------------------------
-!                                                                number_cols
+!                                                                 NumberCols
 !----------------------------------------------------------------------------
 
 ! Returns true if the columns of the box are numbered.
 ! A vector written as one column gets no column numbers.
 
-FUNCTION number_cols(SE) RESULT(nbr)
-  TYPE(settings), INTENT(in) :: SE
+FUNCTION NumberCols(SE) RESULT(nbr)
+  TYPE(BoxSettings_), INTENT(in) :: SE
   LOGICAL nbr
   nbr = .FALSE.
   IF (.NOT. SE%number) RETURN
   IF (SE%vec .AND. .NOT. SE%row) RETURN
   nbr = .TRUE.
-END FUNCTION number_cols
+END FUNCTION NumberCols
 
 !----------------------------------------------------------------------------
-!                                                                 preparebox
+!                                                                 PrepareBox
 !----------------------------------------------------------------------------
 
 ! Creates the box of an `m` by `n` matrix with its title.
@@ -284,11 +293,11 @@ END FUNCTION number_cols
 ! has `NUMBER`.
 ! It returns the row `lin1` where the matrix starts and the column
 ! `wleft` before it.
-! It records the layout of the matrix for `finishbox`.
+! It records the layout of the matrix for `FinishBox`.
 
-SUBROUTINE preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
+SUBROUTINE PrepareBox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
   CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
-  TYPE(settings), INTENT(in) :: SE ! Settings
+  TYPE(BoxSettings_), INTENT(in) :: SE ! Settings
   INTEGER, INTENT(in) :: m ! Row count of matrix
   INTEGER, INTENT(in) :: n ! Column count of matrix
   INTEGER, INTENT(INOUT) :: wid(:) ! widths of columns in matrix
@@ -331,16 +340,16 @@ SUBROUTINE preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
   widp = wid
   IF (SE%number) THEN
     fmt = '(SS,I0)'
-    IF (number_cols(SE)) THEN
-      IF (hascutlab(cutclab, n)) THEN
+    IF (NumberCols(SE)) THEN
+      IF (HasCutLab(cutclab, n)) THEN
         WRITE (col_nums, fmt) cutclab + (n1 - 1)
       ELSE
         WRITE (col_nums, fmt) (/(i, i=n1, n1 + n - 1)/)
       END IF
       widp = MAX(wid, LEN_TRIM(col_nums))
     END IF
-    IF (number_rows(SE)) THEN
-      IF (hascutlab(cutrlab, m)) THEN
+    IF (NumberRows(SE)) THEN
+      IF (HasCutLab(cutrlab, m)) THEN
         WRITE (sn, fmt) MINVAL(cutrlab) + (m1 - 1), &
           MAXVAL(cutrlab) + (m1 - 1)
       ELSE
@@ -348,8 +357,8 @@ SUBROUTINE preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
       END IF
       wrow = MAXVAL(LEN_TRIM(sn)) + ws
       ! determine max width of row numbers
-      CALL replace_w(fmt, wrow - ws) ! to create e.g. 'I5' from 'I0'
-      IF (hascutlab(cutrlab, m)) THEN
+      CALL ReplaceFormatWidth(fmt, wrow - ws) ! to create e.g. 'I5' from 'I0'
+      IF (HasCutLab(cutrlab, m)) THEN
         WRITE (row_nums, fmt) cutrlab + (m1 - 1)
       ELSE
         WRITE (row_nums, fmt) (/(i, i=m1, m1 + m - 1)/)
@@ -357,7 +366,7 @@ SUBROUTINE preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
     END IF
   END IF
   wa = MAX(0, n - 1) * ws + SUM(widp)
-  SELECT CASE (upper(SE%tsty))
+  SELECT CASE (UpperString(SE%tsty))
   CASE ('LEFT'); lin1 = 1; wbox = wt + wrow + wa; h = MAX(1, m); lm = wt
   CASE ('PAD'); lin1 = 2; wbox = MAX(wt, wa + wrow); h = m + 1; lm = &
  MAX(0, (wt - wa - wrow) / 2)
@@ -366,18 +375,18 @@ SUBROUTINE preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
   CASE default; lin1 = 1; wbox = 0; h = 0; lm = 0 ! should not happen
   END SELECT
   wleft = lm
-  IF (number_cols(SE)) h = h + 1
-  CALL newbox(SE%lun, h, wbox, boxp)
-  IF (number_cols(SE)) THEN
-    CALL copycolumnnumberstobox(col_nums, wleft + wrow, wid, widp, &
+  IF (NumberCols(SE)) h = h + 1
+  CALL NewBox(SE%lun, h, wbox, boxp)
+  IF (NumberCols(SE)) THEN
+    CALL CopyColumnNumbersToBox(col_nums, wleft + wrow, wid, widp, &
                                 ws, boxp, lin1)
   END IF
-  IF (number_rows(SE)) THEN
-    CALL copytobox(row_nums, lin1, wrow - ws, wrow - ws, nblj=0, &
+  IF (NumberRows(SE)) THEN
+    CALL CopyToBox(row_nums, lin1, wrow - ws, wrow - ws, nblj=0, &
                    boxp=boxp, wleft=wleft)
-    CALL copyseptobox(SE%sep(1:SE%lsep), m, lin1, boxp, wleft)
+    CALL CopySepToBox(SE%sep(1:SE%lsep), m, lin1, boxp, wleft)
   END IF
-  ! Record the layout of the matrix for finishbox
+  ! Record the layout of the matrix for FinishBox
   laym = m
   layn = n
   layrow1 = lin1
@@ -388,10 +397,10 @@ SUBROUTINE preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
     laycs(i) = wleft + SUM(widp(1:i - 1)) + (i - 1) * ws + 1
     layce(i) = laycs(i) + widp(i) - 1
   END DO
-END SUBROUTINE preparebox
+END SUBROUTINE PrepareBox
 
 !----------------------------------------------------------------------------
-!                                                                  copytobox
+!                                                                  CopyToBox
 !----------------------------------------------------------------------------
 
 ! Copies the strings `s` into one column of the box `boxp`,
@@ -399,7 +408,7 @@ END SUBROUTINE preparebox
 ! `nblj` blanks are skipped on the left of each string.
 ! `wleft` is moved to the last character column written.
 
-SUBROUTINE copytobox(s, lin1, widj, widpj, nblj, boxp, wleft)
+SUBROUTINE CopyToBox(s, lin1, widj, widpj, nblj, boxp, wleft)
   CHARACTER(*), INTENT(in) :: s(:) ! the strings to copy
   INTEGER, INTENT(in) :: lin1, widj
   ! first line in box to copy to, width of column
@@ -415,17 +424,17 @@ SUBROUTINE copytobox(s, lin1, widj, widpj, nblj, boxp, wleft)
     boxp(wleft + i, j + lin1 - 1) = s(j) (i + nblj:i + nblj)
   END DO
   wleft = wleft + widj
-END SUBROUTINE copytobox
+END SUBROUTINE CopyToBox
 
 !----------------------------------------------------------------------------
-!                                                               copyseptobox
+!                                                               CopySepToBox
 !----------------------------------------------------------------------------
 
 ! Copies the column separator `sep` into `m` rows of the box
 ! `boxp`, from the row `lin1`.
 ! `wleft` is moved past the separator.
 
-SUBROUTINE copyseptobox(sep, m, lin1, boxp, wleft)
+SUBROUTINE CopySepToBox(sep, m, lin1, boxp, wleft)
   CHARACTER(*), INTENT(in) :: sep
   INTEGER, INTENT(in) :: m, lin1
   CHARACTER, INTENT(INOUT) :: boxp(:, :)
@@ -436,17 +445,17 @@ SUBROUTINE copyseptobox(sep, m, lin1, boxp, wleft)
     boxp(wleft + i, j + lin1 - 1) = sep(i:i)
   END DO
   wleft = wleft + LEN(sep)
-END SUBROUTINE copyseptobox
+END SUBROUTINE CopySepToBox
 
 !----------------------------------------------------------------------------
-!                                                     copycolumnnumberstobox
+!                                                     CopyColumnNumbersToBox
 !----------------------------------------------------------------------------
 
 ! Copies the column numbers `s` into the row `lin1` of the box
 ! `boxp`, above their columns.
 ! `lin1` is moved to the next row.
 
-SUBROUTINE copycolumnnumberstobox(s, wleft, wid, widp, lsep, boxp, lin1)
+SUBROUTINE CopyColumnNumbersToBox(s, wleft, wid, widp, lsep, boxp, lin1)
   CHARACTER(*), INTENT(in) :: s(:)
   ! strings with left-adjusted column numbers
   INTEGER, INTENT(in) :: wleft ! char positions on left of 1st col
@@ -471,10 +480,10 @@ SUBROUTINE copycolumnnumberstobox(s, wleft, wid, widp, lsep, boxp, lin1)
     k = k + widp(i) - lmargin + lsep
   END DO
   lin1 = lin1 + 1
-END SUBROUTINE copycolumnnumberstobox
+END SUBROUTINE CopyColumnNumbersToBox
 
 !----------------------------------------------------------------------------
-!                                                                  finishbox
+!                                                                  FinishBox
 !----------------------------------------------------------------------------
 
 ! Finishes the box of a matrix: it adds the title, the cut of
@@ -482,9 +491,9 @@ END SUBROUTINE copycolumnnumberstobox
 ! The box is written as a card if `SetNextCard` asked for one.
 ! Otherwise the boxes of the unit are written if `advance` is on.
 
-SUBROUTINE finishbox(title, SE, boxp)
+SUBROUTINE FinishBox(title, SE, boxp)
   CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
-  TYPE(settings), INTENT(in) :: SE ! Settings
+  TYPE(BoxSettings_), INTENT(in) :: SE ! Settings
   CHARACTER, POINTER :: boxp(:, :) ! The box; a cut replaces it
   !
   INTEGER i, wt, w, wpadright, wpadleft
@@ -496,12 +505,12 @@ SUBROUTINE finishbox(title, SE, boxp)
   !
   colins = 0
   dcol = 0
-  IF (CUTROW .GT. 0 .OR. CUTCOL .GT. 0) CALL cutbox(SE, boxp, colins, dcol)
+  IF (CUTROW .GT. 0 .OR. CUTCOL .GT. 0) CALL CutBox(SE, boxp, colins, dcol)
   wt = LEN(title)
   w = SIZE(boxp, 1)
-  IF (upper(SE%tsty) .EQ. 'LEFT') THEN
+  IF (UpperString(SE%tsty) .EQ. 'LEFT') THEN
     lin1 = 1
-    IF (number_cols(SE)) lin1 = MIN(2, SIZE(boxp, 2))
+    IF (NumberCols(SE)) lin1 = MIN(2, SIZE(boxp, 2))
     ! forall(i=1:wt) boxp(i,lin1) = title(i:i)
     DO CONCURRENT(i=1:wt)
       boxp(i, lin1) = title(i:i)
@@ -513,49 +522,49 @@ SUBROUTINE finishbox(title, SE, boxp)
     DO CONCURRENT(i=1:wt)
       boxp(wpadleft + i, 1) = title(i:i)
     END DO
-    IF (upper(SE%tsty) .EQ. 'PAD') THEN
+    IF (UpperString(SE%tsty) .EQ. 'PAD') THEN
       boxp(1:wpadleft, 1) = SE%tch
       boxp(w - wpadright + 1:w, 1) = SE%tch
     ELSE ! tsty == 'UNDERLINE'
       boxp(:, 2) = SE%tch
     END IF
   END IF
-  IF (dispcolor_enabled(DEFSET%color, SE%lun)) THEN
+  IF (IsColorEnabled(DEFSET%color, SE%lun)) THEN
     IF (nextboxstyled) THEN
       DO i = 1, SIZE(boxp, 2)
-        CALL addspan(SE%lun, i, 1, w, nextboxstyle)
+        CALL AddSpan(SE%lun, i, 1, w, nextboxstyle)
       END DO
     ELSE IF (WT .GT. 0) THEN
-      IF (upper(SE%tsty) .EQ. 'LEFT') THEN
-        CALL titlespans(SE%lun, lin1, 1, wt)
-      ELSE IF (upper(SE%tsty) .EQ. 'PAD') THEN
-        CALL addspan(SE%lun, 1, 1, wpadleft, DISPCOLOR_RULE)
-        CALL titlespans(SE%lun, 1, wpadleft + 1, wt)
-        CALL addspan(SE%lun, 1, w - wpadright + 1, w, &
+      IF (UpperString(SE%tsty) .EQ. 'LEFT') THEN
+        CALL TitleSpans(SE%lun, lin1, 1, wt)
+      ELSE IF (UpperString(SE%tsty) .EQ. 'PAD') THEN
+        CALL AddSpan(SE%lun, 1, 1, wpadleft, DISPCOLOR_RULE)
+        CALL TitleSpans(SE%lun, 1, wpadleft + 1, wt)
+        CALL AddSpan(SE%lun, 1, w - wpadright + 1, w, &
                      DISPCOLOR_RULE)
       ELSE
-        CALL titlespans(SE%lun, 1, wpadleft + 1, wt)
-        CALL addspan(SE%lun, 2, 1, w, DISPCOLOR_RULE)
+        CALL TitleSpans(SE%lun, 1, wpadleft + 1, wt)
+        CALL AddSpan(SE%lun, 2, 1, w, DISPCOLOR_RULE)
       END IF
     END IF
     IF (.NOT. nextboxstyled) THEN
-      CALL coloredcuts(SE%lun, colins, dcol)
-      IF (isnumericed(SE%ed)) CALL coloredcells(SE, boxp)
+      CALL ColoredCuts(SE%lun, colins, dcol)
+      IF (IsNumericEd(SE%ed)) CALL ColoredCells(SE, boxp)
     END IF
   END IF
-  usecard = cardready(SE)
-  IF (usecard) CALL writecard(SE, boxp, colins, dcol)
-  CALL resetnext
+  usecard = CardReady(SE)
+  IF (usecard) CALL WriteCard(SE, boxp, colins, dcol)
+  CALL ResetNext
   IF (usecard) THEN
-    CALL clearboxlist(SE%lun)
+    CALL ClearBoxList(SE%lun)
   ELSE IF (SE%ADV .GE. 1) THEN
-    CALL dispboxlist(SE%lun, DEFSET%matsep(1:DEFSET%matseplen))
+    CALL DisplayBoxList(SE%lun, DEFSET%matsep(1:DEFSET%matseplen))
   END IF
-  IF (SE%ADV .GE. 2) CALL dispnewline(SE%lun)
-END SUBROUTINE finishbox
+  IF (SE%ADV .GE. 2) CALL DisplayNewLine(SE%lun)
+END SUBROUTINE FinishBox
 
 !----------------------------------------------------------------------------
-!                                                         find_editdesc_real
+!                                                           FindRealEditDesc
 !----------------------------------------------------------------------------
 
 ! Returns the edit descriptor `edesc` of a real matrix whose
@@ -565,7 +574,7 @@ END SUBROUTINE finishbox
 ! `flen` is the field width and `ndec` the number of decimals.
 ! `posit` is true if no entry is negative.
 
-SUBROUTINE find_editdesc_real(exp, expm, dmx, edesc, flen, ndec, posit)
+SUBROUTINE FindRealEditDesc(exp, expm, dmx, edesc, flen, ndec, posit)
   INTEGER, INTENT(in) :: expm, dmx
   INTEGER, INTENT(INOUT) :: exp
   CHARACTER(14), INTENT(out) :: edesc
@@ -592,10 +601,10 @@ SUBROUTINE find_editdesc_real(exp, expm, dmx, edesc, flen, ndec, posit)
     WRITE (edesc(7:13), '(SS,I2,".",I2,"E",I1)') flen, dmx - 1, nxp
     ndec = dmx - 1
   END IF
-END SUBROUTINE find_editdesc_real
+END SUBROUTINE FindRealEditDesc
 
 !----------------------------------------------------------------------------
-!                                                                    readfmt
+!                                                                 ReadFormat
 !----------------------------------------------------------------------------
 
 ! Reads the width `w` and the decimals `d` of the format `fmt`,
@@ -604,28 +613,28 @@ END SUBROUTINE find_editdesc_real
 ! An illegal `fmt` gives `w = -1`.
 ! `gedit` is true for `G` editing.
 
-PURE SUBROUTINE readfmt(fmt, fmt1, w, d, gedit)
+PURE SUBROUTINE ReadFormat(fmt, fmt1, w, d, gedit)
   CHARACTER(*), INTENT(in) :: fmt ! e.g. fmt = F 8.2
   CHARACTER(*), INTENT(out) :: fmt1 ! returns '(SS,F8.2)'
   CHARACTER ch
   INTEGER, INTENT(out) :: w, d
   LOGICAL, INTENT(out) :: gedit
   INTEGER :: k0, k1, k2, k3, k4
-  CALL sszipfmt(fmt, fmt1)
+  CALL RemoveFormatBlanks(fmt, fmt1)
   w = -1; d = 0; gedit = .FALSE.
   k1 = VERIFY(fmt1(2:), '0123456789') + 1
   IF (K1 .EQ. 0) RETURN ! only digits
   k2 = VERIFY(fmt1(k1:), 'ABDEFGILNOPSZabdefgilnopsz,') + k1 - 1
   ! , for "1P,G12.3"
   IF (K2 .LE. K1) RETURN ! no letter or only letters
-  ch = upper(fmt1(k2 - 1:k2 - 1))
+  ch = UpperString(fmt1(k2 - 1:k2 - 1))
   IF (CH .EQ. ',') THEN ! deal with SS,1PG13.5
     k0 = k2
     k1 = VERIFY(fmt1(k0:), '0123456789') + k0 - 1
     IF (K1 .EQ. 0) RETURN
     k2 = VERIFY(fmt1(k1:), 'ABDEFGILNOPSZabdefgilnopsz,') + k1 - 1
     IF (K2 .LE. K1) RETURN
-    ch = upper(fmt1(k2 - 1:k2 - 1))
+    ch = UpperString(fmt1(k2 - 1:k2 - 1))
   END IF
   gedit = CH .EQ. 'G' .OR. CH .EQ. 'g'
   k3 = VERIFY(fmt1(k2:), '0123456789') + k2 - 1
@@ -636,17 +645,17 @@ PURE SUBROUTINE readfmt(fmt, fmt1, w, d, gedit)
   k4 = VERIFY(fmt1(k3 + 1:), '0123456789') + k3
   IF (K4 .EQ. K3 + 1) RETURN ! no digits
   READ (fmt1(k3 + 1:k4 - 1), *) d
-END SUBROUTINE readfmt
+END SUBROUTINE ReadFormat
 
 !----------------------------------------------------------------------------
-!                                                                  replace_w
+!                                                         ReplaceFormatWidth
 !----------------------------------------------------------------------------
 
 ! Replaces the width of the format `fmt` by `wnew`, for example
 ! `(F0.3)` by `(F5.3)`.
 ! A width above 999 is set to 999.
 
-PURE SUBROUTINE replace_w(fmt, wnew)
+PURE SUBROUTINE ReplaceFormatWidth(fmt, wnew)
   CHARACTER(*), INTENT(INOUT) :: fmt
   INTEGER, INTENT(in) :: wnew
   INTEGER :: k0, k1, k2, k3
@@ -665,19 +674,20 @@ PURE SUBROUTINE replace_w(fmt, wnew)
   IF (K3 .EQ. K2) RETURN ! no digits
   WRITE (rw, '(SS,I0)') MIN(999, wnew)
   fmt = fmt(1:k2 - 1)//TRIM(rw)//fmt(k3:)
-END SUBROUTINE replace_w
+END SUBROUTINE ReplaceFormatWidth
 
 !----------------------------------------------------------------------------
-!                                                                     get_SE
+!                                                             GetBoxSettings
 !----------------------------------------------------------------------------
 
 ! Reads the optional arguments of `DisplayValue` into the settings `SE`.
 ! Absent arguments take their value from `DEFSET`.
 ! Illegal values are reported and replaced by a default.
 
-SUBROUTINE get_SE(SE, title, shapex, fmt, advance, lbound, seperator, &
-                  style, trim, unit, orient, zeroas, digmax)
-  TYPE(settings), INTENT(out) :: SE
+SUBROUTINE GetBoxSettings(SE, title, shapex, fmt, advance, lbound, &
+                          seperator, style, trim, unit, orient, zeroas, &
+                          digmax)
+  TYPE(BoxSettings_), INTENT(out) :: SE
   CHARACTER(*), INTENT(in) :: title
   INTEGER, INTENT(in) :: shapex(:)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt
@@ -696,11 +706,12 @@ SUBROUTINE get_SE(SE, title, shapex, fmt, advance, lbound, seperator, &
   vec = (SIZE(shapex) .EQ. 1)
   is_scalar = SIZE(shapex) .EQ. 0
   IF (vec .AND. PRESENT(orient)) THEN
-    SELECT CASE (upper(orient))
+    SELECT CASE (UpperString(orient))
     CASE ('ROW'); row = .TRUE.
     CASE ('COL'); row = .FALSE.
     CASE default; 
-      CALL disp_errmsg('DisplayValue: error, wrong value of orient: '//orient(1:LEN_TRIM(orient))//', using "COL"')
+      CALL DisplayErrorMsg('DisplayValue: error, wrong value of orient: '// &
+                           orient(1:LEN_TRIM(orient))//', using "COL"')
       row = .FALSE.
     END SELECT
   ELSEIF (vec) THEN
@@ -709,7 +720,7 @@ SUBROUTINE get_SE(SE, title, shapex, fmt, advance, lbound, seperator, &
     row = .FALSE.
   END IF
   IF (PRESENT(fmt)) THEN
-    CALL readfmt(fmt, ed, w, d, gedit)
+    CALL ReadFormat(fmt, ed, w, d, gedit)
   ELSE
     ed = '()'
     w = -1; d = 0; gedit = .FALSE.
@@ -723,36 +734,38 @@ SUBROUTINE get_SE(SE, title, shapex, fmt, advance, lbound, seperator, &
     dmx = DEFSET%digmax
   ELSEIF (PRESENT(fmt)) THEN
     CALL &
-      disp_errmsg('DisplayValue: error, both FMT and DIGMAX present, '// &
-                  'ignoring DIGMAX')
+      DisplayErrorMsg('DisplayValue: error, both FMT and DIGMAX present, '// &
+                      'ignoring DIGMAX')
     dmx = 1
   ELSEIF (DIGMAX .LT. 1 .OR. DIGMAX .GT. 89) THEN
-    CALL disp_errmsg('DisplayValue: error, digmax must be >= 1 and '// &
-                     '< 90, using 6')
+    CALL DisplayErrorMsg('DisplayValue: error, digmax must be >= 1 and '// &
+                         '< 90, using 6')
     dmx = 6
   ELSE
     dmx = digmax
   END IF
   IF (PRESENT(advance)) THEN
-    advchr = upper(advance)
+    advchr = UpperString(advance)
   ELSE
     advchr = DEFSET%advance
   END IF
-  SELECT CASE (trims(advchr))
+  SELECT CASE (TrimString(advchr))
   CASE ('NO'); adv = 0
   CASE ('YES'); adv = 1
   CASE ('DOUBLE'); adv = 2
   CASE default
-    CALL disp_errmsg('DisplayValue: error, illegal advance: '//trims(advance)//', using "YES"')
+    CALL DisplayErrorMsg('DisplayValue: error, illegal advance: '// &
+                         TrimString(advance)//', using "YES"')
     adv = 1
   END SELECT
   IF (PRESENT(trim)) THEN
-    IF (upper(trim) /= 'YES' .AND. upper(trim) /= 'NO' .AND. &
-        upper(trim) /= 'AUTO') THEN
-      CALL disp_errmsg('DisplayValue: error, illegal trim: '//trims(trim)//', using "YES"')
+    IF (UpperString(trim) /= 'YES' .AND. UpperString(trim) /= 'NO' .AND. &
+        UpperString(trim) /= 'AUTO') THEN
+      CALL DisplayErrorMsg('DisplayValue: error, illegal trim: '// &
+                           TrimString(trim)//', using "YES"')
       trm = .TRUE.
     ELSE
-      trm = upper(trim) .EQ. 'YES' .OR. upper(trim) .EQ. 'AUTO' &
+      trm = UpperString(trim) .EQ. 'YES' .OR. UpperString(trim) .EQ. 'AUTO' &
             .AND. .NOT. PRESENT(FMT)
     END IF
   ELSEIF (W .EQ. 0) THEN
@@ -771,11 +784,12 @@ SUBROUTINE get_SE(SE, title, shapex, fmt, advance, lbound, seperator, &
     lsep = DEFSET%seplen
   END IF
   IF (PRESENT(style)) THEN
-    CALL getstyles(style, tsty, tch, number, ok)
+    CALL GetStyles(style, tsty, tch, number, ok)
     IF (.NOT. ok) CALL &
-      disp_errmsg('DisplayValue: error, illegal style: '//style//'. Using default instead')
+      DisplayErrorMsg('DisplayValue: error, illegal style: '// &
+                      style//'. Using default instead')
   ELSE
-    CALL getstyles(DEFSET%style, tsty, tch, number, ok)
+    CALL GetStyles(DEFSET%style, tsty, tch, number, ok)
   END IF
   IF (TITLE .EQ. '') tsty = 'LEFT'
   IF (is_scalar) number = .FALSE.
@@ -804,19 +818,19 @@ SUBROUTINE get_SE(SE, title, shapex, fmt, advance, lbound, seperator, &
       n1 = LBOUND(2)
     END IF
   END IF
-  SE = settings(ed, sep, tsty, zas, tch, lun, dmx, w, d, lsep, lzas, &
-                m1, n1, adv, trm, number, vec, row, gedit)
+  SE = BoxSettings_(ed, sep, tsty, zas, tch, lun, dmx, w, d, lsep, lzas, &
+                    m1, n1, adv, trm, number, vec, row, gedit)
 CONTAINS
-  FUNCTION trims(s) RESULT(t)
+  FUNCTION TrimString(s) RESULT(t)
     CHARACTER(*), INTENT(in) :: s
     CHARACTER(LEN_TRIM(s)) :: t
     INTRINSIC trim
     t = TRIM(s)
-  END FUNCTION trims
-END SUBROUTINE get_SE
+  END FUNCTION TrimString
+END SUBROUTINE GetBoxSettings
 
 !----------------------------------------------------------------------------
-!                                                                  getstyles
+!                                                                  GetStyles
 !----------------------------------------------------------------------------
 
 ! Splits the style `style` into its parts.
@@ -826,7 +840,7 @@ END SUBROUTINE get_SE
 ! `ABOVE` gives `PAD` with a blank.
 ! `ok` is false for an illegal style.
 
-SUBROUTINE getstyles(style, tsty, tch, number, ok)
+SUBROUTINE GetStyles(style, tsty, tch, number, ok)
   CHARACTER(*), INTENT(in) :: style
   CHARACTER(9), INTENT(out) :: tsty
   CHARACTER(1), INTENT(out) :: tch
@@ -836,14 +850,14 @@ SUBROUTINE getstyles(style, tsty, tch, number, ok)
   CHARACTER(9), PARAMETER :: LPUA(4) = (/'LEFT     ', 'PAD      ', &
                                          'UNDERLINE', 'ABOVE    '/)
   CHARACTER(9), PARAMETER :: PU(2) = (/'PAD      ', 'UNDERLINE'/)
-  kamp = SCAN(upper(style), '&')
+  kamp = SCAN(UpperString(style), '&')
   ok = .TRUE.
   IF (KAMP .GT. 0) THEN
-    sty(1) = ADJUSTL(upper(style(1:kamp - 1)))
-    sty(2) = ADJUSTL(upper(style(kamp + 1:)))
+    sty(1) = ADJUSTL(UpperString(style(1:kamp - 1)))
+    sty(2) = ADJUSTL(UpperString(style(kamp + 1:)))
     nsty = 2
   ELSE
-    sty(1) = ADJUSTL(upper(style))
+    sty(1) = ADJUSTL(UpperString(style))
     nsty = 1
   END IF
   number = .FALSE.
@@ -866,10 +880,10 @@ SUBROUTINE getstyles(style, tsty, tch, number, ok)
     END IF
   END DO
   ok = .TRUE.
-END SUBROUTINE getstyles
+END SUBROUTINE GetStyles
 
 !----------------------------------------------------------------------------
-!                                                         replace_zeronaninf
+!                                                          ReplaceZeroNaNInf
 !----------------------------------------------------------------------------
 
 ! Replaces the zeros in `s`, where `maskz` is true, by `zas`.
@@ -879,7 +893,7 @@ END SUBROUTINE getstyles
 ! and `maskinf` are true.
 ! Loops replace `MERGE` because of bugs in some compilers.
 
-SUBROUTINE replace_zeronaninf(s, zas, maskz, masknan, maskminf, maskinf)
+SUBROUTINE ReplaceZeroNaNInf(s, zas, maskz, masknan, maskminf, maskinf)
   CHARACTER(*), INTENT(INOUT) :: s(:)
   LOGICAL, INTENT(in) :: maskz(:), masknan(:), maskinf(:), maskminf(:)
   CHARACTER(*), INTENT(in) :: zas
@@ -937,15 +951,15 @@ SUBROUTINE replace_zeronaninf(s, zas, maskz, masknan, maskminf, maskinf)
       IF (maskinf(i)) s(i) = inf
     END DO
   END IF
-END SUBROUTINE replace_zeronaninf
+END SUBROUTINE ReplaceZeroNaNInf
 
 !----------------------------------------------------------------------------
-!                                                                      upper
+!                                                                UpperString
 !----------------------------------------------------------------------------
 
 ! Returns `s` in upper case.
 
-PURE FUNCTION upper(s) RESULT(su)
+PURE FUNCTION UpperString(s) RESULT(su)
   CHARACTER(*), INTENT(in) :: s
   CHARACTER(LEN(s)) su
   CHARACTER(26), PARAMETER :: ll = 'abcdefghijklmnopqrstuvwxyz', &
@@ -956,16 +970,16 @@ PURE FUNCTION upper(s) RESULT(su)
     k = INDEX(ll, s(i:i))
     IF (K .GT. 0) su(i:i) = ul(k:k)
   END DO
-END FUNCTION upper
+END FUNCTION UpperString
 
 !----------------------------------------------------------------------------
-!                                                                   sszipfmt
+!                                                         RemoveFormatBlanks
 !----------------------------------------------------------------------------
 
 ! Returns `fmt` without blanks, as `(SS,fmt)`, in `fmt1`.
 ! The caller makes `fmt1` long enough.
 
-PURE SUBROUTINE sszipfmt(fmt, fmt1)
+PURE SUBROUTINE RemoveFormatBlanks(fmt, fmt1)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(*), INTENT(out) :: fmt1
   INTEGER i, j
@@ -978,53 +992,53 @@ PURE SUBROUTINE sszipfmt(fmt, fmt1)
     END IF
   END DO
   fmt1(j:j) = ')'
-END SUBROUTINE sszipfmt
+END SUBROUTINE RemoveFormatBlanks
 
 !----------------------------------------------------------------------------
-!                                                                      nnblk
+!                                                               LastNonBlank
 !----------------------------------------------------------------------------
 
 ! Returns the number of nonblank characters in `s`.
 
-PURE FUNCTION nnblk(s) RESULT(n)
+PURE FUNCTION LastNonBlank(s) RESULT(n)
   CHARACTER(*), INTENT(in) :: s
   INTEGER i, n
   n = 0
   DO i = 1, LEN(s)
     IF (s(i:i) /= ' ') n = n + 1
   END DO
-END FUNCTION nnblk
+END FUNCTION LastNonBlank
 
 !----------------------------------------------------------------------------
-!                                                                disp_errmsg
+!                                                            DisplayErrorMsg
 !----------------------------------------------------------------------------
 
 ! Writes the error message `s` on the default unit.
 
-SUBROUTINE disp_errmsg(s)
+SUBROUTINE DisplayErrorMsg(s)
   CHARACTER(*), INTENT(in) :: s
   INTEGER wleft
   CHARACTER(1), POINTER :: boxp(:, :)
   wleft = 0
-  CALL newbox(DEFAULT_UNIT, 1, LEN(s), boxp)
-  CALL copytobox((/s/), lin1=1, widj=LEN(s), widpj=LEN(s), nblj=0, &
+  CALL NewBox(DEFAULT_UNIT, 1, LEN(s), boxp)
+  CALL CopyToBox((/s/), lin1=1, widj=LEN(s), widpj=LEN(s), nblj=0, &
                  boxp=boxp, wleft=wleft)
-  CALL dispboxlist(DEFAULT_UNIT, sep='')
-END SUBROUTINE disp_errmsg
+  CALL DisplayBoxList(DEFAULT_UNIT, sep='')
+END SUBROUTINE DisplayErrorMsg
 ! *********************************** END OF GENERAL PROCEDURES *********************************
 
 ! ************************************* ToString PROCEDURES *************************************
 
 !----------------------------------------------------------------------------
-!                                                    tostring_check_settings
+!                                                      CheckToStringSettings
 !----------------------------------------------------------------------------
 
 ! Checks the settings of `ToString` in `tosset0`.
 ! Each illegal value is reported and replaced by its factory
 ! value.
 
-SUBROUTINE tostring_check_settings
-  TYPE(tostring_settings) ts
+SUBROUTINE CheckToStringSettings
+  TYPE(ToStringSettings_) ts
   INTEGER wi, wr, d
   CHARACTER(MAX(LEN(tosset0%rfmt), LEN(tosset0%ifmt)) + 5) fmt1
   LOGICAL gedit
@@ -1032,22 +1046,26 @@ SUBROUTINE tostring_check_settings
   IF (ALL(ts%trimb /= (/'YES', 'NO '/))) tosset0%trimb = tosfac%trimb
   IF (ALL(ts%trimz /= (/'NONE', 'ALL ', 'G   '/))) tosset0%trimz = &
     tosfac%trimz
-  CALL readfmt(tosset0%rfmt, fmt1, wr, d, gedit)
-  CALL readfmt(tosset0%ifmt, fmt1, wi, d, gedit)
+  CALL ReadFormat(tosset0%rfmt, fmt1, wr, d, gedit)
+  CALL ReadFormat(tosset0%ifmt, fmt1, wi, d, gedit)
   IF (WR .LT. 0) tosset0%rfmt = tosfac%rfmt
   IF (WI .LT. 0) tosset0%ifmt = tosfac%ifmt
-  IF (ALL(ts%trimb /= (/'YES ', 'NO  ', 'AUTO'/))) CALL disp_errmsg( &
-    'SetToStringSettings: error, illegal trimb: '//TRIM(ts%trimb)//', set to '//TRIM(tosfac%trimb))
-  IF (ALL(ts%trimz /= (/'NONE', 'ALL ', 'G   '/))) CALL disp_errmsg( &
-    'SetToStringSettings: error, illegal trimz: '//TRIM(ts%trimz)//', set to '//TRIM(tosfac%trimz))
-  IF (WR .LT. 0) CALL disp_errmsg( &
-    'SetToStringSettings: error, illegal rfmt: '//TRIM(ts%rfmt)//', set to '//TRIM(tosfac%rfmt))
-  IF (WI .LT. 0) CALL disp_errmsg( &
-    'SetToStringSettings: error, illegal ifmt: '//TRIM(ts%ifmt)//', set to '//TRIM(tosfac%ifmt))
-END SUBROUTINE tostring_check_settings
+  IF (ALL(ts%trimb /= (/'YES ', 'NO  ', 'AUTO'/))) CALL DisplayErrorMsg( &
+    'SetToStringSettings: error, illegal trimb: '// &
+    TRIM(ts%trimb)//', set to '//TRIM(tosfac%trimb))
+  IF (ALL(ts%trimz /= (/'NONE', 'ALL ', 'G   '/))) CALL DisplayErrorMsg( &
+    'SetToStringSettings: error, illegal trimz: '// &
+    TRIM(ts%trimz)//', set to '//TRIM(tosfac%trimz))
+  IF (WR .LT. 0) CALL DisplayErrorMsg( &
+    'SetToStringSettings: error, illegal rfmt: '// &
+    TRIM(ts%rfmt)//', set to '//TRIM(tosfac%rfmt))
+  IF (WI .LT. 0) CALL DisplayErrorMsg( &
+    'SetToStringSettings: error, illegal ifmt: '// &
+    TRIM(ts%ifmt)//', set to '//TRIM(tosfac%ifmt))
+END SUBROUTINE CheckToStringSettings
 
 !----------------------------------------------------------------------------
-!                                                                trim_s_real
+!                                                             TrimScalarReal
 !----------------------------------------------------------------------------
 
 ! Trims the trailing zeros, and a decimal point left alone, from
@@ -1055,7 +1073,7 @@ END SUBROUTINE tostring_check_settings
 ! For example `52.2000E12` becomes `52.2E12`.
 ! Whether it trims depends on `tosset0`, `gedit` and `w`.
 
-PURE SUBROUTINE trim_s_real(sa, gedit, w)
+PURE SUBROUTINE TrimScalarReal(sa, gedit, w)
   CHARACTER(*), INTENT(INOUT) :: sa
   LOGICAL, INTENT(in) :: gedit
   INTEGER, INTENT(in) :: w
@@ -1071,16 +1089,16 @@ PURE SUBROUTINE trim_s_real(sa, gedit, w)
       sa(k3 + 1:) = sa(k2:)
     END IF
   END IF
-END SUBROUTINE trim_s_real
+END SUBROUTINE TrimScalarReal
 
 !----------------------------------------------------------------------------
-!                                                                  trim_real
+!                                                                   TrimReal
 !----------------------------------------------------------------------------
 
 ! Trims the trailing zeros from the fraction of each string in
-! `sa`, as `trim_s_real` does.
+! `sa`, as `TrimScalarReal` does.
 
-PURE SUBROUTINE trim_real(sa, gedit, w)
+PURE SUBROUTINE TrimReal(sa, gedit, w)
   CHARACTER(*), INTENT(INOUT) :: sa(:)
   LOGICAL, INTENT(in) :: gedit
   INTEGER, INTENT(in) :: w
@@ -1089,19 +1107,19 @@ PURE SUBROUTINE trim_real(sa, gedit, w)
   IF (tosset0%TRIMZ .EQ. 'ALL' .OR. tosset0%TRIMZ .EQ. 'G' .AND. &
       gedit) THEN
     DO i = 1, SIZE(sa) ! trim trailing zeros from fractional part
-      CALL trim_s_real(sa(i), gedit, w)
+      CALL TrimScalarReal(sa(i), gedit, w)
     END DO
   END IF
-END SUBROUTINE trim_real
+END SUBROUTINE TrimReal
 
 !----------------------------------------------------------------------------
-!                                                               tostring_get
+!                                                                JoinStrings
 !----------------------------------------------------------------------------
 
 ! Joins the trimmed strings `sa` into `st`, separated by the
 ! separator of `SetToStringSettings`.
 
-PURE SUBROUTINE tostring_get(sa, st)
+PURE SUBROUTINE JoinStrings(sa, st)
   CHARACTER(*), INTENT(in) :: sa(:)
   CHARACTER(*), INTENT(out) :: st
   INTEGER :: i, k, n, sepl
@@ -1114,17 +1132,17 @@ PURE SUBROUTINE tostring_get(sa, st)
     st(k + 1:k + n) = TRIM(sa(i))
     k = k + n
   END DO
-END SUBROUTINE tostring_get
+END SUBROUTINE JoinStrings
 
 !----------------------------------------------------------------------------
-!                                                       tostring_get_complex
+!                                                         JoinComplexStrings
 !----------------------------------------------------------------------------
 
 ! Joins complex numbers into `st`, separated by the separator of
 ! `SetToStringSettings`.
 ! Each number is written as `sar sgn sai` followed by `i`.
 
-PURE SUBROUTINE tostring_get_complex(sar, sgn, sai, st)
+PURE SUBROUTINE JoinComplexStrings(sar, sgn, sai, st)
   CHARACTER(*), INTENT(in) :: sar(:), sai(:), sgn(*)
   CHARACTER(*), INTENT(out) :: st
   INTEGER :: i, k, n, sepl
@@ -1142,43 +1160,48 @@ PURE SUBROUTINE tostring_get_complex(sar, sgn, sai, st)
     st(k + n + 1:k + n + 1) = 'i'
     k = k + n + 1
   END DO
-END SUBROUTINE tostring_get_complex
+END SUBROUTINE JoinComplexStrings
 
 ! ********************************* END OF ToString PROCEDURES *********************************
 
 ! *********************************** BOX-PACKAGE **********************************************
 !
-! A "box" is a variable dimension character matrix that can be created dynamically. There are
-! linked lists of boxes, one for each logical unit. When DisplayValue is called the item to be displayed
-! is written to a box. If advance = 'no' is in effect, the writing out of the items is delayed
-! until DisplayValue is called on the same unit with advance = 'yes' in effect; then all the boxes in
-! the relevant list are written to the unit. There are two subroutines that are meant to be
-! called from outside the Box-package: NEWBOX and DISPBOXLIST:
+! A "box" is a variable dimension character matrix that can be created
+! dynamically. There are linked lists of boxes, one for each logical unit.
+! When DisplayValue is called the item to be displayed is written to a box.
+! If advance = 'no' is in effect, the writing out of the items is delayed
+! until DisplayValue is called on the same unit with advance = 'yes' in
+! effect; then all the boxes in the relevant list are written to the unit.
+! There are two subroutines that are meant to be called from outside the
+! Box-package: NewBox and DisplayBoxList:
 !
-! CALL NEWBOX(UNIT, M, N, BOXP) creates a box on unit UNIT. BOXP returns a pointer to the
-! created box which is of type CHARACTER and DIMENSION (M,N).
+! CALL NewBox(UNIT, M, N, BOXP) creates a box on unit UNIT. BOXP returns a
+! pointer to the created box which is of type CHARACTER and DIMENSION (M,N).
 !
-! CALL DISPBOXLIST(UNIT, SEP) writes all the boxes in the list associated with UNIT to the file
-! on UNIT, separated with the string SEP. The following example makes this clear: let SEP = ' : '
-! and let the first box contain XXX and the second have two rows, both equal to YYYY. Then the
+! CALL DisplayBoxList(UNIT, SEP) writes all the boxes in the list associated
+! with UNIT to the file on UNIT, separated with the string SEP. The
+! following example makes this clear: let SEP = ' : ' and let the first box
+! contain XXX and the second have two rows, both equal to YYYY. Then the
 ! text written will be: XXX : YYYY : YYYY
 !
-! To obtain tab-separated boxes when using ASCII, let SEP = char(9). After writing the boxes,
-! the complete list is deallocated. If UNIT = -3 the asterisk unit (usually command window) is
-! written to. If UNIT = -2 the routine putstr from the disp_where unit is used for writing. If
-! UNIT = -1 all output will be discarded. With the iso_fortran_env module of Fortran 2003, unit
-! may also equal OUTPUT_UNIT, unless the compiler sets that to -2.
+! To obtain tab-separated boxes when using ASCII, let SEP = char(9). After
+! writing the boxes, the complete list is deallocated. If UNIT = -3 the
+! asterisk unit (usually command window) is written to. If UNIT = -2 the
+! routine WriteString from the disp_where unit is used for writing. If UNIT
+! = -1 all output will be discarded. With the iso_fortran_env module of
+! Fortran 2003, unit may also equal OUTPUT_UNIT, unless the compiler sets
+! that to -2.
 
 !----------------------------------------------------------------------------
-!                                                                 getboxlist
+!                                                                 GetBoxList
 !----------------------------------------------------------------------------
 
 ! Returns the list of boxes of `unit`.
 ! A new empty list is started if the unit has none.
 
-FUNCTION getboxlist(unit) RESULT(p)
+FUNCTION GetBoxList(unit) RESULT(p)
   INTEGER, INTENT(in) :: unit
-  TYPE(boxlist), POINTER :: p
+  TYPE(BoxList_), POINTER :: p
   p => firstboxlist
   DO WHILE (ASSOCIATED(p))
     IF (p%UNIT .EQ. UNIT) RETURN
@@ -1188,18 +1211,18 @@ FUNCTION getboxlist(unit) RESULT(p)
   p%nextboxlist => firstboxlist ! put at head of list
   p%unit = unit
   firstboxlist => p
-END FUNCTION getboxlist
+END FUNCTION GetBoxList
 
 !----------------------------------------------------------------------------
-!                                                               clearboxlist
+!                                                               ClearBoxList
 !----------------------------------------------------------------------------
 
 ! Deallocates the boxes of `unit` and removes its list.
 
-SUBROUTINE clearboxlist(unit)
+SUBROUTINE ClearBoxList(unit)
   INTEGER, INTENT(in) :: unit
-  TYPE(boxnode), POINTER :: p, q
-  TYPE(boxlist), POINTER :: blp, prev
+  TYPE(BoxNode_), POINTER :: p, q
+  TYPE(BoxList_), POINTER :: blp, prev
   NULLIFY (prev)
   blp => firstboxlist
   searchLoop: DO WHILE (ASSOCIATED(blp))
@@ -1222,24 +1245,24 @@ SUBROUTINE clearboxlist(unit)
     firstboxlist => blp%nextboxlist
   END IF
   DEALLOCATE (blp)
-END SUBROUTINE clearboxlist
+END SUBROUTINE ClearBoxList
 
 !----------------------------------------------------------------------------
-!                                                                     newbox
+!                                                                     NewBox
 !----------------------------------------------------------------------------
 
 ! Creates a blank box of `m` rows and `n` columns at the end of
 ! the list of `unit`.
 ! `boxp` points to the new box.
 
-SUBROUTINE newbox(unit, m, n, boxp)
+SUBROUTINE NewBox(unit, m, n, boxp)
   CHARACTER, POINTER :: boxp(:, :)
   INTEGER, INTENT(in) :: unit, m, n
-  TYPE(boxnode), POINTER :: p
-  TYPE(boxlist), POINTER :: blp
+  TYPE(BoxNode_), POINTER :: p
+  TYPE(BoxList_), POINTER :: blp
   ALLOCATE (p)
   ALLOCATE (p%box(n, m))
-  blp => getboxlist(unit)
+  blp => GetBoxList(unit)
   IF (.NOT. ASSOCIATED(blp%firstbox)) THEN
     blp%firstbox => p
   ELSE
@@ -1248,28 +1271,28 @@ SUBROUTINE newbox(unit, m, n, boxp)
   blp%lastbox => p
   boxp => p%box
   boxp = ' '
-END SUBROUTINE newbox
+END SUBROUTINE NewBox
 
 !----------------------------------------------------------------------------
-!                                                                      tostr
+!                                                                IntToString
 !----------------------------------------------------------------------------
 
 ! Returns the characters of `a` as one string.
 
-FUNCTION tostr(a) RESULT(s)
+FUNCTION IntToString(a) RESULT(s)
   CHARACTER, INTENT(in) :: a(:)
   CHARACTER(SIZE(a)) s
   INTEGER i
   DO i = 1, SIZE(a)
     s(i:i) = a(i)
   END DO
-END FUNCTION tostr
+END FUNCTION IntToString
 
 !----------------------------------------------------------------------------
 !                                                               SetNextStyle
 !----------------------------------------------------------------------------
 
-! Writes the next box that `finishbox` completes in the style
+! Writes the next box that `FinishBox` completes in the style
 ! `st`, if colors are on for its unit.
 ! Its title gets no other style.
 
@@ -1323,27 +1346,27 @@ SUBROUTINE SetNextCard(head, foot, round)
 END SUBROUTINE SetNextCard
 
 !----------------------------------------------------------------------------
-!                                                                  cardready
+!                                                                  CardReady
 !----------------------------------------------------------------------------
 
-! Returns true if the box that `finishbox` completes is written
+! Returns true if the box that `FinishBox` completes is written
 ! as a card.
 
-FUNCTION cardready(SE) RESULT(ans)
-  TYPE(settings), INTENT(in) :: SE
+FUNCTION CardReady(SE) RESULT(ans)
+  TYPE(BoxSettings_), INTENT(in) :: SE
   LOGICAL :: ans
   ans = cardon .AND. SE%ADV .GE. 1 .AND. (.NOT. nextboxstyled)
-  IF (ans) ans = dispcolor_enabled(DEFSET%color, SE%lun)
-  IF (ans) ans = onlybox(SE%lun)
-END FUNCTION cardready
+  IF (ans) ans = IsColorEnabled(DEFSET%color, SE%lun)
+  IF (ans) ans = OnlyBox(SE%lun)
+END FUNCTION CardReady
 
 !----------------------------------------------------------------------------
-!                                                                  resetnext
+!                                                                  ResetNext
 !----------------------------------------------------------------------------
 
 ! Forgets the settings for the next box: style, cut and card.
 
-SUBROUTINE resetnext
+SUBROUTINE ResetNext
   nextboxstyled = .FALSE.
   cutrow = 0
   cutcol = 0
@@ -1353,21 +1376,21 @@ SUBROUTINE resetnext
   IF (ALLOCATED(cardfoot)) DEALLOCATE (cardfoot)
   IF (ALLOCATED(cutrlab)) DEALLOCATE (cutrlab)
   IF (ALLOCATED(cutclab)) DEALLOCATE (cutclab)
-END SUBROUTINE resetnext
+END SUBROUTINE ResetNext
 
 !----------------------------------------------------------------------------
-!                                                                    onlybox
+!                                                                    OnlyBox
 !----------------------------------------------------------------------------
 
 ! Returns true if the last box of `unit` is its only box.
 
-FUNCTION onlybox(unit) RESULT(ans)
+FUNCTION OnlyBox(unit) RESULT(ans)
   INTEGER, INTENT(in) :: unit
   LOGICAL :: ans
-  TYPE(boxlist), POINTER :: blp
-  blp => getboxlist(unit)
+  TYPE(BoxList_), POINTER :: blp
+  blp => GetBoxList(unit)
   ans = ASSOCIATED(blp%firstbox, blp%lastbox)
-END FUNCTION onlybox
+END FUNCTION OnlyBox
 
 !----------------------------------------------------------------------------
 !                                                              IsItemWaiting
@@ -1375,12 +1398,12 @@ END FUNCTION onlybox
 
 ! Returns true if a box waits on `unit`: an item was displayed with
 ! `advance = "NO"`, and no item after it has advanced.
-! It does not start a list of boxes, unlike `getboxlist`.
+! It does not start a list of boxes, unlike `GetBoxList`.
 
 FUNCTION IsItemWaiting(unit) RESULT(ans)
   INTEGER, INTENT(in) :: unit
   LOGICAL :: ans
-  TYPE(boxlist), POINTER :: blp
+  TYPE(BoxList_), POINTER :: blp
   ans = .FALSE.
   blp => firstboxlist
   searchLoop: DO WHILE (ASSOCIATED(blp))
@@ -1393,65 +1416,65 @@ FUNCTION IsItemWaiting(unit) RESULT(ans)
 END FUNCTION IsItemWaiting
 
 !----------------------------------------------------------------------------
-!                                                                colnumspans
+!                                                                ColNumSpans
 !----------------------------------------------------------------------------
 
 ! Adds the spans of the column numbers of a card, in row 1.
 ! Above the cut it writes dots.
 
-SUBROUTINE colnumspans(SE, boxp, colins, dcol)
-  TYPE(settings), INTENT(in) :: SE
+SUBROUTINE ColNumSpans(SE, boxp, colins, dcol)
+  TYPE(BoxSettings_), INTENT(in) :: SE
   CHARACTER, POINTER, INTENT(in) :: boxp(:, :)
-  INTEGER, INTENT(in) :: colins, dcol  ! the cut of cutbox
+  INTEGER, INTENT(in) :: colins, dcol  ! the cut of CutBox
   INTEGER :: w
   w = SIZE(boxp, 1)
   IF (DCOL .GT. 0) THEN
     boxp(colins + SE%lsep + 1:colins + dcol, 1) = '.'
-    CALL addspan(SE%lun, 1, 1, colins, CARD_COLNUM)
-    CALL addspan(SE%lun, 1, colins + 1, colins + dcol, &
+    CALL AddSpan(SE%lun, 1, 1, colins, CARD_COLNUM)
+    CALL AddSpan(SE%lun, 1, colins + 1, colins + dcol, &
                  DISPCOLOR_ELLIPSIS)
-    CALL addspan(SE%lun, 1, colins + dcol + 1, w, CARD_COLNUM)
+    CALL AddSpan(SE%lun, 1, colins + dcol + 1, w, CARD_COLNUM)
   ELSE
-    CALL addspan(SE%lun, 1, 1, w, CARD_COLNUM)
+    CALL AddSpan(SE%lun, 1, 1, w, CARD_COLNUM)
   END IF
-END SUBROUTINE colnumspans
+END SUBROUTINE ColNumSpans
 
 !----------------------------------------------------------------------------
-!                                                                  cardspans
+!                                                                  CardSpans
 !----------------------------------------------------------------------------
 
 ! Adds the spans of the row and column numbers of a card, and the
 ! dots of the cut in the number columns.
 
-SUBROUTINE cardspans(SE, boxp, colins, dcol)
-  TYPE(settings), INTENT(in) :: SE
+SUBROUTINE CardSpans(SE, boxp, colins, dcol)
+  TYPE(BoxSettings_), INTENT(in) :: SE
   CHARACTER, POINTER, INTENT(in) :: boxp(:, :)
-  INTEGER, INTENT(in) :: colins, dcol  ! the cut of cutbox
+  INTEGER, INTENT(in) :: colins, dcol  ! the cut of CutBox
   INTEGER :: k, klast, gw, unit
   LOGICAL :: hascol
   unit = SE%lun
-  hascol = number_cols(SE)
+  hascol = NumberCols(SE)
   klast = layrow1 + laym - 1 + MIN(1, layrowins)
-  IF (hascol) CALL colnumspans(SE, boxp, colins, dcol)
+  IF (hascol) CALL ColNumSpans(SE, boxp, colins, dcol)
   gw = 0
   IF (LAYN .GT. 0) gw = laycs(1) - 1
   IF (LAYROWINS .GT. 0) THEN
     IF (GW .GT. SE%lsep) boxp(gw - SE%lsep, layrowins) = ':'
     IF (DCOL .GT. 0) boxp(colins + SE%lsep + 2, layrowins) = ACHAR(1)
   END IF
-  IF (number_rows(SE) .AND. GW .GT. 0) THEN
+  IF (NumberRows(SE) .AND. GW .GT. 0) THEN
     DO k = layrow1, klast
       IF (K .EQ. LAYROWINS) THEN
-        CALL addspan(unit, k, 1, gw, DISPCOLOR_ELLIPSIS)
+        CALL AddSpan(unit, k, 1, gw, DISPCOLOR_ELLIPSIS)
       ELSE
-        CALL addspan(unit, k, 1, gw, CARD_ROWNUM)
+        CALL AddSpan(unit, k, 1, gw, CARD_ROWNUM)
       END IF
     END DO
   END IF
-END SUBROUTINE cardspans
+END SUBROUTINE CardSpans
 
 !----------------------------------------------------------------------------
-!                                                                  writecard
+!                                                                  WriteCard
 !----------------------------------------------------------------------------
 
 ! Writes the last box of `SE%lun` as a card: the header line, a
@@ -1459,67 +1482,67 @@ END SUBROUTINE cardspans
 ! a band, and the chips.
 ! A blank line follows the card.
 
-SUBROUTINE writecard(SE, boxp, colins, dcol)
-  TYPE(settings), INTENT(in) :: SE
+SUBROUTINE WriteCard(SE, boxp, colins, dcol)
+  TYPE(BoxSettings_), INTENT(in) :: SE
   CHARACTER, POINTER, INTENT(in) :: boxp(:, :)
-  INTEGER, INTENT(in) :: colins, dcol  ! the cut of cutbox
-  TYPE(boxlist), POINTER :: blp
-  TYPE(boxnode), POINTER :: p
+  INTEGER, INTENT(in) :: colins, dcol  ! the cut of CutBox
+  TYPE(BoxList_), POINTER :: blp
+  TYPE(BoxNode_), POINTER :: p
   INTEGER :: h, w, c, k, klast, unit
   LOGICAL :: hascol
   unit = SE%lun
-  blp => getboxlist(unit)
+  blp => GetBoxList(unit)
   p => blp%lastbox
   h = SIZE(boxp, 2)
   w = SIZE(boxp, 1)
-  hascol = number_cols(SE)
+  hascol = NumberCols(SE)
   klast = layrow1 + laym - 1 + MIN(1, layrowins)
-  CALL cardspans(SE, boxp, colins, dcol)
-  c = MAX(w + 2, dispwidth(cardfoot))
-  CALL putline(unit, cardhead)
-  CALL putline(unit, '')
-  CALL putline(unit, &
-               dispcolor_apply(UTF8_TL//REPEAT(UTF8_HLINE, c + 4) &
+  CALL CardSpans(SE, boxp, colins, dcol)
+  c = MAX(w + 2, GetTextWidth(cardfoot))
+  CALL PutLine(unit, cardhead)
+  CALL PutLine(unit, '')
+  CALL PutLine(unit, &
+               ApplyColorStyle(UTF8_TL//REPEAT(UTF8_HLINE, c + 4) &
                                //UTF8_TR, CARD_BORDER))
-  CALL putline(unit, cardrow('', 0, c))
+  CALL PutLine(unit, CardRow('', 0, c))
   DO k = 1, h
     IF (hascol .AND. K .EQ. 1) THEN
-      CALL putline(unit, cardrow(' '//boxline(p, k, &
+      CALL PutLine(unit, CardRow(' '//BoxLine(p, k, &
                                               .TRUE.)//' ', w + 2, &
                                  c))
-      CALL putline(unit, cardrow(' '//dispcolor_apply(REPEAT(UTF8_DASH, w), &
+      CALL PutLine(unit, CardRow(' '//ApplyColorStyle(REPEAT(UTF8_DASH, w), &
                                                       CARD_RULE)//' ', w + 2, c))
-    ELSE IF (iszebra(k)) THEN
+    ELSE IF (IsZebra(k)) THEN
       ! The band fills the width of the card
-      CALL putline(unit, cardrow(card_cap('L', CARD_ZEBRA_BG, &
-                                          cardround) &
-                                 //boxline(p, k, .TRUE., CARD_ZEBRA) &
-                                 //dispcolor_apply(REPEAT(' ', c - w - 2), &
+      CALL PutLine(unit, CardRow(GetCardCap('L', CARD_ZEBRA_BG, &
+                                            cardround) &
+                                 //BoxLine(p, k, .TRUE., CARD_ZEBRA) &
+                                 //ApplyColorStyle(REPEAT(' ', c - w - 2), &
                                                    CARD_ZEBRA) &
-                                 //card_cap('R', CARD_ZEBRA_BG, &
+                                 //GetCardCap('R', CARD_ZEBRA_BG, &
                                             cardround), c, c))
     ELSE
-      CALL putline(unit, cardrow(' '//boxline(p, k, &
+      CALL PutLine(unit, CardRow(' '//BoxLine(p, k, &
                                               .TRUE.)//' ', w + 2, &
                                  c))
     END IF
   END DO
   IF (LEN(cardfoot) .GT. 0) THEN
-    CALL putline(unit, cardrow('', 0, c))
-    CALL putline(unit, cardrow(' '//dispcolor_apply(REPEAT(UTF8_DASH, &
+    CALL PutLine(unit, CardRow('', 0, c))
+    CALL PutLine(unit, CardRow(' '//ApplyColorStyle(REPEAT(UTF8_DASH, &
                                                            MAX(0, c - 2)), &
                                                     CARD_RULE)//' ', &
                                c, c))
-    CALL putline(unit, cardrow(cardfoot, dispwidth(cardfoot), c))
+    CALL PutLine(unit, CardRow(cardfoot, GetTextWidth(cardfoot), c))
   END IF
-  CALL putline(unit, cardrow('', 0, c))
-  CALL putline(unit, &
-               dispcolor_apply(UTF8_BL//REPEAT(UTF8_HLINE, c + 4) &
+  CALL PutLine(unit, CardRow('', 0, c))
+  CALL PutLine(unit, &
+               ApplyColorStyle(UTF8_BL//REPEAT(UTF8_HLINE, c + 4) &
                                //UTF8_BR, CARD_BORDER))
-  CALL putline(unit, '')
-  IF (SE%ADV .GE. 2) CALL putline(unit, '')
+  CALL PutLine(unit, '')
+  IF (SE%ADV .GE. 2) CALL PutLine(unit, '')
 CONTAINS
-  FUNCTION iszebra(k) RESULT(ans)
+  FUNCTION IsZebra(k) RESULT(ans)
     ! Row k is an entry row with an even number
     INTEGER, INTENT(in) :: k
     LOGICAL :: ans
@@ -1529,59 +1552,59 @@ CONTAINS
     idata = k - layrow1 + 1
     IF (LAYROWINS .GT. 0 .AND. K .GT. LAYROWINS) idata = idata - 1
     ans = MOD(idata, 2) .EQ. 0
-  END FUNCTION iszebra
-END SUBROUTINE writecard
+  END FUNCTION IsZebra
+END SUBROUTINE WriteCard
 
 !----------------------------------------------------------------------------
-!                                                                    cardrow
+!                                                                    CardRow
 !----------------------------------------------------------------------------
 
 ! Returns a line of a card: the side of the box, two blanks, `s`
 ! of width `ws` padded to the width `c`, two blanks and the side
 ! of the box.
 
-FUNCTION cardrow(s, ws, c) RESULT(ans)
+FUNCTION CardRow(s, ws, c) RESULT(ans)
   CHARACTER(*), INTENT(in) :: s
   INTEGER, INTENT(in) :: ws, c
   CHARACTER(:), ALLOCATABLE :: ans
-  ans = dispcolor_apply(UTF8_VLINE, CARD_BORDER)//'  '//s// &
+  ans = ApplyColorStyle(UTF8_VLINE, CARD_BORDER)//'  '//s// &
         REPEAT(' ', MAX(0, c - ws))//'  '// &
-        dispcolor_apply(UTF8_VLINE, CARD_BORDER)
-END FUNCTION cardrow
+        ApplyColorStyle(UTF8_VLINE, CARD_BORDER)
+END FUNCTION CardRow
 
 !----------------------------------------------------------------------------
-!                                                                    putline
+!                                                                    PutLine
 !----------------------------------------------------------------------------
 
 ! Writes the line `s` on `unit`.
-! The unit -1 discards it, -2 uses `putstr` and -3 is the
+! The unit -1 discards it, -2 uses `WriteString` and -3 is the
 ! asterisk unit.
 
-SUBROUTINE putline(unit, s)
+SUBROUTINE PutLine(unit, s)
   INTEGER, INTENT(in) :: unit
   CHARACTER(*), INTENT(in) :: s
   SELECT CASE (unit)
   CASE (-1)
     CONTINUE
   CASE (-2)
-    CALL putstr(s)
-    CALL putnl
+    CALL WriteString(s)
+    CALL WriteNewLine
   CASE (-3)
     WRITE (*, '(A)') s
   CASE default
     WRITE (unit, '(A)') s
   END SELECT
-END SUBROUTINE putline
+END SUBROUTINE PutLine
 
 !----------------------------------------------------------------------------
-!                                                                  fancydots
+!                                                                  FancyDots
 !----------------------------------------------------------------------------
 
 ! Returns the dots of a cut in Unicode.
 ! `...` becomes an ellipsis between blanks, `:` a vertical
 ! ellipsis and `ACHAR(1)` a diagonal ellipsis.
 
-PURE FUNCTION fancydots(t) RESULT(s)
+PURE FUNCTION FancyDots(t) RESULT(s)
   CHARACTER(*), INTENT(in) :: t
   CHARACTER(:), ALLOCATABLE :: s
   INTEGER :: i
@@ -1605,41 +1628,41 @@ PURE FUNCTION fancydots(t) RESULT(s)
     END SELECT
     i = i + 1
   END DO charLoop
-END FUNCTION fancydots
+END FUNCTION FancyDots
 
 !----------------------------------------------------------------------------
-!                                                                  hascutlab
+!                                                                  HasCutLab
 !----------------------------------------------------------------------------
 
 ! Returns true if the labels `lab` are set for `n` rows or
 ! columns.
 
-PURE FUNCTION hascutlab(lab, n) RESULT(ans)
+PURE FUNCTION HasCutLab(lab, n) RESULT(ans)
   INTEGER, ALLOCATABLE, INTENT(in) :: lab(:)
   INTEGER, INTENT(in) :: n
   LOGICAL :: ans
   ans = .FALSE.
   IF (ALLOCATED(lab)) ans = SIZE(lab) .EQ. N
-END FUNCTION hascutlab
+END FUNCTION HasCutLab
 
 !----------------------------------------------------------------------------
-!                                                                 titlespans
+!                                                                 TitleSpans
 !----------------------------------------------------------------------------
 
 ! Adds the spans of a title of `wt` characters, from the column
 ! `c1` of `row`.
 ! Its last `titleinfo` characters get the info style.
 
-SUBROUTINE titlespans(unit, row, c1, wt)
+SUBROUTINE TitleSpans(unit, row, c1, wt)
   INTEGER, INTENT(in) :: unit, row, c1, wt
   INTEGER :: ni
   ni = MIN(titleinfo, wt)
-  CALL addspan(unit, row, c1, c1 + wt - ni - 1, DISPCOLOR_TITLE)
-  CALL addspan(unit, row, c1 + wt - ni, c1 + wt - 1, DISPCOLOR_INFO)
-END SUBROUTINE titlespans
+  CALL AddSpan(unit, row, c1, c1 + wt - ni - 1, DISPCOLOR_TITLE)
+  CALL AddSpan(unit, row, c1 + wt - ni, c1 + wt - 1, DISPCOLOR_INFO)
+END SUBROUTINE TitleSpans
 
 !----------------------------------------------------------------------------
-!                                                                     cutbox
+!                                                                     CutBox
 !----------------------------------------------------------------------------
 
 ! Inserts the cut of `SetNextCut` into the last box of
@@ -1649,13 +1672,13 @@ END SUBROUTINE titlespans
 ! The row of dots has `:` at the right end of each column.
 ! The layout of the matrix is updated.
 
-SUBROUTINE cutbox(SE, boxp, colins, dcol)
-  TYPE(settings), INTENT(in) :: SE
+SUBROUTINE CutBox(SE, boxp, colins, dcol)
+  TYPE(BoxSettings_), INTENT(in) :: SE
   CHARACTER, POINTER :: boxp(:, :)
   INTEGER, INTENT(out) :: colins ! dots are inserted after this column
   INTEGER, INTENT(out) :: dcol ! number of inserted box columns
   CHARACTER, POINTER :: nb(:, :)
-  TYPE(boxlist), POINTER :: blp
+  TYPE(BoxList_), POINTER :: blp
   INTEGER :: rc, cc, w, h, drow, rowcut, k, knew, i, j
   colins = 0
   dcol = 0
@@ -1704,105 +1727,105 @@ SUBROUTINE cutbox(SE, boxp, colins, dcol)
       nb(layce(j), layrowins) = ':'
     END DO
   END IF
-  blp => getboxlist(SE%lun)
+  blp => GetBoxList(SE%lun)
   DEALLOCATE (blp%lastbox%box)
   blp%lastbox%box => nb
   boxp => blp%lastbox%box
-END SUBROUTINE cutbox
+END SUBROUTINE CutBox
 
 !----------------------------------------------------------------------------
-!                                                                coloredcuts
+!                                                                ColoredCuts
 !----------------------------------------------------------------------------
 
-! Adds the spans of the dots that `cutbox` inserted.
+! Adds the spans of the dots that `CutBox` inserted.
 
-SUBROUTINE coloredcuts(unit, colins, dcol)
+SUBROUTINE ColoredCuts(unit, colins, dcol)
   INTEGER, INTENT(in) :: unit, colins, dcol
   INTEGER :: k
   IF (DCOL .GT. 0) THEN
     dotLoop: DO k = layrow1, layrow1 + laym - 1 + MIN(1, layrowins)
       IF (K .EQ. LAYROWINS) CYCLE dotLoop
-      CALL addspan(unit, k, colins + 1, colins + dcol, &
+      CALL AddSpan(unit, k, colins + 1, colins + dcol, &
                    DISPCOLOR_ELLIPSIS)
     END DO dotLoop
   END IF
   IF (LAYROWINS .GT. 0 .AND. LAYN .GT. 0) THEN
-    CALL addspan(unit, layrowins, laycs(1), layce(layn), &
+    CALL AddSpan(unit, layrowins, laycs(1), layce(layn), &
                  DISPCOLOR_ELLIPSIS)
   END IF
-END SUBROUTINE coloredcuts
+END SUBROUTINE ColoredCuts
 
 !----------------------------------------------------------------------------
-!                                                               coloredcells
+!                                                               ColoredCells
 !----------------------------------------------------------------------------
 
 ! Adds a span to each negative, zero, NaN or Inf entry of the
 ! matrix in the box `boxp`.
 
-SUBROUTINE coloredcells(SE, boxp)
-  TYPE(settings), INTENT(in) :: SE
+SUBROUTINE ColoredCells(SE, boxp)
+  TYPE(BoxSettings_), INTENT(in) :: SE
   CHARACTER, INTENT(in) :: boxp(:, :)
   INTEGER :: i, j, k, ck
   DO j = 1, layn
     DO i = 1, laym
       k = layrow1 + i - 1
       IF (LAYROWINS .GT. 0 .AND. K .GE. LAYROWINS) k = k + 1
-      ck = dispcolor_classify(tostr(boxp(laycs(j):layce(j), k)), &
-                              SE%zas(1:SE%lzas))
+      ck = GetEntryKind(IntToString(boxp(laycs(j):layce(j), k)), &
+                        SE%zas(1:SE%lzas))
       IF (ck /= DISPCOLOR_CELL_PLAIN) THEN
-        CALL addspan(SE%lun, k, laycs(j), layce(j), &
-                     dispcolor_cellstyle(ck))
+        CALL AddSpan(SE%lun, k, laycs(j), layce(j), &
+                     GetEntryStyle(ck))
       END IF
     END DO
   END DO
-END SUBROUTINE coloredcells
+END SUBROUTINE ColoredCells
 
 !----------------------------------------------------------------------------
-!                                                                isnumericed
+!                                                                IsNumericEd
 !----------------------------------------------------------------------------
 
 ! Returns true if the edit descriptor `ed` writes numbers, not
 ! text or logicals.
 
-PURE FUNCTION isnumericed(ed) RESULT(ans)
+PURE FUNCTION IsNumericEd(ed) RESULT(ans)
   CHARACTER(*), INTENT(in) :: ed
   LOGICAL :: ans
   ans = SCAN(ed, 'AaLl') .EQ. 0 .AND. TRIM(ed) /= '()'
-END FUNCTION isnumericed
+END FUNCTION IsNumericEd
 
 !----------------------------------------------------------------------------
-!                                                                    addspan
+!                                                                    AddSpan
 !----------------------------------------------------------------------------
 
 ! Adds a span in the style `st` to the last box of `unit`: the
 ! columns `c1` to `c2` of `row`.
 ! The array of spans grows by doubling.
 
-SUBROUTINE addspan(unit, row, c1, c2, st)
+SUBROUTINE AddSpan(unit, row, c1, c2, st)
   INTEGER, INTENT(in) :: unit, row, c1, c2
   TYPE(DisplayColorStyle_), INTENT(in) :: st
-  TYPE(boxlist), POINTER :: blp
-  TYPE(boxnode), POINTER :: p
+  TYPE(BoxList_), POINTER :: blp
+  TYPE(BoxNode_), POINTER :: p
   IF (C1 .GT. C2) RETURN
-  blp => getboxlist(unit)
+  blp => GetBoxList(unit)
   p => blp%lastbox
   IF (.NOT. ASSOCIATED(p)) RETURN
   IF (.NOT. ALLOCATED(p%spans)) THEN
     ALLOCATE (p%spans(16))
   ELSE IF (p%NSPAN .EQ. SIZE(p%spans)) THEN
     BLOCK
-      TYPE(boxspan), ALLOCATABLE :: tmp(:)
+      TYPE(BoxSpan_), ALLOCATABLE :: tmp(:)
       ALLOCATE (tmp(2 * SIZE(p%spans)))
       tmp(1:p%nspan) = p%spans(1:p%nspan)
       CALL MOVE_ALLOC(tmp, p%spans)
     END BLOCK
   END IF
   p%nspan = p%nspan + 1
-  p%spans(p%nspan) = boxspan(row, c1, c2, st)
-END SUBROUTINE addspan
+  p%spans(p%nspan) = BoxSpan_(row, c1, c2, st)
+END SUBROUTINE AddSpan
 
 !----------------------------------------------------------------------------
-!                                                                    boxline
+!                                                                    BoxLine
 !----------------------------------------------------------------------------
 
 ! Returns the row `k` of the box `p`, with the escape codes of
@@ -1813,8 +1836,8 @@ END SUBROUTINE addspan
 ! `rowst` colors the text outside the spans, and fills the blank
 ! colors of the spans.
 
-FUNCTION boxline(p, k, fancy, rowst) RESULT(s)
-  TYPE(boxnode), INTENT(in) :: p
+FUNCTION BoxLine(p, k, fancy, rowst) RESULT(s)
+  TYPE(BoxNode_), INTENT(in) :: p
   INTEGER, INTENT(in) :: k
   LOGICAL, OPTIONAL, INTENT(in) :: fancy
   TYPE(DisplayColorStyle_), OPTIONAL, INTENT(in) :: rowst
@@ -1824,7 +1847,7 @@ FUNCTION boxline(p, k, fancy, rowst) RESULT(s)
   INTEGER, ALLOCATABLE :: idx(:)
   LOGICAL :: fy
   TYPE(DisplayColorStyle_) :: st
-  plain = tostr(p%box(:, k))
+  plain = IntToString(p%box(:, k))
   fy = .FALSE.
   IF (PRESENT(fancy)) fy = fancy
   IF (p%NSPAN .EQ. 0 .AND. .NOT. PRESENT(rowst)) THEN
@@ -1854,18 +1877,18 @@ FUNCTION boxline(p, k, fancy, rowst) RESULT(s)
     c1 = MAX(p%spans(idx(i))%c1, pos)
     c2 = MIN(p%spans(idx(i))%c2, LEN(plain))
     IF (C1 .GT. C2) CYCLE spanLoop
-    st = spanstyle(p%spans(idx(i))%st)
+    st = SpanStyle(p%spans(idx(i))%st)
     s = s//gap(plain(pos:c1 - 1))
-    IF (fy .AND. isdots(p%spans(idx(i))%st)) THEN
-      s = s//dispcolor_apply(fancydots(plain(c1:c2)), st)
+    IF (fy .AND. IsDots(p%spans(idx(i))%st)) THEN
+      s = s//ApplyColorStyle(FancyDots(plain(c1:c2)), st)
     ELSE
-      s = s//dispcolor_apply(plain(c1:c2), st)
+      s = s//ApplyColorStyle(plain(c1:c2), st)
     END IF
     pos = c2 + 1
   END DO spanLoop
   s = s//gap(plain(pos:))
 CONTAINS
-  FUNCTION spanstyle(a) RESULT(b)
+  FUNCTION SpanStyle(a) RESULT(b)
     ! The style a, with its blank colors taken from rowst
     TYPE(DisplayColorStyle_), INTENT(in) :: a
     TYPE(DisplayColorStyle_) :: b
@@ -1873,40 +1896,40 @@ CONTAINS
     IF (.NOT. PRESENT(rowst)) RETURN
     IF (LEN_TRIM(b%fg) .EQ. 0) b%fg = rowst%fg
     IF (LEN_TRIM(b%bg) .EQ. 0) b%bg = rowst%bg
-  END FUNCTION spanstyle
+  END FUNCTION SpanStyle
   FUNCTION gap(t) RESULT(g)
     ! Text outside the spans, in the style rowst if it is present
     CHARACTER(*), INTENT(in) :: t
     CHARACTER(:), ALLOCATABLE :: g
     IF (PRESENT(rowst) .AND. LEN(t) .GT. 0) THEN
-      g = dispcolor_apply(t, rowst)
+      g = ApplyColorStyle(t, rowst)
     ELSE
       g = t
     END IF
   END FUNCTION gap
-  PURE FUNCTION isdots(a) RESULT(ans)
+  PURE FUNCTION IsDots(a) RESULT(ans)
     ! a is the style of the dots of a cut
     TYPE(DisplayColorStyle_), INTENT(in) :: a
     LOGICAL :: ans
     ans = a%FG .EQ. DISPCOLOR_ELLIPSIS%fg .AND. &
           a%STYLE .EQ. DISPCOLOR_ELLIPSIS%style
-  END FUNCTION isdots
-END FUNCTION boxline
+  END FUNCTION IsDots
+END FUNCTION BoxLine
 
 !----------------------------------------------------------------------------
-!                                                                dispboxlist
+!                                                             DisplayBoxList
 !----------------------------------------------------------------------------
 
 ! Writes the boxes of `unit` side by side, separated by `sep`,
 ! then deallocates them.
 
-SUBROUTINE dispboxlist(unit, sep)
+SUBROUTINE DisplayBoxList(unit, sep)
   INTEGER, INTENT(in) :: unit
-  TYPE(boxnode), POINTER :: pfirst, p
-  TYPE(boxlist), POINTER :: blp
+  TYPE(BoxNode_), POINTER :: pfirst, p
+  TYPE(BoxList_), POINTER :: blp
   INTEGER k, nlines, h, w, ns
   CHARACTER(*), INTENT(in) :: sep
-  blp => getboxlist(unit)
+  blp => GetBoxList(unit)
   pfirst => blp%firstbox
   nlines = 0
   p => pfirst
@@ -1925,20 +1948,20 @@ SUBROUTINE dispboxlist(unit, sep)
         CASE (-1)
           CONTINUE
         CASE (-2)
-          CALL putstr(sep(1:ns)//boxline(p, k))
+          CALL WriteString(sep(1:ns)//BoxLine(p, k))
         CASE (-3)
           WRITE (*, '(2A)', advance='no') sep(1:ns), &
-            boxline(p, k)
+            BoxLine(p, k)
         CASE default
           WRITE (unit, '(2A)', advance='no') sep(1:ns), &
-            boxline(p, k)
+            BoxLine(p, k)
         END SELECT
       ELSE
         SELECT CASE (unit)
         CASE (-1)
           CONTINUE
         CASE (-2)
-          CALL putstr(sep(1:ns)//REPEAT(' ', w))
+          CALL WriteString(sep(1:ns)//REPEAT(' ', w))
         CASE (-3)
           WRITE (*, '(2A)', advance='no') sep(1:ns), &
             REPEAT(' ', w)
@@ -1950,32 +1973,32 @@ SUBROUTINE dispboxlist(unit, sep)
       p => p%nextbox
       ns = LEN(sep)
     END DO
-    CALL dispnewline(unit)
+    CALL DisplayNewLine(unit)
   END DO
-  CALL clearboxlist(unit)
-END SUBROUTINE dispboxlist
+  CALL ClearBoxList(unit)
+END SUBROUTINE DisplayBoxList
 
 !----------------------------------------------------------------------------
-!                                                                dispnewline
+!                                                             DisplayNewLine
 !----------------------------------------------------------------------------
 
 ! Ends the current line on `unit`.
 
-SUBROUTINE dispnewline(unit)
+SUBROUTINE DisplayNewLine(unit)
   INTEGER, INTENT(in) :: unit
   SELECT CASE (unit)
   CASE (-1); CONTINUE
-  CASE (-2); CALL putnl
+  CASE (-2); CALL WriteNewLine
   CASE (-3); WRITE (*, *)
   CASE default; WRITE (unit, *)
   END SELECT
-END SUBROUTINE dispnewline
+END SUBROUTINE DisplayNewLine
 
 !   subroutine print_boxes
 !     ! Print info on all boxes (used for debug purposes)
 !     integer :: k
-!     type(boxlist), pointer :: bl
-!     type(boxnode), pointer :: p
+!     type(BoxList_), pointer :: bl
+!     type(BoxNode_), pointer :: p
 !     bl => firstboxlist
 !     write(*,'("BOXES:")')
 !     do while (associated(bl))

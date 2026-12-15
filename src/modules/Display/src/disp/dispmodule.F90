@@ -22,12 +22,10 @@
 !   both NUMBER and one of the other styles, with e.g. style='ABOVE & NUMBER'.
 !
 ! NOTE 2: DOUBLE PRECISION
-!   The double precision functions and subroutines above (the sections marked DOUBLE PRECISION
-!   PROECDURES and DOUBLE PRECISION COMPLEX PROECEDURES) are copies of the sections marked SINGLE
-!   PRECISION PROCEDURES and SINGLE PRECISION COMPLEX PROCEDURES, with the kind parameter sngl
-!   changed to dble, the procedure name suffixes _sngl and _cplx changed to _dble and _cpld, and
-!   single changed to double (only appears in comments). The add-on module DISP_R16MOD is another
-!   copy of these procedures (for quad precision).
+!   The procedures for double precision (DISP_R8MOD) and quad precision
+!   (DISP_R16MOD) are copies of those for single precision (DISP_R4MOD).
+!   Only the kind parameter differs: sngl, dble or quad. The procedures
+!   have the same names in each module.
 
 MODULE DISPMODULE
 USE DISP_CHARMOD
@@ -78,7 +76,8 @@ PUBLIC DisplaySettings_
 PUBLIC ASTERISK_UNIT
   !! Constant to specify displaying on asterisk unit (normally the screen)
 PUBLIC PUTSTR_UNIT
-  !! Constant to specify the use of subroutines putstr and putnl to display
+  !! Constant to display with the subroutines WriteString and
+  !! WriteNewLine
 PUBLIC NULL_UNIT
   !! Constant to specify discarding of all displayed output
 
@@ -134,21 +133,21 @@ SUBROUTINE obj_SetDisplaySettings1(advance, digmax, matsep, orient, sep, &
   INTEGER, OPTIONAL, INTENT(in) :: digmax, unit
   CHARACTER(*), OPTIONAL, INTENT(in) :: color
   CHARACTER(*), OPTIONAL, INTENT(in) :: layout, shape
-  IF (PRESENT(advance)) DEFSET%advance = upper(advance)
+  IF (PRESENT(advance)) DEFSET%advance = UpperString(advance)
   IF (PRESENT(sep)) DEFSET%sep = sep
   IF (PRESENT(sep)) DEFSET%seplen = MIN(9, LEN(sep))
   IF (PRESENT(zeroas)) DEFSET%zeroas = zeroas
   IF (PRESENT(zeroas)) DEFSET%zaslen = MIN(9, LEN(zeroas))
   IF (PRESENT(matsep)) DEFSET%matsep = matsep
   IF (PRESENT(matsep)) DEFSET%matseplen = MIN(9, LEN(matsep))
-  IF (PRESENT(orient)) DEFSET%orient = upper(orient)
+  IF (PRESENT(orient)) DEFSET%orient = UpperString(orient)
   IF (PRESENT(style)) DEFSET%style = style
   IF (PRESENT(digmax)) DEFSET%digmax = digmax
   IF (PRESENT(unit)) DEFSET%unit = unit
-  IF (PRESENT(color)) DEFSET%color = upper(color)
-  IF (PRESENT(layout)) DEFSET%layout = upper(layout)
-  IF (PRESENT(shape)) DEFSET%shape = upper(shape)
-  CALL check_settings
+  IF (PRESENT(color)) DEFSET%color = UpperString(color)
+  IF (PRESENT(layout)) DEFSET%layout = UpperString(layout)
+  IF (PRESENT(shape)) DEFSET%shape = UpperString(shape)
+  CALL CheckDisplaySettings
 END SUBROUTINE obj_SetDisplaySettings1
 
 !----------------------------------------------------------------------------
@@ -162,24 +161,24 @@ SUBROUTINE ResetDisplaySettings()
 END SUBROUTINE ResetDisplaySettings
 
 !----------------------------------------------------------------------------
-!                                                    avoid_compiler_warnings
+!                                                      AvoidCompilerWarnings
 !----------------------------------------------------------------------------
 
 ! Does nothing useful.
 ! It uses some pointer types so that compilers do not warn that
 ! they are unused.
 
-SUBROUTINE avoid_compiler_warnings
-  TYPE(boxlist), POINTER :: boxl_dummy1 => NULL(), boxl_dummy2 => NULL()
-  TYPE(boxnode), POINTER :: boxn_dummy1 => NULL(), boxn_dummy2 => NULL()
-  TYPE(tostring_settings), POINTER :: ts1 => NULL(), ts2 => NULL()
+SUBROUTINE AvoidCompilerWarnings
+  TYPE(BoxList_), POINTER :: boxl_dummy1 => NULL(), boxl_dummy2 => NULL()
+  TYPE(BoxNode_), POINTER :: boxn_dummy1 => NULL(), boxn_dummy2 => NULL()
+  TYPE(ToStringSettings_), POINTER :: ts1 => NULL(), ts2 => NULL()
   ts1 => ts2
   ts2 => ts1
   boxl_dummy2 => boxl_dummy1
   boxl_dummy1 => boxl_dummy2
   boxn_dummy2 => boxn_dummy1
   boxn_dummy1 => boxn_dummy2
-END SUBROUTINE avoid_compiler_warnings
+END SUBROUTINE AvoidCompilerWarnings
 
 !----------------------------------------------------------------------------
 !                                                        SetToStringSettings
@@ -193,11 +192,11 @@ SUBROUTINE SetToStringSettings(sep, rfmt, ifmt, trimb, trimz)
   CHARACTER(*), OPTIONAL, INTENT(in) :: sep, rfmt, ifmt, trimb, trimz
   IF (PRESENT(sep)) tosset0%sep = sep
   IF (PRESENT(sep)) tosset0%seplen = MIN(9, LEN(sep))
-  IF (PRESENT(rfmt)) tosset0%rfmt = upper(rfmt)
-  IF (PRESENT(ifmt)) tosset0%ifmt = upper(ifmt)
-  IF (PRESENT(trimb)) tosset0%trimb = upper(trimb)
-  IF (PRESENT(trimz)) tosset0%trimz = upper(trimz)
-  CALL tostring_check_settings
+  IF (PRESENT(rfmt)) tosset0%rfmt = UpperString(rfmt)
+  IF (PRESENT(ifmt)) tosset0%ifmt = UpperString(ifmt)
+  IF (PRESENT(trimb)) tosset0%trimb = UpperString(trimb)
+  IF (PRESENT(trimz)) tosset0%trimz = UpperString(trimz)
+  CALL CheckToStringSettings
 END SUBROUTINE SetToStringSettings
 
 !----------------------------------------------------------------------------
@@ -209,7 +208,7 @@ END SUBROUTINE SetToStringSettings
 SUBROUTINE ResetToStringSettings()
   LOGICAL dummy
   dummy = .FALSE.
-  IF (dummy) CALL avoid_compiler_warnings
+  IF (dummy) CALL AvoidCompilerWarnings
   tosset0 = tosfac
 END SUBROUTINE ResetToStringSettings
 
@@ -224,7 +223,7 @@ END SUBROUTINE ResetToStringSettings
 SUBROUTINE obj_SetDisplaySettings2(settings)
   TYPE(DisplaySettings_), INTENT(in) :: settings
   DEFSET = settings
-  CALL check_settings
+  CALL CheckDisplaySettings
 END SUBROUTINE obj_SetDisplaySettings2
 
 !----------------------------------------------------------------------------

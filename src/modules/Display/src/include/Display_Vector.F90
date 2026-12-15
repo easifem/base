@@ -49,7 +49,7 @@ IF (ss .GT. 0 .AND. UseCard(I, advance)) THEN
   IF (.NOT. (full_ .OR. abool)) note = "showing " &
     //TRIM(Int2Str(minRow + minRow))//" of "//TRIM(Int2Str(ss))
   IF (stats_ .OR. LEN(note) .GT. 0) foot = CardStats(val, rnd)
-  CALL SetNextCard(card_header(CardName(msg), &
+  CALL SetNextCard(GetCardHeader(CardName(msg), &
     TRIM(Int2Str(ss))//"-element", "Vector{"//TypeLabel(val(1))//"}", &
     note, rnd), foot, rnd)
   IF (LEN(note) .EQ. 0) THEN

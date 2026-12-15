@@ -109,13 +109,13 @@ SUBROUTINE obj_DisplayValue4(title, x, fmt, advance, lbound, sep, style, &
                                         trim, orient
   LOGICAL(log1), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
-  TYPE(settings) :: SE
-  CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
-              trim, unit, orient)
+  TYPE(BoxSettings_) :: SE
+  CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
+                      trim, unit, orient)
   IF (SE%row) THEN
-    CALL disp_log1(title, RESHAPE(x, (/1, SIZE(x)/)), SE)
+    CALL obj_DisplayMatrix(title, RESHAPE(x, (/1, SIZE(x)/)), SE)
   ELSE
-    CALL disp_log1(title, RESHAPE(x, (/SIZE(x), 1/)), SE)
+    CALL obj_DisplayMatrix(title, RESHAPE(x, (/SIZE(x), 1/)), SE)
   END IF
 END SUBROUTINE obj_DisplayValue4
 
@@ -125,7 +125,7 @@ END SUBROUTINE obj_DisplayValue4
 
 ! Displays the logical matrix `x` with the title `title`.
 ! It reads the optional arguments into the settings `SE` with
-! `get_SE`, then writes `x` with `disp_log1`.
+! `GetBoxSettings`, then writes `x` with `obj_DisplayMatrix`.
 
 SUBROUTINE obj_DisplayValue6(title, x, fmt, advance, lbound, sep, style, &
                              trim, unit)
@@ -144,25 +144,25 @@ SUBROUTINE obj_DisplayValue6(title, x, fmt, advance, lbound, sep, style, &
   ! 'Auto' (the default) to trim if fmt absent, 'no' for no trimming,
   !                                                ! 'yes' for trimming
   INTEGER, INTENT(in), OPTIONAL :: LBOUND(:) ! Lower bounds of x
-  TYPE(settings) :: SE
+  TYPE(BoxSettings_) :: SE
   !
-  CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
-              trim, unit)
-  CALL disp_log1(title, x, SE)
+  CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
+                      trim, unit)
+  CALL obj_DisplayMatrix(title, x, SE)
 END SUBROUTINE obj_DisplayValue6
 
 !----------------------------------------------------------------------------
-!                                                                  disp_log1
+!                                                          obj_DisplayMatrix
 !----------------------------------------------------------------------------
 
 ! Writes the logical matrix `x` to a box.
 ! Without a width in `fmt`, or with trimming on, each entry is
 ! one character wide.
 
-SUBROUTINE disp_log1(title, x, SE)
+SUBROUTINE obj_DisplayMatrix(title, x, SE)
   CHARACTER(*), INTENT(in) :: title
   LOGICAL(log1), INTENT(in) :: x(:, :)
-  TYPE(settings), INTENT(INOUT) :: SE
+  TYPE(BoxSettings_), INTENT(INOUT) :: SE
   INTEGER wid(SIZE(x, 2)), nbl(SIZE(x, 2))
   IF (SE%W .LE. 0 .OR. SE%trm) THEN
     SE%ed = '(L1)'
@@ -177,11 +177,11 @@ SUBROUTINE disp_log1(title, x, SE)
     wid = SE%w
     nbl = 0
   END IF
-  CALL tobox_log1(title, x, SE, wid, nbl)
-END SUBROUTINE disp_log1
+  CALL obj_FillBox(title, x, SE, wid, nbl)
+END SUBROUTINE obj_DisplayMatrix
 
 !----------------------------------------------------------------------------
-!                                                                 tobox_log1
+!                                                                obj_FillBox
 !----------------------------------------------------------------------------
 
 ! Writes the logical matrix `x` to a new box, column by column,
@@ -189,10 +189,10 @@ END SUBROUTINE disp_log1
 ! `wid` holds the width of each column and `nbl` the blanks to
 ! trim on its left.
 
-SUBROUTINE tobox_log1(title, x, SE, wid, nbl)
+SUBROUTINE obj_FillBox(title, x, SE, wid, nbl)
   CHARACTER(*), INTENT(in) :: title
   LOGICAL(log1), INTENT(in) :: x(:, :)
-  TYPE(settings), INTENT(INOUT) :: SE
+  TYPE(BoxSettings_), INTENT(INOUT) :: SE
   INTEGER, INTENT(INOUT) :: wid(:)
   INTEGER, INTENT(INOUT) :: nbl(:)
   CHARACTER(SE%w) :: s(SIZE(x, 1))
@@ -200,15 +200,15 @@ SUBROUTINE tobox_log1(title, x, SE, wid, nbl)
   CHARACTER, POINTER :: boxp(:, :)
   m = SIZE(x, 1)
   n = SIZE(x, 2)
-  CALL preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
+  CALL PrepareBox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
   DO j = 1, n
     IF (M .GT. 0) WRITE (s, SE%ed) (x(i, j), i=1, m)
-    CALL copytobox(s, lin1, wid(j), widp(j), nbl(j), boxp, wleft)
-    IF (J .LT. N) CALL copyseptobox(SE%sep(1:SE%lsep), m, lin1, &
+    CALL CopyToBox(s, lin1, wid(j), widp(j), nbl(j), boxp, wleft)
+    IF (J .LT. N) CALL CopySepToBox(SE%sep(1:SE%lsep), m, lin1, &
                                     boxp, wleft)
   END DO
-  CALL finishbox(title, SE, boxp)
-END SUBROUTINE tobox_log1
+  CALL FinishBox(title, SE, boxp)
+END SUBROUTINE obj_FillBox
 
 ! ********** 1-BYTE LOGICAL ToString PROCEDURES *********
 
@@ -235,7 +235,7 @@ END FUNCTION obj_ToString3
 FUNCTION obj_ToString4(x, fmt) RESULT(st)
   LOGICAL(log1), INTENT(in) :: x
   CHARACTER(*), INTENT(in) :: fmt
-  CHARACTER(len_f_log1((/x/), fmt)) :: st
+  CHARACTER(obj_GetStringLength((/x/), fmt)) :: st
   st = obj_ToString2((/x/), fmt)
 END FUNCTION obj_ToString4
 
@@ -265,52 +265,52 @@ END FUNCTION obj_ToString1
 FUNCTION obj_ToString2(x, fmt) RESULT(st)
   LOGICAL(log1), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
-  CHARACTER(len_f_log1(x, fmt)) :: st
-  CHARACTER(widthmax_log1(fmt)) :: sa(SIZE(x))
+  CHARACTER(obj_GetStringLength(x, fmt)) :: st
+  CHARACTER(obj_GetMaxWidthFromFormat(fmt)) :: sa(SIZE(x))
   INTEGER :: w, d
   LOGICAL :: gedit
-  CHARACTER(nnblk(fmt) + 5) :: fmt1
-  CALL readfmt(fmt, fmt1, w, d, gedit)
+  CHARACTER(LastNonBlank(fmt) + 5) :: fmt1
+  CALL ReadFormat(fmt, fmt1, w, d, gedit)
   IF (W .LE. 0) THEN; st = errormsg; RETURN; END IF
   WRITE (sa, fmt1) x
   IF (tosset0%TRIMB .EQ. 'YES') sa = ADJUSTL(sa)
-  CALL tostring_get(sa, st)
+  CALL JoinStrings(sa, st)
 END FUNCTION obj_ToString2
 
 !----------------------------------------------------------------------------
-!                                                                 len_f_log1
+!                                                        obj_GetStringLength
 !----------------------------------------------------------------------------
 
 ! Returns the length of the string that `obj_ToString2` makes
 ! from `x` and `fmt`.
 
-PURE FUNCTION len_f_log1(x, fmt) RESULT(wtot)
+PURE FUNCTION obj_GetStringLength(x, fmt) RESULT(wtot)
   LOGICAL(log1), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   INTEGER :: wtot, w, d
   LOGICAL :: gedit
-  CHARACTER(nnblk(fmt) + 5) :: fmt1
-  CALL readfmt(fmt, fmt1, w, d, gedit)
+  CHARACTER(LastNonBlank(fmt) + 5) :: fmt1
+  CALL ReadFormat(fmt, fmt1, w, d, gedit)
   IF (W .LE. 0) THEN; wtot = LEN(errormsg); RETURN; END IF
   IF (tosset0%TRIMB .EQ. 'YES') wtot = SIZE(x)
   IF (tosset0%TRIMB .EQ. 'NO') wtot = w * SIZE(x)
   wtot = wtot + (SIZE(x) - 1) * (tosset0%seplen)
-END FUNCTION len_f_log1
+END FUNCTION obj_GetStringLength
 
 !----------------------------------------------------------------------------
-!                                                              widthmax_log1
+!                                                  obj_GetMaxWidthFromFormat
 !----------------------------------------------------------------------------
 
 ! Returns the width of the format `fmt`, or 1 if it has no
 ! width.
 
-PURE FUNCTION widthmax_log1(fmt) RESULT(w)
+PURE FUNCTION obj_GetMaxWidthFromFormat(fmt) RESULT(w)
   CHARACTER(*), INTENT(in) :: fmt
   INTEGER w, d
   LOGICAL gedit
-  CHARACTER(nnblk(fmt) + 5) :: fmt1
-  CALL readfmt(fmt, fmt1, w, d, gedit)
+  CHARACTER(LastNonBlank(fmt) + 5) :: fmt1
+  CALL ReadFormat(fmt, fmt1, w, d, gedit)
   IF (W .LE. 0) w = 1
-END FUNCTION widthmax_log1
+END FUNCTION obj_GetMaxWidthFromFormat
 
 END MODULE DISP_L1MOD

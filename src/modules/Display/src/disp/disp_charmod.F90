@@ -74,14 +74,14 @@ SUBROUTINE obj_DisplayValue1(title, x, fmt, advance, sep, style, trim, unit)
   INTEGER, INTENT(in), OPTIONAL :: unit
   empty = ''
   IF (PRESENT(title) .AND. PRESENT(x)) THEN
-    CALL disp_nonopt_dchr(title, x, fmt, advance, sep=sep, &
-                          style=style, trim=trim, unit=unit)
+    CALL obj_DisplayScalarString(title, x, fmt, advance, sep=sep, &
+                                 style=style, trim=trim, unit=unit)
   ELSEIF (PRESENT(x)) THEN
-    CALL disp_nonopt_dchr('', x, fmt, advance, sep=sep, &
-                          style='left', trim=trim, unit=unit)
+    CALL obj_DisplayScalarString('', x, fmt, advance, sep=sep, &
+                                 style='left', trim=trim, unit=unit)
   ELSEIF (PRESENT(title)) THEN
-    CALL disp_nonopt_dchr('', title, fmt, advance, sep=sep, &
-                          style='left', trim=trim, unit=unit)
+    CALL obj_DisplayScalarString('', title, fmt, advance, sep=sep, &
+                                 style='left', trim=trim, unit=unit)
   ELSE
     CALL obj_DisplayValue5('', empty, fmt, advance, sep=sep, style=style, &
                            trim=trim, unit=unit)
@@ -89,7 +89,7 @@ SUBROUTINE obj_DisplayValue1(title, x, fmt, advance, sep, style, trim, unit)
 END SUBROUTINE obj_DisplayValue1
 
 !----------------------------------------------------------------------------
-!                                                           disp_nonopt_dchr
+!                                                    obj_DisplayScalarString
 !----------------------------------------------------------------------------
 
 ! Displays the character scalar `x` with the title `title`
@@ -97,8 +97,8 @@ END SUBROUTINE obj_DisplayValue1
 ! It exists to work around a gfortran bug with `RESHAPE` of
 ! scalar strings in calls of `obj_DisplayValue5`.
 
-SUBROUTINE disp_nonopt_dchr(title, x, fmt, advance, sep, style, &
-                            trim, unit)
+SUBROUTINE obj_DisplayScalarString(title, x, fmt, advance, sep, style, &
+                                   trim, unit)
   CHARACTER(*), INTENT(in) :: title, x, fmt, advance, sep, style, trim
   OPTIONAL fmt, advance, sep, style, trim
   INTEGER, INTENT(in), OPTIONAL :: unit
@@ -106,7 +106,7 @@ SUBROUTINE disp_nonopt_dchr(title, x, fmt, advance, sep, style, &
   xm(1, 1) = x
   CALL obj_DisplayValue5(title, xm, fmt, advance, sep=sep, style=style, &
                          trim=trim, unit=unit)
-END SUBROUTINE disp_nonopt_dchr
+END SUBROUTINE obj_DisplayScalarString
 
 !----------------------------------------------------------------------------
 !                                                          obj_DisplayValue3
@@ -122,13 +122,13 @@ SUBROUTINE obj_DisplayValue3(title, x, fmt, advance, lbound, sep, style, &
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, orient
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
-  TYPE(settings) :: SE
-  CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
-              trim, unit, orient)
+  TYPE(BoxSettings_) :: SE
+  CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
+                      trim, unit, orient)
   IF (SE%row) THEN
-    CALL disp_dchr(title, RESHAPE(x, (/1, SIZE(x)/)), SE)
+    CALL obj_DisplayMatrix(title, RESHAPE(x, (/1, SIZE(x)/)), SE)
   ELSE
-    CALL disp_dchr(title, RESHAPE(x, (/SIZE(x), 1/)), SE)
+    CALL obj_DisplayMatrix(title, RESHAPE(x, (/SIZE(x), 1/)), SE)
   END IF
 END SUBROUTINE obj_DisplayValue3
 
@@ -138,7 +138,7 @@ END SUBROUTINE obj_DisplayValue3
 
 ! Displays the character matrix `x` with the title `title`.
 ! It reads the optional arguments into the settings `SE` with
-! `get_SE`, then writes `x` with `disp_dchr`.
+! `GetBoxSettings`, then writes `x` with `obj_DisplayMatrix`.
 
 SUBROUTINE obj_DisplayValue5(title, x, fmt, advance, lbound, sep, style, &
                              trim, unit)
@@ -160,14 +160,14 @@ SUBROUTINE obj_DisplayValue5(title, x, fmt, advance, lbound, sep, style, &
   !                                                ! trimming, 'yes' for trimming
   INTEGER, INTENT(in), OPTIONAL :: LBOUND(:) ! Lower bounds of x
   !
-  TYPE(settings) :: SE
-  CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
-              trim, unit)
-  CALL disp_dchr(title, x, SE)
+  TYPE(BoxSettings_) :: SE
+  CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
+                      trim, unit)
+  CALL obj_DisplayMatrix(title, x, SE)
 END SUBROUTINE obj_DisplayValue5
 
 !----------------------------------------------------------------------------
-!                                                                  disp_dchr
+!                                                          obj_DisplayMatrix
 !----------------------------------------------------------------------------
 
 ! Writes the character matrix `x` to a new box and finishes
@@ -177,9 +177,9 @@ END SUBROUTINE obj_DisplayValue5
 ! A format narrower than `x` keeps the leftmost characters, as
 ! `A` editing does.
 
-SUBROUTINE disp_dchr(title, x, SE)
+SUBROUTINE obj_DisplayMatrix(title, x, SE)
   CHARACTER(*), INTENT(in) :: title, x(:, :)
-  TYPE(settings), INTENT(INOUT) :: SE
+  TYPE(BoxSettings_), INTENT(INOUT) :: SE
   CHARACTER, POINTER :: boxp(:, :)
   INTEGER :: m, n, j, lin1, wleft, lx, w, lc
   INTEGER, DIMENSION(SIZE(x, 2)) :: wid, nbl, n1, n2, widp
@@ -204,24 +204,24 @@ SUBROUTINE disp_dchr(title, x, SE)
   END IF
   IF (ALL(WID .EQ. 0)) n = 0
   SE%w = w
-  CALL preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
+  CALL PrepareBox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
   DO j = 1, n
     IF (SE%trm) THEN
       ! The substring n1:n2 already drops the common blanks,
       ! so no more characters are skipped (nblj = 0).
-      CALL copytobox(x(:, j) (n1(j):n2(j)), lin1, wid(j), widp(j), &
+      CALL CopyToBox(x(:, j) (n1(j):n2(j)), lin1, wid(j), widp(j), &
                      0, boxp, wleft)
     ELSE
-      IF (widp(j) .GT. LC) CALL copyseptobox(REPEAT(' ', &
+      IF (widp(j) .GT. LC) CALL CopySepToBox(REPEAT(' ', &
                                                     widp(j) - lc), &
                                              m, lin1, boxp, wleft)
-      CALL copytobox(x(:, j), lin1, lc, lc, 0, boxp, wleft)
+      CALL CopyToBox(x(:, j), lin1, lc, lc, 0, boxp, wleft)
     END IF
-    IF (J .LT. N) CALL copyseptobox(SE%sep(1:SE%lsep), m, lin1, &
+    IF (J .LT. N) CALL CopySepToBox(SE%sep(1:SE%lsep), m, lin1, &
                                     boxp, wleft)
   END DO
-  CALL finishbox(title, SE, boxp)
-END SUBROUTINE disp_dchr
+  CALL FinishBox(title, SE, boxp)
+END SUBROUTINE obj_DisplayMatrix
 
 !----------------------------------------------------------------------------
 !
