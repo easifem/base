@@ -23,10 +23,12 @@ BLOCK
 END BLOCK
 
 ! Test 2: tensor product (collapsed square) rule for order > 20
-! n = 1 + order / 2 points in one direction, n + 1 in the other
+! n = 1 + (order + 1) / 2 points in one direction, n + 1 in the other
 BLOCK
   CALL OK(QuadratureNumber_Triangle(25_I4B, qpopt%GaussLegendre) .EQ. &
-          13 * 14, "order 25: 13 x 14 points")
+          14 * 15, "order 25: 14 x 15 points")
+  CALL OK(QuadratureNumber_Triangle(24_I4B, qpopt%GaussLegendre) .EQ. &
+          13 * 14, "order 24: 13 x 14 points")
   CALL OK(QuadratureNumber_Triangle(0_I4B, qpopt%GaussLegendre) .EQ. 2, &
           "order 0: 1 x 2 points")
 END BLOCK

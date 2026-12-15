@@ -2974,8 +2974,11 @@ END INTERFACE LagrangeEvalAll_Triangle_
 !    order 20.
 ! 2. For any other `order`, it returns the point count of the
 !    tensor-product rule.
-!    Let `n` be `1 + order / 2`, with integer division.
+!    Let `n` be `1 + (order + 1) / 2`, with integer division.
 !    The count is `n * (n + 1)`.
+!
+! Changes:
+!   - 2026-12-15: Odd orders use more points, so that the rule is exact.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of quadrature points
@@ -3292,7 +3295,7 @@ END INTERFACE QuadraturePoint_Triangle_
 !
 ! Returns a tensor-product quadrature rule for integrands that are
 ! polynomials of degree `order`.
-! Let `n` be `1 + order / 2`, with integer division.
+! Let `n` be `1 + (order + 1) / 2`, with integer division.
 ! The rule has `n + 1` points in the x direction and `n` points in the y
 ! direction.
 ! The total is `n * (n + 1)` points.
@@ -3311,9 +3314,14 @@ END INTERFACE QuadraturePoint_Triangle_
 ! `refTriangle` selects it: `"BIUNIT"` or `"UNIT"`.
 ! Any name that does not start with `B` or `b` selects `"UNIT"`.
 !
+! Changes:
+!   - 2026-12-15: Odd orders use more points, so that the rule is exact.
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/TensorQuadraturePoint_Triangle_test_1.F90)
+! - [test 2](|base|Triangle/examples/TensorQuadraturePoint_Triangle_test_2.F90)
+!   checks that the rule is exact
 !
 ! See also: [[TensorQuadraturePoint_Triangle2]]
 
@@ -3350,7 +3358,7 @@ END INTERFACE TensorQuadraturePoint_Triangle
 !
 ! Writes a tensor-product quadrature rule into `ans`.
 ! The rule suits integrands that are polynomials of degree `order`.
-! Let `n` be `1 + order / 2`, with integer division.
+! Let `n` be `1 + (order + 1) / 2`, with integer division.
 ! The rule has `n + 1` points in the x direction and `n` points in the y
 ! direction.
 ! The total is `n * (n + 1)` points.
@@ -3374,6 +3382,13 @@ END INTERFACE TensorQuadraturePoint_Triangle
 ! `ans` must have at least `nsd + 1` rows and `n * (n + 1)` columns.
 ! Here `nsd` is `MAX(SIZE(xij, 1), 2)`, or 2 if `xij` is absent.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-15: Odd orders use more points, so that the rule is exact.
+!
+! Examples
+!
+! - [test 2](|base|Triangle/examples/TensorQuadraturePoint_Triangle_test_2.F90)
 !
 ! See also: [[TensorQuadraturePoint_Triangle1]]
 

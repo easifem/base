@@ -1191,10 +1191,8 @@ END INTERFACE QuadraturePoint_Prism_
 !
 ! The rule is mapped to the prism as in [[QuadraturePoint_Prism1]].
 !
-! @note
 ! Above order 20 the triangle has no economical rule and uses the tensor
-! product rule, which is slightly inexact for odd orders (issue 1154).
-! @endnote
+! product rule.
 !
 ! Examples
 !

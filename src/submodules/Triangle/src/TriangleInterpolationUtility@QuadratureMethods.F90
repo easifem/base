@@ -44,7 +44,7 @@ ans = QuadratureNumberTriangleSolin(order=order)
 
 isok = ans .LE. 0
 IF (isok) THEN
-  ans = 1_I4B + INT(order / 2, kind=I4B)
+  ans = TensorNipsY(order)
   ans = ans * (ans + 1)
 END IF
 END PROCEDURE QuadratureNumber_Triangle
@@ -57,9 +57,8 @@ MODULE PROCEDURE TensorQuadraturePoint_Triangle1
 INTEGER(I4B) :: nipsx(1), nipsy(1), nrow, ncol
 LOGICAL(LGT) :: isok
 
-nrow = 1_I4B + INT(order / 2, kind=I4B)
-nipsx(1) = nrow + 1
-nipsy(1) = nrow
+nipsy(1) = TensorNipsY(order)
+nipsx(1) = nipsy(1) + 1
 
 nrow = 2_I4B
 isok = PRESENT(xij)
@@ -80,11 +79,10 @@ END PROCEDURE TensorQuadraturePoint_Triangle1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE TensorQuadraturePoint_Triangle1_
-INTEGER(I4B) :: nipsx(1), nipsy(1), n
+INTEGER(I4B) :: nipsx(1), nipsy(1)
 
-n = 1_I4B + INT(order / 2, kind=I4B)
-nipsx(1) = n + 1
-nipsy(1) = n
+nipsy(1) = TensorNipsY(order)
+nipsx(1) = nipsy(1) + 1
 
 CALL TensorQuadraturePoint_Triangle2_( &
   nipsx=nipsx, nipsy=nipsy, quadType=quadType, refTriangle=refTriangle, &
@@ -316,6 +314,25 @@ IF (isok) THEN
   RETURN
 END IF
 END PROCEDURE QuadraturePoint_Triangle2_
+
+!----------------------------------------------------------------------------
+!                                                                TensorNipsY
+!----------------------------------------------------------------------------
+
+!> Number of points in y of the tensor product rule of degree `order`.
+!
+! The rule has n points in y and n + 1 points in x. The Gauss-Jacobi-Radau
+! rule in y is exact to degree 2n - 2, and the Gauss-Lobatto rule in x to
+! degree 2n - 1.
+
+PURE FUNCTION TensorNipsY(order) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: order
+  !! polynomial degree of the integrand
+  INTEGER(I4B) :: ans
+  !! number of points in y
+
+  ans = 1_I4B + (order + 1_I4B) / 2_I4B
+END FUNCTION TensorNipsY
 
 !----------------------------------------------------------------------------
 !
