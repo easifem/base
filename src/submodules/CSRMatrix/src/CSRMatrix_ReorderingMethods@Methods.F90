@@ -88,10 +88,12 @@ INTEGER(I4B) :: I
 I = INPUT(Default=stdout, Option=unitNo)
 CALL Display(msg, unitNo=I)
 CALL Display(obj%name, "# NAME : ", unitNo=I)
-CALL DISP(x=obj%PERM, title="PERM=", advance="NO", unit=I, &
-  & style='left')
-CALL DISP(x=obj%IPERM, title="IPERM=", advance="DOUBLE", &
-  & unit=I, style='left')
+
+! PERM and IPERM wait on the line; the blank text writes them together
+CALL Display(obj%PERM, msg="PERM=", unitNo=I, full=.TRUE., advance="NO")
+CALL Display(obj%IPERM, msg="IPERM=", unitNo=I, full=.TRUE., advance="NO")
+CALL Display(" ", unitNo=I, advance=.TRUE.)
+CALL BlankLines(unitNo=I)
 END PROCEDURE csrMat_reorderDisplay
 
 !----------------------------------------------------------------------------

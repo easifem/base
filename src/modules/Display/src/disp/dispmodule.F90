@@ -67,6 +67,8 @@ PUBLIC DISP_STYLE_NEXT
   !! Writes the next item in a given color style
 PUBLIC DISP_CARD_NEXT
   !! Writes the next item as a card
+PUBLIC DISP_WAITING
+  !! True if an item waits on a unit for the next item
 PUBLIC DISPCOLOR_STYLE
   !! Derived type with a color style
 PUBLIC DISPCOLOR_TITLE, DISPCOLOR_RULE, DISPCOLOR_ELLIPSIS
@@ -86,6 +88,10 @@ END INTERFACE
 
 INTERFACE DISP_CARD_NEXT
   MODULE PROCEDURE disp_card_next
+END INTERFACE
+
+INTERFACE DISP_WAITING
+  MODULE PROCEDURE disp_waiting
 END INTERFACE
 
 INTERFACE DISP_STYLE_NEXT

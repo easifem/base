@@ -46,6 +46,7 @@ USE DISPMODULE, ONLY: DISP_CUT_NEXT
 USE DISPMODULE, ONLY: DISP_GET
 USE DISPMODULE, ONLY: DISP_SET
 USE DISPMODULE, ONLY: DISP_SETTINGS
+USE DISPMODULE, ONLY: DISP_WAITING
 USE DISPMODULE, ONLY: TOSTRING
 USE GlobalData, ONLY: DPC
 USE GlobalData, ONLY: I4B
@@ -240,7 +241,8 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 !   minimum, maximum, 2-norm, nonzeros and NaN of a real value. Set the
 !   optional argument `stats` to `.TRUE.` to get it for any value.
 !
-! Files, pipes and `advance="NO"` keep the plain layout.
+! Files, pipes and `advance="NO"` keep the plain layout. So does the
+! value that ends a line started with `advance="NO"`.
 ! The card uses Unicode box drawing characters and the 256-color
 ! palette. With the shape `"ROUND"`, the pill, chips and bands have
 ! round ends; they need a Nerd Font. See
@@ -250,6 +252,7 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 !   - 2026-12-13: shortened matrices in one aligned block; colors
 !   - 2026-12-13: shape and type in the title of shortened arrays
 !   - 2026-12-13: cards on a terminal; argument `stats`
+!   - 2026-12-15: a value after `advance="NO"` keeps its title
 !!
 ! Examples
 !
@@ -273,6 +276,8 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 !   shape, type and real indices of shortened arrays
 ! - [test 14](|base|Display/examples/Display_test_14.F90)
 !   vectors and matrices as cards
+! - [test 15](|base|Display/examples/Display_test_15.F90)
+!   side by side vectors keep their titles on a terminal
 !
 ! See also: [[Display_Str]], [[Display_Real64]],
 ! [[Display_Vector_Real64]], [[Display_Mat2_Real64]]
@@ -2596,6 +2601,8 @@ END FUNCTION ShapeTitle
 ! Returns true if a vector or a matrix on `unitNo` is written as a card.
 ! The layout of the profile must be `"CARD"`, the unit `stdout` or
 ! `stderr` with colors on, and the output must advance.
+! No item may wait on `unitNo` after `advance="NO"`: the value then goes
+! beside that item in the plain layout, with its own title.
 
 FUNCTION UseCard(unitNo, advance) RESULT(ans)
   INTEGER(I4B), INTENT(IN) :: unitNo
@@ -2614,6 +2621,7 @@ FUNCTION UseCard(unitNo, advance) RESULT(ans)
   adv = ds%advance
   IF (PRESENT(advance)) adv = advance
   IF (adv .EQ. "NO" .OR. adv .EQ. "no" .OR. adv .EQ. "No") RETURN
+  IF (DISP_WAITING(unitNo)) RETURN
   ans = dispcolor_enabled(ds%color, unitNo)
 END FUNCTION UseCard
 

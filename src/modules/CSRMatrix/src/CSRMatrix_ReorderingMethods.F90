@@ -83,7 +83,8 @@ END INTERFACE NestedDissect
 ! date: 2021-07-28
 ! summary: Displays the content of a `SparseMatrixReOrdering_`
 !
-! Prints `msg`, then the name of the ordering, then `PERM` and `IPERM`.
+! Prints `msg`, then the name of the ordering, then `PERM` and `IPERM`
+! with all their entries, as two columns side by side.
 ! All lines go to `unitNo`.
 !
 ! Changes:
@@ -93,6 +94,8 @@ END INTERFACE NestedDissect
 ! - 2026-12-08: The routine prints `msg` and writes the name to
 !   `unitNo`. Before, it ignored `msg` and wrote the name to the
 !   standard output.
+! - 2026-12-15: The titles `PERM=` and `IPERM=` are above the columns.
+!   Before, they were on the left.
 !
 ! Examples
 !
