@@ -25,7 +25,7 @@ Each `src/modules/<Dir>/` has `CMakeLists.txt` and `src/`. Some also have
 - **Interface module:** `src/modules/<Dir>/src/<Name>_Method.F90` defines the
   module `<Name>_Method`. Variants:
   - `<Name>Utility.F90`, used by the `<Name>Utility` directories (for
-    example `src/modules/SortUtility/`), Polynomial and the
+    example `src/modules/SortUtility/`), `Polynomial` (umbrella) and the
     `*InterpolationUtility` modules.
   - Plain names such as `GlobalData`, `BaseType`, `ErrorHandling`.
 - **Split modules plus umbrella:** large topics are split into
@@ -78,8 +78,12 @@ Each `src/modules/<Dir>/` has `CMakeLists.txt` and `src/`. Some also have
   `<Elem>InterpolationUtility`.
 - `Geometry`: the `Geometry_Method` umbrella, plus `ReferenceElement_Method`
   and `Plane_Method`.
-- `Polynomial`: 1D polynomial families. Its `PolynomialUtility` umbrella
-  also re-exports every element `InterpolationUtility`.
+- `Polynomial`: the `PolynomialUtility` umbrella over the 1D polynomial
+  families. It also re-exports every element `InterpolationUtility`.
+- `LegendrePolynomialUtility`, `JacobiPolynomialUtility`,
+  `LagrangePolynomialUtility`, `InterpolationUtility`,
+  `RecursiveNodesUtility`, …: the 11 modules under that umbrella, one
+  directory each.
 - `BaseInterpolation`, `BaseContinuity`: interpolation and continuity type
   helpers.
 - `QuadraturePoint`, `ElemshapeData`, `FEVariable`, `Projection`:
@@ -142,7 +146,7 @@ GlobalData ─┬─> PENF/FACE/BeFoR64 ─> String_Class
 | A routine's interface | `src/modules/<Dir>/src/<Name>_Method.F90` |
 | Its implementation | `src/submodules/<Dir>/src/<Name>_Method@*.F90` |
 | Kind-generic bodies | `#include`d fragments in `submodules/<Dir>/src/<Sub>/` or `*.inc` |
-| Reference element / basis functions | `src/modules/<Elem>/` and `src/modules/Polynomial/` |
+| Reference element / basis functions | `src/modules/<Elem>/` and `src/modules/<Name>PolynomialUtility/` |
 | Element matrices/vectors | `src/modules/*Matrix/`, `ForceVector/`, `STForceVector/` |
 | Sparse matrices | `src/modules/CSRSparsity/`, `src/modules/CSRMatrix/` |
 | Example/test programs | `src/modules/<Dir>/examples/` |

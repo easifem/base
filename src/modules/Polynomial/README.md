@@ -1,26 +1,28 @@
 # Polynomial utilities
 
-The twelve modules in this directory provide polynomial evaluation,
-recurrences, quadrature, modal transforms, nodal interpolation and hierarchical
-bases. Interfaces and examples are documented in the Fortran sources; numerical
-implementations remain in `src/submodules/Polynomial/src`.
+Twelve modules provide polynomial evaluation, recurrences, quadrature, modal
+transforms, nodal interpolation and hierarchical bases. This directory holds
+the umbrella module `PolynomialUtility`. Every other module `<Name>` has its own
+directory: the interface is in `src/modules/<Name>/src`, the tests are in
+`src/modules/<Name>/examples`, and the implementation is in
+`src/submodules/<Name>/src`.
 
 ## Module guide
 
 | Module | Purpose |
 | --- | --- |
 | [PolynomialUtility](src/PolynomialUtility.F90) | Umbrella reexports, including element interpolation modules outside this directory |
-| [LegendrePolynomialUtility](src/LegendrePolynomialUtility.F90) | Legendre polynomials, unit weight |
-| [Chebyshev1PolynomialUtility](src/Chebyshev1PolynomialUtility.F90) | First kind Chebyshev polynomials, weight `(1-x*x)**(-1/2)` |
-| [JacobiPolynomialUtility](src/JacobiPolynomialUtility.F90) | Jacobi polynomials with parameters `alpha`, `beta` |
-| [UltrasphericalPolynomialUtility](src/UltrasphericalPolynomialUtility.F90) | Gegenbauer polynomials with parameter `lambda` |
-| [LobattoPolynomialUtility](src/LobattoPolynomialUtility.F90) | Scaled integrated Legendre modes, kernels, mass and stiffness matrices |
-| [UnscaledLobattoPolynomialUtility](src/UnscaledLobattoPolynomialUtility.F90) | Unscaled integrated Legendre modes |
-| [OrthogonalPolynomialUtility](src/OrthogonalPolynomialUtility.F90) | Clenshaw sums and family/element dispatch |
-| [InterpolationUtility](src/InterpolationUtility.F90) | Monomial Vandermonde matrices, DOF counts and domain names |
-| [LagrangePolynomialUtility](src/LagrangePolynomialUtility.F90) | Interpolation nodes, coefficients, values and gradients |
-| [HierarchicalPolynomialUtility](src/HierarchicalPolynomialUtility.F90) | Entity DOFs and oriented hierarchical bases |
-| [RecursiveNodesUtility](src/RecursiveNodesUtility.F90) | Recursive simplex interpolation nodes |
+| [LegendrePolynomialUtility](../LegendrePolynomialUtility/src/LegendrePolynomialUtility.F90) | Legendre polynomials, unit weight |
+| [Chebyshev1PolynomialUtility](../Chebyshev1PolynomialUtility/src/Chebyshev1PolynomialUtility.F90) | First kind Chebyshev polynomials, weight `(1-x*x)**(-1/2)` |
+| [JacobiPolynomialUtility](../JacobiPolynomialUtility/src/JacobiPolynomialUtility.F90) | Jacobi polynomials with parameters `alpha`, `beta` |
+| [UltrasphericalPolynomialUtility](../UltrasphericalPolynomialUtility/src/UltrasphericalPolynomialUtility.F90) | Gegenbauer polynomials with parameter `lambda` |
+| [LobattoPolynomialUtility](../LobattoPolynomialUtility/src/LobattoPolynomialUtility.F90) | Scaled integrated Legendre modes, kernels, mass and stiffness matrices |
+| [UnscaledLobattoPolynomialUtility](../UnscaledLobattoPolynomialUtility/src/UnscaledLobattoPolynomialUtility.F90) | Unscaled integrated Legendre modes |
+| [OrthogonalPolynomialUtility](../OrthogonalPolynomialUtility/src/OrthogonalPolynomialUtility.F90) | Clenshaw sums and family/element dispatch |
+| [InterpolationUtility](../InterpolationUtility/src/InterpolationUtility.F90) | Monomial Vandermonde matrices, DOF counts and domain names |
+| [LagrangePolynomialUtility](../LagrangePolynomialUtility/src/LagrangePolynomialUtility.F90) | Interpolation nodes, coefficients, values and gradients |
+| [HierarchicalPolynomialUtility](../HierarchicalPolynomialUtility/src/HierarchicalPolynomialUtility.F90) | Entity DOFs and oriented hierarchical bases |
+| [RecursiveNodesUtility](../RecursiveNodesUtility/src/RecursiveNodesUtility.F90) | Recursive simplex interpolation nodes |
 
 ## Normalization and array conventions
 
@@ -143,11 +145,11 @@ Some quadrature, root, projection and interpolation routines require the
 configured LAPACK95/linear algebra backend. A declaration alone does not imply
 that every optional backend is enabled in the installed library.
 
-## Examples and generated reference
+## Examples
 
-[The examples index](examples/README.md) lists every new standalone program.
-Each contains `CALL OK(...)` checks and uses only `REAL(DFP)` and `INTEGER(I4B)`
-for numerical kind coverage. The existing `UltrasphericalRows_test_1.F90`
+The docblock of each routine links its tests. Each test contains
+`CALL OK(...)` checks and uses only `REAL(DFP)` and `INTEGER(I4B)` for numerical
+kind coverage. The existing `UltrasphericalRows_test_1.F90`
 regression is preserved.
 
 Building, installing and running examples require explicit user permission
@@ -156,20 +158,6 @@ and run an example from its directory:
 
 ```sh
 easifem install base --no-download
-cd src/modules/Polynomial/examples
+cd src/modules/LegendrePolynomialUtility/examples
 easifem run LegendreEval_test_1.F90
 ```
-
-Generate the [Markdown API reference](../../../doc/api/polynomial/index.md)
-without building the library:
-
-```sh
-python3 doc/generate_polynomial_docs.py
-```
-
-The dedicated project scans just Polynomial interfaces and uses the repository's
-`!> author:` / plain `!` documentation markers. It leaves the existing Utility
-documentation project unchanged. The generator also corrects FORMAL navigation
-for this nested output path and distinguishes trailing underscore API anchors.
-Old `$docs` and `$tests` materials were used
-as references; examples here follow the current source interfaces.
