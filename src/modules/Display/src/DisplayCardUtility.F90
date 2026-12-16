@@ -98,8 +98,9 @@ CHARACTER(*), PARAMETER :: UTF8_BR = CHAR(226)//CHAR(149)//CHAR(175)
 CHARACTER(*), PARAMETER :: UTF8_TIMES = CHAR(195)//CHAR(151)
 !! multiplication sign U+00D7
 CHARACTER(*), PARAMETER :: UTF8_NORM2 = &
-                           CHAR(226)//CHAR(128)//CHAR(150)//CHAR(194)//CHAR(183)// &
-                           CHAR(226)//CHAR(128)//CHAR(150)//CHAR(226)//CHAR(130)//CHAR(130)
+                           CHAR(226)//CHAR(128)//CHAR(150)//CHAR(194)// &
+                           CHAR(183)//CHAR(226)//CHAR(128)//CHAR(150)// &
+                           CHAR(226)//CHAR(130)//CHAR(130)
 !! the label of the 2-norm, a double bar, a dot, a double bar and a 2
 CHARACTER(*), PARAMETER :: CAP_LEFT = CHAR(238)//CHAR(130)//CHAR(182)
 !! left half circle U+E0B6 of the Nerd Fonts
@@ -114,40 +115,44 @@ CHARACTER(*), PARAMETER :: CARD_ZEBRA_BG = "235"
 !! background of every second row of entries
 
 TYPE(DisplayColorStyle_), PARAMETER :: CARD_BORDER = &
-                                    DisplayColorStyle_(fg="240")
+                                       DisplayColorStyle_(fg="240")
 !! style of the box
 TYPE(DisplayColorStyle_), PARAMETER :: CARD_RULE = &
                                        DisplayColorStyle_(fg="238")
 !! style of the dashed rules in the box
 TYPE(DisplayColorStyle_), PARAMETER :: CARD_ZEBRA = &
-                                    DisplayColorStyle_(fg="252", &
-                                                       bg=CARD_ZEBRA_BG)
+                                       DisplayColorStyle_(fg="252", &
+                                                          bg=CARD_ZEBRA_BG)
 !! style of every second row of entries
 TYPE(DisplayColorStyle_), PARAMETER :: CARD_COLNUM = &
-                                    DisplayColorStyle_(fg="244", &
-                                                       style="BOLD_ON")
+                                       DisplayColorStyle_(fg="244", &
+                                                          style="BOLD_ON")
 !! style of the column numbers
 TYPE(DisplayColorStyle_), PARAMETER :: CARD_ROWNUM = &
-                                    DisplayColorStyle_(fg="242")
+                                       DisplayColorStyle_(fg="242")
 !! style of the row numbers
 TYPE(DisplayColorStyle_), PARAMETER :: NAME_ST = &
-                                    DisplayColorStyle_(fg="234", &
-                                                       bg=NAME_BG, &
-                                                       style="BOLD_ON")
+                                       DisplayColorStyle_(fg="234", &
+                                                          bg=NAME_BG, &
+                                                          style="BOLD_ON")
 !! style of the name in the header
 TYPE(DisplayColorStyle_), PARAMETER :: SHAPE_ST = &
-                                    DisplayColorStyle_(fg="252", bg=CHIP_BG)
+                                       DisplayColorStyle_(fg="252", &
+                                                          bg=CHIP_BG)
 !! style of the shape in the header
 TYPE(DisplayColorStyle_), PARAMETER :: SEP_ST = &
-                                    DisplayColorStyle_(fg="243", bg=CHIP_BG)
+                                       DisplayColorStyle_(fg="243", &
+                                                          bg=CHIP_BG)
 !! style of the separator in the header
 TYPE(DisplayColorStyle_), PARAMETER :: KIND_ST = &
-                                    DisplayColorStyle_(fg="176", bg=CHIP_BG)
+                                       DisplayColorStyle_(fg="176", &
+                                                          bg=CHIP_BG)
 !! style of the type in the header
 TYPE(DisplayColorStyle_), PARAMETER :: NOTE_ST = DisplayColorStyle_(fg="243")
 !! style of the note after the pill
 TYPE(DisplayColorStyle_), PARAMETER :: LABEL_ST = &
-                                    DisplayColorStyle_(fg="245", bg=CHIP_BG)
+                                       DisplayColorStyle_(fg="245", &
+                                                          bg=CHIP_BG)
 !! style of the label of a chip
 
 INTEGER, PARAMETER :: CARD_CHIP_PLAIN = 0

@@ -10,8 +10,19 @@ MODULE DisplayLogical_Method
 ! Copyright (c) 2008, Kristj�n J�nasson, Dept. of Computer Science, University of
 ! Iceland (jonasson@hi.is). This software is free. For details see the file README.
 
-USE DisplayBoxUtility
+USE DisplayBoxUtility, ONLY: BoxSettings_
+USE DisplayBoxUtility, ONLY: CopySepToBox
+USE DisplayBoxUtility, ONLY: CopyToBox
+USE DisplayBoxUtility, ONLY: errormsg
+USE DisplayBoxUtility, ONLY: FinishBox
+USE DisplayBoxUtility, ONLY: GetBoxSettings
+USE DisplayBoxUtility, ONLY: JoinStrings
+USE DisplayBoxUtility, ONLY: LastNonBlank
+USE DisplayBoxUtility, ONLY: PrepareBox
+USE DisplayBoxUtility, ONLY: ReadFormat
+USE DisplayBoxUtility, ONLY: tosset0
 USE GlobalData, ONLY: LGT
+IMPLICIT NONE
 PUBLIC DisplayValue
 PUBLIC ToString
 

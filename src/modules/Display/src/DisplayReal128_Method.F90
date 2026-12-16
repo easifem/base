@@ -13,8 +13,27 @@ MODULE DisplayReal128_Method
 ! Iceland (jonasson@hi.is). This software is free. For details see the file README.
 
 ! ******************************** DECLARATIONS ********************************************
-USE DisplayBoxUtility
+USE DisplayBoxUtility, ONLY: BoxSettings_
+USE DisplayBoxUtility, ONLY: CopySepToBox
+USE DisplayBoxUtility, ONLY: CopyToBox
+USE DisplayBoxUtility, ONLY: DisplayErrorMsg
+USE DisplayBoxUtility, ONLY: errormsg
+USE DisplayBoxUtility, ONLY: FindRealEditDesc
+USE DisplayBoxUtility, ONLY: FinishBox
+USE DisplayBoxUtility, ONLY: GetBoxSettings
+USE DisplayBoxUtility, ONLY: JoinComplexStrings
+USE DisplayBoxUtility, ONLY: JoinStrings
+USE DisplayBoxUtility, ONLY: LastNonBlank
+USE DisplayBoxUtility, ONLY: PrepareBox
+USE DisplayBoxUtility, ONLY: ReadFormat
+USE DisplayBoxUtility, ONLY: ReplaceFormatWidth
+USE DisplayBoxUtility, ONLY: ReplaceZeroNaNInf
+USE DisplayBoxUtility, ONLY: tosset0
+USE DisplayBoxUtility, ONLY: TrimReal
 USE GlobalData, ONLY: REAL128
+#endif
+IMPLICIT NONE
+#ifdef USE_Real128
 PUBLIC DisplayValue
 PUBLIC ToString
 

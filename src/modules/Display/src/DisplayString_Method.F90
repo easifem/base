@@ -16,8 +16,13 @@
 ! This software is free. For details see the file README.
 
 MODULE DisplayString_Method
-USE DisplayBoxUtility
-USE GlobalData, ONLY: REAL32
+USE DisplayBoxUtility, ONLY: BoxSettings_
+USE DisplayBoxUtility, ONLY: CopySepToBox
+USE DisplayBoxUtility, ONLY: CopyToBox
+USE DisplayBoxUtility, ONLY: FinishBox
+USE DisplayBoxUtility, ONLY: GetBoxSettings
+USE DisplayBoxUtility, ONLY: PrepareBox
+IMPLICIT NONE
 PRIVATE
 PUBLIC DisplayValue
 

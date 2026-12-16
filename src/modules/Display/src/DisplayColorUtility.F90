@@ -43,7 +43,8 @@
 MODULE DisplayColorUtility
 USE FACE, ONLY: colorize
 USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT
-USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: ERROR_UNIT, OUTPUT_UNIT
+USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: ERROR_UNIT
+USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: OUTPUT_UNIT
 IMPLICIT NONE
 PRIVATE
 
@@ -65,6 +66,10 @@ PUBLIC :: DISPCOLOR_CELL_NEGATIVE
 PUBLIC :: DISPCOLOR_CELL_ZERO
 PUBLIC :: DISPCOLOR_CELL_NONFINITE
 
+!----------------------------------------------------------------------------
+!                                                         DisplayColorStyle_
+!----------------------------------------------------------------------------
+
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-13
 ! summary: Foreground color, background color and style of a text
@@ -83,35 +88,35 @@ TYPE DisplayColorStyle_
 END TYPE DisplayColorStyle_
 
 TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_TITLE = &
-                                    DisplayColorStyle_(fg="CYAN_INTENSE", &
-                                                       style="BOLD_ON")
+                                       DisplayColorStyle_(fg="CYAN_INTENSE", &
+                                                          style="BOLD_ON")
 !! style of titles
 
 TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_RULE = &
-                                    DisplayColorStyle_(fg="BLACK_INTENSE")
+                                       DisplayColorStyle_(fg="BLACK_INTENSE")
 !! style of the underline and the padding of titles
 
 TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_ELLIPSIS = &
-                                    DisplayColorStyle_(fg="YELLOW", &
-                                                       style="FAINT_ON")
+                                       DisplayColorStyle_(fg="YELLOW", &
+                                                          style="FAINT_ON")
 !! style of the dots that replace hidden entries
 
 TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_INFO = &
-                                    DisplayColorStyle_(fg="BLACK_INTENSE")
+                                       DisplayColorStyle_(fg="BLACK_INTENSE")
 !! style of the shape and type written after a title
 
 TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_NEGATIVE = &
-                                    DisplayColorStyle_(fg="RED_INTENSE")
+                                       DisplayColorStyle_(fg="RED_INTENSE")
 !! style of negative numbers
 
 TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_ZERO = &
-                                    DisplayColorStyle_(fg="BLACK_INTENSE")
+                                       DisplayColorStyle_(fg="BLACK_INTENSE")
 !! style of zeros
 
 TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_NONFINITE = &
-                                    DisplayColorStyle_(fg="WHITE_INTENSE", &
-                                                       bg="RED", &
-                                                       style="BOLD_ON")
+                                       DisplayColorStyle_(fg="WHITE_INTENSE", &
+                                                          bg="RED", &
+                                                          style="BOLD_ON")
 !! style of NaN and Inf
 
 CHARACTER(1), PARAMETER :: ESC = ACHAR(27)

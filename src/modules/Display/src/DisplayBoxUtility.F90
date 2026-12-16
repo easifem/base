@@ -1,23 +1,29 @@
-! DISPMODULE, A FORTRAN 95 MODULE FOR PRETTY-PRINTING MATRICES.
-! Version number 1.03 16-February-2009. This version published as Algorithm 892 in ACM TOMS.
+! This program is a part of EASIFEM library
+! Expandable And Scalable Infrastructure for Finite Element Methods
+! htttps://www.easifem.com
 !
-! EASIFEM changed this copy: it renamed the module DISPMODULE_UTIL and
-! its procedures, and added colors and cards.
+! This program is free software: you can redistribute it and/or modify
+! it under the terms of the GNU General Public License as published by
+! the Free Software Foundation, either version 3 of the License, or
+! (at your option) any later version.
 !
-! The usage documentation for DISPMODULE is in a separate document, that exists
-! in several formats:
+! This program is distributed in the hope that it will be useful,
+! but WITHOUT ANY WARRANTY; without even the implied warranty of
+! MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+! GNU General Public License for more details.
 !
-!   dispmodule_userman.doc   Word 2003 doc file
-!   dispmodule_userman.pdf   PDF file
-!   dispmodule_userman.html  HTML file
-!   dispmodule_userman.txt   Text file
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 
-MODULE DisplayBoxUtility
-! This module has the settings, formats and boxes that are used by
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-16
+! summary: This module has the settings, formats and boxes that are used by
+!
 ! DisplayValue_Method and by the modules for each type, such as
 ! DisplayInt32_Method and DisplayReal64_Method. The public entities below
 ! are not exported to the user, because those modules are private.
-
+!
+MODULE DisplayBoxUtility
 USE DisplayCardUtility, ONLY: CARD_BORDER
 USE DisplayCardUtility, ONLY: CARD_COLNUM
 USE DisplayCardUtility, ONLY: CARD_ROWNUM
@@ -48,10 +54,11 @@ USE DisplayColorUtility, ONLY: GetEntryKind
 USE DisplayColorUtility, ONLY: IsColorEnabled
 USE DisplayColorUtility, ONLY: IsColorMode
 USE DisplayColorUtility, ONLY: DisplayColorStyle_
-USE DisplayOutputUtility
+USE DisplayOutputUtility, ONLY: DEFAULT_UNIT
+USE DisplayOutputUtility, ONLY: WriteNewLine
+USE DisplayOutputUtility, ONLY: WriteString
 IMPLICIT NONE
 
-! PUBLIC ENTITIES (FOR THE DISPLAY MODULES, NOT FOR USER PROGRAMS)
 PRIVATE
 
 PUBLIC :: DisplaySettings_, defset, factory_settings, tosset0, tosfac, &
@@ -66,9 +73,15 @@ PUBLIC :: CheckDisplaySettings, CheckToStringSettings, ReplaceZeroNaNInf, &
 PUBLIC :: SetNextStyle, SetNextCut, SetNextCard
 PUBLIC :: IsItemWaiting
 
-! *********************************** GENERAL DECLARATIONS ********************************************
+!----------------------------------------------------------------------------
+!                                                           DisplaySettings_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-16
+! summary: Settings used by DisplayValue and the utility procedures.
+
 TYPE DisplaySettings_
-  ! Settings used by subroutine DisplayValue and the utility procedures.
   CHARACTER(6) :: advance = 'YES'
   CHARACTER(9) :: matsep = '   '
   CHARACTER(3) :: orient = 'COL'
@@ -90,8 +103,15 @@ TYPE DisplaySettings_
   !! ends of the parts of a card: 'AUTO', 'ROUND' or 'SQUARE'
 END TYPE DisplaySettings_
 
+!----------------------------------------------------------------------------
+!                                                          ToStringSettings_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-16
+! summary: Settingss used by function ToString
+
 TYPE ToStringSettings_
-  ! Settings used by function ToString.
   CHARACTER(10) :: ifmt = 'I0'
   CHARACTER(16) :: rfmt = '1PG12.5'
   ! 'SP,1P,G20.11E3' has length 14 and is about max
@@ -101,15 +121,26 @@ TYPE ToStringSettings_
   CHARACTER(4) :: trimz = 'G'
 END TYPE ToStringSettings_
 
+!----------------------------------------------------------------------------
+!                                                               BoxSettings_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-16
+! summary: Settings used (privately) by DisplayValue and the utility
+!          procedures, in the variable SE.
+!
 TYPE BoxSettings_
-  ! Settings used (privately) by DisplayValue and the utility
-  ! procedures, in the variable SE.
-  CHARACTER(22) ed
-  CHARACTER(9) sep, tsty, zas
-  CHARACTER(1) tch
-  INTEGER lun, dmx, w, d, lsep, lzas, m1, n1, adv
-  LOGICAL trm, number, vec, row, gedit
+  CHARACTER(22) :: ed
+  CHARACTER(9) :: sep, tsty, zas
+  CHARACTER(1) :: tch
+  INTEGER :: lun, dmx, w, d, lsep, lzas, m1, n1, adv
+  LOGICAL :: trm, number, vec, row, gedit
 END TYPE BoxSettings_
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
 
 TYPE(DisplaySettings_) :: DEFSET
 !$OMP THREADPRIVATE(DEFSET)
@@ -126,15 +157,32 @@ TYPE(ToStringSettings_) :: tosfac
 
 CHARACTER(*), PARAMETER :: errormsg = 'Illegal format'
 
-! ********************* BOX-PACKAGE DECLARATIONS (SEE EXPLANATION ABOUT BOX-PACKAGE BELOW) *****************
+!----------------------------------------------------------------------------
+!                                                                  BoxSpan_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-16
+! summary: Box span
+!
+! Columns c1 to c2 of row `row` of a box are written in style `st`
+!
 TYPE BoxSpan_
-  ! Columns c1 to c2 of row `row` of a box are written in style `st`
-  INTEGER :: row = 0, c1 = 0, c2 = 0
+  INTEGER :: row = 0
+  INTEGER :: c1 = 0
+  INTEGER :: c2 = 0
   TYPE(DisplayColorStyle_) :: st
 END TYPE BoxSpan_
+
+!----------------------------------------------------------------------------
+!                                                                   BoxNode_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-16
+! summary: A box is the character representation of a printed item
 !
 TYPE BoxNode_
-  ! A box is the character representation of a printed item
   CHARACTER, POINTER :: box(:, :)
   ! Colored parts of the box, written by DisplayBoxList;
   ! nspan of them are used, the array grows by doubling
@@ -142,15 +190,22 @@ TYPE BoxNode_
   INTEGER :: nspan = 0
   TYPE(BoxNode_), POINTER :: nextbox => NULL()
 END TYPE BoxNode_
+
+!----------------------------------------------------------------------------
+!                                                                   BoxList_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-16
+! summary: There is one list of boxes associated with each logical unit
 !
 TYPE BoxList_
-  ! There is one list of boxes associated with each logical unit
   INTEGER :: unit = 1
   TYPE(BoxNode_), POINTER :: firstbox => NULL()
   TYPE(BoxNode_), POINTER :: lastbox => NULL()
   TYPE(BoxList_), POINTER :: nextboxlist => NULL()
 END TYPE BoxList_
-!
+
 TYPE(BoxList_), POINTER :: firstboxlist => NULL()
 
 ! Style of the whole next box, set by SetNextStyle
@@ -180,11 +235,8 @@ INTEGER, ALLOCATABLE :: laycs(:), layce(:)
 !$OMP THREADPRIVATE(layrow1, laym, layn, layrowins, laycs, layce)
 !$OMP THREADPRIVATE(cardon, cardround, cardhead, cardfoot)
 ! Each thread has its own box lists, so threads do not share them
-! ************************ END OF BOX-PACKAGE DECLARATIONS ******************************
 
 CONTAINS
-
-! ***************************** GENERAL PROCEDURES **************************************
 
 !----------------------------------------------------------------------------
 !                                                       CheckDisplaySettings
@@ -197,19 +249,20 @@ CONTAINS
 
 SUBROUTINE CheckDisplaySettings()
   CHARACTER(9) :: tsty
-  CHARACTER tch
-  LOGICAL number, ok, dmxerr, orierr, styerr, adverr
+  CHARACTER :: tch
+  LOGICAL :: number, ok, dmxerr, orierr, styerr, adverr
   LOGICAL :: trmerr, colerr, layerr, shperr
-  CHARACTER(6), PARAMETER :: ADVOK(3) = (/'NO    ', 'YES   ', 'DOUBLE'/)
+  CHARACTER(6), PARAMETER :: ADVOK(3) = ['NO    ', 'YES   ', 'DOUBLE']
   CHARACTER(4), PARAMETER :: TRMOK(3) = ['YES ', 'NO  ', 'AUTO']
-  TYPE(DisplaySettings_) ds
+  TYPE(DisplaySettings_) :: ds
+
   ds = DEFSET
   CALL GetStyles(ds%style, tsty, tch, number, ok)
   styerr = .NOT. ok
   dmxerr = ds%DIGMAX .LT. 1 .OR. ds%DIGMAX .GT. 89
-  orierr = ALL(ds%orient /= (/'ROW', 'COL'/))
-  adverr = ALL(ds%advance /= ADVOK)
-  trmerr = ALL(UpperString(ds%trim) /= TRMOK)
+  orierr = ALL(ds%orient .NE. ['ROW', 'COL'])
+  adverr = ALL(ds%advance .NE. ADVOK)
+  trmerr = ALL(UpperString(ds%trim) .NE. TRMOK)
   colerr = .NOT. IsColorMode(UpperString(ds%color))
   IF (dmxerr) DEFSET%digmax = 6
   IF (orierr) DEFSET%orient = 'COL'
@@ -225,7 +278,7 @@ SUBROUTINE CheckDisplaySettings()
   IF (colerr) CALL DisplayErrorMsg( &
     'SetDisplaySettings: error, illegal color: ' &
     //TRIM(ds%color)//', set to "NEVER"')
-  layerr = UpperString(ds%layout) /= 'CARD' .AND. UpperString(ds%layout) &
+  layerr = UpperString(ds%layout) .NE. 'CARD' .AND. UpperString(ds%layout) &
            .NE. 'PLAIN'
   shperr = .NOT. IsCardShape(UpperString(ds%shape))
   DEFSET%layout = UpperString(ds%layout)
@@ -261,8 +314,8 @@ END SUBROUTINE CheckDisplaySettings
 ! A vector written as one row gets no row numbers.
 
 FUNCTION NumberRows(SE) RESULT(nbr)
-  TYPE(BoxSettings_), INTENT(in) :: SE
-  LOGICAL nbr
+  TYPE(BoxSettings_), INTENT(IN) :: SE
+  LOGICAL ::  nbr
   nbr = .FALSE.
   IF (.NOT. SE%number) RETURN
   IF (SE%vec .AND. SE%row) RETURN
@@ -642,7 +695,7 @@ PURE SUBROUTINE ReadFormat(fmt, fmt1, w, d, gedit)
   IF (K3 .EQ. K2) RETURN ! no digits
   READ (fmt1(k2:k3 - 1), *) w
   IF (K3 .GT. LEN(fmt1)) RETURN
-  IF (fmt1(k3:k3) /= '.') RETURN ! not . after w
+  IF (fmt1(k3:k3) .NE. '.') RETURN ! not . after w
   k4 = VERIFY(fmt1(k3 + 1:), '0123456789') + k3
   IF (K4 .EQ. K3 + 1) RETURN ! no digits
   READ (fmt1(k3 + 1:k4 - 1), *) d
@@ -760,8 +813,8 @@ SUBROUTINE GetBoxSettings(SE, title, shapex, fmt, advance, lbound, &
     adv = 1
   END SELECT
   IF (PRESENT(trim)) THEN
-    IF (UpperString(trim) /= 'YES' .AND. UpperString(trim) /= 'NO' .AND. &
-        UpperString(trim) /= 'AUTO') THEN
+    IF (UpperString(trim) .NE. 'YES' .AND. UpperString(trim) .NE. 'NO' .AND. &
+        UpperString(trim) .NE. 'AUTO') THEN
       CALL DisplayErrorMsg('DisplayValue: error, illegal trim: '// &
                            TrimString(trim)//', using "YES"')
       trm = .TRUE.
@@ -904,7 +957,7 @@ SUBROUTINE ReplaceZeroNaNInf(s, zas, maskz, masknan, maskminf, maskinf)
   w = LEN(s)
   wz = LEN(zas)
   n = SIZE(maskz)
-  IF (wz /= 0 .AND. WZ .LE. W) THEN ! zas not empty and not too wide
+  IF (wz .NE. 0 .AND. WZ .LE. W) THEN ! zas not empty and not too wide
     zasdot = INDEX(zas, '.')
     z = ''
     IF (ZASDOT .GT. 0) THEN
@@ -987,7 +1040,7 @@ PURE SUBROUTINE RemoveFormatBlanks(fmt, fmt1)
   fmt1 = '(SS,'
   j = 5
   DO i = 1, LEN(fmt)
-    IF (fmt(i:i) /= ' ') THEN
+    IF (fmt(i:i) .NE. ' ') THEN
       fmt1(j:j) = fmt(i:i)
       j = j + 1
     END IF
@@ -1006,7 +1059,7 @@ PURE FUNCTION LastNonBlank(s) RESULT(n)
   INTEGER i, n
   n = 0
   DO i = 1, LEN(s)
-    IF (s(i:i) /= ' ') n = n + 1
+    IF (s(i:i) .NE. ' ') n = n + 1
   END DO
 END FUNCTION LastNonBlank
 
@@ -1044,17 +1097,17 @@ SUBROUTINE CheckToStringSettings
   CHARACTER(MAX(LEN(tosset0%rfmt), LEN(tosset0%ifmt)) + 5) fmt1
   LOGICAL gedit
   ts = tosset0
-  IF (ALL(ts%trimb /= (/'YES', 'NO '/))) tosset0%trimb = tosfac%trimb
-  IF (ALL(ts%trimz /= (/'NONE', 'ALL ', 'G   '/))) tosset0%trimz = &
+  IF (ALL(ts%trimb .NE. (/'YES', 'NO '/))) tosset0%trimb = tosfac%trimb
+  IF (ALL(ts%trimz .NE. (/'NONE', 'ALL ', 'G   '/))) tosset0%trimz = &
     tosfac%trimz
   CALL ReadFormat(tosset0%rfmt, fmt1, wr, d, gedit)
   CALL ReadFormat(tosset0%ifmt, fmt1, wi, d, gedit)
   IF (WR .LT. 0) tosset0%rfmt = tosfac%rfmt
   IF (WI .LT. 0) tosset0%ifmt = tosfac%ifmt
-  IF (ALL(ts%trimb /= (/'YES ', 'NO  ', 'AUTO'/))) CALL DisplayErrorMsg( &
+  IF (ALL(ts%trimb .NE. (/'YES ', 'NO  ', 'AUTO'/))) CALL DisplayErrorMsg( &
     'SetToStringSettings: error, illegal trimb: '// &
     TRIM(ts%trimb)//', set to '//TRIM(tosfac%trimb))
-  IF (ALL(ts%trimz /= (/'NONE', 'ALL ', 'G   '/))) CALL DisplayErrorMsg( &
+  IF (ALL(ts%trimz .NE. (/'NONE', 'ALL ', 'G   '/))) CALL DisplayErrorMsg( &
     'SetToStringSettings: error, illegal trimz: '// &
     TRIM(ts%trimz)//', set to '//TRIM(tosfac%trimz))
   IF (WR .LT. 0) CALL DisplayErrorMsg( &
@@ -1521,7 +1574,7 @@ SUBROUTINE WriteCard(SE, boxp, colins, dcol)
                                  //ApplyColorStyle(REPEAT(' ', c - w - 2), &
                                                    CARD_ZEBRA) &
                                  //GetCardCap('R', CARD_ZEBRA_BG, &
-                                            cardround), c, c))
+                                              cardround), c, c))
     ELSE
       CALL PutLine(unit, CardRow(' '//BoxLine(p, k, &
                                               .TRUE.)//' ', w + 2, &
@@ -1773,7 +1826,7 @@ SUBROUTINE ColoredCells(SE, boxp)
       IF (LAYROWINS .GT. 0 .AND. K .GE. LAYROWINS) k = k + 1
       ck = GetEntryKind(IntToString(boxp(laycs(j):layce(j), k)), &
                         SE%zas(1:SE%lzas))
-      IF (ck /= DISPCOLOR_CELL_PLAIN) THEN
+      IF (ck .NE. DISPCOLOR_CELL_PLAIN) THEN
         CALL AddSpan(SE%lun, k, laycs(j), layce(j), &
                      GetEntryStyle(ck))
       END IF
@@ -1791,7 +1844,7 @@ END SUBROUTINE ColoredCells
 PURE FUNCTION IsNumericEd(ed) RESULT(ans)
   CHARACTER(*), INTENT(in) :: ed
   LOGICAL :: ans
-  ans = SCAN(ed, 'AaLl') .EQ. 0 .AND. TRIM(ed) /= '()'
+  ans = SCAN(ed, 'AaLl') .EQ. 0 .AND. TRIM(ed) .NE. '()'
 END FUNCTION IsNumericEd
 
 !----------------------------------------------------------------------------

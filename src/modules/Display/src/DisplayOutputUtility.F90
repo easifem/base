@@ -12,6 +12,7 @@ MODULE DisplayOutputUtility ! DUMMY VERSION
 ! WriteString and WriteNewLine. An example is given by the commented out
 ! DisplayOutputUtility for Matlab mex files below.
 !
+IMPLICIT NONE
 INTEGER, PARAMETER :: DEFAULT_UNIT = -3
 !
 CONTAINS

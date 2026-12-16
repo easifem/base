@@ -1,20 +1,44 @@
-! Add-on module to DisplayValue_Method to display selected_real_kind(25) reals
-! (these are probably 16 bytes and possibly snglruple precision)
+! This program is a part of EASIFEM library
+! Expandable And Scalable Infrastructure for Finite Element Methods
+! htttps://www.easifem.com
 !
-! This module is obtained by copying the section SINGLE PRECSION PROCEDURES from
-! dispmodule.F90, replacing sngl with sngl, single withe snglruple (only appears
-! in comments) and cplx with cplx, adding a DECLARATIONS section, and defining
-! the constant sngl as selected_real_kind(25).
+! This program is free software: you can redistribute it and/or modify
+! it under the terms of the GNU General Public License as published by
+! the Free Software Foundation, either version 3 of the License, or
+! (at your option) any later version.
 !
-! Copyright (c) 2008, Kristj�n J�nasson, Dept. of Computer Science, University of
-! Iceland (jonasson@hi.is). This software is free. For details see the file README.
-
+! This program is distributed in the hope that it will be useful,
+! but WITHOUT ANY WARRANTY; without even the implied warranty of
+! MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+! GNU General Public License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <https: //www.gnu.org/licenses/>
+!
 MODULE DisplayReal32_Method
-USE DisplayBoxUtility
+USE DisplayBoxUtility, ONLY: BoxSettings_
+USE DisplayBoxUtility, ONLY: CopySepToBox
+USE DisplayBoxUtility, ONLY: CopyToBox
+USE DisplayBoxUtility, ONLY: DisplayErrorMsg
+USE DisplayBoxUtility, ONLY: errormsg
+USE DisplayBoxUtility, ONLY: FindRealEditDesc
+USE DisplayBoxUtility, ONLY: FinishBox
+USE DisplayBoxUtility, ONLY: GetBoxSettings
+USE DisplayBoxUtility, ONLY: JoinComplexStrings
+USE DisplayBoxUtility, ONLY: JoinStrings
+USE DisplayBoxUtility, ONLY: LastNonBlank
+USE DisplayBoxUtility, ONLY: PrepareBox
+USE DisplayBoxUtility, ONLY: ReadFormat
+USE DisplayBoxUtility, ONLY: ReplaceFormatWidth
+USE DisplayBoxUtility, ONLY: ReplaceZeroNaNInf
+USE DisplayBoxUtility, ONLY: tosset0
+USE DisplayBoxUtility, ONLY: TrimReal
 USE GlobalData, ONLY: REAL32
+IMPLICIT NONE
+PRIVATE
+
 PUBLIC DisplayValue
 PUBLIC ToString
-PRIVATE
 
 !----------------------------------------------------------------------------
 !                                                               DisplayValue
@@ -22,8 +46,8 @@ PRIVATE
 
 INTERFACE DisplayValue
   MODULE PROCEDURE obj_DisplayValue1, obj_DisplayValue2, obj_DisplayValue3, &
-    obj_DisplayValue4, obj_DisplayValue5, obj_DisplayValue6
-  MODULE PROCEDURE obj_DisplayValue7, obj_DisplayValue8, obj_DisplayValue9, &
+    obj_DisplayValue4, obj_DisplayValue5, obj_DisplayValue6, &
+    obj_DisplayValue7, obj_DisplayValue8, obj_DisplayValue9, &
     obj_DisplayValue10, obj_DisplayValue11, obj_DisplayValue12
 END INTERFACE DisplayValue
 
@@ -33,8 +57,7 @@ END INTERFACE DisplayValue
 
 INTERFACE ToString
   MODULE PROCEDURE obj_ToString1, obj_ToString2, obj_ToString3, &
-    obj_ToString4
-  MODULE PROCEDURE obj_ToString5, obj_ToString6, obj_ToString7, &
+    obj_ToString4, obj_ToString5, obj_ToString6, obj_ToString7, &
     obj_ToString8
 END INTERFACE ToString
 
@@ -145,27 +168,31 @@ END SUBROUTINE obj_DisplayValue4
 
 SUBROUTINE obj_DisplayValue6(title, x, fmt, advance, digmax, lbound, sep, &
                              style, trim, unit, zeroas)
-  CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
-  REAL(sngl), INTENT(in) :: x(:, :) ! The matrix to be written
+  CHARACTER(*), INTENT(in) :: title
+  !! The title to use for the matrix
+  REAL(sngl), INTENT(in) :: x(:, :)
+  !! The matrix to be written
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt
-  ! Editdit descriptor to use for each matrix element (e.g. 'F5.2')
-  INTEGER, INTENT(in), OPTIONAL :: unit ! Unit to display on
+  !! Editdit descriptor to use for each matrix element (e.g. 'F5.2')
+  INTEGER, INTENT(in), OPTIONAL :: unit
+  !! Unit to display on
   INTEGER, INTENT(in), OPTIONAL :: digmax
-  ! Nbr of significant digits for largest abs value in x
+  !! Nbr of significant digits for largest abs value in x
   CHARACTER(*), INTENT(in), OPTIONAL :: advance
-  ! 'No' to print next matrix to right of current, otherewise 'Yes'
+  !! 'No' to print next matrix to right of current, otherewise 'Yes'
   CHARACTER(*), INTENT(in), OPTIONAL :: sep
-  ! Separator between matrix columns (e.g. ", ")
+  !! Separator between matrix columns (e.g. ", ")
   CHARACTER(*), INTENT(in), OPTIONAL :: zeroas
-  ! Zeros are replaced with this string if it is not empty
+  !! Zeros are replaced with this string if it is not empty
   CHARACTER(*), INTENT(in), OPTIONAL :: style
-  ! Style(s): See NOTE 1 below
+  !! Style(s): See NOTE 1 below
   CHARACTER(*), INTENT(in), OPTIONAL :: trim
-  ! 'Auto' (the default) to trim if fmt absent, 'no' for no
-  !                                                ! trimming, 'yes' for trimming
-  INTEGER, INTENT(in), OPTIONAL :: LBOUND(:) ! Lower bounds of x
+  !! 'Auto' (the default) to trim if fmt absent, 'no' for no
+  !! trimming, 'yes' for trimming
+  INTEGER, INTENT(in), OPTIONAL :: LBOUND(:)
+  !! Lower bounds of x
   TYPE(BoxSettings_) :: SE
-  !
+
   CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
                       trim, unit, zeroas=zeroas, digmax=digmax)
   CALL obj_DisplayMatrix(title, x, SE)
@@ -184,7 +211,8 @@ SUBROUTINE obj_DisplayMatrix(title, x, SE)
   REAL(sngl), INTENT(in) :: x(:, :)
   TYPE(BoxSettings_), INTENT(INOUT) :: SE
   INTEGER wid(SIZE(x, 2)), nbl(SIZE(x, 2))
-  CALL obj_FindEditDesc(x, SE, wid, nbl) ! determine also SE%w
+  CALL obj_FindEditDesc(x, SE, wid, nbl)
+  ! determine also SE%w
   CALL obj_FillBox(title, x, SE, wid, nbl)
 END SUBROUTINE obj_DisplayMatrix
 
@@ -216,7 +244,7 @@ SUBROUTINE obj_FillBox(title, x, SE, wid, nbl)
   DO j = 1, n
     xj = x(:, j)
     IF (M .GT. 0) WRITE (s, SE%ed) xj
-    CALL ReplaceZeroNaNInf(s, SE%zas(1:SE%lzas), XJ .EQ. 0, xj /= xj, &
+    CALL ReplaceZeroNaNInf(s, SE%zas(1:SE%lzas), XJ .EQ. 0, xj .NE. xj, &
                            XJ .LT. -h, XJ .GT. H)
     CALL CopyToBox(s, lin1, wid(j), widp(j), nbl(j), boxp, wleft)
     IF (J .LT. N) CALL CopySepToBox(SE%sep(1:SE%lsep), m, lin1, &
@@ -334,9 +362,9 @@ SUBROUTINE obj_FindEditDesc(x, SE, wid, nbl)
     xminv = MINVAL(x, 1, mask=xfinite) ! min
     xzero = ANY(X .EQ. 0._SNGL, 1) ! true where column has some zeros
     xallz = ALL(X .EQ. 0._SNGL, 1) ! true where column has only zeros
-    xnonn = ANY(X .GT. H .OR. X .LT. -h .OR. x /= x, 1)
+    xnonn = ANY(X .GT. H .OR. X .LT. -h .OR. x .NE. x, 1)
     ! true where column has some nonnormals (inf, -inf, nan)
-    xalln = ALL(X .GT. H .OR. X .LT. -h .OR. x /= x, 1)
+    xalln = ALL(X .GT. H .OR. X .LT. -h .OR. x .NE. x, 1)
     ! true where column has only nonnormals (inf, -inf, nan)
     CALL obj_GetEditWidth(xmaxv, xminv, xzero, xallz, xnonn, xalln, &
                           SE, wid, nbl)

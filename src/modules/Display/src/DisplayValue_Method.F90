@@ -29,21 +29,48 @@
 !   sngl, dble or quad. The procedures have the same names in each module.
 
 MODULE DisplayValue_Method
-USE DisplayBoxUtility
+USE DisplayBoxUtility, ONLY: BoxList_
+USE DisplayBoxUtility, ONLY: BoxNode_
+USE DisplayBoxUtility, ONLY: CheckDisplaySettings
+USE DisplayBoxUtility, ONLY: CheckToStringSettings
+USE DisplayBoxUtility, ONLY: defset
+USE DisplayBoxUtility, ONLY: DisplaySettings_
+USE DisplayBoxUtility, ONLY: factory_settings
+USE DisplayBoxUtility, ONLY: IsItemWaiting
+USE DisplayBoxUtility, ONLY: SetNextCard
+USE DisplayBoxUtility, ONLY: SetNextCut
+USE DisplayBoxUtility, ONLY: SetNextStyle
+USE DisplayBoxUtility, ONLY: tosfac
+USE DisplayBoxUtility, ONLY: tosset0
+USE DisplayBoxUtility, ONLY: ToStringSettings_
+USE DisplayBoxUtility, ONLY: UpperString
 USE DisplayColorUtility, ONLY: DISPCOLOR_ELLIPSIS
 USE DisplayColorUtility, ONLY: DISPCOLOR_RULE
 USE DisplayColorUtility, ONLY: DISPCOLOR_TITLE
 USE DisplayColorUtility, ONLY: DisplayColorStyle_
-USE DisplayInt16_Method
-USE DisplayInt32_Method
-USE DisplayInt64_Method
-USE DisplayInt8_Method
-USE DisplayLogical_Method
-USE DisplayReal128_Method
-USE DisplayReal32_Method
-USE DisplayReal64_Method
-USE DisplayString_Method
-USE GlobalData, ONLY: I4B, LGT, REAL32, REAL64
+USE DisplayInt16_Method, ONLY: DisplayValue
+USE DisplayInt16_Method, ONLY: ToString
+USE DisplayInt32_Method, ONLY: DisplayValue
+USE DisplayInt32_Method, ONLY: ToString
+USE DisplayInt64_Method, ONLY: DisplayValue
+USE DisplayInt64_Method, ONLY: ToString
+USE DisplayInt8_Method, ONLY: DisplayValue
+USE DisplayInt8_Method, ONLY: ToString
+USE DisplayLogical_Method, ONLY: DisplayValue
+USE DisplayLogical_Method, ONLY: ToString
+#ifdef USE_Real128
+USE DisplayReal128_Method, ONLY: DisplayValue
+USE DisplayReal128_Method, ONLY: ToString
+#endif
+USE DisplayReal32_Method, ONLY: DisplayValue
+USE DisplayReal32_Method, ONLY: ToString
+USE DisplayReal64_Method, ONLY: DisplayValue
+USE DisplayReal64_Method, ONLY: ToString
+USE DisplayString_Method, ONLY: DisplayValue
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: REAL32
+USE GlobalData, ONLY: REAL64
 IMPLICIT NONE
 PRIVATE
 PUBLIC DisplayValue

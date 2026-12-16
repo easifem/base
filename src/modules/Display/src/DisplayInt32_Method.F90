@@ -11,7 +11,19 @@ MODULE DisplayInt32_Method
 ! Iceland (jonasson@hi.is). This software is free. For details see the file README.
 
 ! ******************************** DECLARATIONS ********************************************
-USE DisplayBoxUtility
+USE DisplayBoxUtility, ONLY: BoxSettings_
+USE DisplayBoxUtility, ONLY: CopySepToBox
+USE DisplayBoxUtility, ONLY: CopyToBox
+USE DisplayBoxUtility, ONLY: errormsg
+USE DisplayBoxUtility, ONLY: FinishBox
+USE DisplayBoxUtility, ONLY: GetBoxSettings
+USE DisplayBoxUtility, ONLY: JoinStrings
+USE DisplayBoxUtility, ONLY: LastNonBlank
+USE DisplayBoxUtility, ONLY: PrepareBox
+USE DisplayBoxUtility, ONLY: ReadFormat
+USE DisplayBoxUtility, ONLY: ReplaceFormatWidth
+USE DisplayBoxUtility, ONLY: ReplaceZeroNaNInf
+USE DisplayBoxUtility, ONLY: tosset0
 USE GlobalData, ONLY: INT32
 IMPLICIT NONE
 PRIVATE

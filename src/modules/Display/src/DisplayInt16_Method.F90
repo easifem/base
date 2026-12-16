@@ -1,17 +1,34 @@
+! This program is a part of EASIFEM library
+! Expandable And Scalable Infrastructure for Finite Element Methods
+! htttps://www.easifem.com
+!
+! This program is free software: you can redistribute it and/or modify
+! it under the terms of the GNU General Public License as published by
+! the Free Software Foundation, either version 3 of the License, or
+! (at your option) any later version.
+!
+! This program is distributed in the hope that it will be useful,
+! but WITHOUT ANY WARRANTY; without even the implied warranty of
+! MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+! GNU General Public License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <https: //www.gnu.org/licenses/>
+!
 MODULE DisplayInt16_Method
-
-! Add-on module to DisplayValue_Method to display 2-byte integers
-! (assuming that these are obtained with selected_int_kind(4))
-!
-! This module is obtained by copying the section DEFAULT INTEGER PROCEDURES from
-! from dispmodule.F90, replacing dint with byt2 and default integer' with 2-byte
-! integer (only appears in comments), and adding the DECLARATIONS section below.
-!
-! Copyright (c) 2008, Kristj�n J�nasson, Dept. of Computer Science, University of
-! Iceland (jonasson@hi.is). This software is free. For details see the file README.
-
-! ******************************** DECLARATIONS ********************************************
-USE DisplayBoxUtility
+USE DisplayBoxUtility, ONLY: BoxSettings_
+USE DisplayBoxUtility, ONLY: CopySepToBox
+USE DisplayBoxUtility, ONLY: CopyToBox
+USE DisplayBoxUtility, ONLY: errormsg
+USE DisplayBoxUtility, ONLY: FinishBox
+USE DisplayBoxUtility, ONLY: GetBoxSettings
+USE DisplayBoxUtility, ONLY: JoinStrings
+USE DisplayBoxUtility, ONLY: LastNonBlank
+USE DisplayBoxUtility, ONLY: PrepareBox
+USE DisplayBoxUtility, ONLY: ReadFormat
+USE DisplayBoxUtility, ONLY: ReplaceFormatWidth
+USE DisplayBoxUtility, ONLY: ReplaceZeroNaNInf
+USE DisplayBoxUtility, ONLY: tosset0
 USE GlobalData, ONLY: INT16
 IMPLICIT NONE
 PRIVATE
@@ -34,8 +51,6 @@ INTEGER, PARAMETER :: byt2 = INT16
 
 CONTAINS
 
-! ******************************** 2-BYTE INTEGER PROCEDURES *******************************
-
 !----------------------------------------------------------------------------
 !                                                          obj_DisplayValue1
 !----------------------------------------------------------------------------
@@ -44,9 +59,9 @@ CONTAINS
 ! It calls `obj_DisplayValue2` with the style `"left"`.
 
 SUBROUTINE obj_DisplayValue1(x, fmt, advance, sep, trim, unit, zeroas)
-  CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, trim, zeroas
-  INTEGER(byt2), INTENT(in) :: x
-  INTEGER, INTENT(in), OPTIONAL :: unit
+  CHARACTER(*), INTENT(IN), OPTIONAL :: fmt, advance, sep, trim, zeroas
+  INTEGER(byt2), INTENT(IN) :: x
+  INTEGER, INTENT(IN), OPTIONAL :: unit
   CALL obj_DisplayValue2('', x, fmt, advance, sep, 'left', trim, &
                          unit, zeroas)
 END SUBROUTINE obj_DisplayValue1
@@ -226,20 +241,25 @@ SUBROUTINE obj_FindEditDesc(x, SE, wid, nbl)
   INTEGER(byt2), INTENT(in) :: x(:, :)
   TYPE(BoxSettings_), INTENT(INOUT) :: SE
   INTEGER, INTENT(out) :: wid(SIZE(x, 2)), nbl(SIZE(x, 2))
-  !
-  INTEGER(byt2) xmaxv(SIZE(x, 2)), xminv(SIZE(x, 2)), xp, xm
-  LOGICAL xzero(SIZE(x, 2)), xallz(SIZE(x, 2))
-  CHARACTER(22) s
-  INTEGER ww
-  !
+
+  !! Internal variables
+  INTEGER(byt2) :: xmaxv(SIZE(x, 2)), xminv(SIZE(x, 2)), xp, xm
+  LOGICAL :: xzero(SIZE(x, 2)), xallz(SIZE(x, 2))
+  CHARACTER(22) :: s
+  INTEGER :: ww
+
   IF (SE%W .EQ. 0) THEN
     xp = MAXVAL(x)
     xm = MINVAL(x)
-    WRITE (s, '(SS,I0)') xp; ww = LEN_TRIM(s)
-    WRITE (s, '(SS,I0)') xm; ww = MAX(ww, LEN_TRIM(s))
+    WRITE (s, '(SS,I0)') xp
+    ww = LEN_TRIM(s)
+    WRITE (s, '(SS,I0)') xm
+    ww = MAX(ww, LEN_TRIM(s))
     SE%w = MAX(SE%lzas, ww)
     CALL ReplaceFormatWidth(SE%ed, ww)
-  ELSEIF (SE%W .LT. 0) THEN ! obtain max-width of x
+
+  ELSEIF (SE%W .LT. 0) THEN
+    ! obtain max-width of x
     IF (SIZE(x) .EQ. 0) THEN
       SE%ed = '()'
       SE%w = 0
