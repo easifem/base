@@ -74,8 +74,8 @@ CHARACTER(:), ALLOCATABLE :: todomsg
 ! See also: [[ok]], [[testline]]
 
 INTERFACE todo
-  MODULE PROCEDURE todo_i, todo_s, todo_s_i, todo
-END INTERFACE
+  MODULE PROCEDURE obj_Todo1, obj_Todo2, obj_Todo3, obj_Todo4
+END INTERFACE todo
 
 CONTAINS
 
@@ -164,21 +164,21 @@ SUBROUTINE testline(ok, msg, idmsg, gotmsg, expectedmsg)
   !! diagnostic lines of a failed test. Each one can be empty.
 
   tests = tests + 1
-  IF (.NOT. ok) CALL out("not ")
+  IF (.NOT. ok) CALL WriteText("not ")
   WRITE (test_unit, '("ok ",I0)', advance="NO") tests
 
-  IF (msg /= "" .OR. todos > 0) CALL out(" - ")
+  IF (msg /= "" .OR. todos > 0) CALL WriteText(" - ")
 
-  IF (msg /= "") CALL out(TRIM(msg))
+  IF (msg /= "") CALL WriteText(TRIM(msg))
 
   IF (todos > 0) THEN
     todos = todos - 1
-    IF (msg /= "") CALL out(" ")
-    CALL out("# TODO")
+    IF (msg /= "") CALL WriteText(" ")
+    CALL WriteText("# TODO")
     IF (ALLOCATED(todomsg)) THEN
       IF (todomsg .NE. "") THEN
-        CALL out(": ")
-        CALL out(TRIM(todomsg))
+        CALL WriteText(": ")
+        CALL WriteText(TRIM(todomsg))
       END IF
     END IF
   END IF
@@ -193,10 +193,10 @@ SUBROUTINE testline(ok, msg, idmsg, gotmsg, expectedmsg)
     IF (expectedmsg /= "") CALL diago("   "//expectedmsg)
   END IF
 CONTAINS
-  SUBROUTINE out(str)
+  SUBROUTINE WriteText(str)
     CHARACTER(*), INTENT(in) :: str
     WRITE (test_unit, '(A)', advance="NO") str
-  END
+  END SUBROUTINE WriteText
 END SUBROUTINE testline
 
 !----------------------------------------------------------------------------
@@ -276,45 +276,45 @@ SUBROUTINE fail(msg)
 END SUBROUTINE fail
 
 !----------------------------------------------------------------------------
-!
+!                                                                  obj_Todo4
 !----------------------------------------------------------------------------
 
-SUBROUTINE todo_s_i(msg, howmany)
+SUBROUTINE obj_Todo4(msg, howmany)
   CHARACTER(*), INTENT(in) :: msg
   !! reason shown after `# TODO`
   INTEGER, INTENT(in) :: howmany
   !! number of tests to mark
   todomsg = msg
   todos = howmany
-END SUBROUTINE todo_s_i
+END SUBROUTINE obj_Todo4
 
 !----------------------------------------------------------------------------
-!
+!                                                                  obj_Todo1
 !----------------------------------------------------------------------------
 
-SUBROUTINE todo
-  CALL todo_s_i("", 1)
-END SUBROUTINE todo
+SUBROUTINE obj_Todo1()
+  CALL obj_Todo4("", 1)
+END SUBROUTINE obj_Todo1
 
 !----------------------------------------------------------------------------
-!
+!                                                                  obj_Todo2
 !----------------------------------------------------------------------------
 
-SUBROUTINE todo_s(msg)
+SUBROUTINE obj_Todo2(msg)
   CHARACTER(*), INTENT(in) :: msg
   !! reason shown after `# TODO`
-  CALL todo_s_i(msg, 1)
-END SUBROUTINE todo_s
+  CALL obj_Todo4(msg, 1)
+END SUBROUTINE obj_Todo2
 
 !----------------------------------------------------------------------------
-!
+!                                                                  obj_Todo3
 !----------------------------------------------------------------------------
 
-SUBROUTINE todo_i(howmany)
+SUBROUTINE obj_Todo3(howmany)
   INTEGER, INTENT(in) :: howmany
   !! number of tests to mark
-  CALL todo_s_i("", howmany)
-END SUBROUTINE todo_i
+  CALL obj_Todo4("", howmany)
+END SUBROUTINE obj_Todo3
 
 !----------------------------------------------------------------------------
 !

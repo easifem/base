@@ -22,7 +22,6 @@
 MODULE Test_Method
 USE Test_Base
 USE Test_Planning
-USE is_i
-USE is_r
+USE Test_Is
 USE Test_More
 END MODULE Test_Method

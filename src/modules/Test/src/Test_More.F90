@@ -18,10 +18,9 @@
 !
 
 MODULE Test_More
-USE test_base, ONLY: testline, tests, test_unit
-USE test_planning, ONLY: bail_out ! for negative skips
-USE is_i, ONLY: is
-USE is_r, ONLY: isabs, isrel, isnear
+USE Test_Base, ONLY: testline, tests, test_unit
+USE Test_Planning, ONLY: bail_out ! for negative skips
+USE Test_Is, ONLY: is
 IMPLICIT NONE
 
 PRIVATE
@@ -59,8 +58,8 @@ PUBLIC :: is, skip
 ! See also: [[skip_all]]
 
 INTERFACE skip
-  MODULE PROCEDURE skip_i, skip_s, skip_s_i, skip
-END INTERFACE
+  MODULE PROCEDURE obj_Skip1, obj_Skip2, obj_Skip3, obj_Skip4
+END INTERFACE skip
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-25
@@ -84,16 +83,16 @@ END INTERFACE
 ! See also: [[isabs]], [[isrel]], [[isnear]]
 
 INTERFACE is
-  MODULE PROCEDURE is_s, is_l
-END INTERFACE
+  MODULE PROCEDURE obj_Is5, obj_Is6
+END INTERFACE is
 
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                                       Skip
+!                                                                  obj_Skip4
 !----------------------------------------------------------------------------
 
-SUBROUTINE skip_s_i(msg, howmany)
+SUBROUTINE obj_Skip4(msg, howmany)
   CHARACTER(*), INTENT(in) :: msg
   !! reason for skipping, can be empty
   INTEGER, INTENT(in) :: howmany
@@ -115,45 +114,46 @@ SUBROUTINE skip_s_i(msg, howmany)
     tests = tests + 1
     WRITE (test_unit, '("ok ",I0," ",A)') tests, TRIM(skipmsg)
   END DO
-END SUBROUTINE skip_s_i
+END SUBROUTINE obj_Skip4
 
 !----------------------------------------------------------------------------
-!                                                                       Skip
+!                                                                  obj_Skip1
 !----------------------------------------------------------------------------
 
-SUBROUTINE skip
-  CALL skip_s_i("", 1)
-END SUBROUTINE skip
+SUBROUTINE obj_Skip1()
+  CALL obj_Skip4("", 1)
+END SUBROUTINE obj_Skip1
 
 !----------------------------------------------------------------------------
-!                                                                       Skip
+!                                                                  obj_Skip2
 !----------------------------------------------------------------------------
 
-SUBROUTINE skip_s(msg)
+SUBROUTINE obj_Skip2(msg)
   CHARACTER(*), INTENT(in) :: msg
   !! reason for skipping
-  CALL skip_s_i(msg, 1)
-END SUBROUTINE skip_s
+  CALL obj_Skip4(msg, 1)
+END SUBROUTINE obj_Skip2
 
 !----------------------------------------------------------------------------
-!                                                                       Skip
+!                                                                  obj_Skip3
 !----------------------------------------------------------------------------
 
-SUBROUTINE skip_i(howmany)
+SUBROUTINE obj_Skip3(howmany)
   INTEGER, INTENT(in) :: howmany
   !! number of tests to skip, must be positive
-  CALL skip_s_i("", howmany)
-END SUBROUTINE skip_i
+  CALL obj_Skip4("", howmany)
+END SUBROUTINE obj_Skip3
 
 !----------------------------------------------------------------------------
-!                                                                         Is
+!                                                                    obj_Is5
 !----------------------------------------------------------------------------
 
-! Duplicates of is_i routines in file is_i.inc and ditto is_r
+! Duplicates of the routines in include/Test_IsInteger.F90 and
+! include/Test_IsReal.F90
 ! They are not factored any further, because it is easier
 ! to see all the output together rather than in separate routines
 
-SUBROUTINE is_s(got, expected, msg)
+SUBROUTINE obj_Is5(got, expected, msg)
   CHARACTER(*), INTENT(in) :: got
   !! value produced by the code under test
   CHARACTER(*), INTENT(in) :: expected
@@ -179,13 +179,13 @@ SUBROUTINE is_s(got, expected, msg)
 
   good = got == expected
   CALL testline(good, testmsg, idmsg, gotmsg, expectedmsg)
-END SUBROUTINE is_s
+END SUBROUTINE obj_Is5
 
 !----------------------------------------------------------------------------
-!                                                                         Is
+!                                                                    obj_Is6
 !----------------------------------------------------------------------------
 
-SUBROUTINE is_l(got, expected, msg)
+SUBROUTINE obj_Is6(got, expected, msg)
   LOGICAL, INTENT(in) :: got, expected
   !! `got` is the value produced by the code under test.
   !! `expected` is the value the test expects.
@@ -209,7 +209,7 @@ SUBROUTINE is_l(got, expected, msg)
 
   good = got .EQV. expected
   CALL testline(good, testmsg, idmsg, gotmsg, expectedmsg)
-END SUBROUTINE is_l
+END SUBROUTINE obj_Is6
 
 !----------------------------------------------------------------------------
 !

@@ -18,7 +18,7 @@
 !
 
 MODULE Test_Planning
-USE test_base, ONLY: test_unit, tests
+USE Test_Base, ONLY: test_unit, tests
 IMPLICIT NONE
 
 PRIVATE
