@@ -44,37 +44,53 @@ PUBLIC :: MdEncode
 ! date: 2021-03-04
 ! summary: Display the content of ElemShapeData_
 !
-! Writes the content of `obj` to the unit `unitNo`.
-! The default unit is the standard output.
+! Writes the sizes of `obj`, then one block per integration point.
 !
-! The output holds these items in order.
+! 1. The title has `msg`, `nsd`, `xidim` and the number of nodes and
+!    integration points.
+! 2. A line lists the arrays that are not allocated, if any.
+! 3. Each block starts with the values at the point: the coordinates `x`,
+!    `ws`, `js`, `thickness`, `normal` and `jacobian`.
+! 4. A table follows with one row per node. Its columns are `N`, `dNdXi`,
+!    `dNdXt` and `NLaplacian`. The last row has the sum over all nodes.
 !
-! 1. The message `msg`.
-! 2. The sizes `nsd`, `xidim`, `nns` and `nips`.
-! 3. The arrays `N`, `dNdXi`, `dNdXt`, `NLaplacian`, `jacobian`, `js`,
-!    `ws`, `thickness`, `coord` and `normal`.
+! If `obj` is an `STElemShapeData_`, the time data `jt`, `wt`, `T` and
+! `dTdTheta` come before the first block. Each block then ends with a
+! table of `dNTdt` and `dNTdXt`.
 !
-! For an array that is not allocated, it writes `NOT ALLOCATED`.
+! On a terminal with colors, the tables are cards, as in
+! [[Display_Method:Display]]. Files and pipes get plain text.
 !
-! If `obj` is an `STElemShapeData_`, the output ends with the time
-! data `jt`, `wt`, `nnt`, `T`, `dTdTheta`, `dNTdt` and `dNTdXt`.
+! @note
+! On `stdout` and `stderr`, it shows the first and the last integration
+! point. A table with more than 8 nodes shows its first 4 and last 4
+! nodes. Set `full` to `.TRUE.` to show everything.
+! Any other unit gets everything.
+! @endnote
+!
+! Changes:
+!   - 2026-12-17: one block per integration point, argument `full`
 !
 ! Examples
 !
 ! - [test 1](|base|ElemshapeData/examples/Display_test_1.F90)
 ! - [test 3](|base|ElemshapeData/examples/Display_test_3.F90)
-! `NLaplacian` and `nnt`
+!   arrays that are not allocated, and the number of time nodes
+! - [test 4](|base|ElemshapeData/examples/Display_test_4.F90)
+!   plain text, cards and hidden points
 !
 ! See also: [[elemsd_display_2]]
 
 INTERFACE Display
-  MODULE SUBROUTINE elemsd_display_1(obj, msg, unitNo)
+  MODULE SUBROUTINE elemsd_display_1(obj, msg, unitNo, full)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     CHARACTER(*), INTENT(IN) :: msg
-    !! message written first
+    !! title
     INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
-    !! output unit; default is the standard output
+    !! output unit; default is the unit of the current display profile
+    LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
+    !! if `.TRUE.`, shows every point and node; default is `.FALSE.`
   END SUBROUTINE elemsd_display_1
 END INTERFACE Display
 
@@ -125,7 +141,10 @@ END INTERFACE MdEncode
 ! Displays every element of `obj`, one time point after the other.
 ! It writes each element like [[elemsd_display_1]] does, including
 ! the time data.
-! The message of element `ii` is `msg` followed by `(ii): `.
+! The title of element `ii` is `msg` followed by `(ii): `.
+!
+! Changes:
+!   - 2026-12-17: argument `full`
 !
 ! Examples
 !
@@ -134,13 +153,15 @@ END INTERFACE MdEncode
 ! See also: [[elemsd_display_1]]
 
 INTERFACE Display
-  MODULE SUBROUTINE elemsd_display_2(obj, msg, unitNo)
+  MODULE SUBROUTINE elemsd_display_2(obj, msg, unitNo, full)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     CHARACTER(*), INTENT(IN) :: msg
-    !! message written first
+    !! title
     INTEGER(I4B), INTENT(IN), OPTIONAL :: unitNo
-    !! output unit; default is the standard output
+    !! output unit; default is the unit of the current display profile
+    LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
+    !! if `.TRUE.`, shows every point and node; default is `.FALSE.`
   END SUBROUTINE elemsd_display_2
 END INTERFACE Display
 
