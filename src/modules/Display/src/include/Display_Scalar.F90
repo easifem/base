@@ -17,6 +17,6 @@
 
 ! Define internal variables
 INTEGER(I4B) :: I
-CALL setDefaultSettings
+CALL SetDefaultSettings
 I = GetDisplayUnit(unitNo)
 CALL DisplayValue(title=msg, x=val, unit=I, style='left', advance=advance)

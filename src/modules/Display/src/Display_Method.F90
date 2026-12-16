@@ -26,7 +26,7 @@
 ! `DotLine` and `EqualLine`, and `TIMESTAMP`.
 !
 ! The output style comes from a display profile. The default profile is
-! `DisplayProfileTerminal`. Use `setDisplayProfile` to change it.
+! `DisplayProfileTerminal`. Use `SetDisplayProfile` to change it.
 
 MODULE Display_Method
 USE DisplayCardUtility, ONLY: CARD_CHIP_BAD
@@ -68,23 +68,23 @@ INTEGER(I4B), PARAMETER :: minRow = 4, minCol = 4
 ! Name of the type and kind of a value, used in the titles of
 ! shortened vectors and matrices
 INTERFACE TypeLabel
-  MODULE PROCEDURE TypeLabel_Real64, TypeLabel_Real32, &
-    TypeLabel_Cmplx64, TypeLabel_Cmplx32, TypeLabel_Int64, &
-    TypeLabel_Int32, TypeLabel_Int16, TypeLabel_Int8, &
-    TypeLabel_Logical, TypeLabel_Str
+  MODULE PROCEDURE obj_TypeLabel1, obj_TypeLabel2, &
+    obj_TypeLabel3, obj_TypeLabel4, obj_TypeLabel5, &
+    obj_TypeLabel6, obj_TypeLabel7, obj_TypeLabel8, &
+    obj_TypeLabel9, obj_TypeLabel10
 END INTERFACE TypeLabel
 
 ! Chips with a summary of the entries of a vector, for a card
 INTERFACE CardStats
-  MODULE PROCEDURE CardStats_Real64, CardStats_Real32, &
-    CardStats_Cmplx64, CardStats_Cmplx32, CardStats_Int64, &
-    CardStats_Int32, CardStats_Int16, CardStats_Int8, &
-    CardStats_Logical, CardStats_Str
+  MODULE PROCEDURE obj_CardStats1, obj_CardStats2, &
+    obj_CardStats3, obj_CardStats4, obj_CardStats5, &
+    obj_CardStats6, obj_CardStats7, obj_CardStats8, &
+    obj_CardStats9, obj_CardStats10
 END INTERFACE CardStats
 PUBLIC :: Display, BlankLines, DashLine
 PUBLIC :: DotLine, EqualLine
 PUBLIC :: TIMESTAMP
-PUBLIC :: setDisplayProfile
+PUBLIC :: SetDisplayProfile
 PUBLIC :: ToString, DisplayValue  !! from DisplayValue_Method
 
 INTEGER(I4B), PARAMETER :: lineLen = 80
@@ -114,10 +114,10 @@ CHARACTER(*), PARAMETER :: dash = REPEAT("-", lineLen)
 !   unless the environment variable `EASIFEM_DISPLAY_ROUND` is set.
 !
 ! Set the environment variable `NO_COLOR` to switch colors off.
-! Use the argument `zeroas` of `setDisplayProfile` to show zeros
+! Use the argument `zeroas` of `SetDisplayProfile` to show zeros
 ! as another string.
 !
-! Pass it to `setDisplayProfile` to return to these settings.
+! Pass it to `SetDisplayProfile` to return to these settings.
 !
 ! Examples
 !
@@ -152,7 +152,7 @@ TYPE(DisplaySettings_), PUBLIC, PARAMETER :: &
 !   - 2026-12-13: color setting `"NEVER"` added
 !   - 2026-12-13: layout setting `"PLAIN"` added
 !
-! Pass it to `setDisplayProfile` to use these settings.
+! Pass it to `SetDisplayProfile` to use these settings.
 !
 ! Examples
 !
@@ -203,11 +203,11 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 ! Every specific procedure takes `msg`, the text written before the
 ! value. The optional argument `unitNo` selects the output unit. The
 ! default is the unit of the current display profile, which is
-! `stdout` unless `setDisplayProfile` changed it.
+! `stdout` unless `SetDisplayProfile` changed it.
 !
 ! The output style comes from the current display profile. The first
 ! call loads [[Display_Method:DisplayProfileTerminal]]. Call
-! `setDisplayProfile` to use another profile.
+! `SetDisplayProfile` to use another profile.
 !
 ! With OpenMP, each thread has its own settings and its own output
 ! buffers, so `Display` can be called inside a parallel region. In each
@@ -228,7 +228,7 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 !
 ! With colors on, negative entries are red and zeros are grey.
 ! NaN and Inf are white on red. Titles and dots have their own colors.
-! See [[Display_Method:setDisplayProfile]].
+! See [[Display_Method:SetDisplayProfile]].
 !
 ! On `stdout` or `stderr` with colors on, a vector or a matrix is a
 ! card, if the layout of the profile is `"CARD"` (the default):
@@ -247,7 +247,7 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 ! The card uses Unicode box drawing characters and the 256-color
 ! palette. With the shape `"ROUND"`, the pill, chips and bands have
 ! round ends; they need a Nerd Font. See
-! [[Display_Method:setDisplayProfile]].
+! [[Display_Method:SetDisplayProfile]].
 !
 ! Changes:
 !   - 2026-12-13: shortened matrices in one aligned block; colors
@@ -280,76 +280,76 @@ LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 ! - [test 15](|base|Display/examples/Display_test_15.F90)
 !   side by side vectors keep their titles on a terminal
 !
-! See also: [[Display_Str]], [[Display_Real64]],
-! [[Display_Vector_Real64]], [[Display_Mat2_Real64]]
+! See also: [[Display_Method:obj_Display1]], [[Display_Method:obj_Display3]],
+! [[Display_Method:obj_Display14]], [[Display_Method:obj_Display22]]
 
 INTERFACE Display
   MODULE PROCEDURE &
-    Display_Str, &
-    Display_Str2, &
-    Display_Real64, &
-    Display_Real32, &
-    Display_Cmplx64, &
-    Display_Cmplx32, &
-    Display_Int8, &
-    Display_Int16, &
-    Display_Int32, &
-    Display_Int64, &
-    Display_Logical, &
-    Display_Vector_Logical, &
-    Display_Vector_Str, &
-    Display_Vector_Real64, &
-    Display_Vector_Real32, &
-    Display_Vector_Cmplx64, &
-    Display_Vector_Cmplx32, &
-    Display_Vector_Int8, &
-    Display_Vector_Int16, &
-    Display_Vector_Int32, &
-    Display_Vector_Int64, &
-    Display_Mat2_Real64, &
-    Display_Mat2_Real32, &
-    Display_Mat2_Cmplx64, &
-    Display_Mat2_Cmplx32, &
-    Display_Mat2_Int64, &
-    Display_Mat2_Int32, &
-    Display_Mat2_Int16, &
-    Display_Mat2_Int8, &
-    Display_Mat2_Bool, &
-    Display_Mat3_Real64, &
-    Display_Mat3_Real32, &
-    Display_Mat3_Cmplx64, &
-    Display_Mat3_Cmplx32, &
-    Display_Mat3_Int64, &
-    Display_Mat3_Int32, &
-    Display_Mat3_Int16, &
-    Display_Mat3_Int8, &
-    Display_Mat3_Bool, &
-    Display_Mat4_Real64, &
-    Display_Mat4_Real32, &
-    Display_Mat4_Cmplx64, &
-    Display_Mat4_Cmplx32, &
-    Display_Mat4_Int64, &
-    Display_Mat4_Int32, &
-    Display_Mat4_Int16, &
-    Display_Mat4_Int8, &
-    Display_Mat4_Bool
+    obj_Display1, &
+    obj_Display2, &
+    obj_Display3, &
+    obj_Display4, &
+    obj_Display5, &
+    obj_Display6, &
+    obj_Display7, &
+    obj_Display8, &
+    obj_Display9, &
+    obj_Display10, &
+    obj_Display11, &
+    obj_Display12, &
+    obj_Display13, &
+    obj_Display14, &
+    obj_Display15, &
+    obj_Display16, &
+    obj_Display17, &
+    obj_Display18, &
+    obj_Display19, &
+    obj_Display20, &
+    obj_Display21, &
+    obj_Display22, &
+    obj_Display23, &
+    obj_Display24, &
+    obj_Display25, &
+    obj_Display26, &
+    obj_Display27, &
+    obj_Display28, &
+    obj_Display29, &
+    obj_Display30, &
+    obj_Display31, &
+    obj_Display32, &
+    obj_Display33, &
+    obj_Display34, &
+    obj_Display35, &
+    obj_Display36, &
+    obj_Display37, &
+    obj_Display38, &
+    obj_Display39, &
+    obj_Display40, &
+    obj_Display41, &
+    obj_Display42, &
+    obj_Display43, &
+    obj_Display44, &
+    obj_Display45, &
+    obj_Display46, &
+    obj_Display47, &
+    obj_Display48
 END INTERFACE
 
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                         setDefaultSettings
+!                                                         SetDefaultSettings
 !----------------------------------------------------------------------------
 
 ! Loads `DisplayProfileTerminal` the first time it is called.
 ! Later calls do nothing. Every `Display` routine calls it first.
-! It does nothing after a call of `setDisplayProfile`.
+! It does nothing after a call of `SetDisplayProfile`.
 
-SUBROUTINE setDefaultSettings
+SUBROUTINE SetDefaultSettings
   IF (defaultSettingSet) RETURN
   CALL SetDisplaySettings(DisplayProfileTerminal)
   defaultSettingSet = .TRUE.
-END SUBROUTINE setDefaultSettings
+END SUBROUTINE SetDefaultSettings
 
 !----------------------------------------------------------------------------
 !                                                             GetDisplayUnit
@@ -401,7 +401,7 @@ FUNCTION GetDisplayOrient(orient) RESULT(ans)
 END FUNCTION GetDisplayOrient
 
 !----------------------------------------------------------------------------
-!                                                          setDisplayProfile
+!                                                          SetDisplayProfile
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -469,7 +469,7 @@ END FUNCTION GetDisplayOrient
 !
 ! See also: [[Display]]
 
-SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
+SUBROUTINE SetDisplayProfile(DispProfile, advance, digmax, &
   & matsep, orient, sep, style, unit, zeroas, color, layout, shape)
   TYPE(DisplaySettings_), INTENT(IN) :: DispProfile
   !! display settings to load first,
@@ -510,7 +510,7 @@ SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
     & orient = orient, sep = sep, style = style, unit = unit, zeroas = zeroas, &
     & color = color, layout = layout, shape = shape)
   defaultSettingSet = .TRUE.
-END SUBROUTINE setDisplayProfile
+END SUBROUTINE SetDisplayProfile
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -535,9 +535,9 @@ END SUBROUTINE setDisplayProfile
 !
 ! - [test 1](|base|Display/examples/Display_test_1.F90)
 !
-! See also: [[Display_Str2]]
+! See also: [[Display_Method:obj_Display2]]
 
-SUBROUTINE Display_Str(msg, unitno, advance)
+SUBROUTINE obj_Display1(msg, unitno, advance)
   ! Dummy arguments
   CHARACTER(*), INTENT(IN) :: msg
   !! string to display
@@ -556,7 +556,7 @@ SUBROUTINE Display_Str(msg, unitno, advance)
   ELSE
     CALL DisplayText(msg=msg, unitNo=unitno, advance="NO")
   END IF
-END SUBROUTINE Display_Str
+END SUBROUTINE obj_Display1
 
 !----------------------------------------------------------------------------
 !                                                                DisplayText
@@ -575,7 +575,7 @@ SUBROUTINE DisplayText(msg, unitNo, advance)
   !! `"YES"`, `"NO"` or `"DOUBLE"` in any case
   INTEGER(I4B) :: i
 
-  CALL setDefaultSettings
+  CALL SetDefaultSettings
   i = GetDisplayUnit(unitNo)
 
   CALL DisplayValue(title="", x=msg, FMT='a', unit=i, style="left", &
@@ -601,9 +601,9 @@ END SUBROUTINE DisplayText
 ! - [test 1](|base|Display/examples/Display_test_1.F90)
 ! - [test 8](|base|Display/examples/Display_test_8.F90)
 !
-! See also: [[Display_Str]]
+! See also: [[Display_Method:obj_Display1]]
 
-SUBROUTINE Display_Str2(val, msg, unitno, advance)
+SUBROUTINE obj_Display2(val, msg, unitno, advance)
   CHARACTER(*), INTENT(IN) :: val
   !! string written after `msg`
   CHARACTER(*), INTENT(IN) :: msg
@@ -614,7 +614,7 @@ SUBROUTINE Display_Str2(val, msg, unitno, advance)
   !! if `.FALSE.`, the next output stays on the same line;
   !! default is the current setting
   CALL Display(msg=msg//TRIM(val), unitNo=unitNo, advance=advance)
-END SUBROUTINE Display_Str2
+END SUBROUTINE obj_Display2
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -631,9 +631,9 @@ END SUBROUTINE Display_Str2
 !
 ! - [test 2](|base|Display/examples/Display_test_2.F90)
 !
-! See also: [[Display_Real32]]
+! See also: [[Display_Method:obj_Display4]]
 
-SUBROUTINE Display_Real64(val, msg, unitNo, advance)
+SUBROUTINE obj_Display3(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   REAL(REAL64), INTENT(IN) :: val
   !! double precision real number to display
@@ -645,7 +645,7 @@ SUBROUTINE Display_Real64(val, msg, unitNo, advance)
   !! `"YES"` ends the line after the value, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
-END SUBROUTINE Display_Real64
+END SUBROUTINE obj_Display3
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -658,9 +658,9 @@ END SUBROUTINE Display_Real64
 ! This routine is a specific procedure of the generic [[Display]].
 ! It writes `msg`, then the value `val`, on the same line.
 !
-! See also: [[Display_Real64]]
+! See also: [[Display_Method:obj_Display3]]
 
-SUBROUTINE Display_Real32(val, msg, unitNo, advance)
+SUBROUTINE obj_Display4(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   REAL(REAL32), INTENT(IN) :: val
   !! single precision real number to display
@@ -672,7 +672,7 @@ SUBROUTINE Display_Real32(val, msg, unitNo, advance)
   !! `"YES"` ends the line after the value, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
-END SUBROUTINE Display_Real32
+END SUBROUTINE obj_Display4
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -689,9 +689,9 @@ END SUBROUTINE Display_Real32
 !
 ! - [test 2](|base|Display/examples/Display_test_2.F90)
 !
-! See also: [[Display_Cmplx32]]
+! See also: [[Display_Method:obj_Display6]]
 
-SUBROUTINE Display_Cmplx64(val, msg, unitNo, advance)
+SUBROUTINE obj_Display5(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   COMPLEX(DPC), INTENT(IN) :: val
   !! double precision complex number to display
@@ -703,7 +703,7 @@ SUBROUTINE Display_Cmplx64(val, msg, unitNo, advance)
   !! `"YES"` ends the line after the value, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
-END SUBROUTINE Display_Cmplx64
+END SUBROUTINE obj_Display5
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -716,9 +716,9 @@ END SUBROUTINE Display_Cmplx64
 ! This routine is a specific procedure of the generic [[Display]].
 ! It writes `msg`, then the value `val`, on the same line.
 !
-! See also: [[Display_Cmplx64]]
+! See also: [[Display_Method:obj_Display5]]
 
-SUBROUTINE Display_Cmplx32(val, msg, unitNo, advance)
+SUBROUTINE obj_Display6(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   COMPLEX(SPC), INTENT(IN) :: val
   !! single precision complex number to display
@@ -730,7 +730,7 @@ SUBROUTINE Display_Cmplx32(val, msg, unitNo, advance)
   !! `"YES"` ends the line after the value, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
-END SUBROUTINE Display_Cmplx32
+END SUBROUTINE obj_Display6
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -743,9 +743,9 @@ END SUBROUTINE Display_Cmplx32
 ! This routine is a specific procedure of the generic [[Display]].
 ! It writes `msg`, then the value `val`, on the same line.
 !
-! See also: [[Display_Real64]]
+! See also: [[Display_Method:obj_Display3]]
 
-SUBROUTINE Display_Int64(val, msg, unitNo, advance)
+SUBROUTINE obj_Display10(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   INTEGER(INT64), INTENT(IN) :: val
   !! 64-bit integer to display
@@ -757,7 +757,7 @@ SUBROUTINE Display_Int64(val, msg, unitNo, advance)
   !! `"YES"` ends the line after the value, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
-END SUBROUTINE Display_Int64
+END SUBROUTINE obj_Display10
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -774,9 +774,9 @@ END SUBROUTINE Display_Int64
 !
 ! - [test 2](|base|Display/examples/Display_test_2.F90)
 !
-! See also: [[Display_Int16]], [[Display_Int64]]
+! See also: [[Display_Method:obj_Display8]], [[Display_Method:obj_Display10]]
 
-SUBROUTINE Display_Int32(val, msg, unitNo, advance)
+SUBROUTINE obj_Display9(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   INTEGER(INT32), INTENT(IN) :: val
   !! 32-bit integer to display
@@ -788,7 +788,7 @@ SUBROUTINE Display_Int32(val, msg, unitNo, advance)
   !! `"YES"` ends the line after the value, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
-END SUBROUTINE Display_Int32
+END SUBROUTINE obj_Display9
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -801,9 +801,9 @@ END SUBROUTINE Display_Int32
 ! This routine is a specific procedure of the generic [[Display]].
 ! It writes `msg`, then the value `val`, on the same line.
 !
-! See also: [[Display_Int32]], [[Display_Int8]]
+! See also: [[Display_Method:obj_Display9]], [[Display_Method:obj_Display7]]
 
-SUBROUTINE Display_Int16(val, msg, unitNo, advance)
+SUBROUTINE obj_Display8(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   INTEGER(INT16), INTENT(IN) :: val
   !! 16-bit integer to display
@@ -815,7 +815,7 @@ SUBROUTINE Display_Int16(val, msg, unitNo, advance)
   !! `"YES"` ends the line after the value, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
-END SUBROUTINE Display_Int16
+END SUBROUTINE obj_Display8
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -828,9 +828,9 @@ END SUBROUTINE Display_Int16
 ! This routine is a specific procedure of the generic [[Display]].
 ! It writes `msg`, then the value `val`, on the same line.
 !
-! See also: [[Display_Int16]]
+! See also: [[Display_Method:obj_Display8]]
 
-SUBROUTINE Display_Int8(val, msg, unitNo, advance)
+SUBROUTINE obj_Display7(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   INTEGER(INT8), INTENT(IN) :: val
   !! 8-bit integer to display
@@ -842,7 +842,7 @@ SUBROUTINE Display_Int8(val, msg, unitNo, advance)
   !! `"YES"` ends the line after the value, `"NO"` stays on the line,
   !! `"DOUBLE"` adds an empty line; default is the current setting
 #include "./include/Display_Scalar.F90"
-END SUBROUTINE Display_Int8
+END SUBROUTINE obj_Display7
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -861,9 +861,9 @@ END SUBROUTINE Display_Int8
 !
 ! - [test 1](|base|Display/examples/Display_test_1.F90)
 !
-! See also: [[Display_Vector_Logical]]
+! See also: [[Display_Method:obj_Display12]]
 
-SUBROUTINE Display_Logical(val, msg, unitNo, advance)
+SUBROUTINE obj_Display11(val, msg, unitNo, advance)
   ! Define intent of dummy variables
   LOGICAL(LGT), INTENT(IN) :: val
   !! logical value to display
@@ -882,7 +882,7 @@ SUBROUTINE Display_Logical(val, msg, unitNo, advance)
     CALL DisplayText(msg=TRIM(msg)//" FALSE", unitNo=unitNo, &
       & advance = advance)
   END IF
-END SUBROUTINE Display_Logical
+END SUBROUTINE obj_Display11
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -908,9 +908,9 @@ END SUBROUTINE Display_Logical
 !
 ! - [test 3](|base|Display/examples/Display_test_3.F90)
 !
-! See also: [[Display_Logical]]
+! See also: [[Display_Method:obj_Display11]]
 
-SUBROUTINE Display_Vector_Logical(val, msg, unitNo, orient, full, advance, &
+SUBROUTINE obj_Display12(val, msg, unitNo, orient, full, advance, &
   & stats)
   ! Define intent of dummy variables
   LOGICAL(LGT), INTENT(IN) :: val(:)
@@ -931,7 +931,7 @@ SUBROUTINE Display_Vector_Logical(val, msg, unitNo, orient, full, advance, &
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
-END SUBROUTINE Display_Vector_Logical
+END SUBROUTINE obj_Display12
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -959,9 +959,9 @@ END SUBROUTINE Display_Vector_Logical
 !
 ! - [test 11](|base|Display/examples/Display_test_11.F90)
 !
-! See also: [[Display_Str2]], [[Display_Vector_Logical]]
+! See also: [[Display_Method:obj_Display2]], [[Display_Method:obj_Display12]]
 
-SUBROUTINE Display_Vector_Str(val, msg, unitNo, orient, full, advance, &
+SUBROUTINE obj_Display13(val, msg, unitNo, orient, full, advance, &
   & stats)
   ! Define intent of dummy variables
   CHARACTER(*), INTENT(IN) :: val(:)
@@ -982,7 +982,7 @@ SUBROUTINE Display_Vector_Str(val, msg, unitNo, orient, full, advance, &
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
-END SUBROUTINE Display_Vector_Str
+END SUBROUTINE obj_Display13
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1008,9 +1008,9 @@ END SUBROUTINE Display_Vector_Str
 !
 ! - [test 3](|base|Display/examples/Display_test_3.F90)
 !
-! See also: [[Display_Vector_Real32]]
+! See also: [[Display_Method:obj_Display15]]
 
-SUBROUTINE Display_Vector_Real64(val, msg, unitNo, orient, full, advance, &
+SUBROUTINE obj_Display14(val, msg, unitNo, orient, full, advance, &
   & stats)
   ! Define intent of dummy variables
   REAL(REAL64), INTENT(IN) :: val(:)
@@ -1031,7 +1031,7 @@ SUBROUTINE Display_Vector_Real64(val, msg, unitNo, orient, full, advance, &
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
-END SUBROUTINE Display_Vector_Real64
+END SUBROUTINE obj_Display14
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1053,9 +1053,9 @@ END SUBROUTINE Display_Vector_Real64
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Vector_Real64]]
+! See also: [[Display_Method:obj_Display14]]
 
-SUBROUTINE Display_Vector_Real32(val, msg, unitNo, orient, full, advance, &
+SUBROUTINE obj_Display15(val, msg, unitNo, orient, full, advance, &
   & stats)
   ! Define intent of dummy variables
   REAL(REAL32), INTENT(IN) :: val(:)
@@ -1076,7 +1076,7 @@ SUBROUTINE Display_Vector_Real32(val, msg, unitNo, orient, full, advance, &
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
-END SUBROUTINE Display_Vector_Real32
+END SUBROUTINE obj_Display15
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1102,9 +1102,9 @@ END SUBROUTINE Display_Vector_Real32
 !
 ! - [test 3](|base|Display/examples/Display_test_3.F90)
 !
-! See also: [[Display_Vector_Cmplx32]]
+! See also: [[Display_Method:obj_Display17]]
 
-SUBROUTINE Display_Vector_Cmplx64(val, msg, unitNo, orient, full, advance, &
+SUBROUTINE obj_Display16(val, msg, unitNo, orient, full, advance, &
   & stats)
   ! Define intent of dummy variables
   COMPLEX(DPC), INTENT(IN) :: val(:)
@@ -1125,7 +1125,7 @@ SUBROUTINE Display_Vector_Cmplx64(val, msg, unitNo, orient, full, advance, &
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
-END SUBROUTINE Display_Vector_Cmplx64
+END SUBROUTINE obj_Display16
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1147,9 +1147,9 @@ END SUBROUTINE Display_Vector_Cmplx64
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Vector_Cmplx64]]
+! See also: [[Display_Method:obj_Display16]]
 
-SUBROUTINE Display_Vector_Cmplx32(val, msg, unitNo, orient, full, advance, &
+SUBROUTINE obj_Display17(val, msg, unitNo, orient, full, advance, &
   & stats)
   ! Define intent of dummy variables
   COMPLEX(SPC), INTENT(IN) :: val(:)
@@ -1170,7 +1170,7 @@ SUBROUTINE Display_Vector_Cmplx32(val, msg, unitNo, orient, full, advance, &
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
-END SUBROUTINE Display_Vector_Cmplx32
+END SUBROUTINE obj_Display17
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1196,9 +1196,9 @@ END SUBROUTINE Display_Vector_Cmplx32
 !
 ! - [test 3](|base|Display/examples/Display_test_3.F90)
 !
-! See also: [[Display_Vector_Real64]]
+! See also: [[Display_Method:obj_Display14]]
 
-SUBROUTINE Display_Vector_Int32(val, msg, unitNo, orient, full, advance, &
+SUBROUTINE obj_Display20(val, msg, unitNo, orient, full, advance, &
   & stats)
   ! Define intent of dummy variables
   INTEGER(INT32), INTENT(IN) :: val(:)
@@ -1219,7 +1219,7 @@ SUBROUTINE Display_Vector_Int32(val, msg, unitNo, orient, full, advance, &
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
-END SUBROUTINE Display_Vector_Int32
+END SUBROUTINE obj_Display20
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1241,9 +1241,9 @@ END SUBROUTINE Display_Vector_Int32
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Vector_Int32]]
+! See also: [[Display_Method:obj_Display20]]
 
-SUBROUTINE Display_Vector_Int64(val, msg, unitNo, orient, full, advance, &
+SUBROUTINE obj_Display21(val, msg, unitNo, orient, full, advance, &
   & stats)
   ! Define intent of dummy variables
   INTEGER(INT64), INTENT(IN) :: val(:)
@@ -1264,7 +1264,7 @@ SUBROUTINE Display_Vector_Int64(val, msg, unitNo, orient, full, advance, &
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
-END SUBROUTINE Display_Vector_Int64
+END SUBROUTINE obj_Display21
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1286,9 +1286,9 @@ END SUBROUTINE Display_Vector_Int64
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Vector_Int32]]
+! See also: [[Display_Method:obj_Display20]]
 
-SUBROUTINE Display_Vector_Int16(val, msg, unitNo, orient, full, advance, &
+SUBROUTINE obj_Display19(val, msg, unitNo, orient, full, advance, &
   & stats)
   ! Define intent of dummy variables
   INTEGER(INT16), INTENT(IN) :: val(:)
@@ -1309,7 +1309,7 @@ SUBROUTINE Display_Vector_Int16(val, msg, unitNo, orient, full, advance, &
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
-END SUBROUTINE Display_Vector_Int16
+END SUBROUTINE obj_Display19
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1331,9 +1331,9 @@ END SUBROUTINE Display_Vector_Int16
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Vector_Int32]]
+! See also: [[Display_Method:obj_Display20]]
 
-SUBROUTINE Display_Vector_Int8(val, msg, unitNo, orient, full, advance, &
+SUBROUTINE obj_Display18(val, msg, unitNo, orient, full, advance, &
   & stats)
   ! Define intent of dummy variables
   INTEGER(INT8), INTENT(IN) :: val(:)
@@ -1354,7 +1354,7 @@ SUBROUTINE Display_Vector_Int8(val, msg, unitNo, orient, full, advance, &
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Vector.F90"
-END SUBROUTINE Display_Vector_Int8
+END SUBROUTINE obj_Display18
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1380,9 +1380,9 @@ END SUBROUTINE Display_Vector_Int8
 !
 ! - [test 4](|base|Display/examples/Display_test_4.F90)
 !
-! See also: [[Display_Mat2_Real32]]
+! See also: [[Display_Method:obj_Display23]]
 
-SUBROUTINE Display_Mat2_Real64(Val, msg, unitNo, full, advance, stats)
+SUBROUTINE obj_Display22(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   REAL(REAL64), DIMENSION(:, :), INTENT(IN) :: Val
   !! double precision real matrix to display
@@ -1400,7 +1400,7 @@ SUBROUTINE Display_Mat2_Real64(Val, msg, unitNo, full, advance, stats)
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
-END SUBROUTINE Display_Mat2_Real64
+END SUBROUTINE obj_Display22
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1422,9 +1422,9 @@ END SUBROUTINE Display_Mat2_Real64
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Mat2_Real64]]
+! See also: [[Display_Method:obj_Display22]]
 
-SUBROUTINE Display_Mat2_Real32(Val, msg, unitNo, full, advance, stats)
+SUBROUTINE obj_Display23(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   REAL(REAL32), DIMENSION(:, :), INTENT(IN) :: Val
   !! single precision real matrix to display
@@ -1442,7 +1442,7 @@ SUBROUTINE Display_Mat2_Real32(Val, msg, unitNo, full, advance, stats)
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
-END SUBROUTINE Display_Mat2_Real32
+END SUBROUTINE obj_Display23
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1468,9 +1468,9 @@ END SUBROUTINE Display_Mat2_Real32
 !
 ! - [test 4](|base|Display/examples/Display_test_4.F90)
 !
-! See also: [[Display_Mat2_Cmplx32]]
+! See also: [[Display_Method:obj_Display25]]
 
-SUBROUTINE Display_Mat2_Cmplx64(Val, msg, unitNo, full, advance, stats)
+SUBROUTINE obj_Display24(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   COMPLEX(DPC), INTENT(IN) :: Val(:, :)
   !! double precision complex matrix to display
@@ -1488,7 +1488,7 @@ SUBROUTINE Display_Mat2_Cmplx64(Val, msg, unitNo, full, advance, stats)
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
-END SUBROUTINE Display_Mat2_Cmplx64
+END SUBROUTINE obj_Display24
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1510,9 +1510,9 @@ END SUBROUTINE Display_Mat2_Cmplx64
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Mat2_Cmplx64]]
+! See also: [[Display_Method:obj_Display24]]
 
-SUBROUTINE Display_Mat2_Cmplx32(Val, msg, unitNo, full, advance, stats)
+SUBROUTINE obj_Display25(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   COMPLEX(SPC), INTENT(IN) :: Val(:, :)
   !! single precision complex matrix to display
@@ -1530,7 +1530,7 @@ SUBROUTINE Display_Mat2_Cmplx32(Val, msg, unitNo, full, advance, stats)
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
-END SUBROUTINE Display_Mat2_Cmplx32
+END SUBROUTINE obj_Display25
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1552,9 +1552,9 @@ END SUBROUTINE Display_Mat2_Cmplx32
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Mat2_Int32]]
+! See also: [[Display_Method:obj_Display27]]
 
-SUBROUTINE Display_Mat2_Int64(Val, msg, unitNo, full, advance, stats)
+SUBROUTINE obj_Display26(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   INTEGER(INT64), DIMENSION(:, :), INTENT(IN) :: Val
   !! 64-bit integer matrix to display
@@ -1572,7 +1572,7 @@ SUBROUTINE Display_Mat2_Int64(Val, msg, unitNo, full, advance, stats)
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
-END SUBROUTINE Display_Mat2_Int64
+END SUBROUTINE obj_Display26
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1598,9 +1598,9 @@ END SUBROUTINE Display_Mat2_Int64
 !
 ! - [test 4](|base|Display/examples/Display_test_4.F90)
 !
-! See also: [[Display_Mat2_Int64]]
+! See also: [[Display_Method:obj_Display26]]
 
-SUBROUTINE Display_Mat2_Int32(Val, msg, unitNo, full, advance, stats)
+SUBROUTINE obj_Display27(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   INTEGER(INT32), DIMENSION(:, :), INTENT(IN) :: Val
   !! 32-bit integer matrix to display
@@ -1618,7 +1618,7 @@ SUBROUTINE Display_Mat2_Int32(Val, msg, unitNo, full, advance, stats)
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
-END SUBROUTINE Display_Mat2_Int32
+END SUBROUTINE obj_Display27
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1640,9 +1640,9 @@ END SUBROUTINE Display_Mat2_Int32
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Mat2_Int32]]
+! See also: [[Display_Method:obj_Display27]]
 
-SUBROUTINE Display_Mat2_Int16(Val, msg, unitNo, full, advance, stats)
+SUBROUTINE obj_Display28(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   INTEGER(INT16), DIMENSION(:, :), INTENT(IN) :: Val
   !! 16-bit integer matrix to display
@@ -1660,7 +1660,7 @@ SUBROUTINE Display_Mat2_Int16(Val, msg, unitNo, full, advance, stats)
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
-END SUBROUTINE Display_Mat2_Int16
+END SUBROUTINE obj_Display28
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1682,9 +1682,9 @@ END SUBROUTINE Display_Mat2_Int16
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Mat2_Int16]]
+! See also: [[Display_Method:obj_Display28]]
 
-SUBROUTINE Display_Mat2_Int8(Val, msg, unitNo, full, advance, stats)
+SUBROUTINE obj_Display29(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   INTEGER(INT8), DIMENSION(:, :), INTENT(IN) :: Val
   !! 8-bit integer matrix to display
@@ -1702,7 +1702,7 @@ SUBROUTINE Display_Mat2_Int8(Val, msg, unitNo, full, advance, stats)
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
-END SUBROUTINE Display_Mat2_Int8
+END SUBROUTINE obj_Display29
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1728,9 +1728,9 @@ END SUBROUTINE Display_Mat2_Int8
 !
 ! - [test 4](|base|Display/examples/Display_test_4.F90)
 !
-! See also: [[Display_Mat2_Int32]]
+! See also: [[Display_Method:obj_Display27]]
 
-SUBROUTINE Display_Mat2_Bool(Val, msg, unitNo, full, advance, stats)
+SUBROUTINE obj_Display30(Val, msg, unitNo, full, advance, stats)
   !   Define intent of dummy variables
   LOGICAL(LGT), DIMENSION(:, :), INTENT(IN) :: Val
   !! logical matrix to display
@@ -1748,7 +1748,7 @@ SUBROUTINE Display_Mat2_Bool(Val, msg, unitNo, full, advance, stats)
   !! if `.TRUE.`, a card ends with a summary even if no entry is
   !! hidden; default is `.FALSE.`
 #include "./include/Display_Mat2.F90"
-END SUBROUTINE Display_Mat2_Bool
+END SUBROUTINE obj_Display30
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1768,9 +1768,9 @@ END SUBROUTINE Display_Mat2_Bool
 !
 ! - [test 5](|base|Display/examples/Display_test_5.F90)
 !
-! See also: [[Display_Mat2_Real64]]
+! See also: [[Display_Method:obj_Display22]]
 
-SUBROUTINE Display_Mat3_Real64(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display31(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   REAL(REAL64), INTENT(IN) :: Val(:, :, :)
   !! double precision real array to display
@@ -1785,7 +1785,7 @@ SUBROUTINE Display_Mat3_Real64(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
-END SUBROUTINE Display_Mat3_Real64
+END SUBROUTINE obj_Display31
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1801,9 +1801,9 @@ END SUBROUTINE Display_Mat3_Real64
 !
 ! Above each matrix `val(:, :, j)` it writes `msg( :, :, j ) = `.
 !
-! See also: [[Display_Mat3_Real64]]
+! See also: [[Display_Method:obj_Display31]]
 
-SUBROUTINE Display_Mat3_Real32(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display32(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   REAL(REAL32), INTENT(IN) :: Val(:, :, :)
   !! single precision real array to display
@@ -1818,7 +1818,7 @@ SUBROUTINE Display_Mat3_Real32(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
-END SUBROUTINE Display_Mat3_Real32
+END SUBROUTINE obj_Display32
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1838,9 +1838,9 @@ END SUBROUTINE Display_Mat3_Real32
 !
 ! - [test 5](|base|Display/examples/Display_test_5.F90)
 !
-! See also: [[Display_Mat3_Cmplx32]]
+! See also: [[Display_Method:obj_Display34]]
 
-SUBROUTINE Display_Mat3_Cmplx64(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display33(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   COMPLEX(DPC), INTENT(IN) :: Val(:, :, :)
   !! double precision complex array to display
@@ -1855,7 +1855,7 @@ SUBROUTINE Display_Mat3_Cmplx64(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
-END SUBROUTINE Display_Mat3_Cmplx64
+END SUBROUTINE obj_Display33
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1871,9 +1871,9 @@ END SUBROUTINE Display_Mat3_Cmplx64
 !
 ! Above each matrix `val(:, :, j)` it writes `msg( :, :, j ) = `.
 !
-! See also: [[Display_Mat3_Cmplx64]]
+! See also: [[Display_Method:obj_Display33]]
 
-SUBROUTINE Display_Mat3_Cmplx32(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display34(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   COMPLEX(SPC), INTENT(IN) :: Val(:, :, :)
   !! single precision complex array to display
@@ -1888,7 +1888,7 @@ SUBROUTINE Display_Mat3_Cmplx32(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
-END SUBROUTINE Display_Mat3_Cmplx32
+END SUBROUTINE obj_Display34
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1904,9 +1904,9 @@ END SUBROUTINE Display_Mat3_Cmplx32
 !
 ! Above each matrix `val(:, :, j)` it writes `msg( :, :, j ) = `.
 !
-! See also: [[Display_Mat3_Int32]]
+! See also: [[Display_Method:obj_Display36]]
 
-SUBROUTINE Display_Mat3_Int64(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display35(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   INTEGER(INT64), INTENT(IN) :: Val(:, :, :)
   !! 64-bit integer array to display
@@ -1921,7 +1921,7 @@ SUBROUTINE Display_Mat3_Int64(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
-END SUBROUTINE Display_Mat3_Int64
+END SUBROUTINE obj_Display35
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1941,9 +1941,9 @@ END SUBROUTINE Display_Mat3_Int64
 !
 ! - [test 5](|base|Display/examples/Display_test_5.F90)
 !
-! See also: [[Display_Mat3_Int64]]
+! See also: [[Display_Method:obj_Display35]]
 
-SUBROUTINE Display_Mat3_Int32(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display36(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   INTEGER(INT32), INTENT(IN) :: Val(:, :, :)
   !! 32-bit integer array to display
@@ -1958,7 +1958,7 @@ SUBROUTINE Display_Mat3_Int32(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
-END SUBROUTINE Display_Mat3_Int32
+END SUBROUTINE obj_Display36
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -1974,9 +1974,9 @@ END SUBROUTINE Display_Mat3_Int32
 !
 ! Above each matrix `val(:, :, j)` it writes `msg( :, :, j ) = `.
 !
-! See also: [[Display_Mat3_Int32]]
+! See also: [[Display_Method:obj_Display36]]
 
-SUBROUTINE Display_Mat3_Int16(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display37(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   INTEGER(INT16), INTENT(IN) :: Val(:, :, :)
   !! 16-bit integer array to display
@@ -1991,7 +1991,7 @@ SUBROUTINE Display_Mat3_Int16(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
-END SUBROUTINE Display_Mat3_Int16
+END SUBROUTINE obj_Display37
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -2007,9 +2007,9 @@ END SUBROUTINE Display_Mat3_Int16
 !
 ! Above each matrix `val(:, :, j)` it writes `msg( :, :, j ) = `.
 !
-! See also: [[Display_Mat3_Int16]]
+! See also: [[Display_Method:obj_Display37]]
 
-SUBROUTINE Display_Mat3_Int8(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display38(Val, msg, unitNo, full, advance)
   !   Define intent of dummy variables
   INTEGER(INT8), INTENT(IN) :: Val(:, :, :)
   !! 8-bit integer array to display
@@ -2024,7 +2024,7 @@ SUBROUTINE Display_Mat3_Int8(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
-END SUBROUTINE Display_Mat3_Int8
+END SUBROUTINE obj_Display38
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -2044,9 +2044,9 @@ END SUBROUTINE Display_Mat3_Int8
 !
 ! - [test 11](|base|Display/examples/Display_test_11.F90)
 !
-! See also: [[Display_Mat2_Bool]], [[Display_Mat4_Bool]]
+! See also: [[Display_Method:obj_Display30]], [[Display_Method:obj_Display48]]
 
-SUBROUTINE Display_Mat3_Bool(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display39(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   LOGICAL(LGT), INTENT(IN) :: Val(:, :, :)
   !! logical array to display
@@ -2061,7 +2061,7 @@ SUBROUTINE Display_Mat3_Bool(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat3.F90"
-END SUBROUTINE Display_Mat3_Bool
+END SUBROUTINE obj_Display39
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -2091,9 +2091,9 @@ END SUBROUTINE Display_Mat3_Bool
 !
 ! - [test 5](|base|Display/examples/Display_test_5.F90)
 !
-! See also: [[Display_Mat3_Real64]]
+! See also: [[Display_Method:obj_Display31]]
 
-SUBROUTINE Display_Mat4_Real64(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display40(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   REAL(REAL64), INTENT(IN) :: Val(:, :, :, :)
   !! double precision real array to display
@@ -2108,7 +2108,7 @@ SUBROUTINE Display_Mat4_Real64(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
-END SUBROUTINE Display_Mat4_Real64
+END SUBROUTINE obj_Display40
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -2134,9 +2134,9 @@ END SUBROUTINE Display_Mat4_Real64
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Mat4_Real64]]
+! See also: [[Display_Method:obj_Display40]]
 
-SUBROUTINE Display_Mat4_Real32(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display41(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   REAL(REAL32), INTENT(IN) :: Val(:, :, :, :)
   !! single precision real array to display
@@ -2151,7 +2151,7 @@ SUBROUTINE Display_Mat4_Real32(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
-END SUBROUTINE Display_Mat4_Real32
+END SUBROUTINE obj_Display41
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -2181,9 +2181,9 @@ END SUBROUTINE Display_Mat4_Real32
 !
 ! - [test 5](|base|Display/examples/Display_test_5.F90)
 !
-! See also: [[Display_Mat4_Real64]]
+! See also: [[Display_Method:obj_Display40]]
 
-SUBROUTINE Display_Mat4_Cmplx64(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display42(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   COMPLEX(DPC), INTENT(IN) :: Val(:, :, :, :)
   !! double precision complex array to display
@@ -2198,7 +2198,7 @@ SUBROUTINE Display_Mat4_Cmplx64(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
-END SUBROUTINE Display_Mat4_Cmplx64
+END SUBROUTINE obj_Display42
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -2224,9 +2224,9 @@ END SUBROUTINE Display_Mat4_Cmplx64
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Mat4_Cmplx64]]
+! See also: [[Display_Method:obj_Display42]]
 
-SUBROUTINE Display_Mat4_Cmplx32(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display43(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   COMPLEX(SPC), INTENT(IN) :: Val(:, :, :, :)
   !! single precision complex array to display
@@ -2241,7 +2241,7 @@ SUBROUTINE Display_Mat4_Cmplx32(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
-END SUBROUTINE Display_Mat4_Cmplx32
+END SUBROUTINE obj_Display43
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -2267,9 +2267,9 @@ END SUBROUTINE Display_Mat4_Cmplx32
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Mat4_Int32]]
+! See also: [[Display_Method:obj_Display45]]
 
-SUBROUTINE Display_Mat4_Int64(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display44(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   INTEGER(INT64), INTENT(IN) :: Val(:, :, :, :)
   !! 64-bit integer array to display
@@ -2284,7 +2284,7 @@ SUBROUTINE Display_Mat4_Int64(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
-END SUBROUTINE Display_Mat4_Int64
+END SUBROUTINE obj_Display44
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -2314,9 +2314,9 @@ END SUBROUTINE Display_Mat4_Int64
 !
 ! - [test 5](|base|Display/examples/Display_test_5.F90)
 !
-! See also: [[Display_Mat4_Int64]]
+! See also: [[Display_Method:obj_Display44]]
 
-SUBROUTINE Display_Mat4_Int32(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display45(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   INTEGER(INT32), INTENT(IN) :: Val(:, :, :, :)
   !! 32-bit integer array to display
@@ -2331,7 +2331,7 @@ SUBROUTINE Display_Mat4_Int32(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
-END SUBROUTINE Display_Mat4_Int32
+END SUBROUTINE obj_Display45
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -2357,9 +2357,9 @@ END SUBROUTINE Display_Mat4_Int32
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Mat4_Int32]]
+! See also: [[Display_Method:obj_Display45]]
 
-SUBROUTINE Display_Mat4_Int16(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display46(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   INTEGER(INT16), INTENT(IN) :: Val(:, :, :, :)
   !! 16-bit integer array to display
@@ -2374,7 +2374,7 @@ SUBROUTINE Display_Mat4_Int16(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
-END SUBROUTINE Display_Mat4_Int16
+END SUBROUTINE obj_Display46
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -2400,9 +2400,9 @@ END SUBROUTINE Display_Mat4_Int16
 ! Any other unit gets every entry.
 ! @endnote
 !
-! See also: [[Display_Mat4_Int16]]
+! See also: [[Display_Method:obj_Display46]]
 
-SUBROUTINE Display_Mat4_Int8(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display47(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   INTEGER(INT8), INTENT(IN) :: Val(:, :, :, :)
   !! 8-bit integer array to display
@@ -2417,7 +2417,7 @@ SUBROUTINE Display_Mat4_Int8(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
-END SUBROUTINE Display_Mat4_Int8
+END SUBROUTINE obj_Display47
 
 !----------------------------------------------------------------------------
 !                                                                    Display
@@ -2447,9 +2447,9 @@ END SUBROUTINE Display_Mat4_Int8
 !
 ! - [test 11](|base|Display/examples/Display_test_11.F90)
 !
-! See also: [[Display_Mat2_Bool]], [[Display_Mat3_Bool]]
+! See also: [[Display_Method:obj_Display30]], [[Display_Method:obj_Display39]]
 
-SUBROUTINE Display_Mat4_Bool(Val, msg, unitNo, full, advance)
+SUBROUTINE obj_Display48(Val, msg, unitNo, full, advance)
   ! Define intent of dummy variables
   LOGICAL(LGT), INTENT(IN) :: Val(:, :, :, :)
   !! logical array to display
@@ -2464,7 +2464,7 @@ SUBROUTINE Display_Mat4_Bool(Val, msg, unitNo, full, advance)
   !! on the right. `"DOUBLE"` adds an empty line.
   !! Default is the current setting.
 #include "./include/Display_Mat4.F90"
-END SUBROUTINE Display_Mat4_Bool
+END SUBROUTINE obj_Display48
 
 !----------------------------------------------------------------------------
 !                                                                  TypeLabel
@@ -2473,7 +2473,7 @@ END SUBROUTINE Display_Mat4_Bool
 ! Each function returns the name of the type and kind of `x`, for
 ! example `"Real64"`. The value of `x` is not used.
 
-PURE FUNCTION TypeLabel_Real64(x) RESULT(ans)
+PURE FUNCTION obj_TypeLabel1(x) RESULT(ans)
   REAL(REAL64), INTENT(IN) :: x
   !! value whose type is named
   CHARACTER(:), ALLOCATABLE :: ans
@@ -2481,9 +2481,9 @@ PURE FUNCTION TypeLabel_Real64(x) RESULT(ans)
   ans = "Real64"
   ! x is used only for its type; this keeps the compiler quiet
   IF (STORAGE_SIZE(x) .LT. 0) ans = ""
-END FUNCTION TypeLabel_Real64
+END FUNCTION obj_TypeLabel1
 
-PURE FUNCTION TypeLabel_Real32(x) RESULT(ans)
+PURE FUNCTION obj_TypeLabel2(x) RESULT(ans)
   REAL(REAL32), INTENT(IN) :: x
   !! value whose type is named
   CHARACTER(:), ALLOCATABLE :: ans
@@ -2491,9 +2491,9 @@ PURE FUNCTION TypeLabel_Real32(x) RESULT(ans)
   ans = "Real32"
   ! x is used only for its type; this keeps the compiler quiet
   IF (STORAGE_SIZE(x) .LT. 0) ans = ""
-END FUNCTION TypeLabel_Real32
+END FUNCTION obj_TypeLabel2
 
-PURE FUNCTION TypeLabel_Cmplx64(x) RESULT(ans)
+PURE FUNCTION obj_TypeLabel3(x) RESULT(ans)
   COMPLEX(DPC), INTENT(IN) :: x
   !! value whose type is named
   CHARACTER(:), ALLOCATABLE :: ans
@@ -2501,9 +2501,9 @@ PURE FUNCTION TypeLabel_Cmplx64(x) RESULT(ans)
   ans = "Cmplx64"
   ! x is used only for its type; this keeps the compiler quiet
   IF (STORAGE_SIZE(x) .LT. 0) ans = ""
-END FUNCTION TypeLabel_Cmplx64
+END FUNCTION obj_TypeLabel3
 
-PURE FUNCTION TypeLabel_Cmplx32(x) RESULT(ans)
+PURE FUNCTION obj_TypeLabel4(x) RESULT(ans)
   COMPLEX(SPC), INTENT(IN) :: x
   !! value whose type is named
   CHARACTER(:), ALLOCATABLE :: ans
@@ -2511,9 +2511,9 @@ PURE FUNCTION TypeLabel_Cmplx32(x) RESULT(ans)
   ans = "Cmplx32"
   ! x is used only for its type; this keeps the compiler quiet
   IF (STORAGE_SIZE(x) .LT. 0) ans = ""
-END FUNCTION TypeLabel_Cmplx32
+END FUNCTION obj_TypeLabel4
 
-PURE FUNCTION TypeLabel_Int64(x) RESULT(ans)
+PURE FUNCTION obj_TypeLabel5(x) RESULT(ans)
   INTEGER(INT64), INTENT(IN) :: x
   !! value whose type is named
   CHARACTER(:), ALLOCATABLE :: ans
@@ -2521,9 +2521,9 @@ PURE FUNCTION TypeLabel_Int64(x) RESULT(ans)
   ans = "Int64"
   ! x is used only for its type; this keeps the compiler quiet
   IF (STORAGE_SIZE(x) .LT. 0) ans = ""
-END FUNCTION TypeLabel_Int64
+END FUNCTION obj_TypeLabel5
 
-PURE FUNCTION TypeLabel_Int32(x) RESULT(ans)
+PURE FUNCTION obj_TypeLabel6(x) RESULT(ans)
   INTEGER(INT32), INTENT(IN) :: x
   !! value whose type is named
   CHARACTER(:), ALLOCATABLE :: ans
@@ -2531,9 +2531,9 @@ PURE FUNCTION TypeLabel_Int32(x) RESULT(ans)
   ans = "Int32"
   ! x is used only for its type; this keeps the compiler quiet
   IF (STORAGE_SIZE(x) .LT. 0) ans = ""
-END FUNCTION TypeLabel_Int32
+END FUNCTION obj_TypeLabel6
 
-PURE FUNCTION TypeLabel_Int16(x) RESULT(ans)
+PURE FUNCTION obj_TypeLabel7(x) RESULT(ans)
   INTEGER(INT16), INTENT(IN) :: x
   !! value whose type is named
   CHARACTER(:), ALLOCATABLE :: ans
@@ -2541,9 +2541,9 @@ PURE FUNCTION TypeLabel_Int16(x) RESULT(ans)
   ans = "Int16"
   ! x is used only for its type; this keeps the compiler quiet
   IF (STORAGE_SIZE(x) .LT. 0) ans = ""
-END FUNCTION TypeLabel_Int16
+END FUNCTION obj_TypeLabel7
 
-PURE FUNCTION TypeLabel_Int8(x) RESULT(ans)
+PURE FUNCTION obj_TypeLabel8(x) RESULT(ans)
   INTEGER(INT8), INTENT(IN) :: x
   !! value whose type is named
   CHARACTER(:), ALLOCATABLE :: ans
@@ -2551,9 +2551,9 @@ PURE FUNCTION TypeLabel_Int8(x) RESULT(ans)
   ans = "Int8"
   ! x is used only for its type; this keeps the compiler quiet
   IF (STORAGE_SIZE(x) .LT. 0) ans = ""
-END FUNCTION TypeLabel_Int8
+END FUNCTION obj_TypeLabel8
 
-PURE FUNCTION TypeLabel_Logical(x) RESULT(ans)
+PURE FUNCTION obj_TypeLabel9(x) RESULT(ans)
   LOGICAL(LGT), INTENT(IN) :: x
   !! value whose type is named
   CHARACTER(:), ALLOCATABLE :: ans
@@ -2561,9 +2561,9 @@ PURE FUNCTION TypeLabel_Logical(x) RESULT(ans)
   ans = "Logical"
   ! x is used only for its type; this keeps the compiler quiet
   IF (STORAGE_SIZE(x) .LT. 0) ans = ""
-END FUNCTION TypeLabel_Logical
+END FUNCTION obj_TypeLabel9
 
-PURE FUNCTION TypeLabel_Str(x) RESULT(ans)
+PURE FUNCTION obj_TypeLabel10(x) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: x
   !! value whose type is named
   CHARACTER(:), ALLOCATABLE :: ans
@@ -2571,7 +2571,7 @@ PURE FUNCTION TypeLabel_Str(x) RESULT(ans)
   ans = "String"
   ! x is used only for its type; this keeps the compiler quiet
   IF (STORAGE_SIZE(x) .LT. 0) ans = ""
-END FUNCTION TypeLabel_Str
+END FUNCTION obj_TypeLabel10
 
 !----------------------------------------------------------------------------
 !                                                                 ShapeTitle
@@ -2774,7 +2774,7 @@ END FUNCTION IntStats
 ! vectors get the nonzeros, logical vectors the number of true
 ! entries. Strings get no chips.
 
-FUNCTION CardStats_Real64(x, round) RESULT(ans)
+FUNCTION obj_CardStats1(x, round) RESULT(ans)
   REAL(REAL64), INTENT(IN) :: x(:)
   !! entries
   LOGICAL(LGT), INTENT(IN) :: round
@@ -2782,9 +2782,9 @@ FUNCTION CardStats_Real64(x, round) RESULT(ans)
   CHARACTER(:), ALLOCATABLE :: ans
   !! chips
   ans = RealStats(x, round)
-END FUNCTION CardStats_Real64
+END FUNCTION obj_CardStats1
 
-FUNCTION CardStats_Real32(x, round) RESULT(ans)
+FUNCTION obj_CardStats2(x, round) RESULT(ans)
   REAL(REAL32), INTENT(IN) :: x(:)
   !! entries
   LOGICAL(LGT), INTENT(IN) :: round
@@ -2792,9 +2792,9 @@ FUNCTION CardStats_Real32(x, round) RESULT(ans)
   CHARACTER(:), ALLOCATABLE :: ans
   !! chips
   ans = RealStats(REAL(x, REAL64), round)
-END FUNCTION CardStats_Real32
+END FUNCTION obj_CardStats2
 
-FUNCTION CardStats_Cmplx64(x, round) RESULT(ans)
+FUNCTION obj_CardStats3(x, round) RESULT(ans)
   COMPLEX(DPC), INTENT(IN) :: x(:)
   !! entries
   LOGICAL(LGT), INTENT(IN) :: round
@@ -2803,9 +2803,9 @@ FUNCTION CardStats_Cmplx64(x, round) RESULT(ans)
   !! chips
   ans = GetCardChip("nnz", TRIM(Int2Str(COUNT(x .NE. (0.0_DPC, 0.0_DPC)))) &
                     //" / "//TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
-END FUNCTION CardStats_Cmplx64
+END FUNCTION obj_CardStats3
 
-FUNCTION CardStats_Cmplx32(x, round) RESULT(ans)
+FUNCTION obj_CardStats4(x, round) RESULT(ans)
   COMPLEX(SPC), INTENT(IN) :: x(:)
   !! entries
   LOGICAL(LGT), INTENT(IN) :: round
@@ -2814,9 +2814,9 @@ FUNCTION CardStats_Cmplx32(x, round) RESULT(ans)
   !! chips
   ans = GetCardChip("nnz", TRIM(Int2Str(COUNT(x .NE. (0.0_SPC, 0.0_SPC)))) &
                     //" / "//TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
-END FUNCTION CardStats_Cmplx32
+END FUNCTION obj_CardStats4
 
-FUNCTION CardStats_Int64(x, round) RESULT(ans)
+FUNCTION obj_CardStats5(x, round) RESULT(ans)
   INTEGER(INT64), INTENT(IN) :: x(:)
   !! entries
   LOGICAL(LGT), INTENT(IN) :: round
@@ -2824,9 +2824,9 @@ FUNCTION CardStats_Int64(x, round) RESULT(ans)
   CHARACTER(:), ALLOCATABLE :: ans
   !! chips
   ans = IntStats(x, round)
-END FUNCTION CardStats_Int64
+END FUNCTION obj_CardStats5
 
-FUNCTION CardStats_Int32(x, round) RESULT(ans)
+FUNCTION obj_CardStats6(x, round) RESULT(ans)
   INTEGER(INT32), INTENT(IN) :: x(:)
   !! entries
   LOGICAL(LGT), INTENT(IN) :: round
@@ -2834,9 +2834,9 @@ FUNCTION CardStats_Int32(x, round) RESULT(ans)
   CHARACTER(:), ALLOCATABLE :: ans
   !! chips
   ans = IntStats(INT(x, INT64), round)
-END FUNCTION CardStats_Int32
+END FUNCTION obj_CardStats6
 
-FUNCTION CardStats_Int16(x, round) RESULT(ans)
+FUNCTION obj_CardStats7(x, round) RESULT(ans)
   INTEGER(INT16), INTENT(IN) :: x(:)
   !! entries
   LOGICAL(LGT), INTENT(IN) :: round
@@ -2844,9 +2844,9 @@ FUNCTION CardStats_Int16(x, round) RESULT(ans)
   CHARACTER(:), ALLOCATABLE :: ans
   !! chips
   ans = IntStats(INT(x, INT64), round)
-END FUNCTION CardStats_Int16
+END FUNCTION obj_CardStats7
 
-FUNCTION CardStats_Int8(x, round) RESULT(ans)
+FUNCTION obj_CardStats8(x, round) RESULT(ans)
   INTEGER(INT8), INTENT(IN) :: x(:)
   !! entries
   LOGICAL(LGT), INTENT(IN) :: round
@@ -2854,9 +2854,9 @@ FUNCTION CardStats_Int8(x, round) RESULT(ans)
   CHARACTER(:), ALLOCATABLE :: ans
   !! chips
   ans = IntStats(INT(x, INT64), round)
-END FUNCTION CardStats_Int8
+END FUNCTION obj_CardStats8
 
-FUNCTION CardStats_Logical(x, round) RESULT(ans)
+FUNCTION obj_CardStats9(x, round) RESULT(ans)
   LOGICAL(LGT), INTENT(IN) :: x(:)
   !! entries
   LOGICAL(LGT), INTENT(IN) :: round
@@ -2865,9 +2865,9 @@ FUNCTION CardStats_Logical(x, round) RESULT(ans)
   !! chips
   ans = GetCardChip("true", TRIM(Int2Str(COUNT(x)))//" / "// &
                     TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
-END FUNCTION CardStats_Logical
+END FUNCTION obj_CardStats9
 
-FUNCTION CardStats_Str(x, round) RESULT(ans)
+FUNCTION obj_CardStats10(x, round) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: x(:)
   !! entries
   LOGICAL(LGT), INTENT(IN) :: round
@@ -2877,7 +2877,7 @@ FUNCTION CardStats_Str(x, round) RESULT(ans)
   ans = ""
   ! x and round are not used; this keeps the compiler quiet
   IF (SIZE(x) .LT. 0 .AND. round) ans = " "
-END FUNCTION CardStats_Str
+END FUNCTION obj_CardStats10
 
 !----------------------------------------------------------------------------
 !
