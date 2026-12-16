@@ -33,15 +33,17 @@
 !
 ! The ends of the pill, the chips and the bands are square by default.
 ! With the shape `"ROUND"`, they are half circles. These are the
-! characters U+E0B6 and U+E0B4, which only Nerd Fonts have.
+! characters U+E0B6 and U+E0B4. Nerd Fonts have these characters.
 !
-! Colors are numbers of the 256-color palette. A text on a colored
-! background has its own foreground color, so it can be read on dark
-! and on light terminals.
+! Colors are numbers of the 256-color palette. Each text on a colored
+! background has its own foreground color. This keeps the text legible
+! on dark and on light terminals.
 
 MODULE DisplayCardUtility
 USE DisplayColorUtility, ONLY: ApplyColorStyle
 USE DisplayColorUtility, ONLY: DisplayColorStyle_
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 
@@ -155,13 +157,13 @@ TYPE(DisplayColorStyle_), PARAMETER :: LABEL_ST = &
                                                           bg=CHIP_BG)
 !! style of the label of a chip
 
-INTEGER, PARAMETER :: CARD_CHIP_PLAIN = 0
+INTEGER(I4B), PARAMETER :: CARD_CHIP_PLAIN = 0
 !! a chip with a plain value
-INTEGER, PARAMETER :: CARD_CHIP_HIGH = 1
+INTEGER(I4B), PARAMETER :: CARD_CHIP_HIGH = 1
 !! a chip with a highlighted value, such as the minimum
-INTEGER, PARAMETER :: CARD_CHIP_GOOD = 2
+INTEGER(I4B), PARAMETER :: CARD_CHIP_GOOD = 2
 !! a chip with a good value, such as no NaN
-INTEGER, PARAMETER :: CARD_CHIP_BAD = 3
+INTEGER(I4B), PARAMETER :: CARD_CHIP_BAD = 3
 !! a chip with a bad value, such as some NaN
 
 CONTAINS
@@ -170,12 +172,29 @@ CONTAINS
 !                                                                IsCardShape
 !----------------------------------------------------------------------------
 
-! Returns true if `shape` is `"AUTO"`, `"ROUND"` or `"SQUARE"`
-! (upper case, blanks at the end are ignored).
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-13
+! summary: Checks whether a text is a valid card shape
+!
+! Returns true if `shape` is `"AUTO"`, `"ROUND"` or `"SQUARE"`.
+! The function skips blanks at the end of `shape`.
+!
+! @note
+! The comparison is case sensitive. The caller must convert `shape` to
+! upper case first.
+! @endnote
+!
+! Returns:
+!   ans : LOGICAL(LGT) - true if `shape` is a valid card shape
+!
+! See also: [[IsCardRound]]
 
 PURE FUNCTION IsCardShape(shape) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: shape
-  LOGICAL :: ans
+  !! text to check, in upper case
+  LOGICAL(LGT) :: ans
+  !! true if `shape` is `"AUTO"`, `"ROUND"` or `"SQUARE"`
+
   SELECT CASE (TRIM(shape))
   CASE ("AUTO", "ROUND", "SQUARE")
     ans = .TRUE.
@@ -188,17 +207,38 @@ END FUNCTION IsCardShape
 !                                                                IsCardRound
 !----------------------------------------------------------------------------
 
-! Returns true if the ends of the pill, chips and bands are round.
-! `"ROUND"` gives true and `"SQUARE"` false. `"AUTO"` gives true if
-! the environment variable `EASIFEM_DISPLAY_ROUND` is set, not empty
-! and not `0`.
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-13
+! summary: Tells whether the ends of the card parts are round
+!
+! Returns true if the ends of the pill, the chips and the bands are
+! round.
+!
+! - `"ROUND"` gives true.
+! - `"SQUARE"` gives false.
+! - `"AUTO"` reads the environment variable `EASIFEM_DISPLAY_ROUND`.
+!   It gives true if the variable holds a value other than `0`.
+!   If the variable is unset, empty or `0`, it gives false.
+!
+! Any other text gives false.
+!
+! @note
+! The comparison is case sensitive. The caller must convert `shape` to
+! upper case first.
+! @endnote
+!
+! Returns:
+!   ans : LOGICAL(LGT) - true if the ends are round
+!
+! See also: [[IsCardShape]], [[GetCardCap]]
 
 FUNCTION IsCardRound(shape) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: shape
   !! `"AUTO"`, `"ROUND"` or `"SQUARE"`, upper case
-  LOGICAL :: ans
+  LOGICAL(LGT) :: ans
+  !! true if the ends are round
   CHARACTER(8) :: val
-  INTEGER :: n, STAT
+  INTEGER(I4B) :: n, STAT
 
   SELECT CASE (TRIM(shape))
   CASE ("ROUND")
@@ -206,7 +246,7 @@ FUNCTION IsCardRound(shape) RESULT(ans)
   CASE ("AUTO")
     CALL GET_ENVIRONMENT_VARIABLE("EASIFEM_DISPLAY_ROUND", val, &
                                   length=n, status=STAT)
-    ans = STAT .NE. 1 .AND. n .GT. 0 .AND. TRIM(val) .NE. "0"
+    ans = (STAT .NE. 1) .AND. (n .GT. 0) .AND. (TRIM(val) .NE. "0")
   CASE DEFAULT
     ans = .FALSE.
   END SELECT
@@ -216,19 +256,35 @@ END FUNCTION IsCardRound
 !                                                                 GetCardCap
 !----------------------------------------------------------------------------
 
-! Returns the end of a colored part, one character wide.
-! `side` is `"L"` or `"R"`, `bg` the background of the part.
-! A round end is a half circle in the color `bg`; a square end is a
-! blank on `bg`.
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-13
+! summary: Returns the left or right end of a colored part
+!
+! Returns the end of a colored part. The end is one column wide and
+! has escape codes.
+!
+! - A round end is a half circle in the color `bg`.
+! - A square end is a blank on the background `bg`.
+!
+! @note
+! Every `side` other than `"L"` gives the right end. A square end is
+! the same on both sides.
+! @endnote
+!
+! Returns:
+!   ans : CHARACTER(:), ALLOCATABLE - the end, with escape codes
+!
+! See also: [[GetCardHeader]], [[GetCardChip]], [[IsCardRound]]
 
 FUNCTION GetCardCap(side, bg, round) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: side
   !! `"L"` for the left end, `"R"` for the right end
   CHARACTER(*), INTENT(IN) :: bg
   !! background of the part, a number of the 256-color palette
-  LOGICAL, INTENT(IN) :: round
+  LOGICAL(LGT), INTENT(IN) :: round
   !! true for a round end
   CHARACTER(:), ALLOCATABLE :: ans
+  !! the end, with escape codes
 
   IF (.NOT. round) THEN
     ans = ApplyColorStyle(" ", DisplayColorStyle_(bg=bg))
@@ -243,10 +299,22 @@ END FUNCTION GetCardCap
 !                                                              GetCardHeader
 !----------------------------------------------------------------------------
 
-! Returns the header line of a card, with its escape codes.
-! The pill holds the name, the shape and the type, with a thin bar
-! between the shape and the type. The note follows the pill.
-! An empty name or note is left out.
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-13
+! summary: Returns the header line of a card
+!
+! Returns the header line of a card, with escape codes.
+! The pill holds the name, the shape and the type. A thin bar
+! separates the shape from the type.
+! The note follows the pill.
+!
+! If `name` is empty, the pill has no name. If `note` is empty, the
+! header has no note.
+!
+! Returns:
+!   ans : CHARACTER(:), ALLOCATABLE - the header line
+!
+! See also: [[GetCardCap]], [[GetCardChip]]
 
 FUNCTION GetCardHeader(name, shape, kind, note, round) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: name
@@ -257,41 +325,59 @@ FUNCTION GetCardHeader(name, shape, kind, note, round) RESULT(ans)
   !! type, for example `"Matrix{Real64}"`
   CHARACTER(*), INTENT(IN) :: note
   !! text after the pill, for example `"showing 8 of 30"`
-  LOGICAL, INTENT(IN) :: round
+  LOGICAL(LGT), INTENT(IN) :: round
   !! true for round ends
   CHARACTER(:), ALLOCATABLE :: ans
+  !! the header line, with escape codes
 
   IF (LEN_TRIM(name) .GT. 0) THEN
     ans = GetCardCap("L", NAME_BG, round)// &
           ApplyColorStyle(TRIM(name)//" ", NAME_ST)// &
           ApplyColorStyle(" "//shape, SHAPE_ST)
   ELSE
-    ans = GetCardCap("L", CHIP_BG, &
-                     round)//ApplyColorStyle(shape, SHAPE_ST)
+    ans = GetCardCap("L", CHIP_BG, round)// &
+          ApplyColorStyle(shape, SHAPE_ST)
   END IF
+
   ans = ans//ApplyColorStyle(" "//UTF8_VLINE//" ", SEP_ST)// &
         ApplyColorStyle(kind, KIND_ST)//GetCardCap("R", CHIP_BG, round)
-  IF (LEN_TRIM(note) .GT. 0) ans = &
-    ans//"   "//ApplyColorStyle(note, NOTE_ST)
+
+  IF (LEN_TRIM(note) .GT. 0) THEN
+    ans = ans//"   "//ApplyColorStyle(note, NOTE_ST)
+  END IF
 END FUNCTION GetCardHeader
 
 !----------------------------------------------------------------------------
 !                                                                GetCardChip
 !----------------------------------------------------------------------------
 
-! Returns a chip with a label and a value, with its escape codes.
-! `vkind` is one of the `CARD_CHIP_*` constants.
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-13
+! summary: Returns a chip with a label and a value
+!
+! Returns a chip, with escape codes. A chip shows a label and a value
+! on a dark background, for example the minimum of the entries.
+!
+! The argument `vkind` sets the color of the value. It is one of
+! `CARD_CHIP_PLAIN`, `CARD_CHIP_HIGH`, `CARD_CHIP_GOOD` and
+! `CARD_CHIP_BAD`. Any other number gives the plain color.
+!
+! Returns:
+!   ans : CHARACTER(:), ALLOCATABLE - the chip
+!
+! See also: [[GetCardCap]], [[GetCardHeader]]
 
 FUNCTION GetCardChip(label, VALUE, vkind, round) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: label
   !! label, for example `"min"`
   CHARACTER(*), INTENT(IN) :: VALUE
   !! value as text
-  INTEGER, INTENT(IN) :: vkind
-  !! kind of the value: plain, high, good or bad
-  LOGICAL, INTENT(IN) :: round
+  INTEGER(I4B), INTENT(IN) :: vkind
+  !! kind of the value, one of the `CARD_CHIP_*` constants
+  LOGICAL(LGT), INTENT(IN) :: round
   !! true for round ends
   CHARACTER(:), ALLOCATABLE :: ans
+  !! the chip, with escape codes
   TYPE(DisplayColorStyle_) :: st
 
   SELECT CASE (vkind)
@@ -304,6 +390,7 @@ FUNCTION GetCardChip(label, VALUE, vkind, round) RESULT(ans)
   CASE DEFAULT
     st = SHAPE_ST
   END SELECT
+
   ans = GetCardCap("L", CHIP_BG, round)// &
         ApplyColorStyle(label//" ", LABEL_ST)// &
         ApplyColorStyle(VALUE, st)//GetCardCap("R", CHIP_BG, round)
@@ -313,23 +400,40 @@ END FUNCTION GetCardChip
 !                                                               GetTextWidth
 !----------------------------------------------------------------------------
 
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-13
+! summary: Returns the number of terminal columns that a text fills
+!
 ! Returns the number of terminal columns that `s` fills.
-! Escape codes fill none. A UTF-8 character fills one column.
+! Escape codes fill no column. Each UTF-8 character fills one column.
+!
+! @warning
+! The result is wrong for characters that fill two columns, such as
+! some Asian characters and emoji.
+! @endwarning
+!
+! Returns:
+!   ans : INTEGER(I4B) - number of columns
+!
+! See also: [[GetCardHeader]], [[GetCardChip]]
 
 PURE FUNCTION GetTextWidth(s) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: s
   !! text with escape codes and UTF-8 characters
-  INTEGER :: ans
-  INTEGER :: i, c
-  LOGICAL :: incode
+  INTEGER(I4B) :: ans
+  !! number of terminal columns that `s` fills
+  INTEGER(I4B) :: i, c
+  LOGICAL(LGT) :: incode
 
   ans = 0
   incode = .FALSE.
+
   DO i = 1, LEN(s)
     c = ICHAR(s(i:i))
     IF (incode) THEN
-      incode = .NOT. ((c .GE. 64 .AND. c .LE. 126) .AND. &
-                      s(i:i) .NE. "[")
+      ! A letter ends the escape code; the "[" belongs to its start
+      incode = .NOT. ((c .GE. 64) .AND. (c .LE. 126) &
+                      .AND. (s(i:i) .NE. "["))
     ELSE IF (c .EQ. 27) THEN
       incode = .TRUE.
     ELSE IF (IAND(c, 192) .NE. 128) THEN
@@ -337,5 +441,9 @@ PURE FUNCTION GetTextWidth(s) RESULT(ans)
     END IF
   END DO
 END FUNCTION GetTextWidth
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
 
 END MODULE DisplayCardUtility
