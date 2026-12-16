@@ -1,6 +1,6 @@
 ! This program is a part of EASIFEM library
 ! Expandable And Scalable Infrastructure for Finite Element Methods
-! htttps://www.easifem.com
+! https://www.easifem.com
 ! Vikas Sharma, Ph.D., vickysharma0812@gmail.com
 !
 ! This program is free software: you can redistribute it and/or modify
@@ -14,20 +14,43 @@
 ! GNU General Public License for more details.
 !
 ! You should have received a copy of the GNU General Public License
-! along with this program.  If not, see <https: //www.gnu.org/licenses/>
+! along with this program.  If not, see <https://www.gnu.org/licenses/>
+
+!> author: Dennis Decker Jensen
+! date: 2026-12-16
+! summary: Skipped tests, and `is` for strings and logical values
 !
+! This module adds [[skip]], and extends the generic [[is]] of `Test_Is`.
+! Programs should use [[Test_Method]], not this module.
+!
+! The module comes from fortran-testanything by Dennis Decker Jensen.
+! Its licence is in `LICENSE.txt`, next to this file.
+! See https://github.com/dennisdjensen/fortran-testanything
 
 MODULE Test_More
-USE test_base, ONLY: testline, tests, test_unit
-USE test_planning, ONLY: bail_out ! for negative skips
-USE is_i, ONLY: is
-USE is_r, ONLY: isabs, isrel, isnear
+USE Display_Method, ONLY: ToString
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
+USE Test_Base, ONLY: GetPrettySkip
+USE Test_Base, ONLY: IsPretty
+USE Test_Base, ONLY: WriteComparison
+USE Test_Base, ONLY: WriteLine
+USE Test_Base, ONLY: test_unit
+USE Test_Base, ONLY: tests
+USE Test_Is, ONLY: is
+USE Test_Planning, ONLY: bail_out
 IMPLICIT NONE
 
 PRIVATE
-PUBLIC :: is, skip
 
-!> author: Vikas Sharma, Ph. D.
+PUBLIC :: is
+PUBLIC :: skip
+
+!----------------------------------------------------------------------------
+!                                                                       skip
+!----------------------------------------------------------------------------
+
+!> author: Dennis Decker Jensen
 ! date: 2026-11-25
 ! summary: Writes skipped tests as passed
 !
@@ -45,24 +68,34 @@ PUBLIC :: is, skip
 ! Each skipped test adds one to the test counter `tests`.
 ! The line is `ok N # SKIP: msg`, or `ok N # SKIP` if `msg` is empty.
 ! The reason can have any length; it is written in full.
+! On a terminal the line is grey and starts with a dash.
 !
 ! @note
 ! If `howmany` is zero or negative, it calls [[bail_out]].
 ! @endnote
+!
+! Changes:
+!   - 2026-12-16: grey line on a terminal
 !
 ! Examples
 !
 ! - [test 1](|base|Test/examples/skip_test_1.F90)
 ! - [test 2](|base|Test/examples/skip_test_2.F90)
 !   a long reason
+! - [test 3](|base|Test/examples/skip_test_3.F90)
+!   lines on a terminal
 !
 ! See also: [[skip_all]]
 
 INTERFACE skip
-  MODULE PROCEDURE skip_i, skip_s, skip_s_i, skip
-END INTERFACE
+  MODULE PROCEDURE obj_Skip1, obj_Skip2, obj_Skip3, obj_Skip4
+END INTERFACE skip
 
-!> author: Vikas Sharma, Ph. D.
+!----------------------------------------------------------------------------
+!                                                                         is
+!----------------------------------------------------------------------------
+
+!> author: Dennis Decker Jensen
 ! date: 2026-11-25
 ! summary: Tests that two values are equal
 !
@@ -84,132 +117,115 @@ END INTERFACE
 ! See also: [[isabs]], [[isrel]], [[isnear]]
 
 INTERFACE is
-  MODULE PROCEDURE is_s, is_l
-END INTERFACE
+  MODULE PROCEDURE obj_Is5, obj_Is6
+END INTERFACE is
 
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                                       Skip
+!                                                                  obj_Skip1
 !----------------------------------------------------------------------------
 
-SUBROUTINE skip_s_i(msg, howmany)
-  CHARACTER(*), INTENT(in) :: msg
-  !! reason for skipping, can be empty
-  INTEGER, INTENT(in) :: howmany
-  !! number of tests to skip, must be positive
-  CHARACTER(:), ALLOCATABLE :: skipmsg
-  INTEGER :: i
+SUBROUTINE obj_Skip1()
+  CALL obj_Skip4(msg="", howmany=1_I4B)
+END SUBROUTINE obj_Skip1
 
-  IF (howmany <= 0) THEN
+!----------------------------------------------------------------------------
+!                                                                  obj_Skip2
+!----------------------------------------------------------------------------
+
+SUBROUTINE obj_Skip2(msg)
+  CHARACTER(*), INTENT(IN) :: msg
+  !! reason for skipping
+
+  CALL obj_Skip4(msg=msg, howmany=1_I4B)
+END SUBROUTINE obj_Skip2
+
+!----------------------------------------------------------------------------
+!                                                                  obj_Skip3
+!----------------------------------------------------------------------------
+
+SUBROUTINE obj_Skip3(howmany)
+  INTEGER(I4B), INTENT(IN) :: howmany
+  !! number of tests to skip; must be positive
+
+  CALL obj_Skip4(msg="", howmany=howmany)
+END SUBROUTINE obj_Skip3
+
+!----------------------------------------------------------------------------
+!                                                                  obj_Skip4
+!----------------------------------------------------------------------------
+
+SUBROUTINE obj_Skip4(msg, howmany)
+  CHARACTER(*), INTENT(IN) :: msg
+  !! reason for skipping; can be empty
+  INTEGER(I4B), INTENT(IN) :: howmany
+  !! number of tests to skip; must be positive
+
+  CHARACTER(:), ALLOCATABLE :: skipmsg
+  INTEGER(I4B) :: ii
+  LOGICAL(LGT) :: isColored
+
+  IF (howmany .LE. 0) THEN
     CALL bail_out("Skipped non-positive number of tests")
   END IF
 
-  IF (msg == "") THEN
+  IF (msg .EQ. "") THEN
     skipmsg = "# SKIP"
   ELSE
     skipmsg = "# SKIP: "//TRIM(msg)
   END IF
 
-  DO i = 1, howmany
+  isColored = IsPretty(test_unit)
+
+  DO ii = 1, howmany
     tests = tests + 1
-    WRITE (test_unit, '("ok ",I0," ",A)') tests, TRIM(skipmsg)
+
+    IF (isColored) THEN
+      CALL WriteLine(test_unit, GetPrettySkip(number=tests, reason=msg))
+    ELSE
+      CALL WriteLine(test_unit, "ok "//ToString(tests, "I0")//" "//skipmsg)
+    END IF
   END DO
-END SUBROUTINE skip_s_i
+END SUBROUTINE obj_Skip4
 
 !----------------------------------------------------------------------------
-!                                                                       Skip
+!                                                                    obj_Is5
 !----------------------------------------------------------------------------
 
-SUBROUTINE skip
-  CALL skip_s_i("", 1)
-END SUBROUTINE skip
-
-!----------------------------------------------------------------------------
-!                                                                       Skip
-!----------------------------------------------------------------------------
-
-SUBROUTINE skip_s(msg)
-  CHARACTER(*), INTENT(in) :: msg
-  !! reason for skipping
-  CALL skip_s_i(msg, 1)
-END SUBROUTINE skip_s
-
-!----------------------------------------------------------------------------
-!                                                                       Skip
-!----------------------------------------------------------------------------
-
-SUBROUTINE skip_i(howmany)
-  INTEGER, INTENT(in) :: howmany
-  !! number of tests to skip, must be positive
-  CALL skip_s_i("", howmany)
-END SUBROUTINE skip_i
-
-!----------------------------------------------------------------------------
-!                                                                         Is
-!----------------------------------------------------------------------------
-
-! Duplicates of is_i routines in file is_i.inc and ditto is_r
-! They are not factored any further, because it is easier
-! to see all the output together rather than in separate routines
-
-SUBROUTINE is_s(got, expected, msg)
-  CHARACTER(*), INTENT(in) :: got
+SUBROUTINE obj_Is5(got, expected, msg)
+  CHARACTER(*), INTENT(IN) :: got
   !! value produced by the code under test
-  CHARACTER(*), INTENT(in) :: expected
+  CHARACTER(*), INTENT(IN) :: expected
   !! value the test expects
-  CHARACTER(*), INTENT(in), OPTIONAL :: msg
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: msg
   !! test name; default is no name
-  CHARACTER(:), ALLOCATABLE :: testmsg, idmsg
-  CHARACTER(:), ALLOCATABLE :: gotmsg, expectedmsg
-  LOGICAL good
 
-  IF (PRESENT(msg)) THEN
-    ALLOCATE (CHARACTER(LEN_TRIM(msg) + 20) :: testmsg, idmsg)
-    WRITE (unit=idmsg, fmt='(A,A,A)') 'Failed test: "', TRIM(msg), '"'
-    testmsg = TRIM(msg)
-  ELSE
-    ALLOCATE (CHARACTER(30) :: testmsg, idmsg)
-    WRITE (unit=idmsg, fmt='(A,I0)') 'Failed test no. ', tests + 1
-    testmsg = ""
-  END IF
-  ! Assignment sizes the messages, so long strings fit
-  gotmsg = '     got: "'//got//'"'
-  expectedmsg = 'expected: "'//expected//'"'
-
-  good = got == expected
-  CALL testline(good, testmsg, idmsg, gotmsg, expectedmsg)
-END SUBROUTINE is_s
+  ! Quotes show the blanks at the end of a string
+  CALL WriteComparison(good=got .EQ. expected, got='"'//got//'"', &
+                       expected='"'//expected//'"', msg=msg)
+END SUBROUTINE obj_Is5
 
 !----------------------------------------------------------------------------
-!                                                                         Is
+!                                                                    obj_Is6
 !----------------------------------------------------------------------------
 
-SUBROUTINE is_l(got, expected, msg)
-  LOGICAL, INTENT(in) :: got, expected
-  !! `got` is the value produced by the code under test.
-  !! `expected` is the value the test expects.
-  CHARACTER(*), INTENT(in), OPTIONAL :: msg
+SUBROUTINE obj_Is6(got, expected, msg)
+  LOGICAL(LGT), INTENT(IN) :: got
+  !! value produced by the code under test
+  LOGICAL(LGT), INTENT(IN) :: expected
+  !! value the test expects
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: msg
   !! test name; default is no name
-  CHARACTER(:), ALLOCATABLE :: testmsg, idmsg
-  CHARACTER(120) gotmsg, expectedmsg
-  LOGICAL good
 
-  IF (PRESENT(msg)) THEN
-    ALLOCATE (CHARACTER(LEN_TRIM(msg) + 20) :: testmsg, idmsg)
-    WRITE (unit=idmsg, fmt='(A,A,A)') 'Failed test: "', TRIM(msg), '"'
-    testmsg = TRIM(msg)
-  ELSE
-    ALLOCATE (CHARACTER(30) :: testmsg, idmsg)
-    WRITE (unit=idmsg, fmt='(A,I0)') 'Failed test no. ', tests + 1
-    testmsg = ""
-  END IF
-  WRITE (unit=gotmsg, fmt='(A,L1)') '     got: ', got
-  WRITE (unit=expectedmsg, fmt='(A,L1)') 'expected: ', expected
+  CHARACTER(1) :: gotText, expectedText
 
-  good = got .EQV. expected
-  CALL testline(good, testmsg, idmsg, gotmsg, expectedmsg)
-END SUBROUTINE is_l
+  WRITE (gotText, '(L1)') got
+  WRITE (expectedText, '(L1)') expected
+
+  CALL WriteComparison(good=got .EQV. expected, got=gotText, &
+                       expected=expectedText, msg=msg)
+END SUBROUTINE obj_Is6
 
 !----------------------------------------------------------------------------
 !

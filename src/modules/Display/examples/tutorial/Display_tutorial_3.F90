@@ -24,32 +24,32 @@ zvec(1) = CMPLX(1.0, 2.0, KIND=DFPC)
 zvec(2) = CMPLX(3.0, -4.0, KIND=DFPC)
 lvec = [.TRUE., .FALSE., .TRUE.]
 
-PRINT "(/,A)", "## Integer vector, as a column by default"
+CALL Display("## Integer vector, as a column by default")
 CALL Display(val=ivec, msg="ivec")
 
-PRINT "(/,A)", "## The same vector with orient=row"
+CALL Display("## The same vector with orient=row")
 CALL Display(val=ivec, msg="ivec", orient="row")
 
-PRINT "(/,A)", "## Real vector"
+CALL Display("## Real vector")
 CALL Display(val=rvec, msg="rvec", orient="col")
 
-PRINT "(/,A)", "## Complex vector"
+CALL Display("## Complex vector")
 CALL Display(val=zvec, msg="zvec")
 
-PRINT "(/,A)", "## Logical vector, as a row"
+CALL Display("## Logical vector, as a row")
 CALL Display(val=lvec, msg="lvec", orient="row")
 
-PRINT "(/,A)", "## A long vector is shortened on the screen"
+CALL Display("## A long vector is shortened on the screen")
 CALL Display(val=longvec, msg="longvec")
 
-PRINT "(/,A)", "## full=.TRUE. shows every entry"
+CALL Display("## full=.TRUE. shows every entry")
 CALL Display(val=longvec, msg="longvec", full=.TRUE.)
 
-PRINT "(/,A)", "## advance NO puts the next vector on the right"
+CALL Display("## advance NO puts the next vector on the right")
 CALL Display(val=ivec, msg="aa", advance="NO")
 CALL Display(val=ivec + 1_I4B, msg="bb", advance="YES")
 
-PRINT "(/,A)", "## An empty vector"
+CALL Display("## An empty vector")
 CALL Display(val=empty, msg="empty")
 
 END PROGRAM main
