@@ -25,8 +25,8 @@
 ! NOTE 2: DOUBLE PRECISION
 !   The procedures for double precision (DisplayReal64_Method) and quad
 !   precision (DisplayReal128_Method) are copies of those for single
-!   precision (DisplayReal32_Method). Only the kind parameter differs:
-!   sngl, dble or quad. The procedures have the same names in each module.
+!   precision (DisplayReal32_Method). Only the kind differs: REAL32, REAL64
+!   or REAL128. The procedures have the same names in each module.
 
 MODULE DisplayValue_Method
 USE DisplayBoxUtility, ONLY: BoxList_
