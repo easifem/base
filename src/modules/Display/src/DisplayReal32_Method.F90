@@ -24,6 +24,7 @@ USE DisplayBoxUtility, ONLY: errormsg
 USE DisplayBoxUtility, ONLY: FindRealEditDesc
 USE DisplayBoxUtility, ONLY: FinishBox
 USE DisplayBoxUtility, ONLY: GetBoxSettings
+USE DisplayBoxUtility, ONLY: GetScaleWidth
 USE DisplayBoxUtility, ONLY: JoinComplexStrings
 USE DisplayBoxUtility, ONLY: JoinStrings
 USE DisplayBoxUtility, ONLY: LastNonBlank
@@ -324,7 +325,8 @@ SUBROUTINE obj_FindEditDesc(x, SE, wid, nbl)
   xfinite = X .EQ. X .AND. X .GE. -h .AND. X .LE. H
   ! neither NaN, Inf nor -Inf
   IF (SE%W .EQ. 0) THEN ! Edit descriptor 'F0.d' specified
-    ww = obj_GetMaxWidthFromDigits(RESHAPE(x, (/SIZE(x)/)), SE%d)
+    ww = obj_GetMaxWidthFromDigits(RESHAPE(x, (/SIZE(x)/)), SE%d) &
+         + GetScaleWidth(SE%ed)
     IF (SE%LZAS .GT. 0 .AND. ANY(X .EQ. 0._SNGL)) ww = MAX(ww, SE%lzas)
     CALL ReplaceFormatWidth(SE%ed, ww)
     SE%w = ww
@@ -487,7 +489,7 @@ FUNCTION obj_ToString2(x, fmt) RESULT(st)
     st = errormsg
     RETURN
   ELSEIF (W .EQ. 0) THEN
-    ww = obj_GetMaxWidthFromDigits(x, d)
+    ww = obj_GetMaxWidthFromDigits(x, d) + GetScaleWidth(fmt1)
     CALL ReplaceFormatWidth(fmt1, ww)
   END IF
   WRITE (sa, fmt1) x
@@ -513,7 +515,7 @@ PURE FUNCTION obj_GetStringLength(x, fmt) RESULT(wtot)
   CALL ReadFormat(fmt, fmt1, w, d, gedit)
   IF (W .LT. 0) THEN; wtot = LEN(errormsg); RETURN; END IF
   IF (W .EQ. 0) THEN
-    ww = obj_GetMaxWidthFromDigits(x, d)
+    ww = obj_GetMaxWidthFromDigits(x, d) + GetScaleWidth(fmt1)
     CALL ReplaceFormatWidth(fmt1, ww)
   END IF
   WRITE (sa, fmt1) x
@@ -540,7 +542,7 @@ PURE FUNCTION obj_GetMaxWidthFromFormat(x, fmt) RESULT(w)
   IF (W .LT. 0) THEN ! illegal format, use 1
     w = 1
   ELSEIF (W .EQ. 0) THEN
-    w = obj_GetMaxWidthFromDigits(x, d)
+    w = obj_GetMaxWidthFromDigits(x, d) + GetScaleWidth(fmt1)
   END IF
 END FUNCTION obj_GetMaxWidthFromFormat
 
@@ -850,8 +852,8 @@ FUNCTION obj_ToString6(x, fmt) RESULT(st)
     st = errormsg
     RETURN
   ELSEIF (W .EQ. 0) THEN
-    wr = obj_GetMaxWidthFromDigits(xre, d)
-    wi = obj_GetMaxWidthFromDigits(ABS(xim), d)
+    wr = obj_GetMaxWidthFromDigits(xre, d) + GetScaleWidth(fmt1)
+    wi = obj_GetMaxWidthFromDigits(ABS(xim), d) + GetScaleWidth(fmt1)
     CALL ReplaceFormatWidth(fmt1, MAX(wr, wi))
   END IF
   WRITE (sar, fmt1) REAL(x)

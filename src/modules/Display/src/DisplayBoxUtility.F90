@@ -79,6 +79,7 @@ PUBLIC :: CheckDisplaySettings, CheckToStringSettings, ReplaceZeroNaNInf, &
           BoxSettings_, TrimScalarReal
 PUBLIC :: SetNextStyle, SetNextCut, SetNextCard
 PUBLIC :: IsItemWaiting
+PUBLIC :: GetScaleWidth
 
 !----------------------------------------------------------------------------
 !                                                           DisplaySettings_
@@ -1046,8 +1047,16 @@ END SUBROUTINE ReadFormat
 ! `(F5.3)` if `wnew` is 5.
 !
 ! Without a letter or a width, `fmt` does not change.
+! A scale factor stays the same: `(1PF0.3)` becomes `(1PF5.3)`.
 !
-! See also: [[ReadFormat]]
+! Changes:
+!   - 2026-12-16: fixed formats with a scale factor, such as `1PF0.3`
+!
+! Examples
+!
+! - [test 1](|base|Display/examples/ReplaceFormatWidth_test_1.F90)
+!
+! See also: [[ReadFormat]], [[GetScaleWidth]]
 
 PURE SUBROUTINE ReplaceFormatWidth(fmt, wnew)
   CHARACTER(*), INTENT(INOUT) :: fmt
@@ -1063,8 +1072,8 @@ PURE SUBROUTINE ReplaceFormatWidth(fmt, wnew)
   IF (k2 .EQ. k1) RETURN ! no letter
   IF (fmt(k2 - 1:k2 - 1) .EQ. ',') THEN ! Handle (SS,1PF10.3)
     k0 = k2
-    k1 = VERIFY(fmt(k0:), '0123456789') + 1
-    IF (k1 .EQ. 0) RETURN
+    k1 = VERIFY(fmt(k0:), '0123456789') + k0 - 1
+    IF (k1 .LT. k0) RETURN ! only digits after the comma
     k2 = VERIFY(fmt(k1:), 'ABDEFGILNOPSZabdefgilnopsz,') + k1 - 1
     IF (k2 .LE. k1) RETURN
   END IF
@@ -1073,6 +1082,49 @@ PURE SUBROUTINE ReplaceFormatWidth(fmt, wnew)
   WRITE (rw, '(SS,I0)') MIN(999, wnew)
   fmt = fmt(1:k2 - 1)//TRIM(rw)//fmt(k3:)
 END SUBROUTINE ReplaceFormatWidth
+
+!----------------------------------------------------------------------------
+!                                                              GetScaleWidth
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-16
+! summary: Returns the extra width that a scale factor needs
+!
+! The scale factor `kP` multiplies a value by `10**k` in `F` editing.
+! The value then has up to `k` more digits before the decimal point.
+! Add this number to the width of the unscaled value.
+!
+! If `fmt` has several scale factors, the last one counts.
+!
+! Returns:
+!   ans : INTEGER(I4B) - scale factor of `fmt`; 0 if it has none
+!
+! See also: [[ReplaceFormatWidth]]
+
+PURE FUNCTION GetScaleWidth(fmt) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: fmt
+  !! format without blanks, such as `(SS,1PF0.3)`
+  INTEGER(I4B) :: ans
+  !! scale factor of `fmt`; 0 if it has none
+
+  INTEGER(I4B) :: i, k
+
+  ans = 0
+  k = 0
+  DO i = 1, LEN(fmt)
+    SELECT CASE (fmt(i:i))
+    CASE ('0':'9')
+      k = 10 * k + INDEX('123456789', fmt(i:i))
+    CASE ('P', 'p')
+      ! SP has no digits before the P
+      IF (k .GT. 0) ans = k
+      k = 0
+    CASE DEFAULT
+      k = 0
+    END SELECT
+  END DO
+END FUNCTION GetScaleWidth
 
 !----------------------------------------------------------------------------
 !                                                             GetBoxSettings
