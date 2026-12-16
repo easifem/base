@@ -23,11 +23,21 @@
 ! This module keeps the test counter and the output units, and writes the
 ! result lines. Programs should use [[Test_Method]], not this module.
 !
+! On a terminal the lines have colors. In a file or a pipe they are plain
+! text of the Test Anything Protocol (TAP), which scripts can read.
+!
 ! The module comes from fortran-testanything by Dennis Decker Jensen.
 ! Its licence is in `LICENSE.txt`, next to this file.
 ! See https://github.com/dennisdjensen/fortran-testanything
 
 MODULE Test_Base
+USE Display_Method, ONLY: DisplayValue
+USE Display_Method, ONLY: ToString
+USE DisplayColorUtility, ONLY: ApplyColorStyle
+USE DisplayColorUtility, ONLY: DisplayColorStyle_
+USE DisplayColorUtility, ONLY: IsColorEnabled
+USE DisplayValue_Method, ONLY: DisplaySettings_
+USE DisplayValue_Method, ONLY: GetDisplaySettings
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT
 USE GlobalData, ONLY: stderr
@@ -45,6 +55,8 @@ PUBLIC :: diago
 PUBLIC :: note
 PUBLIC :: testline
 PUBLIC :: WriteComparison
+PUBLIC :: GetPrettyLine
+PUBLIC :: GetPrettyValue
 PUBLIC :: ok
 PUBLIC :: PASS
 PUBLIC :: fail
@@ -61,6 +73,24 @@ INTEGER(I4B) :: todos = 0
 CHARACTER(:), ALLOCATABLE :: todomsg
 !! reason of the active TODO mark; not allocated before the first call to
 !! `todo` or `testline`
+
+CHARACTER(*), PARAMETER :: SYMBOL_PASS = &
+                           ACHAR(226)//ACHAR(156)//ACHAR(148)
+!! check mark, U+2714
+CHARACTER(*), PARAMETER :: SYMBOL_FAIL = &
+                           ACHAR(226)//ACHAR(156)//ACHAR(152)
+!! cross, U+2718
+CHARACTER(*), PARAMETER :: SYMBOL_TODO = &
+                           ACHAR(226)//ACHAR(151)//ACHAR(139)
+!! circle, U+25CB
+CHARACTER(*), PARAMETER :: COLOR_PASS = "114"
+!! green
+CHARACTER(*), PARAMETER :: COLOR_FAIL = "204"
+!! red
+CHARACTER(*), PARAMETER :: COLOR_TODO = "179"
+!! yellow
+CHARACTER(*), PARAMETER :: COLOR_GREY = "244"
+!! grey of the test numbers, labels and comments
 
 !----------------------------------------------------------------------------
 !                                                                       todo
@@ -127,7 +157,7 @@ SUBROUTINE diago(msg)
   CHARACTER(*), INTENT(IN) :: msg
   !! diagnostic text
 
-  WRITE (diago_unit, '("# ",A)') TRIM(msg)
+  CALL WriteComment(diago_unit, msg)
 END SUBROUTINE diago
 
 !----------------------------------------------------------------------------
@@ -151,7 +181,7 @@ SUBROUTINE note(msg)
   CHARACTER(*), INTENT(IN) :: msg
   !! comment text
 
-  WRITE (test_unit, '("# ",A)') TRIM(msg)
+  CALL WriteComment(test_unit, msg)
 END SUBROUTINE note
 
 !----------------------------------------------------------------------------
@@ -174,11 +204,27 @@ END SUBROUTINE note
 ! If the test failed, it writes each non-empty `idmsg`, `gotmsg` and
 ! `expectedmsg` as a diagnostic line.
 !
+! On a terminal the line starts with a colored symbol.
+!
+! - A green check mark: the test passed.
+! - A red cross: the test failed.
+! - A yellow circle: the test failed, but a TODO mark is active.
+!
+! @note
+! `color="NEVER"` or the environment variable `NO_COLOR` gives plain
+! lines.
+! @endnote
+!
+! Changes:
+!   - 2026-12-16: colored lines on a terminal
+!
 ! Examples
 !
 ! - [test 1](|base|Test/examples/testline_test_1.F90)
 ! - [test 2](|base|Test/examples/testline_test_2.F90)
 !   no blanks at the end of the line
+! - [test 3](|base|Test/examples/testline_test_3.F90)
+!   lines on a terminal
 !
 ! See also: [[ok]], [[PASS]], [[fail]]
 
@@ -194,47 +240,34 @@ SUBROUTINE testline(ok, msg, idmsg, gotmsg, expectedmsg)
   CHARACTER(*), INTENT(IN) :: expectedmsg
   !! diagnostic line with the expected value; can be empty
 
-  LOGICAL(LGT) :: isMsg, isTodo
+  CHARACTER(:), ALLOCATABLE :: reason, aline
+  LOGICAL(LGT) :: isTodo
 
-  isMsg = msg .NE. ""
   isTodo = todos .GT. 0
+  reason = ""
+  IF (isTodo .AND. ALLOCATED(todomsg)) THEN
+    reason = TRIM(todomsg)
+  END IF
 
   tests = tests + 1
-  IF (.NOT. ok) THEN
-    CALL WriteText("not ")
-  END IF
-  WRITE (test_unit, '("ok ",I0)', ADVANCE="NO") tests
 
-  IF (isMsg .OR. isTodo) THEN
-    CALL WriteText(" - ")
+  IF (IsPretty(test_unit)) THEN
+    aline = GetPrettyLine(ok=ok, number=tests, msg=TRIM(msg), &
+                          isTodo=isTodo, reason=reason)
+  ELSE
+    aline = GetPlainLine(ok=ok, number=tests, msg=TRIM(msg), &
+                         isTodo=isTodo, reason=reason)
   END IF
 
-  IF (isMsg) THEN
-    CALL WriteText(TRIM(msg))
-  END IF
+  CALL WriteLine(test_unit, aline)
 
   IF (isTodo) THEN
     todos = todos - 1
-
-    IF (isMsg) THEN
-      CALL WriteText(" ")
-    END IF
-    CALL WriteText("# TODO")
-
-    IF (ALLOCATED(todomsg)) THEN
-      IF (todomsg .NE. "") THEN
-        CALL WriteText(": ")
-        CALL WriteText(TRIM(todomsg))
-      END IF
-    END IF
   END IF
 
   IF (todos .EQ. 0) THEN
     todomsg = ""
   END IF
-
-  ! Ends the line
-  WRITE (test_unit, '()')
 
   IF (.NOT. ok) THEN
     ! diago writes "# ", so 3 blanks give an indentation of 4
@@ -250,17 +283,6 @@ SUBROUTINE testline(ok, msg, idmsg, gotmsg, expectedmsg)
       CALL diago("   "//expectedmsg)
     END IF
   END IF
-
-CONTAINS
-
-  ! Writes str to test_unit and stays on the same line
-  SUBROUTINE WriteText(str)
-    CHARACTER(*), INTENT(IN) :: str
-    !! text to write
-
-    WRITE (test_unit, '(A)', ADVANCE="NO") str
-  END SUBROUTINE WriteText
-
 END SUBROUTINE testline
 
 !----------------------------------------------------------------------------
@@ -274,6 +296,7 @@ END SUBROUTINE testline
 ! Writes the test line of `is`, `isabs` and `isnear`.
 ! If `good` is false, it also writes three diagnostic lines.
 ! They give the name or number of the test, `got`, and `expected`.
+! On a terminal it writes only `got` and `expected`, with colors.
 !
 ! @note
 ! `Test_Method` does not export this routine.
@@ -298,16 +321,30 @@ SUBROUTINE WriteComparison(good, got, expected, msg)
   !! test name; default is no name
 
   CHARACTER(:), ALLOCATABLE :: testmsg, idmsg
-  CHARACTER(20) :: testNumber
 
+  testmsg = ""
   IF (PRESENT(msg)) THEN
     testmsg = TRIM(msg)
+  END IF
+
+  IF (IsPretty(test_unit) .AND. IsPretty(diago_unit)) THEN
+    CALL testline(ok=good, msg=testmsg, idmsg="", gotmsg="", expectedmsg="")
+
+    IF (.NOT. good) THEN
+      CALL WriteLine(diago_unit, GetPrettyValue(label="got", val=got, &
+                                                good=.FALSE._LGT))
+      CALL WriteLine(diago_unit, GetPrettyValue(label="expected", &
+                                                val=expected, &
+                                                good=.TRUE._LGT))
+    END IF
+    RETURN
+  END IF
+
+  IF (PRESENT(msg)) THEN
     idmsg = 'Failed test: "'//testmsg//'"'
   ELSE
-    testmsg = ""
     ! testline adds one to tests, so this test has the next number
-    WRITE (testNumber, '(I0)') tests + 1
-    idmsg = "Failed test no. "//TRIM(testNumber)
+    idmsg = "Failed test no. "//ToString(tests + 1, "I0")
   END IF
 
   CALL testline(ok=good, msg=testmsg, idmsg=idmsg, &
@@ -437,6 +474,243 @@ SUBROUTINE obj_Todo4(msg, howmany)
   todomsg = msg
   todos = howmany
 END SUBROUTINE obj_Todo4
+
+!----------------------------------------------------------------------------
+!                                                               GetPlainLine
+!----------------------------------------------------------------------------
+
+! Returns the result line as TAP text, for example `not ok 2 - name`.
+! A TODO mark adds `# TODO: reason`.
+
+FUNCTION GetPlainLine(ok, number, msg, isTodo, reason) RESULT(ans)
+  LOGICAL(LGT), INTENT(IN) :: ok
+  !! test result, true means the test passed
+  INTEGER(I4B), INTENT(IN) :: number
+  !! test number
+  CHARACTER(*), INTENT(IN) :: msg
+  !! test name; can be empty
+  LOGICAL(LGT), INTENT(IN) :: isTodo
+  !! true if the test is marked as TODO
+  CHARACTER(*), INTENT(IN) :: reason
+  !! reason of the TODO mark; can be empty
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! the line
+
+  ans = "ok "//ToString(number, "I0")
+  IF (.NOT. ok) THEN
+    ans = "not "//ans
+  END IF
+
+  IF ((msg .NE. "") .OR. isTodo) THEN
+    ans = ans//" - "//msg
+  END IF
+
+  IF (isTodo) THEN
+    IF (msg .NE. "") THEN
+      ans = ans//" "
+    END IF
+    ans = ans//"# TODO"
+
+    IF (reason .NE. "") THEN
+      ans = ans//": "//reason
+    END IF
+  END IF
+END FUNCTION GetPlainLine
+
+!----------------------------------------------------------------------------
+!                                                              GetPrettyLine
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-16
+! summary: Returns a result line for a terminal
+!
+! The line has a colored symbol, the test number and the test name.
+! The name of a failed test is red.
+! If the test has a TODO mark, the line ends with `TODO: reason`.
+!
+! @note
+! `Test_Method` does not export this routine.
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|Test/examples/testline_test_3.F90)
+!
+! See also: [[testline]], [[GetPrettyValue]]
+
+FUNCTION GetPrettyLine(ok, number, msg, isTodo, reason) RESULT(ans)
+  LOGICAL(LGT), INTENT(IN) :: ok
+  !! test result, true means the test passed
+  INTEGER(I4B), INTENT(IN) :: number
+  !! test number
+  CHARACTER(*), INTENT(IN) :: msg
+  !! test name; can be empty
+  LOGICAL(LGT), INTENT(IN) :: isTodo
+  !! true if the test is marked as TODO
+  CHARACTER(*), INTENT(IN) :: reason
+  !! reason of the TODO mark; can be empty
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! the line, with escape codes
+
+  CHARACTER(:), ALLOCATABLE :: num, symbol
+  CHARACTER(3) :: color
+  LOGICAL(LGT) :: isBad
+
+  isBad = .NOT. (ok .OR. isTodo)
+
+  symbol = SYMBOL_PASS
+  color = COLOR_PASS
+  IF (isBad) THEN
+    symbol = SYMBOL_FAIL
+    color = COLOR_FAIL
+  ELSE IF (.NOT. ok) THEN
+    symbol = SYMBOL_TODO
+    color = COLOR_TODO
+  END IF
+
+  ! The number has at least 3 columns, so that the names are aligned
+  num = ToString(number, "I0")
+  num = REPEAT(" ", MAX(0, 3 - LEN(num)))//num
+
+  ans = " "//ApplyColorStyle(symbol, DisplayColorStyle_(fg=color, &
+                                                        style="BOLD_ON"))// &
+        "  "//ApplyColorStyle(num, DisplayColorStyle_(fg=COLOR_GREY))
+
+  IF (msg .NE. "") THEN
+    IF (isBad) THEN
+      ans = ans//"  "//ApplyColorStyle(msg, DisplayColorStyle_(fg=color, &
+                                                        style="BOLD_ON"))
+    ELSE
+      ans = ans//"  "//msg
+    END IF
+  END IF
+
+  IF (isTodo) THEN
+    ans = ans//"  "
+    IF (reason .EQ. "") THEN
+      ans = ans//ApplyColorStyle("TODO", DisplayColorStyle_(fg=COLOR_TODO))
+    ELSE
+      ans = ans//ApplyColorStyle("TODO: "//reason, &
+                                 DisplayColorStyle_(fg=COLOR_TODO))
+    END IF
+  END IF
+END FUNCTION GetPrettyLine
+
+!----------------------------------------------------------------------------
+!                                                             GetPrettyValue
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-16
+! summary: Returns a line with a value of a failed test for a terminal
+!
+! The label starts below the test name, and the value follows it.
+!
+! @note
+! `Test_Method` does not export this routine.
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|Test/examples/testline_test_3.F90)
+!
+! See also: [[WriteComparison]], [[GetPrettyLine]]
+
+FUNCTION GetPrettyValue(label, val, good) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: label
+  !! `got` or `expected`
+  CHARACTER(*), INTENT(IN) :: val
+  !! the value as text
+  LOGICAL(LGT), INTENT(IN) :: good
+  !! true for a green value, false for a red value
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! the line, with escape codes
+
+  CHARACTER(8) :: paddedLabel
+  CHARACTER(3) :: color
+
+  paddedLabel = label
+  color = COLOR_FAIL
+  IF (good) THEN
+    color = COLOR_PASS
+  END IF
+
+  ans = REPEAT(" ", 9)// &
+        ApplyColorStyle(paddedLabel, DisplayColorStyle_(fg=COLOR_GREY))// &
+        "  "//ApplyColorStyle(val, DisplayColorStyle_(fg=color))
+END FUNCTION GetPrettyValue
+
+!----------------------------------------------------------------------------
+!                                                               WriteComment
+!----------------------------------------------------------------------------
+
+! Writes `# ` followed by `msg` to `unitNo`, in grey on a terminal.
+
+SUBROUTINE WriteComment(unitNo, msg)
+  INTEGER(I4B), INTENT(IN) :: unitNo
+  !! unit of the output
+  CHARACTER(*), INTENT(IN) :: msg
+  !! comment text
+
+  CHARACTER(:), ALLOCATABLE :: aline
+
+  aline = "# "//TRIM(msg)
+  IF (IsPretty(unitNo)) THEN
+    aline = ApplyColorStyle(aline, DisplayColorStyle_(fg=COLOR_GREY))
+  END IF
+
+  CALL WriteLine(unitNo, aline)
+END SUBROUTINE WriteComment
+
+!----------------------------------------------------------------------------
+!                                                                  WriteLine
+!----------------------------------------------------------------------------
+
+! Writes one line to `unitNo`.
+! It calls `DisplayValue`, not `Display`: the first call of `Display` loads
+! a display profile, and a test result must not change the settings of the
+! program that it tests.
+
+SUBROUTINE WriteLine(unitNo, aline)
+  INTEGER(I4B), INTENT(IN) :: unitNo
+  !! unit of the output
+  CHARACTER(*), INTENT(IN) :: aline
+  !! text of the line, can have escape codes
+
+  CALL DisplayValue(title="", x=aline, fmt="A", advance="YES", &
+                    style="LEFT", unit=unitNo)
+END SUBROUTINE WriteLine
+
+!----------------------------------------------------------------------------
+!                                                                   IsPretty
+!----------------------------------------------------------------------------
+
+! Returns true if the lines on `unitNo` have colors.
+! That is the case on a terminal, unless the program loaded a display
+! profile with the color setting `NEVER`.
+! `ALWAYS` does not color files and pipes, so that scripts can read the
+! results of programs that test the colors of `Display`.
+
+FUNCTION IsPretty(unitNo) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: unitNo
+  !! unit of the output
+  LOGICAL(LGT) :: ans
+  !! true for colored lines
+
+  TYPE(DisplaySettings_) :: settings
+  LOGICAL(LGT) :: isProfile
+
+  ans = IsColorEnabled("AUTO", unitNo)
+  IF (.NOT. ans) THEN
+    RETURN
+  END IF
+
+  ! Before a profile is loaded, the color is NEVER too, but trim is AUTO
+  settings = GetDisplaySettings()
+  isProfile = settings%trim .EQ. "NO"
+  ans = .NOT. (isProfile .AND. (settings%color .EQ. "NEVER"))
+END FUNCTION IsPretty
 
 !----------------------------------------------------------------------------
 !
