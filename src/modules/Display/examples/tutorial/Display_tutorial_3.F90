@@ -24,7 +24,7 @@ zvec(1) = CMPLX(1.0, 2.0, KIND=DFPC)
 zvec(2) = CMPLX(3.0, -4.0, KIND=DFPC)
 lvec = [.TRUE., .FALSE., .TRUE.]
 
-PRINT "(/,A)", "## Integer vector, as a column by default"
+CALL Display("## Integer vector, as a column by default")
 CALL Display(val=ivec, msg="ivec")
 
 PRINT "(/,A)", "## The same vector with orient=row"

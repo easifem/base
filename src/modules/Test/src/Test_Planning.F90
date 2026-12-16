@@ -28,7 +28,10 @@
 ! See https://github.com/dennisdjensen/fortran-testanything
 
 MODULE Test_Planning
+USE Display_Method, ONLY: ToString
 USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
+USE Test_Base, ONLY: WriteText
 USE Test_Base, ONLY: test_unit
 USE Test_Base, ONLY: tests
 IMPLICIT NONE
@@ -57,6 +60,7 @@ CONTAINS
 ! If `msg` is present, the line continues with a space and `msg`.
 ! A TAP reader treats this line as an abort of the whole test run.
 ! The program stops with `ERROR STOP 1`, so the exit status is not zero.
+! On a terminal the line is red.
 !
 ! Examples
 !
@@ -70,9 +74,11 @@ SUBROUTINE bail_out(msg)
   !! reason for stopping; default is no reason
 
   IF (PRESENT(msg)) THEN
-    WRITE (test_unit, '("Bail out! ",A)') msg
+    CALL WriteText(unitNo=test_unit, aline="Bail out! "//msg, &
+                   isBad=.TRUE._LGT)
   ELSE
-    WRITE (test_unit, '("Bail out!")')
+    CALL WriteText(unitNo=test_unit, aline="Bail out!", &
+                   isBad=.TRUE._LGT)
   END IF
 
   ! A non-zero exit status tells scripts that the run failed
@@ -94,6 +100,8 @@ END SUBROUTINE bail_out
 ! - If `tests` is zero, it writes `1..0` and stops the program.
 ! - If `tests` is negative, it calls [[bail_out]].
 !
+! On a terminal the line is grey.
+!
 ! @note
 ! A program can have only one plan. A second call with a positive
 ! `tests` calls [[bail_out]].
@@ -104,6 +112,8 @@ END SUBROUTINE bail_out
 ! - [test 1](|base|Test/examples/plan_test_1.F90)
 ! - [test 2](|base|Test/examples/plan_test_2.F90)
 !   zero, negative and second plan
+! - [test 3](|base|Test/examples/plan_test_3.F90)
+!   colors on a terminal
 !
 ! See also: [[done_testing]], [[bail_out]], [[skip_all]]
 
@@ -116,7 +126,8 @@ SUBROUTINE plan(tests)
     CALL bail_out("A plan with a negative number of tests")
 
   CASE (0)
-    WRITE (test_unit, '("1..0")')
+    CALL WriteText(unitNo=test_unit, aline="1..0", &
+                   isBad=.FALSE._LGT)
     STOP
 
   CASE DEFAULT
@@ -125,7 +136,8 @@ SUBROUTINE plan(tests)
     END IF
 
     planned = tests
-    WRITE (test_unit, '("1..",I0)') planned
+    CALL WriteText(unitNo=test_unit, aline="1.."//ToString(planned, "I0"), &
+                   isBad=.FALSE._LGT)
   END SELECT
 END SUBROUTINE plan
 
@@ -191,6 +203,7 @@ END SUBROUTINE done_testing
 !
 ! Writes the line `1..0 # Skipped: msg` and stops the program.
 ! If `msg` is absent, the line is `1..0 # Skipped all`.
+! On a terminal the line is grey.
 !
 ! Examples
 !
@@ -203,9 +216,11 @@ SUBROUTINE skip_all(msg)
   !! reason for skipping; default is no reason
 
   IF (PRESENT(msg)) THEN
-    WRITE (test_unit, '("1..0 # Skipped: ",A)') msg
+    CALL WriteText(unitNo=test_unit, aline="1..0 # Skipped: "//msg, &
+                   isBad=.FALSE._LGT)
   ELSE
-    WRITE (test_unit, '("1..0 # Skipped all")')
+    CALL WriteText(unitNo=test_unit, aline="1..0 # Skipped all", &
+                   isBad=.FALSE._LGT)
   END IF
 
   STOP

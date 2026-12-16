@@ -58,8 +58,10 @@ PUBLIC :: WriteComparison
 PUBLIC :: GetPrettyLine
 PUBLIC :: GetPrettyValue
 PUBLIC :: GetPrettySkip
+PUBLIC :: GetPrettyText
 PUBLIC :: IsPretty
 PUBLIC :: WriteLine
+PUBLIC :: WriteText
 PUBLIC :: ok
 PUBLIC :: PASS
 PUBLIC :: fail
@@ -701,6 +703,50 @@ FUNCTION GetPrettyValue(label, val, good) RESULT(ans)
 END FUNCTION GetPrettyValue
 
 !----------------------------------------------------------------------------
+!                                                              GetPrettyText
+!----------------------------------------------------------------------------
+
+! Returns the text in bold red if `isBad` is true, and in grey otherwise.
+
+FUNCTION GetPrettyText(aline, isBad) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: aline
+  !! text of the line
+  LOGICAL(LGT), INTENT(IN) :: isBad
+  !! true for an error
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! the line, with escape codes
+
+  IF (isBad) THEN
+    ans = ApplyColorStyle(aline, DisplayColorStyle_(fg=COLOR_FAIL, &
+                                                    style="BOLD_ON"))
+  ELSE
+    ans = ApplyColorStyle(aline, DisplayColorStyle_(fg=COLOR_GREY))
+  END IF
+END FUNCTION GetPrettyText
+
+!----------------------------------------------------------------------------
+!                                                                  WriteText
+!----------------------------------------------------------------------------
+
+! Writes a line whose text is the same on a terminal and in a file.
+! Only a terminal gets the colors of `GetPrettyText`.
+
+SUBROUTINE WriteText(unitNo, aline, isBad)
+  INTEGER(I4B), INTENT(IN) :: unitNo
+  !! unit of the output
+  CHARACTER(*), INTENT(IN) :: aline
+  !! text of the line
+  LOGICAL(LGT), INTENT(IN) :: isBad
+  !! true for an error
+
+  IF (IsPretty(unitNo)) THEN
+    CALL WriteLine(unitNo, GetPrettyText(aline=aline, isBad=isBad))
+  ELSE
+    CALL WriteLine(unitNo, aline)
+  END IF
+END SUBROUTINE WriteText
+
+!----------------------------------------------------------------------------
 !                                                               WriteComment
 !----------------------------------------------------------------------------
 
@@ -712,14 +758,7 @@ SUBROUTINE WriteComment(unitNo, msg)
   CHARACTER(*), INTENT(IN) :: msg
   !! comment text
 
-  CHARACTER(:), ALLOCATABLE :: aline
-
-  aline = "# "//TRIM(msg)
-  IF (IsPretty(unitNo)) THEN
-    aline = ApplyColorStyle(aline, DisplayColorStyle_(fg=COLOR_GREY))
-  END IF
-
-  CALL WriteLine(unitNo, aline)
+  CALL WriteText(unitNo=unitNo, aline="# "//TRIM(msg), isBad=.FALSE._LGT)
 END SUBROUTINE WriteComment
 
 !----------------------------------------------------------------------------
