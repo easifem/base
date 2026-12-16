@@ -28,9 +28,13 @@
 ! See https://github.com/dennisdjensen/fortran-testanything
 
 MODULE Test_More
+USE Display_Method, ONLY: ToString
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT
+USE Test_Base, ONLY: GetPrettySkip
+USE Test_Base, ONLY: IsPretty
 USE Test_Base, ONLY: WriteComparison
+USE Test_Base, ONLY: WriteLine
 USE Test_Base, ONLY: test_unit
 USE Test_Base, ONLY: tests
 USE Test_Is, ONLY: is
@@ -64,16 +68,22 @@ PUBLIC :: skip
 ! Each skipped test adds one to the test counter `tests`.
 ! The line is `ok N # SKIP: msg`, or `ok N # SKIP` if `msg` is empty.
 ! The reason can have any length; it is written in full.
+! On a terminal the line is grey and starts with a dash.
 !
 ! @note
 ! If `howmany` is zero or negative, it calls [[bail_out]].
 ! @endnote
+!
+! Changes:
+!   - 2026-12-16: grey line on a terminal
 !
 ! Examples
 !
 ! - [test 1](|base|Test/examples/skip_test_1.F90)
 ! - [test 2](|base|Test/examples/skip_test_2.F90)
 !   a long reason
+! - [test 3](|base|Test/examples/skip_test_3.F90)
+!   lines on a terminal
 !
 ! See also: [[skip_all]]
 
@@ -154,6 +164,7 @@ SUBROUTINE obj_Skip4(msg, howmany)
 
   CHARACTER(:), ALLOCATABLE :: skipmsg
   INTEGER(I4B) :: ii
+  LOGICAL(LGT) :: isColored
 
   IF (howmany .LE. 0) THEN
     CALL bail_out("Skipped non-positive number of tests")
@@ -165,9 +176,16 @@ SUBROUTINE obj_Skip4(msg, howmany)
     skipmsg = "# SKIP: "//TRIM(msg)
   END IF
 
+  isColored = IsPretty(test_unit)
+
   DO ii = 1, howmany
     tests = tests + 1
-    WRITE (test_unit, '("ok ",I0," ",A)') tests, skipmsg
+
+    IF (isColored) THEN
+      CALL WriteLine(test_unit, GetPrettySkip(number=tests, reason=msg))
+    ELSE
+      CALL WriteLine(test_unit, "ok "//ToString(tests, "I0")//" "//skipmsg)
+    END IF
   END DO
 END SUBROUTINE obj_Skip4
 

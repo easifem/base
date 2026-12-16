@@ -57,6 +57,9 @@ PUBLIC :: testline
 PUBLIC :: WriteComparison
 PUBLIC :: GetPrettyLine
 PUBLIC :: GetPrettyValue
+PUBLIC :: GetPrettySkip
+PUBLIC :: IsPretty
+PUBLIC :: WriteLine
 PUBLIC :: ok
 PUBLIC :: PASS
 PUBLIC :: fail
@@ -83,6 +86,9 @@ CHARACTER(*), PARAMETER :: SYMBOL_FAIL = &
 CHARACTER(*), PARAMETER :: SYMBOL_TODO = &
                            ACHAR(226)//ACHAR(151)//ACHAR(139)
 !! circle, U+25CB
+CHARACTER(*), PARAMETER :: SYMBOL_SKIP = &
+                           ACHAR(226)//ACHAR(128)//ACHAR(147)
+!! dash, U+2013
 CHARACTER(*), PARAMETER :: COLOR_PASS = "114"
 !! green
 CHARACTER(*), PARAMETER :: COLOR_FAIL = "204"
@@ -569,9 +575,7 @@ FUNCTION GetPrettyLine(ok, number, msg, isTodo, reason) RESULT(ans)
     color = COLOR_TODO
   END IF
 
-  ! The number has at least 3 columns, so that the names are aligned
-  num = ToString(number, "I0")
-  num = REPEAT(" ", MAX(0, 3 - LEN(num)))//num
+  num = GetPaddedNumber(number)
 
   ans = " "//ApplyColorStyle(symbol, DisplayColorStyle_(fg=color, &
                                                         style="BOLD_ON"))// &
@@ -596,6 +600,61 @@ FUNCTION GetPrettyLine(ok, number, msg, isTodo, reason) RESULT(ans)
     END IF
   END IF
 END FUNCTION GetPrettyLine
+
+!----------------------------------------------------------------------------
+!                                                              GetPrettySkip
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-16
+! summary: Returns the line of a skipped test for a terminal
+!
+! The line has a dash, the test number and `SKIP: reason`, all in grey.
+! If `reason` is empty, it ends with `SKIP`.
+!
+! @note
+! `Test_Method` does not export this routine.
+! @endnote
+!
+! Examples
+!
+! - [test 3](|base|Test/examples/skip_test_3.F90)
+!
+! See also: [[skip]], [[GetPrettyLine]]
+
+FUNCTION GetPrettySkip(number, reason) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: number
+  !! test number
+  CHARACTER(*), INTENT(IN) :: reason
+  !! reason for skipping; can be empty
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! the line, with escape codes
+
+  ans = GetPaddedNumber(number)//"  SKIP"
+  IF (reason .NE. "") THEN
+    ans = ans//": "//TRIM(reason)
+  END IF
+
+  ans = " "//ApplyColorStyle(SYMBOL_SKIP//"  "//ans, &
+                             DisplayColorStyle_(fg=COLOR_GREY))
+END FUNCTION GetPrettySkip
+
+!----------------------------------------------------------------------------
+!                                                            GetPaddedNumber
+!----------------------------------------------------------------------------
+
+! Returns the test number with at least 3 columns, so that the names of
+! the tests are aligned.
+
+FUNCTION GetPaddedNumber(number) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: number
+  !! test number
+  CHARACTER(:), ALLOCATABLE :: ans
+  !! the number, with blanks on the left
+
+  ans = ToString(number, "I0")
+  ans = REPEAT(" ", MAX(0, 3 - LEN(ans)))//ans
+END FUNCTION GetPaddedNumber
 
 !----------------------------------------------------------------------------
 !                                                             GetPrettyValue
