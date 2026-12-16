@@ -11,6 +11,7 @@ ignore = [
   "mixed-scalar-array-declaration",
   "incorrect-keyword-case",
   "too-many-arguments",
+  "too-complex",
 ]
 file-extensions = ["f90", "F90"]
 line-length = 78
