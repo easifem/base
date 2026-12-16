@@ -87,6 +87,13 @@ PUBLIC :: TIMESTAMP
 PUBLIC :: SetDisplayProfile
 PUBLIC :: ToString, DisplayValue  !! from DisplayValue_Method
 
+! Helpers for the `Display` methods of data types that write their own card
+PUBLIC :: SetDefaultSettings
+PUBLIC :: GetDisplayUnit
+PUBLIC :: UseCard
+PUBLIC :: CardRound
+PUBLIC :: CardName
+
 INTEGER(I4B), PARAMETER :: lineLen = 80
 !! number of characters written by DashLine, DotLine and EqualLine
 CHARACTER(*), PARAMETER :: equal = REPEAT("=", lineLen)

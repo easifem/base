@@ -19,7 +19,7 @@ pts(:, 1) = [0.1_DFP, 0.2_DFP, 0.5_DFP]
 pts(:, 2) = [0.3_DFP, 0.4_DFP, 1.5_DFP]
 CALL Initiate(obj=obj, points=pts)
 
-! Test 1: Display prints the points and txi
+! Test 1: Display prints a table of the points and weights
 CALL Display(obj, msg="quadrature points:")
 CALL OK(.TRUE., "Display: runs on a filled object")
 
