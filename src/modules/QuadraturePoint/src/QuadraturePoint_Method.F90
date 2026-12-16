@@ -1297,25 +1297,50 @@ END INTERFACE Outerprod
 ! date: 2021-07-23
 ! summary: Displays the content of a quadrature point object
 !
-! Prints the message `msg`.
-! Then it prints `obj%points` and `obj%tXi`.
-! If `obj%points` is not allocated, it prints only the message.
+! Prints the points and weights as a table, with one point per row.
+! The columns are the point number, the coordinates `x1`, `x2` and so on,
+! and the weight `w`.
+! Below the table it prints the sum, minimum and maximum of the weights,
+! one per line.
+!
+! On a terminal with colors, the table is a card, as in
+! [[Display_Method:Display]]. Files and pipes get plain text.
+!
+! Numbers have six decimals. A column uses scientific notation if its
+! largest absolute value is below `1.0E-3`, or if it is `1.0E6` or more.
+!
+! If `obj` has no points, it prints `msg` followed by `(empty)`.
+!
+! @note
+! On `stdout` and `stderr`, a rule with more than 8 points shows only its
+! first 4 and last 4 points. Set `full` to `.TRUE.` to show every point.
+! Any other unit gets every point.
+! The sum, minimum and maximum always cover all points.
+! @endnote
+!
+! Changes:
+!   - 2026-12-17: table with one point per row, summary of the weights,
+!     argument `full`
 !
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/Display_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/Display_test_2.F90)
+!   plain table, card, long rules and the empty case
 !
 ! See also: [[obj_MdEncode]]
 
 INTERFACE Display
-  MODULE SUBROUTINE obj_Display(obj, msg, unitno)
+  MODULE SUBROUTINE obj_Display(obj, msg, unitno, full)
     CLASS(QuadraturePoint_), INTENT(IN) :: obj
     !! quadrature point object
     CHARACTER(*), INTENT(IN) :: msg
-    !! message printed before the content
+    !! title of the table
     INTEGER(I4B), INTENT(IN), OPTIONAL :: unitno
     !! unit number of the output file.
-    !! The default is the unit the display routine of `obj%points` uses.
+    !! The default is the unit of the current display profile.
+    LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
+    !! if `.TRUE.`, shows every point on `stdout`; default is `.FALSE.`
   END SUBROUTINE obj_Display
 END INTERFACE Display
 
