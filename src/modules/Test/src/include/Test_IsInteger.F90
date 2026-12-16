@@ -4,28 +4,20 @@
 ! - IS_KIND: kind of the integers
 ! - IS_NAME: name of the procedure
 
+! allow(C001, C092)
 SUBROUTINE IS_NAME(got, expected, msg)
-  INTEGER(kind=IS_KIND), INTENT(in) :: got, expected
-  !! `got` is the value produced by the code under test.
-  !! `expected` is the value the test expects.
-  CHARACTER(len=*), INTENT(in), OPTIONAL :: msg
+  INTEGER(IS_KIND), INTENT(IN) :: got
+  !! value produced by the code under test
+  INTEGER(IS_KIND), INTENT(IN) :: expected
+  !! value the test expects
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: msg
   !! test name; default is no name
-  CHARACTER(len=:), ALLOCATABLE :: testmsg, idmsg
-  CHARACTER(len=120) gotmsg, expectedmsg
-  LOGICAL good
 
-  IF (PRESENT(msg)) THEN
-    ALLOCATE (CHARACTER(len=LEN_TRIM(msg) + 20) :: testmsg, idmsg)
-    WRITE (unit=idmsg, fmt='(A,A,A)') 'Failed test: "', TRIM(msg), '"'
-    testmsg = TRIM(msg)
-  ELSE
-    ALLOCATE (CHARACTER(len=30) :: testmsg, idmsg)
-    WRITE (unit=idmsg, fmt='(A,I0)') 'Failed test no. ', tests + 1
-    testmsg = ""
-  END IF
-  WRITE (unit=gotmsg, fmt='(A,I0)') '     got: ', got
-  WRITE (unit=expectedmsg, fmt='(A,I0)') 'expected: ', expected
+  CHARACTER(40) :: gotText, expectedText
 
-  good = got == expected
-  CALL testline(good, testmsg, idmsg, gotmsg, expectedmsg)
+  WRITE (gotText, '(I0)') got
+  WRITE (expectedText, '(I0)') expected
+
+  CALL WriteComparison(good=got .EQ. expected, got=TRIM(gotText), &
+                       expected=TRIM(expectedText), msg=msg)
 END SUBROUTINE IS_NAME

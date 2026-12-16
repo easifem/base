@@ -4,102 +4,95 @@
 ! - IS_KIND: kind of the reals
 ! - ISABS_NAME, ISREL_NAME, ISNEAR_NAME: names of the procedures
 
+! allow(C001, C092)
 SUBROUTINE ISABS_NAME(got, expected, eps, msg)
-  REAL(kind=IS_KIND), INTENT(in) :: got, expected
-  !! `got` is the value produced by the code under test.
-  !! `expected` is the value the test expects.
-  CHARACTER(len=*), INTENT(in), OPTIONAL :: msg
-  !! test name; default is no name
-  REAL(kind=IS_KIND), INTENT(in), OPTIONAL :: eps
+  REAL(IS_KIND), INTENT(IN) :: got
+  !! value produced by the code under test
+  REAL(IS_KIND), INTENT(IN) :: expected
+  !! value the test expects
+  REAL(IS_KIND), OPTIONAL, INTENT(IN) :: eps
   !! absolute tolerance; default is `EPSILON(got)`
-  CHARACTER(len=:), ALLOCATABLE :: testmsg, idmsg
-  CHARACTER(len=120) gotmsg, expectedmsg
-  REAL(kind=IS_KIND) tolerance
-  LOGICAL good
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: msg
+  !! test name; default is no name
 
-  IF (PRESENT(msg)) THEN
-    ALLOCATE (CHARACTER(len=LEN_TRIM(msg) + 20) :: testmsg, idmsg)
-    WRITE (unit=idmsg, fmt='(A,A,A)') 'Failed test: "', TRIM(msg), '"'
-    testmsg = TRIM(msg)
-  ELSE
-    ALLOCATE (CHARACTER(len=30) :: testmsg, idmsg)
-    WRITE (unit=idmsg, fmt='(A,I0)') 'Failed test no. ', tests + 1
-    testmsg = ""
-  END IF
-  WRITE (unit=gotmsg, fmt='(A,G0)') '     got: ', got
-  WRITE (unit=expectedmsg, fmt='(A,G0)') 'expected: ', expected
+  CHARACTER(120) :: gotText, expectedText
+  REAL(IS_KIND) :: tolerance
+  LOGICAL(LGT) :: good
 
+  tolerance = EPSILON(got)
   IF (PRESENT(eps)) THEN
     tolerance = eps
-  ELSE
-    tolerance = EPSILON(got)
   END IF
-  ! Use <= so that equal values pass even if the tolerance is zero
-  good = ABS(got - expected) <= tolerance
-  CALL testline(good, testmsg, idmsg, gotmsg, expectedmsg)
+
+  ! .LE. lets equal values pass when the tolerance is zero
+  good = ABS(got - expected) .LE. tolerance
+
+  WRITE (gotText, '(G0)') got
+  WRITE (expectedText, '(G0)') expected
+
+  CALL WriteComparison(good=good, got=TRIM(gotText), &
+                       expected=TRIM(expectedText), msg=msg)
 END SUBROUTINE ISABS_NAME
 
 !----------------------------------------------------------------------------
-!                                                                      IsRel
+!                                                                      isrel
 !----------------------------------------------------------------------------
 
+! allow(C001, C092)
 SUBROUTINE ISREL_NAME(got, expected, eps, msg)
-  REAL(kind=IS_KIND), INTENT(in) :: got, expected
-  !! `got` is the value produced by the code under test.
-  !! `expected` is the value the test expects.
-  CHARACTER(len=*), INTENT(in), OPTIONAL :: msg
-  !! test name; default is no name
-  REAL(kind=IS_KIND), INTENT(in), OPTIONAL :: eps
+  REAL(IS_KIND), INTENT(IN) :: got
+  !! value produced by the code under test
+  REAL(IS_KIND), INTENT(IN) :: expected
+  !! value the test expects
+  REAL(IS_KIND), OPTIONAL, INTENT(IN) :: eps
   !! relative tolerance; default is `EPSILON(got)`
-  REAL(kind=IS_KIND) tolerance
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: msg
+  !! test name; default is no name
 
-  ! eps = (abs(a) + abs(b)) * 0.5e-10_wp
-  ! Relative accuracy within the 10 most significant digits
-  tolerance = (ABS(got) + ABS(expected))
+  REAL(IS_KIND) :: tolerance
+
+  tolerance = EPSILON(got)
   IF (PRESENT(eps)) THEN
-    tolerance = tolerance * eps
-  ELSE
-    tolerance = tolerance * EPSILON(got)
+    tolerance = eps
   END IF
-  CALL isabs(got, expected, tolerance, msg)
+
+  ! The sum comes first, as the order can change the last digit
+  tolerance = (ABS(got) + ABS(expected)) * tolerance
+
+  CALL isabs(got=got, expected=expected, eps=tolerance, msg=msg)
 END SUBROUTINE ISREL_NAME
 
 !----------------------------------------------------------------------------
-!                                                                     IsNear
+!                                                                     isnear
 !----------------------------------------------------------------------------
 
+! allow(C001, C092)
 SUBROUTINE ISNEAR_NAME(got, expected, eps, msg)
-  REAL(kind=IS_KIND), INTENT(in) :: got, expected
-  !! `got` is the value produced by the code under test.
-  !! `expected` is the value the test expects.
-  CHARACTER(len=*), INTENT(in), OPTIONAL :: msg
-  !! test name; default is no name
-  REAL(kind=IS_KIND), INTENT(in), OPTIONAL :: eps
+  REAL(IS_KIND), INTENT(IN) :: got
+  !! value produced by the code under test
+  REAL(IS_KIND), INTENT(IN) :: expected
+  !! value the test expects
+  REAL(IS_KIND), OPTIONAL, INTENT(IN) :: eps
   !! tolerance of the ratio; default is `EPSILON(got)`
-  CHARACTER(len=:), ALLOCATABLE :: testmsg, idmsg
-  CHARACTER(len=120) gotmsg, expectedmsg
-  REAL(kind=IS_KIND) tolerance
-  LOGICAL good
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: msg
+  !! test name; default is no name
 
-  IF (PRESENT(msg)) THEN
-    ALLOCATE (CHARACTER(len=LEN_TRIM(msg) + 20) :: testmsg, idmsg)
-    WRITE (unit=idmsg, fmt='(A,A,A)') 'Failed test: "', TRIM(msg), '"'
-    testmsg = TRIM(msg)
-  ELSE
-    ALLOCATE (CHARACTER(len=30) :: testmsg, idmsg)
-    WRITE (unit=idmsg, fmt='(A,I0)') 'Failed test no. ', tests + 1
-    testmsg = ""
-  END IF
-  WRITE (unit=gotmsg, fmt='(A,G0)') '     got: ', got
-  WRITE (unit=expectedmsg, fmt='(A,G0)') 'expected: ', expected
+  CHARACTER(120) :: gotText, expectedText
+  REAL(IS_KIND) :: tolerance
+  LOGICAL(LGT) :: good
 
+  tolerance = EPSILON(got)
   IF (PRESENT(eps)) THEN
     tolerance = eps
-  ELSE
-    tolerance = EPSILON(got) ! minimun eps for which 1 + eps /= 1
   END IF
-  ! Same as ABS(got / expected - 1) <= tolerance, without the division,
-  ! so expected = 0 does not divide by zero
-  good = ABS(got - expected) <= tolerance * ABS(expected)
-  CALL testline(good, testmsg, idmsg, gotmsg, expectedmsg)
+
+  ! Same as ABS(got / expected - 1) .LE. tolerance, but it does not divide
+  ! by zero if expected is zero
+  good = ABS(got - expected) .LE. (tolerance * ABS(expected))
+
+  WRITE (gotText, '(G0)') got
+  WRITE (expectedText, '(G0)') expected
+
+  CALL WriteComparison(good=good, got=TRIM(gotText), &
+                       expected=TRIM(expectedText), msg=msg)
 END SUBROUTINE ISNEAR_NAME

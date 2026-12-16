@@ -1,6 +1,6 @@
 ! This program is a part of EASIFEM library
 ! Expandable And Scalable Infrastructure for Finite Element Methods
-! htttps://www.easifem.com
+! https://www.easifem.com
 ! Vikas Sharma, Ph.D., vickysharma0812@gmail.com
 !
 ! This program is free software: you can redistribute it and/or modify
@@ -14,21 +14,35 @@
 ! GNU General Public License for more details.
 !
 ! You should have received a copy of the GNU General Public License
-! along with this program.  If not, see <https: //www.gnu.org/licenses/>
+! along with this program.  If not, see <https://www.gnu.org/licenses/>
+
+!> author: Dennis Decker Jensen
+! date: 2026-12-16
+! summary: Tests that compare integers and reals
 !
+! This module has the generics [[is]] for integers, and [[isabs]],
+! [[isrel]] and [[isnear]] for reals. `Test_More` adds strings and logical
+! values to `is`. Programs should use [[Test_Method]], not this module.
+!
+! The bodies are in `include/Test_IsInteger.F90` and
+! `include/Test_IsReal.F90`, which are included once for each kind.
+!
+! The module comes from fortran-testanything by Dennis Decker Jensen.
+! Its licence is in `LICENSE.txt`, next to this file.
+! See https://github.com/dennisdjensen/fortran-testanything
 
 MODULE Test_Is
 USE GlobalData, ONLY: INT16
 USE GlobalData, ONLY: INT32
 USE GlobalData, ONLY: INT64
 USE GlobalData, ONLY: INT8
+USE GlobalData, ONLY: LGT
 #ifdef USE_Real128
 USE GlobalData, ONLY: REAL128
 #endif
 USE GlobalData, ONLY: REAL32
 USE GlobalData, ONLY: REAL64
-USE Test_Base, ONLY: testline
-USE Test_Base, ONLY: tests
+USE Test_Base, ONLY: WriteComparison
 IMPLICIT NONE
 
 PRIVATE
@@ -42,7 +56,7 @@ PUBLIC :: isnear
 !                                                                         is
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
+!> author: Dennis Decker Jensen
 ! date: 2026-11-25
 ! summary: Tests that two integers are equal
 !
@@ -67,7 +81,7 @@ END INTERFACE is
 !                                                                      isabs
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
+!> author: Dennis Decker Jensen
 ! date: 2026-11-25
 ! summary: Tests two reals with an absolute tolerance
 !
@@ -101,7 +115,7 @@ END INTERFACE isabs
 !                                                                      isrel
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
+!> author: Dennis Decker Jensen
 ! date: 2026-11-25
 ! summary: Tests two reals with a relative tolerance
 !
@@ -133,7 +147,7 @@ END INTERFACE isrel
 !                                                                     isnear
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
+!> author: Dennis Decker Jensen
 ! date: 2026-11-25
 ! summary: Tests that the ratio of two reals is close to one
 !

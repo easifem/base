@@ -1,6 +1,6 @@
 ! This program is a part of EASIFEM library
 ! Expandable And Scalable Infrastructure for Finite Element Methods
-! htttps://www.easifem.com
+! https://www.easifem.com
 ! Vikas Sharma, Ph.D., vickysharma0812@gmail.com
 !
 ! This program is free software: you can redistribute it and/or modify
@@ -14,11 +14,23 @@
 ! GNU General Public License for more details.
 !
 ! You should have received a copy of the GNU General Public License
-! along with this program.  If not, see <https: //www.gnu.org/licenses/>
+! along with this program.  If not, see <https://www.gnu.org/licenses/>
+
+!> author: Dennis Decker Jensen
+! date: 2026-12-16
+! summary: Test plan, skipping all tests, and stopping early
 !
+! This module writes the plan line `1..N`, and stops a program that cannot
+! go on. Programs should use [[Test_Method]], not this module.
+!
+! The module comes from fortran-testanything by Dennis Decker Jensen.
+! Its licence is in `LICENSE.txt`, next to this file.
+! See https://github.com/dennisdjensen/fortran-testanything
 
 MODULE Test_Planning
-USE Test_Base, ONLY: test_unit, tests
+USE GlobalData, ONLY: I4B
+USE Test_Base, ONLY: test_unit
+USE Test_Base, ONLY: tests
 IMPLICIT NONE
 
 PRIVATE
@@ -28,7 +40,8 @@ PUBLIC :: plan
 PUBLIC :: done_testing
 PUBLIC :: skip_all
 
-INTEGER, PRIVATE :: planned = 0
+INTEGER(I4B) :: planned = 0
+!! number of planned tests; zero means there is no plan yet
 
 CONTAINS
 
@@ -36,7 +49,7 @@ CONTAINS
 !                                                                   bail_out
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
+!> author: Dennis Decker Jensen
 ! date: 2026-11-25
 ! summary: Writes `Bail out!` and stops the program
 !
@@ -53,7 +66,7 @@ CONTAINS
 ! See also: [[plan]], [[skip_all]]
 
 SUBROUTINE bail_out(msg)
-  CHARACTER(*), INTENT(in), OPTIONAL :: msg
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: msg
   !! reason for stopping; default is no reason
 
   IF (PRESENT(msg)) THEN
@@ -61,6 +74,7 @@ SUBROUTINE bail_out(msg)
   ELSE
     WRITE (test_unit, '("Bail out!")')
   END IF
+
   ! A non-zero exit status tells scripts that the run failed
   ERROR STOP 1
 END SUBROUTINE bail_out
@@ -69,7 +83,7 @@ END SUBROUTINE bail_out
 !                                                                       plan
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
+!> author: Dennis Decker Jensen
 ! date: 2026-11-25
 ! summary: Writes the test plan line `1..tests`
 !
@@ -94,7 +108,7 @@ END SUBROUTINE bail_out
 ! See also: [[done_testing]], [[bail_out]], [[skip_all]]
 
 SUBROUTINE plan(tests)
-  INTEGER, INTENT(IN) :: tests
+  INTEGER(I4B), INTENT(IN) :: tests
   !! number of planned tests
 
   SELECT CASE (tests)
@@ -103,11 +117,12 @@ SUBROUTINE plan(tests)
 
   CASE (0)
     WRITE (test_unit, '("1..0")')
-    STOP ! The same as skip_all without a given reason
+    STOP
 
-  CASE (1:)
-    IF (planned > 0) &
+  CASE DEFAULT
+    IF (planned .GT. 0) THEN
       CALL bail_out("More than one plan in test output")
+    END IF
 
     planned = tests
     WRITE (test_unit, '("1..",I0)') planned
@@ -118,7 +133,7 @@ END SUBROUTINE plan
 !                                                               done_testing
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
+!> author: Dennis Decker Jensen
 ! date: 2026-11-25
 ! summary: Writes the test plan line at the end of the output
 !
@@ -150,25 +165,27 @@ END SUBROUTINE plan
 ! See also: [[plan]]
 
 SUBROUTINE done_testing(howmany)
-  INTEGER, INTENT(in), OPTIONAL :: howmany
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: howmany
   !! planned number of tests; default is the number of tests run
 
-  ! Put plan at the end of test output
   IF (PRESENT(howmany)) THEN
     CALL plan(howmany)
-  ELSE IF (planned == 0) THEN
+
+  ELSE IF (planned .EQ. 0) THEN
     ! A run without tests is an error, not a skipped run
-    IF (tests == 0) CALL bail_out("No tests run")
+    IF (tests .EQ. 0) THEN
+      CALL bail_out("No tests run")
+    END IF
+
     CALL plan(tests)
   END IF
-  ! If planned > 0 and howmany is absent, we already have a plan
 END SUBROUTINE done_testing
 
 !----------------------------------------------------------------------------
 !                                                                   skip_all
 !----------------------------------------------------------------------------
 
-!> author: Vikas Sharma, Ph. D.
+!> author: Dennis Decker Jensen
 ! date: 2026-11-25
 ! summary: Skips the whole test program
 !
@@ -182,13 +199,15 @@ END SUBROUTINE done_testing
 ! See also: [[plan]], [[bail_out]]
 
 SUBROUTINE skip_all(msg)
-  CHARACTER(*), INTENT(in), OPTIONAL :: msg
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: msg
   !! reason for skipping; default is no reason
+
   IF (PRESENT(msg)) THEN
     WRITE (test_unit, '("1..0 # Skipped: ",A)') msg
   ELSE
     WRITE (test_unit, '("1..0 # Skipped all")')
   END IF
+
   STOP
 END SUBROUTINE skip_all
 
