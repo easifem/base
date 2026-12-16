@@ -61,6 +61,8 @@ PUBLIC :: DisplayValue
 !   trimming of common blanks
 ! - [test 3](|base|Display/examples/DisplayValue_test_3.F90)
 !   formats shorter and longer than the string
+! - [test 7](|base|Display/examples/DisplayValue_test_7.F90)
+!   blank strings, and trimming with a format
 !
 ! See also: [[obj_DisplayValue1]], [[obj_DisplayValue3]],
 ! [[obj_DisplayValue5]]
@@ -346,11 +348,17 @@ END SUBROUTINE obj_DisplayValue5
 ! Creates a box, writes `x` to it column by column, and finishes the box.
 !
 ! If `SE%trm` is true, it drops the blanks that all entries of a column have
-! in common. It does so on both sides. The format then has no effect.
+! in common. It does so on both sides. A blank column gets the width 0.
 !
-! Otherwise each column has the width of the format. A short format keeps
-! the first characters, as `A` editing does. A long one adds blanks on the
-! left.
+! Otherwise each column has the width of the format. A long format adds
+! blanks on the left.
+!
+! In both cases a short format keeps the first characters, as `A` editing
+! does.
+!
+! Changes:
+!   - 2026-12-16: fixed columns with blank strings only
+!   - 2026-12-16: a short format now has an effect with trimming too
 !
 ! See also: [[PrepareBox]], [[CopyToBox]], [[FinishBox]]
 
@@ -373,13 +381,18 @@ SUBROUTINE obj_DisplayMatrix(title, x, SE)
   w = SE%w
   IF (w .LE. 0) w = lx
 
-  ! Number of characters copied without trimming. A short fmt (w < lx)
-  ! keeps the leftmost w characters, as Fortran A editing does.
+  ! A short fmt (w < lx) keeps the leftmost w characters, as Fortran A
+  ! editing does. lc is the number of these characters.
   lc = MIN(lx, w)
 
   IF (SE%trm .AND. (SIZE(x) .GT. 0)) THEN
-    n1 = MINVAL(MOD(VERIFY(x, ' ') - w - 1, w + 1), 1) + w + 1
-    n2 = MAXVAL(VERIFY(x, ' ', back=.TRUE.), 1)
+    ! First and last character to copy. VERIFY gives 0 for a blank entry,
+    ! and the MOD expression replaces this 0 by lc + 1.
+    n1 = MINVAL(MOD(VERIFY(x(:, :) (1:lc), ' ') - lc - 1, lc + 1), 1) + lc + 1
+    n2 = MAXVAL(VERIFY(x(:, :) (1:lc), ' ', back=.TRUE.), 1)
+
+    ! A blank column has the width 0
+    WHERE (n2 .EQ. 0) n1 = 1
     wid = n2 - n1 + 1
     nbl = w - wid
   ELSE
