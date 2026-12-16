@@ -22,7 +22,7 @@ INTEGER(I4B) :: mm, nn, k, rowcut, colcut
 INTEGER(I4B), ALLOCATABLE :: ir(:), ic(:)
 CHARACTER(:), ALLOCATABLE :: info, note, foot
 
-CALL setDefaultSettings
+CALL SetDefaultSettings
 I = GetDisplayUnit(unitNo)
 
 IF (PRESENT(full)) THEN

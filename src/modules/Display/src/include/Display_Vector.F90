@@ -23,7 +23,7 @@ LOGICAL(LGT) :: isok, abool
 INTEGER(I4B) :: k, idx(2 * minRow)
 CHARACTER(:), ALLOCATABLE :: info, note, foot
 
-CALL setDefaultSettings
+CALL SetDefaultSettings
 !> main
 
 ! unitNo and orient fall back on the current display profile
