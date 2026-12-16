@@ -1,36 +1,61 @@
-! DISPMODULE, A FORTRAN 95 MODULE FOR PRETTY-PRINTING MATRICES.
-! Version number 1.02 6-Sept-2008
+! This program is a part of EASIFEM library
+! Expandable And Scalable Infrastructure for Finite Element Methods
+! https://www.easifem.com
 !
-! EASIFEM changed this copy: it renamed the module DISPMODULE and its
-! procedures, and added colors and cards.
+! This program is free software: you can redistribute it and/or modify
+! it under the terms of the GNU General Public License as published by
+! the Free Software Foundation, either version 3 of the License, or
+! (at your option) any later version.
 !
-! The usage documentation for DISPMODULE is in a separate document, that exists
-! in several formats:
+! This program is distributed in the hope that it will be useful,
+! but WITHOUT ANY WARRANTY; without even the implied warranty of
+! MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+! GNU General Public License for more details.
 !
-!   dispmodule_userman.doc   Word 2003 doc file
-!   dispmodule_userman.pdf   PDF file
-!   dispmodule_userman.html  HTML file
-!   dispmodule_userman.txt   Text file
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <https: //www.gnu.org/licenses/>
+
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Displays scalars, vectors and matrices of all types
 !
-! Copyright (c) 2008, Kristj�n J�nasson, Dept. of Computer Science, University of
-! Iceland (jonasson@hi.is). This software is free. For details see the file README.
+! This module collects `DisplayValue` and `ToString` from the modules for each
+! type, such as `DisplayInt32_Method` and `DisplayReal64_Method`. It also has
+! the routines that change their settings.
 !
-! NOTE 1: STYLES
-!   Styles can be LEFT, ABOVE, PAD, UNDERLINE or NUMBER. Padding is by default done with hyphen
-!   characters (e.g. ---title---), but can be changed for example to asterisks with style='*PAD'.
-!   Underlining is also with hypens and can also be changed, e.g. with style='*UNDERLINE'. Lower
-!   or mixed case is acceptable: style='above' or style='Above'. It is also possible to specify
-!   both NUMBER and one of the other styles, with e.g. style='ABOVE & NUMBER'.
+! Most programs use `Display` from `Display_Method` instead.
 !
-! NOTE 2: DOUBLE PRECISION
-!   The procedures for double precision (DisplayReal64_Method) and quad
-!   precision (DisplayReal128_Method) are copies of those for single
-!   precision (DisplayReal32_Method). Only the kind differs: REAL32, REAL64
-!   or REAL128. The procedures have the same names in each module.
+!### Styles
+!
+! The argument `style` of `DisplayValue` sets the place of the title:
+!
+! - `LEFT`: on the left of the first row.
+! - `ABOVE`: centered above the item.
+! - `PAD`: above the item, padded with hyphens, as in `---title---`.
+! - `UNDERLINE`: above the item, with a line of hyphens below it.
+! - `NUMBER`: adds the row and column numbers.
+!
+! A character before `PAD` or `UNDERLINE` replaces the hyphen, as in `*PAD`.
+! Join `NUMBER` and another style with `&`, as in `ABOVE & NUMBER`. Upper and
+! lower case are the same.
+!
+!### Settings
+!
+! `SetDisplaySettings` changes the default values of the arguments of
+! `DisplayValue`. `SetToStringSettings` does it for `ToString`.
+!
+! In an OpenMP parallel region, each thread has its own settings.
+!
+!### Origin
+!
+! The module started as a copy of DISPMODULE by Kristjan Jonasson.
+! DISPMODULE 1.03 is Algorithm 892 in ACM TOMS.
+! EASIFEM renamed the module and its procedures, and added colors and cards.
+!
+! Copyright (c) 2008, Kristjan Jonasson, Dept. of Computer Science,
+! University of Iceland (jonasson@hi.is). This software is free.
 
 MODULE DisplayValue_Method
-USE DisplayBoxUtility, ONLY: BoxList_
-USE DisplayBoxUtility, ONLY: BoxNode_
 USE DisplayBoxUtility, ONLY: CheckDisplaySettings
 USE DisplayBoxUtility, ONLY: CheckToStringSettings
 USE DisplayBoxUtility, ONLY: defset
@@ -42,7 +67,6 @@ USE DisplayBoxUtility, ONLY: SetNextCut
 USE DisplayBoxUtility, ONLY: SetNextStyle
 USE DisplayBoxUtility, ONLY: tosfac
 USE DisplayBoxUtility, ONLY: tosset0
-USE DisplayBoxUtility, ONLY: ToStringSettings_
 USE DisplayBoxUtility, ONLY: UpperString
 USE DisplayColorUtility, ONLY: DISPCOLOR_ELLIPSIS
 USE DisplayColorUtility, ONLY: DISPCOLOR_RULE
@@ -68,81 +92,90 @@ USE DisplayReal64_Method, ONLY: DisplayValue
 USE DisplayReal64_Method, ONLY: ToString
 USE DisplayString_Method, ONLY: DisplayValue
 USE GlobalData, ONLY: I4B
-USE GlobalData, ONLY: LGT
-USE GlobalData, ONLY: REAL32
-USE GlobalData, ONLY: REAL64
 IMPLICIT NONE
+
 PRIVATE
-PUBLIC DisplayValue
-  !! Main routine of package, "pretty-prints" vectors and matrices
-PUBLIC SetDisplaySettings
-  !! Subroutine to change default settings for DisplayValue
-PUBLIC GetDisplaySettings
-  !! Obtain current default settings
-PUBLIC ResetDisplaySettings
-  !! Call (without parameters) to restore original default settings
-PUBLIC ToString
-  !! Convert numbers to strings
-PUBLIC SetToStringSettings
-  !! Change settings for ToString
-PUBLIC ResetToStringSettings
-  !! Restore original default settings for ToString
-PUBLIC SetNextCut
-  !! Cut the next matrix with a row and a column of dots
-PUBLIC SetNextStyle
-  !! Writes the next item in a given color style
-PUBLIC SetNextCard
-  !! Writes the next item as a card
-PUBLIC IsItemWaiting
-  !! True if an item waits on a unit for the next item
-PUBLIC DisplayColorStyle_
-  !! Derived type with a color style
-PUBLIC DISPCOLOR_TITLE, DISPCOLOR_RULE, DISPCOLOR_ELLIPSIS
-  !! Color styles of titles, title rules and hidden entries
-PUBLIC DisplaySettings_
-  !! Derived type with settings
-PUBLIC ASTERISK_UNIT
-  !! Constant to specify displaying on asterisk unit (normally the screen)
-PUBLIC PUTSTR_UNIT
-  !! Constant to display with the subroutines WriteString and
-  !! WriteNewLine
-PUBLIC NULL_UNIT
-  !! Constant to specify discarding of all displayed output
+
+PUBLIC :: DisplayValue
+!! displays a scalar, a vector or a matrix
+PUBLIC :: SetDisplaySettings
+!! changes the settings of `DisplayValue`
+PUBLIC :: GetDisplaySettings
+!! returns the settings of `DisplayValue`
+PUBLIC :: ResetDisplaySettings
+!! restores the factory settings of `DisplayValue`
+PUBLIC :: ToString
+!! converts numbers and logical values to a string
+PUBLIC :: SetToStringSettings
+!! changes the settings of `ToString`
+PUBLIC :: ResetToStringSettings
+!! restores the factory settings of `ToString`
+PUBLIC :: SetNextCut
+!! cuts the next matrix with a row and a column of dots
+PUBLIC :: SetNextStyle
+!! writes the next item in a color style
+PUBLIC :: SetNextCard
+!! writes the next item as a card
+PUBLIC :: IsItemWaiting
+!! true if an item waits on a unit for the next item
+PUBLIC :: DisplayColorStyle_
+!! type with a color style
+PUBLIC :: DISPCOLOR_TITLE
+!! color style of titles
+PUBLIC :: DISPCOLOR_RULE
+!! color style of the lines of titles
+PUBLIC :: DISPCOLOR_ELLIPSIS
+!! color style of the dots that replace hidden entries
+PUBLIC :: DisplaySettings_
+!! type with the settings of `DisplayValue`
+PUBLIC :: ASTERISK_UNIT
+PUBLIC :: PUTSTR_UNIT
+PUBLIC :: NULL_UNIT
+
+INTEGER(I4B), PARAMETER :: ASTERISK_UNIT = -3
+!! the asterisk unit, normally the screen
+INTEGER(I4B), PARAMETER :: PUTSTR_UNIT = -2
+!! writes with `WriteString` and `WriteNewLine` of `DisplayOutputUtility`
+INTEGER(I4B), PARAMETER :: NULL_UNIT = -1
+!! discards the output
 
 INTERFACE SetNextCut
   MODULE PROCEDURE SetNextCut
-END INTERFACE
+END INTERFACE SetNextCut
 
 INTERFACE SetNextCard
   MODULE PROCEDURE SetNextCard
-END INTERFACE
+END INTERFACE SetNextCard
 
 INTERFACE IsItemWaiting
   MODULE PROCEDURE IsItemWaiting
-END INTERFACE
+END INTERFACE IsItemWaiting
 
 INTERFACE SetNextStyle
   MODULE PROCEDURE SetNextStyle
-END INTERFACE
+END INTERFACE SetNextStyle
+
+!----------------------------------------------------------------------------
+!                                                         SetDisplaySettings
+!----------------------------------------------------------------------------
+
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Changes the settings of `DisplayValue`
+!
+! Takes the new values as arguments, or all settings at once as a
+! `DisplaySettings_`.
+!
+! Examples
+!
+! - [test 3](|base|Display/examples/setDisplayProfile_test_3.F90)
+!   legal and illegal settings
+!
+! See also: [[GetDisplaySettings]], [[ResetDisplaySettings]]
 
 INTERFACE SetDisplaySettings
   MODULE PROCEDURE obj_SetDisplaySettings1, obj_SetDisplaySettings2
-END INTERFACE
-
-INTEGER, PARAMETER :: ASTERISK_UNIT = -3
-  !! ASTERIC FILE
-INTEGER, PARAMETER :: PUTSTR_UNIT = -2
-  !!
-INTEGER, PARAMETER :: NULL_UNIT = -1
-  !!
-INTEGER, PARAMETER :: dint = I4B !kind(0)
-  !! default integer
-INTEGER, PARAMETER :: sngl = REAL32 !kind(0.0)
-  !! single precision (default real)
-INTEGER, PARAMETER :: dble = REAL64 !kind(0d0)
-  !! double precision
-INTEGER, PARAMETER :: dlog = LGT !kind(.false.)
-  !! default logical
+END INTERFACE SetDisplaySettings
 
 CONTAINS
 
@@ -150,31 +183,70 @@ CONTAINS
 !                                                    obj_SetDisplaySettings1
 !----------------------------------------------------------------------------
 
-! Changes the display settings given as arguments.
-! Absent arguments keep their value.
-! Illegal values are reported and replaced by a default.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Changes the given settings of `DisplayValue`
+!
+! An absent argument keeps its setting. An illegal value is reported and
+! replaced by a default.
+!
+! @note
+! The setting `trim` has no argument here. Use [[obj_SetDisplaySettings2]] to
+! change it.
+! @endnote
+!
+! See also: [[obj_SetDisplaySettings2]], [[ResetDisplaySettings]]
 
 SUBROUTINE obj_SetDisplaySettings1(advance, digmax, matsep, orient, sep, &
                                    style, unit, zeroas, color, layout, shape)
-  CHARACTER(*), OPTIONAL, INTENT(in) :: advance, sep, matsep, orient, &
-                                        style, zeroas
-  INTEGER, OPTIONAL, INTENT(in) :: digmax, unit
-  CHARACTER(*), OPTIONAL, INTENT(in) :: color
-  CHARACTER(*), OPTIONAL, INTENT(in) :: layout, shape
-  IF (PRESENT(advance)) DEFSET%advance = UpperString(advance)
-  IF (PRESENT(sep)) DEFSET%sep = sep
-  IF (PRESENT(sep)) DEFSET%seplen = MIN(9, LEN(sep))
-  IF (PRESENT(zeroas)) DEFSET%zeroas = zeroas
-  IF (PRESENT(zeroas)) DEFSET%zaslen = MIN(9, LEN(zeroas))
-  IF (PRESENT(matsep)) DEFSET%matsep = matsep
-  IF (PRESENT(matsep)) DEFSET%matseplen = MIN(9, LEN(matsep))
-  IF (PRESENT(orient)) DEFSET%orient = UpperString(orient)
-  IF (PRESENT(style)) DEFSET%style = style
-  IF (PRESENT(digmax)) DEFSET%digmax = digmax
-  IF (PRESENT(unit)) DEFSET%unit = unit
-  IF (PRESENT(color)) DEFSET%color = UpperString(color)
-  IF (PRESENT(layout)) DEFSET%layout = UpperString(layout)
-  IF (PRESENT(shape)) DEFSET%shape = UpperString(shape)
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `YES`, `NO` or `DOUBLE`
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: digmax
+  !! number of significant digits, from 1 to 89
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: matsep
+  !! separator between items side by side, at most 9 characters
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
+  !! `ROW` or `COL`, the orientation of vectors
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: sep
+  !! separator between the columns, at most 9 characters
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: style
+  !! style of the title, for example `PAD` or `UNDERLINE & NUMBER`
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unit
+  !! unit number of the output
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: zeroas
+  !! string that replaces zeros, at most 9 characters
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: color
+  !! `AUTO`, `ALWAYS` or `NEVER`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: layout
+  !! `CARD` or `PLAIN`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: shape
+  !! ends of the parts of a card: `AUTO`, `ROUND` or `SQUARE`
+
+  IF (PRESENT(advance)) defset%advance = UpperString(advance)
+
+  IF (PRESENT(sep)) THEN
+    defset%sep = sep
+    defset%seplen = MIN(9, LEN(sep))
+  END IF
+
+  IF (PRESENT(zeroas)) THEN
+    defset%zeroas = zeroas
+    defset%zaslen = MIN(9, LEN(zeroas))
+  END IF
+
+  IF (PRESENT(matsep)) THEN
+    defset%matsep = matsep
+    defset%matseplen = MIN(9, LEN(matsep))
+  END IF
+
+  IF (PRESENT(orient)) defset%orient = UpperString(orient)
+  IF (PRESENT(style)) defset%style = style
+  IF (PRESENT(digmax)) defset%digmax = digmax
+  IF (PRESENT(unit)) defset%unit = unit
+  IF (PRESENT(color)) defset%color = UpperString(color)
+  IF (PRESENT(layout)) defset%layout = UpperString(layout)
+  IF (PRESENT(shape)) defset%shape = UpperString(shape)
+
   CALL CheckDisplaySettings
 END SUBROUTINE obj_SetDisplaySettings1
 
@@ -182,48 +254,56 @@ END SUBROUTINE obj_SetDisplaySettings1
 !                                                       ResetDisplaySettings
 !----------------------------------------------------------------------------
 
-! Sets the display settings back to the factory settings.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Restores the factory settings of `DisplayValue`
+!
+! See also: [[obj_SetDisplaySettings1]], [[GetDisplaySettings]]
 
 SUBROUTINE ResetDisplaySettings()
-  DEFSET = FACTORY_SETTINGS
+  defset = factory_settings
 END SUBROUTINE ResetDisplaySettings
-
-!----------------------------------------------------------------------------
-!                                                      AvoidCompilerWarnings
-!----------------------------------------------------------------------------
-
-! Does nothing useful.
-! It uses some pointer types so that compilers do not warn that
-! they are unused.
-
-SUBROUTINE AvoidCompilerWarnings
-  TYPE(BoxList_), POINTER :: boxl_dummy1 => NULL(), boxl_dummy2 => NULL()
-  TYPE(BoxNode_), POINTER :: boxn_dummy1 => NULL(), boxn_dummy2 => NULL()
-  TYPE(ToStringSettings_), POINTER :: ts1 => NULL(), ts2 => NULL()
-  ts1 => ts2
-  ts2 => ts1
-  boxl_dummy2 => boxl_dummy1
-  boxl_dummy1 => boxl_dummy2
-  boxn_dummy2 => boxn_dummy1
-  boxn_dummy1 => boxn_dummy2
-END SUBROUTINE AvoidCompilerWarnings
 
 !----------------------------------------------------------------------------
 !                                                        SetToStringSettings
 !----------------------------------------------------------------------------
 
-! Changes the settings of `ToString` given as arguments.
-! Absent arguments keep their value.
-! Illegal values are reported and replaced by the factory value.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Changes the given settings of `ToString`
+!
+! An absent argument keeps its setting. An illegal value is reported and
+! replaced by the factory value.
+!
+! Examples
+!
+! - [test 4](|base|Display/examples/ToString_test_4.F90)
+!   the case of the separator
+!
+! See also: [[ResetToStringSettings]]
 
 SUBROUTINE SetToStringSettings(sep, rfmt, ifmt, trimb, trimz)
-  CHARACTER(*), OPTIONAL, INTENT(in) :: sep, rfmt, ifmt, trimb, trimz
-  IF (PRESENT(sep)) tosset0%sep = sep
-  IF (PRESENT(sep)) tosset0%seplen = MIN(9, LEN(sep))
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: sep
+  !! separator between the entries of a vector, at most 9 characters
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: rfmt
+  !! format of reals, for example `F8.2`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: ifmt
+  !! format of integers, for example `I5`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: trimb
+  !! `YES` to remove blanks on the left, `NO` to keep them
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: trimz
+  !! zeros to trim: `NONE`, `ALL`, or `G` for `G` editing
+
+  IF (PRESENT(sep)) THEN
+    tosset0%sep = sep
+    tosset0%seplen = MIN(9, LEN(sep))
+  END IF
+
   IF (PRESENT(rfmt)) tosset0%rfmt = UpperString(rfmt)
   IF (PRESENT(ifmt)) tosset0%ifmt = UpperString(ifmt)
   IF (PRESENT(trimb)) tosset0%trimb = UpperString(trimb)
   IF (PRESENT(trimz)) tosset0%trimz = UpperString(trimz)
+
   CALL CheckToStringSettings
 END SUBROUTINE SetToStringSettings
 
@@ -231,12 +311,18 @@ END SUBROUTINE SetToStringSettings
 !                                                      ResetToStringSettings
 !----------------------------------------------------------------------------
 
-! Sets the settings of `ToString` back to the factory settings.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Restores the factory settings of `ToString`
+!
+! Examples
+!
+! - [test 4](|base|Display/examples/ToString_test_4.F90)
+!   reset after a change of the separator
+!
+! See also: [[SetToStringSettings]]
 
 SUBROUTINE ResetToStringSettings()
-  LOGICAL dummy
-  dummy = .FALSE.
-  IF (dummy) CALL AvoidCompilerWarnings
   tosset0 = tosfac
 END SUBROUTINE ResetToStringSettings
 
@@ -244,13 +330,20 @@ END SUBROUTINE ResetToStringSettings
 !                                                    obj_SetDisplaySettings2
 !----------------------------------------------------------------------------
 
-! Sets the display settings to `settings`, as returned by
-! `GetDisplaySettings`.
-! Illegal values are reported and replaced by a default.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Replaces all settings of `DisplayValue`
+!
+! Use it to restore the settings that [[GetDisplaySettings]] returned.
+! An illegal value is reported and replaced by a default.
+!
+! See also: [[obj_SetDisplaySettings1]], [[GetDisplaySettings]]
 
 SUBROUTINE obj_SetDisplaySettings2(settings)
-  TYPE(DisplaySettings_), INTENT(in) :: settings
-  DEFSET = settings
+  TYPE(DisplaySettings_), INTENT(IN) :: settings
+  !! the new settings
+
+  defset = settings
   CALL CheckDisplaySettings
 END SUBROUTINE obj_SetDisplaySettings2
 
@@ -258,15 +351,25 @@ END SUBROUTINE obj_SetDisplaySettings2
 !                                                         GetDisplaySettings
 !----------------------------------------------------------------------------
 
-! Returns the current display settings.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Returns the settings of `DisplayValue`
+!
+! Returns:
+!   defs : TYPE(DisplaySettings_) - the current settings
+!
+! Examples
+!
+! - [test 3](|base|Display/examples/setDisplayProfile_test_3.F90)
+!   settings of the display profiles
+!
+! See also: [[obj_SetDisplaySettings2]], [[ResetDisplaySettings]]
 
 FUNCTION GetDisplaySettings() RESULT(defs)
   TYPE(DisplaySettings_) :: defs
-  defs = DEFSET
-END FUNCTION GetDisplaySettings
+  !! the current settings
 
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
+  defs = defset
+END FUNCTION GetDisplaySettings
 
 END MODULE DisplayValue_Method
