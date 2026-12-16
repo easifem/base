@@ -17,12 +17,12 @@
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-13
-! summary: Colors and styles for the output of DISP
+! summary: Colors and styles for the output of DisplayValue
 !
-! This module decides whether `DISP` writes ANSI colors on a unit, and
-! holds the styles of the parts that `DISP` colors.
+! This module decides whether `DisplayValue` writes ANSI colors on a unit, and
+! holds the styles of the parts that `DisplayValue` colors.
 !
-! The color mode is a setting of `DISP_SETTINGS`:
+! The color mode is a setting of `DisplaySettings_`:
 !
 ! - `"ALWAYS"`: always color.
 ! - `"NEVER"`: never color.
@@ -40,17 +40,17 @@
 ! `src/modules/FACE`. They are added only when a
 ! line is written, so they never change the width of a column.
 
-MODULE DISPCOLORMODULE
+MODULE DisplayColorUtility
 USE FACE, ONLY: colorize
 USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT
 USE, INTRINSIC :: ISO_FORTRAN_ENV, ONLY: ERROR_UNIT, OUTPUT_UNIT
 IMPLICIT NONE
 PRIVATE
 
-PUBLIC :: dispcolor_style
-PUBLIC :: dispcolor_enabled
-PUBLIC :: dispcolor_apply
-PUBLIC :: dispcolor_modeok
+PUBLIC :: DisplayColorStyle_
+PUBLIC :: IsColorEnabled
+PUBLIC :: ApplyColorStyle
+PUBLIC :: IsColorMode
 PUBLIC :: DISPCOLOR_TITLE
 PUBLIC :: DISPCOLOR_RULE
 PUBLIC :: DISPCOLOR_ELLIPSIS
@@ -58,8 +58,8 @@ PUBLIC :: DISPCOLOR_INFO
 PUBLIC :: DISPCOLOR_NEGATIVE
 PUBLIC :: DISPCOLOR_ZERO
 PUBLIC :: DISPCOLOR_NONFINITE
-PUBLIC :: dispcolor_classify
-PUBLIC :: dispcolor_cellstyle
+PUBLIC :: GetEntryKind
+PUBLIC :: GetEntryStyle
 PUBLIC :: DISPCOLOR_CELL_PLAIN
 PUBLIC :: DISPCOLOR_CELL_NEGATIVE
 PUBLIC :: DISPCOLOR_CELL_ZERO
@@ -73,44 +73,45 @@ PUBLIC :: DISPCOLOR_CELL_NONFINITE
 ! `"BOLD_ON"`. A color can also be a number of the 256-color palette,
 ! for example `"236"`. A blank field is not used.
 
-TYPE dispcolor_style
+TYPE DisplayColorStyle_
   CHARACTER(16) :: fg = ''
   !! foreground color
   CHARACTER(16) :: bg = ''
   !! background color
   CHARACTER(16) :: style = ''
   !! style, for example `"BOLD_ON"` or `"FAINT_ON"`
-END TYPE dispcolor_style
+END TYPE DisplayColorStyle_
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_TITLE = &
-                                    dispcolor_style(fg="CYAN_INTENSE", &
-                                                    style="BOLD_ON")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_TITLE = &
+                                    DisplayColorStyle_(fg="CYAN_INTENSE", &
+                                                       style="BOLD_ON")
 !! style of titles
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_RULE = &
-                                    dispcolor_style(fg="BLACK_INTENSE")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_RULE = &
+                                    DisplayColorStyle_(fg="BLACK_INTENSE")
 !! style of the underline and the padding of titles
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_ELLIPSIS = &
-                                    dispcolor_style(fg="YELLOW", &
-                                                    style="FAINT_ON")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_ELLIPSIS = &
+                                    DisplayColorStyle_(fg="YELLOW", &
+                                                       style="FAINT_ON")
 !! style of the dots that replace hidden entries
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_INFO = &
-                                    dispcolor_style(fg="BLACK_INTENSE")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_INFO = &
+                                    DisplayColorStyle_(fg="BLACK_INTENSE")
 !! style of the shape and type written after a title
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_NEGATIVE = &
-                                    dispcolor_style(fg="RED_INTENSE")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_NEGATIVE = &
+                                    DisplayColorStyle_(fg="RED_INTENSE")
 !! style of negative numbers
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_ZERO = &
-                                    dispcolor_style(fg="BLACK_INTENSE")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_ZERO = &
+                                    DisplayColorStyle_(fg="BLACK_INTENSE")
 !! style of zeros
 
-TYPE(dispcolor_style), PARAMETER :: DISPCOLOR_NONFINITE = &
-                                    dispcolor_style(fg="WHITE_INTENSE", &
-                                                    bg="RED", style="BOLD_ON")
+TYPE(DisplayColorStyle_), PARAMETER :: DISPCOLOR_NONFINITE = &
+                                    DisplayColorStyle_(fg="WHITE_INTENSE", &
+                                                       bg="RED", &
+                                                       style="BOLD_ON")
 !! style of NaN and Inf
 
 CHARACTER(1), PARAMETER :: ESC = ACHAR(27)
@@ -146,13 +147,13 @@ END INTERFACE
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                           dispcolor_modeok
+!                                                                IsColorMode
 !----------------------------------------------------------------------------
 
 ! Returns true if `mode` is `"AUTO"`, `"ALWAYS"` or `"NEVER"`
 ! (upper case, blanks at the end are ignored).
 
-PURE FUNCTION dispcolor_modeok(mode) RESULT(ans)
+PURE FUNCTION IsColorMode(mode) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: mode
   LOGICAL :: ans
   SELECT CASE (TRIM(mode))
@@ -161,16 +162,17 @@ PURE FUNCTION dispcolor_modeok(mode) RESULT(ans)
   CASE DEFAULT
     ans = .FALSE.
   END SELECT
-END FUNCTION dispcolor_modeok
+END FUNCTION IsColorMode
 
 !----------------------------------------------------------------------------
-!                                                          dispcolor_enabled
+!                                                             IsColorEnabled
 !----------------------------------------------------------------------------
 
-! Returns true if `DISP` colors its output on `unit` in the color `mode`.
+! Returns true if `DisplayValue` colors its output on `unit` in the
+! color `mode`.
 ! `mode` is upper case. The asterisk unit (-3) is taken as `stdout`.
 
-FUNCTION dispcolor_enabled(mode, unit) RESULT(ans)
+FUNCTION IsColorEnabled(mode, unit) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: mode
   !! `"AUTO"`, `"ALWAYS"` or `"NEVER"`
   INTEGER, INTENT(IN) :: unit
@@ -196,18 +198,18 @@ FUNCTION dispcolor_enabled(mode, unit) RESULT(ans)
     RETURN
   END IF
 
-  ans = dispcolor_autofd(fd)
-END FUNCTION dispcolor_enabled
+  ans = IsColorTerminal(fd)
+END FUNCTION IsColorEnabled
 
 !----------------------------------------------------------------------------
-!                                                           dispcolor_autofd
+!                                                            IsColorTerminal
 !----------------------------------------------------------------------------
 
 ! Returns true if the mode `"AUTO"` colors the file descriptor `fd`.
 ! It reads `NO_COLOR`, `FORCE_COLOR` and `TERM`, then asks the system
 ! whether `fd` is a terminal.
 
-FUNCTION dispcolor_autofd(fd) RESULT(ans)
+FUNCTION IsColorTerminal(fd) RESULT(ans)
   INTEGER(C_INT), INTENT(IN) :: fd
   !! file descriptor: 1 for `stdout`, 2 for `stderr`
   LOGICAL :: ans
@@ -229,10 +231,10 @@ FUNCTION dispcolor_autofd(fd) RESULT(ans)
   IF (STAT .EQ. 0 .AND. TRIM(val) .EQ. "dumb") RETURN
 
   ans = c_isatty(fd) .NE. 0_C_INT
-END FUNCTION dispcolor_autofd
+END FUNCTION IsColorTerminal
 
 !----------------------------------------------------------------------------
-!                                                            dispcolor_apply
+!                                                            ApplyColorStyle
 !----------------------------------------------------------------------------
 
 ! Returns `s` wrapped in the escape codes of `st`.
@@ -240,61 +242,61 @@ END FUNCTION dispcolor_autofd
 ! A color that is a number, for example `"236"`, is a color of the
 ! 256-color palette. Other colors and the style come from FACE.
 
-FUNCTION dispcolor_apply(s, st) RESULT(ans)
+FUNCTION ApplyColorStyle(s, st) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: s
-  TYPE(dispcolor_style), INTENT(IN) :: st
+  TYPE(DisplayColorStyle_), INTENT(IN) :: st
   CHARACTER(:), ALLOCATABLE :: ans
 
   ans = s
   IF (LEN_TRIM(st%style) .GT. 0) ans = colorize(ans, &
                                                 style=TRIM(st%style))
   IF (LEN_TRIM(st%bg) .GT. 0) THEN
-    IF (ispalette(st%bg)) THEN
-      ans = palettecode("48", st%bg)//ans//ESC//"[0m"
+    IF (IsPalette(st%bg)) THEN
+      ans = PaletteCode("48", st%bg)//ans//ESC//"[0m"
     ELSE
       ans = colorize(ans, color_bg=TRIM(st%bg))
     END IF
   END IF
   IF (LEN_TRIM(st%fg) .GT. 0) THEN
-    IF (ispalette(st%fg)) THEN
-      ans = palettecode("38", st%fg)//ans//ESC//"[0m"
+    IF (IsPalette(st%fg)) THEN
+      ans = PaletteCode("38", st%fg)//ans//ESC//"[0m"
     ELSE
       ans = colorize(ans, color_fg=TRIM(st%fg))
     END IF
   END IF
-END FUNCTION dispcolor_apply
+END FUNCTION ApplyColorStyle
 
 !----------------------------------------------------------------------------
-!                                                                  ispalette
+!                                                                  IsPalette
 !----------------------------------------------------------------------------
 
 ! Returns true if the color `c` is a number of the 256-color palette.
 
-PURE FUNCTION ispalette(c) RESULT(ans)
+PURE FUNCTION IsPalette(c) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: c
   !! color, a FACE name or a number
   LOGICAL :: ans
   ans = LEN_TRIM(c) .GT. 0 .AND. VERIFY(TRIM(c), "0123456789") .EQ. 0
-END FUNCTION ispalette
+END FUNCTION IsPalette
 
 !----------------------------------------------------------------------------
-!                                                                palettecode
+!                                                                PaletteCode
 !----------------------------------------------------------------------------
 
 ! Returns the escape code that sets the palette color `c`.
 ! `layer` is `"38"` for the foreground and `"48"` for the background.
 
-PURE FUNCTION palettecode(layer, c) RESULT(ans)
+PURE FUNCTION PaletteCode(layer, c) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: layer
   !! `"38"` or `"48"`
   CHARACTER(*), INTENT(IN) :: c
   !! number of the color, 0 to 255
   CHARACTER(:), ALLOCATABLE :: ans
   ans = ESC//"["//layer//";5;"//TRIM(c)//"m"
-END FUNCTION palettecode
+END FUNCTION PaletteCode
 
 !----------------------------------------------------------------------------
-!                                                         dispcolor_classify
+!                                                               GetEntryKind
 !----------------------------------------------------------------------------
 
 ! Returns the kind of the number written in `s`.
@@ -303,7 +305,7 @@ END FUNCTION palettecode
 ! `zas` is the string that replaces zeros; it is a zero too.
 ! Text that is not a number is plain.
 
-PURE FUNCTION dispcolor_classify(s, zas) RESULT(ans)
+PURE FUNCTION GetEntryKind(s, zas) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: s
   !! formatted cell
   CHARACTER(*), INTENT(IN) :: zas
@@ -329,17 +331,17 @@ PURE FUNCTION dispcolor_classify(s, zas) RESULT(ans)
     RETURN
   END IF
 
-  ans = numberkind(t(1:n))
-END FUNCTION dispcolor_classify
+  ans = NumberKind(t(1:n))
+END FUNCTION GetEntryKind
 
 !----------------------------------------------------------------------------
-!                                                                 numberkind
+!                                                                 NumberKind
 !----------------------------------------------------------------------------
 
 ! Returns the kind of the finite number `t`, without blanks.
 ! Text that is not a number is plain.
 
-PURE FUNCTION numberkind(t) RESULT(ans)
+PURE FUNCTION NumberKind(t) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: t
   !! formatted number, without blanks
   INTEGER :: ans
@@ -356,18 +358,18 @@ PURE FUNCTION numberkind(t) RESULT(ans)
   ELSE IF (t(1:1) .EQ. "-") THEN
     ans = DISPCOLOR_CELL_NEGATIVE
   END IF
-END FUNCTION numberkind
+END FUNCTION NumberKind
 
 !----------------------------------------------------------------------------
-!                                                        dispcolor_cellstyle
+!                                                              GetEntryStyle
 !----------------------------------------------------------------------------
 
 ! Returns the color style of a cell of kind `cellkind`.
 
-PURE FUNCTION dispcolor_cellstyle(cellkind) RESULT(ans)
+PURE FUNCTION GetEntryStyle(cellkind) RESULT(ans)
   INTEGER, INTENT(IN) :: cellkind
   !! one of the `DISPCOLOR_CELL_*` constants
-  TYPE(dispcolor_style) :: ans
+  TYPE(DisplayColorStyle_) :: ans
   SELECT CASE (cellkind)
   CASE (DISPCOLOR_CELL_NEGATIVE)
     ans = DISPCOLOR_NEGATIVE
@@ -376,8 +378,8 @@ PURE FUNCTION dispcolor_cellstyle(cellkind) RESULT(ans)
   CASE (DISPCOLOR_CELL_NONFINITE)
     ans = DISPCOLOR_NONFINITE
   CASE DEFAULT
-    ans = dispcolor_style()
+    ans = DisplayColorStyle_()
   END SELECT
-END FUNCTION dispcolor_cellstyle
+END FUNCTION GetEntryStyle
 
-END MODULE DISPCOLORMODULE
+END MODULE DisplayColorUtility

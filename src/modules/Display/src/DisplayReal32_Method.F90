@@ -1,4 +1,4 @@
-! Add-on module to DISPMODULE to display selected_real_kind(25) reals
+! Add-on module to DisplayValue_Method to display selected_real_kind(25) reals
 ! (these are probably 16 bytes and possibly snglruple precision)
 !
 ! This module is obtained by copying the section SINGLE PRECSION PROCEDURES from
@@ -9,142 +9,142 @@
 ! Copyright (c) 2008, Kristj�n J�nasson, Dept. of Computer Science, University of
 ! Iceland (jonasson@hi.is). This software is free. For details see the file README.
 
-MODULE DISP_R4MOD
-USE DISPMODULE_UTIL
+MODULE DisplayReal32_Method
+USE DisplayBoxUtility
 USE GlobalData, ONLY: REAL32
-PUBLIC DISP
-PUBLIC TOSTRING
+PUBLIC DisplayValue
+PUBLIC ToString
 PRIVATE
 
 !----------------------------------------------------------------------------
-!                                                                       DISP
+!                                                               DisplayValue
 !----------------------------------------------------------------------------
 
-INTERFACE DISP
-  MODULE PROCEDURE disp_s_sngl, disp_ts_sngl, disp_v_sngl, &
-    disp_tv_sngl, disp_m_sngl, disp_tm_sngl
-  MODULE PROCEDURE disp_s_cplx, disp_ts_cplx, disp_v_cplx, &
-    disp_tv_cplx, disp_m_cplx, disp_tm_cplx
-END INTERFACE DISP
+INTERFACE DisplayValue
+  MODULE PROCEDURE obj_DisplayValue1, obj_DisplayValue2, obj_DisplayValue3, &
+    obj_DisplayValue4, obj_DisplayValue5, obj_DisplayValue6
+  MODULE PROCEDURE obj_DisplayValue7, obj_DisplayValue8, obj_DisplayValue9, &
+    obj_DisplayValue10, obj_DisplayValue11, obj_DisplayValue12
+END INTERFACE DisplayValue
 
 !----------------------------------------------------------------------------
-!                                                                   TOSTRING
+!                                                                   ToString
 !----------------------------------------------------------------------------
 
-INTERFACE TOSTRING
-  MODULE PROCEDURE tostring_sngl, tostring_f_sngl, tostring_s_sngl, &
-    tostring_sf_sngl
-  MODULE PROCEDURE tostring_cplx, tostring_f_cplx, tostring_s_cplx, &
-    tostring_sf_cplx
-END INTERFACE TOSTRING
+INTERFACE ToString
+  MODULE PROCEDURE obj_ToString1, obj_ToString2, obj_ToString3, &
+    obj_ToString4
+  MODULE PROCEDURE obj_ToString5, obj_ToString6, obj_ToString7, &
+    obj_ToString8
+END INTERFACE ToString
 
 INTEGER, PARAMETER :: sngl = REAL32
 
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                                disp_s_sngl
+!                                                          obj_DisplayValue1
 !----------------------------------------------------------------------------
 
 ! Displays the single precision real scalar `x` without a title.
-! It calls `disp_ts_sngl` with the style `"left"`.
+! It calls `obj_DisplayValue2` with the style `"left"`.
 
-SUBROUTINE disp_s_sngl(x, fmt, advance, digmax, sep, trim, unit, zeroas)
+SUBROUTINE obj_DisplayValue1(x, fmt, advance, digmax, sep, trim, unit, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, trim, zeroas
   REAL(sngl), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit, digmax
-  CALL disp_ts_sngl('', x, fmt, advance, digmax, sep, 'left', trim, &
-                    unit, zeroas)
-END SUBROUTINE disp_s_sngl
+  CALL obj_DisplayValue2('', x, fmt, advance, digmax, sep, 'left', trim, &
+                         unit, zeroas)
+END SUBROUTINE obj_DisplayValue1
 
 !----------------------------------------------------------------------------
-!                                                                disp_v_sngl
+!                                                          obj_DisplayValue3
 !----------------------------------------------------------------------------
 
 ! Displays the single precision real vector `x` without a title.
-! It calls `disp_tv_sngl` with an empty title.
+! It calls `obj_DisplayValue4` with an empty title.
 
-SUBROUTINE disp_v_sngl(x, fmt, advance, digmax, lbound, sep, style, &
-                       trim, unit, orient, zeroas)
+SUBROUTINE obj_DisplayValue3(x, fmt, advance, digmax, lbound, sep, style, &
+                             trim, unit, orient, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas, orient
   REAL(sngl), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:), digmax
-  CALL disp_tv_sngl('', x, fmt, advance, digmax, lbound, sep, style, &
-                    trim, unit, orient, zeroas)
-END SUBROUTINE disp_v_sngl
+  CALL obj_DisplayValue4('', x, fmt, advance, digmax, lbound, sep, style, &
+                         trim, unit, orient, zeroas)
+END SUBROUTINE obj_DisplayValue3
 
 !----------------------------------------------------------------------------
-!                                                                disp_m_sngl
+!                                                          obj_DisplayValue5
 !----------------------------------------------------------------------------
 
 ! Displays the single precision real matrix `x` without a title.
-! It calls `disp_tm_sngl` with an empty title.
+! It calls `obj_DisplayValue6` with an empty title.
 
-SUBROUTINE disp_m_sngl(x, fmt, advance, lbound, sep, style, trim, unit, &
-                       digmax, zeroas)
+SUBROUTINE obj_DisplayValue5(x, fmt, advance, lbound, sep, style, trim, &
+                             unit, digmax, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas
   REAL(sngl), INTENT(in) :: x(:, :)
   INTEGER, INTENT(in), OPTIONAL :: unit, digmax, LBOUND(:)
-  CALL disp_tm_sngl('', x, fmt, advance, digmax, lbound, sep, style, &
-                    trim, unit, zeroas)
-END SUBROUTINE disp_m_sngl
+  CALL obj_DisplayValue6('', x, fmt, advance, digmax, lbound, sep, style, &
+                         trim, unit, zeroas)
+END SUBROUTINE obj_DisplayValue5
 
 !----------------------------------------------------------------------------
-!                                                               disp_ts_sngl
+!                                                          obj_DisplayValue2
 !----------------------------------------------------------------------------
 
 ! Displays the single precision real scalar `x` with the title `title`.
-! It writes `x` as a 1x1 matrix with `disp_tm_sngl`.
+! It writes `x` as a 1x1 matrix with `obj_DisplayValue6`.
 
-SUBROUTINE disp_ts_sngl(title, x, fmt, advance, digmax, sep, style, &
-                        trim, unit, zeroas)
+SUBROUTINE obj_DisplayValue2(title, x, fmt, advance, digmax, sep, style, &
+                             trim, unit, zeroas)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas
   REAL(sngl), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit, digmax
-  CALL disp_tm_sngl(title, RESHAPE((/x/), (/1, 1/)), fmt, advance, &
-                    digmax, sep=sep, style=style, trim=trim, &
-                    unit=unit, zeroas=zeroas)
-END SUBROUTINE disp_ts_sngl
+  CALL obj_DisplayValue6(title, RESHAPE((/x/), (/1, 1/)), fmt, advance, &
+                         digmax, sep=sep, style=style, trim=trim, &
+                         unit=unit, zeroas=zeroas)
+END SUBROUTINE obj_DisplayValue2
 
 !----------------------------------------------------------------------------
-!                                                               disp_tv_sngl
+!                                                          obj_DisplayValue4
 !----------------------------------------------------------------------------
 
 ! Displays the single precision real vector `x` with the title `title`.
 ! With `orient = "ROW"` it writes `x` as one row,
 ! otherwise as one column.
 
-SUBROUTINE disp_tv_sngl(title, x, fmt, advance, digmax, lbound, sep, &
-                        style, trim, unit, orient, zeroas)
+SUBROUTINE obj_DisplayValue4(title, x, fmt, advance, digmax, lbound, sep, &
+                             style, trim, unit, orient, zeroas)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas, orient
   REAL(sngl), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:), digmax
-  TYPE(settings) :: SE
-  CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
-              trim, unit, orient, zeroas, digmax)
+  TYPE(BoxSettings_) :: SE
+  CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
+                      trim, unit, orient, zeroas, digmax)
   IF (SE%row) THEN
-    CALL disp_sngl(title, RESHAPE(x, (/1, SIZE(x)/)), SE)
+    CALL obj_DisplayMatrix(title, RESHAPE(x, (/1, SIZE(x)/)), SE)
   ELSE
-    CALL disp_sngl(title, RESHAPE(x, (/SIZE(x), 1/)), SE)
+    CALL obj_DisplayMatrix(title, RESHAPE(x, (/SIZE(x), 1/)), SE)
   END IF
-END SUBROUTINE disp_tv_sngl
+END SUBROUTINE obj_DisplayValue4
 
 !----------------------------------------------------------------------------
-!                                                               disp_tm_sngl
+!                                                          obj_DisplayValue6
 !----------------------------------------------------------------------------
 
 ! Displays the single precision real matrix `x` with the title `title`.
 ! It reads the optional arguments into the settings `SE` with
-! `get_SE`, then writes `x` with `disp_sngl`.
+! `GetBoxSettings`, then writes `x` with `obj_DisplayMatrix`.
 
-SUBROUTINE disp_tm_sngl(title, x, fmt, advance, digmax, lbound, sep, &
-                        style, trim, unit, zeroas)
+SUBROUTINE obj_DisplayValue6(title, x, fmt, advance, digmax, lbound, sep, &
+                             style, trim, unit, zeroas)
   CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
   REAL(sngl), INTENT(in) :: x(:, :) ! The matrix to be written
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt
@@ -164,32 +164,32 @@ SUBROUTINE disp_tm_sngl(title, x, fmt, advance, digmax, lbound, sep, &
   ! 'Auto' (the default) to trim if fmt absent, 'no' for no
   !                                                ! trimming, 'yes' for trimming
   INTEGER, INTENT(in), OPTIONAL :: LBOUND(:) ! Lower bounds of x
-  TYPE(settings) :: SE
+  TYPE(BoxSettings_) :: SE
   !
-  CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
-              trim, unit, zeroas=zeroas, digmax=digmax)
-  CALL disp_sngl(title, x, SE)
-END SUBROUTINE disp_tm_sngl
+  CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
+                      trim, unit, zeroas=zeroas, digmax=digmax)
+  CALL obj_DisplayMatrix(title, x, SE)
+END SUBROUTINE obj_DisplayValue6
 
 !----------------------------------------------------------------------------
-!                                                                  disp_sngl
+!                                                          obj_DisplayMatrix
 !----------------------------------------------------------------------------
 
 ! Writes the single precision real matrix `x` to a box.
 ! It finds the edit descriptor and the column widths with
-! `find_editdesc_sngl`, then fills the box with `tobox_sngl`.
+! `obj_FindEditDesc`, then fills the box with `obj_FillBox`.
 
-SUBROUTINE disp_sngl(title, x, SE)
+SUBROUTINE obj_DisplayMatrix(title, x, SE)
   CHARACTER(*), INTENT(in) :: title
   REAL(sngl), INTENT(in) :: x(:, :)
-  TYPE(settings), INTENT(INOUT) :: SE
+  TYPE(BoxSettings_), INTENT(INOUT) :: SE
   INTEGER wid(SIZE(x, 2)), nbl(SIZE(x, 2))
-  CALL find_editdesc_sngl(x, SE, wid, nbl) ! determine also SE%w
-  CALL tobox_sngl(title, x, SE, wid, nbl)
-END SUBROUTINE disp_sngl
+  CALL obj_FindEditDesc(x, SE, wid, nbl) ! determine also SE%w
+  CALL obj_FillBox(title, x, SE, wid, nbl)
+END SUBROUTINE obj_DisplayMatrix
 
 !----------------------------------------------------------------------------
-!                                                                 tobox_sngl
+!                                                                obj_FillBox
 !----------------------------------------------------------------------------
 
 ! Writes the single precision real matrix `x` to a new box, column by column,
@@ -199,10 +199,10 @@ END SUBROUTINE disp_sngl
 ! Zeros are written as `SE%zas` if it is set.
 ! NaN, Inf and -Inf are written as `NaN`, `+Inf` and `-Inf`.
 
-SUBROUTINE tobox_sngl(title, x, SE, wid, nbl)
+SUBROUTINE obj_FillBox(title, x, SE, wid, nbl)
   CHARACTER(*), INTENT(in) :: title ! title
   REAL(sngl), INTENT(in) :: x(:, :) ! item
-  TYPE(settings), INTENT(INOUT) :: SE ! settings
+  TYPE(BoxSettings_), INTENT(INOUT) :: SE ! settings
   INTEGER, INTENT(INOUT) :: wid(:) ! widths of columns
   INTEGER, INTENT(INOUT) :: nbl(:) ! number of blanks to trim from left
   CHARACTER(SE%w) :: s(SIZE(x, 1))
@@ -212,28 +212,28 @@ SUBROUTINE tobox_sngl(title, x, SE, wid, nbl)
   m = SIZE(x, 1)
   n = SIZE(x, 2)
   h = HUGE(x)
-  CALL preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
+  CALL PrepareBox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
   DO j = 1, n
     xj = x(:, j)
     IF (M .GT. 0) WRITE (s, SE%ed) xj
-    CALL replace_zeronaninf(s, SE%zas(1:SE%lzas), XJ .EQ. 0, xj /= xj, &
-                            XJ .LT. -h, XJ .GT. H)
-    CALL copytobox(s, lin1, wid(j), widp(j), nbl(j), boxp, wleft)
-    IF (J .LT. N) CALL copyseptobox(SE%sep(1:SE%lsep), m, lin1, &
+    CALL ReplaceZeroNaNInf(s, SE%zas(1:SE%lzas), XJ .EQ. 0, xj /= xj, &
+                           XJ .LT. -h, XJ .GT. H)
+    CALL CopyToBox(s, lin1, wid(j), widp(j), nbl(j), boxp, wleft)
+    IF (J .LT. N) CALL CopySepToBox(SE%sep(1:SE%lsep), m, lin1, &
                                     boxp, wleft)
   END DO
-  CALL finishbox(title, SE, boxp)
-END SUBROUTINE tobox_sngl
+  CALL FinishBox(title, SE, boxp)
+END SUBROUTINE obj_FillBox
 
 !----------------------------------------------------------------------------
-!                                                                  maxw_sngl
+!                                                  obj_GetMaxWidthFromDigits
 !----------------------------------------------------------------------------
 
 ! Returns the field width needed to write the finite entries
 ! of `x` with `F0.d` editing.
 ! The width is at least 4 if `x` has NaN or Inf.
 
-PURE FUNCTION maxw_sngl(x, d) RESULT(w)
+PURE FUNCTION obj_GetMaxWidthFromDigits(x, d) RESULT(w)
   REAL(sngl), INTENT(in) :: x(:)
   INTEGER, INTENT(in) :: d
   INTEGER expmax, expmin, w
@@ -254,10 +254,10 @@ PURE FUNCTION maxw_sngl(x, d) RESULT(w)
     w = MAX(0, expmax, expmin) + d + 4
   END IF
   IF (.NOT. ALL(xfinite)) w = MAX(w, 4)
-END FUNCTION maxw_sngl
+END FUNCTION obj_GetMaxWidthFromDigits
 
 !----------------------------------------------------------------------------
-!                                                         find_editdesc_sngl
+!                                                           obj_FindEditDesc
 !----------------------------------------------------------------------------
 
 ! Sets the edit descriptor `SE%ed` and the field width `SE%w`,
@@ -271,9 +271,9 @@ END FUNCTION maxw_sngl
 ! The block marked `(*)` widens an F field if an entry written
 ! with it overflows.
 
-SUBROUTINE find_editdesc_sngl(x, SE, wid, nbl)
+SUBROUTINE obj_FindEditDesc(x, SE, wid, nbl)
   REAL(sngl), INTENT(in) :: x(:, :) ! Item to be written
-  TYPE(settings), INTENT(INOUT) :: SE ! Settings
+  TYPE(BoxSettings_), INTENT(INOUT) :: SE ! Settings
   INTEGER, INTENT(out) :: wid(SIZE(x, 2)) ! Widths of individual columns
   INTEGER, INTENT(out) :: nbl(SIZE(x, 2))
   ! Blanks to trim from left of individual columns
@@ -296,9 +296,9 @@ SUBROUTINE find_editdesc_sngl(x, SE, wid, nbl)
   xfinite = X .EQ. X .AND. X .GE. -h .AND. X .LE. H
   ! neither NaN, Inf nor -Inf
   IF (SE%W .EQ. 0) THEN ! Edit descriptor 'F0.d' specified
-    ww = maxw_sngl(RESHAPE(x, (/SIZE(x)/)), SE%d)
+    ww = obj_GetMaxWidthFromDigits(RESHAPE(x, (/SIZE(x)/)), SE%d)
     IF (SE%LZAS .GT. 0 .AND. ANY(X .EQ. 0._SNGL)) ww = MAX(ww, SE%lzas)
-    CALL replace_w(SE%ed, ww)
+    CALL ReplaceFormatWidth(SE%ed, ww)
     SE%w = ww
   ELSEIF (SE%W .LT. 0) THEN ! No edit descriptor specified
     IF (SIZE(x) .EQ. 0) THEN
@@ -313,8 +313,8 @@ SUBROUTINE find_editdesc_sngl(x, SE, wid, nbl)
       WRITE (f1(7:11), '(SS,I2,".",I2.2)') dmx + 8, dmx - 1
       WRITE (s, f1) xp; READ (s(dmx + 4:dmx + 8), '(I5)') expmax
       WRITE (s, f1) xm; READ (s(dmx + 4:dmx + 8), '(I5)') expmin
-      CALL find_editdesc_real(expmax, expmin, dmx, SE%ed, ww, &
-                              dd, XM .GE. 0)
+      CALL FindRealEditDesc(expmax, expmin, dmx, SE%ed, ww, &
+                            dd, XM .GE. 0)
       IF (.NOT. ALL(xfinite)) ww = MAX(ww, 4)
       IF (SE%LZAS .GT. 0 .AND. ANY(X .EQ. 0._SNGL)) ww = &
         MAX(ww, SE%lzas)
@@ -338,16 +338,16 @@ SUBROUTINE find_editdesc_sngl(x, SE, wid, nbl)
     ! true where column has some nonnormals (inf, -inf, nan)
     xalln = ALL(X .GT. H .OR. X .LT. -h .OR. x /= x, 1)
     ! true where column has only nonnormals (inf, -inf, nan)
-    CALL getwid_sngl(xmaxv, xminv, xzero, xallz, xnonn, xalln, &
-                     SE, wid, nbl)
+    CALL obj_GetEditWidth(xmaxv, xminv, xzero, xallz, xnonn, xalln, &
+                          SE, wid, nbl)
   ELSE
     wid = SE%w
     nbl = 0
   END IF
-END SUBROUTINE find_editdesc_sngl
+END SUBROUTINE obj_FindEditDesc
 
 !----------------------------------------------------------------------------
-!                                                                getwid_sngl
+!                                                           obj_GetEditWidth
 !----------------------------------------------------------------------------
 
 ! Returns the width `wid` of each column and the blanks `nbl` to
@@ -357,15 +357,15 @@ END SUBROUTINE find_editdesc_sngl
 ! A column with zeros is at least as wide as `SE%zas`.
 ! A column with NaN or Inf is at least 4 wide.
 
-SUBROUTINE getwid_sngl(xmaxv, xminv, xzero, xallz, xnonn, xalln, &
-                       SE, wid, nbl)
+SUBROUTINE obj_GetEditWidth(xmaxv, xminv, xzero, xallz, xnonn, xalln, &
+                            SE, wid, nbl)
   REAL(sngl), INTENT(in) :: xmaxv(:), xminv(:)
   ! max and min values in each column
   LOGICAL, INTENT(in) :: xzero(:), xallz(:)
   ! true for columns with some/all zeros
   LOGICAL, INTENT(in) :: xnonn(:), xalln(:)
   ! true for columns with some/all nonnormals
-  TYPE(settings), INTENT(in) :: SE ! settings
+  TYPE(BoxSettings_), INTENT(in) :: SE ! settings
   INTEGER, INTENT(out) :: wid(:) ! widths of columns
   INTEGER, INTENT(out) :: nbl(:)
   ! number of blanks to peel from left (w-wid)
@@ -389,206 +389,209 @@ SUBROUTINE getwid_sngl(xmaxv, xminv, xzero, xallz, xnonn, xalln, &
   wid = MERGE(4, wid, xalln)
   wid = MAX(wid, MERGE(4, 0, xnonn))
   nbl = w - wid
-END SUBROUTINE getwid_sngl
+END SUBROUTINE obj_GetEditWidth
 
-! ******** TOSTRING snglRUPLE PRECISION PROCEDURES ***********
+! ******** ToString snglRUPLE PRECISION PROCEDURES ***********
 
 !----------------------------------------------------------------------------
-!                                                            tostring_s_sngl
+!                                                              obj_ToString3
 !----------------------------------------------------------------------------
 
 ! Returns the single precision real scalar `x` as a string, written with the
-! real format `rfmt` of `tostring_set`.
+! real format `rfmt` of `SetToStringSettings`.
 
-FUNCTION tostring_s_sngl(x) RESULT(st)
+FUNCTION obj_ToString3(x) RESULT(st)
   REAL(sngl), INTENT(in) :: x
-  CHARACTER(len_f_sngl((/x/), tosset0%rfmt)) :: st
-  st = tostring_f_sngl((/x/), tosset0%rfmt)
-END FUNCTION tostring_s_sngl
+  CHARACTER(obj_GetStringLength((/x/), tosset0%rfmt)) :: st
+  st = obj_ToString2((/x/), tosset0%rfmt)
+END FUNCTION obj_ToString3
 
 !----------------------------------------------------------------------------
-!                                                           tostring_sf_sngl
+!                                                              obj_ToString4
 !----------------------------------------------------------------------------
 
 ! Returns the single precision real scalar `x` as a string, written with the
 ! format `fmt`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_sf_sngl(x, fmt) RESULT(st)
+FUNCTION obj_ToString4(x, fmt) RESULT(st)
   REAL(sngl), INTENT(in) :: x
   CHARACTER(*), INTENT(in) :: fmt
-  CHARACTER(len_f_sngl((/x/), fmt)) :: st
-  st = tostring_f_sngl((/x/), fmt)
-END FUNCTION tostring_sf_sngl
+  CHARACTER(obj_GetStringLength((/x/), fmt)) :: st
+  st = obj_ToString2((/x/), fmt)
+END FUNCTION obj_ToString4
 
 !----------------------------------------------------------------------------
-!                                                              tostring_sngl
+!                                                              obj_ToString1
 !----------------------------------------------------------------------------
 
 ! Returns the single precision real vector `x` as one string, written with the
-! real format `rfmt` of `tostring_set`.
-! The entries are separated by the separator of `tostring_set`.
+! real format `rfmt` of `SetToStringSettings`.
+! The entries are separated by the separator of `SetToStringSettings`.
 
-FUNCTION tostring_sngl(x) RESULT(st)
+FUNCTION obj_ToString1(x) RESULT(st)
   REAL(sngl), INTENT(in) :: x(:)
-  CHARACTER(len_f_sngl(x, tosset0%rfmt)) :: st
-  st = tostring_f_sngl(x, tosset0%rfmt)
-END FUNCTION tostring_sngl
+  CHARACTER(obj_GetStringLength(x, tosset0%rfmt)) :: st
+  st = obj_ToString2(x, tosset0%rfmt)
+END FUNCTION obj_ToString1
 
 !----------------------------------------------------------------------------
-!                                                            tostring_f_sngl
+!                                                              obj_ToString2
 !----------------------------------------------------------------------------
 
 ! Returns the single precision real vector `x` as one string, written with the
 ! format `fmt`.
-! The entries are separated by the separator of `tostring_set`.
-! Trailing zeros are trimmed as `tostring_set` says.
+! The entries are separated by the separator of `SetToStringSettings`.
+! Trailing zeros are trimmed as `SetToStringSettings` says.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_f_sngl(x, fmt) RESULT(st)
+FUNCTION obj_ToString2(x, fmt) RESULT(st)
   REAL(sngl), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
-  CHARACTER(len_f_sngl(x, fmt)) :: st
-  CHARACTER(widthmax_sngl(x, fmt)) :: sa(SIZE(x))
-  CHARACTER(nnblk(fmt) + 8) :: fmt1 !(5 for readfmt and 3 for replace_w)
+  CHARACTER(obj_GetStringLength(x, fmt)) :: st
+  CHARACTER(obj_GetMaxWidthFromFormat(x, fmt)) :: sa(SIZE(x))
+  CHARACTER(LastNonBlank(fmt) + 8) :: fmt1
+  ! 5 for ReadFormat and 3 for ReplaceFormatWidth
   INTEGER :: w, d, ww
   LOGICAL :: gedit
-  CALL readfmt(fmt, fmt1, w, d, gedit)
+  CALL ReadFormat(fmt, fmt1, w, d, gedit)
   IF (W .LT. 0) THEN
     st = errormsg
     RETURN
   ELSEIF (W .EQ. 0) THEN
-    ww = maxw_sngl(x, d)
-    CALL replace_w(fmt1, ww)
+    ww = obj_GetMaxWidthFromDigits(x, d)
+    CALL ReplaceFormatWidth(fmt1, ww)
   END IF
   WRITE (sa, fmt1) x
-  CALL trim_real(sa, gedit, w)
-  CALL tostring_get(sa, st)
-END FUNCTION tostring_f_sngl
+  CALL TrimReal(sa, gedit, w)
+  CALL JoinStrings(sa, st)
+END FUNCTION obj_ToString2
 
 !----------------------------------------------------------------------------
-!                                                                 len_f_sngl
+!                                                        obj_GetStringLength
 !----------------------------------------------------------------------------
 
-! Returns the length of the string that `tostring_f_sngl` makes
+! Returns the length of the string that `obj_ToString2` makes
 ! from `x` and `fmt`.
 
-PURE FUNCTION len_f_sngl(x, fmt) RESULT(wtot)
+PURE FUNCTION obj_GetStringLength(x, fmt) RESULT(wtot)
   REAL(sngl), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
-  CHARACTER(widthmax_sngl(x, fmt)) :: sa(SIZE(x))
+  CHARACTER(obj_GetMaxWidthFromFormat(x, fmt)) :: sa(SIZE(x))
   INTEGER :: wtot, w, d, ww
   LOGICAL :: gedit
-  CHARACTER(nnblk(fmt) + 8) :: fmt1 !(5 for readfmt and 3 for replace_w)
-  CALL readfmt(fmt, fmt1, w, d, gedit)
+  CHARACTER(LastNonBlank(fmt) + 8) :: fmt1
+  ! 5 for ReadFormat and 3 for ReplaceFormatWidth
+  CALL ReadFormat(fmt, fmt1, w, d, gedit)
   IF (W .LT. 0) THEN; wtot = LEN(errormsg); RETURN; END IF
   IF (W .EQ. 0) THEN
-    ww = maxw_sngl(x, d)
-    CALL replace_w(fmt1, ww)
+    ww = obj_GetMaxWidthFromDigits(x, d)
+    CALL ReplaceFormatWidth(fmt1, ww)
   END IF
   WRITE (sa, fmt1) x
-  CALL trim_real(sa, gedit, w)
+  CALL TrimReal(sa, gedit, w)
   wtot = SUM(LEN_TRIM(sa)) + (SIZE(x) - 1) * (tosset0%seplen)
-END FUNCTION len_f_sngl
+END FUNCTION obj_GetStringLength
 
 !----------------------------------------------------------------------------
-!                                                              widthmax_sngl
+!                                                  obj_GetMaxWidthFromFormat
 !----------------------------------------------------------------------------
 
 ! Returns the field width of one entry of `x` with the format
 ! `fmt`.
-! Width 0 in `fmt` gives the width from `maxw_sngl`.
+! Width 0 in `fmt` gives the width from `obj_GetMaxWidthFromDigits`.
 ! An illegal `fmt` gives 1.
 
-PURE FUNCTION widthmax_sngl(x, fmt) RESULT(w)
+PURE FUNCTION obj_GetMaxWidthFromFormat(x, fmt) RESULT(w)
   REAL(sngl), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
-  CHARACTER(nnblk(fmt) + 5) :: fmt1
+  CHARACTER(LastNonBlank(fmt) + 5) :: fmt1
   INTEGER w, d
   LOGICAL gedit
-  CALL readfmt(fmt, fmt1, w, d, gedit)
+  CALL ReadFormat(fmt, fmt1, w, d, gedit)
   IF (W .LT. 0) THEN ! illegal format, use 1
     w = 1
   ELSEIF (W .EQ. 0) THEN
-    w = maxw_sngl(x, d)
+    w = obj_GetMaxWidthFromDigits(x, d)
   END IF
-END FUNCTION widthmax_sngl
+END FUNCTION obj_GetMaxWidthFromFormat
 
 ! *************************************** END OF snglRUPLE PRECISION PROCEDURES ***************************************
 
 ! *************************************** snglRUPLE PRECISION COMPLEX PROCEDURES **************************************
 
 !----------------------------------------------------------------------------
-!                                                                disp_s_cplx
+!                                                          obj_DisplayValue7
 !----------------------------------------------------------------------------
 
 ! Displays the single precision complex scalar `x` without a title.
-! It calls `disp_ts_cplx` with the style `"left"`.
+! It calls `obj_DisplayValue8` with the style `"left"`.
 
-SUBROUTINE disp_s_cplx(x, fmt, fmt_imag, advance, digmax, sep, trim, unit)
+SUBROUTINE obj_DisplayValue7(x, fmt, fmt_imag, advance, digmax, sep, trim, &
+                             unit)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, fmt_imag, &
                                         advance, sep, trim
   COMPLEX(sngl), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit, digmax
-  CALL disp_ts_cplx('', x, fmt, fmt_imag, advance, digmax, sep, &
-                    'left', trim, unit)
-END SUBROUTINE disp_s_cplx
+  CALL obj_DisplayValue8('', x, fmt, fmt_imag, advance, digmax, sep, &
+                         'left', trim, unit)
+END SUBROUTINE obj_DisplayValue7
 
 !----------------------------------------------------------------------------
-!                                                                disp_v_cplx
+!                                                          obj_DisplayValue9
 !----------------------------------------------------------------------------
 
 ! Displays the single precision complex vector `x` without a title.
-! It calls `disp_tv_cplx` with an empty title.
+! It calls `obj_DisplayValue10` with an empty title.
 
-SUBROUTINE disp_v_cplx(x, fmt, fmt_imag, advance, digmax, lbound, sep, &
-                       style, trim, unit, orient)
+SUBROUTINE obj_DisplayValue9(x, fmt, fmt_imag, advance, digmax, lbound, sep, &
+                             style, trim, unit, orient)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, fmt_imag, advance, sep, &
                                         style, trim, orient
   COMPLEX(sngl), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:), digmax
-  CALL disp_tv_cplx('', x, fmt, fmt_imag, advance, digmax, lbound, &
-                    sep, style, trim, unit, orient)
-END SUBROUTINE disp_v_cplx
+  CALL obj_DisplayValue10('', x, fmt, fmt_imag, advance, digmax, lbound, &
+                          sep, style, trim, unit, orient)
+END SUBROUTINE obj_DisplayValue9
 
 !----------------------------------------------------------------------------
-!                                                                disp_m_cplx
+!                                                         obj_DisplayValue11
 !----------------------------------------------------------------------------
 
 ! Displays the single precision complex matrix `x` without a title.
-! It calls `disp_tm_cplx` with an empty title.
+! It calls `obj_DisplayValue12` with an empty title.
 
-SUBROUTINE disp_m_cplx(x, fmt, fmt_imag, advance, digmax, lbound, sep, &
-                       style, trim, unit)
+SUBROUTINE obj_DisplayValue11(x, fmt, fmt_imag, advance, digmax, lbound, &
+                              sep, style, trim, unit)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, fmt_imag, advance, sep, &
                                         style, trim
   COMPLEX(sngl), INTENT(in) :: x(:, :)
   INTEGER, INTENT(in), OPTIONAL :: unit, digmax, LBOUND(:)
-  CALL disp_tm_cplx('', x, fmt, fmt_imag, advance, digmax, lbound, &
-                    sep, style, trim, unit)
-END SUBROUTINE disp_m_cplx
+  CALL obj_DisplayValue12('', x, fmt, fmt_imag, advance, digmax, lbound, &
+                          sep, style, trim, unit)
+END SUBROUTINE obj_DisplayValue11
 
 !----------------------------------------------------------------------------
-!                                                               disp_ts_cplx
+!                                                          obj_DisplayValue8
 !----------------------------------------------------------------------------
 
 ! Displays the single precision complex scalar `x` with the title `title`.
-! It writes `x` as a 1x1 matrix with `disp_tm_cplx`.
+! It writes `x` as a 1x1 matrix with `obj_DisplayValue12`.
 
-SUBROUTINE disp_ts_cplx(title, x, fmt, fmt_imag, advance, digmax, sep, &
-                        style, trim, unit)
+SUBROUTINE obj_DisplayValue8(title, x, fmt, fmt_imag, advance, digmax, sep, &
+                             style, trim, unit)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, fmt_imag, advance, sep, &
                                         style, trim
   COMPLEX(sngl), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit, digmax
-  CALL disp_tm_cplx(title, RESHAPE((/x/), (/1, 1/)), fmt, fmt_imag, &
-                    advance, digmax, sep=sep, style=style, &
-                    trim=trim, unit=unit)
-END SUBROUTINE disp_ts_cplx
+  CALL obj_DisplayValue12(title, RESHAPE((/x/), (/1, 1/)), fmt, fmt_imag, &
+                          advance, digmax, sep=sep, style=style, &
+                          trim=trim, unit=unit)
+END SUBROUTINE obj_DisplayValue8
 
 !----------------------------------------------------------------------------
-!                                                               disp_tv_cplx
+!                                                         obj_DisplayValue10
 !----------------------------------------------------------------------------
 
 ! Displays the single precision complex vector `x` with the title `title`.
@@ -597,44 +600,47 @@ END SUBROUTINE disp_ts_cplx
 ! `fmt_imag` is the format of the imaginary parts; it needs
 ! `fmt`.
 
-SUBROUTINE disp_tv_cplx(title, x, fmt, fmt_imag, advance, digmax, &
-                        lbound, sep, style, trim, unit, orient)
+SUBROUTINE obj_DisplayValue10(title, x, fmt, fmt_imag, advance, digmax, &
+                              lbound, sep, style, trim, unit, orient)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, fmt_imag, advance, sep, &
                                         style, trim, orient
   COMPLEX(sngl), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:), digmax
-  TYPE(settings) SE, SEim
-  CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
-              trim, unit, orient, digmax=digmax)
+  TYPE(BoxSettings_) SE, SEim
+  CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
+                      trim, unit, orient, digmax=digmax)
   IF (PRESENT(fmt_imag)) THEN
     IF (.NOT. PRESENT(fmt)) THEN
-      CALL disp_errmsg('DISP: error, FMT must be present if FMT_IMAG is present'); RETURN; 
+      CALL DisplayErrorMsg('DisplayValue: error, FMT must be present '// &
+                           'if FMT_IMAG is present')
+      RETURN
     END IF
-    CALL get_SE(SEim, title, SHAPE(x), fmt_imag)
+    CALL GetBoxSettings(SEim, title, SHAPE(x), fmt_imag)
   ELSE
     SEim = SE
   END IF
   IF (SE%row) THEN
-    CALL disp_cplx(title, RESHAPE(x, (/1, SIZE(x)/)), SE, &
-                   SEim, n=SIZE(x))
+    CALL obj_DisplayComplexMatrix(title, RESHAPE(x, (/1, SIZE(x)/)), SE, &
+                                  SEim, n=SIZE(x))
   ELSE
-    CALL disp_cplx(title, RESHAPE(x, (/SIZE(x), 1/)), SE, SEim, n=1)
+    CALL obj_DisplayComplexMatrix(title, RESHAPE(x, (/SIZE(x), 1/)), SE, &
+                                  SEim, n=1)
   END IF
-END SUBROUTINE disp_tv_cplx
+END SUBROUTINE obj_DisplayValue10
 
 !----------------------------------------------------------------------------
-!                                                               disp_tm_cplx
+!                                                         obj_DisplayValue12
 !----------------------------------------------------------------------------
 
 ! Displays the single precision complex matrix `x` with the title `title`.
 ! It reads the optional arguments into the settings `SE` with
-! `get_SE`, then writes `x` with `disp_cplx`.
+! `GetBoxSettings`, then writes `x` with `obj_DisplayComplexMatrix`.
 ! `fmt_imag` is the format of the imaginary parts; it needs
 ! `fmt`.
 
-SUBROUTINE disp_tm_cplx(title, x, fmt, fmt_imag, advance, digmax, &
-                        lbound, sep, style, trim, unit)
+SUBROUTINE obj_DisplayValue12(title, x, fmt, fmt_imag, advance, digmax, &
+                              lbound, sep, style, trim, unit)
   CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
   COMPLEX(sngl), INTENT(in) :: x(:, :) ! The matrix to be written
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt
@@ -657,57 +663,59 @@ SUBROUTINE disp_tm_cplx(title, x, fmt, fmt_imag, advance, digmax, &
   !                                                ! trimming, 'yes' for trimming
   INTEGER, INTENT(in), OPTIONAL :: LBOUND(:) ! Lower bounds of x
   !
-  TYPE(settings) :: SE, SEim
-  CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
-              trim, unit, digmax=digmax)
+  TYPE(BoxSettings_) :: SE, SEim
+  CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
+                      trim, unit, digmax=digmax)
   IF (PRESENT(fmt_imag)) THEN
     IF (.NOT. PRESENT(fmt)) THEN
-      CALL disp_errmsg('DISP: error, FMT must be present if FMT_IMAG is present'); RETURN
+      CALL DisplayErrorMsg('DisplayValue: error, FMT must be present '// &
+                           'if FMT_IMAG is present')
+      RETURN
     END IF
-    CALL get_SE(SEim, title, SHAPE(x), fmt_imag)
+    CALL GetBoxSettings(SEim, title, SHAPE(x), fmt_imag)
   ELSE
     SEim = SE
   END IF
-  CALL disp_cplx(title, x, SE, SEim, n=SIZE(x, 2))
-END SUBROUTINE disp_tm_cplx
+  CALL obj_DisplayComplexMatrix(title, x, SE, SEim, n=SIZE(x, 2))
+END SUBROUTINE obj_DisplayValue12
 
 !----------------------------------------------------------------------------
-!                                                                  disp_cplx
+!                                                   obj_DisplayComplexMatrix
 !----------------------------------------------------------------------------
 
 ! Writes the single precision complex matrix `x` to a box.
 ! It finds the edit descriptor of the real parts with `SE`
 ! and of the imaginary parts with `SEim`, then fills the box
-! with `tobox_cplx`.
+! with `obj_FillComplexBox`.
 
-SUBROUTINE disp_cplx(title, x, SE, SEim, n)
+SUBROUTINE obj_DisplayComplexMatrix(title, x, SE, SEim, n)
   CHARACTER(*), INTENT(in) :: title
   COMPLEX(sngl), INTENT(in) :: x(:, :)
-  TYPE(settings), INTENT(INOUT) :: SE, SEim
+  TYPE(BoxSettings_), INTENT(INOUT) :: SE, SEim
   INTEGER, INTENT(in) :: n
   INTEGER, DIMENSION(n) :: widre(n), widim(n), nblre(n), nblim(n)
-  CALL find_editdesc_sngl(REAL(x), SE, widre, nblre)
+  CALL obj_FindEditDesc(REAL(x), SE, widre, nblre)
   ! determine also SE%w
-  CALL find_editdesc_sngl(ABS(AIMAG(x)), SEim, widim, nblim)
+  CALL obj_FindEditDesc(ABS(AIMAG(x)), SEim, widim, nblim)
   ! determine also SEim%w
-  CALL tobox_cplx(title, x, SE, SEim, widre, widim, nblre, nblim, &
-                  m=SIZE(x, 1), n=SIZE(x, 2))
-END SUBROUTINE disp_cplx
+  CALL obj_FillComplexBox(title, x, SE, SEim, widre, widim, nblre, nblim, &
+                          m=SIZE(x, 1), n=SIZE(x, 2))
+END SUBROUTINE obj_DisplayComplexMatrix
 
 !----------------------------------------------------------------------------
-!                                                                 tobox_cplx
+!                                                         obj_FillComplexBox
 !----------------------------------------------------------------------------
 
 ! Writes the single precision complex matrix `x` to a new box, column by column,
 ! and finishes the box.
 ! Each entry is written as `a + bi` or `a - bi`.
 
-SUBROUTINE tobox_cplx(title, x, SE, SEim, widre, widim, nblre, &
-                      nblim, m, n)
+SUBROUTINE obj_FillComplexBox(title, x, SE, SEim, widre, widim, nblre, &
+                              nblim, m, n)
   CHARACTER(*), INTENT(in) :: title
   COMPLEX(sngl), INTENT(in) :: x(:, :)
   INTEGER, INTENT(in) :: m, n, widre(:), widim(:), nblre(:), nblim(:)
-  TYPE(settings), INTENT(INOUT) :: SE, SEim
+  TYPE(BoxSettings_), INTENT(INOUT) :: SE, SEim
   CHARACTER(SE%w) :: s(m)
   CHARACTER(SEim%w) :: sim(m)
   CHARACTER(3) :: sgn(m)
@@ -716,95 +724,97 @@ SUBROUTINE tobox_cplx(title, x, SE, SEim, widre, widim, nblre, &
   SE%zas = ''
   SEim%zas = ''
   wid = widre + widim + 4
-  CALL preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
+  CALL PrepareBox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
   DO j = 1, n
     IF (M .GT. 0) WRITE (s, SE%ed) (REAL(x(i, j)), i=1, m)
-    CALL copytobox(s, lin1, widre(j), widp(j) - widim(j) - 4, &
+    CALL CopyToBox(s, lin1, widre(j), widp(j) - widim(j) - 4, &
                    nblre(j), boxp, wleft)
     DO i = 1, m
       IF (AIMAG(x(i, j)) .LT. 0) THEN; sgn(i) = ' - '; ELSE; sgn(i) &
  = ' + '; END IF
     END DO
-    CALL copytobox(sgn, lin1, 3, 3, 0, boxp, wleft)
+    CALL CopyToBox(sgn, lin1, 3, 3, 0, boxp, wleft)
     IF (M .GT. 0) WRITE (sim, SEim%ed) (ABS(AIMAG(x(i, j))), i=1, m)
-    CALL copytobox(sim, lin1, widim(j), widim(j), nblim(j), &
+    CALL CopyToBox(sim, lin1, widim(j), widim(j), nblim(j), &
                    boxp, wleft)
-    CALL copyseptobox('i', m, lin1, boxp, wleft)
-    IF (J .LT. N) CALL copyseptobox(SE%sep(1:SE%lsep), m, lin1, &
+    CALL CopySepToBox('i', m, lin1, boxp, wleft)
+    IF (J .LT. N) CALL CopySepToBox(SE%sep(1:SE%lsep), m, lin1, &
                                     boxp, wleft)
   END DO
-  CALL finishbox(title, SE, boxp)
-END SUBROUTINE tobox_cplx
+  CALL FinishBox(title, SE, boxp)
+END SUBROUTINE obj_FillComplexBox
 
-! ******* TOSTRING snglRUPLE PRECISION COMPLEX PROCEDURES ********
+! ******* ToString snglRUPLE PRECISION COMPLEX PROCEDURES ********
 
 !----------------------------------------------------------------------------
-!                                                            tostring_s_cplx
+!                                                              obj_ToString7
 !----------------------------------------------------------------------------
 
 ! Returns the single precision complex scalar `x` as a string, written with the
-! real format `rfmt` of `tostring_set`.
+! real format `rfmt` of `SetToStringSettings`.
 
-FUNCTION tostring_s_cplx(x) RESULT(st)
+FUNCTION obj_ToString7(x) RESULT(st)
   COMPLEX(sngl), INTENT(in) :: x
-  CHARACTER(len_s_cplx(x, tosset0%rfmt)) :: st
-  st = tostring_f_cplx((/x/), tosset0%rfmt)
-END FUNCTION tostring_s_cplx
+  CHARACTER(obj_GetComplexScalarLength(x, tosset0%rfmt)) :: st
+  st = obj_ToString6((/x/), tosset0%rfmt)
+END FUNCTION obj_ToString7
 
 !----------------------------------------------------------------------------
-!                                                           tostring_sf_cplx
+!                                                              obj_ToString8
 !----------------------------------------------------------------------------
 
 ! Returns the single precision complex scalar `x` as a string, written with the
 ! format `fmt`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_sf_cplx(x, fmt) RESULT(st)
+FUNCTION obj_ToString8(x, fmt) RESULT(st)
   COMPLEX(sngl), INTENT(in) :: x
   CHARACTER(*), INTENT(in) :: fmt
-  CHARACTER(len_s_cplx(x, fmt)) :: st
-  st = tostring_f_cplx((/x/), fmt)
-END FUNCTION tostring_sf_cplx
+  CHARACTER(obj_GetComplexScalarLength(x, fmt)) :: st
+  st = obj_ToString6((/x/), fmt)
+END FUNCTION obj_ToString8
 
 !----------------------------------------------------------------------------
-!                                                              tostring_cplx
+!                                                              obj_ToString5
 !----------------------------------------------------------------------------
 
 ! Returns the single precision complex vector `x` as one string, written with the
-! real format `rfmt` of `tostring_set`.
-! The entries are separated by the separator of `tostring_set`.
+! real format `rfmt` of `SetToStringSettings`.
+! The entries are separated by the separator of `SetToStringSettings`.
 
-FUNCTION tostring_cplx(x) RESULT(st)
+FUNCTION obj_ToString5(x) RESULT(st)
   COMPLEX(sngl), INTENT(in) :: x(:)
-  CHARACTER(len_f_cplx(x, tosset0%rfmt)) :: st
-  st = tostring_f_cplx(x, tosset0%rfmt)
-END FUNCTION tostring_cplx
+  CHARACTER(obj_GetComplexStringLength(x, tosset0%rfmt)) :: st
+  st = obj_ToString6(x, tosset0%rfmt)
+END FUNCTION obj_ToString5
 
 !----------------------------------------------------------------------------
-!                                                            tostring_f_cplx
+!                                                              obj_ToString6
 !----------------------------------------------------------------------------
 
 ! Returns the single precision complex vector `x` as one string, written with the
 ! format `fmt`.
 ! Each entry is written as `a + bi` or `a - bi`.
-! The entries are separated by the separator of `tostring_set`.
+! The entries are separated by the separator of `SetToStringSettings`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_f_cplx(x, fmt) RESULT(st)
+FUNCTION obj_ToString6(x, fmt) RESULT(st)
   COMPLEX(sngl), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
-  CHARACTER(len_f_cplx(x, fmt)) :: st
+  CHARACTER(obj_GetComplexStringLength(x, fmt)) :: st
   ! sar and sai share one length because fmt1 uses one width for both.
   ! x-real(x) instead of aimag(x) to enable the function
-  CHARACTER(MAX(widthmax_sngl(REAL(x), fmt), &
-    & widthmax_sngl(ABS(x - REAL(x)), fmt))) :: sar(SIZE(x)), sai(SIZE(x))
+  CHARACTER(MAX(obj_GetMaxWidthFromFormat(REAL(x), fmt), &
+    & obj_GetMaxWidthFromFormat(ABS(x - REAL(x)), fmt))) :: &
+    & sar(SIZE(x)), sai(SIZE(x))
   CHARACTER(1) :: sgn(SIZE(x))
   ! to pass -stand:f95 switch of the ifort compiler.
   INTEGER :: w, d, wr, wi, i
   LOGICAL :: gedit
-  CHARACTER(nnblk(fmt) + 8) :: fmt1 !(5 for readfmt and 3 for replace_w)
+  CHARACTER(LastNonBlank(fmt) + 8) :: fmt1
+  ! 5 for ReadFormat and 3 for ReplaceFormatWidth
   REAL(sngl) :: xre(SIZE(x)), xim(SIZE(x)), h
-  CALL readfmt(fmt, fmt1, w, d, gedit)
+  CALL ReadFormat(fmt, fmt1, w, d, gedit)
   xre = REAL(x)
   xim = AIMAG(x)
   h = HUGE(h)
@@ -812,56 +822,57 @@ FUNCTION tostring_f_cplx(x, fmt) RESULT(st)
     st = errormsg
     RETURN
   ELSEIF (W .EQ. 0) THEN
-    wr = maxw_sngl(xre, d)
-    wi = maxw_sngl(ABS(xim), d)
-    CALL replace_w(fmt1, MAX(wr, wi))
+    wr = obj_GetMaxWidthFromDigits(xre, d)
+    wi = obj_GetMaxWidthFromDigits(ABS(xim), d)
+    CALL ReplaceFormatWidth(fmt1, MAX(wr, wi))
   END IF
   WRITE (sar, fmt1) REAL(x)
   WRITE (sai, fmt1) ABS(AIMAG(x))
-  CALL trim_real(sar, gedit, w)
-  CALL trim_real(sai, gedit, w)
+  CALL TrimReal(sar, gedit, w)
+  CALL TrimReal(sai, gedit, w)
   DO i = 1, SIZE(x); IF (AIMAG(x(i)) .LT. 0) THEN; sgn(i) = '-'; ELSE; &
  sgn(i) = '+'; END IF; END DO
-  CALL tostring_get_complex(sar, sgn, sai, st)
-END FUNCTION tostring_f_cplx
+  CALL JoinComplexStrings(sar, sgn, sai, st)
+END FUNCTION obj_ToString6
 
 !----------------------------------------------------------------------------
-!                                                                 len_s_cplx
+!                                                 obj_GetComplexScalarLength
 !----------------------------------------------------------------------------
 
-! Returns the length of the string that `tostring_sf_cplx` makes
+! Returns the length of the string that `obj_ToString8` makes
 ! from the scalar `x` and `fmt`.
 
-PURE FUNCTION len_s_cplx(x, fmt) RESULT(wtot)
+PURE FUNCTION obj_GetComplexScalarLength(x, fmt) RESULT(wtot)
   COMPLEX(sngl), INTENT(in) :: x
   CHARACTER(*), INTENT(in) :: fmt
   INTEGER :: wtot, w, d
   LOGICAL :: gedit
-  CHARACTER(nnblk(fmt) + 8) :: fmt1
-  CALL readfmt(fmt, fmt1, w, d, gedit)
+  CHARACTER(LastNonBlank(fmt) + 8) :: fmt1
+  CALL ReadFormat(fmt, fmt1, w, d, gedit)
   IF (W .LT. 0) THEN; wtot = LEN(errormsg); RETURN; END IF
-  wtot = len_f_sngl((/REAL(x)/), fmt) + &
-         len_f_sngl((/ABS(AIMAG(x))/), fmt) + 4
-END FUNCTION len_s_cplx
+  wtot = obj_GetStringLength((/REAL(x)/), fmt) + &
+         obj_GetStringLength((/ABS(AIMAG(x))/), fmt) + 4
+END FUNCTION obj_GetComplexScalarLength
 
 !----------------------------------------------------------------------------
-!                                                                 len_f_cplx
+!                                                 obj_GetComplexStringLength
 !----------------------------------------------------------------------------
 
-! Returns the length of the string that `tostring_f_cplx` makes
+! Returns the length of the string that `obj_ToString6` makes
 ! from `x` and `fmt`.
 
-PURE FUNCTION len_f_cplx(x, fmt) RESULT(wtot)
+PURE FUNCTION obj_GetComplexStringLength(x, fmt) RESULT(wtot)
   COMPLEX(sngl), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   INTEGER :: wtot, w, d
   LOGICAL :: gedit
-  CHARACTER(nnblk(fmt) + 8) :: fmt1
-  CALL readfmt(fmt, fmt1, w, d, gedit)
+  CHARACTER(LastNonBlank(fmt) + 8) :: fmt1
+  CALL ReadFormat(fmt, fmt1, w, d, gedit)
   IF (W .LT. 0) THEN; wtot = LEN(errormsg); RETURN; END IF
-  wtot = len_f_sngl(REAL(x), fmt) + len_f_sngl(ABS(AIMAG(x)), fmt) + &
+  wtot = obj_GetStringLength(REAL(x), fmt) + &
+         obj_GetStringLength(ABS(AIMAG(x)), fmt) + &
          SIZE(x) * 4 - (SIZE(x) - 1) * (tosset0%seplen)
-  ! subtract seplen because it has been added twice in len_f_sngl
-END FUNCTION len_f_cplx
+  ! subtract seplen because it has been added twice in obj_GetStringLength
+END FUNCTION obj_GetComplexStringLength
 
-END MODULE DISP_R4MOD
+END MODULE DisplayReal32_Method

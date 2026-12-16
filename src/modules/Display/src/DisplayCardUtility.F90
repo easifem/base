@@ -29,7 +29,7 @@
 !
 ! This module builds the header line and the chips, and holds the
 ! Unicode characters and the colors of the card.
-! `DISPMODULE_UTIL` writes the box.
+! `DisplayBoxUtility` writes the box.
 !
 ! The ends of the pill, the chips and the bands are square by default.
 ! With the shape `"ROUND"`, they are half circles. These are the
@@ -39,18 +39,18 @@
 ! background has its own foreground color, so it can be read on dark
 ! and on light terminals.
 
-MODULE DISPCARDMODULE
-USE DISPCOLORMODULE, ONLY: dispcolor_apply
-USE DISPCOLORMODULE, ONLY: dispcolor_style
+MODULE DisplayCardUtility
+USE DisplayColorUtility, ONLY: ApplyColorStyle
+USE DisplayColorUtility, ONLY: DisplayColorStyle_
 IMPLICIT NONE
 PRIVATE
 
-PUBLIC :: card_header
-PUBLIC :: card_chip
-PUBLIC :: card_cap
-PUBLIC :: card_round
-PUBLIC :: card_shapeok
-PUBLIC :: dispwidth
+PUBLIC :: GetCardHeader
+PUBLIC :: GetCardChip
+PUBLIC :: GetCardCap
+PUBLIC :: IsCardRound
+PUBLIC :: IsCardShape
+PUBLIC :: GetTextWidth
 PUBLIC :: CARD_BORDER
 PUBLIC :: CARD_RULE
 PUBLIC :: CARD_ZEBRA
@@ -113,40 +113,41 @@ CHARACTER(*), PARAMETER :: CHIP_BG = "237"
 CHARACTER(*), PARAMETER :: CARD_ZEBRA_BG = "235"
 !! background of every second row of entries
 
-TYPE(dispcolor_style), PARAMETER :: CARD_BORDER = &
-                                    dispcolor_style(fg="240")
+TYPE(DisplayColorStyle_), PARAMETER :: CARD_BORDER = &
+                                    DisplayColorStyle_(fg="240")
 !! style of the box
-TYPE(dispcolor_style), PARAMETER :: CARD_RULE = dispcolor_style(fg="238")
+TYPE(DisplayColorStyle_), PARAMETER :: CARD_RULE = &
+                                       DisplayColorStyle_(fg="238")
 !! style of the dashed rules in the box
-TYPE(dispcolor_style), PARAMETER :: CARD_ZEBRA = &
-                                    dispcolor_style(fg="252", &
-                                                    bg=CARD_ZEBRA_BG)
+TYPE(DisplayColorStyle_), PARAMETER :: CARD_ZEBRA = &
+                                    DisplayColorStyle_(fg="252", &
+                                                       bg=CARD_ZEBRA_BG)
 !! style of every second row of entries
-TYPE(dispcolor_style), PARAMETER :: CARD_COLNUM = &
-                                    dispcolor_style(fg="244", &
-                                                    style="BOLD_ON")
+TYPE(DisplayColorStyle_), PARAMETER :: CARD_COLNUM = &
+                                    DisplayColorStyle_(fg="244", &
+                                                       style="BOLD_ON")
 !! style of the column numbers
-TYPE(dispcolor_style), PARAMETER :: CARD_ROWNUM = &
-                                    dispcolor_style(fg="242")
+TYPE(DisplayColorStyle_), PARAMETER :: CARD_ROWNUM = &
+                                    DisplayColorStyle_(fg="242")
 !! style of the row numbers
-TYPE(dispcolor_style), PARAMETER :: NAME_ST = &
-                                    dispcolor_style(fg="234", &
-                                                    bg=NAME_BG, &
-                                                    style="BOLD_ON")
+TYPE(DisplayColorStyle_), PARAMETER :: NAME_ST = &
+                                    DisplayColorStyle_(fg="234", &
+                                                       bg=NAME_BG, &
+                                                       style="BOLD_ON")
 !! style of the name in the header
-TYPE(dispcolor_style), PARAMETER :: SHAPE_ST = &
-                                    dispcolor_style(fg="252", bg=CHIP_BG)
+TYPE(DisplayColorStyle_), PARAMETER :: SHAPE_ST = &
+                                    DisplayColorStyle_(fg="252", bg=CHIP_BG)
 !! style of the shape in the header
-TYPE(dispcolor_style), PARAMETER :: SEP_ST = &
-                                    dispcolor_style(fg="243", bg=CHIP_BG)
+TYPE(DisplayColorStyle_), PARAMETER :: SEP_ST = &
+                                    DisplayColorStyle_(fg="243", bg=CHIP_BG)
 !! style of the separator in the header
-TYPE(dispcolor_style), PARAMETER :: KIND_ST = &
-                                    dispcolor_style(fg="176", bg=CHIP_BG)
+TYPE(DisplayColorStyle_), PARAMETER :: KIND_ST = &
+                                    DisplayColorStyle_(fg="176", bg=CHIP_BG)
 !! style of the type in the header
-TYPE(dispcolor_style), PARAMETER :: NOTE_ST = dispcolor_style(fg="243")
+TYPE(DisplayColorStyle_), PARAMETER :: NOTE_ST = DisplayColorStyle_(fg="243")
 !! style of the note after the pill
-TYPE(dispcolor_style), PARAMETER :: LABEL_ST = &
-                                    dispcolor_style(fg="245", bg=CHIP_BG)
+TYPE(DisplayColorStyle_), PARAMETER :: LABEL_ST = &
+                                    DisplayColorStyle_(fg="245", bg=CHIP_BG)
 !! style of the label of a chip
 
 INTEGER, PARAMETER :: CARD_CHIP_PLAIN = 0
@@ -161,13 +162,13 @@ INTEGER, PARAMETER :: CARD_CHIP_BAD = 3
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                               card_shapeok
+!                                                                IsCardShape
 !----------------------------------------------------------------------------
 
 ! Returns true if `shape` is `"AUTO"`, `"ROUND"` or `"SQUARE"`
 ! (upper case, blanks at the end are ignored).
 
-PURE FUNCTION card_shapeok(shape) RESULT(ans)
+PURE FUNCTION IsCardShape(shape) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: shape
   LOGICAL :: ans
   SELECT CASE (TRIM(shape))
@@ -176,10 +177,10 @@ PURE FUNCTION card_shapeok(shape) RESULT(ans)
   CASE DEFAULT
     ans = .FALSE.
   END SELECT
-END FUNCTION card_shapeok
+END FUNCTION IsCardShape
 
 !----------------------------------------------------------------------------
-!                                                                 card_round
+!                                                                IsCardRound
 !----------------------------------------------------------------------------
 
 ! Returns true if the ends of the pill, chips and bands are round.
@@ -187,7 +188,7 @@ END FUNCTION card_shapeok
 ! the environment variable `EASIFEM_DISPLAY_ROUND` is set, not empty
 ! and not `0`.
 
-FUNCTION card_round(shape) RESULT(ans)
+FUNCTION IsCardRound(shape) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: shape
   !! `"AUTO"`, `"ROUND"` or `"SQUARE"`, upper case
   LOGICAL :: ans
@@ -204,10 +205,10 @@ FUNCTION card_round(shape) RESULT(ans)
   CASE DEFAULT
     ans = .FALSE.
   END SELECT
-END FUNCTION card_round
+END FUNCTION IsCardRound
 
 !----------------------------------------------------------------------------
-!                                                                   card_cap
+!                                                                 GetCardCap
 !----------------------------------------------------------------------------
 
 ! Returns the end of a colored part, one character wide.
@@ -215,7 +216,7 @@ END FUNCTION card_round
 ! A round end is a half circle in the color `bg`; a square end is a
 ! blank on `bg`.
 
-FUNCTION card_cap(side, bg, round) RESULT(ans)
+FUNCTION GetCardCap(side, bg, round) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: side
   !! `"L"` for the left end, `"R"` for the right end
   CHARACTER(*), INTENT(IN) :: bg
@@ -225,16 +226,16 @@ FUNCTION card_cap(side, bg, round) RESULT(ans)
   CHARACTER(:), ALLOCATABLE :: ans
 
   IF (.NOT. round) THEN
-    ans = dispcolor_apply(" ", dispcolor_style(bg=bg))
+    ans = ApplyColorStyle(" ", DisplayColorStyle_(bg=bg))
   ELSE IF (side .EQ. "L") THEN
-    ans = dispcolor_apply(CAP_LEFT, dispcolor_style(fg=bg))
+    ans = ApplyColorStyle(CAP_LEFT, DisplayColorStyle_(fg=bg))
   ELSE
-    ans = dispcolor_apply(CAP_RIGHT, dispcolor_style(fg=bg))
+    ans = ApplyColorStyle(CAP_RIGHT, DisplayColorStyle_(fg=bg))
   END IF
-END FUNCTION card_cap
+END FUNCTION GetCardCap
 
 !----------------------------------------------------------------------------
-!                                                                card_header
+!                                                              GetCardHeader
 !----------------------------------------------------------------------------
 
 ! Returns the header line of a card, with its escape codes.
@@ -242,7 +243,7 @@ END FUNCTION card_cap
 ! between the shape and the type. The note follows the pill.
 ! An empty name or note is left out.
 
-FUNCTION card_header(name, shape, kind, note, round) RESULT(ans)
+FUNCTION GetCardHeader(name, shape, kind, note, round) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: name
   !! name of the value, for example `"a"`
   CHARACTER(*), INTENT(IN) :: shape
@@ -256,27 +257,27 @@ FUNCTION card_header(name, shape, kind, note, round) RESULT(ans)
   CHARACTER(:), ALLOCATABLE :: ans
 
   IF (LEN_TRIM(name) .GT. 0) THEN
-    ans = card_cap("L", NAME_BG, round)// &
-          dispcolor_apply(TRIM(name)//" ", NAME_ST)// &
-          dispcolor_apply(" "//shape, SHAPE_ST)
+    ans = GetCardCap("L", NAME_BG, round)// &
+          ApplyColorStyle(TRIM(name)//" ", NAME_ST)// &
+          ApplyColorStyle(" "//shape, SHAPE_ST)
   ELSE
-    ans = card_cap("L", CHIP_BG, &
-                   round)//dispcolor_apply(shape, SHAPE_ST)
+    ans = GetCardCap("L", CHIP_BG, &
+                     round)//ApplyColorStyle(shape, SHAPE_ST)
   END IF
-  ans = ans//dispcolor_apply(" "//UTF8_VLINE//" ", SEP_ST)// &
-        dispcolor_apply(kind, KIND_ST)//card_cap("R", CHIP_BG, round)
+  ans = ans//ApplyColorStyle(" "//UTF8_VLINE//" ", SEP_ST)// &
+        ApplyColorStyle(kind, KIND_ST)//GetCardCap("R", CHIP_BG, round)
   IF (LEN_TRIM(note) .GT. 0) ans = &
-    ans//"   "//dispcolor_apply(note, NOTE_ST)
-END FUNCTION card_header
+    ans//"   "//ApplyColorStyle(note, NOTE_ST)
+END FUNCTION GetCardHeader
 
 !----------------------------------------------------------------------------
-!                                                                  card_chip
+!                                                                GetCardChip
 !----------------------------------------------------------------------------
 
 ! Returns a chip with a label and a value, with its escape codes.
 ! `vkind` is one of the `CARD_CHIP_*` constants.
 
-FUNCTION card_chip(label, VALUE, vkind, round) RESULT(ans)
+FUNCTION GetCardChip(label, VALUE, vkind, round) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: label
   !! label, for example `"min"`
   CHARACTER(*), INTENT(IN) :: VALUE
@@ -286,31 +287,31 @@ FUNCTION card_chip(label, VALUE, vkind, round) RESULT(ans)
   LOGICAL, INTENT(IN) :: round
   !! true for round ends
   CHARACTER(:), ALLOCATABLE :: ans
-  TYPE(dispcolor_style) :: st
+  TYPE(DisplayColorStyle_) :: st
 
   SELECT CASE (vkind)
   CASE (CARD_CHIP_HIGH)
-    st = dispcolor_style(fg="179", bg=CHIP_BG, style="BOLD_ON")
+    st = DisplayColorStyle_(fg="179", bg=CHIP_BG, style="BOLD_ON")
   CASE (CARD_CHIP_GOOD)
-    st = dispcolor_style(fg="114", bg=CHIP_BG)
+    st = DisplayColorStyle_(fg="114", bg=CHIP_BG)
   CASE (CARD_CHIP_BAD)
-    st = dispcolor_style(fg="204", bg=CHIP_BG, style="BOLD_ON")
+    st = DisplayColorStyle_(fg="204", bg=CHIP_BG, style="BOLD_ON")
   CASE DEFAULT
     st = SHAPE_ST
   END SELECT
-  ans = card_cap("L", CHIP_BG, round)// &
-        dispcolor_apply(label//" ", LABEL_ST)// &
-        dispcolor_apply(VALUE, st)//card_cap("R", CHIP_BG, round)
-END FUNCTION card_chip
+  ans = GetCardCap("L", CHIP_BG, round)// &
+        ApplyColorStyle(label//" ", LABEL_ST)// &
+        ApplyColorStyle(VALUE, st)//GetCardCap("R", CHIP_BG, round)
+END FUNCTION GetCardChip
 
 !----------------------------------------------------------------------------
-!                                                                  dispwidth
+!                                                               GetTextWidth
 !----------------------------------------------------------------------------
 
 ! Returns the number of terminal columns that `s` fills.
 ! Escape codes fill none. A UTF-8 character fills one column.
 
-PURE FUNCTION dispwidth(s) RESULT(ans)
+PURE FUNCTION GetTextWidth(s) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: s
   !! text with escape codes and UTF-8 characters
   INTEGER :: ans
@@ -330,6 +331,6 @@ PURE FUNCTION dispwidth(s) RESULT(ans)
       ans = ans + 1
     END IF
   END DO
-END FUNCTION dispwidth
+END FUNCTION GetTextWidth
 
-END MODULE DISPCARDMODULE
+END MODULE DisplayCardUtility

@@ -10,19 +10,19 @@ SET(src_path "${CMAKE_CURRENT_LIST_DIR}/src/")
 
 TARGET_SOURCES(
   ${PROJECT_NAME} PRIVATE
-  ${src_path}/disp/dispcolormodule.F90
-  ${src_path}/disp/dispcardmodule.F90
-  ${src_path}/disp/disp_i1mod.F90
-  ${src_path}/disp/disp_i2mod.F90
-  ${src_path}/disp/disp_i4mod.F90
-  ${src_path}/disp/disp_i8mod.F90
-  ${src_path}/disp/disp_l1mod.F90
-  ${src_path}/disp/disp_r4mod.F90
-  ${src_path}/disp/disp_r8mod.F90
-  ${src_path}/disp/disp_r16mod.F90
-  ${src_path}/disp/disp_charmod.F90
-  ${src_path}/disp/dispmodule_util.F90
-  ${src_path}/disp/dispmodule.F90
-  ${src_path}/disp/putstrmodule.F90
+  ${src_path}/DisplayBoxUtility.F90
+  ${src_path}/DisplayCardUtility.F90
+  ${src_path}/DisplayColorUtility.F90
+  ${src_path}/DisplayInt16_Method.F90
+  ${src_path}/DisplayInt32_Method.F90
+  ${src_path}/DisplayInt64_Method.F90
+  ${src_path}/DisplayInt8_Method.F90
+  ${src_path}/DisplayLogical_Method.F90
+  ${src_path}/DisplayOutputUtility.F90
+  ${src_path}/DisplayReal128_Method.F90
+  ${src_path}/DisplayReal32_Method.F90
+  ${src_path}/DisplayReal64_Method.F90
+  ${src_path}/DisplayString_Method.F90
+  ${src_path}/DisplayValue_Method.F90
   ${src_path}/Display_Method.F90
 )

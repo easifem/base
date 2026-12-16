@@ -29,25 +29,25 @@
 ! `DisplayProfileTerminal`. Use `setDisplayProfile` to change it.
 
 MODULE Display_Method
-USE DISPCARDMODULE, ONLY: CARD_CHIP_BAD
-USE DISPCARDMODULE, ONLY: CARD_CHIP_GOOD
-USE DISPCARDMODULE, ONLY: CARD_CHIP_HIGH
-USE DISPCARDMODULE, ONLY: CARD_CHIP_PLAIN
-USE DISPCARDMODULE, ONLY: UTF8_NORM2
-USE DISPCARDMODULE, ONLY: UTF8_TIMES
-USE DISPCARDMODULE, ONLY: UTF8_VLINE
-USE DISPCARDMODULE, ONLY: card_chip
-USE DISPCARDMODULE, ONLY: card_header
-USE DISPCARDMODULE, ONLY: card_round
-USE DISPCOLORMODULE, ONLY: dispcolor_enabled
-USE DISPMODULE, ONLY: DISP
-USE DISPMODULE, ONLY: DISP_CARD_NEXT
-USE DISPMODULE, ONLY: DISP_CUT_NEXT
-USE DISPMODULE, ONLY: DISP_GET
-USE DISPMODULE, ONLY: DISP_SET
-USE DISPMODULE, ONLY: DISP_SETTINGS
-USE DISPMODULE, ONLY: DISP_WAITING
-USE DISPMODULE, ONLY: TOSTRING
+USE DisplayCardUtility, ONLY: CARD_CHIP_BAD
+USE DisplayCardUtility, ONLY: CARD_CHIP_GOOD
+USE DisplayCardUtility, ONLY: CARD_CHIP_HIGH
+USE DisplayCardUtility, ONLY: CARD_CHIP_PLAIN
+USE DisplayCardUtility, ONLY: UTF8_NORM2
+USE DisplayCardUtility, ONLY: UTF8_TIMES
+USE DisplayCardUtility, ONLY: UTF8_VLINE
+USE DisplayCardUtility, ONLY: GetCardChip
+USE DisplayCardUtility, ONLY: GetCardHeader
+USE DisplayCardUtility, ONLY: IsCardRound
+USE DisplayColorUtility, ONLY: IsColorEnabled
+USE DisplayValue_Method, ONLY: DisplayValue
+USE DisplayValue_Method, ONLY: SetNextCard
+USE DisplayValue_Method, ONLY: SetNextCut
+USE DisplayValue_Method, ONLY: GetDisplaySettings
+USE DisplayValue_Method, ONLY: SetDisplaySettings
+USE DisplayValue_Method, ONLY: DisplaySettings_
+USE DisplayValue_Method, ONLY: IsItemWaiting
+USE DisplayValue_Method, ONLY: TOSTRING
 USE GlobalData, ONLY: DPC
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: INT16
@@ -85,7 +85,7 @@ PUBLIC :: Display, BlankLines, DashLine
 PUBLIC :: DotLine, EqualLine
 PUBLIC :: TIMESTAMP
 PUBLIC :: setDisplayProfile
-PUBLIC :: ToString, DISP  !! from DISPMODULE
+PUBLIC :: ToString, DisplayValue  !! from DisplayValue_Method
 
 INTEGER(I4B), PARAMETER :: lineLen = 80
 !! number of characters written by DashLine, DotLine and EqualLine
@@ -127,18 +127,18 @@ CHARACTER(*), PARAMETER :: dash = REPEAT("-", lineLen)
 !
 ! See also: [[Display_Method:DisplayProfilePrint]]
 
-TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: &
+TYPE(DisplaySettings_), PUBLIC, PARAMETER :: &
   DisplayProfileTerminal = &
-  DISP_SETTINGS(advance="YES", &
-                matsep=",  ", &
-                matseplen=3, &
-                orient="COL", &
-                style="UNDERLINE", &
-                trim="NO", &
-                unit=stdout, &
-                color="AUTO", &
-                layout="CARD", &
-                shape="AUTO")
+  DisplaySettings_(advance="YES", &
+                   matsep=",  ", &
+                   matseplen=3, &
+                   orient="COL", &
+                   style="UNDERLINE", &
+                   trim="NO", &
+                   unit=stdout, &
+                   color="AUTO", &
+                   layout="CARD", &
+                   shape="AUTO")
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-09-21
@@ -161,20 +161,21 @@ TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: &
 !
 ! See also: [[Display_Method:DisplayProfileTerminal]]
 
-TYPE(DISP_SETTINGS), PUBLIC, PARAMETER :: &
+TYPE(DisplaySettings_), PUBLIC, PARAMETER :: &
   DisplayProfilePrint = &
-  DISP_SETTINGS(advance="YES", &
-                matsep=",  ", &
-                matseplen=3, &
-                orient="COL", &
-                style="UNDERLINE", &
-                trim="NO", &
-                unit=stdout, &
-                color="NEVER", &
-                layout="PLAIN", &
-                shape="AUTO")
+  DisplaySettings_(advance="YES", &
+                   matsep=",  ", &
+                   matseplen=3, &
+                   orient="COL", &
+                   style="UNDERLINE", &
+                   trim="NO", &
+                   unit=stdout, &
+                   color="NEVER", &
+                   layout="PLAIN", &
+                   shape="AUTO")
 
-! TYPE(DISP_SETTINGS), PARAMETER :: DisplayProfileOriginal = DISP_SETTINGS()
+! TYPE(DisplaySettings_), PARAMETER :: &
+!   DisplayProfileOriginal = DisplaySettings_()
 
 LOGICAL(LGT) :: defaultSettingSet = .FALSE.
 !$OMP THREADPRIVATE(defaultSettingSet)
@@ -346,7 +347,7 @@ CONTAINS
 
 SUBROUTINE setDefaultSettings
   IF (defaultSettingSet) RETURN
-  CALL DISP_SET(DisplayProfileTerminal)
+  CALL SetDisplaySettings(DisplayProfileTerminal)
   defaultSettingSet = .TRUE.
 END SUBROUTINE setDefaultSettings
 
@@ -362,13 +363,13 @@ FUNCTION GetDisplayUnit(unitNo) RESULT(ans)
   !! unit number given by the caller
   INTEGER(I4B) :: ans
   !! unit number to use
-  TYPE(DISP_SETTINGS) :: ds
+  TYPE(DisplaySettings_) :: ds
 
   IF (PRESENT(unitNo)) THEN
     ans = unitNo
     RETURN
   END IF
-  ds = DISP_GET()
+  ds = GetDisplaySettings()
   ans = ds%unit
 END FUNCTION GetDisplayUnit
 
@@ -385,14 +386,14 @@ FUNCTION GetDisplayOrient(orient) RESULT(ans)
   !! orient given by the caller
   CHARACTER(3) :: ans
   !! `"row"` or `"col"`
-  TYPE(DISP_SETTINGS) :: ds
+  TYPE(DisplaySettings_) :: ds
   LOGICAL(LGT) :: isrow
 
   IF (PRESENT(orient)) THEN
     isrow = .FALSE.
     IF (LEN(orient) .GT. 0) isrow = SCAN(orient(1:1), "rR") .GT. 0
   ELSE
-    ds = DISP_GET()
+    ds = GetDisplaySettings()
     isrow = ds%orient .EQ. "ROW"
   END IF
   ans = "col"
@@ -413,7 +414,7 @@ END FUNCTION GetDisplayOrient
 ! You can call this routine before the first call of `Display`.
 !
 ! @warning
-! Settings made with `DISP_SET` before the first call of `Display`
+! Settings made with `SetDisplaySettings` before the first call of `Display`
 ! are lost. The first call of `Display` loads `DisplayProfileTerminal`.
 ! Use this routine instead, or call `Display` once first.
 ! @endwarning
@@ -423,7 +424,7 @@ END FUNCTION GetDisplayOrient
 ! absent. Vectors use the setting `orient` when the argument `orient`
 ! is absent. All routines use the setting `advance` when the argument
 ! `advance` is absent. Scalars and strings ignore `style`.
-! Calls of `DISP` use all settings.
+! Calls of `DisplayValue` use all settings.
 ! @endnote
 !
 ! @note
@@ -470,7 +471,7 @@ END FUNCTION GetDisplayOrient
 
 SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
   & matsep, orient, sep, style, unit, zeroas, color, layout, shape)
-  TYPE(DISP_SETTINGS), INTENT(IN) :: DispProfile
+  TYPE(DisplaySettings_), INTENT(IN) :: DispProfile
   !! display settings to load first,
   !! for example `DisplayProfileTerminal` or `DisplayProfilePrint`
   CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
@@ -492,7 +493,7 @@ SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
   !! combine NUMBER with `&`, for example `"ABOVE & NUMBER"`
   !! (at most 22 characters)
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: unit
-  !! unit number used by `DISP`, and by `Display` when `unitNo` is
+  !! unit number used by `DisplayValue`, and by `Display` when `unitNo` is
   !! absent
   CHARACTER(*), OPTIONAL, INTENT(IN) :: zeroas
   !! string displayed instead of zeros
@@ -504,8 +505,8 @@ SUBROUTINE setDisplayProfile(DispProfile, advance, digmax, &
   CHARACTER(*), OPTIONAL, INTENT(IN) :: shape
   !! ends of the header pill, chips and row bands of a card:
   !! `"SQUARE"`, `"ROUND"` (needs a Nerd Font) or `"AUTO"`
-  CALL DISP_SET(DispProfile)
-  CALL DISP_SET(advance=advance, digmax=digmax, matsep=matsep, &
+  CALL SetDisplaySettings(DispProfile)
+  CALL SetDisplaySettings(advance=advance, digmax=digmax, matsep=matsep, &
     & orient = orient, sep = sep, style = style, unit = unit, zeroas = zeroas, &
     & color = color, layout = layout, shape = shape)
   defaultSettingSet = .TRUE.
@@ -561,8 +562,8 @@ END SUBROUTINE Display_Str
 !                                                                DisplayText
 !----------------------------------------------------------------------------
 
-! Writes `msg` with `DISP` as one item without a title.
-! `advance` goes to `DISP` as it is, so any case is accepted.
+! Writes `msg` with `DisplayValue` as one item without a title.
+! `advance` goes to `DisplayValue` as it is, so any case is accepted.
 ! If `advance` is absent, the advance of the current profile is used.
 
 SUBROUTINE DisplayText(msg, unitNo, advance)
@@ -577,7 +578,7 @@ SUBROUTINE DisplayText(msg, unitNo, advance)
   CALL setDefaultSettings
   i = GetDisplayUnit(unitNo)
 
-  CALL DISP(title="", x=msg, FMT='a', unit=i, style="left", &
+  CALL DisplayValue(title="", x=msg, FMT='a', unit=i, style="left", &
     & advance = advance)
 END SUBROUTINE DisplayText
 
@@ -2611,18 +2612,18 @@ FUNCTION UseCard(unitNo, advance) RESULT(ans)
   !! `advance` given by the caller
   LOGICAL(LGT) :: ans
   !! true for a card
-  TYPE(DISP_SETTINGS) :: ds
+  TYPE(DisplaySettings_) :: ds
   CHARACTER(6) :: adv
 
   ans = .FALSE.
-  ds = DISP_GET()
+  ds = GetDisplaySettings()
   IF (TRIM(ds%layout) .NE. "CARD") RETURN
   IF ((unitNo .NE. stdout) .AND. (unitNo .NE. stderr)) RETURN
   adv = ds%advance
   IF (PRESENT(advance)) adv = advance
   IF (adv .EQ. "NO" .OR. adv .EQ. "no" .OR. adv .EQ. "No") RETURN
-  IF (DISP_WAITING(unitNo)) RETURN
-  ans = dispcolor_enabled(ds%color, unitNo)
+  IF (IsItemWaiting(unitNo)) RETURN
+  ans = IsColorEnabled(ds%color, unitNo)
 END FUNCTION UseCard
 
 !----------------------------------------------------------------------------
@@ -2635,9 +2636,9 @@ END FUNCTION UseCard
 FUNCTION CardRound() RESULT(ans)
   LOGICAL(LGT) :: ans
   !! true for round ends
-  TYPE(DISP_SETTINGS) :: ds
-  ds = DISP_GET()
-  ans = card_round(ds%shape)
+  TYPE(DisplaySettings_) :: ds
+  ds = GetDisplaySettings()
+  ans = IsCardRound(ds%shape)
 END FUNCTION CardRound
 
 !----------------------------------------------------------------------------
@@ -2725,18 +2726,18 @@ FUNCTION RealStats(x, round) RESULT(ans)
   IF (nnan .GT. 0) vkind = CARD_CHIP_BAD
   ans = ""
   IF (nnan .LT. SIZE(x)) THEN
-    ans = card_chip("min", Real2Str(MINVAL(x, MASK=ok)), CARD_CHIP_HIGH, &
-                    round)//"  "// &
-          card_chip("max", Real2Str(MAXVAL(x, MASK=ok)), CARD_CHIP_HIGH, &
-                    round)//"  "// &
-          card_chip(UTF8_NORM2, Real2Str(SQRT(SUM(x**2, MASK=ok))), &
-                    CARD_CHIP_PLAIN, round)//"  "// &
-          card_chip("nnz", TRIM(Int2Str(COUNT(ok .AND. &
+    ans = GetCardChip("min", Real2Str(MINVAL(x, MASK=ok)), CARD_CHIP_HIGH, &
+                      round)//"  "// &
+          GetCardChip("max", Real2Str(MAXVAL(x, MASK=ok)), CARD_CHIP_HIGH, &
+                      round)//"  "// &
+          GetCardChip(UTF8_NORM2, Real2Str(SQRT(SUM(x**2, MASK=ok))), &
+                      CARD_CHIP_PLAIN, round)//"  "// &
+          GetCardChip("nnz", TRIM(Int2Str(COUNT(ok .AND. &
                                               (x .NE. &
                                                0.0_REAL64))))//" / "// &
-                    TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)//"  "
+                      TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)//"  "
   END IF
-  ans = ans//card_chip("NaN", TRIM(Int2Str(nnan)), vkind, round)
+  ans = ans//GetCardChip("NaN", TRIM(Int2Str(nnan)), vkind, round)
 END FUNCTION RealStats
 
 !----------------------------------------------------------------------------
@@ -2757,10 +2758,10 @@ FUNCTION IntStats(x, round) RESULT(ans)
 
   WRITE (smin, "(I0)") MINVAL(x)
   WRITE (smax, "(I0)") MAXVAL(x)
-  ans = card_chip("min", TRIM(smin), CARD_CHIP_HIGH, round)//"  "// &
-        card_chip("max", TRIM(smax), CARD_CHIP_HIGH, round)//"  "// &
-        card_chip("nnz", TRIM(Int2Str(COUNT(x .NE. 0_INT64)))//" / "// &
-                  TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
+  ans = GetCardChip("min", TRIM(smin), CARD_CHIP_HIGH, round)//"  "// &
+        GetCardChip("max", TRIM(smax), CARD_CHIP_HIGH, round)//"  "// &
+        GetCardChip("nnz", TRIM(Int2Str(COUNT(x .NE. 0_INT64)))//" / "// &
+                    TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
 END FUNCTION IntStats
 
 !----------------------------------------------------------------------------
@@ -2800,8 +2801,8 @@ FUNCTION CardStats_Cmplx64(x, round) RESULT(ans)
   !! true for round ends
   CHARACTER(:), ALLOCATABLE :: ans
   !! chips
-  ans = card_chip("nnz", TRIM(Int2Str(COUNT(x .NE. (0.0_DPC, 0.0_DPC)))) &
-                  //" / "//TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
+  ans = GetCardChip("nnz", TRIM(Int2Str(COUNT(x .NE. (0.0_DPC, 0.0_DPC)))) &
+                    //" / "//TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
 END FUNCTION CardStats_Cmplx64
 
 FUNCTION CardStats_Cmplx32(x, round) RESULT(ans)
@@ -2811,8 +2812,8 @@ FUNCTION CardStats_Cmplx32(x, round) RESULT(ans)
   !! true for round ends
   CHARACTER(:), ALLOCATABLE :: ans
   !! chips
-  ans = card_chip("nnz", TRIM(Int2Str(COUNT(x .NE. (0.0_SPC, 0.0_SPC)))) &
-                  //" / "//TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
+  ans = GetCardChip("nnz", TRIM(Int2Str(COUNT(x .NE. (0.0_SPC, 0.0_SPC)))) &
+                    //" / "//TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
 END FUNCTION CardStats_Cmplx32
 
 FUNCTION CardStats_Int64(x, round) RESULT(ans)
@@ -2862,8 +2863,8 @@ FUNCTION CardStats_Logical(x, round) RESULT(ans)
   !! true for round ends
   CHARACTER(:), ALLOCATABLE :: ans
   !! chips
-  ans = card_chip("true", TRIM(Int2Str(COUNT(x)))//" / "// &
-                  TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
+  ans = GetCardChip("true", TRIM(Int2Str(COUNT(x)))//" / "// &
+                    TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)
 END FUNCTION CardStats_Logical
 
 FUNCTION CardStats_Str(x, round) RESULT(ans)

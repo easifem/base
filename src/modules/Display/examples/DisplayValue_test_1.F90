@@ -1,9 +1,9 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-26
-! summary: DISP writes scalars, vectors and matrices with its own options
+! summary: DisplayValue writes values of any rank with its own options
 
 PROGRAM main
-USE Display_Method, ONLY: DISP
+USE Display_Method, ONLY: DisplayValue
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE Test_Method, ONLY: OK
@@ -14,16 +14,16 @@ CHARACTER(120) :: lines(10)
 
 ! Test 1: the title only
 OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
-CALL DISP("title", unit=u)
+CALL DisplayValue("title", unit=u)
 CALL ReadLines(u, lines, n)
 CALL OK(n .EQ. 1, "title: one line")
 CALL OK(lines(1) .EQ. "title", "title: text")
 
 ! Test 2: a real scalar with digmax and with fmt
 OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
-CALL DISP("x = ", 1.5_DFP, unit=u)
-CALL DISP("x = ", 1.5_DFP, unit=u, digmax=3)
-CALL DISP("x = ", 1.5_DFP, unit=u, fmt="F8.3")
+CALL DisplayValue("x = ", 1.5_DFP, unit=u)
+CALL DisplayValue("x = ", 1.5_DFP, unit=u, digmax=3)
+CALL DisplayValue("x = ", 1.5_DFP, unit=u, fmt="F8.3")
 CALL ReadLines(u, lines, n)
 CALL OK(lines(1) .EQ. "x = 1.50000", "real: default")
 CALL OK(lines(2) .EQ. "x = 1.50", "real: digmax")
@@ -35,7 +35,7 @@ BLOCK
 
   mat = RESHAPE([10, 1, 2, 3], [2, 2])
   OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
-  CALL DISP("a = ", mat, unit=u)
+  CALL DisplayValue("a = ", mat, unit=u)
   CALL ReadLines(u, lines, n)
   CALL OK(n .EQ. 2, "matrix: two lines")
   CALL OK(lines(1) .EQ. "a = 10  2", "matrix: first row")
@@ -48,7 +48,7 @@ BLOCK
 
   vec = [0, 1, 2]
   OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
-  CALL DISP("v = ", vec, unit=u, orient="row", sep=", ", zeroas=".")
+  CALL DisplayValue("v = ", vec, unit=u, orient="row", sep=", ", zeroas=".")
   CALL ReadLines(u, lines, n)
   CALL OK(n .EQ. 1, "row vector: one line")
   CALL OK(lines(1) .EQ. "v = ., 1, 2", "row vector: text")
@@ -60,8 +60,8 @@ BLOCK
 
   vec = [11, 22]
   OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
-  CALL DISP("aa", vec, unit=u, style="underline", advance="NO")
-  CALL DISP("bb", vec, unit=u, style="underline", advance="YES")
+  CALL DisplayValue("aa", vec, unit=u, style="underline", advance="NO")
+  CALL DisplayValue("bb", vec, unit=u, style="underline", advance="YES")
   CALL ReadLines(u, lines, n)
   CALL OK(n .EQ. 4, "advance: four lines")
   CALL OK(lines(1) .EQ. "aa   bb", "advance: titles")

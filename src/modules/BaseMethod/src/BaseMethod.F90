@@ -87,7 +87,7 @@ USE Hashing32
 ! USE OGPF
 USE Test_Method
 USE MdEncode_Method
-! USE DISPMODULE
+! USE DisplayValue_Method
 USE Display_Method
 USE ErrorHandling
 USE BaseInterpolation_Method

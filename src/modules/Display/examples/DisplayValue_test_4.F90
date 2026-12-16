@@ -1,9 +1,9 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-05
-! summary: DISP trims common blanks of character items without a shift
+! summary: DisplayValue cuts sep and zeroas longer than 9 characters
 
 PROGRAM main
-USE Display_Method, ONLY: DISP
+USE Display_Method, ONLY: DisplayValue
 USE GlobalData, ONLY: I4B
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
@@ -11,25 +11,20 @@ IMPLICIT NONE
 INTEGER(I4B) :: u, n
 CHARACTER(80) :: lines(5)
 
-! Test 1: a scalar with a trailing blank
+! Test 1: a separator of 11 characters keeps its first 9
 OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
-CALL DISP(title="", x="hello ", trim="yes", unit=u)
+CALL DisplayValue("v = ", [1_I4B, 2_I4B], orient="row", sep=" <-------> ", &
+                  unit=u)
 CALL ReadLines(u, lines, n)
-CALL OK(n .EQ. 1, "scalar: one line")
-CALL OK(lines(1) .EQ. "hello", "scalar: text")
+CALL OK(n .EQ. 1, "long sep: one line")
+CALL OK(lines(1) .EQ. "v = 1 <-------2", "long sep: text")
 
-! Test 2: a vector whose items share a leading blank
-BLOCK
-  CHARACTER(3) :: vec(2)
-
-  vec = [" ab", " cd"]
-  OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
-  CALL DISP(title="", x=vec, trim="yes", unit=u)
-  CALL ReadLines(u, lines, n)
-  CALL OK(n .EQ. 2, "vector: two lines")
-  CALL OK(lines(1) .EQ. "ab", "vector: first item")
-  CALL OK(lines(2) .EQ. "cd", "vector: second item")
-END BLOCK
+! Test 2: a zeroas of 14 characters keeps its first 9
+OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
+CALL DisplayValue("v = ", [0_I4B], zeroas="zero-zero-zero", unit=u)
+CALL ReadLines(u, lines, n)
+CALL OK(n .EQ. 1, "long zeroas: one line")
+CALL OK(lines(1) .EQ. "v = zero-zero", "long zeroas: text")
 
 CONTAINS
 

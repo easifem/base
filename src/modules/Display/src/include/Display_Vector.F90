@@ -49,27 +49,27 @@ IF (ss .GT. 0 .AND. UseCard(I, advance)) THEN
   IF (.NOT. (full_ .OR. abool)) note = "showing " &
     //TRIM(Int2Str(minRow + minRow))//" of "//TRIM(Int2Str(ss))
   IF (stats_ .OR. LEN(note) .GT. 0) foot = CardStats(val, rnd)
-  CALL DISP_CARD_NEXT(card_header(CardName(msg), &
+  CALL SetNextCard(GetCardHeader(CardName(msg), &
     TRIM(Int2Str(ss))//"-element", "Vector{"//TypeLabel(val(1))//"}", &
     note, rnd), foot, rnd)
   IF (LEN(note) .EQ. 0) THEN
-    CALL DISP(title="", x=val, unit=I, orient=orient_, style="NUMBER", &
-              advance=advance)
+    CALL DisplayValue(title="", x=val, unit=I, orient=orient_, &
+                      style="NUMBER", advance=advance)
     RETURN
   END IF
   idx = [(k, k=1, minRow), (k, k=ss - minRow + 1, ss)]
   IF (orient_ .EQ. "row") THEN
-    CALL DISP_CUT_NEXT(0, minRow, collab=idx)
+    CALL SetNextCut(0, minRow, collab=idx)
   ELSE
-    CALL DISP_CUT_NEXT(minRow, 0, rowlab=idx)
+    CALL SetNextCut(minRow, 0, rowlab=idx)
   END IF
-  CALL DISP(title="", x=val(idx), unit=I, orient=orient_, &
-            style="NUMBER", advance=advance)
+  CALL DisplayValue(title="", x=val(idx), unit=I, orient=orient_, &
+                    style="NUMBER", advance=advance)
   RETURN
 END IF
 
 IF (full_ .OR. abool) THEN
-  CALL DISP(title=msg, x=val, unit=I, orient=orient_, advance=advance)
+  CALL DisplayValue(title=msg, x=val, unit=I, orient=orient_, advance=advance)
 
 ELSE
   ! One box with the first and last minRow entries and a cut between
@@ -77,10 +77,10 @@ ELSE
   idx = [(k, k=1, minRow), (k, k=ss - minRow + 1, ss)]
   info = "("//TRIM(Int2Str(ss))//", "//TypeLabel(val(1))//")"
   IF (orient_ .EQ. "row") THEN
-    CALL DISP_CUT_NEXT(0, minRow, collab=idx, ninfo=LEN(info))
+    CALL SetNextCut(0, minRow, collab=idx, ninfo=LEN(info))
   ELSE
-    CALL DISP_CUT_NEXT(minRow, 0, rowlab=idx, ninfo=LEN(info))
+    CALL SetNextCut(minRow, 0, rowlab=idx, ninfo=LEN(info))
   END IF
-  CALL DISP(title=ShapeTitle(msg, info), x=val(idx), unit=I, &
-            orient=orient_, advance=advance)
+  CALL DisplayValue(title=ShapeTitle(msg, info), x=val(idx), unit=I, &
+                    orient=orient_, advance=advance)
 END IF

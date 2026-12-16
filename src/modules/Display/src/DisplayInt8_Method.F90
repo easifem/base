@@ -1,144 +1,140 @@
-MODULE DISP_I8MOD
-
-! Add-on module to DISPMODULE to display 8-byte integers
-! (assuming that these are obtained with selected_int_kind(18))
+! Add-on module to DisplayValue_Method to display 1-byte integers
+! (assuming that these are obtained with selected_int_kind(2))
 !
 ! This module is obtained by copying the section DEFAULT INTEGER PROCEDURES from
-! from dispmodule.F90, replacing dint with byt8 and 'default integer' with 8-byte
+! dispmodule.F90, replacing dint with byte and 'default integer' with 1-byte
 ! integer (only appears in comments), and adding the DECLARATIONS section below.
 !
 ! Copyright (c) 2008, Kristj�n J�nasson, Dept. of Computer Science, University of
 ! Iceland (jonasson@hi.is). This software is free. For details see the file README.
 
-USE DISPMODULE_UTIL
-USE GlobalData, ONLY: INT64
-
-PUBLIC DISP
-PUBLIC TOSTRING
-
+MODULE DisplayInt8_Method
+USE DisplayBoxUtility
+USE GlobalData, ONLY: INT8
+IMPLICIT NONE
 PRIVATE
+PUBLIC DisplayValue
+PUBLIC ToString
 
-INTERFACE disp
-  MODULE PROCEDURE disp_s_byt8, disp_ts_byt8, disp_v_byt8, &
-    disp_tv_byt8, disp_m_byt8, disp_tm_byt8
+INTERFACE DisplayValue
+  MODULE PROCEDURE obj_DisplayValue1, obj_DisplayValue2, obj_DisplayValue3, &
+    obj_DisplayValue4, obj_DisplayValue5, obj_DisplayValue6
 END INTERFACE
 
-INTERFACE tostring
-  MODULE PROCEDURE tostring_byt8, tostring_f_byt8, tostring_s_byt8, &
-    tostring_sf_byt8
+INTERFACE ToString
+  MODULE PROCEDURE obj_ToString1, obj_ToString2, obj_ToString3, &
+    obj_ToString4
 END INTERFACE
 
-INTEGER, PARAMETER :: byt8 = INT64
+INTEGER, PARAMETER :: byte = INT8
 
 CONTAINS
 
-! ******************************** 8-BYTE INTEGER PROCEDURES *******************************
-
 !----------------------------------------------------------------------------
-!                                                                disp_s_byt8
+!                                                          obj_DisplayValue1
 !----------------------------------------------------------------------------
 
-! Displays the 8-byte integer scalar `x` without a title.
-! It calls `disp_ts_byt8` with the style `"left"`.
+! Displays the 1-byte integer scalar `x` without a title.
+! It calls `obj_DisplayValue2` with the style `"left"`.
 
-SUBROUTINE disp_s_byt8(x, fmt, advance, sep, trim, unit, zeroas)
+SUBROUTINE obj_DisplayValue1(x, fmt, advance, sep, trim, unit, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, trim, zeroas
-  INTEGER(byt8), INTENT(in) :: x
+  INTEGER(byte), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit
-  CALL disp_ts_byt8('', x, fmt, advance, sep, 'left', trim, &
-                    unit, zeroas)
-END SUBROUTINE disp_s_byt8
+  CALL obj_DisplayValue2('', x, fmt, advance, sep, 'left', trim, &
+                         unit, zeroas)
+END SUBROUTINE obj_DisplayValue1
 
 !----------------------------------------------------------------------------
-!                                                                disp_v_byt8
+!                                                          obj_DisplayValue3
 !----------------------------------------------------------------------------
 
-! Displays the 8-byte integer vector `x` without a title.
-! It calls `disp_tv_byt8` with an empty title.
+! Displays the 1-byte integer vector `x` without a title.
+! It calls `obj_DisplayValue4` with an empty title.
 
-SUBROUTINE disp_v_byt8(x, fmt, advance, lbound, sep, style, trim, unit, &
-                       orient, zeroas)
+SUBROUTINE obj_DisplayValue3(x, fmt, advance, lbound, sep, style, trim, &
+                             unit, orient, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas, orient
-  INTEGER(byt8), INTENT(in) :: x(:)
+  INTEGER(byte), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
-  CALL disp_tv_byt8('', x, fmt, advance, lbound, sep, style, trim, &
-                    unit, orient, zeroas)
-END SUBROUTINE disp_v_byt8
+  CALL obj_DisplayValue4('', x, fmt, advance, lbound, sep, style, trim, &
+                         unit, orient, zeroas)
+END SUBROUTINE obj_DisplayValue3
 
 !----------------------------------------------------------------------------
-!                                                                disp_m_byt8
+!                                                          obj_DisplayValue5
 !----------------------------------------------------------------------------
 
-! Displays the 8-byte integer matrix `x` without a title.
-! It calls `disp_tm_byt8` with an empty title.
+! Displays the 1-byte integer matrix `x` without a title.
+! It calls `obj_DisplayValue6` with an empty title.
 
-SUBROUTINE disp_m_byt8(x, fmt, advance, lbound, sep, style, trim, &
-                       unit, zeroas)
+SUBROUTINE obj_DisplayValue5(x, fmt, advance, lbound, sep, style, trim, &
+                             unit, zeroas)
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas
-  INTEGER(byt8), INTENT(in) :: x(:, :)
+  INTEGER(byte), INTENT(in) :: x(:, :)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
-  CALL disp_tm_byt8('', x, fmt, advance, lbound, sep, style, trim, &
-                    unit, zeroas)
-END SUBROUTINE disp_m_byt8
+  CALL obj_DisplayValue6('', x, fmt, advance, lbound, sep, style, trim, &
+                         unit, zeroas)
+END SUBROUTINE obj_DisplayValue5
 
 !----------------------------------------------------------------------------
-!                                                               disp_ts_byt8
+!                                                          obj_DisplayValue2
 !----------------------------------------------------------------------------
 
-! Displays the 8-byte integer scalar `x` with the title `title`.
-! It writes `x` as a 1x1 matrix with `disp_tm_byt8`.
+! Displays the 1-byte integer scalar `x` with the title `title`.
+! It writes `x` as a 1x1 matrix with `obj_DisplayValue6`.
 
-SUBROUTINE disp_ts_byt8(title, x, fmt, advance, sep, style, trim, &
-                        unit, zeroas)
+SUBROUTINE obj_DisplayValue2(title, x, fmt, advance, sep, style, trim, &
+                             unit, zeroas)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas
-  INTEGER(byt8), INTENT(in) :: x
+  INTEGER(byte), INTENT(in) :: x
   INTEGER, INTENT(in), OPTIONAL :: unit
-  CALL disp_tm_byt8(title, RESHAPE((/x/), (/1, 1/)), fmt, advance, &
-                    sep=sep, style=style, trim=trim, unit=unit, &
-                    zeroas=zeroas)
-END SUBROUTINE disp_ts_byt8
+  CALL obj_DisplayValue6(title, RESHAPE((/x/), (/1, 1/)), fmt, advance, &
+                         sep=sep, style=style, trim=trim, unit=unit, &
+                         zeroas=zeroas)
+END SUBROUTINE obj_DisplayValue2
 
 !----------------------------------------------------------------------------
-!                                                               disp_tv_byt8
+!                                                          obj_DisplayValue4
 !----------------------------------------------------------------------------
 
-! Displays the 8-byte integer vector `x` with the title `title`.
+! Displays the 1-byte integer vector `x` with the title `title`.
 ! With `orient = "ROW"` it writes `x` as one row,
 ! otherwise as one column.
 
-SUBROUTINE disp_tv_byt8(title, x, fmt, advance, lbound, sep, style, &
-                        trim, unit, orient, zeroas)
+SUBROUTINE obj_DisplayValue4(title, x, fmt, advance, lbound, sep, style, &
+                             trim, unit, orient, zeroas)
   CHARACTER(*), INTENT(in) :: title
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
                                         trim, zeroas, orient
-  INTEGER(byt8), INTENT(in) :: x(:)
+  INTEGER(byte), INTENT(in) :: x(:)
   INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
-  TYPE(settings) :: SE
-  CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
-              trim, unit, orient, zeroas)
+  TYPE(BoxSettings_) :: SE
+  CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
+                      trim, unit, orient, zeroas)
   IF (SE%row) THEN
-    CALL disp_byt8(title, RESHAPE(x, (/1, SIZE(x)/)), SE)
+    CALL obj_DisplayMatrix(title, RESHAPE(x, (/1, SIZE(x)/)), SE)
   ELSE
-    CALL disp_byt8(title, RESHAPE(x, (/SIZE(x), 1/)), SE)
+    CALL obj_DisplayMatrix(title, RESHAPE(x, (/SIZE(x), 1/)), SE)
   END IF
-END SUBROUTINE disp_tv_byt8
+END SUBROUTINE obj_DisplayValue4
 
 !----------------------------------------------------------------------------
-!                                                               disp_tm_byt8
+!                                                          obj_DisplayValue6
 !----------------------------------------------------------------------------
 
-! Displays the 8-byte integer matrix `x` with the title `title`.
+! Displays the 1-byte integer matrix `x` with the title `title`.
 ! It reads the optional arguments into the settings `SE` with
-! `get_SE`, then writes `x` with `disp_byt8`.
+! `GetBoxSettings`, then writes `x` with `obj_DisplayMatrix`.
 
-SUBROUTINE disp_tm_byt8(title, x, fmt, advance, lbound, sep, style, &
-                        trim, unit, zeroas)
+SUBROUTINE obj_DisplayValue6(title, x, fmt, advance, lbound, sep, style, &
+                             trim, unit, zeroas)
   CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
-  INTEGER(byt8), INTENT(in) :: x(:, :) ! The matrix to be written
+  INTEGER(byte), INTENT(in) :: x(:, :) ! The matrix to be written
   CHARACTER(*), INTENT(in), OPTIONAL :: fmt
   ! Format edit descriptor to use for each matrix element (e.g.'I4')
   INTEGER, INTENT(in), OPTIONAL :: unit ! Unit to display on
@@ -154,43 +150,43 @@ SUBROUTINE disp_tm_byt8(title, x, fmt, advance, lbound, sep, style, &
   ! 'Auto' (the default) to trim if fmt absent, 'no' for no trimming,
   !                                                ! trimming, 'yes' for trimming
   INTEGER, INTENT(in), OPTIONAL :: LBOUND(:) ! Lower bounds of x
-  TYPE(settings) :: SE
-  CALL get_SE(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
-              trim, unit, zeroas=zeroas)
-  CALL disp_byt8(title, x, SE)
-END SUBROUTINE disp_tm_byt8
+  TYPE(BoxSettings_) :: SE
+  CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
+                      trim, unit, zeroas=zeroas)
+  CALL obj_DisplayMatrix(title, x, SE)
+END SUBROUTINE obj_DisplayValue6
 
 !----------------------------------------------------------------------------
-!                                                                  disp_byt8
+!                                                          obj_DisplayMatrix
 !----------------------------------------------------------------------------
 
-! Writes the 8-byte integer matrix `x` to a box.
+! Writes the 1-byte integer matrix `x` to a box.
 ! It finds the edit descriptor and the column widths with
-! `find_editdesc_byt8`, then fills the box with `tobox_byt8`.
+! `obj_FindEditDesc`, then fills the box with `obj_FillBox`.
 
-SUBROUTINE disp_byt8(title, x, SE)
+SUBROUTINE obj_DisplayMatrix(title, x, SE)
   CHARACTER(*), INTENT(in) :: title
-  INTEGER(byt8), INTENT(in) :: x(:, :)
-  TYPE(settings), INTENT(INOUT) :: SE
+  INTEGER(byte), INTENT(in) :: x(:, :)
+  TYPE(BoxSettings_), INTENT(INOUT) :: SE
   INTEGER wid(SIZE(x, 2)), nbl(SIZE(x, 2))
-  CALL find_editdesc_byt8(x, SE, wid, nbl) ! determine also SE%w
-  CALL tobox_byt8(title, x, SE, wid, nbl)
-END SUBROUTINE disp_byt8
+  CALL obj_FindEditDesc(x, SE, wid, nbl) ! determine also SE%w
+  CALL obj_FillBox(title, x, SE, wid, nbl)
+END SUBROUTINE obj_DisplayMatrix
 
 !----------------------------------------------------------------------------
-!                                                                 tobox_byt8
+!                                                                obj_FillBox
 !----------------------------------------------------------------------------
 
-! Writes the 8-byte integer matrix `x` to a new box, column by column,
+! Writes the 1-byte integer matrix `x` to a new box, column by column,
 ! and finishes the box.
 ! `wid` holds the width of each column and `nbl` the blanks to
 ! trim on its left.
 ! Zeros are written as `SE%zas` if it is set.
 
-SUBROUTINE tobox_byt8(title, x, SE, wid, nbl)
+SUBROUTINE obj_FillBox(title, x, SE, wid, nbl)
   CHARACTER(*), INTENT(in) :: title
-  INTEGER(byt8), INTENT(in) :: x(:, :)
-  TYPE(settings), INTENT(INOUT) :: SE
+  INTEGER(byte), INTENT(in) :: x(:, :)
+  TYPE(BoxSettings_), INTENT(INOUT) :: SE
   INTEGER, INTENT(INOUT) :: wid(:)
   INTEGER, INTENT(INOUT) :: nbl(:)
   CHARACTER(SE%w) :: s(SIZE(x, 1))
@@ -198,20 +194,20 @@ SUBROUTINE tobox_byt8(title, x, SE, wid, nbl)
   CHARACTER, POINTER :: boxp(:, :)
   m = SIZE(x, 1)
   n = SIZE(x, 2)
-  CALL preparebox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
+  CALL PrepareBox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
   DO j = 1, n
     IF (M .GT. 0) WRITE (s, SE%ed) x(:, j)
-    IF (SE%LZAS .GT. 0) CALL replace_zeronaninf(s, SE%zas(1:SE%lzas), &
-                                                x(:, j) .EQ. 0)
-    CALL copytobox(s, lin1, wid(j), widp(j), nbl(j), boxp, wleft)
-    IF (J .LT. N) CALL copyseptobox(SE%sep(1:SE%lsep), m, lin1, &
+    IF (SE%LZAS .GT. 0) CALL ReplaceZeroNaNInf(s, SE%zas(1:SE%lzas), &
+                                               x(:, j) .EQ. 0)
+    CALL CopyToBox(s, lin1, wid(j), widp(j), nbl(j), boxp, wleft)
+    IF (J .LT. N) CALL CopySepToBox(SE%sep(1:SE%lsep), m, lin1, &
                                     boxp, wleft)
   END DO
-  CALL finishbox(title, SE, boxp)
-END SUBROUTINE tobox_byt8
+  CALL FinishBox(title, SE, boxp)
+END SUBROUTINE obj_FillBox
 
 !----------------------------------------------------------------------------
-!                                                         find_editdesc_byt8
+!                                                           obj_FindEditDesc
 !----------------------------------------------------------------------------
 
 ! Sets the edit descriptor `SE%ed` and the field width `SE%w`,
@@ -220,12 +216,12 @@ END SUBROUTINE tobox_byt8
 ! to trim on its left.
 ! The columns are trimmed only if `SE%trm` is true.
 
-SUBROUTINE find_editdesc_byt8(x, SE, wid, nbl)
-  INTEGER(byt8), INTENT(in) :: x(:, :)
-  TYPE(settings), INTENT(INOUT) :: SE
+SUBROUTINE obj_FindEditDesc(x, SE, wid, nbl)
+  INTEGER(byte), INTENT(in) :: x(:, :)
+  TYPE(BoxSettings_), INTENT(INOUT) :: SE
   INTEGER, INTENT(out) :: wid(SIZE(x, 2)), nbl(SIZE(x, 2))
   !
-  INTEGER(byt8) xmaxv(SIZE(x, 2)), xminv(SIZE(x, 2)), xp, xm
+  INTEGER(byte) xmaxv(SIZE(x, 2)), xminv(SIZE(x, 2)), xp, xm
   LOGICAL xzero(SIZE(x, 2)), xallz(SIZE(x, 2))
   CHARACTER(22) s
   INTEGER ww
@@ -236,7 +232,7 @@ SUBROUTINE find_editdesc_byt8(x, SE, wid, nbl)
     WRITE (s, '(SS,I0)') xp; ww = LEN_TRIM(s)
     WRITE (s, '(SS,I0)') xm; ww = MAX(ww, LEN_TRIM(s))
     SE%w = MAX(SE%lzas, ww)
-    CALL replace_w(SE%ed, ww)
+    CALL ReplaceFormatWidth(SE%ed, ww)
   ELSEIF (SE%W .LT. 0) THEN ! obtain max-width of x
     IF (SIZE(x) .EQ. 0) THEN
       SE%ed = '()'
@@ -256,17 +252,17 @@ SUBROUTINE find_editdesc_byt8(x, SE, wid, nbl)
   IF (SE%trm) THEN
     xmaxv = MAXVAL(x, 1) ! max in each column
     xminv = MINVAL(x, 1) ! min
-    xzero = ANY(X .EQ. 0_BYT8, 1) ! true where column has some zeros
-    xallz = ALL(X .EQ. 0_BYT8, 1) ! true where column has only zeros
-    CALL getwid_byt8(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
+    xzero = ANY(X .EQ. 0_BYTE, 1) ! true where column has some zeros
+    xallz = ALL(X .EQ. 0_BYTE, 1) ! true where column has only zeros
+    CALL obj_GetEditWidth(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
   ELSE
     wid = SE%w
     nbl = 0
   END IF
-END SUBROUTINE find_editdesc_byt8
+END SUBROUTINE obj_FindEditDesc
 
 !----------------------------------------------------------------------------
-!                                                                getwid_byt8
+!                                                           obj_GetEditWidth
 !----------------------------------------------------------------------------
 
 ! Returns the width `wid` of each column and the blanks `nbl` to
@@ -275,11 +271,11 @@ END SUBROUTINE find_editdesc_byt8
 ! with `SE%ed` and keeps the wider one.
 ! A column with zeros is at least as wide as `SE%zas`.
 
-SUBROUTINE getwid_byt8(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
-  INTEGER(byt8), INTENT(in) :: xmaxv(:), xminv(:)
+SUBROUTINE obj_GetEditWidth(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
+  INTEGER(byte), INTENT(in) :: xmaxv(:), xminv(:)
   LOGICAL, INTENT(in) :: xzero(:), xallz(:)
   ! True for columns with some/all zeros
-  TYPE(settings), INTENT(in) :: SE ! Settings
+  TYPE(BoxSettings_), INTENT(in) :: SE ! Settings
   INTEGER, INTENT(out) :: wid(:) ! Widths of columns
   INTEGER, INTENT(out) :: nbl(:) ! n of blanks to peel from left (w-wid)
   CHARACTER(SE%w) :: stmax(SIZE(xmaxv)), stmin(SIZE(xmaxv))
@@ -295,99 +291,99 @@ SUBROUTINE getwid_byt8(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
     wid = MAX(wid, MERGE(SE%lzas, 0, xzero))
     nbl = w - wid
   END IF
-END SUBROUTINE getwid_byt8
+END SUBROUTINE obj_GetEditWidth
 
-! ********* 8-BYTE INTEGER TOSTRING PROCEDURES *********
-
-!----------------------------------------------------------------------------
-!                                                            tostring_s_byt8
-!----------------------------------------------------------------------------
-
-! Returns the 8-byte integer scalar `x` as a string, written with the
-! integer format `ifmt` of `tostring_set`.
-
-FUNCTION tostring_s_byt8(x) RESULT(st)
-  INTEGER(byt8), INTENT(in) :: x
-  CHARACTER(len_f_byt8((/x/), tosset0%ifmt)) :: st
-  st = tostring_f_byt8((/x/), tosset0%ifmt)
-END FUNCTION tostring_s_byt8
+! ********* 1-BYTE INTEGER ToString PROCEDURES *********
 
 !----------------------------------------------------------------------------
-!                                                           tostring_sf_byt8
+!                                                              obj_ToString3
 !----------------------------------------------------------------------------
 
-! Returns the 8-byte integer scalar `x` as a string, written with the
+! Returns the 1-byte integer scalar `x` as a string, written with the
+! integer format `ifmt` of `SetToStringSettings`.
+
+FUNCTION obj_ToString3(x) RESULT(st)
+  INTEGER(byte), INTENT(in) :: x
+  CHARACTER(obj_GetStringLength((/x/), tosset0%ifmt)) :: st
+  st = obj_ToString2((/x/), tosset0%ifmt)
+END FUNCTION obj_ToString3
+
+!----------------------------------------------------------------------------
+!                                                              obj_ToString4
+!----------------------------------------------------------------------------
+
+! Returns the 1-byte integer scalar `x` as a string, written with the
 ! format `fmt`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_sf_byt8(x, fmt) RESULT(st)
-  INTEGER(byt8), INTENT(in) :: x
+FUNCTION obj_ToString4(x, fmt) RESULT(st)
+  INTEGER(byte), INTENT(in) :: x
   CHARACTER(*), INTENT(in) :: fmt
-  CHARACTER(len_f_byt8((/x/), fmt)) :: st
-  st = tostring_f_byt8((/x/), fmt)
-END FUNCTION tostring_sf_byt8
+  CHARACTER(obj_GetStringLength((/x/), fmt)) :: st
+  st = obj_ToString2((/x/), fmt)
+END FUNCTION obj_ToString4
 
 !----------------------------------------------------------------------------
-!                                                              tostring_byt8
+!                                                              obj_ToString1
 !----------------------------------------------------------------------------
 
-! Returns the 8-byte integer vector `x` as one string, written with the
-! integer format `ifmt` of `tostring_set`.
-! The entries are separated by the separator of `tostring_set`.
+! Returns the 1-byte integer vector `x` as one string, written with the
+! integer format `ifmt` of `SetToStringSettings`.
+! The entries are separated by the separator of `SetToStringSettings`.
 
-FUNCTION tostring_byt8(x) RESULT(st)
-  INTEGER(byt8), INTENT(in) :: x(:)
-  CHARACTER(len_f_byt8(x, tosset0%ifmt)) :: st
-  st = tostring_f_byt8(x, tosset0%ifmt)
-END FUNCTION tostring_byt8
+FUNCTION obj_ToString1(x) RESULT(st)
+  INTEGER(byte), INTENT(in) :: x(:)
+  CHARACTER(obj_GetStringLength(x, tosset0%ifmt)) :: st
+  st = obj_ToString2(x, tosset0%ifmt)
+END FUNCTION obj_ToString1
 
 !----------------------------------------------------------------------------
-!                                                            tostring_f_byt8
+!                                                              obj_ToString2
 !----------------------------------------------------------------------------
 
-! Returns the 8-byte integer vector `x` as one string, written with the
+! Returns the 1-byte integer vector `x` as one string, written with the
 ! format `fmt`.
-! The entries are separated by the separator of `tostring_set`.
+! The entries are separated by the separator of `SetToStringSettings`.
 ! An illegal `fmt` gives `"Illegal format"`.
 
-FUNCTION tostring_f_byt8(x, fmt) RESULT(st)
-  INTEGER(byt8), INTENT(in) :: x(:)
+FUNCTION obj_ToString2(x, fmt) RESULT(st)
+  INTEGER(byte), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
-  CHARACTER(len_f_byt8(x, fmt)) :: st
-  CHARACTER(widthmax_byt8(x, fmt)) :: sa(SIZE(x))
+  CHARACTER(obj_GetStringLength(x, fmt)) :: st
+  CHARACTER(obj_GetMaxWidthFromFormat(x, fmt)) :: sa(SIZE(x))
   INTEGER :: w, d
   LOGICAL :: gedit
-  CHARACTER(nnblk(fmt) + 5) :: fmt1
-  CALL readfmt(fmt, fmt1, w, d, gedit)
+  CHARACTER(LastNonBlank(fmt) + 5) :: fmt1
+  CALL ReadFormat(fmt, fmt1, w, d, gedit)
   IF (W .LT. 0) THEN; st = errormsg; RETURN; END IF
   WRITE (sa, fmt1) x
   IF (tosset0%TRIMB .EQ. 'YES' .OR. W .EQ. 0) sa = ADJUSTL(sa)
-  CALL tostring_get(sa, st)
-END FUNCTION tostring_f_byt8
+  CALL JoinStrings(sa, st)
+END FUNCTION obj_ToString2
 
 !----------------------------------------------------------------------------
-!                                                                 len_f_byt8
+!                                                        obj_GetStringLength
 !----------------------------------------------------------------------------
 
-! Returns the length of the string that `tostring_f_byt8` makes
+! Returns the length of the string that `obj_ToString2` makes
 ! from `x` and `fmt`.
 
-PURE FUNCTION len_f_byt8(x, fmt) RESULT(wtot)
-  INTEGER(byt8), INTENT(in) :: x(:)
+PURE FUNCTION obj_GetStringLength(x, fmt) RESULT(wtot)
+  INTEGER(byte), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
-  CHARACTER(widthmax_byt8(x, fmt)) :: sa(SIZE(x))
+  CHARACTER(obj_GetMaxWidthFromFormat(x, fmt)) :: sa(SIZE(x))
   INTEGER :: wtot, w, d
   LOGICAL :: gedit
-  CHARACTER(nnblk(fmt) + 5) :: fmt1
-  CALL readfmt(fmt, fmt1, w, d, gedit)
+  CHARACTER(LastNonBlank(fmt) + 5) :: fmt1
+  CALL ReadFormat(fmt, fmt1, w, d, gedit)
   IF (W .LT. 0) THEN; wtot = LEN(errormsg); RETURN; END IF
   WRITE (sa, fmt1) x
   IF (tosset0%TRIMB .EQ. 'YES' .OR. W .EQ. 0) sa = ADJUSTL(sa)
   wtot = SUM(LEN_TRIM(sa)) + (SIZE(x) - 1) * (tosset0%seplen)
-END FUNCTION len_f_byt8
+END FUNCTION obj_GetStringLength
 
 !----------------------------------------------------------------------------
-!                                                              widthmax_byt8
+!                                                  obj_GetMaxWidthFromFormat
 !----------------------------------------------------------------------------
 
 ! Returns the field width of one entry of `x` with the format
@@ -395,19 +391,18 @@ END FUNCTION len_f_byt8
 ! If `fmt` has no width or width 0, it is the width of the
 ! largest or the smallest entry.
 
-PURE FUNCTION widthmax_byt8(x, fmt) RESULT(w)
-  INTEGER(byt8), INTENT(in) :: x(:)
+PURE FUNCTION obj_GetMaxWidthFromFormat(x, fmt) RESULT(w)
+  INTEGER(byte), INTENT(in) :: x(:)
   CHARACTER(*), INTENT(in) :: fmt
   CHARACTER(RANGE(x) + 2) sx(2)
   INTEGER w, d
   LOGICAL gedit
-  CHARACTER(nnblk(fmt) + 5) :: fmt1
-  CALL readfmt(fmt, fmt1, w, d, gedit)
+  CHARACTER(LastNonBlank(fmt) + 5) :: fmt1
+  CALL ReadFormat(fmt, fmt1, w, d, gedit)
   IF (W .LE. 0) THEN
     WRITE (sx, '(SS,I0)') MAXVAL(x), MINVAL(x)
     w = MAXVAL(LEN_TRIM(sx))
   END IF
-END FUNCTION widthmax_byt8
-! ************************************* END OF 8-BYTE INTEGER PROCEDURES ******************************************
+END FUNCTION obj_GetMaxWidthFromFormat
 
-END MODULE DISP_I8MOD
+END MODULE DisplayInt8_Method

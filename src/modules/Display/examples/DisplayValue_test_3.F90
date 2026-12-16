@@ -1,9 +1,9 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-05
-! summary: DISP of strings with an fmt shorter or longer than the strings
+! summary: DisplayValue of strings with a shorter or longer fmt
 
 PROGRAM main
-USE Display_Method, ONLY: DISP
+USE Display_Method, ONLY: DisplayValue
 USE GlobalData, ONLY: I4B
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
@@ -13,7 +13,7 @@ CHARACTER(80) :: lines(5)
 
 ! Test 1: A3 keeps the leftmost 3 characters
 OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
-CALL DISP(title="t = ", x=["abcdef"], fmt="A3", unit=u)
+CALL DisplayValue(title="t = ", x=["abcdef"], fmt="A3", unit=u)
 CALL ReadLines(u, lines, n)
 CALL OK(n .EQ. 1, "short fmt: one line")
 CALL OK(lines(1) .EQ. "t = abc", "short fmt: text")
@@ -24,7 +24,7 @@ BLOCK
 
   mat = RESHAPE(["abcde", "fghij", "klmno", "pqrst"], [2, 2])
   OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
-  CALL DISP(title="", x=mat, fmt="A3", unit=u)
+  CALL DisplayValue(title="", x=mat, fmt="A3", unit=u)
   CALL ReadLines(u, lines, n)
   CALL OK(n .EQ. 2, "short fmt matrix: two lines")
   CALL OK(lines(1) .EQ. "abc  klm", "short fmt matrix: first row")
@@ -33,7 +33,7 @@ END BLOCK
 
 ! Test 3: A6 on a string of length 3 pads on the left
 OPEN (NEWUNIT=u, STATUS="SCRATCH", ACTION="READWRITE")
-CALL DISP(title="t = ", x=["abc"], fmt="A6", unit=u)
+CALL DisplayValue(title="t = ", x=["abc"], fmt="A6", unit=u)
 CALL ReadLines(u, lines, n)
 CALL OK(n .EQ. 1, "long fmt: one line")
 CALL OK(lines(1) .EQ. "t =    abc", "long fmt: text")

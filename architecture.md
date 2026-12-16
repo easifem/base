@@ -53,8 +53,8 @@ Each `src/modules/<Dir>/` has `CMakeLists.txt` and `src/`. Some also have
   code.
 - `String` (`String_Class`, `String_Method`): the only OOP type, derived
   from StringiFor.
-- `Display` (`Display_Method`): generic Display/ToString built on the
-  vendored dispmodule.
+- `Display` (`Display_Method`): generic Display/ToString built on
+  `DisplayValue_Method` and its helpers, from the vendored dispmodule.
 - `ErrorHandling`: `Errormsg` and related reporting routines.
 - `BaseType`: every derived type, in one file.
 - `Test` (`Test_Method`): TAP-style `OK`/`IS` used by the examples.

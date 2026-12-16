@@ -19,4 +19,4 @@
 INTEGER(I4B) :: I
 CALL setDefaultSettings
 I = GetDisplayUnit(unitNo)
-CALL DISP(title=msg, x=val, unit=I, style='left', advance=advance)
+CALL DisplayValue(title=msg, x=val, unit=I, style='left', advance=advance)

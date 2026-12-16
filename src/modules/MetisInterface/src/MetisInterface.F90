@@ -98,8 +98,8 @@ END SUBROUTINE MetisSetDefaultOptions
 !   & 8,12,3,7,9,13,4,8,10,14,5,9,15,6,12,7,11,13, &
 !   & 8,12,14,9,13,15,10,14]
 ! CALL METISNodeND(XADJ=XADJ, ADJNCY=ADJNCY, PERM=PERM, IPERM=IPERM )
-! CALL DISP( x=PERM,  title= " PERM = " )
-! CALL DISP( x=IPERM,  title= " IPERM = " )
+! CALL DisplayValue( x=PERM,  title= " PERM = " )
+! CALL DisplayValue( x=IPERM,  title= " IPERM = " )
 !```
 
 SUBROUTINE MetisNodeND(XADJ, ADJNCY, PERM, IPERM, OPTIONS, VWGT)
