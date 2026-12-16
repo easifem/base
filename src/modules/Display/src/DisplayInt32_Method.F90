@@ -74,6 +74,8 @@ PUBLIC :: ToString
 !   title and width of the columns
 ! - [test 4](|base|Display/examples/DisplayValue_test_4.F90)
 !   long separator and long string for zeros
+! - [test 6](|base|Display/examples/DisplayValue_test_6.F90)
+!   width 0, such as `I0`
 !
 ! See also: [[obj_DisplayValue2]], [[obj_DisplayValue4]],
 ! [[obj_DisplayValue6]]
@@ -100,6 +102,8 @@ END INTERFACE DisplayValue
 !   scalars, vectors and formats
 ! - [test 4](|base|Display/examples/ToString_test_4.F90)
 !   separator
+! - [test 6](|base|Display/examples/ToString_test_6.F90)
+!   width 0 with a sign or leading zeros
 !
 ! See also: [[obj_ToString2]], [[obj_ToString4]]
 
@@ -452,12 +456,18 @@ END SUBROUTINE obj_FillBox
 !
 ! - If the format has a width, they do not change.
 ! - Without a format, or with the width 0 as in `I0`, the width comes from
-!   the largest and the smallest entry.
+!   the largest and the smallest entry. It is at least the width of
+!   `SE%zas`.
 !
 ! If `SE%trm` is true, each column gets its own width. Otherwise all
 ! columns have the width `SE%w`.
 !
-! See also: [[obj_GetEditWidth]]
+! Changes:
+!   - 2026-12-16: fixed formats with width 0 and a sign or leading zeros,
+!     such as `SP,I0` and `I0.3`
+!   - 2026-12-16: fixed the alignment with `I0` and a wide `SE%zas`
+!
+! See also: [[obj_GetEditWidth]], [[obj_GetEntryWidth]]
 
 SUBROUTINE obj_FindEditDesc(x, SE, wid, nbl)
   INTEGER(INT32), INTENT(IN) :: x(:, :)
@@ -476,14 +486,10 @@ SUBROUTINE obj_FindEditDesc(x, SE, wid, nbl)
 
   IF (SE%w .EQ. 0) THEN
     ! The format has width 0, as in I0
-    xp = MAXVAL(x)
-    xm = MINVAL(x)
-    WRITE (s, '(SS,I0)') xp
-    ww = LEN_TRIM(s)
-    WRITE (s, '(SS,I0)') xm
-    ww = MAX(ww, LEN_TRIM(s))
-    SE%w = MAX(SE%lzas, ww)
+    ww = obj_GetEntryWidth(MAXVAL(x), MINVAL(x), SE%ed, SE%d)
+    ww = MAX(SE%lzas, ww)
     CALL ReplaceFormatWidth(SE%ed, ww)
+    SE%w = ww
 
   ELSE IF (SE%w .LT. 0) THEN
     ! There is no format
@@ -746,14 +752,17 @@ END FUNCTION obj_GetStringLength
 !
 ! Returns the width of the format `fmt`.
 !
-! The entries of `x` give the width if it is 0, as in `I0`. They also give
-! it if `fmt` is illegal. It is then the width of the largest or the
-! smallest entry, whichever is longer.
+! If the width is 0, as in `I0`, it comes from the entries of `x`.
+! An illegal `fmt` gives 1.
+!
+! Changes:
+!   - 2026-12-16: fixed formats with width 0 and a sign or leading zeros,
+!     such as `SP,I0` and `I0.3`
 !
 ! Returns:
 !   w : INTEGER(I4B) - width of the field
 !
-! See also: [[obj_GetStringLength]]
+! See also: [[obj_GetEntryWidth]], [[obj_GetStringLength]]
 
 PURE FUNCTION obj_GetMaxWidthFromFormat(x, fmt) RESULT(w)
   INTEGER(INT32), INTENT(IN) :: x(:)
@@ -763,17 +772,60 @@ PURE FUNCTION obj_GetMaxWidthFromFormat(x, fmt) RESULT(w)
   INTEGER(I4B) :: w
   !! width of the field
 
-  CHARACTER(RANGE(x) + 2) :: sx(2)
   INTEGER(I4B) :: d
   LOGICAL(LGT) :: gedit
   CHARACTER(LastNonBlank(fmt) + 5) :: fmt1
 
   CALL ReadFormat(fmt, fmt1, w, d, gedit)
 
-  IF (w .LE. 0) THEN
-    WRITE (sx, '(SS,I0)') MAXVAL(x), MINVAL(x)
-    w = MAXVAL(LEN_TRIM(sx))
+  IF (w .LT. 0) THEN
+    ! illegal format
+    w = 1
+  ELSE IF (w .EQ. 0) THEN
+    w = obj_GetEntryWidth(MAXVAL(x), MINVAL(x), fmt1, d)
   END IF
 END FUNCTION obj_GetMaxWidthFromFormat
+
+!----------------------------------------------------------------------------
+!                                                          obj_GetEntryWidth
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-16
+! summary: Returns the width that the entries need with a width 0 format
+!
+! Writes the largest and the smallest entry with `ed`, and returns the
+! length of the longer text.
+!
+! The length includes the plus sign of `SP,I0` and the leading zeros of
+! `I0.3`. It is at least 1.
+!
+! Returns:
+!   ans : INTEGER(I4B) - width of the field
+!
+! See also: [[obj_FindEditDesc]], [[obj_GetMaxWidthFromFormat]]
+
+PURE FUNCTION obj_GetEntryWidth(xmax, xmin, ed, d) RESULT(ans)
+  INTEGER(INT32), INTENT(IN) :: xmax
+  !! largest entry
+  INTEGER(INT32), INTENT(IN) :: xmin
+  !! smallest entry
+  CHARACTER(*), INTENT(IN) :: ed
+  !! format with width 0, for example `(SP,I0)`
+  INTEGER(I4B), INTENT(IN) :: d
+  !! least number of digits, 3 for `I0.3`; 0 if `ed` has none
+  INTEGER(I4B) :: ans
+  !! width of the field
+
+  CHARACTER(:), ALLOCATABLE :: s
+
+  ! Binary editing needs the most digits. Add 1 for the sign.
+  ALLOCATE (CHARACTER(MAX(INT(BIT_SIZE(xmax), I4B), d) + 1) :: s)
+
+  WRITE (s, ed) xmax
+  ans = MAX(1, LEN_TRIM(s))
+  WRITE (s, ed) xmin
+  ans = MAX(ans, LEN_TRIM(s))
+END FUNCTION obj_GetEntryWidth
 
 END MODULE DisplayInt32_Method
