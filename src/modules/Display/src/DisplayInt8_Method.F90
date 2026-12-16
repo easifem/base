@@ -1,12 +1,38 @@
-! Add-on module to DisplayValue_Method to display 1-byte integers
-! (assuming that these are obtained with selected_int_kind(2))
+! This program is a part of EASIFEM library
+! Expandable And Scalable Infrastructure for Finite Element Methods
+! https://www.easifem.com
 !
-! This module is obtained by copying the section DEFAULT INTEGER PROCEDURES from
-! dispmodule.F90, replacing dint with byte and 'default integer' with 1-byte
-! integer (only appears in comments), and adding the DECLARATIONS section below.
+! This program is free software: you can redistribute it and/or modify
+! it under the terms of the GNU General Public License as published by
+! the Free Software Foundation, either version 3 of the License, or
+! (at your option) any later version.
 !
-! Copyright (c) 2008, Kristj�n J�nasson, Dept. of Computer Science, University of
-! Iceland (jonasson@hi.is). This software is free. For details see the file README.
+! This program is distributed in the hope that it will be useful,
+! but WITHOUT ANY WARRANTY; without even the implied warranty of
+! MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+! GNU General Public License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <https: //www.gnu.org/licenses/>
+
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Displays 1-byte integers
+!
+! This module gives `DisplayValue` and `ToString` for integers of the kind
+! `INT8`. `DisplayValue_Method` collects them with the versions for other
+! types.
+!
+! The modules `DisplayInt8_Method`, `DisplayInt16_Method`,
+! `DisplayInt32_Method` and `DisplayInt64_Method` have the same code. Only the
+! kind differs. Make each change in all four.
+!
+! The module started as a copy of a part of DISPMODULE by Kristjan Jonasson.
+! DISPMODULE 1.03 is Algorithm 892 in ACM TOMS.
+! EASIFEM renamed its procedures.
+!
+! Copyright (c) 2008, Kristjan Jonasson, Dept. of Computer Science,
+! University of Iceland (jonasson@hi.is). This software is free.
 
 MODULE DisplayInt8_Method
 USE DisplayBoxUtility, ONLY: BoxSettings_
@@ -22,23 +48,52 @@ USE DisplayBoxUtility, ONLY: ReadFormat
 USE DisplayBoxUtility, ONLY: ReplaceFormatWidth
 USE DisplayBoxUtility, ONLY: ReplaceZeroNaNInf
 USE DisplayBoxUtility, ONLY: tosset0
+USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: INT8
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
+
 PRIVATE
-PUBLIC DisplayValue
-PUBLIC ToString
+
+PUBLIC :: DisplayValue
+PUBLIC :: ToString
+
+!----------------------------------------------------------------------------
+!                                                               DisplayValue
+!----------------------------------------------------------------------------
+
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Displays 1-byte integers
+!
+! Displays a scalar, a vector or a matrix, with or without a title.
+!
+! See also: [[obj_DisplayValue2]], [[obj_DisplayValue4]],
+! [[obj_DisplayValue6]]
 
 INTERFACE DisplayValue
-  MODULE PROCEDURE obj_DisplayValue1, obj_DisplayValue2, obj_DisplayValue3, &
+  MODULE PROCEDURE &
+    obj_DisplayValue1, obj_DisplayValue2, obj_DisplayValue3, &
     obj_DisplayValue4, obj_DisplayValue5, obj_DisplayValue6
-END INTERFACE
+END INTERFACE DisplayValue
+
+!----------------------------------------------------------------------------
+!                                                                   ToString
+!----------------------------------------------------------------------------
+
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Converts 1-byte integers to a string
+!
+! Converts a scalar or a vector to a string, with or without a format.
+!
+! See also: [[obj_ToString2]], [[obj_ToString4]]
 
 INTERFACE ToString
-  MODULE PROCEDURE obj_ToString1, obj_ToString2, obj_ToString3, &
+  MODULE PROCEDURE &
+    obj_ToString1, obj_ToString2, obj_ToString3, &
     obj_ToString4
-END INTERFACE
-
-INTEGER, PARAMETER :: byte = INT8
+END INTERFACE ToString
 
 CONTAINS
 
@@ -46,13 +101,31 @@ CONTAINS
 !                                                          obj_DisplayValue1
 !----------------------------------------------------------------------------
 
-! Displays the 1-byte integer scalar `x` without a title.
-! It calls `obj_DisplayValue2` with the style `"left"`.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Displays a 1-byte integer scalar
+!
+! Displays `x` without a title.
+! Calls `obj_DisplayValue2` with the style `LEFT`.
+!
+! See also: [[obj_DisplayValue2]]
 
 SUBROUTINE obj_DisplayValue1(x, fmt, advance, sep, trim, unit, zeroas)
-  CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, trim, zeroas
-  INTEGER(byte), INTENT(in) :: x
-  INTEGER, INTENT(in), OPTIONAL :: unit
+  INTEGER(INT8), INTENT(IN) :: x
+  !! value to write
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: fmt
+  !! format of the entries, for example `I5`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `YES`, `NO` or `DOUBLE`; with `NO` the next item goes to the right
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: sep
+  !! separator between the columns, at most 9 characters
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: trim
+  !! `YES`, `NO` or `AUTO`; `AUTO` trims the columns if `fmt` is absent
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unit
+  !! unit number of the output
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: zeroas
+  !! string that replaces zeros, at most 9 characters
+
   CALL obj_DisplayValue2('', x, fmt, advance, sep, 'left', trim, &
                          unit, zeroas)
 END SUBROUTINE obj_DisplayValue1
@@ -61,15 +134,39 @@ END SUBROUTINE obj_DisplayValue1
 !                                                          obj_DisplayValue3
 !----------------------------------------------------------------------------
 
-! Displays the 1-byte integer vector `x` without a title.
-! It calls `obj_DisplayValue4` with an empty title.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Displays a 1-byte integer vector
+!
+! Displays `x` without a title.
+! Calls `obj_DisplayValue4` with an empty title.
+!
+! See also: [[obj_DisplayValue4]]
 
 SUBROUTINE obj_DisplayValue3(x, fmt, advance, lbound, sep, style, trim, &
                              unit, orient, zeroas)
-  CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
-                                        trim, zeroas, orient
-  INTEGER(byte), INTENT(in) :: x(:)
-  INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
+  INTEGER(INT8), INTENT(IN) :: x(:)
+  !! entries to write
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: fmt
+  !! format of the entries, for example `I5`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `YES`, `NO` or `DOUBLE`; with `NO` the next item goes to the right
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: LBOUND(:)
+  !! lower bounds for the row and column numbers; its presence switches
+  !! the numbers on
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: sep
+  !! separator between the columns, at most 9 characters
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: style
+  !! style, for example `PAD`, `UNDERLINE` or `NUMBER`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: trim
+  !! `YES`, `NO` or `AUTO`; `AUTO` trims the columns if `fmt` is absent
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unit
+  !! unit number of the output
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
+  !! `ROW` or `COL`; `ROW` writes the vector as one row
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: zeroas
+  !! string that replaces zeros, at most 9 characters
+
   CALL obj_DisplayValue4('', x, fmt, advance, lbound, sep, style, trim, &
                          unit, orient, zeroas)
 END SUBROUTINE obj_DisplayValue3
@@ -78,15 +175,37 @@ END SUBROUTINE obj_DisplayValue3
 !                                                          obj_DisplayValue5
 !----------------------------------------------------------------------------
 
-! Displays the 1-byte integer matrix `x` without a title.
-! It calls `obj_DisplayValue6` with an empty title.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Displays a 1-byte integer matrix
+!
+! Displays `x` without a title.
+! Calls `obj_DisplayValue6` with an empty title.
+!
+! See also: [[obj_DisplayValue6]]
 
 SUBROUTINE obj_DisplayValue5(x, fmt, advance, lbound, sep, style, trim, &
                              unit, zeroas)
-  CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
-                                        trim, zeroas
-  INTEGER(byte), INTENT(in) :: x(:, :)
-  INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
+  INTEGER(INT8), INTENT(IN) :: x(:, :)
+  !! entries to write
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: fmt
+  !! format of the entries, for example `I5`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `YES`, `NO` or `DOUBLE`; with `NO` the next item goes to the right
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: LBOUND(:)
+  !! lower bounds for the row and column numbers; its presence switches
+  !! the numbers on
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: sep
+  !! separator between the columns, at most 9 characters
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: style
+  !! style, for example `PAD`, `UNDERLINE` or `NUMBER`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: trim
+  !! `YES`, `NO` or `AUTO`; `AUTO` trims the columns if `fmt` is absent
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unit
+  !! unit number of the output
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: zeroas
+  !! string that replaces zeros, at most 9 characters
+
   CALL obj_DisplayValue6('', x, fmt, advance, lbound, sep, style, trim, &
                          unit, zeroas)
 END SUBROUTINE obj_DisplayValue5
@@ -95,17 +214,37 @@ END SUBROUTINE obj_DisplayValue5
 !                                                          obj_DisplayValue2
 !----------------------------------------------------------------------------
 
-! Displays the 1-byte integer scalar `x` with the title `title`.
-! It writes `x` as a 1x1 matrix with `obj_DisplayValue6`.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Displays a 1-byte integer scalar with a title
+!
+! Displays `x` with the title `title`.
+! Writes `x` as a matrix of one entry with `obj_DisplayValue6`.
+!
+! See also: [[obj_DisplayValue1]], [[obj_DisplayValue6]]
 
 SUBROUTINE obj_DisplayValue2(title, x, fmt, advance, sep, style, trim, &
                              unit, zeroas)
-  CHARACTER(*), INTENT(in) :: title
-  CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
-                                        trim, zeroas
-  INTEGER(byte), INTENT(in) :: x
-  INTEGER, INTENT(in), OPTIONAL :: unit
-  CALL obj_DisplayValue6(title, RESHAPE((/x/), (/1, 1/)), fmt, advance, &
+  CHARACTER(*), INTENT(IN) :: title
+  !! title of the item
+  INTEGER(INT8), INTENT(IN) :: x
+  !! value to write
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: fmt
+  !! format of the entries, for example `I5`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `YES`, `NO` or `DOUBLE`; with `NO` the next item goes to the right
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: sep
+  !! separator between the columns, at most 9 characters
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: style
+  !! style, for example `PAD`, `UNDERLINE` or `NUMBER`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: trim
+  !! `YES`, `NO` or `AUTO`; `AUTO` trims the columns if `fmt` is absent
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unit
+  !! unit number of the output
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: zeroas
+  !! string that replaces zeros, at most 9 characters
+
+  CALL obj_DisplayValue6(title, RESHAPE([x], [1, 1]), fmt, advance, &
                          sep=sep, style=style, trim=trim, unit=unit, &
                          zeroas=zeroas)
 END SUBROUTINE obj_DisplayValue2
@@ -114,24 +253,51 @@ END SUBROUTINE obj_DisplayValue2
 !                                                          obj_DisplayValue4
 !----------------------------------------------------------------------------
 
-! Displays the 1-byte integer vector `x` with the title `title`.
-! With `orient = "ROW"` it writes `x` as one row,
-! otherwise as one column.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Displays a 1-byte integer vector with a title
+!
+! Displays `x` with the title `title`.
+! With `orient="ROW"` it writes `x` as one row. Otherwise it writes `x` as
+! one column.
+!
+! See also: [[obj_DisplayValue3]], [[obj_DisplayMatrix]]
 
 SUBROUTINE obj_DisplayValue4(title, x, fmt, advance, lbound, sep, style, &
                              trim, unit, orient, zeroas)
-  CHARACTER(*), INTENT(in) :: title
-  CHARACTER(*), INTENT(in), OPTIONAL :: fmt, advance, sep, style, &
-                                        trim, zeroas, orient
-  INTEGER(byte), INTENT(in) :: x(:)
-  INTEGER, INTENT(in), OPTIONAL :: unit, LBOUND(:)
+  CHARACTER(*), INTENT(IN) :: title
+  !! title of the item
+  INTEGER(INT8), INTENT(IN) :: x(:)
+  !! entries to write
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: fmt
+  !! format of the entries, for example `I5`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `YES`, `NO` or `DOUBLE`; with `NO` the next item goes to the right
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: LBOUND(:)
+  !! lower bounds for the row and column numbers; its presence switches
+  !! the numbers on
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: sep
+  !! separator between the columns, at most 9 characters
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: style
+  !! style, for example `PAD`, `UNDERLINE` or `NUMBER`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: trim
+  !! `YES`, `NO` or `AUTO`; `AUTO` trims the columns if `fmt` is absent
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unit
+  !! unit number of the output
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: orient
+  !! `ROW` or `COL`; `ROW` writes the vector as one row
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: zeroas
+  !! string that replaces zeros, at most 9 characters
+
   TYPE(BoxSettings_) :: SE
+
   CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
                       trim, unit, orient, zeroas)
+
   IF (SE%row) THEN
-    CALL obj_DisplayMatrix(title, RESHAPE(x, (/1, SIZE(x)/)), SE)
+    CALL obj_DisplayMatrix(title, RESHAPE(x, [1, SIZE(x)]), SE)
   ELSE
-    CALL obj_DisplayMatrix(title, RESHAPE(x, (/SIZE(x), 1/)), SE)
+    CALL obj_DisplayMatrix(title, RESHAPE(x, [SIZE(x), 1]), SE)
   END IF
 END SUBROUTINE obj_DisplayValue4
 
@@ -139,30 +305,42 @@ END SUBROUTINE obj_DisplayValue4
 !                                                          obj_DisplayValue6
 !----------------------------------------------------------------------------
 
-! Displays the 1-byte integer matrix `x` with the title `title`.
-! It reads the optional arguments into the settings `SE` with
-! `GetBoxSettings`, then writes `x` with `obj_DisplayMatrix`.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Displays a 1-byte integer matrix with a title
+!
+! Displays `x` with the title `title`.
+! An absent argument takes its value from the settings of
+! `SetDisplaySettings`.
+!
+! See also: [[obj_DisplayValue5]], [[obj_DisplayMatrix]]
 
 SUBROUTINE obj_DisplayValue6(title, x, fmt, advance, lbound, sep, style, &
                              trim, unit, zeroas)
-  CHARACTER(*), INTENT(in) :: title ! The title to use for the matrix
-  INTEGER(byte), INTENT(in) :: x(:, :) ! The matrix to be written
-  CHARACTER(*), INTENT(in), OPTIONAL :: fmt
-  ! Format edit descriptor to use for each matrix element (e.g.'I4')
-  INTEGER, INTENT(in), OPTIONAL :: unit ! Unit to display on
-  CHARACTER(*), INTENT(in), OPTIONAL :: advance
-  ! 'No' to print next matrix to right of current, otherewise 'Yes'
-  CHARACTER(*), INTENT(in), OPTIONAL :: sep
-  ! Separator between matrix columns (e.g. ", ")
-  CHARACTER(*), INTENT(in), OPTIONAL :: zeroas
-  ! Zeros are replaced by this string
-  CHARACTER(*), INTENT(in), OPTIONAL :: style
-  ! Style(s): See NOTE 1 below
-  CHARACTER(*), INTENT(in), OPTIONAL :: trim
-  ! 'Auto' (the default) to trim if fmt absent, 'no' for no trimming,
-  !                                                ! trimming, 'yes' for trimming
-  INTEGER, INTENT(in), OPTIONAL :: LBOUND(:) ! Lower bounds of x
+  CHARACTER(*), INTENT(IN) :: title
+  !! title of the item
+  INTEGER(INT8), INTENT(IN) :: x(:, :)
+  !! entries to write
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: fmt
+  !! format of the entries, for example `I5`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: advance
+  !! `YES`, `NO` or `DOUBLE`; with `NO` the next item goes to the right
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: LBOUND(:)
+  !! lower bounds for the row and column numbers; its presence switches
+  !! the numbers on
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: sep
+  !! separator between the columns, at most 9 characters
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: style
+  !! style, for example `PAD`, `UNDERLINE` or `NUMBER`
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: trim
+  !! `YES`, `NO` or `AUTO`; `AUTO` trims the columns if `fmt` is absent
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: unit
+  !! unit number of the output
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: zeroas
+  !! string that replaces zeros, at most 9 characters
+
   TYPE(BoxSettings_) :: SE
+
   CALL GetBoxSettings(SE, title, SHAPE(x), fmt, advance, lbound, sep, style, &
                       trim, unit, zeroas=zeroas)
   CALL obj_DisplayMatrix(title, x, SE)
@@ -172,16 +350,27 @@ END SUBROUTINE obj_DisplayValue6
 !                                                          obj_DisplayMatrix
 !----------------------------------------------------------------------------
 
-! Writes the 1-byte integer matrix `x` to a box.
-! It finds the edit descriptor and the column widths with
-! `obj_FindEditDesc`, then fills the box with `obj_FillBox`.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Writes a 1-byte integer matrix to a box
+!
+! Finds the edit descriptor and the widths of the columns with
+! `obj_FindEditDesc`. Then fills the box with `obj_FillBox`.
+!
+! See also: [[obj_FindEditDesc]], [[obj_FillBox]]
 
 SUBROUTINE obj_DisplayMatrix(title, x, SE)
-  CHARACTER(*), INTENT(in) :: title
-  INTEGER(byte), INTENT(in) :: x(:, :)
+  CHARACTER(*), INTENT(IN) :: title
+  !! title of the item
+  INTEGER(INT8), INTENT(IN) :: x(:, :)
+  !! entries to write
   TYPE(BoxSettings_), INTENT(INOUT) :: SE
-  INTEGER wid(SIZE(x, 2)), nbl(SIZE(x, 2))
-  CALL obj_FindEditDesc(x, SE, wid, nbl) ! determine also SE%w
+  !! settings of the item
+
+  INTEGER(I4B) :: wid(SIZE(x, 2)), nbl(SIZE(x, 2))
+
+  ! This also sets SE%w, which obj_FillBox needs.
+  CALL obj_FindEditDesc(x, SE, wid, nbl)
   CALL obj_FillBox(title, x, SE, wid, nbl)
 END SUBROUTINE obj_DisplayMatrix
 
@@ -189,32 +378,51 @@ END SUBROUTINE obj_DisplayMatrix
 !                                                                obj_FillBox
 !----------------------------------------------------------------------------
 
-! Writes the 1-byte integer matrix `x` to a new box, column by column,
-! and finishes the box.
-! `wid` holds the width of each column and `nbl` the blanks to
-! trim on its left.
-! Zeros are written as `SE%zas` if it is set.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Fills a box with a 1-byte integer matrix
+!
+! Creates a box, writes `x` to it column by column, and finishes the box.
+!
+! If `SE%zas` is not empty, it replaces zeros.
+!
+! See also: [[obj_DisplayMatrix]], [[PrepareBox]], [[FinishBox]]
 
 SUBROUTINE obj_FillBox(title, x, SE, wid, nbl)
-  CHARACTER(*), INTENT(in) :: title
-  INTEGER(byte), INTENT(in) :: x(:, :)
+  CHARACTER(*), INTENT(IN) :: title
+  !! title of the item
+  INTEGER(INT8), INTENT(IN) :: x(:, :)
+  !! entries to write
   TYPE(BoxSettings_), INTENT(INOUT) :: SE
-  INTEGER, INTENT(INOUT) :: wid(:)
-  INTEGER, INTENT(INOUT) :: nbl(:)
+  !! settings of the item
+  INTEGER(I4B), INTENT(INOUT) :: wid(:)
+  !! widths of the columns, `SIZE(wid) = SIZE(x, 2)`
+  INTEGER(I4B), INTENT(INOUT) :: nbl(:)
+  !! number of blanks to trim on the left of each column
+
   CHARACTER(SE%w) :: s(SIZE(x, 1))
-  INTEGER :: lin1, j, wleft, m, n, widp(SIZE(wid))
+  INTEGER(I4B) :: lin1, j, wleft, m, n, widp(SIZE(wid))
   CHARACTER, POINTER :: boxp(:, :)
+
   m = SIZE(x, 1)
   n = SIZE(x, 2)
+
   CALL PrepareBox(title, SE, m, n, wid, widp, lin1, wleft, boxp)
+
   DO j = 1, n
-    IF (M .GT. 0) WRITE (s, SE%ed) x(:, j)
-    IF (SE%LZAS .GT. 0) CALL ReplaceZeroNaNInf(s, SE%zas(1:SE%lzas), &
-                                               x(:, j) .EQ. 0)
+    IF (m .GT. 0) WRITE (s, SE%ed) x(:, j)
+
+    IF (SE%lzas .GT. 0) THEN
+      CALL ReplaceZeroNaNInf(s, SE%zas(1:SE%lzas), x(:, j) .EQ. 0)
+    END IF
+
     CALL CopyToBox(s, lin1, wid(j), widp(j), nbl(j), boxp, wleft)
-    IF (J .LT. N) CALL CopySepToBox(SE%sep(1:SE%lsep), m, lin1, &
-                                    boxp, wleft)
+
+    IF (j .LT. n) THEN
+      CALL CopySepToBox(SE%sep(1:SE%lsep), m, lin1, boxp, wleft)
+    END IF
   END DO
+
   CALL FinishBox(title, SE, boxp)
 END SUBROUTINE obj_FillBox
 
@@ -222,50 +430,78 @@ END SUBROUTINE obj_FillBox
 !                                                           obj_FindEditDesc
 !----------------------------------------------------------------------------
 
-! Sets the edit descriptor `SE%ed` and the field width `SE%w`,
-! unless `fmt` gave the width.
-! It returns the width `wid` of each column and the blanks `nbl`
-! to trim on its left.
-! The columns are trimmed only if `SE%trm` is true.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Finds the edit descriptor and the widths of the columns
+!
+! Sets the edit descriptor `SE%ed` and the field width `SE%w`.
+!
+! - If the format has a width, they do not change.
+! - Without a format, or with the width 0 as in `I0`, the width comes from
+!   the largest and the smallest entry.
+!
+! If `SE%trm` is true, each column gets its own width. Otherwise all
+! columns have the width `SE%w`.
+!
+! See also: [[obj_GetEditWidth]]
 
 SUBROUTINE obj_FindEditDesc(x, SE, wid, nbl)
-  INTEGER(byte), INTENT(in) :: x(:, :)
+  INTEGER(INT8), INTENT(IN) :: x(:, :)
+  !! entries to write
   TYPE(BoxSettings_), INTENT(INOUT) :: SE
-  INTEGER, INTENT(out) :: wid(SIZE(x, 2)), nbl(SIZE(x, 2))
-  !
-  INTEGER(byte) xmaxv(SIZE(x, 2)), xminv(SIZE(x, 2)), xp, xm
-  LOGICAL xzero(SIZE(x, 2)), xallz(SIZE(x, 2))
-  CHARACTER(22) s
-  INTEGER ww
-  !
-  IF (SE%W .EQ. 0) THEN
+  !! settings of the item
+  INTEGER(I4B), INTENT(OUT) :: wid(SIZE(x, 2))
+  !! widths of the columns, `SIZE(wid) = SIZE(x, 2)`
+  INTEGER(I4B), INTENT(OUT) :: nbl(SIZE(x, 2))
+  !! number of blanks to trim on the left of each column
+
+  INTEGER(INT8) :: xmaxv(SIZE(x, 2)), xminv(SIZE(x, 2)), xp, xm
+  LOGICAL(LGT) :: xzero(SIZE(x, 2)), xallz(SIZE(x, 2))
+  CHARACTER(22) :: s
+  INTEGER(I4B) :: ww
+
+  IF (SE%w .EQ. 0) THEN
+    ! The format has width 0, as in I0
     xp = MAXVAL(x)
     xm = MINVAL(x)
-    WRITE (s, '(SS,I0)') xp; ww = LEN_TRIM(s)
-    WRITE (s, '(SS,I0)') xm; ww = MAX(ww, LEN_TRIM(s))
+    WRITE (s, '(SS,I0)') xp
+    ww = LEN_TRIM(s)
+    WRITE (s, '(SS,I0)') xm
+    ww = MAX(ww, LEN_TRIM(s))
     SE%w = MAX(SE%lzas, ww)
     CALL ReplaceFormatWidth(SE%ed, ww)
-  ELSEIF (SE%W .LT. 0) THEN ! obtain max-width of x
+
+  ELSE IF (SE%w .LT. 0) THEN
+    ! There is no format
     IF (SIZE(x) .EQ. 0) THEN
       SE%ed = '()'
       SE%w = 0
       wid = 0
       RETURN
     END IF
+
     xp = MAXVAL(x)
     xm = MINVAL(x)
-    WRITE (s, '(SS,I0)') xp; ww = LEN_TRIM(s)
-    WRITE (s, '(SS,I0)') xm; ww = MAX(ww, LEN_TRIM(s))
+    WRITE (s, '(SS,I0)') xp
+    ww = LEN_TRIM(s)
+    WRITE (s, '(SS,I0)') xm
+    ww = MAX(ww, LEN_TRIM(s))
+
     ww = MAX(SE%lzas, ww)
     SE%ed = '(SS,Ixx)'
     WRITE (SE%ed(6:7), '(SS,I2)') ww
     SE%w = ww
   END IF
+
   IF (SE%trm) THEN
-    xmaxv = MAXVAL(x, 1) ! max in each column
-    xminv = MINVAL(x, 1) ! min
-    xzero = ANY(X .EQ. 0_BYTE, 1) ! true where column has some zeros
-    xallz = ALL(X .EQ. 0_BYTE, 1) ! true where column has only zeros
+    ! largest and smallest entry of each column
+    xmaxv = MAXVAL(x, 1)
+    xminv = MINVAL(x, 1)
+
+    ! true where a column has some zeros, only zeros
+    xzero = ANY(x .EQ. 0_INT8, 1)
+    xallz = ALL(x .EQ. 0_INT8, 1)
+
     CALL obj_GetEditWidth(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
   ELSE
     wid = SE%w
@@ -277,75 +513,127 @@ END SUBROUTINE obj_FindEditDesc
 !                                                           obj_GetEditWidth
 !----------------------------------------------------------------------------
 
-! Returns the width `wid` of each column and the blanks `nbl` to
-! trim on its left.
-! It writes the largest and the smallest entry of each column
-! with `SE%ed` and keeps the wider one.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Returns the width of each trimmed column
+!
+! Writes the largest and the smallest entry of each column with `SE%ed`.
+! The wider one gives the width of the column.
+!
 ! A column with zeros is at least as wide as `SE%zas`.
+!
+! See also: [[obj_FindEditDesc]]
 
 SUBROUTINE obj_GetEditWidth(xmaxv, xminv, xzero, xallz, SE, wid, nbl)
-  INTEGER(byte), INTENT(in) :: xmaxv(:), xminv(:)
-  LOGICAL, INTENT(in) :: xzero(:), xallz(:)
-  ! True for columns with some/all zeros
-  TYPE(BoxSettings_), INTENT(in) :: SE ! Settings
-  INTEGER, INTENT(out) :: wid(:) ! Widths of columns
-  INTEGER, INTENT(out) :: nbl(:) ! n of blanks to peel from left (w-wid)
+  INTEGER(INT8), INTENT(IN) :: xmaxv(:)
+  !! largest entry of each column
+  INTEGER(INT8), INTENT(IN) :: xminv(:)
+  !! smallest entry of each column
+  LOGICAL(LGT), INTENT(IN) :: xzero(:)
+  !! true for the columns with some zeros
+  LOGICAL(LGT), INTENT(IN) :: xallz(:)
+  !! true for the columns with only zeros
+  TYPE(BoxSettings_), INTENT(IN) :: SE
+  !! settings of the item
+  INTEGER(I4B), INTENT(OUT) :: wid(:)
+  !! widths of the columns, `SIZE(wid) = SIZE(x, 2)`
+  INTEGER(I4B), INTENT(OUT) :: nbl(:)
+  !! number of blanks to trim on the left of each column
+
   CHARACTER(SE%w) :: stmax(SIZE(xmaxv)), stmin(SIZE(xmaxv))
-  INTEGER w
+  INTEGER(I4B) :: w
+
   w = SE%w
   WRITE (stmax, SE%ed) xmaxv
   WRITE (stmin, SE%ed) xminv
-  nbl = MOD(VERIFY(stmin, ' ') + w, w + 1) ! loc. of first nonblank
+
+  ! number of blanks before the first character
+  nbl = MOD(VERIFY(stmin, ' ') + w, w + 1)
   nbl = MIN(nbl, MOD(VERIFY(stmax, ' ') + w, w + 1))
   wid = w - nbl
-  IF (SE%LZAS .GT. 0) THEN
+
+  IF (SE%lzas .GT. 0) THEN
     wid = MERGE(SE%lzas, wid, xallz)
     wid = MAX(wid, MERGE(SE%lzas, 0, xzero))
     nbl = w - wid
   END IF
 END SUBROUTINE obj_GetEditWidth
 
-! ********* 1-BYTE INTEGER ToString PROCEDURES *********
-
 !----------------------------------------------------------------------------
 !                                                              obj_ToString3
 !----------------------------------------------------------------------------
 
-! Returns the 1-byte integer scalar `x` as a string, written with the
-! integer format `ifmt` of `SetToStringSettings`.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Converts a 1-byte integer scalar to a string
+!
+! Returns `x` as text.
+! Uses the format for integers of `SetToStringSettings`.
+!
+! Returns:
+!   st : CHARACTER(*) - the text
+!
+! See also: [[obj_ToString4]]
 
 FUNCTION obj_ToString3(x) RESULT(st)
-  INTEGER(byte), INTENT(in) :: x
-  CHARACTER(obj_GetStringLength((/x/), tosset0%ifmt)) :: st
-  st = obj_ToString2((/x/), tosset0%ifmt)
+  INTEGER(INT8), INTENT(IN) :: x
+  !! value to write
+  CHARACTER(obj_GetStringLength([x], tosset0%ifmt)) :: st
+  !! the text
+
+  st = obj_ToString2([x], tosset0%ifmt)
 END FUNCTION obj_ToString3
 
 !----------------------------------------------------------------------------
 !                                                              obj_ToString4
 !----------------------------------------------------------------------------
 
-! Returns the 1-byte integer scalar `x` as a string, written with the
-! format `fmt`.
-! An illegal `fmt` gives `"Illegal format"`.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Formats a 1-byte integer scalar as a string
+!
+! Returns `x` as text, written with the format `fmt`.
+! An illegal `fmt` gives the text `Illegal format`.
+!
+! Returns:
+!   st : CHARACTER(*) - the text
+!
+! See also: [[obj_ToString3]], [[obj_ToString2]]
 
 FUNCTION obj_ToString4(x, fmt) RESULT(st)
-  INTEGER(byte), INTENT(in) :: x
-  CHARACTER(*), INTENT(in) :: fmt
-  CHARACTER(obj_GetStringLength((/x/), fmt)) :: st
-  st = obj_ToString2((/x/), fmt)
+  INTEGER(INT8), INTENT(IN) :: x
+  !! value to write
+  CHARACTER(*), INTENT(IN) :: fmt
+  !! format of the entries, for example `I5`
+  CHARACTER(obj_GetStringLength([x], fmt)) :: st
+  !! the text
+
+  st = obj_ToString2([x], fmt)
 END FUNCTION obj_ToString4
 
 !----------------------------------------------------------------------------
 !                                                              obj_ToString1
 !----------------------------------------------------------------------------
 
-! Returns the 1-byte integer vector `x` as one string, written with the
-! integer format `ifmt` of `SetToStringSettings`.
-! The entries are separated by the separator of `SetToStringSettings`.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Converts a 1-byte integer vector to a string
+!
+! Returns the entries of `x` as one text.
+! Uses the format for integers of `SetToStringSettings`.
+! The separator of `SetToStringSettings` goes between the entries.
+!
+! Returns:
+!   st : CHARACTER(*) - the text
+!
+! See also: [[obj_ToString2]]
 
 FUNCTION obj_ToString1(x) RESULT(st)
-  INTEGER(byte), INTENT(in) :: x(:)
+  INTEGER(INT8), INTENT(IN) :: x(:)
+  !! entries to write
   CHARACTER(obj_GetStringLength(x, tosset0%ifmt)) :: st
+  !! the text
+
   st = obj_ToString2(x, tosset0%ifmt)
 END FUNCTION obj_ToString1
 
@@ -353,23 +641,43 @@ END FUNCTION obj_ToString1
 !                                                              obj_ToString2
 !----------------------------------------------------------------------------
 
-! Returns the 1-byte integer vector `x` as one string, written with the
-! format `fmt`.
-! The entries are separated by the separator of `SetToStringSettings`.
-! An illegal `fmt` gives `"Illegal format"`.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Formats a 1-byte integer vector as a string
+!
+! Returns the entries of `x` as one text, written with the format `fmt`.
+! The separator of `SetToStringSettings` goes between the entries.
+!
+! It trims blanks as `SetToStringSettings` says.
+! An illegal `fmt` gives the text `Illegal format`.
+!
+! Returns:
+!   st : CHARACTER(*) - the text
+!
+! See also: [[obj_ToString1]], [[JoinStrings]]
 
 FUNCTION obj_ToString2(x, fmt) RESULT(st)
-  INTEGER(byte), INTENT(in) :: x(:)
-  CHARACTER(*), INTENT(in) :: fmt
+  INTEGER(INT8), INTENT(IN) :: x(:)
+  !! entries to write
+  CHARACTER(*), INTENT(IN) :: fmt
+  !! format of the entries, for example `I5`
   CHARACTER(obj_GetStringLength(x, fmt)) :: st
+  !! the text
+
   CHARACTER(obj_GetMaxWidthFromFormat(x, fmt)) :: sa(SIZE(x))
-  INTEGER :: w, d
-  LOGICAL :: gedit
+  INTEGER(I4B) :: w, d
+  LOGICAL(LGT) :: gedit
   CHARACTER(LastNonBlank(fmt) + 5) :: fmt1
+
   CALL ReadFormat(fmt, fmt1, w, d, gedit)
-  IF (W .LT. 0) THEN; st = errormsg; RETURN; END IF
+
+  IF (w .LT. 0) THEN
+    st = errormsg
+    RETURN
+  END IF
+
   WRITE (sa, fmt1) x
-  IF (tosset0%TRIMB .EQ. 'YES' .OR. W .EQ. 0) sa = ADJUSTL(sa)
+  IF ((tosset0%trimb .EQ. 'YES') .OR. (w .EQ. 0)) sa = ADJUSTL(sa)
   CALL JoinStrings(sa, st)
 END FUNCTION obj_ToString2
 
@@ -377,20 +685,40 @@ END FUNCTION obj_ToString2
 !                                                        obj_GetStringLength
 !----------------------------------------------------------------------------
 
-! Returns the length of the string that `obj_ToString2` makes
-! from `x` and `fmt`.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Returns the length of the text of an integer vector
+!
+! Returns the length of the text that `obj_ToString2` makes from `x` and
+! `fmt`.
+!
+! Returns:
+!   wtot : INTEGER(I4B) - length of the text
+!
+! See also: [[obj_ToString2]]
 
 PURE FUNCTION obj_GetStringLength(x, fmt) RESULT(wtot)
-  INTEGER(byte), INTENT(in) :: x(:)
-  CHARACTER(*), INTENT(in) :: fmt
+  INTEGER(INT8), INTENT(IN) :: x(:)
+  !! entries to write
+  CHARACTER(*), INTENT(IN) :: fmt
+  !! format of the entries, for example `I5`
+  INTEGER(I4B) :: wtot
+  !! length of the text
+
   CHARACTER(obj_GetMaxWidthFromFormat(x, fmt)) :: sa(SIZE(x))
-  INTEGER :: wtot, w, d
-  LOGICAL :: gedit
+  INTEGER(I4B) :: w, d
+  LOGICAL(LGT) :: gedit
   CHARACTER(LastNonBlank(fmt) + 5) :: fmt1
+
   CALL ReadFormat(fmt, fmt1, w, d, gedit)
-  IF (W .LT. 0) THEN; wtot = LEN(errormsg); RETURN; END IF
+
+  IF (w .LT. 0) THEN
+    wtot = LEN(errormsg)
+    RETURN
+  END IF
+
   WRITE (sa, fmt1) x
-  IF (tosset0%TRIMB .EQ. 'YES' .OR. W .EQ. 0) sa = ADJUSTL(sa)
+  IF ((tosset0%trimb .EQ. 'YES') .OR. (w .EQ. 0)) sa = ADJUSTL(sa)
   wtot = SUM(LEN_TRIM(sa)) + (SIZE(x) - 1) * (tosset0%seplen)
 END FUNCTION obj_GetStringLength
 
@@ -398,20 +726,37 @@ END FUNCTION obj_GetStringLength
 !                                                  obj_GetMaxWidthFromFormat
 !----------------------------------------------------------------------------
 
-! Returns the field width of one entry of `x` with the format
-! `fmt`.
-! If `fmt` has no width or width 0, it is the width of the
-! largest or the smallest entry.
+!> author: Kristjan Jonasson
+! date: 2009-02-16
+! summary: Returns the width of one entry with a format
+!
+! Returns the width of the format `fmt`.
+!
+! The entries of `x` give the width if it is 0, as in `I0`. They also give
+! it if `fmt` is illegal. It is then the width of the largest or the
+! smallest entry, whichever is longer.
+!
+! Returns:
+!   w : INTEGER(I4B) - width of the field
+!
+! See also: [[obj_GetStringLength]]
 
 PURE FUNCTION obj_GetMaxWidthFromFormat(x, fmt) RESULT(w)
-  INTEGER(byte), INTENT(in) :: x(:)
-  CHARACTER(*), INTENT(in) :: fmt
-  CHARACTER(RANGE(x) + 2) sx(2)
-  INTEGER w, d
-  LOGICAL gedit
+  INTEGER(INT8), INTENT(IN) :: x(:)
+  !! entries to write
+  CHARACTER(*), INTENT(IN) :: fmt
+  !! format of the entries, for example `I5`
+  INTEGER(I4B) :: w
+  !! width of the field
+
+  CHARACTER(RANGE(x) + 2) :: sx(2)
+  INTEGER(I4B) :: d
+  LOGICAL(LGT) :: gedit
   CHARACTER(LastNonBlank(fmt) + 5) :: fmt1
+
   CALL ReadFormat(fmt, fmt1, w, d, gedit)
-  IF (W .LE. 0) THEN
+
+  IF (w .LE. 0) THEN
     WRITE (sx, '(SS,I0)') MAXVAL(x), MINVAL(x)
     w = MAXVAL(LEN_TRIM(sx))
   END IF
