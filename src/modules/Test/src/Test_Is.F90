@@ -88,6 +88,8 @@ END INTERFACE is
 ! Compares `got` with `expected` and writes one test line.
 ! The test passes if `ABS(got - expected) <= eps`.
 ! Equal values always pass, also if `eps` is zero.
+! Equal infinities pass. An infinite value and any other value fail, and
+! so does NaN.
 ! If it fails, it also writes the test name, `got` and `expected`
 ! as diagnostic lines.
 !
@@ -98,6 +100,8 @@ END INTERFACE is
 !
 ! - [test 1](|base|Test/examples/isabs_test_1.F90)
 ! - [test 2](|base|Test/examples/isabs_test_2.F90)
+! - [test 3](|base|Test/examples/isabs_test_3.F90)
+!   infinities, NaN and very large values
 !
 ! See also: [[isrel]], [[isnear]], [[is]]
 
@@ -123,6 +127,8 @@ END INTERFACE isabs
 ! The test passes if
 ! `ABS(got - expected) <= eps * (ABS(got) + ABS(expected))`.
 ! Equal values always pass, also if both are zero.
+! Equal infinities pass. An infinite value and any other value fail, and
+! so does NaN.
 ! If it fails, it also writes the test name, `got` and `expected`
 ! as diagnostic lines.
 !
@@ -130,6 +136,8 @@ END INTERFACE isabs
 !
 ! - [test 1](|base|Test/examples/isrel_test_1.F90)
 ! - [test 2](|base|Test/examples/isrel_test_2.F90)
+! - [test 3](|base|Test/examples/isrel_test_3.F90)
+!   infinities, NaN and very large values
 !
 ! See also: [[isabs]], [[isnear]]
 
@@ -155,6 +163,8 @@ END INTERFACE isrel
 ! The test passes if `ABS(got - expected) <= eps * ABS(expected)`.
 ! For a nonzero `expected` this is `ABS(got / expected - 1) <= eps`.
 ! If `expected` is zero, the test passes only if `got` is zero.
+! Equal infinities pass. An infinite value and any other value fail, and
+! so does NaN.
 ! If it fails, it also writes the test name, `got` and `expected`
 ! as diagnostic lines.
 !
@@ -162,6 +172,8 @@ END INTERFACE isrel
 !
 ! - [test 1](|base|Test/examples/isnear_test_1.F90)
 ! - [test 2](|base|Test/examples/isnear_test_2.F90)
+! - [test 3](|base|Test/examples/isnear_test_3.F90)
+!   infinities, NaN and very large values
 !
 ! See also: [[isabs]], [[isrel]]
 

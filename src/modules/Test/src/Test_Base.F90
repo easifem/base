@@ -177,6 +177,8 @@ END SUBROUTINE note
 ! Examples
 !
 ! - [test 1](|base|Test/examples/testline_test_1.F90)
+! - [test 2](|base|Test/examples/testline_test_2.F90)
+!   no blanks at the end of the line
 !
 ! See also: [[ok]], [[PASS]], [[fail]]
 
@@ -231,7 +233,8 @@ SUBROUTINE testline(ok, msg, idmsg, gotmsg, expectedmsg)
     todomsg = ""
   END IF
 
-  WRITE (test_unit, *) ""
+  ! Ends the line
+  WRITE (test_unit, '()')
 
   IF (.NOT. ok) THEN
     ! diago writes "# ", so 3 blanks give an indentation of 4

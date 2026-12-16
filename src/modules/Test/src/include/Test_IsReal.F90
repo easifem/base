@@ -16,7 +16,7 @@ SUBROUTINE ISABS_NAME(got, expected, eps, msg)
   !! test name; default is no name
 
   CHARACTER(120) :: gotText, expectedText
-  REAL(IS_KIND) :: tolerance
+  REAL(IS_KIND) :: tolerance, diff
   LOGICAL(LGT) :: good
 
   tolerance = EPSILON(got)
@@ -24,8 +24,13 @@ SUBROUTINE ISABS_NAME(got, expected, eps, msg)
     tolerance = eps
   END IF
 
-  ! .LE. lets equal values pass when the tolerance is zero
-  good = ABS(got - expected) .LE. tolerance
+  ! Equal values come first: the difference of two infinities is NaN
+  good = got .EQ. expected
+  IF (.NOT. good) THEN
+    ! An infinite difference fails, also if the tolerance is infinite
+    diff = ABS(got - expected)
+    good = (diff .LE. tolerance) .AND. (diff .LE. HUGE(diff))
+  END IF
 
   WRITE (gotText, '(G0)') got
   WRITE (expectedText, '(G0)') expected
@@ -49,17 +54,38 @@ SUBROUTINE ISREL_NAME(got, expected, eps, msg)
   CHARACTER(*), OPTIONAL, INTENT(IN) :: msg
   !! test name; default is no name
 
-  REAL(IS_KIND) :: tolerance
+  CHARACTER(120) :: gotText, expectedText
+  REAL(IS_KIND) :: tolerance, diff, scale
+  LOGICAL(LGT) :: good
 
   tolerance = EPSILON(got)
   IF (PRESENT(eps)) THEN
     tolerance = eps
   END IF
 
-  ! The sum comes first, as the order can change the last digit
-  tolerance = (ABS(got) + ABS(expected)) * tolerance
+  ! Equal values come first: the difference of two infinities is NaN
+  good = got .EQ. expected
+  IF (.NOT. good) THEN
+    ! Half of both values gives the same result, but the sum does not
+    ! overflow. Small values stay as they are: half of a very small value
+    ! is not exact.
+    scale = REAL(1.0, IS_KIND)
+    IF (MAX(ABS(got), ABS(expected)) .GT. REAL(1.0, IS_KIND)) THEN
+      scale = REAL(0.5, IS_KIND)
+    END IF
 
-  CALL isabs(got=got, expected=expected, eps=tolerance, msg=msg)
+    tolerance = (ABS(scale * got) + ABS(scale * expected)) * tolerance
+
+    ! An infinite difference fails, also if the tolerance is infinite
+    diff = ABS(scale * got - scale * expected)
+    good = (diff .LE. tolerance) .AND. (diff .LE. HUGE(diff))
+  END IF
+
+  WRITE (gotText, '(G0)') got
+  WRITE (expectedText, '(G0)') expected
+
+  CALL WriteComparison(good=good, got=TRIM(gotText), &
+                       expected=TRIM(expectedText), msg=msg)
 END SUBROUTINE ISREL_NAME
 
 !----------------------------------------------------------------------------
@@ -78,7 +104,7 @@ SUBROUTINE ISNEAR_NAME(got, expected, eps, msg)
   !! test name; default is no name
 
   CHARACTER(120) :: gotText, expectedText
-  REAL(IS_KIND) :: tolerance
+  REAL(IS_KIND) :: tolerance, diff, scale
   LOGICAL(LGT) :: good
 
   tolerance = EPSILON(got)
@@ -86,9 +112,25 @@ SUBROUTINE ISNEAR_NAME(got, expected, eps, msg)
     tolerance = eps
   END IF
 
-  ! Same as ABS(got / expected - 1) .LE. tolerance, but it does not divide
-  ! by zero if expected is zero
-  good = ABS(got - expected) .LE. (tolerance * ABS(expected))
+  ! Equal values come first: the difference of two infinities is NaN
+  good = got .EQ. expected
+  IF (.NOT. good) THEN
+    ! Half of both values gives the same result, but the difference does
+    ! not overflow. Small values stay as they are: half of a very small
+    ! value is not exact.
+    scale = REAL(1.0, IS_KIND)
+    IF (MAX(ABS(got), ABS(expected)) .GT. REAL(1.0, IS_KIND)) THEN
+      scale = REAL(0.5, IS_KIND)
+    END IF
+
+    ! Same as ABS(got / expected - 1) .LE. tolerance, but it does not
+    ! divide by zero if expected is zero
+    tolerance = tolerance * ABS(scale * expected)
+
+    ! An infinite difference fails, also if the tolerance is infinite
+    diff = ABS(scale * got - scale * expected)
+    good = (diff .LE. tolerance) .AND. (diff .LE. HUGE(diff))
+  END IF
 
   WRITE (gotText, '(G0)') got
   WRITE (expectedText, '(G0)') expected
