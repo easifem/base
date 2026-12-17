@@ -602,14 +602,20 @@ END INTERFACE
 ! The facets are back, front, left, right, bottom and top, in this order.
 ! The vertex numbers run from 1 to 8.
 !
-! For hierarchical and orthogonal bases, the vertex order of some facets
-! differs from the order for other bases.
-! The check of `baseInterpol` ignores case.
+! Every basis family uses the mesh order of
+! [[GetFaceConnectivity_Hexahedron]]: (1,4,3,2), (5,6,7,8), (1,5,8,4),
+! (2,3,7,6), (1,2,6,5), (3,4,8,7). Each facet starts at its smallest
+! vertex and its normal points outward. So the facet orientation stored
+! by the mesh applies to the hierarchical facet modes without remapping.
 !
 ! @note
-! `baseContinuity` is not used.
-! The result depends on `baseInterpol` only.
+! `baseInterpol` and `baseContinuity` are not used. They are kept for
+! compatibility.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-17: hierarchical and orthogonal bases use the mesh order
+!     too (#1177)
 !
 ! Returns:
 !   ans : INTEGER(I4B) - vertex numbers, size 4 by 6
@@ -4061,15 +4067,30 @@ END INTERFACE CellBasisGradient_Hexahedron
 ! The columns of `ans` hold these functions, in this order.
 !
 ! 1. The 8 vertex functions.
-! 2. The edge functions, for edges parallel to x, then y, then z.
-! 3. The facet functions, for facets in the xy, xz and yz planes.
+! 2. The edge functions, edge by edge in the order of
+!    [[EdgeConnectivity_Hexahedron]]. Each edge runs from its first to
+!    its second vertex.
+! 3. The facet functions, facet by facet in the order of
+!    [[FacetConnectivity_Hexahedron]]. On a facet with vertices
+!    (v1, v2, v3, v4) the functions are L_k1(s) L_k2(t), where s runs
+!    from v1 to v2 and t from v1 to v4; k2 runs fastest.
 ! 4. The cell functions.
+!
+! With `edgeOrient` and `faceOrient` from the mesh, neighbouring elements
+! give the same functions on a shared edge or facet.
 !
 ! Row `i` of `ans` belongs to the point `xij(:, i)`.
 !
 ! An order of 1 gives no function for that edge or facet. The pair
 ! `(pxy1, pxy2)` holds the orders along x and y on the two xy facets.
 ! The pairs `(pxz1, pxz2)` and `(pyz1, pyz2)` follow the same rule.
+! `px1..px4` are the orders of the edges along x at (y, z) = (-1,-1),
+! (1,-1), (-1,1), (1,1); `py1..py4` and `pz1..pz4` follow the same
+! pattern.
+!
+! Changes:
+!   - 2026-12-17: edges and facets follow the mesh order; optional
+!     `edgeOrient` and `faceOrient` (#1177)
 !
 ! Formula:
 !   $$ ncol = 8 + (p_{b1}-1)(p_{b2}-1)(p_{b3}-1) $$
@@ -4081,6 +4102,8 @@ END INTERFACE CellBasisGradient_Hexahedron
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/HeirarchicalBasis_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/HeirarchicalBasis_Hexahedron_test_2.F90)
+!   shared edge and facet agree for all 48 numberings
 !
 ! See also: [[HeirarchicalBasis_Hexahedron1_]],
 ! [[HeirarchicalBasis_Hexahedron2]]
@@ -4088,7 +4111,8 @@ END INTERFACE CellBasisGradient_Hexahedron
 INTERFACE HeirarchicalBasis_Hexahedron
   MODULE PURE FUNCTION HeirarchicalBasis_Hexahedron1(pb1, pb2, pb3, pxy1, &
        pxy2, pxz1, pxz2, pyz1, pyz2, px1, px2, px3, px4, py1, py2, py3, py4, &
-                                          pz1, pz2, pz3, pz4, xij) RESULT(ans)
+                                          pz1, pz2, pz3, pz4, xij, &
+    edgeOrient, faceOrient) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pb1, pb2, pb3
     !! order of interpolation inside the cell in the x, y and z directions
     INTEGER(I4B), INTENT(IN) :: pxy1, pxy2
@@ -4117,6 +4141,14 @@ INTERFACE HeirarchicalBasis_Hexahedron
       & + (pz1 + pz2 + pz3 + pz4 - 4_I4B) &
       & )
     !! basis values, row `i` belongs to the point `xij(:, i)`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the twelve edges, 1 or -1, as stored by the mesh,
+    !! in the order of [[EdgeConnectivity_Hexahedron]]. Mode k of an
+    !! edge is multiplied by `edgeOrient(e)**k`. Default is 1.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the six facets, `faceOrient(1:3, j)` for facet `j`
+    !! in the order of [[FacetConnectivity_Hexahedron]], as set by
+    !! [[FaceShapeMetaData_Quadrangle]]. Default is `[1, 1, 1]`.
   END FUNCTION HeirarchicalBasis_Hexahedron1
 END INTERFACE HeirarchicalBasis_Hexahedron
 
@@ -4153,7 +4185,8 @@ END INTERFACE HeirarchicalBasis_Hexahedron
 INTERFACE HeirarchicalBasis_Hexahedron_
   MODULE PURE SUBROUTINE HeirarchicalBasis_Hexahedron1_(pb1, pb2, pb3, pxy1, &
        pxy2, pxz1, pxz2, pyz1, pyz2, px1, px2, px3, px4, py1, py2, py3, py4, &
-                                     pz1, pz2, pz3, pz4, xij, ans, nrow, ncol)
+                                     pz1, pz2, pz3, pz4, xij, ans, nrow, ncol, &
+    edgeOrient, faceOrient)
     INTEGER(I4B), INTENT(IN) :: pb1, pb2, pb3
     !! order of interpolation inside the cell in the x, y and z directions
     INTEGER(I4B), INTENT(IN) :: pxy1, pxy2
@@ -4174,6 +4207,14 @@ INTERFACE HeirarchicalBasis_Hexahedron_
     !! basis values, at least (SIZE(xij, 2), ncol)
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! number of rows and columns written in `ans`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the twelve edges, 1 or -1, as stored by the mesh,
+    !! in the order of [[EdgeConnectivity_Hexahedron]]. Mode k of an
+    !! edge is multiplied by `edgeOrient(e)**k`. Default is 1.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the six facets, `faceOrient(1:3, j)` for facet `j`
+    !! in the order of [[FacetConnectivity_Hexahedron]], as set by
+    !! [[FaceShapeMetaData_Quadrangle]]. Default is `[1, 1, 1]`.
   END SUBROUTINE HeirarchicalBasis_Hexahedron1_
 END INTERFACE HeirarchicalBasis_Hexahedron_
 
@@ -4193,9 +4234,17 @@ END INTERFACE HeirarchicalBasis_Hexahedron_
 ! The columns of `ans` hold these functions, in this order.
 !
 ! 1. The 8 vertex functions.
-! 2. The edge functions, for edges parallel to x, then y, then z.
-! 3. The facet functions, for facets in the xy, xz and yz planes.
+! 2. The edge functions, edge by edge in the order of
+!    [[EdgeConnectivity_Hexahedron]]. Each edge runs from its first to
+!    its second vertex.
+! 3. The facet functions, facet by facet in the order of
+!    [[FacetConnectivity_Hexahedron]]. On a facet with vertices
+!    (v1, v2, v3, v4) the functions are L_k1(s) L_k2(t), where s runs
+!    from v1 to v2 and t from v1 to v4; k2 runs fastest.
 ! 4. The cell functions.
+!
+! With `edgeOrient` and `faceOrient` from the mesh, neighbouring elements
+! give the same functions on a shared edge or facet.
 !
 ! Row `i` of `ans` belongs to the point `xij(:, i)`.
 !
@@ -5320,9 +5369,17 @@ END INTERFACE OrthogonalBasisGradient_Hexahedron_
 ! The second dimension of `ans` holds these functions, in this order.
 !
 ! 1. The 8 vertex functions.
-! 2. The edge functions, for edges parallel to x, then y, then z.
-! 3. The facet functions, for facets in the xy, xz and yz planes.
+! 2. The edge functions, edge by edge in the order of
+!    [[EdgeConnectivity_Hexahedron]]. Each edge runs from its first to
+!    its second vertex.
+! 3. The facet functions, facet by facet in the order of
+!    [[FacetConnectivity_Hexahedron]]. On a facet with vertices
+!    (v1, v2, v3, v4) the functions are L_k1(s) L_k2(t), where s runs
+!    from v1 to v2 and t from v1 to v4; k2 runs fastest.
 ! 4. The cell functions.
+!
+! With `edgeOrient` and `faceOrient` from the mesh, neighbouring elements
+! give the same functions on a shared edge or facet.
 !
 ! Index `i` of the first dimension belongs to the point `xij(:, i)`. The
 ! third dimension holds the derivatives along x, y and z.
@@ -5330,6 +5387,13 @@ END INTERFACE OrthogonalBasisGradient_Hexahedron_
 ! An order of 1 gives no function for that edge or facet. The pair
 ! `(pxy1, pxy2)` holds the orders along x and y on the two xy facets.
 ! The pairs `(pxz1, pxz2)` and `(pyz1, pyz2)` follow the same rule.
+! `px1..px4` are the orders of the edges along x at (y, z) = (-1,-1),
+! (1,-1), (-1,1), (1,1); `py1..py4` and `pz1..pz4` follow the same
+! pattern.
+!
+! Changes:
+!   - 2026-12-17: edges and facets follow the mesh order; optional
+!     `edgeOrient` and `faceOrient` (#1177)
 !
 ! The shape of `ans` is (number of points, n, 3). The formula gives n.
 !
@@ -5343,6 +5407,8 @@ END INTERFACE OrthogonalBasisGradient_Hexahedron_
 ! Examples
 !
 ! - [test 1](|base|Hexahedron/examples/HeirarchicalBasisGradient_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/HeirarchicalBasisGradient_Hexahedron_test_2.F90)
+!   with edge and facet orientation
 !
 ! See also: [[HeirarchicalBasisGradient_Hexahedron1_]],
 ! [[HeirarchicalBasisGradient_Hexahedron2]]
@@ -5356,7 +5422,8 @@ INTERFACE HeirarchicalBasisGradient_Hexahedron
     & px1, px2, px3, px4, &
     & py1, py2, py3, py4, &
     & pz1, pz2, pz3, pz4, &
-    & xij) RESULT(ans)
+    & xij, &
+    edgeOrient, faceOrient) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pb1, pb2, pb3
     !! order of interpolation inside the cell in the x, y and z directions
     INTEGER(I4B), INTENT(IN) :: pxy1, pxy2
@@ -5386,6 +5453,14 @@ INTERFACE HeirarchicalBasisGradient_Hexahedron
       & 3_I4B)
     !! gradient values, index `i` of the first dimension belongs to the
     !! point `xij(:, i)`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the twelve edges, 1 or -1, as stored by the mesh,
+    !! in the order of [[EdgeConnectivity_Hexahedron]]. Mode k of an
+    !! edge is multiplied by `edgeOrient(e)**k`. Default is 1.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the six facets, `faceOrient(1:3, j)` for facet `j`
+    !! in the order of [[FacetConnectivity_Hexahedron]], as set by
+    !! [[FaceShapeMetaData_Quadrangle]]. Default is `[1, 1, 1]`.
   END FUNCTION HeirarchicalBasisGradient_Hexahedron1
 END INTERFACE HeirarchicalBasisGradient_Hexahedron
 
@@ -5427,7 +5502,8 @@ END INTERFACE HeirarchicalBasisGradient_Hexahedron
 INTERFACE HeirarchicalBasisGradient_Hexahedron_
   MODULE SUBROUTINE HeirarchicalBasisGradient_Hexahedron1_(pb1, pb2, pb3, &
       pxy1, pxy2, pxz1, pxz2, pyz1, pyz2, px1, px2, px3, px4, py1, py2, py3, &
-                          py4, pz1, pz2, pz3, pz4, xij, ans, dim1, dim2, dim3)
+                          py4, pz1, pz2, pz3, pz4, xij, ans, dim1, dim2, dim3, &
+    edgeOrient, faceOrient)
     INTEGER(I4B), INTENT(IN) :: pb1, pb2, pb3
     !! order of interpolation inside the cell in the x, y and z directions
     INTEGER(I4B), INTENT(IN) :: pxy1, pxy2
@@ -5448,6 +5524,14 @@ INTERFACE HeirarchicalBasisGradient_Hexahedron_
     !! gradient values, at least (`dim1`, `dim2`, `dim3`)
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
     !! number of entries written in each dimension of `ans`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the twelve edges, 1 or -1, as stored by the mesh,
+    !! in the order of [[EdgeConnectivity_Hexahedron]]. Mode k of an
+    !! edge is multiplied by `edgeOrient(e)**k`. Default is 1.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the six facets, `faceOrient(1:3, j)` for facet `j`
+    !! in the order of [[FacetConnectivity_Hexahedron]], as set by
+    !! [[FaceShapeMetaData_Quadrangle]]. Default is `[1, 1, 1]`.
   END SUBROUTINE HeirarchicalBasisGradient_Hexahedron1_
 END INTERFACE HeirarchicalBasisGradient_Hexahedron_
 
@@ -5467,9 +5551,17 @@ END INTERFACE HeirarchicalBasisGradient_Hexahedron_
 ! The second dimension of `ans` holds these functions, in this order.
 !
 ! 1. The 8 vertex functions.
-! 2. The edge functions, for edges parallel to x, then y, then z.
-! 3. The facet functions, for facets in the xy, xz and yz planes.
+! 2. The edge functions, edge by edge in the order of
+!    [[EdgeConnectivity_Hexahedron]]. Each edge runs from its first to
+!    its second vertex.
+! 3. The facet functions, facet by facet in the order of
+!    [[FacetConnectivity_Hexahedron]]. On a facet with vertices
+!    (v1, v2, v3, v4) the functions are L_k1(s) L_k2(t), where s runs
+!    from v1 to v2 and t from v1 to v4; k2 runs fastest.
 ! 4. The cell functions.
+!
+! With `edgeOrient` and `faceOrient` from the mesh, neighbouring elements
+! give the same functions on a shared edge or facet.
 !
 ! Index `i` of the first dimension belongs to the point `xij(:, i)`. The
 ! third dimension holds the derivatives along x, y and z.

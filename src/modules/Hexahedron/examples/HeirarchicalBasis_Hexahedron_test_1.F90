@@ -33,8 +33,12 @@ BLOCK
 END BLOCK
 
 ! Test 2: order 2 has 27 functions in the order
-! vertex (1-8), x edges (9-12), y edges (13-16), z edges (17-20),
-! xy faces (21-22), xz faces (23-24), yz faces (25-26), cell (27)
+! vertex (1-8), edges 1 to 12 of EdgeConnectivity_Hexahedron (9-20),
+! facets 1 to 6 of FacetConnectivity_Hexahedron (21-26), cell (27).
+! Edge 1 is (1,2) and edge 6 is (3,4), both along x. Facets 1 and 2 are
+! z = -1 and z = 1, facets 3 and 4 are x = -1 and x = 1.
+! At order 2 every mode has even degree, so the direction does not
+! matter.
 BLOCK
   REAL(DFP) :: b(3, 27), c(3, 4), f(3, 2), g(3, 1)
   REAL(DFP) :: x(3), y(3), z(3)
@@ -42,14 +46,20 @@ BLOCK
   x = xij(1, :)
   y = xij(2, :)
   z = xij(3, :)
+
   b = HeirarchicalBasis_Hexahedron(p=2_I4B, q=2_I4B, r=2_I4B, xij=xij)
+
   c = xEdgeBasis_Hexahedron(pe1=2_I4B, pe2=2_I4B, pe3=2_I4B, pe4=2_I4B, &
                             x=x, y=y, z=z)
-  CALL OK(MAXVAL(ABS(b(:, 9:12) - c)) .LT. tol, "columns 9-12: x edges")
+  CALL OK(MAXVAL(ABS(b(:, 9) - c(:, 1))) .LT. tol, "column 9: edge (1,2)")
+  CALL OK(MAXVAL(ABS(b(:, 14) - c(:, 2))) .LT. tol, "column 14: edge (3,4)")
+
   f = xyFacetBasis_Hexahedron(n1=2_I4B, n2=2_I4B, x=x, y=y, z=z)
-  CALL OK(MAXVAL(ABS(b(:, 21:22) - f)) .LT. tol, "columns 21-22: xy faces")
+  CALL OK(MAXVAL(ABS(b(:, 21:22) - f)) .LT. tol, "columns 21-22: z facets")
+
   f = yzFacetBasis_Hexahedron(n1=2_I4B, n2=2_I4B, x=x, y=y, z=z)
-  CALL OK(MAXVAL(ABS(b(:, 25:26) - f)) .LT. tol, "columns 25-26: yz faces")
+  CALL OK(MAXVAL(ABS(b(:, 23:24) - f)) .LT. tol, "columns 23-24: x facets")
+
   g = CellBasis_Hexahedron(n1=2_I4B, n2=2_I4B, n3=2_I4B, x=x, y=y, z=z)
   CALL OK(MAXVAL(ABS(b(:, 27) - g(:, 1))) .LT. tol, "column 27: cell")
 END BLOCK

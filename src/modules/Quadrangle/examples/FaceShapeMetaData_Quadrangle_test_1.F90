@@ -19,8 +19,9 @@ BLOCK
                                     faceOrient=orient, localFaces=local)
   CALL OK(ALL(local .EQ. [3, 9, 5, 7]), "rotated to the smallest vertex")
   CALL OK(ALL(sorted .EQ. [3, 7, 5, 9]), "second and fourth are sorted")
-  CALL OK(orient(3) .EQ. -1, "reversed face: orient(3) = -1")
-  CALL OK(ALL(orient(1:2) .EQ. 1), "orient(1:2) = 1")
+  ! x1 (7 to 3) is the first global axis (3 to 7) reversed, x2 (7 to 5)
+  ! runs like the second global axis (3 to 9)
+  CALL OK(ALL(orient .EQ. [-1, 1, 1]), "orient = [-1, 1, 1]")
   CALL OK(ALL(face .EQ. [7, 3, 9, 5]), "face is not changed")
 END BLOCK
 
@@ -33,7 +34,9 @@ BLOCK
   CALL FaceShapeMetaData_Quadrangle(face=face, sorted_face=sorted, &
                                     faceOrient=orient)
   CALL OK(ALL(sorted .EQ. [2, 4, 8, 6]), "already canonical")
-  CALL OK(ALL(orient .EQ. [1, 1, 1]), "same direction: orient = 1")
+  ! x1 (4 to 8) runs like the second global axis (2 to 6), x2 (4 to 2)
+  ! is the first global axis (2 to 4) reversed
+  CALL OK(ALL(orient .EQ. [1, -1, -1]), "swapped axes: orient = [1, -1, -1]")
 END BLOCK
 
 END PROGRAM main

@@ -20,15 +20,15 @@ BLOCK
   CALL OK(ALL(con .EQ. expected), "Lagrange H1: 6 faces")
 END BLOCK
 
-! Test 2: hierarchical faces use another vertex order
+! Test 2: hierarchical faces use the same mesh order
 BLOCK
   INTEGER(I4B) :: con(4, 6), expected(4, 6)
 
-  expected = RESHAPE([1, 2, 3, 4, 5, 6, 7, 8, 1, 4, 8, 5, &
-                      2, 3, 7, 6, 1, 2, 6, 5, 4, 3, 7, 8], [4, 6])
+  expected = RESHAPE([1, 4, 3, 2, 5, 6, 7, 8, 1, 5, 8, 4, &
+                      2, 3, 7, 6, 1, 2, 6, 5, 3, 4, 8, 7], [4, 6])
   con = FacetConnectivity_Hexahedron(baseInterpol="HIERARCHY", &
                                      baseContinuity="H1")
-  CALL OK(ALL(con .EQ. expected), "hierarchy H1: 6 faces")
+  CALL OK(ALL(con .EQ. expected), "hierarchy H1: same as the mesh order")
 END BLOCK
 
 ! Test 3: the input names are not case sensitive

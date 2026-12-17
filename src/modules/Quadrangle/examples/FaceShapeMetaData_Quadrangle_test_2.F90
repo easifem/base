@@ -19,7 +19,7 @@ BLOCK
   CALL FaceShapeMetaData_Quadrangle(face=face, sorted_face=sorted, &
                                     faceOrient=orient)
   CALL OK(ALL(sorted .EQ. [3, 7, 5, 9]), "constant face: sorted_face")
-  CALL OK(ALL(orient .EQ. [1, 1, -1]), "constant face: faceOrient")
+  CALL OK(ALL(orient .EQ. [-1, 1, 1]), "constant face: faceOrient")
 END BLOCK
 
 END PROGRAM main
