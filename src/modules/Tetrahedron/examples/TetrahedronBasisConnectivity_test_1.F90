@@ -17,5 +17,5 @@ modal = FacetConnectivity_Tetrahedron("Hierarchy","H1")
 CALL OK(ALL(edges(:,1) == [1_I4B,2_I4B]) .AND. &
   ALL(edges(:,6) == [3_I4B,4_I4B]), "Six pairwise vertex edges")
 CALL OK(ALL(nodal(:,1) == [1_I4B,3_I4B,2_I4B]), "Nodal facet orientation")
-CALL OK(ALL(modal(:,1) == [1_I4B,2_I4B,3_I4B]), "Modal facet orientation")
+CALL OK(ALL(modal == nodal), "Modal facets follow the nodal order")
 END PROGRAM main

@@ -20,26 +20,27 @@
 ! summary:  This submodule contains methods for [[ReferenceTetrahedron_]]
 
 SUBMODULE(ReferenceTetrahedron_Method) Methods
-USE ReferenceElement_Method
 USE ApproxUtility
-USE InvUtility
-USE InputUtility
-USE StringUtility
 USE ArangeUtility
 USE Display_Method
-USE ReallocateUtility
+USE InputUtility
+USE InvUtility
 USE MiscUtility, ONLY: Int2STR
 USE ProductUtility, ONLY: VectorProduct
+USE ReallocateUtility
+USE ReferenceElement_Method
+USE StringUtility
 
 USE ReferenceLine_Method, ONLY: ElementType_Line
 
 USE TriangleInterpolationUtility, ONLY: InterpolationPoint_Triangle
 
-USE ReferenceTriangle_Method, ONLY: ElementOrder_Triangle,  &
-  & TotalEntities_Triangle, FacetTopology_Triangle
+USE ReferenceTriangle_Method, ONLY: ElementOrder_Triangle, &
+                                    FacetTopology_Triangle, &
+                                    TotalEntities_Triangle
 
-USE TetrahedronInterpolationUtility, ONLY: LagrangeDOF_Tetrahedron,  &
-  & InterpolationPoint_Tetrahedron
+USE TetrahedronInterpolationUtility, ONLY: InterpolationPoint_Tetrahedron, &
+                                           LagrangeDOF_Tetrahedron
 
 IMPLICIT NONE
 CONTAINS
@@ -82,7 +83,7 @@ INTEGER(I4B) :: ii, faceElemType(4), tFaceNodes(4)
 INTEGER(I4B), ALLOCATABLE :: con(:, :)
 
 CALL GetFaceElemType_Tetrahedron(faceElemType=faceElemType,  &
-  & elemType=elemType, tFaceNodes=tFaceNodes)
+  & elemType = elemType, tFaceNodes = tFaceNodes)
 
 CALL Reallocate(con, tFaceNodes(1), 4)
 
@@ -186,9 +187,9 @@ ii = 1
 ans(ii)%nsd = refelem%nsd
 ans(ii)%interpolationPointType = refelem%interpolationPointType
 ans(ii)%xij = InterpolationPoint_Triangle( &
-  & order=refelem%order, &
-  & ipType=refelem%interpolationPointType, &
-  & layout="VEFC")
+  & order = refelem%order, &
+  & ipType = refelem%interpolationPointType, &
+  & layout = "VEFC")
 
 DO ii = 2, 4
   ans(ii)%nsd = ans(1)%nsd
@@ -212,18 +213,18 @@ DO ii = 1, 4
   ! points
   DO jj = 1, ans(ii)%entityCounts(1)
     ans(ii)%topology(jj) = ReferenceTopology(nptrs=topo%nptrs(jj:jj), &
-      & name=Point)
+      & name = Point)
   END DO
 
   ! lines
   jj = ans(ii)%entityCounts(1)
   CALL FacetTopology_Triangle(elemType=topo%name,  &
-    & nptrs=topo%nptrs, ans=ans(ii)%topology(jj + 1:))
+    & nptrs = topo%nptrs, ans = ans(ii)%topology(jj + 1:))
 
   ! surface
   tsize = jj + ans(ii)%entityCounts(2)
   ans(ii)%topology(tsize + 1) = ReferenceTopology(nptrs=topo%nptrs, &
-    & name=topo%name)
+    & name = topo%name)
 
 END DO
 
@@ -241,7 +242,7 @@ INTEGER(I4B), ALLOCATABLE :: edgeCon(:, :), faceCon(:, :)
 INTEGER(I4B) :: faceElemType(4), tFaceNodes(4)
 
 CALL GetFaceElemType_Tetrahedron(faceElemType=faceElemType,  &
-  & tFaceNodes=tFaceNodes, elemType=elemType)
+  & tFaceNodes = tFaceNodes, elemType = elemType)
 
 entityCounts = TotalEntities_Tetrahedron(elemType)
 order = ElementOrder_Tetrahedron(elemType)
@@ -260,9 +261,9 @@ DO ii = 1, entityCounts(3)
   ans(ii)%interpolationPointType = Equidistance
 
   ans(ii)%xij = InterpolationPoint_Triangle(  &
-    & order=ans(ii)%order, &
-    & ipType=ans(ii)%interpolationPointType, &
-    & layout="VEFC")
+    & order = ans(ii)%order, &
+    & ipType = ans(ii)%interpolationPointType, &
+    & layout = "VEFC")
 
   ans(ii)%nsd = nsd
   ans(ii)%entityCounts = TotalEntities_Triangle(ans(ii)%name)
@@ -274,18 +275,18 @@ DO ii = 1, entityCounts(3)
   ! points
   DO jj = 1, ans(ii)%entityCounts(1)
     ans(ii)%topology(jj) = Referencetopology(nptrs=faceCon(jj:jj, ii),  &
-      & name=Point)
+      & name = Point)
   END DO
 
   ! lines
   jj = ans(ii)%entityCounts(1)
   CALL FacetTopology_Triangle(elemType=ans(ii)%name,  &
-    & nptrs=faceCon(:, ii), ans=ans(ii)%topology(jj + 1:))
+    & nptrs = faceCon(:, ii), ans = ans(ii)%topology(jj + 1:))
 
   ! surface
   tsize = jj + ans(ii)%entityCounts(2)
   ans(ii)%topology(tsize + 1) = ReferenceTopology(nptrs=faceCon(:, ii), &
-    & name=ans(ii)%name)
+    & name = ans(ii)%name)
 
 END DO
 
@@ -310,9 +311,9 @@ biunit_xij = RefCoord_Tetrahedron("BIUNIT")
 IF (PRESENT(xij)) THEN
   obj%xij = xij(1:3, 1:4)
 
-  IF (ALL(obj%xij(1:3, 1:4) .approxeq.unit_xij)) THEN
+  IF (ALL(obj%xij(1:3, 1:4) .approxeq. unit_xij)) THEN
     obj%domainName = "UNIT"
-  ELSE IF (ALL(obj%xij(1:3, 1:4) .approxeq.biunit_xij)) THEN
+  ELSE IF (ALL(obj%xij(1:3, 1:4) .approxeq. biunit_xij)) THEN
     obj%domainName = "BIUNIT"
   ELSE
     obj%domainName = "GENERAL"
@@ -374,7 +375,7 @@ END PROCEDURE Initiate_Ref_Tetrahedron
 
 MODULE PROCEDURE Reference_Tetrahedron
 CALL Initiate_Ref_tetrahedron(obj=obj, nsd=nsd, xij=xij,  &
-  & domainName=domainName)
+  & domainName = domainName)
 END PROCEDURE Reference_Tetrahedron
 
 !----------------------------------------------------------------------------
@@ -384,7 +385,7 @@ END PROCEDURE Reference_Tetrahedron
 MODULE PROCEDURE Reference_Tetrahedron_Pointer
 ALLOCATE (obj)
 CALL Initiate_Ref_tetrahedron(obj=obj, nsd=nsd, xij=xij,  &
-  & domainName=domainName)
+  & domainName = domainName)
 END PROCEDURE Reference_Tetrahedron_Pointer
 
 !----------------------------------------------------------------------------
@@ -400,10 +401,10 @@ INTEGER(I4B), ALLOCATABLE :: edgecon(:, :), facecon(:, :)
 CALL DEALLOCATE (obj)
 
 obj%xij = InterpolationPoint_Tetrahedron( &
-  & xij=refelem%xij(1:3, 1:tNodes), &
-  & order=order, &
-  & ipType=ipType, &
-  & layout="VEFC")
+  & xij = refelem%xij(1:3, 1:tNodes), &
+  & order = order, &
+  & ipType = ipType, &
+  & layout = "VEFC")
 
 obj%domainName = refelem%domainName
 obj%nsd = refelem%nsd
@@ -431,11 +432,11 @@ edgetype = ElementType_Line("Line"//Int2STR(order + 1))
 jj = obj%entityCounts(1)
 DO ii = 1, obj%entityCounts(2)
   obj%topology(jj + ii) = ReferenceTopology(nptrs=edgecon(:, ii),  &
-    & name=edgetype)
+    & name = edgetype)
 END DO
 
 CALL GetFaceElemType_Tetrahedron(faceElemType=faceElemType,  &
-  & tFaceNodes=tFaceNodes, elemType=obj%name)
+  & tFaceNodes = tFaceNodes, elemType = obj%name)
 CALL Reallocate(facecon, tFaceNodes(1), obj%entityCounts(3))
 CALL GetFaceConnectivity_Tetrahedron(con=facecon, order=order)
 
@@ -443,8 +444,8 @@ CALL GetFaceConnectivity_Tetrahedron(con=facecon, order=order)
 jj = jj + obj%entityCounts(2)
 DO ii = 1, obj%entityCounts(3)
   obj%topology(jj + ii) = ReferenceTopology( &
-    & nptrs=facecon(1:tFaceNodes(ii), ii),  &
-    & name=faceElemType(ii))
+    & nptrs = facecon(1:tFaceNodes(ii), ii),  &
+    & name = faceElemType(ii))
 END DO
 
 ! cell
@@ -626,13 +627,11 @@ INTEGER(I4B), PARAMETER :: faceVert(3, 4) = RESHAPE( &
                            [1, 3, 2, 1, 2, 4, 1, 4, 3, 2, 3, 4], [3, 4])
 !! vertices of each face
 INTEGER(I4B), PARAMETER :: edgeId(4, 4) = RESHAPE( &
-           [0, 1, 2, 3, 1, 0, 4, 5, 2, 4, 0, 6, 3, 5, 6, 0], [4, 4])
+                           [0, 1, 2, 3, 1, 0, 4, 5, 2, 4, 0, 6, 3, 5, 6, &
+                           0], [4, 4])
 !! edge number from its two vertices
-INTEGER(I4B), PARAMETER :: inPerm(3, 4) = RESHAPE( &
-                           [1, 3, 2, 1, 2, 3, 1, 3, 2, 2, 3, 1], [3, 4])
-!! IJK2VEFC_Tetrahedron numbers the interior nodes of the faces as
-!! triangles with vertices (1,2,3), (1,2,4), (1,3,4) and (4,2,3).
-!! inPerm gives the position of the vertices of faceVert in them
+!! IJK2VEFC_Tetrahedron numbers the interior nodes of each face as a
+!! triangle with the vertices of faceVert, so they are taken in order
 
 INTEGER(I4B) :: order0, ii, jj, kk, iface, cnt, istart, p, v1, v2, tedge
 LOGICAL(LGT) :: isforward
@@ -662,22 +661,13 @@ DO iface = 1, 4
   istart = 4 + 6 * tedge + (iface - 1) * (tedge * (tedge - 1) / 2)
   p = order0 - 3
   DO WHILE (p .GT. 0)
-    con(cnt + 1:cnt + 3, iface) = istart + inPerm(1:3, iface)
-    cnt = cnt + 3
-    istart = istart + 3
-
-    DO jj = 1, 3
-      v1 = inPerm(jj, iface)
-      v2 = inPerm(MOD(jj, 3) + 1, iface)
-      isforward = v2 .EQ. MOD(v1, 3) + 1
-      kk = istart + (MERGE(v1, v2, isforward) - 1) * (p - 1)
-      DO ii = 1, p - 1
-        con(cnt + ii, iface) = kk + MERGE(ii, p - ii, isforward)
-      END DO
-      cnt = cnt + p - 1
+    ! three corners, then the nodes on the edges of the ring
+    kk = 3 + 3 * (p - 1)
+    DO ii = 1, kk
+      con(cnt + ii, iface) = istart + ii
     END DO
-
-    istart = istart + 3 * (p - 1)
+    cnt = cnt + kk
+    istart = istart + kk
     p = p - 3
   END DO
 
