@@ -2464,6 +2464,8 @@ END INTERFACE HeirarchicalBasis_Triangle_
 !
 ! - [test 2](|base|Triangle/examples/HeirarchicalBasis_Triangle__test_2.F90)
 !   with positive and reversed edge orientation
+! - [test 3](|base|Triangle/examples/HeirarchicalBasis_Triangle__test_3.F90)
+!   cell modes agree for all six listings of a triangle
 !
 ! See also: [[HeirarchicalBasis_Triangle1_]],
 ! [[HeirarchicalBasis_Triangle2_]]
