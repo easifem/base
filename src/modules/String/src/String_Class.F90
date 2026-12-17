@@ -4297,6 +4297,16 @@ END FUNCTION start_with
 PURE SUBROUTINE string_assign_string(lhs, rhs)
   !< Assignment operator from string input.
   !<
+  !< After `lhs = rhs`, `lhs` is equal to `rhs`. If `rhs` has no value,
+  !< then the old value of `lhs` is freed, and `lhs` has no value either.
+  !<
+  !< The intrinsic assignment of a derived type with a `String` component
+  !< also uses this routine for that component.
+  !<
+  !<### Examples
+  !<
+  !< - [test 1](|base|String/examples/Assignment_test_1.F90)
+  !<
   !<```fortran
   !< type(string) :: astring
   !< type(string) :: anotherstring
@@ -4310,7 +4320,11 @@ PURE SUBROUTINE string_assign_string(lhs, rhs)
   CLASS(string), INTENT(inout) :: lhs !< Left hand side.
   TYPE(string), INTENT(IN) :: rhs !< Right hand side.
 
-  IF (ALLOCATED(rhs%raw)) lhs%raw = rhs%raw
+  IF (ALLOCATED(rhs%raw)) THEN
+    lhs%raw = rhs%raw
+  ELSE IF (ALLOCATED(lhs%raw)) THEN
+    DEALLOCATE (lhs%raw)
+  END IF
 END SUBROUTINE string_assign_string
 
 PURE SUBROUTINE string_assign_character(lhs, rhs)
