@@ -25,16 +25,11 @@
 !
 ! The module also answers questions about the element. It gives the
 ! number of nodes, edges, faces and cells of an element type. It gives
-! the node numbers of edges and faces. It gives the volume of a
-! tetrahedron.
+! the node numbers of edges and faces. It gives the volume and the
+! quality measures of a tetrahedron.
 !
 ! The constant `MaxOrder_Tetrahedron` is the highest order the module
 ! supports. Its default is 2.
-!
-! @note
-! `Tetrahedron_Quality` and `Quality_Tetrahedron` are placeholders.
-! They always return 0.
-! @endnote
 !
 ! Formula:
 !   $$ V = |\det[v_2-v_1, v_3-v_1, v_4-v_1]| / 6 $$
@@ -562,35 +557,73 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
-! date: 2026-10-30
-! summary: Quality measure of a tetrahedron, not implemented yet.
+! date: 2026-12-17
+! summary: Returns a quality measure of a tetrahedron.
 !
-! This routine will return a quality measure of the tetrahedron with the
-! vertices `xij`. Today it is a placeholder that always returns 0.
+! Returns the quality measure of a tetrahedron that `measure` selects.
+! Use a member of `QualityMeasure` for `measure`.
+! Only the first four columns of `xij` are used.
+! The supported measures are:
 !
-! @warning
-! Do not use the result. The routine ignores `refelem`, `xij` and `measure`.
-! @endwarning
+! 1. `QualityMeasure%area`: the volume, as `Measure_Simplex_Tetrahedron`
+!    gives it.
+! 2. `QualityMeasure%maxAngle`: the largest dihedral angle.
+! 3. `QualityMeasure%minAngle`: the smallest dihedral angle.
+! 4. `QualityMeasure%AngleRatio`: the smallest dihedral angle, divided
+!    by `acos(1/3)`.
+! 5. `QualityMeasure%RadiusRatio`: three times the inradius, divided by
+!    the circumradius.
+! 6. `QualityMeasure%EdgeRatio`: the shortest edge, divided by the
+!    longest edge.
+! 7. `QualityMeasure%AspectRatio` (also `Default`): the longest edge
+!    times the surface area, divided by $6\sqrt{6}$ times the volume.
+!    It is `HUGE` for a tetrahedron of zero volume.
+! 8. `QualityMeasure%ScaledJacobian`: $\sqrt{2}$ times the signed
+!    Jacobian, divided by the largest product of the three edge lengths
+!    at a vertex. It is negative for an inverted tetrahedron.
+!
+! The ratios and the scaled Jacobian are 1 for a regular tetrahedron.
+! A dihedral angle is the angle between two faces at their common edge.
+! Angles are in radians.
+!
+! @note
+! Only the scaled Jacobian depends on the vertex order. The other
+! measures do not detect an inverted tetrahedron.
+! @endnote
+!
+! @note
+! Any other value of `measure` gives 0.
+! @endnote
 !
 ! Returns:
-!   ans : REAL(DFP) - always 0
+!   ans : REAL(DFP) - the selected quality measure
+!
+! Formula:
+!   $$ \text{RadiusRatio} = \frac{3 r}{R} $$
+!   $$ \text{AspectRatio} = \frac{h_{\max} S}{6 \sqrt{6} V} $$
+!   $$ \text{ScaledJacobian} = \frac{\sqrt{2} J}
+!      {\max_k \prod_{e \ni k} h_e}, \quad
+!      J = \det[v_2-v_1,\, v_3-v_1,\, v_4-v_1] $$
+!
+! Changes:
+!   - 2026-12-17: implemented, it returned 0 before
 !
 ! Examples
 !
-! - [test 1](|base|Tetrahedron/examples/ReferenceTetrahedronMeasure_test_1.F90)
+! - [test 1](|base|Tetrahedron/examples/Quality_Tetrahedron_test_1.F90)
 !
 ! See also: [[Measure_Simplex_Tetrahedron]]
 
 INTERFACE Quality_Tetrahedron
   MODULE FUNCTION Tetrahedron_Quality(refelem, xij, measure) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! the reference tetrahedron; not used
+    !! the reference tetrahedron; its data is not used
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! vertex coordinates, one vertex per column; not used
+    !! vertex coordinates, one vertex per column, at least 3 by 4
     INTEGER(I4B), INTENT(IN) :: measure
-    !! quality measure selector; not used
+    !! quality measure, a member of `QualityMeasure`
     REAL(DFP) :: ans
-    !! quality value, always 0
+    !! value of the selected quality measure
   END FUNCTION Tetrahedron_Quality
 END INTERFACE Quality_Tetrahedron
 

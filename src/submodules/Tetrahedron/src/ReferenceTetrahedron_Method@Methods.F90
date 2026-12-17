@@ -29,6 +29,7 @@ USE ArangeUtility
 USE Display_Method
 USE ReallocateUtility
 USE MiscUtility, ONLY: Int2STR
+USE ProductUtility, ONLY: VectorProduct
 
 USE ReferenceLine_Method, ONLY: ElementType_Line
 
@@ -465,12 +466,91 @@ CALL TetrahedronVolume3D(XiJ(1:3, 1:4), ans)
 END PROCEDURE Measure_Simplex_Tetrahedron
 
 !----------------------------------------------------------------------------
-!
+!                                                       Tetrahedron_Quality
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Tetrahedron_Quality
+INTEGER(I4B), PARAMETER :: edges(4, 6) = RESHAPE( &
+                           [1, 2, 3, 4, 1, 3, 2, 4, 1, 4, 2, 3, &
+                            2, 3, 1, 4, 2, 4, 1, 3, 3, 4, 1, 2], [4, 6])
+!! rows 1 and 2: vertices of the edge; rows 3 and 4: other two vertices
+REAL(DFP), PARAMETER :: regularAngle = ACOS(1.0_DFP / 3.0_DFP)
+!! dihedral angle of a regular tetrahedron
+
+INTEGER(I4B) :: ii
+REAL(DFP) :: x(3, 4), a(3), b(3), c(3), n1(3), n2(3)
+REAL(DFP) :: elen(6), ang(6), detJ, vol, surf, denom
+
 ans = 0.0_DFP
-! TODO Implement Tetrahedron_Quality
+x = xij(1:3, 1:4)
+
+! Edge lengths, and dihedral angles between the two faces at each edge.
+! ATAN2 stays accurate for angles close to 0 and pi.
+DO ii = 1, 6
+  a = x(:, edges(2, ii)) - x(:, edges(1, ii))
+  n1 = VectorProduct(a, x(:, edges(3, ii)) - x(:, edges(1, ii)))
+  n2 = VectorProduct(a, x(:, edges(4, ii)) - x(:, edges(1, ii)))
+  elen(ii) = NORM2(a)
+  ang(ii) = 0.0_DFP
+  IF (NORM2(n1) .GT. 0.0_DFP .AND. NORM2(n2) .GT. 0.0_DFP) THEN
+    ang(ii) = ATAN2(NORM2(VectorProduct(n1, n2)), DOT_PRODUCT(n1, n2))
+  END IF
+END DO
+
+a = x(:, 2) - x(:, 1)
+b = x(:, 3) - x(:, 1)
+c = x(:, 4) - x(:, 1)
+detJ = DOT_PRODUCT(a, VectorProduct(b, c))
+vol = ABS(detJ) / 6.0_DFP
+surf = 0.5_DFP * (NORM2(VectorProduct(a, b)) &
+                  + NORM2(VectorProduct(a, c)) &
+                  + NORM2(VectorProduct(b, c)) &
+                  + NORM2(VectorProduct(b - a, c - a)))
+
+SELECT CASE (measure)
+CASE (QualityMeasure%area)
+  ans = Measure_Simplex_Tetrahedron(refelem, xij)
+
+CASE (QualityMeasure%maxAngle)
+  ans = MAXVAL(ang)
+
+CASE (QualityMeasure%minAngle)
+  ans = MINVAL(ang)
+
+CASE (QualityMeasure%AngleRatio)
+  ans = MINVAL(ang) / regularAngle
+
+CASE (QualityMeasure%RadiusRatio)
+  ! inradius = 3 * vol / surf, circumradius = NORM2(n1) / (12 * vol)
+  n1 = DOT_PRODUCT(a, a) * VectorProduct(b, c) &
+       + DOT_PRODUCT(b, b) * VectorProduct(c, a) &
+       + DOT_PRODUCT(c, c) * VectorProduct(a, b)
+  denom = surf * NORM2(n1)
+  IF (denom .GT. 0.0_DFP) ans = 108.0_DFP * vol * vol / denom
+
+CASE (QualityMeasure%EdgeRatio)
+  IF (MAXVAL(elen) .GT. 0.0_DFP) ans = MINVAL(elen) / MAXVAL(elen)
+
+CASE (QualityMeasure%AspectRatio)
+  IF (vol .GT. 0.0_DFP) THEN
+    ans = MAXVAL(elen) * surf / (6.0_DFP * SQRT(6.0_DFP) * vol)
+  ELSE
+    ans = HUGE(ans)
+  END IF
+
+CASE (QualityMeasure%ScaledJacobian)
+  ! product of the three edge lengths at each vertex
+  denom = MAX(elen(1) * elen(2) * elen(3), &
+              elen(1) * elen(4) * elen(5), &
+              elen(2) * elen(4) * elen(6), &
+              elen(3) * elen(5) * elen(6))
+  IF (denom .GT. 0.0_DFP) ans = SQRT(2.0_DFP) * detJ / denom
+
+CASE DEFAULT
+  ans = 0.0_DFP
+
+END SELECT
+
 END PROCEDURE Tetrahedron_Quality
 
 !----------------------------------------------------------------------------

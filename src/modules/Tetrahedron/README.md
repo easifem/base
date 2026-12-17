@@ -32,8 +32,8 @@ Volume is unsigned:
 
 $$V=|\det[v_2-v_1,v_3-v_1,v_4-v_1]|/6.$$
 
-The reference volume is `1/6` on UNIT and `4/3` on BIUNIT. Quality APIs currently
-return a placeholder zero, rather than an implemented mesh quality measure.
+The reference volume is `1/6` on UNIT and `4/3` on BIUNIT. `Tetrahedron_Quality`
+returns the measure that a member of `QualityMeasure` selects.
 
 ## Polynomial spaces and data layouts
 
@@ -96,7 +96,6 @@ coordinate denominators.
 - Reference face connectivity fills all face nodes only for orders one and two.
   Higher order metadata does not imply complete topology support. The higher
   order element construction example uses quadratic order.
-- Quality routines return zero for every selector.
 - Internal legacy node routines and under-development alternatives are private;
   the examples use the current public recursive interpolation path.
 
