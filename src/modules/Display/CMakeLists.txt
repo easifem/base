@@ -23,6 +23,7 @@ TARGET_SOURCES(
   ${src_path}/DisplayReal32_Method.F90
   ${src_path}/DisplayReal64_Method.F90
   ${src_path}/DisplayString_Method.F90
+  ${src_path}/DisplayTableUtility.F90
   ${src_path}/DisplayValue_Method.F90
   ${src_path}/Display_Method.F90
 )

@@ -21,7 +21,7 @@ REAL(DFP), PARAMETER :: quadCoord(2, 4) = RESHAPE([-1.0_DFP, -1.0_DFP, &
                         1.0_DFP, -1.0_DFP, 1.0_DFP, 1.0_DFP, -1.0_DFP, &
                                                    1.0_DFP], [2, 4])
 
-! Test 1: NLaplacian is written, or NOT ALLOCATED
+! Test 1: NLaplacian is written, or listed as not allocated
 BLOCK
   TYPE(ElemShapeData_) :: cell, empty
   TYPE(QuadraturePoint_) :: quad
@@ -33,9 +33,9 @@ BLOCK
                              refelemCoord=quadCoord, &
                              domainName="BIUNIT", order=1)
 
-  CALL OK(HasText(cell, "NLaplacian:"), "NLaplacian is written")
-  CALL OK(HasText(empty, "NLaplacian: NOT ALLOCATED"), &
-          "empty: NLaplacian NOT ALLOCATED")
+  CALL OK(HasText(cell, "NLaplacian"), "NLaplacian is written")
+  CALL OK(HasText(empty, "not allocated: N, dNdXi, dNdXt, NLaplacian"), &
+          "empty: NLaplacian is listed as not allocated")
 END BLOCK
 
 ! Test 2: nnt is written for space-time shape data
@@ -43,7 +43,7 @@ BLOCK
   TYPE(STElemShapeData_) :: st
 
   st%nnt = 2
-  CALL OK(HasText(st, "nnt:"), "space-time: nnt is written")
+  CALL OK(HasText(st, "time  (2 nodes"), "space-time: nnt is written")
 END BLOCK
 
 CONTAINS

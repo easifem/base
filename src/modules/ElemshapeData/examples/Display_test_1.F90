@@ -62,9 +62,9 @@ BLOCK
     READ (unitNo, '(A)', iostat=ios, iomsg=msg) line
     IF (ios .NE. 0) EXIT readLoop
     hasMsg = hasMsg .OR. INDEX(line, "my shape data") .GT. 0
-    hasNsd = hasNsd .OR. INDEX(line, "nsd:") .GT. 0
-    hasNns = hasNns .OR. INDEX(line, "nns:") .GT. 0
-    hasNips = hasNips .OR. INDEX(line, "nips:") .GT. 0
+    hasNsd = hasNsd .OR. INDEX(line, "nsd 2") .GT. 0
+    hasNns = hasNns .OR. INDEX(line, "4 nodes") .GT. 0
+    hasNips = hasNips .OR. INDEX(line, "4 points") .GT. 0
   END DO readLoop
   CLOSE (unitNo)
 

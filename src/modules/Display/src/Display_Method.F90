@@ -60,9 +60,11 @@ USE GlobalData, ONLY: REAL64
 USE GlobalData, ONLY: SPC
 USE GlobalData, ONLY: stderr
 USE GlobalData, ONLY: stdout
+
 USE, INTRINSIC :: IEEE_ARITHMETIC, ONLY: IEEE_IS_NAN
 IMPLICIT NONE
 PRIVATE
+
 INTEGER(I4B), PARAMETER :: minRow = 4, minCol = 4
 
 ! Name of the type and kind of a value, used in the titles of
@@ -2740,8 +2742,8 @@ FUNCTION RealStats(x, round) RESULT(ans)
           GetCardChip(UTF8_NORM2, Real2Str(SQRT(SUM(x**2, MASK=ok))), &
                       CARD_CHIP_PLAIN, round)//"  "// &
           GetCardChip("nnz", TRIM(Int2Str(COUNT(ok .AND. &
-                                              (x .NE. &
-                                               0.0_REAL64))))//" / "// &
+                                                (x .NE. &
+                                                 0.0_REAL64))))//" / "// &
                       TRIM(Int2Str(SIZE(x))), CARD_CHIP_PLAIN, round)//"  "
   END IF
   ans = ans//GetCardChip("NaN", TRIM(Int2Str(nnan)), vkind, round)

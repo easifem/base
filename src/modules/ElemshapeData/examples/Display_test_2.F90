@@ -50,7 +50,7 @@ BLOCK
     IF (ios .NE. 0) EXIT readLoop
     has1 = has1 .OR. INDEX(line, "st(1)") .GT. 0
     has2 = has2 .OR. INDEX(line, "st(2)") .GT. 0
-    IF (INDEX(line, "SHAPE FUNCTION IN TIME") .GT. 0) nTime = nTime + 1
+    IF (INDEX(line, "time  (") .GT. 0) nTime = nTime + 1
   END DO readLoop
   CLOSE (unitNo)
 
