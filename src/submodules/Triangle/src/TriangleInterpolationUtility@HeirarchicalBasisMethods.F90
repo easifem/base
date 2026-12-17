@@ -331,16 +331,22 @@ PURE SUBROUTINE MakeFaceCase_Triangle(faceOrient, nrow, id, indx)
 
   ELSE
 
+    ! The listing (F1, F2, F3) is a rotation of the global order
+    ! A < B < C. The cell modes use lambda(A) - lambda(C) and
+    ! lambda(B) - lambda(A). Rows of phi: 1 is lambda2 - lambda1,
+    ! 2 is lambda3 - lambda2, 3 is lambda1 - lambda3.
     SELECT CASE (faceOrient(1))
     CASE (1)
+      ! listing (C, A, B)
       id = 5
-      indx(1, 1) = 2
-      indx(1, 2) = 3
-
-    CASE (2)
-      id = 6
       indx(1, 1) = 1
       indx(1, 2) = 2
+
+    CASE (2)
+      ! listing (B, C, A)
+      id = 6
+      indx(1, 1) = 2
+      indx(1, 2) = 3
 
     CASE default
       id = 4
