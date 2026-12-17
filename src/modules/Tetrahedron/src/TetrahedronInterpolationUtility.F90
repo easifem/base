@@ -448,19 +448,14 @@ END INTERFACE GetCellDOF_Tetrahedron
 ! Returns the local vertex numbers of each facet. Column `j` of `ans`
 ! holds the three vertices of facet `j`.
 !
-! The vertex order depends on the basis family. Hierarchy and orthogonal
-! bases use the order (1,2,3), (1,2,4), (1,3,4), (2,3,4).
+! Every basis family uses the mesh order (1,3,2), (1,2,4), (1,4,3),
+! (2,3,4), the same as [[GetFaceConnectivity_Tetrahedron]]. Each facet
+! starts at its smallest vertex and its normal points outward. So the
+! facet orientation stored by the mesh applies to the hierarchy facet
+! modes without remapping.
 !
-! Every other family uses the nodal order (1,3,2), (1,2,4), (1,4,3),
-! (2,3,4).
-!
-! The routine ignores letter case of `baseInterpol`. It does not use
-! `baseContinuity`.
-!
-! @warning
-! The nodal and hierarchy orders differ for facets 1 and 3. Do not
-! mix them.
-! @endwarning
+! The routine does not use `baseInterpol` or `baseContinuity`. They
+! are kept for compatibility.
 !
 ! Returns:
 !   ans : INTEGER(I4B)(3, 4) - vertex numbers of the four facets
@@ -472,7 +467,7 @@ INTERFACE
     & baseInterpol, &
     & baseContinuity) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: baseInterpol
-    !! interpolation family, for example `"Lagrange"` or `"Hierarchy"`
+    !! interpolation family, for example `"Lagrange"`; not used
     CHARACTER(*), INTENT(IN) :: baseContinuity
     !! continuity of the basis, for example `"H1"`; not used
     INTEGER(I4B) :: ans(3, 4)
@@ -815,6 +810,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Tetrahedron/examples/InterpolationPoint_Tetrahedron_test_1.F90)
 ! - [test 2](|base|Tetrahedron/examples/InterpolationPoint_Tetrahedron_test_2.F90) with the `"VEFC"` layout
+! - [test 3](|base|Tetrahedron/examples/InterpolationPoint_Tetrahedron_test_3.F90)
+!   facet nodes follow the mesh listing, orders 4 to 7
 !
 ! See also: [[InterpolationPoint_Tetrahedron_]]
 
@@ -1394,6 +1391,14 @@ END INTERFACE
 ! indices `(i, j, k)`. The routine reads only nodes with
 ! `i + j + k <= order`.
 !
+! The interior nodes of each facet are numbered as the nodes of a
+! triangle whose corners follow the mesh listing (1,3,2), (1,2,4),
+! (1,4,3), (2,3,4) of [[GetFaceConnectivity_Tetrahedron]].
+!
+! Changes:
+!   - 2026-12-17: Facet nodes follow the mesh listing. Before, facets 1,
+!     3 and 4 used the corners (1,2,3), (1,3,4) and (4,2,3).
+!
 ! @note
 ! `Isaac_Tetrahedron` calls this routine. Most callers do not need it.
 ! @endnote
@@ -1825,13 +1830,16 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/BarycentricEdgeBasis_Tetrahedron_test_1.F90)
+! - [test 2](|base|Tetrahedron/examples/BarycentricEdgeBasis_Tetrahedron_test_2.F90)
+!   edges agree for every local numbering when `edgeOrient` is given
 !
 ! See also: [[BarycentricEdgeBasis_Tetrahedron_]],
 ! [[BarycentricEdgeBasis_Tetrahedron2]]
 
 INTERFACE
   MODULE PURE FUNCTION BarycentricEdgeBasis_Tetrahedron(pe1, pe2, pe3, pe4, &
-                                                 pe5, pe6, lambda) RESULT(ans)
+                                                 pe5, pe6, lambda, &
+    edgeOrient) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order of edge 1, between vertices 1 and 2
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -1850,6 +1858,11 @@ INTERFACE
     REAL(DFP) :: ans( &
       & SIZE(lambda, 2), &
       & pe1 + pe2 + pe3 + pe4 + pe5 + pe6 - 6)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the six edges, 1 or -1, as stored by the mesh
+    !! -1 reverses the edge and changes the sign of edge mode `j` when
+    !! `j` is odd, counting from 0. Edges follow
+    !! [[EdgeConnectivity_Tetrahedron]]. Default is 1 for every edge.
   END FUNCTION BarycentricEdgeBasis_Tetrahedron
 END INTERFACE
 
@@ -1878,7 +1891,8 @@ END INTERFACE
 
 INTERFACE
   MODULE PURE SUBROUTINE BarycentricEdgeBasis_Tetrahedron_(pe1, pe2, pe3, &
-                                       pe4, pe5, pe6, lambda, ans, nrow, ncol)
+                                       pe4, pe5, pe6, lambda, ans, nrow, ncol, &
+    edgeOrient)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order of edge 1, between vertices 1 and 2
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -1901,6 +1915,11 @@ INTERFACE
     !! number of rows of `ans` written, `SIZE(lambda, 2)`
     !! number of columns of `ans` written,
     !! `pe1 + pe2 + pe3 + pe4 + pe5 + pe6 - 6`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the six edges, 1 or -1, as stored by the mesh
+    !! -1 reverses the edge and changes the sign of edge mode `j` when
+    !! `j` is odd, counting from 0. Edges follow
+    !! [[EdgeConnectivity_Tetrahedron]]. Default is 1 for every edge.
   END SUBROUTINE BarycentricEdgeBasis_Tetrahedron_
 END INTERFACE
 
@@ -1924,7 +1943,8 @@ END INTERFACE
 
 INTERFACE
   MODULE PURE FUNCTION BarycentricEdgeBasis_Tetrahedron2(pe1, pe2, pe3, &
-                                       pe4, pe5, pe6, lambda, phi) RESULT(ans)
+                                       pe4, pe5, pe6, lambda, phi, &
+    edgeOrient) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order of edge 1, between vertices 1 and 2
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -1950,6 +1970,11 @@ INTERFACE
     REAL(DFP) :: ans( &
       & SIZE(lambda, 2), &
       & pe1 + pe2 + pe3 + pe4 + pe5 + pe6 - 6)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the six edges, 1 or -1, as stored by the mesh
+    !! -1 reverses the edge and changes the sign of edge mode `j` when
+    !! `j` is odd, counting from 0. Edges follow
+    !! [[EdgeConnectivity_Tetrahedron]]. Default is 1 for every edge.
   END FUNCTION BarycentricEdgeBasis_Tetrahedron2
 END INTERFACE
 
@@ -1977,7 +2002,8 @@ END INTERFACE
 
 INTERFACE
   MODULE PURE SUBROUTINE BarycentricEdgeBasis_Tetrahedron2_(pe1, pe2, pe3, &
-                                  pe4, pe5, pe6, lambda, phi, ans, nrow, ncol)
+                                  pe4, pe5, pe6, lambda, phi, ans, nrow, ncol, &
+    edgeOrient)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order of edge 1, between vertices 1 and 2
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -2007,6 +2033,11 @@ INTERFACE
     !! number of rows of `ans` written, `SIZE(lambda, 2)`
     !! number of columns of `ans` written,
     !! `pe1 + pe2 + pe3 + pe4 + pe5 + pe6 - 6`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the six edges, 1 or -1, as stored by the mesh
+    !! -1 reverses the edge and changes the sign of edge mode `j` when
+    !! `j` is odd, counting from 0. Edges follow
+    !! [[EdgeConnectivity_Tetrahedron]]. Default is 1 for every edge.
   END SUBROUTINE BarycentricEdgeBasis_Tetrahedron2_
 END INTERFACE
 
@@ -2039,7 +2070,8 @@ INTERFACE
     & pe6, &
     & lambda, &
     & phi,  &
-    & dphi) RESULT(ans)
+    & dphi, &
+    edgeOrient) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order on  edge parallel to x
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -2072,6 +2104,11 @@ INTERFACE
     !! - `ans(:, :, i)` is the derivative with respect to `lambda_i`
     !! - first index: point
     !! - second index: edge function
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the six edges, 1 or -1, as stored by the mesh
+    !! -1 reverses the edge and changes the sign of edge mode `j` when
+    !! `j` is odd, counting from 0. Edges follow
+    !! [[EdgeConnectivity_Tetrahedron]]. Default is 1 for every edge.
   END FUNCTION BarycentricEdgeBasisGradient_Tetrahedron2
 END INTERFACE
 
@@ -2098,6 +2135,8 @@ END INTERFACE
 !
 ! Changes:
 !   - 2026-12-10: Each facet uses its own order
+!   - 2026-12-17: Facets follow the mesh order (1,3,2), (1,2,4), (1,4,3),
+!     (2,3,4), see [[FacetConnectivity_Tetrahedron]]
 !
 ! Examples
 !
@@ -2105,6 +2144,8 @@ END INTERFACE
 ! - [test 2](|base|Tetrahedron/examples/BarycentricFacetBasis_Tetrahedron_test_2.F90)
 ! - [test 3](|base|Tetrahedron/examples/BarycentricFacetBasis_Tetrahedron_test_3.F90)
 !   with a different order on each facet
+! - [test 4](|base|Tetrahedron/examples/BarycentricFacetBasis_Tetrahedron_test_4.F90)
+!   facets agree for every local numbering when `faceOrient` is given
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron_]],
 ! [[BarycentricFacetBasis_Tetrahedron2]]
@@ -2115,8 +2156,8 @@ INTERFACE
     & ps2, &
     & ps3, &
     & ps4, &
-    & lambda  &
-    & ) RESULT(ans)
+    & lambda, &
+    faceOrient) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: ps1
     !! order of facet 1, at least 3 for any function
     INTEGER(I4B), INTENT(IN) :: ps2
@@ -2134,6 +2175,12 @@ INTERFACE
       & + (ps2 - 1) * (ps2 - 2) / 2  &
       & + (ps3 - 1) * (ps3 - 2) / 2  &
       & + (ps4 - 1) * (ps4 - 2) / 2)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the facets, `faceOrient(1:2, j)` for facet `j`
+    !! as stored by the mesh. `faceOrient(1, j)` is the rotation, 0, 1
+    !! or 2, and `faceOrient(2, j)` is 1 or -1, -1 reflects the facet.
+    !! facets follow [[FacetConnectivity_Tetrahedron]]
+    !! default is `[0, 1]` for every facet
   END FUNCTION BarycentricFacetBasis_Tetrahedron
 END INTERFACE
 
@@ -2159,12 +2206,15 @@ END INTERFACE
 !
 ! Changes:
 !   - 2026-12-10: Each facet uses its own order
+!   - 2026-12-17: Facets follow the mesh order (1,3,2), (1,2,4), (1,4,3),
+!     (2,3,4), see [[FacetConnectivity_Tetrahedron]]
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron]]
 
 INTERFACE
   MODULE PURE SUBROUTINE BarycentricFacetBasis_Tetrahedron_(ps1, ps2, ps3, &
-                                                 ps4, lambda, ans, nrow, ncol)
+                                                 ps4, lambda, ans, nrow, ncol, &
+    faceOrient)
     INTEGER(I4B), INTENT(IN) :: ps1
     !! order of facet 1, at least 3 for any function
     INTEGER(I4B), INTENT(IN) :: ps2
@@ -2183,6 +2233,12 @@ INTERFACE
     !! number of rows of `ans` written, `SIZE(lambda, 2)`
     !! number of columns of `ans` written, the sum of
     !! `(ps - 1) * (ps - 2) / 2` over the four facets
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the facets, `faceOrient(1:2, j)` for facet `j`
+    !! as stored by the mesh. `faceOrient(1, j)` is the rotation, 0, 1
+    !! or 2, and `faceOrient(2, j)` is 1 or -1, -1 reflects the facet.
+    !! facets follow [[FacetConnectivity_Tetrahedron]]
+    !! default is `[0, 1]` for every facet
   END SUBROUTINE BarycentricFacetBasis_Tetrahedron_
 END INTERFACE
 
@@ -2203,6 +2259,8 @@ END INTERFACE
 !
 ! Changes:
 !   - 2026-12-10: Each facet uses its own order
+!   - 2026-12-17: Facets follow the mesh order (1,3,2), (1,2,4), (1,4,3),
+!     (2,3,4), see [[FacetConnectivity_Tetrahedron]]
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron]]
 
@@ -2213,8 +2271,8 @@ INTERFACE
     & ps3, &
     & ps4, &
     & lambda,  &
-    & phi &
-    & ) RESULT(ans)
+    & phi, &
+    faceOrient) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: ps1
     !! order of facet 1, at least 3 for any function
     INTEGER(I4B), INTENT(IN) :: ps2
@@ -2239,6 +2297,12 @@ INTERFACE
       & + (ps2 - 1) * (ps2 - 2) / 2  &
       & + (ps3 - 1) * (ps3 - 2) / 2  &
       & + (ps4 - 1) * (ps4 - 2) / 2)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the facets, `faceOrient(1:2, j)` for facet `j`
+    !! as stored by the mesh. `faceOrient(1, j)` is the rotation, 0, 1
+    !! or 2, and `faceOrient(2, j)` is 1 or -1, -1 reflects the facet.
+    !! facets follow [[FacetConnectivity_Tetrahedron]]
+    !! default is `[0, 1]` for every facet
   END FUNCTION BarycentricFacetBasis_Tetrahedron2
 END INTERFACE
 
@@ -2264,12 +2328,15 @@ END INTERFACE
 !
 ! Changes:
 !   - 2026-12-10: Each facet uses its own order
+!   - 2026-12-17: Facets follow the mesh order (1,3,2), (1,2,4), (1,4,3),
+!     (2,3,4), see [[FacetConnectivity_Tetrahedron]]
 !
 ! See also: [[BarycentricFacetBasis_Tetrahedron2]]
 
 INTERFACE
   MODULE PURE SUBROUTINE BarycentricFacetBasis_Tetrahedron2_(ps1, ps2, ps3, &
-                                            ps4, lambda, phi, ans, nrow, ncol)
+                                            ps4, lambda, phi, ans, nrow, ncol, &
+    faceOrient)
     INTEGER(I4B), INTENT(IN) :: ps1
     !! order of facet 1, at least 3 for any function
     INTEGER(I4B), INTENT(IN) :: ps2
@@ -2294,6 +2361,12 @@ INTERFACE
     !! `nrow` is the number of rows written, `SIZE(lambda, 2)`.
     !! `ncol` is the number of columns written, the sum of
     !! `(ps - 1) * (ps - 2) / 2` over the four facets.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the facets, `faceOrient(1:2, j)` for facet `j`
+    !! as stored by the mesh. `faceOrient(1, j)` is the rotation, 0, 1
+    !! or 2, and `faceOrient(2, j)` is 1 or -1, -1 reflects the facet.
+    !! facets follow [[FacetConnectivity_Tetrahedron]]
+    !! default is `[0, 1]` for every facet
   END SUBROUTINE BarycentricFacetBasis_Tetrahedron2_
 END INTERFACE
 
@@ -2329,8 +2402,8 @@ INTERFACE
     & ps4, &
     & lambda,  &
     & phi, &
-    & dphi &
-    & ) RESULT(ans)
+    & dphi, &
+    faceOrient) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: ps1
     !! order of facet 1, at least 3 for any function
     INTEGER(I4B), INTENT(IN) :: ps2
@@ -2362,6 +2435,12 @@ INTERFACE
     !! - index 1: point of evaluation
     !! - index 2: facet function number
     !! - index 3: barycentric coordinate `i` of the derivative
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the facets, `faceOrient(1:2, j)` for facet `j`
+    !! as stored by the mesh. `faceOrient(1, j)` is the rotation, 0, 1
+    !! or 2, and `faceOrient(2, j)` is 1 or -1, -1 reflects the facet.
+    !! facets follow [[FacetConnectivity_Tetrahedron]]
+    !! default is `[0, 1]` for every facet
   END FUNCTION BarycentricFacetBasisGradient_Tetrahedron2
 END INTERFACE
 
@@ -2631,7 +2710,9 @@ END INTERFACE
 
 INTERFACE BarycentricHeirarchicalBasis_Tetrahedron
   MODULE PURE FUNCTION BarycentricHeirarchicalBasis_Tetrahedron1(order, &
-         pe1, pe2, pe3, pe4, pe5, pe6, ps1, ps2, ps3, ps4, lambda) RESULT(ans)
+         pe1, pe2, pe3, pe4, pe5, pe6, ps1, ps2, ps3, ps4, lambda, &
+    faceOrient, &
+    edgeOrient) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! order in the cell, 4 or more for any cell mode
     INTEGER(I4B), INTENT(IN) :: pe1
@@ -2666,6 +2747,17 @@ INTERFACE BarycentricHeirarchicalBasis_Tetrahedron
       & + (ps3 - 1) * (ps3 - 2) / 2  &
       & + (ps4 - 1) * (ps4 - 2) / 2 &
       & + (order - 1) * (order - 2) * (order - 3) / 6_I4B)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the facets, `faceOrient(1:2, j)` for facet `j`
+    !! as stored by the mesh. `faceOrient(1, j)` is the rotation, 0, 1
+    !! or 2, and `faceOrient(2, j)` is 1 or -1, -1 reflects the facet.
+    !! facets follow [[FacetConnectivity_Tetrahedron]]
+    !! default is `[0, 1]` for every facet
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the six edges, 1 or -1, as stored by the mesh
+    !! -1 reverses the edge and changes the sign of edge mode `j` when
+    !! `j` is odd, counting from 0. Edges follow
+    !! [[EdgeConnectivity_Tetrahedron]]. Default is 1 for every edge.
   END FUNCTION BarycentricHeirarchicalBasis_Tetrahedron1
 END INTERFACE BarycentricHeirarchicalBasis_Tetrahedron
 
@@ -2708,7 +2800,9 @@ END INTERFACE BarycentricHeirarchicalBasis_Tetrahedron
 
 INTERFACE BarycentricHeirarchicalBasis_Tetrahedron_
   MODULE PURE SUBROUTINE BarycentricHeirarchicalBasis_Tetrahedron1_(order, &
-    pe1, pe2, pe3, pe4, pe5, pe6, ps1, ps2, ps3, ps4, lambda, ans, nrow, ncol)
+    pe1, pe2, pe3, pe4, pe5, pe6, ps1, ps2, ps3, ps4, lambda, ans, nrow, ncol, &
+    faceOrient, &
+    edgeOrient)
     INTEGER(I4B), INTENT(IN) :: order
     !! order in the cell, 4 or more for any cell mode
     INTEGER(I4B), INTENT(IN) :: pe1
@@ -2740,6 +2834,17 @@ INTERFACE BarycentricHeirarchicalBasis_Tetrahedron_
     !! `nrow` is the number of rows written, `SIZE(lambda, 2)`.
     !! `ncol` is the number of columns written.
     !! It follows the formula in the description.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the facets, `faceOrient(1:2, j)` for facet `j`
+    !! as stored by the mesh. `faceOrient(1, j)` is the rotation, 0, 1
+    !! or 2, and `faceOrient(2, j)` is 1 or -1, -1 reflects the facet.
+    !! facets follow [[FacetConnectivity_Tetrahedron]]
+    !! default is `[0, 1]` for every facet
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the six edges, 1 or -1, as stored by the mesh
+    !! -1 reverses the edge and changes the sign of edge mode `j` when
+    !! `j` is odd, counting from 0. Edges follow
+    !! [[EdgeConnectivity_Tetrahedron]]. Default is 1 for every edge.
   END SUBROUTINE BarycentricHeirarchicalBasis_Tetrahedron1_
 END INTERFACE BarycentricHeirarchicalBasis_Tetrahedron_
 
@@ -2872,7 +2977,9 @@ END INTERFACE BarycentricHeirarchicalBasis_Tetrahedron_
 
 INTERFACE BarycentricHeirarchicalBasisGradient_Tetrahedron
   MODULE PURE FUNCTION BarycentricHeirarchicalBasisGradient_Tetrahedron1( &
-  order, pe1, pe2, pe3, pe4, pe5, pe6, ps1, ps2, ps3, ps4, lambda) RESULT(ans)
+  order, pe1, pe2, pe3, pe4, pe5, pe6, ps1, ps2, ps3, ps4, lambda, &
+    faceOrient, &
+    edgeOrient) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! order in the cell, 4 or more for any cell mode
     INTEGER(I4B), INTENT(IN) :: pe1
@@ -2908,6 +3015,17 @@ INTERFACE BarycentricHeirarchicalBasisGradient_Tetrahedron
       & + (ps4 - 1) * (ps4 - 2) / 2 &
       & + (order - 1) * (order - 2) * (order - 3) / 6_I4B, 4_I4B)
     !! gradient of each mode at each point, see the description
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the facets, `faceOrient(1:2, j)` for facet `j`
+    !! as stored by the mesh. `faceOrient(1, j)` is the rotation, 0, 1
+    !! or 2, and `faceOrient(2, j)` is 1 or -1, -1 reflects the facet.
+    !! facets follow [[FacetConnectivity_Tetrahedron]]
+    !! default is `[0, 1]` for every facet
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the six edges, 1 or -1, as stored by the mesh
+    !! -1 reverses the edge and changes the sign of edge mode `j` when
+    !! `j` is odd, counting from 0. Edges follow
+    !! [[EdgeConnectivity_Tetrahedron]]. Default is 1 for every edge.
   END FUNCTION BarycentricHeirarchicalBasisGradient_Tetrahedron1
 END INTERFACE BarycentricHeirarchicalBasisGradient_Tetrahedron
 
@@ -3411,7 +3529,9 @@ END INTERFACE
 
 INTERFACE HeirarchicalBasis_Tetrahedron
   MODULE PURE FUNCTION HeirarchicalBasis_Tetrahedron1(order, pe1, pe2, &
-                pe3, pe4, pe5, pe6, ps1, ps2, ps3, ps4, xij, refTetrahedron) &
+                pe3, pe4, pe5, pe6, ps1, ps2, ps3, ps4, xij, refTetrahedron, &
+    faceOrient, &
+    edgeOrient) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! order in the cell, 4 or more for any cell mode
@@ -3450,6 +3570,17 @@ INTERFACE HeirarchicalBasis_Tetrahedron
       & + (ps4 - 1) * (ps4 - 2) / 2 &
       & + (order - 1) * (order - 2) * (order - 3) / 6_I4B)
     !! basis values, one row per point and one column per mode
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the facets, `faceOrient(1:2, j)` for facet `j`
+    !! as stored by the mesh. `faceOrient(1, j)` is the rotation, 0, 1
+    !! or 2, and `faceOrient(2, j)` is 1 or -1, -1 reflects the facet.
+    !! facets follow [[FacetConnectivity_Tetrahedron]]
+    !! default is `[0, 1]` for every facet
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the six edges, 1 or -1, as stored by the mesh
+    !! -1 reverses the edge and changes the sign of edge mode `j` when
+    !! `j` is odd, counting from 0. Edges follow
+    !! [[EdgeConnectivity_Tetrahedron]]. Default is 1 for every edge.
   END FUNCTION HeirarchicalBasis_Tetrahedron1
 END INTERFACE HeirarchicalBasis_Tetrahedron
 
@@ -3496,7 +3627,9 @@ END INTERFACE HeirarchicalBasis_Tetrahedron
 INTERFACE HeirarchicalBasis_Tetrahedron_
   MODULE PURE SUBROUTINE HeirarchicalBasis_Tetrahedron1_(order, pe1, pe2, &
            pe3, pe4, pe5, pe6, ps1, ps2, ps3, ps4, xij, refTetrahedron, ans, &
-                                                         nrow, ncol)
+                                                         nrow, ncol, &
+    faceOrient, &
+    edgeOrient)
     INTEGER(I4B), INTENT(IN) :: order
     !! order in the cell, 4 or more for any cell mode
     INTEGER(I4B), INTENT(IN) :: pe1
@@ -3530,6 +3663,17 @@ INTERFACE HeirarchicalBasis_Tetrahedron_
     !! `nrow` is the number of rows written, `SIZE(xij, 2)`.
     !! `ncol` is the number of columns written.
     !! It follows the formula in the description.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the facets, `faceOrient(1:2, j)` for facet `j`
+    !! as stored by the mesh. `faceOrient(1, j)` is the rotation, 0, 1
+    !! or 2, and `faceOrient(2, j)` is 1 or -1, -1 reflects the facet.
+    !! facets follow [[FacetConnectivity_Tetrahedron]]
+    !! default is `[0, 1]` for every facet
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the six edges, 1 or -1, as stored by the mesh
+    !! -1 reverses the edge and changes the sign of edge mode `j` when
+    !! `j` is odd, counting from 0. Edges follow
+    !! [[EdgeConnectivity_Tetrahedron]]. Default is 1 for every edge.
   END SUBROUTINE HeirarchicalBasis_Tetrahedron1_
 END INTERFACE HeirarchicalBasis_Tetrahedron_
 
@@ -4824,13 +4968,17 @@ END INTERFACE OrthogonalBasisGradient_Tetrahedron_
 ! - [test 1](|base|Tetrahedron/examples/HeirarchicalBasisGradient_Tetrahedron_test_1.F90)
 ! - [test 3](|base|Tetrahedron/examples/HeirarchicalBasisGradient_Tetrahedron_test_3.F90)
 !   for mixed facet orders
+! - [test 4](|base|Tetrahedron/examples/HeirarchicalBasisGradient_Tetrahedron_test_4.F90)
+!   gradient with every facet orientation
 !
 ! See also: [[HeirarchicalBasisGradient_Tetrahedron1_]],
 ! [[HeirarchicalBasisGradient_Tetrahedron2]]
 
 INTERFACE HeirarchicalBasisGradient_Tetrahedron
   MODULE FUNCTION HeirarchicalBasisGradient_Tetrahedron1(order, pe1, pe2, &
-                pe3, pe4, pe5, pe6, ps1, ps2, ps3, ps4, xij, refTetrahedron) &
+                pe3, pe4, pe5, pe6, ps1, ps2, ps3, ps4, xij, refTetrahedron, &
+    faceOrient, &
+    edgeOrient) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of the cell modes, which exist only when `order >= 4`
@@ -4871,6 +5019,17 @@ INTERFACE HeirarchicalBasisGradient_Tetrahedron
     !! gradient of the basis functions
     !! `ans(i, j, k)` is the derivative of function `j` with respect
     !! to coordinate `k` at point `i`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the facets, `faceOrient(1:2, j)` for facet `j`
+    !! as stored by the mesh. `faceOrient(1, j)` is the rotation, 0, 1
+    !! or 2, and `faceOrient(2, j)` is 1 or -1, -1 reflects the facet.
+    !! facets follow [[FacetConnectivity_Tetrahedron]]
+    !! default is `[0, 1]` for every facet
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the six edges, 1 or -1, as stored by the mesh
+    !! -1 reverses the edge and changes the sign of edge mode `j` when
+    !! `j` is odd, counting from 0. Edges follow
+    !! [[EdgeConnectivity_Tetrahedron]]. Default is 1 for every edge.
   END FUNCTION HeirarchicalBasisGradient_Tetrahedron1
 END INTERFACE HeirarchicalBasisGradient_Tetrahedron
 
@@ -4923,7 +5082,9 @@ END INTERFACE HeirarchicalBasisGradient_Tetrahedron
 INTERFACE HeirarchicalBasisGradient_Tetrahedron_
   MODULE SUBROUTINE HeirarchicalBasisGradient_Tetrahedron1_(order, pe1, pe2, &
                 pe3, pe4, pe5, pe6, ps1, ps2, ps3, ps4, xij, refTetrahedron, &
-                                                        ans, dim1, dim2, dim3)
+                                                        ans, dim1, dim2, dim3, &
+    faceOrient, &
+    edgeOrient)
 
     INTEGER(I4B), INTENT(IN) :: order
     !! order of the cell modes, which exist only when `order >= 4`
@@ -4966,6 +5127,17 @@ INTERFACE HeirarchicalBasisGradient_Tetrahedron_
     !! + (ps4 - 1) * (ps4 - 2) / 2 &
     !! + (order - 1) * (order - 2) * (order - 3) / 6_I4B
     !! dim3 = 3
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the facets, `faceOrient(1:2, j)` for facet `j`
+    !! as stored by the mesh. `faceOrient(1, j)` is the rotation, 0, 1
+    !! or 2, and `faceOrient(2, j)` is 1 or -1, -1 reflects the facet.
+    !! facets follow [[FacetConnectivity_Tetrahedron]]
+    !! default is `[0, 1]` for every facet
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the six edges, 1 or -1, as stored by the mesh
+    !! -1 reverses the edge and changes the sign of edge mode `j` when
+    !! `j` is odd, counting from 0. Edges follow
+    !! [[EdgeConnectivity_Tetrahedron]]. Default is 1 for every edge.
   END SUBROUTINE HeirarchicalBasisGradient_Tetrahedron1_
 END INTERFACE HeirarchicalBasisGradient_Tetrahedron_
 

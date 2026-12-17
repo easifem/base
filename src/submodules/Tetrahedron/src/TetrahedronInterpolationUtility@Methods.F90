@@ -16,11 +16,9 @@
 
 SUBMODULE(TetrahedronInterpolationUtility) Methods
 USE BaseMethod
-USE Tetrahedron_QuadraturePoint_Solin, ONLY: &
-  QuadratureNumberTetrahedronSolin, &
-  QuadratureOrderTetrahedronSolin, &
-  QuadraturePointTetrahedronSolin, &
-  MAX_ORDER_TETRAHEDRON_SOLIN
+USE Tetrahedron_QuadraturePoint_Solin, ONLY: MAX_ORDER_TETRAHEDRON_SOLIN, &
+                                             QuadratureNumberTetrahedronSolin, QuadratureOrderTetrahedronSolin, &
+                                             QuadraturePointTetrahedronSolin
 
 IMPLICIT NONE
 
@@ -52,19 +50,19 @@ CASE ("H1")
     ans = "BIUNIT"
   CASE DEFAULT
     CALL Errormsg(&
-      & msg="No case found for given baseInterpol="//TRIM(baseInterpol), &
-      & file=__FILE__, &
-      & line=__LINE__,&
-      & routine="RefElemDomain_Tetrahedron()", &
-      & unitno=stderr)
+      & msg = "No case found for given baseInterpol="//TRIM(baseInterpol), &
+      & file = __FILE__, &
+      & line = __LINE__,&
+      & routine = "RefElemDomain_Tetrahedron()", &
+      & unitno = stderr)
   END SELECT
 CASE DEFAULT
   CALL Errormsg(&
-    & msg="No case found for given baseContinuity="//TRIM(baseContinuity), &
-    & file=__FILE__, &
-    & line=__LINE__,&
-    & routine="RefElemDomain_Tetrahedron()", &
-    & unitno=stderr)
+    & msg = "No case found for given baseContinuity="//TRIM(baseContinuity), &
+    & file = __FILE__, &
+    & line = __LINE__,&
+    & routine = "RefElemDomain_Tetrahedron()", &
+    & unitno = stderr)
 END SELECT
 END PROCEDURE RefElemDomain_Tetrahedron
 
@@ -137,34 +135,12 @@ END PROCEDURE EdgeConnectivity_Tetrahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetConnectivity_Tetrahedron
-TYPE(String) :: baseInterpol0
-TYPE(String) :: baseContinuity0
-
-baseInterpol0 = UpperCase(baseInterpol)
-baseContinuity0 = UpperCase(baseContinuity)
-
-SELECT CASE (baseInterpol0%chars())
-CASE ( &
-  "HIERARCHYPOLYNOMIAL", &
-  "HIERARCHY", &
-  "HEIRARCHYPOLYNOMIAL", &
-  "HEIRARCHY", &
-  "HIERARCHYINTERPOLATION", &
-  "HEIRARCHYINTERPOLATION", &
-  "ORTHOGONALPOLYNOMIAL", &
-  "ORTHOGONAL", &
-  "ORTHOGONALINTERPOLATION")
-  ans(:, 1) = [1, 2, 3]
-  ans(:, 2) = [1, 2, 4]
-  ans(:, 3) = [1, 3, 4]
-  ans(:, 4) = [2, 3, 4]
-CASE DEFAULT
-  ans(:, 1) = [1, 3, 2]
-  ans(:, 2) = [1, 2, 4]
-  ans(:, 3) = [1, 4, 3]
-  ans(:, 4) = [2, 3, 4]
-END SELECT
-
+! All the basis families use the mesh order, see
+! ReferenceTetrahedron_Method:GetFaceConnectivity_Tetrahedron
+ans(:, 1) = [1, 3, 2]
+ans(:, 2) = [1, 2, 4]
+ans(:, 3) = [1, 4, 3]
+ans(:, 4) = [2, 3, 4]
 END PROCEDURE FacetConnectivity_Tetrahedron
 
 !----------------------------------------------------------------------------
@@ -255,7 +231,8 @@ END PROCEDURE EquidistancePoint_Tetrahedron
 
 MODULE PROCEDURE EquidistancePoint_Tetrahedron_
 CALL InterpolationPoint_Tetrahedron_(order=order, ipType=Equidistance, &
-                        layout="VEFC", xij=xij, ans=ans, nrow=nrow, ncol=ncol)
+                                     layout="VEFC", xij=xij, ans=ans, &
+                                     nrow=nrow, ncol=ncol)
 END PROCEDURE EquidistancePoint_Tetrahedron_
 
 !----------------------------------------------------------------------------
@@ -282,7 +259,8 @@ INTEGER(I4B) :: nrow, ncol
 ncol = SIZE(n=order, d=3)
 ALLOCATE (ans(3, ncol))
 CALL InterpolationPoint_Tetrahedron_(order=order, ipType=ipType, &
-              layout=layout, xij=xij, alpha=alpha, beta=beta, lambda=lambda, &
+                                     layout=layout, xij=xij, alpha=alpha, &
+                                     beta=beta, lambda=lambda, &
                                      ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE InterpolationPoint_Tetrahedron
 
@@ -292,7 +270,8 @@ END PROCEDURE InterpolationPoint_Tetrahedron
 
 MODULE PROCEDURE InterpolationPoint_Tetrahedron_
 CALL Isaac_Tetrahedron(order=order, ipType=ipType, layout=layout, xij=xij, &
-         alpha=alpha, beta=beta, lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
+                       alpha=alpha, beta=beta, lambda=lambda, ans=ans, &
+                       nrow=nrow, ncol=ncol)
 END PROCEDURE InterpolationPoint_Tetrahedron_
 
 !----------------------------------------------------------------------------
@@ -333,7 +312,8 @@ MODULE PROCEDURE LagrangeCoeff_Tetrahedron4
 INTEGER(I4B) :: nrow, ncol
 
 CALL LagrangeCoeff_Tetrahedron4_(order=order, xij=xij, basisType=basisType, &
-       refTetrahedron=refTetrahedron, alpha=alpha, beta=beta, lambda=lambda, &
+                                 refTetrahedron=refTetrahedron, alpha=alpha, &
+                                 beta=beta, lambda=lambda, &
                                  ans=ans, nrow=nrow, ncol=ncol)
 
 END PROCEDURE LagrangeCoeff_Tetrahedron4
@@ -439,7 +419,8 @@ ncol = SIZE(n=order, d=3)
 nrow = 3
 
 CALL RecursiveNode3D_(order=order, ipType=ipType, domain="UNIT", &
-         alpha=alpha, beta=beta, lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
+                      alpha=alpha, beta=beta, lambda=lambda, ans=ans, &
+                      nrow=nrow, ncol=ncol)
 
 ! CALL Reallocate(ans, nsd, N)
 ! CALL Reallocate(temp, nrow, ncol)
@@ -472,7 +453,9 @@ IF (PRESENT(xij)) THEN
   ! map the unit points to xij; xin is a copy, so that it does not alias ans
   xin = ans(1:3, 1:ncol)
   CALL FromUnitTetrahedron2Tetrahedron_(xin=xin, &
-            x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), ans=ans, &
+                                        x1=xij(:, 1), x2=xij(:, 2), &
+                                        x3=xij(:, 3), x4=xij(:, &
+                                        4), ans=ans, &
                                         nrow=nrow, ncol=ncol)
 END IF
 
@@ -487,7 +470,7 @@ INTEGER(I4B) :: indof, ii, cnt, jj, kk, ll
 REAL(DFP) :: x(3)
 INTEGER(I4B), PARAMETER :: nrow = 3
 
-REAL(DFP), DIMENSION(3, (order + 1)*(order + 2)/2) :: temp_face_in
+REAL(DFP), DIMENSION(3, (order + 1) * (order + 2) / 2) :: temp_face_in
 REAL(DFP), DIMENSION(order + 1, order + 1) :: xi2, eta2, zeta2
 
 SELECT CASE (order)
@@ -641,22 +624,22 @@ CASE (3)
 
   END DO
 
-  ! facet xy
+  ! facet 1, z = 0
   cnt = cnt + 1
   x = [xi(2, 2, 1), eta(2, 2, 1), zeta(2, 2, 1)]
   temp(1:nrow, cnt) = x
 
-  ! facet xz
+  ! facet 2, y = 0
   cnt = cnt + 1
   x = [xi(2, 1, 2), eta(2, 1, 2), zeta(2, 1, 2)]
   temp(1:nrow, cnt) = x
 
-  ! facet yz
+  ! facet 3, x = 0
   cnt = cnt + 1
   x = [xi(1, 2, 2), eta(1, 2, 2), zeta(1, 2, 2)]
   temp(1:nrow, cnt) = x
 
-  ! facet 4
+  ! facet 4, x + y + z = 1
   cnt = cnt + 1
   x = [xi(2, 2, 2), eta(2, 2, 2), zeta(2, 2, 2)]
   temp(1:nrow, cnt) = x
@@ -723,9 +706,16 @@ CASE DEFAULT
     temp(1:nrow, cnt) = x
   END DO
 
-  ! facet xy
+  ! Interior nodes of the faces. Each face is numbered as a triangle
+  ! whose corners follow the mesh listing (1,3,2), (1,2,4), (1,4,3),
+  ! (2,3,4) of GetFaceConnectivity_Tetrahedron. IJ2VEFC_Triangle takes
+  ! corner 1 at grid point (1,1), corner 2 at (p+1,1) and corner 3 at
+  ! (1,p+1), so a transposed slice swaps corners 2 and 3.
+
+  ! facet 1, (1,3,2), z = 0
   jj = LagrangeDOF_Triangle(order)
-  CALL IJ2VEFC_Triangle(xi=xi(:, :, 1), eta=eta(:, :, 1), &
+  CALL IJ2VEFC_Triangle(xi=TRANSPOSE(xi(:, :, 1)), &
+                        eta=TRANSPOSE(eta(:, :, 1)), &
                         temp=temp_face_in, order=order, N=jj)
 
   kk = LagrangeInDOF_Triangle(order)
@@ -735,54 +725,42 @@ CASE DEFAULT
     temp(1:nrow, cnt) = x
   END DO
 
-  ! facet xz
-  ! jj = LagrangeDOF_Triangle(order)
+  ! facet 2, (1,2,4), y = 0
   CALL IJ2VEFC_Triangle(xi=xi(:, 1, :), eta=zeta(:, 1, :), &
                         temp=temp_face_in, order=order, N=jj)
 
-  ! kk = LagrangeInDOF_Triangle(order)
   DO ii = jj - kk + 1, jj
     cnt = cnt + 1
     x = [temp_face_in(1, ii), eta(1, 1, 1), temp_face_in(2, ii)]
     temp(1:nrow, cnt) = x
   END DO
 
-  ! facet yz
-  ! jj = LagrangeDOF_Triangle(order)
-  CALL IJ2VEFC_Triangle(xi=eta(1, :, :), eta=zeta(1, :, :), &
+  ! facet 3, (1,4,3), x = 0
+  CALL IJ2VEFC_Triangle(xi=TRANSPOSE(eta(1, :, :)), &
+                        eta=TRANSPOSE(zeta(1, :, :)), &
                         temp=temp_face_in, order=order, N=jj)
-  ! kk = LagrangeInDOF_Triangle(order)
   DO ii = jj - kk + 1, jj
     cnt = cnt + 1
     x = [xi(1, 1, 1), temp_face_in(1, ii), temp_face_in(2, ii)]
     temp(1:nrow, cnt) = x
   END DO
 
-  ! ! facet 4
-  ! cnt = cnt + 1
-  ! temp(:, cnt) = [xi(2, 2, 2), eta(2, 2, 2), zeta(2, 2, 2)]
+  ! facet 4, (2,3,4), x + y + z = 1
+  ! grid point (a+1, b+1) is the node with j = a and k = b on the face
+  ! i + j + k = order, so (1,1) is vertex 2, (order+1,1) is vertex 3 and
+  ! (1,order+1) is vertex 4
   xi2 = 0.0_DFP
   eta2 = 0.0_DFP
   zeta2 = 0.0_DFP
-  DO ii = 0, order
-    ll = 0
-    DO jj = 0, order
-      DO kk = 0, order
-        IF (ii + jj + kk .EQ. order) THEN
-          ll = ll + 1
-          xi2(ii + 1, ll) = xi(ii + 1, jj + 1, kk + 1)
-          eta2(ii + 1, ll) = eta(ii + 1, jj + 1, kk + 1)
-          zeta2(ii + 1, ll) = zeta(ii + 1, jj + 1, kk + 1)
-        END IF
-      END DO
+  DO kk = 0, order
+    DO jj = 0, order - kk
+      ii = order - jj - kk
+      xi2(jj + 1, kk + 1) = xi(ii + 1, jj + 1, kk + 1)
+      eta2(jj + 1, kk + 1) = eta(ii + 1, jj + 1, kk + 1)
+      zeta2(jj + 1, kk + 1) = zeta(ii + 1, jj + 1, kk + 1)
     END DO
   END DO
 
-  temp_face_in = 0.0_DFP
-  CALL IJK2VEFC_Triangle(xi=xi2, eta=eta2, zeta=zeta2, temp=temp_face_in, &
-                         order=order, N=SIZE(temp_face_in, 2))
-
-  ! facet 4
   jj = LagrangeDOF_Triangle(order)
   CALL IJK2VEFC_Triangle(xi=xi2, eta=eta2, zeta=zeta2, temp=temp_face_in, &
                          order=order, N=jj)
@@ -796,7 +774,8 @@ CASE DEFAULT
   kk = LagrangeInDOF_Tetrahedron(order=order)
   CALL IJK2VEFC_Tetrahedron(xi(2:order - 2, 2:order - 2, 2:order - 2), &
                             eta(2:order - 2, 2:order - 2, 2:order - 2), &
-             zeta(2:order - 2, 2:order - 2, 2:order - 2), temp(:, cnt + 1:), &
+                            zeta(2:order - 2, 2:order - 2, 2:order - 2), &
+                            temp(:, cnt + 1:), &
                             order - 4, kk)
 END SELECT
 
@@ -878,12 +857,12 @@ SUBROUTINE IJK2VEFC_Triangle(xi, eta, zeta, temp, order, N)
 
   IF (cnt .NE. N) THEN
     CALL ErrorMsg( &
-      & msg="cnt="//tostring(cnt)//" not equal to total DOF, N=" &
+      & msg = "cnt="//tostring(cnt)//" not equal to total DOF, N=" &
       & //tostring(N), &
-      & file=__FILE__, &
-      & routine="IJ2VEFC_Triangle()", &
-      & line=__LINE__, &
-      & unitno=stderr)
+      & file = __FILE__, &
+      & routine = "IJ2VEFC_Triangle()", &
+      & line = __LINE__, &
+      & unitno = stderr)
     RETURN
   END IF
 
@@ -896,7 +875,8 @@ END SUBROUTINE IJK2VEFC_Triangle
 MODULE PROCEDURE OrthogonalBasis_Tetrahedron1
 INTEGER(I4B) :: nrow, ncol
 CALL OrthogonalBasis_Tetrahedron1_(order=order, xij=xij, &
-                 refTetrahedron=refTetrahedron, ans=ans, nrow=nrow, ncol=ncol)
+                                   refTetrahedron=refTetrahedron, ans=ans, &
+                                   nrow=nrow, ncol=ncol)
 END PROCEDURE OrthogonalBasis_Tetrahedron1
 
 !----------------------------------------------------------------------------
@@ -968,7 +948,8 @@ END PROCEDURE OrthogonalBasis_Tetrahedron1_
 MODULE PROCEDURE OrthogonalBasis_Tetrahedron2
 INTEGER(I4B) :: nrow, ncol
 CALL OrthogonalBasis_Tetrahedron2_(order=order, x=x, y=y, z=z, &
-                 refTetrahedron=refTetrahedron, ans=ans, nrow=nrow, ncol=ncol)
+                                   refTetrahedron=refTetrahedron, ans=ans, &
+                                   nrow=nrow, ncol=ncol)
 END PROCEDURE OrthogonalBasis_Tetrahedron2
 
 !----------------------------------------------------------------------------
@@ -1028,18 +1009,18 @@ cnt = 0
 DO p = 0, order
 
   Q1 = (x2**p) * JacobiEvalAll( &
-    & n=order, &
-    & x=xij(2, :), &
-    & alpha=REAL(2 * p + 1, DFP), &
-    & beta=0.0_DFP)
+    & n = order, &
+    & x = xij(2, :), &
+    & alpha = REAL(2 * p + 1, DFP), &
+    & beta = 0.0_DFP)
 
   DO q = 0, order - p
 
     R1 = (x3**(p + q)) * JacobiEvalAll( &
-    & n=order, &
-    & x=xij(3, :), &
-    & alpha=REAL(2 * p + 2 * q + 2, DFP), &
-    & beta=0.0_DFP)
+    & n = order, &
+    & x = xij(3, :), &
+    & alpha = REAL(2 * p + 2 * q + 2, DFP), &
+    & beta = 0.0_DFP)
 
     DO r = 0, order - p - q
       cnt = cnt + 1
@@ -1094,7 +1075,10 @@ END PROCEDURE BarycentricVertexBasisGradient_Tetrahedron
 MODULE PROCEDURE BarycentricEdgeBasis_Tetrahedron
 INTEGER(I4B) :: nrow, ncol
 CALL BarycentricEdgeBasis_Tetrahedron_(pe1=pe1, pe2=pe2, pe3=pe3, pe4=pe4, &
-               pe5=pe5, pe6=pe6, lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
+                                       pe5=pe5, pe6=pe6, lambda=lambda, &
+                                       ans=ans, nrow=nrow, &
+                                       ncol=ncol, &
+                                       edgeOrient=edgeOrient)
 END PROCEDURE BarycentricEdgeBasis_Tetrahedron
 
 !----------------------------------------------------------------------------
@@ -1128,7 +1112,10 @@ CALL LobattoKernelEvalAll_(n=maxP, x=d_lambda, ans=phi, nrow=nrow, ncol=ncol)
 
 ! ans = BarycentricEdgeBasis_Tetrahedron2
 CALL BarycentricEdgeBasis_Tetrahedron2_(pe1=pe1, pe2=pe2, pe3=pe3, pe4=pe4, &
-      pe5=pe5, pe6=pe6, lambda=lambda, phi=phi, ans=ans, nrow=nrow, ncol=ncol)
+                                        pe5=pe5, pe6=pe6, lambda=lambda, &
+                                        phi=phi, ans=ans, nrow=nrow, &
+                                        ncol=ncol, &
+                                        edgeOrient=edgeOrient)
 
 DEALLOCATE (phi)
 
@@ -1141,7 +1128,10 @@ END PROCEDURE BarycentricEdgeBasis_Tetrahedron_
 MODULE PROCEDURE BarycentricEdgeBasis_Tetrahedron2
 INTEGER(I4B) :: nrow, ncol
 CALL BarycentricEdgeBasis_Tetrahedron2_(pe1=pe1, pe2=pe2, pe3=pe3, pe4=pe4, &
-      pe5=pe5, pe6=pe6, lambda=lambda, phi=phi, ans=ans, nrow=nrow, ncol=ncol)
+                                        pe5=pe5, pe6=pe6, lambda=lambda, &
+                                        phi=phi, ans=ans, nrow=nrow, &
+                                        ncol=ncol, &
+                                        edgeOrient=edgeOrient)
 END PROCEDURE BarycentricEdgeBasis_Tetrahedron2
 
 !----------------------------------------------------------------------------
@@ -1149,65 +1139,35 @@ END PROCEDURE BarycentricEdgeBasis_Tetrahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE BarycentricEdgeBasis_Tetrahedron2_
-INTEGER(I4B) :: a, ii, i1, i2
-REAL(DFP) :: temp(SIZE(lambda, 2))
+INTEGER(I4B) :: a, ii, i1, i2, edges(2, 6), orders(6), orient(6), iedge, &
+                v1, v2
+REAL(DFP) :: temp(SIZE(lambda, 2)), f
 
 nrow = SIZE(lambda, 2)
 ncol = pe1 + pe2 + pe3 + pe4 + pe5 + pe6 - 6
 
-!! edge(1) = (v1, v2)
+! edges (1,2), (1,3), (1,4), (2,3), (2,4), (3,4), the same order as the
+! rows of phi
+edges = EdgeConnectivity_Tetrahedron(baseInterpol="Lagrange", &
+                                     baseContinuity="H1")
+orders = [pe1, pe2, pe3, pe4, pe5, pe6]
+orient = 1
+IF (PRESENT(edgeOrient)) orient = edgeOrient(1:6)
+
 a = 0
-temp = lambda(1, 1:nrow) * lambda(2, 1:nrow)
-i1 = 1
-i2 = i1 + nrow - 1
-DO ii = 1, pe1 - 1
-  a = a + 1
-  ans(1:nrow, a) = temp * phi(i1:i2, ii - 1)
-END DO
+i2 = 0
+DO iedge = 1, 6
+  v1 = edges(1, iedge); v2 = edges(2, iedge)
+  temp = lambda(v1, 1:nrow) * lambda(v2, 1:nrow)
+  i1 = i2 + 1; i2 = i1 + nrow - 1
 
-!! edge(2) = (v1, v3)
-temp = lambda(1, 1:nrow) * lambda(3, 1:nrow)
-i1 = i2 + 1
-i2 = i1 + nrow - 1
-DO ii = 1, pe2 - 1
-  a = a + 1
-  ans(1:nrow, a) = temp * phi(i1:i2, ii - 1)
-END DO
-
-!! edge(3) = (v1, v4)
-temp = lambda(1, 1:nrow) * lambda(4, 1:nrow)
-i1 = i2 + 1
-i2 = i1 + nrow - 1
-DO ii = 1, pe3 - 1
-  a = a + 1
-  ans(1:nrow, a) = temp * phi(i1:i2, ii - 1)
-END DO
-
-!! edge(4) = (v2, v3)
-temp = lambda(2, 1:nrow) * lambda(3, 1:nrow)
-i1 = i2 + 1
-i2 = i1 + nrow - 1
-DO ii = 1, pe4 - 1
-  a = a + 1
-  ans(1:nrow, a) = temp * phi(i1:i2, ii - 1)
-END DO
-
-!! edge(5) = (v2, v4)
-temp = lambda(2, 1:nrow) * lambda(4, 1:nrow)
-i1 = i2 + 1
-i2 = i1 + nrow - 1
-DO ii = 1, pe5 - 1
-  a = a + 1
-  ans(1:nrow, a) = temp * phi(i1:i2, ii - 1)
-END DO
-
-!! edge(5) = (v3, v4)
-temp = lambda(3, 1:nrow) * lambda(4, 1:nrow)
-i1 = i2 + 1
-i2 = i1 + nrow - 1
-DO ii = 1, pe6 - 1
-  a = a + 1
-  ans(1:nrow, a) = temp * phi(i1:i2, ii - 1)
+  ! a reversed edge changes the sign of the odd kernels,
+  ! K_j(-s) = (-1)^j K_j(s)
+  DO ii = 1, orders(iedge) - 1
+    a = a + 1
+    f = REAL(orient(iedge)**(ii - 1), DFP)
+    ans(1:nrow, a) = f * temp * phi(i1:i2, ii - 1)
+  END DO
 END DO
 
 END PROCEDURE BarycentricEdgeBasis_Tetrahedron2_
@@ -1217,9 +1177,9 @@ END PROCEDURE BarycentricEdgeBasis_Tetrahedron2_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE BarycentricEdgeBasisGradient_Tetrahedron2
-INTEGER(I4B) :: a, ii, i1, i2, edges(2, 6), orders(6), iedge, v1, v2, &
-                tPoints
-REAL(DFP) :: temp(SIZE(lambda, 2), 6)
+INTEGER(I4B) :: a, ii, i1, i2, edges(2, 6), orders(6), orient(6), iedge, &
+                v1, v2, tPoints
+REAL(DFP) :: temp(SIZE(lambda, 2), 6), f
 
 tPoints = SIZE(lambda, 2)
 ans = 0.0_DFP
@@ -1230,10 +1190,11 @@ temp(:, 2) = lambda(2, :)
 temp(:, 3) = lambda(3, :)
 temp(:, 4) = lambda(4, :)
 
-edges = EdgeConnectivity_Tetrahedron( &
-  & baseinterpol="Lagrange", &
-  & basecontinuity="H1")
+edges = EdgeConnectivity_Tetrahedron(baseInterpol="Lagrange", &
+                                     baseContinuity="H1")
 orders = [pe1, pe2, pe3, pe4, pe5, pe6]
+orient = 1
+IF (PRESENT(edgeOrient)) orient = edgeOrient(1:6)
 
 DO iedge = 1, SIZE(edges, 2)
   v1 = edges(1, iedge); v2 = edges(2, iedge)
@@ -1241,9 +1202,11 @@ DO iedge = 1, SIZE(edges, 2)
   i1 = i2 + 1; i2 = i1 + tPoints - 1
   DO ii = 1, orders(iedge) - 1
     a = a + 1
+    ! the whole mode is scaled by orient**(ii - 1), so is its gradient
+    f = REAL(orient(iedge)**(ii - 1), DFP)
     temp(:, 6) = temp(:, 5) * dphi(i1:i2, ii - 1)
-    ans(:, a, v1) = temp(:, v2) * phi(i1:i2, ii - 1) - temp(:, 6)
-    ans(:, a, v2) = temp(:, v1) * phi(i1:i2, ii - 1) + temp(:, 6)
+    ans(:, a, v1) = f * (temp(:, v2) * phi(i1:i2, ii - 1) - temp(:, 6))
+    ans(:, a, v2) = f * (temp(:, v1) * phi(i1:i2, ii - 1) + temp(:, 6))
   END DO
 END DO
 END PROCEDURE BarycentricEdgeBasisGradient_Tetrahedron2
@@ -1255,7 +1218,10 @@ END PROCEDURE BarycentricEdgeBasisGradient_Tetrahedron2
 MODULE PROCEDURE BarycentricFacetBasis_Tetrahedron
 INTEGER(I4B) :: nrow, ncol
 CALL BarycentricFacetBasis_Tetrahedron_(ps1=ps1, ps2=ps2, ps3=ps3, &
-                        ps4=ps4, lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
+                                        ps4=ps4, lambda=lambda, ans=ans, &
+                                        nrow=nrow, &
+                                        ncol=ncol, &
+                                        faceOrient=faceOrient)
 END PROCEDURE BarycentricFacetBasis_Tetrahedron
 
 !----------------------------------------------------------------------------
@@ -1290,7 +1256,10 @@ CALL LobattoKernelEvalAll_(n=maxP, x=d_lambda, ans=phi, nrow=nrow, ncol=ncol)
 
 ! ans = BarycentricFacetBasis_Tetrahedron2( &
 CALL BarycentricFacetBasis_Tetrahedron2_(ps1=ps1, ps2=ps2, ps3=ps3, &
-               ps4=ps4, lambda=lambda, phi=phi, ans=ans, nrow=nrow, ncol=ncol)
+                                         ps4=ps4, lambda=lambda, phi=phi, &
+                                         ans=ans, nrow=nrow, &
+                                         ncol=ncol, &
+                                         faceOrient=faceOrient)
 
 DEALLOCATE (phi)
 
@@ -1303,7 +1272,10 @@ END PROCEDURE BarycentricFacetBasis_Tetrahedron_
 MODULE PROCEDURE BarycentricFacetBasis_Tetrahedron2
 INTEGER(I4B) :: nrow, ncol
 CALL BarycentricFacetBasis_Tetrahedron2_(ps1=ps1, ps2=ps2, ps3=ps3, ps4=ps4, &
-                        lambda=lambda, phi=phi, ans=ans, nrow=nrow, ncol=ncol)
+                                         lambda=lambda, phi=phi, ans=ans, &
+                                         nrow=nrow, &
+                                         ncol=ncol, &
+                                         faceOrient=faceOrient)
 END PROCEDURE BarycentricFacetBasis_Tetrahedron2
 
 !----------------------------------------------------------------------------
@@ -1311,53 +1283,46 @@ END PROCEDURE BarycentricFacetBasis_Tetrahedron2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE BarycentricFacetBasis_Tetrahedron2_
-REAL(DFP) :: temp(SIZE(lambda, 2))
-INTEGER(I4B) :: i1, i2
-INTEGER(I4B) :: i21(2), i31(2), i41(2), i32(2), i42(2), i43(2)
-INTEGER(I4B) :: facetConn(3, 4), fid, n1, n2, cnt, indx1(2, 4), &
-                indx2(2, 4), ps(4)
+REAL(DFP) :: temp(SIZE(lambda, 2)), f1, f2
+INTEGER(I4B) :: facetConn(3, 4), fid, n1, n2, cnt, ps(4), abc(3), &
+                i1, i2, j1, j2
+REAL(DFP) :: s1, s2
 
 nrow = SIZE(lambda, 2)
 ncol = (ps1 - 1) * (ps1 - 2) / 2 + (ps2 - 1) * (ps2 - 2) / 2 &
        + (ps3 - 1) * (ps3 - 2) / 2 + (ps4 - 1) * (ps4 - 2) / 2
 
-i21(1) = 1; i21(2) = nrow
-i31 = i21 + nrow
-i41 = i31 + nrow
-i32 = i41 + nrow
-i42 = i32 + nrow
-i43 = i42 + nrow
-
+! facets in mesh order (1,3,2), (1,2,4), (1,4,3), (2,3,4)
 facetConn(1:3, 1:4) = &
   FacetConnectivity_Tetrahedron(baseInterpol="HIERARCHY", baseContinuity="H1")
 
-indx1(1:2, 1) = i21
-indx1(1:2, 2) = i21
-indx1(1:2, 3) = i31
-indx1(1:2, 4) = i32
-
-indx2(1:2, 1) = i31
-indx2(1:2, 2) = i41
-indx2(1:2, 3) = i41
-indx2(1:2, 4) = i42
-
-! ans = 0.0_DFP
-i2 = 0
 cnt = 0
-
 ps(1:4) = [ps1, ps2, ps3, ps4]
 
-DO fid = 1, SIZE(facetConn, 2)
-  temp(1:nrow) = lambda(facetConn(1, fid), 1:nrow) &
-                 * lambda(facetConn(2, fid), 1:nrow) &
-                 * lambda(facetConn(3, fid), 1:nrow)
+DO fid = 1, 4
+  IF (ps(fid) .LT. 3_I4B) CYCLE
 
+  ! vertices (a, b, c) of the facet in global order
+  CALL OrientedFacet_Tetrahedron(facet=facetConn(:, fid), fid=fid, &
+                                 faceOrient=faceOrient, abc=abc)
+
+  ! rows of phi for lambda(b) - lambda(a) and lambda(c) - lambda(a)
+  CALL KernelRows_Tetrahedron(v1=abc(1), v2=abc(2), nrow=nrow, &
+                              i1=i1, i2=i2, sgn=s1)
+  CALL KernelRows_Tetrahedron(v1=abc(1), v2=abc(3), nrow=nrow, &
+                              i1=j1, i2=j2, sgn=s2)
+
+  temp(1:nrow) = lambda(abc(1), 1:nrow) * lambda(abc(2), 1:nrow) &
+                 *lambda(abc(3), 1:nrow)
+
+  ! K_n(-s) = (-1)^n K_n(s)
   DO n1 = 1, ps(fid) - 1
+    f1 = s1**(n1 - 1)
     DO n2 = 1, ps(fid) - 1 - n1
+      f2 = s2**(n2 - 1)
       cnt = cnt + 1
-      ans(1:nrow, cnt) = temp &
-                         * phi(indx1(1, fid):indx1(2, fid), n1 - 1) &
-                         * phi(indx2(1, fid):indx2(2, fid), n2 - 1)
+      ans(1:nrow, cnt) = (f1 * f2) * temp(1:nrow) &
+                         *phi(i1:i2, n1 - 1) * phi(j1:j2, n2 - 1)
     END DO
   END DO
 END DO
@@ -1369,33 +1334,15 @@ END PROCEDURE BarycentricFacetBasis_Tetrahedron2_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE BarycentricFacetBasisGradient_Tetrahedron2
-REAL(DFP) :: temp(SIZE(lambda, 2), 8)
-INTEGER(I4B) :: tPoints, i1, i2, j1, j2, v1, v2, v3
-INTEGER(I4B) :: i21(2), i31(2), i41(2), i32(2), i42(2)
-INTEGER(I4B) :: facetConn(3, 4), fid, n1, n2, cnt, indx1(2, 4), &
-                indx2(2, 4), ps(4)
+REAL(DFP) :: temp(SIZE(lambda, 2), 8), f1, f2, g1, g2, s1, s2
+INTEGER(I4B) :: tPoints, i1, i2, j1, j2, v1, v2, v3, abc(3)
+INTEGER(I4B) :: facetConn(3, 4), fid, n1, n2, cnt, ps(4)
 
 tPoints = SIZE(lambda, 2)
-i21 = [1, tPoints]
-i31 = i21 + tPoints
-i41 = i31 + tPoints
-i32 = i41 + tPoints
-i42 = i32 + tPoints
-facetConn = FacetConnectivity_Tetrahedron( &
-  & baseInterpol="HIERARCHY", &
-  & baseContinuity="H1")
 
-! rows of phi that hold lambda(v2) - lambda(v1) of each facet
-indx1(1:2, 1) = i21
-indx1(1:2, 2) = i21
-indx1(1:2, 3) = i31
-indx1(1:2, 4) = i32
-
-! rows of phi that hold lambda(v3) - lambda(v1) of each facet
-indx2(1:2, 1) = i31
-indx2(1:2, 2) = i41
-indx2(1:2, 3) = i41
-indx2(1:2, 4) = i42
+! facets in mesh order (1,3,2), (1,2,4), (1,4,3), (2,3,4)
+facetConn = FacetConnectivity_Tetrahedron(baseInterpol="HIERARCHY", &
+                                          baseContinuity="H1")
 
 ps(1:4) = [ps1, ps2, ps3, ps4]
 
@@ -1406,31 +1353,46 @@ temp(:, 2) = lambda(2, :)
 temp(:, 3) = lambda(3, :)
 temp(:, 4) = lambda(4, :)
 
-DO fid = 1, SIZE(facetConn, 2)
-  v1 = facetConn(1, fid)
-  v2 = facetConn(2, fid)
-  v3 = facetConn(3, fid)
-  i1 = indx1(1, fid)
-  i2 = indx1(2, fid)
-  j1 = indx2(1, fid)
-  j2 = indx2(2, fid)
+DO fid = 1, 4
+  IF (ps(fid) .LT. 3_I4B) CYCLE
+
+  ! vertices (v1, v2, v3) of the facet in global order
+  CALL OrientedFacet_Tetrahedron(facet=facetConn(:, fid), fid=fid, &
+                                 faceOrient=faceOrient, abc=abc)
+  v1 = abc(1)
+  v2 = abc(2)
+  v3 = abc(3)
+
+  ! rows of phi for lambda(v2) - lambda(v1) and lambda(v3) - lambda(v1)
+  CALL KernelRows_Tetrahedron(v1=v1, v2=v2, nrow=tPoints, &
+                              i1=i1, i2=i2, sgn=s1)
+  CALL KernelRows_Tetrahedron(v1=v1, v2=v3, nrow=tPoints, &
+                              i1=j1, i2=j2, sgn=s2)
+
   temp(:, 5) = temp(:, v1) * temp(:, v2) * temp(:, v3)
 
+  ! K_n(-s) = (-1)^n K_n(s) and K_n'(-s) = (-1)^(n+1) K_n'(s)
   DO n1 = 1, ps(fid) - 1
+    f1 = s1**(n1 - 1)
+    g1 = s1**n1
     DO n2 = 1, ps(fid) - 1 - n1
+      f2 = s2**(n2 - 1)
+      g2 = s2**n2
       cnt = cnt + 1
-      temp(:, 6) = phi(i1:i2, n1 - 1) * phi(j1:j2, n2 - 1)
-      temp(:, 7) = temp(:, 5) * dphi(i1:i2, n1 - 1) * phi(j1:j2, n2 - 1)
-      temp(:, 8) = temp(:, 5) * phi(i1:i2, n1 - 1) * dphi(j1:j2, n2 - 1)
+      temp(:, 6) = (f1 * f2) * phi(i1:i2, n1 - 1) * phi(j1:j2, n2 - 1)
+      temp(:, 7) = (g1 * f2) * temp(:, 5) * dphi(i1:i2, n1 - 1) &
+                   *phi(j1:j2, n2 - 1)
+      temp(:, 8) = (f1 * g2) * temp(:, 5) * phi(i1:i2, n1 - 1) &
+                   *dphi(j1:j2, n2 - 1)
 
       ans(:, cnt, v1) = temp(:, v2) * temp(:, v3) * temp(:, 6) &
-                    & - temp(:, 7) - temp(:, 8)
+                        - temp(:, 7) - temp(:, 8)
 
       ans(:, cnt, v2) = temp(:, v1) * temp(:, v3) * temp(:, 6) &
-                    & + temp(:, 7)
+                        + temp(:, 7)
 
       ans(:, cnt, v3) = temp(:, v1) * temp(:, v2) * temp(:, 6) &
-                    & + temp(:, 8)
+                        + temp(:, 8)
     END DO
   END DO
 END DO
@@ -1511,16 +1473,16 @@ ans = 0.0_DFP
 cnt = 0
 
 temp(1:nrow) = lambda(1, 1:nrow) * lambda(2, 1:nrow) &
-               * lambda(3, 1:nrow) * lambda(4, 1:nrow)
+               *lambda(3, 1:nrow) * lambda(4, 1:nrow)
 
 DO n1 = 1, pb - 1
   DO n2 = 1, pb - 1 - n1
     DO n3 = 1, pb - 1 - n1 - n2
       cnt = cnt + 1
       ans(1:nrow, cnt) = temp &
-                         * phi(i21(1):i21(2), n1 - 1) &
-                         * phi(i31(1):i31(2), n2 - 1) &
-                         * phi(i41(1):i41(2), n3 - 1)
+                         *phi(i21(1):i21(2), n1 - 1) &
+                         *phi(i31(1):i31(2), n2 - 1) &
+                         *phi(i41(1):i41(2), n3 - 1)
     END DO
   END DO
 END DO
@@ -1559,20 +1521,20 @@ DO n1 = 1, pb - 1
     DO n3 = 1, pb - 1 - n1 - n2
       cnt = cnt + 1
       temp(:, 10) = phi(i21(1):i21(2), n1 - 1)  &
-                   & * phi(i31(1):i31(2), n2 - 1)  &
-                   & * phi(i41(1):i41(2), n3 - 1)
+                   & *phi(i31(1):i31(2), n2 - 1)  &
+                   & *phi(i41(1):i41(2), n3 - 1)
 
       temp(:, 11) = temp(:, 5) * dphi(i21(1):i21(2), n1 - 1)  &
-                   & * phi(i31(1):i31(2), n2 - 1)  &
-                   & * phi(i41(1):i41(2), n3 - 1)
+                   & *phi(i31(1):i31(2), n2 - 1)  &
+                   & *phi(i41(1):i41(2), n3 - 1)
 
       temp(:, 12) = temp(:, 5) * phi(i21(1):i21(2), n1 - 1)  &
-                   & * dphi(i31(1):i31(2), n2 - 1)  &
-                   & * phi(i41(1):i41(2), n3 - 1)
+                   & *dphi(i31(1):i31(2), n2 - 1)  &
+                   & *phi(i41(1):i41(2), n3 - 1)
 
       temp(:, 13) = temp(:, 5) * phi(i21(1):i21(2), n1 - 1)  &
-                   & * phi(i31(1):i31(2), n2 - 1)  &
-                   & * dphi(i41(1):i41(2), n3 - 1)
+                   & *phi(i31(1):i31(2), n2 - 1)  &
+                   & *dphi(i41(1):i41(2), n3 - 1)
 
       ans(:, cnt, 1) = temp(:, 6) * temp(:, 10) &
                     &- temp(:, 11) - temp(:, 12) - temp(:, 13)
@@ -1593,8 +1555,15 @@ END PROCEDURE BarycentricCellBasisGradient_Tetrahedron2
 MODULE PROCEDURE BarycentricHeirarchicalBasis_Tetrahedron1
 INTEGER(I4B) :: nrow, ncol
 CALL BarycentricHeirarchicalBasis_Tetrahedron1_(order=order, &
-              pe1=pe1, pe2=pe2, pe3=pe3, pe4=pe4, pe5=pe5, pe6=pe6, ps1=ps1, &
-      ps2=ps2, ps3=ps3, ps4=ps4, lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
+                                                pe1=pe1, pe2=pe2, pe3=pe3, &
+                                                pe4=pe4, pe5=pe5, &
+                                                pe6=pe6, ps1=ps1, &
+                                                ps2=ps2, ps3=ps3, ps4=ps4, &
+                                                lambda=lambda, ans=ans, &
+                                                nrow=nrow, &
+                                                ncol=ncol, &
+                                                faceOrient=faceOrient, &
+                                                edgeOrient=edgeOrient)
 END PROCEDURE BarycentricHeirarchicalBasis_Tetrahedron1
 
 !----------------------------------------------------------------------------
@@ -1626,10 +1595,12 @@ d_lambda(indx(5) + 1:indx(6)) = lambda(4, 1:nrow) - lambda(2, 1:nrow)
 d_lambda(indx(6) + 1:indx(7)) = lambda(4, 1:nrow) - lambda(3, 1:nrow)
 
 ! phi = LobattoKernelEvalAll(n=maxP, x=d_lambda)
-CALL LobattoKernelEvalAll_(n=maxP, x=d_lambda, ans=phi, nrow=indx(1), ncol=indx(2))
+CALL LobattoKernelEvalAll_(n=maxP, x=d_lambda, ans=phi, nrow=indx(1), &
+                           ncol=indx(2))
 
 !! Vertex basis function
-CALL BarycentricVertexBasis_Tetrahedron_(lambda=lambda, ans=ans, nrow=indx(1), &
+CALL BarycentricVertexBasis_Tetrahedron_(lambda=lambda, ans=ans, &
+                                         nrow=indx(1), &
                                          ncol=bint)
 
 ncol = ncol + bint
@@ -1640,8 +1611,11 @@ isok = ANY(indx(1:6) .GE. 2_I4B)
 
 IF (isok) THEN
   CALL BarycentricEdgeBasis_Tetrahedron2_(pe1=pe1, pe2=pe2, pe3=pe3, &
-   pe4=pe4, pe5=pe5, pe6=pe6, lambda=lambda, phi=phi, ans=ans(:, ncol + 1:), &
-                                          nrow=nrow, ncol=bint)
+                                          pe4=pe4, pe5=pe5, pe6=pe6, &
+                                          lambda=lambda, phi=phi, ans=ans(:, &
+                                          ncol + 1:), &
+                                          nrow=nrow, ncol=bint, &
+                                          edgeOrient=edgeOrient)
 
   ncol = ncol + bint
 END IF
@@ -1651,8 +1625,10 @@ indx(1:4) = [ps1, ps2, ps3, ps4]
 isok = ANY(indx(1:4) .GE. 3_I4B)
 IF (isok) THEN
   CALL BarycentricFacetBasis_Tetrahedron2_(ps1=ps1, ps2=ps2, ps3=ps3, &
-          ps4=ps4, lambda=lambda, phi=phi, ans=ans(:, ncol + 1:), nrow=nrow, &
-                                           ncol=bint)
+                                           ps4=ps4, lambda=lambda, phi=phi, &
+                                           ans=ans(:, ncol + 1:), &
+                                           nrow=nrow, &
+                                           ncol=bint, faceOrient=faceOrient)
 
   ncol = ncol + bint
 END IF
@@ -1661,7 +1637,8 @@ END IF
 isok = order .GE. 4_I4B
 IF (isok) THEN
   CALL BarycentricCellBasis_Tetrahedron2_(pb=order, lambda=lambda, phi=phi, &
-                                  ans=ans(:, ncol + 1:), nrow=nrow, ncol=bint)
+                                          ans=ans(:, ncol + 1:), &
+                                          nrow=nrow, ncol=bint)
 
   ncol = ncol + bint
 END IF
@@ -1677,7 +1654,8 @@ END PROCEDURE BarycentricHeirarchicalBasis_Tetrahedron1_
 MODULE PROCEDURE BarycentricHeirarchicalBasis_Tetrahedron2
 INTEGER(I4B) :: nrow, ncol
 CALL BarycentricHeirarchicalBasis_Tetrahedron2_(order=order, &
-                                 lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
+                                                lambda=lambda, ans=ans, &
+                                                nrow=nrow, ncol=ncol)
 END PROCEDURE BarycentricHeirarchicalBasis_Tetrahedron2
 
 !----------------------------------------------------------------------------
@@ -1686,8 +1664,12 @@ END PROCEDURE BarycentricHeirarchicalBasis_Tetrahedron2
 
 MODULE PROCEDURE BarycentricHeirarchicalBasis_Tetrahedron2_
 CALL BarycentricHeirarchicalBasis_Tetrahedron1_(order=order, pe1=order, &
-           pe2=order, pe3=order, pe4=order, pe5=order, pe6=order, ps1=order, &
-         ps2=order, ps3=order, ps4=order, lambda=lambda, ans=ans, nrow=nrow, &
+                                                pe2=order, pe3=order, &
+                                                pe4=order, pe5=order, &
+                                                pe6=order, ps1=order, &
+                                                ps2=order, ps3=order, &
+                                                ps4=order, lambda=lambda, &
+                                                ans=ans, nrow=nrow, &
                                                 ncol=ncol)
 END PROCEDURE BarycentricHeirarchicalBasis_Tetrahedron2_
 
@@ -1769,16 +1751,16 @@ IF (ANY([pe1, pe2, pe3, pe4, pe5, pe6] .GE. 2_I4B)) THEN
   a = b + 1
   b = a - 1 + pe1 + pe2 + pe3 + pe4 + pe5 + pe6 - 6
   ans(:, a:b, :) = BarycentricEdgeBasisGradient_Tetrahedron2( &
-    & pe1=pe1,  &
-    & pe2=pe2, &
-    & pe3=pe3, &
-    & pe4=pe4, &
-    & pe5=pe5, &
-    & pe6=pe6, &
-    & lambda=lambda, &
-    & phi=phi,  &
-    & dphi=dphi  &
-    & )
+    & pe1 = pe1,  &
+    & pe2 = pe2, &
+    & pe3 = pe3, &
+    & pe4 = pe4, &
+    & pe5 = pe5, &
+    & pe6 = pe6, &
+    & lambda = lambda, &
+    & phi = phi,  &
+    & dphi = dphi, &
+    & edgeOrient = edgeOrient)
 END IF
 
 !! Facet basis function
@@ -1791,14 +1773,14 @@ IF (ANY([ps1, ps2, ps3, ps4] .GE. 3_I4B)) THEN
     & + (ps4 - 1_I4B) * (ps4 - 2_I4B) / 2_I4B
 
   ans(:, a:b, :) = BarycentricFacetBasisGradient_Tetrahedron2( &
-    & ps1=ps1, &
-    & ps2=ps2, &
-    & ps3=ps3, &
-    & ps4=ps4, &
-    & lambda=lambda, &
-    & phi=phi,  &
-    & dphi=dphi  &
-    & )
+    & ps1 = ps1, &
+    & ps2 = ps2, &
+    & ps3 = ps3, &
+    & ps4 = ps4, &
+    & lambda = lambda, &
+    & phi = phi,  &
+    & dphi = dphi,  &
+    & faceOrient = faceOrient)
 END IF
 
 !! Cell basis function
@@ -1808,9 +1790,9 @@ IF (order .GE. 4_I4B) THEN
     & + (order - 1_I4B) * (order - 2_I4B) * (order - 3_I4B) / 6_I4B
 
   ans(:, a:b, :) = BarycentricCellBasisGradient_Tetrahedron2( &
-    & pb=order, &
-    & lambda=lambda, &
-    & phi=phi, dphi=dphi)
+    & pb = order, &
+    & lambda = lambda, &
+    & phi = phi, dphi = dphi)
 END IF
 END PROCEDURE BarycentricHeirarchicalBasisGradient_Tetrahedron1
 
@@ -1820,18 +1802,18 @@ END PROCEDURE BarycentricHeirarchicalBasisGradient_Tetrahedron1
 
 MODULE PROCEDURE BarycentricHeirarchicalBasisGradient_Tetrahedron2
 ans = BarycentricHeirarchicalBasisGradient_Tetrahedron( &
-    & order=order,  &
-    & pe1=order,  &
-    & pe2=order,  &
-    & pe3=order,  &
-    & pe4=order,  &
-    & pe5=order,  &
-    & pe6=order,  &
-    & ps1=order, &
-    & ps2=order,  &
-    & ps3=order,  &
-    & ps4=order,  &
-    & lambda=lambda  &
+    & order = order,  &
+    & pe1 = order,  &
+    & pe2 = order,  &
+    & pe3 = order,  &
+    & pe4 = order,  &
+    & pe5 = order,  &
+    & pe6 = order,  &
+    & ps1 = order, &
+    & ps2 = order,  &
+    & ps3 = order,  &
+    & ps4 = order,  &
+    & lambda = lambda  &
     & )
 END PROCEDURE BarycentricHeirarchicalBasisGradient_Tetrahedron2
 
@@ -1871,7 +1853,8 @@ END PROCEDURE VertexBasis_Tetrahedron_
 MODULE PROCEDURE EdgeBasis_Tetrahedron
 INTEGER(I4B) :: nrow, ncol
 CALL EdgeBasis_Tetrahedron_(pe1=pe1, pe2=pe2, pe3=pe3, pe4=pe4, pe5=pe5, &
-        pe6=pe6, xij=xij, refTetrahedron=refTetrahedron, ans=ans, nrow=nrow, &
+                            pe6=pe6, xij=xij, refTetrahedron=refTetrahedron, &
+                            ans=ans, nrow=nrow, &
                             ncol=ncol)
 END PROCEDURE EdgeBasis_Tetrahedron
 
@@ -1889,7 +1872,8 @@ CALL BarycentricCoordTetrahedron_(xin=xij, refTetrahedron=refTetrahedron, &
                                   ans=lambda, nrow=nrow, ncol=ncol)
 
 CALL BarycentricEdgeBasis_Tetrahedron_(lambda=lambda, pe1=pe1, pe2=pe2, &
-            pe3=pe3, pe4=pe4, pe5=pe5, pe6=pe6, ans=ans, nrow=nrow, ncol=ncol)
+                                       pe3=pe3, pe4=pe4, pe5=pe5, pe6=pe6, &
+                                       ans=ans, nrow=nrow, ncol=ncol)
 
 DEALLOCATE (lambda)
 END PROCEDURE EdgeBasis_Tetrahedron_
@@ -1901,7 +1885,8 @@ END PROCEDURE EdgeBasis_Tetrahedron_
 MODULE PROCEDURE FacetBasis_Tetrahedron
 INTEGER(I4B) :: nrow, ncol
 CALL FacetBasis_Tetrahedron_(ps1=ps1, ps2=ps2, ps3=ps3, ps4=ps4, xij=xij, &
-                 refTetrahedron=refTetrahedron, ans=ans, nrow=nrow, ncol=ncol)
+                             refTetrahedron=refTetrahedron, ans=ans, &
+                             nrow=nrow, ncol=ncol)
 END PROCEDURE FacetBasis_Tetrahedron
 
 !----------------------------------------------------------------------------
@@ -1918,7 +1903,8 @@ CALL BarycentricCoordTetrahedron_(xin=xij, refTetrahedron=refTetrahedron, &
                                   ans=lambda, nrow=nrow, ncol=ncol)
 
 CALL BarycentricFacetBasis_Tetrahedron_(lambda=lambda, ps1=ps1, ps2=ps2, &
-                              ps3=ps3, ps4=ps4, ans=ans, nrow=nrow, ncol=ncol)
+                                        ps3=ps3, ps4=ps4, ans=ans, &
+                                        nrow=nrow, ncol=ncol)
 
 DEALLOCATE (lambda)
 END PROCEDURE FacetBasis_Tetrahedron_
@@ -1959,7 +1945,10 @@ END PROCEDURE CellBasis_Tetrahedron_
 MODULE PROCEDURE HeirarchicalBasis_Tetrahedron1
 INTEGER(I4B) :: nrow, ncol
 CALL HeirarchicalBasis_Tetrahedron1_(order, pe1, pe2, pe3, pe4, pe5, pe6, &
-                     ps1, ps2, ps3, ps4, xij, refTetrahedron, ans, nrow, ncol)
+                                     ps1, ps2, ps3, ps4, xij, &
+                                     refTetrahedron, ans, &
+                                     nrow, ncol, &
+                                     faceOrient, edgeOrient)
 END PROCEDURE HeirarchicalBasis_Tetrahedron1
 
 !----------------------------------------------------------------------------
@@ -1978,8 +1967,14 @@ CALL BarycentricCoordTetrahedron_(xin=xij, refTetrahedron=refTetrahedron, &
 
 ! ans(1:nrow, 1:ncol) = BarycentricHeirarchicalBasis_Tetrahedron( &
 CALL BarycentricHeirarchicalBasis_Tetrahedron_(lambda=lambda, order=order, &
-         pe1=pe1, pe2=pe2, pe3=pe3, pe4=pe4, pe5=pe5, pe6=pe6, ps1=ps1, ps2= &
-                         ps2, ps3=ps3, ps4=ps4, ans=ans, nrow=nrow, ncol=ncol)
+                                               pe1=pe1, pe2=pe2, pe3=pe3, &
+                                               pe4=pe4, pe5=pe5, pe6=pe6, &
+                                               ps1=ps1, ps2= &
+                                               ps2, ps3=ps3, ps4=ps4, &
+                                               ans=ans, nrow=nrow, &
+                                               ncol=ncol, &
+                                               faceOrient=faceOrient, &
+                                               edgeOrient=edgeOrient)
 
 DEALLOCATE (lambda)
 END PROCEDURE HeirarchicalBasis_Tetrahedron1_
@@ -2019,8 +2014,11 @@ END PROCEDURE HeirarchicalBasis_Tetrahedron2_
 MODULE PROCEDURE LagrangeEvalAll_Tetrahedron1
 INTEGER(I4B) :: tsize
 CALL LagrangeEvalAll_Tetrahedron1_(order=order, x=x, xij=xij, ans=ans, &
-                    tsize=tsize, refTetrahedron=refTetrahedron, coeff=coeff, &
-                      firstCall=firstCall, basisType=basisType, alpha=alpha, &
+                                   tsize=tsize, &
+                                   refTetrahedron=refTetrahedron, &
+                                   coeff=coeff, &
+                                   firstCall=firstCall, basisType=basisType, &
+                                   alpha=alpha, &
                                    beta=beta, lambda=lambda)
 
 END PROCEDURE LagrangeEvalAll_Tetrahedron1
@@ -2048,8 +2046,10 @@ IF (PRESENT(coeff)) THEN
 
   IF (firstCall0) THEN
     CALL LagrangeCoeff_Tetrahedron_(order=order, xij=xij, &
-                basisType=basisType0, alpha=alpha, beta=beta, lambda=lambda, &
-                         refTetrahedron=ref0, ans=coeff, nrow=nrow, ncol=ncol)
+                                    basisType=basisType0, alpha=alpha, &
+                                    beta=beta, lambda=lambda, &
+                                    refTetrahedron=ref0, ans=coeff, &
+                                    nrow=nrow, ncol=ncol)
   END IF
 
   coeff0(1:tsize, 1:tsize) = coeff(1:tsize, 1:tsize)
@@ -2057,8 +2057,10 @@ IF (PRESENT(coeff)) THEN
 ELSE
   ! coeff0 = TRANSPOSE( &
   CALL LagrangeCoeff_Tetrahedron_(order=order, xij=xij, &
-                basisType=basisType0, alpha=alpha, beta=beta, lambda=lambda, &
-                        refTetrahedron=ref0, ans=coeff0, nrow=nrow, ncol=ncol)
+                                  basisType=basisType0, alpha=alpha, &
+                                  beta=beta, lambda=lambda, &
+                                  refTetrahedron=ref0, ans=coeff0, &
+                                  nrow=nrow, ncol=ncol)
 END IF
 
 SELECT CASE (basisType0)
@@ -2081,7 +2083,8 @@ CASE (Monomial)
 #endif
 
   DO ii = 1, tsize
-   xx(1, ii) = x(1)**degree(ii, 1) * x(2)**degree(ii, 2) * x(3)**degree(ii, 3)
+    xx(1, ii) = x(1)**degree(ii, 1) * x(2)**degree(ii, 2) * &
+                x(3)**degree(ii, 3)
   END DO
 
 CASE (Heirarchical)
@@ -2089,14 +2092,16 @@ CASE (Heirarchical)
   ! FIXME:
   x31(1:3, 1) = x(1:3)
   ! xx = HeirarchicalBasis_Tetrahedron(order=order, xij=x31, refTetrahedron=ref0)
- call HeirarchicalBasis_Tetrahedron_(order=order, xij=x31, refTetrahedron=ref0, &
+  CALL HeirarchicalBasis_Tetrahedron_(order=order, xij=x31, &
+                                      refTetrahedron=ref0, &
                                       ans=xx, nrow=nrow, ncol=ncol)
 
 CASE DEFAULT
 
   !FIXME:
   x31(1:3, 1) = x(1:3)
-CALL OrthogonalBasis_Tetrahedron_(order=order, xij=x31, refTetrahedron=ref0, &
+  CALL OrthogonalBasis_Tetrahedron_(order=order, xij=x31, &
+                                    refTetrahedron=ref0, &
                                     ans=xx, nrow=nrow, ncol=ncol)
 
 END SELECT
@@ -2114,8 +2119,11 @@ END PROCEDURE LagrangeEvalAll_Tetrahedron1_
 MODULE PROCEDURE LagrangeEvalAll_Tetrahedron2
 INTEGER(I4B) :: nrow, ncol
 CALL LagrangeEvalAll_Tetrahedron2_(order=order, x=x, xij=xij, ans=ans, &
-           nrow=nrow, ncol=ncol, refTetrahedron=refTetrahedron, coeff=coeff, &
-           firstCall=firstCall, basisType=basisType, alpha=alpha, beta=beta, &
+                                   nrow=nrow, ncol=ncol, &
+                                   refTetrahedron=refTetrahedron, &
+                                   coeff=coeff, &
+                                   firstCall=firstCall, basisType=basisType, &
+                                   alpha=alpha, beta=beta, &
                                    lambda=lambda)
 END PROCEDURE LagrangeEvalAll_Tetrahedron2
 
@@ -2146,8 +2154,10 @@ IF (PRESENT(coeff)) THEN
 
     ! coeff = LagrangeCoeff_Tetrahedron(&
     CALL LagrangeCoeff_Tetrahedron_(order=order, xij=xij, &
-                basisType=basisType0, alpha=alpha, beta=beta, lambda=lambda, &
-                   refTetrahedron=ref0, ans=coeff, nrow=indx(1), ncol=indx(2))
+                                    basisType=basisType0, alpha=alpha, &
+                                    beta=beta, lambda=lambda, &
+                                    refTetrahedron=ref0, ans=coeff, &
+                                    nrow=indx(1), ncol=indx(2))
 
   END IF
 
@@ -2157,8 +2167,10 @@ ELSE
 
   ! coeff0 = LagrangeCoeff_Tetrahedron(&
   CALL LagrangeCoeff_Tetrahedron_(order=order, xij=xij, &
-                basisType=basisType0, alpha=alpha, beta=beta, lambda=lambda, &
-                  refTetrahedron=ref0, ans=coeff0, nrow=indx(1), ncol=indx(2))
+                                  basisType=basisType0, alpha=alpha, &
+                                  beta=beta, lambda=lambda, &
+                                  refTetrahedron=ref0, ans=coeff0, &
+                                  nrow=indx(1), ncol=indx(2))
 END IF
 
 SELECT CASE (basisType0)
@@ -2191,7 +2203,8 @@ CASE (Monomial)
 CASE (Heirarchical)
 
   CALL HeirarchicalBasis_Tetrahedron_(order=order, xij=x, &
-                      refTetrahedron=ref0, ans=xx, nrow=indx(1), ncol=indx(2))
+                                      refTetrahedron=ref0, ans=xx, &
+                                      nrow=indx(1), ncol=indx(2))
 
 CASE DEFAULT
 
@@ -2254,7 +2267,9 @@ LOGICAL(LGT) :: abool
 abool = order .GT. MAX_ORDER_TETRAHEDRON_SOLIN
 IF (abool) THEN
   CALL TensorQuadraturepoint_Tetrahedron_(order=order, quadtype=quadtype, &
-        refTetrahedron=refTetrahedron, xij=xij, ans=ans, nrow=nrow, ncol=ncol)
+                                          refTetrahedron=refTetrahedron, &
+                                          xij=xij, ans=ans, &
+                                          nrow=nrow, ncol=ncol)
   RETURN
 END IF
 
@@ -2269,7 +2284,9 @@ IF (PRESENT(xij)) THEN
   ! ans(1:3, :) = FromUnitTetrahedron2Tetrahedron(  &
   xin = ans(1:nsd, 1:ncol)
   CALL FromUnitTetrahedron2Tetrahedron_(xin=xin, &
-            x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), ans=ans, &
+                                        x1=xij(:, 1), x2=xij(:, 2), &
+                                        x3=xij(:, 3), x4=xij(:, &
+                                        4), ans=ans, &
                                         nrow=ii, ncol=jj)
 
   areal = JacobianTetrahedron(from="UNIT", to="TETRAHEDRON", xij=xij)
@@ -2310,7 +2327,8 @@ nrow = 4
 ncol = nips(1)
 ALLOCATE (ans(nrow, ncol))
 CALL QuadraturePoint_Tetrahedron2_(nips=nips, quadType=quadType, &
-        refTetrahedron=refTetrahedron, xij=xij, ans=ans, nrow=nrow, ncol=ncol)
+                                   refTetrahedron=refTetrahedron, xij=xij, &
+                                   ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE QuadraturePoint_Tetrahedron2
 
 !----------------------------------------------------------------------------
@@ -2325,11 +2343,11 @@ order = QuadratureOrderTetrahedronSolin(nips(1))
 IF (order .LT. 0) THEN
 
   CALL Errormsg( &
-    msg="This routine is available for nips = [&
+    msg = "This routine is available for nips = [&
     &  1, 4, 5, 11, 14, 24, 31, 43, 53, 126, 210, 330, 495, 715, 1001] &
     & TRY CALLING TensorQuadraturePoint_Tetrahedron() instead.", &
-     routine="QuadraturePoint_Tetrahedron2()", &
-     file=__FILE__, line=__LINE__, unitno=stderr)
+     routine = "QuadraturePoint_Tetrahedron2()", &
+     file = __FILE__, line = __LINE__, unitno = stderr)
 
   nrow = 0; ncol = 0
   RETURN
@@ -2337,7 +2355,8 @@ IF (order .LT. 0) THEN
 END IF
 
 CALL Quadraturepoint_Tetrahedron1_(order=order, quadtype=quadType, &
-        refTetrahedron=refTetrahedron, xij=xij, ans=ans, nrow=nrow, ncol=ncol)
+                                   refTetrahedron=refTetrahedron, xij=xij, &
+                                   ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE QuadraturePoint_Tetrahedron2_
 
 !----------------------------------------------------------------------------
@@ -2356,7 +2375,9 @@ ncol = n(1) * n(2) * n(3)
 ALLOCATE (ans(nrow, ncol))
 
 CALL TensorQuadraturePoint_Tetrahedron2_(nipsx=n(1), nipsy=n(2), &
-      nipsz=n(3), quadType=quadType, reftetrahedron=reftetrahedron, xij=xij, &
+                                         nipsz=n(3), quadType=quadType, &
+                                         reftetrahedron=reftetrahedron, &
+                                         xij=xij, &
                                          ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE TensorQuadraturePoint_Tetrahedron1
 
@@ -2371,7 +2392,9 @@ n = 1_I4B + INT(order / 2, kind=I4B)
 n(2) = n(2) + 1
 
 CALL TensorQuadraturePoint_Tetrahedron2_(nipsx=n(1), nipsy=n(2), &
-      nipsz=n(3), quadType=quadType, refTetrahedron=refTetrahedron, xij=xij, &
+                                         nipsz=n(3), quadType=quadType, &
+                                         refTetrahedron=refTetrahedron, &
+                                         xij=xij, &
                                          ans=ans, nrow=nrow, ncol=ncol)
 
 END PROCEDURE TensorQuadraturePoint_Tetrahedron1_
@@ -2389,7 +2412,9 @@ ncol = nipsx(1) * nipsy(1) * nipsz(1)
 ALLOCATE (ans(nrow, ncol))
 
 CALL TensorQuadraturePoint_Tetrahedron2_(nipsx=nipsx, nipsy=nipsy, &
-     nipsz=nipsz, quadType=quadType, refTetrahedron=refTetrahedron, xij=xij, &
+                                         nipsz=nipsz, quadType=quadType, &
+                                         refTetrahedron=refTetrahedron, &
+                                         xij=xij, &
                                          ans=ans, nrow=nrow, ncol=ncol)
 END PROCEDURE TensorQuadraturePoint_Tetrahedron2
 
@@ -2418,9 +2443,12 @@ ncol = nipsx(1) * nipsy(1) * nipsz(1)
 
 ! temp_q = QuadraturePoint_Hexahedron(&
 CALL QuadraturePoint_Hexahedron_(nipsx=nipsx, nipsy=nipsy, nipsz=nipsz, &
-             quadType1=GaussLegendre, quadType2=GaussJacobiRadauLeft, &
-     quadType3=GaussJacobi, refHexahedron="BIUNIT", alpha2=1.0_DFP, &
-      beta2=0.0_DFP, alpha3=2.0_DFP, beta3=0.0_DFP, ans=ans, nrow=ii, ncol=jj)
+                                 quadType1=GaussLegendre, &
+                                 quadType2=GaussJacobiRadauLeft, &
+                                 quadType3=GaussJacobi, &
+                                 refHexahedron="BIUNIT", alpha2=1.0_DFP, &
+                                 beta2=0.0_DFP, alpha3=2.0_DFP, &
+                                 beta3=0.0_DFP, ans=ans, nrow=ii, ncol=jj)
 
 ! xin is a copy of the points, so that it does not alias ans
 
@@ -2438,7 +2466,9 @@ IF (PRESENT(xij)) THEN
   ! ans(1:3, :) = FromUnitTetrahedron2Tetrahedron(  &
   xin = ans(1:nsd, 1:ncol)
   CALL FromUnitTetrahedron2Tetrahedron_(xin=xin, &
-            x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), ans=ans, &
+                                        x1=xij(:, 1), x2=xij(:, 2), &
+                                        x3=xij(:, 3), x4=xij(:, &
+                                        4), ans=ans, &
                                         nrow=ii, ncol=jj)
 
   areal = JacobianTetrahedron(from="UNIT", to="TETRAHEDRON", xij=xij)
@@ -2474,8 +2504,12 @@ END PROCEDURE TensorQuadraturePoint_Tetrahedron2_
 MODULE PROCEDURE LagrangeGradientEvalAll_Tetrahedron1
 INTEGER(I4B) :: dim1, dim2, dim3
 CALL LagrangeGradientEvalAll_Tetrahedron1_(order=order, x=x, xij=xij, &
-    ans=ans, dim1=dim1, dim2=dim2, dim3=dim3, refTetrahedron=refTetrahedron, &
-         coeff=coeff, firstCall=firstCall, basisType=basisType, alpha=alpha, &
+                                           ans=ans, dim1=dim1, dim2=dim2, &
+                                           dim3=dim3, &
+                                           refTetrahedron=refTetrahedron, &
+                                           coeff=coeff, firstCall=firstCall, &
+                                           basisType=basisType, &
+                                           alpha=alpha, &
                                            beta=beta, lambda=lambda)
 END PROCEDURE LagrangeGradientEvalAll_Tetrahedron1
 
@@ -2503,8 +2537,10 @@ IF (PRESENT(coeff)) THEN
   IF (firstCall0) THEN
     ! coeff = LagrangeCoeff_Tetrahedron(order=order, xij=xij, &
     CALL LagrangeCoeff_Tetrahedron_(order=order, xij=xij, &
-                basisType=basisType0, alpha=alpha, beta=beta, lambda=lambda, &
-                   refTetrahedron=ref0, ans=coeff, nrow=indx(1), ncol=indx(2))
+                                    basisType=basisType0, alpha=alpha, &
+                                    beta=beta, lambda=lambda, &
+                                    refTetrahedron=ref0, ans=coeff, &
+                                    nrow=indx(1), ncol=indx(2))
 
   END IF
 
@@ -2513,8 +2549,10 @@ IF (PRESENT(coeff)) THEN
 ELSE
 
   CALL LagrangeCoeff_Tetrahedron_(order=order, xij=xij, ans=coeff0, &
-              nrow=indx(1), ncol=indx(2), basisType=basisType0, alpha=alpha, &
-                                beta=beta, lambda=lambda, refTetrahedron=ref0)
+                                  nrow=indx(1), ncol=indx(2), &
+                                  basisType=basisType0, alpha=alpha, &
+                                  beta=beta, lambda=lambda, &
+                                  refTetrahedron=ref0)
 END IF
 
 SELECT CASE (basisType0)
@@ -2650,17 +2688,17 @@ DO p = 0, order
   areal = -0.5_DFP * REAL(p, DFP)
 
   Q1 = JacobiEvalAll( &
-    & n=order, &
-    & x=x(2, :), &
-    & alpha=REAL(2 * p + 1, DFP), &
-    & beta=0.0_DFP  &
+    & n = order, &
+    & x = x(2, :), &
+    & alpha = REAL(2 * p + 1, DFP), &
+    & beta = 0.0_DFP  &
     & )
 
   dQ1 = JacobiGradientEvalAll( &
-    & n=order, &
-    & x=x(2, :), &
-    & alpha=REAL(2 * p + 1, DFP), &
-    & beta=0.0_DFP  &
+    & n = order, &
+    & x = x(2, :), &
+    & alpha = REAL(2 * p + 1, DFP), &
+    & beta = 0.0_DFP  &
     & )
 
   hbp = hb**p
@@ -2671,17 +2709,17 @@ DO p = 0, order
     breal = -0.5_DFP * REAL(p + q, DFP)
 
     R1 = JacobiEvalAll( &
-      & n=order, &
-      & x=x(3, :), &
-      & alpha=REAL(2 * p + 2 * q + 2, DFP), &
-      & beta=0.0_DFP  &
+      & n = order, &
+      & x = x(3, :), &
+      & alpha = REAL(2 * p + 2 * q + 2, DFP), &
+      & beta = 0.0_DFP  &
       & )
 
     dR1 = JacobiGradientEvalAll( &
-      & n=order, &
-      & x=x(3, :), &
-      & alpha=REAL(2 * p + 2 * q + 2, DFP), &
-      & beta=0.0_DFP  &
+      & n = order, &
+      & x = x(3, :), &
+      & alpha = REAL(2 * p + 2 * q + 2, DFP), &
+      & beta = 0.0_DFP  &
       & )
 
     hcq = hc**(p + q)
@@ -2693,10 +2731,10 @@ DO p = 0, order
       ga = dP1(:, p) * Q1(:, q) * R1(:, r) * hbp1 * hcq1
 
       gb = P1(:, p) * R1(:, r) * hcq1 &
-           * (areal * hbp1 * Q1(:, q) + hbp * dQ1(:, q))
+           *(areal * hbp1 * Q1(:, q) + hbp * dQ1(:, q))
 
       gc = P1(:, p) * Q1(:, q) * hbp &
-           * (breal * hcq1 * R1(:, r) + hcq * dR1(:, r))
+           *(breal * hcq1 * R1(:, r) + hcq * dR1(:, r))
 
       ans(1:dim1, cnt, 1) = scale * ga
       ans(1:dim1, cnt, 2) = scale * (a2 * ga + gb)
@@ -2714,9 +2752,16 @@ END PROCEDURE OrthogonalBasisGradient_Tetrahedron1_
 MODULE PROCEDURE HeirarchicalBasisGradient_Tetrahedron1
 INTEGER(I4B) :: dim1, dim2, dim3
 CALL HeirarchicalBasisGradient_Tetrahedron1_(order=order, pe1=pe1, pe2=pe2, &
-     pe3=pe3, pe4=pe4, pe5=pe5, pe6=pe6, ps1=ps1, ps2=ps2, ps3=ps3, ps4=ps4, &
-      xij=xij, refTetrahedron=refTetrahedron, ans=ans, dim1=dim1, dim2=dim2, &
-                                             dim3=dim3)
+                                             pe3=pe3, pe4=pe4, pe5=pe5, &
+                                             pe6=pe6, ps1=ps1, ps2=ps2, &
+                                             ps3=ps3, ps4=ps4, &
+                                             xij=xij, &
+                                             refTetrahedron=refTetrahedron, &
+                                             ans=ans, dim1=dim1, &
+                                             dim2=dim2, &
+                                             dim3=dim3, &
+                                             faceOrient=faceOrient, &
+                                             edgeOrient=edgeOrient)
 END PROCEDURE HeirarchicalBasisGradient_Tetrahedron1
 
 !----------------------------------------------------------------------------
@@ -2745,8 +2790,13 @@ CALL BarycentricCoordTetrahedron_(xin=xij, refTetrahedron=refTetrahedron, &
                                   ans=lambda, nrow=indx(1), ncol=indx(2))
 
 ans0 = BarycentricHeirarchicalBasisGradient_Tetrahedron(lambda=lambda, &
-          order=order, pe1=pe1, pe2=pe2, pe3=pe3, pe4=pe4, pe5=pe5, pe6=pe6, &
-                                           ps1=ps1, ps2=ps2, ps3=ps3, ps4=ps4)
+                                                        order=order, &
+                                                        pe1=pe1, pe2=pe2, &
+                                                        pe3=pe3, pe4=pe4, &
+                                                        pe5=pe5, pe6=pe6, &
+                                                        ps1=ps1, ps2=ps2, &
+                                                        ps3=ps3, ps4=ps4, &
+                                                        faceOrient=faceOrient, edgeOrient=edgeOrient)
 
 ans(1:dim1, 1:dim2, 1) = ans0(:, :, 2) - ans0(:, :, 1)
 ans(1:dim1, 1:dim2, 2) = ans0(:, :, 3) - ans0(:, :, 1)
@@ -2767,7 +2817,9 @@ END PROCEDURE HeirarchicalBasisGradient_Tetrahedron1_
 MODULE PROCEDURE HeirarchicalBasisGradient_Tetrahedron2
 INTEGER(I4B) :: dim1, dim2, dim3
 CALL HeirarchicalBasisGradient_Tetrahedron2_(order=order, xij=xij, &
-      refTetrahedron=refTetrahedron, ans=ans, dim1=dim1, dim2=dim2, dim3=dim3)
+                                             refTetrahedron=refTetrahedron, &
+                                             ans=ans, dim1=dim1, &
+                                             dim2=dim2, dim3=dim3)
 END PROCEDURE HeirarchicalBasisGradient_Tetrahedron2
 
 !----------------------------------------------------------------------------
@@ -2776,9 +2828,14 @@ END PROCEDURE HeirarchicalBasisGradient_Tetrahedron2
 
 MODULE PROCEDURE HeirarchicalBasisGradient_Tetrahedron2_
 CALL HeirarchicalBasisGradient_Tetrahedron1_(order=order, pe1=order, &
-         pe2=order, pe3=order, pe4=order, pe5=order, pe6=order, ps1=order, &
-         ps2=order, ps3=order, ps4=order, xij=xij, &
-         refTetrahedron=refTetrahedron, ans=ans, dim1=dim1, dim2=dim2, &
+                                             pe2=order, pe3=order, &
+                                             pe4=order, pe5=order, &
+                                             pe6=order, ps1=order, &
+                                             ps2=order, ps3=order, &
+                                             ps4=order, xij=xij, &
+                                             refTetrahedron=refTetrahedron, &
+                                             ans=ans, dim1=dim1, &
+                                             dim2=dim2, &
                                              dim3=dim3)
 END PROCEDURE HeirarchicalBasisGradient_Tetrahedron2_
 
@@ -2786,4 +2843,73 @@ END PROCEDURE HeirarchicalBasisGradient_Tetrahedron2_
 !
 !----------------------------------------------------------------------------
 !
+!----------------------------------------------------------------------------
+!                                                 OrientedFacet_Tetrahedron
+!----------------------------------------------------------------------------
+
+! Returns the vertices of facet `fid` in global order.
+!
+! `facet` holds the local vertices of the facet in mesh order.
+! `faceOrient(1, fid)` is the rotation r (0, 1 or 2) and
+! `faceOrient(2, fid)` is the reflection (1 or -1), as set by
+! ReferenceTriangle_Method:FaceShapeMetaData_Triangle.
+! Position r+1 of `facet` holds the smallest global vertex. With
+! reflection 1 the next two positions follow it cyclically, with -1
+! they follow it in reverse. Without `faceOrient` the code is (0, 1).
+
+PURE SUBROUTINE OrientedFacet_Tetrahedron(facet, fid, faceOrient, abc)
+  INTEGER(I4B), INTENT(IN) :: facet(3)
+  INTEGER(I4B), INTENT(IN) :: fid
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+  INTEGER(I4B), INTENT(OUT) :: abc(3)
+
+  INTEGER(I4B) :: r, p1, p2, p3
+
+  r = 0
+  p2 = 1
+  IF (PRESENT(faceOrient)) THEN
+    r = MODULO(faceOrient(1, fid), 3_I4B)
+    p2 = faceOrient(2, fid)
+  END IF
+
+  p1 = r + 1
+  IF (p2 .GE. 0_I4B) THEN
+    p2 = MODULO(r + 1_I4B, 3_I4B) + 1
+    p3 = MODULO(r + 2_I4B, 3_I4B) + 1
+  ELSE
+    p2 = MODULO(r + 2_I4B, 3_I4B) + 1
+    p3 = MODULO(r + 1_I4B, 3_I4B) + 1
+  END IF
+
+  abc(1) = facet(p1)
+  abc(2) = facet(p2)
+  abc(3) = facet(p3)
+END SUBROUTINE OrientedFacet_Tetrahedron
+
+!----------------------------------------------------------------------------
+!                                                    KernelRows_Tetrahedron
+!----------------------------------------------------------------------------
+
+! Rows `i1:i2` of the Lobatto kernel table `phi` that hold
+! lambda(max) - lambda(min) of the vertex pair (v1, v2). The six pairs
+! are stored in the order (1,2), (1,3), (1,4), (2,3), (2,4), (3,4), each
+! with `nrow` rows. `sgn` is 1 if v2 > v1, so the rows hold
+! lambda(v2) - lambda(v1), and -1 otherwise.
+
+PURE SUBROUTINE KernelRows_Tetrahedron(v1, v2, nrow, i1, i2, sgn)
+  INTEGER(I4B), INTENT(IN) :: v1, v2, nrow
+  INTEGER(I4B), INTENT(OUT) :: i1, i2
+  REAL(DFP), INTENT(OUT) :: sgn
+
+  INTEGER(I4B), PARAMETER :: pairId(4, 4) = RESHAPE([ &
+                                                    0, 1, 2, 3, &
+                                                    1, 0, 4, 5, &
+                                                    2, 4, 0, 6, &
+                                                    3, 5, 6, 0], [4, 4])
+
+  i1 = (pairId(v1, v2) - 1) * nrow + 1
+  i2 = i1 + nrow - 1
+  sgn = MERGE(1.0_DFP, -1.0_DFP, v2 .GT. v1)
+END SUBROUTINE KernelRows_Tetrahedron
+
 END SUBMODULE Methods
