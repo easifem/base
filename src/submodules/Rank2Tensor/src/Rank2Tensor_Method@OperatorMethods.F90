@@ -30,133 +30,133 @@ CONTAINS
 !                                                                          +
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_AddObjObj
+MODULE PROCEDURE obj_Add1
 ans%T = obj1%T + obj2%T
 ans%isSym = obj1%isSym .AND. obj2%isSym
-END PROCEDURE Rank2Tensor_AddObjObj
+END PROCEDURE obj_Add1
 
 !----------------------------------------------------------------------------
 !                                                                          +
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_AddObjScalar
+MODULE PROCEDURE obj_Add2
 ans%T = obj1%T + obj2
 ans%isSym = obj1%isSym
-END PROCEDURE Rank2Tensor_AddObjScalar
+END PROCEDURE obj_Add2
 
 !----------------------------------------------------------------------------
 !                                                                          +
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_AddScalarObj
+MODULE PROCEDURE obj_Add3
 ans%T = obj1 + obj2%T
 ans%isSym = obj2%isSym
-END PROCEDURE Rank2Tensor_AddScalarObj
+END PROCEDURE obj_Add3
 
 !----------------------------------------------------------------------------
 !                                                                          -
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_MinusObjObj
+MODULE PROCEDURE obj_Minus1
 ans%T = obj1%T - obj2%T
 ans%isSym = obj1%isSym .AND. obj2%isSym
-END PROCEDURE Rank2Tensor_MinusObjObj
+END PROCEDURE obj_Minus1
 
 !----------------------------------------------------------------------------
 !                                                                          -
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_MinusObjScalar
+MODULE PROCEDURE obj_Minus2
 ans%T = obj1%T - obj2
 ans%isSym = obj1%isSym
-END PROCEDURE Rank2Tensor_MinusObjScalar
+END PROCEDURE obj_Minus2
 
 !----------------------------------------------------------------------------
 !                                                                          -
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_MinusScalarObj
+MODULE PROCEDURE obj_Minus3
 ans%T = obj1 - obj2%T
 ans%isSym = obj2%isSym
-END PROCEDURE Rank2Tensor_MinusScalarObj
+END PROCEDURE obj_Minus3
 
 !----------------------------------------------------------------------------
 !                                                                          *
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_TimesObjObj
+MODULE PROCEDURE obj_Times1
 ans%T = obj1%T * obj2%T
 ans%isSym = obj1%isSym .AND. obj2%isSym
-END PROCEDURE Rank2Tensor_TimesObjObj
+END PROCEDURE obj_Times1
 
 !----------------------------------------------------------------------------
 !                                                                          *
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_TimesObjScalar
+MODULE PROCEDURE obj_Times2
 ans%T = obj1%T * obj2
 ans%isSym = obj1%isSym
-END PROCEDURE Rank2Tensor_TimesObjScalar
+END PROCEDURE obj_Times2
 
 !----------------------------------------------------------------------------
 !                                                                          *
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_TimesScalarObj
+MODULE PROCEDURE obj_Times3
 ans%T = obj1 * obj2%T
 ans%isSym = obj2%isSym
-END PROCEDURE Rank2Tensor_TimesScalarObj
+END PROCEDURE obj_Times3
 
 !----------------------------------------------------------------------------
 !                                                                          /
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_DivObjObj
+MODULE PROCEDURE obj_Div1
 ans%T = obj1%T / obj2%T
 ans%isSym = obj1%isSym .AND. obj2%isSym
-END PROCEDURE Rank2Tensor_DivObjObj
+END PROCEDURE obj_Div1
 
 !----------------------------------------------------------------------------
 !                                                                          /
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_DivObjScalar
+MODULE PROCEDURE obj_Div2
 ans%T = obj1%T / obj2
 ans%isSym = obj1%isSym
-END PROCEDURE Rank2Tensor_DivObjScalar
+END PROCEDURE obj_Div2
 
 !----------------------------------------------------------------------------
 !                                                                          /
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_DivScalarObj
+MODULE PROCEDURE obj_Div3
 ans%T = obj1 / obj2%T
 ans%isSym = obj2%isSym
-END PROCEDURE Rank2Tensor_DivScalarObj
+END PROCEDURE obj_Div3
 
 !----------------------------------------------------------------------------
 !                                                                     MATMUL
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_MatmulObjObj
+MODULE PROCEDURE obj_MATMUL1
 ans%T = MATMUL(obj1%T, obj2%T)
 ans%isSym = .FALSE.
-END PROCEDURE Rank2Tensor_MatmulObjObj
+END PROCEDURE obj_MATMUL1
 
 !----------------------------------------------------------------------------
 !                                                                     MATMUL
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_MatmulObjVec
+MODULE PROCEDURE obj_MATMUL2
 ans = MATMUL(obj1%T, obj2)
-END PROCEDURE Rank2Tensor_MatmulObjVec
+END PROCEDURE obj_MATMUL2
 
 !----------------------------------------------------------------------------
 !                                                                     MATMUL
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_MatmulVecObj
+MODULE PROCEDURE obj_MATMUL3
 ans = MATMUL(obj1, obj2%T)
-END PROCEDURE Rank2Tensor_MatmulVecObj
+END PROCEDURE obj_MATMUL3
 
 END SUBMODULE OperatorMethods

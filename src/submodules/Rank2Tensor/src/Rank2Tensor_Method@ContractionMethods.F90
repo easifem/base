@@ -30,41 +30,41 @@ CONTAINS
 !                                                                Contraction
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Contraction1
+MODULE PROCEDURE obj_Contraction1
 ans = SUM(obj1%T * obj2%T)
-END PROCEDURE Rank2Tensor_Contraction1
+END PROCEDURE obj_Contraction1
 
 !----------------------------------------------------------------------------
 !                                                                Contraction
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Contraction2
+MODULE PROCEDURE obj_Contraction2
 ASSOCIATE (T => obj1%T, V => obj2%V, s => obj2%scale)
   ans = T(1, 1) * V(1) + T(2, 2) * V(2) + T(3, 3) * V(3) &
         + s * ((T(1, 2) + T(2, 1)) * V(4) &
                + (T(2, 3) + T(3, 2)) * V(5) &
                + (T(1, 3) + T(3, 1)) * V(6))
 END ASSOCIATE
-END PROCEDURE Rank2Tensor_Contraction2
+END PROCEDURE obj_Contraction2
 
 !----------------------------------------------------------------------------
 !                                                                Contraction
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Contraction3
-ans = Rank2Tensor_Contraction2(obj1=obj2, obj2=obj1)
-END PROCEDURE Rank2Tensor_Contraction3
+MODULE PROCEDURE obj_Contraction3
+ans = obj_Contraction2(obj1=obj2, obj2=obj1)
+END PROCEDURE obj_Contraction3
 
 !----------------------------------------------------------------------------
 !                                                                Contraction
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Contraction4
+MODULE PROCEDURE obj_Contraction4
 ASSOCIATE (A => obj1%V, B => obj2%V)
   ans = A(1) * B(1) + A(2) * B(2) + A(3) * B(3) &
         + 2.0_DFP * obj1%scale * obj2%scale &
         * (A(4) * B(4) + A(5) * B(5) + A(6) * B(6))
 END ASSOCIATE
-END PROCEDURE Rank2Tensor_Contraction4
+END PROCEDURE obj_Contraction4
 
 END SUBMODULE ContractionMethods

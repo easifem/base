@@ -34,22 +34,22 @@ CONTAINS
 !                                                                   Pullback
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Pullback1
+MODULE PROCEDURE obj_Pullback1
 REAL(DFP) :: M1(3, 3), M2(3, 3)
 
 M1 = PullbackMap(F%T, indx1)
 M2 = PullbackMap(F%T, indx2)
 ans%T = MATMUL(M1, MATMUL(T%T, TRANSPOSE(M2)))
 ans%isSym = .FALSE.
-END PROCEDURE Rank2Tensor_Pullback1
+END PROCEDURE obj_Pullback1
 
 !----------------------------------------------------------------------------
 !                                                                   Pullback
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Pullback2
+MODULE PROCEDURE obj_Pullback2
 ans = MATMUL(PullbackMap(F%T, indx1), vec)
-END PROCEDURE Rank2Tensor_Pullback2
+END PROCEDURE obj_Pullback2
 
 !----------------------------------------------------------------------------
 !                                                                PullbackMap

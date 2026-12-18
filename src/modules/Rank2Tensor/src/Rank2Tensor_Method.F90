@@ -75,11 +75,11 @@ PUBLIC :: ASSIGNMENT(=)
 PUBLIC :: Rank2Tensor
 PUBLIC :: Rank2Tensor_Pointer
 PUBLIC :: IdentityTensor
-PUBLIC :: getOnes
-PUBLIC :: getZeros
+PUBLIC :: GetOnes
+PUBLIC :: GetZeros
 PUBLIC :: IsotropicTensor
-PUBLIC :: isSym
-PUBLIC :: isDeviatoric
+PUBLIC :: IsSym
+PUBLIC :: IsDeviatoric
 PUBLIC :: Inv
 PUBLIC :: TRANSPOSE
 PUBLIC :: Sym
@@ -173,19 +173,19 @@ PUBLIC :: EquivalentStressDerivative
 ! - [test 2](|base|Rank2Tensor/examples/Initiate_test_2.F90)
 !   with `Stress_` tensors
 !
-! See also: [[Rank2Tensor_Initiate2]]
+! See also: [[obj_Initiate2]]
 
 INTERFACE Initiate
-  MODULE PURE SUBROUTINE Rank2Tensor_Initiate1(obj, obj2)
+  MODULE PURE SUBROUTINE obj_Initiate1(obj, obj2)
     CLASS(Rank2Tensor_), INTENT(INOUT) :: obj
     !! tensor to initiate
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! source tensor
-  END SUBROUTINE Rank2Tensor_Initiate1
+  END SUBROUTINE obj_Initiate1
 END INTERFACE Initiate
 
 INTERFACE ASSIGNMENT(=)
-  MODULE PROCEDURE Rank2Tensor_Initiate1
+  MODULE PROCEDURE obj_Initiate1
 END INTERFACE ASSIGNMENT(=)
 
 !----------------------------------------------------------------------------
@@ -207,17 +207,17 @@ END INTERFACE ASSIGNMENT(=)
 ! - [test 1](|base|Rank2Tensor/examples/Initiate_test_1.F90)
 !   with and without `isSym`
 !
-! See also: [[Rank2Tensor_ObjEqMat]]
+! See also: [[obj_Assign1]]
 
 INTERFACE Initiate
-  MODULE PURE SUBROUTINE Rank2Tensor_Initiate2(obj, mat, isSym)
+  MODULE PURE SUBROUTINE obj_Initiate2(obj, mat, isSym)
     CLASS(Rank2Tensor_), INTENT(INOUT) :: obj
     !! tensor to initiate
     REAL(DFP), INTENT(IN) :: mat(3, 3)
     !! tensor components, SHAPE(3,3)
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isSym
     !! symmetry flag, default is false
-  END SUBROUTINE Rank2Tensor_Initiate2
+  END SUBROUTINE obj_Initiate2
 END INTERFACE Initiate
 
 !----------------------------------------------------------------------------
@@ -242,19 +242,19 @@ END INTERFACE Initiate
 ! - [test 1](|base|Rank2Tensor/examples/Initiate_test_1.F90)
 !   from a strain-like Voigt tensor
 !
-! See also: [[Rank2Tensor_Initiate4]]
+! See also: [[obj_Initiate4]]
 
 INTERFACE Initiate
-  MODULE PURE SUBROUTINE Rank2Tensor_Initiate3(obj, V)
+  MODULE PURE SUBROUTINE obj_Initiate3(obj, V)
     CLASS(Rank2Tensor_), INTENT(INOUT) :: obj
     !! tensor to initiate
     CLASS(VoigtRank2Tensor_), INTENT(IN) :: V
     !! source tensor in Voigt notation
-  END SUBROUTINE Rank2Tensor_Initiate3
+  END SUBROUTINE obj_Initiate3
 END INTERFACE Initiate
 
 INTERFACE ASSIGNMENT(=)
-  MODULE PROCEDURE Rank2Tensor_Initiate3
+  MODULE PROCEDURE obj_Initiate3
 END INTERFACE ASSIGNMENT(=)
 
 !----------------------------------------------------------------------------
@@ -276,17 +276,17 @@ END INTERFACE ASSIGNMENT(=)
 ! - [test 1](|base|Rank2Tensor/examples/Initiate_test_1.F90)
 !   stress-like and strain-like Voigt tensors
 !
-! See also: [[Rank2Tensor_Initiate3]]
+! See also: [[obj_Initiate3]]
 
 INTERFACE Initiate
-  MODULE PURE SUBROUTINE Rank2Tensor_Initiate4(obj, T, voigtType)
+  MODULE PURE SUBROUTINE obj_Initiate4(obj, T, voigtType)
     CLASS(VoigtRank2Tensor_), INTENT(INOUT) :: obj
     !! tensor to initiate
     CLASS(Rank2Tensor_), INTENT(IN) :: T
     !! source tensor
     INTEGER(I4B), INTENT(IN) :: voigtType
     !! `StressTypeVoigt` or `StrainTypeVoigt`
-  END SUBROUTINE Rank2Tensor_Initiate4
+  END SUBROUTINE obj_Initiate4
 END INTERFACE Initiate
 
 !----------------------------------------------------------------------------
@@ -311,17 +311,17 @@ END INTERFACE Initiate
 ! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
 !   with and without `isSym`
 !
-! See also: [[Rank2Tensor_Initiate2]]
+! See also: [[obj_Initiate2]]
 
 INTERFACE Rank2Tensor
-  MODULE PURE FUNCTION Rank2Tensor_Constructor1(mat, isSym) RESULT(ans)
+  MODULE PURE FUNCTION obj_Rank2Tensor1(mat, isSym) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(3, 3)
     !! tensor components, SHAPE(3,3)
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isSym
     !! symmetry flag, default is false
     TYPE(Rank2Tensor_) :: ans
     !! tensor with components `mat`
-  END FUNCTION Rank2Tensor_Constructor1
+  END FUNCTION obj_Rank2Tensor1
 END INTERFACE Rank2Tensor
 
 !----------------------------------------------------------------------------
@@ -346,15 +346,15 @@ END INTERFACE Rank2Tensor
 ! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
 !   includes stress-like and strain-like Voigt tensors
 !
-! See also: [[Rank2Tensor_Initiate3]]
+! See also: [[obj_Initiate3]]
 
 INTERFACE Rank2Tensor
-  MODULE PURE FUNCTION Rank2Tensor_Constructor2(V) RESULT(ans)
+  MODULE PURE FUNCTION obj_Rank2Tensor2(V) RESULT(ans)
     CLASS(VoigtRank2Tensor_), INTENT(IN) :: V
     !! source tensor in Voigt notation
     TYPE(Rank2Tensor_) :: ans
     !! symmetric tensor
-  END FUNCTION Rank2Tensor_Constructor2
+  END FUNCTION obj_Rank2Tensor2
 END INTERFACE Rank2Tensor
 
 !----------------------------------------------------------------------------
@@ -377,17 +377,17 @@ END INTERFACE Rank2Tensor
 ! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
 !   pointer from a matrix
 !
-! See also: [[Rank2Tensor_Initiate2]]
+! See also: [[obj_Initiate2]]
 
 INTERFACE Rank2Tensor_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_Pointer1(mat, isSym) RESULT(ans)
+  MODULE PURE FUNCTION obj_Rank2Tensor_Pointer1(mat, isSym) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(3, 3)
     !! tensor components, SHAPE(3,3)
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isSym
     !! symmetry flag, default is false
     CLASS(Rank2Tensor_), POINTER :: ans
     !! new tensor, the caller must deallocate it
-  END FUNCTION Rank2Tensor_Pointer1
+  END FUNCTION obj_Rank2Tensor_Pointer1
 END INTERFACE Rank2Tensor_Pointer
 
 !----------------------------------------------------------------------------
@@ -410,15 +410,15 @@ END INTERFACE Rank2Tensor_Pointer
 ! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
 !   pointer from a Voigt tensor
 !
-! See also: [[Rank2Tensor_Initiate3]]
+! See also: [[obj_Initiate3]]
 
 INTERFACE Rank2Tensor_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_Pointer2(V) RESULT(ans)
+  MODULE PURE FUNCTION obj_Rank2Tensor_Pointer2(V) RESULT(ans)
     CLASS(VoigtRank2Tensor_), INTENT(IN) :: V
     !! source tensor in Voigt notation
     CLASS(Rank2Tensor_), POINTER :: ans
     !! new symmetric tensor, the caller must deallocate it
-  END FUNCTION Rank2Tensor_Pointer2
+  END FUNCTION obj_Rank2Tensor_Pointer2
 END INTERFACE Rank2Tensor_Pointer
 
 !----------------------------------------------------------------------------
@@ -440,15 +440,15 @@ END INTERFACE Rank2Tensor_Pointer
 ! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
 !   `obj = mat`
 !
-! See also: [[Rank2Tensor_Initiate2]]
+! See also: [[obj_Initiate2]]
 
 INTERFACE ASSIGNMENT(=)
-  MODULE PURE SUBROUTINE Rank2Tensor_ObjEqMat(obj, mat)
+  MODULE PURE SUBROUTINE obj_Assign1(obj, mat)
     CLASS(Rank2Tensor_), INTENT(INOUT) :: obj
     !! tensor (output)
     REAL(DFP), INTENT(IN) :: mat(3, 3)
     !! tensor components, SHAPE(3,3)
-  END SUBROUTINE Rank2Tensor_ObjEqMat
+  END SUBROUTINE obj_Assign1
 END INTERFACE ASSIGNMENT(=)
 
 !----------------------------------------------------------------------------
@@ -469,15 +469,15 @@ END INTERFACE ASSIGNMENT(=)
 ! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
 !   `mat = obj`
 !
-! See also: [[Rank2Tensor_ObjEqMat]]
+! See also: [[obj_Assign1]]
 
 INTERFACE ASSIGNMENT(=)
-  MODULE PURE SUBROUTINE Rank2Tensor_MatEqObj(mat, obj)
+  MODULE PURE SUBROUTINE obj_Assign2(mat, obj)
     REAL(DFP), INTENT(INOUT) :: mat(3, 3)
     !! tensor components (output), SHAPE(3,3)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! source tensor
-  END SUBROUTINE Rank2Tensor_MatEqObj
+  END SUBROUTINE obj_Assign2
 END INTERFACE ASSIGNMENT(=)
 
 !----------------------------------------------------------------------------
@@ -499,15 +499,15 @@ END INTERFACE ASSIGNMENT(=)
 ! - [test 1](|base|Rank2Tensor/examples/Rank2Tensor_test_1.F90)
 !   stress-like result
 !
-! See also: [[Rank2Tensor_Initiate4]]
+! See also: [[obj_Initiate4]]
 
 INTERFACE ASSIGNMENT(=)
-  MODULE PURE SUBROUTINE Rank2Tensor_VoigtEqObj(V, obj)
+  MODULE PURE SUBROUTINE obj_Assign3(V, obj)
     CLASS(VoigtRank2Tensor_), INTENT(INOUT) :: V
     !! voigt tensor (output)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
-  END SUBROUTINE Rank2Tensor_VoigtEqObj
+  END SUBROUTINE obj_Assign3
 END INTERFACE ASSIGNMENT(=)
 
 !----------------------------------------------------------------------------
@@ -528,13 +528,13 @@ END INTERFACE ASSIGNMENT(=)
 !
 ! - [test 1](|base|Rank2Tensor/examples/IdentityTensor_test_1.F90)
 !
-! See also: [[Rank2Tensor_IsotropicTensor]]
+! See also: [[obj_IsotropicTensor]]
 
 INTERFACE IdentityTensor
-  MODULE PURE SUBROUTINE Rank2Tensor_IdentityTensor(obj)
+  MODULE PURE SUBROUTINE obj_IdentityTensor(obj)
     CLASS(Rank2Tensor_), INTENT(INOUT) :: obj
     !! tensor (output)
-  END SUBROUTINE Rank2Tensor_IdentityTensor
+  END SUBROUTINE obj_IdentityTensor
 END INTERFACE IdentityTensor
 
 !----------------------------------------------------------------------------
@@ -555,14 +555,14 @@ END INTERFACE IdentityTensor
 !
 ! - [test 1](|base|Rank2Tensor/examples/IdentityTensor_test_1.F90)
 !
-! See also: [[Rank2Tensor_GetZeros]]
+! See also: [[obj_GetZeros]]
 
-INTERFACE getOnes
-  MODULE PURE SUBROUTINE Rank2Tensor_GetOnes(obj)
+INTERFACE GetOnes
+  MODULE PURE SUBROUTINE obj_GetOnes(obj)
     CLASS(Rank2Tensor_), INTENT(INOUT) :: obj
     !! tensor (output)
-  END SUBROUTINE Rank2Tensor_GetOnes
-END INTERFACE getOnes
+  END SUBROUTINE obj_GetOnes
+END INTERFACE GetOnes
 
 !----------------------------------------------------------------------------
 !                                                getZeros@ConstructorMethods
@@ -582,14 +582,14 @@ END INTERFACE getOnes
 !
 ! - [test 1](|base|Rank2Tensor/examples/IdentityTensor_test_1.F90)
 !
-! See also: [[Rank2Tensor_GetOnes]]
+! See also: [[obj_GetOnes]]
 
-INTERFACE getZeros
-  MODULE PURE SUBROUTINE Rank2Tensor_GetZeros(obj)
+INTERFACE GetZeros
+  MODULE PURE SUBROUTINE obj_GetZeros(obj)
     CLASS(Rank2Tensor_), INTENT(INOUT) :: obj
     !! tensor (output)
-  END SUBROUTINE Rank2Tensor_GetZeros
-END INTERFACE getZeros
+  END SUBROUTINE obj_GetZeros
+END INTERFACE GetZeros
 
 !----------------------------------------------------------------------------
 !                                         IsotropicTensor@ConstructorMethods
@@ -609,15 +609,15 @@ END INTERFACE getZeros
 !
 ! - [test 1](|base|Rank2Tensor/examples/IdentityTensor_test_1.F90)
 !
-! See also: [[Rank2Tensor_IdentityTensor]]
+! See also: [[obj_IdentityTensor]]
 
 INTERFACE IsotropicTensor
-  MODULE PURE SUBROUTINE Rank2Tensor_IsotropicTensor(obj, lambda)
+  MODULE PURE SUBROUTINE obj_IsotropicTensor(obj, lambda)
     CLASS(Rank2Tensor_), INTENT(INOUT) :: obj
     !! tensor (output)
     REAL(DFP), INTENT(IN) :: lambda
     !! scaling of the identity
-  END SUBROUTINE Rank2Tensor_IsotropicTensor
+  END SUBROUTINE obj_IsotropicTensor
 END INTERFACE IsotropicTensor
 
 !----------------------------------------------------------------------------
@@ -638,16 +638,16 @@ END INTERFACE IsotropicTensor
 !
 ! - [test 1](|base|Rank2Tensor/examples/isSym_test_1.F90)
 !
-! See also: [[Rank2Tensor_IsDeviatoric]]
+! See also: [[obj_IsDeviatoric]]
 
-INTERFACE isSym
-  MODULE PURE FUNCTION Rank2Tensor_IsSym(obj) RESULT(ans)
+INTERFACE IsSym
+  MODULE PURE FUNCTION obj_IsSym(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     LOGICAL(LGT) :: ans
     !! value of `obj%isSym`
-  END FUNCTION Rank2Tensor_IsSym
-END INTERFACE isSym
+  END FUNCTION obj_IsSym
+END INTERFACE IsSym
 
 !----------------------------------------------------------------------------
 !                                            isDeviatoric@ConstructorMethods
@@ -671,16 +671,16 @@ END INTERFACE isSym
 !
 ! - [test 1](|base|Rank2Tensor/examples/isSym_test_1.F90)
 !
-! See also: [[Rank2Tensor_IsSym]]
+! See also: [[obj_IsSym]]
 
-INTERFACE isDeviatoric
-  MODULE PURE FUNCTION Rank2Tensor_IsDeviatoric(obj) RESULT(ans)
+INTERFACE IsDeviatoric
+  MODULE PURE FUNCTION obj_IsDeviatoric(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     LOGICAL(LGT) :: ans
     !! true if `obj` is traceless
-  END FUNCTION Rank2Tensor_IsDeviatoric
-END INTERFACE isDeviatoric
+  END FUNCTION obj_IsDeviatoric
+END INTERFACE IsDeviatoric
 
 !----------------------------------------------------------------------------
 !                                                     Inv@ConstructorMethods
@@ -701,12 +701,12 @@ END INTERFACE isDeviatoric
 ! - [test 1](|base|Rank2Tensor/examples/Inv_test_1.F90)
 
 INTERFACE Inv
-  MODULE PURE SUBROUTINE Rank2Tensor_Inv(obj, invObj)
+  MODULE PURE SUBROUTINE obj_Inv(obj, invObj)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     CLASS(Rank2Tensor_), INTENT(INOUT) :: invObj
     !! inverse (output)
-  END SUBROUTINE Rank2Tensor_Inv
+  END SUBROUTINE obj_Inv
 END INTERFACE Inv
 
 !----------------------------------------------------------------------------
@@ -731,12 +731,12 @@ END INTERFACE Inv
 ! - [test 1](|base|Rank2Tensor/examples/TRANSPOSE_test_1.F90)
 
 INTERFACE TRANSPOSE
-  MODULE PURE FUNCTION Rank2Tensor_Transpose(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_TRANSPOSE(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     TYPE(Rank2Tensor_) :: ans
     !! transpose of `obj`
-  END FUNCTION Rank2Tensor_Transpose
+  END FUNCTION obj_TRANSPOSE
 END INTERFACE TRANSPOSE
 
 !----------------------------------------------------------------------------
@@ -762,15 +762,15 @@ END INTERFACE TRANSPOSE
 !
 ! - [test 1](|base|Rank2Tensor/examples/Sym_test_1.F90)
 !
-! See also: [[Rank2Tensor_SkewSym]]
+! See also: [[obj_SkewSym]]
 
 INTERFACE Sym
-  MODULE PURE FUNCTION Rank2Tensor_Sym(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_Sym(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     TYPE(Rank2Tensor_) :: ans
     !! symmetric part of `obj`
-  END FUNCTION Rank2Tensor_Sym
+  END FUNCTION obj_Sym
 END INTERFACE Sym
 
 !----------------------------------------------------------------------------
@@ -794,15 +794,15 @@ END INTERFACE Sym
 !
 ! - [test 1](|base|Rank2Tensor/examples/Sym_test_1.F90)
 !
-! See also: [[Rank2Tensor_Sym]]
+! See also: [[obj_Sym]]
 
 INTERFACE SkewSym
-  MODULE PURE FUNCTION Rank2Tensor_SkewSym(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_SkewSym(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     TYPE(Rank2Tensor_) :: ans
     !! skew-symmetric tensor
-  END FUNCTION Rank2Tensor_SkewSym
+  END FUNCTION obj_SkewSym
 END INTERFACE SkewSym
 
 !----------------------------------------------------------------------------
@@ -826,14 +826,14 @@ END INTERFACE SkewSym
 !   with a `Stress_`
 
 INTERFACE Display
-  MODULE SUBROUTINE Rank2Tensor_Display(obj, msg, unitNo)
+  MODULE SUBROUTINE obj_Display(obj, msg, unitNo)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     CHARACTER(*), INTENT(IN) :: msg
     !! message printed before the tensor
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitNo
     !! output unit, default is stdout
-  END SUBROUTINE Rank2Tensor_Display
+  END SUBROUTINE obj_Display
 END INTERFACE Display
 
 !----------------------------------------------------------------------------
@@ -880,14 +880,14 @@ END INTERFACE Display
 ! - [test 1](|base|Rank2Tensor/examples/Isotropic_test_1.F90)
 
 INTERFACE Trace
-  MODULE PURE FUNCTION Rank2Tensor_Trace(obj, power) RESULT(ans)
+  MODULE PURE FUNCTION obj_Trace(obj, power) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: power
     !! power `n`, default is 1
     REAL(DFP) :: ans
     !! trace of the power `n` of the tensor
-  END FUNCTION Rank2Tensor_Trace
+  END FUNCTION obj_Trace
 END INTERFACE Trace
 
 !----------------------------------------------------------------------------
@@ -921,17 +921,17 @@ END INTERFACE Trace
 ! - [test 1](|base|Rank2Tensor/examples/J2_test_1.F90)
 ! - [test 1](|base|Rank2Tensor/examples/Invariants_test_1.F90)
 !
-! See also: [[Rank2Tensor_J3]], [[Rank2Tensor_Deviatoric]]
+! See also: [[obj_J3]], [[obj_Deviatoric]]
 
 INTERFACE J2
-  MODULE PURE FUNCTION Rank2Tensor_J2(obj, isDeviatoric) RESULT(ans)
+  MODULE PURE FUNCTION obj_J2(obj, isDeviatoric) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isDeviatoric
     !! true if `obj` is already traceless, default is false
     REAL(DFP) :: ans
     !! second invariant of the deviatoric part
-  END FUNCTION Rank2Tensor_J2
+  END FUNCTION obj_J2
 END INTERFACE J2
 
 !----------------------------------------------------------------------------
@@ -965,17 +965,17 @@ END INTERFACE J2
 !
 ! - [test 1](|base|Rank2Tensor/examples/J2_test_1.F90)
 !
-! See also: [[Rank2Tensor_J2]], [[Rank2Tensor_Deviatoric]]
+! See also: [[obj_J2]], [[obj_Deviatoric]]
 
 INTERFACE J3
-  MODULE PURE FUNCTION Rank2Tensor_J3(obj, isDeviatoric) RESULT(ans)
+  MODULE PURE FUNCTION obj_J3(obj, isDeviatoric) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isDeviatoric
     !! true if `obj` is already traceless, default is false
     REAL(DFP) :: ans
     !! third invariant of the deviatoric part
-  END FUNCTION Rank2Tensor_J3
+  END FUNCTION obj_J3
 END INTERFACE J3
 
 !----------------------------------------------------------------------------
@@ -999,12 +999,12 @@ END INTERFACE J3
 ! - [test 1](|base|Rank2Tensor/examples/Det_test_1.F90)
 
 INTERFACE Det
-  MODULE PURE FUNCTION Rank2Tensor_Det(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_Det(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     REAL(DFP) :: ans
     !! determinant of the tensor
-  END FUNCTION Rank2Tensor_Det
+  END FUNCTION obj_Det
 END INTERFACE Det
 
 !----------------------------------------------------------------------------
@@ -1037,10 +1037,10 @@ END INTERFACE Det
 !
 ! - [test 1](|base|Rank2Tensor/examples/LodeAngle_test_1.F90)
 !
-! See also: [[Rank2Tensor_LodeAngle2]]
+! See also: [[obj_LodeAngle2]]
 
 INTERFACE LodeAngle
-  MODULE PURE FUNCTION Rank2Tensor_LodeAngle1(lodeType, J2, J3) &
+  MODULE PURE FUNCTION obj_LodeAngle1(lodeType, J2, J3) &
     RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: lodeType
     !! `SineLode` or `CosineLode`
@@ -1050,7 +1050,7 @@ INTERFACE LodeAngle
     !! third deviatoric invariant
     REAL(DFP) :: ans
     !! lode angle in radians
-  END FUNCTION Rank2Tensor_LodeAngle1
+  END FUNCTION obj_LodeAngle1
 END INTERFACE LodeAngle
 
 !----------------------------------------------------------------------------
@@ -1063,10 +1063,10 @@ END INTERFACE LodeAngle
 !
 ! Returns the Lode angle of `obj`.
 ! The routine first finds `J2` and `J3` of `obj`.
-! It then computes the angle as in [[Rank2Tensor_LodeAngle1]].
+! It then computes the angle as in [[obj_LodeAngle1]].
 !
 ! If `isDeviatoric` is true, the routine uses `obj` as the deviatoric
-! tensor. See [[Rank2Tensor_J2]] for the limits of this option.
+! tensor. See [[obj_J2]] for the limits of this option.
 !
 ! Returns:
 !   ans : REAL(DFP) - Lode angle in radians
@@ -1078,11 +1078,11 @@ END INTERFACE LodeAngle
 !
 ! - [test 1](|base|Rank2Tensor/examples/LodeAngle_test_1.F90)
 !
-! See also: [[Rank2Tensor_LodeAngle1]], [[Rank2Tensor_J2]],
-! [[Rank2Tensor_J3]]
+! See also: [[obj_LodeAngle1]], [[obj_J2]],
+! [[obj_J3]]
 
 INTERFACE LodeAngle
-  MODULE PURE FUNCTION Rank2Tensor_LodeAngle2(obj, lodeType, &
+  MODULE PURE FUNCTION obj_LodeAngle2(obj, lodeType, &
                                               isDeviatoric) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
@@ -1092,7 +1092,7 @@ INTERFACE LodeAngle
     !! true if `obj` is already traceless, default is false
     REAL(DFP) :: ans
     !! lode angle in radians
-  END FUNCTION Rank2Tensor_LodeAngle2
+  END FUNCTION obj_LodeAngle2
 END INTERFACE LodeAngle
 
 !----------------------------------------------------------------------------
@@ -1119,19 +1119,19 @@ END INTERFACE LodeAngle
 !
 ! - [test 1](|base|Rank2Tensor/examples/Isotropic_test_1.F90)
 !
-! See also: [[Rank2Tensor_Deviatoric]]
+! See also: [[obj_Deviatoric]]
 
 INTERFACE Isotropic
-  MODULE PURE FUNCTION Rank2Tensor_Isotropic(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_Isotropic(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     TYPE(Rank2Tensor_) :: ans
     !! symmetric tensor
-  END FUNCTION Rank2Tensor_Isotropic
+  END FUNCTION obj_Isotropic
 END INTERFACE Isotropic
 
 INTERFACE Iso
-  MODULE PROCEDURE Rank2Tensor_Isotropic
+  MODULE PROCEDURE obj_Isotropic
 END INTERFACE Iso
 
 !----------------------------------------------------------------------------
@@ -1161,19 +1161,19 @@ END INTERFACE Iso
 ! - [test 1](|base|Rank2Tensor/examples/Invariants_test_1.F90)
 ! - [test 1](|base|Rank2Tensor/examples/LodeAngle_test_1.F90)
 !
-! See also: [[Rank2Tensor_Isotropic]]
+! See also: [[obj_Isotropic]]
 
 INTERFACE Deviatoric
-  MODULE PURE FUNCTION Rank2Tensor_Deviatoric(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_Deviatoric(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     TYPE(Rank2Tensor_) :: ans
     !! traceless tensor, symmetric if obj is symmetric
-  END FUNCTION Rank2Tensor_Deviatoric
+  END FUNCTION obj_Deviatoric
 END INTERFACE Deviatoric
 
 INTERFACE Dev
-  MODULE PROCEDURE Rank2Tensor_Deviatoric
+  MODULE PROCEDURE obj_Deviatoric
 END INTERFACE Dev
 
 !----------------------------------------------------------------------------
@@ -1206,7 +1206,7 @@ END INTERFACE Dev
 ! See also: [[Trace]], [[Det]]
 
 INTERFACE Invariants
-  MODULE PURE FUNCTION Rank2Tensor_Invariants(obj, isDeviatoric) &
+  MODULE PURE FUNCTION obj_Invariants(obj, isDeviatoric) &
     RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
@@ -1214,7 +1214,7 @@ INTERFACE Invariants
     !! if true, sets $I_1$ to zero; default is false
     REAL(DFP) :: ans(3)
     !! $[I_1, I_2, I_3]$, SIZE(3)
-  END FUNCTION Rank2Tensor_Invariants
+  END FUNCTION obj_Invariants
 END INTERFACE Invariants
 
 !----------------------------------------------------------------------------
@@ -1252,7 +1252,7 @@ END INTERFACE Invariants
 !   symmetric and non-symmetric tensors
 
 INTERFACE Eigen
-  MODULE SUBROUTINE Rank2Tensor_Eigen(obj, QR, WR, QI, WI)
+  MODULE SUBROUTINE obj_Eigen(obj, QR, WR, QI, WI)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     REAL(DFP), INTENT(INOUT) :: QR(3, 3)
@@ -1263,7 +1263,7 @@ INTERFACE Eigen
     !! imaginary part of eigenvectors, SHAPE(3,3); dropped if absent
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: WI(3)
     !! imaginary part of eigenvalues, SIZE(3); dropped if absent
-  END SUBROUTINE Rank2Tensor_Eigen
+  END SUBROUTINE obj_Eigen
 END INTERFACE Eigen
 
 !----------------------------------------------------------------------------
@@ -1300,7 +1300,7 @@ END INTERFACE Eigen
 ! See also: [[RotationPart]], [[RightStretch]], [[LeftStretch]]
 
 INTERFACE PolarDecomp
-  MODULE PURE SUBROUTINE Rank2Tensor_PolarDecomp(obj, R, U, V)
+  MODULE PURE SUBROUTINE obj_PolarDecomp(obj, R, U, V)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor T with det(T) > 0
     CLASS(Rank2Tensor_), INTENT(INOUT) :: R
@@ -1309,7 +1309,7 @@ INTERFACE PolarDecomp
     !! right stretch, symmetric (output)
     CLASS(Rank2Tensor_), INTENT(INOUT) :: V
     !! left stretch, symmetric (output)
-  END SUBROUTINE Rank2Tensor_PolarDecomp
+  END SUBROUTINE obj_PolarDecomp
 END INTERFACE PolarDecomp
 
 !----------------------------------------------------------------------------
@@ -1335,14 +1335,14 @@ END INTERFACE PolarDecomp
 !   covers all four `Contraction` overloads
 
 INTERFACE Contraction
-  MODULE PURE FUNCTION Rank2Tensor_Contraction1(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Contraction1(obj1, obj2) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj1
     !! tensor A
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor B
     REAL(DFP) :: ans
     !! double contraction of A and B
-  END FUNCTION Rank2Tensor_Contraction1
+  END FUNCTION obj_Contraction1
 END INTERFACE Contraction
 
 !----------------------------------------------------------------------------
@@ -1369,14 +1369,14 @@ END INTERFACE Contraction
 !   covers all four `Contraction` overloads
 
 INTERFACE Contraction
-  MODULE PURE FUNCTION Rank2Tensor_Contraction2(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Contraction2(obj1, obj2) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj1
     !! tensor A
     CLASS(VoigtRank2Tensor_), INTENT(IN) :: obj2
     !! symmetric tensor B in Voigt notation
     REAL(DFP) :: ans
     !! double contraction of A and B
-  END FUNCTION Rank2Tensor_Contraction2
+  END FUNCTION obj_Contraction2
 END INTERFACE Contraction
 
 !----------------------------------------------------------------------------
@@ -1403,14 +1403,14 @@ END INTERFACE Contraction
 !   covers all four `Contraction` overloads
 
 INTERFACE Contraction
-  MODULE PURE FUNCTION Rank2Tensor_Contraction3(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Contraction3(obj1, obj2) RESULT(ans)
     CLASS(VoigtRank2Tensor_), INTENT(IN) :: obj1
     !! symmetric tensor A in Voigt notation
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor B
     REAL(DFP) :: ans
     !! double contraction of A and B
-  END FUNCTION Rank2Tensor_Contraction3
+  END FUNCTION obj_Contraction3
 END INTERFACE Contraction
 
 !----------------------------------------------------------------------------
@@ -1438,14 +1438,14 @@ END INTERFACE Contraction
 !   covers all four `Contraction` overloads
 
 INTERFACE Contraction
-  MODULE PURE FUNCTION Rank2Tensor_Contraction4(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Contraction4(obj1, obj2) RESULT(ans)
     CLASS(VoigtRank2Tensor_), INTENT(IN) :: obj1
     !! symmetric tensor A in Voigt notation
     CLASS(VoigtRank2Tensor_), INTENT(IN) :: obj2
     !! symmetric tensor B in Voigt notation
     REAL(DFP) :: ans
     !! double contraction of A and B
-  END FUNCTION Rank2Tensor_Contraction4
+  END FUNCTION obj_Contraction4
 END INTERFACE Contraction
 
 !----------------------------------------------------------------------------
@@ -1471,14 +1471,14 @@ END INTERFACE Contraction
 !   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(+)
-  MODULE PURE FUNCTION Rank2Tensor_AddObjObj(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Add1(obj1, obj2) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj1
     !! tensor A
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor B
     TYPE(Rank2Tensor_) :: ans
     !! symmetric if both A and B are symmetric
-  END FUNCTION Rank2Tensor_AddObjObj
+  END FUNCTION obj_Add1
 END INTERFACE OPERATOR(+)
 
 !----------------------------------------------------------------------------
@@ -1508,14 +1508,14 @@ END INTERFACE OPERATOR(+)
 !   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(+)
-  MODULE PURE FUNCTION Rank2Tensor_AddObjScalar(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Add2(obj1, obj2) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj1
     !! tensor A
     REAL(DFP), INTENT(IN) :: obj2
     !! scalar s
     TYPE(Rank2Tensor_) :: ans
     !! sum, symmetric if `obj1` is symmetric
-  END FUNCTION Rank2Tensor_AddObjScalar
+  END FUNCTION obj_Add2
 END INTERFACE OPERATOR(+)
 
 !----------------------------------------------------------------------------
@@ -1545,14 +1545,14 @@ END INTERFACE OPERATOR(+)
 !   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(+)
-  MODULE PURE FUNCTION Rank2Tensor_AddScalarObj(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Add3(obj1, obj2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: obj1
     !! scalar s
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor A
     TYPE(Rank2Tensor_) :: ans
     !! sum, symmetric if `obj2` is symmetric
-  END FUNCTION Rank2Tensor_AddScalarObj
+  END FUNCTION obj_Add3
 END INTERFACE OPERATOR(+)
 
 !----------------------------------------------------------------------------
@@ -1578,14 +1578,14 @@ END INTERFACE OPERATOR(+)
 !   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(-)
-  MODULE PURE FUNCTION Rank2Tensor_MinusObjObj(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Minus1(obj1, obj2) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj1
     !! tensor A
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor B
     TYPE(Rank2Tensor_) :: ans
     !! symmetric if both A and B are symmetric
-  END FUNCTION Rank2Tensor_MinusObjObj
+  END FUNCTION obj_Minus1
 END INTERFACE OPERATOR(-)
 
 !----------------------------------------------------------------------------
@@ -1615,14 +1615,14 @@ END INTERFACE OPERATOR(-)
 !   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(-)
-  MODULE PURE FUNCTION Rank2Tensor_MinusObjScalar(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Minus2(obj1, obj2) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj1
     !! tensor A
     REAL(DFP), INTENT(IN) :: obj2
     !! scalar s
     TYPE(Rank2Tensor_) :: ans
     !! difference, with the `isSym` flag of `obj1`
-  END FUNCTION Rank2Tensor_MinusObjScalar
+  END FUNCTION obj_Minus2
 END INTERFACE OPERATOR(-)
 
 !----------------------------------------------------------------------------
@@ -1652,14 +1652,14 @@ END INTERFACE OPERATOR(-)
 !   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(-)
-  MODULE PURE FUNCTION Rank2Tensor_MinusScalarObj(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Minus3(obj1, obj2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: obj1
     !! scalar s
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor A
     TYPE(Rank2Tensor_) :: ans
     !! difference, with the `isSym` flag of `obj2`
-  END FUNCTION Rank2Tensor_MinusScalarObj
+  END FUNCTION obj_Minus3
 END INTERFACE OPERATOR(-)
 
 !----------------------------------------------------------------------------
@@ -1689,14 +1689,14 @@ END INTERFACE OPERATOR(-)
 !   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(*)
-  MODULE PURE FUNCTION Rank2Tensor_TimesObjObj(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Times1(obj1, obj2) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj1
     !! tensor A
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor B
     TYPE(Rank2Tensor_) :: ans
     !! symmetric if both A and B are symmetric
-  END FUNCTION Rank2Tensor_TimesObjObj
+  END FUNCTION obj_Times1
 END INTERFACE OPERATOR(*)
 
 !----------------------------------------------------------------------------
@@ -1722,14 +1722,14 @@ END INTERFACE OPERATOR(*)
 !   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(*)
-  MODULE PURE FUNCTION Rank2Tensor_TimesObjScalar(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Times2(obj1, obj2) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj1
     !! tensor A
     REAL(DFP), INTENT(IN) :: obj2
     !! scalar s
     TYPE(Rank2Tensor_) :: ans
     !! product, with the `isSym` flag of `obj1`
-  END FUNCTION Rank2Tensor_TimesObjScalar
+  END FUNCTION obj_Times2
 END INTERFACE OPERATOR(*)
 
 !----------------------------------------------------------------------------
@@ -1755,14 +1755,14 @@ END INTERFACE OPERATOR(*)
 !   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(*)
-  MODULE PURE FUNCTION Rank2Tensor_TimesScalarObj(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Times3(obj1, obj2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: obj1
     !! scalar s
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor A
     TYPE(Rank2Tensor_) :: ans
     !! product, with the `isSym` flag of `obj2`
-  END FUNCTION Rank2Tensor_TimesScalarObj
+  END FUNCTION obj_Times3
 END INTERFACE OPERATOR(*)
 
 !----------------------------------------------------------------------------
@@ -1792,14 +1792,14 @@ END INTERFACE OPERATOR(*)
 !   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(/)
-  MODULE PURE FUNCTION Rank2Tensor_DivObjObj(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Div1(obj1, obj2) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj1
     !! tensor A
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor B
     TYPE(Rank2Tensor_) :: ans
     !! symmetric if both A and B are symmetric
-  END FUNCTION Rank2Tensor_DivObjObj
+  END FUNCTION obj_Div1
 END INTERFACE OPERATOR(/)
 
 !----------------------------------------------------------------------------
@@ -1829,14 +1829,14 @@ END INTERFACE OPERATOR(/)
 !   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(/)
-  MODULE PURE FUNCTION Rank2Tensor_DivObjScalar(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Div2(obj1, obj2) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj1
     !! tensor A
     REAL(DFP), INTENT(IN) :: obj2
     !! scalar s
     TYPE(Rank2Tensor_) :: ans
     !! quotient, with the `isSym` flag of `obj1`
-  END FUNCTION Rank2Tensor_DivObjScalar
+  END FUNCTION obj_Div2
 END INTERFACE OPERATOR(/)
 
 !----------------------------------------------------------------------------
@@ -1866,14 +1866,14 @@ END INTERFACE OPERATOR(/)
 !   covers all `+`, `-`, `*` and `/` overloads
 
 INTERFACE OPERATOR(/)
-  MODULE PURE FUNCTION Rank2Tensor_DivScalarObj(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Div3(obj1, obj2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: obj1
     !! scalar s
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor A
     TYPE(Rank2Tensor_) :: ans
     !! quotient, with the `isSym` flag of `obj2`
-  END FUNCTION Rank2Tensor_DivScalarObj
+  END FUNCTION obj_Div3
 END INTERFACE OPERATOR(/)
 
 !----------------------------------------------------------------------------
@@ -1904,14 +1904,14 @@ END INTERFACE OPERATOR(/)
 !   covers all three `MATMUL` overloads
 
 INTERFACE MATMUL
-  MODULE PURE FUNCTION Rank2Tensor_MatmulObjObj(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_MATMUL1(obj1, obj2) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj1
     !! tensor A
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor B
     TYPE(Rank2Tensor_) :: ans
     !! matrix product, never flagged symmetric
-  END FUNCTION Rank2Tensor_MatmulObjObj
+  END FUNCTION obj_MATMUL1
 END INTERFACE MATMUL
 
 !----------------------------------------------------------------------------
@@ -1936,17 +1936,17 @@ END INTERFACE MATMUL
 ! - [test 1](|base|Rank2Tensor/examples/MATMUL_test_1.F90)
 !   also covers the other `MATMUL` overloads
 !
-! See also: [[Rank2Tensor_MatmulVecObj]]
+! See also: [[obj_MATMUL3]]
 
 INTERFACE MATMUL
-  MODULE PURE FUNCTION Rank2Tensor_MatmulObjVec(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_MATMUL2(obj1, obj2) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj1
     !! tensor A
     REAL(DFP), INTENT(IN) :: obj2(3)
     !! vector v, SIZE(3)
     REAL(DFP) :: ans(3)
     !! REAL(DFP), SIZE(3)
-  END FUNCTION Rank2Tensor_MatmulObjVec
+  END FUNCTION obj_MATMUL2
 END INTERFACE MATMUL
 
 !----------------------------------------------------------------------------
@@ -1971,17 +1971,17 @@ END INTERFACE MATMUL
 ! - [test 1](|base|Rank2Tensor/examples/MATMUL_test_1.F90)
 !   also covers the other `MATMUL` overloads
 !
-! See also: [[Rank2Tensor_MatmulObjVec]]
+! See also: [[obj_MATMUL2]]
 
 INTERFACE MATMUL
-  MODULE PURE FUNCTION Rank2Tensor_MatmulVecObj(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_MATMUL3(obj1, obj2) RESULT(ans)
     REAL(DFP), INTENT(IN) :: obj1(3)
     !! vector v, SIZE(3)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor A
     REAL(DFP) :: ans(3)
     !! REAL(DFP), SIZE(3)
-  END FUNCTION Rank2Tensor_MatmulVecObj
+  END FUNCTION obj_MATMUL3
 END INTERFACE MATMUL
 
 !----------------------------------------------------------------------------
@@ -2016,7 +2016,7 @@ END INTERFACE MATMUL
 ! See also: [[PushForward]]
 
 INTERFACE Pullback
-  MODULE PURE FUNCTION Rank2Tensor_Pullback1(T, F, indx1, indx2) &
+  MODULE PURE FUNCTION obj_Pullback1(T, F, indx1, indx2) &
     RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: T
     !! spatial tensor
@@ -2028,7 +2028,7 @@ INTERFACE Pullback
     !! variance of the second index
     TYPE(Rank2Tensor_) :: ans
     !! material tensor
-  END FUNCTION Rank2Tensor_Pullback1
+  END FUNCTION obj_Pullback1
 END INTERFACE Pullback
 
 !----------------------------------------------------------------------------
@@ -2060,7 +2060,7 @@ END INTERFACE Pullback
 ! See also: [[Pullback]], [[PushForward]]
 
 INTERFACE Pullback
-  MODULE PURE FUNCTION Rank2Tensor_Pullback2(vec, F, indx1) RESULT(ans)
+  MODULE PURE FUNCTION obj_Pullback2(vec, F, indx1) RESULT(ans)
     REAL(DFP), INTENT(IN) :: vec(3)
     !! spatial vector, SIZE(3)
     CLASS(Rank2Tensor_), INTENT(IN) :: F
@@ -2069,7 +2069,7 @@ INTERFACE Pullback
     !! `"CONTRAVAR"`, `"COVAR"` or `"NA"`
     REAL(DFP) :: ans(3)
     !! material vector, SIZE(3)
-  END FUNCTION Rank2Tensor_Pullback2
+  END FUNCTION obj_Pullback2
 END INTERFACE Pullback
 
 !----------------------------------------------------------------------------
@@ -2104,7 +2104,7 @@ END INTERFACE Pullback
 ! See also: [[Pullback]]
 
 INTERFACE PushForward
-  MODULE PURE FUNCTION Rank2Tensor_PushForward1(T, F, indx1, indx2) &
+  MODULE PURE FUNCTION obj_PushForward1(T, F, indx1, indx2) &
     RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: T
     !! material tensor
@@ -2116,7 +2116,7 @@ INTERFACE PushForward
     !! variance of the second index
     TYPE(Rank2Tensor_) :: ans
     !! spatial tensor
-  END FUNCTION Rank2Tensor_PushForward1
+  END FUNCTION obj_PushForward1
 END INTERFACE PushForward
 
 !----------------------------------------------------------------------------
@@ -2148,7 +2148,7 @@ END INTERFACE PushForward
 ! See also: [[PushForward]], [[Pullback]]
 
 INTERFACE PushForward
-  MODULE PURE FUNCTION Rank2Tensor_PushForward2(vec, F, indx1) &
+  MODULE PURE FUNCTION obj_PushForward2(vec, F, indx1) &
     RESULT(ans)
     REAL(DFP), INTENT(IN) :: vec(3)
     !! material vector, SIZE(3)
@@ -2158,7 +2158,7 @@ INTERFACE PushForward
     !! `"CONTRAVAR"`, `"COVAR"` or `"NA"`
     REAL(DFP) :: ans(3)
     !! spatial vector, SIZE(3)
-  END FUNCTION Rank2Tensor_PushForward2
+  END FUNCTION obj_PushForward2
 END INTERFACE PushForward
 
 !----------------------------------------------------------------------------
@@ -2182,17 +2182,17 @@ END INTERFACE PushForward
 !
 ! - [test 1](|base|Rank2Tensor/examples/Otimes_test_1.F90)
 !
-! See also: [[Rank2Tensor_OtimesObjObj]]
+! See also: [[obj_Otimes2]]
 
 INTERFACE Otimes
-  MODULE PURE FUNCTION Rank2Tensor_OtimesVecVec(a, b) RESULT(ans)
+  MODULE PURE FUNCTION obj_Otimes1(a, b) RESULT(ans)
     REAL(DFP), INTENT(IN) :: a(3)
     !! vector a, SIZE(3)
     REAL(DFP), INTENT(IN) :: b(3)
     !! vector b, SIZE(3)
     TYPE(Rank2Tensor_) :: ans
     !! dyadic product of `a` and `b`
-  END FUNCTION Rank2Tensor_OtimesVecVec
+  END FUNCTION obj_Otimes1
 END INTERFACE Otimes
 
 !----------------------------------------------------------------------------
@@ -2216,17 +2216,17 @@ END INTERFACE Otimes
 !
 ! - [test 1](|base|Rank2Tensor/examples/Otimes_test_1.F90)
 !
-! See also: [[Rank2Tensor_OtimesVecVec]]
+! See also: [[obj_Otimes1]]
 
 INTERFACE Otimes
-  MODULE PURE FUNCTION Rank2Tensor_OtimesObjObj(obj1, obj2) RESULT(ans)
+  MODULE PURE FUNCTION obj_Otimes2(obj1, obj2) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj1
     !! tensor A
     CLASS(Rank2Tensor_), INTENT(IN) :: obj2
     !! tensor B
     REAL(DFP) :: ans(3, 3, 3, 3)
     !! rank-4 tensor, SHAPE(3,3,3,3)
-  END FUNCTION Rank2Tensor_OtimesObjObj
+  END FUNCTION obj_Otimes2
 END INTERFACE Otimes
 
 !----------------------------------------------------------------------------
@@ -2254,12 +2254,12 @@ END INTERFACE Otimes
 ! See also: [[SpectralRadius]]
 
 INTERFACE PrincipalValues
-  MODULE FUNCTION Rank2Tensor_PrincipalValues(obj) RESULT(ans)
+  MODULE FUNCTION obj_PrincipalValues(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     REAL(DFP) :: ans(3)
     !! $\lambda_1 \ge \lambda_2 \ge \lambda_3$, SIZE(3)
-  END FUNCTION Rank2Tensor_PrincipalValues
+  END FUNCTION obj_PrincipalValues
 END INTERFACE PrincipalValues
 
 !----------------------------------------------------------------------------
@@ -2288,12 +2288,12 @@ END INTERFACE PrincipalValues
 ! See also: [[PrincipalValues]]
 
 INTERFACE SpectralRadius
-  MODULE FUNCTION Rank2Tensor_SpectralRadius(obj) RESULT(ans)
+  MODULE FUNCTION obj_SpectralRadius(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     REAL(DFP) :: ans
     !! largest modulus of the (complex) eigenvalues
-  END FUNCTION Rank2Tensor_SpectralRadius
+  END FUNCTION obj_SpectralRadius
 END INTERFACE SpectralRadius
 
 !----------------------------------------------------------------------------
@@ -2325,12 +2325,12 @@ END INTERFACE SpectralRadius
 ! See also: [[PolarDecomp]], [[Rotation]]
 
 INTERFACE RotationPart
-  MODULE PURE FUNCTION Rank2Tensor_RotationPart(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_RotationPart(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor T with det(T) > 0
     TYPE(Rank2Tensor_) :: ans
     !! proper orthogonal tensor R
-  END FUNCTION Rank2Tensor_RotationPart
+  END FUNCTION obj_RotationPart
 END INTERFACE RotationPart
 
 !----------------------------------------------------------------------------
@@ -2358,12 +2358,12 @@ END INTERFACE RotationPart
 ! - [test 1](|base|Rank2Tensor/examples/Exp_test_1.F90)
 
 INTERFACE Exp
-  MODULE PURE FUNCTION Rank2Tensor_Exp(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_Exp(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! tensor
     TYPE(Rank2Tensor_) :: ans
     !! symmetric if obj is symmetric
-  END FUNCTION Rank2Tensor_Exp
+  END FUNCTION obj_Exp
 END INTERFACE Exp
 
 !----------------------------------------------------------------------------
@@ -2396,12 +2396,12 @@ END INTERFACE Exp
 ! See also: [[DeformationGradient_Pointer]]
 
 INTERFACE DeformationGradient
-  MODULE PURE FUNCTION Rank2Tensor_DeformationGradient1(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_DeformationGradient1(obj) RESULT(ans)
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: obj
     !! components; if absent `F` is the identity
     TYPE(DeformationGradient_) :: ans
     !! deformation gradient
-  END FUNCTION Rank2Tensor_DeformationGradient1
+  END FUNCTION obj_DeformationGradient1
 END INTERFACE DeformationGradient
 
 !----------------------------------------------------------------------------
@@ -2428,12 +2428,12 @@ END INTERFACE DeformationGradient
 ! See also: [[DeformationGradient_Pointer]]
 
 INTERFACE DeformationGradient
-  MODULE PURE FUNCTION Rank2Tensor_DeformationGradient2(mat) RESULT(ans)
+  MODULE PURE FUNCTION obj_DeformationGradient2(mat) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(3, 3)
     !! components of F, SHAPE(3,3)
     TYPE(DeformationGradient_) :: ans
     !! deformation gradient
-  END FUNCTION Rank2Tensor_DeformationGradient2
+  END FUNCTION obj_DeformationGradient2
 END INTERFACE DeformationGradient
 
 !----------------------------------------------------------------------------
@@ -2470,13 +2470,13 @@ END INTERFACE DeformationGradient
 ! See also: [[DeformationGradient]]
 
 INTERFACE DeformationGradient_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_DeformationGradientPtr1(obj) &
+  MODULE PURE FUNCTION obj_DeformationGradient_Pointer1(obj) &
     RESULT(ans)
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: obj
     !! components; if absent `F` is the identity
     CLASS(DeformationGradient_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_DeformationGradientPtr1
+  END FUNCTION obj_DeformationGradient_Pointer1
 END INTERFACE DeformationGradient_Pointer
 
 !----------------------------------------------------------------------------
@@ -2507,13 +2507,13 @@ END INTERFACE DeformationGradient_Pointer
 ! See also: [[DeformationGradient]]
 
 INTERFACE DeformationGradient_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_DeformationGradientPtr2(mat) &
+  MODULE PURE FUNCTION obj_DeformationGradient_Pointer2(mat) &
     RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(3, 3)
     !! components of F, SHAPE(3,3)
     CLASS(DeformationGradient_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_DeformationGradientPtr2
+  END FUNCTION obj_DeformationGradient_Pointer2
 END INTERFACE DeformationGradient_Pointer
 
 !----------------------------------------------------------------------------
@@ -2539,12 +2539,12 @@ END INTERFACE DeformationGradient_Pointer
 ! - [test 1](|base|Rank2Tensor/examples/Jacobian_test_1.F90)
 
 INTERFACE Jacobian
-  MODULE PURE FUNCTION Rank2Tensor_Jacobian(F) RESULT(ans)
+  MODULE PURE FUNCTION obj_Jacobian(F) RESULT(ans)
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     REAL(DFP) :: ans
     !! Jacobian J = det(F)
-  END FUNCTION Rank2Tensor_Jacobian
+  END FUNCTION obj_Jacobian
 END INTERFACE Jacobian
 
 !----------------------------------------------------------------------------
@@ -2578,12 +2578,12 @@ END INTERFACE Jacobian
 ! See also: [[LeftStretch]], [[Rotation]], [[PolarDecomp]]
 
 INTERFACE RightStretch
-  MODULE PURE FUNCTION Rank2Tensor_RightStretch(F) RESULT(ans)
+  MODULE PURE FUNCTION obj_RightStretch(F) RESULT(ans)
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     TYPE(Rank2Tensor_) :: ans
     !! symmetric positive definite U
-  END FUNCTION Rank2Tensor_RightStretch
+  END FUNCTION obj_RightStretch
 END INTERFACE RightStretch
 
 !----------------------------------------------------------------------------
@@ -2617,12 +2617,12 @@ END INTERFACE RightStretch
 ! See also: [[RightStretch]], [[Rotation]], [[PolarDecomp]]
 
 INTERFACE LeftStretch
-  MODULE PURE FUNCTION Rank2Tensor_LeftStretch(F) RESULT(ans)
+  MODULE PURE FUNCTION obj_LeftStretch(F) RESULT(ans)
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     TYPE(Rank2Tensor_) :: ans
     !! symmetric positive definite V
-  END FUNCTION Rank2Tensor_LeftStretch
+  END FUNCTION obj_LeftStretch
 END INTERFACE LeftStretch
 
 !----------------------------------------------------------------------------
@@ -2655,12 +2655,12 @@ END INTERFACE LeftStretch
 ! See also: [[RightStretch]], [[LeftStretch]], [[PolarDecomp]]
 
 INTERFACE Rotation
-  MODULE PURE FUNCTION Rank2Tensor_Rotation(F) RESULT(ans)
+  MODULE PURE FUNCTION obj_Rotation(F) RESULT(ans)
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     TYPE(Rank2Tensor_) :: ans
     !! proper orthogonal R
-  END FUNCTION Rank2Tensor_Rotation
+  END FUNCTION obj_Rotation
 END INTERFACE Rotation
 
 !----------------------------------------------------------------------------
@@ -2689,12 +2689,12 @@ END INTERFACE Rotation
 ! See also: [[RightStretch]], [[LeftStretch]]
 
 INTERFACE PrincipalStretch
-  MODULE PURE FUNCTION Rank2Tensor_PrincipalStretch(F) RESULT(ans)
+  MODULE PURE FUNCTION obj_PrincipalStretch(F) RESULT(ans)
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     REAL(DFP) :: ans(3)
     !! stretches in descending order, SIZE(3)
-  END FUNCTION Rank2Tensor_PrincipalStretch
+  END FUNCTION obj_PrincipalStretch
 END INTERFACE PrincipalStretch
 
 !----------------------------------------------------------------------------
@@ -2728,14 +2728,14 @@ END INTERFACE PrincipalStretch
 ! See also: [[LeftCauchyGreen_Pointer]], [[RightCauchyGreen]]
 
 INTERFACE LeftCauchyGreen
-  MODULE PURE FUNCTION Rank2Tensor_LeftCauchyGreen(F, V) RESULT(ans)
+  MODULE PURE FUNCTION obj_LeftCauchyGreen(F, V) RESULT(ans)
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: F
     !! deformation gradient
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: V
     !! left stretch tensor
     TYPE(LeftCauchyGreen_) :: ans
     !! symmetric tensor
-  END FUNCTION Rank2Tensor_LeftCauchyGreen
+  END FUNCTION obj_LeftCauchyGreen
 END INTERFACE LeftCauchyGreen
 
 !----------------------------------------------------------------------------
@@ -2767,14 +2767,14 @@ END INTERFACE LeftCauchyGreen
 ! See also: [[LeftCauchyGreen]]
 
 INTERFACE LeftCauchyGreen_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_LeftCauchyGreenPtr(F, V) RESULT(ans)
+  MODULE PURE FUNCTION obj_LeftCauchyGreen_Pointer(F, V) RESULT(ans)
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: F
     !! deformation gradient
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: V
     !! left stretch tensor
     CLASS(LeftCauchyGreen_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_LeftCauchyGreenPtr
+  END FUNCTION obj_LeftCauchyGreen_Pointer
 END INTERFACE LeftCauchyGreen_Pointer
 
 !----------------------------------------------------------------------------
@@ -2808,14 +2808,14 @@ END INTERFACE LeftCauchyGreen_Pointer
 ! See also: [[RightCauchyGreen_Pointer]], [[LeftCauchyGreen]]
 
 INTERFACE RightCauchyGreen
-  MODULE PURE FUNCTION Rank2Tensor_RightCauchyGreen(F, U) RESULT(ans)
+  MODULE PURE FUNCTION obj_RightCauchyGreen(F, U) RESULT(ans)
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: F
     !! deformation gradient
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: U
     !! right stretch tensor
     TYPE(RightCauchyGreen_) :: ans
     !! symmetric tensor
-  END FUNCTION Rank2Tensor_RightCauchyGreen
+  END FUNCTION obj_RightCauchyGreen
 END INTERFACE RightCauchyGreen
 
 !----------------------------------------------------------------------------
@@ -2847,14 +2847,14 @@ END INTERFACE RightCauchyGreen
 ! See also: [[RightCauchyGreen]]
 
 INTERFACE RightCauchyGreen_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_RightCauchyGreenPtr(F, U) RESULT(ans)
+  MODULE PURE FUNCTION obj_RightCauchyGreen_Pointer(F, U) RESULT(ans)
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: F
     !! deformation gradient
     CLASS(Rank2Tensor_), OPTIONAL, INTENT(IN) :: U
     !! right stretch tensor
     CLASS(RightCauchyGreen_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_RightCauchyGreenPtr
+  END FUNCTION obj_RightCauchyGreen_Pointer
 END INTERFACE RightCauchyGreen_Pointer
 
 !----------------------------------------------------------------------------
@@ -2881,12 +2881,12 @@ END INTERFACE RightCauchyGreen_Pointer
 ! See also: [[AlmansiStrain]], [[GreenStrain_Pointer]]
 
 INTERFACE GreenStrain
-  MODULE PURE FUNCTION Rank2Tensor_GreenStrain1(F) RESULT(ans)
+  MODULE PURE FUNCTION obj_GreenStrain1(F) RESULT(ans)
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     TYPE(GreenStrain_) :: ans
     !! symmetric tensor
-  END FUNCTION Rank2Tensor_GreenStrain1
+  END FUNCTION obj_GreenStrain1
 END INTERFACE GreenStrain
 
 !----------------------------------------------------------------------------
@@ -2914,12 +2914,12 @@ END INTERFACE GreenStrain
 ! See also: [[RightCauchyGreen]], [[GreenStrain_Pointer]]
 
 INTERFACE GreenStrain
-  MODULE PURE FUNCTION Rank2Tensor_GreenStrain2(C) RESULT(ans)
+  MODULE PURE FUNCTION obj_GreenStrain2(C) RESULT(ans)
     CLASS(RightCauchyGreen_), INTENT(IN) :: C
     !! right Cauchy-Green tensor
     TYPE(GreenStrain_) :: ans
     !! symmetric tensor
-  END FUNCTION Rank2Tensor_GreenStrain2
+  END FUNCTION obj_GreenStrain2
 END INTERFACE GreenStrain
 
 !----------------------------------------------------------------------------
@@ -2951,12 +2951,12 @@ END INTERFACE GreenStrain
 ! See also: [[GreenStrain]]
 
 INTERFACE GreenStrain_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_GreenStrainPtr1(F) RESULT(ans)
+  MODULE PURE FUNCTION obj_GreenStrain_Pointer1(F) RESULT(ans)
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     CLASS(GreenStrain_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_GreenStrainPtr1
+  END FUNCTION obj_GreenStrain_Pointer1
 END INTERFACE GreenStrain_Pointer
 
 !----------------------------------------------------------------------------
@@ -2988,12 +2988,12 @@ END INTERFACE GreenStrain_Pointer
 ! See also: [[GreenStrain]]
 
 INTERFACE GreenStrain_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_GreenStrainPtr2(C) RESULT(ans)
+  MODULE PURE FUNCTION obj_GreenStrain_Pointer2(C) RESULT(ans)
     CLASS(RightCauchyGreen_), INTENT(IN) :: C
     !! right Cauchy-Green tensor
     CLASS(GreenStrain_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_GreenStrainPtr2
+  END FUNCTION obj_GreenStrain_Pointer2
 END INTERFACE GreenStrain_Pointer
 
 !----------------------------------------------------------------------------
@@ -3024,12 +3024,12 @@ END INTERFACE GreenStrain_Pointer
 ! See also: [[GreenStrain]]
 
 INTERFACE AlmansiStrain
-  MODULE PURE FUNCTION Rank2Tensor_AlmansiStrain1(F) RESULT(ans)
+  MODULE PURE FUNCTION obj_AlmansiStrain1(F) RESULT(ans)
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     TYPE(AlmansiStrain_) :: ans
     !! symmetric tensor
-  END FUNCTION Rank2Tensor_AlmansiStrain1
+  END FUNCTION obj_AlmansiStrain1
 END INTERFACE AlmansiStrain
 
 !----------------------------------------------------------------------------
@@ -3061,12 +3061,12 @@ END INTERFACE AlmansiStrain
 ! See also: [[LeftCauchyGreen]], [[AlmansiStrain_Pointer]]
 
 INTERFACE AlmansiStrain
-  MODULE PURE FUNCTION Rank2Tensor_AlmansiStrain2(B) RESULT(ans)
+  MODULE PURE FUNCTION obj_AlmansiStrain2(B) RESULT(ans)
     CLASS(LeftCauchyGreen_), INTENT(IN) :: B
     !! left Cauchy-Green tensor
     TYPE(AlmansiStrain_) :: ans
     !! symmetric tensor
-  END FUNCTION Rank2Tensor_AlmansiStrain2
+  END FUNCTION obj_AlmansiStrain2
 END INTERFACE AlmansiStrain
 
 !----------------------------------------------------------------------------
@@ -3098,12 +3098,12 @@ END INTERFACE AlmansiStrain
 ! See also: [[AlmansiStrain]]
 
 INTERFACE AlmansiStrain_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_AlmansiStrainPtr1(F) RESULT(ans)
+  MODULE PURE FUNCTION obj_AlmansiStrain_Pointer1(F) RESULT(ans)
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     CLASS(AlmansiStrain_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_AlmansiStrainPtr1
+  END FUNCTION obj_AlmansiStrain_Pointer1
 END INTERFACE AlmansiStrain_Pointer
 
 !----------------------------------------------------------------------------
@@ -3135,12 +3135,12 @@ END INTERFACE AlmansiStrain_Pointer
 ! See also: [[AlmansiStrain]]
 
 INTERFACE AlmansiStrain_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_AlmansiStrainPtr2(B) RESULT(ans)
+  MODULE PURE FUNCTION obj_AlmansiStrain_Pointer2(B) RESULT(ans)
     CLASS(LeftCauchyGreen_), INTENT(IN) :: B
     !! left Cauchy-Green tensor
     CLASS(AlmansiStrain_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_AlmansiStrainPtr2
+  END FUNCTION obj_AlmansiStrain_Pointer2
 END INTERFACE AlmansiStrain_Pointer
 
 !----------------------------------------------------------------------------
@@ -3168,12 +3168,12 @@ END INTERFACE AlmansiStrain_Pointer
 ! See also: [[SmallStrain_Pointer]], [[GreenStrain]]
 
 INTERFACE SmallStrain
-  MODULE PURE FUNCTION Rank2Tensor_SmallStrain(gradU) RESULT(ans)
+  MODULE PURE FUNCTION obj_SmallStrain(gradU) RESULT(ans)
     REAL(DFP), INTENT(IN) :: gradU(3, 3)
     !! displacement gradient $\partial u_i / \partial x_j$, SHAPE(3,3)
     TYPE(SmallStrain_) :: ans
     !! symmetric tensor
-  END FUNCTION Rank2Tensor_SmallStrain
+  END FUNCTION obj_SmallStrain
 END INTERFACE SmallStrain
 
 !----------------------------------------------------------------------------
@@ -3205,12 +3205,12 @@ END INTERFACE SmallStrain
 ! See also: [[SmallStrain]]
 
 INTERFACE SmallStrain_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_SmallStrainPtr(gradU) RESULT(ans)
+  MODULE PURE FUNCTION obj_SmallStrain_Pointer(gradU) RESULT(ans)
     REAL(DFP), INTENT(IN) :: gradU(3, 3)
     !! displacement gradient, SHAPE(3,3)
     CLASS(SmallStrain_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_SmallStrainPtr
+  END FUNCTION obj_SmallStrain_Pointer
 END INTERFACE SmallStrain_Pointer
 
 !----------------------------------------------------------------------------
@@ -3239,12 +3239,12 @@ END INTERFACE SmallStrain_Pointer
 ! [[ContinuumSpin]]
 
 INTERFACE VelocityGradient
-  MODULE PURE FUNCTION Rank2Tensor_VelocityGradient(mat) RESULT(ans)
+  MODULE PURE FUNCTION obj_VelocityGradient(mat) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(3, 3)
     !! components $\partial v_i/\partial x_j$, SHAPE(3,3)
     TYPE(VelocityGradient_) :: ans
     !! velocity gradient
-  END FUNCTION Rank2Tensor_VelocityGradient
+  END FUNCTION obj_VelocityGradient
 END INTERFACE VelocityGradient
 
 !----------------------------------------------------------------------------
@@ -3275,12 +3275,12 @@ END INTERFACE VelocityGradient
 ! See also: [[VelocityGradient]]
 
 INTERFACE VelocityGradient_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_VelocityGradientPtr(mat) RESULT(ans)
+  MODULE PURE FUNCTION obj_VelocityGradient_Pointer(mat) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(3, 3)
     !! components $\partial v_i/\partial x_j$, SHAPE(3,3)
     CLASS(VelocityGradient_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_VelocityGradientPtr
+  END FUNCTION obj_VelocityGradient_Pointer
 END INTERFACE VelocityGradient_Pointer
 
 !----------------------------------------------------------------------------
@@ -3309,12 +3309,12 @@ END INTERFACE VelocityGradient_Pointer
 ! [[VelocityGradient]]
 
 INTERFACE StrainRate
-  MODULE PURE FUNCTION Rank2Tensor_StrainRate(L) RESULT(ans)
+  MODULE PURE FUNCTION obj_StrainRate(L) RESULT(ans)
     CLASS(VelocityGradient_), INTENT(IN) :: L
     !! velocity gradient
     TYPE(StrainRate_) :: ans
     !! symmetric tensor
-  END FUNCTION Rank2Tensor_StrainRate
+  END FUNCTION obj_StrainRate
 END INTERFACE StrainRate
 
 !----------------------------------------------------------------------------
@@ -3346,12 +3346,12 @@ END INTERFACE StrainRate
 ! See also: [[StrainRate]]
 
 INTERFACE StrainRate_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_StrainRatePtr(L) RESULT(ans)
+  MODULE PURE FUNCTION obj_StrainRate_Pointer(L) RESULT(ans)
     CLASS(VelocityGradient_), INTENT(IN) :: L
     !! velocity gradient
     CLASS(StrainRate_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_StrainRatePtr
+  END FUNCTION obj_StrainRate_Pointer
 END INTERFACE StrainRate_Pointer
 
 !----------------------------------------------------------------------------
@@ -3380,12 +3380,12 @@ END INTERFACE StrainRate_Pointer
 ! [[VelocityGradient]]
 
 INTERFACE ContinuumSpin
-  MODULE PURE FUNCTION Rank2Tensor_ContinuumSpin(L) RESULT(ans)
+  MODULE PURE FUNCTION obj_ContinuumSpin(L) RESULT(ans)
     CLASS(VelocityGradient_), INTENT(IN) :: L
     !! velocity gradient
     TYPE(ContinuumSpin_) :: ans
     !! skew-symmetric tensor
-  END FUNCTION Rank2Tensor_ContinuumSpin
+  END FUNCTION obj_ContinuumSpin
 END INTERFACE ContinuumSpin
 
 !----------------------------------------------------------------------------
@@ -3416,12 +3416,12 @@ END INTERFACE ContinuumSpin
 ! See also: [[ContinuumSpin]]
 
 INTERFACE ContinuumSpin_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_ContinuumSpinPtr(L) RESULT(ans)
+  MODULE PURE FUNCTION obj_ContinuumSpin_Pointer(L) RESULT(ans)
     CLASS(VelocityGradient_), INTENT(IN) :: L
     !! velocity gradient
     CLASS(ContinuumSpin_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_ContinuumSpinPtr
+  END FUNCTION obj_ContinuumSpin_Pointer
 END INTERFACE ContinuumSpin_Pointer
 
 !----------------------------------------------------------------------------
@@ -3451,14 +3451,14 @@ END INTERFACE ContinuumSpin_Pointer
 ! See also: [[Stress_Pointer]], [[Initiate]]
 
 INTERFACE Stress
-  MODULE PURE FUNCTION Rank2Tensor_Stress1(mat, stressType) RESULT(ans)
+  MODULE PURE FUNCTION obj_Stress1(mat, stressType) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(3, 3)
     !! stress components, SHAPE(3,3)
     INTEGER(I4B), INTENT(IN) :: stressType
     !! one of the `StressMeasure*` constants
     TYPE(Stress_) :: ans
     !! stress with the components of `mat`
-  END FUNCTION Rank2Tensor_Stress1
+  END FUNCTION obj_Stress1
 END INTERFACE Stress
 
 !----------------------------------------------------------------------------
@@ -3488,14 +3488,14 @@ END INTERFACE Stress
 ! See also: [[Stress_Pointer]]
 
 INTERFACE Stress
-  MODULE PURE FUNCTION Rank2Tensor_Stress2(T, stressType) RESULT(ans)
+  MODULE PURE FUNCTION obj_Stress2(T, stressType) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: T
     !! stress components
     INTEGER(I4B), INTENT(IN) :: stressType
     !! one of the `StressMeasure*` constants
     TYPE(Stress_) :: ans
     !! stress with the components of `T`
-  END FUNCTION Rank2Tensor_Stress2
+  END FUNCTION obj_Stress2
 END INTERFACE Stress
 
 !----------------------------------------------------------------------------
@@ -3529,14 +3529,14 @@ END INTERFACE Stress
 ! See also: [[Stress_Pointer]]
 
 INTERFACE Stress
-  MODULE PURE FUNCTION Rank2Tensor_Stress3(V, stressType) RESULT(ans)
+  MODULE PURE FUNCTION obj_Stress3(V, stressType) RESULT(ans)
     CLASS(VoigtRank2Tensor_), INTENT(IN) :: V
     !! stress in Voigt notation
     INTEGER(I4B), INTENT(IN) :: stressType
     !! one of the `StressMeasure*` constants
     TYPE(Stress_) :: ans
     !! symmetric
-  END FUNCTION Rank2Tensor_Stress3
+  END FUNCTION obj_Stress3
 END INTERFACE Stress
 
 !----------------------------------------------------------------------------
@@ -3571,14 +3571,14 @@ END INTERFACE Stress
 ! See also: [[Stress]]
 
 INTERFACE Stress_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_StressPtr1(mat, stressType) RESULT(ans)
+  MODULE PURE FUNCTION obj_Stress_Pointer1(mat, stressType) RESULT(ans)
     REAL(DFP), INTENT(IN) :: mat(3, 3)
     !! stress components, SHAPE(3,3)
     INTEGER(I4B), INTENT(IN) :: stressType
     !! one of the `StressMeasure*` constants
     CLASS(Stress_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_StressPtr1
+  END FUNCTION obj_Stress_Pointer1
 END INTERFACE Stress_Pointer
 
 !----------------------------------------------------------------------------
@@ -3613,14 +3613,14 @@ END INTERFACE Stress_Pointer
 ! See also: [[Stress]]
 
 INTERFACE Stress_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_StressPtr2(T, stressType) RESULT(ans)
+  MODULE PURE FUNCTION obj_Stress_Pointer2(T, stressType) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: T
     !! stress components
     INTEGER(I4B), INTENT(IN) :: stressType
     !! one of the `StressMeasure*` constants
     CLASS(Stress_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_StressPtr2
+  END FUNCTION obj_Stress_Pointer2
 END INTERFACE Stress_Pointer
 
 !----------------------------------------------------------------------------
@@ -3659,14 +3659,14 @@ END INTERFACE Stress_Pointer
 ! See also: [[Stress]]
 
 INTERFACE Stress_Pointer
-  MODULE PURE FUNCTION Rank2Tensor_StressPtr3(V, stressType) RESULT(ans)
+  MODULE PURE FUNCTION obj_Stress_Pointer3(V, stressType) RESULT(ans)
     CLASS(VoigtRank2Tensor_), INTENT(IN) :: V
     !! stress in Voigt notation
     INTEGER(I4B), INTENT(IN) :: stressType
     !! one of the `StressMeasure*` constants
     CLASS(Stress_), POINTER :: ans
     !! caller must deallocate
-  END FUNCTION Rank2Tensor_StressPtr3
+  END FUNCTION obj_Stress_Pointer3
 END INTERFACE Stress_Pointer
 
 !----------------------------------------------------------------------------
@@ -3692,14 +3692,14 @@ END INTERFACE Stress_Pointer
 ! See also: [[Stress]], [[Stress_Pointer]]
 
 INTERFACE Initiate
-  MODULE PURE SUBROUTINE Rank2Tensor_InitiateStress(obj, mat, stressType)
+  MODULE PURE SUBROUTINE obj_Initiate5(obj, mat, stressType)
     CLASS(Stress_), INTENT(INOUT) :: obj
     !! stress to initiate
     REAL(DFP), INTENT(IN) :: mat(3, 3)
     !! stress components, SHAPE(3,3)
     INTEGER(I4B), INTENT(IN) :: stressType
     !! one of the `StressMeasure*` constants
-  END SUBROUTINE Rank2Tensor_InitiateStress
+  END SUBROUTINE obj_Initiate5
 END INTERFACE Initiate
 
 !----------------------------------------------------------------------------
@@ -3723,12 +3723,12 @@ END INTERFACE Initiate
 ! See also: [[SetStressType]]
 
 INTERFACE GetStressType
-  MODULE PURE FUNCTION Rank2Tensor_GetStressType(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_GetStressType(obj) RESULT(ans)
     CLASS(Stress_), INTENT(IN) :: obj
     !! stress
     INTEGER(I4B) :: ans
     !! one of the `StressMeasure*` constants
-  END FUNCTION Rank2Tensor_GetStressType
+  END FUNCTION obj_GetStressType
 END INTERFACE GetStressType
 
 !----------------------------------------------------------------------------
@@ -3753,12 +3753,12 @@ END INTERFACE GetStressType
 ! See also: [[GetStressType]], [[ConvertStress]]
 
 INTERFACE SetStressType
-  MODULE PURE SUBROUTINE Rank2Tensor_SetStressType(obj, stressType)
+  MODULE PURE SUBROUTINE obj_SetStressType(obj, stressType)
     CLASS(Stress_), INTENT(INOUT) :: obj
     !! stress
     INTEGER(I4B), INTENT(IN) :: stressType
     !! one of the `StressMeasure*` constants
-  END SUBROUTINE Rank2Tensor_SetStressType
+  END SUBROUTINE obj_SetStressType
 END INTERFACE SetStressType
 
 !----------------------------------------------------------------------------
@@ -3821,7 +3821,7 @@ END INTERFACE SetStressType
 ! [[PK2Stress]], [[MandelStress]]
 
 INTERFACE ConvertStress
-  MODULE FUNCTION Rank2Tensor_ConvertStress(obj, F, stressType) &
+  MODULE FUNCTION obj_ConvertStress(obj, F, stressType) &
     RESULT(ans)
     CLASS(Stress_), INTENT(IN) :: obj
     !! stress in any measure
@@ -3831,7 +3831,7 @@ INTERFACE ConvertStress
     !! target `StressMeasure*` constant
     TYPE(Stress_) :: ans
     !! stress in the target measure
-  END FUNCTION Rank2Tensor_ConvertStress
+  END FUNCTION obj_ConvertStress
 END INTERFACE ConvertStress
 
 !----------------------------------------------------------------------------
@@ -3863,14 +3863,14 @@ END INTERFACE ConvertStress
 ! See also: [[ConvertStress]]
 
 INTERFACE CauchyStress
-  MODULE FUNCTION Rank2Tensor_CauchyStress(obj, F) RESULT(ans)
+  MODULE FUNCTION obj_CauchyStress(obj, F) RESULT(ans)
     CLASS(Stress_), INTENT(IN) :: obj
     !! stress in any measure
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     TYPE(Stress_) :: ans
     !! cauchy stress
-  END FUNCTION Rank2Tensor_CauchyStress
+  END FUNCTION obj_CauchyStress
 END INTERFACE CauchyStress
 
 !----------------------------------------------------------------------------
@@ -3902,14 +3902,14 @@ END INTERFACE CauchyStress
 ! See also: [[ConvertStress]]
 
 INTERFACE KirchhoffStress
-  MODULE FUNCTION Rank2Tensor_KirchhoffStress(obj, F) RESULT(ans)
+  MODULE FUNCTION obj_KirchhoffStress(obj, F) RESULT(ans)
     CLASS(Stress_), INTENT(IN) :: obj
     !! stress in any measure
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     TYPE(Stress_) :: ans
     !! kirchhoff stress
-  END FUNCTION Rank2Tensor_KirchhoffStress
+  END FUNCTION obj_KirchhoffStress
 END INTERFACE KirchhoffStress
 
 !----------------------------------------------------------------------------
@@ -3942,14 +3942,14 @@ END INTERFACE KirchhoffStress
 ! See also: [[ConvertStress]], [[PK2Stress]]
 
 INTERFACE PK1Stress
-  MODULE FUNCTION Rank2Tensor_PK1Stress(obj, F) RESULT(ans)
+  MODULE FUNCTION obj_PK1Stress(obj, F) RESULT(ans)
     CLASS(Stress_), INTENT(IN) :: obj
     !! stress in any measure
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     TYPE(Stress_) :: ans
     !! first Piola-Kirchhoff stress (not symmetric)
-  END FUNCTION Rank2Tensor_PK1Stress
+  END FUNCTION obj_PK1Stress
 END INTERFACE PK1Stress
 
 !----------------------------------------------------------------------------
@@ -3982,14 +3982,14 @@ END INTERFACE PK1Stress
 ! See also: [[ConvertStress]], [[PK1Stress]]
 
 INTERFACE PK2Stress
-  MODULE FUNCTION Rank2Tensor_PK2Stress(obj, F) RESULT(ans)
+  MODULE FUNCTION obj_PK2Stress(obj, F) RESULT(ans)
     CLASS(Stress_), INTENT(IN) :: obj
     !! stress in any measure
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     TYPE(Stress_) :: ans
     !! second Piola-Kirchhoff stress
-  END FUNCTION Rank2Tensor_PK2Stress
+  END FUNCTION obj_PK2Stress
 END INTERFACE PK2Stress
 
 !----------------------------------------------------------------------------
@@ -4024,14 +4024,14 @@ END INTERFACE PK2Stress
 ! See also: [[ConvertStress]]
 
 INTERFACE MandelStress
-  MODULE FUNCTION Rank2Tensor_MandelStress(obj, F) RESULT(ans)
+  MODULE FUNCTION obj_MandelStress(obj, F) RESULT(ans)
     CLASS(Stress_), INTENT(IN) :: obj
     !! stress in any measure
     CLASS(DeformationGradient_), INTENT(IN) :: F
     !! deformation gradient
     TYPE(Stress_) :: ans
     !! mandel stress (not symmetric in general)
-  END FUNCTION Rank2Tensor_MandelStress
+  END FUNCTION obj_MandelStress
 END INTERFACE MandelStress
 
 !----------------------------------------------------------------------------
@@ -4058,12 +4058,12 @@ END INTERFACE MandelStress
 ! See also: [[EquivalentStress]], [[MeanStressDerivative]]
 
 INTERFACE MeanStress
-  MODULE PURE FUNCTION Rank2Tensor_MeanStress(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_MeanStress(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress
     REAL(DFP) :: ans
     !! mean stress, one third of the trace of `obj`
-  END FUNCTION Rank2Tensor_MeanStress
+  END FUNCTION obj_MeanStress
 END INTERFACE MeanStress
 
 !----------------------------------------------------------------------------
@@ -4092,12 +4092,12 @@ END INTERFACE MeanStress
 ! See also: [[MeanStress]], [[J2]]
 
 INTERFACE EquivalentStress
-  MODULE PURE FUNCTION Rank2Tensor_EquivalentStress(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_EquivalentStress(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress
     REAL(DFP) :: ans
     !! von Mises equivalent stress
-  END FUNCTION Rank2Tensor_EquivalentStress
+  END FUNCTION obj_EquivalentStress
 END INTERFACE EquivalentStress
 
 !----------------------------------------------------------------------------
@@ -4133,7 +4133,7 @@ END INTERFACE EquivalentStress
 ! See also: [[LodeAngle]], [[EquivalentStress]]
 
 INTERFACE HaighWestergaard
-  MODULE PURE FUNCTION Rank2Tensor_HaighWestergaard(obj, lodeType) &
+  MODULE PURE FUNCTION obj_HaighWestergaard(obj, lodeType) &
     RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress
@@ -4142,7 +4142,7 @@ INTERFACE HaighWestergaard
     !! default is `CosineLode`
     REAL(DFP) :: ans(3)
     !! $[\xi, \rho, \theta]$, SIZE(3)
-  END FUNCTION Rank2Tensor_HaighWestergaard
+  END FUNCTION obj_HaighWestergaard
 END INTERFACE HaighWestergaard
 
 !----------------------------------------------------------------------------
@@ -4173,12 +4173,12 @@ END INTERFACE HaighWestergaard
 ! See also: [[MeanStress]], [[J2Derivative]]
 
 INTERFACE MeanStressDerivative
-  MODULE PURE FUNCTION Rank2Tensor_MeanStressDerivative(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_MeanStressDerivative(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress, its values are not used
     TYPE(Rank2Tensor_) :: ans
     !! derivative, symmetric, equal to one third of the identity
-  END FUNCTION Rank2Tensor_MeanStressDerivative
+  END FUNCTION obj_MeanStressDerivative
 END INTERFACE MeanStressDerivative
 
 !----------------------------------------------------------------------------
@@ -4215,12 +4215,12 @@ END INTERFACE MeanStressDerivative
 ! See also: [[J2]], [[Deviatoric]], [[J3Derivative]]
 
 INTERFACE J2Derivative
-  MODULE PURE FUNCTION Rank2Tensor_J2Derivative(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_J2Derivative(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress, assumed symmetric
     TYPE(Rank2Tensor_) :: ans
     !! derivative of J2, the deviatoric part of `obj`
-  END FUNCTION Rank2Tensor_J2Derivative
+  END FUNCTION obj_J2Derivative
 END INTERFACE J2Derivative
 
 !----------------------------------------------------------------------------
@@ -4260,12 +4260,12 @@ END INTERFACE J2Derivative
 ! See also: [[J3]], [[Deviatoric]], [[J2Derivative]]
 
 INTERFACE J3Derivative
-  MODULE PURE FUNCTION Rank2Tensor_J3Derivative(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_J3Derivative(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress, assumed symmetric
     TYPE(Rank2Tensor_) :: ans
     !! derivative of J3, with zero trace
-  END FUNCTION Rank2Tensor_J3Derivative
+  END FUNCTION obj_J3Derivative
 END INTERFACE J3Derivative
 
 !----------------------------------------------------------------------------
@@ -4306,12 +4306,12 @@ END INTERFACE J3Derivative
 ! See also: [[EquivalentStress]], [[J2Derivative]]
 
 INTERFACE EquivalentStressDerivative
-  MODULE PURE FUNCTION Rank2Tensor_EquivalentStressDeriv(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_EquivalentStressDerivative(obj) RESULT(ans)
     CLASS(Rank2Tensor_), INTENT(IN) :: obj
     !! stress, assumed symmetric
     TYPE(Rank2Tensor_) :: ans
     !! derivative; zero if the equivalent stress is zero
-  END FUNCTION Rank2Tensor_EquivalentStressDeriv
+  END FUNCTION obj_EquivalentStressDerivative
 END INTERFACE EquivalentStressDerivative
 
 END MODULE Rank2Tensor_Method

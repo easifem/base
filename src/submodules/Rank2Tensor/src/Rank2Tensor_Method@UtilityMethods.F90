@@ -36,20 +36,20 @@ CONTAINS
 !                                                                     Otimes
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_OtimesVecVec
+MODULE PROCEDURE obj_Otimes1
 INTEGER(I4B) :: jj
 
 DO jj = 1, 3
   ans%T(:, jj) = a * b(jj)
 END DO
 ans%isSym = .FALSE.
-END PROCEDURE Rank2Tensor_OtimesVecVec
+END PROCEDURE obj_Otimes1
 
 !----------------------------------------------------------------------------
 !                                                                     Otimes
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_OtimesObjObj
+MODULE PROCEDURE obj_Otimes2
 INTEGER(I4B) :: kk, ll
 
 DO ll = 1, 3
@@ -57,39 +57,39 @@ DO ll = 1, 3
     ans(:, :, kk, ll) = obj1%T * obj2%T(kk, ll)
   END DO
 END DO
-END PROCEDURE Rank2Tensor_OtimesObjObj
+END PROCEDURE obj_Otimes2
 
 !----------------------------------------------------------------------------
 !                                                            PrincipalValues
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_PrincipalValues
+MODULE PROCEDURE obj_PrincipalValues
 REAL(DFP) :: QR(3, 3)
 
 CALL Eigen(obj=obj, QR=QR, WR=ans)
 CALL SortDescending(ans)
-END PROCEDURE Rank2Tensor_PrincipalValues
+END PROCEDURE obj_PrincipalValues
 
 !----------------------------------------------------------------------------
 !                                                             SpectralRadius
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_SpectralRadius
+MODULE PROCEDURE obj_SpectralRadius
 REAL(DFP) :: QR(3, 3), WR(3), WI(3)
 
 CALL Eigen(obj=obj, QR=QR, WR=WR, WI=WI)
 ans = MAXVAL(SQRT(WR**2 + WI**2))
-END PROCEDURE Rank2Tensor_SpectralRadius
+END PROCEDURE obj_SpectralRadius
 
 !----------------------------------------------------------------------------
 !                                                               RotationPart
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_RotationPart
+MODULE PROCEDURE obj_RotationPart
 TYPE(Rank2Tensor_) :: U, V
 
 CALL PolarDecomp(obj=obj, R=ans, U=U, V=V)
-END PROCEDURE Rank2Tensor_RotationPart
+END PROCEDURE obj_RotationPart
 
 !----------------------------------------------------------------------------
 !                                                                        Exp
@@ -100,7 +100,7 @@ END PROCEDURE Rank2Tensor_RotationPart
 ! exponential of a matrix, twenty-five years later", SIAM Review 45
 ! (2003). This is the algorithm of MATLAB's original expm.
 
-MODULE PROCEDURE Rank2Tensor_Exp
+MODULE PROCEDURE obj_Exp
 REAL(DFP) :: A(3, 3), X(3, 3), N(3, 3), D(3, 3), invD(3, 3), E(3, 3)
 REAL(DFP) :: aNorm, c
 INTEGER(I4B) :: s, k
@@ -143,7 +143,7 @@ END DO
 ans%T = E
 ans%isSym = obj%isSym
 IF (ans%isSym) ans%T = 0.5_DFP * (E + TRANSPOSE(E))
-END PROCEDURE Rank2Tensor_Exp
+END PROCEDURE obj_Exp
 
 !----------------------------------------------------------------------------
 !                                                             SortDescending

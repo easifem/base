@@ -33,96 +33,96 @@ CONTAINS
 !                                                                GreenStrain
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_GreenStrain1
+MODULE PROCEDURE obj_GreenStrain1
 ans%T = 0.5_DFP * (MATMUL(TRANSPOSE(F%T), F%T) - Eye3)
 ans%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_GreenStrain1
+END PROCEDURE obj_GreenStrain1
 
 !----------------------------------------------------------------------------
 !                                                                GreenStrain
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_GreenStrain2
+MODULE PROCEDURE obj_GreenStrain2
 ans%T = 0.5_DFP * (C%T - Eye3)
 ans%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_GreenStrain2
+END PROCEDURE obj_GreenStrain2
 
 !----------------------------------------------------------------------------
 !                                                        GreenStrain_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_GreenStrainPtr1
+MODULE PROCEDURE obj_GreenStrain_Pointer1
 ALLOCATE (ans)
 CALL Initiate(obj=ans, obj2=GreenStrain(F))
-END PROCEDURE Rank2Tensor_GreenStrainPtr1
+END PROCEDURE obj_GreenStrain_Pointer1
 
 !----------------------------------------------------------------------------
 !                                                        GreenStrain_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_GreenStrainPtr2
+MODULE PROCEDURE obj_GreenStrain_Pointer2
 ALLOCATE (ans)
 CALL Initiate(obj=ans, obj2=GreenStrain(C))
-END PROCEDURE Rank2Tensor_GreenStrainPtr2
+END PROCEDURE obj_GreenStrain_Pointer2
 
 !----------------------------------------------------------------------------
 !                                                              AlmansiStrain
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_AlmansiStrain1
+MODULE PROCEDURE obj_AlmansiStrain1
 REAL(DFP) :: invF(3, 3)
 
 CALL Util_Inv(invA=invF, A=F%T)
 ans%T = 0.5_DFP * (Eye3 - MATMUL(TRANSPOSE(invF), invF))
 ans%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_AlmansiStrain1
+END PROCEDURE obj_AlmansiStrain1
 
 !----------------------------------------------------------------------------
 !                                                              AlmansiStrain
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_AlmansiStrain2
+MODULE PROCEDURE obj_AlmansiStrain2
 REAL(DFP) :: invB(3, 3)
 
 CALL Util_Inv(invA=invB, A=B%T)
 ans%T = 0.5_DFP * (Eye3 - invB)
 ans%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_AlmansiStrain2
+END PROCEDURE obj_AlmansiStrain2
 
 !----------------------------------------------------------------------------
 !                                                      AlmansiStrain_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_AlmansiStrainPtr1
+MODULE PROCEDURE obj_AlmansiStrain_Pointer1
 ALLOCATE (ans)
 CALL Initiate(obj=ans, obj2=AlmansiStrain(F))
-END PROCEDURE Rank2Tensor_AlmansiStrainPtr1
+END PROCEDURE obj_AlmansiStrain_Pointer1
 
 !----------------------------------------------------------------------------
 !                                                      AlmansiStrain_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_AlmansiStrainPtr2
+MODULE PROCEDURE obj_AlmansiStrain_Pointer2
 ALLOCATE (ans)
 CALL Initiate(obj=ans, obj2=AlmansiStrain(B))
-END PROCEDURE Rank2Tensor_AlmansiStrainPtr2
+END PROCEDURE obj_AlmansiStrain_Pointer2
 
 !----------------------------------------------------------------------------
 !                                                                SmallStrain
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_SmallStrain
+MODULE PROCEDURE obj_SmallStrain
 ans%T = 0.5_DFP * (gradU + TRANSPOSE(gradU))
 ans%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_SmallStrain
+END PROCEDURE obj_SmallStrain
 
 !----------------------------------------------------------------------------
 !                                                        SmallStrain_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_SmallStrainPtr
+MODULE PROCEDURE obj_SmallStrain_Pointer
 ALLOCATE (ans)
 CALL Initiate(obj=ans, obj2=SmallStrain(gradU))
-END PROCEDURE Rank2Tensor_SmallStrainPtr
+END PROCEDURE obj_SmallStrain_Pointer
 
 END SUBMODULE StrainMethods

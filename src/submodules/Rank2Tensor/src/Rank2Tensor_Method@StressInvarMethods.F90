@@ -34,29 +34,29 @@ CONTAINS
 !                                                                 MeanStress
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_MeanStress
+MODULE PROCEDURE obj_MeanStress
 ans = Trace(obj) / 3.0_DFP
-END PROCEDURE Rank2Tensor_MeanStress
+END PROCEDURE obj_MeanStress
 
 !----------------------------------------------------------------------------
 !                                                           EquivalentStress
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_EquivalentStress
+MODULE PROCEDURE obj_EquivalentStress
 ans = SQRT(3.0_DFP * MAX(J2(obj), 0.0_DFP))
-END PROCEDURE Rank2Tensor_EquivalentStress
+END PROCEDURE obj_EquivalentStress
 
 !----------------------------------------------------------------------------
 !                                                           HaighWestergaard
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_HaighWestergaard
+MODULE PROCEDURE obj_HaighWestergaard
 INTEGER(I4B) :: lodeType0
 
 lodeType0 = Input(option=lodeType, default=CosineLode)
 ans(1) = Trace(obj) / SQRT(3.0_DFP)
 ans(2) = SQRT(2.0_DFP * MAX(J2(obj), 0.0_DFP))
 ans(3) = LodeAngle(obj, lodeType0)
-END PROCEDURE Rank2Tensor_HaighWestergaard
+END PROCEDURE obj_HaighWestergaard
 
 END SUBMODULE StressInvarMethods
