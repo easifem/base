@@ -44,88 +44,88 @@ CONTAINS
 !                                                                     Stress
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Stress1
+MODULE PROCEDURE obj_Stress1
 CALL Initiate(obj=ans, mat=mat, stressType=stressType)
-END PROCEDURE Rank2Tensor_Stress1
+END PROCEDURE obj_Stress1
 
 !----------------------------------------------------------------------------
 !                                                                     Stress
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Stress2
+MODULE PROCEDURE obj_Stress2
 CALL Initiate(obj=ans, mat=T%T, stressType=stressType)
-END PROCEDURE Rank2Tensor_Stress2
+END PROCEDURE obj_Stress2
 
 !----------------------------------------------------------------------------
 !                                                                     Stress
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Stress3
+MODULE PROCEDURE obj_Stress3
 CALL Initiate(obj=ans, V=V)
 ans%stressType = stressType
-END PROCEDURE Rank2Tensor_Stress3
+END PROCEDURE obj_Stress3
 
 !----------------------------------------------------------------------------
 !                                                             Stress_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_StressPtr1
+MODULE PROCEDURE obj_Stress_Pointer1
 ALLOCATE (ans)
 CALL Initiate(obj=ans, mat=mat, stressType=stressType)
-END PROCEDURE Rank2Tensor_StressPtr1
+END PROCEDURE obj_Stress_Pointer1
 
 !----------------------------------------------------------------------------
 !                                                             Stress_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_StressPtr2
+MODULE PROCEDURE obj_Stress_Pointer2
 ALLOCATE (ans)
 CALL Initiate(obj=ans, mat=T%T, stressType=stressType)
-END PROCEDURE Rank2Tensor_StressPtr2
+END PROCEDURE obj_Stress_Pointer2
 
 !----------------------------------------------------------------------------
 !                                                             Stress_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_StressPtr3
+MODULE PROCEDURE obj_Stress_Pointer3
 ALLOCATE (ans)
 CALL Initiate(obj=ans, V=V)
 ans%stressType = stressType
-END PROCEDURE Rank2Tensor_StressPtr3
+END PROCEDURE obj_Stress_Pointer3
 
 !----------------------------------------------------------------------------
 !                                                                   Initiate
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_InitiateStress
+MODULE PROCEDURE obj_Initiate5
 obj%T = mat
 obj%isSym = IsSymmetricMat(mat)
 obj%stressType = stressType
-END PROCEDURE Rank2Tensor_InitiateStress
+END PROCEDURE obj_Initiate5
 
 !----------------------------------------------------------------------------
 !                                                              GetStressType
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_GetStressType
+MODULE PROCEDURE obj_GetStressType
 ans = obj%stressType
-END PROCEDURE Rank2Tensor_GetStressType
+END PROCEDURE obj_GetStressType
 
 !----------------------------------------------------------------------------
 !                                                              SetStressType
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_SetStressType
+MODULE PROCEDURE obj_SetStressType
 obj%stressType = stressType
-END PROCEDURE Rank2Tensor_SetStressType
+END PROCEDURE obj_SetStressType
 
 !----------------------------------------------------------------------------
 !                                                              ConvertStress
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_ConvertStress
+MODULE PROCEDURE obj_ConvertStress
 #ifdef DEBUG_VER
-CHARACTER(*), PARAMETER :: myName = "Rank2Tensor_ConvertStress()"
+CHARACTER(*), PARAMETER :: myName = "obj_ConvertStress()"
 #endif
 REAL(DFP) :: tau(3, 3), invF(3, 3), J
 
@@ -182,47 +182,47 @@ CASE (StressMeasurePK1, StressMeasureMandel)
 CASE DEFAULT
   ans%isSym = IsSymmetricMat(ans%T)
 END SELECT
-END PROCEDURE Rank2Tensor_ConvertStress
+END PROCEDURE obj_ConvertStress
 
 !----------------------------------------------------------------------------
 !                                                               CauchyStress
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_CauchyStress
+MODULE PROCEDURE obj_CauchyStress
 ans = ConvertStress(obj=obj, F=F, stressType=StressMeasureCauchy)
-END PROCEDURE Rank2Tensor_CauchyStress
+END PROCEDURE obj_CauchyStress
 
 !----------------------------------------------------------------------------
 !                                                            KirchhoffStress
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_KirchhoffStress
+MODULE PROCEDURE obj_KirchhoffStress
 ans = ConvertStress(obj=obj, F=F, stressType=StressMeasureKirchhoff)
-END PROCEDURE Rank2Tensor_KirchhoffStress
+END PROCEDURE obj_KirchhoffStress
 
 !----------------------------------------------------------------------------
 !                                                                  PK1Stress
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_PK1Stress
+MODULE PROCEDURE obj_PK1Stress
 ans = ConvertStress(obj=obj, F=F, stressType=StressMeasurePK1)
-END PROCEDURE Rank2Tensor_PK1Stress
+END PROCEDURE obj_PK1Stress
 
 !----------------------------------------------------------------------------
 !                                                                  PK2Stress
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_PK2Stress
+MODULE PROCEDURE obj_PK2Stress
 ans = ConvertStress(obj=obj, F=F, stressType=StressMeasurePK2)
-END PROCEDURE Rank2Tensor_PK2Stress
+END PROCEDURE obj_PK2Stress
 
 !----------------------------------------------------------------------------
 !                                                               MandelStress
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_MandelStress
+MODULE PROCEDURE obj_MandelStress
 ans = ConvertStress(obj=obj, F=F, stressType=StressMeasureMandel)
-END PROCEDURE Rank2Tensor_MandelStress
+END PROCEDURE obj_MandelStress
 
 !----------------------------------------------------------------------------
 !                                                             IsSymmetricMat

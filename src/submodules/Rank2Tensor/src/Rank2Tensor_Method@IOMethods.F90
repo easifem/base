@@ -35,7 +35,7 @@ CONTAINS
 !                                                                    Display
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Display
+MODULE PROCEDURE obj_Display
 INTEGER(I4B) :: unitNo0
 
 unitNo0 = Input(option=unitNo, default=stdout)
@@ -46,7 +46,7 @@ CLASS IS (Stress_)
   WRITE (unitNo0, "(A)") "stress measure: "// &
     StressMeasureName(obj%stressType)
 END SELECT
-END PROCEDURE Rank2Tensor_Display
+END PROCEDURE obj_Display
 
 !----------------------------------------------------------------------------
 !                                                          StressMeasureName

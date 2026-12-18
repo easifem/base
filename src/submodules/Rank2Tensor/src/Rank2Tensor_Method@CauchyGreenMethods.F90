@@ -31,7 +31,7 @@ CONTAINS
 !                                                            LeftCauchyGreen
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_LeftCauchyGreen
+MODULE PROCEDURE obj_LeftCauchyGreen
 IF (PRESENT(F)) THEN
   ans%T = MATMUL(F%T, TRANSPOSE(F%T))
 ELSE IF (PRESENT(V)) THEN
@@ -40,22 +40,22 @@ ELSE
   ans%T = Eye3
 END IF
 ans%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_LeftCauchyGreen
+END PROCEDURE obj_LeftCauchyGreen
 
 !----------------------------------------------------------------------------
 !                                                    LeftCauchyGreen_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_LeftCauchyGreenPtr
+MODULE PROCEDURE obj_LeftCauchyGreen_Pointer
 ALLOCATE (ans)
 CALL Initiate(obj=ans, obj2=LeftCauchyGreen(F=F, V=V))
-END PROCEDURE Rank2Tensor_LeftCauchyGreenPtr
+END PROCEDURE obj_LeftCauchyGreen_Pointer
 
 !----------------------------------------------------------------------------
 !                                                           RightCauchyGreen
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_RightCauchyGreen
+MODULE PROCEDURE obj_RightCauchyGreen
 IF (PRESENT(F)) THEN
   ans%T = MATMUL(TRANSPOSE(F%T), F%T)
 ELSE IF (PRESENT(U)) THEN
@@ -64,15 +64,15 @@ ELSE
   ans%T = Eye3
 END IF
 ans%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_RightCauchyGreen
+END PROCEDURE obj_RightCauchyGreen
 
 !----------------------------------------------------------------------------
 !                                                   RightCauchyGreen_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_RightCauchyGreenPtr
+MODULE PROCEDURE obj_RightCauchyGreen_Pointer
 ALLOCATE (ans)
 CALL Initiate(obj=ans, obj2=RightCauchyGreen(F=F, U=U))
-END PROCEDURE Rank2Tensor_RightCauchyGreenPtr
+END PROCEDURE obj_RightCauchyGreen_Pointer
 
 END SUBMODULE CauchyGreenMethods

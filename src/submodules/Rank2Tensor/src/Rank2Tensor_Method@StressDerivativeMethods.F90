@@ -34,38 +34,38 @@ CONTAINS
 !                                                       MeanStressDerivative
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_MeanStressDerivative
+MODULE PROCEDURE obj_MeanStressDerivative
 ! The derivative does not depend on the stress, obj only fixes the API
 ans%T = Eye3 / 3.0_DFP
 ans%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_MeanStressDerivative
+END PROCEDURE obj_MeanStressDerivative
 
 !----------------------------------------------------------------------------
 !                                                               J2Derivative
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_J2Derivative
+MODULE PROCEDURE obj_J2Derivative
 ! Deviatoric also copies the symmetry flag of obj
 ans = Deviatoric(obj)
-END PROCEDURE Rank2Tensor_J2Derivative
+END PROCEDURE obj_J2Derivative
 
 !----------------------------------------------------------------------------
 !                                                               J3Derivative
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_J3Derivative
+MODULE PROCEDURE obj_J3Derivative
 TYPE(Rank2Tensor_) :: s
 
 s = Deviatoric(obj)
 ans%T = MATMUL(s%T, s%T) - (2.0_DFP / 3.0_DFP) * J2(s, .TRUE.) * Eye3
 ans%isSym = obj%isSym
-END PROCEDURE Rank2Tensor_J3Derivative
+END PROCEDURE obj_J3Derivative
 
 !----------------------------------------------------------------------------
 !                                                 EquivalentStressDerivative
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_EquivalentStressDeriv
+MODULE PROCEDURE obj_EquivalentStressDerivative
 REAL(DFP) :: seq
 
 seq = EquivalentStress(obj)
@@ -79,6 +79,6 @@ END IF
 ! Deviatoric also copies the symmetry flag of obj
 ans = Deviatoric(obj)
 ans%T = (1.5_DFP / seq) * ans%T
-END PROCEDURE Rank2Tensor_EquivalentStressDeriv
+END PROCEDURE obj_EquivalentStressDerivative
 
 END SUBMODULE StressDerivativeMethods

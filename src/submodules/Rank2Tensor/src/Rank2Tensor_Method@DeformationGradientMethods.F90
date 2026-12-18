@@ -33,87 +33,87 @@ CONTAINS
 !                                                        DeformationGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_DeformationGradient1
+MODULE PROCEDURE obj_DeformationGradient1
 IF (PRESENT(obj)) THEN
   CALL Initiate(obj=ans, obj2=obj)
 ELSE
   CALL IdentityTensor(obj=ans)
 END IF
-END PROCEDURE Rank2Tensor_DeformationGradient1
+END PROCEDURE obj_DeformationGradient1
 
 !----------------------------------------------------------------------------
 !                                                        DeformationGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_DeformationGradient2
+MODULE PROCEDURE obj_DeformationGradient2
 CALL Initiate(obj=ans, mat=mat)
-END PROCEDURE Rank2Tensor_DeformationGradient2
+END PROCEDURE obj_DeformationGradient2
 
 !----------------------------------------------------------------------------
 !                                                DeformationGradient_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_DeformationGradientPtr1
+MODULE PROCEDURE obj_DeformationGradient_Pointer1
 ALLOCATE (ans)
 IF (PRESENT(obj)) THEN
   CALL Initiate(obj=ans, obj2=obj)
 ELSE
   CALL IdentityTensor(obj=ans)
 END IF
-END PROCEDURE Rank2Tensor_DeformationGradientPtr1
+END PROCEDURE obj_DeformationGradient_Pointer1
 
 !----------------------------------------------------------------------------
 !                                                DeformationGradient_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_DeformationGradientPtr2
+MODULE PROCEDURE obj_DeformationGradient_Pointer2
 ALLOCATE (ans)
 CALL Initiate(obj=ans, mat=mat)
-END PROCEDURE Rank2Tensor_DeformationGradientPtr2
+END PROCEDURE obj_DeformationGradient_Pointer2
 
 !----------------------------------------------------------------------------
 !                                                                   Jacobian
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Jacobian
+MODULE PROCEDURE obj_Jacobian
 ans = Det(F)
-END PROCEDURE Rank2Tensor_Jacobian
+END PROCEDURE obj_Jacobian
 
 !----------------------------------------------------------------------------
 !                                                               RightStretch
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_RightStretch
+MODULE PROCEDURE obj_RightStretch
 TYPE(Rank2Tensor_) :: R, V
 
 CALL PolarDecomp(obj=F, R=R, U=ans, V=V)
-END PROCEDURE Rank2Tensor_RightStretch
+END PROCEDURE obj_RightStretch
 
 !----------------------------------------------------------------------------
 !                                                                LeftStretch
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_LeftStretch
+MODULE PROCEDURE obj_LeftStretch
 TYPE(Rank2Tensor_) :: R, U
 
 CALL PolarDecomp(obj=F, R=R, U=U, V=ans)
-END PROCEDURE Rank2Tensor_LeftStretch
+END PROCEDURE obj_LeftStretch
 
 !----------------------------------------------------------------------------
 !                                                                   Rotation
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Rotation
+MODULE PROCEDURE obj_Rotation
 TYPE(Rank2Tensor_) :: U, V
 
 CALL PolarDecomp(obj=F, R=ans, U=U, V=V)
-END PROCEDURE Rank2Tensor_Rotation
+END PROCEDURE obj_Rotation
 
 !----------------------------------------------------------------------------
 !                                                           PrincipalStretch
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_PrincipalStretch
+MODULE PROCEDURE obj_PrincipalStretch
 REAL(DFP) :: C(3, 3), Q(3, 3), tmp
 INTEGER(I4B) :: ii, jj
 
@@ -131,6 +131,6 @@ DO ii = 1, 2
     END IF
   END DO
 END DO
-END PROCEDURE Rank2Tensor_PrincipalStretch
+END PROCEDURE obj_PrincipalStretch
 
 END SUBMODULE DeformationGradientMethods

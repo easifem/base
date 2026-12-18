@@ -32,7 +32,7 @@ CONTAINS
 !                                                                   Initiate
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Initiate1
+MODULE PROCEDURE obj_Initiate1
 obj%T = obj2%T
 obj%isSym = obj2%isSym
 
@@ -44,22 +44,22 @@ CLASS IS (Stress_)
     obj%stressType = obj2%stressType
   END SELECT
 END SELECT
-END PROCEDURE Rank2Tensor_Initiate1
+END PROCEDURE obj_Initiate1
 
 !----------------------------------------------------------------------------
 !                                                                   Initiate
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Initiate2
+MODULE PROCEDURE obj_Initiate2
 obj%T = mat
 obj%isSym = Input(option=isSym, default=.FALSE.)
-END PROCEDURE Rank2Tensor_Initiate2
+END PROCEDURE obj_Initiate2
 
 !----------------------------------------------------------------------------
 !                                                                   Initiate
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Initiate3
+MODULE PROCEDURE obj_Initiate3
 obj%T(1, 1) = V%V(1)
 obj%T(2, 2) = V%V(2)
 obj%T(3, 3) = V%V(3)
@@ -70,167 +70,167 @@ obj%T(3, 2) = obj%T(2, 3)
 obj%T(1, 3) = V%scale * V%V(6)
 obj%T(3, 1) = obj%T(1, 3)
 obj%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_Initiate3
+END PROCEDURE obj_Initiate3
 
 !----------------------------------------------------------------------------
 !                                                                   Initiate
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Initiate4
+MODULE PROCEDURE obj_Initiate4
 CALL VoigtRank2Tensor_Initiate(obj=obj, T=T%T, voigtType=voigtType)
-END PROCEDURE Rank2Tensor_Initiate4
+END PROCEDURE obj_Initiate4
 
 !----------------------------------------------------------------------------
 !                                                                Rank2Tensor
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Constructor1
+MODULE PROCEDURE obj_Rank2Tensor1
 CALL Initiate(obj=ans, mat=mat, isSym=isSym)
-END PROCEDURE Rank2Tensor_Constructor1
+END PROCEDURE obj_Rank2Tensor1
 
 !----------------------------------------------------------------------------
 !                                                                Rank2Tensor
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Constructor2
+MODULE PROCEDURE obj_Rank2Tensor2
 CALL Initiate(obj=ans, V=V)
-END PROCEDURE Rank2Tensor_Constructor2
+END PROCEDURE obj_Rank2Tensor2
 
 !----------------------------------------------------------------------------
 !                                                        Rank2Tensor_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Pointer1
+MODULE PROCEDURE obj_Rank2Tensor_Pointer1
 ALLOCATE (ans)
 CALL Initiate(obj=ans, mat=mat, isSym=isSym)
-END PROCEDURE Rank2Tensor_Pointer1
+END PROCEDURE obj_Rank2Tensor_Pointer1
 
 !----------------------------------------------------------------------------
 !                                                        Rank2Tensor_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Pointer2
+MODULE PROCEDURE obj_Rank2Tensor_Pointer2
 ALLOCATE (ans)
 CALL Initiate(obj=ans, V=V)
-END PROCEDURE Rank2Tensor_Pointer2
+END PROCEDURE obj_Rank2Tensor_Pointer2
 
 !----------------------------------------------------------------------------
 !                                                                 Assignment
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_ObjEqMat
+MODULE PROCEDURE obj_Assign1
 CALL Initiate(obj=obj, mat=mat)
-END PROCEDURE Rank2Tensor_ObjEqMat
+END PROCEDURE obj_Assign1
 
 !----------------------------------------------------------------------------
 !                                                                 Assignment
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_MatEqObj
+MODULE PROCEDURE obj_Assign2
 mat = obj%T
-END PROCEDURE Rank2Tensor_MatEqObj
+END PROCEDURE obj_Assign2
 
 !----------------------------------------------------------------------------
 !                                                                 Assignment
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_VoigtEqObj
+MODULE PROCEDURE obj_Assign3
 CALL VoigtRank2Tensor_Initiate(obj=V, T=obj%T, &
                                voigtType=StressTypeVoigt)
-END PROCEDURE Rank2Tensor_VoigtEqObj
+END PROCEDURE obj_Assign3
 
 !----------------------------------------------------------------------------
 !                                                             IdentityTensor
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_IdentityTensor
+MODULE PROCEDURE obj_IdentityTensor
 CALL Initiate(obj=obj, mat=Eye3, isSym=.TRUE.)
-END PROCEDURE Rank2Tensor_IdentityTensor
+END PROCEDURE obj_IdentityTensor
 
 !----------------------------------------------------------------------------
 !                                                                    getOnes
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_GetOnes
+MODULE PROCEDURE obj_GetOnes
 obj%T = 1.0_DFP
 obj%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_GetOnes
+END PROCEDURE obj_GetOnes
 
 !----------------------------------------------------------------------------
 !                                                                   getZeros
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_GetZeros
+MODULE PROCEDURE obj_GetZeros
 obj%T = 0.0_DFP
 obj%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_GetZeros
+END PROCEDURE obj_GetZeros
 
 !----------------------------------------------------------------------------
 !                                                            IsotropicTensor
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_IsotropicTensor
+MODULE PROCEDURE obj_IsotropicTensor
 CALL Initiate(obj=obj, mat=lambda * Eye3, isSym=.TRUE.)
-END PROCEDURE Rank2Tensor_IsotropicTensor
+END PROCEDURE obj_IsotropicTensor
 
 !----------------------------------------------------------------------------
 !                                                                      isSym
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_IsSym
+MODULE PROCEDURE obj_IsSym
 ans = obj%isSym
-END PROCEDURE Rank2Tensor_IsSym
+END PROCEDURE obj_IsSym
 
 !----------------------------------------------------------------------------
 !                                                               isDeviatoric
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_IsDeviatoric
+MODULE PROCEDURE obj_IsDeviatoric
 REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
 REAL(DFP) :: tr
 
 tr = obj%T(1, 1) + obj%T(2, 2) + obj%T(3, 3)
 ans = ABS(tr) .LE. tol * MAXVAL(ABS(obj%T))
-END PROCEDURE Rank2Tensor_IsDeviatoric
+END PROCEDURE obj_IsDeviatoric
 
 !----------------------------------------------------------------------------
 !                                                                        Inv
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Inv
+MODULE PROCEDURE obj_Inv
 CALL Util_Inv(invA=invObj%T, A=obj%T)
 invObj%isSym = obj%isSym
-END PROCEDURE Rank2Tensor_Inv
+END PROCEDURE obj_Inv
 
 !----------------------------------------------------------------------------
 !                                                                  Transpose
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Transpose
+MODULE PROCEDURE obj_TRANSPOSE
 ans%T = TRANSPOSE(obj%T)
 ans%isSym = obj%isSym
-END PROCEDURE Rank2Tensor_Transpose
+END PROCEDURE obj_TRANSPOSE
 
 !----------------------------------------------------------------------------
 !                                                                        Sym
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Sym
+MODULE PROCEDURE obj_Sym
 IF (obj%isSym) THEN
   ans%T = obj%T
 ELSE
   ans%T = 0.5_DFP * (obj%T + TRANSPOSE(obj%T))
 END IF
 ans%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_Sym
+END PROCEDURE obj_Sym
 
 !----------------------------------------------------------------------------
 !                                                                    SkewSym
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_SkewSym
+MODULE PROCEDURE obj_SkewSym
 ans%T = 0.5_DFP * (obj%T - TRANSPOSE(obj%T))
 ans%isSym = .FALSE.
-END PROCEDURE Rank2Tensor_SkewSym
+END PROCEDURE obj_SkewSym
 
 END SUBMODULE ConstructorMethods

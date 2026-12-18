@@ -39,7 +39,7 @@ CONTAINS
 !                                                                      Trace
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Trace
+MODULE PROCEDURE obj_Trace
 INTEGER(I4B) :: n, ii
 REAL(DFP) :: P(3, 3)
 TYPE(Rank2Tensor_) :: invObj
@@ -69,13 +69,13 @@ CASE DEFAULT
   END DO
   ans = P(1, 1) + P(2, 2) + P(3, 3)
 END SELECT
-END PROCEDURE Rank2Tensor_Trace
+END PROCEDURE obj_Trace
 
 !----------------------------------------------------------------------------
 !                                                                         J2
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_J2
+MODULE PROCEDURE obj_J2
 LOGICAL(LGT) :: isDev
 
 isDev = Input(option=isDeviatoric, default=.FALSE.)
@@ -90,13 +90,13 @@ ELSE
           + T(1, 2) * T(2, 1) + T(2, 3) * T(3, 2) + T(1, 3) * T(3, 1)
   END ASSOCIATE
 END IF
-END PROCEDURE Rank2Tensor_J2
+END PROCEDURE obj_J2
 
 !----------------------------------------------------------------------------
 !                                                                         J3
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_J3
+MODULE PROCEDURE obj_J3
 LOGICAL(LGT) :: isDev
 
 isDev = Input(option=isDeviatoric, default=.FALSE.)
@@ -106,25 +106,25 @@ IF (isDev) THEN
 ELSE
   ans = Det(Deviatoric(obj))
 END IF
-END PROCEDURE Rank2Tensor_J3
+END PROCEDURE obj_J3
 
 !----------------------------------------------------------------------------
 !                                                                        Det
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Det
+MODULE PROCEDURE obj_Det
 ASSOCIATE (T => obj%T)
   ans = T(1, 1) * (T(2, 2) * T(3, 3) - T(2, 3) * T(3, 2)) &
         - T(1, 2) * (T(2, 1) * T(3, 3) - T(2, 3) * T(3, 1)) &
         + T(1, 3) * (T(2, 1) * T(3, 2) - T(3, 1) * T(2, 2))
 END ASSOCIATE
-END PROCEDURE Rank2Tensor_Det
+END PROCEDURE obj_Det
 
 !----------------------------------------------------------------------------
 !                                                                  LodeAngle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_LodeAngle1
+MODULE PROCEDURE obj_LodeAngle1
 REAL(DFP) :: arg
 
 ! J2 is non-negative for a real symmetric tensor. A non-positive value
@@ -143,40 +143,40 @@ IF (lodeType .EQ. SineLode) THEN
 ELSE
   ans = ACOS(arg) / 3.0_DFP
 END IF
-END PROCEDURE Rank2Tensor_LodeAngle1
+END PROCEDURE obj_LodeAngle1
 
 !----------------------------------------------------------------------------
 !                                                                  LodeAngle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_LodeAngle2
+MODULE PROCEDURE obj_LodeAngle2
 ans = LodeAngle(lodeType=lodeType, &
                 J2=J2(obj, isDeviatoric), &
                 J3=J3(obj, isDeviatoric))
-END PROCEDURE Rank2Tensor_LodeAngle2
+END PROCEDURE obj_LodeAngle2
 
 !----------------------------------------------------------------------------
 !                                                                  Isotropic
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Isotropic
+MODULE PROCEDURE obj_Isotropic
 CALL IsotropicTensor(obj=ans, lambda=Trace(obj) / 3.0_DFP)
-END PROCEDURE Rank2Tensor_Isotropic
+END PROCEDURE obj_Isotropic
 
 !----------------------------------------------------------------------------
 !                                                                 Deviatoric
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Deviatoric
+MODULE PROCEDURE obj_Deviatoric
 ans%T = obj%T - (Trace(obj) / 3.0_DFP) * Eye3
 ans%isSym = obj%isSym
-END PROCEDURE Rank2Tensor_Deviatoric
+END PROCEDURE obj_Deviatoric
 
 !----------------------------------------------------------------------------
 !                                                                 Invariants
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Invariants
+MODULE PROCEDURE obj_Invariants
 LOGICAL(LGT) :: isDev
 
 isDev = Input(option=isDeviatoric, default=.FALSE.)
@@ -189,13 +189,13 @@ END IF
 
 ans(2) = 0.5_DFP * (ans(1)**2 - Trace(obj, power=2))
 ans(3) = Det(obj)
-END PROCEDURE Rank2Tensor_Invariants
+END PROCEDURE obj_Invariants
 
 !----------------------------------------------------------------------------
 !                                                                      Eigen
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_Eigen
+MODULE PROCEDURE obj_Eigen
 REAL(DFP) :: qi0(3, 3), wi0(3)
 
 IF (obj%isSym) THEN
@@ -209,7 +209,7 @@ END IF
 
 IF (PRESENT(QI)) QI = qi0
 IF (PRESENT(WI)) WI = wi0
-END PROCEDURE Rank2Tensor_Eigen
+END PROCEDURE obj_Eigen
 
 !----------------------------------------------------------------------------
 !                                                               GeneralEigen
@@ -289,12 +289,12 @@ END SUBROUTINE GeneralEigen
 !                                                                PolarDecomp
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_PolarDecomp
+MODULE PROCEDURE obj_PolarDecomp
 CALL PD(mat=obj%T, R=R%T, U=U%T, V=V%T)
 R%isSym = .FALSE.
 U%isSym = .TRUE.
 V%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_PolarDecomp
+END PROCEDURE obj_PolarDecomp
 
 !----------------------------------------------------------------------------
 !                                                                         PD

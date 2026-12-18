@@ -34,22 +34,22 @@ CONTAINS
 !                                                                PushForward
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_PushForward1
+MODULE PROCEDURE obj_PushForward1
 REAL(DFP) :: M1(3, 3), M2(3, 3)
 
 M1 = PushForwardMap(F%T, indx1)
 M2 = PushForwardMap(F%T, indx2)
 ans%T = MATMUL(M1, MATMUL(T%T, TRANSPOSE(M2)))
 ans%isSym = .FALSE.
-END PROCEDURE Rank2Tensor_PushForward1
+END PROCEDURE obj_PushForward1
 
 !----------------------------------------------------------------------------
 !                                                                PushForward
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_PushForward2
+MODULE PROCEDURE obj_PushForward2
 ans = MATMUL(PushForwardMap(F%T, indx1), vec)
-END PROCEDURE Rank2Tensor_PushForward2
+END PROCEDURE obj_PushForward2
 
 !----------------------------------------------------------------------------
 !                                                             PushForwardMap

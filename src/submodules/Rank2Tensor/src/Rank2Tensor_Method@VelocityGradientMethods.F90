@@ -30,53 +30,53 @@ CONTAINS
 !                                                           VelocityGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_VelocityGradient
+MODULE PROCEDURE obj_VelocityGradient
 CALL Initiate(obj=ans, mat=mat)
-END PROCEDURE Rank2Tensor_VelocityGradient
+END PROCEDURE obj_VelocityGradient
 
 !----------------------------------------------------------------------------
 !                                                   VelocityGradient_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_VelocityGradientPtr
+MODULE PROCEDURE obj_VelocityGradient_Pointer
 ALLOCATE (ans)
 CALL Initiate(obj=ans, mat=mat)
-END PROCEDURE Rank2Tensor_VelocityGradientPtr
+END PROCEDURE obj_VelocityGradient_Pointer
 
 !----------------------------------------------------------------------------
 !                                                                 StrainRate
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_StrainRate
+MODULE PROCEDURE obj_StrainRate
 ans%T = 0.5_DFP * (L%T + TRANSPOSE(L%T))
 ans%isSym = .TRUE.
-END PROCEDURE Rank2Tensor_StrainRate
+END PROCEDURE obj_StrainRate
 
 !----------------------------------------------------------------------------
 !                                                         StrainRate_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_StrainRatePtr
+MODULE PROCEDURE obj_StrainRate_Pointer
 ALLOCATE (ans)
 CALL Initiate(obj=ans, obj2=StrainRate(L))
-END PROCEDURE Rank2Tensor_StrainRatePtr
+END PROCEDURE obj_StrainRate_Pointer
 
 !----------------------------------------------------------------------------
 !                                                              ContinuumSpin
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_ContinuumSpin
+MODULE PROCEDURE obj_ContinuumSpin
 ans%T = 0.5_DFP * (L%T - TRANSPOSE(L%T))
 ans%isSym = .FALSE.
-END PROCEDURE Rank2Tensor_ContinuumSpin
+END PROCEDURE obj_ContinuumSpin
 
 !----------------------------------------------------------------------------
 !                                                      ContinuumSpin_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Rank2Tensor_ContinuumSpinPtr
+MODULE PROCEDURE obj_ContinuumSpin_Pointer
 ALLOCATE (ans)
 CALL Initiate(obj=ans, obj2=ContinuumSpin(L))
-END PROCEDURE Rank2Tensor_ContinuumSpinPtr
+END PROCEDURE obj_ContinuumSpin_Pointer
 
 END SUBMODULE VelocityGradientMethods
