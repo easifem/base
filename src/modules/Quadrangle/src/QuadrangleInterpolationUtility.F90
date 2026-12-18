@@ -3902,6 +3902,8 @@ END INTERFACE HeirarchicalBasis_Quadrangle
 ! Examples
 !
 ! - [test 2](|base|Quadrangle/examples/HeirarchicalBasis_Quadrangle__test_2.F90)
+! - [test 3](|base|Quadrangle/examples/HeirarchicalBasis_Quadrangle__test_3.F90)
+!   cell modes agree for all eight listings with FaceShapeMetaData_Quadrangle
 !
 ! See also: [[HeirarchicalBasis_Quadrangle3_]],
 ! [[HeirarchicalBasis_Quadrangle2_]]

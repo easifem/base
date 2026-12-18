@@ -705,7 +705,11 @@ END PROCEDURE GetFaceConnectivity_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FaceShapeMetaData_Quadrangle
-INTEGER(I4B) :: a(4), localFaces0(4)
+! corner(:, i) is the position of corner i of the face in the local axes:
+! x1 runs from corner 1 to corner 2, x2 from corner 1 to corner 4
+INTEGER(I4B), PARAMETER :: corner(2, 4) = RESHAPE([0, 0, 1, 0, 1, 1, 0, 1], &
+                                                 [2, 4])
+INTEGER(I4B) :: a(4), localFaces0(4), pb, pd, db(2), dd(2)
 
 a(1) = MINLOC(face, 1)
 a(2) = HelpFaceData_Quadrangle(1, a(1))
@@ -723,26 +727,37 @@ END IF
 sorted_face(1) = localFaces0(1)
 sorted_face(3) = localFaces0(3)
 
+! pb and pd are the positions in face of the two neighbours of the
+! smallest vertex; pb holds the smaller one
 IF (localFaces0(2) < localFaces0(4)) THEN
   sorted_face(2) = localFaces0(2)
   sorted_face(4) = localFaces0(4)
-
-  IF (PRESENT(faceOrient)) THEN
-    faceOrient(3) = 1_INT8
-    faceOrient(1) = SIGN(1, localFaces0(2) - localFaces0(1))
-    faceOrient(2) = SIGN(1, localFaces0(4) - localFaces0(1))
-  END IF
-
+  pb = a(2)
+  pd = a(4)
 ELSE
   sorted_face(2) = localFaces0(4)
   sorted_face(4) = localFaces0(2)
+  pb = a(4)
+  pd = a(2)
+END IF
 
-  IF (PRESENT(faceOrient)) THEN
-    faceOrient(3) = -1_INT8
-    faceOrient(1) = SIGN(1, localFaces0(4) - localFaces0(1))
-    faceOrient(2) = SIGN(1, localFaces0(2) - localFaces0(1))
-  END IF
+IF (.NOT. PRESENT(faceOrient)) RETURN
 
+! The global axes run from the smallest vertex to pb (first) and to pd
+! (second). Compare them with the local axes x1 and x2.
+db = corner(:, pb) - corner(:, a(1))
+dd = corner(:, pd) - corner(:, a(1))
+
+IF (db(1) .NE. 0) THEN
+  ! x1 lies along the first global axis
+  faceOrient(1) = db(1)
+  faceOrient(2) = dd(2)
+  faceOrient(3) = 1
+ELSE
+  ! x1 lies along the second global axis
+  faceOrient(1) = dd(1)
+  faceOrient(2) = db(2)
+  faceOrient(3) = -1
 END IF
 
 END PROCEDURE FaceShapeMetaData_Quadrangle

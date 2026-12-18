@@ -878,11 +878,20 @@ END INTERFACE RefCoord_Quadrangle
 ! 4. Sort the second and fourth vertex in ascending order.
 !
 ! The orientation `faceOrient` has three entries, each `1` or `-1`.
+! It relates the local axes of the face to global axes. The local axis
+! `x1` runs from `face(1)` to `face(2)`, and `x2` from `face(1)` to
+! `face(4)`. The first global axis runs from the smallest vertex to its
+! smaller neighbour, the second from the smallest vertex to its other
+! neighbour.
 !
-! 1. `faceOrient(1)` is the sign of `localFaces(2) - localFaces(1)`.
-! 2. `faceOrient(2)` is the sign of `localFaces(4) - localFaces(1)`.
-! 3. `faceOrient(3)` is `1` if `localFaces(2) < localFaces(4)`.
-!    Otherwise it is `-1`.
+! 1. `faceOrient(3)` is `1` if `x1` lies along the first global axis,
+!    and `-1` if it lies along the second.
+! 2. `faceOrient(1)` is `1` if `x1` points the same way as the global
+!    axis it lies along, otherwise `-1`.
+! 3. `faceOrient(2)` is the same for `x2`.
+!
+! The eight values describe the eight ways to list a face. They are the
+! codes that [[HeirarchicalBasis_Quadrangle3_]] takes.
 !
 ! @note
 ! This orientation code is not the one used for triangle faces.
@@ -890,6 +899,8 @@ END INTERFACE RefCoord_Quadrangle
 !
 ! Changes:
 !   - 2026-12-10: `face` is `INTENT(IN)`
+!   - 2026-12-17: `faceOrient(1:2)` compare the local axes with the
+!     global axes. Before they were always 1 (#1177).
 !
 ! Examples
 !

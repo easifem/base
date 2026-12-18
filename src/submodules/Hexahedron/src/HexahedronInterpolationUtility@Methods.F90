@@ -17,6 +17,14 @@
 SUBMODULE(HexahedronInterpolationUtility) Methods
 USE BaseMethod
 IMPLICIT NONE
+! HexCorner(:, v) is vertex v of the reference hexahedron, 0 for -1 and
+! 1 for +1 in each coordinate
+INTEGER(I4B), PARAMETER :: HexCorner(3, 8) = RESHAPE([0, 0, 0, 1, 0, 0, &
+                                                       1, 1, 0, 0, 1, 0, &
+                                                       0, 0, 1, 1, 0, 1, &
+                                                       1, 1, 1, 0, 1, 1], &
+                                                      [3, 8])
+
 CONTAINS
 
 !----------------------------------------------------------------------------
@@ -149,38 +157,14 @@ END PROCEDURE EdgeConnectivity_Hexahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetConnectivity_Hexahedron
-TYPE(String) :: baseInterpol0
-TYPE(String) :: baseContinuity0
-
-baseInterpol0 = UpperCase(baseInterpol)
-baseContinuity0 = UpperCase(baseContinuity)
-
-SELECT CASE (baseInterpol0%chars())
-CASE ( &
-  & "HIERARCHYPOLYNOMIAL", &
-  & "HIERARCHY", &
-  & "HEIRARCHYPOLYNOMIAL", &
-  & "HEIRARCHY", &
-  & "HIERARCHYINTERPOLATION", &
-  & "HEIRARCHYINTERPOLATION", &
-  & "ORTHOGONALPOLYNOMIAL", &
-  & "ORTHOGONAL", &
-  & "ORTHOGONALINTERPOLATION")
-  ans(:, 1) = [1, 2, 3, 4] ! back
-  ans(:, 2) = [5, 6, 7, 8] ! front
-  ans(:, 3) = [1, 4, 8, 5] ! left
-  ans(:, 4) = [2, 3, 7, 6] ! right
-  ans(:, 5) = [1, 2, 6, 5] ! bottom
-  ans(:, 6) = [4, 3, 7, 8] ! top
-CASE DEFAULT
-  ans(:, 1) = [1, 4, 3, 2] ! back
-  ans(:, 2) = [5, 6, 7, 8] ! front
-  ans(:, 3) = [1, 5, 8, 4] ! left
-  ans(:, 4) = [2, 3, 7, 6] ! right
-  ans(:, 5) = [1, 2, 6, 5] ! bottom
-  ans(:, 6) = [3, 4, 8, 7] ! top
-END SELECT
-
+! All the basis families use the mesh order, see
+! ReferenceHexahedron_Method:GetFaceConnectivity_Hexahedron
+ans(:, 1) = [1, 4, 3, 2] ! back
+ans(:, 2) = [5, 6, 7, 8] ! front
+ans(:, 3) = [1, 5, 8, 4] ! left
+ans(:, 4) = [2, 3, 7, 6] ! right
+ans(:, 5) = [1, 2, 6, 5] ! bottom
+ans(:, 6) = [3, 4, 8, 7] ! top
 END PROCEDURE FacetConnectivity_Hexahedron
 
 !----------------------------------------------------------------------------
@@ -2023,7 +2007,8 @@ INTEGER(I4B) :: nrow, ncol
 CALL HeirarchicalBasis_Hexahedron1_(pb1=pb1, pb2=pb2, pb3=pb3, pxy1=pxy1, &
     pxy2=pxy2, pxz1=pxz1, pxz2=pxz2, pyz1=pyz1, pyz2=pyz2, px1=px1, px2=px2, &
      px3=px3, px4=px4, py1=py1, py2=py2, py3=py3, py4=py4, pz1=pz1, pz2=pz2, &
-                     pz3=pz3, pz4=pz4, xij=xij, ans=ans, nrow=nrow, ncol=ncol)
+                     pz3=pz3, pz4=pz4, xij=xij, ans=ans, nrow=nrow, ncol=ncol, &
+                     edgeOrient=edgeOrient, faceOrient=faceOrient)
 END PROCEDURE HeirarchicalBasis_Hexahedron1
 
 !----------------------------------------------------------------------------
@@ -2056,52 +2041,19 @@ CALL LobattoEvalAll_(n=maxR, x=xij(3, :), ans=L3, nrow=indx(1), ncol=indx(2))
 ! Vertex basis function
 ans(1:nrow, 1:8) = VertexBasis_Hexahedron2(L1=L1, L2=L2, L3=L3)
 
-! Edge basis function
+! Edge and facet basis functions, in the mesh order of
+! EdgeConnectivity_Hexahedron and FacetConnectivity_Hexahedron
 b = 8
+CALL EdgeModes_Hexahedron(pe=EdgeOrders_Hexahedron(px1, px2, px3, px4, &
+                          py1, py2, py3, py4, pz1, pz2, pz3, pz4), L1=L1, &
+                          L2=L2, L3=L3, ans=ans(:, b + 1:), ncol=a, &
+                          edgeOrient=edgeOrient)
+b = b + a
 
-IF (ANY([px1, px2, px3, px4] .GE. 2_I4B)) THEN
-  a = b + 1
-  b = a - 1 + px1 + px2 + px3 + px4 - 4
-  ans(1:nrow, a:b) = xEdgeBasis_Hexahedron2( &
-                     pe1=px1, pe2=px2, pe3=px3, pe4=px4, L1=L1, L2=L2, L3=L3)
-END IF
-
-IF (ANY([py1, py2, py3, py4] .GE. 2_I4B)) THEN
-  a = b + 1
-  b = a - 1 + py1 + py2 + py3 + py4 - 4
-  ans(1:nrow, a:b) = yEdgeBasis_Hexahedron2( &
-                     pe1=py1, pe2=py2, pe3=py3, pe4=py4, L1=L1, L2=L2, L3=L3)
-END IF
-
-IF (ANY([pz1, pz2, pz3, pz4] .GE. 2_I4B)) THEN
-  a = b + 1
-  b = a - 1 + pz1 + pz2 + pz3 + pz4 - 4
-  ans(1:nrow, a:b) = zEdgeBasis_Hexahedron2( &
-                     pe1=pz1, pe2=pz2, pe3=pz3, pe4=pz4, L1=L1, L2=L2, L3=L3)
-END IF
-
-! Facet basis function
-
-IF (ANY([pxy1, pxy2] .GE. 2_I4B)) THEN
-  a = b + 1
-  b = a - 1 + 2 * (pxy1 - 1) * (pxy2 - 1)
-  ans(1:nrow, a:b) = xyFacetBasis_Hexahedron2( &
-                     n1=pxy1, n2=pxy2, L1=L1, L2=L2, L3=L3)
-END IF
-
-IF (ANY([pxz1, pxz2] .GE. 2_I4B)) THEN
-  a = b + 1
-  b = a - 1 + 2 * (pxz1 - 1) * (pxz2 - 1)
-  ans(1:nrow, a:b) = xzFacetBasis_Hexahedron2( &
-                     n1=pxz1, n2=pxz2, L1=L1, L2=L2, L3=L3)
-END IF
-
-IF (ANY([pyz1, pyz2] .GE. 2_I4B)) THEN
-  a = b + 1
-  b = a - 1 + 2 * (pyz1 - 1) * (pyz2 - 1)
-  ans(1:nrow, a:b) = yzFacetBasis_Hexahedron2( &
-                     n1=pyz1, n2=pyz2, L1=L1, L2=L2, L3=L3)
-END IF
+CALL FacetModes_Hexahedron(pf=FacetOrders_Hexahedron(pxy1, pxy2, pxz1, &
+                           pxz2, pyz1, pyz2), L1=L1, L2=L2, L3=L3, &
+                           ans=ans(:, b + 1:), ncol=a, faceOrient=faceOrient)
+b = b + a
 
 IF (ANY([pb1, pb2, pb3] .GE. 2_I4B)) THEN
   a = b + 1
@@ -2871,7 +2823,8 @@ CALL HeirarchicalBasisGradient_Hexahedron1_(pb1=pb1, pb2=pb2, pb3=pb3, &
   pxy1=pxy1, pxy2=pxy2, pxz1=pxz1, pxz2=pxz2, pyz1=pyz1, pyz2=pyz2, px1=px1, &
      px2=px2, px3=px3, px4=px4, py1=py1, py2=py2, py3=py3, py4=py4, pz1=pz1, &
           pz2=pz2, pz3=pz3, pz4=pz4, xij=xij, ans=ans, dim1=dim1, dim2=dim2, &
-                                            dim3=dim3)
+                                            dim3=dim3, edgeOrient=edgeOrient, &
+                                            faceOrient=faceOrient)
 END PROCEDURE HeirarchicalBasisGradient_Hexahedron1
 
 !----------------------------------------------------------------------------
@@ -2922,56 +2875,20 @@ CALL LobattoGradientEvalAll_(n=maxR, x=xij(3, :), ans=dL3, nrow=indx(1), &
 ans(1:dim1, 1:8, 1:dim3) = VertexBasisGradient_Hexahedron2(L1=L1, L2=L2, &
                                              L3=L3, dL1=dL1, dL2=dL2, dL3=dL3)
 
-! Edge basis function
+! Edge and facet basis functions, in the mesh order of
+! EdgeConnectivity_Hexahedron and FacetConnectivity_Hexahedron
 b = 8
+CALL EdgeModesGradient_Hexahedron(pe=EdgeOrders_Hexahedron(px1, px2, px3, &
+                    px4, py1, py2, py3, py4, pz1, pz2, pz3, pz4), L1=L1, &
+                    L2=L2, L3=L3, dL1=dL1, dL2=dL2, dL3=dL3, &
+                    ans=ans(:, b + 1:, :), ncol=a, edgeOrient=edgeOrient)
+b = b + a
 
-IF (ANY([px1, px2, px3, px4] .GE. 2_I4B)) THEN
-  a = b + 1
-  b = a - 1 + px1 + px2 + px3 + px4 - 4
-  ans(1:dim1, a:b, 1:dim3) = xEdgeBasisGradient_Hexahedron2(pe1=px1, &
-           pe2=px2, pe3=px3, pe4=px4, L1=L1, L2=L2, L3=L3, dL1=dL1, dL2=dL2, &
-                                                            dL3=dL3)
-END IF
-
-IF (ANY([py1, py2, py3, py4] .GE. 2_I4B)) THEN
-  a = b + 1
-  b = a - 1 + py1 + py2 + py3 + py4 - 4
-  ans(1:dim1, a:b, 1:dim3) = yEdgeBasisGradient_Hexahedron2(pe1=py1, &
-           pe2=py2, pe3=py3, pe4=py4, L1=L1, L2=L2, L3=L3, dL1=dL1, dL2=dL2, &
-                                                            dL3=dL3)
-END IF
-
-IF (ANY([pz1, pz2, pz3, pz4] .GE. 2_I4B)) THEN
-  a = b + 1
-  b = a - 1 + pz1 + pz2 + pz3 + pz4 - 4
-  ans(1:dim1, a:b, 1:dim3) = zEdgeBasisGradient_Hexahedron2(pe1=pz1, &
-           pe2=pz2, pe3=pz3, pe4=pz4, L1=L1, L2=L2, L3=L3, dL1=dL1, dL2=dL2, &
-                                                            dL3=dL3)
-END IF
-
-! Facet basis function
-
-IF (ANY([pxy1, pxy2] .GE. 2_I4B)) THEN
-  a = b + 1
-  b = a - 1 + 2 * (pxy1 - 1) * (pxy2 - 1)
-  ans(1:dim1, a:b, 1:dim3) = xyFacetBasisGradient_Hexahedron2(n1=pxy1, &
-                      n2=pxy2, L1=L1, L2=L2, L3=L3, dL1=dL1, dL2=dL2, dL3=dL3)
-END IF
-
-IF &
-  (ANY([pxz1, pxz2] .GE. 2_I4B)) THEN
-  a = b + 1
-  b = a - 1 + 2 * (pxz1 - 1) * (pxz2 - 1)
-  ans(1:dim1, a:b, 1:dim3) = xzFacetBasisGradient_Hexahedron2(n1=pxz1, &
-                      n2=pxz2, L1=L1, L2=L2, L3=L3, dL1=dL1, dL2=dL2, dL3=dL3)
-END IF
-
-IF (ANY([pyz1, pyz2] .GE. 2_I4B)) THEN
-  a = b + 1
-  b = a - 1 + 2 * (pyz1 - 1) * (pyz2 - 1)
-  ans(1:dim1, a:b, 1:dim3) = yzFacetBasisGradient_Hexahedron2(n1=pyz1, &
-                      n2=pyz2, L1=L1, L2=L2, L3=L3, dL1=dL1, dL2=dL2, dL3=dL3)
-END IF
+CALL FacetModesGradient_Hexahedron(pf=FacetOrders_Hexahedron(pxy1, pxy2, &
+                    pxz1, pxz2, pyz1, pyz2), L1=L1, L2=L2, L3=L3, dL1=dL1, &
+                    dL2=dL2, dL3=dL3, ans=ans(:, b + 1:, :), ncol=a, &
+                    faceOrient=faceOrient)
+b = b + a
 
 IF (ANY([pb1, pb2, pb3] .GE. 2_I4B)) THEN
   a = b + 1
@@ -3005,5 +2922,324 @@ END PROCEDURE HeirarchicalBasisGradient_Hexahedron2_
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
+
+!----------------------------------------------------------------------------
+!                                                    EdgeOrders_Hexahedron
+!----------------------------------------------------------------------------
+
+! Orders of the twelve edges in the order of EdgeConnectivity_Hexahedron.
+! px1..px4 are the edges along x at (y, z) = (-1,-1), (1,-1), (-1,1),
+! (1,1); py1..py4 along y at (x, z) and pz1..pz4 along z at (x, y), in
+! the same pattern.
+
+PURE FUNCTION EdgeOrders_Hexahedron(px1, px2, px3, px4, py1, py2, py3, &
+                                    py4, pz1, pz2, pz3, pz4) RESULT(pe)
+  INTEGER(I4B), INTENT(IN) :: px1, px2, px3, px4, py1, py2, py3, py4, &
+                              pz1, pz2, pz3, pz4
+  INTEGER(I4B) :: pe(12)
+
+  INTEGER(I4B) :: edges(2, 12), ie, d, f(2), c(2), byAxis(4, 3)
+
+  byAxis(:, 1) = [px1, px2, px3, px4]
+  byAxis(:, 2) = [py1, py2, py3, py4]
+  byAxis(:, 3) = [pz1, pz2, pz3, pz4]
+
+  edges = EdgeConnectivity_Hexahedron(baseInterpol="Hierarchy", &
+                                      baseContinuity="H1")
+  DO ie = 1, 12
+    CALL EdgeAxes_Hexahedron(v1=edges(1, ie), v2=edges(2, ie), d=d, f=f, &
+                             c=c)
+    pe(ie) = byAxis(1 + c(1) + 2 * c(2), d)
+  END DO
+END FUNCTION EdgeOrders_Hexahedron
+
+!----------------------------------------------------------------------------
+!                                                   FacetOrders_Hexahedron
+!----------------------------------------------------------------------------
+
+! pf(a, n) is the order along axis a of the two facets with normal axis n
+
+PURE FUNCTION FacetOrders_Hexahedron(pxy1, pxy2, pxz1, pxz2, pyz1, &
+                                     pyz2) RESULT(pf)
+  INTEGER(I4B), INTENT(IN) :: pxy1, pxy2, pxz1, pxz2, pyz1, pyz2
+  INTEGER(I4B) :: pf(3, 3)
+
+  pf = 1
+  pf(2:3, 1) = [pyz1, pyz2]
+  pf(1, 2) = pxz1
+  pf(3, 2) = pxz2
+  pf(1:2, 3) = [pxy1, pxy2]
+END FUNCTION FacetOrders_Hexahedron
+
+!----------------------------------------------------------------------------
+!                                                      EdgeAxes_Hexahedron
+!----------------------------------------------------------------------------
+
+! Edge from vertex v1 to v2. d is the axis along the edge, sgn is +1 if
+! the edge runs towards +d. f are the other two axes in increasing
+! order and c their values at the edge, 0 for -1 and 1 for +1.
+
+PURE SUBROUTINE EdgeAxes_Hexahedron(v1, v2, d, f, c, sgn)
+  INTEGER(I4B), INTENT(IN) :: v1, v2
+  INTEGER(I4B), INTENT(OUT) :: d, f(2), c(2)
+  INTEGER(I4B), OPTIONAL, INTENT(OUT) :: sgn
+
+  INTEGER(I4B) :: dx(3), a, k
+
+  dx = HexCorner(:, v2) - HexCorner(:, v1)
+  k = 0
+  DO a = 1, 3
+    IF (dx(a) .NE. 0) THEN
+      d = a
+      IF (PRESENT(sgn)) sgn = dx(a)
+    ELSE
+      k = k + 1
+      f(k) = a
+      c(k) = HexCorner(a, v1)
+    END IF
+  END DO
+END SUBROUTINE EdgeAxes_Hexahedron
+
+!----------------------------------------------------------------------------
+!                                                     EdgeModes_Hexahedron
+!----------------------------------------------------------------------------
+
+! Edge modes in the order of EdgeConnectivity_Hexahedron. Each edge runs
+! from its first to its second vertex. Mode k of edge e is multiplied by
+! edgeOrient(e)**k, so that it follows the global direction of the edge.
+
+PURE SUBROUTINE EdgeModes_Hexahedron(pe, L1, L2, L3, ans, ncol, &
+                                     edgeOrient)
+  INTEGER(I4B), INTENT(IN) :: pe(12)
+  REAL(DFP), INTENT(IN) :: L1(1:, 0:), L2(1:, 0:), L3(1:, 0:)
+  REAL(DFP), INTENT(INOUT) :: ans(:, :)
+  INTEGER(I4B), INTENT(OUT) :: ncol
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+
+  INTEGER(I4B) :: edges(2, 12), ie, k, d, f(2), c(2), sgn, o, nrow
+  REAL(DFP) :: fac
+
+  nrow = SIZE(L1, 1)
+  edges = EdgeConnectivity_Hexahedron(baseInterpol="Hierarchy", &
+                                      baseContinuity="H1")
+  ncol = 0
+  DO ie = 1, 12
+    CALL EdgeAxes_Hexahedron(v1=edges(1, ie), v2=edges(2, ie), d=d, f=f, &
+                             c=c, sgn=sgn)
+    o = 1
+    IF (PRESENT(edgeOrient)) o = edgeOrient(ie)
+
+    ! L_k(-x) = (-1)^k L_k(x)
+    DO k = 2, pe(ie)
+      ncol = ncol + 1
+      fac = REAL((sgn * o)**k, DFP)
+      ans(1:nrow, ncol) = fac * HexL(L1, L2, L3, d, k) &
+                          * HexL(L1, L2, L3, f(1), c(1)) &
+                          * HexL(L1, L2, L3, f(2), c(2))
+    END DO
+  END DO
+END SUBROUTINE EdgeModes_Hexahedron
+
+!----------------------------------------------------------------------------
+!                                             EdgeModesGradient_Hexahedron
+!----------------------------------------------------------------------------
+
+PURE SUBROUTINE EdgeModesGradient_Hexahedron(pe, L1, L2, L3, dL1, dL2, &
+                                             dL3, ans, ncol, edgeOrient)
+  INTEGER(I4B), INTENT(IN) :: pe(12)
+  REAL(DFP), INTENT(IN) :: L1(1:, 0:), L2(1:, 0:), L3(1:, 0:)
+  REAL(DFP), INTENT(IN) :: dL1(1:, 0:), dL2(1:, 0:), dL3(1:, 0:)
+  REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
+  INTEGER(I4B), INTENT(OUT) :: ncol
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+
+  INTEGER(I4B) :: edges(2, 12), ie, k, d, f(2), c(2), sgn, o, nrow
+  REAL(DFP) :: fac
+
+  nrow = SIZE(L1, 1)
+  edges = EdgeConnectivity_Hexahedron(baseInterpol="Hierarchy", &
+                                      baseContinuity="H1")
+  ncol = 0
+  DO ie = 1, 12
+    CALL EdgeAxes_Hexahedron(v1=edges(1, ie), v2=edges(2, ie), d=d, f=f, &
+                             c=c, sgn=sgn)
+    o = 1
+    IF (PRESENT(edgeOrient)) o = edgeOrient(ie)
+
+    DO k = 2, pe(ie)
+      ncol = ncol + 1
+      fac = REAL((sgn * o)**k, DFP)
+      ans(1:nrow, ncol, d) = fac * HexL(dL1, dL2, dL3, d, k) &
+                             * HexL(L1, L2, L3, f(1), c(1)) &
+                             * HexL(L1, L2, L3, f(2), c(2))
+      ans(1:nrow, ncol, f(1)) = fac * HexL(L1, L2, L3, d, k) &
+                                * HexL(dL1, dL2, dL3, f(1), c(1)) &
+                                * HexL(L1, L2, L3, f(2), c(2))
+      ans(1:nrow, ncol, f(2)) = fac * HexL(L1, L2, L3, d, k) &
+                                * HexL(L1, L2, L3, f(1), c(1)) &
+                                * HexL(dL1, dL2, dL3, f(2), c(2))
+    END DO
+  END DO
+END SUBROUTINE EdgeModesGradient_Hexahedron
+
+!----------------------------------------------------------------------------
+!                                                     FacetAxes_Hexahedron
+!----------------------------------------------------------------------------
+
+! Facet with vertices fv in mesh order. The local axis x1 runs from fv(1)
+! to fv(2) along axis d(1) with sign s(1), x2 from fv(1) to fv(4) along
+! axis d(2) with sign s(2). d(3) is the normal axis and c3 the value of
+! that coordinate on the facet, 0 for -1 and 1 for +1.
+
+PURE SUBROUTINE FacetAxes_Hexahedron(fv, d, s, c3)
+  INTEGER(I4B), INTENT(IN) :: fv(4)
+  INTEGER(I4B), INTENT(OUT) :: d(3), s(2), c3
+
+  INTEGER(I4B) :: f(2), c(2)
+
+  CALL EdgeAxes_Hexahedron(v1=fv(1), v2=fv(2), d=d(1), f=f, c=c, sgn=s(1))
+  CALL EdgeAxes_Hexahedron(v1=fv(1), v2=fv(4), d=d(2), f=f, c=c, sgn=s(2))
+  d(3) = 6 - d(1) - d(2)
+  c3 = HexCorner(d(3), fv(1))
+END SUBROUTINE FacetAxes_Hexahedron
+
+!----------------------------------------------------------------------------
+!                                                    FacetModes_Hexahedron
+!----------------------------------------------------------------------------
+
+! Facet modes in the order of FacetConnectivity_Hexahedron. On each facet
+! the modes are L_k1(x1) L_k2(x2) in the local axes of the mesh listing,
+! k2 running fastest. faceOrient(1:3, j) is the code of
+! ReferenceQuadrangle_Method:FaceShapeMetaData_Quadrangle; it is applied
+! as in QuadrangleInterpolationUtility:HeirarchicalBasis_Quadrangle3_:
+! signs o1**k1 and o2**k2, and k1 running fastest if faceOrient(3) < 0.
+
+PURE SUBROUTINE FacetModes_Hexahedron(pf, L1, L2, L3, ans, ncol, &
+                                      faceOrient)
+  INTEGER(I4B), INTENT(IN) :: pf(3, 3)
+  REAL(DFP), INTENT(IN) :: L1(1:, 0:), L2(1:, 0:), L3(1:, 0:)
+  REAL(DFP), INTENT(INOUT) :: ans(:, :)
+  INTEGER(I4B), INTENT(OUT) :: ncol
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+
+  INTEGER(I4B) :: fcon(4, 6), iface, k1, k2, d(3), s(2), c3, n1, n2, &
+                  st1, st2, jj, nrow, code(3)
+  REAL(DFP) :: fac
+
+  nrow = SIZE(L1, 1)
+  fcon = FacetConnectivity_Hexahedron(baseInterpol="Hierarchy", &
+                                      baseContinuity="H1")
+  ncol = 0
+  DO iface = 1, 6
+    CALL FacetAxes_Hexahedron(fv=fcon(:, iface), d=d, s=s, c3=c3)
+    n1 = pf(d(1), d(3))
+    n2 = pf(d(2), d(3))
+    CALL FacetCode_Hexahedron(iface, faceOrient, code, n1, n2, st1, st2)
+
+    DO k1 = 2, n1
+      DO k2 = 2, n2
+        jj = ncol + st1 * (k1 - 2) + st2 * (k2 - 2) + 1
+        fac = REAL((s(1) * code(1))**k1 * (s(2) * code(2))**k2, DFP)
+        ans(1:nrow, jj) = fac * HexL(L1, L2, L3, d(1), k1) &
+                          * HexL(L1, L2, L3, d(2), k2) &
+                          * HexL(L1, L2, L3, d(3), c3)
+      END DO
+    END DO
+    ncol = ncol + MAX(n1 - 1, 0) * MAX(n2 - 1, 0)
+  END DO
+END SUBROUTINE FacetModes_Hexahedron
+
+!----------------------------------------------------------------------------
+!                                            FacetModesGradient_Hexahedron
+!----------------------------------------------------------------------------
+
+PURE SUBROUTINE FacetModesGradient_Hexahedron(pf, L1, L2, L3, dL1, dL2, &
+                                              dL3, ans, ncol, faceOrient)
+  INTEGER(I4B), INTENT(IN) :: pf(3, 3)
+  REAL(DFP), INTENT(IN) :: L1(1:, 0:), L2(1:, 0:), L3(1:, 0:)
+  REAL(DFP), INTENT(IN) :: dL1(1:, 0:), dL2(1:, 0:), dL3(1:, 0:)
+  REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
+  INTEGER(I4B), INTENT(OUT) :: ncol
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+
+  INTEGER(I4B) :: fcon(4, 6), iface, k1, k2, d(3), s(2), c3, n1, n2, &
+                  st1, st2, jj, nrow, code(3)
+  REAL(DFP) :: fac
+
+  nrow = SIZE(L1, 1)
+  fcon = FacetConnectivity_Hexahedron(baseInterpol="Hierarchy", &
+                                      baseContinuity="H1")
+  ncol = 0
+  DO iface = 1, 6
+    CALL FacetAxes_Hexahedron(fv=fcon(:, iface), d=d, s=s, c3=c3)
+    n1 = pf(d(1), d(3))
+    n2 = pf(d(2), d(3))
+    CALL FacetCode_Hexahedron(iface, faceOrient, code, n1, n2, st1, st2)
+
+    DO k1 = 2, n1
+      DO k2 = 2, n2
+        jj = ncol + st1 * (k1 - 2) + st2 * (k2 - 2) + 1
+        fac = REAL((s(1) * code(1))**k1 * (s(2) * code(2))**k2, DFP)
+        ans(1:nrow, jj, d(1)) = fac * HexL(dL1, dL2, dL3, d(1), k1) &
+                                * HexL(L1, L2, L3, d(2), k2) &
+                                * HexL(L1, L2, L3, d(3), c3)
+        ans(1:nrow, jj, d(2)) = fac * HexL(L1, L2, L3, d(1), k1) &
+                                * HexL(dL1, dL2, dL3, d(2), k2) &
+                                * HexL(L1, L2, L3, d(3), c3)
+        ans(1:nrow, jj, d(3)) = fac * HexL(L1, L2, L3, d(1), k1) &
+                                * HexL(L1, L2, L3, d(2), k2) &
+                                * HexL(dL1, dL2, dL3, d(3), c3)
+      END DO
+    END DO
+    ncol = ncol + MAX(n1 - 1, 0) * MAX(n2 - 1, 0)
+  END DO
+END SUBROUTINE FacetModesGradient_Hexahedron
+
+!----------------------------------------------------------------------------
+!                                                     FacetCode_Hexahedron
+!----------------------------------------------------------------------------
+
+! Code of facet iface, [1, 1, 1] without faceOrient, and the column
+! strides of k1 and k2: k2 runs fastest unless code(3) < 0.
+
+PURE SUBROUTINE FacetCode_Hexahedron(iface, faceOrient, code, n1, n2, &
+                                     st1, st2)
+  INTEGER(I4B), INTENT(IN) :: iface
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+  INTEGER(I4B), INTENT(OUT) :: code(3)
+  INTEGER(I4B), INTENT(IN) :: n1, n2
+  INTEGER(I4B), INTENT(OUT) :: st1, st2
+
+  code = 1
+  IF (PRESENT(faceOrient)) code = faceOrient(1:3, iface)
+
+  st1 = n2 - 1
+  st2 = 1
+  IF (code(3) .LT. 0) THEN
+    st1 = 1
+    st2 = n1 - 1
+  END IF
+END SUBROUTINE FacetCode_Hexahedron
+
+!----------------------------------------------------------------------------
+!                                                                     HexL
+!----------------------------------------------------------------------------
+
+! Column k of the Lobatto table of axis a
+
+PURE FUNCTION HexL(L1, L2, L3, a, k) RESULT(ans)
+  REAL(DFP), INTENT(IN) :: L1(1:, 0:), L2(1:, 0:), L3(1:, 0:)
+  INTEGER(I4B), INTENT(IN) :: a, k
+  REAL(DFP) :: ans(SIZE(L1, 1))
+
+  SELECT CASE (a)
+  CASE (1)
+    ans = L1(:, k)
+  CASE (2)
+    ans = L2(:, k)
+  CASE DEFAULT
+    ans = L3(:, k)
+  END SELECT
+END FUNCTION HexL
 
 END SUBMODULE Methods
