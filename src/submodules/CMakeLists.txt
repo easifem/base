@@ -228,6 +228,9 @@ include(${CMAKE_CURRENT_LIST_DIR}/Lapack/CMakeLists.txt)
 # Arnoldi
 include(${CMAKE_CURRENT_LIST_DIR}/Arnoldi/CMakeLists.txt)
 
+# FFT
+include(${CMAKE_CURRENT_LIST_DIR}/FFT/CMakeLists.txt)
+
 # RealVector
 include(${CMAKE_CURRENT_LIST_DIR}/RealVector/CMakeLists.txt)
 

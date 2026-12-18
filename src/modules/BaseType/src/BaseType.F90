@@ -429,6 +429,7 @@ PUBLIC :: TypeInterpolationOpt
 PUBLIC :: TypeFEVariableOpt
 PUBLIC :: TypeUserFunctionOpt
 PUBLIC :: TypeFileOpt
+PUBLIC :: TypeFFTOpt
 
 INTEGER(I4B), PARAMETER, PUBLIC :: MAX_RANK_FEVARIABLE = 6
 
@@ -4510,6 +4511,36 @@ TYPE :: FileOpt_
 END TYPE FileOpt_
 
 TYPE(FileOpt_), PARAMETER :: TypeFileOpt = FileOpt_()
+
+!----------------------------------------------------------------------------
+!                                                                   FFTOpt_
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Options of the fast Fourier transforms in `FFT_Method`
+!
+! Holds the integer codes that choose the scaling of a transform.
+! Use the parameter `TypeFFTOpt` to read them.
+! For example, `TypeFFTOpt%ortho` scales both directions by `1/SQRT(N)`.
+! Here `N` is the total number of points of the transform.
+!
+! The three codes have the same meaning as the `norm` argument of NumPy.
+!
+! - `backward` scales only the inverse transform, by `1/N`.
+! - `ortho` scales both transforms by `1/SQRT(N)`.
+! - `forward` scales only the forward transform, by `1/N`.
+
+TYPE :: FFTOpt_
+  INTEGER(I4B) :: backward = 1
+  !! scale the inverse transform by `1/N`; the default
+  INTEGER(I4B) :: ortho = 2
+  !! scale both transforms by `1/SQRT(N)`
+  INTEGER(I4B) :: forward = 3
+  !! scale the forward transform by `1/N`
+END TYPE FFTOpt_
+
+TYPE(FFTOpt_), PARAMETER :: TypeFFTOpt = FFTOpt_()
 
 !----------------------------------------------------------------------------
 !
