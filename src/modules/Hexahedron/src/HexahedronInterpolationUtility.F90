@@ -3884,7 +3884,8 @@ END INTERFACE CellBasisGradient_Hexahedron
 !   shared edge and facet agree for all 48 numberings
 !
 ! See also: [[HeirarchicalBasis_Hexahedron1_]],
-! [[HeirarchicalBasis_Hexahedron2]]
+! [[HeirarchicalBasis_Hexahedron2]],
+! [[HeirarchicalBasis_Hexahedron3]]
 
 INTERFACE HeirarchicalBasis_Hexahedron
   MODULE PURE FUNCTION HeirarchicalBasis_Hexahedron1( &
@@ -4093,6 +4094,120 @@ INTERFACE HeirarchicalBasis_Hexahedron_
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! number of rows and columns written in `ans`
   END SUBROUTINE HeirarchicalBasis_Hexahedron2_
+END INTERFACE HeirarchicalBasis_Hexahedron_
+
+!----------------------------------------------------------------------------
+!                                               HeirarchicalBasis_Hexahedron
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-19
+! summary: Returns the hierarchical basis on the biunit
+!   hexahedron, with separate orders for each of the six facets.
+!
+! Does the same as [[HeirarchicalBasis_Hexahedron1]], but takes the
+! orders as arrays. Opposite facets can have different orders. Use it
+! when neighbouring cells have different orders.
+!
+! The functions come in this order: vertices, edges, facets, cell. An
+! edge of order 1 adds no function. A facet adds none if one of its two
+! orders is 1.
+!
+! Row `i` of `ans` belongs to the point `xij(:, i)`.
+!
+! Formula:
+!   $$ ncol = 8 + \sum_{e=1}^{12} (p_e-1)
+!      + \sum_{f=1}^{6} (p_{f1}-1)(p_{f2}-1) $$
+!   $$ + (p_{b1}-1)(p_{b2}-1)(p_{b3}-1) $$
+!
+! Examples
+!
+! - [test 3](|base|Hexahedron/examples/HeirarchicalBasis_Hexahedron_test_3.F90)
+!
+! See also: [[HeirarchicalBasis_Hexahedron3_]],
+! [[HeirarchicalBasis_Hexahedron1]]
+
+INTERFACE HeirarchicalBasis_Hexahedron
+  MODULE PURE FUNCTION HeirarchicalBasis_Hexahedron3( &
+    cellOrder, faceOrder, edgeOrder, xij, edgeOrient, faceOrient) &
+    RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: cellOrder(:)
+    !! orders of the cell along x, y and z, size at least 3
+    INTEGER(I4B), INTENT(IN) :: faceOrder(:, :)
+    !! orders of the facets, at least 2 rows and 6 columns, in the order of
+    !! [[FacetConnectivity_Hexahedron]]. For a facet (v1, v2, v3, v4),
+    !! row 1 is the order from v1 to v2. Row 2 is the order from v1 to v4.
+    !! The routine ignores any further rows.
+    INTEGER(I4B), INTENT(IN) :: edgeOrder(:)
+    !! orders of the edges, size at least 12, in the order of
+    !! [[EdgeConnectivity_Hexahedron]]
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! points of evaluation in xij format, size (3, number of points)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the twelve edges, 1 or -1, as stored by the mesh,
+    !! in the order of [[EdgeConnectivity_Hexahedron]]. Default is 1.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the six facets, `faceOrient(1:3, j)` for facet `j`,
+    !! as set by [[FaceShapeMetaData_Quadrangle]]. Default is `[1, 1, 1]`.
+    REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! basis values, size (number of points, `ncol`)
+  END FUNCTION HeirarchicalBasis_Hexahedron3
+END INTERFACE HeirarchicalBasis_Hexahedron
+
+!----------------------------------------------------------------------------
+!                                              HeirarchicalBasis_Hexahedron_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-19
+! summary: Computes the hierarchical basis on the biunit
+!   hexahedron into an existing array, with separate orders for each of
+!   the six facets.
+!
+! Does the same as [[HeirarchicalBasis_Hexahedron3]], but writes the
+! result into `ans`. The caller must size `ans` to hold all functions.
+!
+! The routine sets `nrow` and `ncol` to the part of `ans` that it
+! fills.
+!
+! Formula:
+!   $$ ncol = 8 + \sum_{e=1}^{12} (p_e-1)
+!      + \sum_{f=1}^{6} (p_{f1}-1)(p_{f2}-1) $$
+!   $$ + (p_{b1}-1)(p_{b2}-1)(p_{b3}-1) $$
+!
+! Examples
+!
+! - [test 3](|base|Hexahedron/examples/HeirarchicalBasis_Hexahedron_test_3.F90)
+!
+! See also: [[HeirarchicalBasis_Hexahedron3]]
+
+INTERFACE HeirarchicalBasis_Hexahedron_
+  MODULE PURE SUBROUTINE HeirarchicalBasis_Hexahedron3_( &
+    cellOrder, faceOrder, edgeOrder, xij, ans, nrow, ncol, &
+    edgeOrient, faceOrient)
+    INTEGER(I4B), INTENT(IN) :: cellOrder(:)
+    !! orders of the cell along x, y and z, size at least 3
+    INTEGER(I4B), INTENT(IN) :: faceOrder(:, :)
+    !! orders of the facets, at least 2 rows and 6 columns, in the order of
+    !! [[FacetConnectivity_Hexahedron]]. For a facet (v1, v2, v3, v4),
+    !! row 1 is the order from v1 to v2. Row 2 is the order from v1 to v4.
+    !! The routine ignores any further rows.
+    INTEGER(I4B), INTENT(IN) :: edgeOrder(:)
+    !! orders of the edges, size at least 12, in the order of
+    !! [[EdgeConnectivity_Hexahedron]]
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! points of evaluation in xij format, size (3, number of points)
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! basis values, at least (SIZE(xij, 2), ncol)
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the twelve edges, 1 or -1, as stored by the mesh,
+    !! in the order of [[EdgeConnectivity_Hexahedron]]. Default is 1.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the six facets, `faceOrient(1:3, j)` for facet `j`,
+    !! as set by [[FaceShapeMetaData_Quadrangle]]. Default is `[1, 1, 1]`.
+  END SUBROUTINE HeirarchicalBasis_Hexahedron3_
 END INTERFACE HeirarchicalBasis_Hexahedron_
 
 !----------------------------------------------------------------------------
@@ -5168,7 +5283,8 @@ END INTERFACE OrthogonalBasisGradient_Hexahedron_
 !   with edge and facet orientation
 !
 ! See also: [[HeirarchicalBasisGradient_Hexahedron1_]],
-! [[HeirarchicalBasisGradient_Hexahedron2]]
+! [[HeirarchicalBasisGradient_Hexahedron2]],
+! [[HeirarchicalBasisGradient_Hexahedron3]]
 
 INTERFACE HeirarchicalBasisGradient_Hexahedron
   MODULE FUNCTION HeirarchicalBasisGradient_Hexahedron1( &
@@ -5394,6 +5510,121 @@ INTERFACE HeirarchicalBasisGradient_Hexahedron_
     INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
     !! number of entries written in each dimension of `ans`
   END SUBROUTINE HeirarchicalBasisGradient_Hexahedron2_
+END INTERFACE HeirarchicalBasisGradient_Hexahedron_
+
+!----------------------------------------------------------------------------
+!                                       HeirarchicalBasisGradient_Hexahedron
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-19
+! summary: Returns the gradient of the hierarchical basis on the biunit
+!   hexahedron, with separate orders for each of the six facets.
+!
+! Does the same as [[HeirarchicalBasisGradient_Hexahedron1]], but takes the
+! orders as arrays. Opposite facets can have different orders. Use it
+! when neighbouring cells have different orders.
+!
+! The functions come in this order: vertices, edges, facets, cell. An
+! edge of order 1 adds no function. A facet adds none if one of its two
+! orders is 1.
+!
+! Index `i` of the first dimension belongs to the point `xij(:, i)`. The
+! third dimension holds the derivatives along x, y and z.
+!
+! Formula:
+!   $$ dim2 = 8 + \sum_{e=1}^{12} (p_e-1)
+!      + \sum_{f=1}^{6} (p_{f1}-1)(p_{f2}-1) $$
+!   $$ + (p_{b1}-1)(p_{b2}-1)(p_{b3}-1) $$
+!
+! Examples
+!
+! - [test 3](|base|Hexahedron/examples/HeirarchicalBasisGradient_Hexahedron_test_3.F90)
+!
+! See also: [[HeirarchicalBasisGradient_Hexahedron3_]],
+! [[HeirarchicalBasisGradient_Hexahedron1]]
+
+INTERFACE HeirarchicalBasisGradient_Hexahedron
+  MODULE FUNCTION HeirarchicalBasisGradient_Hexahedron3( &
+    cellOrder, faceOrder, edgeOrder, xij, edgeOrient, faceOrient) &
+    RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: cellOrder(:)
+    !! orders of the cell along x, y and z, size at least 3
+    INTEGER(I4B), INTENT(IN) :: faceOrder(:, :)
+    !! orders of the facets, at least 2 rows and 6 columns, in the order of
+    !! [[FacetConnectivity_Hexahedron]]. For a facet (v1, v2, v3, v4),
+    !! row 1 is the order from v1 to v2. Row 2 is the order from v1 to v4.
+    !! The routine ignores any further rows.
+    INTEGER(I4B), INTENT(IN) :: edgeOrder(:)
+    !! orders of the edges, size at least 12, in the order of
+    !! [[EdgeConnectivity_Hexahedron]]
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! points of evaluation in xij format, size (3, number of points)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the twelve edges, 1 or -1, as stored by the mesh,
+    !! in the order of [[EdgeConnectivity_Hexahedron]]. Default is 1.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the six facets, `faceOrient(1:3, j)` for facet `j`,
+    !! as set by [[FaceShapeMetaData_Quadrangle]]. Default is `[1, 1, 1]`.
+    REAL(DFP), ALLOCATABLE :: ans(:, :, :)
+    !! gradient values, size (number of points, `dim2`, 3)
+  END FUNCTION HeirarchicalBasisGradient_Hexahedron3
+END INTERFACE HeirarchicalBasisGradient_Hexahedron
+
+!----------------------------------------------------------------------------
+!                                      HeirarchicalBasisGradient_Hexahedron_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-19
+! summary: Computes the gradient of the hierarchical basis on the biunit
+!   hexahedron into an existing array, with separate orders for each of
+!   the six facets.
+!
+! Does the same as [[HeirarchicalBasisGradient_Hexahedron3]], but writes the
+! result into `ans`. The caller must size `ans` to hold all functions.
+!
+! The routine sets `dim1`, `dim2` and `dim3` to the part of `ans` that it
+! fills.
+!
+! Formula:
+!   $$ dim2 = 8 + \sum_{e=1}^{12} (p_e-1)
+!      + \sum_{f=1}^{6} (p_{f1}-1)(p_{f2}-1) $$
+!   $$ + (p_{b1}-1)(p_{b2}-1)(p_{b3}-1) $$
+!
+! Examples
+!
+! - [test 3](|base|Hexahedron/examples/HeirarchicalBasisGradient_Hexahedron_test_3.F90)
+!
+! See also: [[HeirarchicalBasisGradient_Hexahedron3]]
+
+INTERFACE HeirarchicalBasisGradient_Hexahedron_
+  MODULE SUBROUTINE HeirarchicalBasisGradient_Hexahedron3_( &
+    cellOrder, faceOrder, edgeOrder, xij, ans, dim1, dim2, dim3, &
+    edgeOrient, faceOrient)
+    INTEGER(I4B), INTENT(IN) :: cellOrder(:)
+    !! orders of the cell along x, y and z, size at least 3
+    INTEGER(I4B), INTENT(IN) :: faceOrder(:, :)
+    !! orders of the facets, at least 2 rows and 6 columns, in the order of
+    !! [[FacetConnectivity_Hexahedron]]. For a facet (v1, v2, v3, v4),
+    !! row 1 is the order from v1 to v2. Row 2 is the order from v1 to v4.
+    !! The routine ignores any further rows.
+    INTEGER(I4B), INTENT(IN) :: edgeOrder(:)
+    !! orders of the edges, size at least 12, in the order of
+    !! [[EdgeConnectivity_Hexahedron]]
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! points of evaluation in xij format, size (3, number of points)
+    REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
+    !! gradient values, at least (`dim1`, `dim2`, `dim3`)
+    INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
+    !! number of entries written in each dimension of `ans`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
+    !! orientation of the twelve edges, 1 or -1, as stored by the mesh,
+    !! in the order of [[EdgeConnectivity_Hexahedron]]. Default is 1.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: faceOrient(:, :)
+    !! orientation of the six facets, `faceOrient(1:3, j)` for facet `j`,
+    !! as set by [[FaceShapeMetaData_Quadrangle]]. Default is `[1, 1, 1]`.
+  END SUBROUTINE HeirarchicalBasisGradient_Hexahedron3_
 END INTERFACE HeirarchicalBasisGradient_Hexahedron_
 
 !----------------------------------------------------------------------------
