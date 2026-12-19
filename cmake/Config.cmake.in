@@ -22,6 +22,9 @@ if(@USE_GMSH_SDK@)
   find_library(GMSH_LIBRARIES NAMES gmsh gmsh.4.13.0 gmsh.4.13 REQUIRED)
 endif()
 
+# A parallel HDF5 links its C target against MPI::MPI_C. Find MPI first so
+# that target exists. QUIET: serial HDF5 needs no MPI.
+find_package(MPI QUIET COMPONENTS C Fortran)
 find_package(HDF5 REQUIRED COMPONENTS Fortran HL)
 
 if(@USE_OPENMP@)
