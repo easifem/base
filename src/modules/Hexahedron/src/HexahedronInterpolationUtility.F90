@@ -20,9 +20,9 @@ USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT
 USE String_Class, ONLY: String
-
 IMPLICIT NONE
 PRIVATE
+
 PUBLIC :: LagrangeDegree_Hexahedron
 PUBLIC :: LagrangeDOF_Hexahedron
 PUBLIC :: LagrangeInDOF_Hexahedron
@@ -38,10 +38,8 @@ PUBLIC :: EdgeConnectivity_Hexahedron
 PUBLIC :: FacetConnectivity_Hexahedron
 PUBLIC :: TensorProdBasis_Hexahedron
 PUBLIC :: TensorProdBasis_Hexahedron_
-
 PUBLIC :: OrthogonalBasis_Hexahedron
 PUBLIC :: OrthogonalBasis_Hexahedron_
-
 PUBLIC :: VertexBasis_Hexahedron
 PUBLIC :: xEdgeBasis_Hexahedron
 PUBLIC :: yEdgeBasis_Hexahedron
@@ -52,14 +50,11 @@ PUBLIC :: yzFacetBasis_Hexahedron
 PUBLIC :: xzFacetBasis_Hexahedron
 PUBLIC :: FacetBasis_Hexahedron
 PUBLIC :: CellBasis_Hexahedron
-
 PUBLIC :: HeirarchicalBasis_Hexahedron
 PUBLIC :: HeirarchicalBasis_Hexahedron_
-
 PUBLIC :: QuadratureNumber_Hexahedron
 PUBLIC :: QuadraturePoint_Hexahedron
 PUBLIC :: QuadraturePoint_Hexahedron_
-
 PUBLIC :: LagrangeEvalAll_Hexahedron
 PUBLIC :: LagrangeEvalAll_Hexahedron_
 PUBLIC :: GetVertexDOF_Hexahedron
@@ -69,16 +64,12 @@ PUBLIC :: GetCellDOF_Hexahedron
 PUBLIC :: RefElemDomain_Hexahedron
 PUBLIC :: LagrangeGradientEvalAll_Hexahedron
 PUBLIC :: LagrangeGradientEvalAll_Hexahedron_
-
 PUBLIC :: OrthogonalBasisGradient_Hexahedron
 PUBLIC :: OrthogonalBasisGradient_Hexahedron_
-
 PUBLIC :: TensorProdBasisGradient_Hexahedron
 PUBLIC :: TensorProdBasisGradient_Hexahedron_
-
 PUBLIC :: HeirarchicalBasisGradient_Hexahedron
 PUBLIC :: HeirarchicalBasisGradient_Hexahedron_
-
 PUBLIC :: GetTotalDOF_Hexahedron
 PUBLIC :: GetTotalInDOF_Hexahedron
 
@@ -148,7 +139,8 @@ END INTERFACE
 
 INTERFACE GetTotalInDOF_Hexahedron
   MODULE PURE FUNCTION GetTotalInDOF_Hexahedron1(order, baseContinuity, &
-                                                baseInterpolation) RESULT(ans)
+                                                 baseInterpolation) &
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of the polynomial in all directions
     CHARACTER(*), INTENT(IN) :: baseContinuity
@@ -190,7 +182,8 @@ END INTERFACE GetTotalInDOF_Hexahedron
 
 INTERFACE GetTotalInDOF_Hexahedron
   MODULE PURE FUNCTION GetTotalInDOF_Hexahedron2(p, q, r, baseContinuity, &
-                                                baseInterpolation) RESULT(ans)
+                                                 baseInterpolation) &
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p, q, r
     !! order in x, y and z direction
     CHARACTER(*), INTENT(IN) :: baseContinuity
@@ -223,7 +216,7 @@ END INTERFACE GetTotalInDOF_Hexahedron
 
 INTERFACE
   MODULE FUNCTION RefElemDomain_Hexahedron(baseContinuity, baseInterpol) &
-      & RESULT(ans)
+    RESULT(ans)
     CHARACTER(*), INTENT(IN) :: baseContinuity
     !! Cointinuity (conformity) of basis functions
     !! "H1", "HDiv", "HCurl", "DG"; not used
@@ -277,8 +270,8 @@ END INTERFACE
 ! See also: [[GetEdgeDOF_Hexahedron4]]
 
 INTERFACE GetEdgeDOF_Hexahedron
-  MODULE PURE FUNCTION GetEdgeDOF_Hexahedron1(pe1, pe2, pe3, pe4)  &
-    & RESULT(ans)
+  MODULE PURE FUNCTION GetEdgeDOF_Hexahedron1(pe1, pe2, pe3, pe4) &
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1, pe2, pe3, pe4
     !! orders of the four edges parallel to one axis
     INTEGER(I4B) :: ans
@@ -305,8 +298,8 @@ END INTERFACE GetEdgeDOF_Hexahedron
 ! See also: [[GetEdgeDOF_Hexahedron1]]
 
 INTERFACE GetEdgeDOF_Hexahedron
-  MODULE PURE FUNCTION GetEdgeDOF_Hexahedron2(p, q, r)  &
-  & RESULT(ans)
+  MODULE PURE FUNCTION GetEdgeDOF_Hexahedron2(p, q, r) &
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p, q, r
     !! Order of approximation in x,y and z direction
     INTEGER(I4B) :: ans
@@ -330,8 +323,8 @@ END INTERFACE GetEdgeDOF_Hexahedron
 ! See also: [[GetEdgeDOF_Hexahedron2]]
 
 INTERFACE GetEdgeDOF_Hexahedron
-  MODULE PURE FUNCTION GetEdgeDOF_Hexahedron3(p)  &
-    & RESULT(ans)
+  MODULE PURE FUNCTION GetEdgeDOF_Hexahedron3(p) &
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p
     !! order on every edge
     INTEGER(I4B) :: ans
@@ -360,10 +353,7 @@ END INTERFACE GetEdgeDOF_Hexahedron
 
 INTERFACE GetEdgeDOF_Hexahedron
   MODULE PURE FUNCTION GetEdgeDOF_Hexahedron4( &
-    & px1, px2, px3, px4, &
-    & py1, py2, py3, py4, &
-    & pz1, pz2, pz3, pz4)  &
-    & RESULT(ans)
+    px1, px2, px3, px4, py1, py2, py3, py4, pz1, pz2, pz3, pz4) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: px1, px2, px3, px4
     !! orders alongs edges parallel to x axis
     INTEGER(I4B), INTENT(IN) :: py1, py2, py3, py4
@@ -395,10 +385,7 @@ END INTERFACE GetEdgeDOF_Hexahedron
 
 INTERFACE GetFacetDOF_Hexahedron
   MODULE PURE FUNCTION GetFacetDOF_Hexahedron1( &
-    & pxy1, pxy2, &
-    & pxz1, pxz2, &
-    & pyz1, pyz2) &
-    & RESULT(ans)
+    pxy1, pxy2, pxz1, pxz2, pyz1, pyz2) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pxy1, pxy2
     !! orders in the two directions of the facets parallel to the xy plane
     INTEGER(I4B), INTENT(IN) :: pxz1, pxz2
@@ -431,8 +418,7 @@ END INTERFACE GetFacetDOF_Hexahedron
 ! - [test 1](|base|Hexahedron/examples/GetFacetDOF_Hexahedron_test_1.F90)
 
 INTERFACE GetFacetDOF_Hexahedron
-  MODULE PURE FUNCTION GetFacetDOF_Hexahedron2(p, q, r) &
-    & RESULT(ans)
+  MODULE PURE FUNCTION GetFacetDOF_Hexahedron2(p, q, r) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p, q, r
     !! orders in x, y and z direction
     INTEGER(I4B) :: ans
@@ -462,8 +448,7 @@ END INTERFACE GetFacetDOF_Hexahedron
 !   with order 0
 
 INTERFACE GetFacetDOF_Hexahedron
-  MODULE PURE FUNCTION GetFacetDOF_Hexahedron3(p, q) &
-    & RESULT(ans)
+  MODULE PURE FUNCTION GetFacetDOF_Hexahedron3(p, q) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p, q
     !! orders in the two directions of the facet
     INTEGER(I4B) :: ans
@@ -489,8 +474,7 @@ END INTERFACE GetFacetDOF_Hexahedron
 ! - [test 1](|base|Hexahedron/examples/GetFacetDOF_Hexahedron_test_1.F90)
 
 INTERFACE GetFacetDOF_Hexahedron
-  MODULE PURE FUNCTION GetFacetDOF_Hexahedron4(p) &
-    & RESULT(ans)
+  MODULE PURE FUNCTION GetFacetDOF_Hexahedron4(p) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p
     !! order in every direction of every facet
     INTEGER(I4B) :: ans
@@ -520,8 +504,7 @@ END INTERFACE GetFacetDOF_Hexahedron
 !   with order 0
 
 INTERFACE GetCellDOF_Hexahedron
-  MODULE PURE FUNCTION GetCellDOF_Hexahedron1(p, q, r) &
-    & RESULT(ans)
+  MODULE PURE FUNCTION GetCellDOF_Hexahedron1(p, q, r) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p, q, r
     !! orders in the x, y and z directions
     INTEGER(I4B) :: ans
@@ -546,8 +529,7 @@ END INTERFACE GetCellDOF_Hexahedron
 ! - [test 1](|base|Hexahedron/examples/GetCellDOF_Hexahedron_test_1.F90)
 
 INTERFACE GetCellDOF_Hexahedron
-  MODULE PURE FUNCTION GetCellDOF_Hexahedron2(p) &
-    & RESULT(ans)
+  MODULE PURE FUNCTION GetCellDOF_Hexahedron2(p) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p
     !! order in the x, y and z directions
     INTEGER(I4B) :: ans
@@ -579,8 +561,8 @@ END INTERFACE GetCellDOF_Hexahedron
 ! See also: [[QuadratureNumber_Line]]
 
 INTERFACE
-  MODULE PURE FUNCTION QuadratureNumber_Hexahedron(p, q, r, quadType1, &
-                                             quadType2, quadType3) RESULT(ans)
+  MODULE PURE FUNCTION QuadratureNumber_Hexahedron( &
+    p, q, r, quadType1, quadType2, quadType3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p, q, r
     !! orders of the polynomial in the x, y and z directions
     INTEGER(I4B), INTENT(IN) :: quadType1, quadType2, quadType3
@@ -627,8 +609,8 @@ END INTERFACE
 ! See also: [[EdgeConnectivity_Hexahedron]]
 
 INTERFACE
-  MODULE PURE FUNCTION FacetConnectivity_Hexahedron(baseInterpol, &
-                                                   baseContinuity) RESULT(ans)
+  MODULE PURE FUNCTION FacetConnectivity_Hexahedron( &
+    baseInterpol, baseContinuity) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: baseInterpol
     !! name of the basis, for example `"Lagrange"` or `"Hierarchy"`
     CHARACTER(*), INTENT(IN) :: baseContinuity
@@ -664,8 +646,8 @@ END INTERFACE
 ! See also: [[FacetConnectivity_Hexahedron]]
 
 INTERFACE
-  MODULE PURE FUNCTION EdgeConnectivity_Hexahedron(baseInterpol, &
-                                                   baseContinuity) RESULT(ans)
+  MODULE PURE FUNCTION EdgeConnectivity_Hexahedron( &
+    baseInterpol, baseContinuity) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: baseInterpol
     !! name of the basis; not used
     CHARACTER(*), INTENT(IN) :: baseContinuity
@@ -895,8 +877,7 @@ END INTERFACE LagrangeInDOF_Hexahedron
 ! See also: [[EquidistancePoint_Hexahedron]]
 
 INTERFACE EquidistanceInPoint_Hexahedron
-  MODULE PURE FUNCTION EquidistanceInPoint_Hexahedron1(order, xij) &
-    & RESULT(ans)
+  MODULE PURE FUNCTION EquidistanceInPoint_Hexahedron1(order, xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! polynomial order in every direction
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
@@ -933,7 +914,7 @@ END INTERFACE EquidistanceInPoint_Hexahedron
 
 INTERFACE EquidistanceInPoint_Hexahedron
   MODULE PURE FUNCTION EquidistanceInPoint_Hexahedron2(p, q, r, xij) &
-    & RESULT(ans)
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p, q, r
     !! polynomial orders in the x, y and z directions
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
@@ -1049,7 +1030,7 @@ END INTERFACE EquidistancePoint_Hexahedron_
 
 INTERFACE EquidistancePoint_Hexahedron
   MODULE PURE FUNCTION EquidistancePoint_Hexahedron2(p, q, r, xij) &
-    & RESULT(ans)
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p
     !! polynomial order in the x direction
     INTEGER(I4B), INTENT(IN) :: q
@@ -1145,8 +1126,8 @@ END INTERFACE EquidistancePoint_Hexahedron_
 ! See also: [[InterpolationPoint_Hexahedron2]]
 
 INTERFACE InterpolationPoint_Hexahedron
-  MODULE FUNCTION InterpolationPoint_Hexahedron1(order, ipType, &
-                                 layout, xij, alpha, beta, lambda) RESULT(ans)
+  MODULE FUNCTION InterpolationPoint_Hexahedron1( &
+    order, ipType, layout, xij, alpha, beta, lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! order in the x, y and z directions
     INTEGER(I4B), INTENT(IN) :: ipType
@@ -1195,8 +1176,8 @@ END INTERFACE InterpolationPoint_Hexahedron
 ! See also: [[InterpolationPoint_Hexahedron1]]
 
 INTERFACE InterpolationPoint_Hexahedron_
-  MODULE SUBROUTINE InterpolationPoint_Hexahedron1_(order, ipType, ans, &
-                                 nrow, ncol, layout, xij, alpha, beta, lambda)
+  MODULE SUBROUTINE InterpolationPoint_Hexahedron1_( &
+    order, ipType, ans, nrow, ncol, layout, xij, alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
     !! order in the x, y and z directions
     INTEGER(I4B), INTENT(IN) :: ipType
@@ -1262,9 +1243,9 @@ END INTERFACE InterpolationPoint_Hexahedron_
 ! See also: [[InterpolationPoint_Hexahedron1]]
 
 INTERFACE InterpolationPoint_Hexahedron
-  MODULE FUNCTION InterpolationPoint_Hexahedron2(p, q, r, ipType1, &
-                      ipType2, ipType3, layout, xij, alpha1, beta1, lambda1, &
-                   alpha2, beta2, lambda2, alpha3, beta3, lambda3) RESULT(ans)
+  MODULE FUNCTION InterpolationPoint_Hexahedron2( &
+    p, q, r, ipType1, ipType2, ipType3, layout, xij, alpha1, beta1, lambda1, &
+    alpha2, beta2, lambda2, alpha3, beta3, lambda3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p
     !! order in x direction
     INTEGER(I4B), INTENT(IN) :: q
@@ -1330,9 +1311,9 @@ END INTERFACE InterpolationPoint_Hexahedron
 ! See also: [[InterpolationPoint_Hexahedron2]]
 
 INTERFACE InterpolationPoint_Hexahedron_
-  MODULE SUBROUTINE InterpolationPoint_Hexahedron2_(p, q, r, ipType1, &
-     ipType2, ipType3, ans, nrow, ncol, layout, xij, alpha1, beta1, lambda1, &
-                               alpha2, beta2, lambda2, alpha3, beta3, lambda3)
+  MODULE SUBROUTINE InterpolationPoint_Hexahedron2_( &
+    p, q, r, ipType1, ipType2, ipType3, ans, nrow, ncol, layout, xij, &
+    alpha1, beta1, lambda1, alpha2, beta2, lambda2, alpha3, beta3, lambda3)
     INTEGER(I4B), INTENT(IN) :: p
     !! order in x direction
     INTEGER(I4B), INTENT(IN) :: q
@@ -1693,8 +1674,8 @@ END INTERFACE LagrangeCoeff_Hexahedron_
 ! See also: [[LagrangeCoeff_Hexahedron4_]], [[LagrangeCoeff_Hexahedron5]]
 
 INTERFACE LagrangeCoeff_Hexahedron
-  MODULE FUNCTION LagrangeCoeff_Hexahedron4(order, xij, basisType, &
-                               refHexahedron, alpha, beta, lambda) RESULT(ans)
+  MODULE FUNCTION LagrangeCoeff_Hexahedron4( &
+    order, xij, basisType, refHexahedron, alpha, beta, lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of the polynomial in the x, y and z directions
     REAL(DFP), INTENT(IN) :: xij(:, :)
@@ -1748,8 +1729,9 @@ END INTERFACE LagrangeCoeff_Hexahedron
 ! See also: [[LagrangeCoeff_Hexahedron4]], [[LagrangeCoeff_Hexahedron5_]]
 
 INTERFACE LagrangeCoeff_Hexahedron_
-  MODULE SUBROUTINE LagrangeCoeff_Hexahedron4_(order, xij, basisType, &
-                          refHexahedron, alpha, beta, lambda, ans, nrow, ncol)
+  MODULE SUBROUTINE LagrangeCoeff_Hexahedron4_( &
+    order, xij, basisType, refHexahedron, alpha, beta, lambda, ans, &
+    nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of the polynomial in the x, y and z directions
     REAL(DFP), INTENT(IN) :: xij(:, :)
@@ -1823,9 +1805,10 @@ END INTERFACE LagrangeCoeff_Hexahedron_
 ! See also: [[LagrangeCoeff_Hexahedron5_]], [[LagrangeCoeff_Hexahedron4]]
 
 INTERFACE LagrangeCoeff_Hexahedron
-  MODULE FUNCTION LagrangeCoeff_Hexahedron5(p, q, r, xij, basisType1, &
-              basisType2, basisType3, alpha1, beta1, lambda1, alpha2, beta2, &
-                   lambda2, alpha3, beta3, lambda3, refHexahedron) RESULT(ans)
+  MODULE FUNCTION LagrangeCoeff_Hexahedron5( &
+    p, q, r, xij, basisType1, basisType2, basisType3, alpha1, beta1, &
+    lambda1, alpha2, beta2, lambda2, alpha3, beta3, lambda3, refHexahedron) &
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p
     !! order of the polynomial in the x direction
     INTEGER(I4B), INTENT(IN) :: q
@@ -1905,9 +1888,10 @@ END INTERFACE LagrangeCoeff_Hexahedron
 ! See also: [[LagrangeCoeff_Hexahedron5]]
 
 INTERFACE LagrangeCoeff_Hexahedron_
-  MODULE SUBROUTINE LagrangeCoeff_Hexahedron5_(p, q, r, xij, basisType1, &
-              basisType2, basisType3, alpha1, beta1, lambda1, alpha2, beta2, &
-              lambda2, alpha3, beta3, lambda3, refHexahedron, ans, nrow, ncol)
+  MODULE SUBROUTINE LagrangeCoeff_Hexahedron5_( &
+    p, q, r, xij, basisType1, basisType2, basisType3, alpha1, beta1, &
+    lambda1, alpha2, beta2, lambda2, alpha3, beta3, lambda3, refHexahedron, &
+    ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: p
     !! order of the polynomial in the x direction
     INTEGER(I4B), INTENT(IN) :: q
@@ -1989,9 +1973,9 @@ END INTERFACE LagrangeCoeff_Hexahedron_
 ! See also: [[TensorProdBasis_Hexahedron1_]]
 
 INTERFACE TensorProdBasis_Hexahedron
-  MODULE FUNCTION TensorProdBasis_Hexahedron1(p, q, r, xij, basisType1, &
-              basisType2, basisType3, alpha1, beta1, lambda1, alpha2, beta2, &
-                                  lambda2, alpha3, beta3, lambda3) RESULT(ans)
+  MODULE FUNCTION TensorProdBasis_Hexahedron1( &
+    p, q, r, xij, basisType1, basisType2, basisType3, alpha1, beta1, &
+    lambda1, alpha2, beta2, lambda2, alpha3, beta3, lambda3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p
     !! highest order in the x direction
     INTEGER(I4B), INTENT(IN) :: q
@@ -2055,10 +2039,9 @@ END INTERFACE OrthogonalBasis_Hexahedron
 ! See also: [[TensorProdBasis_Hexahedron1]]
 
 INTERFACE TensorProdBasis_Hexahedron_
-  MODULE SUBROUTINE TensorProdBasis_Hexahedron1_(p, q, r, xij, basisType1, &
-                                    basisType2, basisType3, ans, nrow, ncol, &
-                                      alpha1, beta1, lambda1, alpha2, beta2, &
-                                              lambda2, alpha3, beta3, lambda3)
+  MODULE SUBROUTINE TensorProdBasis_Hexahedron1_( &
+    p, q, r, xij, basisType1, basisType2, basisType3, ans, nrow, ncol, &
+    alpha1, beta1, lambda1, alpha2, beta2, lambda2, alpha3, beta3, lambda3)
     INTEGER(I4B), INTENT(IN) :: p
     !! highest order in the x direction
     INTEGER(I4B), INTENT(IN) :: q
@@ -2134,10 +2117,9 @@ END INTERFACE OrthogonalBasis_Hexahedron_
 ! See also: [[TensorProdBasis_Hexahedron1]]
 
 INTERFACE TensorProdBasis_Hexahedron
-  MODULE FUNCTION TensorProdBasis_Hexahedron2(p, q, r, x, y, z, basisType1, &
-              basisType2, basisType3, alpha1, beta1, lambda1, alpha2, beta2, &
-                                  lambda2, alpha3, beta3, lambda3) RESULT(ans)
-
+  MODULE FUNCTION TensorProdBasis_Hexahedron2( &
+    p, q, r, x, y, z, basisType1, basisType2, basisType3, alpha1, beta1, &
+    lambda1, alpha2, beta2, lambda2, alpha3, beta3, lambda3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p
     !! highest order in the x direction
     INTEGER(I4B), INTENT(IN) :: q
@@ -2158,7 +2140,8 @@ INTERFACE TensorProdBasis_Hexahedron
     !! parameters for the y direction, used as `alpha1`, `beta1`, `lambda1`
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha3, beta3, lambda3
     !! parameters for the z direction, used as `alpha1`, `beta1`, `lambda1`
-    REAL(DFP) :: ans(SIZE(x) * SIZE(y) * SIZE(z), (p + 1) * (q + 1) * (r + 1))
+    REAL(DFP) :: ans(SIZE(x) * SIZE(y) * SIZE(z), &
+                     (p + 1) * (q + 1) * (r + 1))
     !! tensor basis, one row per grid point and one column per basis
     !! function
   END FUNCTION TensorProdBasis_Hexahedron2
@@ -2188,10 +2171,9 @@ END INTERFACE OrthogonalBasis_Hexahedron
 ! See also: [[TensorProdBasis_Hexahedron1_]]
 
 INTERFACE TensorProdBasis_Hexahedron_
-  MODULE SUBROUTINE TensorProdBasis_Hexahedron2_(p, q, r, x, &
-                  y, z, basisType1, basisType2, basisType3, ans, nrow, ncol, &
-                             alpha1, beta1, lambda1, alpha2, beta2, lambda2, &
-                                                 alpha3, beta3, lambda3)
+  MODULE SUBROUTINE TensorProdBasis_Hexahedron2_( &
+    p, q, r, x, y, z, basisType1, basisType2, basisType3, ans, nrow, ncol, &
+    alpha1, beta1, lambda1, alpha2, beta2, lambda2, alpha3, beta3, lambda3)
     INTEGER(I4B), INTENT(IN) :: p
     !! highest order in the x direction
     INTEGER(I4B), INTENT(IN) :: q
@@ -2247,8 +2229,7 @@ END INTERFACE OrthogonalBasis_Hexahedron_
 ! - [test 1](|base|Hexahedron/examples/VertexBasis_Hexahedron_test_1.F90)
 
 INTERFACE VertexBasis_Hexahedron
-  MODULE PURE FUNCTION VertexBasis_Hexahedron1(x, y, z) &
-     & RESULT(ans)
+  MODULE PURE FUNCTION VertexBasis_Hexahedron1(x, y, z) RESULT(ans)
     REAL(DFP), INTENT(IN) :: x(:), y(:), z(:)
     !! x, y and z coordinates of the points.
     !! The three arrays must have the same size.
@@ -2315,13 +2296,7 @@ END INTERFACE
 
 INTERFACE
   MODULE PURE FUNCTION VertexBasisGradient_Hexahedron2( &
-    & L1, &
-    & L2, &
-    & L3, &
-    & dL1, &
-    & dL2, &
-    & dL3 &
-    & ) RESULT(ans)
+    L1, L2, L3, dL1, dL2, dL3) RESULT(ans)
     REAL(DFP), INTENT(IN) :: L1(1:, 0:), L2(1:, 0:), L3(1:, 0:)
     !! Lobatto polynomials at the x, y and z coordinates of the points.
     !! Row `i` is point `i`, column `k` is the polynomial of degree `k`.
@@ -2356,8 +2331,7 @@ END INTERFACE
 ! See also: [[VertexBasis_Hexahedron1]]
 
 INTERFACE VertexBasis_Hexahedron
-  MODULE PURE FUNCTION VertexBasis_Hexahedron3(xij) &
-    & RESULT(ans)
+  MODULE PURE FUNCTION VertexBasis_Hexahedron3(xij) RESULT(ans)
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! coordinates of the points, `xij(1:3, i)` is the point `i`.
     !! The first dimension must be at least 3.
@@ -2407,15 +2381,8 @@ END INTERFACE VertexBasis_Hexahedron
 ! See also: [[EdgeBasis_Hexahedron]]
 
 INTERFACE xEdgeBasis_Hexahedron
-  MODULE PURE FUNCTION xEdgeBasis_Hexahedron1(  &
-    & pe1, &
-    & pe2, &
-    & pe3, &
-    & pe4, &
-    & x, &
-    & y,  &
-    & z) &
-    & RESULT(ans)
+  MODULE PURE FUNCTION xEdgeBasis_Hexahedron1( &
+    pe1, pe2, pe3, pe4, x, y, z) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order on edge e1, it should be greater than 1
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -2473,13 +2440,7 @@ END INTERFACE xEdgeBasis_Hexahedron
 
 INTERFACE xEdgeBasis_Hexahedron
   MODULE PURE FUNCTION xEdgeBasis_Hexahedron2( &
-    & pe1, &
-    & pe2, &
-    & pe3, &
-    & pe4, &
-    & L1, &
-    & L2, &
-    & L3) RESULT(ans)
+    pe1, pe2, pe3, pe4, L1, L2, L3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order on edge e1, it should be greater than 1
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -2532,17 +2493,7 @@ END INTERFACE xEdgeBasis_Hexahedron
 
 INTERFACE xEdgeBasisGradient_Hexahedron
   MODULE PURE FUNCTION xEdgeBasisGradient_Hexahedron2( &
-    & pe1, &
-    & pe2, &
-    & pe3, &
-    & pe4, &
-    & L1, &
-    & L2, &
-    & L3, &
-    & dL1, &
-    & dL2, &
-    & dL3 &
-    & ) RESULT(ans)
+    pe1, pe2, pe3, pe4, L1, L2, L3, dL1, dL2, dL3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order on edge e1, it should be greater than 1
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -2603,15 +2554,8 @@ END INTERFACE xEdgeBasisGradient_Hexahedron
 ! See also: [[EdgeBasis_Hexahedron]]
 
 INTERFACE yEdgeBasis_Hexahedron
-  MODULE PURE FUNCTION yEdgeBasis_Hexahedron1(  &
-    & pe1, &
-    & pe2, &
-    & pe3, &
-    & pe4, &
-    & x, &
-    & y,  &
-    & z) &
-    & RESULT(ans)
+  MODULE PURE FUNCTION yEdgeBasis_Hexahedron1( &
+    pe1, pe2, pe3, pe4, x, y, z) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order on edge e1, it should be greater than 1
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -2669,13 +2613,7 @@ END INTERFACE yEdgeBasis_Hexahedron
 
 INTERFACE yEdgeBasis_Hexahedron
   MODULE PURE FUNCTION yEdgeBasis_Hexahedron2( &
-    & pe1, &
-    & pe2, &
-    & pe3, &
-    & pe4, &
-    & L1, &
-    & L2, &
-    & L3) RESULT(ans)
+    pe1, pe2, pe3, pe4, L1, L2, L3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order on edge e1, it should be greater than 1
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -2728,17 +2666,7 @@ END INTERFACE yEdgeBasis_Hexahedron
 
 INTERFACE yEdgeBasisGradient_Hexahedron
   MODULE PURE FUNCTION yEdgeBasisGradient_Hexahedron2( &
-    & pe1, &
-    & pe2, &
-    & pe3, &
-    & pe4, &
-    & L1, &
-    & L2, &
-    & L3, &
-    & dL1, &
-    & dL2, &
-    & dL3 &
-    & ) RESULT(ans)
+    pe1, pe2, pe3, pe4, L1, L2, L3, dL1, dL2, dL3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order on edge e1, it should be greater than 1
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -2799,15 +2727,8 @@ END INTERFACE yEdgeBasisGradient_Hexahedron
 ! See also: [[EdgeBasis_Hexahedron]]
 
 INTERFACE zEdgeBasis_Hexahedron
-  MODULE PURE FUNCTION zEdgeBasis_Hexahedron1(  &
-    & pe1, &
-    & pe2, &
-    & pe3, &
-    & pe4, &
-    & x, &
-    & y,  &
-    & z) &
-    & RESULT(ans)
+  MODULE PURE FUNCTION zEdgeBasis_Hexahedron1( &
+    pe1, pe2, pe3, pe4, x, y, z) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order on edge e1, it should be greater than 1
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -2865,13 +2786,7 @@ END INTERFACE zEdgeBasis_Hexahedron
 
 INTERFACE zEdgeBasis_Hexahedron
   MODULE PURE FUNCTION zEdgeBasis_Hexahedron2( &
-    & pe1, &
-    & pe2, &
-    & pe3, &
-    & pe4, &
-    & L1, &
-    & L2, &
-    & L3) RESULT(ans)
+    pe1, pe2, pe3, pe4, L1, L2, L3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order on edge e1, it should be greater than 1
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -2924,17 +2839,7 @@ END INTERFACE zEdgeBasis_Hexahedron
 
 INTERFACE zEdgeBasisGradient_Hexahedron
   MODULE PURE FUNCTION zEdgeBasisGradient_Hexahedron2( &
-    & pe1, &
-    & pe2, &
-    & pe3, &
-    & pe4, &
-    & L1, &
-    & L2, &
-    & L3, &
-    & dL1, &
-    & dL2, &
-    & dL3 &
-    & ) RESULT(ans)
+    pe1, pe2, pe3, pe4, L1, L2, L3, dL1, dL2, dL3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order on edge e1, it should be greater than 1
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -2995,16 +2900,8 @@ END INTERFACE zEdgeBasisGradient_Hexahedron
 ! [[zEdgeBasis_Hexahedron]]
 
 INTERFACE EdgeBasis_Hexahedron
-  MODULE PURE FUNCTION EdgeBasis_Hexahedron1(  &
-    & pe1, &
-    & pe2, &
-    & pe3, &
-    & pe4, &
-    & x, &
-    & y,  &
-    & z, &
-    & dim) &
-    & RESULT(ans)
+  MODULE PURE FUNCTION EdgeBasis_Hexahedron1( &
+    pe1, pe2, pe3, pe4, x, y, z, dim) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order on edge e1, it should be greater than 1
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -3064,14 +2961,7 @@ END INTERFACE EdgeBasis_Hexahedron
 
 INTERFACE EdgeBasis_Hexahedron
   MODULE PURE FUNCTION EdgeBasis_Hexahedron2( &
-    & pe1, &
-    & pe2, &
-    & pe3, &
-    & pe4, &
-    & L1, &
-    & L2, &
-    & L3, &
-    & dim) RESULT(ans)
+    pe1, pe2, pe3, pe4, L1, L2, L3, dim) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order on edge e1, it should be greater than 1
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -3128,17 +3018,7 @@ END INTERFACE EdgeBasis_Hexahedron
 
 INTERFACE EdgeBasisGradient_Hexahedron
   MODULE PURE FUNCTION EdgeBasisGradient_Hexahedron2( &
-    & pe1, &
-    & pe2, &
-    & pe3, &
-    & pe4, &
-    & L1, &
-    & L2, &
-    & L3, &
-    & dL1, &
-    & dL2, &
-    & dL3, &
-    & dim) RESULT(ans)
+    pe1, pe2, pe3, pe4, L1, L2, L3, dL1, dL2, dL3, dim) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pe1
     !! order on edge e1, it should be greater than 1
     INTEGER(I4B), INTENT(IN) :: pe2
@@ -3195,13 +3075,8 @@ END INTERFACE EdgeBasisGradient_Hexahedron
 ! See also: [[xyFacetBasis_Hexahedron2]]
 
 INTERFACE xyFacetBasis_Hexahedron
-  MODULE PURE FUNCTION xyFacetBasis_Hexahedron1(  &
-    & n1, &
-    & n2, &
-    & x,   &
-    & y,   &
-    & z)   &
-    & RESULT(ans)
+  MODULE PURE FUNCTION xyFacetBasis_Hexahedron1( &
+    n1, n2, x, y, z) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the x axis, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3252,11 +3127,7 @@ END INTERFACE xyFacetBasis_Hexahedron
 
 INTERFACE xyFacetBasis_Hexahedron
   MODULE PURE FUNCTION xyFacetBasis_Hexahedron2( &
-    & n1, &
-    & n2, &
-    & L1, &
-    & L2, &
-    & L3) RESULT(ans)
+    n1, n2, L1, L2, L3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the x axis, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3302,15 +3173,7 @@ END INTERFACE xyFacetBasis_Hexahedron
 
 INTERFACE xyFacetBasisGradient_Hexahedron
   MODULE PURE FUNCTION xyFacetBasisGradient_Hexahedron2( &
-    & n1, &
-    & n2, &
-    & L1, &
-    & L2, &
-    & L3, &
-    & dL1, &
-    & dL2, &
-    & dL3 &
-    & ) RESULT(ans)
+    n1, n2, L1, L2, L3, dL1, dL2, dL3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the x axis, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3364,13 +3227,8 @@ END INTERFACE xyFacetBasisGradient_Hexahedron
 ! See also: [[yzFacetBasis_Hexahedron2]]
 
 INTERFACE yzFacetBasis_Hexahedron
-  MODULE PURE FUNCTION yzFacetBasis_Hexahedron1(  &
-    & n1, &
-    & n2, &
-    & x,   &
-    & y,   &
-    & z)   &
-    & RESULT(ans)
+  MODULE PURE FUNCTION yzFacetBasis_Hexahedron1( &
+    n1, n2, x, y, z) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the y axis, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3421,11 +3279,7 @@ END INTERFACE yzFacetBasis_Hexahedron
 
 INTERFACE yzFacetBasis_Hexahedron
   MODULE PURE FUNCTION yzFacetBasis_Hexahedron2( &
-    & n1, &
-    & n2, &
-    & L1, &
-    & L2, &
-    & L3) RESULT(ans)
+    n1, n2, L1, L2, L3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the y axis, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3442,7 +3296,7 @@ INTERFACE yzFacetBasis_Hexahedron
 END INTERFACE yzFacetBasis_Hexahedron
 
 !----------------------------------------------------------------------------
-!                                                   yzFacetBasisGradient_Hexahedron
+!                                            yzFacetBasisGradient_Hexahedron
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -3471,15 +3325,7 @@ END INTERFACE yzFacetBasis_Hexahedron
 
 INTERFACE yzFacetBasisGradient_Hexahedron
   MODULE PURE FUNCTION yzFacetBasisGradient_Hexahedron2( &
-    & n1, &
-    & n2, &
-    & L1, &
-    & L2, &
-    & L3, &
-    & dL1, &
-    & dL2, &
-    & dL3 &
-    & ) RESULT(ans)
+    n1, n2, L1, L2, L3, dL1, dL2, dL3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the y axis, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3533,13 +3379,8 @@ END INTERFACE yzFacetBasisGradient_Hexahedron
 ! See also: [[xzFacetBasis_Hexahedron2]]
 
 INTERFACE xzFacetBasis_Hexahedron
-  MODULE PURE FUNCTION xzFacetBasis_Hexahedron1(  &
-    & n1, &
-    & n2, &
-    & x,   &
-    & y,   &
-    & z)   &
-    & RESULT(ans)
+  MODULE PURE FUNCTION xzFacetBasis_Hexahedron1( &
+    n1, n2, x, y, z) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the x axis, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3547,9 +3388,8 @@ INTERFACE xzFacetBasis_Hexahedron
     REAL(DFP), INTENT(IN) :: x(:), y(:), z(:)
     !! x, y and z coordinates of the points, in the range [-1, 1].
     !! The three arrays must have the same size.
-    REAL(DFP) :: ans( &
-      & SIZE(x), &
-      & (n1 - 1_I4B) * (n2 - 1_I4B) * 2_I4B)
+    REAL(DFP) :: ans(SIZE(x), &
+                     (n1 - 1_I4B) * (n2 - 1_I4B) * 2_I4B)
     !! basis values, `ans(i, j)` is function `j` at point `i`
   END FUNCTION xzFacetBasis_Hexahedron1
 END INTERFACE xzFacetBasis_Hexahedron
@@ -3590,11 +3430,7 @@ END INTERFACE xzFacetBasis_Hexahedron
 
 INTERFACE xzFacetBasis_Hexahedron
   MODULE PURE FUNCTION xzFacetBasis_Hexahedron2( &
-    & n1, &
-    & n2, &
-    & L1, &
-    & L2, &
-    & L3) RESULT(ans)
+    n1, n2, L1, L2, L3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the x axis, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3603,9 +3439,8 @@ INTERFACE xzFacetBasis_Hexahedron
     !! Lobatto polynomials in x, y and z direction.
     !! Row `i` is point `i`, column `k` is the polynomial of degree `k`.
     !! `L1` needs columns up to `n1` and `L3` up to `n2`.
-    REAL(DFP) :: ans( &
-      & SIZE(L1, 1), &
-      & (n1 - 1_I4B) * (n2 - 1_I4B) * 2_I4B)
+    REAL(DFP) :: ans(SIZE(L1, 1), &
+                     (n1 - 1_I4B) * (n2 - 1_I4B) * 2_I4B)
     !! basis values, `ans(i, j)` is function `j` at point `i`
   END FUNCTION xzFacetBasis_Hexahedron2
 END INTERFACE xzFacetBasis_Hexahedron
@@ -3640,15 +3475,7 @@ END INTERFACE xzFacetBasis_Hexahedron
 
 INTERFACE xzFacetBasisGradient_Hexahedron
   MODULE PURE FUNCTION xzFacetBasisGradient_Hexahedron2( &
-    & n1, &
-    & n2, &
-    & L1, &
-    & L2, &
-    & L3, &
-    & dL1, &
-    & dL2, &
-    & dL3 &
-    & ) RESULT(ans)
+    n1, n2, L1, L2, L3, dL1, dL2, dL3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the x axis, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3660,9 +3487,8 @@ INTERFACE xzFacetBasisGradient_Hexahedron
     REAL(DFP), INTENT(IN) :: dL1(1:, 0:), dL2(1:, 0:), dL3(1:, 0:)
     !! derivatives of the Lobatto polynomials in x, y and z direction.
     !! They have the same layout as `L1`, `L2` and `L3`.
-    REAL(DFP) :: ans( &
-      & SIZE(L1, 1), &
-      & (n1 - 1_I4B) * (n2 - 1_I4B) * 2_I4B, 3_I4B)
+    REAL(DFP) :: ans(SIZE(L1, 1), &
+                     (n1 - 1_I4B) * (n2 - 1_I4B) * 2_I4B, 3_I4B)
     !! gradient values, `ans(i, j, k)` is the derivative of function `j`
     !! at point `i` with respect to the coordinate `k`
   END FUNCTION xzFacetBasisGradient_Hexahedron2
@@ -3711,15 +3537,8 @@ END INTERFACE xzFacetBasisGradient_Hexahedron
 ! See also: [[FacetBasis_Hexahedron2]]
 
 INTERFACE FacetBasis_Hexahedron
-  MODULE PURE FUNCTION FacetBasis_Hexahedron1(  &
-    & n1, &
-    & n2, &
-    & x,   &
-    & y,   &
-    & z,  &
-    & dim1,  &
-    & dim2)   &
-    & RESULT(ans)
+  MODULE PURE FUNCTION FacetBasis_Hexahedron1( &
+    n1, n2, x, y, z, dim1, dim2) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the axis `dim1`, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3731,9 +3550,8 @@ INTERFACE FacetBasis_Hexahedron
     !! first axis in the facet plane, 1, 2 or 3 for x, y or z
     INTEGER(I4B), INTENT(IN) :: dim2
     !! second axis in the facet plane, 1, 2 or 3, different from `dim1`
-    REAL(DFP) :: ans( &
-      & SIZE(x), &
-      & (n1 - 1_I4B) * (n2 - 1_I4B) * 2_I4B)
+    REAL(DFP) :: ans(SIZE(x), &
+                     (n1 - 1_I4B) * (n2 - 1_I4B) * 2_I4B)
     !! basis values, `ans(i, j)` is function `j` at point `i`
   END FUNCTION FacetBasis_Hexahedron1
 END INTERFACE FacetBasis_Hexahedron
@@ -3782,13 +3600,7 @@ END INTERFACE FacetBasis_Hexahedron
 
 INTERFACE FacetBasis_Hexahedron
   MODULE PURE FUNCTION FacetBasis_Hexahedron2( &
-    & n1, &
-    & n2, &
-    & L1, &
-    & L2, &
-    & L3, &
-    & dim1,  &
-    & dim2) RESULT(ans)
+    n1, n2, L1, L2, L3, dim1, dim2) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the axis `dim1`, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3803,9 +3615,8 @@ INTERFACE FacetBasis_Hexahedron
     !! first axis in the facet plane, 1, 2 or 3 for x, y or z
     INTEGER(I4B), INTENT(IN) :: dim2
     !! second axis in the facet plane, 1, 2 or 3, different from `dim1`
-    REAL(DFP) :: ans( &
-      & SIZE(L1, 1), &
-      & (n1 - 1_I4B) * (n2 - 1_I4B) * 2_I4B)
+    REAL(DFP) :: ans(SIZE(L1, 1), &
+                     (n1 - 1_I4B) * (n2 - 1_I4B) * 2_I4B)
     !! basis values, `ans(i, j)` is function `j` at point `i`
   END FUNCTION FacetBasis_Hexahedron2
 END INTERFACE FacetBasis_Hexahedron
@@ -3845,16 +3656,7 @@ END INTERFACE FacetBasis_Hexahedron
 
 INTERFACE FacetBasisGradient_Hexahedron
   MODULE PURE FUNCTION FacetBasisGradient_Hexahedron2( &
-    & n1, &
-    & n2, &
-    & L1, &
-    & L2, &
-    & L3, &
-    & dL1, &
-    & dL2, &
-    & dL3, &
-    & dim1,  &
-    & dim2) RESULT(ans)
+    n1, n2, L1, L2, L3, dL1, dL2, dL3, dim1, dim2) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the axis `dim1`, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3872,9 +3674,8 @@ INTERFACE FacetBasisGradient_Hexahedron
     !! first axis in the facet plane, 1, 2 or 3 for x, y or z
     INTEGER(I4B), INTENT(IN) :: dim2
     !! second axis in the facet plane, 1, 2 or 3, different from `dim1`
-    REAL(DFP) :: ans( &
-      & SIZE(L1, 1), &
-      & (n1 - 1_I4B) * (n2 - 1_I4B) * 2_I4B, 3)
+    REAL(DFP) :: ans(SIZE(L1, 1), &
+                     (n1 - 1_I4B) * (n2 - 1_I4B) * 2_I4B, 3)
     !! gradient values, `ans(i, j, k)` is the derivative of function `j`
     !! at point `i` with respect to the coordinate `k`
   END FUNCTION FacetBasisGradient_Hexahedron2
@@ -3912,14 +3713,8 @@ END INTERFACE FacetBasisGradient_Hexahedron
 ! See also: [[CellBasis_Hexahedron2]], [[CellBasisGradient_Hexahedron2]]
 
 INTERFACE CellBasis_Hexahedron
-  MODULE PURE FUNCTION CellBasis_Hexahedron1(  &
-    & n1, &
-    & n2, &
-    & n3, &
-    & x,   &
-    & y,   &
-    & z)   &
-    & RESULT(ans)
+  MODULE PURE FUNCTION CellBasis_Hexahedron1( &
+    n1, n2, n3, x, y, z) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the x axis, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3929,9 +3724,8 @@ INTERFACE CellBasis_Hexahedron
     REAL(DFP), INTENT(IN) :: x(:), y(:), z(:)
     !! x, y and z coordinates of the points, in the range [-1, 1].
     !! The three arrays must have the same size.
-    REAL(DFP) :: ans( &
-      & SIZE(x), &
-      & (n1 - 1_I4B) * (n2 - 1_I4B) * (n3 - 1_I4B))
+    REAL(DFP) :: ans(SIZE(x), &
+                     (n1 - 1_I4B) * (n2 - 1_I4B) * (n3 - 1_I4B))
     !! basis values, `ans(i, j)` is function `j` at point `i`
   END FUNCTION CellBasis_Hexahedron1
 END INTERFACE CellBasis_Hexahedron
@@ -3969,12 +3763,7 @@ END INTERFACE CellBasis_Hexahedron
 
 INTERFACE CellBasis_Hexahedron
   MODULE PURE FUNCTION CellBasis_Hexahedron2( &
-    & n1, &
-    & n2, &
-    & n3, &
-    & L1, &
-    & L2, &
-    & L3) RESULT(ans)
+    n1, n2, n3, L1, L2, L3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the x axis, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -3985,15 +3774,14 @@ INTERFACE CellBasis_Hexahedron
     !! Lobatto polynomials in x, y and z direction.
     !! Row `i` is point `i`, column `k` is the polynomial of degree `k`.
     !! `L1` needs columns up to `n1`, `L2` up to `n2` and `L3` up to `n3`.
-    REAL(DFP) :: ans( &
-      & SIZE(L1, 1), &
-      & (n1 - 1_I4B) * (n2 - 1_I4B) * (n3 - 1_I4B))
+    REAL(DFP) :: ans(SIZE(L1, 1), &
+                     (n1 - 1_I4B) * (n2 - 1_I4B) * (n3 - 1_I4B))
     !! basis values, `ans(i, j)` is function `j` at point `i`
   END FUNCTION CellBasis_Hexahedron2
 END INTERFACE CellBasis_Hexahedron
 
 !----------------------------------------------------------------------------
-!                                                      CellBasisGradient_Hexahedron
+!                                               CellBasisGradient_Hexahedron
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -4022,16 +3810,7 @@ END INTERFACE CellBasis_Hexahedron
 
 INTERFACE CellBasisGradient_Hexahedron
   MODULE PURE FUNCTION CellBasisGradient_Hexahedron2( &
-    & n1, &
-    & n2, &
-    & n3, &
-    & L1, &
-    & L2, &
-    & L3, &
-    & dL1, &
-    & dL2, &
-    & dL3 &
-    & ) RESULT(ans)
+    n1, n2, n3, L1, L2, L3, dL1, dL2, dL3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: n1
     !! order along the x axis, it should be at least 1
     INTEGER(I4B), INTENT(IN) :: n2
@@ -4044,9 +3823,8 @@ INTERFACE CellBasisGradient_Hexahedron
     REAL(DFP), INTENT(IN) :: dL1(1:, 0:), dL2(1:, 0:), dL3(1:, 0:)
     !! derivatives of the Lobatto polynomials in x, y and z direction.
     !! They have the same layout as `L1`, `L2` and `L3`.
-    REAL(DFP) :: ans( &
-      & SIZE(L1, 1), &
-      & (n1 - 1_I4B) * (n2 - 1_I4B) * (n3 - 1_I4B), 3)
+    REAL(DFP) :: ans(SIZE(L1, 1), &
+                     (n1 - 1_I4B) * (n2 - 1_I4B) * (n3 - 1_I4B), 3)
     !! gradient values, `ans(i, j, k)` is the derivative of function `j`
     !! at point `i` with respect to the coordinate `k`
   END FUNCTION CellBasisGradient_Hexahedron2
@@ -4109,10 +3887,10 @@ END INTERFACE CellBasisGradient_Hexahedron
 ! [[HeirarchicalBasis_Hexahedron2]]
 
 INTERFACE HeirarchicalBasis_Hexahedron
-  MODULE PURE FUNCTION HeirarchicalBasis_Hexahedron1(pb1, pb2, pb3, pxy1, &
-       pxy2, pxz1, pxz2, pyz1, pyz2, px1, px2, px3, px4, py1, py2, py3, py4, &
-                                          pz1, pz2, pz3, pz4, xij, &
-    edgeOrient, faceOrient) RESULT(ans)
+  MODULE PURE FUNCTION HeirarchicalBasis_Hexahedron1( &
+    pb1, pb2, pb3, pxy1, pxy2, pxz1, pxz2, pyz1, pyz2, px1, px2, px3, px4, &
+    py1, py2, py3, py4, pz1, pz2, pz3, pz4, xij, edgeOrient, faceOrient) &
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pb1, pb2, pb3
     !! order of interpolation inside the cell in the x, y and z directions
     INTEGER(I4B), INTENT(IN) :: pxy1, pxy2
@@ -4129,17 +3907,15 @@ INTERFACE HeirarchicalBasis_Hexahedron
     !! orders of the four edges parallel to the z axis
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! points of evaluation in xij format, size (3, number of points)
-    REAL(DFP) :: ans(  &
-      & SIZE(xij, 2), &
-      &   8_I4B &
-      & + (pb1 - 1_I4B) * (pb2 - 1_I4B) * (pb3 - 1_I4B) &
-      & + (pxy1 - 1_I4B) * (pxy2 - 1_I4B) * 2_I4B  &
-      & + (pxz1 - 1_I4B) * (pxz2 - 1_I4B) * 2_I4B  &
-      & + (pyz1 - 1_I4B) * (pyz2 - 1_I4B) * 2_I4B  &
-      & + (px1 + px2 + px3 + px4 - 4_I4B) &
-      & + (py1 + py2 + py3 + py4 - 4_I4B) &
-      & + (pz1 + pz2 + pz3 + pz4 - 4_I4B) &
-      & )
+    REAL(DFP) :: ans( &
+                 SIZE(xij, 2), 8_I4B &
+                 + (pb1 - 1_I4B) * (pb2 - 1_I4B) * (pb3 - 1_I4B) &
+                 + (pxy1 - 1_I4B) * (pxy2 - 1_I4B) * 2_I4B &
+                 + (pxz1 - 1_I4B) * (pxz2 - 1_I4B) * 2_I4B &
+                 + (pyz1 - 1_I4B) * (pyz2 - 1_I4B) * 2_I4B &
+                 + (px1 + px2 + px3 + px4 - 4_I4B) &
+                 + (py1 + py2 + py3 + py4 - 4_I4B) &
+                 + (pz1 + pz2 + pz3 + pz4 - 4_I4B))
     !! basis values, row `i` belongs to the point `xij(:, i)`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
     !! orientation of the twelve edges, 1 or -1, as stored by the mesh,
@@ -4183,9 +3959,9 @@ END INTERFACE HeirarchicalBasis_Hexahedron
 ! See also: [[HeirarchicalBasis_Hexahedron1]]
 
 INTERFACE HeirarchicalBasis_Hexahedron_
-  MODULE PURE SUBROUTINE HeirarchicalBasis_Hexahedron1_(pb1, pb2, pb3, pxy1, &
-       pxy2, pxz1, pxz2, pyz1, pyz2, px1, px2, px3, px4, py1, py2, py3, py4, &
-                                     pz1, pz2, pz3, pz4, xij, ans, nrow, ncol, &
+  MODULE PURE SUBROUTINE HeirarchicalBasis_Hexahedron1_( &
+    pb1, pb2, pb3, pxy1, pxy2, pxz1, pxz2, pyz1, pyz2, px1, px2, px3, px4, &
+    py1, py2, py3, py4, pz1, pz2, pz3, pz4, xij, ans, nrow, ncol, &
     edgeOrient, faceOrient)
     INTEGER(I4B), INTENT(IN) :: pb1, pb2, pb3
     !! order of interpolation inside the cell in the x, y and z directions
@@ -4265,17 +4041,14 @@ INTERFACE HeirarchicalBasis_Hexahedron
     !! order of interpolation in the x, y and z directions
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! points of evaluation in xij format, size (3, number of points)
-    REAL(DFP) :: ans(  &
-      & SIZE(xij, 2), &
-      &   8_I4B &
-      & + (p - 1_I4B) * (q - 1_I4B) * (r - 1_I4B) &
-      & + (p - 1_I4B) * (q - 1_I4B) * 2_I4B  &
-      & + (p - 1_I4B) * (r - 1_I4B) * 2_I4B  &
-      & + (q - 1_I4B) * (r - 1_I4B) * 2_I4B  &
-      & + (4_I4B * p - 4_I4B) &
-      & + (4_I4B * q - 4_I4B) &
-      & + (4_I4B * r - 4_I4B) &
-      & )
+    REAL(DFP) :: ans(SIZE(xij, 2), 8_I4B &
+                     + (p - 1_I4B) * (q - 1_I4B) * (r - 1_I4B) &
+                     + (p - 1_I4B) * (q - 1_I4B) * 2_I4B &
+                     + (p - 1_I4B) * (r - 1_I4B) * 2_I4B &
+                     + (q - 1_I4B) * (r - 1_I4B) * 2_I4B &
+                     + (4_I4B * p - 4_I4B) &
+                     + (4_I4B * q - 4_I4B) &
+                     + (4_I4B * r - 4_I4B))
     !! basis values, row `i` belongs to the point `xij(:, i)`
   END FUNCTION HeirarchicalBasis_Hexahedron2
 END INTERFACE HeirarchicalBasis_Hexahedron
@@ -4356,8 +4129,8 @@ END INTERFACE HeirarchicalBasis_Hexahedron_
 ! [[QuadraturePoint_Hexahedron2]], [[QuadraturePoint_Hexahedron3]]
 
 INTERFACE QuadraturePoint_Hexahedron
-  MODULE FUNCTION QuadraturePoint_Hexahedron1(order, quadType, &
-                          refHexahedron, xij, alpha, beta, lambda) RESULT(ans)
+  MODULE FUNCTION QuadraturePoint_Hexahedron1( &
+    order, quadType, refHexahedron, xij, alpha, beta, lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of the integrand, the same in the x, y and z directions
     INTEGER(I4B), INTENT(IN) :: quadType
@@ -4408,8 +4181,8 @@ END INTERFACE QuadraturePoint_Hexahedron
 ! See also: [[QuadraturePoint_Hexahedron1]]
 
 INTERFACE QuadraturePoint_Hexahedron_
-  MODULE SUBROUTINE QuadraturePoint_Hexahedron1_(order, quadType, &
-                     refHexahedron, xij, alpha, beta, lambda, ans, nrow, ncol)
+  MODULE SUBROUTINE QuadraturePoint_Hexahedron1_( &
+    order, quadType, refHexahedron, xij, alpha, beta, lambda, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of the integrand, the same in the x, y and z directions
     INTEGER(I4B), INTENT(IN) :: quadType
@@ -4472,9 +4245,10 @@ END INTERFACE QuadraturePoint_Hexahedron_
 ! [[QuadraturePoint_Hexahedron1]], [[QuadraturePoint_Hexahedron3]]
 
 INTERFACE QuadraturePoint_Hexahedron
-  MODULE FUNCTION QuadraturePoint_Hexahedron2(p, q, r, quadType1, &
-           quadType2, quadType3, refHexahedron, xij, alpha1, beta1, lambda1, &
-                   alpha2, beta2, lambda2, alpha3, beta3, lambda3) RESULT(ans)
+  MODULE FUNCTION QuadraturePoint_Hexahedron2( &
+    p, q, r, quadType1, quadType2, quadType3, refHexahedron, xij, alpha1, &
+    beta1, lambda1, alpha2, beta2, lambda2, alpha3, beta3, lambda3) &
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p
     !! order of the integrand in the x direction
     INTEGER(I4B), INTENT(IN) :: q
@@ -4530,9 +4304,10 @@ END INTERFACE QuadraturePoint_Hexahedron
 ! See also: [[QuadraturePoint_Hexahedron2]]
 
 INTERFACE QuadraturePoint_Hexahedron_
-  MODULE SUBROUTINE QuadraturePoint_Hexahedron2_(p, q, r, quadType1, &
-           quadType2, quadType3, refHexahedron, xij, alpha1, beta1, lambda1, &
-              alpha2, beta2, lambda2, alpha3, beta3, lambda3, ans, nrow, ncol)
+  MODULE SUBROUTINE QuadraturePoint_Hexahedron2_( &
+    p, q, r, quadType1, quadType2, quadType3, refHexahedron, xij, alpha1, &
+    beta1, lambda1, alpha2, beta2, lambda2, alpha3, beta3, lambda3, ans, &
+    nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: p
     !! order of the integrand in the x direction
     INTEGER(I4B), INTENT(IN) :: q
@@ -4598,8 +4373,8 @@ END INTERFACE QuadraturePoint_Hexahedron_
 ! [[QuadraturePoint_Hexahedron1]], [[QuadraturePoint_Hexahedron2]]
 
 INTERFACE QuadraturePoint_Hexahedron
-  MODULE FUNCTION QuadraturePoint_Hexahedron3(nips, quadType, &
-                          refHexahedron, xij, alpha, beta, lambda) RESULT(ans)
+  MODULE FUNCTION QuadraturePoint_Hexahedron3( &
+    nips, quadType, refHexahedron, xij, alpha, beta, lambda) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: nips(1)
     !! number of points in each direction, one value
     INTEGER(I4B), INTENT(IN) :: quadType
@@ -4651,8 +4426,8 @@ END INTERFACE QuadraturePoint_Hexahedron
 ! See also: [[QuadraturePoint_Hexahedron3]]
 
 INTERFACE QuadraturePoint_Hexahedron_
-  MODULE SUBROUTINE QuadraturePoint_Hexahedron3_(nips, quadType, &
-                     refHexahedron, xij, alpha, beta, lambda, ans, nrow, ncol)
+  MODULE SUBROUTINE QuadraturePoint_Hexahedron3_( &
+    nips, quadType, refHexahedron, xij, alpha, beta, lambda, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: nips(1)
     !! number of points in each direction, one value
     INTEGER(I4B), INTENT(IN) :: quadType
@@ -4707,9 +4482,10 @@ END INTERFACE QuadraturePoint_Hexahedron_
 ! See also: [[QuadraturePoint_Hexahedron4_]]
 
 INTERFACE QuadraturePoint_Hexahedron
-  MODULE FUNCTION QuadraturePoint_Hexahedron4(nipsx, nipsy, nipsz, &
-         quadType1, quadType2, quadType3, refHexahedron, xij, alpha1, beta1, &
-          lambda1, alpha2, beta2, lambda2, alpha3, beta3, lambda3) RESULT(ans)
+  MODULE FUNCTION QuadraturePoint_Hexahedron4( &
+    nipsx, nipsy, nipsz, quadType1, quadType2, quadType3, refHexahedron, &
+    xij, alpha1, beta1, lambda1, alpha2, beta2, lambda2, alpha3, beta3, &
+    lambda3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: nipsx(1)
     !! number of points in x direction, one value
     INTEGER(I4B), INTENT(IN) :: nipsy(1)
@@ -4775,9 +4551,10 @@ END INTERFACE QuadraturePoint_Hexahedron
 ! See also: [[QuadraturePoint_Hexahedron4]]
 
 INTERFACE QuadraturePoint_Hexahedron_
-  MODULE SUBROUTINE QuadraturePoint_Hexahedron4_(nipsx, nipsy, nipsz, &
-         quadType1, quadType2, quadType3, refhexahedron, xij, alpha1, beta1, &
-     lambda1, alpha2, beta2, lambda2, alpha3, beta3, lambda3, ans, nrow, ncol)
+  MODULE SUBROUTINE QuadraturePoint_Hexahedron4_( &
+    nipsx, nipsy, nipsz, quadType1, quadType2, quadType3, refhexahedron, &
+    xij, alpha1, beta1, lambda1, alpha2, beta2, lambda2, alpha3, beta3, &
+    lambda3, ans, nrow, ncol)
     INTEGER(I4B), INTENT(IN) :: nipsx(1)
     !! number of points in x direction, one value
     INTEGER(I4B), INTENT(IN) :: nipsy(1)
@@ -4847,15 +4624,8 @@ END INTERFACE QuadraturePoint_Hexahedron_
 
 INTERFACE LagrangeEvalAll_Hexahedron
   MODULE FUNCTION LagrangeEvalAll_Hexahedron1( &
-    & order, &
-    & x, &
-    & xij, &
-    & coeff, &
-    & firstCall, &
-    & basisType, &
-    & alpha, &
-    & beta, &
-    & lambda) RESULT(ans)
+    order, x, xij, coeff, firstCall, basisType, alpha, beta, lambda) &
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(3)
@@ -4914,8 +4684,9 @@ END INTERFACE LagrangeEvalAll_Hexahedron
 ! See also: [[LagrangeEvalAll_Hexahedron1]]
 
 INTERFACE LagrangeEvalAll_Hexahedron_
-  MODULE SUBROUTINE LagrangeEvalAll_Hexahedron1_(order, x, xij, ans, tsize, coeff, &
-                                    firstCall, basisType, alpha, beta, lambda)
+  MODULE SUBROUTINE LagrangeEvalAll_Hexahedron1_( &
+    order, x, xij, ans, tsize, coeff, firstCall, basisType, alpha, &
+    beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(3)
@@ -4975,16 +4746,8 @@ END INTERFACE LagrangeEvalAll_Hexahedron_
 
 INTERFACE LagrangeEvalAll_Hexahedron
   MODULE FUNCTION LagrangeEvalAll_Hexahedron2( &
-    & order, &
-    & x, &
-    & xij, &
-    & coeff, &
-    & firstCall, &
-    & basisType, &
-    & alpha, &
-    & beta, &
-    & lambda &
-    & ) RESULT(ans)
+    order, x, xij, coeff, firstCall, basisType, alpha, beta, lambda) &
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! Order of Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(:, :)
@@ -5045,8 +4808,9 @@ END INTERFACE LagrangeEvalAll_Hexahedron
 ! See also: [[LagrangeEvalAll_Hexahedron2]]
 
 INTERFACE LagrangeEvalAll_Hexahedron_
-  MODULE SUBROUTINE LagrangeEvalAll_Hexahedron2_(order, x, xij, ans, nrow, &
-                       ncol, coeff, firstCall, basisType, alpha, beta, lambda)
+  MODULE SUBROUTINE LagrangeEvalAll_Hexahedron2_( &
+    order, x, xij, ans, nrow, ncol, coeff, firstCall, basisType, alpha, &
+    beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
     !! Order of Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(:, :)
@@ -5106,15 +4870,8 @@ END INTERFACE LagrangeEvalAll_Hexahedron_
 
 INTERFACE LagrangeGradientEvalAll_Hexahedron
   MODULE FUNCTION LagrangeGradientEvalAll_Hexahedron1( &
-    & order, &
-    & x, &
-    & xij, &
-    & coeff, &
-    & firstCall, &
-    & basisType, &
-    & alpha, &
-    & beta, &
-    & lambda) RESULT(ans)
+    order, x, xij, coeff, firstCall, basisType, alpha, beta, lambda) &
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(:, :)
@@ -5170,8 +4927,9 @@ END INTERFACE LagrangeGradientEvalAll_Hexahedron
 ! See also: [[LagrangeGradientEvalAll_Hexahedron1]]
 
 INTERFACE LagrangeGradientEvalAll_Hexahedron_
-  MODULE SUBROUTINE LagrangeGradientEvalAll_Hexahedron1_(order, x, xij, ans, &
-           dim1, dim2, dim3, coeff, firstCall, basisType, alpha, beta, lambda)
+  MODULE SUBROUTINE LagrangeGradientEvalAll_Hexahedron1_( &
+    order, x, xij, ans, dim1, dim2, dim3, coeff, firstCall, basisType, &
+    alpha, beta, lambda)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of Lagrange polynomials
     REAL(DFP), INTENT(IN) :: x(:, :)
@@ -5237,9 +4995,9 @@ END INTERFACE LagrangeGradientEvalAll_Hexahedron_
 ! See also: [[TensorProdBasisGradient_Hexahedron1_]]
 
 INTERFACE TensorProdBasisGradient_Hexahedron
-  MODULE FUNCTION TensorProdBasisGradient_Hexahedron1(p, q, r, xij, &
-                 basisType1, basisType2, basisType3, alpha1, beta1, lambda1, &
-                   alpha2, beta2, lambda2, alpha3, beta3, lambda3) RESULT(ans)
+  MODULE FUNCTION TensorProdBasisGradient_Hexahedron1( &
+    p, q, r, xij, basisType1, basisType2, basisType3, alpha1, beta1, &
+    lambda1, alpha2, beta2, lambda2, alpha3, beta3, lambda3) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p
     !! highest order in x1 direction
     INTEGER(I4B), INTENT(IN) :: q
@@ -5303,10 +5061,9 @@ END INTERFACE OrthogonalBasisGradient_Hexahedron
 ! See also: [[TensorProdBasisGradient_Hexahedron1]]
 
 INTERFACE TensorProdBasisGradient_Hexahedron_
-  MODULE SUBROUTINE TensorProdBasisGradient_Hexahedron1_(p, q, r, &
-                                    xij, basisType1, basisType2, basisType3, &
-                              ans, dim1, dim2, dim3, alpha1, beta1, lambda1, &
-                               alpha2, beta2, lambda2, alpha3, beta3, lambda3)
+  MODULE SUBROUTINE TensorProdBasisGradient_Hexahedron1_( &
+    p, q, r, xij, basisType1, basisType2, basisType3, ans, dim1, dim2, dim3, &
+    alpha1, beta1, lambda1, alpha2, beta2, lambda2, alpha3, beta3, lambda3)
     INTEGER(I4B), INTENT(IN) :: p
     !! highest order in x1 direction
     INTEGER(I4B), INTENT(IN) :: q
@@ -5414,16 +5171,10 @@ END INTERFACE OrthogonalBasisGradient_Hexahedron_
 ! [[HeirarchicalBasisGradient_Hexahedron2]]
 
 INTERFACE HeirarchicalBasisGradient_Hexahedron
-  MODULE FUNCTION HeirarchicalBasisGradient_Hexahedron1(  &
-    & pb1, pb2, pb3, &
-    & pxy1, pxy2, &
-    & pxz1, pxz2, &
-    & pyz1, pyz2, &
-    & px1, px2, px3, px4, &
-    & py1, py2, py3, py4, &
-    & pz1, pz2, pz3, pz4, &
-    & xij, &
-    edgeOrient, faceOrient) RESULT(ans)
+  MODULE FUNCTION HeirarchicalBasisGradient_Hexahedron1( &
+    pb1, pb2, pb3, pxy1, pxy2, pxz1, pxz2, pyz1, pyz2, px1, px2, px3, px4, &
+    py1, py2, py3, py4, pz1, pz2, pz3, pz4, xij, edgeOrient, faceOrient) &
+    RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: pb1, pb2, pb3
     !! order of interpolation inside the cell in the x, y and z directions
     INTEGER(I4B), INTENT(IN) :: pxy1, pxy2
@@ -5500,9 +5251,9 @@ END INTERFACE HeirarchicalBasisGradient_Hexahedron
 ! See also: [[HeirarchicalBasisGradient_Hexahedron1]]
 
 INTERFACE HeirarchicalBasisGradient_Hexahedron_
-  MODULE SUBROUTINE HeirarchicalBasisGradient_Hexahedron1_(pb1, pb2, pb3, &
-      pxy1, pxy2, pxz1, pxz2, pyz1, pyz2, px1, px2, px3, px4, py1, py2, py3, &
-                          py4, pz1, pz2, pz3, pz4, xij, ans, dim1, dim2, dim3, &
+  MODULE SUBROUTINE HeirarchicalBasisGradient_Hexahedron1_( &
+    pb1, pb2, pb3, pxy1, pxy2, pxz1, pxz2, pyz1, pyz2, px1, px2, px3, px4, &
+    py1, py2, py3, py4, pz1, pz2, pz3, pz4, xij, ans, dim1, dim2, dim3, &
     edgeOrient, faceOrient)
     INTEGER(I4B), INTENT(IN) :: pb1, pb2, pb3
     !! order of interpolation inside the cell in the x, y and z directions
@@ -5580,24 +5331,21 @@ END INTERFACE HeirarchicalBasisGradient_Hexahedron_
 ! [[HeirarchicalBasisGradient_Hexahedron1]]
 
 INTERFACE HeirarchicalBasisGradient_Hexahedron
-  MODULE FUNCTION HeirarchicalBasisGradient_Hexahedron2(  &
-    & p, q, r, &
-    & xij) RESULT(ans)
+  MODULE FUNCTION HeirarchicalBasisGradient_Hexahedron2( &
+    p, q, r, xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: p, q, r
     !! order of interpolation in the x, y and z directions
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! points of evaluation in xij format, size (3, number of points)
-    REAL(DFP) :: ans(  &
-      & SIZE(xij, 2), &
-      &   8_I4B &
-      & + (p - 1_I4B) * (q - 1_I4B) * (r - 1_I4B) &
-      & + (p - 1_I4B) * (q - 1_I4B) * 2_I4B  &
-      & + (p - 1_I4B) * (r - 1_I4B) * 2_I4B  &
-      & + (q - 1_I4B) * (r - 1_I4B) * 2_I4B  &
-      & + (4_I4B * p - 4_I4B) &
-      & + (4_I4B * q - 4_I4B) &
-      & + (4_I4B * r - 4_I4B), &
-      & 3_I4B)
+    REAL(DFP) :: ans( &
+                 SIZE(xij, 2), 8_I4B &
+                 + (p - 1_I4B) * (q - 1_I4B) * (r - 1_I4B) &
+                 + (p - 1_I4B) * (q - 1_I4B) * 2_I4B &
+                 + (p - 1_I4B) * (r - 1_I4B) * 2_I4B &
+                 + (q - 1_I4B) * (r - 1_I4B) * 2_I4B &
+                 + (4_I4B * p - 4_I4B) &
+                 + (4_I4B * q - 4_I4B) &
+                 + (4_I4B * r - 4_I4B), 3_I4B)
     !! gradient values, index `i` of the first dimension belongs to the
     !! point `xij(:, i)`
   END FUNCTION HeirarchicalBasisGradient_Hexahedron2
@@ -5635,8 +5383,8 @@ END INTERFACE HeirarchicalBasisGradient_Hexahedron
 ! See also: [[HeirarchicalBasisGradient_Hexahedron2]]
 
 INTERFACE HeirarchicalBasisGradient_Hexahedron_
-  MODULE SUBROUTINE HeirarchicalBasisGradient_Hexahedron2_(p, q, r, xij, &
-                                                        ans, dim1, dim2, dim3)
+  MODULE SUBROUTINE HeirarchicalBasisGradient_Hexahedron2_( &
+    p, q, r, xij, ans, dim1, dim2, dim3)
     INTEGER(I4B), INTENT(IN) :: p, q, r
     !! order of interpolation in the x, y and z directions
     REAL(DFP), INTENT(IN) :: xij(:, :)
@@ -5647,5 +5395,9 @@ INTERFACE HeirarchicalBasisGradient_Hexahedron_
     !! number of entries written in each dimension of `ans`
   END SUBROUTINE HeirarchicalBasisGradient_Hexahedron2_
 END INTERFACE HeirarchicalBasisGradient_Hexahedron_
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
 
 END MODULE HexahedronInterpolationUtility
