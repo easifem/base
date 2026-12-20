@@ -21,6 +21,8 @@
 
 SUBMODULE(CSRMatrix_IOMethods) Methods
 USE BaseMethod
+USE Sparsekit_FormatsMethods, ONLY: COOToCSR
+USE Sparsekit_IOMethods, ONLY: CSRDisplay
 IMPLICIT NONE
 CONTAINS
 
@@ -50,11 +52,12 @@ IF (.NOT. ALLOCATED(obj%csr%IA)) RETURN
 IF (.NOT. ALLOCATED(obj%csr%JA)) RETURN
 
 IF (ALLOCATED(obj%A)) THEN
-  CALL DUMP(1, obj%csr%nrow, .TRUE., obj%A, obj%csr%JA, obj%csr%IA, i)
+  CALL CSRDisplay(1, obj%csr%nrow, .TRUE., obj%A, obj%csr%JA, obj%csr%IA, i)
 ELSE
-  ! DUMP does not read the values when values = .FALSE.
+  ! CSRDisplay does not read the values when values = .FALSE.
   noValues = 0.0_DFP
-  CALL DUMP(1, obj%csr%nrow, .FALSE., noValues, obj%csr%JA, obj%csr%IA, i)
+  CALL CSRDisplay(1, obj%csr%nrow, .FALSE., noValues, obj%csr%JA, &
+                  obj%csr%IA, i)
 END IF
 END PROCEDURE obj_Display
 
@@ -356,8 +359,7 @@ END IF
 
 ALLOCATE (IA(rows + 1), JA(ntot), A(ntot))
 
-! Call COOCSR from sparsekit
-CALL COOCSR(rows, ntot, val, row, col, A, JA, IA)
+CALL COOToCSR(rows, ntot, val, row, col, A, JA, IA)
 CALL Initiate(obj=obj, A=A, IA=IA, JA=JA, MatrixProp=symm, ncol=cols)
 
 DEALLOCATE (indx, jndx, rval, IA, JA, A, row, col, val)

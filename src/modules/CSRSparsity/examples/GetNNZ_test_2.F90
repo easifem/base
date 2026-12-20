@@ -36,12 +36,14 @@ BLOCK
   CALL DEALLOCATE (b)
 END BLOCK
 
-! Test 2: unsorted columns need the default isSorted
+! Test 2: unsorted columns need the default isSorted.
+! The matrix is not square, so ncol is necessary.
 BLOCK
   TYPE(CSRSparsity_) :: a, b
   CALL Initiate(obj=a, IA=[1_I4B, 4_I4B], &
-                JA=[3_I4B, 1_I4B, 2_I4B])
-  CALL Initiate(obj=b, IA=[1_I4B, 3_I4B], JA=[2_I4B, 3_I4B])
+                JA=[3_I4B, 1_I4B, 2_I4B], ncol=3_I4B)
+  CALL Initiate(obj=b, IA=[1_I4B, 3_I4B], JA=[2_I4B, 3_I4B], &
+                ncol=3_I4B)
   CALL OK(GetNNZ(obj1=a, obj2=b, op="+") .EQ. 3_I4B, "unsorted: +")
   CALL DEALLOCATE (a)
   CALL DEALLOCATE (b)

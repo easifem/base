@@ -23,49 +23,16 @@
 !   - 2026-12-08: explicit interfaces for the SPARSKIT routines LUSOL
 !     and LUTSOL; the sizes of sol and of the factors are checked
 !     before the solve (easifem/base#980)
+!   - 2026-12-20: use LUSolve and LUTransposeSolve of Sparsekit_ILUMethods
+!     instead of the explicit interfaces
 
 SUBMODULE(CSRMatrix_LUSolveMethods) Methods
 USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: stderr
+USE Sparsekit_ILUMethods, ONLY: SparsekitLUSolve => LUSolve
+USE Sparsekit_ILUMethods, ONLY: SparsekitLUTransposeSolve => &
+                                LUTransposeSolve
 IMPLICIT NONE
-
-! The SPARSKIT routines declare alu, jlu and ju as assumed-size arrays,
-! so the interfaces below must do the same.
-INTERFACE
-  ! allow(C071)
-  SUBROUTINE LUSOL(n, y, x, alu, jlu, ju)
-    IMPORT :: I4B, DFP
-    INTEGER(I4B), INTENT(IN) :: n
-    !! number of unknowns
-    REAL(DFP), INTENT(IN) :: y(n)
-    !! right-hand side
-    REAL(DFP), INTENT(INOUT) :: x(n)
-    !! solution
-    REAL(DFP), INTENT(IN) :: alu(*)
-    !! values of the LU factors in MSR format
-    INTEGER(I4B), INTENT(IN) :: jlu(*)
-    !! index array of the MSR format
-    INTEGER(I4B), INTENT(IN) :: ju(*)
-    !! start of each row of U in alu
-  END SUBROUTINE LUSOL
-
-  ! allow(C071)
-  SUBROUTINE LUTSOL(n, y, x, alu, jlu, ju)
-    IMPORT :: I4B, DFP
-    INTEGER(I4B), INTENT(IN) :: n
-    !! number of unknowns
-    REAL(DFP), INTENT(IN) :: y(n)
-    !! right-hand side
-    REAL(DFP), INTENT(INOUT) :: x(n)
-    !! solution
-    REAL(DFP), INTENT(IN) :: alu(*)
-    !! values of the LU factors in MSR format
-    INTEGER(I4B), INTENT(IN) :: jlu(*)
-    !! index array of the MSR format
-    INTEGER(I4B), INTENT(IN) :: ju(*)
-    !! start of each row of U in alu
-  END SUBROUTINE LUTSOL
-END INTERFACE
 
 CONTAINS
 
@@ -147,9 +114,9 @@ isTranspose0 = .FALSE.
 IF (PRESENT(isTranspose)) isTranspose0 = isTranspose
 
 IF (isTranspose0) THEN
-  CALL LUTSOL(n, rhs, sol, alu, jlu, ju)
+  CALL SparsekitLUTransposeSolve(n, rhs, sol, alu, jlu, ju)
 ELSE
-  CALL LUSOL(n, rhs, sol, alu, jlu, ju)
+  CALL SparsekitLUSolve(n, rhs, sol, alu, jlu, ju)
 END IF
 END PROCEDURE csrMat_LUSOLVE
 
@@ -167,7 +134,7 @@ IF (.NOT. IsLUSizeOK(n=n, nsol=SIZE(sol), nalu=SIZE(alu), jlu=jlu, &
   RETURN
 END IF
 
-CALL LUTSOL(n, rhs, sol, alu, jlu, ju)
+CALL SparsekitLUTransposeSolve(n, rhs, sol, alu, jlu, ju)
 END PROCEDURE csrMat_LUTSOLVE
 
 END SUBMODULE Methods

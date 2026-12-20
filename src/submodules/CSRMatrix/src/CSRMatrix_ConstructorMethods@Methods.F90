@@ -21,6 +21,7 @@
 
 SUBMODULE(CSRMatrix_ConstructorMethods) Methods
 USE BaseMethod
+USE Sparsekit_UnaryMethods, ONLY: CSRGetSubmatrix
 IMPLICIT NONE
 CONTAINS
 
@@ -181,7 +182,7 @@ nnz = obj2%csr%nnz
 ALLOCATE (A(nnz), IA(nrow + 1), JA(nnz))
 A = 0.0; IA = 0; JA = 0
 !! calling from Sparsekit
-CALL SUBMAT(job, i1, i2, j1, j2, obj2%A, obj2%csr%JA, obj2%csr%IA,&
+CALL CSRGetSubmatrix(job, i1, i2, j1, j2, obj2%A, obj2%csr%JA, obj2%csr%IA,&
   & nrow, ncol, A, JA, IA)
 !!
 nnz = IA(nrow + 1) - 1

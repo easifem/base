@@ -23,6 +23,7 @@ SUBMODULE(CSRSparsity_Method) SymMethods
 USE ErrorHandling, ONLY: Errormsg
 USE GlobalData, ONLY: stderr
 USE ReallocateUtility, ONLY: Reallocate
+USE Sparsekit_FormatsMethods, ONLY: CSRToCSC
 IMPLICIT NONE
 CONTAINS
 
@@ -72,7 +73,7 @@ SUBROUTINE obj_GetSymU1(obj, symobj)
 
   CALL Reallocate(IA_csc, ncol + 1, JA_csc, nnzU)
 
-  CALL csrcsc( &
+  CALL CSRToCSC( &
     & nrow, &
     & 0, &
     & 1, &
@@ -178,7 +179,7 @@ SUBROUTINE obj_GetSymL1(obj, symobj)
 
   CALL Reallocate(IA_csc, ncol + 1, JA_csc, nnzL)
 
-  CALL csrcsc( &
+  CALL CSRToCSC( &
     & nrow, &
     & 0, &
     & 1, &

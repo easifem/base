@@ -7,7 +7,7 @@
 !   unallocated arrays to the Sparsekit routine DUMP.
 !
 !   Test 1 displays a matrix whose values are not allocated. Only the
-!   pattern is written, one "col:" line for each row.
+!   pattern is written, one "columns = " line for each row.
 !   Test 2 displays a matrix that was never initiated, so its pattern
 !   is not allocated either. Only the header is written.
 !   Run a Debug build with -fcheck=all to see the old error.
@@ -54,7 +54,7 @@ BLOCK
     READ (unitNo, "(A)", IOSTAT=iostat, IOMSG=iomsg) aline
     IF (iostat .NE. 0) EXIT readLoop1
     IF (INDEX(aline, "pattern only") .GT. 0) isMsg = .TRUE.
-    IF (INDEX(aline, "col:") .GT. 0) nCol = nCol + 1
+    IF (INDEX(aline, "columns = ") .GT. 0) nCol = nCol + 1
   END DO readLoop1
   CLOSE (unitNo, STATUS="DELETE")
 
@@ -81,7 +81,7 @@ BLOCK
     READ (unitNo, "(A)", IOSTAT=iostat, IOMSG=iomsg) aline
     IF (iostat .NE. 0) EXIT readLoop2
     IF (INDEX(aline, "empty matrix") .GT. 0) isMsg = .TRUE.
-    IF (INDEX(aline, "col:") .GT. 0) nCol = nCol + 1
+    IF (INDEX(aline, "columns = ") .GT. 0) nCol = nCol + 1
   END DO readLoop2
   CLOSE (unitNo, STATUS="DELETE")
 

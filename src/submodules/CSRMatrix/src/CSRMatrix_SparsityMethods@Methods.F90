@@ -18,6 +18,7 @@
 SUBMODULE(CSRMatrix_SparsityMethods) Methods
 USE CSRSparsity_Method, ONLY: CSRSetSparsity => SetSparsity
 USE ReallocateUtility, ONLY: Reallocate
+USE Sparsekit_UnaryMethods, ONLY: CSRSort
 IMPLICIT NONE
 CONTAINS
 
@@ -70,11 +71,10 @@ IF (ALLOCATED(obj%A)) isSameSize = SIZE(obj%A) .EQ. obj%csr%nnz
 ! Reallocate sets the values to zero.
 IF (.NOT. isSameSize) CALL Reallocate(obj%A, obj%csr%nnz)
 !> Sort entries according to their column index
-! Following method belongs to Sparsekit
-CALL CSORT(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, .TRUE.)
+CALL CSRSort(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, .TRUE.)
 
 ! The pattern stays locked: the first CSRSetSparsity call (or an
-! earlier one) locked it, and CSORT keeps the pattern (easifem/base#1020)
+! earlier one) locked it, and CSRSort keeps the pattern (easifem/base#1020)
 obj%csr%isSorted = .TRUE.
 END PROCEDURE obj_SetSparsity5
 
