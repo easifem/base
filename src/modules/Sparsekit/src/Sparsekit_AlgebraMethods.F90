@@ -48,6 +48,10 @@ PUBLIC :: CSRAddDiagonal
 ! Formula:
 !   $$ C = A + s B $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRAddScaled_test_1.F90)
+!
 ! See also: [[CSRAdd]], [[CSRAddScaledSorted]], [[CSRAddScaledTranspose]]
 
 INTERFACE
@@ -113,6 +117,10 @@ END INTERFACE
 ! Formula:
 !   $$ c_{ij} = \sum_{k} a_{ik} b_{kj} $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRMatMul_test_1.F90)
+!
 ! See also: [[CSRMatMulCount]], [[CSRAdd]]
 
 INTERFACE
@@ -174,6 +182,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ C = A + B $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRAdd_test_1.F90)
 !
 ! See also: [[CSRAddSorted]], [[CSRAddScaled]], [[CSRAddCount]]
 
@@ -237,6 +249,10 @@ END INTERFACE
 ! Formula:
 !   $$ C = A + B $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRAddSorted_test_1.F90)
+!
 ! See also: [[CSRAdd]], [[CSRAddScaledSorted]], [[CSRSort]]
 
 INTERFACE
@@ -298,6 +314,10 @@ END INTERFACE
 ! Formula:
 !   $$ C = A + s B $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRAddScaledSorted_test_1.F90)
+!
 ! See also: [[CSRAddScaled]], [[CSRAddSorted]], [[CSRSort]]
 
 INTERFACE
@@ -358,6 +378,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ C = A \pm B^T $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRAddTranspose_test_1.F90)
 !
 ! See also: [[CSRAddScaledTranspose]], [[CSRAdd]], [[CSRRectToCSC]]
 
@@ -426,6 +450,10 @@ END INTERFACE
 ! Formula:
 !   $$ C = A + s B^T $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRAddScaledTranspose_test_1.F90)
+!
 ! See also: [[CSRAddTranspose]], [[CSRAddScaled]], [[CSRRectToCSC]]
 
 INTERFACE
@@ -489,6 +517,10 @@ END INTERFACE
 ! Formula:
 !   $$ b_{ij} = d_i a_{ij} $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRScaleRows_test_1.F90)
+!
 ! See also: [[CSRScaleColumns]], [[CSRNormalizeRows]]
 
 INTERFACE
@@ -537,6 +569,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ b_{ij} = a_{ij} d_j $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRScaleColumns_test_1.F90)
 !
 ! See also: [[CSRScaleRows]], [[CSRNormalizeColumns]]
 
@@ -588,6 +624,10 @@ END INTERFACE
 ! Formula:
 !   $$ A \leftarrow A + s I $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRShiftDiagonal_test_1.F90)
+!
 ! See also: [[CSRAddDiagonal]], [[CSRGetDiagonalPositions]]
 
 INTERFACE
@@ -634,6 +674,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ b_{ij} = a_{ij} + \delta_{ij} d_i $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRAddDiagonal_test_1.F90)
 !
 ! See also: [[CSRShiftDiagonal]], [[CSRGetDiagonalPositions]]
 
