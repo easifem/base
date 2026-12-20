@@ -57,6 +57,10 @@ PUBLIC :: VBRDisplayInfo
 !   - 2026-12-19: Accept empty rows, and indices in any order
 !   - 2026-12-20: Renamed from `bandwidth`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetBandwidth_test_1.F90)
+!
 ! See also: [[CSRGetLowerUpperBandwidth]], [[CSRGetBandPart]],
 ! [[CSRGetDiagonalCounts]]
 
@@ -97,6 +101,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-19: Count complete rows if `sym` is `.TRUE.`
 !   - 2026-12-20: Renamed from `nonz`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSCGetRowColumnLengths_test_1.F90)
 !
 ! See also: [[CSCGetAverageColumnLength]], [[CSCGetTriangleCounts]],
 ! [[CSRToCSC]]
@@ -152,6 +160,10 @@ END INTERFACE
 !   - 2026-12-19: Use complete rows if `sym` is `.TRUE.`
 !   - 2026-12-20: Renamed from `diag_domi`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSCGetDiagonalDominance_test_1.F90)
+!
 ! See also: [[CSRToCSC]], [[CSRGetDiagonal]]
 
 INTERFACE
@@ -202,6 +214,10 @@ END INTERFACE
 ! Formula:
 !   $$ \Vert A \Vert_F = \sqrt{\sum_{i,j} a_{ij}^2} $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetFrobeniusNorm_test_1.F90)
+!
 ! See also: [[CSRGetSymmetry]], [[CSRGetRowNorms]], [[CSRGetColumnNorms]]
 
 INTERFACE
@@ -251,6 +267,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ A_s = \frac{1}{2} (A + A^T), \quad A_n = \frac{1}{2} (A - A^T) $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetSymmetry_test_1.F90)
 !
 ! See also: [[CSRGetFrobeniusNorm]], [[CSRToCSC]]
 
@@ -303,6 +323,10 @@ END INTERFACE
 !   - 2026-12-19: Return 0 for a matrix without elements
 !   - 2026-12-20: Renamed from `distaij`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetDiagonalDistance_test_1.F90)
+!
 ! See also: [[CSRGetBandwidth]], [[CSRGetDiagonalCounts]]
 
 INTERFACE
@@ -345,6 +369,10 @@ END INTERFACE
 !   - 2026-12-19: Correct the result for rows that start after the diagonal
 !   - 2026-12-20: Renamed from `skyline`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSCGetSkylineSize_test_1.F90)
+!
 ! See also: [[CSRToSSK]], [[CSRGetBandwidth]], [[CSRToCSC]]
 
 INTERFACE
@@ -384,6 +412,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `distdiag`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetDiagonalCounts_test_1.F90)
 !
 ! See also: [[CSRGetDiagonalInfo]], [[CSRGetBandPart]],
 ! [[GetImportantDiagonals]]
@@ -426,6 +458,10 @@ END INTERFACE
 !   - 2026-12-19: Avoid an integer overflow for large matrices
 !   - 2026-12-20: Renamed from `bandpart`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetBandPart_test_1.F90)
+!
 ! See also: [[CSRGetDiagonalCounts]], [[CSRGetBandwidth]]
 
 INTERFACE
@@ -463,6 +499,10 @@ END INTERFACE
 !   - 2026-12-19: Avoid an integer overflow for large matrices
 !   - 2026-12-19: Compute `dcount` in double precision
 !   - 2026-12-20: Renamed from `n_imp_diag`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/GetImportantDiagonals_test_1.F90)
 !
 ! See also: [[CSRGetDiagonalCounts]], [[CSRGetDiagonalInfo]]
 
@@ -507,6 +547,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `nonz_lud`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSCGetTriangleCounts_test_1.F90)
+!
 ! See also: [[CSCGetRowColumnLengths]], [[CSRGetLower]], [[CSRGetUpper]]
 
 INTERFACE
@@ -547,6 +591,10 @@ END INTERFACE
 !   - 2026-12-19: Compute the results in double precision
 !   - 2026-12-20: Renamed from `avnz_col`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSCGetAverageColumnLength_test_1.F90)
+!
 ! See also: [[CSCGetRowColumnLengths]], [[CSCGetTriangleCounts]]
 
 INTERFACE
@@ -583,6 +631,10 @@ END INTERFACE
 !   - 2026-12-19: Declare the correct size of `iwk`
 !   - 2026-12-19: Report the number of block sizes if it is larger than 10
 !   - 2026-12-20: Renamed from `vbrinfo`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/VBRDisplayInfo_test_1.F90)
 !
 ! See also: [[CSRToVBR]], [[MergeBlockPartitions]]
 
