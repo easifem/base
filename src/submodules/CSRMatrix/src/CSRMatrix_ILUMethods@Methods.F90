@@ -21,6 +21,12 @@
 
 SUBMODULE(CSRMatrix_ILUMethods) Methods
 USE BaseMethod
+USE Sparsekit_FormatsMethods, ONLY: MSRToCSR
+USE Sparsekit_ILUMethods, ONLY: ILUD
+USE Sparsekit_ILUMethods, ONLY: ILUDP
+USE Sparsekit_ILUMethods, ONLY: ILUK
+USE Sparsekit_ILUMethods, ONLY: ILUT
+USE Sparsekit_ILUMethods, ONLY: ILUTP
 IMPLICIT NONE
 
 INTEGER(I4B), PARAMETER :: maxIWKIter = 30
@@ -136,7 +142,7 @@ END DO
 nnz = JLU(s(1) + 1)
 CALL Reallocate(WK, s(1), IWK, s(1) + 1)
 CALL Reallocate(A, nnz, JA, nnz, IA, s(1) + 1)
-CALL MSRCSR(s(1), ALU, JLU, A, JA, IA, WK, IWK)
+CALL MSRToCSR(s(1), ALU, JLU, A, JA, IA, WK, IWK)
 nnz = IA(s(1) + 1) - 1
 CALL Initiate(obj=Pmat, A=A(1:nnz), IA=IA, JA=JA(1:nnz))
 DEALLOCATE (ALU, A, JLU, JU, JA, IA, WK, IWK)
@@ -156,7 +162,7 @@ REAL(DFP), ALLOCATABLE :: W(:)
 
 s = SHAPE(obj)
 nnz = getNNZ(obj)
-! SPARSKIT ilutp declares w(n + 1)
+! ILUTP declares w(n + 1)
 ALLOCATE (JW(2 * s(1)), W(s(1) + 1))
 CALL Reallocate(JU, s(1), IPERM, 2 * s(1))
 ! MSR needs n + 1 slots plus the off-diagonal entries
@@ -238,7 +244,7 @@ END DO
 nnz = JLU(s(1) + 1)
 CALL Reallocate(WK, s(1), IWK, s(1) + 1)
 CALL Reallocate(A, nnz, JA, nnz, IA, s(1) + 1)
-CALL MSRCSR(s(1), ALU, JLU, A, JA, IA, WK, IWK)
+CALL MSRToCSR(s(1), ALU, JLU, A, JA, IA, WK, IWK)
 nnz = IA(s(1) + 1) - 1
 CALL Initiate(obj=Pmat, A=A(1:nnz), IA=IA, JA=JA(1:nnz))
 DEALLOCATE (ALU, A, JLU, JU, JA, IA, WK, IWK)
@@ -320,7 +326,7 @@ END DO
 nnz = JLU(s(1) + 1)
 CALL Reallocate(WK, s(1), IWK, s(1) + 1)
 CALL Reallocate(A, nnz, JA, nnz, IA, s(1) + 1)
-CALL MSRCSR(s(1), ALU, JLU, A, JA, IA, WK, IWK)
+CALL MSRToCSR(s(1), ALU, JLU, A, JA, IA, WK, IWK)
 nnz = IA(s(1) + 1) - 1
 CALL Initiate(obj=Pmat, A=A(1:nnz), IA=IA, JA=JA(1:nnz))
 DEALLOCATE (ALU, A, JLU, JU, JA, IA, WK, IWK)
@@ -406,7 +412,7 @@ END DO
 nnz = JLU(s(1) + 1)
 CALL Reallocate(WK, s(1), IWK, s(1) + 1)
 CALL Reallocate(A, nnz, JA, nnz, IA, s(1) + 1)
-CALL MSRCSR(s(1), ALU, JLU, A, JA, IA, WK, IWK)
+CALL MSRToCSR(s(1), ALU, JLU, A, JA, IA, WK, IWK)
 nnz = IA(s(1) + 1) - 1
 CALL Initiate(obj=Pmat, A=A(1:nnz), IA=IA, JA=JA(1:nnz))
 DEALLOCATE (ALU, A, JLU, JU, JA, IA, WK, IWK)
@@ -503,7 +509,7 @@ END DO
 nnz = JLU(s(1) + 1)
 CALL Reallocate(WK, s(1), IWK, s(1) + 1)
 CALL Reallocate(A, nnz, JA, nnz, IA, s(1) + 1)
-CALL MSRCSR(s(1), ALU, JLU, A, JA, IA, WK, IWK)
+CALL MSRToCSR(s(1), ALU, JLU, A, JA, IA, WK, IWK)
 nnz = IA(s(1) + 1) - 1
 CALL Initiate(obj=Pmat, A=A(1:nnz), IA=IA, JA=JA(1:nnz))
 DEALLOCATE (ALU, A, JLU, JU, JA, IA, WK, IWK)

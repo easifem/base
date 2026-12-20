@@ -34,6 +34,9 @@ USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrixSize => Size
 USE ReallocateUtility, ONLY: Reallocate
 USE ErrorHandling, ONLY: Errormsg
 USE GlobalData, ONLY: stderr
+USE Sparsekit_IterativeSolverMethods, ONLY: BiCGStab
+USE Sparsekit_IterativeSolverMethods, ONLY: CG
+USE Sparsekit_IterativeSolverMethods, ONLY: GMRES
 IMPLICIT NONE
 CONTAINS
 
@@ -578,7 +581,7 @@ n = CSRMatrixSize(obj, 1)
 IPAR(7) = 1
 
 DO
-  CALL BCGSTAB(n, rhs, sol, ipar, fpar, W)
+  CALL BiCGStab(n, rhs, sol, ipar, fpar, W)
   ! obj%RES(ipar(7)) = fpar(6)
 
   IF (ipar(1) .GT. 0) THEN

@@ -29,6 +29,9 @@ USE ErrorHandling, ONLY: Errormsg
 USE CSRMatrix_Method, ONLY: IsSquare, IsRectangle, &
                             CSRMatrix_Size => Size
 
+USE Sparsekit_MatvecMethods, ONLY: CSRRectTransposeMatVec
+USE Sparsekit_MatvecMethods, ONLY: CSRTransposeMatVec
+USE Sparsekit_MatvecMethods, ONLY: MSRMatVec
 IMPLICIT NONE
 CONTAINS
 
@@ -186,12 +189,12 @@ scale0 = Input(default=1.0_DFP, option=scale)
 tsize = SIZE(y)
 
 IF (add0) THEN
-  CALL AMUXMS(tsize, x, y0, A, JA)
+  CALL MSRMatVec(tsize, x, y0, A, JA)
   CALL AXPY(X=y0, Y=y, A=scale0)
   RETURN
 END IF
 
-CALL AMUXMS(tsize, x, y, A, JA)
+CALL MSRMatVec(tsize, x, y, A, JA)
 CALL SCAL(X=y, A=scale0)
 END PROCEDURE csrMat_AMatvec2
 
@@ -234,24 +237,25 @@ END IF
 #endif
 
 IF (add0 .AND. squareCase) THEN
-  CALL ATMUX(nrow, x, y0, obj%A, obj%csr%JA, obj%csr%IA)
+  CALL CSRTransposeMatVec(nrow, x, y0, obj%A, obj%csr%JA, obj%csr%IA)
   CALL AXPY(X=y0, Y=y, A=scale0)
   RETURN
 END IF
 
 IF (add0 .AND. rectCase) THEN
-  CALL ATMUXR(ncol, nrow, x, y0, obj%A, obj%csr%JA, obj%csr%IA)
+  CALL CSRRectTransposeMatVec(ncol, nrow, x, y0, obj%A, obj%csr%JA, &
+                              obj%csr%IA)
   CALL AXPY(X=y0, Y=y, A=scale0)
   RETURN
 END IF
 
 IF (squareCase) THEN
-  CALL ATMUX(nrow, x, y, obj%A, obj%csr%JA, obj%csr%IA)
+  CALL CSRTransposeMatVec(nrow, x, y, obj%A, obj%csr%JA, obj%csr%IA)
   CALL SCAL(X=y, A=scale0)
   RETURN
 END IF
 
-CALL ATMUXR(ncol, nrow, x, y, obj%A, obj%csr%JA, obj%csr%IA)
+CALL CSRRectTransposeMatVec(ncol, nrow, x, y, obj%A, obj%csr%JA, obj%csr%IA)
 CALL SCAL(X=y, A=scale0)
 END PROCEDURE csrMat_AtMatvec
 

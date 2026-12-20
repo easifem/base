@@ -33,6 +33,17 @@ USE ErrorHandling, ONLY: ErrorMSG
 USE CSRSparsity_Method, ONLY: CSRSparsityGetDiagonal => GetDiagonal
 USE CSRSparsity_Method, ONLY: CSRSparsityGetNNZ => GetNNZ
 USE DOF_Method, ONLY: DOFDeallocate => DEALLOCATE
+USE Sparsekit_FormatsMethods, ONLY: CSRToCSC
+USE Sparsekit_UnaryMethods, ONLY: CSRCleanUp
+USE Sparsekit_UnaryMethods, ONLY: CSRFilter
+USE Sparsekit_UnaryMethods, ONLY: CSRGetElement
+USE Sparsekit_UnaryMethods, ONLY: CSRGetLower
+USE Sparsekit_UnaryMethods, ONLY: CSRGetUpper
+USE Sparsekit_UnaryMethods, ONLY: CSRPermute
+USE Sparsekit_UnaryMethods, ONLY: CSRPermuteColumns
+USE Sparsekit_UnaryMethods, ONLY: CSRPermuteRows
+USE Sparsekit_UnaryMethods, ONLY: CSRSort
+USE Sparsekit_UnaryMethods, ONLY: CSRTransposeInPlace
 #ifdef DEBUG_VER
 USE Display_Method, ONLY: ToString
 #endif
@@ -112,7 +123,7 @@ MODULE PROCEDURE obj_ColumnSORT
 LOGICAL(LGT) :: isValues0
 
 isValues0 = Input(option=isValues, default=math%yes)
-CALL CSORT(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, &
+CALL CSRSort(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, &
            isValues0)
 obj%csr%isSorted = math%yes
 ! The entries moved, so the positions of the diagonal entries change
@@ -130,7 +141,7 @@ LOGICAL(LGT) :: isValues0
 isValues0 = Input(option=isValues, default=math%yes)
 
 CALL Reallocate(UT, obj%csr%nrow, iwk, obj%csr%nrow + 1)
-CALL CLNCSR(1, MERGE(1, 0, isValues0), obj%csr%nrow, obj%A, &
+CALL CSRCleanUp(1, MERGE(1, 0, isValues0), obj%csr%nrow, obj%A, &
             obj%csr%JA, obj%csr%IA, UT, iwk)
 !> Some entries are removed so fix nnz, the array sizes and sparsity
 CALL ShrinkToIA(obj)
@@ -157,7 +168,7 @@ value2 = 0
 IF (isValues0) value2 = 1
 
 CALL Reallocate(UT, obj%csr%nrow, iwk, obj%csr%nrow + 1)
-CALL CLNCSR(extraOption0, value2, obj%csr%nrow, &
+CALL CSRCleanUp(extraOption0, value2, obj%csr%nrow, &
             obj%A, obj%csr%JA, obj%csr%IA, UT, iwk)
 !> Some entries are removed so fix nnz, the array sizes and sparsity
 CALL ShrinkToIA(obj)
@@ -182,20 +193,9 @@ END PROCEDURE obj_Copy
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Get1
-INTERFACE
-  ! SPARSKIT routine; the value has the real kind of easifem
-  ! (easifem/base#1020)
-  FUNCTION GETELM(I, J, A, JA, IA, IADD, SORTED) RESULT(ans)
-    IMPORT :: DFP
-    INTEGER, INTENT(IN) :: I, J, IA(*), JA(*)
-    REAL(DFP), INTENT(IN) :: A(*)
-    INTEGER, INTENT(OUT) :: IADD
-    LOGICAL, INTENT(IN) :: SORTED
-    REAL(DFP) :: ans
-  END FUNCTION GETELM
-END INTERFACE
 INTEGER(I4B) :: iadd0
-Ans = GETELM(I, J, obj%A, obj%csr%JA, obj%csr%IA, iadd0, obj%csr%isSorted)
+Ans = CSRGetElement(i, j, obj%A, obj%csr%JA, obj%csr%IA, iadd0, &
+                    obj%csr%isSorted)
 END PROCEDURE obj_Get1
 
 !----------------------------------------------------------------------------
@@ -212,15 +212,15 @@ ALLOCATE (IA(objIn%csr%nrow + 1), JA(objIn%csr%nnz), &
 
 option0 = INPUT(option=option, default=math%one_i)
 
-CALL FILTER(objIn%csr%nrow, option0, &
+CALL CSRFilter(objIn%csr%nrow, option0, &
             droptol, objIn%A, objIn%csr%JA, objIn%csr%IA, A, JA, IA, &
             objIn%csr%nnz, ierr)
 
-! FILTER sets ierr = k > 0 if row k does not fit in A and JA. Their
+! CSRFilter sets ierr = k > 0 if row k does not fit in A and JA. Their
 ! length is the nnz of objIn, so this does not happen (easifem/base#1020)
 #ifdef DEBUG_VER
 IF (ierr .NE. 0) THEN
-  CALL ErrorMSG(msg="FILTER ran out of space in row "//ToString(ierr)// &
+  CALL ErrorMSG(msg="CSRFilter ran out of space in row "//ToString(ierr)// &
                 "; objOut is not changed", &
                 file=__FILE__, routine="obj_DropEntry()", &
                 line=__LINE__, unitno=stderr)
@@ -247,14 +247,16 @@ nrow = obj%csr%nrow
 ncol = obj%csr%ncol
 nnz = obj%csr%IA(nrow + 1) - 1
 
-! TRANSP writes ncol + 1 row pointers, so IA needs MAX(nrow, ncol) + 1
+! CSRTransposeInPlace writes ncol + 1 row pointers, so IA needs
+! MAX(nrow, ncol) + 1
 ALLOCATE (IA(MAX(nrow, ncol) + 1))
 IA(1:nrow + 1) = obj%csr%IA(1:nrow + 1)
 
-! TRANSP overwrites its second argument with the largest column index
+! CSRTransposeInPlace overwrites its second argument with the largest
+! column index
 jcol = ncol
 CALL Reallocate(iwk, MAX(nnz, 1))
-CALL TRANSP(nrow, jcol, obj%A, obj%csr%JA, IA, iwk, ierr)
+CALL CSRTransposeInPlace(nrow, jcol, obj%A, obj%csr%JA, IA, iwk, ierr)
 
 IF (ierr .NE. 0) THEN
   CALL ErrorMSG( &
@@ -312,7 +314,7 @@ INTEGER(I4B) :: nnz, nrow
 nrow = obj%csr%nrow
 nnz = obj%csr%nnz
 ALLOCATE (A(nnz), JA(nnz), IA(nrow + 1))
-CALL GETL(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, A, JA, IA)
+CALL CSRGetLower(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, A, JA, IA)
 nnz = IA(nrow + 1) - 1
 CALL CSRMatrixInitiate(obj=L, A=A(1:nnz), IA=IA, JA=JA(1:nnz))
 DEALLOCATE (A, IA, JA)
@@ -330,7 +332,7 @@ INTEGER(I4B) :: nnz, nrow
 nrow = obj%csr%nrow
 nnz = obj%csr%nnz
 ALLOCATE (A(nnz), JA(nnz), IA(nrow + 1))
-CALL GETU(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, A, JA, IA)
+CALL CSRGetUpper(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, A, JA, IA)
 nnz = IA(nrow + 1) - 1
 CALL CSRMatrixInitiate(obj=U, A=A(1:nnz), IA=IA, JA=JA(1:nnz))
 DEALLOCATE (A, IA, JA)
@@ -352,8 +354,8 @@ IF (isok) THEN
   IF (.NOT. isValues) job = 0
 END IF
 CALL CSRMatrixInitiate(ans, obj, math%yes)
-CALL RPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, ans%csr%JA, &
-           ans%csr%IA, PERM, job)
+CALL CSRPermuteRows(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
+                    ans%csr%JA, ans%csr%IA, PERM, job)
 ! Without values, ans%A still holds the unpermuted copy of obj%A
 IF (job .EQ. 0) ans%A = 0.0_DFP
 ! Rows keep their column order, but the diagonal entries move
@@ -375,11 +377,11 @@ IF (isok) THEN
   IF (.NOT. isValues) job = 0
 END IF
 CALL CSRMatrixInitiate(ans, obj, math%yes)
-CALL CPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, ans%csr%JA, &
-           ans%csr%IA, PERM, job)
+CALL CSRPermuteColumns(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
+                       ans%csr%JA, ans%csr%IA, PERM, job)
 ! Without values, ans%A still holds the unpermuted copy of obj%A
 IF (job .EQ. 0) ans%A = 0.0_DFP
-! CPERM leaves the rows unsorted; ColumnSORT also updates idiag
+! CSRPermuteColumns leaves the rows unsorted; ColumnSORT also updates idiag
 CALL ColumnSORT(obj=ans, isValues=job .EQ. 1)
 END PROCEDURE obj_PermuteColumn
 
@@ -404,11 +406,11 @@ IF (isok) THEN
   IF (PRESENT(isValues)) THEN
     IF (.NOT. isValues) job = 4
   END IF
-  CALL DPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
+  CALL CSRPermute(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
              ans%csr%JA, ans%csr%IA, rowPERM, colPERM, job)
   ! Without values, ans%A still holds the unpermuted copy of obj%A
   IF (job .EQ. 4) ans%A = 0.0_DFP
-  ! DPERM leaves the rows unsorted; ColumnSORT also updates idiag
+  ! CSRPermute leaves the rows unsorted; ColumnSORT also updates idiag
   CALL ColumnSORT(obj=ans, isValues=job .EQ. 3)
   RETURN
 END IF
@@ -420,7 +422,7 @@ IF (isok) THEN
     IF (PRESENT(isValues)) THEN
       IF (.NOT. isValues) job = 2
     END IF
-    CALL DPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
+    CALL CSRPermute(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
                ans%csr%JA, ans%csr%IA, rowPERM, rowPERM, job)
     IF (job .EQ. 2) ans%A = 0.0_DFP
     CALL ColumnSORT(obj=ans, isValues=job .EQ. 1)
@@ -437,7 +439,7 @@ IF (isok) THEN
     IF (PRESENT(isValues)) THEN
       IF (.NOT. isValues) job = 2
     END IF
-    CALL DPERM(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
+    CALL CSRPermute(nrow, obj%A, obj%csr%JA, obj%csr%IA, ans%A, &
                ans%csr%JA, ans%csr%IA, colPERM, colPERM, job)
     IF (job .EQ. 2) ans%A = 0.0_DFP
     CALL ColumnSORT(obj=ans, isValues=job .EQ. 1)
@@ -502,7 +504,7 @@ SUBROUTINE obj_GetSymU1(obj, symobj, A, symA)
   CALL Reallocate(IA_csc, ncol + 1, JA_csc, nnzU)
   CALL Reallocate(A_csc, nnzU)
 
-  CALL csrcsc(nrow, 1, 1, A_csr, JA_csr, IA_csr, A_csc, JA_csc, IA_csc)
+  CALL CSRToCSC(nrow, 1, 1, A_csr, JA_csr, IA_csr, A_csc, JA_csc, IA_csc)
 
   symobj%nnz = nnzU * 2 + nnzD
   symobj%ncol = ncol
@@ -607,7 +609,7 @@ SUBROUTINE obj_GetSymU2(obj, A)
   CALL Reallocate(IA_csc, ncol + 1, JA_csc, nnzU)
   CALL Reallocate(A_csc, nnzU)
 
-  CALL csrcsc(nrow, 1, 1, A_csr, JA_csr, IA_csr, A_csc, JA_csc, IA_csc)
+  CALL CSRToCSC(nrow, 1, 1, A_csr, JA_csr, IA_csr, A_csc, JA_csc, IA_csc)
 
   obj%nnz = nnz_parts(1) * 2 + nnz_parts(3)
   obj%isDiagStored = math%yes
@@ -706,7 +708,7 @@ SUBROUTINE obj_GetSymL1(obj, symobj, A, symA)
   CALL Reallocate(IA_csc, ncol + 1, JA_csc, nnzL)
   CALL Reallocate(A_csc, nnzL)
 
-  CALL csrcsc( &
+  CALL CSRToCSC( &
     & nrow, &
     & 1, &
     & 1, &
@@ -819,7 +821,7 @@ SUBROUTINE obj_GetSymL2(obj, A)
   CALL Reallocate(IA_csc, ncol + 1, JA_csc, nnzL)
   CALL Reallocate(A_csc, nnzL)
 
-  CALL csrcsc(nrow, 1, 1, A_csr, JA_csr, IA_csr, A_csc, JA_csc, IA_csc)
+  CALL CSRToCSC(nrow, 1, 1, A_csr, JA_csr, IA_csr, A_csc, JA_csc, IA_csc)
 
   ! nrow, ncol, the flags and the DOF data of obj do not change
   ! (easifem/base#1020)
@@ -931,7 +933,7 @@ END PROCEDURE obj_GetSym2
 !----------------------------------------------------------------------------
 
 ! Sets nnz from IA(nrow + 1) - 1 and shrinks JA and A to nnz.
-! Use it after a SPARSKIT routine that compacts IA, JA and A in place.
+! Use it after a Sparsekit routine that compacts IA, JA and A in place.
 SUBROUTINE ShrinkToIA(obj)
   TYPE(CSRMatrix_), INTENT(INOUT) :: obj
   !! matrix whose IA is up to date
