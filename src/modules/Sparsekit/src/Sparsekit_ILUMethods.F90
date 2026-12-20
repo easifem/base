@@ -67,6 +67,10 @@ PRIVATE :: QuickSplit
 ! Formula:
 !   $$ A \approx L U $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/ILUT_test_1.F90)
+!
 ! See also: [[ILUTP]], [[ILUD]], [[ILUK]], [[ILU0]], [[LUSolve]], [[ILUGMRES]]
 
 INTERFACE
@@ -148,6 +152,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ A Q \approx L U $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/ILUTP_test_1.F90)
 !
 ! See also: [[ILUT]], [[ILUDP]], [[LUSolve]], [[ILUGMRES]]
 
@@ -244,6 +252,10 @@ END INTERFACE
 ! Formula:
 !   $$ A \approx L U $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/ILUD_test_1.F90)
+!
 ! See also: [[ILUDP]], [[ILUT]], [[MILU0]], [[LUSolve]], [[ILUGMRES]]
 
 INTERFACE
@@ -323,6 +335,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ A Q \approx L U $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/ILUDP_test_1.F90)
 !
 ! See also: [[ILUD]], [[ILUTP]], [[LUSolve]], [[ILUGMRES]]
 
@@ -407,6 +423,10 @@ END INTERFACE
 ! Formula:
 !   $$ A \approx L U $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/ILUK_test_1.F90)
+!
 ! See also: [[ILU0]], [[ILUT]], [[LUSolve]], [[ILUGMRES]]
 
 INTERFACE
@@ -484,6 +504,10 @@ END INTERFACE
 ! Formula:
 !   $$ A \approx L U $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/ILU0_test_1.F90)
+!
 ! See also: [[MILU0]], [[ILUK]], [[ILUT]], [[LUSolve]], [[ILUGMRES]]
 
 INTERFACE
@@ -548,6 +572,10 @@ END INTERFACE
 ! Formula:
 !   $$ L U e = A e, \quad e = (1, \ldots, 1)^T $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/MILU0_test_1.F90)
+!
 ! See also: [[ILU0]], [[ILUK]], [[ILUT]], [[LUSolve]], [[ILUGMRES]]
 
 INTERFACE
@@ -610,6 +638,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ \| b - A x \|_2 \le \epsilon \| b - A x_0 \|_2 $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/ILUGMRES_test_1.F90)
 !
 ! See also: [[ILUT]], [[ILU0]], [[ILUK]], [[LUSolve]], [[CSRMatVec]],
 ! [[GMRES]]
@@ -681,6 +713,10 @@ END INTERFACE
 ! Formula:
 !   $$ x = U^{-1} L^{-1} y $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/LUSolve_test_1.F90)
+!
 ! See also: [[LUTransposeSolve]], [[ILUT]], [[ILUGMRES]]
 
 INTERFACE
@@ -722,6 +758,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ x = L^{-T} U^{-T} y $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/LUTransposeSolve_test_1.F90)
 !
 ! See also: [[LUSolve]], [[ILUT]]
 
