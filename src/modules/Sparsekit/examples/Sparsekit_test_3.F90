@@ -1321,7 +1321,7 @@ SUBROUTINE test_info_edge_cases()
   DO
     READ (unit, '(A)', iostat=k) line
     IF (k .NE. 0) EXIT
-    i = INDEX(line, 'different blocksizes')
+    i = INDEX(line, 'different block sizes')
     IF (i .EQ. 0) CYCLE
     READ (line(INDEX(line, '=') + 1:INDEX(line, '=') + 11), *) k
     total = 100*total + k
@@ -1750,7 +1750,7 @@ SUBROUTINE test_io_edge_cases()
       'numbers in CSRDisplay and PlotPic')
     IF (INDEX(line, '123456789') .GT. 0) q = q + 1
   END DO
-  CALL require(q .EQ. 7, 'column numbers of CSRDisplay')
+  CALL require(q .EQ. 4, 'column numbers of CSRDisplay')
   CLOSE (unit)
   ! Titles of PlotPostScript.
   OPEN (newunit=unit, status='SCRATCH')
@@ -1830,9 +1830,9 @@ SUBROUTINE test_report()
   v(1:2) = [3, 4]
   CALL CSCDisplayInfo(4, 42, v, rows, pointers, .TRUE., title, 'KEY     ', &
     'RZA', w, jw, iw)
-  CALL require(report_number('norm of symmetric') .EQ. 0, &
+  CALL require(report_number('norm of the symmetric') .EQ. 0, &
     'report symmetric part')
-  CALL require(ABS(report_number('norm of nonsymmetric') - SQRT(50.0)) &
+  CALL require(ABS(report_number('norm of the nonsymmetric') - SQRT(50.0)) &
     .LT. 0.01, &
     'report nonsymmetric part')
   ! Large offsets on both sides of the diagonal.
@@ -1879,21 +1879,18 @@ REAL(DFP) FUNCTION report_number(text)
   report_number = -HUGE(report_number)
   IF (.NOT. report_found(text, line)) RETURN
   line = line(INDEX(line, '=', BACK=.TRUE.) + 1:)
-  READ (line(:INDEX(line, '*') - 1), *) report_number
+  READ (line, *) report_number
 END FUNCTION report_number
 
-! The line after the title has the offsets between two stars.
+! Compare the offsets in the report with the expected ones.
 LOGICAL(LGT) FUNCTION report_offsets(expected)
   INTEGER(I4B), INTENT(IN) :: expected(:)
   CHARACTER(len=200) :: line
-  INTEGER(I4B) :: values(SIZE(expected)), count_read, stat, last
+  INTEGER(I4B) :: values(SIZE(expected)), stat
   report_offsets = .FALSE.
-  IF (.NOT. report_found('most important', line)) RETURN
-  READ (line(INDEX(line, 'The') + 3:), *) count_read
-  IF (count_read .NE. SIZE(expected)) RETURN
-  READ (42, '(A)') line
-  last = INDEX(line, '*', BACK=.TRUE.)
-  READ (line(INDEX(line, '*') + 1:last - 1), *, iostat=stat) values
+  IF (NINT(report_number('important diagonals')) .NE. SIZE(expected)) RETURN
+  IF (.NOT. report_found('Offsets', line)) RETURN
+  READ (line(INDEX(line, '=') + 1:), *, iostat=stat) values
   report_offsets = stat .EQ. 0 .AND. ALL(values .EQ. expected)
 END FUNCTION report_offsets
 

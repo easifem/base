@@ -10,6 +10,8 @@
 !   - 2026-12-20: Moved to a submodule of `Sparsekit_ILUMethods`
 
 SUBMODULE(Sparsekit_ILUMethods) Methods
+USE Display_Method, ONLY: Display
+USE Display_Method, ONLY: ToString
 USE Sparsekit_BlasMethods, ONLY: daxpy
 USE Sparsekit_BlasMethods, ONLY: ddot
 USE Sparsekit_MatvecMethods, ONLY: CSRMatVec
@@ -1455,7 +1457,11 @@ DO j = 1, n
 END DO
 repeat_from_20_4: DO
   ro = dnrm2(n, vv, 1)
-  IF (iout .GT. 0 .AND. its .EQ. 0) WRITE (iout, 199) its, ro
+  IF (iout .GT. 0 .AND. its .EQ. 0) THEN
+    CALL Display(val=ro, &
+                 msg="iteration "//ToString(its)//", residual norm = ", &
+                 unitNo=iout)
+  END IF
   IF (ro .EQ. 0.0_DFP) THEN
     CONTINUE
     ierr = -1
@@ -1522,7 +1528,11 @@ repeat_from_20_4: DO
     ! determine residual norm and test for convergence-
     hh(i, i) = c(i)*hh(i, i) + s(i)*hh(i1, i)
     ro = ABS(rs(i1))
-    IF (iout .GT. 0) WRITE (iout, 199) its, ro
+    IF (iout .GT. 0) THEN
+      CALL Display(val=ro, &
+                   msg="iteration "//ToString(its)//", residual norm = ", &
+                   unitNo=iout)
+    END IF
     IF (i .LT. im .AND. its .LT. maxits .AND. ro .GT. eps1) THEN
       CYCLE repeat_from_4_3
     END IF
@@ -1583,7 +1593,6 @@ repeat_from_20_4: DO
     IF (j .EQ. 1) t = t - 1.0_DFP
     CALL daxpy(n, t, vv(1, j), 1, vv, 1)
   END DO
-199 FORMAT('   its =', i4, ' res. norm =', d20.6)
   ! restart outer loop.
   CYCLE repeat_from_20_4
   EXIT repeat_from_20_4

@@ -10,6 +10,10 @@
 !   - 2026-12-20: Moved to a submodule of `Sparsekit_IOMethods`
 
 SUBMODULE(Sparsekit_IOMethods) Methods
+USE Display_Method, ONLY: Display
+USE Display_Method, ONLY: ToString
+USE GlobalData, ONLY: stderr
+USE GlobalData, ONLY: stdout
 IMPLICIT NONE
 
 CONTAINS
@@ -241,53 +245,21 @@ END PROCEDURE CSCWriteHarwellBoeing
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE CSRDisplay
-INTEGER(I4B) :: k
-INTEGER(I4B) :: maxr
 INTEGER(I4B) :: i
 INTEGER(I4B) :: k1
 INTEGER(I4B) :: k2
 
-! select mode horizontal or vertical
-maxr = 0
 DO i = i1, i2
-  maxr = max0(maxr, ia(i + 1) - ia(i))
+  k1 = ia(i)
+  k2 = ia(i + 1) - 1
+  CALL Display("row "//ToString(i), unitNo=iout)
+  IF (k2 .LT. k1) THEN
+    CALL Display("  no elements", unitNo=iout)
+    CYCLE
+  END IF
+  CALL Display("  columns = "//ToString(ja(k1:k2)), unitNo=iout)
+  IF (values) CALL Display("  values = "//ToString(a(k1:k2)), unitNo=iout)
 END DO
-IF (maxr .LE. 8) THEN
-  ! each row fits on one line
-  DO i = i1, i2
-    WRITE (iout, 100) i
-    k1 = ia(i)
-    k2 = ia(i + 1) - 1
-    WRITE (iout, 101) (ja(k), k=k1, k2)
-    IF (values) WRITE (iout, 102) (a(k), k=k1, k2)
-  END DO
-ELSE
-  ! print three elements on each line
-  DO i = i1, i2
-    IF (values) THEN
-      WRITE (iout, 200) i
-    ELSE
-      WRITE (iout, 203) i
-    END IF
-    k1 = ia(i)
-    k2 = ia(i + 1) - 1
-    IF (values) THEN
-      WRITE (iout, 201) (ja(k), a(k), k=k1, k2)
-    ELSE
-      WRITE (iout, 202) (ja(k), k=k1, k2)
-    END IF
-  END DO
-END IF
-100 FORMAT(' ', 34('-'), ' row', i10, 1x, 34('-'))
-101 FORMAT(' col:', 8(i10, ':'))
-102 FORMAT(' val:', 8(d9.2, ' :'))
-200 FORMAT(' ', 30('-'), ' row', i10, 1x, 30('-'), &
-  /3('  columns :    values  * '))
-201 FORMAT(3(i10, ' : ', d9.2, ' * '))
-202 FORMAT(6(i10, ' *'))
-203 FORMAT(' ', 30('-'), ' row', i10, 1x, 30('-'), &
-  /3('  column  :  column   *'))
-RETURN
 END PROCEDURE CSRDisplay
 
 !----------------------------------------------------------------------------
@@ -838,12 +810,17 @@ IF (io_status .EQ. 0 .AND. nnz .GT. 0) &
 IF (io_status .EQ. 0) RETURN
 ! write the matrix to the standard output instead
 ierr = 1
-WRITE (0, *) 'Error, Can''t write data to specified unit', iounit
-WRITE (0, *) 'Write the matrix into standard output instead!'
-WRITE (6, *) n
-WRITE (6, ptrfmt) (ia(i), i=1, n + 1)
-IF (nnz .GT. 0) WRITE (6, indfmt) (ja(i), i=1, nnz)
-IF (nnz .GT. 0) WRITE (6, valfmt) (a(i), i=1, nnz)
+CALL Display(val=iounit, msg="CSRWriteText: cannot write to unit ", &
+             unitNo=stderr)
+CALL Display(val=n, msg="n = ", unitNo=stdout)
+CALL Display(val=ia(1:n + 1), msg="ia", unitNo=stdout, orient="row", &
+             full=.TRUE.)
+IF (nnz .GT. 0) THEN
+  CALL Display(val=ja(1:nnz), msg="ja", unitNo=stdout, orient="row", &
+               full=.TRUE.)
+  CALL Display(val=a(1:nnz), msg="a", unitNo=stdout, orient="row", &
+               full=.TRUE.)
+END IF
 END PROCEDURE CSRWriteText
 
 !----------------------------------------------------------------------------

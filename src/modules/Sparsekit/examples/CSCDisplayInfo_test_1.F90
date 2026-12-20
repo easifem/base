@@ -32,18 +32,18 @@ OPEN (NEWUNIT=u, STATUS="SCRATCH")
 CALL CSCDisplayInfo(3, u, a, ja, ia, .TRUE., title, key, "RUA", ao, jao, iao)
 CALL OK(ALL(ja .EQ. [1, 2, 1, 2, 2, 3]), &
         "the row indices are now in order")
-CALL OK(IsValue("Dimension N", 3.0_DFP), "rows")
+CALL OK(IsValue("Number of rows", 3.0_DFP), "rows")
 CALL OK(IsValue("Number of nonzero elements", 6.0_DFP), "elements")
 CALL OK(IsValue("strict lower part", 1.0_DFP), "lower part")
 CALL OK(IsValue("strict upper part", 2.0_DFP), "upper part")
 CALL OK(IsValue("longest row", 3.0_DFP), "longest row")
 CALL OK(IsValue("Matching elements", 5.0_DFP), "matching elements")
-CALL OK(IsValue("Maximum element", 6.0_DFP), "largest element")
-CALL OK(IsValue("norm of A ", SQRT(91.0_DFP)), "Frobenius norm")
+CALL OK(IsValue("Largest magnitude", 6.0_DFP), "largest element")
+CALL OK(IsValue("norm of the matrix", SQRT(91.0_DFP)), "Frobenius norm")
 CALL OK(IsValue("dominant rows", 100.0_DFP), "dominant rows")
 CALL OK(IsValue("Lower bandwidth", 1.0_DFP), "lower bandwidth")
 CALL OK(IsValue("skyline storage", 6.0_DFP), "skyline storage")
-CALL OK(IsValue("nonvoid diagonals", 3.0_DFP), "diagonals")
+CALL OK(IsValue("Number of diagonals", 3.0_DFP), "diagonals")
 
 ! Test 2: only the pattern is given. The report has no norms.
 CLOSE (u)
@@ -51,14 +51,14 @@ OPEN (NEWUNIT=u, STATUS="SCRATCH")
 
 CALL CSCDisplayInfo(3, u, a, ja, ia, .FALSE., title, key, "PUA", ao, jao, iao)
 CALL OK(IsValue("Number of nonzero elements", 6.0_DFP), "pattern: elements")
-CALL OK(.NOT. IsValue("norm of A ", SQRT(91.0_DFP)), "pattern: no norm")
+CALL OK(.NOT. IsValue("norm of the matrix", SQRT(91.0_DFP)), "pattern: no norm")
 
 CLOSE (u)
 
 CONTAINS
 
 ! Find the line with this text, and compare the number after the equal sign.
-! The report has three digits for some numbers.
+! The report has few digits, so the comparison is not exact.
 LOGICAL(LGT) FUNCTION IsValue(text, val)
   CHARACTER(*), INTENT(IN) :: text
   REAL(DFP), INTENT(IN) :: val

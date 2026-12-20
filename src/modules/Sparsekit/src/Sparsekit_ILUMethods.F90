@@ -635,6 +635,7 @@ END INTERFACE
 !   - 2026-12-19: Return the last valid solution if the matrix is singular
 !   - 2026-12-19: Check `maxits` at each iteration
 !   - 2026-12-20: Renamed from `pgmres`
+!   - 2026-12-20: Write the output with `Display`
 !
 ! Formula:
 !   $$ \| b - A x \|_2 \le \epsilon \| b - A x_0 \|_2 $$
