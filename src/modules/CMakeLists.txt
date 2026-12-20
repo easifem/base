@@ -374,6 +374,9 @@ include(${CMAKE_CURRENT_LIST_DIR}/Rank2Tensor/CMakeLists.txt)
 # MaterialJacobian
 include(${CMAKE_CURRENT_LIST_DIR}/MaterialJacobian/CMakeLists.txt)
 
+# Sparsekit
+include(${CMAKE_CURRENT_LIST_DIR}/Sparsekit/CMakeLists.txt)
+
 # CSRSparsity
 include(${CMAKE_CURRENT_LIST_DIR}/CSRSparsity/CMakeLists.txt)
 
