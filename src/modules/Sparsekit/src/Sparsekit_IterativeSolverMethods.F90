@@ -186,6 +186,10 @@ END TYPE SolverState_
 !   - 2026-12-19: Compute the step correctly if `ipar(3)` is 999
 !   - 2026-12-20: Renamed from `cg`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CG_test_1.F90)
+!
 ! See also: [[CGNR]], [[BiCG]], [[GMRES]]
 
 INTERFACE
@@ -237,6 +241,10 @@ END INTERFACE
 ! Formula:
 !   $$ A^T A x = A^T b $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CGNR_test_1.F90)
+!
 ! See also: [[CG]], [[BiCG]], [[GMRES]]
 
 INTERFACE
@@ -285,6 +293,10 @@ END INTERFACE
 !   - 2026-12-19: Finish the update of `sol` after a breakdown
 !   - 2026-12-20: Renamed from `bcg`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/BiCG_test_1.F90)
+!
 ! See also: [[BiCGPivot]], [[BiCGStab]], [[CG]]
 
 INTERFACE
@@ -331,6 +343,10 @@ END INTERFACE
 !   - 2026-12-19: Return `ipar(1) = 0` if the solution is exact
 !   - 2026-12-19: Respect `ipar(6)` if `ipar(3)` is 999
 !   - 2026-12-20: Renamed from `bcgstab`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/BiCGStab_test_1.F90)
 !
 ! See also: [[BiCG]], [[TFQMR]], [[GMRES]]
 
@@ -381,6 +397,10 @@ END INTERFACE
 !   - 2026-12-19: Set the limit from the first change if `ipar(3)` is -1
 !   - 2026-12-19: Respect `ipar(6)` if `ipar(3)` is 999
 !   - 2026-12-20: Renamed from `tfqmr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/TFQMR_test_1.F90)
 !
 ! See also: [[BiCGStab]], [[DQGMRES]], [[GMRES]]
 
@@ -435,6 +455,10 @@ END INTERFACE
 !   - 2026-12-19: Return `ipar(1) = 0` if the solution is exact
 !   - 2026-12-20: Renamed from `fom`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/FOM_test_1.F90)
+!
 ! See also: [[GMRES]], [[FGMRES]], [[DQGMRES]]
 
 INTERFACE
@@ -487,6 +511,10 @@ END INTERFACE
 !   - 2026-12-19: Accept an exact initial guess
 !   - 2026-12-19: Return `ipar(1) = 0` if the solution is exact
 !   - 2026-12-20: Renamed from `gmres`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/GMRES_test_1.F90)
 !
 ! See also: [[FGMRES]], [[DQGMRES]], [[FOM]], [[ILUGMRES]]
 
@@ -545,6 +573,10 @@ END INTERFACE
 !   - 2026-12-19: Respect `ipar(6)` if `ipar(3)` is 999
 !   - 2026-12-20: Renamed from `dqgmres`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/DQGMRES_test_1.F90)
+!
 ! See also: [[GMRES]], [[FGMRES]], [[TFQMR]]
 
 INTERFACE
@@ -599,6 +631,10 @@ END INTERFACE
 !   - 2026-12-19: Return `ipar(1) = 0` if the solution is exact
 !   - 2026-12-20: Renamed from `fgmres`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/FGMRES_test_1.F90)
+!
 ! See also: [[GMRES]], [[DQGMRES]]
 
 INTERFACE
@@ -652,6 +688,10 @@ END INTERFACE
 !   - 2026-12-19: Respect `ipar(6)` if `ipar(3)` is 999
 !   - 2026-12-19: Return a valid `sol` after a breakdown
 !   - 2026-12-20: Renamed from `dbcg`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/BiCGPivot_test_1.F90)
 !
 ! See also: [[BiCG]], [[BiCGStab]]
 
