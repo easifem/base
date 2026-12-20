@@ -10,6 +10,8 @@
 !   - 2026-12-20: Moved to a submodule of `Sparsekit_StatisticsMethods`
 
 SUBMODULE(Sparsekit_StatisticsMethods) Methods
+USE Display_Method, ONLY: Display
+USE Display_Method, ONLY: ToString
 USE Sparsekit_FormatsMethods, ONLY: CSRToCSC
 USE Sparsekit_UnaryMethods, ONLY: MergeBlockPartitions
 IMPLICIT NONE
@@ -477,7 +479,6 @@ INTEGER(I4B) :: j
 INTEGER(I4B) :: neq
 INTEGER(I4B) :: num
 INTEGER(I4B) :: nsize
-CHARACTER(len=101) :: tmpst
 INTEGER(I4B) :: bsiz(10)
 INTEGER(I4B) :: freq(10)
 INTEGER(I4B) :: maxneq
@@ -485,20 +486,33 @@ INTEGER(I4B) :: maxneq
 n = kvstr(nr + 1) - 1
 nnz = ka(ia(nr + 1)) - ka(1)
 nnzb = ia(nr + 1) - ia(1)
-WRITE (iout, 96)
-WRITE (iout, 100) n, nnz, REAL(nnz)/REAL(n)
-WRITE (iout, 101) nr, nnzb, REAL(nnzb)/REAL(nr)
+CALL Display("## Information on a VBR matrix", unitNo=iout)
+CALL Display(val=n, msg="Number of rows = ", unitNo=iout)
+CALL Display(val=nnz, msg="Number of nonzero elements = ", unitNo=iout)
+CALL Display(val=REAL(nnz, DFP)/REAL(n, DFP), &
+             msg="Average number of elements in a row = ", unitNo=iout)
+CALL Display(val=nr, msg="Number of block rows = ", unitNo=iout)
+CALL Display(val=nnzb, msg="Number of nonzero blocks = ", unitNo=iout)
+CALL Display(val=REAL(nnzb, DFP)/REAL(nr, DFP), &
+             msg="Average number of blocks in a block row = ", unitNo=iout)
 ! use the block rows of a rectangular matrix, or else a partition that fits
 ! the rows and the columns
 IF (kvstr(nr + 1) .NE. kvstc(nc + 1)) THEN
-  WRITE (iout, 103)
+  CALL Display("The matrix is not square. The sizes are of the block rows", &
+               unitNo=iout)
   DO i = 1, nr + 1
     iwk(i) = kvstr(i)
   END DO
   nb = nr
 ELSE
   CALL MergeBlockPartitions(nr, kvstr, nc, kvstc, nb, iwk)
-  IF ((nr .NE. nc) .OR. (nc .NE. nb)) WRITE (iout, 104) nb
+  IF ((nr .NE. nc) .OR. (nc .NE. nb)) THEN
+    CALL Display("The partitions of rows and columns are different", &
+                 unitNo=iout)
+    CALL Display(val=nb, &
+                 msg="Number of block rows in the common partition = ", &
+                 unitNo=iout)
+  END IF
 END IF
 ! count the blocks of each size
 maxneq = 1
@@ -526,33 +540,10 @@ DO i = maxneq, 1, -1
 END DO
 num = MIN(nsize, 10)
 ! print the block sizes
-WRITE (iout, 109) nsize
-WRITE (tmpst, '(10i6)') (bsiz(j), j=1, num)
-WRITE (iout, 110) num, tmpst
-WRITE (tmpst, '(10i6)') (freq(j), j=1, num)
-WRITE (iout, 111) tmpst
-WRITE (iout, 96)
-96 FORMAT(6x, ' *', 65('-'), '*')
-100 FORMAT(6x, ' *  Number of rows                                   = ', &
-  i10, '  *'/6x, ' *  Number of nonzero elements                       = ', &
-  i10, '  *'/6x, ' *  Average number of nonzero elements/Row           = ', &
-  f10.4, '  *')
-101 FORMAT(6x, ' *  Number of block rows                             = ', &
-  i10, '  *'/6x, ' *  Number of nonzero blocks                         = ', &
-  i10, '  *'/6x, ' *  Average number of nonzero blocks/Block row       = ', &
-  f10.4, '  *')
-103 FORMAT(6x, ' *  Non-square matrix.                                 ', &
-  '            *'/6x, &
-  ' *  Performing analysis on block rows.                 ', '            *')
-104 FORMAT(6x, ' *  Non row-column conformal partitioning supplied.    ', &
-  '            *'/6x, &
-  ' *  Using conformal partitioning.  Number of bl rows = ', i10, '  *')
-109 FORMAT(6x, ' *  Number of different blocksizes                   = ', &
-  i10, '  *')
-110 FORMAT(6x, ' *  The ', i2, ' largest dimension nodes', &
-  ' have dimension    : ', 10x, '  *', /, 6x, ' *', a61, 3x, ' *')
-111 FORMAT(6x, ' *  The frequency of nodes these ', &
-  'dimensions are      : ', 10x, '  *', /, 6x, ' *', a61, 3x, ' *')
+CALL Display(val=nsize, msg="Number of different block sizes = ", unitNo=iout)
+CALL Display("Largest block sizes = "//ToString(bsiz(1:num)), unitNo=iout)
+CALL Display("Number of blocks of these sizes = "//ToString(freq(1:num)), &
+             unitNo=iout)
 RETURN
 END PROCEDURE VBRDisplayInfo
 

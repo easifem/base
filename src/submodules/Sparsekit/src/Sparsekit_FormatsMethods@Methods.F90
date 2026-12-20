@@ -10,6 +10,7 @@
 !   - 2026-12-20: Moved to a submodule of `Sparsekit_FormatsMethods`
 
 SUBMODULE(Sparsekit_FormatsMethods) Methods
+USE Display_Method, ONLY: Display
 USE Sparsekit_UnaryMethods, ONLY: CSRSort
 USE Sparsekit_UnaryMethods, ONLY: CSRGetBlockColumns
 USE Sparsekit_UnaryMethods, ONLY: CSRGetBlockRows
@@ -1897,7 +1898,8 @@ skip_to_400_1: BLOCK
         ! check there is enough space in kb and jb arrays
         IF (k0 + 1 .GT. nkmax) THEN
           ierr = 1
-          WRITE (*, *) 'CSRToVBR: no space in kb for block row ', i
+          CALL Display(val=i, &
+                       msg="CSRToVBR: no space in kb for block row ")
           RETURN
         END IF
         ! set entries for this block
@@ -1916,7 +1918,8 @@ skip_to_400_1: BLOCK
         ! check there is enough space in b array
         IF (b1 .GT. nzmax) THEN
           ierr = 2
-          WRITE (*, *) 'CSRToVBR: no space in b for block row ', i
+          CALL Display(val=i, &
+                       msg="CSRToVBR: no space in b for block row ")
           RETURN
         END IF
         b(b1) = a(a0)
@@ -1951,7 +1954,8 @@ DO i = 1, nr
       ! check there is enough space in kb and jb arrays
       IF (k0 + 1 .GT. nkmax) THEN
         ierr = 1
-        WRITE (*, *) 'CSRToVBR: no space in kb for block row ', i
+        CALL Display(val=i, &
+                     msg="CSRToVBR: no space in kb for block row ")
         RETURN
       END IF
       kb(k0 + 1) = kb(k0) + neqr*(kvstc(j + 1) - kvstc(j))
@@ -1977,7 +1981,8 @@ DO i = 1, nr
         ! check there is enough space in b array
         IF (b0 .GT. nzmax) THEN
           ierr = 2
-          WRITE (*, *) 'CSRToVBR: no space in b for blk row', i
+          CALL Display(val=i, &
+                       msg="CSRToVBR: no space in b for block row ")
           RETURN
         END IF
         IF (a0 .GE. ia(kvstr(i) + ii + 1)) THEN
@@ -2029,7 +2034,8 @@ DO i = 1, nr
     ! check there is enough space in ja and a arrays
     IF (a0 + numc - 1 .GT. nzmax) THEN
       ierr = -(kvstr(i) + ii)
-      WRITE (*, *) 'VBRToCSR: no space for row ', -ierr
+      CALL Display(val=-ierr, &
+                   msg="VBRToCSR: no space for row ")
       RETURN
     END IF
     b0 = kb(ib(i)) + ii

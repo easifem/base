@@ -191,14 +191,15 @@ END INTERFACE
 ! summary: Print some rows of a sparse matrix
 !
 ! Prints the rows `i1` to `i2` of a matrix in CSR format. For a matrix in CSC
-! format, it prints columns. The output is for people, and has two digits for
-! each element.
+! format, it prints columns. The output is for people. It has few digits for
+! each element, and the format comes from `Display`.
 !
 ! Changes:
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Print large row and column numbers
 !   - 2026-12-20: Renamed from `dump`
+!   - 2026-12-20: Write the output with `Display`
 !
 ! Examples
 !
@@ -532,6 +533,7 @@ END INTERFACE
 !   - 2026-12-20: Do not print a line to the standard output
 !   - 2026-12-20: Do not change `ifmt`
 !   - 2026-12-20: Renamed from `skit`
+!   - 2026-12-20: Write the output with `Display`
 !
 ! Examples
 !
@@ -712,6 +714,7 @@ END INTERFACE
 !   - 2026-12-20: Correct the norms of the parts of a skew-symmetric matrix
 !   - 2026-12-20: Use a wider line for large offsets
 !   - 2026-12-20: Renamed from `dinfo1`
+!   - 2026-12-20: Write the output with `Display`
 !
 ! Examples
 !
@@ -738,7 +741,7 @@ INTERFACE
     !! `.TRUE.` if `a` has the elements, and `.FALSE.` if only the pattern is
     !! known
     CHARACTER(len=72), INTENT(IN) :: title
-    !! title of the matrix. The report does not contain its first character.
+    !! title of the matrix
     CHARACTER(len=8), INTENT(IN) :: key
     !! key of the matrix
     CHARACTER(len=3), INTENT(IN) :: TYPE

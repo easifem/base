@@ -1942,6 +1942,7 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-19: Clear the whole work array for `job` 1 and 2
 !   - 2026-12-20: Renamed from `csrvbr`
+!   - 2026-12-20: Write the output with `Display`
 !
 ! Examples
 !
@@ -2022,6 +2023,7 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-19: Check the size of `ja` before writing to it
 !   - 2026-12-20: Renamed from `vbrcsr`
+!   - 2026-12-20: Write the output with `Display`
 !
 ! Examples
 !

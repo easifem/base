@@ -10,6 +10,8 @@
 !   - 2026-12-20: Moved to a submodule of `Sparsekit_IOMethods`
 
 SUBMODULE(Sparsekit_IOMethods) ReportMethods
+USE Display_Method, ONLY: Display
+USE Display_Method, ONLY: ToString
 USE Sparsekit_FormatsMethods, ONLY: CSRToCSC
 USE Sparsekit_StatisticsMethods, ONLY: CSRGetSymmetry
 USE Sparsekit_StatisticsMethods, ONLY: CSCGetAverageColumnLength
@@ -32,6 +34,8 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE CSCDisplayInfo
+! smallest percentage of the elements on an important diagonal
+INTEGER(I4B), PARAMETER :: ipar1 = 1
 REAL(DFP) :: av
 REAL(DFP) :: bndav
 REAL(DFP) :: ddomc
@@ -43,7 +47,6 @@ REAL(DFP) :: fnorm
 INTEGER(I4B) :: i
 INTEGER(I4B) :: iband
 INTEGER(I4B) :: imatch
-INTEGER(I4B) :: ipar1
 INTEGER(I4B) :: ipos
 INTEGER(I4B) :: j
 INTEGER(I4B) :: jb1
@@ -71,8 +74,6 @@ REAL(DFP) :: st
 REAL(DFP) :: std
 INTEGER(I4B) :: nzdiag
 REAL(DFP) :: amx
-CHARACTER(len=61) :: tmpst
-CHARACTER(len=120) :: wide
 LOGICAL(LGT) :: skew
 LOGICAL(LGT) :: sym
 REAL(DFP), ALLOCATABLE :: zeros(:)
@@ -80,19 +81,18 @@ REAL(DFP), ALLOCATABLE :: zeros_t(:)
 REAL(DFP) :: dcount(20)
 INTEGER(I4B) :: ioff(20)
 
-DATA ipar1/1/
-WRITE (iout, 99)
-WRITE (iout, 97) title(2:72), key, TYPE
-97 FORMAT(2x, ' * ', a71, ' *'/, 2x, ' *', 20x, 'Key = ', a8, ' , Type = ', &
-  a3, 25x, ' *')
-IF (.NOT. valued) WRITE (iout, 98)
-98 FORMAT(2x, ' * No values provided - Information on pattern only', 23x, &
-  ' *')
+CALL Display("## Information on a sparse matrix", unitNo=iout)
+CALL Display("Title = "//TRIM(ADJUSTL(title)), unitNo=iout)
+CALL Display("Key = "//TRIM(key), unitNo=iout)
+CALL Display("Type = "//TYPE, unitNo=iout)
+IF (.NOT. valued) CALL Display("Only the pattern is given", unitNo=iout)
 nnz = ia(n + 1) - ia(1)
 skew = TYPE(2:2) .EQ. 'Z' .OR. TYPE(2:2) .EQ. 'z'
 sym = TYPE(2:2) .EQ. 'S' .OR. TYPE(2:2) .EQ. 's' .OR. skew
-WRITE (iout, 99)
-WRITE (iout, 100) n, nnz
+
+CALL Display("## Number of elements", unitNo=iout)
+CALL Display(val=n, msg="Number of rows and columns = ", unitNo=iout)
+CALL Display(val=nnz, msg="Number of nonzero elements = ", unitNo=iout)
 job = 0
 IF (valued) job = 1
 ipos = 1
@@ -108,18 +108,31 @@ CALL CSCGetTriangleCounts(n, ja, ia, nlower, nupper, ndiag)
 CALL CSCGetAverageColumnLength(n, ia, av, st)
 ! write out info
 IF (sym) nupper = nlower
-WRITE (iout, 101) av, st
-IF (nupper .EQ. 0) WRITE (iout, 105)
-IF (nlower .EQ. 0) WRITE (iout, 106)
-WRITE (iout, 107) nlower
-WRITE (iout, 108) nupper
-WRITE (iout, 109) ndiag
+CALL Display(val=av, msg="Average number of elements in a column = ", &
+             unitNo=iout)
+CALL Display(val=st, msg="Standard deviation of this number = ", unitNo=iout)
+IF (nupper .EQ. 0) CALL Display("The matrix is lower triangular", unitNo=iout)
+IF (nlower .EQ. 0) CALL Display("The matrix is upper triangular", unitNo=iout)
+CALL Display(val=nlower, msg="Elements in the strict lower part = ", &
+             unitNo=iout)
+CALL Display(val=nupper, msg="Elements in the strict upper part = ", &
+             unitNo=iout)
+CALL Display(val=ndiag, msg="Elements on the main diagonal = ", unitNo=iout)
 CALL CSCGetRowColumnLengths(n, sym, ja, ia, iao, nzmaxc, nzminc, nzmaxr, &
   nzminr, nzcol, nzrow)
-WRITE (iout, 1020) nzmaxc, nzminc
-IF (.NOT. sym) WRITE (iout, 1021) nzmaxr, nzminr
-IF (nzcol .NE. 0) WRITE (iout, 116) nzcol
-IF (nzrow .NE. 0) WRITE (iout, 115) nzrow
+CALL Display(val=nzmaxc, msg="Elements in the longest column = ", unitNo=iout)
+CALL Display(val=nzminc, msg="Elements in the shortest column = ", &
+             unitNo=iout)
+IF (.NOT. sym) THEN
+  CALL Display(val=nzmaxr, msg="Elements in the longest row = ", unitNo=iout)
+  CALL Display(val=nzminr, msg="Elements in the shortest row = ", unitNo=iout)
+END IF
+IF (nzcol .NE. 0) THEN
+  CALL Display(val=nzcol, msg="Number of empty columns = ", unitNo=iout)
+END IF
+IF (nzrow .NE. 0) THEN
+  CALL Display(val=nzrow, msg="Number of empty rows = ", unitNo=iout)
+END IF
 CALL CSCGetDiagonalDominance(n, sym, valued, a, ja, ia, ao, jao, iao, ddomc, &
   ddomr)
 ! symmetry and near symmetry - Frobenius  norms
@@ -143,13 +156,29 @@ ELSE
   CALL CSRGetSymmetry(n, sym, zeros, ja, ia, zeros_t, jao, iao, imatch, av, &
     fas, fan)
 END IF
-WRITE (iout, 103) imatch, av, dist, std
-WRITE (iout, 96)
+
+CALL Display("## Symmetry and norms", unitNo=iout)
+CALL Display(val=imatch, msg="Matching elements in symmetry = ", unitNo=iout)
+CALL Display(val=av, msg="Relative number of matching elements = ", &
+             unitNo=iout)
+CALL Display(val=dist, msg="Average distance from the diagonal = ", &
+             unitNo=iout)
+CALL Display(val=std, msg="Standard deviation of the distance = ", &
+             unitNo=iout)
 IF (valued) THEN
-  WRITE (iout, 104) fnorm, fas, fan, amx, 100*ddomr, &
-    100*ddomc
-  WRITE (iout, 96)
+  CALL Display(val=fnorm, msg="Frobenius norm of the matrix = ", unitNo=iout)
+  CALL Display(val=fas, msg="Frobenius norm of the symmetric part = ", &
+               unitNo=iout)
+  CALL Display(val=fan, msg="Frobenius norm of the nonsymmetric part = ", &
+               unitNo=iout)
+  CALL Display(val=amx, msg="Largest magnitude of an element = ", unitNo=iout)
+  CALL Display(val=100*ddomr, &
+               msg="Percentage of diagonally dominant rows = ", unitNo=iout)
+  CALL Display(val=100*ddomc, &
+               msg="Percentage of diagonally dominant columns = ", &
+               unitNo=iout)
 END IF
+
 ! bandedness- main diagonals ----------------------- -
 n2 = n + n - 1
 DO i = 1, n2
@@ -165,101 +194,44 @@ DO i = 1, n
 END DO
 ! the matrix is in CSC format, so the lower and upper parts change places
 CALL CSRGetBandwidth(n, ja, ia, mu, ml, iband, bndav)
-! write bandwidth information .
-WRITE (iout, 117) ml, mu, iband, bndav
-WRITE (iout, 1175) nsky
+
+CALL Display("## Bandwidth and diagonals", unitNo=iout)
+CALL Display(val=ml, msg="Lower bandwidth = ", unitNo=iout)
+CALL Display(val=mu, msg="Upper bandwidth = ", unitNo=iout)
+CALL Display(val=iband, msg="Largest bandwidth = ", unitNo=iout)
+CALL Display(val=bndav, msg="Average bandwidth = ", unitNo=iout)
+CALL Display(val=nsky, msg="Elements in skyline storage = ", unitNo=iout)
 CALL CSRGetBandPart(n, ia, jao, 90, jb2)
 CALL CSRGetBandPart(n, ia, jao, 80, jb1)
-WRITE (iout, 112) 2*jb2 + 1, 2*jb1 + 1
+CALL Display(val=2*jb2 + 1, &
+             msg="Width of the band with 90 percent of the elements = ", &
+             unitNo=iout)
+CALL Display(val=2*jb1 + 1, &
+             msg="Width of the band with 80 percent of the elements = ", &
+             unitNo=iout)
 nzdiag = 0
 n2 = n + n - 1
 DO i = 1, n2
   IF (jao(i) .NE. 0) nzdiag = nzdiag + 1
 END DO
 CALL GetImportantDiagonals(n, nnz, jao, ipar1, ndiag, ioff, dcount)
-WRITE (iout, 118) nzdiag
-IF (ANY(ioff(1:ndiag) .LT. -9999 .OR. ioff(1:ndiag) .GT. 99999)) THEN
-  ! large offsets need more space
-  WRITE (wide, '(10i12)') ioff(1:ndiag)
-  WRITE (iout, 1105) ndiag, wide(1:MAX(61, 12*ndiag))
-ELSE
-  WRITE (tmpst, '(10i6)') (ioff(j), j=1, ndiag)
-  WRITE (iout, 110) ndiag, tmpst
+CALL Display(val=nzdiag, msg="Number of diagonals with elements = ", &
+             unitNo=iout)
+CALL Display(val=ndiag, msg="Number of important diagonals = ", unitNo=iout)
+IF (ndiag .GT. 0) THEN
+  CALL Display("Offsets of these diagonals = "//ToString(ioff(1:ndiag)), &
+               unitNo=iout)
+  CALL Display("Accumulated percentages = "//ToString(dcount(1:ndiag)), &
+               unitNo=iout)
 END IF
-WRITE (tmpst, '(10f6.1)') (dcount(j), j=1, ndiag)
-WRITE (iout, 111) tmpst
-WRITE (iout, 96)
+
 ! determine block size if matrix is a block matrix..
 CALL CSRGetBlockSize(n, ja, ia, nblk)
 IF (nblk .LE. 1) THEN
-  WRITE (iout, 113)
+  CALL Display("The matrix has no block structure", unitNo=iout)
 ELSE
-  WRITE (iout, 114) nblk
+  CALL Display(val=nblk, msg="Block size = ", unitNo=iout)
 END IF
-WRITE (iout, 96)
-! done. Next define all the formats
-99 FORMAT(2x, 38(' *'))
-96 FORMAT(6x, ' *', 65('-'), '*')
-100 FORMAT(6x, ' *  Dimension N                                      = ', &
-  i10, '  *'/6x, ' *  Number of nonzero elements                       = ', &
-  i10, '  *')
-101 FORMAT(6x, ' *  Average number of nonzero elements/Column        = ', &
-  f10.4, '  *'/6x, &
-  ' *  Standard deviation for above average             = ', f10.4, '  *')
-1020 FORMAT(6x, ' *  Weight of longest column                         = ', &
-  i10, '  *'/6x, ' *  Weight of shortest column                        = ', &
-  i10, '  *')
-1021 FORMAT(6x, ' *  Weight of longest row                            = ', &
-  i10, '  *'/6x, ' *  Weight of shortest row                           = ', &
-  i10, '  *')
-117 FORMAT(6x, ' *  Lower bandwidth  (max: i-j, a(i,j) .ne. 0)       = ', &
-  i10, '  *'/6x, ' *  Upper bandwidth  (max: j-i, a(i,j) .ne. 0)       = ', &
-  i10, '  *'/6x, ' *  Maximum Bandwidth                                = ', &
-  i10, '  *'/6x, ' *  Average Bandwidth                                = ', &
-  e10.3, '  *')
-1175 FORMAT(6x, ' *  Number of nonzeros in skyline storage            = ', &
-  i10, '  *')
-103 FORMAT(6x, ' *  Matching elements in symmetry                    = ', &
-  i10, '  *'/6x, ' *  Relative Symmetry Match (symmetry=1)             = ', &
-  f10.4, '  *'/6x, &
-  ' *  Average distance of a(i,j)  from diag.           = ', e10.3, &
-  '  *'/6x, ' *  Standard deviation for above average             = ', &
-  e10.3, '  *')
-104 FORMAT(6x, ' *  Frobenius norm of A                              = ', &
-  e10.3, '  *'/6x, &
-  ' *  Frobenius norm of symmetric part                 = ', e10.3, &
-  '  *'/6x, ' *  Frobenius norm of nonsymmetric part              = ', &
-  e10.3, '  *'/6x, &
-  ' *  Maximum element in A                             = ', e10.3, &
-  '  *'/6x, ' *  Percentage of weakly diagonally dominant rows    = ', &
-  e10.3, '  *'/6x, &
-  ' *  Percentage of weakly diagonally dominant columns = ', e10.3, '  *')
-105 FORMAT(6x, ' *  The matrix is lower triangular ...       ', 21x, ' *')
-106 FORMAT(6x, ' *  The matrix is upper triangular ...       ', 21x, ' *')
-107 FORMAT(6x, ' *  Nonzero elements in strict lower part            = ', &
-  i10, '  *')
-108 FORMAT(6x, ' *  Nonzero elements in strict upper part            = ', &
-  i10, '  *')
-109 FORMAT(6x, ' *  Nonzero elements in main diagonal                = ', &
-  i10, '  *')
-110 FORMAT(6x, ' *  The ', i2, ' most important', &
-  ' diagonals are (offsets)    : ', 10x, '  *', /, 6x, ' *', a61, 3x, ' *')
-1105 FORMAT(6x, ' *  The ', i2, ' most important', &
-  ' diagonals are (offsets)    : ', 10x, '  *', /, 6x, ' *', a, 3x, ' *')
-111 FORMAT(6x, ' *  The accumulated percentages they represent are ', &
-  '  : ', 10x, '  *', /, 6x, ' *', a61, 3x, ' *')
-112 FORMAT(6x, ' *  90% of matrix is in the band of width            = ', &
-  i10, '  *', /, 6x, &
-  ' *  80% of matrix is in the band of width            = ', i10, '  *')
-113 FORMAT(6x, ' *  The matrix does not have a block structure ', 19x, ' *')
-114 FORMAT(6x, ' *  Block structure found with block size            = ', &
-  i10, '  *')
-115 FORMAT(6x, ' *  There are zero rows. Number of such rows         = ', &
-  i10, '  *')
-116 FORMAT(6x, ' *  There are zero columns. Number of such columns   = ', &
-  i10, '  *')
-118 FORMAT(6x, ' *  The total number of nonvoid diagonals is         = ', &
-  i10, '  *')
 RETURN
 END PROCEDURE CSCDisplayInfo
 

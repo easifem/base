@@ -631,6 +631,7 @@ END INTERFACE
 !   - 2026-12-19: Declare the correct size of `iwk`
 !   - 2026-12-19: Report the number of block sizes if it is larger than 10
 !   - 2026-12-20: Renamed from `vbrinfo`
+!   - 2026-12-20: Write the output with `Display`
 !
 ! Examples
 !

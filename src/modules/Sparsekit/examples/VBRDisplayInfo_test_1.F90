@@ -24,13 +24,13 @@ CALL OK(GetValue("Number of rows") .EQ. 3, "rows")
 CALL OK(GetValue("Number of nonzero elements") .EQ. 9, "elements")
 CALL OK(GetValue("Number of block rows") .EQ. 2, "block rows")
 CALL OK(GetValue("Number of nonzero blocks") .EQ. 4, "blocks")
-CALL OK(GetValue("Number of different blocksizes") .EQ. 2, "block sizes")
+CALL OK(GetValue("Number of different block sizes") .EQ. 2, "block sizes")
 
 ! Test 2: a 3 x 2 matrix with the block rows 1 and 2 to 3
 REWIND (u)
 CALL VBRDisplayInfo(2, 2, [1, 2, 4], [1, 2, 3], [1, 3, 5], [1, 2, 3, 5, 7], &
   iwk, u)
-CALL OK(GetValue("Non-square matrix") .EQ. 0, "message for other matrices")
+CALL OK(GetValue("not square") .EQ. 0, "message for other matrices")
 CALL OK(GetValue("Number of nonzero elements") .EQ. 6, &
         "3 x 2 matrix: elements")
 

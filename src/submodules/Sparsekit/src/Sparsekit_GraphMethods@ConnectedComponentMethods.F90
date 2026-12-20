@@ -10,6 +10,8 @@
 !   - 2026-12-20: Moved to a submodule of `Sparsekit_GraphMethods`
 
 SUBMODULE(Sparsekit_GraphMethods) ConnectedComponentMethods
+USE Display_Method, ONLY: Display
+USE Display_Method, ONLY: ToString
 USE Sparsekit_BlasMethods, ONLY: dcopy
 USE Sparsekit_FormatsMethods, ONLY: CSRToCSC
 USE Sparsekit_UnaryMethods, ONLY: CSRPermute
@@ -68,7 +70,12 @@ ilccnx = ikpw + long1
 imark = ilccnx + long2
 iend = imark + n
 IF (iend .GT. nw) THEN
-  IF (impr) WRITE (iout, 320) nw, iend
+  IF (impr) THEN
+    CALL Display("CSRPermuteConnectedComponents: izs is too small", &
+                 unitNo=iout)
+    CALL Display(val=nw, msg="  size of izs = ", unitNo=iout)
+    CALL Display(val=iend, msg="  needed size = ", unitNo=iout)
+  END IF
   IF (ier .EQ. 0) ier = -1
   RETURN
 END IF
@@ -78,7 +85,11 @@ old_blocks = nsbloc(0:nbloc0)
 CALL GetBlockComponents(n, nbloc, nblcmx, nsbloc, izs(ilpw), izs(ikpw), ia, &
   ja, izs(imark), mxccex, izs(ilccnx), mxptbl, iout, ier)
 IF (ier .NE. 0) THEN
-  IF (impr) WRITE (iout, 310) chsubr, ier
+  IF (impr) THEN
+    CALL Display(val=ier, &
+                 msg="CSRPermuteConnectedComponents: error in " &
+                 //chsubr//", ier = ", unitNo=iout)
+  END IF
   nfree = iend - iiend
   CALL ZeroIntVector(izs(iiend), nfree)
   iend = iiend
@@ -95,7 +106,12 @@ IF (nbloc .GT. nbloc0) THEN
   iend = iamat
   IF (job .EQ. 1) iend = iamat + ireal*ntb
   IF (iend .GT. nw) THEN
-    IF (impr) WRITE (iout, 320) nw, iend
+    IF (impr) THEN
+      CALL Display("CSRPermuteConnectedComponents: izs is too small", &
+                   unitNo=iout)
+      CALL Display(val=nw, msg="  size of izs = ", unitNo=iout)
+      CALL Display(val=iend, msg="  needed size = ", unitNo=iout)
+    END IF
     IF (ier .EQ. 0) ier = -1
     ! the matrix did not change, so the blocks must not change
     nbloc = nbloc0
@@ -123,11 +139,6 @@ nfree = iend - iiend
 CALL ZeroIntVector(izs(iiend), nfree)
 iend = iiend
 RETURN
-310 FORMAT(' ***CSRPermuteConnectedComponents*** ERROR IN ', a, '. IER = ', &
-  i8)
-320 FORMAT(' ***CSRPermuteConnectedComponents*** THERE IS NOT', &
-  ' ENOUGH MEMORY IN THE WORK', ' VECTOR.'/13x, ' ALLOWED MEMORY = ', i10, &
-    '  - NEEDED', ' MEMORY = ', i10)
 RETURN
 END PROCEDURE CSRPermuteConnectedComponents
 
@@ -182,11 +193,18 @@ DO i = 1, n
   kpw(mark(i)) = idiag
 END DO
 IF (nccnex .GT. mxccnx) THEN
-  IF (impr) WRITE (iout, 320) nccnex, mxccnx
+  IF (impr) THEN
+    CALL Display("CSRGetConnectedComponents: too many components", &
+                 unitNo=iout)
+    CALL Display(val=nccnex, msg="  number of components = ", unitNo=iout)
+    CALL Display(val=mxccnx, msg="  largest number = ", unitNo=iout)
+  END IF
   ier = -1
   RETURN
 END IF
-IF (idiag .GT. 0 .AND. impr) WRITE (iout, 340)
+IF (idiag .GT. 0 .AND. impr) THEN
+  CALL Display("The last component has all isolated rows", unitNo=iout)
+END IF
 ! count the nodes of each component
 CALL ZeroIntVector(lccnex(1), nccnex)
 DO i = 1, n
@@ -208,11 +226,6 @@ END DO
 mxccnx = nccnex
 lccnex(0) = nccnex
 RETURN
-320 FORMAT(' ***CSRGetConnectedComponents*** THE ALLOWED NUMBER', &
-  ' OF CONNECTED COMPONENTS', ' IS NOT ENOUGH.'/13x, ' NECESSARY NUMBER = ', &
-  i0, 5x, ' ALLOWED NUMBER = ', i0)
-340 FORMAT(/' ***CSRGetConnectedComponents*** THE LAST CONNECTED', &
-  ' COMPONENT WILL', ' HAVE THE DIAGONAL VERTICES.')
 
 CONTAINS
 
@@ -334,14 +347,22 @@ DO ibloc = 1, nbloc
   CONTINUE
 END DO
 IF (ier .NE. 0) THEN
-  IF (impr) WRITE (iout, 318) chsubr, ier
+  IF (impr) THEN
+    CALL Display(val=ier, &
+                 msg="GetBlockComponents: error in "//chsubr//", ier = ", &
+                 unitNo=iout)
+  END IF
   RETURN
 END IF
 IF (newblc .EQ. nbloc) THEN
   RETURN
 END IF
 IF (newblc .GT. nblcmx) THEN
-  IF (impr) WRITE (iout, 330) newblc, nblcmx
+  IF (impr) THEN
+    CALL Display("GetBlockComponents: nsbloc is too small", unitNo=iout)
+    CALL Display(val=newblc, msg="  number of components = ", unitNo=iout)
+    CALL Display(val=nblcmx, msg="  largest number of blocks = ", unitNo=iout)
+  END IF
   IF (ier .EQ. 0) ier = -1
   RETURN
 END IF
@@ -352,28 +373,28 @@ nsfin = 0
 DO ibloc = 1, nbloc
   ilccnx = (mxccex + 1)*(ibloc - 1) + 1
   nccnex = lccnex(ilccnx)
-  IF (nccnex .GT. 1 .AND. impr) WRITE (iout, 420) ibloc, nccnex
+  IF (nccnex .GT. 1 .AND. impr) THEN
+    CALL Display(val=nccnex, &
+                 msg="Number of components in block " &
+                 //ToString(ibloc)//" = ", unitNo=iout)
+  END IF
   lcc0 = 0
   DO icc = 1, nccnex
     newblc = newblc + 1
     nsb = lccnex(ilccnx + icc)
     ! Be careful! In LCCNEX we have the cumulated number of vertices
     nsbloc(newblc) = nsfin + nsb
-    IF (nccnex .GT. 1 .AND. impr) WRITE (iout, 425) icc, nsb - lcc0
+    IF (nccnex .GT. 1 .AND. impr) THEN
+      CALL Display(val=nsb - lcc0, &
+                   msg="  nodes of component "//ToString(icc)//" = ", &
+                   unitNo=iout)
+    END IF
     lcc0 = nsb
   END DO
   nsfin = nsfin + nsb
 END DO
 nbloc = newblc
 RETURN
-318 FORMAT(' ***GetBlockComponents*** ERROR IN ', a, '. IER = ', i8)
-330 FORMAT(' ***GetBlockComponents*** THE MEMORY SPACE', &
-  ' ALLOWED FOR NSBLOC IS', ' NOT ENOUGH.'/13x, &
-  ' NUMBER (NECESSARY) OF CONNECTED', ' COMPONENTS = ', i0/13x, &
-    ' MAXIMAL NUMBER OF BLOCKS', 14x, '= ', i0)
-420 FORMAT(' *** The block ', i0, ' has ', i0, ' connected', &
-  ' components. The number of vertices by component is:')
-425 FORMAT(5x, 'Component No.', i0, ' - Number of vertices = ', i0)
 RETURN
 END PROCEDURE GetBlockComponents
 

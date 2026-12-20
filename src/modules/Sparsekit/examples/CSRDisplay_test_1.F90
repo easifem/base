@@ -25,25 +25,31 @@ OPEN (NEWUNIT=u, STATUS="SCRATCH")
 
 ! Test 1: print rows 2 and 3 with the values
 CALL CSRDisplay(2, 3, .TRUE., a, ja, ia, u)
-CALL OK(CountLines(" row ") .EQ. 2, "two rows")
+CALL OK(CountLines("row ") .EQ. 2, "two rows")
+CALL OK(CountLines("row 2") .EQ. 1, "number of the first row")
 REWIND (u)
+READ (u, *) ! skip the line with the row number
 READ (u, "(A)") line
-CALL OK(INDEX(line, " 2 ") .GT. 0, "number of the first row")
-READ (u, "(5X, 3(I10, 1X))") col
-CALL OK(ALL(col .EQ. [1, 2, 3]), &
-        "column indices of row 2")
-READ (u, "(5X, 3(D9.2, 2X))") x
+READ (line(INDEX(line, "=") + 1:), *) col
+CALL OK(ALL(col .EQ. [1, 2, 3]), "column indices of row 2")
+READ (u, "(A)") line
+READ (line(INDEX(line, "=") + 1:), *) x
 CALL OK(ALL(ABS(x - [2.0_DFP, 5.0_DFP, 3.0_DFP]) .LT. tol), &
         "values of row 2")
 
 ! Test 2: print only the pattern
 CLOSE (u)
 OPEN (NEWUNIT=u, STATUS="SCRATCH")
-
 CALL CSRDisplay(1, 3, .FALSE., a, ja, ia, u)
-CALL OK(CountLines("col:") .EQ. 3, "pattern: column indices")
-CALL OK(CountLines("val:") .EQ. 0, "pattern: no values")
+CALL OK(CountLines("columns") .EQ. 3, "pattern: column indices")
+CALL OK(CountLines("values") .EQ. 0, "pattern: no values")
 
+! Test 3: now row 1 is empty
+CLOSE (u)
+OPEN (NEWUNIT=u, STATUS="SCRATCH")
+ia = [1, 1, 6, 7]
+CALL CSRDisplay(1, 1, .TRUE., a, ja, ia, u)
+CALL OK(CountLines("no elements") .EQ. 1, "empty row")
 CLOSE (u)
 
 CONTAINS

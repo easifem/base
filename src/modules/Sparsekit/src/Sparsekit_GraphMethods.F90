@@ -1077,6 +1077,7 @@ END INTERFACE
 !   - 2026-12-20: Accept rows without a diagonal element
 !   - 2026-12-20: `nblcmx` can be the exact number of components
 !   - 2026-12-20: Renamed from `blccnx`
+!   - 2026-12-20: Write the output with `Display`
 !
 ! Examples
 !
@@ -1148,6 +1149,7 @@ END INTERFACE
 !   - 2026-12-20: Accept rows without a diagonal element
 !   - 2026-12-20: `mxccnx` can be the exact number of components
 !   - 2026-12-20: Renamed from `cconex`
+!   - 2026-12-20: Write the output with `Display`
 !
 ! Examples
 !
