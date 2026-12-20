@@ -51,6 +51,10 @@ PUBLIC :: MSCUpperSolve
 ! Formula:
 !   $$ y_i = \sum_{j} a_{ij} x_j, \quad i = 1, \dots, n $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRMatVec_test_1.F90)
+!
 ! See also: [[CSRTransposeMatVec]], [[MSRMatVec]]
 
 INTERFACE
@@ -89,6 +93,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ y_i = a_{ii} x_i + \sum_{j \ne i} a_{ij} x_j, \quad i = 1, \dots, n $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/MSRMatVec_test_1.F90)
 !
 ! See also: [[CSRMatVec]], [[CSRToMSR]]
 
@@ -135,6 +143,10 @@ END INTERFACE
 ! Formula:
 !   $$ y_j = \sum_{i=1}^{n} a_{ij} x_i, \quad j = 1, \dots, n $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRTransposeMatVec_test_1.F90)
+!
 ! See also: [[CSRRectTransposeMatVec]], [[CSRMatVec]]
 
 INTERFACE
@@ -176,6 +188,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ y_j = \sum_{i=1}^{n} a_{ij} x_i, \quad j = 1, \dots, m $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRRectTransposeMatVec_test_1.F90)
 !
 ! See also: [[CSRTransposeMatVec]], [[CSRMatVec]]
 
@@ -222,6 +238,10 @@ END INTERFACE
 ! Formula:
 !   $$ y_i = \sum_{k=1}^{ncol} a(i,k) \, x_{ja(i,k)}, \quad i = 1, \dots, n $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/ELLMatVec_test_1.F90)
+!
 ! See also: [[CSRMatVec]], [[CSRToELL]]
 
 INTERFACE
@@ -264,6 +284,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ y_i = \sum_{k=1}^{idiag} diag(i,k) \, x_{i + ioff(k)} $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/DIAMatVec_test_1.F90)
 !
 ! See also: [[CSRMatVec]], [[CSRToDIA]]
 
@@ -313,6 +337,10 @@ END INTERFACE
 ! Formula:
 !   $$ y_i = \sum_{j} a_{p(i) j} x_j, \quad p = iperm $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/JADMatVec_test_1.F90)
+!
 ! See also: [[CSRMatVec]], [[CSRToJAD]], [[PermuteRealVector]]
 
 INTERFACE
@@ -357,6 +385,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ b_I = \sum_{J} A_{IJ} x_J, \quad I = 1, \dots, nr $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/VBRMatVec_test_1.F90)
 !
 ! See also: [[CSRMatVec]], [[CSRToVBR]]
 
@@ -408,6 +440,10 @@ END INTERFACE
 ! Formula:
 !   $$ x_k = y_k - \sum_{j<k} l_{kj} x_j $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRUnitLowerSolve_test_1.F90)
+!
 ! See also: [[MSRLowerSolve]], [[CSCUnitLowerSolve]], [[CSRUnitUpperSolve]]
 
 INTERFACE
@@ -450,6 +486,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ x_k = \frac{1}{l_{kk}} \Bigl( y_k - \sum_{j<k} l_{kj} x_j \Bigr) $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/MSRLowerSolve_test_1.F90)
 !
 ! See also: [[CSRUnitLowerSolve]], [[MSCLowerSolve]],
 ! [[MSRLevelLowerSolve]], [[MSRUpperSolve]]
@@ -495,6 +535,10 @@ END INTERFACE
 ! Formula:
 !   $$ x_k = y_k - \sum_{j<k} l_{kj} x_j $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSCUnitLowerSolve_test_1.F90)
+!
 ! See also: [[CSRUnitLowerSolve]], [[MSCLowerSolve]], [[CSCUnitUpperSolve]]
 
 INTERFACE
@@ -537,6 +581,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ x_k = \frac{1}{l_{kk}} \Bigl( y_k - \sum_{j<k} l_{kj} x_j \Bigr) $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/MSCLowerSolve_test_1.F90)
 !
 ! See also: [[MSRLowerSolve]], [[CSCUnitLowerSolve]], [[MSCUpperSolve]]
 
@@ -585,6 +633,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ x_k = \frac{1}{l_{kk}} \Bigl( y_k - \sum_{j<k} l_{kj} x_j \Bigr) $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/MSRLevelLowerSolve_test_1.F90)
 !
 ! See also: [[MSRLowerSolve]], [[CSRGetLowerLevels]]
 
@@ -636,6 +688,10 @@ END INTERFACE
 ! Formula:
 !   $$ x_k = y_k - \sum_{j>k} u_{kj} x_j $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRUnitUpperSolve_test_1.F90)
+!
 ! See also: [[MSRUpperSolve]], [[CSCUnitUpperSolve]], [[CSRUnitLowerSolve]]
 
 INTERFACE
@@ -678,6 +734,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ x_k = \frac{1}{u_{kk}} \Bigl( y_k - \sum_{j>k} u_{kj} x_j \Bigr) $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/MSRUpperSolve_test_1.F90)
 !
 ! See also: [[CSRUnitUpperSolve]], [[MSCUpperSolve]], [[MSRLowerSolve]]
 
@@ -722,6 +782,10 @@ END INTERFACE
 ! Formula:
 !   $$ x_k = y_k - \sum_{j>k} u_{kj} x_j $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSCUnitUpperSolve_test_1.F90)
+!
 ! See also: [[CSRUnitUpperSolve]], [[MSCUpperSolve]], [[CSCUnitLowerSolve]]
 
 INTERFACE
@@ -764,6 +828,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ x_k = \frac{1}{u_{kk}} \Bigl( y_k - \sum_{j>k} u_{kj} x_j \Bigr) $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/MSCUpperSolve_test_1.F90)
 !
 ! See also: [[MSRUpperSolve]], [[CSCUnitUpperSolve]], [[MSCLowerSolve]]
 
