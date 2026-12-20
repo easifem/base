@@ -231,6 +231,11 @@ END INTERFACE CSRSparsity
 ! [[CSRSparsity_Method:obj_Initiate3]] does. The matrix is square, since
 ! `ncol` cannot be given here.
 !
+! @note
+! If the matrix is not square, use `Initiate(obj, IA, JA, ncol)` instead.
+! Debug builds stop if a column index is larger than the number of rows.
+! @endnote
+!
 ! Returns:
 !   ans : TYPE(CSRSparsity_) - initiated object
 !
@@ -300,6 +305,11 @@ END INTERFACE CSRSparsityPointer
 ! [[CSRSparsity_Method:obj_Initiate3]] does. The matrix is square. The
 ! caller owns the target, as described for
 ! [[CSRSparsity_Method:obj_Constructor_1]].
+!
+! @note
+! If the matrix is not square, use `Initiate(obj, IA, JA, ncol)` instead.
+! Debug builds stop if a column index is larger than the number of rows.
+! @endnote
 !
 ! Returns:
 !   ans : TYPE(CSRSparsity_), POINTER - new object
