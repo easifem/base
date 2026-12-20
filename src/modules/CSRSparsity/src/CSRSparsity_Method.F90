@@ -150,8 +150,10 @@ END INTERFACE ASSIGNMENT(=)
 !
 ! This routine constructs the object from existing CSR indices, which is
 ! helpful in reading data from files. The number of rows is
-! `SIZE(IA) - 1` and `obj%nnz` is `SIZE(JA)`. The indices are copied
-! without any check.
+! `SIZE(IA) - 1` and `obj%nnz` is `SIZE(JA)`.
+!
+! Each column index must be from 1 to `ncol`. Debug builds check this, and
+! stop with an error message. Release builds do not check the indices.
 !
 ! The object gets the default scalar `idof` and `jdof`, as described for
 ! [[CSRSparsity_Method:obj_Initiate1]]. It holds no other information
@@ -159,6 +161,9 @@ END INTERFACE ASSIGNMENT(=)
 !
 ! The object is not locked. `SetSparsity(obj)` locks it and keeps `IA`
 ! and `JA` unchanged.
+!
+! Changes:
+!   - 2026-12-20: Debug builds check the column indices
 !
 ! Examples
 !
@@ -173,7 +178,8 @@ INTERFACE Initiate
     INTEGER(I4B), INTENT(IN) :: IA(:), JA(:)
     !! CSR indices, SIZE(IA) = nrow + 1, SIZE(JA) = nnz
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: ncol
-    !! number of columns, default is number of rows
+    !! number of columns, default is number of rows.
+    !! Pass it if the matrix is not square.
   END SUBROUTINE obj_Initiate3
 END INTERFACE Initiate
 
