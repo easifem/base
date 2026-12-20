@@ -80,6 +80,10 @@ PRIVATE :: CSRCheckBlockSize
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `submat`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetSubmatrix_test_1.F90)
+!
 ! See also: [[CSRGetLower]], [[CSRGetUpper]], [[CSRGetRows]], [[CSRApplyMask]]
 
 INTERFACE
@@ -137,6 +141,10 @@ END INTERFACE
 !   - 2026-12-19: Set `ierr` to 0 on success
 !   - 2026-12-20: Renamed from `filter`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRFilter_test_1.F90)
+!
 ! See also: [[MSRFilter]], [[CSRCleanUp]]
 
 INTERFACE
@@ -193,6 +201,10 @@ END INTERFACE
 !   - 2026-12-19: Copy the diagonal, and set `ierr` to 0 on success
 !   - 2026-12-20: Renamed from `filterm`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/MSRFilter_test_1.F90)
+!
 ! See also: [[CSRFilter]], [[CSRToMSR]]
 
 INTERFACE
@@ -242,6 +254,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `csort`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRSort_test_1.F90)
+!
 ! See also: [[CSRIsSorted]], [[CSRCleanUp]]
 
 INTERFACE
@@ -277,6 +293,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-19: Fixed empty rows for `job` 2 and 3
 !   - 2026-12-20: Renamed from `clncsr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRCleanUp_test_1.F90)
 !
 ! See also: [[CSRSort]], [[CSRFilter]], [[SSRToCSR]]
 
@@ -323,6 +343,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `copmat`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRCopy_test_1.F90)
+!
 ! See also: [[MSRCopy]], [[CSRGetSubmatrix]]
 
 INTERFACE
@@ -363,6 +387,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `msrcop`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/MSRCopy_test_1.F90)
 !
 ! See also: [[CSRCopy]], [[CSRToMSR]]
 
@@ -413,6 +441,10 @@ END INTERFACE
 ! Returns:
 !   the value of `A(i, j)`, or 0 if the matrix does not store it
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetElement_test_1.F90)
+!
 ! See also: [[CSRGetDiagonal]], [[CSRIsSorted]]
 
 INTERFACE
@@ -453,6 +485,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ diag(i) = a_{i,i+ioff} $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetDiagonal_test_1.F90)
 !
 ! See also: [[CSRGetDiagonalPositions]], [[CSRToDIA]], [[CSRAddDiagonal]]
 
@@ -511,6 +547,10 @@ END INTERFACE
 ! Formula:
 !   $$ A \leftarrow A^T $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRTransposeInPlace_test_1.F90)
+!
 ! See also: [[CSRToCSC]], [[CSRRectToCSC]]
 
 INTERFACE
@@ -555,6 +595,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `getl`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetLower_test_1.F90)
+!
 ! See also: [[CSRGetUpper]], [[CSRToSSR]], [[CSRGetSubmatrix]]
 
 INTERFACE
@@ -594,6 +638,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `getu`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetUpper_test_1.F90)
+!
 ! See also: [[CSRGetLower]], [[CSRToSSR]], [[CSRGetSubmatrix]]
 
 INTERFACE
@@ -631,6 +679,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `levels`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetLowerLevels_test_1.F90)
 !
 ! See also: [[MSRLevelLowerSolve]], [[CSRUnitLowerSolve]]
 
@@ -671,6 +723,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `amask`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRApplyMask_test_1.F90)
 !
 ! See also: [[CSRGetSubmatrix]], [[CSRFilter]]
 
@@ -726,6 +782,10 @@ END INTERFACE
 ! Formula:
 !   $$ A_o = P A $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRPermuteRows_test_1.F90)
+!
 ! See also: [[CSRPermuteColumns]], [[CSRPermute]], [[CSRGetRows]],
 ! [[PermuteRealVector]]
 
@@ -775,6 +835,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ A_o = A P $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRPermuteColumns_test_1.F90)
 !
 ! See also: [[CSRPermuteRows]], [[CSRPermute]], [[CSRSort]]
 
@@ -827,6 +891,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ A_o = P A Q $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRPermute_test_1.F90)
 !
 ! See also: [[CSRPermuteRows]], [[CSRPermuteColumns]],
 ! [[CSRGetRowsPermuteColumns]], [[MSRPermute]]
@@ -881,6 +949,10 @@ END INTERFACE
 !   - 1997-09: Modified for PSPARSLIB
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `dperm1`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetRowsAt_test_1.F90)
 !
 ! See also: [[CSRGetRows]], [[CSRGetRowsPermuteColumns]]
 
@@ -952,6 +1024,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `dperm2`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetRowsPermuteColumns_test_1.F90)
+!
 ! See also: [[CSRPermute]], [[CSRGetRowsAt]], [[CSRGetRows]]
 
 INTERFACE
@@ -1011,6 +1087,10 @@ END INTERFACE
 ! Formula:
 !   $$ A_o = P A P^T $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/MSRPermute_test_1.F90)
+!
 ! See also: [[CSRPermute]]
 
 INTERFACE
@@ -1058,6 +1138,10 @@ END INTERFACE
 ! Formula:
 !   $$ x(perm(j)) \leftarrow x(j) $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/PermuteRealVector_test_1.F90)
+!
 ! See also: [[PermuteIntVector]], [[CSRPermuteRows]]
 
 INTERFACE
@@ -1089,6 +1173,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ ix(perm(j)) \leftarrow ix(j) $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/PermuteIntVector_test_1.F90)
 !
 ! See also: [[PermuteRealVector]], [[CSRPermuteRows]]
 
@@ -1123,6 +1211,10 @@ END INTERFACE
 !   - 2026-12-19: Fixed the first element of each row
 !   - 2026-12-20: Renamed from `retmx`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetRowMaxAbs_test_1.F90)
+!
 ! See also: [[CSRGetRowNorms]], [[CSRDivideRows]]
 
 INTERFACE
@@ -1155,6 +1247,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `diapos`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetDiagonalPositions_test_1.F90)
 !
 ! See also: [[CSRGetDiagonal]], [[CSRGetUpperStart]]
 
@@ -1189,6 +1285,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-19: `diag` is now `INTENT(INOUT)`
 !   - 2026-12-20: Renamed from `dscaldg`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRDivideRows_test_1.F90)
 !
 ! See also: [[CSRNormalizeRows]], [[CSRScaleRows]], [[CSRGetRowMaxAbs]],
 ! [[CSRGetRowNorms]]
@@ -1237,6 +1337,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `extbdg`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRSplitBlockDiagonal_test_1.F90)
 !
 ! See also: [[CSRGetLower]], [[CSRToDIA]]
 
@@ -1290,6 +1394,10 @@ END INTERFACE
 !   $$ m_l = \max_{a_{ij} \ne 0} (i - j) $$
 !   $$ m_u = \max_{a_{ij} \ne 0} (j - i) $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetLowerUpperBandwidth_test_1.F90)
+!
 ! See also: [[CSRGetBandwidth]], [[CSRToBND]]
 
 INTERFACE
@@ -1324,6 +1432,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `blkfnd`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetBlockSize_test_1.F90)
 !
 ! See also: [[CSRToBSR]], [[CSRGetBlockRows]]
 
@@ -1396,6 +1508,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `infdia`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetDiagonalInfo_test_1.F90)
+!
 ! See also: [[CSRToDIA]], [[CSRGetDiagonal]]
 
 INTERFACE
@@ -1429,6 +1545,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `amubdg`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRMatMulCount_test_1.F90)
 !
 ! See also: [[CSRMatMul]], [[CSRAddCount]]
 
@@ -1476,6 +1596,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `aplbdg`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRAddCount_test_1.F90)
+!
 ! See also: [[CSRAdd]], [[CSRMatMulCount]]
 
 INTERFACE
@@ -1517,6 +1641,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `rnrms`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetRowNorms_test_1.F90)
+!
 ! See also: [[CSRGetColumnNorms]], [[CSRNormalizeRows]], [[CSRGetRowMaxAbs]]
 
 INTERFACE
@@ -1553,6 +1681,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-19: Fixed matrices with more columns than rows
 !   - 2026-12-20: Renamed from `cnrms`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetColumnNorms_test_1.F90)
 !
 ! See also: [[CSRGetRowNorms]], [[CSRNormalizeColumns]]
 
@@ -1597,6 +1729,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ B = D A $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRNormalizeRows_test_1.F90)
 !
 ! See also: [[CSRNormalizeColumns]], [[CSRGetRowNorms]], [[CSRScaleRows]]
 
@@ -1660,6 +1796,10 @@ END INTERFACE
 ! Formula:
 !   $$ B = A D $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRNormalizeColumns_test_1.F90)
+!
 ! See also: [[CSRNormalizeRows]], [[CSRGetColumnNorms]], [[CSRScaleColumns]]
 
 INTERFACE
@@ -1717,6 +1857,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ C(i, j) = A(i, j) + B(i - ipos + 1, j - jpos + 1) $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRAddBlock_test_1.F90)
 !
 ! See also: [[CSRAddSorted]], [[CSRGetSubmatrix]]
 
@@ -1786,6 +1930,10 @@ END INTERFACE
 !   - 2026-12-19: Fixed empty rows
 !   - 2026-12-20: Renamed from `get1up`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetUpperStart_test_1.F90)
+!
 ! See also: [[CSRGetDiagonalPositions]], [[CSRGetUpper]]
 
 INTERFACE
@@ -1818,6 +1966,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `xtrows`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetRows_test_1.F90)
 !
 ! See also: [[CSRGetRowsAt]], [[CSRPermuteRows]], [[CSRGetSubmatrix]]
 
@@ -1863,6 +2015,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `csrkvstr`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetBlockRows_test_1.F90)
+!
 ! See also: [[CSRGetBlockColumns]], [[MergeBlockPartitions]], [[CSRToVBR]]
 
 INTERFACE
@@ -1900,6 +2056,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-19: Set `iwk(1)` to zero on return
 !   - 2026-12-20: Renamed from `csrkvstc`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetBlockColumns_test_1.F90)
 !
 ! See also: [[CSRGetBlockRows]], [[MergeBlockPartitions]], [[CSRToVBR]]
 
@@ -1944,6 +2104,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `kvstmerge`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/MergeBlockPartitions_test_1.F90)
 !
 ! See also: [[CSRGetBlockRows]], [[CSRGetBlockColumns]], [[CSRToVBR]]
 
