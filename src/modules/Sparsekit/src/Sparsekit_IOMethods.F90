@@ -60,6 +60,10 @@ PRIVATE :: GetTrimmedLength
 !   - 2026-12-20: Read guesses and solutions with the right format
 !   - 2026-12-20: Renamed from `readmt`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSCReadHarwellBoeing_test_1.F90)
+!
 ! See also: [[CSCWriteHarwellBoeing]], [[CSRToCSC]], [[CSRReadText]]
 
 INTERFACE
@@ -139,6 +143,10 @@ END INTERFACE
 !   - 2026-12-20: Do not change `ifmt`
 !   - 2026-12-20: Renamed from `prtmt`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSCWriteHarwellBoeing_test_1.F90)
+!
 ! See also: [[CSCReadHarwellBoeing]], [[CSRWriteText]]
 
 INTERFACE
@@ -192,6 +200,10 @@ END INTERFACE
 !   - 2026-12-20: Print large row and column numbers
 !   - 2026-12-20: Renamed from `dump`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRDisplay_test_1.F90)
+!
 ! See also: [[WriteSMMS]], [[CSCWriteHarwellBoeing]]
 
 INTERFACE
@@ -236,6 +248,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Accept an empty title, and any character in it
 !   - 2026-12-20: Renamed from `pspltm`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/PlotPostScript_test_1.F90)
 !
 ! See also: [[PlotPic]]
 
@@ -289,6 +305,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Accept a matrix with one row and one column
 !   - 2026-12-20: Renamed from `pltmt`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/PlotPic_test_1.F90)
 !
 ! See also: [[PlotPostScript]]
 
@@ -344,6 +364,10 @@ END INTERFACE
 !   - 2026-12-20: Use more space for the indices, and 17 digits
 !   - 2026-12-20: Renamed from `smms`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/WriteSMMS_test_1.F90)
+!
 ! See also: [[CSRReadSMMS]], [[CSRWriteText]], [[CSRDisplay]]
 
 INTERFACE
@@ -391,6 +415,10 @@ END INTERFACE
 !   - 2026-12-20: `nzmax` can be the exact number of elements
 !   - 2026-12-20: Report a row index that is too large
 !   - 2026-12-20: Renamed from `readsm`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRReadSMMS_test_1.F90)
 !
 ! See also: [[WriteSMMS]], [[CSRReadText]], [[COOToCSR]]
 
@@ -443,6 +471,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `readsk`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRReadText_test_1.F90)
 !
 ! See also: [[CSRWriteText]], [[CSRReadBinary]], [[CSCReadHarwellBoeing]]
 
@@ -501,6 +533,10 @@ END INTERFACE
 !   - 2026-12-20: Do not change `ifmt`
 !   - 2026-12-20: Renamed from `skit`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRWriteText_test_1.F90)
+!
 ! See also: [[CSRReadText]], [[CSRWriteBinary]], [[CSCWriteHarwellBoeing]]
 
 INTERFACE
@@ -540,6 +576,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `prtunf`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRWriteBinary_test_1.F90)
+!
 ! See also: [[CSRReadBinary]], [[CSRWriteText]]
 
 INTERFACE
@@ -578,6 +618,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `readunf`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRReadBinary_test_1.F90)
 !
 ! See also: [[CSRWriteBinary]], [[CSRReadText]]
 
@@ -668,6 +712,10 @@ END INTERFACE
 !   - 2026-12-20: Correct the norms of the parts of a skew-symmetric matrix
 !   - 2026-12-20: Use a wider line for large offsets
 !   - 2026-12-20: Renamed from `dinfo1`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSCDisplayInfo_test_1.F90)
 !
 ! See also: [[CSRGetBandwidth]], [[GetImportantDiagonals]],
 ! [[CSRGetSymmetry]], [[CSCGetRowColumnLengths]], [[CSRGetBlockSize]]
