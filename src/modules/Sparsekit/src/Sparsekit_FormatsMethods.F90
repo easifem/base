@@ -70,6 +70,10 @@ PRIVATE :: CountingSortDescending
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `csrdns`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToDense_test_1.F90)
+!
 ! See also: [[DenseToCSR]]
 
 INTERFACE
@@ -111,6 +115,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `dnscsr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/DenseToCSR_test_1.F90)
 !
 ! See also: [[CSRToDense]], [[CSRFilter]]
 
@@ -157,6 +165,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `coocsr`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/COOToCSR_test_1.F90)
+!
 ! See also: [[COOToCSRInPlace]], [[CSRToCOO]], [[CSRSort]]
 
 INTERFACE
@@ -197,6 +209,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-19: Fixed matrices without nonzeros
 !   - 2026-12-20: Renamed from `coicsr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/COOToCSRInPlace_test_1.F90)
 !
 ! See also: [[COOToCSR]], [[CSRToCOO]], [[CSRSort]]
 
@@ -245,6 +261,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `csrcoo`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToCOO_test_1.F90)
 !
 ! See also: [[COOToCSR]], [[COOToCSRInPlace]]
 
@@ -296,6 +316,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `csrssr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToSSR_test_1.F90)
 !
 ! See also: [[SSRToCSR]], [[SSRToCSRBasic]], [[CSRGetLower]]
 
@@ -352,6 +376,10 @@ END INTERFACE
 !
 ! Formula:
 !   $$ A_o = A + A^T - \mathrm{diag}(A) $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/SSRToCSR_test_1.F90)
 !
 ! See also: [[SSRToCSRBasic]], [[CSRToSSR]]
 
@@ -424,6 +452,10 @@ END INTERFACE
 ! Formula:
 !   $$ A_o = A + A^T - \mathrm{diag}(A) $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/SSRToCSRBasic_test_1.F90)
+!
 ! See also: [[SSRToCSR]], [[CSRToSSR]]
 
 INTERFACE
@@ -477,6 +509,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `csrell`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToELL_test_1.F90)
+!
 ! See also: [[ELLToCSR]], [[COOToELL]], [[COOToELLChecked]], [[ELLMatVec]]
 
 INTERFACE
@@ -521,6 +557,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `ellcsr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/ELLToCSR_test_1.F90)
 !
 ! See also: [[CSRToELL]]
 
@@ -577,6 +617,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `csrmsr`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToMSR_test_1.F90)
+!
 ! See also: [[MSRToCSR]], [[MSRMatVec]]
 
 INTERFACE
@@ -623,6 +667,10 @@ END INTERFACE
 !   - 1994-05-29: R. Bramley (Indiana) changed it to work in place
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `msrcsr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/MSRToCSR_test_1.F90)
 !
 ! See also: [[CSRToMSR]]
 
@@ -676,6 +724,10 @@ END INTERFACE
 ! Formula:
 !   $$ A_o = A^T $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToCSC_test_1.F90)
+!
 ! See also: [[CSRRectToCSC]], [[CSRTransposeInPlace]]
 
 INTERFACE
@@ -727,6 +779,10 @@ END INTERFACE
 ! Formula:
 !   $$ A_o = A^T $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRRectToCSC_test_1.F90)
+!
 ! See also: [[CSRToCSC]], [[CSRTransposeInPlace]]
 
 INTERFACE
@@ -775,6 +831,10 @@ END INTERFACE
 !   - 2026-12-19: Fixed rows with one element
 !   - 2026-12-20: Renamed from `csrlnk`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToLNK_test_1.F90)
+!
 ! See also: [[LNKToCSR]]
 
 INTERFACE
@@ -808,6 +868,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `lnkcsr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/LNKToCSR_test_1.F90)
 !
 ! See also: [[CSRToLNK]]
 
@@ -855,6 +919,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `csrdia`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToDIA_test_1.F90)
 !
 ! See also: [[DIAToCSR]], [[CSRGetDiagonalInfo]], [[DIAMatVec]]
 
@@ -911,6 +979,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `diacsr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/DIAToCSR_test_1.F90)
 !
 ! See also: [[CSRToDIA]]
 
@@ -982,6 +1054,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `bsrcsr`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/BSRToCSR_test_1.F90)
+!
 ! See also: [[CSRToBSR]]
 
 INTERFACE
@@ -1036,6 +1112,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `csrbsr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToBSR_test_1.F90)
 !
 ! See also: [[BSRToCSR]], [[CSRGetBlockSize]]
 
@@ -1125,6 +1205,10 @@ END INTERFACE
 ! Formula:
 !   $$ abd(i - j + lowd - ml, j) = a_{ij} $$
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToBND_test_1.F90)
+!
 ! See also: [[BNDToCSR]], [[CSRGetLowerUpperBandwidth]]
 
 INTERFACE
@@ -1179,6 +1263,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `bndcsr`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/BNDToCSR_test_1.F90)
+!
 ! See also: [[CSRToBND]]
 
 INTERFACE
@@ -1231,6 +1319,10 @@ END INTERFACE
 !   - 1991-02-18: Revised by Y. Saad
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `csrssk`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToSSK_test_1.F90)
 !
 ! See also: [[SSKToSSR]], [[CSRToSSR]]
 
@@ -1285,6 +1377,10 @@ END INTERFACE
 !   - 2026-12-19: Fixed the size check, and the in-place conversion
 !     for `imod = 2`
 !   - 2026-12-20: Renamed from `sskssr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/SSKToSSR_test_1.F90)
 !
 ! See also: [[CSRToSSK]], [[SSRToCSR]], [[CSRFilter]]
 
@@ -1349,6 +1445,10 @@ END INTERFACE
 !   - 2026-12-19: Fixed matrices with a row longer than `nrow`
 !   - 2026-12-20: Renamed from `csrjad`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToJAD_test_1.F90)
+!
 ! See also: [[JADToCSR]], [[JADMatVec]], [[PermuteRealVector]]
 
 INTERFACE
@@ -1392,6 +1492,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `jadcsr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/JADToCSR_test_1.F90)
 !
 ! See also: [[CSRToJAD]]
 
@@ -1483,6 +1587,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `cooell`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/COOToELL_test_1.F90)
+!
 ! See also: [[COOToELLChecked]], [[CSRToELL]], [[ELLToCSR]]
 
 INTERFACE
@@ -1561,6 +1669,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `xcooell`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/COOToELLChecked_test_1.F90)
+!
 ! See also: [[COOToELL]], [[CSRToELL]], [[ELLToCSR]]
 
 INTERFACE
@@ -1615,6 +1727,10 @@ END INTERFACE
 !   - 2026-12-19: Set missing diagonal elements to zero
 !   - 2026-12-20: Renamed from `csruss`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToUSS_test_1.F90)
+!
 ! See also: [[USSToCSR]], [[CSRToSSS]]
 
 INTERFACE
@@ -1661,6 +1777,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `usscsr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/USSToCSR_test_1.F90)
 !
 ! See also: [[CSRToUSS]], [[SSSToCSR]]
 
@@ -1716,6 +1836,10 @@ END INTERFACE
 !   - 2026-12-19: Set missing diagonal elements to zero
 !   - 2026-12-20: Renamed from `csrsss`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToSSS_test_1.F90)
+!
 ! See also: [[SSSToCSR]], [[CSRToUSS]], [[CSRSort]]
 
 INTERFACE
@@ -1760,6 +1884,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-19: Store the column index of the diagonal elements
 !   - 2026-12-20: Renamed from `ssscsr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/SSSToCSR_test_1.F90)
 !
 ! See also: [[CSRToSSS]], [[USSToCSR]]
 
@@ -1814,6 +1942,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-19: Clear the whole work array for `job` 1 and 2
 !   - 2026-12-20: Renamed from `csrvbr`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRToVBR_test_1.F90)
 !
 ! See also: [[VBRToCSR]], [[VBRMatVec]], [[CSRGetBlockRows]],
 ! [[CSRGetBlockColumns]], [[MergeBlockPartitions]]
@@ -1891,6 +2023,10 @@ END INTERFACE
 !   - 2026-12-19: Check the size of `ja` before writing to it
 !   - 2026-12-20: Renamed from `vbrcsr`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/VBRToCSR_test_1.F90)
+!
 ! See also: [[CSRToVBR]], [[VBRMatVec]]
 
 INTERFACE
@@ -1939,6 +2075,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `csorted`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRIsSorted_test_1.F90)
 !
 ! See also: [[CSRSort]]
 
