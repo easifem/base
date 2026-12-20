@@ -767,6 +767,7 @@ END FUNCTION obj_ToString4
 ! Returns the entries of `x` as one text.
 ! Uses the format for reals of `SetToStringSettings`.
 ! The separator of `SetToStringSettings` goes between the entries.
+! An empty `x` gives an empty text.
 !
 ! Returns:
 !   st : CHARACTER(*) - the text
@@ -792,6 +793,7 @@ END FUNCTION obj_ToString1
 !
 ! Returns the entries of `x` as one text, written with the format `fmt`.
 ! The separator of `SetToStringSettings` goes between the entries.
+! An empty `x` gives an empty text.
 !
 ! It trims blanks and zeros as `SetToStringSettings` says.
 ! An illegal `fmt` gives the text `Illegal format`.
@@ -799,6 +801,7 @@ END FUNCTION obj_ToString1
 ! Changes:
 !   - 2026-12-16: fixed formats with width 0 and a scale factor, such as
 !     `1PF0.3`
+!   - 2026-12-20: fixed the crash for an empty `x`
 !
 ! Returns:
 !   st : CHARACTER(*) - the text
@@ -823,6 +826,11 @@ FUNCTION obj_ToString2(x, fmt) RESULT(st)
 
   IF (w .LT. 0) THEN
     st = errormsg
+    RETURN
+  END IF
+
+  IF (SIZE(x) .EQ. 0) THEN
+    st = ''
     RETURN
   END IF
 
@@ -874,6 +882,11 @@ PURE FUNCTION obj_GetStringLength(x, fmt) RESULT(wtot)
 
   IF (w .LT. 0) THEN
     wtot = LEN(errormsg)
+    RETURN
+  END IF
+
+  IF (SIZE(x) .EQ. 0) THEN
+    wtot = 0
     RETURN
   END IF
 
@@ -1408,6 +1421,7 @@ END FUNCTION obj_ToString8
 ! Returns the entries of `x` as one text.
 ! Uses the format for reals of `SetToStringSettings`.
 ! The separator of `SetToStringSettings` goes between the entries.
+! An empty `x` gives an empty text.
 !
 ! Returns:
 !   st : CHARACTER(*) - the text
@@ -1434,6 +1448,7 @@ END FUNCTION obj_ToString5
 ! Returns the entries of `x` as one text, written with the format `fmt`.
 ! An entry looks like `1.5 + 2.0i` or `1.5 - 2.0i`.
 ! The separator of `SetToStringSettings` goes between the entries.
+! An empty `x` gives an empty text.
 !
 ! It trims blanks and zeros as `SetToStringSettings` says.
 ! An illegal `fmt` gives the text `Illegal format`.
@@ -1441,6 +1456,7 @@ END FUNCTION obj_ToString5
 ! Changes:
 !   - 2026-12-16: fixed formats with width 0 and a scale factor, such as
 !     `1PF0.3`
+!   - 2026-12-20: fixed the crash for an empty `x`
 !
 ! Returns:
 !   st : CHARACTER(*) - the text
@@ -1476,6 +1492,11 @@ FUNCTION obj_ToString6(x, fmt) RESULT(st)
 
   IF (w .LT. 0) THEN
     st = errormsg
+    RETURN
+  END IF
+
+  IF (SIZE(x) .EQ. 0) THEN
+    st = ''
     RETURN
   END IF
 
@@ -1572,6 +1593,11 @@ PURE FUNCTION obj_GetComplexStringLength(x, fmt) RESULT(wtot)
 
   IF (w .LT. 0) THEN
     wtot = LEN(errormsg)
+    RETURN
+  END IF
+
+  IF (SIZE(x) .EQ. 0) THEN
+    wtot = 0
     RETURN
   END IF
 
