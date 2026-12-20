@@ -84,6 +84,8 @@ END INTERFACE DisplayValue
 !
 ! - [test 2](|base|Display/examples/ToString_test_2.F90)
 !   scalars, vectors and formats
+! - [test 7](|base|Display/examples/ToString_test_7.F90)
+!   empty vectors
 !
 ! See also: [[obj_ToString2]], [[obj_ToString4]]
 
@@ -478,6 +480,7 @@ END FUNCTION obj_ToString4
 !
 ! Returns the entries of `x` as one text. Each entry is `T` or `F`.
 ! The separator of `SetToStringSettings` goes between the entries.
+! An empty `x` gives an empty text.
 !
 ! Returns:
 !   st : CHARACTER(*) - the text
@@ -503,9 +506,13 @@ END FUNCTION obj_ToString1
 !
 ! Returns the entries of `x` as one text, written with the format `fmt`.
 ! The separator of `SetToStringSettings` goes between the entries.
+! An empty `x` gives an empty text.
 !
 ! It trims blanks as `SetToStringSettings` says.
 ! An illegal `fmt`, or one with width 0, gives the text `Illegal format`.
+!
+! Changes:
+!   - 2026-12-20: fixed the crash for an empty `x`
 !
 ! Returns:
 !   st : CHARACTER(*) - the text
@@ -529,6 +536,11 @@ FUNCTION obj_ToString2(x, fmt) RESULT(st)
 
   IF (w .LE. 0) THEN
     st = errormsg
+    RETURN
+  END IF
+
+  IF (SIZE(x) .EQ. 0) THEN
+    st = ''
     RETURN
   END IF
 
@@ -569,6 +581,11 @@ PURE FUNCTION obj_GetStringLength(x, fmt) RESULT(wtot)
 
   IF (w .LE. 0) THEN
     wtot = LEN(errormsg)
+    RETURN
+  END IF
+
+  IF (SIZE(x) .EQ. 0) THEN
+    wtot = 0
     RETURN
   END IF
 
