@@ -24,6 +24,7 @@ PUBLIC :: CSRCopy
 PUBLIC :: MSRCopy
 PUBLIC :: CSRGetElement
 PUBLIC :: CSRGetDiagonal
+PUBLIC :: CSRGetDiagonal2
 PUBLIC :: CSRTransposeInPlace
 PUBLIC :: CSRGetLower
 PUBLIC :: CSRGetUpper
@@ -490,7 +491,8 @@ END INTERFACE
 !
 ! - [test 1](|base|Sparsekit/examples/CSRGetDiagonal_test_1.F90)
 !
-! See also: [[CSRGetDiagonalPositions]], [[CSRToDIA]], [[CSRAddDiagonal]]
+! See also: [[CSRGetDiagonal2]], [[CSRGetDiagonalPositions]], [[CSRToDIA]],
+! [[CSRAddDiagonal]]
 
 INTERFACE
   MODULE SUBROUTINE CSRGetDiagonal(nrow, ncol, job, a, ja, ia, nlen, diag, &
@@ -521,6 +523,57 @@ INTERFACE
     !! offset of the diagonal.
     !! It is 0 for the main diagonal, and negative below it.
   END SUBROUTINE CSRGetDiagonal
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                CSRGetDiagonal2@UnaryMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-20
+! summary: Extract a diagonal from a read-only CSR matrix
+!
+! Copies the diagonal `A(i, i + ioff)` to `diag`. It gives the same result as
+! `CSRGetDiagonal` with `job = 0`.
+!
+! The routine never changes the matrix. Use it when `a`, `ja` or `ia` is
+! `INTENT(IN)` in the calling procedure.
+!
+! Formula:
+!   $$ diag(i) = a_{i,i+ioff} $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetDiagonal2_test_1.F90)
+!
+! See also: [[CSRGetDiagonal]], [[CSRGetDiagonalPositions]]
+
+INTERFACE
+  MODULE SUBROUTINE CSRGetDiagonal2(nrow, ncol, a, ja, ia, nlen, diag, &
+    idiag, ioff)
+    INTEGER(I4B), INTENT(IN) :: nrow
+    !! number of rows of `A`
+    INTEGER(I4B), INTENT(IN) :: ncol
+    !! number of columns of `A`
+    REAL(DFP), INTENT(IN) :: a(*)
+    !! nonzero elements of `A`, stored by rows
+    INTEGER(I4B), INTENT(IN) :: ja(*)
+    !! column index of each element in `a`
+    INTEGER(I4B), INTENT(IN) :: ia(*)
+    !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
+    INTEGER(I4B), INTENT(OUT) :: nlen
+    !! number of elements found
+    REAL(DFP), INTENT(INOUT) :: diag(*)
+    !! the diagonal, SIZE(diag) = nrow.
+    !! Missing elements are zero.
+    INTEGER(I4B), INTENT(INOUT) :: idiag(*)
+    !! position in `a` of each element of `diag`.
+    !! It is 0 for a missing element.
+    !! SIZE(idiag) = nrow
+    INTEGER(I4B), INTENT(IN) :: ioff
+    !! offset of the diagonal.
+    !! It is 0 for the main diagonal, and negative below it.
+  END SUBROUTINE CSRGetDiagonal2
 END INTERFACE
 
 !----------------------------------------------------------------------------

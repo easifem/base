@@ -38,6 +38,7 @@
 
 SUBMODULE(CSRSparsity_Method) GetMethods
 USE BaseMethod
+USE Sparsekit_UnaryMethods, ONLY: CSRGetDiagonal2
 IMPLICIT NONE
 CONTAINS
 
@@ -252,17 +253,9 @@ END PROCEDURE obj_GetNNZ2
 MODULE PROCEDURE obj_GetDiagonal1
 INTEGER(I4B) :: len0
 CALL Reallocate(diag, obj%nrow, idiag, obj%nrow)
-CALL GetDIA( &
-  & obj%nrow,&
-  & obj%ncol,&
-  & 0,&
-  & A,&
-  & obj%JA,&
-  & obj%IA,&
-  & len0,&
-  & diag,&
-  & idiag,&
-  & INPUT(option=offSet, default=0))
+CALL CSRGetDiagonal2(nrow=obj%nrow, ncol=obj%ncol, a=A, ja=obj%JA, &
+                     ia=obj%IA, nlen=len0, diag=diag, idiag=idiag, &
+                     ioff=INPUT(option=offSet, default=0))
 END PROCEDURE obj_GetDiagonal1
 
 !----------------------------------------------------------------------------
@@ -278,17 +271,9 @@ offSet0 = INPUT(option=offSet, default=0)
 ! obj%idiag holds the main diagonal only
 IF (offSet0 .NE. 0) THEN
   CALL Reallocate(diag, obj%nrow, idiag0, obj%nrow)
-  CALL GetDIA( &
-    & obj%nrow,&
-    & obj%ncol,&
-    & 0,&
-    & A,&
-    & obj%JA,&
-    & obj%IA,&
-    & ii,&
-    & diag,&
-    & idiag0,&
-    & offSet0)
+  CALL CSRGetDiagonal2(nrow=obj%nrow, ncol=obj%ncol, a=A, ja=obj%JA, &
+                       ia=obj%IA, nlen=ii, diag=diag, idiag=idiag0, &
+                       ioff=offSet0)
   DEALLOCATE (idiag0)
 
 ELSE IF (obj%isDiagStored) THEN
@@ -305,17 +290,9 @@ ELSE IF (obj%isDiagStored) THEN
 ELSE
   ! obj%idiag is not allocated if obj was not made by Initiate
   CALL Reallocate(diag, obj%nrow, obj%idiag, obj%nrow)
-  CALL GetDIA( &
-    & obj%nrow,&
-    & obj%ncol,&
-    & 0,&
-    & A,&
-    & obj%JA,&
-    & obj%IA,&
-    & ii,&
-    & diag,&
-    & obj%idiag,&
-    & offSet0)
+  CALL CSRGetDiagonal2(nrow=obj%nrow, ncol=obj%ncol, a=A, ja=obj%JA, &
+                       ia=obj%IA, nlen=ii, diag=diag, idiag=obj%idiag, &
+                       ioff=offSet0)
   obj%isDiagStored = .TRUE.
 END IF
 

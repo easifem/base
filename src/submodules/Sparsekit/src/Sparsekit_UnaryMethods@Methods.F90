@@ -474,6 +474,33 @@ RETURN
 END PROCEDURE CSRGetDiagonal
 
 !----------------------------------------------------------------------------
+!                                                             CSRGetDiagonal2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE CSRGetDiagonal2
+INTEGER(I4B) :: i
+INTEGER(I4B) :: k
+
+nlen = 0
+DO i = 1, nrow
+  idiag(i) = 0
+  diag(i) = 0.0_DFP
+END DO
+
+! only these rows can have an element on the diagonal
+DO i = MAX(0, -ioff) + 1, MIN(nrow, ncol - ioff)
+  columnLoop: DO k = ia(i), ia(i + 1) - 1
+    IF (ja(k) - i .EQ. ioff) THEN
+      diag(i) = a(k)
+      idiag(i) = k
+      nlen = nlen + 1
+      EXIT columnLoop
+    END IF
+  END DO columnLoop
+END DO
+END PROCEDURE CSRGetDiagonal2
+
+!----------------------------------------------------------------------------
 !                                                         CSRTransposeInPlace
 !----------------------------------------------------------------------------
 
