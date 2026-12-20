@@ -85,6 +85,10 @@ PRIVATE :: CutLevels
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `multic`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/GetMulticolorOrdering_test_1.F90)
+!
 ! See also: [[GetIndependentSet]], [[GetIndependentSetMinDegree]],
 ! [[GetRandomPermutation]]
 
@@ -141,6 +145,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `indset0`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/GetIndependentSet_test_1.F90)
+!
 ! See also: [[GetIndependentSetByDegree]], [[GetIndependentSetMinDegree]],
 ! [[GetIndependentSetVertexCover]], [[GetIndependentSetRandom]]
 
@@ -192,6 +200,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `indset1`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/GetIndependentSetByDegree_test_1.F90)
 !
 ! See also: [[GetIndependentSet]], [[GetIndependentSetMinDegree]],
 ! [[GetIndependentSetVertexCover]], [[GetIndependentSetRandom]]
@@ -247,6 +259,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `indset2`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/GetIndependentSetMinDegree_test_1.F90)
 !
 ! See also: [[GetIndependentSet]], [[GetIndependentSetByDegree]],
 ! [[GetIndependentSetVertexCover]], [[GetIndependentSetRandom]]
@@ -306,6 +322,10 @@ END INTERFACE
 !   - 2026-12-20: Accept a matrix without connections
 !   - 2026-12-20: Renamed from `indset3`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/GetIndependentSetVertexCover_test_1.F90)
+!
 ! See also: [[GetIndependentSet]], [[GetIndependentSetByDegree]],
 ! [[GetIndependentSetMinDegree]], [[GetIndependentSetRandom]]
 
@@ -362,6 +382,10 @@ END INTERFACE
 !   - 2026-12-20: Do not write the random order to unit 8
 !   - 2026-12-20: Renamed from `indsetr`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/GetIndependentSetRandom_test_1.F90)
+!
 ! See also: [[GetIndependentSet]], [[GetIndependentSetByDegree]],
 ! [[GetIndependentSetMinDegree]], [[GetRandomPermutation]]
 
@@ -405,6 +429,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `rndperm`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/GetRandomPermutation_test_1.F90)
 !
 ! See also: [[GetIndependentSetRandom]], [[GetMulticolorOrdering]]
 
@@ -510,6 +538,10 @@ END INTERFACE
 !   - 2026-12-20: `nfirst` does not change
 !   - 2026-12-20: Renamed from `dblstr`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/PartitionByLevelSets_test_1.F90)
+!
 ! See also: [[PartitionByDissection]], [[PartitionByCentersTwoWay]],
 ! [[CutLevelSets]], [[GetLevelSets]]
 
@@ -569,6 +601,10 @@ END INTERFACE
 !   - 2026-12-20: Accept `ndom = 1`
 !   - 2026-12-20: Renamed from `rdis`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/PartitionByDissection_test_1.F90)
+!
 ! See also: [[PartitionByLevelSets]], [[PartitionByCenters]],
 ! [[GetPeripheralNode]]
 
@@ -620,6 +656,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: `nfirst` does not change
 !   - 2026-12-20: Renamed from `dse2way`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/PartitionByCentersTwoWay_test_1.F90)
 !
 ! See also: [[PartitionByCenters]], [[PartitionByLevelSets]]
 
@@ -679,6 +719,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Accept `ndom = 1`, and `ndom` larger than `n`
 !   - 2026-12-20: Renamed from `dse`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/PartitionByCenters_test_1.F90)
 !
 ! See also: [[PartitionByCentersTwoWay]], [[PartitionByDissection]]
 
@@ -742,6 +786,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `bfs`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/GetLevelSets_test_1.F90)
+!
 ! See also: [[GetPeripheralNode]], [[CutLevelSets]], [[ReversePermutation]],
 ! [[PartitionByLevelSets]]
 
@@ -792,6 +840,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `stripes`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CutLevelSets_test_1.F90)
+!
 ! See also: [[GetLevelSets]], [[GetPeripheralNode]], [[PartitionByLevelSets]]
 
 INTERFACE
@@ -841,6 +893,10 @@ END INTERFACE
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `perphn`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/GetPeripheralNode_test_1.F90)
+!
 ! See also: [[GetLevelSets]], [[CutLevelSets]], [[PartitionByDissection]]
 
 INTERFACE
@@ -885,6 +941,10 @@ END INTERFACE
 !
 !   - 2026-12-13: Ported to modern Fortran
 !   - 2026-12-20: Renamed from `rversp`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/ReversePermutation_test_1.F90)
 !
 ! See also: [[GetLevelSets]], [[CSRPermute]]
 
@@ -1018,6 +1078,10 @@ END INTERFACE
 !   - 2026-12-20: `nblcmx` can be the exact number of components
 !   - 2026-12-20: Renamed from `blccnx`
 !
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRPermuteConnectedComponents_test_1.F90)
+!
 ! See also: [[CSRGetConnectedComponents]], [[CSRGetBlockSize]], [[CSRPermute]]
 
 INTERFACE
@@ -1084,6 +1148,10 @@ END INTERFACE
 !   - 2026-12-20: Accept rows without a diagonal element
 !   - 2026-12-20: `mxccnx` can be the exact number of components
 !   - 2026-12-20: Renamed from `cconex`
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/CSRGetConnectedComponents_test_1.F90)
 !
 ! See also: [[CSRPermuteConnectedComponents]], [[CSRGetBlockSize]]
 
