@@ -24,13 +24,14 @@ USE DOF_Method, ONLY: DEALLOCATE
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: FMT_NODES
+USE IntVector_Method, ONLY: Initiate
 USE ISO_FORTRAN_ENV, ONLY: INT64
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
 INTEGER(I4B), PARAMETER :: ne = 40
 !! number of elements in each direction
-!! ne = 40: 68921 nodes, 206763 rows, nnz = 15,912,121
+!! ne = 40: 68921 nodes, 206763 rows, nnz = 15,944,049
 INTEGER(I4B), PARAMETER :: tdof = 3
 !! number of components per node
 INTEGER(I4B), PARAMETER :: tnodes = (ne + 1)**3
@@ -103,7 +104,8 @@ SUBROUTINE NodeToNodes(n2n)
             END DO
           END DO
         END DO
-        n2n(node)%val = buf(1:cnt)
+        ! Initiate also sets tsize, the number of active entries
+        CALL Initiate(obj=n2n(node), val=buf(1:cnt))
       END DO
     END DO
   END DO
