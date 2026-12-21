@@ -1050,10 +1050,16 @@ END INTERFACE
 ! - `xidim` is not 0, 1, 2 or 3.
 ! - `elemType` does not match `xidim`. If `xidim` is 0, the function
 !   ignores `elemType`.
-! - The library cannot build the high order element, for example
+! - The library cannot build the high order element. This includes all
+!   incomplete elements, such as `Quadrangle8`, `Hexahedron20` and
 !   `Prism15`.
 !
 ! A debug build also prints an error message.
+!
+! Changes:
+!   - 2026-12-21: The result for an incomplete element is null. Before,
+!     it was the complete element, such as `Hexahedron27` for
+!     `Hexahedron20`.
 !
 ! @note
 ! The caller owns the returned pointer and must free it.

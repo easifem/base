@@ -8,11 +8,13 @@
 !   the entity counts, the node coordinates and each topology.
 
 PROGRAM main
+USE BaseType, ONLY: ReferenceTetrahedron_
 USE BaseType, ONLY: ReferenceTopology_
 USE BaseType, ONLY: ReferenceTriangle_
 USE GlobalData, ONLY: Line2
 USE ReferenceElement_Method, ONLY: MdEncode
 USE ReferenceElement_Method, ONLY: ReferenceTopology
+USE ReferenceTetrahedron_Method, ONLY: ReferenceTetrahedron
 USE ReferenceTriangle_Method, ONLY: ReferenceTriangle
 USE String_Class, ONLY: String
 USE Test_Method, ONLY: OK
@@ -27,11 +29,24 @@ BLOCK
   CALL OK(INDEX(astr%chars(), "Triangle3") .GT. 0, "element: name")
   CALL OK(INDEX(astr%chars(), "Nodal Coordinates") .GT. 0, &
           "element: coordinates")
-  CALL OK(INDEX(astr%chars(), "CellTopology") .GT. 0, &
-          "element: cell topology")
+  ! a triangle has one face and no 3D cell
+  CALL OK(INDEX(astr%chars(), "FaceTopology( 1 )") .GT. 0, &
+          "element: face topology")
+  CALL OK(INDEX(astr%chars(), "CellTopology") .EQ. 0, &
+          "element: no cell topology")
 END BLOCK
 
-! Test 2: reference topology
+! Test 2: a tetrahedron has a cell
+BLOCK
+  TYPE(ReferenceTetrahedron_) :: obj
+  TYPE(String) :: astr
+  obj = ReferenceTetrahedron(nsd=3)
+  astr = MdEncode(obj)
+  CALL OK(INDEX(astr%chars(), "CellTopology( 1 )") .GT. 0, &
+          "tetrahedron: cell topology")
+END BLOCK
+
+! Test 3: reference topology
 BLOCK
   TYPE(ReferenceTopology_) :: topo
   TYPE(String) :: astr
@@ -41,7 +56,7 @@ BLOCK
   CALL OK(INDEX(astr%chars(), "Nptrs") .GT. 0, "topology: nptrs row")
 END BLOCK
 
-! Test 3: reference topology without nptrs
+! Test 4: reference topology without nptrs
 BLOCK
   TYPE(ReferenceTopology_) :: topo
   TYPE(String) :: astr

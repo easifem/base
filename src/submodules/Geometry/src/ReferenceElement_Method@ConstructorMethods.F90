@@ -231,8 +231,9 @@ isok = ASSOCIATED(ans)
 ! The name is 0 when highOrderElement does not support the order
 IF (isok) THEN
   isok = ans%name .NE. 0
-  ! For order 2, highOrderElement builds a Prism18, also for Prism15
-  IF (topo .EQ. TypeElemNameOpt%prism) isok = ans%name .EQ. elemType
+  ! highOrderElement builds only complete elements, for example a
+  ! Hexahedron27 for Hexahedron20
+  IF (elemOrder .GT. 1) isok = ans%name .EQ. elemType
   IF (.NOT. isok) THEN
     CALL DEALLOCATE (ans)
     DEALLOCATE (ans)
