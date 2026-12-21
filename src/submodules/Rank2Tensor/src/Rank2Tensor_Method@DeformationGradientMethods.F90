@@ -22,10 +22,8 @@
 ! `Components`: `.J.`, `.U.`, `.V.`, `.R.`, `.EigenValues.`).
 
 SUBMODULE(Rank2Tensor_Method) DeformationGradientMethods
-USE EigenUtility, ONLY: GetSymEigenJacobi
+USE EigenUtility, ONLY: SymEigenValues3by3
 IMPLICIT NONE
-
-INTEGER(I4B), PARAMETER :: maxJacobiIter = 100
 
 CONTAINS
 
@@ -114,23 +112,11 @@ END PROCEDURE obj_Rotation
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_PrincipalStretch
-REAL(DFP) :: C(3, 3), Q(3, 3), tmp
-INTEGER(I4B) :: ii, jj
+REAL(DFP) :: eigenValues(3)
 
-C = MATMUL(TRANSPOSE(F%T), F%T)
-CALL GetSymEigenJacobi(mat=C, eigenValues=ans, eigenVectors=Q, &
-                       maxIter=maxJacobiIter)
-ans = SQRT(MAX(ans, 0.0_DFP))
-
-DO ii = 1, 2
-  DO jj = ii + 1, 3
-    IF (ans(ii) .LT. ans(jj)) THEN
-      tmp = ans(ii)
-      ans(ii) = ans(jj)
-      ans(jj) = tmp
-    END IF
-  END DO
-END DO
+! the eigenvalues come in increasing order
+eigenValues = SymEigenValues3by3(MATMUL(TRANSPOSE(F%T), F%T))
+ans = SQRT(MAX(eigenValues(3:1:-1), 0.0_DFP))
 END PROCEDURE obj_PrincipalStretch
 
 END SUBMODULE DeformationGradientMethods
