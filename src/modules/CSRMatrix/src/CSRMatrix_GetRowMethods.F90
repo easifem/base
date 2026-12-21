@@ -24,6 +24,7 @@ IMPLICIT NONE
 
 PRIVATE
 PUBLIC :: GetRow
+PUBLIC :: GetCompactRow_
 
 !----------------------------------------------------------------------------
 !                                                          GetRow@getMethod
@@ -466,5 +467,54 @@ INTERFACE GetRow
     !! if `.TRUE.`, the scaled rows are added to VALUE; default `.FALSE.`
   END SUBROUTINE obj_GetRow8
 END INTERFACE GetRow
+
+!----------------------------------------------------------------------------
+!                                                   GetCompactRow_@GetMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-21
+! summary: Gets the stored entries of one row without the zeros
+!
+! Copies the stored entries of row `irow` into `VALUE`, and their column
+! numbers into `icol`. The entries keep their storage order. The columns
+! are in increasing order only if the matrix is sorted.
+!
+! The routine does not allocate memory. Its work depends on the number of
+! entries in the row, not on the number of columns. `GetMaxNNZ` with
+! `dims=1` gives a size of `VALUE` and `icol` that is enough for every
+! row.
+!
+! For an empty row `tsize` is 0.
+!
+! @note
+! `irow` must be in the range 1 to the number of rows of `obj`. `VALUE` and
+! `icol` must have at least `tsize` entries. These conditions are checked
+! only in a debug build. On an error the routine writes a message and
+! returns with `tsize = 0`. It does not change `VALUE` and `icol`.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetCompactRow__test_1.F90)
+!
+! See also: [[CSRMatrix_GetRowMethods:obj_GetRow1]],
+! [[CSRMatrix_GetMethods:obj_GetMaxNNZ]]
+
+INTERFACE GetCompactRow_
+  MODULE SUBROUTINE obj_GetCompactRow_(obj, irow, VALUE, icol, tsize)
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
+    INTEGER(I4B), INTENT(IN) :: irow
+    !! row index in the matrix
+    REAL(DFP), INTENT(INOUT) :: VALUE(:)
+    !! values of the row in `VALUE(1:tsize)`, the rest is not changed
+    INTEGER(I4B), INTENT(INOUT) :: icol(:)
+    !! column numbers of the values in `icol(1:tsize)`, the rest is not
+    !! changed
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of stored entries in the row
+  END SUBROUTINE obj_GetCompactRow_
+END INTERFACE GetCompactRow_
 
 END MODULE CSRMatrix_GetRowMethods

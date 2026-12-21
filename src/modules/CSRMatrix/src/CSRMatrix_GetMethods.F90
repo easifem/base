@@ -37,6 +37,8 @@ PUBLIC :: Get
 PUBLIC :: GetIA
 PUBLIC :: GetJA
 PUBLIC :: GetValue
+PUBLIC :: GetBandwidth
+PUBLIC :: GetMaxNNZ
 
 !----------------------------------------------------------------------------
 !                                                                       GetIA
@@ -1184,6 +1186,77 @@ END INTERFACE
 INTERFACE GetValue
   MODULE PROCEDURE obj_Get12
 END INTERFACE GetValue
+
+!----------------------------------------------------------------------------
+!                                                     GetBandwidth@GetMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-21
+! summary: Gets the lower and upper bandwidth of a sparse matrix
+!
+! Finds how far the stored entries are from the main diagonal. The matrix
+! can be rectangular, and the columns of a row can be in any order.
+!
+! A stored entry counts even if its value is zero.
+!
+! `ml` is negative if all entries are above the main diagonal. `mu` is
+! negative if all entries are below it. Both are 0 for a matrix without
+! entries.
+!
+! Formula:
+!
+! $$ m_l = \max (i - j), \quad m_u = \max (j - i) $$
+!
+! Here $i$ is the row and $j$ is the column of a stored entry.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetBandwidth_test_1.F90)
+!
+! See also: [[CSRMatrix_GetMethods:obj_GetMaxNNZ]], [[CSRGetBandwidth]]
+
+INTERFACE GetBandwidth
+  MODULE PURE SUBROUTINE obj_GetBandwidth(obj, ml, mu)
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
+    INTEGER(I4B), INTENT(OUT) :: ml
+    !! lower bandwidth, the largest `i - j` of the stored entries
+    INTEGER(I4B), INTENT(OUT) :: mu
+    !! upper bandwidth, the largest `j - i` of the stored entries
+  END SUBROUTINE obj_GetBandwidth
+END INTERFACE GetBandwidth
+
+!----------------------------------------------------------------------------
+!                                                        GetMaxNNZ@GetMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-21
+! summary: Returns the largest number of stored entries in a row or column
+!
+! Counts the stored entries of each row or each column, and returns the
+! largest count. A stored entry counts even if its value is zero.
+!
+! The result is 0 for a matrix without entries.
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/GetMaxNNZ_test_1.F90)
+!
+! See also: [[CSRMatrix_GetMethods:obj_GetBandwidth]],
+! [[CSRMatrix_GetRowMethods:obj_GetCompactRow_]]
+
+INTERFACE GetMaxNNZ
+  MODULE PURE FUNCTION obj_GetMaxNNZ(obj, dims) RESULT(ans)
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! sparse matrix
+    INTEGER(I4B), INTENT(IN) :: dims
+    !! 1 for rows, any other value for columns
+    INTEGER(I4B) :: ans
+    !! largest number of stored entries in a row or column
+  END FUNCTION obj_GetMaxNNZ
+END INTERFACE GetMaxNNZ
 
 !----------------------------------------------------------------------------
 !
