@@ -151,23 +151,28 @@ END INTERFACE
 ! The result depends only on `order`. The routine ignores
 ! `baseContinuity` and `baseInterpolation`.
 !
-! @note
-! `order` must be at least 1. The result is 0 for `order` below 4.
-! @endnote
+! The result is 0 for `order` from 0 to 3.
+!
+! Changes:
+!   - 2026-12-21: The result for order 0 is 0. Before, it was -1.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of interior modes
 !
 ! Formula:
-!   $$ N = \frac{(p-1)(p-2)(p-3)}{6} $$
+!   $$ N = \max\left(0, \frac{(p-1)(p-2)(p-3)}{6}\right) $$
 !
-! See also: [[GetTotalDOF_Tetrahedron]]
+! Examples
+!
+! - [test 1](|base|Tetrahedron/examples/GetTotalInDOF_Tetrahedron_test_1.F90)
+!
+! See also: [[GetTotalDOF_Tetrahedron]], [[LagrangeInDOF_Tetrahedron]]
 
 INTERFACE
   MODULE PURE FUNCTION GetTotalInDOF_Tetrahedron(order, baseContinuity, &
                                                 baseInterpolation) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! polynomial order `p`, at least 1
+    !! polynomial order `p`, at least 0
     CHARACTER(*), INTENT(IN) :: baseContinuity
     !! continuity of the basis; not used
     CHARACTER(*), INTENT(IN) :: baseInterpolation
