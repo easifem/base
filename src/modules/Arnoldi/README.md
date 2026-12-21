@@ -162,6 +162,27 @@ How the arguments of `dsaupd` map to the new code:
   complex shift contain the norm of the residual. `dneupd` forgets this factor.
 - `HOWMNY = 'P'` of the `eupd` routines is not available.
 
+## Tutorials
+
+Start with tutorial 1. Each one is a small program that explains its steps and
+shows the results.
+
+| Tutorial | Topic |
+|---|---|
+| [1](examples/tutorials/Arnoldi_tutorial_1.F90) | Find the largest eigenvalues of a symmetric matrix |
+| [2](examples/tutorials/Arnoldi_tutorial_2.F90) | Find the smallest eigenvalues with the shift-invert mode |
+| [3](examples/tutorials/Arnoldi_tutorial_3.F90) | Find the lowest vibration modes of a bar, `K x = lambda M x` |
+| [4](examples/tutorials/Arnoldi_tutorial_4.F90) | Write the loop around the solver yourself, and run two solves at the same time |
+| [5](examples/tutorials/Arnoldi_tutorial_5.F90) | Find complex eigenvalues of a real nonsymmetric matrix |
+| [6](examples/tutorials/Arnoldi_tutorial_6.F90) | Find eigenvalues of a complex matrix near a shift |
+| [7](examples/tutorials/Arnoldi_tutorial_7.F90) | Control the accuracy and handle a solve that does not converge |
+| [8](examples/tutorials/Arnoldi_tutorial_8.F90) | Use the solver with a `CSRMatrix_` |
+
+```bash
+cd src/modules/Arnoldi/examples/tutorials
+easifem run Arnoldi_tutorial_1.F90
+```
+
 ## Tests
 
 The tests in `examples` compare the results with exact eigenvalues or with the
