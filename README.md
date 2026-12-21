@@ -40,7 +40,7 @@ one consistent Fortran API to the rest of the platform.
 ## Why use it
 
 - **Batteries-included numerics.** BLAS and LAPACK95 wrappers, sparse
-  CSR storage, eigensolvers through ARPACK, and FFTs through FFTW.
+  CSR storage, sparse eigensolvers, and FFTs through FFTW.
 - **A finite element toolkit, not just a library of arrays.** Reference
   elements, Lagrange/Hermite/hierarchical interpolation, quadrature,
   shape-function data, FE variables, and element mass, stiffness,
@@ -63,7 +63,7 @@ one consistent Fortran API to the rest of the platform.
 | **Polynomials**       | `LagrangeInterpolation_`, `HermitInterpolation_`                  | Lagrange, Hermite and hierarchical bases          |
 | **Element assembly**  | `MassMatrix`, `StiffnessMatrix`, `DiffusionMatrix`, `ForceVector` | Element matrices and vectors                      |
 | **Sparse algebra**    | `DOF_`, `CSRSparsity_`, `CSRMatrix_`                              | DOF maps, sparsity patterns and CSR matrices      |
-| **Dense LA and FFT**  | LAPACK95, ARPACK and FFTW interfaces                              | Dense solvers, eigensolvers and transforms        |
+| **Dense LA and FFT**  | LAPACK95 and FFTW interfaces                                      | Dense solvers, eigensolvers and transforms        |
 | **Sparse eigensolvers** | `SymLanczos_`, `Arnoldi_`, `ComplexArnoldi_`                    | A modern port of [ARPACK](src/modules/Arnoldi/README.md) |
 | **Utilities**         | `Utility` umbrella, `Kdtree2`, `MultiIndices`, `MdEncode`         | Sorting, appending, k-d trees and Markdown output |
 | **Optional bindings** | `SuperLUInterface`, `MetisInterface`, `TriangleInterface`         | SuperLU, METIS, Triangle, LIS, Lua and Raylib     |
@@ -211,7 +211,6 @@ map and the known gotchas.
 | `USE_SUPERLU`  | ON      | Sparse direct solver      |
 | `USE_METIS`    | ON      | Graph partitioning        |
 | `USE_OPENMP`   | OFF     | Shared-memory parallelism |
-| `USE_ARPACK`   | OFF     | Sparse eigensolvers       |
 | `USE_FFTW`     | OFF     | Fast Fourier transforms   |
 | `USE_LIS`      | OFF     | Iterative linear solvers  |
 | `USE_PLPLOT`   | OFF     | Plotting                  |

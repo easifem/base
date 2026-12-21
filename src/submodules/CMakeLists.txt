@@ -225,9 +225,6 @@ include(${CMAKE_CURRENT_LIST_DIR}/Vector3D/CMakeLists.txt)
 # Lapack
 include(${CMAKE_CURRENT_LIST_DIR}/Lapack/CMakeLists.txt)
 
-# ARPACK
-include(${CMAKE_CURRENT_LIST_DIR}/ARPACK/CMakeLists.txt)
-
 # Arnoldi
 include(${CMAKE_CURRENT_LIST_DIR}/Arnoldi/CMakeLists.txt)
 

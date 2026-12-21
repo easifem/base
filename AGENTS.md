@@ -36,5 +36,5 @@ Before searching for code, read `architecture.md`.
   (default `$HOME/temp`), `EASIFEM_EXTPKGS` (external packages).
 - Preprocessor: `USE_CMAKE`, `USE_Real64`/`USE_Real32`,
   `USE_Int32`/`USE_Int64`, `<OS>_SYSTEM`, `DEBUG_VER` (Debug only).
-- External libraries: OpenBLAS, LAPACK95, BLAS95, SuperLU, LIS, ARPACK,
+- External libraries: OpenBLAS, LAPACK95, BLAS95, SuperLU, LIS,
   METIS, HDF5, PLPLOT, FFTW.
