@@ -97,3 +97,14 @@ This library is modified as per the needs.
 
 It is a library for testing fortran program. Source : <https://github.com/dennisdjensen/fortran-testanything>.
 The original name of the program is changed from Test.F90 to Test_Method.F90 to confirm the coding standards of easifem.
+
+(13) ARPACK
+
+ARPACK finds a few eigenvalues and eigenvectors of large sparse matrices.
+Source: <https://github.com/opencollab/arpack-ng>.
+
+Copyright (c) 1996-2008 Rice University.
+Developed by D.C. Sorensen, R.B. Lehoucq, C. Yang, and K. Maschhoff.
+ARPACK is licensed under a BSD license. The text of that license, with all copyright notices, is in `src/modules/Arnoldi/LICENSE`.
+The files in `src/modules/Arnoldi` and `src/submodules/Arnoldi` were rewritten in modern Fortran for easifem in December 2026.
+They are distributed under the GNU General Public License, version 3 or any later version.
