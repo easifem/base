@@ -230,7 +230,8 @@ END IF
 #endif
 
 nnz = IA(objIn%csr%nrow + 1) - 1
-CALL CSRMatrixInitiate(obj=objOut, A=A(1:nnz), IA=IA, JA=JA(1:nnz))
+CALL CSRMatrixInitiate(obj=objOut, A=A(1:nnz), IA=IA, JA=JA(1:nnz), &
+                       ncol=objIn%csr%ncol)
 DEALLOCATE (IA, JA, A)
 END PROCEDURE obj_DropEntry
 
@@ -316,7 +317,8 @@ nnz = obj%csr%nnz
 ALLOCATE (A(nnz), JA(nnz), IA(nrow + 1))
 CALL CSRGetLower(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, A, JA, IA)
 nnz = IA(nrow + 1) - 1
-CALL CSRMatrixInitiate(obj=L, A=A(1:nnz), IA=IA, JA=JA(1:nnz))
+CALL CSRMatrixInitiate(obj=L, A=A(1:nnz), IA=IA, JA=JA(1:nnz), &
+                       ncol=obj%csr%ncol)
 DEALLOCATE (A, IA, JA)
 END PROCEDURE obj_GetLowerTriangle
 
@@ -334,7 +336,8 @@ nnz = obj%csr%nnz
 ALLOCATE (A(nnz), JA(nnz), IA(nrow + 1))
 CALL CSRGetUpper(obj%csr%nrow, obj%A, obj%csr%JA, obj%csr%IA, A, JA, IA)
 nnz = IA(nrow + 1) - 1
-CALL CSRMatrixInitiate(obj=U, A=A(1:nnz), IA=IA, JA=JA(1:nnz))
+CALL CSRMatrixInitiate(obj=U, A=A(1:nnz), IA=IA, JA=JA(1:nnz), &
+                       ncol=obj%csr%ncol)
 DEALLOCATE (A, IA, JA)
 END PROCEDURE obj_getUpperTriangle
 

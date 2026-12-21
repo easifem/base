@@ -436,11 +436,15 @@ END INTERFACE Get
 !
 ! Changes:
 !
-! - Debug check of the error code of `CSRFilter` (easifem/base#1020).
+!   - Debug check of the error code of `CSRFilter` (easifem/base#1020).
+!   - 2026-12-20: fixed the number of columns for a matrix that is not
+!     square
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/DropEntry_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/DropEntry_test_2.F90)
+!   for matrices that are not square
 
 INTERFACE DropEntry
   MODULE SUBROUTINE obj_DropEntry(objIn, objOut, droptol, option)
@@ -566,9 +570,15 @@ END INTERFACE GetDiagonal
 ! Copies the entries of `obj` on and below the main diagonal into `L`.
 ! The matrix `obj` does not change.
 !
+! Changes:
+!   - 2026-12-20: fixed the number of columns for a matrix that is not
+!     square
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetLowerTriangle_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/GetLowerTriangle_test_2.F90)
+!   for matrices that are not square
 !
 ! See also: [[obj_getUpperTriangle]]
 
@@ -592,9 +602,15 @@ END INTERFACE GetLowerTriangle
 ! Copies the entries of `obj` on and above the main diagonal into `U`.
 ! The matrix `obj` does not change.
 !
+! Changes:
+!   - 2026-12-20: fixed the number of columns for a matrix that is not
+!     square
+!
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/GetUpperTriangle_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/GetUpperTriangle_test_2.F90)
+!   for matrices that are not square
 !
 ! See also: [[obj_getLowerTriangle]]
 
