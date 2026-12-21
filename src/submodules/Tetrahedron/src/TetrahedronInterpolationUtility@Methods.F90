@@ -210,7 +210,7 @@ END PROCEDURE GetTotalInDOF_Tetrahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeInDOF_Tetrahedron
-ans = (order - 1) * (order - 2) * (order - 3) / 6_I4B
+ans = MAX(0_I4B, (order - 1) * (order - 2) * (order - 3) / 6_I4B)
 END PROCEDURE LagrangeInDOF_Tetrahedron
 
 !----------------------------------------------------------------------------
@@ -269,9 +269,32 @@ END PROCEDURE InterpolationPoint_Tetrahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE InterpolationPoint_Tetrahedron_
-CALL Isaac_Tetrahedron(order=order, ipType=ipType, layout=layout, xij=xij, &
-                       alpha=alpha, beta=beta, lambda=lambda, ans=ans, &
-                       nrow=nrow, ncol=ncol)
+SELECT CASE (ipType)
+CASE (BlythPozLegendre)
+  CALL BlythPozrikidis_Tetrahedron_( &
+    order=order, ipType=GaussLegendreLobatto, layout=layout, xij=xij, &
+    alpha=alpha, beta=beta, lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
+
+CASE (BlythPozChebyshev)
+  CALL BlythPozrikidis_Tetrahedron_( &
+    order=order, ipType=GaussChebyshevLobatto, layout=layout, xij=xij, &
+    alpha=alpha, beta=beta, lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
+
+CASE (IsaacLegendre)
+  CALL Isaac_Tetrahedron( &
+    order=order, ipType=GaussLegendreLobatto, layout=layout, xij=xij, &
+    alpha=alpha, beta=beta, lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
+
+CASE (IsaacChebyshev)
+  CALL Isaac_Tetrahedron( &
+    order=order, ipType=GaussChebyshevLobatto, layout=layout, xij=xij, &
+    alpha=alpha, beta=beta, lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
+
+CASE DEFAULT
+  CALL Isaac_Tetrahedron( &
+    order=order, ipType=ipType, layout=layout, xij=xij, &
+    alpha=alpha, beta=beta, lambda=lambda, ans=ans, nrow=nrow, ncol=ncol)
+END SELECT
 END PROCEDURE InterpolationPoint_Tetrahedron_
 
 !----------------------------------------------------------------------------
@@ -402,6 +425,81 @@ END SELECT
 CALL GetInvMat(ans(1:nrow, 1:ncol))
 
 END PROCEDURE LagrangeCoeff_Tetrahedron4_
+
+!----------------------------------------------------------------------------
+!                                                 BlythPozrikidis_Tetrahedron
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE BlythPozrikidis_Tetrahedron
+INTEGER(I4B) :: nrow, ncol
+
+ncol = SIZE(n=order, d=3)
+ALLOCATE (ans(3, ncol))
+CALL BlythPozrikidis_Tetrahedron_( &
+  order=order, ipType=ipType, ans=ans, nrow=nrow, ncol=ncol, &
+  layout=layout, xij=xij, alpha=alpha, beta=beta, lambda=lambda)
+END PROCEDURE BlythPozrikidis_Tetrahedron
+
+!----------------------------------------------------------------------------
+!                                                BlythPozrikidis_Tetrahedron_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE BlythPozrikidis_Tetrahedron_
+REAL(DFP), PARAMETER :: x(2) = [0.0_DFP, 1.0_DFP]
+
+REAL(DFP), DIMENSION(order + 1, order + 1, order + 1) :: xi, eta, zeta
+REAL(DFP) :: v(order + 1), bary(4)
+REAL(DFP), ALLOCATABLE :: xin(:, :)
+INTEGER(I4B) :: cnt, ii, jj, kk, m, indx(4), tsize
+LOGICAL(LGT) :: active(4)
+
+nrow = 3
+ncol = SIZE(n=order, d=3)
+
+CALL InterpolationPoint_Line_(order=order, ipType=ipType, xij=x, &
+                              layout="INCREASING", lambda=lambda, &
+                              beta=beta, alpha=alpha, ans=v, tsize=tsize)
+
+xi = 0.0_DFP
+eta = 0.0_DFP
+zeta = 0.0_DFP
+cnt = 0
+
+DO ii = 0, order
+  DO jj = 0, order - ii
+    DO kk = 0, order - ii - jj
+      indx = [ii, jj, kk, order - ii - jj - kk]
+      active = indx .GT. 0
+      ! for order 0 all indices are 0, and the node is the centroid
+      IF (order .EQ. 0) active = .TRUE.
+      m = COUNT(active)
+
+      bary = v(indx + 1)
+      bary = MERGE(bary + (1.0_DFP - SUM(bary, mask=active)) / m, &
+                   0.0_DFP, active)
+
+      cnt = cnt + 1
+      ans(1:3, cnt) = bary(1:3)
+      xi(ii + 1, jj + 1, kk + 1) = bary(1)
+      eta(ii + 1, jj + 1, kk + 1) = bary(2)
+      zeta(ii + 1, jj + 1, kk + 1) = bary(3)
+    END DO
+  END DO
+END DO
+
+IF (layout .EQ. "VEFC") THEN
+  CALL IJK2VEFC_Tetrahedron(xi=xi, eta=eta, zeta=zeta, temp=ans, &
+                            order=order, N=ncol)
+END IF
+
+IF (PRESENT(xij)) THEN
+  ! xin is a copy, so that it does not alias ans
+  xin = ans(1:3, 1:ncol)
+  CALL FromUnitTetrahedron2Tetrahedron_( &
+    xin=xin, x1=xij(:, 1), x2=xij(:, 2), x3=xij(:, 3), x4=xij(:, 4), &
+    ans=ans, nrow=nrow, ncol=ncol)
+END IF
+END PROCEDURE BlythPozrikidis_Tetrahedron_
 
 !----------------------------------------------------------------------------
 !                                                         Isaac_Tetrahedron
@@ -708,41 +806,43 @@ CASE DEFAULT
 
   ! Interior nodes of the faces. Each face is numbered as a triangle
   ! whose corners follow the mesh listing (1,3,2), (1,2,4), (1,4,3),
-  ! (2,3,4) of GetFaceConnectivity_Tetrahedron. IJ2VEFC_Triangle takes
+  ! (2,3,4) of GetFaceConnectivity_Tetrahedron. IJK2VEFC_Triangle takes
   ! corner 1 at grid point (1,1), corner 2 at (p+1,1) and corner 3 at
   ! (1,p+1), so a transposed slice swaps corners 2 and 3.
+  ! All three coordinates come from the grid: the faces of the inner
+  ! layers are not flat, unless the nodes are equidistant.
 
   ! facet 1, (1,3,2), z = 0
   jj = LagrangeDOF_Triangle(order)
-  CALL IJ2VEFC_Triangle(xi=TRANSPOSE(xi(:, :, 1)), &
-                        eta=TRANSPOSE(eta(:, :, 1)), &
-                        temp=temp_face_in, order=order, N=jj)
+  CALL IJK2VEFC_Triangle(xi=TRANSPOSE(xi(:, :, 1)), &
+                         eta=TRANSPOSE(eta(:, :, 1)), &
+                         zeta=TRANSPOSE(zeta(:, :, 1)), &
+                         temp=temp_face_in, order=order, N=jj)
 
   kk = LagrangeInDOF_Triangle(order)
   DO ii = jj - kk + 1, jj
     cnt = cnt + 1
-    x = [temp_face_in(1, ii), temp_face_in(2, ii), zeta(1, 1, 1)]
-    temp(1:nrow, cnt) = x
+    temp(1:nrow, cnt) = temp_face_in(1:nrow, ii)
   END DO
 
   ! facet 2, (1,2,4), y = 0
-  CALL IJ2VEFC_Triangle(xi=xi(:, 1, :), eta=zeta(:, 1, :), &
-                        temp=temp_face_in, order=order, N=jj)
+  CALL IJK2VEFC_Triangle(xi=xi(:, 1, :), eta=eta(:, 1, :), &
+                         zeta=zeta(:, 1, :), temp=temp_face_in, &
+                         order=order, N=jj)
 
   DO ii = jj - kk + 1, jj
     cnt = cnt + 1
-    x = [temp_face_in(1, ii), eta(1, 1, 1), temp_face_in(2, ii)]
-    temp(1:nrow, cnt) = x
+    temp(1:nrow, cnt) = temp_face_in(1:nrow, ii)
   END DO
 
   ! facet 3, (1,4,3), x = 0
-  CALL IJ2VEFC_Triangle(xi=TRANSPOSE(eta(1, :, :)), &
-                        eta=TRANSPOSE(zeta(1, :, :)), &
-                        temp=temp_face_in, order=order, N=jj)
+  CALL IJK2VEFC_Triangle(xi=TRANSPOSE(xi(1, :, :)), &
+                         eta=TRANSPOSE(eta(1, :, :)), &
+                         zeta=TRANSPOSE(zeta(1, :, :)), &
+                         temp=temp_face_in, order=order, N=jj)
   DO ii = jj - kk + 1, jj
     cnt = cnt + 1
-    x = [xi(1, 1, 1), temp_face_in(1, ii), temp_face_in(2, ii)]
-    temp(1:nrow, cnt) = x
+    temp(1:nrow, cnt) = temp_face_in(1:nrow, ii)
   END DO
 
   ! facet 4, (2,3,4), x + y + z = 1
@@ -767,7 +867,7 @@ CASE DEFAULT
   kk = LagrangeInDOF_Triangle(order)
   DO ii = jj - kk + 1, jj
     cnt = cnt + 1
-    temp(:, cnt) = temp_face_in(1:3, ii)
+    temp(1:nrow, cnt) = temp_face_in(1:nrow, ii)
   END DO
 
   jj = LagrangeDOF_Tetrahedron(order)

@@ -501,7 +501,7 @@ END INTERFACE
 ! `(x, y)` plane and the line points of `ipType` along `z`.
 ! They are listed in the layout of [[EquidistancePoint_Prism]].
 !
-! - The triangle-only types `IsaacLegendre` and `BlythPozLegendre` use
+! - The simplex types `IsaacLegendre` and `BlythPozLegendre` use
 !   Gauss-Legendre-Lobatto points along `z`. `IsaacChebyshev` and
 !   `BlythPozChebyshev` use Gauss-Chebyshev-Lobatto points.
 ! - `Center`, and `order` 0, give one point, the centroid.
