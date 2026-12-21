@@ -5,10 +5,14 @@
 ! with additional provisions found in that same file.
 !
 
-! There are two modules in this file
+! Changed for EASIFEM since April 2024: kinds, names and docs.
+
+!> author: Matthew Kennel
+! date: 2024-04-10
+! summary: Priority queue for the searches of [[Kdtree2_Module]]
 !
-! kdtree2_priority_queue_module
-! kdtree2_module
+! It keeps the nearest points that a search found so far. The point with
+! the largest distance is first.
 
 MODULE Kd2PQueue_Module
 USE GlobalData, ONLY: kdkind => DFP, I4B, LGT
@@ -31,9 +35,16 @@ PUBLIC :: pq_extract_max, pq_max, pq_replace_max, pq_maxpri
 !
 ! a pair of distances, indexes
 
+!> author: Matthew Kennel
+! date: 2024-04-10
+! summary: One result of a search in a [[Kdtree2_]]
+
 TYPE Kdtree2Result_
-  REAL(kdkind) :: dis !=0.0
-  INTEGER :: idx !=-1   Initializers cause some bugs in compilers.
+  REAL(kdkind) :: dis
+  !! squared distance to the query point
+  INTEGER :: idx
+  !! index of the point, its column in the data of the tree
+  ! no default values, because they cause bugs in some compilers
 END TYPE Kdtree2Result_
 
 !----------------------------------------------------------------------------
