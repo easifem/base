@@ -22,6 +22,7 @@
 SUBMODULE(ReferencePrism_Method) Methods
 USE ApproxUtility, ONLY: OPERATOR(.approxeq.)
 USE ArangeUtility, ONLY: arange
+USE BaseType, ONLY: QualityMeasure
 USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: Equidistance
 USE GlobalData, ONLY: LGT
@@ -37,6 +38,7 @@ USE GlobalData, ONLY: Quadrangle9
 USE GlobalData, ONLY: stderr
 USE GlobalData, ONLY: Triangle3
 USE GlobalData, ONLY: Triangle6
+USE ProductUtility, ONLY: VectorProduct
 USE QuadrangleInterpolationUtility, ONLY: InterpolationPoint_Quadrangle
 USE ReferenceElement_Method, ONLY: DEALLOCATE
 USE ReferenceElement_Method, ONLY: FacetMatrix
@@ -394,11 +396,113 @@ END PROCEDURE Measure_Simplex_Prism
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Prism_Quality
-! TODO: Implement Prism_Quality
-CALL ErrorMsg(msg="This routine is not implemented for prism elements", &
-              routine="Prism_Quality()", unitno=stderr, line=__LINE__, &
-              file=__FILE__)
+INTEGER(I4B), PARAMETER :: corners(3, 6) = RESHAPE( &
+                           [2, 3, 4, 3, 1, 5, 1, 2, 6, &
+                            6, 5, 1, 4, 6, 2, 5, 4, 3], [3, 6])
+!! vertices next to each vertex: two on its triangle, then the one on the
+!! other triangle; the order gives a positive Jacobian
+INTEGER(I4B), PARAMETER :: edges(2, 9) = RESHAPE( &
+                           [1, 2, 1, 3, 1, 4, 2, 3, 2, 5, 3, 6, &
+                            4, 5, 4, 6, 5, 6], [2, 9])
+!! vertices of each edge
+REAL(DFP), PARAMETER :: rightAngle = ACOS(0.0_DFP)
+!! angle between a triangle and a quadrangle of a regular prism
+REAL(DFP), PARAMETER :: sideAngle = ACOS(0.5_DFP)
+!! angle between two quadrangles of a regular prism
+
+INTEGER(I4B) :: ii
+REAL(DFP) :: x(3, 6), a(3), b(3), c(3), ab(3), bc(3), ca(3)
+REAL(DFP) :: elen(9), ang(3, 6), sj(6), vol, surf, denom
+
 ans = 0.0_DFP
+x = xij(1:3, 1:6)
+
+DO ii = 1, 9
+  elen(ii) = NORM2(x(:, edges(2, ii)) - x(:, edges(1, ii)))
+END DO
+
+! The three edges at a vertex span three planes. A quadrangle can be
+! warped, so each vertex has its own dihedral angles.
+DO ii = 1, 6
+  a = x(:, corners(1, ii)) - x(:, ii)
+  b = x(:, corners(2, ii)) - x(:, ii)
+  c = x(:, corners(3, ii)) - x(:, ii)
+  ab = VectorProduct(a, b)
+  bc = VectorProduct(b, c)
+  ca = VectorProduct(c, a)
+
+  ang(1, ii) = Dihedral(ab, -ca)
+  ang(2, ii) = Dihedral(-ab, bc)
+  ang(3, ii) = Dihedral(ca, -bc)
+
+  denom = NORM2(a) * NORM2(b) * NORM2(c)
+  sj(ii) = 0.0_DFP
+  IF (denom .GT. 0.0_DFP) sj(ii) = DOT_PRODUCT(ab, c) / denom
+END DO
+
+SELECT CASE (measure)
+CASE (QualityMeasure%area)
+  ans = Measure_Simplex_Prism(refelem, xij)
+
+CASE (QualityMeasure%maxAngle)
+  ans = MAXVAL(ang)
+
+CASE (QualityMeasure%minAngle)
+  ans = MINVAL(ang)
+
+CASE (QualityMeasure%AngleRatio)
+  ans = MIN(MINVAL(ang(1:2, :)) / rightAngle, MINVAL(ang(3, :)) / sideAngle)
+
+CASE (QualityMeasure%EdgeRatio)
+  IF (MAXVAL(elen) .GT. 0.0_DFP) ans = MINVAL(elen) / MAXVAL(elen)
+
+CASE (QualityMeasure%AspectRatio)
+  vol = ABS(Measure_Simplex_Prism(refelem, xij))
+  ! half the cross product of two edges, or of the two diagonals
+  surf = 0.5_DFP * (NORM2(VectorProduct(x(:, 2) - x(:, 1), &
+                                        x(:, 3) - x(:, 1))) &
+                    + NORM2(VectorProduct(x(:, 5) - x(:, 4), &
+                                          x(:, 6) - x(:, 4))) &
+                    + NORM2(VectorProduct(x(:, 6) - x(:, 2), &
+                                          x(:, 5) - x(:, 3))) &
+                    + NORM2(VectorProduct(x(:, 5) - x(:, 1), &
+                                          x(:, 4) - x(:, 2))) &
+                    + NORM2(VectorProduct(x(:, 6) - x(:, 1), &
+                                          x(:, 3) - x(:, 4))))
+  IF (vol .GT. 0.0_DFP) THEN
+    ans = MAXVAL(elen) * surf &
+          / ((2.0_DFP + 4.0_DFP * SQRT(3.0_DFP)) * vol)
+  ELSE
+    ans = HUGE(ans)
+  END IF
+
+CASE (QualityMeasure%ScaledJacobian)
+  ans = 2.0_DFP * MINVAL(sj) / SQRT(3.0_DFP)
+
+CASE DEFAULT
+  ! RadiusRatio and unknown measures are not defined for a prism
+  ans = 0.0_DFP
+
+END SELECT
+
+CONTAINS
+
+! Angle between two planes from their normals. ATAN2 stays accurate for
+! angles close to 0 and pi.
+PURE FUNCTION Dihedral(n1, n2) RESULT(angle)
+  REAL(DFP), INTENT(IN) :: n1(3)
+  !! normal of the first plane
+  REAL(DFP), INTENT(IN) :: n2(3)
+  !! normal of the second plane
+  REAL(DFP) :: angle
+  !! angle in radians, 0 if a normal is zero
+
+  angle = 0.0_DFP
+  IF (NORM2(n1) .GT. 0.0_DFP .AND. NORM2(n2) .GT. 0.0_DFP) THEN
+    angle = ATAN2(NORM2(VectorProduct(n1, n2)), DOT_PRODUCT(n1, n2))
+  END IF
+END FUNCTION Dihedral
+
 END PROCEDURE Prism_Quality
 
 !----------------------------------------------------------------------------
@@ -514,23 +618,27 @@ INTEGER(I4B), PARAMETER :: edgeId(6, 6) = RESHAPE([ &
                                                   0, 5, 0, 7, 0, 9, &
                                                   0, 0, 6, 8, 9, 0], [6, 6])
 !! edge number from its two vertices
-INTEGER(I4B), PARAMETER :: centre(5) = [0, 18, 16, 17, 0]
-!! node at the centre of each face when the order is 2
+INTEGER(I4B), PARAMETER :: faceSeq(5) = [1, 5, 3, 4, 2]
+!! order in which EquidistancePoint_Prism lists the nodes inside the faces
 
-INTEGER(I4B) :: order0, tedge, tsize, iface, ii, jj, n, istart, cnt, v1, v2
+INTEGER(I4B) :: order0, tedge, tsize, iface, ii, jj, kk, n, istart, cnt, &
+                v1, v2, inface
 INTEGER(I4B), ALLOCATABLE :: nodes(:)
 
 order0 = 1
 IF (PRESENT(order)) order0 = MAX(order, 1_I4B)
 tedge = order0 - 1
 
-! vertices and edge nodes of a quadrangle, and its centre when order is 2
-cnt = 4 * order0
-IF (order0 .EQ. 2) cnt = 9
+! a quadrangle has the largest number of nodes
+cnt = (order0 + 1)**2
 ALLOCATE (nodes(cnt))
 tsize = MIN(cnt, SIZE(con, 1))
 
-DO iface = 1, 5
+! last node before the nodes inside the current face
+inface = 6 + 9 * tedge
+
+DO kk = 1, 5
+  iface = faceSeq(kk)
   n = tVert(iface)
   nodes = 0
   nodes(1:n) = faceVert(1:n, iface)
@@ -546,7 +654,13 @@ DO iface = 1, 5
     END DO
   END DO
 
-  IF (order0 .EQ. 2 .AND. n .EQ. 4) nodes(9) = centre(iface)
+  ! nodes inside the face
+  cnt = tedge * tedge
+  IF (n .EQ. 3) cnt = tedge * (tedge - 1) / 2
+  DO ii = 1, cnt
+    nodes(n + n * tedge + ii) = inface + ii
+  END DO
+  inface = inface + cnt
 
   con(1:tsize, iface) = nodes(1:tsize)
 END DO

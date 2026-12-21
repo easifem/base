@@ -472,21 +472,71 @@ END INTERFACE
 ! date: 2021-03-01
 ! summary: Returns a quality measure of a prism
 !
-! This function is meant to return the quality of the prism with node
-! coordinates `xij`, using the quality measure `measure`.
+! Returns the quality measure of a prism that `measure` selects.
+! Use a member of `QualityMeasure` for `measure`.
+! Only the first six columns of `xij` are used.
+! The supported measures are:
 !
-! @bug
-! Not implemented yet. The function prints an error and returns 0.
-! @endbug
+! 1. `QualityMeasure%area`: the volume, as [[Measure_Simplex_Prism]] gives
+!    it. It is negative for an inverted prism.
+! 2. `QualityMeasure%maxAngle`: the largest dihedral angle.
+! 3. `QualityMeasure%minAngle`: the smallest dihedral angle.
+! 4. `QualityMeasure%AngleRatio`: the smallest ratio of a dihedral angle to
+!    the same angle of a regular prism. This angle is $\pi/3$ between two
+!    quadrangles, and $\pi/2$ between a triangle and a quadrangle.
+! 5. `QualityMeasure%EdgeRatio`: the shortest edge, divided by the longest
+!    edge.
+! 6. `QualityMeasure%AspectRatio` (also `Default`): the longest edge times
+!    the surface area, divided by $2 + 4\sqrt{3}$ times the volume. It is
+!    `HUGE` for a prism of zero volume.
+! 7. `QualityMeasure%ScaledJacobian`: the smallest scaled Jacobian of the
+!    six vertices. It is negative if the prism is inverted at a vertex.
+!
+! A regular prism has equilateral triangles and square faces. Its ratios
+! and its scaled Jacobian are 1.
+!
+! A dihedral angle is the angle between two faces at their common edge.
+! The quadrangles can be warped. So the function computes the angles at
+! each vertex, from the three edges that meet there. Angles are in
+! radians.
+!
+! @note
+! The angles and the ratios do not detect an inverted prism.
+! @endnote
+!
+! @note
+! `QualityMeasure%RadiusRatio` gives 0, because most prisms have no
+! sphere through all vertices. Any other value of `measure` also gives 0.
+! @endnote
+!
+! Changes:
+!   - 2026-12-21: Implemented. It returned 0 before.
+!
+! Returns:
+!   ans : REAL(DFP) - the selected quality measure
+!
+! Formula:
+!   $$ \text{AspectRatio} = \frac{h_{\max} S}{(2 + 4 \sqrt{3}) |V|} $$
+!   $$ \text{ScaledJacobian} = \frac{2}{\sqrt{3}} \min_k
+!      \frac{(a_k \times b_k) \cdot c_k}{|a_k| |b_k| |c_k|} $$
+!
+! Here $a_k$, $b_k$ and $c_k$ are the three edges at vertex $k$.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/Quality_Prism_test_1.F90)
+!
+! See also: [[Measure_Simplex_Prism]], [[Tetrahedron_Quality]]
 
 INTERFACE Quality_Prism
   MODULE FUNCTION Prism_Quality(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference element of the prism
+    !! reference element of the prism; the volume and the aspect ratio use
+    !! its faces
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! node coordinates, one column per node
+    !! node coordinates, one node per column, at least 3 by 6
     INTEGER(I4B), INTENT(IN) :: measure
-    !! quality measure to use
+    !! quality measure, a member of `QualityMeasure`
     REAL(DFP) :: Ans
     !! quality of the prism
   END FUNCTION Prism_Quality
@@ -601,23 +651,26 @@ END INTERFACE
 ! Column `j` of `con` holds face `j`.
 ! Faces 1 and 5 are triangles, and faces 2, 3 and 4 are quadrangles.
 !
-! Each column lists the vertices first, then the nodes on the edges.
-! For order 2, the quadrangles end with the centre node of `Prism18`.
+! Each column lists the nodes in this order:
+!
+! 1. the vertices,
+! 2. the nodes on the edges of the face,
+! 3. the nodes inside the face.
+!
+! This is the order of the points of a triangle or a quadrangle with the
+! same vertices. The node numbers are those of
+! [[EquidistancePoint_Prism]].
+!
+! The number of rows is `(order + 1)**2`, the number of nodes of a
+! quadrangle.
 ! The columns of the triangles are shorter.
 ! The routine fills their remaining entries with 0.
-!
-! The number of rows is 4 for order 1 and 9 for order 2.
 !
 ! @note
 ! The routine writes at most `SIZE(con, 1)` rows.
 ! It drops the nodes that do not fit.
 ! With 8 rows and order 2, the result is the connectivity of `Prism15`.
 ! @endnote
-!
-! @warning
-! For order 3 and higher, the routine omits the nodes inside the faces.
-! It then writes `4 * order` rows.
-! @endwarning
 !
 ! @note
 ! The routine ignores `opt`.
@@ -626,12 +679,15 @@ END INTERFACE
 !
 ! Changes:
 !   - 2026-12-10: Uses `order`. It always wrote the vertices only before.
+!   - 2026-12-21: Includes the nodes inside the faces for order 3 and higher.
 !
 ! Examples
 !
 ! - [test 1](|base|Prism/examples/GetFaceConnectivity_Prism_test_1.F90)
 ! - [test 2](|base|Prism/examples/GetFaceConnectivity_Prism_test_2.F90)
 !   with high orders
+! - [test 3](|base|Prism/examples/GetFaceConnectivity_Prism_test_3.F90)
+!   compares the nodes with points of a triangle and a quadrangle
 !
 ! See also: [[GetEdgeConnectivity_Prism]]
 
