@@ -349,7 +349,7 @@ DO ibloc = 1, nbloc
     ilccnx = (mxccex + 1)*(ibloc - 1) + 1
     ! Call to the main routine: CSRGetConnectedComponents
     CALL CSRGetConnectedComponents(ins0, ik0, nccnex, lccnex(ilccnx), &
-      kpw(kpibl + 1), ia(ik0 + 1), ja(ntb0 + 1), mark(ik0 + 1), isor, info)
+      kpw(kpibl + 1), ia(ik0 + 1), ja(ntb0 + 1:), mark(ik0 + 1), isor, info)
     ier = ier + info
     skip_to_100_1: BLOCK
       IF (info .NE. 0 .OR. nccnex .LT. 1) THEN

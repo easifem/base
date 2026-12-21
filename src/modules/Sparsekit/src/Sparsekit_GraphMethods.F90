@@ -120,7 +120,7 @@ INTERFACE
     maxcol, ierr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! pointers to the first element of each row
@@ -179,15 +179,15 @@ INTERFACE
   MODULE SUBROUTINE GetIndependentSet(n, ja, ia, nset, iord, riord, sym, iptr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(OUT) :: nset
     !! number of nodes in the independent set
-    INTEGER(I4B), INTENT(OUT) :: iord(*)
+    INTEGER(I4B), INTENT(OUT) :: iord(:)
     !! permutation. Row `i` becomes row `iord(i)`.
-    INTEGER(I4B), INTENT(INOUT) :: riord(*)
+    INTEGER(I4B), INTENT(INOUT) :: riord(:)
     !! inverse permutation.
     !! The first `nset` values are the nodes of the set.
     LOGICAL(LGT), INTENT(IN) :: sym
@@ -236,18 +236,18 @@ INTERFACE
     iw, sym, iptr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(OUT) :: nset
     !! number of nodes in the independent set
-    INTEGER(I4B), INTENT(OUT) :: iord(*)
+    INTEGER(I4B), INTENT(OUT) :: iord(:)
     !! permutation. Row `i` becomes row `iord(i)`.
-    INTEGER(I4B), INTENT(OUT) :: riord(*)
+    INTEGER(I4B), INTENT(OUT) :: riord(:)
     !! inverse permutation.
     !! The first `nset` values are the nodes of the set.
-    INTEGER(I4B), INTENT(OUT) :: iw(*)
+    INTEGER(I4B), INTENT(OUT) :: iw(:)
     !! integer work array with `n` elements
     LOGICAL(LGT), INTENT(IN) :: sym
     !! `.TRUE.` if the pattern of the matrix is symmetric
@@ -295,9 +295,9 @@ INTERFACE
     iw, sym, iptr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(OUT) :: nset
     !! number of nodes in the independent set
@@ -357,9 +357,9 @@ INTERFACE
     riord, iw, sym, iptr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(OUT) :: nset
     !! number of nodes in the independent set
@@ -417,15 +417,15 @@ INTERFACE
     sym, iptr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(OUT) :: nset
     !! number of nodes in the independent set
-    INTEGER(I4B), INTENT(OUT) :: iord(*)
+    INTEGER(I4B), INTENT(OUT) :: iord(:)
     !! permutation. Row `i` becomes row `iord(i)`.
-    INTEGER(I4B), INTENT(INOUT) :: riord(*)
+    INTEGER(I4B), INTENT(INOUT) :: riord(:)
     !! inverse permutation.
     !! The first `nset` values are the nodes of the set.
     LOGICAL(LGT), INTENT(IN) :: sym
@@ -476,7 +476,7 @@ INTERFACE
     IMPLICIT NONE
     INTEGER(I4B), INTENT(IN) :: n
     INTEGER(I4B), INTENT(IN) :: ncut
-    INTEGER(I4B), INTENT(INOUT) :: a(*)
+    INTEGER(I4B), INTENT(INOUT) :: a(:)
     INTEGER(I4B), INTENT(INOUT) :: ind(n)
     INTEGER(I4B), INTENT(INOUT) :: rind(n)
   END SUBROUTINE HeapSort
@@ -485,58 +485,58 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: jkey
     INTEGER(I4B), INTENT(INOUT) :: vacant
     INTEGER(I4B), INTENT(IN) :: last
-    INTEGER(I4B), INTENT(INOUT) :: a(*)
-    INTEGER(I4B), INTENT(INOUT) :: ind(*)
-    INTEGER(I4B), INTENT(INOUT) :: rind(*)
+    INTEGER(I4B), INTENT(INOUT) :: a(:)
+    INTEGER(I4B), INTENT(INOUT) :: ind(:)
+    INTEGER(I4B), INTENT(INOUT) :: rind(:)
   END SUBROUTINE FixMinHeap
   MODULE SUBROUTINE InsertMinHeap(a, ind, rind, jkey, child, node)
     IMPLICIT NONE
     INTEGER(I4B), INTENT(IN) :: jkey
     INTEGER(I4B), INTENT(INOUT) :: child
     INTEGER(I4B), INTENT(IN) :: node
-    INTEGER(I4B), INTENT(INOUT) :: a(*)
-    INTEGER(I4B), INTENT(INOUT) :: ind(*)
-    INTEGER(I4B), INTENT(INOUT) :: rind(*)
+    INTEGER(I4B), INTENT(INOUT) :: a(:)
+    INTEGER(I4B), INTENT(INOUT) :: ind(:)
+    INTEGER(I4B), INTENT(INOUT) :: rind(:)
   END SUBROUTINE InsertMinHeap
   MODULE SUBROUTINE SwapHeapItems(a, ind, rind, i, j)
     IMPLICIT NONE
     INTEGER(I4B), INTENT(IN) :: i
     INTEGER(I4B), INTENT(IN) :: j
-    INTEGER(I4B), INTENT(INOUT) :: a(*)
-    INTEGER(I4B), INTENT(INOUT) :: ind(*)
-    INTEGER(I4B), INTENT(INOUT) :: rind(*)
+    INTEGER(I4B), INTENT(INOUT) :: a(:)
+    INTEGER(I4B), INTENT(INOUT) :: ind(:)
+    INTEGER(I4B), INTENT(INOUT) :: rind(:)
   END SUBROUTINE SwapHeapItems
   MODULE SUBROUTINE MoveBackMinHeap(a, ind, rind, last)
     IMPLICIT NONE
     INTEGER(I4B), INTENT(IN) :: last
-    INTEGER(I4B), INTENT(INOUT) :: a(*)
-    INTEGER(I4B), INTENT(INOUT) :: ind(*)
-    INTEGER(I4B), INTENT(INOUT) :: rind(*)
+    INTEGER(I4B), INTENT(INOUT) :: a(:)
+    INTEGER(I4B), INTENT(INOUT) :: ind(:)
+    INTEGER(I4B), INTENT(INOUT) :: rind(:)
   END SUBROUTINE MoveBackMinHeap
   MODULE SUBROUTINE FixMaxHeap(a, ind, rind, jkey, vacant, last)
     IMPLICIT NONE
     INTEGER(I4B), INTENT(IN) :: jkey
     INTEGER(I4B), INTENT(INOUT) :: vacant
     INTEGER(I4B), INTENT(IN) :: last
-    INTEGER(I4B), INTENT(INOUT) :: a(*)
-    INTEGER(I4B), INTENT(INOUT) :: ind(*)
-    INTEGER(I4B), INTENT(INOUT) :: rind(*)
+    INTEGER(I4B), INTENT(INOUT) :: a(:)
+    INTEGER(I4B), INTENT(INOUT) :: ind(:)
+    INTEGER(I4B), INTENT(INOUT) :: rind(:)
   END SUBROUTINE FixMaxHeap
   MODULE SUBROUTINE InsertMaxHeap(a, ind, rind, jkey, child, node)
     IMPLICIT NONE
     INTEGER(I4B), INTENT(IN) :: jkey
     INTEGER(I4B), INTENT(INOUT) :: child
     INTEGER(I4B), INTENT(IN) :: node
-    INTEGER(I4B), INTENT(INOUT) :: a(*)
-    INTEGER(I4B), INTENT(INOUT) :: ind(*)
-    INTEGER(I4B), INTENT(INOUT) :: rind(*)
+    INTEGER(I4B), INTENT(INOUT) :: a(:)
+    INTEGER(I4B), INTENT(INOUT) :: ind(:)
+    INTEGER(I4B), INTENT(INOUT) :: rind(:)
   END SUBROUTINE InsertMaxHeap
   MODULE SUBROUTINE MoveBackMaxHeap(a, ind, rind, last)
     IMPLICIT NONE
     INTEGER(I4B), INTENT(IN) :: last
-    INTEGER(I4B), INTENT(INOUT) :: a(*)
-    INTEGER(I4B), INTENT(INOUT) :: ind(*)
-    INTEGER(I4B), INTENT(INOUT) :: rind(*)
+    INTEGER(I4B), INTENT(INOUT) :: a(:)
+    INTEGER(I4B), INTENT(INOUT) :: ind(:)
+    INTEGER(I4B), INTENT(INOUT) :: rind(:)
   END SUBROUTINE MoveBackMaxHeap
 END INTERFACE
 
@@ -573,9 +573,9 @@ INTERFACE
     ndom, map, mapptr, mask, levels, iwk)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of nodes in the graph. It is the number of rows of the matrix.
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(IN) :: ip1
     !! number of large domains
@@ -583,23 +583,23 @@ INTERFACE
     !! number of small domains in each large domain
     INTEGER(I4B), INTENT(IN) :: nfirst
     !! number of nodes in the first level, at least 1
-    INTEGER(I4B), INTENT(INOUT) :: riord(*)
+    INTEGER(I4B), INTENT(INOUT) :: riord(:)
     !! On entry, the first `nfirst` values are the nodes of the first level.
     !! The routine uses all `n` elements as a work array.
     INTEGER(I4B), INTENT(INOUT) :: ndom
     !! number of domains. It is `ip1*ip2`, or less if a large domain has fewer
     !! than `ip2` nodes.
-    INTEGER(I4B), INTENT(INOUT) :: map(*)
+    INTEGER(I4B), INTENT(INOUT) :: map(:)
     !! nodes of the first domain, then of the second, and so on
-    INTEGER(I4B), INTENT(INOUT) :: mapptr(*)
+    INTEGER(I4B), INTENT(INOUT) :: mapptr(:)
     !! position in `map` of the first node of each domain.
     !! It has one element more than the number of domains.
-    INTEGER(I4B), INTENT(OUT) :: mask(*)
+    INTEGER(I4B), INTENT(OUT) :: mask(:)
     !! On return, it is the large domain of each node if `ip2` is not 1.
     !! Otherwise, it is 1 for all nodes.
-    INTEGER(I4B), INTENT(INOUT) :: levels(*)
+    INTEGER(I4B), INTENT(INOUT) :: levels(:)
     !! integer work array with `n + 1` elements
-    INTEGER(I4B), INTENT(INOUT) :: iwk(*)
+    INTEGER(I4B), INTENT(INOUT) :: iwk(:)
     !! integer work array with `n + ip1 + 1` elements
   END SUBROUTINE PartitionByLevelSets
 END INTERFACE
@@ -636,21 +636,21 @@ INTERFACE
     mask, levels, domsize, iptr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of nodes in the graph. It is the number of rows of the matrix.
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(IN) :: ndom
     !! number of domains, at least 1.
     !! If it is larger than `n`, the last domains are empty.
-    INTEGER(I4B), INTENT(INOUT) :: map(*)
+    INTEGER(I4B), INTENT(INOUT) :: map(:)
     !! nodes of the first domain, then of the second, and so on
-    INTEGER(I4B), INTENT(INOUT) :: mapptr(*)
+    INTEGER(I4B), INTENT(INOUT) :: mapptr(:)
     !! position in `map` of the first node of each domain.
     !! It has one element more than the number of domains.
-    INTEGER(I4B), INTENT(OUT) :: mask(*)
+    INTEGER(I4B), INTENT(OUT) :: mask(:)
     !! domain of each node
-    INTEGER(I4B), INTENT(INOUT) :: levels(*)
+    INTEGER(I4B), INTENT(INOUT) :: levels(:)
     !! integer work array with `n + 1` elements
     INTEGER(I4B), INTENT(INOUT) :: domsize(ndom)
     !! integer work array
@@ -691,9 +691,9 @@ INTERFACE
     riord, ndom, dom, idom, mask, jwk, link)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of nodes in the graph. It is the number of rows of the matrix.
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(IN) :: ip1
     !! number of large domains, for `PartitionByLevelSets`
@@ -702,22 +702,22 @@ INTERFACE
     !! `PartitionByLevelSets`
     INTEGER(I4B), INTENT(IN) :: nfirst
     !! number of nodes in the first level, at least 1
-    INTEGER(I4B), INTENT(INOUT) :: riord(*)
+    INTEGER(I4B), INTENT(INOUT) :: riord(:)
     !! On entry, the first `nfirst` values are the nodes of the first level.
     !! The routine uses all `n` elements as a work array.
     INTEGER(I4B), INTENT(INOUT) :: ndom
     !! number of domains. It is `ip1*ip2`, or less if a large domain has fewer
     !! than `ip2` nodes.
-    INTEGER(I4B), INTENT(INOUT) :: dom(*)
+    INTEGER(I4B), INTENT(INOUT) :: dom(:)
     !! nodes of the first domain, then of the second, and so on
-    INTEGER(I4B), INTENT(INOUT) :: idom(*)
+    INTEGER(I4B), INTENT(INOUT) :: idom(:)
     !! position in `dom` of the first node of each domain.
     !! It has one element more than the number of domains.
-    INTEGER(I4B), INTENT(INOUT) :: mask(*)
+    INTEGER(I4B), INTENT(INOUT) :: mask(:)
     !! domain of each node
-    INTEGER(I4B), INTENT(INOUT) :: jwk(*)
+    INTEGER(I4B), INTENT(INOUT) :: jwk(:)
     !! integer work array with `3*n + 1` elements
-    INTEGER(I4B), INTENT(INOUT) :: link(*)
+    INTEGER(I4B), INTENT(INOUT) :: link(:)
     !! integer work array with `n + 1` elements
   END SUBROUTINE PartitionByCentersTwoWay
 END INTERFACE
@@ -754,25 +754,25 @@ INTERFACE
     mask, jwk, link)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of nodes in the graph. It is the number of rows of the matrix.
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(IN) :: ndom
     !! number of domains, at least 1.
     !! If it is larger than `n`, the last domains are empty.
-    INTEGER(I4B), INTENT(OUT) :: riord(*)
+    INTEGER(I4B), INTENT(OUT) :: riord(:)
     !! integer work array with `n` elements
-    INTEGER(I4B), INTENT(INOUT) :: dom(*)
+    INTEGER(I4B), INTENT(INOUT) :: dom(:)
     !! nodes of the first domain, then of the second, and so on
-    INTEGER(I4B), INTENT(INOUT) :: idom(*)
+    INTEGER(I4B), INTENT(INOUT) :: idom(:)
     !! position in `dom` of the first node of each domain.
     !! It has one element more than the number of domains.
-    INTEGER(I4B), INTENT(INOUT) :: mask(*)
+    INTEGER(I4B), INTENT(INOUT) :: mask(:)
     !! domain of each node
-    INTEGER(I4B), INTENT(INOUT) :: jwk(*)
+    INTEGER(I4B), INTENT(INOUT) :: jwk(:)
     !! integer work array with `3*n + 1` elements
-    INTEGER(I4B), INTENT(INOUT) :: link(*)
+    INTEGER(I4B), INTENT(INOUT) :: link(:)
     !! integer work array with `n + 1` elements
   END SUBROUTINE PartitionByCenters
 END INTERFACE
@@ -821,9 +821,9 @@ INTERFACE
     riord, levels, nlev)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of nodes in the graph. It is the number of rows of the matrix.
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(IN) :: nfirst
     !! number of nodes in the first level, at least 1
@@ -835,10 +835,10 @@ INTERFACE
     !! the end.
     INTEGER(I4B), INTENT(IN) :: maskval
     !! value of `mask` for the nodes to visit. It must be larger than 0.
-    INTEGER(I4B), INTENT(INOUT) :: riord(*)
+    INTEGER(I4B), INTENT(INOUT) :: riord(:)
     !! On entry, the first `nfirst` values are the nodes of the first level.
     !! On return, it has all visited nodes, level by level.
-    INTEGER(I4B), INTENT(INOUT) :: levels(*)
+    INTEGER(I4B), INTENT(INOUT) :: levels(:)
     !! position in `riord` of the first node of each level.
     !! It has `nlev + 1` elements, so at most `n + 1`.
     INTEGER(I4B), INTENT(OUT) :: nlev
@@ -873,7 +873,7 @@ INTERFACE
   MODULE SUBROUTINE CutLevelSets(nlev, riord, levels, ip, map, mapptr, ndom)
     INTEGER(I4B), INTENT(IN) :: nlev
     !! number of levels, from `GetLevelSets`
-    INTEGER(I4B), INTENT(IN) :: riord(*)
+    INTEGER(I4B), INTENT(IN) :: riord(:)
     !! nodes, level by level, from `GetLevelSets`
     INTEGER(I4B), INTENT(IN) :: levels(nlev + 1)
     !! position in `riord` of the first node of each level, from
@@ -881,9 +881,9 @@ INTERFACE
     !! `levels(1)` must be 1.
     INTEGER(I4B), INTENT(IN) :: ip
     !! wanted number of domains
-    INTEGER(I4B), INTENT(INOUT) :: map(*)
+    INTEGER(I4B), INTENT(INOUT) :: map(:)
     !! nodes of the first domain, then of the second, and so on
-    INTEGER(I4B), INTENT(INOUT) :: mapptr(*)
+    INTEGER(I4B), INTENT(INOUT) :: mapptr(:)
     !! position in `map` of the first node of each domain.
     !! It has one element more than the number of domains.
     INTEGER(I4B), INTENT(OUT) :: ndom
@@ -927,23 +927,23 @@ INTERFACE
     riord, levels)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of nodes in the graph. It is the number of rows of the matrix.
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(INOUT) :: init
     !! On entry, it is the first node to try. Its `mask` must be `maskval`.
     !! On return, it is the node that the routine found.
-    INTEGER(I4B), INTENT(INOUT) :: mask(*)
+    INTEGER(I4B), INTENT(INOUT) :: mask(:)
     !! marks the nodes to visit. The routine changes it, and restores it at
     !! the end.
     INTEGER(I4B), INTENT(IN) :: maskval
     !! value of `mask` for the nodes to visit. It must be larger than 0.
     INTEGER(I4B), INTENT(INOUT) :: nlev
     !! number of levels
-    INTEGER(I4B), INTENT(INOUT) :: riord(*)
+    INTEGER(I4B), INTENT(INOUT) :: riord(:)
     !! visited nodes, level by level
-    INTEGER(I4B), INTENT(INOUT) :: levels(*)
+    INTEGER(I4B), INTENT(INOUT) :: levels(:)
     !! position in `riord` of the first node of each level.
     !! It has `nlev + 1` elements, so at most `n + 1`.
   END SUBROUTINE GetPeripheralNode
@@ -986,46 +986,46 @@ INTERFACE
     INTEGER(I4B), INTENT(INOUT) :: iend
     INTEGER(I4B), INTENT(INOUT) :: istart
     INTEGER(I4B), INTENT(IN) :: maskval
-    INTEGER(I4B), INTENT(INOUT) :: riord(*)
-    INTEGER(I4B), INTENT(IN) :: ja(*)
-    INTEGER(I4B), INTENT(IN) :: ia(*)
-    INTEGER(I4B), INTENT(INOUT) :: mask(*)
+    INTEGER(I4B), INTENT(INOUT) :: riord(:)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
+    INTEGER(I4B), INTENT(INOUT) :: mask(:)
   END SUBROUTINE AddLevelSet
   MODULE SUBROUTINE CutLevels(ip, nlev, il, ndom, iptr)
     IMPLICIT NONE
     INTEGER(I4B), INTENT(IN) :: ip
     INTEGER(I4B), INTENT(IN) :: nlev
     INTEGER(I4B), INTENT(OUT) :: ndom
-    INTEGER(I4B), INTENT(IN) :: il(*)
-    INTEGER(I4B), INTENT(INOUT) :: iptr(*)
+    INTEGER(I4B), INTENT(IN) :: il(:)
+    INTEGER(I4B), INTENT(INOUT) :: iptr(:)
   END SUBROUTINE CutLevels
   MODULE INTEGER(I4B) FUNCTION GetMaskedDegree(ja, ia, nod, mask, maskval)
     IMPLICIT NONE
     INTEGER(I4B), INTENT(IN) :: nod
     INTEGER(I4B), INTENT(IN) :: maskval
-    INTEGER(I4B), INTENT(IN) :: ja(*)
-    INTEGER(I4B), INTENT(IN) :: ia(*)
-    INTEGER(I4B), INTENT(IN) :: mask(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
+    INTEGER(I4B), INTENT(IN) :: mask(:)
   END FUNCTION GetMaskedDegree
   MODULE SUBROUTINE GrowDomains(n, ja, ia, ndom, nodes, levst, marker, link)
     IMPLICIT NONE
     INTEGER(I4B), INTENT(IN) :: n
     INTEGER(I4B), INTENT(IN) :: ndom
-    INTEGER(I4B), INTENT(IN) :: ja(*)
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     INTEGER(I4B), INTENT(INOUT) :: marker(n)
     INTEGER(I4B), INTENT(INOUT) :: levst(2*ndom)
-    INTEGER(I4B), INTENT(INOUT) :: nodes(*)
-    INTEGER(I4B), INTENT(INOUT) :: link(*)
+    INTEGER(I4B), INTENT(INOUT) :: nodes(:)
+    INTEGER(I4B), INTENT(INOUT) :: link(:)
   END SUBROUTINE GrowDomains
   MODULE SUBROUTINE GetDomainsFromLists(ndom, nodes, link, levst, riord, iptr)
     IMPLICIT NONE
     INTEGER(I4B), INTENT(IN) :: ndom
-    INTEGER(I4B), INTENT(IN) :: nodes(*)
-    INTEGER(I4B), INTENT(IN) :: link(*)
-    INTEGER(I4B), INTENT(IN) :: levst(*)
-    INTEGER(I4B), INTENT(INOUT) :: riord(*)
-    INTEGER(I4B), INTENT(INOUT) :: iptr(*)
+    INTEGER(I4B), INTENT(IN) :: nodes(:)
+    INTEGER(I4B), INTENT(IN) :: link(:)
+    INTEGER(I4B), INTENT(IN) :: levst(:)
+    INTEGER(I4B), INTENT(INOUT) :: riord(:)
+    INTEGER(I4B), INTENT(INOUT) :: iptr(:)
   END SUBROUTINE GetDomainsFromLists
   MODULE FUNCTION GetSmallestDomain(n, ndom, link)
     IMPLICIT NONE
@@ -1041,10 +1041,10 @@ INTERFACE
     INTEGER(I4B), INTENT(INOUT) :: nod
     INTEGER(I4B), INTENT(IN) :: idom
     INTEGER(I4B), INTENT(INOUT) :: lkend
-    INTEGER(I4B), INTENT(INOUT) :: levst(*)
-    INTEGER(I4B), INTENT(INOUT) :: link(*)
-    INTEGER(I4B), INTENT(INOUT) :: nodes(*)
-    INTEGER(I4B), INTENT(INOUT) :: marker(*)
+    INTEGER(I4B), INTENT(INOUT) :: levst(:)
+    INTEGER(I4B), INTENT(INOUT) :: link(:)
+    INTEGER(I4B), INTENT(INOUT) :: nodes(:)
+    INTEGER(I4B), INTENT(INOUT) :: marker(:)
   END SUBROUTINE AddNodeToDomain
   MODULE SUBROUTINE GetDomainCenter(n, nsiz, ja, ia, init, mask, maskval, &
     riord, levels, center, iwk)
@@ -1054,12 +1054,12 @@ INTERFACE
     INTEGER(I4B), INTENT(INOUT) :: init
     INTEGER(I4B), INTENT(IN) :: maskval
     INTEGER(I4B), INTENT(OUT) :: center
-    INTEGER(I4B), INTENT(IN) :: ja(*)
-    INTEGER(I4B), INTENT(IN) :: ia(*)
-    INTEGER(I4B), INTENT(INOUT) :: mask(*)
-    INTEGER(I4B), INTENT(INOUT) :: riord(*)
-    INTEGER(I4B), INTENT(INOUT) :: levels(*)
-    INTEGER(I4B), INTENT(INOUT) :: iwk(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
+    INTEGER(I4B), INTENT(INOUT) :: mask(:)
+    INTEGER(I4B), INTENT(INOUT) :: riord(:)
+    INTEGER(I4B), INTENT(INOUT) :: levels(:)
+    INTEGER(I4B), INTENT(INOUT) :: iwk(:)
   END SUBROUTINE GetDomainCenter
 END INTERFACE
 
@@ -1126,9 +1126,9 @@ INTERFACE
     !! permutation. On entry, use `1, 2, ..., n` if there is no earlier one.
     !! On return, the routine has added its own permutation.
     !! Row `i` is now row `lpw(i)`.
-    REAL(DFP), INTENT(INOUT) :: amat(*)
+    REAL(DFP), INTENT(INOUT) :: amat(:)
     !! elements of the matrix
-    INTEGER(I4B), INTENT(INOUT) :: ja(*)
+    INTEGER(I4B), INTENT(INOUT) :: ja(:)
     !! column indices of the elements
     INTEGER(I4B), INTENT(INOUT) :: ia(n + 1)
     !! pointers to the first element of each row
@@ -1197,7 +1197,7 @@ INTERFACE
     !! nodes of the first component, then of the second, and so on
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! pointers to the first element of each row
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
     INTEGER(I4B), INTENT(INOUT) :: mark(n)
     !! component of each node
@@ -1226,7 +1226,7 @@ INTERFACE
     INTEGER(I4B), INTENT(INOUT) :: mark
     INTEGER(I4B), INTENT(IN) :: mccnex
     INTEGER(I4B), INTENT(IN) :: n
-    DIMENSION kpw(*)
+    DIMENSION kpw(:)
     DIMENSION mark(n)
   END SUBROUTINE AppendComponent
   MODULE SUBROUTINE GetBlockComponents(n, nbloc, nblcmx, nsbloc, lpw, kpw, &
@@ -1246,7 +1246,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: nblcmx
     INTEGER(I4B), INTENT(INOUT) :: nbloc
     INTEGER(I4B), INTENT(INOUT) :: nsbloc
-    DIMENSION lpw(n), kpw(mxptbl*nbloc), ia(n + 1), ja(*), lccnex((mxccex + &
+    DIMENSION lpw(n), kpw(mxptbl*nbloc), ia(n + 1), ja(:), lccnex((mxccex + &
       1)*nbloc)
     DIMENSION nsbloc(0:nblcmx)
     DIMENSION mark(n)
