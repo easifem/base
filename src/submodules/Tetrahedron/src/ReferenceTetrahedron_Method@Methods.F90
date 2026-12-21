@@ -410,6 +410,7 @@ obj%domainName = refelem%domainName
 obj%nsd = refelem%nsd
 obj%highOrderElement => refelem%highOrderElement
 obj%order = order
+obj%interpolationPointType = ipType
 obj%xiDimension = refelem%xiDimension
 
 ii = LagrangeDOF_Tetrahedron(order=order)

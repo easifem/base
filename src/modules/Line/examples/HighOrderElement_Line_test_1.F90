@@ -8,6 +8,7 @@ USE BaseType, ONLY: ReferenceLine_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Equidistance
+USE GlobalData, ONLY: GaussLegendreLobatto
 USE GlobalData, ONLY: Line3
 USE GlobalData, ONLY: Point1
 USE ReferenceLine_Method, ONLY: HighOrderElement_Line
@@ -43,6 +44,14 @@ BLOCK
   CALL OK(SIZE(high%topology) == 4, "Four topology entries")
   CALL OK(ALL(high%topology(1:3)%name == Point1), "Nodes are points")
   CALL OK(ALL(high%topology(4)%nptrs == [1, 2, 3]), "Line holds all nodes")
+END BLOCK
+
+! Test 4: the element stores the type of its points
+BLOCK
+  CALL HighOrderElement_Line(refelem=ref, order=2_I4B, obj=high, &
+                             ipType=GaussLegendreLobatto)
+  CALL OK(high%interpolationPointType .EQ. GaussLegendreLobatto, &
+          "Interpolation point type is stored")
 END BLOCK
 
 END PROGRAM main

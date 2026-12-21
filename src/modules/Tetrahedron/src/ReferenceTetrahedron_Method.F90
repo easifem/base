@@ -496,6 +496,8 @@ END INTERFACE ReferenceTetrahedron_Pointer
 !
 ! Changes:
 !   - 2026-12-10: The face topology is complete for orders 3 and above
+!   - 2026-12-21: `obj` stores `ipType`. Before, the type was always
+!     `Equidistance`.
 !
 ! Examples
 !

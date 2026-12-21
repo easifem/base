@@ -387,6 +387,7 @@ obj%domainName = refelem%domainName
 obj%nsd = refelem%nsd
 obj%highOrderElement => refelem%highOrderElement
 obj%order = order
+obj%interpolationPointType = ipType
 obj%xidimension = refelem%xidimension
 nns = LagrangeDOF_Triangle(order=order)
 obj%name = ElementType_Triangle("Triangle"//Int2Str(nns))

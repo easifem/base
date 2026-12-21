@@ -53,6 +53,8 @@ IMPLICIT NONE
 PRIVATE
 
 PUBLIC :: LagrangeDegree_Quadrangle
+PUBLIC :: LagrangeDegree_Quadrangle_
+PUBLIC :: MonomialBasis_Quadrangle_
 PUBLIC :: LagrangeDOF_Quadrangle
 PUBLIC :: LagrangeInDOF_Quadrangle
 
@@ -89,6 +91,7 @@ PUBLIC :: CellBasis_Quadrangle
 PUBLIC :: HeirarchicalBasis_Quadrangle
 PUBLIC :: HeirarchicalBasis_Quadrangle_
 
+PUBLIC :: IJ2VEFC_Quadrangle
 PUBLIC :: IJ2VEFC_Quadrangle_Clockwise
 PUBLIC :: IJ2VEFC_Quadrangle_AntiClockwise
 
@@ -605,6 +608,10 @@ END INTERFACE LagrangeDegree_Quadrangle_
 !
 ! Formula:
 !   $$ ans_{k,\, (p+1) b + a + 1} = x_k^{a}\, y_k^{b} $$
+!
+! Examples
+!
+! - [test 1](|base|Quadrangle/examples/MonomialBasis_Quadrangle__test_1.F90)
 
 INTERFACE
   MODULE PURE SUBROUTINE MonomialBasis_Quadrangle_( &
@@ -2474,8 +2481,7 @@ END INTERFACE InterpolationPoint_Quadrangle_
 !
 ! Examples
 !
-! - [test 1](|base|Quadrangle/examples/IJ2VEFC_Quadrangle_AntiClockwise_test_1.F90)
-!   uses the anticlockwise routine that this one calls
+! - [test 1](|base|Quadrangle/examples/IJ2VEFC_Quadrangle_test_1.F90)
 !
 ! See also: [[IJ2VEFC_Quadrangle_AntiClockwise]],
 ! [[IJ2VEFC_Quadrangle_Clockwise]]

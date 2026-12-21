@@ -514,6 +514,8 @@ END INTERFACE ReferenceTriangle_Pointer
 !
 ! Changes:
 !   - 2026-12-10: Fixed an out of bounds read of the edge connectivity
+!   - 2026-12-21: `obj` stores `ipType`. Before, the type was always
+!     `Equidistance`.
 !
 ! Examples
 !
