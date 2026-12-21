@@ -69,9 +69,14 @@ In easifem this is renamed as `Gnuplot_Method.F90`.
 
 (8) Sparsekit
 
-Sparsekit is a legacy fortran code written by the great [Yusef Saad](https://en.wikipedia.org/wiki/Yousef_Saad) for
-peforming linear algebra with sparse matrices. [Read more](https://www-users.cs.umn.edu/~saad/software/SPARSKIT/).
-Some of these programs have been rewritten from F77 to Modern fortran.
+Sparsekit is the modern Fortran version of SPARSKIT 2, a Fortran 77 library written by the great [Yousef Saad](https://en.wikipedia.org/wiki/Yousef_Saad) and others
+for performing linear algebra with sparse matrices. [Read more](https://www-users.cse.umn.edu/~saad/software/SPARSKIT/).
+
+Copyright (C) 2005 the Regents of the University of Minnesota.
+SPARSKIT is licensed under the GNU Lesser General Public License, version 2.1 or any later version.
+The text of that license is in `src/modules/Sparsekit/LICENSE.lgpl2.1`.
+The files in `src/modules/Sparsekit` and `src/submodules/Sparsekit` were rewritten in modern Fortran for easifem in December 2026.
+They are distributed under the GNU General Public License, version 3 or any later version.
 
 (9) M_SYSTEM
 
