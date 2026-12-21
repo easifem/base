@@ -91,7 +91,7 @@ INTERFACE
   MODULE SUBROUTINE CSRGetBandwidth(n, ja, ia, ml, mu, iband, bndav)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! pointers to the first element of each row
@@ -139,7 +139,7 @@ INTERFACE
     !! number of rows and columns
     LOGICAL(LGT), INTENT(IN) :: sym
     !! `.TRUE.` if the matrix is symmetric, and only one triangle is stored
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! row indices of the elements
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! pointers to the first element of each column
@@ -199,15 +199,15 @@ INTERFACE
     LOGICAL(LGT), INTENT(IN) :: valued
     !! `.FALSE.` if only the pattern of the matrix is given.
     !! The routine does not use `a` and `ao` then.
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! elements of the matrix
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! row indices of the elements in `a`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! pointers to the first element of each column
-    REAL(DFP), INTENT(IN) :: ao(*)
+    REAL(DFP), INTENT(IN) :: ao(:)
     !! elements of the matrix, row by row
-    INTEGER(I4B), INTENT(IN) :: jao(*)
+    INTEGER(I4B), INTENT(IN) :: jao(:)
     !! column indices of the elements in `ao`
     INTEGER(I4B), INTENT(IN) :: iao(n + 1)
     !! pointers to the first element of each row
@@ -249,9 +249,9 @@ INTERFACE
     !! number of rows and columns
     LOGICAL(LGT), INTENT(IN) :: sym
     !! `.TRUE.` if the matrix is symmetric, and only one triangle is stored
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! elements of the matrix
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements in `a`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! pointers to the first element of each row
@@ -304,15 +304,15 @@ INTERFACE
     !! number of rows and columns
     LOGICAL(LGT), INTENT(IN) :: sym
     !! `.TRUE.` if the matrix is symmetric, and only one triangle is stored
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! elements of the matrix
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements in `a`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! pointers to the first element of each row
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! elements of the transposed matrix
-    INTEGER(I4B), INTENT(INOUT) :: jao(*)
+    INTEGER(I4B), INTENT(INOUT) :: jao(:)
     !! column indices of the transposed matrix
     INTEGER(I4B), INTENT(INOUT) :: iao(n + 1)
     !! row pointers of the transposed matrix
@@ -358,7 +358,7 @@ INTERFACE
     !! number of rows and columns
     INTEGER(I4B), INTENT(IN) :: nnz
     !! number of elements in the matrix
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! pointers to the first element of each row
@@ -404,11 +404,11 @@ INTERFACE
     !! number of rows and columns
     LOGICAL(LGT), INTENT(IN) :: sym
     !! `.TRUE.` if the matrix is symmetric, and only one triangle is stored
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! row indices of the elements
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! pointers to the first element of each column
-    INTEGER(I4B), INTENT(IN) :: jao(*)
+    INTEGER(I4B), INTENT(IN) :: jao(:)
     !! column indices of the elements, row by row
     INTEGER(I4B), INTENT(IN) :: iao(n + 1)
     !! pointers to the first element of each row
@@ -449,11 +449,11 @@ INTERFACE
     !! number of rows
     INTEGER(I4B), INTENT(IN) :: ncol
     !! number of columns
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements
     INTEGER(I4B), INTENT(IN) :: ia(nrow + 1)
     !! pointers to the first element of each row
-    INTEGER(I4B), INTENT(OUT) :: dist(*)
+    INTEGER(I4B), INTENT(OUT) :: dist(:)
     !! number of elements on each of the `nrow + ncol - 1` diagonals
   END SUBROUTINE CSRGetDiagonalCounts
 END INTERFACE
@@ -494,7 +494,7 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! pointers to the first element of each row.
     !! The routine only uses them to count the elements.
-    INTEGER(I4B), INTENT(IN) :: dist(*)
+    INTEGER(I4B), INTENT(IN) :: dist(:)
     !! number of elements on each diagonal, from [[CSRGetDiagonalCounts]]
     INTEGER(I4B), INTENT(IN) :: nper
     !! percentage of the elements, at most 100
@@ -536,7 +536,7 @@ INTERFACE
     !! number of rows and columns
     INTEGER(I4B), INTENT(IN) :: nnz
     !! number of elements in the matrix
-    INTEGER(I4B), INTENT(INOUT) :: dist(*)
+    INTEGER(I4B), INTENT(INOUT) :: dist(:)
     !! On entry, it is the number of elements on each diagonal, from
     !! [[CSRGetDiagonalCounts]].
     !! On return, the values of the selected diagonals are negative.
@@ -544,9 +544,9 @@ INTERFACE
     !! smallest percentage of the elements on a selected diagonal
     INTEGER(I4B), INTENT(OUT) :: ndiag
     !! number of selected diagonals, at most 10
-    INTEGER(I4B), INTENT(INOUT) :: ioff(*)
+    INTEGER(I4B), INTENT(INOUT) :: ioff(:)
     !! offsets of the selected diagonals
-    REAL(DFP), INTENT(INOUT) :: dcount(*)
+    REAL(DFP), INTENT(INOUT) :: dcount(:)
     !! percentage of the elements on the diagonals up to this one
   END SUBROUTINE GetImportantDiagonals
 END INTERFACE
@@ -580,7 +580,7 @@ INTERFACE
   MODULE SUBROUTINE CSCGetTriangleCounts(n, ja, ia, nlower, nupper, ndiag)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! row indices of the elements
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! pointers to the first element of each column
@@ -674,7 +674,7 @@ INTERFACE
     !! first column of each block column
     INTEGER(I4B), INTENT(IN) :: ia(nr + 1)
     !! pointers to the first block of each block row
-    INTEGER(I4B), INTENT(IN) :: ka(*)
+    INTEGER(I4B), INTENT(IN) :: ka(:)
     !! pointers to the first element of each block
     INTEGER(I4B), INTENT(INOUT) :: iwk(nr + nc + 1 + kvstr(nr + 1))
     !! integer work array
