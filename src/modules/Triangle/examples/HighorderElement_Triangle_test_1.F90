@@ -7,6 +7,7 @@ USE BaseType, ONLY: ReferenceElement_
 USE BaseType, ONLY: ReferenceTriangle_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: Equidistance
+USE GlobalData, ONLY: GaussLegendreLobatto
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Line2
 USE GlobalData, ONLY: Triangle3
@@ -43,5 +44,13 @@ CALL OK(ALL([(obj%topology(ii)%name .EQ. Line2, ii=4, 6)]), &
         "edges are Line2")
 CALL OK(ALL(obj%topology(7)%nptrs .EQ. [1, 2, 3]), "cell connectivity")
 CALL OK(obj%topology(7)%name .EQ. Triangle3, "cell name")
+
+! Test 4: the element stores the type of its points
+BLOCK
+  CALL HighorderElement_Triangle(refelem=ref, order=2_I4B, obj=obj, &
+                                 ipType=GaussLegendreLobatto)
+  CALL OK(obj%interpolationPointType .EQ. GaussLegendreLobatto, &
+          "Interpolation point type is stored")
+END BLOCK
 
 END PROGRAM main

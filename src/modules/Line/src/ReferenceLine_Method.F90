@@ -578,6 +578,10 @@ END INTERFACE ReferenceLine_Pointer
 ! Hence you can call it again on the same `obj`.
 ! Then `obj%highOrderElement` is null.
 !
+! Changes:
+!   - 2026-12-21: `obj` stores `ipType`. Before, the type was always
+!     `Equidistance`.
+!
 ! Examples
 !
 ! - [test 1](|base|Line/examples/HighOrderElement_Line_test_1.F90)

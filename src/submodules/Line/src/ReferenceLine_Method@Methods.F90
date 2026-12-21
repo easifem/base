@@ -365,6 +365,7 @@ nns = SIZE(obj%xij, 2)
 obj%entityCounts = [nns, 1, 0, 0]
 obj%xiDimension = 1
 obj%order = order
+obj%interpolationPointType = ipType
 obj%name = ElementType("Line"//ToString(nns))
 ALLOCATE (obj%topology(nns + 1))
 DO CONCURRENT(i=1:nns)
