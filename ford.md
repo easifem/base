@@ -97,6 +97,7 @@ src_dir: src/modules/Utility/src/
          src/modules/Hexahedron/src/
          src/modules/RealVector/src/
          src/modules/CSRMatrix/src/
+         src/modules/Sparsekit/src/
          src/modules/ConvectiveMatrix/src/
          src/modules/STMassMatrix/src/
          src/modules/StiffnessMatrix/src/
