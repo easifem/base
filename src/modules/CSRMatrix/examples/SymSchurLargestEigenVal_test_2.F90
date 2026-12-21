@@ -1,6 +1,6 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-08
-! summary: SymSchurLargestEigenVal when ARPACK stops at maxIter
+! summary: SymSchurLargestEigenVal when the solver stops at maxIter
 !
 ! Description:
 !   Regression test for easifem/base#988. When dsaupd stops, the

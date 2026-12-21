@@ -20,7 +20,12 @@
 ! summary: This submodule contains the methods for sparse matrix
 
 SUBMODULE(CSRMatrix_SchurMethods) Methods
+USE ArnoldiTypes, ONLY: opt => TypeArnoldiTaskOpt
+USE ArnoldiTypes, ONLY: SymLanczos_
 USE BaseMethod
+USE SymLanczos_Method, ONLY: GetEigenPairs
+USE SymLanczos_Method, ONLY: Initiate
+USE SymLanczos_Method, ONLY: Iterate
 IMPLICIT NONE
 CONTAINS
 
@@ -140,136 +145,72 @@ END PROCEDURE SymSchurLargestEigenVal1
 
 MODULE PROCEDURE SymSchurLargestEigenVal2
 CHARACTER(*), PARAMETER :: myName = "SymSchurLargestEigenVal2"
-INTEGER(I4B) :: ido, lworkl, ldv, iinfo, iparam(11), ipntr(11), maxIter0, &
-  & n, ncv0, nconv
-CHARACTER(1), PARAMETER :: bmat = "I"
+INTEGER(I4B) :: iinfo, n, ncv0, nconv, task
 CHARACTER(2) :: which0
-REAL(DFP) :: tol0, sigma, d(nev)
-REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:)
-TYPE(String) :: err_msg
-LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
-LOGICAL(LGT) :: isSaupdError
-!
-! int scalar
-!
+TYPE(SymLanczos_) :: solver
+
 ans = 0.0_DFP
 which0 = INPUT(default="LA", option=which)
 n = SIZE(B, 2)
+ncv0 = INPUT(default=MIN(MAX(20_I4B, 2 * nev + 1), n), option=ncv)
 
-ncv0 = input(default=MIN(MAX(20_I4B, 2 * nev + 1), n), option=ncv)
-
-CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv0, routine=myName, &
-                      ierr=iinfo)
+CALL CheckLanczosSizes(n=n, nev=nev, ncv=ncv0, routine=myName, &
+                       ierr=iinfo)
 IF (PRESENT(info)) info = iinfo
 IF (iinfo .NE. 0) RETURN
 
-lworkl = ncv0 * (ncv0 + 8)
-ALLOCATE (resid(n), v(n, ncv0), workd(3 * n), workl(lworkl), SELECT(ncv0))
-ldv = SIZE(v, 1)
-ido = 0
-iinfo = 0
-isSaupdError = .FALSE.
-maxIter0 = INPUT(option=maxIter, default=10 * n)
-tol0 = INPUT(option=tol, default=zero)
-!
-! iparam
-!
-iparam(1) = 1 !! ishift
-iparam(3) = maxIter0 !! maxiter
-iparam(4) = 1 !! nb
-iparam(7) = 1 !! mode
-iparam(2) = 0 !! deprecated
-iparam(5) = 0 !! out
-iparam(6) = 0 !! iupd, deprecated
-iparam(8) = 0 !! np, na
-iparam(9:11) = 0 !! OUT
-ipntr = 0
-!
-saupdLoop: DO
-  CALL F77_SAUPD( &
-    & ido=ido, bmat=bmat, n=n, which=which0, nev=nev, &
-    & tol=tol0, resid=resid, ncv=ncv0, v=v, ldv=ldv, &
-    & iparam=iparam, ipntr=ipntr, workd=workd, workl=workl,  &
-    & lworkl=lworkl, info=iinfo)
-  !
-  ! iinfo = 1: maximum number of iterations reached, iparam(5) holds
-  ! the number of converged Ritz values, they are still usable
-  IF (iinfo .EQ. 1) THEN
-    err_msg = SAUPD_ErrorMsg(iinfo)
-    CALL Display(err_msg, msg="WARNING: ", unitno=stderr)
-    EXIT saupdLoop
-  END IF
-  !
-  IF (iinfo .NE. 0) THEN
-    err_msg = SAUPD_ErrorMsg(iinfo)
-    CALL Display(err_msg, msg="", unitno=stderr)
-    isSaupdError = .TRUE.
-    EXIT saupdLoop
-  END IF
-  !
-  IF (ido .EQ. -1 .OR. ido .EQ. 1) THEN
-    !
-    ! Perform MatVec Mult
-    ! y = MATMUL(mat, X)
-    ! x => WORKD(ipntr(1):ipntr(1)+N-1)
-    ! y => WORKD(ipntr(2):ipntr(2)+N-1)
-    !
-    CALL SchurMatVec( &
-      & A=A, &
-      & B=B, &
-      & x=workd(ipntr(1):ipntr(1) + n - 1), &
-      & y=workd(ipntr(2):ipntr(2) + n - 1), &
-      & isTranspose=.FALSE.)
-    !
-  ELSE
-    EXIT saupdLoop
-  END IF
-END DO saupdLoop
+CALL Initiate(obj=solver, n=n, nev=nev, which=which0, ncv=ncv0, &
+              maxIter=INPUT(option=maxIter, default=10 * n), &
+              tol=INPUT(option=tol, default=zero))
 
-! dsaupd failed, its state is not valid for dseupd
-IF (isSaupdError) THEN
-  IF (PRESENT(info)) info = iinfo
-  DEALLOCATE (resid, v, workd, workl, SELECT)
+iterateLoop: DO
+  CALL Iterate(solver, task)
+  IF (task .EQ. opt%done) EXIT iterateLoop
+  CALL SchurMatVec(A=A, B=B, x=solver%workd(:, solver%ix), &
+                   y=solver%workd(:, solver%iy), isTranspose=.FALSE.)
+END DO iterateLoop
+
+IF (solver%info .LT. 0) THEN
+  IF (PRESENT(info)) info = solver%info
+  CALL ErrorMsg(msg="the Lanczos solver failed, info = "// &
+                tostring(solver%info), file=__FILE__, routine=myName, &
+                line=__LINE__, unitno=stderr)
   RETURN
 END IF
 
-nconv = MIN(MAX(iparam(5), 0), nev)
-
-! we are not getting rvec, therefore ldz=1,
-! othereise ldz = N
-d = 0.0_DFP
-CALL F77_SEUPD( &
-  & rvec=.FALSE., howmny='All', SELECT=SELECT, &
-  & d=d, z=v, ldz=1, sigma=sigma, &
-  & bmat=bmat, n=n, which=which0, nev=nev, tol=tol0, &
-  & resid=resid, ncv=ncv0, v=v, ldv=ldv, &
-  & iparam=iparam, ipntr=ipntr, workd=workd, &
-  & workl=workl, lworkl=lworkl, info=iinfo)
+! the values that converged are still usable
+nconv = solver%numConverged
+IF (solver%info .GT. 0) THEN
+  CALL WarningMsg(msg="the Lanczos solver stopped after "// &
+                  tostring(solver%numIter)//" iterations, "// &
+                  tostring(nconv)//" of "//tostring(nev)// &
+                  " eigenvalues converged", file=__FILE__, &
+                  routine=myName, line=__LINE__, unitno=stderr)
+END IF
+IF (PRESENT(info)) info = nev - nconv
+IF (nconv .EQ. 0) RETURN
 
 ! only the first nconv values are converged, the others stay 0
+CALL GetEigenPairs(solver, d=ans, info=iinfo)
 IF (iinfo .NE. 0) THEN
-  err_msg = SEUPD_ErrorMsg(iinfo)
-  CALL Display(err_msg, msg="", unitno=stderr)
+  ans = 0.0_DFP
   IF (PRESENT(info)) info = iinfo
-ELSE
-  ans(1:nconv) = d(1:nconv)
-  IF (PRESENT(info)) info = nev - nconv
+  CALL ErrorMsg(msg="GetEigenPairs of the Lanczos solver failed, "// &
+                "info = "//tostring(iinfo), file=__FILE__, &
+                routine=myName, line=__LINE__, unitno=stderr)
 END IF
-
-DEALLOCATE (resid, v, workd, workl, SELECT)
-
 END PROCEDURE SymSchurLargestEigenVal2
 
 !----------------------------------------------------------------------------
-!                                                           CheckArpackSizes
+!                                                            CheckLanczosSizes
 !----------------------------------------------------------------------------
 
-! Checks the sizes against the limits of dsaupd.
-! ierr is 0 if the sizes are valid. Otherwise it is the code that
-! dsaupd returns: -1 for n, -2 for nev, -3 for ncv.
+! Checks the sizes against the limits of the Lanczos solver.
+! ierr is 0 if the sizes are valid. Otherwise it is the code of the
+! solver: -1 for n, -2 for nev, -3 for ncv.
 ! An error message goes to stderr.
 
-SUBROUTINE CheckArpackSizes(n, nev, ncv, routine, ierr)
+SUBROUTINE CheckLanczosSizes(n, nev, ncv, routine, ierr)
   INTEGER(I4B), INTENT(IN) :: n
   !! size of the eigenproblem, number of columns of B
   INTEGER(I4B), INTENT(IN) :: nev
@@ -305,7 +246,7 @@ SUBROUTINE CheckArpackSizes(n, nev, ncv, routine, ierr)
                   file=__FILE__, routine=routine, line=__LINE__, &
                   unitno=stderr)
   END IF
-END SUBROUTINE CheckArpackSizes
+END SUBROUTINE CheckLanczosSizes
 
 !----------------------------------------------------------------------------
 !

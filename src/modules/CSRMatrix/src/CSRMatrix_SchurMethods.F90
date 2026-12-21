@@ -165,14 +165,14 @@ END INTERFACE SchurMatVec
 ! summary: Returns the largest eigenvalue of the Schur complement.
 !
 ! Computes the largest eigenvalue of `S = B^T A^{-1} B`, where `A` is
-! symmetric. The routine never forms `S`. It uses the Lanczos method
-! from ARPACK, which needs only products of `S` with a vector.
+! symmetric. The routine never forms `S`. It uses the Lanczos method of
+! [[SymLanczos_Method]], which needs only products of `S` with a vector.
 !
 ! Let `n` be the number of columns of `B`. The eigenproblem has size `n`.
-! ARPACK needs `n >= 2` and `1 < NCV <= n`.
+! The solver needs `n >= 2` and `1 < NCV <= n`.
 !
 ! If the sizes are not valid, the routine prints a message to `stderr`
-! and returns 0. It does not call ARPACK.
+! and returns 0. It does not start the solver.
 ! If the Lanczos method fails, the routine prints a message to `stderr`
 ! and returns 0.
 ! If it stops after `maxIter` iterations, the routine prints a warning.
@@ -196,6 +196,7 @@ END INTERFACE SchurMatVec
 !   unconverged value. Reaching `maxIter` is now a warning.
 ! - 2026-12-08: New optional argument `info`. The routine checks `n`
 !   and `NCV` before it calls ARPACK.
+! - 2026-12-22: The routine uses [[SymLanczos_Method]] instead of ARPACK.
 ! - The routine calls [[SymSchurLargestEigenVal2]] with `nev = 1`
 !   instead of a copy of its code. The results, defaults and `info` do
 !   not change; error messages name `SymSchurLargestEigenVal2`
@@ -231,7 +232,7 @@ INTERFACE
     !! 0 on success, 1 if the eigenvalue did not converge in `maxIter`
     !! iterations. A negative value is an error. It is -1 if `n < 1`,
     !! -2 if `n < 2` and -3 if `NCV` is not valid. Other negative values
-    !! are error codes of ARPACK `dsaupd` or `dseupd`.
+    !! are error codes of [[SymLanczos_Method]].
     REAL(DFP) :: ans
     !! the selected eigenvalue, or 0 if `info` is not 0
   END FUNCTION SymSchurLargestEigenVal1
@@ -249,16 +250,16 @@ END INTERFACE SymSchurLargestEigenVal
 ! date: 2023-01-30
 ! summary: Returns several largest eigenvalues of the Schur complement.
 !
-! Computes `nev` eigenvalues of `S = B^T A^{-1} B`, where `A` is
-! symmetric. The routine never forms `S`. It uses the Lanczos method
-! from ARPACK, which needs only products of `S` with a vector.
+! Computes `nev` eigenvalues of `S = B^T A^{-1} B`, where `A` is symmetric.
+! The routine never forms `S`. It uses the Lanczos method of
+! [[SymLanczos_Method]], which needs only products of `S` with a vector.
 !
 ! Let `n` be the number of columns of `B`. The eigenproblem has size `n`.
 ! The `which` argument selects the end of the spectrum.
-! ARPACK needs `0 < nev < n` and `nev < NCV <= n`.
+! The solver needs `0 < nev < n` and `nev < NCV <= n`.
 !
 ! If the sizes are not valid, the routine prints a message to `stderr`
-! and returns zeros. It does not call ARPACK.
+! and returns zeros. It does not start the solver.
 ! If the Lanczos method fails, the routine prints a message to `stderr`
 ! and sets all returned values to 0.
 ! If it stops after `maxIter` iterations, the routine prints a warning.
@@ -282,6 +283,7 @@ END INTERFACE SymSchurLargestEigenVal
 !   `maxIter` is now a warning.
 ! - 2026-12-08: New optional argument `info`. The routine checks `n`,
 !   `nev` and `NCV` before it calls ARPACK.
+! - 2026-12-22: The routine uses [[SymLanczos_Method]] instead of ARPACK.
 !
 ! Examples
 !
@@ -316,11 +318,11 @@ INTERFACE
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! relative tolerance, default is 0.0, which means machine precision
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! 0 on success. A positive value is the number of eigenvalues that
-    !! did not converge in `maxIter` iterations. A negative value is an
-    !! error. It is -1 if `n < 1`, -2 if `nev` is not in `1, ..., n-1`
-    !! and -3 if `NCV` is not valid. Other negative values are error
-    !! codes of ARPACK `dsaupd` or `dseupd`.
+    !! 0 on success. A positive value is the number of eigenvalues that did
+    !! not converge in `maxIter` iterations. A negative value is an error. It
+    !! is -1 if `n < 1`, -2 if `nev` is not in `1, ..., n-1` and -3 if `NCV`
+    !! is not valid. Other negative values are error codes of
+    !! [[SymLanczos_Method]].
     REAL(DFP) :: ans(nev)
     !! the selected eigenvalues; 0 for each value that did not converge
   END FUNCTION SymSchurLargestEigenVal2
