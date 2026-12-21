@@ -520,7 +520,8 @@ END INTERFACE ReferenceQuadrangle_Pointer
 ! 2. Otherwise the routine places the nodes inside the vertex
 !    coordinates `refelem%xij`, using the node family `ipType`.
 !    It then sets the element name, the order and the entity counts.
-!    It also builds the topology of the vertices, edges and the face.
+!    It also builds the topology of the vertices, edges and the face,
+!    and it stores `ipType` in `obj%interpolationPointType`.
 !
 ! The node numbers run over the vertices first, then the edge interiors,
 ! then the face interior.
@@ -528,6 +529,10 @@ END INTERFACE ReferenceQuadrangle_Pointer
 ! @note
 ! The routine clears `obj` first, so `obj` loses its old content.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-21: `obj` stores `ipType` for order 2 and higher. Before,
+!     the type was always `Equidistance`.
 !
 ! Examples
 !

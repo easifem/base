@@ -452,6 +452,7 @@ CASE DEFAULT
   obj%topology(NNS + 5) = ReferenceTopology( &
                             & arange(1_I4B, NNS, 1_I4B), obj%name)
   obj%highOrderElement => refelem%highOrderElement
+  obj%interpolationPointType = ipType
 END SELECT
 END PROCEDURE highorderElement_Quadrangle
 

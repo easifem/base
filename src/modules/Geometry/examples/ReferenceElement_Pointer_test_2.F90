@@ -10,12 +10,18 @@
 PROGRAM main
 USE BaseType, ONLY: ReferenceElement_
 USE GlobalData, ONLY: Equidistance
+USE GlobalData, ONLY: Hexahedron20
+USE GlobalData, ONLY: Hexahedron27
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Line2
 USE GlobalData, ONLY: Prism15
 USE GlobalData, ONLY: Prism18
 USE GlobalData, ONLY: Quadrangle25
+USE GlobalData, ONLY: Quadrangle8
+USE GlobalData, ONLY: Quadrangle9
+USE GlobalData, ONLY: Triangle15
 USE GlobalData, ONLY: Triangle28
+USE GlobalData, ONLY: Triangle9
 USE ReferenceElement_Method, ONLY: ReferenceElement_Pointer
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
@@ -54,6 +60,29 @@ CALL OK(isok, "Prism18: name and nodes")
 p => ReferenceElement_Pointer(xidim=3_I4B, nsd=3_I4B, elemType=Prism15, &
                               ipType=Equidistance)
 CALL OK(.NOT. ASSOCIATED(p), "Prism15: null")
+
+! Test 5: complete elements work, incomplete elements give null
+p => ReferenceElement_Pointer(xidim=3_I4B, nsd=3_I4B, &
+                              elemType=Hexahedron27, ipType=Equidistance)
+isok = IsElem(p, Hexahedron27, 27_I4B)
+CALL OK(isok, "Hexahedron27: name and nodes")
+p => ReferenceElement_Pointer(xidim=3_I4B, nsd=3_I4B, &
+                              elemType=Hexahedron20, ipType=Equidistance)
+CALL OK(.NOT. ASSOCIATED(p), "Hexahedron20: null")
+p => ReferenceElement_Pointer(xidim=2_I4B, nsd=2_I4B, &
+                              elemType=Quadrangle9, ipType=Equidistance)
+isok = IsElem(p, Quadrangle9, 9_I4B)
+CALL OK(isok, "Quadrangle9: name and nodes")
+p => ReferenceElement_Pointer(xidim=2_I4B, nsd=2_I4B, &
+                              elemType=Quadrangle8, ipType=Equidistance)
+CALL OK(.NOT. ASSOCIATED(p), "Quadrangle8: null")
+p => ReferenceElement_Pointer(xidim=2_I4B, nsd=2_I4B, &
+                              elemType=Triangle15, ipType=Equidistance)
+isok = IsElem(p, Triangle15, 15_I4B)
+CALL OK(isok, "Triangle15: name and nodes")
+p => ReferenceElement_Pointer(xidim=2_I4B, nsd=2_I4B, &
+                              elemType=Triangle9, ipType=Equidistance)
+CALL OK(.NOT. ASSOCIATED(p), "Triangle9: null")
 
 CONTAINS
 
