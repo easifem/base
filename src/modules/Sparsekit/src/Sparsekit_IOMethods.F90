@@ -108,7 +108,7 @@ INTERFACE
     !! row indices of the elements in `a`
     INTEGER(I4B), INTENT(INOUT) :: ia(nmax + 1)
     !! pointers to the first element of each column
-    REAL(DFP), INTENT(INOUT) :: rhs(*)
+    REAL(DFP), INTENT(INOUT) :: rhs(:)
     !! right-hand sides, initial guesses and exact solutions
     INTEGER(I4B), INTENT(INOUT) :: nrhs
     !! On entry, it is the size of `rhs`.
@@ -179,13 +179,13 @@ INTERFACE
     !! number of rows
     INTEGER(I4B), INTENT(IN) :: ncol
     !! number of columns
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! elements of the matrix
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! row indices of the elements in `a`
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each column
-    REAL(DFP), INTENT(IN) :: rhs(*)
+    REAL(DFP), INTENT(IN) :: rhs(:)
     !! right-hand sides, initial guesses and exact solutions
     CHARACTER(len=2), INTENT(IN) :: guesol
     !! types of the vectors in `rhs`
@@ -238,11 +238,11 @@ INTERFACE
     !! last row
     LOGICAL(LGT), INTENT(IN) :: values
     !! `.FALSE.` to print only the pattern
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! elements of the matrix
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements in `a`
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(IN) :: iout
     !! unit for the output
@@ -288,9 +288,9 @@ INTERFACE
     !! number of columns
     INTEGER(I4B), INTENT(IN) :: mode
     !! 0 for CSR, 1 for CSC, 2 for MSR
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements, or row indices for CSC
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row or column
     CHARACTER(len=*), INTENT(IN) :: title
     !! title of the plot. A blank gives no title.
@@ -345,9 +345,9 @@ INTERFACE
     !! number of columns
     INTEGER(I4B), INTENT(IN) :: mode
     !! 0 for CSR, 1 for CSC
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements, or row indices for CSC
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row or column
     CHARACTER(len=72), INTENT(IN) :: title
     !! title of the matrix
@@ -404,11 +404,11 @@ INTERFACE
     !! last row or column
     INTEGER(I4B), INTENT(IN) :: mode
     !! storage of the matrix
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! elements of the matrix
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices, or row indices if stored by columns
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row or column
     INTEGER(I4B), INTENT(IN) :: iout
     !! unit of the open file
@@ -568,11 +568,11 @@ INTERFACE
   MODULE SUBROUTINE CSRWriteText(n, a, ja, ia, ifmt, iounit, ierr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! elements of the matrix
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements in `a`
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(IN) :: ifmt
     !! format of the real numbers
@@ -611,11 +611,11 @@ INTERFACE
   MODULE SUBROUTINE CSRWriteBinary(n, a, ja, ia, iout, ierr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! elements of the matrix
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column indices of the elements in `a`
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! pointers to the first element of each row
     INTEGER(I4B), INTENT(IN) :: iout
     !! unit of the open unformatted file
@@ -753,10 +753,10 @@ INTERFACE
     !! number of rows and columns
     INTEGER(I4B), INTENT(IN) :: iout
     !! unit for the report
-    REAL(DFP), INTENT(INOUT) :: a(*)
+    REAL(DFP), INTENT(INOUT) :: a(:)
     !! elements of the matrix.
     !! It can be a dummy array if `valued` is `.FALSE.`.
-    INTEGER(I4B), INTENT(INOUT) :: ja(*)
+    INTEGER(I4B), INTENT(INOUT) :: ja(:)
     !! row indices of the elements
     INTEGER(I4B), INTENT(INOUT) :: ia(n + 1)
     !! pointers to the first element of each column. `ia(1)` must be 1.
@@ -769,10 +769,10 @@ INTERFACE
     !! key of the matrix
     CHARACTER(len=3), INTENT(IN) :: TYPE
     !! Harwell-Boeing type of the matrix, for example `RUA` or `RSA`
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! real work array with as many elements as `a`.
     !! It can be a dummy array if `valued` is `.FALSE.`.
-    INTEGER(I4B), INTENT(INOUT) :: jao(*)
+    INTEGER(I4B), INTENT(INOUT) :: jao(:)
     !! integer work array. Its size is the larger one of
     !! `2*n + 1` and the number of elements.
     INTEGER(I4B), INTENT(INOUT) :: iao(n + 1)

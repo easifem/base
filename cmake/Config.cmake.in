@@ -1,6 +1,6 @@
 @PACKAGE_INIT@
 
-list(APPEND ExternalLibs Sparsekit toml-f)
+list(APPEND ExternalLibs toml-f)
 
 if(@USE_LAPACK95@)
   list(APPEND ExternalLibs LAPACK95)

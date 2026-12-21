@@ -34,7 +34,7 @@ applications build on easifemBase, which links with external numerical
 packages](figures/easifem-base-layers.svg)
 
 `easifemBase` has no EASIFEM dependencies. It wraps BLAS, LAPACK95,
-Sparsekit, SuperLU, METIS, HDF5, toml-f and other libraries, and exposes
+SuperLU, METIS, HDF5, toml-f and other libraries, and exposes
 one consistent Fortran API to the rest of the platform.
 
 ## Why use it
@@ -100,7 +100,7 @@ downstream code sees it through `USE easifemBase`.
 | GFortran 9+            | GNU builds use `-std=f2018`         |
 | CMake 3.28+            | Ninja is recommended                |
 | BLAS and LAPACK        | OpenBLAS is recommended             |
-| LAPACK95 and Sparsekit | Installed by the EASIFEM tooling    |
+| LAPACK95               | Installed by the EASIFEM tooling    |
 | HDF5 and toml-f        | Fortran components must be findable |
 
 ### Install with the EASIFEM CLI
@@ -124,7 +124,7 @@ cmake --build build --parallel
 cmake --install build --prefix /path/to/easifem
 ```
 
-If CMake cannot find HDF5, toml-f, LAPACK95 or Sparsekit, add their
+If CMake cannot find HDF5, toml-f or LAPACK95, add their
 install prefixes to `CMAKE_PREFIX_PATH`.
 
 ### Use it from another project

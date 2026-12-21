@@ -240,8 +240,8 @@ END SUBROUTINE near
 
 ! Compare a CSR matrix with a dense reference.
 SUBROUTINE same(nrow, ncol, b, jb, ib, ref, label)
-  INTEGER(I4B), INTENT(IN) :: nrow, ncol, jb(*), ib(*)
-  REAL(DFP), INTENT(IN) :: b(*), ref(:, :)
+  INTEGER(I4B), INTENT(IN) :: nrow, ncol, jb(:), ib(:)
+  REAL(DFP), INTENT(IN) :: b(:), ref(:, :)
   CHARACTER(*), INTENT(IN) :: label
   REAL(DFP) :: work(ld, ld)
   INTEGER(I4B) :: ierr
@@ -1075,9 +1075,8 @@ END SUBROUTINE test_scaling
 
 SUBROUTINE test_sums()
   REAL(DFP) :: c(cap), b(cap), ref(ld, n), d(n), alpha
-  INTEGER(I4B) :: jc(cap), ic(n + 1), jb(cap), ib(n + 1), iw(cap), ndegr(n), &
-    nnz, &
-    ierr, i
+  INTEGER(I4B) :: jc(cap), ic(cap), jb(cap), ib(n + 1), iw(cap), ndegr(n), &
+    nnz, ierr, i
   CALL CSRAdd(n, n, 1, a, ja, ia, s, js, is, c, jc, ic, cap, iw, ierr)
   CALL require(ierr .EQ. 0, 'CSRAdd')
   CALL same(n, n, c, jc, ic, dmat + smat, 'CSRAdd values')
@@ -1120,11 +1119,13 @@ SUBROUTINE test_sums()
   CALL same(n, n, b, jb, ib, ref, 'CSRShiftDiagonal')
   CALL CSRAddCount(n, n, ja, ia, js, is, ndegr, nnz, iw)
   CALL CSRAdd(n, n, 0, a, ja, ia, s, js, is, c, jc, ic, cap, iw, ierr)
-  CALL require(nnz .EQ. ic(n + 1) - 1 .AND. ALL(ndegr .EQ. ic(2:) - ic(:n)), &
+  CALL require(nnz .EQ. ic(n + 1) - 1 .AND. ALL(ndegr .EQ. &
+    ic(2:n + 1) - ic(1:n)), &
     'CSRAddCount')
   CALL CSRMatMulCount(n, n, n, ja, ia, js, is, ndegr, nnz, iw)
   CALL CSRMatMul(n, n, 0, a, ja, ia, s, js, is, c, jc, ic, cap, iw, ierr)
-  CALL require(nnz .EQ. ic(n + 1) - 1 .AND. ALL(ndegr .EQ. ic(2:) - ic(:n)), &
+  CALL require(nnz .EQ. ic(n + 1) - 1 .AND. ALL(ndegr .EQ. &
+    ic(2:n + 1) - ic(1:n)), &
     'CSRMatMulCount')
 END SUBROUTINE test_sums
 

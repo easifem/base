@@ -1297,6 +1297,11 @@ END DO
 DO ii = 1, n
   js = ju0
   ju(ii) = 0
+  ! Without a diagonal element, the row does not fit in alu and jlu
+  IF (.NOT. ANY(ja(ia(ii):ia(ii + 1) - 1) .EQ. ii)) THEN
+    ierr = ii
+    RETURN
+  END IF
   ! generating row number ii of L and U.
   DO j = ia(ii), ia(ii + 1) - 1
     ! copy row ii of a, ja, ia into row ii of alu, jlu (L/U) matrix.
@@ -1314,11 +1319,6 @@ DO ii = 1, n
   END DO
   jlu(ii + 1) = ju0
   jf = ju0 - 1
-  ! the row has no diagonal element
-  IF (ju(ii) .EQ. 0) THEN
-    ierr = ii
-    RETURN
-  END IF
   jm = ju(ii) - 1
   ! exit if diagonal element is reached.
   DO j = js, jm
@@ -1379,6 +1379,11 @@ END DO
 DO ii = 1, n
   js = ju0
   ju(ii) = 0
+  ! Without a diagonal element, the row does not fit in alu and jlu
+  IF (.NOT. ANY(ja(ia(ii):ia(ii + 1) - 1) .EQ. ii)) THEN
+    ierr = ii
+    RETURN
+  END IF
   ! generating row number ii of L and U.
   DO j = ia(ii), ia(ii + 1) - 1
     ! copy row ii of a, ja, ia into row ii of alu, jlu (L/U) matrix.
@@ -1396,11 +1401,6 @@ DO ii = 1, n
   END DO
   jlu(ii + 1) = ju0
   jf = ju0 - 1
-  ! the row has no diagonal element
-  IF (ju(ii) .EQ. 0) THEN
-    ierr = ii
-    RETURN
-  END IF
   jm = ju(ii) - 1
   ! s accumulates fill-in values
   s = 0.0_DFP
@@ -1474,12 +1474,12 @@ eps1 = 0.0
 its = 0
 ! outer loop starts here..
 ! compute initial residual vector
-CALL CSRMatVec(n, sol, vv, aa, ja, ia)
+CALL CSRMatVec(n, sol, vv(:, 1), aa, ja, ia)
 DO j = 1, n
   vv(j, 1) = rhs(j) - vv(j, 1)
 END DO
 repeat_from_20_4: DO
-  ro = dnrm2(n, vv, 1)
+  ro = dnrm2(n, vv(:, 1), 1)
   IF (iout .GT. 0 .AND. its .EQ. 0) THEN
     CALL Display(val=ro, &
                  msg="iteration "//ToString(its)//", residual norm = ", &
@@ -1502,15 +1502,15 @@ repeat_from_20_4: DO
     i = i + 1
     its = its + 1
     i1 = i + 1
-    CALL LUSolve(n, vv(1, i), rhs, alu, jlu, ju)
-    CALL CSRMatVec(n, rhs, vv(1, i1), aa, ja, ia)
+    CALL LUSolve(n, vv(:, i), rhs, alu, jlu, ju)
+    CALL CSRMatVec(n, rhs, vv(:, i1), aa, ja, ia)
     ! modified gram - schmidt...
     DO j = 1, i
-      t = ddot(n, vv(1, j), 1, vv(1, i1), 1)
+      t = ddot(n, vv(:, j), 1, vv(:, i1), 1)
       hh(j, i) = t
-      CALL daxpy(n, -t, vv(1, j), 1, vv(1, i1), 1)
+      CALL daxpy(n, -t, vv(:, j), 1, vv(:, i1), 1)
     END DO
-    t = dnrm2(n, vv(1, i1), 1)
+    t = dnrm2(n, vv(:, i1), 1)
     hh(i1, i) = t
     skip_to_58_2: BLOCK
       IF (t .EQ. 0.0_DFP) THEN
@@ -1614,7 +1614,7 @@ repeat_from_20_4: DO
   DO j = 1, i1
     t = rs(j)
     IF (j .EQ. 1) t = t - 1.0_DFP
-    CALL daxpy(n, t, vv(1, j), 1, vv, 1)
+    CALL daxpy(n, t, vv(:, j), 1, vv(:, 1), 1)
   END DO
   ! restart outer loop.
   CYCLE repeat_from_20_4

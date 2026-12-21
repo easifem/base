@@ -101,9 +101,9 @@ INTERFACE
     jw, ierr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
@@ -113,11 +113,11 @@ INTERFACE
     !! It must not be negative.
     REAL(DFP), INTENT(IN) :: droptol
     !! drop tolerance
-    REAL(DFP), INTENT(INOUT) :: alu(*)
+    REAL(DFP), INTENT(INOUT) :: alu(:)
     !! values of `L` and `U`.
     !! Elements 1 to `n` are the inverses of the diagonal of `U`.
     !! From `n + 2` on, each row of `L` is followed by the same row of `U`.
-    INTEGER(I4B), INTENT(INOUT) :: jlu(*)
+    INTEGER(I4B), INTENT(INOUT) :: jlu(:)
     !! Elements 1 to `n + 1` are the start of each row in `alu` and `jlu`.
     !! Elements from `n + 2` on are the column indices.
     INTEGER(I4B), INTENT(INOUT) :: ju(n)
@@ -187,9 +187,9 @@ INTERFACE
     jlu, ju, iwk, w, jw, iperm, ierr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: ja(*)
+    INTEGER(I4B), INTENT(INOUT) :: ja(:)
     !! column index of each element in `a`.
     !! On return, it contains the new column numbers.
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
@@ -209,11 +209,11 @@ INTERFACE
     !! size of the diagonal blocks, at least 1.
     !! A swap stays inside one block.
     !! Use `n` to allow all swaps.
-    REAL(DFP), INTENT(INOUT) :: alu(*)
+    REAL(DFP), INTENT(INOUT) :: alu(:)
     !! values of `L` and `U`.
     !! Elements 1 to `n` are the inverses of the diagonal of `U`.
     !! From `n + 2` on, each row of `L` is followed by the same row of `U`.
-    INTEGER(I4B), INTENT(INOUT) :: jlu(*)
+    INTEGER(I4B), INTENT(INOUT) :: jlu(:)
     !! Elements 1 to `n + 1` are the start of each row in `alu` and `jlu`.
     !! Elements from `n + 2` on are the column indices.
     INTEGER(I4B), INTENT(INOUT) :: ju(n)
@@ -286,9 +286,9 @@ INTERFACE
     ierr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
@@ -297,11 +297,11 @@ INTERFACE
     !! 0 adds nothing. 1 adds their sum, as in a MILU factorization.
     REAL(DFP), INTENT(IN) :: tol
     !! drop tolerance
-    REAL(DFP), INTENT(INOUT) :: alu(*)
+    REAL(DFP), INTENT(INOUT) :: alu(:)
     !! values of `L` and `U`.
     !! Elements 1 to `n` are the inverses of the diagonal of `U`.
     !! From `n + 2` on, each row of `L` is followed by the same row of `U`.
-    INTEGER(I4B), INTENT(INOUT) :: jlu(*)
+    INTEGER(I4B), INTENT(INOUT) :: jlu(:)
     !! Elements 1 to `n + 1` are the start of each row in `alu` and `jlu`.
     !! Elements from `n + 2` on are the column indices.
     INTEGER(I4B), INTENT(INOUT) :: ju(n)
@@ -370,9 +370,9 @@ INTERFACE
     jlu, ju, iwk, w, jw, iperm, ierr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: ja(*)
+    INTEGER(I4B), INTENT(INOUT) :: ja(:)
     !! column index of each element in `a`.
     !! On return, it contains the new column numbers.
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
@@ -391,11 +391,11 @@ INTERFACE
     !! size of the diagonal blocks, at least 1.
     !! A swap stays inside one block.
     !! Use `n` to allow all swaps.
-    REAL(DFP), INTENT(INOUT) :: alu(*)
+    REAL(DFP), INTENT(INOUT) :: alu(:)
     !! values of `L` and `U`.
     !! Elements 1 to `n` are the inverses of the diagonal of `U`.
     !! From `n + 2` on, each row of `L` is followed by the same row of `U`.
-    INTEGER(I4B), INTENT(INOUT) :: jlu(*)
+    INTEGER(I4B), INTENT(INOUT) :: jlu(:)
     !! Elements 1 to `n + 1` are the start of each row in `alu` and `jlu`.
     !! Elements from `n + 2` on are the column indices.
     INTEGER(I4B), INTENT(INOUT) :: ju(n)
@@ -457,25 +457,25 @@ INTERFACE
     ierr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
     INTEGER(I4B), INTENT(IN) :: lfil
     !! largest level of fill to keep.
     !! It must not be negative.
-    REAL(DFP), INTENT(INOUT) :: alu(*)
+    REAL(DFP), INTENT(INOUT) :: alu(:)
     !! values of `L` and `U`.
     !! Elements 1 to `n` are the inverses of the diagonal of `U`.
     !! From `n + 2` on, each row of `L` is followed by the same row of `U`.
-    INTEGER(I4B), INTENT(INOUT) :: jlu(*)
+    INTEGER(I4B), INTENT(INOUT) :: jlu(:)
     !! Elements 1 to `n + 1` are the start of each row in `alu` and `jlu`.
     !! Elements from `n + 2` on are the column indices.
     INTEGER(I4B), INTENT(INOUT) :: ju(n)
     !! start of each row of `U` in `alu` and `jlu`, SIZE(ju) = n
-    INTEGER(I4B), INTENT(INOUT) :: levs(*)
+    INTEGER(I4B), INTENT(INOUT) :: levs(:)
     !! level of fill of each element of `U`, SIZE(levs) = iwk.
     !! The routine does not set the positions of `L`.
     INTEGER(I4B), INTENT(IN) :: iwk
@@ -537,22 +537,22 @@ INTERFACE
   MODULE SUBROUTINE ILU0(n, a, ja, ia, alu, jlu, ju, iw, ierr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
-    REAL(DFP), INTENT(INOUT) :: alu(*)
+    REAL(DFP), INTENT(INOUT) :: alu(:)
     !! values of `L` and `U`.
     !! Elements 1 to `n` are the inverses of the diagonal of `U`.
     !! From `n + 2` on, each row of `L` is followed by the same row of `U`.
-    INTEGER(I4B), INTENT(INOUT) :: jlu(*)
+    INTEGER(I4B), INTENT(INOUT) :: jlu(:)
     !! Elements 1 to `n + 1` are the start of each row in `alu` and `jlu`.
     !! Elements from `n + 2` on are the column indices.
-    INTEGER(I4B), INTENT(INOUT) :: ju(*)
+    INTEGER(I4B), INTENT(INOUT) :: ju(:)
     !! start of each row of `U` in `alu` and `jlu`, SIZE(ju) = n
-    INTEGER(I4B), INTENT(OUT) :: iw(*)
+    INTEGER(I4B), INTENT(OUT) :: iw(:)
     !! work array, SIZE(iw) = n
     INTEGER(I4B), INTENT(INOUT) :: ierr
     !! 0 on success.
@@ -605,22 +605,22 @@ INTERFACE
   MODULE SUBROUTINE MILU0(n, a, ja, ia, alu, jlu, ju, iw, ierr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
-    REAL(DFP), INTENT(INOUT) :: alu(*)
+    REAL(DFP), INTENT(INOUT) :: alu(:)
     !! values of `L` and `U`.
     !! Elements 1 to `n` are the inverses of the diagonal of `U`.
     !! From `n + 2` on, each row of `L` is followed by the same row of `U`.
-    INTEGER(I4B), INTENT(INOUT) :: jlu(*)
+    INTEGER(I4B), INTENT(INOUT) :: jlu(:)
     !! Elements 1 to `n + 1` are the start of each row in `alu` and `jlu`.
     !! Elements from `n + 2` on are the column indices.
-    INTEGER(I4B), INTENT(INOUT) :: ju(*)
+    INTEGER(I4B), INTENT(INOUT) :: ju(:)
     !! start of each row of `U` in `alu` and `jlu`, SIZE(ju) = n
-    INTEGER(I4B), INTENT(OUT) :: iw(*)
+    INTEGER(I4B), INTENT(OUT) :: iw(:)
     !! work array, SIZE(iw) = n
     INTEGER(I4B), INTENT(INOUT) :: ierr
     !! 0 on success.
@@ -683,7 +683,7 @@ INTERFACE
     REAL(DFP), INTENT(INOUT) :: sol(n)
     !! On entry, it is the initial guess.
     !! On return, it is the approximate solution.
-    REAL(DFP), INTENT(INOUT) :: vv(n, *)
+    REAL(DFP), INTENT(INOUT) :: vv(:, :)
     !! work array, SIZE(vv) = (n, im + 1)
     REAL(DFP), INTENT(IN) :: eps
     !! relative tolerance for the residual
@@ -693,15 +693,15 @@ INTERFACE
     !! unit number for printing the residual norms.
     !! If it is 0 or negative, the routine prints nothing.
     !! `NEWUNIT=` gives negative numbers, so do not use it here.
-    REAL(DFP), INTENT(IN) :: aa(*)
+    REAL(DFP), INTENT(IN) :: aa(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `aa`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! start of each row in `aa` and `ja`, SIZE(ia) = n + 1
-    REAL(DFP), INTENT(IN) :: alu(*)
+    REAL(DFP), INTENT(IN) :: alu(:)
     !! values of `L` and `U`, from a factorization routine
-    INTEGER(I4B), INTENT(IN) :: jlu(*)
+    INTEGER(I4B), INTENT(IN) :: jlu(:)
     !! row starts and column indices of `L` and `U`
     INTEGER(I4B), INTENT(IN) :: ju(n)
     !! start of each row of `U` in `alu` and `jlu`, SIZE(ju) = n
@@ -751,11 +751,11 @@ INTERFACE
     !! right-hand side
     REAL(DFP), INTENT(INOUT) :: x(n)
     !! solution
-    REAL(DFP), INTENT(IN) :: alu(*)
+    REAL(DFP), INTENT(IN) :: alu(:)
     !! values of `L` and `U`, from a factorization routine
-    INTEGER(I4B), INTENT(IN) :: jlu(*)
+    INTEGER(I4B), INTENT(IN) :: jlu(:)
     !! row starts and column indices of `L` and `U`
-    INTEGER(I4B), INTENT(IN) :: ju(*)
+    INTEGER(I4B), INTENT(IN) :: ju(:)
     !! start of each row of `U` in `alu` and `jlu`, SIZE(ju) = n
   END SUBROUTINE LUSolve
 END INTERFACE
@@ -797,11 +797,11 @@ INTERFACE
     !! right-hand side
     REAL(DFP), INTENT(INOUT) :: x(n)
     !! solution
-    REAL(DFP), INTENT(IN) :: alu(*)
+    REAL(DFP), INTENT(IN) :: alu(:)
     !! values of `L` and `U`, from a factorization routine
-    INTEGER(I4B), INTENT(IN) :: jlu(*)
+    INTEGER(I4B), INTENT(IN) :: jlu(:)
     !! row starts and column indices of `L` and `U`
-    INTEGER(I4B), INTENT(IN) :: ju(*)
+    INTEGER(I4B), INTENT(IN) :: ju(:)
     !! start of each row of `U` in `alu` and `jlu`, SIZE(ju) = n
   END SUBROUTINE LUTransposeSolve
 END INTERFACE

@@ -85,7 +85,7 @@ DO idom = 1, ndom
   nextdom = mapptr(jdom)
   ! the full n is needed: subdomain nodes keep their global labels
   CALL GetPeripheralNode(n, ja, ia, init, mask, maskval, nlev, riord, levels)
-  CALL CutLevelSets(nlev, riord, levels, ip2, map(nextdom), mapptr(jdom), &
+  CALL CutLevelSets(nlev, riord, levels, ip2, map(nextdom:), mapptr(jdom:), &
     kdom)
   mapptr(jdom) = nextdom
   DO j = jdom, jdom + kdom - 1
@@ -208,7 +208,7 @@ DO outer = 1, nouter
     maskval = i
     ! use link for local riord -- jwk for other arrays
     CALL GetDomainCenter(n, nsiz, ja, ia, init, mask, maskval, link, jwk, &
-      mid, jwk(nsiz + 1))
+      mid, jwk(nsiz + 1:))
     riord(i) = mid
   END DO
   ! do level-set expansion from centers -- save previous diameter
@@ -237,7 +237,7 @@ INTEGER(I4B) :: k
 nd = MIN(ndom, n)
 nouter = 3
 CALL PartitionByDissection(n, ja, ia, nd, dom, idom, mask, link, jwk, &
-  jwk(nd + 1))
+  jwk(nd + 1:))
 ! initial points =
 DO outer = 1, nouter
   ! set masks
@@ -253,7 +253,7 @@ DO outer = 1, nouter
     maskval = i
     ! use link for local riord -- jwk for other arrays
     CALL GetDomainCenter(n, nsiz, ja, ia, init, mask, maskval, link, jwk, &
-      mid, jwk(nsiz + 1))
+      mid, jwk(nsiz + 1:))
     riord(i) = mid
   END DO
   ! do level-set expansion from centers -- save previous diameter
@@ -717,8 +717,8 @@ END DO
 kr = 1
 kl = kr + nsiz
 init0 = riord(kfirst)
-CALL GetPeripheralNode(n, ja, ia, init0, mask, newmask, nlev0, iwk(kr), &
-  iwk(kl))
+CALL GetPeripheralNode(n, ja, ia, init0, mask, newmask, nlev0, iwk(kr:), &
+  iwk(kl:))
 ! restore  mask to initial state
 DO k = kfirst, klast
   mask(riord(k)) = maskval

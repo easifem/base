@@ -91,9 +91,9 @@ SUBROUTINE Solve()
     o = ipar(9) ! start of the output vector in w
     SELECT CASE (ipar(1))
     CASE (1)
-      CALL CSRMatVec(3, w(i), w(o), a, ja, ia)
+      CALL CSRMatVec(3, w(i:), w(o:), a, ja, ia)
     CASE (2)
-      CALL CSRTransposeMatVec(3, w(i), w(o), a, ja, ia)
+      CALL CSRTransposeMatVec(3, w(i:), w(o:), a, ja, ia)
     CASE (3:6)
       w(o:o + 2) = w(i:i + 2)/diag
     CASE DEFAULT

@@ -84,15 +84,15 @@ INTERFACE
   MODULE SUBROUTINE CSRMatVec(n, x, y, a, ja, ia)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows of `A`
-    REAL(DFP), INTENT(IN) :: x(*)
+    REAL(DFP), INTENT(IN) :: x(:)
     !! input vector, SIZE(x) = number of columns of `A`
-    REAL(DFP), INTENT(OUT) :: y(*)
+    REAL(DFP), INTENT(OUT) :: y(:)
     !! product `A * x`, SIZE(y) = n
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
   END SUBROUTINE CSRMatVec
 END INTERFACE
@@ -127,14 +127,14 @@ INTERFACE
   MODULE SUBROUTINE MSRMatVec(n, x, y, a, ja)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows of `A`
-    REAL(DFP), INTENT(IN) :: x(*)
+    REAL(DFP), INTENT(IN) :: x(:)
     !! input vector, SIZE(x) = number of columns of `A`
-    REAL(DFP), INTENT(OUT) :: y(*)
+    REAL(DFP), INTENT(OUT) :: y(:)
     !! product `A * x`, SIZE(y) = n
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! `a(1:n)` holds the diagonal of `A`.
     !! The entries from `a(n + 2)` on are the off-diagonal elements.
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! `ja(1:n + 1)` points to the start of each row in `a` and `ja`.
     !! The rest holds the column indices.
   END SUBROUTINE MSRMatVec
@@ -176,15 +176,15 @@ INTERFACE
   MODULE SUBROUTINE CSRTransposeMatVec(n, x, y, a, ja, ia)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: x(*)
+    REAL(DFP), INTENT(IN) :: x(:)
     !! input vector, SIZE(x) = n
-    REAL(DFP), INTENT(OUT) :: y(*)
+    REAL(DFP), INTENT(OUT) :: y(:)
     !! product `TRANSPOSE(A) * x`, SIZE(y) = n
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
   END SUBROUTINE CSRTransposeMatVec
 END INTERFACE
@@ -224,15 +224,15 @@ INTERFACE
     !! number of columns of `A`
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows of `A`
-    REAL(DFP), INTENT(IN) :: x(*)
+    REAL(DFP), INTENT(IN) :: x(:)
     !! input vector, SIZE(x) = n
-    REAL(DFP), INTENT(OUT) :: y(*)
+    REAL(DFP), INTENT(OUT) :: y(:)
     !! product `TRANSPOSE(A) * x`, SIZE(y) = m
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
   END SUBROUTINE CSRRectTransposeMatVec
 END INTERFACE
@@ -276,12 +276,13 @@ INTERFACE
     REAL(DFP), INTENT(OUT) :: y(n)
     !! product `A * x`, SIZE(y) = n
     INTEGER(I4B), INTENT(IN) :: na
-    !! first dimension of `a` and `ja`, at least `n`
+    !! first dimension of `a` and `ja`, at least `n`.
+    !! Not used, because `a` and `ja` have assumed shape
     INTEGER(I4B), INTENT(IN) :: ncol
     !! number of columns in use in `a` and `ja`
-    REAL(DFP), INTENT(IN) :: a(na, *)
+    REAL(DFP), INTENT(IN) :: a(:, :)
     !! `a(i, 1:ncol)` holds the elements of row `i`
-    INTEGER(I4B), INTENT(IN) :: ja(na, *)
+    INTEGER(I4B), INTENT(IN) :: ja(:, :)
     !! `ja(i, 1:ncol)` holds the column indices of row `i`
   END SUBROUTINE ELLMatVec
 END INTERFACE
@@ -376,11 +377,11 @@ INTERFACE
     !! product in the sorted row order, SIZE(y) = n
     INTEGER(I4B), INTENT(IN) :: jdiag
     !! number of jagged diagonals
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! jagged diagonals, stored one after the other
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! start of each jagged diagonal in `a` and `ja`, SIZE(ia) = jdiag + 1
   END SUBROUTINE JADMatVec
 END INTERFACE
@@ -423,18 +424,18 @@ INTERFACE
     !! number of block columns
     INTEGER(I4B), INTENT(IN) :: ia(nr + 1)
     !! start of each block row in `ja`
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! block column index of each block
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! elements of the blocks.
     !! Each block is stored by columns.
     INTEGER(I4B), INTENT(IN) :: kvstr(nr + 1)
     !! first row of each block row, SIZE(kvstr) = nr + 1
     INTEGER(I4B), INTENT(IN) :: kvstc(nc + 1)
     !! first column of each block column, SIZE(kvstc) = nc + 1
-    REAL(DFP), INTENT(IN) :: x(*)
+    REAL(DFP), INTENT(IN) :: x(:)
     !! input vector, SIZE(x) = number of columns of `A`
-    REAL(DFP), INTENT(OUT) :: b(*)
+    REAL(DFP), INTENT(OUT) :: b(:)
     !! product `A * x`, SIZE(b) = number of rows of `A`
   END SUBROUTINE VBRMatVec
 END INTERFACE
@@ -477,9 +478,9 @@ INTERFACE
     !! solution, SIZE(x) = n
     REAL(DFP), INTENT(IN) :: y(n)
     !! right-hand side, SIZE(y) = n
-    REAL(DFP), INTENT(IN) :: al(*)
+    REAL(DFP), INTENT(IN) :: al(:)
     !! off-diagonal elements of `L`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: jal(*)
+    INTEGER(I4B), INTENT(IN) :: jal(:)
     !! column index of each element in `al`
     INTEGER(I4B), INTENT(IN) :: ial(n + 1)
     !! start of each row in `al` and `jal`, SIZE(ial) = n + 1
@@ -525,10 +526,10 @@ INTERFACE
     !! solution, SIZE(x) = n
     REAL(DFP), INTENT(IN) :: y(n)
     !! right-hand side, SIZE(y) = n
-    REAL(DFP), INTENT(IN) :: al(*)
+    REAL(DFP), INTENT(IN) :: al(:)
     !! `al(1:n)` holds the inverted diagonal.
     !! The entries from `al(n + 2)` on are the off-diagonal elements.
-    INTEGER(I4B), INTENT(IN) :: jal(*)
+    INTEGER(I4B), INTENT(IN) :: jal(:)
     !! `jal(1:n + 1)` points to the start of each row in `al` and `jal`.
     !! The rest holds the column indices.
   END SUBROUTINE MSRLowerSolve
@@ -572,11 +573,11 @@ INTERFACE
     !! solution, SIZE(x) = n
     REAL(DFP), INTENT(IN) :: y(n)
     !! right-hand side, SIZE(y) = n
-    REAL(DFP), INTENT(IN) :: al(*)
+    REAL(DFP), INTENT(IN) :: al(:)
     !! off-diagonal elements of `L`, stored by columns
-    INTEGER(I4B), INTENT(IN) :: jal(*)
+    INTEGER(I4B), INTENT(IN) :: jal(:)
     !! row index of each element in `al`
-    INTEGER(I4B), INTENT(IN) :: ial(*)
+    INTEGER(I4B), INTENT(IN) :: ial(:)
     !! start of each column in `al` and `jal`, SIZE(ial) = n + 1
   END SUBROUTINE CSCUnitLowerSolve
 END INTERFACE
@@ -619,10 +620,10 @@ INTERFACE
     !! solution, SIZE(x) = n
     REAL(DFP), INTENT(IN) :: y(n)
     !! right-hand side, SIZE(y) = n
-    REAL(DFP), INTENT(IN) :: al(*)
+    REAL(DFP), INTENT(IN) :: al(:)
     !! `al(1:n)` holds the inverted diagonal.
     !! The entries from `al(n + 2)` on are the off-diagonal elements.
-    INTEGER(I4B), INTENT(IN) :: jal(*)
+    INTEGER(I4B), INTENT(IN) :: jal(:)
     !! `jal(1:n + 1)` points to the start of each column in `al` and `jal`.
     !! The rest holds the row indices.
   END SUBROUTINE MSCLowerSolve
@@ -671,10 +672,10 @@ INTERFACE
     !! solution, SIZE(x) = n
     REAL(DFP), INTENT(IN) :: y(n)
     !! right-hand side, SIZE(y) = n
-    REAL(DFP), INTENT(IN) :: al(*)
+    REAL(DFP), INTENT(IN) :: al(:)
     !! `al(1:n)` holds the inverted diagonal.
     !! The entries from `al(n + 2)` on are the off-diagonal elements.
-    INTEGER(I4B), INTENT(IN) :: jal(*)
+    INTEGER(I4B), INTENT(IN) :: jal(:)
     !! `jal(1:n + 1)` points to the start of each row in `al` and `jal`.
     !! The rest holds the column indices.
     INTEGER(I4B), INTENT(IN) :: nlev
@@ -725,9 +726,9 @@ INTERFACE
     !! solution, SIZE(x) = n
     REAL(DFP), INTENT(IN) :: y(n)
     !! right-hand side, SIZE(y) = n
-    REAL(DFP), INTENT(IN) :: au(*)
+    REAL(DFP), INTENT(IN) :: au(:)
     !! off-diagonal elements of `U`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: jau(*)
+    INTEGER(I4B), INTENT(IN) :: jau(:)
     !! column index of each element in `au`
     INTEGER(I4B), INTENT(IN) :: iau(n + 1)
     !! start of each row in `au` and `jau`, SIZE(iau) = n + 1
@@ -772,10 +773,10 @@ INTERFACE
     !! solution, SIZE(x) = n
     REAL(DFP), INTENT(IN) :: y(n)
     !! right-hand side, SIZE(y) = n
-    REAL(DFP), INTENT(IN) :: au(*)
+    REAL(DFP), INTENT(IN) :: au(:)
     !! `au(1:n)` holds the inverted diagonal.
     !! The entries from `au(n + 2)` on are the off-diagonal elements.
-    INTEGER(I4B), INTENT(IN) :: jau(*)
+    INTEGER(I4B), INTENT(IN) :: jau(:)
     !! `jau(1:n + 1)` points to the start of each row in `au` and `jau`.
     !! The rest holds the column indices.
   END SUBROUTINE MSRUpperSolve
@@ -815,15 +816,15 @@ INTERFACE
   MODULE SUBROUTINE CSCUnitUpperSolve(n, x, y, au, jau, iau)
     INTEGER(I4B), INTENT(IN) :: n
     !! order of the system
-    REAL(DFP), INTENT(OUT) :: x(*)
+    REAL(DFP), INTENT(OUT) :: x(:)
     !! solution, SIZE(x) = n
-    REAL(DFP), INTENT(IN) :: y(*)
+    REAL(DFP), INTENT(IN) :: y(:)
     !! right-hand side, SIZE(y) = n
-    REAL(DFP), INTENT(IN) :: au(*)
+    REAL(DFP), INTENT(IN) :: au(:)
     !! off-diagonal elements of `U`, stored by columns
-    INTEGER(I4B), INTENT(IN) :: jau(*)
+    INTEGER(I4B), INTENT(IN) :: jau(:)
     !! row index of each element in `au`
-    INTEGER(I4B), INTENT(IN) :: iau(*)
+    INTEGER(I4B), INTENT(IN) :: iau(:)
     !! start of each column in `au` and `jau`, SIZE(iau) = n + 1
   END SUBROUTINE CSCUnitUpperSolve
 END INTERFACE
@@ -866,10 +867,10 @@ INTERFACE
     !! solution, SIZE(x) = n
     REAL(DFP), INTENT(IN) :: y(n)
     !! right-hand side, SIZE(y) = n
-    REAL(DFP), INTENT(IN) :: au(*)
+    REAL(DFP), INTENT(IN) :: au(:)
     !! `au(1:n)` holds the inverted diagonal.
     !! The entries from `au(n + 2)` on are the off-diagonal elements.
-    INTEGER(I4B), INTENT(IN) :: jau(*)
+    INTEGER(I4B), INTENT(IN) :: jau(:)
     !! `jau(1:n + 1)` points to the start of each column in `au` and `jau`.
     !! The rest holds the row indices.
   END SUBROUTINE MSCUpperSolve

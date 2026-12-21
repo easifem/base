@@ -511,11 +511,14 @@ xkey = a(jkey)
 ikey = ind(jkey)
 lchild = 2*vacant
 repeat_from_1_1: DO
-  CONTINUE
+  ! the vacant position has no children
+  IF (lchild .GT. last) EXIT repeat_from_1_1
   rchild = lchild + 1
   child = lchild
-  IF (rchild .LE. last .AND. a(rchild) .LT. a(child)) child = rchild
-  IF (xkey .LE. a(child) .OR. child .GT. last) THEN
+  IF (rchild .LE. last) THEN
+    IF (a(rchild) .LT. a(child)) child = rchild
+  END IF
+  IF (xkey .LE. a(child)) THEN
     CONTINUE
     a(vacant) = xkey
     ind(vacant) = ikey
@@ -629,11 +632,14 @@ xkey = a(jkey)
 ikey = ind(jkey)
 lchild = 2*vacant
 repeat_from_1_1: DO
-  CONTINUE
+  ! the vacant position has no children
+  IF (lchild .GT. last) EXIT repeat_from_1_1
   rchild = lchild + 1
   child = lchild
-  IF (rchild .LE. last .AND. a(rchild) .GT. a(child)) child = rchild
-  IF (xkey .GE. a(child) .OR. child .GT. last) THEN
+  IF (rchild .LE. last) THEN
+    IF (a(rchild) .GT. a(child)) child = rchild
+  END IF
+  IF (xkey .GE. a(child)) THEN
     CONTINUE
     a(vacant) = xkey
     ind(vacant) = ikey
