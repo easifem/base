@@ -500,6 +500,57 @@ END DO
 END PROCEDURE CSR2CSR_Get_Master
 
 !----------------------------------------------------------------------------
+!                                                                GetBandwidth
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_GetBandwidth
+INTEGER(I4B) :: irow, icol, ii
+
+ml = 0
+mu = 0
+IF (obj%csr%IA(obj%csr%nrow + 1) .LE. 1) RETURN
+
+! smaller than the bandwidths of any entry
+ml = -obj%csr%ncol
+mu = -obj%csr%nrow
+
+DO irow = 1, obj%csr%nrow
+  DO ii = obj%csr%IA(irow), obj%csr%IA(irow + 1) - 1
+    icol = obj%csr%JA(ii)
+    ml = MAX(ml, irow - icol)
+    mu = MAX(mu, icol - irow)
+  END DO
+END DO
+END PROCEDURE obj_GetBandwidth
+
+!----------------------------------------------------------------------------
+!                                                                   GetMaxNNZ
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_GetMaxNNZ
+INTEGER(I4B) :: ii, icol
+INTEGER(I4B), ALLOCATABLE :: counts(:)
+
+ans = 0
+
+IF (dims .EQ. 1) THEN
+  DO ii = 1, obj%csr%nrow
+    ans = MAX(ans, obj%csr%IA(ii + 1) - obj%csr%IA(ii))
+  END DO
+  RETURN
+END IF
+
+ALLOCATE (counts(obj%csr%ncol))
+counts = 0
+
+DO ii = 1, obj%csr%IA(obj%csr%nrow + 1) - 1
+  icol = obj%csr%JA(ii)
+  counts(icol) = counts(icol) + 1
+  ans = MAX(ans, counts(icol))
+END DO
+END PROCEDURE obj_GetMaxNNZ
+
+!----------------------------------------------------------------------------
 !                                                               Include error
 !----------------------------------------------------------------------------
 

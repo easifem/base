@@ -249,6 +249,48 @@ CALL GetRow(obj=obj, &
 END PROCEDURE obj_GetRow8
 
 !----------------------------------------------------------------------------
+!                                                              GetCompactRow_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_GetCompactRow_
+INTEGER(I4B) :: a, ii
+#ifdef DEBUG_VER
+LOGICAL(LGT) :: isok
+#endif
+
+tsize = 0
+
+#ifdef DEBUG_VER
+isok = (irow .GE. 1) .AND. (irow .LE. obj%csr%nrow)
+IF (.NOT. isok) THEN
+  CALL ErrorMsg(msg="irow should be between 1 and the number of "// &
+                "rows of the matrix", &
+                file=__FILE__, routine="obj_GetCompactRow_()", &
+                line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+
+ii = obj%csr%IA(irow + 1) - obj%csr%IA(irow)
+isok = (SIZE(VALUE) .GE. ii) .AND. (SIZE(icol) .GE. ii)
+IF (.NOT. isok) THEN
+  CALL ErrorMsg(msg="SIZE of VALUE and icol should be at least the "// &
+                "number of entries in the row", &
+                file=__FILE__, routine="obj_GetCompactRow_()", &
+                line=__LINE__, unitno=stderr)
+  RETURN
+END IF
+#endif
+
+a = obj%csr%IA(irow) - 1
+tsize = obj%csr%IA(irow + 1) - obj%csr%IA(irow)
+
+DO ii = 1, tsize
+  VALUE(ii) = obj%A(a + ii)
+  icol(ii) = obj%csr%JA(a + ii)
+END DO
+END PROCEDURE obj_GetCompactRow_
+
+!----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
