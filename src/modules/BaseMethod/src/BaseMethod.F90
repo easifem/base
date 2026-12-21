@@ -56,10 +56,6 @@ USE F95_LAPACK
 USE Lapack_Method
 #endif
 
-#ifdef USE_ARPACK
-USE EASIFEM_ARPACK
-#endif
-
 #ifdef USE_FFTW
 USE FFTW3
 #endif

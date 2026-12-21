@@ -35,17 +35,17 @@ PUBLIC :: SymSmallestEigen
 ! date: 2022-12-10
 ! summary: Returns the largest eigenvalue of a real symmetric CSR matrix
 !
-! This function returns the largest eigenvalue of the symmetric matrix
-! `mat`. It uses the ARPACK Lanczos method for symmetric problems.
+! This function returns the largest eigenvalue of the symmetric matrix `mat`.
+! It uses the Lanczos method of [[SymLanczos_Method]] for symmetric problems.
 !
 ! The matrix is only multiplied with vectors. It is not changed.
 !
-! ARPACK needs `SIZE(mat, 1) >= 2` and `1 < NCV <= SIZE(mat, 1)`.
+! The solver needs `SIZE(mat, 1) >= 2` and `1 < NCV <= SIZE(mat, 1)`.
 ! Otherwise the function prints an error to `stderr` and returns zero.
-! It does not call ARPACK.
+! It does not start the solver.
 !
-! If ARPACK reports an error, the function prints the message to
-! `stderr` and returns zero. If ARPACK stops after `maxIter`
+! If the solver reports an error, the function prints the message to
+! `stderr` and returns zero. If the solver stops after `maxIter`
 ! iterations, the function prints a warning. It returns the eigenvalue
 ! if it has converged, and zero otherwise. The function never stops
 ! the program.
@@ -57,16 +57,10 @@ PUBLIC :: SymSmallestEigen
 ! The matrix must be symmetric. This is not checked.
 ! @endnote
 !
-! @note
-! This function needs ARPACK (build option `USE_ARPACK`). Without it,
-! the function prints an error to `stderr`, returns zero and sets
-! `info = -200`.
-! @endnote
-!
 ! Changes:
 !
-! - 2026-12-08: base builds without ARPACK. Then the function returns
-!   zero with `info = -200`. Before, the build failed.
+! - 2026-12-22: The function uses [[SymLanczos_Method]] instead of ARPACK,
+!   so base does not need ARPACK. `info` is never `-200` any more.
 ! - 2026-12-08: The function checks the sizes before it calls ARPACK.
 ! - 2026-12-08: New optional argument `info`. Messages go to `stderr`.
 !   After an error in `dsaupd`, the function skips `dseupd`. Reaching
@@ -97,13 +91,12 @@ INTERFACE
     !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! Relative accuracy of the eigenvalue.
-    !! Default is 0.0, which lets ARPACK use the machine precision.
+    !! Default is 0.0, which means machine precision.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
     !! 0 on success, 1 if the eigenvalue did not converge in `maxIter`
     !! iterations. A negative value is an error. It is -1 if `n < 1`,
-    !! -2 if `n < 2`, -3 if `NCV` is not valid and -200 if base is built
-    !! without ARPACK. Other negative values are error codes of ARPACK
-    !! `dsaupd` or `dseupd`.
+    !! -2 if `n < 2`, -3 if `NCV` is not valid. Other negative values
+    !! are error codes of [[SymLanczos_Method]].
     REAL(DFP) :: ans
     !! the eigenvalue selected by `which`, or 0 if `info` is not 0
   END FUNCTION SymLargestEigenVal1
@@ -121,14 +114,14 @@ END INTERFACE SymLargestEigenVal
 ! date: 2022-12-10
 ! summary: Returns the `nev` largest eigenvalues of a symmetric CSR matrix
 !
-! This function returns `nev` eigenvalues of the symmetric matrix `mat`.
-! It selects them from the large end of the spectrum, as set by `which`.
-! It uses the ARPACK Lanczos method for symmetric problems.
+! This function returns `nev` eigenvalues of the symmetric matrix `mat`. It
+! selects them from the large end of the spectrum, as set by `which`. It uses
+! the Lanczos method of [[SymLanczos_Method]] for symmetric problems.
 !
 ! The matrix is only multiplied with vectors. It is not changed.
 !
-! If ARPACK reports an error, the function prints the message to
-! `stderr` and returns zeros. If ARPACK stops after `maxIter`
+! If the solver reports an error, the function prints the message to
+! `stderr` and returns zeros. If the solver stops after `maxIter`
 ! iterations, the function prints a warning. It returns the converged
 ! eigenvalues first and sets the others to zero. The function never
 ! stops the program.
@@ -141,22 +134,16 @@ END INTERFACE SymLargestEigenVal
 ! @endnote
 !
 ! @note
-! ARPACK needs `0 < nev < SIZE(mat, 1)` and
+! The solver needs `0 < nev < SIZE(mat, 1)` and
 ! `nev < NCV <= SIZE(mat, 1)`. Otherwise the function prints an error
 ! to `stderr` and returns zeros. The order of the returned values is the
-! one given by ARPACK. Do not rely on it.
-! @endnote
-!
-! @note
-! This function needs ARPACK (build option `USE_ARPACK`). Without it,
-! the function prints an error to `stderr`, returns zeros and sets
-! `info = -200`.
+! one given by the solver. Do not rely on it.
 ! @endnote
 !
 ! Changes:
 !
-! - 2026-12-08: base builds without ARPACK. Then the function returns
-!   zeros with `info = -200`. Before, the build failed.
+! - 2026-12-22: The function uses [[SymLanczos_Method]] instead of ARPACK,
+!   so base does not need ARPACK. `info` is never `-200` any more.
 ! - 2026-12-08: The function checks the sizes before it calls ARPACK.
 ! - 2026-12-08: New optional argument `info`. Messages go to `stderr`.
 !   After an error in `dsaupd`, the function skips `dseupd`. Reaching
@@ -190,14 +177,13 @@ INTERFACE
     !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! Relative accuracy of the eigenvalues.
-    !! Default is 0.0, which lets ARPACK use the machine precision.
+    !! Default is 0.0, which means machine precision.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! 0 on success. A positive value is the number of eigenvalues that
-    !! did not converge in `maxIter` iterations. A negative value is an
-    !! error. It is -1 if `n < 1`, -2 if `nev` is not in `1, ..., n-1`,
-    !! -3 if `NCV` is not valid and -200 if base is built without
-    !! ARPACK. Other negative values are error codes of ARPACK `dsaupd`
-    !! or `dseupd`.
+    !! 0 on success. A positive value is the number of eigenvalues that did
+    !! not converge in `maxIter` iterations. A negative value is an error. It
+    !! is -1 if `n < 1`, -2 if `nev` is not in `1, ..., n-1`, -3 if `NCV` is
+    !! not valid. Other negative values are error codes of
+    !! [[SymLanczos_Method]].
     REAL(DFP) :: ans(nev)
     !! the `nev` eigenvalues selected by `which`; 0 for each value that
     !! did not converge
@@ -216,24 +202,24 @@ END INTERFACE SymLargestEigenVal
 ! date: 2022-12-10
 ! summary: Returns the smallest eigenvalue of a real symmetric CSR matrix
 !
-! This function returns the smallest eigenvalue of the symmetric matrix
-! `mat`. It uses the ARPACK Lanczos method with the shift-invert mode.
-! ARPACK finds large eigenvalues best, so the function works on the
+! This function returns the smallest eigenvalue of the symmetric matrix `mat`.
+! It uses the Lanczos method of [[SymLanczos_Method]] with the shift-invert
+! mode. The solver finds large eigenvalues best, so the function works on the
 ! inverse of `mat`.
 !
 ! Each Lanczos step solves a linear system with `mat`. The first solve
 ! factors the current values of `mat` with SuperLU. The next solves
 ! reuse these factors.
 !
-! ARPACK needs `SIZE(mat, 1) >= 2` and `1 < NCV <= SIZE(mat, 1)`.
+! The solver needs `SIZE(mat, 1) >= 2` and `1 < NCV <= SIZE(mat, 1)`.
 ! Otherwise the function prints an error to `stderr` and returns zero.
-! It does not call ARPACK.
+! It does not start the solver.
 !
 ! `which` must be `"SA"` or `"SM"`, in upper or lower case. Otherwise
 ! the function prints an error to `stderr` and returns zero.
 !
-! If ARPACK or a linear solve reports an error, the function prints the
-! message to `stderr` and returns zero. If ARPACK stops after `maxIter`
+! If the solver or a linear solve reports an error, the function prints the
+! message to `stderr` and returns zero. If the solver stops after `maxIter`
 ! iterations, the function prints a warning. It returns the eigenvalue
 ! if it has converged, and zero otherwise. The function never stops
 ! the program.
@@ -246,7 +232,7 @@ END INTERFACE SymLargestEigenVal
 ! @endnote
 !
 ! @warning
-! `"SA"` does not have the ARPACK meaning. If `mat` is indefinite,
+! `"SA"` does not have its usual meaning. If `mat` is indefinite,
 ! `"SA"` gives the smallest positive eigenvalue, not the algebraically
 ! smallest (negative) one. `"SM"` gives the eigenvalue closest to zero.
 ! Use [[SymSmallestEigen1]] with a shift below the smallest eigenvalue
@@ -254,12 +240,11 @@ END INTERFACE SymLargestEigenVal
 ! @endwarning
 !
 ! @note
-! This function needs ARPACK and SuperLU (build options `USE_ARPACK`
-! and `USE_SuperLU`). Without ARPACK, the function prints an error to
-! `stderr` and sets `info = -200`. Without SuperLU, it does the same
-! with `info = -201`. The SuperLU factors stay stored in `mat` after
-! the call. Factors from an earlier LinSolve are not used, because the
-! values of `mat` may have changed since then.
+! This function needs SuperLU (build option `USE_SuperLU`). Without it, the
+! function prints an error to `stderr` and sets `info = -201`.
+! The SuperLU factors stay stored in `mat` after the call. Factors from an
+! earlier LinSolve are not used, because the values of `mat` may have
+! changed since then.
 ! @endnote
 !
 ! Examples
@@ -274,8 +259,8 @@ END INTERFACE SymLargestEigenVal
 !
 ! Changes:
 !
-! - 2026-12-08: base builds without ARPACK. Then the function returns
-!   zero with `info = -200`. Before, the build failed.
+! - 2026-12-22: The function uses [[SymLanczos_Method]] instead of ARPACK,
+!   so base does not need ARPACK. `info` is never `-200` any more.
 ! - 2026-12-08: The function checks the sizes before it calls ARPACK.
 !   It accepts only `which = "SA"` or `"SM"`. Before, any `which` was
 !   used, and `"LA"` gave the same result as `"SA"`.
@@ -303,14 +288,13 @@ INTERFACE
     !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! Relative accuracy of the eigenvalue.
-    !! Default is 0.0, which lets ARPACK use the machine precision.
+    !! Default is 0.0, which means machine precision.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
     !! 0 on success, 1 if the eigenvalue did not converge in `maxIter`
     !! iterations. A negative value is an error. It is -1 if `n < 1`,
-    !! -2 if `n < 2`, -3 if `NCV` is not valid, -5 if `which` is not
-    !! valid, -100 if a linear solve fails, -200 if base is built
-    !! without ARPACK and -201 if it is built without SuperLU. Other
-    !! negative values are error codes of ARPACK `dsaupd` or `dseupd`.
+    !! -2 if `n < 2`, -3 if `NCV` is not valid, -5 if `which` is not valid,
+    !! -100 if a linear solve fails, -201 if base is built without SuperLU.
+    !! Other negative values are error codes of [[SymLanczos_Method]].
     REAL(DFP) :: ans
     !! the eigenvalue selected by `which`, or 0 if `info` is not 0
   END FUNCTION SymSmallestEigenVal1
@@ -328,23 +312,23 @@ END INTERFACE SymSmallestEigenVal
 ! date: 2022-12-10
 ! summary: Returns the `nev` smallest eigenvalues of a symmetric CSR matrix
 !
-! This function returns `nev` eigenvalues of the symmetric matrix `mat`.
-! It selects them from the small end of the spectrum, as set by `which`.
-! It uses the ARPACK Lanczos method with the shift-invert mode.
+! This function returns `nev` eigenvalues of the symmetric matrix `mat`. It
+! selects them from the small end of the spectrum, as set by `which`. It uses
+! the Lanczos method of [[SymLanczos_Method]] with the shift-invert mode.
 !
 ! Each Lanczos step solves a linear system with `mat`. The first solve
 ! factors the current values of `mat` with SuperLU. The next solves
 ! reuse these factors.
 !
-! ARPACK needs `0 < nev < SIZE(mat, 1)` and
+! The solver needs `0 < nev < SIZE(mat, 1)` and
 ! `nev < NCV <= SIZE(mat, 1)`. Otherwise the function prints an error
-! to `stderr` and returns zeros. It does not call ARPACK.
+! to `stderr` and returns zeros. It does not start the solver.
 !
 ! `which` must be `"SA"` or `"SM"`, in upper or lower case. Otherwise
 ! the function prints an error to `stderr` and returns zeros.
 !
-! If ARPACK or a linear solve reports an error, the function prints the
-! message to `stderr` and returns zeros. If ARPACK stops after
+! If the solver or a linear solve reports an error, the function prints the
+! message to `stderr` and returns zeros. If the solver stops after
 ! `maxIter` iterations, the function prints a warning. It returns the
 ! converged eigenvalues first and sets the others to zero. The function
 ! never stops the program. Pass `info` to get the reason of a failure.
@@ -354,25 +338,24 @@ END INTERFACE SymSmallestEigenVal
 ! @endnote
 !
 ! @warning
-! `"SA"` does not have the ARPACK meaning. If `mat` is indefinite,
+! `"SA"` does not have its usual meaning. If `mat` is indefinite,
 ! `"SA"` gives the smallest positive eigenvalues, not the
 ! algebraically smallest (negative) ones. `"SM"` gives the eigenvalues
 ! closest to zero.
 ! @endwarning
 !
 ! @note
-! This function needs ARPACK and SuperLU (build options `USE_ARPACK`
-! and `USE_SuperLU`). Without ARPACK, the function prints an error to
-! `stderr` and sets `info = -200`. Without SuperLU, it does the same
-! with `info = -201`. The SuperLU factors stay stored in `mat` after
-! the call. Factors from an earlier LinSolve are not used, because the
-! values of `mat` may have changed since then.
+! This function needs SuperLU (build option `USE_SuperLU`). Without it, the
+! function prints an error to `stderr` and sets `info = -201`.
+! The SuperLU factors stay stored in `mat` after the call. Factors from an
+! earlier LinSolve are not used, because the values of `mat` may have
+! changed since then.
 ! @endnote
 !
 ! Changes:
 !
-! - 2026-12-08: base builds without ARPACK. Then the function returns
-!   zeros with `info = -200`. Before, the build failed.
+! - 2026-12-22: The function uses [[SymLanczos_Method]] instead of ARPACK,
+!   so base does not need ARPACK. `info` is never `-200` any more.
 ! - 2026-12-08: The default `NCV` is `MIN(n, MAX(2 * nev + 1, 20))`.
 !   Before, it was `MIN(n, 20)`, and `nev >= 20` stopped the program.
 !   The function checks the sizes before it calls ARPACK.
@@ -417,15 +400,14 @@ INTERFACE
     !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! Relative accuracy of the eigenvalues.
-    !! Default is 0.0, which lets ARPACK use the machine precision.
+    !! Default is 0.0, which means machine precision.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! 0 on success. A positive value is the number of eigenvalues that
-    !! did not converge in `maxIter` iterations. A negative value is an
-    !! error. It is -1 if `n < 1`, -2 if `nev` is not in `1, ..., n-1`,
-    !! -3 if `NCV` is not valid, -5 if `which` is not valid, -100 if a
-    !! linear solve fails, -200 if base is built without ARPACK and -201
-    !! if it is built without SuperLU. Other negative values are error
-    !! codes of ARPACK `dsaupd` or `dseupd`.
+    !! 0 on success. A positive value is the number of eigenvalues that did
+    !! not converge in `maxIter` iterations. A negative value is an error. It
+    !! is -1 if `n < 1`, -2 if `nev` is not in `1, ..., n-1`, -3 if `NCV` is
+    !! not valid, -5 if `which` is not valid, -100 if a linear solve fails,
+    !! -201 if base is built without SuperLU. Other negative values are error
+    !! codes of [[SymLanczos_Method]].
     REAL(DFP) :: ans(nev)
     !! the `nev` eigenvalues selected by `which`; 0 for each value that
     !! did not converge
@@ -449,8 +431,8 @@ END INTERFACE SymSmallestEigenVal
 ! The size of `eigenVal` is the number of eigenvalues. It must be less
 ! than `SIZE(mat, 1)`.
 !
-! The routine uses the ARPACK Lanczos method. It only multiplies `mat`
-! with vectors.
+! The routine uses the Lanczos method of [[SymLanczos_Method]]. It only
+! multiplies `mat` with vectors.
 !
 ! The eigenvalues come in increasing order. If `info` is positive, only
 ! the first `SIZE(eigenVal) - info` pairs converged. The others are 0.
@@ -463,10 +445,6 @@ END INTERFACE SymSmallestEigenVal
 ! @note
 ! `mat` must be symmetric. This is not
 ! checked.
-! @endnote
-!
-! @note
-! This routine needs ARPACK (build option `USE_ARPACK`).
 ! @endnote
 !
 ! Formula:
@@ -501,16 +479,13 @@ INTERFACE SymLargestEigen
     !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! Relative accuracy of the eigenvalues.
-    !! Default is 0.0, which lets ARPACK use the machine precision.
+    !! Default is 0.0, which means machine precision.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! 0 on success. A positive value is the number of eigenvalues that
-    !! did not converge in `maxIter` iterations. A negative value is an
-    !! error. It is -1 if `n < 1`, -2 if `SIZE(eigenVal)` is not in
-    !! `1, ..., n-1` and -3 if `NCV` is not valid. It is -300 if the
-    !! shapes of the arguments do not match. It is -200 if base is built
-    !! without ARPACK.
-    !! Other negative values are error codes of ARPACK `dsaupd` or
-    !! `dseupd`.
+    !! 0 on success. A positive value is the number of eigenvalues that did
+    !! not converge in `maxIter` iterations. A negative value is an error. It
+    !! is -1 if `n < 1`, -2 if `SIZE(eigenVal)` is not in `1, ..., n-1` and -3
+    !! if `NCV` is not valid. It is -300 if the shapes of the arguments do not
+    !! match. Other negative values are error codes of [[SymLanczos_Method]].
   END SUBROUTINE SymLargestEigen1
 END INTERFACE SymLargestEigen
 
@@ -530,8 +505,8 @@ END INTERFACE SymLargestEigen
 ! The size of `eigenVal` is the number of eigenvalues. It must be less
 ! than `SIZE(mat, 1)`.
 !
-! The routine uses the ARPACK Lanczos method in mode 2. Each step
-! multiplies with `mat` and solves a linear system with `massMat`.
+! The routine uses the Lanczos method of [[SymLanczos_Method]] in mode 2. Each
+! step multiplies with `mat` and solves a linear system with `massMat`.
 !
 ! The eigenvalues come in increasing order. If `info` is positive, only
 ! the first `SIZE(eigenVal) - info` pairs converged. The others are 0.
@@ -548,8 +523,8 @@ END INTERFACE SymLargestEigen
 ! @endnote
 !
 ! @note
-! This routine needs ARPACK and SuperLU (build options `USE_ARPACK` and
-! `USE_SuperLU`).
+! This routine needs SuperLU (build option `USE_SuperLU`). Without it, the
+! routine prints an error to `stderr` and sets `info = -201`.
 ! @endnote
 !
 ! Formula:
@@ -586,18 +561,15 @@ INTERFACE SymLargestEigen
     !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! Relative accuracy of the eigenvalues.
-    !! Default is 0.0, which lets ARPACK use the machine precision.
+    !! Default is 0.0, which means machine precision.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! 0 on success. A positive value is the number of eigenvalues that
-    !! did not converge in `maxIter` iterations. A negative value is an
-    !! error. It is -1 if `n < 1`, -2 if `SIZE(eigenVal)` is not in
-    !! `1, ..., n-1` and -3 if `NCV` is not valid. It is -300 if the
-    !! shapes of the arguments do not match. It is -200 if base is built
-    !! without ARPACK.
-    !! It is -100 if a linear solve fails and -201 if base is built
-    !! without SuperLU.
-    !! Other negative values are error codes of ARPACK `dsaupd` or
-    !! `dseupd`.
+    !! 0 on success. A positive value is the number of eigenvalues that did
+    !! not converge in `maxIter` iterations. A negative value is an error. It
+    !! is -1 if `n < 1`, -2 if `SIZE(eigenVal)` is not in `1, ..., n-1` and -3
+    !! if `NCV` is not valid. It is -300 if the shapes of the arguments do not
+    !! match. It is -100 if a linear solve fails and -201 if base is built
+    !! without SuperLU. Other negative values are error codes of
+    !! [[SymLanczos_Method]].
   END SUBROUTINE SymLargestEigen2
 END INTERFACE SymLargestEigen
 
@@ -614,12 +586,12 @@ END INTERFACE SymLargestEigen
 ! The size of `eigenVal` is the number of eigenvalues. It must be less
 ! than `SIZE(mat, 1)`.
 !
-! The routine uses the ARPACK Lanczos method in shift-invert mode. It
-! finds the eigenvalues near the shift `sigma`. For the smallest
-! eigenvalues, `sigma` must be below them. The default 0 is right if `mat`
-! is positive definite. If `mat` is singular, as for a body
-! without supports, use a small negative `sigma`. If `mat` has negative
-! eigenvalues, use a `sigma` below them.
+! The routine uses the Lanczos method of [[SymLanczos_Method]] in shift-invert
+! mode. It finds the eigenvalues near the shift `sigma`. For the smallest
+! eigenvalues, `sigma` must be below them. The default 0 is right if `mat` is
+! positive definite. If `mat` is singular, as for a body without supports, use
+! a small negative `sigma`. If `mat` has negative eigenvalues, use a `sigma`
+! below them.
 !
 ! The eigenvalues come in increasing order. If `info` is positive, only
 ! the first `SIZE(eigenVal) - info` pairs converged. The others are 0.
@@ -640,8 +612,8 @@ END INTERFACE SymLargestEigen
 ! @endnote
 !
 ! @note
-! This routine needs ARPACK and SuperLU (build options `USE_ARPACK` and
-! `USE_SuperLU`).
+! This routine needs SuperLU (build option `USE_SuperLU`). Without it, the
+! routine prints an error to `stderr` and sets `info = -201`.
 ! @endnote
 !
 ! Formula:
@@ -680,19 +652,15 @@ INTERFACE SymSmallestEigen
     !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! Relative accuracy of the eigenvalues.
-    !! Default is 0.0, which lets ARPACK use the machine precision.
+    !! Default is 0.0, which means machine precision.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! 0 on success. A positive value is the number of eigenvalues that
-    !! did not converge in `maxIter` iterations. A negative value is an
-    !! error. It is -1 if `n < 1`, -2 if `SIZE(eigenVal)` is not in
-    !! `1, ..., n-1` and -3 if `NCV` is not valid. It is -300 if the
-    !! shapes of the arguments do not match. It is -200 if base is built
-    !! without ARPACK.
-    !! It is -5 if `which` is not valid.
-    !! It is -100 if a linear solve fails and -201 if base is built
-    !! without SuperLU.
-    !! Other negative values are error codes of ARPACK `dsaupd` or
-    !! `dseupd`.
+    !! 0 on success. A positive value is the number of eigenvalues that did
+    !! not converge in `maxIter` iterations. A negative value is an error. It
+    !! is -1 if `n < 1`, -2 if `SIZE(eigenVal)` is not in `1, ..., n-1` and -3
+    !! if `NCV` is not valid. It is -300 if the shapes of the arguments do not
+    !! match. It is -5 if `which` is not valid. It is -100 if a linear solve
+    !! fails and -201 if base is built without SuperLU. Other negative values
+    !! are error codes of [[SymLanczos_Method]].
   END SUBROUTINE SymSmallestEigen1
 END INTERFACE SymSmallestEigen
 
@@ -712,12 +680,12 @@ END INTERFACE SymSmallestEigen
 ! The size of `eigenVal` is the number of eigenvalues. It must be less
 ! than `SIZE(mat, 1)`.
 !
-! The routine uses the ARPACK Lanczos method in shift-invert mode. It
-! finds the eigenvalues near the shift `sigma`. For the smallest
-! eigenvalues, `sigma` must be below them. The default 0 is right if `mat`
-! is positive definite. If `mat` is singular, as for a body
-! without supports, use a small negative `sigma`. If `mat` has negative
-! eigenvalues, use a `sigma` below them.
+! The routine uses the Lanczos method of [[SymLanczos_Method]] in shift-invert
+! mode. It finds the eigenvalues near the shift `sigma`. For the smallest
+! eigenvalues, `sigma` must be below them. The default 0 is right if `mat` is
+! positive definite. If `mat` is singular, as for a body without supports, use
+! a small negative `sigma`. If `mat` has negative eigenvalues, use a `sigma`
+! below them.
 !
 ! The eigenvalues come in increasing order. If `info` is positive, only
 ! the first `SIZE(eigenVal) - info` pairs converged. The others are 0.
@@ -739,8 +707,8 @@ END INTERFACE SymSmallestEigen
 ! @endnote
 !
 ! @note
-! This routine needs ARPACK and SuperLU (build options `USE_ARPACK` and
-! `USE_SuperLU`).
+! This routine needs SuperLU (build option `USE_SuperLU`). Without it, the
+! routine prints an error to `stderr` and sets `info = -201`.
 ! @endnote
 !
 ! Formula:
@@ -781,19 +749,15 @@ INTERFACE SymSmallestEigen
     !! Maximum number of iterations. Default is `10 * n`.
     REAL(DFP), OPTIONAL, INTENT(IN) :: tol
     !! Relative accuracy of the eigenvalues.
-    !! Default is 0.0, which lets ARPACK use the machine precision.
+    !! Default is 0.0, which means machine precision.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
-    !! 0 on success. A positive value is the number of eigenvalues that
-    !! did not converge in `maxIter` iterations. A negative value is an
-    !! error. It is -1 if `n < 1`, -2 if `SIZE(eigenVal)` is not in
-    !! `1, ..., n-1` and -3 if `NCV` is not valid. It is -300 if the
-    !! shapes of the arguments do not match. It is -200 if base is built
-    !! without ARPACK.
-    !! It is -5 if `which` is not valid.
-    !! It is -100 if a linear solve fails and -201 if base is built
-    !! without SuperLU.
-    !! Other negative values are error codes of ARPACK `dsaupd` or
-    !! `dseupd`.
+    !! 0 on success. A positive value is the number of eigenvalues that did
+    !! not converge in `maxIter` iterations. A negative value is an error. It
+    !! is -1 if `n < 1`, -2 if `SIZE(eigenVal)` is not in `1, ..., n-1` and -3
+    !! if `NCV` is not valid. It is -300 if the shapes of the arguments do not
+    !! match. It is -5 if `which` is not valid. It is -100 if a linear solve
+    !! fails and -201 if base is built without SuperLU. Other negative values
+    !! are error codes of [[SymLanczos_Method]].
   END SUBROUTINE SymSmallestEigen2
 END INTERFACE SymSmallestEigen
 

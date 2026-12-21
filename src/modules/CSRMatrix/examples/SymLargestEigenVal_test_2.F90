@@ -14,8 +14,8 @@
 !
 !   - Test 1: success, info = 0 and the largest eigenvalue.
 !   - Test 2: nev = 3, success, info = 0.
-!   - Test 3: maxIter = 0, dsaupd error -4, zero returned.
-!   - Test 4: nev = 2, maxIter = 0, dsaupd error -4, zeros returned.
+!   - Test 3: maxIter = 0, solver error -4, zero returned.
+!   - Test 4: nev = 2, maxIter = 0, solver error -4, zeros returned.
 !   - Test 5: NCV = 1 is not valid, info = -3.
 !   - Test 6: nev = 5, maxIter = 1: no error. The values that did not
 !     converge (info of them) are 0.
@@ -68,7 +68,7 @@ BLOCK
   CALL DEALLOCATE(mat)
 END BLOCK
 
-! Test 3: dsaupd error, single value
+! Test 3: solver error, single value
 BLOCK
   INTEGER(I4B), PARAMETER :: n = 20
   TYPE(CSRMatrix_) :: mat
@@ -82,7 +82,7 @@ BLOCK
   CALL DEALLOCATE(mat)
 END BLOCK
 
-! Test 4: dsaupd error, nev values
+! Test 4: solver error, nev values
 BLOCK
   INTEGER(I4B), PARAMETER :: n = 20, nev = 2
   TYPE(CSRMatrix_) :: mat

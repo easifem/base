@@ -54,9 +54,6 @@ include(${CMAKE_CURRENT_LIST_DIR}/RaylibInterface/CMakeLists.txt)
 # Display
 include(${CMAKE_CURRENT_LIST_DIR}/Display/CMakeLists.txt)
 
-# ARPACK
-include(${CMAKE_CURRENT_LIST_DIR}/ARPACK/CMakeLists.txt)
-
 # Hashing
 include(${CMAKE_CURRENT_LIST_DIR}/Hashing/CMakeLists.txt)
 

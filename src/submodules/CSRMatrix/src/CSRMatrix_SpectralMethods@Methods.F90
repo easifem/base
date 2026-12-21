@@ -16,19 +16,16 @@
 !
 
 SUBMODULE(CSRMatrix_SpectralMethods) Methods
+USE ArnoldiTypes, ONLY: opt => TypeArnoldiTaskOpt
+USE ArnoldiTypes, ONLY: SymLanczos_
 USE BaseMethod
-#ifdef USE_ARPACK
-USE ARPACK_SAUPD, ONLY: SAUPD_ErrorMsg
-USE ARPACK_SAUPD, ONLY: SEUPD_ErrorMsg
-USE EASIFEM_F77_ARPACK, ONLY: F77_SAUPD
-USE EASIFEM_F77_ARPACK, ONLY: F77_SEUPD
-#endif
+USE SymLanczos_Method, ONLY: GetEigenPairs
+USE SymLanczos_Method, ONLY: Initiate
+USE SymLanczos_Method, ONLY: Iterate
 IMPLICIT NONE
 
 ! info returned when a linear solve of the shift-invert mode fails
 INTEGER(I4B), PARAMETER :: LINSOLVE_ERROR = -100
-! info returned when base is built without ARPACK (easifem/base#997)
-INTEGER(I4B), PARAMETER :: ARPACK_NOT_LINKED = -200
 ! info returned by the shift-invert mode when base is built without
 ! SuperLU (easifem/base#997)
 INTEGER(I4B), PARAMETER :: SUPERLU_NOT_LINKED = -201
@@ -52,7 +49,7 @@ which0 = INPUT(default="LA", option=which)
 n = SIZE(mat, 1)
 ncv0 = INPUT(default=MIN(20_I4B, n), option=ncv)
 
-CALL SymEigenValArpack(mat=mat, nev=nev, which0=which0, ncv=ncv0, &
+CALL SymEigenLanczos(mat=mat, nev=nev, which0=which0, ncv=ncv0, &
                        maxIter=INPUT(option=maxIter, default=10 * n), &
                        tol=INPUT(option=tol, default=zero), &
                        isInvert=.FALSE., routine=myName, ans=d, info=iinfo)
@@ -74,7 +71,7 @@ which0 = INPUT(default="LA", option=which)
 n = SIZE(mat, 1)
 ncv0 = INPUT(default=MIN(MAX(20_I4B, 2 * nev + 1), n), option=ncv)
 
-CALL SymEigenValArpack(mat=mat, nev=nev, which0=which0, ncv=ncv0, &
+CALL SymEigenLanczos(mat=mat, nev=nev, which0=which0, ncv=ncv0, &
                        maxIter=INPUT(option=maxIter, default=10 * n), &
                        tol=INPUT(option=tol, default=zero), &
                        isInvert=.FALSE., routine=myName, ans=ans, &
@@ -106,7 +103,7 @@ IF (iinfo .NE. 0) RETURN
 n = SIZE(mat, 1)
 ncv0 = INPUT(default=MIN(20_I4B, n), option=ncv)
 
-CALL SymEigenValArpack(mat=mat, nev=nev, which0=which0, ncv=ncv0, &
+CALL SymEigenLanczos(mat=mat, nev=nev, which0=which0, ncv=ncv0, &
                        maxIter=INPUT(option=maxIter, default=10 * n), &
                        tol=INPUT(option=tol, default=zero), &
                        isInvert=.TRUE., routine=myName, ans=d, info=iinfo)
@@ -136,7 +133,7 @@ IF (iinfo .NE. 0) RETURN
 n = SIZE(mat, 1)
 ncv0 = INPUT(default=MIN(MAX(20_I4B, 2 * nev + 1), n), option=ncv)
 
-CALL SymEigenValArpack(mat=mat, nev=nev, which0=which0, ncv=ncv0, &
+CALL SymEigenLanczos(mat=mat, nev=nev, which0=which0, ncv=ncv0, &
                        maxIter=INPUT(option=maxIter, default=10 * n), &
                        tol=INPUT(option=tol, default=zero), &
                        isInvert=.TRUE., routine=myName, ans=ans, &
@@ -236,9 +233,9 @@ END PROCEDURE SymSmallestEigen2
 !----------------------------------------------------------------------------
 
 ! Common part of SymLargestEigen and SymSmallestEigen. It checks the
-! shapes, sets the defaults and calls SymEigenValArpack. Then it sorts
+! shapes, sets the defaults and calls SymEigenLanczos. Then it sorts
 ! the converged eigenvalues in increasing order. The meaning of info is
-! that of SymEigenValArpack, or SHAPE_ERROR.
+! that of SymEigenLanczos, or SHAPE_ERROR.
 
 SUBROUTINE SymEigenPairs(mat, eigenVal, which0, isInvert, routine, info, &
                          massMat, eigenVec, sigma, NCV, maxIter, tol)
@@ -247,7 +244,7 @@ SUBROUTINE SymEigenPairs(mat, eigenVal, which0, isInvert, routine, info, &
   REAL(DFP), INTENT(OUT) :: eigenVal(:)
   !! eigenvalues, its size is the number of eigenvalues requested
   CHARACTER(2), INTENT(IN) :: which0
-  !! which of dsaupd
+  !! which of the Lanczos solver
   LOGICAL(LGT), INTENT(IN) :: isInvert
   !! true for shift-invert mode
   CHARACTER(*), INTENT(IN) :: routine
@@ -295,7 +292,7 @@ SUBROUTINE SymEigenPairs(mat, eigenVal, which0, isInvert, routine, info, &
     RETURN
   END IF
 
-  CALL SymEigenValArpack( &
+  CALL SymEigenLanczos( &
     mat=mat, nev=nev, which0=which0, &
     ncv=INPUT(default=MIN(MAX(20_I4B, 2 * nev + 1), n), option=NCV), &
     maxIter=INPUT(option=maxIter, default=10 * n), &
@@ -334,33 +331,33 @@ PURE SUBROUTINE SwapColumns(a, b)
 END SUBROUTINE SwapColumns
 
 !----------------------------------------------------------------------------
-!                                                         SymEigenValArpack
+!                                                              SymEigenLanczos
 !----------------------------------------------------------------------------
 
-! Finds nev eigenvalues, and optionally the eigenvectors, with ARPACK
-! dsaupd and dseupd. The problem is mat x = lambda x, or
+! Finds nev eigenvalues, and optionally the eigenvectors, with the
+! Lanczos solver SymLanczos_Method. The problem is mat x = lambda x, or
 ! mat x = lambda massMat x if massMat is present. All Sym*EigenVal and
 ! Sym*Eigen routines use it, so they handle errors in the same way
 ! (easifem/base#996).
 !
-! - isInvert = .FALSE., no massMat: mode 1, ARPACK works on mat (MatVec).
-! - isInvert = .FALSE., massMat: mode 2, ARPACK works on
+! - isInvert = .FALSE., no massMat: mode 1, the solver works on mat.
+! - isInvert = .FALSE., massMat: mode 2, the solver works on
 !   inv(massMat) mat.
-! - isInvert = .TRUE.: mode 3, ARPACK works on inv(mat - sigma massMat),
-!   where massMat is the identity if it is absent.
+! - isInvert = .TRUE.: mode 3, the solver works on
+!   inv(mat - sigma massMat), where massMat is the identity if it is
+!   absent.
 !
 ! In modes 2 and 3 the first LinSolve factors the current values of the
 ! matrix (easifem/base#703), the next ones reuse the factors.
 !
 ! Errors are reported with ErrorMsg on stderr; the routine never stops.
 ! info is 0 on success, > 0 the number of values that did not converge
-! in maxIter iterations (they are 0 in ans), < 0 an error (ans = 0):
-! -1, -2, -3 for n, nev, ncv (CheckArpackSizes), LINSOLVE_ERROR for a
-! failed linear solve, ARPACK_NOT_LINKED or SUPERLU_NOT_LINKED if base
-! is built without the library (CheckLibraries), else the code of
-! dsaupd or dseupd.
+! (they are 0 in ans), < 0 an error (ans = 0): -1, -2, -3 for n, nev,
+! ncv (CheckLanczosSizes), LINSOLVE_ERROR for a failed linear solve,
+! SUPERLU_NOT_LINKED if base is built without SuperLU (CheckLibraries),
+! else the code of Iterate or GetEigenPairs of SymLanczos_Method.
 
-SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
+SUBROUTINE SymEigenLanczos(mat, nev, which0, ncv, maxIter, tol, &
                              isInvert, routine, ans, info, massMat, &
                              eigenVec, sigma)
   TYPE(CSRMatrix_), INTENT(INOUT) :: mat
@@ -368,7 +365,7 @@ SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
   INTEGER(I4B), INTENT(IN) :: nev
   !! number of eigenvalues requested
   CHARACTER(2), INTENT(IN) :: which0
-  !! which of dsaupd
+  !! which of the Lanczos solver
   INTEGER(I4B), INTENT(IN) :: ncv
   !! number of Lanczos vectors
   INTEGER(I4B), INTENT(IN) :: maxIter
@@ -390,16 +387,11 @@ SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
   REAL(DFP), OPTIONAL, INTENT(IN) :: sigma
   !! shift of mode 3, default 0
 
-  CHARACTER(1) :: bmat
-  INTEGER(I4B) :: ido, lworkl, ldv, iparam(11), ipntr(11), n, nconv, &
-                  ix, iy, ibx
-  REAL(DFP) :: sigma0, d(nev)
-  REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:), &
-                            z(:, :), rhs(:)
-  LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
-  LOGICAL(LGT) :: isError, isFactored0, isMass, isVec, isShift
+  TYPE(SymLanczos_) :: solver
   TYPE(CSRMatrix_) :: shiftMat
-  TYPE(String) :: err_msg
+  INTEGER(I4B) :: mode, n, nconv, task
+  REAL(DFP) :: sigma0, rhs(SIZE(mat, 1))
+  LOGICAL(LGT) :: isFactored0, isMass, isVec, isShift
 
   ans = 0.0_DFP
   n = SIZE(mat, 1)
@@ -409,156 +401,116 @@ SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
   sigma0 = INPUT(default=0.0_DFP, option=sigma)
   isShift = isInvert .AND. ABS(sigma0) .GT. 0.0_DFP
 
-  ! without ARPACK (or SuperLU for modes 2 and 3) info is not 0 here, so
-  ! the ARPACK part below is never reached (easifem/base#997)
+  ! modes 2 and 3 need SuperLU (easifem/base#997)
   CALL CheckLibraries(isInvert=isInvert .OR. isMass, routine=routine, &
                       ierr=info)
   IF (info .NE. 0) RETURN
 
-  CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv, routine=routine, ierr=info)
+  CALL CheckLanczosSizes(n=n, nev=nev, ncv=ncv, routine=routine, ierr=info)
   IF (info .NE. 0) RETURN
 
-#ifdef USE_ARPACK
-  lworkl = ncv * (ncv + 8)
-  ALLOCATE (resid(n), v(n, ncv), workd(3 * n), workl(lworkl), &
-            SELECT(ncv), rhs(n))
-  ldv = SIZE(v, 1)
-  ido = 0
-  info = 0
-  bmat = "I"
-  IF (isMass) bmat = "G"
+  mode = 1
+  IF (isMass) mode = 2
+  IF (isInvert) mode = 3
+  CALL Initiate(obj=solver, n=n, nev=nev, which=which0, ncv=ncv, &
+                mode=mode, isGeneralized=isMass, maxIter=maxIter, tol=tol)
+
   IF (isShift) CALL SetShiftMatrix(obj=shiftMat, mat=mat, sigma=sigma0, &
                                    massMat=massMat)
-  isError = .FALSE.
   isFactored0 = .FALSE.
 
-  iparam = 0
-  iparam(1) = 1  !! ishift
-  iparam(3) = maxIter  !! maxiter
-  iparam(4) = 1  !! nb
-  IF (isInvert) THEN
-    iparam(7) = 3  !! mode, shift-invert
-  ELSE IF (isMass) THEN
-    iparam(7) = 2  !! mode, generalized
-  ELSE
-    iparam(7) = 1  !! mode, regular
-  END IF
-  ipntr = 0
+  iterateLoop: DO
+    CALL Iterate(solver, task)
+    IF (task .EQ. opt%done) EXIT iterateLoop
+    ASSOCIATE (x => solver%workd(:, solver%ix), &
+               y => solver%workd(:, solver%iy))
 
-  saupdLoop: DO
-    CALL F77_SAUPD( &
-      & ido=ido, bmat=bmat, n=n, which=which0, nev=nev, &
-      & tol=tol, resid=resid, ncv=ncv, v=v, ldv=ldv, &
-      & iparam=iparam, ipntr=ipntr, workd=workd, workl=workl, &
-      & lworkl=lworkl, info=info)
+      SELECT CASE (task)
+      CASE (opt%applyB)
+        ! only for the generalized problem
+        CALL MatVec(obj=massMat, x=x, y=y)
 
-    ! info = 1: maximum number of iterations reached, iparam(5) holds
-    ! the number of converged Ritz values, they are still usable
-    IF (info .EQ. 1) THEN
-      err_msg = SAUPD_ErrorMsg(info)
-      CALL WarningMsg(msg=err_msg%chars(), file=__FILE__, &
-                      routine=routine, line=__LINE__, unitno=stderr)
-      EXIT saupdLoop
-    END IF
+      CASE DEFAULT
+        rhs = x
 
-    IF (info .NE. 0) THEN
-      err_msg = SAUPD_ErrorMsg(info)
-      CALL ErrorMsg(msg=err_msg%chars(), file=__FILE__, &
-                    routine=routine, line=__LINE__, unitno=stderr)
-      isError = .TRUE.
-      EXIT saupdLoop
-    END IF
+        IF (isMass .AND. isInvert) THEN
+          ! y = inv(mat - sigma massMat) massMat x; for the task applyOp
+          ! the solver already has massMat x
+          IF (task .EQ. opt%applyOp) THEN
+            rhs = solver%workd(:, solver%ibx)
+          ELSE
+            CALL MatVec(obj=massMat, x=x, y=rhs)
+          END IF
 
-    ! ix, iy: first entries of x and y = OP(x) in workd
-    ix = ipntr(1)
-    iy = ipntr(2)
-
-    SELECT CASE (ido)
-    CASE (-1, 1)
-      rhs = workd(ix:ix + n - 1)
-
-      IF (isMass .AND. isInvert) THEN
-        ! y = inv(mat - sigma massMat) massMat x; for ido = 1 ARPACK
-        ! already has massMat x, and ipntr(3) points to it
-        IF (ido .EQ. 1) THEN
-          ibx = ipntr(3)
-          rhs = workd(ibx:ibx + n - 1)
-        ELSE
-          CALL MatVec(obj=massMat, x=workd(ix:ix + n - 1), y=rhs)
+        ELSE IF (isMass) THEN
+          ! y = inv(massMat) mat x; the solver also wants mat x in place
+          ! of x
+          CALL MatVec(obj=mat, x=x, y=rhs)
+          x = rhs
         END IF
 
-      ELSE IF (isMass) THEN
-        ! y = inv(massMat) mat x; dsaupd also wants mat x in place of x
-        CALL MatVec(obj=mat, x=workd(ix:ix + n - 1), y=rhs)
-        workd(ix:ix + n - 1) = rhs
-      END IF
-
-      IF (isShift) THEN
-        CALL ApplyOperator(mat=shiftMat, isInvert=.TRUE., &
-                           isFactored=isFactored0, x=rhs, &
-                           y=workd(iy:iy + n - 1), routine=routine, &
-                           ierr=info)
-      ELSE IF (isMass .AND. .NOT. isInvert) THEN
-        CALL ApplyOperator(mat=massMat, isInvert=.TRUE., &
-                           isFactored=isFactored0, x=rhs, &
-                           y=workd(iy:iy + n - 1), routine=routine, &
-                           ierr=info)
-      ELSE
-        CALL ApplyOperator(mat=mat, isInvert=isInvert, &
-                           isFactored=isFactored0, x=rhs, &
-                           y=workd(iy:iy + n - 1), routine=routine, &
-                           ierr=info)
-      END IF
-
-    CASE (2)
-      ! only for the generalized problem
-      CALL MatVec(obj=massMat, x=workd(ix:ix + n - 1), &
-                  y=workd(iy:iy + n - 1))
-
-    CASE DEFAULT
-      EXIT saupdLoop
-    END SELECT
-
-    IF (info .NE. 0) THEN
-      isError = .TRUE.
-      EXIT saupdLoop
-    END IF
-  END DO saupdLoop
+        IF (isShift) THEN
+          CALL ApplyOperator(mat=shiftMat, isInvert=.TRUE., &
+                             isFactored=isFactored0, x=rhs, y=y, &
+                             routine=routine, ierr=info)
+        ELSE IF (mode .EQ. 2) THEN
+          CALL ApplyOperator(mat=massMat, isInvert=.TRUE., &
+                             isFactored=isFactored0, x=rhs, y=y, &
+                             routine=routine, ierr=info)
+        ELSE
+          CALL ApplyOperator(mat=mat, isInvert=isInvert, &
+                             isFactored=isFactored0, x=rhs, y=y, &
+                             routine=routine, ierr=info)
+        END IF
+      END SELECT
+    END ASSOCIATE
+    IF (info .NE. 0) EXIT iterateLoop
+  END DO iterateLoop
 
   IF (isShift) CALL DEALLOCATE (shiftMat)
 
-  ! dsaupd failed, its state is not valid for dseupd
-  IF (isError) THEN
-    DEALLOCATE (resid, v, workd, workl, SELECT, rhs)
+  ! a linear solve failed, the message is already printed
+  IF (info .NE. 0) RETURN
+
+  IF (solver%info .LT. 0) THEN
+    info = solver%info
+    CALL ErrorMsg(msg="the Lanczos solver failed, info = "// &
+                  tostring(info), file=__FILE__, routine=routine, &
+                  line=__LINE__, unitno=stderr)
     RETURN
   END IF
 
-  nconv = MIN(MAX(iparam(5), 0), nev)
-
-  d = 0.0_DFP
-  ALLOCATE (z(n, nev))
-  CALL F77_SEUPD( &
-    & rvec=isVec, howmny='All', SELECT=SELECT, &
-    & d=d, z=z, ldz=n, sigma=sigma0, &
-    & bmat=bmat, n=n, which=which0, nev=nev, tol=tol, &
-    & resid=resid, ncv=ncv, v=v, ldv=ldv, &
-    & iparam=iparam, ipntr=ipntr, workd=workd, &
-    & workl=workl, lworkl=lworkl, info=info)
-
-  ! only the first nconv values are converged, the others stay 0
-  IF (info .NE. 0) THEN
-    err_msg = SEUPD_ErrorMsg(info)
-    CALL ErrorMsg(msg=err_msg%chars(), file=__FILE__, &
-                  routine=routine, line=__LINE__, unitno=stderr)
-  ELSE
-    ans(1:nconv) = d(1:nconv)
-    IF (isVec) eigenVec(1:n, 1:nconv) = z(1:n, 1:nconv)
-    info = nev - nconv
+  ! the values that converged are still usable
+  nconv = solver%numConverged
+  IF (solver%info .GT. 0) THEN
+    CALL WarningMsg(msg="the Lanczos solver stopped after "// &
+                    tostring(solver%numIter)//" iterations, "// &
+                    tostring(nconv)//" of "//tostring(nev)// &
+                    " eigenvalues converged", file=__FILE__, &
+                    routine=routine, line=__LINE__, unitno=stderr)
+  END IF
+  IF (nconv .EQ. 0) THEN
+    info = nev
+    RETURN
   END IF
 
-  DEALLOCATE (resid, v, workd, workl, SELECT, rhs, z)
-#endif
-END SUBROUTINE SymEigenValArpack
+  ! only the first nconv values are converged, the others stay 0
+  IF (isVec) THEN
+    CALL GetEigenPairs(solver, d=ans, z=eigenVec, sigma=sigma0, info=info)
+  ELSE
+    CALL GetEigenPairs(solver, d=ans, sigma=sigma0, info=info)
+  END IF
+
+  IF (info .NE. 0) THEN
+    ans = 0.0_DFP
+    IF (isVec) eigenVec = 0.0_DFP
+    CALL ErrorMsg(msg="GetEigenPairs of the Lanczos solver failed, "// &
+                  "info = "//tostring(info), file=__FILE__, &
+                  routine=routine, line=__LINE__, unitno=stderr)
+    RETURN
+  END IF
+  info = nev - nconv
+END SUBROUTINE SymEigenLanczos
 
 !----------------------------------------------------------------------------
 !                                                              SetShiftMatrix
@@ -596,9 +548,8 @@ END SUBROUTINE SetShiftMatrix
 !                                                             CheckLibraries
 !----------------------------------------------------------------------------
 
-! Checks that base is built with the libraries the eigensolver needs:
-! ARPACK always, SuperLU for the modes with a linear solve (isInvert).
-! ierr is 0 if they are there, else ARPACK_NOT_LINKED or
+! Checks that base is built with SuperLU, which the modes with a linear
+! solve (isInvert) need. ierr is 0 if it is there or not needed, else
 ! SUPERLU_NOT_LINKED. An error message goes to stderr.
 
 SUBROUTINE CheckLibraries(isInvert, routine, ierr)
@@ -607,18 +558,9 @@ SUBROUTINE CheckLibraries(isInvert, routine, ierr)
   CHARACTER(*), INTENT(IN) :: routine
   !! name of the calling routine, for the message
   INTEGER(I4B), INTENT(OUT) :: ierr
-  !! 0, ARPACK_NOT_LINKED or SUPERLU_NOT_LINKED
+  !! 0 or SUPERLU_NOT_LINKED
 
   ierr = 0
-
-#ifndef USE_ARPACK
-  ierr = ARPACK_NOT_LINKED
-  CALL ErrorMsg(msg="easifemBase is built without ARPACK, "// &
-                "build it with USE_ARPACK", &
-                file=__FILE__, routine=routine, line=__LINE__, &
-                unitno=stderr)
-  RETURN
-#endif
 
 #ifndef USE_SuperLU
   IF (isInvert) THEN
@@ -635,7 +577,7 @@ END SUBROUTINE CheckLibraries
 !                                                             ApplyOperator
 !----------------------------------------------------------------------------
 
-! Applies the operator of the ARPACK mode to x.
+! Applies the operator of the solver mode to x.
 ! isInvert = .FALSE.: y = mat * x.
 ! isInvert = .TRUE.: solve mat * y = x. The solve factors mat if
 ! isFactored is .FALSE., then isFactored becomes .TRUE.
@@ -682,15 +624,15 @@ SUBROUTINE ApplyOperator(mat, isInvert, isFactored, x, y, routine, ierr)
 END SUBROUTINE ApplyOperator
 
 !----------------------------------------------------------------------------
-!                                                           CheckArpackSizes
+!                                                            CheckLanczosSizes
 !----------------------------------------------------------------------------
 
-! Checks the sizes against the limits of dsaupd.
-! ierr is 0 if the sizes are valid. Otherwise it is the code that
-! dsaupd returns: -1 for n, -2 for nev, -3 for ncv.
+! Checks the sizes against the limits of the Lanczos solver.
+! ierr is 0 if the sizes are valid. Otherwise it is the code of the
+! solver: -1 for n, -2 for nev, -3 for ncv.
 ! An error message goes to stderr.
 
-SUBROUTINE CheckArpackSizes(n, nev, ncv, routine, ierr)
+SUBROUTINE CheckLanczosSizes(n, nev, ncv, routine, ierr)
   INTEGER(I4B), INTENT(IN) :: n
   !! size of the eigenproblem, number of rows of mat
   INTEGER(I4B), INTENT(IN) :: nev
@@ -726,16 +668,16 @@ SUBROUTINE CheckArpackSizes(n, nev, ncv, routine, ierr)
                   file=__FILE__, routine=routine, line=__LINE__, &
                   unitno=stderr)
   END IF
-END SUBROUTINE CheckArpackSizes
+END SUBROUTINE CheckLanczosSizes
 
 !----------------------------------------------------------------------------
 !                                                           GetSmallestWhich
 !----------------------------------------------------------------------------
 
-! Maps which of SymSmallestEigenVal to the which of dsaupd.
+! Maps which of SymSmallestEigenVal to that of the solver.
 ! The shift-invert mode works on inv(mat), so "SA" becomes "LA" and
 ! "SM" becomes "LM". The default is "SA". Case does not matter.
-! Any other value gives ierr = -5 (the dsaupd code for a bad which)
+! Any other value gives ierr = -5 (the solver code for a bad which)
 ! and an error message on stderr.
 
 SUBROUTINE GetSmallestWhich(which, routine, which0, ierr)
@@ -744,7 +686,7 @@ SUBROUTINE GetSmallestWhich(which, routine, which0, ierr)
   CHARACTER(*), INTENT(IN) :: routine
   !! name of the calling routine, for the message
   CHARACTER(2), INTENT(OUT) :: which0
-  !! which for dsaupd on inv(mat), "LA" or "LM"
+  !! which of the solver on inv(mat), "LA" or "LM"
   INTEGER(I4B), INTENT(OUT) :: ierr
   !! 0 if which is valid, else -5
 

@@ -55,7 +55,7 @@ BLOCK
   CALL OK(ABS(ans - 5.0_DFP) .LT. tol, "one value: ans = 5")
 END BLOCK
 
-! Test 2: B has one column, ARPACK needs n >= 2
+! Test 2: B has one column, the solver needs n >= 2
 BLOCK
   REAL(DFP) :: ans
   INTEGER(I4B) :: info

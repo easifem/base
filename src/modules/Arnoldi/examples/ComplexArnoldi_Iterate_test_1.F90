@@ -1,15 +1,12 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-21
-! summary: The complex solver side by side with ARPACK
+! summary: The complex solver against dense eigenvalues
 !
 ! Description:
-!   Both solvers run at the same time on the same problem. At each step, the
-!   task and the work columns must be the same. At the end, the counters, the
-!   eigenvalues, the error estimates and the eigenvectors are compared.
-!
-!   In some cases, rounding errors decide the path of the iteration. The two
-!   codes then differ if the compilers or their options differ. These cases
-!   have `isLoose`, and only their residuals are checked.
+!   The solver must find the eigenvalues that `which` selects. The reference
+!   is GEEV of LAPACK, which finds all eigenvalues of the dense operator.
+!   The residuals must be small, and the counters must equal the number of
+!   products.
 !
 !   K is tridiagonal, complex and not Hermitian. M = tridiag(1, 4, 1) / 6.
 
@@ -28,111 +25,81 @@ USE GlobalData, ONLY: REAL64
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
-INTERFACE F77_NAUPD
-  SUBROUTINE CNAUPD(ido, bmat, n, which, nev, tol, resid, ncv, v, ldv, &
-                    iparam, ipntr, workd, workl, lworkl, rwork, info)
+INTERFACE F77_GEEV
+  SUBROUTINE CGEEV(jobvl, jobvr, n, a, lda, w, vl, ldvl, vr, ldvr, work, &
+                   lwork, rwork, info)
     IMPORT :: I4B, REAL32
-    CHARACTER(*) :: bmat, which
-    INTEGER(I4B) :: ido, n, nev, ncv, ldv, iparam(11), ipntr(14), lworkl, info
-    REAL(REAL32) :: tol, rwork(*)
-    COMPLEX(REAL32) :: resid(*), v(ldv, *), workd(*), workl(*)
-  END SUBROUTINE CNAUPD
-  SUBROUTINE ZNAUPD(ido, bmat, n, which, nev, tol, resid, ncv, v, ldv, &
-                    iparam, ipntr, workd, workl, lworkl, rwork, info)
+    CHARACTER(1), INTENT(IN) :: jobvl, jobvr
+    INTEGER(I4B), INTENT(IN) :: n, lda, ldvl, ldvr, lwork
+    COMPLEX(REAL32), INTENT(INOUT) :: a(lda, *), w(*), vl(ldvl, *), &
+                                      vr(ldvr, *), work(*)
+    REAL(REAL32), INTENT(INOUT) :: rwork(*)
+    INTEGER(I4B), INTENT(OUT) :: info
+  END SUBROUTINE CGEEV
+  SUBROUTINE ZGEEV(jobvl, jobvr, n, a, lda, w, vl, ldvl, vr, ldvr, work, &
+                   lwork, rwork, info)
     IMPORT :: I4B, REAL64
-    CHARACTER(*) :: bmat, which
-    INTEGER(I4B) :: ido, n, nev, ncv, ldv, iparam(11), ipntr(14), lworkl, info
-    REAL(REAL64) :: tol, rwork(*)
-    COMPLEX(REAL64) :: resid(*), v(ldv, *), workd(*), workl(*)
-  END SUBROUTINE ZNAUPD
-END INTERFACE F77_NAUPD
+    CHARACTER(1), INTENT(IN) :: jobvl, jobvr
+    INTEGER(I4B), INTENT(IN) :: n, lda, ldvl, ldvr, lwork
+    COMPLEX(REAL64), INTENT(INOUT) :: a(lda, *), w(*), vl(ldvl, *), &
+                                      vr(ldvr, *), work(*)
+    REAL(REAL64), INTENT(INOUT) :: rwork(*)
+    INTEGER(I4B), INTENT(OUT) :: info
+  END SUBROUTINE ZGEEV
+END INTERFACE F77_GEEV
 
-INTERFACE F77_NEUPD
-  SUBROUTINE CNEUPD(rvec, howmny, select, d, z, ldz, sigma, workev, &
-                    bmat, n, which, nev, tol, resid, ncv, v, ldv, iparam, &
-                    ipntr, workd, workl, lworkl, rwork, info)
-    IMPORT :: I4B, LGT, REAL32
-    LOGICAL(LGT) :: rvec, select(*)
-    CHARACTER(*) :: howmny, bmat, which
-    INTEGER(I4B) :: ldz, n, nev, ncv, ldv, iparam(11), ipntr(14), lworkl, info
-    REAL(REAL32) :: tol, rwork(*)
-    COMPLEX(REAL32) :: d(*), sigma, z(ldz, *), workev(*)
-    COMPLEX(REAL32) :: resid(*), v(ldv, *), workd(*), workl(*)
-  END SUBROUTINE CNEUPD
-  SUBROUTINE ZNEUPD(rvec, howmny, select, d, z, ldz, sigma, workev, &
-                    bmat, n, which, nev, tol, resid, ncv, v, ldv, iparam, &
-                    ipntr, workd, workl, lworkl, rwork, info)
-    IMPORT :: I4B, LGT, REAL64
-    LOGICAL(LGT) :: rvec, select(*)
-    CHARACTER(*) :: howmny, bmat, which
-    INTEGER(I4B) :: ldz, n, nev, ncv, ldv, iparam(11), ipntr(14), lworkl, info
-    REAL(REAL64) :: tol, rwork(*)
-    COMPLEX(REAL64) :: d(*), sigma, z(ldz, *), workev(*)
-    COMPLEX(REAL64) :: resid(*), v(ldv, *), workd(*), workl(*)
-  END SUBROUTINE ZNEUPD
-END INTERFACE F77_NEUPD
-
-REAL(DFP), PARAMETER :: tolStep = 1.0E+4_DFP * EPSILON(1.0_DFP)
-!! allowed difference of the work vectors, relative to their size
-REAL(DFP), PARAMETER :: tolEnd = 1.0E+6_DFP * EPSILON(1.0_DFP)
-!! allowed difference of the results
-REAL(DFP), PARAMETER :: tolRes = 1.0E+6_DFP * EPSILON(1.0_DFP)
-!! allowed residual
-LOGICAL(LGT), PARAMETER :: isExact = .FALSE.
-!! true if both codes have the same compiler options
+REAL(DFP), PARAMETER :: tol = 1.0E+6_DFP * EPSILON(1.0_DFP)
+!! allowed error of the results
 CHARACTER(2), PARAMETER :: orders(6) = ["LM", "SM", "LR", "SR", "LI", "SI"]
 COMPLEX(DFPC), PARAMETER :: shift = (0.5_DFP, 0.7_DFP)
 INTEGER(I4B), PARAMETER :: n = 60
-INTEGER(I4B) :: ii, mode, seed(4)
+INTEGER(I4B) :: ii, mode
 COMPLEX(DFPC) :: K(n, n), op(n, n), x0(n)
 REAL(DFP) :: M(n, n)
 CHARACTER(20) :: label
 
-! ARPACK keeps its random seed between solves, so it is passed on here
-seed = [1, 3, 5, 7]
 CALL MakeMatrices()
 x0 = [(CMPLX(1.0_DFP + 0.1_DFP * ii, SIN(REAL(ii * ii, DFP)), DFPC), ii=1, n)]
 
 ! Test 1: standard problem, all values of which
 DO ii = 1, 6
-  CALL Compare("mode 1, "//orders(ii), 1_I4B, orders(ii), 4_I4B, 35_I4B, &
-               isLoose=ii .GE. 5)
+  CALL Check("mode 1, "//orders(ii), 1_I4B, orders(ii), 4_I4B, 35_I4B)
 END DO
 
 ! Test 2: small and large bases, one eigenvalue. The two cases with maxIter
-! may not converge, in ARPACK too.
-CALL Compare("nev 1, ncv 3", 1_I4B, "LM", 1_I4B, 3_I4B, maxIter=300_I4B)
-CALL Compare("nev 1, ncv 5", 1_I4B, "LM", 1_I4B, 5_I4B)
-CALL Compare("nev 1, ncv 8", 1_I4B, "LR", 1_I4B, 8_I4B)
-CALL Compare("nev 9, ncv 11", 1_I4B, "LM", 9_I4B, 11_I4B, maxIter=300_I4B)
-CALL Compare("ncv = n", 1_I4B, "SR", 5_I4B, n)
-CALL Compare("nev 5", 1_I4B, "LM", 5_I4B, 20_I4B)
+! may not converge.
+CALL Check("nev 1, ncv 3", 1_I4B, "LM", 1_I4B, 3_I4B, maxIter=300_I4B)
+CALL Check("nev 1, ncv 5", 1_I4B, "LM", 1_I4B, 5_I4B)
+CALL Check("nev 1, ncv 8", 1_I4B, "LR", 1_I4B, 8_I4B)
+CALL Check("nev 9, ncv 11", 1_I4B, "LM", 9_I4B, 11_I4B, maxIter=300_I4B)
+CALL Check("ncv = n", 1_I4B, "SR", 5_I4B, n)
+CALL Check("nev 5", 1_I4B, "LM", 5_I4B, 20_I4B)
 
 ! Test 3: random starting vector
-CALL Compare("random start", 1_I4B, "LM", 4_I4B, 20_I4B, isRandom=.TRUE.)
+CALL Check("random start", 1_I4B, "LM", 4_I4B, 20_I4B, isRandom=.TRUE.)
 
 ! Test 4: maxIter reached
-CALL Compare("maxIter 2", 1_I4B, "SM", 4_I4B, 9_I4B, maxIter=2_I4B)
+CALL Check("maxIter 2", 1_I4B, "SM", 4_I4B, 9_I4B, maxIter=2_I4B)
 
 ! Test 5: shifts given by the caller
-CALL Compare("user shifts", 1_I4B, "LM", 4_I4B, 20_I4B, isUserShift=.TRUE.)
+CALL Check("user shifts", 1_I4B, "LM", 4_I4B, 20_I4B, isUserShift=.TRUE.)
 
 ! Test 6: generalized problems
 DO mode = 2, 3
   DO ii = 1, 6
     WRITE (label, "(A,I0,2A)") "mode ", mode, ", ", orders(ii)
-    CALL Compare(label, mode, orders(ii), 4_I4B, 40_I4B, &
-                 isLoose=ii .NE. 1 .AND. ii .NE. 3)
+    CALL Check(label, mode, orders(ii), 4_I4B, 40_I4B)
   END DO
 END DO
 
 ! Test 7: the starting vector lies in an invariant subspace of size 6, so
-! that the solver must continue with new random vectors
+! that the solver must continue with new random vectors. Each eigenvalue
+! has multiplicity 10, so any of its copies may come.
 K = 0.0_DFP
 DO ii = 1, n
   K(ii, ii) = REAL(MOD(ii, 6_I4B) + 1, DFP)
 END DO
-CALL Compare("restart", 1_I4B, "LR", 4_I4B, 20_I4B, isLoose=.TRUE.)
+CALL Check("restart", 1_I4B, "LR", 4_I4B, 20_I4B, isMultiple=.TRUE.)
 
 CONTAINS
 
@@ -172,41 +139,30 @@ FUNCTION SolveDense(A, B) RESULT(ans)
   ans = W(:, m + 1:)
 END FUNCTION SolveDense
 
-SUBROUTINE Compare(label, mode, which, nev, ncv, isRandom, maxIter, &
-                   isUserShift, isLoose)
+SUBROUTINE Check(label, mode, which, nev, ncv, isRandom, maxIter, &
+                 isUserShift, isMultiple)
   CHARACTER(*), INTENT(IN) :: label, which
   INTEGER(I4B), INTENT(IN) :: mode, nev, ncv
-  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isRandom, isUserShift, isLoose
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isRandom, isUserShift, isMultiple
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
 
   TYPE(ComplexArnoldi_) :: obj
   COMPLEX(DFPC) :: cM(n, n), cK(n, n), sigma, x(n), y(n), value(nev + 1)
-  COMPLEX(DFPC) :: valueOnly(nev + 1), value0(nev + 1)
-  COMPLEX(DFPC) :: phase
-  COMPLEX(DFPC) :: d(nev + 1), z(n, nev + 1), d0(nev + 1), z0(n, nev + 1)
-  REAL(DFP) :: rwork(ncv)
-  COMPLEX(DFPC) :: resid(n), v(n, ncv), workd(3 * n), workev(3 * ncv)
-  COMPLEX(DFPC) :: workl(3 * ncv * ncv + 6 * ncv)
-  REAL(DFP) :: bounds(nev + 1), tol, errX, errD, errZ, errB, res, scale
-  INTEGER(I4B) :: iparam(11), ipntr(14), ido, info, info0, task, ix, iy
-  INTEGER(I4B) :: jj, lworkl, maxIter0, nconv, nev0, np, numStep
-  LOGICAL(LGT) :: isSame, isShift, isStrict, isOfOp, select(ncv)
-  CHARACTER(1) :: bmat
+  COMPLEX(DFPC) :: valueOnly(nev + 1), theta(n), lambda(n)
+  COMPLEX(DFPC) :: d(nev + 1), z(n, nev + 1)
+  REAL(DFP) :: bounds(nev + 1), err, scale
+  INTEGER(I4B) :: info, task, jj, maxIter0, nconv, numB, numOp
+  LOGICAL(LGT) :: isShift
 
   maxIter0 = 3000
   IF (PRESENT(maxIter)) maxIter0 = maxIter
   isShift = PRESENT(isUserShift)
-  isStrict = .TRUE.
-  IF (PRESENT(isLoose)) isStrict = isExact .OR. .NOT. isLoose
 
-  bmat = "G"
   sigma = 0.0_DFP
-  isOfOp = .FALSE.
   cM = M
   cK = K
   SELECT CASE (mode)
   CASE (1)
-    bmat = "I"
     op = K
     cM = 0.0_DFP
     DO jj = 1, n
@@ -219,89 +175,47 @@ SUBROUTINE Compare(label, mode, which, nev, ncv, isRandom, maxIter, &
     op = SolveDense(cK - sigma * cM, cM)
   END SELECT
 
+  ! theta has the eigenvalues of op, lambda those of the problem
+  theta = DenseEigenVal(op)
+  lambda = theta
+  IF (mode .EQ. 3) lambda = sigma + 1.0_DFP / theta
+
   IF (PRESENT(isRandom)) THEN
     CALL Initiate(obj, n, nev, which=which, ncv=ncv, mode=mode, &
                   maxIter=maxIter0, isUserShift=isShift)
-    info0 = 0
   ELSE
     CALL Initiate(obj, n, nev, which=which, ncv=ncv, mode=mode, &
                   maxIter=maxIter0, isUserShift=isShift, startVec=x0)
-    info0 = 1
-    resid = x0
   END IF
-  obj%seed = seed
-  iparam = 0
-  iparam(1) = MERGE(0, 1, isShift)
-  iparam(3) = maxIter0
-  iparam(4) = 1
-  iparam(7) = mode
-  ido = 0
-  nev0 = nev  ! zneupd changes it
-  tol = 0.0_DFP
-  lworkl = SIZE(workl)
-  isSame = .TRUE.
-  errX = 0.0_DFP
-  numStep = 0
 
-  task = opt%start
+  numB = 0
+  numOp = 0
   DO
-    IF (task .NE. opt%done) CALL Iterate(obj, task)
-    IF (ido .NE. opt%done) &
-      CALL F77_NAUPD(ido, bmat, n, which, nev0, tol, resid, ncv, v, n, &
-                     iparam, ipntr, workd, workl, lworkl, rwork, info0)
-    IF (task .EQ. opt%done .AND. ido .EQ. opt%done) EXIT
-    numStep = numStep + 1
-
-    IF (isSame) isSame = task .EQ. ido
-    IF (isSame .AND. task .EQ. opt%getShifts) &
-      isSame = obj%numShift .EQ. iparam(8)
-    IF (isSame .AND. task .NE. opt%getShifts) THEN
-      ix = ipntr(1)
-      iy = ipntr(2)
-      isSame = (obj%ix - 1) * n + 1 .EQ. ix .AND. &
-               (obj%iy - 1) * n + 1 .EQ. iy
-      scale = MAXVAL(ABS(workd(ix:ix + n - 1)))
-      ! rounding errors grow with the steps, so only the first ones count
-      IF (numStep .LE. 10 .OR. isExact) &
-        errX = MAX(errX, MAXVAL(ABS(obj%workd(:, obj%ix) - &
-                           workd(ix:ix + n - 1))) / MAX(scale, 1.0E-3_DFP))
-    END IF
-
+    CALL Iterate(obj, task)
     SELECT CASE (task)
+    CASE (opt%done)
+      EXIT
     CASE (opt%getShifts)
       obj%shifts(1:obj%numShift) = obj%ritz(1:obj%numShift)
     CASE (opt%applyB)
+      numB = numB + 1
       obj%workd(:, obj%iy) = MATMUL(M, obj%workd(:, obj%ix))
     CASE (opt%applyOp, opt%applyOpInit)
+      numOp = numOp + 1
       obj%workd(:, obj%iy) = MATMUL(op, obj%workd(:, obj%ix))
     END SELECT
-
-    ix = ipntr(1)
-    iy = ipntr(2)
-    SELECT CASE (ido)
-    CASE (opt%getShifts)
-      np = iparam(8)
-      workl(ipntr(14):ipntr(14) + np - 1) = &
-        workl(ipntr(6):ipntr(6) + np - 1)
-    CASE (opt%applyB)
-      workd(iy:iy + n - 1) = MATMUL(M, workd(ix:ix + n - 1))
-    CASE (opt%applyOp, opt%applyOpInit)
-      workd(iy:iy + n - 1) = MATMUL(op, workd(ix:ix + n - 1))
-    END SELECT
   END DO
-  seed = obj%seed
 
   nconv = obj%numConverged
-  IF (isStrict) THEN
-    CALL OK(isSame .AND. numStep .GT. 0, label//": same tasks")
-    CALL OK(errX .LE. tolStep, label//": same work vectors")
-    CALL OK(obj%info .EQ. info0 .AND. nconv .EQ. iparam(5) .AND. &
-            ALL([obj%numIter, obj%numOp, obj%numB, obj%numReorth] .EQ. &
-                iparam([3, 9, 10, 11])), label//": same info and counters")
+  ! if the solver stops at the limit, numIter is maxIter + 1
+  CALL OK(obj%numOp .EQ. numOp .AND. obj%numB .EQ. numB .AND. &
+          obj%numIter .LE. maxIter0 + 1, label//": counters")
+  IF (PRESENT(maxIter)) THEN
+    CALL OK((obj%info .EQ. 0) .EQV. (nconv .GE. nev), &
+            label//": info and numConverged agree")
+  ELSE
+    CALL OK(obj%info .EQ. 0 .AND. nconv .GE. nev, label//": converged")
   END IF
-  IF (.NOT. PRESENT(maxIter)) &
-    CALL OK((obj%info .EQ. 0 .AND. nconv .GE. nev) .OR. info0 .NE. 0, &
-            label//": converged, if ARPACK did")
   IF (nconv .EQ. 0) RETURN
 
   ! values without vectors, it must come first
@@ -309,52 +223,91 @@ SUBROUTINE Compare(label, mode, which, nev, ncv, isRandom, maxIter, &
   CALL OK(info .EQ. 0, label//": GetEigenPairs, values only")
   valueOnly = d
   CALL GetEigenPairs(obj, d, z, sigma=sigma, bounds=bounds, info=info)
-  CALL F77_NEUPD(.TRUE., "A", select, d0, z0, n, sigma, workev, bmat, n, &
-                 which, nev0, tol, resid, ncv, v, n, iparam, ipntr, &
-                 workd, workl, lworkl, rwork, info0)
   value = d
-  value0 = d0
-  CALL OK(info .EQ. 0 .AND. info0 .EQ. 0, label//": GetEigenPairs")
+  CALL OK(info .EQ. 0, label//": GetEigenPairs")
 
-  scale = MAXVAL(ABS(value(1:nconv)))
-  errD = MAXVAL(ABS(value(1:nconv) - value0(1:nconv))) / scale
-  IF (isStrict) CALL OK(errD .LE. tolEnd, label//": same eigenvalues")
+  scale = MAX(1.0_DFP, MAXVAL(ABS(value(1:nconv))))
   ! the order may differ if only the values are computed
-  errD = 0.0_DFP
-  DO jj = 1, nconv
-    errD = MAX(errD, MINVAL(ABS(valueOnly(1:nconv) - value(jj))) / scale)
-  END DO
-  CALL OK(errD .LE. tolRes, label//": values only, same eigenvalues")
-  errB = MAXVAL(ABS(bounds(1:nconv) - &
-                    ABS(workl(ipntr(11):ipntr(11) + nconv - 1))))
-  IF (isStrict) CALL OK(errB .LE. tolEnd, label//": same error estimates")
+  err = Distance(value(1:nconv), valueOnly(1:nconv))
+  CALL OK(err .LE. tol * scale, label//": values only, same eigenvalues")
+  err = Distance(value(1:nconv), lambda)
+  CALL OK(err .LE. tol * scale, label//": exact eigenvalues")
+  IF (nconv .GE. nev .AND. .NOT. PRESENT(isMultiple)) &
+    CALL OK(IsSelected(which, theta, lambda, value(1:nconv)), &
+            label//": the eigenvalues that which selects")
+  CALL OK(ALL(bounds(1:nconv) .GE. 0.0_DFP) .AND. &
+          ALL(bounds(1:nconv) .LE. tol * scale), label//": error estimates")
 
-  scale = MAXVAL(ABS(value(1:nconv)))
-  errZ = 0.0_DFP
-  res = 0.0_DFP
+  err = 0.0_DFP
   DO jj = 1, nconv
-    ! the phase of an eigenvector is arbitrary
-    x = z0(:, jj)
-    IF (.NOT. isExact) THEN
-      phase = DOT_PRODUCT(z0(:, jj), z(:, jj))
-      x = x * phase / ABS(phase)
-    END IF
-    errZ = MAX(errZ, MAXVAL(ABS(z(:, jj) - x)))
     x = z(:, jj)
-    IF (isOfOp) THEN
-      y = MATMUL(op, x) - value(jj) * x
-    ELSE
-      y = MATMUL(cK, x) - value(jj) * MATMUL(cM, x)
-    END IF
-    res = MAX(res, MAXVAL(ABS(y)) / MAXVAL(ABS(x)))
+    y = MATMUL(cK, x) - value(jj) * MATMUL(cM, x)
+    err = MAX(err, MAXVAL(ABS(y)) / MAXVAL(ABS(x)))
   END DO
-  IF (isStrict) &
-    CALL OK(errZ .LE. tolEnd, label//": same eigenvectors")
-  IF (.NOT. PRESENT(maxIter)) &
-    CALL OK(res .LE. tolRes * MAX(1.0_DFP, scale), label//": residual")
+  CALL OK(err .LE. tol * scale, label//": residual")
 
   CALL GetEigenPairs(obj, d, z, info=info)
   CALL OK(info .EQ. -18, label//": second call with vectors is refused")
-END SUBROUTINE Compare
+END SUBROUTINE Check
+
+! All eigenvalues of a dense matrix
+FUNCTION DenseEigenVal(A) RESULT(ans)
+  COMPLEX(DFPC), INTENT(IN) :: A(:, :)
+  COMPLEX(DFPC) :: ans(SIZE(A, 1))
+  COMPLEX(DFPC) :: A0(SIZE(A, 1), SIZE(A, 1)), vl(1, 1), vr(1, 1)
+  COMPLEX(DFPC) :: work(4 * SIZE(A, 1))
+  REAL(DFP) :: rwork(2 * SIZE(A, 1))
+  INTEGER(I4B) :: m, info
+  m = SIZE(A, 1)
+  A0 = A
+  CALL F77_GEEV("N", "N", m, A0, m, ans, vl, 1_I4B, vr, 1_I4B, work, &
+                4_I4B * m, rwork, info)
+  IF (info .NE. 0) ERROR STOP "GEEV failed"
+END FUNCTION DenseEigenVal
+
+! Pairs each value of x with a different, close value of ref, and returns the
+! largest distance
+FUNCTION Distance(x, ref) RESULT(ans)
+  COMPLEX(DFPC), INTENT(IN) :: x(:), ref(:)
+  REAL(DFP) :: ans
+  LOGICAL(LGT) :: isFree(SIZE(ref))
+  INTEGER(I4B) :: ii, jj
+  ans = 0.0_DFP
+  isFree = .TRUE.
+  DO ii = 1, SIZE(x)
+    jj = MINLOC(ABS(ref - x(ii)), 1, isFree)
+    ans = MAX(ans, ABS(ref(jj) - x(ii)))
+    isFree(jj) = .FALSE.
+  END DO
+END FUNCTION Distance
+
+! Checks that no other eigenvalue is a better match for which. The two members
+! of a conjugate pair are equally good.
+FUNCTION IsSelected(which, theta, lambda, value) RESULT(ans)
+  CHARACTER(*), INTENT(IN) :: which
+  COMPLEX(DFPC), INTENT(IN) :: theta(:), lambda(:), value(:)
+  LOGICAL(LGT) :: ans
+  REAL(DFP) :: key(SIZE(theta))
+  LOGICAL(LGT) :: isFound(SIZE(theta)), isFree(SIZE(theta))
+  INTEGER(I4B) :: ii
+
+  SELECT CASE (which(2:2))
+  CASE ("M")
+    key = ABS(theta)
+  CASE ("R")
+    key = REAL(theta, DFP)
+  CASE DEFAULT
+    key = AIMAG(theta)
+  END SELECT
+  IF (which(1:1) .EQ. "S") key = -key
+
+  isFound = .FALSE.
+  DO ii = 1, SIZE(value)
+    isFree = .NOT. isFound
+    isFound(MINLOC(ABS(lambda - value(ii)), 1, isFree)) = .TRUE.
+  END DO
+  ans = MINVAL(key, isFound) .GE. &
+        MAXVAL(key,.NOT. isFound) - tol * MAXVAL(ABS(theta))
+END FUNCTION IsSelected
 
 END PROGRAM main

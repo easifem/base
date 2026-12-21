@@ -4,13 +4,12 @@ A modern Fortran port of the serial [ARPACK](https://github.com/opencollab/arpac
 library. ARPACK finds a few eigenvalues and eigenvectors of large sparse
 matrices with the implicitly restarted Arnoldi and Lanczos methods.
 
-The code does not call ARPACK, so it does not need `USE_ARPACK`. The interface
-to the original library is in `src/modules/ARPACK`.
+The code does not call ARPACK, and easifemBase does not need it.
 
 ## Goals
 
-- **Same numerics.** Each routine is tested against the original ARPACK
-  routine. Algorithm changes come only after the port is complete.
+- **Same numerics.** Each routine was tested against the original ARPACK
+  routine.
 - **No hidden state.** ARPACK keeps its state in `SAVE` variables and `COMMON`
   blocks, so only one solve can run at a time. Here, each solve has its own
   object.
@@ -165,8 +164,9 @@ How the arguments of `dsaupd` map to the new code:
 
 ## Tests
 
-The tests in `examples` run each routine side by side with ARPACK. They need
-easifemBase with `USE_ARPACK` on.
+The tests in `examples` compare the results with exact eigenvalues or with the
+dense solvers of LAPACK. They also check the residuals and the counters. They do
+not need ARPACK.
 
 ```bash
 easifem install base --no-download
@@ -174,9 +174,8 @@ cd src/modules/Arnoldi/examples
 easifem run SortRitz_test_1.F90
 ```
 
-The installed ARPACK is an optimized build, so its rounding errors differ
-slightly. The tests allow for this. Where rounding decides the path of the
-iteration, they check only the residuals.
+The tests that ran each routine side by side with ARPACK are kept outside
+easifemBase, in the `modernArpack` project.
 
 ## License
 

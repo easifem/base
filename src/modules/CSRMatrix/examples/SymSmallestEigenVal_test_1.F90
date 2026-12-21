@@ -1,6 +1,6 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-02
-! summary: SymSmallestEigenVal of a CSR matrix (ARPACK, shift-invert)
+! summary: SymSmallestEigenVal of a CSR matrix (Lanczos, shift-invert)
 !
 ! Description:
 !   The matrix is the 1D Laplacian tridiag(-1, 2, -1) of size n = 10.
