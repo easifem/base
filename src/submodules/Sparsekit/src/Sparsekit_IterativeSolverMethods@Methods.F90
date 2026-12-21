@@ -66,7 +66,7 @@ IF (PRESENT(state)) THEN
 ELSE
   CALL load(shared)
 END IF
-CALL run()
+CALL run(w)
 IF (PRESENT(state)) THEN
   CALL store(state)
 ELSE
@@ -87,7 +87,9 @@ SUBROUTINE store(saved_state)
   saved_state%logs(1) = lp
   saved_state%logs(2) = rp
 END SUBROUTINE store
-SUBROUTINE run()
+SUBROUTINE run(w)
+  ! the work array, as 5 vectors of size n
+  REAL(DFP), INTENT(INOUT) :: w(n, 5)
   INTEGER(I4B) :: control_state
   ! Explicit execution states preserve the resumable control flow.
   control_state = 1
@@ -156,7 +158,7 @@ SUBROUTINE run()
           w(i, 1) = w(i, 2)
         END DO
       END IF
-      fpar(7) = DotProduct(n, w, 1, w, 1)
+      fpar(7) = DotProduct(n, w(:, 1), 1, w(:, 1), 1)
       fpar(11) = fpar(11) + 2*n
       fpar(3) = SQRT(fpar(7))
       fpar(5) = fpar(3)
@@ -217,7 +219,7 @@ SUBROUTINE run()
       CYCLE control_flow
     CASE (7)
       ipar(7) = ipar(7) + 1
-      alpha = DotProduct(n, w(1, 2), 1, w(1, 3), 1)
+      alpha = DotProduct(n, w(:, 2), 1, w(:, 3), 1)
       fpar(11) = fpar(11) + 2*n
       IF (IsBreakdown(alpha, ipar)) THEN
         control_state = 9
@@ -250,7 +252,7 @@ SUBROUTINE run()
           CYCLE control_flow
         END IF
         ! IsConverged does this for the other tests
-        fpar(5) = SQRT(DotProduct(n, w, 1, w, 1))
+        fpar(5) = SQRT(DotProduct(n, w(:, 1), 1, w(:, 1), 1))
         fpar(11) = fpar(11) + 2*n
       ELSE IF (IsConverged(n, ipar, 1, fpar, w, w(1, 2), alpha)) THEN
         control_state = 9
@@ -319,7 +321,7 @@ IF (PRESENT(state)) THEN
 ELSE
   CALL load(shared)
 END IF
-CALL run()
+CALL run(wk)
 IF (PRESENT(state)) THEN
   CALL store(state)
 ELSE
@@ -344,7 +346,9 @@ SUBROUTINE store(saved_state)
   saved_state%logs(1) = lp
   saved_state%logs(2) = rp
 END SUBROUTINE store
-SUBROUTINE run()
+SUBROUTINE run(wk)
+  ! the work array, as 5 vectors of size n
+  REAL(DFP), INTENT(INOUT) :: wk(n, 5)
   INTEGER(I4B) :: control_state
   ! Explicit execution states preserve the resumable control flow.
   control_state = 1
@@ -417,7 +421,7 @@ SUBROUTINE run()
           wk(i, 1) = wk(i, 2)
         END DO
       END IF
-      zz = DotProduct(n, wk, 1, wk, 1)
+      zz = DotProduct(n, wk(:, 1), 1, wk(:, 1), 1)
       fpar(11) = fpar(11) + 2*n
       fpar(3) = SQRT(zz)
       fpar(5) = fpar(3)
@@ -480,7 +484,7 @@ SUBROUTINE run()
     CASE (7)
       ipar(7) = ipar(7) + 1
       zzm1 = zz
-      zz = DotProduct(n, wk(1, 3), 1, wk(1, 3), 1)
+      zz = DotProduct(n, wk(:, 3), 1, wk(:, 3), 1)
       fpar(11) = fpar(11) + 2*n
       IF (IsBreakdown(zz, ipar)) THEN
         control_state = 12
@@ -538,7 +542,7 @@ SUBROUTINE run()
       CYCLE control_flow
     CASE (10)
       ipar(7) = ipar(7) + 1
-      alpha = DotProduct(n, wk(1, 3), 1, wk(1, 3), 1)
+      alpha = DotProduct(n, wk(:, 3), 1, wk(:, 3), 1)
       fpar(11) = fpar(11) + 2*n
       IF (IsBreakdown(alpha, ipar)) THEN
         control_state = 12
@@ -631,7 +635,7 @@ IF (PRESENT(state)) THEN
 ELSE
   CALL load(shared)
 END IF
-CALL run()
+CALL run(w)
 IF (PRESENT(state)) THEN
   CALL store(state)
 ELSE
@@ -652,7 +656,9 @@ SUBROUTINE store(saved_state)
   saved_state%logs(1) = rp
   saved_state%logs(2) = lp
 END SUBROUTINE store
-SUBROUTINE run()
+SUBROUTINE run(w)
+  ! the work array, as 7 vectors of size n
+  REAL(DFP), INTENT(INOUT) :: w(n, 7)
   INTEGER(I4B) :: control_state
   ! Explicit execution states preserve the resumable control flow.
   control_state = 1
@@ -734,7 +740,7 @@ SUBROUTINE run()
           w(i, 4) = w(i, 1)
         END DO
       END IF
-      fpar(7) = DotProduct(n, w, 1, w, 1)
+      fpar(7) = DotProduct(n, w(:, 1), 1, w(:, 1), 1)
       fpar(11) = fpar(11) + 2*n
       fpar(3) = SQRT(fpar(7))
       fpar(5) = fpar(3)
@@ -793,7 +799,7 @@ SUBROUTINE run()
       CYCLE control_flow
     CASE (7)
       ipar(7) = ipar(7) + 1
-      alpha = DotProduct(n, w(1, 4), 1, w(1, 5), 1)
+      alpha = DotProduct(n, w(:, 4), 1, w(:, 5), 1)
       fpar(11) = fpar(11) + 2*n
       IF (IsBreakdown(alpha, ipar)) THEN
         control_state = 12
@@ -872,7 +878,7 @@ SUBROUTINE run()
         w(i, 2) = w(i, 2) - alpha*w(i, 5)
       END DO
       fpar(8) = fpar(7)
-      fpar(7) = DotProduct(n, w, 1, w(1, 2), 1)
+      fpar(7) = DotProduct(n, w(:, 1), 1, w(:, 2), 1)
       fpar(11) = fpar(11) + 4*n
       IF (IsBreakdown(fpar(7), ipar)) THEN
         ! keep sol if the values are abnormal
@@ -1057,7 +1063,7 @@ SUBROUTINE run()
           w(i, 6) = w(i, 1)
         END DO
       END IF
-      fpar(7) = DotProduct(n, w, 1, w, 1)
+      fpar(7) = DotProduct(n, w(:, 1), 1, w(:, 1), 1)
       fpar(11) = fpar(11) + 2*n
       fpar(5) = SQRT(fpar(7))
       fpar(3) = fpar(5)
@@ -1118,7 +1124,7 @@ SUBROUTINE run()
     CASE (7)
       ipar(7) = ipar(7) + 1
       ! step (2)
-      alpha = DotProduct(n, w(1, 1), 1, w(1, 5), 1)
+      alpha = DotProduct(n, w(:, 1), 1, w(:, 5), 1)
       fpar(11) = fpar(11) + 2*n
       IF (IsBreakdown(alpha, ipar)) THEN
         control_state = 12
@@ -1172,16 +1178,16 @@ SUBROUTINE run()
     CASE (10)
       ipar(7) = ipar(7) + 1
       ! step (5)
-      omega = DotProduct(n, w(1, 4), 1, w(1, 4), 1)
+      omega = DotProduct(n, w(:, 4), 1, w(:, 4), 1)
       fpar(11) = fpar(11) + n + n
       IF (.NOT. IsBreakdown(omega, ipar)) THEN
-        omega = DotProduct(n, w(1, 4), 1, w(1, 3), 1)/omega
+        omega = DotProduct(n, w(:, 4), 1, w(:, 3), 1)/omega
         fpar(11) = fpar(11) + n + n
       END IF
       IF (IsBreakdown(omega, ipar)) THEN
         ! s is the residual after the first half of the step. If it is small
         ! enough, this half gives the solution.
-        beta = SQRT(DotProduct(n, w(1, 3), 1, w(1, 3), 1))
+        beta = SQRT(DotProduct(n, w(:, 3), 1, w(:, 3), 1))
         IF (beta .EQ. 0.0_DFP .OR. (ipar(3) .GE. 0 .AND. &
           ipar(3) .NE. 999 .AND. beta .LE. fpar(4))) THEN
           DO i = 1, n
@@ -1229,7 +1235,7 @@ SUBROUTINE run()
       END IF
       ! step (8): computing new p and rho
       rho = fpar(7)
-      fpar(7) = DotProduct(n, w(1, 2), 1, w(1, 1), 1)
+      fpar(7) = DotProduct(n, w(:, 2), 1, w(:, 1), 1)
       omega = fpar(9)
       beta = fpar(7)*fpar(8)/(fpar(9)*rho)
       DO i = 1, n
@@ -1307,7 +1313,7 @@ IF (PRESENT(state)) THEN
 ELSE
   CALL load(shared)
 END IF
-CALL run()
+CALL run(w)
 IF (PRESENT(state)) THEN
   CALL store(state)
 ELSE
@@ -1340,7 +1346,9 @@ SUBROUTINE store(saved_state)
   saved_state%logs(1) = lp
   saved_state%logs(2) = rp
 END SUBROUTINE store
-SUBROUTINE run()
+SUBROUTINE run(w)
+  ! the work array, as 11 vectors of size n
+  REAL(DFP), INTENT(INOUT) :: w(n, 11)
   INTEGER(I4B) :: control_state
   ! Explicit execution states preserve the resumable control flow.
   control_state = 1
@@ -1420,7 +1428,7 @@ SUBROUTINE run()
           w(i, 3) = w(i, 1)
         END DO
       END IF
-      fpar(5) = SQRT(DotProduct(n, w, 1, w, 1))
+      fpar(5) = SQRT(DotProduct(n, w(:, 1), 1, w(:, 1), 1))
       fpar(3) = fpar(5)
       tao = fpar(5)
       fpar(11) = fpar(11) + n + n
@@ -1443,7 +1451,7 @@ SUBROUTINE run()
       CYCLE control_flow
     CASE (4)
       sigma = rho
-      rho = DotProduct(n, w(1, 2), 1, w(1, 3), 1)
+      rho = DotProduct(n, w(:, 2), 1, w(:, 3), 1)
       fpar(11) = fpar(11) + n + n
       IF (IsBreakdown(rho, ipar)) THEN
         control_state = 12
@@ -1501,7 +1509,7 @@ SUBROUTINE run()
       DO i = 1, n
         w(i, 8) = w(i, 6) + alpha*(w(i, 7) + alpha*w(i, 8))
       END DO
-      sigma = DotProduct(n, w(1, 2), 1, w(1, 8), 1)
+      sigma = DotProduct(n, w(:, 2), 1, w(:, 8), 1)
       fpar(11) = fpar(11) + 6*n
       IF (IsBreakdown(sigma, ipar)) THEN
         control_state = 12
@@ -1556,7 +1564,7 @@ SUBROUTINE run()
         w(i, 3) = w(i, 3) - alpha*w(i, 6)
       END DO
       ! update I
-      theta = DotProduct(n, w(1, 3), 1, w(1, 3), 1)/(tao*tao)
+      theta = DotProduct(n, w(:, 3), 1, w(:, 3), 1)/(tao*tao)
       sigma = one/(one + theta)
       tao = tao*SQRT(sigma*theta)
       fpar(11) = fpar(11) + 4*n + 6
@@ -1584,13 +1592,13 @@ SUBROUTINE run()
       fpar(11) = fpar(11) + 6*n + 6
       IF (ipar(7) .EQ. 3) THEN
         IF (ipar(3) .EQ. -1) THEN
-          fpar(3) = ABS(eta)*SQRT(DotProduct(n, w(1, 9), 1, w(1, 9), 1))
+          fpar(3) = ABS(eta)*SQRT(DotProduct(n, w(:, 9), 1, w(:, 9), 1))
           fpar(4) = fpar(1)*fpar(3) + fpar(2)
           fpar(11) = fpar(11) + n + n + 4
         END IF
       END IF
       ! update II
-      theta = DotProduct(n, w(1, 3), 1, w(1, 3), 1)/(tao*tao)
+      theta = DotProduct(n, w(:, 3), 1, w(:, 3), 1)/(tao*tao)
       sigma = one/(one + theta)
       tao = tao*SQRT(sigma*theta)
       fpar(11) = fpar(11) + 8 + 2*n
@@ -1626,7 +1634,7 @@ SUBROUTINE run()
         ipar(10) = 9
         RETURN
       ELSE IF (ipar(3) .LT. 0) THEN
-        fpar(6) = ABS(eta)*SQRT(DotProduct(n, w(1, 9), 1, w(1, 9), 1))
+        fpar(6) = ABS(eta)*SQRT(DotProduct(n, w(:, 9), 1, w(:, 9), 1))
         fpar(11) = fpar(11) + n + n + 2
       ELSE
         fpar(6) = fpar(5)
@@ -1921,8 +1929,8 @@ SUBROUTINE run()
       ipar(7) = ipar(7) + 1
       ptr = k*(k - 1)/2 + hes
       p2 = ipar(9)
-      CALL GramSchmidt(.FALSE., n, n, k + 1, k + 1, fpar(11), w, w(ptr + 1), &
-        ipar(12))
+      CALL GramSchmidt(.FALSE., n, n, k + 1, k + 1, fpar(11), w, &
+        w(ptr + 1:), ipar(12))
       IF (ipar(12) .EQ. -1 .OR. ipar(12) .EQ. -2) THEN
         ! there is no new column, so use the earlier ones
         DO i = 1, k
@@ -2352,8 +2360,8 @@ SUBROUTINE run()
       ipar(7) = ipar(7) + 1
       ptr = k*(k - 1)/2 + hess
       p2 = ipar(9)
-      CALL GramSchmidt(.FALSE., n, n, k + 1, k + 1, fpar(11), w, w(ptr + 1), &
-        ipar(12))
+      CALL GramSchmidt(.FALSE., n, n, k + 1, k + 1, fpar(11), w, &
+        w(ptr + 1:), ipar(12))
       IF (ipar(12) .EQ. -1 .OR. ipar(12) .EQ. -2) THEN
         ! there is no new column, so use the earlier ones
         DO i = 1, k
@@ -2722,7 +2730,7 @@ SUBROUTINE run()
       control_state = 3
       CYCLE control_flow
     CASE (3)
-      alpha = SQRT(DotProduct(n, w(iv + 1), 1, w(iv + 1), 1))
+      alpha = SQRT(DotProduct(n, w(iv + 1:), 1, w(iv + 1:), 1))
       fpar(11) = fpar(11) + (n + n)
       IF (ABS(ipar(3)) .EQ. 2) THEN
         fpar(4) = fpar(1)*SQRT(DotProduct(n, rhs, 1, rhs, 1)) + fpar(2)
@@ -2808,8 +2816,8 @@ SUBROUTINE run()
       CYCLE control_flow
     CASE (7)
       CONTINUE
-      CALL GramSchmidt(full, n, n, lb, jp1, fpar(11), w(iv + 1), w(ihm + 1), &
-        ipar(12))
+      CALL GramSchmidt(full, n, n, lb, jp1, fpar(11), w(iv + 1:), &
+        w(ihm + 1:), ipar(12))
       IF (ipar(12) .EQ. -1 .OR. ipar(12) .EQ. -2) THEN
         ipar(1) = -3
         control_state = 9
@@ -2909,11 +2917,11 @@ SUBROUTINE run()
       IF (ipar(3) .LT. 0) THEN
         alpha = ABS(alpha)
         IF (ipar(7) .EQ. 2 .AND. ipar(3) .EQ. -1) THEN
-          fpar(3) = alpha*SQRT(DotProduct(n, w(ptrw), 1, w(ptrw), 1))
+          fpar(3) = alpha*SQRT(DotProduct(n, w(ptrw:), 1, w(ptrw:), 1))
           fpar(4) = fpar(1)*fpar(3) + fpar(2)
           fpar(6) = fpar(3)
         ELSE
-          fpar(6) = alpha*SQRT(DotProduct(n, w(ptrw), 1, w(ptrw), 1))
+          fpar(6) = alpha*SQRT(DotProduct(n, w(ptrw:), 1, w(ptrw:), 1))
         END IF
         fpar(11) = fpar(11) + 2*n
       ELSE
@@ -3209,8 +3217,8 @@ SUBROUTINE run()
       ptr = k*(k - 1)/2 + hess
       p2 = ipar(9)
       ipar(7) = ipar(7) + 1
-      CALL GramSchmidt(.FALSE., n, n, k + 1, k + 1, fpar(11), w, w(ptr + 1), &
-        ipar(12))
+      CALL GramSchmidt(.FALSE., n, n, k + 1, k + 1, fpar(11), w, &
+        w(ptr + 1:), ipar(12))
       IF (ipar(12) .EQ. -1 .OR. ipar(12) .EQ. -2) THEN
         ! there is no new column, so use the earlier ones
         DO i = 1, k
@@ -3415,7 +3423,7 @@ IF (PRESENT(state)) THEN
 ELSE
   CALL load(shared)
 END IF
-CALL run()
+CALL run(w)
 IF (PRESENT(state)) THEN
   CALL store(state)
 ELSE
@@ -3480,7 +3488,9 @@ SUBROUTINE store(saved_state)
   saved_state%logs(3) = full
   saved_state%logs(4:6) = perm
 END SUBROUTINE store
-SUBROUTINE run()
+SUBROUTINE run(w)
+  ! the work array, as 11 vectors of size n
+  REAL(DFP), INTENT(INOUT) :: w(n, 11)
   INTEGER(I4B) :: control_state
   ! Explicit execution states preserve the resumable control flow.
   control_state = 1
@@ -3565,7 +3575,7 @@ SUBROUTINE run()
       control_state = 3
       CYCLE control_flow
     CASE (3)
-      fpar(3) = SQRT(DotProduct(n, w(1, 3), 1, w(1, 3), 1))
+      fpar(3) = SQRT(DotProduct(n, w(:, 3), 1, w(:, 3), 1))
       fpar(11) = fpar(11) + n + n
       fpar(5) = fpar(3)
       fpar(7) = fpar(3)
@@ -3698,7 +3708,7 @@ SUBROUTINE run()
         ju = ju + 1
         u(ju) = ss
       ELSE
-        ss = DotProduct(n, w(1, 1), 1, w(1, 4 + k), 1)
+        ss = DotProduct(n, w(:, 1), 1, w(:, 4 + k), 1)
         fpar(11) = fpar(11) + 2*n
         ss1 = ss
         ju = ju + 1
@@ -3713,7 +3723,7 @@ SUBROUTINE run()
         control_state = 11
         CYCLE control_flow
       END IF
-      t = DotProduct(n, w(1, 2), 1, w(1, 1), 1)
+      t = DotProduct(n, w(:, 2), 1, w(:, 1), 1)
       beta = SQRT(ABS(t))
       IF (IsBreakdown(t, ipar)) THEN
         ! The next vector does not exist. Finish this step with the size of
@@ -3722,7 +3732,7 @@ SUBROUTINE run()
           control_state = 15
           CYCLE control_flow
         END IF
-        res = SQRT(DotProduct(n, w(1, 1), 1, w(1, 1), 1))
+        res = SQRT(DotProduct(n, w(:, 1), 1, w(:, 1), 1))
       ELSE
         delta = t/beta
         ss = one/beta
@@ -3748,7 +3758,8 @@ SUBROUTINE run()
       DO k = 1, n
         w(k, 1) = w(k, ip2 + 2)
       END DO
-      CALL UpdateDirection(n, w(1, 7), np, lb, indp, w, u, usav, fpar(11))
+      CALL UpdateDirection(n, w(1, 7), np, lb, indp, w(:, 1), u, usav, &
+        fpar(11))
       IF (i .EQ. 1) THEN
         control_state = 12
         CYCLE control_flow
@@ -3792,10 +3803,10 @@ SUBROUTINE run()
         RETURN
       END IF
       res = ABS(beta*zeta/umm)
-      fpar(5) = res*SQRT(DotProduct(n, w(1, i2 + 2), 1, w(1, i2 + 2), 1))
+      fpar(5) = res*SQRT(DotProduct(n, w(:, i2 + 2), 1, w(:, i2 + 2), 1))
       fpar(11) = fpar(11) + 2*n
       IF (ipar(3) .LT. 0) THEN
-        fpar(6) = ABS(x)*SQRT(DotProduct(n, w, 1, w, 1))
+        fpar(6) = ABS(x)*SQRT(DotProduct(n, w(:, 1), 1, w(:, 1), 1))
         fpar(11) = fpar(11) + 2*n
         IF (ipar(7) .LE. 3) THEN
           fpar(3) = fpar(6)
@@ -4225,7 +4236,7 @@ REAL(DFP) :: reorth
 ! -3: input vector is a linear combination of others
 ! compute the norm of the input vector
 PARAMETER(zero=0.0_DFP, one=1.0_DFP, reorth=0.98_DFP)
-nrm0 = DotProduct(n, vec(1, ind), 1, vec(1, ind), 1)
+nrm0 = DotProduct(n, vec(:, ind), 1, vec(:, ind), 1)
 ops = ops + n + n
 thr = nrm0*reorth
 IF (nrm0 .LE. zero) THEN
@@ -4240,14 +4251,14 @@ END IF
 ! Modified Gram-Schmidt loop
 IF (full) THEN
   DO i = ind + 1, m
-    fct = DotProduct(n, vec(1, ind), 1, vec(1, i), 1)
+    fct = DotProduct(n, vec(:, ind), 1, vec(:, i), 1)
     hh(i) = fct
     DO k = 1, n
       vec(k, ind) = vec(k, ind) - fct*vec(k, i)
     END DO
     ops = ops + 4*n + 2
     IF (fct*fct .GT. thr) THEN
-      fct = DotProduct(n, vec(1, ind), 1, vec(1, i), 1)
+      fct = DotProduct(n, vec(:, ind), 1, vec(:, i), 1)
       hh(i) = hh(i) + fct
       DO k = 1, n
         vec(k, ind) = vec(k, ind) - fct*vec(k, i)
@@ -4260,14 +4271,14 @@ IF (full) THEN
   END DO
 END IF
 DO i = 1, ind - 1
-  fct = DotProduct(n, vec(1, ind), 1, vec(1, i), 1)
+  fct = DotProduct(n, vec(:, ind), 1, vec(:, i), 1)
   hh(i) = fct
   DO k = 1, n
     vec(k, ind) = vec(k, ind) - fct*vec(k, i)
   END DO
   ops = ops + 4*n + 2
   IF (fct*fct .GT. thr) THEN
-    fct = DotProduct(n, vec(1, ind), 1, vec(1, i), 1)
+    fct = DotProduct(n, vec(:, ind), 1, vec(:, i), 1)
     hh(i) = hh(i) + fct
     DO k = 1, n
       vec(k, ind) = vec(k, ind) - fct*vec(k, i)
@@ -4279,7 +4290,7 @@ DO i = 1, ind - 1
   thr = nrm0*reorth
 END DO
 ! test the resulting vector
-nrm1 = SQRT(DotProduct(n, vec(1, ind), 1, vec(1, ind), 1))
+nrm1 = SQRT(DotProduct(n, vec(:, ind), 1, vec(:, ind), 1))
 ops = ops + n + n
 hh(ind) = nrm1
 IF (nrm1 .LE. zero) THEN

@@ -926,10 +926,10 @@ Most of these changes fix errors of the original code.
   same solver at once.
 - **Singular matrices:** `FOM`, `GMRES`, `FGMRES` and `DQGMRES` can return
   `ipar(1) = 0` with a wrong `sol`. Compute the residual in this case.
-- **Array sizes:** most arrays have assumed size, such as `a(*)`, as in SPARSKIT. The
-  routines cannot check that an array is large enough. In `Sparsekit_GraphMethods`,
-  `Sparsekit_IOMethods`, `Sparsekit_MatvecMethods` and `Sparsekit_StatisticsMethods`
-  these arrays have assumed shape, such as `a(:)`. To start inside a work array, pass a
+- **Array sizes:** in `Sparsekit_AlgebraMethods`, `Sparsekit_FormatsMethods` and
+  `Sparsekit_UnaryMethods` most arrays have assumed size, such as `a(*)`, as in SPARSKIT.
+  The routines cannot check that an array is large enough. In the other modules these
+  arrays have assumed shape, such as `a(:)`. To start inside a work array, pass a
   section, such as `w(k:)`, not the element `w(k)`.
 - **Kinds:** the BLAS interfaces use `DFP` and `I4B`, but `daxpy`, `dcopy`, `ddot`
   and `dnrm2` need `REAL64` and the integers of the BLAS library. Do not use this

@@ -228,7 +228,7 @@ INTERFACE
     !! integer parameters and status, see [[SolverState_]]
     REAL(DFP), INTENT(INOUT) :: fpar(16)
     !! real parameters and norms, see [[SolverState_]]
-    REAL(DFP), INTENT(INOUT) :: w(n, *)
+    REAL(DFP), INTENT(INOUT) :: w(:)
     !! work array with at least `5*n` elements.
     !! Do not change it between the calls.
     TYPE(SolverState_), INTENT(INOUT), OPTIONAL :: state
@@ -283,7 +283,7 @@ INTERFACE
     !! integer parameters and status, see [[SolverState_]]
     REAL(DFP), INTENT(INOUT) :: fpar(16)
     !! real parameters and norms, see [[SolverState_]]
-    REAL(DFP), INTENT(INOUT) :: wk(n, *)
+    REAL(DFP), INTENT(INOUT) :: wk(:)
     !! work array with at least `5*n` elements.
     !! Do not change it between the calls.
     TYPE(SolverState_), INTENT(INOUT), OPTIONAL :: state
@@ -335,7 +335,7 @@ INTERFACE
     !! integer parameters and status, see [[SolverState_]]
     REAL(DFP), INTENT(INOUT) :: fpar(16)
     !! real parameters and norms, see [[SolverState_]]
-    REAL(DFP), INTENT(INOUT) :: w(n, *)
+    REAL(DFP), INTENT(INOUT) :: w(:)
     !! work array with at least `7*n` elements.
     !! Do not change it between the calls.
     TYPE(SolverState_), INTENT(INOUT), OPTIONAL :: state
@@ -440,7 +440,7 @@ INTERFACE
     !! integer parameters and status, see [[SolverState_]]
     REAL(DFP), INTENT(INOUT) :: fpar(16)
     !! real parameters and norms, see [[SolverState_]]
-    REAL(DFP), INTENT(INOUT) :: w(n, *)
+    REAL(DFP), INTENT(INOUT) :: w(:)
     !! work array with at least `11*n` elements.
     !! Do not change it between the calls.
     TYPE(SolverState_), INTENT(INOUT), OPTIONAL :: state
@@ -497,7 +497,7 @@ INTERFACE
     !! integer parameters and status, see [[SolverState_]]
     REAL(DFP), INTENT(INOUT) :: fpar(16)
     !! real parameters and norms, see [[SolverState_]]
-    REAL(DFP), INTENT(INOUT) :: w(*)
+    REAL(DFP), INTENT(INOUT) :: w(:)
     !! work array with at least `n*(m + 2) + m*(m + 1)/2 + 3*m + 2` elements.
     !! Do not change it between the calls.
     TYPE(SolverState_), INTENT(INOUT), OPTIONAL :: state
@@ -554,7 +554,7 @@ INTERFACE
     !! integer parameters and status, see [[SolverState_]]
     REAL(DFP), INTENT(INOUT) :: fpar(16)
     !! real parameters and norms, see [[SolverState_]]
-    REAL(DFP), INTENT(INOUT) :: w(*)
+    REAL(DFP), INTENT(INOUT) :: w(:)
     !! work array with at least `n*(m + 2) + m*(m + 1)/2 + 3*m + 2` elements.
     !! Do not change it between the calls.
     TYPE(SolverState_), INTENT(INOUT), OPTIONAL :: state
@@ -615,7 +615,7 @@ INTERFACE
     !! integer parameters and status, see [[SolverState_]]
     REAL(DFP), INTENT(INOUT) :: fpar(16)
     !! real parameters and norms, see [[SolverState_]]
-    REAL(DFP), INTENT(INOUT) :: w(*)
+    REAL(DFP), INTENT(INOUT) :: w(:)
     !! work array with at least `n + (m + 1)*(2*n + 4)` elements.
     !! Do not change it between the calls.
     TYPE(SolverState_), INTENT(INOUT), OPTIONAL :: state
@@ -673,7 +673,7 @@ INTERFACE
     !! integer parameters and status, see [[SolverState_]]
     REAL(DFP), INTENT(INOUT) :: fpar(16)
     !! real parameters and norms, see [[SolverState_]]
-    REAL(DFP), INTENT(INOUT) :: w(*)
+    REAL(DFP), INTENT(INOUT) :: w(:)
     !! work array with at least `2*n*(m + 1) + m*(m + 1)/2 + 3*m + 2`
     !! elements.
     !! Do not change it between the calls.
@@ -731,7 +731,7 @@ INTERFACE
     !! integer parameters and status, see [[SolverState_]]
     REAL(DFP), INTENT(INOUT) :: fpar(16)
     !! real parameters and norms, see [[SolverState_]]
-    REAL(DFP), INTENT(INOUT) :: w(n, *)
+    REAL(DFP), INTENT(INOUT) :: w(:)
     !! work array with at least `11*n` elements.
     !! Do not change it between the calls.
     TYPE(SolverState_), INTENT(INOUT), OPTIONAL :: state
@@ -747,9 +747,9 @@ INTERFACE
     REAL(DFP), INTENT(IN) :: beta
     LOGICAL(LGT), INTENT(IN) :: full
     INTEGER(I4B), INTENT(IN) :: np
-    REAL(DFP), INTENT(INOUT) :: ypiv(*)
-    REAL(DFP), INTENT(INOUT) :: u(*)
-    LOGICAL(LGT), INTENT(INOUT) :: permut(*)
+    REAL(DFP), INTENT(INOUT) :: ypiv(:)
+    REAL(DFP), INTENT(INOUT) :: u(:)
+    LOGICAL(LGT), INTENT(INOUT) :: permut(:)
   END SUBROUTINE UpdateLU
   MODULE SUBROUTINE UpdateDirection(n, p, np, lbp, indp, y, u, usav, flops)
     IMPLICIT NONE
@@ -759,9 +759,9 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: np
     INTEGER(I4B), INTENT(INOUT) :: indp
     REAL(DFP), INTENT(INOUT) :: p(n, lbp)
-    REAL(DFP), INTENT(INOUT) :: y(*)
-    REAL(DFP), INTENT(IN) :: u(*)
-    REAL(DFP), INTENT(INOUT) :: usav(*)
+    REAL(DFP), INTENT(INOUT) :: y(:)
+    REAL(DFP), INTENT(IN) :: u(:)
+    REAL(DFP), INTENT(INOUT) :: usav(:)
   END SUBROUTINE UpdateDirection
   MODULE SUBROUTINE GivensRotation(x, y, c, s)
     IMPLICIT NONE
@@ -801,7 +801,7 @@ INTERFACE
     LOGICAL(LGT), INTENT(INOUT) :: rp
     INTEGER(I4B), INTENT(INOUT) :: ipar(16)
     REAL(DFP), INTENT(INOUT) :: fpar(16)
-    REAL(DFP), INTENT(INOUT) :: wk(*)
+    REAL(DFP), INTENT(INOUT) :: wk(wksize)
   END SUBROUTINE InitiateSolver
   MODULE SUBROUTINE GramSchmidt(full, lda, n, m, ind, ops, vec, hh, ierr)
     IMPLICIT NONE
@@ -821,8 +821,8 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: ix
     INTEGER(I4B), INTENT(IN) :: iy
     REAL(DFP) :: DotProduct
-    REAL(DFP), INTENT(IN) :: x(*)
-    REAL(DFP), INTENT(IN) :: y(*)
+    REAL(DFP), INTENT(IN) :: x(:)
+    REAL(DFP), INTENT(IN) :: y(:)
   END FUNCTION DotProduct
 END INTERFACE
 
