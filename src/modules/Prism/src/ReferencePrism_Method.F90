@@ -412,26 +412,44 @@ END INTERFACE ReferencePrism_Pointer
 ! date: 2021-03-01
 ! summary: Builds a high-order prism from a first-order prism
 !
-! This routine is meant to build a prism of order `Order` in `obj`.
-! `Initiate_Ref_Prism` stores it as the `highOrderElement` of a
-! [[ReferencePrism_]].
+! Builds a prism of order `order` in `obj`. The vertices and the domain
+! name come from `refelem`. `Initiate_Ref_Prism` stores this routine as
+! the `highOrderElement` of a [[ReferencePrism_]].
 !
-! @bug
-! Not implemented yet. The routine does nothing and leaves `obj`
-! unchanged. See easifem/base#250.
-! @endbug
+! The result is `Prism6` for order 1 and `Prism18` for order 2. The nodes
+! come from [[InterpolationPoint_Prism]]. The connectivity comes from
+! [[GetEdgeConnectivity_Prism]] and [[GetFaceConnectivity_Prism]].
+!
+! The routine deletes the old content of `obj` first.
+!
+! @note
+! Orders 1 to `MaxOrder_Prism` are supported, because there is no element
+! type for a higher order. For another order, or if `ipType` has no prism
+! points, the routine prints an error. Then `obj` is empty and
+! `obj%name` is 0.
+! @endnote
+!
+! Changes:
+!   - 2026-12-21: Implemented. It did nothing before. It is not `PURE`
+!     any more.
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/HighOrderElement_Prism_test_1.F90)
+!
+! See also: [[InterpolationPoint_Prism]], [[FacetElements_Prism]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE highOrderElement_Prism(RefElem, Order, obj, ipType)
-    CLASS(ReferenceElement_), INTENT(IN) :: RefElem
+  MODULE SUBROUTINE HighOrderElement_Prism(refelem, order, obj, ipType)
+    CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! first-order reference prism
-    INTEGER(I4B), INTENT(IN) :: Order
-    !! order of the high-order prism
+    INTEGER(I4B), INTENT(IN) :: order
+    !! order of the high-order prism, 1 or 2
     CLASS(ReferenceElement_), INTENT(INOUT) :: obj
     !! the high-order prism
     INTEGER(I4B), INTENT(IN) :: ipType
     !! interpolation point type
-  END SUBROUTINE highOrderElement_Prism
+  END SUBROUTINE HighOrderElement_Prism
 END INTERFACE
 
 !----------------------------------------------------------------------------
