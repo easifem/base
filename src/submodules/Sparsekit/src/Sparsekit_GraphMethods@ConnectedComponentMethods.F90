@@ -35,7 +35,7 @@
 SUBMODULE(Sparsekit_GraphMethods) ConnectedComponentMethods
 USE Display_Method, ONLY: Display
 USE Display_Method, ONLY: ToString
-USE Sparsekit_BlasMethods, ONLY: dcopy
+USE F95_BLAS, ONLY: COPY
 USE Sparsekit_FormatsMethods, ONLY: CSRToCSC
 USE Sparsekit_UnaryMethods, ONLY: CSRPermute
 IMPLICIT NONE
@@ -149,7 +149,7 @@ IF (nbloc .GT. nbloc0) THEN
   CALL CopyIntVector(n + 1, ia, izs(iiat))
   CALL CopyIntVector(ntb, ja, izs(ijat))
   ALLOCATE (matrix_work(ntb))
-  IF (job .EQ. 1) CALL dcopy(ntb, amat, 1, matrix_work, 1)
+  IF (job .EQ. 1) CALL COPY(X=amat(1:ntb), Y=matrix_work)
   CALL CSRPermute(n, matrix_work, izs(ijat:), izs(iiat), amat, ja, ia, &
     izs(ilpw), izs(ilpw:), job)
   ipos = 1

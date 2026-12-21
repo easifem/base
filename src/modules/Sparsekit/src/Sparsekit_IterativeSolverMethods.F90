@@ -815,11 +815,9 @@ INTERFACE
     REAL(DFP), INTENT(INOUT) :: hh(m)
     REAL(DFP), INTENT(INOUT) :: vec(lda, m)
   END SUBROUTINE GramSchmidt
-  MODULE FUNCTION DotProduct(n, x, ix, y, iy)
+  MODULE FUNCTION DotProduct(n, x, y)
     IMPLICIT NONE
     INTEGER(I4B), INTENT(IN) :: n
-    INTEGER(I4B), INTENT(IN) :: ix
-    INTEGER(I4B), INTENT(IN) :: iy
     REAL(DFP) :: DotProduct
     REAL(DFP), INTENT(IN) :: x(:)
     REAL(DFP), INTENT(IN) :: y(:)
