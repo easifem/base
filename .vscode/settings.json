@@ -3,5 +3,6 @@
   "cmake.buildDirectory": "/home/vikassharma/temp/easifem-base/build",
   "cmake.generator": "",
   "cmake.installPrefix": "/home/vikassharma/.easifem/base",
-  "cmake.configureOnOpen": false
+  "cmake.configureOnOpen": false,
+  "git.enabled": false
 }
