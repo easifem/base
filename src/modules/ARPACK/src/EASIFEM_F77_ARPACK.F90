@@ -36,15 +36,15 @@ INTERFACE F77_SAUPD
     CHARACTER(LEN=2), INTENT(IN) :: which
     INTEGER(I4B), INTENT(IN) :: nev
     REAL(DFP), INTENT(IN) :: tol
-    REAL(DFP), INTENT(INOUT) :: resid(:)
+    REAL(DFP), INTENT(INOUT) :: resid(n)
     INTEGER(I4B), INTENT(IN) :: ncv
-    REAL(DFP), INTENT(INOUT) :: v(:, :)
+    REAL(DFP), INTENT(INOUT) :: v(n, ncv)
     INTEGER(I4B), INTENT(IN) :: ldv
     INTEGER(I4B), INTENT(INOUT) :: iparam(11)
     INTEGER(I4B), INTENT(INOUT) :: ipntr(11)
-    REAL(DFP), INTENT(INOUT) :: workd(:)
+    REAL(DFP), INTENT(INOUT) :: workd(3 * n)
     INTEGER(I4B), INTENT(IN) :: lworkl
-    REAL(DFP), INTENT(INOUT) :: workl(:)
+    REAL(DFP), INTENT(INOUT) :: workl(lworkl)
     INTEGER(I4B), INTENT(INOUT) :: info
   END SUBROUTINE SSAUPD
 
@@ -93,7 +93,7 @@ INTERFACE F77_SEUPD
     LOGICAL(LGT) :: rvec
     CHARACTER(LEN=*) :: howmny
     INTEGER(I4B) :: ncv
-    LOGICAL(LGT) :: select(:)
+    LOGICAL(LGT) :: select(ncv)
     INTEGER(I4B) :: nev
     REAL(DFP) :: d(nev)
     INTEGER(I4B) :: n
@@ -126,7 +126,7 @@ INTERFACE F77_SEUPD
     LOGICAL(LGT) :: rvec
     CHARACTER(LEN=*) :: howmny
     INTEGER(I4B) :: ncv
-    LOGICAL(LGT) :: select(:)
+    LOGICAL(LGT) :: select(ncv)
     INTEGER(I4B) :: nev
     REAL(DFP) :: d(nev)
     INTEGER(I4B) :: n

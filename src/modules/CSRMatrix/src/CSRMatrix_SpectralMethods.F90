@@ -24,6 +24,8 @@ PRIVATE
 
 PUBLIC :: SymLargestEigenval
 PUBLIC :: SymSmallestEigenval
+PUBLIC :: SymLargestEigen
+PUBLIC :: SymSmallestEigen
 
 !----------------------------------------------------------------------------
 !                                                       SymLargestEigenval
@@ -247,6 +249,8 @@ END INTERFACE SymLargestEigenVal
 ! `"SA"` does not have the ARPACK meaning. If `mat` is indefinite,
 ! `"SA"` gives the smallest positive eigenvalue, not the algebraically
 ! smallest (negative) one. `"SM"` gives the eigenvalue closest to zero.
+! Use [[SymSmallestEigen1]] with a shift below the smallest eigenvalue
+! to get the negative one.
 ! @endwarning
 !
 ! @note
@@ -431,5 +435,366 @@ END INTERFACE
 INTERFACE SymSmallestEigenVal
   MODULE PROCEDURE SymSmallestEigenVal2
 END INTERFACE SymSmallestEigenVal
+
+!----------------------------------------------------------------------------
+!                                                             SymLargestEigen
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-21
+! summary: Largest eigenvalues and eigenvectors of a symmetric matrix
+!
+! Finds eigenvalues and eigenvectors of the symmetric matrix `mat`.
+!
+! The size of `eigenVal` is the number of eigenvalues. It must be less
+! than `SIZE(mat, 1)`.
+!
+! The routine uses the ARPACK Lanczos method. It only multiplies `mat`
+! with vectors.
+!
+! The eigenvalues come in increasing order. If `info` is positive, only
+! the first `SIZE(eigenVal) - info` pairs converged. The others are 0.
+! After an error, all of them are 0. The routine prints a message to
+! `stderr` and never stops the program.
+!
+! The eigenvectors have length 1, and they are orthogonal to each other.
+! Their sign is arbitrary.
+!
+! @note
+! `mat` must be symmetric. This is not
+! checked.
+! @endnote
+!
+! @note
+! This routine needs ARPACK (build option `USE_ARPACK`).
+! @endnote
+!
+! Formula:
+!   $$ A x = \lambda x $$
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SymLargestEigen_test_1.F90)
+!
+! See also: [[SymLargestEigen2]], [[SymSmallestEigen1]]
+
+INTERFACE SymLargestEigen
+  MODULE SUBROUTINE SymLargestEigen1( &
+    mat, eigenVal, eigenVec, which, NCV, maxIter, tol, &
+    info)
+    TYPE(CSRMatrix_), INTENT(INOUT) :: mat
+    !! real symmetric sparse matrix of size n by n
+    REAL(DFP), INTENT(OUT) :: eigenVal(:)
+    !! eigenvalues in increasing order
+    REAL(DFP), OPTIONAL, INTENT(OUT) :: eigenVec(:, :)
+    !! eigenvectors, column `i` belongs to `eigenVal(i)`
+    !! The shape is `(n, SIZE(eigenVal))`.
+    CHARACTER(*), OPTIONAL, INTENT(IN) :: which
+    !! `which = "LA"` finds the algebraically largest eigenvalues.
+    !! `which = "LM"` finds the eigenvalues of largest magnitude.
+    !! Default is `"LA"`.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
+    !! Number of Lanczos vectors generated.
+    !! It must be greater than `SIZE(eigenVal)` and at most n.
+    !! Default is `MIN(n, MAX(2 * SIZE(eigenVal) + 1, 20))`.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
+    !! Maximum number of iterations. Default is `10 * n`.
+    REAL(DFP), OPTIONAL, INTENT(IN) :: tol
+    !! Relative accuracy of the eigenvalues.
+    !! Default is 0.0, which lets ARPACK use the machine precision.
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success. A positive value is the number of eigenvalues that
+    !! did not converge in `maxIter` iterations. A negative value is an
+    !! error. It is -1 if `n < 1`, -2 if `SIZE(eigenVal)` is not in
+    !! `1, ..., n-1` and -3 if `NCV` is not valid. It is -300 if the
+    !! shapes of the arguments do not match. It is -200 if base is built
+    !! without ARPACK.
+    !! Other negative values are error codes of ARPACK `dsaupd` or
+    !! `dseupd`.
+  END SUBROUTINE SymLargestEigen1
+END INTERFACE SymLargestEigen
+
+!----------------------------------------------------------------------------
+!                                                             SymLargestEigen
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-21
+! summary: Largest eigenvalues and eigenvectors of a generalized problem
+!
+! Finds eigenvalues and eigenvectors of the generalized problem with the
+! matrices `mat` ($K$) and `massMat` ($M$). In dynamics, the eigenvalues
+! are the squares of the natural frequencies, and the eigenvectors are
+! the mode shapes.
+!
+! The size of `eigenVal` is the number of eigenvalues. It must be less
+! than `SIZE(mat, 1)`.
+!
+! The routine uses the ARPACK Lanczos method in mode 2. Each step
+! multiplies with `mat` and solves a linear system with `massMat`.
+!
+! The eigenvalues come in increasing order. If `info` is positive, only
+! the first `SIZE(eigenVal) - info` pairs converged. The others are 0.
+! After an error, all of them are 0. The routine prints a message to
+! `stderr` and never stops the program.
+!
+! The eigenvectors satisfy `x^T M x = 1`, and they are orthogonal with
+! respect to `massMat`. Their sign is arbitrary.
+!
+! @note
+! `mat` must be symmetric. `massMat` must be symmetric and positive
+! definite. They can have different sparsity patterns.
+! This is not checked.
+! @endnote
+!
+! @note
+! This routine needs ARPACK and SuperLU (build options `USE_ARPACK` and
+! `USE_SuperLU`).
+! @endnote
+!
+! Formula:
+!   $$ K x = \lambda M x $$
+!
+! Examples
+!
+! - [test 2](|base|CSRMatrix/examples/SymLargestEigen_test_2.F90)
+!
+! See also: [[SymLargestEigen1]], [[SymSmallestEigen2]]
+
+INTERFACE SymLargestEigen
+  MODULE SUBROUTINE SymLargestEigen2( &
+    mat, massMat, eigenVal, eigenVec, which, NCV, maxIter, tol, &
+    info)
+    TYPE(CSRMatrix_), INTENT(INOUT) :: mat
+    !! real symmetric sparse matrix of size n by n
+    TYPE(CSRMatrix_), INTENT(INOUT) :: massMat
+    !! second matrix of the problem, size n by n
+    REAL(DFP), INTENT(OUT) :: eigenVal(:)
+    !! eigenvalues in increasing order
+    REAL(DFP), OPTIONAL, INTENT(OUT) :: eigenVec(:, :)
+    !! eigenvectors, column `i` belongs to `eigenVal(i)`
+    !! The shape is `(n, SIZE(eigenVal))`.
+    CHARACTER(*), OPTIONAL, INTENT(IN) :: which
+    !! `which = "LA"` finds the algebraically largest eigenvalues.
+    !! `which = "LM"` finds the eigenvalues of largest magnitude.
+    !! Default is `"LA"`.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
+    !! Number of Lanczos vectors generated.
+    !! It must be greater than `SIZE(eigenVal)` and at most n.
+    !! Default is `MIN(n, MAX(2 * SIZE(eigenVal) + 1, 20))`.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
+    !! Maximum number of iterations. Default is `10 * n`.
+    REAL(DFP), OPTIONAL, INTENT(IN) :: tol
+    !! Relative accuracy of the eigenvalues.
+    !! Default is 0.0, which lets ARPACK use the machine precision.
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success. A positive value is the number of eigenvalues that
+    !! did not converge in `maxIter` iterations. A negative value is an
+    !! error. It is -1 if `n < 1`, -2 if `SIZE(eigenVal)` is not in
+    !! `1, ..., n-1` and -3 if `NCV` is not valid. It is -300 if the
+    !! shapes of the arguments do not match. It is -200 if base is built
+    !! without ARPACK.
+    !! It is -100 if a linear solve fails and -201 if base is built
+    !! without SuperLU.
+    !! Other negative values are error codes of ARPACK `dsaupd` or
+    !! `dseupd`.
+  END SUBROUTINE SymLargestEigen2
+END INTERFACE SymLargestEigen
+
+!----------------------------------------------------------------------------
+!                                                            SymSmallestEigen
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-21
+! summary: Smallest eigenvalues and eigenvectors of a symmetric matrix
+!
+! Finds eigenvalues and eigenvectors of the symmetric matrix `mat`.
+!
+! The size of `eigenVal` is the number of eigenvalues. It must be less
+! than `SIZE(mat, 1)`.
+!
+! The routine uses the ARPACK Lanczos method in shift-invert mode. It
+! finds the eigenvalues near the shift `sigma`. For the smallest
+! eigenvalues, `sigma` must be below them. The default 0 is right if `mat`
+! is positive definite. If `mat` is singular, as for a body
+! without supports, use a small negative `sigma`. If `mat` has negative
+! eigenvalues, use a `sigma` below them.
+!
+! The eigenvalues come in increasing order. If `info` is positive, only
+! the first `SIZE(eigenVal) - info` pairs converged. The others are 0.
+! After an error, all of them are 0. The routine prints a message to
+! `stderr` and never stops the program.
+!
+! The eigenvectors have length 1, and they are orthogonal to each other.
+! Their sign is arbitrary.
+!
+! @note
+! `mat` must be symmetric. This is not
+! checked.
+! @endnote
+!
+! @note
+! `mat - sigma * I` must not be singular, so `sigma` must not be an
+! eigenvalue.
+! @endnote
+!
+! @note
+! This routine needs ARPACK and SuperLU (build options `USE_ARPACK` and
+! `USE_SuperLU`).
+! @endnote
+!
+! Formula:
+!   $$ A x = \lambda x $$
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/SymSmallestEigen_test_1.F90)
+!
+! See also: [[SymSmallestEigen2]], [[SymLargestEigen1]]
+
+INTERFACE SymSmallestEigen
+  MODULE SUBROUTINE SymSmallestEigen1( &
+    mat, eigenVal, eigenVec, which, sigma, NCV, maxIter, tol, &
+    info)
+    TYPE(CSRMatrix_), INTENT(INOUT) :: mat
+    !! real symmetric sparse matrix of size n by n
+    REAL(DFP), INTENT(OUT) :: eigenVal(:)
+    !! eigenvalues in increasing order
+    REAL(DFP), OPTIONAL, INTENT(OUT) :: eigenVec(:, :)
+    !! eigenvectors, column `i` belongs to `eigenVal(i)`
+    !! The shape is `(n, SIZE(eigenVal))`.
+    CHARACTER(*), OPTIONAL, INTENT(IN) :: which
+    !! `which = "SA"` finds the smallest eigenvalues above `sigma`.
+    !! If there are too few above `sigma`, the lowest ones below it fill
+    !! the rest.
+    !! `which = "SM"` finds the eigenvalues closest to `sigma`.
+    !! Default is `"SA"`.
+    REAL(DFP), OPTIONAL, INTENT(IN) :: sigma
+    !! shift, default is 0.0
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
+    !! Number of Lanczos vectors generated.
+    !! It must be greater than `SIZE(eigenVal)` and at most n.
+    !! Default is `MIN(n, MAX(2 * SIZE(eigenVal) + 1, 20))`.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
+    !! Maximum number of iterations. Default is `10 * n`.
+    REAL(DFP), OPTIONAL, INTENT(IN) :: tol
+    !! Relative accuracy of the eigenvalues.
+    !! Default is 0.0, which lets ARPACK use the machine precision.
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success. A positive value is the number of eigenvalues that
+    !! did not converge in `maxIter` iterations. A negative value is an
+    !! error. It is -1 if `n < 1`, -2 if `SIZE(eigenVal)` is not in
+    !! `1, ..., n-1` and -3 if `NCV` is not valid. It is -300 if the
+    !! shapes of the arguments do not match. It is -200 if base is built
+    !! without ARPACK.
+    !! It is -5 if `which` is not valid.
+    !! It is -100 if a linear solve fails and -201 if base is built
+    !! without SuperLU.
+    !! Other negative values are error codes of ARPACK `dsaupd` or
+    !! `dseupd`.
+  END SUBROUTINE SymSmallestEigen1
+END INTERFACE SymSmallestEigen
+
+!----------------------------------------------------------------------------
+!                                                            SymSmallestEigen
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-21
+! summary: Smallest eigenvalues and eigenvectors of a generalized problem
+!
+! Finds eigenvalues and eigenvectors of the generalized problem with the
+! matrices `mat` ($K$) and `massMat` ($M$). In dynamics, the eigenvalues
+! are the squares of the natural frequencies, and the eigenvectors are
+! the mode shapes.
+!
+! The size of `eigenVal` is the number of eigenvalues. It must be less
+! than `SIZE(mat, 1)`.
+!
+! The routine uses the ARPACK Lanczos method in shift-invert mode. It
+! finds the eigenvalues near the shift `sigma`. For the smallest
+! eigenvalues, `sigma` must be below them. The default 0 is right if `mat`
+! is positive definite. If `mat` is singular, as for a body
+! without supports, use a small negative `sigma`. If `mat` has negative
+! eigenvalues, use a `sigma` below them.
+!
+! The eigenvalues come in increasing order. If `info` is positive, only
+! the first `SIZE(eigenVal) - info` pairs converged. The others are 0.
+! After an error, all of them are 0. The routine prints a message to
+! `stderr` and never stops the program.
+!
+! The eigenvectors satisfy `x^T M x = 1`, and they are orthogonal with
+! respect to `massMat`. Their sign is arbitrary.
+!
+! @note
+! `mat` must be symmetric. `massMat` must be symmetric and positive
+! semidefinite. They can have different sparsity patterns.
+! This is not checked.
+! @endnote
+!
+! @note
+! `mat - sigma * massMat` must not be singular, so `sigma` must not be an
+! eigenvalue.
+! @endnote
+!
+! @note
+! This routine needs ARPACK and SuperLU (build options `USE_ARPACK` and
+! `USE_SuperLU`).
+! @endnote
+!
+! Formula:
+!   $$ K x = \lambda M x $$
+!
+! Examples
+!
+! - [test 2](|base|CSRMatrix/examples/SymSmallestEigen_test_2.F90)
+!
+! See also: [[SymSmallestEigen1]], [[SymLargestEigen2]]
+
+INTERFACE SymSmallestEigen
+  MODULE SUBROUTINE SymSmallestEigen2( &
+    mat, massMat, eigenVal, eigenVec, which, sigma, NCV, maxIter, tol, &
+    info)
+    TYPE(CSRMatrix_), INTENT(INOUT) :: mat
+    !! real symmetric sparse matrix of size n by n
+    TYPE(CSRMatrix_), INTENT(INOUT) :: massMat
+    !! second matrix of the problem, size n by n
+    REAL(DFP), INTENT(OUT) :: eigenVal(:)
+    !! eigenvalues in increasing order
+    REAL(DFP), OPTIONAL, INTENT(OUT) :: eigenVec(:, :)
+    !! eigenvectors, column `i` belongs to `eigenVal(i)`
+    !! The shape is `(n, SIZE(eigenVal))`.
+    CHARACTER(*), OPTIONAL, INTENT(IN) :: which
+    !! `which = "SA"` finds the smallest eigenvalues above `sigma`.
+    !! If there are too few above `sigma`, the lowest ones below it fill
+    !! the rest.
+    !! `which = "SM"` finds the eigenvalues closest to `sigma`.
+    !! Default is `"SA"`.
+    REAL(DFP), OPTIONAL, INTENT(IN) :: sigma
+    !! shift, default is 0.0
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
+    !! Number of Lanczos vectors generated.
+    !! It must be greater than `SIZE(eigenVal)` and at most n.
+    !! Default is `MIN(n, MAX(2 * SIZE(eigenVal) + 1, 20))`.
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
+    !! Maximum number of iterations. Default is `10 * n`.
+    REAL(DFP), OPTIONAL, INTENT(IN) :: tol
+    !! Relative accuracy of the eigenvalues.
+    !! Default is 0.0, which lets ARPACK use the machine precision.
+    INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success. A positive value is the number of eigenvalues that
+    !! did not converge in `maxIter` iterations. A negative value is an
+    !! error. It is -1 if `n < 1`, -2 if `SIZE(eigenVal)` is not in
+    !! `1, ..., n-1` and -3 if `NCV` is not valid. It is -300 if the
+    !! shapes of the arguments do not match. It is -200 if base is built
+    !! without ARPACK.
+    !! It is -5 if `which` is not valid.
+    !! It is -100 if a linear solve fails and -201 if base is built
+    !! without SuperLU.
+    !! Other negative values are error codes of ARPACK `dsaupd` or
+    !! `dseupd`.
+  END SUBROUTINE SymSmallestEigen2
+END INTERFACE SymSmallestEigen
 
 END MODULE CSRMatrix_SpectralMethods
