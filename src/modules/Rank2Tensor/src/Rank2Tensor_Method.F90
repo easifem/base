@@ -2676,6 +2676,9 @@ END INTERFACE Rotation
 ! Small negative eigenvalues from round-off count as zero.
 ! The routine returns the stretches in descending order.
 !
+! Changes:
+!   - 2026-12-22: Uses [[SymEigenValues3by3]], not the Jacobi method.
+!
 ! Returns:
 !   ans : REAL(DFP), SIZE(3) - stretches in descending order
 !
@@ -2685,6 +2688,7 @@ END INTERFACE Rotation
 ! Examples
 !
 ! - [test 1](|base|Rank2Tensor/examples/RightStretch_test_1.F90)
+! - [test 2](|base|Rank2Tensor/examples/PrincipalStretch_test_1.F90)
 !
 ! See also: [[RightStretch]], [[LeftStretch]]
 
