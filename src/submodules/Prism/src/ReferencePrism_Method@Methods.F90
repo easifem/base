@@ -27,6 +27,7 @@ USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: Equidistance
 USE GlobalData, ONLY: LGT
 USE GlobalData, ONLY: Line2
+USE GlobalData, ONLY: Line3
 USE GlobalData, ONLY: Point
 USE GlobalData, ONLY: Prism
 USE GlobalData, ONLY: Prism15
@@ -38,6 +39,7 @@ USE GlobalData, ONLY: Quadrangle9
 USE GlobalData, ONLY: stderr
 USE GlobalData, ONLY: Triangle3
 USE GlobalData, ONLY: Triangle6
+USE PrismInterpolationUtility, ONLY: InterpolationPoint_Prism
 USE ProductUtility, ONLY: VectorProduct
 USE QuadrangleInterpolationUtility, ONLY: InterpolationPoint_Quadrangle
 USE ReferenceElement_Method, ONLY: DEALLOCATE
@@ -367,8 +369,74 @@ END PROCEDURE Reference_Prism_Pointer
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HighOrderElement_Prism
-! TODO:
-! FIX: #250 Implement HighOrderElement_Prism
+INTEGER(I4B), PARAMETER :: names(2) = [Prism6, Prism18]
+!! name of the prism, from its order
+INTEGER(I4B), PARAMETER :: edgeNames(2) = [Line2, Line3]
+!! name of the edges, from the order of the prism
+INTEGER(I4B) :: edgecon(3, 9), facecon(9, 5), faceElemType(5), &
+                tFaceNodes(5), ii, jj, tnodes
+
+CALL DEALLOCATE (obj)
+
+IF (order .LT. 1 .OR. order .GT. SIZE(names)) THEN
+  CALL ErrorMsg(msg="only orders 1 and 2 are supported", &
+                routine="HighOrderElement_Prism()", unitno=stderr, &
+                line=__LINE__, file=__FILE__)
+  RETURN
+END IF
+
+tnodes = TotalNodesInElement_Prism(names(order))
+obj%xij = InterpolationPoint_Prism(order=order, ipType=ipType, &
+                                   layout="VEFC", xij=refelem%xij(1:3, 1:6))
+
+IF (SIZE(obj%xij, 2) .NE. tnodes) THEN
+  CALL DEALLOCATE (obj)
+  CALL ErrorMsg(msg="ipType has no interpolation points for a prism", &
+                routine="HighOrderElement_Prism()", unitno=stderr, &
+                line=__LINE__, file=__FILE__)
+  RETURN
+END IF
+
+obj%domainName = refelem%domainName
+obj%nsd = refelem%nsd
+obj%highOrderElement => refelem%highOrderElement
+obj%order = order
+obj%xiDimension = refelem%xiDimension
+obj%interpolationPointType = ipType
+obj%name = names(order)
+obj%entityCounts = TotalEntities_Prism(obj%name)
+
+CALL RefTopoReallocate(obj%topology, SUM(obj%entityCounts))
+
+! points
+DO ii = 1, tnodes
+  obj%topology(ii) = ReferenceTopology([ii], Point)
+END DO
+
+! lines
+CALL GetEdgeConnectivity_Prism(con=edgecon, order=order)
+jj = tnodes
+DO ii = 1, obj%entityCounts(2)
+  obj%topology(jj + ii) = ReferenceTopology( &
+                          nptrs=edgecon(1:order + 1, ii), &
+                          name=edgeNames(order))
+END DO
+
+! faces
+CALL GetFaceElemType_Prism(faceElemType=faceElemType, &
+                           tFaceNodes=tFaceNodes, elemType=obj%name)
+CALL GetFaceConnectivity_Prism(con=facecon, order=order)
+jj = jj + obj%entityCounts(2)
+DO ii = 1, obj%entityCounts(3)
+  obj%topology(jj + ii) = ReferenceTopology( &
+                          nptrs=facecon(1:tFaceNodes(ii), ii), &
+                          name=faceElemType(ii))
+END DO
+
+! cell
+jj = jj + obj%entityCounts(3)
+obj%topology(jj + 1) = ReferenceTopology(nptrs=arange(1_I4B, tnodes), &
+                                         name=obj%name)
 END PROCEDURE HighOrderElement_Prism
 
 !----------------------------------------------------------------------------

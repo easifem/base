@@ -12,6 +12,8 @@ USE BaseType, ONLY: ReferenceElement_
 USE GlobalData, ONLY: Equidistance
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Line2
+USE GlobalData, ONLY: Prism15
+USE GlobalData, ONLY: Prism18
 USE GlobalData, ONLY: Quadrangle25
 USE GlobalData, ONLY: Triangle28
 USE ReferenceElement_Method, ONLY: ReferenceElement_Pointer
@@ -43,6 +45,15 @@ CALL OK(.NOT. ASSOCIATED(p), "elemType does not match xidim: null")
 p => ReferenceElement_Pointer(xidim=4_I4B, nsd=3_I4B, elemType=Line2, &
                               ipType=Equidistance)
 CALL OK(.NOT. ASSOCIATED(p), "xidim is 4: null")
+
+! Test 4: high order prism; a prism with 15 nodes is not supported
+p => ReferenceElement_Pointer(xidim=3_I4B, nsd=3_I4B, elemType=Prism18, &
+                              ipType=Equidistance)
+isok = IsElem(p, Prism18, 18_I4B)
+CALL OK(isok, "Prism18: name and nodes")
+p => ReferenceElement_Pointer(xidim=3_I4B, nsd=3_I4B, elemType=Prism15, &
+                              ipType=Equidistance)
+CALL OK(.NOT. ASSOCIATED(p), "Prism15: null")
 
 CONTAINS
 
