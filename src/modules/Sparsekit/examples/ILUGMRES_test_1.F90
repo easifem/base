@@ -53,7 +53,32 @@ CALL ILUGMRES(3, 51, rhs, sol, vv, 1.0E-10_DFP, 20, 0, a, ja, ia, alu, jlu, &
   ju, ierr)
 CALL OK(ierr .EQ. -2, "Krylov subspace too large")
 
-! Test 5: a zero matrix is singular
+! Test 5: restarts after every two steps. The preconditioner is the
+! diagonal, so one cycle does not solve the system.
+BLOCK
+  REAL(DFP) :: diag(3), dlu(8)
+  INTEGER(I4B) :: jd(3), id(4), jdlu(8), jdu(3)
+
+  diag = [2.0_DFP, 4.0_DFP, 5.0_DFP]
+  jd = [1, 2, 3]
+  id = [1, 2, 3, 4]
+  CALL ILU0(3, diag, jd, id, dlu, jdlu, jdu, iw, ierr)
+
+  rhs = [7.0_DFP, 12.0_DFP, 17.0_DFP]
+  sol = 0.0_DFP
+  CALL ILUGMRES(3, 2, rhs, sol, vv, 1.0E-10_DFP, 2, 0, a, ja, ia, &
+                dlu, jdlu, jdu, ierr)
+  CALL OK(ierr .EQ. 1, "one cycle is not enough")
+
+  rhs = [7.0_DFP, 12.0_DFP, 17.0_DFP]
+  sol = 0.0_DFP
+  CALL ILUGMRES(3, 2, rhs, sol, vv, 1.0E-10_DFP, 500, 0, a, ja, ia, &
+                dlu, jdlu, jdu, ierr)
+  CALL OK(ierr .EQ. 0, "restarts: success")
+  CALL OK(ALL(ABS(sol - [1, 2, 3]) .LT. 1.0E-8_DFP), "restarts: solution")
+END BLOCK
+
+! Test 6: a zero matrix is singular
 a = 0.0_DFP
 rhs = [7.0_DFP, 12.0_DFP, 17.0_DFP]
 sol = 0.0_DFP

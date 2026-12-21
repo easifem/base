@@ -45,17 +45,16 @@ its own, for example `USE Sparsekit_MatvecMethods, ONLY: CSRMatVec`.
 | --- | --- | --- | --- | --- |
 | [`Sparsekit_AlgebraMethods`](src/Sparsekit_AlgebraMethods.F90) | Sums and products of matrices | 11 | 0 | `Formats`, `Unary` |
 | [`Sparsekit_FormatsMethods`](src/Sparsekit_FormatsMethods.F90) | Conversions between storage formats | 35 | 1 | `Unary` |
-| [`Sparsekit_GraphMethods`](src/Sparsekit_GraphMethods.F90) | Colorings, partitions and connected components | 17 | 25 | `Blas`, `Formats`, `Unary` |
-| [`Sparsekit_ILUMethods`](src/Sparsekit_ILUMethods.F90) | Incomplete LU factorizations | 10 | 1 | `Blas`, `Matvec` |
+| [`Sparsekit_GraphMethods`](src/Sparsekit_GraphMethods.F90) | Colorings, partitions and connected components | 17 | 25 | `Formats`, `Unary` |
+| [`Sparsekit_ILUMethods`](src/Sparsekit_ILUMethods.F90) | Incomplete LU factorizations | 10 | 1 | `Matvec` |
 | [`Sparsekit_IOMethods`](src/Sparsekit_IOMethods.F90) | Reading, writing, plotting, and a statistics report | 12 | 1 | `Formats`, `Statistics`, `Unary` |
-| [`Sparsekit_IterativeSolverMethods`](src/Sparsekit_IterativeSolverMethods.F90) | Iterative solvers and `SolverState_` | 10 | 9 | `Blas` |
+| [`Sparsekit_IterativeSolverMethods`](src/Sparsekit_IterativeSolverMethods.F90) | Iterative solvers and `SolverState_` | 10 | 9 | none |
 | [`Sparsekit_MatvecMethods`](src/Sparsekit_MatvecMethods.F90) | Matrix-vector products and triangular solves | 17 | 0 | none |
 | [`Sparsekit_StatisticsMethods`](src/Sparsekit_StatisticsMethods.F90) | Information on a matrix | 13 | 0 | `Formats`, `Unary` |
 | [`Sparsekit_UnaryMethods`](src/Sparsekit_UnaryMethods.F90) | Operations on one matrix | 42 | 1 | `Algebra` |
 
-The module [`Sparsekit_BlasMethods`](src/Sparsekit_BlasMethods.F90) is shared. It
-has the interfaces of `daxpy`, `dcopy`, `ddot` and `dnrm2`. `Sparsekit` does not
-export these names.
+The BLAS routines come from the module `F95_BLAS` of easifemBase. `Sparsekit` does
+not export their names.
 
 A module file declares each procedure as a separate module procedure
 interface, and lists which are public. Every dummy argument declares
@@ -929,12 +928,12 @@ Most of these changes fix errors of the original code.
 - **Array sizes:** the arrays have assumed shape, such as `a(:)`, or an explicit size,
   such as `x(n)`. The routines do not compare the sizes with `n` or `ia`. A build with
   bounds checking finds an assumed-shape array that is too small. To start inside a
-  work array, pass a section, such as `w(k:)`, not the element `w(k)`. The BLAS
-  interfaces keep assumed size, such as `dx(*)`.
-- **Kinds:** the BLAS interfaces use `DFP` and `I4B`, but `daxpy`, `dcopy`, `ddot`
-  and `dnrm2` need `REAL64` and the integers of the BLAS library. Do not use this
-  module with `USE_REAL32`. With `USE_INT64`, use a BLAS library with 64-bit
-  integers.
+  work array, pass a section, such as `w(k:)`, not the element `w(k)`.
+- **Kinds:** the routines call BLAS through `F95_BLAS`, which selects the single or
+  double precision routine from the type of the arrays. So the calls are right with
+  `USE_REAL32` too. `USE_INT64` also needs a compiler option that makes the default
+  integer 64-bit, such as `-fdefault-integer-8`, and a BLAS library with 64-bit
+  integers. Without the option, the module does not compile.
 
 ### Next steps
 

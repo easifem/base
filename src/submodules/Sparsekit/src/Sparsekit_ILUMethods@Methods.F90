@@ -35,8 +35,9 @@
 SUBMODULE(Sparsekit_ILUMethods) Methods
 USE Display_Method, ONLY: Display
 USE Display_Method, ONLY: ToString
-USE Sparsekit_BlasMethods, ONLY: daxpy
-USE Sparsekit_BlasMethods, ONLY: ddot
+USE F95_BLAS, ONLY: AXPY
+USE F95_BLAS, ONLY: DOT
+USE F95_BLAS, ONLY: NRM2
 USE Sparsekit_MatvecMethods, ONLY: CSRMatVec
 IMPLICIT NONE
 
@@ -1443,7 +1444,6 @@ END PROCEDURE MILU0
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE ILUGMRES
-REAL(DFP) :: dnrm2
 REAL(DFP) :: eps1
 LOGICAL(LGT) :: singular
 REAL(DFP) :: gam
@@ -1479,7 +1479,7 @@ DO j = 1, n
   vv(j, 1) = rhs(j) - vv(j, 1)
 END DO
 repeat_from_20_4: DO
-  ro = dnrm2(n, vv(:, 1), 1)
+  ro = NRM2(vv(1:n, 1))
   IF (iout .GT. 0 .AND. its .EQ. 0) THEN
     CALL Display(val=ro, &
                  msg="iteration "//ToString(its)//", residual norm = ", &
@@ -1506,11 +1506,11 @@ repeat_from_20_4: DO
     CALL CSRMatVec(n, rhs, vv(:, i1), aa, ja, ia)
     ! modified gram - schmidt...
     DO j = 1, i
-      t = ddot(n, vv(:, j), 1, vv(:, i1), 1)
+      t = DOT(vv(1:n, j), vv(1:n, i1))
       hh(j, i) = t
-      CALL daxpy(n, -t, vv(:, j), 1, vv(:, i1), 1)
+      CALL AXPY(X=vv(1:n, j), Y=vv(1:n, i1), A=-t)
     END DO
-    t = dnrm2(n, vv(:, i1), 1)
+    t = NRM2(vv(1:n, i1))
     hh(i1, i) = t
     skip_to_58_2: BLOCK
       IF (t .EQ. 0.0_DFP) THEN
@@ -1611,10 +1611,10 @@ repeat_from_20_4: DO
     rs(jj - 1) = -s(jj - 1)*rs(jj)
     rs(jj) = c(jj - 1)*rs(jj)
   END DO
-  DO j = 1, i1
-    t = rs(j)
-    IF (j .EQ. 1) t = t - 1.0_DFP
-    CALL daxpy(n, t, vv(:, j), 1, vv(:, 1), 1)
+  ! the first column is scaled apart, because X and Y of AXPY must differ
+  vv(1:n, 1) = rs(1)*vv(1:n, 1)
+  DO j = 2, i1
+    CALL AXPY(X=vv(1:n, j), Y=vv(1:n, 1), A=rs(j))
   END DO
   ! restart outer loop.
   CYCLE repeat_from_20_4

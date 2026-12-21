@@ -19,7 +19,6 @@ set(src_path "${CMAKE_CURRENT_LIST_DIR}/src/")
 target_sources(
   ${PROJECT_NAME}
   PRIVATE ${src_path}/Sparsekit_AlgebraMethods.F90
-          ${src_path}/Sparsekit_BlasMethods.F90
           ${src_path}/Sparsekit_FormatsMethods.F90
           ${src_path}/Sparsekit_GraphMethods.F90
           ${src_path}/Sparsekit_ILUMethods.F90
