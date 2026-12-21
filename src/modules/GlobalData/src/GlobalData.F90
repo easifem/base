@@ -706,21 +706,23 @@ INTEGER(I4B), PARAMETER :: Feket = Fekete
 INTEGER(I4B), PARAMETER :: FeketQP = Fekete
 !! Same as `Fekete`, with the old spelling
 INTEGER(I4B), PARAMETER :: BlythPozLegendre = 30
-!! Blyth-Pozrikidis nodes for the triangle, from Gauss-Legendre-Lobatto
-!! points
+!! Blyth-Pozrikidis nodes for the triangle and the tetrahedron,
+!! from Gauss-Legendre-Lobatto points
 INTEGER(I4B), PARAMETER :: BlythPozLegendreQP = BlythPozLegendre
 !! Same as `BlythPozLegendre`
 INTEGER(I4B), PARAMETER :: BlythPozChebyshev = 31
-!! Blyth-Pozrikidis nodes for the triangle, from Gauss-Chebyshev-Lobatto
-!! points
+!! Blyth-Pozrikidis nodes for the triangle and the tetrahedron,
+!! from Gauss-Chebyshev-Lobatto points
 INTEGER(I4B), PARAMETER :: BlythPozChebyshevQP = BlythPozChebyshev
 !! Same as `BlythPozChebyshev`
 INTEGER(I4B), PARAMETER :: IsaacLegendre = 32
-!! Isaac nodes for the triangle, from Gauss-Legendre-Lobatto points
+!! Isaac nodes for the triangle and the tetrahedron,
+!! from Gauss-Legendre-Lobatto points
 INTEGER(I4B), PARAMETER :: IsaacLegendreQP = IsaacLegendre
 !! Same as `IsaacLegendre`
 INTEGER(I4B), PARAMETER :: IsaacChebyshev = 33
-!! Isaac nodes for the triangle, from Gauss-Chebyshev-Lobatto points
+!! Isaac nodes for the triangle and the tetrahedron,
+!! from Gauss-Chebyshev-Lobatto points
 INTEGER(I4B), PARAMETER :: IsaacChebyshevQP = IsaacChebyshev
 !! Same as `IsaacChebyshev`
 

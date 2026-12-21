@@ -4,10 +4,14 @@
 
 PROGRAM main
 USE Display_Method, ONLY: ToString
+USE GlobalData, ONLY: BlythPozChebyshev
+USE GlobalData, ONLY: BlythPozLegendre
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Equidistance
 USE GlobalData, ONLY: GaussLegendreLobatto
+USE GlobalData, ONLY: IsaacChebyshev
+USE GlobalData, ONLY: IsaacLegendre
 USE Test_Method, ONLY: OK
 USE TetrahedronInterpolationUtility, ONLY: InterpolationPoint_Tetrahedron
 USE TriangleInterpolationUtility, ONLY: InterpolationPoint_Triangle
@@ -22,6 +26,10 @@ INTEGER(I4B) :: p
 DO p = 4, 7
   CALL Check(p, Equidistance, "equidistance")
   CALL Check(p, GaussLegendreLobatto, "GLL")
+  CALL Check(p, BlythPozLegendre, "BlythPozLegendre")
+  CALL Check(p, BlythPozChebyshev, "BlythPozChebyshev")
+  CALL Check(p, IsaacLegendre, "IsaacLegendre")
+  CALL Check(p, IsaacChebyshev, "IsaacChebyshev")
 END DO
 
 CONTAINS

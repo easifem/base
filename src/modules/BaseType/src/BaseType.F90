@@ -4186,9 +4186,10 @@ TYPE(PolynomialOpt_), PARAMETER :: TypePolynomialOpt = PolynomialOpt_()
 ! The codes come from the `GlobalData` module.
 !
 ! @note
-! The components `ChenBabuska`, `Hesthaven`, `Feket`, `BlythPozLegendre`,
-! `BlythPozChebyshev`, `IsaacLegendre` and `IsaacChebyshev` are for
-! triangle nodes.
+! The components `ChenBabuska`, `Hesthaven` and `Feket` are for triangle
+! nodes. The components `BlythPozLegendre`, `BlythPozChebyshev`,
+! `IsaacLegendre` and `IsaacChebyshev` are for triangle and tetrahedron
+! nodes.
 ! @endnote
 !
 ! Examples
@@ -4256,13 +4257,17 @@ TYPE :: QuadratureOpt_
   INTEGER(I4B) :: Feket = FeketQP
   !! Fekete points, for triangles
   INTEGER(I4B) :: BlythPozLegendre = BlythPozLegendreQP
-  !! Blyth-Pozrikidis points with Legendre weights, for triangles
+  !! Blyth-Pozrikidis points from Legendre-Lobatto points,
+  !! for triangles and tetrahedra
   INTEGER(I4B) :: BlythPozChebyshev = BlythPozChebyshevQP
-  !! Blyth-Pozrikidis points with Chebyshev weights, for triangles
+  !! Blyth-Pozrikidis points from Chebyshev-Lobatto points,
+  !! for triangles and tetrahedra
   INTEGER(I4B) :: IsaacLegendre = IsaacLegendreQP
-  !! Isaac recursive points with Legendre weights, for triangles
+  !! Isaac recursive points from Legendre-Lobatto points,
+  !! for triangles and tetrahedra
   INTEGER(I4B) :: IsaacChebyshev = IsaacChebyshevQP
-  !! Isaac recursive points with Chebyshev weights, for triangles
+  !! Isaac recursive points from Chebyshev-Lobatto points,
+  !! for triangles and tetrahedra
   INTEGER(I4B) :: Center = CenterQP
   !! the center point
   INTEGER(I4B) :: default = GaussLegendreQP

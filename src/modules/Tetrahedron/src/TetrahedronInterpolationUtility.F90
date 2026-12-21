@@ -48,6 +48,8 @@ PUBLIC :: LagrangeInDOF_Tetrahedron
 PUBLIC :: EquidistanceInPoint_Tetrahedron
 PUBLIC :: EquidistancePoint_Tetrahedron
 PUBLIC :: EquidistancePoint_Tetrahedron_
+PUBLIC :: BlythPozrikidis_Tetrahedron
+PUBLIC :: BlythPozrikidis_Tetrahedron_
 PUBLIC :: LagrangeCoeff_Tetrahedron
 PUBLIC :: LagrangeCoeff_Tetrahedron_
 PUBLIC :: InterpolationPoint_Tetrahedron
@@ -618,18 +620,17 @@ END INTERFACE
 ! Returns the number of nodes that lie strictly inside the tetrahedron.
 ! Nodes on vertices, edges and facets are not counted.
 !
-! The result is zero for `order` equal to 1, 2 or 3. The first interior
-! node appears at order 4.
+! The result is zero for `order` from 0 to 3. The first interior node
+! appears at order 4.
 !
-! @note
-! Use `order >= 1`. For `order = 0` the formula gives a negative number.
-! @endnote
+! Changes:
+!   - 2026-12-21: The result for order 0 is 0. Before, it was -1.
 !
 ! Returns:
 !   ans : INTEGER(I4B) - number of interior nodes
 !
 ! Formula:
-!   $$ ans = (p-1)(p-2)(p-3)/6 $$
+!   $$ ans = \max(0, (p-1)(p-2)(p-3)/6) $$
 !
 ! Examples
 !
@@ -791,6 +792,12 @@ END INTERFACE
 ! Returns the interpolation nodes of a Lagrange tetrahedron of order
 ! `order`. The `ipType` argument selects the node family.
 !
+! `BlythPozLegendre` and `BlythPozChebyshev` give the nodes of
+! [[BlythPozrikidis_Tetrahedron_]]. All other families give the recursive
+! nodes of [[Isaac_Tetrahedron]]. `IsaacLegendre` is the same as
+! `GaussLegendreLobatto`. `IsaacChebyshev` is the same as
+! `GaussChebyshevLobatto`.
+!
 ! By default the nodes lie on the unit tetrahedron. Pass `xij` to map
 ! them to another tetrahedron.
 !
@@ -812,8 +819,11 @@ END INTERFACE
 ! - [test 2](|base|Tetrahedron/examples/InterpolationPoint_Tetrahedron_test_2.F90) with the `"VEFC"` layout
 ! - [test 3](|base|Tetrahedron/examples/InterpolationPoint_Tetrahedron_test_3.F90)
 !   facet nodes follow the mesh listing, orders 4 to 7
+! - [test 4](|base|Tetrahedron/examples/InterpolationPoint_Tetrahedron_test_4.F90)
+!   both layouts have the same nodes
 !
-! See also: [[InterpolationPoint_Tetrahedron_]]
+! See also: [[InterpolationPoint_Tetrahedron_]],
+! [[BlythPozrikidis_Tetrahedron]]
 
 INTERFACE
   MODULE FUNCTION InterpolationPoint_Tetrahedron(order, ipType, layout, &
@@ -823,7 +833,8 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: ipType
     !! node family: `Equidistance`, `GaussLegendre`,
     !! `GaussLegendreLobatto`, `GaussChebyshev`, `GaussChebyshevLobatto`,
-    !! `GaussJacobi` or `GaussJacobiLobatto`
+    !! `GaussJacobi`, `GaussJacobiLobatto`, `BlythPozLegendre`,
+    !! `BlythPozChebyshev`, `IsaacLegendre` or `IsaacChebyshev`
     CHARACTER(*), INTENT(IN) :: layout
     !! node order, `"VEFC"` or `"INCREASING"`
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(3, 4)
@@ -852,6 +863,12 @@ END INTERFACE
 ! Computes the interpolation nodes of a Lagrange tetrahedron of order
 ! `order` and stores them in `ans`. The `ipType` argument selects the
 ! node family.
+!
+! `BlythPozLegendre` and `BlythPozChebyshev` give the nodes of
+! [[BlythPozrikidis_Tetrahedron_]]. All other families give the recursive
+! nodes of [[Isaac_Tetrahedron]]. `IsaacLegendre` is the same as
+! `GaussLegendreLobatto`. `IsaacChebyshev` is the same as
+! `GaussChebyshevLobatto`.
 !
 ! By default the nodes lie on the unit tetrahedron. Pass `xij` to map
 ! them to another tetrahedron.
@@ -882,7 +899,8 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: ipType
     !! node family: `Equidistance`, `GaussLegendre`,
     !! `GaussLegendreLobatto`, `GaussChebyshev`, `GaussChebyshevLobatto`,
-    !! `GaussJacobi` or `GaussJacobiLobatto`
+    !! `GaussJacobi`, `GaussJacobiLobatto`, `BlythPozLegendre`,
+    !! `BlythPozChebyshev`, `IsaacLegendre` or `IsaacChebyshev`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! interpolation nodes, one column per node
     !! The routine writes only `ans(1:nrow, 1:ncol)`.
@@ -1317,6 +1335,160 @@ INTERFACE LagrangeCoeff_Tetrahedron_
 END INTERFACE LagrangeCoeff_Tetrahedron_
 
 !----------------------------------------------------------------------------
+!                                                 BlythPozrikidis_Tetrahedron
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-21
+! summary: Blyth-Pozrikidis nodes of a tetrahedron.
+!
+! Returns the interpolation nodes of Blyth, Luo and Pozrikidis on a
+! tetrahedron. The nodes come from a one-dimensional point family.
+! The argument `ipType` selects the family.
+!
+! Each node has four indices `k`, whose sum is `order`. In the formula,
+! `v` are the one-dimensional points on `[0, 1]`, from `v_0` to
+! `v_order`. `m` is the number of indices that are not 0. A barycentric
+! coordinate is 0 if its index is 0. So the edges carry the points `v`,
+! and the faces carry the nodes of [[BlythPozrikidis_Triangle]].
+!
+! The vertices are always nodes. Use a family that has the end points of
+! the line, such as `GaussLegendreLobatto`.
+! `order = 0` gives one node, the centroid.
+!
+! By default the nodes lie on the unit tetrahedron. Pass `xij` to map
+! them to another tetrahedron.
+!
+! If `layout` is `"VEFC"`, the nodes come in this order: vertex nodes,
+! edge nodes, facet nodes, cell nodes. Any other value keeps the order
+! of the node generator.
+!
+! The method follows H. Luo and C. Pozrikidis.
+! The paper has the title "A Lobatto interpolation grid in the
+! tetrahedron". It appears in IMA Journal of Applied Mathematics,
+! volume 71, 2006. The doi is 10.1093/imamat/hxh111.
+!
+! Returns:
+!   ans : REAL(DFP)(3, :) - nodes, one node per column
+!
+! Formula:
+!   $$ \lambda_i = \frac{1}{m} \left( 1 + m v_{k_i}
+!      - \sum_{k_j > 0} v_{k_j} \right) $$
+!
+! Examples
+!
+! - [test 1](|base|Tetrahedron/examples/BlythPozrikidis_Tetrahedron_test_1.F90)
+!
+! See also: [[BlythPozrikidis_Tetrahedron_]],
+! [[InterpolationPoint_Tetrahedron]]
+
+INTERFACE
+  MODULE FUNCTION BlythPozrikidis_Tetrahedron(order, ipType, layout, xij, &
+                                            alpha, beta, lambda) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: order
+    !! polynomial order, at least 0
+    INTEGER(I4B), INTENT(IN) :: ipType
+    !! family of the one-dimensional points: `Equidistance`,
+    !! `GaussLegendreLobatto`, `GaussChebyshevLobatto`,
+    !! `GaussJacobiLobatto` or `GaussUltrasphericalLobatto`
+    CHARACTER(*), INTENT(IN) :: layout
+    !! node order, `"VEFC"` or any other value for the generator order
+    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+    !! vertex coordinates, one column per vertex
+    !! The shape is `(3, 4)`.
+    !! The default is the unit tetrahedron.
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
+    !! Jacobi polynomial parameter
+    REAL(DFP), OPTIONAL, INTENT(IN) :: beta
+    !! Jacobi polynomial parameter
+    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
+    !! Ultraspherical polynomial parameter
+    REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! nodes, one node per column
+    !! The shape is `(3, LagrangeDOF_Tetrahedron(order))`.
+  END FUNCTION BlythPozrikidis_Tetrahedron
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                BlythPozrikidis_Tetrahedron_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-21
+! summary: Blyth-Pozrikidis nodes of a tetrahedron, into `ans`.
+!
+! Computes the interpolation nodes of Blyth, Luo and Pozrikidis on a
+! tetrahedron and stores them in `ans`. The nodes come from a
+! one-dimensional point family. The argument `ipType` selects the family.
+!
+! Each node has four indices `k`, whose sum is `order`. In the formula,
+! `v` are the one-dimensional points on `[0, 1]`, from `v_0` to
+! `v_order`. `m` is the number of indices that are not 0. A barycentric
+! coordinate is 0 if its index is 0. So the edges carry the points `v`,
+! and the faces carry the nodes of [[BlythPozrikidis_Triangle]].
+!
+! The vertices are always nodes. Use a family that has the end points of
+! the line, such as `GaussLegendreLobatto`.
+! `order = 0` gives one node, the centroid.
+!
+! By default the nodes lie on the unit tetrahedron. Pass `xij` to map
+! them to another tetrahedron.
+!
+! If `layout` is `"VEFC"`, the nodes come in this order: vertex nodes,
+! edge nodes, facet nodes, cell nodes. Any other value keeps the order
+! of the node generator.
+!
+! @note
+! `ans` must be large enough before the call. It needs at least 3 rows
+! and `LagrangeDOF_Tetrahedron(order)` columns.
+! @endnote
+!
+! The method follows H. Luo and C. Pozrikidis.
+! The paper has the title "A Lobatto interpolation grid in the
+! tetrahedron". It appears in IMA Journal of Applied Mathematics,
+! volume 71, 2006. The doi is 10.1093/imamat/hxh111.
+!
+! Formula:
+!   $$ \lambda_i = \frac{1}{m} \left( 1 + m v_{k_i}
+!      - \sum_{k_j > 0} v_{k_j} \right) $$
+!
+! Examples
+!
+! - [test 1](|base|Tetrahedron/examples/BlythPozrikidis_Tetrahedron_test_1.F90)
+!
+! See also: [[BlythPozrikidis_Tetrahedron]], [[Isaac_Tetrahedron]]
+
+INTERFACE
+  MODULE SUBROUTINE BlythPozrikidis_Tetrahedron_(order, ipType, ans, nrow, &
+                                       ncol, layout, xij, alpha, beta, lambda)
+    INTEGER(I4B), INTENT(IN) :: order
+    !! polynomial order, at least 0
+    INTEGER(I4B), INTENT(IN) :: ipType
+    !! family of the one-dimensional points: `Equidistance`,
+    !! `GaussLegendreLobatto`, `GaussChebyshevLobatto`,
+    !! `GaussJacobiLobatto` or `GaussUltrasphericalLobatto`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! nodes, one node per column
+    !! The routine writes only `ans(1:nrow, 1:ncol)`.
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows of `ans` written, always 3
+    !! number of columns of `ans` written, one per node
+    CHARACTER(*), INTENT(IN) :: layout
+    !! node order, `"VEFC"` or any other value for the generator order
+    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+    !! vertex coordinates, one column per vertex
+    !! The shape is `(3, 4)`.
+    !! The default is the unit tetrahedron.
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
+    !! Jacobi polynomial parameter
+    REAL(DFP), OPTIONAL, INTENT(IN) :: beta
+    !! Jacobi polynomial parameter
+    REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
+    !! Ultraspherical polynomial parameter
+  END SUBROUTINE BlythPozrikidis_Tetrahedron_
+END INTERFACE
+
+!----------------------------------------------------------------------------
 !                                                            Isaac_Tetrahedron
 !----------------------------------------------------------------------------
 
@@ -1398,9 +1570,12 @@ END INTERFACE
 ! Changes:
 !   - 2026-12-17: Facet nodes follow the mesh listing. Before, facets 1,
 !     3 and 4 used the corners (1,2,3), (1,3,4) and (4,2,3).
+!   - 2026-12-21: Cell nodes are correct for orders 8 and above. Before,
+!     some of them were wrong if the nodes were not equidistant.
 !
 ! @note
-! `Isaac_Tetrahedron` calls this routine. Most callers do not need it.
+! `Isaac_Tetrahedron` and `BlythPozrikidis_Tetrahedron_` call this
+! routine. Most callers do not need it.
 ! @endnote
 !
 ! See also: [[Isaac_Tetrahedron]]

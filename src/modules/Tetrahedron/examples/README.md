@@ -41,6 +41,8 @@ explicitly labeled; they do not validate the affected numerical backends.
 | `barycentricfacetbasis_tetrahedron` | [BarycentricFacetBasis_Tetrahedron_test_1.F90](BarycentricFacetBasis_Tetrahedron_test_1.F90) |
 | `barycentricheirarchicalbasis_tetrahedron` | [BarycentricHeirarchicalBasis_Tetrahedron_test_1.F90](BarycentricHeirarchicalBasis_Tetrahedron_test_1.F90) |
 | `barycentricvertexbasis_tetrahedron` | [BarycentricVertexBasis_Tetrahedron_test_1.F90](BarycentricVertexBasis_Tetrahedron_test_1.F90) |
+| `blythpozrikidis_tetrahedron` | [BlythPozrikidis_Tetrahedron_test_1.F90](BlythPozrikidis_Tetrahedron_test_1.F90) |
+| `blythpozrikidis_tetrahedron_` | [BlythPozrikidis_Tetrahedron_test_1.F90](BlythPozrikidis_Tetrahedron_test_1.F90) |
 | `cellbasis_tetrahedron` | [CellBasis_Tetrahedron_test_1.F90](CellBasis_Tetrahedron_test_1.F90) |
 | `edgebasis_tetrahedron` | [EdgeBasis_Tetrahedron_test_1.F90](EdgeBasis_Tetrahedron_test_1.F90) |
 | `edgeconnectivity_tetrahedron` | [TetrahedronBasisConnectivity_test_1.F90](TetrahedronBasisConnectivity_test_1.F90) |

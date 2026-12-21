@@ -902,7 +902,7 @@ END SUBROUTINE BasisGradientEvalAll_Prism
 !
 ! The routine gets the triangle points and the line points of `ipType`
 ! and passes them to [[OrderPrismPoints]].
-! Triangle-only types (`IsaacLegendre`, `BlythPozLegendre`) use
+! Simplex types (`IsaacLegendre`, `BlythPozLegendre`) use
 ! `GaussLegendreLobatto` points along `z`; `IsaacChebyshev` and
 ! `BlythPozChebyshev` use `GaussChebyshevLobatto` points.
 
