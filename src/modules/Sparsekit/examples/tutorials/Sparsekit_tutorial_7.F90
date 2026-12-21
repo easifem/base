@@ -92,7 +92,7 @@ SUBROUTINE Solve(precond)
     SELECT CASE (ipar(1))
     CASE (1)
       ! Product with the matrix
-      CALL CSRMatVec(n, w(i), w(o), a, ja, ia)
+      CALL CSRMatVec(n, w(i:), w(o:), a, ja, ia)
     CASE (5)
       ! Right preconditioner: solve L U v = u
       CALL LUSolve(n, w(i), w(o), alu, jlu, ju)

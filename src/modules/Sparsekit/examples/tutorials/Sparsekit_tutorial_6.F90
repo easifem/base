@@ -54,7 +54,7 @@ DO
   ! because there is no preconditioner.
   IF (ipar(1) .NE. 1) EXIT
   ! The input vector starts at wcg(ipar(8)), the result at wcg(ipar(9))
-  CALL CSRMatVec(n, wcg(ipar(8)), wcg(ipar(9)), a, ja, ia)
+  CALL CSRMatVec(n, wcg(ipar(8):), wcg(ipar(9):), a, ja, ia)
 END DO
 CALL ShowResult("CG")
 
@@ -72,7 +72,7 @@ sol = 0.0_DFP
 DO
   CALL GMRES(n, rhs, sol, ipar, fpar, wgm, gmresState)
   IF (ipar(1) .NE. 1) EXIT
-  CALL CSRMatVec(n, wgm(ipar(8)), wgm(ipar(9)), a, ja, ia)
+  CALL CSRMatVec(n, wgm(ipar(8):), wgm(ipar(9):), a, ja, ia)
 END DO
 CALL ShowResult("GMRES")
 

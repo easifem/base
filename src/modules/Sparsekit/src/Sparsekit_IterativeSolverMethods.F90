@@ -159,7 +159,7 @@ PRIVATE :: DotProduct
 ! DO
 !   CALL BiCGStab(n, rhs, sol, ipar, fpar, w, state)
 !   IF (ipar(1) .NE. 1) EXIT
-!   CALL CSRMatVec(n, w(ipar(8)), w(ipar(9)), a, ja, ia)
+!   CALL CSRMatVec(n, w(ipar(8):), w(ipar(9):), a, ja, ia)
 ! END DO
 !```
 !

@@ -1464,17 +1464,19 @@ REAL(DFP) :: hh(kmax + 1, kmax)
 REAL(DFP) :: c(kmax)
 REAL(DFP) :: s(kmax)
 REAL(DFP) :: rs(kmax + 1)
+INTEGER(I4B) :: nnz
 ! The array sizes limit the Krylov subspace to kmax vectors.
 IF (im .GT. kmax) THEN
   ierr = -2
   RETURN
 END IF
 singular = .FALSE.
+nnz = ia(n + 1) - 1
 eps1 = 0.0
 its = 0
 ! outer loop starts here..
 ! compute initial residual vector
-CALL CSRMatVec(n, sol, vv, aa, ja, ia)
+CALL CSRMatVec(n, sol, vv(:, 1), aa(1:nnz), ja(1:nnz), ia)
 DO j = 1, n
   vv(j, 1) = rhs(j) - vv(j, 1)
 END DO
@@ -1503,7 +1505,7 @@ repeat_from_20_4: DO
     its = its + 1
     i1 = i + 1
     CALL LUSolve(n, vv(1, i), rhs, alu, jlu, ju)
-    CALL CSRMatVec(n, rhs, vv(1, i1), aa, ja, ia)
+    CALL CSRMatVec(n, rhs, vv(:, i1), aa(1:nnz), ja(1:nnz), ia)
     ! modified gram - schmidt...
     DO j = 1, i
       t = ddot(n, vv(1, j), 1, vv(1, i1), 1)
