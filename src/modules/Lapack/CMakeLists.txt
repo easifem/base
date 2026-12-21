@@ -15,6 +15,12 @@
 # along with this program.  If not, see <https: //www.gnu.org/licenses/>
 #
 
+# LapackAuxUtility does not need LAPACK95
+TARGET_SOURCES(
+  ${PROJECT_NAME} PRIVATE
+  ${CMAKE_CURRENT_LIST_DIR}/src/LapackAuxUtility.F90
+)
+
 IF( USE_LAPACK95 )
     LIST( APPEND TARGET_COMPILE_DEF "-DUSE_LAPACK95" )
     SET(src_path "${CMAKE_CURRENT_LIST_DIR}/src/")
