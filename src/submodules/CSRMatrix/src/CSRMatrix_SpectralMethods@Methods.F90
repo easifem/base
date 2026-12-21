@@ -32,6 +32,8 @@ INTEGER(I4B), PARAMETER :: ARPACK_NOT_LINKED = -200
 ! info returned by the shift-invert mode when base is built without
 ! SuperLU (easifem/base#997)
 INTEGER(I4B), PARAMETER :: SUPERLU_NOT_LINKED = -201
+! info returned when mat, massMat and eigenVec do not fit together
+INTEGER(I4B), PARAMETER :: SHAPE_ERROR = -300
 
 CONTAINS
 
@@ -144,17 +146,211 @@ IF (PRESENT(info)) info = iinfo
 END PROCEDURE SymSmallestEigenVal2
 
 !----------------------------------------------------------------------------
+!                                                             SymLargestEigen
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE SymLargestEigen1
+CHARACTER(*), PARAMETER :: myName = "SymLargestEigen1"
+INTEGER(I4B) :: iinfo
+CHARACTER(2) :: which0
+
+which0 = INPUT(default="LA", option=which)
+
+CALL SymEigenPairs(mat=mat, eigenVal=eigenVal, which0=which0, &
+                   isInvert=.FALSE., routine=myName, info=iinfo, &
+                   eigenVec=eigenVec, &
+                   NCV=NCV, maxIter=maxIter, tol=tol)
+IF (PRESENT(info)) info = iinfo
+END PROCEDURE SymLargestEigen1
+
+!----------------------------------------------------------------------------
+!                                                             SymLargestEigen
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE SymLargestEigen2
+CHARACTER(*), PARAMETER :: myName = "SymLargestEigen2"
+INTEGER(I4B) :: iinfo
+CHARACTER(2) :: which0
+
+which0 = INPUT(default="LA", option=which)
+
+CALL SymEigenPairs(mat=mat, eigenVal=eigenVal, which0=which0, &
+                   isInvert=.FALSE., routine=myName, info=iinfo, &
+                   massMat=massMat, eigenVec=eigenVec, &
+                   NCV=NCV, maxIter=maxIter, tol=tol)
+IF (PRESENT(info)) info = iinfo
+END PROCEDURE SymLargestEigen2
+
+!----------------------------------------------------------------------------
+!                                                            SymSmallestEigen
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE SymSmallestEigen1
+CHARACTER(*), PARAMETER :: myName = "SymSmallestEigen1"
+INTEGER(I4B) :: iinfo
+CHARACTER(2) :: which0
+
+CALL GetSmallestWhich(which=which, routine=myName, which0=which0, &
+                      ierr=iinfo)
+IF (iinfo .NE. 0) THEN
+  eigenVal = 0.0_DFP
+  IF (PRESENT(eigenVec)) eigenVec = 0.0_DFP
+  IF (PRESENT(info)) info = iinfo
+  RETURN
+END IF
+
+CALL SymEigenPairs(mat=mat, eigenVal=eigenVal, which0=which0, &
+                   isInvert=.TRUE., routine=myName, info=iinfo, &
+                   eigenVec=eigenVec, sigma=sigma, &
+                   NCV=NCV, maxIter=maxIter, tol=tol)
+IF (PRESENT(info)) info = iinfo
+END PROCEDURE SymSmallestEigen1
+
+!----------------------------------------------------------------------------
+!                                                            SymSmallestEigen
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE SymSmallestEigen2
+CHARACTER(*), PARAMETER :: myName = "SymSmallestEigen2"
+INTEGER(I4B) :: iinfo
+CHARACTER(2) :: which0
+
+CALL GetSmallestWhich(which=which, routine=myName, which0=which0, &
+                      ierr=iinfo)
+IF (iinfo .NE. 0) THEN
+  eigenVal = 0.0_DFP
+  IF (PRESENT(eigenVec)) eigenVec = 0.0_DFP
+  IF (PRESENT(info)) info = iinfo
+  RETURN
+END IF
+
+CALL SymEigenPairs(mat=mat, eigenVal=eigenVal, which0=which0, &
+                   isInvert=.TRUE., routine=myName, info=iinfo, &
+                   massMat=massMat, eigenVec=eigenVec, sigma=sigma, &
+                   NCV=NCV, maxIter=maxIter, tol=tol)
+IF (PRESENT(info)) info = iinfo
+END PROCEDURE SymSmallestEigen2
+
+!----------------------------------------------------------------------------
+!                                                               SymEigenPairs
+!----------------------------------------------------------------------------
+
+! Common part of SymLargestEigen and SymSmallestEigen. It checks the
+! shapes, sets the defaults and calls SymEigenValArpack. Then it sorts
+! the converged eigenvalues in increasing order. The meaning of info is
+! that of SymEigenValArpack, or SHAPE_ERROR.
+
+SUBROUTINE SymEigenPairs(mat, eigenVal, which0, isInvert, routine, info, &
+                         massMat, eigenVec, sigma, NCV, maxIter, tol)
+  TYPE(CSRMatrix_), INTENT(INOUT) :: mat
+  !! real symmetric sparse matrix
+  REAL(DFP), INTENT(OUT) :: eigenVal(:)
+  !! eigenvalues, its size is the number of eigenvalues requested
+  CHARACTER(2), INTENT(IN) :: which0
+  !! which of dsaupd
+  LOGICAL(LGT), INTENT(IN) :: isInvert
+  !! true for shift-invert mode
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine, for the messages
+  INTEGER(I4B), INTENT(OUT) :: info
+  !! status
+  TYPE(CSRMatrix_), OPTIONAL, INTENT(INOUT) :: massMat
+  !! second matrix of the generalized problem
+  REAL(DFP), OPTIONAL, INTENT(OUT) :: eigenVec(:, :)
+  !! eigenvectors, one per column
+  REAL(DFP), OPTIONAL, INTENT(IN) :: sigma
+  !! shift, default 0
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: NCV
+  !! number of Lanczos vectors
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: maxIter
+  !! maximum number of iterations
+  REAL(DFP), OPTIONAL, INTENT(IN) :: tol
+  !! relative accuracy
+
+  INTEGER(I4B) :: n, nev, ii, jj
+  REAL(DFP) :: temp
+  LOGICAL(LGT) :: isok
+
+  eigenVal = 0.0_DFP
+  IF (PRESENT(eigenVec)) eigenVec = 0.0_DFP
+
+  n = SIZE(mat, 1)
+  nev = SIZE(eigenVal)
+
+  isok = SIZE(mat, 2) .EQ. n
+  IF (PRESENT(massMat)) THEN
+    isok = isok .AND. SIZE(massMat, 1) .EQ. n .AND. SIZE(massMat, 2) .EQ. n
+  END IF
+  IF (PRESENT(eigenVec)) THEN
+    isok = isok .AND. SIZE(eigenVec, 1) .EQ. n &
+           .AND. SIZE(eigenVec, 2) .EQ. nev
+  END IF
+
+  IF (.NOT. isok) THEN
+    info = SHAPE_ERROR
+    CALL ErrorMsg(msg="mat and massMat must be n by n, and eigenVec "// &
+                  "must be n by SIZE(eigenVal)", &
+                  file=__FILE__, routine=routine, line=__LINE__, &
+                  unitno=stderr)
+    RETURN
+  END IF
+
+  CALL SymEigenValArpack( &
+    mat=mat, nev=nev, which0=which0, &
+    ncv=INPUT(default=MIN(MAX(20_I4B, 2 * nev + 1), n), option=NCV), &
+    maxIter=INPUT(option=maxIter, default=10 * n), &
+    tol=INPUT(option=tol, default=zero), isInvert=isInvert, &
+    routine=routine, ans=eigenVal, info=info, massMat=massMat, &
+    eigenVec=eigenVec, sigma=sigma)
+
+  IF (info .LT. 0) RETURN
+
+  ! selection sort of the nev - info converged values
+  sortLoop: DO ii = 1, nev - info - 1
+    jj = ii - 1 + MINLOC(eigenVal(ii:nev - info), dim=1)
+    IF (jj .EQ. ii) CYCLE sortLoop
+    temp = eigenVal(ii)
+    eigenVal(ii) = eigenVal(jj)
+    eigenVal(jj) = temp
+    IF (PRESENT(eigenVec)) CALL SwapColumns(eigenVec(:, ii), eigenVec(:, jj))
+  END DO sortLoop
+END SUBROUTINE SymEigenPairs
+
+!----------------------------------------------------------------------------
+!                                                                 SwapColumns
+!----------------------------------------------------------------------------
+
+PURE SUBROUTINE SwapColumns(a, b)
+  REAL(DFP), INTENT(INOUT) :: a(:), b(:)
+  !! vectors of the same size
+  REAL(DFP) :: temp
+  INTEGER(I4B) :: ii
+
+  DO ii = 1, SIZE(a)
+    temp = a(ii)
+    a(ii) = b(ii)
+    b(ii) = temp
+  END DO
+END SUBROUTINE SwapColumns
+
+!----------------------------------------------------------------------------
 !                                                         SymEigenValArpack
 !----------------------------------------------------------------------------
 
-! Finds nev eigenvalues of the symmetric matrix mat with ARPACK
-! dsaupd and dseupd. All four Sym*EigenVal routines use it, so they
-! handle errors in the same way (easifem/base#996).
+! Finds nev eigenvalues, and optionally the eigenvectors, with ARPACK
+! dsaupd and dseupd. The problem is mat x = lambda x, or
+! mat x = lambda massMat x if massMat is present. All Sym*EigenVal and
+! Sym*Eigen routines use it, so they handle errors in the same way
+! (easifem/base#996).
 !
-! - isInvert = .FALSE.: mode 1, ARPACK works on mat (MatVec).
-! - isInvert = .TRUE.: mode 3 with sigma = 0, ARPACK works on inv(mat).
-!   The first LinSolve factors the current values of mat
-!   (easifem/base#703), the next ones reuse the factors.
+! - isInvert = .FALSE., no massMat: mode 1, ARPACK works on mat (MatVec).
+! - isInvert = .FALSE., massMat: mode 2, ARPACK works on
+!   inv(massMat) mat.
+! - isInvert = .TRUE.: mode 3, ARPACK works on inv(mat - sigma massMat),
+!   where massMat is the identity if it is absent.
+!
+! In modes 2 and 3 the first LinSolve factors the current values of the
+! matrix (easifem/base#703), the next ones reuse the factors.
 !
 ! Errors are reported with ErrorMsg on stderr; the routine never stops.
 ! info is 0 on success, > 0 the number of values that did not converge
@@ -165,7 +361,8 @@ END PROCEDURE SymSmallestEigenVal2
 ! dsaupd or dseupd.
 
 SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
-                             isInvert, routine, ans, info)
+                             isInvert, routine, ans, info, massMat, &
+                             eigenVec, sigma)
   TYPE(CSRMatrix_), INTENT(INOUT) :: mat
   !! real symmetric sparse matrix
   INTEGER(I4B), INTENT(IN) :: nev
@@ -179,28 +376,43 @@ SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
   REAL(DFP), INTENT(IN) :: tol
   !! relative accuracy, 0 means machine precision
   LOGICAL(LGT), INTENT(IN) :: isInvert
-  !! true for shift-invert mode with sigma = 0
+  !! true for shift-invert mode
   CHARACTER(*), INTENT(IN) :: routine
   !! name of the calling routine, for the messages
   REAL(DFP), INTENT(OUT) :: ans(nev)
   !! eigenvalues, 0 for values that did not converge
   INTEGER(I4B), INTENT(OUT) :: info
   !! status, see above
+  TYPE(CSRMatrix_), OPTIONAL, INTENT(INOUT) :: massMat
+  !! second matrix of the generalized problem
+  REAL(DFP), OPTIONAL, INTENT(INOUT) :: eigenVec(:, :)
+  !! eigenvectors, n by nev, 0 for values that did not converge
+  REAL(DFP), OPTIONAL, INTENT(IN) :: sigma
+  !! shift of mode 3, default 0
 
-  CHARACTER(1), PARAMETER :: bmat = "I"
-  INTEGER(I4B) :: ido, lworkl, ldv, iparam(11), ipntr(11), n, nconv
-  REAL(DFP) :: sigma, d(nev)
-  REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:)
+  CHARACTER(1) :: bmat
+  INTEGER(I4B) :: ido, lworkl, ldv, iparam(11), ipntr(11), n, nconv, &
+                  ix, iy, ibx
+  REAL(DFP) :: sigma0, d(nev)
+  REAL(DFP), ALLOCATABLE :: resid(:), v(:, :), workd(:), workl(:), &
+                            z(:, :), rhs(:)
   LOGICAL(LGT), ALLOCATABLE :: SELECT(:)
-  LOGICAL(LGT) :: isError, isFactored0
+  LOGICAL(LGT) :: isError, isFactored0, isMass, isVec, isShift
+  TYPE(CSRMatrix_) :: shiftMat
   TYPE(String) :: err_msg
 
   ans = 0.0_DFP
   n = SIZE(mat, 1)
+  isMass = PRESENT(massMat)
+  isVec = PRESENT(eigenVec)
+  IF (isVec) eigenVec = 0.0_DFP
+  sigma0 = INPUT(default=0.0_DFP, option=sigma)
+  isShift = isInvert .AND. ABS(sigma0) .GT. 0.0_DFP
 
-  ! without ARPACK (or SuperLU for isInvert) info is not 0 here, so
+  ! without ARPACK (or SuperLU for modes 2 and 3) info is not 0 here, so
   ! the ARPACK part below is never reached (easifem/base#997)
-  CALL CheckLibraries(isInvert=isInvert, routine=routine, ierr=info)
+  CALL CheckLibraries(isInvert=isInvert .OR. isMass, routine=routine, &
+                      ierr=info)
   IF (info .NE. 0) RETURN
 
   CALL CheckArpackSizes(n=n, nev=nev, ncv=ncv, routine=routine, ierr=info)
@@ -208,11 +420,15 @@ SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
 
 #ifdef USE_ARPACK
   lworkl = ncv * (ncv + 8)
-  ALLOCATE (resid(n), v(n, ncv), workd(3 * n), workl(lworkl), SELECT(ncv))
+  ALLOCATE (resid(n), v(n, ncv), workd(3 * n), workl(lworkl), &
+            SELECT(ncv), rhs(n))
   ldv = SIZE(v, 1)
   ido = 0
   info = 0
-  sigma = 0.0_DFP
+  bmat = "I"
+  IF (isMass) bmat = "G"
+  IF (isShift) CALL SetShiftMatrix(obj=shiftMat, mat=mat, sigma=sigma0, &
+                                   massMat=massMat)
   isError = .FALSE.
   isFactored0 = .FALSE.
 
@@ -222,6 +438,8 @@ SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
   iparam(4) = 1  !! nb
   IF (isInvert) THEN
     iparam(7) = 3  !! mode, shift-invert
+  ELSE IF (isMass) THEN
+    iparam(7) = 2  !! mode, generalized
   ELSE
     iparam(7) = 1  !! mode, regular
   END IF
@@ -251,34 +469,77 @@ SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
       EXIT saupdLoop
     END IF
 
-    IF (ido .NE. -1 .AND. ido .NE. 1) EXIT saupdLoop
+    ! ix, iy: first entries of x and y = OP(x) in workd
+    ix = ipntr(1)
+    iy = ipntr(2)
 
-    ! x => workd(ipntr(1):ipntr(1)+n-1)
-    ! y => workd(ipntr(2):ipntr(2)+n-1)
-    CALL ApplyOperator(mat=mat, isInvert=isInvert, &
-                       isFactored=isFactored0, &
-                       x=workd(ipntr(1):ipntr(1) + n - 1), &
-                       y=workd(ipntr(2):ipntr(2) + n - 1), &
-                       routine=routine, ierr=info)
+    SELECT CASE (ido)
+    CASE (-1, 1)
+      rhs = workd(ix:ix + n - 1)
+
+      IF (isMass .AND. isInvert) THEN
+        ! y = inv(mat - sigma massMat) massMat x; for ido = 1 ARPACK
+        ! already has massMat x, and ipntr(3) points to it
+        IF (ido .EQ. 1) THEN
+          ibx = ipntr(3)
+          rhs = workd(ibx:ibx + n - 1)
+        ELSE
+          CALL MatVec(obj=massMat, x=workd(ix:ix + n - 1), y=rhs)
+        END IF
+
+      ELSE IF (isMass) THEN
+        ! y = inv(massMat) mat x; dsaupd also wants mat x in place of x
+        CALL MatVec(obj=mat, x=workd(ix:ix + n - 1), y=rhs)
+        workd(ix:ix + n - 1) = rhs
+      END IF
+
+      IF (isShift) THEN
+        CALL ApplyOperator(mat=shiftMat, isInvert=.TRUE., &
+                           isFactored=isFactored0, x=rhs, &
+                           y=workd(iy:iy + n - 1), routine=routine, &
+                           ierr=info)
+      ELSE IF (isMass .AND. .NOT. isInvert) THEN
+        CALL ApplyOperator(mat=massMat, isInvert=.TRUE., &
+                           isFactored=isFactored0, x=rhs, &
+                           y=workd(iy:iy + n - 1), routine=routine, &
+                           ierr=info)
+      ELSE
+        CALL ApplyOperator(mat=mat, isInvert=isInvert, &
+                           isFactored=isFactored0, x=rhs, &
+                           y=workd(iy:iy + n - 1), routine=routine, &
+                           ierr=info)
+      END IF
+
+    CASE (2)
+      ! only for the generalized problem
+      CALL MatVec(obj=massMat, x=workd(ix:ix + n - 1), &
+                  y=workd(iy:iy + n - 1))
+
+    CASE DEFAULT
+      EXIT saupdLoop
+    END SELECT
+
     IF (info .NE. 0) THEN
       isError = .TRUE.
       EXIT saupdLoop
     END IF
   END DO saupdLoop
 
+  IF (isShift) CALL DEALLOCATE (shiftMat)
+
   ! dsaupd failed, its state is not valid for dseupd
   IF (isError) THEN
-    DEALLOCATE (resid, v, workd, workl, SELECT)
+    DEALLOCATE (resid, v, workd, workl, SELECT, rhs)
     RETURN
   END IF
 
   nconv = MIN(MAX(iparam(5), 0), nev)
 
-  ! we are not getting rvec, therefore ldz=1, otherwise ldz = n
   d = 0.0_DFP
+  ALLOCATE (z(n, nev))
   CALL F77_SEUPD( &
-    & rvec=.FALSE., howmny='All', SELECT=SELECT, &
-    & d=d, z=v, ldz=1, sigma=sigma, &
+    & rvec=isVec, howmny='All', SELECT=SELECT, &
+    & d=d, z=z, ldz=n, sigma=sigma0, &
     & bmat=bmat, n=n, which=which0, nev=nev, tol=tol, &
     & resid=resid, ncv=ncv, v=v, ldv=ldv, &
     & iparam=iparam, ipntr=ipntr, workd=workd, &
@@ -291,25 +552,58 @@ SUBROUTINE SymEigenValArpack(mat, nev, which0, ncv, maxIter, tol, &
                   routine=routine, line=__LINE__, unitno=stderr)
   ELSE
     ans(1:nconv) = d(1:nconv)
+    IF (isVec) eigenVec(1:n, 1:nconv) = z(1:n, 1:nconv)
     info = nev - nconv
   END IF
 
-  DEALLOCATE (resid, v, workd, workl, SELECT)
+  DEALLOCATE (resid, v, workd, workl, SELECT, rhs, z)
 #endif
 END SUBROUTINE SymEigenValArpack
+
+!----------------------------------------------------------------------------
+!                                                              SetShiftMatrix
+!----------------------------------------------------------------------------
+
+! Builds obj = mat - sigma * massMat. If massMat is absent, it is the
+! identity matrix. The two matrices can have different sparsity.
+
+SUBROUTINE SetShiftMatrix(obj, mat, sigma, massMat)
+  TYPE(CSRMatrix_), INTENT(INOUT) :: obj
+  !! the shifted matrix
+  TYPE(CSRMatrix_), INTENT(IN) :: mat
+  !! real symmetric sparse matrix
+  REAL(DFP), INTENT(IN) :: sigma
+  !! shift
+  TYPE(CSRMatrix_), OPTIONAL, INTENT(IN) :: massMat
+  !! second matrix of the generalized problem
+
+  TYPE(CSRMatrix_) :: identityMat
+  INTEGER(I4B) :: ii, n
+
+  IF (PRESENT(massMat)) THEN
+    CALL Initiate(obj=obj, obj1=mat, obj2=massMat, scale=-sigma)
+    RETURN
+  END IF
+
+  n = SIZE(mat, 1)
+  CALL Initiate(obj=identityMat, A=[(1.0_DFP, ii=1, n)], &
+                IA=[(ii, ii=1, n + 1)], JA=[(ii, ii=1, n)])
+  CALL Initiate(obj=obj, obj1=mat, obj2=identityMat, scale=-sigma)
+  CALL DEALLOCATE (identityMat)
+END SUBROUTINE SetShiftMatrix
 
 !----------------------------------------------------------------------------
 !                                                             CheckLibraries
 !----------------------------------------------------------------------------
 
 ! Checks that base is built with the libraries the eigensolver needs:
-! ARPACK always, SuperLU for the shift-invert mode (isInvert).
+! ARPACK always, SuperLU for the modes with a linear solve (isInvert).
 ! ierr is 0 if they are there, else ARPACK_NOT_LINKED or
 ! SUPERLU_NOT_LINKED. An error message goes to stderr.
 
 SUBROUTINE CheckLibraries(isInvert, routine, ierr)
   LOGICAL(LGT), INTENT(IN) :: isInvert
-  !! true for shift-invert mode, which needs SuperLU
+  !! true if the mode solves linear systems, which needs SuperLU
   CHARACTER(*), INTENT(IN) :: routine
   !! name of the calling routine, for the message
   INTEGER(I4B), INTENT(OUT) :: ierr
