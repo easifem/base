@@ -397,6 +397,18 @@ install(
   DESTINATION "./"
   COMPONENT "${PROJECT_NAME}")
 
+# The licenses must go with the binary library
+install(
+  FILES "${PROJECT_SOURCE_DIR}/LICENSE" "${PROJECT_SOURCE_DIR}/LICENSE.gpl3.md"
+  DESTINATION "share/licenses/${PROJECT_NAME}"
+  COMPONENT "${PROJECT_NAME}")
+
+install(
+  FILES "${PROJECT_SOURCE_DIR}/src/modules/Arnoldi/LICENSE"
+  DESTINATION "share/licenses/${PROJECT_NAME}"
+  RENAME "LICENSE.arpack"
+  COMPONENT "${PROJECT_NAME}")
+
 install(
   EXPORT ${TARGETS_EXPORT_NAME}
   FILE "${TARGETS_EXPORT_NAME}.cmake"

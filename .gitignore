@@ -35,3 +35,6 @@ claude-assets/
 
 # Batch work queue, results and logs (local only)
 plans/
+
+# Exact comparison of the Arnoldi solvers with ARPACK (local only)
+scripts/compare-exact.sh

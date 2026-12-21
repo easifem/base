@@ -9,6 +9,7 @@ src_dir: src/modules/Utility/src/
          src/modules/AppendUtility/src/
          src/modules/ApproxUtility/src/
          src/modules/ArangeUtility/src/
+         src/modules/Arnoldi/src/
          src/modules/AssertUtility/src/
          src/modules/BinomUtility/src/
          src/modules/ContractionUtility/src/

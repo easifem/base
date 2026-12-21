@@ -64,6 +64,7 @@ one consistent Fortran API to the rest of the platform.
 | **Element assembly**  | `MassMatrix`, `StiffnessMatrix`, `DiffusionMatrix`, `ForceVector` | Element matrices and vectors                      |
 | **Sparse algebra**    | `DOF_`, `CSRSparsity_`, `CSRMatrix_`                              | DOF maps, sparsity patterns and CSR matrices      |
 | **Dense LA and FFT**  | LAPACK95, ARPACK and FFTW interfaces                              | Dense solvers, eigensolvers and transforms        |
+| **Sparse eigensolvers** | `SymLanczos_`, `Arnoldi_`, `ComplexArnoldi_`                    | A modern port of [ARPACK](src/modules/Arnoldi/README.md) |
 | **Utilities**         | `Utility` umbrella, `Kdtree2`, `MultiIndices`, `MdEncode`         | Sorting, appending, k-d trees and Markdown output |
 | **Optional bindings** | `SuperLUInterface`, `MetisInterface`, `TriangleInterface`         | SuperLU, METIS, Triangle, LIS, Lua and Raylib     |
 
@@ -254,7 +255,8 @@ please base pull requests there.
 
 easifemBase is free software under the GNU General Public License,
 version 3 or later. See [LICENSE.gpl3.md](LICENSE.gpl3.md) and
-[LICENSE](LICENSE).
+[LICENSE](LICENSE). The eigenvalue solvers in `src/modules/Arnoldi` are
+derived from ARPACK, see their [license](src/modules/Arnoldi/LICENSE).
 
 ---
 
