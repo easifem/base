@@ -145,6 +145,21 @@ INTEGER(I4B) :: nrow, ncol0, nnz
 nrow = SIZE(IA) - 1
 ncol0 = Input(default=nrow, option=ncol)
 nnz = SIZE(JA)
+
+#ifdef DEBUG_VER
+IF (ANY(JA .LT. 1 .OR. JA .GT. ncol0)) THEN
+  CALL Errormsg( &
+    msg="JA has a column index outside of 1 to ncol = "// &
+    ToString(ncol0)//", smallest = "//ToString(MINVAL(JA))// &
+    ", largest = "//ToString(MAXVAL(JA))// &
+    ". Pass ncol if the matrix is not square.", &
+    file="CSRSparsity_Method@ConstructorMethods.F90", &
+    routine="obj_Initiate3()", &
+    line=__LINE__, unitno=stderr)
+  STOP
+END IF
+#endif
+
 CALL Initiate(obj=obj, nrow=nrow, ncol=ncol0, nnz=nnz)
 obj%IA = IA
 obj%JA = JA
