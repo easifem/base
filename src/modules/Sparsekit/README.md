@@ -946,8 +946,6 @@ Most of these changes fix errors of the original code.
   `plotsize` of `PlotPostScript` then changes.
 - Decide whether to keep the four private procedures that no routine calls:
   `InsertMaxHeap`, `RelabelComponent`, `AppendComponent` and `CutLevels`.
-- Remove the link to the old Sparsekit library from base. Base does not call it
-  any more, but `LinSolver_Class` in `easifemClasses` still uses its solvers.
 
 ## License
 
