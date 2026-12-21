@@ -199,11 +199,11 @@ DO row = 1, n
     j = ja(k)
     IF (values) rj = a(k)
     i = k - 1;
-    DO WHILE ((i .GE. ia(row)) .AND. (j .LT. ja(i)))
+    DO WHILE (i .GE. ia(row))
+      IF (j .GE. ja(i)) EXIT
       ja(i + 1) = ja(i)
       IF (values) a(i + 1) = a(i)
       i = i - 1
-      IF (i .EQ. 0) EXIT
     END DO
     ja(i + 1) = j
     IF (values) a(i + 1) = rj
@@ -949,7 +949,7 @@ INTEGER(I4B) :: n2
 
 n1 = nrow + 1
 n2 = n1 + 1
-CALL CSRPermute(nrow, a, ja, ja, ao(n2), jao(n2), jao, perm, perm, job)
+CALL CSRPermute(nrow, a, ja, ja, ao(n2:), jao(n2:), jao, perm, perm, job)
 jao(1) = n2
 DO j = 1, nrow
   ao(perm(j)) = a(j)

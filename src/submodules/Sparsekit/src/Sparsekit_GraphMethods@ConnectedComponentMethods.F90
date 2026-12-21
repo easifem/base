@@ -150,11 +150,12 @@ IF (nbloc .GT. nbloc0) THEN
   CALL CopyIntVector(ntb, ja, izs(ijat))
   ALLOCATE (matrix_work(ntb))
   IF (job .EQ. 1) CALL dcopy(ntb, amat, 1, matrix_work, 1)
-  CALL CSRPermute(n, matrix_work, izs(ijat), izs(iiat), amat, ja, ia, &
-    izs(ilpw), izs(ilpw), job)
+  CALL CSRPermute(n, matrix_work, izs(ijat:), izs(iiat), amat, ja, ia, &
+    izs(ilpw), izs(ilpw:), job)
   ipos = 1
   ! We sort columns inside JA.
-  CALL CSRToCSC(n, job, ipos, amat, ja, ia, matrix_work, izs(ijat), izs(iiat))
+  CALL CSRToCSC(n, job, ipos, amat, ja, ia, matrix_work, izs(ijat:), &
+                izs(iiat))
 END IF
 ! We modify the ordering of unknowns in LPW
 CALL ComposePermutation(n, lpw, izs(ilpw))

@@ -105,15 +105,16 @@ INTERFACE
     !! number of rows of `A`
     INTEGER(I4B), INTENT(IN) :: ncol
     !! number of columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
     INTEGER(I4B), INTENT(IN) :: ndns
-    !! first dimension of `dns`, at least `nrow`
-    REAL(DFP), INTENT(OUT) :: dns(ndns, *)
+    !! first dimension of `dns`, at least `nrow`.
+    !! Not used, because `dns` has assumed shape.
+    REAL(DFP), INTENT(OUT) :: dns(:, :)
     !! dense matrix `A`
     INTEGER(I4B), INTENT(OUT) :: ierr
     !! 0 on success.
@@ -154,14 +155,15 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: nzmax
     !! size of `a` and `ja`
     INTEGER(I4B), INTENT(IN) :: ndns
-    !! first dimension of `dns`, at least `nrow`
-    REAL(DFP), INTENT(IN) :: dns(ndns, *)
+    !! first dimension of `dns`, at least `nrow`.
+    !! Not used, because `dns` has assumed shape.
+    REAL(DFP), INTENT(IN) :: dns(:, :)
     !! dense matrix `A`
-    REAL(DFP), INTENT(INOUT) :: a(*)
+    REAL(DFP), INTENT(INOUT) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: ja(*)
+    INTEGER(I4B), INTENT(INOUT) :: ja(:)
     !! column index of each element in `a`
-    INTEGER(I4B), INTENT(INOUT) :: ia(*)
+    INTEGER(I4B), INTENT(INOUT) :: ia(:)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
     INTEGER(I4B), INTENT(OUT) :: ierr
     !! 0 on success.
@@ -200,17 +202,17 @@ INTERFACE
     !! number of rows of `A`
     INTEGER(I4B), INTENT(IN) :: nnz
     !! number of nonzero elements of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`
-    INTEGER(I4B), INTENT(IN) :: ir(*)
+    INTEGER(I4B), INTENT(IN) :: ir(:)
     !! row index of each element in `a`
-    INTEGER(I4B), INTENT(IN) :: jc(*)
+    INTEGER(I4B), INTENT(IN) :: jc(:)
     !! column index of each element in `a`
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: jao(*)
+    INTEGER(I4B), INTENT(INOUT) :: jao(:)
     !! column index of each element in `ao`
-    INTEGER(I4B), INTENT(INOUT) :: iao(*)
+    INTEGER(I4B), INTENT(INOUT) :: iao(:)
     !! start of each row in `ao` and `jao`, SIZE(iao) = nrow + 1
   END SUBROUTINE COOToCSR
 END INTERFACE
@@ -248,12 +250,12 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: job
     !! If `job` is 1, the routine also moves the values in `a`.
     !! Otherwise it does not use `a`.
-    REAL(DFP), INTENT(INOUT) :: a(*)
+    REAL(DFP), INTENT(INOUT) :: a(:)
     !! nonzero elements of `A`.
     !! On return they are stored by rows.
     INTEGER(I4B), INTENT(INOUT) :: ja(nnz)
     !! column index of each element in `a`
-    INTEGER(I4B), INTENT(INOUT) :: ia(*)
+    INTEGER(I4B), INTENT(INOUT) :: ia(:)
     !! On entry, it is the row index of each element in `a`.
     !! On return, it is the start of each row in `a` and `ja`.
     !! SIZE(ia) = MAX(nnz, n + 1)
@@ -302,19 +304,19 @@ INTERFACE
     !! 3 computes `ir`, `jc` and `ao`.
     INTEGER(I4B), INTENT(IN) :: nzmax
     !! size of `ao`, `ir` and `jc`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(nrow + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
     INTEGER(I4B), INTENT(INOUT) :: nnz
     !! number of nonzero elements of `A`
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! nonzero elements of `A`
-    INTEGER(I4B), INTENT(INOUT) :: ir(*)
+    INTEGER(I4B), INTENT(INOUT) :: ir(:)
     !! row index of each element in `ao`
-    INTEGER(I4B), INTENT(INOUT) :: jc(*)
+    INTEGER(I4B), INTENT(INOUT) :: jc(:)
     !! column index of each element in `ao`
     INTEGER(I4B), INTENT(OUT) :: ierr
     !! 0 on success, 1 if `nzmax` is less than `nnz`
@@ -350,19 +352,19 @@ INTERFACE
   MODULE SUBROUTINE CSRToSSR(nrow, a, ja, ia, nzmax, ao, jao, iao, ierr)
     INTEGER(I4B), INTENT(IN) :: nrow
     !! number of rows of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
     INTEGER(I4B), INTENT(IN) :: nzmax
     !! size of `ao` and `jao`
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! nonzero elements of the lower triangle, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: jao(*)
+    INTEGER(I4B), INTENT(INOUT) :: jao(:)
     !! column index of each element in `ao`
-    INTEGER(I4B), INTENT(INOUT) :: iao(*)
+    INTEGER(I4B), INTENT(INOUT) :: iao(:)
     !! start of each row in `ao` and `jao`, SIZE(iao) = nrow + 1
     INTEGER(I4B), INTENT(OUT) :: ierr
     !! 0 on success.
@@ -420,9 +422,9 @@ INTERFACE
     !! Otherwise it also computes the values in `ao`.
     INTEGER(I4B), INTENT(IN) :: nrow
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(nrow + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
@@ -486,9 +488,9 @@ INTERFACE
     indu, ierr)
     INTEGER(I4B), INTENT(IN) :: nrow
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(nrow + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
@@ -543,20 +545,21 @@ INTERFACE
     ndiag, ierr)
     INTEGER(I4B), INTENT(IN) :: nrow
     !! number of rows of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(nrow + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
     INTEGER(I4B), INTENT(IN) :: maxcol
     !! number of columns of `coef` and `jcoef`
     INTEGER(I4B), INTENT(IN) :: ncoef
-    !! first dimension of `coef` and `jcoef`, at least `nrow`
-    REAL(DFP), INTENT(INOUT) :: coef(ncoef, *)
+    !! first dimension of `coef` and `jcoef`, at least `nrow`.
+    !! Not used, because `coef` and `jcoef` have assumed shape.
+    REAL(DFP), INTENT(INOUT) :: coef(:, :)
     !! nonzero elements of `A`.
     !! Row `i` is stored in `coef(i, 1:ndiag)`.
-    INTEGER(I4B), INTENT(INOUT) :: jcoef(ncoef, *)
+    INTEGER(I4B), INTENT(INOUT) :: jcoef(:, :)
     !! column index of each element in `coef`
     INTEGER(I4B), INTENT(INOUT) :: ndiag
     !! number of elements in the longest row of `A`
@@ -593,17 +596,18 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: nrow
     !! number of rows of `A`
     INTEGER(I4B), INTENT(IN) :: ncoef
-    !! first dimension of `coef` and `jcoef`, at least `nrow`
-    REAL(DFP), INTENT(IN) :: coef(ncoef, *)
+    !! first dimension of `coef` and `jcoef`, at least `nrow`.
+    !! Not used, because `coef` and `jcoef` have assumed shape.
+    REAL(DFP), INTENT(IN) :: coef(:, :)
     !! nonzero elements of `A`.
     !! Row `i` is stored in `coef(i, 1:ndiag)`.
-    INTEGER(I4B), INTENT(IN) :: jcoef(ncoef, *)
+    INTEGER(I4B), INTENT(IN) :: jcoef(:, :)
     !! column index of each element in `coef`
     INTEGER(I4B), INTENT(IN) :: ndiag
     !! number of columns used in `coef` and `jcoef`
-    REAL(DFP), INTENT(INOUT) :: a(*)
+    REAL(DFP), INTENT(INOUT) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: ja(*)
+    INTEGER(I4B), INTENT(INOUT) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(INOUT) :: ia(nrow + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
@@ -650,17 +654,17 @@ INTERFACE
   MODULE SUBROUTINE CSRToMSR(n, a, ja, ia, ao, jao, wk, iwk)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! matrix in MSR format.
     !! Elements 1 to `n` are the diagonal.
     !! Elements from `n + 2` on are the other nonzeros, stored by rows.
-    INTEGER(I4B), INTENT(INOUT) :: jao(*)
+    INTEGER(I4B), INTENT(INOUT) :: jao(:)
     !! Elements 1 to `n + 1` are the start of each row in `ao` and `jao`.
     !! Elements from `n + 2` on are the column indices.
     REAL(DFP), INTENT(INOUT) :: wk(n)
@@ -701,16 +705,16 @@ INTERFACE
   MODULE SUBROUTINE MSRToCSR(n, a, ja, ao, jao, iao, wk, iwk)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! matrix in MSR format.
     !! Elements 1 to `n` are the diagonal.
     !! Elements from `n + 2` on are the other nonzeros, stored by rows.
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! Elements 1 to `n + 1` are the start of each row in `a` and `ja`.
     !! Elements from `n + 2` on are the column indices.
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: jao(*)
+    INTEGER(I4B), INTENT(INOUT) :: jao(:)
     !! column index of each element in `ao`
     INTEGER(I4B), INTENT(INOUT) :: iao(n + 1)
     !! start of each row in `ao` and `jao`, SIZE(iao) = n + 1
@@ -762,15 +766,15 @@ INTERFACE
     !! Otherwise it does not use `a` and `ao`.
     INTEGER(I4B), INTENT(IN) :: ipos
     !! position of the first element in `ao` and `jao`, usually 1
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! nonzero elements of the transpose, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: jao(*)
+    INTEGER(I4B), INTENT(INOUT) :: jao(:)
     !! column index of each element in `ao`
     INTEGER(I4B), INTENT(INOUT) :: iao(n + 1)
     !! start of each row in `ao` and `jao`, SIZE(iao) = n + 1
@@ -819,15 +823,15 @@ INTERFACE
     !! Otherwise it does not use `a` and `ao`.
     INTEGER(I4B), INTENT(IN) :: ipos
     !! position of the first element in `ao` and `jao`, usually 1
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! nonzero elements of the transpose, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: jao(*)
+    INTEGER(I4B), INTENT(INOUT) :: jao(:)
     !! column index of each element in `ao`
     INTEGER(I4B), INTENT(INOUT) :: iao(n2 + 1)
     !! start of each row in `ao` and `jao`, SIZE(iao) = n2 + 1
@@ -869,7 +873,7 @@ INTERFACE
     !! On return, it is the position of the first element of each row.
     !! It is 0 for an empty row.
     !! SIZE(ia) = n + 1
-    INTEGER(I4B), INTENT(INOUT) :: link(*)
+    INTEGER(I4B), INTENT(INOUT) :: link(:)
     !! position of the next element of the same row.
     !! It is 0 for the last element.
     !! SIZE(link) = number of nonzero elements of `A`
@@ -902,20 +906,20 @@ INTERFACE
   MODULE SUBROUTINE LNKToCSR(n, a, jcol, istart, link, ao, jao, iao)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`
-    INTEGER(I4B), INTENT(IN) :: jcol(*)
+    INTEGER(I4B), INTENT(IN) :: jcol(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: istart(n)
     !! position of the first element of each row, 0 for an empty row
-    INTEGER(I4B), INTENT(IN) :: link(*)
+    INTEGER(I4B), INTENT(IN) :: link(:)
     !! position of the next element of the same row.
     !! It is 0 for the last element.
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: jao(*)
+    INTEGER(I4B), INTENT(INOUT) :: jao(:)
     !! column index of each element in `ao`
-    INTEGER(I4B), INTENT(INOUT) :: iao(*)
+    INTEGER(I4B), INTENT(INOUT) :: iao(:)
     !! start of each row in `ao` and `jao`, SIZE(iao) = n + 1
   END SUBROUTINE LNKToCSR
 END INTERFACE
@@ -961,27 +965,27 @@ INTERFACE
     !! 0 and 1 extract the diagonals given in `ioff`.
     !! 10 and 11 select the diagonals with the most elements.
     !! 1 and 11 also store the other elements in `ao`, `jao` and `iao`.
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
     INTEGER(I4B), INTENT(IN) :: ndiag
     !! first dimension of `diag`, at least `n`
     REAL(DFP), INTENT(INOUT) :: diag(ndiag, idiag)
     !! Element `(i, i + ioff(j))` of `A` is stored in `diag(i, j)`.
     !! Missing elements are zero.
-    INTEGER(I4B), INTENT(INOUT) :: ioff(*)
+    INTEGER(I4B), INTENT(INOUT) :: ioff(:)
     !! offset of each diagonal.
     !! It is negative below the main diagonal.
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! elements not in `diag`, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: jao(*)
+    INTEGER(I4B), INTENT(INOUT) :: jao(:)
     !! column index of each element in `ao`
-    INTEGER(I4B), INTENT(INOUT) :: iao(*)
+    INTEGER(I4B), INTENT(INOUT) :: iao(:)
     !! start of each row in `ao` and `jao`, SIZE(iao) = n + 1
-    INTEGER(I4B), INTENT(INOUT) :: ind(*)
+    INTEGER(I4B), INTENT(INOUT) :: ind(:)
     !! work array.
     !! SIZE(ind) = MAX(2 * n - 1, n + 1)
   END SUBROUTINE CSRToDIA
@@ -1022,15 +1026,15 @@ INTERFACE
     !! first dimension of `diag`, at least `n`
     REAL(DFP), INTENT(IN) :: diag(ndiag, idiag)
     !! Element `(i, i + ioff(j))` of `A` is stored in `diag(i, j)`.
-    INTEGER(I4B), INTENT(IN) :: ioff(*)
+    INTEGER(I4B), INTENT(IN) :: ioff(:)
     !! offset of each diagonal.
     !! It is negative below the main diagonal.
-    REAL(DFP), INTENT(INOUT) :: a(*)
+    REAL(DFP), INTENT(INOUT) :: a(:)
     !! nonzero elements of `A`, stored by rows.
     !! SIZE(a) = n * idiag is always enough.
-    INTEGER(I4B), INTENT(INOUT) :: ja(*)
+    INTEGER(I4B), INTENT(INOUT) :: ja(:)
     !! column index of each element in `a`
-    INTEGER(I4B), INTENT(INOUT) :: ia(*)
+    INTEGER(I4B), INTENT(INOUT) :: ia(:)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
   END SUBROUTINE DIAToCSR
 END INTERFACE
@@ -1093,18 +1097,19 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: m
     !! number of rows and columns of each block
     INTEGER(I4B), INTENT(IN) :: na
-    !! first dimension of `a`, at least `m * m`
-    REAL(DFP), INTENT(IN) :: a(na, *)
+    !! first dimension of `a`, at least `m * m`.
+    !! Not used, because `a` has assumed shape.
+    REAL(DFP), INTENT(IN) :: a(:, :)
     !! blocks of `A`, one in each column
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! block column index of each block
-    INTEGER(I4B), INTENT(IN) :: ia(*)
+    INTEGER(I4B), INTENT(IN) :: ia(:)
     !! start of each block row in `a` and `ja`, SIZE(ia) = n + 1
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: jao(*)
+    INTEGER(I4B), INTENT(INOUT) :: jao(:)
     !! column index of each element in `ao`
-    INTEGER(I4B), INTENT(INOUT) :: iao(*)
+    INTEGER(I4B), INTENT(INOUT) :: iao(:)
     !! start of each row in `ao` and `jao`, SIZE(iao) = n * m + 1
   END SUBROUTINE BSRToCSR
 END INTERFACE
@@ -1155,21 +1160,21 @@ INTERFACE
     !! number of rows and columns of each block
     INTEGER(I4B), INTENT(IN) :: na
     !! first dimension of `ao`, at least `m * m`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(nrow + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
-    REAL(DFP), INTENT(INOUT) :: ao(na, *)
+    REAL(DFP), INTENT(INOUT) :: ao(:, :)
     !! blocks of `A`, one in each column
-    INTEGER(I4B), INTENT(INOUT) :: jao(*)
+    INTEGER(I4B), INTENT(INOUT) :: jao(:)
     !! block column index of each block.
     !! If `job` is -1, it is a work array of size `nr`.
-    INTEGER(I4B), INTENT(INOUT) :: iao(*)
+    INTEGER(I4B), INTENT(INOUT) :: iao(:)
     !! start of each block row in `ao` and `jao`, SIZE(iao) = nr + 1.
     !! If `job` is -1, `iao(1)` is the number of blocks.
-    INTEGER(I4B), INTENT(INOUT) :: iw(*)
+    INTEGER(I4B), INTENT(INOUT) :: iw(:)
     !! work array, SIZE(iw) = nr
     INTEGER(I4B), INTENT(OUT) :: ierr
     !! 0 on success, 1 if `m` is 0, 2 if `na` is too small
@@ -1238,9 +1243,9 @@ INTERFACE
   MODULE SUBROUTINE CSRToBND(n, a, ja, ia, job, abd, nabd, lowd, ml, mu, ierr)
     INTEGER(I4B), INTENT(IN) :: n
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
@@ -1299,7 +1304,7 @@ INTERFACE
     !! number of rows and columns of `A`
     INTEGER(I4B), INTENT(IN) :: nabd
     !! first dimension of `abd`, at least `lowd`
-    REAL(DFP), INTENT(IN) :: abd(nabd, *)
+    REAL(DFP), INTENT(IN) :: abd(:, :)
     !! matrix `A` in banded format
     INTEGER(I4B), INTENT(IN) :: lowd
     !! row of `abd` that holds the lowest diagonal
@@ -1307,9 +1312,9 @@ INTERFACE
     !! number of diagonals below the main diagonal
     INTEGER(I4B), INTENT(IN) :: mu
     !! number of diagonals above the main diagonal
-    REAL(DFP), INTENT(INOUT) :: a(*)
+    REAL(DFP), INTENT(INOUT) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: ja(*)
+    INTEGER(I4B), INTENT(INOUT) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(INOUT) :: ia(n + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
@@ -1357,9 +1362,9 @@ INTERFACE
     !! 0 if `isky(i)` is the position before the start of row `i`.
     !! 1 if `isky(i)` is the start of row `i`.
     !! 2 if `isky(i)` is the end of row `i`.
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
@@ -1415,7 +1420,7 @@ INTERFACE
     !! 0 if `isky(i)` is the position before the start of row `i`.
     !! 1 if `isky(i)` is the start of row `i`.
     !! 2 if `isky(i)` is the end of row `i`.
-    REAL(DFP), INTENT(IN) :: asky(*)
+    REAL(DFP), INTENT(IN) :: asky(:)
     !! rows of the lower triangle, one after the other.
     !! Each row starts at its first nonzero and ends at the diagonal.
     INTEGER(I4B), INTENT(IN) :: isky(n + 1)
@@ -1478,9 +1483,9 @@ INTERFACE
   MODULE SUBROUTINE CSRToJAD(nrow, a, ja, ia, idiag, iperm, ao, jao, iao)
     INTEGER(I4B), INTENT(IN) :: nrow
     !! number of rows of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(nrow + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
@@ -1488,12 +1493,12 @@ INTERFACE
     !! number of jagged diagonals
     INTEGER(I4B), INTENT(OUT) :: iperm(nrow)
     !! row of `A` that is stored as row `k` of the JAD matrix
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! nonzero elements of `A`, stored by jagged diagonals
-    INTEGER(I4B), INTENT(OUT) :: jao(*)
+    INTEGER(I4B), INTENT(OUT) :: jao(:)
     !! column index of each element in `ao`.
     !! SIZE(jao) must be at least `nrow`.
-    INTEGER(I4B), INTENT(INOUT) :: iao(*)
+    INTEGER(I4B), INTENT(INOUT) :: iao(:)
     !! start of each jagged diagonal in `ao` and `jao`.
     !! SIZE(iao) = MAX(nrow, idiag + 1)
   END SUBROUTINE CSRToJAD
@@ -1528,18 +1533,18 @@ INTERFACE
     !! number of rows of `A`
     INTEGER(I4B), INTENT(IN) :: idiag
     !! number of jagged diagonals
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by jagged diagonals
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(idiag + 1)
     !! start of each jagged diagonal in `a` and `ja`,
     !! SIZE(ia) = idiag + 1
     INTEGER(I4B), INTENT(IN) :: iperm(nrow)
     !! row of `A` that is stored as row `k` of the JAD matrix
-    REAL(DFP), INTENT(INOUT) :: ao(*)
+    REAL(DFP), INTENT(INOUT) :: ao(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(OUT) :: jao(*)
+    INTEGER(I4B), INTENT(OUT) :: jao(:)
     !! column index of each element in `ao`.
     !! SIZE(jao) must be at least `nrow`.
     INTEGER(I4B), INTENT(INOUT) :: iao(nrow + 1)
@@ -1761,23 +1766,23 @@ INTERFACE
     iau)
     INTEGER(I4B), INTENT(IN) :: nrow
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(nrow + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
-    REAL(DFP), INTENT(INOUT) :: diag(*)
+    REAL(DFP), INTENT(INOUT) :: diag(:)
     !! diagonal elements of `A`, SIZE(diag) = nrow
-    REAL(DFP), INTENT(INOUT) :: al(*)
+    REAL(DFP), INTENT(INOUT) :: al(:)
     !! nonzero elements of the strict lower triangle, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: jal(*)
+    INTEGER(I4B), INTENT(INOUT) :: jal(:)
     !! column index of each element in `al`
     INTEGER(I4B), INTENT(INOUT) :: ial(nrow + 1)
     !! start of each row in `al` and `jal`, SIZE(ial) = nrow + 1
-    REAL(DFP), INTENT(INOUT) :: au(*)
+    REAL(DFP), INTENT(INOUT) :: au(:)
     !! nonzero elements of the strict upper triangle, stored by columns
-    INTEGER(I4B), INTENT(INOUT) :: jau(*)
+    INTEGER(I4B), INTENT(INOUT) :: jau(:)
     !! row index of each element in `au`
     INTEGER(I4B), INTENT(OUT) :: iau(nrow + 1)
     !! start of each column in `au` and `jau`, SIZE(iau) = nrow + 1
@@ -1812,23 +1817,23 @@ INTERFACE
     iau)
     INTEGER(I4B), INTENT(IN) :: nrow
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(INOUT) :: a(*)
+    REAL(DFP), INTENT(INOUT) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: ja(*)
+    INTEGER(I4B), INTENT(INOUT) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(OUT) :: ia(nrow + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
-    REAL(DFP), INTENT(IN) :: diag(*)
+    REAL(DFP), INTENT(IN) :: diag(:)
     !! diagonal elements of `A`, SIZE(diag) = nrow
-    REAL(DFP), INTENT(IN) :: al(*)
+    REAL(DFP), INTENT(IN) :: al(:)
     !! nonzero elements of the strict lower triangle, stored by rows
-    INTEGER(I4B), INTENT(IN) :: jal(*)
+    INTEGER(I4B), INTENT(IN) :: jal(:)
     !! column index of each element in `al`
     INTEGER(I4B), INTENT(IN) :: ial(nrow + 1)
     !! start of each row in `al` and `jal`, SIZE(ial) = nrow + 1
-    REAL(DFP), INTENT(IN) :: au(*)
+    REAL(DFP), INTENT(IN) :: au(:)
     !! nonzero elements of the strict upper triangle, stored by columns
-    INTEGER(I4B), INTENT(IN) :: jau(*)
+    INTEGER(I4B), INTENT(IN) :: jau(:)
     !! row index of each element in `au`
     INTEGER(I4B), INTENT(IN) :: iau(nrow + 1)
     !! start of each column in `au` and `jau`, SIZE(iau) = nrow + 1
@@ -1869,23 +1874,23 @@ INTERFACE
   MODULE SUBROUTINE CSRToSSS(nrow, a, ja, ia, sorted, diag, al, jal, ial, au)
     INTEGER(I4B), INTENT(IN) :: nrow
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(IN) :: a(*)
+    REAL(DFP), INTENT(IN) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(IN) :: ia(nrow + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
     LOGICAL(LGT), INTENT(IN) :: sorted
     !! `.TRUE.` if the columns of `A` are in increasing order within each row
-    REAL(DFP), INTENT(INOUT) :: diag(*)
+    REAL(DFP), INTENT(INOUT) :: diag(:)
     !! diagonal elements of `A`, SIZE(diag) = nrow
-    REAL(DFP), INTENT(INOUT) :: al(*)
+    REAL(DFP), INTENT(INOUT) :: al(:)
     !! nonzero elements of the strict lower triangle, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: jal(*)
+    INTEGER(I4B), INTENT(INOUT) :: jal(:)
     !! column index of each element in `al`
     INTEGER(I4B), INTENT(INOUT) :: ial(nrow + 1)
     !! start of each row in `al` and `jal`, SIZE(ial) = nrow + 1
-    REAL(DFP), INTENT(INOUT) :: au(*)
+    REAL(DFP), INTENT(INOUT) :: au(:)
     !! values of the strict upper triangle, stored by columns.
     !! Element `au(k)` is the mirror of element `al(k)`.
   END SUBROUTINE CSRToSSS
@@ -1918,21 +1923,21 @@ INTERFACE
   MODULE SUBROUTINE SSSToCSR(nrow, a, ja, ia, diag, al, jal, ial, au)
     INTEGER(I4B), INTENT(IN) :: nrow
     !! number of rows and columns of `A`
-    REAL(DFP), INTENT(INOUT) :: a(*)
+    REAL(DFP), INTENT(INOUT) :: a(:)
     !! nonzero elements of `A`, stored by rows
-    INTEGER(I4B), INTENT(INOUT) :: ja(*)
+    INTEGER(I4B), INTENT(INOUT) :: ja(:)
     !! column index of each element in `a`
     INTEGER(I4B), INTENT(OUT) :: ia(nrow + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = nrow + 1
-    REAL(DFP), INTENT(IN) :: diag(*)
+    REAL(DFP), INTENT(IN) :: diag(:)
     !! diagonal elements of `A`, SIZE(diag) = nrow
-    REAL(DFP), INTENT(IN) :: al(*)
+    REAL(DFP), INTENT(IN) :: al(:)
     !! nonzero elements of the strict lower triangle, stored by rows
-    INTEGER(I4B), INTENT(IN) :: jal(*)
+    INTEGER(I4B), INTENT(IN) :: jal(:)
     !! column index of each element in `al`
     INTEGER(I4B), INTENT(IN) :: ial(nrow + 1)
     !! start of each row in `al` and `jal`, SIZE(ial) = nrow + 1
-    REAL(DFP), INTENT(IN) :: au(*)
+    REAL(DFP), INTENT(IN) :: au(:)
     !! values of the strict upper triangle, stored by columns.
     !! Element `au(k)` is the mirror of element `al(k)`.
   END SUBROUTINE SSSToCSR
@@ -1981,9 +1986,9 @@ INTERFACE
     !! number of rows of `A`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! start of each row in `a` and `ja`, SIZE(ia) = n + 1
-    INTEGER(I4B), INTENT(INOUT) :: ja(*)
+    INTEGER(I4B), INTENT(INOUT) :: ja(:)
     !! column index of each element in `a`
-    REAL(DFP), INTENT(INOUT) :: a(*)
+    REAL(DFP), INTENT(INOUT) :: a(:)
     !! nonzero elements of `A`, stored by rows
     INTEGER(I4B), INTENT(INOUT) :: nr
     !! number of block rows.
@@ -1991,14 +1996,14 @@ INTERFACE
     INTEGER(I4B), INTENT(INOUT) :: nc
     !! number of block columns.
     !! It is an input if `job` is 0.
-    INTEGER(I4B), INTENT(INOUT) :: kvstr(*)
+    INTEGER(I4B), INTENT(INOUT) :: kvstr(:)
     !! first row of each block row, SIZE(kvstr) = nr + 1.
     !! It is an input if `job` is 0.
-    INTEGER(I4B), INTENT(INOUT) :: kvstc(*)
+    INTEGER(I4B), INTENT(INOUT) :: kvstc(:)
     !! first column of each block column, SIZE(kvstc) = nc + 1.
     !! It is an input if `job` is 0, and can then be the same array as
     !! `kvstr`.
-    INTEGER(I4B), INTENT(INOUT) :: ib(*)
+    INTEGER(I4B), INTENT(INOUT) :: ib(:)
     !! start of each block row in `jb` and `kb`, SIZE(ib) = nr + 1
     INTEGER(I4B), INTENT(IN) :: nkmax
     !! size of `kb`.
@@ -2015,7 +2020,7 @@ INTERFACE
     !! 0 uses the blocks given in `kvstr` and `kvstc`.
     !! 1 finds the blocks.
     !! 2 finds blocks with the same partition for rows and columns.
-    INTEGER(I4B), INTENT(INOUT) :: iwk(*)
+    INTEGER(I4B), INTENT(INOUT) :: iwk(:)
     !! work array.
     !! SIZE(iwk) = number of columns of `A` + MAX(nc, 1)
     INTEGER(I4B), INTENT(OUT) :: ierr
@@ -2057,23 +2062,23 @@ END INTERFACE
 INTERFACE
   MODULE SUBROUTINE VBRToCSR(ia, ja, a, nr, kvstr, kvstc, ib, jb, kb, b, &
     nzmax, ierr)
-    INTEGER(I4B), INTENT(INOUT) :: ia(*)
+    INTEGER(I4B), INTENT(INOUT) :: ia(:)
     !! start of each row in `a` and `ja`
-    INTEGER(I4B), INTENT(INOUT) :: ja(*)
+    INTEGER(I4B), INTENT(INOUT) :: ja(:)
     !! column index of each element in `a`
-    REAL(DFP), INTENT(INOUT) :: a(*)
+    REAL(DFP), INTENT(INOUT) :: a(:)
     !! nonzero elements of `A`, stored by rows
     INTEGER(I4B), INTENT(IN) :: nr
     !! number of block rows
     INTEGER(I4B), INTENT(IN) :: kvstr(nr + 1)
     !! first row of each block row, SIZE(kvstr) = nr + 1
-    INTEGER(I4B), INTENT(IN) :: kvstc(*)
+    INTEGER(I4B), INTENT(IN) :: kvstc(:)
     !! first column of each block column, SIZE(kvstc) = nc + 1
     INTEGER(I4B), INTENT(IN) :: ib(nr + 1)
     !! start of each block row in `jb` and `kb`, SIZE(ib) = nr + 1
-    INTEGER(I4B), INTENT(IN) :: jb(*)
+    INTEGER(I4B), INTENT(IN) :: jb(:)
     !! block column index of each block
-    INTEGER(I4B), INTENT(IN) :: kb(*)
+    INTEGER(I4B), INTENT(IN) :: kb(:)
     !! start of each block in `b`
     INTEGER(I4B), INTENT(IN) :: nzmax
     !! size of `a`, `ja` and `b`
@@ -2113,7 +2118,7 @@ INTERFACE
     !! number of rows of `A`
     INTEGER(I4B), INTENT(IN) :: ia(n + 1)
     !! start of each row in `ja`, SIZE(ia) = n + 1
-    INTEGER(I4B), INTENT(IN) :: ja(*)
+    INTEGER(I4B), INTENT(IN) :: ja(:)
     !! column index of each element
     LOGICAL(LGT), INTENT(INOUT) :: sorted
     !! `.TRUE.` if each row is sorted
