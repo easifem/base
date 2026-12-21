@@ -202,7 +202,7 @@ END PROCEDURE GetTotalDOF_Tetrahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetTotalInDOF_Tetrahedron
-ans = (order - 1) * (order - 2) * (order - 3) / 6_I4B
+ans = LagrangeInDOF_Tetrahedron(order=order)
 END PROCEDURE GetTotalInDOF_Tetrahedron
 
 !----------------------------------------------------------------------------
