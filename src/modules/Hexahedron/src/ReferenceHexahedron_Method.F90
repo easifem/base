@@ -484,33 +484,79 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                        Hexahedron_quality
+!                                                        Hexahedron_Quality
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-09-27
 ! summary: Returns a quality measure of a hexahedron
 !
-! This routine is a placeholder and always returns 0.
-! In a Debug build, it also prints an error message.
+! Returns the quality measure of a hexahedron that `measure` selects.
+! Use a member of `QualityMeasure` for `measure`.
+! Only the first eight columns of `xij` are used.
+! The supported measures are:
+!
+! 1. `QualityMeasure%area`: the volume, as [[Measure_Simplex_Hexahedron]]
+!    gives it. It is negative for an inverted hexahedron.
+! 2. `QualityMeasure%maxAngle`: the largest dihedral angle.
+! 3. `QualityMeasure%minAngle`: the smallest dihedral angle.
+! 4. `QualityMeasure%AngleRatio`: the smallest dihedral angle, divided by
+!    $\pi/2$.
+! 5. `QualityMeasure%EdgeRatio`: the shortest edge, divided by the longest
+!    edge.
+! 6. `QualityMeasure%AspectRatio` (also `Default`): the longest edge times
+!    the surface area, divided by 6 times the volume. It is `HUGE` for a
+!    hexahedron of zero volume.
+! 7. `QualityMeasure%ScaledJacobian`: the smallest scaled Jacobian of the
+!    eight vertices. It is negative if the hexahedron is inverted at a
+!    vertex.
+!
+! For a cube, the ratios and the scaled Jacobian are 1.
+!
+! A dihedral angle is the angle between two faces at their common edge.
+! The faces can be warped. So the function computes the angles at each
+! vertex, from the three edges that meet there.
+! Angles are in radians.
 !
 ! @note
-! The arguments `refelem`, `xij` and `measure` have no effect.
+! The angles and the ratios do not detect an inverted hexahedron.
 ! @endnote
 !
+! @note
+! `QualityMeasure%RadiusRatio` gives 0, because most
+! hexahedra have no sphere through all vertices.
+! Any other value of `measure` also gives 0.
+! @endnote
+!
+! Changes:
+!   - 2026-12-21: Implemented. It returned 0 before.
+!
 ! Returns:
-!   Ans : REAL(DFP) - always 0
+!   ans : REAL(DFP) - the selected quality measure
+!
+! Formula:
+!   $$ \text{AspectRatio} = \frac{h_{\max} S}{6 |V|} $$
+!   $$ \text{ScaledJacobian} = \min_k
+!      \frac{(a_k \times b_k) \cdot c_k}{|a_k| |b_k| |c_k|} $$
+!
+! Here $a_k$, $b_k$ and $c_k$ are the three edges at vertex $k$.
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/Quality_Hexahedron_test_1.F90)
+!
+! See also: [[Measure_Simplex_Hexahedron]], [[Prism_Quality]]
 
 INTERFACE Quality_Hexahedron
   MODULE FUNCTION Hexahedron_Quality(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference hexahedron
+    !! reference hexahedron; the routine does not use it
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! vertex coordinates
+    !! node coordinates, one node per column, at least 3 by 8
     INTEGER(I4B), INTENT(IN) :: measure
-    !! quality measure to compute
+    !! quality measure, a member of `QualityMeasure`
     REAL(DFP) :: Ans
-    !! quality value, always 0
+    !! quality of the hexahedron
   END FUNCTION Hexahedron_Quality
 END INTERFACE Quality_Hexahedron
 

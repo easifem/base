@@ -478,29 +478,80 @@ END INTERFACE
 ! date: 2021-03-01
 ! summary: Returns a quality measure of a pyramid
 !
-! This function should return the quality of the pyramid with the node
-! coordinates `xij`, using the quality measure `measure`.
+! Returns the quality measure of a pyramid that `measure` selects.
+! Use a member of `QualityMeasure` for `measure`.
+! Only the first five columns of `xij` are used.
+! The supported measures are:
 !
-! @warning
-! This function is not implemented yet.
-! It prints an error to `stderr` and returns 0.
-! @endwarning
+! 1. `QualityMeasure%area`: the volume, as [[Measure_Simplex_Pyramid]]
+!    gives it. It is negative for an inverted pyramid.
+! 2. `QualityMeasure%maxAngle`: the largest dihedral angle.
+! 3. `QualityMeasure%minAngle`: the smallest dihedral angle.
+! 4. `QualityMeasure%AngleRatio`: the smallest ratio of a dihedral angle to
+!    the same angle of a regular pyramid. This angle is
+!    $\arccos(1/\sqrt{3})$ between the base and a triangle, and
+!    $\arccos(-1/3)$ between two triangles.
+! 5. `QualityMeasure%EdgeRatio`: the shortest edge, divided by the longest
+!    edge.
+! 6. `QualityMeasure%AspectRatio` (also `Default`): the longest edge times
+!    the surface area, divided by $3\sqrt{2}(1 + \sqrt{3})$ times the
+!    volume. It is `HUGE` for a pyramid of zero volume.
+! 7. `QualityMeasure%ScaledJacobian`: the smallest scaled Jacobian of the
+!    four base vertices, at most 1. It is negative if the pyramid is
+!    inverted at a base vertex.
+!
+! A regular pyramid has a square base and eight equal edges. Its ratios
+! and its scaled Jacobian are 1.
+!
+! A dihedral angle is the angle between two faces at their common edge.
+! The base can be warped. So the function computes the angles at each base
+! vertex, from the three edges that meet there.
+! Angles are in radians.
+!
+! @note
+! The angles and the ratios do not detect an inverted pyramid.
+! @endnote
+!
+! @note
+! The aspect ratio of a pyramid that is slightly taller than a regular one
+! can be a little less than 1.
+! @endnote
+!
+! @note
+! `QualityMeasure%RadiusRatio` gives 0, because most
+! pyramids have no sphere through all vertices.
+! Any other value of `measure` also gives 0.
+! @endnote
 !
 ! Changes:
-!   - 2026-12-10: Prints an error instead of only returning 0
+!   - 2026-12-21: Implemented. It returned 0 before.
+!
+! Returns:
+!   ans : REAL(DFP) - the selected quality measure
+!
+! Formula:
+!   $$ \text{AspectRatio} =
+!      \frac{h_{\max} S}{3 \sqrt{2} (1 + \sqrt{3}) |V|} $$
+!   $$ \text{ScaledJacobian} = \min \left( 1, \sqrt{2} \min_k
+!      \frac{(a_k \times b_k) \cdot c_k}{|a_k| |b_k| |c_k|} \right) $$
+!
+! Here $a_k$, $b_k$ and $c_k$ are the three edges at base vertex $k$.
 !
 ! Examples
 !
-! - [test 1](|base|Pyramid/examples/HighOrderElement_Pyramid_test_1.F90)
+! - [test 1](|base|Pyramid/examples/Quality_Pyramid_test_1.F90)
+!
+! See also: [[Measure_Simplex_Pyramid]], [[Prism_Quality]]
 
 INTERFACE Quality_Pyramid
   MODULE FUNCTION Pyramid_Quality(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference pyramid
+    !! reference element of the pyramid; the volume and the aspect ratio
+    !! use its faces
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! node coordinates, one node per column
+    !! node coordinates, one node per column, at least 3 by 5
     INTEGER(I4B), INTENT(IN) :: measure
-    !! quality measure
+    !! quality measure, a member of `QualityMeasure`
     REAL(DFP) :: Ans
     !! quality of the pyramid
   END FUNCTION Pyramid_Quality

@@ -8,7 +8,6 @@
 PROGRAM main
 USE BaseType, ONLY: ReferenceElement_
 USE BaseType, ONLY: ReferencePyramid_
-USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: Equidistance
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Pyramid5
@@ -16,8 +15,6 @@ USE GlobalData, ONLY: stderr
 USE ReferenceElement_Method, ONLY: GetFacetElements
 USE ReferencePyramid_Method, ONLY: FacetElements_Pyramid
 USE ReferencePyramid_Method, ONLY: HighOrderElement_Pyramid
-USE ReferencePyramid_Method, ONLY: Pyramid_Quality
-USE ReferencePyramid_Method, ONLY: RefCoord_Pyramid
 USE ReferencePyramid_Method, ONLY: ReferencePyramid
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
@@ -58,16 +55,6 @@ CALL CheckError("FacetElements_Pyramid2")
 CALL StartCapture()
 CALL GetFacetElements(refelem=refelem, ans=ans)
 CALL CheckError("FacetElements_Pyramid1")
-
-! Test 6: the quality prints an error and is 0
-BLOCK
-  REAL(DFP) :: quality
-  CALL StartCapture()
-  quality = Pyramid_Quality(refelem=refelem, &
-                            xij=RefCoord_Pyramid("BIUNIT"), measure=1_I4B)
-  CALL CheckError("Pyramid_Quality")
-  CALL OK(ABS(quality) .LE. 0.0_DFP, "Pyramid_Quality: returns 0")
-END BLOCK
 
 CONTAINS
 

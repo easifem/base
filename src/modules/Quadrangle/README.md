@@ -38,8 +38,8 @@ four boundary edge signs.
 `QuadArea2D` and `QuadrangleArea2D` are aliases and return signed area.
 `QuadArea3D` and `QuadrangleArea3D` use the midpoint parallelogram construction.
 The spatial example is planar and convex; it does not validate arbitrary warped
-or self-intersecting quadrilaterals. Quality routines are placeholders returning
-zero for every measure.
+or self-intersecting quadrilaterals. `Quadrangle_Quality` returns the measure
+that a member of `QualityMeasure` selects.
 
 ## Polynomial spaces and layouts
 

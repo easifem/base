@@ -22,6 +22,7 @@
 SUBMODULE(ReferencePyramid_Method) Methods
 USE ArangeUtility
 USE ApproxUtility
+USE BaseType, ONLY: QualityMeasure
 USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: Line2
 USE GlobalData, ONLY: Point
@@ -35,6 +36,7 @@ USE GlobalData, ONLY: Quadrangle9
 USE GlobalData, ONLY: stderr
 USE GlobalData, ONLY: Triangle3
 USE GlobalData, ONLY: Triangle6
+USE ProductUtility, ONLY: VectorProduct
 USE PyramidInterpolationUtility, ONLY: FacetConnectivity_Pyramid
 USE StringUtility
 USE ReferenceElement_Method
@@ -302,13 +304,116 @@ CALL PolyhedronVolume3D(coord=XiJ(1:3, 1:5), &
 END PROCEDURE Measure_Simplex_Pyramid
 
 !----------------------------------------------------------------------------
-!
+!                                                             Pyramid_Quality
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Pyramid_Quality
-! TODO: Implement Pyramid_Quality
-CALL NotImplementedMsg(routine="Pyramid_Quality()")
+INTEGER(I4B), PARAMETER :: corners(3, 4) = RESHAPE( &
+                           [2, 4, 5, 3, 1, 5, 4, 2, 5, 1, 3, 5], [3, 4])
+!! vertices next to each base vertex: two on the base, then the apex; the
+!! order gives a positive Jacobian
+INTEGER(I4B), PARAMETER :: edges(2, 8) = RESHAPE( &
+                           [1, 2, 2, 3, 3, 4, 4, 1, &
+                            1, 5, 2, 5, 3, 5, 4, 5], [2, 8])
+!! vertices of each edge, the first four are on the base
+REAL(DFP), PARAMETER :: baseAngle = ACOS(1.0_DFP / SQRT(3.0_DFP))
+!! angle between the base and a triangle of a regular pyramid
+REAL(DFP), PARAMETER :: sideAngle = ACOS(-1.0_DFP / 3.0_DFP)
+!! angle between two triangles of a regular pyramid
+
+INTEGER(I4B) :: ii
+REAL(DFP) :: x(3, 5), a(3), b(3), c(3), ab(3), bc(3), ca(3)
+REAL(DFP) :: elen(8), ang(3, 4), sj(4), vol, surf, denom
+
 ans = 0.0_DFP
+x = xij(1:3, 1:5)
+
+DO ii = 1, 8
+  elen(ii) = NORM2(x(:, edges(2, ii)) - x(:, edges(1, ii)))
+END DO
+
+! The three edges at a base vertex span three planes. The base can be
+! warped, so each vertex has its own angles with the base. The apex adds
+! no new angles, because the triangles are flat.
+DO ii = 1, 4
+  a = x(:, corners(1, ii)) - x(:, ii)
+  b = x(:, corners(2, ii)) - x(:, ii)
+  c = x(:, corners(3, ii)) - x(:, ii)
+  ab = VectorProduct(a, b)
+  bc = VectorProduct(b, c)
+  ca = VectorProduct(c, a)
+
+  ang(1, ii) = Dihedral(ab, -ca)
+  ang(2, ii) = Dihedral(-ab, bc)
+  ang(3, ii) = Dihedral(ca, -bc)
+
+  denom = NORM2(a) * NORM2(b) * NORM2(c)
+  sj(ii) = 0.0_DFP
+  IF (denom .GT. 0.0_DFP) sj(ii) = DOT_PRODUCT(ab, c) / denom
+END DO
+
+SELECT CASE (measure)
+CASE (QualityMeasure%area)
+  ans = Measure_Simplex_Pyramid(refelem, xij)
+
+CASE (QualityMeasure%maxAngle)
+  ans = MAXVAL(ang)
+
+CASE (QualityMeasure%minAngle)
+  ans = MINVAL(ang)
+
+CASE (QualityMeasure%AngleRatio)
+  ans = MIN(MINVAL(ang(1:2, :)) / baseAngle, MINVAL(ang(3, :)) / sideAngle)
+
+CASE (QualityMeasure%EdgeRatio)
+  IF (MAXVAL(elen) .GT. 0.0_DFP) ans = MINVAL(elen) / MAXVAL(elen)
+
+CASE (QualityMeasure%AspectRatio)
+  vol = ABS(Measure_Simplex_Pyramid(refelem, xij))
+  ! half the cross product of the two diagonals, or of two edges
+  surf = 0.5_DFP * NORM2(VectorProduct(x(:, 3) - x(:, 1), &
+                                       x(:, 4) - x(:, 2)))
+  DO ii = 1, 4
+    a = x(:, edges(1, ii)) - x(:, 5)
+    b = x(:, edges(2, ii)) - x(:, 5)
+    surf = surf + 0.5_DFP * NORM2(VectorProduct(a, b))
+  END DO
+
+  IF (vol .GT. 0.0_DFP) THEN
+    ans = MAXVAL(elen) * surf &
+          / ((3.0_DFP * SQRT(2.0_DFP) * (1.0_DFP + SQRT(3.0_DFP))) * vol)
+  ELSE
+    ans = HUGE(ans)
+  END IF
+
+CASE (QualityMeasure%ScaledJacobian)
+  ! a tall pyramid would give more than 1
+  ans = MIN(SQRT(2.0_DFP) * MINVAL(sj), 1.0_DFP)
+
+CASE DEFAULT
+  ! RadiusRatio and unknown measures are not defined for a pyramid
+  ans = 0.0_DFP
+
+END SELECT
+
+CONTAINS
+
+! Angle between two planes from their normals. ATAN2 stays accurate for
+! angles close to 0 and pi.
+PURE FUNCTION Dihedral(n1, n2) RESULT(angle)
+  REAL(DFP), INTENT(IN) :: n1(3)
+  !! normal of the first plane
+  REAL(DFP), INTENT(IN) :: n2(3)
+  !! normal of the second plane
+  REAL(DFP) :: angle
+  !! angle in radians, 0 if a normal is zero
+
+  angle = 0.0_DFP
+  IF (NORM2(n1) .GT. 0.0_DFP .AND. NORM2(n2) .GT. 0.0_DFP) THEN
+    angle = ATAN2(NORM2(VectorProduct(n1, n2)), DOT_PRODUCT(n1, n2))
+  END IF
+END FUNCTION Dihedral
+
 END PROCEDURE Pyramid_Quality
 
 !----------------------------------------------------------------------------

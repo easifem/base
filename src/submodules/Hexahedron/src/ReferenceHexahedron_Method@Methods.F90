@@ -23,10 +23,11 @@ SUBMODULE(ReferenceHexahedron_Method) Methods
 USE ReferenceElement_Method
 USE ApproxUtility
 USE InvUtility
+USE BaseType, ONLY: QualityMeasure
 USE InputUtility
+USE ProductUtility, ONLY: VectorProduct
 USE StringUtility
 USE ArangeUtility
-USE ErrorHandling, ONLY: ErrorMsg
 USE MiscUtility, ONLY: Int2STR
 
 USE ReferenceLine_Method, ONLY: ElementType_Line
@@ -483,19 +484,115 @@ CALL HexahedronVolume3D(xij=xij, ans=ans)
 END PROCEDURE Measure_Simplex_Hexahedron
 
 !----------------------------------------------------------------------------
-!
+!                                                          Hexahedron_Quality
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Hexahedron_Quality
-ans = 0.0_DFP
-! TODO Implement Hexahedron_quality
+INTEGER(I4B), PARAMETER :: corners(3, 8) = RESHAPE( &
+                           [2, 4, 5, 3, 1, 6, 4, 2, 7, 1, 3, 8, &
+                            8, 6, 1, 5, 7, 2, 6, 8, 3, 7, 5, 4], [3, 8])
+!! vertices next to each vertex; the order gives a positive Jacobian
+INTEGER(I4B), PARAMETER :: edges(2, 12) = RESHAPE( &
+                           [1, 2, 2, 3, 3, 4, 4, 1, 5, 6, 6, 7, &
+                            7, 8, 8, 5, 1, 5, 2, 6, 3, 7, 4, 8], [2, 12])
+!! vertices of each edge
+INTEGER(I4B), PARAMETER :: diagonals(4, 6) = RESHAPE( &
+                           [1, 3, 2, 4, 5, 7, 6, 8, 1, 6, 2, 5, &
+                            2, 7, 3, 6, 3, 8, 4, 7, 4, 5, 1, 8], [4, 6])
+!! vertices of the two diagonals of each face
+REAL(DFP), PARAMETER :: rightAngle = ACOS(0.0_DFP)
+!! dihedral angle of a cube
 
-#ifdef DEBUG_VER
-CALL ErrorMsg(msg="Hexahedron_Quality is not implemented, it returns 0", &
-              routine="Hexahedron_Quality", file=__FILE__, &
-              line=__LINE__, unitno=stderr)
-#endif
-END PROCEDURE Hexahedron_quality
+INTEGER(I4B) :: ii
+REAL(DFP) :: x(3, 8), a(3), b(3), c(3), ab(3), bc(3), ca(3)
+REAL(DFP) :: elen(12), ang(3, 8), sj(8), vol, surf, denom
+
+ans = 0.0_DFP
+x = xij(1:3, 1:8)
+
+DO ii = 1, 12
+  elen(ii) = NORM2(x(:, edges(2, ii)) - x(:, edges(1, ii)))
+END DO
+
+! The three edges at a vertex span three planes. A face can be warped, so
+! each vertex has its own dihedral angles.
+DO ii = 1, 8
+  a = x(:, corners(1, ii)) - x(:, ii)
+  b = x(:, corners(2, ii)) - x(:, ii)
+  c = x(:, corners(3, ii)) - x(:, ii)
+  ab = VectorProduct(a, b)
+  bc = VectorProduct(b, c)
+  ca = VectorProduct(c, a)
+
+  ang(1, ii) = Dihedral(ab, -ca)
+  ang(2, ii) = Dihedral(-ab, bc)
+  ang(3, ii) = Dihedral(ca, -bc)
+
+  denom = NORM2(a) * NORM2(b) * NORM2(c)
+  sj(ii) = 0.0_DFP
+  IF (denom .GT. 0.0_DFP) sj(ii) = DOT_PRODUCT(ab, c) / denom
+END DO
+
+SELECT CASE (measure)
+CASE (QualityMeasure%area)
+  ans = Measure_Simplex_Hexahedron(refelem, xij)
+
+CASE (QualityMeasure%maxAngle)
+  ans = MAXVAL(ang)
+
+CASE (QualityMeasure%minAngle)
+  ans = MINVAL(ang)
+
+CASE (QualityMeasure%AngleRatio)
+  ans = MINVAL(ang) / rightAngle
+
+CASE (QualityMeasure%EdgeRatio)
+  IF (MAXVAL(elen) .GT. 0.0_DFP) ans = MINVAL(elen) / MAXVAL(elen)
+
+CASE (QualityMeasure%AspectRatio)
+  vol = ABS(Measure_Simplex_Hexahedron(refelem, xij))
+  surf = 0.0_DFP
+  DO ii = 1, 6
+    ! area of a face: half the cross product of its diagonals
+    a = x(:, diagonals(2, ii)) - x(:, diagonals(1, ii))
+    b = x(:, diagonals(4, ii)) - x(:, diagonals(3, ii))
+    surf = surf + 0.5_DFP * NORM2(VectorProduct(a, b))
+  END DO
+
+  IF (vol .GT. 0.0_DFP) THEN
+    ans = MAXVAL(elen) * surf / (6.0_DFP * vol)
+  ELSE
+    ans = HUGE(ans)
+  END IF
+
+CASE (QualityMeasure%ScaledJacobian)
+  ans = MINVAL(sj)
+
+CASE DEFAULT
+  ! RadiusRatio and unknown measures are not defined for a hexahedron
+  ans = 0.0_DFP
+
+END SELECT
+
+CONTAINS
+
+! Angle between two planes from their normals. ATAN2 stays accurate for
+! angles close to 0 and pi.
+PURE FUNCTION Dihedral(n1, n2) RESULT(angle)
+  REAL(DFP), INTENT(IN) :: n1(3)
+  !! normal of the first plane
+  REAL(DFP), INTENT(IN) :: n2(3)
+  !! normal of the second plane
+  REAL(DFP) :: angle
+  !! angle in radians, 0 if a normal is zero
+
+  angle = 0.0_DFP
+  IF (NORM2(n1) .GT. 0.0_DFP .AND. NORM2(n2) .GT. 0.0_DFP) THEN
+    angle = ATAN2(NORM2(VectorProduct(n1, n2)), DOT_PRODUCT(n1, n2))
+  END IF
+END FUNCTION Dihedral
+
+END PROCEDURE Hexahedron_Quality
 
 !----------------------------------------------------------------------------
 !                                                       HexahedronVolume3D
