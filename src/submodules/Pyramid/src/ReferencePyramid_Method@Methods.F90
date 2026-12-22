@@ -25,6 +25,7 @@ USE ApproxUtility
 USE BaseType, ONLY: QualityMeasure
 USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: Line2
+USE GlobalData, ONLY: Line3
 USE GlobalData, ONLY: Point
 USE GlobalData, ONLY: Pyramid
 USE GlobalData, ONLY: Pyramid13
@@ -38,6 +39,7 @@ USE GlobalData, ONLY: Triangle3
 USE GlobalData, ONLY: Triangle6
 USE ProductUtility, ONLY: VectorProduct
 USE PyramidInterpolationUtility, ONLY: FacetConnectivity_Pyramid
+USE PyramidInterpolationUtility, ONLY: InterpolationPoint_Pyramid
 USE StringUtility
 USE ReferenceElement_Method
 USE ReferencePrism_Method, ONLY: PolyhedronVolume3D
@@ -276,8 +278,75 @@ END PROCEDURE Reference_Pyramid_Pointer
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HighOrderElement_Pyramid
-! TODO: Implement HighOrderElement_Pyramid
-CALL NotImplementedMsg(routine="HighOrderElement_Pyramid()")
+INTEGER(I4B), PARAMETER :: names(2) = [Pyramid5, Pyramid14]
+!! name of the pyramid, from its order
+INTEGER(I4B), PARAMETER :: edgeNames(2) = [Line2, Line3]
+!! name of the edges, from the order of the pyramid
+INTEGER(I4B) :: edgecon(3, 8), facecon(9, 5), faceElemType(5), &
+                tFaceNodes(5), ii, jj, tnodes
+
+CALL DEALLOCATE (obj)
+
+IF (order .LT. 1 .OR. order .GT. SIZE(names)) THEN
+  CALL ErrorMsg(msg="only orders 1 and 2 are supported", &
+                routine="HighOrderElement_Pyramid()", unitno=stderr, &
+                line=__LINE__, file=__FILE__)
+  RETURN
+END IF
+
+tnodes = TotalNodesInElement_Pyramid(names(order))
+obj%xij = InterpolationPoint_Pyramid(order=order, ipType=ipType, &
+                                     layout="VEFC", &
+                                     xij=refelem%xij(1:3, 1:5))
+
+IF (SIZE(obj%xij, 2) .NE. tnodes) THEN
+  CALL DEALLOCATE (obj)
+  CALL ErrorMsg(msg="ipType has no interpolation points for a pyramid", &
+                routine="HighOrderElement_Pyramid()", unitno=stderr, &
+                line=__LINE__, file=__FILE__)
+  RETURN
+END IF
+
+obj%domainName = refelem%domainName
+obj%nsd = refelem%nsd
+obj%highOrderElement => refelem%highOrderElement
+obj%order = order
+obj%xiDimension = refelem%xiDimension
+obj%interpolationPointType = ipType
+obj%name = names(order)
+obj%entityCounts = TotalEntities_Pyramid(obj%name)
+
+CALL RefTopoReallocate(obj%topology, SUM(obj%entityCounts))
+
+! points
+DO ii = 1, tnodes
+  obj%topology(ii) = ReferenceTopology([ii], Point)
+END DO
+
+! lines
+CALL GetEdgeConnectivity_Pyramid(con=edgecon, order=order)
+jj = tnodes
+DO ii = 1, obj%entityCounts(2)
+  obj%topology(jj + ii) = ReferenceTopology( &
+                          nptrs=edgecon(1:order + 1, ii), &
+                          name=edgeNames(order))
+END DO
+
+! faces
+CALL GetFaceElemType_Pyramid(faceElemType=faceElemType, &
+                             tFaceNodes=tFaceNodes, elemType=obj%name)
+CALL GetFaceConnectivity_Pyramid(con=facecon, order=order)
+jj = jj + obj%entityCounts(2)
+DO ii = 1, obj%entityCounts(3)
+  obj%topology(jj + ii) = ReferenceTopology( &
+                          nptrs=facecon(1:tFaceNodes(ii), ii), &
+                          name=faceElemType(ii))
+END DO
+
+! cell
+jj = jj + obj%entityCounts(3)
+obj%topology(jj + 1) = ReferenceTopology(nptrs=arange(1_I4B, tnodes), &
+                                         name=obj%name)
 END PROCEDURE HighOrderElement_Pyramid
 
 !-----------------------------------------------------------------------------
@@ -447,6 +516,12 @@ END PROCEDURE RefCoord_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetEdgeConnectivity_Pyramid
+INTEGER(I4B) :: order0, tsize, ii, iedge
+
+order0 = 1
+IF (PRESENT(order)) order0 = MAX(order, 1_I4B)
+tsize = MIN(order0 + 1_I4B, SIZE(con, 1))
+
 con(1:2, 1) = [1, 2]
 con(1:2, 2) = [1, 4]
 con(1:2, 3) = [1, 5]
@@ -456,7 +531,14 @@ con(1:2, 6) = [3, 4]
 con(1:2, 7) = [3, 5]
 con(1:2, 8) = [4, 5]
 
-IF (PRESENT(nrow)) nrow = 2
+! nodes inside the edges
+DO iedge = 1, 8
+  DO ii = 3, tsize
+    con(ii, iedge) = 5 + (iedge - 1) * (order0 - 1) + ii - 2
+  END DO
+END DO
+
+IF (PRESENT(nrow)) nrow = tsize
 IF (PRESENT(ncol)) ncol = 8
 END PROCEDURE GetEdgeConnectivity_Pyramid
 
@@ -465,12 +547,67 @@ END PROCEDURE GetEdgeConnectivity_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceConnectivity_Pyramid
-con(1:4, 1) = [1, 4, 3, 2]
-con(1:4, 2) = [2, 3, 5, 0]
-con(1:4, 3) = [3, 4, 5, 0]
-con(1:4, 4) = [1, 5, 4, 0]
-con(1:4, 5) = [1, 2, 5, 0]
-IF (PRESENT(nrow)) nrow = 4
+INTEGER(I4B), PARAMETER :: faceVert(4, 5) = RESHAPE([ &
+                                                    1, 4, 3, 2, &
+                                                    2, 3, 5, 0, &
+                                                    3, 4, 5, 0, &
+                                                    1, 5, 4, 0, &
+                                                    1, 2, 5, 0], [4, 5])
+!! vertices of each face
+INTEGER(I4B), PARAMETER :: tVert(5) = [4, 3, 3, 3, 3]
+!! number of vertices of each face
+INTEGER(I4B), PARAMETER :: edgeId(5, 5) = RESHAPE([ &
+                                                  0, 1, 0, 2, 3, &
+                                                  1, 0, 4, 0, 5, &
+                                                  0, 4, 0, 6, 7, &
+                                                  2, 0, 6, 0, 8, &
+                                                  3, 5, 7, 8, 0], [5, 5])
+!! edge number from its two vertices
+
+INTEGER(I4B) :: order0, tedge, tsize, iface, ii, jj, n, istart, cnt, v1, &
+                v2, inface
+INTEGER(I4B), ALLOCATABLE :: nodes(:)
+
+order0 = 1
+IF (PRESENT(order)) order0 = MAX(order, 1_I4B)
+tedge = order0 - 1
+
+! the quadrangle has the largest number of nodes
+cnt = (order0 + 1)**2
+ALLOCATE (nodes(cnt))
+tsize = MIN(cnt, SIZE(con, 1))
+
+! last node before the nodes inside the current face
+inface = 5 + 8 * tedge
+
+DO iface = 1, 5
+  n = tVert(iface)
+  nodes = 0
+  nodes(1:n) = faceVert(1:n, iface)
+
+  ! nodes on the edges; an edge runs from its lower to its higher vertex
+  DO jj = 1, n
+    v1 = faceVert(jj, iface)
+    v2 = faceVert(MOD(jj, n) + 1, iface)
+    istart = 5 + (edgeId(v1, v2) - 1) * tedge
+    cnt = n + (jj - 1) * tedge
+    DO ii = 1, tedge
+      nodes(cnt + ii) = istart + MERGE(ii, tedge + 1 - ii, v1 .LT. v2)
+    END DO
+  END DO
+
+  ! nodes inside the face
+  cnt = tedge * tedge
+  IF (n .EQ. 3) cnt = tedge * (tedge - 1) / 2
+  DO ii = 1, cnt
+    nodes(n + n * tedge + ii) = inface + ii
+  END DO
+  inface = inface + cnt
+
+  con(1:tsize, iface) = nodes(1:tsize)
+END DO
+
+IF (PRESENT(nrow)) nrow = tsize
 IF (PRESENT(ncol)) ncol = 5
 END PROCEDURE GetFaceConnectivity_Pyramid
 
