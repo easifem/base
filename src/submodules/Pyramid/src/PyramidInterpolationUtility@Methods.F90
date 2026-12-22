@@ -17,6 +17,10 @@
 
 SUBMODULE(PyramidInterpolationUtility) Methods
 USE BaseMethod
+USE JacobiPolynomialUtility, ONLY: JacobiEvalAll_
+USE JacobiPolynomialUtility, ONLY: JacobiGradientEvalAll_
+USE LegendrePolynomialUtility, ONLY: LegendreEvalAll_
+USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalAll_
 USE QuadrangleInterpolationUtility, ONLY: IJ2VEFC_Quadrangle_AntiClockwise
 USE ReferencePyramid_Method, ONLY: RefCoord_Pyramid
 USE TriangleInterpolationUtility, ONLY: EquidistancePoint_Triangle_
@@ -397,6 +401,186 @@ dim1 = 0
 dim2 = 0
 dim3 = 0
 END PROCEDURE LagrangeGradientEvalAll_Pyramid1_
+
+!----------------------------------------------------------------------------
+!                                                     OrthogonalBasis_Pyramid
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE OrthogonalBasis_Pyramid
+INTEGER(I4B) :: nrow, ncol
+CALL OrthogonalBasis_Pyramid_(order=order, xij=xij, refPyramid=refPyramid, &
+                              ans=ans, nrow=nrow, ncol=ncol)
+END PROCEDURE OrthogonalBasis_Pyramid
+
+!----------------------------------------------------------------------------
+!                                                    OrthogonalBasis_Pyramid_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE OrthogonalBasis_Pyramid_
+REAL(DFP) :: x(3), scale
+INTEGER(I4B) :: ii
+
+nrow = SIZE(xij, 2)
+ncol = LagrangeDOF_Pyramid(order=order)
+
+DO ii = 1, nrow
+  CALL ToBiunitPyramid(xin=xij(1:3, ii), refPyramid=refPyramid, ans=x, &
+                       scale=scale)
+  CALL PyramidModes(order=order, x=x, val=ans(ii, 1:ncol))
+END DO
+END PROCEDURE OrthogonalBasis_Pyramid_
+
+!----------------------------------------------------------------------------
+!                                             OrthogonalBasisGradient_Pyramid
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE OrthogonalBasisGradient_Pyramid
+INTEGER(I4B) :: dim1, dim2, dim3
+CALL OrthogonalBasisGradient_Pyramid_(order=order, xij=xij, &
+                                      refPyramid=refPyramid, ans=ans, &
+                                      dim1=dim1, dim2=dim2, dim3=dim3)
+END PROCEDURE OrthogonalBasisGradient_Pyramid
+
+!----------------------------------------------------------------------------
+!                                            OrthogonalBasisGradient_Pyramid_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE OrthogonalBasisGradient_Pyramid_
+REAL(DFP) :: x(3), scale, &
+             val((order + 1) * (order + 2) * (2 * order + 3) / 6)
+INTEGER(I4B) :: ii
+
+dim1 = SIZE(xij, 2)
+dim2 = LagrangeDOF_Pyramid(order=order)
+dim3 = 3
+
+DO ii = 1, dim1
+  CALL ToBiunitPyramid(xin=xij(1:3, ii), refPyramid=refPyramid, ans=x, &
+                       scale=scale)
+  CALL PyramidModes(order=order, x=x, val=val, grad=ans(ii, 1:dim2, 1:3))
+  ans(ii, 1:dim2, 1:2) = scale * ans(ii, 1:dim2, 1:2)
+END DO
+END PROCEDURE OrthogonalBasisGradient_Pyramid_
+
+!----------------------------------------------------------------------------
+!                                                             ToBiunitPyramid
+!----------------------------------------------------------------------------
+
+!> Maps a point of the reference pyramid `refPyramid` to the biunit pyramid.
+
+PURE SUBROUTINE ToBiunitPyramid(xin, refPyramid, ans, scale)
+  REAL(DFP), INTENT(IN) :: xin(3)
+  !! point in `refPyramid`
+  CHARACTER(*), INTENT(IN) :: refPyramid
+  !! `"UNIT"` or `"BIUNIT"`, only the first letter counts
+  REAL(DFP), INTENT(OUT) :: ans(3)
+  !! point in the biunit pyramid
+  REAL(DFP), INTENT(OUT) :: scale
+  !! derivative of the first two coordinates of the map
+
+  CHARACTER(1) :: layout
+
+  layout = refPyramid  ! first letter, or a blank for an empty string
+  ans = xin
+  scale = 1.0_DFP
+
+  SELECT CASE (layout)
+  CASE ("U", "u")
+    scale = 2.0_DFP
+    ans(1:2) = 2.0_DFP * xin(1:2) - 1.0_DFP
+  CASE DEFAULT
+    ! the point is already in the biunit pyramid
+  END SELECT
+END SUBROUTINE ToBiunitPyramid
+
+!----------------------------------------------------------------------------
+!                                                                PyramidModes
+!----------------------------------------------------------------------------
+
+!> Orthogonal basis of the biunit pyramid at one point.
+!
+! See [[OrthogonalBasis_Pyramid]] for the formula. With `r = 1 - z`,
+! `u = x / r` and `v = y / r`, a function is
+! `P_i(u) * P_j(v) * r**m * C(z)`. At the apex `u` and `v` are zero, which
+! gives the values on the axis.
+
+PURE SUBROUTINE PyramidModes(order, x, val, grad)
+  INTEGER(I4B), INTENT(IN) :: order
+  !! order of the basis
+  REAL(DFP), INTENT(IN) :: x(3)
+  !! point in the biunit pyramid
+  REAL(DFP), INTENT(INOUT) :: val(:)
+  !! values of the functions
+  REAL(DFP), OPTIONAL, INTENT(INOUT) :: grad(:, :)
+  !! gradient, functions by coordinates
+
+  REAL(DFP), DIMENSION(order + 1) :: pu, pv, dpu, dpv
+  REAL(DFP), DIMENSION(order + 1, order + 1) :: pz, dpz
+  REAL(DFP) :: rpow(0:order), r, u, v, t, alpha, rlow, ab
+  INTEGER(I4B) :: ii, jj, kk, mm, cnt, tsize
+
+  r = 1.0_DFP - x(3)
+  t = 2.0_DFP * x(3) - 1.0_DFP
+  u = 0.0_DFP
+  v = 0.0_DFP
+  IF (ABS(r) .GT. EPSILON(1.0_DFP)) THEN
+    u = x(1) / r
+    v = x(2) / r
+  END IF
+
+  rpow(0) = 1.0_DFP
+  DO mm = 1, order
+    rpow(mm) = rpow(mm - 1) * r
+  END DO
+
+  CALL LegendreEvalAll_(n=order, x=u, ans=pu, tsize=tsize)
+  CALL LegendreEvalAll_(n=order, x=v, ans=pv, tsize=tsize)
+  DO mm = 0, order
+    alpha = REAL(2 * mm + 2, DFP)
+    CALL JacobiEvalAll_(n=order - mm, alpha=alpha, beta=0.0_DFP, x=t, &
+                        ans=pz(:, mm + 1), tsize=tsize)
+  END DO
+
+  cnt = 0
+  DO ii = 0, order
+    DO jj = 0, order
+      mm = MAX(ii, jj)
+      DO kk = 0, order - mm
+        cnt = cnt + 1
+        val(cnt) = pu(ii + 1) * pv(jj + 1) * rpow(mm) * pz(kk + 1, mm + 1)
+      END DO
+    END DO
+  END DO
+
+  IF (.NOT. PRESENT(grad)) RETURN
+
+  CALL LegendreGradientEvalAll_(n=order, x=u, ans=dpu, tsize=tsize)
+  CALL LegendreGradientEvalAll_(n=order, x=v, ans=dpv, tsize=tsize)
+  DO mm = 0, order
+    alpha = REAL(2 * mm + 2, DFP)
+    CALL JacobiGradientEvalAll_(n=order - mm, alpha=alpha, beta=0.0_DFP, &
+                                x=t, ans=dpz(:, mm + 1), tsize=tsize)
+  END DO
+
+  cnt = 0
+  DO ii = 0, order
+    DO jj = 0, order
+      mm = MAX(ii, jj)
+      ab = pu(ii + 1) * pv(jj + 1)
+      ! r**(m - 1); its factors are zero for m = 0
+      rlow = 0.0_DFP
+      IF (mm .GT. 0) rlow = rpow(mm - 1)
+      DO kk = 0, order - mm
+        cnt = cnt + 1
+        grad(cnt, 1) = dpu(ii + 1) * pv(jj + 1) * rlow * pz(kk + 1, mm + 1)
+        grad(cnt, 2) = pu(ii + 1) * dpv(jj + 1) * rlow * pz(kk + 1, mm + 1)
+        grad(cnt, 3) = u * grad(cnt, 1) + v * grad(cnt, 2) &
+                       - REAL(mm, DFP) * ab * rlow * pz(kk + 1, mm + 1) &
+                       + 2.0_DFP * ab * rpow(mm) * dpz(kk + 1, mm + 1)
+      END DO
+    END DO
+  END DO
+END SUBROUTINE PyramidModes
 
 !----------------------------------------------------------------------------
 !                                                               PyramidGrid
