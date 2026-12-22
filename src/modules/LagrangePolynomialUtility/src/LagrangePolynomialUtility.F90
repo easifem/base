@@ -418,17 +418,13 @@ END INTERFACE LagrangeVandermonde_
 ! The points come in the order vertices, edges, faces, then interior.
 !
 ! The element shape follows from the topology of `elemType`.
-! It can be a point, line, triangle, quadrangle, tetrahedron or
-! hexahedron.
-!
-! @note
-! The routine does not compute points for pyramids yet.
-! For them it prints an error message and returns a 0 by 0 array.
-! @endnote
+! It can be a point, line, triangle, quadrangle, tetrahedron, hexahedron,
+! prism or pyramid.
 !
 ! If `xij` is absent, the points lie on the reference element.
 ! The reference elements are the biunit line, the unit triangle,
-! the biunit quadrangle, the unit tetrahedron, and the biunit hexahedron.
+! the biunit quadrangle, the unit tetrahedron, the biunit hexahedron,
+! the unit prism, and the biunit pyramid.
 !
 ! If `xij` is present, it holds the vertices of the element.
 ! Then the points lie on the element described by `xij`.
@@ -437,6 +433,9 @@ END INTERFACE LagrangeVandermonde_
 ! Returns:
 !   ans : REAL(DFP), ALLOCATABLE(:, :) - points, one per column
 !
+! Changes:
+!   - 2026-12-22: Pyramids are supported.
+!
 ! Examples
 !
 ! - [test 1](|base|LagrangePolynomialUtility/examples/EquidistancePoint_test_1.F90)
@@ -444,7 +443,7 @@ END INTERFACE LagrangeVandermonde_
 !   point, line, triangle, quadrangle, tetrahedron and hexahedron,
 !   with and without `xij`
 ! - [test 3](|base|LagrangePolynomialUtility/examples/EquidistancePoint_test_3.F90)
-!   prism, and pyramid (not supported yet)
+!   prism and pyramid
 !
 ! See also: [[EquidistancePoint_]], [[InterpolationPoint]]
 
@@ -485,7 +484,8 @@ END INTERFACE
 !
 ! If `xij` is absent, the points lie on the reference element.
 ! The reference elements are the biunit line, the unit triangle,
-! the biunit quadrangle, the unit tetrahedron, and the biunit hexahedron.
+! the biunit quadrangle, the unit tetrahedron, the biunit hexahedron,
+! the unit prism, and the biunit pyramid.
 !
 ! If `xij` is present, it holds the vertices of the element.
 ! Then `nrow` is `SIZE(xij, 1)`.
@@ -495,16 +495,14 @@ END INTERFACE
 ! to 0.
 ! @endnote
 !
-! @note
-! The routine does not compute points for pyramids yet.
-! For them it prints an error message and sets `nrow` and `ncol` to 0.
-! @endnote
+! Changes:
+!   - 2026-12-22: Pyramids are supported.
 !
 ! Examples
 !
 ! - [test 1](|base|LagrangePolynomialUtility/examples/EquidistancePoint__test_1.F90)
 ! - [test 3](|base|LagrangePolynomialUtility/examples/EquidistancePoint_test_3.F90)
-!   prism, and pyramid (not supported yet)
+!   prism and pyramid
 !
 ! See also: [[EquidistancePoint]], [[InterpolationPoint_]]
 
@@ -541,7 +539,8 @@ END INTERFACE
 !
 ! If `xij` is absent, the points lie on the reference element.
 ! The reference elements are the biunit line, the unit triangle,
-! the biunit quadrangle, the unit tetrahedron, and the biunit hexahedron.
+! the biunit quadrangle, the unit tetrahedron, the biunit hexahedron,
+! the unit prism, and the biunit pyramid.
 !
 ! If `xij` is present, it holds the vertices of the element.
 ! The number of rows of the result is `SIZE(xij, 1)`.
@@ -554,7 +553,7 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! Pyramids do not work yet. For them, the routine
+! A pyramid needs `ipType = Equidistance`. For another type, the routine
 ! prints an error message and returns a 0 by 0 array.
 ! @endnote
 !
@@ -565,6 +564,9 @@ END INTERFACE
 !
 ! Returns:
 !   ans : REAL(DFP), ALLOCATABLE(:, :) - points, one per column
+!
+! Changes:
+!   - 2026-12-22: Pyramids are supported for `Equidistance`.
 !
 ! Examples
 !
@@ -628,7 +630,8 @@ END INTERFACE
 !
 ! If `xij` is absent, the points lie on the reference element.
 ! The reference elements are the biunit line, the unit triangle,
-! the biunit quadrangle, the unit tetrahedron, and the biunit hexahedron.
+! the biunit quadrangle, the unit tetrahedron, the biunit hexahedron,
+! the unit prism, and the biunit pyramid.
 !
 ! If `xij` is present, it holds the vertices of the element.
 !
@@ -640,7 +643,7 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! Pyramids do not work yet. For them, the routine
+! A pyramid needs `ipType = Equidistance`. For another type, the routine
 ! prints an error message and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
@@ -649,6 +652,9 @@ END INTERFACE
 ! copies only the first column of `xij`.
 ! Without `xij`, it sets `nrow` and `ncol` to 0.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-22: Pyramids are supported for `Equidistance`.
 !
 ! Examples
 !

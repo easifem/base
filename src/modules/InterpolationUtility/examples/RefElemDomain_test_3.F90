@@ -5,6 +5,7 @@
 ! Changes:
 !
 ! - 2026-12-22: Prism keeps BIUNIT for hierarchical bases.
+! - 2026-12-22: Pyramid gives BIUNIT.
 
 PROGRAM main
 USE GlobalData, ONLY: I4B
@@ -30,14 +31,18 @@ BLOCK
           "Prism, Orthogonal")
 END BLOCK
 
-! Test 3: Pyramid is not implemented, the name is empty
-! (an error message goes to stderr)
+! Test 3: Pyramid uses the biunit pyramid for all bases
 BLOCK
-  CALL OK(GetName(Pyramid) .EQ. "", "Pyramid")
-  CALL OK(GetName(Pyramid5) .EQ. "", "Pyramid5")
+  CALL OK(GetName(Pyramid) .EQ. "BIUNIT", "Pyramid")
+  CALL OK(GetName(Pyramid5) .EQ. "BIUNIT", "Pyramid5")
+  CALL OK(GetName(Pyramid, "Hierarchy") .EQ. "BIUNIT", &
+          "Pyramid, Hierarchy")
+  CALL OK(GetName(Pyramid, "Orthogonal") .EQ. "BIUNIT", &
+          "Pyramid, Orthogonal")
 END BLOCK
 
 ! Test 4: an unknown element type gives an empty name
+! (an error message goes to stderr)
 BLOCK
   CALL OK(GetName(0_I4B) .EQ. "", "unknown element type")
 END BLOCK
