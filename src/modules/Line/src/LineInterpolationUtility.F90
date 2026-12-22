@@ -4244,6 +4244,8 @@ END INTERFACE QuadraturePoint_Line
 ! - [test 1](|base|Line/examples/QuadraturePoint_Line__test_1.F90)
 ! - [test 2](|base|Line/examples/QuadraturePoint_Line_test_2.F90):
 !   the generic types give the Legendre rules
+! - [test 3](|base|Line/examples/QuadraturePoint_Line_test_3.F90):
+!   a segment in 1D, 2D and 3D
 !
 ! See also: [[QuadraturePoint_Line3]], [[QuadratureNumber_Line]]
 
