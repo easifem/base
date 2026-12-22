@@ -7,11 +7,12 @@
 ! Changes:
 !
 ! - 2026-12-22: Equidistant points are implemented.
+! - 2026-12-23: Test 3 uses `GaussLegendre`; the Lobatto types work.
 
 PROGRAM main
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: Equidistance
-USE GlobalData, ONLY: GaussLegendreLobatto
+USE GlobalData, ONLY: GaussLegendre
 USE GlobalData, ONLY: I4B
 USE PyramidInterpolationUtility, ONLY: EquidistancePoint_Pyramid
 USE PyramidInterpolationUtility, ONLY: InterpolationPoint_Pyramid
@@ -54,7 +55,7 @@ BLOCK
           "InterpolationPoint_Pyramid_: the rest of ans is unchanged")
 END BLOCK
 
-! Test 3: other point types are not implemented
+! Test 3: a point type without the end points has no pyramid points
 BLOCK
   REAL(DFP) :: ans(3, 5)
   REAL(DFP), ALLOCATABLE :: res(:, :)
@@ -63,7 +64,7 @@ BLOCK
 
   ans = -7.0_DFP
   CALL InterpolationPoint_Pyramid_(order=1_I4B, &
-                                   ipType=GaussLegendreLobatto, ans=ans, &
+                                   ipType=GaussLegendre, ans=ans, &
                                    nrow=nrow, ncol=ncol, layout="VEFC")
   CALL OK(nrow .EQ. 0 .AND. ncol .EQ. 0, &
           "InterpolationPoint_Pyramid_: sizes are 0")
@@ -71,7 +72,7 @@ BLOCK
           "InterpolationPoint_Pyramid_: ans is unchanged")
 
   res = InterpolationPoint_Pyramid(order=1_I4B, &
-                                   ipType=GaussLegendreLobatto, &
+                                   ipType=GaussLegendre, &
                                    layout="VEFC")
   isok = ALLOCATED(res)
   IF (isok) isok = SIZE(res) .EQ. 0

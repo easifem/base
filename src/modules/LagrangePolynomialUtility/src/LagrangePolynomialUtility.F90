@@ -555,8 +555,9 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! A pyramid needs `ipType = Equidistance`. For another type, the routine
-! prints an error message and returns a 0 by 0 array.
+! A pyramid needs `ipType = Equidistance` or a Lobatto type. See
+! [[InterpolationPoint_Pyramid]]. For another type, the routine prints an
+! error message and returns a 0 by 0 array.
 ! @endnote
 !
 ! @note
@@ -569,6 +570,7 @@ END INTERFACE
 !
 ! Changes:
 !   - 2026-12-22: Pyramids are supported for `Equidistance`.
+!   - 2026-12-23: Pyramids are supported for the Lobatto types.
 !
 ! Examples
 !
@@ -645,8 +647,9 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! A pyramid needs `ipType = Equidistance`. For another type, the routine
-! prints an error message and sets `nrow` and `ncol` to 0.
+! A pyramid needs `ipType = Equidistance` or a Lobatto type. See
+! [[InterpolationPoint_Pyramid]]. For another type, the routine prints an
+! error message and sets `nrow` and `ncol` to 0.
 ! @endnote
 !
 ! @note
@@ -657,6 +660,7 @@ END INTERFACE
 !
 ! Changes:
 !   - 2026-12-22: Pyramids are supported for `Equidistance`.
+!   - 2026-12-23: Pyramids are supported for the Lobatto types.
 !
 ! Examples
 !
