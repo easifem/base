@@ -250,7 +250,7 @@ END INTERFACE
 !
 ! Examples
 !
-! - [test 1](|base|Pyramid/examples/HighOrderElement_Pyramid_test_1.F90)
+! - [test 1](|base|Pyramid/examples/FacetElements_Pyramid_test_1.F90)
 !
 ! See also: [[FacetElements_Pyramid2]]
 
@@ -281,7 +281,7 @@ END INTERFACE FacetElements_Pyramid
 !
 ! Examples
 !
-! - [test 1](|base|Pyramid/examples/HighOrderElement_Pyramid_test_1.F90)
+! - [test 1](|base|Pyramid/examples/FacetElements_Pyramid_test_1.F90)
 !
 ! See also: [[FacetElements_Pyramid1]]
 
@@ -413,28 +413,39 @@ END INTERFACE ReferencePyramid_Pointer
 ! date: 2021-03-01
 ! summary: Builds a high order pyramid from a reference element
 !
-! This routine should build the high order pyramid `obj` of order
-! `Order` from the reference element `RefElem`.
+! Builds a pyramid of order `Order` in `obj`. The vertices and the domain
+! name come from `RefElem`. `Initiate_Ref_Pyramid` stores this routine as
+! the `highOrderElement` of a [[ReferencePyramid_]].
 !
-! @warning
-! This routine is not implemented yet.
-! It prints an error to `stderr` and leaves `obj` unchanged.
-! @endwarning
+! The result is `Pyramid5` for order 1 and `Pyramid14` for order 2. The
+! nodes come from [[InterpolationPoint_Pyramid]]. The connectivity comes
+! from [[GetEdgeConnectivity_Pyramid]] and [[GetFaceConnectivity_Pyramid]].
+!
+! The routine deletes the old content of `obj` first.
+!
+! @note
+! Only orders 1 and 2 are supported, because there is no element type for a
+! higher order. For another order, or if `ipType` has no pyramid points, the
+! routine prints an error. Then `obj` is empty and `obj%name` is 0.
+! @endnote
 !
 ! Changes:
 !   - 2026-12-10: Prints an error instead of doing nothing.
 !     It is no longer pure.
+!   - 2026-12-23: Implemented.
 !
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/HighOrderElement_Pyramid_test_1.F90)
+!
+! See also: [[InterpolationPoint_Pyramid]]
 
 INTERFACE
   MODULE SUBROUTINE HighOrderElement_Pyramid(RefElem, Order, obj, ipType)
     CLASS(ReferenceElement_), INTENT(IN) :: RefElem
-    !! linear reference element
+    !! first-order reference pyramid
     INTEGER(I4B), INTENT(IN) :: Order
-    !! order of the high order element
+    !! order of the high order pyramid, 1 or 2
     CLASS(ReferenceElement_), INTENT(INOUT) :: obj
     !! high order element
     INTEGER(I4B), INTENT(IN) :: ipType
@@ -563,16 +574,21 @@ END INTERFACE Quality_Pyramid
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-08
-! summary:  Returns the edge connectivity of a linear pyramid
+! summary:  Returns the edge connectivity of a pyramid
 !
-! Writes the two local node numbers of each of the 8 edges into `con`.
-! Column `j` holds edge `j`.
+! Writes the local node numbers of each of the 8 edges into `con`.
+! Column `j` holds edge `j`. The first two rows are the vertices. The next
+! `order - 1` rows are the nodes inside the edge, from the first to the
+! second vertex. The numbers are those of [[EquidistancePoint_Pyramid]].
 !
 ! @note
 ! The caller must allocate `con` with at least 2 rows and 8 columns.
-! The arguments `opt` and `order` are not used.
-! The result is always for the linear pyramid.
+! The routine writes at most `SIZE(con, 1)` rows. It drops the nodes that
+! do not fit. The argument `opt` is not used.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-23: Uses `order`. It always wrote only the vertices before.
 !
 ! Examples
 !
@@ -588,9 +604,9 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! not used
+    !! order of the pyramid; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! number of rows written in `con`, always 2
+    !! number of rows written in `con`, `order + 1` or less
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
     !! number of columns written in `con`, always 8
   END SUBROUTINE GetEdgeConnectivity_Pyramid
@@ -602,19 +618,27 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2024-03-08
-! summary:  Returns the face connectivity of a linear pyramid
+! summary:  Returns the face connectivity of a pyramid
 !
 ! Writes the local node numbers of the 5 faces into `con`.
-! Column `j` holds face `j`.
-! Face 1 is the quadrangle with 4 nodes.
-! Faces 2 to 5 are triangles with 3 nodes.
-! The fourth entry of a triangle column is 0.
+! Column `j` holds face `j`. Face 1 is the quadrangle. Faces 2 to 5 are
+! triangles. A column holds the vertices, then the nodes inside the edges of
+! the face, then the nodes inside the face. The numbers are those of
+! [[EquidistancePoint_Pyramid]].
+!
+! The number of rows is `(order + 1)**2`, the number of nodes of the
+! quadrangle. The columns of the triangles are shorter. Their remaining
+! entries are 0.
 !
 ! @note
 ! The caller must allocate `con` with at least 4 rows and 5 columns.
-! The arguments `opt` and `order` are not used.
-! The result is always for the linear pyramid.
+! The routine writes at most `SIZE(con, 1)` rows. It drops the nodes that
+! do not fit. With 8 rows and order 2, the result is the connectivity of
+! `Pyramid13`. The argument `opt` is not used.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-23: Uses `order`. It always wrote only the vertices before.
 !
 ! Examples
 !
@@ -630,9 +654,9 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
-    !! not used
+    !! order of the pyramid; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
-    !! number of rows written in `con`, always 4
+    !! number of rows written in `con`, `(order + 1)**2` or less
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ncol
     !! number of columns written in `con`, always 5
   END SUBROUTINE GetFaceConnectivity_Pyramid
