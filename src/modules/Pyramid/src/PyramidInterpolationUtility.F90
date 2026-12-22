@@ -43,6 +43,10 @@ PUBLIC :: EdgeConnectivity_Pyramid
 PUBLIC :: FacetConnectivity_Pyramid
 PUBLIC :: GetTotalDOF_Pyramid
 PUBLIC :: GetTotalInDOF_Pyramid
+PUBLIC :: OrthogonalBasis_Pyramid
+PUBLIC :: OrthogonalBasis_Pyramid_
+PUBLIC :: OrthogonalBasisGradient_Pyramid
+PUBLIC :: OrthogonalBasisGradient_Pyramid_
 
 INTEGER(I4B), PARAMETER :: CONST_tNODES = 5
 INTEGER(I4B), PARAMETER :: CONST_tFACES = 5
@@ -1507,6 +1511,195 @@ INTERFACE LagrangeGradientEvalAll_Pyramid_
     !! ultraspherical polynomial parameter
   END SUBROUTINE LagrangeGradientEvalAll_Pyramid1_
 END INTERFACE LagrangeGradientEvalAll_Pyramid_
+
+!----------------------------------------------------------------------------
+!                                                     OrthogonalBasis_Pyramid
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Returns the orthogonal basis of a Pyramid.
+!
+! Evaluates the orthogonal basis of the given `order` at the points `xij`.
+! The basis has `LagrangeDOF_Pyramid(order)` functions.
+!
+! The functions are rational, not polynomial. They span the space that a
+! conforming Pyramid needs. The space holds all polynomials of degree
+! `order`. On a triangular face it gives the polynomials of a triangle, and
+! on the base those of a quadrangle.
+!
+! Formula, on the biunit Pyramid, with $m = \max(i, j)$:
+!
+!   $$ \phi_{ijk} = P_i\left(\frac{x}{1-z}\right)
+!   P_j\left(\frac{y}{1-z}\right) (1-z)^m P_k^{(2m+2, 0)}(2z-1) $$
+!
+! Here `P_i` is a Legendre polynomial and `P_k^{(2m+2, 0)}` is a Jacobi
+! polynomial. The indices are `i, j = 0, ..., order` and
+! `k = 0, ..., order - m`. The index `k` runs first, then `j`, then `i`.
+! The first function is the constant 1.
+!
+! The functions are orthogonal but not normalized:
+!
+!   $$ \int \phi_{ijk}^2 = \frac{4}{(2i+1)(2j+1)(2k+2m+3)} $$
+!
+! For the unit Pyramid, the routine maps the points to the biunit Pyramid.
+! The integral is then one quarter of the value above.
+!
+! @note
+! The functions are continuous at the apex. There the value is that of the
+! formula on the axis of the Pyramid.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/OrthogonalBasis_Pyramid_test_1.F90)
+!
+! See also: [[OrthogonalBasis_Pyramid_]],
+! [[OrthogonalBasisGradient_Pyramid]]
+
+INTERFACE
+  MODULE PURE FUNCTION OrthogonalBasis_Pyramid(order, xij, refPyramid) &
+    RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: order
+    !! order of the basis, `order >= 0`
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! points in the reference Pyramid, one column per point
+    !! `SIZE(xij, 1) = 3` and `SIZE(xij, 2)` is the number of points
+    CHARACTER(*), INTENT(IN) :: refPyramid
+    !! reference Pyramid, `"UNIT"` or `"BIUNIT"`
+    !! only the first letter counts, in either case
+    REAL(DFP) :: ans(SIZE(xij, 2), &
+                     (order + 1) * (order + 2) * (2 * order + 3) / 6)
+    !! basis values
+    !! `ans(i, j)` is function `j` at point `i`
+  END FUNCTION OrthogonalBasis_Pyramid
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                    OrthogonalBasis_Pyramid_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Computes the orthogonal basis of a Pyramid.
+!
+! This routine works like [[OrthogonalBasis_Pyramid]], but it does not
+! allocate memory. You must pass a preallocated `ans`.
+! The routine writes `ans(1:nrow, 1:ncol)` and leaves the rest unchanged.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/OrthogonalBasis_Pyramid_test_1.F90)
+!
+! See also: [[OrthogonalBasis_Pyramid]]
+
+INTERFACE
+  MODULE PURE SUBROUTINE OrthogonalBasis_Pyramid_(order, xij, refPyramid, &
+                                                  ans, nrow, ncol)
+    INTEGER(I4B), INTENT(IN) :: order
+    !! order of the basis, `order >= 0`
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! points in the reference Pyramid, one column per point
+    !! `SIZE(xij, 1) = 3` and `SIZE(xij, 2)` is the number of points
+    CHARACTER(*), INTENT(IN) :: refPyramid
+    !! reference Pyramid, `"UNIT"` or `"BIUNIT"`
+    !! only the first letter counts, in either case
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! basis values
+    !! `ans(i, j)` is function `j` at point `i`
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`
+    !! `nrow = SIZE(xij, 2)`, `ncol = LagrangeDOF_Pyramid(order)`
+  END SUBROUTINE OrthogonalBasis_Pyramid_
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                             OrthogonalBasisGradient_Pyramid
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Returns the gradient of the orthogonal basis of a Pyramid.
+!
+! Evaluates the gradient of the functions of [[OrthogonalBasis_Pyramid]] at
+! the points `xij`. The functions have the same order.
+!
+! The derivatives are with respect to the coordinates of `refPyramid`.
+!
+! @warning
+! The gradient of some functions has no single value at the apex. An
+! example is `x * y / (1 - z)`. Its gradient depends on the direction from
+! which you approach the apex.
+! At the apex the routine returns the value on the axis of the Pyramid.
+! Gauss points do not lie on the apex.
+! @endwarning
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/OrthogonalBasisGradient_Pyramid_test_1.F90)
+!
+! See also: [[OrthogonalBasisGradient_Pyramid_]],
+! [[OrthogonalBasis_Pyramid]]
+
+INTERFACE
+  MODULE PURE FUNCTION OrthogonalBasisGradient_Pyramid(order, xij, &
+                                                    refPyramid) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: order
+    !! order of the basis, `order >= 0`
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! points in the reference Pyramid, one column per point
+    !! `SIZE(xij, 1) = 3` and `SIZE(xij, 2)` is the number of points
+    CHARACTER(*), INTENT(IN) :: refPyramid
+    !! reference Pyramid, `"UNIT"` or `"BIUNIT"`
+    !! only the first letter counts, in either case
+    REAL(DFP) :: ans(SIZE(xij, 2), &
+                     (order + 1) * (order + 2) * (2 * order + 3) / 6, 3)
+    !! gradient of the basis functions
+    !! `ans(i, j, k)` is the derivative of function `j` with respect to
+    !! coordinate `k` at point `i`
+  END FUNCTION OrthogonalBasisGradient_Pyramid
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                            OrthogonalBasisGradient_Pyramid_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Computes the gradient of the orthogonal basis of a Pyramid.
+!
+! This routine works like [[OrthogonalBasisGradient_Pyramid]], but it does
+! not allocate memory. You must pass a preallocated `ans`.
+! The routine writes `ans(1:dim1, 1:dim2, 1:dim3)` and leaves the rest
+! unchanged.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/OrthogonalBasisGradient_Pyramid_test_1.F90)
+!
+! See also: [[OrthogonalBasisGradient_Pyramid]]
+
+INTERFACE
+  MODULE PURE SUBROUTINE OrthogonalBasisGradient_Pyramid_(order, xij, &
+                                           refPyramid, ans, dim1, dim2, dim3)
+    INTEGER(I4B), INTENT(IN) :: order
+    !! order of the basis, `order >= 0`
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! points in the reference Pyramid, one column per point
+    !! `SIZE(xij, 1) = 3` and `SIZE(xij, 2)` is the number of points
+    CHARACTER(*), INTENT(IN) :: refPyramid
+    !! reference Pyramid, `"UNIT"` or `"BIUNIT"`
+    !! only the first letter counts, in either case
+    REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
+    !! gradient of the basis functions
+    !! `ans(i, j, k)` is the derivative of function `j` with respect to
+    !! coordinate `k` at point `i`
+    INTEGER(I4B), INTENT(OUT) :: dim1, dim2, dim3
+    !! extent of `ans` that the routine writes
+    !! `dim1 = SIZE(xij, 2)`, `dim2 = LagrangeDOF_Pyramid(order)`,
+    !! `dim3 = 3`
+  END SUBROUTINE OrthogonalBasisGradient_Pyramid_
+END INTERFACE
 
 !----------------------------------------------------------------------------
 !
