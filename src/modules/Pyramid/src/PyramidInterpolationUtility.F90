@@ -238,21 +238,32 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2022-08-18
-! summary: Returns the degrees of the monomials of Lagrange polynomials.
+! summary: Returns an empty table, a Pyramid has no monomial degrees.
 !
-! This function will return the exponents of the monomials of the
-! Lagrange polynomials of the given `order` on a Pyramid.
+! For other elements this table lists the exponents of the monomials that
+! span the Lagrange space. The Lagrange functions of a Pyramid are not
+! polynomials, so there is no such table.
 !
-! @note
-! The routine is not implemented yet. It leaves `ans` unallocated.
-! @endnote
+! For example, the space of order 1 has the functions 1, x, y, z and
+! `x * y / (1 - z)` on the biunit Pyramid. The monomial `x * y` is not
+! linear on the triangular faces. An element with it does not match a
+! neighbouring tetrahedron.
+!
+! Changes:
+!   - 2026-12-22: Returns an empty array instead of an unallocated one.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeDegree_Pyramid_test_1.F90)
+!
+! See also: [[LagrangeDOF_Pyramid]]
 
 INTERFACE
   MODULE PURE FUNCTION LagrangeDegree_Pyramid(order) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
-    !! order of the polynomial
+    !! order of the polynomial, not used
     INTEGER(I4B), ALLOCATABLE :: ans(:, :)
-    !! degrees of the monomials
+    !! empty table, 0 rows and 3 columns
   END FUNCTION LagrangeDegree_Pyramid
 END INTERFACE
 
@@ -578,12 +589,22 @@ END INTERFACE
 ! polynomial of the given `order`. The polynomial is 1 at the `i`th
 ! point of `xij` and 0 at the other points.
 !
-! The function builds the Vandermonde matrix from `xij` and solves a
-! linear system with it.
+! @warning
+! This routine is not implemented yet.
+! It prints an error message to `stderr`.
+! It returns zeros.
+! @endwarning
 !
-! @note
-! `SIZE(xij, 2)` must equal `LagrangeDOF_Pyramid(order)`.
-! @endnote
+! Use [[LagrangeCoeff_Pyramid2]] if you have the Vandermonde matrix of your
+! own basis.
+!
+! Changes:
+!   - 2026-12-22: Returns zeros and prints an error. It returned
+!     undefined values before.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeCoeff_Pyramid_test_1.F90)
 !
 ! See also: [[LagrangeCoeff_Pyramid1_]]
 
@@ -688,14 +709,19 @@ END INTERFACE LagrangeCoeff_Pyramid
 ! of the given `order` as a square matrix.
 ! The matrix is the inverse of the Vandermonde matrix of `xij`.
 !
-! @note
-! `SIZE(xij, 2)` must equal `LagrangeDOF_Pyramid(order)`.
-! @endnote
+! @warning
+! This routine is not implemented yet.
+! It prints an error message to `stderr`.
+! It returns zeros.
+! @endwarning
 !
-! @note
-! `basisType`, `refPyramid`, `alpha`, `beta` and `lambda` are not
-! used. The Vandermonde matrix always uses the same basis.
-! @endnote
+! Changes:
+!   - 2026-12-22: Returns zeros and prints an error. It returned
+!     undefined values before.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeCoeff_Pyramid_test_1.F90)
 !
 ! See also: [[LagrangeCoeff_Pyramid4_]]
 
@@ -731,8 +757,20 @@ END INTERFACE LagrangeCoeff_Pyramid
 !
 ! This routine works like [[LagrangeCoeff_Pyramid1]], but it does not
 ! allocate memory. You must pass a preallocated `ans`.
-! It sets `tsize` to `SIZE(xij, 2)` and writes the coefficients to
-! `ans(1:tsize)`.
+!
+! @warning
+! This routine is not implemented yet.
+! It prints an error message to `stderr`.
+! It sets `tsize` to 0 and does not change `ans`.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-22: Sets `tsize` to 0 and prints an error. It wrote
+!     undefined values to `ans` before.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeCoeff_Pyramid_test_1.F90)
 !
 ! See also: [[LagrangeCoeff_Pyramid1]]
 
@@ -837,17 +875,19 @@ END INTERFACE LagrangeCoeff_Pyramid_
 !
 ! This routine works like [[LagrangeCoeff_Pyramid4]], but it does not
 ! allocate memory. You must pass a preallocated `ans`.
-! It sets `nrow` and `ncol` to `SIZE(xij, 2)`.
 !
-! @note
-! `SIZE(xij, 2)` must equal `LagrangeDOF_Pyramid(order)`.
-! `ans` needs at least `nrow` rows and `ncol` columns.
-! @endnote
+! @warning
+! This routine is not implemented yet.
+! It prints an error message to `stderr`.
+! It sets `nrow` and `ncol` to 0 and does not change `ans`.
+! @endwarning
 !
-! @note
-! `basisType`, `refPyramid`, `alpha`, `beta` and `lambda` are not
-! used.
-! @endnote
+! Changes:
+!   - 2026-12-22: Sets `nrow` and `ncol` to 0 and prints an error.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/LagrangeCoeff_Pyramid_test_1.F90)
 !
 ! See also: [[LagrangeCoeff_Pyramid4]]
 

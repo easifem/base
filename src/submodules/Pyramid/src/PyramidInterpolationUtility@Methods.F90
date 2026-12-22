@@ -63,7 +63,9 @@ END PROCEDURE RefElemDomain_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeDegree_Pyramid
-! ISSUE: #165 Implement LagrangeDegree_Pyramid
+! The Lagrange functions of a pyramid are not polynomials, so they have no
+! monomial degrees.
+ALLOCATE (ans(0, 3))
 END PROCEDURE LagrangeDegree_Pyramid
 
 !----------------------------------------------------------------------------
@@ -194,6 +196,7 @@ END PROCEDURE InterpolationPoint_Pyramid_
 
 MODULE PROCEDURE LagrangeCoeff_Pyramid1
 INTEGER(I4B) :: tsize
+ans = 0.0_DFP
 CALL LagrangeCoeff_Pyramid1_(order=order, i=i, xij=xij, ans=ans, &
                              tsize=tsize)
 END PROCEDURE LagrangeCoeff_Pyramid1
@@ -225,6 +228,7 @@ END PROCEDURE LagrangeCoeff_Pyramid3
 MODULE PROCEDURE LagrangeCoeff_Pyramid4
 INTEGER(I4B) :: nrow, ncol
 
+ans = 0.0_DFP
 CALL LagrangeCoeff_Pyramid4_(order=order, xij=xij, basisType=basisType, &
                refPyramid=refPyramid, alpha=alpha, beta=beta, lambda=lambda, &
                              ans=ans, nrow=nrow, ncol=ncol)
@@ -236,20 +240,9 @@ END PROCEDURE LagrangeCoeff_Pyramid4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeCoeff_Pyramid1_
-REAL(DFP), DIMENSION(SIZE(xij, 2), SIZE(xij, 2)) :: V
-INTEGER(I4B), DIMENSION(SIZE(xij, 2)) :: ipiv
-INTEGER(I4B) :: info, nrow, ncol
-
-tsize = SIZE(xij, 2)
-
-ipiv = 0_I4B; ans(1:tsize) = 0.0_DFP; ans(i) = 1.0_DFP
-
-CALL LagrangeVandermonde_(order=order, xij=xij, elemType=Pyramid, &
-                          ans=V, nrow=nrow, ncol=ncol)
-
-CALL GetLU(A=V, IPIV=ipiv, info=info)
-
-CALL LUSolve(A=V, B=ans(1:tsize), IPIV=ipiv, info=info)
+! FIX: #240 needs a basis for the pyramid, monomials do not work
+CALL NotImplementedMsg(routine="LagrangeCoeff_Pyramid1_()")
+tsize = 0
 END PROCEDURE LagrangeCoeff_Pyramid1_
 
 !----------------------------------------------------------------------------
@@ -286,9 +279,10 @@ END PROCEDURE LagrangeCoeff_Pyramid3_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeCoeff_Pyramid4_
-CALL LagrangeVandermonde_(order=order, xij=xij, ans=ans, nrow=nrow, &
-                          ncol=ncol, elemType=Pyramid)
-CALL GetInvMat(ans(1:nrow, 1:ncol))
+! FIX: #240 needs a basis for the pyramid, monomials do not work
+CALL NotImplementedMsg(routine="LagrangeCoeff_Pyramid4_()")
+nrow = 0
+ncol = 0
 END PROCEDURE LagrangeCoeff_Pyramid4_
 
 !----------------------------------------------------------------------------
