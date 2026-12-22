@@ -3,8 +3,7 @@
 ! summary: LagrangeEvalAll for prisms and pyramids
 !
 ! Prism polynomials are 1 at their node and 0 at the other nodes.
-! Pyramids are not supported yet; they give zeros and print an error to
-! stderr.
+! Pyramids give the same values as LagrangeEvalAll_Pyramid.
 
 PROGRAM main
 USE GlobalData, ONLY: DFP
@@ -12,6 +11,8 @@ USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Prism
 USE GlobalData, ONLY: Pyramid
 USE LagrangePolynomialUtility, ONLY: LagrangeEvalAll
+USE PyramidInterpolationUtility, ONLY: LagrangeEvalAll_Pyramid
+USE ReferencePyramid_Method, ONLY: RefCoord_Pyramid
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
@@ -38,13 +39,30 @@ BLOCK
           "Prism: values sum to 1")
 END BLOCK
 
-! Test 2: values are zeros for a pyramid
+! Test 2: a pyramid gives the values of the pyramid routine
 BLOCK
-  REAL(DFP) :: ans(2, 5), xij5(3, 5)
-  xij5 = xij(:, 1:5)
-  ans = LagrangeEvalAll(order=1_I4B, elemType=Pyramid, x=x, xij=xij5, &
-                        domainName="BIUNIT")
-  CALL OK(ALL(ans .EQ. 0.0_DFP), "Pyramid values: zeros")
+  REAL(DFP) :: ans(2, 5), want(2, 5), xp(3, 5), coeff(6, 6)
+  CHARACTER(6), PARAMETER :: names(2) = ["UNIT  ", "BIUNIT"]
+  INTEGER(I4B) :: ii
+  DO ii = 1, 2
+    xp = RefCoord_Pyramid(TRIM(names(ii)))
+    want = LagrangeEvalAll_Pyramid(order=1_I4B, x=x, xij=xp, &
+                                refPyramid=TRIM(names(ii)))
+    ans = LagrangeEvalAll(order=1_I4B, elemType=Pyramid, x=x, &
+                          xij=xp, domainName=TRIM(names(ii)))
+    CALL OK(ALL(ABS(ans - want) .LT. 1.0E-10_DFP), &
+            "Pyramid values, "//names(ii))
+
+    ! a coeff array larger than needed, filled and then used
+    ans = LagrangeEvalAll(order=1_I4B, elemType=Pyramid, x=x, &
+                          xij=xp, domainName=TRIM(names(ii)), &
+                          coeff=coeff, firstCall=.TRUE.)
+    ans = LagrangeEvalAll(order=1_I4B, elemType=Pyramid, x=x, &
+                          xij=xp, domainName=TRIM(names(ii)), &
+                          coeff=coeff, firstCall=.FALSE.)
+    CALL OK(ALL(ABS(ans - want) .LT. 1.0E-10_DFP), &
+            "Pyramid values with coeff, "//names(ii))
+  END DO
 END BLOCK
 
 END PROGRAM main

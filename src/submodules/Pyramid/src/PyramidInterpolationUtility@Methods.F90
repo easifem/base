@@ -244,9 +244,13 @@ END PROCEDURE LagrangeCoeff_Pyramid4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeCoeff_Pyramid1_
-! FIX: #240 needs a basis for the pyramid, monomials do not work
-CALL NotImplementedMsg(routine="LagrangeCoeff_Pyramid1_()")
-tsize = 0
+REAL(DFP) :: v(SIZE(xij, 2), SIZE(xij, 2))
+INTEGER(I4B) :: nrow, ncol
+
+CALL OrthogonalBasis_Pyramid_(order=order, xij=xij, refPyramid="BIUNIT", &
+                              ans=v, nrow=nrow, ncol=ncol)
+CALL LagrangeCoeff_Pyramid2_(order=order, i=i, v=v, &
+                             isVandermonde=.TRUE., ans=ans, tsize=tsize)
 END PROCEDURE LagrangeCoeff_Pyramid1_
 
 !----------------------------------------------------------------------------
@@ -283,10 +287,18 @@ END PROCEDURE LagrangeCoeff_Pyramid3_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeCoeff_Pyramid4_
-! FIX: #240 needs a basis for the pyramid, monomials do not work
-CALL NotImplementedMsg(routine="LagrangeCoeff_Pyramid4_()")
+CHARACTER(:), ALLOCATABLE :: refPyramid0
+
 nrow = 0
 ncol = 0
+IF (.NOT. IsValidBasis(basisType, "LagrangeCoeff_Pyramid4_()")) RETURN
+
+refPyramid0 = "BIUNIT"
+IF (PRESENT(refPyramid)) refPyramid0 = refPyramid
+
+CALL OrthogonalBasis_Pyramid_(order=order, xij=xij, refPyramid=refPyramid0, &
+                              ans=ans, nrow=nrow, ncol=ncol)
+CALL GetInvMat(ans(1:nrow, 1:ncol))
 END PROCEDURE LagrangeCoeff_Pyramid4_
 
 !----------------------------------------------------------------------------
@@ -348,9 +360,15 @@ END PROCEDURE LagrangeEvalAll_Pyramid1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeEvalAll_Pyramid1_
-!FIX: LagrangeEvalAll_Pyramid1
-CALL NotImplementedMsg(routine="LagrangeEvalAll_Pyramid1_()")
-tsize = 0
+REAL(DFP) :: ans0(1, SIZE(xij, 2))
+INTEGER(I4B) :: nrow
+
+CALL LagrangeEvalAll_Pyramid2_(order=order, x=RESHAPE(x, [3, 1]), xij=xij, &
+                               ans=ans0, nrow=nrow, ncol=tsize, &
+                               refPyramid=refPyramid, coeff=coeff, &
+                               firstCall=firstCall, basisType=basisType, &
+                               alpha=alpha, beta=beta, lambda=lambda)
+ans(1:tsize) = ans0(1, 1:tsize)
 END PROCEDURE LagrangeEvalAll_Pyramid1_
 
 !----------------------------------------------------------------------------
@@ -371,10 +389,22 @@ END PROCEDURE LagrangeEvalAll_Pyramid2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeEvalAll_Pyramid2_
-!FIX: LagrangeEvalAll_Pyramid2
-CALL NotImplementedMsg(routine="LagrangeEvalAll_Pyramid2_()")
+CHARACTER(:), ALLOCATABLE :: refPyramid0
+REAL(DFP) :: coeff0(SIZE(xij, 2), SIZE(xij, 2)), &
+             phi(SIZE(x, 2), SIZE(xij, 2))
+
 nrow = 0
 ncol = 0
+IF (.NOT. IsValidBasis(basisType, "LagrangeEvalAll_Pyramid2_()")) RETURN
+
+refPyramid0 = "BIUNIT"
+IF (PRESENT(refPyramid)) refPyramid0 = refPyramid
+
+CALL GetCoeff(order=order, xij=xij, refPyramid=refPyramid0, coeff=coeff, &
+              firstCall=firstCall, ans=coeff0)
+CALL OrthogonalBasis_Pyramid_(order=order, xij=x, refPyramid=refPyramid0, &
+                              ans=phi, nrow=nrow, ncol=ncol)
+ans(1:nrow, 1:ncol) = MATMUL(phi, coeff0)
 END PROCEDURE LagrangeEvalAll_Pyramid2_
 
 !----------------------------------------------------------------------------
@@ -395,11 +425,28 @@ END PROCEDURE LagrangeGradientEvalAll_Pyramid1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeGradientEvalAll_Pyramid1_
-!FIX: Implement LagrangeGradientEvalAll_Pyramid1_
-CALL NotImplementedMsg(routine="LagrangeGradientEvalAll_Pyramid1_()")
+CHARACTER(:), ALLOCATABLE :: refPyramid0
+REAL(DFP) :: coeff0(SIZE(xij, 2), SIZE(xij, 2)), &
+             dphi(SIZE(x, 2), SIZE(xij, 2), 3)
+INTEGER(I4B) :: idim
+
 dim1 = 0
 dim2 = 0
 dim3 = 0
+IF (.NOT. IsValidBasis( &
+    basisType, "LagrangeGradientEvalAll_Pyramid1_()")) RETURN
+
+refPyramid0 = "BIUNIT"
+IF (PRESENT(refPyramid)) refPyramid0 = refPyramid
+
+CALL GetCoeff(order=order, xij=xij, refPyramid=refPyramid0, coeff=coeff, &
+              firstCall=firstCall, ans=coeff0)
+CALL OrthogonalBasisGradient_Pyramid_(order=order, xij=x, &
+                                      refPyramid=refPyramid0, ans=dphi, &
+                                      dim1=dim1, dim2=dim2, dim3=dim3)
+DO idim = 1, dim3
+  ans(1:dim1, 1:dim2, idim) = MATMUL(dphi(:, :, idim), coeff0)
+END DO
 END PROCEDURE LagrangeGradientEvalAll_Pyramid1_
 
 !----------------------------------------------------------------------------
@@ -736,6 +783,65 @@ PURE FUNCTION PyramidGridShape(order, node) RESULT(ans)
   ans(3) = ri * rj * scale
   ans(4) = (rm - ri) * rj * scale
 END FUNCTION PyramidGridShape
+
+!----------------------------------------------------------------------------
+!                                                                IsValidBasis
+!----------------------------------------------------------------------------
+
+! The Lagrange functions of a pyramid are written in the orthogonal basis.
+! Monomial, the default of the other elements, is accepted for generic code.
+FUNCTION IsValidBasis(basisType, routine) RESULT(ans)
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
+  !! basis type given by the user
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the calling routine
+  LOGICAL(LGT) :: ans
+  !! false if `basisType` is not supported, after an error message
+
+  ans = .TRUE.
+  IF (.NOT. PRESENT(basisType)) RETURN
+  ans = basisType .EQ. Monomial .OR. basisType .EQ. Orthogonal
+  IF (ans) RETURN
+  CALL ErrorMsg(msg="A pyramid supports only basisType Orthogonal and "// &
+                "Monomial, but basisType="//ToString(basisType), &
+                routine=routine, unitno=stderr, line=__LINE__, &
+                file=__FILE__)
+END FUNCTION IsValidBasis
+
+!----------------------------------------------------------------------------
+!                                                                    GetCoeff
+!----------------------------------------------------------------------------
+
+SUBROUTINE GetCoeff(order, xij, refPyramid, coeff, firstCall, ans)
+  INTEGER(I4B), INTENT(IN) :: order
+  !! order of the Lagrange functions
+  REAL(DFP), INTENT(IN) :: xij(:, :)
+  !! interpolation points, one column per point
+  CHARACTER(*), INTENT(IN) :: refPyramid
+  !! reference pyramid of `xij`
+  REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(:, :)
+  !! stored coefficients
+  LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
+  !! if true (default), compute the coefficients and store them in `coeff`
+  REAL(DFP), INTENT(INOUT) :: ans(:, :)
+  !! coefficients, `SIZE(xij, 2)` by `SIZE(xij, 2)`
+
+  LOGICAL(LGT) :: isStored
+  INTEGER(I4B) :: nrow, ncol
+
+  isStored = .FALSE.
+  IF (PRESENT(firstCall)) isStored = .NOT. firstCall
+  isStored = isStored .AND. PRESENT(coeff)
+
+  IF (isStored) THEN
+    ans = coeff
+    RETURN
+  END IF
+
+  CALL LagrangeCoeff_Pyramid4_(order=order, xij=xij, refPyramid=refPyramid, &
+                               ans=ans, nrow=nrow, ncol=ncol)
+  IF (PRESENT(coeff)) coeff = ans
+END SUBROUTINE GetCoeff
 
 !----------------------------------------------------------------------------
 !                                                          NotImplementedMsg

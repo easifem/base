@@ -2,9 +2,8 @@
 ! date: 2026-12-10
 ! summary: LagrangeCoeff for prisms and pyramids
 !
-! For a prism, V C = I, where V is the Vandermonde matrix.
-! Pyramids are not supported yet; they give zero sizes and print an
-! error to stderr.
+! V C = I, where V is the Vandermonde matrix. For a pyramid, V holds the
+! orthogonal basis at the points.
 
 PROGRAM main
 USE GlobalData, ONLY: DFP
@@ -12,8 +11,9 @@ USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Prism
 USE GlobalData, ONLY: Pyramid
 USE LagrangePolynomialUtility, ONLY: LagrangeCoeff
-USE LagrangePolynomialUtility, ONLY: LagrangeCoeff_
 USE LagrangePolynomialUtility, ONLY: LagrangeVandermonde
+USE PyramidInterpolationUtility, ONLY: OrthogonalBasis_Pyramid
+USE ReferencePyramid_Method, ONLY: RefCoord_Pyramid
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
@@ -45,17 +45,21 @@ BLOCK
           "Prism, all polynomials: V C = I")
 END BLOCK
 
-! Test 3: the subroutines report zero sizes for a pyramid
+! Test 3: a pyramid, V C = I, where V is the orthogonal basis
 BLOCK
-  REAL(DFP) :: c1(5), c2(5, 5)
-  INTEGER(I4B) :: tsize, nrow, ncol
-  CALL LagrangeCoeff_(order=1_I4B, elemType=Pyramid, i=1_I4B, &
-                      xij=xij(:, 1:5), ans=c1, tsize=tsize)
-  CALL OK(tsize .EQ. 0_I4B, "Pyramid, one polynomial: tsize=0")
-  CALL LagrangeCoeff_(order=1_I4B, elemType=Pyramid, xij=xij(:, 1:5), &
-                      ans=c2, nrow=nrow, ncol=ncol)
-  CALL OK(nrow .EQ. 0_I4B .AND. ncol .EQ. 0_I4B, &
-          "Pyramid, all polynomials: nrow=ncol=0")
+  REAL(DFP) :: c(5, 5), v(5, 5), xp(3, 5), c1(5)
+  INTEGER(I4B) :: ii
+  xp = RefCoord_Pyramid("BIUNIT")
+  c = LagrangeCoeff(order=1_I4B, elemType=Pyramid, xij=xp)
+  c1 = LagrangeCoeff(order=1_I4B, elemType=Pyramid, i=2_I4B, xij=xp)
+  CALL OK(ALL(ABS(c1 - c(:, 2)) .LT. 1.0E-10_DFP), &
+          "Pyramid, one function: column of C")
+  v = MATMUL(OrthogonalBasis_Pyramid(order=1_I4B, xij=xp, &
+                                     refPyramid="BIUNIT"), c)
+  DO ii = 1, 5
+    v(ii, ii) = v(ii, ii) - 1.0_DFP
+  END DO
+  CALL OK(ALL(ABS(v) .LT. 1.0E-10_DFP), "Pyramid, all functions: V C = I")
 END BLOCK
 
 END PROGRAM main

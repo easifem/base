@@ -4,8 +4,7 @@
 !
 ! For an order 1 prism, the gradient of the first polynomial
 ! (1 - x - y)(1 - z) is (-(1 - z), -(1 - z), -(1 - x - y)).
-! Pyramids are not supported yet; they give zeros and print an error to
-! stderr.
+! Pyramids give the same gradients as LagrangeGradientEvalAll_Pyramid.
 
 PROGRAM main
 USE GlobalData, ONLY: DFP
@@ -13,6 +12,8 @@ USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Prism
 USE GlobalData, ONLY: Pyramid
 USE LagrangePolynomialUtility, ONLY: LagrangeGradientEvalAll
+USE PyramidInterpolationUtility, ONLY: LagrangeGradientEvalAll_Pyramid
+USE ReferencePyramid_Method, ONLY: RefCoord_Pyramid
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
@@ -35,13 +36,30 @@ BLOCK
           "Prism: gradients sum to zero")
 END BLOCK
 
-! Test 2: gradients are zeros for a pyramid
+! Test 2: a pyramid gives the gradients of the pyramid routine
 BLOCK
-  REAL(DFP) :: ans(2, 5, 3), xij5(3, 5)
-  xij5 = xij(:, 1:5)
-  ans = LagrangeGradientEvalAll(order=1_I4B, elemType=Pyramid, x=x, &
-                                xij=xij5, domainName="BIUNIT")
-  CALL OK(ALL(ans .EQ. 0.0_DFP), "Pyramid gradients: zeros")
+  REAL(DFP) :: ans(2, 5, 3), want(2, 5, 3), xp(3, 5), coeff(6, 6)
+  CHARACTER(6), PARAMETER :: names(2) = ["UNIT  ", "BIUNIT"]
+  INTEGER(I4B) :: ii
+  DO ii = 1, 2
+    xp = RefCoord_Pyramid(TRIM(names(ii)))
+    want = LagrangeGradientEvalAll_Pyramid(order=1_I4B, x=x, xij=xp, &
+                                        refPyramid=TRIM(names(ii)))
+    ans = LagrangeGradientEvalAll(order=1_I4B, elemType=Pyramid, x=x, &
+                                  xij=xp, domainName=TRIM(names(ii)))
+    CALL OK(ALL(ABS(ans - want) .LT. 1.0E-10_DFP), &
+            "Pyramid gradients, "//names(ii))
+
+    ! a coeff array larger than needed, filled and then used
+    ans = LagrangeGradientEvalAll(order=1_I4B, elemType=Pyramid, x=x, &
+                                  xij=xp, domainName=TRIM(names(ii)), &
+                                  coeff=coeff, firstCall=.TRUE.)
+    ans = LagrangeGradientEvalAll(order=1_I4B, elemType=Pyramid, x=x, &
+                                  xij=xp, domainName=TRIM(names(ii)), &
+                                  coeff=coeff, firstCall=.FALSE.)
+    CALL OK(ALL(ABS(ans - want) .LT. 1.0E-10_DFP), &
+            "Pyramid gradients with coeff, "//names(ii))
+  END DO
 END BLOCK
 
 END PROGRAM main

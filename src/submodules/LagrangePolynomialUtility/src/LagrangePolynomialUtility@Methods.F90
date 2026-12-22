@@ -58,6 +58,8 @@ USE PyramidInterpolationUtility, ONLY: InterpolationPoint_Pyramid_
 USE PyramidInterpolationUtility, ONLY: LagrangeCoeff_Pyramid_
 USE PyramidInterpolationUtility, ONLY: LagrangeDegree_Pyramid
 USE PyramidInterpolationUtility, ONLY: LagrangeDOF_Pyramid
+USE PyramidInterpolationUtility, ONLY: LagrangeEvalAll_Pyramid_
+USE PyramidInterpolationUtility, ONLY: LagrangeGradientEvalAll_Pyramid_
 USE PyramidInterpolationUtility, ONLY: LagrangeInDOF_Pyramid
 USE QuadrangleInterpolationUtility, ONLY: EquidistancePoint_Quadrangle_
 USE QuadrangleInterpolationUtility, ONLY: InterpolationPoint_Quadrangle_
@@ -540,10 +542,9 @@ CASE (Prism)
                             tsize=tsize)
 
 CASE (Pyramid)
-  ! Monomials do not span the Lagrange space of a pyramid, and its own basis
-  ! is not implemented (#240).
-  CALL NotImplementedMsg(elemType=elemType, routine="LagrangeCoeff1_()")
-  tsize = 0
+  ! The coefficients refer to the orthogonal basis of the biunit pyramid.
+  CALL LagrangeCoeff_Pyramid_(order=order, xij=xij, i=i, ans=ans, &
+                              tsize=tsize)
 
 CASE DEFAULT
   CALL Errormsg(msg="No CASE FOUND: elemType="//ToString(elemType), &
@@ -595,11 +596,9 @@ CASE (Prism)
                             ncol=ncol)
 
 CASE (Pyramid)
-  ! Monomials do not span the Lagrange space of a pyramid, and its own basis
-  ! is not implemented (#240).
-  CALL NotImplementedMsg(elemType=elemType, routine="LagrangeCoeff2_()")
-  nrow = 0
-  ncol = 0
+  ! The coefficients refer to the orthogonal basis of the biunit pyramid.
+  CALL LagrangeCoeff_Pyramid_(order=order, xij=xij, ans=ans, nrow=nrow, &
+                              ncol=ncol)
 
 CASE DEFAULT
   CALL Errormsg(msg="No CASE FOUND: elemType="//ToString(elemType), &
@@ -833,10 +832,21 @@ CASE (Prism)
   END IF
 
 CASE (Pyramid)
-  ! LagrangeEvalAll_Pyramid_ is not implemented.
-  CALL NotImplementedMsg(elemType=elemType, routine="LagrangeEvalAll1_()")
-  nrow = 0
-  ncol = 0
+  ! The Pyramid routine declares coeff with explicit shape, so pass the
+  ! leading n by n block, not the whole array.
+  IF (PRESENT(coeff)) THEN
+    CALL LagrangeEvalAll_Pyramid_( &
+      order=order, x=x, xij=xij, refPyramid=domainName, &
+      coeff=coeff(1:SIZE(xij, 2), 1:SIZE(xij, 2)), firstCall=firstCall, &
+      basisType=basisType, alpha=alpha, beta=beta, lambda=lambda, ans=ans, &
+      nrow=nrow, ncol=ncol)
+  ELSE
+    CALL LagrangeEvalAll_Pyramid_( &
+      order=order, x=x, xij=xij, refPyramid=domainName, &
+      firstCall=firstCall, &
+      basisType=basisType, alpha=alpha, beta=beta, lambda=lambda, ans=ans, &
+      nrow=nrow, ncol=ncol)
+  END IF
 
 CASE DEFAULT
   CALL Errormsg(msg="No CASE FOUND: elemType="//ToString(elemType), &
@@ -1028,12 +1038,21 @@ CASE (Prism)
   END IF
 
 CASE (Pyramid)
-  ! LagrangeGradientEvalAll_Pyramid_ is not implemented.
-  CALL NotImplementedMsg(elemType=elemType, &
-                         routine="LagrangeGradientEvalAll1_()")
-  dim1 = 0
-  dim2 = 0
-  dim3 = 0
+  ! The Pyramid routine declares coeff with explicit shape, so pass the
+  ! leading n by n block, not the whole array.
+  IF (PRESENT(coeff)) THEN
+    CALL LagrangeGradientEvalAll_Pyramid_( &
+      order=order, x=x, xij=xij, refPyramid=domainName, &
+      coeff=coeff(1:n, 1:n), firstCall=firstCall, &
+      basisType=basisType, alpha=alpha, beta=beta, lambda=lambda, ans=ans, &
+      dim1=dim1, dim2=dim2, dim3=dim3)
+  ELSE
+    CALL LagrangeGradientEvalAll_Pyramid_( &
+      order=order, x=x, xij=xij, refPyramid=domainName, &
+      firstCall=firstCall, &
+      basisType=basisType, alpha=alpha, beta=beta, lambda=lambda, ans=ans, &
+      dim1=dim1, dim2=dim2, dim3=dim3)
+  END IF
 
 CASE DEFAULT
 
@@ -1044,23 +1063,6 @@ CASE DEFAULT
 
 END SELECT
 END PROCEDURE LagrangeGradientEvalAll1_
-
-!----------------------------------------------------------------------------
-!                                                          NotImplementedMsg
-!----------------------------------------------------------------------------
-
-!> Prints an error: the routine does not support prisms and pyramids yet.
-
-SUBROUTINE NotImplementedMsg(elemType, routine)
-  INTEGER(I4B), INTENT(IN) :: elemType
-  !! element type, a prism or a pyramid
-  CHARACTER(*), INTENT(IN) :: routine
-  !! name of the calling routine
-  CALL Errormsg(msg="Not implemented for prism and pyramid elements: "// &
-                "elemType="//ToString(elemType), &
-                routine=routine, unitno=stderr, &
-                line=__LINE__, file=__FILE__)
-END SUBROUTINE NotImplementedMsg
 
 !----------------------------------------------------------------------------
 !                                                                 PointCoeff
