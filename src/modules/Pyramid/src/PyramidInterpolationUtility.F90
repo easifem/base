@@ -593,16 +593,16 @@ END INTERFACE
 ! polynomial of the given `order`. The polynomial is 1 at the `i`th
 ! point of `xij` and 0 at the other points.
 !
-! @warning
-! This routine is not implemented yet.
-! It prints an error message to `stderr`.
-! It returns zeros.
-! @endwarning
+! The Lagrange functions of a Pyramid are not polynomials. The routine
+! writes them in the basis of [[OrthogonalBasis_Pyramid]].
+! `xij` must have [[LagrangeDOF_Pyramid]] columns. The points are in the
+! biunit Pyramid.
 !
 ! Use [[LagrangeCoeff_Pyramid2]] if you have the Vandermonde matrix of your
 ! own basis.
 !
 ! Changes:
+!   - 2026-12-23: Implemented.
 !   - 2026-12-22: Returns zeros and prints an error. It returned
 !     undefined values before.
 !
@@ -713,13 +713,16 @@ END INTERFACE LagrangeCoeff_Pyramid
 ! of the given `order` as a square matrix.
 ! The matrix is the inverse of the Vandermonde matrix of `xij`.
 !
-! @warning
-! This routine is not implemented yet.
-! It prints an error message to `stderr`.
-! It returns zeros.
-! @endwarning
+! The Lagrange functions of a Pyramid are not polynomials. The routine
+! writes them in the basis of [[OrthogonalBasis_Pyramid]].
+! Column `j` of `ans` belongs to the `j`th function.
+! `xij` must have [[LagrangeDOF_Pyramid]] columns.
+!
+! For a wrong `basisType` the routine prints an error message to `stderr`
+! and returns zeros.
 !
 ! Changes:
+!   - 2026-12-23: Implemented.
 !   - 2026-12-22: Returns zeros and prints an error. It returned
 !     undefined values before.
 !
@@ -737,9 +740,10 @@ INTERFACE LagrangeCoeff_Pyramid
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points in $x_{iJ}$ format, one column per point
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! basis type, not used
+    !! `Orthogonal` or `Monomial`, both use the orthogonal basis
+    !! any other value is an error
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! reference Pyramid, "UNIT" or "BIUNIT", not used
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "BIUNIT"
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -762,13 +766,10 @@ END INTERFACE LagrangeCoeff_Pyramid
 ! This routine works like [[LagrangeCoeff_Pyramid1]], but it does not
 ! allocate memory. You must pass a preallocated `ans`.
 !
-! @warning
-! This routine is not implemented yet.
-! It prints an error message to `stderr`.
-! It sets `tsize` to 0 and does not change `ans`.
-! @endwarning
+! It sets `tsize` to `SIZE(xij, 2)`.
 !
 ! Changes:
+!   - 2026-12-23: Implemented.
 !   - 2026-12-22: Sets `tsize` to 0 and prints an error. It wrote
 !     undefined values to `ans` before.
 !
@@ -880,13 +881,13 @@ END INTERFACE LagrangeCoeff_Pyramid_
 ! This routine works like [[LagrangeCoeff_Pyramid4]], but it does not
 ! allocate memory. You must pass a preallocated `ans`.
 !
-! @warning
-! This routine is not implemented yet.
-! It prints an error message to `stderr`.
-! It sets `nrow` and `ncol` to 0 and does not change `ans`.
-! @endwarning
+! It sets `nrow` and `ncol` to `SIZE(xij, 2)`.
+!
+! For a wrong `basisType` the routine prints an error message to `stderr`.
+! It then sets `nrow` and `ncol` to 0 and does not change `ans`.
 !
 ! Changes:
+!   - 2026-12-23: Implemented.
 !   - 2026-12-22: Sets `nrow` and `ncol` to 0 and prints an error.
 !
 ! Examples
@@ -903,9 +904,10 @@ INTERFACE LagrangeCoeff_Pyramid_
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! interpolation points in $x_{iJ}$ format, one column per point
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! basis type, not used
+    !! `Orthogonal` or `Monomial`, both use the orthogonal basis
+    !! any other value is an error
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! reference Pyramid, "UNIT" or "BIUNIT", not used
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "BIUNIT"
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
     !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
@@ -1115,12 +1117,18 @@ END INTERFACE TensorQuadraturePoint_Pyramid
 ! at the point `x`.
 ! The result `ans` has `SIZE(xij, 2)` entries.
 !
-! @warning
-! This function is not implemented yet.
-! It prints an error message to `stderr` and returns zeros.
-! @endwarning
+! The Lagrange functions of a Pyramid are not polynomials. The routine
+! writes them in the basis of [[OrthogonalBasis_Pyramid]].
+!
+! The routine computes the coefficients in every call. To avoid this, pass
+! `coeff`. The first call fills it. Later calls with `firstCall=.FALSE.`
+! use it. Keep `order`, `xij` and `refPyramid` the same in these calls.
+!
+! For a wrong `basisType` the routine prints an error message to `stderr`
+! and returns zeros.
 !
 ! Changes:
+!   - 2026-12-23: Implemented.
 !   - 2026-12-10: Prints an error message and returns zeros
 !
 ! Examples
@@ -1152,7 +1160,7 @@ INTERFACE LagrangeEvalAll_Pyramid
     !! interpolation points in $x_{iJ}$ format, one column per point
     !! 3 rows, one column per degree of freedom
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "BIUNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
@@ -1160,14 +1168,14 @@ INTERFACE LagrangeEvalAll_Pyramid
     !! if false, the routine uses the `coeff` you pass
     !! default is true
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! basis type: Monomials (default), Legendre, Lobatto, Chebyshev,
-    !! Jacobi, Ultraspherical, Heirarchical or Orthogonal
+    !! `Orthogonal` or `Monomial`, both use the orthogonal basis
+    !! any other value is an error
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical polynomial parameter
+    !! ultraspherical polynomial parameter, not used
     REAL(DFP) :: ans(SIZE(xij, 2))
     !! values of the Lagrange polynomials at the point `x`
   END FUNCTION LagrangeEvalAll_Pyramid1
@@ -1184,13 +1192,13 @@ END INTERFACE LagrangeEvalAll_Pyramid
 ! This routine works like [[LagrangeEvalAll_Pyramid]] for one point, but
 ! it does not allocate memory. You must pass a preallocated `ans`.
 !
-! @warning
-! This routine is not implemented yet.
-! It prints an error message to `stderr`.
-! It sets `tsize` to 0 and does not change `ans`.
-! @endwarning
+! It sets `tsize` to `SIZE(xij, 2)`.
+!
+! For a wrong `basisType` the routine prints an error message to `stderr`.
+! It then sets `tsize` to 0 and does not change `ans`.
 !
 ! Changes:
+!   - 2026-12-23: Implemented.
 !   - 2026-12-10: Sets `tsize` to 0
 !
 ! Examples
@@ -1218,7 +1226,7 @@ INTERFACE LagrangeEvalAll_Pyramid_
     !! number of entries of `ans` that the routine fills
     !! `tsize = SIZE(xij, 2)`
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "BIUNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
@@ -1226,14 +1234,14 @@ INTERFACE LagrangeEvalAll_Pyramid_
     !! if false, the routine uses the `coeff` you pass
     !! default is true
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! basis type: Monomials (default), Legendre, Lobatto, Chebyshev,
-    !! Jacobi, Ultraspherical, Heirarchical or Orthogonal
+    !! `Orthogonal` or `Monomial`, both use the orthogonal basis
+    !! any other value is an error
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical polynomial parameter
+    !! ultraspherical polynomial parameter, not used
   END SUBROUTINE LagrangeEvalAll_Pyramid1_
 END INTERFACE LagrangeEvalAll_Pyramid_
 
@@ -1249,12 +1257,18 @@ END INTERFACE LagrangeEvalAll_Pyramid_
 ! at the points `x`.
 ! The result `ans` has shape `(SIZE(x, 2), SIZE(xij, 2))`.
 !
-! @warning
-! This function is not implemented yet.
-! It prints an error message to `stderr` and returns zeros.
-! @endwarning
+! The Lagrange functions of a Pyramid are not polynomials. The routine
+! writes them in the basis of [[OrthogonalBasis_Pyramid]].
+!
+! The routine computes the coefficients in every call. To avoid this, pass
+! `coeff`. The first call fills it. Later calls with `firstCall=.FALSE.`
+! use it. Keep `order`, `xij` and `refPyramid` the same in these calls.
+!
+! For a wrong `basisType` the routine prints an error message to `stderr`
+! and returns zeros.
 !
 ! Changes:
+!   - 2026-12-23: Implemented.
 !   - 2026-12-10: Returns zeros
 !
 ! Examples
@@ -1286,7 +1300,7 @@ INTERFACE LagrangeEvalAll_Pyramid
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
     !! interpolation points in $x_{iJ}$ format, one column per point
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "BIUNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
@@ -1294,14 +1308,14 @@ INTERFACE LagrangeEvalAll_Pyramid
     !! if false, the routine uses the `coeff` you pass
     !! default is true
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! basis type: Monomials (default), Legendre, Lobatto, Chebyshev,
-    !! Jacobi, Ultraspherical, Heirarchical or Orthogonal
+    !! `Orthogonal` or `Monomial`, both use the orthogonal basis
+    !! any other value is an error
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical polynomial parameter
+    !! ultraspherical polynomial parameter, not used
     REAL(DFP) :: ans(SIZE(x, 2), SIZE(xij, 2))
     !! values of the Lagrange polynomials at the points `x`
     !! row: evaluation point, column: Lagrange polynomial
@@ -1319,13 +1333,13 @@ END INTERFACE LagrangeEvalAll_Pyramid
 ! This routine works like [[LagrangeEvalAll_Pyramid]] for many points, but
 ! it does not allocate memory. You must pass a preallocated `ans`.
 !
-! @warning
-! This routine is not implemented yet.
-! It prints an error message to `stderr`.
-! It sets `nrow` and `ncol` to 0 and does not change `ans`.
-! @endwarning
+! It sets `nrow` to `SIZE(x, 2)` and `ncol` to `SIZE(xij, 2)`.
+!
+! For a wrong `basisType` the routine prints an error message to `stderr`.
+! It then sets `nrow` and `ncol` to 0 and does not change `ans`.
 !
 ! Changes:
+!   - 2026-12-23: Implemented.
 !   - 2026-12-10: Sets `nrow` and `ncol` to 0
 !
 ! Examples
@@ -1353,7 +1367,7 @@ INTERFACE LagrangeEvalAll_Pyramid_
     !! extent of `ans` that the routine fills
     !! `nrow = SIZE(x, 2)`, `ncol = SIZE(xij, 2)`
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "BIUNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
@@ -1361,14 +1375,14 @@ INTERFACE LagrangeEvalAll_Pyramid_
     !! if false, the routine uses the `coeff` you pass
     !! default is true
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! basis type: Monomials (default), Legendre, Lobatto, Chebyshev,
-    !! Jacobi, Ultraspherical, Heirarchical or Orthogonal
+    !! `Orthogonal` or `Monomial`, both use the orthogonal basis
+    !! any other value is an error
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical polynomial parameter
+    !! ultraspherical polynomial parameter, not used
   END SUBROUTINE LagrangeEvalAll_Pyramid2_
 END INTERFACE LagrangeEvalAll_Pyramid_
 
@@ -1384,17 +1398,25 @@ END INTERFACE LagrangeEvalAll_Pyramid_
 ! given `order` at the points `x`.
 ! The result `ans` has shape `(SIZE(x, 2), SIZE(xij, 2), 3)`.
 !
-! @warning
-! This function is not implemented yet.
-! It prints an error message to `stderr` and returns zeros.
-! @endwarning
+! The Lagrange functions of a Pyramid are not polynomials. The routine
+! writes them in the basis of [[OrthogonalBasis_Pyramid]].
+! At the apex the gradient of most functions depends on the direction. There
+! the routine returns the value on the axis of the Pyramid.
+!
+! The routine computes the coefficients in every call. To avoid this, pass
+! `coeff`. The first call fills it. Later calls with `firstCall=.FALSE.`
+! use it. Keep `order`, `xij` and `refPyramid` the same in these calls.
+!
+! For a wrong `basisType` the routine prints an error message to `stderr`
+! and returns zeros.
 !
 ! Changes:
+!   - 2026-12-23: Implemented.
 !   - 2026-12-10: Returns zeros
 !
 ! Examples
 !
-! - [test 1](|base|Pyramid/examples/LagrangeEvalAll_Pyramid_test_1.F90)
+! - [test 1](|base|Pyramid/examples/LagrangeGradientEvalAll_Pyramid_test_1.F90)
 !
 ! See also: [[LagrangeGradientEvalAll_Pyramid_]]
 
@@ -1421,7 +1443,7 @@ INTERFACE LagrangeGradientEvalAll_Pyramid
     REAL(DFP), INTENT(INOUT) :: xij(:, :)
     !! interpolation points in $x_{iJ}$ format, one column per point
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "BIUNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
@@ -1429,14 +1451,14 @@ INTERFACE LagrangeGradientEvalAll_Pyramid
     !! if false, the routine uses the `coeff` you pass
     !! default is true
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! basis type: Monomials (default), Legendre, Lobatto, Chebyshev,
-    !! Jacobi, Ultraspherical, Heirarchical or Orthogonal
+    !! `Orthogonal` or `Monomial`, both use the orthogonal basis
+    !! any other value is an error
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical polynomial parameter
+    !! ultraspherical polynomial parameter, not used
     REAL(DFP) :: ans(SIZE(x, 2), SIZE(xij, 2), 3)
     !! gradients of the Lagrange polynomials at the points `x`.
     !! The first index is the evaluation point.
@@ -1456,18 +1478,19 @@ END INTERFACE LagrangeGradientEvalAll_Pyramid
 ! This routine works like [[LagrangeGradientEvalAll_Pyramid]], but it does
 ! not allocate memory. You must pass a preallocated `ans`.
 !
-! @warning
-! This routine is not implemented yet.
-! It prints an error message to `stderr`.
-! It sets `dim1`, `dim2` and `dim3` to 0 and does not change `ans`.
-! @endwarning
+! It sets `dim1` to `SIZE(x, 2)`, `dim2` to `SIZE(xij, 2)` and
+! `dim3` to 3.
+!
+! For a wrong `basisType` the routine prints an error message to `stderr`.
+! It then sets `dim1`, `dim2` and `dim3` to 0 and does not change `ans`.
 !
 ! Changes:
+!   - 2026-12-23: Implemented.
 !   - 2026-12-10: Sets `dim1`, `dim2` and `dim3` to 0
 !
 ! Examples
 !
-! - [test 1](|base|Pyramid/examples/LagrangeEvalAll_Pyramid_test_1.F90)
+! - [test 1](|base|Pyramid/examples/LagrangeGradientEvalAll_Pyramid_test_1.F90)
 !
 ! See also: [[LagrangeGradientEvalAll_Pyramid]]
 
@@ -1493,7 +1516,7 @@ INTERFACE LagrangeGradientEvalAll_Pyramid_
     !! extent of `ans` that the routine fills
     !! `dim1 = SIZE(x, 2)`, `dim2 = SIZE(xij, 2)`, `dim3 = 3`
     CHARACTER(*), OPTIONAL, INTENT(IN) :: refPyramid
-    !! reference Pyramid, "UNIT" or "BIUNIT"; default "UNIT"
+    !! reference Pyramid, "UNIT" or "BIUNIT"; default "BIUNIT"
     REAL(DFP), OPTIONAL, INTENT(INOUT) :: coeff(SIZE(xij, 2), SIZE(xij, 2))
     !! coefficients of the Lagrange polynomials
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: firstCall
@@ -1501,14 +1524,14 @@ INTERFACE LagrangeGradientEvalAll_Pyramid_
     !! if false, the routine uses the `coeff` you pass
     !! default is true
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: basisType
-    !! basis type: Monomials (default), Legendre, Lobatto, Chebyshev,
-    !! Jacobi, Ultraspherical, Heirarchical or Orthogonal
+    !! `Orthogonal` or `Monomial`, both use the orthogonal basis
+    !! any other value is an error
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: beta
-    !! Jacobi polynomial parameter
+    !! Jacobi polynomial parameter, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
-    !! ultraspherical polynomial parameter
+    !! ultraspherical polynomial parameter, not used
   END SUBROUTINE LagrangeGradientEvalAll_Pyramid1_
 END INTERFACE LagrangeGradientEvalAll_Pyramid_
 
