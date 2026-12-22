@@ -205,8 +205,9 @@ END INTERFACE
 ! element it has size 1 by 1 with exponent 0: the constant monomial.
 !
 ! @note
-! Pyramids are not supported yet. For them the table has
-! size 0 by 3. For an unknown element type it has size 0 by 0.
+! The Lagrange functions of a pyramid are not polynomials, so its table is
+! empty and has size 0 by 3. See [[LagrangeDegree_Pyramid]].
+! For an unknown element type the table has size 0 by 0.
 ! @endnote
 !
 ! Returns:
@@ -661,7 +662,7 @@ END INTERFACE
 ! - [test 1](|base|LagrangePolynomialUtility/examples/InterpolationPoint__test_1.F90)
 ! - [test 2](|base|LagrangePolynomialUtility/examples/InterpolationPoint__test_2.F90)
 ! - [test 3](|base|LagrangePolynomialUtility/examples/InterpolationPoint_test_3.F90)
-!   pyramid, not supported yet
+!   prism and pyramid
 ! - [test 4](|base|LagrangePolynomialUtility/examples/InterpolationPoint_test_4.F90)
 !   point element
 !

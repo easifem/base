@@ -56,6 +56,7 @@ USE PrismInterpolationUtility, ONLY: LagrangeInDOF_Prism
 USE PyramidInterpolationUtility, ONLY: EquidistancePoint_Pyramid_
 USE PyramidInterpolationUtility, ONLY: InterpolationPoint_Pyramid_
 USE PyramidInterpolationUtility, ONLY: LagrangeCoeff_Pyramid_
+USE PyramidInterpolationUtility, ONLY: LagrangeDegree_Pyramid
 USE PyramidInterpolationUtility, ONLY: LagrangeDOF_Pyramid
 USE PyramidInterpolationUtility, ONLY: LagrangeInDOF_Pyramid
 USE QuadrangleInterpolationUtility, ONLY: EquidistancePoint_Quadrangle_
@@ -218,9 +219,8 @@ CASE (Hexahedron)
 CASE (Prism)
   ans = LagrangeDegree_Prism(order=order)
 CASE (Pyramid)
-  ! LagrangeDegree_Pyramid is not implemented (#165).
-  ! Return an empty table with three columns.
-  ALLOCATE (ans(0, 3))
+  ! A pyramid has no monomial degrees, the table is empty.
+  ans = LagrangeDegree_Pyramid(order=order)
 CASE DEFAULT
   ALLOCATE (ans(0, 0))
 END SELECT
@@ -540,8 +540,8 @@ CASE (Prism)
                             tsize=tsize)
 
 CASE (Pyramid)
-  ! The Vandermonde matrix needs LagrangeDegree, which is not implemented
-  ! for pyramids.
+  ! Monomials do not span the Lagrange space of a pyramid, and its own basis
+  ! is not implemented (#240).
   CALL NotImplementedMsg(elemType=elemType, routine="LagrangeCoeff1_()")
   tsize = 0
 
@@ -595,8 +595,8 @@ CASE (Prism)
                             ncol=ncol)
 
 CASE (Pyramid)
-  ! The Vandermonde matrix needs LagrangeDegree, which is not implemented
-  ! for pyramids.
+  ! Monomials do not span the Lagrange space of a pyramid, and its own basis
+  ! is not implemented (#240).
   CALL NotImplementedMsg(elemType=elemType, routine="LagrangeCoeff2_()")
   nrow = 0
   ncol = 0
