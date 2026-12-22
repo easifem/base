@@ -36,7 +36,7 @@ PUBLIC :: LinSolve
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 7 July 2022
+! date: 2022-07-07
 ! summary: This function solves Ax=b using lapack, A can be square or rect
 !
 !# Introduction
@@ -47,7 +47,29 @@ PUBLIC :: LinSolve
 ! This routine creates a copy of A and B. So do not use it for large
 ! systems.
 !
-! When A is a square matrix, then this routine calls GESV routine.
+! `SolverName` selects the LAPACK routine:
+!
+! - `GESV`: LU factorization. Default when A is square. A must be square.
+! - `GELS`: QR or LQ factorization. Default when A is not square. A must
+!   have full rank.
+! - `GELSD`: SVD (divide and conquer). A may be rank-deficient.
+! - `GELSS`: SVD. A may be rank-deficient.
+! - `GELSY`: QR factorization with column pivoting. A may be
+!   rank-deficient. It is often faster than `GELSD` and `GELSS`.
+!
+! The name is not case-sensitive. A square A may also use the least
+! squares solvers, for example when it is singular.
+!
+! `GELSD`, `GELSS` and `GELSY` give the minimum-norm solution. They
+! return the effective rank in `RANK`. `GELSD` and `GELSS` also return
+! the singular values in `S`.
+!
+! If `isTranspose` is true, the routine solves $A^{T} x = b$. Then `B` has
+! `SIZE(A, 2)` rows and `X` has `SIZE(A, 1)` rows.
+!
+! If `SolverName` is unknown, or `GESV` gets a rectangular A, the routine
+! prints an error. Then it sets `info = -1000`, or stops if `info` is
+! absent.
 !
 !## GESV
 !
@@ -67,13 +89,6 @@ PUBLIC :: LinSolve
 !  where P is a permutation matrix, L is unit lower triangular, and U is
 !  upper triangular.  The factored form of A is then used to solve the
 !  system of equations A * X = B.
-!
-! When A is not a square matrix, then this routine calls can call following
-! routines depending upon the value of SolverName.
-!
-! - GELS <-- Default QR or LQ, (A should have full rank)
-! - GELSD <-- When A is rank defincient, SVD
-! - GELSS
 !
 !## GELS
 !
@@ -98,7 +113,7 @@ PUBLIC :: LinSolve
 ! underdetermined system. And we obtain the minimum norm solution
 ! of an underdetermined system $Ax=y$ (by using GELQF).
 !
-! When isTranspose is true then we solve $A^T x = y$. Here if number of rows
+! When `isTranspose` is true then we solve $A^T x = y$. Here if number of rows
 ! are greater than the number of cols, then we have underdetermined system
 ! If number of rows of A is lesser than the number of columns of A, then
 ! we solve a least square system.
@@ -153,11 +168,37 @@ PUBLIC :: LinSolve
 !  singular values which are less than RCOND times the largest singular
 !  value.
 !
+!## GELSY
+!
+! GELSY computes the minimum-norm solution of
+!
+!$$
+!  min \Vert b - A*x \Vert_{2}
+!$$
+!
+! by a complete orthogonal factorization of A. First it computes a QR
+! factorization with column pivoting, $A P = Q R$. The leading block of R
+! whose estimated condition number is less than `1/RCOND` gives the
+! effective rank. The rest of R is treated as zero.
+!
+! For `GELSY`, `RCOND` must be positive. Its default is
+! `100 * EPSILON(1.0_DFP)`. For `GELSD` and `GELSS`, a negative `RCOND`
+! means machine precision.
+!
 !@note
 ! Note that this routine creates a copy of A and b and then find x.
 ! This is because DGESV modifies the entries of A and b.
 ! Therefore, when A is large this routine should be avoided.
 !@endnote
+!
+! Changes:
+!   - 2026-12-22: Add GELSY. Fix rectangular solves and the transpose of
+!     a square matrix. A square matrix may use a least squares solver.
+!
+! Examples
+!
+! - [test 1](|base|Lapack/examples/Solve_test_1.F90)
+! - [test 2](|base|Lapack/examples/Solve_test_2.F90)
 
 INTERFACE Solve
   MODULE SUBROUTINE ge_solve_1(X, A, B, IPIV, SolverName, isTranspose, RANK, &
@@ -174,11 +215,12 @@ INTERFACE Solve
     ! The pivot indices that define the permutation matrix P;
     ! row i of the matrix was interchanged with row IPIV(i).
     CHARACTER(*), OPTIONAL, INTENT(IN) :: SolverName
-      !! Name of the solver, when A is not square, default is GELS
+      !! GESV, GELS, GELSD, GELSS or GELSY
+      !! Default is GESV for a square A and GELS otherwise.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isTranspose
       !! If true then we solve $A^{T} x = y$
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: RANK
-      !! Used in case of GELSD and GELSS
+      !! Used in case of GELSD, GELSS and GELSY
       !! The effective rank of A, i.e., the number of singular values
       !! which are greater than RCOND*S(1).
     REAL(DFP), OPTIONAL, INTENT(IN) :: RCOND
@@ -191,6 +233,8 @@ INTERFACE Solve
     !! The singular values of A in decreasing order.
     !! The condition number of A in the 2-norm = S(1)/S(min(m,n)).
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success, LAPACK error flag otherwise
+    !! -1000 for an unknown SolverName or GESV with a rectangular A.
   END SUBROUTINE ge_solve_1
 END INTERFACE Solve
 
@@ -199,7 +243,7 @@ END INTERFACE Solve
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 7 July 2022
+! date: 2022-07-07
 ! summary: This function solves Ax=b using lapack DGESV x and b are 2d arrays
 !
 !# Introduction
@@ -209,6 +253,14 @@ END INTERFACE Solve
 ! matrix. In this case we have several RHS denoted by B matrix.
 !
 ! All other things are same as `ge_solve_1`.
+!
+! Changes:
+!   - 2026-12-22: Add GELSY. Fix rectangular solves and the transpose of
+!     a square matrix. A square matrix may use a least squares solver.
+!
+! Examples
+!
+! - [test 1](|base|Lapack/examples/Solve_test_1.F90)
 
 INTERFACE Solve
   MODULE SUBROUTINE ge_solve_2(X, A, B, IPIV, SolverName, isTranspose, RANK, &
@@ -222,65 +274,25 @@ INTERFACE Solve
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: IPIV(:)
       !! inverse of permuation
     CHARACTER(*), OPTIONAL, INTENT(IN) :: SolverName
-      !! Name of the solver, when A is not square, default is GELS
+      !! GESV, GELS, GELSD, GELSS or GELSY
+      !! Default is GESV for a square A and GELS otherwise.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isTranspose
       !! If true then we solve A^T x = y.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: RANK
     REAL(DFP), OPTIONAL, INTENT(IN) :: RCOND
     REAL(DFP), OPTIONAL, INTENT(OUT) :: S(:)
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success, LAPACK error flag otherwise
+    !! -1000 for an unknown SolverName or GESV with a rectangular A.
   END SUBROUTINE ge_solve_2
 END INTERFACE Solve
-
-!----------------------------------------------------------------------------
-!                                                           GELSY@LinearSolve
-!----------------------------------------------------------------------------
-
-!# Introduction
-!
-! DGELSY computes the minimum-norm solution to a real linear least
-!  squares problem:
-!      minimize || A * X - B ||
-!  using a complete orthogonal factorization of A.  A is an M-by-N
-!  matrix which may be rank-deficient.
-!
-!  Several right hand side vectors b and solution vectors x can be
-!  handled in a single call; they are stored as the columns of the
-!  M-by-NRHS right hand side matrix B and the N-by-NRHS solution
-!  matrix X.
-!
-!  The routine first computes a QR factorization with column pivoting:
-!      A * P = Q * [ R11 R12 ]
-!                  [  0  R22 ]
-!  with R11 defined as the largest leading submatrix whose estimated
-!  condition number is less than 1/RCOND.  The order of R11, RANK,
-!  is the effective rank of A.
-!
-!  Then, R22 is considered to be negligible, and R12 is annihilated
-!  by orthogonal transformations from the right, arriving at the
-!  complete orthogonal factorization:
-!     A * P = Q * [ T11 0 ] * Z
-!                 [  0  0 ]
-!  The minimum-norm solution is then
-!     X = P * Z**T [ inv(T11)*Q1**T*B ]
-!                  [        0         ]
-!  where Q1 consists of the first RANK columns of Q.
-!
-!  This routine is basically identical to the original xGELSX except
-!  three differences:
-!   - The call to the subroutine xGEQPF has been substituted by the
-!      the call to the subroutine xGEQP3. This subroutine is a Blas-3
-!      version of the QR factorization with column pivoting.
-!   - Matrix B (the right hand side) is updated with Blas-3.
-!   - The permutation of matrix B (the right hand side) is faster and
-!      more simple.
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 July 2022
+! date: 2022-07-28
 ! summary: Solve Ax=Y
 !
 !# Introduction
@@ -317,6 +329,14 @@ END INTERFACE Solve
 ! On entry, the M-by-N matrix A.
 ! On exit, the first min(m,n) rows of A are overwritten with
 ! its right singular vectors, stored rowwise.
+!
+! Changes:
+!   - 2026-12-22: Add GELSY. Fix rectangular solves and the transpose of
+!     a square matrix. A square matrix may use a least squares solver.
+!
+! Examples
+!
+! - [test 1](|base|Lapack/examples/LinSolve_test_1.F90)
 
 INTERFACE LinSolve
   MODULE SUBROUTINE ge_linsolve_1(X, A, B, IPIV, SolverName, &
@@ -333,11 +353,12 @@ INTERFACE LinSolve
       !! The pivot indices that define the permutation matrix P;
       !! row i of the matrix was interchanged with row IPIV(i).
     CHARACTER(*), OPTIONAL, INTENT(IN) :: SolverName
-      !! Name of the solver, when A is not square, default is GELS
+      !! GESV, GELS, GELSD, GELSS or GELSY
+      !! Default is GESV for a square A and GELS otherwise.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isTranspose
       !! If true then we solve $A^{T} x = y$
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: RANK
-      !! Used in case of GELSD and GELSS
+      !! Used in case of GELSD, GELSS and GELSY
       !! The effective rank of A, i.e., the number of singular values
       !! which are greater than RCOND*S(1).
     REAL(DFP), OPTIONAL, INTENT(IN) :: RCOND
@@ -350,6 +371,8 @@ INTERFACE LinSolve
     !! The singular values of A in decreasing order.
     !! The condition number of A in the 2-norm = S(1)/S(min(m,n)).
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success, LAPACK error flag otherwise
+    !! -1000 for an unknown SolverName or GESV with a rectangular A.
   END SUBROUTINE ge_linsolve_1
 END INTERFACE LinSolve
 
@@ -358,7 +381,7 @@ END INTERFACE LinSolve
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 7 July 2022
+! date: 2022-07-07
 ! summary: This function solves Ax=b using lapack DGESV x and b are 2d arrays
 !
 !# Introduction
@@ -368,6 +391,14 @@ END INTERFACE LinSolve
 ! matrix. In this case we have several RHS denoted by B matrix.
 !
 ! All other things are same as `ge_solve_1`.
+!
+! Changes:
+!   - 2026-12-22: Add GELSY. Fix rectangular solves and the transpose of
+!     a square matrix. A square matrix may use a least squares solver.
+!
+! Examples
+!
+! - [test 1](|base|Lapack/examples/LinSolve_test_1.F90)
 
 INTERFACE LinSolve
   MODULE SUBROUTINE ge_linsolve_2(X, A, B, IPIV, SolverName, isTranspose, &
@@ -381,13 +412,16 @@ INTERFACE LinSolve
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: IPIV(:)
       !! inverse of permuation
     CHARACTER(*), OPTIONAL, INTENT(IN) :: SolverName
-      !! Name of the solver, when A is not square, default is GELS
+      !! GESV, GELS, GELSD, GELSS or GELSY
+      !! Default is GESV for a square A and GELS otherwise.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isTranspose
       !! If true then we solve A^T x = y.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: RANK
     REAL(DFP), OPTIONAL, INTENT(IN) :: RCOND
     REAL(DFP), OPTIONAL, INTENT(OUT) :: S(:)
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success, LAPACK error flag otherwise
+    !! -1000 for an unknown SolverName or GESV with a rectangular A.
   END SUBROUTINE ge_linsolve_2
 END INTERFACE LinSolve
 
@@ -396,7 +430,7 @@ END INTERFACE LinSolve
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 July 2022
+! date: 2022-07-28
 ! summary:Solve Ax=b
 !
 !# Introduction
@@ -405,6 +439,20 @@ END INTERFACE LinSolve
 !
 ! We do not make any copy of B. The solution is returned in B. This
 ! means B will be destroyed on return.
+!
+! B needs at least `MAX(SIZE(A,1), SIZE(A,2))` entries, because LAPACK
+! stores the right hand side and the solution in the same array. On entry
+! the first `SIZE(A,1)` entries hold the right hand side (`SIZE(A,2)` if
+! `isTranspose` is true). On return the first `SIZE(A,2)` entries hold the
+! solution (`SIZE(A,1)` if `isTranspose` is true).
+!
+! Changes:
+!   - 2026-12-22: Add GELSY. Fix rectangular solves and the transpose of
+!     a square matrix. A square matrix may use a least squares solver.
+!
+! Examples
+!
+! - [test 1](|base|Lapack/examples/LinSolve_test_1.F90)
 
 INTERFACE LinSolve
   MODULE SUBROUTINE ge_linsolve_3(A, B, IPIV, SolverName, &
@@ -420,11 +468,12 @@ INTERFACE LinSolve
     ! The pivot indices that define the permutation matrix P;
     ! row i of the matrix was interchanged with row IPIV(i).
     CHARACTER(*), OPTIONAL, INTENT(IN) :: SolverName
-      !! Name of the solver, when A is not square, default is GELS
+      !! GESV, GELS, GELSD, GELSS or GELSY
+      !! Default is GESV for a square A and GELS otherwise.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isTranspose
       !! If true then we solve $A^{T} x = y$
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: RANK
-      !! Used in case of GELSD and GELSS
+      !! Used in case of GELSD, GELSS and GELSY
       !! The effective rank of A, i.e., the number of singular values
       !! which are greater than RCOND*S(1).
     REAL(DFP), OPTIONAL, INTENT(IN) :: RCOND
@@ -437,6 +486,8 @@ INTERFACE LinSolve
     !! The singular values of A in decreasing order.
     !! The condition number of A in the 2-norm = S(1)/S(min(m,n)).
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success, LAPACK error flag otherwise
+    !! -1000 for an unknown SolverName or GESV with a rectangular A.
   END SUBROUTINE ge_linsolve_3
 END INTERFACE LinSolve
 
@@ -449,7 +500,7 @@ END INTERFACE Solve
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date: 28 July 2022
+! date: 2022-07-28
 ! summary: Solve Ax=y
 !
 !# Introduction
@@ -458,6 +509,17 @@ END INTERFACE Solve
 !
 ! In this routine we do not create copy of B, ans sol is returned in B.
 ! This means B will be changed on return.
+!
+! B needs at least `MAX(SIZE(A,1), SIZE(A,2))` rows, as in
+! `ge_linsolve_3`.
+!
+! Changes:
+!   - 2026-12-22: Add GELSY. Fix rectangular solves and the transpose of
+!     a square matrix. A square matrix may use a least squares solver.
+!
+! Examples
+!
+! - [test 1](|base|Lapack/examples/LinSolve_test_1.F90)
 
 INTERFACE LinSolve
   MODULE SUBROUTINE ge_linsolve_4(A, B, IPIV, SolverName, isTranspose, &
@@ -471,13 +533,16 @@ INTERFACE LinSolve
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: IPIV(:)
       !! inverse of permuation
     CHARACTER(*), OPTIONAL, INTENT(IN) :: SolverName
-      !! Name of the solver, when A is not square, default is GELS
+      !! GESV, GELS, GELSD, GELSS or GELSY
+      !! Default is GESV for a square A and GELS otherwise.
     LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isTranspose
       !! If true then we solve A^T x = y.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: RANK
     REAL(DFP), OPTIONAL, INTENT(IN) :: RCOND
     REAL(DFP), OPTIONAL, INTENT(OUT) :: S(:)
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: info
+    !! 0 on success, LAPACK error flag otherwise
+    !! -1000 for an unknown SolverName or GESV with a rectangular A.
   END SUBROUTINE ge_linsolve_4
 END INTERFACE LinSolve
 
