@@ -1,6 +1,10 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-20
 ! summary: Testing RefElemDomain_Triangle for H1 basis families
+!
+! Changes:
+!
+! - 2026-12-22: Hierarchical and Orthogonal bases give UNIT.
 
 PROGRAM main
 USE String_Class, ONLY: String
@@ -21,15 +25,15 @@ BLOCK
   CALL OK(ans%chars() .EQ. "UNIT", "H1 Serendipity is UNIT")
 END BLOCK
 
-! Test 2: Hierarchical and Orthogonal bases live on the BIUNIT triangle
+! Test 2: Hierarchical and Orthogonal bases live on the UNIT triangle too
 BLOCK
   ans = RefElemDomain_Triangle(baseContinuity="H1", &
                                baseInterpol="Hierarchical")
-  CALL OK(ans%chars() .EQ. "BIUNIT", "H1 Hierarchical is BIUNIT")
+  CALL OK(ans%chars() .EQ. "UNIT", "H1 Hierarchical is UNIT")
 
   ans = RefElemDomain_Triangle(baseContinuity="H1", &
                                baseInterpol="Orthogonal")
-  CALL OK(ans%chars() .EQ. "BIUNIT", "H1 Orthogonal is BIUNIT")
+  CALL OK(ans%chars() .EQ. "UNIT", "H1 Orthogonal is UNIT")
 END BLOCK
 
 ! Test 3: the arguments are not case sensitive

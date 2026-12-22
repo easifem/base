@@ -191,17 +191,25 @@ END INTERFACE
 ! summary: Name of the reference tetrahedron used by a basis family.
 !
 ! Returns the name of the reference domain for a basis family. The name
-! is `"UNIT"` or `"BIUNIT"`.
-!
-! The name is `"UNIT"` for Lagrange, Serendipity and Hermit bases. It is
-! `"BIUNIT"` for Hierarchy and Orthogonal bases.
+! is `"UNIT"` for all families: Lagrange, Serendipity, Hermit, Hierarchy
+! and Orthogonal. So every basis of a tetrahedron uses the same reference
+! tetrahedron.
 !
 ! The routine ignores letter case. It accepts only `baseContinuity` equal
 ! to `"H1"`. For any other value, it writes an error message to `stderr`
 ! and leaves `ans` unset. It does the same for an unknown `baseInterpol`.
 !
+! Changes:
+!
+! - 2026-12-22: Hierarchy and Orthogonal bases use `"UNIT"`, as Lagrange
+!   bases do. They used `"BIUNIT"` before.
+!
 ! Returns:
-!   ans : TYPE(String) - `"UNIT"` or `"BIUNIT"`
+!   ans : TYPE(String) - `"UNIT"`
+!
+! Examples
+!
+! - [test 1](|base|Tetrahedron/examples/RefElemDomain_Tetrahedron_test_1.F90)
 !
 ! See also: [[GetTotalDOF_Tetrahedron]]
 

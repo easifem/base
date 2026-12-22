@@ -1,6 +1,10 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-10
 ! summary: Testing RefElemDomain_Triangle for HDiv, HCurl and DG bases
+!
+! Changes:
+!
+! - 2026-12-22: Hierarchical and Orthogonal bases give UNIT.
 
 PROGRAM main
 USE String_Class, ONLY: String
@@ -27,13 +31,13 @@ BLOCK
 
     ans = RefElemDomain_Triangle(baseContinuity=TRIM(names(ii)), &
                                  baseInterpol="Hierarchical")
-    CALL OK(ans%chars() .EQ. "BIUNIT", &
-            TRIM(names(ii))//" Hierarchical is BIUNIT")
+    CALL OK(ans%chars() .EQ. "UNIT", &
+            TRIM(names(ii))//" Hierarchical is UNIT")
 
     ans = RefElemDomain_Triangle(baseContinuity=TRIM(names(ii)), &
                                  baseInterpol="Orthogonal")
-    CALL OK(ans%chars() .EQ. "BIUNIT", &
-            TRIM(names(ii))//" Orthogonal is BIUNIT")
+    CALL OK(ans%chars() .EQ. "UNIT", &
+            TRIM(names(ii))//" Orthogonal is UNIT")
   END DO
 END BLOCK
 

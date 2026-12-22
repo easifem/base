@@ -72,17 +72,9 @@ CASE ("H1", "HD", "HC", "DG")
 
   SELECT CASE (bi)
 
-  !! Lagrange ! Serendipity
-  CASE ("L", "S")
+  !! Lagrange, Serendipity, Hierarchical, Orthogonal
+  CASE ("L", "S", "H", "O")
     ans = "UNIT"
-
-  !! Hierarchical
-  CASE ("H")
-    ans = "BIUNIT"
-
-  !! Orthognal
-  CASE ("O")
-    ans = "BIUNIT"
 
   CASE DEFAULT
 

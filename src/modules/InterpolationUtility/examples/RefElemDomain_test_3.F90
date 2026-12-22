@@ -1,6 +1,10 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-10
 ! summary: RefElemDomain for prisms, pyramids and unknown elements
+!
+! Changes:
+!
+! - 2026-12-22: Prism keeps BIUNIT for hierarchical bases.
 
 PROGRAM main
 USE GlobalData, ONLY: I4B
@@ -19,26 +23,42 @@ BLOCK
   CALL OK(GetName(Prism6) .EQ. "UNIT", "Prism6")
 END BLOCK
 
-! Test 2: Pyramid is not implemented, the name is empty
+! Test 2: Prism keeps the biunit prism for hierarchical bases
+BLOCK
+  CALL OK(GetName(Prism, "Hierarchy") .EQ. "BIUNIT", "Prism, Hierarchy")
+  CALL OK(GetName(Prism, "Orthogonal") .EQ. "BIUNIT", &
+          "Prism, Orthogonal")
+END BLOCK
+
+! Test 3: Pyramid is not implemented, the name is empty
 ! (an error message goes to stderr)
 BLOCK
   CALL OK(GetName(Pyramid) .EQ. "", "Pyramid")
   CALL OK(GetName(Pyramid5) .EQ. "", "Pyramid5")
 END BLOCK
 
-! Test 3: an unknown element type gives an empty name
+! Test 4: an unknown element type gives an empty name
 BLOCK
   CALL OK(GetName(0_I4B) .EQ. "", "unknown element type")
 END BLOCK
 
 CONTAINS
 
-FUNCTION GetName(elemType) RESULT(ans)
+FUNCTION GetName(elemType, family) RESULT(ans)
   INTEGER(I4B), INTENT(IN) :: elemType
+  !! element type
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: family
+  !! basis family, default is Lagrange
   CHARACTER(:), ALLOCATABLE :: ans
+  !! name of the domain
   TYPE(String) :: domain
-  domain = RefElemDomain(elemType=elemType, baseContinuity="H1", &
-                         baseInterpol="Lagrange")
+  IF (PRESENT(family)) THEN
+    domain = RefElemDomain(elemType=elemType, baseContinuity="H1", &
+                           baseInterpol=family)
+  ELSE
+    domain = RefElemDomain(elemType=elemType, baseContinuity="H1", &
+                           baseInterpol="Lagrange")
+  END IF
   ans = domain%chars()
 END FUNCTION GetName
 

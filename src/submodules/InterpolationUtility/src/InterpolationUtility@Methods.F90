@@ -198,7 +198,7 @@ CASE (Line)
 CASE (Triangle, Tetrahedron)
   ! RefElemDomain_Triangle and RefElemDomain_Tetrahedron read the names
   ! with different rules, so both use one rule here.
-  ans = SimplexDomain(baseContinuity, baseInterpol)
+  ans = SimplexDomain(baseContinuity, baseInterpol, hierDomain="UNIT")
 
 CASE (Quadrangle)
   ans = RefElemDomain_Quadrangle(baseContinuity, baseInterpol)
@@ -207,8 +207,8 @@ CASE (Hexahedron)
   ans = RefElemDomain_Hexahedron(baseContinuity, baseInterpol)
 
 CASE (Prism)
-  ! A prism uses the same rule as a triangle.
-  ans = SimplexDomain(baseContinuity, baseInterpol)
+  ! A prism keeps the biunit domain for hierarchical and orthogonal bases.
+  ans = SimplexDomain(baseContinuity, baseInterpol, hierDomain="BIUNIT")
 
 CASE (Pyramid)
   ! RefElemDomain_Pyramid is a stub that does not set its result, so it
@@ -241,15 +241,18 @@ END PROCEDURE RefElemDomain
 !
 ! - `LAGR`, `SERE` and `HERM` (Lagrange, Serendipity, Hermit) give
 !   `"UNIT"`.
-! - `HIER`, `HEIR` and `ORTH` (Hierarchy, Orthogonal) give `"BIUNIT"`.
+! - `HIER`, `HEIR` and `ORTH` (Hierarchy, Orthogonal) give `hierDomain`.
+!   Triangles and tetrahedra pass `"UNIT"`, prisms pass `"BIUNIT"`.
 !
 ! Other names print an error and give an empty string.
 
-FUNCTION SimplexDomain(baseContinuity, baseInterpol) RESULT(ans)
+FUNCTION SimplexDomain(baseContinuity, baseInterpol, hierDomain) RESULT(ans)
   CHARACTER(*), INTENT(IN) :: baseContinuity
   !! continuity of the basis functions, only `"H1"` is supported
   CHARACTER(*), INTENT(IN) :: baseInterpol
   !! basis family, for example `"Lagrange"` or `"Hierarchical"`
+  CHARACTER(*), INTENT(IN) :: hierDomain
+  !! domain for hierarchical and orthogonal bases
   CHARACTER(:), ALLOCATABLE :: ans
   !! `"UNIT"`, `"BIUNIT"` or an empty string
 
@@ -273,7 +276,7 @@ FUNCTION SimplexDomain(baseContinuity, baseInterpol) RESULT(ans)
   CASE ("LAGR", "SERE", "HERM")
     ans = "UNIT"
   CASE ("HIER", "HEIR", "ORTH")
-    ans = "BIUNIT"
+    ans = hierDomain
   CASE DEFAULT
     CALL ErrorMsg(msg="No case found for baseInterpol="// &
                   TRIM(baseInterpol)//", returning an empty name", &
