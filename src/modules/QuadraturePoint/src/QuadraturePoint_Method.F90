@@ -705,6 +705,9 @@ END INTERFACE Initiate
 ! 3. Hexahedron uses all three directions.
 ! 4. Prism uses `p`, type 1 for the triangle, and `r`, type 3 for z.
 !    The Jacobi and ultraspherical parameters of z apply to z only.
+! 5. Pyramid uses `p`, `q`, the types 1 and 2 for the base, and `r` for z.
+!    In z it always uses a Gauss-Jacobi rule, so type 3 is not used.
+!    See [[QuadraturePoint_Pyramid3_]].
 !
 ! For a line, `domainName` matters only when `xij` is absent.
 ! The points are then on [0, 1] for `"UNIT"` and on [-1, 1] otherwise.
@@ -714,15 +717,11 @@ END INTERFACE Initiate
 ! `nsd + 1` rows. The number of columns is the total number of points.
 ! The value of `obj%tXi` is `SIZE(obj%points, 1) - 1`.
 !
-! @note
-! Pyramid is not supported. For it a build with `DEBUG_VER` stops with an
-! error message. Other builds return an empty object.
-! @endnote
-!
 ! Changes:
 !   - 2026-12-11: A line now respects `domainName`
 !   - 2026-12-11: Unsupported topologies now give an empty object
 !   - 2026-12-15: Supports prism
+!   - 2026-12-23: Supports pyramid
 !   - 2026-12-15: Triangle and tetrahedron work for all orders. Before,
 !     order 0 and orders above 20 failed for a triangle, and orders above
 !     21 failed for a tetrahedron.
@@ -733,6 +732,8 @@ END INTERFACE Initiate
 !   quadrangle and hexahedron with different orders per direction
 ! - [test 8](|base|QuadraturePoint/examples/Initiate_test_8.F90)
 !   prism
+! - [test 10](|base|QuadraturePoint/examples/Initiate_test_10.F90)
+!   pyramid
 ! - [test 9](|base|QuadraturePoint/examples/Initiate_test_9.F90)
 !   triangle and tetrahedron of low and high orders
 !
@@ -801,6 +802,9 @@ END INTERFACE Initiate
 !    for z. Here `nipsx` is the total number of triangle points.
 !    If the triangle has no rule with `nipsx` points, for example 5,
 !    the routine prints an error and `obj` is empty.
+! 5. Pyramid uses `nipsx`, `nipsy`, the types 1 and 2 for the base, and
+!    `nipsz` for z. Type 3 is not used.
+!    See [[QuadraturePoint_Pyramid4_]].
 !
 ! For a line, `domainName` matters only when `xij` is absent.
 ! The points are then on [0, 1] for `"UNIT"` and on [-1, 1] otherwise.
@@ -810,15 +814,11 @@ END INTERFACE Initiate
 ! `nsd + 1` rows. The number of columns is the total number of points.
 ! The value of `obj%tXi` is `SIZE(obj%points, 1) - 1`.
 !
-! @note
-! Pyramid is not supported. For it a build with `DEBUG_VER` stops with an
-! error message. Other builds return an empty object.
-! @endnote
-!
 ! Changes:
 !   - 2026-12-11: A line now respects `domainName`
 !   - 2026-12-11: Unsupported topologies now give an empty object
 !   - 2026-12-15: Supports prism
+!   - 2026-12-23: Supports pyramid
 !
 ! Examples
 !
@@ -826,6 +826,8 @@ END INTERFACE Initiate
 !   quadrangle and hexahedron with different `nips` per direction
 ! - [test 8](|base|QuadraturePoint/examples/Initiate_test_8.F90)
 !   prism
+! - [test 10](|base|QuadraturePoint/examples/Initiate_test_10.F90)
+!   pyramid
 !
 ! See also: [[obj_Initiate8]], [[obj_Initiate10]], [[obj_Initiate11]]
 
@@ -1051,15 +1053,19 @@ END INTERFACE GetTotalQuadraturepoints
 ! - Prism uses `p` and `quadratureType1` for the triangle, and `r` and
 !   `quadratureType3` for the z direction.
 !   The result is the product of the two point counts.
+! - Pyramid uses `p`, `q`, `r`, `quadratureType1` and `quadratureType2`.
+!   The result is the product of the point counts in the three
+!   directions.
 !
 ! @note
-! Pyramid is not supported. For it `ans` is 0.
-! A build with `DEBUG_VER` also prints an error message.
+! For a point `ans` is 0. A build with `DEBUG_VER` also prints an error
+! message.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-11: Returns 0 for unsupported elements
 !   - 2026-12-15: Supports prism
+!   - 2026-12-23: Supports pyramid
 !
 ! Returns:
 !   ans : `INTEGER(I4B)` - number of quadrature points
@@ -1068,7 +1074,7 @@ END INTERFACE GetTotalQuadraturepoints
 !
 ! - [test 1](|base|QuadraturePoint/examples/GetTotalQuadraturePoints_test_1.F90)
 ! - [test 2](|base|QuadraturePoint/examples/GetTotalQuadraturePoints_test_2.F90)
-!   with a prism and an unsupported element
+!   with a prism, a pyramid and a point
 !
 ! See also: [[obj_GetTotalQuadraturePoints1]]
 

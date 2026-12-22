@@ -6,6 +6,7 @@ PROGRAM main
 USE BaseType, ONLY: qp => TypeQuadratureOpt
 USE GlobalData, ONLY: Hexahedron8
 USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: Point1
 USE GlobalData, ONLY: Prism6
 USE GlobalData, ONLY: Pyramid5
 USE QuadraturePoint_Method, ONLY: GetTotalQuadraturePoints
@@ -18,8 +19,11 @@ CALL OK(GetCount(Hexahedron8) .EQ. 8_I4B, "hexahedron has 8 points")
 ! Test 2: 3 triangle points times 2 points in z
 CALL OK(GetCount(Prism6) .EQ. 6_I4B, "prism has 6 points")
 
-! Test 3: pyramid has no rule yet
-CALL OK(GetCount(Pyramid5) .EQ. 0_I4B, "pyramid gives 0")
+! Test 3: 2 points in each direction
+CALL OK(GetCount(Pyramid5) .EQ. 8_I4B, "pyramid has 8 points")
+
+! Test 4: a point has no rule, a debug build prints an error to stderr
+CALL OK(GetCount(Point1) .EQ. 0_I4B, "point gives 0")
 
 CONTAINS
 
