@@ -1,48 +1,69 @@
-!(c) Matthew Kennel, INstitute for Nonlinear Science (2004)
+! (c) Matthew Kennel, Institute for Nonlinear Science (2004)
 !
 ! Licensed under the Academic Free License version 1.1 found in file LICENSE
 ! with additional provisions found in that same file.
 !
+! Changed for EASIFEM since April 2024: kinds, names, bug fixes and docs.
 
-! There are two modules in this file
+!> author: Matthew Kennel
+! date: 2024-04-10
+! summary: K-D tree to find the points near a point
 !
-! Kdtree2_priority_queue_module
-! Kdtree2_module
-
-!----------------------------------------------------------------------------
+! A K-D tree finds the points of a set that are near a query point. It is
+! much faster than a search over all points. Only the Euclidean distance
+! is supported.
 !
-!----------------------------------------------------------------------------
-
-! K-D tree routines in Fortran 90 by Matt Kennel.
-! Original program was written in Sather by Steve Omohundro and
-! Matt Kennel.  Only the Euclidean metric is supported.
+! Typical use:
 !
+! 1. Build a tree with [[Kdtree2_create]].
+! 2. Search with [[Kdtree2_n_nearest]] (the nearest `nn` points) or
+!    [[Kdtree2_r_nearest]] (all points in a ball).
+! 3. Free the tree with [[Kdtree2_Destroy]] and `DEALLOCATE`.
 !
-! This module is identical to 'kd_tree', except that the order
-! of subscripts is reversed in the data file.
-! IN otherwords for an embedding of N D-dimensional vectors, the
-! data file is here, in natural Fortran order  data(1:D, 1:N)
-! because Fortran lays out columns first,
+! The coordinates have the shape `(d, n)`: one point per column. All
+! distances are **squared** distances, in the arguments and the results.
 !
-! whereas conventionally (C-style) it is data(1:N,1:D)
-! as in the original kd_tree module.
+! @warning
+! A search keeps its state in a module variable. So only one search can run
+! at a time. Do not search from several threads at once.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-22: Trees of many equal points no longer crash.
+!   - 2026-12-22: Fixes for `dim`, for too little storage, for more results
+!     than points, and for a second `Kdtree2_Destroy`.
+!
+! Reference: M. B. Kennel, KDTREE 2, 2004, `arXiv:physics/0408067`.
 
 MODULE Kdtree2_Module
-USE GlobalData, ONLY: kdkind => DFP, I4B, LGT, stdout, stderr, CHAR_LF
 USE ErrorHandling, ONLY: Errormsg
-USE Display_Method, ONLY: Display
-USE Kd2PQueue_Module
-USE INputUtility
+USE GlobalData, ONLY: CHAR_LF
+USE GlobalData, ONLY: kdkind => DFP
+USE GlobalData, ONLY: LGT
+USE GlobalData, ONLY: stderr
+USE InputUtility, ONLY: Input
+USE Kd2PQueue_Module, ONLY: Kdtree2Result_
+USE Kd2PQueue_Module, ONLY: pq
+USE Kd2PQueue_Module, ONLY: pq_create
+USE Kd2PQueue_Module, ONLY: pq_insert
+USE Kd2PQueue_Module, ONLY: pq_replace_max
 IMPLICIT NONE
 PRIVATE
 
-PUBLIC :: Kdtree2_, Kdtree2Result_, Kdtree2Node_
-PUBLIC :: Kdtree2_create, Kdtree2_Destroy
-PUBLIC :: Kdtree2_n_nearest, Kdtree2_n_nearest_around_point
-PUBLIC :: Kdtree2_r_nearest, Kdtree2_r_nearest_around_point
-PUBLIC :: Kdtree2_r_count, Kdtree2_r_count_around_point
+PUBLIC :: Kdtree2_
+PUBLIC :: Kdtree2_create
+PUBLIC :: Kdtree2_Destroy
+PUBLIC :: Kdtree2_n_nearest
+PUBLIC :: Kdtree2_n_nearest_around_point
+PUBLIC :: Kdtree2_n_nearest_brute_force
+PUBLIC :: Kdtree2_r_count
+PUBLIC :: Kdtree2_r_count_around_point
+PUBLIC :: Kdtree2_r_nearest
+PUBLIC :: Kdtree2_r_nearest_around_point
+PUBLIC :: Kdtree2_r_nearest_brute_force
 PUBLIC :: Kdtree2_sort_results
-PUBLIC :: Kdtree2_n_nearest_brute_force, Kdtree2_r_nearest_brute_force
+PUBLIC :: Kdtree2Node_
+PUBLIC :: Kdtree2Result_
 
 INTEGER, PARAMETER :: bucket_size = 12
 ! The maximum number of points to keep in a terminal node.
@@ -79,15 +100,23 @@ END TYPE Kdtree2Node_
 !
 !----------------------------------------------------------------------------
 
+!> author: Matthew Kennel
+! date: 2024-04-10
+! summary: K-D tree of a set of points
+!
+! Build it with [[Kdtree2_create]] and free it with [[Kdtree2_Destroy]].
+
 TYPE :: Kdtree2_
-  ! Global information about the tree, one per tree
-  INTEGER :: dimen = 0, n = 0
-  ! dimensionality and total # of points
+  INTEGER :: dimen = 0
+  !! number of coordinates that the searches use
+  INTEGER :: n = 0
+  !! number of points
   LOGICAL :: sort = .FALSE.
-  ! do we always sort output results?
+  !! true if the searches sort the results by distance
   LOGICAL :: rearrange = .FALSE.
+  !! true if the tree has its own copy of the data, `rearranged_data`
   REAL(kdkind), POINTER :: the_data(:, :) => NULL()
-  ! pointer to the actual data array
+  !! points to the coordinates that the user gave
   !
   !  IMPORTANT NOTE:  IT IS DIMENSIONED   the_data(1:d,1:N)
   !  which may be opposite of what may be conventional.
@@ -101,16 +130,18 @@ TYPE :: Kdtree2_
   !  vectorization on some processors and compilers.
 
   INTEGER, ALLOCATABLE :: ind(:)
+  !! order of the points in the tree
   ! permuted index into the data, so that indexes[l..u] of some
   ! bucket represent the indexes of the actual points in that
   ! bucket.
   REAL(kdkind), ALLOCATABLE :: rearranged_data(:, :)
+  !! copy of the coordinates in the order of the tree
   ! if (rearrange .eqv. .true.) then rearranged_data has been
   ! created so that rearranged_data(:,i) = the_data(:,ind(i)),
   ! permitting search to use more cache-friendly rearranged_data, at
   ! some initial computation and storage cost.
   TYPE(Kdtree2Node_), POINTER :: root => NULL()
-  ! root pointer of the tree
+  !! first node of the tree
 END TYPE Kdtree2_
 
 !----------------------------------------------------------------------------
@@ -146,39 +177,59 @@ END TYPE tree_search_record
 
 TYPE(tree_search_record), SAVE, TARGET :: sr ! A GLOBAL VARIABLE for search
 
-!----------------------------------------------------------------------------
-!
-!----------------------------------------------------------------------------
-
 CONTAINS
 
-! create the actual tree structure, given an input array of data.
+!----------------------------------------------------------------------------
+!                                                              Kdtree2_create
+!----------------------------------------------------------------------------
+
+!> author: Matthew Kennel
+! date: 2024-04-10
+! summary: Builds a tree from a set of points
 !
-! Note, input data is input_data(1:d,1:N), NOT the other way around.
-! THIS IS THE REVERSE OF THE PREVIOUS VERSION OF THIS MODULE.
-! The reason for it is cache friendliness, improving performance.
+! Returns a pointer to a new tree of the points `input_data`. Free it with
+! [[Kdtree2_Destroy]] and then `DEALLOCATE`.
 !
-! Optional arguments:  If 'dim' is specified, then the tree
-!                      will only search the first 'dim' components
-!                      of input_data, otherwise, dim is inferred
-!                      from SIZE(input_data,1).
+! @warning
+! The tree keeps a pointer to `input_data`, not a copy. The actual argument
+! must have the `TARGET` attribute, and must exist as long as the tree.
+! The only exception is a tree with `rearrange = .TRUE.` that is used with
+! [[Kdtree2_n_nearest]], [[Kdtree2_r_nearest]] and [[Kdtree2_r_count]].
+! These use the copy in the tree.
+! @endwarning
 !
-!                      if sort .eqv. .true. then output results
-!                      will be sorted by increasing distance.
-!                      default=.false., as it is faster to not sort.
+! @note
+! In a Debug build, the routine stops the program if there are fewer points
+! than coordinates. In this case, `input_data` probably has the wrong
+! shape.
+! @endnote
 !
-!                      if rearrange .eqv. .true. then an internal
-!                      copy of the data, rearranged by terminal node,
-!                      will be made for cache friendliness.
-!                      default=.true., as it speeds searches, but
-!                      building takes longer, and extra memory is used.
+! Changes:
+!   - 2026-12-22: Many equal points no longer cause an endless recursion.
+!   - 2026-12-22: `dim` can be less than `SIZE(input_data, 1)` together
+!     with `rearrange = .TRUE.`.
+!
+! Examples
+!
+! - [test 1](|base|Kdtree2/examples/Kdtree2_create_test_1.F90)
+!
+! See also: [[Kdtree2_Destroy]], [[Kdtree2_n_nearest]], [[Kdtree2_r_nearest]]
 
 FUNCTION Kdtree2_create(input_data, dim, sort, rearrange) RESULT(mr)
-  TYPE(Kdtree2_), POINTER :: mr
+  REAL(kdkind), TARGET, INTENT(IN) :: input_data(:, :)
+  !! coordinates of the points, one point per column
   INTEGER, INTENT(IN), OPTIONAL :: dim
+  !! number of coordinates that the searches use, from the first one
+  !! Default is `SIZE(input_data, 1)`.
   LOGICAL, INTENT(IN), OPTIONAL :: sort
+  !! true to sort the results of each search by distance
+  !! Default is `.FALSE.`, which is faster.
   LOGICAL, INTENT(IN), OPTIONAL :: rearrange
-  REAL(kdkind), TARGET :: input_data(:, :)
+  !! true to keep a copy of the data in the order of the tree
+  !! It makes the searches faster, but needs more memory.
+  !! Default is `.TRUE.`.
+  TYPE(Kdtree2_), POINTER :: mr
+  !! the new tree
 
   ! internal variables
   INTEGER :: i
@@ -187,7 +238,7 @@ FUNCTION Kdtree2_create(input_data, dim, sort, rearrange) RESULT(mr)
   mr%the_data => input_data
   ! pointer assignment
 
-  mr%dimen = INput(default=SIZE(input_data, 1), option=dim)
+  mr%dimen = Input(default=SIZE(input_data, 1), option=dim)
   mr%n = SIZE(input_data, 2)
 
 #ifdef DEBUG_VER
@@ -198,7 +249,8 @@ FUNCTION Kdtree2_create(input_data, dim, sort, rearrange) RESULT(mr)
     WRITE (*, *) 'KD_TREE_TRANS: You passed in matrix with D=', mr%dimen
     WRITE (*, *) 'KD_TREE_TRANS: and N=', mr%n
     WRITE (*, *) 'KD_TREE_TRANS: note, that new format is data(1:D,1:N)'
-    write (*,*) 'KD_TREE_TRANS: with usually N >> D.   If N =approx= D, then a k-d tree'
+    WRITE (*, *) 'KD_TREE_TRANS: with usually N >> D.'
+    WRITE (*, *) 'KD_TREE_TRANS: If N =approx= D, then a k-d tree'
     WRITE (*, *) 'KD_TREE_TRANS: is not an appropriate data structure.'
     STOP
   END IF
@@ -207,8 +259,8 @@ FUNCTION Kdtree2_create(input_data, dim, sort, rearrange) RESULT(mr)
 
   CALL build_tree(mr)
 
-  mr%sort = INput(default=.FALSE., option=sort)
-  mr%rearrange = INput(default=.TRUE., option=rearrange)
+  mr%sort = Input(default=.FALSE., option=sort)
+  mr%rearrange = Input(default=.TRUE., option=rearrange)
 
   IF (.NOT. mr%rearrange) THEN
     IF (ALLOCATED(mr%rearranged_data)) DEALLOCATE (mr%rearranged_data)
@@ -217,7 +269,7 @@ FUNCTION Kdtree2_create(input_data, dim, sort, rearrange) RESULT(mr)
 
   ALLOCATE (mr%rearranged_data(mr%dimen, mr%n))
   DO i = 1, mr%n
-    mr%rearranged_data(:, i) = mr%the_data(:, mr%ind(i))
+    mr%rearranged_data(:, i) = mr%the_data(1:mr%dimen, mr%ind(i))
   END DO
 
 END FUNCTION Kdtree2_create
@@ -252,18 +304,25 @@ RECURSIVE FUNCTION build_tree_for_range(tp, l, u, parent) RESULT(res)
   LOGICAL :: recompute, isok
   REAL(kdkind) :: average
 
-  ! first compute min and max
-  dimen = tp%dimen
-  ALLOCATE (res)
-  ALLOCATE (res%box(dimen))
-
-  ! First, compute an APPROXIMATE bounding box of all points
-  ! associated with this node.
   IF (u < l) THEN
     ! no points in this box
     NULLIFY (res)
     RETURN
   END IF
+
+  dimen = tp%dimen
+  ALLOCATE (res)
+  ALLOCATE (res%box(dimen))
+
+  ! start as a terminal node
+  res%cut_dim = 0
+  res%cut_val = 0.0
+  res%cut_val_left = 0.0
+  res%cut_val_right = 0.0
+  res%l = l
+  res%u = u
+  res%left => NULL()
+  res%right => NULL()
 
   isok = (u - l) <= bucket_size
   IF (isok) THEN
@@ -271,14 +330,11 @@ RECURSIVE FUNCTION build_tree_for_range(tp, l, u, parent) RESULT(res)
     DO i = 1, dimen
       CALL spread_in_coordinate(tp, i, l, u, res%box(i))
     END DO
-    res%cut_dim = 0
-    res%cut_val = 0.0
-    res%l = l
-    res%u = u
-    res%left => NULL()
-    res%right => NULL()
     RETURN
   END IF
+
+  ! First, compute an APPROXIMATE bounding box of all points
+  ! associated with this node.
 
   ! modify approximate bounding box.  This will be an
   ! overestimate of the true bounding box, as we are only recomputing
@@ -314,38 +370,40 @@ RECURSIVE FUNCTION build_tree_for_range(tp, l, u, parent) RESULT(res)
   ! actually compute average
   average = SUM(tp%the_data(c, tp%ind(l:u))) / REAL(u - l + 1, kdkind)
 
-  res%cut_val = average
   m = select_on_coordinate_value(tp%the_data, tp%ind, c, average, l, u)
-
   ! moves indexes around
+
+  IF (m < l .OR. m >= u) THEN
+    ! All points are on one side, because they are equal or almost equal in
+    ! c. Then use the true bounding box. If all points are equal, this is
+    ! a terminal node. If not, cut at the lower bound, which always
+    ! leaves points on both sides.
+    DO i = 1, dimen
+      CALL spread_in_coordinate(tp, i, l, u, res%box(i))
+    END DO
+    c = MAXLOC(res%box(1:dimen)%upper - res%box(1:dimen)%lower, 1)
+    IF (res%box(c)%upper <= res%box(c)%lower) RETURN
+    m = select_on_coordinate_value(tp%the_data, tp%ind, c, &
+                                   res%box(c)%lower, l, u)
+  END IF
+
   res%cut_dim = c
-  res%l = l
-  res%u = u
   ! res%cut_val = tp%the_data(c,tp%ind(m))
 
   res%left => build_tree_for_range(tp, l, m, res)
   res%right => build_tree_for_range(tp, m + 1, u, res)
 
-  IF (ASSOCIATED(res%right) .EQV. .FALSE.) THEN
-    res%box = res%left%box
-    res%cut_val_left = res%left%box(c)%upper
-    res%cut_val = res%cut_val_left
-  ELSEIF (ASSOCIATED(res%left) .EQV. .FALSE.) THEN
-    res%box = res%right%box
-    res%cut_val_right = res%right%box(c)%lower
-    res%cut_val = res%cut_val_right
-  ELSE
-    res%cut_val_right = res%right%box(c)%lower
-    res%cut_val_left = res%left%box(c)%upper
-    res%cut_val = (res%cut_val_left + res%cut_val_right) / 2
+  ! both children have points, see above
+  res%cut_val_right = res%right%box(c)%lower
+  res%cut_val_left = res%left%box(c)%upper
+  res%cut_val = (res%cut_val_left + res%cut_val_right) / 2
 
-    ! now remake the true bounding box for self.
-    ! Since we are taking unions (in effect) of a tree structure,
-    ! this is much faster than doing an exhaustive
-    ! search over all points
-    res%box%upper = MAX(res%left%box%upper, res%right%box%upper)
-    res%box%lower = MIN(res%left%box%lower, res%right%box%lower)
-  END IF
+  ! now remake the true bounding box for self.
+  ! Since we are taking unions (in effect) of a tree structure,
+  ! this is much faster than doing an exhaustive
+  ! search over all points
+  res%box%upper = MAX(res%left%box%upper, res%right%box%upper)
+  res%box%lower = MIN(res%left%box%lower, res%right%box%lower)
 END FUNCTION build_tree_for_range
 
 !----------------------------------------------------------------------------
@@ -450,16 +508,37 @@ SUBROUTINE spread_in_coordinate(tp, c, l, u, interv)
 END SUBROUTINE spread_in_coordinate
 
 !----------------------------------------------------------------------------
-!
+!                                                             Kdtree2_Destroy
 !----------------------------------------------------------------------------
 
-! Deallocates all memory for the tree, except input data matrix
+!> author: Matthew Kennel
+! date: 2024-04-10
+! summary: Frees the content of a tree
+!
+! Frees the memory of the tree and resets its fields. It does not free
+! the coordinates that the user gave, and it does not free `tp` itself. For
+! a pointer from [[Kdtree2_create]], call `DEALLOCATE` afterwards.
+!
+! It is safe to call the routine for an empty tree.
+!
+! Changes:
+!   - 2026-12-22: A second call no longer crashes.
+!
+! Examples
+!
+! - [test 1](|base|Kdtree2/examples/Kdtree2_create_test_1.F90)
+!
+! See also: [[Kdtree2_create]]
+
 SUBROUTINE Kdtree2_Destroy(tp)
   TYPE(Kdtree2_), INTENT(INOUT) :: tp
+  !! tree
 
-  CALL destroy_node(tp%root)
+  IF (ASSOCIATED(tp%root)) CALL destroy_node(tp%root)
+  tp%root => NULL()
 
   tp%dimen = 0
+  tp%n = 0
   tp%sort = .FALSE.
   tp%rearrange = .FALSE.
   tp%the_data => NULL()
@@ -488,19 +567,41 @@ CONTAINS
 END SUBROUTINE Kdtree2_Destroy
 
 !----------------------------------------------------------------------------
-!
+!                                                           Kdtree2_n_nearest
 !----------------------------------------------------------------------------
 
-! Find the 'nn' vectors in the tree nearest to 'qv' in euclidean norm
-! returning their indexes and distances in 'indexes' and 'distances'
-! arrays already allocated passed to this subroutine.
+!> author: Matthew Kennel
+! date: 2024-04-10
+! summary: Finds the nearest points
+!
+! Finds the `nn` points of the tree that are nearest to `qv`.
+!
+! The results are sorted by distance if the tree was built with
+! `sort = .TRUE.`. If not, they come in any order.
+!
+! If there are fewer than `nn` points, the rest of `results(1:nn)` has
+! `idx = -1` and `dis = HUGE`.
+!
+! Changes:
+!   - 2026-12-22: Defined results if there are fewer than `nn` points.
+!
+! Examples
+!
+! - [test 1](|base|Kdtree2/examples/Kdtree2_n_nearest_test_1.F90)
+!
+! See also: [[Kdtree2_n_nearest_around_point]], [[Kdtree2_r_nearest]]
+
 SUBROUTINE Kdtree2_n_nearest(tp, qv, nn, results)
   TYPE(Kdtree2_), TARGET, INTENT(INOUT) :: tp
+  !! tree
   REAL(kdkind), TARGET, INTENT(IN) :: qv(:)
+  !! coordinates of the query point, at least `tp%dimen` values
   INTEGER, INTENT(IN) :: nn
-  TYPE(Kdtree2Result_), TARGET :: results(:)
+  !! number of points to find, at least 1
+  TYPE(Kdtree2Result_), TARGET, INTENT(INOUT) :: results(:)
+  !! index `idx` and squared distance `dis` of the points, at least `nn`
 
-  sr%ballsize = HUGE(1.0)
+  sr%ballsize = HUGE(1.0_kdkind)
   sr%qv => qv
   sr%nn = nn
   sr%nfound = 0
@@ -526,38 +627,60 @@ SUBROUTINE Kdtree2_n_nearest(tp, qv, nn, results)
 
   CALL search(tp%root)
 
-  IF (tp%sort) THEN
-    CALL Kdtree2_sort_results(nn, results)
-  END IF
-!    deallocate(sr%pqp)
+  ! fewer than nn points were found
+  results(sr%nfound + 1:nn)%idx = -1
+  results(sr%nfound + 1:nn)%dis = HUGE(1.0_kdkind)
+
+  IF (tp%sort) CALL Kdtree2_sort_results(sr%nfound, results)
   RETURN
 END SUBROUTINE Kdtree2_n_nearest
 
 !----------------------------------------------------------------------------
-!
+!                                              Kdtree2_n_nearest_around_point
 !----------------------------------------------------------------------------
 
 !> author: Matthew Kennel
-! date:  2024-04-10
-! summary:  Find nn vectors in the tree.
+! date: 2024-04-10
+! summary: Finds the nearest points around a point of the tree
 !
-! Find the 'nn' vectors in the tree nearest to point 'idxin',
-! with correlation window 'correltime', returing results in
-! results(:), which must be pre-allocated upon entry.
+! Finds the `nn` points that are nearest to point `idxin` of the tree.
+!
+! The search leaves out the points with
+! `ABS(index - idxin) < correltime`. So 0 keeps all points, and 1 leaves out
+! only the point `idxin` itself. A larger value is useful for time series,
+! where points with close indices are related.
+!
+! The results are sorted by distance if the tree was built with
+! `sort = .TRUE.`. If not, they come in any order.
+!
+! If there are fewer than `nn` points, the rest of `results(1:nn)` has
+! `idx = -1` and `dis = HUGE`.
+!
+! Changes:
+!   - 2026-12-22: Defined results if there are fewer than `nn` points.
+!
+! Examples
+!
+! - [test 1](|base|Kdtree2/examples/Kdtree2_n_nearest_test_1.F90)
+!
+! See also: [[Kdtree2_n_nearest]]
 
 SUBROUTINE Kdtree2_n_nearest_around_point(tp, idxin, correltime, nn, results)
   TYPE(Kdtree2_), TARGET, INTENT(INOUT) :: tp
+  !! tree
   INTEGER, INTENT(IN) :: idxin
+  !! index of a point in the data of the tree
   INTEGER, INTENT(IN) :: correltime
-  !! correlation window
+  !! points with an index closer than this to `idxin` are left out
   INTEGER, INTENT(IN) :: nn
-  TYPE(Kdtree2Result_), TARGET :: results(:)
+  !! number of points to find, at least 1
+  TYPE(Kdtree2Result_), TARGET, INTENT(INOUT) :: results(:)
+  !! index `idx` and squared distance `dis` of the points, at least `nn`
 
   ALLOCATE (sr%qv(tp%dimen))
-  sr%qv = tp%the_data(:, idxin)
+  sr%qv = tp%the_data(1:tp%dimen, idxin)
   ! copy the vector
-  sr%ballsize = HUGE(1.0)
-  ! the largest real(kdkind) number
+  sr%ballsize = HUGE(1.0_kdkind)
   sr%centeridx = idxin
   sr%correltime = correltime
 
@@ -583,35 +706,56 @@ SUBROUTINE Kdtree2_n_nearest_around_point(tp, idxin, correltime, nn, results)
 
   CALL search(tp%root)
 
-  IF (tp%sort) THEN
-    CALL Kdtree2_sort_results(nn, results)
-  END IF
+  ! fewer than nn points were found
+  results(sr%nfound + 1:nn)%idx = -1
+  results(sr%nfound + 1:nn)%dis = HUGE(1.0_kdkind)
+
+  IF (tp%sort) CALL Kdtree2_sort_results(sr%nfound, results)
   DEALLOCATE (sr%qv)
   RETURN
 END SUBROUTINE Kdtree2_n_nearest_around_point
 
 !----------------------------------------------------------------------------
-!
+!                                                           Kdtree2_r_nearest
 !----------------------------------------------------------------------------
 
-! find the nearest neighbors to point 'idxin', within SQUARED
-! Euclidean distance 'r2'.   Upon ENTRY, nalloc must be the
-! size of memory allocated for results(1:nalloc).  Upon
-! EXIT, nfound is the number actually found within the ball.
+!> author: Matthew Kennel
+! date: 2024-04-10
+! summary: Finds all points in a ball
 !
-!  Note that if nfound .gt. nalloc then more neighbors were found
-!  than there were storage to store.  The resulting list is NOT
-!  the smallest ball inside norm r^2
+! Finds the points whose squared distance to `qv` is at most `r2`.
 !
-! Results are NOT sorted unless tree was created with sort option.
+! The results are sorted by distance if the tree was built with
+! `sort = .TRUE.`. If not, they come in any order.
+!
+! If the ball has more than `nalloc` points, `results` has only `nalloc` of
+! them, and these are not always the nearest. `nfound` is still the number
+! of points in the ball. So test `nfound > nalloc`. A Debug build also
+! prints a warning.
+!
+! Changes:
+!   - 2026-12-22: Sorting no longer goes past the end of `results` if
+!     `nfound > nalloc`.
+!
+! Examples
+!
+! - [test 1](|base|Kdtree2/examples/Kdtree2_r_nearest_test_1.F90)
+!
+! See also: [[Kdtree2_r_count]], [[Kdtree2_n_nearest]]
 
 SUBROUTINE Kdtree2_r_nearest(tp, qv, r2, nfound, nalloc, results)
   TYPE(Kdtree2_), TARGET, INTENT(INOUT) :: tp
+  !! tree
   REAL(kdkind), TARGET, INTENT(IN) :: qv(:)
+  !! coordinates of the query point, at least `tp%dimen` values
   REAL(kdkind), INTENT(IN) :: r2
-  INTEGER, INTENT(out) :: nfound
+  !! square of the radius
+  INTEGER, INTENT(OUT) :: nfound
+  !! number of points in the ball, can be more than `nalloc`
   INTEGER, INTENT(IN) :: nalloc
-  TYPE(Kdtree2Result_), TARGET :: results(:)
+  !! number of results that can be stored
+  TYPE(Kdtree2Result_), TARGET, INTENT(INOUT) :: results(:)
+  !! index `idx` and squared distance `dis` of the points, at least `nalloc`
 
 #ifdef DEBUG_VER
   CHARACTER(*), PARAMETER :: msg = &
@@ -647,9 +791,8 @@ SUBROUTINE Kdtree2_r_nearest(tp, qv, r2, nfound, nalloc, results)
 
   CALL search(tp%root)
   nfound = sr%nfound
-  IF (tp%sort) THEN
-    CALL Kdtree2_sort_results(nfound, results)
-  END IF
+  ! results holds at most nalloc points
+  IF (tp%sort) CALL Kdtree2_sort_results(MIN(nfound, nalloc), results)
 
 #ifdef DEBUG_VER
 
@@ -658,7 +801,8 @@ SUBROUTINE Kdtree2_r_nearest(tp, qv, r2, nfound, nalloc, results)
       msg=msg, &
       file=__FILE__, &
       line=__LINE__, &
-      routine="Kdtree2_n_nearest()")
+      routine="Kdtree2_r_nearest()", &
+      unitno=stderr)
   END IF
 
 #endif
@@ -666,20 +810,55 @@ SUBROUTINE Kdtree2_r_nearest(tp, qv, r2, nfound, nalloc, results)
 END SUBROUTINE Kdtree2_r_nearest
 
 !----------------------------------------------------------------------------
-!
+!                                              Kdtree2_r_nearest_around_point
 !----------------------------------------------------------------------------
 
-! Like Kdtree2_r_nearest, but around a point 'idxin' already existing
-! in the data set.
+!> author: Matthew Kennel
+! date: 2024-04-10
+! summary: Finds all points in a ball around a point of the tree
 !
-! Results are NOT sorted unless tree was created with sort option.
+! Finds the points whose squared distance to point `idxin` of the tree is
+! at most `r2`.
+!
+! The search leaves out the points with
+! `ABS(index - idxin) < correltime`. So 0 keeps all points, and 1 leaves out
+! only the point `idxin` itself. A larger value is useful for time series,
+! where points with close indices are related.
+!
+! The results are sorted by distance if the tree was built with
+! `sort = .TRUE.`. If not, they come in any order.
+!
+! If the ball has more than `nalloc` points, `results` has only `nalloc` of
+! them, and these are not always the nearest. `nfound` is still the number
+! of points in the ball. So test `nfound > nalloc`. A Debug build also
+! prints a warning.
+!
+! Changes:
+!   - 2026-12-22: Sorting no longer goes past the end of `results` if
+!     `nfound > nalloc`.
+!
+! Examples
+!
+! - [test 1](|base|Kdtree2/examples/Kdtree2_r_nearest_test_1.F90)
+!
+! See also: [[Kdtree2_r_nearest]]
+
 SUBROUTINE Kdtree2_r_nearest_around_point(tp, idxin, correltime, r2, &
                                           nfound, nalloc, results)
   TYPE(Kdtree2_), TARGET, INTENT(INOUT) :: tp
-  INTEGER, INTENT(IN) :: idxin, correltime, nalloc
+  !! tree
+  INTEGER, INTENT(IN) :: idxin
+  !! index of a point in the data of the tree
+  INTEGER, INTENT(IN) :: correltime
+  !! points with an index closer than this to `idxin` are left out
+  INTEGER, INTENT(IN) :: nalloc
+  !! number of results that can be stored
   REAL(kdkind), INTENT(IN) :: r2
-  INTEGER, INTENT(out) :: nfound
-  TYPE(Kdtree2Result_), TARGET :: results(:)
+  !! square of the radius
+  INTEGER, INTENT(OUT) :: nfound
+  !! number of points in the ball, can be more than `nalloc`
+  TYPE(Kdtree2Result_), TARGET, INTENT(INOUT) :: results(:)
+  !! index `idx` and squared distance `dis` of the points, at least `nalloc`
 
 #ifdef DEBUG_VER
   CHARACTER(*), PARAMETER :: msg = &
@@ -691,7 +870,7 @@ SUBROUTINE Kdtree2_r_nearest_around_point(tp, idxin, correltime, r2, &
 #endif
 
   ALLOCATE (sr%qv(tp%dimen))
-  sr%qv = tp%the_data(:, idxin) ! copy the vector
+  sr%qv = tp%the_data(1:tp%dimen, idxin) ! copy the vector
   sr%ballsize = r2
   sr%nn = 0 ! flag for fixed r search
   sr%nfound = 0
@@ -705,9 +884,6 @@ SUBROUTINE Kdtree2_r_nearest_around_point(tp, idxin, correltime, r2, &
 
   CALL validate_query_storage(nalloc)
 
-  !    sr%dsl = HUGE(sr%dsl)    ! set to huge positive values
-  !    sr%il = -1               ! set to invalid indexes
-
   sr%ind => tp%ind
   sr%rearrange = tp%rearrange
 
@@ -719,16 +895,10 @@ SUBROUTINE Kdtree2_r_nearest_around_point(tp, idxin, correltime, r2, &
   sr%rearrange = tp%rearrange
   sr%dimen = tp%dimen
 
-  !
-  !sr%dsl = Huge(sr%dsl)    ! set to huge positive values
-  !sr%il = -1               ! set to invalid indexes
-  !
-
   CALL search(tp%root)
   nfound = sr%nfound
-  IF (tp%sort) THEN
-    CALL Kdtree2_sort_results(nfound, results)
-  END IF
+  ! results holds at most nalloc points
+  IF (tp%sort) CALL Kdtree2_sort_results(MIN(nfound, nalloc), results)
 
 #ifdef DEBUG_VER
 
@@ -743,15 +913,31 @@ SUBROUTINE Kdtree2_r_nearest_around_point(tp, idxin, correltime, r2, &
 END SUBROUTINE Kdtree2_r_nearest_around_point
 
 !----------------------------------------------------------------------------
-!
+!                                                             Kdtree2_r_count
 !----------------------------------------------------------------------------
 
-! Count the number of neighbors within square distance 'r2'.
+!> author: Matthew Kennel
+! date: 2024-04-10
+! summary: Counts the points in a ball
+!
+! Returns the number of points whose squared distance to `qv` is at most
+! `r2`. Use it to find the size of `results` for [[Kdtree2_r_nearest]].
+!
+! Examples
+!
+! - [test 1](|base|Kdtree2/examples/Kdtree2_r_nearest_test_1.F90)
+!
+! See also: [[Kdtree2_r_nearest]]
+
 FUNCTION Kdtree2_r_count(tp, qv, r2) RESULT(nfound)
   TYPE(Kdtree2_), TARGET, INTENT(INOUT) :: tp
+  !! tree
   REAL(kdkind), TARGET, INTENT(IN) :: qv(:)
+  !! coordinates of the query point, at least `tp%dimen` values
   REAL(kdkind), INTENT(IN) :: r2
+  !! square of the radius
   INTEGER :: nfound
+  !! number of points in the ball
 
   INTRINSIC HUGE
 
@@ -785,21 +971,45 @@ FUNCTION Kdtree2_r_count(tp, qv, r2) RESULT(nfound)
 END FUNCTION Kdtree2_r_count
 
 !----------------------------------------------------------------------------
-!
+!                                                Kdtree2_r_count_around_point
 !----------------------------------------------------------------------------
 
-! Count the number of neighbors within square distance 'r2' around
-! point 'idxin' with decorrelation time 'correltime'.
+!> author: Matthew Kennel
+! date: 2024-04-10
+! summary: Counts the points in a ball around a point of the tree
+!
+! Returns the number of points whose squared distance to point `idxin` of
+! the tree is at most `r2`.
+!
+! The search leaves out the points with
+! `ABS(index - idxin) < correltime`. So 0 keeps all points, and 1 leaves out
+! only the point `idxin` itself. A larger value is useful for time series,
+! where points with close indices are related.
+!
+! Changes:
+!   - 2026-12-22: Fixed a memory leak.
+!
+! Examples
+!
+! - [test 1](|base|Kdtree2/examples/Kdtree2_r_nearest_test_1.F90)
+!
+! See also: [[Kdtree2_r_count]]
 
 FUNCTION Kdtree2_r_count_around_point(tp, idxin, correltime, r2) &
   RESULT(nfound)
   TYPE(Kdtree2_), TARGET, INTENT(INOUT) :: tp
-  INTEGER, INTENT(IN) :: correltime, idxin
+  !! tree
+  INTEGER, INTENT(IN) :: idxin
+  !! index of a point in the data of the tree
+  INTEGER, INTENT(IN) :: correltime
+  !! points with an index closer than this to `idxin` are left out
   REAL(kdkind), INTENT(IN) :: r2
+  !! square of the radius
   INTEGER :: nfound
+  !! number of points in the ball
 
   ALLOCATE (sr%qv(tp%dimen))
-  sr%qv = tp%the_data(:, idxin)
+  sr%qv = tp%the_data(1:tp%dimen, idxin)
   sr%ballsize = r2
 
   sr%nn = 0 ! flag for fixed r search
@@ -826,6 +1036,7 @@ FUNCTION Kdtree2_r_count_around_point(tp, idxin, correltime, r2) &
   CALL search(tp%root)
 
   nfound = sr%nfound
+  DEALLOCATE (sr%qv)
 
 END FUNCTION Kdtree2_r_count_around_point
 
@@ -894,6 +1105,9 @@ RECURSIVE SUBROUTINE search(node)
   REAL(kdkind), POINTER :: qv(:)
   TYPE(interval), POINTER :: box(:)
   LOGICAL(LGT) :: isok
+
+  ! a tree without points has no root
+  IF (.NOT. ASSOCIATED(node)) RETURN
 
   isok = (ASSOCIATED(node%left) .AND. ASSOCIATED(node%right)) .EQV. .FALSE.
 
@@ -1040,8 +1254,8 @@ SUBROUTINE process_terminal_node(node)
     !
     ! If it is undersized, then add the point and its distance
     ! unconditionally.  If the point added fills up the working
-    ! list then set the sr%ballsize, maximum distance bound (largest distance on
-    ! list) to be that distance, instead of the initialized +infinity.
+    ! list then set the sr%ballsize, maximum distance bound (largest distance
+    ! on list) to be that distance, instead of the initialized +infinity.
     !
     ! If the running list is full size, then compute the
     ! distance but break out immediately if it is larger
@@ -1173,23 +1387,31 @@ SUBROUTINE process_terminal_node_fixedball(node)
 END SUBROUTINE process_terminal_node_fixedball
 
 !----------------------------------------------------------------------------
-!
+!                                               Kdtree2_n_nearest_brute_force
 !----------------------------------------------------------------------------
 
 !> author: Matthew Kennel
-! date:  2024-04-10
-! summary:  Used for benchmarking only
+! date: 2024-04-10
+! summary: Finds the nearest points without the tree
 !
-! find the 'n' nearest neighbors to 'qv' by exhaustive search.
-! only use this subroutine for testing, as it is SLOW!  The
-! whole point of a k-d tree is to avoid doing what this subroutine
-! does.
+! Compares `qv` with all points. It is slow, so use it only in tests. The
+! results are always sorted by distance.
+!
+! Examples
+!
+! - [test 1](|base|Kdtree2/examples/Kdtree2_n_nearest_test_1.F90)
+!
+! See also: [[Kdtree2_n_nearest]]
 
 SUBROUTINE Kdtree2_n_nearest_brute_force(tp, qv, nn, results)
   TYPE(Kdtree2_), TARGET, INTENT(INOUT) :: tp
+  !! tree
   REAL(kdkind), INTENT(IN) :: qv(:)
+  !! coordinates of the query point, at least `tp%dimen` values
   INTEGER, INTENT(IN) :: nn
-  TYPE(Kdtree2Result_) :: results(:)
+  !! number of points to find, at least 1
+  TYPE(Kdtree2Result_), INTENT(INOUT) :: results(:)
+  !! index `idx` and squared distance `dis` of the points, at least `nn`
 
   INTEGER :: i, j, k
   REAL(kdkind), ALLOCATABLE :: all_distances(:)
@@ -1200,7 +1422,7 @@ SUBROUTINE Kdtree2_n_nearest_brute_force(tp, qv, nn, results)
   END DO
   ! now find 'n' smallest distances
   DO i = 1, nn
-    results(i)%dis = HUGE(1.0)
+    results(i)%dis = HUGE(1.0_kdkind)
     results(i)%idx = -1
   END DO
   DO i = 1, tp%n
@@ -1221,20 +1443,40 @@ SUBROUTINE Kdtree2_n_nearest_brute_force(tp, qv, nn, results)
 END SUBROUTINE Kdtree2_n_nearest_brute_force
 
 !----------------------------------------------------------------------------
-!
+!                                               Kdtree2_r_nearest_brute_force
 !----------------------------------------------------------------------------
 
+!> author: Matthew Kennel
+! date: 2024-04-10
+! summary: Finds all points in a ball without the tree
+!
+! Compares `qv` with all points. It is slow, so use it only in tests. The
+! results are always sorted by distance.
+!
+! At most `SIZE(results)` points are stored, and `nfound` is not more than
+! this size.
+!
+! Changes:
+!   - 2026-12-22: Points at the distance `r2` are in the ball, as in
+!     [[Kdtree2_r_nearest]].
+!
+! Examples
+!
+! - [test 1](|base|Kdtree2/examples/Kdtree2_r_nearest_test_1.F90)
+!
+! See also: [[Kdtree2_r_nearest]]
+
 SUBROUTINE Kdtree2_r_nearest_brute_force(tp, qv, r2, nfound, results)
-  ! find the nearest neighbors to 'qv' with distance**2 <= r2 by exhaustive
-  ! search.
-  ! only use this subroutine for testing, as it is SLOW!  The
-  ! whole point of a k-d tree is to avoid doing what this subroutine
-  ! does.
   TYPE(Kdtree2_), TARGET, INTENT(INOUT) :: tp
+  !! tree
   REAL(kdkind), INTENT(IN) :: qv(:)
+  !! coordinates of the query point, at least `tp%dimen` values
   REAL(kdkind), INTENT(IN) :: r2
-  INTEGER, INTENT(out) :: nfound
-  TYPE(Kdtree2Result_) :: results(:)
+  !! square of the radius
+  INTEGER, INTENT(OUT) :: nfound
+  !! number of points stored in `results`
+  TYPE(Kdtree2Result_), INTENT(INOUT) :: results(:)
+  !! index `idx` and squared distance `dis` of the points
 
   INTEGER :: i, nalloc
   REAL(kdkind), ALLOCATABLE :: all_distances(:)
@@ -1248,7 +1490,7 @@ SUBROUTINE Kdtree2_r_nearest_brute_force(tp, qv, r2, nfound, results)
   nalloc = SIZE(results, 1)
 
   DO i = 1, tp%n
-    IF (all_distances(i) < r2) THEN
+    IF (all_distances(i) <= r2) THEN
       ! insert it somewhere on the list
       IF (nfound .LT. nalloc) THEN
         nfound = nfound + 1
@@ -1264,14 +1506,27 @@ SUBROUTINE Kdtree2_r_nearest_brute_force(tp, qv, r2, nfound, results)
 END SUBROUTINE Kdtree2_r_nearest_brute_force
 
 !----------------------------------------------------------------------------
-!
+!                                                        Kdtree2_sort_results
 !----------------------------------------------------------------------------
 
-!  Use after search to sort results(1:nfound) in order of increasing
-!  distance.
+!> author: Matthew Kennel
+! date: 2024-04-10
+! summary: Sorts results by distance
+!
+! Sorts `results(1:nfound)` by increasing distance. Use it after a search
+! in a tree that was built with `sort = .FALSE.`.
+!
+! Examples
+!
+! - [test 1](|base|Kdtree2/examples/Kdtree2_n_nearest_test_1.F90)
+!
+! See also: [[Kdtree2_n_nearest]], [[Kdtree2_r_nearest]]
+
 SUBROUTINE Kdtree2_sort_results(nfound, results)
   INTEGER, INTENT(IN) :: nfound
-  TYPE(Kdtree2Result_), TARGET :: results(:)
+  !! number of results to sort
+  TYPE(Kdtree2Result_), TARGET, INTENT(INOUT) :: results(:)
+  !! results to sort
   IF (nfound .GT. 1) CALL heapsort_struct(results, nfound)
 END SUBROUTINE Kdtree2_sort_results
 

@@ -69,6 +69,7 @@ src_dir: src/modules/Utility/src/
          src/modules/MaterialJacobian/src/
          src/modules/VoigtRank2Tensor/src/
          src/modules/BoundingBox/src/
+         src/modules/Kdtree2/src/
          src/modules/BaseContinuity/src/
          src/modules/ErrorHandling/src/
          src/modules/GlobalData/src/
