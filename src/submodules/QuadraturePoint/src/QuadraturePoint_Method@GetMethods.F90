@@ -31,6 +31,7 @@ USE QuadrangleInterpolationUtility, ONLY: QuadratureNumber_Quadrangle
 USE TetrahedronInterpolationUtility, ONLY: QuadratureNumber_Tetrahedron
 USE HexahedronInterpolationUtility, ONLY: QuadratureNumber_Hexahedron
 USE PrismInterpolationUtility, ONLY: QuadratureNumber_Prism
+USE PyramidInterpolationUtility, ONLY: QuadratureNumber_Pyramid
 USE ReferenceElement_Method, ONLY: ElementTopology
 
 IMPLICIT NONE
@@ -89,7 +90,10 @@ CASE (TypeElemNameOpt%prism)
                                quadType1=quadratureType1, &
                                quadType2=quadratureType3)
 
-! CASE (Pyramid)
+CASE (TypeElemNameOpt%pyramid)
+  ans = QuadratureNumber_Pyramid(p=p, q=q, r=r, &
+                                 quadType1=quadratureType1, &
+                                 quadType2=quadratureType2)
 
 CASE DEFAULT
   ans = 0

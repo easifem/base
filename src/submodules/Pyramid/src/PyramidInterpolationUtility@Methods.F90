@@ -18,9 +18,12 @@
 SUBMODULE(PyramidInterpolationUtility) Methods
 USE BaseMethod
 USE JacobiPolynomialUtility, ONLY: JacobiEvalAll_
+USE JacobiPolynomialUtility, ONLY: JacobiGaussQuadrature
 USE JacobiPolynomialUtility, ONLY: JacobiGradientEvalAll_
 USE LegendrePolynomialUtility, ONLY: LegendreEvalAll_
 USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalAll_
+USE LineInterpolationUtility, ONLY: QuadratureNumber_Line
+USE LineInterpolationUtility, ONLY: QuadraturePoint_Line_
 USE QuadrangleInterpolationUtility, ONLY: IJ2VEFC_Quadrangle_AntiClockwise
 USE ReferencePyramid_Method, ONLY: RefCoord_Pyramid
 USE TriangleInterpolationUtility, ONLY: EquidistancePoint_Triangle_
@@ -302,43 +305,164 @@ CALL GetInvMat(ans(1:nrow, 1:ncol))
 END PROCEDURE LagrangeCoeff_Pyramid4_
 
 !----------------------------------------------------------------------------
-!                                                   QuadraturePoint_Pyramid
+!                                                    QuadratureNumber_Pyramid
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE QuadratureNumber_Pyramid
+ans = QuadratureNumber_Line(order=p, quadType=quadType1) &
+      * QuadratureNumber_Line(order=q, quadType=quadType2) &
+      * QuadratureNumber_Line(order=r, quadType=GaussJacobi)
+END PROCEDURE QuadratureNumber_Pyramid
+
+!----------------------------------------------------------------------------
+!                                                    QuadraturePoint_Pyramid1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE QuadraturePoint_Pyramid1
-!FIX: QuadraturePoint_Pyramid1
-CALL NotImplementedMsg(routine="QuadraturePoint_Pyramid1()")
-ALLOCATE (ans(4, 0))
+INTEGER(I4B) :: nrow, ncol
+
+ncol = QuadratureNumber_Pyramid(p=order, q=order, r=order, &
+                                quadType1=quadType, quadType2=quadType)
+ALLOCATE (ans(4, ncol))
+CALL QuadraturePoint_Pyramid1_(order=order, quadType=quadType, &
+                               refPyramid=refPyramid, xij=xij, ans=ans, &
+                               nrow=nrow, ncol=ncol)
 END PROCEDURE QuadraturePoint_Pyramid1
 
 !----------------------------------------------------------------------------
-!                                                   QuadraturePoint_Pyramid
+!                                                    QuadraturePoint_Pyramid2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE QuadraturePoint_Pyramid2
-!FIX: QuadraturePoint_Pyramid2
-CALL NotImplementedMsg(routine="QuadraturePoint_Pyramid2()")
-ALLOCATE (ans(4, 0))
+INTEGER(I4B) :: nrow, ncol
+
+ALLOCATE (ans(4, nips(1)**3))
+CALL QuadraturePoint_Pyramid2_(nips=nips, quadType=quadType, &
+                               refPyramid=refPyramid, xij=xij, ans=ans, &
+                               nrow=nrow, ncol=ncol)
 END PROCEDURE QuadraturePoint_Pyramid2
 
 !----------------------------------------------------------------------------
-!                                             TensorQuadraturePoint_Pyramid
+!                                                   QuadraturePoint_Pyramid1_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE QuadraturePoint_Pyramid1_
+CALL QuadraturePoint_Pyramid3_(p=order, q=order, r=order, &
+                               quadType1=quadType, quadType2=quadType, &
+                               refPyramid=refPyramid, xij=xij, ans=ans, &
+                               nrow=nrow, ncol=ncol)
+END PROCEDURE QuadraturePoint_Pyramid1_
+
+!----------------------------------------------------------------------------
+!                                                   QuadraturePoint_Pyramid2_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE QuadraturePoint_Pyramid2_
+CALL QuadraturePoint_Pyramid4_(nipsx=nips, nipsy=nips, nipsz=nips, &
+                               quadType1=quadType, quadType2=quadType, &
+                               refPyramid=refPyramid, xij=xij, ans=ans, &
+                               nrow=nrow, ncol=ncol)
+END PROCEDURE QuadraturePoint_Pyramid2_
+
+!----------------------------------------------------------------------------
+!                                                   QuadraturePoint_Pyramid3_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE QuadraturePoint_Pyramid3_
+INTEGER(I4B) :: nipsx(1), nipsy(1), nipsz(1)
+
+nipsx(1) = QuadratureNumber_Line(order=p, quadType=quadType1)
+nipsy(1) = QuadratureNumber_Line(order=q, quadType=quadType2)
+nipsz(1) = QuadratureNumber_Line(order=r, quadType=GaussJacobi)
+
+CALL QuadraturePoint_Pyramid4_(nipsx=nipsx, nipsy=nipsy, nipsz=nipsz, &
+                               quadType1=quadType1, quadType2=quadType2, &
+                               refPyramid=refPyramid, xij=xij, &
+                               alpha1=alpha1, beta1=beta1, lambda1=lambda1, &
+                               alpha2=alpha2, beta2=beta2, lambda2=lambda2, &
+                               ans=ans, nrow=nrow, ncol=ncol)
+END PROCEDURE QuadraturePoint_Pyramid3_
+
+!----------------------------------------------------------------------------
+!                                                   QuadraturePoint_Pyramid4_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE QuadraturePoint_Pyramid4_
+REAL(DFP) :: qx(2, nipsx(1)), qy(2, nipsy(1)), zz(nipsz(1)), wz(nipsz(1)), &
+             vert(3, 5), shp(4), base(3), jac(3, 3), a, b
+INTEGER(I4B) :: ii, jj, kk
+
+CALL QuadraturePoint_Line_(nips=nipsx, quadType=quadType1, &
+                           layout="INCREASING", alpha=alpha1, beta=beta1, &
+                           lambda=lambda1, ans=qx, nrow=nrow, ncol=ncol)
+CALL QuadraturePoint_Line_(nips=nipsy, quadType=quadType2, &
+                           layout="INCREASING", alpha=alpha2, beta=beta2, &
+                           lambda=lambda2, ans=qy, nrow=nrow, ncol=ncol)
+
+! Rule on [0, 1] for the weight (1-z)^2
+CALL JacobiGaussQuadrature(n=nipsz(1), alpha=2.0_DFP, beta=0.0_DFP, pt=zz, &
+                           wt=wz)
+zz = 0.5_DFP * (1.0_DFP + zz)
+wz = 0.125_DFP * wz
+
+IF (PRESENT(xij)) THEN
+  vert = xij(1:3, 1:5)
+ELSE
+  vert = RefCoord_Pyramid(refPyramid)
+END IF
+
+nrow = 4
+ncol = 0
+
+! A point is (1-z) * base(a, b) + z * apex, where base is the bilinear map
+! of the base. The jacobian of this map is (1-z)^2 * det(jac).
+DO kk = 1, nipsz(1)
+  DO jj = 1, nipsy(1)
+    b = qy(1, jj)
+    DO ii = 1, nipsx(1)
+      a = qx(1, ii)
+      ncol = ncol + 1
+
+      shp = 0.25_DFP * [(1.0_DFP - a) * (1.0_DFP - b), &
+                        (1.0_DFP + a) * (1.0_DFP - b), &
+                        (1.0_DFP + a) * (1.0_DFP + b), &
+                        (1.0_DFP - a) * (1.0_DFP + b)]
+      base = MATMUL(vert(:, 1:4), shp)
+
+      shp = 0.25_DFP * [b - 1.0_DFP, 1.0_DFP - b, 1.0_DFP + b, -1.0_DFP - b]
+      jac(:, 1) = MATMUL(vert(:, 1:4), shp)
+      shp = 0.25_DFP * [a - 1.0_DFP, -1.0_DFP - a, 1.0_DFP + a, 1.0_DFP - a]
+      jac(:, 2) = MATMUL(vert(:, 1:4), shp)
+      jac(:, 3) = vert(:, 5) - base
+
+      ans(1:3, ncol) = (1.0_DFP - zz(kk)) * base + zz(kk) * vert(:, 5)
+      ans(4, ncol) = qx(2, ii) * qy(2, jj) * wz(kk) * ABS(Det3(jac))
+    END DO
+  END DO
+END DO
+END PROCEDURE QuadraturePoint_Pyramid4_
+
+!----------------------------------------------------------------------------
+!                                              TensorQuadraturePoint_Pyramid1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE TensorQuadraturePoint_Pyramid1
-!FIX: TensorQuadraturePoint_Pyramid1
-CALL NotImplementedMsg(routine="TensorQuadraturePoint_Pyramid1()")
-ALLOCATE (ans(4, 0))
+ans = QuadraturePoint_Pyramid1(order=order, quadType=quadType, &
+                               refPyramid=refPyramid, xij=xij)
 END PROCEDURE TensorQuadraturePoint_Pyramid1
 
 !----------------------------------------------------------------------------
-!                                             TensorQuadraturePoint_Pyramid
+!                                              TensorQuadraturePoint_Pyramid2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE TensorQuadraturePoint_Pyramid2
-!FIX: TensorQuadraturePoint_Pyramid2
-CALL NotImplementedMsg(routine="TensorQuadraturePoint_Pyramid2()")
-ALLOCATE (ans(4, 0))
+INTEGER(I4B) :: nrow, ncol
+
+ALLOCATE (ans(4, nipsx(1) * nipsy(1) * nipsz(1)))
+CALL QuadraturePoint_Pyramid4_(nipsx=nipsx, nipsy=nipsy, nipsz=nipsz, &
+                               quadType1=quadType, quadType2=quadType, &
+                               refPyramid=refPyramid, xij=xij, ans=ans, &
+                               nrow=nrow, ncol=ncol)
 END PROCEDURE TensorQuadraturePoint_Pyramid2
 
 !----------------------------------------------------------------------------
@@ -842,6 +966,21 @@ SUBROUTINE GetCoeff(order, xij, refPyramid, coeff, firstCall, ans)
                                ans=ans, nrow=nrow, ncol=ncol)
   IF (PRESENT(coeff)) coeff = ans
 END SUBROUTINE GetCoeff
+
+!----------------------------------------------------------------------------
+!                                                                        Det3
+!----------------------------------------------------------------------------
+
+PURE FUNCTION Det3(a) RESULT(ans)
+  REAL(DFP), INTENT(IN) :: a(3, 3)
+  !! matrix
+  REAL(DFP) :: ans
+  !! determinant of `a`
+
+  ans = a(1, 1) * (a(2, 2) * a(3, 3) - a(2, 3) * a(3, 2)) &
+        - a(1, 2) * (a(2, 1) * a(3, 3) - a(2, 3) * a(3, 1)) &
+        + a(1, 3) * (a(2, 1) * a(3, 2) - a(2, 2) * a(3, 1))
+END FUNCTION Det3
 
 !----------------------------------------------------------------------------
 !                                                          NotImplementedMsg

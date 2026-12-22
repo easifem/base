@@ -32,7 +32,9 @@ PUBLIC :: InterpolationPoint_Pyramid
 PUBLIC :: InterpolationPoint_Pyramid_
 PUBLIC :: LagrangeCoeff_Pyramid
 PUBLIC :: LagrangeCoeff_Pyramid_
+PUBLIC :: QuadratureNumber_Pyramid
 PUBLIC :: QuadraturePoint_Pyramid
+PUBLIC :: QuadraturePoint_Pyramid_
 PUBLIC :: TensorQuadraturePoint_Pyramid
 PUBLIC :: RefElemDomain_Pyramid
 PUBLIC :: LagrangeEvalAll_Pyramid
@@ -923,24 +925,188 @@ INTERFACE LagrangeCoeff_Pyramid_
 END INTERFACE LagrangeCoeff_Pyramid_
 
 !----------------------------------------------------------------------------
-!                                                    QuadraturePoints_Pyramid
+!                                                    QuadratureNumber_Pyramid
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2026-12-23
+! summary: Returns the number of quadrature points of a Pyramid.
+!
+! This function returns the number of points of the rule that
+! [[QuadraturePoint_Pyramid3_]] builds for the same orders and types.
+! For the rule of [[QuadraturePoint_Pyramid1]], pass the same order three
+! times and the same type twice.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/QuadraturePoint_Pyramid_test_1.F90)
+!
+! See also: [[QuadratureNumber_Line]]
+
+INTERFACE
+  MODULE FUNCTION QuadratureNumber_Pyramid(p, q, r, quadType1, quadType2) &
+    RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: p, q
+    !! orders of the integrand in the x and y directions of the base
+    INTEGER(I4B), INTENT(IN) :: r
+    !! order of the integrand in the z direction
+    INTEGER(I4B), INTENT(IN) :: quadType1, quadType2
+    !! quadrature types in the x and y directions of the base, for example
+    !! `GaussLegendre`
+    INTEGER(I4B) :: ans
+    !! number of quadrature points
+  END FUNCTION QuadratureNumber_Pyramid
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                     QuadraturePoint_Pyramid
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-20
 ! summary: Returns quadrature points of a Pyramid from an order.
 !
-! This function returns the quadrature points of a Pyramid that integrate
-! a polynomial of the given `order` exactly.
+! This function returns the quadrature points and weights of a Pyramid.
 !
-! @warning
-! This function is not implemented yet.
-! It prints an error message to `stderr`.
-! The result has 4 rows and no columns.
-! @endwarning
+! The rule is exact for polynomials up to total degree `order`. It is also
+! exact for the product of two functions of [[OrthogonalBasis_Pyramid]] of
+! order `p` if `order` is at least `2 * p`. With `xij` this holds only if the
+! base is a parallelogram.
+!
+! The rule is a product. In the two directions of the base it uses
+! `quadType`. In z it always uses a Gauss-Jacobi rule for the weight
+! $(1-z)^2$. This weight comes from the map of a cube to the Pyramid. No
+! point lies on the apex.
+!
+! If `xij` is present, the rule is on the Pyramid with these vertices, and
+! `refPyramid` is not used. The weights sum to the volume of the Pyramid.
+!
+! Rows 1 to 3 of `ans` hold the points. Row 4 holds the weights.
 !
 ! Changes:
-!   - 2026-12-10: Returns an empty array instead of an unallocated one
+!   - 2026-12-23: Implemented.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/QuadraturePoint_Pyramid_test_1.F90)
+!
+! See also: [[QuadraturePoint_Pyramid2]], [[QuadraturePoint_Pyramid1_]]
+
+INTERFACE QuadraturePoint_Pyramid
+  MODULE FUNCTION QuadraturePoint_Pyramid1(order, quadType, refPyramid, &
+                                           xij) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: order
+    !! order of the integrand
+    INTEGER(I4B), INTENT(IN) :: quadType
+    !! quadrature type in the two directions of the base, for example
+    !! `GaussLegendre`
+    CHARACTER(*), INTENT(IN) :: refPyramid
+    !! reference Pyramid, "UNIT" or "BIUNIT"; not used if `xij` is present
+    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+    !! vertices of the Pyramid, 3 rows and one column per vertex
+    !! the apex is column 5
+    REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! points and weights, 4 rows and one column per point
+  END FUNCTION QuadraturePoint_Pyramid1
+END INTERFACE QuadraturePoint_Pyramid
+
+!----------------------------------------------------------------------------
+!                                                     QuadraturePoint_Pyramid
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2023-07-20
+! summary: Returns quadrature points of a Pyramid from a point count.
+!
+! This function returns the quadrature points and weights of a Pyramid.
+! There are `nips(1)` points in each direction, so `nips(1)**3` in total.
+!
+! The rule is a product. In the two directions of the base it uses
+! `quadType`. In z it always uses a Gauss-Jacobi rule for the weight
+! $(1-z)^2$. This weight comes from the map of a cube to the Pyramid. No
+! point lies on the apex.
+!
+! If `xij` is present, the rule is on the Pyramid with these vertices, and
+! `refPyramid` is not used. The weights sum to the volume of the Pyramid.
+!
+! Rows 1 to 3 of `ans` hold the points. Row 4 holds the weights.
+!
+! Changes:
+!   - 2026-12-23: Implemented.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/QuadraturePoint_Pyramid_test_1.F90)
+!
+! See also: [[QuadraturePoint_Pyramid1]], [[QuadraturePoint_Pyramid2_]]
+
+INTERFACE QuadraturePoint_Pyramid
+  MODULE FUNCTION QuadraturePoint_Pyramid2(nips, quadType, refPyramid, xij) &
+    RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: nips(1)
+    !! number of integration points in each direction
+    INTEGER(I4B), INTENT(IN) :: quadType
+    !! quadrature type in the two directions of the base, for example
+    !! `GaussLegendre`
+    CHARACTER(*), INTENT(IN) :: refPyramid
+    !! reference Pyramid, "UNIT" or "BIUNIT"; not used if `xij` is present
+    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+    !! vertices of the Pyramid, 3 rows and one column per vertex
+    !! the apex is column 5
+    REAL(DFP), ALLOCATABLE :: ans(:, :)
+    !! points and weights, 4 rows and one column per point
+  END FUNCTION QuadraturePoint_Pyramid2
+END INTERFACE QuadraturePoint_Pyramid
+
+!----------------------------------------------------------------------------
+!                                                    QuadraturePoint_Pyramid_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2026-12-23
+! summary: Computes quadrature points of a Pyramid from an order.
+!
+! This routine works like [[QuadraturePoint_Pyramid1]], but it does not
+! allocate memory. You must pass a preallocated `ans`.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/QuadraturePoint_Pyramid_test_1.F90)
+!
+! See also: [[QuadraturePoint_Pyramid1]], [[QuadratureNumber_Pyramid]]
+
+INTERFACE QuadraturePoint_Pyramid_
+  MODULE SUBROUTINE QuadraturePoint_Pyramid1_(order, quadType, refPyramid, &
+                                              xij, ans, nrow, ncol)
+    INTEGER(I4B), INTENT(IN) :: order
+    !! order of the integrand
+    INTEGER(I4B), INTENT(IN) :: quadType
+    !! quadrature type in the two directions of the base, for example
+    !! `GaussLegendre`
+    CHARACTER(*), INTENT(IN) :: refPyramid
+    !! reference Pyramid, "UNIT" or "BIUNIT"; not used if `xij` is present
+    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+    !! vertices of the Pyramid, 3 rows and one column per vertex
+    !! the apex is column 5
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! points and weights
+    !! needs at least 4 rows and one column per point
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written to `ans`
+    !! `nrow` is 4 and `ncol` is the number of points
+  END SUBROUTINE QuadraturePoint_Pyramid1_
+END INTERFACE QuadraturePoint_Pyramid_
+
+!----------------------------------------------------------------------------
+!                                                    QuadraturePoint_Pyramid_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2026-12-23
+! summary: Computes quadrature points of a Pyramid from a point count.
+!
+! This routine works like [[QuadraturePoint_Pyramid2]], but it does not
+! allocate memory. You must pass a preallocated `ans`.
 !
 ! Examples
 !
@@ -948,89 +1114,162 @@ END INTERFACE LagrangeCoeff_Pyramid_
 !
 ! See also: [[QuadraturePoint_Pyramid2]]
 
-INTERFACE QuadraturePoint_Pyramid
-  MODULE FUNCTION QuadraturePoint_Pyramid1(&
-    & order, &
-    & quadType, &
-    & refPyramid, &
-    & xij) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: order
-    !! order of the integrand
+INTERFACE QuadraturePoint_Pyramid_
+  MODULE SUBROUTINE QuadraturePoint_Pyramid2_(nips, quadType, refPyramid, &
+                                              xij, ans, nrow, ncol)
+    INTEGER(I4B), INTENT(IN) :: nips(1)
+    !! number of integration points in each direction
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type, not used yet
+    !! quadrature type in the two directions of the base, for example
+    !! `GaussLegendre`
     CHARACTER(*), INTENT(IN) :: refPyramid
-    !! reference Pyramid, "UNIT" or "BIUNIT"
+    !! reference Pyramid, "UNIT" or "BIUNIT"; not used if `xij` is present
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of the Pyramid, not used yet
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! quadrature points
-  END FUNCTION QuadraturePoint_Pyramid1
-END INTERFACE QuadraturePoint_Pyramid
+    !! vertices of the Pyramid, 3 rows and one column per vertex
+    !! the apex is column 5
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! points and weights
+    !! needs at least 4 rows and one column per point
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written to `ans`
+    !! `nrow` is 4 and `ncol` is the number of points
+  END SUBROUTINE QuadraturePoint_Pyramid2_
+END INTERFACE QuadraturePoint_Pyramid_
 
 !----------------------------------------------------------------------------
-!                                                     QuadraturePoints_Pyramid
+!                                                    QuadraturePoint_Pyramid_
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
-! date:  2023-07-20
-! summary: Returns quadrature points of a Pyramid from a point count.
+! date:  2026-12-23
+! summary: Computes quadrature points of a Pyramid from three orders.
 !
-! This function returns the quadrature points of a Pyramid for the given
-! number of points `nips`.
+! This routine computes the quadrature points and weights of a Pyramid
+! from the order in each direction of the cube that is mapped to the Pyramid:
 !
-! @warning
-! This function is not implemented yet.
-! It prints an error message to `stderr`.
-! The result has 4 rows and no columns.
-! @endwarning
+!   $$ x = (1-z)a, \quad y = (1-z)b $$
 !
-! Changes:
-!   - 2026-12-10: Returns an empty array instead of an unallocated one
+! Here `p` is the order in $a$, `q` in $b$ and `r` in $z$. The monomial
+! $x^i y^j z^k$ has order `i` in $a$, `j` in $b$ and `i + j + k` in $z$.
+!
+! The rule is a product. In the two directions of the base it uses
+! `quadType1` and `quadType2`. In z it always uses a Gauss-Jacobi rule for
+! the weight $(1-z)^2$. This weight comes from the map of a cube to the
+! Pyramid. No point lies on the apex.
+!
+! If `xij` is present, the rule is on the Pyramid with these vertices, and
+! `refPyramid` is not used. The weights sum to the volume of the Pyramid.
+!
+! Rows 1 to 3 of `ans` hold the points. Row 4 holds the weights.
 !
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/QuadraturePoint_Pyramid_test_1.F90)
 !
-! See also: [[QuadraturePoint_Pyramid1]]
+! See also: [[QuadraturePoint_Pyramid4_]], [[QuadratureNumber_Pyramid]]
 
-INTERFACE QuadraturePoint_Pyramid
-  MODULE FUNCTION QuadraturePoint_Pyramid2(&
-    & nips, &
-    & quadType, &
-    & refPyramid, &
-    & xij) RESULT(ans)
-    INTEGER(I4B), INTENT(IN) :: nips(1)
-    !! number of integration points
-    INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type, not used yet
+INTERFACE QuadraturePoint_Pyramid_
+  MODULE SUBROUTINE QuadraturePoint_Pyramid3_(p, q, r, quadType1, quadType2, &
+               refPyramid, xij, alpha1, beta1, lambda1, alpha2, beta2, &
+                                              lambda2, ans, nrow, ncol)
+    INTEGER(I4B), INTENT(IN) :: p, q
+    !! orders of the integrand in the x and y directions of the base
+    INTEGER(I4B), INTENT(IN) :: r
+    !! order of the integrand in the z direction
+    INTEGER(I4B), INTENT(IN) :: quadType1, quadType2
+    !! quadrature types in the x and y directions of the base, for example
+    !! `GaussLegendre`
     CHARACTER(*), INTENT(IN) :: refPyramid
-    !! reference Pyramid, "UNIT" or "BIUNIT"
+    !! reference Pyramid, "UNIT" or "BIUNIT"; not used if `xij` is present
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of the Pyramid, not used yet
-    REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! quadrature points
-  END FUNCTION QuadraturePoint_Pyramid2
-END INTERFACE QuadraturePoint_Pyramid
+    !! vertices of the Pyramid, 3 rows and one column per vertex
+    !! the apex is column 5
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1, beta1, lambda1
+    !! Jacobi and ultraspherical parameters in the x direction
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2, beta2, lambda2
+    !! Jacobi and ultraspherical parameters in the y direction
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! points and weights
+    !! needs at least 4 rows and one column per point
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written to `ans`
+    !! `nrow` is 4 and `ncol` is the number of points
+  END SUBROUTINE QuadraturePoint_Pyramid3_
+END INTERFACE QuadraturePoint_Pyramid_
 
 !----------------------------------------------------------------------------
-!                                               TensorQuadraturePoints_Pyramid
+!                                                    QuadraturePoint_Pyramid_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date:  2026-12-23
+! summary: Computes quadrature points of a Pyramid from three counts.
+!
+! This routine computes the quadrature points and weights of a Pyramid
+! from the number of points in each direction. The total number of points is
+! `nipsx(1) * nipsy(1) * nipsz(1)`. The index in x runs first, then the
+! index in y, then the index in z.
+!
+! The rule is a product. In the two directions of the base it uses
+! `quadType1` and `quadType2`. In z it always uses a Gauss-Jacobi rule for
+! the weight $(1-z)^2$. This weight comes from the map of a cube to the
+! Pyramid. No point lies on the apex.
+!
+! If `xij` is present, the rule is on the Pyramid with these vertices, and
+! `refPyramid` is not used. The weights sum to the volume of the Pyramid.
+!
+! Rows 1 to 3 of `ans` hold the points. Row 4 holds the weights.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/QuadraturePoint_Pyramid_test_1.F90)
+!
+! See also: [[QuadraturePoint_Pyramid3_]]
+
+INTERFACE QuadraturePoint_Pyramid_
+  MODULE SUBROUTINE QuadraturePoint_Pyramid4_(nipsx, nipsy, nipsz, &
+    quadType1, quadType2, refPyramid, xij, alpha1, beta1, lambda1, alpha2, &
+    beta2, lambda2, ans, nrow, ncol)
+    INTEGER(I4B), INTENT(IN) :: nipsx(1)
+    !! number of integration points in the x direction of the base
+    INTEGER(I4B), INTENT(IN) :: nipsy(1)
+    !! number of integration points in the y direction of the base
+    INTEGER(I4B), INTENT(IN) :: nipsz(1)
+    !! number of integration points in the z direction
+    INTEGER(I4B), INTENT(IN) :: quadType1, quadType2
+    !! quadrature types in the x and y directions of the base, for example
+    !! `GaussLegendre`
+    CHARACTER(*), INTENT(IN) :: refPyramid
+    !! reference Pyramid, "UNIT" or "BIUNIT"; not used if `xij` is present
+    REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+    !! vertices of the Pyramid, 3 rows and one column per vertex
+    !! the apex is column 5
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha1, beta1, lambda1
+    !! Jacobi and ultraspherical parameters in the x direction
+    REAL(DFP), OPTIONAL, INTENT(IN) :: alpha2, beta2, lambda2
+    !! Jacobi and ultraspherical parameters in the y direction
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! points and weights
+    !! needs at least 4 rows and one column per point
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written to `ans`
+    !! `nrow` is 4 and `ncol` is the number of points
+  END SUBROUTINE QuadraturePoint_Pyramid4_
+END INTERFACE QuadraturePoint_Pyramid_
+
+!----------------------------------------------------------------------------
+!                                               TensorQuadraturePoint_Pyramid
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-20
 ! summary: Returns tensor-product quadrature points of a Pyramid.
 !
-! This function returns the quadrature points of a Pyramid that integrate
-! a polynomial of the given `order` exactly.
-!
-! @warning
-! This function is not implemented yet.
-! It prints an error message to `stderr`.
-! The result has 4 rows and no columns.
-! @endwarning
+! This function returns the same rule as [[QuadraturePoint_Pyramid1]],
+! which is already a tensor product.
 !
 ! Changes:
-!   - 2026-12-10: Returns an empty array instead of an unallocated one
+!   - 2026-12-23: Implemented.
 !
 ! Examples
 !
@@ -1040,39 +1279,36 @@ END INTERFACE QuadraturePoint_Pyramid
 
 INTERFACE TensorQuadraturePoint_Pyramid
   MODULE FUNCTION TensorQuadraturePoint_Pyramid1(order, quadType, &
-    & refPyramid, xij) RESULT(ans)
+                                           refPyramid, xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! order of the integrand
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type, not used yet
+    !! quadrature type in the two directions of the base, for example
+    !! `GaussLegendre`
     CHARACTER(*), INTENT(IN) :: refPyramid
-    !! reference Pyramid, "UNIT" or "BIUNIT"
+    !! reference Pyramid, "UNIT" or "BIUNIT"; not used if `xij` is present
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of the Pyramid, not used yet
+    !! vertices of the Pyramid, 3 rows and one column per vertex
+    !! the apex is column 5
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! quadrature points
+    !! points and weights, 4 rows and one column per point
   END FUNCTION TensorQuadraturePoint_Pyramid1
 END INTERFACE TensorQuadraturePoint_Pyramid
 
 !----------------------------------------------------------------------------
-!                                            TensorQuadraturePoints_Pyramid
+!                                               TensorQuadraturePoint_Pyramid
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
 ! date:  2023-07-20
 ! summary: Returns tensor-product quadrature points of a Pyramid.
 !
-! This function returns the quadrature points of a Pyramid for the given
-! numbers of points `nipsx`, `nipsy` and `nipsz` in each direction.
-!
-! @warning
-! This function is not implemented yet.
-! It prints an error message to `stderr`.
-! The result has 4 rows and no columns.
-! @endwarning
+! This function returns the quadrature points and weights of a Pyramid for
+! the given numbers of points `nipsx`, `nipsy` and `nipsz`.
+! See [[QuadraturePoint_Pyramid4_]] for the rule and the order of the points.
 !
 ! Changes:
-!   - 2026-12-10: Returns an empty array instead of an unallocated one
+!   - 2026-12-23: Implemented.
 !
 ! Examples
 !
@@ -1081,27 +1317,24 @@ END INTERFACE TensorQuadraturePoint_Pyramid
 ! See also: [[TensorQuadraturePoint_Pyramid1]]
 
 INTERFACE TensorQuadraturePoint_Pyramid
-  MODULE FUNCTION TensorQuadraturePoint_Pyramid2( &
-    & nipsx, &
-    & nipsy, &
-    & nipsz, &
-    & quadType, &
-    & refPyramid, &
-    & xij) RESULT(ans)
+  MODULE FUNCTION TensorQuadraturePoint_Pyramid2(nipsx, nipsy, nipsz, &
+                                 quadType, refPyramid, xij) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: nipsx(1)
-    !! number of integration points in the x direction
+    !! number of integration points in the x direction of the base
     INTEGER(I4B), INTENT(IN) :: nipsy(1)
-    !! number of integration points in the y direction
+    !! number of integration points in the y direction of the base
     INTEGER(I4B), INTENT(IN) :: nipsz(1)
     !! number of integration points in the z direction
     INTEGER(I4B), INTENT(IN) :: quadType
-    !! quadrature point type, not used yet
+    !! quadrature type in the two directions of the base, for example
+    !! `GaussLegendre`
     CHARACTER(*), INTENT(IN) :: refPyramid
-    !! reference Pyramid, "UNIT" or "BIUNIT"
+    !! reference Pyramid, "UNIT" or "BIUNIT"; not used if `xij` is present
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
-    !! nodal coordinates of the Pyramid, not used yet
+    !! vertices of the Pyramid, 3 rows and one column per vertex
+    !! the apex is column 5
     REAL(DFP), ALLOCATABLE :: ans(:, :)
-    !! quadrature points
+    !! points and weights, 4 rows and one column per point
   END FUNCTION TensorQuadraturePoint_Pyramid2
 END INTERFACE TensorQuadraturePoint_Pyramid
 

@@ -48,6 +48,9 @@ USE HexahedronInterpolationUtility, ONLY: QuadraturePoint_Hexahedron_, &
 USE PrismInterpolationUtility, ONLY: QuadraturePoint_Prism_, &
                                      QuadratureNumber_Prism
 
+USE PyramidInterpolationUtility, ONLY: QuadraturePoint_Pyramid_, &
+                                       QuadratureNumber_Pyramid
+
 USE BaseType, ONLY: elem => TypeElemNameOpt
 
 USE StringUtility, ONLY: UpperCase
@@ -443,7 +446,21 @@ CASE (elem%prism)
                               alpha=alpha3, beta=beta3, lambda=lambda3, &
                               ans=obj%points, nrow=nrow, ncol=ncol)
 
-! CASE (Pyramid)
+CASE (elem%pyramid)
+
+  ! z always uses a Gauss-Jacobi rule, so type 3 is not used
+  ncol = QuadratureNumber_Pyramid(p=p, q=q, r=r, &
+                                  quadType1=quadratureType1, &
+                                  quadType2=quadratureType2)
+  CALL Reallocate(obj%points, nrow, ncol)
+  CALL QuadraturePoint_Pyramid_(p=p, q=q, r=r, &
+                                quadType1=quadratureType1, &
+                                quadType2=quadratureType2, &
+                                refPyramid=domainName, xij=xij, &
+                                alpha1=alpha1, beta1=beta1, &
+                                lambda1=lambda1, alpha2=alpha2, &
+                                beta2=beta2, lambda2=lambda2, &
+                                ans=obj%points, nrow=nrow, ncol=ncol)
 
 CASE DEFAULT
   CALL quad_Deallocate(obj)
@@ -580,7 +597,19 @@ CASE (elem%prism)
     RETURN
   END IF
 
-! CASE (Pyramid)
+CASE (elem%pyramid)
+
+  ! z always uses a Gauss-Jacobi rule, so type 3 is not used
+  ncol = nipsx(1) * nipsy(1) * nipsz(1)
+  CALL Reallocate(obj%points, nrow, ncol)
+  CALL QuadraturePoint_Pyramid_(nipsx=nipsx, nipsy=nipsy, nipsz=nipsz, &
+                                quadType1=quadratureType1, &
+                                quadType2=quadratureType2, &
+                                refPyramid=domainName, xij=xij, &
+                                alpha1=alpha1, beta1=beta1, &
+                                lambda1=lambda1, alpha2=alpha2, &
+                                beta2=beta2, lambda2=lambda2, &
+                                ans=obj%points, nrow=nrow, ncol=ncol)
 
 CASE DEFAULT
   CALL quad_Deallocate(obj)
