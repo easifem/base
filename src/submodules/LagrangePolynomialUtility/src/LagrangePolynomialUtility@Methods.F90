@@ -53,6 +53,8 @@ USE PrismInterpolationUtility, ONLY: LagrangeDOF_Prism
 USE PrismInterpolationUtility, ONLY: LagrangeEvalAll_Prism_
 USE PrismInterpolationUtility, ONLY: LagrangeGradientEvalAll_Prism_
 USE PrismInterpolationUtility, ONLY: LagrangeInDOF_Prism
+USE PyramidInterpolationUtility, ONLY: EquidistancePoint_Pyramid_
+USE PyramidInterpolationUtility, ONLY: InterpolationPoint_Pyramid_
 USE PyramidInterpolationUtility, ONLY: LagrangeCoeff_Pyramid_
 USE PyramidInterpolationUtility, ONLY: LagrangeDOF_Pyramid
 USE PyramidInterpolationUtility, ONLY: LagrangeInDOF_Pyramid
@@ -379,10 +381,8 @@ CASE (Prism)
                                 nrow=nrow, ncol=ncol)
 
 CASE (Pyramid)
-  ! EquidistancePoint_Pyramid_ is not implemented (#161).
-  CALL NotImplementedMsg(elemType=elemType, routine="EquidistancePoint_()")
-  nrow = 0
-  ncol = 0
+  CALL EquidistancePoint_Pyramid_(order=order, xij=xij, ans=ans, &
+                                  nrow=nrow, ncol=ncol)
 
 CASE DEFAULT
   CALL Errormsg(msg="No CASE FOUND: elemType="//ToString(elemType), &
@@ -485,10 +485,10 @@ CASE (Prism)
                                  lambda=lambda)
 
 CASE (Pyramid)
-  ! InterpolationPoint_Pyramid_ is not implemented.
-  CALL NotImplementedMsg(elemType=elemType, routine="InterpolationPoint_()")
-  nrow = 0
-  ncol = 0
+  CALL InterpolationPoint_Pyramid_(order=order, ipType=ipType, ans=ans, &
+                                   nrow=nrow, ncol=ncol, layout=layout, &
+                                   xij=xij, alpha=alpha, beta=beta, &
+                                   lambda=lambda)
 
 CASE DEFAULT
   CALL Errormsg(msg="No CASE FOUND: elemType="//ToString(elemType), &

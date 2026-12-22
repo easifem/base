@@ -37,6 +37,7 @@ USE PrismInterpolationUtility, ONLY: GetTotalDOF_Prism
 USE PrismInterpolationUtility, ONLY: GetTotalInDOF_Prism
 USE PyramidInterpolationUtility, ONLY: GetTotalDOF_Pyramid
 USE PyramidInterpolationUtility, ONLY: GetTotalInDOF_Pyramid
+USE PyramidInterpolationUtility, ONLY: RefElemDomain_Pyramid
 USE QuadrangleInterpolationUtility, ONLY: GetTotalDOF_Quadrangle
 USE QuadrangleInterpolationUtility, ONLY: GetTotalInDOF_Quadrangle
 USE QuadrangleInterpolationUtility, ONLY: RefElemDomain_Quadrangle
@@ -211,13 +212,7 @@ CASE (Prism)
   ans = SimplexDomain(baseContinuity, baseInterpol, hierDomain="BIUNIT")
 
 CASE (Pyramid)
-  ! RefElemDomain_Pyramid is a stub that does not set its result, so it
-  ! is not called here.
-  ans = ""
-  CALL ErrorMsg(msg="Reference domain of Pyramid is not "// &
-                "implemented, returning an empty name", &
-                file=__FILE__, routine="RefElemDomain()", &
-                line=__LINE__, unitno=stderr)
+  ans = RefElemDomain_Pyramid(baseContinuity, baseInterpol)
 
 CASE DEFAULT
   ans = ""

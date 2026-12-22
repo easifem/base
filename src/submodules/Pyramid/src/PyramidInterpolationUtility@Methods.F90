@@ -17,6 +17,9 @@
 
 SUBMODULE(PyramidInterpolationUtility) Methods
 USE BaseMethod
+USE QuadrangleInterpolationUtility, ONLY: IJ2VEFC_Quadrangle_AntiClockwise
+USE ReferencePyramid_Method, ONLY: RefCoord_Pyramid
+USE TriangleInterpolationUtility, ONLY: EquidistancePoint_Triangle_
 IMPLICIT NONE
 CONTAINS
 
@@ -52,9 +55,7 @@ END PROCEDURE FacetConnectivity_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE RefElemDomain_Pyramid
-!FIX: Implement RefElemDomain
-CALL NotImplementedMsg(routine="RefElemDomain_Pyramid()")
-ans = ""
+ans = "BIUNIT"
 END PROCEDURE RefElemDomain_Pyramid
 
 !----------------------------------------------------------------------------
@@ -98,12 +99,13 @@ ans = LagrangeInDOF_Pyramid(order=order)
 END PROCEDURE GetTotalInDOF_Pyramid
 
 !----------------------------------------------------------------------------
-!                                              EquidistancePoint_Prism
+!                                                 EquidistancePoint_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE EquidistancePoint_Pyramid
 INTEGER(I4B) :: nrow, ncol
 nrow = 3
+IF (PRESENT(xij)) nrow = SIZE(xij, 1)
 ncol = LagrangeDOF_Pyramid(order=order)
 ALLOCATE (ans(nrow, ncol))
 CALL EquidistancePoint_Pyramid_(order=order, ans=ans, nrow=nrow, ncol=ncol, &
@@ -111,28 +113,42 @@ CALL EquidistancePoint_Pyramid_(order=order, ans=ans, nrow=nrow, ncol=ncol, &
 END PROCEDURE EquidistancePoint_Pyramid
 
 !----------------------------------------------------------------------------
-!
+!                                                EquidistancePoint_Pyramid_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE EquidistancePoint_Pyramid_
+INTEGER(I4B) :: grid(3, (order + 1) * (order + 2) * (2 * order + 3) / 6), ii
+REAL(DFP) :: shapeVal(5), refCoord(3, 5)
+
 nrow = 3
+IF (PRESENT(xij)) nrow = SIZE(xij, 1)
 ncol = LagrangeDOF_Pyramid(order=order)
-! nodecoord(:, 1) = [-1, -1, 0]
-! nodecoord(:, 2) = [1, -1, 0]
-! nodecoord(:, 3) = [1, 1, 0]
-! nodecoord(:, 4) = [-1, 1, 0]
-! nodecoord(:, 5) = [0, 0, 1]
+
+CALL PyramidGrid(order=order, grid=grid)
+refCoord = RefCoord_Pyramid("BIUNIT")
+
+DO ii = 1, ncol
+  shapeVal = PyramidGridShape(order=order, node=grid(:, ii))
+  IF (PRESENT(xij)) THEN
+    ans(1:nrow, ii) = MATMUL(xij(1:nrow, 1:5), shapeVal)
+  ELSE
+    ans(1:nrow, ii) = MATMUL(refCoord, shapeVal)
+  END IF
+END DO
 END PROCEDURE EquidistancePoint_Pyramid_
 
 !----------------------------------------------------------------------------
-!                                            EquidistanceInPoint_Pyramid
+!                                               EquidistanceInPoint_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE EquidistanceInPoint_Pyramid
-! FIX: Implement EquidistanceInPoint_Pyramid
-! ISSUE: #161 Implement EquidistanceInPoint_Pyramid routine
-! The function is pure, so it cannot print a message.
-ALLOCATE (ans(3, 0))
+REAL(DFP), ALLOCATABLE :: temp(:, :)
+INTEGER(I4B) :: tdof, tin
+
+temp = EquidistancePoint_Pyramid(order=order, xij=xij)
+tdof = LagrangeDOF_Pyramid(order=order)
+tin = LagrangeInDOF_Pyramid(order=order)
+ans = temp(:, tdof - tin + 1:tdof)
 END PROCEDURE EquidistanceInPoint_Pyramid
 
 !----------------------------------------------------------------------------
@@ -140,26 +156,36 @@ END PROCEDURE EquidistanceInPoint_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE InterpolationPoint_Pyramid
-! FIX: Implement EquidistancePoint_Pyramid
-SELECT CASE (ipType)
-CASE (Equidistance)
-  nodecoord = EquidistancePoint_Pyramid(xij=xij, order=order)
-CASE (GaussLegendre)
-CASE (GaussLegendreLobatto)
-CASE (GaussChebyshev)
-CASE (GaussChebyshevLobatto)
-END SELECT
+REAL(DFP), ALLOCATABLE :: temp(:, :)
+INTEGER(I4B) :: nrow, ncol
+
+nrow = 3
+IF (PRESENT(xij)) nrow = SIZE(xij, 1)
+ALLOCATE (temp(nrow, LagrangeDOF_Pyramid(order=order)))
+
+CALL InterpolationPoint_Pyramid_(order=order, ipType=ipType, ans=temp, &
+                                 nrow=nrow, ncol=ncol, layout=layout, &
+                                 xij=xij, alpha=alpha, beta=beta, &
+                                 lambda=lambda)
+
+nodecoord = temp(1:nrow, 1:ncol)
 END PROCEDURE InterpolationPoint_Pyramid
 
 !----------------------------------------------------------------------------
-!                                                 InterpolationPoint_Pyramid
+!                                               InterpolationPoint_Pyramid_
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE InterpolationPoint_Pyramid_
-!FIX: Implement InterpolationPoint_Pyramid_
-CALL NotImplementedMsg(routine="InterpolationPoint_Pyramid_()")
-nrow = 0
-ncol = 0
+SELECT CASE (ipType)
+CASE (Equidistance)
+  CALL EquidistancePoint_Pyramid_(order=order, ans=ans, nrow=nrow, &
+                                  ncol=ncol, xij=xij)
+CASE DEFAULT
+  ! FIX: only equidistant points are implemented
+  CALL NotImplementedMsg(routine="InterpolationPoint_Pyramid_()")
+  nrow = 0
+  ncol = 0
+END SELECT
 END PROCEDURE InterpolationPoint_Pyramid_
 
 !----------------------------------------------------------------------------
@@ -377,6 +403,161 @@ dim1 = 0
 dim2 = 0
 dim3 = 0
 END PROCEDURE LagrangeGradientEvalAll_Pyramid1_
+
+!----------------------------------------------------------------------------
+!                                                               PyramidGrid
+!----------------------------------------------------------------------------
+
+!> Lists the nodes of a pyramid of order `order` in the VEFC layout.
+!
+! A node is the integer triple `(i, j, k)`. Layer `k = 0, ..., order` is
+! parallel to the base and holds a square of nodes with
+! `i, j = 0, ..., order - k`. `i` grows along the edge 1-2 and `j` along
+! the edge 1-4. The apex is `(0, 0, order)`.
+
+PURE SUBROUTINE PyramidGrid(order, grid)
+  INTEGER(I4B), INTENT(IN) :: order
+  !! order of the interpolation
+  INTEGER(I4B), INTENT(OUT) :: grid(:, :)
+  !! nodes, 3 by `LagrangeDOF_Pyramid(order)`
+
+  INTEGER(I4B) :: vertex(3, 5), edgeCon(2, CONST_tEDGES), &
+                  faceCon(2 + CONST_MAX_NODES_FACE, CONST_tFACES), &
+                  square(2, MAX(order - 1, 1)**2), &
+                  d1(3), d2(3), cnt, ii, kk, iface, nt, nn, nrow, ncol
+  REAL(DFP) :: tri(2, (order + 1) * (order + 2) / 2)
+
+  grid = 0
+  IF (order .LE. 0) RETURN
+
+  vertex(:, 1) = [0_I4B, 0_I4B, 0_I4B]
+  vertex(:, 2) = [order, 0_I4B, 0_I4B]
+  vertex(:, 3) = [order, order, 0_I4B]
+  vertex(:, 4) = [0_I4B, order, 0_I4B]
+  vertex(:, 5) = [0_I4B, 0_I4B, order]
+
+  grid(:, 1:5) = vertex
+  cnt = 5
+
+  IF (order .EQ. 1) RETURN
+
+  ! edges, from the first to the second vertex
+  edgeCon = EdgeConnectivity_Pyramid(baseInterpol="LAGRANGE", &
+                                     baseContinuity="H1")
+  DO ii = 1, CONST_tEDGES
+    d1 = (vertex(:, edgeCon(2, ii)) - vertex(:, edgeCon(1, ii))) / order
+    DO kk = 1, order - 1
+      cnt = cnt + 1
+      grid(:, cnt) = vertex(:, edgeCon(1, ii)) + kk * d1
+    END DO
+  END DO
+
+  ! base; the local axes are the edges 1-4 and 1-2 of face [1, 4, 3, 2]
+  faceCon = FacetConnectivity_Pyramid(baseInterpol="LAGRANGE", &
+                                      baseContinuity="H1")
+  nn = (order - 1)**2
+  CALL SquareNodes(n=order - 1_I4B, ans=square)
+  d1 = (vertex(:, faceCon(4, 1)) - vertex(:, faceCon(3, 1))) / order
+  d2 = (vertex(:, faceCon(6, 1)) - vertex(:, faceCon(3, 1))) / order
+  DO ii = 1, nn
+    cnt = cnt + 1
+    grid(:, cnt) = vertex(:, faceCon(3, 1)) + square(1, ii) * d1 &
+                   + square(2, ii) * d2
+  END DO
+
+  ! triangles; the inner nodes come after the 3 * order boundary nodes
+  nt = (order + 1) * (order + 2) / 2
+  CALL EquidistancePoint_Triangle_(order=order, ans=tri, nrow=nrow, &
+                                   ncol=ncol)
+  DO iface = 2, CONST_tFACES
+    d1 = (vertex(:, faceCon(4, iface)) - vertex(:, faceCon(3, iface))) / order
+    d2 = (vertex(:, faceCon(5, iface)) - vertex(:, faceCon(3, iface))) / order
+    DO ii = 3 * order + 1, nt
+      cnt = cnt + 1
+      grid(:, cnt) = vertex(:, faceCon(3, iface)) &
+                     + NINT(tri(1, ii) * order) * d1 &
+                     + NINT(tri(2, ii) * order) * d2
+    END DO
+  END DO
+
+  ! cell, layer by layer from the base
+  DO kk = 1, order - 2
+    nn = order - kk - 1
+    CALL SquareNodes(n=nn, ans=square)
+    DO ii = 1, nn * nn
+      cnt = cnt + 1
+      grid(:, cnt) = [square(1, ii), square(2, ii), kk]
+    END DO
+  END DO
+END SUBROUTINE PyramidGrid
+
+!----------------------------------------------------------------------------
+!                                                               SquareNodes
+!----------------------------------------------------------------------------
+
+!> Lists the pairs `(i, j)`, `i, j = 1, ..., n`, in the VEFC layout of a
+! quadrangle.
+
+PURE SUBROUTINE SquareNodes(n, ans)
+  INTEGER(I4B), INTENT(IN) :: n
+  !! number of nodes in each direction, at least 1
+  INTEGER(I4B), INTENT(INOUT) :: ans(:, :)
+  !! pairs, one per column; the first `n * n` columns are set
+
+  REAL(DFP) :: xi(n, n), eta(n, n), temp(2, n * n)
+  INTEGER(I4B) :: ii, jj
+
+  DO CONCURRENT(ii=1:n, jj=1:n)
+    xi(ii, jj) = REAL(ii, DFP)
+    eta(ii, jj) = REAL(jj, DFP)
+  END DO
+
+  CALL IJ2VEFC_Quadrangle_AntiClockwise(xi=xi, eta=eta, temp=temp, &
+                                        p=n - 1_I4B, q=n - 1_I4B, &
+                                        startNode=1_I4B)
+  ans(1:2, 1:n * n) = NINT(temp)
+END SUBROUTINE SquareNodes
+
+!----------------------------------------------------------------------------
+!                                                          PyramidGridShape
+!----------------------------------------------------------------------------
+
+!> Linear shape functions of a pyramid at a node of [[PyramidGrid]].
+!
+! These are the rational functions of the 5 node pyramid. On the nodes
+! they need no special case near the apex, because layer `k = order` only
+! has the apex. Order 0 gives the values at the centroid.
+
+PURE FUNCTION PyramidGridShape(order, node) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: order
+  !! order of the interpolation
+  INTEGER(I4B), INTENT(IN) :: node(3)
+  !! node `(i, j, k)`
+  REAL(DFP) :: ans(5)
+  !! values of the 5 shape functions
+
+  REAL(DFP) :: ri, rj, rm, scale
+
+  IF (order .EQ. 0) THEN
+    ans(1:4) = 0.1875_DFP
+    ans(5) = 0.25_DFP
+    RETURN
+  END IF
+
+  ans = 0.0_DFP
+  ans(5) = REAL(node(3), DFP) / REAL(order, DFP)
+  IF (node(3) .EQ. order) RETURN
+
+  ri = REAL(node(1), DFP)
+  rj = REAL(node(2), DFP)
+  rm = REAL(order - node(3), DFP)
+  scale = 1.0_DFP / (REAL(order, DFP) * rm)
+
+  ans(1) = (rm - ri) * (rm - rj) * scale
+  ans(2) = ri * (rm - rj) * scale
+  ans(3) = ri * rj * scale
+  ans(4) = (rm - ri) * rj * scale
+END FUNCTION PyramidGridShape
 
 !----------------------------------------------------------------------------
 !                                                          NotImplementedMsg

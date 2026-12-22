@@ -206,17 +206,15 @@ END INTERFACE
 ! date:  2023-07-03
 ! summary: Returns the domain of the reference Pyramid as a string.
 !
-! This function will describe the reference element for the
-! given continuity and interpolation family.
+! The result is `"BIUNIT"` for every continuity and every basis family.
 !
-! @warning
-! This function is not implemented yet.
-! It prints an error message to `stderr`.
-! It returns an empty string.
-! @endwarning
+! The base of the biunit pyramid is the square `[-1, 1]` by `[-1, 1]` at
+! `z = 0`. The apex is `(0, 0, 1)`.
+! [[RefCoord_Pyramid]] returns these vertices.
 !
 ! Changes:
 !   - 2026-12-10: Returns an empty string
+!   - 2026-12-22: Implemented. Returns `"BIUNIT"`.
 !
 ! Examples
 !
@@ -226,13 +224,11 @@ INTERFACE
   MODULE FUNCTION RefElemDomain_Pyramid(baseContinuity, baseInterpol) &
     & RESULT(ans)
     CHARACTER(*), INTENT(IN) :: baseContinuity
-    !! Continuity (conformity) of the basis functions.
-    !! One of "H1", "HDiv", "HCurl", "DG".
+    !! Continuity (conformity) of the basis functions, not used
     CHARACTER(*), INTENT(IN) :: baseInterpol
-    !! Basis function family for interpolation.
-    !! One of Lagrange, Hierarchy, Serendipity, Hermit, Orthogonal.
+    !! Basis function family for interpolation, not used
     TYPE(String) :: ans
-    !! Domain of the reference Pyramid, empty for now.
+    !! Domain of the reference Pyramid, always `"BIUNIT"`
   END FUNCTION RefElemDomain_Pyramid
 END INTERFACE
 
@@ -337,18 +333,17 @@ END INTERFACE
 ! This function will return the uniformly spaced points that lie
 ! inside the Pyramid. It will skip points on the edges and faces.
 !
-! @warning
-! This function is not implemented yet.
-! It prints no message.
-! It returns an array with 3 rows and no columns.
-! @endwarning
+! These are the last `LagrangeInDOF_Pyramid(order)` points of
+! [[EquidistancePoint_Pyramid]], in the same order.
+! Below order 3 the result has no columns.
 !
 ! Changes:
 !   - 2026-12-10: Returns an empty array instead of an unallocated one
+!   - 2026-12-22: Implemented. It always returned no columns before.
 !
 ! Examples
 !
-! - [test 1](|base|Pyramid/examples/InterpolationPoint_Pyramid_test_1.F90)
+! - [test 2](|base|Pyramid/examples/EquidistancePoint_Pyramid_test_2.F90)
 !
 ! See also: [[EquidistancePoint_Pyramid]], [[LagrangeInDOF_Pyramid]]
 
@@ -377,16 +372,39 @@ END INTERFACE
 ! This function allocates `ans` for a Pyramid of the given `order`.
 ! It spreads the nodes uniformly.
 ! The coordinates are in $x_{iJ}$ format, one column per node.
-! The number of rows is 3. The number of columns is
+! The number of rows is `SIZE(xij, 1)`, or 3 without `xij`. The number of
+! columns is
 ! `LagrangeDOF_Pyramid(order)`.
 !
-! @note
-! The routine does not fill `ans` yet. The values stay undefined.
-! @endnote
+! The points are listed in the VEFC layout:
+!
+! 1. the 5 vertices,
+! 2. the nodes inside the 8 edges, in the order of
+!    [[EdgeConnectivity_Pyramid]]; each edge runs from its first to its
+!    second vertex,
+! 3. the nodes inside the 5 faces, in the order of
+!    [[FacetConnectivity_Pyramid]]: first the base, then the four
+!    triangles. Each face lists its nodes in the VEFC layout of a
+!    quadrangle or a triangle with the vertices of the face,
+! 4. the nodes inside the cell, layer by layer from the base; each layer
+!    uses the VEFC layout of a quadrangle that starts at vertex 1.
+!
+! Up to order 2 this is the Gmsh numbering (`Pyramid5`, `Pyramid14`).
+!
+! The nodes lie in `order + 1` layers parallel to the base. Layer `k` is
+! a square with `order - k + 1` nodes in each direction.
+! Order 0 gives one point, the centroid of the reference pyramid.
+!
+! `xij` maps the points with the shape functions of the 5 node pyramid.
+! The default is the biunit pyramid of [[RefElemDomain_Pyramid]].
+!
+! Changes:
+!   - 2026-12-22: Implemented. It did not fill the coordinates before.
 !
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/EquidistancePoint_Pyramid_test_1.F90)
+! - [test 2](|base|Pyramid/examples/EquidistancePoint_Pyramid_test_2.F90)
 !
 ! See also: [[LagrangeDOF_Pyramid]]
 
@@ -413,16 +431,17 @@ END INTERFACE
 !
 ! This routine works like [[EquidistancePoint_Pyramid]], but it does not
 ! allocate memory. You must pass a preallocated `ans`.
-! It sets `nrow` to 3 and `ncol` to `LagrangeDOF_Pyramid(order)`.
+! It sets `nrow` to `SIZE(xij, 1)`, or 3 without `xij`, and `ncol` to
+! `LagrangeDOF_Pyramid(order)`.
 ! `ans` needs at least `nrow` rows and `ncol` columns.
 !
-! @note
-! The routine does not fill `ans` yet. It only sets `nrow` and `ncol`.
-! @endnote
+! Changes:
+!   - 2026-12-22: Implemented. It only set `nrow` and `ncol` before.
 !
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/EquidistancePoint_Pyramid_test_1.F90)
+! - [test 2](|base|Pyramid/examples/EquidistancePoint_Pyramid_test_2.F90)
 !
 ! See also: [[EquidistancePoint_Pyramid]], [[LagrangeDOF_Pyramid]]
 
@@ -455,13 +474,25 @@ END INTERFACE
 ! for the given `order` and point type `ipType`.
 ! The coordinates are in $x_{iJ}$ format, one column per point.
 !
-! The function handles only `ipType = Equidistance`. It calls
-! [[EquidistancePoint_Pyramid]]. For any other `ipType`, the function
-! leaves `nodecoord` unallocated.
+! The function handles only `ipType = Equidistance`. The points and their
+! order are those of [[EquidistancePoint_Pyramid]].
 !
 ! @note
-! `layout`, `alpha`, `beta` and `lambda` are not used yet.
+! `alpha`, `beta` and `lambda` are not used yet. `layout` is not used; the
+! layout is always VEFC.
 ! @endnote
+!
+! @warning
+! Any other `ipType` prints an error to `stderr` and gives a 0 by 0 array.
+! @endwarning
+!
+! Changes:
+!   - 2026-12-22: Another `ipType` gives an empty array instead of an
+!     unallocated one, and prints an error.
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/InterpolationPoint_Pyramid_test_1.F90)
 !
 ! See also: [[InterpolationPoint_Pyramid_]], [[EquidistancePoint_Pyramid]]
 
@@ -498,13 +529,14 @@ END INTERFACE
 ! not allocate memory. You must pass a preallocated `ans`.
 !
 ! @warning
-! This routine is not implemented yet.
-! It prints an error message to `stderr`.
+! Only `ipType = Equidistance` is implemented.
+! Any other `ipType` prints an error message to `stderr`.
 ! It sets `nrow` and `ncol` to 0 and does not change `ans`.
 ! @endwarning
 !
 ! Changes:
 !   - 2026-12-10: Sets `nrow` and `ncol` to 0
+!   - 2026-12-22: Implemented for `Equidistance`.
 !
 ! Examples
 !

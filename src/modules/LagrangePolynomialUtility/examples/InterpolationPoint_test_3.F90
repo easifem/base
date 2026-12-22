@@ -2,18 +2,23 @@
 ! date: 2026-12-10
 ! summary: InterpolationPoint for prisms and pyramids
 !
-! Prisms are supported. Pyramids are not supported yet; they give an
-! empty array and print an error to stderr.
+! Test 3 prints an error to stderr.
+!
+! Changes:
+!
+! - 2026-12-22: Pyramids are supported for Equidistance.
 
 PROGRAM main
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: Equidistance
+USE GlobalData, ONLY: GaussLegendreLobatto
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Prism
 USE GlobalData, ONLY: Pyramid
 USE LagrangePolynomialUtility, ONLY: InterpolationPoint
 USE LagrangePolynomialUtility, ONLY: InterpolationPoint_
 USE ReferencePrism_Method, ONLY: RefCoord_Prism
+USE ReferencePyramid_Method, ONLY: RefCoord_Pyramid
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
@@ -27,21 +32,24 @@ BLOCK
           "Prism: vertices of the unit prism")
 END BLOCK
 
-! Test 2: the function returns a 0 by 0 array for a pyramid
+! Test 2: the function returns the vertices of the biunit pyramid
 BLOCK
   REAL(DFP), ALLOCATABLE :: x(:, :)
   x = InterpolationPoint(order=1_I4B, elemType=Pyramid, &
                          ipType=Equidistance, layout="VEFC")
-  CALL OK(ALL(SHAPE(x) .EQ. [0, 0]), "Pyramid: shape is (0, 0)")
+  CALL OK(ALL(SHAPE(x) .EQ. [3, 5]), "Pyramid: shape is (3, 5)")
+  CALL OK(ALL(ABS(x - RefCoord_Pyramid("BIUNIT")) .LT. 1.0E-10_DFP), &
+          "Pyramid: vertices of the biunit pyramid")
 END BLOCK
 
-! Test 3: the subroutine sets nrow and ncol to 0 and leaves ans alone
+! Test 3: other point types are not implemented for a pyramid; the
+! subroutine sets nrow and ncol to 0 and leaves ans alone
 BLOCK
   REAL(DFP) :: x(3, 5)
   INTEGER(I4B) :: nrow, ncol
   x = 7.0_DFP
   CALL InterpolationPoint_(order=1_I4B, elemType=Pyramid, &
-                           ipType=Equidistance, layout="VEFC", &
+                           ipType=GaussLegendreLobatto, layout="VEFC", &
                            ans=x, nrow=nrow, ncol=ncol)
   CALL OK(nrow .EQ. 0_I4B .AND. ncol .EQ. 0_I4B, "Pyramid: nrow=ncol=0")
   CALL OK(ALL(x .EQ. 7.0_DFP), "Pyramid: ans unchanged")
