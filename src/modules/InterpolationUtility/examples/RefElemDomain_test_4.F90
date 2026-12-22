@@ -2,6 +2,10 @@
 ! date: 2026-12-10
 ! summary: RefElemDomain reads family names the same way for triangles
 ! and tetrahedrons
+!
+! Changes:
+!
+! - 2026-12-22: Hierarchical and orthogonal names give UNIT.
 
 PROGRAM main
 USE GlobalData, ONLY: I4B
@@ -12,15 +16,15 @@ USE String_Class, ONLY: String
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
-! Test 1: long and short hierarchical names give BIUNIT for both
+! Test 1: long and short hierarchical names give UNIT for both
 BLOCK
-  CALL OK(GetName(Tetrahedron, "Hierarchical") .EQ. "BIUNIT", &
+  CALL OK(GetName(Tetrahedron, "Hierarchical") .EQ. "UNIT", &
           "Tetrahedron, Hierarchical")
-  CALL OK(GetName(Tetrahedron, "HIER") .EQ. "BIUNIT", &
+  CALL OK(GetName(Tetrahedron, "HIER") .EQ. "UNIT", &
           "Tetrahedron, HIER")
-  CALL OK(GetName(Triangle, "Hierarchical") .EQ. "BIUNIT", &
+  CALL OK(GetName(Triangle, "Hierarchical") .EQ. "UNIT", &
           "Triangle, Hierarchical")
-  CALL OK(GetName(Triangle, "HIER") .EQ. "BIUNIT", "Triangle, HIER")
+  CALL OK(GetName(Triangle, "HIER") .EQ. "UNIT", "Triangle, HIER")
 END BLOCK
 
 ! Test 2: Hermit gives UNIT for both elements
@@ -34,7 +38,7 @@ END BLOCK
 BLOCK
   CALL OK(GetName(Triangle, "LagrangeInterpolation") .EQ. "UNIT", &
           "Triangle, LagrangeInterpolation")
-  CALL OK(GetName(Tetrahedron, "OrthogonalPolynomial") .EQ. "BIUNIT", &
+  CALL OK(GetName(Tetrahedron, "OrthogonalPolynomial") .EQ. "UNIT", &
           "Tetrahedron, OrthogonalPolynomial")
 END BLOCK
 

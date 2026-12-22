@@ -261,11 +261,9 @@ END INTERFACE
 ! date: 2026-10-30
 ! summary: Returns the name of the reference triangle domain.
 !
-! Returns `"UNIT"` or `"BIUNIT"`.
-! The name depends on the basis family.
-!
-! - Lagrange and serendipity bases use `"UNIT"`.
-! - Hierarchical and orthogonal bases use `"BIUNIT"`.
+! Returns `"UNIT"` for all basis families: Lagrange, serendipity,
+! hierarchical and orthogonal.
+! So every basis of a triangle uses the same reference triangle.
 !
 ! The routine reads only the first two letters of `baseContinuity`
 ! and the first letter of `baseInterpol`.
@@ -280,9 +278,11 @@ END INTERFACE
 ! Changes:
 !
 ! - 2026-12-10: Support `"HDiv"`, `"HCurl"` and `"DG"` continuity.
+! - 2026-12-22: Hierarchical and orthogonal bases use `"UNIT"`, as
+!   Lagrange bases do. They used `"BIUNIT"` before.
 !
 ! Returns:
-!   `ans` : `"UNIT"` or `"BIUNIT"`
+!   `ans` : `"UNIT"`, or empty for an unknown name
 !
 ! Examples
 !

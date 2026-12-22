@@ -206,9 +206,10 @@ END INTERFACE GetTotalInDOF
 ! The name is `"UNIT"` or `"BIUNIT"`.
 !
 ! - `Line`, `Quadrangle` and `Hexahedron` give `"BIUNIT"`.
-! - `Triangle`, `Tetrahedron` and `Prism` give `"UNIT"` for Lagrange,
-!   Serendipity and Hermit bases. They give `"BIUNIT"` for hierarchical
-!   and orthogonal bases.
+! - `Triangle` and `Tetrahedron` give `"UNIT"` for all bases: Lagrange,
+!   Serendipity, Hermit, hierarchical and orthogonal.
+! - `Prism` gives `"UNIT"` for Lagrange, Serendipity and Hermit bases. It
+!   gives `"BIUNIT"` for hierarchical and orthogonal bases.
 ! - `Point` gives an empty string.
 ! - `Pyramid` and unknown element types give an empty string.
 !   They also print an error message.
@@ -232,6 +233,8 @@ END INTERFACE GetTotalInDOF
 !
 ! Changes:
 !   - 2026-12-14: `Prism` gives a name, like `Triangle`.
+!   - 2026-12-22: `Triangle` and `Tetrahedron` give `"UNIT"` for
+!     hierarchical and orthogonal bases too.
 !
 ! Returns:
 !   ans : TYPE(String) - name of the reference domain

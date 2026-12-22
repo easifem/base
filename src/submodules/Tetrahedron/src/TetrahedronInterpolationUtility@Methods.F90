@@ -45,9 +45,9 @@ CASE ("H1")
     & "HEIRARCHY", &
     & "HIERARCHYINTERPOLATION", &
     & "HEIRARCHYINTERPOLATION")
-    ans = "BIUNIT"
+    ans = "UNIT"
   CASE ("ORTHOGONALPOLYNOMIAL", "ORTHOGONAL", "ORTHOGONALINTERPOLATION")
-    ans = "BIUNIT"
+    ans = "UNIT"
   CASE DEFAULT
     CALL Errormsg(&
       & msg = "No case found for given baseInterpol="//TRIM(baseInterpol), &

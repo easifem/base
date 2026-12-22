@@ -1,6 +1,10 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-25
 ! summary: Testing RefElemDomain for several elements and basis families
+!
+! Changes:
+!
+! - 2026-12-22: Triangles and tetrahedra give UNIT for every family.
 
 PROGRAM main
 USE GlobalData, ONLY: Hexahedron
@@ -34,28 +38,28 @@ BLOCK
           "Hexahedron, Orthogonal")
 END BLOCK
 
-! Test 3: for a triangle the domain depends on the basis family
+! Test 3: a triangle uses the UNIT domain for every basis family
 BLOCK
   CALL OK(GetName(Triangle, "Lagrange") .EQ. "UNIT", "Triangle, Lagrange")
   CALL OK(GetName(Triangle6, "Lagrange") .EQ. "UNIT", &
           "Triangle6, Lagrange")
   CALL OK(GetName(Triangle, "Serendipity") .EQ. "UNIT", &
           "Triangle, Serendipity")
-  CALL OK(GetName(Triangle, "Hierarchy") .EQ. "BIUNIT", &
+  CALL OK(GetName(Triangle, "Hierarchy") .EQ. "UNIT", &
           "Triangle, Hierarchy")
-  CALL OK(GetName(Triangle, "Orthogonal") .EQ. "BIUNIT", &
+  CALL OK(GetName(Triangle, "Orthogonal") .EQ. "UNIT", &
           "Triangle, Orthogonal")
 END BLOCK
 
-! Test 4: for a tetrahedron the domain depends on the basis family
+! Test 4: a tetrahedron uses the UNIT domain for every basis family
 BLOCK
   CALL OK(GetName(Tetrahedron, "Lagrange") .EQ. "UNIT", &
           "Tetrahedron, Lagrange")
   CALL OK(GetName(Tetrahedron10, "Lagrange") .EQ. "UNIT", &
           "Tetrahedron10, Lagrange")
-  CALL OK(GetName(Tetrahedron, "Hierarchy") .EQ. "BIUNIT", &
+  CALL OK(GetName(Tetrahedron, "Hierarchy") .EQ. "UNIT", &
           "Tetrahedron, Hierarchy")
-  CALL OK(GetName(Tetrahedron, "Orthogonal") .EQ. "BIUNIT", &
+  CALL OK(GetName(Tetrahedron, "Orthogonal") .EQ. "UNIT", &
           "Tetrahedron, Orthogonal")
 END BLOCK
 
