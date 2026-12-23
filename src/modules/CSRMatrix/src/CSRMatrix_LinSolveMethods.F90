@@ -299,9 +299,9 @@ END INTERFACE
 !
 ! With a preconditioner, the routine uses the preconditioned conjugate
 ! gradient method, see [[PCG]]. The side has no effect. The preconditioner
-! must be symmetric and positive definite too. For a symmetric matrix, ILU0,
-! MILU0 and ILUK are symmetric. ILUT, ILUTP, ILUD and ILUDP are not, so do
-! not use them here.
+! must be symmetric and positive definite too. For a symmetric matrix,
+! Jacobi, SSOR, ILU0, MILU0 and ILUK are symmetric. ILUT, ILUTP, ILUD and
+! ILUDP are not, so do not use them here.
 !
 ! @note
 ! If `precond` is not ready or has the wrong size, the routine prints an
@@ -792,6 +792,7 @@ END INTERFACE
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/CSRMatrixLinSolve_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/CSRMatrixLinSolve_test_2.F90)
 !
 ! See also: [[CSRMatrixLinSolveInitiate]], [[SetPrecondition]]
 

@@ -1,6 +1,6 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-23
-! summary: SetPrecondition computes the factors of all kinds
+! summary: SetPrecondition computes the factors of all ILU kinds
 !
 ! Description:
 !   The matrix comes from a five-point grid and is not symmetric. Each of
