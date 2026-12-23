@@ -25,6 +25,7 @@
 ! The gradient of a scalar is a vector of size `nsd`.
 ! The gradient of a vector is a matrix.
 ! The gradient of a matrix is a rank-3 array.
+! [[SpatialGradient]] returns the gradient as a `FEVariable_`.
 ! Fill `dNdXt` (and `dNTdXt`) first, for example with [[Set]].
 
 MODULE ElemshapeData_GradientMethods
@@ -42,6 +43,7 @@ PRIVATE
 
 PUBLIC :: GetSpatialGradient
 PUBLIC :: GetSpatialGradient_
+PUBLIC :: SpatialGradient
 
 !----------------------------------------------------------------------------
 !                                                         GetSpatialGradient
@@ -1075,6 +1077,158 @@ INTERFACE GetSpatialGradient
     !! TypeFEVariableMatrix
   END SUBROUTINE obj_GetSpatialGradient13
 END INTERFACE GetSpatialGradient
+
+!----------------------------------------------------------------------------
+!                                                         GetSpatialGradient
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Spatial gradient of a FEVariable as a FEVariable
+!
+! Returns the spatial gradient of `val` as a quadrature, space
+! `FEVariable_`.
+!
+! - A scalar `val` gives a vector with shape `[nsd, nips]`.
+! - A vector `val` gives a matrix with shape `[ncomp, nsd, nips]`.
+!   The entry `(i, j)` is the derivative of component `i` along `x_j`.
+!
+! A space-time `val` needs a `STElemShapeData_`. With a space-only `obj`
+! the gradient is zero.
+! The gradient is also zero for a constant `val`, a time `val`, and
+! when `obj%nsd` and `obj%xidim` are different, as on a facet.
+!
+! @note
+! `val` must hold nodal values. A quadrature variable is not supported.
+! `FEVariable_` cannot hold the gradient of a matrix.
+! In a Debug build, both cases stop the program.
+! A Release build does not check them. For a matrix `val`, it leaves
+! `ans` unchanged. Use [[obj_GetSpatialGradient9]] for a matrix.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|ElemshapeData/examples/SpatialGradient_test_1.F90)
+!
+! See also: [[obj_SpatialGradient1]], [[obj_GetSpatialGradient15]]
+
+INTERFACE GetSpatialGradient
+  MODULE PURE SUBROUTINE obj_GetSpatialGradient14(obj, ans, val)
+    CLASS(ElemshapeData_), INTENT(IN) :: obj
+    !! element shape data
+    TYPE(FEVariable_), INTENT(INOUT) :: ans
+    !! spatial gradient, quadrature space variable
+    TYPE(FEVariable_), INTENT(IN) :: val
+    !! scalar or vector nodal FEVariable
+  END SUBROUTINE obj_GetSpatialGradient14
+END INTERFACE GetSpatialGradient
+
+!----------------------------------------------------------------------------
+!                                                         GetSpatialGradient
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Spatial gradient of a FEVariable at all time points
+!
+! Returns the spatial gradient of `val` at all time points.
+! Here `obj(ipt)` is the shape data at time quadrature point `ipt`.
+! The result is a quadrature, space-time `FEVariable_`.
+! In the shapes below, `nips` is the largest number of quadrature
+! points in `obj`.
+!
+! - A scalar `val` gives a vector with shape `[nsd, nips, nipt]`.
+! - A vector `val` gives a matrix with shape `[ncomp, nsd, nips, nipt]`.
+!
+! If `obj(ipt)` has fewer quadrature points than `nips`, the entries
+! for the missing points of time point `ipt` are zero.
+! A space `val` uses `dNdXt`, a space-time `val` uses `dNTdXt`.
+! The other cases are the same as in [[obj_GetSpatialGradient14]].
+!
+! @note
+! `val` must hold nodal values. A quadrature variable is not supported.
+! `FEVariable_` cannot hold the gradient of a matrix.
+! In a Debug build, both cases stop the program.
+! A Release build does not check them. For a matrix `val`, it leaves
+! `ans` unchanged. Use [[obj_GetSpatialGradient9]] for a matrix.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|ElemshapeData/examples/SpatialGradient_test_1.F90)
+! space-time blocks
+!
+! See also: [[obj_SpatialGradient2]], [[obj_GetSpatialGradient14]]
+
+INTERFACE GetSpatialGradient
+  MODULE PURE SUBROUTINE obj_GetSpatialGradient15(obj, ans, val)
+    CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
+    !! space-time shape data at each time point
+    TYPE(FEVariable_), INTENT(INOUT) :: ans
+    !! spatial gradient, quadrature space-time variable
+    TYPE(FEVariable_), INTENT(IN) :: val
+    !! scalar or vector nodal FEVariable
+  END SUBROUTINE obj_GetSpatialGradient15
+END INTERFACE GetSpatialGradient
+
+!----------------------------------------------------------------------------
+!                                                            SpatialGradient
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Function form of the spatial gradient of a FEVariable
+!
+! Returns the spatial gradient of `val` as a quadrature `FEVariable_`.
+! A scalar `val` gives a vector. A vector `val` gives a matrix.
+! The result is the same as that of [[obj_GetSpatialGradient14]].
+!
+! Examples
+!
+! - [test 1](|base|ElemshapeData/examples/SpatialGradient_test_1.F90)
+!
+! See also: [[obj_GetSpatialGradient14]]
+
+INTERFACE SpatialGradient
+  MODULE PURE FUNCTION obj_SpatialGradient1(obj, val) RESULT(ans)
+    CLASS(ElemshapeData_), INTENT(IN) :: obj
+    !! element shape data
+    TYPE(FEVariable_), INTENT(IN) :: val
+    !! scalar or vector nodal FEVariable
+    TYPE(FEVariable_) :: ans
+    !! spatial gradient, quadrature space variable
+  END FUNCTION obj_SpatialGradient1
+END INTERFACE SpatialGradient
+
+!----------------------------------------------------------------------------
+!                                                            SpatialGradient
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Function form of the spatial gradient at all time points
+!
+! Returns the spatial gradient of `val` at all time points.
+! `obj(ipt)` is the shape data at time quadrature point `ipt`.
+! The result is the same as that of [[obj_GetSpatialGradient15]].
+!
+! Examples
+!
+! - [test 1](|base|ElemshapeData/examples/SpatialGradient_test_1.F90)
+! space-time blocks
+!
+! See also: [[obj_GetSpatialGradient15]]
+
+INTERFACE SpatialGradient
+  MODULE PURE FUNCTION obj_SpatialGradient2(obj, val) RESULT(ans)
+    CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
+    !! space-time shape data at each time point
+    TYPE(FEVariable_), INTENT(IN) :: val
+    !! scalar or vector nodal FEVariable
+    TYPE(FEVariable_) :: ans
+    !! spatial gradient, quadrature space-time variable
+  END FUNCTION obj_SpatialGradient2
+END INTERFACE SpatialGradient
 
 !----------------------------------------------------------------------------
 !

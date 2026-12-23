@@ -202,6 +202,14 @@ CALL GetInterpolation(obj=obj, val=val, ans=ans)
 END PROCEDURE Interpolation1
 
 !----------------------------------------------------------------------------
+!                                                              Interpolation
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Interpolation2
+CALL GetInterpolation(obj=obj, val=val, ans=ans)
+END PROCEDURE Interpolation2
+
+!----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 END SUBMODULE Methods
