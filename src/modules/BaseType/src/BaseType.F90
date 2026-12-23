@@ -227,6 +227,9 @@ USE GlobalData, ONLY: StressRateNone
 USE String_Class, ONLY: String
 #ifdef USE_SuperLU
 USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_CHAR
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_DOUBLE
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_DOUBLE_COMPLEX
+USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_PTR
 USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_PTR
 USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_SIZE_T
 USE SuperLUInterface, ONLY: GlobalLU_t
@@ -430,6 +433,7 @@ PUBLIC :: TypeFEVariableOpt
 PUBLIC :: TypeUserFunctionOpt
 PUBLIC :: TypeFileOpt
 PUBLIC :: TypeFFTOpt
+PUBLIC :: FFTPlan_
 
 INTEGER(I4B), PARAMETER, PUBLIC :: MAX_RANK_FEVARIABLE = 6
 
@@ -4534,6 +4538,11 @@ TYPE(FileOpt_), PARAMETER :: TypeFileOpt = FileOpt_()
 ! The codes `type1` to `type4` choose the type of a cosine or sine
 ! transform, as in `DCT(x, dctType=TypeFFTOpt%type2)`.
 ! Their values are the numbers 1 to 4.
+!
+! The codes `fft`, `ifft`, `rfft` and `irfft` choose the transform of
+! an `FFTPlan_`.
+! The codes `estimate`, `measure` and `patient` choose how long FFTW
+! searches for a fast plan.
 
 TYPE :: FFTOpt_
   INTEGER(I4B) :: backward = 1
@@ -4550,9 +4559,77 @@ TYPE :: FFTOpt_
   !! type III of a cosine or sine transform
   INTEGER(I4B) :: type4 = 4
   !! type IV of a cosine or sine transform
+  INTEGER(I4B) :: fft = 11
+  !! forward complex transform, as `FFT`
+  INTEGER(I4B) :: ifft = 12
+  !! inverse complex transform, as `IFFT`
+  INTEGER(I4B) :: rfft = 13
+  !! real data to half spectrum, as `RFFT`
+  INTEGER(I4B) :: irfft = 14
+  !! half spectrum to real data, as `IRFFT`
+  INTEGER(I4B) :: estimate = 21
+  !! make a plan at once from a guess; the default
+  INTEGER(I4B) :: measure = 22
+  !! time several plans and keep the fastest
+  INTEGER(I4B) :: patient = 23
+  !! time more plans than `measure`; slower to make, faster to run
 END TYPE FFTOpt_
 
 TYPE(FFTOpt_), PARAMETER :: TypeFFTOpt = FFTOpt_()
+
+!----------------------------------------------------------------------------
+!                                                                   FFTPlan_
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: A reusable FFTW plan of `FFT_Method`
+!
+! A plan tells FFTW how to compute one transform of one shape.
+! Making a plan costs much more than running it.
+! This type keeps a plan, so a loop can run the same transform many
+! times.
+!
+! 1. `Initiate` makes the plan for a shape and a transform.
+! 2. `Execute` runs it on the data of the caller.
+! 3. `DEALLOCATE` frees the plan.
+!
+! The plan owns work arrays of double precision.
+! `Execute` copies the data in and the result out.
+!
+! @warning
+! Do not copy an `FFTPlan_` with `=`.
+! Both copies would share one FFTW plan, and `DEALLOCATE` frees it twice.
+! @endwarning
+!
+! @note
+! A plan has one set of work arrays.
+! So two threads must not run the same plan at the same time.
+! Make one plan for each thread.
+! @endnote
+
+TYPE :: FFTPlan_
+  TYPE(C_PTR) :: plan = C_NULL_PTR
+  !! the FFTW plan
+  INTEGER(I4B) :: rank = 0
+  !! rank of the transform, 1 to 3; zero before `Initiate`
+  INTEGER(I4B) :: dims(3) = 0
+  !! shape of the transform; for `rfft` and `irfft` the real shape
+  INTEGER(I4B) :: transform = 0
+  !! a code of `TypeFFTOpt`: `fft`, `ifft`, `rfft` or `irfft`
+  INTEGER(I4B) :: scale = 1
+  !! a code of `TypeFFTOpt`: `backward`, `ortho` or `forward`
+  INTEGER(I4B) :: planner = 21
+  !! a code of `TypeFFTOpt`: `estimate`, `measure` or `patient`
+  COMPLEX(C_DOUBLE_COMPLEX), ALLOCATABLE :: cin(:)
+  !! complex input of `fft`, `ifft` and `irfft`
+  COMPLEX(C_DOUBLE_COMPLEX), ALLOCATABLE :: cout(:)
+  !! complex output of `fft`, `ifft` and `rfft`
+  REAL(C_DOUBLE), ALLOCATABLE :: rin(:)
+  !! real input of `rfft`
+  REAL(C_DOUBLE), ALLOCATABLE :: rout(:)
+  !! real output of `irfft`
+END TYPE FFTPlan_
 
 !----------------------------------------------------------------------------
 !

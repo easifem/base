@@ -37,6 +37,9 @@
 ! - `FFTShift` and `IFFTShift` put the frequency zero in the center.
 ! - `PowerSpectrum` and `Convolve` use the real transforms.
 !
+! A loop that runs the same transform many times should use a plan.
+! `Initiate` makes an `FFTPlan_` once, and `Execute` runs it.
+!
 ! The complex and real transforms work for arrays of rank 1, 2 and 3.
 ! A transform of rank 2 or 3 runs along all dimensions.
 !
@@ -58,6 +61,7 @@
 ! @endnote
 
 MODULE FFT_Method
+USE BaseType, ONLY: FFTPlan_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: DFPC
 USE GlobalData, ONLY: I4B
@@ -68,8 +72,11 @@ PRIVATE
 PUBLIC :: Convolve
 PUBLIC :: DCT
 PUBLIC :: DCT_
+PUBLIC :: DEALLOCATE
+PUBLIC :: Display
 PUBLIC :: DST
 PUBLIC :: DST_
+PUBLIC :: Execute
 PUBLIC :: FFT
 PUBLIC :: FFT_
 PUBLIC :: FFTFreq
@@ -81,8 +88,10 @@ PUBLIC :: IDST_
 PUBLIC :: IFFT
 PUBLIC :: IFFT_
 PUBLIC :: IFFTShift
+PUBLIC :: Initiate
 PUBLIC :: IRFFT
 PUBLIC :: IRFFT_
+PUBLIC :: IsInitiated
 PUBLIC :: PowerSpectrum
 PUBLIC :: RFFT
 PUBLIC :: RFFT_
@@ -1509,6 +1518,384 @@ INTERFACE IDST_
     !! type 1 to 4 of the forward transform; default 2
   END SUBROUTINE IDST_1
 END INTERFACE IDST_
+
+!----------------------------------------------------------------------------
+!                                                                  Initiate
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Makes a reusable plan for one transform of one shape
+!
+! Makes the FFTW plan of `obj` and its work arrays.
+! Then [[Execute]] can run the transform many times.
+! If `obj` already holds a plan, the routine frees it first.
+!
+! The argument `dims` is the shape of the transform.
+! For `rfft` and `irfft`, it is the shape of the real data.
+! Its size is the rank, 1 to 3.
+!
+! The argument `planner` sets how hard FFTW looks for a fast plan.
+! With `estimate`, the plan is ready at once.
+! With `measure` or `patient`, FFTW times several plans first.
+! This pays off when the plan runs many times.
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTPlan_test_1.F90)
+!   all four transforms, reused in a loop
+!
+! See also: [[Execute]], [[FFTPlan_]]
+
+INTERFACE Initiate
+  MODULE SUBROUTINE obj_Initiate(obj, dims, transform, scale, planner)
+    TYPE(FFTPlan_), INTENT(INOUT) :: obj
+    !! plan to make
+    INTEGER(I4B), INTENT(IN) :: dims(:)
+    !! shape of the transform, SIZE(dims) = 1 to 3
+    INTEGER(I4B), INTENT(IN) :: transform
+    !! `TypeFFTOpt%fft`, `%ifft`, `%rfft` or `%irfft`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
+    !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: planner
+    !! `TypeFFTOpt%estimate` (default), `%measure` or `%patient`
+  END SUBROUTINE obj_Initiate
+END INTERFACE Initiate
+
+!----------------------------------------------------------------------------
+!                                                                   Execute
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Runs a complex plan on a vector
+!
+! Runs the plan of `obj` on `x`, and writes the result into `ans`.
+! The plan must be `fft` or `ifft` of rank 1.
+! The result equals that of [[FFT]] or [[IFFT]] with the same `scale`.
+!
+! The other overloads of `Execute` work the same way.
+! The types and ranks of `x` and `ans` must fit the plan.
+!
+! | Plan | `x` | `ans` |
+! |---|---|---|
+! | `fft`, `ifft` | complex | complex, same shape |
+! | `rfft` | real | complex, first dimension `n/2 + 1` |
+! | `irfft` | complex, first dimension `n/2 + 1` | real |
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTPlan_test_1.F90)
+!
+! See also: [[Initiate]], [[FFT]]
+
+INTERFACE Execute
+  MODULE SUBROUTINE obj_Execute1(obj, x, ans)
+    TYPE(FFTPlan_), INTENT(INOUT) :: obj
+    !! plan of `fft` or `ifft`, rank 1
+    COMPLEX(DFPC), INTENT(IN) :: x(:)
+    !! data
+    COMPLEX(DFPC), INTENT(INOUT) :: ans(:)
+    !! result, same size as `x`
+  END SUBROUTINE obj_Execute1
+END INTERFACE Execute
+
+!----------------------------------------------------------------------------
+!                                                                   Execute
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Runs a complex plan on a matrix
+!
+! Works as [[obj_Execute1]] for a plan of rank 2.
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTPlan_test_1.F90)
+!
+! See also: [[obj_Execute1]]
+
+INTERFACE Execute
+  MODULE SUBROUTINE obj_Execute2(obj, x, ans)
+    TYPE(FFTPlan_), INTENT(INOUT) :: obj
+    !! plan of `fft` or `ifft`, rank 2
+    COMPLEX(DFPC), INTENT(IN) :: x(:, :)
+    !! data
+    COMPLEX(DFPC), INTENT(INOUT) :: ans(:, :)
+    !! result, same shape as `x`
+  END SUBROUTINE obj_Execute2
+END INTERFACE Execute
+
+!----------------------------------------------------------------------------
+!                                                                   Execute
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Runs a complex plan on a rank 3 array
+!
+! Works as [[obj_Execute1]] for a plan of rank 3.
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTPlan_test_1.F90)
+!
+! See also: [[obj_Execute1]]
+
+INTERFACE Execute
+  MODULE SUBROUTINE obj_Execute3(obj, x, ans)
+    TYPE(FFTPlan_), INTENT(INOUT) :: obj
+    !! plan of `fft` or `ifft`, rank 3
+    COMPLEX(DFPC), INTENT(IN) :: x(:, :, :)
+    !! data
+    COMPLEX(DFPC), INTENT(INOUT) :: ans(:, :, :)
+    !! result, same shape as `x`
+  END SUBROUTINE obj_Execute3
+END INTERFACE Execute
+
+!----------------------------------------------------------------------------
+!                                                                   Execute
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Runs a real to half spectrum plan on a vector
+!
+! Works as [[obj_Execute1]] for a plan of `rfft`, rank 1.
+! The result equals that of [[RFFT]].
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTPlan_test_1.F90)
+!
+! See also: [[obj_Execute1]]
+
+INTERFACE Execute
+  MODULE SUBROUTINE obj_Execute4(obj, x, ans)
+    TYPE(FFTPlan_), INTENT(INOUT) :: obj
+    !! plan of `rfft`, rank 1
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! real data, SIZE(x) = n
+    COMPLEX(DFPC), INTENT(INOUT) :: ans(:)
+    !! half spectrum, SIZE(ans) = n/2 + 1
+  END SUBROUTINE obj_Execute4
+END INTERFACE Execute
+
+!----------------------------------------------------------------------------
+!                                                                   Execute
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Runs a real to half spectrum plan on a matrix
+!
+! Works as [[obj_Execute1]] for a plan of `rfft`, rank 2.
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTPlan_test_1.F90)
+!
+! See also: [[obj_Execute1]]
+
+INTERFACE Execute
+  MODULE SUBROUTINE obj_Execute5(obj, x, ans)
+    TYPE(FFTPlan_), INTENT(INOUT) :: obj
+    !! plan of `rfft`, rank 2
+    REAL(DFP), INTENT(IN) :: x(:, :)
+    !! real data, shape `(n1, n2)`
+    COMPLEX(DFPC), INTENT(INOUT) :: ans(:, :)
+    !! half spectrum, shape `(n1/2 + 1, n2)`
+  END SUBROUTINE obj_Execute5
+END INTERFACE Execute
+
+!----------------------------------------------------------------------------
+!                                                                   Execute
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Runs a real to half spectrum plan on a rank 3 array
+!
+! Works as [[obj_Execute1]] for a plan of `rfft`, rank 3.
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTPlan_test_1.F90)
+!
+! See also: [[obj_Execute1]]
+
+INTERFACE Execute
+  MODULE SUBROUTINE obj_Execute6(obj, x, ans)
+    TYPE(FFTPlan_), INTENT(INOUT) :: obj
+    !! plan of `rfft`, rank 3
+    REAL(DFP), INTENT(IN) :: x(:, :, :)
+    !! real data, shape `(n1, n2, n3)`
+    COMPLEX(DFPC), INTENT(INOUT) :: ans(:, :, :)
+    !! half spectrum, shape `(n1/2 + 1, n2, n3)`
+  END SUBROUTINE obj_Execute6
+END INTERFACE Execute
+
+!----------------------------------------------------------------------------
+!                                                                   Execute
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Runs a half spectrum to real plan on a vector
+!
+! Works as [[obj_Execute1]] for a plan of `irfft`, rank 1.
+! The result equals that of [[IRFFT]].
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTPlan_test_1.F90)
+!
+! See also: [[obj_Execute1]]
+
+INTERFACE Execute
+  MODULE SUBROUTINE obj_Execute7(obj, x, ans)
+    TYPE(FFTPlan_), INTENT(INOUT) :: obj
+    !! plan of `irfft`, rank 1
+    COMPLEX(DFPC), INTENT(IN) :: x(:)
+    !! half spectrum, SIZE(x) = n/2 + 1
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! real result, SIZE(ans) = n
+  END SUBROUTINE obj_Execute7
+END INTERFACE Execute
+
+!----------------------------------------------------------------------------
+!                                                                   Execute
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Runs a half spectrum to real plan on a matrix
+!
+! Works as [[obj_Execute1]] for a plan of `irfft`, rank 2.
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTPlan_test_1.F90)
+!
+! See also: [[obj_Execute1]]
+
+INTERFACE Execute
+  MODULE SUBROUTINE obj_Execute8(obj, x, ans)
+    TYPE(FFTPlan_), INTENT(INOUT) :: obj
+    !! plan of `irfft`, rank 2
+    COMPLEX(DFPC), INTENT(IN) :: x(:, :)
+    !! half spectrum, shape `(n1/2 + 1, n2)`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! real result, shape `(n1, n2)`
+  END SUBROUTINE obj_Execute8
+END INTERFACE Execute
+
+!----------------------------------------------------------------------------
+!                                                                   Execute
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Runs a half spectrum to real plan on a rank 3 array
+!
+! Works as [[obj_Execute1]] for a plan of `irfft`, rank 3.
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTPlan_test_1.F90)
+!
+! See also: [[obj_Execute1]]
+
+INTERFACE Execute
+  MODULE SUBROUTINE obj_Execute9(obj, x, ans)
+    TYPE(FFTPlan_), INTENT(INOUT) :: obj
+    !! plan of `irfft`, rank 3
+    COMPLEX(DFPC), INTENT(IN) :: x(:, :, :)
+    !! half spectrum, shape `(n1/2 + 1, n2, n3)`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
+    !! real result, shape `(n1, n2, n3)`
+  END SUBROUTINE obj_Execute9
+END INTERFACE Execute
+
+!----------------------------------------------------------------------------
+!                                                                DEALLOCATE
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Frees the plan and its work arrays
+!
+! Frees the FFTW plan of `obj` and its work arrays.
+! Then `obj` is as before [[Initiate]].
+! Calling it on an empty plan does nothing.
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTPlan_test_1.F90)
+!
+! See also: [[Initiate]]
+
+INTERFACE DEALLOCATE
+  MODULE SUBROUTINE obj_Deallocate(obj)
+    TYPE(FFTPlan_), INTENT(INOUT) :: obj
+    !! plan to free
+  END SUBROUTINE obj_Deallocate
+END INTERFACE DEALLOCATE
+
+!----------------------------------------------------------------------------
+!                                                               IsInitiated
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Returns true if the plan is ready to run
+!
+! Returns true after [[Initiate]], and false after [[DEALLOCATE]].
+!
+! Returns:
+!   ans : LOGICAL(LGT) - true if `obj` holds an FFTW plan
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTPlan_test_1.F90)
+!
+! See also: [[Initiate]]
+
+INTERFACE IsInitiated
+  MODULE FUNCTION obj_IsInitiated(obj) RESULT(ans)
+    TYPE(FFTPlan_), INTENT(IN) :: obj
+    !! plan to check
+    LOGICAL(LGT) :: ans
+    !! true if `obj` holds an FFTW plan
+  END FUNCTION obj_IsInitiated
+END INTERFACE IsInitiated
+
+!----------------------------------------------------------------------------
+!                                                                   Display
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Prints the settings of a plan
+!
+! Prints `msg`, then the transform, the shape, the scaling and the
+! planner of `obj`.
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTPlan_test_1.F90)
+
+INTERFACE Display
+  MODULE SUBROUTINE obj_Display(obj, msg, unitno)
+    TYPE(FFTPlan_), INTENT(IN) :: obj
+    !! plan to print
+    CHARACTER(*), INTENT(IN) :: msg
+    !! message printed first
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: unitno
+    !! unit to write to; default `stdout`
+  END SUBROUTINE obj_Display
+END INTERFACE Display
 
 !----------------------------------------------------------------------------
 !                                                             GetScaleFactor

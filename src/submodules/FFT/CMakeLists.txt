@@ -21,4 +21,5 @@ target_sources(
   PRIVATE ${src_path}/FFT_Method@ComplexMethods.F90
           ${src_path}/FFT_Method@RealMethods.F90
           ${src_path}/FFT_Method@R2RMethods.F90
-          ${src_path}/FFT_Method@UtilityMethods.F90)
+          ${src_path}/FFT_Method@UtilityMethods.F90
+          ${src_path}/FFT_Method@PlanMethods.F90)
