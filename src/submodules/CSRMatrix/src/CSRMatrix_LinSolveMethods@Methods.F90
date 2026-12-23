@@ -15,10 +15,6 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
-#define _x1 IPAR(8)
-#define _x2 IPAR(8) + n - 1
-#define _y1 IPAR(9)
-#define _y2 IPAR(9) + n - 1
 
 SUBMODULE(CSRMatrix_LinSolveMethods) Methods
 USE BaseType, ONLY: TypeSolverNameOpt
@@ -29,14 +25,16 @@ USE Display_Method, ONLY: Display
 USE Display_Method, ONLY: EqualLine
 USE InputUtility, ONLY: Input
 USE CSRMatrix_MatVecMethods, ONLY: MatVec
-USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrixInitiate => Initiate
 USE CSRMatrix_ConstructorMethods, ONLY: CSRMatrixSize => Size
+USE CSRMatrix_PreconditionMethods, ONLY: ApplyPrecondition
 USE ReallocateUtility, ONLY: Reallocate
 USE ErrorHandling, ONLY: Errormsg
 USE GlobalData, ONLY: stderr
 USE Sparsekit_IterativeSolverMethods, ONLY: BiCGStab
 USE Sparsekit_IterativeSolverMethods, ONLY: CG
 USE Sparsekit_IterativeSolverMethods, ONLY: GMRES
+USE Sparsekit_IterativeSolverMethods, ONLY: PCG
+USE Sparsekit_IterativeSolverMethods, ONLY: SolverState_
 IMPLICIT NONE
 CONTAINS
 
@@ -203,34 +201,36 @@ END SUBROUTINE SetConvergenceType
 !
 !----------------------------------------------------------------------------
 
-SUBROUTINE PERFORM_TASK(Amat, y, x, ierr)
-  ! intent of dummy variables
+SUBROUTINE PERFORM_TASK(Amat, y, x, ierr, precond)
   CLASS(CSRMatrix_), INTENT(INOUT) :: Amat
+  !! matrix
   REAL(DFP), INTENT(INOUT) :: y(:)
+  !! result
   REAL(DFP), INTENT(IN) :: x(:)
+  !! input vector
   INTEGER(I4B), INTENT(IN) :: ierr
+  !! task that the solver asks for, `ipar(1)`
+  TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+  !! preconditioner, present if the solver can ask for tasks 3 to 6
 
   SELECT CASE (ierr)
   CASE (1)
     ! MatVec, y=Ax
-#ifdef DEBUG_VER
-    ! CALL Display("Calling Matvec (tranposed FALSE)...")
-#endif
     CALL Matvec(obj=Amat, y=y, x=x, isTranspose=math%no)
 
   CASE (2)
     ! Transposed MatVec
-#ifdef DEBUG_VER
-    ! CALL Display("Calling Matvec (tranposed TRUE)...")
-#endif
     CALL Matvec(obj=Amat, y=y, x=x, isTranspose=math%yes)
 
-  CASE (3, 4, 5, 6)
-    ! LEFT/RIGHT PRECONDITIONER SOLVE (3, 5) and its transpose (4, 6)
-    ! No ILU solve is implemented yet. Use the identity preconditioner,
-    ! y = x, so that the solver stays correct if ipar(2) is not 0.
-    ! TODO: CALL Amat%ILUSOLVE(sol=y, rhs=x, isTranspose=...)
-    y = x
+  CASE (3, 5)
+    ! left and right preconditioner
+    CALL ApplyPrecondition(precond=precond, sol=y, rhs=x, &
+                           isTranspose=math%no)
+
+  CASE (4, 6)
+    ! transposed left and right preconditioner
+    CALL ApplyPrecondition(precond=precond, sol=y, rhs=x, &
+                           isTranspose=math%yes)
 
   CASE DEFAULT
 
@@ -404,15 +404,15 @@ ipar = 0
 
 preConditionOption0 = Input(option=preconditionOption, &
                             default=TypePrecondOpt%NONE)
-! The solvers of this module have no preconditioner solve yet
-IF (preConditionOption0 .NE. TypePrecondOpt%NONE) THEN
+! The full preconditioner on both sides would be applied twice
+IF (preConditionOption0 .EQ. TypePrecondOpt%both) THEN
   CALL Errormsg( &
-    msg="Preconditioning is not supported; "// &
-    "preconditionOption is set to TypePrecondOpt%none", &
+    msg="TypePrecondOpt%both is not supported; "// &
+    "preconditionOption is set to TypePrecondOpt%right", &
     file=__FILE__, &
     routine="CSRMatrix_LinSolve_Initiate()", &
     line=__LINE__, unitno=stderr)
-  preConditionOption0 = TypePrecondOpt%NONE
+  preConditionOption0 = TypePrecondOpt%right
 END IF
 CALL SetPreconditionOption(ipar=ipar, PRECOND_TYPE=preConditionOption0)
 
@@ -455,161 +455,193 @@ CALL AllocateWorkSpace(W, ipar, solvername0, n)
 END PROCEDURE CSRMatrix_LinSolve_Initiate
 
 !----------------------------------------------------------------------------
+!                                                                 SolveSystem
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Solve a system with one of the iterative solvers
 !
+! The solver returns when it needs a product or a preconditioner. This
+! routine computes it and calls the solver again, until the solver stops.
+!
+! The state of the solver is a local variable, so nested solves and OpenMP
+! threads are safe.
+
+SUBROUTINE SolveSystem(name, obj, sol, rhs, ipar, fpar, W, precond, &
+                       verbosity)
+  INTEGER(I4B), INTENT(IN) :: name
+  !! solver code, a component of `TypeSolverNameOpt`
+  CLASS(CSRMatrix_), INTENT(INOUT) :: obj
+  !! square matrix
+  REAL(DFP), INTENT(INOUT) :: sol(:)
+  !! initial guess on input, solution on output
+  REAL(DFP), INTENT(IN) :: rhs(:)
+  !! right-hand side
+  INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+  !! integer parameters of the solver
+  REAL(DFP), INTENT(INOUT) :: fpar(:)
+  !! real parameters of the solver
+  REAL(DFP), INTENT(INOUT) :: W(:)
+  !! workspace of the solver
+  TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+  !! preconditioner
+  INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+  !! 0 prints no report
+
+  INTEGER(I4B) :: n, side, verbosity0, ix, iy
+  REAL(DFP) :: tols(2)
+  LOGICAL(LGT) :: isPrecond, isok
+  TYPE(SolverState_) :: state
+
+  n = CSRMatrixSize(obj, 1)
+  verbosity0 = Input(default=1_I4B, option=verbosity)
+  isPrecond = PRESENT(precond)
+
+  ! ipar(2) and the tolerances get their old values back at the end
+  side = ipar(2)
+  tols = fpar(1:2)
+
+  IF (isPrecond) THEN
+    isok = precond%isInitiated .AND. precond%nrow .EQ. n
+    IF (.NOT. isok) THEN
+      CALL Errormsg( &
+        msg="precond is not ready, or its size is not the size of obj", &
+        file=__FILE__, routine="SolveSystem()", line=__LINE__, &
+        unitno=stderr)
+      ipar(1) = -10
+      RETURN
+    END IF
+    IF (side .LT. 1 .OR. side .GT. 2) ipar(2) = 2
+    CALL SetLeftTolerance(n=n, rhs=rhs, ipar=ipar, fpar=fpar, W=W, &
+                          name=name, precond=precond)
+
+  ELSE IF (side .NE. 0) THEN
+    CALL Errormsg( &
+      msg="precond is absent; the system is solved without it", &
+      file=__FILE__, routine="SolveSystem()", line=__LINE__, &
+      unitno=stderr)
+    ipar(2) = 0
+  END IF
+
+  ipar(1) = 0
+  ipar(7) = 1
+  fpar(11) = 0.0_DFP
+
+  solveLoop: DO
+    SELECT CASE (name)
+    CASE (TypeSolverNameOpt%cg)
+      ! CG of Sparsekit needs the two halves of the preconditioner
+      IF (isPrecond) THEN
+        CALL PCG(n, rhs, sol, ipar, fpar, W, state)
+      ELSE
+        CALL CG(n, rhs, sol, ipar, fpar, W, state)
+      END IF
+
+    CASE (TypeSolverNameOpt%bicgstab)
+      CALL BiCGStab(n, rhs, sol, ipar, fpar, W, state)
+
+    CASE DEFAULT
+      CALL GMRES(n, rhs, sol, ipar, fpar, W, state)
+    END SELECT
+
+    IF (ipar(1) .LE. 0) EXIT solveLoop
+
+    ix = ipar(8)
+    iy = ipar(9)
+    CALL PERFORM_TASK(obj, y=W(iy:iy + n - 1), x=W(ix:ix + n - 1), &
+                      ierr=ipar(1), precond=precond)
+  END DO solveLoop
+
+  ipar(2) = side
+  fpar(1:2) = tols
+
+  IF (verbosity0 .EQ. 0) RETURN
+
+  IF (ipar(1) .LT. 0) THEN
+    CALL CHECKERROR(IPAR=ipar, FPAR=fpar)
+  ELSE
+    CALL DisplayConvergence(ipar(7), fpar)
+  END IF
+END SUBROUTINE SolveSystem
+
+!----------------------------------------------------------------------------
+!                                                            SetLeftTolerance
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Correct the tolerance for a preconditioner from the left
+!
+! With `ipar(3) = 2`, the solvers test `norm(M^{-1} r)` against
+! `rtol * norm(b) + atol`. The two norms can have very different sizes. For
+! example, if the matrix has large values, the test is true too early.
+! This routine sets the limit to `rtol * norm(M^{-1} b) + atol`.
+!
+! [[PCG]] tests the residual of the original system, so CG needs no change.
+
+SUBROUTINE SetLeftTolerance(n, rhs, ipar, fpar, W, name, precond)
+  INTEGER(I4B), INTENT(IN) :: n
+  !! number of rows
+  REAL(DFP), INTENT(IN) :: rhs(:)
+  !! right-hand side
+  INTEGER(I4B), INTENT(IN) :: ipar(:)
+  !! integer parameters of the solver
+  REAL(DFP), INTENT(INOUT) :: fpar(:)
+  !! `fpar(1)` is the relative and `fpar(2)` is the absolute tolerance
+  REAL(DFP), INTENT(INOUT) :: W(:)
+  !! workspace, the first `n` entries change
+  INTEGER(I4B), INTENT(IN) :: name
+  !! solver code
+  TYPE(CSRPrecondition_), INTENT(IN) :: precond
+  !! preconditioner
+
+  REAL(DFP) :: limit
+  LOGICAL(LGT) :: isok
+
+  isok = ipar(2) .EQ. 1 .AND. ipar(3) .EQ. 2 .AND. &
+         name .NE. TypeSolverNameOpt%cg .AND. SIZE(W) .GE. n .AND. &
+         fpar(1) .GT. 0.0_DFP .AND. fpar(1) .LT. 1.0_DFP
+  IF (.NOT. isok) RETURN
+
+  CALL ApplyPrecondition(precond=precond, sol=W(1:n), rhs=rhs(1:n))
+  limit = fpar(1) * NORM2(W(1:n)) + fpar(2)
+
+  ! the solvers do not accept two zero tolerances
+  IF (limit .GT. 0.0_DFP) THEN
+    fpar(1) = 0.0_DFP
+    fpar(2) = limit
+  END IF
+END SUBROUTINE SetLeftTolerance
+
+!----------------------------------------------------------------------------
+!                                                                       GMRES
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE CSRMatrix_GMRES
-INTEGER(I4B) :: n
-
-IPAR(1) = 0
-FPAR(11) = 0.0_DFP
-n = CSRMatrixSize(obj, 1)
-IPAR(7) = 1
-
-DO
-#ifdef DEBUG_VER
-  ! CALL Display("Calling GMRES...")
-#endif
-
-  CALL GMRES(n, rhs, sol, ipar, fpar, W)
-
-! #ifdef DEBUG_VER
-!   CALL Display(ipar(7), "iterationNumber: ")
-!   CALL Display(fpar(3), "Initial residual/error norm: ")
-!   CALL Display(fpar(4), "Target residual/error norm: ")
-!   CALL Display(fpar(6), "Current residual/error norm: ")
-!   CALL Display(fpar(5), "Current residual norm: ")
-!   CALL Display(fpar(7), "Convergence rate: ")
-! #endif
-
-  IF (ipar(1) .GT. 0) THEN
-
-#ifdef DEBUG_VER
-    ! CALL Display("Calling PERFORM_TASK...")
-#endif
-
-    CALL PERFORM_TASK(obj, y=W(_y1:_y2), x=W(_x1:_x2), &
-                      ierr=ipar(1))
-
-  ELSE IF (ipar(1) .LT. 0) THEN
-
-#ifdef DEBUG_VER
-    ! CALL Display("Calling CHECKERROR...")
-#endif
-
-    CALL CHECKERROR(IPAR=ipar, FPAR=fpar)
-    EXIT
-
-  ELSE IF (ipar(1) .EQ. 0) THEN
-    ! ierr = ipar(1)
-    ! iter = ipar(7)
-    CALL DisplayConvergence(ipar(7), fpar)
-    EXIT
-
-  END IF
-END DO
-
-! Initial residual/error norm
-! error0 = fpar(3)
-! Target residual/error norm
-! tol = fpar(4)
-! Current residual/error norm
-! error = fpar(6)
-! Current residual norm
-! normRes = fpar(5)
-
+CALL SolveSystem(name=TypeSolverNameOpt%gmres, obj=obj, sol=sol, rhs=rhs, &
+                 ipar=ipar, fpar=fpar, W=W, precond=precond, &
+                 verbosity=verbosity)
 END PROCEDURE CSRMatrix_GMRES
 
 !----------------------------------------------------------------------------
-!
+!                                                                          CG
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE CSRMatrix_CG
-INTEGER(I4B) :: n
-! REAL(DFP) :: error0, error, tol, normRes
-! INTEGER(I4B) :: ierr, iter
-
-IPAR(1) = 0
-FPAR(11) = 0.0_DFP
-n = CSRMatrixSize(obj, 1)
-IPAR(7) = 1
-
-DO
-  CALL CG(n, rhs, sol, ipar, fpar, W)
-  ! obj%RES(ipar(7)) = fpar(6)
-
-  IF (ipar(1) .GT. 0) THEN
-    CALL PERFORM_TASK(obj, y=W(_y1:_y2), x=W(_x1:_x2), &
-      & ierr=ipar(1))
-
-  ELSE IF (ipar(1) .LT. 0) THEN
-    CALL CHECKERROR(IPAR=ipar, FPAR=fpar)
-    EXIT
-
-  ELSE IF (ipar(1) .EQ. 0) THEN
-    ! ierr = ipar(1)
-    ! iter = ipar(7)
-    CALL DisplayConvergence(ipar(7), fpar)
-    EXIT
-
-  END IF
-END DO
-
-! Initial residual/error norm
-! error0 = fpar(3)
-! Target residual/error norm
-! tol = fpar(4)
-! Current residual/error norm
-! error = fpar(6)
-! Current residual norm
-! normRes = fpar(5)
-
+CALL SolveSystem(name=TypeSolverNameOpt%cg, obj=obj, sol=sol, rhs=rhs, &
+                 ipar=ipar, fpar=fpar, W=W, precond=precond, &
+                 verbosity=verbosity)
 END PROCEDURE CSRMatrix_CG
 
 !----------------------------------------------------------------------------
-!                                                                 BiCGStab
+!                                                                    BiCGStab
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE CSRMatrix_BiCGStab
-INTEGER(I4B) :: n
-! REAL(DFP) :: error0, error, tol, normRes
-! INTEGER(I4B) :: ierr, iter
-
-IPAR(1) = 0
-FPAR(11) = 0.0_DFP
-n = CSRMatrixSize(obj, 1)
-IPAR(7) = 1
-
-DO
-  CALL BiCGStab(n, rhs, sol, ipar, fpar, W)
-  ! obj%RES(ipar(7)) = fpar(6)
-
-  IF (ipar(1) .GT. 0) THEN
-    CALL PERFORM_TASK(obj, y=W(_y1:_y2), x=W(_x1:_x2), &
-      & ierr=ipar(1))
-
-  ELSE IF (ipar(1) .LT. 0) THEN
-    CALL CHECKERROR(IPAR=ipar, FPAR=fpar)
-    EXIT
-
-  ELSE IF (ipar(1) .EQ. 0) THEN
-    ! ierr = ipar(1)
-    ! iter = ipar(7)
-    CALL DisplayConvergence(ipar(7), fpar)
-    EXIT
-
-  END IF
-END DO
-
-! Initial residual/error norm
-! error0 = fpar(3)
-! Target residual/error norm
-! tol = fpar(4)
-! Current residual/error norm
-! error = fpar(6)
-! Current residual norm
-! normRes = fpar(5)
-
+CALL SolveSystem(name=TypeSolverNameOpt%bicgstab, obj=obj, sol=sol, rhs=rhs, &
+                 ipar=ipar, fpar=fpar, W=W, precond=precond, &
+                 verbosity=verbosity)
 END PROCEDURE CSRMatrix_BiCGStab
 
 !----------------------------------------------------------------------------
@@ -617,8 +649,3 @@ END PROCEDURE CSRMatrix_BiCGStab
 !----------------------------------------------------------------------------
 
 END SUBMODULE Methods
-
-#undef _x1
-#undef _x2
-#undef _y1
-#undef _y2

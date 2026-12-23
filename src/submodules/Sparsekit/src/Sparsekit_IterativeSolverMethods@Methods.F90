@@ -293,6 +293,195 @@ END SUBROUTINE run
 END PROCEDURE CG
 
 !----------------------------------------------------------------------------
+!                                                                         PCG
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE PCG
+REAL(DFP) :: alpha
+REAL(DFP) :: rho
+
+! work space:
+! w(:,1) -- residual vector r
+! w(:,2) -- p, the conjugate direction
+! w(:,3) -- A p
+! w(:,4) -- z = M^{-1} r
+! w(:,5) -- change in the solution
+
+TYPE(SolverState_), SAVE :: shared
+
+IF (PRESENT(state)) THEN
+  CALL load(state)
+ELSE
+  CALL load(shared)
+END IF
+CALL run(w)
+IF (PRESENT(state)) THEN
+  CALL store(state)
+ELSE
+  CALL store(shared)
+END IF
+
+CONTAINS
+
+SUBROUTINE load(saved_state)
+  TYPE(SolverState_), INTENT(IN) :: saved_state
+  alpha = saved_state%reals(1)
+  rho = saved_state%reals(2)
+END SUBROUTINE load
+
+SUBROUTINE store(saved_state)
+  TYPE(SolverState_), INTENT(INOUT) :: saved_state
+  saved_state%reals(1) = alpha
+  saved_state%reals(2) = rho
+END SUBROUTINE store
+
+! ipar(10) is the step that needs the answer of the caller
+SUBROUTINE run(w)
+  ! the work array, as 5 vectors of size n
+  REAL(DFP), INTENT(INOUT) :: w(n, 5)
+  LOGICAL(LGT) :: lp, rp, isdone
+  INTEGER(I4B) :: step
+
+  step = ipar(10)
+  IF (ipar(1) .LE. 0) step = 0
+
+  SELECT CASE (step)
+  CASE (0)
+    ! ask for A sol
+    CALL InitiateSolver(ipar, fpar, 5*n, 1, lp, rp, w)
+    IF (ipar(1) .LT. 0) RETURN
+    w(:, 2) = sol
+    CALL AskProduct(1_I4B)
+
+  CASE (1)
+    ! initial residual
+    ipar(7) = ipar(7) + 1
+    ipar(13) = 1
+    w(:, 1) = rhs - w(:, 3)
+    fpar(3) = SQRT(DotProduct(n, w(:, 1), w(:, 1)))
+    fpar(5) = fpar(3)
+    fpar(11) = fpar(11) + 3*n
+    IF (ABS(ipar(3)) .EQ. 2) THEN
+      fpar(4) = fpar(1)*SQRT(DotProduct(n, rhs, rhs)) + fpar(2)
+      fpar(11) = fpar(11) + 2*n
+    ELSE IF (ipar(3) .NE. 999) THEN
+      fpar(4) = fpar(1)*fpar(3) + fpar(2)
+    END IF
+
+    isdone = fpar(5) .EQ. 0.0_DFP .OR. (ipar(3) .GE. 0 .AND. &
+      ipar(3) .NE. 999 .AND. fpar(5) .LE. fpar(4))
+    IF (isdone) THEN
+      fpar(6) = fpar(5)
+      CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 5))
+      RETURN
+    END IF
+    CALL AskPreconditioner(w)
+
+  CASE (2)
+    ! z = M^{-1} r is ready
+    CALL SetDirection(w)
+
+  CASE (3)
+    ! A p is ready
+    ipar(7) = ipar(7) + 1
+    alpha = DotProduct(n, w(:, 2), w(:, 3))
+    fpar(11) = fpar(11) + 2*n
+    IF (IsBreakdown(alpha, ipar)) THEN
+      CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 5))
+      RETURN
+    END IF
+    alpha = rho/alpha
+    w(:, 5) = w(:, 5) + alpha*w(:, 2)
+    w(:, 1) = w(:, 1) - alpha*w(:, 3)
+    fpar(11) = fpar(11) + 4*n
+
+    IF (ipar(3) .EQ. 999) THEN
+      ! the caller does the convergence test
+      ipar(1) = 10
+      ipar(8) = 4*n + 1
+      ipar(9) = 3*n + 1
+      ipar(10) = 4
+      RETURN
+    END IF
+
+    IF (IsConverged(n, ipar, 1, fpar, w(1, 1), w(1, 2), alpha)) THEN
+      CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 5))
+      RETURN
+    END IF
+    CALL AskPreconditioner(w)
+
+  CASE DEFAULT
+    ! the caller did the convergence test
+    isdone = ipar(11) .EQ. 1
+    IF (.NOT. isdone .AND. ipar(6) .GT. 0 .AND. ipar(7) .GE. ipar(6)) THEN
+      ipar(1) = -1
+      isdone = .TRUE.
+    END IF
+    IF (isdone) THEN
+      CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 5))
+      RETURN
+    END IF
+    fpar(5) = SQRT(DotProduct(n, w(:, 1), w(:, 1)))
+    fpar(11) = fpar(11) + 2*n
+    CALL AskPreconditioner(w)
+  END SELECT
+END SUBROUTINE run
+
+! ask for w(:, 3) = A w(:, 2)
+SUBROUTINE AskProduct(next)
+  INTEGER(I4B), INTENT(IN) :: next
+  ipar(1) = 1
+  ipar(8) = n + 1
+  ipar(9) = 2*n + 1
+  ipar(10) = next
+END SUBROUTINE AskProduct
+
+! ask for w(:, 4) = M^{-1} w(:, 1). Without a preconditioner, continue
+SUBROUTINE AskPreconditioner(w)
+  REAL(DFP), INTENT(INOUT) :: w(n, 5)
+
+  IF (ipar(2) .EQ. 0) THEN
+    w(:, 4) = w(:, 1)
+    CALL SetDirection(w)
+    RETURN
+  END IF
+  ipar(1) = 3
+  ipar(8) = 1
+  ipar(9) = 3*n + 1
+  ipar(10) = 2
+END SUBROUTINE AskPreconditioner
+
+! compute the next direction p from z, and ask for A p
+SUBROUTINE SetDirection(w)
+  REAL(DFP), INTENT(INOUT) :: w(n, 5)
+  REAL(DFP) :: beta, rho0
+  LOGICAL(LGT) :: isbad, isfirst
+
+  isfirst = ipar(7) .EQ. ipar(13)
+  rho0 = rho
+  rho = DotProduct(n, w(:, 1), w(:, 4))
+  fpar(11) = fpar(11) + 2*n
+
+  isbad = IsBreakdown(rho, ipar)
+  IF (.NOT. isbad .AND. rho .LT. 0.0_DFP) THEN
+    ! M is not positive definite
+    ipar(1) = -3
+    isbad = .TRUE.
+  END IF
+  IF (isbad) THEN
+    CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 5))
+    RETURN
+  END IF
+
+  beta = 0.0_DFP
+  IF (.NOT. isfirst) beta = rho/rho0
+  w(:, 2) = w(:, 4) + beta*w(:, 2)
+  fpar(11) = fpar(11) + 2*n
+  CALL AskProduct(3_I4B)
+END SUBROUTINE SetDirection
+END PROCEDURE PCG
+
+!----------------------------------------------------------------------------
 !                                                                        CGNR
 !----------------------------------------------------------------------------
 

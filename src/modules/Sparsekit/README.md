@@ -3,7 +3,7 @@
 This is the modern Fortran version of
 [SPARSKIT 2](https://www-users.cse.umn.edu/~saad/software/SPARSKIT/), the
 Fortran 77 library for sparse matrices by Yousef Saad and others. It has the 204
-procedures of SPARSKIT and one new procedure. Of these 205 procedures, 167 are
+procedures of SPARSKIT and two new procedures. Of these 206 procedures, 168 are
 public and 38 are private helpers.
 
 The procedures are divided into nine modules, one for each category. The
@@ -48,7 +48,7 @@ its own, for example `USE Sparsekit_MatvecMethods, ONLY: CSRMatVec`.
 | [`Sparsekit_GraphMethods`](src/Sparsekit_GraphMethods.F90) | Colorings, partitions and connected components | 17 | 25 | `Formats`, `Unary` |
 | [`Sparsekit_ILUMethods`](src/Sparsekit_ILUMethods.F90) | Incomplete LU factorizations | 10 | 1 | `Matvec` |
 | [`Sparsekit_IOMethods`](src/Sparsekit_IOMethods.F90) | Reading, writing, plotting, and a statistics report | 12 | 1 | `Formats`, `Statistics`, `Unary` |
-| [`Sparsekit_IterativeSolverMethods`](src/Sparsekit_IterativeSolverMethods.F90) | Iterative solvers and `SolverState_` | 10 | 9 | none |
+| [`Sparsekit_IterativeSolverMethods`](src/Sparsekit_IterativeSolverMethods.F90) | Iterative solvers and `SolverState_` | 11 | 9 | none |
 | [`Sparsekit_MatvecMethods`](src/Sparsekit_MatvecMethods.F90) | Matrix-vector products and triangular solves | 17 | 0 | none |
 | [`Sparsekit_StatisticsMethods`](src/Sparsekit_StatisticsMethods.F90) | Information on a matrix | 13 | 0 | `Formats`, `Unary` |
 | [`Sparsekit_UnaryMethods`](src/Sparsekit_UnaryMethods.F90) | Operations on one matrix | 42 | 1 | `Algebra` |
@@ -122,8 +122,8 @@ documentation of these routines has a note. Pass separate arrays to be safe.
 
 ### Reentrant iterative solvers
 
-`CG`, `CGNR`, `BiCG`, `BiCGStab`, `TFQMR`, `FOM`, `GMRES`, `DQGMRES`, `FGMRES`
-and `BiCGPivot` use reverse communication, so their local state must survive
+`CG`, `PCG`, `CGNR`, `BiCG`, `BiCGStab`, `TFQMR`, `FOM`, `GMRES`, `DQGMRES`,
+`FGMRES` and `BiCGPivot` use reverse communication, so their local state must survive
 between calls. Each solver accepts an optional last argument for it:
 
 ```fortran
@@ -299,6 +299,7 @@ These are available with `USE Sparsekit`. The module also exports the type
 | Procedure | What it does |
 | --- | --- |
 | `CG` | Conjugate gradient |
+| `PCG` | Conjugate gradient with a symmetric positive definite preconditioner |
 | `CGNR` | Conjugate gradient on the normal residual equations |
 | `BiCG` | Bi-conjugate gradient |
 | `BiCGPivot` | Bi-conjugate gradient with partial pivoting |

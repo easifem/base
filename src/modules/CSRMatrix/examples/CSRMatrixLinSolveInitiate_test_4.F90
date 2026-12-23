@@ -3,13 +3,13 @@
 ! summary: CSRMatrixLinSolveInitiate with a preconditioner option
 !
 ! Description:
-!   Regression test of issue 696. Before the fix, a preconditioner
-!   option set ipar(2) to 1, 2 or 3. The solvers then asked for
-!   preconditioner solves that did nothing, and gave wrong results.
-!   Now CSRMatrixLinSolveInitiate prints an error and sets
-!   ipar(2) = 0, so CG solves the system without preconditioner.
-!   If ipar(2) is set by hand, the preconditioner solve is the
-!   identity, so the result is still correct.
+!   Regression test of issue 696. Before that fix, a preconditioner
+!   option made the solvers ask for preconditioner solves that did
+!   nothing, and gave wrong results.
+!   Now the option sets the side: ipar(2) is 1 for left and 2 for
+!   right. The option both prints an error and gives right.
+!   If the solver gets a side but no preconditioner, it prints an error
+!   and solves the system without one, so the result is still correct.
 !   The matrix is tridiag(-1, 2, -1) of size 10, and b = A x with a
 !   known x. The error messages in the output are expected.
 
@@ -36,7 +36,7 @@ CALL TriDiag(mat, Ad)
 x = [(REAL(ii, DFP), ii=1, n)]
 b = MATMUL(Ad, x)
 
-! Test 1: left preconditioner is rejected, CG gives the right x
+! Test 1: left without a preconditioner, CG gives the right x
 BLOCK
   INTEGER(I4B), ALLOCATABLE :: ipar(:)
   REAL(DFP), ALLOCATABLE :: fpar(:), W(:)
@@ -46,26 +46,26 @@ BLOCK
   CALL CSRMatrixLinSolveInitiate(ipar=ipar, fpar=fpar, W=W, n=n, &
                                  solverName=TypeSolverNameOpt%cg, &
                                  preconditionOption=TypePrecondOpt%left)
-  CALL OK(ipar(2) .EQ. 0, "left: ipar(2) is 0")
+  CALL OK(ipar(2) .EQ. 1, "left: ipar(2) is 1")
   CALL CSRMatrix_CG(obj=mat, sol=sol, rhs=b, ipar=ipar, fpar=fpar, W=W)
   CALL OK(ipar(1) .EQ. 0, "left: CG converged")
   CALL OK(MAXVAL(ABS(sol - x)) .LT. tol, "left: CG finds x")
 END BLOCK
 
-! Test 2: right and both are rejected too
+! Test 2: right, and both gives right
 BLOCK
   INTEGER(I4B), ALLOCATABLE :: ipar(:)
   REAL(DFP), ALLOCATABLE :: fpar(:), W(:)
 
   CALL CSRMatrixLinSolveInitiate(ipar=ipar, fpar=fpar, W=W, n=n, &
                                  preconditionOption=TypePrecondOpt%right)
-  CALL OK(ipar(2) .EQ. 0, "right: ipar(2) is 0")
+  CALL OK(ipar(2) .EQ. 2, "right: ipar(2) is 2")
   CALL CSRMatrixLinSolveInitiate(ipar=ipar, fpar=fpar, W=W, n=n, &
                                  preconditionOption=TypePrecondOpt%both)
-  CALL OK(ipar(2) .EQ. 0, "both: ipar(2) is 0")
+  CALL OK(ipar(2) .EQ. 2, "both: ipar(2) is 2")
 END BLOCK
 
-! Test 3: ipar(2) set by hand, identity preconditioner solve
+! Test 3: ipar(2) set by hand
 BLOCK
   INTEGER(I4B), ALLOCATABLE :: ipar(:)
   REAL(DFP), ALLOCATABLE :: fpar(:), W(:)

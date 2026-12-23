@@ -17,6 +17,7 @@
 MODULE CSRMatrix_LinSolveMethods
 USE GlobalData, ONLY: I4B, DFP, LGT
 USE BaseType, ONLY: CSRMatrix_
+USE BaseType, ONLY: CSRPrecondition_
 IMPLICIT NONE
 PRIVATE
 
@@ -108,9 +109,10 @@ END INTERFACE
 ! @endnote
 !
 ! @note
-! The solver routines do not support preconditioning yet. A
-! `preconditionOption` other than `TypePrecondOpt%none` prints an
-! error, and the routine uses `TypePrecondOpt%none` instead.
+! `preconditionOption` only selects the side. Compute the preconditioner
+! with [[SetPrecondition]], and pass it to the solver. The solvers do not
+! support both sides. `TypePrecondOpt%both` prints an error, and the
+! routine uses `TypePrecondOpt%right` instead.
 ! @endnote
 !
 ! @warning
@@ -135,6 +137,7 @@ END INTERFACE
 !   - 2026-12-08: An absolute test sets `rtol` to 0, so the test is
 !     `norm <= atol`. Before, the test kept `rtol` and was relative.
 !     `convergenceIn = TypeConvergenceOpt%both` now gives an error.
+!   - 2026-12-23: `preconditionOption` can be `left` or `right`.
 !
 ! Examples
 !
@@ -166,7 +169,7 @@ INTERFACE CSRMatrixLinSolveInitiate
     !! default `TypeSolverNameOpt%cg`
     INTEGER(I4B), OPTIONAL, INTENT(in) :: preconditionOption
     !! preconditioner side, a component of `TypePrecondOpt`
-    !! `none`, `left`, `right` or `both`
+    !! `none`, `left` or `right`
     !! default `TypePrecondOpt%none`
     INTEGER(I4B), OPTIONAL, INTENT(in) :: convergenceIn
     !! quantity that is tested, a component of `TypeConvergenceOpt`
@@ -206,26 +209,39 @@ END INTERFACE CSRMatrixLinSolveInitiate
 ! It overwrites `sol` with the solution.
 ! It iterates until the convergence test in `ipar` and `fpar` is met.
 ! It also stops when the iteration limit is reached or an error occurs.
-! Then it prints a short report of the convergence or of the failure.
+! Then `ipar(1)` is 0 on success and negative on failure, and the routine
+! prints a short report. Set `verbosity` to 0 to print nothing.
 !
 ! @note
 ! Initiate with `solverName` set to `TypeSolverNameOpt%gmres`.
 ! This sizes `W` for GMRES and uses `KrylovSubspaceSize`.
 ! @endnote
 !
-! @warning
-! Preconditioners are not supported yet.
-! @endwarning
+! Pass `precond` to solve with a preconditioner. Make it with
+! [[SetPrecondition]]. If `preconditionOption` was `none` in
+! [[CSRMatrixLinSolveInitiate]], the routine applies it from the right.
+!
+! With a preconditioner from the right, the convergence test uses the
+! residual of the original system. From the left, it uses the residual and
+! the right-hand side after the preconditioner is applied to them. So the
+! right side is the safer choice.
+!
+! @note
+! If `precond` is not ready or has the wrong size, the routine prints an
+! error. Then `ipar(1)` is -10, and `sol` does not change.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/CSRMatrix_GMRES_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/CSRMatrix_GMRES_test_2.F90)
 !
 ! See also: [[CSRMatrixLinSolveInitiate]], [[CSRMatrix_CG]],
 ! [[CSRMatrix_BiCGStab]]
 
 INTERFACE
-  MODULE SUBROUTINE CSRMatrix_GMRES(obj, sol, rhs, ipar, fpar, W)
+  MODULE SUBROUTINE CSRMatrix_GMRES(obj, sol, rhs, ipar, fpar, W, &
+                                    precond, verbosity)
     CLASS(CSRMatrix_), INTENT(INOUT) :: obj
     !! square matrix in CSR format
     REAL(DFP), INTENT(INOUT) :: sol(:)
@@ -239,6 +255,10 @@ INTERFACE
     !! real parameters made by [[CSRMatrixLinSolveInitiate]]
     REAL(DFP), INTENT(INOUT) :: W(:)
     !! workspace made by [[CSRMatrixLinSolveInitiate]]
+    TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+    !! preconditioner of `obj`, made by [[SetPrecondition]]
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+    !! 0 prints no report, default 1
   END SUBROUTINE CSRMatrix_GMRES
 END INTERFACE
 
@@ -257,25 +277,39 @@ END INTERFACE
 ! It overwrites `sol` with the solution.
 ! It iterates until the convergence test in `ipar` and `fpar` is met.
 ! It also stops when the iteration limit is reached or an error occurs.
-! Then it prints a short report of the convergence or of the failure.
+! Then `ipar(1)` is 0 on success and negative on failure, and the routine
+! prints a short report. Set `verbosity` to 0 to print nothing.
 !
 ! @note
 ! The matrix must be symmetric and positive definite.
 ! @endnote
 !
-! @warning
-! Preconditioners are not supported yet.
-! @endwarning
+! Pass `precond` to solve with a preconditioner. Make it with
+! [[SetPrecondition]]. If `preconditionOption` was `none` in
+! [[CSRMatrixLinSolveInitiate]], the routine applies it from the right.
+!
+! With a preconditioner, the routine uses the preconditioned conjugate
+! gradient method, see [[PCG]]. The side has no effect. The preconditioner
+! must be symmetric and positive definite too. For a symmetric matrix, ILU0,
+! MILU0 and ILUK are symmetric. ILUT, ILUTP, ILUD and ILUDP are not, so do
+! not use them here.
+!
+! @note
+! If `precond` is not ready or has the wrong size, the routine prints an
+! error. Then `ipar(1)` is -10, and `sol` does not change.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/CSRMatrix_CG_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/CSRMatrix_CG_test_2.F90)
 !
 ! See also: [[CSRMatrixLinSolveInitiate]], [[CSRMatrix_GMRES]],
 ! [[CSRMatrix_BiCGStab]]
 
 INTERFACE
-  MODULE SUBROUTINE CSRMatrix_CG(obj, sol, rhs, ipar, fpar, W)
+  MODULE SUBROUTINE CSRMatrix_CG(obj, sol, rhs, ipar, fpar, W, &
+                                 precond, verbosity)
     CLASS(CSRMatrix_), INTENT(INOUT) :: obj
     !! square matrix in CSR format
     REAL(DFP), INTENT(INOUT) :: sol(:)
@@ -289,6 +323,10 @@ INTERFACE
     !! real parameters made by [[CSRMatrixLinSolveInitiate]]
     REAL(DFP), INTENT(INOUT) :: W(:)
     !! workspace made by [[CSRMatrixLinSolveInitiate]]
+    TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+    !! preconditioner of `obj`, made by [[SetPrecondition]]
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+    !! 0 prints no report, default 1
   END SUBROUTINE CSRMatrix_CG
 END INTERFACE
 
@@ -307,26 +345,39 @@ END INTERFACE
 ! It overwrites `sol` with the solution.
 ! It iterates until the convergence test in `ipar` and `fpar` is met.
 ! It also stops when the iteration limit is reached or an error occurs.
-! Then it prints a short report of the convergence or of the failure.
+! Then `ipar(1)` is 0 on success and negative on failure, and the routine
+! prints a short report. Set `verbosity` to 0 to print nothing.
 !
 ! @note
 ! Initiate with `solverName` set to `TypeSolverNameOpt%bicgstab`.
 ! This sizes `W` for BiCGStab.
 ! @endnote
 !
-! @warning
-! Preconditioners are not supported yet.
-! @endwarning
+! Pass `precond` to solve with a preconditioner. Make it with
+! [[SetPrecondition]]. If `preconditionOption` was `none` in
+! [[CSRMatrixLinSolveInitiate]], the routine applies it from the right.
+!
+! With a preconditioner from the right, the convergence test uses the
+! residual of the original system. From the left, it uses the residual and
+! the right-hand side after the preconditioner is applied to them. So the
+! right side is the safer choice.
+!
+! @note
+! If `precond` is not ready or has the wrong size, the routine prints an
+! error. Then `ipar(1)` is -10, and `sol` does not change.
+! @endnote
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/CSRMatrix_BiCGStab_test_1.F90)
+! - [test 2](|base|CSRMatrix/examples/CSRMatrix_BiCGStab_test_2.F90)
 !
 ! See also: [[CSRMatrixLinSolveInitiate]], [[CSRMatrix_CG]],
 ! [[CSRMatrix_GMRES]]
 
 INTERFACE
-  MODULE SUBROUTINE CSRMatrix_BiCGStab(obj, sol, rhs, ipar, fpar, W)
+  MODULE SUBROUTINE CSRMatrix_BiCGStab(obj, sol, rhs, ipar, fpar, W, &
+                                       precond, verbosity)
     CLASS(CSRMatrix_), INTENT(INOUT) :: obj
     !! square matrix in CSR format
     REAL(DFP), INTENT(INOUT) :: sol(:)
@@ -340,6 +391,10 @@ INTERFACE
     !! real parameters made by [[CSRMatrixLinSolveInitiate]]
     REAL(DFP), INTENT(INOUT) :: W(:)
     !! workspace made by [[CSRMatrixLinSolveInitiate]]
+    TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+    !! preconditioner of `obj`, made by [[SetPrecondition]]
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+    !! 0 prints no report, default 1
   END SUBROUTINE CSRMatrix_BiCGStab
 END INTERFACE
 
