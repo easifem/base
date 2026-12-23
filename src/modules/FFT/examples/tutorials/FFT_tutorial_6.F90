@@ -15,7 +15,7 @@
 ! FFTPlan_ is made once and runs many times.
 !
 ! 1. Initiate makes a plan for RFFT and a plan for IRFFT.
-! 2. The time loop calls Execute twice per step.
+! 2. The time loop calls Execute_ twice per step.
 ! 3. DEALLOCATE frees the plans.
 !
 ! The initial value u = sin(x) sin(2 y) decays as exp(-5 nu t), which
@@ -29,7 +29,7 @@ USE BaseType, ONLY: fftOpt => TypeFFTOpt
 USE Display_Method, ONLY: Display
 USE FFT_Method, ONLY: DEALLOCATE
 USE FFT_Method, ONLY: Display
-USE FFT_Method, ONLY: Execute
+USE FFT_Method, ONLY: Execute_
 USE FFT_Method, ONLY: FFTFreq
 USE FFT_Method, ONLY: Initiate
 USE FFT_Method, ONLY: RFFTFreq
@@ -47,7 +47,7 @@ TYPE(FFTPlan_) :: forward, backward
 REAL(DFP) :: u(n, n), exact(n, n), decay(n / 2 + 1, n), x(n), h
 REAL(DFP) :: kx(n / 2 + 1), ky(n)
 COMPLEX(DFPC) :: spec(n / 2 + 1, n)
-INTEGER(I4B) :: i, j, step
+INTEGER(I4B) :: i, j, step, nrow, ncol
 
 h = 2.0_DFP * Pi / n
 x = [((i - 1) * h, i=1, n)]
@@ -79,9 +79,9 @@ END DO
 CALL Display("## Step 2: the time loop")
 
 DO step = 1, nstep
-  CALL Execute(forward, u, spec)
+  CALL Execute_(forward, u, spec, nrow, ncol)
   spec = spec * decay
-  CALL Execute(backward, spec, u)
+  CALL Execute_(backward, spec, u, nrow, ncol)
 END DO
 
 exact = 0.0_DFP

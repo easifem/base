@@ -42,6 +42,7 @@ USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_DOUBLE
 USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT
 USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_NULL_PTR
 USE GlobalData, ONLY: stderr
+USE ReallocateUtility, ONLY: Reallocate
 IMPLICIT NONE
 
 CONTAINS
@@ -136,11 +137,194 @@ CALL StopWith("easifemBase is built without FFTW (USE_FFTW)", &
 END PROCEDURE obj_Initiate
 
 !----------------------------------------------------------------------------
+!                                                                  Execute_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_Execute_1
+INTEGER(I4B) :: n(3)
+
+n = OutDims(obj)
+tsize = n(1)
+
+#ifdef DEBUG_VER
+CALL CheckFits(SIZE(ans) .GE. tsize, "obj_Execute_1()")
+#endif
+
+CALL ExecuteC2C(obj, SHAPE(x, KIND=I4B), [tsize], x, ans(1:tsize))
+END PROCEDURE obj_Execute_1
+
+!----------------------------------------------------------------------------
+!                                                                  Execute_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_Execute_2
+INTEGER(I4B) :: n(3)
+
+n = OutDims(obj)
+nrow = n(1)
+ncol = n(2)
+
+#ifdef DEBUG_VER
+CALL CheckFits(SIZE(ans, 1) .GE. nrow .AND. &
+               SIZE(ans, 2) .GE. ncol, &
+               "obj_Execute_2()")
+#endif
+
+CALL ExecuteC2C(obj, SHAPE(x, KIND=I4B), [nrow, ncol], x, ans(1:nrow, 1:ncol))
+END PROCEDURE obj_Execute_2
+
+!----------------------------------------------------------------------------
+!                                                                  Execute_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_Execute_3
+INTEGER(I4B) :: n(3)
+
+n = OutDims(obj)
+dim1 = n(1)
+dim2 = n(2)
+dim3 = n(3)
+
+#ifdef DEBUG_VER
+CALL CheckFits(SIZE(ans, 1) .GE. dim1 .AND. &
+               SIZE(ans, 2) .GE. dim2 .AND. &
+               SIZE(ans, 3) .GE. dim3, &
+               "obj_Execute_3()")
+#endif
+
+CALL ExecuteC2C(obj, SHAPE(x, KIND=I4B), [dim1, dim2, dim3], x, &
+                ans(1:dim1, 1:dim2, 1:dim3))
+END PROCEDURE obj_Execute_3
+
+!----------------------------------------------------------------------------
+!                                                                  Execute_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_Execute_4
+INTEGER(I4B) :: n(3)
+
+n = OutDims(obj)
+tsize = n(1)
+
+#ifdef DEBUG_VER
+CALL CheckFits(SIZE(ans) .GE. tsize, "obj_Execute_4()")
+#endif
+
+CALL ExecuteR2C(obj, SHAPE(x, KIND=I4B), [tsize], x, ans(1:tsize))
+END PROCEDURE obj_Execute_4
+
+!----------------------------------------------------------------------------
+!                                                                  Execute_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_Execute_5
+INTEGER(I4B) :: n(3)
+
+n = OutDims(obj)
+nrow = n(1)
+ncol = n(2)
+
+#ifdef DEBUG_VER
+CALL CheckFits(SIZE(ans, 1) .GE. nrow .AND. &
+               SIZE(ans, 2) .GE. ncol, &
+               "obj_Execute_5()")
+#endif
+
+CALL ExecuteR2C(obj, SHAPE(x, KIND=I4B), [nrow, ncol], x, ans(1:nrow, 1:ncol))
+END PROCEDURE obj_Execute_5
+
+!----------------------------------------------------------------------------
+!                                                                  Execute_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_Execute_6
+INTEGER(I4B) :: n(3)
+
+n = OutDims(obj)
+dim1 = n(1)
+dim2 = n(2)
+dim3 = n(3)
+
+#ifdef DEBUG_VER
+CALL CheckFits(SIZE(ans, 1) .GE. dim1 .AND. &
+               SIZE(ans, 2) .GE. dim2 .AND. &
+               SIZE(ans, 3) .GE. dim3, &
+               "obj_Execute_6()")
+#endif
+
+CALL ExecuteR2C(obj, SHAPE(x, KIND=I4B), [dim1, dim2, dim3], x, &
+                ans(1:dim1, 1:dim2, 1:dim3))
+END PROCEDURE obj_Execute_6
+
+!----------------------------------------------------------------------------
+!                                                                  Execute_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_Execute_7
+INTEGER(I4B) :: n(3)
+
+n = OutDims(obj)
+tsize = n(1)
+
+#ifdef DEBUG_VER
+CALL CheckFits(SIZE(ans) .GE. tsize, "obj_Execute_7()")
+#endif
+
+CALL ExecuteC2R(obj, SHAPE(x, KIND=I4B), [tsize], x, ans(1:tsize))
+END PROCEDURE obj_Execute_7
+
+!----------------------------------------------------------------------------
+!                                                                  Execute_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_Execute_8
+INTEGER(I4B) :: n(3)
+
+n = OutDims(obj)
+nrow = n(1)
+ncol = n(2)
+
+#ifdef DEBUG_VER
+CALL CheckFits(SIZE(ans, 1) .GE. nrow .AND. &
+               SIZE(ans, 2) .GE. ncol, &
+               "obj_Execute_8()")
+#endif
+
+CALL ExecuteC2R(obj, SHAPE(x, KIND=I4B), [nrow, ncol], x, ans(1:nrow, 1:ncol))
+END PROCEDURE obj_Execute_8
+
+!----------------------------------------------------------------------------
+!                                                                  Execute_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_Execute_9
+INTEGER(I4B) :: n(3)
+
+n = OutDims(obj)
+dim1 = n(1)
+dim2 = n(2)
+dim3 = n(3)
+
+#ifdef DEBUG_VER
+CALL CheckFits(SIZE(ans, 1) .GE. dim1 .AND. &
+               SIZE(ans, 2) .GE. dim2 .AND. &
+               SIZE(ans, 3) .GE. dim3, &
+               "obj_Execute_9()")
+#endif
+
+CALL ExecuteC2R(obj, SHAPE(x, KIND=I4B), [dim1, dim2, dim3], x, &
+                ans(1:dim1, 1:dim2, 1:dim3))
+END PROCEDURE obj_Execute_9
+
+!----------------------------------------------------------------------------
 !                                                                   Execute
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Execute1
-CALL ExecuteC2C(obj, SHAPE(x, KIND=I4B), SHAPE(ans, KIND=I4B), x, ans)
+INTEGER(I4B) :: tsize
+
+CALL Reallocate(ans, OutDims(obj))
+CALL obj_Execute_1(obj, x, ans, tsize)
 END PROCEDURE obj_Execute1
 
 !----------------------------------------------------------------------------
@@ -148,7 +332,10 @@ END PROCEDURE obj_Execute1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Execute2
-CALL ExecuteC2C(obj, SHAPE(x, KIND=I4B), SHAPE(ans, KIND=I4B), x, ans)
+INTEGER(I4B) :: nrow, ncol
+
+CALL Reallocate(ans, OutDims(obj))
+CALL obj_Execute_2(obj, x, ans, nrow, ncol)
 END PROCEDURE obj_Execute2
 
 !----------------------------------------------------------------------------
@@ -156,7 +343,10 @@ END PROCEDURE obj_Execute2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Execute3
-CALL ExecuteC2C(obj, SHAPE(x, KIND=I4B), SHAPE(ans, KIND=I4B), x, ans)
+INTEGER(I4B) :: dim1, dim2, dim3
+
+CALL Reallocate(ans, OutDims(obj))
+CALL obj_Execute_3(obj, x, ans, dim1, dim2, dim3)
 END PROCEDURE obj_Execute3
 
 !----------------------------------------------------------------------------
@@ -164,7 +354,10 @@ END PROCEDURE obj_Execute3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Execute4
-CALL ExecuteR2C(obj, SHAPE(x, KIND=I4B), SHAPE(ans, KIND=I4B), x, ans)
+INTEGER(I4B) :: tsize
+
+CALL Reallocate(ans, OutDims(obj))
+CALL obj_Execute_4(obj, x, ans, tsize)
 END PROCEDURE obj_Execute4
 
 !----------------------------------------------------------------------------
@@ -172,7 +365,10 @@ END PROCEDURE obj_Execute4
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Execute5
-CALL ExecuteR2C(obj, SHAPE(x, KIND=I4B), SHAPE(ans, KIND=I4B), x, ans)
+INTEGER(I4B) :: nrow, ncol
+
+CALL Reallocate(ans, OutDims(obj))
+CALL obj_Execute_5(obj, x, ans, nrow, ncol)
 END PROCEDURE obj_Execute5
 
 !----------------------------------------------------------------------------
@@ -180,7 +376,10 @@ END PROCEDURE obj_Execute5
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Execute6
-CALL ExecuteR2C(obj, SHAPE(x, KIND=I4B), SHAPE(ans, KIND=I4B), x, ans)
+INTEGER(I4B) :: dim1, dim2, dim3
+
+CALL Reallocate(ans, OutDims(obj))
+CALL obj_Execute_6(obj, x, ans, dim1, dim2, dim3)
 END PROCEDURE obj_Execute6
 
 !----------------------------------------------------------------------------
@@ -188,7 +387,10 @@ END PROCEDURE obj_Execute6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Execute7
-CALL ExecuteC2R(obj, SHAPE(x, KIND=I4B), SHAPE(ans, KIND=I4B), x, ans)
+INTEGER(I4B) :: tsize
+
+CALL Reallocate(ans, OutDims(obj))
+CALL obj_Execute_7(obj, x, ans, tsize)
 END PROCEDURE obj_Execute7
 
 !----------------------------------------------------------------------------
@@ -196,7 +398,10 @@ END PROCEDURE obj_Execute7
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Execute8
-CALL ExecuteC2R(obj, SHAPE(x, KIND=I4B), SHAPE(ans, KIND=I4B), x, ans)
+INTEGER(I4B) :: nrow, ncol
+
+CALL Reallocate(ans, OutDims(obj))
+CALL obj_Execute_8(obj, x, ans, nrow, ncol)
 END PROCEDURE obj_Execute8
 
 !----------------------------------------------------------------------------
@@ -204,7 +409,10 @@ END PROCEDURE obj_Execute8
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Execute9
-CALL ExecuteC2R(obj, SHAPE(x, KIND=I4B), SHAPE(ans, KIND=I4B), x, ans)
+INTEGER(I4B) :: dim1, dim2, dim3
+
+CALL Reallocate(ans, OutDims(obj))
+CALL obj_Execute_9(obj, x, ans, dim1, dim2, dim3)
 END PROCEDURE obj_Execute9
 
 !----------------------------------------------------------------------------
@@ -428,6 +636,39 @@ SUBROUTINE CheckUse(obj, xShape, ansShape, routine)
                   "fit the plan", routine)
   END IF
 END SUBROUTINE CheckUse
+
+!----------------------------------------------------------------------------
+!                                                                   OutDims
+!----------------------------------------------------------------------------
+
+! Returns the extents of the result of the plan. They equal `dims`,
+! but the first is `dims(1)/2 + 1` for a plan of rfft. An empty plan
+! gives zeros. The entries after the rank are 0, so `Execute` passes the
+! result to `Reallocate` as a shape vector for every rank.
+
+PURE FUNCTION OutDims(obj) RESULT(ans)
+  TYPE(FFTPlan_), INTENT(IN) :: obj
+  !! plan
+  INTEGER(I4B) :: ans(3)
+
+  ans = obj%dims
+  IF (obj%transform .EQ. fftOpt%rfft) ans(1) = obj%dims(1) / 2 + 1
+END FUNCTION OutDims
+
+!----------------------------------------------------------------------------
+!                                                                 CheckFits
+!----------------------------------------------------------------------------
+
+! Stops if `ans` is smaller than the result. Only debug builds call it.
+
+SUBROUTINE CheckFits(isok, routine)
+  LOGICAL(LGT), INTENT(IN) :: isok
+  !! true if `ans` can hold the result
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the caller
+
+  IF (.NOT. isok) CALL StopWith("ans is smaller than the result", routine)
+END SUBROUTINE CheckFits
 
 !----------------------------------------------------------------------------
 !                                                                  CodeName

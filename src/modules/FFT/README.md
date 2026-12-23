@@ -74,7 +74,7 @@ to the center, which helps plots. `IFFTShift` undoes it.
 | `FFTShift`, `IFFTShift` | Move the frequency zero to the center and back |
 | `PowerSpectrum` | `ABS(RFFT(x))**2` |
 | `Convolve` | Linear convolution of two real vectors |
-| `Initiate`, `Execute`, `DEALLOCATE`, `IsInitiated`, `Display` | Methods of the reusable plan `FFTPlan_` |
+| `Initiate`, `Execute`, `Execute_`, `DEALLOCATE`, `IsInitiated`, `Display` | Methods of the reusable plan `FFTPlan_` |
 
 Each transform function has a subroutine twin whose name ends with `_`, such
 as `FFT_(x, ans, tsize)`. The twin writes into `ans`, which the caller
@@ -105,19 +105,22 @@ formulas.
 
 ```fortran
 USE BaseType, ONLY: FFTPlan_, fftOpt => TypeFFTOpt
-USE FFT_Method, ONLY: DEALLOCATE, Execute, Initiate
+USE FFT_Method, ONLY: DEALLOCATE, Execute_, Initiate
 
 TYPE(FFTPlan_) :: plan
+INTEGER(I4B) :: nrow, ncol
 
 CALL Initiate(plan, dims=[n1, n2], transform=fftOpt%rfft, &
               planner=fftOpt%measure)
 DO step = 1, nstep
-  CALL Execute(plan, u, spec)
+  CALL Execute_(plan, u, spec, nrow, ncol)
   ! ...
 END DO
 CALL DEALLOCATE(plan)
 ```
 
+- `Execute_` writes into arrays of the caller, as `FFT_` does.
+  `Execute` allocates `ans`, and reallocates it only if its shape differs.
 - `planner=fftOpt%measure` or `%patient` makes FFTW time several plans
   and keep the fastest. This takes longer once, and pays off in a long loop.
 - Do not copy a plan with `=`. Both copies would share one FFTW plan.
