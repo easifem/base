@@ -482,6 +482,274 @@ END SUBROUTINE SetDirection
 END PROCEDURE PCG
 
 !----------------------------------------------------------------------------
+!                                                                     MINRES
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE MINRES
+! coefficients of the Lanczos method and of the Givens rotations
+REAL(DFP) :: gamma, gamma0, delta, eta, c, c0, s, s0
+! 1 or 2, the current vector of the three pairs of vectors
+INTEGER(I4B) :: icur
+
+! work space:
+! w(:,1) -- residual vector r
+! w(:,2) -- A z
+! w(:,3:4) -- Lanczos vectors v, the current and the other one
+! w(:,5:6) -- z = M^{-1} v, the current and the other one
+! w(:,7:8) -- directions, the last two
+! w(:,9) -- change in the solution
+
+TYPE(SolverState_), SAVE :: shared
+
+IF (PRESENT(state)) THEN
+  CALL load(state)
+ELSE
+  CALL load(shared)
+END IF
+CALL run(w)
+IF (PRESENT(state)) THEN
+  CALL store(state)
+ELSE
+  CALL store(shared)
+END IF
+
+CONTAINS
+
+SUBROUTINE load(saved_state)
+  TYPE(SolverState_), INTENT(IN) :: saved_state
+  icur = saved_state%ints(1)
+  gamma = saved_state%reals(1)
+  gamma0 = saved_state%reals(2)
+  delta = saved_state%reals(3)
+  eta = saved_state%reals(4)
+  c = saved_state%reals(5)
+  c0 = saved_state%reals(6)
+  s = saved_state%reals(7)
+  s0 = saved_state%reals(8)
+END SUBROUTINE load
+
+SUBROUTINE store(saved_state)
+  TYPE(SolverState_), INTENT(INOUT) :: saved_state
+  saved_state%ints(1) = icur
+  saved_state%reals(1:8) = [gamma, gamma0, delta, eta, c, c0, s, s0]
+END SUBROUTINE store
+
+! ipar(10) is the step that needs the answer of the caller
+SUBROUTINE run(w)
+  ! the work array, as 9 vectors of size n
+  REAL(DFP), INTENT(INOUT) :: w(n, 9)
+  LOGICAL(LGT) :: lp, rp, isdone
+  INTEGER(I4B) :: step, iv, iv0, iz
+
+  step = ipar(10)
+  IF (ipar(1) .LE. 0) step = 0
+
+  SELECT CASE (step)
+  CASE (0)
+    ! ask for A sol
+    CALL InitiateSolver(ipar, fpar, 9*n, 1, lp, rp, w)
+    IF (ipar(1) .LT. 0) RETURN
+    icur = 1
+    w(:, 5) = sol
+    CALL AskProduct(1_I4B)
+
+  CASE (1)
+    ! initial residual
+    ipar(7) = ipar(7) + 1
+    ipar(13) = 1
+    w(:, 1) = rhs - w(:, 2)
+    fpar(3) = SQRT(DotProduct(n, w(:, 1), w(:, 1)))
+    fpar(5) = fpar(3)
+    fpar(11) = fpar(11) + 3*n
+    IF (ABS(ipar(3)) .EQ. 2) THEN
+      fpar(4) = fpar(1)*SQRT(DotProduct(n, rhs, rhs)) + fpar(2)
+      fpar(11) = fpar(11) + 2*n
+    ELSE IF (ipar(3) .NE. 999) THEN
+      fpar(4) = fpar(1)*fpar(3) + fpar(2)
+    END IF
+
+    isdone = fpar(5) .EQ. 0.0_DFP .OR. (ipar(3) .GE. 0 .AND. &
+      ipar(3) .NE. 999 .AND. fpar(5) .LE. fpar(4))
+    IF (isdone) THEN
+      fpar(6) = fpar(5)
+      CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 9))
+      RETURN
+    END IF
+    w(:, 3) = w(:, 1)
+    CALL AskPreconditioner(w, 2_I4B)
+    ! without a preconditioner, z is ready
+    IF (ipar(1) .EQ. 1) CALL StartLanczos(w)
+
+  CASE (2)
+    CALL StartLanczos(w)
+
+  CASE (3)
+    ! A z is ready, compute the next v
+    iv = 2 + icur
+    iv0 = 5 - icur
+    iz = 4 + icur
+    ipar(7) = ipar(7) + 1
+    delta = DotProduct(n, w(:, iz), w(:, 2))
+    w(:, iv0) = w(:, 2) - (delta/gamma)*w(:, iv) - (gamma/gamma0)*w(:, iv0)
+    fpar(11) = fpar(11) + 6*n
+    icur = 3 - icur
+    CALL AskPreconditioner(w, 4_I4B)
+    IF (ipar(1) .EQ. 1) CALL UpdateSolution(w)
+
+  CASE (4)
+    CALL UpdateSolution(w)
+
+  CASE DEFAULT
+    ! the caller did the convergence test
+    isdone = ipar(11) .EQ. 1
+    IF (.NOT. isdone .AND. ipar(6) .GT. 0 .AND. ipar(7) .GE. ipar(6)) THEN
+      ipar(1) = -1
+      isdone = .TRUE.
+    END IF
+    IF (isdone) THEN
+      CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 9))
+      RETURN
+    END IF
+    fpar(5) = SQRT(DotProduct(n, w(:, 1), w(:, 1)))
+    fpar(11) = fpar(11) + 2*n
+    CALL NextProduct(w)
+  END SELECT
+END SUBROUTINE run
+
+! ask for w(:, 2) = A z, with the current z
+SUBROUTINE AskProduct(next)
+  INTEGER(I4B), INTENT(IN) :: next
+  ipar(1) = 1
+  ipar(8) = (3 + icur)*n + 1
+  ipar(9) = n + 1
+  ipar(10) = next
+END SUBROUTINE AskProduct
+
+! ask for the current z = M^{-1} v. Without a preconditioner, copy v and set
+! ipar(1) to 1
+SUBROUTINE AskPreconditioner(w, next)
+  REAL(DFP), INTENT(INOUT) :: w(n, 9)
+  INTEGER(I4B), INTENT(IN) :: next
+
+  IF (ipar(2) .EQ. 0) THEN
+    w(:, 4 + icur) = w(:, 2 + icur)
+    ipar(1) = 1
+    RETURN
+  END IF
+  ipar(1) = 3
+  ipar(8) = (1 + icur)*n + 1
+  ipar(9) = (3 + icur)*n + 1
+  ipar(10) = next
+END SUBROUTINE AskPreconditioner
+
+! the first z is ready
+SUBROUTINE StartLanczos(w)
+  REAL(DFP), INTENT(INOUT) :: w(n, 9)
+
+  c = 1.0_DFP
+  c0 = 1.0_DFP
+  s = 0.0_DFP
+  s0 = 0.0_DFP
+  gamma0 = 1.0_DFP
+  gamma = GetGamma(w)
+  IF (ipar(1) .LT. 0) THEN
+    CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 9))
+    RETURN
+  END IF
+  eta = gamma
+  CALL NextProduct(w)
+END SUBROUTINE StartLanczos
+
+! norm of the current v, SQRT(z v). ipar(1) is negative if it is not valid
+FUNCTION GetGamma(w) RESULT(ans)
+  REAL(DFP), INTENT(IN) :: w(n, 9)
+  REAL(DFP) :: ans
+
+  ans = DotProduct(n, w(:, 2 + icur), w(:, 4 + icur))
+  fpar(11) = fpar(11) + 2*n
+  IF (ans .GE. 0.0_DFP) THEN
+    ans = SQRT(ans)
+  ELSE IF (ans .LT. 0.0_DFP) THEN
+    ! M is not positive definite
+    ipar(1) = -3
+  ELSE
+    ipar(1) = -9
+  END IF
+END FUNCTION GetGamma
+
+! scale the current z, and ask for A z
+SUBROUTINE NextProduct(w)
+  REAL(DFP), INTENT(INOUT) :: w(n, 9)
+
+  IF (IsBreakdown(gamma, ipar)) THEN
+    CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 9))
+    RETURN
+  END IF
+  w(:, 4 + icur) = w(:, 4 + icur)/gamma
+  fpar(11) = fpar(11) + n
+  CALL AskProduct(3_I4B)
+END SUBROUTINE NextProduct
+
+! the next z is ready. Update the rotations, the solution and the residual
+SUBROUTINE UpdateSolution(w)
+  REAL(DFP), INTENT(INOUT) :: w(n, 9)
+  REAL(DFP) :: alpha0, alpha1, alpha2, alpha3, step
+  INTEGER(I4B) :: iv, iz, id, id0
+
+  ! v is the new vector, and z is the one before it
+  iv = 2 + icur
+  iz = 7 - icur
+  id = 6 + icur
+  id0 = 9 - icur
+
+  gamma0 = gamma
+  gamma = GetGamma(w)
+  IF (ipar(1) .LT. 0) THEN
+    CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 9))
+    RETURN
+  END IF
+
+  alpha0 = c*delta - c0*s*gamma0
+  alpha1 = HYPOT(alpha0, gamma)
+  alpha2 = s*delta + c0*c*gamma0
+  alpha3 = s0*gamma0
+  ! zero only if A is singular and the system has no solution
+  IF (IsBreakdown(alpha1, ipar)) THEN
+    CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 9))
+    RETURN
+  END IF
+
+  c0 = c
+  s0 = s
+  c = alpha0/alpha1
+  s = gamma/alpha1
+
+  ! w(:, id) is the direction before the last one
+  w(:, id) = (w(:, iz) - alpha3*w(:, id) - alpha2*w(:, id0))/alpha1
+  step = c*eta
+  w(:, 9) = w(:, 9) + step*w(:, id)
+  w(:, 1) = s*s*w(:, 1) - (step/alpha1)*w(:, iv)
+  eta = -s*eta
+  fpar(11) = fpar(11) + 10*n
+
+  IF (ipar(3) .EQ. 999) THEN
+    ! the caller does the convergence test
+    ipar(1) = 10
+    ipar(8) = 8*n + 1
+    ipar(9) = n + 1
+    ipar(10) = 5
+    RETURN
+  END IF
+
+  IF (IsConverged(n, ipar, 1, fpar, w(1, 1), w(1, id), step)) THEN
+    CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 9))
+    RETURN
+  END IF
+  CALL NextProduct(w)
+END SUBROUTINE UpdateSolution
+END PROCEDURE MINRES
+
+!----------------------------------------------------------------------------
 !                                                                        CGNR
 !----------------------------------------------------------------------------
 

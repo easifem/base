@@ -37,11 +37,11 @@ BLOCK
   REAL(DFP), ALLOCATABLE :: fpar(:), W(:)
 
   CALL CSRMatrixLinSolveInitiate(ipar=ipar, fpar=fpar, W=W, n=n, &
-                                 solverName=TypeSolverNameOpt%minres)
+                                 solverName=TypeSolverNameOpt%cgs)
   CALL CSRMatrixLinSolveInitiate(ipar=ipar, fpar=fpar, W=W, n=n, &
                                  solverName=TypeSolverNameOpt%cg)
-  CALL OK(ipar(4) .EQ. 5 * n, "minres then cg: ipar(4) = 5 n")
-  CALL OK(SIZE(W) .GE. 5 * n, "minres then cg: W grows to 5 n")
+  CALL OK(ipar(4) .EQ. 5 * n, "cgs then cg: ipar(4) = 5 n")
+  CALL OK(SIZE(W) .GE. 5 * n, "cgs then cg: W grows to 5 n")
 END BLOCK
 
 END PROGRAM main

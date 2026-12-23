@@ -58,8 +58,8 @@ PUBLIC :: SetPrecondition
 ! | `TypePrecondOpt%iluk` | `lfil` |
 ! | `TypePrecondOpt%ilu0` | none |
 ! | `TypePrecondOpt%milu0` | none |
-! | `TypePrecondOpt%jacobi` | none |
-! | `TypePrecondOpt%ssor` | `omega` |
+! | `TypePrecondOpt%jacobi` | `isPositive` |
+! | `TypePrecondOpt%ssor` | `omega`, `isPositive` |
 !
 ! ILU0 and MILU0 need sorted columns and all diagonal entries. If the
 ! columns of `obj` are not sorted, the routine sorts a copy.
@@ -68,6 +68,16 @@ PUBLIC :: SetPrecondition
 ! are the fastest to compute. For Jacobi, `M` is the diagonal `D` of the
 ! matrix. SSOR also uses the lower part `E` and the upper part `F`, without
 ! the diagonal. If the matrix is symmetric, `M` is symmetric too.
+!
+! [[CSRMatrix_MINRES]] needs a symmetric positive definite `M`, but its matrix
+! can be indefinite. Set `isPositive` to true in this case. Then Jacobi and
+! SSOR use a positive diagonal `D`:
+!
+! - The absolute value of the diagonal entry, if it is not zero.
+! - The sum of `A(i,j)^2 / |A(j,j)|` in the other rows, over all `j` with a
+!   diagonal entry that is not zero. For a saddle point problem, this is the
+!   diagonal of an approximate Schur complement. If the sum is zero too,
+!   `ierr` is the number of this row.
 !
 ! If the routine fails, `precond` is empty and `ierr` has one of these
 ! values.
@@ -98,13 +108,14 @@ PUBLIC :: SetPrecondition
 ! - [test 1](|base|CSRMatrix/examples/SetPrecondition_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/SetPrecondition_test_2.F90)
 ! - [test 3](|base|CSRMatrix/examples/SetPrecondition_test_3.F90)
+! - [test 4](|base|CSRMatrix/examples/SetPrecondition_test_4.F90)
 !
 ! See also: [[ApplyPrecondition]], [[CSRPrecondition_]]
 
 INTERFACE SetPrecondition
   MODULE SUBROUTINE obj_SetPrecondition(obj, precond, name, lfil, droptol, &
                                         permtol, mbloc, alpha, ierr, &
-                                        omega)
+                                        omega, isPositive)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
     !! square matrix
     TYPE(CSRPrecondition_), INTENT(INOUT) :: precond
@@ -127,6 +138,8 @@ INTERFACE SetPrecondition
     !! 0 on success, see the table above
     REAL(DFP), OPTIONAL, INTENT(IN) :: omega
     !! relaxation factor of SSOR, more than 0 and less than 2, default 1
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isPositive
+    !! if true, Jacobi and SSOR use a positive diagonal, default false
   END SUBROUTINE obj_SetPrecondition
 END INTERFACE SetPrecondition
 

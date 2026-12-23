@@ -92,7 +92,9 @@ ELSE
     CALL SetWithFill(obj=obj, precond=precond, info=info)
 
   CASE (TypePrecondOpt%jacobi, TypePrecondOpt%ssor)
-    CALL SetFromSplitting(obj=obj, precond=precond, info=info)
+    CALL SetFromSplitting(obj=obj, precond=precond, info=info, &
+                          isPositive=Input(default=.FALSE., &
+                                           option=isPositive))
 
   CASE DEFAULT
     info = err_name
@@ -285,15 +287,19 @@ END SUBROUTINE SetWithFill
 ! - SSOR: `L = I + omega E D^{-1}` and `U = scale (D + omega F)`. Here
 !   `scale` is `1 / (omega (2 - omega))`.
 !
+! If `isPositive` is true, `D` is positive, see [[SetPrecondition]].
+!
 ! The columns of the matrix can be in any order.
 
-SUBROUTINE SetFromSplitting(obj, precond, info)
+SUBROUTINE SetFromSplitting(obj, precond, info, isPositive)
   TYPE(CSRMatrix_), INTENT(IN) :: obj
   !! square matrix
   TYPE(CSRPrecondition_), INTENT(INOUT) :: precond
   !! `pmatName`, `nrow` and `omega` are set. The factors are made here.
   INTEGER(I4B), INTENT(OUT) :: info
   !! 0 on success, else the row without diagonal or a negative error code
+  LOGICAL(LGT), INTENT(IN) :: isPositive
+  !! if true, use a positive diagonal
 
   INTEGER(I4B) :: n, ii, jj, icol, pos, nnz
   REAL(DFP) :: omega, scale
@@ -320,15 +326,19 @@ SUBROUTINE SetFromSplitting(obj, precond, info)
     DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
       IF (obj%csr%JA(jj) .EQ. ii) diag(ii) = diag(ii) + obj%A(jj)
     END DO
+  END DO
+  IF (isPositive) CALL MakePositive()
 
+  DO ii = 1, n
     info = ii
     IF (diag(ii) .EQ. 0.0_DFP) RETURN
   END DO
   info = 0
 
-  ! MSR needs n + 1 entries plus the off-diagonal entries of SSOR
+  ! MSR needs n + 1 entries plus the off-diagonal entries of SSOR. With
+  ! isPositive, some rows can have no diagonal entry
   pos = n + 1
-  IF (isSSOR) pos = nnz + 1
+  IF (isSSOR) pos = nnz + n + 1
   CALL Reallocate(precond%A, pos, precond%JA, pos)
   CALL Reallocate(precond%JU, n)
 
@@ -367,6 +377,25 @@ SUBROUTINE SetFromSplitting(obj, precond, info)
   precond%JA(n + 1) = pos
   ! this entry is not used in the MSR format
   precond%A(n + 1) = 0.0_DFP
+
+CONTAINS
+
+  ! absolute values, and the sum of A(i,j)^2 / |A(j,j)| for a zero diagonal
+  SUBROUTINE MakePositive()
+    REAL(DFP), ALLOCATABLE :: diag0(:)
+
+    diag0 = ABS(diag)
+    diag = diag0
+    rowLoop: DO ii = 1, n
+      IF (diag0(ii) .GT. 0.0_DFP) CYCLE rowLoop
+      DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
+        icol = obj%csr%JA(jj)
+        IF (diag0(icol) .GT. 0.0_DFP) THEN
+          diag(ii) = diag(ii) + obj%A(jj)**2 / diag0(icol)
+        END IF
+      END DO
+    END DO rowLoop
+  END SUBROUTINE MakePositive
 END SUBROUTINE SetFromSplitting
 
 !----------------------------------------------------------------------------

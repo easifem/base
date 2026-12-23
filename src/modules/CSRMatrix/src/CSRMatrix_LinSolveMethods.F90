@@ -33,6 +33,7 @@ PUBLIC :: CSRMatrix_TFQMR
 PUBLIC :: CSRMatrix_FOM
 PUBLIC :: CSRMatrix_FGMRES
 PUBLIC :: CSRMatrix_DQGMRES
+PUBLIC :: CSRMatrix_MINRES
 
 ! SPARSKIT ITSOL declares ipar(16) and fpar(16)
 INTEGER(I4B), PARAMETER :: IPAR_LENGTH = 16
@@ -126,8 +127,8 @@ END INTERFACE
 ! @warning
 ! The routine knows the workspace size of these solvers only: `cg`,
 ! `cgnr`, `bicg`, `dbicg`, `bicgstab`, `tfqmr`, `orthomin`, `gmres`,
-! `fgmres` and `dqgmres`. For any other `solverName` it prints an error
-! and sets `ipar(4)` to 0. A solver call then returns
+! `fgmres`, `dqgmres` and `minres`. For any other `solverName` it prints an
+! error and sets `ipar(4)` to 0. A solver call then returns
 ! `ipar(1) = -2`, which means too little workspace.
 ! @endwarning
 !
@@ -761,6 +762,60 @@ END INTERFACE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-23
+! summary: Solve a symmetric system with the minimum residual method
+!
+! Solves `obj * sol = rhs` with the minimum residual method, see [[MINRES]].
+! Call [[CSRMatrixLinSolveInitiate]] first, with `solverName` set to
+! `TypeSolverNameOpt%minres`.
+!
+! The matrix must be symmetric, but it can be indefinite. So the routine can
+! solve saddle point problems, for example. For a positive definite matrix,
+! use [[CSRMatrix_CG]].
+!
+! The preconditioner must be symmetric positive definite, also if the matrix
+! is indefinite. Make it with [[SetPrecondition]], with the kind `jacobi` or
+! `ssor` and `isPositive=.TRUE.`. The ILU kinds are not positive definite for
+! an indefinite matrix. Then `ipar(1)` is -3.
+!
+! The side of the preconditioner has no effect. The convergence test uses the
+! residual of the original system. The other arguments, `ipar(1)` and the
+! report work as in [[CSRMatrix_GMRES]].
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrix_MINRES_test_1.F90)
+!
+! See also: [[CSRMatrixLinSolve]], [[CSRMatrix_CG]], [[SetPrecondition]]
+
+INTERFACE
+  MODULE SUBROUTINE CSRMatrix_MINRES(obj, sol, rhs, ipar, fpar, W, &
+                                     precond, verbosity)
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! symmetric matrix in CSR format
+    REAL(DFP), INTENT(INOUT) :: sol(:)
+    !! initial guess on input, solution on output
+    !! size is the number of rows of `obj`
+    REAL(DFP), INTENT(IN) :: rhs(:)
+    !! right hand side, same size as `sol`
+    INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+    !! integer parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: fpar(:)
+    !! real parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: W(:)
+    !! workspace made by [[CSRMatrixLinSolveInitiate]]
+    TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+    !! preconditioner of `obj`, made by [[SetPrecondition]]
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+    !! 0 prints no report, default 1
+  END SUBROUTINE CSRMatrix_MINRES
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                  LinSolve
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
 ! summary: Solve a linear system with the solver of the given code
 !
 ! Solves `obj * sol = rhs`. `solverName` selects the iterative solver. Give
@@ -770,6 +825,7 @@ END INTERFACE
 ! | `solverName` | Routine | Matrix |
 ! | --- | --- | --- |
 ! | `cg` | [[CSRMatrix_CG]] | symmetric positive definite |
+! | `minres` | [[CSRMatrix_MINRES]] | symmetric, can be indefinite |
 ! | `cgnr` | [[CSRMatrix_CGNR]] | general, needs products with `A^T` |
 ! | `bicg` | [[CSRMatrix_BiCG]] | general, needs products with `A^T` |
 ! | `dbicg` | [[CSRMatrix_BiCGPivot]] | general, needs products with `A^T` |
@@ -781,8 +837,8 @@ END INTERFACE
 ! | `dqgmres` | [[CSRMatrix_DQGMRES]] | general |
 !
 ! The arguments, `ipar(1)`, the report and the preconditioner sides work as
-! in [[CSRMatrix_GMRES]]. For `cg` with a preconditioner, see
-! [[CSRMatrix_CG]].
+! in [[CSRMatrix_GMRES]]. For `cg` and `minres` with a preconditioner, see
+! [[CSRMatrix_CG]] and [[CSRMatrix_MINRES]].
 !
 ! @note
 ! For any other `solverName`, the routine prints an error. Then `ipar(1)` is

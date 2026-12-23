@@ -40,6 +40,7 @@ PRIVATE
 
 PUBLIC :: CG
 PUBLIC :: PCG
+PUBLIC :: MINRES
 PUBLIC :: CGNR
 PUBLIC :: BiCG
 PUBLIC :: BiCGStab
@@ -69,8 +70,9 @@ PRIVATE :: DotProduct
 ! date: 1993
 ! summary: State of one solve with a reverse-communication solver
 !
-! The solvers are [[CG]], [[PCG]], [[CGNR]], [[BiCG]], [[BiCGStab]],
-! [[TFQMR]], [[FOM]], [[GMRES]], [[FGMRES]], [[DQGMRES]] and [[BiCGPivot]].
+! The solvers are [[CG]], [[PCG]], [[MINRES]], [[CGNR]], [[BiCG]],
+! [[BiCGStab]], [[TFQMR]], [[FOM]], [[GMRES]], [[FGMRES]], [[DQGMRES]] and
+! [[BiCGPivot]].
 ! They do not know the matrix. A solver returns to the caller when it needs a
 ! product. The caller computes the product and calls the solver again.
 !
@@ -293,6 +295,70 @@ INTERFACE
     !! state of this solve.
     !! If it is absent, the solver uses one shared state.
   END SUBROUTINE PCG
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                              MINRES@IterativeSolverMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Solve a symmetric system with the minimum residual method
+!
+! Solves a linear system with a symmetric matrix `A`. The matrix can be
+! indefinite, so it can have positive and negative eigenvalues. An example is
+! the matrix of a saddle point problem. [[CG]] can fail for such a matrix.
+!
+! The method is preconditioned MINRES of Paige and Saunders. In each step, it
+! gives the smallest residual in the norm of `M^{-1}`. The preconditioner `M`
+! must be symmetric positive definite, also if `A` is indefinite.
+!
+! The routine uses reverse communication. [[SolverState_]] describes the
+! protocol, and the meaning of `ipar` and `fpar`. These points are different.
+!
+! 1. If `ipar(2)` is 0, there is no preconditioner. For all other values, the
+!    routine asks for `v = M^{-1} u` with `ipar(1) = 3`. It never asks for the
+!    tasks 4, 5 and 6.
+! 2. The norms belong to the original system, also with a preconditioner.
+!    Then the residual norm can increase in some steps.
+! 3. `ipar(1)` is -3 if `M` is not positive definite, or if `A` is singular
+!    and the system has no solution.
+!
+! The routine needs `9*n` elements in `w`.
+!
+! The residual norm in `fpar(5)` comes from a recurrence. If the condition
+! number of `A` is large, the true norm can be larger.
+!
+! The reference is SIAM J. Numer. Anal., vol. 12, pp. 617-629 (1975).
+!
+! Formula:
+!   $$ \min \| b - A x \|_{M^{-1}} $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/MINRES_test_1.F90)
+!
+! See also: [[PCG]], [[CG]], [[GMRES]]
+
+INTERFACE
+  MODULE SUBROUTINE MINRES(n, rhs, sol, ipar, fpar, w, state)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! number of unknowns
+    REAL(DFP), INTENT(IN) :: rhs(n)
+    !! right-hand side
+    REAL(DFP), INTENT(INOUT) :: sol(n)
+    !! On entry, it is the initial guess.
+    !! At the end, it is the approximate solution.
+    INTEGER(I4B), INTENT(INOUT) :: ipar(16)
+    !! integer parameters and status, see [[SolverState_]]
+    REAL(DFP), INTENT(INOUT) :: fpar(16)
+    !! real parameters, see [[SolverState_]]
+    REAL(DFP), INTENT(INOUT) :: w(:)
+    !! work array with `ipar(4)` elements, at least `9*n`
+    TYPE(SolverState_), INTENT(INOUT), OPTIONAL :: state
+    !! state of this solve.
+    !! If it is absent, the solver uses one shared state.
+  END SUBROUTINE MINRES
 END INTERFACE
 
 !----------------------------------------------------------------------------
