@@ -30,11 +30,18 @@ USE CSRMatrix_PreconditionMethods, ONLY: ApplyPrecondition
 USE ReallocateUtility, ONLY: Reallocate
 USE ErrorHandling, ONLY: Errormsg
 USE GlobalData, ONLY: stderr
+USE Sparsekit_IterativeSolverMethods, ONLY: BiCG
+USE Sparsekit_IterativeSolverMethods, ONLY: BiCGPivot
 USE Sparsekit_IterativeSolverMethods, ONLY: BiCGStab
 USE Sparsekit_IterativeSolverMethods, ONLY: CG
+USE Sparsekit_IterativeSolverMethods, ONLY: CGNR
+USE Sparsekit_IterativeSolverMethods, ONLY: DQGMRES
+USE Sparsekit_IterativeSolverMethods, ONLY: FGMRES
+USE Sparsekit_IterativeSolverMethods, ONLY: FOM
 USE Sparsekit_IterativeSolverMethods, ONLY: GMRES
 USE Sparsekit_IterativeSolverMethods, ONLY: PCG
 USE Sparsekit_IterativeSolverMethods, ONLY: SolverState_
+USE Sparsekit_IterativeSolverMethods, ONLY: TFQMR
 IMPLICIT NONE
 CONTAINS
 
@@ -202,7 +209,7 @@ END SUBROUTINE SetConvergenceType
 !----------------------------------------------------------------------------
 
 SUBROUTINE PERFORM_TASK(Amat, y, x, ierr, precond)
-  CLASS(CSRMatrix_), INTENT(INOUT) :: Amat
+  CLASS(CSRMatrix_), INTENT(IN) :: Amat
   !! matrix
   REAL(DFP), INTENT(INOUT) :: y(:)
   !! result
@@ -472,7 +479,7 @@ SUBROUTINE SolveSystem(name, obj, sol, rhs, ipar, fpar, W, precond, &
                        verbosity)
   INTEGER(I4B), INTENT(IN) :: name
   !! solver code, a component of `TypeSolverNameOpt`
-  CLASS(CSRMatrix_), INTENT(INOUT) :: obj
+  CLASS(CSRMatrix_), INTENT(IN) :: obj
   !! square matrix
   REAL(DFP), INTENT(INOUT) :: sol(:)
   !! initial guess on input, solution on output
@@ -541,8 +548,38 @@ SUBROUTINE SolveSystem(name, obj, sol, rhs, ipar, fpar, W, precond, &
     CASE (TypeSolverNameOpt%bicgstab)
       CALL BiCGStab(n, rhs, sol, ipar, fpar, W, state)
 
-    CASE DEFAULT
+    CASE (TypeSolverNameOpt%gmres)
       CALL GMRES(n, rhs, sol, ipar, fpar, W, state)
+
+    CASE (TypeSolverNameOpt%cgnr)
+      CALL CGNR(n, rhs, sol, ipar, fpar, W, state)
+
+    CASE (TypeSolverNameOpt%bicg)
+      CALL BiCG(n, rhs, sol, ipar, fpar, W, state)
+
+    CASE (TypeSolverNameOpt%dbicg)
+      CALL BiCGPivot(n, rhs, sol, ipar, fpar, W, state)
+
+    CASE (TypeSolverNameOpt%tfqmr)
+      CALL TFQMR(n, rhs, sol, ipar, fpar, W, state)
+
+    CASE (TypeSolverNameOpt%orthomin)
+      CALL FOM(n, rhs, sol, ipar, fpar, W, state)
+
+    CASE (TypeSolverNameOpt%fgmres)
+      CALL FGMRES(n, rhs, sol, ipar, fpar, W, state)
+
+    CASE (TypeSolverNameOpt%dqgmres)
+      CALL DQGMRES(n, rhs, sol, ipar, fpar, W, state)
+
+    CASE DEFAULT
+      CALL Errormsg( &
+        msg="No iterative solver for solverName = "// &
+        TRIM(GetLinSolverNameFromCode(name)), &
+        file=__FILE__, routine="SolveSystem()", line=__LINE__, &
+        unitno=stderr)
+      ipar(1) = -10
+      EXIT solveLoop
     END SELECT
 
     IF (ipar(1) .LE. 0) EXIT solveLoop
@@ -643,6 +680,85 @@ CALL SolveSystem(name=TypeSolverNameOpt%bicgstab, obj=obj, sol=sol, rhs=rhs, &
                  ipar=ipar, fpar=fpar, W=W, precond=precond, &
                  verbosity=verbosity)
 END PROCEDURE CSRMatrix_BiCGStab
+
+!----------------------------------------------------------------------------
+!                                                                        CGNR
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE CSRMatrix_CGNR
+CALL SolveSystem(name=TypeSolverNameOpt%cgnr, obj=obj, sol=sol, &
+                 rhs=rhs, ipar=ipar, fpar=fpar, W=W, precond=precond, &
+                 verbosity=verbosity)
+END PROCEDURE CSRMatrix_CGNR
+
+!----------------------------------------------------------------------------
+!                                                                        BiCG
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE CSRMatrix_BiCG
+CALL SolveSystem(name=TypeSolverNameOpt%bicg, obj=obj, sol=sol, &
+                 rhs=rhs, ipar=ipar, fpar=fpar, W=W, precond=precond, &
+                 verbosity=verbosity)
+END PROCEDURE CSRMatrix_BiCG
+
+!----------------------------------------------------------------------------
+!                                                                   BiCGPivot
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE CSRMatrix_BiCGPivot
+CALL SolveSystem(name=TypeSolverNameOpt%dbicg, obj=obj, sol=sol, &
+                 rhs=rhs, ipar=ipar, fpar=fpar, W=W, precond=precond, &
+                 verbosity=verbosity)
+END PROCEDURE CSRMatrix_BiCGPivot
+
+!----------------------------------------------------------------------------
+!                                                                       TFQMR
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE CSRMatrix_TFQMR
+CALL SolveSystem(name=TypeSolverNameOpt%tfqmr, obj=obj, sol=sol, &
+                 rhs=rhs, ipar=ipar, fpar=fpar, W=W, precond=precond, &
+                 verbosity=verbosity)
+END PROCEDURE CSRMatrix_TFQMR
+
+!----------------------------------------------------------------------------
+!                                                                         FOM
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE CSRMatrix_FOM
+CALL SolveSystem(name=TypeSolverNameOpt%orthomin, obj=obj, sol=sol, &
+                 rhs=rhs, ipar=ipar, fpar=fpar, W=W, precond=precond, &
+                 verbosity=verbosity)
+END PROCEDURE CSRMatrix_FOM
+
+!----------------------------------------------------------------------------
+!                                                                      FGMRES
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE CSRMatrix_FGMRES
+CALL SolveSystem(name=TypeSolverNameOpt%fgmres, obj=obj, sol=sol, &
+                 rhs=rhs, ipar=ipar, fpar=fpar, W=W, precond=precond, &
+                 verbosity=verbosity)
+END PROCEDURE CSRMatrix_FGMRES
+
+!----------------------------------------------------------------------------
+!                                                                     DQGMRES
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE CSRMatrix_DQGMRES
+CALL SolveSystem(name=TypeSolverNameOpt%dqgmres, obj=obj, sol=sol, &
+                 rhs=rhs, ipar=ipar, fpar=fpar, W=W, precond=precond, &
+                 verbosity=verbosity)
+END PROCEDURE CSRMatrix_DQGMRES
+
+!----------------------------------------------------------------------------
+!                                                                    LinSolve
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE CSRMatrix_LinSolve
+CALL SolveSystem(name=solverName, obj=obj, sol=sol, rhs=rhs, ipar=ipar, &
+                 fpar=fpar, W=W, precond=precond, verbosity=verbosity)
+END PROCEDURE CSRMatrix_LinSolve
 
 !----------------------------------------------------------------------------
 !

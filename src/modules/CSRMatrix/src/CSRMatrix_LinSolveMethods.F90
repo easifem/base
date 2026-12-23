@@ -25,6 +25,14 @@ PUBLIC :: CSRMatrixLinSolveInitiate
 PUBLIC :: CSRMatrix_GMRES
 PUBLIC :: CSRMatrix_CG
 PUBLIC :: CSRMatrix_BiCGStab
+PUBLIC :: CSRMatrixLinSolve
+PUBLIC :: CSRMatrix_CGNR
+PUBLIC :: CSRMatrix_BiCG
+PUBLIC :: CSRMatrix_BiCGPivot
+PUBLIC :: CSRMatrix_TFQMR
+PUBLIC :: CSRMatrix_FOM
+PUBLIC :: CSRMatrix_FGMRES
+PUBLIC :: CSRMatrix_DQGMRES
 
 ! SPARSKIT ITSOL declares ipar(16) and fpar(16)
 INTEGER(I4B), PARAMETER :: IPAR_LENGTH = 16
@@ -65,8 +73,8 @@ END INTERFACE
 ! summary: Initiate the parameters and workspace of an iterative solver
 !
 ! Sets the parameter arrays `ipar` and `fpar` and the workspace `W`.
-! Pass them to [[CSRMatrix_CG]], [[CSRMatrix_GMRES]] or
-! [[CSRMatrix_BiCGStab]] to solve a linear system.
+! Pass them to [[CSRMatrixLinSolve]], or to the routine of one solver, such as
+! [[CSRMatrix_GMRES]], to solve a linear system.
 !
 ! 1. Allocate `ipar` and `fpar` with size 16 if they are not allocated
 !    or have fewer than 16 entries. Longer arrays keep their size.
@@ -148,7 +156,8 @@ END INTERFACE
 ! - [test 5](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_5.F90)
 ! - [test 6](|base|CSRMatrix/examples/CSRMatrixLinSolveInitiate_test_6.F90)
 !
-! See also: [[CSRMatrix_CG]], [[CSRMatrix_GMRES]], [[CSRMatrix_BiCGStab]]
+! See also: [[CSRMatrixLinSolve]], [[CSRMatrix_CG]], [[CSRMatrix_GMRES]],
+! [[CSRMatrix_BiCGStab]]
 
 INTERFACE CSRMatrixLinSolveInitiate
   MODULE SUBROUTINE CSRMatrix_LinSolve_Initiate( &
@@ -397,5 +406,418 @@ INTERFACE
     !! 0 prints no report, default 1
   END SUBROUTINE CSRMatrix_BiCGStab
 END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                  LinSolve
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Solve a linear system with CG on the normal equations
+!
+! Solves `obj * sol = rhs` with CG on the normal equations, see [[CGNR]].
+! Call [[CSRMatrixLinSolveInitiate]] first, with `solverName` set to
+! `TypeSolverNameOpt%cgnr`.
+!
+! The matrix can be nonsymmetric, but it must be nonsingular. The routine
+! uses products with the transposed matrix. The method is robust, but it is
+! slow if the condition number of the matrix is large.
+!
+! The arguments, `ipar(1)`, the report and the preconditioner sides work as
+! in [[CSRMatrix_GMRES]].
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrix_CGNR_test_1.F90)
+!
+! See also: [[CSRMatrixLinSolve]], [[CSRMatrix_CG]], [[CSRMatrix_BiCG]]
+
+INTERFACE
+  MODULE SUBROUTINE CSRMatrix_CGNR(obj, sol, rhs, ipar, fpar, W, &
+                                   precond, verbosity)
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square matrix in CSR format
+    REAL(DFP), INTENT(INOUT) :: sol(:)
+    !! initial guess on input, solution on output
+    !! size is the number of rows of `obj`
+    REAL(DFP), INTENT(IN) :: rhs(:)
+    !! right hand side, same size as `sol`
+    INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+    !! integer parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: fpar(:)
+    !! real parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: W(:)
+    !! workspace made by [[CSRMatrixLinSolveInitiate]]
+    TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+    !! preconditioner of `obj`, made by [[SetPrecondition]]
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+    !! 0 prints no report, default 1
+  END SUBROUTINE CSRMatrix_CGNR
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                  LinSolve
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Solve a linear system with the biconjugate gradient method
+!
+! Solves `obj * sol = rhs` with the biconjugate gradient method, see
+! [[BiCG]]. Call [[CSRMatrixLinSolveInitiate]] first, with `solverName` set
+! to `TypeSolverNameOpt%bicg`.
+!
+! The matrix can be nonsymmetric. The routine uses products with the
+! transposed matrix. [[CSRMatrix_BiCGStab]] does not need them, and it
+! usually converges more smoothly.
+!
+! The arguments, `ipar(1)`, the report and the preconditioner sides work as
+! in [[CSRMatrix_GMRES]].
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrix_BiCG_test_1.F90)
+!
+! See also: [[CSRMatrixLinSolve]], [[CSRMatrix_BiCGStab]],
+! [[CSRMatrix_BiCGPivot]]
+
+INTERFACE
+  MODULE SUBROUTINE CSRMatrix_BiCG(obj, sol, rhs, ipar, fpar, W, &
+                                   precond, verbosity)
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square matrix in CSR format
+    REAL(DFP), INTENT(INOUT) :: sol(:)
+    !! initial guess on input, solution on output
+    !! size is the number of rows of `obj`
+    REAL(DFP), INTENT(IN) :: rhs(:)
+    !! right hand side, same size as `sol`
+    INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+    !! integer parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: fpar(:)
+    !! real parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: W(:)
+    !! workspace made by [[CSRMatrixLinSolveInitiate]]
+    TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+    !! preconditioner of `obj`, made by [[SetPrecondition]]
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+    !! 0 prints no report, default 1
+  END SUBROUTINE CSRMatrix_BiCG
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                  LinSolve
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Solve a linear system with the BiCG method with partial pivoting
+!
+! Solves `obj * sol = rhs` with the BiCG method with partial pivoting, see
+! [[BiCGPivot]]. Call [[CSRMatrixLinSolveInitiate]] first, with `solverName`
+! set to `TypeSolverNameOpt%dbicg`.
+!
+! The matrix can be nonsymmetric. The routine uses products with the
+! transposed matrix. The pivoting avoids some breakdowns of
+! [[CSRMatrix_BiCG]].
+!
+! The arguments, `ipar(1)`, the report and the preconditioner sides work as
+! in [[CSRMatrix_GMRES]].
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrix_BiCGPivot_test_1.F90)
+!
+! See also: [[CSRMatrixLinSolve]], [[CSRMatrix_BiCG]], [[CSRMatrix_BiCGStab]]
+
+INTERFACE
+  MODULE SUBROUTINE CSRMatrix_BiCGPivot(obj, sol, rhs, ipar, fpar, W, &
+                                        precond, verbosity)
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square matrix in CSR format
+    REAL(DFP), INTENT(INOUT) :: sol(:)
+    !! initial guess on input, solution on output
+    !! size is the number of rows of `obj`
+    REAL(DFP), INTENT(IN) :: rhs(:)
+    !! right hand side, same size as `sol`
+    INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+    !! integer parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: fpar(:)
+    !! real parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: W(:)
+    !! workspace made by [[CSRMatrixLinSolveInitiate]]
+    TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+    !! preconditioner of `obj`, made by [[SetPrecondition]]
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+    !! 0 prints no report, default 1
+  END SUBROUTINE CSRMatrix_BiCGPivot
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                  LinSolve
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Solve a linear system with the transpose-free QMR method
+!
+! Solves `obj * sol = rhs` with the transpose-free QMR method, see [[TFQMR]].
+! Call [[CSRMatrixLinSolveInitiate]] first, with `solverName` set to
+! `TypeSolverNameOpt%tfqmr`.
+!
+! The matrix can be nonsymmetric. The routine does not use products with the
+! transposed matrix.
+!
+! The residual norm in the convergence test is an estimate. The true norm can
+! be larger.
+!
+! The arguments, `ipar(1)`, the report and the preconditioner sides work as
+! in [[CSRMatrix_GMRES]].
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrix_TFQMR_test_1.F90)
+!
+! See also: [[CSRMatrixLinSolve]], [[CSRMatrix_BiCGStab]],
+! [[CSRMatrix_DQGMRES]]
+
+INTERFACE
+  MODULE SUBROUTINE CSRMatrix_TFQMR(obj, sol, rhs, ipar, fpar, W, &
+                                    precond, verbosity)
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square matrix in CSR format
+    REAL(DFP), INTENT(INOUT) :: sol(:)
+    !! initial guess on input, solution on output
+    !! size is the number of rows of `obj`
+    REAL(DFP), INTENT(IN) :: rhs(:)
+    !! right hand side, same size as `sol`
+    INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+    !! integer parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: fpar(:)
+    !! real parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: W(:)
+    !! workspace made by [[CSRMatrixLinSolveInitiate]]
+    TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+    !! preconditioner of `obj`, made by [[SetPrecondition]]
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+    !! 0 prints no report, default 1
+  END SUBROUTINE CSRMatrix_TFQMR
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                  LinSolve
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Solve a linear system with the full orthogonalization method
+!
+! Solves `obj * sol = rhs` with the full orthogonalization method, see
+! [[FOM]]. Call [[CSRMatrixLinSolveInitiate]] first, with `solverName` set to
+! `TypeSolverNameOpt%orthomin`.
+!
+! @note
+! `TypeSolverNameOpt%fom` is the same code as `TypeSolverNameOpt%orthomin`.
+! @endnote
+!
+! The matrix can be nonsymmetric. The method restarts after
+! `KrylovSubspaceSize` iterations.
+!
+! The arguments, `ipar(1)`, the report and the preconditioner sides work as
+! in [[CSRMatrix_GMRES]].
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrix_FOM_test_1.F90)
+!
+! See also: [[CSRMatrixLinSolve]], [[CSRMatrix_GMRES]], [[CSRMatrix_DQGMRES]]
+
+INTERFACE
+  MODULE SUBROUTINE CSRMatrix_FOM(obj, sol, rhs, ipar, fpar, W, &
+                                  precond, verbosity)
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square matrix in CSR format
+    REAL(DFP), INTENT(INOUT) :: sol(:)
+    !! initial guess on input, solution on output
+    !! size is the number of rows of `obj`
+    REAL(DFP), INTENT(IN) :: rhs(:)
+    !! right hand side, same size as `sol`
+    INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+    !! integer parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: fpar(:)
+    !! real parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: W(:)
+    !! workspace made by [[CSRMatrixLinSolveInitiate]]
+    TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+    !! preconditioner of `obj`, made by [[SetPrecondition]]
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+    !! 0 prints no report, default 1
+  END SUBROUTINE CSRMatrix_FOM
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                  LinSolve
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Solve a linear system with the flexible GMRES method
+!
+! Solves `obj * sol = rhs` with the flexible GMRES method, see [[FGMRES]].
+! Call [[CSRMatrixLinSolveInitiate]] first, with `solverName` set to
+! `TypeSolverNameOpt%fgmres`.
+!
+! The matrix can be nonsymmetric. The method restarts after
+! `KrylovSubspaceSize` iterations.
+!
+! The method allows a preconditioner that changes in each iteration. Here the
+! preconditioner is fixed, so [[CSRMatrix_GMRES]] gives the same result with
+! less memory.
+!
+! The arguments, `ipar(1)`, the report and the preconditioner sides work as
+! in [[CSRMatrix_GMRES]].
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrix_FGMRES_test_1.F90)
+!
+! See also: [[CSRMatrixLinSolve]], [[CSRMatrix_GMRES]], [[CSRMatrix_DQGMRES]]
+
+INTERFACE
+  MODULE SUBROUTINE CSRMatrix_FGMRES(obj, sol, rhs, ipar, fpar, W, &
+                                     precond, verbosity)
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square matrix in CSR format
+    REAL(DFP), INTENT(INOUT) :: sol(:)
+    !! initial guess on input, solution on output
+    !! size is the number of rows of `obj`
+    REAL(DFP), INTENT(IN) :: rhs(:)
+    !! right hand side, same size as `sol`
+    INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+    !! integer parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: fpar(:)
+    !! real parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: W(:)
+    !! workspace made by [[CSRMatrixLinSolveInitiate]]
+    TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+    !! preconditioner of `obj`, made by [[SetPrecondition]]
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+    !! 0 prints no report, default 1
+  END SUBROUTINE CSRMatrix_FGMRES
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                  LinSolve
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Solve a linear system with the direct quasi-GMRES method
+!
+! Solves `obj * sol = rhs` with the direct quasi-GMRES method, see
+! [[DQGMRES]]. Call [[CSRMatrixLinSolveInitiate]] first, with `solverName`
+! set to `TypeSolverNameOpt%dqgmres`.
+!
+! The matrix can be nonsymmetric. `KrylovSubspaceSize` is the number of
+! earlier vectors in the orthogonalization. The method does not restart.
+!
+! The residual norm in the convergence test is an estimate. The true norm can
+! be larger.
+!
+! The arguments, `ipar(1)`, the report and the preconditioner sides work as
+! in [[CSRMatrix_GMRES]].
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrix_DQGMRES_test_1.F90)
+!
+! See also: [[CSRMatrixLinSolve]], [[CSRMatrix_GMRES]], [[CSRMatrix_TFQMR]]
+
+INTERFACE
+  MODULE SUBROUTINE CSRMatrix_DQGMRES(obj, sol, rhs, ipar, fpar, W, &
+                                      precond, verbosity)
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square matrix in CSR format
+    REAL(DFP), INTENT(INOUT) :: sol(:)
+    !! initial guess on input, solution on output
+    !! size is the number of rows of `obj`
+    REAL(DFP), INTENT(IN) :: rhs(:)
+    !! right hand side, same size as `sol`
+    INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+    !! integer parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: fpar(:)
+    !! real parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: W(:)
+    !! workspace made by [[CSRMatrixLinSolveInitiate]]
+    TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+    !! preconditioner of `obj`, made by [[SetPrecondition]]
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+    !! 0 prints no report, default 1
+  END SUBROUTINE CSRMatrix_DQGMRES
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                  LinSolve
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Solve a linear system with the solver of the given code
+!
+! Solves `obj * sol = rhs`. `solverName` selects the iterative solver. Give
+! the same `solverName` to [[CSRMatrixLinSolveInitiate]] first, because it
+! sets the size of `W`.
+!
+! | `solverName` | Routine | Matrix |
+! | --- | --- | --- |
+! | `cg` | [[CSRMatrix_CG]] | symmetric positive definite |
+! | `cgnr` | [[CSRMatrix_CGNR]] | general, needs products with `A^T` |
+! | `bicg` | [[CSRMatrix_BiCG]] | general, needs products with `A^T` |
+! | `dbicg` | [[CSRMatrix_BiCGPivot]] | general, needs products with `A^T` |
+! | `bicgstab` | [[CSRMatrix_BiCGStab]] | general |
+! | `tfqmr` | [[CSRMatrix_TFQMR]] | general |
+! | `orthomin`, `fom` | [[CSRMatrix_FOM]] | general |
+! | `gmres` | [[CSRMatrix_GMRES]] | general |
+! | `fgmres` | [[CSRMatrix_FGMRES]] | general |
+! | `dqgmres` | [[CSRMatrix_DQGMRES]] | general |
+!
+! The arguments, `ipar(1)`, the report and the preconditioner sides work as
+! in [[CSRMatrix_GMRES]]. For `cg` with a preconditioner, see
+! [[CSRMatrix_CG]].
+!
+! @note
+! For any other `solverName`, the routine prints an error. Then `ipar(1)` is
+! -10, and `sol` does not change.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrixLinSolve_test_1.F90)
+!
+! See also: [[CSRMatrixLinSolveInitiate]], [[SetPrecondition]]
+
+INTERFACE CSRMatrixLinSolve
+  MODULE SUBROUTINE CSRMatrix_LinSolve(obj, sol, rhs, ipar, fpar, W, &
+                                       solverName, precond, verbosity)
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square matrix in CSR format
+    REAL(DFP), INTENT(INOUT) :: sol(:)
+    !! initial guess on input, solution on output
+    !! size is the number of rows of `obj`
+    REAL(DFP), INTENT(IN) :: rhs(:)
+    !! right hand side, same size as `sol`
+    INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+    !! integer parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: fpar(:)
+    !! real parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: W(:)
+    !! workspace made by [[CSRMatrixLinSolveInitiate]]
+    INTEGER(I4B), INTENT(IN) :: solverName
+    !! solver code, a component of `TypeSolverNameOpt`
+    TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+    !! preconditioner of `obj`, made by [[SetPrecondition]]
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+    !! 0 prints no report, default 1
+  END SUBROUTINE CSRMatrix_LinSolve
+END INTERFACE CSRMatrixLinSolve
 
 END MODULE CSRMatrix_LinSolveMethods
