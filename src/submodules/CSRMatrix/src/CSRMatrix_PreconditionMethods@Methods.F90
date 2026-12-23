@@ -47,8 +47,10 @@ INTEGER(I4B), PARAMETER :: default_mbloc = 10
 REAL(DFP), PARAMETER :: default_droptol = 0.005_DFP
 REAL(DFP), PARAMETER :: default_permtol = 0.1_DFP
 REAL(DFP), PARAMETER :: default_alpha = 1.0_DFP
+REAL(DFP), PARAMETER :: default_omega = 1.0_DFP
 
 ! Values of ierr
+INTEGER(I4B), PARAMETER :: err_column = -1
 INTEGER(I4B), PARAMETER :: err_large = -2
 INTEGER(I4B), PARAMETER :: err_option = -4
 INTEGER(I4B), PARAMETER :: err_zero_row = -5
@@ -75,6 +77,7 @@ precond%mbloc = Input(default=default_mbloc, option=mbloc)
 precond%droptol = Input(default=default_droptol, option=droptol)
 precond%permtol = Input(default=default_permtol, option=permtol)
 precond%alpha = Input(default=default_alpha, option=alpha)
+precond%omega = Input(default=default_omega, option=omega)
 
 IF (s(1) .NE. s(2)) THEN
   info = err_shape
@@ -87,6 +90,9 @@ ELSE
   CASE (TypePrecondOpt%ilut, TypePrecondOpt%ilutp, TypePrecondOpt%ilud, &
         TypePrecondOpt%iludp, TypePrecondOpt%iluk)
     CALL SetWithFill(obj=obj, precond=precond, info=info)
+
+  CASE (TypePrecondOpt%jacobi, TypePrecondOpt%ssor)
+    CALL SetFromSplitting(obj=obj, precond=precond, info=info)
 
   CASE DEFAULT
     info = err_name
@@ -265,6 +271,105 @@ SUBROUTINE SetWithFill(obj, precond, info)
 END SUBROUTINE SetWithFill
 
 !----------------------------------------------------------------------------
+!                                                           SetFromSplitting
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Compute the Jacobi or SSOR factors
+!
+! The matrix is `A = D + E + F`. Here `D` is the diagonal, `E` is the lower
+! part and `F` is the upper part.
+!
+! - Jacobi: `L = I` and `U = D`.
+! - SSOR: `L = I + omega E D^{-1}` and `U = scale (D + omega F)`. Here
+!   `scale` is `1 / (omega (2 - omega))`.
+!
+! The columns of the matrix can be in any order.
+
+SUBROUTINE SetFromSplitting(obj, precond, info)
+  TYPE(CSRMatrix_), INTENT(IN) :: obj
+  !! square matrix
+  TYPE(CSRPrecondition_), INTENT(INOUT) :: precond
+  !! `pmatName`, `nrow` and `omega` are set. The factors are made here.
+  INTEGER(I4B), INTENT(OUT) :: info
+  !! 0 on success, else the row without diagonal or a negative error code
+
+  INTEGER(I4B) :: n, ii, jj, icol, pos, nnz
+  REAL(DFP) :: omega, scale
+  LOGICAL(LGT) :: isok, isSSOR
+  REAL(DFP), ALLOCATABLE :: diag(:)
+
+  n = precond%nrow
+  omega = precond%omega
+  isSSOR = precond%pmatName .EQ. TypePrecondOpt%ssor
+
+  info = err_option
+  isok = omega .GT. 0.0_DFP .AND. omega .LT. 2.0_DFP
+  IF (isSSOR .AND. .NOT. isok) RETURN
+
+  info = err_column
+  nnz = obj%csr%IA(n + 1) - 1
+  isok = ALL(obj%csr%JA(1:nnz) .GE. 1 .AND. obj%csr%JA(1:nnz) .LE. n)
+  IF (.NOT. isok) RETURN
+
+  ! L needs the diagonal of the other rows, so get all of them first
+  ALLOCATE (diag(n))
+  DO ii = 1, n
+    diag(ii) = 0.0_DFP
+    DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
+      IF (obj%csr%JA(jj) .EQ. ii) diag(ii) = diag(ii) + obj%A(jj)
+    END DO
+
+    info = ii
+    IF (diag(ii) .EQ. 0.0_DFP) RETURN
+  END DO
+  info = 0
+
+  ! MSR needs n + 1 entries plus the off-diagonal entries of SSOR
+  pos = n + 1
+  IF (isSSOR) pos = nnz + 1
+  CALL Reallocate(precond%A, pos, precond%JA, pos)
+  CALL Reallocate(precond%JU, n)
+
+  scale = 1.0_DFP
+  IF (isSSOR) scale = 1.0_DFP / (omega * (2.0_DFP - omega))
+
+  ! row ii of L starts at JA(ii), and row ii of U starts at JU(ii)
+  pos = n + 2
+  DO ii = 1, n
+    precond%A(ii) = 1.0_DFP / (scale * diag(ii))
+    precond%JA(ii) = pos
+
+    IF (isSSOR) THEN
+      lowerLoop: DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
+        icol = obj%csr%JA(jj)
+        IF (icol .GE. ii) CYCLE lowerLoop
+        precond%A(pos) = omega * obj%A(jj) / diag(icol)
+        precond%JA(pos) = icol
+        pos = pos + 1
+      END DO lowerLoop
+    END IF
+
+    precond%JU(ii) = pos
+
+    IF (isSSOR) THEN
+      upperLoop: DO jj = obj%csr%IA(ii), obj%csr%IA(ii + 1) - 1
+        icol = obj%csr%JA(jj)
+        IF (icol .LE. ii) CYCLE upperLoop
+        precond%A(pos) = scale * omega * obj%A(jj)
+        precond%JA(pos) = icol
+        pos = pos + 1
+      END DO upperLoop
+    END IF
+  END DO
+
+  precond%JA(n + 1) = pos
+  ! this entry is not used in the MSR format
+  precond%A(n + 1) = 0.0_DFP
+END SUBROUTINE SetFromSplitting
+
+!----------------------------------------------------------------------------
 !                                                                TrimFactors
 !----------------------------------------------------------------------------
 
@@ -301,17 +406,20 @@ FUNCTION GetErrorText(info) RESULT(ans)
 
   SELECT CASE (info)
   CASE (1:)
-    ans = "zero pivot or missing diagonal entry in row "//ToString(info)
+    ans = "zero pivot, or zero or missing diagonal entry in row "// &
+          ToString(info)
   CASE (err_large)
     ans = "the factors are too large"
   CASE (err_option)
-    ans = "lfil should not be negative, and mbloc should be at least 1"
+    ans = "lfil should not be negative, mbloc should be at least 1, "// &
+          "and omega should be more than 0 and less than 2"
   CASE (err_zero_row)
     ans = "the matrix has a zero row or a zero pivot"
   CASE (err_shape)
     ans = "the matrix should be square"
   CASE (err_name)
-    ans = "name should be ilut, ilutp, ilud, iludp, iluk, ilu0 or milu0"
+    ans = "name should be ilut, ilutp, ilud, iludp, iluk, ilu0, milu0, "// &
+          "jacobi or ssor"
   CASE DEFAULT
     ans = "the column numbers of the matrix are wrong"
   END SELECT

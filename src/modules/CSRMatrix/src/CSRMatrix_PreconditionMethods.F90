@@ -40,9 +40,11 @@ PUBLIC :: SetPrecondition
 ! date: 2026-12-23
 ! summary: Compute the preconditioner of a matrix
 !
-! Computes incomplete factors `L U` of `obj` and stores them in `precond`.
-! The routine first removes the old content of `precond`. It does not
-! change `obj`.
+! Computes factors `L U` that approximate `obj`, and stores them in
+! `precond`. The factors are incomplete LU factors, or they come from the
+! Jacobi or the symmetric successive over-relaxation (SSOR) method. The
+! routine first removes the old content of `precond`. It does not change
+! `obj`.
 !
 ! `name` selects the kind of the factors. Each kind uses these options and
 ! ignores the others.
@@ -56,19 +58,26 @@ PUBLIC :: SetPrecondition
 ! | `TypePrecondOpt%iluk` | `lfil` |
 ! | `TypePrecondOpt%ilu0` | none |
 ! | `TypePrecondOpt%milu0` | none |
+! | `TypePrecondOpt%jacobi` | none |
+! | `TypePrecondOpt%ssor` | `omega` |
 !
 ! ILU0 and MILU0 need sorted columns and all diagonal entries. If the
 ! columns of `obj` are not sorted, the routine sorts a copy.
+!
+! Jacobi and SSOR also need all diagonal entries, but no sorted columns. They
+! are the fastest to compute. For Jacobi, `M` is the diagonal `D` of the
+! matrix. SSOR also uses the lower part `E` and the upper part `F`, without
+! the diagonal. If the matrix is symmetric, `M` is symmetric too.
 !
 ! If the routine fails, `precond` is empty and `ierr` has one of these
 ! values.
 !
 ! | `ierr` | Meaning |
 ! | --- | --- |
-! | positive | ILU0 or MILU0 found a zero pivot or no diagonal in this row |
+! | positive | zero pivot, zero diagonal or no diagonal entry in this row |
 ! | -1 | the column numbers of `obj` are wrong |
 ! | -2 | the factors are too large |
-! | -4 | `lfil` is negative, or `mbloc` is less than 1 |
+! | -4 | `lfil` is negative, `mbloc` is less than 1, or `omega` is wrong |
 ! | -5 | `obj` has a zero row, or ILUK found a zero pivot |
 ! | -6 | `obj` is not square |
 ! | -7 | `name` is not one of the kinds in the first table |
@@ -78,18 +87,24 @@ PUBLIC :: SetPrecondition
 ! @endwarning
 !
 ! Formula:
-!   $$ A \approx L U $$
+!   $$ A \approx M = L U $$
+!
+! For SSOR:
+!   $$ M = \frac{1}{\omega (2 - \omega)} (D + \omega E) D^{-1}
+!   (D + \omega F) $$
 !
 ! Examples
 !
 ! - [test 1](|base|CSRMatrix/examples/SetPrecondition_test_1.F90)
 ! - [test 2](|base|CSRMatrix/examples/SetPrecondition_test_2.F90)
+! - [test 3](|base|CSRMatrix/examples/SetPrecondition_test_3.F90)
 !
 ! See also: [[ApplyPrecondition]], [[CSRPrecondition_]]
 
 INTERFACE SetPrecondition
   MODULE SUBROUTINE obj_SetPrecondition(obj, precond, name, lfil, droptol, &
-                                        permtol, mbloc, alpha, ierr)
+                                        permtol, mbloc, alpha, ierr, &
+                                        omega)
     TYPE(CSRMatrix_), INTENT(IN) :: obj
     !! square matrix
     TYPE(CSRPrecondition_), INTENT(INOUT) :: precond
@@ -110,6 +125,8 @@ INTERFACE SetPrecondition
     !! part of the dropped entries to add to the diagonal, default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: ierr
     !! 0 on success, see the table above
+    REAL(DFP), OPTIONAL, INTENT(IN) :: omega
+    !! relaxation factor of SSOR, more than 0 and less than 2, default 1
   END SUBROUTINE obj_SetPrecondition
 END INTERFACE SetPrecondition
 
