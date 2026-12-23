@@ -39,6 +39,7 @@ IMPLICIT NONE
 PRIVATE
 
 PUBLIC :: CG
+PUBLIC :: PCG
 PUBLIC :: CGNR
 PUBLIC :: BiCG
 PUBLIC :: BiCGStab
@@ -68,10 +69,10 @@ PRIVATE :: DotProduct
 ! date: 1993
 ! summary: State of one solve with a reverse-communication solver
 !
-! The solvers are [[CG]], [[CGNR]], [[BiCG]], [[BiCGStab]], [[TFQMR]],
-! [[FOM]], [[GMRES]], [[FGMRES]], [[DQGMRES]] and [[BiCGPivot]]. They do not
-! know the matrix. A solver returns to the caller when it needs a product. The
-! caller computes the product and calls the solver again.
+! The solvers are [[CG]], [[PCG]], [[CGNR]], [[BiCG]], [[BiCGStab]],
+! [[TFQMR]], [[FOM]], [[GMRES]], [[FGMRES]], [[DQGMRES]] and [[BiCGPivot]].
+! They do not know the matrix. A solver returns to the caller when it needs a
+! product. The caller computes the product and calls the solver again.
 !
 ! Pass a variable of this type as the last argument of the solver. Use the
 ! same variable for all calls of one solve, and another one for each solve at
@@ -194,7 +195,8 @@ END TYPE SolverState_
 !
 ! This is not the usual preconditioned CG method. The routine applies CG to
 ! the preconditioned matrix `Ml^{-1} A Mr^{-1}`. This matrix must also be
-! symmetric positive definite.
+! symmetric positive definite. In general, that is not true with a
+! preconditioner on one side only. Use [[PCG]] in that case.
 !
 ! The routine uses reverse communication. [[SolverState_]] describes the
 ! protocol, and the meaning of `ipar` and `fpar`.
@@ -213,7 +215,7 @@ END TYPE SolverState_
 !
 ! - [test 1](|base|Sparsekit/examples/CG_test_1.F90)
 !
-! See also: [[CGNR]], [[BiCG]], [[GMRES]]
+! See also: [[PCG]], [[CGNR]], [[BiCG]], [[GMRES]]
 
 INTERFACE
   MODULE SUBROUTINE CG(n, rhs, sol, ipar, fpar, w, state)
@@ -235,6 +237,62 @@ INTERFACE
     !! state of this solve.
     !! If it is absent, the solver uses one shared state.
   END SUBROUTINE CG
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                  PCG@IterativeSolverMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Solve a system with the preconditioned conjugate gradient method
+!
+! Solves a linear system with a symmetric positive definite matrix `A`. The
+! method is the usual preconditioned conjugate gradient (PCG) method. The
+! preconditioner `M` must also be symmetric positive definite.
+!
+! Use this routine instead of [[CG]] if the caller applies `M^{-1}`. [[CG]]
+! needs the two halves of `M`, one on each side.
+!
+! The routine uses reverse communication. [[SolverState_]] describes the
+! protocol, and the meaning of `ipar` and `fpar`. These points are different.
+!
+! 1. If `ipar(2)` is 0, there is no preconditioner. For all other values, the
+!    routine asks for `v = M^{-1} u` with `ipar(1) = 3`. It never asks for the
+!    tasks 4, 5 and 6.
+! 2. The norms belong to the original system, also with a preconditioner.
+! 3. `ipar(1)` is -3 if `M` is not positive definite.
+!
+! The routine needs `5*n` elements in `w`.
+!
+! Formula:
+!   $$ M^{-1} A x = M^{-1} b $$
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/PCG_test_1.F90)
+!
+! See also: [[CG]], [[GMRES]], [[ILU0]], [[LUSolve]]
+
+INTERFACE
+  MODULE SUBROUTINE PCG(n, rhs, sol, ipar, fpar, w, state)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! number of unknowns
+    REAL(DFP), INTENT(IN) :: rhs(n)
+    !! right-hand side
+    REAL(DFP), INTENT(INOUT) :: sol(n)
+    !! On entry, it is the initial guess.
+    !! At the end, it is the approximate solution.
+    INTEGER(I4B), INTENT(INOUT) :: ipar(16)
+    !! integer parameters and status, see [[SolverState_]]
+    REAL(DFP), INTENT(INOUT) :: fpar(16)
+    !! real parameters, see [[SolverState_]]
+    REAL(DFP), INTENT(INOUT) :: w(:)
+    !! work array with `ipar(4)` elements, at least `5*n`
+    TYPE(SolverState_), INTENT(INOUT), OPTIONAL :: state
+    !! state of this solve.
+    !! If it is absent, the solver uses one shared state.
+  END SUBROUTINE PCG
 END INTERFACE
 
 !----------------------------------------------------------------------------
