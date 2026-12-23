@@ -22,11 +22,13 @@ USE JacobiPolynomialUtility, ONLY: JacobiGaussQuadrature
 USE JacobiPolynomialUtility, ONLY: JacobiGradientEvalAll_
 USE LegendrePolynomialUtility, ONLY: LegendreEvalAll_
 USE LegendrePolynomialUtility, ONLY: LegendreGradientEvalAll_
+USE LineInterpolationUtility, ONLY: InterpolationPoint_Line_
 USE LineInterpolationUtility, ONLY: QuadratureNumber_Line
 USE LineInterpolationUtility, ONLY: QuadraturePoint_Line_
 USE QuadrangleInterpolationUtility, ONLY: IJ2VEFC_Quadrangle_AntiClockwise
 USE ReferencePyramid_Method, ONLY: RefCoord_Pyramid
 USE TriangleInterpolationUtility, ONLY: EquidistancePoint_Triangle_
+USE TriangleInterpolationUtility, ONLY: InterpolationPoint_Triangle_
 IMPLICIT NONE
 CONTAINS
 
@@ -185,16 +187,60 @@ END PROCEDURE InterpolationPoint_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE InterpolationPoint_Pyramid_
+INTEGER(I4B) :: lineType
+LOGICAL(LGT) :: isok
+
+! Order 0 has one point, the centroid, for each type
+IF (order .EQ. 0) THEN
+  CALL EquidistancePoint_Pyramid_(order=order, ans=ans, nrow=nrow, &
+                                  ncol=ncol, xij=xij)
+  RETURN
+END IF
+
+! The faces share edges and vertices. This works only if the points of a line
+! have both end points and are symmetric.
+isok = .TRUE.
+
 SELECT CASE (ipType)
 CASE (Equidistance)
   CALL EquidistancePoint_Pyramid_(order=order, ans=ans, nrow=nrow, &
                                   ncol=ncol, xij=xij)
+  RETURN
+
+CASE (GaussLegendreLobatto, IsaacLegendre, BlythPozLegendre)
+  lineType = GaussLegendreLobatto
+
+CASE (GaussChebyshevLobatto, IsaacChebyshev, BlythPozChebyshev)
+  lineType = GaussChebyshevLobatto
+
+CASE (GaussUltrasphericalLobatto)
+  lineType = ipType
+  isok = PRESENT(lambda)
+
+CASE (GaussJacobiLobatto)
+  lineType = ipType
+  isok = PRESENT(alpha) .AND. PRESENT(beta)
+  IF (isok) isok = ABS(alpha - beta) .LE. EPSILON(1.0_DFP)
+
 CASE DEFAULT
-  ! FIX: only equidistant points are implemented
-  CALL NotImplementedMsg(routine="InterpolationPoint_Pyramid_()")
+  lineType = ipType
+  isok = .FALSE.
+END SELECT
+
+IF (.NOT. isok) THEN
+  CALL ErrorMsg(msg="ipType has no pyramid points. It must be "// &
+                "Equidistance, or a symmetric type with end points, such "// &
+                "as GaussLegendreLobatto. ipType="//ToString(ipType), &
+                routine="InterpolationPoint_Pyramid_()", unitno=stderr, &
+                line=__LINE__, file=__FILE__)
   nrow = 0
   ncol = 0
-END SELECT
+  RETURN
+END IF
+
+CALL FaceBasedPoints(order=order, ipType=ipType, lineType=lineType, &
+                     ans=ans, nrow=nrow, ncol=ncol, xij=xij, alpha=alpha, &
+                     beta=beta, lambda=lambda)
 END PROCEDURE InterpolationPoint_Pyramid_
 
 !----------------------------------------------------------------------------
@@ -868,6 +914,149 @@ PURE SUBROUTINE SquareNodes(n, ans)
 END SUBROUTINE SquareNodes
 
 !----------------------------------------------------------------------------
+!                                                             FaceBasedPoints
+!----------------------------------------------------------------------------
+
+!> Interpolation points of a pyramid from the points of its faces.
+!
+! 1. The base gets the tensor product of the line points.
+! 2. The triangles get the points of [[InterpolationPoint_Triangle_]].
+! 3. Layer `k` of [[PyramidGrid]] now has a ring of known points. The points
+!    inside the ring come from transfinite interpolation of the ring.
+!
+! So the points on the faces fit to the neighbouring elements.
+
+SUBROUTINE FaceBasedPoints(order, ipType, lineType, ans, nrow, ncol, xij, &
+                           alpha, beta, lambda)
+  INTEGER(I4B), INTENT(IN) :: order
+  !! order of the interpolation, at least 1
+  INTEGER(I4B), INTENT(IN) :: ipType
+  !! point type of the triangles
+  INTEGER(I4B), INTENT(IN) :: lineType
+  !! point type of the lines, with the same points on the edges
+  REAL(DFP), INTENT(INOUT) :: ans(:, :)
+  !! points, one per column
+  INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+  !! number of rows and columns written in `ans`
+  REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
+  !! vertices of the pyramid; default is the biunit pyramid
+  REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
+  !! Jacobi and ultraspherical parameters
+
+  REAL(DFP), PARAMETER :: biunit(2) = [-1.0_DFP, 1.0_DFP]
+  REAL(DFP), PARAMETER :: unit(2) = [0.0_DFP, 1.0_DFP]
+
+  REAL(DFP) :: pt(3, 0:order, 0:order, 0:order), line(0:order), &
+               tri(2, (order + 1) * (order + 2) / 2), &
+               equi(2, (order + 1) * (order + 2) / 2), &
+               vert(3, 5), shapeVal(5), s, t
+  INTEGER(I4B) :: grid(3, (order + 1) * (order + 2) * (2 * order + 3) / 6), &
+                  faceCon(2 + CONST_MAX_NODES_FACE, CONST_tFACES), &
+                  corner(3, 5), node(3), con(3), ii, jj, kk, m, iface, n1, n2
+
+  vert = RefCoord_Pyramid("BIUNIT")
+  corner = 0
+  corner(1, 2:3) = order
+  corner(2, 3:4) = order
+  corner(3, 5) = order
+
+  ! base
+  CALL InterpolationPoint_Line_(order=order, ipType=lineType, ans=line, &
+                                tsize=n1, xij=biunit, layout="INCREASING", &
+                                alpha=alpha, beta=beta, lambda=lambda)
+  DO jj = 0, order
+    DO ii = 0, order
+      pt(:, ii, jj, 0) = [line(ii), line(jj), 0.0_DFP]
+    END DO
+  END DO
+
+  ! triangles; `equi` gives the position of each point in the grid
+  CALL InterpolationPoint_Triangle_(order=order, ipType=ipType, ans=tri, &
+                                    nrow=n1, ncol=n2, layout="VEFC", &
+                                    alpha=alpha, beta=beta, lambda=lambda)
+  CALL EquidistancePoint_Triangle_(order=order, ans=equi, nrow=n1, ncol=n2)
+  faceCon = FacetConnectivity_Pyramid(baseInterpol="LAGRANGE", &
+                                      baseContinuity="H1")
+  DO iface = 2, CONST_tFACES
+    con = faceCon(3:5, iface)
+    DO ii = 1, n2
+      node = corner(:, con(1)) &
+             + NINT(equi(1, ii) * order) &
+             * ((corner(:, con(2)) - corner(:, con(1))) / order) &
+             + NINT(equi(2, ii) * order) &
+             * ((corner(:, con(3)) - corner(:, con(1))) / order)
+      pt(:, node(1), node(2), node(3)) = &
+        vert(:, con(1)) + tri(1, ii) * (vert(:, con(2)) - vert(:, con(1))) &
+        + tri(2, ii) * (vert(:, con(3)) - vert(:, con(1)))
+    END DO
+  END DO
+
+  ! layers
+  DO kk = 1, order - 2
+    m = order - kk
+    CALL InterpolationPoint_Line_(order=m, ipType=lineType, ans=line(0:m), &
+                                  tsize=n1, xij=unit, layout="INCREASING", &
+                                  alpha=alpha, beta=beta, lambda=lambda)
+    DO jj = 1, m - 1
+      t = line(jj)
+      DO ii = 1, m - 1
+        s = line(ii)
+        pt(:, ii, jj, kk) = (1.0_DFP - t) * pt(:, ii, 0, kk) &
+                            + t * pt(:, ii, m, kk) &
+                            + (1.0_DFP - s) * pt(:, 0, jj, kk) &
+                            + s * pt(:, m, jj, kk) &
+                            - (1.0_DFP - t) * ((1.0_DFP - s) &
+                                               * pt(:, 0, 0, kk) &
+                                               + s * pt(:, m, 0, kk)) &
+                            - t * ((1.0_DFP - s) * pt(:, 0, m, kk) &
+                                   + s * pt(:, m, m, kk))
+      END DO
+    END DO
+  END DO
+
+  CALL PyramidGrid(order=order, grid=grid)
+  nrow = 3
+  IF (PRESENT(xij)) nrow = SIZE(xij, 1)
+  ncol = SIZE(grid, 2)
+
+  DO ii = 1, ncol
+    node = grid(:, ii)
+    IF (PRESENT(xij)) THEN
+      shapeVal = PyramidShape(pt(:, node(1), node(2), node(3)))
+      ans(1:nrow, ii) = MATMUL(xij(1:nrow, 1:5), shapeVal)
+    ELSE
+      ans(1:3, ii) = pt(:, node(1), node(2), node(3))
+    END IF
+  END DO
+END SUBROUTINE FaceBasedPoints
+
+!----------------------------------------------------------------------------
+!                                                                PyramidShape
+!----------------------------------------------------------------------------
+
+!> Linear shape functions of the biunit pyramid at the point `x`.
+
+PURE FUNCTION PyramidShape(x) RESULT(ans)
+  REAL(DFP), INTENT(IN) :: x(3)
+  !! point in the biunit pyramid
+  REAL(DFP) :: ans(5)
+  !! values of the 5 shape functions
+
+  REAL(DFP) :: h, scale
+
+  h = 1.0_DFP - x(3)
+  ans = 0.0_DFP
+  ans(5) = x(3)
+  IF (h .LE. EPSILON(1.0_DFP)) RETURN
+
+  scale = 0.25_DFP / h
+  ans(1) = (h - x(1)) * (h - x(2)) * scale
+  ans(2) = (h + x(1)) * (h - x(2)) * scale
+  ans(3) = (h + x(1)) * (h + x(2)) * scale
+  ans(4) = (h - x(1)) * (h + x(2)) * scale
+END FUNCTION PyramidShape
+
+!----------------------------------------------------------------------------
 !                                                          PyramidGridShape
 !----------------------------------------------------------------------------
 
@@ -981,19 +1170,5 @@ PURE FUNCTION Det3(a) RESULT(ans)
         - a(1, 2) * (a(2, 1) * a(3, 3) - a(2, 3) * a(3, 1)) &
         + a(1, 3) * (a(2, 1) * a(3, 2) - a(2, 2) * a(3, 1))
 END FUNCTION Det3
-
-!----------------------------------------------------------------------------
-!                                                          NotImplementedMsg
-!----------------------------------------------------------------------------
-
-!> Prints an error to `stderr`: the routine is not implemented yet.
-
-SUBROUTINE NotImplementedMsg(routine)
-  CHARACTER(*), INTENT(IN) :: routine
-  !! name of the calling routine
-  CALL ErrorMsg(msg="This routine is not implemented for pyramid elements", &
-                routine=routine, unitno=stderr, line=__LINE__, &
-                file=__FILE__)
-END SUBROUTINE NotImplementedMsg
 
 END SUBMODULE Methods

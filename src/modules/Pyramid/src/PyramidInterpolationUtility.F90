@@ -491,25 +491,46 @@ END INTERFACE
 ! for the given `order` and point type `ipType`.
 ! The coordinates are in $x_{iJ}$ format, one column per point.
 !
-! The function handles only `ipType = Equidistance`. The points and their
-! order are those of [[EquidistancePoint_Pyramid]].
+! The order of the points is that of [[EquidistancePoint_Pyramid]].
+!
+! The points on a face are those of the triangle or the quadrangle with the
+! same vertices and the same `ipType`. So a Pyramid fits to a tetrahedron, a
+! prism or a hexahedron. The points inside come from the points on the faces,
+! layer by layer.
+!
+! The point types are
+!
+! 1. `Equidistance`;
+! 2. `GaussLegendreLobatto` and `GaussChebyshevLobatto`;
+! 3. `IsaacLegendre` and `IsaacChebyshev`, the same as the types in 2;
+! 4. `BlythPozLegendre` and `BlythPozChebyshev`;
+! 5. `GaussUltrasphericalLobatto`, which needs `lambda`;
+! 6. `GaussJacobiLobatto`, which needs `alpha` and `beta`, both equal.
+!
+! For order 0 the only point is the centroid, for each `ipType`.
+! Up to order 2 all types give the equidistant points.
+! From about order 5, use a Lobatto type. The Lagrange functions of the
+! equidistant points become large there.
 !
 ! @note
-! `alpha`, `beta` and `lambda` are not used yet. `layout` is not used; the
-! layout is always VEFC.
+! `layout` is not used; the layout is always VEFC.
 ! @endnote
 !
 ! @warning
-! Any other `ipType` prints an error to `stderr` and gives a 0 by 0 array.
+! Any other `ipType`, such as `GaussLegendre`, prints an error to `stderr`
+! and gives a 0 by 0 array. Its points do not include the vertices.
 ! @endwarning
 !
 ! Changes:
+!   - 2026-12-23: Supports the Lobatto, Isaac and BlythPoz types.
 !   - 2026-12-22: Another `ipType` gives an empty array instead of an
 !     unallocated one, and prints an error.
 !
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/InterpolationPoint_Pyramid_test_1.F90)
+! - [test 2](|base|Pyramid/examples/InterpolationPoint_Pyramid_test_2.F90)
+!   Lobatto, Isaac and BlythPoz types
 !
 ! See also: [[InterpolationPoint_Pyramid_]], [[EquidistancePoint_Pyramid]]
 
@@ -521,14 +542,13 @@ INTERFACE
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of interpolation points, such as `Equidistance`
     CHARACTER(*), INTENT(IN) :: layout
-    !! layout of the points, not used yet
+    !! layout of the points, not used
     REAL(DFP), OPTIONAL, INTENT(IN) :: xij(:, :)
     !! vertex coordinates in $x_{iJ}$ format
     !! number of rows = nsd
     !! number of cols = 5
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
-    !! parameters of the Jacobi and ultraspherical polynomials,
-    !! not used yet
+    !! parameters of the Jacobi and ultraspherical polynomials
     REAL(DFP), ALLOCATABLE :: nodecoord(:, :)
     !! interpolation points in $x_{iJ}$ format
   END FUNCTION InterpolationPoint_Pyramid
@@ -546,18 +566,20 @@ END INTERFACE
 ! not allocate memory. You must pass a preallocated `ans`.
 !
 ! @warning
-! Only `ipType = Equidistance` is implemented.
-! Any other `ipType` prints an error message to `stderr`.
+! An `ipType` without Pyramid points prints an error message to `stderr`.
 ! It sets `nrow` and `ncol` to 0 and does not change `ans`.
 ! @endwarning
 !
 ! Changes:
 !   - 2026-12-10: Sets `nrow` and `ncol` to 0
 !   - 2026-12-22: Implemented for `Equidistance`.
+!   - 2026-12-23: Supports the Lobatto, Isaac and BlythPoz types.
 !
 ! Examples
 !
 ! - [test 1](|base|Pyramid/examples/InterpolationPoint_Pyramid_test_1.F90)
+! - [test 2](|base|Pyramid/examples/InterpolationPoint_Pyramid_test_2.F90)
+!   Lobatto, Isaac and BlythPoz types
 !
 ! See also: [[InterpolationPoint_Pyramid]]
 
