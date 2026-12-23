@@ -17,6 +17,7 @@ src_dir: src/modules/Utility/src/
          src/modules/DiagUtility/src/
          src/modules/EigenUtility/src/
          src/modules/EyeUtility/src/
+         src/modules/FFT/src/
          src/modules/GridPointUtility/src/
          src/modules/HashingUtility/src/
          src/modules/HeadUtility/src/
