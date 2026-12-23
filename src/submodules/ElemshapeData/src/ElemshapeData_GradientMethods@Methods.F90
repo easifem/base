@@ -27,6 +27,7 @@ USE ContractionUtility, ONLY: Contraction
 USE FEVariable_Method, ONLY: FEVariableGet => Get
 USE FEVariable_Method, ONLY: FEVariableGet_ => Get_
 USE FEVariable_Method, ONLY: FEVariableShape => Shape
+USE FEVariable_Method, ONLY: QuadratureVariable
 USE MatmulUtility, ONLY: MyMatmul => MATMUL
 USE ReallocateUtility, ONLY: Reallocate
 
@@ -641,6 +642,116 @@ CALL GetSpatialGradient_(obj=obj, val=val, valRank=valRank, ans=ans, &
 
 DEALLOCATE (tempMat3)
 END PROCEDURE obj_GetSpatialGradient13
+
+!----------------------------------------------------------------------------
+!                                                         GetSpatialGradient
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_GetSpatialGradient14
+REAL(DFP), ALLOCATABLE :: r2(:, :), r3(:, :, :)
+
+SELECT CASE (val%RANK)
+CASE (fevaropt%scalar)
+  SELECT TYPE (obj)
+  CLASS IS (STElemShapeData_)
+    CALL GetSpatialGradient(obj=obj, ans=r2, val=val, &
+                            valRank=TypeFEVariableScalar)
+  CLASS DEFAULT
+    CALL GetSpatialGradient(obj=obj, ans=r2, val=val, &
+                            valRank=TypeFEVariableScalar)
+  END SELECT
+
+  ans = QuadratureVariable(r2, TypeFEVariableVector, TypeFEVariableSpace)
+  DEALLOCATE (r2)
+
+CASE (fevaropt%vector)
+  SELECT TYPE (obj)
+  CLASS IS (STElemShapeData_)
+    CALL GetSpatialGradient(obj=obj, ans=r3, val=val, &
+                            valRank=TypeFEVariableVector)
+  CLASS DEFAULT
+    CALL GetSpatialGradient(obj=obj, ans=r3, val=val, &
+                            valRank=TypeFEVariableVector)
+  END SELECT
+
+  ans = QuadratureVariable(r3, TypeFEVariableMatrix, TypeFEVariableSpace)
+  DEALLOCATE (r3)
+
+CASE DEFAULT
+#ifdef DEBUG_VER
+  ERROR STOP 'GetSpatialGradient: val should be a scalar or a vector'
+#endif
+
+END SELECT
+END PROCEDURE obj_GetSpatialGradient14
+
+!----------------------------------------------------------------------------
+!                                                         GetSpatialGradient
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_GetSpatialGradient15
+REAL(DFP), ALLOCATABLE :: r2(:, :), r3(:, :, :), r4(:, :, :, :)
+INTEGER(I4B) :: ipt, nipt, nips, nsd, maxnips, s(1)
+
+nipt = SIZE(obj)
+nsd = 0
+maxnips = 0
+DO ipt = 1, nipt
+  nsd = MAX(nsd, obj(ipt)%nsd)
+  maxnips = MAX(maxnips, obj(ipt)%nips)
+END DO
+
+! Reallocate gives zeros, so a time point with fewer quadrature points
+! leaves zeros
+SELECT CASE (val%RANK)
+CASE (fevaropt%scalar)
+  CALL Reallocate(r3, nsd, maxnips, nipt)
+  DO ipt = 1, nipt
+    nips = obj(ipt)%nips
+    CALL GetSpatialGradient(obj=obj(ipt), ans=r2, val=val, &
+                            valRank=TypeFEVariableScalar)
+    r3(1:nsd, 1:nips, ipt) = r2(1:nsd, 1:nips)
+  END DO
+
+  ans = QuadratureVariable(r3, TypeFEVariableVector, &
+                           TypeFEVariableSpaceTime)
+
+CASE (fevaropt%vector)
+  s = FEVariableShape(val)
+  CALL Reallocate(r4, s(1), nsd, maxnips, nipt)
+  DO ipt = 1, nipt
+    nips = obj(ipt)%nips
+    CALL GetSpatialGradient(obj=obj(ipt), ans=r3, val=val, &
+                            valRank=TypeFEVariableVector)
+    r4(1:s(1), 1:nsd, 1:nips, ipt) = r3(1:s(1), 1:nsd, 1:nips)
+  END DO
+
+  ans = QuadratureVariable(r4, TypeFEVariableMatrix, &
+                           TypeFEVariableSpaceTime)
+
+CASE DEFAULT
+#ifdef DEBUG_VER
+  ERROR STOP 'GetSpatialGradient: val should be a scalar or a vector'
+#endif
+
+END SELECT
+END PROCEDURE obj_GetSpatialGradient15
+
+!----------------------------------------------------------------------------
+!                                                            SpatialGradient
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_SpatialGradient1
+CALL GetSpatialGradient(obj=obj, ans=ans, val=val)
+END PROCEDURE obj_SpatialGradient1
+
+!----------------------------------------------------------------------------
+!                                                            SpatialGradient
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_SpatialGradient2
+CALL GetSpatialGradient(obj=obj, ans=ans, val=val)
+END PROCEDURE obj_SpatialGradient2
 
 !----------------------------------------------------------------------------
 !                                             obj_CheckSpatialGradientInput

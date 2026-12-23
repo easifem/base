@@ -335,4 +335,38 @@ INTERFACE Interpolation
   END FUNCTION Interpolation1
 END INTERFACE Interpolation
 
+!----------------------------------------------------------------------------
+!                                                      Interpolation@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Interpolation of FEVariable at all time points, function form
+!
+! Returns the interpolation of `val` at all space and time quadrature
+! points. `obj(ipt)` is the shape data at time quadrature point `ipt`.
+! It gives the same result as [[GetInterpolation2]] with a new `ans`.
+! All entries of `obj` must have the same number of quadrature points.
+!
+! Examples
+!
+! - [test 1](|base|ElemshapeData/examples/Interpolation_test_1.F90)
+!
+! See also: [[GetInterpolation2]], [[Interpolation1]]
+
+INTERFACE Interpolation
+  MODULE PURE FUNCTION Interpolation2(obj, val) RESULT(ans)
+    CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
+    !! space-time shape data at each time point
+    TYPE(FEVariable_), INTENT(IN) :: val
+    !! variable to interpolate
+    TYPE(FEVariable_) :: ans
+    !! quadrature space-time variable
+  END FUNCTION Interpolation2
+END INTERFACE Interpolation
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
+
 END MODULE ElemshapeData_InterpolMethods

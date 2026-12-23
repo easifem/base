@@ -16,6 +16,7 @@
 
 MODULE ElemshapeData_Method
 USE ElemshapeData_ConstructorMethods
+USE ElemshapeData_CurlMethods
 USE ElemshapeData_DivergenceMethods
 USE ElemshapeData_GetMethods
 USE ElemshapeData_GradientMethods
