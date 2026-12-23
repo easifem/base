@@ -97,7 +97,9 @@ Each `src/modules/<Dir>/` has `CMakeLists.txt` and `src/`. Some also have
   umbrella.
 - `DOF`, `CSRSparsity`, `CSRMatrix`: degree-of-freedom maps and sparse
   storage.
-- `Lapack`, `BLAS95`, `FFTW`: dense linear algebra, eigensolvers and FFT.
+- `Lapack`, `BLAS95`: dense linear algebra and eigensolvers.
+- `FFT`: fast Fourier, cosine and sine transforms of arrays, computed by
+  FFTW. `FFTW` holds the raw C bindings. See `src/modules/FFT/README.md`.
 - `Arnoldi`: sparse eigensolvers, a port of ARPACK. They need no external
   library. See `src/modules/Arnoldi/README.md`.
 - `SuperLUInterface`, `MetisInterface`, `LuaInterface`, `RaylibInterface`,
