@@ -56,6 +56,7 @@ PUBLIC :: PartitionByDissection
 PUBLIC :: PartitionByCentersTwoWay
 PUBLIC :: PartitionByCenters
 PUBLIC :: GetLevelSets
+PUBLIC :: GetCuthillMcKeeOrdering
 PUBLIC :: CutLevelSets
 PUBLIC :: GetPeripheralNode
 PUBLIC :: ReversePermutation
@@ -844,6 +845,56 @@ INTERFACE
     INTEGER(I4B), INTENT(OUT) :: nlev
     !! number of levels
   END SUBROUTINE GetLevelSets
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                       GetCuthillMcKeeOrdering@GraphMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Find the Cuthill-McKee ordering of a graph
+!
+! Orders the nodes so that neighbours have close numbers. The permuted matrix
+! then has a small bandwidth. Call [[ReversePermutation]] on `riord` to get
+! the reverse Cuthill-McKee (RCM) ordering. It has the same bandwidth, and
+! often less fill-in in a factorization.
+!
+! 1. Find a pseudo-peripheral node, as [[GetPeripheralNode]] does. It is the
+!    first node.
+! 2. Visit the nodes in their new order. Add the new neighbours of each node,
+!    by increasing degree. For equal degrees, the smaller node is first.
+! 3. If the graph has more connected components, do the same for each one.
+!
+! [[GetLevelSets]] gives a similar order, but it does not sort by degree.
+!
+! The pattern of the matrix should be symmetric. Otherwise, `riord` is still a
+! permutation, but the bandwidth can be large. The diagonal has no effect.
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/GetCuthillMcKeeOrdering_test_1.F90)
+!
+! See also: [[GetLevelSets]], [[GetPeripheralNode]], [[ReversePermutation]],
+! [[CSRPermute]]
+
+INTERFACE
+  MODULE SUBROUTINE GetCuthillMcKeeOrdering(n, ja, ia, riord, mask, degree)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! number of nodes in the graph. It is the number of rows of the matrix.
+    INTEGER(I4B), INTENT(IN) :: ja(:)
+    !! column indices of the elements
+    INTEGER(I4B), INTENT(IN) :: ia(:)
+    !! pointers to the first element of each row
+    INTEGER(I4B), INTENT(INOUT) :: riord(:)
+    !! nodes in the new order. Row `i` of the permuted matrix is row
+    !! `riord(i)` of the matrix. It has at least `n` elements.
+    INTEGER(I4B), INTENT(INOUT) :: mask(:)
+    !! integer work array with `n` elements
+    INTEGER(I4B), INTENT(INOUT) :: degree(:)
+    !! On return, it is the number of neighbours of each node.
+    !! It has at least `n` elements.
+  END SUBROUTINE GetCuthillMcKeeOrdering
 END INTERFACE
 
 !----------------------------------------------------------------------------

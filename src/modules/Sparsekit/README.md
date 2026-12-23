@@ -3,7 +3,7 @@
 This is the modern Fortran version of
 [SPARSKIT 2](https://www-users.cse.umn.edu/~saad/software/SPARSKIT/), the
 Fortran 77 library for sparse matrices by Yousef Saad and others. It has the 204
-procedures of SPARSKIT and two new procedures. Of these 206 procedures, 168 are
+procedures of SPARSKIT and three new procedures. Of these 207 procedures, 169 are
 public and 38 are private helpers.
 
 The procedures are divided into nine modules, one for each category. The
@@ -378,6 +378,7 @@ These are available with `USE Sparsekit`. The module also exports the type
 | `PartitionByCentersTwoWay` | Partitions by expanding from the centers of `PartitionByLevelSets` domains |
 | `PartitionByCenters` | Partitions by expanding from the centers of `PartitionByDissection` domains |
 | `GetLevelSets` | Breadth-first search; returns the level sets |
+| `GetCuthillMcKeeOrdering` | Cuthill-McKee ordering, sorted by degree |
 | `CutLevelSets` | Partitions a graph into stripes of consecutive level sets |
 | `GetPeripheralNode` | Finds a pseudo-peripheral node and its level sets |
 | `ReversePermutation` | Reverses a permutation in place |

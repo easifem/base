@@ -355,6 +355,123 @@ RETURN
 END PROCEDURE AddLevelSet
 
 !----------------------------------------------------------------------------
+!                                                    GetCuthillMcKeeOrdering
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE GetCuthillMcKeeOrdering
+INTEGER(I4B) :: ii, jj, k, node, first, ir, istart, iend
+
+DO ii = 1, n
+  mask(ii) = 1
+  degree(ii) = COUNT(ja(ia(ii):ia(ii + 1) - 1) .NE. ii)
+END DO
+
+! riord(1:first) is complete
+first = 0
+nodeLoop: DO ii = 1, n
+  ! one pass is enough for a symmetric pattern
+  componentLoop: DO WHILE (mask(ii) .EQ. 1)
+    node = GetFirstNode(ii)
+    riord(first + 1) = node
+    mask(node) = 0
+    ir = first
+    iend = first + 1
+
+    queueLoop: DO WHILE (ir .LT. iend)
+      ir = ir + 1
+      node = riord(ir)
+      istart = iend
+      DO k = ia(node), ia(node + 1) - 1
+        jj = ja(k)
+        IF (mask(jj) .EQ. 1) THEN
+          iend = iend + 1
+          riord(iend) = jj
+          mask(jj) = 0
+        END IF
+      END DO
+      CALL SortByDegree(riord(istart + 1:iend))
+    END DO queueLoop
+
+    first = iend
+  END DO componentLoop
+END DO nodeLoop
+
+CONTAINS
+
+! Pseudo-peripheral node of the component of start. It uses the free part of
+! riord, and it only visits the nodes of this component.
+FUNCTION GetFirstNode(start) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: start
+  INTEGER(I4B) :: ans
+
+  INTEGER(I4B) :: nlev, nlev0, i1, i2, ilast, j
+
+  ans = start
+  nlev0 = 0
+  searchLoop: DO
+    riord(first + 1) = ans
+    mask(ans) = 0
+    i1 = first
+    i2 = first + 1
+    nlev = 0
+    levelLoop: DO WHILE (i1 .LT. i2)
+      nlev = nlev + 1
+      ! the last level is riord(ilast + 1:i2)
+      ilast = i1
+      CALL AddLevelSet(i1, i2, riord, ja, ia, mask, 1_I4B)
+    END DO levelLoop
+
+    DO j = first + 1, i2
+      mask(riord(j)) = 1
+    END DO
+
+    IF (nlev .LE. nlev0) EXIT searchLoop
+    nlev0 = nlev
+
+    ans = riord(ilast + 1)
+    DO j = ilast + 2, i2
+      IF (degree(riord(j)) .LT. degree(ans)) ans = riord(j)
+    END DO
+  END DO searchLoop
+END FUNCTION GetFirstNode
+
+! Shell sort by degree, and by node number for equal degrees
+SUBROUTINE SortByDegree(nodes)
+  INTEGER(I4B), INTENT(INOUT) :: nodes(:)
+
+  INTEGER(I4B) :: gap, i, j, key, m
+
+  m = SIZE(nodes)
+  gap = 1
+  DO WHILE (gap .LT. m / 3)
+    gap = 3 * gap + 1
+  END DO
+
+  gapLoop: DO WHILE (gap .GE. 1)
+    DO i = gap + 1, m
+      key = nodes(i)
+      j = i
+      shiftLoop: DO WHILE (j .GT. gap)
+        IF (.NOT. IsBefore(key, nodes(j - gap))) EXIT shiftLoop
+        nodes(j) = nodes(j - gap)
+        j = j - gap
+      END DO shiftLoop
+      nodes(j) = key
+    END DO
+    gap = gap / 3
+  END DO gapLoop
+END SUBROUTINE SortByDegree
+
+PURE FUNCTION IsBefore(node1, node2) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: node1, node2
+  LOGICAL(LGT) :: ans
+
+  ans = degree(node1) .LT. degree(node2) .OR. &
+        (degree(node1) .EQ. degree(node2) .AND. node1 .LT. node2)
+END FUNCTION IsBefore
+END PROCEDURE GetCuthillMcKeeOrdering
+
+!----------------------------------------------------------------------------
 !                                                                CutLevelSets
 !----------------------------------------------------------------------------
 
