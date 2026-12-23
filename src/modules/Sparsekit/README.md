@@ -3,7 +3,7 @@
 This is the modern Fortran version of
 [SPARSKIT 2](https://www-users.cse.umn.edu/~saad/software/SPARSKIT/), the
 Fortran 77 library for sparse matrices by Yousef Saad and others. It has the 204
-procedures of SPARSKIT and four new procedures. Of these 208 procedures, 170 are
+procedures of SPARSKIT and five new procedures. Of these 209 procedures, 171 are
 public and 38 are private helpers.
 
 The procedures are divided into nine modules, one for each category. The
@@ -122,9 +122,10 @@ documentation of these routines has a note. Pass separate arrays to be safe.
 
 ### Reentrant iterative solvers
 
-`CG`, `PCG`, `MINRES`, `CGNR`, `BiCG`, `BiCGStab`, `TFQMR`, `FOM`, `GMRES`,
-`DQGMRES`, `FGMRES` and `BiCGPivot` use reverse communication, so their local state must survive
-between calls. Each solver accepts an optional last argument for it:
+`CG`, `PCG`, `MINRES`, `CGNR`, `BiCG`, `BiCGStab`, `IDRS`, `TFQMR`, `FOM`,
+`GMRES`, `DQGMRES`, `FGMRES` and `BiCGPivot` use reverse communication, so their
+local state must survive between calls. Each solver accepts an optional last
+argument for it:
 
 ```fortran
 TYPE(SolverState_) :: state
@@ -149,7 +150,7 @@ compressed sparse column and MSR modified sparse row. All public procedures have
 FORD docblocks on their interfaces in the module files.
 Procedures are subroutines unless marked as functions.
 
-### Public procedures (167)
+### Public procedures (171)
 
 These are available with `USE Sparsekit`. The module also exports the type
 `SolverState_`.
@@ -305,6 +306,7 @@ These are available with `USE Sparsekit`. The module also exports the type
 | `BiCG` | Bi-conjugate gradient |
 | `BiCGPivot` | Bi-conjugate gradient with partial pivoting |
 | `BiCGStab` | Stabilized bi-conjugate gradient |
+| `IDRS` | Induced dimension reduction method IDR(s) |
 | `TFQMR` | Transpose-free quasi-minimum residual |
 | `FOM` | Full orthogonalization method |
 | `GMRES` | Generalized minimum residual |

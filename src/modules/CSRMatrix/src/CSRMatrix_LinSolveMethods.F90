@@ -34,6 +34,7 @@ PUBLIC :: CSRMatrix_FOM
 PUBLIC :: CSRMatrix_FGMRES
 PUBLIC :: CSRMatrix_DQGMRES
 PUBLIC :: CSRMatrix_MINRES
+PUBLIC :: CSRMatrix_IDRS
 
 ! SPARSKIT ITSOL declares ipar(16) and fpar(16)
 INTEGER(I4B), PARAMETER :: IPAR_LENGTH = 16
@@ -127,8 +128,8 @@ END INTERFACE
 ! @warning
 ! The routine knows the workspace size of these solvers only: `cg`,
 ! `cgnr`, `bicg`, `dbicg`, `bicgstab`, `tfqmr`, `orthomin`, `gmres`,
-! `fgmres`, `dqgmres` and `minres`. For any other `solverName` it prints an
-! error and sets `ipar(4)` to 0. A solver call then returns
+! `fgmres`, `dqgmres`, `minres` and `idrs`. For any other `solverName` it
+! prints an error and sets `ipar(4)` to 0. A solver call then returns
 ! `ipar(1) = -2`, which means too little workspace.
 ! @endwarning
 !
@@ -192,7 +193,7 @@ INTERFACE CSRMatrixLinSolveInitiate
     INTEGER(I4B), OPTIONAL, INTENT(in) :: maxIter
     !! maximum number of iterations, default -1 (no limit)
     INTEGER(I4B), OPTIONAL, INTENT(in) :: KrylovSubspaceSize
-    !! size of the Krylov subspace, default 5
+    !! size of the Krylov subspace, or `s` for `idrs`, default 5
     REAL(DFP), OPTIONAL, INTENT(in) :: rtol
     !! relative tolerance, default `1.0D-10`
     !! ignored (set to 0) for an absolute test
@@ -815,6 +816,57 @@ END INTERFACE
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
+! date: 2026-12-24
+! summary: Solve a linear system with the induced dimension reduction method
+!
+! Solves `obj * sol = rhs` with the IDR(s) method, see [[IDRS]]. Call
+! [[CSRMatrixLinSolveInitiate]] first, with `solverName` set to
+! `TypeSolverNameOpt%idrs`.
+!
+! The matrix can be nonsymmetric. `KrylovSubspaceSize` is `s`, the size of
+! the shadow space. Good values are from 1 to 8. A larger value often needs
+! fewer products, but more memory. The method does not restart. So it is an
+! alternative to [[CSRMatrix_GMRES]] when a restart is too slow.
+!
+! The side of the preconditioner has no effect. The convergence test uses the
+! residual of the original system. The other arguments, `ipar(1)` and the
+! report work as in [[CSRMatrix_GMRES]].
+!
+! Examples
+!
+! - [test 1](|base|CSRMatrix/examples/CSRMatrix_IDRS_test_1.F90)
+!
+! See also: [[CSRMatrixLinSolve]], [[CSRMatrix_BiCGStab]],
+! [[CSRMatrix_GMRES]]
+
+INTERFACE
+  MODULE SUBROUTINE CSRMatrix_IDRS(obj, sol, rhs, ipar, fpar, W, &
+                                   precond, verbosity)
+    TYPE(CSRMatrix_), INTENT(IN) :: obj
+    !! square matrix in CSR format
+    REAL(DFP), INTENT(INOUT) :: sol(:)
+    !! initial guess on input, solution on output
+    !! size is the number of rows of `obj`
+    REAL(DFP), INTENT(IN) :: rhs(:)
+    !! right hand side, same size as `sol`
+    INTEGER(I4B), INTENT(INOUT) :: ipar(:)
+    !! integer parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: fpar(:)
+    !! real parameters made by [[CSRMatrixLinSolveInitiate]]
+    REAL(DFP), INTENT(INOUT) :: W(:)
+    !! workspace made by [[CSRMatrixLinSolveInitiate]]
+    TYPE(CSRPrecondition_), OPTIONAL, INTENT(IN) :: precond
+    !! preconditioner of `obj`, made by [[SetPrecondition]]
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: verbosity
+    !! 0 prints no report, default 1
+  END SUBROUTINE CSRMatrix_IDRS
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                                  LinSolve
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-23
 ! summary: Solve a linear system with the solver of the given code
 !
@@ -830,6 +882,7 @@ END INTERFACE
 ! | `bicg` | [[CSRMatrix_BiCG]] | general, needs products with `A^T` |
 ! | `dbicg` | [[CSRMatrix_BiCGPivot]] | general, needs products with `A^T` |
 ! | `bicgstab` | [[CSRMatrix_BiCGStab]] | general |
+! | `idrs` | [[CSRMatrix_IDRS]] | general |
 ! | `tfqmr` | [[CSRMatrix_TFQMR]] | general |
 ! | `orthomin`, `fom` | [[CSRMatrix_FOM]] | general |
 ! | `gmres` | [[CSRMatrix_GMRES]] | general |
@@ -837,8 +890,8 @@ END INTERFACE
 ! | `dqgmres` | [[CSRMatrix_DQGMRES]] | general |
 !
 ! The arguments, `ipar(1)`, the report and the preconditioner sides work as
-! in [[CSRMatrix_GMRES]]. For `cg` and `minres` with a preconditioner, see
-! [[CSRMatrix_CG]] and [[CSRMatrix_MINRES]].
+! in [[CSRMatrix_GMRES]]. For `cg`, `minres` and `idrs`, the side has no
+! effect, see [[CSRMatrix_CG]], [[CSRMatrix_MINRES]] and [[CSRMatrix_IDRS]].
 !
 ! @note
 ! For any other `solverName`, the routine prints an error. Then `ipar(1)` is

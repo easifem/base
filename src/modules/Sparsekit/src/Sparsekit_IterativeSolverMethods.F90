@@ -44,6 +44,7 @@ PUBLIC :: MINRES
 PUBLIC :: CGNR
 PUBLIC :: BiCG
 PUBLIC :: BiCGStab
+PUBLIC :: IDRS
 PUBLIC :: TFQMR
 PUBLIC :: FOM
 PUBLIC :: GMRES
@@ -71,8 +72,8 @@ PRIVATE :: DotProduct
 ! summary: State of one solve with a reverse-communication solver
 !
 ! The solvers are [[CG]], [[PCG]], [[MINRES]], [[CGNR]], [[BiCG]],
-! [[BiCGStab]], [[TFQMR]], [[FOM]], [[GMRES]], [[FGMRES]], [[DQGMRES]] and
-! [[BiCGPivot]].
+! [[BiCGStab]], [[IDRS]], [[TFQMR]], [[FOM]], [[GMRES]], [[FGMRES]],
+! [[DQGMRES]] and [[BiCGPivot]].
 ! They do not know the matrix. A solver returns to the caller when it needs a
 ! product. The caller computes the product and calls the solver again.
 !
@@ -90,7 +91,8 @@ PRIVATE :: DotProduct
 ! - `ipar(2)` is 0 for no preconditioner, 1 for left, 2 for right, 3 for both.
 ! - `ipar(3)` selects the convergence test, see below.
 ! - `ipar(4)` is the size of the work array.
-! - `ipar(5)` is the size of the Krylov subspace, for the GMRES type solvers.
+! - `ipar(5)` is the size of the Krylov subspace, for the GMRES type solvers,
+!   or `s` for [[IDRS]].
 ! - `ipar(6)` is the maximum number of products. If it is not positive, there
 !   is no limit.
 ! - `fpar(1)` is the relative tolerance, from 0 to less than 1.
@@ -517,6 +519,89 @@ INTERFACE
     !! state of this solve.
     !! If it is absent, the solver uses one shared state.
   END SUBROUTINE BiCGStab
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                IDRS@IterativeSolverMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-24
+! summary: Solve a system with the induced dimension reduction method
+!
+! Solves a linear system with a general matrix `A`. The method is IDR(s) of
+! Sonneveld and van Gijzen, in the version with bi-orthogonal vectors. It
+! does not need the transposed matrix.
+!
+! The number `s` in `ipar(5)` is the size of the shadow space. A larger `s`
+! often needs fewer products, but more memory and more work for each product.
+! Good values are from 1 to 8. If `ipar(5)` is less than 1, then `s` is 4.
+! It is never larger than `n`. With `s = 1`, the method is similar to
+! [[BiCGStab]]. It is then very slow if `A` is almost skew-symmetric.
+!
+! The memory does not grow during the solve, and the method does not restart.
+! So it is an alternative to [[GMRES]] when a restart is too slow.
+!
+! The routine uses reverse communication. [[SolverState_]] describes the
+! protocol, and the meaning of `ipar` and `fpar`. These points are different.
+!
+! 1. If `ipar(2)` is 0, there is no preconditioner. For all other values, the
+!    routine asks for `v = M^{-1} u` with `ipar(1) = 3`. It never asks for the
+!    tasks 4, 5 and 6.
+! 2. The norms belong to the original system, also with a preconditioner.
+!
+! The routine needs `(3*s + 4)*n + s*(s + 2)` elements in `w`.
+!
+! The residual comes from a recurrence. It can be wrong after a step with a
+! large residual. So if `ipar(3)` is 1 or 2, the routine computes `b - A x`
+! before it stops, and `fpar(5)` is the true norm. This needs one more
+! product. If the norm is still too large, the routine continues with the
+! computed residual.
+!
+! @note
+! `ipar(1)` is -10 if the computed residual does not become small enough
+! after several restarts. Then the tolerance is too small for the rounding
+! errors.
+! @endnote
+!
+! @note
+! If `ipar(3)` is -1, -2 or 999, the routine does not compute the residual
+! again.
+! @endnote
+!
+! The shadow space is random, but it is the same in each solve. So the same
+! input gives the same solution.
+!
+! The references are SIAM J. Sci. Comput., vol. 31, pp. 1035-1062 (2008), and
+! ACM Trans. Math. Softw., vol. 38, article 5 (2011).
+!
+! Examples
+!
+! - [test 1](|base|Sparsekit/examples/IDRS_test_1.F90)
+!
+! See also: [[BiCGStab]], [[GMRES]], [[TFQMR]]
+
+INTERFACE
+  MODULE SUBROUTINE IDRS(n, rhs, sol, ipar, fpar, w, state)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! number of unknowns
+    REAL(DFP), INTENT(IN) :: rhs(n)
+    !! right-hand side
+    REAL(DFP), INTENT(INOUT) :: sol(n)
+    !! On entry, it is the initial guess.
+    !! At the end, it is the approximate solution.
+    INTEGER(I4B), INTENT(INOUT) :: ipar(16)
+    !! integer parameters and status, see [[SolverState_]].
+    !! `ipar(5)` is `s`
+    REAL(DFP), INTENT(INOUT) :: fpar(16)
+    !! real parameters, see [[SolverState_]]
+    REAL(DFP), INTENT(INOUT) :: w(:)
+    !! work array with `ipar(4)` elements, at least
+    !! `(3*s + 4)*n + s*(s + 2)`
+    TYPE(SolverState_), INTENT(INOUT), OPTIONAL :: state
+    !! state of this solve.
+    !! If it is absent, the solver uses one shared state.
+  END SUBROUTINE IDRS
 END INTERFACE
 
 !----------------------------------------------------------------------------
