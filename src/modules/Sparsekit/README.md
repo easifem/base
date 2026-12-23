@@ -3,7 +3,7 @@
 This is the modern Fortran version of
 [SPARSKIT 2](https://www-users.cse.umn.edu/~saad/software/SPARSKIT/), the
 Fortran 77 library for sparse matrices by Yousef Saad and others. It has the 204
-procedures of SPARSKIT and three new procedures. Of these 207 procedures, 169 are
+procedures of SPARSKIT and four new procedures. Of these 208 procedures, 170 are
 public and 38 are private helpers.
 
 The procedures are divided into nine modules, one for each category. The
@@ -122,8 +122,8 @@ documentation of these routines has a note. Pass separate arrays to be safe.
 
 ### Reentrant iterative solvers
 
-`CG`, `PCG`, `CGNR`, `BiCG`, `BiCGStab`, `TFQMR`, `FOM`, `GMRES`, `DQGMRES`,
-`FGMRES` and `BiCGPivot` use reverse communication, so their local state must survive
+`CG`, `PCG`, `MINRES`, `CGNR`, `BiCG`, `BiCGStab`, `TFQMR`, `FOM`, `GMRES`,
+`DQGMRES`, `FGMRES` and `BiCGPivot` use reverse communication, so their local state must survive
 between calls. Each solver accepts an optional last argument for it:
 
 ```fortran
@@ -300,6 +300,7 @@ These are available with `USE Sparsekit`. The module also exports the type
 | --- | --- |
 | `CG` | Conjugate gradient |
 | `PCG` | Conjugate gradient with a symmetric positive definite preconditioner |
+| `MINRES` | Minimum residual method for symmetric indefinite systems |
 | `CGNR` | Conjugate gradient on the normal residual equations |
 | `BiCG` | Bi-conjugate gradient |
 | `BiCGPivot` | Bi-conjugate gradient with partial pivoting |
