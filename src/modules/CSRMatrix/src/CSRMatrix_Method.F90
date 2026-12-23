@@ -32,6 +32,7 @@ USE CSRMatrix_LUSolveMethods
 USE CSRMatrix_LinSolveMethods
 USE CSRMatrix_MatVecMethods
 USE CSRMatrix_MatrixMarketIO
+USE CSRMatrix_PreconditionMethods
 USE CSRMatrix_ReorderingMethods
 USE CSRMatrix_SchurMethods
 USE CSRMatrix_SetBlockColMethods
