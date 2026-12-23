@@ -30,7 +30,14 @@
 ! Each function has a subroutine twin whose name ends with `_`.
 ! The twin writes into an array of the caller and allocates nothing.
 !
-! The routines work for arrays of rank 1, 2 and 3.
+! The module also has these routines.
+!
+! - `DCT`, `IDCT`, `DST` and `IDST` are cosine and sine transforms.
+! - `FFTFreq` and `RFFTFreq` give the frequency of each entry.
+! - `FFTShift` and `IFFTShift` put the frequency zero in the center.
+! - `PowerSpectrum` and `Convolve` use the real transforms.
+!
+! The complex and real transforms work for arrays of rank 1, 2 and 3.
 ! A transform of rank 2 or 3 runs along all dimensions.
 !
 ! The optional argument `scale` chooses the scaling of the result.
@@ -58,14 +65,28 @@ USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 
+PUBLIC :: Convolve
+PUBLIC :: DCT
+PUBLIC :: DCT_
+PUBLIC :: DST
+PUBLIC :: DST_
 PUBLIC :: FFT
 PUBLIC :: FFT_
+PUBLIC :: FFTFreq
+PUBLIC :: FFTShift
+PUBLIC :: IDCT
+PUBLIC :: IDCT_
+PUBLIC :: IDST
+PUBLIC :: IDST_
 PUBLIC :: IFFT
 PUBLIC :: IFFT_
+PUBLIC :: IFFTShift
 PUBLIC :: IRFFT
 PUBLIC :: IRFFT_
+PUBLIC :: PowerSpectrum
 PUBLIC :: RFFT
 PUBLIC :: RFFT_
+PUBLIC :: RFFTFreq
 
 !----------------------------------------------------------------------------
 !                                                                       FFT
@@ -829,6 +850,665 @@ INTERFACE IRFFT_
     !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
   END SUBROUTINE IRFFT_3
 END INTERFACE IRFFT_
+
+!----------------------------------------------------------------------------
+!                                                                   FFTFreq
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Frequencies of the entries of a complex transform
+!
+! Returns the frequency of each entry of `FFT(x)` for `n` samples.
+! The samples are `d` apart, for example `d` seconds.
+! Then the frequencies are in cycles per unit of `d`.
+!
+! The first half holds `0, 1, 2, ...` divided by `n * d`.
+! The second half holds the negative frequencies `..., -2, -1`, divided
+! by `n * d`.
+! For angular frequencies, multiply the result by `2 * Pi`.
+!
+! Returns:
+!   ans : REAL(DFP) - frequency of each of the `n` entries
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTFreq_test_1.F90)
+!   even and odd `n`
+!
+! See also: [[RFFTFreq]], [[FFTShift]]
+
+INTERFACE FFTFreq
+  MODULE FUNCTION FFTFreq1(n, d) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! number of samples
+    REAL(DFP), OPTIONAL, INTENT(IN) :: d
+    !! distance between two samples; default 1
+    REAL(DFP) :: ans(n)
+    !! frequency of each entry of the transform
+  END FUNCTION FFTFreq1
+END INTERFACE FFTFreq
+
+!----------------------------------------------------------------------------
+!                                                                  RFFTFreq
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Frequencies of the entries of a real transform
+!
+! Returns the frequency of each entry of `RFFT(x)` for `n` samples.
+! The samples are `d` apart.
+! The result holds `0, 1, ..., n/2` divided by `n * d`.
+!
+! Returns:
+!   ans : REAL(DFP) - frequency of each of the `n/2 + 1` entries
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTFreq_test_1.F90)
+!
+! See also: [[FFTFreq]], [[RFFT]]
+
+INTERFACE RFFTFreq
+  MODULE FUNCTION RFFTFreq1(n, d) RESULT(ans)
+    INTEGER(I4B), INTENT(IN) :: n
+    !! number of samples
+    REAL(DFP), OPTIONAL, INTENT(IN) :: d
+    !! distance between two samples; default 1
+    REAL(DFP) :: ans(n / 2 + 1)
+    !! frequency of each entry of the half spectrum
+  END FUNCTION RFFTFreq1
+END INTERFACE RFFTFreq
+
+!----------------------------------------------------------------------------
+!                                                                  FFTShift
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Moves the frequency zero to the center of a real vector
+!
+! Reorders the output of `FFT` or `FFTFreq` from the lowest to the
+! highest frequency.
+! The frequency zero moves from the first entry to entry `n/2 + 1`.
+! This is useful for plots of a spectrum.
+!
+! The routine rotates the entries by `n/2`.
+! [[IFFTShift]] undoes it, also for odd `n`.
+!
+! Returns:
+!   ans : REAL(DFP) - reordered copy of `x`
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTShift_test_1.F90)
+!   vectors and matrices, even and odd sizes
+!
+! See also: [[IFFTShift]], [[FFTFreq]]
+
+INTERFACE FFTShift
+  MODULE FUNCTION FFTShift1(x) RESULT(ans)
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! entries in the order of `FFT`
+    REAL(DFP) :: ans(SIZE(x))
+    !! entries from the lowest to the highest frequency
+  END FUNCTION FFTShift1
+END INTERFACE FFTShift
+
+!----------------------------------------------------------------------------
+!                                                                  FFTShift
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Moves the frequency zero to the center of a complex vector
+!
+! Works as [[FFTShift1]] for a complex vector.
+!
+! Returns:
+!   ans : COMPLEX(DFPC) - reordered copy of `x`
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTShift_test_1.F90)
+!
+! See also: [[FFTShift1]]
+
+INTERFACE FFTShift
+  MODULE FUNCTION FFTShift2(x) RESULT(ans)
+    COMPLEX(DFPC), INTENT(IN) :: x(:)
+    !! entries in the order of `FFT`
+    COMPLEX(DFPC) :: ans(SIZE(x))
+    !! entries from the lowest to the highest frequency
+  END FUNCTION FFTShift2
+END INTERFACE FFTShift
+
+!----------------------------------------------------------------------------
+!                                                                  FFTShift
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Moves the frequency zero to the center of a real matrix
+!
+! Works as [[FFTShift1]] along both dimensions of a real matrix.
+! The frequency `(0, 0)` moves to the entry `(n1/2 + 1, n2/2 + 1)`.
+!
+! Returns:
+!   ans : REAL(DFP) - reordered copy of `x`
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTShift_test_1.F90)
+!
+! See also: [[FFTShift1]]
+
+INTERFACE FFTShift
+  MODULE FUNCTION FFTShift3(x) RESULT(ans)
+    REAL(DFP), INTENT(IN) :: x(:, :)
+    !! entries in the order of `FFT`
+    REAL(DFP) :: ans(SIZE(x, 1), SIZE(x, 2))
+    !! entries from the lowest to the highest frequency
+  END FUNCTION FFTShift3
+END INTERFACE FFTShift
+
+!----------------------------------------------------------------------------
+!                                                                  FFTShift
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Moves the frequency zero to the center of a complex matrix
+!
+! Works as [[FFTShift1]] along both dimensions of a complex matrix.
+!
+! Returns:
+!   ans : COMPLEX(DFPC) - reordered copy of `x`
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTShift_test_1.F90)
+!
+! See also: [[FFTShift1]]
+
+INTERFACE FFTShift
+  MODULE FUNCTION FFTShift4(x) RESULT(ans)
+    COMPLEX(DFPC), INTENT(IN) :: x(:, :)
+    !! entries in the order of `FFT`
+    COMPLEX(DFPC) :: ans(SIZE(x, 1), SIZE(x, 2))
+    !! entries from the lowest to the highest frequency
+  END FUNCTION FFTShift4
+END INTERFACE FFTShift
+
+!----------------------------------------------------------------------------
+!                                                                 IFFTShift
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Undoes FFTShift for a real vector
+!
+! Moves the frequency zero back to the first entry.
+! It undoes [[FFTShift1]], also for odd `n`.
+!
+! Returns:
+!   ans : REAL(DFP) - entries in the order of `FFT`
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTShift_test_1.F90)
+!
+! See also: [[FFTShift]]
+
+INTERFACE IFFTShift
+  MODULE FUNCTION IFFTShift1(x) RESULT(ans)
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! entries from the lowest to the highest frequency
+    REAL(DFP) :: ans(SIZE(x))
+    !! entries in the order of `FFT`
+  END FUNCTION IFFTShift1
+END INTERFACE IFFTShift
+
+!----------------------------------------------------------------------------
+!                                                                 IFFTShift
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Undoes FFTShift for a complex vector
+!
+! Works as [[IFFTShift1]] for a complex vector.
+!
+! Returns:
+!   ans : COMPLEX(DFPC) - entries in the order of `FFT`
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTShift_test_1.F90)
+!
+! See also: [[IFFTShift1]]
+
+INTERFACE IFFTShift
+  MODULE FUNCTION IFFTShift2(x) RESULT(ans)
+    COMPLEX(DFPC), INTENT(IN) :: x(:)
+    !! entries from the lowest to the highest frequency
+    COMPLEX(DFPC) :: ans(SIZE(x))
+    !! entries in the order of `FFT`
+  END FUNCTION IFFTShift2
+END INTERFACE IFFTShift
+
+!----------------------------------------------------------------------------
+!                                                                 IFFTShift
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Undoes FFTShift for a real matrix
+!
+! Works as [[IFFTShift1]] along both dimensions of a real matrix.
+!
+! Returns:
+!   ans : REAL(DFP) - entries in the order of `FFT`
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTShift_test_1.F90)
+!
+! See also: [[IFFTShift1]]
+
+INTERFACE IFFTShift
+  MODULE FUNCTION IFFTShift3(x) RESULT(ans)
+    REAL(DFP), INTENT(IN) :: x(:, :)
+    !! entries from the lowest to the highest frequency
+    REAL(DFP) :: ans(SIZE(x, 1), SIZE(x, 2))
+    !! entries in the order of `FFT`
+  END FUNCTION IFFTShift3
+END INTERFACE IFFTShift
+
+!----------------------------------------------------------------------------
+!                                                                 IFFTShift
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Undoes FFTShift for a complex matrix
+!
+! Works as [[IFFTShift1]] along both dimensions of a complex matrix.
+!
+! Returns:
+!   ans : COMPLEX(DFPC) - entries in the order of `FFT`
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/FFTShift_test_1.F90)
+!
+! See also: [[IFFTShift1]]
+
+INTERFACE IFFTShift
+  MODULE FUNCTION IFFTShift4(x) RESULT(ans)
+    COMPLEX(DFPC), INTENT(IN) :: x(:, :)
+    !! entries from the lowest to the highest frequency
+    COMPLEX(DFPC) :: ans(SIZE(x, 1), SIZE(x, 2))
+    !! entries in the order of `FFT`
+  END FUNCTION IFFTShift4
+END INTERFACE IFFTShift
+
+!----------------------------------------------------------------------------
+!                                                             PowerSpectrum
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Squared magnitude of the half spectrum of a real vector
+!
+! Returns `ABS(RFFT(x, scale))**2`.
+! Entry `k + 1` measures how strong the frequency `k` is in `x`.
+! Use [[RFFTFreq]] to get the frequency of each entry.
+!
+! With `scale = TypeFFTOpt%forward`, a sine of amplitude `a` gives
+! `a**2 / 4` at its frequency.
+!
+! Returns:
+!   ans : REAL(DFP) - power of the frequencies `0` to `n/2`
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/PowerSpectrum_test_1.F90)
+!   a sum of two sines
+!
+! See also: [[RFFT]], [[RFFTFreq]]
+
+INTERFACE PowerSpectrum
+  MODULE FUNCTION PowerSpectrum1(x, scale) RESULT(ans)
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! real data, SIZE(x) = n
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
+    !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
+    REAL(DFP) :: ans(SIZE(x) / 2 + 1)
+    !! power of the frequencies `0` to `n/2`
+  END FUNCTION PowerSpectrum1
+END INTERFACE PowerSpectrum
+
+!----------------------------------------------------------------------------
+!                                                                  Convolve
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Linear convolution of two real vectors
+!
+! Returns the convolution of `a` and `b`.
+! The result has `SIZE(a) + SIZE(b) - 1` entries.
+! For example, it multiplies two polynomials whose coefficients are in
+! `a` and `b`.
+!
+! The routine pads both vectors with zeros, and multiplies their
+! transforms.
+! The padding avoids the wrap around of a circular convolution.
+! It takes `O(m log m)` operations, where `m` is the size of the result.
+!
+! Returns:
+!   ans : REAL(DFP) - convolution, `SIZE(a) + SIZE(b) - 1` entries
+!
+! Formula:
+!   $$ c_k = \sum_{j} a_j b_{k-j} $$
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/Convolve_test_1.F90)
+!   compared with a direct sum
+!
+! See also: [[RFFT]], [[IRFFT]]
+
+INTERFACE Convolve
+  MODULE FUNCTION Convolve1(a, b) RESULT(ans)
+    REAL(DFP), INTENT(IN) :: a(:)
+    !! first vector
+    REAL(DFP), INTENT(IN) :: b(:)
+    !! second vector
+    REAL(DFP) :: ans(MAX(SIZE(a) + SIZE(b) - 1, 0))
+    !! convolution of `a` and `b`
+  END FUNCTION Convolve1
+END INTERFACE Convolve
+
+!----------------------------------------------------------------------------
+!                                                                       DCT
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Discrete cosine transform of a real vector
+!
+! Returns the discrete cosine transform of `x`, of type I to IV.
+! The default is type II, which many texts call "the" DCT.
+! The result is not scaled, as in FFTW.
+! Use [[IDCT]] with the same type to get `x` back.
+!
+! Type I needs at least two entries.
+! It gives the coefficients of a Chebyshev series from values at the
+! Chebyshev points.
+!
+! Returns:
+!   ans : REAL(DFP) - transform of `x`, same size as `x`
+!
+! Formula:
+!   For $n$ entries, with $j, k = 0, \ldots, n-1$:
+!   $$ \text{I}: Y_k = x_0 + (-1)^k x_{n-1}
+!      + 2 \sum_{j=1}^{n-2} x_j \cos(\pi j k / (n-1)) $$
+!   $$ \text{II}: Y_k = 2 \sum_{j=0}^{n-1} x_j
+!      \cos(\pi (j + 1/2) k / n) $$
+!   $$ \text{III}: Y_k = x_0
+!      + 2 \sum_{j=1}^{n-1} x_j \cos(\pi j (k + 1/2) / n) $$
+!   $$ \text{IV}: Y_k = 2 \sum_{j=0}^{n-1} x_j
+!      \cos(\pi (j + 1/2) (k + 1/2) / n) $$
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/DCT_test_1.F90)
+!   all four types, compared with the formulas
+!
+! See also: [[IDCT]], [[DST]], [[DCT_]]
+
+INTERFACE DCT
+  MODULE FUNCTION DCT1(x, dctType) RESULT(ans)
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! real data
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: dctType
+    !! type 1 to 4, such as `TypeFFTOpt%type2`; default 2
+    REAL(DFP) :: ans(SIZE(x))
+    !! transform of `x`
+  END FUNCTION DCT1
+END INTERFACE DCT
+
+!----------------------------------------------------------------------------
+!                                                                      DCT_
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Discrete cosine transform, without allocation
+!
+! Computes the same transform as [[DCT1]].
+! It writes the result into `ans`, which the caller allocates.
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/DCT_test_1.F90)
+!
+! See also: [[DCT1]]
+
+INTERFACE DCT_
+  MODULE SUBROUTINE DCT_1(x, ans, dctType)
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! real data
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! transform of `x`, SIZE(ans) = SIZE(x)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: dctType
+    !! type 1 to 4, such as `TypeFFTOpt%type2`; default 2
+  END SUBROUTINE DCT_1
+END INTERFACE DCT_
+
+!----------------------------------------------------------------------------
+!                                                                      IDCT
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Inverse discrete cosine transform of a real vector
+!
+! Returns the vector whose [[DCT]] of the same type is `x`.
+! The inverse of type II is type III, scaled by `1/(2n)`.
+! The inverse of type III is type II, scaled by `1/(2n)`.
+! Types I and IV are their own inverses, scaled by `1/(2(n-1))` and
+! `1/(2n)`.
+!
+! Returns:
+!   ans : REAL(DFP) - inverse transform of `x`, same size as `x`
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/DCT_test_1.F90)
+!
+! See also: [[DCT]], [[IDCT_]]
+
+INTERFACE IDCT
+  MODULE FUNCTION IDCT1(x, dctType) RESULT(ans)
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! cosine transform to undo
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: dctType
+    !! type 1 to 4 of the forward transform; default 2
+    REAL(DFP) :: ans(SIZE(x))
+    !! inverse transform of `x`
+  END FUNCTION IDCT1
+END INTERFACE IDCT
+
+!----------------------------------------------------------------------------
+!                                                                     IDCT_
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Inverse discrete cosine transform, without allocation
+!
+! Computes the same transform as [[IDCT1]].
+! It writes the result into `ans`, which the caller allocates.
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/DCT_test_1.F90)
+!
+! See also: [[IDCT1]]
+
+INTERFACE IDCT_
+  MODULE SUBROUTINE IDCT_1(x, ans, dctType)
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! cosine transform to undo
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! inverse transform of `x`, SIZE(ans) = SIZE(x)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: dctType
+    !! type 1 to 4 of the forward transform; default 2
+  END SUBROUTINE IDCT_1
+END INTERFACE IDCT_
+
+!----------------------------------------------------------------------------
+!                                                                       DST
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Discrete sine transform of a real vector
+!
+! Returns the discrete sine transform of `x`, of type I to IV.
+! The default is type II.
+! The result is not scaled, as in FFTW.
+! Use [[IDST]] with the same type to get `x` back.
+!
+! Type I fits data that are zero at both ends, outside the vector.
+! For example, it solves the Poisson equation with zero boundary
+! values.
+!
+! Returns:
+!   ans : REAL(DFP) - transform of `x`, same size as `x`
+!
+! Formula:
+!   For $n$ entries, with $j, k = 0, \ldots, n-1$:
+!   $$ \text{I}: Y_k = 2 \sum_{j=0}^{n-1} x_j
+!      \sin(\pi (j + 1) (k + 1) / (n + 1)) $$
+!   $$ \text{II}: Y_k = 2 \sum_{j=0}^{n-1} x_j
+!      \sin(\pi (j + 1/2) (k + 1) / n) $$
+!   $$ \text{III}: Y_k = (-1)^k x_{n-1}
+!      + 2 \sum_{j=0}^{n-2} x_j \sin(\pi (j + 1) (k + 1/2) / n) $$
+!   $$ \text{IV}: Y_k = 2 \sum_{j=0}^{n-1} x_j
+!      \sin(\pi (j + 1/2) (k + 1/2) / n) $$
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/DST_test_1.F90)
+!   all four types, compared with the formulas
+!
+! See also: [[IDST]], [[DCT]], [[DST_]]
+
+INTERFACE DST
+  MODULE FUNCTION DST1(x, dstType) RESULT(ans)
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! real data
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: dstType
+    !! type 1 to 4, such as `TypeFFTOpt%type2`; default 2
+    REAL(DFP) :: ans(SIZE(x))
+    !! transform of `x`
+  END FUNCTION DST1
+END INTERFACE DST
+
+!----------------------------------------------------------------------------
+!                                                                      DST_
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Discrete sine transform, without allocation
+!
+! Computes the same transform as [[DST1]].
+! It writes the result into `ans`, which the caller allocates.
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/DST_test_1.F90)
+!
+! See also: [[DST1]]
+
+INTERFACE DST_
+  MODULE SUBROUTINE DST_1(x, ans, dstType)
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! real data
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! transform of `x`, SIZE(ans) = SIZE(x)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: dstType
+    !! type 1 to 4, such as `TypeFFTOpt%type2`; default 2
+  END SUBROUTINE DST_1
+END INTERFACE DST_
+
+!----------------------------------------------------------------------------
+!                                                                      IDST
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Inverse discrete sine transform of a real vector
+!
+! Returns the vector whose [[DST]] of the same type is `x`.
+! The inverse of type II is type III, scaled by `1/(2n)`.
+! The inverse of type III is type II, scaled by `1/(2n)`.
+! Types I and IV are their own inverses, scaled by `1/(2(n+1))` and
+! `1/(2n)`.
+!
+! Returns:
+!   ans : REAL(DFP) - inverse transform of `x`, same size as `x`
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/DST_test_1.F90)
+!
+! See also: [[DST]], [[IDST_]]
+
+INTERFACE IDST
+  MODULE FUNCTION IDST1(x, dstType) RESULT(ans)
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! sine transform to undo
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: dstType
+    !! type 1 to 4 of the forward transform; default 2
+    REAL(DFP) :: ans(SIZE(x))
+    !! inverse transform of `x`
+  END FUNCTION IDST1
+END INTERFACE IDST
+
+!----------------------------------------------------------------------------
+!                                                                     IDST_
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Inverse discrete sine transform, without allocation
+!
+! Computes the same transform as [[IDST1]].
+! It writes the result into `ans`, which the caller allocates.
+!
+! Examples
+!
+! - [test 1](|base|FFT/examples/DST_test_1.F90)
+!
+! See also: [[IDST1]]
+
+INTERFACE IDST_
+  MODULE SUBROUTINE IDST_1(x, ans, dstType)
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! sine transform to undo
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! inverse transform of `x`, SIZE(ans) = SIZE(x)
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: dstType
+    !! type 1 to 4 of the forward transform; default 2
+  END SUBROUTINE IDST_1
+END INTERFACE IDST_
 
 !----------------------------------------------------------------------------
 !                                                             GetScaleFactor

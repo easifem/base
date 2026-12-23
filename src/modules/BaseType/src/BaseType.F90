@@ -4530,6 +4530,10 @@ TYPE(FileOpt_), PARAMETER :: TypeFileOpt = FileOpt_()
 ! - `backward` scales only the inverse transform, by `1/N`.
 ! - `ortho` scales both transforms by `1/SQRT(N)`.
 ! - `forward` scales only the forward transform, by `1/N`.
+!
+! The codes `type1` to `type4` choose the type of a cosine or sine
+! transform, as in `DCT(x, dctType=TypeFFTOpt%type2)`.
+! Their values are the numbers 1 to 4.
 
 TYPE :: FFTOpt_
   INTEGER(I4B) :: backward = 1
@@ -4538,6 +4542,14 @@ TYPE :: FFTOpt_
   !! scale both transforms by `1/SQRT(N)`
   INTEGER(I4B) :: forward = 3
   !! scale the forward transform by `1/N`
+  INTEGER(I4B) :: type1 = 1
+  !! type I of a cosine or sine transform
+  INTEGER(I4B) :: type2 = 2
+  !! type II of a cosine or sine transform; the default
+  INTEGER(I4B) :: type3 = 3
+  !! type III of a cosine or sine transform
+  INTEGER(I4B) :: type4 = 4
+  !! type IV of a cosine or sine transform
 END TYPE FFTOpt_
 
 TYPE(FFTOpt_), PARAMETER :: TypeFFTOpt = FFTOpt_()
