@@ -212,6 +212,114 @@ CALL Reallocate_Real32_R3(mat, s(1), s(2), s(3), isExpand, expandFactor)
 END PROCEDURE Reallocate_Real32_R3b
 
 !----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Reallocate_Complex64_R1
+#define ZEROVALUE (0.0_Real64, 0.0_Real64)
+#include "./Reallocate/reallocate1.F90"
+#undef ZEROVALUE
+END PROCEDURE Reallocate_Complex64_R1
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Reallocate_Complex64_R1b
+CALL Reallocate_Complex64_R1(mat, s(1), isExpand, expandFactor)
+END PROCEDURE Reallocate_Complex64_R1b
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Reallocate_Complex32_R1
+#define ZEROVALUE (0.0_Real32, 0.0_Real32)
+#include "./Reallocate/reallocate1.F90"
+#undef ZEROVALUE
+END PROCEDURE Reallocate_Complex32_R1
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Reallocate_Complex32_R1b
+CALL Reallocate_Complex32_R1(mat, s(1), isExpand, expandFactor)
+END PROCEDURE Reallocate_Complex32_R1b
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Reallocate_Complex64_R2
+#define ZEROVALUE (0.0_Real64, 0.0_Real64)
+#include "./Reallocate/reallocate2.F90"
+#undef ZEROVALUE
+END PROCEDURE Reallocate_Complex64_R2
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Reallocate_Complex64_R2b
+CALL Reallocate_Complex64_R2(mat, s(1), s(2), isExpand, expandFactor)
+END PROCEDURE Reallocate_Complex64_R2b
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Reallocate_Complex32_R2
+#define ZEROVALUE (0.0_Real32, 0.0_Real32)
+#include "./Reallocate/reallocate2.F90"
+#undef ZEROVALUE
+END PROCEDURE Reallocate_Complex32_R2
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Reallocate_Complex32_R2b
+CALL Reallocate_Complex32_R2(mat, s(1), s(2), isExpand, expandFactor)
+END PROCEDURE Reallocate_Complex32_R2b
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Reallocate_Complex64_R3
+#define ZEROVALUE (0.0_Real64, 0.0_Real64)
+#include "./Reallocate/reallocate3.F90"
+#undef ZEROVALUE
+END PROCEDURE Reallocate_Complex64_R3
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Reallocate_Complex64_R3b
+CALL Reallocate_Complex64_R3(mat, s(1), s(2), s(3), isExpand, expandFactor)
+END PROCEDURE Reallocate_Complex64_R3b
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Reallocate_Complex32_R3
+#define ZEROVALUE (0.0_Real32, 0.0_Real32)
+#include "./Reallocate/reallocate3.F90"
+#undef ZEROVALUE
+END PROCEDURE Reallocate_Complex32_R3
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Reallocate_Complex32_R3b
+CALL Reallocate_Complex32_R3(mat, s(1), s(2), s(3), isExpand, expandFactor)
+END PROCEDURE Reallocate_Complex32_R3b
+
+!----------------------------------------------------------------------------
 !                                                                 Reallocate
 !----------------------------------------------------------------------------
 
