@@ -32,6 +32,7 @@ target_sources(
           ${src_path}/CSRMatrix_LUSolveMethods@Methods.F90
           ${src_path}/CSRMatrix_MatVecMethods@Methods.F90
           ${src_path}/CSRMatrix_SymMatmulMethods@Methods.F90
+          ${src_path}/CSRMatrix_PreconditionMethods@Methods.F90
           ${src_path}/CSRMatrix_ReorderingMethods@Methods.F90
           ${src_path}/CSRMatrix_SetBlockColMethods@Methods.F90
           ${src_path}/CSRMatrix_SetBlockRowMethods@Methods.F90

@@ -94,6 +94,8 @@ USE GlobalData, ONLY: PRECOND_ILUT
 USE GlobalData, ONLY: PRECOND_ILUTP
 USE GlobalData, ONLY: PRECOND_IS
 USE GlobalData, ONLY: PRECOND_JACOBI
+USE GlobalData, ONLY: PRECOND_MILU0
+USE GlobalData, ONLY: PRECOND_NONE
 USE GlobalData, ONLY: PRECOND_SAAMG
 USE GlobalData, ONLY: PRECOND_SAINV
 USE GlobalData, ONLY: PRECOND_SSOR
@@ -272,6 +274,7 @@ PUBLIC :: CSRSparsityPointer_
 PUBLIC :: CSRMatrix_
 PUBLIC :: TypeCSRMatrix
 PUBLIC :: CSRMatrixPointer_
+PUBLIC :: CSRPrecondition_
 PUBLIC :: VoigtRank2Tensor_
 PUBLIC :: TypeVoigtRank2Tensor
 PUBLIC :: VoigtRank2TensorPointer_
@@ -1154,6 +1157,72 @@ TYPE :: CSRMatrixPointer_
   CLASS(CSRMatrix_), POINTER :: ptr => NULL()
   !! Pointer to a `CSRMatrix_`, null by default
 END TYPE CSRMatrixPointer_
+
+!----------------------------------------------------------------------------
+!                                                          CSRPrecondition_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-23
+! summary: Preconditioner of a CSR matrix
+!
+! Holds an approximation `L U` of a square matrix, and the options that
+! made it. `SetPrecondition` computes the factors. `ApplyPrecondition`
+! solves a system with them.
+!
+! The factors are in the modified sparse row (MSR) format.
+!
+! 1. `A(1:nrow)` is the inverse of the diagonal of `U`.
+! 2. `JA(1:nrow+1)` is the start of each row in `A` and `JA`.
+! 3. From `nrow + 2` on, `A` has the other values, and `JA` has their
+!    column numbers. Each row of `L` is followed by the same row of `U`.
+!
+! The diagonal of `L` is 1, and it is not stored.
+!
+! @note
+! Plain assignment copies the arrays too.
+! @endnote
+!
+! See also: [[CSRMatrix_]], [[PrecondOpt_]]
+
+TYPE :: CSRPrecondition_
+  LOGICAL(LGT) :: isInitiated = .FALSE.
+  !! True if the factors are ready, default false
+  INTEGER(I4B) :: pmatName = PRECOND_NONE
+  !! Kind of the preconditioner, a component of `TypePrecondOpt`,
+  !! default no preconditioner
+  INTEGER(I4B) :: nnz = 0
+  !! Number of entries in `A` and `JA`, default 0.
+  !! It is `nrow + 1` plus the number of off-diagonal entries.
+  INTEGER(I4B) :: ncol = 0
+  !! Number of columns, default 0
+  INTEGER(I4B) :: nrow = 0
+  !! Number of rows, default 0
+  INTEGER(I4B) :: lfil = 0
+  !! Fill-in parameter of ILUT, ILUTP and ILUK, default 0
+  INTEGER(I4B) :: mbloc = 0
+  !! Block size for the column swaps of ILUTP and ILUDP, default 0
+  REAL(DFP) :: alpha = 0.0_DFP
+  !! Diagonal compensation parameter of ILUD and ILUDP, default 0
+  REAL(DFP) :: droptol = 0.0_DFP
+  !! Drop tolerance, default 0
+  REAL(DFP) :: permtol = 0.0_DFP
+  !! Tolerance for the column swaps of ILUTP and ILUDP, default 0
+  REAL(DFP) :: omega = 1.0_DFP
+  !! Relaxation factor of SSOR, default 1. The ILU kinds do not use it.
+  REAL(DFP), ALLOCATABLE :: A(:)
+  !! Values in the MSR format
+  INTEGER(I4B), ALLOCATABLE :: JA(:)
+  !! Row starts and column numbers in the MSR format
+  INTEGER(I4B), ALLOCATABLE :: JU(:)
+  !! Start of each row of `U` in `A` and `JA`
+  INTEGER(I4B), ALLOCATABLE :: IPERM(:)
+  !! Column permutation of size `2 * nrow`, only for ILUTP and ILUDP.
+  !! `IPERM(1:nrow)` is the old number of each column, and
+  !! `IPERM(nrow+1:2*nrow)` is the new number.
+  INTEGER(I4B), ALLOCATABLE :: LEVS(:)
+  !! Fill level of each entry of `U`, only for ILUK
+END TYPE CSRPrecondition_
 
 !----------------------------------------------------------------------------
 !                                                       VoigtRank2Tensor_
@@ -3641,6 +3710,8 @@ TYPE :: PrecondOpt_
   !! ILU(k) preconditioner
   INTEGER(I4B) :: ilut = PRECOND_ILUT
   !! ILUT preconditioner
+  INTEGER(I4B) :: milu0 = PRECOND_MILU0
+  !! modified ILU(0) preconditioner
 END TYPE PrecondOpt_
 
 TYPE(PrecondOpt_), PARAMETER :: TypePrecondOpt = PrecondOpt_()

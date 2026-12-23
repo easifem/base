@@ -1158,6 +1158,8 @@ INTEGER(I4B), PARAMETER, PUBLIC :: PRECOND_ILUK = 14
 !! Incomplete LU with fill-in level k
 INTEGER(I4B), PARAMETER, PUBLIC :: PRECOND_ILUT = 15
 !! Incomplete LU with threshold
+INTEGER(I4B), PARAMETER, PUBLIC :: PRECOND_MILU0 = 16
+!! Modified incomplete LU with no fill-in
 
 ! Linear solver and linear algebra engines
 INTEGER(I4B), PARAMETER, PUBLIC :: NATIVE_SERIAL = 1
