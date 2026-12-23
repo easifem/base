@@ -30,6 +30,7 @@
 !
 ! - logical arrays of rank 1 to 3,
 ! - real arrays of rank 1 to 7, kind `REAL32` or `REAL64`,
+! - complex arrays of rank 1 to 3, kind `REAL32` or `REAL64`,
 ! - integer arrays of rank 1 and 2, kind `INT8` to `INT64`,
 ! - integer arrays of rank 3 to 7, kind `INT32` or `INT64`,
 ! - up to six integer or real vectors in one call,
@@ -62,6 +63,7 @@
 !   - 2026-12-12: arrays with a lower bound other than 1 are reallocated
 !   - 2026-12-12: an `expandFactor` less than 1, or an overflow, no longer
 !     gives an array that is too small
+!   - 2026-12-23: complex arrays of rank 1 to 3 (#1238)
 
 MODULE ReallocateUtility
 USE GlobalData, ONLY: LGT
@@ -569,6 +571,252 @@ INTERFACE Reallocate
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
     !! growth factor >= 1 used when `isExpand` is true, default is 1
   END SUBROUTINE Reallocate_Real32_R3b
+END INTERFACE Reallocate
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Allocates or reallocates a complex vector.
+!
+! Makes the complex vector `mat` ready to hold `row` entries. It sets
+! `mat(1:row)` to zero. The old values are not kept.
+!
+! The rules are those of [[Reallocate_Real64_R1]]:
+!
+! 1. If `mat` is not allocated, it allocates `row` entries.
+! 2. If `mat` is allocated and `isExpand` is false or absent, it
+!    reallocates `mat` only when `SIZE(mat)` differs from `row`.
+! 3. If `mat` is allocated and `isExpand` is `.TRUE.`, it keeps `mat`
+!    when `SIZE(mat) >= row`. Otherwise it allocates
+!    `row * expandFactor` entries and sets all of them to zero.
+!
+! You can give the size as a vector `s`. Then the size is `s(1)`, and
+! the other entries of `s` are not used.
+!
+! The routine accepts `COMPLEX(REAL64)` and `COMPLEX(REAL32)` arrays.
+!
+! Examples
+!
+! - [test 32](|base|ReallocateUtility/examples/Reallocate_test_32.F90)
+!
+! See also: [[Reallocate_Real64_R1]]
+
+INTERFACE Reallocate
+  MODULE PURE SUBROUTINE Reallocate_Complex64_R1(mat, row, isExpand, &
+                                                 expandFactor)
+    COMPLEX(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to reallocate, SIZE(mat) >= row on return
+    INTEGER(I4B), INTENT(IN) :: row
+    !! required size, row >= 0
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
+    !! if true then keep a larger vector, default is false
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
+  END SUBROUTINE Reallocate_Complex64_R1
+
+  MODULE PURE SUBROUTINE Reallocate_Complex64_R1b(mat, s, isExpand, &
+                                                  expandFactor)
+    COMPLEX(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to reallocate, SIZE(mat) >= s(1) on return
+    INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required size in s(1), SIZE(s) >= 1
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
+    !! if true then keep a larger vector, default is false
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
+  END SUBROUTINE Reallocate_Complex64_R1b
+
+  MODULE PURE SUBROUTINE Reallocate_Complex32_R1(mat, row, isExpand, &
+                                                 expandFactor)
+    COMPLEX(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to reallocate, SIZE(mat) >= row on return
+    INTEGER(I4B), INTENT(IN) :: row
+    !! required size, row >= 0
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
+    !! if true then keep a larger vector, default is false
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
+  END SUBROUTINE Reallocate_Complex32_R1
+
+  MODULE PURE SUBROUTINE Reallocate_Complex32_R1b(mat, s, isExpand, &
+                                                  expandFactor)
+    COMPLEX(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:)
+    !! vector to reallocate, SIZE(mat) >= s(1) on return
+    INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required size in s(1), SIZE(s) >= 1
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
+    !! if true then keep a larger vector, default is false
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
+  END SUBROUTINE Reallocate_Complex32_R1b
+END INTERFACE Reallocate
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Allocates or reallocates a complex rank-2 array.
+!
+! Makes the complex matrix `mat` ready to hold `row` rows and `col`
+! columns. It sets the block `mat(1:row, 1:col)` to zero. The old
+! values are not kept.
+!
+! The rules are those of [[Reallocate_Real64_R2]]:
+!
+! 1. If `mat` is not allocated, it allocates the shape `[row, col]`.
+! 2. If `mat` is allocated and `isExpand` is false or absent, it
+!    reallocates `mat` only when its shape differs from `[row, col]`.
+! 3. If `mat` is allocated and `isExpand` is `.TRUE.`, it keeps each
+!    extent that is large enough. It grows an extent that is too small
+!    to `n * expandFactor`, where `n` is the requested extent.
+!
+! You can give the shape as a vector `s`. Then the shape is
+! `s(1:2)`, and the other entries of `s` are not used.
+!
+! The routine accepts `COMPLEX(REAL64)` and `COMPLEX(REAL32)` arrays.
+!
+! Examples
+!
+! - [test 32](|base|ReallocateUtility/examples/Reallocate_test_32.F90)
+!
+! See also: [[Reallocate_Real64_R2]]
+
+INTERFACE Reallocate
+  MODULE PURE SUBROUTINE Reallocate_Complex64_R2(mat, row, col, isExpand, &
+                                                 expandFactor)
+    COMPLEX(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! array to reallocate, SHAPE(mat) >= [row, col] on return
+    INTEGER(I4B), INTENT(IN) :: row, col
+    !! required number of rows row and columns col, both >= 0
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
+    !! if true then keep extents that are large enough, default is false
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
+  END SUBROUTINE Reallocate_Complex64_R2
+
+  MODULE PURE SUBROUTINE Reallocate_Complex64_R2b(mat, s, isExpand, &
+                                                  expandFactor)
+    COMPLEX(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:2) on return
+    INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [row, col], SIZE(s) >= 2
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
+    !! if true then keep extents that are large enough, default is false
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
+  END SUBROUTINE Reallocate_Complex64_R2b
+
+  MODULE PURE SUBROUTINE Reallocate_Complex32_R2(mat, row, col, isExpand, &
+                                                 expandFactor)
+    COMPLEX(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! array to reallocate, SHAPE(mat) >= [row, col] on return
+    INTEGER(I4B), INTENT(IN) :: row, col
+    !! required number of rows row and columns col, both >= 0
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
+    !! if true then keep extents that are large enough, default is false
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
+  END SUBROUTINE Reallocate_Complex32_R2
+
+  MODULE PURE SUBROUTINE Reallocate_Complex32_R2b(mat, s, isExpand, &
+                                                  expandFactor)
+    COMPLEX(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:2) on return
+    INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [row, col], SIZE(s) >= 2
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
+    !! if true then keep extents that are large enough, default is false
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
+  END SUBROUTINE Reallocate_Complex32_R2b
+END INTERFACE Reallocate
+
+!----------------------------------------------------------------------------
+!                                                                  Reallocate
+!----------------------------------------------------------------------------
+
+!> author: Shion Shimizu
+! date: 2026-12-23
+! summary: Allocates or reallocates a complex rank-3 array.
+!
+! Makes the complex array `mat` ready to hold the shape
+! `[i1, i2, i3]`. It sets the block `mat(1:i1, 1:i2, 1:i3)` to zero.
+! The old values are not kept.
+!
+! The rules are those of [[Reallocate_Real64_R3]]:
+!
+! 1. If `mat` is not allocated, it allocates the shape `[i1, i2, i3]`.
+! 2. If `mat` is allocated and `isExpand` is false or absent, it
+!    reallocates `mat` only when its shape differs from
+!    `[i1, i2, i3]`.
+! 3. If `mat` is allocated and `isExpand` is `.TRUE.`, it keeps each
+!    extent that is large enough. It grows an extent that is too small
+!    to `n * expandFactor`, where `n` is the requested extent.
+!
+! You can give the shape as a vector `s`. Then the shape is
+! `s(1:3)`, and the other entries of `s` are not used.
+!
+! The routine accepts `COMPLEX(REAL64)` and `COMPLEX(REAL32)` arrays.
+!
+! Examples
+!
+! - [test 32](|base|ReallocateUtility/examples/Reallocate_test_32.F90)
+!
+! See also: [[Reallocate_Real64_R3]]
+
+INTERFACE Reallocate
+  MODULE PURE SUBROUTINE Reallocate_Complex64_R3(mat, i1, i2, i3, isExpand, &
+                                                 expandFactor)
+    COMPLEX(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :)
+    !! array to reallocate, SHAPE(mat) >= [i1, i2, i3] on return
+    INTEGER(I4B), INTENT(IN) :: i1, i2, i3
+    !! required extents, each >= 0
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
+    !! if true then keep extents that are large enough, default is false
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
+  END SUBROUTINE Reallocate_Complex64_R3
+
+  MODULE PURE SUBROUTINE Reallocate_Complex64_R3b(mat, s, isExpand, &
+                                                  expandFactor)
+    COMPLEX(REAL64), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:3) on return
+    INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [i1, i2, i3], SIZE(s) >= 3
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
+    !! if true then keep extents that are large enough, default is false
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
+  END SUBROUTINE Reallocate_Complex64_R3b
+
+  MODULE PURE SUBROUTINE Reallocate_Complex32_R3(mat, i1, i2, i3, isExpand, &
+                                                 expandFactor)
+    COMPLEX(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :)
+    !! array to reallocate, SHAPE(mat) >= [i1, i2, i3] on return
+    INTEGER(I4B), INTENT(IN) :: i1, i2, i3
+    !! required extents, each >= 0
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
+    !! if true then keep extents that are large enough, default is false
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
+  END SUBROUTINE Reallocate_Complex32_R3
+
+  MODULE PURE SUBROUTINE Reallocate_Complex32_R3b(mat, s, isExpand, &
+                                                  expandFactor)
+    COMPLEX(REAL32), ALLOCATABLE, INTENT(INOUT) :: mat(:, :, :)
+    !! array to reallocate, SHAPE(mat) >= s(1:3) on return
+    INTEGER(I4B), INTENT(IN) :: s(:)
+    !! required shape [i1, i2, i3], SIZE(s) >= 3
+    LOGICAL(LGT), OPTIONAL, INTENT(IN) :: isExpand
+    !! if true then keep extents that are large enough, default is false
+    INTEGER(I4B), OPTIONAL, INTENT(IN) :: expandFactor
+    !! growth factor >= 1 used when `isExpand` is true, default is 1
+  END SUBROUTINE Reallocate_Complex32_R3b
 END INTERFACE Reallocate
 
 !----------------------------------------------------------------------------
