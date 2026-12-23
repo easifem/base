@@ -51,12 +51,16 @@ END BLOCK
 
 ! Test 4: DCT_ and IDCT_ write into an array of the caller
 BLOCK
-  REAL(DFP) :: y(n), z(n)
+  REAL(DFP) :: y(n), z(n + 2)
+  INTEGER(I4B) :: tsize
 
-  CALL DCT_(x, y, dctType=fftOpt%type3)
+  CALL DCT_(x, y, tsize, dctType=fftOpt%type3)
+  CALL OK(tsize .EQ. n, "DCT_ returns tsize")
   CALL OK(IsClose(y, NaiveDCT(x, 3)), "DCT_ matches the formula, type 3")
-  CALL IDCT_(y, z, dctType=fftOpt%type3)
-  CALL OK(IsClose(z, x), "IDCT_ undoes DCT_, type 3")
+  z = -1.0_DFP
+  CALL IDCT_(y, z, tsize, dctType=fftOpt%type3)
+  CALL OK(IsClose(z(1:tsize), x), "IDCT_ undoes DCT_, type 3")
+  CALL OK(ALL(z(n + 1:) .EQ. -1.0_DFP), "IDCT_ writes only ans(1:tsize)")
 END BLOCK
 
 ! Test 5: vectors of size 1, types 2 to 4

@@ -76,19 +76,27 @@ END BLOCK
 ! Test 4: RFFT_ writes into an array of the caller
 BLOCK
   REAL(DFP) :: x1(10), x2(6, 4), x3(5, 4, 3)
-  COMPLEX(DFPC) :: half1(6), half2(4, 4), half3(3, 4, 3)
+  COMPLEX(DFPC) :: half1(8), half2(4, 4), half3(3, 4, 3)
+  INTEGER(I4B) :: tsize, nrow, ncol, dim1, dim2, dim3
 
   x1 = TestData(10)
-  CALL RFFT_(x1, half1)
-  CALL OK(IsClose(half1, RFFT(x1)), "RFFT_ matches RFFT, rank 1")
+  half1 = (-1.0_DFP, -1.0_DFP)
+  CALL RFFT_(x1, half1, tsize)
+  CALL OK(tsize .EQ. 6, "RFFT_ returns tsize = n/2+1")
+  CALL OK(IsClose(half1(1:tsize), RFFT(x1)), "RFFT_ matches RFFT, rank 1")
+  CALL OK(ALL(half1(7:) .EQ. (-1.0_DFP, -1.0_DFP)), &
+          "RFFT_ writes only ans(1:tsize)")
 
   x2 = RESHAPE(TestData(24), [6, 4])
-  CALL RFFT_(x2, half2)
+  CALL RFFT_(x2, half2, nrow, ncol)
+  CALL OK(nrow .EQ. 4 .AND. ncol .EQ. 4, "RFFT_ returns nrow and ncol")
   CALL OK(IsClose(RESHAPE(half2, [16]), RESHAPE(RFFT(x2), [16])), &
           "RFFT_ matches RFFT, rank 2")
 
   x3 = RESHAPE(TestData(60), [5, 4, 3])
-  CALL RFFT_(x3, half3, scale=fftOpt%ortho)
+  CALL RFFT_(x3, half3, dim1, dim2, dim3, scale=fftOpt%ortho)
+  CALL OK(dim1 .EQ. 3 .AND. dim2 .EQ. 4 .AND. dim3 .EQ. 3, &
+          "RFFT_ returns dim1, dim2 and dim3")
   CALL OK(IsClose(RESHAPE(half3, [36]), &
                   RESHAPE(RFFT(x3), [36]) / SQRT(60.0_DFP)), &
           "RFFT_ with scale ortho, rank 3")

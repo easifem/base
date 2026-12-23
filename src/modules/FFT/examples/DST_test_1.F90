@@ -51,12 +51,16 @@ END BLOCK
 
 ! Test 4: DST_ and IDST_ write into an array of the caller
 BLOCK
-  REAL(DFP) :: y(n), z(n)
+  REAL(DFP) :: y(n), z(n + 2)
+  INTEGER(I4B) :: tsize
 
-  CALL DST_(x, y, dstType=fftOpt%type1)
+  CALL DST_(x, y, tsize, dstType=fftOpt%type1)
+  CALL OK(tsize .EQ. n, "DST_ returns tsize")
   CALL OK(IsClose(y, NaiveDST(x, 1)), "DST_ matches the formula, type 1")
-  CALL IDST_(y, z, dstType=fftOpt%type1)
-  CALL OK(IsClose(z, x), "IDST_ undoes DST_, type 1")
+  z = -1.0_DFP
+  CALL IDST_(y, z, tsize, dstType=fftOpt%type1)
+  CALL OK(IsClose(z(1:tsize), x), "IDST_ undoes DST_, type 1")
+  CALL OK(ALL(z(n + 1:) .EQ. -1.0_DFP), "IDST_ writes only ans(1:tsize)")
 END BLOCK
 
 ! Test 5: a sine sampled inside (0, pi) has one nonzero entry, type 1

@@ -67,8 +67,9 @@ END PROCEDURE RFFT3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE RFFT_1
-CALL CheckHalfShape(SHAPE(x, KIND=I4B), SHAPE(ans, KIND=I4B), "RFFT_1()")
-CALL RealForward(dims=SHAPE(x, KIND=I4B), x=x, ans=ans, scale=scale)
+tsize = SIZE(x) / 2 + 1
+CALL CheckFits(SIZE(ans) .GE. tsize, "RFFT_1()")
+CALL RealForward(dims=[SIZE(x)], x=x, ans=ans(1:tsize), scale=scale)
 END PROCEDURE RFFT_1
 
 !----------------------------------------------------------------------------
@@ -76,8 +77,11 @@ END PROCEDURE RFFT_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE RFFT_2
-CALL CheckHalfShape(SHAPE(x, KIND=I4B), SHAPE(ans, KIND=I4B), "RFFT_2()")
-CALL RealForward(dims=SHAPE(x, KIND=I4B), x=x, ans=ans, scale=scale)
+nrow = SIZE(x, 1) / 2 + 1
+ncol = SIZE(x, 2)
+CALL CheckFits(ALL(SHAPE(ans) .GE. [nrow, ncol]), "RFFT_2()")
+CALL RealForward(dims=SHAPE(x, KIND=I4B), x=x, ans=ans(1:nrow, 1:ncol), &
+                 scale=scale)
 END PROCEDURE RFFT_2
 
 !----------------------------------------------------------------------------
@@ -85,8 +89,12 @@ END PROCEDURE RFFT_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE RFFT_3
-CALL CheckHalfShape(SHAPE(x, KIND=I4B), SHAPE(ans, KIND=I4B), "RFFT_3()")
-CALL RealForward(dims=SHAPE(x, KIND=I4B), x=x, ans=ans, scale=scale)
+dim1 = SIZE(x, 1) / 2 + 1
+dim2 = SIZE(x, 2)
+dim3 = SIZE(x, 3)
+CALL CheckFits(ALL(SHAPE(ans) .GE. [dim1, dim2, dim3]), "RFFT_3()")
+CALL RealForward(dims=SHAPE(x, KIND=I4B), x=x, &
+                 ans=ans(1:dim1, 1:dim2, 1:dim3), scale=scale)
 END PROCEDURE RFFT_3
 
 !----------------------------------------------------------------------------
@@ -121,8 +129,10 @@ END PROCEDURE IRFFT3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE IRFFT_1
-CALL CheckHalfShape(SHAPE(ans, KIND=I4B), SHAPE(x, KIND=I4B), "IRFFT_1()")
-CALL RealBackward(dims=SHAPE(ans, KIND=I4B), x=x, ans=ans, scale=scale)
+tsize = n
+CALL CheckHalfShape([n], SHAPE(x, KIND=I4B), "IRFFT_1()")
+CALL CheckFits(SIZE(ans) .GE. tsize, "IRFFT_1()")
+CALL RealBackward(dims=[n], x=x, ans=ans(1:tsize), scale=scale)
 END PROCEDURE IRFFT_1
 
 !----------------------------------------------------------------------------
@@ -130,8 +140,12 @@ END PROCEDURE IRFFT_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE IRFFT_2
-CALL CheckHalfShape(SHAPE(ans, KIND=I4B), SHAPE(x, KIND=I4B), "IRFFT_2()")
-CALL RealBackward(dims=SHAPE(ans, KIND=I4B), x=x, ans=ans, scale=scale)
+nrow = n
+ncol = SIZE(x, 2)
+CALL CheckHalfShape([nrow, ncol], SHAPE(x, KIND=I4B), "IRFFT_2()")
+CALL CheckFits(ALL(SHAPE(ans) .GE. [nrow, ncol]), "IRFFT_2()")
+CALL RealBackward(dims=[nrow, ncol], x=x, ans=ans(1:nrow, 1:ncol), &
+                  scale=scale)
 END PROCEDURE IRFFT_2
 
 !----------------------------------------------------------------------------
@@ -139,8 +153,13 @@ END PROCEDURE IRFFT_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE IRFFT_3
-CALL CheckHalfShape(SHAPE(ans, KIND=I4B), SHAPE(x, KIND=I4B), "IRFFT_3()")
-CALL RealBackward(dims=SHAPE(ans, KIND=I4B), x=x, ans=ans, scale=scale)
+dim1 = n
+dim2 = SIZE(x, 2)
+dim3 = SIZE(x, 3)
+CALL CheckHalfShape([dim1, dim2, dim3], SHAPE(x, KIND=I4B), "IRFFT_3()")
+CALL CheckFits(ALL(SHAPE(ans) .GE. [dim1, dim2, dim3]), "IRFFT_3()")
+CALL RealBackward(dims=[dim1, dim2, dim3], x=x, &
+                  ans=ans(1:dim1, 1:dim2, 1:dim3), scale=scale)
 END PROCEDURE IRFFT_3
 
 !----------------------------------------------------------------------------
@@ -324,5 +343,26 @@ SUBROUTINE CheckHalfShape(realShape, halfShape, routine)
   END IF
 #endif
 END SUBROUTINE CheckHalfShape
+
+!----------------------------------------------------------------------------
+!                                                                  CheckFits
+!----------------------------------------------------------------------------
+
+! Stops in a debug build if `ans` is too small for the result.
+
+SUBROUTINE CheckFits(isok, routine)
+  LOGICAL(LGT), INTENT(IN) :: isok
+  !! true if `ans` is large enough
+  CHARACTER(*), INTENT(IN) :: routine
+  !! name of the caller
+
+#ifdef DEBUG_VER
+  IF (.NOT. isok) THEN
+    CALL ErrorMsg(msg="ans is smaller than the result", routine=routine, &
+                  file=__FILE__, line=__LINE__, unitno=stderr)
+    ERROR STOP
+  END IF
+#endif
+END SUBROUTINE CheckFits
 
 END SUBMODULE RealMethods

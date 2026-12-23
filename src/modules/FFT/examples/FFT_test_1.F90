@@ -82,16 +82,21 @@ END BLOCK
 ! Test 5: FFT_ writes into an array of the caller
 BLOCK
   INTEGER(I4B), PARAMETER :: n = 10
-  COMPLEX(DFPC) :: x(n), x0(n), ans(n)
+  COMPLEX(DFPC), PARAMETER :: fill = (-1.0_DFP, -1.0_DFP)
+  COMPLEX(DFPC) :: x(n), x0(n), ans(n + 3)
+  INTEGER(I4B) :: tsize
 
   x = TestData(n)
   x0 = x
-  CALL FFT_(x, ans)
-  CALL OK(IsClose(ans, NaiveDFT(x)), "FFT_ matches the plain DFT")
+  ans = fill
+  CALL FFT_(x, ans, tsize)
+  CALL OK(tsize .EQ. n, "FFT_ returns tsize")
+  CALL OK(IsClose(ans(1:n), NaiveDFT(x)), "FFT_ matches the plain DFT")
+  CALL OK(ALL(ans(n + 1:) .EQ. fill), "FFT_ writes only ans(1:tsize)")
   CALL OK(ALL(x .EQ. x0), "FFT_ does not change x")
 
-  CALL FFT_(x, ans, scale=fftOpt%ortho)
-  CALL OK(IsClose(ans, NaiveDFT(x) / SQRT(REAL(n, DFP))), &
+  CALL FFT_(x, ans, tsize, scale=fftOpt%ortho)
+  CALL OK(IsClose(ans(1:n), NaiveDFT(x) / SQRT(REAL(n, DFP))), &
           "FFT_ with scale ortho")
 END BLOCK
 

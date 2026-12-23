@@ -89,18 +89,23 @@ BLOCK
   COMPLEX(DFPC) :: x1(8), y1(8)
   COMPLEX(DFPC) :: x2(4, 6), y2(4, 6)
   COMPLEX(DFPC) :: x3(2, 3, 4), y3(2, 3, 4)
+  INTEGER(I4B) :: tsize, nrow, ncol, dim1, dim2, dim3
 
   x1 = TestData(8)
-  CALL IFFT_(FFT(x1), y1)
+  CALL IFFT_(FFT(x1), y1, tsize)
+  CALL OK(tsize .EQ. 8, "IFFT_ returns tsize")
   CALL OK(IsClose(y1, x1), "IFFT_ undoes FFT, rank 1")
 
   x2 = RESHAPE(TestData(24), [4, 6])
-  CALL IFFT_(FFT(x2), y2)
+  CALL IFFT_(FFT(x2), y2, nrow, ncol)
+  CALL OK(nrow .EQ. 4 .AND. ncol .EQ. 6, "IFFT_ returns nrow and ncol")
   CALL OK(IsClose(RESHAPE(y2, [24]), RESHAPE(x2, [24])), &
           "IFFT_ undoes FFT, rank 2")
 
   x3 = RESHAPE(TestData(24), [2, 3, 4])
-  CALL IFFT_(FFT(x3), y3)
+  CALL IFFT_(FFT(x3), y3, dim1, dim2, dim3)
+  CALL OK(dim1 .EQ. 2 .AND. dim2 .EQ. 3 .AND. dim3 .EQ. 4, &
+          "IFFT_ returns dim1, dim2 and dim3")
   CALL OK(IsClose(RESHAPE(y3, [24]), RESHAPE(x3, [24])), &
           "IFFT_ undoes FFT, rank 3")
 END BLOCK

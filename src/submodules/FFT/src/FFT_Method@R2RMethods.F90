@@ -58,8 +58,9 @@ END PROCEDURE DCT1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE DCT_1
-CALL CheckSize(SIZE(ans) .EQ. SIZE(x), "DCT_1()")
-CALL R2RTransform(n=SIZE(x), x=x, ans=ans, transType=dctType, &
+tsize = SIZE(x)
+CALL CheckSize(SIZE(ans) .GE. tsize, "DCT_1()")
+CALL R2RTransform(n=tsize, x=x, ans=ans(1:tsize), transType=dctType, &
                   isCosine=.TRUE., isInverse=.FALSE., routine="DCT_1()")
 END PROCEDURE DCT_1
 
@@ -77,8 +78,9 @@ END PROCEDURE IDCT1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE IDCT_1
-CALL CheckSize(SIZE(ans) .EQ. SIZE(x), "IDCT_1()")
-CALL R2RTransform(n=SIZE(x), x=x, ans=ans, transType=dctType, &
+tsize = SIZE(x)
+CALL CheckSize(SIZE(ans) .GE. tsize, "IDCT_1()")
+CALL R2RTransform(n=tsize, x=x, ans=ans(1:tsize), transType=dctType, &
                   isCosine=.TRUE., isInverse=.TRUE., routine="IDCT_1()")
 END PROCEDURE IDCT_1
 
@@ -96,8 +98,9 @@ END PROCEDURE DST1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE DST_1
-CALL CheckSize(SIZE(ans) .EQ. SIZE(x), "DST_1()")
-CALL R2RTransform(n=SIZE(x), x=x, ans=ans, transType=dstType, &
+tsize = SIZE(x)
+CALL CheckSize(SIZE(ans) .GE. tsize, "DST_1()")
+CALL R2RTransform(n=tsize, x=x, ans=ans(1:tsize), transType=dstType, &
                   isCosine=.FALSE., isInverse=.FALSE., routine="DST_1()")
 END PROCEDURE DST_1
 
@@ -115,8 +118,9 @@ END PROCEDURE IDST1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE IDST_1
-CALL CheckSize(SIZE(ans) .EQ. SIZE(x), "IDST_1()")
-CALL R2RTransform(n=SIZE(x), x=x, ans=ans, transType=dstType, &
+tsize = SIZE(x)
+CALL CheckSize(SIZE(ans) .GE. tsize, "IDST_1()")
+CALL R2RTransform(n=tsize, x=x, ans=ans(1:tsize), transType=dstType, &
                   isCosine=.FALSE., isInverse=.TRUE., routine="IDST_1()")
 END PROCEDURE IDST_1
 
@@ -265,17 +269,17 @@ END SUBROUTINE R2RTransform
 !                                                                  CheckSize
 !----------------------------------------------------------------------------
 
-! Stops in a debug build if the size of `ans` is wrong.
+! Stops in a debug build if `ans` is too small for the result.
 
 SUBROUTINE CheckSize(isok, routine)
   LOGICAL(LGT), INTENT(IN) :: isok
-  !! true if the size is right
+  !! true if `ans` is large enough
   CHARACTER(*), INTENT(IN) :: routine
   !! name of the caller
 
 #ifdef DEBUG_VER
   IF (.NOT. isok) THEN
-    CALL ErrorMsg(msg="ans must have the same size as x", &
+    CALL ErrorMsg(msg="ans is smaller than the result", &
                   routine=routine, file=__FILE__, line=__LINE__, &
                   unitno=stderr)
     ERROR STOP

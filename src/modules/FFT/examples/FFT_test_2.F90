@@ -43,7 +43,8 @@ END BLOCK
 BLOCK
   INTEGER(I4B), PARAMETER :: n1 = 5, n2 = 8
   COMPLEX(DFPC) :: x(n1, n2), ans(n1, n2), exact(n1, n2)
-  INTEGER(I4B) :: j
+  COMPLEX(DFPC) :: big(n1 + 2, n2 + 1)
+  INTEGER(I4B) :: j, nrow, ncol
 
   x = RESHAPE(TestData(n1 * n2), [n1, n2])
   exact = x
@@ -59,9 +60,19 @@ BLOCK
           "FFT of rank 2 matches the plain DFT")
 
   ans = (0.0_DFP, 0.0_DFP)
-  CALL FFT_(x, ans)
+  CALL FFT_(x, ans, nrow, ncol)
+  CALL OK(nrow .EQ. n1 .AND. ncol .EQ. n2, "FFT_ returns nrow and ncol")
   CALL OK(IsClose(RESHAPE(ans, [n1 * n2]), RESHAPE(exact, [n1 * n2])), &
           "FFT_ of rank 2 matches the plain DFT")
+
+  big = (-1.0_DFP, -1.0_DFP)
+  CALL FFT_(x, big, nrow, ncol)
+  CALL OK(IsClose(RESHAPE(big(1:nrow, 1:ncol), [n1 * n2]), &
+                  RESHAPE(exact, [n1 * n2])), &
+          "FFT_ of rank 2 into a larger ans")
+  CALL OK(ALL(big(n1 + 1:, :) .EQ. (-1.0_DFP, -1.0_DFP)) .AND. &
+          ALL(big(:, n2 + 1:) .EQ. (-1.0_DFP, -1.0_DFP)), &
+          "FFT_ of rank 2 writes only ans(1:nrow, 1:ncol)")
 
   ans = FFT(x, scale=fftOpt%forward)
   CALL OK(IsClose(RESHAPE(ans, [n1 * n2]), &
@@ -73,7 +84,7 @@ END BLOCK
 BLOCK
   INTEGER(I4B), PARAMETER :: n1 = 3, n2 = 4, n3 = 5
   COMPLEX(DFPC) :: x(n1, n2, n3), ans(n1, n2, n3), exact(n1, n2, n3)
-  INTEGER(I4B) :: i, j
+  INTEGER(I4B) :: i, j, dim1, dim2, dim3
 
   x = RESHAPE(TestData(n1 * n2 * n3), [n1, n2, n3])
   exact = x
@@ -99,7 +110,9 @@ BLOCK
           "FFT of rank 3 matches the plain DFT")
 
   ans = (0.0_DFP, 0.0_DFP)
-  CALL FFT_(x, ans)
+  CALL FFT_(x, ans, dim1, dim2, dim3)
+  CALL OK(dim1 .EQ. n1 .AND. dim2 .EQ. n2 .AND. dim3 .EQ. n3, &
+          "FFT_ returns dim1, dim2 and dim3")
   CALL OK(IsClose(RESHAPE(ans, [n1 * n2 * n3]), &
                   RESHAPE(exact, [n1 * n2 * n3])), &
           "FFT_ of rank 3 matches the plain DFT")

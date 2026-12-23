@@ -71,8 +71,9 @@ END PROCEDURE FFT3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FFT_1
-CALL CheckShape(ALL(SHAPE(ans) .EQ. SHAPE(x)), "FFT_1()")
-CALL ComplexTransform(dims=SHAPE(x, KIND=I4B), x=x, ans=ans, &
+tsize = SIZE(x)
+CALL CheckShape(SIZE(ans) .GE. tsize, "FFT_1()")
+CALL ComplexTransform(dims=[tsize], x=x, ans=ans(1:tsize), &
                       isInverse=.FALSE., scale=scale)
 END PROCEDURE FFT_1
 
@@ -81,8 +82,10 @@ END PROCEDURE FFT_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FFT_2
-CALL CheckShape(ALL(SHAPE(ans) .EQ. SHAPE(x)), "FFT_2()")
-CALL ComplexTransform(dims=SHAPE(x, KIND=I4B), x=x, ans=ans, &
+nrow = SIZE(x, 1)
+ncol = SIZE(x, 2)
+CALL CheckShape(ALL(SHAPE(ans) .GE. [nrow, ncol]), "FFT_2()")
+CALL ComplexTransform(dims=[nrow, ncol], x=x, ans=ans(1:nrow, 1:ncol), &
                       isInverse=.FALSE., scale=scale)
 END PROCEDURE FFT_2
 
@@ -91,8 +94,12 @@ END PROCEDURE FFT_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FFT_3
-CALL CheckShape(ALL(SHAPE(ans) .EQ. SHAPE(x)), "FFT_3()")
-CALL ComplexTransform(dims=SHAPE(x, KIND=I4B), x=x, ans=ans, &
+dim1 = SIZE(x, 1)
+dim2 = SIZE(x, 2)
+dim3 = SIZE(x, 3)
+CALL CheckShape(ALL(SHAPE(ans) .GE. [dim1, dim2, dim3]), "FFT_3()")
+CALL ComplexTransform(dims=[dim1, dim2, dim3], x=x, &
+                      ans=ans(1:dim1, 1:dim2, 1:dim3), &
                       isInverse=.FALSE., scale=scale)
 END PROCEDURE FFT_3
 
@@ -128,8 +135,9 @@ END PROCEDURE IFFT3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE IFFT_1
-CALL CheckShape(ALL(SHAPE(ans) .EQ. SHAPE(x)), "IFFT_1()")
-CALL ComplexTransform(dims=SHAPE(x, KIND=I4B), x=x, ans=ans, &
+tsize = SIZE(x)
+CALL CheckShape(SIZE(ans) .GE. tsize, "IFFT_1()")
+CALL ComplexTransform(dims=[tsize], x=x, ans=ans(1:tsize), &
                       isInverse=.TRUE., scale=scale)
 END PROCEDURE IFFT_1
 
@@ -138,8 +146,10 @@ END PROCEDURE IFFT_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE IFFT_2
-CALL CheckShape(ALL(SHAPE(ans) .EQ. SHAPE(x)), "IFFT_2()")
-CALL ComplexTransform(dims=SHAPE(x, KIND=I4B), x=x, ans=ans, &
+nrow = SIZE(x, 1)
+ncol = SIZE(x, 2)
+CALL CheckShape(ALL(SHAPE(ans) .GE. [nrow, ncol]), "IFFT_2()")
+CALL ComplexTransform(dims=[nrow, ncol], x=x, ans=ans(1:nrow, 1:ncol), &
                       isInverse=.TRUE., scale=scale)
 END PROCEDURE IFFT_2
 
@@ -148,8 +158,12 @@ END PROCEDURE IFFT_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE IFFT_3
-CALL CheckShape(ALL(SHAPE(ans) .EQ. SHAPE(x)), "IFFT_3()")
-CALL ComplexTransform(dims=SHAPE(x, KIND=I4B), x=x, ans=ans, &
+dim1 = SIZE(x, 1)
+dim2 = SIZE(x, 2)
+dim3 = SIZE(x, 3)
+CALL CheckShape(ALL(SHAPE(ans) .GE. [dim1, dim2, dim3]), "IFFT_3()")
+CALL ComplexTransform(dims=[dim1, dim2, dim3], x=x, &
+                      ans=ans(1:dim1, 1:dim2, 1:dim3), &
                       isInverse=.TRUE., scale=scale)
 END PROCEDURE IFFT_3
 
@@ -259,17 +273,17 @@ END SUBROUTINE ComplexTransform
 !                                                                 CheckShape
 !----------------------------------------------------------------------------
 
-! Stops in a debug build if the shape of `ans` is wrong.
+! Stops in a debug build if `ans` is too small for the result.
 
 SUBROUTINE CheckShape(isok, routine)
   LOGICAL(LGT), INTENT(IN) :: isok
-  !! true if the shape is right
+  !! true if `ans` is large enough
   CHARACTER(*), INTENT(IN) :: routine
   !! name of the caller
 
 #ifdef DEBUG_VER
   IF (.NOT. isok) THEN
-    CALL ErrorMsg(msg="ans must have the same shape as x", &
+    CALL ErrorMsg(msg="ans is smaller than the result", &
                   routine=routine, file=__FILE__, line=__LINE__, &
                   unitno=stderr)
     ERROR STOP

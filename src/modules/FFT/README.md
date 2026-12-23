@@ -77,7 +77,16 @@ to the center, which helps plots. `IFFTShift` undoes it.
 | `Initiate`, `Execute`, `DEALLOCATE`, `IsInitiated`, `Display` | Methods of the reusable plan `FFTPlan_` |
 
 Each transform function has a subroutine twin whose name ends with `_`, such
-as `FFT_(x, ans)`. The twin writes into `ans`, which the caller allocates.
+as `FFT_(x, ans, tsize)`. The twin writes into `ans`, which the caller
+allocates. `ans` may be larger than the result. The twin returns the extents
+it wrote:
+
+- `tsize` for a vector,
+- `nrow` and `ncol` for a matrix,
+- `dim1`, `dim2` and `dim3` for a rank 3 array.
+
+`IRFFT_` also needs `n`, the length of the first dimension of the result, as
+in `IRFFT_(x, n, ans, tsize)`.
 
 The codes of the options are in `TypeFFTOpt` of `BaseType`:
 

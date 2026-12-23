@@ -215,6 +215,8 @@ END INTERFACE FFT
 !
 ! Computes the same transform as [[FFT1]].
 ! It writes the result into `ans`, which the caller allocates.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:tsize)` and returns `tsize`.
 !
 ! Examples
 !
@@ -223,11 +225,13 @@ END INTERFACE FFT
 ! See also: [[FFT1]]
 
 INTERFACE FFT_
-  MODULE SUBROUTINE FFT_1(x, ans, scale)
+  MODULE SUBROUTINE FFT_1(x, ans, tsize, scale)
     COMPLEX(DFPC), INTENT(IN) :: x(:)
     !! data to transform
     COMPLEX(DFPC), INTENT(INOUT) :: ans(:)
-    !! transform of `x`, SIZE(ans) = SIZE(x)
+    !! result in `ans(1:tsize)`; SIZE(ans) >= SIZE(x)
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
     !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
   END SUBROUTINE FFT_1
@@ -243,6 +247,8 @@ END INTERFACE FFT_
 !
 ! Computes the same transform as [[FFT2]].
 ! It writes the result into `ans`, which the caller allocates.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:nrow, 1:ncol)` and returns `nrow` and `ncol`.
 !
 ! Examples
 !
@@ -251,11 +257,15 @@ END INTERFACE FFT_
 ! See also: [[FFT2]]
 
 INTERFACE FFT_
-  MODULE SUBROUTINE FFT_2(x, ans, scale)
+  MODULE SUBROUTINE FFT_2(x, ans, nrow, ncol, scale)
     COMPLEX(DFPC), INTENT(IN) :: x(:, :)
     !! data to transform
     COMPLEX(DFPC), INTENT(INOUT) :: ans(:, :)
-    !! transform of `x`, same shape as `x`
+    !! result in `ans(1:nrow, 1:ncol)`; at least the shape of `x`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to `ans`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
     !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
   END SUBROUTINE FFT_2
@@ -271,6 +281,9 @@ END INTERFACE FFT_
 !
 ! Computes the same transform as [[FFT3]].
 ! It writes the result into `ans`, which the caller allocates.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:dim1, 1:dim2, 1:dim3)`.
+! It returns `dim1`, `dim2` and `dim3`.
 !
 ! Examples
 !
@@ -279,11 +292,17 @@ END INTERFACE FFT_
 ! See also: [[FFT3]]
 
 INTERFACE FFT_
-  MODULE SUBROUTINE FFT_3(x, ans, scale)
+  MODULE SUBROUTINE FFT_3(x, ans, dim1, dim2, dim3, scale)
     COMPLEX(DFPC), INTENT(IN) :: x(:, :, :)
     !! data to transform
     COMPLEX(DFPC), INTENT(INOUT) :: ans(:, :, :)
-    !! transform of `x`, same shape as `x`
+    !! result in `ans(1:dim1, 1:dim2, 1:dim3)`; at least the shape of `x`
+    INTEGER(I4B), INTENT(OUT) :: dim1
+    !! extent written along the first dimension of `ans`
+    INTEGER(I4B), INTENT(OUT) :: dim2
+    !! extent written along the second dimension of `ans`
+    INTEGER(I4B), INTENT(OUT) :: dim3
+    !! extent written along the third dimension of `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
     !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
   END SUBROUTINE FFT_3
@@ -399,6 +418,8 @@ END INTERFACE IFFT
 !
 ! Computes the same transform as [[IFFT1]].
 ! It writes the result into `ans`, which the caller allocates.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:tsize)` and returns `tsize`.
 !
 ! Examples
 !
@@ -407,11 +428,13 @@ END INTERFACE IFFT
 ! See also: [[IFFT1]]
 
 INTERFACE IFFT_
-  MODULE SUBROUTINE IFFT_1(x, ans, scale)
+  MODULE SUBROUTINE IFFT_1(x, ans, tsize, scale)
     COMPLEX(DFPC), INTENT(IN) :: x(:)
     !! spectrum to transform back
     COMPLEX(DFPC), INTENT(INOUT) :: ans(:)
-    !! inverse transform of `x`, SIZE(ans) = SIZE(x)
+    !! result in `ans(1:tsize)`; SIZE(ans) >= SIZE(x)
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
     !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
   END SUBROUTINE IFFT_1
@@ -427,6 +450,8 @@ END INTERFACE IFFT_
 !
 ! Computes the same transform as [[IFFT2]].
 ! It writes the result into `ans`, which the caller allocates.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:nrow, 1:ncol)` and returns `nrow` and `ncol`.
 !
 ! Examples
 !
@@ -435,11 +460,15 @@ END INTERFACE IFFT_
 ! See also: [[IFFT2]]
 
 INTERFACE IFFT_
-  MODULE SUBROUTINE IFFT_2(x, ans, scale)
+  MODULE SUBROUTINE IFFT_2(x, ans, nrow, ncol, scale)
     COMPLEX(DFPC), INTENT(IN) :: x(:, :)
     !! spectrum to transform back
     COMPLEX(DFPC), INTENT(INOUT) :: ans(:, :)
-    !! inverse transform of `x`, same shape as `x`
+    !! result in `ans(1:nrow, 1:ncol)`; at least the shape of `x`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to `ans`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
     !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
   END SUBROUTINE IFFT_2
@@ -455,6 +484,9 @@ END INTERFACE IFFT_
 !
 ! Computes the same transform as [[IFFT3]].
 ! It writes the result into `ans`, which the caller allocates.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:dim1, 1:dim2, 1:dim3)`.
+! It returns `dim1`, `dim2` and `dim3`.
 !
 ! Examples
 !
@@ -463,11 +495,17 @@ END INTERFACE IFFT_
 ! See also: [[IFFT3]]
 
 INTERFACE IFFT_
-  MODULE SUBROUTINE IFFT_3(x, ans, scale)
+  MODULE SUBROUTINE IFFT_3(x, ans, dim1, dim2, dim3, scale)
     COMPLEX(DFPC), INTENT(IN) :: x(:, :, :)
     !! spectrum to transform back
     COMPLEX(DFPC), INTENT(INOUT) :: ans(:, :, :)
-    !! inverse transform of `x`, same shape as `x`
+    !! result in `ans(1:dim1, 1:dim2, 1:dim3)`; at least the shape of `x`
+    INTEGER(I4B), INTENT(OUT) :: dim1
+    !! extent written along the first dimension of `ans`
+    INTEGER(I4B), INTENT(OUT) :: dim2
+    !! extent written along the second dimension of `ans`
+    INTEGER(I4B), INTENT(OUT) :: dim3
+    !! extent written along the third dimension of `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
     !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
   END SUBROUTINE IFFT_3
@@ -589,6 +627,8 @@ END INTERFACE RFFT
 !
 ! Computes the same transform as [[RFFT1]].
 ! It writes the result into `ans`, which the caller allocates.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:tsize)` and returns `tsize`.
 !
 ! Examples
 !
@@ -597,11 +637,13 @@ END INTERFACE RFFT
 ! See also: [[RFFT1]]
 
 INTERFACE RFFT_
-  MODULE SUBROUTINE RFFT_1(x, ans, scale)
+  MODULE SUBROUTINE RFFT_1(x, ans, tsize, scale)
     REAL(DFP), INTENT(IN) :: x(:)
     !! real data to transform, SIZE(x) = n
     COMPLEX(DFPC), INTENT(INOUT) :: ans(:)
-    !! frequencies `0` to `n/2`, SIZE(ans) = n/2 + 1
+    !! half spectrum in `ans(1:n/2 + 1)`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
     !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
   END SUBROUTINE RFFT_1
@@ -617,6 +659,8 @@ END INTERFACE RFFT_
 !
 ! Computes the same transform as [[RFFT2]].
 ! It writes the result into `ans`, which the caller allocates.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:nrow, 1:ncol)` and returns `nrow` and `ncol`.
 !
 ! Examples
 !
@@ -625,11 +669,15 @@ END INTERFACE RFFT_
 ! See also: [[RFFT2]]
 
 INTERFACE RFFT_
-  MODULE SUBROUTINE RFFT_2(x, ans, scale)
+  MODULE SUBROUTINE RFFT_2(x, ans, nrow, ncol, scale)
     REAL(DFP), INTENT(IN) :: x(:, :)
     !! real data to transform, shape `(n1, n2)`
     COMPLEX(DFPC), INTENT(INOUT) :: ans(:, :)
-    !! transform of `x`, shape `(n1/2 + 1, n2)`
+    !! half spectrum in `ans(1:n1/2 + 1, 1:n2)`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to `ans`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
     !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
   END SUBROUTINE RFFT_2
@@ -645,6 +693,9 @@ END INTERFACE RFFT_
 !
 ! Computes the same transform as [[RFFT3]].
 ! It writes the result into `ans`, which the caller allocates.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:dim1, 1:dim2, 1:dim3)`.
+! It returns `dim1`, `dim2` and `dim3`.
 !
 ! Examples
 !
@@ -653,11 +704,17 @@ END INTERFACE RFFT_
 ! See also: [[RFFT3]]
 
 INTERFACE RFFT_
-  MODULE SUBROUTINE RFFT_3(x, ans, scale)
+  MODULE SUBROUTINE RFFT_3(x, ans, dim1, dim2, dim3, scale)
     REAL(DFP), INTENT(IN) :: x(:, :, :)
     !! real data to transform, shape `(n1, n2, n3)`
     COMPLEX(DFPC), INTENT(INOUT) :: ans(:, :, :)
-    !! transform of `x`, shape `(n1/2 + 1, n2, n3)`
+    !! half spectrum in `ans(1:n1/2 + 1, 1:n2, 1:n3)`
+    INTEGER(I4B), INTENT(OUT) :: dim1
+    !! extent written along the first dimension of `ans`
+    INTEGER(I4B), INTENT(OUT) :: dim2
+    !! extent written along the second dimension of `ans`
+    INTEGER(I4B), INTENT(OUT) :: dim3
+    !! extent written along the third dimension of `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
     !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
   END SUBROUTINE RFFT_3
@@ -783,7 +840,9 @@ END INTERFACE IRFFT
 !
 ! Computes the same transform as [[IRFFT1]].
 ! It writes the result into `ans`, which the caller allocates.
-! The length `n` of the result is `SIZE(ans)`.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:tsize)` and returns `tsize`.
+! The argument `n` is the length of the result, as in [[IRFFT1]].
 !
 ! Examples
 !
@@ -792,11 +851,15 @@ END INTERFACE IRFFT
 ! See also: [[IRFFT1]]
 
 INTERFACE IRFFT_
-  MODULE SUBROUTINE IRFFT_1(x, ans, scale)
+  MODULE SUBROUTINE IRFFT_1(x, n, ans, tsize, scale)
     COMPLEX(DFPC), INTENT(IN) :: x(:)
     !! half spectrum, SIZE(x) = SIZE(ans)/2 + 1
+    INTEGER(I4B), INTENT(IN) :: n
+    !! length of the real result
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! real vector of length `n`
+    !! real result in `ans(1:n)`; SIZE(ans) >= n
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
     !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
   END SUBROUTINE IRFFT_1
@@ -812,7 +875,9 @@ END INTERFACE IRFFT_
 !
 ! Computes the same transform as [[IRFFT2]].
 ! It writes the result into `ans`, which the caller allocates.
-! The length `n` of the first dimension is `SIZE(ans, 1)`.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:nrow, 1:ncol)` and returns `nrow` and `ncol`.
+! The argument `n` is the length of the first dimension of the result.
 !
 ! Examples
 !
@@ -821,11 +886,17 @@ END INTERFACE IRFFT_
 ! See also: [[IRFFT2]]
 
 INTERFACE IRFFT_
-  MODULE SUBROUTINE IRFFT_2(x, ans, scale)
+  MODULE SUBROUTINE IRFFT_2(x, n, ans, nrow, ncol, scale)
     COMPLEX(DFPC), INTENT(IN) :: x(:, :)
     !! half spectrum, shape `(n/2 + 1, n2)`
+    INTEGER(I4B), INTENT(IN) :: n
+    !! length of the first dimension of the result
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
-    !! real matrix, shape `(n, n2)`
+    !! real result in `ans(1:n, 1:n2)`, n2 = SIZE(x, 2)
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to `ans`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
     !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
   END SUBROUTINE IRFFT_2
@@ -841,7 +912,10 @@ END INTERFACE IRFFT_
 !
 ! Computes the same transform as [[IRFFT3]].
 ! It writes the result into `ans`, which the caller allocates.
-! The length `n` of the first dimension is `SIZE(ans, 1)`.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:dim1, 1:dim2, 1:dim3)`.
+! It returns `dim1`, `dim2` and `dim3`.
+! The argument `n` is the length of the first dimension of the result.
 !
 ! Examples
 !
@@ -850,11 +924,19 @@ END INTERFACE IRFFT_
 ! See also: [[IRFFT3]]
 
 INTERFACE IRFFT_
-  MODULE SUBROUTINE IRFFT_3(x, ans, scale)
+  MODULE SUBROUTINE IRFFT_3(x, n, ans, dim1, dim2, dim3, scale)
     COMPLEX(DFPC), INTENT(IN) :: x(:, :, :)
     !! half spectrum, shape `(n/2 + 1, n2, n3)`
+    INTEGER(I4B), INTENT(IN) :: n
+    !! length of the first dimension of the result
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
-    !! real array, shape `(n, n2, n3)`
+    !! real result in `ans(1:n, 1:n2, 1:n3)`
+    INTEGER(I4B), INTENT(OUT) :: dim1
+    !! extent written along the first dimension of `ans`
+    INTEGER(I4B), INTENT(OUT) :: dim2
+    !! extent written along the second dimension of `ans`
+    INTEGER(I4B), INTENT(OUT) :: dim3
+    !! extent written along the third dimension of `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: scale
     !! scaling, a value of `TypeFFTOpt`; default `TypeFFTOpt%backward`
   END SUBROUTINE IRFFT_3
@@ -1300,6 +1382,8 @@ END INTERFACE DCT
 !
 ! Computes the same transform as [[DCT1]].
 ! It writes the result into `ans`, which the caller allocates.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:tsize)` and returns `tsize`.
 !
 ! Examples
 !
@@ -1308,11 +1392,13 @@ END INTERFACE DCT
 ! See also: [[DCT1]]
 
 INTERFACE DCT_
-  MODULE SUBROUTINE DCT_1(x, ans, dctType)
+  MODULE SUBROUTINE DCT_1(x, ans, tsize, dctType)
     REAL(DFP), INTENT(IN) :: x(:)
     !! real data
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! transform of `x`, SIZE(ans) = SIZE(x)
+    !! result in `ans(1:tsize)`; SIZE(ans) >= SIZE(x)
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: dctType
     !! type 1 to 4, such as `TypeFFTOpt%type2`; default 2
   END SUBROUTINE DCT_1
@@ -1362,6 +1448,8 @@ END INTERFACE IDCT
 !
 ! Computes the same transform as [[IDCT1]].
 ! It writes the result into `ans`, which the caller allocates.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:tsize)` and returns `tsize`.
 !
 ! Examples
 !
@@ -1370,11 +1458,13 @@ END INTERFACE IDCT
 ! See also: [[IDCT1]]
 
 INTERFACE IDCT_
-  MODULE SUBROUTINE IDCT_1(x, ans, dctType)
+  MODULE SUBROUTINE IDCT_1(x, ans, tsize, dctType)
     REAL(DFP), INTENT(IN) :: x(:)
     !! cosine transform to undo
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! inverse transform of `x`, SIZE(ans) = SIZE(x)
+    !! result in `ans(1:tsize)`; SIZE(ans) >= SIZE(x)
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: dctType
     !! type 1 to 4 of the forward transform; default 2
   END SUBROUTINE IDCT_1
@@ -1439,6 +1529,8 @@ END INTERFACE DST
 !
 ! Computes the same transform as [[DST1]].
 ! It writes the result into `ans`, which the caller allocates.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:tsize)` and returns `tsize`.
 !
 ! Examples
 !
@@ -1447,11 +1539,13 @@ END INTERFACE DST
 ! See also: [[DST1]]
 
 INTERFACE DST_
-  MODULE SUBROUTINE DST_1(x, ans, dstType)
+  MODULE SUBROUTINE DST_1(x, ans, tsize, dstType)
     REAL(DFP), INTENT(IN) :: x(:)
     !! real data
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! transform of `x`, SIZE(ans) = SIZE(x)
+    !! result in `ans(1:tsize)`; SIZE(ans) >= SIZE(x)
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: dstType
     !! type 1 to 4, such as `TypeFFTOpt%type2`; default 2
   END SUBROUTINE DST_1
@@ -1501,6 +1595,8 @@ END INTERFACE IDST
 !
 ! Computes the same transform as [[IDST1]].
 ! It writes the result into `ans`, which the caller allocates.
+! `ans` may be larger than the result.
+! The routine writes `ans(1:tsize)` and returns `tsize`.
 !
 ! Examples
 !
@@ -1509,11 +1605,13 @@ END INTERFACE IDST
 ! See also: [[IDST1]]
 
 INTERFACE IDST_
-  MODULE SUBROUTINE IDST_1(x, ans, dstType)
+  MODULE SUBROUTINE IDST_1(x, ans, tsize, dstType)
     REAL(DFP), INTENT(IN) :: x(:)
     !! sine transform to undo
     REAL(DFP), INTENT(INOUT) :: ans(:)
-    !! inverse transform of `x`, SIZE(ans) = SIZE(x)
+    !! result in `ans(1:tsize)`; SIZE(ans) >= SIZE(x)
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written to `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: dstType
     !! type 1 to 4 of the forward transform; default 2
   END SUBROUTINE IDST_1

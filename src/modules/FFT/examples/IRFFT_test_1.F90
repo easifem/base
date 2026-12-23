@@ -85,23 +85,30 @@ BLOCK
           "IRFFT undoes RFFT, rank 3")
 END BLOCK
 
-! Test 5: IRFFT_ takes the length from ans
+! Test 5: IRFFT_ writes into an array of the caller
 BLOCK
-  REAL(DFP) :: x1(9), y1(9)
+  REAL(DFP) :: x1(9), y1(12)
   REAL(DFP) :: x2(6, 4), y2(6, 4)
   REAL(DFP) :: x3(4, 3, 2), y3(4, 3, 2)
+  INTEGER(I4B) :: tsize, nrow, ncol, dim1, dim2, dim3
 
   x1 = TestData(9)
-  CALL IRFFT_(RFFT(x1), y1)
-  CALL OK(IsClose(y1, x1), "IRFFT_ undoes RFFT, rank 1")
+  y1 = -1.0_DFP
+  CALL IRFFT_(RFFT(x1), 9, y1, tsize)
+  CALL OK(tsize .EQ. 9, "IRFFT_ returns tsize = n")
+  CALL OK(IsClose(y1(1:tsize), x1), "IRFFT_ undoes RFFT, rank 1")
+  CALL OK(ALL(y1(10:) .EQ. -1.0_DFP), "IRFFT_ writes only ans(1:tsize)")
 
   x2 = RESHAPE(TestData(24), [6, 4])
-  CALL IRFFT_(RFFT(x2), y2)
+  CALL IRFFT_(RFFT(x2), 6, y2, nrow, ncol)
+  CALL OK(nrow .EQ. 6 .AND. ncol .EQ. 4, "IRFFT_ returns nrow and ncol")
   CALL OK(IsClose(RESHAPE(y2, [24]), RESHAPE(x2, [24])), &
           "IRFFT_ undoes RFFT, rank 2")
 
   x3 = RESHAPE(TestData(24), [4, 3, 2])
-  CALL IRFFT_(RFFT(x3), y3)
+  CALL IRFFT_(RFFT(x3), 4, y3, dim1, dim2, dim3)
+  CALL OK(dim1 .EQ. 4 .AND. dim2 .EQ. 3 .AND. dim3 .EQ. 2, &
+          "IRFFT_ returns dim1, dim2 and dim3")
   CALL OK(IsClose(RESHAPE(y3, [24]), RESHAPE(x3, [24])), &
           "IRFFT_ undoes RFFT, rank 3")
 END BLOCK
