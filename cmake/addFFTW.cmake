@@ -16,7 +16,7 @@
 # this program.  If not, see <https: //www.gnu.org/licenses/>
 #
 
-option(USE_FFTW OFF)
+option(USE_FFTW "Use the FFTW library" OFF)
 if(USE_FFTW)
 
   list(APPEND TARGET_COMPILE_DEF "-DUSE_FFTW")
@@ -25,6 +25,20 @@ if(USE_FFTW)
 
   target_link_libraries(${PROJECT_NAME} PUBLIC ${FFTW_LIBRARIES})
   message(STATUS "FFTW_LIBRARY : ${FFTW_LIBRARIES}")
+
+  # The single-precision library (fftwf_* routines) is optional. Look for it
+  # next to the double-precision library first. FFTW3.F90 declares the
+  # fftwf_* routines only when it is found (USE_FFTW_FLOAT).
+  get_filename_component(FFTW_LIBRARY_DIR ${FFTW_LIBRARIES} DIRECTORY)
+  find_library(FFTWF_LIBRARY NAMES fftw3f HINTS ${FFTW_LIBRARY_DIR})
+
+  if(FFTWF_LIBRARY)
+    list(APPEND TARGET_COMPILE_DEF "-DUSE_FFTW_FLOAT")
+    target_link_libraries(${PROJECT_NAME} PUBLIC ${FFTWF_LIBRARY})
+    message(STATUS "FFTWF_LIBRARY : ${FFTWF_LIBRARY}")
+  else()
+    message(STATUS "FFTWF_LIBRARY : not found, no fftwf_* routines")
+  endif()
 
 else()
 

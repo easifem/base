@@ -71,6 +71,10 @@ TYPE, BIND(C) :: fftw_iodim64
   INTEGER(C_INTPTR_T) n, is, os
 END TYPE fftw_iodim64
 
+! The single-precision API (fftwf_*) needs the library fftw3f. CMake
+! defines USE_FFTW_FLOAT only when it finds and links that library.
+#ifdef USE_FFTW_FLOAT
+
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
@@ -86,6 +90,8 @@ END TYPE fftwf_iodim
 TYPE, BIND(C) :: fftwf_iodim64
   INTEGER(C_INTPTR_T) n, is, os
 END TYPE fftwf_iodim64
+
+#endif
 
 !----------------------------------------------------------------------------
 !
@@ -1164,6 +1170,8 @@ INTERFACE
   END FUNCTION fftw_alignment_of
 END INTERFACE
 
+#ifdef USE_FFTW_FLOAT
+
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
@@ -2222,6 +2230,8 @@ INTERFACE
       REAL(C_FLOAT), DIMENSION(*), INTENT(OUT) :: p
     END FUNCTION fftwf_alignment_of
 END INTERFACE
+
+#endif
 
 !----------------------------------------------------------------------------
 !
