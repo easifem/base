@@ -39,6 +39,7 @@ USE Sparsekit_IterativeSolverMethods, ONLY: DQGMRES
 USE Sparsekit_IterativeSolverMethods, ONLY: FGMRES
 USE Sparsekit_IterativeSolverMethods, ONLY: FOM
 USE Sparsekit_IterativeSolverMethods, ONLY: GMRES
+USE Sparsekit_IterativeSolverMethods, ONLY: IDRS
 USE Sparsekit_IterativeSolverMethods, ONLY: MINRES
 USE Sparsekit_IterativeSolverMethods, ONLY: PCG
 USE Sparsekit_IterativeSolverMethods, ONLY: SolverState_
@@ -365,6 +366,12 @@ SUBROUTINE AllocateWorkSpace(W, IPAR, solverName, n)
     i = n + m * (2 * n + 4)
   CASE (TypeSolverNameOpt%minres)
     i = 9 * n
+  CASE (TypeSolverNameOpt%idrs)
+    ! IPAR(5) is s, with the same limits as in IDRS
+    m = IPAR(5)
+    IF (m .LT. 1) m = 4
+    m = MIN(m, n)
+    i = (3 * m + 4) * n + m * (m + 2)
   CASE DEFAULT
     ! no SPARSKIT workspace size is known for this solver: report it
     ! and give a zero size, so that a solver call returns ipar(1) = -2
@@ -373,7 +380,7 @@ SUBROUTINE AllocateWorkSpace(W, IPAR, solverName, n)
       msg="No workspace size for solverName = "// &
       TRIM(GetLinSolverNameFromCode(solverName))// &
       ". Use cg, cgnr, bicg, dbicg, bicgstab, tfqmr, orthomin, "// &
-      "gmres, fgmres, dqgmres or minres.", &
+      "gmres, fgmres, dqgmres, minres or idrs.", &
       file=__FILE__, &
       routine="AllocateWorkSpace()", &
       line=__LINE__, unitno=stderr)
@@ -578,6 +585,9 @@ SUBROUTINE SolveSystem(name, obj, sol, rhs, ipar, fpar, W, precond, &
     CASE (TypeSolverNameOpt%minres)
       CALL MINRES(n, rhs, sol, ipar, fpar, W, state)
 
+    CASE (TypeSolverNameOpt%idrs)
+      CALL IDRS(n, rhs, sol, ipar, fpar, W, state)
+
     CASE DEFAULT
       CALL Errormsg( &
         msg="No iterative solver for solverName = "// &
@@ -621,8 +631,8 @@ END SUBROUTINE SolveSystem
 ! example, if the matrix has large values, the test is true too early.
 ! This routine sets the limit to `rtol * norm(M^{-1} b) + atol`.
 !
-! [[PCG]] and [[MINRES]] test the residual of the original system, so CG and
-! MINRES need no change.
+! [[PCG]], [[MINRES]] and [[IDRS]] test the residual of the original system,
+! so they need no change.
 
 SUBROUTINE SetLeftTolerance(n, rhs, ipar, fpar, W, name, precond)
   INTEGER(I4B), INTENT(IN) :: n
@@ -645,7 +655,8 @@ SUBROUTINE SetLeftTolerance(n, rhs, ipar, fpar, W, name, precond)
 
   isok = ipar(2) .EQ. 1 .AND. ipar(3) .EQ. 2 .AND. &
          name .NE. TypeSolverNameOpt%cg .AND. &
-         name .NE. TypeSolverNameOpt%minres .AND. SIZE(W) .GE. n .AND. &
+         name .NE. TypeSolverNameOpt%minres .AND. &
+         name .NE. TypeSolverNameOpt%idrs .AND. SIZE(W) .GE. n .AND. &
          fpar(1) .GT. 0.0_DFP .AND. fpar(1) .LT. 1.0_DFP
   IF (.NOT. isok) RETURN
 
@@ -768,6 +779,16 @@ CALL SolveSystem(name=TypeSolverNameOpt%minres, obj=obj, sol=sol, &
                  rhs=rhs, ipar=ipar, fpar=fpar, W=W, precond=precond, &
                  verbosity=verbosity)
 END PROCEDURE CSRMatrix_MINRES
+
+!----------------------------------------------------------------------------
+!                                                                       IDRS
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE CSRMatrix_IDRS
+CALL SolveSystem(name=TypeSolverNameOpt%idrs, obj=obj, sol=sol, &
+                 rhs=rhs, ipar=ipar, fpar=fpar, W=W, precond=precond, &
+                 verbosity=verbosity)
+END PROCEDURE CSRMatrix_IDRS
 
 !----------------------------------------------------------------------------
 !                                                                    LinSolve

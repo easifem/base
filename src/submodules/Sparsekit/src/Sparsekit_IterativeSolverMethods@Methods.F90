@@ -1731,6 +1731,406 @@ END SUBROUTINE run
 END PROCEDURE BiCGStab
 
 !----------------------------------------------------------------------------
+!                                                                       IDRS
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE IDRS
+! length of the step that reduces the dimension
+REAL(DFP) :: omega
+! largest residual norm since r was computed as b - A x, and the smallest
+! norm of b - A x in the final checks
+REAL(DFP) :: rmax, rtrue
+! size of the shadow space, and the current step from 1 to s + 1
+INTEGER(I4B) :: s, k
+! number of final checks without progress
+INTEGER(I4B) :: nfail
+
+! work space:
+! w(:,1) -- residual vector r
+! w(:,2) -- t, the input of the preconditioner, and A z
+! w(:,3) -- z = M^{-1} t or M^{-1} r
+! w(:,4) -- change in the solution
+! w(:,4+1:4+s) -- G = A U
+! w(:,4+s+1:4+2s) -- U, the directions
+! w(:,4+2s+1:4+3s) -- P, the shadow space with orthonormal vectors
+! the rest -- s by s + 2 matrix. The columns 1:s are P^T G, which is lower
+!   triangular. The column s+1 is P^T r, and s+2 has the coefficients c
+
+TYPE(SolverState_), SAVE :: shared
+
+IF (PRESENT(state)) THEN
+  CALL load(state)
+ELSE
+  CALL load(shared)
+END IF
+CALL run(w)
+IF (PRESENT(state)) THEN
+  CALL store(state)
+ELSE
+  CALL store(shared)
+END IF
+
+CONTAINS
+
+SUBROUTINE load(saved_state)
+  TYPE(SolverState_), INTENT(IN) :: saved_state
+  s = saved_state%ints(1)
+  k = saved_state%ints(2)
+  nfail = saved_state%ints(3)
+  omega = saved_state%reals(1)
+  rmax = saved_state%reals(2)
+  rtrue = saved_state%reals(3)
+END SUBROUTINE load
+
+SUBROUTINE store(saved_state)
+  TYPE(SolverState_), INTENT(INOUT) :: saved_state
+  saved_state%ints(1) = s
+  saved_state%ints(2) = k
+  saved_state%ints(3) = nfail
+  saved_state%reals(1:3) = [omega, rmax, rtrue]
+END SUBROUTINE store
+
+! ipar(10) is the step that needs the answer of the caller
+SUBROUTINE run(w)
+  ! the work array, as vectors of size n
+  REAL(DFP), INTENT(INOUT) :: w(n, *)
+  LOGICAL(LGT) :: lp, rp, isdone
+  INTEGER(I4B) :: step
+
+  step = ipar(10)
+  IF (ipar(1) .LE. 0) step = 0
+
+  SELECT CASE (step)
+  CASE (0)
+    s = ipar(5)
+    IF (s .LT. 1) s = 4
+    s = MIN(s, n)
+    ! ask for A sol
+    CALL InitiateSolver(ipar, fpar, (3*s + 4)*n + s*(s + 2), 1, lp, rp, w)
+    IF (ipar(1) .LT. 0) RETURN
+    w(:, 3) = sol
+    CALL Ask(1_I4B, 3_I4B, 2_I4B, 1_I4B)
+
+  CASE (1)
+    ! initial residual
+    ipar(7) = ipar(7) + 1
+    ipar(13) = 1
+    w(:, 1) = rhs - w(:, 2)
+    fpar(3) = SQRT(DotProduct(n, w(:, 1), w(:, 1)))
+    fpar(5) = fpar(3)
+    fpar(11) = fpar(11) + 3*n
+    IF (ABS(ipar(3)) .EQ. 2) THEN
+      fpar(4) = fpar(1)*SQRT(DotProduct(n, rhs, rhs)) + fpar(2)
+      fpar(11) = fpar(11) + 2*n
+    ELSE IF (ipar(3) .NE. 999) THEN
+      fpar(4) = fpar(1)*fpar(3) + fpar(2)
+    END IF
+
+    isdone = fpar(5) .EQ. 0.0_DFP .OR. (ipar(3) .GE. 0 .AND. &
+      ipar(3) .NE. 999 .AND. fpar(5) .LE. fpar(4))
+    IF (isdone) THEN
+      fpar(6) = fpar(5)
+      CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 4))
+      RETURN
+    END IF
+    CALL SetShadowSpace(w(1, 4 + 2*s + 1))
+    CALL ResetDirections(w, w(1, 4 + 3*s + 1))
+    rmax = fpar(5)
+    rtrue = HUGE(rtrue)
+    nfail = 0
+    CALL NextStep(w, w(1, 4 + 3*s + 1))
+
+  CASE (2)
+    ! z = M^{-1} t is ready
+    CALL SetDirection(w, w(1, 4 + 3*s + 1))
+
+  CASE (3)
+    ! A u is ready
+    CALL UpdateDirectionStep(w, w(1, 4 + 3*s + 1))
+
+  CASE (4)
+    ! z = M^{-1} r is ready
+    CALL Ask(1_I4B, 3_I4B, 2_I4B, 5_I4B)
+
+  CASE (5)
+    ! t = A z is ready
+    CALL UpdateOmegaStep(w)
+
+  CASE (7)
+    ! t = A x is ready
+    CALL CheckResidual(w)
+
+  CASE DEFAULT
+    ! the caller did the convergence test
+    isdone = ipar(11) .EQ. 1
+    IF (.NOT. isdone .AND. ipar(6) .GT. 0 .AND. ipar(7) .GE. ipar(6)) THEN
+      ipar(1) = -1
+      isdone = .TRUE.
+    END IF
+    IF (isdone) THEN
+      CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 4))
+      RETURN
+    END IF
+    fpar(5) = SQRT(DotProduct(n, w(:, 1), w(:, 1)))
+    fpar(11) = fpar(11) + 2*n
+    CALL NextStep(w, w(1, 4 + 3*s + 1))
+  END SELECT
+END SUBROUTINE run
+
+! ask for a task with the input w(:, ix) and the output w(:, iy)
+SUBROUTINE Ask(task, ix, iy, next)
+  INTEGER(I4B), INTENT(IN) :: task, ix, iy, next
+  ipar(1) = task
+  ipar(8) = (ix - 1)*n + 1
+  ipar(9) = (iy - 1)*n + 1
+  ipar(10) = next
+END SUBROUTINE Ask
+
+! random orthonormal vectors p. They are the same in each solve
+SUBROUTINE SetShadowSpace(p)
+  REAL(DFP), INTENT(INOUT) :: p(n, s)
+  INTEGER(I4B) :: i, j, ipass, iseed, ih
+
+  iseed = 4711
+  DO j = 1, s
+    DO i = 1, n
+      ! generator of Park and Miller, without integer overflow
+      ih = iseed/127773
+      iseed = 16807*(iseed - ih*127773) - 2836*ih
+      IF (iseed .LE. 0) iseed = iseed + 2147483647
+      p(i, j) = REAL(iseed, DFP)/2147483647.0_DFP - 0.5_DFP
+    END DO
+    ! the second pass removes the rounding errors
+    DO ipass = 1, 2
+      DO i = 1, j - 1
+        p(:, j) = p(:, j) - DotProduct(n, p(:, i), p(:, j))*p(:, i)
+      END DO
+      p(:, j) = p(:, j)/SQRT(DotProduct(n, p(:, j), p(:, j)))
+    END DO
+  END DO
+  fpar(11) = fpar(11) + 4*n*s*(s + 1)
+END SUBROUTINE SetShadowSpace
+
+! start without directions: G and U are zero, and P^T G is the unit matrix
+SUBROUTINE ResetDirections(w, m)
+  REAL(DFP), INTENT(INOUT) :: w(n, *), m(s, s + 2)
+  INTEGER(I4B) :: i
+
+  w(:, 5:4 + 2*s) = 0.0_DFP
+  m = 0.0_DFP
+  DO i = 1, s
+    m(i, i) = 1.0_DFP
+  END DO
+  omega = 1.0_DFP
+  k = 1
+END SUBROUTINE ResetDirections
+
+! step k is one of the s directions, or the omega step if k is s + 1
+SUBROUTINE NextStep(w, m)
+  REAL(DFP), INTENT(INOUT) :: w(n, *), m(s, s + 2)
+  INTEGER(I4B) :: i
+
+  IF (k .GT. s) THEN
+    IF (ipar(2) .NE. 0) THEN
+      CALL Ask(3_I4B, 1_I4B, 3_I4B, 4_I4B)
+    ELSE
+      w(:, 3) = w(:, 1)
+      CALL Ask(1_I4B, 3_I4B, 2_I4B, 5_I4B)
+    END IF
+    RETURN
+  END IF
+
+  IF (k .EQ. 1) THEN
+    DO i = 1, s
+      m(i, s + 1) = DotProduct(n, w(:, 4 + 2*s + i), w(:, 1))
+    END DO
+    fpar(11) = fpar(11) + 2*n*s
+  END IF
+
+  ! solve P^T G c = P^T r, and set t = r - G c. Then t is orthogonal to P
+  w(:, 2) = w(:, 1)
+  DO i = k, s
+    m(i, s + 2) = (m(i, s + 1) - &
+      DOT_PRODUCT(m(i, k:i - 1), m(k:i - 1, s + 2)))/m(i, i)
+    w(:, 2) = w(:, 2) - m(i, s + 2)*w(:, 4 + i)
+  END DO
+  fpar(11) = fpar(11) + 2*n*(s - k + 1)
+
+  IF (ipar(2) .NE. 0) THEN
+    CALL Ask(3_I4B, 2_I4B, 3_I4B, 2_I4B)
+  ELSE
+    w(:, 3) = w(:, 2)
+    CALL SetDirection(w, m)
+  END IF
+END SUBROUTINE NextStep
+
+! u(k) = omega z + U c, and ask for A u(k)
+SUBROUTINE SetDirection(w, m)
+  REAL(DFP), INTENT(INOUT) :: w(n, *)
+  REAL(DFP), INTENT(IN) :: m(s, s + 2)
+  INTEGER(I4B) :: i, iu
+
+  iu = 4 + s + k
+  w(:, iu) = omega*w(:, 3) + m(k, s + 2)*w(:, iu)
+  DO i = k + 1, s
+    w(:, iu) = w(:, iu) + m(i, s + 2)*w(:, 4 + s + i)
+  END DO
+  fpar(11) = fpar(11) + 2*n*(s - k + 1) + n
+  CALL Ask(1_I4B, iu, 4 + k, 3_I4B)
+END SUBROUTINE SetDirection
+
+! g(k) = A u(k) is ready. Make it orthogonal to p(1:k-1), and update the
+! solution such that r is orthogonal to p(1:k)
+SUBROUTINE UpdateDirectionStep(w, m)
+  REAL(DFP), INTENT(INOUT) :: w(n, *), m(s, s + 2)
+  REAL(DFP) :: alpha, beta
+  INTEGER(I4B) :: i, ig, iu, ip
+
+  ipar(7) = ipar(7) + 1
+  ig = 4 + k
+  iu = 4 + s + k
+  ip = 4 + 2*s
+  DO i = 1, k - 1
+    alpha = DotProduct(n, w(:, ip + i), w(:, ig))/m(i, i)
+    w(:, ig) = w(:, ig) - alpha*w(:, 4 + i)
+    w(:, iu) = w(:, iu) - alpha*w(:, 4 + s + i)
+  END DO
+  DO i = k, s
+    m(i, k) = DotProduct(n, w(:, ip + i), w(:, ig))
+  END DO
+  fpar(11) = fpar(11) + 6*n*(k - 1) + 2*n*(s - k + 1)
+
+  IF (IsBreakdown(m(k, k), ipar)) THEN
+    CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 4))
+    RETURN
+  END IF
+  beta = m(k, s + 1)/m(k, k)
+  w(:, 1) = w(:, 1) - beta*w(:, ig)
+  w(:, 4) = w(:, 4) + beta*w(:, iu)
+  m(k + 1:s, s + 1) = m(k + 1:s, s + 1) - beta*m(k + 1:s, k)
+  fpar(11) = fpar(11) + 4*n
+
+  k = k + 1
+  CALL TestConvergence(w, iu, beta)
+END SUBROUTINE UpdateDirectionStep
+
+! t = A z is ready. Reduce the residual with the step omega z
+SUBROUTINE UpdateOmegaStep(w)
+  REAL(DFP), INTENT(INOUT) :: w(n, *)
+  ! smallest cosine of the angle between t and r. A smaller one gives a
+  ! small omega, and the next steps are then not accurate
+  REAL(DFP), PARAMETER :: minCosine = 0.7_DFP
+  REAL(DFP) :: tnorm, rnorm, cosine
+
+  ipar(7) = ipar(7) + 1
+  rnorm = SQRT(DotProduct(n, w(:, 1), w(:, 1)))
+  tnorm = SQRT(DotProduct(n, w(:, 2), w(:, 2)))
+  fpar(11) = fpar(11) + 6*n
+  IF (IsBreakdown(tnorm, ipar)) THEN
+    CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 4))
+    RETURN
+  END IF
+  cosine = DotProduct(n, w(:, 2), w(:, 1))/tnorm/rnorm
+  IF (ABS(cosine) .LT. minCosine) cosine = SIGN(minCosine, cosine)
+  omega = cosine*rnorm/tnorm
+
+  w(:, 1) = w(:, 1) - omega*w(:, 2)
+  w(:, 4) = w(:, 4) + omega*w(:, 3)
+  fpar(11) = fpar(11) + 4*n
+  k = 1
+  CALL TestConvergence(w, 3_I4B, omega)
+END SUBROUTINE UpdateOmegaStep
+
+! the solution changed by alpha w(:, id). Stop, or go to step k
+SUBROUTINE TestConvergence(w, id, alpha)
+  REAL(DFP), INTENT(INOUT) :: w(n, *)
+  INTEGER(I4B), INTENT(IN) :: id
+  REAL(DFP), INTENT(IN) :: alpha
+  LOGICAL(LGT) :: isdone, isfinal, islarge
+
+  IF (ipar(3) .EQ. 999) THEN
+    ! the caller does the convergence test
+    CALL Ask(10_I4B, 4_I4B, 2_I4B, 6_I4B)
+    RETURN
+  END IF
+
+  isdone = IsConverged(n, ipar, 1, fpar, w(1, 1), w(1, id), alpha)
+  rmax = MAX(rmax, fpar(5))
+
+  ! r comes from a recurrence, and its rounding errors are proportional to
+  ! rmax. Compute b - A x if r is much smaller than rmax and the errors are
+  ! not small, and always before the solver stops
+  isfinal = isdone .AND. ipar(1) .GT. 0
+  islarge = .NOT. isdone .AND. k .EQ. 1 .AND. &
+    fpar(5) .LT. 1.0E-2_DFP*rmax .AND. &
+    1.0E+3_DFP*EPSILON(rmax)*rmax .GT. fpar(4)
+  IF (ipar(3) .GT. 0 .AND. (isfinal .OR. islarge)) THEN
+    w(:, 3) = sol + w(:, 4)
+    CALL Ask(1_I4B, 3_I4B, 2_I4B, 7_I4B)
+    RETURN
+  END IF
+
+  IF (.NOT. isdone .AND. fpar(5) .EQ. 0.0_DFP) THEN
+    ! exact solution
+    fpar(6) = 0.0_DFP
+    isdone = .TRUE.
+  END IF
+  IF (isdone) THEN
+    CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 4))
+    RETURN
+  END IF
+  CALL NextStep(w, w(1, 4 + 3*s + 1))
+END SUBROUTINE TestConvergence
+
+! t = A x is ready. Stop if b - A x is small enough. Otherwise, continue with
+! it as the residual
+SUBROUTINE CheckResidual(w)
+  REAL(DFP), INTENT(INOUT) :: w(n, *)
+  ! the largest number of final checks without progress
+  INTEGER(I4B), PARAMETER :: maxFail = 5
+  LOGICAL(LGT) :: isdone, isfinal
+
+  ipar(7) = ipar(7) + 1
+  ipar(13) = ipar(13) + 1
+  w(:, 1) = rhs - w(:, 2)
+  fpar(5) = SQRT(DotProduct(n, w(:, 1), w(:, 1)))
+  fpar(6) = fpar(5)
+  fpar(11) = fpar(11) + 4*n
+  rmax = fpar(5)
+  k = 1
+
+  ! ipar(11) is 1 if the norm from the recurrence was small enough
+  isfinal = ipar(11) .EQ. 1
+  isdone = .NOT. fpar(5) .GT. fpar(4)
+  IF (isfinal .AND. .NOT. isdone) THEN
+    ! the vectors have large rounding errors too, so do not use them again
+    ipar(11) = 0
+    CALL ResetDirections(w, w(1, 4 + 3*s + 1))
+    nfail = nfail + 1
+    IF (fpar(5) .LT. 0.5_DFP*rtrue) nfail = 0
+    rtrue = MIN(rtrue, fpar(5))
+  END IF
+
+  IF (.NOT. isdone) THEN
+    IF (ipar(6) .GT. 0 .AND. ipar(7) .GE. ipar(6)) THEN
+      ipar(1) = -1
+      isdone = .TRUE.
+    ELSE IF (nfail .GE. maxFail) THEN
+      ! the limit is too small for the rounding errors of A x
+      ipar(1) = -10
+      isdone = .TRUE.
+    END IF
+  END IF
+
+  IF (isdone) THEN
+    CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 4))
+    RETURN
+  END IF
+  CALL NextStep(w, w(1, 4 + 3*s + 1))
+END SUBROUTINE CheckResidual
+END PROCEDURE IDRS
+
+!----------------------------------------------------------------------------
 !                                                                       TFQMR
 !----------------------------------------------------------------------------
 

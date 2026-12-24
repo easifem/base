@@ -37,11 +37,12 @@ TYPE(CSRPrecondition_) :: precond
 INTEGER(I4B), ALLOCATABLE :: ipar(:)
 REAL(DFP), ALLOCATABLE :: fpar(:), W(:)
 REAL(DFP) :: rhs(n), sol(n), work(n), res
-INTEGER(I4B) :: ii, kk, ip, is, nmat0, codes(10), kinds(2), sides(2)
+INTEGER(I4B) :: ii, kk, ip, is, nmat0, codes(11), kinds(2), sides(2)
 LOGICAL(LGT) :: isok
-CHARACTER(9), PARAMETER :: names(10) = &
+CHARACTER(9), PARAMETER :: names(11) = &
   ["cg       ", "cgnr     ", "bicg     ", "dbicg    ", "bicgstab ", &
-   "tfqmr    ", "fom      ", "gmres    ", "fgmres   ", "dqgmres  "]
+   "tfqmr    ", "fom      ", "gmres    ", "fgmres   ", "dqgmres  ", &
+   "idrs     "]
 CHARACTER(7), PARAMETER :: kindNames(2) = [" jacobi", " ssor  "]
 CHARACTER(6), PARAMETER :: sideNames(2) = [" right", " left "]
 
@@ -49,7 +50,8 @@ codes = [TypeSolverNameOpt%cg, TypeSolverNameOpt%cgnr, &
          TypeSolverNameOpt%bicg, TypeSolverNameOpt%dbicg, &
          TypeSolverNameOpt%bicgstab, TypeSolverNameOpt%tfqmr, &
          TypeSolverNameOpt%fom, TypeSolverNameOpt%gmres, &
-         TypeSolverNameOpt%fgmres, TypeSolverNameOpt%dqgmres]
+         TypeSolverNameOpt%fgmres, TypeSolverNameOpt%dqgmres, &
+         TypeSolverNameOpt%idrs]
 kinds = [TypePrecondOpt%jacobi, TypePrecondOpt%ssor]
 sides = [TypePrecondOpt%right, TypePrecondOpt%left]
 rhs = [(1.0_DFP + SIN(REAL(ii, DFP)), ii=1, n)]
@@ -73,7 +75,8 @@ solverLoop: DO kk = 1, SIZE(codes)
       CALL CSRMatrixLinSolve(obj=mat, sol=sol, rhs=rhs, ipar=ipar, &
                              fpar=fpar, W=W, solverName=codes(kk), &
                              precond=precond, verbosity=0_I4B)
-      CALL Residual(isLeft=is .EQ. 2 .AND. kk .NE. 1)
+      CALL Residual(isLeft=is .EQ. 2 .AND. kk .NE. 1 .AND. &
+                    kk .NE. 11)
       isok = ipar(1) .EQ. 0 .AND. res .LT. 10 * rtol
       CALL OK(isok, names(kk)//kindNames(ip)//sideNames(is)//": converged")
       CALL OK(ipar(7) .LT. nmat0, &
@@ -99,7 +102,8 @@ SUBROUTINE Start(side)
 END SUBROUTINE Start
 
 ! relative residual r = rhs - mat * sol. If isLeft is true, M^{-1} is applied
-! to r and rhs first, as the solvers do for the left side. CG does not.
+! to r and rhs first, as the solvers do for the left side. CG and IDR(s) do
+! not.
 SUBROUTINE Residual(isLeft)
   LOGICAL(LGT), INTENT(IN) :: isLeft
 
