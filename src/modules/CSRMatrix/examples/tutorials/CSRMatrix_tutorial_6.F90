@@ -90,8 +90,7 @@ SUBROUTINE Solve(name, code, isPrecond, subspace)
                            verbosity=0_I4B)
   END IF
 
-  ! Compute the true residual. In rare cases, BiCG, BiCGPivot, BiCGStab and
-  ! TFQMR return 0 in ipar(1), but the solution is wrong.
+  ! Compute the true residual to check the solution
   r = rhs
   CALL MatVec(obj=mat, x=sol, y=r, addContribution=.TRUE., scale=-1.0_DFP)
 

@@ -64,9 +64,6 @@ the full list.
   of the matrix and the given values from the right-hand side. See tutorial 3.
 - **No check of the result.** The iterative solvers return the status in
   `ipar(1)`. It is 0 on success and negative on failure.
-- **A wrong solution with status 0.** This is rare, but it can happen with BiCG,
-  BiCGPivot, BiCGStab and TFQMR. Compute the residual to be sure, as in tutorial
-  6. See [issue 1253](https://github.com/easifem/base/issues/1253).
 - **Old factors.** `isFactored=.TRUE.` in `LinSolve` uses the factors of the last
   call. If the values of the matrix change, do not use it in the next call.
 
