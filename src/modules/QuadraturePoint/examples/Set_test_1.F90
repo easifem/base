@@ -25,7 +25,7 @@ BLOCK
   CALL Set(obj=obj, points=points)
 
   CALL OK(obj%txi .EQ. 1_I4B, "Set: txi")
-  CALL OK(ALL(ABS(obj%points - points) .LT. tol), "Set: values")
+  CALL OK(ALL(ABS(obj%points(1:2, 1:3) - points) .LT. tol), "Set: values")
 END BLOCK
 
 ! Test 2: Set on an object of another shape
@@ -36,7 +36,7 @@ BLOCK
   CALL Set(obj=obj, points=points)
 
   CALL OK(obj%txi .EQ. 3_I4B, "Set: txi after shape change")
-  CALL OK(ALL(SHAPE(obj%points) .EQ. [4, 1]), &
+  CALL OK(ALL([obj%nrow, obj%ncol] .EQ. [4, 1]), &
           "Set: shape after shape change")
   CALL OK(ABS(obj%points(4, 1) - 8.0_DFP) .LT. tol, &
           "Set: weight after shape change")

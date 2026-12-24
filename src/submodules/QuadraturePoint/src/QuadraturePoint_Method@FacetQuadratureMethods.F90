@@ -25,10 +25,8 @@ USE LineInterpolationUtility, ONLY: QuadratureNumber_Line
 USE LineInterpolationUtility, ONLY: QuadraturePoint_Line_
 USE MappingUtility, ONLY: FromBiUnitLine2Segment_
 USE QuadrangleInterpolationUtility, ONLY: FacetConnectivity_Quadrangle
-USE ReallocateUtility, ONLY: Reallocate
 USE ReferenceElement_Method, ONLY: ElementTopology
 USE TriangleInterpolationUtility, ONLY: FacetConnectivity_Triangle
-
 IMPLICIT NONE
 
 CONTAINS
@@ -103,11 +101,10 @@ SELECT CASE (topo)
 CASE (elem%triangle)
 
   nsd = SIZE(xij, 1)
-  nrow = nsd + 1
   ncol = nipsx(1)
 
-  CALL Reallocate(obj%points, nrow, ncol)
-  CALL Reallocate(facetQuad%points, 2, ncol)
+  CALL Initiate(obj=obj, txi=nsd, tpoints=ncol)
+  CALL Initiate(obj=facetQuad, txi=1_I4B, tpoints=ncol)
 
   ! Get quadrature points on [-1, 1]
   CALL QuadraturePoint_Line_(nips=nipsx, &
@@ -124,27 +121,23 @@ CASE (elem%triangle)
   x2(1:nsd) = xij(1:nsd, facecon(2, localFaceNumber))
 
   ! Map quadrature points from[-1, 1] to the face of quadrangle
-  CALL FromBiUnitLine2Segment_(xin=facetQuad%points(1, :), &
+  CALL FromBiUnitLine2Segment_(xin=facetQuad%points(1, 1:obj%ncol), &
                                x1=x1(1:nsd), &
                                x2=x2(1:nsd), &
                                ans=obj%points, &
                                nrow=nrow, ncol=ncol)
 
-  obj%txi = SIZE(obj%points, 1) - 1
-  facetQuad%txi = SIZE(facetQuad%points, 1) - 1
-
   CALL GetQuadratureWeights_(obj=facetQuad, &
-                             weights=obj%points(obj%txi + 1, :), &
+                             weights=obj%points(obj%nrow, 1:obj%ncol), &
                              tsize=ncol)
 
 CASE (elem%quadrangle)
 
   nsd = SIZE(xij, 1)
-  nrow = nsd + 1
   ncol = nipsx(1)
 
-  CALL Reallocate(obj%points, nrow, ncol)
-  CALL Reallocate(facetQuad%points, 2, ncol)
+  CALL Initiate(obj=obj, txi=nsd, tpoints=ncol)
+  CALL Initiate(obj=facetQuad, txi=1_I4B, tpoints=ncol)
 
   ! Get quadrature points on [-1, 1]
   CALL QuadraturePoint_Line_(nips=nipsx, &
@@ -161,17 +154,14 @@ CASE (elem%quadrangle)
   x2(1:nsd) = xij(1:nsd, facecon(2, localFaceNumber))
 
   ! Map quadrature points from[-1, 1] to the face of quadrangle
-  CALL FromBiUnitLine2Segment_(xin=facetQuad%points(1, :), &
+  CALL FromBiUnitLine2Segment_(xin=facetQuad%points(1, 1:obj%ncol), &
                                x1=x1(1:nsd), &
                                x2=x2(1:nsd), &
                                ans=obj%points, &
                                nrow=nrow, ncol=ncol)
 
-  obj%txi = SIZE(obj%points, 1) - 1
-  facetQuad%txi = SIZE(facetQuad%points, 1) - 1
-
   CALL GetQuadratureWeights_(obj=facetQuad, &
-                             weights=obj%points(obj%txi + 1, :), &
+                             weights=obj%points(obj%nrow, 1:obj%ncol), &
                              tsize=ncol)
 
 CASE DEFAULT

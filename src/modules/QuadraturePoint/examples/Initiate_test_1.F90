@@ -23,8 +23,9 @@ BLOCK
   CALL Initiate(obj=obj, points=points)
 
   CALL OK(obj%txi .EQ. 2_I4B, "Initiate1: txi is SIZE(points, 1) - 1")
-  CALL OK(ALL(SHAPE(obj%points) .EQ. [3, 2]), "Initiate1: shape")
-  CALL OK(ALL(ABS(obj%points - points) .LT. tol), "Initiate1: values")
+  CALL OK(ALL([obj%nrow, obj%ncol] .EQ. [3, 2]), "Initiate1: shape")
+  CALL OK(ALL(ABS(obj%points(1:3, 1:2) - points) .LT. tol), &
+          "Initiate1: values")
 END BLOCK
 
 ! Test 2: Initiate again with a smaller array, the shape changes
@@ -37,9 +38,9 @@ BLOCK
   CALL Initiate(obj=obj, points=points)
 
   CALL OK(obj%txi .EQ. 1_I4B, "Initiate1: txi after second call")
-  CALL OK(ALL(SHAPE(obj%points) .EQ. [2, 3]), &
+  CALL OK(ALL([obj%nrow, obj%ncol] .EQ. [2, 3]), &
           "Initiate1: shape after second call")
-  CALL OK(ALL(ABS(obj%points - points) .LT. tol), &
+  CALL OK(ALL(ABS(obj%points(1:2, 1:3) - points) .LT. tol), &
           "Initiate1: values after second call")
 END BLOCK
 
@@ -48,9 +49,10 @@ BLOCK
   CALL Initiate(obj=obj, tXi=3_I4B, tpoints=4_I4B)
 
   CALL OK(obj%txi .EQ. 3_I4B, "Initiate2: txi")
-  CALL OK(ALL(SHAPE(obj%points) .EQ. [4, 4]), &
+  CALL OK(ALL([obj%nrow, obj%ncol] .EQ. [4, 4]), &
           "Initiate2: shape is (txi + 1, tpoints)")
-  CALL OK(ALL(obj%points .EQ. 0.0_DFP), "Initiate2: points are zero")
+  CALL OK(ALL(obj%points(1:4, 1:4) .EQ. 0.0_DFP), &
+          "Initiate2: points are zero")
 END BLOCK
 
 END PROGRAM main

@@ -2687,11 +2687,21 @@ TYPE(FEVariableMatrix_), PARAMETER :: TypeVariableMatrix &
 !{!pages/docs-api/QuadraturePoint/QuadraturePoint_.md!}
 
 TYPE :: QuadraturePoint_
+  LOGICAL(LGT) :: isInit = .FALSE.
+  !! True after `Initiate`, default false
+  INTEGER(I4B) :: txi = 0
+  !! Number of coordinates of a point, `nrow - 1`, default 0
+  INTEGER(I4B) :: nrow = 0
+  !! Number of rows in points which contains useful data
+  INTEGER(I4B) :: ncol = 0
+  !! Number of cols in points which contains useful data
+  INTEGER(I4B) :: nrowCapacity = 0
+  !! Current row capacity of points
+  INTEGER(I4B) :: ncolCapacity = 0
+  !! Current col capacity of points
   REAL(DFP), ALLOCATABLE :: points(:, :)
   !! Each column is one point, not allocated by default.
   !! Rows `1:txi` hold the coordinates. Row `txi + 1` holds the weight.
-  INTEGER(I4B) :: txi = 0
-  !! Number of coordinates of a point, `SIZE(points, 1) - 1`, default 0
 END TYPE QuadraturePoint_
 
 TYPE(QuadraturePoint_), PARAMETER :: TypeQuadraturePoint = &
@@ -4682,7 +4692,7 @@ TYPE(FFTOpt_), PARAMETER :: TypeFFTOpt = FFTOpt_()
 TYPE :: FFTPlan_
   TYPE(C_PTR) :: plan = C_NULL_PTR
   !! the FFTW plan
-  INTEGER(I4B) :: rank = 0
+  INTEGER(I4B) :: RANK = 0
   !! rank of the transform, 1 to 3; zero before `Initiate`
   INTEGER(I4B) :: dims(3) = 0
   !! shape of the transform; for `rfft` and `irfft` the real shape

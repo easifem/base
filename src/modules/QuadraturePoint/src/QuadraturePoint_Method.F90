@@ -169,7 +169,7 @@ END INTERFACE
 ! date: 2021-07-23
 ! summary: Copies a quadrature point object into another one
 !
-! Copies `obj2` into `obj`. The copy includes `tXi` and the array
+! Copies `obj2` into `obj`. The copy includes the sizes and the array
 ! `points`.
 !
 ! If `obj2%points` is not allocated, the routine deallocates `obj%points`.
@@ -214,8 +214,14 @@ END INTERFACE ASSIGNMENT(=)
 ! summary: Initiates the quadrature points from an array of points
 !
 ! Stores the given points and weights in `obj`.
-! The routine reallocates `obj%points` to the shape of `points`.
-! It sets `obj%tXi` to `SIZE(points, 1) - 1`.
+! It sets `obj%nrow` and `obj%ncol` to the shape of `points`, and
+! `obj%txi` to `obj%nrow - 1`.
+!
+! The array `obj%points` can be larger, because the routine keeps the
+! memory of `obj` when the new points fit in it.
+!
+! Changes:
+!   - 2026-12-24: Sets `nrow` and `ncol`, and allocates only to grow
 !
 ! Examples
 !
@@ -243,8 +249,14 @@ END INTERFACE Initiate
 ! date: 2021-07-23
 ! summary: Allocates space for a given number of quadrature points
 !
-! Sets `obj%tXi` and allocates `obj%points` with `tXi + 1` rows and
-! `tpoints` columns. This routine does not fill in the values.
+! Sets `obj%txi`, sets `obj%nrow` to `txi + 1` and `obj%ncol` to `tpoints`.
+! All points and weights are zero.
+!
+! The array `obj%points` can be larger, because the routine keeps the
+! memory of `obj` when the new points fit in it.
+!
+! Changes:
+!   - 2026-12-24: Sets `nrow` and `ncol`, and allocates only to grow
 !
 ! Examples
 !
@@ -253,10 +265,10 @@ END INTERFACE Initiate
 ! See also: [[obj_Initiate1]]
 
 INTERFACE Initiate
-  MODULE PURE SUBROUTINE obj_Initiate2(obj, tXi, tpoints)
+  MODULE PURE SUBROUTINE obj_Initiate2(obj, txi, tpoints)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
     !! quadrature point object
-    INTEGER(I4B), INTENT(IN) :: tXi
+    INTEGER(I4B), INTENT(IN) :: txi
     !! dimension of the reference element: 1 for a line, 2 for a 2D
     !! element and 3 for a 3D element
     INTEGER(I4B), INTENT(IN) :: tpoints
@@ -283,9 +295,11 @@ END INTERFACE Initiate
 ! - [test 4](|base|QuadraturePoint/examples/Initiate_test_4.F90)
 ! - [test 7](|base|QuadraturePoint/examples/Initiate_test_7.F90)
 !
-! An unknown `quadratureType` prints an error and leaves `obj` empty.
+! An unknown `quadratureType` prints an error. Then a debug build stops,
+! and a release build leaves `obj` empty.
 !
 ! Changes:
+!   - 2026-12-25: A debug build stops for an unknown `quadratureType`
 !   - 2026-12-12: An unknown `quadratureType` leaves `obj` empty.
 !     Before, the id `-1` was passed on (easifem/base#361).
 !
@@ -332,9 +346,11 @@ END INTERFACE Initiate
 ! - [test 4](|base|QuadraturePoint/examples/Initiate_test_4.F90)
 ! - [test 7](|base|QuadraturePoint/examples/Initiate_test_7.F90)
 !
-! An unknown `quadratureType` prints an error and leaves `obj` empty.
+! An unknown `quadratureType` prints an error. Then a debug build stops,
+! and a release build leaves `obj` empty.
 !
 ! Changes:
+!   - 2026-12-25: A debug build stops for an unknown `quadratureType`
 !   - 2026-12-12: An unknown `quadratureType` leaves `obj` empty.
 !     Before, the id `-1` was passed on (easifem/base#361).
 !
@@ -710,12 +726,15 @@ END INTERFACE Initiate
 ! For a line, `domainName` matters only when `xij` is absent.
 ! The points are then on [0, 1] for `"UNIT"` and on [-1, 1] otherwise.
 !
-! The array `obj%points` gets `MAX(SIZE(xij, 1), nsd) + 1` rows, where
-! `nsd` is the dimension of the element. If `xij` is absent, it gets
-! `nsd + 1` rows. The number of columns is the total number of points.
-! The value of `obj%tXi` is `SIZE(obj%points, 1) - 1`.
+! The value of `obj%txi` is `MAX(SIZE(xij, 1), nsd)`, where `nsd` is the
+! dimension of the element. If `xij` is absent, it is `nsd`.
+! The value of `obj%nrow` is `obj%txi + 1`, and `obj%ncol` is the total
+! number of points. The data is in `obj%points(1:obj%nrow, 1:obj%ncol)`.
+! The array can be larger, because the routine keeps the memory of `obj`
+! when the new points fit in it.
 !
 ! Changes:
+!   - 2026-12-24: Sets `nrow` and `ncol`, and allocates only to grow
 !   - 2026-12-11: A line now respects `domainName`
 !   - 2026-12-11: Unsupported topologies now give an empty object
 !   - 2026-12-15: Supports prism
@@ -794,6 +813,8 @@ END INTERFACE Initiate
 ! The routine uses the direction data that the element topology needs.
 !
 ! 1. Line, triangle and tetrahedron use `nipsx` and `quadratureType1`.
+!    If the tetrahedron has no rule with `nipsx` points, for example 7,
+!    the routine prints an error and `obj` is empty.
 ! 2. Quadrangle uses `nipsx`, `nipsy` and the types 1 and 2.
 ! 3. Hexahedron uses all three directions.
 ! 4. Prism uses `nipsx`, type 1 for the triangle, and `nipsz`, type 3
@@ -807,12 +828,17 @@ END INTERFACE Initiate
 ! For a line, `domainName` matters only when `xij` is absent.
 ! The points are then on [0, 1] for `"UNIT"` and on [-1, 1] otherwise.
 !
-! The array `obj%points` gets `MAX(SIZE(xij, 1), nsd) + 1` rows, where
-! `nsd` is the dimension of the element. If `xij` is absent, it gets
-! `nsd + 1` rows. The number of columns is the total number of points.
-! The value of `obj%tXi` is `SIZE(obj%points, 1) - 1`.
+! The value of `obj%txi` is `MAX(SIZE(xij, 1), nsd)`, where `nsd` is the
+! dimension of the element. If `xij` is absent, it is `nsd`.
+! The value of `obj%nrow` is `obj%txi + 1`, and `obj%ncol` is the total
+! number of points. The data is in `obj%points(1:obj%nrow, 1:obj%ncol)`.
+! The array can be larger, because the routine keeps the memory of `obj`
+! when the new points fit in it.
 !
 ! Changes:
+!   - 2026-12-25: A tetrahedron without a rule for `nipsx` points gives
+!     an empty object. Before, all points and weights were zero.
+!   - 2026-12-24: Sets `nrow` and `ncol`, and allocates only to grow
 !   - 2026-12-11: A line now respects `domainName`
 !   - 2026-12-11: Unsupported topologies now give an empty object
 !   - 2026-12-15: Supports prism
@@ -826,6 +852,8 @@ END INTERFACE Initiate
 !   prism
 ! - [test 10](|base|QuadraturePoint/examples/Initiate_test_10.F90)
 !   pyramid
+! - [test 11](|base|QuadraturePoint/examples/Initiate_test_11.F90)
+!   tetrahedron and prism without a rule for the number of points
 !
 ! See also: [[obj_Initiate8]], [[obj_Initiate10]], [[obj_Initiate11]]
 
@@ -875,7 +903,7 @@ END INTERFACE Initiate
 ! summary: Returns a new quadrature point object built from an array
 !
 ! Returns a `QuadraturePoint_` object that holds a copy of `points`.
-! Its `tXi` is `SIZE(points, 1) - 1`.
+! Its `txi` is `SIZE(points, 1) - 1`.
 !
 ! Returns:
 !   obj : `TYPE(QuadraturePoint_)` - the new object
@@ -908,7 +936,7 @@ END INTERFACE QuadraturePoint
 !
 ! Allocates a new `QuadraturePoint_` object and returns a pointer to it.
 ! The object holds a copy of `points`.
-! Its `tXi` is `SIZE(points, 1) - 1`.
+! Its `txi` is `SIZE(points, 1) - 1`.
 !
 ! @note
 ! The caller owns the pointer. Deallocate it when it is no longer needed.
@@ -944,11 +972,11 @@ END INTERFACE QuadraturePoint_Pointer
 ! summary: Deallocates the data stored inside the quadrature point
 !
 ! Deallocates `obj%points` when it holds data.
-! Then it sets `obj%tXi` to 0, as in a new object.
+! Then it sets `obj%txi` to 0, as in a new object.
 ! It is safe to call this routine on an empty object.
 !
 ! Changes:
-!   - 2026-12-11: Sets `obj%tXi` to 0 instead of -1
+!   - 2026-12-11: Sets `obj%txi` to 0 instead of -1
 !
 ! Examples
 !
@@ -969,22 +997,28 @@ END INTERFACE DEALLOCATE
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2021-07-23
-! summary: Returns the size of `obj%points` along one dimension
+! summary: Returns the size of the quadrature data along one dimension
 !
-! Returns the extent of `obj%points` along dimension `dims`.
-! Dimension 1 is the number of rows, which is `obj%tXi + 1`.
-! Dimension 2 is the number of quadrature points.
+! Dimension 1 is the number of rows, `obj%nrow`, which is `obj%txi + 1`.
+! Dimension 2 is the number of quadrature points, `obj%ncol`.
+! Both are 0 for an empty object.
 !
 ! @note
-! `obj%points` must already exist. Call [[obj_Initiate1]] first.
+! The array `obj%points` can be larger than this. Use this function, and not
+! `SIZE(obj%points, 2)`, to get the number of points.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-25: Returns the size of the data, not of the array
+!
 ! Returns:
-!   ans : `INTEGER(I4B)` - extent of `obj%points` along `dims`
+!   ans : `INTEGER(I4B)` - size of the data along `dims`
 !
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/Size_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/Size_test_2.F90)
+!   with a reused object
 !
 ! See also: [[obj_GetTotalQuadraturePoints1]]
 
@@ -993,9 +1027,9 @@ INTERFACE SIZE
     TYPE(QuadraturePoint_), INTENT(IN) :: obj
     !! quadrature point object
     INTEGER(I4B), INTENT(IN) :: dims
-    !! dimension of `obj%points`: 1 for rows, 2 for columns
+    !! 1 for rows, 2 for quadrature points
     INTEGER(I4B) :: ans
-    !! extent of `obj%points` along `dims`
+    !! size of the data along `dims`
   END FUNCTION obj_Size
 END INTERFACE SIZE
 
@@ -1007,8 +1041,9 @@ END INTERFACE SIZE
 ! date: 2021-07-23
 ! summary: Returns the number of quadrature points stored in an object
 !
-! Returns the number of columns of `obj%points`.
-! Each column holds one quadrature point.
+! Returns the number of quadrature points in `obj`, which is `obj%ncol`.
+! It is 0 for an empty object.
+! The array `obj%points` can have more columns than this.
 !
 ! Returns:
 !   ans : `INTEGER(I4B)` - number of quadrature points
@@ -1016,6 +1051,8 @@ END INTERFACE SIZE
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/GetTotalQuadraturePoints_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/Size_test_2.F90)
+!   with a reused object
 !
 ! See also: [[obj_GetTotalQuadraturePoints2]], [[obj_Size]]
 
@@ -1056,11 +1093,12 @@ END INTERFACE GetTotalQuadraturepoints
 !   directions.
 !
 ! @note
-! For a point `ans` is 0. A build with `DEBUG_VER` also prints an error
-! message.
+! A point has no quadrature rule. A debug build prints an error and stops,
+! and a release build returns 0.
 ! @endnote
 !
 ! Changes:
+!   - 2026-12-25: A debug build stops for unsupported elements
 !   - 2026-12-11: Returns 0 for unsupported elements
 !   - 2026-12-15: Supports prism
 !   - 2026-12-23: Supports pyramid
@@ -1112,11 +1150,15 @@ END INTERFACE GetTotalQuadraturePoints
 !
 ! Returns the coordinates and the weight of quadrature point `num`.
 ! The routine first sets `points` to zero.
-! Then it writes the first `obj%tXi` coordinates.
+! Then it writes the first `obj%txi` coordinates.
+! If `num` is larger than the number of points, the coordinates and the
+! weight are zero.
 !
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/GetQuadraturePoints_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/GetQuadraturePoints_test_2.F90)
+!   with a reused object
 !
 ! See also: [[obj_GetQuadraturePoints2]], [[obj_GetQuadraturePoints_1]]
 
@@ -1145,11 +1187,13 @@ END INTERFACE GetQuadraturePoints
 ! The routine allocates `points` with shape `(3, n)`.
 ! Here `n` is the number of quadrature points.
 ! It allocates `weights` with size `n`.
-! Only the first `obj%tXi` rows of `points` hold coordinates.
+! Only the first `obj%txi` rows of `points` hold coordinates.
 !
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/GetQuadraturePoints_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/GetQuadraturePoints_test_2.F90)
+!   with a reused object
 !
 ! See also: [[obj_GetQuadraturePoints1]], [[obj_GetQuadraturePoints_1]]
 
@@ -1182,7 +1226,7 @@ END INTERFACE GetQuadraturePoints
 ! `weights` must have at least `ncol` entries.
 ! @endnote
 !
-! The first `obj%tXi` rows of `points` hold the coordinates.
+! The first `obj%txi` rows of `points` hold the coordinates.
 ! The routine sets the remaining rows, up to row 3, to zero.
 ! It sets `nrow` to 3.
 !
@@ -1194,6 +1238,8 @@ END INTERFACE GetQuadraturePoints
 ! - [test 1](|base|QuadraturePoint/examples/GetQuadraturePoints__test_1.F90)
 ! - [test 2](|base|QuadraturePoint/examples/GetQuadraturePoints__test_2.F90)
 !   with points in 1D
+! - [test 4](|base|QuadraturePoint/examples/GetQuadraturePoints_test_2.F90)
+!   with a reused object
 !
 ! See also: [[obj_GetQuadraturePoints_2]], [[obj_GetQuadraturePoints2]],
 ! [[obj_GetQuadratureWeights1_]]
@@ -1278,6 +1324,8 @@ END INTERFACE GetQuadraturePoints_
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/GetQuadratureWeights__test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/GetQuadraturePoints_test_2.F90)
+!   with a reused object
 !
 ! See also: [[obj_GetQuadraturePoints_1]]
 
@@ -1339,9 +1387,7 @@ END INTERFACE GetXiDimension
 ! [[obj_GetQuadraturePoints_2]]. For the weights, use
 ! [[obj_GetQuadratureWeights1_]].
 !
-! @note
-! `obj%points` must already exist. Call [[obj_Initiate1]] first.
-! @endnote
+! For an empty object the result has no rows and no columns.
 !
 ! Returns:
 !   ans : `REAL(DFP)` - coordinates. The number of rows is
@@ -1361,7 +1407,7 @@ INTERFACE GetPoints
   MODULE PURE FUNCTION obj_GetPoints1(obj) RESULT(ans)
     TYPE(QuadraturePoint_), INTENT(IN) :: obj
     !! quadrature point object
-    REAL(DFP) :: ans(obj%txi, SIZE(obj%points, 2))
+    REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! `ans(:, j)` holds the coordinates of point `j`
   END FUNCTION obj_GetPoints1
 END INTERFACE GetPoints
@@ -1377,8 +1423,8 @@ END INTERFACE GetPoints
 ! Returns the coordinate number `dim` of all points.
 !
 ! @note
-! `dim` must be from 1 to `GetXiDimension(obj)`. The routine does not check
-! it.
+! `dim` must be 1 or more. If it is larger than `GetXiDimension(obj)`, the
+! result is zero.
 ! @endnote
 !
 ! Returns:
@@ -1400,7 +1446,7 @@ INTERFACE GetPoints
     !! quadrature point object
     INTEGER(I4B), INTENT(IN) :: dim
     !! number of the coordinate: 1 for xi, 2 for eta, and 3 for zeta
-    REAL(DFP) :: ans(SIZE(obj%points, 2))
+    REAL(DFP), ALLOCATABLE :: ans(:)
     !! `ans(j)` is the coordinate of point `j`
   END FUNCTION obj_GetPoints2
 END INTERFACE GetPoints
@@ -1427,7 +1473,7 @@ END INTERFACE GetPoints
 ! The points of `obj1` vary slowest in the result.
 !
 ! @note
-! `obj1` and `obj2` must be 1D rules, so `obj%points` has 2 rows.
+! `obj1` and `obj2` must be 1D rules, so their `txi` is 1.
 ! @endnote
 !
 ! Returns:
@@ -1436,6 +1482,8 @@ END INTERFACE GetPoints
 ! Examples
 !
 ! - [test 1](|base|QuadraturePoint/examples/Outerprod_test_1.F90)
+! - [test 2](|base|QuadraturePoint/examples/Outerprod_test_2.F90)
+!   with reused objects
 !
 ! See also: [[obj_Initiate1]]
 
@@ -1446,7 +1494,7 @@ INTERFACE Outerprod
     CLASS(QuadraturePoint_), INTENT(IN) :: obj2
     !! quadrature points in 1D
     TYPE(QuadraturePoint_) :: ans
-    !! quadrature points in 2D, `ans%tXi` is 2
+    !! quadrature points in 2D, `ans%txi` is 2
   END FUNCTION obj_Outerprod
 END INTERFACE Outerprod
 
@@ -1488,6 +1536,8 @@ END INTERFACE Outerprod
 ! - [test 1](|base|QuadraturePoint/examples/Display_test_1.F90)
 ! - [test 2](|base|QuadraturePoint/examples/Display_test_2.F90)
 !   plain table, card, long rules and the empty case
+! - [test 3](|base|QuadraturePoint/examples/Display_test_3.F90)
+!   with a reused object
 !
 ! See also: [[obj_MdEncode]]
 
@@ -1513,13 +1563,13 @@ END INTERFACE Display
 ! date: 2021-07-23
 ! summary: Encodes the quadrature points as a markdown table
 !
-! Returns a markdown table of `obj%points`.
+! Returns a markdown table of the points and weights.
 ! Each column is one quadrature point with the header `p1`, `p2`, and so
 ! on.
 ! The coordinate rows have the labels `x1`, `x2`, and so on.
 ! The last row has the label `w` and holds the weights.
 !
-! If `obj%points` is not allocated, the result is an empty string.
+! If `obj` has no points, the result is an empty string.
 !
 ! Returns:
 !   ans : `TYPE(String)` - markdown table
@@ -1528,6 +1578,8 @@ END INTERFACE Display
 !
 ! - [test 1](|base|QuadraturePoint/examples/Display_test_1.F90)
 !   shows the table and the empty case
+! - [test 3](|base|QuadraturePoint/examples/Display_test_3.F90)
+!   with a reused object
 !
 ! See also: [[obj_Display]]
 
@@ -1813,7 +1865,7 @@ INTERFACE InitiateFacetQuadrature
                                                  alpha, beta, lambda, xij)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
     !! quadrature points on the face, in the coordinates of the cell.
-    !! `obj%points` has `nsd + 1` rows, the last row holds the weights.
+    !! `obj%nrow` is `nsd + 1`, and row `obj%nrow` holds the weights.
     TYPE(QuadraturePoint_), INTENT(INOUT) :: facetQuad
     !! quadrature points of the 1D face rule on [-1, 1].
     !! `facetQuad%points` has 2 rows, the last row holds the weights.
@@ -1864,6 +1916,8 @@ END INTERFACE InitiateFacetQuadrature
 !
 ! - [test 1](|base|QuadraturePoint/examples/InitiateFacetQuadrature_test_1.F90)
 ! - [test 2](|base|QuadraturePoint/examples/InitiateFacetQuadrature_test_2.F90)
+! - [test 3](|base|QuadraturePoint/examples/InitiateFacetQuadrature_test_3.F90)
+!   with reused objects
 !
 ! See also: [[obj_InitiateFacetQuadrature1]]
 
@@ -1949,7 +2003,7 @@ INTERFACE InitiateFacetQuadrature
                                                  xij)
     TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
     !! quadrature points on the face, in the coordinates of the cell.
-    !! `obj%points` has `nsd + 1` rows, the last row holds the weights.
+    !! `obj%nrow` is `nsd + 1`, and row `obj%nrow` holds the weights.
     TYPE(QuadraturePoint_), INTENT(INOUT) :: facetQuad
     !! quadrature points of the 1D face rule on [-1, 1].
     !! `facetQuad%points` has 2 rows, the last row holds the weights.
@@ -2020,6 +2074,8 @@ END INTERFACE InitiateFacetQuadrature
 ! Examples
 !
 ! - [test 2](|base|QuadraturePoint/examples/InitiateFacetQuadrature_test_2.F90)
+! - [test 3](|base|QuadraturePoint/examples/InitiateFacetQuadrature_test_3.F90)
+!   with reused objects
 !
 ! See also: [[obj_InitiateFacetQuadrature3]]
 
@@ -2079,11 +2135,10 @@ END INTERFACE InitiateFacetQuadrature
 ! date: 2025-10-29
 ! summary: Sets the quadrature points and weights from an array
 !
-! Copies `points` into `obj%points`.
-! It sets `obj%tXi` to the number of rows of `points` minus 1.
+! Copies `points` into `obj`, and sets `obj%nrow`, `obj%ncol` and `obj%txi`.
+! It does the same as [[obj_Initiate1]].
 !
-! The routine resizes `obj%points` to the shape of `points`.
-! `obj` need not have the same shape as `points`.
+! `obj` need not have the same size before the call.
 !
 ! Examples
 !

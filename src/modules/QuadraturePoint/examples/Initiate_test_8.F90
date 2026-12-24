@@ -26,7 +26,7 @@ TYPE(QuadraturePoint_) :: obj
 ! Test 1: one order, unit and biunit prism
 CALL Initiate(obj=obj, elemType=Prism6, domainName="UNIT", order=2_I4B, &
               quadratureType=gl)
-CALL OK(obj%txi .EQ. 3 .AND. ALL(SHAPE(obj%points) .EQ. [4, 6]), &
+CALL OK(obj%txi .EQ. 3 .AND. ALL([obj%nrow, obj%ncol] .EQ. [4, 6]), &
         "order, unit: size")
 CALL OK(ABS(Integral(0_I4B) - 0.5_DFP) .LT. tol, "order, unit: volume")
 CALL OK(ABS(Integral(2_I4B) - 1.0_DFP / 6.0_DFP) .LT. tol, &
@@ -40,7 +40,7 @@ CALL OK(ABS(Integral(0_I4B) - 4.0_DFP) .LT. tol, "order, biunit: volume")
 CALL Initiate(obj=obj, elemType=Prism6, domainName="UNIT", p=2_I4B, &
               q=0_I4B, r=6_I4B, quadratureType1=gl, quadratureType2=gl, &
               quadratureType3=gl)
-CALL OK(SIZE(obj%points, 2) .EQ. &
+CALL OK(obj%ncol .EQ. &
         GetTotalQuadraturePoints(elemType=Prism6, p=2_I4B, q=0_I4B, &
                                  r=6_I4B, quadratureType1=gl, &
                                  quadratureType2=gl, quadratureType3=gl), &
@@ -57,7 +57,7 @@ BLOCK
                 nipsx=[4_I4B], nipsy=[1_I4B], nipsz=[2_I4B], &
                 quadratureType1=gl, quadratureType2=gl, &
                 quadratureType3=gl, xij=xij)
-  CALL OK(ALL(SHAPE(obj%points) .EQ. [4, 8]), "nips, xij: size")
+  CALL OK(ALL([obj%nrow, obj%ncol] .EQ. [4, 8]), "nips, xij: size")
   CALL OK(ABS(Integral(0_I4B) - 1.0_DFP) .LT. tol, "nips, xij: volume")
 END BLOCK
 
@@ -81,7 +81,7 @@ FUNCTION Integral(n) RESULT(ans)
   !! power of z
   REAL(DFP) :: ans
   !! integral
-  ans = SUM(obj%points(3, :)**n * obj%points(4, :))
+  ans = SUM(obj%points(3, 1:obj%ncol)**n * obj%points(4, 1:obj%ncol))
 END FUNCTION Integral
 
 END PROGRAM main

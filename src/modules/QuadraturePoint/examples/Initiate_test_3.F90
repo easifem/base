@@ -26,13 +26,14 @@ BLOCK
                 quadratureType3=qp%GaussLegendre)
 
   CALL OK(obj%txi .EQ. 2_I4B, "Initiate11 quadrangle: txi")
-  CALL OK(SIZE(obj%points, 2) .EQ. 2_I4B, &
+  CALL OK(obj%ncol .EQ. 2_I4B, &
           "Initiate11 quadrangle: 1 x 2 points")
-  CALL OK(ALL(ABS(obj%points(1, :)) .LT. tol), &
+  CALL OK(ALL(ABS(obj%points(1, 1:obj%ncol)) .LT. tol), &
           "Initiate11 quadrangle: x is the mid point")
-  CALL OK(ABS(SUM(obj%points(3, :)) - 4.0_DFP) .LT. tol, &
+  CALL OK(ABS(SUM(obj%points(3, 1:obj%ncol)) - 4.0_DFP) .LT. tol, &
           "Initiate11 quadrangle: weights sum to 4")
-  CALL OK(ABS(SUM(obj%points(3, :) * obj%points(2, :)**2) - &
+  CALL OK(ABS(SUM(obj%points(3, 1:obj%ncol) &
+                  * obj%points(2, 1:obj%ncol)**2) - &
               4.0_DFP / 3.0_DFP) .LT. tol, &
           "Initiate11 quadrangle: integral of y**2 is exact")
 END BLOCK
@@ -45,9 +46,9 @@ BLOCK
                 quadratureType2=qp%GaussLegendre, &
                 quadratureType3=qp%GaussLegendre)
 
-  CALL OK(SIZE(obj%points, 2) .EQ. 6_I4B, &
+  CALL OK(obj%ncol .EQ. 6_I4B, &
           "Initiate12 quadrangle: 2 x 3 points")
-  CALL OK(ABS(SUM(obj%points(3, :)) - 4.0_DFP) .LT. tol, &
+  CALL OK(ABS(SUM(obj%points(3, 1:obj%ncol)) - 4.0_DFP) .LT. tol, &
           "Initiate12 quadrangle: weights sum to 4")
 END BLOCK
 
@@ -60,11 +61,11 @@ BLOCK
                 quadratureType3=qp%GaussLegendre)
 
   CALL OK(obj%txi .EQ. 3_I4B, "Initiate12 hexahedron: txi")
-  CALL OK(SIZE(obj%points, 2) .EQ. 6_I4B, &
+  CALL OK(obj%ncol .EQ. 6_I4B, &
           "Initiate12 hexahedron: 2 x 3 x 1 points")
-  CALL OK(ABS(SUM(obj%points(4, :)) - 8.0_DFP) .LT. tol, &
+  CALL OK(ABS(SUM(obj%points(4, 1:obj%ncol)) - 8.0_DFP) .LT. tol, &
           "Initiate12 hexahedron: weights sum to 8")
-  CALL OK(ALL(ABS(obj%points(3, :)) .LT. tol), &
+  CALL OK(ALL(ABS(obj%points(3, 1:obj%ncol)) .LT. tol), &
           "Initiate12 hexahedron: z is the mid point")
 END BLOCK
 
