@@ -14,7 +14,7 @@ USE GlobalData, ONLY: stdout
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
-CHARACTER(*), PARAMETER :: fname = "Display_test_4.txt"
+CHARACTER(*), PARAMETER :: fname = "ElemshapeData_tutorial_4.txt"
 CHARACTER(*), PARAMETER :: corner = CHAR(226)//CHAR(149)//CHAR(173)
 INTEGER(I4B), PARAMETER :: maxLine = 200
 TYPE(ElemShapeData_) :: cell

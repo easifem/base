@@ -1,17 +1,18 @@
 # CSRMatrix tutorials
 
 These tutorials show how to use `CSRMatrix_`, the sparse matrix of `easifemBase`.
-Each one is a complete program with comments. Read them in this order.
+Each one is a complete program with comments. Its page explains the steps and
+shows the results. Read them in this order.
 
 | Tutorial | Topic | Main routines |
 | --- | --- | --- |
-| [1](CSRMatrix_tutorial_1.F90) | Make a matrix and read its values | `Initiate`, `SetSparsity`, `Set`, `Get` |
-| [2](CSRMatrix_tutorial_2.F90) | Multiply with a vector, and get parts of the matrix | `MatVec`, `GetRow`, `GetColumn`, `GetDiagonal`, `Scal` |
-| [3](CSRMatrix_tutorial_3.F90) | Assemble a finite element matrix, apply boundary conditions, and solve with the direct solver | `Add`, `ApplyDBC`, `LinSolve` |
-| [4](CSRMatrix_tutorial_4.F90) | Use several degrees of freedom at each node | `DOF_`, `Add`, `GetValue` |
-| [5](CSRMatrix_tutorial_5.F90) | Solve a symmetric system with CG and a preconditioner | `CSRMatrixLinSolveInitiate`, `CSRMatrix_CG`, `SetPrecondition` |
-| [6](CSRMatrix_tutorial_6.F90) | Solve a nonsymmetric system, and compare solvers | `CSRMatrixLinSolve` |
-| [7](CSRMatrix_tutorial_7.F90) | Reorder a matrix to improve the preconditioner | `ReverseCuthillMcKee`, `Permute`, `PermuteVector` |
+| [1](CSRMatrix_tutorial_1.md) | Make a matrix and read its values | `Initiate`, `SetSparsity`, `Set`, `Get` |
+| [2](CSRMatrix_tutorial_2.md) | Multiply with a vector, and get parts of the matrix | `MatVec`, `GetRow`, `GetColumn`, `GetDiagonal`, `Scal` |
+| [3](CSRMatrix_tutorial_3.md) | Assemble a finite element matrix, apply boundary conditions, and solve with the direct solver | `Add`, `ApplyDBC`, `LinSolve` |
+| [4](CSRMatrix_tutorial_4.md) | Use several degrees of freedom at each node | `DOF_`, `Add`, `GetValue` |
+| [5](CSRMatrix_tutorial_5.md) | Solve a symmetric system with CG and a preconditioner | `CSRMatrixLinSolveInitiate`, `CSRMatrix_CG`, `SetPrecondition` |
+| [6](CSRMatrix_tutorial_6.md) | Solve a nonsymmetric system, and compare solvers | `CSRMatrixLinSolve` |
+| [7](CSRMatrix_tutorial_7.md) | Reorder a matrix to improve the preconditioner | `ReverseCuthillMcKee`, `Permute`, `PermuteVector` |
 
 ## Run a tutorial
 

@@ -1,6 +1,6 @@
 # Tutorial 3: reuse the preconditioner
 
-Program: [Lis_test_3.F90](Lis_test_3.F90)
+Program: [Lis_tutorial_3.F90](Lis_tutorial_3.F90)
 
 ## Problem
 

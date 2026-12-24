@@ -2,7 +2,7 @@
 ! date: 2026-12-24
 ! summary: Solve an elasticity problem with LIS and algebraic multigrid
 !
-! See Lis_test_2.md for the details.
+! See Lis_tutorial_2.md for the details.
 
 PROGRAM main
 USE BaseType, ONLY: CSRMatrix_

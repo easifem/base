@@ -1,6 +1,6 @@
 # Tutorial 4: a system with constraints
 
-Program: [Lis_test_4.F90](Lis_test_4.F90)
+Program: [Lis_tutorial_4.F90](Lis_tutorial_4.F90)
 
 ## Problem
 

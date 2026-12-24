@@ -1,6 +1,6 @@
 # Tutorial 5: several right-hand sides
 
-Program: [Lis_test_5.F90](Lis_test_5.F90)
+Program: [Lis_tutorial_5.F90](Lis_tutorial_5.F90)
 
 ## Problem
 

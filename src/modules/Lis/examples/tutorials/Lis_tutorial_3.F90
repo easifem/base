@@ -2,7 +2,7 @@
 ! date: 2026-12-24
 ! summary: Reuse the preconditioner of LIS in a sequence of solves
 !
-! See Lis_test_3.md for the details.
+! See Lis_tutorial_3.md for the details.
 
 PROGRAM main
 USE BaseType, ONLY: CSRMatrix_

@@ -1,6 +1,6 @@
 # Tutorial 2: elasticity with algebraic multigrid
 
-Program: [Lis_test_2.F90](Lis_test_2.F90)
+Program: [Lis_tutorial_2.F90](Lis_tutorial_2.F90)
 
 ## Problem
 

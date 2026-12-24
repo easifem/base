@@ -2,7 +2,7 @@
 ! date: 2026-12-24
 ! summary: Solve a system with constraints with the KKT preconditioner of LIS
 !
-! See Lis_test_4.md for the details.
+! See Lis_tutorial_4.md for the details.
 
 PROGRAM main
 USE BaseType, ONLY: CSRMatrix_

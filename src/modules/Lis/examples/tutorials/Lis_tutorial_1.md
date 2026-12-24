@@ -1,6 +1,6 @@
 # Tutorial 1: CG with the Jacobi preconditioner
 
-Program: [Lis_test_1.F90](Lis_test_1.F90)
+Program: [Lis_tutorial_1.F90](Lis_tutorial_1.F90)
 
 ## Problem
 

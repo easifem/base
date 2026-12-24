@@ -2,7 +2,7 @@
 ! date: 2026-12-24
 ! summary: Solve for several right-hand sides together with block CG of LIS
 !
-! See Lis_test_5.md for the details.
+! See Lis_tutorial_5.md for the details.
 
 PROGRAM main
 USE BaseType, ONLY: CSRMatrix_
