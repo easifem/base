@@ -1074,6 +1074,10 @@ REAL(DFP) :: alpha
 LOGICAL(LGT) :: rp
 LOGICAL(LGT) :: lp
 
+! nfail and rtrue belong to TestResidual
+INTEGER(I4B) :: nfail
+REAL(DFP) :: rtrue
+
 ! work space:
 ! w(:,1) -- r, the residual
 ! w(:,2) -- s, the dual of the 'r'
@@ -1105,6 +1109,8 @@ SUBROUTINE load(saved_state)
   alpha = saved_state%reals(1)
   rp = saved_state%logs(1)
   lp = saved_state%logs(2)
+  nfail = saved_state%ints(2)
+  rtrue = saved_state%reals(2)
 END SUBROUTINE load
 SUBROUTINE store(saved_state)
   TYPE(SolverState_), INTENT(INOUT) :: saved_state
@@ -1112,13 +1118,18 @@ SUBROUTINE store(saved_state)
   saved_state%reals(1) = alpha
   saved_state%logs(1) = rp
   saved_state%logs(2) = lp
+  saved_state%ints(2) = nfail
+  saved_state%reals(2) = rtrue
 END SUBROUTINE store
 SUBROUTINE run(w)
   ! the work array, as 7 vectors of size n
   REAL(DFP), INTENT(INOUT) :: w(n, 7)
   INTEGER(I4B) :: control_state
+  ! true if fpar(5) is the norm of b - A x for the present sol
+  LOGICAL(LGT) :: isChecked
   ! Explicit execution states preserve the resumable control flow.
   control_state = 1
+  isChecked = .FALSE.
   control_flow: DO
     SELECT CASE (control_state)
     CASE (1)
@@ -1158,7 +1169,10 @@ SUBROUTINE run(w)
       ! initialization, initial residual
       CALL InitiateSolver(ipar, fpar, 7*n, 1, lp, rp, w)
       IF (ipar(1) .LT. 0) RETURN
-      ! compute initial residual, request a matvecc
+      control_state = 14
+      CYCLE control_flow
+    CASE (14)
+      ! compute the residual of sol, request a matvec
       ipar(1) = 1
       ipar(8) = 3*n + 1
       ipar(9) = ipar(8) + n
@@ -1199,9 +1213,16 @@ SUBROUTINE run(w)
       END IF
       fpar(7) = DotProduct(n, w(:, 1), w(:, 1))
       fpar(11) = fpar(11) + 2*n
-      fpar(3) = SQRT(fpar(7))
-      fpar(5) = fpar(3)
+      fpar(5) = SQRT(fpar(7))
       fpar(8) = one
+      IF (ipar(13) .GT. 1) THEN
+        CALL TestResidual(ipar, fpar, nfail, rtrue, isChecked)
+        control_state = MERGE(13, 4, isChecked)
+        CYCLE control_flow
+      END IF
+      nfail = 0
+      rtrue = fpar(5)
+      fpar(3) = fpar(5)
       IF (ABS(ipar(3)) .EQ. 2) THEN
         fpar(4) = fpar(1)*SQRT(DotProduct(n, rhs, rhs)) + fpar(2)
         fpar(11) = fpar(11) + 2*n
@@ -1211,7 +1232,8 @@ SUBROUTINE run(w)
       IF (fpar(5) .EQ. 0.0_DFP .OR. &
         (ipar(3) .GE. 0 .AND. fpar(5) .LE. fpar(4))) THEN
         fpar(6) = fpar(5)
-        control_state = 12
+        isChecked = .TRUE.
+        control_state = 13
         CYCLE control_flow
       END IF
       control_state = 4
@@ -1368,8 +1390,14 @@ SUBROUTINE run(w)
       ELSE
         CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 7))
       END IF
-      RETURN
-    CASE (14)
+      IF (NeedsCheck(ipar, isChecked)) THEN
+        ! compute b - A x for the new sol, and go on from there if necessary
+        w(:, 6) = 0.0_DFP
+        w(:, 7) = 0.0_DFP
+        ipar(11) = 0
+        control_state = 14
+        CYCLE control_flow
+      END IF
       RETURN
     END SELECT
   END DO control_flow
@@ -1389,6 +1417,10 @@ REAL(DFP) :: rho
 REAL(DFP) :: omega
 LOGICAL(LGT) :: lp
 LOGICAL(LGT) :: rp
+
+! nfail and rtrue belong to TestResidual
+INTEGER(I4B) :: nfail
+REAL(DFP) :: rtrue
 
 ! work space:
 ! w(:, 1) = r0, the initial residual vector
@@ -1427,6 +1459,8 @@ SUBROUTINE load(saved_state)
   omega = saved_state%reals(4)
   lp = saved_state%logs(1)
   rp = saved_state%logs(2)
+  nfail = saved_state%ints(2)
+  rtrue = saved_state%reals(5)
 END SUBROUTINE load
 SUBROUTINE store(saved_state)
   TYPE(SolverState_), INTENT(INOUT) :: saved_state
@@ -1437,11 +1471,16 @@ SUBROUTINE store(saved_state)
   saved_state%reals(4) = omega
   saved_state%logs(1) = lp
   saved_state%logs(2) = rp
+  saved_state%ints(2) = nfail
+  saved_state%reals(5) = rtrue
 END SUBROUTINE store
 SUBROUTINE run()
   INTEGER(I4B) :: control_state
+  ! true if fpar(5) is the norm of b - A x for the present sol
+  LOGICAL(LGT) :: isChecked
   ! Explicit execution states preserve the resumable control flow.
   control_state = 1
+  isChecked = .FALSE.
   control_flow: DO
     SELECT CASE (control_state)
     CASE (1)
@@ -1485,7 +1524,10 @@ SUBROUTINE run()
       ! call the initialization routine
       CALL InitiateSolver(ipar, fpar, 8*n, 1, lp, rp, w)
       IF (ipar(1) .LT. 0) RETURN
-      ! perform a matvec to compute the initial residual
+      control_state = 14
+      CYCLE control_flow
+    CASE (14)
+      ! perform a matvec to compute the residual of sol
       ipar(1) = 1
       ipar(8) = 1
       ipar(9) = 1 + n
@@ -1523,6 +1565,13 @@ SUBROUTINE run()
       fpar(7) = DotProduct(n, w(:, 1), w(:, 1))
       fpar(11) = fpar(11) + 2*n
       fpar(5) = SQRT(fpar(7))
+      IF (ipar(13) .GT. 1) THEN
+        CALL TestResidual(ipar, fpar, nfail, rtrue, isChecked)
+        control_state = MERGE(13, 4, isChecked)
+        CYCLE control_flow
+      END IF
+      nfail = 0
+      rtrue = fpar(5)
       fpar(3) = fpar(5)
       IF (ABS(ipar(3)) .EQ. 2) THEN
         fpar(4) = fpar(1)*SQRT(DotProduct(n, rhs, rhs)) + fpar(2)
@@ -1533,7 +1582,8 @@ SUBROUTINE run()
       IF (ipar(3) .GE. 0) fpar(6) = fpar(5)
       IF (fpar(5) .EQ. 0.0_DFP .OR. (ipar(3) .GE. 0 .AND. &
         ipar(3) .NE. 999 .AND. fpar(5) .LE. fpar(4))) THEN
-        control_state = 12
+        isChecked = .TRUE.
+        control_state = 13
         CYCLE control_flow
       END IF
       ! beginning of the iterations
@@ -1722,8 +1772,14 @@ SUBROUTINE run()
       ELSE
         CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 8))
       END IF
-      RETURN
-    CASE (14)
+      IF (NeedsCheck(ipar, isChecked)) THEN
+        ! compute b - A x for the new sol, and go on from there if necessary
+        w(:, 7) = 0.0_DFP
+        w(:, 8) = 0.0_DFP
+        ipar(11) = 0
+        control_state = 14
+        CYCLE control_flow
+      END IF
       RETURN
     END SELECT
   END DO control_flow
@@ -2148,6 +2204,10 @@ REAL(DFP) :: alpha
 REAL(DFP) :: rho
 REAL(DFP) :: tao
 
+! nfail and rtrue belong to TestResidual
+INTEGER(I4B) :: nfail
+REAL(DFP) :: rtrue
+
 ! work space:
 ! w(:,1) -- R, residual
 ! w(:,2) -- R0, the initial residual
@@ -2189,6 +2249,8 @@ SUBROUTINE load(saved_state)
   tao = saved_state%reals(7)
   lp = saved_state%logs(1)
   rp = saved_state%logs(2)
+  nfail = saved_state%ints(2)
+  rtrue = saved_state%reals(8)
 END SUBROUTINE load
 SUBROUTINE store(saved_state)
   TYPE(SolverState_), INTENT(INOUT) :: saved_state
@@ -2202,13 +2264,18 @@ SUBROUTINE store(saved_state)
   saved_state%reals(7) = tao
   saved_state%logs(1) = lp
   saved_state%logs(2) = rp
+  saved_state%ints(2) = nfail
+  saved_state%reals(8) = rtrue
 END SUBROUTINE store
 SUBROUTINE run(w)
   ! the work array, as 11 vectors of size n
   REAL(DFP), INTENT(INOUT) :: w(n, 11)
   INTEGER(I4B) :: control_state
+  ! true if fpar(5) is the norm of b - A x for the present sol
+  LOGICAL(LGT) :: isChecked
   ! Explicit execution states preserve the resumable control flow.
   control_state = 1
+  isChecked = .FALSE.
   control_flow: DO
     SELECT CASE (control_state)
     CASE (1)
@@ -2248,6 +2315,10 @@ SUBROUTINE run(w)
       ! initializations
       CALL InitiateSolver(ipar, fpar, 11*n, 2, lp, rp, w)
       IF (ipar(1) .LT. 0) RETURN
+      control_state = 14
+      CYCLE control_flow
+    CASE (14)
+      ! perform a matvec to compute the residual of sol
       ipar(1) = 1
       ipar(8) = 1
       ipar(9) = 1 + 6*n
@@ -2286,9 +2357,18 @@ SUBROUTINE run(w)
         END DO
       END IF
       fpar(5) = SQRT(DotProduct(n, w(:, 1), w(:, 1)))
-      fpar(3) = fpar(5)
       tao = fpar(5)
+      te = zero
+      rho = zero
       fpar(11) = fpar(11) + n + n
+      IF (ipar(13) .GT. 1) THEN
+        CALL TestResidual(ipar, fpar, nfail, rtrue, isChecked)
+        control_state = MERGE(13, 4, isChecked)
+        CYCLE control_flow
+      END IF
+      nfail = 0
+      rtrue = fpar(5)
+      fpar(3) = fpar(5)
       IF (ABS(ipar(3)) .EQ. 2) THEN
         fpar(4) = fpar(1)*SQRT(DotProduct(n, rhs, rhs)) + fpar(2)
         fpar(11) = fpar(11) + n + n
@@ -2298,11 +2378,10 @@ SUBROUTINE run(w)
       IF (fpar(5) .EQ. 0.0_DFP .OR. (ipar(3) .GE. 0 .AND. &
         ipar(3) .NE. 999 .AND. fpar(5) .LE. fpar(4))) THEN
         fpar(6) = fpar(5)
-        control_state = 12
+        isChecked = .TRUE.
+        control_state = 13
         CYCLE control_flow
       END IF
-      te = zero
-      rho = zero
       ! begin iteration
       control_state = 4
       CYCLE control_flow
@@ -2314,7 +2393,8 @@ SUBROUTINE run(w)
         control_state = 12
         CYCLE control_flow
       END IF
-      IF (ipar(7) .EQ. 1) THEN
+      IF (sigma .EQ. zero) THEN
+        ! first step after the residual was computed
         alpha = zero
       ELSE
         alpha = rho/sigma
@@ -2531,8 +2611,14 @@ SUBROUTINE run(w)
       ELSE
         CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 11))
       END IF
-      RETURN
-    CASE (14)
+      IF (NeedsCheck(ipar, isChecked)) THEN
+        ! compute b - A x for the new sol, and go on from there if necessary
+        w(:, 10) = 0.0_DFP
+        w(:, 11) = 0.0_DFP
+        ipar(11) = 0
+        control_state = 14
+        CYCLE control_flow
+      END IF
       RETURN
     END SELECT
   END DO control_flow
@@ -4261,6 +4347,10 @@ REAL(DFP) :: ypiv(3)
 REAL(DFP) :: u(3)
 REAL(DFP) :: usav(3)
 
+! nfail and rtrue belong to TestResidual
+INTEGER(I4B) :: nfail
+REAL(DFP) :: rtrue
+
 ! work space:
 ! y     = w(:,1) a temporary storage used for various operations
 ! z     = w(:,2) a work vector of length n.
@@ -4315,6 +4405,8 @@ SUBROUTINE load(saved_state)
   rp = saved_state%logs(2)
   full = saved_state%logs(3)
   perm = saved_state%logs(4:6)
+  nfail = saved_state%ints(11)
+  rtrue = saved_state%reals(19)
 END SUBROUTINE load
 SUBROUTINE store(saved_state)
   TYPE(SolverState_), INTENT(INOUT) :: saved_state
@@ -4344,13 +4436,18 @@ SUBROUTINE store(saved_state)
   saved_state%logs(2) = rp
   saved_state%logs(3) = full
   saved_state%logs(4:6) = perm
+  saved_state%ints(11) = nfail
+  saved_state%reals(19) = rtrue
 END SUBROUTINE store
 SUBROUTINE run(w)
   ! the work array, as 11 vectors of size n
   REAL(DFP), INTENT(INOUT) :: w(n, 11)
   INTEGER(I4B) :: control_state
+  ! true if fpar(5) is the norm of b - A x for the present sol
+  LOGICAL(LGT) :: isChecked
   ! Explicit execution states preserve the resumable control flow.
   control_state = 1
+  isChecked = .FALSE.
   control_flow: DO
     SELECT CASE (control_state)
     CASE (1)
@@ -4390,6 +4487,9 @@ SUBROUTINE run(w)
       ! initialization, parameter checking, clear the work arrays
       CALL InitiateSolver(ipar, fpar, 11*n, 1, lp, rp, w)
       IF (ipar(1) .LT. 0) RETURN
+      control_state = 17
+      CYCLE control_flow
+    CASE (17)
       perm(1) = .FALSE.
       perm(2) = .FALSE.
       perm(3) = .FALSE.
@@ -4402,7 +4502,7 @@ SUBROUTINE run(w)
       ! initialize constants for outer loop :
       lb = 3
       lbm1 = 2
-      ! get initial residual vector and norm
+      ! compute the residual of sol and its norm
       ipar(1) = 1
       ipar(8) = 1
       ipar(9) = 1 + n
@@ -4432,21 +4532,30 @@ SUBROUTINE run(w)
       control_state = 3
       CYCLE control_flow
     CASE (3)
-      fpar(3) = SQRT(DotProduct(n, w(:, 3), w(:, 3)))
+      fpar(5) = SQRT(DotProduct(n, w(:, 3), w(:, 3)))
       fpar(11) = fpar(11) + n + n
-      fpar(5) = fpar(3)
-      fpar(7) = fpar(3)
-      zeta = fpar(3)
-      IF (ABS(ipar(3)) .EQ. 2) THEN
-        fpar(4) = fpar(1)*SQRT(DotProduct(n, rhs, rhs)) + fpar(2)
-        fpar(11) = fpar(11) + 2*n
-      ELSE IF (ipar(3) .NE. 999) THEN
-        fpar(4) = fpar(1)*zeta + fpar(2)
+      fpar(7) = fpar(5)
+      zeta = fpar(5)
+      IF (ipar(13) .GT. 1) THEN
+        CALL TestResidual(ipar, fpar, nfail, rtrue, isChecked)
+      ELSE
+        nfail = 0
+        rtrue = fpar(5)
+        fpar(3) = fpar(5)
+        IF (ABS(ipar(3)) .EQ. 2) THEN
+          fpar(4) = fpar(1)*SQRT(DotProduct(n, rhs, rhs)) + fpar(2)
+          fpar(11) = fpar(11) + 2*n
+        ELSE IF (ipar(3) .NE. 999) THEN
+          fpar(4) = fpar(1)*zeta + fpar(2)
+        END IF
+        IF (fpar(5) .EQ. 0.0_DFP .OR. &
+          (ipar(3) .GE. 0 .AND. fpar(5) .LE. fpar(4))) THEN
+          fpar(6) = fpar(5)
+          isChecked = .TRUE.
+        END IF
       END IF
-      IF (fpar(5) .EQ. 0.0_DFP .OR. &
-        (ipar(3) .GE. 0 .AND. fpar(5) .LE. fpar(4))) THEN
-        fpar(6) = fpar(5)
-        control_state = 15
+      IF (isChecked) THEN
+        control_state = 16
         CYCLE control_flow
       END IF
       ! normalize first arnoldi vector
@@ -4721,8 +4830,14 @@ SUBROUTINE run(w)
       ELSE
         CALL FinalizeSolver(n, ipar, fpar, sol, w(1, 10))
       END IF
-      RETURN
-    CASE (17)
+      IF (NeedsCheck(ipar, isChecked)) THEN
+        ! compute b - A x for the new sol, and go on from there if necessary
+        w(:, 11) = 0.0_DFP
+        w(:, 10) = 0.0_DFP
+        ipar(11) = 0
+        control_state = 17
+        CYCLE control_flow
+      END IF
       RETURN
     END SELECT
   END DO control_flow
@@ -4950,6 +5065,60 @@ DO i = 1, n
 END DO
 RETURN
 END PROCEDURE FinalizeSolver
+
+!----------------------------------------------------------------------------
+!                                                                  NeedsCheck
+!----------------------------------------------------------------------------
+
+! The recurrence of the residual can have large rounding errors. So if a
+! solver converged, it must compute b - A x before it reports success. This
+! needs a test that compares the norm of the residual with fpar(4).
+PURE FUNCTION NeedsCheck(ipar, isChecked) RESULT(ans)
+  INTEGER(I4B), INTENT(IN) :: ipar(16)
+  LOGICAL(LGT), INTENT(IN) :: isChecked
+  !! true if the solver already computed the residual of sol
+  LOGICAL(LGT) :: ans
+
+  ans = ipar(1) .EQ. 0 .AND. .NOT. isChecked .AND. &
+        (ipar(3) .EQ. 1 .OR. ipar(3) .EQ. 2)
+END FUNCTION NeedsCheck
+
+!----------------------------------------------------------------------------
+!                                                                TestResidual
+!----------------------------------------------------------------------------
+
+! fpar(5) is the norm of the computed residual b - A x. Stop if it is small
+! enough, or if the solver cannot make it smaller. Otherwise, the solver
+! starts again from sol.
+PURE SUBROUTINE TestResidual(ipar, fpar, nfail, rtrue, isdone)
+  INTEGER(I4B), INTENT(INOUT) :: ipar(16)
+  REAL(DFP), INTENT(INOUT) :: fpar(16)
+  INTEGER(I4B), INTENT(INOUT) :: nfail
+  !! number of checks in a row that did not halve the norm
+  REAL(DFP), INTENT(INOUT) :: rtrue
+  !! smallest norm of a computed residual
+  LOGICAL(LGT), INTENT(OUT) :: isdone
+
+  INTEGER(I4B), PARAMETER :: maxFail = 5
+
+  fpar(6) = fpar(5)
+  ! also true if the norm is not a number
+  isdone = .NOT. fpar(5) .GT. fpar(4)
+  IF (isdone) RETURN
+
+  nfail = nfail + 1
+  IF (fpar(5) .LT. 0.5_DFP*rtrue) nfail = 0
+  rtrue = MIN(rtrue, fpar(5))
+
+  IF (ipar(6) .GT. 0 .AND. ipar(7) .GE. ipar(6)) THEN
+    ipar(1) = -1
+    isdone = .TRUE.
+  ELSE IF (nfail .GE. maxFail) THEN
+    ! the limit is too small for the rounding errors of A x
+    ipar(1) = -10
+    isdone = .TRUE.
+  END IF
+END SUBROUTINE TestResidual
 
 !----------------------------------------------------------------------------
 !                                                                 IsBreakdown

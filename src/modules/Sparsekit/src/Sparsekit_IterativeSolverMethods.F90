@@ -432,6 +432,11 @@ END INTERFACE
 ! The routine uses reverse communication. [[SolverState_]] describes the
 ! protocol, and the meaning of `ipar` and `fpar`.
 !
+! If `ipar(3)` is 1 or 2, the routine computes `b - A x` again before it
+! returns `ipar(1) = 0`. This needs one more product. If the norm is still too
+! large, it starts again from the last `sol`. After several restarts without
+! progress, `ipar(1)` is -10.
+!
 ! Changes:
 !
 !   - 2026-12-13: Ported to modern Fortran
@@ -441,10 +446,12 @@ END INTERFACE
 !   - 2026-12-19: Respect `ipar(6)` if `ipar(3)` is 999
 !   - 2026-12-19: Finish the update of `sol` after a breakdown
 !   - 2026-12-20: Renamed from `bcg`
+!   - 2026-12-24: Compute the residual again before a success is reported
 !
 ! Examples
 !
 ! - [test 1](|base|Sparsekit/examples/BiCG_test_1.F90)
+! - [test 2](|base|Sparsekit/examples/BiCG_test_2.F90)
 !
 ! See also: [[BiCGPivot]], [[BiCGStab]], [[CG]]
 
@@ -485,6 +492,11 @@ END INTERFACE
 ! The routine uses reverse communication. [[SolverState_]] describes the
 ! protocol, and the meaning of `ipar` and `fpar`.
 !
+! If `ipar(3)` is 1 or 2, the routine computes `b - A x` again before it
+! returns `ipar(1) = 0`. This needs one more product. If the norm is still too
+! large, it starts again from the last `sol`. After several restarts without
+! progress, `ipar(1)` is -10.
+!
 ! Changes:
 !
 !   - 2026-12-13: Ported to modern Fortran
@@ -492,10 +504,12 @@ END INTERFACE
 !   - 2026-12-19: Return `ipar(1) = 0` if the solution is exact
 !   - 2026-12-19: Respect `ipar(6)` if `ipar(3)` is 999
 !   - 2026-12-20: Renamed from `bcgstab`
+!   - 2026-12-24: Compute the residual again before a success is reported
 !
 ! Examples
 !
 ! - [test 1](|base|Sparsekit/examples/BiCGStab_test_1.F90)
+! - [test 2](|base|Sparsekit/examples/BiCGStab_test_2.F90)
 !
 ! See also: [[BiCG]], [[TFQMR]], [[GMRES]]
 
@@ -615,10 +629,16 @@ END INTERFACE
 ! Solves a linear system with a general matrix. The method is transpose-free
 ! quasi-minimum residual (TFQMR). It does not need the transposed matrix.
 !
-! The residual norm in `fpar(5)` is an estimate. The true norm can be larger.
+! During the solve, the residual norm in `fpar(5)` is an estimate. The true
+! norm can be larger.
 !
 ! The routine uses reverse communication. [[SolverState_]] describes the
 ! protocol, and the meaning of `ipar` and `fpar`.
+!
+! If `ipar(3)` is 1 or 2, the routine computes `b - A x` again before it
+! returns `ipar(1) = 0`. This needs one more product. If the norm is still too
+! large, it starts again from the last `sol`. After several restarts without
+! progress, `ipar(1)` is -10.
 !
 ! Changes:
 !
@@ -629,10 +649,12 @@ END INTERFACE
 !   - 2026-12-19: Set the limit from the first change if `ipar(3)` is -1
 !   - 2026-12-19: Respect `ipar(6)` if `ipar(3)` is 999
 !   - 2026-12-20: Renamed from `tfqmr`
+!   - 2026-12-24: Compute the residual again before a success is reported
 !
 ! Examples
 !
 ! - [test 1](|base|Sparsekit/examples/TFQMR_test_1.F90)
+! - [test 2](|base|Sparsekit/examples/TFQMR_test_2.F90)
 !
 ! See also: [[BiCGStab]], [[DQGMRES]], [[GMRES]]
 
@@ -909,6 +931,11 @@ END INTERFACE
 ! The routine uses reverse communication. [[SolverState_]] describes the
 ! protocol, and the meaning of `ipar` and `fpar`.
 !
+! If `ipar(3)` is 1 or 2, the routine computes `b - A x` again before it
+! returns `ipar(1) = 0`. This needs one more product. If the norm is still too
+! large, it starts again from the last `sol`. After several restarts without
+! progress, `ipar(1)` is -10.
+!
 ! Changes:
 !
 !   - 1986-07-03: Changed by Y. Saad
@@ -920,10 +947,12 @@ END INTERFACE
 !   - 2026-12-19: Respect `ipar(6)` if `ipar(3)` is 999
 !   - 2026-12-19: Return a valid `sol` after a breakdown
 !   - 2026-12-20: Renamed from `dbcg`
+!   - 2026-12-24: Compute the residual again before a success is reported
 !
 ! Examples
 !
 ! - [test 1](|base|Sparsekit/examples/BiCGPivot_test_1.F90)
+! - [test 2](|base|Sparsekit/examples/BiCGPivot_test_2.F90)
 !
 ! See also: [[BiCG]], [[BiCGStab]]
 

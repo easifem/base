@@ -569,8 +569,8 @@ END INTERFACE
 ! The matrix can be nonsymmetric. The routine does not use products with the
 ! transposed matrix.
 !
-! The residual norm in the convergence test is an estimate. The true norm can
-! be larger.
+! During the solve, the residual norm is an estimate. The true norm can be
+! larger. So the solver computes `rhs - obj * sol` before it stops.
 !
 ! The arguments, `ipar(1)`, the report and the preconditioner sides work as
 ! in [[CSRMatrix_GMRES]].
