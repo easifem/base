@@ -800,6 +800,19 @@ CASE (QualityMeasure%aspectRatio)
   rvar = EdgeLength(refelem=refelem, xij=xij)
   Ans = MAXVAL(rvar) * SUM(rvar) &
     & / (4.0_DFP * SQRT(3.0_DFP) * area(refelem=refelem, xij=xij))
+
+CASE (QualityMeasure%ScaledJacobian)
+  rvar = EdgeLength(refelem=refelem, xij=xij)
+  ! product of the two edges at each vertex
+  rvar = rvar * CSHIFT(rvar, 1)
+  ans = 0.0_DFP
+  IF (MINVAL(rvar) .GT. 0.0_DFP) THEN
+    ans = 4.0_DFP * Area(refelem=refelem, xij=xij) &
+          / (SQRT(3.0_DFP) * MAXVAL(rvar))
+  END IF
+
+CASE DEFAULT
+  ans = 0.0_DFP
 END SELECT
 END PROCEDURE triangle_quality
 
