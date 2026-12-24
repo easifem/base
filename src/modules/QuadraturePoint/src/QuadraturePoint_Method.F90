@@ -23,9 +23,7 @@ USE BaseType, ONLY: QuadraturePoint_
 USE BaseType, ONLY: ReferenceElement_
 USE GlobalData, ONLY: DFP, I4B, LGT
 USE String_Class, ONLY: String
-
 IMPLICIT NONE
-
 PRIVATE
 
 PUBLIC :: Set
@@ -38,11 +36,11 @@ PUBLIC :: QuadraturePoint_Pointer
 PUBLIC :: DEALLOCATE
 PUBLIC :: SIZE
 PUBLIC :: GetTotalQuadraturePoints
-
+PUBLIC :: GetXiDimension
 PUBLIC :: GetQuadraturePoints
 PUBLIC :: GetQuadraturePoints_
 PUBLIC :: GetQuadratureWeights_
-
+PUBLIC :: GetPoints
 PUBLIC :: Outerprod
 PUBLIC :: Display
 ! PUBLIC :: QuadraturePoint_MdEncode
@@ -1120,7 +1118,7 @@ END INTERFACE GetTotalQuadraturePoints
 !
 ! - [test 1](|base|QuadraturePoint/examples/GetQuadraturePoints_test_1.F90)
 !
-! See also: [[obj_GetQuadraturePoints2]], [[obj_GetQuadraturePoints1_]]
+! See also: [[obj_GetQuadraturePoints2]], [[obj_GetQuadraturePoints_1]]
 
 INTERFACE GetQuadraturePoints
   MODULE PURE SUBROUTINE obj_GetQuadraturePoints1(obj, points, weights, num)
@@ -1153,7 +1151,7 @@ END INTERFACE GetQuadraturePoints
 !
 ! - [test 1](|base|QuadraturePoint/examples/GetQuadraturePoints_test_1.F90)
 !
-! See also: [[obj_GetQuadraturePoints1]], [[obj_GetQuadraturePoints1_]]
+! See also: [[obj_GetQuadraturePoints1]], [[obj_GetQuadraturePoints_1]]
 
 INTERFACE GetQuadraturePoints
   MODULE PURE SUBROUTINE obj_GetQuadraturePoints2(obj, points, weights)
@@ -1197,10 +1195,11 @@ END INTERFACE GetQuadraturePoints
 ! - [test 2](|base|QuadraturePoint/examples/GetQuadraturePoints__test_2.F90)
 !   with points in 1D
 !
-! See also: [[obj_GetQuadraturePoints2]], [[obj_GetQuadratureWeights1_]]
+! See also: [[obj_GetQuadraturePoints_2]], [[obj_GetQuadraturePoints2]],
+! [[obj_GetQuadratureWeights1_]]
 
 INTERFACE GetQuadraturePoints_
-  MODULE PURE SUBROUTINE obj_GetQuadraturePoints1_(obj, points, weights, &
+  MODULE PURE SUBROUTINE obj_GetQuadraturePoints_1(obj, points, weights, &
                                                    nrow, ncol)
     TYPE(QuadraturePoint_), INTENT(IN) :: obj
     !! quadrature point object
@@ -1213,7 +1212,50 @@ INTERFACE GetQuadraturePoints_
     !! `nrow` is always 3.
     !! `ncol` is the number of quadrature points.
     !! It is also the number of entries written in `weights`.
-  END SUBROUTINE obj_GetQuadraturePoints1_
+  END SUBROUTINE obj_GetQuadraturePoints_1
+END INTERFACE GetQuadraturePoints_
+
+!----------------------------------------------------------------------------
+!                                              GetQuadraturePoint@GetMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-24
+! summary: Writes the coordinates of all points into a given array
+!
+! Writes the coordinates of all quadrature points into `points`, without the
+! weights. It does not allocate `points`.
+! It returns the number of rows and columns written in `nrow` and `ncol`.
+!
+! It writes only the first `GetXiDimension(obj)` rows. The version with
+! weights, [[obj_GetQuadraturePoints_1]], always writes 3 rows.
+! The other entries of `points` do not change.
+!
+! @note
+! `points` must have at least `nrow` rows and `ncol` columns.
+! @endnote
+!
+!```fortran
+! CALL GetQuadraturePoints_(obj=quad, points=xij, nrow=nrow, ncol=ncol)
+!```
+!
+! Examples
+!
+! - [test 3](|base|QuadraturePoint/examples/GetQuadraturePoints__test_3.F90)
+!
+! See also: [[obj_GetPoints1]], [[obj_GetQuadratureWeights1_]]
+
+INTERFACE GetQuadraturePoints_
+  MODULE PURE SUBROUTINE obj_GetQuadraturePoints_2(obj, points, nrow, ncol)
+    TYPE(QuadraturePoint_), INTENT(IN) :: obj
+    !! quadrature point object
+    REAL(DFP), INTENT(INOUT) :: points(:, :)
+    !! `points(:, j)` holds the coordinates of the jth quadrature point
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `points`.
+    !! `nrow` is the number of coordinates of a point.
+    !! `ncol` is the number of quadrature points.
+  END SUBROUTINE obj_GetQuadraturePoints_2
 END INTERFACE GetQuadraturePoints_
 
 !----------------------------------------------------------------------------
@@ -1237,7 +1279,7 @@ END INTERFACE GetQuadraturePoints_
 !
 ! - [test 1](|base|QuadraturePoint/examples/GetQuadratureWeights__test_1.F90)
 !
-! See also: [[obj_GetQuadraturePoints1_]]
+! See also: [[obj_GetQuadraturePoints_1]]
 
 INTERFACE GetQuadratureWeights_
   MODULE PURE SUBROUTINE obj_GetQuadratureWeights1_(obj, weights, tsize)
@@ -1249,6 +1291,119 @@ INTERFACE GetQuadratureWeights_
     !! number of entries written in `weights`
   END SUBROUTINE obj_GetQuadratureWeights1_
 END INTERFACE GetQuadratureWeights_
+
+!----------------------------------------------------------------------------
+!                                                  GetXiDimension@GetMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-24
+! summary: Returns the number of coordinates of a quadrature point
+!
+! Returns the number of coordinates of each point in `obj`. It is 1 for a
+! line, 2 for a triangle, and 3 for a tetrahedron. It is 0 if `obj` is empty.
+!
+! Use this function instead of `obj%txi`.
+!
+! Returns:
+!   ans : `INTEGER(I4B)` - number of coordinates of a point
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/GetXiDimension_test_1.F90)
+!
+! See also: [[obj_GetTotalQuadraturePoints1]], [[obj_GetPoints1]]
+
+INTERFACE GetXiDimension
+  MODULE PURE FUNCTION obj_GetXiDimension(obj) RESULT(ans)
+    TYPE(QuadraturePoint_), INTENT(IN) :: obj
+    !! quadrature point object
+    INTEGER(I4B) :: ans
+    !! number of coordinates of a point
+  END FUNCTION obj_GetXiDimension
+END INTERFACE GetXiDimension
+
+!----------------------------------------------------------------------------
+!                                                       GetPoints@GetMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-24
+! summary: Returns the coordinates of all quadrature points
+!
+! Returns the coordinates of all points, without the weights.
+! Use this function instead of `obj%points`, for example as the argument of
+! a routine that evaluates shape functions.
+!
+! The result is a copy. To write into an existing array, use
+! [[obj_GetQuadraturePoints_2]]. For the weights, use
+! [[obj_GetQuadratureWeights1_]].
+!
+! @note
+! `obj%points` must already exist. Call [[obj_Initiate1]] first.
+! @endnote
+!
+! Returns:
+!   ans : `REAL(DFP)` - coordinates. The number of rows is
+!   `GetXiDimension(obj)`, and each column is one point
+!
+!```fortran
+! xij = GetPoints(quad)
+!```
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/GetPoints_test_1.F90)
+!
+! See also: [[obj_GetPoints2]], [[obj_GetXiDimension]]
+
+INTERFACE GetPoints
+  MODULE PURE FUNCTION obj_GetPoints1(obj) RESULT(ans)
+    TYPE(QuadraturePoint_), INTENT(IN) :: obj
+    !! quadrature point object
+    REAL(DFP) :: ans(obj%txi, SIZE(obj%points, 2))
+    !! `ans(:, j)` holds the coordinates of point `j`
+  END FUNCTION obj_GetPoints1
+END INTERFACE GetPoints
+
+!----------------------------------------------------------------------------
+!                                                       GetPoints@GetMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-24
+! summary: Returns one coordinate of all quadrature points
+!
+! Returns the coordinate number `dim` of all points.
+!
+! @note
+! `dim` must be from 1 to `GetXiDimension(obj)`. The routine does not check
+! it.
+! @endnote
+!
+! Returns:
+!   ans : `REAL(DFP)` - one coordinate of each point
+!
+!```fortran
+! eta = GetPoints(quad, dim=2)
+!```
+!
+! Examples
+!
+! - [test 1](|base|QuadraturePoint/examples/GetPoints_test_1.F90)
+!
+! See also: [[obj_GetPoints1]]
+
+INTERFACE GetPoints
+  MODULE PURE FUNCTION obj_GetPoints2(obj, dim) RESULT(ans)
+    TYPE(QuadraturePoint_), INTENT(IN) :: obj
+    !! quadrature point object
+    INTEGER(I4B), INTENT(IN) :: dim
+    !! number of the coordinate: 1 for xi, 2 for eta, and 3 for zeta
+    REAL(DFP) :: ans(SIZE(obj%points, 2))
+    !! `ans(j)` is the coordinate of point `j`
+  END FUNCTION obj_GetPoints2
+END INTERFACE GetPoints
 
 !----------------------------------------------------------------------------
 !                                                       OuterProd@GetMethods
@@ -1934,7 +2089,7 @@ END INTERFACE InitiateFacetQuadrature
 !
 ! - [test 1](|base|QuadraturePoint/examples/Set_test_1.F90)
 !
-! See also: [[obj_Initiate1]]
+! See also: [[obj_Initiate1]], [[obj_Set2]]
 
 INTERFACE Set
   MODULE PURE SUBROUTINE obj_Set1(obj, points)
@@ -1946,6 +2101,38 @@ INTERFACE Set
     !! The last row holds the weight.
     !! The other rows hold the coordinates.
   END SUBROUTINE obj_Set1
+END INTERFACE Set
+
+!----------------------------------------------------------------------------
+!                                                             Set@SetMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-24
+! summary: Sets the quadrature points and weights from two arrays
+!
+! Copies the coordinates in `points` and the weights in `weights` into
+! `obj`. The number of coordinates is the number of rows of `points`. The
+! number of quadrature points is the number of columns of `points`.
+!
+! `obj` need not have the same size before the call.
+!
+! Examples
+!
+! - [test 2](|base|QuadraturePoint/examples/Set_test_2.F90)
+!
+! See also: [[obj_Set1]], [[obj_GetPoints1]]
+
+INTERFACE Set
+  MODULE PURE SUBROUTINE obj_Set2(obj, points, weights)
+    TYPE(QuadraturePoint_), INTENT(INOUT) :: obj
+    !! quadrature point object
+    REAL(DFP), INTENT(IN) :: points(:, :)
+    !! `points(:, j)` holds the coordinates of point `j`, without the weight
+    REAL(DFP), INTENT(IN) :: weights(:)
+    !! `weights(j)` is the weight of point `j`.
+    !! It needs at least as many entries as `points` has columns.
+  END SUBROUTINE obj_Set2
 END INTERFACE Set
 
 !----------------------------------------------------------------------------

@@ -20,21 +20,20 @@
 ! summary:  Constructor methods for [[Quadraturepoints_]]
 
 SUBMODULE(QuadraturePoint_Method) GetMethods
+USE BaseType, ONLY: TypeElemNameOpt
 USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: stderr
-USE ReallocateUtility, ONLY: Reallocate
-USE BaseType, ONLY: TypeElemNameOpt
-
-USE LineInterpolationUtility, ONLY: QuadratureNumber_Line
-USE TriangleInterpolationUtility, ONLY: QuadratureNumber_Triangle
-USE QuadrangleInterpolationUtility, ONLY: QuadratureNumber_Quadrangle
-USE TetrahedronInterpolationUtility, ONLY: QuadratureNumber_Tetrahedron
 USE HexahedronInterpolationUtility, ONLY: QuadratureNumber_Hexahedron
+USE LineInterpolationUtility, ONLY: QuadratureNumber_Line
 USE PrismInterpolationUtility, ONLY: QuadratureNumber_Prism
 USE PyramidInterpolationUtility, ONLY: QuadratureNumber_Pyramid
+USE QuadrangleInterpolationUtility, ONLY: QuadratureNumber_Quadrangle
+USE ReallocateUtility, ONLY: Reallocate
 USE ReferenceElement_Method, ONLY: ElementTopology
-
+USE TetrahedronInterpolationUtility, ONLY: QuadratureNumber_Tetrahedron
+USE TriangleInterpolationUtility, ONLY: QuadratureNumber_Triangle
 IMPLICIT NONE
+
 CONTAINS
 
 !----------------------------------------------------------------------------
@@ -52,6 +51,36 @@ END PROCEDURE obj_Size
 MODULE PROCEDURE obj_GetTotalQuadraturepoints1
 ans = SIZE(obj, 2)
 END PROCEDURE obj_GetTotalQuadraturepoints1
+
+!----------------------------------------------------------------------------
+!                                                             GetXiDimension
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_GetXiDimension
+ans = obj%txi
+END PROCEDURE obj_GetXiDimension
+
+!----------------------------------------------------------------------------
+!                                                                  GetPoints
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_GetPoints1
+INTEGER(I4B) :: nrow, ncol
+nrow = SIZE(ans, 1)
+ncol = SIZE(ans, 2)
+ans = obj%points(1:nrow, 1:ncol)
+END PROCEDURE obj_GetPoints1
+
+!----------------------------------------------------------------------------
+!                                                                  GetPoints
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_GetPoints2
+INTEGER(I4B) :: ncol
+
+ncol = SIZE(ans)
+ans = obj%points(dim, 1:ncol)
+END PROCEDURE obj_GetPoints2
 
 !----------------------------------------------------------------------------
 !
@@ -126,7 +155,8 @@ END PROCEDURE obj_GetQuadraturePoints1
 
 MODULE PROCEDURE obj_GetQuadraturePoints2
 INTEGER(I4B) :: n
-n = SIZE(obj%points, 2) !#column
+!#column
+n = SIZE(obj%points, 2)
 CALL Reallocate(points, 3, n)
 points(1:obj%tXi, 1:n) = obj%points(1:obj%tXi, 1:n)
 weights = obj%points(obj%tXi + 1, 1:n)
@@ -137,7 +167,8 @@ END PROCEDURE obj_GetQuadraturePoints2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetQuadratureWeights1_
-tsize = SIZE(obj%points, 2) !#column
+!#column
+tsize = SIZE(obj%points, 2)
 weights(1:tsize) = obj%points(obj%tXi + 1, 1:tsize)
 END PROCEDURE obj_GetQuadratureWeights1_
 
@@ -145,14 +176,23 @@ END PROCEDURE obj_GetQuadratureWeights1_
 !                                                         getQuadraturepoints
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE obj_GetQuadraturePoints1_
+MODULE PROCEDURE obj_GetQuadraturePoints_1
 nrow = 3
 ncol = SIZE(obj%points, 2) !#column
-
 points(1:obj%tXi, 1:ncol) = obj%points(1:obj%tXi, 1:ncol)
 points(obj%tXi + 1:nrow, 1:ncol) = 0.0_DFP
 weights(1:ncol) = obj%points(obj%tXi + 1, 1:ncol)
-END PROCEDURE obj_GetQuadraturePoints1_
+END PROCEDURE obj_GetQuadraturePoints_1
+
+!----------------------------------------------------------------------------
+!                                                       GetQuadraturePoints_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_GetQuadraturePoints_2
+nrow = obj%txi
+ncol = SIZE(obj%points, 2)
+points(1:nrow, 1:ncol) = obj%points(1:nrow, 1:ncol)
+END PROCEDURE obj_GetQuadraturePoints_2
 
 !----------------------------------------------------------------------------
 !                                                                Outerprod
