@@ -1451,20 +1451,37 @@ END INTERFACE RandomPoint
 !    longest edge.
 ! 7. `QualityMeasure%aspectRatio`: the longest edge times the perimeter,
 !    divided by four times the square root of 3 times the area.
+! 8. `QualityMeasure%ScaledJacobian`: the smallest signed sine of the
+!    three angles, times two over the square root of 3. It is 1 for an
+!    equilateral triangle, and 0 for a triangle of zero area.
+!
+! The scaled Jacobian is negative for a clockwise triangle in 2D. In 3D it
+! is never negative, so it cannot find an inverted triangle.
 !
 ! Angles are in radians. The measures are not all scaled to [0, 1].
 !
-! @warning
-! For any other value of `measure`, the routine does not set `ans`.
-! @endwarning
+! @note
+! Any other value of `measure` gives 0.
+! @endnote
 !
 ! Returns:
 !   ans : REAL(DFP) - the selected quality measure
+!
+! Formula:
+!   $$ \text{ScaledJacobian} = \frac{2}{\sqrt{3}}
+!      \frac{2 A}{\max(l_1 l_2, \; l_2 l_3, \; l_3 l_1)} $$
+!
+!   Here $A$ is the area, with a sign in 2D, and $l_i$ are the edge lengths.
+!
+! Changes:
+!
+!   - 2026-12-24: Add `ScaledJacobian`, and return 0 for any other measure
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/Quality_Triangle_test_1.F90)
 ! - [test 2](|base|Triangle/examples/Quality_Triangle_test_2.F90)
+! - [test 3](|base|Triangle/examples/Quality_Triangle_test_3.F90)
 
 INTERFACE Quality_Triangle
   MODULE PURE FUNCTION Triangle_Quality(refelem, xij, measure) RESULT(ans)
