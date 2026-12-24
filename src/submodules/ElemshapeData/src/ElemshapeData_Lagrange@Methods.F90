@@ -26,8 +26,10 @@ USE LagrangePolynomialUtility, ONLY: InterpolationPoint_
 USE LagrangePolynomialUtility, ONLY: LagrangeDOF
 USE LagrangePolynomialUtility, ONLY: LagrangeEvalAll_
 USE LagrangePolynomialUtility, ONLY: LagrangeGradientEvalAll_
+USE QuadraturePoint_Method, ONLY: GetQuadraturePoints_
 USE QuadraturePoint_Method, ONLY: GetQuadratureWeights_
 USE QuadraturePoint_Method, ONLY: GetTotalQuadraturePoints
+USE QuadraturePoint_Method, ONLY: GetXiDimension
 USE ReferenceElement_Method, ONLY: Refelem_GetFaceElemType => GetFaceElemType
 USE ReferenceElement_Method, ONLY: Refelem_RefCoord_ => RefCoord_
 USE SwapUtility, ONLY: SWAP_
@@ -40,7 +42,8 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE LagrangeElemShapeData1
-REAL(DFP), ALLOCATABLE :: xij(:, :), coeff0(:, :), temp(:, :, :)
+REAL(DFP), ALLOCATABLE :: xij(:, :), coeff0(:, :), temp(:, :, :), &
+                          points(:, :)
 INTEGER(I4B) :: ipType0, basisType0, nips, nns, indx(3), ii, jj
 
 ipType0 = Input(default=TypeQuadratureOpt%equidistance, option=ipType)
@@ -72,7 +75,11 @@ CALL Elemsd_Allocate(obj=obj, nsd=nsd, xidim=xidim, nns=nns, nips=nips)
 
 CALL GetQuadratureWeights_(obj=quad, weights=obj%ws, tsize=nips)
 
-ALLOCATE (xij(3, nns), temp(nips, nns, 3))
+ALLOCATE (xij(3, nns), temp(nips, nns, 3), &
+          points(GetXiDimension(quad), nips))
+
+CALL GetQuadraturePoints_(obj=quad, points=points, nrow=indx(1), &
+                          ncol=indx(2))
 
 CALL InterpolationPoint_(order=order, elemType=elemType, ipType=ipType0, &
                          layout="VEFC", xij=refelemCoord(1:xidim, :), &
@@ -83,7 +90,7 @@ IF (PRESENT(coeff)) THEN
 
   CALL LagrangeEvalAll_(order=order, &
                         elemType=elemType, &
-                        x=quad%points(1:quad%txi, 1:nips), &
+                        x=points, &
                         xij=xij(1:xidim, :), &
                         domainName=domainName, &
                         basisType=basisType0, &
@@ -96,7 +103,7 @@ IF (PRESENT(coeff)) THEN
   END DO
 
   CALL LagrangeGradientEvalAll_(order=order, elemType=elemType, &
-                                x=quad%points(1:quad%txi, 1:nips), &
+                                x=points, &
                                 xij=xij(1:xidim, :), &
                                 domainName=domainName, &
                                 basisType=basisType0, &
@@ -111,7 +118,7 @@ ELSE
   ALLOCATE (coeff0(nns, nns))
 
   CALL LagrangeEvalAll_(order=order, elemType=elemType, &
-                        x=quad%points(1:quad%txi, 1:nips), &
+                        x=points, &
                         xij=xij(1:xidim, :), &
                         domainName=domainName, &
                         basisType=basisType0, &
@@ -122,7 +129,7 @@ ELSE
   obj%N(1:nns, 1:nips) = TRANSPOSE(temp(1:nips, 1:nns, 1))
 
   CALL LagrangeGradientEvalAll_(order=order, elemType=elemType, &
-                                x=quad%points(1:quad%txi, 1:nips), &
+                                x=points, &
                                 xij=xij(1:xidim, :), &
                                 domainName=domainName, &
                                 basisType=basisType0, &
@@ -137,6 +144,7 @@ CALL SWAP_(a=obj%dNdXi, b=temp(1:indx(1), 1:indx(2), 1:indx(3)), i1=2, &
 
 IF (ALLOCATED(temp)) DEALLOCATE (temp)
 IF (ALLOCATED(xij)) DEALLOCATE (xij)
+IF (ALLOCATED(points)) DEALLOCATE (points)
 IF (ALLOCATED(coeff0)) DEALLOCATE (coeff0)
 
 END PROCEDURE LagrangeElemShapeData1

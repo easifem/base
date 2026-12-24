@@ -20,6 +20,10 @@ USE ElemShapeData_Method, ONLY: Elemsd_Allocate => ALLOCATE
 USE LagrangePolynomialUtility, ONLY: LagrangeDOF
 USE OrthogonalPolynomialUtility, ONLY: OrthogonalEvalAll_
 USE OrthogonalPolynomialUtility, ONLY: OrthogonalGradientEvalAll_
+USE QuadraturePoint_Method, ONLY: GetQuadraturePoints_
+USE QuadraturePoint_Method, ONLY: GetQuadratureWeights_
+USE QuadraturePoint_Method, ONLY: GetTotalQuadraturePoints
+USE QuadraturePoint_Method, ONLY: GetXiDimension
 USE SwapUtility, ONLY: SWAP_
 IMPLICIT NONE
 
@@ -30,27 +34,23 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE OrthogonalElemShapeData1
-REAL(DFP), ALLOCATABLE :: temp(:, :, :)
+REAL(DFP), ALLOCATABLE :: points(:, :), temp(:, :, :)
 INTEGER(I4B) :: nips, nns, ii, jj, kk
 
 ! CALL DEALLOCATE (obj)
 
-nips = SIZE(quad%points, 2)
-! INFO:
-! pt = quad%points(1:quad%txi, 1:nips)
-! wt = quad%points(quad%txi + 1, 1:nips)
+nips = GetTotalQuadraturePoints(obj=quad)
 
 nns = LagrangeDOF(elemType=elemType, order=order)
 
 CALL Elemsd_Allocate(obj=obj, nsd=nsd, xidim=xidim, nns=nns, nips=nips)
 
-DO CONCURRENT(jj=1:nips)
-  obj%ws(jj) = quad%points(1 + xidim, jj)
-END DO
+CALL GetQuadratureWeights_(obj=quad, weights=obj%ws, tsize=nips)
 
-ALLOCATE (temp(nips, nns, 3))
+ALLOCATE (points(GetXiDimension(quad), nips), temp(nips, nns, 3))
+CALL GetQuadraturePoints_(obj=quad, points=points, nrow=ii, ncol=jj)
 
-CALL OrthogonalEvalAll_(elemType=elemType, xij=quad%points(1:xidim, 1:nips), &
+CALL OrthogonalEvalAll_(elemType=elemType, xij=points(1:xidim, 1:nips), &
                         ans=temp(:, :, 1), nrow=ii, ncol=jj, &
                         domainName=domainName, order=order, &
                         basisType=basisType, alpha=alpha, beta=beta, &
@@ -61,7 +61,7 @@ DO CONCURRENT(ii=1:nns, jj=1:nips)
 END DO
 
 CALL OrthogonalGradientEvalAll_(elemType=elemType, &
-                                xij=quad%points(1:xidim, 1:nips), ans=temp, &
+                                xij=points(1:xidim, 1:nips), ans=temp, &
                                 dim1=ii, dim2=jj, dim3=kk, &
                                 domainName=domainName, order=order, &
                                 basisType=basisType, alpha=alpha, beta=beta, &
@@ -70,7 +70,7 @@ CALL OrthogonalGradientEvalAll_(elemType=elemType, &
 CALL SWAP_(a=obj%dNdXi, b=temp(1:ii, 1:jj, 1:kk), i1=2, i2=3, i3=1)
 ! CALL SWAP_(a=obj%dNdXi, b=temp(1:ii, 1:jj, 1:jj), i1=3, i2=1, i3=2)
 
-DEALLOCATE (temp)
+DEALLOCATE (points, temp)
 END PROCEDURE OrthogonalElemShapeData1
 
 !----------------------------------------------------------------------------

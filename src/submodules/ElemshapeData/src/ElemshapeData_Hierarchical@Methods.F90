@@ -21,8 +21,10 @@ USE ElemShapeData_Method, ONLY: Elemsd_Allocate => ALLOCATE
 USE HierarchicalPolynomialUtility, ONLY: HierarchicalDOF
 USE HierarchicalPolynomialUtility, ONLY: HierarchicalEvalAll_
 USE HierarchicalPolynomialUtility, ONLY: HierarchicalGradientEvalAll_
+USE QuadraturePoint_Method, ONLY: GetQuadraturePoints_
 USE QuadraturePoint_Method, ONLY: GetQuadratureWeights_
 USE QuadraturePoint_Method, ONLY: GetTotalQuadraturePoints
+USE QuadraturePoint_Method, ONLY: GetXiDimension
 USE ReferenceElement_Method, ONLY: Refelem_GetFaceElemType => GetFaceElemType
 USE ReferenceElement_Method, ONLY: Refelem_RefCoord_ => RefCoord_
 USE SwapUtility, ONLY: SWAP_
@@ -40,7 +42,7 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HierarchicalElemShapeData1
-REAL(DFP), ALLOCATABLE :: temp(:, :, :)
+REAL(DFP), ALLOCATABLE :: points(:, :), temp(:, :, :)
 INTEGER(I4B) :: nips, nns, ii, jj, kk
 INTEGER(I4B), ALLOCATABLE :: cellOrient0(:), faceOrient0(:, :)
 !! orientations; default +1 when the caller omits them
@@ -67,10 +69,11 @@ CALL Elemsd_Allocate(obj=obj, nsd=nsd, xidim=xidim, nns=nns, nips=nips)
 
 CALL GetQuadratureWeights_(obj=quad, weights=obj%ws, tsize=nips)
 
-ALLOCATE (temp(nips, nns, 3))
+ALLOCATE (points(GetXiDimension(quad), nips), temp(nips, nns, 3))
+CALL GetQuadraturePoints_(obj=quad, points=points, nrow=ii, ncol=jj)
 
 CALL HierarchicalEvalAll_(elemType=elemType, &
-                          xij=quad%points(1:xidim, 1:nips), &
+                          xij=points(1:xidim, 1:nips), &
                           ans=temp(:, :, 1), nrow=ii, ncol=jj, &
                           domainName=domainName, &
                           cellOrder=cellOrder, &
@@ -85,7 +88,7 @@ DO CONCURRENT(ii=1:nns, jj=1:nips)
 END DO
 
 CALL HierarchicalGradientEvalAll_(elemType=elemType, &
-                                  xij=quad%points(1:xidim, 1:nips), &
+                                  xij=points(1:xidim, 1:nips), &
                                   ans=temp, &
                                   dim1=ii, dim2=jj, dim3=kk, &
                                   domainName=domainName, &
@@ -98,7 +101,7 @@ CALL HierarchicalGradientEvalAll_(elemType=elemType, &
 
 CALL SWAP_(a=obj%dNdXi, b=temp(1:ii, 1:jj, 1:kk), i1=2, i2=3, i3=1)
 
-IF (ALLOCATED(temp)) DEALLOCATE (temp)
+DEALLOCATE (points, temp)
 
 END PROCEDURE HierarchicalElemShapeData1
 
