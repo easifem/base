@@ -67,6 +67,8 @@ PUBLIC :: Initiate
 !
 ! - [test 1](|base|ElemshapeData/examples/HierarchicalElemShapeData_test_1.F90)
 ! - [test 2](|base|ElemshapeData/examples/HierarchicalElemShapeData_test_2.F90)
+! - [test 4](|base|ElemshapeData/examples/HierarchicalElemShapeData_test_4.F90)
+!   with more coordinates than `xidim`
 !
 ! See also: [[HierarchicalElemShapeData2]], [[HierarchicalElemShapeData3]]
 

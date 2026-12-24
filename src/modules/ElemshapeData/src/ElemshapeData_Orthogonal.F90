@@ -55,9 +55,18 @@ PUBLIC :: Initiate
 ! The routine does not read `refelemCoord`.
 ! @endnote
 !
+! `quad` can have more coordinates than `xidim`, for example when its
+! `xij` has 3 rows. The routine uses the first `xidim` coordinates.
+!
+! Changes:
+!   - 2026-12-24: The weights are correct when `quad` has more than `xidim`
+!     coordinates. Before, `obj%ws` held a coordinate.
+!
 ! Examples
 !
 ! - [test 1](|base|ElemshapeData/examples/OrthogonalElemShapeData_test_1.F90)
+! - [test 2](|base|ElemshapeData/examples/OrthogonalElemShapeData_test_2.F90)
+!   with more coordinates than `xidim`
 !
 ! See also: [[OrthogonalElemShapeData2]], [[OrthogonalElemShapeData3]]
 
