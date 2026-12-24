@@ -103,8 +103,7 @@ Each `src/modules/<Dir>/` has `CMakeLists.txt` and `src/`. Some also have
 - `Arnoldi`: sparse eigensolvers, a port of ARPACK. They need no external
   library. See `src/modules/Arnoldi/README.md`.
 - `SuperLUInterface`, `MetisInterface`, `LuaInterface`, `RaylibInterface`,
-  `TriangleInterface`, `LISInterface`: optional bindings to external
-  libraries.
+  `TriangleInterface`: optional bindings to external libraries.
 
 **Aggregators**
 - `BaseMethod`: re-exports all method modules.
@@ -182,7 +181,6 @@ GlobalData ─┬─> PENF/FACE/BeFoR64 ─> String_Class
     STFintVector,STStiffnessMatrix,IterationData,Vector}` are not built.
   - `submodules/FEMatrix` has no CMakeLists.
   - `modules/Macro` is unused.
-  - `LISInterface`'s CMakeLists is commented out.
 - **Odd paths.** `src/submodules/Rank2Tensor/src/old data/` has a space in
   its name. `Vector3D_Method@Misc.F90` sits outside `src/`. The shared
   `submodules/include/errors.F90` is included through relative paths.

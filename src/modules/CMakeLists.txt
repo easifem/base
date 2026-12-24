@@ -68,9 +68,6 @@ include(${CMAKE_CURRENT_LIST_DIR}/LuaInterface/CMakeLists.txt)
 # SuperLUInterface
 include(${CMAKE_CURRENT_LIST_DIR}/SuperLUInterface/CMakeLists.txt)
 
-# LISInterface
-include(${CMAKE_CURRENT_LIST_DIR}/LISInterface/CMakeLists.txt)
-
 # MetisInterface
 include(${CMAKE_CURRENT_LIST_DIR}/MetisInterface/CMakeLists.txt)
 
