@@ -709,8 +709,13 @@ END INTERFACE ArealVector
 ! The coordinates add up to 1.
 ! They are all non-negative when `x` lies inside the triangle.
 !
-! The routine works in the plane. It uses only the first two rows
-! of `xij` and the first two entries of `x`. It ignores `refelem%nsd`.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine works in 2D. Then it uses only the first two rows of `xij`
+! and the first two entries of `x`.
+!
+! If `nsd` is 3, the point `x` can be off the plane of the triangle. Then the
+! result is for the projection of `x` onto that plane.
+! In 3D, all three coordinates are 0 if the area of the triangle is zero.
 !
 ! Returns:
 !   ans : REAL(DFP) - barycentric coordinates of `x`
@@ -718,18 +723,23 @@ END INTERFACE ArealVector
 ! Formula:
 !   $$ x = \sum_{i=1}^{3} \lambda_i v_i $$
 !
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/Barycentric_test_1.F90)
+! - [test 2](|base|Triangle/examples/Barycentric_test_2.F90)
 
 INTERFACE Barycentric
   MODULE PURE FUNCTION Triangle_barycentric(refelem, xij, x) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference triangle
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! vertex coordinates in columns, at least 2 rows and 3 columns
+    !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP), INTENT(IN) :: x(:)
-    !! the point, at least 2 entries
+    !! the point, at least `nsd` entries
     REAL(DFP) :: ans(3)
     !! barycentric coordinates of `x`
   END FUNCTION Triangle_barycentric
@@ -813,11 +823,11 @@ END INTERFACE CircumCenter
 ! summary: Returns the radius and centre of the circle through a triangle.
 !
 ! The vertices are the columns of `xij`.
-! The routine works in the plane. It uses the first two rows of `xij`
-! and ignores `refelem%nsd`.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine uses only the first two rows of `xij`.
 !
 ! The result holds the radius first, then the centre.
-! The last entry is always 0.
+! The last entry is zero if `nsd` is not 3.
 !
 ! If the three vertices lie on a line, the radius is -1 and the centre
 ! is zero.
@@ -826,22 +836,27 @@ END INTERFACE CircumCenter
 !   ans : REAL(DFP) - radius `R` and centre `c` of the circle
 !
 ! Formula:
-!   $$ ans = (R, c_x, c_y, 0) $$
+!   $$ ans = (R, c_x, c_y, c_z) $$
+!
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/CircumCircle_test_1.F90)
+! - [test 2](|base|Triangle/examples/CircumCircle_test_2.F90)
 !
 ! See also: [[CircumCenter]]
 
 INTERFACE CircumCircle
   MODULE PURE FUNCTION Triangle_circumcircle(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference triangle
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! vertex coordinates in columns, at least 2 rows and 3 columns
+    !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(4)
-    !! `ans(1)` is the radius, `ans(2:3)` is the centre, `ans(4)` is 0
+    !! `ans(1)` is the radius, `ans(2:4)` is the centre
   END FUNCTION Triangle_circumcircle
 END INTERFACE CircumCircle
 
@@ -855,8 +870,8 @@ END INTERFACE CircumCircle
 !
 ! Returns the circumradius of a triangle.
 ! The vertices are the columns of `xij`.
-! The routine uses only the first two rows of `xij`.
-! It treats the triangle as a plane triangle.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine uses only the first two rows of `xij`.
 !
 ! If the three vertices lie on one line, the result is `-1`.
 !
@@ -868,18 +883,23 @@ END INTERFACE CircumCircle
 !
 !   Here a, b and c are the edge lengths and A is the area.
 !
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/CircumRadius_test_1.F90)
+! - [test 2](|base|Triangle/examples/CircumCircle_test_2.F90)
 !
 ! See also: [[CircumCircle]]
 
 INTERFACE CircumRadius
   MODULE PURE FUNCTION Triangle_circumradius(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference triangle; the routine does not use it
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! vertex coordinates in columns, at least 2 rows and 3 columns
+    !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans
     !! circumradius
   END FUNCTION Triangle_circumradius
@@ -946,8 +966,14 @@ END INTERFACE ContainsLine
 !
 ! Returns true if the point `x` lies in the triangle.
 ! The vertices are the columns of `xij`.
-! The routine uses only the first two rows of `xij` and the first two
-! entries of `x`. It treats the triangle as a plane triangle.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine works in 2D. Then it uses only the first two rows of `xij`
+! and the first two entries of `x`.
+!
+! If `nsd` is 3, `x` must also be in the plane of the triangle. The test has
+! a tolerance of `SQRT(EPSILON(1.0_DFP))`, relative to the longest edge.
+! Because of this, a point on an edge is in the triangle. If the area of
+! the triangle is zero, the result is false.
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - true if `x` lies in the triangle
@@ -957,19 +983,24 @@ END INTERFACE ContainsLine
 !
 !   Here $\lambda_i$ are the barycentric coordinates of `x`.
 !
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/Contains_Point_Triangle_test_1.F90)
+! - [test 2](|base|Triangle/examples/Contains_Point_Triangle_test_2.F90)
 !
 ! See also: [[Barycentric]]
 
 INTERFACE Contains_Point_Triangle
   MODULE PURE FUNCTION Triangle_Contains_Point(refelem, xij, x) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference triangle; the routine does not use it
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :), x(:)
-    !! `xij`: vertex coordinates in columns, at least 2 rows and 3 columns.
-    !! `x`: point to test, at least 2 entries.
+    !! `xij`: vertex coordinates in columns, `nsd` rows and 3 columns.
+    !! `x`: point to test, at least `nsd` entries.
     LOGICAL(LGT) :: ans
     !! true if `x` lies in the triangle
   END FUNCTION Triangle_Contains_Point
@@ -985,7 +1016,8 @@ END INTERFACE Contains_Point_Triangle
 !
 ! Returns the diameter of the smallest circle that holds the triangle.
 ! The vertices are the columns of `xij`.
-! The routine uses only the first two rows of `xij`.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine uses only the first two rows of `xij`.
 !
 ! 1. For an acute triangle, this is the circumcircle diameter.
 ! 2. For an obtuse triangle, this is the longest edge.
@@ -999,18 +1031,23 @@ END INTERFACE Contains_Point_Triangle
 !   This holds for an acute triangle. Here a, b and c are the edge
 !   lengths and A is the area.
 !
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/Diameter_test_1.F90)
+! - [test 2](|base|Triangle/examples/CircumCircle_test_2.F90)
 !
 ! See also: [[CircumRadius]]
 
 INTERFACE Diameter
   MODULE PURE FUNCTION triangle_diameter(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference triangle; the routine does not use it
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! vertex coordinates in columns, at least 2 rows and 3 columns
+    !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans
     !! diameter
   END FUNCTION triangle_diameter
@@ -1027,7 +1064,8 @@ END INTERFACE Diameter
 ! The vertices are the columns of `xij`.
 ! The value `ans(i)` is the length of the edge from vertex `i` to vertex
 ! `i+1`. The last edge runs from vertex 3 to vertex 1.
-! The routine uses only the first two rows of `xij`.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine uses only the first two rows of `xij`.
 !
 ! Returns:
 !   ans : REAL(DFP) - the three edge lengths
@@ -1035,16 +1073,21 @@ END INTERFACE Diameter
 ! Formula:
 !   $$ \ell_i = \| v_{i+1} - v_i \| $$
 !
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/EdgeLength_test_1.F90)
+! - [test 2](|base|Triangle/examples/EdgeLength_test_2.F90)
 
 INTERFACE EdgeLength
   MODULE PURE FUNCTION triangle_edge_length(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference triangle; the routine does not use it
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! vertex coordinates in columns, at least 2 rows and 3 columns
+    !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(3)
     !! lengths of the three edges
   END FUNCTION triangle_edge_length
@@ -1061,13 +1104,14 @@ END INTERFACE EdgeLength
 ! The incenter is the centre of the largest circle inside the triangle.
 ! It is where the three angle bisectors meet.
 ! The vertices are the columns of `xij`.
-! The routine uses only the first two rows of `xij`.
-! The third entry of the result is always zero.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine uses only the first two rows of `xij`.
+! Then the third entry of the result is zero.
 !
 ! If all three vertices coincide, the result is that vertex.
 !
 ! Returns:
-!   ans : REAL(DFP) - coordinates of the incenter, `ans(3)` is 0
+!   ans : REAL(DFP) - coordinates of the incenter
 !
 ! Formula:
 !   $$ c = \frac{b v_1 + c' v_2 + a v_3}{a + b + c'} $$
@@ -1076,20 +1120,25 @@ END INTERFACE EdgeLength
 !   The value b is the length of the edge from `v_2` to `v_3`.
 !   The value c' is the length of the edge from `v_3` to `v_1`.
 !
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/Incenter_test_1.F90)
+! - [test 2](|base|Triangle/examples/Incircle_test_2.F90)
 !
 ! See also: [[Incircle]], [[Inradius]]
 
 INTERFACE Incenter
   MODULE PURE FUNCTION triangle_incenter(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference triangle; the routine does not use it
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! vertex coordinates in columns, at least 2 rows and 3 columns
+    !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(3)
-    !! incenter, `ans(3)` is 0
+    !! incenter, `ans(3)` is 0 in 2D
   END FUNCTION triangle_incenter
 END INTERFACE Incenter
 
@@ -1103,34 +1152,40 @@ END INTERFACE Incenter
 !
 ! The incircle is the largest circle inside the triangle.
 ! The vertices are the columns of `xij`.
-! The routine uses only the first two rows of `xij`.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine uses only the first two rows of `xij`.
 !
 ! The result holds the radius first, then the centre.
-! The last entry is always zero.
+! The last entry is zero if `nsd` is not 3.
 !
 ! If all three vertices coincide, the radius is zero and the centre is
 ! that vertex.
 !
 ! Returns:
-!   ans : REAL(DFP) - radius in `ans(1)`, centre in `ans(2:3)`
+!   ans : REAL(DFP) - radius in `ans(1)`, centre in `ans(2:4)`
 !
 ! Formula:
-!   $$ ans = (r, c_x, c_y, 0) $$
+!   $$ ans = (r, c_x, c_y, c_z) $$
+!
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/Incircle_test_1.F90)
+! - [test 2](|base|Triangle/examples/Incircle_test_2.F90)
 !
 ! See also: [[Incenter]], [[Inradius]]
 
 INTERFACE Incircle
   MODULE PURE FUNCTION triangle_incircle(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference triangle; the routine does not use it
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! vertex coordinates in columns, at least 2 rows and 3 columns
+    !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(4)
-    !! radius, x and y of the centre, and 0
+    !! radius, then x, y and z of the centre
   END FUNCTION triangle_incircle
 END INTERFACE Incircle
 
@@ -1144,7 +1199,8 @@ END INTERFACE Incircle
 !
 ! The inradius is the radius of the largest circle inside the triangle.
 ! The vertices are the columns of `xij`.
-! The routine uses only the first two rows of `xij`.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine uses only the first two rows of `xij`.
 ! If all three vertices coincide, the result is zero.
 !
 ! Returns:
@@ -1155,18 +1211,23 @@ END INTERFACE Incircle
 !
 !   Here a, b and c are the edge lengths and A is the area.
 !
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/Inradius_test_1.F90)
+! - [test 2](|base|Triangle/examples/Incircle_test_2.F90)
 !
 ! See also: [[Incircle]], [[Incenter]]
 
 INTERFACE Inradius
   MODULE PURE FUNCTION triangle_inradius(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference triangle; the routine does not use it
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! vertex coordinates in columns, at least 2 rows and 3 columns
+    !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans
     !! inradius
   END FUNCTION triangle_inradius
@@ -1182,34 +1243,40 @@ END INTERFACE Inradius
 !
 ! The orthocenter is the point where the three altitudes meet.
 ! The vertices are the columns of `xij`.
-! The routine uses only the first two rows of `xij`.
-! The third entry of the result is always zero.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine uses only the first two rows of `xij`.
+! Then the third entry of the result is zero.
 !
 ! For a right triangle, the orthocenter is the vertex at the right angle.
 !
-! If the routine cannot find the point, it sets the first two entries to
+! If the routine cannot find the point, it sets the first `nsd` entries to
 ! `HUGE(1.0_DFP)`. This happens for a degenerate triangle.
 !
 ! Returns:
-!   ans : REAL(DFP) - coordinates of the orthocenter, `ans(3)` is 0
+!   ans : REAL(DFP) - coordinates of the orthocenter
 !
 ! Formula:
 !   $$ h = 3 c_{centroid} - 2 c_{circumcenter} $$
 !
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/Orthocenter_test_1.F90)
+! - [test 2](|base|Triangle/examples/CircumCircle_test_2.F90)
 !
 ! See also: [[Centroid]], [[CircumCenter]]
 
 INTERFACE Orthocenter
   MODULE PURE FUNCTION triangle_orthocenter(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference triangle; the routine does not use it
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! vertex coordinates in columns, at least 2 rows and 3 columns
+    !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(3)
-    !! orthocenter, `ans(3)` is 0
+    !! orthocenter, `ans(3)` is 0 in 2D
   END FUNCTION triangle_orthocenter
 END INTERFACE Orthocenter
 
@@ -1232,6 +1299,7 @@ END INTERFACE Orthocenter
 !    the first three entries of `x`.
 !
 ! A point inside the triangle has a positive distance to the edges.
+! In 3D, a point above the triangle also gets its distance to the edges.
 !
 ! @note
 ! For any other value of `refelem%nsd`, the result is not set.
@@ -1242,6 +1310,11 @@ END INTERFACE Orthocenter
 !
 ! Formula:
 !   $$ d = \min_{q \in \partial T} \| x - q \| $$
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/DistanceFromPoint_test_1.F90)
+! - [test 2](|base|Triangle/examples/NearestPoint_test_2.F90)
 !
 ! See also: [[NearestPoint]]
 
@@ -1269,30 +1342,38 @@ END INTERFACE DistanceFromPoint
 ! Finds the point `xn` on the boundary of a triangle that is closest to
 ! the point `x`. It also returns the distance `dist` between `x` and `xn`.
 !
-! The routine works in 2D. It reads the first two rows of `xij` and the
-! first two entries of `x`. It sets only `xn(1:2)`.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine works in 2D. Then it uses only the first two rows of `xij`
+! and the first two entries of `x`.
+! Then it sets only `xn(1:2)`.
 !
-! @note
-! The routine does not use `refelem`.
-! @endnote
+! The routine does not treat the triangle as a filled surface. The result is
+! on an edge, also if `x` is inside or above the triangle.
 !
 ! Formula:
 !   $$ q = \mathop{\mathrm{argmin}}_{q \in \partial T} \|x - q\| $$
 !
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/NearestPoint_test_1.F90)
+! - [test 2](|base|Triangle/examples/NearestPoint_test_2.F90)
+!
+! See also: [[DistanceFromPoint]]
 
 INTERFACE NearestPoint
   MODULE PURE SUBROUTINE triangle_get_nearest_point(refelem, xij, x, xn,  &
     & dist)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! Reference triangle. The routine does not use it.
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :), x(:)
-    !! `xij(1:2, 1:3)` holds the vertex coordinates, one vertex per column.
-    !! `x(1:2)` is the query point.
+    !! `xij`: vertex coordinates in columns, `nsd` rows and 3 columns.
+    !! `x`: the query point, at least `nsd` entries.
     REAL(DFP), INTENT(INOUT) :: xn(:)
-    !! Nearest boundary point. The routine sets `xn(1:2)`.
+    !! Nearest boundary point. The routine sets `xn(1:nsd)`.
     REAL(DFP), INTENT(OUT) :: dist
     !! Distance between `x` and `xn`.
   END SUBROUTINE triangle_get_nearest_point
@@ -1307,17 +1388,16 @@ END INTERFACE NearestPoint
 ! summary: Returns random points inside a triangle.
 !
 ! Returns `n` random points inside a triangle.
-! The routine works in 2D. It reads `xij(1:2, 1:3)`.
-! Each column of the result is one point. The third row is zero.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine uses only the first two rows of `xij`.
+! Then the third row of the result is zero.
+! Each column of the result is one point.
 !
 ! The same `seed` always gives the same points.
 !
-! @note
-! The routine does not use `refelem`.
-! @endnote
-!
 ! Changes:
 !   - 2026-12-10: `seed` is now truly optional, with default 1
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
 !
 ! Returns:
 !   ans : REAL(DFP)(3, n) - the points, one per column
@@ -1330,21 +1410,21 @@ END INTERFACE NearestPoint
 !
 ! - [test 1](|base|Triangle/examples/RandomPoint_test_1.F90)
 ! - [test 2](|base|Triangle/examples/RandomPoint_test_2.F90)
+! - [test 3](|base|Triangle/examples/RandomPoint_test_3.F90)
 
 INTERFACE RandomPoint
   MODULE PURE FUNCTION triangle_random_point(refelem, xij, n, seed) &
     & RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! Reference triangle. The routine does not use it.
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! Vertex coordinates, one vertex per column.
-    !! The routine reads only `xij(1:2, 1:3)`.
+    !! vertex coordinates in columns, `nsd` rows and 3 columns
     INTEGER(I4B), INTENT(IN) :: n
     !! Number of points.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: seed
     !! Seed of the random generator. Default 1.
     REAL(DFP) :: ans(3, n)
-    !! Points in columns. The third row is zero.
+    !! Points in columns. The third row is zero in 2D.
   END FUNCTION triangle_random_point
 END INTERFACE RandomPoint
 
@@ -1384,6 +1464,7 @@ END INTERFACE RandomPoint
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/Quality_Triangle_test_1.F90)
+! - [test 2](|base|Triangle/examples/Quality_Triangle_test_2.F90)
 
 INTERFACE Quality_Triangle
   MODULE PURE FUNCTION Triangle_Quality(refelem, xij, measure) RESULT(ans)
