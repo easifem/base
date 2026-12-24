@@ -709,8 +709,13 @@ END INTERFACE ArealVector
 ! The coordinates add up to 1.
 ! They are all non-negative when `x` lies inside the triangle.
 !
-! The routine works in the plane. It uses only the first two rows
-! of `xij` and the first two entries of `x`. It ignores `refelem%nsd`.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine works in 2D. Then it uses only the first two rows of `xij`
+! and the first two entries of `x`.
+!
+! If `nsd` is 3, the point `x` can be off the plane of the triangle. Then the
+! result is for the projection of `x` onto that plane.
+! In 3D, all three coordinates are 0 if the area of the triangle is zero.
 !
 ! Returns:
 !   ans : REAL(DFP) - barycentric coordinates of `x`
@@ -718,18 +723,23 @@ END INTERFACE ArealVector
 ! Formula:
 !   $$ x = \sum_{i=1}^{3} \lambda_i v_i $$
 !
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/Barycentric_test_1.F90)
+! - [test 2](|base|Triangle/examples/Barycentric_test_2.F90)
 
 INTERFACE Barycentric
   MODULE PURE FUNCTION Triangle_barycentric(refelem, xij, x) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference triangle
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! vertex coordinates in columns, at least 2 rows and 3 columns
+    !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP), INTENT(IN) :: x(:)
-    !! the point, at least 2 entries
+    !! the point, at least `nsd` entries
     REAL(DFP) :: ans(3)
     !! barycentric coordinates of `x`
   END FUNCTION Triangle_barycentric
@@ -956,8 +966,14 @@ END INTERFACE ContainsLine
 !
 ! Returns true if the point `x` lies in the triangle.
 ! The vertices are the columns of `xij`.
-! The routine uses only the first two rows of `xij` and the first two
-! entries of `x`. It treats the triangle as a plane triangle.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine works in 2D. Then it uses only the first two rows of `xij`
+! and the first two entries of `x`.
+!
+! If `nsd` is 3, `x` must also be in the plane of the triangle. The test has
+! a tolerance of `SQRT(EPSILON(1.0_DFP))`, relative to the longest edge.
+! Because of this, a point on an edge is in the triangle. If the area of
+! the triangle is zero, the result is false.
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - true if `x` lies in the triangle
@@ -967,19 +983,24 @@ END INTERFACE ContainsLine
 !
 !   Here $\lambda_i$ are the barycentric coordinates of `x`.
 !
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/Contains_Point_Triangle_test_1.F90)
+! - [test 2](|base|Triangle/examples/Contains_Point_Triangle_test_2.F90)
 !
 ! See also: [[Barycentric]]
 
 INTERFACE Contains_Point_Triangle
   MODULE PURE FUNCTION Triangle_Contains_Point(refelem, xij, x) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference triangle; the routine does not use it
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :), x(:)
-    !! `xij`: vertex coordinates in columns, at least 2 rows and 3 columns.
-    !! `x`: point to test, at least 2 entries.
+    !! `xij`: vertex coordinates in columns, `nsd` rows and 3 columns.
+    !! `x`: point to test, at least `nsd` entries.
     LOGICAL(LGT) :: ans
     !! true if `x` lies in the triangle
   END FUNCTION Triangle_Contains_Point
@@ -1278,6 +1299,7 @@ END INTERFACE Orthocenter
 !    the first three entries of `x`.
 !
 ! A point inside the triangle has a positive distance to the edges.
+! In 3D, a point above the triangle also gets its distance to the edges.
 !
 ! @note
 ! For any other value of `refelem%nsd`, the result is not set.
@@ -1288,6 +1310,11 @@ END INTERFACE Orthocenter
 !
 ! Formula:
 !   $$ d = \min_{q \in \partial T} \| x - q \| $$
+!
+! Examples
+!
+! - [test 1](|base|Triangle/examples/DistanceFromPoint_test_1.F90)
+! - [test 2](|base|Triangle/examples/NearestPoint_test_2.F90)
 !
 ! See also: [[NearestPoint]]
 
@@ -1315,30 +1342,38 @@ END INTERFACE DistanceFromPoint
 ! Finds the point `xn` on the boundary of a triangle that is closest to
 ! the point `x`. It also returns the distance `dist` between `x` and `xn`.
 !
-! The routine works in 2D. It reads the first two rows of `xij` and the
-! first two entries of `x`. It sets only `xn(1:2)`.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine works in 2D. Then it uses only the first two rows of `xij`
+! and the first two entries of `x`.
+! Then it sets only `xn(1:2)`.
 !
-! @note
-! The routine does not use `refelem`.
-! @endnote
+! The routine does not treat the triangle as a filled surface. The result is
+! on an edge, also if `x` is inside or above the triangle.
 !
 ! Formula:
 !   $$ q = \mathop{\mathrm{argmin}}_{q \in \partial T} \|x - q\| $$
 !
+! Changes:
+!
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/NearestPoint_test_1.F90)
+! - [test 2](|base|Triangle/examples/NearestPoint_test_2.F90)
+!
+! See also: [[DistanceFromPoint]]
 
 INTERFACE NearestPoint
   MODULE PURE SUBROUTINE triangle_get_nearest_point(refelem, xij, x, xn,  &
     & dist)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! Reference triangle. The routine does not use it.
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :), x(:)
-    !! `xij(1:2, 1:3)` holds the vertex coordinates, one vertex per column.
-    !! `x(1:2)` is the query point.
+    !! `xij`: vertex coordinates in columns, `nsd` rows and 3 columns.
+    !! `x`: the query point, at least `nsd` entries.
     REAL(DFP), INTENT(INOUT) :: xn(:)
-    !! Nearest boundary point. The routine sets `xn(1:2)`.
+    !! Nearest boundary point. The routine sets `xn(1:nsd)`.
     REAL(DFP), INTENT(OUT) :: dist
     !! Distance between `x` and `xn`.
   END SUBROUTINE triangle_get_nearest_point
@@ -1353,17 +1388,16 @@ END INTERFACE NearestPoint
 ! summary: Returns random points inside a triangle.
 !
 ! Returns `n` random points inside a triangle.
-! The routine works in 2D. It reads `xij(1:2, 1:3)`.
-! Each column of the result is one point. The third row is zero.
+! `refelem%nsd` is the number of coordinates. For any value other than 3,
+! the routine uses only the first two rows of `xij`.
+! Then the third row of the result is zero.
+! Each column of the result is one point.
 !
 ! The same `seed` always gives the same points.
 !
-! @note
-! The routine does not use `refelem`.
-! @endnote
-!
 ! Changes:
 !   - 2026-12-10: `seed` is now truly optional, with default 1
+!   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
 !
 ! Returns:
 !   ans : REAL(DFP)(3, n) - the points, one per column
@@ -1376,21 +1410,21 @@ END INTERFACE NearestPoint
 !
 ! - [test 1](|base|Triangle/examples/RandomPoint_test_1.F90)
 ! - [test 2](|base|Triangle/examples/RandomPoint_test_2.F90)
+! - [test 3](|base|Triangle/examples/RandomPoint_test_3.F90)
 
 INTERFACE RandomPoint
   MODULE PURE FUNCTION triangle_random_point(refelem, xij, n, seed) &
     & RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! Reference triangle. The routine does not use it.
+    !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
-    !! Vertex coordinates, one vertex per column.
-    !! The routine reads only `xij(1:2, 1:3)`.
+    !! vertex coordinates in columns, `nsd` rows and 3 columns
     INTEGER(I4B), INTENT(IN) :: n
     !! Number of points.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: seed
     !! Seed of the random generator. Default 1.
     REAL(DFP) :: ans(3, n)
-    !! Points in columns. The third row is zero.
+    !! Points in columns. The third row is zero in 2D.
   END FUNCTION triangle_random_point
 END INTERFACE RandomPoint
 
