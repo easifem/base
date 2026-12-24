@@ -38,4 +38,21 @@ obj%points(1:nrow, 1:ncol) = points
 obj%tXi = nrow - 1
 END PROCEDURE obj_Set1
 
+!----------------------------------------------------------------------------
+!                                                                        Set
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE obj_Set2
+INTEGER(I4B) :: txi, ncol
+
+txi = SIZE(points, 1)
+ncol = SIZE(points, 2)
+
+CALL Reallocate(obj%points, txi + 1, ncol)
+
+obj%points(1:txi, 1:ncol) = points
+obj%points(txi + 1, 1:ncol) = weights(1:ncol)
+obj%txi = txi
+END PROCEDURE obj_Set2
+
 END SUBMODULE SetMethods
