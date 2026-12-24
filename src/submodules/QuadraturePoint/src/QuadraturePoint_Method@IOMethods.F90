@@ -60,7 +60,7 @@ CALL SetDefaultSettings()
 iunit = GetDisplayUnit(unitno)
 
 isok = ALLOCATED(obj%points)
-IF (isok) isok = SIZE(obj%points) .GT. 0
+IF (isok) isok = (obj%nrow .GT. 0) .AND. (obj%ncol .GT. 0)
 IF (.NOT. isok) THEN
   CALL Util_Display(TRIM(msg)//" (empty)", unitno=iunit, advance=.TRUE.)
   RETURN
@@ -71,7 +71,8 @@ IF (PRESENT(full)) full_ = full
 ! A file (neither stdout nor stderr) always gets every point
 IF ((iunit .NE. stdout) .AND. (iunit .NE. stderr)) full_ = .TRUE.
 
-CALL DisplayPoints(obj%points, msg, iunit, full_, UseCard(iunit))
+CALL DisplayPoints(obj%points(1:obj%nrow, 1:obj%ncol), msg, iunit, full_, &
+                   UseCard(iunit))
 
 END PROCEDURE obj_Display
 
@@ -80,17 +81,19 @@ END PROCEDURE obj_Display
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_MdEncode
-INTEGER(I4B) :: ii, n, jj
+INTEGER(I4B) :: ii, jj
+LOGICAL(LGT) :: isok
 TYPE(String), ALLOCATABLE :: rh(:), ch(:)
 
-IF (.NOT. ALLOCATED(obj%points)) THEN
+isok = ALLOCATED(obj%points)
+IF (isok) isok = (obj%nrow .GT. 0) .AND. (obj%ncol .GT. 0)
+IF (.NOT. isok) THEN
   ans = ""
   RETURN
 END IF
 
-n = SIZE(obj%points, 2)
-ii = SIZE(obj, 1)
-jj = SIZE(obj, 2)
+ii = obj%nrow
+jj = obj%ncol
 
 ALLOCATE (rh(ii), ch(jj))
 
@@ -103,7 +106,7 @@ DO ii = 1, SIZE(ch)
   ch(ii) = "`p"//tostring(ii)//"`"
 END DO
 
-ans = Util_MdEncode(obj%points, rh=rh, ch=ch)
+ans = Util_MdEncode(obj%points(1:obj%nrow, 1:obj%ncol), rh=rh, ch=ch)
 
 END PROCEDURE obj_MdEncode
 

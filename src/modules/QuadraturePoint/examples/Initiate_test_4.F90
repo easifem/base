@@ -24,11 +24,11 @@ BLOCK
   CALL Initiate(obj=obj, refElem=refElem, order=2_I4B, &
                 quadratureType=qp%GaussLegendre)
 
-  CALL OK(SIZE(obj%points, 2) .EQ. 4_I4B, &
+  CALL OK(obj%ncol .EQ. 4_I4B, &
           "Initiate5: 2 x 2 points for order 2")
-  CALL OK(obj%txi .EQ. SIZE(obj%points, 1) - 1, &
-          "Initiate5: txi is SIZE(points, 1) - 1")
-  CALL OK(ABS(SUM(obj%points(obj%txi + 1, :)) - 4.0_DFP) .LT. tol, &
+  CALL OK(obj%txi .EQ. obj%nrow - 1, &
+          "Initiate5: txi is nrow - 1")
+  CALL OK(ABS(SUM(obj%points(obj%txi + 1, 1:obj%ncol)) - 4.0_DFP) .LT. tol, &
           "Initiate5: weights sum to 4")
 END BLOCK
 
@@ -37,8 +37,8 @@ BLOCK
   CALL Initiate(obj=obj, refElem=refElem, nips=[3_I4B], &
                 quadratureType=qp%GaussLegendre)
 
-  CALL OK(SIZE(obj%points, 2) .EQ. 9_I4B, "Initiate6: 3 x 3 points")
-  CALL OK(ABS(SUM(obj%points(obj%txi + 1, :)) - 4.0_DFP) .LT. tol, &
+  CALL OK(obj%ncol .EQ. 9_I4B, "Initiate6: 3 x 3 points")
+  CALL OK(ABS(SUM(obj%points(obj%txi + 1, 1:obj%ncol)) - 4.0_DFP) .LT. tol, &
           "Initiate6: weights sum to 4")
 END BLOCK
 
@@ -51,9 +51,9 @@ BLOCK
   CALL Initiate(obj=obj2, refElem=refElem, order=2_I4B, &
                 quadratureType=qp%GaussLegendre)
 
-  CALL OK(ALL(SHAPE(obj%points) .EQ. SHAPE(obj2%points)), &
+  CALL OK(obj%nrow .EQ. obj2%nrow .AND. obj%ncol .EQ. obj2%ncol, &
           "Initiate3: same shape as Initiate5")
-  CALL OK(ALL(ABS(obj%points - obj2%points) .LT. tol), &
+  CALL OK(ALL(ABS(obj%points(1:3, 1:4) - obj2%points(1:3, 1:4)) .LT. tol), &
           "Initiate3: same points as Initiate5")
 END BLOCK
 
@@ -62,8 +62,8 @@ BLOCK
   CALL Initiate(obj=obj, refElem=refElem, nips=[2_I4B], &
                 quadratureType="GaussLegendre")
 
-  CALL OK(SIZE(obj%points, 2) .EQ. 4_I4B, "Initiate4: 2 x 2 points")
-  CALL OK(ABS(SUM(obj%points(obj%txi + 1, :)) - 4.0_DFP) .LT. tol, &
+  CALL OK(obj%ncol .EQ. 4_I4B, "Initiate4: 2 x 2 points")
+  CALL OK(ABS(SUM(obj%points(obj%txi + 1, 1:obj%ncol)) - 4.0_DFP) .LT. tol, &
           "Initiate4: weights sum to 4")
 END BLOCK
 
@@ -75,8 +75,8 @@ BLOCK
                 quadratureType2=qp%GaussLegendre, &
                 quadratureType3=qp%GaussLegendre)
 
-  CALL OK(SIZE(obj%points, 2) .EQ. 6_I4B, "Initiate8: 2 x 3 points")
-  CALL OK(ABS(SUM(obj%points(obj%txi + 1, :)) - 4.0_DFP) .LT. tol, &
+  CALL OK(obj%ncol .EQ. 6_I4B, "Initiate8: 2 x 3 points")
+  CALL OK(ABS(SUM(obj%points(obj%txi + 1, 1:obj%ncol)) - 4.0_DFP) .LT. tol, &
           "Initiate8: weights sum to 4")
 END BLOCK
 

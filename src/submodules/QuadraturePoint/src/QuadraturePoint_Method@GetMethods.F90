@@ -20,6 +20,7 @@
 ! summary:  Constructor methods for [[Quadraturepoints_]]
 
 SUBMODULE(QuadraturePoint_Method) GetMethods
+USE BaseType, ONLY: math => TypeMathOpt
 USE BaseType, ONLY: TypeElemNameOpt
 USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: stderr
@@ -41,7 +42,11 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Size
-ans = SIZE(obj%points, dims)
+IF (dims .EQ. 1) THEN
+  ans = obj%nrow
+ELSE
+  ans = obj%ncol
+END IF
 END PROCEDURE obj_Size
 
 !----------------------------------------------------------------------------
@@ -49,7 +54,7 @@ END PROCEDURE obj_Size
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetTotalQuadraturepoints1
-ans = SIZE(obj, 2)
+ans = obj%ncol
 END PROCEDURE obj_GetTotalQuadraturepoints1
 
 !----------------------------------------------------------------------------
@@ -65,10 +70,8 @@ END PROCEDURE obj_GetXiDimension
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetPoints1
-INTEGER(I4B) :: nrow, ncol
-nrow = SIZE(ans, 1)
-ncol = SIZE(ans, 2)
-ans = obj%points(1:nrow, 1:ncol)
+CALL Reallocate(ans, obj%txi, obj%ncol)
+ans(1:obj%txi, 1:obj%ncol) = obj%points(1:obj%txi, 1:obj%ncol)
 END PROCEDURE obj_GetPoints1
 
 !----------------------------------------------------------------------------
@@ -76,10 +79,10 @@ END PROCEDURE obj_GetPoints1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetPoints2
-INTEGER(I4B) :: ncol
-
-ncol = SIZE(ans)
-ans = obj%points(dim, 1:ncol)
+CALL Reallocate(ans, obj%ncol)
+IF (dim .LE. obj%txi) THEN
+  ans(1:obj%ncol) = obj%points(dim, 1:obj%ncol)
+END IF
 END PROCEDURE obj_GetPoints2
 
 !----------------------------------------------------------------------------
@@ -133,6 +136,8 @@ CASE DEFAULT
                 routine="obj_GetTotalQuadraturePoints2()", &
                 line=__LINE__, &
                 unitno=stderr)
+
+  STOP "No case found for given topo"
 #endif
 
 END SELECT
@@ -144,9 +149,12 @@ END PROCEDURE obj_GetTotalQuadraturePoints2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetQuadraturePoints1
-points = 0.0_DFP
-points(1:obj%tXi) = obj%points(1:obj%tXi, Num)
-weights = obj%points(obj%tXi + 1, Num)
+points = math%zero
+weights = math%zero
+IF (num .LE. obj%ncol) THEN
+  points(1:obj%txi) = obj%points(1:obj%txi, num)
+  weights = obj%points(obj%txi + 1, num)
+END IF
 END PROCEDURE obj_GetQuadraturePoints1
 
 !----------------------------------------------------------------------------
@@ -154,12 +162,12 @@ END PROCEDURE obj_GetQuadraturePoints1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetQuadraturePoints2
-INTEGER(I4B) :: n
-!#column
-n = SIZE(obj%points, 2)
-CALL Reallocate(points, 3, n)
-points(1:obj%tXi, 1:n) = obj%points(1:obj%tXi, 1:n)
-weights = obj%points(obj%tXi + 1, 1:n)
+CALL Reallocate(points, 3, obj%ncol)
+CALL Reallocate(weights, obj%ncol)
+IF (obj%ncol .EQ. 0) RETURN
+
+points(1:obj%txi, 1:obj%ncol) = obj%points(1:obj%txi, 1:obj%ncol)
+weights(1:obj%ncol) = obj%points(obj%txi + 1, 1:obj%ncol)
 END PROCEDURE obj_GetQuadraturePoints2
 
 !----------------------------------------------------------------------------
@@ -167,9 +175,10 @@ END PROCEDURE obj_GetQuadraturePoints2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_GetQuadratureWeights1_
-!#column
-tsize = SIZE(obj%points, 2)
-weights(1:tsize) = obj%points(obj%tXi + 1, 1:tsize)
+tsize = obj%ncol
+IF (tsize .EQ. 0) RETURN
+
+weights(1:tsize) = obj%points(obj%txi + 1, 1:tsize)
 END PROCEDURE obj_GetQuadratureWeights1_
 
 !----------------------------------------------------------------------------
@@ -178,10 +187,12 @@ END PROCEDURE obj_GetQuadratureWeights1_
 
 MODULE PROCEDURE obj_GetQuadraturePoints_1
 nrow = 3
-ncol = SIZE(obj%points, 2) !#column
-points(1:obj%tXi, 1:ncol) = obj%points(1:obj%tXi, 1:ncol)
-points(obj%tXi + 1:nrow, 1:ncol) = 0.0_DFP
-weights(1:ncol) = obj%points(obj%tXi + 1, 1:ncol)
+ncol = obj%ncol
+IF (ncol .EQ. 0) RETURN
+
+points(1:nrow, 1:ncol) = math%zero
+points(1:obj%txi, 1:ncol) = obj%points(1:obj%txi, 1:ncol)
+weights(1:ncol) = obj%points(obj%nrow, 1:ncol)
 END PROCEDURE obj_GetQuadraturePoints_1
 
 !----------------------------------------------------------------------------
@@ -190,7 +201,7 @@ END PROCEDURE obj_GetQuadraturePoints_1
 
 MODULE PROCEDURE obj_GetQuadraturePoints_2
 nrow = obj%txi
-ncol = SIZE(obj%points, 2)
+ncol = obj%ncol
 points(1:nrow, 1:ncol) = obj%points(1:nrow, 1:ncol)
 END PROCEDURE obj_GetQuadraturePoints_2
 
@@ -199,25 +210,21 @@ END PROCEDURE obj_GetQuadraturePoints_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Outerprod
-INTEGER(I4B) :: n1, n2, n
+INTEGER(I4B) :: n
 INTEGER(I4B) :: ii, a, b
 
-n1 = SIZE(obj1, 2)
-n2 = SIZE(obj2, 2)
-n = n1 * n2
+n = obj1%ncol * obj2%ncol
 
-CALL Reallocate(ans%points, 3, n)
+CALL Initiate(obj=ans, txi=2, tpoints=n)
 
-DO ii = 1, n1
-  a = (ii - 1) * n2 + 1
-  b = ii * n2
+DO ii = 1, obj1%ncol
+  a = (ii - 1) * obj2%ncol + 1
+  b = ii * obj2%ncol
   ans%points(1, a:b) = obj1%points(1, ii)
-  ans%points(2, a:b) = obj2%points(1, :)
-  ans%points(3, a:b) = obj1%points(2, ii) * obj2%points(2, :)
+  ans%points(2, a:b) = obj2%points(1, 1:obj2%ncol)
+  ans%points(3, a:b) = obj1%points(2, ii) * obj2%points(2, 1:obj2%ncol)
 END DO
 
-! CALL Initiate(obj=ans, points=points)
-ans%tXi = SIZE(ans%points, 1) - 1
 END PROCEDURE obj_Outerprod
 
 !----------------------------------------------------------------------------
