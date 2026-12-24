@@ -502,8 +502,16 @@ END PROCEDURE triangle_circumcentre
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE triangle_circumcircle
-Ans(4) = 0.0_DFP
-CALL triangle_circumcircle_2d(xij, ans(1), ans(2:3))
+IF (refelem%nsd .EQ. 3) THEN
+  ans(1) = CircumRadius(refelem=refelem, xij=xij)
+  ans(2:4) = 0.0_DFP
+  IF (ans(1) .GT. 0.0_DFP) THEN
+    ans(2:4) = CircumCenter(refelem=refelem, xij=xij)
+  END IF
+ELSE
+  ans(4) = 0.0_DFP
+  CALL triangle_circumcircle_2d(xij, ans(1), ans(2:3))
+END IF
 END PROCEDURE triangle_circumcircle
 
 !----------------------------------------------------------------------------
@@ -511,7 +519,17 @@ END PROCEDURE triangle_circumcircle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE triangle_circumradius
-ans = triangle_circumradius_2d(xij)
+REAL(DFP) :: area0
+
+IF (refelem%nsd .EQ. 3) THEN
+  area0 = triangle_area_3d(xij(1:3, 1:3))
+  ans = -1.0_DFP
+  IF (area0 .GT. 0.0_DFP) THEN
+    ans = PRODUCT(EdgeLength(refelem=refelem, xij=xij)) / (4.0_DFP * area0)
+  END IF
+ELSE
+  ans = triangle_circumradius_2d(xij)
+END IF
 END PROCEDURE triangle_circumradius
 
 !----------------------------------------------------------------------------
@@ -541,7 +559,19 @@ END PROCEDURE triangle_contains_point
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE triangle_diameter
-ans = triangle_diameter_2d(xij(1:2, 1:3))
+REAL(DFP) :: rvar(3)
+
+IF (refelem%nsd .EQ. 3) THEN
+  rvar = EdgeLength(refelem=refelem, xij=xij)
+  IF (2.0_DFP * MAXVAL(rvar)**2 .GE. SUM(rvar**2)) THEN
+    ! right or obtuse triangle, or a triangle with zero area
+    ans = MAXVAL(rvar)
+  ELSE
+    ans = 2.0_DFP * CircumRadius(refelem=refelem, xij=xij)
+  END IF
+ELSE
+  ans = triangle_diameter_2d(xij(1:2, 1:3))
+END IF
 END PROCEDURE triangle_diameter
 
 !----------------------------------------------------------------------------
@@ -549,7 +579,13 @@ END PROCEDURE triangle_diameter
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE triangle_edge_length
-ans = triangle_edge_length_2d(xij(1:2, 1:3))
+IF (refelem%nsd .EQ. 3) THEN
+  ans(1) = NORM2(xij(1:3, 2) - xij(1:3, 1))
+  ans(2) = NORM2(xij(1:3, 3) - xij(1:3, 2))
+  ans(3) = NORM2(xij(1:3, 1) - xij(1:3, 3))
+ELSE
+  ans = triangle_edge_length_2d(xij(1:2, 1:3))
+END IF
 END PROCEDURE triangle_edge_length
 
 !----------------------------------------------------------------------------
@@ -557,8 +593,21 @@ END PROCEDURE triangle_edge_length
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE triangle_incenter
-Ans(3) = 0.0_DFP
-ans(1:2) = triangle_incenter_2d(xij(1:2, 1:3))
+REAL(DFP) :: rvar(3)
+
+IF (refelem%nsd .EQ. 3) THEN
+  rvar = EdgeLength(refelem=refelem, xij=xij)
+  IF (SUM(rvar) .GT. 0.0_DFP) THEN
+    ! the weight of a vertex is the length of the opposite edge
+    ans = (rvar(2) * xij(1:3, 1) + rvar(3) * xij(1:3, 2) &
+           + rvar(1) * xij(1:3, 3)) / SUM(rvar)
+  ELSE
+    ans = xij(1:3, 1)
+  END IF
+ELSE
+  ans(3) = 0.0_DFP
+  ans(1:2) = triangle_incenter_2d(xij(1:2, 1:3))
+END IF
 END PROCEDURE triangle_incenter
 
 !----------------------------------------------------------------------------
@@ -566,8 +615,13 @@ END PROCEDURE triangle_incenter
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE triangle_incircle
-Ans(4) = 0.0_DFP
-CALL triangle_incircle_2d(xij(1:2, 1:3), Ans(1), Ans(2:3))
+IF (refelem%nsd .EQ. 3) THEN
+  ans(1) = Inradius(refelem=refelem, xij=xij)
+  ans(2:4) = Incenter(refelem=refelem, xij=xij)
+ELSE
+  ans(4) = 0.0_DFP
+  CALL triangle_incircle_2d(xij(1:2, 1:3), ans(1), ans(2:3))
+END IF
 END PROCEDURE triangle_incircle
 
 !----------------------------------------------------------------------------
@@ -575,7 +629,17 @@ END PROCEDURE triangle_incircle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE triangle_inradius
-ans = triangle_inradius_2d(xij(1:2, 1:3))
+REAL(DFP) :: perimeter
+
+IF (refelem%nsd .EQ. 3) THEN
+  perimeter = SUM(EdgeLength(refelem=refelem, xij=xij))
+  ans = 0.0_DFP
+  IF (perimeter .GT. 0.0_DFP) THEN
+    ans = 2.0_DFP * triangle_area_3d(xij(1:3, 1:3)) / perimeter
+  END IF
+ELSE
+  ans = triangle_inradius_2d(xij(1:2, 1:3))
+END IF
 END PROCEDURE triangle_inradius
 
 !----------------------------------------------------------------------------
@@ -583,8 +647,16 @@ END PROCEDURE triangle_inradius
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE triangle_orthocenter
-Ans(3) = 0.0_DFP
-ans(1:2) = triangle_orthocenter_2d(xij(1:2, 1:3))
+IF (refelem%nsd .EQ. 3) THEN
+  ans = HUGE(1.0_DFP)
+  IF (triangle_area_3d(xij(1:3, 1:3)) .GT. 0.0_DFP) THEN
+    ans = SUM(xij(1:3, 1:3), dim=2) &
+          - 2.0_DFP * CircumCenter(refelem=refelem, xij=xij)
+  END IF
+ELSE
+  ans(3) = 0.0_DFP
+  ans(1:2) = triangle_orthocenter_2d(xij(1:2, 1:3))
+END IF
 END PROCEDURE triangle_orthocenter
 
 !----------------------------------------------------------------------------
