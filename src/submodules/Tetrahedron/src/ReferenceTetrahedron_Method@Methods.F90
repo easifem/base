@@ -572,6 +572,35 @@ ans = ABS(Det(a)) / 6.0_DFP
 END PROCEDURE Volume3D_Tetrahedron
 
 !----------------------------------------------------------------------------
+!                                                  Contains_Point_Tetrahedron
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Contains_Point_Tetrahedron
+REAL(DFP), PARAMETER :: tol = SQRT(EPSILON(1.0_DFP))
+REAL(DFP), PARAMETER :: zero = 10.0_DFP * EPSILON(1.0_DFP)
+!! a smaller relative volume is only rounding error
+REAL(DFP) :: e1(3), e2(3), e3(3), r(3), c23(3), xi(4), vol
+
+e1 = xij(1:3, 2) - xij(1:3, 1)
+e2 = xij(1:3, 3) - xij(1:3, 1)
+e3 = xij(1:3, 4) - xij(1:3, 1)
+r = x(1:3) - xij(1:3, 1)
+
+! six times the signed volume
+c23 = VectorProduct(e2, e3)
+vol = DOT_PRODUCT(e1, c23)
+
+ans = .FALSE.
+IF (ABS(vol) .GT. zero * NORM2(e1) * NORM2(e2) * NORM2(e3)) THEN
+  xi(2) = DOT_PRODUCT(r, c23) / vol
+  xi(3) = DOT_PRODUCT(r, VectorProduct(e3, e1)) / vol
+  xi(4) = DOT_PRODUCT(r, VectorProduct(e1, e2)) / vol
+  xi(1) = 1.0_DFP - xi(2) - xi(3) - xi(4)
+  ans = ALL(xi .GE. -tol)
+END IF
+END PROCEDURE Contains_Point_Tetrahedron
+
+!----------------------------------------------------------------------------
 !                                                      RefCoord_Tetrahedron
 !----------------------------------------------------------------------------
 
