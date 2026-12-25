@@ -618,31 +618,31 @@ topo = refelem_ElementTopology1(elemType)
 SELECT CASE (topo)
 
 CASE (TypeElemNameOpt%line)
-  CALL GetFaceElemType_Line(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Line(faceElemType=faceElemType, &
                             tFaceNodes=tFaceNodes, elemType=elemType)
 
 CASE (TypeElemNameOpt%triangle)
-  CALL GetFaceElemType_Triangle(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Triangle(faceElemType=faceElemType, &
                                 tFaceNodes=tFaceNodes, elemType=elemType)
 
 CASE (TypeElemNameOpt%quadrangle)
-  CALL GetFaceElemType_Quadrangle(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Quadrangle(faceElemType=faceElemType, &
                                   tFaceNodes=tFaceNodes, elemType=elemType)
 
 CASE (TypeElemNameOpt%tetrahedron)
-  CALL GetFaceElemType_Tetrahedron(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Tetrahedron(faceElemType=faceElemType, &
                                    tFaceNodes=tFaceNodes, elemType=elemType)
 
 CASE (TypeElemNameOpt%hexahedron)
-  CALL GetFaceElemType_Hexahedron(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Hexahedron(faceElemType=faceElemType, &
                                   tFaceNodes=tFaceNodes, elemType=elemType)
 
 CASE (TypeElemNameOpt%prism)
-  CALL GetFaceElemType_Prism(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Prism(faceElemType=faceElemType, &
                              tFaceNodes=tFaceNodes, elemType=elemType)
 
 CASE (TypeElemNameOpt%pyramid)
-  CALL GetFaceElemType_Pyramid(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Pyramid(faceElemType=faceElemType, &
                                tFaceNodes=tFaceNodes, elemType=elemType)
 
 CASE DEFAULT
@@ -663,40 +663,40 @@ topo = ElementTopology(elemType)
 SELECT CASE (topo)
 
 CASE (TypeElemNameOpt%line)
-  CALL GetFaceElemType_Line(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Line(faceElemType=faceElemType, &
                             tFaceNodes=tFaceNodes, elemType=elemType, &
                             localFaceNumber=localFaceNumber)
 
 CASE (TypeElemNameOpt%triangle)
-  CALL GetFaceElemType_Triangle(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Triangle(faceElemType=faceElemType, &
                                 tFaceNodes=tFaceNodes, elemType=elemType, &
                                 localFaceNumber=localFaceNumber)
 
 CASE (TypeElemNameOpt%quadrangle)
-  CALL GetFaceElemType_Quadrangle(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Quadrangle(faceElemType=faceElemType, &
                                   tFaceNodes=tFaceNodes, &
                                   elemType=elemType, &
                                   localFaceNumber=localFaceNumber)
 
 CASE (TypeElemNameOpt%tetrahedron)
-  CALL GetFaceElemType_Tetrahedron(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Tetrahedron(faceElemType=faceElemType, &
                                    tFaceNodes=tFaceNodes, &
                                    elemType=elemType, &
                                    localFaceNumber=localFaceNumber)
 
 CASE (TypeElemNameOpt%hexahedron)
-  CALL GetFaceElemType_Hexahedron(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Hexahedron(faceElemType=faceElemType, &
                                   tFaceNodes=tFaceNodes, &
                                   elemType=elemType, &
                                   localFaceNumber=localFaceNumber)
 
 CASE (TypeElemNameOpt%prism)
-  CALL GetFaceElemType_Prism(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Prism(faceElemType=faceElemType, &
                              tFaceNodes=tFaceNodes, elemType=elemType, &
                              localFaceNumber=localFaceNumber)
 
 CASE (TypeElemNameOpt%pyramid)
-  CALL GetFaceElemType_Pyramid(faceElemType=faceElemType, opt=opt, &
+  CALL GetFaceElemType_Pyramid(faceElemType=faceElemType, &
                                tFaceNodes=tFaceNodes, elemType=elemType, &
                                localFaceNumber=localFaceNumber)
 

@@ -821,8 +821,11 @@ END INTERFACE
 ! The routine sets `faceElemType(1:2)` to `Point1`.
 ! It sets `tFaceNodes(1:2)` to 1.
 !
-! The result does not depend on `elemType` or `opt`.
+! The result does not depend on `elemType`.
 ! The caller must give arrays with at least 2 entries.
+!
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -831,7 +834,7 @@ END INTERFACE
 ! See also: [[GetFaceElemType_Line]]
 
 INTERFACE GetFaceElemType_Line
-  MODULE PURE SUBROUTINE GetFaceElemType_Line1(elemType, faceElemType, opt, &
+  MODULE PURE SUBROUTINE GetFaceElemType_Line1(elemType, faceElemType, &
                                                tFaceNodes)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
     !! element type of the line, not used
@@ -839,8 +842,6 @@ INTERFACE GetFaceElemType_Line
     !! element types of the faces, size at least 2
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
     !! number of nodes in each face, size at least 2
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
   END SUBROUTINE GetFaceElemType_Line1
 END INTERFACE GetFaceElemType_Line
 
@@ -856,7 +857,10 @@ END INTERFACE GetFaceElemType_Line
 ! The routine sets `faceElemType` to `Point1`.
 ! It sets `tFaceNodes` to 1.
 !
-! The result does not depend on `elemType`, `localFaceNumber` or `opt`.
+! The result does not depend on `elemType` or `localFaceNumber`.
+!
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -866,7 +870,7 @@ END INTERFACE GetFaceElemType_Line
 
 INTERFACE GetFaceElemType_Line
   MODULE PURE SUBROUTINE GetFaceElemType_Line2(elemType, localFaceNumber, &
-                                               faceElemType, opt, tFaceNodes)
+                                               faceElemType, tFaceNodes)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type of the line, not used
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
@@ -875,8 +879,6 @@ INTERFACE GetFaceElemType_Line
     !! element type of the face
     INTEGER(I4B), INTENT(INOUT) :: tFaceNodes
     !! number of nodes in the face
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
   END SUBROUTINE GetFaceElemType_Line2
 END INTERFACE GetFaceElemType_Line
 

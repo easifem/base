@@ -415,6 +415,9 @@ END INTERFACE GetFaceConnectivity
 ! one entry per face.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
+!
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetFaceElemType_test_1.F90)
@@ -422,19 +425,13 @@ END INTERFACE GetFaceConnectivity
 ! See also: [[GetFaceElemType2]], [[GetTotalFaces]]
 
 INTERFACE GetFaceElemType
-  MODULE PURE SUBROUTINE GetFaceElemType1(elemType, faceElemType, opt, &
-                                          tFaceNodes)
+  MODULE PURE SUBROUTINE GetFaceElemType1(elemType, faceElemType, tFaceNodes)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
     INTEGER(I4B), INTENT(INOUT) :: faceElemType(:)
     !! element type of each face
     INTEGER(I4B), INTENT(INOUT), OPTIONAL :: tFaceNodes(:)
     !! total number of nodes in each face
-    INTEGER(I4B), INTENT(IN), OPTIONAL :: opt
-    !! node layout of the faces.
-    !! If `opt = 1`, the faces follow the hierarchical approximation.
-    !! If `opt = 2`, the faces follow the Lagrange approximation.
-    !! The default is 1.
   END SUBROUTINE GetFaceElemType1
 END INTERFACE GetFaceElemType
 
@@ -451,6 +448,9 @@ END INTERFACE GetFaceElemType
 !
 ! If `elemType` is not a valid element type, both outputs are 0.
 !
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
+!
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetFaceElemType_test_1.F90)
@@ -459,7 +459,7 @@ END INTERFACE GetFaceElemType
 
 INTERFACE GetFaceElemType
   MODULE PURE SUBROUTINE GetFaceElemType2(elemType, localFaceNumber, &
-                                          faceElemType, opt, tFaceNodes)
+                                          faceElemType, tFaceNodes)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
@@ -468,11 +468,6 @@ INTERFACE GetFaceElemType
     !! element type of the face
     INTEGER(I4B), INTENT(OUT) :: tFaceNodes
     !! total number of nodes in the face
-    INTEGER(I4B), INTENT(IN), OPTIONAL :: opt
-    !! node layout of the face.
-    !! If `opt = 1`, the face follows the hierarchical approximation.
-    !! If `opt = 2`, the face follows the Lagrange approximation.
-    !! The default is 1.
   END SUBROUTINE GetFaceElemType2
 END INTERFACE GetFaceElemType
 

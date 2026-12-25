@@ -802,13 +802,10 @@ END INTERFACE
 ! If `elemType` is absent, the routine uses `Prism6`.
 ! For any other `elemType`, the outputs are 0.
 !
-! @note
-! The routine ignores `opt`.
-! @endnote
-!
 ! Changes:
 !   - 2026-12-10: Uses `elemType`. It always returned the faces of
 !     `Prism6` before.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -822,15 +819,13 @@ END INTERFACE
 
 INTERFACE GetFaceElemType_Prism
   MODULE PURE SUBROUTINE GetFaceElemType_Prism1(elemType, faceElemType, &
-                                                tFaceNodes, opt)
+                                                tFaceNodes)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
     !! element type: `Prism6`, `Prism15` or `Prism18`; default `Prism6`
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
     !! element type of each face, size at least 5
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
     !! total number of nodes in each face, size at least 5
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! 1 for hierarchical, 2 for Lagrange approximation; not used
   END SUBROUTINE GetFaceElemType_Prism1
 END INTERFACE GetFaceElemType_Prism
 
@@ -849,13 +844,10 @@ END INTERFACE GetFaceElemType_Prism
 !
 ! For an unknown `elemType` or face number, the outputs are 0.
 !
-! @note
-! The routine ignores `opt`.
-! @endnote
-!
 ! Changes:
 !   - 2026-12-10: Uses `elemType`. It always returned the faces of
 !     `Prism6` before.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -869,7 +861,7 @@ END INTERFACE GetFaceElemType_Prism
 
 INTERFACE GetFaceElemType_Prism
   MODULE PURE SUBROUTINE GetFaceElemType_Prism2( &
-    elemType, localFaceNumber, faceElemType, tFaceNodes, opt)
+    elemType, localFaceNumber, faceElemType, tFaceNodes)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type: `Prism6`, `Prism15` or `Prism18`
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
@@ -878,8 +870,6 @@ INTERFACE GetFaceElemType_Prism
     !! element type of the face
     INTEGER(I4B), INTENT(OUT) :: tFaceNodes
     !! total number of nodes in the face
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! 1 for hierarchical, 2 for Lagrange approximation; not used
   END SUBROUTINE GetFaceElemType_Prism2
 END INTERFACE GetFaceElemType_Prism
 

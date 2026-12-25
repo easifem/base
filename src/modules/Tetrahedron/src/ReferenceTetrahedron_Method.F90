@@ -860,6 +860,9 @@ END INTERFACE
 ! For any other `elemType`, the arrays stay unchanged.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
+!
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/GetFaceElemType_Tetrahedron_test_1.F90)
@@ -869,15 +872,13 @@ END INTERFACE
 INTERFACE GetFaceElemType_Tetrahedron
   MODULE PURE SUBROUTINE GetFaceElemType_Tetrahedron1(elemType, &
                                                       faceElemType, &
-                                                      tFaceNodes, opt)
+                                                      tFaceNodes)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
     !! tetrahedron element type; default `Tetrahedron4`
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
     !! face element type of each face, at least 4 entries
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
     !! number of nodes in each face, at least 4 entries
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
   END SUBROUTINE GetFaceElemType_Tetrahedron1
 END INTERFACE GetFaceElemType_Tetrahedron
 
@@ -901,6 +902,9 @@ END INTERFACE GetFaceElemType_Tetrahedron
 ! For any other `elemType`, `faceElemType` and `tFaceNodes` stay unset.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
+!
 ! Examples
 !
 ! - [test 1](|base|Tetrahedron/examples/GetFaceElemType_Tetrahedron_test_1.F90)
@@ -909,7 +913,7 @@ END INTERFACE GetFaceElemType_Tetrahedron
 
 INTERFACE GetFaceElemType_Tetrahedron
   MODULE PURE SUBROUTINE GetFaceElemType_Tetrahedron2( &
-    elemType, localFaceNumber, faceElemType, tFaceNodes, opt)
+    elemType, localFaceNumber, faceElemType, tFaceNodes)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! tetrahedron element type
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
@@ -918,8 +922,6 @@ INTERFACE GetFaceElemType_Tetrahedron
     !! face element type
     INTEGER(I4B), INTENT(OUT) :: tFaceNodes
     !! number of nodes in the face
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
   END SUBROUTINE GetFaceElemType_Tetrahedron2
 END INTERFACE GetFaceElemType_Tetrahedron
 
