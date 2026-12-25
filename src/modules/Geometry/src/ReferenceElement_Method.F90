@@ -2372,16 +2372,27 @@ END INTERFACE ElementQuality
 ! summary: Returns true if the given point is inside the element
 !
 ! Returns `.TRUE.` if the point `x` lies in the element `refelem`.
-! `xij` holds the vertex coordinates of the element.
+! `xij` holds the vertex coordinates of the element. The edges are
+! straight, also for a high-order element. A point on the boundary is
+! inside.
+!
+! The routine calls the function of the element:
+!
+! | Type of `refelem`       | Function                         |
+! | ----------------------- | -------------------------------- |
+! | `ReferenceLine_`        | [[Contains_Point_Line]]          |
+! | `ReferenceTriangle_`    | [[Triangle_Contains_Point]]      |
+! | `ReferenceQuadrangle_`  | [[Contains_Point_Quadrangle]]    |
+! | `ReferenceTetrahedron_` | [[Contains_Point_Tetrahedron]]   |
 !
 ! @warning
-! The routine handles only `ReferenceTriangle_`. For any other element
-! type, the result is `.FALSE.`. A debug build also prints an error
-! message.
+! For any other element type, the result is `.FALSE.`. A debug build also
+! prints an error message.
 ! @endwarning
 !
 ! Changes:
 !   - 2026-12-11: The routine no longer stops the program
+!   - 2026-12-25: Added line, quadrangle and tetrahedron
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` if `x` is inside the element
@@ -2390,11 +2401,14 @@ END INTERFACE ElementQuality
 !
 ! - [test 1](|base|Geometry/examples/ContainsPoint_test_1.F90)
 ! - [test 2](|base|Geometry/examples/ContainsPoint_test_2.F90)
+!   with elements in 3D
+! - [test 3](|base|Geometry/examples/ContainsPoint_test_3.F90)
+!   with a line, a quadrangle and a tetrahedron
 
 INTERFACE ContainsPoint
   MODULE FUNCTION contains_point(refelem, xij, x) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference element, must be a `ReferenceTriangle_`
+    !! reference element, one of the types in the table
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates, one vertex per column
     REAL(DFP), INTENT(IN) :: x(:)
