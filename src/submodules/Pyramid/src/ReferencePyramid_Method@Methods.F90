@@ -37,6 +37,7 @@ USE ReferenceElement_Method, ONLY: DEALLOCATE
 USE ReferenceElement_Method, ONLY: FacetMatrix
 USE ReferenceElement_Method, ONLY: ReferenceTopology
 USE ReferenceElement_Method, ONLY: RefTopoReallocate
+USE ReferenceHexahedron_Method, ONLY: Contains_Point_Hexahedron
 USE ReferencePrism_Method, ONLY: PolyhedronVolume3D
 USE StringUtility, ONLY: UpperCase
 
@@ -370,6 +371,17 @@ CALL PolyhedronVolume3D(coord=XiJ(1:3, 1:5), &
   & ans=ans)
 
 END PROCEDURE Measure_Simplex_Pyramid
+
+!----------------------------------------------------------------------------
+!                                                      Contains_Point_Pyramid
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Contains_Point_Pyramid
+INTEGER(I4B), PARAMETER :: hexVert(8) = [1, 2, 3, 4, 5, 5, 5, 5]
+!! a hexahedron with a collapsed top face
+
+ans = Contains_Point_Hexahedron(refelem=refelem, xij=xij(1:3, hexVert), x=x)
+END PROCEDURE Contains_Point_Pyramid
 
 !----------------------------------------------------------------------------
 !                                                             Quality_Pyramid
