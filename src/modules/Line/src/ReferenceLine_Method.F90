@@ -700,6 +700,9 @@ END INTERFACE
 !
 ! The caller must allocate `con` with at least 1 row and 2 columns.
 !
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
+!
 ! Examples
 !
 ! - [test 1](|base|Line/examples/GetFaceConnectivity_Line_test_1.F90)
@@ -707,12 +710,10 @@ END INTERFACE
 ! See also: [[GetEdgeConnectivity_Line]], [[GetFaceElemType_Line]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetFaceConnectivity_Line(con, opt, order, nrow, ncol)
+  MODULE PURE SUBROUTINE GetFaceConnectivity_Line(con, order, nrow, ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! face connectivity, allocated by the caller
     !! the routine writes the first row, column `j` is face `j`
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! order of the element, not used
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow

@@ -279,8 +279,7 @@ CASE (TypeElemNameOpt%line)
                                           order=order)
 
   isok = PRESENT(faceCon)
-  IF (isok) CALL GetFaceConnectivity_Line(con=faceCon, opt=faceOpt, &
-                                          order=order)
+  IF (isok) CALL GetFaceConnectivity_Line(con=faceCon, order=order)
 
   CALL GetFaceElemType_Line(faceElemType=faceElemType, &
                             tFaceNodes=tFaceNodes, elemType=elemType)
@@ -571,8 +570,8 @@ topo = refelem_ElementTopology1(elemType)
 SELECT CASE (topo)
 
 CASE (TypeElemNameOpt%line)
-  CALL GetFaceConnectivity_Line(con=con, opt=opt, order=order, &
-                                nrow=nrow, ncol=ncol)
+  CALL GetFaceConnectivity_Line(con=con, order=order, nrow=nrow, &
+                                ncol=ncol)
 
 CASE (TypeElemNameOpt%triangle)
 
