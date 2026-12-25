@@ -67,13 +67,10 @@ MODULE ReferenceLine_Method
 USE BaseType, ONLY: ReferenceTopology_
 USE BaseType, ONLY: ReferenceElement_
 USE BaseType, ONLY: ReferenceLine_
-
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: LGT
-
 IMPLICIT NONE
-
 PRIVATE
 
 PUBLIC :: Initiate
