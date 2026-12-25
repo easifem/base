@@ -621,16 +621,21 @@ MODULE PROCEDURE Triangle_Contains_Point
 REAL(DFP), PARAMETER :: tol = SQRT(EPSILON(1.0_DFP))
 REAL(DFP), PARAMETER :: zero = 10.0_DFP * EPSILON(1.0_DFP)
 !! a smaller relative area is only rounding error
-REAL(DFP) :: xi(3), height, e1(2), e2(2), r(2), det
+REAL(DFP) :: xi(3), height, e1(2), e2(2), r(2), det, vert(3, 3)
+INTEGER(I4B) :: nrow
 
 IF (refelem%nsd .EQ. 3) THEN
-  xi = Barycentric(refelem=refelem, xij=xij, x=x)
+  ! rows that are not in xij are zero
+  nrow = MIN(3, SIZE(xij, 1))
+  vert = 0.0_DFP
+  vert(1:nrow, 1:3) = xij(1:nrow, 1:3)
+  xi = Barycentric(refelem=refelem, xij=vert, x=x)
   ! distance between x and the plane of the triangle
-  height = NORM2(x(1:3) - MATMUL(xij(1:3, 1:3), xi))
+  height = NORM2(x(1:3) - MATMUL(vert, xi))
   ! the sum of xi is 0 if the Area of the triangle is zero
   ans = (SUM(xi) .GT. 0.5_DFP) .AND. &
         ALL(xi .GE. -tol) .AND. &
-        height .LE. tol * MAXVAL(EdgeLength(refelem=refelem, xij=xij))
+        height .LE. tol * MAXVAL(EdgeLength(refelem=refelem, xij=vert))
 ELSE
   e1 = xij(1:2, 2) - xij(1:2, 1)
   e2 = xij(1:2, 3) - xij(1:2, 1)

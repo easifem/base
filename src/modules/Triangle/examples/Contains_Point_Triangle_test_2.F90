@@ -67,6 +67,17 @@ xij = 1.0_DFP
 CALL OK(.NOT. Contains_Point_Triangle(ref3, xij, [1.0_DFP, 1.0_DFP, &
                                                1.0_DFP]), "zero area")
 
+! Test 6: the coordinates of a reference triangle have 2 rows, also for
+! nsd = 3
+CALL OK(SIZE(ref3%xij, 1) .EQ. 2, "reference triangle: 2 rows")
+CALL OK(Contains_Point_Triangle(ref3, ref3%xij, &
+                                Centroid3D(ref3%xij)), &
+        "reference triangle: centroid")
+CALL OK(.NOT. Contains_Point_Triangle(ref3, ref3%xij, &
+                                      Centroid3D(ref3%xij) &
+                                      + [0.0_DFP, 0.0_DFP, 0.1_DFP]), &
+        "reference triangle: above")
+
 CONTAINS
 
 ! move a point of the plane to 3D: a rotation and a translation, so all
@@ -81,5 +92,14 @@ PURE FUNCTION To3D(x, h) RESULT(ans)
 
   ans = shift + x(1) * e1 + x(2) * e2 + h * e3
 END FUNCTION To3D
+
+! centroid of a triangle in the plane z = 0
+PURE FUNCTION Centroid3D(x) RESULT(ans)
+  REAL(DFP), INTENT(IN) :: x(:, :)
+  REAL(DFP) :: ans(3)
+
+  ans(1:2) = SUM(x(1:2, 1:3), dim=2) / 3.0_DFP
+  ans(3) = 0.0_DFP
+END FUNCTION Centroid3D
 
 END PROGRAM main
