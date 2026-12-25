@@ -33,6 +33,7 @@ USE GlobalData, ONLY: Pi
 USE InputUtility, ONLY: Input
 USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
 USE MiscUtility, ONLY: Int2Str
+USE ProductUtility, ONLY: VectorProduct
 USE QuadrangleInterpolationUtility, ONLY: InterpolationPoint_Quadrangle
 USE QuadrangleInterpolationUtility, ONLY: LagrangeDOF_Quadrangle
 USE ReallocateUtility, ONLY: Reallocate
@@ -42,6 +43,7 @@ USE ReferenceElement_Method, ONLY: ReferenceTopology
 USE ReferenceLine_Method, ONLY: ElementOrder_Line
 USE ReferenceLine_Method, ONLY: ElementType_Line
 USE ReferenceLine_Method, ONLY: ElementTypeFromOrder_Line
+USE ReferenceTriangle_Method, ONLY: Contains_Point_Triangle
 USE ReferenceTriangle_Method, ONLY: TriangleArea2D => Area2D_Triangle
 USE StringUtility, ONLY: UpperCase
 
@@ -597,6 +599,55 @@ t(1:dim_num, 1:3) = RESHAPE( &
 CALL TriangleArea2D(t, area_triangle)
 ans = ans + area_triangle
 END PROCEDURE Area2D_Quadrangle
+
+!----------------------------------------------------------------------------
+!                                                  Contains_Point_Quadrangle
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Contains_Point_Quadrangle
+REAL(DFP) :: vert(3, 4), point(3)
+INTEGER(I4B) :: nsd, nrow
+
+nsd = MIN(refelem%nsd, 3_I4B)
+nrow = MIN(nsd, SIZE(xij, 1))
+
+vert = 0.0_DFP
+vert(1:nrow, 1:4) = xij(1:nrow, 1:4)
+point = 0.0_DFP
+point(1:nsd) = x(1:nsd)
+
+IF (SameOrientation(vert(:, [1, 2, 3]), vert(:, [1, 3, 4]))) THEN
+  ans = Contains_Point_Triangle(refelem, vert(:, [1, 2, 3]), point) .OR. &
+        Contains_Point_Triangle(refelem, vert(:, [1, 3, 4]), point)
+
+ELSE IF (SameOrientation(vert(:, [1, 2, 4]), vert(:, [2, 3, 4]))) THEN
+  ans = Contains_Point_Triangle(refelem, vert(:, [1, 2, 4]), point) .OR. &
+        Contains_Point_Triangle(refelem, vert(:, [2, 3, 4]), point)
+
+ELSE
+  ! the edges cross
+  ans = .FALSE.
+END IF
+
+CONTAINS
+
+! True if the normals of two triangles point to the same side
+PURE FUNCTION SameOrientation(tri1, tri2) RESULT(isok)
+  REAL(DFP), INTENT(IN) :: tri1(3, 3)
+  !! vertices of the first triangle
+  REAL(DFP), INTENT(IN) :: tri2(3, 3)
+  !! vertices of the second triangle
+  LOGICAL(LGT) :: isok
+  !! also true if the area of a triangle is zero
+
+  REAL(DFP) :: n1(3), n2(3)
+
+  n1 = VectorProduct(tri1(:, 2) - tri1(:, 1), tri1(:, 3) - tri1(:, 1))
+  n2 = VectorProduct(tri2(:, 2) - tri2(:, 1), tri2(:, 3) - tri2(:, 1))
+  isok = DOT_PRODUCT(n1, n2) .GE. 0.0_DFP
+END FUNCTION SameOrientation
+
+END PROCEDURE Contains_Point_Quadrangle
 
 !----------------------------------------------------------------------------
 !
